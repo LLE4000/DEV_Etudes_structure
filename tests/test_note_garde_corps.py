@@ -86,14 +86,18 @@ INFOS = {"nom": "Terrasse", "chantier": "Résidence Les Tilleuls", "indice": "B"
 STATUT_ECRAN = {ET.OK: "p", ET.ATTENTION: "f", ET.NOK: "r"}
 DECIMALE = lambda t: re.sub(r"(\d)\.(\d)", r"\1,\2", t)  # noqa: E731
 
-# 1. la note de toute la note : un PDF, deux pages par garde-corps, chaque page = celle du garde-corps seul
+# 1. la note de toute la note : un PDF, deux pages par garde-corps (trois avec une page de suite), chaque page = celle du garde-corps seul
+# (le harnais suit — audit du 28/11/2026 : la note dit plus — le déversement des barreaux, une ligne d'efforts par pièce de la
+# fixation… —, et un garde-corps dont une colonne ne tient plus a sa page de SUITE, le mécanisme du 09/11/2026 : les pages de
+# chaque garde-corps sont comptées sur sa note faite seule, au lieu de « deux »)
 NOTES = {}
+NB = {nom: [len(O.pages(NT.generer_note(e, c, NC.infos_du_cas(G.NOTE, e, c, INFOS)))) for c in e["cas"]] for nom, e in ETATS.items()}
 for nom, e in ETATS.items():
     f, octets, ks = O.note_et_tailles(G, e, INFOS)
     NOTES[nom] = octets
     n = len(e["cas"])
-    chk(f"{nom} : un PDF de {2 * n} pages ({n} garde-corps), nommé d'après la note",
-        octets[:5] == b"%PDF-" and len(O.pages(octets)) == 2 * n and f["nom"] == "Note de calcul - Terrasse.pdf"
+    chk(f"{nom} : un PDF de {sum(NB[nom])} pages ({n} garde-corps, {sum(1 for x in NB[nom] if x == 3)} avec une page de suite), nommé d'après la note",
+        octets[:5] == b"%PDF-" and len(O.pages(octets)) == sum(NB[nom]) and set(NB[nom]) <= {2, 3} and f["nom"] == "Note de calcul - Terrasse.pdf"
         and f["type"] == "application/pdf", (octets[:8], len(O.pages(octets)), f["nom"]))
     ecarts = O.controle_identite(G, e, INFOS, octets, ks)
     chk(f"{nom} : chaque page est celle du garde-corps fait seul par le générateur, dans sa taille", not ecarts, ecarts[:3])
@@ -118,7 +122,9 @@ for nom, e in ETATS.items():
                          [(el["cle"], el["libelle"], el["taux"], el["statut"]) for el in x.get("elements", [])])
         if cle(site) != cle(note):
             ecarts.append((nom, i, "calcul", cle(site)[:3], cle(note)[:3]))
-        p1, p12 = O.norm(tx[2 * i]), O.norm(tx[2 * i] + " " + tx[2 * i + 1])
+        p = sum(NB[nom][:i])                       # les pages du garde-corps i : page 1, page 2, puis sa page de suite (la suite de la page 1)
+        p1 = O.norm(" ".join([tx[p]] + tx[p + 2:p + NB[nom][i]]))
+        p12 = O.norm(" ".join(tx[p:p + NB[nom][i]]))
         # le verdict : la grande pastille, le statut, le gouvernant
         v = O.verdict(r["resultat"])
         t = site["taux_max"]
@@ -157,10 +163,12 @@ for b in sorted(set((x[3], x[4]) for x in bords)):
 # 3. l'identification
 e = ETATS["trois garde-corps (dont un NON CONFORME, H = 1600, en taille serrée)"]
 attendu = lambda i, c: ["Note de calcul · 01/02/2026 · indice B", f"Résidence Les Tilleuls · Terrasse · cas {c['nom']}"]  # noqa: E731
-ecarts = O.controle_infos(NOTES["trois garde-corps (dont un NON CONFORME, H = 1600, en taille serrée)"], e, attendu)
+ecarts = O.controle_infos(NOTES["trois garde-corps (dont un NON CONFORME, H = 1600, en taille serrée)"], e, attendu,
+                          NB["trois garde-corps (dont un NON CONFORME, H = 1600, en taille serrée)"])
 chk("le chantier, le nom, l'indice et la date de la note du site sont dans l'en-tête de chaque garde-corps", not ecarts, ecarts)
 _, sans_chantier, _ = O.note_et_tailles(G, e, {"nom": "Terrasse", "indice": "C", "date": "03/03/2026"})
-ecarts = O.controle_infos(sans_chantier, e, lambda i, c: ["indice C", "03/03/2026", f"Terrasse · Garde-corps · cas {c['nom']}"])
+ecarts = O.controle_infos(sans_chantier, e, lambda i, c: ["indice C", "03/03/2026", f"Terrasse · Garde-corps · cas {c['nom']}"],
+                          NB["trois garde-corps (dont un NON CONFORME, H = 1600, en taille serrée)"])
 chk("sans chantier : projet = le nom de la note, partie = « Garde-corps » (la correspondance de la poutre)", not ecarts, ecarts)
 ident = copy.deepcopy(ETATS["neuve (un garde-corps)"])
 ident["identification"] = {"projet": "Projet du fichier", "partie": "Partie cachée", "indice": "Z"}

@@ -21,7 +21,13 @@ sous efforts de service. Unités internes : N, mm, N·mm ; les sections viennent
 ``bibliotheque`` (cm², cm⁴, cm³).
 """
 import math
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Sequence, Tuple
+
+# M_cr de l'annexe E (acier.barre.mcr) et Φ, χ de la courbe (acier.flambement.normes.phi_chi : la même expression que le
+# cas général du déversement, EN 1993-1-1 (6.56)) — deux modules purs : le moteur du garde-corps ne charge pas numpy
+# (acier.barre.ec3_deversement le charge, par acier.barre.section)
+from acier.barre import mcr as MC
+from acier.flambement import normes as NO
 
 E_ACIER = 210000.0        # N/mm²
 GAMMA_ADM = 1.5           # σ_adm = f_y/γ_adm, τ_adm = σ_adm/√3 (vérification à l'ELS)
@@ -85,6 +91,79 @@ def console(P1: float, P2: float, N: float, L: float, E: float, Iy: float, Iz: f
     f2 = P2 * L ** 3 / (3.0 * E * Iz) if Iz > 0 else 0.0
     return {"M1": M1, "M2": M2, "V1": P1, "V2": P2, "N": N, "f1": f1, "f2": f2, "f": math.hypot(f1, f2),
             "formule_M": "M = P·H", "formule_V": "V = P", "formule_f": "f = P·H³/(3·E·I)"}
+
+
+def console_etagee(forces1: Sequence[Tuple[float, float]], forces2: Sequence[Tuple[float, float]], N: float, L: float, E: float,
+                   Iy: float, Iz: float) -> Dict:
+    """Console de longueur L (mm) chargée par des efforts transversaux ÉTAGÉS (audit du 28/11/2026, GC-05 : les réactions
+    du remplissage sur un montant — barreaux et panneau à la main courante et à la lisse basse, lisses intermédiaires à leur
+    hauteur) : ``forces1`` [(P, y)] dans le sens de h (axe fort), ``forces2`` dans le sens de b, à la hauteur y (mm) au-dessus
+    de l'encastrement (0 < y ≤ L) ; N axial. M = Σ P·y, V = Σ P, flèche en tête f = Σ P·y²·(3L − y)/(6EI) (pour y = L :
+    P·L³/(3EI), la console chargée en tête)."""
+    def plan(forces, I):
+        M = sum(P * y for P, y in forces)
+        V = sum(P for P, _ in forces)
+        if I <= 0:
+            return M, V, (float("inf") if V else 0.0)
+        return M, V, sum(P * y * y * (3.0 * L - y) for P, y in forces) / (6.0 * E * I)
+    M1, V1, f1 = plan(forces1, Iy)
+    M2, V2, f2 = plan(forces2, Iz)
+    return {"M1": M1, "M2": M2, "V1": V1, "V2": V2, "N": N, "f1": f1, "f2": f2, "f": math.hypot(f1, f2)}
+
+
+def reactions_continue(travees: Sequence[float]) -> List[float]:
+    """Les réactions d'une poutre CONTINUE sur appuis rigides de même niveau (EI constant) sous une charge répartie
+    unité, par l'équation des trois moments (Clapeyron) : M_{i−1}·L_i + 2·M_i·(L_i + L_{i+1}) + M_{i+1}·L_{i+1}
+    = −(L_i³ + L_{i+1}³)/4, M_0 = M_n = 0 ; la réaction de chaque appui, en mm (×q : N/mm → N). Travées égales :
+    0,375 / 1,25 / 0,375·L (deux travées), 0,40 / 1,10·L (trois), 0,393 / 1,143 / 0,929·L (quatre) — audit du
+    28/11/2026, GC-06 : un montant sous une main courante continue reçoit cette réaction, pas la demi-somme des
+    entraxes. Python seul (bibliothèque standard), système tridiagonal."""
+    L = [float(x) for x in travees]
+    n = len(L)
+    if n <= 1:
+        return [x / 2 for x in L] + ([L[0] / 2] if n else [])
+    # les moments sur les n − 1 appuis intérieurs : a·M_{i−1} + b·M_i + c·M_{i+1} = d
+    a = [L[i] for i in range(n - 1)]
+    b = [2.0 * (L[i] + L[i + 1]) for i in range(n - 1)]
+    c = [L[i + 1] for i in range(n - 1)]
+    d = [-(L[i] ** 3 + L[i + 1] ** 3) / 4.0 for i in range(n - 1)]
+    for i in range(1, n - 1):                        # élimination (Thomas)
+        w = a[i] / b[i - 1]
+        b[i] -= w * c[i - 1]
+        d[i] -= w * d[i - 1]
+    Mi = [0.0] * (n - 1)
+    for i in range(n - 2, -1, -1):
+        Mi[i] = (d[i] - (c[i] * Mi[i + 1] if i + 1 < n - 1 else 0.0)) / b[i]
+    M = [0.0] + Mi + [0.0]
+    R = [0.0] * (n + 1)
+    for j in range(n):                               # la travée j entre les appuis j et j + 1
+        R[j] += L[j] / 2 + (M[j + 1] - M[j]) / L[j]
+        R[j + 1] += L[j] / 2 - (M[j + 1] - M[j]) / L[j]
+    return R
+
+
+# Déversement d'un PLAT posé de champ (fléchi sur son axe fort) — audit du 28/11/2026, GC-13. EN 1993-1-1 §6.3.2.2, cas
+# général : λ̄_LT = √(W_el,y·f_y/M_cr), courbe d (« autres sections », tableau 6.4 : α_LT = 0,76), χ_LT ; le déversement
+# se néglige pour λ̄_LT ≤ 0,2 (§6.3.2.2(4)). M_cr d'un rectangle plein (I_w ≈ 0) sur appuis à FOURCHE, charge au centre de
+# cisaillement : M_cr = C₁·π/L·√(E·I_z·G·I_t) (annexe E ANB, ``acier.barre.mcr.annexe_e``), C₁ = 1,35 sous une charge
+# ponctuelle à mi-portée, 1,13 sous une charge répartie ; G = E/(2·(1 + ν)), ν = 0,3. Les hypothèses (fourches, charge au
+# centre, W_el) sont écrites dans la documentation, avec les choix qui restent au bureau.
+C1_PONCTUELLE, C1_REPARTIE = 1.35, 1.13
+COURBE_PLAT = "d"
+NU_ACIER = 0.3
+
+
+def deversement_plat(sec: Dict, L: float, C1: float, E: float, fy: float) -> Dict:
+    """M_cr (N·mm), λ̄_LT, Φ_LT et χ_LT d'un plat fléchi sur son axe fort, de portée L (mm) entre fourches."""
+    G = E / (2.0 * (1.0 + NU_ACIER))
+    Iz, It, Wy = sec["Iz"] * 1e4, float(sec.get("It") or 0.0) * 1e4, sec["Wel_y"] * 1e3
+    alpha = NO.ALPHA[COURBE_PLAT]
+    if L <= 0 or Iz <= 0 or It <= 0:
+        return {"Mcr": float("inf"), "lambda_LT": 0.0, "Phi_LT": 0.0, "chi_LT": 1.0, "C1": C1, "G": G, "alpha_LT": alpha, "L": L}
+    Mcr = MC.annexe_e(L, E * Iz, 0.0, G * It, C1, 0.0, 0.0, 0.0, 0.0)
+    lam = math.sqrt(Wy * fy / Mcr) if Mcr > 0 else float("inf")
+    Phi, chi = NO.phi_chi(lam, alpha) if math.isfinite(lam) else (float("inf"), 0.0)
+    return {"Mcr": Mcr, "lambda_LT": lam, "Phi_LT": Phi, "chi_LT": chi, "C1": C1, "G": G, "alpha_LT": alpha, "L": L}
 
 
 # Poutre CONTINUE à travées égales sous charge répartie (tables classiques des poutres continues,
@@ -158,4 +237,4 @@ def verifier_section(sec: Dict, M1: float, M2: float, N: float, V1: float, V2: f
 
 
 def critere_texte(cle: str) -> str:
-    return {"sigma": "contrainte σ", "tau": "cisaillement τ", "sigma_eq": "σ équivalente", "fleche": "flèche"}.get(cle, cle)
+    return {"sigma": "contrainte σ", "tau": "cisaillement τ", "sigma_eq": "σ équivalente", "fleche": "flèche", "deversement": "déversement"}.get(cle, cle)

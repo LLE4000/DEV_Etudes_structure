@@ -301,6 +301,64 @@ def geler():
     return 0
 
 
+def deux_pages(calc, doc_meta, chemin) -> list:
+    """L'ANCIENNE conduite (celle du générateur du 09/11/2026, qui a figé la référence) : la taille normale, puis serrée,
+    rien en page de suite — les débordements de la dernière variante essayée ; [] si une variante tient."""
+    warn = []
+    for k_, _nom in NT.VARIANTES:
+        warn = NT._essai(calc, doc_meta, k_, chemin)
+        if not warn:
+            return []
+    return list(warn)
+
+
+def regeler(raison: str) -> int:
+    """Le regel de la référence après un changement VOLONTAIRE du calcul ou du contenu de la note (audit du 28/11/2026 :
+    la fixation de chaque montant, la charge Q et la pression q_r jusqu'aux montants, le déversement des barreaux plats… —
+    les nombres de presque toutes les notes de la grille changent). ``--geler`` ne sait pas le faire (il refait la référence
+    avec le générateur d'aujourd'hui, qui ne déborde plus) ; ici, pour chaque état, la partition « tenait / débordait » est
+    refaite par l'ANCIENNE conduite (``deux_pages`` : deux pages, rien en page de suite — comme le 09/11), et l'empreinte de
+    ceux qui tiennent est prise avec les ANCIENS textes des écarts nommés remis (``anciens_textes``) : (a) et (b) restent ce
+    qu'elles étaient, sur le contenu d'aujourd'hui. La raison, la date et les états qui changent de côté sont écrits dans la
+    référence (« regels »).
+
+        python3 tests/test_note_garde_corps_grille.py --regeler "raison"
+    """
+    with open(REF, encoding="utf-8") as f:
+        ref = json.load(f)
+    fd, ch = tempfile.mkstemp(suffix=".pdf")
+    os.close(fd)
+    neuf, bascules, n_emp = {}, {"tenait → débordait": [], "débordait → tenait": []}, 0
+    try:
+        for cle, e in grille():
+            doc_meta = ndc_data.construire_doc(INFOS, date_defaut=datetime.today().strftime("%d/%m/%Y"))
+            doc_meta["titre"] = "Note de calcul — garde-corps"
+            warn = deux_pages(NT.Calcul(e, e["cas"][0]), doc_meta, ch)
+            avant = ref["etats"].get(cle) or {}
+            if bool(warn) != bool(avant.get("debordements")):
+                bascules["tenait → débordait" if warn else "débordait → tenait"].append(cle)
+            if warn:
+                neuf[cle] = {**{k: avant[k] for k in ("pages", "sha") if k in avant}, "variante": NT.derniere_variante, "debordements": warn}
+                continue
+            variante = NT.derniere_variante
+            with anciens_textes():
+                emp = empreinte(NT.generer_note(e, e["cas"][0], INFOS))
+            NT.derniere_variante = variante
+            n_emp += emp != {k: avant.get(k) for k in ("pages", "sha")}
+            neuf[cle] = {**emp, "variante": variante, "debordements": []}
+    finally:
+        os.remove(ch)
+    ref["etats"] = neuf
+    ref.setdefault("regels", []).append({"date": datetime.today().strftime("%Y-%m-%d"), "raison": raison, "empreintes_changees": n_emp,
+                                         "tenaient": sum(1 for v in neuf.values() if not v["debordements"]), **{k: v for k, v in bascules.items()}})
+    with open(REF, "w", encoding="utf-8") as f:
+        json.dump(ref, f, ensure_ascii=False, indent=1, sort_keys=True)
+        f.write("\n")
+    print(f"regel : {n_emp} empreintes changées ; {len(bascules['tenait → débordait'])} états débordent désormais, "
+          f"{len(bascules['débordait → tenait'])} tiennent désormais ; {ref['regels'][-1]['tenaient']} tiennent")
+    return 0
+
+
 def main():
     with open(REF, encoding="utf-8") as f:
         ref = json.load(f)
@@ -341,7 +399,9 @@ def main():
           f"écarts nommés ({' ; '.join(x[3] for x in ECARTS_NOMMES)})")
     chk(f"(a) les {len(tenaient)} états qui tenaient donnent EXACTEMENT la note d'avant (pages, texte de chaque page), aux seuls écarts "
         "NOMMÉS près (l'ancien texte remis, l'empreinte d'avant revient)",
-        not ecarts_a and len(tenaient) == 154, ecarts_a[:4])
+        # (audit du 28/11/2026 — le harnais suit) 154 → 147 : le bloc ancrage s'allonge (une ligne par pièce, la soudure
+        # C8 d'un plat d'angle, les refus de fixation) ; 8 états débordent désormais, 1 tient désormais (clé « regels »)
+        not ecarts_a and len(tenaient) == 147, ecarts_a[:4])
     for s, n in sorted(suites.items(), key=lambda x: -x[1]):
         print(f"--   page de suite ({n} états) : {' ; '.join(s)}")
     chk(f"(b) les 240 états ont une note complète, sans refus : aucune colonne ne déborde ; les {n_b} qui débordaient ont une "
@@ -375,7 +435,10 @@ def main():
     # lot B : la même preuve pour l'écart nommé de la page 2 des notes EUROCODE (« γ_Q = 1,5 ») — un état Eurocode qui
     # tenait ne diffère de la référence que par lui ; un changement NON nommé à côté (même phrase, morceau nommé, autre
     # section) fait rougir (a)
-    cle_ec = "barreaudage · droite · séparées · platine · eurocode"
+    # (audit du 28/11/2026 — le harnais suit) l'état Eurocode par défaut (« … · platine · eurocode ») ne tient plus en deux
+    # pages (son bloc ancrage déborde de 16 pt : le déversement des barreaux, GC-13, allonge la colonne) — la preuve se fait
+    # sur l'état voisin qui tient encore, le même garde-corps soudé sur son plat
+    cle_ec = "barreaudage · droite · séparées · soudee · eurocode"
     e_ec = dict(grille())[cle_ec]
     r_ec = ref["etats"][cle_ec]
     emp_ec = empreinte(NT.generer_note(e_ec, e_ec["cas"][0], INFOS))
@@ -437,4 +500,9 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--regeler" in sys.argv:
+        i = sys.argv.index("--regeler")
+        if i + 1 >= len(sys.argv) or not sys.argv[i + 1].strip():
+            sys.exit("--regeler demande sa raison : --regeler \"raison\"")
+        sys.exit(regeler(sys.argv[i + 1]))
     sys.exit(geler() if "--geler" in sys.argv else main())

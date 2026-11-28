@@ -50,18 +50,24 @@ SECTIONS: List[Dict] = [
      "paragraphes": [
          "Montant principal : console encastrée en pied, chargée en tête par P = q_h × s_trib (s_trib : demi-somme des entraxes "
          "voisins ; un montant d'angle reçoit une demi-travée de chaque tronçon dans deux directions, section rectangulaire "
-         "vérifiée dans les deux orientations). M = P·H, V = P, f = P·H³/(3EI).",
+         "vérifiée dans les deux orientations). M = P·H, V = P, f = P·H³/(3EI). La charge ponctuelle Q de la main courante, posée "
+         "au droit du montant, s'ajoute à P ; sous une main courante continue, un appui intérieur reçoit la réaction de la poutre "
+         "continue (k_R·q_h·L) ; sous la pression q_r (cas 4), les réactions du remplissage à leur hauteur (main courante et lisse "
+         "basse, ou chaque lisse) : M = Σ R·y, f = Σ R·y²·(3H − y)/(6EI).",
          "Main courante : poutre de portée l'entraxe le plus grand, sur deux appuis (M = qL²/8, f = 5qL⁴/(384EI)) ou continue "
-         f"(coefficients des tables : M = {_fr3(COEF_CONTINUE[2][0])} / {_fr3(COEF_CONTINUE[3][0])} / {_fr3(COEF_CONTINUE[4][0])} qL² pour 2 / 3 / ≥ 4 travées). "
-         "La charge horizontale fléchit l'axe faible (h vertical), la charge verticale l'axe fort.",
+         f"(coefficients des tables : M = {_fr3(COEF_CONTINUE[2][0])} / {_fr3(COEF_CONTINUE[3][0])} / {_fr3(COEF_CONTINUE[4][0])} qL² pour 2 / 3 / ≥ 4 travées "
+         "égales d'un même tronçon ; des travées inégales sont prises sur deux appuis). "
+         "La charge horizontale fléchit l'axe faible (h vertical), la charge verticale l'axe fort ; elle reprend aussi sa part de q_r (cas 4).",
          "Barreaux : poutre sur deux appuis entre la lisse basse et la main courante (portée déduite de H, h_bas et des sections) ; "
-         "lisses intermédiaires : poutre entre montants, posée h vertical comme la main courante (la charge horizontale fléchit l'axe faible). Charge ponctuelle Q_r à mi-portée (cas 3) ou pression q_r × entraxe (cas 4).",
+         "lisses intermédiaires : poutre entre montants, posée h vertical comme la main courante (la charge horizontale fléchit l'axe faible). Charge ponctuelle Q_r à mi-portée (cas 3) ou pression q_r × entraxe (cas 4). "
+         "Un barreau plat posé de champ est vérifié au déversement (EN 1993-1-1 §6.3.2.2, courbe d, appuis à fourche) : η_LT = σ/(χ_LT·σ_adm).",
          "Main courante murale : la main courante est l'élément principal, poutre sur les consoles (portée l'entraxe le plus grand) ; chaque "
          "console est une console de longueur e scellée dans le mur, sous R_v = q_v × s_trib (flexion, cas 2) et R_h = q_h × s_trib (traction "
          "axiale qui tire la console hors du mur, cas 1) ; sa platine et ses chevilles sont vérifiées sous l'enveloppe des deux cas.",
          "Sans montant (les deux bouts ancrés dans un mur et une seule travée) : la main courante porte de mur à mur sur toute la longueur, "
          "ses réactions à chaque mur (H du q_h, V du q_v) sont données à justifier avec l'ancrage.",
-         "Cas de charge : les quatre charges agissent séparément (cas 1 à 4) ; l'option « cumul » fait agir q_h et q_v ensemble.",
+         "Cas de charge : les quatre charges agissent séparément (cas 1 à 4) ; l'option « cumul » fait agir q_h et q_v ensemble (la fixation "
+         "garde aussi q_h seule : q_v, qui comprime la platine, soulage les ancrages). Q_r ne charge que le remplissage.",
      ]},
     {"titre": "Vérification à l'ELS",
      "paragraphes": [
@@ -82,7 +88,9 @@ SECTIONS: List[Dict] = [
          "Platine rigide, deux rangées de n boulons à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction N_t : "
          "enveloppe avec M/e_x + N_t/2), F_t = Z/n, F_v = V/(2n). Platine en console du nu du montant à la rangée tendue : "
          "m = e_x/2 − h_p/2 − 0,8·a·√2, b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²), épaisseur requise. "
-         "Soudure du montant sur la platine : cas du module Soudures (C6 tube, C3 plat, C8 section libre).",
+         "Soudure du montant sur la platine : cas du module Soudures (C6 tube, C3 plat, C8 section libre ou plat d'angle). "
+         "La fixation de CHAQUE montant (ou console) est vérifiée, le pire gouverne ; pinces ≥ 1,2·d₀ (EN 1993-1-8 Tab. 3.3), "
+         "trous hors du cordon.",
      ]},
     {"titre": "Ancrage latéral",
      "paragraphes": [
@@ -96,7 +104,8 @@ SECTIONS: List[Dict] = [
     {"titre": "Hors périmètre",
      "paragraphes": [
          "Béton sous la platine et ruines du béton d'ancrage (module Pied de poteau), lisse basse (non calculée), panneaux (fournisseur), "
-         "chocs, fatigue, flambement du montant, aluminium et inoxydable, garde-corps de véhicules (EN 1991-1-1 annexe B).",
+         "chocs, fatigue, flambement et déversement du montant, aluminium et inoxydable, garde-corps de véhicules (EN 1991-1-1 annexe B), "
+         "exigences géométriques (hauteur, ouvertures) et vent sur un remplissage plein.",
      ]},
 ]
 

@@ -49,6 +49,13 @@ profilés, pastilles, barres, pastilles η de la note) : ROUGE au-dessus de 100 
 95 à 100 %, VERT PÂLE en dessous — ce sont les trois statuts du moteur, dont le seuil
 d'attention passe de 0,85 à 0,95 (P-14 de l'étude).
 
+**Audit du 28/11/2026 — trente-trois constats corrigés** (§10) : la fixation est vérifiée sur CHAQUE montant (et non
+plus sur le seul montant au taux de section le plus haut), la charge Q de la main courante et la pression q_r du
+remplissage descendent jusqu'aux montants, à leur fixation et aux murs, la platine tirée prend l'enveloppe annoncée, la
+soudure d'un plat d'angle porte P₂, les barreaux plats de champ sont vérifiés au DÉVERSEMENT (le cas par défaut passe de
+64 % à 78 %, gouverné par les barreaux), une pièce de fixation refusée rend le statut « refus » (plus jamais « Conforme »),
+les saisies hors domaine sont refusées par leur nom. Les choix de modèle qui restent au bureau sont au §10.
+
 ## 1 · Ce qui est livré
 
 | Pièce | Rôle |
@@ -78,7 +85,12 @@ entraxes sont réguliers (longueur et entraxe maximal) ou saisis un à un. Chaqu
 console de hauteur H chargée en tête par P₁ = q_h × s_trib (s_trib = demi-somme des entraxes
 voisins) et N = q_v × s_trib ; un montant d'angle reçoit une demi-travée de chaque tronçon,
 dans deux directions perpendiculaires, et une section rectangulaire y est vérifiée dans les
-deux orientations. Une extrémité ancrée dans un mur n'a pas de montant : le mur reprend la
+deux orientations. Depuis l'audit du 28/11/2026 (§10) : la charge ponctuelle Q de la main
+courante, posée au droit du montant, s'ajoute à P₁ (« somme ») ou forme un cas à part (« max ») ;
+sous une main courante CONTINUE, un appui intérieur reçoit la réaction de la poutre continue
+(k_R·q·L : 1,25 / 1,10 / 1,143 pour 2 / 3 / 4 travées égales) ; la pression q_r du remplissage
+(cas 4) arrive par ses réactions à leur hauteur (barreaux et panneau : la moitié à la main courante,
+la moitié à la lisse basse ; lisses : chacune sa bande). Une extrémité ancrée dans un mur n'a pas de montant : le mur reprend la
 demi-travée, et la note dit l'effort à justifier avec la cheville.
 La hauteur H : une valeur nulle ou négative est refusée (« Refus : hauteur nulle (H = 0 mm) »,
 « … négative (H = −1100,5 mm) ») ; un champ vidé prend 1 100 mm, et l'écran (« Hauteur non saisie :
@@ -103,26 +115,37 @@ les lisses sont rarement continues d'un montant à l'autre) ou continue sur n tr
 (coefficients des tables). Un barreau est une poutre entre le dessus de la lisse basse (axe à
 h_bas) et le dessous de la main courante — sa portée se DÉDUIT de H, de h_bas et des sections ;
 une lisse intermédiaire est une poutre entre montants ; chacun sous Q_r à mi-portée (cas 3) OU
-q_r × entraxe (cas 4), le pire des deux. Orientation (version 3.1) : un barreau a sa hauteur h
+q_r × entraxe (cas 4), le pire des deux. Un barreau PLAT posé de champ est aussi vérifié au
+déversement (EN 1993-1-1 §6.3.2.2, courbe d, appuis à fourche, η_LT = σ/(χ_LT·σ_adm) ; audit
+GC-13). La main courante continue se calcule tronçon par tronçon, sur les travées égales d'un
+tronçon (des travées inégales sont prises sur deux appuis) ; elle reprend sa part de q_r. Orientation (version 3.1) : un barreau a sa hauteur h
 dans le sens de la poussée (plat de champ : W_el = b·h²/6), une lisse intermédiaire est posée
 h vertical comme la main courante, la poussée horizontale fléchit donc son AXE FAIBLE (W_el,z,
 I_z) — jusqu'à la version 3 elle était prise sur l'axe fort, côté optimiste. Un panneau n'est
 pas vérifié (à justifier par le fournisseur), la lisse basse n'est pas calculée.
 
 **Cas de charge.** Les quatre charges agissent SÉPARÉMENT : cas 1 (q_h seule), 2 (q_v seule),
-3 (Q_r seule), 4 (q_r seule) ; chaque élément, la soudure et la platine sont vérifiés sous
-chaque cas et le pire gouverne — la note nomme le cas gouvernant de chaque élément et les
-autres cas avec leur taux. L'option « cumul » fait agir q_h et q_v ensemble (cas 1 + 2, côté
-sûr) ; les charges 3 et 4 restent des cas séparés.
+3 (Q_r seule), 4 (q_r seule) ; le pire gouverne — la note nomme le cas gouvernant de chaque
+élément et les autres cas avec leur taux. q_h et q_v chargent la main courante, les montants (ou
+consoles) et leur fixation ; Q_r ne charge que le remplissage (son effet sur les montants est un
+choix à trancher, §10) ; q_r charge le remplissage, puis la main courante, les montants et leur
+fixation. L'option « cumul » fait agir q_h et q_v ensemble (cas 1 + 2, côté sûr) — la fixation
+garde AUSSI q_h seule, car q_v comprime la platine et soulage les ancrages ; les charges 3 et 4
+restent des cas séparés. Sans remplissage (main courante seule, murale), il n'y a que deux cas.
 
 **Fixation sur la dalle.** La soudure du montant (ou de la console) sur la platine est un cas
 du module Soudures : tube sur platine (C6) pour un tube du catalogue, console fléchie (C3) pour
 un plat, cordons libres sur le contour (C8) pour une section libre — avec la jonction choisie
 (angle, pénétration partielle, pleine) et la méthode du garde-corps. La platine est rigide,
-deux rangées de n chevilles à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z, F_t = Z/n,
+deux rangées de n chevilles à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction
+N_t : l'enveloppe max(… ; M/e_x + N_t/2), les deux rangées tirent quand l'appui se décolle), F_t = Z/n,
 F_v = V/(2n) ; boulon (Tab. 3.4) ou cheville (N_Rd, V_Rd de l'ETA, interaction (β)^1,5) ;
 bande de platine en console du nu du montant à la rangée tendue (m, b_eff, σ_p, t_req) : la
-platine, son épaisseur comprise, EST vérifiée (σ_p ≤ σ_lim, t_p face à t_req).
+platine, son épaisseur comprise, EST vérifiée (σ_p ≤ σ_lim, t_p face à t_req). La soudure et la
+platine sont vérifiées pour CHAQUE montant (ou console) et sous chaque cas : le pire de chaque pièce
+gouverne, et la note nomme son montant (« en pied du montant M2 »). Refus nommés : pince sous
+1,2·d₀ (EN 1993-1-8 Tab. 3.3 : ancrages trop près du bord ou hors de la platine), trous qui
+mordent le cordon, soudure sans cordon utile ; une pièce refusée rend le statut « refus ».
 
 **Fixation latérale en nez de dalle (version 3).** La platine est verticale, en applique sur le
 nez de dalle, descendue de d_h sous le dessus de dalle ; le montant est soudé LE LONG d'elle par
@@ -171,10 +194,12 @@ hypothèses ; chaque bloc écrit σ, τ et son taux, σ_eq et son taux, et η = 
 (σ_eq ≥ σ avec la même limite : le taux de σ seule n'est plus imprimé).
 
 Le cas par défaut (barreaudage, RHS 50x30x3, H = 1,10 m, 0,45 kN en tête du montant M2)
-donne 64 % (flèche 7,0 mm pour 11 admissibles, cas 1) en ELS ; les barreaux Plat 30x8 sont à
-63 % (cas 3, Q_r, σ_eq), la soudure à 59 %, les chevilles à 55 %, la platine à 35 %. Le même
-garde-corps en fixation latérale (d_h = 50, platine 150 × 150 × 10) donne 70 % (le montant
-est une console de 1150 mm), la soudure 21 %, les chevilles 48 %, la platine 45 %.
+donne 78 % en ELS, gouverné par les barreaux Plat 30x8 au DÉVERSEMENT (cas 3, Q_r : σ = 99,0
+N/mm² pour χ_LT·σ_adm = 0,811 × 156,7 ; 63 % sur σ_eq seule, avant l'audit du 28/11/2026) ; le
+montant M2 est à 64 % (flèche 7,0 mm pour 11 admissibles, cas 1), la soudure à 59 %, les
+chevilles à 55 %, la platine à 35 %. Le même garde-corps en fixation latérale (d_h = 50,
+platine 150 × 150 × 10) : les barreaux 78 %, le montant 70 % (une console de 1150 mm), la
+soudure 21 %, les chevilles 48 %, la platine 45 %.
 
 ## 4 · Les charges
 
@@ -337,6 +362,9 @@ l'échelle de l'élévation.
 
 ## 8 · Les preuves
 
+- `tests/test_audit_garde_corps.py` (59, audit du 28/11/2026) : une section par constat corrigé, l'ancien et le nouveau
+  résultat dans l'intitulé de chaque contrôle, sur un cas chiffré ; chaque contrôle rougit quand on retire sa correction
+  (essai fait sur une copie des fichiers) ;
 - `tests/test_garde_corps_moteur.py` (110) : types, charges nommées et cas, géométrie (entraxes
   saisis, angles, mur, sans montant, pente), mécanique (console, poutre sur deux appuis et
   continue, limites), bibliothèque, vérification complète sous chaque cas, fixation sur la dalle
@@ -399,6 +427,114 @@ se traite avec un autre module ou n'a pas vocation à l'être ici.
 **Non calculé** : béton sous la platine et modes de ruine du béton d'ancrage (module Pied de
 poteau ; les chevilles sont prises à leur N_Rd, V_Rd de l'ETA), lisse basse, panneaux (verre,
 tôle, câbles : résistance par le fournisseur, l'ossature est calculée), chocs et fatigue,
-flambement du montant, aluminium et inoxydable, garde-corps de véhicules (EN 1991-1-1
+flambement et déversement du montant (un montant plat n'est pas vérifié au déversement : sa tête
+est tenue par la main courante — choix au §10), exigences géométriques de la NBN B 03-004
+(hauteur minimale, ouvertures) et vent sur un remplissage plein (EN 1991-1-4), aluminium et inoxydable, garde-corps de véhicules (EN 1991-1-1
 annexe B), montants inclinés ou fixés sous la dalle (en applique sous le plancher), garde-corps
 autoportants (lest), fixation sur maçonnerie (prendre la cheville adaptée et ses valeurs).
+
+## 10 · Audit du 28/11/2026
+
+Un audit indépendant, revu par un vérificateur adverse (et les constats graves par un second), a relevé quarante
+constats sur le module (trente-trois à corriger, six choix de modèle, un incertain). Trente-trois sont corrigés ci-dessous, chacun mesuré sur un cas chiffré et tenu par un contrôle
+de `tests/test_audit_garde_corps.py` (l'ancien et le nouveau résultat sont dans l'intitulé ; chaque contrôle rougit quand
+on retire sa correction — essai fait sur une copie des fichiers). Les défauts non conservatifs d'abord.
+
+### 10.1 · Ce qui a changé
+
+| Constat | Ce qui change | Avant → après (cas chiffré) |
+|---|---|---|
+| GC-01 (critique) | la soudure et la platine de CHAQUE montant (ou console) sont vérifiées, le pire de chaque pièce gouverne et la note nomme son montant ; avant, seul le montant au taux de SECTION le plus haut — l'angle d'un L ou d'un U, qui porte le moment le plus faible — l'était | L 3000/1000 + 3000/1000, catégorie D, RHS 60x40x4, b_p 200, e_x 120 : ancrages 72,0 % (angle M4) → 103,3 % (M2, F_t = 6,11 kN), platine 56,2 → 79,5 %, « ok » → « nok » ; la même L en latéral (catégorie A) : 26,6 → 53,1 % |
+| GC-02, GC-E04 (critique) | la charge ponctuelle Q de la main courante descend par ses appuis : au droit d'un montant (ou d'une console, ou contre un mur) elle lui arrive entière, en « somme » avec q_h ou en cas à part (« max ») ; les réactions des murs sont nommées par le moteur et lues par la note | défaut + Q = 1 kN : montant 63,7 → 205,3 % (P₁ = 450 → 1450 N), soudure 59,4 → 191,5 %, ancrages 55,0 → 236,9 % ; en « max » 141,6 % ; murale : R_h de la console 450 → 1450 N ; sans montant 3,60 m : H d'un mur 0,90 → 1,90 kN |
+| GC-E01 (critique) | une soudure refusée par le module Soudures (aucun cordon utile) rend le statut « refus », le motif en tête ; avant elle disparaissait | gorge a = 2,5 mm : « Conforme » 63,7 %, « ancrage vérifiés » → « Calcul impossible — Refus : soudure — aucun cordon utile » |
+| GC-E05 | une platine refusée (rangées dans le montant, colonnes impaires…) rend le statut « refus » | e_x = 40 mm : « Conforme » → « refus » ; la conclusion ne dit « ancrage vérifiés » que si toutes ses pièces le sont |
+| GC-03, GC-E02 | platine tirée : l'enveloppe Z = max((M + N_t·h_p/2)/z ; M/e_x + N_t/2) annoncée (étude §2.4, méthode, note) est calculée | murale C5, cas 1 : Z = 900 → 1350 N, F_t = 450 → 675 N ; cumul : 1500 → 1800 N ; la ligne Z de la note se ré-évalue |
+| GC-04, GC-E12 | un plat qui porte P₂ (montant d'angle, console d'angle) est soudé par les cordons de son contour (C8), qui portent M₂ ; le C3 reste pour un plat sans P₂ et en pleine pénétration | L 3000 + 3000, Plat 80x20 soudé : 32,85 → 76,65 % ; Plat 60x12, P₂ = 0,2 kN : 52,6 → 130,4 % |
+| GC-05 | la pression q_r (cas 4) arrive aux montants (réactions du remplissage à leur hauteur : M = Σ R·y, f = Σ R·y²·(3H − y)/(6EI)), à leur fixation et à la main courante (q₄ = q_r·L_b/2) | q_r = 1,5 kN/m² : montant sans cas 4 (63,7 %) → cas 4 à 91,9 % (M = 0,770 kN·m), soudure 59,4 → 92,4 %, ancrages 55,0 → 85,5 % ; à q_r = 0,5 (défaut) le cas 4 ne gouverne pas |
+| GC-06 | main courante continue : un montant (ou une console) intérieur reçoit la réaction de la poutre continue (trois moments), quand elle dépasse sa longueur tributaire | défaut en continue (4 × 900) : M2 P₁ = 450 → 514,3 N (1,143·q·L), η 63,7 → 72,8 % ; murale : R_v de C2 450 → 514,3 N |
+| GC-13 | un barreau plat posé de champ est vérifié au DÉVERSEMENT (EN 1993-1-1 §6.3.2.2, courbe d) : η_LT = σ/(χ_LT·σ_adm) ; la note l'écrit (M_cr, λ_LT, η_LT) | Plat 30x6, L = 950, Q_r = 0,5 kN : 84,2 → 118,6 % (λ_LT = 0,600, χ_LT = 0,710) ; le Plat 30x8 du défaut : 63,2 → 77,9 %, il gouverne le cas par défaut (64 → 78 %) ; le plus léger barreau qui tient : Plat 30x6 → Plat 30x8 |
+| GC-E08 | en cumul, la fixation garde aussi q_h seule (q_v, favorable aux ancrages, se retire) | cumul, q_v = 2 kN/m : ancrages 50,0 → 55,0 %, platine 31,4 → 34,5 % |
+| GC-07, GC-E10 | main courante continue tronçon par tronçon (la portée et le nombre de travées d'un même tronçon) ; des travées inégales sont prises sur deux appuis, avec un message | entraxes [1200, 600] : f_h = 0,450 → 1,082 mm (≥ 0,603 exact) ; U [3 × 900, 2 × 1000, 3 × 900] : M_h = 50 000 → 62 500 N·mm |
+| GC-09, GC-E18 | refus nommés : pince sous 1,2·d₀ (EN 1993-1-8 Tab. 3.3 : ancrages au ras du bord ou hors de la platine), trous qui mordent le cordon du montant, sur les deux platines | b_p 150, e_x 200 : « ok » 71 % → refus ; l_p 110, e_y 100 : refus ; e_x = 52 : platine « 0 % » sans message → refus |
+| GC-E06 | une main courante murale ancrée aux deux bouts, une seule travée, se calcule de mur à mur | `ValueError: max() iterable argument is empty` → calcul, deux réactions, écran et note |
+| GC-10 | l'en-tête du bloc ANCRAGE de la note : une ligne par pièce (soudure, platine) avec SON cas et SES efforts quand ils diffèrent | murale C5 : « Gouverne : cas 1 … V = 0,45 kN » (efforts du cas 2) → « Soudure — gouverne : cas 2 … » et « Platine — gouverne : cas 1 … N = 2,70 kN (traction) » |
+| GC-11 | une travée saisie de moins de 100 mm est refusée (la virgule sépare les entraxes) | « 1200,5 900 » : [1200, 5, 900] → refusé, l'état intact |
+| GC-12 | murale + « Latérale » : la console est vérifiée sur sa platine boulonnée | rien de vérifié → soudure 13,8 %, ancrages 11,25 %, platine 7,1 % |
+| GC-15 | des lisses intermédiaires qui descendent sous la platine sont refusées | 5 lisses à 330 mm sous H = 1100 : « ok » → refus (H − n·e_l = −550 mm) |
+| GC-E07, GC-E13, GC-E14 | une saisie hors domaine (t_p, γ, E, k ≤ 0 ; d_h, h_bas < 0 ; h_bas ≥ H ; x ≤ 1 ; e_b, e_l, e, s, e_y ≤ 0 ; n hors bornes) est refusée par son nom, à la saisie et au calcul d'un fichier (une seule table, `etat.controle_saisie`) ; t_p se lit d'une seule façon | plantages bruts (« could not convert '—' », « ZeroDivisionError », « math domain error ») → refus nommés ; d_h = −100 : montant 69,7 → 53,0 % (plus favorable) → refus ; flèche en mm à 0 : 100 mm admis → refus |
+| GC-E11 | le site propose « Main courante : 2 appuis / Continue » et, avec Q > 0, « Q et q_h : Ensemble / Séparées » ; la ligne dit « continue » | aucun champ → les deux champs de l'écran Streamlit |
+| GC-E15 | la flèche : « L/x » ou « x mm » partout (une fonction) ; à la bascule, la flèche admise du montant ne change pas | « flèche L/20 » pour 20 mm → « flèche 20 mm » ; passer en mm : 100 mm admis → 11 mm (H/100) |
+| GC-E16 | h_bas se lit d'une seule façon (0 compris) : calcul, note, dessins | H = 1300, h_bas = 0 : « h_bas = 100 mm » imprimé → 0 |
+| GC-E17 | le résumé d'une note dont un garde-corps est refusé dit « Calcul impossible » | « Conforme » → « Calcul impossible » |
+| GC-E19, GC-E20, GC-16, GC-E21 | textes : nombres à la française et symboles composés à l'écran ; l'aide de H selon la fixation ; le résumé en mode P ; sans remplissage, ni Q_r ni q_r (deux cas de charge) ; un refus n'est dit qu'une fois, sans masse, et la note garde le remplissage du type | « 1.20 m » → « 1,20 m » ; « Q_r » brut → composé ; « au-dessus de la platine » → « au-dessus du dessus de la dalle » en latéral ; « quatre cas de charge » → « deux » en murale |
+
+Ce que ces corrections ont fait suivre : la photo `tests/reference_refonte/garde_corps.json` et la référence de la grille
+des notes `tests/ref_note_garde_corps_grille.json` sont regelées avec leur raison écrite (clé « regels » ; la grille par
+`--regeler`, qui refait la partition « tenait / débordait » par l'ancienne conduite et garde les écarts nommés) ; les
+suites existantes qui décrivaient l'ancien calcul suivent (un commentaire « le harnais suit » à chaque attente changée) ;
+le harnais du navigateur (`site/web/verifier_site.js`, section « garde ») attend 78 % au défaut et 98 % à H = 1 300 mm.
+Des notes qui tenaient en deux pages en prennent trois (page de SUITE) quand le bloc ancrage s'allonge (une ligne par
+pièce, la soudure d'un plat d'angle) ou que le déversement des barreaux ajoute ses trois lignes : 147 états de la grille
+tiennent en deux pages (154 avant), 8 prennent une page de suite, 1 en sort. La note du cas par défaut tient en deux pages
+à l'ELS ; en Eurocode, son bloc ancrage passe en page de suite (16 pt de trop, les trois lignes du déversement).
+Le déversement se calcule par deux modules purs (`acier.barre.mcr` pour M_cr, `acier.flambement.normes.phi_chi` pour Φ et
+χ) : `membres` ne charge pas numpy — la note du bois l'importe pour les seuils du code couleur, et `tests/test_note_bois.py`
+l'exige (un premier essai par `acier.barre.ec3_deversement`, qui charge numpy, l'avait fait rougir ; un contrôle de l'audit
+le garde).
+
+### 10.2 · Audit du 28/11/2026 — choix à trancher par le bureau
+
+Ces points ne sont PAS codés (choix de modèle, paramètre national ou méthode du bureau) ; chacun a son effet mesuré et
+la décision à prendre.
+
+1. **P-5 — le moment résultant aux chevilles d'un montant d'angle (GC-08, GC-E03).** Le moteur applique √(M₁² + M₂²)
+   dans le sens de b_p (z = e_x/2 + h/2, n chevilles). L, mode P 0,5 kN, RHS 50x30x3, 2 × 2 chevilles à ±50 : F_t =
+   5,19 kN (86 %) ; superposition M₁/(2·z₁) + M₂/(2·z₂), z₂ = e_y/2 + b/2 : 7,90 kN (132 %) ; platine rigide pivotant
+   sur la diagonale : 6,75 kN (113 %) ; CHS 48,3 : +38 à +41 %. En mode q, depuis GC-01, ce sont les montants courants
+   qui gouvernent (L par défaut : 55 %, l'angle par superposition ≈ 56 %). L'affirmation « côté sûr pour un tube rond »
+   de P-5 était fausse : elle est corrigée dans l'étude. *Décision* : garder la résultante, ou adopter la superposition
+   (ou la répartition de la platine rigide), et le dire dans la note.
+2. **Q_r (cas 3) sur les montants (GC-E09).** La pression q_r (cas 4) est codée (GC-05) ; Q_r ne charge que le
+   remplissage. Posée en haut des barreaux au droit d'un montant (y = 1 075 mm), Q_r = 0,5 kN donne au montant par
+   défaut une flèche de 7,52 mm, 68,4 % contre 63,7 % : il gouvernerait le montant. *Décision* (NBN B 03-004, Q_kh,2 :
+   vérification locale du remplissage ou de toute l'ossature ?) : ajouter le cas 3 aux montants et à la fixation, ou
+   l'écrire comme contrôle local.
+3. **b_eff de la platine (GC-14).** 4m + 1,25e prend la pince LATÉRALE ; le Tab. 6.6 de l'EN 1993-1-8 prend celle du
+   sens de m. L'exemple de l'audit (b_p 120, e_x 100, l_p 200 : b_eff 200 contre 188,8, 6 %) est désormais refusé par
+   la pince (GC-09 : e₁ = 10 < 16,8 mm) ; à pinces admises (b_p 140), les deux lectures donnent 200 mm. Le modèle
+   élastique en console reste bien plus sévère que le tronçon en T. *Décision* : écrire la simplification, ou adopter
+   les motifs du Tab. 6.6.
+4. **Platine latérale, une bande pour toute la rangée (GC-E22).** Les chevilles vont par paires, une colonne de chaque
+   côté du montant ; le moteur met les n tendues dans UNE bande : σ_p = 69,9 N/mm² (44,6 %) au latéral par défaut,
+   35,0 (22,3 %) côté par côté. Sûr ; peut faire épaissir une platine. *Décision* (P-10).
+5. **Couverture : géométrie et vent (GC-E24).** H = 500 mm sort « Conforme » (27 %) sans un mot ; l'ouverture entre
+   barreaux n'est pas comparée à un maximum ; le vent sur un panneau plein n'est pas compté. C'est désormais écrit au §9
+   (« Non calculé ») et dans la page Méthode. *Décision* : ajouter des avertissements (H < 1 000 mm, ouverture
+   > 110 mm, valeurs à confirmer sur la NBN B 03-004) et le vent d'un remplissage plein.
+
+Et les hypothèses que les corrections ont dû prendre, du côté sûr, à confirmer :
+
+6. **Déversement des barreaux (GC-13)** : fourches aux deux bouts, charge au centre de cisaillement, C₁ = 1,35 (Q_r à
+   mi-portée) ou 1,13 (q_r), W_el, courbe d ; à l'ELS, χ_LT·σ_adm (l'équivalent de l'ELU γ_Q = 1,5, γ_M1 = 1). Plat 30x8
+   du défaut : fourches 77,9 % ; bouts tenus latéralement par leurs soudures (k_z = 0,5) 69,6 % ; charge sur la face
+   comprimée (z_g = h/2, C₂ = 0,59) 78,3 %. Un montant PLAT (console) n'est pas vérifié au déversement : sa tête est tenue
+   par la main courante. *Décision* : la tenue des bouts, et le déversement d'un montant plat.
+7. **Q au droit d'un appui (GC-02)** : Q y arrive entière (côté sûr) ; en mode P, P + Q ; à un angle, la direction la
+   pire. *Décision* : Q à mi-portée (la moitié à chaque appui) si le bureau le préfère.
+8. **Le chemin de q_r (GC-05)** : barreaux et panneau, la moitié à la main courante, la moitié à la lisse basse (un
+   panneau tenu par ses montants chargerait moins la main courante) ; lisses, chacune sa bande. *Décision* : le maintien
+   du panneau.
+9. **Continue sur appuis rigides (GC-06)** : les coefficients des tables et les réactions sont ceux d'appuis rigides ;
+   un montant est un appui souple (k = 3EI/H³) : sur appuis élastiques, la main courante du défaut en continue porte
+   52 500 N·mm, et non 43 335 (le moment « continue » reste optimiste sur montants). *Décision* (P-6) : réserver
+   « continue » à la murale (consoles raides) ou calculer sur appuis élastiques.
+10. **Travées inégales en continue (GC-07)** : prises sur deux appuis (côté sûr) plutôt que résolues par les trois
+    moments. *Décision* : la résolution exacte, si l'option sert.
+11. **Pince des chevilles (GC-09)** : 1,2·d₀ (d₀ = 14 mm) pour la platine d'acier ; la distance au bord du BÉTON
+    (c_min de l'ETA) n'est pas contrôlée. *Décision* : un champ c_min.
+12. **Flèche à la bascule L/x ↔ mm (GC-E15)** : la valeur est convertie (H/x) pour garder la flèche admise du montant.
+13. **Lisses qui descendent sous la platine (GC-15)** : refus (et non avertissement).
+
+À confirmer (incertain) : **GC-E23** — le temps de la note de dix garde-corps (≈ 7 à 10 s en CPython) et du premier
+optimal (≈ 1 s, catalogue à froid) : à mesurer dans le navigateur avant de conclure.
+Écartés : aucun.

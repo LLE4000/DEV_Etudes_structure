@@ -291,7 +291,9 @@ chk("cotes h_p 50, b_p = 150, e_x, t_p 10, a 4, bras m 20,5 et z 75 (niveau 2) ;
     and any(t == "a 4" for t in td) and any(t == "m 20,5" for t in td) and any(t == "z 75" for t in td) and any(t == "V" for t in td) and any(t == "M" for t in td)
     and any("cas 1 · q_h seule : V = 0,45 kN" in t and "M = 0,495 kN·m" in t for t in td))
 chk("niveau 1 : ni m ni z", not any(t.startswith("m ") or t.startswith("z ") for t in textes(vue(res, "pied", 1))))
-dK = vue(ET.verifier(cas(charges={"cumul": True})), "pied")
+# (le harnais suit, GC-E08) en cumul la PLATINE garde le cas 1 seul (q_v, favorable aux ancrages, retirée) : le cas 1 + 2 et sa
+# compression se dessinent pour un montant soudé sur un plat (sans platine : les efforts de la soudure)
+dK = vue(ET.verifier(cas(charges={"cumul": True}, fixation={"type": "soudee"})), "pied")
 chk("cumul : N (compression) dessiné et le cas 1 + 2 nommé", any(t == "N" for t in textes(dK)) and any("cas 1 + 2" in t and "compression" in t for t in textes(dK)))
 dS = vue(ET.verifier(cas(fixation={"type": "soudee"})), "detail") if False else vue(ET.verifier(cas(fixation={"type": "soudee"})), "pied")
 chk("soudé sur un plat : pas de tige, support acier, cordons présents, titre « soudé sur plat »", not prims(dS, "rect", "tg") and not prims(dS, "poly", "be")
