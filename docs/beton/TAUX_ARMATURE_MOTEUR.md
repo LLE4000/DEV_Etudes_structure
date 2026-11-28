@@ -120,3 +120,28 @@ l'en-tête de chaque vue (« Reçue de la poutre V1, le 10/11/2026 ») et en tê
 11,36 kg ; 2 Ø 12 × 5,94 m = 11,88 m × 0,888 = 10,55 kg ; cadres : 2·(0,24 + 0,54) + 2 × 0,08 = 1,72 m, 10 + 12 + 10
 + 1 = 33 cours, 56,76 m × 0,395 = 22,40 kg ; M_s = 88,25 kg ; × 1,05 = 92,67 kg ; V_c = 0,30 × 0,60 × 6 = 1,080 m³ ;
 **taux = 85,8 kg/m³** (81,7 sans majoration) ; 15,4 kg/m.
+
+## 8 · Audit du 28/11/2026 (lot « petits béton A » ; index : `docs/site/BIBLIOTHEQUES.md` § 7)
+
+**Corrigé — PBA-08, la lecture des nombres.** `float()` lit les tirets bas de Python : `modifier(["b"], "1_0")` donnait
+b = 10 cm sans message, un pas d'étriers « 1_0 » 10 cm (une faute de frappe « 1_5 » devenait 15). `commun.lire_nombre`,
+la brique partagée par tous les modules, refuse désormais un texte qui porte « _ » : « Saisie refusée : nombre
+illisible », l'état intact. Les chiffres arabes-indiens ou pleine chasse restent lus à leur valeur (« ٣٠ » → 30) : ils
+ne faussent aucun nombre (seconde moitié du constat écartée par le vérificateur). Figé par
+`tests/test_audit_petits_beton_a.py` § PBA-08.
+
+### Audit du 28/11/2026 — choix à trancher par le bureau
+
+**PBA-09 — Taux d'armature ← Poutres BA : les renforts sont arrêtés au ras des sections, sans longueur d'ancrage.**
+Le § 4 l'écrit (« le surplus de chaque section un renfort sur son tronçon ») et `tests/test_taux_moteur.py` l'exige ;
+l'écran dit « régler ici où s'arrêtent les barres ». Mais l'en-tête du module pose « dans le doute, le côté qui commande
+le plus d'acier », et la valeur proposée à la réception est la plus petite possible. Mesuré sur la poutre du test (BA2 :
+trois sections 1,5 / 3,0 / 1,5 m, C30/37, B500, 2 Ø 16 de plus au milieu) : le renfort va de 1,50 à 4,50 m, 3,00 m par
+barre ; l_bd d'un Ø 16 pleinement sollicité en bonnes conditions vaut 571,8 mm (`beton/bibliotheque/ancrages`), soit
+2 barres × 2 côtés × 0,572 m = 2,29 m et **3,61 kg** d'acier non comptés pour ce seul renfort (1,578 kg/m) — davantage
+avec le décalage a_l de §9.2.1.3. Même motif quand le Ø d'un lit change d'une section à l'autre : les barres s'arrêtent
+bout à bout, sans recouvrement. La majoration de 5 % de ce module couvre « chutes et ligatures », pas les ancrages, alors
+que « Poutres BA » renvoie à ce module pour les détailler. **À décider** : (A) prolonger chaque renfort reçu de l_bd de
+chaque côté dans [0 ; L] et faire recouvrir les Ø qui changent sur l_0 (le test du § 7 et le lien « masse au mètre »
+changent) ; ou (B) garder la conversion et ajouter un avertissement par poutre reçue (« renforts et changements de Ø
+arrêtés au ras des sections : ancrages et recouvrements non comptés »), et corriger le renvoi de « Poutres BA ».

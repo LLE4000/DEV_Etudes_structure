@@ -207,3 +207,17 @@ Ce que la relecture a trouvé et corrigé (chaque correction est figée par un c
 Chiffres : 16 dispositions (barres et nappe, coins du tableau, colonnes 100/n, espacements fixes, espacement libre
 retombant sur une colonne) et les 12 rangées de la vue Tableau ont été relues **sur l'image elle-même**, à l'œil, et
 comparées à ce que le site affiche (routeur, fragments HTML) : 77 contrôles, aucun écart.
+
+## 9 · Audit du 28/11/2026 (lot « petits béton A » ; index : `docs/site/BIBLIOTHEQUES.md` § 7)
+
+- **PBA-05 — un espacement libre qui porte le nom d'une colonne.** `libelle_espacement` écrivait un espacement libre
+  au centième puis retirait les zéros : 16,7 cm devenait « 16,7 », l'en-tête de la colonne 100/6 (16,67 cm). Le
+  sélecteur montrait deux lignes « Ø12 · 16,7 cm », et `choisir_section`, qui retrouve la disposition par son nom,
+  retenait la colonne : 678,58 mm²/m au lieu des 677,23 posés (+0,2 %) ; de même 14,3 (colonne 100/7, +0,1 %), 33,3 et
+  11,1 (−0,1 %) ; l'avertissement « n'est pas une case du tableau » nommait une colonne qui existe. Un espacement libre
+  dont l'écriture courte est celle d'une colonne garde maintenant ses deux décimales (« 16,70 ») : les noms sont uniques
+  et le choix garde l'espacement libre. Les colonnes et les autres espacements libres (« 16,75 », « 8,33 ») sont
+  inchangés. Figé par `tests/test_audit_petits_beton_a.py` § PBA-05.
+- PBA-10 (espace ordinaire dans `section_txt`) : écarté — la ligne porte déjà l'espace fine insécable U+202F.
+- PBA-08 (« 1_0 » lu 10) touche aussi ce module par `commun.lire_nombre` : `modifier` refusait déjà un nombre non entier ;
+  il refuse désormais « 1_2 » comme illisible.

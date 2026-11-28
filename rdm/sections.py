@@ -55,13 +55,64 @@ def rond(d: float, n: int = N_CERCLE) -> List[Anneau]:
 
 
 def polygone(points: Sequence[Point]) -> List[Anneau]:
-    """Un polygone libre (au moins trois sommets), remis dans le sens trigonométrique."""
+    """Un polygone libre (au moins trois sommets), remis dans le sens trigonométrique. Un contour dont deux côtés
+    NON VOISINS se coupent ou se touchent est refusé (audit du 28/11/2026, PBA-01) : la formule de Green y compte les
+    boucles de sens opposés avec des signes contraires, alors que le dessin (remplissage pair-impair) montre une autre
+    matière — l'aire et les inerties seraient fausses sans le dire, ou négatives."""
     pts = [(float(y), float(z)) for y, z in points]
     if len(pts) < 3:
         raise ErreurDonnees("un polygone a au moins trois sommets")
+    coupe = _cotes_qui_se_coupent(pts)
+    if coupe:
+        raise ErreurDonnees(f"le polygone se recoupe (côtés {coupe[0]} et {coupe[1]}) : réordonner les sommets")
     if integrales(pts)["A"] < 0:
         pts.reverse()
     return [pts]
+
+
+def _cotes_qui_se_coupent(pts: Sequence[Point]) -> Optional[Tuple[int, int]]:
+    """Les numéros (à partir de 1, le côté k va du sommet k au suivant) de deux côtés NON VOISINS qui se coupent ou se
+    touchent (contact et recouvrement colinéaire compris) ; None si le contour est simple. Deux sommets consécutifs
+    confondus ne forment pas un côté (ils ne sont pas une coupe). Le contrôle vit ici, pas dans ``element`` :
+    ``couper_demi_plan`` relie volontairement les morceaux d'un contour coupé par des allers-retours d'aire nulle."""
+    q: List[Point] = []
+    num: List[int] = []                                   # le numéro du côté d'origine de chaque côté gardé
+    for k, p in enumerate(pts):
+        if q and p == q[-1]:
+            num[-1] = k + 1                                # le côté part du dernier des sommets confondus
+        else:
+            q.append(p)
+            num.append(k + 1)
+    while len(q) > 1 and q[-1] == q[0]:
+        q.pop()
+        num.pop()
+    n = len(q)
+    if n < 3:
+        return None
+    y0, y1, z0, z1 = boite([q])
+    tol = 1e-12 * max(y1 - y0, z1 - z0, 1e-9) ** 2      # tolérance des orientations (aire, mm²)
+
+    def orient(a: Point, b: Point, c: Point) -> float:
+        v = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        return 0.0 if abs(v) <= tol else v
+
+    def sur(a: Point, b: Point, c: Point) -> bool:        # c, colinéaire à [a ; b], est-il sur le segment ?
+        return min(a[0], b[0]) <= c[0] <= max(a[0], b[0]) and min(a[1], b[1]) <= c[1] <= max(a[1], b[1])
+
+    def se_coupent(a: Point, b: Point, c: Point, d: Point) -> bool:
+        o1, o2, o3, o4 = orient(a, b, c), orient(a, b, d), orient(c, d, a), orient(c, d, b)
+        if o1 * o2 < 0 and o3 * o4 < 0:
+            return True
+        return ((o1 == 0 and sur(a, b, c)) or (o2 == 0 and sur(a, b, d)) or (o3 == 0 and sur(c, d, a)) or (o4 == 0 and sur(c, d, b)))
+
+    for i in range(n):
+        a, b = q[i], q[(i + 1) % n]
+        for j in range(i + 2, n):
+            if i == 0 and j == n - 1:                       # le dernier côté est voisin du premier
+                continue
+            if se_coupent(a, b, q[j], q[(j + 1) % n]):
+                return num[i], num[j]
+    return None
 
 
 def profil(nom: str) -> Tuple[List[Anneau], Dict]:
@@ -216,6 +267,10 @@ def caracteristiques(elements: Sequence[Dict], plastique: bool = True) -> Dict:
         Iy += li["Iy_G"]
         Iz += li["Iz_G"]
         Iyz += li["Iyz_G"]
+    if Iy <= 0 or Iz <= 0:
+        # (audit du 28/11/2026, PBA-01) une inertie nulle ou négative n'existe pas pour une vraie matière : un évidement
+        # posé hors de la matière, ou un contour qui se recoupe — le refus est dit, au lieu de « math domain error »
+        raise ErreurDonnees("inertie nulle ou négative : un évidement sort de la matière ou un contour se recoupe")
     # axes principaux
     R = math.hypot((Iy - Iz) / 2.0, Iyz)
     I1, I2 = (Iy + Iz) / 2.0 + R, (Iy + Iz) / 2.0 - R

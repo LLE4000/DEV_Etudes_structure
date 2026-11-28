@@ -170,3 +170,11 @@ python3 tests/test_site_web.py                      # le paquet du moteur, la fa
 node site/web/verifier_site.js http://127.0.0.1:<port> <dossier> module:donnees_beton
 node site/web/verifier_site.js http://127.0.0.1:<port> <dossier> formats:donnees_beton
 ```
+
+## 11 · Audit du 28/11/2026 (lot « petits béton A » ; index et mesures : `docs/site/BIBLIOTHEQUES.md` § 7)
+
+Aucune correction dans ce module. Deux choix à trancher par le bureau touchent les données de `beton/donnees/ec2.py`,
+écrits avec leur effet mesuré dans `docs/site/BIBLIOTHEQUES.md` § 7.2 : **PBA-03** (α_cc : `ALPHA_CC_RECOMMANDE = 1,0`
+ici, « ANB à confirmer », contre `feu.ALPHA_CC = 0,85` « de l'annexe belge » — C30/37 f_cd 20,0 ou 17,0 MPa) et
+**PBA-04** (f_ctk,0,05 = 0,7·f_ctm, la relation du tableau 3.1 du § 3, que les ancrages lisent : 23 cases sur 154 de la
+NIT 260 plus courtes, de 10 à 50 mm).

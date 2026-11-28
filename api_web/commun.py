@@ -160,6 +160,8 @@ def lire_nombre(v) -> Optional[float]:
     if not isinstance(v, str):
         return None
     s = v.replace(" ", "").replace(NBSP, "").replace(FINE, "").replace(",", ".")
+    if "_" in s:                       # float() lirait « 1_5 » comme 15 : une faute de frappe (audit du 28/11/2026, PBA-08)
+        return None
     try:
         x = float(s)
     except ValueError:

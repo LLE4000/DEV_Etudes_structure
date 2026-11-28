@@ -588,14 +588,16 @@ def _resultats(sol, o: Dict) -> Tuple[str, Dict]:
     if e["M_min"][0] < 0:
         corps += lig("M", "M_min", "moment négatif", r(e["M_min"][0]), "kN·m", f"x = {r(e['M_min'][1])} m")
     corps += lig("V", "V_max", "effort tranchant (valeur absolue)", r(abs(Vg[0])), "kN", f"x = {r(Vg[1])} m")
-    info = {"M": Mg, "V": Vg, "f": fg, "sigma": None, "ratio": None}
+    # (audit du 28/11/2026, PBA-02) une console rapporte sa flèche à 2 × sa portée (la convention des limites de flèche,
+    # comme le module Acier) : le rapport s'écrit donc « 2L/… », jamais « L/… » qui le ferait lire deux fois trop large
+    info = {"M": Mg, "V": Vg, "f": fg, "sigma": None, "ratio": None, "L_ratio": "2L" if sol.modele == "console" else "L"}
     if o["EI"]:
         fmm = fg[0] / o["EI"] * 1000.0
         ratio = ""
         if abs(fmm) > 1e-9:
             portee = max(t.L for t in sol.travees) * (2.0 if sol.modele == "console" else 1.0)
             info["ratio"] = portee * 1000.0 / abs(fmm)
-            ratio = f' · L/{C.fr(info["ratio"], 0)}' if info["ratio"] < 1e5 else ""
+            ratio = f' · {info["L_ratio"]}/{C.fr(info["ratio"], 0)}' if info["ratio"] < 1e5 else ""
         corps += lig("f", "f_max", "flèche", r(fmm), "mm", f"x = {r(fg[1])} m{ratio}")
     else:
         corps += lig("f", "E·I·f_max", "flèche × rigidité", r(fg[0]), "kN·m³", f"x = {r(fg[1])} m")
@@ -712,12 +714,12 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     g = o["g"]
     av = []
     if info["ratio"] is not None and info["ratio"] < 100:
-        av.append("Flèche supérieure à L/100 : hors du domaine des petites déformations, le résultat n'est qu'indicatif.")
+        av.append(f"Flèche supérieure à {info['L_ratio']}/100 : hors du domaine des petites déformations, le résultat n'est qu'indicatif.")
     if g == "V":
         bande = A.bande(r(abs(info["V"][0])), "kN", "V_max", "effort tranchant maximal (valeur absolue)", f"en x = {r(info['V'][1])} m", av)
     elif g == "f":
         if o["EI"]:
-            ratio = f" · L/{C.fr(info['ratio'], 0)}" if info["ratio"] and info["ratio"] < 1e5 else ""
+            ratio = f" · {info['L_ratio']}/{C.fr(info['ratio'], 0)}" if info["ratio"] and info["ratio"] < 1e5 else ""
             bande = A.bande(r(info["f"][0] / o["EI"] * 1000.0), "mm", "f_max", "flèche maximale", f"en x = {r(info['f'][1])} m{ratio} · E·I = {r(o['EI'], 1)} kN·m²", av)
         else:
             bande = A.bande(r(info["f"][0]), "kN·m³", "E·I·f_max", "flèche maximale × rigidité", f"en x = {r(info['f'][1])} m · choisir une rigidité pour la flèche en mm", av)

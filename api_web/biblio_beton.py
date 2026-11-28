@@ -64,12 +64,13 @@ class Lecture:
         v = self.brut.get(cle, defaut)
         if v is None:
             v = defaut
-        # une valeur numérique proposée (Ø, f_yk, γ, ρ1) se reconnaît aussi écrite en texte (« 1 », « 1,0 », « 1.0 »)
+        # une valeur numérique proposée (Ø, f_yk, γ, ρ1) se reconnaît aussi écrite en texte (« 1 », « 1,0 », « 1.0 »),
+        # jamais avec un tiret bas (« 1_6 » n'est pas Ø 16 : audit du 28/11/2026, PBA-08)
         for p in permis:
             if v == p and type(v) is type(p):
                 self.out[cle] = p
                 return p
-            if not isinstance(p, str) and not isinstance(p, bool) and not isinstance(v, bool):
+            if not isinstance(p, str) and not isinstance(p, bool) and not isinstance(v, bool) and "_" not in str(v):
                 try:
                     if float(str(v).replace(",", ".")) == float(p):
                         self.out[cle] = p
@@ -86,7 +87,9 @@ class Lecture:
             self.out[cle] = vide if defaut is None else defaut
             return self.out[cle]
         try:
-            if isinstance(v, bool):
+            # (audit du 28/11/2026, PBA-08) float() lit « 1_0 » comme 10 (les tirets bas de Python) : une faute de
+            # frappe deviendrait un nombre ; elle est refusée, comme tout texte qui n'est pas un nombre
+            if isinstance(v, bool) or "_" in str(v):
                 raise ValueError
             x = float(str(v).replace(",", ".").replace(NBSP, "").replace(" ", ""))
             if not math.isfinite(x):
@@ -99,7 +102,12 @@ class Lecture:
             self._dit(cle, f"ramené dans {C.nb(mini, 2)} à {C.nb(maxi, 2)}")
             x = min(maxi, max(mini, x))
         if entier:
-            x = int(round(x))
+            # (audit du 28/11/2026, PBA-07) un champ entier (nombre de barres, de charges, de sommets) arrondit au plus
+            # proche, la moitié vers le haut (round() de Python arrondit 2,5 à 2), et le DIT
+            xi = int(math.floor(x + 0.5))
+            if abs(x - xi) > 1e-9:
+                self._dit(cle, f"arrondi à {xi} : un nombre entier est attendu")
+            x = xi
         self.out[cle] = x
         return x
 
@@ -567,10 +575,16 @@ def _r_ancrages(params: Dict, hote: str) -> Dict:
               f"{'droite' if forme == 'droit' else 'crochet ou coude'}" + (f" · σ<sub>sd</sub> = {C.nb(taux, 2)} f<sub>yd</sub>" if taux < 1 else "")
               + (f" · ρ<sub>1</sub> {dict(RHO1)[rho1]}" if grandeur == "l0" else "")
               + (f" — la case du tableau ({_mm(case_mm)} mm) vaut pour une barre droite tendue pleinement sollicitée, sans réduction" if reduit else " · arrondi au cm supérieur"))
-    sources = [AN.SOURCE, "Contrôle : " + AN.CONTROLE]
+    # (audit du 28/11/2026, PBA-06) la ligne de contrôle de la NIT 260 ne se cite que sous un tableau qu'elle contrôle :
+    # B500, bonnes conditions et, pour l_0, α6 = 1,5 (plus de 50 % de barres recouvertes, son tableau 25) ; le titre de
+    # l'extrait dit ρ1 et α6 (ses cases en dépendent) ; la source n'y est pas répétée (la liste des sources la porte)
+    controle = fyk == 500 and cond == "bonnes" and (grandeur == "lbd" or rho1 == 100.0)
+    sources = [AN.SOURCE] + (["Contrôle : " + AN.CONTROLE] if controle else [])
+    recouvert = f", ρ_1 {dict(RHO1)[rho1]} (α_6 = {C.nb(AN.alpha6(rho1), 2)})" if grandeur == "l0" else ""
     extrait = _extrait(["Ø"] + list(t["classes"]), [[str(d)] + [_mm(t["cellules"][d][c]["cm"]) for c in t["classes"]] for d in t["diametres"]],
                        (t["diametres"].index(phi), t["classes"].index(classe) + 1),
-                       f"{'l_bd' if grandeur == 'lbd' else 'l_0'} (mm) — B{fyk}, {'bonnes' if cond == 'bonnes' else 'autres'} conditions d'adhérence, arrondi au cm supérieur", AN.SOURCE)
+                       f"{'l_bd' if grandeur == 'lbd' else 'l_0'} (mm) — B{fyk}, {'bonnes' if cond == 'bonnes' else 'autres'} conditions d'adhérence{recouvert}, "
+                       "arrondi au cm supérieur", "")
     return {"titre": "Ancrages et recouvrements", "barre": barre, "tableau": tableau,
             "bande": _bande(_mm(AN.arrondi_cm(val)), "mm", sym, nom + f" ({C.fr(val, 0)} mm calculés)", phrase, hote, avert),
             "pourquoi": _pourquoi(f"{C.symb_math(sym)} · Ø {phi} {classe} B{fyk}", "EN 1992-1-1 §8.4 et §8.7.3", res["termes"], sources, avert, nd=3),

@@ -82,10 +82,14 @@ def consulter(q: dict) -> dict:
     """Une rubrique d'une bibliothèque rendue pour ses paramètres (la béton armé par défaut) ; une bibliothèque
     inconnue est refusée (ValueError, que ``traiter`` rend en erreur lisible)."""
     nom = q.get("bibliotheque", "beton")
-    if nom not in BIBLIOTHEQUES:
-        raise ValueError(f"bibliothèque inconnue : {nom!r} ({', '.join(BIBLIOTHEQUES)})")
+    if not isinstance(nom, str) or nom not in BIBLIOTHEQUES:
+        raise ValueError(f"bibliothèque inconnue : {str(nom)[:40]!r} ({', '.join(BIBLIOTHEQUES)})")
     mod = importlib.import_module(BIBLIOTHEQUES[nom])
-    return {"ok": True, **mod.consulter(q.get("rubrique"), q.get("params") or {}, q.get("hote", "page"))}
+    # (audit du 28/11/2026, PBA-11) une rubrique qui n'est pas un texte (une liste, un dictionnaire : une adresse abîmée)
+    # levait « TypeError : unhashable type » ; elle est lue comme un nom inconnu, et la rubrique par défaut s'ouvre
+    rub = q.get("rubrique")
+    rub = rub if rub is None or isinstance(rub, str) else str(rub)[:40]
+    return {"ok": True, **mod.consulter(rub, q.get("params") or {}, q.get("hote", "page"))}
 
 
 def _sans_infini(x):
