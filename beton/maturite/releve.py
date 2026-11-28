@@ -12,10 +12,12 @@ Format accepté (une ligne par jour, du jour du bétonnage au dernier jour) :
     18,5                                  la température moyenne du jour (°C), virgule ou point
     2026-11-02 18,5                       précédée de sa date (AAAA-MM-JJ ou JJ/MM/AAAA)
     02/11/2026;18,5;prévision             suivie de sa source : mesuré (défaut), prévision, prolongé
-    Date;T moy (°C);Source                une ligne d'en-tête (la première) est ignorée
+    Date;T moy (°C);Source                une ligne d'en-tête (la première) est ignorée : ni nombre, ni date, ni
+                                          marque de jour sans donnée
 
 Séparateurs : point-virgule, tabulation ou espaces (une virgule seule sépare aussi les colonnes d'un CSV dont les
-nombres ont un point). Une température « — », « nan » ou vide = jour sans donnée. Les dates, si elles sont données,
+nombres ont un point). Une température « — », « nan » ou vide = jour sans donnée ; une température négative s'écrit
+avec le tiret « - » ou le vrai signe moins « − » (celui que le tableau du site écrit). Les dates, si elles sont données,
 le sont à chaque ligne et se suivent jour après jour. Le tableau « Données météo » de l'écran Streamlit (Date, T moy,
 Source, T min h, T max h) se colle tel quel.
 
@@ -28,6 +30,10 @@ import unicodedata
 
 MAX_JOURS = 400
 MAX_TEXTE = 200_000
+# les années admises pour une date (le bétonnage, la météo, une ligne du relevé) : au-delà, une faute de frappe —
+# l'année 999 s'écrivait « 999-11-13T06:00 » et l'écran plantait, l'année 9999 débordait du calendrier, l'année 1
+# créait 739 921 jours sans donnée (audit du 28/11/2026, PBB-10)
+ANNEE_MIN, ANNEE_MAX = 1900, 2200
 SOURCES = ("mesure", "prevision", "prolonge")
 _MOTS = {"mesure": "mesure", "mesuree": "mesure", "mes": "mesure", "m": "mesure", "obs": "mesure", "observe": "mesure",
          "prevision": "prevision", "prevu": "prevision", "prevue": "prevision", "prev": "prevision", "p": "prevision",
@@ -55,8 +61,10 @@ def lire_date(s: str):
 
 
 def _nombre(s: str):
-    """Un nombre écrit à la française ou à l'anglaise ; None sinon."""
-    t = s.replace(" ", "").replace("\xa0", "").replace(",", ".")
+    """Un nombre écrit à la française ou à l'anglaise ; None sinon. Le signe moins « − » (U+2212) et le tiret « – »
+    (U+2013) valent « - » : le tableau jour par jour du site écrit « −2,0 », il se recolle tel quel (audit du
+    28/11/2026, PBB-17 : « −2,0 » était refusé, « température illisible « −2 » »)."""
+    t = s.replace(" ", "").replace("\xa0", "").replace("−", "-").replace("–", "-").replace(",", ".")
     try:
         x = float(t)
     except ValueError:
@@ -85,11 +93,18 @@ def lire(texte: str) -> dict:
     lignes = [(n, x) for n, x in lignes if x and not x.startswith("#")]
     for k, (n, ligne) in enumerate(lignes):
         mots = _morceaux(ligne)
-        if k == 0 and len(lignes) > 1 and not any(_nombre(m) is not None or _DATEE.match(m) for m in mots):
-            continue                                    # la ligne d'en-tête du tableau (ni nombre ni date)
+        # la ligne d'en-tête du tableau : ni nombre, ni date, ni marque de jour sans donnée. « — » (ou « nan »,
+        # « —;mesuré ») en première ligne est le JOUR DU BÉTONNAGE sans donnée, pas un en-tête : le sauter faisait glisser
+        # tout le relevé d'un jour vers le bétonnage (audit du 28/11/2026, PBB-01 : échéances annoncées 16 à 18 h trop
+        # tôt). La cellule vide ne compte pas : un en-tête collé d'Excel (« Date;T moy;; ») reste un en-tête.
+        if k == 0 and len(lignes) > 1 and not any(_nombre(m) is not None or _DATEE.match(m) or (m and _sans_accent(m) in _VIDE)
+                                                  for m in mots):
+            continue
         if mots and _DATEE.match(mots[0]) and lire_date(mots[0]) is None:
             raise ValueError(f"ligne {n} : date impossible « {mots[0]} »")
         date = lire_date(mots[0]) if mots else None
+        if date and not ANNEE_MIN <= date.year <= ANNEE_MAX:
+            raise ValueError(f"ligne {n} : date « {mots[0]} » hors des années {ANNEE_MIN} à {ANNEE_MAX}")
         reste = mots[1:] if date else mots
         if not reste:
             raise ValueError(f"ligne {n} : température manquante (« {ligne} »)")

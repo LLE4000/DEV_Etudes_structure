@@ -35,6 +35,7 @@ a_sd qui le fixe. La distance à l'axe OBTENUE avec l'enrobage retenu est rendue
 Une dimension sous le minimum du tableau, ou une case vide (poteau R 240 à μ_fi = 0,7) : « durée non atteinte par la
 méthode tabulée », dit par un avertissement grave — jamais une valeur inventée.
 """
+import math
 
 from beton.bibliotheque import feu as FEU
 
@@ -96,12 +97,17 @@ DEFAUTS = {"element": "poutre", "exposition": "XC1", "classe": "C30/37", "duree"
 
 
 def _entier(x, nom, mini, maxi):
+    """Un nombre ENTIER de millimètres (Ø, granulat, Δc_dev) ou d'années : un nombre décimal est REFUSÉ, jamais arrondi
+    en silence (audit du 28/11/2026, PBB-04 : Ø 24,5 devenait 24, et c_min,b perdait 0,5 mm)."""
     if isinstance(x, bool):
         raise ValueError(f"{nom} : un nombre est attendu")
     try:
-        v = int(round(float(str(x).replace(",", "."))))
+        f = float(str(x).replace(",", "."))
     except ValueError:
         raise ValueError(f"{nom} : nombre illisible « {x} »")
+    if not math.isfinite(f) or not f.is_integer():
+        raise ValueError(f"{nom} : un nombre entier est attendu (reçu « {x} »)")
+    v = int(f)
     if not mini <= v <= maxi:
         raise ValueError(f"{nom} : entre {mini} et {maxi}")
     return v
@@ -228,6 +234,11 @@ def feu(p: dict) -> dict:
     if not f:
         return None
     ex = FEU.exigence(p["element"], f["r"], **{k: v for k, v in f.items() if k != "r"})
+    # (audit du 28/11/2026, PBB-03) au-delà de C50/60, les valeurs tabulées de la section 5 ne valent pas telles quelles
+    # (section 6 : bétons à haute résistance) : une durée « atteinte » devient « à vérifier », et l'avertissement est grave
+    ex["haute_resistance"] = _fck(p["classe"]) > FEU.FCK_MAX_TABLEAUX
+    if ex["haute_resistance"] and ex["atteinte"] is True:
+        ex["atteinte"] = None
     phi_ext = phi_exterieur(p)
     a, a_sd = ex["a"], ex["a_sd"]
     c_bas = c_cote = c = None
@@ -299,7 +310,8 @@ def termes(res: dict) -> list:
     t("cmin_b", "durabilite", "c_min,b", "enrobage minimal vis-à-vis de l'adhérence", d["c_min_b"], "mm",
       "Ø de la barre isolée" + (" + 5 mm (granulat > 32 mm)" if d["majoration_granulat"] else "") + " — §4.4.1.2(3), tableau 4.2",
       "Ø + 5" if d["majoration_granulat"] else "Ø", f"{p['phi']} + 5" if d["majoration_granulat"] else "")
-    mods = " ; ".join(f"{m['libelle']} ({m['delta']:+d})" for m in s["modifications"]) or "aucune modification"
+    # le vrai signe moins « − » (audit du 28/11/2026, PBB-16 : « (-1) » s'écrivait avec un tiret)
+    mods = " ; ".join(f"{m['libelle']} ({m['delta']:+d})".replace("(-", "(−") for m in s["modifications"]) or "aucune modification"
     t("S", "durabilite", "S", "classe structurale", s["retenue"], "",
       (f"imposée ({s['calculee']} calculée)" if s["imposee"] else f"S4 (50 ans) ; {mods}") + " — §4.4.1.2(5), tableau 4.3N (NIT 260, tableau 21)",
       "classe imposée" if s["imposee"] else "S4 + modifications du tableau 4.3N",
@@ -459,9 +471,13 @@ def avertissements(res: dict) -> list:
         quoi = "la formule (5.7)" if f["methode"] == "formule" else "la méthode tabulée"
         if f["atteinte"] is False:
             a("feu_non_atteint", f"Résistance au feu {f['duree']} : durée non atteinte par {quoi} — {f['raison']}.", True)
-        elif f["atteinte"] is None:
+        elif f["atteinte"] is None and f["dimension"] is None:
             a("feu_dimension", f"Résistance au feu {f['duree']} : {f['nom_dimension']} non donnée — la première combinaison du tableau "
                                f"{f['tableau']} est retenue ; {f['symbole_dimension']} ≥ {f['dimension_min']} mm reste à vérifier.")
+        if f.get("haute_resistance"):
+            a("feu_haute_resistance", f"Béton {p['classe']}, au-delà de C50/60 : les valeurs tabulées de l'EN 1992-1-2 section 5 ne "
+                                      "s'appliquent pas telles quelles — la section 6 (bétons à haute résistance) majore la distance à "
+                                      "l'axe et la dimension minimale et traite l'éclatement : résistance au feu à justifier.", True)
         if f["huit_barres"]:
             a("huit_barres", f"Tableau 5.2a, combinaison {f['combinaison']} : au moins 8 barres longitudinales.")
         if f["a"] is None and f["retenue"] is not None:

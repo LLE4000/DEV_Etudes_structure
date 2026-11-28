@@ -44,6 +44,14 @@ def _f(x: float) -> str:
     return "0" if s in ("-0", "") else s
 
 
+def haut(t: float) -> float:
+    """Une ÉCHÉANCE calculée, au dixième de jour SUPÉRIEUR : 10,7286 j s'écrit « 10,8 » — jamais annoncée plus tôt que
+    le calcul, comme son instant arrondi à l'heure supérieure (MATURITE_MOTEUR.md § 3). La règle de l'écran et de ses
+    dessins, ici seulement (api_web/age.py la lit). Audit du 28/11/2026, PBB-11 : le dixième le plus proche,
+    « J + 10,7 », l'annonçait 41 min trop tôt."""
+    return math.ceil(t * 10 - 1e-9) / 10
+
+
 def fr(x: float, nd: int = 1) -> str:
     """Un nombre à la française (virgule, vrai signe moins) pour les étiquettes du dessin."""
     s = f"{x:.{nd}f}"
@@ -250,8 +258,9 @@ def _nom_court(nom: str) -> str:
 
 
 def etiquette_objectif(o: Dict) -> str:
-    """Le texte de l'étiquette d'un objectif : « Décoffrage 21 MPa · J+10,7 » (ou « · non atteignable », « · jamais »)."""
-    quand = f"J+{fr(o['t'], 1)}" if o["t"] is not None else ("non atteignable" if o["etat"] in ("non_atteignable",) or o.get("non_atteignable") else "jamais")
+    """Le texte de l'étiquette d'un objectif : « Décoffrage 21 MPa · J+10,8 » (ou « · non atteignable », « · jamais ») —
+    l'échéance au dixième de jour SUPÉRIEUR (``haut``), comme l'écran."""
+    quand = f"J+{fr(haut(o['t']), 1)}" if o["t"] is not None else ("non atteignable" if o["etat"] in ("non_atteignable",) or o.get("non_atteignable") else "jamais")
     return f"{_nom_court(o['nom'])} {fr(o['cible'], 1 if abs(o['cible'] - round(o['cible'])) > 1e-9 else 0)} MPa · {quand}"
 
 

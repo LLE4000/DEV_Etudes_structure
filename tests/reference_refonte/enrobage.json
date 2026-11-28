@@ -6,6 +6,11 @@
    "date": "2026-11-10",
    "raison": "Lot Q, 10/11/2026 : feu lu dans beton/bibliotheque/feu.py (poteaux μ_fi = 0,7, voiles REI 180/240 : 50/60 mm, aucun étrier retiré d'une dalle ou d'un voile) et bandeau vers Bibliothèque › Enrobages › Calcul (docs/site/LOT_Q_QUATRE_MODULES.md § 4)",
    "ecarts": ["note neuve : avis changés", "poteau extérieur XC4 / S4 : etat changé", "poteau extérieur XC4 / S4 : avis changés", "poutre XD3/XS3, feu R120 : avis changés", "voile, Δc_dev = 0 : avis changés", "barre Ø4 refusée (PARCOURS) : avis changés", "barre Ø20,5 refusée (PARCOURS) : avis changés", "étrier Ø0 (valeur minimale admise) : avis changés", "étrier négatif refusé (PARCOURS) : avis changés", "élément ajouté : avis changés"]
+  },
+  {
+   "date": "2026-11-28",
+   "raison": "audit du 28/11/2026, lot petits béton B : la fenêtre « feu » n'écrit plus de taux sur la distance à l'axe a (PBB-18 : « 38 % », « 113 % » ne sont pas une part de c_nom) ; la coupe d'une dalle ou d'un voile ne dessine plus de barre extérieure et ne la compte plus dans a, comme le calcul (PBB-14, D6)",
+   "ecarts": ["poutre XD3/XS3, feu R120 : valeurs qui ne se voient plus [\"38\"]"]
   }
  ],
  "cas": [
@@ -308,8 +313,7 @@
      ["Δc dur,γ = Δc dur,st = Δc dur,add =", "0 Feu"],
      ["R60 · tab. 5.5 · b ≥", "300 mm"],
      ["Vérification Formule Valeur Limite Taux a distance à l'axe · R60 lue pour R60 · b ≥", "300 mm", "25 mm"],
-     ["EC2-1-2 tab. 5.5", "38 %"],
-     ["c feu,min au nu de l'étrier max(a − Ø/2 − Ø e ;", "0)", "7 mm"],
+     ["EC2-1-2 tab. 5.5 — c feu,min au nu de l'étrier max(a − Ø/2 − Ø e ;", "0)", "7 mm"],
      ["convention de l'écran", "11 %"],
      ["c nom,feu nominal · feu c feu,min + Δc dev", "17 mm"],
      ["convention de l'écran", "26 %"],
@@ -488,7 +492,7 @@
       "titre": "Coupe horizontale du voile",
       "court": "Coupe",
       "legende": "c_nom = 20 mm",
-      "nombres": "10 20 20 20 38 38 8 Ø/2 Ø20 Ø8"
+      "nombres": "/2 10 20 20 20 30 30 Ø20"
      },
      {
       "cle": "tableaux",
@@ -1073,7 +1077,7 @@
       "titre": "Coupe de la dalle",
       "court": "Coupe",
       "legende": "c_nom = 30 mm",
-      "nombres": "10 10 20 30 30 48 48 8 Ø/2 Ø20 Ø8"
+      "nombres": "/2 10 10 20 30 30 40 40 Ø20"
      },
      {
       "cle": "tableaux",

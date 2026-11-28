@@ -14,7 +14,10 @@ docs/site/BIBLIOTHEQUES.md § 2.2) : DEUX ONGLETS qui partagent les mêmes param
 L'ancien paramètre ``vue=durabilite|feu`` reste lu : sans ``onglet``, il ouvre « Tableaux » sur ce tableau. Les
 valeurs viennent de ``beton/bibliotheque/enrobage.py`` et ``feu.py`` (R3) ; l'écran choisit, compose et formate. Un
 paramètre illisible reprend son défaut, et ``message`` le dit ; une saisie que la formule (5.7) refuse ramène le poteau
-au tableau 5.2a, et ``message`` dit pourquoi.
+au tableau 5.2a, et ``message`` dit pourquoi — sauf quand le tableau ne couvre pas ce poteau non plus (μ_fi au-delà de
+0,7, l_0,fi au-delà de 3 m) : le moteur le dit alors « non atteint », avertissement grave (audit du 28/11/2026, PBB-02).
+Une dimension se lit telle quelle (199,5 mm reste 199,5 : un seuil du tableau ne se franchit pas d'un demi-millimètre),
+un Ø ou un granulat décimal est refusé (PBB-04).
 """
 from typing import Dict, List, Optional
 
@@ -58,6 +61,19 @@ def _m(texte: str) -> str:
 
 
 # ================================================================================================ les paramètres
+def _entier(L, cle: str, defaut: int, mini: float, maxi: float) -> int:
+    """Un Ø ou un granulat, en millimètres ENTIERS : un nombre décimal est REFUSÉ — le défaut est repris et le message le
+    dit —, jamais arrondi en silence (audit du 28/11/2026, PBB-04 : Ø 24,5 devenait 24 et c_min,b perdait 0,5 mm ; aucun
+    sens d'arrondi n'est sûr, Ø/2 et Ø_étrier se retirant de la distance à l'axe)."""
+    v = L.nombre(cle, defaut, mini, maxi)
+    if float(v) != int(v):
+        L.messages.append(f"« {cle} » ignoré : « {C.nb(v, 3)} » n'est pas un nombre entier de millimètres")
+        L.out[cle] = defaut
+        return defaut
+    L.out[cle] = int(v)
+    return int(v)
+
+
 def lire(params: Optional[Dict]) -> tuple:
     """(lecture, paramètres du moteur, onglet, vue) : chaque paramètre relu (les absents prennent leur défaut, un
     illisible aussi — et le message le dit). Seuls les paramètres de l'élément choisi sont relus (l'adresse ne garde
@@ -76,17 +92,21 @@ def lire(params: Optional[Dict]) -> tuple:
     qualite = L.case("qualite", False)
     cs = L.choix("classe_structurale", ("",) + EN.CLASSES_STRUCTURALES, "")
     sol = L.choix("contre_sol", tuple(k for k, _, _ in EN.CONTRE_SOL), "non")
-    phi = L.nombre("phi", 20, 6, 60, entier=True)
+    phi = _entier(L, "phi", 20, 6, 60)
     if element in EN.ELEMENTS_A_ETRIER:
-        phi_e = L.nombre("phi_etrier", 8, 0, 40, entier=True)
+        phi_e = _entier(L, "phi_etrier", 8, 0, 40)
         phi_x = 0
     else:
-        phi_x = L.nombre("phi_ext", 0, 0, 40, entier=True)
+        phi_x = _entier(L, "phi_ext", 0, 0, 40)
         phi_e = 8
-    dg = L.nombre("dg", 20, 4, 63, entier=True)
+    dg = _entier(L, "dg", 20, 4, 63)
     ddev = L.choix("delta_dev", tuple(d for d, _ in EN.DELTA_DEV), 10)
     cle_dim, cle_moteur, _, _, defaut_dim = DIMENSIONS[element]
-    dim = L.nombre(cle_dim, defaut_dim, 20, 5000, entier=True)
+    # la dimension telle quelle (le moteur lit les décimales) : arrondie, 199,5 mm passait à 200 et lisait 200/45 au lieu
+    # de 150/55 (10 mm d'enrobage en moins) — audit du 28/11/2026, PBB-04 ; un entier reste un entier (l'adresse)
+    dim = L.nombre(cle_dim, defaut_dim, 20, 5000)
+    if float(dim).is_integer():
+        dim = L.out[cle_dim] = int(dim)
     feu = L.choix("feu", tuple(k for k, _ in FEUX), "")
     vue = L.choix("vue", tuple(k for k, _ in VUES), "feu" if feu else "durabilite")
     f = {cle_moteur: dim}
@@ -102,18 +122,22 @@ def lire(params: Optional[Dict]) -> tuple:
     else:
         f["methode"] = L.choix("methode", tuple(k for k, _ in FEU.METHODES_POTEAU), FEU.METHODE_DEFAUT)
         f["exposition"] = L.choix("expo_feu", tuple(k for k, _ in FEU.EXPOSITIONS_POTEAU), "plusieurs")
-        mu = L.nombre("mu_fi", 0.7, 0.01, 0.7)
+        # μ_fi lu jusqu'à 1 : au-delà de 0,7, ni le tableau ni la formule ne couvrent le poteau, et le moteur le dit
+        # « non atteint » — le ramener à 0,7 le présentait comme valable (audit du 28/11/2026, PBB-05)
+        mu = L.nombre("mu_fi", 0.7, 0.01, 1.0)
         if f["methode"] == "tableau":
             # le tableau n'a que trois colonnes : un μ_fi entre deux se lit dans la colonne du DESSUS (côté sûr), dit
-            col = next(m for m in MU_POTEAU if m >= mu - 1e-9)
-            if abs(col - mu) > 1e-9:
+            col = next((m for m in MU_POTEAU if m >= mu - 1e-9), None)
+            if col is None:
+                col = mu
+            elif abs(col - mu) > 1e-9:
                 L.messages.append(f"μ_fi = {C.nb(mu, 2)} : le tableau 5.2a n'a que les colonnes 0,2, 0,5 et 0,7 — celle de {C.nb(col, 1)} "
                                   "est lue (côté sûr)")
                 L.out["mu_fi"] = col
             f["mu_fi"] = col
         else:
             f["mu_fi"] = mu
-            f["h"] = L.nombre("h_grand", None, 20, 5000, entier=True, vide=None)
+            f["h"] = L.nombre("h_grand", None, 20, 5000, vide=None)
             f["l0_fi"] = L.nombre("l0_fi", FEU.L0_FI_DEFAUT, 0.1, 50)
             f["barres"] = L.choix("barres", tuple(k for k, _ in BARRES), "4")
     moteur = {"element": element, "exposition": expo, "classe": classe, "duree": duree, "qualite": qualite, "phi": phi,
@@ -124,7 +148,11 @@ def lire(params: Optional[Dict]) -> tuple:
 
 def calculer(L, moteur: Dict) -> Dict:
     """Le calcul du moteur ; une saisie que la formule (5.7) refuse (hors de son domaine) ramène le poteau au tableau
-    5.2a — c'est DIT dans le message, et l'adresse suit (methode=tableau)."""
+    5.2a — c'est DIT dans le message, et l'adresse suit (methode=tableau). Quand le tableau ne couvre pas ce poteau non
+    plus (μ_fi au-delà de 0,7, l_0,fi au-delà de 3 m, sa condition d'emploi), il est lu AVEC μ_fi et l_0,fi : le moteur
+    rend « durée non atteinte par la méthode tabulée », avertissement grave dans la bande et la fiche, et l'adresse
+    garde la formule et ses valeurs (audit du 28/11/2026, PBB-02 : l_0,fi = 8 m lisait 350/53, 35 mm « atteinte », sous
+    les 47 mm que la formule demande à 6 m)."""
     m = {k: v for k, v in moteur.items() if k != "_selection"}
     try:
         return EN.calculer(m)
@@ -132,12 +160,18 @@ def calculer(L, moteur: Dict) -> Dict:
         f = m.get("feu") or {}
         if m["element"] != "poteau" or f.get("methode") != "formule":
             raise
-        L.messages.append(f"formule (5.7) refusée : {e} — le tableau 5.2a est lu")
-        col = next(x for x in MU_POTEAU if x >= f["mu_fi"] - 1e-9)
-        f2 = {"r": f["r"], "methode": "tableau", "exposition": f["exposition"], "b": f["b"], "mu_fi": col}
-        for k in ("h_grand", "l0_fi", "barres"):
-            L.out.pop(k, None)
-        L.out["methode"], L.out["mu_fi"] = "tableau", col
+        col = next((x for x in MU_POTEAU if x >= f["mu_fi"] - 1e-9), None)
+        l0 = f.get("l0_fi")
+        f2 = {"r": f["r"], "methode": "tableau", "exposition": f["exposition"], "b": f["b"], "mu_fi": f["mu_fi"] if col is None else col}
+        if col is None or (l0 is not None and l0 > FEU.L0_FI_TABLEAU + 1e-9):
+            f2["l0_fi"] = l0
+            L.messages.append(f"formule (5.7) refusée : {e} — le tableau 5.2a ne couvre pas ce poteau non plus (μ_fi ≤ 0,7, "
+                              "l_0,fi ≤ 3 m) : durée non atteinte par la méthode A")
+        else:
+            L.messages.append(f"formule (5.7) refusée : {e} — le tableau 5.2a est lu")
+            for k in ("h_grand", "l0_fi", "barres"):
+                L.out.pop(k, None)
+            L.out["methode"], L.out["mu_fi"] = "tableau", col
         moteur["feu"] = f2
         return EN.calculer({**m, "feu": f2})
 
@@ -161,17 +195,25 @@ _groupe = B._groupe          # un groupe nommé de la barre (brique commune de l
 def _barre(p: Dict, moteur: Dict, res: Dict, onglet: str, vue: str) -> str:
     element = p["element"]
     s = res["durabilite"]["classe_structurale"]
-    expos = [(e[0], f"{e[0]} · {e[2]}" if e[2] != "—" else e[0]) for e in EN.EXPOSITIONS]
+    # (audit du 28/11/2026, PBB-13) le libellé belge est celui de la COLONNE du tableau 4.4N (NIT 260, tableau 20), pas
+    # une équivalence de la classe : il se lit dans l'aide du champ, plus collé à la classe (« XD2 · ES1, ES3 »)
+    expos = [(e[0], e[0]) for e in EN.EXPOSITIONS]
     cle_dim, _, lib_dim, aide_dim, _ = DIMENSIONS[element]
     onglets = B._champ("onglet", "", B._segments("onglet", onglet, ONGLETS)).replace('class="bib-p bib-p-case"', 'class="bib-p bib-onglets"')
     if onglet == "tableaux":
         onglets += B._champ("vue", "Tableau", B._segments("vue", vue, VUES))
     el = (B._champ("element", "Type", B._segments("element", element, ELEMENTS))
           + B._champ(cle_dim, lib_dim, B._num(cle_dim, p[cle_dim], "mm"), aide_dim))
-    feu = B._champ("feu", "Durée", B._select("feu", p["feu"], FEUX), "résistance au feu normalisé (EN 1992-1-2, méthode tabulée) ; « sans exigence » : la durabilité seule")
+    crit = FEU.critere(element, **moteur["_selection"])
+    feux = [(k, t if not k else FEU.libelle_duree(k, crit)) for k, t in FEUX]
+    feu = B._champ("feu", "Durée", B._select("feu", p["feu"], feux), "résistance au feu normalisé (EN 1992-1-2, méthode tabulée) ; « sans exigence » : la durabilité seule")
     if p["feu"] or (onglet == "tableaux" and vue == "feu"):
         feu += _barre_feu(p, element)
-    env = (B._champ("exposition", "Exposition", B._select("exposition", p["exposition"], expos), dict((e[0], e[4]) for e in EN.EXPOSITIONS)[p["exposition"]])
+    col = EN.colonne(p["exposition"])
+    belge = EN.LIBELLES_BELGES[col]
+    aide_expo = (dict((e[0], e[4]) for e in EN.EXPOSITIONS)[p["exposition"]] + f" — colonne {col} du tableau 4.4N"
+                 + (f", mise en regard des classes belges {belge} (NBN B 15-001, NIT 260 tableau 20)" if belge != "—" else ""))
+    env = (B._champ("exposition", "Exposition", B._select("exposition", p["exposition"], expos), aide_expo)
            + B._champ("classe", "Béton", B._select("classe", p["classe"], [(c, c) for c in B.CLASSES_BETON]))
            + B._champ("duree", "Durée d'utilisation", B._segments("duree", p["duree"], ((50, "50 ans"), (100, "100 ans"))))
            + B._champ("classe_structurale", "Classe S", B._select("classe_structurale", p["classe_structurale"],
@@ -486,7 +528,7 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
     ext = res["phi_ext"]
     sym_ext = "étrier" if element in EN.ELEMENTS_A_ETRIER else "nappe ext."
     cle_dim = DIMENSIONS[element][0]
-    phrase = (f"{NOMS[element]} {C.esc(cle_dim)}{NBSP}={NBSP}{p[cle_dim]}{NBSP}mm · {p['exposition']} ({EN.LIBELLES_BELGES[EN.colonne(p['exposition'])]}) · "
+    phrase = (f"{NOMS[element]} {C.esc(cle_dim)}{NBSP}={NBSP}{C.nb(p[cle_dim], 2)}{NBSP}mm · {p['exposition']} ({EN.LIBELLES_BELGES[EN.colonne(p['exposition'])]}) · "
               f"{p['classe']} · {p['duree']}{NBSP}ans · {s['retenue']} · Ø{NBSP}{p['phi']}" + (f" / {sym_ext} {ext}" if ext else "")
               + f" · Δc<sub>dev</sub>{NBSP}{p['delta_dev']}" + (f" · {C.esc(f['duree'])}" if f else "") + f" — {gouv}")
     nom = NOMS[element].lower()

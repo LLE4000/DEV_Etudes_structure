@@ -36,7 +36,9 @@ age (j), mpa, eprouvette: cube | cylindre, caler}}`.
   cible se compare ; en %, toujours f_ck), age (l'âge PRÉVU de l'opération, 0,1 à 365 j ; null = non daté)}` — huit au
   plus ;
 - **t = 0 est la FIN DU BÉTONNAGE** (date et heure entière ; midi si l'heure n'est pas donnée) ;
-- bornes : T de −20 à 60 °C ; marge de 0 à 10 °C ; r de 0,15 à 0,70 ; E_a de 20 à 60 kJ/mol ; l'essai jusqu'à 150 MPa.
+- bornes : T de −20 à 60 °C ; marge de 0 à 10 °C ; r de 0,15 à 0,70 ; E_a de 20 à 60 kJ/mol ; l'essai jusqu'à 150 MPa ;
+  une date (le bétonnage, la météo, une ligne du relevé) de l'an 1900 à l'an 2200 ; un relevé daté qui commence plus de
+  400 jours après la fin du bétonnage est refusé (une date fausse, pas un relevé tardif — audit du 28/11/2026, PBB-10).
 - **Défaut à l'ouverture** : C30/37, béton à durcissement **moyen**, fin du bétonnage à midi sans date, 20 °C
   constante, loi NBN B 15-400, marge 3 °C, un objectif « Décoffrage » à 70 % de f_ck, non daté ; aucun essai.
 - Une note de l'ancien module (ses clés : `ciment`, `date_coulage`, `seuil`, `optim`, `comparateur`…) se rouvre sur des
@@ -111,7 +113,9 @@ mesurent des cubes conservés sur chantier).
 - **aucun gain n'est compté au-delà de 28 jours équivalents** (β_cc plafonné à 1) : une échéance de chantier ne
   s'appuie pas sur le gain d'après 28 jours ; f_ck(t) n'est jamais négatif ;
 - l'**instant** est donné à l'heure près, arrondi à l'heure SUPÉRIEURE (une échéance n'est jamais annoncée plus tôt que
-  le calcul), jamais tronqué au jour ;
+  le calcul), jamais tronqué au jour ; l'**âge** d'une échéance, « J + x,x », l'est au dixième de jour SUPÉRIEUR, à
+  l'écran comme sur la courbe (`dessin_age.haut` : 10,73 j s'écrit « J + 10,8 » — audit du 28/11/2026, PBB-11) ; un âge
+  SAISI (l'âge prévu d'une opération, l'âge d'un essai) s'écrit tel quel, « J + 7 » ;
 - **avant 3 jours équivalents**, la valeur est marquée « indicative — à confirmer par essais » (hors du domaine où
   l'EC2 donne f_ck(t) = f_cm(t) − 8) ;
 - **opération datée** (l'objectif porte un âge prévu) : η = cible / f(t_prévu) ; « conforme » si η ≤ 1, « conforme,
@@ -147,7 +151,10 @@ de Streamlit tel quel) ou lue dans un fichier .csv/.txt :
     2026-11-03;8,0               précédée de sa date (AAAA-MM-JJ ou JJ/MM/AAAA), à chaque ligne, jours consécutifs
     04/11/2026;7,0;prévision     suivie de sa source : mesuré (défaut), prévision, prolongé ; « — » : jour sans donnée
 
-Une ligne d'en-tête est ignorée ; une ligne illisible est **refusée avec son numéro** (le texte reste à l'écran avec
+Une ligne d'en-tête est ignorée — une première ligne qui ne porte ni nombre, ni date, ni marque de jour sans donnée :
+« — » en première ligne est le JOUR DU BÉTONNAGE sans donnée (audit du 28/11/2026, PBB-01 : il était pris pour un
+en-tête, et tout le relevé avançait d'un jour). Une température négative s'écrit « -2,0 » ou « −2,0 », le vrai signe
+moins que le tableau du site écrit (PBB-17). Une ligne illisible est **refusée avec son numéro** (le texte reste à l'écran avec
 l'erreur, le calcul garde le relevé précédent). Le moteur pose le relevé sur le CALENDRIER du coulage :
 
 - les jours du relevé d'**avant** la fin du bétonnage ne comptent pas (information) ;
@@ -248,7 +255,8 @@ réponse n'est lue que jusqu'à 5 Mo.
 | `tests/test_maturite_moteur.py` | 208 contrôles, 46 mutations rejetées | chaque table et chaque loi à la main (`math` seul) ; la forme fermée face à un balayage numérique fin ; l'heure de fin de bétonnage, le profil et son inverse ; l'exemple complet ci-dessous ; les objectifs, les deux bases, la variante prudente, l'opération datée, les instants à l'heure près ; le gel et le temps froid ; l'essai et le calage ; le sélecteur ; chaque borne refusée ; le format (JSON strict, chaque ligne de calcul retrouvée à partir de ses seuls termes) ; le relevé (10 relevés mal formés refusés) ; la météo contre l'écran Streamlit rejoué avec un faux service (30 scénarios, 2 113 périodes : mêmes appels, mêmes températures à 1e-12 près, mêmes refus — le vrai service n'est jamais appelé) ; la pureté (un sous-processus où numpy, streamlit, matplotlib, pandas, requests, scipy sont refusés à l'import) |
 | `tests/test_api_web_age.py` | 81 contrôles, 7 mutations vues rouges | l'écran = le moteur (chaque nombre affiché) ; chaque formule des fenêtres réévaluée à partir des valeurs écrites ; refus ; les gestes ; une échéance jamais tronquée au jour ni arrondie à l'heure inférieure ; nominal et prudent jamais confondus |
 | `tests/test_api_web_modules.py age` | 22 | le contrat commun des modules (parcours, champs, fichiers, éléments) |
-| `tests/test_reference_refonte.py age` | 19 cas | la photo gelée (regel accepté le 10/11/2026) |
+| `tests/test_reference_refonte.py age` | 19 cas | la photo gelée (regel accepté le 10/11/2026 ; regelée le 28/11/2026 : l'échéance au dixième supérieur, PBB-11 et PBB-16) |
+| `tests/test_audit_enrobage_maturite.py` | une section par constat de l'audit du 28/11/2026 | l'ancien et le nouveau résultat de chaque correction, sur un cas chiffré ; chaque correction retirée fait rougir ses contrôles |
 
 **Le coulage d'ouverture, à la main** : C30/37, f_cm = 38 MPa ; « moyen » : s = −ln 0,30/(√14 − 1) = 0,4391 ;
 « Décoffrage » 70 % de f_ck = 21 MPa (caractéristique) : β_req = 29/38 = 0,7632 ; t_T,req = 28/(1 + 0,2703/0,4391)²
@@ -269,3 +277,39 @@ k = 0,88 : J + 12,19.
 **Le défaut n° 1 de l'ancien écran**, rejoué : 7 jours à 2 °C puis 7 jours à 20 °C, C30/37, ciment N, loi (B.10),
 15 MPa caractéristique — atteint à **7,23 j** (le huitième jour), et non à 4,8 j comme l'annonçait le calcul à la
 température moyenne (11 °C) : trois jours trop tôt pour un décoffrage.
+
+## 8 · Audit du 28/11/2026 (lot « petits béton B ») — ce qui a changé
+
+Un audit indépendant, revu par un vérificateur adverse. Les corrections sont figées par
+`tests/test_audit_enrobage_maturite.py` (l'ancien et le nouveau résultat dans l'intitulé de chaque contrôle ; chaque
+correction retirée fait rougir ses contrôles).
+
+| | Défaut | Correction | Effet mesuré |
+|---|---|---|---|
+| **PBB-01** (non conservatif) | Relevé SANS dates dont le premier jour est « — » (ou « nan », « —;mesuré ») : pris pour une ligne d'en-tête et supprimé, tout le relevé avançait d'un jour vers le bétonnage ; l'avertissement « sans_donnee » disparaissait ; lire(ecrire(r)) ≠ r | `releve.lire` : une première ligne qui porte une marque de jour vide n'est pas un en-tête (la cellule vide d'un en-tête collé d'Excel, « Date;T moy;; », reste ignorée) | fin du bétonnage à 8 h, « — » puis 5 × 10 °C et 3 × 20 °C, C30/37 moyen : 5 MPa (f_cm) avant J + 1,478, après J + 2,145 (= 16/24 + 0,887/0,60, à la main) ; 50 % de f_ck avant J + 8,018, après J + 8,780 — 16 à 18 h plus tard, du côté sûr |
+| **PBB-10** | Dates absurdes : l'an 999 faisait planter l'écran (« Invalid isoformat string »), l'an 9999 déborder la météo (OverflowError), l'an 1 avec un relevé de 2026 créer 739 921 jours sans donnée | années de 1900 à 2200 (`releve.ANNEE_MIN/MAX`), un relevé qui commence plus de 400 jours après le bétonnage refusé | chaque cas : un refus en français, le coulage intact |
+| **PBB-11** | L'âge d'une échéance arrondi au dixième le PLUS PROCHE (« J + 10,7 » pour 10,7286 j, 41 min plus tôt que le calcul), alors que son instant l'est à l'heure supérieure | au dixième SUPÉRIEUR, une seule règle (`dessin_age.haut`), au verdict, aux blocs, au résumé, au sélecteur et sur la courbe | coulage d'ouverture : « J + 10,7 » → « J + 10,8 » ; ciment N : « J + 6,5 » reste 6,5 (6,46 → 6,5) |
+| **PBB-16** | Écritures : « 0.1 est sous le minimum 0.15 », « 'C55/67' n'est pas un choix » ; l'âge saisi écrit « J + 7,0 » au résumé et à l'essai ; « J + 10,7 j » au verdict (l'unité redite) ; une opération datée dont le béton n'a rien à l'âge prévu (f(t_p) = 0) montrait « η — » à côté de « non conforme » | nombres à la française et guillemets « » dans les refus ; « J + 7 » pour un âge saisi ; plus de « j » après « J + » ; la pastille écrit « > 999 % » (jamais dans le résumé JSON) | texte seul |
+| **PBB-17** | Le relevé refusait le vrai signe moins « − » (et le tiret « – ») que le tableau du site écrit : « température illisible « −2 » » | `releve._nombre` lit « − » et « – » comme « - » ; « – » seul reste un jour sans donnée | « −2,0 » → −2 °C ; « 2026-11-02;−1,5;mesuré » → −1,5 °C |
+
+Attentes existantes suivies (le harnais décrivait l'ancien arrondi) : `tests/test_api_web_age.py` — `jplus` et le
+contrôle de la courbe au dixième supérieur, le verdict « J + 10,8 » sans « j », le résumé « J + 10,8 ». Photo regelée :
+`age` (les âges des échéances au dixième supérieur ; « J + 7 » pour un âge saisi ; plus de « j » après « J + »).
+
+## 9 · Audit du 28/11/2026 — choix à trancher par le bureau
+
+- **PBB-09 · l'étoile du sélecteur de classe** (« la plus petite qui tient ») va à la première classe « conforme » OU
+  « conforme, attention » — une classe dont la variante prudente ne tient pas. 8 °C constante, marge 3 °C, 15 MPa
+  (f_cm) à J + 5 : ★ sur C35/45 (16,22 MPa nominal, 14,17 MPa prudent, la variante prudente l'atteint à J + 5,39) ;
+  C40/50 est la première classe qui tient aussi en prudent (18,10 et 15,82 MPa). Aucun nombre affiché n'est optimiste :
+  la ligne est vert foncé, le verdict dit « Conforme, attention » une fois la classe choisie. **Décision : l'étoile sur
+  la première classe qui tient en prudent (C40/50 ici ; le test du § 5 de `tests/test_maturite_moteur.py` attendrait
+  alors C40/50), ou garder l'étoile nominale et écrire sur la ligne « ne tient pas en variante prudente ».**
+- **PBB-12 · le rappel « temps froid »** (Buildwise, NIT 285 §9.4 : sous 5 °C au bétonnage ou dans les 72 h) ne lit que
+  les températures NOMINALES, alors que l'alerte de gel a sa variante prudente. Relevé de quatre jours « 6;prévision »,
+  marge 3 °C : aucun rappel (T prudent = 3 °C < 5 °C) ; 6 °C constante : aucun rappel ; 2,5 °C constante : rappel et
+  « gel_prudent ». Aucun âge ni aucune date ne change (ils suivent déjà la variante prudente) : il manquerait un rappel
+  de niveau « attention ». **Décision : ajouter un rappel « temps froid si les prévisions baissent de la marge »
+  (attention), comme pour le gel, ou garder la lecture à la lettre de la NIT (la température attendue).**
+
+Aucun constat incertain ni écarté pour la maturité.

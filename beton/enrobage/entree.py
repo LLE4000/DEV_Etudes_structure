@@ -57,7 +57,9 @@ def nouvel_element(nom: str = NOM_DEFAUT) -> dict:
 # ------------------------------------------------------------------ contrôles
 def _parmi(x, permis, champ: str):
     if isinstance(x, bool) or x not in permis:
-        raise ValueError(f"{champ} : {x!r} n'est pas proposé par l'écran ({' · '.join(map(str, permis))})")
+        # (audit du 28/11/2026, PBB-16) « 'XF1' n'est pas proposé par l'écran » : la forme Python, et un écran que
+        # l'utilisateur du site ne voit pas
+        raise ValueError(f"{champ} : « {str(x)[:40]} » n'est pas proposé ({' · '.join(map(str, permis))})")
     return x
 
 
