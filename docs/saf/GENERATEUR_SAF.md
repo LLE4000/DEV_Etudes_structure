@@ -61,9 +61,10 @@ référence indépendant, avec scipy, est `tests/fondation_grue_ref.py` (l'annex
 - **Résolution** : matrice bande résolue par blocs (LDLᵀ tridiagonale par blocs) et formule de Woodbury pour les nœuds
   libérés ; une dalle déjà factorisée est gardée en cache (déplacer la grue ne refactorise rien).
 - **Charges** (ELS caractéristiques, comme les combinaisons du SAF) : poids propre γ·h, poids des plots, chaque réaction
-  répartie sur sa surface d'appui — sous un plot préfabriqué, sur le carré de diffusion à 45° (côté du carré de même
-  aire que la surface d'appui + 2 × hauteur du plot, borné par le plot ; lot 4) ; chaque charge est normalisée (sa somme
-  vaut exactement la réaction).
+  répartie sur sa surface d'appui — sous un plot (préfabriqué ou coulé), sur le carré de diffusion à 45° depuis une plaque
+  de 0,50 × 0,50 m (0,50 + 2 × hauteur du plot, borné par le plot ; lot 5, § 10 — la règle du lot 4, « côté du carré de
+  même aire que la surface d'appui », n'est plus celle du code : corrigé ici à l'audit du 28/11/2026) ; chaque charge est
+  normalisée (sa somme vaut exactement la réaction).
 - **Positions** : la grue tourne ; châssis carré : 4 rotations et 4 miroirs, rectangulaire : 2 et 2, doublons retirés.
   Les cas « 1.a, 2.a, 3.a, 1.b… » sont rangés comme dans le fichier du bureau.
 - **À égalité** (deux positions que la symétrie rend égales, deux nœuds symétriques), c'est la PREMIÈRE qui gouverne
@@ -71,7 +72,8 @@ référence indépendant, avec scipy, est `tests/fondation_grue_ref.py` (l'annex
   du jeu 3 sont égales et le cas nommé est « 3.a ». Sans cette règle, le bruit de la virgule flottante choisissait
   « 3.f » en Python et « 3.g » dans le navigateur (trouvé par `tests/test_moteur_partage.py`).
 - **Contrôles** : surfaces d'appui dans la dalle, distance au bord ≥ distance mini (une alerte, pas un refus), plots dans
-  la dalle, séparés, couvrant leur surface d'appui, équilibre (réaction du sol = charges, à moins de 0,01 %).
+  la dalle, séparés, couvrant leur surface d'appui, équilibre (réaction du sol = charges, à moins de 0,1 % — le seuil de
+  l'écran et de la note, `saf_resultat.equilibre_ok` ; les écarts réels sont de l'ordre de 10⁻⁷).
 - **Proposer** : pour chaque épaisseur (0,30 à 1,20 m par pas de 0,10 m par défaut), le plus petit agrandissement d, au
   pas de 5 cm, qui met σ max sous la limite pour TOUS les k cochés « SCIA » (borne cherchée en doublant, puis
   dichotomie) ; la ligne au plus petit volume de béton est mise en évidence ; un clic l'applique.
@@ -128,7 +130,11 @@ Mêmes fonctions aux trois formats (PC, tablette, téléphone) ; au doigt, chaqu
   (`commun.TYPES_BINAIRES`).
 - **Le lien avec « Rigidité du sol »** (§ 9 du cahier des charges) : `sol.page_resultats(etat)` rend la page de
   résultats d'une note de sol ; « Reprendre » prend k bas et k haut de sa fondation ouverte (les valeurs distinctes,
-  toutes cochées « SCIA ») et la note PDF joint cette page en annexe. Une note en mode abaque (sans k) est refusée.
+  toutes cochées « SCIA ») et la note PDF joint cette page en annexe. Une note en mode abaque (sans k) est refusée, une
+  note dont le k dépasse 500 MN/m³ (un plat de béton) aussi, avec la valeur et le nom de la note. Une note reprise avec une
+  RÉSERVE — « À compléter » (profil trop court : k surestimé ; un sondage écarté ou incalculable) ou un ordre de grandeur
+  (méthode « Théories ») — la dit sous « Repris de », dans la carte SOL et sur la page Sol de la note, et la fondation n'est
+  jamais « Conforme » : au mieux « À vérifier » (audit du 28/11/2026, § 12).
 
 ## 7. Les tests
 
@@ -141,6 +147,7 @@ Mêmes fonctions aux trois formats (PC, tablette, téléphone) ; au doigt, chaqu
 | `tests/test_saf_grue_efforts.py` | T14, T15, les règles des efforts (sans torsion), la parité avec le calcul de référence (6 cas), des mutations |
 | `tests/test_saf_grue_armatures.py` | lot 5 : T19 (la sortie de l'annexe A, 8 cas), A1 à A4, E1 à E4 côté moteur, la parité avec `principe_armatures` (scipy), A2 (le sol jamais recalculé), la pureté, des mutations |
 | `tests/test_saf_grue_note.py` | lot 5 : NC1 à NC8, A3 dans la note, la taille du texte des dessins, les données, des mutations |
+| `tests/test_audit_saf_sol.py` | l'audit du 28/11/2026 (§ 12) : une section par constat corrigé, l'ancien et le nouveau résultat dans l'intitulé, sur un cas chiffré |
 | harnais, filtre « saf » | dans le vrai navigateur, aux trois formats : la page égale au moteur du dépôt après chaque pas, les gestes mesurés (souris et doigt), la carte peinte, Proposer, le SAF et la note téléchargés (les étapes cochées), les notes SCIA jointes, la carte Armatures, le collage d'Excel, Reprendre, les grues enregistrées, le contour, 44 px au doigt |
 
 Les essais S2 à S7 se font dans SCIA, par le bureau ; leurs fichiers SAF sont produits par le module lui-même.
@@ -365,3 +372,121 @@ les renforts inférieurs et supérieurs. Le principe d'armatures (§ 10) calcula
   h_min = h_u,min + y_G ≤ h, taux h_min ÷ h (72 %). Le verdict est le même ; la fenêtre et la note le disent. Le décalage
   de la courbe des moments (a_l, EC2 9.2.1.3) n'est pas appliqué au principe (l'annexe A ne le fait pas) : il reste dans
   les « Non vérifiés » (les ancrages).
+
+## 12. Audit du 28/11/2026
+
+Un audit indépendant (formules et essais), chaque constat revu par un vérificateur adverse, les graves par un second. Ce qui
+est corrigé est figé par `tests/test_audit_saf_sol.py` : une section par identifiant, l'ancien et le nouveau résultat dans
+l'intitulé du contrôle, sur un cas chiffré. Chaque correction a été retirée une à une sur une copie (36 mutations) : la
+section de son test rougit à chaque fois. Le module « Rigidité du sol » a sa part dans `docs/sol/RIGIDITE_SOL_MOTEUR.md` § 8.
+
+**Corrigé — les défauts non conservatifs d'abord**
+
+- **SAFSOL-01 — maille grossière.** Le champ « Maille » accepte 0,10 à 0,50 m ; au-delà de 0,20 m (la maille des efforts du
+  lot 4), M et V à d sont sous-estimés jusqu'à 9 à 17 % sans un mot (dalle type, BX1 : V à d 94,0 kN à 0,20 m, 86,1 kN à
+  0,25 m, 78,5 kN à 0,50 m ; M+ 60,4 au lieu de 70,0 kN·m à 0,40 m), le sol restant juste à 1 % près. Désormais
+  (`projet.MAILLE_EFFORTS_MAX`, `armatures.calculer`) : une maille plus grossière met les armatures « à vérifier » avec la
+  raison (« Maille de 0,40 m, plus grossière que 0,20 m : M et V à d peuvent être sous-estimés… »), et l'aide du champ le
+  dit. Effet mesuré : réactions × 1,2, limite 2,0 kg/cm², maille 0,25 m — « Conforme, attention 98 % » avant, « À vérifier »
+  après (à 0,20 m : « Non conforme 107 % », τ > τ_adm, inchangé). La plage des mailles n'est pas réduite : une note d'avant
+  le lot 4, enregistrée à 0,25 m, s'ouvre et reçoit l'alerte.
+- **SAF-E01 — écart module / SCIA.** « SCIA donne le niveau » (§ 10) reste la règle ; mais un écart que le module DÉTECTE
+  (r hors de 0,85 à 1,15, un signe opposé, σ max SCIA en écart) laissait la note « Conforme » : V à d SCIA tapé 9,4 kN
+  (module 94,0 kN) donnait τ = 0,05 N/mm², « Conforme 61 % ». Désormais l'écart est une alerte « à vérifier » des
+  armatures (`armatures.ALERTE_SCIA`) : la carte ARMATURES, le résumé, la garde et les en-têtes de la note disent « À
+  vérifier ». r = 0,86 : rien ne change ; r = 0,84 : « À vérifier ».
+- **SAF-E10 / SAFSOL-02 — « Reprendre » une note de sol avec réserve.** La note de sol au profil de 6 m (« À compléter »,
+  k = 7,51 MN/m³ au lieu de 5,61 pour le profil complet, +34 %) était reprise sans un mot : « Repris de … » seulement, résumé
+  « Conforme 88 % » ; la réserve n'était que dans l'annexe du PDF. Désormais `sol.page_resultats` rend `niveau`, `statut`,
+  `mode` et `reserves` (profil trop court, sondage écarté, k non calculable, un ordre de grandeur — la méthode « Théories ») ;
+  le Générateur SAF les écrit en orange sous « Repris de », dans la carte SOL (ligne « Raideur reprise », carte « À
+  vérifier ») et en verdict orange sur la page Sol de la note, et la fondation n'est plus jamais « Conforme »
+  (`saf_saisie.reserves_sol`, `saf.synthese_note`). Une reprise enregistrée avant (sa page sans `reserves`) est relue par ses
+  messages graves ; un k retapé à la main ne vient plus de la note : la réserve tombe. *Choix fait seul, à confirmer* : la
+  méthode « k = q / w » n'est pas une réserve (sa condition — « valable si w provient d'un vrai calcul de tassement » —
+  reste dans l'annexe) : la faire compter mettrait « À vérifier » toute note fondée sur un tassement calculé ailleurs.
+
+**Corrigé — le reste**
+
+- **SAFSOL-03 — la carte ÉQUILIBRE.** Le poids propre est appliqué sur l'aire MAILLÉE (les éléments dont le centre est dans
+  le contour : la règle de l'annexe A, gardée), la ligne du cas le comparait à γ·h × l'aire du contour : quadrilatère
+  biais à 0,50 m, ligne rouge à 0,47 % dans une carte « Conforme » (pentagone à 0,20 m : 0,24 %). La ligne lit désormais la
+  charge réellement appliquée (une source) et écrit « dalle 926,0 (aire maillée 74,08 m²) » ; écart < 10⁻⁶ %.
+- **SAFSOL-04, SAF-E08, SAF-E09 — les refus.** Les bornes sont dites dans l'unité de la saisie (« la limite doit être entre 0
+  (exclu) et 490,3 kPa », « σ max SCIA … 101,97 kg/cm² », « l'enrobage … entre 1 et 15 cm ») ; une borne exclue le dit ; la
+  phrase ne met plus de majuscule devant un symbole (« Σ max SCIA », « K », « E_x » devenaient faux) ; « C2x » et non « C2X » ;
+  « Reprendre » une note de plat (k = 300 000 MN/m³) nomme la note, la valeur et la plage. Les bornes sont nommées une fois
+  (`projet.K_MAX`, `LIMITE_MAX`, `SIGMA_SCIA_MAX`, `ENROBAGE_MIN/MAX`) pour la relecture et pour le message.
+- **SAFSOL-05** — la note écrivait « Winkler, C2 = k × C2x » même avec C2y différent : elle écrit la phrase de l'écran,
+  « Winkler + Pasternak : C2x = k × 0,1 · C2y = k × 0,3 (MN/m) » (`saf_resultat.ligne_c2`).
+- **SAFSOL-08 — l'espacement libre des renforts** compte les barres du treillis posées dans le même lit (le renfort est
+  « entre les barres du treillis », § 8) : 9 Ø12 sur 0,50 m dans un Ø12/100 laissent 23,7 mm, et non 43,6 mm, pour un
+  minimum de 25 mm — « Renforts serrés » désormais (dalle 10 × 10 × 1,00, réactions × 4,5). La dalle type et la dalle de
+  10,70 m n'ont aucun renfort serré (79,3 et 56,2 mm au plus serré) : rien ne change pour elles.
+- **SAF-E04** — « Grue … enregistrée », « … retirée », « n jeux collés » partaient comme des REFUS (toast d'erreur, repris
+  comme refus à l'écran suivant) : ce sont des informations (`C.Info`).
+- **SAF-E05** — un enrobage et des treillis qui ne tiennent pas dans h (h = 0,10 m, enrobage 15 cm : d = −7,0 cm, 1 795 Ø12
+  par renfort) : la saisie qui y mène est refusée (« l'enrobage et les treillis des deux faces dépassent l'épaisseur de la
+  dalle… », `projet.lits_hors_epaisseur`) ; une note enregistrée ainsi s'ouvre, ses armatures « non vérifiées ».
+- **SAF-E06** — une proposition de CONTOUR dépend de ses sommets : un sommet déplacé sans changer la boîte gardait la
+  proposition (et « Appliquer » effaçait le sommet), la clé du cache rendait la ligne de l'ancien contour. Les sommets
+  entrent dans `_signature_proposition` ; une proposition appliquée se compare à son contour de départ (« Annuler » marche).
+- **SAF-E07** — la mémoire est bornée, pas seulement les nœuds : `verification.octets_prevus` (les blocs A et S⁻¹ d'un k)
+  ≤ `MEMOIRE_MAX` = 500 Mo. Une dalle de 16 × 16 m à 0,10 m (601 Mo prévus, 0,9 Go mesurés pour un k) est refusée avec le
+  message de la maille ; 12 × 12 m à 0,10 m (255 Mo) et 30 × 30 m à 0,20 m (496 Mo) passent. Une `MemoryError` devient un
+  calcul impossible avec sa raison. *Le seuil est à confirmer par une mesure dans le navigateur.*
+- **SAF-E11** — un type de plot qui n'est pas un texte (requête forgée) : un refus, plus une `TypeError`.
+- **SAF-E12** — un seul comparateur d'équilibre (`saf_resultat.equilibre_ok`, « < 0,1 % ») pour l'écran et la note ; la
+  constante `verification.EQUILIBRE` (0,01 %, lue nulle part) est retirée ; le § 3 disait 0,01 %.
+- **SAF-E13** — « sur 80 cas et 5 k » devient « sur 16 cas × 5 k (80 calculs) », à l'écran et dans la note.
+- **SAF-E14** — un jeu de quatre zéros : « réactions toutes nulles » (résumé, carte SOL, note), « les réactions saisies
+  sont toutes nulles » (export), « réactions nulles » (bloc 2), au lieu de « réactions à saisir » et « aucun jeu complet ».
+- **SAF-E15** — l'annexe sol de la note écrit k = q<sub>net</sub> / w et C<sub>1z</sub> en indices, plus « q_net ».
+
+**Les attentes des suites qui ont suivi** (elles décrivaient l'ancien texte ou l'ancien canal — le harnais suit) :
+`tests/test_api_web_saf.py` (le carnet et le collage rendent « info », plus « message » ; « sur 16 cas × 5 k (80
+calculs) » ; les ancres de trois mutations dont le code a changé de forme : la limite, la proposition périmée, l'export sans
+réaction), `tests/test_saf_grue_note.py` (« sur 16 cas × 5 k (80 calculs) »), `tests/test_api_web_sol.py` (« — biaisée »
+une fois) ; les photos `tests/reference_refonte/saf.json` (le seul texte de l'écart d'équilibre : un écart d'écran) et `sol.json`
+(ses refus : un écart de message, la raison écrite dans sa clé « regels ») sont regelées. Le harnais du navigateur (`verifier_site.js`, section saf) compare la page au moteur pas à pas : aucune de ses
+attentes écrites ne change (les toasts « 3 jeux collés » et « enregistrée » gardent leur texte ; la note de sol qu'il reprend
+est complète, sans réserve).
+
+### Audit du 28/11/2026 — choix à trancher par le bureau
+
+Ces constats sont confirmés et mesurés, mais les corriger change la MÉTHODE (le cahier des charges v4, l'annexe A, la
+parité avec SCIA) : ils ne sont pas codés.
+
+1. **SAF-E02 — les moments au point sans torsion** (non conservatif, majeur). Le cahier v4 (§ 2) a retiré la torsion ; les
+   zones rouges et le contrôle au point lisent mx et my seuls. Dalle type, avec m ± |mxy| (Wood-Armer, de mémoire) : en bas
+   153,1 → 210,5 kN·m/m (+37 %), en haut −140,8 → −177,5 (+26 %) ; hors des bandes +42 % en bas ; zones rouges du bas en x
+   0,64 → 6,08 m², du haut en x 8,96 → 33,72 m² ; renforts locaux 16 (91 kg) → 22 (528 kg) ; bandes BX1, ∫|m_un| : M+ 71,6 →
+   100,3 kN·m (à confirmer : la méthode des bandes de SCIA n'intègre que les efforts de base). Le recalage SCIA ne rattrape
+   rien (l'aide fait lire les efforts de base). *À décider* : rétablir m* = m ± |mxy| au moins au point (et lire dans SCIA
+   les efforts de dimensionnement), ou écrire l'ordre de grandeur à côté de « Non vérifiés : la torsion ».
+2. **SAFSOL-06 — la diffusion sous plot depuis 0,50 × 0,50 m quelle que soit la platine** (non conservatif). Wolff KR 6-40
+   (platine 0,32 m), plots 2,0 × 2,0 × 0,35, dalle 9 × 9 × 0,50, k = 10 : carré 1,20 m (module) contre 1,02 m (depuis la
+   platine) ; BY1 M+ 64,89 → 71,53 kN·m (−9 %), V à d 52,6 → 59,3 kN (−11 %) ; réactions × 1,85 : τ 0,92 → 1,04, le verdict
+   bascule. 12 châssis sur 21 ont une platine de moins de 0,50 m ; pour les grandes (390 HC, 0,70 m) le module est prudent
+   (+11 %). Le SAF envoyé à SCIA porte le même carré : SCIA ne le rattrape pas. *À décider* : (A) prescrire sur chantier une
+   plaque de répartition ≥ 0,50 × 0,50 m et alerter quand la platine est plus petite, ou (B) diffuser depuis max(platine ;
+   plaque posée) — l'annexe A (T16), la mutation de `test_saf_grue_moteur.py` et le moteur embarqué changeraient.
+3. **SAF-E03 — σ = k·w sans la réaction de bord de Pasternak** (non conservatif, mineur). Dalle 4 × 4 × 3,00 m, châssis 3 × 3,
+   P = (1000 ; 600 ; 300 ; 600), k = 2 (N/A + M/W = 428,1 kPa) : σ max 427,15 (C2 = 0), 413,55 (C2 = k/10, −3,4 %), 401,71
+   (C2 = k/5, −6,2 %) ; dalle type −1,2 % ; dalle qui se soulève −4,3 à −5,2 % ; « Proposer », h = 0,30 m, 11 × 11 m : 48,75
+   kPa (sous la limite de 49,03) contre 49,08 avec C2 = 0. C'est le modèle de l'annexe A et de SCIA (décision 2). *À
+   décider* : contrôler le plus grand de σ(C2) et σ(C2 = 0) (une factorisation de plus par k, « Proposer » ≈ ×2), ou
+   écrire dans la note la part du moment reprise par la couche C2.
+4. **SAFSOL-07 — l'effort tranchant à d** : τ ≤ τ_adm,I à l'ELS (méthode du bureau, moteur Dalles, cahier v4 § 7). Dalle
+   type : τ = 0,501 ≤ 0,564 N/mm² (89 %) ; l'EC2 6.2.2 sans majoration (de mémoire, V_Ed = 1,35 à 1,5 × V_ELS) donnerait
+   141 à 157 %, avec la majoration 2d/a des semelles 71 à 78 %. *À décider* : garder la méthode du bureau et l'écrire dans
+   « Non vérifiés » (« l'effort tranchant selon l'EC2 6.2.2 »), ou ajouter le contrôle EC2.
+5. **SAFSOL-01, la part qui reste** : (a) V à d est lu sur la grille s = n × maille/4 (l'annexe A) — à 0,20 m, jusqu'à 1,3 à
+   2,5 % sous la valeur à d exact (grue décalée de 1,1 cm) ; lire aussi aux abscisses s1 − d et s2 + d déplacerait T14
+   (+1,3 % sur V à d) ; (b) petite platine (Wolff 0,32 m) : −3,5 % sur V à d à 0,20 m — un second seuil relatif au côté de
+   la platine reste à calibrer (côté ÷ 2,5 imposerait 0,13 m).
+6. **SAF-E01, la part qui reste** : retenir max(SCIA ; module) quand r < 0,85, tant que l'ingénieur n'a pas confirmé la
+   valeur SCIA — contredit « SCIA donne le niveau » ; aujourd'hui l'écart rend « À vérifier », la valeur SCIA reste celle du
+   calcul.
+
+**Incertains** : aucun dans ce module (le seul, SAFSOL-10, est au module « Rigidité du sol », § 8). **Écartés** : aucun.

@@ -52,6 +52,12 @@ def _reactions(R) -> str:
 
 
 # ------------------------------------------------------------------ la synthèse du calcul
+def reactions_manquantes(m: Dict) -> str:
+    """Pourquoi le calcul n'a que le poids propre : « réactions à saisir », ou — un jeu complet de quatre zéros ne crée aucun
+    cas — « réactions toutes nulles » (audit du 28/11/2026, SAF-E14 : « à saisir » se lisait alors comme un oubli)."""
+    return "réactions toutes nulles" if m["jeux"] else "réactions à saisir"
+
+
 def synthese(el: Dict, calc: Dict) -> Dict:
     """Ce que le calcul dit d'une fondation :
     {"niveau" (p, f, r ; n : pas de réactions ; x : pas de calcul), "taux" (σ max / limite, ou None), "phrase" (texte),
@@ -71,7 +77,7 @@ def synthese(el: Dict, calc: Dict) -> Dict:
     r_vue = next((r for r in par_k if vue["k"] is not None and abs(r["k"] - vue["k"]) < 1e-9), gov)
     noms = [c["nom"] for c in r_vue["cas"]]
     i_cas = noms.index(vue["cas"]) if vue["cas"] in noms else noms.index(r_vue["cas_max"])
-    phrase = (f"poids propre seul · σ {SS.sol(el, gov['sigma_max'])} · réactions à saisir" if pp
+    phrase = (f"poids propre seul · σ {SS.sol(el, gov['sigma_max'])} · {reactions_manquantes(calc['modele'])}" if pp
               else f"σ {SS.sol(el, gov['sigma_max'])} · cas {gov['cas_max']} · k = {_k(gov['k'])}")
     return {"niveau": "n" if pp else C.niveau(taux), "taux": taux, "phrase": phrase, "limite": limite, "sigma": gov["sigma_max"], "k": gov["k"],
             "cas": gov["cas_max"], "r_vue": r_vue, "i_cas": i_cas, "auto": r_vue is gov and noms[i_cas] == r_vue["cas_max"],
@@ -244,33 +250,54 @@ def equilibre_cas(el: Dict, calc: Dict, s: Dict) -> Optional[Dict]:
     c = r["cas"][s["i_cas"]]
     m = calc["modele"]
     gamma = m.get("gamma", PR.GAMMA_BETON)
-    dalle_ = gamma * m["h"] * G.aire(m["contour"])
     pl = m["plots"]
     plots_ = sum(gamma * pl["hauteur"] * G.aire(q) for q in pl["polys"]) if pl else 0.0
     grue = float(sum(c["R"]))
+    # le poids de dalle RÉELLEMENT appliqué : γ·h sur les éléments gardés (leur centre dans le contour : l'aire MAILLÉE, la
+    # règle de l'annexe A) ; les réactions et les plots, eux, sont normalisés à leur valeur exacte. Comparer la résultante à
+    # γ·h × l'aire du contour mettait la ligne en rouge (0,47 % sur un quadrilatère à 0,50 m) dans une carte « Conforme » :
+    # une seule source, la charge du calcul (audit du 28/11/2026, SAFSOL-03)
+    dalle_ = c["charge_totale"] - grue - plots_
+    aire = G.aire(m["contour"])
     charges = grue + dalle_ + plots_
     return {"cas": c["nom"], "k": r["k"], "resultante": c["reaction_sol"], "grue": grue, "dalle": dalle_, "plots": plots_,
+            "aire": aire, "aire_maillee": dalle_ / (gamma * m["h"]) if gamma * m["h"] else aire,
             "charges": charges, "ecart": abs(c["reaction_sol"] - charges) / charges if charges else 0.0, "ecart_max": s["equilibre"],
-            "n_cas": sum(len(x["cas"]) for x in calc["par_k"]), "n_k": len(calc["par_k"])}
+            "n_cas": sum(len(x["cas"]) for x in calc["par_k"]), "n_k": len(calc["par_k"]), "n_par_k": len(calc["par_k"][0]["cas"])}
 
 
 def phrase_equilibre(q: Dict) -> str:
-    """« Résultante du sol 2 380,0 kN · Charges : grue 1 580,0 + dalle 800,0 + plots 0,0 = 2 380,0 kN · Écart 0,00 % »."""
-    return (f"Résultante du sol {C.fr(q['resultante'], 1)}{N}kN · Charges : grue {C.fr(q['grue'], 1)} + dalle {C.fr(q['dalle'], 1)} "
-            f"+ plots {C.fr(q['plots'], 1)} = {C.fr(q['charges'], 1)}{N}kN · Écart {C.fr(q['ecart'] * 100, 2)}{N}%")
+    """« Résultante du sol 2 380,0 kN · Charges : grue 1 580,0 + dalle 800,0 + plots 0,0 = 2 380,0 kN · Écart 0,00 % » ; une dalle
+    dont l'aire maillée diffère de celle du contour (un contour biais) le dit : « dalle 926,0 (aire maillée 74,08 m²) »."""
+    maillee = abs(q["aire_maillee"] - q["aire"]) > 1e-4 * q["aire"]
+    return (f"Résultante du sol {C.fr(q['resultante'], 1)}{N}kN · Charges : grue {C.fr(q['grue'], 1)} + dalle {C.fr(q['dalle'], 1)}"
+            + (f" (aire maillée {C.fr(q['aire_maillee'], 2)}{N}m²)" if maillee else "")
+            + f" + plots {C.fr(q['plots'], 1)} = {C.fr(q['charges'], 1)}{N}kN · Écart {C.fr(q['ecart'] * 100, 2)}{N}%")
+
+
+def phrase_ecart_max(q: Dict) -> str:
+    """« sur 16 cas × 5 k (80 calculs) » : le nombre de cas d'UN k, puis le total (audit du 28/11/2026, SAF-E13 — « sur 80 cas et
+    5 k » se lisait comme 80 cas pour chaque k). L'écran et la note."""
+    return f"sur {q['n_par_k']} cas × {q['n_k']} k ({q['n_cas']} calculs)"
 
 
 ECART_EQUILIBRE = 1e-3          # § 5.2 : pastille verte sous 0,1 %
+
+
+def equilibre_ok(ecart: float) -> bool:
+    """L'équilibre est-il atteint (« < 0,1 % ») ? LE comparateur de l'écran et de la note (audit du 28/11/2026, SAF-E12 : l'écran
+    disait « < », la note « ≤ » — à 0,1 % tout juste, l'un « Non conforme », l'autre « OK »)."""
+    return ecart < ECART_EQUILIBRE
 
 
 def _carte_equilibre(el: Dict, calc: Dict, s: Dict) -> str:
     """La carte ÉQUILIBRE (§ 5.2) : la résultante du sol face aux charges, en kN, pour le cas affiché ; dessous, l'écart
     le plus grand sur tous les cas et tous les k (vert sous 0,1 %)."""
     q = equilibre_cas(el, calc, s)
-    bon = q["ecart_max"] < ECART_EQUILIBRE
-    rows = (C.ligne_verif(f"Cas {q['cas']} · k{N}={N}{_k(q['k'])}", phrase_equilibre(q), None, "p" if q["ecart"] < ECART_EQUILIBRE else "r",
+    bon = equilibre_ok(q["ecart_max"])
+    rows = (C.ligne_verif(f"Cas {q['cas']} · k{N}={N}{_k(q['k'])}", phrase_equilibre(q), None, "p" if equilibre_ok(q["ecart"]) else "r",
                           calcul="s0", etat_txt=f"{C.fr(q['ecart'] * 100, 2)}{N}%")
-            + C.ligne_verif("Écart le plus grand", f"sur {q['n_cas']} cas et {q['n_k']} k{N}: {C.fr(q['ecart_max'] * 100, 2)}{N}% "
+            + C.ligne_verif("Écart le plus grand", f"{phrase_ecart_max(q)}{N}: {C.fr(q['ecart_max'] * 100, 2)}{N}% "
                             f"{'&lt;' if bon else '≥'} 0,1{N}%", None, "p" if bon else "r", calcul="s0", etat_txt="OK" if bon else "Non conforme"))
     return E.bloc(1, "Équilibre", "ok" if bon else "nok", "Conforme" if bon else "Non conforme", "", rows, theme=True, calcul="s0")
 
@@ -350,7 +377,7 @@ def _carte_sol(el: Dict, calc: Dict, s: Dict) -> str:
     w = max(retenus, key=lambda r: r["w_max"])
     dec = max(retenus, key=lambda r: r["decolle"])
     if s["pp"]:
-        cmp_ = f"σ max{N}={N}{SS.sol(el, s['sigma'])} · poids propre seul · réactions à saisir"
+        cmp_ = f"σ max{N}={N}{SS.sol(el, s['sigma'])} · poids propre seul · {reactions_manquantes(m)}"
         ligne = C.ligne_verif("Contrainte de contact", cmp_, None, "c", calcul="s0", etat_txt="Données incomplètes")
         cls = "inc"
     else:
@@ -367,10 +394,19 @@ def _carte_sol(el: Dict, calc: Dict, s: Dict) -> str:
             + C.ligne_verif("Surface décollée", f"{C.fr(dec['decolle'], 1)}{N}% · k{N}={N}{_k(dec['k'])}", None, "c", calcul="s0", etat_txt="valeur")
             + C.ligne_verif("σ moyen", moyen, None, "c", calcul="s0", etat_txt="repère")
             + ("" if s["pp"] else C.ligne_verif("Cas générés", f"{n} positions · σ max de chacune", None, "c", calcul="s2", etat_txt=f"{n}{N}cas")))
+    # (audit du 28/11/2026, SAF-E10 : un k repris d'une note de sol avec une RÉSERVE — « À compléter », k surestimé ; un ordre
+    #  de grandeur — le dit dans la carte, et la carte n'est plus « Conforme »)
+    reserves = SS.reserves_sol(el)
+    mot = ETATS[cls] if not s["pp"] else "Données incomplètes"
+    if reserves:
+        rows += C.ligne_verif("Raideur reprise", C.esc(f"note « {(el['sol'].get('reprise') or {}).get('note') or 'sans nom'} » : "
+                                                        + " · ".join(reserves)), None, "v", calcul="s0", etat_txt="À vérifier")
+        if cls in ("ok", "warn"):
+            cls, mot = "warn", "À vérifier"
     n_scia = len(PR.k_scia(el))
     table = (f'<details class="sf-tkd" data-plan-volet="tablek"><summary><b>Tableau par k</b><span>{n_scia} coché{"s" if n_scia > 1 else ""} '
              f'« SCIA »</span>{C.icon("chevron-down")}</summary>{_table_k(el, calc, s)}</details>')
-    return E.bloc(0, "Sol", cls, ETATS[cls] if not s["pp"] else "Données incomplètes", "", rows, table, theme=True)
+    return E.bloc(0, "Sol", cls, mot, "", rows, table, theme=True)
 
 
 def colonne(el: Dict, calc: Dict, s: Dict, carte_armatures: str = "", non_verifies_extra: Sequence[str] = (),
@@ -395,6 +431,13 @@ def colonne(el: Dict, calc: Dict, s: Dict, carte_armatures: str = "", non_verifi
 
 
 # ------------------------------------------------------------------ les fenêtres de calcul
+def ligne_c2(el: Dict) -> str:
+    """« C<sub>2x</sub> = k × 0,1 · C<sub>2y</sub> = k × 0,1 (MN/m) » (HTML) : la couche de Pasternak, une fois, pour l'écran ET la
+    note (audit du 28/11/2026, SAFSOL-05 : la note écrivait « C2 = k × C2x » même quand C2y diffère)."""
+    o = el["options"]
+    return f"C<sub>2x</sub> = k × {C.nb(o['c2x'])} · C<sub>2y</sub> = k × {C.nb(o['c2y'])} (MN/m)"
+
+
 def hypotheses(el: Dict, calc: Dict) -> List[str]:
     """Les hypothèses de la vérification rapide, en phrases courtes (HTML) : celles de l'écran et de la note."""
     m, o = calc["modele"], el["options"]
@@ -403,7 +446,7 @@ def hypotheses(el: Dict, calc: Dict) -> List[str]:
     return [f"Plaque mince sur sol élastique · maille <b>{C.fr(m['maille'], 2)}{N}m</b>",
             f"{C.esc(m['beton'])} · E = <b>{C.fr(m['E'], 0)}{N}MPa</b> · ν = {C.nb(m['nu'])} · D = {C.fr(D / 1000.0, 0)}{N}MN·m",
             "Sol en <b>compression seule</b> : les zones qui se soulèvent sont libérées",
-            f"C<sub>2x</sub> = k × {C.nb(o['c2x'])} · C<sub>2y</sub> = k × {C.nb(o['c2y'])} (MN/m)",
+            ligne_c2(el),
             f"Charges ELS caractéristiques : poids propre {C.fr(m['gamma'] * m['h'], 2)}{N}kN/m²"
             + (f", plots {C.fr(m['gamma'] * plots['hauteur'], 2)}{N}kN/m²" if plots else "") + ", réactions sur leur surface d'appui"
             + (" (sous un plot : diffusée à 45° depuis une plaque de 0,50 × 0,50, sur un carré centré sur le pied)" if plots else ""),

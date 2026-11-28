@@ -42,7 +42,18 @@ CARTES = ("sigma", "w", "armatures", "aucune")
 FACES_VUE = ("inf", "sup")
 # lot 4 (cahier des charges du 15/11/2026) : la maille et les bandes par défaut, l'unité des contraintes de sol
 MAILLE_DEFAUT = 0.20             # § 3.1 (0,25 m avant le lot 4 ; une note enregistrée garde la sienne)
+# la maille la plus GROSSIÈRE pour les efforts et le principe d'armatures (audit du 28/11/2026, SAFSOL-01) : celle du lot 4
+# (§ 3.1). Au-delà, M et V à d sont sous-estimés jusqu'à 9 à 17 % (dalle type : V à d −9 % à 0,25 m, −17 % à 0,50 m), le sol
+# restant juste à 1 % près : les armatures sont alors « à vérifier ». MAILLES reste la plage acceptée (le sol seul s'y lit ;
+# une note d'avant le lot 4 garde 0,25 m)
+MAILLE_EFFORTS_MAX = 0.20
 LARGEUR_BANDE_DEFAUT = 0.5       # § 4.3 (1,00 m avant le lot 4)
+# les bornes de la relecture qu'un message redit dans l'unité de la saisie (audit du 28/11/2026, SAFSOL-04 et SAF-E08) : une
+# seule source pour projet.lire et api_web/saf.py
+K_MAX = 500.0                    # MN/m³ : k au plus (au-delà, la raideur d'un plat de béton, pas d'un sol)
+LIMITE_MAX = 5.0                 # kg/cm² : la limite de contrainte de contact au plus
+SIGMA_SCIA_MAX = 1e4             # kPa : σ max SCIA au plus
+ENROBAGE_MIN, ENROBAGE_MAX = 0.01, 0.15   # m
 UNITES = ("kgcm2", "kpa", "mpa")  # § 2.4 : kg/cm² par défaut ; le calcul reste en kPa, seul l'affichage change
 ENROBAGE_DEFAUT = 0.05           # § 4, bloc 3 (m)
 # lot 5 (§ 4, bloc 3 ; § 12, décision 3) : les treillis CHOISIS par l'ingénieur — Ø12 tous les 15 cm, en bas et en haut,
@@ -91,12 +102,14 @@ def nouveau(nom: str = "F1") -> Dict:
 
 
 # ------------------------------------------------------------------ la relecture
-def _nombre(v, nom: str, mini: float, maxi: float, strict: bool = False) -> float:
+def _nombre(v, nom: str, mini: float, maxi: float, strict: bool = False, unite: str = "") -> float:
+    """Un nombre de la relecture, dans ses bornes ; ``strict`` : la borne basse est exclue (le message le dit — audit du
+    28/11/2026, SAF-E09 : « entre 0 et 500 » se lisait comme si 0 était permis) ; ``unite`` : celle des bornes."""
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
         raise ValueError(f"{nom} : un nombre est attendu")
     x = float(v)
     if x < mini or x > maxi or (strict and x <= mini):
-        raise ValueError(f"{nom} doit être entre {_fr(mini)} et {_fr(maxi)}")
+        raise ValueError(f"{nom} doit être entre {_fr(mini)}{' (exclu)' if strict else ''} et {_fr(maxi)}{(' ' + unite) if unite else ''}")
     return x
 
 
@@ -134,7 +147,9 @@ def lire(el: Dict) -> Dict:
     ks = s.get("k") if s.get("k") is not None else b["sol"]["k"]
     if not ks or len(ks) > K_MAX_VALEURS:
         raise ValueError(f"de 1 à {K_MAX_VALEURS} valeurs de k")
-    b["sol"]["k"] = [{"k": _nombre(x.get("k"), "k", 0.0, 500.0, strict=True), "scia": bool(x.get("scia"))} for x in ks]
+    # (« la valeur de k » : le refus passe par une phrase qui met la majuscule — « K doit… » ; audit du 28/11/2026, SAF-E09)
+    b["sol"]["k"] = [{"k": _nombre(x.get("k"), "la valeur de k", 0.0, K_MAX, strict=True, unite="MN/m³"), "scia": bool(x.get("scia"))}
+                     for x in ks]
     if len({x["k"] for x in b["sol"]["k"]}) != len(b["sol"]["k"]):
         raise ValueError("deux valeurs de k sont égales")
     b["sol"]["reprise"] = copy.deepcopy(s.get("reprise")) if isinstance(s.get("reprise"), dict) else None
@@ -189,7 +204,7 @@ def lire(el: Dict) -> Dict:
     if lb not in LARGEURS_BANDE:
         raise ValueError("largeur des bandes : 1,00 ou 0,50 m")
     b["bandes"]["largeur"] = float(lb)
-    b["limite"] = _nombre(el.get("limite", 0.5), "la limite", 0.0, 5.0, strict=True)
+    b["limite"] = _nombre(el.get("limite", 0.5), "la limite", 0.0, LIMITE_MAX, strict=True, unite="kg/cm²")
     o = el.get("options") or {}
     bo = b["options"]
     bo["maille"] = _nombre(o.get("maille", MAILLE_DEFAUT), "la maille", MAILLES[0], MAILLES[1])
@@ -197,7 +212,7 @@ def lire(el: Dict) -> Dict:
         raise ValueError("anneau : 1, 2 ou 3 cm")
     bo["anneau"] = round(float(o.get("anneau", 0.02)), 3)
     for c in ("c1x", "c1y", "c2x", "c2y"):
-        bo[c] = _nombre(o.get(c, 0.1), c.upper(), 0.0, 1.0)
+        bo[c] = _nombre(o.get(c, 0.1), c[:2].upper() + c[2:], 0.0, 1.0)          # « C2x » (et non « C2X » — SAF-E09)
     if o.get("rond", "carre") not in CH.RONDS:
         raise ValueError("platine ronde : carré de même aire ou 48 côtés")
     bo["rond"] = o.get("rond", "carre")
@@ -212,7 +227,7 @@ def lire(el: Dict) -> Dict:
     # une note d'avant les garde dans son fichier, ils ne sont plus lus ; le moteur Dalles a ses γs, jeu et arrondi)
     a = el.get("armatures") or {}
     ba = b["armatures"]
-    ba["enrobage"] = _nombre(a.get("enrobage", ENROBAGE_DEFAUT), "l'enrobage", 0.01, 0.15)
+    ba["enrobage"] = _nombre(a.get("enrobage", ENROBAGE_DEFAUT), "l'enrobage", ENROBAGE_MIN, ENROBAGE_MAX, unite="m")
     for face in ("inf", "sup"):
         ba[face] = _treillis_face(a, face)
     rf = a.get("renfort", "auto")
@@ -279,8 +294,22 @@ def _scia(s: Dict) -> Dict:
         v = s.get(c)
         out[c] = None if v is None else _nombre(v, "une valeur SCIA", -1e5, 1e5)
     sg = s.get("sigma") or {}
-    out["sigma"] = {str(k): _nombre(v, "σ max SCIA", 0.0, 1e4) for k, v in sg.items() if v is not None} if isinstance(sg, dict) else {}
+    out["sigma"] = ({str(k): _nombre(v, "σ max SCIA", 0.0, SIGMA_SCIA_MAX, unite="kPa") for k, v in sg.items() if v is not None}
+                    if isinstance(sg, dict) else {})
     return out
+
+
+def lits_hors_epaisseur(el: Dict) -> Optional[str]:
+    """Pourquoi les armatures ne tiennent pas dans l'épaisseur (texte), ou None : l'enrobage des deux faces et les quatre lits
+    des treillis (deux par face) doivent tenir dans h — sinon d est nul ou négatif et le moteur Dalles rend des chiffres sans
+    sens (audit du 28/11/2026, SAF-E05 : h = 0,10 m, enrobage 15 cm → d = −7,0 cm, 1 795 Ø12 par renfort). ``api_web/saf.py``
+    refuse la saisie qui y mène ; une note enregistrée avant s'ouvre, ses armatures « non vérifiées »."""
+    a, h = el["armatures"], el["dalle"]["h"]
+    lits = 2.0 * a["enrobage"] + sum(a[f][s]["d"] for f in ("inf", "sup") for s in ("x", "y")) / 1000.0
+    if lits < h - 1e-9:
+        return None
+    return (f"l'enrobage et les treillis des deux faces dépassent l'épaisseur de la dalle (2 × {_fr(a['enrobage'] * 100)} cm + "
+            f"{_fr(lits * 1000 - 2000 * a['enrobage'])} mm de barres ≥ h = {_fr(h)} m)")
 
 
 def _controler_contour(sommets: List) -> None:

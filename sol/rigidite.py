@@ -655,16 +655,17 @@ def lire_nombre(valeur, cle: str, nom: str = "") -> float:
     v = float(valeur)
     if not math.isfinite(v):
         raise ValueError(f"{nom} : nombre attendu, pas « {valeur} »")
+    # (le message dit le champ, la borne et la valeur saisie, une fois « refusé » — l'écran ajoute « Saisie refusée : » ; l'origine
+    #  des bornes, les widgets de l'écran Streamlit, est écrite dans docs/sol/RIGIDITE_SOL_MOTEUR.md § 5.12, pas dans le message :
+    #  audit du 28/11/2026, SOL-E02)
     if abs(v) > VRAISEMBLANCE:
-        raise ValueError(f"{nom} = {v:g} refusé : hors de toute vraisemblance (au plus 1 000 000 dans l'unité du champ)"
+        raise ValueError(f"{nom} : hors de toute vraisemblance, au plus 1 000 000 dans l'unité du champ (saisi : {v:g})"
                          .replace(".", ","))
     lo, hi = BORNES.get(cle, (None, None))
     if lo is not None and v < lo:
-        raise ValueError(f"{nom} = {_fr(v)} refusé : au moins {_fr(lo)} (borne de l'écran Streamlit, qui ramène la saisie à "
-                         "la borne sans le dire)")
+        raise ValueError(f"{nom} : au moins {_fr(lo)} (saisi : {_fr(v)})")
     if hi is not None and v > hi:
-        raise ValueError(f"{nom} = {_fr(v)} refusé : au plus {_fr(hi)} (borne de l'écran Streamlit, qui ramène la saisie à "
-                         "la borne sans le dire)")
+        raise ValueError(f"{nom} : au plus {_fr(hi)} (saisi : {_fr(v)})")
     return v
 
 

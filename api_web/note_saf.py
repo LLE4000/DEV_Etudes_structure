@@ -660,7 +660,9 @@ def _verdict_sol(el: Dict, s: Dict) -> Dict:
         return {"texte": s["phrase"], "etat": "ko"}
     signe = "≤" if s["taux"] <= 1 else ">"
     quoi = "Poids propre seul" if s["pp"] else MOTS[s["niveau"]]
-    ou = "les réactions sont à saisir" if s["pp"] else f"cas {s['cas']}, k = {C.nb(s['k'])} MN/m³"
+    # (un jeu de quatre zéros n'est pas un oubli : la note le dit comme l'écran — audit du 28/11/2026, SAF-E14)
+    ou = (("les réactions saisies sont toutes nulles" if PR.jeux_complets(el) else "les réactions sont à saisir") if s["pp"]
+          else f"cas {s['cas']}, k = {C.nb(s['k'])} MN/m³")
     return {"texte": f"{quoi} — σ max = {_sol(el, s['sigma'])} {signe} {_sol(el, s['limite'])} · {ou}", "etat": COULEURS[s["niveau"]],
             "cale": f"{C.pct(s['taux'])} %".replace(C.NBSP, " ")}
 
@@ -669,12 +671,16 @@ def page_sol(el: Dict, calc: Dict, s: Dict, F: Dict, style: Planche) -> Dict:
     m = calc["modele"]
     sec = dict(F, section="Sol", bande=False, n_cols=2)
     largeur = style.largeur_colonne(sec)
-    o = el["options"]
-    verifs = [{"titre": "Hypothèses", "items": [
-        ("pr", f"Plaque mince sur sol élastique (Winkler, C2 = k × {C.nb(o['c2x'])}), sol en compression seule (les zones qui se soulèvent sont "
-               f"libérées), maille {_n(m['maille'])} m."),
-        ("pr", "Charges ELS caractéristiques : poids propre, plots et réactions de la grue — chaque jeu dans toutes ses positions."),
-        ("pr", "Calcul indépendant de SCIA (un autre moteur) : une vérification complémentaire.")], "verdicts": []}]
+    # (C2x ET C2y, la phrase de l'écran — audit du 28/11/2026, SAFSOL-05 : « C2 = k × C2x » même quand C2y diffère)
+    hyp = [("pr", _riche(f"Plaque mince sur sol élastique (Winkler + Pasternak : {SR.ligne_c2(el)}), sol en compression seule (les zones "
+                         f"qui se soulèvent sont libérées), maille {_n(m['maille'])} m.")),
+           ("pr", "Charges ELS caractéristiques : poids propre, plots et réactions de la grue — chaque jeu dans toutes ses positions."),
+           ("pr", "Calcul indépendant de SCIA (un autre moteur) : une vérification complémentaire.")]
+    # (audit du 28/11/2026, SAF-E10 : la réserve de la note de sol reprise — k surestimé, un ordre de grandeur — dite ICI, en
+    #  orange, et non plus seulement dans l'annexe)
+    nom_sol = (el["sol"].get("reprise") or {}).get("note") or "sans nom"
+    v_hyp = [{"texte": f"k repris de la note « {nom_sol} » avec une réserve : {t}", "etat": "att"} for t in SS.reserves_sol(el)]
+    verifs = [{"titre": "Hypothèses", "items": hyp + [("k", i) for i in range(len(v_hyp))], "verdicts": v_hyp}]
     if s.get("r_vue") is None:
         verifs.append({"titre": "Contrainte de contact", "items": [("k", 0)], "verdicts": [_verdict_sol(el, s)]})
         sec["verifs"] = verifs
@@ -726,9 +732,9 @@ def page_sol(el: Dict, calc: Dict, s: Dict, F: Dict, style: Planche) -> Dict:
                     + (f" + réactions {_n(sm['reactions'], 0)}" if sm["reactions"] else "") + f") kN ÷ {_n(sm['aire'], 1)} m² = {_sol(el, sm['sigma'])} — un repère.")]
     verdicts = []
     if q is not None:
-        bon = q["ecart_max"] <= SR.ECART_EQUILIBRE
+        bon = SR.equilibre_ok(q["ecart_max"])               # (le comparateur de l'écran : SAF-E12)
         verdicts.append({"texte": f"Équilibre, cas {q['cas']} · k = {C.nb(q['k'])} MN/m³ : " + _texte(SR.phrase_equilibre(q)), "etat": "ok" if bon else "ko"})
-        verdicts.append({"texte": f"Écart le plus grand sur {q['n_cas']} cas et {q['n_k']} k : {_n(q['ecart_max'] * 100, 2)} % "
+        verdicts.append({"texte": f"Écart le plus grand {_texte(SR.phrase_ecart_max(q))} : {_n(q['ecart_max'] * 100, 2)} % "
                                   f"{'<' if bon else '≥'} 0,1 %", "etat": "ok" if bon else "ko"})
     ctl, g = m["controles"], el["grue"]
     dedans = all(ctl["plaques_dedans"])
@@ -972,8 +978,9 @@ def page_scia(el: Dict, calc: Dict, sc: Optional[Dict], F: Dict, style: Planche,
             wv = 96.0
             cols = [("", (largeur - wv) * 0.42, "left"), ("", (largeur - wv) * 0.58, "left"), ("k", wv, "right")]
             lignes = [[("lab", str(li[0]), False), ("lab", str(li[1])), ("num", str(li[2]), True)] for li in b.get("lignes") or []]
-            verifs.append({"titre": str(b.get("titre") or ""), "items": ([("pr", str(b["sous"]) + ".")] if b.get("sous") else []) + [("tab", cols, lignes)],
-                           "verdicts": []})
+            # (« k = q_net / w » : les indices composés, comme les formules de la note — audit du 28/11/2026, SAF-E15)
+            verifs.append({"titre": str(b.get("titre") or ""), "items": ([("pr", _riche(C.esc(str(b["sous"])) + "."))] if b.get("sous") else [])
+                           + [("tab", cols, lignes)], "verdicts": []})
         if page.get("messages"):
             verifs.append({"titre": "Remarques du module « Rigidité du sol »", "items": [("pr", str(t)) for t in page["messages"]], "verdicts": []})
     sec["verifs"] = verifs

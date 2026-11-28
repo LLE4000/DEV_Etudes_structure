@@ -230,7 +230,7 @@ def _ecrire(etat: Dict, el: Dict, ch: List[str], valeur) -> Optional[str]:
                 raise ValueError("il faut au moins une valeur de k")
             del ks[_indice(ch[2], len(ks))]
         elif ch[1] == "k" and len(ch) == 4 and ch[3] == "k":
-            ks[_indice(ch[2], len(ks))]["k"] = _nombre(valeur, "k")
+            ks[_indice(ch[2], len(ks))]["k"] = _nombre(valeur, "la valeur de k")
         elif ch[1] == "k" and len(ch) == 4 and ch[3] == "scia":
             ks[_indice(ch[2], len(ks))]["scia"] = _bool(valeur)
         elif ch[1:] == ["reprise"]:
@@ -264,7 +264,10 @@ def _ecrire(etat: Dict, el: Dict, ch: List[str], valeur) -> Optional[str]:
             g["rect"]["angle"] = {"0": 0, "45": 45}.get(str(valeur))
         elif ch[1:] == ["plots", "type"]:
             # (les dimensions par défaut de la sorte choisie — préfabriqué 2,50 × 2,50 × 0,35 m, coulé 2,00 × 2,00 × 0,35 m —
-            # remplacent celles d'une AUTRE sorte ; des dimensions saisies à la main sont gardées)
+            # remplacent celles d'une AUTRE sorte ; des dimensions saisies à la main sont gardées. Une valeur qui n'est pas un
+            # texte — une requête forgée — est un refus, pas une TypeError : audit du 28/11/2026, SAF-E11)
+            if not isinstance(valeur, str) or valeur not in PR.PLOTS:
+                raise ValueError("plots : aucun, préfabriqués ou coulés en place")
             p_ = g["plots"]
             if valeur in PR.PLOTS_DEFAUT and (p_["a"], p_["b"], p_["h"]) in [v for k, v in PR.PLOTS_DEFAUT.items() if k != valeur]:
                 p_["a"], p_["b"], p_["h"] = PR.PLOTS_DEFAUT[valeur]
@@ -297,8 +300,13 @@ def _ecrire(etat: Dict, el: Dict, ch: List[str], valeur) -> Optional[str]:
     elif ch == ["bandes", "largeur"]:
         el["bandes"]["largeur"] = _nombre(valeur, "la largeur")
     elif ch == ["limite"]:
-        # (saisie dans l'unité choisie — lot 4, § 2.4 — et gardée en kg/cm²)
-        el["limite"] = _nombre(valeur, "la limite") * SS.unite(el)[1] / V.KG_CM2
+        # (saisie dans l'unité choisie — lot 4, § 2.4 — et gardée en kg/cm² ; le refus dit ses bornes dans l'unité de la
+        #  saisie : « entre 0 et 5 » se lisait en kPa — audit du 28/11/2026, SAFSOL-04 et SAF-E08)
+        sym, div, nd = SS.unite(el)
+        x = _nombre(valeur, "la limite")
+        if not 0.0 < x * div / V.KG_CM2 <= PR.LIMITE_MAX + 1e-12:
+            raise ValueError(f"la limite doit être entre 0 (exclu) et {C.fr(PR.LIMITE_MAX * V.KG_CM2 / div, nd)} {sym}")
+        el["limite"] = x * div / V.KG_CM2
     elif t == "armatures":
         _ecrire_armatures(el, ch[1:], valeur)
     elif t == "scia":
@@ -374,7 +382,10 @@ def _ecrire_armatures(el: Dict, ch: List[str], valeur) -> None:
     le bouton rapide « e 10 » du treillis supérieur, le Ø des renforts, l'ancrage (Options)."""
     a = el["armatures"]
     if ch == ["enrobage"]:
-        a["enrobage"] = round(_nombre(valeur, "l'enrobage") / 100.0, 4)            # (saisi en cm)
+        x = _nombre(valeur, "l'enrobage")                                            # (saisi en cm)
+        if not PR.ENROBAGE_MIN * 100 - 1e-9 <= x <= PR.ENROBAGE_MAX * 100 + 1e-9:   # (le refus en cm : SAF-E08)
+            raise ValueError(f"l'enrobage doit être entre {C.nb(PR.ENROBAGE_MIN * 100)} et {C.nb(PR.ENROBAGE_MAX * 100)} cm")
+        a["enrobage"] = round(x / 100.0, 4)
     elif len(ch) == 3 and ch[0] in ("inf", "sup") and ch[1] in ("x", "y") and ch[2] in ("d", "e"):
         f = a[ch[0]]
         v = int(round(_nombre(valeur, "le Ø" if ch[2] == "d" else "l'espacement")))
@@ -420,7 +431,11 @@ def _ecrire_scia(el: Dict, ch: List[str], valeur) -> Optional[str]:
         if vide:
             sc["sigma"].pop(ch[1], None)
         else:
-            sc["sigma"][ch[1]] = _nombre(valeur, "σ max SCIA") * SS.unite(el)[1]
+            sym, div, nd = SS.unite(el)
+            x = _nombre(valeur, "σ max SCIA")
+            if not 0.0 <= x * div <= PR.SIGMA_SCIA_MAX * (1 + 1e-12):      # (le refus dans l'unité de la saisie : SAF-E08)
+                raise ValueError(f"σ max SCIA doit être entre 0 et {C.fr(PR.SIGMA_SCIA_MAX / div, nd)} {sym}")
+            sc["sigma"][ch[1]] = x * div
     else:
         raise ValueError("champ inconnu")
     if ch != ["sym"]:
@@ -430,7 +445,7 @@ def _ecrire_scia(el: Dict, ch: List[str], valeur) -> Optional[str]:
 
 def _coller_reactions(el: Dict, i: int, p: int, valeur) -> Optional[str]:
     """Un tableau copié dans Excel, collé dans le champ P<p+1> du jeu i (§ 4, bloc 2) : une ligne par jeu, les valeurs
-    séparées par des tabulations (ou « ; ») ; les jeux manquants sont ajoutés (6 au plus). Rend un message.
+    séparées par des tabulations (ou « ; ») ; les jeux manquants sont ajoutés (6 au plus). Rend une information (C.Info).
     Tout ou rien (revue du 15/11/2026 : un jeu perdu sans le dire peut être le plus chargé) : plus de lignes que de jeux
     possibles, une case vide, trop ou trop peu de valeurs sur une ligne — le collage est refusé et la raison nommée."""
     lignes = [l_ for l_ in str(valeur or "").replace("\r", "").split("\n") if l_.strip()]
@@ -456,7 +471,8 @@ def _coller_reactions(el: Dict, i: int, p: int, valeur) -> Optional[str]:
         for q, v in enumerate(vals):
             jeux[i + k]["P"][p + q] = v
     n = len(lues)
-    return f"{n} jeu{'x' if n > 1 else ''} collé{'s' if n > 1 else ''}"
+    # (une RÉUSSITE : une information, pas un refus — audit du 28/11/2026, SAF-E04 : le toast d'erreur la disait)
+    return C.Info(f"{n} jeu{'x' if n > 1 else ''} collé{'s' if n > 1 else ''}")
 
 
 def signature_etape(el: Dict, etape: str) -> str:
@@ -503,11 +519,21 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     try:
         message = _ecrire(etat, essai, [str(c) for c in chemin], valeur)
         relu = PR.lire(essai)
+        # (audit du 28/11/2026, SAF-E05 : l'enrobage et les treillis doivent tenir dans h — la saisie qui y mène est refusée ;
+        #  une note enregistrée avant s'ouvre et se modifie, ses armatures « non vérifiées » : armatures.hors_domaine)
+        lits = PR.lits_hors_epaisseur(relu)
+        if lits and not PR.lits_hors_epaisseur(f):
+            raise ValueError(lits)
     except ValueError as e:
         return SS.phrase(str(e))
-    # une proposition calculée pour d'autres données n'en est plus une
-    if relu.get("proposition") and relu["proposition"].get("signature") != _signature_proposition(relu):
-        relu["proposition"] = None
+    # une proposition calculée pour d'autres données n'en est plus une ; une proposition APPLIQUÉE se compare au contour
+    # d'avant (celui pour lequel elle a été calculée), pas à celui qu'elle a posé — audit du 28/11/2026, SAF-E06
+    p = relu.get("proposition")
+    if p:
+        av = p.get("avant")
+        base = dict(relu, dalle=dict(relu["dalle"], sommets=av["sommets"])) if av else relu
+        if p.get("signature") != _signature_proposition(base):
+            relu["proposition"] = None
     etat["fondations"][etat["actif"]] = relu
     return message
 
@@ -596,6 +622,8 @@ def calculer(el: Dict) -> Dict:
             par_k = V.par_k(m, [x["k"] for x in el["sol"]["k"]], (o["c2x"], o["c2y"]))
         except ValueError as e:
             refus = SS.phrase(str(e))
+        except MemoryError:                                       # (le navigateur : audit du 28/11/2026, SAF-E07)
+            refus = "La mémoire ne suffit pas pour ce calcul : agrandir la maille dans les options"
     _CALCULS[sig] = {"par_k": par_k, "refus": refus}
     while len(_CALCULS) > CALCULS_MAX:
         _CALCULS.popitem(last=False)
@@ -663,11 +691,14 @@ _PROPOSITIONS: "OrderedDict[str, Dict[float, Dict]]" = OrderedDict()
 
 
 def _signature_proposition(el: Dict) -> str:
-    """Ce dont une proposition dépend : tout, SAUF les dimensions de la dalle (elle les propose) et ce qui ne touche pas
-    au calcul."""
+    """Ce dont une proposition dépend : tout, SAUF les dimensions d'un rectangle (elle les propose) et ce qui ne touche pas
+    au calcul. Un CONTOUR, lui, est la forme de départ que la proposition décale : ses sommets en font partie (audit du
+    28/11/2026, SAF-E06 — un sommet déplacé sans changer la boîte gardait la proposition, et « Appliquer » l'effaçait ; la
+    même clé rendait du cache la ligne de l'ancien contour)."""
     d = el["dalle"]
     o = el["options"]
-    return json.dumps([d["forme"], d["beton"], PR.k_scia(el), {k: v for k, v in el["grue"].items() if k not in HORS_CALCUL},
+    return json.dumps([d["forme"], d["sommets"] if d["forme"] == "contour" else None, d["beton"], PR.k_scia(el),
+                       {k: v for k, v in el["grue"].items() if k not in HORS_CALCUL},
                        [j["P"] for j in el["reactions"]], el["limite"], [o["c2x"], o["c2y"], o["rond"], o["h_min"], o["h_max"], o["h_pas"]]],
                       sort_keys=True)
 
@@ -704,6 +735,11 @@ def _reprendre_sol(el: Dict, valeur) -> Optional[str]:
     if not page.get("k"):
         raise ValueError(f"la note « {str(valeur.get('nom') or 'sans nom')[:60]} » ne donne pas de valeur de k")
     ks = list(dict.fromkeys(round(float(k), 2) for k in page["k"] if k and k > 0))
+    trop = [k for k in ks if k > PR.K_MAX]
+    if trop:
+        # (audit du 28/11/2026, SAFSOL-04 : « K doit être entre 0 et 500 » ne disait ni la note, ni la valeur, ni l'unité)
+        raise ValueError(f"la note « {str(valeur.get('nom') or 'sans nom')[:60]} » donne k = {C.fr(max(trop), 0)} MN/m³ : hors de la "
+                         f"plage du module (au plus {C.fr(PR.K_MAX, 0)} MN/m³)")
     el["sol"]["k"] = [{"k": k, "scia": True} for k in ks]
     el["sol"]["reprise"] = {"note": " ".join(str(valeur.get("nom") or "").split())[:120],
                             "chantier": " ".join(str(valeur.get("chantier") or "").split())[:120], "page": page}
@@ -749,7 +785,7 @@ def _carnet(etat: Dict, el: Dict, ch: List[str], valeur) -> Optional[str]:
         if len(carnet) >= CARNET_MAX:
             raise ValueError(f"{CARNET_MAX} grues enregistrées au plus")
         etat["carnet"] = sorted(carnet + [grue], key=lambda x: x["nom"].lower())
-        return f"Grue « {nom} » enregistrée"
+        return C.Info(f"Grue « {nom} » enregistrée")                   # (une réussite : SAF-E04)
     if ch == ["prendre"]:
         x = carnet[_indice(valeur, len(carnet))]
         el["grue"].update(copy.deepcopy(x["grue"]))
@@ -761,7 +797,7 @@ def _carnet(etat: Dict, el: Dict, ch: List[str], valeur) -> Optional[str]:
         i = _indice(ch[0], len(carnet))
         nom = carnet[i]["nom"]
         etat["carnet"] = carnet[:i] + carnet[i + 1:]
-        return f"Grue « {nom} » retirée des grues enregistrées"
+        return C.Info(f"Grue « {nom} » retirée des grues enregistrées")
     raise ValueError("champ inconnu")
 
 
@@ -775,21 +811,24 @@ def synthese_note(el: Dict, calc: Dict, s: Dict) -> Dict:
     """La synthèse d'une fondation pour le RÉSUMÉ de la note et sa pastille : le sol (``SR.synthese``) ET le principe
     d'armatures, le plus défavorable des deux — une hauteur de béton insuffisante, un effort tranchant qui ne passe pas,
     un treillis sous le minimum la rendent non conforme ; ce que le module ne peut pas conclure (V à d illisible, renforts
-    serrés, béton hors du moteur Dalles) la rend « À vérifier », jamais « Conforme ». Sans réaction (le poids propre seul)
-    ou sans calcul : le sol seul."""
+    serrés, béton hors du moteur Dalles) la rend « À vérifier », jamais « Conforme » — de même un k repris d'une note de sol
+    avec une RÉSERVE (« À compléter » : k surestimé ; un ordre de grandeur — audit du 28/11/2026, SAF-E10 et SAFSOL-02). Sans
+    réaction (le poids propre seul) ou sans calcul : le sol seul."""
     if s["niveau"] in ("x", "n") or s.get("r_vue") is None:
         return s
     fer = armatures(el, calc)
-    if fer is None:
-        return s
     out = dict(s)
-    if fer["etat"] == "nok":
-        t = max(fer["taux"] or 1.01, 1.01)
-        out = dict(s, niveau="r", taux=max(t, s["taux"]), phrase=fer["alertes"][0][0] if fer["alertes"] else s["phrase"])
-    elif fer.get("taux") is not None and fer["taux"] > s["taux"] and s["niveau"] != "r":
-        out = dict(s, niveau=C.niveau(fer["taux"]), taux=fer["taux"], phrase=f"armatures {C.pct(fer['taux'])} %")
-    if fer["etat"] == "v" and out["niveau"] in ("p", "f"):
-        out = dict(out, niveau="v", phrase=(fer["alertes"][0][0] if fer["alertes"] else "armatures à vérifier"))
+    if fer is not None:
+        if fer["etat"] == "nok":
+            t = max(fer["taux"] or 1.01, 1.01)
+            out = dict(s, niveau="r", taux=max(t, s["taux"]), phrase=fer["alertes"][0][0] if fer["alertes"] else s["phrase"])
+        elif fer.get("taux") is not None and fer["taux"] > s["taux"] and s["niveau"] != "r":
+            out = dict(s, niveau=C.niveau(fer["taux"]), taux=fer["taux"], phrase=f"armatures {C.pct(fer['taux'])} %")
+        if fer["etat"] == "v" and out["niveau"] in ("p", "f"):
+            out = dict(out, niveau="v", phrase=(fer["alertes"][0][0] if fer["alertes"] else "armatures à vérifier"))
+    reserves = SS.reserves_sol(el)
+    if reserves and out["niveau"] in ("p", "f"):
+        out = dict(out, niveau="v", phrase=f"k repris avec une réserve : {reserves[0]}")
     return out
 
 
@@ -874,7 +913,8 @@ def controles_export(el: Dict, calc: Dict) -> Tuple[List[str], List[str]]:
         if not all(ctl["plots_couvrent"]):
             bloque.append("une surface d'appui sort de son plot")
     if not m["cas"]:
-        bloque.append("aucun jeu de réactions complet")
+        # (quatre zéros saisis ne sont pas « aucun jeu » — audit du 28/11/2026, SAF-E14)
+        bloque.append("les réactions saisies sont toutes nulles" if m["jeux"] else "aucun jeu de réactions complet")
     if not PR.k_scia(el):
         bloque.append("aucun k coché « SCIA »")
     if all(ctl["plaques_dedans"]) and not ctl["distance_ok"]:

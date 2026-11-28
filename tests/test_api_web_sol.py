@@ -467,7 +467,8 @@ rt = mod(e0, ["mode"], "theories")
 LT = re.findall(r'<div class="el vc( gov)?" data-calcul="s0"[^>]*><div class="l1"><b>([^<]+)</b><span class="et-mot (\w)">', rt["resultat"])
 chk("théories : la méthode retenue est marquée, la formule biaisée de la version 4 est en orange ; chaque ligne dit son domaine",
     len(LT) == 5 and [bool(g) for g, _, _ in LT] == [True, False, False, False, False] and [n for _, _, n in LT] == ["c", "c", "c", "c", "v"]
-    and "· retenue</span>" in rt["resultat"] and "· biaisée</span>" in rt["resultat"], LT)
+    # (audit du 28/11/2026, SOL-E01 — le harnais suit : le domaine finit déjà par « — biaisée », « · biaisée » le redisait)
+    and "· retenue</span>" in rt["resultat"] and "— biaisée</span>" in rt["resultat"] and "biaisée · biaisée" not in rt["resultat"], LT)
 ri = req(module="sol", action="calculer", etat=inc)
 chk("un sondage au k non calculable : sa ligne le dit en rouge, sans valeur", '<span class="et-mot r">—</span>' in ri["resultat"]
     and "k non calculable" in ri["resultat"], texte(ri["resultat"])[:300])

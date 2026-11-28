@@ -261,7 +261,8 @@ def rapides():
         all(x in t for x in lignes_k) and all(x in t for x in tous) and "CONTRAINTE DE CONTACT — ENVELOPPE DES CAS · k = 2 ; 5 ; 10 MN/m³" in t
         and "Calcul indépendant de SCIA" in t and "σ moyen = (dalle 800 + réactions 1 580) kN ÷ 64,0 m² = 0,38 kg/cm²" in t
         and "Résultante du sol 1 970,0 kN · Charges : grue 1 170,0 + dalle 800,0 + plots 0,0 = 1 970,0 kN" in t
-        and "Écart le plus grand sur 80 cas et 5 k : 0,00 % < 0,1 %" in t, ([x for x in lignes_k + tous if x not in t][:3]))
+        # (audit du 28/11/2026, SAF-E13 — le harnais suit : « sur 80 cas et 5 k » se lisait comme 80 cas pour chaque k)
+        and "Écart le plus grand sur 16 cas × 5 k (80 calculs) : 0,00 % < 0,1 %" in t, ([x for x in lignes_k + tous if x not in t][:3]))
     ef = M.efforts(el, calc)
     t14 = [f"{b['nom']} M+ {fr(b['M_plus'])} kN·m {fr(b['M_plus'] / b['largeur'])} kN·m/m {b['cas_M_plus'][0]} · k = {C.nb(b['cas_M_plus'][1])}" for b in ef["bandes"]]
     t14 += [f"{b['nom']} V à d {fr(b['V_d'])} kN {fr(b['V_d'] / b['largeur'])} kN/m {b['cas_V_d'][0]} · k = {C.nb(b['cas_V_d'][1])}" for b in ef["bandes"]]

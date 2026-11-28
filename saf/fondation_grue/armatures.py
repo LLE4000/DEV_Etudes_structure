@@ -39,6 +39,8 @@ from beton.poutre import dispositions as DI
 from beton.poutre.entree import DEFAUTS_DETAIL
 
 from . import geometrie as G
+from . import projet as PR
+from . import scia as SC
 
 CLES = ("inf_x", "inf_y", "sup_x", "sup_y")
 # les listes du module Dalles (le sélecteur de sa nappe de base) : Ø (mm) et espacements (mm) des treillis
@@ -50,6 +52,7 @@ ACIER = 7850.0                         # kg/m³ : le poids des renforts, pour ch
 H_MAX_MOTEUR = DE.H_MAX                # cm : l'épaisseur la plus forte que le moteur Dalles accepte
 PLOT_A_PREVOIR = "Ferraillage du plot : à prévoir (non dimensionné)"      # § 7.5, un plot coulé en place
 GRANULAT = float(DEFAUTS_DETAIL["dg"])  # mm : le plus gros granulat du moteur Poutres, pour l'espacement libre minimal
+ALERTE_SCIA = f"Écart module / SCIA hors de {1 - SC.ECART:.2f} à {1 + SC.ECART:.2f} : armatures à vérifier avant de conclure".replace(".", ",")
 
 
 # ------------------------------------------------------------------ le moteur du module Dalles
@@ -83,7 +86,11 @@ def h_plafond(el: Dict) -> int:
 
 
 def hors_domaine(el: Dict) -> Optional[str]:
-    """Pourquoi le moteur Dalles ne peut pas calculer cette dalle (texte), ou None."""
+    """Pourquoi le moteur Dalles ne peut pas calculer cette dalle (texte), ou None — dont des lits qui ne tiennent pas dans
+    l'épaisseur (``projet.lits_hors_epaisseur`` : une note enregistrée avant l'audit du 28/11/2026, SAF-E05)."""
+    lits = PR.lits_hors_epaisseur(el)
+    if lits:
+        return lits
     if el["dalle"]["beton"] not in DE.classes_beton():
         return f"le béton {el['dalle']['beton']} n'est pas dans le moteur Dalles"
     if h_plafond(el) > H_MAX_MOTEUR:
@@ -317,11 +324,20 @@ def barres(renfort_pm: float, largeur: float, d_mm: float) -> int:
     return int(math.ceil(renfort_pm * largeur / aire_barre(d_mm) - 1e-9))
 
 
-def espacement_ok(largeur: float, n: int, d_mm: float) -> bool:
-    """Les n barres réparties sur la largeur : l'espacement libre (largeur ÷ n − Ø) tient le minimum du moteur Poutres."""
-    if n <= 1:
+def espacement_ok(largeur: float, n: int, d_mm: float, treillis: Optional[Dict] = None) -> bool:
+    """Les n barres réparties sur la largeur : l'espacement libre tient le minimum du moteur Poutres. Le renfort est dans le
+    plan des barres de sa direction, ENTRE celles du treillis (``treillis`` : {"d", "e"} en mm) : celles-ci comptent aussi —
+    largeur ÷ (n + largeur ÷ e) − le Ø moyen (audit du 28/11/2026, SAFSOL-08 : 9 Ø12 sur 0,50 m dans un treillis Ø12/100
+    laissent 23,7 mm, et non 43,6 mm, pour un minimum de 25 mm). Sans treillis : largeur ÷ n − Ø."""
+    if n <= 0 or (n == 1 and treillis is None):
         return True
-    return largeur * 1000.0 / n - d_mm >= DI.s_min(d_mm, d_mm, GRANULAT) - 1e-9
+    l_mm = largeur * 1000.0
+    if treillis is None:
+        return l_mm / n - d_mm >= DI.s_min(d_mm, d_mm, GRANULAT) - 1e-9
+    n_tr = l_mm / treillis["e"]
+    n_tot = n + n_tr
+    libre = l_mm / n_tot - (n * d_mm + n_tr * treillis["d"]) / n_tot
+    return libre >= DI.s_min(d_mm, treillis["d"], GRANULAT) - 1e-9
 
 
 def _sens_bande(nom: str) -> str:
@@ -357,7 +373,8 @@ def _cle_section(el: Dict, cle: str, beta_tourne: bool, mRd: Dict) -> str:
 def _evaluer(el: Dict, cle: str, cle_sec: str, m_dim: float, largeur: float, longueur: float, d_mm: float,
              As_tr: float) -> Dict:
     """Un renfort pour un Ø : A_s(m_dim) du moteur Dalles (le besoin : max(A_s,req ; A_s,min)), le renfort au mètre, les
-    barres, l'espacement, le poids ; et la hauteur de béton (h_min du moteur pour m_dim)."""
+    barres, l'espacement (avec les barres du treillis de sa face et de sa direction, posées dans le même lit), le poids ; et
+    la hauteur de béton (h_min du moteur pour m_dim)."""
     sec = section(el, {cle_sec: m_dim})
     g = sec["grandeurs"]
     mini = as_min(el, {cle_sec: m_dim}, g, cle_sec)
@@ -365,7 +382,8 @@ def _evaluer(el: Dict, cle: str, cle_sec: str, m_dim: float, largeur: float, lon
     renfort = max(0.0, besoin - As_tr)
     n = barres(renfort, largeur, d_mm)
     return {"d": d_mm, "n": n, "besoin": besoin, "As_req": g[f"As_req_{cle_sec}"], "As_min": mini,
-            "renfort_pm": renfort, "esp": largeur * 1000.0 / n if n else None, "serre": not espacement_ok(largeur, n, d_mm),
+            "renfort_pm": renfort, "esp": largeur * 1000.0 / n if n else None,
+            "serre": not espacement_ok(largeur, n, d_mm, el["armatures"][cle.split("_")[0]][cle[-1]]),
             "poids": n * aire_barre(d_mm) * 1e-6 * longueur * ACIER, "h_min": g["h_min"], "hu_min": g["hu_min"],
             "yG": g["yG_hauteur"], "etat_hauteur": g["etat_hauteur"], "d_utile": g[f"d_{cle_sec}"]}
 
@@ -532,6 +550,11 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
         alertes.append(("Effort tranchant : τ > τ_adm — épaissir la dalle", "r"))
     if not all(treillis["ok_min"].values()):
         alertes.append(("Treillis sous le minimum du moteur (A_s,min) : choisir un treillis plus fort", "r"))
+    # (audit du 28/11/2026, SAFSOL-01 : une maille plus grossière que celle des efforts sous-estime M et V à d — les
+    #  armatures ne sont alors jamais « conformes »)
+    if modele["maille"] > PR.MAILLE_EFFORTS_MAX + 1e-9:
+        alertes.append((f"Maille de {_fr2(modele['maille'])} m, plus grossière que {_fr2(PR.MAILLE_EFFORTS_MAX)} m : M et V à d peuvent être "
+                        f"sous-estimés — armatures à vérifier (revenir à {_fr2(PR.MAILLE_EFFORTS_MAX)} m dans les Options)", "v"))
     if any(r["serre"] for r in renforts):
         alertes.append(("Renforts serrés : l'espacement libre est sous le minimum — à revoir", "v"))
     if any(t["etat"] == "non_verifie" for t in tranchant.values()):
@@ -551,6 +574,11 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
     from . import sections as SB
     out["sections"] = SB.bandes(el, out, ef)
     alertes += SB.alerte(out["sections"])
+    # (audit du 28/11/2026, SAF-E01 : « SCIA donne le niveau » — mais un écart que le module DÉTECTE, hors de 0,85 à 1,15, ne
+    #  laisse pas conclure : les armatures sont « à vérifier », jamais « conformes » ; une saisie fautive dans SCIA ne remplace
+    #  plus en silence le calcul indépendant)
+    if scia and not scia.get("perime") and (any(li["alerte"] for li in scia["lignes"]) or any(x["alerte"] for x in scia["sigma"])):
+        alertes.append((ALERTE_SCIA, "v"))
     if any(n == "r" for _, n in alertes):
         out["etat"] = "nok"
     elif alertes:
@@ -558,6 +586,10 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
     else:
         out["etat"] = "ok"
     return out
+
+
+def _fr2(x: float) -> str:
+    return f"{x:.2f}".replace(".", ",")
 
 
 def _fr_cm(mm: float) -> str:

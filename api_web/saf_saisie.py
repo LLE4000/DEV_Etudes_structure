@@ -13,6 +13,7 @@ lit au survol de ⓘ. Un champ vide reste vide. Ce fichier ne calcule rien : il 
 (``saf.fondation_grue.chassis.lire``) et la synthèse du calcul (``saf_resultat.synthese``).
 """
 import json
+import re
 from typing import Dict, List, Optional
 
 from saf.fondation_grue import chassis as CH
@@ -55,10 +56,39 @@ def limite_kpa(el: Dict) -> float:
     return el["limite"] * V.KG_CM2
 
 
+# un texte qui commence par un SYMBOLE (« σ max SCIA », « k », « e_x », « x ») garde sa casse : la majuscule le déformait
+# (« Σ max SCIA » — la somme —, « K », « E_x » : audit du 28/11/2026, SAF-E09)
+_SYMBOLE = re.compile(r"^(?:[σταβγ]|[a-z](?:_\w+)?(?=[\s:=,]|$))")
+
+
 def phrase(texte: str) -> str:
-    """Un refus du moteur, écrit comme une phrase : la majuscule, sans point double."""
+    """Un refus du moteur, écrit comme une phrase : la majuscule (sauf devant un symbole), sans point double."""
     t = str(texte or "").strip().rstrip(".")
-    return (t[:1].upper() + t[1:]) if t else "Saisie refusée"
+    if not t:
+        return "Saisie refusée"
+    return t if _SYMBOLE.match(t) else t[:1].upper() + t[1:]
+
+
+# les messages GRAVES d'une page de sol reprise avant le 28/11/2026 (elle n'a pas encore la clé « reserves ») : ce qu'ils disent
+MOTS_RESERVE = ("surestimé", "n'entre pas dans les résultats", "ordre de grandeur", "non calculable")
+
+
+def reserves_sol(el: Dict) -> List[str]:
+    """Les RÉSERVES de la note de sol reprise (audit du 28/11/2026, SAF-E10 et SAFSOL-02) : ce que le module « Rigidité du sol »
+    dit de ses k — une note « À compléter » (profil trop court : k surestimé ; un sondage écarté ou incalculable), une méthode
+    qui n'est qu'un ordre de grandeur (« Théories »). Le Générateur SAF les dit sous « Repris de », dans la carte SOL et dans
+    la note, et ne conclut jamais « Conforme » avec elles. [] sans reprise, ou quand les k ne viennent plus de la note (retapés
+    à la main)."""
+    r = el["sol"].get("reprise") or {}
+    page = r.get("page") or {}
+    if not page:
+        return []
+    repris = {round(float(k), 2) for k in page.get("k") or [] if isinstance(k, (int, float))}
+    if not any(round(x["k"], 2) in repris for x in el["sol"]["k"]):
+        return []
+    if "reserves" in page:
+        return [str(t) for t in page.get("reserves") or []]
+    return [str(t) for t in page.get("messages") or [] if any(m in str(t) for m in MOTS_RESERVE)]
 
 
 def dimensions(el: Dict) -> str:
@@ -151,6 +181,9 @@ def _sol(el: Dict) -> str:
         out += (f'<div class="sf-repris"><span>Repris de <b>{C.esc(r.get("note") or "sans nom")}</b>'
                 + (f' · {C.esc(page.get("fondation") or "")}' if page.get("fondation") else "") + '</span>'
                 + _x(["sol", "reprise", "-"], "Détacher cette note (les valeurs de k restent)") + '</div>')
+        # (audit du 28/11/2026, SAF-E10 : la réserve de la note de sol — « Profil trop court… : k est surestimé » — se lit ICI,
+        #  où l'on décide, et non plus seulement dans l'annexe de la note PDF)
+        out += "".join(C.message(C.esc(t)) for t in reserves_sol(el))
     return out
 
 
@@ -275,7 +308,10 @@ def _options(el: Dict) -> str:
     return (L("Unité", C.segments(["options", "unite"], o["unite"], list(UNITES_TXT)), full=True,
               aide="L'unité des contraintes de sol, partout : carte, résultats, tableau par k, note. Le calcul reste en kPa.")
             # (la maille et la distance au bord sur UNE ligne — demande de l'ingénieur, 15/11/2026)
-            + L2(("Maille", C.num(["options", "maille"], o["maille"], "m", mini=PR.MAILLES[0], maxi=PR.MAILLES[1]), ""),
+            + L2(("Maille", C.num(["options", "maille"], o["maille"], "m", mini=PR.MAILLES[0], maxi=PR.MAILLES[1]),
+                  # (audit du 28/11/2026, SAFSOL-01 : la borne des efforts dite où la maille se choisit)
+                  f"{C.fr(PR.MAILLE_EFFORTS_MAX, 2)} m pour les efforts et les armatures ; plus grossière, le sol reste juste mais "
+                  "M et V à d peuvent être sous-estimés : les armatures sont alors à vérifier."),
                  ("Bord", C.num(["grue", "dmin"], g["dmin"], "m", mini=0, maxi=5), "Distance minimale entre une surface d'appui et le bord de la dalle."))
             + L("Anneau", C.segments(["options", "anneau"], f"{o['anneau']:.2f}", [("0.01", "1 cm"), ("0.02", "2 cm"), ("0.03", "3 cm")]), full=True,
                 aide="L'anneau D2 qui entoure la dalle dans le SAF (avec l'ouverture O1).")
@@ -302,14 +338,16 @@ def formulaire(el: Dict, calc: Dict, s: Dict, carnet: List[Dict], sc: Optional[D
     m = calc["modele"]
     ch = m["chassis"]
     ks = el["sol"]["k"]
-    n_jeux = len(m["jeux"])
+    # (les jeux qui CHARGENT : un jeu de quatre zéros ne crée aucun cas — audit du 28/11/2026, SAF-E14)
+    n_jeux = sum(1 for j in m["jeux"] if any(j["P"]))
     o, a = el["options"], el["armatures"]
     scia = [C.nb(x["k"]) for x in ks if x["scia"]]
     r1 = f"{dimensions(el)} · {C.esc(el['dalle']['beton'])} · k {' · '.join(scia) if scia else 'aucun SCIA'} · {sol(el, limite_kpa(el))}"
     appuis = ch["dims"].replace(" m", "") if ch["appuis"] == "rectangle" else "réels"
     plots = {"aucun": "sans plot", "prefabrique": "plots préfab.", "coule": "plots coulés"}[el["grue"]["plots"]["type"]]
     r2 = (f"châssis {C.fr(ch['a'], 2)} × {C.fr(ch['b'], 2)} · appuis {C.esc(appuis)} · "
-          + (f"{n_jeux} jeu{'x' if n_jeux > 1 else ''}" if n_jeux else "réactions à saisir") + f" · {plots}")
+          + (f"{n_jeux} jeu{'x' if n_jeux > 1 else ''}" if n_jeux else ("réactions nulles" if m["jeux"] else "réactions à saisir"))
+          + f" · {plots}")
     def tr(face):
         t = a[face]
         return f"Ø{t['x']['d']}{C.NBSP}e{nb_cm(t['x']['e'])}" + ("" if t["x"] == t["y"] else "…")

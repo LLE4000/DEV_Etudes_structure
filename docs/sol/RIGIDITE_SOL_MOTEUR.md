@@ -33,6 +33,7 @@ forme dans `api_web/sol.py` (clé `sol`, établi `rigidite-sol`).
 | `site/web/css/modules/sol.css` | la feuille propre au module (k en grand, plages de k, cartes de couches, import, tableaux) |
 | `tests/test_sol_moteur.py` | la PARITÉ avec l'écran Streamlit (faux `st`, faux pandas, faux matplotlib), à la main, mutations, pureté |
 | `tests/test_api_web_sol.py` | ce que le site affiche = ce que le moteur calcule ; saisies, refus, effets de bord, import, échappement, SVG |
+| `tests/test_audit_saf_sol.py` | l'audit du 28/11/2026 (§ 8) : les constats corrigés, l'ancien et le nouveau résultat de chacun |
 
 ## 2 · La méthode (celle de l'écran, inchangée)
 
@@ -213,3 +214,38 @@ méthodes), saisies absurdes et notes abîmées. Corrigé :
   l'écran Streamlit) : l'établi ne relie que les champs du cadre Données.
 - Sur tablette, la toile est étroite : les graphiques (700 unités de large) y sont lus à environ 0,6 ; un zoom de la toile
   servirait tous les modules à graphiques.
+
+## 8 · Audit du 28/11/2026
+
+Un audit indépendant, chaque constat revu par un vérificateur adverse ; corrigé et figé par `tests/test_audit_saf_sol.py`
+(l'ancien et le nouveau résultat dans l'intitulé de chaque contrôle ; chaque correction retirée sur une copie fait rougir sa
+section). La part du Générateur SAF est dans `docs/saf/GENERATEUR_SAF.md` § 12.
+
+- **SOL-E01** — mode Théories : la ligne de l'ancienne formule se lisait « ⚠ contrainte supposée uniforme — biaisée ·
+  biaisée » (l'écran ajoutait « · biaisée » à un domaine qui finit déjà par « biaisée ») : une fois, et la ligne reste orange.
+- **SOL-E02** — les refus : « Saisie refusée : Largeur B = 0 refusé : au moins 0,2 (borne de l'écran Streamlit, qui ramène la
+  saisie à la borne sans le dire) » devient « Saisie refusée : Largeur B : au moins 0,2 (saisi : 0) » (le champ, la borne,
+  la valeur ; l'origine des bornes — les widgets de l'écran Streamlit — reste écrite au § 5.12, pas dans le message) ; un
+  chemin ou une valeur forgés rendent « sondage ou couche inconnu », « champ inconnu », « valeur illisible », et non plus
+  « list index out of range » ou « unhashable type: 'list' ».
+- **Ce que le Générateur SAF reprend** (SAF-E10, SAFSOL-02) : `page_resultats` rend aussi `niveau`, `statut` et `mode` de
+  la fondation ouverte, et `reserves` — les messages qui mettent ses k en doute (profil trop court : k surestimé ; sondage
+  écarté ; k non calculable ; « Théories » : un ordre de grandeur). Sa docstring disait « [] : k n'est pas calculé — l'abaque,
+  un profil à compléter » : un profil ÉPUISÉ donne bien un k, surestimé, et c'était ce k que le Générateur SAF reprenait sans
+  un mot. Le texte « k = q_net / w · paramètre de sol C_1z » est composé en indices dans la note (SAF-E15).
+
+### Audit du 28/11/2026 — choix à trancher par le bureau
+
+1. **SAFSOL-09 — « Vesić (1961) » du mode 4 sans le facteur de raideur relative.** La ligne écrit k = E/(B·(1 − ν²)) ; la
+   formule complète (de mémoire) est k = 0,65/B·(E_s·B⁴/(E_f·I_f))^(1/12)·E_s/(1 − ν²), et la docstring de `theorie.k_vesic`
+   dit le facteur « 0,9 à 1,1 dans les cas courants ». Mesuré : semelle 2 m × 0,50 m en béton (E_f·I_f = 683 333 kN·m²,
+   E_s = 25 MPa) : facteur 0,62, k = 8,54 au lieu des 13,74 MN/m³ affichés (×1,6) ; dalle de grue 8 m × 0,50 m : facteur 0,88.
+   Effet sur les calculs : nul (le mode 4 compare ; le k retenu et repris est celui du tassement, 18,71 MN/m³ ici).
+   `sol/theorie.py` est une COPIE CONFORME de l'écran Streamlit (§ 3.1) : on n'y touche pas. *À décider* : renommer la ligne
+   « Vesić simplifié (Bowles) » dans `sol/rigidite.py` (et « k_Vesić,simplifié » à l'écran), le domaine disant « sans la raideur
+   de la fondation, 0,65·(E_s·B⁴/E_f·I_f)^(1/12) pris égal à 1 » ; ou appliquer le facteur avec la raideur de la fondation.
+
+**Incertain** — **SAFSOL-10** : la correction de forme de Terzaghi n'est appliquée qu'au sable (`theorie.k_terzaghi_taille`,
+copie conforme) ; de mémoire, Terzaghi (1955) et les manuels la donnent aussi pour l'argile raide, et le défaut non
+conservateur n° 2 (en tête) vaudrait alors aussi pour l'argile. À confirmer sur la source ; sans effet aujourd'hui (l'abaque
+ne reçoit jamais L). **Écartés** : aucun.

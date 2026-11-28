@@ -35,8 +35,14 @@ from . import geometrie as G
 from .plaque import Dalle
 
 KG_CM2 = 98.0665                 # 1 kg/cm² en kPa
-EQUILIBRE = 1e-4                 # l'écart admis entre la réaction du sol et les charges (0,01 %)
+# (l'écart d'équilibre admis est celui de l'écran et de la note : api_web/saf_resultat.ECART_EQUILIBRE, 0,1 % — la constante
+#  « EQUILIBRE » d'ici, 0,01 %, n'était lue nulle part : retirée, audit du 28/11/2026, SAF-E12)
 NOEUDS_MAX = 60000               # au-delà, la maille est trop fine pour un calcul en direct
+# la MÉMOIRE des blocs de la matrice d'UN k (A et S⁻¹ : 2 × nb × m × m flottants, m = 3 × les nœuds du petit côté) : elle croît
+# comme n³ quand NOEUDS_MAX ne borne que n² — une dalle de 16 × 16 m à 0,10 m (25 921 nœuds, accepté) demandait 0,9 Go pour un
+# seul k (audit du 28/11/2026, SAF-E07). 500 Mo prévus (≈ 750 Mo mesurés en tout) : 12 × 12 m à 0,10 m (255 Mo), 30 × 30 m à
+# 0,20 m (496 Mo) passent ; 16 × 16 m à 0,10 m (601 Mo) non. À confirmer par une mesure dans le navigateur.
+MEMOIRE_MAX = 500e6
 CACHE_OCTETS = 300e6             # la mémoire laissée aux dalles déjà factorisées
 PP = "PP"                        # le nom du cas « poids propre seul »
 PREMIER_PAS = 0.5                # « Proposer » : le premier agrandissement essayé (m), doublé tant qu'il ne suffit pas
@@ -74,6 +80,13 @@ def _octets(d: Dalle) -> float:
     return 8.0 * (2 * d.nb * d.m * d.m + d._Z.size)
 
 
+def octets_prevus(Lx: float, Ly: float, maille: float) -> float:
+    """La mémoire (octets) des blocs A et S⁻¹ de la dalle Lx × Ly à cette maille, AVANT de la construire (plaque.Dalle : un bloc
+    par ligne de nœuds du grand côté, 3 degrés de liberté par nœud du petit côté)."""
+    nx, ny = max(1, int(round(Lx / maille))) + 1, max(1, int(round(Ly / maille))) + 1
+    return 16.0 * max(nx, ny) * (3 * min(nx, ny)) ** 2
+
+
 def dalle(modele: Dict, k: float, c2x: float = 0.0, c2y: float = 0.0) -> Dalle:
     """La dalle maillée du modèle pour ce k — gardée : déplacer la grue ou changer une réaction ne la refait pas."""
     pl = modele.get("plots")
@@ -85,7 +98,9 @@ def dalle(modele: Dict, k: float, c2x: float = 0.0, c2y: float = 0.0) -> Dalle:
         return d
     xs, ys = [p[0] for p in modele["contour"]], [p[1] for p in modele["contour"]]
     maille = modele.get("maille", 0.25)
-    if (round((max(xs) - min(xs)) / maille) + 1) * (round((max(ys) - min(ys)) / maille) + 1) > NOEUDS_MAX:
+    Lx, Ly = max(xs) - min(xs), max(ys) - min(ys)
+    if ((round(Lx / maille) + 1) * (round(Ly / maille) + 1) > NOEUDS_MAX
+            or octets_prevus(Lx, Ly, maille) > MEMOIRE_MAX):
         raise ValueError("la maille du calcul est trop fine pour cette dalle : l'agrandir dans les options")
     d = Dalle(modele["contour"], modele["h"], k, E_MPa=modele["E"], nu=modele.get("nu", 0.2), c2_MNm=(c2x, c2y), maille=maille, zones=zones)
     _CACHE[cle] = d
