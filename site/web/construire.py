@@ -266,11 +266,6 @@ def versions_js(versions: dict) -> str:
             f"export const VERSIONS = {json.dumps(versions, ensure_ascii=False, sort_keys=True)};\n")
 
 
-def fichiers_du_moteur(modules=None) -> list:
-    """Les fichiers du dépôt que l'API charge (voir ``releve``)."""
-    return releve(modules)["fichiers"]
-
-
 def paquet(fichiers: list) -> bytes:
     """Le zip du moteur, reproductible : mêmes fichiers → mêmes octets."""
     tampon = io.BytesIO()
