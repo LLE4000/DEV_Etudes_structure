@@ -88,7 +88,7 @@ def _num(v, defaut=None) -> Optional[float]:
 
 
 def _fr(x, nd: int = 2) -> str:
-    """Un nombre à la française, sans décimales inutiles (« 1 300 », « 0,48 », « 8,0 » pour des mois)."""
+    """Un nombre à la française, sans décimales inutiles (« 1 234 », « 0,48 », « 8,0 » pour des mois)."""
     if x is None:
         return "—"
     s = f"{x:,.{nd}f}".replace(",", " ").replace(".", ",")

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Les briques d'écran COMMUNES aux trois pages du module « Prix des grues » (api_web/prix_grues.py) : l'ÉCUSSON (un
 bouclier en SVG, son pictogramme et son mot — jamais la couleur seule, lisible imprimé en noir et blanc : cahier § 9), le
-point d'écusson d'une case de tableau, les montants (« 14 455 € », « 0,79 € »), les onglets du module et l'écran vide.
+point d'écusson d'une case de tableau, les montants (« 12 345 € », « 0,79 € »), les onglets du module et l'écran vide.
 
 Ce fichier ne calcule rien : les écussons viennent du moteur (grues/prix/ecussons.py)."""
 from typing import Optional
@@ -67,7 +67,7 @@ def nombre(x: Optional[float], nd_max: int = 2) -> str:
 
 
 def euros(x: Optional[float], nd: int = 0) -> str:
-    """Un montant : « 14 455 € » (``nd`` décimales au plus, sans zéros inutiles) ; « — » s'il manque."""
+    """Un montant : « 12 345 € » (``nd`` décimales au plus, sans zéros inutiles) ; « — » s'il manque."""
     if x is None:
         return "—"
     v = round(x, nd) if nd else int((x + 0.5) // 1) if x >= 0 else -int((-x + 0.5) // 1)
@@ -75,7 +75,7 @@ def euros(x: Optional[float], nd: int = 0) -> str:
 
 
 def prix_unitaire(x: Optional[float]) -> str:
-    """Un prix unitaire : deux décimales au plus, trois sous 1 € (« 0,792 € »)."""
+    """Un prix unitaire : deux décimales au plus, trois sous 1 € (« 0,125 € »)."""
     if x is None:
         return "—"
     return f"{nombre(x, 3 if abs(x) < 1 else 2)}{C.NBSP}€"
