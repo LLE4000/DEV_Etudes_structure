@@ -419,15 +419,20 @@ PUBLIE = {"a": 0.6656, "b": 0.5970, "c": 0.5399, "d": 0.4671}
 lus = {c: CA.chi_courbe(1.0, EN.ALPHA[c])[1] for c in PUBLIE}
 chk("χ(λ̄ = 1,0) = valeurs publiées des courbes a, b, c, d à 10⁻⁴ (0,6656 · 0,5970 · 0,5399 · 0,4671)",
     all(abs(lus[c] - v) < 5e-5 for c, v in PUBLIE.items()), lus)
-# f_y selon l'épaisseur (EN 1993-1-1 tableau 3.1) : l'écran ne réduit pas ; le moteur le DIT, avec l'écart
+# f_y selon l'épaisseur (NBN EN 1993-1-1 ANB, option a : la table du site, acier/materiaux.py) : l'écran ne réduit pas ;
+# le moteur le DIT, avec l'écart. (Audit du 28/11/2026, FC-07 — le harnais suit : ce contrôle attendait le texte du
+# tableau 3.1 de l'EN, option b non admise en Belgique — « hors du tableau 3.1 » pour la HL 920x970 de 89,9 mm, que le
+# tableau 3.3 ANB couvre jusqu'à 250 mm : 215 N/mm² entre 80 et 100 mm. Le seuil de 16 mm est tenu par
+# tests/test_audit_flambement_catalogue.py, HEB 300 S235.)
 av_hd = {a["code"]: a["message"] for a in M.verifier(el(familles=["HD"], My=250.0, profil="HD 320x300.0"))["avertissements"]}
 av_hd355 = {a["code"]: a["message"] for a in M.verifier(el(familles=["HD"], My=250.0, acier="S355", profil="HD 320x300.0"))["avertissements"]}
 av_hl = {a["code"]: a["message"] for a in M.verifier(el(familles=["HL"], My=250.0, profil="HL 920x970"))["avertissements"]}
 av_hea = {a["code"] for a in M.verifier(el(My=250.0, profil="HEA 200"))["avertissements"]}
-chk("paroi > 40 mm : f_y non réduit DIT — HD 320x300.0 (t_f = 48 mm) : 235 au lieu de 215 N/mm² (+9,3 %), en S355 355 au lieu de 335 (+6 %) ; "
-    "HL 920x970 (89,9 mm) hors du tableau 3.1 ; HEA 200 : rien",
+chk("paroi épaisse : f_y non réduit DIT — HD 320x300.0 (t_f = 48 mm) : 235 au lieu de 215 N/mm² (+9,3 %), en S355 355 au lieu de 335 (+6 %) ; "
+    "HL 920x970 (89,9 mm) : 215 N/mm² (tableau 3.3 ANB, 80 < t ≤ 100 mm) ; HEA 200 (10 mm) : rien",
     "215 N/mm²" in av_hd.get("fy_epaisseur", "") and "9,3 %" in av_hd["fy_epaisseur"] and "335 N/mm²" in av_hd355.get("fy_epaisseur", "")
-    and "6 %" in av_hd355["fy_epaisseur"] and "hors du tableau 3.1" in av_hl.get("fy_epaisseur", "") and "fy_epaisseur" not in av_hea
+    and "6 %" in av_hd355["fy_epaisseur"] and "215 N/mm²" in av_hl.get("fy_epaisseur", "") and "80 < t ≤ 100 mm" in av_hl["fy_epaisseur"]
+    and "fy_epaisseur" not in av_hea and not any("tableau 3.1" in m for m in (av_hd["fy_epaisseur"], av_hd355["fy_epaisseur"], av_hl["fy_epaisseur"]))
     and CA.profil("HD 320x300.0")["tf"] == 48.0, (av_hd, av_hd355, av_hl))
 # la classe des parois (EN 1993-1-1 tableau 5.2) : l'écran ne classe pas (D5) ; le moteur le DIT, sans rien recalculer
 def _cl4(**k):
@@ -917,8 +922,11 @@ MUTATIONS = [  # (fichier d'acier/choix_profil, texte, remplacement, ce que la m
     ("moteur.py", "\"h\": int(prof[\"h\"]) if prof.get(\"h\") else None", "\"h\": prof.get(\"h\")", "la colonne h en entier"),
     ("moteur.py", "if x > t:", "if x >= t:", "le premier maximum (gouvernant)"),
     ("moteur.py", "\"Vy_Rd_absent\"", "\"Vy_Rd_absent_\"", "l'avertissement V_y non vérifié"),
-    ("moteur.py", "if t_max > EPAISSEUR_LIMITE:", "if t_max > 400.0:", "l'avertissement f_y non réduit au-delà de 40 mm"),
-    ("moteur.py", "FY_EPAIS = {\"S235\": 215,", "FY_EPAIS = {\"S235\": 225,", "la valeur réduite du tableau 3.1"),
+    # (audit du 28/11/2026, FC-07 — le harnais suit : l'avertissement lit la table du site, ces deux mutations visent son
+    #  nouveau texte ; avant, « if t_max > EPAISSEUR_LIMITE: » et la copie « FY_EPAIS = {…} », retirées)
+    ("moteur.py", "        if fy_n < fy:\n", "        if fy_n < fy - 100:\n", "l'avertissement f_y non réduit pour une paroi épaisse"),
+    ("moteur.py", "fy_n = MA.fy(el[\"acier\"], t_max, PRODUIT)", "fy_n = MA.fy(el[\"acier\"], min(t_max, 40.0), PRODUIT)",
+     "la valeur réduite de la table (palier au-delà de 40 mm)"),
     ("moteur.py", "return {\"Lcr_y\": 0.0, \"Lcr_z\": 0.0, \"alpha\": EN.ALPHA_SANS_FLAMBEMENT, \"courbe\": None}",
      "return {\"Lcr_y\": el[\"Lcr_y\"], \"Lcr_z\": 0.0, \"alpha\": EN.ALPHA_SANS_FLAMBEMENT, \"courbe\": None}", "L_cr ignorés case décochée"),
     ("entree.py", "GAMMA_MIN, GAMMA_MAX = 0.8, 1.5", "GAMMA_MIN, GAMMA_MAX = 0.8, 2.0", "les bornes de γ"),

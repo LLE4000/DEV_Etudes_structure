@@ -18,7 +18,10 @@ import numpy as np
 
 from . import geometrie as G
 
-PAS_RELATIF = 20          # pas de la grille de Saint-Venant : épaisseur minimale / 20 (≈ 0,5 %)
+# pas de la grille de Saint-Venant : épaisseur minimale / 20 — erreur +0,12 % sur le rectangle 100 × 10 contre la série
+# exacte, remesurée le 28/11/2026 sur le schéma actuel (Shortley-Weller) ; la mesure datée du 04/11 écrivait « ≈ +0,5 % »
+# (audit FC-18 ; tenu par tests/test_audit_flambement_catalogue.py, qui rougit au-delà de 0,2 %)
+PAS_RELATIF = 20
 PAS_MAX = 2.0             # mm — borne haute du pas (grandes sections)
 
 # ------------------------------------------------------------------ registre
@@ -193,7 +196,9 @@ def calculer(famille: str, dims: Dict[str, float], torsion_exacte: bool = True,
     elif forme == "creux_rect":
         re, ri = rayons(famille, t)
         p["It"], p["Wt"] = G.torsion_creux_rect(b, h, t, re, ri)
-        p["Iw"], p["methode_It"] = 0.0, "Bredt, EN 10210-2 annexe B"
+        # la norme de produit du tube : EN 10219-2 pour un formé à froid (audit du 28/11/2026, FC-17 ; même formule de
+        # Bredt aux deux annexes B). Le catalogue livré garde « EN 10210-2 » jusqu'à sa prochaine transcription
+        p["Iw"], p["methode_It"] = 0.0, f"Bredt, {f.get('norme_creux') or 'EN 10210'}-2 annexe B"
     elif forme == "plein_rond":
         p["It"] = math.pi * d["d"] ** 4 / 32.0
         p["Wt"] = p["It"] / (d["d"] / 2)

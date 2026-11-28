@@ -160,9 +160,9 @@
     "etat": {"version": 1, "barres": [{"nom": "P1", "profil": "HEA 200", "nuance": "S235", "N": 500.0, "L": 4.0, "axes": {"y": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}, "z": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}}, "gamma_M0": 1.0, "gamma_M1": 1.0}], "actif": 0},
     "selecteurs": {
      "profil": [
-      ["Barre P1 · profilé triés par masse · un clic retient le profilé IPE HE A HE B HE M HD UPE UPN Cornières CHS SHS RHS Autres séries Creux formés à froid IPE", "80", "6,00", "999 %"],
-      ["IPE", "100", "8,10", "999 %"],
-      ["IPE", "120", "10,37", "999 %"],
+      ["Barre P1 · profilé triés par masse · un clic retient le profilé IPE HE A HE B HE M HD UPE UPN Cornières CHS SHS RHS Autres séries Creux formés à froid IPE", "80", "6,00", ">", "999 %"],
+      ["IPE", "100", "8,10", ">", "999 %"],
+      ["IPE", "120", "10,37", ">", "999 %"],
       ["IPE", "140", "12,89", "980 %"],
       ["IPE", "160", "15,77", "656 %"],
       ["HEA", "100", "16,67", "388 %"],
@@ -863,7 +863,7 @@
      "taux": 0,
      "niveau": "p",
      "statut": "Conforme",
-     "gouvernant": "P1 · HEA 200 · flambement y-y"
+     "gouvernant": "P1 · HEA 200 · flambement z-z"
     },
     "statut": "",
     "phrase": "",
@@ -872,8 +872,8 @@
      ["S235 · N Ed =", "0 kN", "·"],
      ["L =", "4,00 m"],
      ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau η", "0 %"],
-     ["Flambement autour de y-y N Ed =", "0 kN", "≤"],
-     ["N b,y,Rd =", "1 110,6 kN"],
+     ["Flambement autour de z-z N Ed =", "0 kN", "≤"],
+     ["N b,z,Rd =", "794,0 kN"],
      ["Vérifications Conforme ·", "0 %"],
      ["f y =", "235 N/mm²", "·"],
      ["classe", "1"],

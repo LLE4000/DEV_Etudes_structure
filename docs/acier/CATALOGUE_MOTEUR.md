@@ -272,3 +272,43 @@ Tous relèvent d'une brique commune du site (§ 9) ; le calcul, lui, est entier.
 8. **L'établi au téléphone** : pas d'onglets Données / Dessin / Résultat (`page_module` sans `.mtabs`).
 9. **Préférences d'affichage d'un module** (réglages par défaut gardés dans le navigateur, hors note).
 10. ~~Nom de note mal encodé dans `verifier_site.js`~~ : réglé (le contrôle lit les noms « accents intacts »).
+
+## 10 · Audit du 28/11/2026
+
+Ce qui a changé dans l'écran du catalogue (et de la Bibliothèque Acier, qui en reprend les briques), chaque correction
+tenue par `tests/test_audit_flambement_catalogue.py` ; le détail et les limites du fichier : `docs/acier/PROFILES.md`
+§ 7 et § 8. Le moteur de parité (`acier/profiles/consultation.py`) n'a pas changé, ni rien de ce que le bout à bout de
+`tests/test_catalogue_moteur.py` compare à l'écran Streamlit (tableau, fiche, comparaison, exports) : la fenêtre de
+calcul n'existe que sur le site.
+
+- **FC-03** — pour un creux formé à froid, la ligne c<sub>f</sub>/t<sub>f</sub> (et c<sub>w</sub>/t<sub>w</sub>) de la
+  fenêtre porte une note : la largeur plate nominale, et le (b − 3t)/t de l'EN 1993-1-5 §4.4(2) que lit le module
+  Flambement (`acier/flambement/section.parois`) — RHS 200x100x8 formé à froid : 7,50 et 9,50 ; SHS 350x350x10 formé à
+  froid : 30,00 et 32,00 (classe 3 lue au catalogue en S460, classe 4 au Flambement). L'aide des deux colonnes le dit
+  (l'écran Streamlit lit la même aide : la parité tient).
+- **FC-15** — dans la fenêtre de calcul, le résultat négatif d'une ligne s'écrit avec « − », comme ses valeurs
+  substituées (« y<sub>s</sub> = −40,2 mm », UPN 200 ; avant « -40,2 ») : `api_web/catalogue.moins`.
+- **FC-17** — la formule de I<sub>t</sub> d'un creux formé à froid cite l'EN 10219-2 annexe B (avant : l'EN 10210-2).
+
+Un contrôle de `tests/test_api_web_catalogue.py` comparait le résultat des formules à l'écriture brute de
+`CAT.formater` : il suit la nouvelle écriture (le harnais suit).
+
+### Audit du 28/11/2026 — choix à trancher par le bureau
+
+- **FC-11 · l'angle α d'un tube rond ou carré.** I<sub>u</sub> = I<sub>v</sub> : tout axe est principal, et le fichier
+  écrit α = 90,0° pour 173 tubes et 0,0° pour 370, selon le bruit numérique de I<sub>y</sub> − I<sub>z</sub> (CHS 168.3x8 :
+  « α 90,0° » dans le groupe « Axes principaux » de la fiche). Aucun calcul ne le lit. Essai fait le 28/11/2026, avec
+  le changement de signe de la fiche ci-dessous : écrire « — » au tableau, à la fiche et à la comparaison du site fait
+  rougir le bout à bout de `tests/test_catalogue_moteur.py` (il compare les textes de la fiche, du tableau et de la
+  comparaison à ceux de l'écran Streamlit, qui écrit « 90,0 » ou « 0,0 ») — c'est une parité avec l'écran de référence,
+  les deux corrections sont donc retirées. **Décision à prendre** : (a) corriger À LA SOURCE (`geometrie.proprietes` :
+  α = 0 quand I<sub>u</sub> = I<sub>v</sub>, puis nouvelle transcription de `profiles.json` avec sa mesure datée — les deux
+  écrans lisent le fichier, la parité tient ; il faut les paquets sources du script, absents du dépôt) ; (b) une
+  divergence NOMMÉE du site (comme `PRS_BARRES`), retirée le temps du bout à bout ; (c) ne rien changer.
+- **FC-15 · le signe moins de la FICHE.** La fiche (catalogue et Bibliothèque) écrit « -40,2 » (y<sub>s</sub> de
+  l'UPN 200 ; aussi z<sub>s</sub> des U, I<sub>yz</sub> des cornières) avec le trait d'union de `CAT.formater`, comme
+  l'écran Streamlit ; le même bout à bout compare ce texte (« −40,2 » n'y est pas « -40,2 ») : retiré avec FC-11.
+  **Décision à prendre** : garder la parité
+  (la fenêtre de calcul seule écrit « − »), ou la divergence nommée (b) ci-dessus.
+- **FC-04 · « 1.000 » dans une borne de filtre** est lu 1 (I<sub>y</sub> ≥ 1 cm⁴) : convention de saisie de tout le
+  site, voir `docs/acier/FLAMBEMENT_MOTEUR.md` § 8.

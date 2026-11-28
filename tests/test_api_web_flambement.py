@@ -196,8 +196,12 @@ best = MO.plus_leger(MO.candidats(e0["barres"][0], ["IPE", "HEA", "HEB"]))
 chk("★ = le plus léger qui tient selon le moteur (HEA 180) ; ✓ = le retenu (HEA 200)", f'class="pk-row opt" data-choix="{best["nom"]}"' in s
     and 'class="pk-row cur" data-choix="HEA 200"' in s and best["nom"] == "HEA 180")
 c_tous = {c["nom"]: c for c in MO.candidats(e0["barres"][0], ["IPE", "HEA", "HEB"])}
-ecarts = [n for n, t in re.findall(r'data-choix="([^"]+)"[^>]*>.*?<span class="chip [a-z]">([0-9,]+)', s) if C.pc(C.pct(min(c_tous[n]["taux"], 9.99))) != t]
-chk("chaque ligne porte le taux du moteur pour ce profilé", not ecarts, ecarts[:3])
+# (audit du 28/11/2026, FC-16 — le harnais suit : la ligne porte le taux ENTIER du moteur dans la pastille commune, qui
+#  écrit « > 999 % » au-delà de son plafond ; ce contrôle attendait le taux plafonné min(η, 9,99), lu « 999 % » pour
+#  l'IPE 80 à 4 932 %)
+lignes_pk = re.findall(r'(<button class="pk-row[^>]*data-choix="([^"]+)".*?</button>)', s)
+ecarts = [n for h, n in lignes_pk if C.chip(C.pct(c_tous[n]["taux"]), C.niveau(c_tous[n]["taux"])) not in h]
+chk("chaque ligne porte le taux du moteur pour ce profilé (« > 999 % » au-delà du plafond de la pastille)", len(lignes_pk) == 71 and not ecarts, ecarts[:3])
 s = req(action="selecteur", etat=e0, role="profil", familles=["CHS"], froid=False)["html"]
 chk("puce CHS sans les formés à froid : tubes ronds finis à chaud seulement", re.findall(r'data-choix="([^"]+)"', s)
     and all(n.startswith("CHS") and "froid" not in n for n in re.findall(r'data-choix="([^"]+)"', s)))

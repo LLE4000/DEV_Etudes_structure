@@ -754,9 +754,18 @@ def _cm(x_mm: float) -> str:
     return C.nb(x_mm / 10.0, 4)
 
 
+def moins(s: str) -> str:
+    """Le signe moins d'une valeur écrite dans la FENÊTRE DE CALCUL : « − », comme les valeurs substituées des formules
+    (``_v``, ``_sv``) — audit du 28/11/2026, FC-15 : avant, « y_s = … = -40,2 mm » (UPN 200) à côté de « (−37,50) » dans
+    la même fenêtre. CAT.formater garde le trait d'union, que lisent les exports (un tableur ne lit pas « − » comme un
+    signe) et la FICHE, en parité avec l'écran Streamlit (tests/test_catalogue_moteur.py, bout à bout) : la changer là
+    est un choix du bureau (docs/acier/CATALOGUE_MOTEUR.md § 10)."""
+    return s.replace("-", "−")
+
+
 def _p(p: Dict, c: str) -> str:
     """Une propriété du profilé écrite comme dans la fiche."""
-    return CAT.formater(p[c], c)
+    return moins(CAT.formater(p[c], c))
 
 
 def _sv(x: float) -> str:
@@ -854,6 +863,25 @@ def _note_avy(p: Dict) -> str:
     return AVY_GEOMETRIQUE + ("" if v is None else " ; " + AVY_BARRES.format(v=CAT.formater(v, "Avy")))
 
 
+# c/t d'un creux FORMÉ À FROID : le catalogue écrit la largeur plate nominale (b − 2·r_ext)/t, plus favorable que la paroi
+# b − 3t de l'EN 1993-1-5 §4.4(2), celle que classent les modules Flambement et Barres (docs/acier/PROFILES.md § 7 : la lire
+# comme une largeur de paroi EC3 « est l'erreur »). La ligne le DIT, avec la valeur que lit le moteur du flambement
+# (acier/flambement/section.parois) — audit du 28/11/2026, FC-03 : avant, la fenêtre la rangeait sous « EN 1993-1-1
+# tab. 5.2 » sans un mot (SHS 350x350x10 formé à froid en S460 : 30,00 ≤ 42ε = 30,02, classe 3 ; avec b − 3t, 32,00, classe 4)
+NOTE_PAROI_FROID = ("largeur plate nominale (EN 10219-2) ; pour classer selon l'EC3, la paroi est {cote} − 3t (EN 1993-1-5 §4.4(2)) : "
+                    "({cote} − 3t)/t = {v}, comme les modules Flambement et Barres")
+
+
+def _notes_paroi_froid(p: Dict) -> tuple:
+    """(note de c_f/t_f, note de c_w/t_w) d'un creux rectangulaire formé à froid du catalogue ; ("", "") sinon (fini à
+    chaud : r_ext = 1,5·t, les deux largeurs se confondent ; profilé personnalisé : pas de norme de produit)."""
+    if F.FAMILLES[p["famille"]].get("norme_creux") != "EN 10219":
+        return "", ""
+    from acier.flambement import section as FS
+    c_t = {pa["cote"][0]: pa["c_t"] for pa in FS.parois(p) if pa.get("cote")}
+    return tuple(NOTE_PAROI_FROID.format(cote=k, v=C.fr(c_t[k], 2)) for k in ("b", "h"))
+
+
 def formules(p: Dict) -> List[tuple]:
     """Les formules des propriétés d'un profilé, groupées : [(titre, [ligne])] ; chaque ligne porte la clé de la
     propriété (``cle``) dont elle donne la valeur du catalogue. Rien n'est calculé : les valeurs substituées et le
@@ -881,8 +909,9 @@ def formules(p: Dict) -> List[tuple]:
         g.append(_fx("cw_tw", ["c_w/t_w", "b/t (petite aile)", f"{_d(b)}/{_d(t)}"], p))
     elif forme == "creux_rect":
         re_, ri = F.rayons(fam, t)
-        g.append(_fx("cf_tf", ["c_f/t_f", "(b − 2·r_ext)/t", f"({_d(b)} − 2 × {_d(re_)})/{_d(t)}"], p))
-        g.append(_fx("cw_tw", ["c_w/t_w", "(h − 2·r_ext)/t", f"({_d(h)} − 2 × {_d(re_)})/{_d(t)}"], p))
+        n_b, n_h = _notes_paroi_froid(p)
+        g.append(_fx("cf_tf", ["c_f/t_f", "(b − 2·r_ext)/t", f"({_d(b)} − 2 × {_d(re_)})/{_d(t)}"], p, note=n_b))
+        g.append(_fx("cw_tw", ["c_w/t_w", "(h − 2·r_ext)/t", f"({_d(h)} − 2 × {_d(re_)})/{_d(t)}"], p, note=n_h))
     elif forme == "creux_rond":
         g.append(_fx("cf_tf", ["d/t", "d/t", f"{_d(d['d'])}/{_d(t)}"], p))
     if g:
@@ -930,7 +959,9 @@ def formules(p: Dict) -> List[tuple]:
         g.append(_fx("Wt", ["W_t", "2·I_t/d", f"2 × {_v(p, 'It')}/{_cm(d['d'])}"], p))
     elif forme == "creux_rect":
         re_, ri = F.rayons(fam, t)
-        g.append(_fx("It", ["I_t", "t³·h_m/3 + 2·k·A_h (EN 10210-2 annexe B)",
+        # la norme de produit du tube : EN 10219-2 pour un formé à froid (audit du 28/11/2026, FC-17 : avant, EN 10210-2
+        # pour tous ; la formule de Bredt est la même aux deux annexes B) ; un caisson personnalisé n'en a pas
+        g.append(_fx("It", ["I_t", f"t³·h_m/3 + 2·k·A_h ({F.FAMILLES[fam].get('norme_creux') or 'EN 10210'}-2 annexe B)",
                             f"t = {_d(t)} · b × h = {_d(b)} × {_d(h)} · r_ext = {_d(re_)} · r_int = {_d(ri)} mm"], p))
         g.append(_fx("Wt", ["W_t", "I_t/(t + k/t)"], p))
     elif forme == "plein_rond":

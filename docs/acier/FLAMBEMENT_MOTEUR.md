@@ -9,8 +9,11 @@
 > des parois des tubes rectangulaires **formés à froid** dans le catalogue, qui y écrit la largeur plate nominale
 > b − 2·r_o (r_o = 2t à 3t selon l'EN 10219-2, soit b − 4t à b − 6t). L'EN 1993-1-5 §4.4(2) prescrit **b − 3t** pour
 > les parois des RHS, sans distinguer chaud et froid (et la tolérance de l'EN 10219-2 sur r_o, 1,6t à 2,4t pour
-> t ≤ 6 mm, rend la largeur plate réelle incertaine). Effet : **63 tubes** (toutes nuances) classés une classe trop bas
-> et une aire efficace **jusqu'à 9 % trop forte** (SHS 350×350×10 formé à froid en S460 : classe 3 au lieu de 4).
+> t ≤ 6 mm, rend la largeur plate réelle incertaine). Effet : **72 couples tube × nuance (57 tubes)** classés une classe
+> trop bas — 7 en S235, 9 en S275, 29 en S355, 27 en S460, classe de la section, recomptés par
+> `tests/test_profiles_catalogue.py` (`docs/acier/PROFILES.md` § 7) — et une aire efficace **jusqu'à 9 % trop forte**
+> (SHS 350×350×10 formé à froid en S460 : classe 3 au lieu de 4). *(Audit du 28/11/2026, FC-12 : cet encadré disait
+> « 63 tubes », un nombre qu'aucun recompte ne retrouve.)*
 > Le moteur prend désormais b − 3t pour tous les tubes rectangulaires (identique au catalogue pour les finis à
 > chaud) ; un contrôle à la main et une mutation le gardent. **L'écran Streamlit n'est pas en cause** (il n'a pas
 > de calcul de flambement) ; le catalogue partagé reste inchangé — signalé comme besoin commun.
@@ -23,7 +26,8 @@ les tests `tests/test_flambement_moteur.py` et `tests/test_api_web_flambement.py
 
 Une note contient **une ou plusieurs barres**. Chaque barre : un profilé du catalogue (`acier/donnees/profiles.json`,
 source unique), une nuance (S235, S275, S355, S460), un effort de compression N_Ed (kN), une longueur L (m) et, **pour
-chacun des deux axes**, ses appuis. Trois vérifications, la plus chargée gouverne :
+chacun des deux axes**, ses appuis. Trois vérifications, la plus chargée gouverne — c'est celle de la plus petite
+résistance (les trois comparent le même N_Ed) ; à égalité (barre très courte, χ = 1), la résistance de la section :
 
 | Vérification | Formule | Référence |
 |---|---|---|
@@ -168,12 +172,18 @@ et la f_y selon l'épaisseur de la table unique (option a de l'ANB, tableaux 3.3
 ## 7. L'écran du site
 
 - **Données** (sections numérotées, repliables) : 1 Barre (nom, famille, profilé, nuance, f_y et classe rappelés),
-  2 Effort et longueur, 3 et 4 Flambement autour de chaque axe (appuis ; maintiens, coefficient ou longueur selon le
-  cas ; L_cr et courbe rappelées), 5 Méthode (γ_M0, γ_M1). Plusieurs barres par note (ajouter, copier, supprimer).
+  2 Effort et longueur, 3 Flambement autour de y-y et 4 Flambement autour de z-z — u-u et v-v pour une cornière —
+  (appuis ; maintiens, coefficient ou longueur selon le cas ; L_cr et courbe rappelées), 5 Hypothèses (γ_M0, γ_M1 ;
+  rubrique secondaire). Plusieurs barres par note
+  (ajouter, copier, supprimer). Une note dont les « barres » ne sont pas une liste est refusée avec un message ; une
+  note sans barre est une note neuve.
 - **Résultat** : l'avertissement « Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau » en tête, le verdict
   (taux, vérification gouvernante, N_Ed ≤ N_Rd), une ligne par vérification (code couleur du bureau), le profilé sur
   la ligne « Section » ouvre le **sélecteur** (trié par masse, ✓ retenu, ★ le plus léger qui tient, familles en
-  puces, creux formés à froid), les avertissements du moteur, la masse de la barre.
+  puces, creux formés à froid ; un taux de plus de 999 % s'y écrit « > 999 % », la valeur exacte au survol), les
+  avertissements du moteur, la masse de la barre. N_Ed s'écrit avec ses milliers séparés, comme les résistances
+  (« 12 500 kN »). Le résumé de la note (liste des notes, accueil) porte le taux de sa barre la plus chargée et le
+  niveau le moins bon de ses barres (« Calcul impossible » dès qu'une barre l'est), comme son statut.
 - **Fenêtre de calcul** : hypothèses, tableau des trois vérifications, puis chaque formule **substituée** (f_y, ε,
   c/t et classe de chaque paroi, λ̄_p, ρ, A_eff, N_c,Rd, puis par axe L_cr, N_cr, λ̄ (deux façons), α et sa règle,
   φ, χ, N_b,Rd, η).
@@ -185,3 +195,67 @@ et la f_y selon l'épaisseur de la table unique (option a de l'ANB, tableaux 3.3
   flambement et leur courbe, u-u/v-v pour les cornières, cotes, fiche du calcul) ; les **courbes χ(λ̄)** (a0 à d,
   Euler, le point de chaque axe ; un graphique, dit hors échelle par sa vue, « echelle »: false) ; et, à partir de
   deux barres, le tableau **« Toutes les barres »**.
+
+## 8. Audit du 28/11/2026
+
+Un audit indépendant, revu par un vérificateur adverse, a relevé dix-huit constats sur ce module, le choix de profilé,
+le catalogue et la Bibliothèque Acier. Aucun n'est un défaut de calcul non conservatif du flambement. Chaque correction
+a son contrôle dans `tests/test_audit_flambement_catalogue.py`, sur un cas chiffré, l'ancien et le nouveau résultat
+dans son intitulé ; chacun rougit quand on retire la correction (essai fait). Le catalogue, le choix de profilé et la
+Bibliothèque : `docs/acier/PROFILES.md` § 8, `docs/acier/CATALOGUE_MOTEUR.md`, `docs/acier/CHOIX_PROFIL_MOTEUR.md` § 9.
+
+### Ce qui a changé ici
+
+- **FC-01 · la vérification gouvernante à égalité.** Le moteur choisissait le plus grand taux, et à égalité la
+  première de la liste (y-y). Il choisit désormais la plus petite résistance (les trois taux valent N_Ed / limite, le
+  même N_Ed), la section à égalité ; η_max reste le plus grand taux. Effet mesuré : HEA 200 S235 de 4 m à N_Ed = 0 —
+  avant « Flambement autour de y-y · N_b,y,Rd = 1 110,6 kN », après « autour de z-z · N_b,z,Rd = 794,0 kN » (la barre
+  ne résiste qu'à 794,0 kN) ; à 0,1 m (χ = 1, trois résistances de 1 265,1 kN) — avant y-y, après « Résistance de la
+  section ». Hors égalité, rien ne change (300 barres tirées au sort).
+- **FC-02 · le résumé de la note.** Il ne retenait que les barres qui ont un taux : la note {HEA 200, HL 920x970}
+  se résumait « Conforme 63 % » (liste des notes, accueil) quand l'écran disait « Calcul impossible ». Le niveau est
+  maintenant le moins bon des barres, comme le statut de la note ; le taux reste celui de la barre la plus chargée.
+- **FC-05 · une note abîmée.** Des « barres » qui ne sont pas une liste (« x », un objet, un nombre) ouvraient en silence
+  une note neuve, que l'enregistrement suivant écrivait par-dessus le fichier. Elles sont refusées : « note illisible :
+  « barres » doit être une liste de barres », comme la cornière, le bois et le catalogue. Une note sans barre (clé
+  absente, nulle, liste vide) reste une note neuve.
+- **FC-09 · b − 3t écrit deux fois.** `acier/flambement/section.B_MOINS_3T` et `acier/barre/ec3_classe.B_MOINS_3T`
+  portent la même règle (EN 1993-1-5 §4.4(2)). Les deux copies restent — la campagne de mutations de chaque module
+  altère la sienne sur son texte — mais elles sont NOMMÉES (le commentaire du flambement nomme l'autre) et un contrôle
+  les lie : si l'une change, il rougit.
+- **FC-12 · « 63 tubes ».** L'encadré en tête, `docs/site/DEFAUTS_STREAMLIT.md` et un commentaire de `section.py`
+  disaient 63 tubes changés de classe par b − 3t ; le recompte donne 72 couples tube × nuance (57 tubes), le nombre de
+  `docs/acier/PROFILES.md` § 7, que `tests/test_profiles_catalogue.py` recompte. Le contrôle de l'audit recompte et lit
+  les trois écrits.
+- **FC-13 · la rubrique 5.** La fiche disait « 5 Méthode », l'écran « Hypothèses » ; la fiche suit l'écran.
+- **FC-14 · N_Ed sans séparateur de milliers.** N_Ed s'écrivait par `C.nb` (sans groupement, la règle des champs) à
+  côté de résistances groupées : « N_Ed = 12500 kN > N_b,y,Rd = 2 942,5 kN ». Il s'écrit « 12 500 kN » partout où il est
+  un résultat (tête, verdict, lignes, fenêtre, vue « Toutes les barres », résumé de la rubrique 2) ; le champ, lui,
+  groupait déjà (`C.num`).
+- **FC-16 · le sélecteur plafonnait à « 999 % ».** `min(η, 9,99)` faisait lire 999 % une barre à 12 594 %
+  (HEA 200, N_Ed = 100 000 kN). Le sélecteur passe le taux entier à la pastille commune, qui écrit « > 999 % » et la
+  valeur exacte au survol (la règle de `api_web/commun.PLAFOND_TAUX`). Le contrôle « chaque ligne porte le taux du
+  moteur » de `tests/test_api_web_flambement.py` attendait le taux plafonné : le harnais suit.
+
+Photo de référence `tests/reference_refonte/flambement.json` regelée (`--geler flambement` ; la garde n'y voit aucun
+écart de calcul) : le cas « effort nul » nomme z-z et N_b,z,Rd = 794,0 kN au lieu de y-y et 1 110,6 kN (FC-01), le
+sélecteur de la note neuve écrit « > 999 % » pour IPE 80, 100 et 120 au lieu de « 999 % » (FC-16). Rien d'autre ne
+change.
+
+### Audit du 28/11/2026 — choix à trancher par le bureau
+
+- **FC-04 · « 1.000 » est lu 1 (convention de saisie de tout le site).** `api_web/commun.lire_nombre` (et
+  `site/web/js/commun.js`, `valeurSaisie`) prennent le point ET la virgule pour séparateur décimal. Effet mesuré, HEA 200
+  S235 de 4 m : N_Ed saisi « 1.000 » → 1 kN, taux 0 %, « Conforme », sans message ; « 1 000 » → 1 000 kN, 126 %,
+  « Non conforme ». Le champ réaffiche « 1 » et le verdict écrit « N_Ed = 1 kN » : l'erreur se voit, mais le verdict est
+  d'abord rendu sur 1 kN. Au catalogue, un filtre « I_y ≥ 1.000 » devient I_y ≥ 1 cm⁴. Refuser l'écriture
+  `^\d{1,3}(\.\d{3})+$` serait nuisible : L = « 4.125 » m, k = « 0.700 », γ = « 1.050 » sont des saisies courantes et
+  justes. **Décision à prendre** : garder la convention (rien à faire) ; ou émettre un AVIS non bloquant quand le texte
+  tapé a la forme « 1.000 » / « 1,000 » (« lu 1 ; pour mille, écrire 1000 ou 1 000 »), dans `commun.lire_nombre` ou le
+  routeur ET dans `valeurSaisie` pour les trois formats (R1) — un changement de tout le site, pas de ce module.
+
+- **FC-11 · l'angle α des tubes ronds et carrés** et **FC-15 · le signe moins de la fiche** du catalogue : les corriger
+  à l'écran rompt la parité avec l'écran Streamlit (essai fait) ; décision et effet mesuré : `docs/acier/CATALOGUE_MOTEUR.md`
+  § 10.
+
+Constats incertains : aucun. Constats écartés : aucun.

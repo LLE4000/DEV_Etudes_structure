@@ -23,7 +23,10 @@ FABRICATION = {
     "CHS-F": "creux_froid", "SHS-F": "creux_froid", "RHS-F": "creux_froid",
 }
 FAMILLES = tuple(FABRICATION)
-B_MOINS_3T = 3.0               # largeur d'une paroi de tube rectangulaire : b − 3·t (EN 1993-1-5 §4.4(2))
+# largeur d'une paroi de tube rectangulaire : b − 3·t (EN 1993-1-5 §4.4(2)). COPIE NOMMÉE de acier/barre/ec3_classe.B_MOINS_3T
+# (le module Barres classe les mêmes tubes) : tests/test_audit_flambement_catalogue.py les lie (audit du 28/11/2026, FC-09 ;
+# chaque copie garde sa ligne, que la campagne de mutations de son module altère sur son texte)
+B_MOINS_3T = 3.0
 NOMS_AXES = {"lamine_I": ("y-y", "z-z"), "U": ("y-y", "z-z"), "creux_chaud": ("y-y", "z-z"), "creux_froid": ("y-y", "z-z"),
              "L": ("u-u", "v-v")}
 
@@ -74,8 +77,8 @@ def parois(p: Dict) -> List[Dict]:
     if fab in ("creux_chaud", "creux_froid"):
         # tube rectangulaire : la largeur de paroi est b − 3t (EN 1993-1-5 §4.4(2) « b − 3t for flanges of RHS »), finis
         # à chaud COMME formés à froid. Le catalogue écrit pour les formés à froid la largeur plate nominale b − 2·r_o
-        # (r_o = 2t à 3t, EN 10219-2) : jusqu'à 9 % d'aire efficace en trop, et 63 tubes une classe trop bas. Pour les
-        # finis à chaud (r_o = 1,5t), les deux sont égaux.
+        # (r_o = 2t à 3t, EN 10219-2) : jusqu'à 9 % d'aire efficace en trop, et 72 couples tube × nuance (57 tubes) une
+        # classe trop bas — compte de docs/acier/PROFILES.md § 7. Pour les finis à chaud (r_o = 1,5t), les deux sont égaux.
         t = p["t"]
         cb, ch = p["b"] - B_MOINS_3T * t, p["h"] - B_MOINS_3T * t
         return [{"nom": "paroi b", "type": "interne", "t": t, "c_t": cb / t, "c": cb, "n": 2, "cote": ("b", p["b"])},
