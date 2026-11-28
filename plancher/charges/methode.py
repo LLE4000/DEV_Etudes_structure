@@ -6,9 +6,29 @@ applique (P-n de l'étude) et la référence normative. Aucun nombre n'y
 est pris de mémoire : les valeurs citées sont celles du code (défauts de
 ``parametres.Parametres``) ou des formules transcrites.
 """
-from typing import Dict, List
+import re
+from typing import Dict, List, Tuple
 
 from .parametres import DEFAUT
+
+_DECIMALE = re.compile(r"(= ?-?\d+)\.(\d+)")
+_POURCENT = re.compile(r"(\d)%")
+
+
+def a_la_francaise(s) -> str:
+    """Un texte du moteur écrit à la française : « y = 3.74 m » → « y = 3,74 m », « 70% » → « 70 % » (les références
+    « E1.P2 » ne sont pas touchées). La SOURCE UNIQUE de l'écran du site, de sa vue « Détail » et de la note PDF
+    (audit du 28/11/2026, F12 et PL-E14 : la note gardait « y = 3.74 m », « γQ = 1.5 », « 100% »)."""
+    return _POURCENT.sub("\\1\u00a0%", _DECIMALE.sub(r"\1,\2", str(s)))
+
+
+def libelles_efforts(typ: str, nature: str) -> Tuple[str, str, str, str]:
+    """Les noms des efforts et des résistances selon ce qui est comparé (audit du 28/11/2026, F12) : un hourdis à
+    résistances de CALCUL compare M_Ed, V_Ed à M_Rd, V_Rd ; un hourdis en valeurs admissibles et une dalle (méthode de
+    l'application, service) comparent M, V à M_adm, V_adm."""
+    if typ == "hourdis" and nature == "Rd":
+        return "M_Ed", "M_Rd", "V_Ed", "V_Rd"
+    return "M", "M_adm", "V", "V_adm"
 
 SECTIONS: List[Dict] = [
     {"titre": "Charges et combinaisons",
@@ -44,7 +64,9 @@ SECTIONS: List[Dict] = [
          "avec les voisins selon la figure C.1 de l'EN 1168 seulement si le bureau a transcrit les parts et si "
          "les joints sont clavetés ou le plancher chapé ; sinon l'élément chargé porte tout.",
          f"Effort tranchant : {DEFAUT.part_tranchant_element:.0%} de la réaction d'appui de chaque charge "
-         "concentrée reste sur l'élément chargé, sans partage par les joints (P-3). L'annexe C répartit la "
+         "concentrée reste sur l'élément chargé, sans partage par les joints (P-3) ; une part plus petite, si le "
+         "bureau la retient, ne quitte l'élément chargé que vers des voisins qui reçoivent une part de l'annexe C — "
+         "sans eux, la réaction reste entière. L'annexe C répartit la "
          "flexion à mi-portée, où les joints ont toute la portée pour transmettre ; près de l'appui, le joint "
          "n'a que quelques dizaines de centimètres et l'annexe ne dit rien de l'effort tranchant : garder tout "
          "sur l'élément chargé est prudent.",

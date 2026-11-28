@@ -460,7 +460,7 @@ def contexte_dessin(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) -> 
         if rp and rp["type"] == "plateau" and ref in index["plateaux"]:
             p = index["plateaux"][ref]
             pt = patches.get(ref, {})
-            plateaux.append({"ref": ref, "nom": p.nom, "x": e.x + p.dx, "y": e.y + p.dy, "A": p.A, "Bp": p.Bp,
+            plateaux.append({"ref": ref, "nom": p.nom, "x": e.x + p.dx, "y": e.y + p.dy, "A": p.A, "Bp": p.Bp, "x_eff": e.x, "y_eff": e.y,
                              "a_eff": (pt.get("a", 0) * 1e3 if pt else None), "b_eff": (pt.get("b", 0) * 1e3 if pt else None),
                              "complet": pt.get("complet"), "pression": pt.get("pression")})
             sx, sy = _vers_ecran(pl, e.x + p.dx, e.y + p.dy)

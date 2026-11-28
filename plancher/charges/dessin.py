@@ -115,7 +115,8 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
       L, B, sens, type ('hourdis' | 'dalle' | 'predalle'), elements [{nom, y0, y1, taux, gouverne}],
       joints [y…] (prédalle), engins [{ref, gabarit(dict), x, y, angle, empreintes [{nom, x, y, a, b, P, phi}]}],
       charges [{ref, type 'ponctuel'|'surfacique'|'lineaire', x, y, a, b, P, …}],
-      plateaux [{ref, nom, x, y, A, Bp, a_eff, b_eff, complet, pression}] (centre du plateau, moteur),
+      plateaux [{ref, nom, x, y, A, Bp, a_eff, b_eff, x_eff, y_eff, complet, pression}] (centre du plateau, moteur ;
+      x_eff, y_eff : centre de l'aire efficace, sous la semelle),
       filieres [{id, nom, x, y, longueur, orientation, b, refs}],
       selection (clé), options {cotes, aires, taux}, seuils (att, nok), libelles {engin ref: texte},
       groupes (définitions des fenêtres), valeurs (dict des clés)."""
@@ -284,8 +285,10 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
           f'<title>Plateau {p["nom"]} sous {p["ref"]} : clic = réglages, glisser = décaler</title>'
           f'<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="url(#chp_hc)" stroke="{NOIR}" stroke-width="1.3" {NS}/></g>')
         if opt.get("aires", True) and p.get("a_eff"):
+            # l'aire efficace est centrée sur la SEMELLE, pas sur un plateau décalé (audit du 28/11/2026, PL-E02)
+            xe, ye = v.s(p.get("x_eff", p["x"]), p.get("y_eff", p["y"]))
             we, he = v.dims(p["a_eff"] / 1e3, p["b_eff"] / 1e3)
-            a(f'<rect x="{x - we / 2:.0f}" y="{y - he / 2:.0f}" width="{we:.0f}" height="{he:.0f}" fill="none" stroke="{BLEU}" stroke-width="1" stroke-dasharray="50 35" {NS}/>')
+            a(f'<rect x="{xe - we / 2:.0f}" y="{ye - he / 2:.0f}" width="{we:.0f}" height="{he:.0f}" fill="none" stroke="{BLEU}" stroke-width="1" stroke-dasharray="50 35" {NS}/>')
     for en in ctx.get("engins", []):
         for ap in en["empreintes"]:
             x, y = v.s(ap["x"], ap["y"])

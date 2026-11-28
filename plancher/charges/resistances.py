@@ -20,7 +20,7 @@
 import json
 import math
 import os
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 from .modele import Hourdis, DalleBA, Chape, RD, SERVICE
 
@@ -169,37 +169,61 @@ def f_cd(fck: float, gamma_c: float = 1.5, alpha_cc: float = 1.0) -> float:
 
 
 def pression_localisee_Rd(a0_mm: float, b0_mm: float, h_mm: float, fck: float,
-                          gamma_c: float = 1.5, alpha_cc: float = 1.0) -> Dict:
+                          gamma_c: float = 1.5, alpha_cc: float = 1.0, bord_mm: Optional[float] = None) -> Dict:
     """EN 1992-1-1 §6.7, éq. (6.63) : F_Rdu = A_c0·f_cd·√(A_c1/A_c0) ≤ 3·f_cd·A_c0,
     l'aire de diffusion A_c1 ayant la forme de A_c0 avec b2 ≤ 3·b1 et
-    h ≥ b2 − b1 (diffusion dans l'épaisseur disponible). Résultat en kN."""
+    h ≥ b2 − b1 (diffusion dans l'épaisseur disponible). Résultat en kN.
+    ``bord_mm`` : distance du nu de l'aire chargée au bord libre le plus
+    proche (côté b, en travers ; None = loin des bords) — A_c1 reste centrée
+    sur la charge et DANS le béton : b1 ≤ b0 + 2·bord (§6.7(2) ; audit du
+    28/11/2026, F6 : elle débordait de la dalle près d'une rive)."""
     fcd = f_cd(fck, gamma_c, alpha_cc)
     a1 = min(3.0 * a0_mm, a0_mm + h_mm)
     b1 = min(3.0 * b0_mm, b0_mm + h_mm)
+    if bord_mm is not None:
+        b1 = min(b1, b0_mm + 2.0 * max(bord_mm, 0.0))
     Ac0, Ac1 = a0_mm * b0_mm, a1 * b1
     F = min(Ac0 * fcd * math.sqrt(Ac1 / Ac0), 3.0 * fcd * Ac0)
     return {"F_Rdu_kN": F / 1e3, "A_c0": Ac0, "A_c1": Ac1, "f_cd": fcd, "a1": a1, "b1": b1}
 
 
+def contour_u1(a0_mm: float, b0_mm: float, d_mm: float, bords_mm: Optional[Tuple[float, float]] = None) -> Tuple[float, str]:
+    """Contour de contrôle u1 à 2d (EN 1992-1-1 §6.4.2) et son genre. ``a0`` le long des bords libres (x), ``b0`` en
+    travers ; ``bords_mm`` = (e1, e2), distances du nu de l'aire chargée aux deux bords libres y = 0 et y = B (None :
+    contour intérieur seul). §6.4.2(4) et fig. 6.15 (de mémoire) : près d'un bord, le contour de bord — deux côtés
+    perpendiculaires au bord, de longueur e + b0, deux quarts de cercle de rayon 2d et le côté parallèle a0, le bord
+    libre non compté — est retenu quand il est PLUS COURT que le contour intérieur ; entre deux bords proches, deux
+    traversées de la largeur, 2·(e1 + b0 + e2). Audit du 28/11/2026 (F6) : le contour intérieur était pris partout."""
+    u_int = 2.0 * (a0_mm + b0_mm) + 2.0 * math.pi * 2.0 * d_mm
+    cands = [(u_int, "intérieur")]
+    if bords_mm is not None:
+        e1, e2 = (max(e, 0.0) for e in bords_mm)
+        cands += [(2.0 * (e1 + b0_mm) + a0_mm + 2.0 * math.pi * d_mm, "bord"),
+                  (2.0 * (e2 + b0_mm) + a0_mm + 2.0 * math.pi * d_mm, "bord"),
+                  (2.0 * (e1 + b0_mm + e2), "deux bords")]
+    return min(cands, key=lambda c: c[0])
+
+
 def poinconnement(V_Ed_kN: float, a0_mm: float, b0_mm: float, d_mm: float, fck: float, rho_l: float,
                   gamma_c: float = 1.5, alpha_cc: float = 1.0, beta: float = 1.0,
-                  coef_vrd_max: Optional[float] = 0.4) -> Dict:
+                  coef_vrd_max: Optional[float] = 0.4, bords_mm: Optional[Tuple[float, float]] = None) -> Dict:
     """EN 1992-1-1 §6.4 pour une charge concentrée sur une dalle :
-    v_Ed = β·V_Ed/(u1·d) sur le contour u1 à 2d de l'aire chargée ;
+    v_Ed = β·V_Ed/(u1·d) sur le contour u1 à 2d de l'aire chargée (contour de
+    bord si plus court, ``contour_u1``) ;
     v_Rd,c = C_Rd,c·k·(100·ρl·fck)^(1/3) ≥ v_min (éq. 6.47, 6.3N), avec
     C_Rd,c = 0,18/γc, k = 1 + √(200/d) ≤ 2, v_min = 0,035·k^(3/2)·fck^(1/2) ;
     au nu de l'aire chargée (u0), v_Ed ≤ coef·ν·f_cd avec ν = 0,6·(1 − fck/250)
     (§6.4.5(3), coefficient à confirmer sur l'ANB : ``None`` = non vérifié).
     Contraintes en MPa, V en kN, longueurs en mm."""
     d = d_mm
-    u1 = 2.0 * (a0_mm + b0_mm) + 2.0 * math.pi * 2.0 * d
+    u1, genre = contour_u1(a0_mm, b0_mm, d, bords_mm)
     u0 = 2.0 * (a0_mm + b0_mm)
     v_Ed = beta * V_Ed_kN * 1e3 / (u1 * d)
     k = min(1.0 + math.sqrt(200.0 / d), 2.0)
     C = 0.18 / gamma_c
     rho = min(rho_l, 0.02)
     v_Rdc = max(C * k * (100.0 * rho * fck) ** (1.0 / 3.0), 0.035 * k ** 1.5 * math.sqrt(fck))
-    out = {"u1_mm": u1, "u0_mm": u0, "v_Ed": v_Ed, "v_Rd_c": v_Rdc, "k": k, "rho_l": rho, "taux": v_Ed / v_Rdc}
+    out = {"u1_mm": u1, "u0_mm": u0, "v_Ed": v_Ed, "v_Rd_c": v_Rdc, "k": k, "rho_l": rho, "taux": v_Ed / v_Rdc, "contour": genre}
     if coef_vrd_max is not None:
         nu = 0.6 * (1.0 - fck / 250.0)
         v_Rdmax = coef_vrd_max * nu * f_cd(fck, gamma_c, alpha_cc)

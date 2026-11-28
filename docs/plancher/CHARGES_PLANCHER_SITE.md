@@ -4,12 +4,13 @@ Le module `plancher` du site (`api_web/plancher.py`, établi `charges-plancher`)
 Streamlit `modules/charges_plancher.py` offre : les mêmes données, le même calcul, les mêmes chiffres. L'écran Streamlit
 reste la référence et le secours ; il n'est pas modifié.
 
-> **Défaut NON CONSERVATIF du moteur, présent dans l'écran Streamlit (trouvé à la relecture du 07/11/2026).** Une part
-> du tranchant P-3 < 1 (section 6, « part du tranchant ») **sans répartition active** (hourdis posés, ou parts de
-> l'annexe C absentes) fait disparaître `(1 − part) × P` de chaque charge concentrée : aucun élément ne la porte, le
-> tranchant est sous-estimé (étançon de 100 kN, part 0,7, hourdis posés : Σ réactions = 70 kN). Par défaut la part vaut
-> 1 et le défaut est inactif. Le site **reproduit** le calcul (parité) et le **dit** en rouge dans le résultat et dans la
-> fenêtre de l'élément ; la correction appartient au moteur (voir `CHARGES_PLANCHER.md`, en tête).
+> **Défaut NON CONSERVATIF du moteur P-3 (trouvé à la relecture du 07/11/2026) — CORRIGÉ dans le moteur le 28/11/2026**
+> (audit, F4 et PL-E03). Une part du tranchant < 1 sans voisin qui reçoive une part de l'annexe C faisait disparaître
+> `(1 − part) × P` de chaque charge concentrée ; la réaction reste désormais entière sur l'élément chargé (Σ = 100 kN
+> pour un étançon de 100 kN). Le même moteur sert l'écran Streamlit, corrigé du même coup ; l'alerte rouge du site
+> (`_alerte_p3`) est retirée, la fenêtre de l'élément dit la part réellement appliquée. Les autres corrections de l'audit
+> du 28/11/2026 (filières, plateaux décalés, prédalle étayée, poinçonnement, revêtement, stocks, saisies) sont dans
+> `CHARGES_PLANCHER.md` § 11.
 
 ## 1. D'où vient chaque grandeur
 
@@ -156,7 +157,14 @@ par le site comme indiqué :
    dépasse M_adm sous son seul poids propre et les charges présentes (111 %) avec la méthode de l'application ; ce n'est
    pas un défaut de calcul, mais la note neuve « Dalle BA » est non conforme avant toute charge.
 7. **Part du tranchant P-3 < 1 sans répartition active — NON CONSERVATIF** (relecture du 07/11/2026) : voir l'encadré en
-   tête. Reproduit, et dit en rouge par le site (`_alerte_p3`, `_texte_p3`).
+   tête. Corrigé dans le moteur le 28/11/2026 (l'écran Streamlit, qui partage le moteur, l'est aussi) ; `_texte_p3` dit
+   la part appliquée.
+10. **Audit du 28/11/2026 — ce que le site refuse ou dit de plus** (`CHARGES_PLANCHER.md` § 11) : les parts de l'annexe C
+   invraisemblables (rang 0 absent, rangs sautés, parts croissantes, p0 + 2·Σpk ≠ 1 — F10, PL-E09) ; γG, γQ et γs sous 1,
+   fyk au-delà de 600 MPa, h1 au-delà de 2 m (PL-E12, PL-E08) ; un nombre non fini (PL-E16) ; un fichier qui n'est pas du
+   JSON (message en français, PL-E15) ; la nature « service » sur un type du catalogue Ergon (message rouge, F11) ;
+   « rien à proposer » quand aucun appui n'est en défaut. Les refus nouveaux du moteur (charge hors de sa filière,
+   semelle hors de son plateau décalé, charge au-delà de l'entraxe des étais) ont leur « Où compléter ».
 8. **Hauteur utile d ≥ épaisseur h** (dalle, prédalle) : l'écran l'accepte, et M_adm,b = α_b·μ·b·d² grandit avec d —
    une saisie absurde qui donnerait un résultat optimiste. Le site la **refuse** (`_coherence`).
 9. **Aucune borne haute** : une portée de 1 000 m, 10 000 éléments ou un stock découpé en dizaines de milliers de charges

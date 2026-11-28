@@ -123,13 +123,16 @@ for nom, e in ETATS.items():
             ecarts.append((nom, i, "calcul", cle(site)[:3], cle(note)[:3]))
         p1, b1 = O.norm(tx[2 * i]), O.norm(brut[2 * i])
         # le verdict : le statut de la note, la pastille et le statut de l'écran
-        if NT.STATUTS[site["statut"]][0] not in p1:
-            ecarts.append((nom, i, "statut", NT.STATUTS[site["statut"]][0]))
+        # le harnais SUIT (audit du 28/11/2026, PL-E14) : un refus qui n'est pas une donnée absente (P-7) dit « HORS
+        # PÉRIMÈTRE » — le libellé de la pastille se lit dans note.libelle_statut
+        if NT.libelle_statut(site)[0] not in p1:
+            ecarts.append((nom, i, "statut", NT.libelle_statut(site)[0]))
         statut_ecran = re.search(r'class="status (\w+)"', r["statut_html"]).group(1)
         v = O.verdict(r["resultat"])
         if site["statut"] == "refus":
-            # l'écran : « Vérification impossible », pastille « — » ; la note : « DONNÉES MANQUANTES »
-            if v != ("c", "—") or "Vérification impossible" not in r["resultat"] or "DONNÉES MANQUANTES" not in p1 or statut_ecran != "c":
+            # l'écran : « Vérification impossible », pastille « — » ; la note : « DONNÉES MANQUANTES », ou « HORS PÉRIMÈTRE »
+            # pour un refus qui n'est pas une donnée absente (P-7)
+            if v != ("c", "—") or "Vérification impossible" not in r["resultat"] or NT.libelle_statut(site)[0] not in p1 or statut_ecran != "c":
                 ecarts.append((nom, i, "refus", v, statut_ecran))
             continue
         t = site["taux_max"]
@@ -138,7 +141,9 @@ for nom, e in ETATS.items():
         if statut_ecran != STATUT_NOTE_ECRAN[site["statut"]]:
             verdicts.append((nom, c["nom"], t, statut_ecran, NT.STATUTS[site["statut"]][0]))
         g = site.get("gouverne")
-        if g and f"gouverne : {PL.LIB_FAM[g['famille']].lower()} · {g['objet']}" not in p1:
+        # le harnais SUIT (audit du 28/11/2026, PL-E14) : la note écrit l'objet du moteur à la française, comme l'écran
+        # (« y = 3,74 m » et non « y = 3.74 m ») — la même fonction, methode.a_la_francaise (PL._txt)
+        if g and f"gouverne : {PL.LIB_FAM[g['famille']].lower()} · {PL._txt(g['objet'])}" not in p1:
             ecarts.append((nom, i, "gouverne", g))
         # le taux de chaque famille (colonne Résultat) = le bandeau de la note
         for nom_l, piece, niv, txt in O.lignes_resultat(r["resultat"]):

@@ -4,7 +4,7 @@
     "type_appuis": "pieds",
     "generique": true,
     "source": "Dimensions : brochure Manitou MRT 2150 Privilege Plus relevée en ligne le 02/11/2026 (largeur 2,49 m, emprise stabilisateurs 5,55 × 5,19 m), à confirmer sur la fiche officielle. Charges par pied : tableau de stabilité du constructeur, à saisir (P = 0 bloque le calcul).",
-    "notes": "x vers l'avant (flèche), y vers la gauche ; 4 semelles 300 × 300 aux coins de l'emprise.",
+    "notes": "x vers l'avant (flèche), y vers la gauche ; 4 semelles 300 × 300 en (±2,35 ; ±2,52) m, soit 4,70 × 5,04 m entre axes et 5,00 × 5,34 m hors tout : ces positions, reprises de la maquette du 02/11/2026, ne reproduisent pas l'emprise de 5,55 × 5,19 m citée en source — à confirmer sur la fiche du constructeur (audit du 28/11/2026).",
     "appuis": [
       {"nom": "P1", "dx": -2.35, "dy": 2.52, "a": 0.30, "b": 0.30, "P": 0.0, "phi": 1.0},
       {"nom": "P2", "dx": 2.35, "dy": 2.52, "a": 0.30, "b": 0.30, "P": 0.0, "phi": 1.0},

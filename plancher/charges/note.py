@@ -36,6 +36,7 @@ from ndc_pdf.styles import Encre
 from . import dessin as DS
 from . import etat as ET
 from . import methode as ME
+from . import resistances as RS
 from . import verification as V
 from .peintre import peindre_svg
 
@@ -48,6 +49,27 @@ TITRE = "Charges de chantier sur plancher"
 TYPES = {"hourdis": "Hourdis", "dalle": "Dalle coulée en place", "predalle": "Prédalle"}
 STATUTS = {"ok": ("CONFORME", "ok"), "attention": ("CONFORME · ATTENTION", "att"), "nok": ("NON CONFORME", "ko"),
            "refus": ("DONNÉES MANQUANTES", "mut")}
+HORS_PERIMETRE = ("HORS PÉRIMÈTRE", "mut")
+ETATS_H = {"poses": "posés", "clavetes": "clavetés", "chapes": "chapés"}
+_MANQUE = ("à renseigner", "non renseignée", "absente", "Donnée manquante")
+
+
+def libelle_statut(res: Dict):
+    """(libellé, couleur) de la pastille : un refus pour une donnée absente (M_Rd et V_Rd, charge par appui, f d'une
+    fiche) dit « DONNÉES MANQUANTES » ; un refus d'une situation hors du modèle (prédalle sans chape durcie P-7, charge
+    hors du plancher, de sa filière, au-delà des étais…) dit « HORS PÉRIMÈTRE » (audit du 28/11/2026, PL-E14)."""
+    if res["statut"] == "refus" and not any(m in (res.get("message") or "") for m in _MANQUE):
+        return HORS_PERIMETRE
+    return STATUTS[res["statut"]]
+
+
+def legende(part_tranchant: float) -> str:
+    """La légende du pied de page, avec la part du tranchant RETENUE (audit du 28/11/2026, F4 : « tranchant 100 % » était
+    écrit en dur, même quand le calcul en prenait 70)."""
+    p3 = ("tranchant 100 % sur l'élément chargé" if part_tranchant >= 1.0 else
+          f"tranchant {part_tranchant * 100:.0f} % sur l'élément chargé, le reste aux voisins qui reçoivent une part de "
+          "l'annexe C, sinon 100 %")
+    return LEGENDE.replace("tranchant 100 % sur l'élément chargé", p3)
 FAMILLES = [("flexion", "Flexion"), ("tranchant", "Tranchant"), ("local", "Local"), ("plateau", "Plateaux"),
             ("filiere", "Filières"), ("joint", "Joints")]
 LEGENDE = ("Flexion et tranchant : efforts de calcul γG·G + γQ·Q contre les résistances de calcul du catalogue (nature Rd), "
@@ -71,6 +93,16 @@ def _pct(t) -> str:
     if isinstance(t, float) and (math.isinf(t) or math.isnan(t)):
         return "∞"
     return f"{t * 100:.0f} %"
+
+
+def _g(x) -> str:
+    """Un nombre écrit tel quel, à la française (1,4)."""
+    return f"{x:g}".replace(".", ",")
+
+
+def _src(s) -> str:
+    """Une source citée dans une phrase, sans son point final (la phrase en met un : jamais « .. »)."""
+    return (str(s or "").strip().rstrip(".") or "—")
 
 
 def _val(x) -> str:
@@ -117,8 +149,15 @@ class Calcul:
             typ = (h.get("type_cat") or "").split(" · ")[0] or "Hourdis"
             if not typ.lower().startswith("hourdis"):
                 typ = "Hourdis " + typ
+            # les résistances RETENUES par le calcul (avec chape si elle est admise, P-17) et leurs noms selon la nature
+            # (audit du 28/11/2026, F12 : la note imprimait M_Rd nu quand le calcul retenait M_Rd avec chape)
+            rh = RS.resistance_hourdis(p, self.params.gamma_G, self.params.gamma_Q)
+            _, lm, _, lv = ME.libelles_efforts("hourdis", rh["nature"])
+            avec = (" (avec chape)" if rh["M_avec_chape"] and rh["V_avec_chape"] else " (M avec chape, V nu)" if rh["M_avec_chape"]
+                    else " (V avec chape, M nu)" if rh["V_avec_chape"] else "")
             return (f"{typ}{ch} · L {_fmt(p.L)} m · {h['n_elements']} × {_fmt(h['b_element'])} m · "
-                    f"h {h['h'] * 1e3:.0f} mm · {h.get('etat', '')} · M_Rd {_fmt(h['M_Rd'], 1)} kN·m, V_Rd {_fmt(h['V_Rd'], 1)} kN par élément ({h.get('nature', 'Rd')}) · "
+                    f"h {h['h'] * 1e3:.0f} mm · {ETATS_H.get(h.get('etat', ''), h.get('etat', ''))} · {lm} {_fmt(rh['M_Rd'], 1)} kN·m, "
+                    f"{lv} {_fmt(rh['V_Rd'], 1)} kN par élément ({h.get('nature', 'Rd')}){avec} · "
                     f"g {_fmt(h['g'], 2)} + présentes {_fmt(pl['q_presentes'], 2)} kN/m²")
         d = pl[pl["type"]]
         extra = f" · prédalle {_fmt(d['b_predalle'])} m, joints {'armés' if d.get('joints_armes') else 'non armés'}" if pl["type"] == "predalle" else ""
@@ -277,7 +316,7 @@ class Note:
         y -= 8
         d.line(M, y, W - M, y, S.ink, 1.0)
         y -= 15
-        libelle, cle = STATUTS[res["statut"]]
+        libelle, cle = libelle_statut(res)
         col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
         w = chip(d, M, y - 3.2, libelle, S.f_v, 6.6, "#FFFFFF", col)
         x = M + w + 8
@@ -288,7 +327,7 @@ class Note:
             d.t(x, y, t1, "Carlito-Bold", 8.6, col)
             x += d.w(t1, "Carlito-Bold", 8.6) + 5
             g = res.get("gouverne")
-            t2 = f"— gouverne : {g['famille']} · {g['objet']}" if g else "— aucune charge"
+            t2 = f"— gouverne : {g['famille']} · {ME.a_la_francaise(g['objet'])}" if g else "— aucune charge"
             pieces = []
             for fam, lab in FAMILLES:
                 if fam in C.taux_familles:
@@ -306,7 +345,7 @@ class Note:
         if nv:
             y -= 10
             d.box(M + 1, y - 0.5, 4.2, 4.2, fill=S.att)
-            objets = [v["objet"] + (f" (×{n})" if n > 1 else "") for v, n in _grouper(nv)]
+            objets = [ME.a_la_francaise(v["objet"]) + (f" (×{n})" if n > 1 else "") for v, n in _grouper(nv)]
             d.t(M + 9, y, d.fit(f"{len(nv)} ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — "
                                  + " ; ".join(objets), S.f_b, 6.8, W - 2 * M - 12), S.f_b, 6.8, S.ink)
         for a in C.avis:            # une fiche d'acier au f enregistré au-dessus de la table (etat.avis_materiau)
@@ -330,7 +369,7 @@ class Note:
             if v["famille"] == "hypothese" and v["methode"] not in textes:
                 textes.append(v["methode"])
         for h in textes:
-            lignes.extend(d.wrap("• " + h, S.f_b, self.s_hyp, fr.w))
+            lignes.extend(d.wrap("• " + ME.a_la_francaise(h), S.f_b, self.s_hyp, fr.w))
         h_hyp = 13 + len(lignes) * self.s_hyp * 1.3 + 4
         h_coupe = 78 if C.svg_coupe else 0
         dispo = fr.room() - h_hyp - 13 - (13 if C.svg_coupe else 0) - 6
@@ -373,8 +412,9 @@ class Note:
             reste = [e for e in els if e not in montres]
             note = f"+ {len(reste)} élément(s) non montrés, tous ≤ {_pct(max(e['taux'] for e in reste))}"
         w = fr.w
-        cols = [("ÉLÉMENT", 42, "left"), (f"M_Ed {unite}", 38, "right"), ("M_Rd", 32, "right"), ("η", 26, "right"),
-                (f"V_Ed {uv}", 36, "right"), ("V_Rd", 32, "right"), ("η", w - 206, "right")]
+        lm, lmr, lv, lvr = ME.libelles_efforts(C.plancher.type, getattr(C.plancher, "nature", "service"))
+        cols = [("ÉLÉMENT", 42, "left"), (f"{lm} {unite}", 38, "right"), (lmr, 32, "right"), ("η", 26, "right"),
+                (f"{lv} {uv}", 36, "right"), (lvr, 32, "right"), ("η", w - 206, "right")]
         titre = "ÉLÉMENTS — flexion et tranchant" + (" (bandes d'un mètre)" if C.plancher.type != "hourdis" else "")
         self.table(d, fr, titre, cols, rows, note)
 
@@ -390,12 +430,12 @@ class Note:
                 for e in en.empreintes():
                     rp = C.cas["repartiteurs"].get(e.ref)
                     rtxt = "—" if not rp else (rp["nom"].split(" · ")[0] if rp["type"] == "plateau" else f"filière {rp['id']}")
-                    rows.append([("ref", "  " + e.ref.split(".")[-1]), ("ref", f"semelle {e.a * 1e3:.0f} × {e.b * 1e3:.0f}, φ {e.phi:g}"),
+                    rows.append([("ref", "  " + e.ref.split(".")[-1]), ("ref", f"semelle {e.a * 1e3:.0f} × {e.b * 1e3:.0f}, φ {_g(e.phi)}"),
                                  ("num", f"{_fmt(e.x)} · {_fmt(e.y)}"), ("num", _fmt(e.P, 0)), ("ref", rtxt)])
             elif c["type"] == "ponctuel":
                 rp = C.cas["repartiteurs"].get(c["ref"])
                 rtxt = "—" if not rp else (rp["nom"].split(" · ")[0] if rp["type"] == "plateau" else f"filière {rp['id']}")
-                rows.append([("lab", c["ref"], True), ("ref", f"étançon, semelle {c['a'] * 1e3:.0f} × {c['b'] * 1e3:.0f}, φ {c.get('phi', 1.0):g}"),
+                rows.append([("lab", c["ref"], True), ("ref", f"étançon, semelle {c['a'] * 1e3:.0f} × {c['b'] * 1e3:.0f}, φ {_g(c.get('phi', 1.0))}"),
                              ("num", f"{_fmt(c['x'])} · {_fmt(c['y'])}"), ("num", _fmt(c["P"], 0)), ("ref", rtxt)])
             elif c["type"] == "lineaire":
                 rows.append([("lab", c["ref"], True), ("ref", f"file d'étais {_fmt(c['p'], 1)} kN/m × {_fmt(c['longueur'])} m, {'en travers' if c.get('orientation', 'y') == 'y' else 'dans le sens porteur'}"),
@@ -430,7 +470,7 @@ class Note:
             else:
                 der = ("st", {"info": "info", "non_verifie": "non vérifié"}.get(v["statut"], v["statut"]),
                        "mut" if v["statut"] == "info" else "att")
-            objet = v["objet"] + (" (la pire)" if n > 1 else "")
+            objet = ME.a_la_francaise(v["objet"]) + (" (la pire)" if n > 1 else "")
             rows.append([("ref", fam), ("lab", objet), ("num", e_), ("num", r_), der])
         if not rows:
             rows = [[("ref", "—"), ("ref", "aucune ligne"), ("ref", ""), ("ref", ""), ("ref", "")]]
@@ -441,13 +481,13 @@ class Note:
     def conclusion(self, d, x, w):
         S, C = self.S, self.C
         res = C.res
-        libelle, cle = STATUTS[res["statut"]]
+        libelle, cle = libelle_statut(res)
         col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
         if res["statut"] == "refus":
             txt = res["message"]
         elif res.get("gouverne"):
             g = res["gouverne"]
-            txt = (f"Taux maximal {_pct(res['taux_max'])} en {g['famille']} sur {g['objet']}. "
+            txt = (f"Taux maximal {_pct(res['taux_max'])} en {g['famille']} sur {ME.a_la_francaise(g['objet'])}. "
                    + ("Le plancher porte les charges posées, avec les répartiteurs décrits." if res["statut"] != "nok" else
                       "Le plancher ne porte pas les charges posées en l'état : répartiteur, filière, déplacement de l'engin ou "
                       "réduction de charge à étudier."))
@@ -483,7 +523,7 @@ class Note:
         hc = self.conclusion(d, x3, w3)
         f3.bottom = BAS + hc + 6
         self.table_verifs(d, f3)
-        d.t(M, 24, d.fit(LEGENDE, S.f_b, 5.6, W - 2 * M), S.f_b, 5.6, S.mut)
+        d.t(M, 24, d.fit(legende(self.C.params.part_tranchant_element), S.f_b, 5.6, W - 2 * M), S.f_b, 5.6, S.mut)
         d.t(M, 16.5, d.fit(NOTATIONS, S.f_b, 5.6, W - 2 * M), S.f_b, 5.6, S.mut)
         for f in (f1, f2, f3):
             if f.overflow() > 1.0:
@@ -531,28 +571,32 @@ class Methode:
         pl = C.cas["plancher"]
         if pl["type"] == "hourdis":
             h = pl["hourdis"]
-            self.paragraphe(d, fr, f"Hourdis : {h.get('type_cat', '')} — source : {h.get('source') or 'à renseigner'}.")
+            self.paragraphe(d, fr, f"Hourdis : {h.get('type_cat', '')} — source : {_src(h.get('source')) if h.get('source') else 'à renseigner'}.")
         vus = set()
         for c in C.cas["charges"]:
             if c["type"] == "engin" and c["gabarit"] not in vus:
                 vus.add(c["gabarit"])
                 g = gabs[c["gabarit"]]
-                app = " ; ".join(f"{a['nom']} ({_fmt(a['dx'])} ; {_fmt(a['dy'])}) m, {a['a'] * 1e3:.0f} × {a['b'] * 1e3:.0f} mm, φ {a.get('phi', 1.0):g}" for a in g["appuis"])
-                self.paragraphe(d, fr, f"Engin {g['nom']} ({'gabarit générique' if g.get('generique') else 'fiche'}) — appuis : {app}. Source : {g.get('source') or '—'}. "
+                app = " ; ".join(f"{a['nom']} ({_fmt(a['dx'])} ; {_fmt(a['dy'])}) m, {a['a'] * 1e3:.0f} × {a['b'] * 1e3:.0f} mm, φ {_g(a.get('phi', 1.0))}" for a in g["appuis"])
+                self.paragraphe(d, fr, f"Engin {g['nom']} ({'gabarit générique' if g.get('generique') else 'fiche'}) — appuis : {app}. Source : {_src(g.get('source'))}. "
                                        "Les charges par appui sont celles saisies pour l'opération (tableau de stabilité du constructeur).")
         dispo = ET.repartiteurs_disponibles(C.etat)
         for ref, rp in C.cas["repartiteurs"].items():
             if rp["type"] == "plateau" and rp["nom"] not in vus:
                 vus.add(rp["nom"])
                 dd = dispo.get(rp["nom"], {})
-                self.paragraphe(d, fr, f"Plateau {rp['nom']} : {dd.get('A', 0):.0f} × {dd.get('Bp', 0):.0f} × {dd.get('t', 0):.0f} mm, f {dd.get('f') or '—'} MPa, "
-                                       f"{dd.get('materiau', '')} — source : {dd.get('source') or '—'}.")
+                f_ = dd.get("f")
+                self.paragraphe(d, fr, f"Plateau {rp['nom']} : {dd.get('A', 0):.0f} × {dd.get('Bp', 0):.0f} × {dd.get('t', 0):.0f} mm, "
+                                       f"f {_val(f_) if isinstance(f_, (int, float)) else (f_ or '—')} MPa"
+                                       + (f", {dd['materiau']}" if dd.get("materiau") else "") + f" — source : {_src(dd.get('source'))}.")
         for f in C.cas.get("filieres", []):
             dd = dispo.get(f["nom"], {})
             sec = dd.get("section", {})
             desc = f"profilé {sec['profil']}" if sec.get("profil") else f"rectangle {sec.get('b', 0):.0f} × {sec.get('h', 0):.0f} mm sur champ"
-            self.paragraphe(d, fr, f"Filière {f['id']} : {f['nom']} ({desc}), E {dd.get('E', 0):.0f} MPa, f {dd.get('f') or '—'} MPa, "
-                                   f"{_fmt(f['longueur'])} m — source : {dd.get('source') or '—'}.")
+            f_ = dd.get("f")
+            self.paragraphe(d, fr, f"Filière {f['id']} : {f['nom']} ({desc}), E {dd.get('E', 0):.0f} MPa, "
+                                   f"f {_val(f_) if isinstance(f_, (int, float)) else (f_ or '—')} MPa, "
+                                   f"{_fmt(f['longueur'])} m — source : {_src(dd.get('source'))}.")
 
     def balayage(self, d, fr):
         C = self.C
