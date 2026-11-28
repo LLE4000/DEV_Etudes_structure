@@ -191,8 +191,10 @@ def ligne_hauteur(s_):
     v_h = next(v_ for v_ in s_["verifications"] if v_["cle"] == "hauteur")
     hu, yg, hm = ((g_["hu_min_joint"], g_["yG_joint"], g_["h_min_joint"]) if v_h.get("face") == "joint"
                   else (g_["hu_min"], g_["yG_hauteur"], g_["h_min"]))
+    # (le harnais suit — audit du 28/11/2026, DE-04 : quand le JOINT gouverne, la ligne le dit, « · joint X »)
+    joint_ = f" · joint {s_['joint']['direction'].upper()}" if v_h.get("face") == "joint" else ""
     return (f"h<sub>min</sub>{N_}={N_}{P._n(hu, 'cm')}{N_}+{N_}{P._cm(yg)}{N_}={N_}"
-            f"{P._n(hm, 'cm')}{N_}cm ≤ h{N_}={N_}{C.nb(g_['h'])}{N_}cm")
+            f"{P._n(hm, 'cm')}{N_}cm ≤ h{N_}={N_}{C.nb(g_['h'])}{N_}cm{joint_}")
 
 
 def lignes_hauteur(etat_):
@@ -252,8 +254,10 @@ textes = [re.sub(r"<[^>]+>", "", x) for x in fx]
 chk("A_s,req = M·10⁶ / (f_yd·0,9·d) = 35 × 10⁶ / (333,3 × 0,9 × 141,4) = 825 mm² (valeurs substituées, comme à la main)",
     "As,req=M·10⁶ / (fyd·0,9·d)=35 × 10⁶ / (333,3 × 0,9 × 141,4)=825 mm²" in textes,
     [t for t in textes if t.startswith("As,req")][:2])
-chk("y_G = Σ A_s·e / Σ A_s = (785 × 4,5 + 339 × 9) / (785 + 339) = 5,9 cm (les axes de CALCUL : jeu de pose compris)",
-    any(t.startswith("yG=Σ As·e / Σ As=(785 × 4,5 + 339 × 9) / (785 + 339)") and t.endswith("5,9 cm") for t in textes),
+# (le harnais suit — audit du 28/11/2026, DE-11 : le résultat de y_G au 1/100 de cm, comme d et h_min qui le reprennent :
+#  5,86 et non 5,9 — tests/test_audit_dalle.py, DE-11)
+chk("y_G = Σ A_s·e / Σ A_s = (785 × 4,5 + 339 × 9) / (785 + 339) = 5,86 cm (les axes de CALCUL : jeu de pose compris)",
+    any(t.startswith("yG=Σ As·e / Σ As=(785 × 4,5 + 339 × 9) / (785 + 339)") and t.endswith("=5,86 cm") for t in textes),
     [t for t in textes if t.startswith("yG")])
 chk("la formule « e » de chaque couche d'inf. Y : les fils du treillis 3 + 0,5 + 1 = 4,5 cm, le renfort saisi 8 + 1 = 9,0 cm",
     "e1=c + Ø/2 + jeu=3 + 0,5 + 1=4,5 cm" in textes and "e2=posé + jeu=8 + 1=9,0 cm · position saisie" in textes,
@@ -267,9 +271,18 @@ def nombre_affiche(s_):
 
 f_ann = [f for v in ann["sections"][0]["verifications"] for f in v["formules"]]
 res_site = [re.search(r'<span class="r">([^<]+)</span>', x).group(1) for x in fx if '<span class="r">' in x]
+def precision_usage(f):
+    """Le résultat d'une formule à la précision d'usage — y_G au 1/100 de cm quand le 1/100 dit plus que le 1/10 (le
+    harnais suit — DE-11, audit du 28/11/2026 : le nombre que d et h_min reprennent)."""
+    y = f["resultat"]
+    if f["cle"] == "yG" and abs(round(y, 1) - round(y, 2)) > 1e-9:
+        return P._cm(y)
+    return P._n(y, f["unite"])
+
+
 chk("chaque résultat de formule affiché est celui du moteur (et du site pour les axes), à la précision d'usage",
-    len(res_site) == len(f_ann) and all(nombre_affiche(s_) == P._n(f["resultat"], f["unite"]) for s_, f in zip(res_site, f_ann)),
-    [(s_, f["resultat"]) for s_, f in zip(res_site, f_ann) if nombre_affiche(s_) != P._n(f["resultat"], f["unite"])][:4])
+    len(res_site) == len(f_ann) and all(nombre_affiche(s_) == precision_usage(f) for s_, f in zip(res_site, f_ann)),
+    [(s_, f["resultat"]) for s_, f in zip(res_site, f_ann) if nombre_affiche(s_) != precision_usage(f)][:4])
 
 # ------------------------------------------------------------------ 3. rouge sous 100 % quand le moteur dit non conforme
 e2 = nouveau()["etat"]      # le cas ASMAX de la parité : bande de 20 cm, h = 8 cm, Ø25/100
@@ -818,7 +831,10 @@ _aide_c, _aide_p = C.aide(P.PERIMETRE_CSP), C.aide(P.texte_perimetre(_vp["etat"]
 chk("la dalle CSP dit ce qui n'est PAS vérifié (la flèche, la fissuration), comme la prédalle : une phrase sous le résultat (après les "
     "avertissements, à la fin du corps — il n'y a plus de cadre au pied, 25/11/2026), le périmètre entier au pied de chaque fenêtre de calcul ; "
     "ni « Vérifié : » sous le résultat, ni « Streamlit »",
-    _court_c == C.aide("Non vérifiées : la flèche et la fissuration.") and P.PERIMETRE_CSP.endswith(P.NON_VERIFIEES_CSP)
+    # (le harnais suit — audit du 28/11/2026, DE-02 : la phrase de la dalle dit aussi l'espacement et les 20 % de l'EC2
+    #  9.3.1.1, que le moteur ne vérifie pas ; elle n'est plus celle de la poutre — tests/test_audit_dalle.py, DE-02)
+    _court_c == C.aide("Non vérifiés : l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), "
+                       "la flèche et la fissuration.") and P.PERIMETRE_CSP.endswith(P.NON_VERIFIEES_CSP)
     and _court_c in _vc["resultat"] and _court_p in _vp["resultat"] and "Non vérifiés : la phase provisoire" in _court_p
     and _vc["resultat"].index(_court_c) > _vc["resultat"].index('<div class="et-blocs">') and _vc["resultat"].endswith(_court_c + "</div>")
     and "pfoot" not in _vc["resultat"] + _vp["resultat"]
@@ -842,7 +858,11 @@ chk("d utile ≤ 0 au-delà de 100 % : la ligne « Inférieure X » dit « d ≤
     "d_utile_negatif" in _vdn["motifs"] and _vdn["taux"] > 1
     and _cdn.get("Inférieure X", "") == "d{0}={0}-0,5{0}cm ≤ 0 · armature hors de l'épaisseur".format(C.NBSP)
     and _rdn["resultat"].count("hors de l'épaisseur") == 1 and "incompatible avec l'épaisseur" not in _rdn["resultat"]
-    and 'class="msg' not in _rdn["resultat"], (_vdn["taux"], _cdn.get("Inférieure X"), _rdn["resultat"].count("hors de l'épaisseur")))
+    # (le harnais suit — audit du 28/11/2026, DE-01 : les fils saisis à 6,5 cm sur h = 8 entrent dans l'enrobage du dessus,
+    #  et le site le dit désormais, en messages graves ; aucun d'eux ne répète « d ≤ 0 », ce que ce contrôle garde)
+    and not [m for m in re.findall(r'<div class="msg[^"]*">(.*?)</div>', _rdn["resultat"]) if "d ≤ 0" in m or "d utile" in m]
+    and _rdn["resultat"].count('class="msg grave"') == 2,
+    (_vdn["taux"], _cdn.get("Inférieure X"), _rdn["resultat"].count("hors de l'épaisseur")))
 
 # ------------------------------------------------------------------ 14. le joint des prédalles et ses barres de couture (lot 5)
 print("\n=== 14. Le joint des prédalles : la couture dans Armatures, la ligne « Joint », la fenêtre de calcul ===")
@@ -936,7 +956,10 @@ chk("(lot 6) l'option « Couture » des Options d'une prédalle : 1 · 5 · 10 c
 sel_ = P.selecteur(ej, "inf_x-0", ("barres",))
 chk("le sélecteur de la base secondaire d'une prédalle (couture automatique) compte le JOINT : chaque candidat dit son taux au joint, "
     "et la plus petite qui tient (★) tient aussi au joint",
-    sel_.count(" · joint ") > 10 and all(c_["ok"] == (c_["etat"] == "ok") for c_ in POS.candidats_base(P._actif(ej), 0, "inf_x", ("barres",)))
+    # (le harnais suit — audit du 28/11/2026, DF-07 : un candidat « tient » si sa face tient ET s'il ne fait passer aucune
+    #  autre vérification au rouge, « degrade »)
+    sel_.count(" · joint ") > 10
+    and all(c_["ok"] == (c_["etat"] == "ok" and not c_["degrade"]) for c_ in POS.candidats_base(P._actif(ej), 0, "inf_x", ("barres",)))
     and all(c_["joint"]["etat"] == "ok" for c_ in POS.candidats_base(P._actif(ej), 0, "inf_x", ("barres",)) if c_["optimal"]))
 # le DESSIN du joint (sous les deux coupes) : MESURÉ — la barre de couture centrée sur le joint, 2 × 550 mm à l'échelle de la
 # vue (k = min(1 ; W / L), L = 2 × 550 + 2 × 200 mm de marge, W = 1 000 mm), à sa position réelle (6,5 cm du dessous) ;

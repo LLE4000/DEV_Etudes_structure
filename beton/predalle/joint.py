@@ -19,8 +19,9 @@ LES RÈGLES
   quelles) — ou ``{"d": Ø, "esp": e}``, des barres Ø/e saisies ;
 - leur position RÉELLE : sur la prédalle, h_p + Ø/2 (beton/position.py) — POSÉES SUR les renforts principaux inférieurs
   qui reposent eux-mêmes sur la prédalle (la direction secondaire sur la principale, la règle du site : leur d en est
-  plus petit, le côté sûr), h_p + Ø_principal + Ø/2 ; l'axe de calcul, ⌈réel + jeu de pose⌉ au pas d'arrondi, comme
-  toute couche ;
+  plus petit, le côté sûr), h_p + Ø_principal + Ø/2 — ou SUR la base principale quand elle sort d'une peau très mince
+  (audit du 28/11/2026, DE-12 : c + Ø_principal + Ø/2) ; le plus haut des appuis porte ; l'axe de calcul, ⌈réel + jeu
+  de pose⌉ au pas d'arrondi, comme toute couche ;
 - au joint, la face inférieure secondaire = la couture + les renforts secondaires (à leur position) ; un y_G IMPOSÉ à
   la face décrit la pleine prédalle : au joint, y_G est calculé ;
 - la HAUTEUR : le joint est une famille de plus de h_min = h_u,min(M) + y_G ; la plus exigeante est retenue (la ligne
@@ -197,13 +198,15 @@ def joints(p: dict, figee: dict, r: dict, formule_axe) -> None:
         geo = sj["faces"][f]
         c0 = geo["couches"][0]
         c0.update(auto=True, pose="sur_predalle", couture=True, reel_auto=c0["e_reel"], e_auto=c0["e"],
-                  detail=P.detail(t, p["jeu_premier_lit"], p["arrondi"]), sur=len(t) > 2)
+                  detail=P.detail(t, p["jeu_premier_lit"], p["arrondi"]), sur=appui_couture(t) != "predalle",
+                  pose_sur=appui_couture(t))
         # les renforts : les mêmes couches, aux mêmes positions qu'en pleine prédalle — leur lecture par le moteur prédalle
         for x, x_p in zip(geo["couches"][1:], s["faces"][f]["couches"][1:]):
             x.update({k: x_p[k] for k in ("auto", "reel_auto", "e_auto", "pose", "detail") if k in x_p})
         lg = longueur(c0["d"], p["beton"], p["fyk"], p.get("pas_couture", PAS_LONGUEUR))
         vf = next(v for v in sj["verifications"] if v["cle"] == f)
-        axes = [dict(formule_axe(x, j), couture=j == 0) for j, x in enumerate(geo["couches"])]
+        axes = [dict(formule_axe(x, j), couture=j == 0, **({"pose_sur": c0["pose_sur"]} if j == 0 else {}))
+                for j, x in enumerate(geo["couches"])]
         v = dict(vf, cle=CLE, titre=titre(sec), formules=axes + vf["formules"] + formules_longueur(c0["d"], lg), face="inf",
                  direction=sec, principale=False, joint=True)
         s["joint"] = {"face": f, "direction": sec, "auto": s_p.get("couture") is None, "couture": c0, "geometrie": geo,
@@ -242,21 +245,64 @@ def termes_pose(principales: list, h_pre: float, d: float, pr: str) -> list:
     """La position réelle de la couture en termes : [(« h_p », h_p), (« Ø/2 », Ø/20)] sur la prédalle ; posée sur le
     renfort principal inférieur le plus épais de ceux qui reposent sur la prédalle (son dessous à h_p, ``TOL`` près), [(«
     h_p », h_p), (« Ø_Y », Ø_r/10), (« Ø/2 », Ø/20)]. ``principales`` : les couches de la face inférieure principale (le
-    calcul de pleine prédalle : positions réelles, Ø) ; la base, dans la peau, n'en est pas."""
+    calcul de pleine prédalle : positions réelles, Ø, ``detail``) ; la base est dans la peau — sauf quand elle en SORT
+    (une peau très mince : audit du 28/11/2026, DE-12) : la couture, qui la croise, repose alors sur elle, plus haut que la
+    peau, et ses termes sont ceux du dessus de la base (``_dessus_base``) suivis de Ø/2 — le plus haut des appuis porte."""
     sur = [x["d"] for k, x in enumerate(principales) if k and abs(x["e_reel"] - x["d"] / 20.0 - float(h_pre)) <= TOL]
+    base = _dessus_base(principales[0], h_pre, pr) if principales else None
+    if base is not None and base[0] > float(h_pre) + (max(sur) / 10.0 if sur else 0.0) + TOL:
+        return base[1] + [("Ø/2", float(d) / 20.0)]
     if not sur:
         return [("h_p", float(h_pre)), ("Ø/2", float(d) / 20.0)]
     return [("h_p", float(h_pre)), (f"Ø_{pr.upper()}", max(sur) / 10.0), ("Ø/2", float(d) / 20.0)]
+
+
+def _dessus_base(b: dict, h_pre: float, pr: str):
+    """(dessus, termes) de la BASE principale inférieure quand ses barres (ou ses fils) SORTENT de la peau — son dessus
+    e + Ø/2 au-dessus de h_p, ``TOL`` près —, sinon None. Les termes sont ceux de sa position (``detail`` : « c » + « Ø/2 »
+    pour une base automatique, « posé » pour une base saisie), son demi-Ø devenu son Ø entier (« c + Ø_Y ») — l'écriture
+    de dalle_positions.termes pour une couche posée sur une autre."""
+    haut = float(b["e_reel"]) + float(b["d"]) / 20.0
+    if haut <= float(h_pre) + TOL:
+        return None
+    sous = [(t["symbole"], float(t["valeur"])) for t in b["detail"]["termes"]]
+    q = pr.upper()
+    termes = sous[:-1] + [(f"Ø_{q}", float(b["d"]) / 10.0)] if sous[-1][0] == "Ø/2" else sous + [(f"Ø_{q}/2", float(b["d"]) / 20.0)]
+    return haut, termes
+
+
+def appui_couture(termes: list) -> str:
+    """Sur quoi la couture repose, lu dans ses termes (``termes_pose``) : « predalle » (h_p + Ø/2), « renfort » (un renfort
+    principal posé sur la prédalle) ou « base » (la base principale, qui sort de la peau)."""
+    if termes[0][0] != "h_p":
+        return "base"
+    return "renfort" if len(termes) > 2 else "predalle"
 
 
 def _fr(x: float, nd: int = 1) -> str:
     return f"{x:.{nd}f}".replace(".", ",")
 
 
+ECART_LIBRE_MAX = 50.0       # mm : EN 1992-1-1 §8.7.2(3), « 4 Ø ou 50 mm » — l'avertissement prend le plus petit des deux
+
+
+def ecart_libre(s: dict) -> tuple:
+    """(distance libre, seuil), en mm, entre les barres de couture et la base secondaire qu'elles recouvrent (la face
+    inférieure secondaire de la PLEINE prédalle, dans la peau) : le dessous de la couture moins le dessus de la base, aux
+    positions réelles ; le seuil min(4 Ø ; 50 mm), Ø celui de la couture (audit du 28/11/2026, DF-09)."""
+    j = s["joint"]
+    c0, b = j["couture"], s["faces"][j["face"]]["couches"][0]
+    a = 10.0 * ((float(c0["e_reel"]) - float(c0["d"]) / 20.0) - (float(b["e_reel"]) + float(b["d"]) / 20.0))
+    return a, min(4.0 * float(c0["d"]), ECART_LIBRE_MAX)
+
+
 def _avertissements(p: dict, r: dict) -> list:
     """Ce que le joint ajoute : la couture hors de l'épaisseur (d ≤ 0), une barre de gros diamètre (§8.8 : le
-    recouvrement n'y est pas admis sans précaution). (Un renfort principal posé sur la prédalle ne la croise pas : elle
-    est posée sur lui — ``termes_pose``.)"""
+    recouvrement n'y est pas admis sans précaution), et (DF-09, audit du 28/11/2026) une couture ÉCARTÉE de la base
+    qu'elle recouvre de plus de 4 Ø ou 50 mm (§8.7.2(3) : le recouvrement s'allonge alors ; la longueur l₀ du §8.7.3 ne le
+    fait pas — sa lecture et son application à un écart vertical sont à trancher par le bureau : l'avertissement le dit,
+    aucun chiffre ne change). (Un renfort principal posé sur la prédalle ne la croise pas : elle est posée sur lui —
+    ``termes_pose``.)"""
     out = []
     for i, s in enumerate(r["sections"]):
         j = s["joint"]
@@ -268,4 +314,12 @@ def _avertissements(p: dict, r: dict) -> list:
                                    f"{_fr(c0['e_reel'])} cm, sont hors de l'épaisseur (d utile ≤ 0)."})
         for a in j["longueur"]["avertissements"]:
             out.append({"code": f"joint_{a['code']}", "section": i, "message": f"{s['titre']} · barres de couture : {a['message']}"})
+        ecart, seuil = ecart_libre(s)
+        j["ecart_libre"], j["seuil_ecart"] = ecart, seuil
+        if ecart > seuil + 1e-9:
+            out.append({"code": "joint_recouvrement_ecarte", "section": i, "ecart": ecart, "seuil": seuil,
+                        "message": f"{s['titre']} · barres de couture : {_fr(ecart, 0)} mm de distance libre entre elles et la "
+                                   f"base {j['direction'].upper()} qu'elles recouvrent, plus de 4 Ø = {_fr(4.0 * c0['d'], 0)} mm "
+                                   f"ou 50 mm — l'EN 1992-1-1 §8.7.2(3) allonge alors le recouvrement ; la longueur affichée "
+                                   f"(l₀ = {_fr(j['longueur']['l0'], 0)} mm, §8.7.3) ne le fait pas : à vérifier."})
     return out

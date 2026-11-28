@@ -451,7 +451,10 @@ coupe, et rien ne le disait. Ce qui est REMPLACÉ dans la règle ci-dessus (et a
   change ; renfort treillis : par son fil ; jeu premier lit : il entre une fois, par la principale. **Ce que la règle ne
   dit pas** : une couche principale SAISIE dont le dessous tombe dans l'épaisseur de la nappe secondaire (au-dessus du
   lit, sous le dessus de la secondaire) n'est pas du lit et rien ne le signale — l'axe saisi est celui qu'on a voulu ;
-  un avertissement serait possible (à trancher).
+  un avertissement serait possible (à trancher). *Tranché par l'audit du 28/11/2026 (DE-01) : l'avertissement
+  « couches_croisees » le dit, comme une couche saisie dans l'enrobage (« couche_dans_enrobage ») et un y_G imposé hors
+  de ses couches (« yG_hors_couches ») — `dalle_positions.avertissements_positions`, écran et note PDF ; la saisie reste
+  libre (la refuser est laissé au bureau : `docs/beton/DALLE_MOTEUR.md` § 9).*
 - **Prédalle, faces INFÉRIEURES** (vérifié et mesuré) : la base principale est dans la peau, la base secondaire ET les
   renforts principaux sur la prédalle à h_p + ⌈Ø/2⌉ — un renfort principal y croise la base secondaire au même niveau.
   Le moteur le DIT déjà (« croisement_sur_predalle » : « Saisir son axe pour en tenir compte ») et la question 11 de
@@ -884,7 +887,8 @@ couche ne traverse ni une autre couche ni l'enrobage.
 - **Les refus** (un message en mots, la dalle intacte) : un pas qui ferait traverser une autre couche — deux directions
   plus proches, d'axe à axe, que la demi-somme de leurs Ø RÉELS (le critère du moteur des prédalles) — ou l'enrobage (c
   depuis chaque parement) ; seul un conflit NOUVEAU est refusé (`conflits` avant et après : un axe saisi au travers, déjà
-  là et que l'avertissement du moteur dit, ne bloque pas les autres couches) ; les fils secondaires d'un treillis
+  là et que l'avertissement du site dit — `avertissements_positions`, depuis l'audit du 28/11/2026 ; avant, seul le
+  croisement des deux bases d'une face était dit —, ne bloque pas les autres couches) ; les fils secondaires d'un treillis
   unique ne se déplacent pas seuls (soudés : le treillis se déplace par ses fils principaux — ils n'ont pas de flèches).
   Exemple : le renfort 3 Ø12 posé sur un treillis 10/10/100/100 (6,0) ne descend pas à 5,5 : « Impossible de descendre le
   renfort Y de 0,5 cm : la couche croiserait les fils X du treillis (axe à 4,5 cm de son parement). »

@@ -471,9 +471,16 @@ OBS = {
     "Prédalle · neuve sollicitée": ["Non vérifiés : la phase provisoire"],
     "Prédalle · peau de 4 cm, base Ø16 qui en sort": ["sort de la peau de 4,0 cm", "Non vérifiés"],
     "Prédalle · couches croisées sur la prédalle (renforts X et Y)": ["à des niveaux trop proches pour se croiser", "Non vérifiés"],
-    "CSP · enrobage nul (lu 3 cm) et jeu premier lit 0,5": ["Enrobage nul : comme l'écran Streamlit, le calcul pose les couches avec un enrobage de 3 cm."],
+    # (le harnais suit — audit du 28/11/2026, DE-07 : la phrase ne parle plus de l'écran Streamlit, que l'utilisateur du site
+    #  ne connaît pas)
+    "CSP · enrobage nul (lu 3 cm) et jeu premier lit 0,5": ["Enrobage nul : le calcul pose les couches avec un enrobage de 3 cm."],
     "CSP · nappes X et Y au même niveau (axe saisi)": ["les armatures X et Y inférieures sont posées au même niveau",
                                                        "Rendre la position saisie à l'automatique"],
+    # (le harnais suit — audit du 28/11/2026, DE-01 : une géométrie saisie que l'écran calculait sans un mot est dite, à
+    #  l'écran et dans la note — un y_G imposé hors de ses couches, des fils saisis au-delà de h dans l'enrobage du dessus)
+    "CSP · axe saisi et centre de gravité imposé": ["y_G imposé à 4,2 cm, hors de ses couches", "est surestimé"],
+    "CSP · d utile ≤ 0 (axe saisi au-delà de h)": ["entre dans l'enrobage de la face opposée"],
+    "CSP · d utile ≤ 0 au-delà de 100 % (moment sur la face)": ["entre dans l'enrobage de la face opposée"],
 }
 faux = []
 for nom, attendus in OBS.items():

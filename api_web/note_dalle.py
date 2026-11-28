@@ -352,6 +352,25 @@ def joindre(v_pdf: Dict, rs: Dict, R: Dict) -> None:
     v_pdf["verdicts"] = list(v_pdf["verdicts"]) + verdicts
 
 
+def hauteur_joint(sec: Dict, rs: Dict) -> None:
+    """(DF-08 et DE-04, audit du 28/11/2026) Quand le JOINT gouverne la hauteur — la ligne « Hauteur » de l'écran prend sa
+    famille, ``face`` « joint » —, le verdict du bloc 1 « Vérification de la hauteur » dit la hauteur minimale AU JOINT et
+    renvoie au bloc qui la calcule (celui de l'armature inférieure secondaire, ``joindre``) : sa couleur suit celle de la
+    ligne de l'écran. Ses formules restent celles de la PLEINE prédalle (le générateur ; ``ecarts`` les compare) ; aucun
+    chiffre ne change."""
+    from ndc_pdf import data as ND
+    hv = next(x for x in rs["verifications"] if x["cle"] == "hauteur")
+    if hv.get("face") != "joint":
+        return
+    g = rs["grandeurs"]
+    ok = g["etat_hauteur_joint"] == MO.OK
+    # (les mots du verdict du joint, ``joindre`` — COURT : une ligne, comme celui qu'il remplace ; MESURÉ le 28/11/2026,
+    #  « … au joint X : 21,0 cm (bloc 3) » passait sur deux lignes et la planche de l'exemple du lot 5 sur deux pages)
+    sec["verifs"][0]["verdicts"] = [dict(etat="ok" if ok else "ko", texte=ND._unites_insecables(
+        f"Épaisseur de la dalle : {ND.fn(g['h'], 0)} cm {'≥' if ok else '<'} hauteur minimale au joint : "
+        f"{ND.fn(g['h_min_joint'], 1)} cm"))]
+
+
 class _Blocs(list):
     """Les blocs de données d'une planche (``sec["blocs"]`` : DIMENSIONS, MATÉRIAUX, SOLLICITATIONS), qui portent en
     plus les OBSERVATIONS de l'écran à écrire dessous (``observations``) — et, après une construction, la place qui leur
@@ -464,6 +483,7 @@ def sections(etat: Dict) -> List[Dict]:
             # (une prédalle : le JOINT, lot 5 — dans le bloc de l'armature inférieure secondaire, la direction secondaire
             #  vérifiée deux fois : en pleine prédalle, puis au joint ; la planche garde ses deux colonnes)
             joindre(sec["verifs"][2], rs, pl["R"])
+            hauteur_joint(sec, rs)
         sec["blocs"] = _Blocs(sec["blocs"])
         if pl["observations"]:
             sec["blocs"].observations = list(pl["observations"])

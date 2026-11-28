@@ -438,10 +438,12 @@ def _verif_hauteur_dalle(R):
     txt = (f"Épaisseur de la dalle : {fn(R['h'], 0)} cm "
            f"{'≥' if ok else '<'} hauteur minimale de la dalle : "
            f"{fn(R['h_min_dalle'], 1)} cm")
+    # (audit du 28/11/2026, DF-10 : « / 10 » — la racine donne des mm, b étant en mm ; le résultat est écrit en cm, comme
+    #  l'écran « √(M·10⁶ / (α_b·b·μ)) / 10 »)
     items = [
         ("f", "Hauteur utile minimale",
          rf"h_{{u,min}} = \sqrt{{\frac{{{sci(R['M_max'] * 1e6)}}}"
-         rf"{{{fn(R['alpha_b'], 2)} \cdot {fn(R['b'] * 10, 0)} \cdot {fn(R['mu'], 4)}}}}}"
+         rf"{{{fn(R['alpha_b'], 2)} \cdot {fn(R['b'] * 10, 0)} \cdot {fn(R['mu'], 4)}}}}} / 10"
          rf" = \res{{{fn(R['hmin'], 1)} \u{{cm}}}}"),
         ("f", "Hauteur minimale de la dalle",
          rf"h_{{u,min}} + d_{{1}} = {fn(R['hmin'], 1)} + {fn(R['e_cdg_gov'], 1)}"

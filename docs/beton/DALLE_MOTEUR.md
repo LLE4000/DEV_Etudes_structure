@@ -216,7 +216,9 @@ principale : **chacune fait rougir au moins une note**.
 - l'écran ne vérifie **ni l'espacement maximal des barres** (EC2 §9.3.1.1(3) : 3h ≤ 400 mm en principale, 3,5h ≤ 450 mm
   en secondaire) **ni la section minimale de la direction secondaire** (20 % de la principale, §9.3.1.1(2)) : la
   direction principale n'entre dans aucune formule. Le moteur reproduit l'écran ; ces deux contrôles sont à décider
-  par le bureau (ils seraient du calcul NOUVEAU, à valider).
+  par le bureau (ils seraient du calcul NOUVEAU, à valider). *Audit du 28/11/2026 (DE-02) : le site le DIT désormais —
+  sous le résultat, dans les fenêtres de calcul et dans la note PDF (« Non vérifiés : l'espacement des barres et
+  l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. ») ; le choix reste au bureau (§ 9).*
 
 ## 7 · Défauts constatés dans l'écran Streamlit (non corrigés : le moteur reproduit, le site les dit)
 
@@ -282,3 +284,82 @@ d'arrondi du site qui ne change jamais de bande de couleur (`C.pct`).
 
 **Non couvert, écrit ici :** les unités d'affichage de l'écran (cm / mm, mm² / cm² : partielles dans l'écran lui-même,
 défaut 5) — le site écrit toujours cm et mm², comme la note PDF ; la note PDF (bouton grisé).
+
+
+## 9 · Audit du 28/11/2026 — ce qui a changé, pourquoi, l'effet mesuré
+
+Un audit indépendant du module (formules et essais), chaque constat revu par un vérificateur adverse. Les corrections
+sont MINIMALES et chacune a son contrôle dans `tests/test_audit_dalle.py` (l'ancien et le nouveau résultat dans
+l'intitulé ; chacun rougit quand on retire sa correction — essayé constat par constat). **Aucun chiffre du moteur des
+dalles ne change** ; deux chiffres du JOINT d'une prédalle changent dans un cas déjà averti (DE-12). Les défauts non
+conservatifs d'abord.
+
+| Constat | Ce qui a changé | Effet mesuré (avant → après) |
+|---|---|---|
+| **DE-01** (non conservatif, majeur) | `api_web/dalle_positions.avertissements_positions`, appelé par `annoter` : une couche dont le bord entre dans l'enrobage (`couche_dans_enrobage`, grave), deux couches de directions différentes qui se traversent (`couches_croisees`, sauf les paires que le moteur dit déjà : `nappes_confondues`, `croisement_sur_predalle`), un y_G imposé hors des axes de calcul de sa face (`yG_hors_couches`, grave quand il est au-dessous). Écran et note PDF, une source (`r["avertissements"]`). | Note neuve, M_y,inf = 30, fils Y saisis à 1 cm (c = 3) : d = 18,0 au lieu de 15,5 cm, A_s,req = 556 au lieu de 645 mm² (− 14 %), « Conforme » **sans un mot** → le même calcul et l'avertissement grave « le bord de ses fils (0,5 cm) entre dans l'enrobage (c = 3 cm ; au moins c + ½ Ø = 3,5 cm d'axe) — le d de la face est surestimé ». y_G imposé à 2 cm : − 14 % sans un mot → « y_G imposé à 2 cm, hors de ses couches … surestimé ». Renfort Y saisi au niveau des fils X : « … se traversent ». |
+| **DF-09** (non conservatif, mineur) | `beton/predalle/joint.ecart_libre` et l'avertissement `joint_recouvrement_ecarte` : la distance libre verticale entre la couture et la base qu'elle recouvre, au-delà de min(4 Ø ; 50 mm). La longueur ne change pas (la lecture de §8.7.2(3) est au bureau, ci-dessous). | Prédalle 25 / 12, treillis 8/8/150/150 : 74 mm > 32 mm, l₀ = 428,9 mm (2 × 45 cm) **sans un mot** → l'avertissement « … §8.7.2(3) allonge alors le recouvrement ; la longueur affichée … ne le fait pas : à vérifier ». Peau de 6 cm : 10 mm, rien. |
+| **DE-12** (non conservatif, mineur) | `joint.termes_pose` : quand la base principale sort de la peau, la couture repose SUR elle (le plus haut des appuis porte) ; `couture["pose_sur"]` et l'écran le disent. | Prédalle 20 / 3, treillis 10/10/100/100, couture Ø8/100, M_x,inf = 22,5 : couture 3,4 → 4,4 cm, axe 4,5 → 5,5, d 15,5 → 14,5 cm, A_s,req 483,9 → 517,2 mm², 96 % conforme → **103 % non conforme**. Peau de 3 à 6 cm : d au joint n'est plus jamais plus grand qu'en pleine prédalle (avant : 15,5 > 14,5 à h_p = 3). |
+| **DE-02** (majeur) et **DF-06** | Le périmètre de la dalle n'est plus la phrase de la poutre (`api_web/dalle.NON_VERIFIEES_CSP`, `dalle_predalle.NON_VERIFIEES_DALLE`, `TAU_NOTE`) : il dit l'espacement des barres et l'armature secondaire minimale (EC2 9.3.1.1) non vérifiés, et que τ ≤ τ_adm,I est le seuil de la méthode du bureau aux efforts de service, pas le V_Rd,c. Le « Vérifié » de la prédalle est resserré : la note PDF garde ses observations sous la coupe (mesuré : au-delà d'environ 450 caractères, deux prédalles d'essai les renvoyaient en fin de planche, sur une seconde page). | « Non vérifiées : la flèche et la fissuration. » → « Non vérifiés : l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. » (dalle 20 cm, Ø16/500 — 500 > 400 mm —, « Conforme »). |
+| **DF-03** | L'option γs : « γs acier ELS », aide « Coefficient acier ELS de la méthode du bureau … Ce n'est pas le γs = 1,15 de l'EC2 : les moments saisis sont de service » (le mot de la note PDF) ; bornes inchangées. | γs = 1,15 saisi : A_s,req 494,6 au lieu de 645,2 mm² (− 23 %) — le libellé « coefficient partiel » y invitait. |
+| **DF-07** | `POS.candidats_base` : un candidat qui fait passer une AUTRE vérification de conforme à non conforme ne tient pas (`degrade`) ; l'étoile ne va jamais à lui ; sa ligne est rouge et dit « rend non conforme : inf. X ». | Dalle 20 cm, Ø10/100 en Y, Ø10/150 en X, M_x,inf = 22, M_y,inf = 20 : ★ Ø12/250 (posée : inf. X 100,04 %, section non conforme) → ★ Ø8/100, section conforme. |
+| **DF-08**, **DE-04** | Note PDF (`note_dalle.hauteur_joint`) : quand le joint gouverne la hauteur, le verdict du bloc 1 dit la hauteur minimale AU JOINT (les mots du verdict du joint, sur une ligne : plus long, il passait sur deux lignes et la planche de l'exemple du lot 5 sur deux pages) ; à l'écran, la ligne Hauteur finit par « · joint X ». | Prédalle 14 / 6, M_x,inf = 12,5 : bloc 1 vert « 14 cm ≥ … 13,0 cm » → rouge « 14 cm < hauteur minimale au joint : 15,0 cm », comme l'écran (107 %). |
+| **DE-05** | `ndc_pdf/section._bande_dalle` : un libellé de d₁ plus long que son segment s'écrit à DROITE de la ligne de cote (`_libelle_v_droite`), après la cote h. | « d₁ = 4,5 cm » recouvrait « d = 15,5 cm » (pdftotext : « … cmd = 15,5 cm ») → aucune boîte de d₁ ne chevauche une boîte de d (h = 12 à 45 cm, dalle et prédalle). |
+| **DE-07** | Les refus disent « (bornes du module) » et « un nombre entier de cm » ; plus de phrase sur l'écran Streamlit ; « Enrobage nul : le calcul pose les couches avec un enrobage de 3 cm. » (écran et note) ; « 1 renfort … le retirerait ». | Textes seulement. |
+| **DE-09** | La copie d'une dalle coupe son nom pour que « (copie) » tienne dans 60 caractères. | 58 « D » : 66 caractères puis l'avis « coupé à 60 à l'ouverture » → 60, sans avis. |
+| **DF-10** | `ndc_pdf/data._verif_hauteur_dalle` : « √(…) / 10 = 11,6 cm ». | La racine donne des mm (116,4) ; le résultat est en cm. |
+| **DE-10** | `dalle.deux_membres` : deux membres qui s'écriraient pareil autour de « > » prennent une décimale de plus, puis deux ; égaux encore, « ≈ » (le taux porte le verdict). | « 785 > 785 » → « 785,43 > 785,40 » ; « 20,0 cm > h = 20 cm » → « ≈ » ; « τ = 0,56 > 0,56 » → « ≈ ». |
+| **DE-11** | La formule y_G écrit son résultat au 1/100, comme d et h_min. | « y_G = … = 5,6 cm » puis « d = 20 − 5,56 » → « 5,56 » partout. |
+
+**Non corrigé : DE-08** (« ValueError : » dans un refus) — la correction est dans le routeur COMMUN à tous les modules
+(`api_web/routeur.traiter`) : elle change les attentes de cinq suites et trois photos d'autres modules (bois, SAF,
+fondation de grue), que d'autres corrections touchent en même temps. À faire une fois, après la fusion : `str(e)` seul
+pour une `ValueError`, la classe dans un champ à part.
+
+### Audit du 28/11/2026 — choix à trancher par le bureau
+
+Ces constats sont confirmés, mais les corriger demande une méthode, une lecture de norme ou un paramètre que seul le
+bureau fixe : ils ne sont PAS codés. Chacun avec son effet mesuré (moteur du 28/11/2026) et la décision à prendre.
+
+1. **DF-01 — l'effort tranchant (non conservatif, majeur).** La méthode du bureau vérifie τ = V·10³/(0,75·b·h) ≤
+   0,016·f_ck,cube/1,05 avec V de SERVICE, sur h, sans effet d'échelle ni ρl. C30/37, treillis 10/10/100/100,
+   M_y,inf = 10 : le site rend 94,6 % pour h 20 / V 80, h 30 / V 120 et h 50 / V 200 ; l'EC2 6.2.2 (valeurs recommandées,
+   de mémoire) donne V_Rd,c = 92,2 / 126,6 / 187,1 kN, soit 1,35·V/V_Rd,c = 117 / 128 / 144 % (et V seul déjà 107 % à
+   h = 50). **À décider** : garder la méthode (le périmètre le dit désormais, DF-06), ou ajouter une vérification
+   V_Ed ≤ V_Rd,c (γ_F déclaré, ANB à relire), ou au moins travailler sur d comme le classeur des grues.
+2. **DF-02 — la flexion à l'ELS contre l'ELU de l'EC2 (non conservatif, mineur).** A_s = M_ser/(f_yk/1,5·0,9·d) : pile à
+   la limite h_u,min (M_y,inf = 53,21 sur 20 cm, A_s,req = 1 144 mm²), l'ELU de l'EC2 demande 1 230 mm² pour
+   r = M_ELU/M_ELS = 1,40 (rapport 0,93), 1 330 pour r = 1,50 (0,86), avec α_cc = 0,85 ; à 20 % de la limite, la méthode
+   donne plus que l'ELU (1,02 à 1,05). **À décider** : garder la méthode (question 6, α_cc et γs), écrire son domaine de
+   validité, ou ajouter un contrôle ELU quand M_Ed est saisi.
+3. **DF-05 — l'EC2 9.3.1.1(2) et (3) (non conservatif, mineur ; question 11).** Ni les 20 % de la direction secondaire ni
+   l'espacement maximal ne sont vérifiés. h = 25, Ø16/100 en Y (2 010,6 mm²/m), Ø10/200 en X (392,7 = 19,5 %),
+   M_y,inf = 60 : « Conforme ». h = 10, c = 2, Ø8/250 : l'étoile peut proposer 250 mm > 2h = 200 mm (zone de moment
+   maximal). Le site le DIT désormais (DE-02). **À décider** : la lecture des 20 % (armature posée ou requise), les
+   valeurs de s_max,slabs de l'ANB, avertissement ou état « non conforme », et le filtre de l'étoile.
+4. **DF-04 — μ de la table du bureau (mineur).** Les μ de `beton_classes.json` sont ½k(1 − k/3) avec k pour σs = 0,6·f_yk
+   (C30/37 B500 : 0,1708 ≈ 0,1709), alors que l'acier est dimensionné à f_yk/1,5 : avec σs = 333,3, μ = 0,1616 et
+   h_u,min serait 2,8 % plus grand (11,64 → 11,97 cm pour M = 30). Déjà écrit dans `FONDATIONS_GRUE_ETUDE.md` § 4.
+   **À décider** : garder la table (et l'écrire ici), ou la recalculer (octets publiés, regel, RV3).
+5. **DE-06 — d ≤ 0 sur une face, A_s,min absurde sur l'opposée (mineur).** Fils Y saisis à 25 cm sur h = 20 : d = − 6 cm,
+   A_s,req pris sur d = 0,1 cm (100 000 mm²), la face supérieure Y demande 0,25 × 100 000 = 25 000 mm² et s'affiche
+   « > 999 % ». La dalle est déjà non conforme (rien de non conservatif) ; c'est la parité Streamlit. **À décider** :
+   l'affichage seul (« A_s,min fictif : la face opposée est hors de l'épaisseur »), le moteur restant tel quel.
+6. **DE-13 — des couches très écartées au même bras de levier (mineur, à confirmer).** h = 30, M_y,inf = 65, un renfort
+   3 Ø12 monté à 24 cm (5 cm du dessus, dans la zone comprimée) : y_G = 10,68, d = 19,32, A_s,req = 1 122 ≤ 1 125 mm²,
+   « Conforme » ; à l'ELS élastique, le renfort est comprimé et la base travaille à environ 357 N/mm² > 333. **À
+   décider** : un avertissement (couche au-delà de h/2, ou écart > 0,1·h), une borne aux flèches ▲, ou une méthode qui
+   pondère chaque couche.
+
+Et ce que les corrections laissent au bureau :
+
+- **DE-01** : REFUSER à la saisie une position dont le bord entre dans l'enrobage (comme les flèches ▲▼) plutôt que
+  l'avertir — le site avertit seulement (la saisie reste libre).
+- **DE-03** : la gravité de « superieure_dans_predalle » (grave aujourd'hui, comme les deux avertissements de la peau).
+- **DF-09** : la lecture de §8.7.2(3) — seuil min ou max(4 Ø ; 50 mm), allongement de l'excédent ou de la distance
+  entière, et son application à un écart vertical au travers d'une reprise (EN 13747) — avant d'allonger l₀
+  (h_p = 12, Ø8 : 45 cm → 50 ou 55 cm de chaque côté selon la lecture).
+- **DF-03** : une borne basse de γs à 1,25 (σs ≤ 0,8·f_yk) ou un avertissement sous 1,5 — les bornes 1 à 2 sont celles
+  de l'écran d'origine (les tests de parité jouent 1,0 et 1,15).
+
+**Incertains** : aucun. **Réfutés** : DE-14 (un emoji dans un nom imprimé avec un autre glyphe) — écarté : l'image de la
+page montre le bon glyphe ; seul le calque de texte (copier-coller) le perd, un défaut du kit, pas du module.
