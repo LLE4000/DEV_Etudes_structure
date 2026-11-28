@@ -248,7 +248,11 @@ def comparaison(M, v: Dict, s: Dict) -> str:
     if M._sous_limite_non_conforme(v) or v["cle"] not in (*M.EN.FACES, "joint") or "d_utile_negatif" in v["motifs"]:
         return M._verdict(v, s)
     motif = f" · {M._motifs(v)}" if v["motifs"] and v["taux"] <= 1 else ""
-    return E.comparaison_acier(M._n(v['valeur'], 'mm²'), M._n(v['limite'], 'mm²'), v["taux"] > 1, motif)
+    # (DE-10, audit du 28/11/2026 : jamais « 785 > 785 » — M.deux_membres écrit une décimale de plus quand il le faut, ou
+    #  « ≈ » ; les mots restent ceux de la poutre, E.comparaison_acier)
+    a, b, signe = M.deux_membres(v["valeur"], v["limite"], "mm²", v["taux"] > 1)
+    out = E.comparaison_acier(a, b, v["taux"] > 1, motif)
+    return out.replace("&gt;", "≈", 1) if signe == "≈" else out
 
 
 def piece_courte(v: Dict, s: Dict) -> str:

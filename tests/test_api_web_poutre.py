@@ -634,9 +634,12 @@ chk("lot 4 · résultat : les mots des dalles — « Armature inférieure », «
 # (le harnais SUIT, audit du 28/11/2026, PF-14 : la phrase de la poutre nomme aussi la torsion, les ancrages et l'arrêt des
 #  barres — P.NON_VERIFIEES_POUTRE, celle de la note PDF ; la dalle garde la sienne, E.NON_VERIFIEES_FLEXION)
 chk("lot 4 · résultat : AUCUN bouton d'armature (data-pk) ; les barres posées s'y nomment en texte ; « Non vérifiées : la "
-    "flèche, la fissuration, la torsion… » sous les blocs (P.NON_VERIFIEES_POUTRE ; la dalle garde la sienne)",
+    "flèche, la fissuration, la torsion… » sous les blocs (P.NON_VERIFIEES_POUTRE) ; la dalle coulée en place a la sienne "
+    "(elle dit en plus l'espacement et les 20 % de l'EC2 9.3.1.1, audit du 28/11/2026)",
     "data-pk" not in res4 and res4.count('<span class="prof"><span>2Ø16</span></span>') == 2
-    and C.aide(P.NON_VERIFIEES_POUTRE) in res4 and D.NON_VERIFIEES_CSP is E.NON_VERIFIEES_FLEXION, re.findall(r'data-pk="[^"]+"', res4))
+    # (le harnais suit — audit du 28/11/2026 : PF-14 de la poutre et DE-02 de la dalle, fusionnés)
+    and C.aide(P.NON_VERIFIEES_POUTRE) in res4 and D.NON_VERIFIEES_CSP.endswith("la flèche et la fissuration.")
+    and E.NON_VERIFIEES_FLEXION == "Non vérifiées : la flèche et la fissuration.", re.findall(r'data-pk="[^"]+"', res4))
 # une source pour les mots : la poutre ET la dalle les tiennent de etabli_compact (changer la fonction change les deux écrans)
 vrai_cmp = E.comparaison_acier
 E.comparaison_acier = lambda *a_, **k_: "MOTS-COMMUNS"

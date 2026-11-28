@@ -272,6 +272,24 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
   la fixer pour les notes neuves (`docs/site/MODELES_DIMENSIONNEMENT.md` § 7).
 - **Les avertissements** : `joint_d_utile_negatif` (la couture hors de l'épaisseur), `joint_gros_diametre` (§8.8, repris
   des ancrages). Un renfort principal posé sur la prédalle ne « croise » pas la couture : elle est posée sur lui.
+- **Audit du 28/11/2026** (`tests/test_audit_dalle.py` ; le détail et les choix laissés au bureau :
+  `docs/beton/DALLE_MOTEUR.md` § 9) :
+  - **DE-12, la peau très mince** : quand la base principale SORT de la peau (son dessus e + Ø/2 au-dessus de h_p), la
+    couture, qui la croise, repose SUR elle — termes « c + Ø_Y + Ø/2 » (base automatique) ou « posé + Ø_Y/2 + Ø/2 »
+    (base saisie), `joint.termes_pose` ; le plus haut des appuis (peau, base, renfort principal sur la peau) porte ;
+    `couture["pose_sur"]` le nomme (« predalle », « renfort », « base ») et l'écran le dit (« sur la base principale, qui
+    sort de la peau »). Mesuré : h = 20, h_p = 3, treillis 10/10/100/100, couture Ø8/100, M_x,inf = 22,5 — avant 3,4 cm
+    (au travers des fils Y), axe 4,5, d = 15,5 cm, A_s,req = 483,9 mm², 96 %, conforme ; après 4,4 cm, axe 5,5, d = 14,5,
+    517,2 mm², 103 %, NON conforme. La peau de 6 cm (la base dedans) : rien ne change.
+  - **DF-09, la couture écartée de la base qu'elle recouvre** : `joint.ecart_libre` mesure la distance libre (verticale)
+    entre le dessous de la couture et le dessus de la base secondaire ; au-delà de min(4 Ø ; 50 mm), l'avertissement
+    `joint_recouvrement_ecarte` le dit (EN 1992-1-1 §8.7.2(3) allonge alors le recouvrement) — la longueur, elle, NE
+    CHANGE PAS : la lecture de la clause et son application à un écart vertical sont à trancher par le bureau (§ 9).
+    Mesuré : h = 25, h_p = 12, treillis 8/8/150/150 — 74 mm > 32 mm, l₀ = 428,9 mm (2 × 45 cm) ; peau de 6 cm : 10 mm.
+  - **DE-03, le coulé en place mince** (côté site, `api_web/dalle_positions.avertissements_positions`) : une couche
+    SUPÉRIEURE dont le dessous descend dans la peau (`superieure_dans_predalle`, grave) ; la couture au niveau d'une
+    couche supérieure de l'autre direction (`couture_croise_superieure`). Mesuré : h = 12, h_p = 8 — les fils X du
+    dessus ont leur dessous à 7 cm du bas, dans la peau ; la couture (8,5 cm) croise les fils Y du dessus (8,5 cm).
 - **Les contrôles** : `tests/test_predalle_joint.py` (cas calculés à la main, 8 mutations du module) ; la parité de
   `tests/test_predalle_moteur.py` compare la pleine prédalle (`pleine()`), et les formules de la longueur se recalculent
   depuis leurs seuls termes.

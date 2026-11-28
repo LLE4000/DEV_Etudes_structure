@@ -65,6 +65,9 @@ API
                                            sur la grille ; ValueError (le message) si elle traverserait une couche ou
                                            l'enrobage
     conflits(d, s) -> set                  ce qui se traverse dans la section (couches croisées, enrobage), aux Ø réels
+    avertissements_positions(r, d)         (audit du 28/11/2026) les avertissements de la géométrie : ``conflits`` dits,
+                                           un y_G imposé hors de ses couches, une armature supérieure dans la peau d'une
+                                           prédalle et la couture à son niveau — appelé par ``annoter``
     nom_couche(d, s, f, j, nappe) -> str   la couche en mots (« les fils Y du treillis », « le renfort R2 Y »)
     moteur(d), type_dalle(d), principale(d)
 
@@ -404,7 +407,140 @@ def annoter(r: Dict, d: Dict) -> Dict:
                                  + [fo for fo in v["formules"] if fo.get("cle") != "e"])
     if type_dalle(d) == "predalle":
         _peau_secondaire(r, d)
+    avertissements_positions(r, d)
     return r
+
+
+# ------------------------------------------------------------------ ce que la géométrie contredit (audit du 28/11/2026)
+def _cm(x: float) -> str:
+    """Une longueur d'un message, au 1/100 de cm sans zéro inutile : « 3,5 », « 18 », « 4,85 »."""
+    t = f"{x:.2f}".rstrip("0").rstrip(".")
+    return (t if t not in ("-0", "") else "0").replace(".", ",")
+
+
+def _dits(r: Dict, i: int) -> set:
+    """Les croisements que le MOTEUR dit déjà pour la section ``i`` : les deux bases d'une face (« nappes_confondues »),
+    des couches inférieures posées toutes deux sur la prédalle (« croisement_sur_predalle ») — en paires de couches
+    ``frozenset({(face, rang), (face, rang)})``, pour ne pas les redire."""
+    out = set()
+    for a in r["avertissements"]:
+        if a.get("section") != i:
+            continue
+        if a["code"] == "nappes_confondues":
+            out.add(frozenset({(f"{a['face']}_x", 0), (f"{a['face']}_y", 0)}))
+        elif a["code"] == "croisement_sur_predalle":
+            out |= {frozenset({("inf_x", jx), ("inf_y", jy)}) for jx, jy in a.get("paires", [])}
+    return out
+
+
+def avertissements_positions(r: Dict, d: Dict) -> None:
+    """Les avertissements de GÉOMÉTRIE que le site ajoute au résultat du moteur (en place ; audit du 28/11/2026, DE-01 et
+    DE-03) — aucun chiffre n'en change, l'écran et la note PDF les disent (une source : ``r["avertissements"]``) :
+    - « couche_dans_enrobage » (grave) : le bord d'une couche entre dans l'enrobage (``conflits``) — une position saisie
+      trop près de son parement (son d est SURESTIMÉ : 3 cm tapés au lieu de c + ½ Ø = 3,5 cm), ou trop loin, dans
+      l'enrobage de la face opposée ;
+    - « couches_croisees » : deux couches de directions différentes qui se traversent (``conflits``), sauf les paires que
+      le moteur dit déjà (``_dits``) — croisées, l'une passe sur l'autre, son d est plus petit que celui calculé ;
+    - « yG_hors_couches » : un y_G IMPOSÉ hors des axes de calcul des couches de sa face — au-dessous du plus petit (grave :
+      d = h − y_G est surestimé), au-dessus du plus grand (d sous-estimé) ;
+    - une PRÉDALLE : « superieure_dans_predalle » (grave) — une couche supérieure dont le dessous descend dans la peau (un
+      coulé en place trop mince pour la contenir) ; « couture_croise_superieure » — les barres de couture au niveau d'une
+      couche supérieure de l'autre direction.
+    Les flèches ▲▼ refusaient déjà ces positions (``deplacer``) ; une saisie au clavier les admettait sans un mot."""
+    c = _enrobage(d)
+    h = float(d["h"])
+    predalle = type_dalle(d) == "predalle"
+    h_pre = float(d.get("h_pre") or MO_P.H_PRE_SI_NUL)
+    for i, (s_d, s_r) in enumerate(zip(d.get("sections") or [], r["sections"])):
+        titre = s_r["titre"]
+        niv = {(f, j): (y, rr) for f, j, y, rr, _ in _niveaux(d, s_d)}
+        pos = positions(d, s_d)
+        dits = _dits(r, i)
+        for x in sorted(conflits(d, s_d)):
+            if x[0] == "enrobage":
+                f, j = x[1], x[2]
+                e, rr = pos[f][j], niv[(f, j)][1]
+                cd = s_d["faces"][f]["couches"][j]
+                quoi = "fils" if cd["type"] == "treillis" else "barres"
+                nom = nom_couche(d, s_d, f, j, True)
+                pres = e - rr < c - TOL_CONTACT          # dans l'enrobage de SON parement (sinon : de la face opposée)
+                if cd.get("dist") is not None:
+                    remede = ("Revenir à la position automatique (↺) ou corriger l'enrobage." if pres else
+                              "Revenir à la position automatique (↺), épaissir la dalle ou choisir une armature plus mince.")
+                elif empilee(d, s_d, f, j):
+                    remede = "Posée sur une couche saisie, elle la suit : corriger celle-ci."
+                else:
+                    remede = "Épaissir la dalle ou choisir une armature plus mince."
+                if pres:
+                    txt = (f"{titre} · {nom} : axe à {_cm(e)} cm de son parement, le bord de ses {quoi} ({_cm(e - rr)} cm) "
+                           f"entre dans l'enrobage (c = {_cm(c)} cm ; au moins c + ½ Ø = {_cm(c + rr)} cm d'axe) — le d de la "
+                           f"face est surestimé. {remede}")
+                else:
+                    txt = (f"{titre} · {nom} : le bord de ses {quoi} ({_cm(e + rr)} cm de son parement) entre dans "
+                           f"l'enrobage de la face opposée (au plus h − c = {_cm(h - c)} cm). {remede}")
+                r["avertissements"].append({"code": "couche_dans_enrobage", "section": i, "face": f, "couche": j,
+                                            "e": e, "grave": True, "message": txt})
+            else:
+                a, b = (x[1], x[2]), (x[3], x[4])
+                if frozenset({a, b}) in dits:
+                    continue
+                (y1, r1), (y2, r2) = niv[a], niv[b]
+                txt = (f"{titre} · {nom_couche(d, s_d, *a, True)} et {nom_couche(d, s_d, *b, True)} se traversent : leurs "
+                       f"axes, à {_cm(y1)} et {_cm(y2)} cm du dessous de la dalle, sont à {_cm(abs(y1 - y2))} cm l'un de "
+                       f"l'autre, moins que la demi-somme de leurs Ø ({_cm(r1 + r2)} cm). Croisées, l'une passe sur l'autre : "
+                       "son d est plus petit que celui calculé. Rendre la position saisie à l'automatique (↺), ou saisir "
+                       "celle de la couche du dessus.")
+                r["avertissements"].append({"code": "couches_croisees", "section": i, "couches": [list(a), list(b)],
+                                            "message": txt})
+        for f in FACES:
+            yG = s_d["faces"][f].get("yG")
+            if yG is None:
+                continue
+            es = [x["e"] for x in s_r["faces"][f]["couches"]]
+            lo, hi = min(es), max(es)
+            if lo - 1e-9 <= yG <= hi + 1e-9:
+                continue
+            cote, dk = f.split("_")
+            bornes = f"l'axe de calcul de sa couche : {_cm(lo)} cm" if hi - lo < 1e-9 else f"axes de calcul de {_cm(lo)} à {_cm(hi)} cm"
+            r["avertissements"].append({
+                "code": "yG_hors_couches", "section": i, "face": f, "yG": yG, "grave": yG < lo,
+                "message": f"{titre} · armature {'inférieure' if cote == 'inf' else 'supérieure'} {dk.upper()} : y_G imposé à "
+                           f"{_cm(yG)} cm, hors de ses couches ({bornes}) — d = h − y_G = {_cm(h - yG)} cm est "
+                           f"{'surestimé' if yG < lo else 'sous-estimé'}. Rendre y_G au calcul (↺)."})
+        if predalle:
+            _peau_superieure(r, d, i, s_d, s_r, niv, h, h_pre, c)
+
+
+def _peau_superieure(r: Dict, d: Dict, i: int, s_d: Dict, s_r: Dict, niv: Dict, h: float, h_pre: float, c: float) -> None:
+    """Prédalle (DE-03) : une couche SUPÉRIEURE dont le dessous descend dans la peau ; les barres de couture au niveau
+    d'une couche supérieure de l'autre direction (le coulé en place trop mince pour les deux)."""
+    titre = s_r["titre"]
+    for f in ("sup_x", "sup_y"):
+        for j, cd in enumerate(s_d["faces"][f]["couches"]):
+            y, rr = niv[(f, j)]
+            if y - rr < h_pre - 1e-9:
+                r["avertissements"].append({
+                    "code": "superieure_dans_predalle", "section": i, "face": f, "couche": j, "grave": True,
+                    "message": f"{titre} · {nom_couche(d, s_d, f, j, True)} : le dessous de ses "
+                               f"{'fils' if cd['type'] == 'treillis' else 'barres'} ({_cm(y - rr)} cm du dessous de la dalle) "
+                               f"descend dans la prédalle ({_cm(h_pre)} cm) — le coulé en place ({_cm(h - h_pre)} cm) ne la "
+                               f"contient pas avec c = {_cm(c)} cm. Épaissir la dalle, réduire la prédalle ou choisir une "
+                               "armature plus mince."})
+    j_ = s_r.get("joint")
+    if not j_:
+        return
+    c0 = j_["couture"]
+    y_c, r_c = float(c0["e_reel"]), float(c0["d"]) / 20.0
+    autre = f"sup_{principale(d)}"                     # (la couture porte la direction secondaire : elle croise la principale)
+    for j, _ in enumerate(s_d["faces"][autre]["couches"]):
+        y, rr = niv[(autre, j)]
+        if abs(y - y_c) < rr + r_c - TOL_CONTACT:
+            r["avertissements"].append({
+                "code": "couture_croise_superieure", "section": i, "face": autre, "couche": j,
+                "message": f"{titre} · joint des prédalles : les barres de couture ({_cm(y_c)} cm du dessous de la dalle) "
+                           f"croisent {nom_couche(d, s_d, autre, j, True)} ({_cm(y)} cm du dessous) au même niveau — l'une "
+                           "passe sur l'autre. Le coulé en place est trop mince pour les deux : épaissir la dalle ou réduire "
+                           "la prédalle."})
 
 
 def _peau_secondaire(r: Dict, d: Dict) -> None:
@@ -557,6 +693,10 @@ def candidats_base(d: Dict, i: int, f: str, familles: Optional[Sequence[str]] = 
     out = []
     cote, dk = f.split("_")
     soude = treillis(d, sections[i], cote)
+    # (DF-07, audit du 28/11/2026) les états d'AUJOURD'HUI de la section : la nappe secondaire étant posée sur la principale,
+    # le Ø d'un candidat de base principale déplace l'axe de la secondaire — un candidat qui fait passer une AUTRE
+    # vérification de conforme à non conforme ne « tient » pas (« degrade » la nomme ; l'étoile ne va jamais à lui)
+    actuel = {v["cle"]: v["etat"] for v in MO.verifier(pour_moteur(d))["sections"][i]["verifications"]}
     for cand in MO._liste_candidats(fams):
         if espacements is not None and cand["type"] == "barres" and cand["esp"] not in espacements:
             continue
@@ -583,6 +723,9 @@ def candidats_base(d: Dict, i: int, f: str, familles: Optional[Sequence[str]] = 
             vj = next(v for v in s["verifications"] if v["cle"] == "joint")
             c.update(joint={"taux": vj["taux"], "etat": vj["etat"]}, taux=max(c["taux"], vj["taux"]),
                      etat=MO_D.NOK if MO_D.NOK in (c["etat"], vj["etat"]) else c["etat"], ok=c["ok"] and vj["etat"] == MO_D.OK)
+        c["degrade"] = [v["cle"] for v in s["verifications"]
+                        if v["cle"] not in (f, "joint" if "joint" in c else None) and v["etat"] == MO_D.NOK and actuel.get(v["cle"]) == MO_D.OK]
+        c["ok"] = c["ok"] and not c["degrade"]
         out.append(c)
     out.sort(key=lambda x: (x["As_pm"], MO_D.FAMILLES.index(x["famille"]), x["d"]))
     optimal = next((x for x in out if x["ok"]), None)

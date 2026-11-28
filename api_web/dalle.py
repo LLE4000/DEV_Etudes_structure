@@ -36,7 +36,9 @@ Ce que le site fait de plus que les écrans Streamlit, sans changer un chiffre :
 - les nappes posées l'une sur l'autre (la direction secondaire, base et renforts, sur la principale), que les moteurs
   posent au même niveau ;
 - les avertissements des moteurs (nappes X et Y d'un axe saisi au même niveau, enrobage nul lu 3 cm, d utile ≤ 0, base
-  qui sort de la peau, couches croisées sur la prédalle) ;
+  qui sort de la peau, couches croisées sur la prédalle) et ceux de la géométrie saisie (audit du 28/11/2026 :
+  api_web/dalle_positions.avertissements_positions — une couche dans l'enrobage, deux couches qui se traversent, un y_G
+  imposé hors de ses couches, une armature supérieure dans la peau d'une prédalle) ;
 - la reprise d'un fichier de l'écran Streamlit — « dalle_ba.json » OU celui de l'écran prédalle, le type déduit du
   fichier — avec ce que l'écran y remplaçait en silence ;
 - un verdict qui, dans une dalle non conforme, nomme une vérification NON conforme (gouvernante()) ;
@@ -147,6 +149,7 @@ MOTIFS = {"hauteur_insuffisante": "hauteur insuffisante", "d_utile_negatif": "d 
           "acier_insuffisant": "acier insuffisant", "acier_excessif": "acier excessif (A<sub>s</sub> &gt; A<sub>s,max</sub>)",
           "cisaillement_excessif": "τ &gt; τ<sub>adm,I</sub> (pas d'étriers dans une dalle)"}
 LIB_FAMILLES = {"treillis": "Treillis", "barres": "Barres"}
+ENROBAGE_NUL = AP.ENROBAGE_NUL     # l'enrobage nul lu 3 cm, la phrase des deux types (DE-07, audit du 28/11/2026)
 
 
 class _Refus(ValueError):
@@ -338,7 +341,10 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
         # la dalle désignée (le menu « ⋯ » de l'arborescence ; sans rang : l'ouverte), copiée juste après elle
         i = etat["actif"] if index is None else min(max(0, int(index)), len(ds) - 1)
         d = copy.deepcopy(ds[i])
-        d["nom"] = f"{d.get('nom') or 'Dalle'} (copie)"
+        # (DE-09, audit du 28/11/2026) le nom de la copie tient dans NOM_MAX : le nom d'origine est coupé pour que
+        # « (copie) » tienne — sinon le calcul suivant le coupait, avec un avis « coupé à l'ouverture » sans objet
+        suffixe = " (copie)"
+        d["nom"] = (d.get("nom") or "Dalle")[:NOM_MAX - len(suffixe)].rstrip() + suffixe
         ds.insert(i + 1, d)
         etat["actif"] = i + 1
     elif action == "supprimer" and len(ds) > 1:
@@ -364,7 +370,7 @@ NOMBRES = {  # clé → (libellé, unité, mini, maxi, mini exclu, entier, maxi 
     "h": ("Épaisseur", "cm", EN.H_MIN, EN.H_MAX, False, True, False),
     "h_total": ("Épaisseur totale", "cm", EN.H_MIN, EN.H_MAX, False, True, False),   # (une prédalle : _epaisseur_totale)
     "enrobage": ("Enrobage", "cm", 0.0, EN.ENROBAGE_MAX, False, False, False),
-    "gamma_s": ("Coefficient acier γs", "", EN.GAMMA_S_MIN, EN.GAMMA_S_MAX, False, False, False),
+    "gamma_s": ("Coefficient acier ELS γs", "", EN.GAMMA_S_MIN, EN.GAMMA_S_MAX, False, False, False),
     "jeu_premier_lit": ("Jeu de pose", "cm", 0.0, EN.H_MAX, False, False, True),
     "esp": ("Espacement", "mm", EN.ESP_MIN, EN.ESP_MAX, False, True, False),
     "n": ("Nombre de barres", "", EN.N_MIN, EN.N_MAX, False, True, False),
@@ -374,6 +380,12 @@ NOMBRES = {  # clé → (libellé, unité, mini, maxi, mini exclu, entier, maxi 
 SOLLICITATIONS = {"Mx_inf": "M<sub>x,inf</sub>", "Mx_sup": "M<sub>x,sup</sub>", "My_inf": "M<sub>y,inf</sub>",
                   "My_sup": "M<sub>y,sup</sub>", "V": "V"}
 NOTE_ENTIERE = ("gamma_s", "jeu_premier_lit", "arrondi")
+# (DF-03, audit du 28/11/2026) γs est le « coefficient acier ELS » de la méthode du bureau — le mot de la note PDF
+# (ndc_pdf/data.py) et du moteur (beton/dalle/entree.py) — et non le coefficient PARTIEL de l'EC2 à l'ELU (1,15) : les
+# moments saisis sont de service. Les bornes (1 à 2) restent celles de l'écran d'origine (un seuil à 1,25, σs ≤ 0,8·f_yk,
+# est un choix du bureau : docs/beton/DALLE_MOTEUR.md, « Audit du 28/11/2026 »).
+AIDE_GAMMA_S = ("Coefficient acier ELS de la méthode du bureau : f_yd = f_yk / γs (1,5 par défaut). Ce n'est pas le γs = 1,15 "
+                "de l'EC2 : les moments saisis sont de service. Commun à toutes les dalles de la note.")
 # (lot 6, 14/11/2026) le PAS d'arrondi de la longueur des barres de couture : un paramètre de la NOTE, porté par chacune de
 # ses PRÉDALLES (une dalle coulée n'a pas de joint) — beton/predalle/joint.PAS_COUTURE
 PAS_COUTURE_TXT = tuple((v, f"{C.nb(v)} cm") for v in JP.PAS_COUTURE)
@@ -475,8 +487,7 @@ def _epaisseur_totale(p: Dict, valeur) -> int:
     h = _nombre("h_total", valeur)
     if p["h_pre"] > EN_P.h_pre_max(h):
         raise _Refus(f"Épaisseur totale : la prédalle de {C.nb(p['h_pre'])} cm demande au moins "
-                     f"{C.nb(p['h_pre'] + EN_P.COULE_MIN)} cm (un centimètre coulé en place) ; réduire d'abord la prédalle. "
-                     "L'écran Streamlit ramenait la prédalle sans le dire.")
+                     f"{C.nb(p['h_pre'] + EN_P.COULE_MIN)} cm (un centimètre coulé en place) ; réduire d'abord la prédalle.")
     return h
 
 
@@ -489,15 +500,16 @@ def _nombre(cle: str, valeur):
     if (x <= mini) if exclu else (x < mini):
         borne = (f"entre {C.nb(mini)} et {C.nb(maxi)}{unite}" if maxi is not None and not site
                  else (f"plus de {C.nb(mini)}{unite}" if exclu else f"au moins {C.nb(mini)}{unite}"))
-        raise _Refus(f"{nom} : {borne} (bornes de l'écran Streamlit), pas {saisi(x)}{unite}")
+        raise _Refus(f"{nom} : {borne} (bornes du module), pas {saisi(x)}{unite}")
     if maxi is not None and x > maxi:
         if site:
             raise _Refus(f"{nom} : au plus {C.nb(maxi)}{unite}, l'épaisseur maximale d'une dalle (au-delà, la saisie n'a "
                          f"pas de sens), pas {saisi(x)}{unite}")
-        raise _Refus(f"{nom} : entre {C.nb(mini)} et {C.nb(maxi)}{unite} (bornes de l'écran Streamlit), pas {saisi(x)}{unite}")
+        raise _Refus(f"{nom} : entre {C.nb(mini)} et {C.nb(maxi)}{unite} (bornes du module), pas {saisi(x)}{unite}")
     if entier:
         if x != int(x):
-            raise _Refus(f"{nom} : un nombre entier{unite}, pas {saisi(x)}")
+            # (DE-07, audit du 28/11/2026 : « un nombre entier de cm », plus « un nombre entier cm »)
+            raise _Refus(f"{nom} : un nombre entier{f' de {u}' if u else ''}, pas {saisi(x)}")
         return int(x)
     return x
 
@@ -870,9 +882,8 @@ def _options(d: Dict, espacements: Sequence[int] = ESPACEMENTS, pas_couture: Opt
     arr = ("Le pas auquel l'axe de calcul est arrondi, vers l'intérieur (plus loin du parement), une fois, à la fin : "
            "4,6 → 5,0 cm au pas de 0,5 cm.")
     return (E.ligne_methode(_MO(d).REFERENCE)
-            + C.ligne2(("γ<sub>s</sub> acier", C.num(["gamma_s"], d["gamma_s"], "", mini=EN.GAMMA_S_MIN, maxi=EN.GAMMA_S_MAX),
-                        "Coefficient partiel de l'acier : f_yd = f_yk / γs (1,5 : méthode du bureau). Commun à toutes les "
-                        "dalles de la note."),
+            + C.ligne2(("γ<sub>s</sub> acier ELS", C.num(["gamma_s"], d["gamma_s"], "", mini=EN.GAMMA_S_MIN, maxi=EN.GAMMA_S_MAX),
+                        AIDE_GAMMA_S),
                        ("Jeu de pose", C.num(["jeu_premier_lit"], d["jeu_premier_lit"], "cm", mini=0),
                         f"{jeu} Commun à toutes les dalles de la note."))
             + C.ligne("Arrondi", C.segments(["arrondi"], d["arrondi"], ARRONDIS_TXT),
@@ -977,7 +988,12 @@ AIDE_COUTURE = ("Au joint de deux prédalles, la peau est coupée : la base seco
                 "secondaire reprise en barres ; « ↺ » y revient.")
 
 
-SYMBOLES_POSE = {"h_p": "h<sub>p</sub>", "Ø/2": "½ Ø", "Ø_X": "Ø<sub>X</sub>", "Ø_Y": "Ø<sub>Y</sub>"}
+SYMBOLES_POSE = {"h_p": "h<sub>p</sub>", "Ø/2": "½ Ø", "Ø_X": "Ø<sub>X</sub>", "Ø_Y": "Ø<sub>Y</sub>",
+                 "Ø_X/2": "½ Ø<sub>X</sub>", "Ø_Y/2": "½ Ø<sub>Y</sub>"}
+# sur quoi les barres de couture reposent (beton/predalle/joint.appui_couture) — DE-12, audit du 28/11/2026 : une base
+# principale qui sort d'une peau très mince porte la couture, qui la croise
+POSE_COUTURE = {"predalle": "sur la prédalle", "renfort": "sur le renfort principal posé sur la prédalle",
+                "base": "sur la base principale, qui sort de la peau"}
 
 
 def _couture(d: Dict, i: int, s: Dict, rs: Dict, verrou: bool = False) -> str:
@@ -1006,7 +1022,7 @@ def _couture(d: Dict, i: int, s: Dict, rs: Dict, verrou: bool = False) -> str:
     termes = c0["detail"]["termes"]
     syms = " + ".join(SYMBOLES_POSE.get(t["symbole"], C.esc(t["symbole"])) for t in termes)
     vals = " + ".join(C.nb(round(t["valeur"], 2)) for t in termes)
-    ou = "sur le renfort principal posé sur la prédalle" if c0.get("sur") else "sur la prédalle"
+    ou = POSE_COUTURE.get(c0.get("pose_sur"), POSE_COUTURE["predalle"])
     det = (C.ligne("Pose", f'<span class="et-cout-pose">{syms} = {vals} = {_cm(c0["e_reel"])}{C.NBSP}cm</span>',
                    "", "Posées au chantier SUR les prédalles, à cheval sur le joint — sur un renfort principal posé sur la prédalle "
                        "quand il y en a un (le côté sûr) ; le calcul y ajoute le jeu de pose et arrondit (Options).")
@@ -1043,15 +1059,36 @@ def _niv(v: Dict) -> str:
     return "r" if v.get("etat") == MO.NOK else C.niveau(v["taux"])
 
 
-def _n(x: Optional[float], unite: str = "") -> str:
-    """Un RÉSULTAT écrit avec la précision d'usage : mm² entiers, cm au millimètre, contraintes au centième."""
-    if x is None:
-        return "—"
+def _nd(x: float, unite: str = "") -> int:
+    """Le nombre de décimales d'usage d'un RÉSULTAT (``_n``)."""
     nd = {"mm²": 0, "mm²/m": 0, "cm": 1, "N/mm²": 2, "kN": 1, "kN·m": 1, "mm": 0}.get(unite)
     if nd is None:
         a = abs(x)
         nd = 0 if a >= 1000 else (1 if a >= 10 else 2)
-    return C.fr(x, nd)
+    return nd
+
+
+def _n(x: Optional[float], unite: str = "") -> str:
+    """Un RÉSULTAT écrit avec la précision d'usage : mm² entiers, cm au millimètre, contraintes au centième."""
+    if x is None:
+        return "—"
+    return C.fr(x, _nd(x, unite))
+
+
+def deux_membres(a: float, b: float, unite: str, depasse: bool):
+    """(a, b, signe) écrits pour une comparaison — DE-10, audit du 28/11/2026 : à la précision d'usage (``_n``) ; quand
+    ``a`` dépasse ``b`` et que les deux s'écriraient pareil (« 785 > 785 »), une décimale de plus, puis deux ; égaux
+    encore (un écart de 5·10⁻⁷ N/mm²), le signe devient « ≈ » et le taux (101 %) porte le verdict. Sinon « ≤ » ou
+    « &gt; ». Le calcul n'en change pas : c'est l'écriture."""
+    sa, sb = _n(a, unite), _n(b, unite)
+    if not depasse or sa != sb:
+        return sa, sb, "&gt;" if depasse else "≤"
+    nd = _nd(a, unite)
+    for k in (nd + 1, nd + 2):
+        xa, xb = C.fr(a, k), C.fr(b, k)
+        if xa != xb:
+            return xa, xb, "&gt;"
+    return sa, sb, "≈"
 
 
 def _v(x: Optional[float]) -> str:
@@ -1110,18 +1147,42 @@ def _egal(a: str, b: str) -> str:
     return f"{a}{C.NBSP}={C.NBSP}{b}"
 
 
-def _comparaison(v: Dict, s: Dict):
-    """(valeur, limite) de la vérification, en HTML : « 707 mm² » face à « A_s = 785 mm² »."""
+def _hauteur_ecrite(v: Dict, h: float):
+    """(h_min écrit, signe) — DE-10 : h_min au 1/10 de cm comme d'usage ; quand il dépasse h et s'écrirait pareil
+    (« 20,0 > 20 »), au 1/100 puis au 1/1000 ; pareil encore, « ≈ »."""
+    depasse = v["taux"] > 1
+    if not depasse or C.fr(v["valeur"], 1) != C.fr(h, 1):
+        return C.fr(v["valeur"], 1), "&gt;" if depasse else "≤"
+    for k in (2, 3):
+        if C.fr(v["valeur"], k) != C.fr(h, k):
+            return C.fr(v["valeur"], k), "&gt;"
+    return C.fr(v["valeur"], 1), "≈"
+
+
+def _membres(v: Dict, s: Dict):
+    """(valeur, limite, signe) de la vérification, en HTML : « 707 mm² » face à « A_s = 785 mm² », « ≤ » — écrits pour
+    que deux membres égaux à l'écran ne soient jamais séparés par « > » (DE-10, audit du 28/11/2026 : ``deux_membres``)."""
     g = s["grandeurs"]
     N = C.NBSP
     if v["cle"] == "hauteur":
         # (DAL8 : la part calculée + l'enrobage, « h_min = 12,6 + 3,5 = 16,1 cm » — etabli_compact.valeur_hauteur, les
         #  mots communs de la poutre et des dalles, E15)
-        return E.valeur_hauteur(v), _egal("h", f"{C.nb(g['h'])}{N}cm")
+        val = E.valeur_hauteur(v)
+        ecrit, signe = _hauteur_ecrite(v, g["h"])
+        fin = f"{N}={N}{C.fr(v['valeur'], 1)}{N}cm"
+        if ecrit != C.fr(v["valeur"], 1) and val.endswith(fin):
+            val = val[:-len(fin)] + f"{N}={N}{ecrit}{N}cm"
+        return val, _egal("h", f"{C.nb(g['h'])}{N}cm"), signe
     if v["cle"] == "tau":
-        return (_egal("τ", f"{_n(g['tau'], 'N/mm²')}{N}N/mm²"),
-                _egal("τ<sub>adm,I</sub>", f"{_n(g['tau_adm'], 'N/mm²')}{N}N/mm²"))
-    return f"{_n(v['valeur'], 'mm²')}{N}mm²", _egal("A<sub>s</sub>", f"{_n(v['limite'], 'mm²')}{N}mm²")
+        a, b, signe = deux_membres(g["tau"], g["tau_adm"], "N/mm²", v["taux"] > 1)
+        return _egal("τ", f"{a}{N}N/mm²"), _egal("τ<sub>adm,I</sub>", f"{b}{N}N/mm²"), signe
+    a, b, signe = deux_membres(v["valeur"], v["limite"], "mm²", v["taux"] > 1)
+    return f"{a}{N}mm²", _egal("A<sub>s</sub>", f"{b}{N}mm²"), signe
+
+
+def _comparaison(v: Dict, s: Dict):
+    """(valeur, limite) de la vérification, en HTML : « 707 mm² » face à « A_s = 785 mm² » (``_membres``)."""
+    return _membres(v, s)[:2]
 
 
 def _motifs(v: Dict) -> str:
@@ -1160,9 +1221,12 @@ def _verdict(v: Dict, s: Dict) -> str:
         # (court : la ligne du résultat tient sur une ligne au PC — « position des couches incompatible avec
         #  l'épaisseur » y était coupée, 13/11/2026 ; la fenêtre de calcul et la note PDF gardent la phrase longue)
         return f"{_egal('d', _cm(g['d_' + v['cle']]) + N + 'cm')} ≤ 0 · armature hors de l'épaisseur"
-    val, lim = _comparaison(v, s)
+    val, lim, signe = _membres(v, s)
     motif = f" · {_motifs(v)}" if v["motifs"] and v["taux"] <= 1 else ""
-    return f"{val} {'≤' if v['taux'] <= 1 else '&gt;'} {lim}{motif}"
+    if v["cle"] == "hauteur" and v.get("face") == JP.CLE:
+        # (DE-04, audit du 28/11/2026 : la ligne dit que c'est le JOINT qui gouverne — seule la fenêtre de calcul le disait)
+        motif += f" · joint {s['joint']['direction'].upper()}"
+    return f"{val} {signe} {lim}{motif}"
 
 
 _cm = E.cm_calcule      # une longueur CALCULÉE en cm (y_G, d, axe) au plus au 1/100 : 3,5 ; 4,86 ; 3,8 (et non 3,7951)
@@ -1180,7 +1244,7 @@ def _formule(f: Dict) -> Dict:
         ligne = C.fx_axe(f)
         parts, r = ligne["parts"], ligne["res"]
         if f.get("couture"):
-            r += " · barres de couture, sur la prédalle"
+            r += " · barres de couture, " + (POSE_COUTURE["base"] if f.get("pose_sur") == "base" else "sur la prédalle")
         elif f.get("empilee") and f.get("sur"):
             r += f" · posée sur {f['sur']}"
         elif not f.get("auto", True):
@@ -1200,6 +1264,11 @@ def _formule(f: Dict) -> Dict:
         somme_ae = " + ".join(_n(a, "mm²") + " × " + _cm(e) for a, e in cs)
         somme_a = " + ".join(_n(a, "mm²") for a, _ in cs)
         parts = ["y_G", "Σ A_s·e / Σ A_s", f"({somme_ae}) / ({somme_a})"]
+        # (DE-11, audit du 28/11/2026 : au 1/100 quand le 1/100 dit plus que le 1/10 — le nombre que d et h_min reprennent,
+        #  « 5,56 » et non « 5,6 » ; un y_G rond garde son écriture, « 7,0 cm » — la photo du Générateur SAF, qui lit ces
+        #  formules, ne bouge pas)
+        y = f["resultat"]
+        r = (_cm(y) if abs(round(y, 1) - round(y, 2)) > 1e-9 else _n(y, "cm")) + " cm"
     elif k == "As":
         parts = ["A_s", "A_s/m · b / 100", f"{_n(t['As_pm'], 'mm²')} × {_v(t['b'])} / 100"]
     elif k == "As_req":
@@ -1237,13 +1306,16 @@ def _formule(f: Dict) -> Dict:
 def _taux_fx(v: Dict, s: Dict) -> Dict:
     """La ligne du taux, en pastille de couleur : η = valeur / limite."""
     g = s["grandeurs"]
+    # (DE-10, audit du 28/11/2026 : les deux membres écrits comme ceux de la ligne — jamais « 785 / 785 = 101 % »)
     if v["cle"] == "hauteur":
         # (la valeur de la VÉRIFICATION : celle du joint d'une prédalle quand il gouverne, lot 5 — g garde la pleine prédalle)
-        parts = ["η", "h_min / h", f"{_n(v['valeur'], 'cm')} / {C.nb(g['h'])}"]
+        parts = ["η", "h_min / h", f"{_hauteur_ecrite(v, g['h'])[0]} / {C.nb(g['h'])}"]
     elif v["cle"] == "tau":
-        parts = ["η", "τ / τ_adm,I", f"{_n(g['tau'], 'N/mm²')} / {_n(g['tau_adm'], 'N/mm²')}"]
+        a, b, _ = deux_membres(g["tau"], g["tau_adm"], "N/mm²", v["taux"] > 1)
+        parts = ["η", "τ / τ_adm,I", f"{a} / {b}"]
     else:
-        parts = ["η", "A_s,nécessaire / A_s", f"{_n(v['valeur'], 'mm²')} / {_n(v['limite'], 'mm²')}"]
+        a, b, _ = deux_membres(v["valeur"], v["limite"], "mm²", v["taux"] > 1)
+        parts = ["η", "A_s,nécessaire / A_s", f"{a} / {b}"]
     return {"parts": parts, "res": f"{C.pc(C.pct(v['taux']))} %", "niveau": _niv(v)}
 
 
@@ -1335,9 +1407,10 @@ def _avertissements(r: Dict, i: Optional[int] = None) -> str:
         if a["code"] == "nappes_confondues":
             confondues.append(a)
         elif a["code"] == "enrobage_nul":
-            out += C.message("Enrobage nul : comme l'écran Streamlit, le calcul pose les couches avec un enrobage de 3 cm.")
+            out += C.message(ENROBAGE_NUL)
         elif a["code"] != "d_utile_negatif":      # (d ≤ 0 : la ligne de la face le dit, en rouge — PC.comparaison)
-            out += C.message(C.esc(a["message"]))
+            # (« grave » : ceux du site que l'audit du 28/11/2026 a ajoutés — api_web/dalle_positions.avertissements_positions)
+            out += C.message(C.esc(a["message"]), grave=bool(a.get("grave")))
     if confondues:
         s = r["sections"][i]
         faces = " et ".join("inférieures" if a["face"] == "inf" else "supérieures" for a in confondues)
@@ -1357,9 +1430,14 @@ def _avertissements(r: Dict, i: Optional[int] = None) -> str:
 # minimum et maximum, τ ≤ τ_adm,I sans étriers ; ni flèche ni fissuration). En entier dans chaque fenêtre de calcul ;
 # sous le résultat, la seule phrase « Non vérifiées » (NON_VERIFIEES_CSP) : ce qui est vérifié, les lignes du résultat
 # le montrent déjà (le propriétaire, 13/11/2026 : « supprimer les messages explicatifs redondants »).
-NON_VERIFIEES_CSP = E.NON_VERIFIEES_FLEXION      # (la même phrase que la poutre : les mots communs, E15)
+# (audit du 28/11/2026, DE-02 et DF-06 : la phrase de la poutre, E.NON_VERIFIEES_FLEXION, ne suffit pas à une dalle — le
+#  moteur ne vérifie ni l'espacement des barres ni l'armature secondaire minimale de l'EC2 9.3.1.1, DALLE_MOTEUR.md § 6 ;
+#  et τ est le seuil de la méthode du bureau, aux efforts de service : un « Conforme » ne doit pas se lire plus large qu'il
+#  n'est. Les deux morceaux sont ceux de la prédalle aussi : api_web/dalle_predalle, une source.)
+NON_VERIFIEES_DALLE = AP.NON_VERIFIEES_DALLE
+NON_VERIFIEES_CSP = f"Non vérifiés : {NON_VERIFIEES_DALLE}, la flèche et la fissuration."
 PERIMETRE_CSP = ("Vérifié : la section en flexion (hauteur, les quatre armatures : A<sub>s,req</sub>, minimum et maximum) et "
-                 "τ ≤ τ<sub>adm,I</sub> (une dalle sans étriers). " + NON_VERIFIEES_CSP)
+                 f"τ ≤ τ<sub>adm,I</sub> (une dalle sans étriers ; {AP.TAU_NOTE}). " + NON_VERIFIEES_CSP)
 
 
 def texte_perimetre(d: Dict) -> str:
@@ -1439,6 +1517,14 @@ def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional
 
 
 # ------------------------------------------------------------------ le sélecteur de la nappe de base
+def _nom_court(cle: str) -> str:
+    """Une vérification en mots courts, dans la ligne d'un candidat : « inf. X », « la hauteur », « τ », « le joint »."""
+    if cle in EN.FACES:
+        cote, dk = cle.split("_")
+        return f"{cote}. {dk.upper()}"
+    return {"hauteur": "la hauteur", "tau": "τ", JP.CLE: "le joint"}.get(cle, C.esc(cle))
+
+
 def description_candidat(c: Dict, axe: str = "") -> str:
     """La ligne de détail d'un candidat du sélecteur : ses fils ou ses barres, sa section au mètre, son axe (``axe``,
     un texte — vide quand le module ne le dit pas), la section et le centre de gravité de la face qu'il donne."""
@@ -1477,10 +1563,13 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
             axe = f"axe {C.fr(c['e'], 1)} cm" + ("" if base["dist"] is not None else f" ({pose})")
         if "joint" in c:                   # (la couture automatique en est faite : le joint compte, lot 5)
             axe += f" · joint {C.pct(c['joint']['taux'])} %"
-        return description_candidat(c, axe)
+        txt = description_candidat(c, axe)
+        if c.get("degrade"):               # (DF-07, audit du 28/11/2026 : ce que le candidat rendrait non conforme)
+            txt += " · rend non conforme : " + ", ".join(_nom_court(k) for k in c["degrade"])
+        return txt
     rows = [{"nom": c["nom"], "col": C.fr(c["As_pm"], 0), "taux": C.pct(min(c["taux"], 9.99)),
-             "niveau": "r" if c["etat"] == MO.NOK else C.niveau(c["taux"]), "cur": c["retenue"], "opt": c["optimal"],
-             "prop": prop(c)} for c in cands]
+             "niveau": "r" if c["etat"] == MO.NOK or c.get("degrade") else C.niveau(c["taux"]), "cur": c["retenue"],
+             "opt": c["optimal"], "prop": prop(c)} for c in cands]
     filtres = "".join(f'<button type="button" class="fchip{" on" if f in fams else ""}" data-famille="{f}">{LIB_FAMILLES[f]}</button>'
                       for f in MO.FAMILLES)
     s = d["sections"][i]

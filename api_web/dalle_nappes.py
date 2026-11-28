@@ -180,8 +180,12 @@ def _ecrire_mode(s: Dict, cote: str, valeur, principale: str) -> None:
         return
     if valeur == "treillis" and m["mode"] == "treillis_renforts":
         n = m["renforts"]["x"] + m["renforts"]["y"]
-        raise ValueError(f"Cette armature porte {n} renfort{'s' if n > 1 else ''} : « Treillis soudé » seul les retirerait. Les "
-                         f"retirer un à un (« Retirer ce renfort », dans le détail de chaque renfort), ou garder « {MIXTE} ».")
+        # (DE-07, audit du 28/11/2026 : l'accord — « 1 renfort … le retirerait », « 2 renforts … les retirerait »)
+        if n == 1:
+            raise ValueError(f"Cette armature porte 1 renfort : « Treillis soudé » seul le retirerait. Le retirer (« Retirer "
+                             f"ce renfort », dans son détail), ou garder « {MIXTE} ».")
+        raise ValueError(f"Cette armature porte {n} renforts : « Treillis soudé » seul les retirerait. Les retirer un à un "
+                         f"(« Retirer ce renfort », dans le détail de chaque renfort), ou garder « {MIXTE} ».")
     _en_treillis(s, cote, principale)
     if valeur == "treillis_renforts":
         m = mode(s, cote, principale)

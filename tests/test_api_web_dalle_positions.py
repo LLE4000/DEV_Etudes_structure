@@ -303,9 +303,10 @@ chk("candidats_base, base secondaire inf. X (posée sur la base Y, dessus 4,2) :
     "6,0, un Ø25 à 5,45 → 6,5 — le moteur sur la position figée (4,7) les mettrait tous à 6,0",
     (par_nom["Ø8/150"]["e"], par_nom["Ø12/150"]["e"], par_nom["Ø25/150"]["e"]) == (6.0, 6.0, 6.5)
     and {c["nom"] for c in cands} == {c["nom"] for c in figes} and all(abs(c["yG"] - 6.0) < 1e-9 for c in figes if c["nom"] == "Ø25/150"))
-chk("… même tri que le moteur (section au mètre), la retenue et une optimale marquées, mêmes clés plus « e »",
+# (le harnais suit — audit du 28/11/2026, DF-07 : chaque candidat dit aussi ce qu'il rendrait non conforme, « degrade »)
+chk("… même tri que le moteur (section au mètre), la retenue et une optimale marquées, mêmes clés plus « e » et « degrade »",
     [c["nom"] for c in cands] == [c["nom"] for c in figes] and sum(c["retenue"] for c in cands) == 1 and sum(c["optimal"] for c in cands) == 1
-    and set(cands[0]) == set(figes[0]) | {"e"})
+    and set(cands[0]) == set(figes[0]) | {"e", "degrade"})
 cp = POS.candidats_base(d, 0, "inf_y")
 chk("candidats_base, base principale inf. Y : un Ø25 (position 4,25, axe ⌈5,25⌉ = 5,5) pousse la secondaire à 5,5 + 0,5 = 6,0",
     next(c for c in cp if c["nom"] == "Ø25/150")["e"] == 5.5 and len(cp) == len(figes))

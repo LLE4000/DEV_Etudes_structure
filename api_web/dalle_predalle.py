@@ -77,20 +77,34 @@ def avertissements(r: Dict, i: Optional[int] = None) -> str:
         if a.get("section") != i or a["code"] == "nappes_confondues":
             continue
         if a["code"] == "enrobage_nul":
-            out += C.message("Enrobage nul : comme l'écran Streamlit, le calcul pose les couches avec un enrobage de 3 cm.")
+            out += C.message(ENROBAGE_NUL)
         elif a["code"] not in ("d_utile_negatif", "joint_d_utile_negatif"):   # (d ≤ 0 : la ligne le dit, en rouge)
-            out += C.message(C.esc(a["message"]), grave=a["code"] in ("base_hors_predalle", "secondaire_hors_predalle"))
+            out += C.message(C.esc(a["message"]),
+                             grave=a["code"] in ("base_hors_predalle", "secondaire_hors_predalle") or bool(a.get("grave")))
     return out
+
+# (DE-07, audit du 28/11/2026) l'enrobage nul lu 3 cm, en mots — l'utilisateur du site ne connaît pas l'écran Streamlit ;
+# la même phrase pour les deux types (api_web/dalle.py la reprend)
+ENROBAGE_NUL = "Enrobage nul : le calcul pose les couches avec un enrobage de 3 cm."
 
 # Ce que le module VÉRIFIE, et ce qu'il ne vérifie pas : en entier dans chaque fenêtre de calcul, pour qu'un
 # « conforme » ne se lise pas plus large qu'il n'est ; sous le résultat, la seule phrase « Non vérifiés » (NON_VERIFIES) —
 # ce qui est vérifié, les lignes du résultat le montrent déjà (le propriétaire, 13/11/2026).
-NON_VERIFIES = ("Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface "
-                "prédalle / béton coulé en place, la flèche et la fissuration.")
+# (audit du 28/11/2026, DE-02 et DF-06) ce que le moteur des dalles ne vérifie pas non plus — l'espacement des barres et
+# l'armature secondaire minimale de l'EC2 9.3.1.1 (docs/beton/DALLE_MOTEUR.md § 6) — et ce qu'est τ : le seuil de la
+# méthode du bureau, aux efforts de service, pas le V_Rd,c de l'EC2 ; les deux types le disent avec ces mots
+# (api_web/dalle.py les reprend). COURT : le périmètre est la dernière observation de la première planche de la note, sous
+# les données du panneau de gauche — MESURÉ le 28/11/2026, au-delà d'environ 450 caractères, deux prédalles d'essai
+# (tests/test_note_dalle.py) renvoyaient leurs observations en fin de planche, sur une seconde page ; d'où les mots
+# resserrés du « Vérifié » de la prédalle (446 caractères en tout).
+NON_VERIFIEES_DALLE = "l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1)"
+TAU_NOTE = "méthode du bureau, efforts de service ; pas le V<sub>Rd,c</sub> de l'EC2"
+TAU_BUREAU = f"τ ≤ τ<sub>adm,I</sub> ({TAU_NOTE})"
+NON_VERIFIES = ("Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, "
+                f"{NON_VERIFIEES_DALLE}, la flèche et la fissuration.")
 
-PERIMETRE = ("Vérifié : la section finale (prédalle et béton coulé en place ensemble), en flexion (hauteur, les quatre armatures), "
-             "le joint de deux prédalles (la direction secondaire avec les barres de couture, leur longueur de recouvrement) "
-             "et τ ≤ τ<sub>adm,I</sub>. " + NON_VERIFIES)
+PERIMETRE = ("Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des "
+             f"prédalles (barres de couture, recouvrement) et {TAU_BUREAU}. " + NON_VERIFIES)
 
 def hypotheses(p: Dict, m: Dict) -> List[str]:
     return [f"Béton <b>{C.esc(m['beton'])}</b> · f<sub>ck</sub> = {C.nb(m['fck'])} · f<sub>ck,cube</sub> = {C.nb(m['fck_cube'])} N/mm²",

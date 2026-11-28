@@ -115,6 +115,22 @@ def _dim_v(c, y1, y2, x, label, st, color=None, ext_from=None):
     c.restoreState()
 
 
+def _libelle_v_droite(c, yc, x, label, st, color=None):
+    """Le libellé d'une cote VERTICALE écrit à DROITE de sa ligne (``_dim_v`` l'écrit à gauche), centré sur ``yc``, dans le
+    même repère tourné (il se lit de bas en haut) et sur le même fond — la coupe d'une bande de dalle, quand le libellé
+    de d₁ est plus long que son segment (audit du 28/11/2026, DE-05)."""
+    col = color or st.muted
+    c.saveState()
+    c.translate(x + 3.6 + st.dim_size, yc)
+    c.rotate(90)
+    w = string_width(label, st.font, st.dim_size)
+    if st.panel is not None:
+        c.setFillColor(st.panel)
+        c.rect(-w / 2 - 2, -0.5, w + 4, st.dim_size + 0.4, stroke=0, fill=1)
+    draw_text(c, 0, 0.6, label, st.font, st.dim_size, col, "center")
+    c.restoreState()
+
+
 def _blanc_mix(col, t):
     """Éclaircit une couleur vers le blanc (0 = inchangée, 1 = blanc)."""
     return Color(col.red + (1 - col.red) * t, col.green + (1 - col.green) * t,
@@ -451,9 +467,16 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
         c.line(ox - 14, yd, ox + bw * 0.35, yd)
         c.setDash()
         _dim_v(c, yd, oy + sh, ox - 13, sch["d_label"], st, st.ink)
+        d1_droite = False
         if sch.get("d1_label"):
-            _dim_v(c, oy, yd, ox - 13, sch["d1_label"], st, st.ink)
+            # (audit du 28/11/2026, DE-05) un libellé de d₁ plus LONG que son segment débordait sur celui de d, qu'il
+            # cachait (« d₁ = 4,5 cm = 15,5 cm ») : il s'écrit alors à DROITE de la ligne de cote, entre elle et le béton,
+            # après la cote h (son fond coupe les lignes de rappel, comme un libellé coupe sa ligne)
+            d1_droite = string_width(sch["d1_label"], st.font, st.dim_size) + 4.0 > yd - oy
+            _dim_v(c, oy, yd, ox - 13, "" if d1_droite else sch["d1_label"], st, st.ink)
         _dim_v(c, oy, oy + sh, ox - 30, sec["h_label"], st, ext_from=ox - 3)
+        if d1_droite:
+            _libelle_v_droite(c, (oy + yd) / 2.0, ox - 13, sch["d1_label"], st, st.ink)
     else:
         _dim_v(c, oy, oy + sh, ox - 15, sec["h_label"], st, ext_from=ox - 3)
     if dernier:
