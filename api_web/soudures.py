@@ -27,7 +27,8 @@ Des retouches d'ÉCRITURE seulement (jamais de calcul), l'écran Streamlit et la
 écrits dans docs/acier/SOUDURES_SITE.md) :
 
 - un nombre négatif élevé au carré s'imprime « −157,9² » (qui se lit −(157,9²)) ; le site écrit « (−157,9)² »
-  (``_parentheses``) ;
+  (``_parentheses``, l'écriture du moteur ``formules.parentheses`` que la note PDF suit aussi depuis l'audit du
+  28/11/2026 ; l'écran Streamlit garde l'ancienne) ;
 - les symboles des dessins et des messages prennent leur indice (« h_p » → h avec p en indice : ``indices_svg``,
   ``_texte_indices``) ; le signe moins est « − » (``_fr``) ;
 - dans la fenêtre de calcul et le verdict, valeurs et limites arrondies comme la formule voisine du moteur
@@ -345,7 +346,7 @@ def _normaliser_c8(cas: Dict) -> None:
 # ------------------------------------------------------------------ la saisie
 def _nombre(valeur, mini=None, entier=False, unite="", maxi=None) -> float:
     x = C.lire_nombre(valeur)
-    if x is None:
+    if x is None or not math.isfinite(x):          # un NaN brut du JSON est illisible, comme « NaN » en texte (SDR-19)
         raise _Refus(f"Nombre illisible : « {valeur} »")
     if abs(x) > BORNE:
         raise _Refus(f"Hors de portée : « {valeur} » (au plus {C.fr(BORNE, 0)} en valeur absolue)")
@@ -635,7 +636,10 @@ def _texte_indices(texte: str) -> str:
 def _fr_moteur(x: float, nd: int) -> str:
     """Un nombre qui côtoie une formule du moteur (tableau et verdict de la fenêtre de calcul) arrondi COMME le moteur
     l'imprime (``acier.formats.F`` : demi vers l'extérieur sur la valeur exacte) : F_adm = 98,1 × 5 = 490,5 N/mm s'écrit
-    « 491 » dans la formule ; C.fr (arrondi au pair de Python) l'écrirait « 490 » dans le tableau voisin."""
+    « 491 » dans la formule ; C.fr (arrondi au pair de Python) l'écrirait « 490 » dans le tableau voisin. Un nombre non fini
+    (NaN, ∞) s'écrit « — » (audit du 28/11/2026, SDR-02 : avant, ``int("—")`` arrêtait l'écran)."""
+    if x is None or not math.isfinite(x):
+        return "—"
     s = AF.F(x, nd)
     ent, _, dec = s.partition(",")
     signe = "−" if ent.startswith("-") else ""
@@ -700,16 +704,15 @@ def _fx(lignes: List[Dict]) -> str:
     return C.lignes_fx(lignes).replace("β_w", "β<sub>w</sub>").replace("_⊥", "<sub>⊥</sub>")
 
 
-_PUISSANCE_NEGATIVE = re.compile(r"(?<![\w,)])(−\d[\d  ]*(?:,\d+)?)([²³])")
-
-
 def _parentheses(texte: str) -> str:
-    """« √(0² + −157,9² + 747,9²) » → « √(0² + (−157,9)² + 747,9²) » : le carré porte sur le nombre négatif, comme le
-    moteur le calcule (formules.evaluer élève la valeur signée) ; seule l'écriture change."""
-    return _PUISSANCE_NEGATIVE.sub(r"(\1)\2", texte)
+    """« √(0² + −157,9² + 747,9²) » → « √(0² + (−157,9)² + 747,9²) » : l'écriture du moteur (``formules.parentheses``,
+    source unique de l'écran et de la note depuis l'audit du 28/11/2026)."""
+    return FO.parentheses(texte)
 
 
 def _ligne_fx(s) -> Dict:
+    # (les termes d'un « max(η_c, η⊥) » restent des fractions, comme l'écran Streamlit : la parité des nombres avec lui —
+    # tests/test_api_web_soudures.py, section B — l'exige ; la note PDF les écrit en pourcentage, formules.ecrire)
     parts, r = KF.morceaux(s)
     parts = parts[:1] + [_parentheses(p) for p in parts[1:]]
     if s.nom.startswith("η") and s.nd == -1:
@@ -1528,11 +1531,16 @@ def vues(res: Dict) -> List[Dict]:
 
 
 def _taux(r: Dict) -> Optional[float]:
-    return r["taux_max"] if r.get("statut") != ET.REFUS else None
+    """Le taux d'un cas pour le statut et le résumé de la note ; None (« calcul impossible ») sur un refus ou un taux non
+    fini — un NaN n'est jamais lu « conforme » (SDR-02)."""
+    t = r["taux_max"] if r.get("statut") != ET.REFUS else None
+    return t if t is not None and math.isfinite(t) else None
 
 
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE : son cas le plus chargé."""
+    """Le résumé de la NOTE : son cas le plus chargé. ``gouvernant`` est du TEXTE BRUT (le nom saisi du cas et de son
+    cordon), comme le résumé de tous les modules : il s'échappe là où il s'affiche (audit du 28/11/2026, SDR-19 —
+    aucun fichier de site/web/js ne l'affiche aujourd'hui)."""
     vals = [(t, i) for i, r in enumerate(resultats) if (t := _taux(r)) is not None]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}

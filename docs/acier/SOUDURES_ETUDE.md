@@ -55,7 +55,9 @@ Un cordon d'angle est un segment P₁P₂ (mm) de gorge a, posé dans le dièdre
 perpendiculaires. Il porte la direction de son axe **e_a**, et les directions **u_A**, **u_B**
 de ses deux ailes (de la racine vers chaque face, perpendiculaires à e_a et entre elles).
 Le plan de gorge passe par la racine et coupe l'angle droit en deux : il contient l'axe et la
-bissectrice **(u_A + u_B)/√2**. Sa normale est donc **n_t = (u_A − u_B)/√2**, et la direction
+bissectrice **(u_A + u_B)/√2**. Sa normale est donc **n_t = (u_B − u_A)/√2** (orientée vers la pièce
+rapportée qui s'arrache : σ⊥ > 0 en traction, convention P-12 du § 8 ; l'étude du 04/11 écrivait (u_A − u_B)/√2,
+corrigé à l'audit du 28/11/2026), et la direction
 dans le plan de gorge perpendiculaire à l'axe est **t_⊥ = (u_A + u_B)/√2**.
 
 Une force **f** par unité de longueur (N/mm) transmise par le cordon donne sur sa gorge,

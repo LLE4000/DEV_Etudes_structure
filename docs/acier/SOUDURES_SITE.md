@@ -22,8 +22,11 @@ Streamlit, et qu'il **affiche les mêmes chiffres**.
 | `docs/acier/SOUDURES_SITE.md` | ce document |
 
 Moteur importé, sans ses fichiers d'écran : `configurations`, `criteres`, `dessin` (encart de la gorge), `etat`,
-`formules`, `methode`, `schemas` (dessins de dessinateur) ; `acier/profiles` (catalogue). Jamais `note.py` (reportlab).
-Le relevé du paquet (`site/web/construire.py`) le vérifie : bibliothèque standard et numpy seulement.
+`formules`, `methode`, `schemas` (dessins de dessinateur) ; `acier/profiles` (catalogue). Le relevé du paquet du moteur
+(`site/web/construire.py`) le vérifie : bibliothèque standard et numpy seulement. La **note PDF** est faite sur le site,
+dans le navigateur, par le générateur validé de l'écran Streamlit (`acier/soudures/note.py`, reportlab) que charge le
+paquet de la note (`api_web/note_cas.py`, `NOTE` de `api_web/soudures.py`) : deux pages par cas, toute la note en un
+document (audit du 28/11/2026, SDR-15 : ce paragraphe disait « jamais `note.py` », périmé depuis le 09/11/2026).
 
 ## 1. Ce que le site reprend de l'écran Streamlit — et seulement cela
 
@@ -129,9 +132,11 @@ tableau des cordons libres (segments et arcs), point de référence, nuances, ef
 quatre lectures, messages), dessins, encart de la gorge, **carte des taux** (= les lignes du Résultat, une jauge par
 cordon), onglet Cordons (propriétés, tableau, cordons exclus), onglet Détail (tableau par point, formules).
 
+La **note PDF** est couverte : bouton « Note PDF » de la note, faite par le générateur validé (`api_web/note_cas.py`) ;
+une note qui ne tiendrait pas dans sa mise en page est refusée avec un message, jamais tronquée.
+
 Pas couvert :
 
-- la **note PDF** (hors périmètre du site : bouton grisé) ;
 - l'**enregistrement au format JSON de l'écran Streamlit** : le site enregistre sa note en `.stab` (le même état,
   enveloppé) et **lit** le JSON de l'écran, mais n'en écrit pas (besoin commun : une brique « télécharger un fichier »
   propre au module) ;
@@ -177,7 +182,8 @@ Pas couvert :
 7. **Verdict d'un calcul impossible** : le premier message, pas le refus (voir § 4).
 8. **Nombres des messages du moteur** formatés à l'anglaise (« 98.1 N/mm² », `:g`) dans l'écran et la note.
 9. **Substitution « −157,9² »** dans les formules du moteur (écran et note) : se lit −(157,9²) ; le moteur calcule bien
-   (−157,9)². Écriture corrigée sur le site seulement.
+   (−157,9)². Écriture corrigée sur le site, et dans la note PDF depuis l'audit du 28/11/2026 (`formules.parentheses`,
+   source unique des deux) ; l'écran Streamlit garde l'ancienne.
 10. **Noms non échappés** : l'encart de la gorge (`dessin.encart_gorge`), le tableau des cordons, le détail par point et
     la phrase du résultat écrivent les noms de cordon (saisis en C8) tels quels dans le HTML de l'écran Streamlit. Le
     site les échappe (test d'échappement avec un nom piégé).

@@ -5,6 +5,7 @@ Une seule source : ``st.session_state["sdr"]`` à l'écran est ce dictionnaire.
 """
 import copy
 import json
+import math
 from typing import Dict, List, Optional
 
 import numpy as np
@@ -158,12 +159,16 @@ def gorge_pleine(ac: Dict, t: float, gamma_M2: float = K.GAMMA_M2) -> Dict:
 
 def _texte_piece(ac: Dict, cle: str, grandeur: str) -> str:
     p = ac[cle]
-    tab = MA.ligne(p["n"], p["produit"])["tableau"]
+    lg = MA.ligne(p["n"], p["produit"])
+    tab = lg["tableau"]
     dom = p["domaine_" + grandeur]
+    # un nom gardé des anciennes notes (MA.ALIAS, décision écrite : docs/site/BIBLIOTHEQUES.md) dit sur quelle ligne de
+    # l'ANB il est lu — « S355 (fu 490) » annonce une f_u que le calcul ne prend pas (470) : audit du 28/11/2026, SDR-10
+    n = f"{p['n']} (lue comme {lg['designation']})" if p["n"] in MA.ALIAS else p["n"]
     if p["t"] is None:
-        return f"pièce {cle}, {p['n']}, {dom}, tableau {tab}"
+        return f"pièce {cle}, {n}, {dom}, tableau {tab}"
     t = f"{p['t']:g}".replace(".", ",")              # virgule décimale (« IPE 300 : 10,7 mm »)
-    return f"pièce {cle}, {p['n']} de {t} mm : {_bande(dom)}, tableau {tab}"
+    return f"pièce {cle}, {n} de {t} mm : {_bande(dom)}, tableau {tab}"
 
 
 def texte_fu(ac: Dict) -> str:
@@ -197,6 +202,10 @@ def _position(cordon, s: float) -> str:
 
 
 def _statut(taux: float) -> str:
+    """Le statut d'un taux ; un taux non fini (NaN, ∞) n'est JAMAIS « ok » : les comparaisons avec NaN sont fausses et
+    rendaient OK (audit du 28/11/2026, SDR-02)."""
+    if not math.isfinite(taux):
+        return NOK
     return NOK if taux > SEUIL_NOK else ATTENTION if taux > SEUIL_ATTENTION else OK
 
 
@@ -204,7 +213,9 @@ def _chaines(cordons: List[Dict]) -> List[Dict]:
     """Les cordons tels que l'utilisateur les nomme : un cordon droit, ou une
     chaîne (pourtour, arc, tronçon) regroupant ses segments de calcul. Une
     pleine pénétration est UNE soudure de gorge t (l'épaisseur de la pièce) :
-    ses trois lignes de gorge (bords et milieu) ne s'additionnent pas."""
+    ses trois lignes de gorge (bords et milieu) ne s'additionnent pas. De même,
+    une pénétration partielle sans renfort est UNE soudure de gorge p : ses trois
+    lignes de bande (face, milieu, racine) comptent une fois, par la ligne de la face."""
     out: List[Dict] = []
     index: Dict[str, Dict] = {}
     for c in cordons:
@@ -221,6 +232,10 @@ def _chaines(cordons: List[Dict]) -> List[Dict]:
             ch["a"] = c["t_piece"] or ch["a"]
             if not c["continu"]:                      # lignes de gorge d'une même soudure : une longueur, une gorge t
                 ch["l"], ch["l_eff"], ch["segments"] = c["l_chaine"] or c["l"], c["l_chaine"] or c["l"], 1
+                continue
+        if c.get("bande"):
+            ch["a"] = c["bande"]                      # la gorge p de la soudure, pas le poids p/6 ou 2p/3 de la ligne
+            if c.get("ligne_bande") != "face":        # les trois lignes de la bande : une soudure, une longueur
                 continue
         ch["l"] += c["l"]
         ch["l_eff"] += c["l_eff"]
@@ -251,7 +266,7 @@ def verifier(cas: Dict) -> Dict:
     vus = set()
     for c in cordons:
         if not c.utile:
-            out["cordons_exclus"].append({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.a, "p1": [float(v) for v in c.P1],
+            out["cordons_exclus"].append({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.gorge, "p1": [float(v) for v in c.P1],
                                           "p2": [float(v) for v in c.P2]})
             nom = c.chaine or c.nom
             if nom in vus:
@@ -259,28 +274,49 @@ def verifier(cas: Dict) -> Dict:
             vus.add(nom)
             if c.chaine:
                 out["messages"].append(f"{nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
-                                       f"a = {c.a:g}, l = {c.l_chaine:.0f} mm)")
+                                       f"a = {c.gorge:g}, l = {c.l_chaine:.0f} mm)")
             else:
                 out["messages"].append(f"{c.nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l_eff ≥ max(30 mm ; 6a) exigés ; "
-                                       f"a = {c.a:g}, l_eff = {c.l_eff:g} mm)")
+                                       f"a = {c.gorge:g}, l_eff = {c.l_eff:g} mm)")
     for d in built.get("discontinu", []):
         t_min = (built.get("pieces") or {}).get("t_min")
         esp = d.get("espacement")
         if esp is None:
             out["messages"].append(f"Soudure discontinue ({d['nom']}) : {d['n']} tronçon de {d['l']:g} mm")
             continue
-        lim = f" ≤ min(200 mm ; 12 t = {12 * t_min:.0f} en compression ; 16 t = {16 * t_min:.0f} en traction) pour t = {t_min:g} mm" if t_min else " ≤ min(200 mm ; 12 t en compression ; 16 t en traction)"
-        trop = t_min and esp > min(200.0, 16.0 * t_min) + 1e-9 or (not t_min and esp > 200.0 + 1e-9)
+        # §4.3.2.2 (fig. 4.1) : espace libre ≤ min(200 mm ; 12 t) pour une pièce comprimée OU cisaillée, ≤ min(200 mm ; 16 t)
+        # tendue. Avant (audit du 28/11/2026, SDR-07), seule la limite la plus large (16 t) marquait « DÉPASSÉ » : entre
+        # 12 t et 16 t, un cordon cisaillé hors limite restait une simple note.
+        lim = (f" ≤ min(200 mm ; 12 t = {12 * t_min:.0f} en compression ou cisaillement ; 16 t = {16 * t_min:.0f} en traction) pour t = {t_min:g} mm"
+               if t_min else " ≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en traction)")
+        lim_t = min(200.0, 16.0 * t_min) if t_min else 200.0
+        lim_c = min(200.0, 12.0 * t_min) if t_min else 200.0
+        trop = (" — DÉPASSÉ" if esp > lim_t + 1e-9 else
+                f" — DÉPASSÉ en compression ou en cisaillement (au-delà de {lim_c:.0f} mm ; admis en traction seule)" if esp > lim_c + 1e-9 else "")
         out["messages"].append(f"Soudure discontinue ({d['nom']}) : {d['n']} tronçons de {d['l']:g} mm, espacement {esp:.0f} mm ; "
-                               f"EN 1993-1-8 §4.3.2.2 : espacement{lim}" + (" — DÉPASSÉ" if trop else ""))
+                               f"EN 1993-1-8 §4.3.2.2 : espacement{lim}" + trop)
     if built["beta_Lw"] < 1.0:
+        if built["beta_Lw"] <= 1e-9:
+            # βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 dès L_j ≥ 900·a : la résistance des cordons est nulle. Avant (audit du
+            # 28/11/2026, SDR-02), le groupe divisait par βLw = 0, tous les taux valaient NaN et le statut rendait « ok ».
+            pc = built.get("pieces") or {}
+            L, a = float(pc.get("L") or 0.0), float(pc.get("a") or 0.0)
+            out["messages"].append(f"Refus : assemblage par recouvrement trop long, L_j = {L:g} mm ≥ 900·a = {900 * a:g} mm : "
+                                   "βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 (EN 1993-1-8 §4.11), les cordons ne transmettent plus aucun effort ; "
+                                   "raccourcir le recouvrement ou augmenter la gorge")
+            return out
         out["messages"].append(f"Assemblage long par recouvrement (§4.11) : βLw = {built['beta_Lw']:.3f} appliqué")
     try:
         g = Groupe(cordons, built["beta_Lw"])
         pr = g.proprietes()
         pts = g.forces(built["efforts"])
     except ValueError as e:
-        out["messages"].append(f"Refus : {e}")
+        quoi = str(e)
+        if "cordons alignés" in quoi and cas["config"] in ("C2", "C3") and not cas["params"].get("deux_cordons", True):
+            # (SDR-14) le moment sans inertie d'une jonction en T soudée d'une seule face : d'où il vient, ce qu'il faut faire
+            quoi += (" — soudée d'une seule face, la jonction reçoit l'effort normal au plan moyen de la pièce, à t/2 du cordon : cette "
+                     "excentricité fléchit le cordon autour de son axe et tend sa racine (EN 1993-1-8 §4.12) ; souder les deux faces")
+        out["messages"].append(f"Refus : {quoi}")
         return out
     out["proprietes"] = pr
     pleins = [c for c in g.utiles if c.pleine]
@@ -313,6 +349,7 @@ def verifier(cas: Dict) -> Dict:
         out["cordons"].append({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.a, "l": c.longueur, "l_eff": c.l_eff,
                                "retours": c.retours, "continu": c.continu, "ferme": c.ferme, "l_chaine": c.l_chaine,
                                "bout_a_bout": c.bout_a_bout, "pleine": c.pleine, "t_piece": c.t_piece,
+                               "bande": c.bande, "ligne_bande": c.ligne_bande,
                                "p1": [float(v) for v in c.P1], "p2": [float(v) for v in c.P2],
                                "u_A": [float(v) for v in c.u_A], "taux": pire["taux"], "position": pire["position"], "f_max": pire["f"]})
     out["chaines"] = _chaines(out["cordons"])

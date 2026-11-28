@@ -398,8 +398,14 @@ chk("C6 tube rond à pleine pénétration, N = 100 kN : σ = N/(t·périmètre m
     r["pleine"] and pres(abs(r["gouvernant"]["sigma_perp"]), 100e3 / (5 * peri), 1e-9) and pres(r["chaines"][0]["a"], 5.0)
     and pres(peri, 24 * 109.3 * math.sin(math.radians(7.5)), 1e-6), str(r["chaines"]))
 r = verif("C6", {"profil": "CHS 114.3x5", "jonction": "partielle", "p": 3, "renfort": 0}, {"N": 100, "Vz": 0, "Vy": 0, "My": 0, "Mz": 0, "T": 0})
-chk("C6 tube en pénétration partielle p = 3 sans renfort : gorge 3 parallèle à la platine, σ⊥ = N/(p·périmètre), τ = 0",
-    pres(abs(r["gouvernant"]["sigma_perp"]), 100e3 / (3 * sum(c["l_eff"] for c in r["cordons"])), 1e-9) and pres(r["gouvernant"]["tau_perp"], 0.0, 1e-9) and not r["pleine"])
+# (audit du 28/11/2026, SDR-01 — le harnais suit : il posait la gorge p sur le pourtour EXTÉRIEUR, σ⊥ = N/(p·périmètre
+# extérieur) ; la soudure occupe la couronne [r − p ; r] de la paroi, trois contours de Simpson à 0, p/2 et p)
+aire = sum(c["a"] * c["l_eff"] for c in r["cordons"])
+peri_moy = 24 * 2 * (114.3 / 2 - 1.5) * math.sin(math.radians(7.5))
+chk("C6 tube en pénétration partielle p = 3 sans renfort : gorge 3 parallèle à la platine, dans la couronne de la paroi — σ⊥ = N/A_w avec "
+    "A_w = p × périmètre au milieu de la couronne (Simpson), τ = 0",
+    pres(abs(r["gouvernant"]["sigma_perp"]), 100e3 / aire, 1e-9) and pres(aire, 3 * peri_moy, 1e-9) and pres(r["gouvernant"]["tau_perp"], 0.0, 1e-9)
+    and not r["pleine"] and len(r["chaines"]) == 1 and pres(r["chaines"][0]["a"], 3.0))
 r = verif("C7", {"b": 150, "t": 12, "penetration": "pleine"}, {"N": 0, "V": 0, "M": 3.0})
 chk("C7 pleine en flexion dans le plan : la soudure vaut le plat, σ = 6M/(t·b²) = 66,7 N/mm² (une seule soudure de gorge t dans le groupe)",
     pres(abs(r["gouvernant"]["sigma_perp"]), 6 * 3e6 / (12 * 150 ** 2), 1e-9) and len(r["cordons"]) == 1 and r["cordons"][0]["pleine"])

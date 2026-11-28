@@ -110,18 +110,22 @@ chk("bandeau : CONFORME, η max 61 %, cordon droit · haut (le côté tendu, pre
     "CONFORME" in t1 and "η max 61 %" in t1 and "cordon droit, haut" in t1 and "σ_c ≤ fu/(βw·γM2)" in t1)
 chk("la méthode CHOISIE seulement : le bandeau la nomme, pas de comparaison des quatre méthodes dans la note",
     "Eurocode, méthode directionnelle (EN 1993-1-8 §4.5.3.2)" in t1 and "COMPARAISON" not in serre(t1) and "EC3 simplifiée" not in t1 and "ELS bureau k" not in t1)
-chk("VÉRIFICATION AU POINT GOUVERNANT, écrite comme à la main : A_w = 2 × 5 × 190, |f| = √(…) = 764 N/mm, σ_c = √(105,8² + 3 × (105,8² + 31,58²)) = 218,5, "
-    "lim_c = 360/(0,8 × 1,25) = 360, η = max(η_c, η⊥) = 60,7 %",
+# (audit du 28/11/2026, SDR-12 — le harnais suit : il lisait l'ancienne écriture de la note, « −157,9² », « 31,58² » à côté
+# de « τ∥ = 31,6 », et « max(0,6069, 0,4081) » ; la note écrit maintenant comme l'écran du site)
+chk("VÉRIFICATION AU POINT GOUVERNANT, écrite comme à la main : A_w = 2 × 5 × 190, |f| = √(0² + (−157,9)² + 747,9²) = 764 N/mm, "
+    "σ_c = √(105,8² + 3 × (105,8² + 31,6²)) = 218,5, lim_c = 360/(0,8 × 1,25) = 360, η = max(60,7 % ; 40,8 %) = 60,7 %",
     "VÉRIFICATIONAUPOINTGOUVERNANT" in serre(t1) and "A_w = 2·a·l_eff = 2 × 5 × 190 = 1900 mm²" in t1
-    and "|f| = √(f_x² + f_y² + f_z²) = √(0² + −157,9² + 747,9²) = 764 N/mm" in t1
-    and "√(105,8² + 3 × (105,8² + 31,58²)) = 218,5 N/mm²" in t1 and "360/(0,8 × 1,25) = 360 N/mm²" in t1 and "η = max(η_c, η⊥)" in t1 and "60,7 %" in t1)
+    and "|f| = √(f_x² + f_y² + f_z²) = √(0² + (−157,9)² + 747,9²) = 764 N/mm" in t1
+    and "√(105,8² + 3 × (105,8² + 31,6²)) = 218,5 N/mm²" in t1 and "360/(0,8 × 1,25) = 360 N/mm²" in t1
+    and "η = max(η_c, η⊥) = max(60,7 % ; 40,8 %) = 60,7 %" in t1)
 chk("ligne de configuration : plat 200 × 10 sur l'aile d'un HEB 200, e 150, deux faces, cordons d'angle a 5 continu, acier de référence S235",
     "Console fléchie : plat 200 × 10 sur l'aile d'un HEB 200, V à e 150 mm de la face, deux faces, cordons d'angle a 5 continu" in t1
     and "référence S235 (fu 360, βw 0,8)" in t1)
 chk("ligne des efforts et de la méthode : V = 60,0 kN, efforts de calcul (ELU), limites 360 / 259,2 / 207,8",
     "V = 60,0 kN" in t1 and "efforts de calcul (ELU)" in t1 and "360,0" in t1 and "259,2" in t1 and "207,8" in t1)
 chk("tableau CORDONS : cordon droit et gauche, a 5,0, l_eff 190, |f| 764, η 61 %", "cordon droit" in t1 and "cordon gauche" in t1 and "190" in t1 and "764" in t1)
-chk("tableau EFFORTS : V et N avec le sens ; propriétés du groupe (A_w 1 900 mm², J)", "Charge verticale vers le bas" in t1 and "A_w 1 900 mm²" in t1 and "J 576" in t1)
+# (SDR-12 — le harnais suit : le texte courant écrit « Aw » sans souligné, comme « γM2 », « fu », « βw » de la note)
+chk("tableau EFFORTS : V et N avec le sens ; propriétés du groupe (Aw 1 900 mm², J)", "Charge verticale vers le bas" in t1 and "Aw 1 900 mm²" in t1 and "J 576" in t1)
 chk("VÉRIFICATIONS PAR POINT : en tête σ⊥ +106 (traction : la console s'arrache en haut), τ⊥ 106, τ∥ 32, σ_c 219 ; en pied σ⊥ −106 (compression)",
     "106" in t1 and "-106" in t1 and "32" in t1 and "219" in t1)
 chk("CONCLUSION : taux maximal, méthode nommée en clair, cordons qui portent", "CONCLUSION" in serre(t1) and "Taux maximal 61 % sur cordon droit, haut, selon l'Eurocode" in t1 and "Les cordons portent" in t1)
@@ -131,7 +135,8 @@ chk("ligne de méthode : Eurocode, directionnelle, γM2 = 1,25, limites 360,0 / 
 # ================================================================
 print("\n=== 3. Le dessin peint depuis le même SVG ===")
 chk("les trois scènes du kit peintes en vectoriel : titre des vues, HEB 200 du catalogue, cotes e = 150 / h = 200 / b_p = 200, V = 60,0 kN, ◉ 61 %",
-    "DESSINS—élévation·coupehorizontale·vuedeface" in serre(t1) and "HEB 200" in t1 and "e = 150" in t1 and "h = 200" in t1
+    # (SDR-12 — le harnais suit : les titres des vues gardent leur casse, « Coupe A-A » et non « coupe a-a »)
+    "DESSINS—Élévation·Coupehorizontale·Vuedeface" in serre(t1) and "HEB 200" in t1 and "e = 150" in t1 and "h = 200" in t1
     and "Console · plat 200 × 10" in t1 and "V = 60,0 kN" in t1 and "◉ 61 %" in t1)
 chk("encart de la gorge : titre, a = 5,0, σ⊥ / τ⊥ / τ∥, σ_c", "LA GORGE AU POINT GOUVERNANT" in t1 and "a = 5,0" in t1 and "σ_c = √(σ⊥² + 3(τ⊥² + τ∥²)) = 218,5 N/mm²" in t1)
 t2 = norm(texte(pdfs["C3"], 1))
@@ -139,7 +144,7 @@ chk("cartouche : cas, configuration, méthode, acier, date, échelle 1:n", "ÉCH
 t5 = norm(texte(pdfs["C5"]))
 chk("C5 : vue de face et élévation, IPE 200 sur platine t 15, symboles a 5 (semelles) et a 4 (âme), M_y et V_z en élévation",
     "IPE 200 sur platine t 15" in t5 and "a 5" in t5 and "a 4" in t5 and "M_y = 30,00 kN·m" in t5 and "V_z = 60,0 kN" in t5
-    and "DESSINS—vuedeface·élévation" in serre(t5))
+    and "DESSINS—Vuedeface·Élévation" in serre(t5))           # (SDR-12, le harnais suit : la casse des titres de vues)
 t6 = norm(texte(pdfs["C6 CHS par tronçons"]))
 chk("C6 par tronçons : quatre tronçons dans les cordons, message §4.3.2.2 en hypothèse", "pourtour · tronçon 4" in t6 and "§4.3.2.2" in t6 and "espacement" in t6)
 t7 = norm(texte(pdfs["C7"]))
