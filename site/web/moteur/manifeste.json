@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "bde86f3e8cd136f27fdcce0f1463bff118581d320a2bd018838639a2776976ef",
+ "sha256": "87103bfa7f3da31689ad776d11317195284c2e5466fcf67ffe17279de9541c84",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -438,7 +438,7 @@
   "donnees_beton": "50e88dde64395369",
   "enrobage": "400ba6b375d82f60",
   "flambement": "a3e0277bbce3c040",
-  "fondation_grue": "02826760b75f2b19",
+  "fondation_grue": "1fa345bde1b514f1",
   "garde_corps": "5b788c030b72e952",
   "plancher": "8804c8883e2861f6",
   "poutre": "996811cce6eefad3",
@@ -449,5 +449,5 @@
   "soudures": "cac3aacd17be093e",
   "taux": "954eb1da293405ef"
  },
- "version": "f71f18fbbfd4b625"
+ "version": "47c17a93fe9c7fbb"
 }
