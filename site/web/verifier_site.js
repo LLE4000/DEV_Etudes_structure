@@ -6108,9 +6108,9 @@ const principal = async () => {
   // Le module « Prix des grues » (docs/site/PRIX_GRUES.md) : la base des prix n'est pas dans la note — c'est le CARNET du
   // module, gardé dans ce navigateur. Le parcours importe la BASE DE TEST (prix fictifs, loueurs A/B/C) par le champ du
   // fichier, joue le test T1 du cahier comme un utilisateur (catalogue, grue, dates, HSC, deux prix forcés tapés DANS le
-  // tableau et leur justification) et MESURE ce que l'œil voit : le total « 181 193 € HTVA » lu dans la colonne du résultat
-  // (visible, dans l'écran), le tableau du détail à sa place, la ligne forcée en orange. Puis la page « Fondations » : valider
-  // l'ancien retour de la case de T1 change le total du calcul ; la page « Base des prix » : le tableau du catalogue. Aux
+  // tableau et leur justification) et MESURE ce que l'œil voit : le total de T1 (son attendu dans la base de test, des
+  // montants fictifs) lu dans la colonne du résultat (visible, dans l'écran), le tableau du détail à sa place, la ligne
+  // forcée en orange. Puis la page « Fondations » : valider l'ancien retour de la case de T1 change le total du calcul ; la page « Base des prix » : le tableau du catalogue. Aux
   // trois formats : rien ne déborde de la page, le total se lit (au téléphone, dans l'onglet Résultat), chaque poste du
   // détail est une carte lisible au téléphone ; « Note PDF » rend le rapport de la grue (un PDF qui dit le total).
   //   filtre « prix_grues » ; « module:prix_grues » le rejoue après le contrôle commun.

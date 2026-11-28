@@ -17,7 +17,8 @@ Ce que la suite prouve :
   5. LE FICHIER REMPLI (§ 13.2.2) — tests/donnees/prix_grues_loueur_a_rempli.xlsx (la demande du Loueur A modifiée et
      enregistrée par openpyxl, comme le ferait un loueur, sur les cases de la simulation du cahier) : 9 changements,
      1 case vidée, 1 valeur non lue (« ± 30 »), 181 confirmés, 1 nouvelle grue, 1 retirée, 1 autre prestation, 1 réponse,
-     1 remarque, 0 refus ; « 9 000 € » lu 9000 ; les dates et « prix non modifiés valables ».
+     1 remarque, 0 refus ; « 6 476 € » lu 6476 ; les dates et « prix non modifiés valables ». Les valeurs du fichier sont
+     fictives comme la base : un prix changé garde l'écart relatif de la simulation du cahier, une valeur neuve est tirée.
   6. L'IMPORT (§ 7.2) — appliqué avec les choix par défaut : l'année, la période et la source du fichier ; les confirmés
      datés ; la case vidée NON appliquée (sauf cochée) ; la valeur non lue appliquée si on la saisit ; notre correction
      gardée (« à revoir ») ; « prix non modifiés valables » = Non : les confirmés gardent leur année ; une nouvelle grue au
@@ -179,14 +180,15 @@ def le_contenu():
     g = B.grue(base, "G001")
     g.setdefault("corrections", {})["location_jour_chassis_standard"] = {"valeur": 999.0, "motif": "devis", "date": "2026-11-01"}
     g["remarques_loueur"] = "REMARQUE INTERNE À NE PAS ENVOYER"
+    loc_g1 = B.grue(charger(), "G001")["location_jour_chassis_standard"]        # la valeur du LOUEUR (la base de test)
     _, o = fichier(base, "Loueur A")
     wb = classeur(o)
     gt = lignes_a_id(wb["GRUES TOUR"])
     attendus = [x["id"] for x in B.grues_du(base, "Grue tour - Loueur A")]
     chk("GRUES TOUR : une ligne par grue NON retirée du catalogue, dans l'ordre, puis 5 lignes « NOUVEAU »",
         [k for k in gt if not k.startswith("NOUVEAU")] == attendus and sum(k.startswith("NOUVEAU") for k in gt) == 5, list(gt)[:6])
-    chk("la valeur ENVOYÉE est celle du loueur, pas notre correction (132, pas 999)",
-        gt["G001"]["location_jour_chassis_standard"] == 132.0 and "999" not in str(gt["G001"]), gt["G001"]["location_jour_chassis_standard"])
+    chk(f"la valeur ENVOYÉE est celle du loueur, pas notre correction ({loc_g1:g}, pas 999)",
+        gt["G001"]["location_jour_chassis_standard"] == loc_g1 and "999" not in str(gt["G001"]), gt["G001"]["location_jour_chassis_standard"])
     chk("nos remarques internes ne partent jamais", "REMARQUE INTERNE" not in textes(o))
     zero = next(((gid, k) for gid, row in gt.items() for k, v in row.items() if v == "compris"), None)
     chk("0 € s'écrit « compris »", zero is not None, zero)
@@ -242,20 +244,21 @@ def aller_retour():
         "prestation, 1 réponse, 1 remarque, 0 refus (§ 13.2.2)", r["resume"] == attendu, r["resume"])
     ch = {(c["id"], c.get("cas"), c["cle"]): c for c in r["changements"]}
     g1 = ch.get(("G001", None, "location_jour_chassis_standard"))
-    chk("G001 : 132 → 115, écart −12,9 % (surligné : une baisse)", g1 and g1["avant"] == 132.0 and g1["apres"] == 115 and g1["ecart_pct"] == -12.9
-        and IL.a_surligner(g1, 15), g1)
-    chk("« 9 000 € » est lu 9000 ; un prix nouveau (avant vide) n'a pas d'écart",
-        (ch.get(("G004", None, "demontage_transport_ff")) or {}).get("apres") == 9000
+    loc_g1 = B.grue(base, "G001")["location_jour_chassis_standard"]
+    chk(f"G001 : {loc_g1:g} → 128, écart −12,9 % (surligné : une baisse)", g1 and g1["avant"] == loc_g1 and g1["apres"] == 128
+        and g1["ecart_pct"] == -12.9 and IL.a_surligner(g1, 15), g1)
+    chk("« 6 476 € » est lu 6476 ; un prix nouveau (avant vide) n'a pas d'écart",
+        (ch.get(("G004", None, "demontage_transport_ff")) or {}).get("apres") == 6476
         and "ecart_pct" not in ch[("G004", None, "demontage_transport_ff")])
     chk("« ± 30 » est une valeur NON LUE, montrée avec le texte du loueur", r["valeurs_non_lues"][0]["texte"] == "± 30"
         and r["valeurs_non_lues"][0]["id"] == "G002", r["valeurs_non_lues"])
     chk("la case vidée : G003 anti-intrusion", r["cases_videes"][0]["id"] == "G003" and r["cases_videes"][0]["cle"] == "anti_intrusion_jour")
     ng = r["nouvelles_grues"][0]
-    chk("la nouvelle grue : Liebherr 172 EC-B 8, 210 €/J, 8 000 / 7 000 €, 2 disponibles",
-        ng["valeurs"] == {"modele": "Liebherr 172 EC-B 8 Litronic", "location_jour_chassis_standard": 210, "transport_montage_ff": 8000,
-                          "demontage_transport_ff": 7000, "nb_disponibles": 2} and ng["cas"] == "Grue tour - Loueur A", ng)
-    chk("la grue retirée G013, la location de portique 150 €/S, la réponse à Q-A-01, la remarque sur P:VINCOTTE",
-        r["grues_retirees"][0]["id"] == "G013" and r["autres_prestations"][0]["prix"] == 150 and r["autres_prestations"][0]["unite"] == "€/S"
+    chk("la nouvelle grue : Liebherr 172 EC-B 8, 138 €/J, 10 262 / 6 999 €, 2 disponibles",
+        ng["valeurs"] == {"modele": "Liebherr 172 EC-B 8 Litronic", "location_jour_chassis_standard": 138, "transport_montage_ff": 10262,
+                          "demontage_transport_ff": 6999, "nb_disponibles": 2} and ng["cas"] == "Grue tour - Loueur A", ng)
+    chk("la grue retirée G013, la location de portique 183 €/S, la réponse à Q-A-01, la remarque sur P:VINCOTTE",
+        r["grues_retirees"][0]["id"] == "G013" and r["autres_prestations"][0]["prix"] == 183 and r["autres_prestations"][0]["unite"] == "€/S"
         and r["reponses"][0]["id"] == "Q-A-01" and r["remarques"][0]["id"] == "P:VINCOTTE")
     chk("les informations du loueur : rempli par, date, période de validité, « prix non modifiés valables » = Oui",
         r["infos"] == {"demande_par": None, "retour_avant": None, "rempli_par": "Test", "mail": None, "telephone": None, "date": "2026-12-10",
@@ -278,7 +281,7 @@ def importer():
     g = B.grue(base, "G001")
     chk("avec les choix par défaut, les 9 changements s'appliquent (pas la case vidée ni la valeur non lue)", n["appliques"] == 9, n)
     chk("un prix appliqué prend l'année, la période et la source du fichier",
-        g["location_jour_chassis_standard"] == 115 and g["annee_par_champ"]["location_jour_chassis_standard"] == 2027
+        g["location_jour_chassis_standard"] == 128 and g["annee_par_champ"]["location_jour_chassis_standard"] == 2027
         and g["source_par_champ"]["location_jour_chassis_standard"] == "Fichier Loueur A 2027 reçu le 12/12/2026"
         and g["validite_par_champ"]["location_jour_chassis_standard"] == {"du": "2027-01-01", "au": "2027-12-31"})
     p_g3 = B.prix_grue(B.grue(base, "G003"), "anti_intrusion_jour")
@@ -286,12 +289,12 @@ def importer():
     chk("« prix non modifiés valables » = Oui : les 181 confirmés prennent l'année 2027", n["confirmes_dates"] == 181
         and B.prix_grue(B.grue(base, "G001"), "telecommande_loueur_prix")["annee"] == 2027)
     pg = B.prix_poste(B.poste(base, "GRUTIER"), "Grue tour - Loueur A")
-    chk("notre correction n'est pas écrasée : elle reste (60), la valeur du loueur passe dessous (56,5), « à revoir »",
-        pg["corrige"] and pg["valeur"] == 60.0 and pg["valeur_loueur"] == 56.5 and pg["correction"].get("a_revoir")
+    chk("notre correction n'est pas écrasée : elle reste (60), la valeur du loueur passe dessous (71,6), « à revoir »",
+        pg["corrige"] and pg["valeur"] == 60.0 and pg["valeur_loueur"] == 71.6 and pg["correction"].get("a_revoir")
         and ("poste", "GRUTIER", "Grue tour - Loueur A") in n["a_revoir"], pg)
     pt = B.prix_grue(B.grue(base, "G004"), "transport_montage_ff")
-    chk("… de même sur une grue : notre correction reste (12 000), la valeur du loueur passe dessous (9 500), « à revoir »",
-        pt["corrige"] and pt["valeur"] == 12000.0 and pt["valeur_loueur"] == 9500 and pt["correction"].get("a_revoir"), pt)
+    chk("… de même sur une grue : notre correction reste (12 000), la valeur du loueur passe dessous (8 747), « à revoir »",
+        pt["corrige"] and pt["valeur"] == 12000.0 and pt["valeur_loueur"] == 8747 and pt["correction"].get("a_revoir"), pt)
     neuve = B.grue(base, n["neuves"][0])
     ids = sorted(int(x["id"][1:]) for x in B.grues(avant) if re.match(r"^G\d+$", x["id"]))
     chk("la nouvelle grue prend le numéro suivant, son année et sa source", neuve["id"] == f"G{ids[-1] + 1:03d}" and neuve["annee_tarif"] == 2027
@@ -334,7 +337,8 @@ def importer():
     n = IL.appliquer(base, r, choix, {IL.cle_item("valeurs_non_lues", r["valeurs_non_lues"][0]): "32,5"}, RECU, "", RECU)
     chk("cochée, la case vidée s'applique ; saisie, la valeur non lue aussi ; décoché, un changement ne s'applique pas",
         B.grue(base, "G003")["anti_intrusion_jour"] is None and B.grue(base, "G002")["cabine_jour"] == 32.5
-        and B.grue(base, "G001")["location_jour_chassis_standard"] == 132.0 and n["appliques"] == 10, n["appliques"])
+        and B.grue(base, "G001")["location_jour_chassis_standard"] == B.grue(charger(), "G001")["location_jour_chassis_standard"]
+        and n["appliques"] == 10, n["appliques"])
     chk("« prix non modifiés valables » = Non : les confirmés gardent leur année", n["confirmes_dates"] == 0
         and B.prix_grue(B.grue(base, "G001"), "telecommande_loueur_prix")["annee"] == 2025)
     base = charger()
@@ -342,7 +346,7 @@ def importer():
     n = IL.appliquer(base, r, {IL.cle_item("autres_prestations", r["autres_prestations"][0]): True}, {}, RECU, "", RECU)
     p = B.poste(base, n["postes"][0])
     chk("une autre prestation devient un poste du catalogue (non retenu par défaut), sur les grues tour du loueur",
-        p["poste"] == "Location portique" and p["prix_par_cas"] == {"Grue tour - Loueur A": 150} and p["auto_par_defaut"] == "Non"
+        p["poste"] == "Location portique" and p["prix_par_cas"] == {"Grue tour - Loueur A": 183} and p["auto_par_defaut"] == "Non"
         and p["code"] in base["postes_par_logique"]["T"], p)
 
 

@@ -57,7 +57,7 @@ def chk(nom, cond, info=""):
 
 
 def euros(n: int) -> str:
-    """« 181 193 € » tel que l'écran l'écrit (espace fine entre les milliers, insécable avant l'euro)."""
+    """« 12 345 € » tel que l'écran l'écrit (espace fine entre les milliers, insécable avant l'euro)."""
     s = f"{n:,}".replace(",", FINE)
     return f"{s}{NBSP}€"
 
@@ -190,7 +190,8 @@ def prix_force():
     centre = e.r["vues"][0]["svg"]
     chk("MONT sans tarif : la ligne est manquante (rouge), « INCOMPLET – 2 prix manquants »", 'class="pg-l manq" id="pg-l-MONT"' in centre
         and "2 prix manquants" in e.r["resultat"])
-    e.m("g/forces/MONT/prix", "18 000")
+    # le prix forcé du montage de T1, tapé avec l'espace des milliers
+    e.m("g/forces/MONT/prix", f"{BASE['tests_acceptation'][0]['prix_forces']['MONT']:,.0f}".replace(",", " "))
     centre = e.r["vues"][0]["svg"]
     chk("le prix tapé dans la case FORCE la ligne : case orange, justification demandée dessous (vide : orange)",
         'class="pg-l force" id="pg-l-MONT"' in centre and 'class="pg-just manque"' in centre and 'data-chemin="g/forces/MONT/justification"' in centre)
@@ -266,13 +267,14 @@ def fondations():
     m4 = "Liebherr 125 EC-B 6 Litronic (> 39m HSC)"
     e.m("vf/case", f"{m4}|Dalle sur sol")
     prix = BASE["rex_fondations_historique"][1]["prix_reel"]
+    dalle = next(f for f in BASE["fondations_tableau"] if f["modele"] == m4)["dalle_sur_sol"]["avec_demolition"]
     chk("la case de T1 (dalle, avec démolition) : l'ancien tableau, un retour « À vérifier » avec Valider et Écarter",
         "ancien tableau" in e.r["resultat"] and 'data-chemin="b/fond/retour/H02" data-valeur="valide"' in e.r["resultat"])
     e.m("b/fond/retour/H02", "valide")
     chk("validé : la case prend le prix du chantier, « 1 chantier · année inconnue »",
         euros(int(prix)) in e.r["resultat"] and "1 chantier · année inconnue" in e.r["resultat"], re.sub(r"<[^>]+>", " ", e.r["resultat"])[:300])
     e.m("page", "calcul")
-    attendu = round(t1["attendu"]["materiel"] + t1["attendu"]["main_oeuvre"] - 13200 + prix)
+    attendu = round(t1["attendu"]["materiel"] + t1["attendu"]["main_oeuvre"] - dalle + prix)
     chk(f"T1 prend la fondation validée : {euros(attendu)}", total_affiche(e) == euros(attendu), total_affiche(e))
     e.m("page", "fondations")
     e.m("b/fond/retour/H02", "ecarte")
@@ -349,8 +351,9 @@ def rapport():
     manquent = [l for l in libelles if re.sub(r"\s+", " ", l.replace("&#x27;", "'")) not in txt]
     chk(f"§ 13.4 : chaque ligne retenue ({len(libelles)}) est dans le rapport, avec sa source (année, « ancien tableau », « forcé »)",
         len(libelles) == len(retenus) and not manquent and "ancien tableau" in txt and "forcé" in txt and "2025" in txt, manquent)
-    chk("le total (181 193 €), matériel et main-d'œuvre ; les prix forcés et leur justification (l'absente dite)",
-        "181 193 €" in txt and "Matériel" in txt and "Main-d'œuvre" in txt and "PRIX FORCÉS (2)" in txt and "test d'acceptation" in txt
+    total1 = f"{t1['attendu']['total_arrondi']:,} €".replace(",", " ")
+    chk(f"le total ({total1}), matériel et main-d'œuvre ; les prix forcés et leur justification (l'absente dite)",
+        total1 in txt and "Matériel" in txt and "Main-d'œuvre" in txt and "PRIX FORCÉS (2)" in txt and "test d'acceptation" in txt
         and "SANS JUSTIFICATION" in txt)
     chk("la légende des écussons en bas de page (les mots : À jour, À vérifier, Pas à jour, Manquant, Corrigé)",
         all(m in txt for m in ("À jour", "À vérifier", "Pas à jour", "Manquant", "Corrigé")))
@@ -359,7 +362,7 @@ def rapport():
     jouer_test(e, t4)
     r = e.envoyer("telecharger", quoi="rapport_projet", infos={"nom": "Projet essai", "chantier": "Chantier essai"})
     txt = re.sub(r"[ \u00a0\u202f]+", " ", texte_pdf(base64.b64decode(r["fichier"]["base64"]))) if r.get("ok") else ""
-    somme = t4["attendu"]["total_arrondi"] + 181193
+    somme = t4["attendu"]["total_arrondi"] + t1["attendu"]["total_arrondi"]
     chk(f"le rapport du projet : la synthèse (GT1, GT2), le total du projet ({somme} €), puis le rapport de chaque grue",
         "Total du projet HTVA" in txt and f"{somme:,} €".replace(",", " ") in txt and txt.count("Ce qui est calculé") == 2
         and "Ce qui est calculé · Grue mobile, grutier compris (MA)" in txt, r.get("erreur") or txt[:400])
@@ -377,6 +380,7 @@ def rapport():
 def echange():
     print("== 11. l'échange avec un loueur (§ 7.1, § 7.2) : préparer, envoyer, importer, contrôler, appliquer, annuler")
     from grues.prix import lecture_loueur as LL
+    loc_g1 = next(g for g in BASE["grues"] if g["id"] == "G001")["location_jour_chassis_standard"]     # le prix du loueur
     e = Ecran()
     e.importer()
     e.m("page", "base")
@@ -416,7 +420,7 @@ def echange():
         "grue et la grue retirée cochées, l'autre prestation décochée — rien n'est appliqué",
         e.etat["page"] == "import" and "9 changement(s)" in (e.r.get("info") or "") and len(choix) == 13
         and sum(1 for _, c in choix if c) == 11 and 'data-chemin="imp/saisie/' in centre and "« ± 30 »" in centre
-        and e.carnet[0]["grues"][0]["location_jour_chassis_standard"] == 132.0, (len(choix), sum(1 for _, c in choix if c), e.r.get("info")))
+        and e.carnet[0]["grues"][0]["location_jour_chassis_standard"] == loc_g1, (len(choix), sum(1 for _, c in choix if c), e.r.get("info")))
     chk("les baisses et les écarts au-delà de 15 % sont surlignés ; à droite les compteurs, les avertissements, « Appliquer »",
         centre.count('<tr class="fort">') == 3 and 'data-chemin="imp/appliquer"' in e.r["resultat"] and "181" in e.r["resultat"]
         and "Cases vidées par le loueur" in e.r["resultat"], centre.count('<tr class="fort">'))
@@ -428,7 +432,7 @@ def echange():
     e.m(f"imp/saisie/{saisie}", "30")
     e.m("imp/filtre", "changements")
     chk("le filtre « Changements » ne montre que les changements", e.r["vues"][0]["svg"].count('data-chemin="imp/choix/') == 9)
-    # la première ligne (G001, 132 → 115 €/J) DÉCOCHÉE à l'écran : elle ne s'applique pas
+    # la première ligne (G001, sa location changée) DÉCOCHÉE à l'écran : elle ne s'applique pas
     premiere = re.search(r'data-chemin="imp/choix/([0-9a-f]{12})"', e.r["vues"][0]["svg"]).group(1)
     e.m(f"imp/choix/{premiere}", False)
     chk("une case décochée l'est dans la note (et le reste à l'écran)", e.etat["imp"]["choix"].get(premiere) is False
@@ -438,9 +442,9 @@ def echange():
     g1 = next(g for g in e.carnet[0]["grues"] if g["id"] == "G001")
     g4 = next(g for g in e.carnet[0]["grues"] if g["id"] == "G004")
     chk("« Appliquer » : 9 prix appliqués (8 changements cochés et la valeur saisie), la ligne décochée NON appliquée (G001 garde "
-        "132 €/J), l'année et la source du fichier, retour à la Base des prix",
-        "9 prix appliqués" in (e.r.get("info") or "") and e.etat["page"] == "base" and g2["cabine_jour"] == 30.0 and g1["location_jour_chassis_standard"] == 132.0
-        and g4["transport_montage_ff"] == 9500 and g4["annee_par_champ"]["transport_montage_ff"] == 2027 and "Annuler le dernier import" in e.r["resultat"]
+        "sa location), l'année et la source du fichier, retour à la Base des prix",
+        "9 prix appliqués" in (e.r.get("info") or "") and e.etat["page"] == "base" and g2["cabine_jour"] == 30.0 and g1["location_jour_chassis_standard"] == loc_g1
+        and g4["transport_montage_ff"] == 8747 and g4["annee_par_champ"]["transport_montage_ff"] == 2027 and "Annuler le dernier import" in e.r["resultat"]
         and "Dernier fichier reçu" in e.r["resultat"], e.r.get("info"))
     e.m("b/import/annuler", "1")
     g4 = next(g for g in e.carnet[0]["grues"] if g["id"] == "G004")

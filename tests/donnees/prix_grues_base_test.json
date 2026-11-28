@@ -1,8 +1,8 @@
 {
  "_lisez_moi": [
-  "Base de TEST du module Prix des grues : prix fictifs, loueurs renommés, textes neutres. Ce ne sont pas des prix réels."
+  "Base de TEST du module Prix des grues : valeurs FICTIVES. Chaque prix, forfait, coefficient et pourcentage des loueurs, chaque prix du tableau des fondations, chaque retour de chantier et chaque prix forcé des tests a été multiplié par son PROPRE facteur aléatoire (tiré entre 0,6 et 1,4, indépendant d'une valeur à l'autre), puis arrondi (un tirage qui retomberait sur la vraie valeur est refait) ; les réglages du bureau gardent la valeur du code ; les pieux et poutres « calculés » et les attendus des tests T1 à T4 sont recalculés par le moteur. Loueurs renommés, textes neutres, chantiers numérotés. Aucun prix réel : la base de départ, le script et sa graine sont hors du dépôt."
  ],
- "version": "test-2026-11-14 v3.1",
+ "version": "test-2026-11-28 v4 (perturbation indépendante)",
  "loueurs": [
   {
    "id": "A",
@@ -812,7 +812,7 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 132.0,
+   "location_jour_chassis_standard": 147.0,
    "location_jour_pied_ancrage": null,
    "location_jour_chassis_roulant": null,
    "transport_montage_ff": null,
@@ -820,13 +820,13 @@
    "telescopage_intervention_ff": null,
    "puissance_kva": 31,
    "consommation_kwh_mois": 1000,
-   "electricite_jour": 19.2,
+   "electricite_jour": 23.3,
    "chassis_modele": "63 LC",
    "chassis_dimensions": "3,8 x 3,8 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 39.0,
    "telecommande_loueur_unite": "€/J",
-   "cabine_jour": 30.0,
-   "anti_intrusion_jour": 2.388,
+   "cabine_jour": 41.7,
+   "anti_intrusion_jour": 2.34,
    "nb_grues_chez_loueur": 1,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -864,21 +864,21 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 162.0,
-   "location_jour_pied_ancrage": 156.0,
-   "location_jour_chassis_roulant": 156.0,
+   "location_jour_chassis_standard": 174.0,
+   "location_jour_pied_ancrage": 101.0,
+   "location_jour_chassis_roulant": 104.0,
    "transport_montage_ff": null,
    "demontage_transport_ff": null,
    "telescopage_intervention_ff": null,
    "puissance_kva": 40,
    "consommation_kwh_mois": 1200,
-   "electricite_jour": 25.2,
+   "electricite_jour": 32.2,
    "chassis_modele": "132 HC",
    "chassis_dimensions": "4,6 x 4,6 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 38.6,
    "telecommande_loueur_unite": "€/J",
-   "cabine_jour": 30.0,
-   "anti_intrusion_jour": 2.388,
+   "cabine_jour": 40.2,
+   "anti_intrusion_jour": 1.96,
    "nb_grues_chez_loueur": 1,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -889,7 +889,7 @@
    "fleche_max_m": 55,
    "hsc_max_m": 50.6,
    "charge_max_t": 6.0,
-   "chassis_roulant_jour": 60.0,
+   "chassis_roulant_jour": 69.4,
    "annee_par_champ": {
     "location_jour_chassis_standard": 2025,
     "fleche_max_m": 2025,
@@ -914,7 +914,7 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": 39,
-   "location_jour_chassis_standard": 178.8,
+   "location_jour_chassis_standard": 150.0,
    "location_jour_pied_ancrage": null,
    "location_jour_chassis_roulant": null,
    "transport_montage_ff": null,
@@ -922,20 +922,20 @@
    "telescopage_intervention_ff": null,
    "puissance_kva": 42,
    "consommation_kwh_mois": 1300,
-   "electricite_jour": 26.4,
+   "electricite_jour": 23.2,
    "chassis_modele": "16EC160CB",
    "chassis_dimensions": "3,8 x 3,8 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 29.8,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 2.93,
    "nb_grues_chez_loueur": 2,
    "remarques_loueur": null,
    "source_tarif": "source de test",
    "annee_tarif": 2025,
    "nb_disponibles": null,
    "retiree": null,
-   "telecommande_externe_prix": 156.0,
+   "telecommande_externe_prix": 157.0,
    "fleche_max_m": 55,
    "hsc_max_m": 50.6,
    "charge_max_t": 6.0,
@@ -966,7 +966,7 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": 39,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 178.8,
+   "location_jour_chassis_standard": 178.0,
    "location_jour_pied_ancrage": null,
    "location_jour_chassis_roulant": null,
    "transport_montage_ff": null,
@@ -974,20 +974,20 @@
    "telescopage_intervention_ff": null,
    "puissance_kva": 42,
    "consommation_kwh_mois": 1300,
-   "electricite_jour": 26.4,
+   "electricite_jour": 29.3,
    "chassis_modele": "132 HC",
    "chassis_dimensions": "4,6 x 4,6 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 30.8,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 3.21,
    "nb_grues_chez_loueur": 2,
    "remarques_loueur": null,
    "source_tarif": "source de test",
    "annee_tarif": 2025,
    "nb_disponibles": null,
    "retiree": null,
-   "telecommande_externe_prix": 156.0,
+   "telecommande_externe_prix": 189.0,
    "fleche_max_m": 55,
    "hsc_max_m": 50.6,
    "charge_max_t": 6.0,
@@ -1018,7 +1018,7 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 186.0,
+   "location_jour_chassis_standard": 169.0,
    "location_jour_pied_ancrage": null,
    "location_jour_chassis_roulant": null,
    "transport_montage_ff": null,
@@ -1026,13 +1026,13 @@
    "telescopage_intervention_ff": null,
    "puissance_kva": 47,
    "consommation_kwh_mois": 1400,
-   "electricite_jour": 30.0,
+   "electricite_jour": 35.5,
    "chassis_modele": "132 HC",
    "chassis_dimensions": "4,6 x 4,6 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 30.6,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 2.46,
    "nb_grues_chez_loueur": 1,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1043,7 +1043,7 @@
    "fleche_max_m": 55,
    "hsc_max_m": 50,
    "charge_max_t": 8.0,
-   "chassis_roulant_jour": 60.0,
+   "chassis_roulant_jour": 78.8,
    "annee_par_champ": {
     "location_jour_chassis_standard": 2025,
     "fleche_max_m": 2025,
@@ -1068,32 +1068,32 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 198.0,
-   "location_jour_pied_ancrage": 186.0,
-   "location_jour_chassis_roulant": 186.0,
+   "location_jour_chassis_standard": 127.0,
+   "location_jour_pied_ancrage": 176.0,
+   "location_jour_chassis_roulant": 211.0,
    "transport_montage_ff": null,
    "demontage_transport_ff": null,
    "telescopage_intervention_ff": null,
    "puissance_kva": 58,
    "consommation_kwh_mois": 1400,
-   "electricite_jour": 32.4,
+   "electricite_jour": 41.6,
    "chassis_modele": "132 HC",
    "chassis_dimensions": "4,6 x 4,6 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 42.0,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 3.1,
    "nb_grues_chez_loueur": 5,
    "remarques_loueur": null,
    "source_tarif": "source de test",
    "annee_tarif": 2025,
    "nb_disponibles": null,
    "retiree": null,
-   "telecommande_externe_prix": 156.0,
+   "telecommande_externe_prix": 164.0,
    "fleche_max_m": 55,
    "hsc_max_m": 50,
    "charge_max_t": 8.0,
-   "chassis_roulant_jour": 60.0,
+   "chassis_roulant_jour": 64.5,
    "annee_par_champ": {
     "location_jour_chassis_standard": 2025,
     "fleche_max_m": 2025,
@@ -1122,32 +1122,32 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 222.0,
-   "location_jour_pied_ancrage": 210.0,
-   "location_jour_chassis_roulant": 210.0,
+   "location_jour_chassis_standard": 180.0,
+   "location_jour_pied_ancrage": 233.0,
+   "location_jour_chassis_roulant": 168.0,
    "transport_montage_ff": null,
    "demontage_transport_ff": null,
    "telescopage_intervention_ff": null,
    "puissance_kva": 48,
    "consommation_kwh_mois": 1500,
-   "electricite_jour": 30.0,
+   "electricite_jour": 40.2,
    "chassis_modele": "132 HC ou 150 HC (renforcé)",
    "chassis_dimensions": "4,6 x 4,6 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 29.3,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 1.56,
    "nb_grues_chez_loueur": 8,
    "remarques_loueur": null,
    "source_tarif": "source de test",
    "annee_tarif": 2025,
    "nb_disponibles": null,
    "retiree": null,
-   "telecommande_externe_prix": 156.0,
+   "telecommande_externe_prix": 207.0,
    "fleche_max_m": 60,
    "hsc_max_m": 42.2,
    "charge_max_t": 8.0,
-   "chassis_roulant_jour": 60.0,
+   "chassis_roulant_jour": 58.7,
    "annee_par_champ": {
     "location_jour_chassis_standard": 2025,
     "fleche_max_m": 2025,
@@ -1176,32 +1176,32 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 312.0,
-   "location_jour_pied_ancrage": 294.0,
-   "location_jour_chassis_roulant": 294.0,
+   "location_jour_chassis_standard": 373.0,
+   "location_jour_pied_ancrage": 206.0,
+   "location_jour_chassis_roulant": 244.0,
    "transport_montage_ff": null,
    "demontage_transport_ff": null,
    "telescopage_intervention_ff": null,
    "puissance_kva": 67,
    "consommation_kwh_mois": 1600,
-   "electricite_jour": 38.4,
+   "electricite_jour": 34.7,
    "chassis_modele": "200 HC",
    "chassis_dimensions": "6,0 x 6,0 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 34.5,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 2.14,
    "nb_grues_chez_loueur": 8,
    "remarques_loueur": null,
    "source_tarif": "source de test",
    "annee_tarif": 2025,
    "nb_disponibles": null,
    "retiree": null,
-   "telecommande_externe_prix": 156.0,
+   "telecommande_externe_prix": 192.0,
    "fleche_max_m": 60,
    "hsc_max_m": 52.6,
    "charge_max_t": 10.0,
-   "chassis_roulant_jour": 84.0,
+   "chassis_roulant_jour": 96.3,
    "annee_par_champ": {
     "location_jour_chassis_standard": 2025,
     "fleche_max_m": 2025,
@@ -1230,21 +1230,21 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 312.0,
-   "location_jour_pied_ancrage": 324.0,
-   "location_jour_chassis_roulant": 324.0,
+   "location_jour_chassis_standard": 344.0,
+   "location_jour_pied_ancrage": 423.0,
+   "location_jour_chassis_roulant": 423.0,
    "transport_montage_ff": null,
    "demontage_transport_ff": null,
    "telescopage_intervention_ff": null,
    "puissance_kva": 61,
    "consommation_kwh_mois": 1600,
-   "electricite_jour": 36.0,
+   "electricite_jour": 32.4,
    "chassis_modele": "200 HC",
    "chassis_dimensions": "6,0 x 6,0 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 43.3,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 2.45,
    "nb_grues_chez_loueur": 2,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1255,7 +1255,7 @@
    "fleche_max_m": 65,
    "hsc_max_m": 52.8,
    "charge_max_t": 10.0,
-   "chassis_roulant_jour": 84.0,
+   "chassis_roulant_jour": 72.7,
    "annee_par_champ": {
     "location_jour_chassis_standard": 2025,
     "fleche_max_m": 2025,
@@ -1282,21 +1282,21 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 456.0,
-   "location_jour_pied_ancrage": 432.0,
-   "location_jour_chassis_roulant": 432.0,
+   "location_jour_chassis_standard": 558.0,
+   "location_jour_pied_ancrage": 274.0,
+   "location_jour_chassis_roulant": 466.0,
    "transport_montage_ff": null,
    "demontage_transport_ff": null,
    "telescopage_intervention_ff": null,
    "puissance_kva": 95,
    "consommation_kwh_mois": 1800,
-   "electricite_jour": 50.4,
+   "electricite_jour": 39.9,
    "chassis_modele": "290 HC",
    "chassis_dimensions": "6,0 x 6,0 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 23.9,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 3.14,
    "nb_grues_chez_loueur": 7,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1307,7 +1307,7 @@
    "fleche_max_m": 70,
    "hsc_max_m": 51.9,
    "charge_max_t": 12.0,
-   "chassis_roulant_jour": 84.0,
+   "chassis_roulant_jour": 52.8,
    "annee_par_champ": {
     "location_jour_chassis_standard": 2025,
     "fleche_max_m": 2025,
@@ -1334,7 +1334,7 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 456.0,
+   "location_jour_chassis_standard": 485.0,
    "location_jour_pied_ancrage": null,
    "location_jour_chassis_roulant": null,
    "transport_montage_ff": null,
@@ -1342,13 +1342,13 @@
    "telescopage_intervention_ff": null,
    "puissance_kva": 86,
    "consommation_kwh_mois": 1800,
-   "electricite_jour": 45.6,
+   "electricite_jour": 53.4,
    "chassis_modele": "290 HC",
    "chassis_dimensions": "6,0 x 6,0 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 42.3,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 1.77,
    "nb_grues_chez_loueur": 2,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1359,7 +1359,7 @@
    "fleche_max_m": 70,
    "hsc_max_m": 51.9,
    "charge_max_t": 12.0,
-   "chassis_roulant_jour": 84.0,
+   "chassis_roulant_jour": 110.0,
    "annee_par_champ": {
     "location_jour_chassis_standard": 2025,
     "fleche_max_m": 2025,
@@ -1386,7 +1386,7 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 648.0,
+   "location_jour_chassis_standard": 409.0,
    "location_jour_pied_ancrage": null,
    "location_jour_chassis_roulant": null,
    "transport_montage_ff": null,
@@ -1394,13 +1394,13 @@
    "telescopage_intervention_ff": null,
    "puissance_kva": 95,
    "consommation_kwh_mois": 2000,
-   "electricite_jour": 52.8,
+   "electricite_jour": 47.0,
    "chassis_modele": "390 HC/500 HC (renforcé)",
    "chassis_dimensions": "8,0 x 8,0 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 37.4,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 4.404,
+   "anti_intrusion_jour": 5.65,
    "nb_grues_chez_loueur": 3,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1446,13 +1446,13 @@
    "telescopage_intervention_ff": null,
    "puissance_kva": 104,
    "consommation_kwh_mois": null,
-   "electricite_jour": 60.0,
+   "electricite_jour": 38.8,
    "chassis_modele": null,
    "chassis_dimensions": null,
    "telecommande_loueur_prix": "non disponible",
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 2.26,
    "nb_grues_chez_loueur": null,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1472,7 +1472,7 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": null,
    "hsc_variante_max_m": 42,
-   "location_jour_chassis_standard": 456.0,
+   "location_jour_chassis_standard": 392.0,
    "location_jour_pied_ancrage": null,
    "location_jour_chassis_roulant": null,
    "transport_montage_ff": null,
@@ -1480,13 +1480,13 @@
    "telescopage_intervention_ff": null,
    "puissance_kva": 66,
    "consommation_kwh_mois": 2500,
-   "electricite_jour": 37.2,
+   "electricite_jour": 27.9,
    "chassis_modele": "KrV 10-60",
    "chassis_dimensions": "6,0 x 6,0 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 31.5,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 2.46,
    "nb_grues_chez_loueur": 10,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1516,7 +1516,7 @@
    "type_capacite": "Tour",
    "hsc_variante_min_m": 42,
    "hsc_variante_max_m": null,
-   "location_jour_chassis_standard": 516.0,
+   "location_jour_chassis_standard": 449.0,
    "location_jour_pied_ancrage": null,
    "location_jour_chassis_roulant": null,
    "transport_montage_ff": null,
@@ -1524,13 +1524,13 @@
    "telescopage_intervention_ff": null,
    "puissance_kva": 66,
    "consommation_kwh_mois": 2500,
-   "electricite_jour": 37.2,
+   "electricite_jour": 30.5,
    "chassis_modele": "KrV 10-60",
    "chassis_dimensions": "6,0 x 6,0 m",
-   "telecommande_loueur_prix": 32.4,
+   "telecommande_loueur_prix": 39.1,
    "telecommande_loueur_unite": "€/J",
    "cabine_jour": 0,
-   "anti_intrusion_jour": 2.388,
+   "anti_intrusion_jour": 2.47,
    "nb_grues_chez_loueur": 10,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1556,17 +1556,17 @@
    "cas": "Grue à montage rapide - Loueur A",
    "modele": "Liebherr 53K",
    "type_capacite": "Montage rapide",
-   "location_jour_chassis_standard": 105.6,
+   "location_jour_chassis_standard": 132.0,
    "transport_montage_ff": null,
    "demontage_transport_ff": null,
-   "transport_poids_test_ff": 660.0,
+   "transport_poids_test_ff": 629.0,
    "puissance_kva": 16,
-   "electricite_jour": 10.8,
+   "electricite_jour": 12.3,
    "chassis_dimensions": "4,2 x 4,2 m",
    "telecommande_loueur_prix": null,
    "telecommande_loueur_unite": "€/S",
-   "cabine_jour": 30.0,
-   "anti_intrusion_jour": 2.28,
+   "cabine_jour": 35.8,
+   "anti_intrusion_jour": 1.72,
    "nb_grues_chez_loueur": 2,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1586,17 +1586,17 @@
    "cas": "Grue à montage rapide - Loueur A",
    "modele": "Liebherr 81K",
    "type_capacite": "Montage rapide",
-   "location_jour_chassis_standard": 224.4,
+   "location_jour_chassis_standard": 162.0,
    "transport_montage_ff": null,
    "demontage_transport_ff": null,
-   "transport_poids_test_ff": 660.0,
+   "transport_poids_test_ff": 560.0,
    "puissance_kva": 22,
-   "electricite_jour": 14.4,
+   "electricite_jour": 13.7,
    "chassis_dimensions": "4,6 x 4,6 m",
-   "telecommande_loueur_prix": 66.0,
+   "telecommande_loueur_prix": 48.0,
    "telecommande_loueur_unite": "€/S",
    "cabine_jour": null,
-   "anti_intrusion_jour": 2.28,
+   "anti_intrusion_jour": 1.78,
    "nb_grues_chez_loueur": null,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1610,17 +1610,17 @@
    "cas": "Grue à montage rapide - Loueur A",
    "modele": "Liebherr 125K",
    "type_capacite": "Montage rapide",
-   "location_jour_chassis_standard": 288.0,
+   "location_jour_chassis_standard": 342.0,
    "transport_montage_ff": null,
    "demontage_transport_ff": null,
-   "transport_poids_test_ff": 660.0,
+   "transport_poids_test_ff": 551.0,
    "puissance_kva": 26,
-   "electricite_jour": 16.8,
+   "electricite_jour": 10.7,
    "chassis_dimensions": "5,0 x 5,0 m",
-   "telecommande_loueur_prix": 66.0,
+   "telecommande_loueur_prix": 46.9,
    "telecommande_loueur_unite": "€/S",
    "cabine_jour": null,
-   "anti_intrusion_jour": 2.28,
+   "anti_intrusion_jour": 2.22,
    "nb_grues_chez_loueur": null,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1635,9 +1635,9 @@
    "modele": "Tadano TR 300 EX (30T)",
    "type_capacite": "Mobile",
    "fleche_max_m": 31,
-   "location_jour_chassis_standard": 223.2,
-   "transport_montage_ff": 2400.0,
-   "demontage_transport_ff": 2400.0,
+   "location_jour_chassis_standard": 231.0,
+   "transport_montage_ff": 2450.0,
+   "demontage_transport_ff": 2059.0,
    "nb_grues_chez_loueur": null,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1659,9 +1659,9 @@
    "modele": "Tadano TR 600 EX (60T)",
    "type_capacite": "Mobile",
    "fleche_max_m": 43,
-   "location_jour_chassis_standard": 282.6,
-   "transport_montage_ff": 3600.0,
-   "demontage_transport_ff": 3600.0,
+   "location_jour_chassis_standard": 184.0,
+   "transport_montage_ff": 4403.0,
+   "demontage_transport_ff": 2207.0,
    "nb_grues_chez_loueur": null,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1683,9 +1683,9 @@
    "modele": "Tadano TR 700 EX (70T)",
    "type_capacite": "Mobile",
    "fleche_max_m": 44,
-   "location_jour_chassis_standard": 390.0,
-   "transport_montage_ff": 4800.0,
-   "demontage_transport_ff": 4800.0,
+   "location_jour_chassis_standard": 442.0,
+   "transport_montage_ff": 5283.0,
+   "demontage_transport_ff": 3143.0,
    "nb_grues_chez_loueur": null,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1707,9 +1707,9 @@
    "modele": "LTM 1100 (100T)",
    "type_capacite": "Mobile",
    "fleche_max_m": 62,
-   "location_jour_chassis_standard": 782.4,
-   "transport_montage_ff": 4200.0,
-   "demontage_transport_ff": 4200.0,
+   "location_jour_chassis_standard": 481.0,
+   "transport_montage_ff": 4372.0,
+   "demontage_transport_ff": 3626.0,
    "nb_grues_chez_loueur": 1,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1725,9 +1725,9 @@
    "modele": "Hitachi SCX 400T (40T)",
    "type_capacite": "Télescopique sur chenilles",
    "fleche_max_m": 32,
-   "location_jour_chassis_standard": 288.36,
-   "transport_montage_ff": 2100.0,
-   "demontage_transport_ff": 2100.0,
+   "location_jour_chassis_standard": 321.0,
+   "transport_montage_ff": 2264.0,
+   "demontage_transport_ff": 2443.0,
    "nb_grues_chez_loueur": 1,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1749,9 +1749,9 @@
    "modele": "Sennebogen 673R (70T)",
    "type_capacite": "Télescopique sur chenilles",
    "fleche_max_m": 36,
-   "location_jour_chassis_standard": 521.52,
-   "transport_montage_ff": 2400.0,
-   "demontage_transport_ff": 2400.0,
+   "location_jour_chassis_standard": 598.0,
+   "transport_montage_ff": 2765.0,
+   "demontage_transport_ff": 3104.0,
    "nb_grues_chez_loueur": 1,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1773,9 +1773,9 @@
    "modele": "Hitachi CX 700 (70T)",
    "type_capacite": "À câbles sur chenilles",
    "fleche_max_m": 39,
-   "location_jour_chassis_standard": 411.12,
-   "transport_montage_ff": 3600.0,
-   "demontage_transport_ff": 3600.0,
+   "location_jour_chassis_standard": 485.0,
+   "transport_montage_ff": 3048.0,
+   "demontage_transport_ff": 3387.0,
    "nb_grues_chez_loueur": 3,
    "remarques_loueur": null,
    "source_tarif": "source de test",
@@ -1796,8 +1796,8 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1040",
    "type_capacite": "Mobile 40T",
-   "location_heure_grutier_compris": 105.6,
-   "deplacement_grue_heure": 105.6,
+   "location_heure_grutier_compris": 116.0,
+   "deplacement_grue_heure": 90.8,
    "transport_ballast_ff": 0,
    "ballast": "-",
    "plateau_repartition": "-",
@@ -1813,8 +1813,8 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1050",
    "type_capacite": "Mobile 50T",
-   "location_heure_grutier_compris": 117.6,
-   "deplacement_grue_heure": 117.6,
+   "location_heure_grutier_compris": 119.0,
+   "deplacement_grue_heure": 80.0,
    "transport_ballast_ff": 0,
    "ballast": "-",
    "plateau_repartition": "-",
@@ -1830,8 +1830,8 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1060",
    "type_capacite": "Mobile 60T",
-   "location_heure_grutier_compris": 132.0,
-   "deplacement_grue_heure": 132.0,
+   "location_heure_grutier_compris": 106.0,
+   "deplacement_grue_heure": 160.0,
    "transport_ballast_ff": 0,
    "ballast": "-",
    "plateau_repartition": "-",
@@ -1847,8 +1847,8 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1070",
    "type_capacite": "Mobile 70T",
-   "location_heure_grutier_compris": 146.4,
-   "deplacement_grue_heure": 146.4,
+   "location_heure_grutier_compris": 159.0,
+   "deplacement_grue_heure": 185.0,
    "transport_ballast_ff": 0,
    "ballast": "10,7T",
    "plateau_repartition": "-",
@@ -1870,9 +1870,9 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1080",
    "type_capacite": "Mobile 80T",
-   "location_heure_grutier_compris": 160.8,
-   "deplacement_grue_heure": 160.8,
-   "transport_ballast_ff": 618.0,
+   "location_heure_grutier_compris": 147.0,
+   "deplacement_grue_heure": 215.0,
+   "transport_ballast_ff": 862.0,
    "ballast": "14,5T",
    "plateau_repartition": "7 x HEB180",
    "plateau_dimensions": "2,2 m x 1,28 m",
@@ -1887,8 +1887,8 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1100",
    "type_capacite": "Mobile 100T",
-   "location_heure_grutier_compris": 198.0,
-   "deplacement_grue_heure": 198.0,
+   "location_heure_grutier_compris": 185.0,
+   "deplacement_grue_heure": 129.0,
    "transport_ballast_ff": 0,
    "ballast": "13,6T",
    "plateau_repartition": "7 x HEB180",
@@ -1910,9 +1910,9 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1120",
    "type_capacite": "Mobile 120T",
-   "location_heure_grutier_compris": 222.0,
-   "deplacement_grue_heure": 222.0,
-   "transport_ballast_ff": 618.0,
+   "location_heure_grutier_compris": 262.0,
+   "deplacement_grue_heure": 181.0,
+   "transport_ballast_ff": 777.0,
    "ballast": "23T",
    "plateau_repartition": "8 x HEB200",
    "plateau_dimensions": "1,62 m x 2,42 m",
@@ -1927,9 +1927,9 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1140",
    "type_capacite": "Mobile 140T",
-   "location_heure_grutier_compris": 247.2,
-   "deplacement_grue_heure": 247.2,
-   "transport_ballast_ff": 618.0,
+   "location_heure_grutier_compris": 336.0,
+   "deplacement_grue_heure": 176.0,
+   "transport_ballast_ff": 727.0,
    "ballast": "29,3T",
    "plateau_repartition": "8 x HEB200",
    "plateau_dimensions": "1,62 m x 2,42 m",
@@ -1944,9 +1944,9 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1160",
    "type_capacite": "Mobile 160T",
-   "location_heure_grutier_compris": 259.2,
-   "deplacement_grue_heure": 259.2,
-   "transport_ballast_ff": 988.8,
+   "location_heure_grutier_compris": 245.0,
+   "deplacement_grue_heure": 235.0,
+   "transport_ballast_ff": 1126.0,
    "ballast": "46,8T",
    "plateau_repartition": "10 x HEA200",
    "plateau_dimensions": "2,02 m x 2,72 m",
@@ -1961,9 +1961,9 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1200",
    "type_capacite": "Mobile 200T",
-   "location_heure_grutier_compris": 290.4,
-   "deplacement_grue_heure": 290.4,
-   "transport_ballast_ff": 988.8,
+   "location_heure_grutier_compris": 357.0,
+   "deplacement_grue_heure": 224.0,
+   "transport_ballast_ff": 1299.0,
    "ballast": "52T",
    "plateau_repartition": "10 x HEA200",
    "plateau_dimensions": "2,02 m x 2,72 m",
@@ -1978,9 +1978,9 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1250 (ballast 47,5T)",
    "type_capacite": "Mobile 250T",
-   "location_heure_grutier_compris": 333.6,
-   "deplacement_grue_heure": 333.6,
-   "transport_ballast_ff": 988.8,
+   "location_heure_grutier_compris": 289.0,
+   "deplacement_grue_heure": 373.0,
+   "transport_ballast_ff": 1023.0,
    "ballast": "47,5T",
    "plateau_repartition": "10 x HEA200",
    "plateau_dimensions": "2,02 m x 3,52 m",
@@ -1995,9 +1995,9 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1250 (ballast 72,5T)",
    "type_capacite": "Mobile 250T",
-   "location_heure_grutier_compris": 333.6,
-   "deplacement_grue_heure": 333.6,
-   "transport_ballast_ff": 1606.8,
+   "location_heure_grutier_compris": 339.0,
+   "deplacement_grue_heure": 438.0,
+   "transport_ballast_ff": 992.0,
    "ballast": "72,5T",
    "plateau_repartition": "10 x HEA200",
    "plateau_dimensions": "2,02 m x 3,52 m",
@@ -2012,9 +2012,9 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "LTM - 1250 (ballast 97,5T)",
    "type_capacite": "Mobile 250T",
-   "location_heure_grutier_compris": 333.6,
-   "deplacement_grue_heure": 333.6,
-   "transport_ballast_ff": 2224.8,
+   "location_heure_grutier_compris": 432.0,
+   "deplacement_grue_heure": 206.0,
+   "transport_ballast_ff": 1742.0,
    "ballast": "97,5T",
    "plateau_repartition": "10 x HEA200",
    "plateau_dimensions": "2,42 m x 3,52 m",
@@ -2031,7 +2031,7 @@
    "type_capacite": "Mobile 300T",
    "location_heure_grutier_compris": "sur demande",
    "deplacement_grue_heure": "sur demande",
-   "transport_ballast_ff": 960.0,
+   "transport_ballast_ff": 1072.0,
    "ballast": "46T",
    "plateau_repartition": "10 x HEA200",
    "plateau_dimensions": "2,42 m x 3,52 m",
@@ -2054,7 +2054,7 @@
    "type_capacite": "Mobile 300T",
    "location_heure_grutier_compris": "sur demande",
    "deplacement_grue_heure": "sur demande",
-   "transport_ballast_ff": 2160.0,
+   "transport_ballast_ff": 2112.0,
    "ballast": "96T",
    "plateau_repartition": "10 x HEA200",
    "plateau_dimensions": "2,42 m x 3,52 m",
@@ -2374,8 +2374,8 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "Spiering AT4",
    "type_capacite": "Mobile",
-   "location_heure_grutier_compris": 230.4,
-   "deplacement_grue_heure": 230.4,
+   "location_heure_grutier_compris": 148.0,
+   "deplacement_grue_heure": 246.0,
    "transport_ballast_ff": 0,
    "ballast": "-",
    "plateau_repartition": null,
@@ -2391,8 +2391,8 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "Spiering AT5",
    "type_capacite": "Mobile",
-   "location_heure_grutier_compris": 258.0,
-   "deplacement_grue_heure": 258.0,
+   "location_heure_grutier_compris": 266.0,
+   "deplacement_grue_heure": 256.0,
    "transport_ballast_ff": 0,
    "ballast": "-",
    "plateau_repartition": null,
@@ -2408,8 +2408,8 @@
    "cas": "Grue mobile - Loueur B",
    "modele": "Spiering AT6",
    "type_capacite": "Mobile",
-   "location_heure_grutier_compris": 297.6,
-   "deplacement_grue_heure": 297.6,
+   "location_heure_grutier_compris": 203.0,
+   "deplacement_grue_heure": 335.0,
    "transport_ballast_ff": 0,
    "ballast": "-",
    "plateau_repartition": null,
@@ -2451,8 +2451,8 @@
    "type_capacite": "Grue mobile à tour",
    "ballast": "-",
    "minimum_heures": 8,
-   "location_heure_grutier_compris": 235.2,
-   "deplacement_grue_heure": 235.2,
+   "location_heure_grutier_compris": 148.0,
+   "deplacement_grue_heure": 150.0,
    "transport_ballast_ff": 0,
    "plateau_repartition": null,
    "plateau_dimensions": null,
@@ -2468,8 +2468,8 @@
    "type_capacite": "Grue mobile à tour",
    "ballast": "-",
    "minimum_heures": 8,
-   "location_heure_grutier_compris": 296.4,
-   "deplacement_grue_heure": 296.4,
+   "location_heure_grutier_compris": 375.0,
+   "deplacement_grue_heure": 403.0,
    "transport_ballast_ff": 0,
    "plateau_repartition": null,
    "plateau_dimensions": null,
@@ -2485,7 +2485,7 @@
    "poste": "Anti-collision (zoning) – location",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 30.768
+    "Grue tour - Loueur A": 31.5
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2498,7 +2498,7 @@
    "poste": "Anti-collision – montage",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 1200.0
+    "Grue tour - Loueur A": 980.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2511,7 +2511,7 @@
    "poste": "Anti-collision – démontage",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 600.0
+    "Grue tour - Loueur A": 564.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2524,7 +2524,7 @@
    "poste": "Caméra sur chariot – location",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 23.46
+    "Grue tour - Loueur A": 17.3
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2537,7 +2537,7 @@
    "poste": "Caméra – montage",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 864.0
+    "Grue tour - Loueur A": 1060.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2550,7 +2550,7 @@
    "poste": "Caméra – démontage",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 600.0
+    "Grue tour - Loueur A": 377.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2563,7 +2563,7 @@
    "poste": "Télécommande – montage",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 780.0
+    "Grue tour - Loueur A": 1063.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2576,7 +2576,7 @@
    "poste": "Télécommande – démontage",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 540.0
+    "Grue tour - Loueur A": 411.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2589,8 +2589,8 @@
    "poste": "Talkie-walkie (chantier) – 5 recommandés",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 0.792,
-    "Grue à montage rapide - Loueur A": 0.756
+    "Grue tour - Loueur A": 0.96,
+    "Grue à montage rapide - Loueur A": 0.62
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2604,8 +2604,8 @@
    "poste": "Pédale talkie-walkie (chantier)",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 0.144,
-    "Grue à montage rapide - Loueur A": 0.144
+    "Grue tour - Loueur A": 0.16,
+    "Grue à montage rapide - Loueur A": 0.18
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2619,8 +2619,8 @@
    "poste": "Talkie-walkie entre grues",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 0.792,
-    "Grue à montage rapide - Loueur A": 0.756
+    "Grue tour - Loueur A": 0.64,
+    "Grue à montage rapide - Loueur A": 0.58
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2634,8 +2634,8 @@
    "poste": "Pédale talkie-walkie entre grues",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 0.144,
-    "Grue à montage rapide - Loueur A": 0.144
+    "Grue tour - Loueur A": 0.2,
+    "Grue à montage rapide - Loueur A": 0.09
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2649,8 +2649,8 @@
    "poste": "Mise en service Vinçotte",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 1128.0,
-    "Grue à montage rapide - Loueur A": 1128.0
+    "Grue tour - Loueur A": 1001.0,
+    "Grue à montage rapide - Loueur A": 947.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2664,8 +2664,8 @@
    "poste": "Panneau publicitaire",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 8.388,
-    "Grue à montage rapide - Loueur A": 8.004
+    "Grue tour - Loueur A": 9.98,
+    "Grue à montage rapide - Loueur A": 5.57
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2679,7 +2679,7 @@
    "poste": "Greenbox 80 kVA (pour 1 grue)",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 139.092
+    "Grue tour - Loueur A": 189.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2692,7 +2692,7 @@
    "poste": "Greenbox 140 kVA (pour 2 grues)",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 175.692
+    "Grue tour - Loueur A": 237.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2705,7 +2705,7 @@
    "poste": "Rails (châssis roulant) – par mètre de voie",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 1.02
+    "Grue tour - Loueur A": 1.36
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2751,8 +2751,8 @@
    "poste": "Supplément montage le week-end",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 6540.0,
-    "Grue à montage rapide - Loueur A": 6540.0
+    "Grue tour - Loueur A": 8793.0,
+    "Grue à montage rapide - Loueur A": 5417.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2766,8 +2766,8 @@
    "poste": "Supplément démontage le week-end",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 6540.0,
-    "Grue à montage rapide - Loueur A": 6540.0
+    "Grue tour - Loueur A": 6318.0,
+    "Grue à montage rapide - Loueur A": 4791.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2781,7 +2781,7 @@
    "poste": "Montage portée > 16 m",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 3000.0
+    "Grue tour - Loueur A": 3076.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2794,7 +2794,7 @@
    "poste": "Cadre d'ancrage + bracons",
    "unite": "€/S",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 162.0
+    "Grue tour - Loueur A": 196.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2807,7 +2807,7 @@
    "poste": "Renforcement de structure pour bracons",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 42000.0
+    "Grue tour - Loueur A": 54929.0
    },
    "source": "source de test",
    "fourni_par": "interne",
@@ -2834,9 +2834,9 @@
    "poste": "Grutier",
    "unite": "€/h",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 64.8,
-    "Grue à montage rapide - Loueur A": 64.8,
-    "Grue mobile - Loueur A": 64.8
+    "Grue tour - Loueur A": 82.1,
+    "Grue à montage rapide - Loueur A": 53.3,
+    "Grue mobile - Loueur A": 48.8
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2851,9 +2851,9 @@
    "poste": "Heures supplémentaires grutier",
    "unite": "€/h",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 84.24,
-    "Grue à montage rapide - Loueur A": 84.24,
-    "Grue mobile - Loueur A": 84.24
+    "Grue tour - Loueur A": 115.0,
+    "Grue à montage rapide - Loueur A": 73.7,
+    "Grue mobile - Loueur A": 113.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2868,7 +2868,7 @@
    "poste": "Grutier pendant le télescopage",
    "unite": "€/h",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 64.8
+    "Grue tour - Loueur A": 68.6
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2881,7 +2881,7 @@
    "poste": "Heures sup. pendant le télescopage",
    "unite": "€/h",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 84.24
+    "Grue tour - Loueur A": 71.6
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2894,7 +2894,7 @@
    "poste": "Déplacement du personnel (par trajet)",
    "unite": "€/trajet",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 60.0
+    "Grue mobile - Loueur B": 46.0
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2907,7 +2907,7 @@
    "poste": "Supplément heures sup. grutier",
    "unite": "€/h",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 36.0
+    "Grue mobile - Loueur B": 47.7
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2920,7 +2920,7 @@
    "poste": "Supplément nuit en semaine (20 h – 6 h)",
    "unite": "€/h",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 36.0
+    "Grue mobile - Loueur B": 39.6
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2933,7 +2933,7 @@
    "poste": "Supplément samedi de jour",
    "unite": "€/h",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 36.0
+    "Grue mobile - Loueur B": 36.9
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2946,7 +2946,7 @@
    "poste": "Supplément dimanche et nuit le week-end",
    "unite": "€/h",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 72.0
+    "Grue mobile - Loueur B": 79.8
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2959,7 +2959,7 @@
    "poste": "Supplément jour férié",
    "unite": "€/h",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 72.0
+    "Grue mobile - Loueur B": 69.5
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2972,7 +2972,7 @@
    "poste": "Coefficient transport ballast le samedi ou la nuit en semaine",
    "unite": "coef",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 0.25
+    "Grue mobile - Loueur B": 0.29
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -2985,7 +2985,7 @@
    "poste": "Coefficient transport ballast le dimanche ou la nuit le week-end",
    "unite": "coef",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 0.5
+    "Grue mobile - Loueur B": 0.54
    },
    "source": "source de test",
    "fourni_par": "loueur du catalogue",
@@ -3011,7 +3011,7 @@
    "poste": "Chaîne de levage 10 mm, 6,6 t (4 brins, 6 m)",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 1.86
+    "Grue tour - Loueur A": 1.94
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3025,7 +3025,7 @@
    "poste": "Chaîne de levage 13 mm, 11,6 t (4 brins, 6 ou 8 m)",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 3.168
+    "Grue tour - Loueur A": 3.15
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3039,7 +3039,7 @@
    "poste": "Logo lumineux 3D LED, par pièce",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 10.116
+    "Grue tour - Loueur A": 9.27
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3053,7 +3053,7 @@
    "poste": "Éclairage de chantier sur le mât",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 1.632
+    "Grue tour - Loueur A": 1.53
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3067,7 +3067,7 @@
    "poste": "Éclairage sur le mât – montage par l'électricien (en régie)",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 432.0
+    "Grue tour - Loueur A": 427.0
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3081,7 +3081,7 @@
    "poste": "Balises lumineuses – montage",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 1860.0
+    "Grue tour - Loueur A": 2088.0
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3095,7 +3095,7 @@
    "poste": "Balises lumineuses – location",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 24.156
+    "Grue tour - Loueur A": 26.9
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3109,7 +3109,7 @@
    "poste": "Balises lumineuses – batterie de secours",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 13.176
+    "Grue tour - Loueur A": 15.6
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3123,7 +3123,7 @@
    "poste": "Balises lumineuses – démontage",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 1260.0
+    "Grue tour - Loueur A": 1693.0
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3137,7 +3137,7 @@
    "poste": "Anti-intrusion – montage (en régie)",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 288.0
+    "Grue tour - Loueur A": 331.0
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3151,7 +3151,7 @@
    "poste": "Échelle d'accès au lest central, jusqu'à 2,5 m",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 2.604
+    "Grue tour - Loueur A": 2.68
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3165,7 +3165,7 @@
    "poste": "Échelle d'accès au lest central, de 2,5 à 4 m",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 2.772
+    "Grue tour - Loueur A": 2.88
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3179,7 +3179,7 @@
    "poste": "Bloc de fondation 2 × 2 × 0,35 m, par bloc",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 2.196
+    "Grue tour - Loueur A": 2.04
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3193,7 +3193,7 @@
    "poste": "Bloc de fondation 2,5 × 2,5 × 0,35 m, par bloc",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 2.196
+    "Grue tour - Loueur A": 2.81
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3207,7 +3207,7 @@
    "poste": "Rails – pose (2 techniciens, 30 m par jour), par jour",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 1440.0
+    "Grue tour - Loueur A": 1305.0
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3221,7 +3221,7 @@
    "poste": "Rails – transport aller (36 m max. par transport)",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 720.0
+    "Grue tour - Loueur A": 988.0
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3235,7 +3235,7 @@
    "poste": "Rails – transport retour (36 m max. par transport)",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 720.0
+    "Grue tour - Loueur A": 619.0
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3249,7 +3249,7 @@
    "poste": "Rails – démontage, par jour",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue tour - Loueur A": 1440.0
+    "Grue tour - Loueur A": 890.0
    },
    "annee_par_cas": {
     "Grue tour - Loueur A": 2025
@@ -3291,7 +3291,7 @@
    "poste": "Rigger (élingueur), minimum 8 h",
    "unite": "€/h",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 72.0
+    "Grue mobile - Loueur B": 75.3
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3305,7 +3305,7 @@
    "poste": "Chef de levage / superviseur, minimum 8 h",
    "unite": "€/h",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 80.4
+    "Grue mobile - Loueur B": 101.0
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3319,7 +3319,7 @@
    "poste": "Schéma de levage simple",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 240.0
+    "Grue mobile - Loueur B": 222.0
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3333,7 +3333,7 @@
    "poste": "Plan de levage",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 720.0
+    "Grue mobile - Loueur B": 905.0
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3347,7 +3347,7 @@
    "poste": "Analyse de risques",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 180.0
+    "Grue mobile - Loueur B": 243.0
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3361,7 +3361,7 @@
    "poste": "Plan sécurité-santé-environnement (VGM)",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 180.0
+    "Grue mobile - Loueur B": 116.0
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3375,7 +3375,7 @@
    "poste": "Talkies-walkies",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 72.0
+    "Grue mobile - Loueur B": 95.2
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3389,7 +3389,7 @@
    "poste": "Talkies-walkies ATEX (Ex)",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 126.0
+    "Grue mobile - Loueur B": 124.0
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3403,7 +3403,7 @@
    "poste": "Nacelle 2 personnes",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 126.0
+    "Grue mobile - Loueur B": 102.0
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3417,7 +3417,7 @@
    "poste": "Nacelle 2 personnes – transport",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 618.0
+    "Grue mobile - Loueur B": 509.0
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3431,7 +3431,7 @@
    "poste": "Plaques de calage 5 m² (dragline), par plaque",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 12.0
+    "Grue mobile - Loueur B": 9.49
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3445,7 +3445,7 @@
    "poste": "Plaques de calage – transport (10 plaques max.)",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 772.8
+    "Grue mobile - Loueur B": 961.0
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3459,7 +3459,7 @@
    "poste": "Caisse grillagée avec bois de calage",
    "unite": "€/J",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 180.0
+    "Grue mobile - Loueur B": 144.0
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3473,7 +3473,7 @@
    "poste": "Caisse grillagée – transport",
    "unite": "FF",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 618.0
+    "Grue mobile - Loueur B": 628.0
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3487,7 +3487,7 @@
    "poste": "Contribution environnementale, sur le total Loueur B",
    "unite": "%",
    "prix_par_cas": {
-    "Grue mobile - Loueur B": 0.97
+    "Grue mobile - Loueur B": 0.67
    },
    "annee_par_cas": {
     "Grue mobile - Loueur B": 2024
@@ -3604,16 +3604,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 9600.0,
-    "sans_demolition": 7200.0
+    "avec_demolition": 12928.0,
+    "sans_demolition": 8256.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 9600.0,
-    "sans_demolition": 7200.0
+    "avec_demolition": 12928.0,
+    "sans_demolition": 8256.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 12600.0,
-    "sans_demolition": 9600.0
+    "avec_demolition": 17000.0,
+    "sans_demolition": 10500.0
    }
   },
   {
@@ -3622,16 +3622,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 12000.0,
-    "sans_demolition": 9600.0
+    "avec_demolition": 15371.0,
+    "sans_demolition": 11106.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 12000.0,
-    "sans_demolition": 9600.0
+    "avec_demolition": 15371.0,
+    "sans_demolition": 11106.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 15600.0,
-    "sans_demolition": 12600.0
+    "avec_demolition": 20000.0,
+    "sans_demolition": 14500.0
    }
   },
   {
@@ -3640,16 +3640,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 13200.0,
-    "sans_demolition": 11400.0
+    "avec_demolition": 15036.0,
+    "sans_demolition": 9339.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 13200.0,
-    "sans_demolition": 11400.0
+    "avec_demolition": 15036.0,
+    "sans_demolition": 9339.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 17400.0,
-    "sans_demolition": 15000.0
+    "avec_demolition": 19500.0,
+    "sans_demolition": 12000.0
    }
   },
   {
@@ -3658,16 +3658,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 13200.0,
-    "sans_demolition": 11400.0
+    "avec_demolition": 11247.0,
+    "sans_demolition": 11090.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 13200.0,
-    "sans_demolition": 11400.0
+    "avec_demolition": 11247.0,
+    "sans_demolition": 11090.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 17400.0,
-    "sans_demolition": 15000.0
+    "avec_demolition": 14500.0,
+    "sans_demolition": 14500.0
    }
   },
   {
@@ -3676,16 +3676,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 14400.0,
-    "sans_demolition": 12000.0
+    "avec_demolition": 12409.0,
+    "sans_demolition": 7414.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 14400.0,
-    "sans_demolition": 12000.0
+    "avec_demolition": 12409.0,
+    "sans_demolition": 7414.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 18600.0,
-    "sans_demolition": 15600.0
+    "avec_demolition": 16000.0,
+    "sans_demolition": 9500.0
    }
   },
   {
@@ -3694,16 +3694,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 14400.0,
-    "sans_demolition": 12000.0
+    "avec_demolition": 16152.0,
+    "sans_demolition": 8578.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 14400.0,
-    "sans_demolition": 12000.0
+    "avec_demolition": 16152.0,
+    "sans_demolition": 8578.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 18600.0,
-    "sans_demolition": 15600.0
+    "avec_demolition": 21000.0,
+    "sans_demolition": 11000.0
    }
   },
   {
@@ -3712,16 +3712,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 15600.0,
-    "sans_demolition": 13200.0
+    "avec_demolition": 17063.0,
+    "sans_demolition": 14436.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 15600.0,
-    "sans_demolition": 13200.0
+    "avec_demolition": 17063.0,
+    "sans_demolition": 14436.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 20400.0,
-    "sans_demolition": 17400.0
+    "avec_demolition": 22000.0,
+    "sans_demolition": 19000.0
    }
   },
   {
@@ -3730,16 +3730,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 18000.0,
-    "sans_demolition": 14400.0
+    "avec_demolition": 22889.0,
+    "sans_demolition": 11224.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 18000.0,
-    "sans_demolition": 14400.0
+    "avec_demolition": 22889.0,
+    "sans_demolition": 11224.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 23400.0,
-    "sans_demolition": 18600.0
+    "avec_demolition": 30000.0,
+    "sans_demolition": 14500.0
    }
   },
   {
@@ -3748,16 +3748,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 18000.0,
-    "sans_demolition": 14400.0
+    "avec_demolition": 22975.0,
+    "sans_demolition": 16515.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 18000.0,
-    "sans_demolition": 14400.0
+    "avec_demolition": 22975.0,
+    "sans_demolition": 16515.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 23400.0,
-    "sans_demolition": 18600.0
+    "avec_demolition": 30000.0,
+    "sans_demolition": 21500.0
    }
   },
   {
@@ -3766,16 +3766,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 22800.0,
-    "sans_demolition": 18000.0
+    "avec_demolition": 26005.0,
+    "sans_demolition": 16086.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 22800.0,
-    "sans_demolition": 18000.0
+    "avec_demolition": 26005.0,
+    "sans_demolition": 16086.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 29400.0,
-    "sans_demolition": 23400.0
+    "avec_demolition": 34000.0,
+    "sans_demolition": 21000.0
    }
   },
   {
@@ -3784,16 +3784,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 22800.0,
-    "sans_demolition": 18000.0
+    "avec_demolition": 18329.0,
+    "sans_demolition": 15004.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 22800.0,
-    "sans_demolition": 18000.0
+    "avec_demolition": 18329.0,
+    "sans_demolition": 15004.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 29400.0,
-    "sans_demolition": 23400.0
+    "avec_demolition": 24000.0,
+    "sans_demolition": 19500.0
    }
   },
   {
@@ -3838,16 +3838,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 22800.0,
-    "sans_demolition": 18000.0
+    "avec_demolition": 24839.0,
+    "sans_demolition": 22617.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 22800.0,
-    "sans_demolition": 18000.0
+    "avec_demolition": 24839.0,
+    "sans_demolition": 22617.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 29400.0,
-    "sans_demolition": 23400.0
+    "avec_demolition": 32500.0,
+    "sans_demolition": 29500.0
    }
   },
   {
@@ -3856,16 +3856,16 @@
    "fourni_par": "interne",
    "remarque": null,
    "dalle_sur_sol": {
-    "avec_demolition": 22800.0,
-    "sans_demolition": 18000.0
+    "avec_demolition": 30389.0,
+    "sans_demolition": 20858.0
    },
    "poutres_sur_sol_calcule": {
-    "avec_demolition": 22800.0,
-    "sans_demolition": 18000.0
+    "avec_demolition": 30389.0,
+    "sans_demolition": 20858.0
    },
    "sur_pieux_calcule": {
-    "avec_demolition": 29400.0,
-    "sans_demolition": 23400.0
+    "avec_demolition": 39500.0,
+    "sans_demolition": 27000.0
    }
   }
  ],
@@ -3905,7 +3905,7 @@
   {
    "code": "prix_kwh",
    "libelle": "Prix de l'électricité",
-   "valeur": 0.48,
+   "valeur": 0.44,
    "unite": "€/kWh",
    "annee": 2025,
    "source": "paramètre de test"
@@ -3929,10 +3929,10 @@
   {
    "code": "arrondi_fondation_pieux",
    "libelle": "Fondation sur pieux : arrondi",
-   "valeur": 600.0,
+   "valeur": 500,
    "unite": "€",
    "annee": null,
-   "source": "paramètre de test"
+   "source": "réglage du bureau (valeur du code)"
   }
  ],
  "rex_fondations_historique": [
@@ -3953,7 +3953,7 @@
    "fondation_realisee": "Chantier 02",
    "type": "Dalle sur sol",
    "demolition_comprise": true,
-   "prix_reel": 17346.0,
+   "prix_reel": 22666.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -3964,7 +3964,7 @@
    "fondation_realisee": "Chantier 03",
    "type": "Dalle sur sol",
    "demolition_comprise": false,
-   "prix_reel": 11643.6,
+   "prix_reel": 8192.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -3975,7 +3975,7 @@
    "fondation_realisee": "Chantier 04",
    "type": "Dalle sur sol",
    "demolition_comprise": true,
-   "prix_reel": 17346.0,
+   "prix_reel": 11877.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -3986,7 +3986,7 @@
    "fondation_realisee": "Chantier 05",
    "type": "Dalle sur sol",
    "demolition_comprise": false,
-   "prix_reel": 11643.6,
+   "prix_reel": 7050.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -3997,7 +3997,7 @@
    "fondation_realisee": null,
    "type": "Dalle sur sol",
    "demolition_comprise": true,
-   "prix_reel": 186.0,
+   "prix_reel": 113.0,
    "annee": null,
    "statut": "aberrant (ressemble à un prix de location journalier)",
    "origine": "historique de test"
@@ -4008,7 +4008,7 @@
    "fondation_realisee": "Chantier 07",
    "type": "Poutres sur sol",
    "demolition_comprise": true,
-   "prix_reel": 19749.6,
+   "prix_reel": 19514.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4019,7 +4019,7 @@
    "fondation_realisee": "Chantier 08",
    "type": "Poutres sur sol",
    "demolition_comprise": false,
-   "prix_reel": 13500.0,
+   "prix_reel": 9287.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4030,7 +4030,7 @@
    "fondation_realisee": "Chantier 09",
    "type": "Sur pieux",
    "demolition_comprise": true,
-   "prix_reel": 18476.4,
+   "prix_reel": 22411.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4041,7 +4041,7 @@
    "fondation_realisee": "Chantier 10",
    "type": "Sur pieux",
    "demolition_comprise": false,
-   "prix_reel": 14469.6,
+   "prix_reel": 13296.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4052,7 +4052,7 @@
    "fondation_realisee": "Chantier 11",
    "type": "Sur pieux",
    "demolition_comprise": true,
-   "prix_reel": 16890.0,
+   "prix_reel": 20344.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4063,7 +4063,7 @@
    "fondation_realisee": "Chantier 12",
    "type": "Sur pieux",
    "demolition_comprise": false,
-   "prix_reel": 13560.0,
+   "prix_reel": 15385.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4074,7 +4074,7 @@
    "fondation_realisee": "Chantier 13",
    "type": "Sur pieux",
    "demolition_comprise": true,
-   "prix_reel": 30602.4,
+   "prix_reel": 35979.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4085,7 +4085,7 @@
    "fondation_realisee": "Chantier 14",
    "type": "Sur pieux",
    "demolition_comprise": false,
-   "prix_reel": 24340.8,
+   "prix_reel": 30208.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4096,7 +4096,7 @@
    "fondation_realisee": "Chantier 15",
    "type": "Dalle sur sol",
    "demolition_comprise": true,
-   "prix_reel": 42834.0,
+   "prix_reel": 40953.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4107,7 +4107,7 @@
    "fondation_realisee": "Chantier 16",
    "type": "Dalle sur sol",
    "demolition_comprise": false,
-   "prix_reel": 24457.2,
+   "prix_reel": 21156.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4118,7 +4118,7 @@
    "fondation_realisee": "Chantier 17",
    "type": "Poutres sur sol",
    "demolition_comprise": true,
-   "prix_reel": 19634.4,
+   "prix_reel": 13486.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4129,7 +4129,7 @@
    "fondation_realisee": "Chantier 18",
    "type": "Poutres sur sol",
    "demolition_comprise": false,
-   "prix_reel": 13234.8,
+   "prix_reel": 10904.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4140,7 +4140,7 @@
    "fondation_realisee": "Chantier 19",
    "type": "Poutres sur sol",
    "demolition_comprise": true,
-   "prix_reel": 21117.6,
+   "prix_reel": 18274.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4151,7 +4151,7 @@
    "fondation_realisee": "Chantier 20",
    "type": "Poutres sur sol",
    "demolition_comprise": false,
-   "prix_reel": 14102.4,
+   "prix_reel": 17354.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4162,7 +4162,7 @@
    "fondation_realisee": "Chantier 21",
    "type": "Poutres sur sol",
    "demolition_comprise": true,
-   "prix_reel": 28290.0,
+   "prix_reel": 23292.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4173,7 +4173,7 @@
    "fondation_realisee": "Chantier 22",
    "type": "Poutres sur sol",
    "demolition_comprise": false,
-   "prix_reel": 18436.8,
+   "prix_reel": 12371.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4184,7 +4184,7 @@
    "fondation_realisee": "Chantier 23",
    "type": "Poutres sur sol",
    "demolition_comprise": true,
-   "prix_reel": 23164.8,
+   "prix_reel": 19994.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4195,7 +4195,7 @@
    "fondation_realisee": "Chantier 24",
    "type": "Poutres sur sol",
    "demolition_comprise": false,
-   "prix_reel": 15026.4,
+   "prix_reel": 20309.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4206,7 +4206,7 @@
    "fondation_realisee": null,
    "type": "Dalle sur sol",
    "demolition_comprise": true,
-   "prix_reel": 444.0,
+   "prix_reel": 438.0,
    "annee": null,
    "statut": "aberrant (ressemble à un prix de location journalier)",
    "origine": "historique de test"
@@ -4217,7 +4217,7 @@
    "fondation_realisee": "Chantier 26",
    "type": "Sur pieux",
    "demolition_comprise": true,
-   "prix_reel": 38959.2,
+   "prix_reel": 30911.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4228,7 +4228,7 @@
    "fondation_realisee": "Chantier 27",
    "type": "Sur pieux",
    "demolition_comprise": false,
-   "prix_reel": 29416.8,
+   "prix_reel": 33759.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4250,7 +4250,7 @@
    "fondation_realisee": "Chantier 29",
    "type": "Sur pieux",
    "demolition_comprise": true,
-   "prix_reel": 22783.2,
+   "prix_reel": 29278.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4261,7 +4261,7 @@
    "fondation_realisee": "Chantier 30",
    "type": "Sur pieux",
    "demolition_comprise": false,
-   "prix_reel": 18282.0,
+   "prix_reel": 16080.0,
    "annee": null,
    "statut": "à valider",
    "origine": "historique de test"
@@ -4335,33 +4335,33 @@
     "TW_CH": 5
    },
    "prix_forces": {
-    "MONT": 18000.0,
-    "DEMONT": 18000.0
+    "MONT": 13125.0,
+    "DEMONT": 13892.0
    },
    "attendu": {
-    "total_arrondi": 181193,
-    "materiel": 98249.28,
-    "main_oeuvre": 82944.0,
+    "total_arrondi": 191102,
+    "materiel": 86014.0,
+    "main_oeuvre": 105088.0,
     "prix_manquants": 0,
     "lignes": {
-     "LOC": 28608.0,
-     "ELEC": 4992.0,
-     "FOND": 13200.0,
-     "MONT": 18000.0,
-     "DEMONT": 18000.0,
-     "ANTICOL_LOC": 4922.88,
-     "ANTICOL_MONT": 1200.0,
-     "ANTICOL_DEM": 600.0,
-     "CAM_LOC": 3753.6,
-     "CAM_MONT": 864.0,
-     "CAM_DEM": 600.0,
-     "TW_CH": 633.6,
-     "TW_PED_CH": 23.04,
-     "VINCOTTE": 1128.0,
-     "PUB": 1342.08,
-     "AI": 382.08,
+     "LOC": 28480.0,
+     "ELEC": 4576.0,
+     "FOND": 11247.0,
+     "MONT": 13125.0,
+     "DEMONT": 13892.0,
+     "ANTICOL_LOC": 5040.0,
+     "ANTICOL_MONT": 980.0,
+     "ANTICOL_DEM": 564.0,
+     "CAM_LOC": 2768.0,
+     "CAM_MONT": 1060.0,
+     "CAM_DEM": 377.0,
+     "TW_CH": 768.0,
+     "TW_PED_CH": 25.6,
+     "VINCOTTE": 1001.0,
+     "PUB": 1596.8,
+     "AI": 513.6,
      "CAB": 0.0,
-     "GRUTIER": 82944.0
+     "GRUTIER": 105088.0
     },
     "alertes": [
      "HSC 25 m <= 39 m : la variante max. 39 m suffit",
@@ -4395,27 +4395,27 @@
     "GRUTIER"
    ],
    "prix_forces": {
-    "FOND": 6000.0,
-    "MONT": 6000.0,
-    "DEMONT": 6000.0
+    "FOND": 6940.0,
+    "MONT": 7615.0,
+    "DEMONT": 7119.0
    },
    "attendu": {
-    "total_arrondi": 60293,
-    "materiel": 29189.04,
-    "main_oeuvre": 31104.0,
+    "total_arrondi": 60077,
+    "materiel": 34493.4,
+    "main_oeuvre": 25584.0,
     "prix_manquants": 1,
     "manquant": [
      "TEL (télécommande de la 53K)"
     ],
     "lignes": {
-     "LOC": 6336.0,
-     "ELEC": 648.0,
-     "POIDS": 660.0,
-     "VINCOTTE": 1128.0,
-     "PUB": 480.24,
-     "AI": 136.8,
-     "CAB": 1800.0,
-     "GRUTIER": 31104.0
+     "LOC": 7920.0,
+     "ELEC": 738.0,
+     "POIDS": 629.0,
+     "VINCOTTE": 947.0,
+     "PUB": 334.2,
+     "AI": 103.2,
+     "CAB": 2148.0,
+     "GRUTIER": 25584.0
     }
    }
   },
@@ -4439,18 +4439,18 @@
    ],
    "prix_forces": {},
    "attendu": {
-    "total_arrondi": 164496,
-    "materiel": 102288.0,
-    "main_oeuvre": 62208.0,
+    "total_arrondi": 112566,
+    "materiel": 65718.0,
+    "main_oeuvre": 46848.0,
     "prix_manquants": 1,
     "manquant": [
      "CARB (carburant à définir)"
     ],
     "lignes": {
-     "LOC": 93888.0,
-     "MONT": 4200.0,
-     "DEMONT": 4200.0,
-     "GRUTIER": 62208.0
+     "LOC": 57720.0,
+     "MONT": 4372.0,
+     "DEMONT": 3626.0,
+     "GRUTIER": 46848.0
     }
    }
   },
@@ -4476,20 +4476,20 @@
     "DEPL": 2
    },
    "prix_forces": {
-    "FOND": 6000.0
+    "FOND": 4303.0
    },
    "attendu": {
-    "total_arrondi": 16341,
-    "materiel": 16041.348,
-    "main_oeuvre": 300.0,
+    "total_arrondi": 16231,
+    "materiel": 16001.388,
+    "main_oeuvre": 230.0,
     "prix_manquants": 0,
     "lignes": {
-     "LOC": 8880.0,
-     "FOND": 6000.0,
-     "DEPL": 444.0,
-     "BAL": 618.0,
-     "DEPL_GRUTIER": 300.0,
-     "CONTRIB_ENV": 99.348
+     "LOC": 10480.0,
+     "FOND": 4303.0,
+     "DEPL": 362.0,
+     "BAL": 777.0,
+     "DEPL_GRUTIER": 230.0,
+     "CONTRIB_ENV": 79.388
     }
    }
   }

@@ -16,6 +16,7 @@ et les cas limites des suites ``tests/test_api_web_<clé>.py``. Les charges « p
 dichotomie sur le moteur du jour (07/11/2026) puis arrondies.
 """
 import copy
+import json
 import os
 import sys
 
@@ -605,13 +606,17 @@ cas("saf", "fondation ajoutée (deux fondations dans la note)", LIM, _SAF + [act
 cas("saf", "note abîmée (épaisseur négative)", LIM, [calc({"version": 1, "fondations": [{"dalle": {"h": -1}}], "actif": 0})], {"erreur": True})
 
 # ---- PRIX DES GRUES (15/11/2026, docs/site/PRIX_GRUES.md) : un module à CARNET — la base des prix n'est pas dans la note,
-# l'écran la joint à chaque requête ; ici la base de TEST du dépôt (tests/carnets_essai.py : prix fictifs, loueurs A/B/C),
+# l'écran la joint à chaque requête ; ici la base de TEST du dépôt (tests/carnets_essai.py : montants fictifs, loueurs A/B/C),
 # le jour des écussons figé au 14/11/2026 (en tête de test_reference_refonte.py). Le cas T1 est le test d'acceptation du
-# cahier (§ 13.1), joué comme un utilisateur (les choix Oui/Non des postes : tests/test_api_web_prix_grues.py).
+# cahier (§ 13.1), joué comme un utilisateur (les choix Oui/Non des postes : tests/test_api_web_prix_grues.py) ; ses
+# deux prix forcés sont ceux de la base de test (une seule source : ils changent avec elle).
+with open(os.path.join(RACINE, "tests", "donnees", "prix_grues_base_test.json"), encoding="utf-8") as _f:
+    _PG_FORCES = {k: f"{v:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+                  for k, v in json.load(_f)["tests_acceptation"][0]["prix_forces"].items()}
 _PG_T1 = [neuf(), mod("g/cas", "Grue tour - Loueur A"), mod("g/grue", "G004"), mod("g/periode/mode", "dates"),
           mod("g/periode/debut", "2025-09-01"), mod("g/periode/fin", "2026-05-01"), mod("g/hsc_m", "25"), mod("g/conduite", "cabine"),
-          mod("g/quantites/TW_CH", "5"), mod("g/forces/MONT/prix", "18000"), mod("g/forces/MONT/justification", "devis du loueur"),
-          mod("g/forces/DEMONT/prix", "18000"), mod("g/forces/DEMONT/justification", "devis du loueur")]
+          mod("g/quantites/TW_CH", "5"), mod("g/forces/MONT/prix", _PG_FORCES["MONT"]), mod("g/forces/MONT/justification", "devis du loueur"),
+          mod("g/forces/DEMONT/prix", _PG_FORCES["DEMONT"]), mod("g/forces/DEMONT/justification", "devis du loueur")]
 cas("prix_grues", "note neuve (la base de test jointe)", REF, [neuf()], {"sans_message": True})
 cas("prix_grues", "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés", REF, _PG_T1, {"sans_message": True})
 cas("prix_grues", "Base des prix : le dossier du Loueur A et l'échange de son fichier", REF,

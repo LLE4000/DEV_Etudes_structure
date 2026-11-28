@@ -20,10 +20,20 @@ l'accueil. Le cahier des charges (15/11/2026) est hors du dépôt, avec ses fich
 
 - **Aucun prix dans le code ni dans le dépôt.** La vraie base (le fichier JSON de départ) n'est jamais versionnée ; elle
   s'importe une fois depuis la page, sur l'appareil.
-- La **base de test** du dépôt est la base de départ rendue anonyme : tous les prix multipliés par un même facteur (gardé
-  hors du dépôt, avec le script qui la fabrique), loueurs renommés « Loueur A, B, C », textes libres neutres, chantiers
-  numérotés, aucune personne. `test_prix_grues_moteur.py` § 7 le contrôle (par empreintes : les noms interdits ne sont
-  écrits nulle part). Les calculs sont linéaires dans les prix : les tests T1 à T4 s'y retrouvent au facteur près.
+- La **base de test** du dépôt est FICTIVE (refaite le 28/11/2026) : la structure de la base de départ (mêmes grues, mêmes
+  postes, mêmes champs non monétaires), mais chaque montant — prix, forfaits, coefficients et pourcentages des loueurs,
+  prix du kWh, tableau des fondations, retours des chantiers, prix forcés des tests — multiplié par son PROPRE facteur
+  aléatoire (tiré entre 0,6 et 1,4, indépendant d'une valeur à l'autre) puis arrondi (à l'unité au-delà de 100 €, au
+  dixième de 10 à 100, au centième dessous ; un tirage qui retomberait sur la vraie valeur est refait, et une fondation
+  « avec démolition » ne coûte jamais moins que « sans ») ; les réglages du bureau gardent la
+  valeur du code (l'arrondi des pieux) ; les pieux et poutres « calculés » et les attendus T1 à T4 sont recalculés par le
+  moteur sur cette base. Loueurs renommés « Loueur A, B, C », textes libres neutres, chantiers numérotés, aucune
+  personne. Le script qui la fabrique et sa graine sont hors du dépôt. **Aucun montant réel n'est écrit dans le dépôt**
+  (ni prix, ni total d'un test sur la vraie base). `test_prix_grues_moteur.py` § 7 le contrôle : les noms interdits par
+  empreintes ; et la base n'est pas une homothétie de la vraie (aucun rapport commun entre les totaux T1 à T4 et les
+  nombres des textes de `docs/`, aucun diviseur qui rendrait ses prix « ronds », l'arrondi des pieux égal au code).
+  *(L'ancienne base de test multipliait tous les prix par un même facteur : un total réel écrit ici ou le réglage
+  d'arrondi suffisait à le retrouver, et avec lui chaque prix. Elle reste dans l'historique git.)*
 - Le site entier est servi avec `X-Robots-Tag: noindex, nofollow` (`site/web/_headers`) : les pages du module aussi.
 - Le relevé de la note PDF (`construire.NOTES_RELEVE`) joue le rapport sur une mini-base FICTIVE écrite dans la recette :
   aucun fichier de prix n'entre dans le paquet du site.
@@ -55,9 +65,9 @@ l'accueil. Le cahier des charges (15/11/2026) est hors du dépôt, avec ses fich
 
 ## 5. Ce qui est fait (lot du 15/11/2026)
 
-- Moteur complet pour les quatre logiques ; T1 à T4 retrouvés à l'euro près (sur la vraie base hors du dépôt : 150 994 /
-  50 244 / 137 080 / 13 618 €) ; § 13.5.4 (l'ancien retour validé : T1 au prix attendu) ; écussons des dossiers au
-  14/11/2026 (§ 13.2.4 : les trois loueurs et l'électricité « Pas à jour »).
+- Moteur complet pour les quatre logiques ; T1 à T4 retrouvés à l'euro près sur la vraie base (hors du dépôt, ses totaux
+  aussi) ; § 13.5.4 (l'ancien retour validé : T1 au prix attendu) ; écussons des dossiers au 14/11/2026 (§ 13.2.4 : les
+  trois loueurs et l'électricité « Pas à jour »).
 - Page Calcul : entrées, détail groupé (choix Auto/Oui/Non, quantité, prix forcé tapé dans la case avec sa justification,
   lignes libres, postes non retenus repliés), résultat (total, INCOMPLET, écusson et raison, matériel/main-d'œuvre,
   manquants, points d'attention, « Prendre la variante »), fenêtre de chaque prix (source, année, « Corriger dans la

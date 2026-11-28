@@ -4,7 +4,8 @@
 Un module qui déclare ``CARNET = True`` (api_web/routeur.py) tient des données HORS de la note, que l'écran garde dans le
 navigateur et joint à chaque requête : la base des prix des grues (« Prix des grues »). Sans elle, son écran n'offre
 qu'une action (importer la base). Les tests communs (tests/test_api_web_modules.py, tests/test_reference_refonte.py)
-lui joignent donc, comme l'écran, son carnet d'ESSAI : la base de TEST du dépôt (prix fictifs, loueurs A/B/C).
+lui joignent donc, comme l'écran, son carnet d'ESSAI : la base de TEST du dépôt (loueurs A/B/C, montants FICTIFS : chacun
+perturbé par son propre facteur aléatoire — docs/site/PRIX_GRUES.md § 2 ; aucun prix réel).
 
     traiter(texte_json) -> la réponse du routeur, le carnet d'essai joint si la requête vise un module à carnet et n'en
                            porte pas"""

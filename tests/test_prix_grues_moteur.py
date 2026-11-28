@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """Prix des grues — le MOTEUR (grues/prix) sur la BASE DE TEST (tests/donnees/prix_grues_base_test.json).
 
-La base de test est la base de départ RENDUE ANONYME : prix fictifs (tous multipliés par un même facteur, gardé hors du
-dépôt), loueurs renommés « Loueur A, B, C », textes libres neutres, chantiers numérotés. Les calculs sont LINÉAIRES dans
-les prix : les tests T1 à T4 du cahier (§ 13.1) s'y retrouvent à l'euro près, multipliés par le même facteur (les attendus
-de la base de test). La vraie base n'est jamais dans le dépôt.
+La base de test est FICTIVE : la structure de la base de départ (mêmes grues, mêmes postes, mêmes champs non monétaires),
+mais chaque montant multiplié par son PROPRE facteur aléatoire (tiré entre 0,6 et 1,4, indépendant d'une valeur à
+l'autre) puis arrondi ; les réglages du bureau gardent la valeur du code ; loueurs renommés « Loueur A, B, C », textes
+libres neutres, chantiers numérotés. Le script qui la fabrique et sa graine sont hors du dépôt, comme la vraie base. Les
+attendus des tests T1 à T4 du cahier (§ 13.1) sont ceux du moteur sur CETTE base (recalculés à la fabrication) : ils ne
+disent rien des prix réels.
 
 Ce que la suite prouve :
   1. T1 à T4 (§ 13.1) — total arrondi, matériel, main-d'œuvre, chaque ligne, les prix manquants (T2 : télécommande ;
@@ -21,16 +23,20 @@ Ce que la suite prouve :
      remplace le tableau et T1 passe au prix attendu ; notre correction passe avant ; l'actualisation.
   6. ÉCUSSONS (§ 9) — année passée, année en cours, inconnue, période de validité, sur demande, corrigé.
   7. CONFIDENTIALITÉ — la base de test ne contient aucun nom de loueur ni de personne (contrôlé par empreintes : les noms
-     ne sont écrits nulle part dans le dépôt).
+     ne sont écrits nulle part dans le dépôt) ; elle n'est pas une HOMOTHÉTIE de la vraie base (aucun rapport commun entre
+     les totaux T1 à T4 et des nombres des textes de docs/, aucun diviseur qui rendrait ses prix « ronds », l'arrondi des
+     pieux du bureau tel que le code l'écrit).
   8. PURETÉ (bibliothèque standard seule) et MUTATIONS (copie du moteur, contrôles rapides).
 
     /usr/bin/python3.12 tests/test_prix_grues_moteur.py
     /usr/bin/python3.12 tests/test_prix_grues_moteur.py --rapide [--racine dossier]
 """
+import bisect
 import copy
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -323,7 +329,7 @@ def fondations(base):
     t1 = next(t for t in base["tests_acceptation"] if t["id"].startswith("T1"))
     r1 = K.calculer(b2, saisie_test(b2, t1), AUJ)
     attendu = round((t1["attendu"]["materiel"] + t1["attendu"]["main_oeuvre"]) - ligne_t["dalle_sur_sol"]["avec_demolition"] + prix)
-    chk(f"§ 13.5.4 : T1 avec ce retour validé passe à {attendu} € (le prix attendu de la base de départ, au facteur près)",
+    chk(f"§ 13.5.4 : T1 avec ce retour validé passe à {attendu} € (le total de T1, la dalle du tableau remplacée par ce retour)",
         r1["total_arrondi"] == attendu, (r1["total_arrondi"], attendu))
     k3 = F.case(b2, m4, "Dalle sur sol", False, AUJ)
     chk("le retour « avec démolition » ne compte pas pour la case « sans démolition »", k3["origine"] == "tableau")
@@ -373,8 +379,127 @@ def confidentialite():
     chk("les loueurs s'appellent Loueur A, B, C ; aucun contact, aucune condition, aucune correspondance de leurs listes",
         [l["nom"] for l in d["loueurs"]] == ["Loueur A", "Loueur B", "Loueur C"] and all(not l["contact"] for l in d["loueurs"])
         and not d["conditions_loueurs"] and not d["correspondances"])
-    chk("aucun montant écrit dans un texte (« 60 €/h », « 50 € par trajet ») : seulement dans les champs de prix",
+    chk("aucun montant écrit dans un texte (un montant en € dans un texte) : seulement dans les champs de prix",
         not re.search(r"\d\s*€", texte))
+    for nom, cond, info in homothetie(d, RACINE):
+        chk(nom, cond, info)
+
+
+# ------------------------------------------------------------------ 7 bis. la base n'est pas une homothétie
+# L'ANCIENNE base de test était la vraie base multipliée par UN SEUL facteur : le rapport constant entre ses totaux T1 à
+# T4 et des totaux réels écrits dans la doc, ou le paramètre d'arrondi des pieux (un réglage du BUREAU, écrit en clair
+# dans le code) divisé par sa valeur, redonnait ce facteur, et avec lui chaque prix réel. La base est désormais perturbée
+# valeur par valeur ; ces trois contrôles rougissent si elle redevient une homothétie. Ils ne disent JAMAIS le rapport ni
+# le diviseur trouvés : ce serait écrire le facteur dans le compte rendu.
+# LES SEUILS, MESURÉS (28/11/2026, 300 bases tirées comme celle-ci, et l'ancienne) :
+# - (a) deux rapports « égaux » à 1e-3 près (relatif) DANS UN MÊME TEXTE : 0 % de fausses alertes ; dans l'ensemble des
+#   textes, il faut 2e-4 (à 1e-3, 7 % de fausses alertes : 270 nombres font des coïncidences). Un vrai rapport entre des
+#   totaux arrondis à l'euro tient à 1e-4 (l'ancienne base : 4e-5 d'un bout à l'autre) ; l'ancienne base et les anciens
+#   docs rougissent.
+# - (b) une part de « ronds » au-dessus de 1,3 fois la part actuelle ET un excès de plus de 4 écarts-types de comptage
+#   (√ du nombre de ronds actuels) : le seuil de 1,3 seul donne 18 % de fausses alertes (le hasard d'un diviseur proche
+#   de 1), les deux ensemble 0,7 % ; l'ancienne base : 1,60 et 6,0 écarts-types.
+UNITES_MONTANT = {"€/J", "FF", "€/S", "€/h", "selon unité", "€/M", "€/trajet"}
+TOLERANCE_RAPPORT = 1e-3        # (a) dans un même texte
+TOLERANCE_RAPPORT_TOUS = 2e-4   # (a) entre tous les textes
+SEUIL_RONDS = 1.3               # (b) la part des prix « ronds » sous un diviseur, rapportée à leur part telle quelle
+EXCES_RONDS = 4.0               # (b) … et leur excès, en écarts-types de comptage
+DIVISEURS = [k / 100 for k in range(101, 201)]   # de 1,01 à 2, au pas de 0,01
+
+
+def _nombre(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def montants(d) -> list:
+    """Les montants strictement positifs de la base : prix, forfaits, coefficients et pourcentages des loueurs, dalles du
+    tableau des fondations, retours des chantiers, paramètres en € (sauf les réglages du bureau), prix forcés des tests.
+    Sans les pieux et poutres « calculés » : ils se déduisent de la dalle."""
+    cles = {c["cle"] for champs in d["champs_grues"].values() for c in champs if c.get("unite") in UNITES_MONTANT}
+    out = [g[k] for g in d["grues"] for k in sorted(cles) if _nombre(g.get(k))]
+    out += [v for p in d["postes"] for v in (p.get("prix_par_cas") or {}).values() if _nombre(v)]
+    out += [v for f in d["fondations_tableau"] for v in (f.get("dalle_sur_sol") or {}).values() if _nombre(v)]
+    out += [r["prix_reel"] for r in d["rex_fondations_historique"] if _nombre(r.get("prix_reel"))]
+    out += [p["valeur"] for p in d["parametres"] if str(p.get("unite") or "").startswith("€")
+            and p.get("code") != "arrondi_fondation_pieux" and _nombre(p.get("valeur"))]
+    out += [v for t in d["tests_acceptation"] for v in (t.get("prix_forces") or {}).values() if _nombre(v)]
+    return [float(v) for v in out if v > 0]
+
+
+def _pas(p: float) -> float:
+    """Le pas d'arrondi d'un montant de la base : l'unité au-delà de 100, le dixième de 10 à 100, le centième dessous."""
+    return 1.0 if p >= 100 else (0.1 if p >= 10 else 0.01)
+
+
+def ronds(prix: list, d: float = 1.0) -> int:
+    """Le nombre de prix qui sont l'arrondi d'un multiple de 5 multiplié par ``d`` — à MOINS d'un demi-pas : une égalité
+    à mi-pas ne compte pas (sinon un diviseur comme 1,1, dont les multiples de 5 tombent à mi-chemin entre deux entiers,
+    compterait deux « ronds » pour un)."""
+    n = 0
+    for p in prix:
+        m = round(p / d / 5) * 5
+        if m > 0 and abs(p - m * d) < _pas(p) / 2 - 1e-9:
+            n += 1
+    return n
+
+
+def nombres_des_textes(racine: str) -> dict:
+    """{texte : les nombres de cinq chiffres ou plus qu'il écrit, triés} pour les TEXTES de docs/ (« 12 345 », « 12345 »,
+    espaces insécables ou fines comprises). Les fichiers de données de docs/ (courbes, mesures en JSON) n'y sont pas :
+    leurs centaines de nombres font des rapports communs par hasard (mesuré : avec eux, 24 % de fausses alertes dans un
+    même fichier, 91 % entre tous à 1e-3)."""
+    out = {}
+    for dossier, _, fichiers in os.walk(os.path.join(racine, "docs")):
+        for f in fichiers:
+            if not f.endswith((".md", ".txt")):
+                continue
+            try:
+                texte = open(os.path.join(dossier, f), encoding="utf-8").read()
+            except (UnicodeDecodeError, OSError):
+                continue
+            vus = {int(re.sub(r"\D", "", m.group(0)))
+                   for m in re.finditer(r"(?<![\d.,])\d{1,3}(?:[   ]\d{3})+(?!\d)|(?<![\d.,])\d{5,}(?!\d)", texte)}
+            if any(n >= 10000 for n in vus):
+                out[os.path.relpath(os.path.join(dossier, f), racine)] = sorted(n for n in vus if n >= 10000)
+    return out
+
+
+def rapport_commun(totaux: list, nombres: list, tol: float) -> bool:
+    """Existe-t-il un rapport f tel que CHAQUE total ait, parmi ``nombres`` (triés), un nombre n avec total / n = f à
+    ``tol`` près (relatif) ?"""
+    def voisin(t, f):
+        i = bisect.bisect_left(nombres, t / (f * (1 + tol)))
+        return i < len(nombres) and nombres[i] <= t / (f * (1 - tol))
+    return any(all(voisin(t, totaux[0] / n) for t in totaux[1:]) for n in nombres)
+
+
+def homothetie(d, racine) -> list:
+    """Les trois contrôles « la base n'est pas une homothétie de la vraie » : [(nom, condition, info)]."""
+    totaux = [t["attendu"]["total_arrondi"] for t in d["tests_acceptation"]]
+    textes = nombres_des_textes(racine)
+    tous = sorted({n for v in textes.values() for n in v})
+    commun = (any(rapport_commun(totaux, v, TOLERANCE_RAPPORT) for v in textes.values())
+              or rapport_commun(totaux, tous, TOLERANCE_RAPPORT_TOUS))
+    prix = montants(d)
+    n1 = ronds(prix)
+    pire_r, pire_z = 0.0, float("-inf")
+    for x in DIVISEURS:
+        nx = ronds(prix, x)
+        r, z = (nx / n1 if n1 else float("inf")), (nx - n1) / math.sqrt(max(n1, 1))
+        if r > SEUIL_RONDS and z > pire_z:
+            pire_r, pire_z = r, z
+    cle = "arrondi_fondation_pieux"
+    return [
+        (f"homothétie (a) : les rapports entre les {len(totaux)} totaux T1 à T4 et les nombres de cinq chiffres ou plus des "
+         f"textes de docs/ ({len(tous)}) ne sont pas tous égaux (à 1e-3 près dans un même texte, 2e-4 entre tous) — aucun "
+         "total réel écrit ne trahit un facteur", not commun, "un rapport commun existe (il n'est pas écrit ici)"),
+        (f"homothétie (b) : aucun diviseur de 1,01 à 2 (pas de 0,01) ne rend « ronds » (multiples de 5) plus de "
+         f"{str(SEUIL_RONDS).replace('.', ',')} fois la part actuelle des {len(prix)} montants de la base avec un excès de "
+         f"plus de {EXCES_RONDS:g} écarts-types", pire_z <= EXCES_RONDS,
+         f"rapport des parts {pire_r:.2f}, excès {pire_z:.1f} écarts-types (le diviseur n'est pas écrit ici)"),
+        ("homothétie (c) : l'arrondi des pieux est le réglage du BUREAU tel que le code l'écrit (grues/prix/base.py), pas une "
+         "valeur multipliée", B.reglages(d)[cle] == B.reglages({})[cle], "valeur différente (non écrite ici)"),
+    ]
 
 
 # ------------------------------------------------------------------ rapides, complets, mutations
