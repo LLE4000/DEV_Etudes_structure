@@ -115,11 +115,12 @@ txtE = "\n".join(FO.rendre(s) for s in FO.toutes(rE)["montant"]["subs"])
 chk("en Eurocode, σ porte γ_Q et la limite f_y/γ_M0 est écrite", "γ_Q·M₁/W_el,y" in txtE and "σ_lim = f_y/γ_M0" in txtE and "τ_lim = f_y/(√3·γ_M0)" in txtE)
 
 print("\n=== 3. Les groupes, dans l'ordre de lecture ===")
-GROUPES = [FO.CHARGES, FO.SOLLICITATIONS, FO.CONTRAINTES, FO.FLECHE, FO.TAUX]
+# (le harnais suit, GC-13) un barreau plat de champ a un groupe de plus, le DÉVERSEMENT, entre les contraintes et la flèche
+GROUPES = [FO.CHARGES, FO.SOLLICITATIONS, FO.CONTRAINTES, FO.DEVERSEMENT, FO.FLECHE, FO.TAUX]
 for cle in ("montant", "lisse", "barre"):
     libs = [lib for lib, _ in t[cle]["groupes"]]
-    chk(f"{cle} : les groupes se suivent — charges, sollicitations, contraintes, flèche, taux (ceux qui existent), et « subs » les met à plat",
-        libs == [g for g in GROUPES if g in libs] and libs[-3:] == [FO.CONTRAINTES, FO.FLECHE, FO.TAUX]
+    chk(f"{cle} : les groupes se suivent — charges, sollicitations, contraintes, (déversement d'un plat de champ), flèche, taux (ceux qui existent), et « subs » les met à plat",
+        libs == [g for g in GROUPES if g in libs] and [g for g in libs if g != FO.DEVERSEMENT][-3:] == [FO.CONTRAINTES, FO.FLECHE, FO.TAUX]
         and [s.nom for s in t[cle]["subs"]] == [s.nom for _, subs in t[cle]["groupes"] for s in subs], str(libs))
 noms_m = [s.nom for s in t["montant"]["subs"]]
 chk("montant : P₁ puis M₁, V, puis σ, τ, η_τ, σ_eq, η_eq (chaque taux suit sa contrainte), puis f, f_adm, η_f, puis η",
@@ -146,7 +147,9 @@ chk("platine latérale : z = e_x = 100 mm, Z = M/z + P/2, F_t = Z/n, F_v = V/2n,
     "z = e_x = 100 mm" in txtLat and "Z = M/z + P/2 = " in txtLat and "F_t = Z/n" in txtLat and "F_v = V/2n" in txtLat and "m = e_y/2 − b/2 − 0,8·a·√2 = 100/2 − 30/2 − 4,525" in txtLat
     and "b_eff = min(b_p, n·min(2·π·m, 4·m + 1,25·e))" in txtLat and "t_p = 10 mm" in txtLat and "t_req" in txtLat
     and [lib for lib, _ in tLat["platine"]["groupes"]] == [FO.ANCRAGES_EFFORTS, FO.ANCRAGES_RESISTANCES, FO.PLATINE_FLEXION])
-tLatL = FO.toutes(ET.verifier(cas(geometrie={"forme": "L"}, fixation={"type": "laterale"})))
+# (le harnais suit, GC-01) la fixation de CHAQUE montant est vérifiée : en mode q un montant courant gouverne les ancrages (sans
+# torsion) ; en mode P, l'angle (le même arrachement, plus la torsion) — c'est lui qui écrit F_v,tors
+tLatL = FO.toutes(ET.verifier(cas(geometrie={"forme": "L"}, fixation={"type": "laterale"}, charges={"mode": "P", "P": 1.0})))
 chk("montant d'angle en latéral : F_v = V/2n + F_v,tors (la torsion des ancrages est écrite)", "F_v = V/2n + F_v,tors" in "\n".join(FO.rendre(s) for s in tLatL["platine"]["subs"]))
 chk("chaque morceau d'une substitution se compose en typographie mathématique (riche.tex puis mathx.parse)",
     all(M.parse(RI.tex(p)) is not None for b in BLOCS for s in t[b]["subs"] for p in FO.morceaux(s)[0] + [FO.morceaux(s)[1]]))

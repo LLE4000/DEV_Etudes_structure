@@ -7,8 +7,10 @@ BOULONS ou CHEVILLES qui tiennent la platine, et la PLATINE elle-même, comme à
 - platine rigide, deux rangées de n boulons à ±e_x/2 de l'axe du montant dans le sens de
   l'effort ; le moment M est repris par la traction Z de la rangée tendue et l'appui au nu
   comprimé du montant : bras de levier z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (N > 0 en
-  compression soulage, ≥ 0), traction par boulon F_t = Z/n, cisaillement par boulon
-  F_v = V/(2n) ;
+  compression soulage, ≥ 0) ; sous traction N_t, l'enveloppe des deux modèles
+  Z = max((M + N_t·h_p/2)/z ; M/e_x + N_t/2) (les deux rangées tirent quand l'appui se décolle) ;
+  traction par boulon F_t = Z/n, cisaillement par boulon F_v = V/(2n) ; refus des ancrages trop près
+  du bord (pince < 1,2·d₀, EN 1993-1-8 Tab. 3.3) et des trous qui mordent le cordon du montant ;
 - boulon (EN 1993-1-8 Tab. 3.4) : F_t,Rd = 0,9·f_ub·A_s/γ_M2, F_v,Rd = α_v·f_ub·A_s/γ_M2
   (filetage dans le plan de cisaillement), interaction F_v/F_v,Rd + F_t/(1,4·F_t,Rd) ≤ 1 ;
   cheville : N_Rd, V_Rd de l'ETA (valeurs de calcul saisies), interaction
@@ -100,14 +102,17 @@ def cas_soudure(sec: Dict, N_kN: float, P1_kN: float, P2_kN: float, L_mm: float,
         cas["params"].update(base)
         cas["params"]["profil"] = sec["nom"]
         cas["efforts"] = {"N": N_kN, "Vz": P1_kN, "Vy": P2_kN, "My": -M1, "Mz": M2, "T": 0.0}
-    elif sec["forme"] == "plein_rect":
+    elif sec["forme"] == "plein_rect" and (abs(P2_kN) < 1e-12 or jon == "pleine"):
+        # (audit du 28/11/2026, GC-04 / GC-E12) le C3 « console fléchie » ne connaît que V (sens de h) et N : il ne sert
+        # qu'à un plat SANS effort P₂ ; un plat d'angle (P₂ > 0) passe par les cordons du contour (C8, ci-dessous), qui
+        # portent aussi M₂ = P₂·L sur l'axe faible — le couple des cordons au bras de l'épaisseur, le terme dominant. En
+        # pleine pénétration la soudure vaut la pièce : M₂ est porté par la vérification de la section du montant
         cas = SET.nouveau_cas("C3")
         cas["params"].update(base)
         # le support est la platine : son épaisseur t_A fixe SON f_y et SON f_u (soudures.configurations.epaisseurs)
         cas["params"].update({"h": float(sec["h"]), "t": float(sec["b"]), "e": float(L_mm), "deux_cordons": True, "retours": True, "poteau": "plat",
                               "tA": float(tp)})
-        # C3 : V vertical à l'excentricité e (sens de h du plat), N > 0 tire la console hors de l'appui ;
-        # l'effort P₂ (sens de l'épaisseur) ne s'y modélise pas : il est porté par le couple des cordons (négligé)
+        # C3 : V vertical à l'excentricité e (sens de h du plat), N > 0 tire la console hors de l'appui
         cas["efforts"] = {"V": abs(P1_kN), "N": N_kN}
     else:
         cas = SET.nouveau_cas("C8")
@@ -263,6 +268,32 @@ def _refus(out: Dict, msg: str) -> Dict:
     return out
 
 
+# La pince minimale d'un trou dans une plaque d'acier (EN 1993-1-8 Tab. 3.3 : e₁, e₂ ≥ 1,2·d₀) — audit du 28/11/2026, GC-09
+# et GC-E18 : des ancrages hors de la platine ou un trou au ras du bord étaient acceptés, avec un bras de levier favorable.
+# La distance au bord du BÉTON d'une cheville (c_min de l'ETA) reste à justifier avec le fabricant (méthode, « Ancrage »).
+PINCE_MIN = 1.2
+
+
+def _d0(anc: Dict) -> float:
+    """Le diamètre du trou d'un ancrage : celui du boulon (bibliothèque), 14 mm pour une cheville (M12)."""
+    return float(_boulon(anc.get("boulon", "M12"), anc.get("classe", "8.8"))["d0"]) if anc.get("type") == "boulon" else 14.0
+
+
+def _f(x: float) -> str:
+    """Un nombre de message, à la française (« 16,8 », « −25 »)."""
+    return f"{x:.1f}".rstrip("0").rstrip(".").replace(".", ",").replace("-", "−")
+
+
+def _pinces(out: Dict, e1: float, e2: float, d0: float, sens1: str, sens2: str) -> Optional[Dict]:
+    """Le refus nommé d'une pince sous 1,2·d₀ (rangées hors de la platine comprises : pince négative) ; None sinon."""
+    pmin = PINCE_MIN * d0
+    for e, sens in ((e1, sens1), (e2, sens2)):
+        if e < pmin - 1e-9:
+            return _refus(out, f"pince {sens} = {_f(e)} mm < 1,2·d₀ = {_f(pmin)} mm (EN 1993-1-8 Tab. 3.3) : "
+                               "les ancrages sont trop près du bord de la platine, ou en dehors")
+    return None
+
+
 def platine_boulonnee(M: float, N: float, V: float, hp: float, pl: Dict, anc: Dict, a_cordon: float, meth: Dict, fy: float,
                       jonction: str = "angle", fy_de: Optional[Callable[[float], float]] = None) -> Dict:
     """M (N·mm) à la platine dans le sens de b_p, N (N, > 0 compression), V (N) ; h_p (mm)
@@ -277,13 +308,28 @@ def platine_boulonnee(M: float, N: float, V: float, hp: float, pl: Dict, anc: Di
     bp, lp, tp = float(pl.get("bp") or 0.0), float(pl.get("lp") or 0.0), float(pl.get("tp") or 0.0)
     out: Dict = {"mode": "platine", "n_total": 2 * n, "n_tendus": n, "ex": ex, "ey": ey, "bp": bp, "lp": lp, "tp": tp, "hp": hp, "messages": [], "gamma": g, "gamma_F": gF,
                  "fy": fy}
+    if tp <= 0:
+        return _refus(out, f"épaisseur de platine nulle ou négative (t_p = {_f(tp)} mm)")
     if ex <= hp:
         return _refus(out, f"l'entraxe e_x = {ex:g} mm des rangées doit dépasser la dimension h_p = {hp:g} mm du montant")
     if n > 1 and (n - 1) * ey >= lp:
         return _refus(out, f"{n} boulons à e_y = {ey:g} mm ne tiennent pas dans la largeur l_p = {lp:g} mm")
+    d0 = _d0(anc)
+    if _pinces(out, (bp - ex) / 2, (lp - (n - 1) * ey) / 2, d0, "e₁ = (b_p − e_x)/2", "e₂ = (l_p − (n − 1)·e_y)/2"):
+        return out
+    pied = a_cordon * S2 if jonction == "angle" else 0.0          # le pied du cordon d'angle sur la platine
+    if ex / 2 - hp / 2 < d0 / 2 + pied - 1e-9:
+        # (GC-E18) le trou mord le cordon ou le montant : la platine n'a plus de bras (m ≤ 0), le moteur lui donnait 0 %
+        return _refus(out, f"les trous (d₀ = {_f(d0)} mm) mordent le pied du montant ou de son cordon : e_x/2 − h_p/2 = {_f(ex / 2 - hp / 2)} mm "
+                           f"< d₀/2 + a·√2 = {_f(d0 / 2 + pied)} mm")
     Md, Nd, Vd = g * abs(M), g * N, g * abs(V)
     z = ex / 2 + hp / 2
     Z = max(0.0, (Md - Nd * hp / 2) / z)
+    if Nd < 0:
+        # (audit du 28/11/2026, GC-03 / GC-E02) sous traction N_t = −N : tant que M < N_t·e_x/2, l'appui au nu comprimé se
+        # décolle (sa réaction serait négative) et les deux rangées tirent — Z = M/e_x + N_t/2. L'enveloppe des deux modèles
+        # (le plus grand est toujours celui dont l'équilibre est valable), écrite dans l'étude §2.4, la méthode et la note
+        Z = max(Z, Md / ex - Nd / 2)
     Ft, Fv = Z / n, Vd / (2 * n)
     out.update({"z": z, "Z": Z, "Ft": Ft, "Fv": Fv, "M": Md, "N": Nd, "V": Vd})
     out.update(_resistances(anc, meth, gF, Ft, Fv))
@@ -321,6 +367,15 @@ def platine_laterale(M: float, P: float, V: float, Mz: float, b_post: float, pl:
         return _refus(out, f"platine latérale : l'entraxe e_x = {ex:g} mm des rangées ne tient pas dans la hauteur b_p = {bp:g} mm")
     if (n - 1) * ey >= lp:
         return _refus(out, f"platine latérale : {n} colonnes à e_y = {ey:g} mm ne tiennent pas dans la largeur l_p = {lp:g} mm")
+    if tp <= 0:
+        return _refus(out, f"platine latérale : épaisseur nulle ou négative (t_p = {_f(tp)} mm)")
+    if _pinces(out, (bp - ex) / 2, (lp - (n - 1) * ey) / 2, d0, "e₁ = (b_p − e_x)/2", "e₂ = (l_p − (n − 1)·e_y)/2"):
+        out["messages"][-1] = out["messages"][-1].replace("Refus : ", "Refus : platine latérale : ", 1)
+        return out
+    pied = a_cordon * S2 if jonction == "angle" else 0.0
+    if ey / 2 - b_post / 2 < d0 / 2 + pied - 1e-9:
+        return _refus(out, f"platine latérale : les trous (d₀ = {_f(d0)} mm) mordent le montant ou ses cordons : e_y/2 − b/2 = {_f(ey / 2 - b_post / 2)} mm "
+                           f"< d₀/2 + a·√2 = {_f(d0 / 2 + pied)} mm")
     Md, Pd, Vd, Mzd = g * abs(M), g * max(P, 0.0), g * abs(V), g * abs(Mz)
     z = ex
     Z = Md / z + Pd / 2

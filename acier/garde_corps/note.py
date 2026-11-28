@@ -203,7 +203,7 @@ class Calcul:
     def hypotheses(self) -> List[Tuple[str, str]]:
         res, cas, geo = self.res, self.cas, self.res["geometrie"]
         L = [("Garde-corps", f"{self.type_libelle()} · {geo['phrase']}")]
-        if self.systeme() == "mur":
+        if self.systeme() == "mur" and not geo.get("sans_montant"):
             c = res.get("console") or {}
             L.append(("Hauteur", f"$H$ = {_g(geo['H'])} mm{self.h_defaut()} au-dessus du sol · consoles à $e$ = {_g(c.get('e', 0))} mm du mur"))
             L.append(("Consoles", (c.get("section") or {}).get("nom", "—")))
@@ -217,8 +217,11 @@ class Calcul:
         else:
             L.append(("Hauteur", f"$H$ = {_g(geo['H'])} mm{self.h_defaut()} au-dessus de la platine"))
             L.append(("Montants", (res.get("section_montant") or {}).get("nom", "—")))
-        li = (res.get("lisse") or {}).get("section") or {}
-        L.append(("Main courante", f"{li.get('nom', '—')} · portée {_g(geo['s_max'])} mm, {ME.APPUIS[cas['lisse'].get('appuis', 'deux')]}"))
+        lc = res.get("lisse") or {}
+        li = lc.get("section") or {}
+        # la portée et les appuis CALCULÉS (le tronçon qui gouverne ; « continue » à travées inégales est calculée sur deux
+        # appuis — audit du 28/11/2026, GC-07, GC-E10) ; sans calcul, la saisie
+        L.append(("Main courante", f"{li.get('nom', '—')} · portée {_g(lc.get('L', geo['s_max']))} mm, {ME.APPUIS[lc.get('appuis') or cas['lisse'].get('appuis', 'deux')]}"))
         rp = res.get("remplissage") or {}
         if rp.get("type") == "barreaux" and rp.get("section"):
             L.append(("Barreaux", f"{rp['section']['nom']} · $e_b$ = {_g(rp['entraxe'])} mm · portée {_g(round(rp['L']))} mm, déduite de $H$, $h_{{bas}}$ = {_g(rp['h_bas'])} mm et des sections"))
@@ -228,6 +231,8 @@ class Calcul:
             L.append(("Lisses", f"{rp.get('n', 1)} lisses intermédiaires {rp['section']['nom']} · $e_l$ = {_g(rp['entraxe'])} mm"))
         elif rp.get("type") == "panneau":
             L.append(("Panneau", "verre, tôle ou câbles, justifié par son fournisseur" + (f" · lisse basse {rp['section_basse']['nom']}" if rp.get("section_basse") else "")))
+        elif rp.get("type") in ("barreaux", "lisses"):
+            L.append(("Remplissage", rp.get("libelle") or ET.REMPLISSAGES[rp["type"]]))     # (GC-E21) calcul refusé : le remplissage du type
         else:
             L.append(("Remplissage", "sans remplissage"))
         ac, m, lim = self.acier, self.meth, res["limites"]
@@ -274,19 +279,30 @@ class Calcul:
         return s
 
     def reactions_murs(self) -> List[Tuple[str, float, float]]:
-        """Les réactions (kN, service) de la main courante à chaque mur d'extrémité : (où, H, V)."""
-        geo, ch = self.res["geometrie"], self.res["charges"]
-        s_max = geo.get("s_max") or 0.0
-        qh = (ch["P"] * 1e3 / s_max if ch["mode"] == "P" else ch["qh"]) if s_max > 0 else 0.0
-        return [(r["ou"], qh * r["trib"] / 1e3, ch["qv"] * r["trib"] / 1e3) for r in geo.get("reprises_mur", [])]
+        """Les réactions (kN, service) de la main courante à chaque mur d'extrémité : (où, H, V) — celles que le MOTEUR nomme
+        (``res["reactions_murs"]`` : q_h et la charge Q de la main courante — audit du 28/11/2026, GC-02 ; une seule source,
+        la note ne les recalcule plus)."""
+        return [(r["ou"], r["H"] / 1e3, r["V"] / 1e3) for r in self.res.get("reactions_murs") or []]
+
+    def avec_remplissage(self) -> bool:
+        """Un remplissage reçoit les charges 3 et 4 (barreaux, lisses, panneau) ; sans lui, elles n'ont pas d'objet (GC-16)."""
+        return (self.res.get("remplissage") or {}).get("type") in ("barreaux", "lisses", "panneau")
 
     def ligne_cas(self) -> str:
+        """Ce que chaque élément reçoit (audit du 28/11/2026, GC-05 et GC-16 : la phrase « chaque élément est vérifié sous chaque
+        cas » était fausse — Q_r ne charge que le remplissage, et sans remplissage il n'y a que deux cas)."""
+        if not self.avec_remplissage():
+            if self.res["charges"].get("cumul"):
+                return "$q_h$ et $q_v$ agissent ensemble (cas 1 + 2, côté sûr) ; chaque élément est vérifié sous ce cas."
+            return "Les deux charges agissent SÉPARÉMENT (cas 1 et 2) : chaque élément est vérifié sous chaque cas, le pire gouverne."
+        suite = ("$Q_r$ (cas 3) charge le remplissage seul ; $q_r$ (cas 4) le remplissage, puis la main courante, les montants et leur fixation "
+                 "qui en reçoivent les réactions ; le pire gouverne.")
         if self.res["charges"].get("cumul"):
-            return "$q_h$ et $q_v$ agissent ensemble (cas 1 + 2, côté sûr) ; $Q_r$ et $q_r$ en cas séparés (3 et 4) ; chaque élément est vérifié sous chaque cas, le pire gouverne."
-        return "Les quatre charges agissent SÉPARÉMENT (cas 1 à 4) : chaque élément est vérifié sous chaque cas, le pire gouverne."
+            return "$q_h$ et $q_v$ agissent ensemble (cas 1 + 2, côté sûr) ; $Q_r$ et $q_r$ en cas séparés (3 et 4) : " + suite
+        return "Les quatre charges agissent SÉPARÉMENT (cas 1 à 4) : $q_h$ et $q_v$ chargent la main courante, les montants et leur fixation ; " + suite
 
     def charges_lignes(self) -> List[Dict]:
-        rows = list(self.res["charges_tableau"])
+        rows = [c for c in self.res["charges_tableau"] if self.avec_remplissage() or c["n"] not in (3, 4)]
         ch = self.res["charges"]
         if ch.get("Q", 0) > 0:
             rows.append({"n": "+", "symbole": "Q", "nom": "charge ponctuelle horizontale sur la main courante", "valeur": ch["Q"], "unite": "kN",
@@ -501,7 +517,7 @@ class Note:
         """Les charges, une à une : le symbole et la valeur sur la première ligne, le nom dessous, l'origine en gris."""
         S, C = self.S, self.C
         st = self.s_tab
-        self.titre(d, fr, "CHARGES — " + C.res["limites"]["nature"].split(" (")[0] + ", quatre cas de charge")
+        self.titre(d, fr, "CHARGES — " + C.res["limites"]["nature"].split(" (")[0] + (", quatre cas de charge" if C.avec_remplissage() else ", deux cas de charge"))
         fr.down(8)
         x_sym = fr.x + 14
         d.t(fr.x, fr.y, "N°", S.f_b, S_TAB_H, S.mut)
@@ -557,7 +573,9 @@ class Note:
                      else f"$H$ = {_g(v['H'])} mm")
             self.bloc(d, fr, f"{self.numero()}MONTANT {m['nom']} — {m['section']['nom']}", C.fo["montant"], C.taux_de("montant"),
                       f"{h_txt} · " + (f"$s_{{trib,1}}$ = {_g(v['trib2'] if v.get('orientation_inversee') else v['trib1'])} mm · $s_{{trib,2}}$ = {_g(v['trib1'] if v.get('orientation_inversee') else v['trib2'])} mm"
-                                 if v["coin"] else f"$s_{{trib}}$ = {_g(v['trib1'] + v['trib2'])} mm") + " · console encastrée en pied" + (" · montant d'angle : deux directions" if v["coin"] else ""))
+                                 if v["coin"] else f"$s_{{trib}}$ = {_g(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"
+                                 + (f" (main courante continue : réaction $k_R$·$L$ = {_g(round(v['kR'], 3))} × {_g(v['L_cont'])} mm)" if v.get("kR") else ""))
+                      + " · console encastrée en pied" + (" · montant d'angle : deux directions" if v["coin"] else ""))
         elif res.get("console"):
             c = res["console"]
             v = c["verif"]
@@ -571,7 +589,9 @@ class Note:
             return
         v = li["verif"]
         cont = li["appuis"] == "continue" and li["n_travees"] >= 2
-        donnees = f"$L$ = {_g(v['L'])} mm (l'entraxe le plus grand) · {ME.APPUIS['continue'] if cont else ME.APPUIS['deux']}"
+        # continue : la main courante est vérifiée tronçon par tronçon (GC-E10) — sa portée est celle du tronçon qui gouverne
+        quelle = "le tronçon qui gouverne" if cont else "l'entraxe le plus grand"
+        donnees = f"$L$ = {_g(v['L'])} mm ({quelle}) · {ME.APPUIS['continue'] if cont else ME.APPUIS['deux']}"
         if cont and v.get("kM"):
             donnees += f" · {li['n_travees']} travées : $k_M$ = {_g(v['kM'])}, $k_V$ = {_g(v['kV'])}, $k_f$ = {_g(v['kf'])}"
         if C.res["geometrie"].get("sans_montant"):
@@ -605,7 +625,8 @@ class Note:
             self.rp(d, fr, "Chaque mur reprend une demi-travée de la main courante ; les ancrages (chevilles, scellements) sont à justifier avec ces réactions de service :",
                     size=self.s_txt * 0.95, col=S.mut)
             for ou, Hr, Vr in C.reactions_murs():
-                self.rp(d, fr, f"mur de {ou} : $H$ = {_fmt(Hr, 2)} kN (horizontal, du $q_h$) · $V$ = {_fmt(Vr, 2)} kN (vertical, du $q_v$)", indent=4)
+                self.rp(d, fr, f"mur de {ou} : $H$ = {_fmt(Hr, 2)} kN (horizontal{', $q_h$ et $Q$' if (C.res['charges'].get('Q') or 0) > 0 else ', du $q_h$'}) · "
+                               f"$V$ = {_fmt(Vr, 2)} kN (vertical, du $q_v$)", indent=4)
             fr.down(2)
             return
         if not s:
@@ -615,24 +636,34 @@ class Note:
                 self.rp(d, fr, "Montant scellé : la fixation n'est pas vérifiée (scellement à justifier séparément).")
             return
         pl = fx.get("platine")
-        typ = C.cas["fixation"].get("type", "platine")
+        typ = fx.get("type") or C.cas["fixation"].get("type", "platine")         # au mur, la latérale devient la platine (GC-12)
         if typ == FX.LATERALE and C.systeme() == "mur":
             typ = "platine"
-        cas_g = (pl or {}).get("cas_charge") or s.get("cas_charge")
         self.titre(d, fr, f"{self.numero()}ANCRAGE — " + FIXATIONS.get(typ, typ), fx.get("taux_max"))
         fr.down(0.5)
         ou = "au centre de la platine latérale" if typ == FX.LATERALE else ("à la platine de la console" if self.C.systeme() == "mur" else "en pied du montant")
-        self.rp(d, fr, f"Gouverne : {_cas(CH.CAS_LIBELLES.get(cas_g, cas_g))} · {ou} : {_efforts(s['efforts_txt'])}", size=self.s_txt * 0.95, col=S.mut)
-        fos = C.fo["soudure"]
-        lib_s = (f"Soudure — deux cordons le long de la platine ({s['res']['config']}), détail p. 2" if typ == FX.LATERALE
-                 else f"Soudure — {s['res']['config']} du module Soudures, {s['position']}, détail p. 2")
-        groupes = [(lib_s, (fos["point"][:1] if fos["point"] else []) + fos["critere"])]
+        # (audit du 28/11/2026, GC-10) une ligne PAR PIÈCE : la soudure et la platine peuvent gouverner sous deux cas, et sur deux
+        # éléments différents (GC-01) — chacune avec SES efforts ; avant, le cas de la platine portait les efforts de la soudure
+        lignes = ([("Soudure", s)] if s.get("taux") is not None else []) + ([("Platine", pl)] if pl and pl.get("taux_max") is not None else [])
+        if len(lignes) == 2 and (s.get("cas_charge"), s.get("element"), s.get("efforts_txt")) == (pl.get("cas_charge"), pl.get("element"), pl.get("efforts_txt")):
+            lignes = [("", s)]                       # les deux pièces sous le même cas, au même élément : une ligne
+        for piece, r in lignes:
+            elt = f" {r['element']}" if r.get("element") else ""
+            cas_r = r.get("cas_charge")
+            self.rp(d, fr, f"{piece + ' — g' if piece else 'G'}ouverne : {_cas(CH.CAS_LIBELLES.get(cas_r, cas_r))} · {ou}{elt} : {_efforts(r.get('efforts_txt', ''))}",
+                    size=self.s_txt * 0.95, col=S.mut)
+        groupes = []
+        if s.get("taux") is not None:
+            fos = C.fo["soudure"]
+            lib_s = (f"Soudure — deux cordons le long de la platine ({s['res']['config']}), détail p. 2" if typ == FX.LATERALE
+                     else f"Soudure — {s['res']['config']} du module Soudures, {s['position']}, détail p. 2")
+            groupes = [(lib_s, (fos["point"][:1] if fos["point"] else []) + fos["critere"])]
         if pl and pl.get("taux_max") is not None:
             groupes += C.fo["platine"]["groupes"]
         self.formules(d, fr, groupes)
-        if pl and pl.get("taux_max") is None:
-            for m in pl.get("messages", []):
-                self.rp(d, fr, m, col=S.ko)
+        # (GC-E01, GC-E05) une soudure ou une platine REFUSÉE : son motif, en rouge
+        for m in fx.get("refus") or []:
+            self.rp(d, fr, RI.auto(m), col=S.ko)
         fr.down(2)
 
     def recapitulatif(self, d, fr):
@@ -673,7 +704,11 @@ class Note:
             cles = [e["cle"] for e in res["elements"]]
             noms = {"montant": "montant", "console": "consoles", "lisse": "main courante", "barreau": "barreaux", "lisse_inter": "lisses intermédiaires"}
             elts = [noms[k] for k in ("montant", "console", "lisse", "barreau", "lisse_inter") if k in cles]
-            if any(k in cles for k in ("soudure", "ancrage", "platine")):
+            # (GC-E01, GC-E05) « ancrage » n'est dit vérifié que si TOUTES ses pièces le sont : la soudure, et sur une platine
+            # ses ancrages et sa flexion (une pièce refusée rend d'ailleurs le statut « refus », et la conclusion dit son motif)
+            typ_fx = (res.get("fixation") or {}).get("type")
+            attendus = ("soudure", "ancrage", "platine") if typ_fx in ("platine", FX.LATERALE) else ("soudure",)
+            if all(k in cles for k in attendus):
                 elts.append("ancrage")
             restes = []
             if res["geometrie"].get("sans_montant"):

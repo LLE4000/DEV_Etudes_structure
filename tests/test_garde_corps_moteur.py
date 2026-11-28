@@ -213,9 +213,12 @@ print("\n=== 5. Vérification complète ===")
 c0 = ET.nouveau_cas()
 r = ET.verifier(c0)
 sec_m = r["section_montant"]
-chk("cas par défaut (barreaudage, RHS 50x30x3) : conforme, 5 montants, le montant M2 gouverne par la flèche sous le cas 1 (q_h seule)",
-    r["statut"] == "ok" and r["type"] == "barreaudage" and len(r["montants"]) == 5 and r["gouvernant"]["cle"] == "montant" and r["montant"]["nom"] == "M2"
-    and r["montant"]["verif"]["critere"] == "fleche" and r["montant"]["verif"]["cas_charge"] == "1")
+# (audit du 28/11/2026, GC-13 — le harnais suit) les barreaux plats de champ sont vérifiés au DÉVERSEMENT : le Plat 30x8 passe de
+# 63 % à 78 % et gouverne l'ensemble ; le montant M2 reste le montant gouvernant (64 %, flèche, cas 1)
+chk("cas par défaut (barreaudage, RHS 50x30x3) : conforme, 5 montants, le montant M2 gouverne les montants par la flèche sous le cas 1 (q_h seule) ; "
+    "l'ensemble est gouverné par les barreaux au déversement (GC-13)",
+    r["statut"] == "ok" and r["type"] == "barreaudage" and len(r["montants"]) == 5 and r["gouvernant"]["cle"] == "barreau" and r["montant"]["nom"] == "M2"
+    and r["montant"]["verif"]["critere"] == "fleche" and r["montant"]["verif"]["cas_charge"] == "1" and r["remplissage"]["verif"]["critere"] == "deversement")
 m2 = r["montant"]["verif"]
 chk("montant M2 sous q_h seule : P = 0,45 kN, N = 0, M = 0,495 kN·m, σ = M/W_el,y = 91,2 N/mm², f = 7,01 mm ≤ 11 ; le cas 2 (q_v seule) est calculé et faible",
     pres(m2["P1"], 450.0) and m2["N"] == 0.0 and pres(m2["M1"], 495000.0) and pres(m2["sigma"], 495000 / (sec_m["Wel_y"] * 1e3)) and pres(m2["fleche"], 7.01, 2e-3)
@@ -223,7 +226,8 @@ chk("montant M2 sous q_h seule : P = 0,45 kN, N = 0, M = 0,495 kN·m, σ = M/W_e
 li = r["lisse"]["verif"]
 chk("main courante : portée 900 sur deux appuis, cas 1 (q_h) et cas 2 (q_v) séparés, le pire gouverne (σ = M_h/W_el,z, pas de somme)",
     pres(li["L"], 900.0) and li["appuis"] == "deux" and pres(li["Mh"], 0.5 * 900 ** 2 / 8) and pres(li["Mv"], li["Mh"]) and li["cas_charge"] == "1"
-    and pres(li["sigma"], li["Mh"] / (r["lisse"]["section"]["Wel_z"] * 1e3)) and set(li["cas_taux"]) == {"1", "2"} and pres(li["taux_max"], max(li["cas_taux"].values())))
+    and pres(li["sigma"], li["Mh"] / (r["lisse"]["section"]["Wel_z"] * 1e3)) and set(li["cas_taux"]) == {"1", "2", "4"} and pres(li["taux_max"], max(li["cas_taux"].values())))
+# (le harnais suit, GC-05) la main courante reçoit aussi sa part de la pression q_r des barreaux (cas 4) : {"1", "2"} → {"1", "2", "4"}
 b = r["remplissage"]["verif"]
 chk("barreaux Plat 30×8 à 110 : portée DÉDUITE 950 = 1100 − h_bas 100 − 25 − 25 ; le cas 3 (Q_r = 0,5 kN) gouverne (M = QL/4) devant le cas 4 (q_r·e)",
     pres(r["remplissage"]["L"], 950.0) and b["cas_charge"] == "3" and pres(b["M1"], 500 * 950 / 4) and b["cas_taux"]["4"] < b["cas_taux"]["3"])
@@ -287,7 +291,10 @@ chk("flexion de la platine : m = e_x/2 − h_p/2 − 0,8·a·√2 = 20,5, b_eff 
     pres(pl["m"], 50 - 25 - 0.8 * 4 * math.sqrt(2)) and pres(pl["b_eff"], 150.0) and pres(pl["sigma_p"], 6 * pl["Z"] * pl["m"] / (150 * 100))
     and pres(pl["tp_req"], math.sqrt(6 * pl["Z"] * pl["m"] / (150 * 235 / 1.5))))
 plK = rK["fixation"]["platine"]
-chk("cumul : la platine reçoit aussi N = 0,45 kN de compression (Z = (M − N·h_p/2)/z), cas 1+2", plK["cas_charge"] == "1+2" and pres(plK["Z"], (495000 - 450 * 25) / 75.0))
+# (le harnais suit, GC-E08) en cumul, la platine garde AUSSI le cas 1 seul : la compression de q_v, favorable aux ancrages, se retire —
+# avant, seul le cas 1+2 était joué, Z = (495000 − 450·25)/75 = 6450 N, moins que les cas distincts (6600 N)
+chk("cumul : la platine garde le cas 1 seul (q_v favorable retirée) : Z = M/z = 6600 N, autant qu'en cas distincts (et non 6450 N avec N = 0,45 kN)",
+    plK["cas_charge"] == "1" and pres(plK["Z"], 495000 / 75.0))
 rB = ET.verifier(cas(fixation={"ancrage": {**FX.fixation_defaut()["ancrage"], "type": "boulon", "boulon": "M12", "classe": "8.8"}}))
 pb = rB["fixation"]["platine"]
 chk("boulon M12 8.8 (Tab. 3.4) : F_t,Rd = 0,9·800·84,3/1,25 = 48,5 kN, /1,5 en ELS ; interaction F_v/F_v,Rd + F_t/(1,4·F_t,Rd)",
@@ -383,7 +390,9 @@ chk("… soudure : cas C8, deux cordons longitudinaux de 150 (la hauteur de la p
 chk("… les éléments : montant (sur 1150), main courante, barreaux, soudure, chevilles, « Platine latérale 150 × 150 × 10 »",
     [e["cle"] for e in rLat["elements"]] == ["montant", "lisse", "barreau", "soudure", "ancrage", "platine"] and any("Platine latérale" in e["libelle"] for e in rLat["elements"])
     and rLat["montants"][1]["taux_max"] > r["montants"][1]["taux_max"])
-cLatL = cas(geometrie={"forme": "L"}, fixation={"type": "laterale"})
+# (le harnais suit, GC-01) la fixation est vérifiée sur CHAQUE montant : en mode q, un montant courant porte plus que l'angle ; en
+# mode P (le même P à chaque montant, P₂ = P à l'angle), c'est l'angle — sa torsion se lit sur le résultat qui gouverne
+cLatL = cas(geometrie={"forme": "L"}, fixation={"type": "laterale"}, charges={"mode": "P", "P": 1.0})
 rLatL = ET.verifier(cLatL)
 plL = rLatL["fixation"]["platine"]
 chk("montant d'angle en latéral : P₂ (dans le plan de la platine) fait du cisaillement et une torsion M_z = P₂·y_P reprise par les ancrages (F_v,tors > 0) et par les cordons (V_x, torsion transportée)",
@@ -398,7 +407,10 @@ rLatB = ET.verifier(cas(fixation={"type": "laterale", "ancrage": {**FX.fixation_
 chk("latéral par boulons M12 8.8 : F_t,Rd = 0,9·f_ub·A_s/γ_M2/γ_F, interaction des boulons", pres(rLatB["fixation"]["platine"]["FtRd"], 0.9 * 800 * 84.3 / 1.25 / 1.5)
     and "F_v/F_v,Rd" in rLatB["fixation"]["platine"]["formule_inter"])
 rLatM = ET.verifier(cas("murale", fixation={"type": "laterale"}))
-chk("au mur, la platine latérale n'a pas d'objet : message, pas de fixation vérifiée", rLatM["fixation"]["platine"] is None and any("latérale" in m for m in rLatM["messages"]))
+# (le harnais suit, GC-12) au mur, la platine latérale n'a pas d'objet : la console est vérifiée sur sa platine boulonnée (avant : rien n'était vérifié)
+chk("au mur, la platine latérale n'a pas d'objet : message, la console est vérifiée sur sa platine boulonnée",
+    rLatM["fixation"]["platine"] is not None and rLatM["fixation"]["platine"]["taux_max"] is not None and rLatM["fixation"]["type"] == "platine"
+    and any("latérale" in m and "platine boulonnée" in m for m in rLatM["messages"]))
 cSM = cas(geometrie={"debut": "mur", "fin": "mur", "troncons": [{"L": 2500, "s_max": 3000, "entraxes": []}, {"L": 2400, "s_max": 1000, "entraxes": []}, {"L": 3600, "s_max": 1000, "entraxes": []}]})
 rSM = ET.verifier(cSM)
 chk("sans montant (loggia 2,50 m de mur à mur) : la main courante est principale sur L = 2500, pas de montant, éléments lisse et barreaux, aucune fixation, réactions aux murs en messages",
@@ -433,7 +445,8 @@ chk("ME.verifier_barre(axe='faible') met M sur l'axe faible, axe='fort' (défaut
     and ET.verifier_barre(secL, 0.0, 500.0, 900.0, ME.methode_defaut(), 235.0)["M1"] > 0)
 rP = ET.verifier(cas(charges={"mode": "P", "P": 1.2, "cumul": True}))
 chk("les efforts à l'ancrage nomment la nature de N : « N = 0,23 kN (compression) » sous q_h + q_v cumulées (plus de signe nu)",
-    "N = 0,23 kN (compression)" in rP["fixation"]["soudure"]["efforts_txt"] and "N = 0,00 kN" in ET.verifier(cas())["fixation"]["soudure"]["efforts_txt"])
+    "N = 0,45 kN (compression)" in rP["fixation"]["soudure"]["efforts_txt"] and "N = 0,00 kN" in ET.verifier(cas())["fixation"]["soudure"]["efforts_txt"])
+# (le harnais suit, GC-01) la soudure de CHAQUE montant est vérifiée : celle de M2 (N = q_v·900 = 0,45 kN) gouverne, plus celle de M1 (0,23 kN)
 chk("le libellé de l'élément ancrage est court : « Ancrages · 2 × 2 chevilles M12 » (les résistances restent dans les hypothèses)",
     any(e["libelle"] == "Ancrages · 2 × 2 chevilles M12" for e in ET.verifier(cas())["elements"]) and "(N_Rd 9 kN, V_Rd 12 kN)" in FX.texte_ancrage(FX.fixation_defaut()["ancrage"]))
 
@@ -674,7 +687,8 @@ def ctl_nombres_limites() -> bool:
             c["fixation"]["platine"]["tp"] = tp
         return ET.verifier(c)["messages"]
     return ("Refus : hauteur négative (H = −0,04 mm)" in avec(-0.04) and "Refus : hauteur nulle (H = 0 mm)" in avec(0.0)
-            and "Refus : épaisseur invalide : −2,5 mm" in avec(tp=-2.5))
+            and "Refus : l'épaisseur de platine t_p = −2,5 mm — la valeur doit être positive" in avec(tp=-2.5))
+    # (le harnais suit, GC-E07) une platine d'épaisseur négative est refusée par son NOM avant le calcul (etat.controle_cas)
 
 
 chk("H = −0,04 mm écrit « −0,04 » (pas « −0 ») ; H = 0 : « 0 mm » ; platine de −2,5 mm : « épaisseur invalide : −2,5 mm » "
@@ -684,8 +698,9 @@ with mutant(ET, "f_ecart", lambda x, ref: FMT.f0(x)):
     chk("mutation « f0 seul » (« H = −0 mm ») : le contrôle rougit", not ctl_nombres_limites())
 with mutant(FMT, "_valeur", lambda t: t):
     chk("mutation « f_ecart compare les textes » (« −0 » ≠ « 0 ») : le contrôle rougit", not ctl_nombres_limites())
-with mutant(ET, "acier", fonction_mutee(ET.acier, [('{f_ecart(t, 0)} mm")', '{t!r}")')])):
-    chk("mutation « épaisseur invalide : -2.5 » (repr) : le contrôle rougit", not ctl_nombres_limites())
+# (le harnais suit, GC-E07) l'épaisseur négative est refusée par etat.controle_saisie, qui écrit le nombre par etat._nb
+with mutant(ET, "_nb", lambda x: repr(x)):
+    chk("mutation « t_p = -2.5 » (repr) : le contrôle rougit", not ctl_nombres_limites())
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -513,7 +513,9 @@ const principal = async () => {
     // ---------------------------------------------------------------- le garde-corps
     await nouvelle('garde_corps', 'Réalex', 'Garde-corps', 'Garde-corps terrasse R+1');
     let v0 = await verdict();
-    verif('garde-corps : le résultat du moteur (64 %)', /64\s?%/.test(v0), v0);
+    // (audit du 28/11/2026, GC-13 — le harnais suit) les barreaux plats de champ sont vérifiés au DÉVERSEMENT : le cas par défaut
+    // est gouverné par les barreaux Plat 30x8 à 78 % (avant : le montant M2, 64 %) — valeur du moteur Python (etat.verifier)
+    verif('garde-corps : le résultat du moteur (78 %)', /78\s?%/.test(v0), v0);
     verif('garde-corps : une ligne par élément', (await p.$$eval('#resultat .el', (e) => e.length)) >= 5);
     m = await mesure();
     verif('garde-corps : le dessin est visible et à sa taille', m.svg && m.svg[0] > 400 && m.svg[1] > 300, JSON.stringify(m.svg));
@@ -525,7 +527,8 @@ const principal = async () => {
     await p.fill('input[data-chemin="geometrie/H"]', '1300');
     await p.press('input[data-chemin="geometrie/H"]', 'Enter');
     await calme();
-    verif('H = 1 300 mm : le résultat suit (89 %)', /89\s?%/.test(await verdict()), await verdict());
+    // (GC-13) à H = 1 300 mm, les barreaux de 1 150 mm gouvernent à 98 % (le montant M2 reste à 89 %) — moteur Python
+    verif('H = 1 300 mm : le résultat suit (98 %)', /98\s?%/.test(await verdict()), await verdict());
     // le calcul détaillé
     // (l'établi compact, 11/11/2026 : la ligne porte aussi le bouton du profilé — on clique sur ce qu'elle compare)
     await p.click('#resultat .el[data-calcul="montant"] .cmp');
@@ -648,9 +651,9 @@ const principal = async () => {
         const h4 = await lireH();
         const r4 = await resultatH();
         const e4 = await enteteH();
-        verif(`${nom} : EFFACÉ (Retour arrière), H reste vide, « 1 100 par défaut » en gris ; le résultat le dit, visible (« Hauteur non saisie : H = 1 100 mm par défaut »), l'en-tête aussi, en tête et entier (« H 1100 (défaut) · … ») ; le calcul prend 1 100 mm (64 %), sans refus`,
+        verif(`${nom} : EFFACÉ (Retour arrière), H reste vide, « 1 100 par défaut » en gris ; le résultat le dit, visible (« Hauteur non saisie : H = 1 100 mm par défaut »), l'en-tête aussi, en tête et entier (« H 1100 (défaut) · … ») ; le calcul prend 1 100 mm (78 %, GC-13), sans refus`,
           h3.v === '' && nu(h3.ph) === '1 100 par défaut' && h4.v === '' && nu(h4.ph) === '1 100 par défaut' && !h4.refus
-          && r4.msgs.includes('Hauteur non saisie : H = 1 100 mm par défaut') && /64\s?%/.test(r4.verdict)
+          && r4.msgs.includes('Hauteur non saisie : H = 1 100 mm par défaut') && /78\s?%/.test(r4.verdict)
           && !!e4 && e4.vu && e4.entier && /^H 1\s?100 \(défaut\) · /.test(e4.texte), JSON.stringify({ h3, h4, r4, e4 }));
         await onglet('resultat');
         await pg.screenshot({ path: path.join(OUT, `site_garde_corps_h_defaut_${fmt}.png`) });
@@ -666,8 +669,8 @@ const principal = async () => {
         const h6 = await lireH();
         const r6 = await resultatH();
         const e6 = await enteteH();
-        verif(`${nom} : 0 mm est REFUSÉ (« Calcul impossible » — « Refus : hauteur nulle (H = 0 mm) ») ; 1 100 retapé, le calcul revient (64 %), l'en-tête redit « H 1100 », sans « (défaut) », le message s'efface`,
-          /^Calcul impossible/.test(r5.verdict) && /Refus : hauteur nulle \(H = 0 mm\)/.test(r5.verdict) && nu(h6.v) === '1 100' && /64\s?%/.test(r6.verdict)
+        verif(`${nom} : 0 mm est REFUSÉ (« Calcul impossible » — « Refus : hauteur nulle (H = 0 mm) ») ; 1 100 retapé, le calcul revient (78 %, GC-13), l'en-tête redit « H 1100 », sans « (défaut) », le message s'efface`,
+          /^Calcul impossible/.test(r5.verdict) && /Refus : hauteur nulle \(H = 0 mm\)/.test(r5.verdict) && nu(h6.v) === '1 100' && /78\s?%/.test(r6.verdict)
           && !r6.msgs.some((x) => /Hauteur non saisie/.test(x)) && !!e6 && /^H 1\s?100 · /.test(e6.texte), JSON.stringify({ r5, h6, r6, e6 }));
         verif(`${nom} : aucune erreur JavaScript`, !pg.erreurs.length, pg.erreurs.join(' | ').slice(0, 300));
       } catch (e) { verif(`${nom} : le parcours va au bout`, false, String(e.message).split('\n')[0]); }
