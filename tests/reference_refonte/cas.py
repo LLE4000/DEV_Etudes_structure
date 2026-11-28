@@ -183,7 +183,8 @@ cas("corniere", "A sur poutre, 160 mm au-dessus et 120 au-dessous (bords de la p
 cas("corniere", "B sur poutre (150/150 : le contact du bout libre sur la poutre)", LIM, [neuf(), mod("configuration", "B"), mod("support", "poutre")], {"niveau": "r"})
 cas("corniere", "entraxe 80 mm, boulons traversants, deux rondelles, profondeur 200", LIM,
     [neuf(), mod("entraxe", "80"), mod("type_ancrage", "traversant"), mod("rondelles", "2"), mod("profondeur", "200")])
-cas("corniere", "entraxe 30 mm refusé (s < 2,2·d0, EN 1993-1-8 Tableau 3.3)", LIM, [neuf(), mod("entraxe", "30")], {"message": True})
+# (audit du 28/11/2026, F3 : le minimum est p₂ = 2,4·d0 — le cas s'appelait « s < 2,2·d0 »)
+cas("corniere", "entraxe 30 mm refusé (s < 2,4·d0, EN 1993-1-8 Tableau 3.3, p₂)", LIM, [neuf(), mod("entraxe", "30")], {"message": True})
 
 # ====================================================================== bois (refait le 10/11/2026 sur l'Eurocode 5)
 # (les cas de la copie de l'écran Streamlit — flèches 1 000 fois trop grandes, une seule combinaison, « duree » choisie à

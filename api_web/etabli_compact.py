@@ -208,8 +208,9 @@ def entete(titre: str, sous_titre: str, lignes: Sequence[str], bande: Optional[S
     """L'en-tête technique d'une vue : TROIS lignes au plus — ``titre`` en capitales et ``sous_titre`` (du HTML du
     module : la section et sa qualité, « 75 × 225 mm · C24 épicéa »), puis ``lignes`` (deux au plus, du texte) — et, à
     droite, la bande compacte des efforts, une fois, sans couleur d'alerte. ``bande`` : ``(symbole, indice, valeur,
-    unité)`` par effort ; None : pas de bande. ``legende`` (texte, ce qu'on lit sur le dessin) n'est plus une ligne : elle
-    est au survol de l'en-tête (le propriétaire, 24/11/2026 : « au-dessus du dessin, le nom de la section, la qualité,
+    unité)`` par effort, à une décimale — ou ``(symbole, indice, valeur, unité, décimales)`` quand le module en veut d'autres
+    (la cornière, ses moments au millième : audit du 28/11/2026, COR-E09) ; None : pas de bande. ``legende`` (texte, ce
+    qu'on lit sur le dessin) n'est plus une ligne : elle est au survol de l'en-tête (le propriétaire, 24/11/2026 : « au-dessus du dessin, le nom de la section, la qualité,
     c'est tout — trois lignes maximum » ; la poutre béton armé est le modèle). Plus de deux lignes : refusé — c'est le
     module qui a trop à dire, et son test le voit."""
     lignes = [t for t in lignes if t]
@@ -221,8 +222,8 @@ def entete(titre: str, sous_titre: str, lignes: Sequence[str], bande: Optional[S
     eff = ""
     if bande is not None:
         eff = ('<div class="et-eff">'
-               + "".join(f'<span><i>{s}</i>{f"<sub>{x}</sub>" if x else ""}<b>{C.fr(v, 1)}</b><small>{u}</small></span>'
-                         for s, x, v, u in bande)
+               + "".join(f'<span><i>{s}</i>{f"<sub>{x}</sub>" if x else ""}<b>{C.fr(v, nd[0] if nd else 1)}</b><small>{u}</small></span>'
+                         for s, x, v, u, *nd in bande)
                + '</div>')
     return f'<div class="et-ent"><div class="et-ent-t"{survol}>{l1}{corps}</div>{eff}</div>'
 

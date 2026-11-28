@@ -721,6 +721,8 @@ FORMULES = {
     "M_lin": lambda t, v: t["R"] * (t["X′"] - t["s"]) / 1000, "bras_A": lambda t, v: t["Y′"] - t["y_c"],
     "H_eq": lambda t, v: t["R"] * (t["X′"] - t["u_V"]) / t["bras"],
     "M_eq_A": lambda t, v: (t["H"] * (t["Y′"] - t["s"]) - t["R"] * (t["e"] / 2 - t["u_V"])) / 1000,
+    # (audit du 28/11/2026, COR-E07 — le harnais suit : la formule nouvelle du moteur, A équilibre sous le pivot y_c > e)
+    "M_sous_pivot_A": lambda t, v: t["R"] * (t["X′"] - t["e"] / 2) / 1000,
     "y_a": lambda t, v: t["haut"] - t["Y′"], "bras_B": lambda t, v: t["y_a"] - t["c"], "M_angle_B": lambda t, v: t["R"] * (t["X′"] - t["e"] / 2) / 1000,
     "M_bas_B": lambda t, v: t["H"] * (t["s_c"] - t["s"]) / 1000,
     "t_conge": lambda t, v: t["e"] + t["r"] - math.sqrt(t["r"] ** 2 - (t["e"] + t["r"] - t["s"]) ** 2),
@@ -936,7 +938,11 @@ def fautes_ancrages(mod):
         f.append(f"entraxe 80 : {r['ancrages']['positions_z']}")
     if mod.verifier(dict(CAS, n=1))["ancrages"]["positions_z"] != [150.0] or mod.verifier(dict(CAS, n=2))["ancrages"]["positions_z"] != [75.0, 225.0]:
         f.append("n = 1 ou 2")
-    for c, mot in ((dict(CAS, entraxe=30.0), "2,2·d0"), (dict(CAS, entraxe=140.0), "e₁"), (dict(CAS, L=129.0), "e₁")):
+    # (audit du 28/11/2026, F3 — le harnais suit : l'entraxe minimal est p₂ = 2,4·d0 et non p₁ = 2,2·d0 ; avec l'entraxe
+    #  automatique s = L/n, e₁ = s/2 ≥ 1,2·d0 revient alors à s ≥ 2,4·d0 et c'est le refus de l'entraxe qui parle le premier
+    #  — L = 129, s = 43 mm ; le refus du bout se joue avec un seul ancrage, L = 40 : e₁ = 20 mm < 21,6 mm)
+    for c, mot in ((dict(CAS, entraxe=30.0), "2,4·d0"), (dict(CAS, entraxe=140.0), "e₁"), (dict(CAS, L=129.0), "2,4·d0"),
+                   (dict(CAS, L=40.0, n=1), "e₁")):
         try:
             mod.verifier(c)
             f.append(f"admis : {c.get('entraxe')}, n = {c['n']}")
@@ -946,7 +952,7 @@ def fautes_ancrages(mod):
     return f
 
 
-chk("ancrages : entraxe 80 → z = 70, 150, 230 (centrés, e₁ = 70) ; n = 1 → L/2 ; n = 2 → 75, 225 ; refus s < 2,2·d0 et e₁ < 1,2·d0 "
+chk("ancrages : entraxe 80 → z = 70, 150, 230 (centrés, e₁ = 70) ; n = 1 → L/2 ; n = 2 → 75, 225 ; refus s < 2,4·d0 (p₂) et e₁ < 1,2·d0 "
     "(EN 1993-1-8 Tableau 3.3), le message le dit", not fautes_ancrages(M), fautes_ancrages(M))
 chk("ancrages : type, profondeur, rondelles passent dans la géométrie (dessin, note) avec la table ISO 7089 / 7093-1 ; voile : pas de bords",
     R0["geometrie"]["type_ancrage"] == "mecanique" and R0["geometrie"]["profondeur"] == 100.0 and R0["geometrie"]["rondelles"] == 1
@@ -1406,7 +1412,7 @@ MUTATIONS = (
     ("déformée : le pivot pris au talon (0) et non à e/2 en historique", [("moteur", '        s1, appui1 = e / 2.0, "pivot"', '        s1, appui1 = 0.0, "pivot"')]),
     ("diagrammes : l'aile verticale par position de la charge (un seul zéro)",
      [("moteur", 'cle_p, cle_autre = ("jeu_charge", "jeu_ancrage") if horiz else ("jeu_ancrage", "jeu_charge")', 'cle_p, cle_autre = ("jeu_charge", "jeu_ancrage")')]),
-    ("entraxe : le minimum 2,2·d0 oublié", [("entree", "_exiger(s_ancr >= ENTRAXE_MIN * trou,", "_exiger(True or s_ancr >= ENTRAXE_MIN * trou,")]),
+    ("entraxe : le minimum 2,4·d0 (p₂) oublié", [("entree", "_exiger(s_ancr >= ENTRAXE_MIN * trou,", "_exiger(True or s_ancr >= ENTRAXE_MIN * trou,")]),
     ("poutre : le contact du bout libre hors de la poutre admis (B)", [("entree", "_exiger(haut - out[\"yc\"] <= bs,", "_exiger(True or haut - out[\"yc\"] <= bs,")]),
     ("nuance quelconque admise", [("entree", "_exiger(out[\"fy\"] in FY_ADMIS,", "_exiger(True or out[\"fy\"] in FY_ADMIS,")]),
     ("au-delà de la table : le message de la table relayé derrière « épaisseur e = … : » (deux « : » en chaîne)",

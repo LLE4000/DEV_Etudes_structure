@@ -1149,8 +1149,11 @@ def legende(res: Dict, cle: str) -> str:
     if cle == "moments":
         signe = ("M > 0 : face du congé tendue" if cfg == "A" else
                  "M < 0 (face du congé comprimée), constant de l'ancrage à l'angle (M angle)")
+        # un jeu nul ne s'écrit pas « Y ± 0 » (audit du 28/11/2026, COR-E11), comme la légende de la coupe
+        pos_x = f"X ± {f0(g['dx'])}" if g["dx"] > 0 else "X, sans jeu"
+        pos_y = f"Y ± {f0(g['dy'])}" if g["dy"] > 0 else "Y, sans jeu"
         return (f"{conf} · {LIBELLES_MODE[mode]} · {etat} · le diagramme de chaque aile porté hors de l'angle depuis son axe (M = 0) : "
-                f"une courbe par position de la charge X ± {f0(g['dx'])} (aile horizontale) et de l'ancrage Y ± {f0(g['dy'])} (aile "
+                f"une courbe par position de la charge {pos_x} (aile horizontale) et de l'ancrage {pos_y} (aile "
                 f"verticale, extrêmes en trait fin), l'enveloppe en gras et remplie jusqu'à Mmax, M1 à M4 et Mmax · {signe}")
     if cle == "contraintes":
         return (f"{conf} · {LIBELLES_MODE[mode]} · {etat} · σéq par maille, enveloppe des positions, limite {_symbole_sigma(mat)} = "
