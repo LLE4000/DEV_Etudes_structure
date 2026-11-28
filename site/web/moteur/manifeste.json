@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "d13df6f8d7fc5b7563d0598b2f388200f34e7c8562c9708b3d53568f1be1c354",
+ "sha256": "bde86f3e8cd136f27fdcce0f1463bff118581d320a2bd018838639a2776976ef",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -286,6 +286,7 @@
   "beton/fondation_grue/export.py",
   "beton/fondation_grue/formules.py",
   "beton/fondation_grue/geometrie.py",
+  "beton/fondation_grue/lits.py",
   "beton/fondation_grue/moteur.py",
   "beton/fondation_grue/ouvrage.py",
   "beton/fondation_grue/schemas.py",
@@ -399,8 +400,8 @@
   "soudures"
  ],
  "note": {
-  "sha256": "8670a3cc784cb92b0319be3be7f32f8c958fa0f1c8b00a067bdb62ae9bf42309",
-  "octets": 2244122,
+  "sha256": "93544fb00293334ade8b4a2937fdd3fe7e0e32e213e2cb25483de9dee20e0af8",
+  "octets": 2249662,
   "reportlab": "5.1.0",
   "fichiers": 108,
   "modules": [
@@ -427,26 +428,26 @@
   ]
  },
  "apercus": {
-  "age": "69958239b1699556",
+  "age": "a1549569b5a8ac8b",
   "armatures": "2419e3cfa97749c1",
   "assemblages": "37385ea1469dfbb2",
   "bois": "928a70296ddb705f",
-  "catalogue": "8d7b482a71f07dfe",
-  "corniere": "40fafb956e38def1",
-  "dalle": "946e56a0edd5e09d",
+  "catalogue": "edc2adc1720724b3",
+  "corniere": "c1a5c23d6dc5d67d",
+  "dalle": "1291b3bbabdb95b3",
   "donnees_beton": "50e88dde64395369",
   "enrobage": "400ba6b375d82f60",
   "flambement": "a3e0277bbce3c040",
-  "fondation_grue": "208cadf8d7468629",
-  "garde_corps": "8c65589110d9e36c",
-  "plancher": "d758fffa750ee831",
-  "poutre": "2d50c64327d34740",
-  "prix_grues": "17e63eaa8301c3fa",
-  "profil": "80f1f87ee104d70b",
-  "saf": "66bedc7e29521e70",
+  "fondation_grue": "02826760b75f2b19",
+  "garde_corps": "5b788c030b72e952",
+  "plancher": "8804c8883e2861f6",
+  "poutre": "996811cce6eefad3",
+  "prix_grues": "0ed4e21dc72a1806",
+  "profil": "dc71459996e1622e",
+  "saf": "9c4d44d1962b112f",
   "sol": "1ceddaab742d53e8",
-  "soudures": "c1e200e679b860aa",
+  "soudures": "cac3aacd17be093e",
   "taux": "954eb1da293405ef"
  },
- "version": "832480b97a9a44e1"
+ "version": "f71f18fbbfd4b625"
 }
