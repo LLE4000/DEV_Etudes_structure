@@ -569,8 +569,10 @@ def scenario_module(attendu):
 
 mut7 = lanceur_src.replace("    lus = {s: fichiers_lus(racine, s) for s in suites}\n", "    lus = {s: None for s in suites}\n")
 chk("10. mutation 7 préparée", mut7 != lanceur_src)
-mutation("10. sans les fichiers lus (le nom seul), test_noyau n'est plus d'alpha et test_beta ne le touche plus",
-         suivi_src, mut7, scenario_module(lambda c: "test_noyau.py" not in c and "test_beta.py" not in c))
+# (28/11/2026 : depuis la relecture D1, une suite dont on ne sait pas ce qu'elle lit est jouée « par prudence » ; sans les
+#  fichiers lus, test_noyau n'est donc plus PROPRE à alpha — elle n'y est plus que par prudence)
+mutation("10. sans les fichiers lus (le nom seul), test_noyau n'est plus une suite propre d'alpha",
+         suivi_src, mut7, scenario_module(lambda c: c.get("test_noyau.py") != "propre"))
 mut8 = lanceur_src.replace("    communs = {x for x, m in lecteurs.items() if len(m) > moitie}\n", "    communs = set()\n")
 chk("10. mutation 8 préparée", mut8 != lanceur_src)
 mutation("10. sans la règle du commun, alpha/partage.py attacherait delta, epsilon et outil à alpha",
@@ -630,6 +632,30 @@ mut12 = suivi_src.replace("                r = _relatif(_source(c, cwd), cwd)\n"
 chk("11. mutation 12 préparée", mut12 != suivi_src)
 mutation("11. sans la conversion du .pyc en sa source, le module chargé à la main échappe au suivi : sa suite resterait INCHANGÉE",
          mut12, lanceur_src, sans_pyc)
+
+# 12. relecture du 28/11/2026 : la sélection d'un module (fonction pure, sur une carte écrite à la main)
+#  D1 — une suite SANS témoin (rouge au dernier passage, ou jamais jouée) n'est jamais oubliée : on ne sait pas ce qu'elle lit ;
+#  D2 — une suite qui NOMME un module et lit les fichiers du module demandé le touche, même si elle lit beaucoup de modules.
+carte_ = {"par_nom": {"tests/test_alpha.py": "alpha", "tests/test_beta.py": "beta", "tests/test_gamma.py": "gamma",
+                      "tests/test_tout.py": None},
+          "lus": {"tests/test_alpha.py": {"alpha/m.py"}, "tests/test_beta.py": None, "tests/test_gamma.py": {"alpha/m.py", "x"},
+                  "tests/test_tout.py": {"alpha/m.py", "x"}},
+          "modules_de": {"tests/test_alpha.py": {"alpha": ["alpha/m.py"]}, "tests/test_beta.py": {},
+                         "tests/test_gamma.py": {"alpha": ["alpha/m.py"]}, "tests/test_tout.py": {"alpha": ["alpha/m.py"], "beta": ["beta/m.py"], "gamma": ["gamma/m.py"]}},
+          "transversales": {"tests/test_gamma.py", "tests/test_tout.py"}}
+r_ = L.suites_du_module(carte_, "alpha")
+chk("12. D1 : une suite sans témoin (test_beta, rouge au dernier passage) est jouée par prudence avec le module",
+    "tests/test_beta.py" in r_["touchent"] and "sans témoin" in r_["touchent"]["tests/test_beta.py"], r_)
+chk("12. D2 : une suite qui nomme un autre module et lit celui-ci le touche, même transversale ; une transversale sans nom reste à part",
+    "tests/test_gamma.py" in r_["touchent"] and "tests/test_tout.py" in r_["transversales"] and "tests/test_alpha.py" in r_["propres"], r_)
+src_ = open(LANCEUR, encoding="utf-8").read()
+for nom_, a_, b_ in (("D1", 'elif carte["lus"].get(s) is None:', 'elif False:'),
+                     ("D2", '(s in carte["transversales"] and nomme is None)', 's in carte["transversales"]')):
+    chk(f"12. mutation {nom_} préparée (le texte existe une fois)", src_.count(a_) == 1)
+    ns_ = {}
+    exec(compile(src_.replace(a_, b_), "lancer_mute", "exec"), ns_)
+    rm_ = ns_["suites_du_module"](carte_, "alpha")
+    chk(f"12. mutation {nom_} : le contrôle la voit", ("tests/test_beta.py" not in rm_["touchent"]) if nom_ == "D1" else ("tests/test_gamma.py" not in rm_["touchent"]), rm_)
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

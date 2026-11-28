@@ -552,7 +552,13 @@ def suites_du_module(carte, cle) -> dict:
             out["propres"][s] = "par ses fichiers lus : " + ", ".join(lus_du[cle][:3]) + (" …" if len(lus_du[cle]) > 3 else "")
         elif cle in lus_du:
             pourquoi = "lit " + ", ".join(lus_du[cle][:3]) + (" …" if len(lus_du[cle]) > 3 else "")
-            out["transversales" if s in carte["transversales"] else "touchent"][s] = pourquoi
+            # (relecture D2) une suite qui NOMME un module et lit les fichiers de celui-ci le touche, même si elle lit beaucoup de
+            # modules : l'exclusion « transversale » ne vaut que pour les suites sans nom de module
+            out["transversales" if (s in carte["transversales"] and nomme is None) else "touchent"][s] = pourquoi
+        elif carte["lus"].get(s) is None:
+            # (relecture D1) sans témoin (rouge au dernier passage, ou jamais jouée), on ne sait pas ce que la suite lit : elle
+            # est jouée par prudence plutôt qu'oubliée
+            out["touchent"][s] = "sans témoin (rouge au dernier passage ou jamais jouée) : jouée par prudence"
     return out
 
 
@@ -610,6 +616,14 @@ def principal(argv):
                 r = raison_de_rejouer(racine, os.path.join("tests", s), t)
                 if r is not None:
                     perimes[s] = r
+            elif not t.get("suivie"):
+                # (relecture D3) un témoin NON SUIVI ne garde pas ses dépendances : il ne prouve rien s'il n'est pas plus récent
+                # que le fichier de la suite et que le témoin d'avant
+                q, qa = t.get("quand", ""), (avant.get(s) or {}).get("quand", "")
+                chemin = os.path.join(racine, "tests", s)
+                mt = datetime.fromtimestamp(os.path.getmtime(chemin)).isoformat(timespec="seconds") if os.path.exists(chemin) else ""
+                if q <= mt or (qa and q <= qa):
+                    perimes[s] = "non suivie : témoin plus ancien que la suite ou que le témoin d'avant (la rejouer)"
         return dire_comparaison(comparer(avant, apres, existantes, perimes))
     if o["module"] is not None:
         carte = carte_des_modules(racine, suites)
