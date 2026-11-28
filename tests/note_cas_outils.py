@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STUB = os.path.join(RACINE, "site", "note_pdf")
@@ -112,7 +113,7 @@ def sonde(module: str, etats, infos, liste: str = "cas") -> dict:
     clé des éléments de la note dans l'état du module (« cas » ; « elements » pour les barres en acier)."""
     sys.path.insert(0, os.path.join(RACINE, "site", "web"))
     try:
-        import construire as K
+        import constantes_site as K   # (les polices du paquet de la note, sans charger le générateur)
     finally:
         sys.path.pop(0)
     dossier = tempfile.mkdtemp()
@@ -248,12 +249,20 @@ def controle_infos(octets: bytes, etat: dict, attendu, nb_pages=None) -> list:
     return ecarts
 
 
+def fichiers_du_paquet_moteur() -> set:
+    """Les fichiers que porte le paquet du MOTEUR : les noms de site/web/moteur/moteur.zip — la liste même que le
+    manifeste répète (tests/test_site_web.py garde l'égalité : « le manifeste liste les fichiers du paquet »). Lue dans le
+    paquet et non dans le manifeste (28/11/2026) : le manifeste porte aussi la VERSION du site, que change chaque
+    feuille, script ou page ; une suite de note qui le lisait était rejouée à chaque changement d'écran."""
+    with zipfile.ZipFile(os.path.join(RACINE, "site", "web", "moteur", "moteur.zip")) as z:
+        return set(z.namelist())
+
+
 def releve_paquet(mod, sortie: dict) -> dict:
     """Ce que la sonde dit des fichiers : {"hors": les fichiers que la note charge en plus de l'écran, hors du paquet
-    du moteur (manifeste) et du paquet de la note de la poutre (ndc_pdf, Pillow factice, export_pdf) ; "declares" :
+    du moteur (moteur.zip) et du paquet de la note de la poutre (ndc_pdf, Pillow factice, export_pdf) ; "declares" :
     ``mod.NOTE.fichiers`` ; "non_charges" : les déclarés que la note n'a pas chargés}."""
-    with open(os.path.join(RACINE, "site", "web", "moteur", "manifeste.json"), encoding="utf-8") as f:
-        moteur = set(json.load(f)["fichiers"])
+    moteur = fichiers_du_paquet_moteur()
     deja = {f for f in sortie["note"] if f.startswith(("ndc_pdf/", "site/note_pdf/")) or f == "modules/export_pdf.py"}
     hors = sorted(set(sortie["note"]) - moteur - deja)
     return {"hors": hors, "declares": list(mod.NOTE.fichiers),

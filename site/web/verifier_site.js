@@ -4,7 +4,7 @@
 // aucun nom coupé (mesure exacte du texte), le dessin visible et à sa taille.
 //
 //   python3 site/web/outils/serveur_local.py 8770 &      (le site avec les en-têtes de _headers, comme Cloudflare)
-//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|doigt|bibliotheque|bibliotheque_autres|bureau|note_pdf|prix_grues|demarrage[:sous-filtre,…]]
+//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|doigt|bibliotheque|bibliotheque_autres|bureau|note_pdf|note_pdf:<clé>|prix_grues|demarrage[:sous-filtre,…]]
 //
 // « demarrage[:sous-filtre,…] » délègue à verifier_demarrage.js (le lot S4 : un moteur, pas de rechargement, aperçu,
 // fermeture…). SANS filtre — le passage complet —, verifier_demarrage.js est joué AUSSI, à la fin, avec tous ses
@@ -7833,7 +7833,9 @@ const principal = async () => {
   // chaque élément, le taux de chaque élément que la liste de l'écran affiche, et les chiffres clés que le cadre Résultat
   // MONTRE (parité écran ↔ PDF dans le vrai navigateur) ; le message « … téléchargé » se voit ; aucune erreur JavaScript.
   // Le temps de préparation (du clic au téléchargement) est dit.
-  if (!FILTRE || FILTRE === 'note_pdf') {
+  //   filtre « note_pdf » : tous les modules qui font leur note ; « note_pdf:dalle » : celui-là (le harnais d'un module,
+  //   outils/parcours_parallele.py --module, 28/11/2026)
+  if (!FILTRE || FILTRE === 'note_pdf' || FILTRE.startsWith('note_pdf:')) {
     const fs = require('fs');
     const cp = require('child_process');
     await p.goto(`${BASE}/`);
@@ -7865,6 +7867,9 @@ const principal = async () => {
     verif(`note PDF : les pages qui le disent sont celles de construire.NOTE_PDF (${avec.join(', ')}), chacune a sa note riche`,
       riches && avec.length >= 1 && JSON.stringify([...avec].sort()) === JSON.stringify([...riches.note_pdf].sort())
       && avec.every((k) => riches.etats[k]), String(fe.stderr || '').slice(-300) || JSON.stringify(riches && riches.note_pdf));
+    // (« note_pdf:<clé> » : ce module seul — il doit être de ceux qui font leur note, sinon le filtre ne jouerait rien)
+    const notesJouees = FILTRE.startsWith('note_pdf:') ? avec.filter((k) => k === FILTRE.slice(9)) : avec;
+    if (FILTRE.startsWith('note_pdf:')) verif(`note PDF : ${FILTRE.slice(9)} fait sa note (sa page le dit)`, notesJouees.length === 1, avec.join(', '));
     const norm = (t) => String(t || '').replace(/[   ]/g, ' ').replace(/\s+/g, ' ').replace(/(\d) (?=\d)/g, '$1');
     // les chiffres clés que le cadre Résultat MONTRE : la hauteur minimale et les sections d'acier (béton armé, établi
     // compact), sinon le taux de tête (η)
@@ -7925,7 +7930,7 @@ const principal = async () => {
       g.on('console', (m) => { if (m.type() === 'error') g.erreurs.push(m.text().slice(0, 300)); });
       await ouvrir(g, `${BASE}/`);
       const tel = fmt === 'telephone';
-      for (const k of avec) {
+      for (const k of notesJouees) {
         if (!riches || !riches.etats[k]) continue;
         const id = `note-pdf-${k}`;
         // (intégration du lot C, le harnais suit) un module à CARNET (le Prix des grues : sa base des prix) reçoit celui de sa
@@ -8818,7 +8823,7 @@ const principal = async () => {
   // (les formats, « télécharger », « météo », la sonde, l'enregistrement, le pilote, l'envoi, les plaques, la bibliothèque et les assemblages (lot B) travaillent dans leurs propres navigateurs : leurs notes ne sont pas ici)
   // (« piege » seul n'en crée aucune : ses deux .stab s'ouvrent sans être écrits — un calcul ouvert n'écrit rien tant
   //  qu'on ne le modifie pas, décision D1 du 10/11/2026 — le contrôle rougissait sur ce filtre seul, avant le lot S4 déjà)
-  if (!FILTRE.startsWith('formats') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
+  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
   // une vignette est un dessin : un tableau (vue HTML d'un module de consultation) y serait coupé et illisible
   const vignettes = await p.$$eval('#recentes .rcard', (cs) => cs.map((c) => ({ page: c.getAttribute('href').split('?')[0],
     v: c.querySelector('.thumb').firstElementChild ? c.querySelector('.thumb').firstElementChild.tagName.toLowerCase() : '' })));

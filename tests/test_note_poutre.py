@@ -210,7 +210,7 @@ print(json.dumps({{"pdf": o[:5].decode(), "pil": PIL.__file__, "fonttools": "fon
 """
 polices = os.path.join(RACINE, "ndc_pdf", "fonts")
 sys.path.insert(0, os.path.join(RACINE, "site", "web"))
-import construire as K  # noqa: E402
+import constantes_site as K  # noqa: E402  (les listes du générateur, site/web/constantes_site.py : sans charger construire.py, qui lit tous les modules)
 import shutil  # noqa: E402
 import tempfile  # noqa: E402
 tmp = tempfile.mkdtemp()

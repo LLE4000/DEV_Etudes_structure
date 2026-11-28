@@ -11,7 +11,14 @@ complet, sans un contrôle de moins.
 - les morceaux SEULS (ceux qui mesurent des temps, « demarrage ») commencent quand tous les autres ont fini, et rien ne
   tourne avec eux (un faux « jouer » note les heures) ;
 - mutations : un morceau retiré, une section nouvelle sans morceau, la clé sans neutralisation, aucun morceau seul —
-  chacune fait rougir le contrôle qui la garde.
+  chacune fait rougir le contrôle qui la garde ;
+- LE HARNAIS D'UN MODULE (« --module <clé> », 28/11/2026) : chaque section du parcours a sa ligne dans la table
+  ``SECTIONS`` (section → module, ou commune), et rien d'autre ; chaque module de la table est au registre ; les morceaux
+  d'un module (la dalle : module:dalle, formats:dalle, ceux de la prédalle absorbée, note_pdf:dalle — et ni « plaques »
+  ni « nappes », que module:dalle joue déjà ; le garde-corps : « garde », que module:garde_corps ne joue pas) ; la
+  référence d'un module se lit par la TABLE et non par le début des noms (un contrôle des plaques ne commence pas par
+  « dalle ») ; mutations : une ligne retirée, une section nouvelle sans ligne, une valeur hors du registre, la référence
+  par le début des noms, les morceaux sans le module absorbé — chacune fait rougir le contrôle qui la garde.
 
     /usr/bin/python3.12 tests/test_parcours_parallele.py
 """
@@ -39,21 +46,8 @@ def chk(nom, cond, info=""):
 SOURCE = open(os.path.join(RACINE, "site", "web", "verifier_site.js"), encoding="utf-8").read()
 
 
-def gardes(source: str):
-    """Les gardes des sections : pour chaque « if (!FILTRE || … ) » (ou la liste des plaques), les filtres qui la font
-    jouer — les noms exacts (« FILTRE === 'x' », « [...].includes(FILTRE) ») et les préfixes (« FILTRE.startsWith('x') »,
-    « `module:${k}` »)."""
-    out = []
-    for m in re.finditer(r"!FILTRE \|\|([^{\n]*)", source):
-        corps = m.group(1)
-        noms = set(re.findall(r"FILTRE === '([^']+)'", corps))
-        for liste in re.findall(r"\[([^\]]*)\]\.includes\(FILTRE\)", corps):
-            noms.update(re.findall(r"'([^']+)'", liste))
-        prefixes = set(re.findall(r"FILTRE\.startsWith\('([^']+)'\)", corps))
-        if "`module:${k}`" in corps:
-            prefixes.add("module:")
-        out.append((m.start(), noms, prefixes))
-    return out
+# (la lecture des gardes est celle de l'outil : outils/parcours_parallele.gardes — la table des sections s'en sert aussi)
+gardes = PP.gardes
 
 
 def couverte(garde, morceaux) -> bool:
@@ -164,6 +158,96 @@ m = ordre_joue(())
 hm = m["heures"]
 chk("mutation · aucun morceau seul : « demarrage » tourne avec les autres — le contrôle rougit",
     not (hm["demarrage"][0] >= max(f for k, (_, f) in hm.items() if k != "demarrage") - 1e-6))
+
+# ---------------------------------------------------------------- 5. le harnais d'UN module (« --module », 28/11/2026)
+sections = PP.sections_du_parcours(SOURCE)
+chk(f"chaque section du parcours a sa ligne dans la table SECTIONS (section → module, ou commune), et rien d'autre ({len(sections)})",
+    set(PP.SECTIONS) == sections, (sorted(sections - set(PP.SECTIONS)), sorted(set(PP.SECTIONS) - sections)))
+CLES = set(PP._L.modules_du_depot(RACINE))
+chk("chaque module de la table est un module du registre (api_web/registre.py)",
+    {m for m in PP.SECTIONS.values() if m} <= CLES, sorted({m for m in PP.SECTIONS.values() if m} - CLES))
+chk("chaque morceau du passage complet est une section de la table (les morceaux et la table parlent des mêmes sections)",
+    set(PP.MORCEAUX) <= set(PP.SECTIONS), sorted(set(PP.MORCEAUX) - set(PP.SECTIONS)))
+DALLE = PP.morceaux_du_module("dalle", SOURCE)
+chk("la dalle : module:dalle, formats:dalle, ceux de la prédalle (module absorbé), note_pdf:dalle — et ni « plaques » ni « nappes », "
+    "que module:dalle joue déjà",
+    DALLE == ["module:dalle", "formats:dalle", "module:predalle", "formats:predalle", "note_pdf:dalle"], DALLE)
+GC = PP.morceaux_du_module("garde_corps", SOURCE)
+chk("le garde-corps : sa section « garde », que module:garde_corps ne joue pas ; l'âge du béton : « meteo » ; les fondations de "
+    "grue : « exporter » ; un module sans note PDF n'a pas de note_pdf:<clé>",
+    "garde" in GC and "meteo" in PP.morceaux_du_module("age", SOURCE) and "exporter" in PP.morceaux_du_module("fondation_grue", SOURCE)
+    and not any(m.startswith("note_pdf:") for m in PP.morceaux_du_module("age", SOURCE)), GC)
+chk("les cornières, les barres, les assemblages : leur section est jouée par module:<clé> (sa garde le nomme) — pas deux fois",
+    "corniere" not in PP.morceaux_du_module("corniere", SOURCE) and "barres" not in PP.morceaux_du_module("profil", SOURCE)
+    and "assemblages" not in PP.morceaux_du_module("assemblages", SOURCE))
+chk("verifier_site.js connaît le filtre « note_pdf:<clé> » (la note d'un seul module) et chaque famille par module",
+    any("note_pdf:" in g[2] for g in G) and any("module:" in g[2] for g in G) and any("formats:" in g[2] for g in G))
+filtres_reels = {n for _, noms, _ in G for n in noms} | {"demarrage"}
+_tous = [m for k in sorted(CLES) for m in PP.morceaux_du_module(k, SOURCE)]
+chk("chaque morceau d'un module est un vrai filtre du parcours (une section, ou une famille par module)",
+    all(m in filtres_reels or any(m.startswith(p) for p in PP.FAMILLES_PAR_MODULE) for m in _tous),
+    [m for m in _tous if not (m in filtres_reels or any(m.startswith(p) for p in PP.FAMILLES_PAR_MODULE))])
+
+
+def morceaux_joues(argv):
+    """(code, morceaux joués) de PP.principal avec un faux « jouer » (aucun navigateur)."""
+    joues = []
+    vrai_jouer, vrai_temoin = PP.jouer, PP.TEMOIN
+
+    def faux(base, dossier, morceau):
+        joues.append(morceau)
+        return {"morceau": morceau, "code": 0, "duree": 0.0, "ok": 1, "ko": [], "noms": [f"{morceau} : un contrôle"], "journal": ""}
+    with tempfile.TemporaryDirectory() as tmp:
+        PP.jouer, PP.TEMOIN = faux, os.path.join(tmp, "parcours.json")
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = PP.principal(["http://x", tmp] + argv)
+        finally:
+            PP.jouer, PP.TEMOIN = vrai_jouer, vrai_temoin
+    return code, sorted(joues)
+
+
+_code_m, _joues_m = morceaux_joues(["--module", "dalle", "-j", "2"])
+chk("« --module dalle » à la ligne de commande joue exactement les morceaux du harnais de la dalle, et rien d'autre",
+    _code_m == 0 and _joues_m == sorted(DALLE), _joues_m)
+
+# la référence d'un module, sur des journaux factices : la table, et non le début des noms
+with tempfile.TemporaryDirectory() as tmp:
+    for nom, texte in (("plaques", "OK  accueil vide : il le dit\nOK  plaque · prédalle · pc : la plaque se dessine\n"),
+                       ("modules", "OK  dalle : le résultat s'affiche\nOK  poutre : le résultat s'affiche\nOK  modules : age, dalle au registre\n"),
+                       ("note_pdf", "OK  note PDF · dalle · pc : le clic télécharge la note (« n.pdf », 4 pages, 1.2 s)\nOK  note PDF · bois · pc : idem\n"),
+                       ("garde", "OK  garde : un contrôle du garde-corps\n")):
+        with open(os.path.join(tmp, nom + ".log"), "w", encoding="utf-8") as fh:
+            fh.write(texte)
+    REF = PP.reference_du_module(tmp, "dalle", SOURCE)
+    chk("la référence de la dalle : tout le journal des plaques (que la TABLE lui donne : ses noms ne commencent pas par « dalle »), "
+        "et des journaux communs les seuls contrôles que leur préfixe range sous elle",
+        REF == {"accueil vide : il le dit", "plaque · prédalle · pc : la plaque se dessine", "dalle : le résultat s'affiche",
+                "note PDF · dalle · pc : le clic télécharge la note (« n.pdf », # pages, # s)"}, sorted(REF))
+    vraie = PP.SECTIONS
+    PP.SECTIONS = {k: v for k, v in vraie.items() if k not in ("plaques", "nappes")}
+    try:
+        par_nom = PP.reference_du_module(tmp, "dalle", SOURCE)
+    finally:
+        PP.SECTIONS = vraie
+    chk("mutation · la référence par le début des noms (la table sans les plaques) : les contrôles des plaques ne sont plus attendus — "
+        "le contrôle rougit", "plaque · prédalle · pc : la plaque se dessine" not in par_nom)
+
+# mutations de la table : une ligne retirée, une section nouvelle sans ligne, une valeur hors du registre, sans l'absorbé
+_moins = {k: v for k, v in PP.SECTIONS.items() if k != "meteo"}
+chk("mutation · la ligne « meteo » retirée de la table : la section n'y est plus, le contrôle rougit", set(_moins) != sections)
+chk("mutation · une section nouvelle (« nouvelle_section ») sans ligne : le contrôle rougit",
+    PP.sections_du_parcours(SOURCE + "\n  if (!FILTRE || FILTRE === 'nouvelle_section') {\n  }\n") != set(PP.SECTIONS))
+chk("mutation · une valeur hors du registre (« meteo » → « meteo_beton ») : le contrôle rougit",
+    not ({m for m in {**PP.SECTIONS, "meteo": "meteo_beton"}.values() if m} <= CLES))
+_vrai_absorbes = PP._L.modules_absorbes
+PP._L.modules_absorbes = lambda racine: {}
+try:
+    _sans = PP.morceaux_du_module("dalle", SOURCE)
+finally:
+    PP._L.modules_absorbes = _vrai_absorbes
+chk("mutation · sans les modules absorbés : la dalle perd module:predalle et formats:predalle — le contrôle rougit",
+    _sans != DALLE and "module:predalle" not in _sans)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

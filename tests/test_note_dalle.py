@@ -993,7 +993,7 @@ print(json.dumps({{"pdf": True, "pil": PIL.__file__, "fonttools": "fontTools" in
                   "polices": polices, "interdits": sorted(m for m in sys.modules if m.split(".")[0] in ("streamlit", "numpy", "matplotlib", "fontTools"))}}))
 """
 sys.path.insert(0, os.path.join(RACINE, "site", "web"))
-import construire as K  # noqa: E402
+import constantes_site as K  # noqa: E402  (les listes du générateur, site/web/constantes_site.py : sans charger construire.py, qui lit tous les modules)
 
 
 def sonde(quoi):
