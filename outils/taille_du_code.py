@@ -125,7 +125,7 @@ REGLES = (
                          r"site/web/css/bibliotheque[\w-]*\.css$|site/web/js/(biblio|biblio_note|bibliotheque)\.js$)")),
     ("commun", _R(r"^(api_web/(__init__|commun|etabli_compact|routeur|registre|parcours|fiches|icones|note_cas|pdf_reunion|gabarit)\.py$|"
                   r"beton/__init__\.py$|beton/position\.py$|acier/|rdm/|ndc_pdf/|site/note_pdf/|site/web/js/|site/web/css/|"
-                  r"site/web/construire\.py$|site/maquettes/construire\.py$)")),
+                  r"site/web/construire\.py$|site/web/constantes_site\.py$|site/maquettes/construire\.py$)")),
 )
 
 # HORS DU SITE (un fichier de code suivi que la page ne charge pas) : la première règle qui reconnaît le chemin le range
@@ -223,7 +223,8 @@ def fichiers_du_site(suivis: list) -> list:
     note = [x for x in suivis if re.match(r"^(modules/export_pdf(_dalle)?\.py|ndc_pdf/[^/]+\.py|site/note_pdf/.+\.py)$", x)]
     note += fichiers_de_la_note(suivis)
     ecran = [x for x in suivis if re.match(r"^site/web/(js/[^/]+\.js|css/.+\.css)$", x)]
-    construction = [x for x in ("site/web/construire.py", "site/maquettes/construire.py") if x in suivis]
+    construction = [x for x in ("site/web/construire.py", "site/web/constantes_site.py", "site/maquettes/construire.py")
+                    if x in suivis]   # (constantes_site.py : les listes du générateur, sorties de construire.py le 28/11/2026)
     return sorted(set(moteur) | set(note) | set(ecran) | set(construction))
 
 

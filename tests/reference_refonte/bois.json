@@ -16,6 +16,11 @@
    "date": "2026-11-24",
    "raison": "essence écrite à côté de la classe (C24 épicéa) dans les volets, la tête et l'en-tête ; hypothèse « l'essence est écrite, pas calculée » ; menu des essences, menu des classes du type de l'essence avec les qualités visuelles ; deux cas feuillus ajoutés (24/11/2026)",
    "ecarts": ["chêne D30 100 × 200 sur 5 m (G = 2, Q = 3, appui de 120 mm) : feuillu, k_c,90 = 1 : cas retiré"]
+  },
+  {
+   "date": "2026-11-28",
+   "raison": "audit du 28/11/2026 : les messages de refus n'écrivent plus le préfixe technique « ValueError : » (api_web/routeur.py) ; seul le texte de l'erreur du cas bois change, aucun calcul",
+   "ecarts": ["section d'un autre type refusée par le sélecteur (120 × 400 en bois massif) : erreur changé"]
   }
  ],
  "cas": [
@@ -10907,7 +10912,7 @@
    "pas": [{"action": "nouveau"}, {"action": "choisir", "role": "section", "nom": "120 × 400"}],
    "photo": {
     "messages": [null],
-    "erreur": "ValueError : La section standard « 120 × 400 » n'existe pas en bois massif (26 sections, de 38 × 89 à 200 × 200)"
+    "erreur": "La section standard « 120 × 400 » n'existe pas en bois massif (26 sections, de 38 × 89 à 200 × 200)"
    }
   },
   {

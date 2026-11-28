@@ -296,7 +296,9 @@ chk("F11 · non conforme par ses seules dispositions (ρw) : le verdict nomme «
 chk("PF-14 · « Non vérifiées » : AVANT « la flèche et la fissuration. » ; APRÈS la torsion, les ancrages et l'arrêt des barres "
     "aussi — la dalle garde sa phrase",
     C.aide(P.NON_VERIFIEES_POUTRE) in r_i["resultat"] and "torsion" in P.NON_VERIFIEES_POUTRE
-    and D.NON_VERIFIEES_CSP == "Non vérifiées : la flèche et la fissuration.")
+    # (le harnais suit la fusion avec l'audit des dalles, DE-02 : la phrase de la dalle dit aussi l'espacement et les 20 % ;
+    #  elle reste la sienne, distincte de celle de la poutre)
+    and D.NON_VERIFIEES_CSP.endswith("la flèche et la fissuration.") and D.NON_VERIFIEES_CSP != P.NON_VERIFIEES_POUTRE)
 E15 = ecran((["b"], 30), (["h"], 60), (S0 + ["M_inf"], 100), (S0 + ["V"], 50), (S0 + ["laterales", "n"], 1))
 r15e = P.resultat(E15)["resultat"]
 chk("PF-15 · latérales : AVANT « Armatures latérales : espacement libre » sans valeur ; APRÈS « … espacement libre 2xx mm »",
