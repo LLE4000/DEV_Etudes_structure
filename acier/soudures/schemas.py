@@ -363,6 +363,21 @@ def _bandes(s, res, X, Y):
     pénétration en T : liseré de chaque côté (la pièce est soudée sur toute son épaisseur) ; exclus en interrompu."""
     for segs in _chaines_ordonnees(res.get("cordons", [])):
         c0 = segs[0]
+        if c0.get("bande"):
+            # pénétration partielle sans renfort : la bande [face − p ; face] DANS la pièce, dessinée une fois depuis la
+            # ligne de la face (les lignes du milieu et de la racine sont des lignes de calcul, cordon.lignes_bande)
+            faces = [dict(c, a=c["bande"]) for c in segs if c.get("ligne_bande") == "face"]
+            if not faces:
+                continue
+            if c0.get("continu"):
+                s.append(_poly(["wb"], _bande_chaine(faces, X, Y, k=-1.0 / S2)))
+                continue
+            for c in faces:
+                x1, y1, x2, y2 = X(c["p1"]), Y(c["p1"]), X(c["p2"]), Y(c["p2"])
+                nx, ny = _normale_vue(c, X, Y)
+                w = c["bande"]
+                s.append(_poly(["wb"], [(x1, y1), (x2, y2), (x2 - nx * w, y2 - ny * w), (x1 - nx * w, y1 - ny * w)]))
+            continue
         if c0.get("pleine") and "bord" in c0["nom"]:
             for c in segs:
                 if "bord" not in c["nom"]:

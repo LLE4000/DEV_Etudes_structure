@@ -17,10 +17,11 @@ Repère de chaque cas (plan de joint z = 0) :
 
 TYPE DE JONCTION d'une pièce rapportée posée en T (C2, C3, C5, C6) — ``jonction`` :
 - « angle » : cordons d'angle (une ou deux faces), gorge a ;
-- « partielle » : pénétration partielle p par face (§4.7.2) ; avec un cordon de renfort de gorge
-  a_r, cordon à pénétration profonde de gorge p + a_r (§4.5.2(3)) ; sans renfort, gorge p
-  parallèle à la face d'appui ; deux faces avec p₁ + p₂ ≥ t et c = t − 2p ≤ min(t/5 ; 3 mm) ⇒
-  traitée comme pleine (§4.7.3) ;
+- « partielle » : pénétration partielle p par face (§4.7.2), p ≤ t ; avec un cordon de renfort de
+  gorge a_r, cordon à pénétration profonde de gorge p + a_r (§4.5.2(3)) ; sans renfort, gorge p
+  parallèle à la face d'appui, dans la BANDE [face − p ; face] de l'épaisseur de la pièce (trois
+  lignes de Simpson, ``cordon.lignes_bande``) ; deux faces avec p₁ + p₂ ≥ t et c = t − 2p ≤
+  min(t/5 ; 3 mm) ⇒ traitée comme pleine (§4.7.3) ; une face avec p = t ⇒ pleine (§4.7.1) ;
 - « pleine » : pleine pénétration — la soudure vaut la pièce (§4.7.1) : trois lignes de gorge
   (bords et milieu, poids de Simpson) qui rendent la section t·l de la pièce, vérifiées au métal
   de base. C'est le cas d'une cornière reconstituée de deux plats épais soudés à pleine pénétration.
@@ -38,7 +39,7 @@ import numpy as np
 
 from acier import materiaux as MA
 
-from .cordon import Cordon, beta_Lw, cordon_angle, cordon_bout_a_bout, cordon_bout_a_bout_T, lignes_pleine_penetration
+from .cordon import Cordon, beta_Lw, cordon_angle, cordon_bout_a_bout, cordon_bout_a_bout_T, lignes_bande, lignes_pleine_penetration
 from .groupe import Efforts
 from . import trace as TR
 
@@ -76,20 +77,20 @@ EFFORTS: Dict[str, List[Tuple[str, str, str, str]]] = {
            ("H", "H (kN)", "kN", "Effort dans le plan du plat, horizontal (> 0 vers la droite), au même point."),
            ("N", "N (kN)", "kN", "Arrachement du plat (> 0 : tire le plat hors de l'appui), au même point.")],
     "C5": [("N", "N (kN)", "kN", "Effort normal (> 0 : traction, tire le profilé hors de la platine)."),
-           ("Vz", "V_z (kN)", "kN", "Cisaillement selon l'âme (axe fort)."),
-           ("Vy", "V_y (kN)", "kN", "Cisaillement selon les semelles (axe faible)."),
+           ("Vz", "V_z (kN)", "kN", "Cisaillement selon l'âme (axe fort ; > 0 vers le haut du dessin)."),
+           ("Vy", "V_y (kN)", "kN", "Cisaillement selon les semelles (axe faible ; > 0 vers la droite du dessin)."),
            ("My", "M_y (kN·m)", "kN·m", "Flexion d'axe fort (> 0 : tend la semelle supérieure)."),
            ("Mz", "M_z (kN·m)", "kN·m", "Flexion d'axe faible (> 0 : tend le bout de semelle de gauche)."),
            ("T", "T (kN·m)", "kN·m", "Torsion autour de l'axe du profilé.")],
     "C6": [("N", "N (kN)", "kN", "Effort normal (> 0 : traction)."),
-           ("Vz", "V_z (kN)", "kN", "Cisaillement vertical sur le dessin."),
-           ("Vy", "V_y (kN)", "kN", "Cisaillement horizontal sur le dessin."),
+           ("Vz", "V_z (kN)", "kN", "Cisaillement vertical sur le dessin (> 0 vers le haut)."),
+           ("Vy", "V_y (kN)", "kN", "Cisaillement horizontal sur le dessin (> 0 vers la droite)."),
            ("My", "M_y (kN·m)", "kN·m", "Flexion autour de l'axe horizontal (> 0 : tend le haut)."),
            ("Mz", "M_z (kN·m)", "kN·m", "Flexion autour de l'axe vertical (> 0 : tend la gauche)."),
            ("T", "T (kN·m)", "kN·m", "Torsion autour de l'axe du tube.")],
     "C7": [("N", "N (kN)", "kN", "Traction perpendiculaire à la soudure, dans le plan du plat."),
            ("V", "V (kN)", "kN", "Cisaillement le long de la soudure, dans le plan du plat."),
-           ("M", "M (kN·m)", "kN·m", "Flexion dans le plan du plat (> 0 : tend le bord y > 0).")],
+           ("M", "M (kN·m)", "kN·m", "Flexion dans le plan du plat (> 0 : tend le bord y < 0, en bas du dessin).")],
     "C8": [("N", "N (kN)", "kN", "Normal au plan de joint (> 0 : arrachement)."),
            ("Vx", "V_x (kN)", "kN", "Dans le plan, selon x."), ("Vy", "V_y (kN)", "kN", "Dans le plan, selon y."),
            ("Mx", "M_x (kN·m)", "kN·m", "Flexion, vecteur selon x (> 0 : tend y > 0)."),
@@ -169,16 +170,43 @@ def _poteau(p: Dict) -> Optional[Dict]:
 
 
 # ------------------------------------------------------------------ jonction d'une pièce en T
+def borne_penetration(nom: str, p: float, t: float) -> None:
+    """Une pénétration ne peut pas dépasser l'épaisseur de la pièce qu'elle pénètre (audit du 28/11/2026, SDR-03) :
+    p > t est REFUSÉ, un refus nommé (avant, p = 16 mm sur un plat de 12 mm était calculé, et proposé par le sélecteur
+    comme « la plus petite pénétration qui tient »)."""
+    if t > 0 and float(p) > float(t) + 1e-9:
+        raise ValueError(f"{nom} : pénétration p = {float(p):g} mm plus grande que l'épaisseur t = {float(t):g} mm de la pièce "
+                         "— une pénétration se mesure dans l'épaisseur, p ≤ t")
+
+
+def note_traversante(nom: str, p: float, t: float) -> str:
+    """La note d'une pénétration d'une face qui traverse la pièce (p = t) : c'est une pleine pénétration (§4.7.1)."""
+    return (f"{nom} : pénétration p = {float(p):g} mm = épaisseur t = {float(t):g} mm d'une seule face → la soudure traverse la pièce : "
+            "pleine pénétration, la pièce gouverne (EN 1993-1-8 §4.7.1)")
+
+
+def face_partielle(nom: str, q1, q2, cote: int, p: float, renfort: float, retours: bool, tr: Dict) -> List[Cordon]:
+    """Une face soudée à pénétration partielle, le long de la ligne q1 → q2 de la FACE de la pièce rapportée (la pièce
+    du côté ``cote`` de ``cordon_angle``) : avec un cordon de renfort a_r, cordon d'angle à pénétration profonde de gorge
+    p + a_r posé à la face (§4.5.2(3) — la place de sa gorge est un choix du bureau, docs/acier/SOUDURES.md § 10) ; sans
+    renfort, la bande de pénétration [face − p ; face] DANS la pièce, en trois lignes de Simpson (``lignes_bande``)."""
+    if float(renfort) > 0:                                  # pénétration profonde : gorge p + a_r à 45°
+        return _droit(nom, tuple(q1[:2]), tuple(q2[:2]), float(p) + float(renfort), cote, retours, tr)
+    face = _droit(nom, tuple(q1[:2]), tuple(q2[:2]), float(p), cote, True, tr, constructeur=cordon_bout_a_bout_T)
+    return lignes_bande(face, float(p))
+
+
 def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, renfort: float, deux_faces: bool,
                retours: bool, tr: Dict, notes: List[str], faces: Tuple[str, str] = ("1", "2")) -> List[Cordon]:
     """Les cordons du bord d'une pièce rapportée d'épaisseur t, debout sur la face
     d'appui le long de son plan moyen p1 → p2 : face « 1 » à +n·t/2 (n = normale à
     gauche du sens de parcours), face « 2 » à −n·t/2.
     - angle : cordon d'angle de gorge a sur chaque face (ou la face 1 seule) ;
-    - partielle : pénétration p par face ; cordon de renfort a_r ⇒ gorge p + a_r en
-      cordon d'angle à pénétration profonde (§4.5.2(3)) ; sans renfort, gorge p
-      parallèle à la face d'appui ; règle du T (§4.7.3) : deux faces, 2p ≥ t et
-      t − 2p ≤ min(t/5 ; 3) ⇒ pleine ;
+    - partielle : pénétration p par face, p ≤ t (``borne_penetration``) ; cordon de
+      renfort a_r ⇒ gorge p + a_r en cordon d'angle à pénétration profonde (§4.5.2(3)) ;
+      sans renfort, la bande [face − p ; face] dans la pièce (``face_partielle``) ;
+      règle du T (§4.7.3) : deux faces, 2p ≥ t et t − 2p ≤ min(t/5 ; 3) ⇒ pleine ;
+      une face avec p = t : la soudure traverse la pièce ⇒ pleine (§4.7.1) ;
     - pleine : trois lignes de gorge (bords ±t/2 à t/6, milieu à 2t/3) vérifiées au
       métal de base (§4.7.1)."""
     P1 = np.array([float(p1[0]), float(p1[1]), 0.0])
@@ -192,16 +220,17 @@ def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, re
         return lignes_pleine_penetration(nom, tuple(P1[:2]), tuple(P2[:2]), t, cote=-1)   # bord 1 du côté de la face 1 (à gauche du parcours)
     if jonction == "partielle":
         p = float(p)
+        borne_penetration(nom, p, t)
         if deux_faces and 2.0 * p >= t - 1e-9 and (t - 2.0 * p) <= min(t / 5.0, 3.0) + 1e-9:
             notes.append(f"{nom} : pénétration partielle des deux faces avec p₁ + p₂ = {2 * p:g} ≥ t = {t:g} mm et "
                          f"c = {max(0.0, t - 2 * p):g} ≤ min(t/5 ; 3 mm) → traitée comme pleine pénétration (EN 1993-1-8 §4.7.3)")
             return lignes_pleine_penetration(nom, tuple(P1[:2]), tuple(P2[:2]), t, cote=-1)   # bord 1 du côté de la face 1 (à gauche du parcours)
+        if not deux_faces and p >= t - 1e-9:
+            notes.append(note_traversante(nom, p, t))
+            return lignes_pleine_penetration(nom, tuple(P1[:2]), tuple(P2[:2]), t, cote=-1)
         out = []
         for (q1, q2, cote), nm in ((f1, nom1), (f2, nom2)):
-            if float(renfort) > 0:                                  # pénétration profonde : gorge p + a_r à 45°
-                out += _droit(nm, tuple(q1[:2]), tuple(q2[:2]), p + float(renfort), cote, retours, tr)
-            else:                                                   # gorge p parallèle à la face d'appui
-                out += _droit(nm, tuple(q1[:2]), tuple(q2[:2]), p, cote, True, tr, constructeur=cordon_bout_a_bout_T)
+            out += face_partielle(nm, q1, q2, cote, p, renfort, retours, tr)
             if not deux_faces:
                 break
         return out
@@ -333,8 +362,24 @@ def c5(p: Dict, e: Dict) -> Dict:
                                       ("semelle inf. int. gauche", (-b / 2, -h / 2 + tf), (-x0, -h / 2 + tf), -1)):
                 tri = {"n": min(trf["n"], 1), "l": trf["l"]} if trf["n"] >= 1 else trf
                 cs += _droit(nom, p1, p2, af, cote, ret, tri)
+    elif jf == "partielle" and deux and not (2.0 * pf >= tf - 1e-9 and (tf - 2.0 * pf) <= min(tf / 5.0, 3.0) + 1e-9):
+        # pénétration partielle des deux faces (hors règle du T) : la face EXTÉRIEURE sur toute la largeur b, la face
+        # INTÉRIEURE en deux segments de ±x0 à ±b/2 comme en cordons d'angle — au droit de l'âme et des congés
+        # (t_w + 2r), la face intérieure de la semelle n'existe pas (audit du 28/11/2026, SDR-04 : avant, la face
+        # intérieure courait sur b, à travers l'âme ; IPE 200, p_f 3, M_y 30 : η = 84,5 % au lieu de 94,7 % — 95,2 % avec la
+        # bande de pénétration de SDR-01)
+        for nom, y, sens in (("semelle sup.", h / 2 - tf / 2, +1), ("semelle inf.", -h / 2 + tf / 2, -1)):
+            cs += jonction_T(nom, (-b / 2 * sens, y), (b / 2 * sens, y), tf, jf, af, pf, rf, False, ret, trf, notes, faces=("ext.", "int."))
+        x0 = tw / 2 + r
+        tri = {"n": min(trf["n"], 1), "l": trf["l"]} if trf["n"] >= 1 else trf
+        for nom, p1, p2, cote in (("semelle sup. int. droite", (x0, h / 2 - tf), (b / 2, h / 2 - tf), +1),
+                                  ("semelle sup. int. gauche", (-b / 2, h / 2 - tf), (-x0, h / 2 - tf), +1),
+                                  ("semelle inf. int. droite", (x0, -h / 2 + tf), (b / 2, -h / 2 + tf), -1),
+                                  ("semelle inf. int. gauche", (-b / 2, -h / 2 + tf), (-x0, -h / 2 + tf), -1)):
+            cs += face_partielle(nom, p1, p2, cote, pf, rf, ret, tri)
     else:
-        # pénétration (partielle ou pleine) sur l'épaisseur de chaque semelle : plan moyen à ±(h/2 − tf/2)
+        # pénétration (pleine, partielle d'une face, ou des deux faces traitée comme pleine) sur l'épaisseur de chaque
+        # semelle : plan moyen à ±(h/2 − tf/2)
         for nom, y, sens in (("semelle sup.", h / 2 - tf / 2, +1), ("semelle inf.", -h / 2 + tf / 2, -1)):
             cs += jonction_T(nom, (-b / 2 * sens, y), (b / 2 * sens, y), tf, jf, af, pf, rf, deux, ret, trf, notes, faces=("ext.", "int."))
     if p.get("ame", True):
@@ -374,6 +419,50 @@ def contour_tube(rec: Dict, retrait: float = 0.0) -> List[Tuple[float, float]]:
     return [(float(x), float(y)) for x, y in ring]
 
 
+def _reporter_contour(rec: Dict, pts: List[Tuple[float, float]]):
+    """``reporter(P, δ)`` de ``cordon.lignes_bande`` pour un tube : le point P du pourtour extérieur ``pts`` reporté sur
+    le pourtour rentré de δ (``contour_tube(rec, δ)``), au même segment et à la même fraction — les deux contours ont
+    les mêmes sommets (mêmes angles : 24 cordes d'un rond ; côtés et cordes des coins d'un carré), le segment reporté
+    est parallèle au segment de la face et raccourci comme le contour (un rond : (r − δ)/r)."""
+    P0 = [np.array(q, float) for q in pts]
+    n = len(P0)
+    rentres: Dict[float, List[np.ndarray]] = {}
+
+    def reporter(P, d):
+        if d not in rentres:
+            rentres[d] = [np.array(q, float) for q in contour_tube(rec, d)]
+        Pd = rentres[d]
+        q = np.asarray(P, float)[:2]
+        best = None
+        for i in range(n):
+            a, b = P0[i], P0[(i + 1) % n]
+            ab = b - a
+            u = float(np.clip(np.dot(q - a, ab) / max(float(np.dot(ab, ab)), 1e-18), 0.0, 1.0))
+            dist = float(np.linalg.norm(a + u * ab - q))
+            if best is None or dist < best[0]:
+                best = (dist, i, u)
+        _, i, u = best
+        if len(Pd) != n:                                     # contour rentré d'un autre nombre de sommets : le point le plus proche
+            return _plus_proche(Pd, q)
+        a, b = Pd[i], Pd[(i + 1) % n]
+        r = a + u * (b - a)
+        return (float(r[0]), float(r[1]), 0.0)
+    return reporter
+
+
+def _plus_proche(contour: List[np.ndarray], q: np.ndarray) -> Tuple[float, float, float]:
+    best = None
+    for i in range(len(contour)):
+        a, b = contour[i], contour[(i + 1) % len(contour)]
+        ab = b - a
+        u = float(np.clip(np.dot(q - a, ab) / max(float(np.dot(ab, ab)), 1e-18), 0.0, 1.0))
+        r = a + u * ab
+        dist = float(np.linalg.norm(r - q))
+        if best is None or dist < best[0]:
+            best = (dist, r)
+    return (float(best[1][0]), float(best[1][1]), 0.0)
+
+
 def c6(p: Dict, e: Dict) -> Dict:
     rec = _profil(p["profil"])
     a = float(p["a"])
@@ -385,19 +474,27 @@ def c6(p: Dict, e: Dict) -> Dict:
     pts = contour_tube(rec)
     ymax = max(y for _, y in pts)
     s_haut = TR.abscisse_pres(pts, True, (0.0, ymax))      # le premier tronçon centré en haut
-    if jon == "pleine" and t > 0:
+    calc = jon                                               # la soudure calculée (une partielle qui traverse est pleine)
+    if jon == "partielle" and t > 0:
+        borne_penetration("pourtour", pen, t)
+        if pen >= t - 1e-9:                                  # la pénétration traverse la paroi : pleine pénétration
+            notes.append(note_traversante("pourtour", pen, t))
+            calc = "pleine"
+    if calc == "pleine" and t > 0:
         ligne = contour_tube(rec, t / 2)
         cs = TR.chaine("pourtour", ligne, t, +1, ferme=True, constructeur=cordon_bout_a_bout_T, pleine=True, t_piece=t)
     elif jon == "partielle" and t > 0:
         if renf > 0:
             cs = TR.chaine_ou_troncons("pourtour", pts, pen + renf, +1, True, tr, s_origine=s_haut)
         else:
-            cs = TR.chaine_ou_troncons("pourtour", pts, pen, +1, True, tr, s_origine=s_haut, constructeur=cordon_bout_a_bout_T)
+            # la couronne [r − p ; r] DANS la paroi : trois contours de Simpson, chacun le pourtour rentré de 0, p/2, p
+            face = TR.chaine_ou_troncons("pourtour", pts, pen, +1, True, tr, s_origine=s_haut, constructeur=cordon_bout_a_bout_T)
+            cs = lignes_bande(face, pen, reporter=_reporter_contour(rec, pts))
     else:
         cs = TR.chaine_ou_troncons("pourtour", pts, a, +1, True, tr, s_origine=s_haut)
     L = TR.longueur_chemin(pts, True)
     disc = [{"nom": "pourtour", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, True, tr["n"], tr["l"])}] \
-        if tr["n"] >= 1 and jon != "pleine" else []
+        if tr["n"] >= 1 and calc != "pleine" else []
     eff = Efforts(N=_kn(e.get("N", 0)), Vy=_kn(e.get("Vz", 0)), Vx=_kn(e.get("Vy", 0)),
                   Mx=_knm(e.get("My", 0)), My=_knm(e.get("Mz", 0)), Mz=_knm(e.get("T", 0)), reference=(0.0, 0.0, 0.0))
     ext = max(max(abs(x) for x, _ in pts), max(abs(y) for _, y in pts)) + 40
@@ -418,9 +515,14 @@ def c7(p: Dict, e: Dict) -> Dict:
     else:
         pen = float(p["p"])
         deux = bool(p.get("deux_faces", True))
+        borne_penetration("soudure bout à bout", pen, t)
         if deux and 2.0 * pen >= t - 1e-9:
             notes.append(f"pénétration des deux faces avec p₁ + p₂ = {2 * pen:g} ≥ t = {t:g} mm : la pénétration est complète → soudure bout à bout "
                          "à pleine pénétration, la pièce gouverne (§4.7.1)")
+            cs.append(cordon_bout_a_bout("soudure bout à bout", (0, -b / 2), (0, b / 2), t, cote=+1, retours=True, pleine=True, t_piece=t))
+            pleine = True
+        elif not deux and pen >= t - 1e-9:                  # une face, p = t : la pénétration traverse le plat (SDR-03)
+            notes.append(note_traversante("soudure bout à bout", pen, t))
             cs.append(cordon_bout_a_bout("soudure bout à bout", (0, -b / 2), (0, b / 2), t, cote=+1, retours=True, pleine=True, t_piece=t))
             pleine = True
         else:
@@ -459,6 +561,8 @@ def c8(p: Dict, e: Dict) -> Dict:
     for el in elements:
         tr = _tr(el)
         if el["type"] == "arc":
+            if not float(el["r"]) > 0:                       # (SDR-14) un rayon nul ou négatif est refusé, en nommant l'arc
+                raise ValueError(f"{el['nom']} : rayon r = {float(el['r']):g} mm — un arc a un rayon positif")
             pts = TR.arc((float(el["xc"]), float(el["yc"])), float(el["r"]), float(el["ang1"]), float(el["ang2"]))
             ferme = TR.est_ferme_arc(float(el["ang1"]), float(el["ang2"]))
             s0 = TR.abscisse_pres(pts, True, (float(el["xc"]), float(el["yc"]) + float(el["r"]))) if ferme else 0.0

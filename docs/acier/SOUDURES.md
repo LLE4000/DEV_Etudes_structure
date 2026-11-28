@@ -8,7 +8,7 @@ assemblages, formules dans la note). Page « Soudures » (tuile Acier), moteur
 
 | Pièce | Rôle |
 |---|---|
-| `acier/soudures/cordon.py` | le cordon : segment de gorge a dans un dièdre, et la décomposition EXACTE d'une force par unité de longueur sur sa gorge (σ⊥, τ⊥, τ∥, EN 1993-1-8 fig. 4.5, σ⊥ > 0 en traction) ; cordon d'angle, bout à bout à pénétration partielle (coplanaire ou en T), **lignes de pleine pénétration** (trois lignes de gorge à poids de Simpson qui rendent exactement la section t·l de la pièce), longueur efficace, βLw |
+| `acier/soudures/cordon.py` | le cordon : segment de gorge a dans un dièdre, et la décomposition EXACTE d'une force par unité de longueur sur sa gorge (σ⊥, τ⊥, τ∥, EN 1993-1-8 fig. 4.5, σ⊥ > 0 en traction) ; cordon d'angle, bout à bout à pénétration partielle (coplanaire ou en T), **lignes de pleine pénétration** (trois lignes de gorge à poids de Simpson qui rendent exactement la section t·l de la pièce), **bande d'une pénétration partielle** (`lignes_bande` : les mêmes trois lignes sur [face − p ; face], audit du 28/11/2026), longueur efficace, βLw |
 | `acier/soudures/trace.py` | le tracé : chemins, arcs, chaînes (polyligne → segments de calcul), **tronçons** (soudures discontinues), espacement §4.3.2.2 |
 | `acier/soudures/groupe.py` | le groupe de cordons : A_w, G, I_x, I_y, I_xy, J des gorges ; répartition élastique des six composantes d'effort |
 | `acier/soudures/criteres.py` | les critères : Eurocode directionnelle (§4.5.3.2) et simplifiée (§4.5.3.3), méthode ELS du bureau, **métal de base** (pleine pénétration : √(σ² + 3τ²) ≤ fy/γM0, fy/γ_F en service), gorge de pleine résistance (a ≥ 0,46·t en S235 jusqu'à 16 mm), k équivalent Eurocode |
@@ -50,18 +50,27 @@ ouverte, entière si elle est fermée. Recouvrement long : βLw,1 (§4.11).
 **Soudure discontinue (par tronçons).** Toute configuration accepte « n tronçons de l mm » :
 aux deux bouts et régulièrement entre sur un cordon droit, régulièrement à partir du haut
 sur un pourtour ou un cercle. Chaque tronçon est une chaîne ouverte (l − 2a) ; l'espacement
-est rappelé avec la limite de l'EN 1993-1-8 §4.3.2.2 (≤ min(200 mm ; 12 t en compression ;
-16 t en traction)) et marqué « DÉPASSÉ » le cas échéant. On n'est donc pas obligé de
-souder partout — un CHS sur platine par quatre tronçons se calcule comme le reste.
+est rappelé avec la limite de l'EN 1993-1-8 §4.3.2.2 (≤ min(200 mm ; 12 t en compression ou
+cisaillement ; 16 t en traction)) et marqué « DÉPASSÉ » au-delà de 16 t, « DÉPASSÉ en
+compression ou en cisaillement » entre 12 t et 16 t (audit du 28/11/2026, SDR-07). On n'est
+donc pas obligé de souder partout — un CHS sur platine par quatre tronçons se calcule comme
+le reste.
 
 **Types de jonction (C2, C3, C5, C6 ; C7 pour le bout à bout coplanaire).** Une pièce
 posée en T sur une face se soude de trois façons, choisies à l'écran :
 
 - **cordons d'angle** : gorge a sur une ou deux faces (ci-dessus) ;
-- **pénétration partielle** (§4.7.2) : pénétration p par face ; sans renfort, la gorge p
-  est parallèle à la face d'appui (σ⊥ = effort normal à la face / (p·l)) ; avec un cordon de
-  renfort a_r, cordon d'angle à pénétration profonde de gorge p + a_r (§4.5.2(3)) ; deux
-  faces avec p₁ + p₂ ≥ t et c = t − 2p ≤ min(t/5 ; 3 mm) → traitée comme pleine (§4.7.3) ;
+- **pénétration partielle** (§4.7.2) : pénétration p par face, **p ≤ t** (au-delà : refus
+  nommé) ; sans renfort, la gorge p est parallèle à la face d'appui (σ⊥ = effort normal à la
+  face / (p·l)) et la soudure occupe la **bande [face − p ; face] DANS l'épaisseur de la
+  pièce** : trois lignes de gorge (face p/6, milieu 2p/3, racine p/6 — Simpson, comme la pleine
+  pénétration, `cordon.lignes_bande`) rendent l'aire p·l et l'inertie exactes de la bande, la
+  fibre extrême est vérifiée ; un tube a la couronne [r − p ; r] (trois contours rentrés) ;
+  avec un cordon de renfort a_r, cordon d'angle à pénétration profonde de gorge p + a_r
+  (§4.5.2(3)), posé à la face (sa place est un choix, § 10) ; deux faces avec p₁ + p₂ ≥ t et
+  c = t − 2p ≤ min(t/5 ; 3 mm) → traitée comme pleine (§4.7.3) ; **une face avec p = t** : la
+  soudure traverse la pièce → pleine pénétration (§4.7.1). En C5, la face intérieure des
+  semelles s'arrête à t_w/2 + r de l'axe, comme en cordons d'angle ;
 - **pleine pénétration** (§4.7.1) : la soudure vaut la pièce la plus faible. Le groupe
   reçoit trois lignes de gorge (bords ±t/2 à t/6, milieu à 2t/3 — poids de Simpson) qui
   rendent EXACTEMENT l'aire t·l et l'inertie l·t³/12 de la section de la pièce ; chaque
@@ -212,6 +221,8 @@ du dessin). La comparaison des quatre lectures n'est plus imprimée : elle reste
   peintes, vérification au point gouvernant, page 2 de la méthode choisie, méthode ELS.
 - `tools/captures_soudures.js` : cinq états × quatre largeurs, aucune exception ni
   débordement, dessin et encart visibles, pastilles attendues, gorge qui suit l'état.
+- `tests/test_audit_soudures.py` (52) : les corrections de l'audit du 28/11/2026, une section
+  par constat, l'ancien et le nouveau résultat dans l'intitulé de chaque contrôle (§ 10).
 
 ![Écran PC](images/soudures_pc.png)
 
@@ -231,7 +242,8 @@ tient dans un plan.
 
 | Couvert | Comment |
 |---|---|
-| cordons d'angle, continus ou par tronçons, retours d'angle, recouvrements longs (βLw) | toutes les configurations |
+| cordons d'angle, continus ou par tronçons, retours d'angle | toutes les configurations |
+| recouvrements longs (βLw, §4.11) | C1 seulement ; le gousset C4 et les cordons libres C8 gardent βLw = 1 (choix à trancher, § 10, SDR-16) |
 | pénétration partielle, avec ou sans cordon de renfort, règle du T (§4.7.3) | jonction « partielle » (C2, C3, C5, C6), C7 |
 | **pleine pénétration** : la soudure vaut la pièce, métal de base (§4.7.1) | jonction « pleine » (C2, C3, C5, C6), C7 |
 | mélange dans un même groupe (semelles pleines + âme d'angle) | C5, chaque point selon son critère |
@@ -255,4 +267,90 @@ s'introduit pas ; la console (C3) et la platine (C5) ont le même choix de jonct
 | soudures en bouchon et en entaille (§4.3.3), cordons sur bords arrondis de profilés creux dans les nœuds de treillis (EN 1993-1-8 §7) | hors outil |
 | fatigue (EN 1993-1-9), aciers au-delà du S460, acier inoxydable (EN 1993-1-4), tôles minces | hors outil, dits dans « ce que l'outil ne fait pas » |
 | vérification des PIÈCES assemblées hors de la pleine pénétration (section nette du gousset, voilement d'une platine, pression diamétrale) | les modules d'assemblage ou le calcul à la main |
-| répartition plastique entre cordons | non : élastique, du côté sûr |
+| répartition plastique entre cordons | non : élastique (du côté sûr pour N et M ; pour l'effort tranchant de C5 et C6, réparti sur tous les cordons comme une pièce rigide, ce ne l'est pas toujours : § 10, SDR-05) |
+
+## 10 · Audit du 28/11/2026
+
+Un audit indépendant, chaque constat revu par un vérificateur adverse (les graves par deux), a relevé treize défauts à
+corriger et six points qui demandent une décision du bureau. Chaque constat a été rejoué sur le code avant d'être
+corrigé ; chaque correction est figée par `tests/test_audit_soudures.py` (52 contrôles, une section par constat,
+l'ancien et le nouveau résultat dans l'intitulé), et chaque section **rougit quand on retire sa correction** (essai
+fait sur les fichiers, sauvegardés puis remis : 13 retraits, 13 sections rouges ; seuls les contrôles « avant comme
+après » restent verts, par construction).
+
+### 10.1 Ce qui a changé (les non conservatifs d'abord)
+
+| Constat | Ce qui change | Effet mesuré |
+|---|---|---|
+| **SDR-01** (critique) | une pénétration partielle sans renfort est posée DANS l'épaisseur de la pièce, la bande [face − p ; face] en trois lignes de Simpson (`cordon.lignes_bande`), au lieu d'une ligne de gorge p sur la FACE ; tube : la couronne [r − p ; r] (C2, C3, C5, C6 ; le garde-corps la reçoit par C3 et C6) | C2 l 200, t 10, p 4, N 40, M 1 : I_x 40 000 → 16 533 mm⁴, η 57,9 → 126,3 % ; p = 4,99 : 46,4 % (I_x = 3 fois le plat) → σ = 320 N/mm², celui de la pleine ; C6 CHS 48,3 × 3,2, p 3, M_y 0,5 : σ 92,3 → 111,4 N/mm² (couronne exacte 109,8) ; le sélecteur ne propose plus ★ p = 3 « qui tient » |
+| **SDR-02** | L_rec ≥ 900·a (βLw,1 ≤ 0) : refus nommé « recouvrement trop long … §4.11 » ; un taux non fini n'est jamais « ok » (`etat._statut`), s'écrit « — » à l'écran, compte « calcul impossible » dans le statut de la note | C1 L_rec 4 500, a 5 : « ok », taux NaN → refus ; avant, l'écran levait ValueError et une note de deux cas se disait « Conforme » |
+| **SDR-03** | p > t refusé (C2, C3, C5, C6, C7) ; p = t d'une face → pleine pénétration, la pièce gouverne (§4.7.1) ; le sélecteur ne propose plus de pénétration plus épaisse que la paroi | C7 t 12, une face, p 16 : 32,2 % → refus ; p 12, N 200 : 42,9 % → 47,3 % (= la pleine) ; C6 SHS 100 × 100 × 5, p 5, N 200 : 39,9 → 45,9 % ; C3 une face, p 10 : 52,1 → 61,6 % ; C7 N 600 : « 16 mm · 96 % » → aucune proposition |
+| **SDR-04** | C5 en pénétration partielle des deux faces : la face intérieure des semelles en deux segments de ±(t_w/2 + r) à ±b/2, comme en cordons d'angle | IPE 200, p_f 3, M_y 30 : deux cordons de 100 mm → quatre de 35,2 mm, η 84,5 → 95,2 % (bande comprise) ; avec renfort 3 : segments < 6a exclus, 47,7 → 80,3 % |
+| **SDR-07** | « DÉPASSÉ en compression ou en cisaillement » entre 12 t et 16 t ; libellés « 12 t en compression ou cisaillement » (moteur, méthode, note) ; la borne 0,25·b et les 0,75·b d'extrémité dites non contrôlées | C2 l 250, 2 × 50, V∥ 50 : espacement 150 > 120, rien → avertissement, et « à revoir » dans la conclusion de la note |
+| SDR-09 | l'aide de M en C7 : « > 0 : tend le bord y < 0, en bas du dessin » | le moteur tend bien y < 0 (σ⊥ = +222,2 au point « bas » sous M 10) |
+| SDR-10 | le texte de f_u dit « S355 (fu 490) (lue comme S355JR) » ; le nom et f_u = 470 restent (décision écrite, docs/site/BIBLIOTHEQUES.md) | — |
+| SDR-11 | page 1 de la note : « tenir » se compte en lignes (un nom replié compte deux) ; au-delà, le pire point de chaque cordon | C6 SHS 100 × 100 × 5 par 4 × 40 : note refusée (7 pt) → produite en taille normale |
+| SDR-12 | note : « (−157,9)² », composantes et I_x, I_y à une décimale comme leurs lignes, « max(60,7 % ; 40,8 %) », titres de blocs raccourcis et entiers, titres de vues dans leur casse, cartouche replié sur trois lignes au lieu d'être coupé (les nuances dans la case ACIER), « Aw », « fvw,d », « γF » sans souligné dans le texte courant (`formules.ecrire`) | les notes C3, C5, C7 : plus aucun titre ni cartouche coupé |
+| SDR-14 | « cordon 1 : longueur nulle (P1 = P2) » au lieu de « vecteur nul » ; le refus d'une jonction soudée d'une seule face dit le moment M_x et l'excentricité t/2 (§4.12, « souder les deux faces ») ; |f| = |f|₁/βLw écrit ; sens positif de V_z, V_y (C5, C6) ; un arc de rayon ≤ 0 refusé | C1 L_rec 1 000 : « |f| = √(43,29² …) » → « |f|₁ = 40,4, |f| = 40,4/0,933 = 43 N/mm » |
+| SDR-15 | SOUDURES_SITE (la note PDF est sur le site), SOUDURES_ETUDE §2.1 (n_t = (u_B − u_A)/√2) | — |
+| SDR-18 | vecteurs d'un cordon et propriétés d'un groupe calculés une fois, produits vectoriels écrits à la main : mêmes nombres, sortie du sélecteur identique à l'octet | sélecteur [CHS] de C6 : 2,3 → 1,0 s ; profilés SHS : 1,6 → 0,9 s (CPython, machine chargée) |
+| SDR-19 | un NaN brut du JSON est « Nombre illisible » (`api_web/soudures._nombre`) ; `resume.gouvernant` documenté texte brut, comme tous les modules | avant : ValueError dans la réponse du routeur |
+
+Effet de bord voulu de SDR-01 : une jonction en T à pénétration partielle soudée d'UNE seule face sous N se calcule
+(la bande a sa propre inertie : N, appliqué au plan moyen, est excentré de t/2 − p/2) au lieu d'être refusée
+« cordons alignés » ; C2 t 10, p 4, N 40 : η = 106,1 %.
+
+Les attentes des suites existantes qui ont changé — le harnais **suit** (il décrivait l'ancien calcul ou l'ancienne
+écriture), la raison en commentaire à côté : `test_soudures_moteur` (C6 partielle : la couronne, plus le pourtour
+extérieur), `test_soudures_note` (l'écriture des formules, « Aw », la casse des vues), `test_note_soudures` (« Vx » de
+la ligne des efforts réduits). La photo `tests/reference_refonte/soudures.json` est regelée (le texte de la vue
+Méthode). Aucun test de parité avec l'écran Streamlit ne change : deux retouches qui l'auraient rompu sont restées
+à la note (ci-dessous). `site/web/moteur/moteur.zip` est à reconstruire.
+
+### 10.2 Audit du 28/11/2026 — choix à trancher par le bureau
+
+Rien de ce qui suit n'est codé ; chaque point porte son effet mesuré sur le moteur actuel et la décision à prendre.
+
+- **SDR-05 · effort tranchant de C5 et C6 réparti sur tous les cordons (pièce rigide).** IPE 200, a_w 4, a_f 5,
+  V_z 200 : 32,3 % (τ∥ âme = V/A_w = 67,2 N/mm²) ; l'âme seule : 75,6 % (×2,3). HEB 300, a_f 6, a_w 4, V_z 644
+  (= V_pl,Rd) : 38,3 % « ok » contre 186 % l'âme seule. C6 SHS 100 × 100 × 5, V_z 100 : 31,1 % contre 70,8 % (parois
+  parallèles à V) ; CHS 114,3 × 5 : 33,5 % contre 67,0 % (flux V·sinθ/(πR)). Le taux dépend aussi du signe de V_z
+  (C5, M_y 30 : 67,8 % pour +60, 62,4 % pour −60). Le pied de poteau du site fait reprendre V par les seuls cordons
+  d'âme. *Décision :* garder la pièce rigide, ou faire reprendre V_z par l'âme (V_y par les semelles) et, en C6, V par
+  les parois parallèles (ou le flux d'un rond) ; à défaut, un avertissement « âme seule : η = … ».
+- **SDR-06 · « retours d'angle exécutés » coché par défaut en C5**, seul cas où P-5 (l − 2a par défaut) ne vaut pas.
+  IPE 200 par défaut : 67,8 % ; décoché : 110,4 % (les cordons intérieurs de 25,2 mm sortent) ; retours réalistes
+  (intérieurs l − a, âme l − 2a, monté en C8) : 72,5 % ; contour continu complet (congés comptés) : 56,3 %. *Décision :*
+  garder le défaut en l'écrivant (« cordon continu tout autour du profilé ») dans P-5, l'aide et la note, ou le décocher.
+- **SDR-08 · gorge d'une pénétration partielle avec renfort prise égale à p + a_r.** Avec p mesuré dans l'épaisseur
+  (la convention du dessin et de la règle du T), la distance racine–face vaut p/√2 + a_r (ou √(p² + 2a_r²)) : C2
+  t 20, p 6 + a_r 3, N 200 : gorge 9 → 7,35 mm, η 21,8 → 26,7 % (×1,22, au plus √1,5). *Décision :* la définition de p
+  (profondeur du chanfrein, ou le long de la bissectrice) et la gorge qui s'en déduit ; l'écrire dans l'aide.
+- **Place de la gorge avec renfort (reste de SDR-01).** Le cordon de renfort de gorge p + a_r reste posé à la face,
+  comme tout cordon d'angle : C2 t 10, p 4 + a_r 3, N 40, M 1 : I_x = 65 100 mm⁴ (3,9 fois le plat), η = 36,2 %, contre
+  126,3 % sans renfort pour la même pénétration. Le §4.5.3.1(3) concentre la gorge à la racine (t/2 − p). *Décision :* la
+  position de la gorge d'un cordon à pénétration profonde (face, centre, racine).
+- **SDR-16 · βLw (§4.11) jamais appliqué au gousset C4 ni aux cordons libres C8.** C4 b_x 1 000, deux cordons de
+  1 000 mm, a 5, H 300 : 14,6 % (βLw = 1) au lieu de 15,6 % (βLw,1 = 0,933) ; H 2 000 : 97,2 % « attention » en C4,
+  104,1 % NON CONFORME pour le même joint saisi en C1 (rapport 1/βLw). *Décision :* la longueur L_j d'un gousset (le
+  sens de l'effort ; la torsion), et une case « recouvrement long » avec L_j en C8.
+- **SDR-13 · le sélecteur de gorge au-delà de la pleine résistance de la pièce.** C3 par défaut, V 250 : « La plus
+  petite gorge qui tient : 18 mm · 94 % » sur un plat de 10 mm, alors que a_pleine = 4,6 mm et que le plat lui-même est
+  à 562,5/235 N/mm² ; C5 a_f 6 (cordons intérieurs exclus) : aucune étoile sur a_w, bien que l'âme tienne. *Décision :*
+  dire « au-delà de a = 4,6 mm la pièce gouverne : à vérifier dans son module », et ne compter dans « tient » que les
+  exclusions des cordons que le paramètre nourrit.
+- **SDR-17 · longueur efficace d'une pénétration partielle.** Sans renfort, longueur entière (retours forcés) ; avec
+  renfort, l − 2(p + a_r) si « retours » n'est pas coché : C2 p 4 + a_r 3 : l_eff 186 (36,2 %) ou 200 coché (33,7 %) ;
+  sans renfort : 200. *Décision :* une seule règle pour les deux variantes (ou les talons écrits dans les hypothèses),
+  et la case « retours » montrée seulement là où elle agit.
+- **Écriture de l'écran du site (reste de SDR-12).** L'écran garde les termes d'un « max(η_c, η⊥) » en fraction et
+  « 31,58 », « 4,75 » dans σ_c et J : la parité des nombres avec l'écran Streamlit (tests/test_api_web_soudures.py,
+  section B) et les photos de l'écran du garde-corps, qui reçoit les mêmes formules, l'imposent. Seule la note les
+  écrit en pourcentage et à une décimale (`formules.ecrire`). *Décision :* changer les substitutions du moteur avec le
+  garde-corps (et sa photo) ; les symboles des formules imprimées (« lim_c », « f_u ») gardent leur souligné, faute de
+  composer les substitutions en texte riche comme la note du garde-corps.
+- **SDR-18 · la cible de 0,3 s du sélecteur de tube** n'est pas atteinte (1,0 s) sans changer ce qu'il montre : chaque
+  ligne porte son taux, donc chaque tube est recalculé. *Décision :* calculer seulement les lignes visibles (les autres
+  sans pastille) ou le faire en tâche de fond.
+
+Incertains et réfutés : aucun dans le lot de l'audit.

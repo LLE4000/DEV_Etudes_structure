@@ -166,7 +166,8 @@ for nom, e in ETATS.items():
             if not m or abs(nombre(m.group(1)) - nombre(champs.get(k) or "0")) > 0.05 + 1e-9:
                 ecarts.append((nom, i, "effort saisi", k, champs.get(k), m and m.group(1)))
         # les efforts RÉDUITS au point de référence : la fenêtre du cordon (deux décimales) = la note (une décimale)
-        ef = re.search(r"V_x (\S+) kN, V_y (\S+) kN, N (\S+) kN, M_x (\S+), M_y (\S+), M_z (\S+) kN·m", b1)
+        # (audit du 28/11/2026, SDR-12 — le harnais suit : la note écrit « Vx », « My » sans souligné dans son texte courant)
+        ef = re.search(r"Vx (\S+) kN, Vy (\S+) kN, N (\S+) kN, Mx (\S+), My (\S+), Mz (\S+) kN·m", b1)
         gi = next(k for k, ch in enumerate(site["chaines"]) if ch["nom"] == ch_de.get(g["cordon"]))
         fen = r["volets"].split(f'id="ck-c{gi}"')[1].split('<div class="flyout')[0]
         vals = dict((fx.split("|")[1].strip(), res) for fx, res in O.resultats_fenetres(fen))

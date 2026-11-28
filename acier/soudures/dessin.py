@@ -346,7 +346,7 @@ def encart_gorge(res: Dict, W: int = 320, H: int = 330) -> str:
         cv.polygone([(53, 50), (96, 50), (96, 78), (53, 78)], PIECE_B, hachure="B")
         cv.polygone([(42, 78), (58, 78), (50, 62)], CORDON, TRAIT, 0.8, hachure="W")
         cv.ligne((50, 62), (50, 78), ENCRE, 1.1, "3 2")
-        cv.texte(50, 64, f"p = a = {_fmt(a, 1)}", 9.5, ENCRE, "start", dx=8, dy=4, boite=True)
+        cv.texte(50, 64, f"p = a = {_fmt(cord.get('bande') or a, 1)}", 9.5, ENCRE, "start", dx=8, dy=4, boite=True)
         mx, my = 50.0, 70.0
         cv.fleche((mx, my), (mx + (20 if sp >= 0 else -20), my), "σ⊥", EFFORT, 2.0, 10.5, cote=+1)
         cv.fleche((mx, my), (mx, my + (16 if tp >= 0 else -16)), "τ⊥", EFFORT, 2.0, 10.5, cote=+1)

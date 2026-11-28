@@ -13,12 +13,57 @@ Rien n'est recalculé : tous les nombres sont ceux de ``etat.verifier`` (le
 point gouvernant, les propriétés du groupe, les limites) ; les formules ne
 font que les relier.
 """
+import re
 from collections import Counter
-from typing import Dict, List
+from dataclasses import replace
+from typing import Dict, List, Tuple
 
-from acier.assemblages.poutre_poutre.doubles_cornieres.formules import Sub, fmt, rendre, verifier  # noqa: F401 (ré-exportés)
+from acier.assemblages.poutre_poutre.doubles_cornieres.formules import Sub, fmt, morceaux as _morceaux_kit, rendre, verifier  # noqa: F401 (ré-exportés)
+from acier.formats import pct
 
 from . import criteres as K
+
+# ------------------------------------------------------------------ l'écriture (jamais le calcul), commune à l'écran et à la note
+_PUISSANCE_NEGATIVE = re.compile(r"(?<![\w,)])(−\d[\d  ]*(?:,\d+)?)([²³])")
+_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def parentheses(texte: str) -> str:
+    """« √(0² + −157,9² + 747,9²) » → « √(0² + (−157,9)² + 747,9²) » : le carré porte sur le nombre négatif, comme le
+    moteur le calcule (``evaluer`` élève la valeur signée) ; seule l'écriture change. Source unique de l'écran du site
+    (``api_web/soudures._parentheses``) et de la note (audit du 28/11/2026, SDR-12 : la note écrivait « −157,9² »)."""
+    return _PUISSANCE_NEGATIVE.sub(r"(\1)\2", texte)
+
+
+def max_en_pourcentage(s: Sub, parts: List[str]) -> List[str]:
+    """Un taux « η = max(η_c, η⊥) » écrit ses deux termes en pourcentage, comme son résultat : « max(60,7 % ; 40,8 %) =
+    60,7 % » et non « max(0,6069, 0,4081) = 60,7 % » (SDR-12). Les autres substitutions passent telles quelles."""
+    if s.nd != -1 or not s.template.startswith("max(") or len(parts) < 3:
+        return parts
+    termes = [s.vals[k][1] for k in _IDENT.findall(s.template) if k in s.vals]
+    return parts[:-1] + ["max(" + " ; ".join(pct(v, 1) for v in termes) + ")"]
+
+
+# les grandeurs qu'une ligne de la note a déjà imprimées à une décimale (σ⊥, τ⊥, τ∥ au point gouvernant ; I_x, I_y du
+# groupe) : reprises dans une formule plus bas, elles s'y écrivent de même (SDR-12 : « τ∥ = 31,6 » puis « 31,58² »)
+UNE_DECIMALE = ("σ⊥", "τ⊥", "τ∥", "σ", "I_x", "I_y")
+
+
+def morceaux(s: Sub) -> Tuple[List[str], str]:
+    """Les membres d'une substitution tels que la NOTE les écrit (``morceaux`` du kit, puis ``parentheses`` et
+    ``max_en_pourcentage``, et les grandeurs de ``UNE_DECIMALE`` à une décimale). Les substitutions elles-mêmes ne
+    changent pas : l'écran du site et l'écran Streamlit (parité des nombres, tests/test_api_web_soudures.py section B),
+    comme l'écran du garde-corps (ses photos), écrivent les leurs."""
+    vals = {k: (v[0], v[1], 1) if len(v) == 2 and v[0] in UNE_DECIMALE else v for k, v in s.vals.items()}
+    s1 = replace(s, vals=vals)
+    parts, r = _morceaux_kit(s1)
+    return max_en_pourcentage(s1, parts[:1] + [parentheses(p) for p in parts[1:]]), r
+
+
+def ecrire(s: Sub) -> str:
+    """La ligne « grandeur = formule = valeurs = résultat » de la note (``rendre`` du kit, écrit par ``morceaux``)."""
+    parts, r = morceaux(s)
+    return " = ".join(parts + [r])
 
 # le critère de chaque méthode, en typographie mathématique (mini-LaTeX de ndc_pdf/mathx)
 CRITERES_MATH = {
@@ -61,15 +106,25 @@ def groupe(res: Dict) -> List[Sub]:
     if pr.get("Ix", 0) > 0 or pr.get("Iy", 0) > 0:
         out.append(Sub("I_x", "", {}, pr["Ix"] / 1e4, "cm⁴", 1))
         out.append(Sub("I_y", "", {}, pr["Iy"] / 1e4, "cm⁴", 1))
+        # (SDR-12 : la note écrit I_x et I_y à une décimale dans J, ``morceaux`` ; l'écran garde celle-ci, qui est aussi
+        # celle de l'écran du garde-corps et que ses photos figent)
         out.append(Sub("J", "Ix + Iy", {"Ix": ("I_x", pr["Ix"] / 1e4), "Iy": ("I_y", pr["Iy"] / 1e4)}, pr["J"] / 1e4, "cm⁴", 1))
     return out
 
 
 def point(res: Dict, g: Dict) -> List[Sub]:
-    """Au point gouvernant : la force par unité de longueur |f| et ses composantes sur la gorge."""
+    """Au point gouvernant : la force par unité de longueur |f| et ses composantes sur la gorge. Un recouvrement long
+    (βLw < 1, §4.11) écrit la force de la répartition élastique |f|₁, puis |f| = |f|₁/βLw (audit du 28/11/2026, SDR-14 :
+    avant, |f| était déjà divisé par βLw sans que la formule le dise)."""
     fx, fy, fz = g["f_vec"]
     a = g["a"]
-    out = [Sub("|f|", "sqrt(fx**2 + fy**2 + fz**2)", {"fx": ("f_x", fx), "fy": ("f_y", fy), "fz": ("f_z", fz)}, g["f"], "N/mm", 0)]
+    blw = float(res.get("beta_Lw", 1.0) or 1.0)
+    if blw < 1.0:
+        out = [Sub("|f|₁", "sqrt(fx**2 + fy**2 + fz**2)", {"fx": ("f_x", fx * blw), "fy": ("f_y", fy * blw), "fz": ("f_z", fz * blw)},
+                   g["f"] * blw, "N/mm", 1),
+               Sub("|f|", "f1/bLw", {"f1": ("|f|₁", g["f"] * blw, 1), "bLw": ("β_Lw", blw, 3)}, g["f"], "N/mm", 0)]
+    else:
+        out = [Sub("|f|", "sqrt(fx**2 + fy**2 + fz**2)", {"fx": ("f_x", fx), "fy": ("f_y", fy), "fz": ("f_z", fz)}, g["f"], "N/mm", 0)]
     out.append(Sub("σ⊥", "fn/a", {"fn": ("f·n_t", g["sigma_perp"] * a), "a": ("a", a)}, g["sigma_perp"], "N/mm²", 1))
     out.append(Sub("τ⊥", "ft/a", {"ft": ("f·t⊥", g["tau_perp"] * a), "a": ("a", a)}, g["tau_perp"], "N/mm²", 1))
     out.append(Sub("τ∥", "fa/a", {"fa": ("f·e_a", g["tau_par"] * a), "a": ("a", a)}, g["tau_par"], "N/mm²", 1))
