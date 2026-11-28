@@ -43,6 +43,26 @@ def verifier(base: Any) -> Dict:
     for c in base["cas"]:
         if not isinstance(c, dict) or c.get("code_calcul") not in LOGIQUES or not c.get("nom"):
             raise BaseIllisible("un catalogue du fichier n'a pas de logique de calcul connue")
+    # chaque grue a un identifiant, chaque poste un code, uniques ; les réglages numériques sont des nombres — sinon la base
+    # passait l'import et toutes les pages échouaient ensuite (« KeyError : 'id' » ; audit du 28/11/2026, PG-20)
+    for liste, cle, quoi in (("grues", "id", "grue"), ("postes", "code", "poste")):
+        vus = set()
+        for i, x in enumerate(base[liste]):
+            v = x.get(cle) if isinstance(x, dict) else None
+            if not isinstance(v, str) or not v.strip():
+                raise BaseIllisible(f"{'la' if quoi == 'grue' else 'le'} {quoi} n° {i + 1} du fichier n'a pas "
+                                    f"{'d’identifiant' if quoi == 'grue' else 'de code'}")
+            if v in vus:
+                raise BaseIllisible(f"deux {quoi}s du fichier portent {'l’identifiant' if quoi == 'grue' else 'le code'} « {v[:20]} »")
+            vus.add(v)
+    reg = base.get("reglages")
+    if reg is not None and not isinstance(reg, dict):
+        raise BaseIllisible("les réglages du fichier sont illisibles")
+    from .edition import REGLAGES_NOMBRES       # (import tardif : edition lit ce module)
+    for k in REGLAGES_NOMBRES:
+        v = (reg or {}).get(k)
+        if v is not None and not V.est_nombre(v):
+            raise BaseIllisible(f"le réglage « {k} » du fichier n'est pas un nombre")
     return base
 
 

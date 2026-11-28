@@ -37,16 +37,19 @@ def _entier_si_possible(x):
 
 
 def lire_prix(v) -> Tuple[Any, Optional[str]]:
-    """(valeur, texte non lu). Un nombre, 0 (compris), « non disponible », « sur demande », None (vide) ; un texte que
-    l'on ne sait pas lire (« ± 30 ») revient en second : il est montré tel quel, à saisir à la main."""
+    """(valeur, texte non lu). Un nombre positif, 0 (compris), « non disponible », « sur demande », None (vide) ; un texte
+    que l'on ne sait pas lire (« ± 30 ») ou un nombre négatif revient en second : il est montré tel quel, à saisir à la
+    main."""
     if v is None:
         return None, None
     if isinstance(v, bool):
         return None, str(v)
+    # un nombre NÉGATIF n'est pas un prix : il ferait baisser le total sans alerte — il devient une valeur non lue, à
+    # saisir à la main (et la saisie refuse un prix négatif : edition.lire_valeur ; audit du 28/11/2026, PG-03)
     if V.est_nombre(v):
-        return v, None
+        return (v, None) if v >= 0 else (None, str(_entier_si_possible(v)))
     n, x = V.lire_mot(v)
-    if n == V.TEXTE:
+    if n == V.TEXTE or (n == V.NOMBRE and x < 0):
         return None, str(v).strip()
     return _entier_si_possible(x), None
 

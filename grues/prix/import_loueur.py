@@ -11,11 +11,14 @@
 - une nouvelle grue prend le numéro suivant (les identifiants ne se renumérotent jamais) ; une grue « plus proposée » est
   retirée des listes (sans être effacée) ; une autre prestation devient un POSTE si on le demande ;
 - les réponses aux questions et les remarques vont au dossier du loueur (« marquer comme traité ») ;
-- tout va dans l'historique ; l'état d'avant de chaque objet touché est gardé : « Annuler le dernier import » le remet.
+- tout va dans l'historique ; l'état d'avant de chaque objet touché est gardé : « Annuler le dernier import » le remet
+  (refusé si l'un de ces objets a été modifié depuis l'import : la modification serait effacée).
 
 Une ligne de la lecture a une CLÉ stable (``cle_item``) : les cases cochées s'y rattachent, même si la lecture est refaite."""
 import copy
 import datetime as dt
+import hashlib
+import json
 import re
 from typing import Dict, List, Optional, Tuple
 
@@ -85,6 +88,24 @@ def _code_suivant(base: Dict, loueur_id) -> str:
     while f"{racine}{n:02d}" in pris:
         n += 1
     return f"{racine}{n:02d}"
+
+
+def _sans_vides(x):
+    """Un objet de la base sans ses valeurs vides (None, « », [], {}) : « Revenir au prix du loueur » laisse un dictionnaire
+    des corrections vide, « Plus à vérifier » une liste vide — l'objet n'a pas changé pour autant."""
+    if isinstance(x, dict):
+        out = {k: _sans_vides(v) for k, v in x.items()}
+        return {k: v for k, v in out.items() if v is not None and v != "" and v != [] and v != {}}
+    if isinstance(x, list):
+        return [_sans_vides(v) for v in x]
+    return x
+
+
+def empreinte_objet(o: Optional[Dict]) -> str:
+    """L'empreinte d'une grue ou d'un poste (ses valeurs vides ôtées) : « Annuler le dernier import » la compare à celle
+    laissée par l'import, pour ne pas effacer une modification faite DEPUIS (audit du 28/11/2026, PG-05)."""
+    t = json.dumps(_sans_vides(o or {}), sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha1(t.encode("utf-8")).hexdigest()[:16]
 
 
 class _Instantane:
@@ -311,7 +332,10 @@ def appliquer(base: Dict, lecture: Dict, choix: Optional[Dict] = None, saisies: 
                     "empreinte": lecture.get("empreinte"), "source": source, "appliques": n["appliques"],
                     "confirmes_dates": n["confirmes_dates"], "neuves": list(n["neuves"]), "retirees": n["retirees"],
                     "postes": list(n["postes"]), "initiales": (ini or "")[:6]})
-    base["import_annulable"] = {"id": iid, "loueur": nom, "avant": inst.vers_dict()}
+    # l'empreinte de chaque objet touché TEL QUE L'IMPORT LE LAISSE : l'annulation saura s'il a été modifié depuis
+    apres = {"grues": {gid: empreinte_objet(B.grue(base, gid)) for gid in list(inst.grues) + inst.neuves},
+             "postes": {code: empreinte_objet(B.poste(base, code)) for code in list(inst.postes) + inst.nouveaux_postes}}
+    base["import_annulable"] = {"id": iid, "loueur": nom, "avant": inst.vers_dict(), "apres": apres}
     n["a_revoir"] = a_revoir
     n["id"] = iid
     parts = [f"{n['appliques']} prix appliqué{'s' if n['appliques'] > 1 else ''}"]
@@ -328,11 +352,25 @@ def appliquer(base: Dict, lecture: Dict, choix: Optional[Dict] = None, saisies: 
 
 
 def annuler_dernier(base: Dict, initiales: str = "", aujourdhui: Optional[dt.date] = None) -> str:
-    """Remet chaque objet touché par le dernier import dans son état d'avant (les grues et postes ajoutés sont retirés)."""
+    """Remet chaque objet touché par le dernier import dans son état d'avant (les grues et postes ajoutés sont retirés).
+
+    REFUSÉ si l'un de ces objets a été modifié DEPUIS l'import (une correction, « à vérifier », une grue retirée) : le
+    remettre effacerait cette modification, que l'historique garderait pourtant (audit du 28/11/2026, PG-05). On défait
+    d'abord la modification (« Revenir au prix du loueur »…), puis on annule l'import."""
     a = base.get("import_annulable")
     if not a:
         raise ValueError("aucun import à annuler")
     av = a["avant"]
+    ap = a.get("apres") or {}
+    modifies = ([str((B.grue(base, k) or {}).get("modele") or k) for k, h in (ap.get("grues") or {}).items()
+                 if empreinte_objet(B.grue(base, k)) != h]
+                + [str((B.poste(base, k) or {}).get("poste") or k) for k, h in (ap.get("postes") or {}).items()
+                   if empreinte_objet(B.poste(base, k)) != h])
+    if modifies:
+        n = len(modifies)
+        liste = ", ".join(modifies[:3]) + (" …" if n > 3 else "")
+        raise ValueError(f"Annulation refusée : {n} objet{'s' if n > 1 else ''} modifié{'s' if n > 1 else ''} depuis l'import "
+                         f"({liste}) ; l'annuler effacerait ces modifications — les défaire d'abord")
     gs = base.get("grues") or []
     base["grues"] = [copy.deepcopy(av["grues"][g.get("id")]) if g.get("id") in av["grues"] else g
                      for g in gs if g.get("id") not in av["neuves"]]

@@ -9,7 +9,7 @@ libres.
 
 ``calculer`` rend chaque ligne (quantité, unité, prix et son origine, quantité facturée, total, écusson), les sous-totaux
 par groupe, le matériel et la main-d'œuvre, le total arrondi à l'euro, les PRIX MANQUANTS (une ligne retenue sans prix :
-jamais 0 €) et les POINTS D'ATTENTION.
+jamais 0 € ; et la PÉRIODE, code ``PERIODE``, quand la durée facturée est nulle) et les POINTS D'ATTENTION.
 
 Les codes des postes sont ceux des tests. Les prix propres à un modèle viennent de la grue (``LOC``, ``MONT``…), les prix
 communs à un catalogue viennent des postes (``ANTICOL_LOC``, ``GRUTIER``…) ; ``FOND`` vient des fondations, ``ELEC`` de la
@@ -53,6 +53,11 @@ PREFIXE_CHASSIS_HS = "CHASSIS_HS"
 PAS_POSE_RAILS_M = 30.0      # pose et démontage des rails : 30 m par jour (liste du loueur ; démontage supposé pareil, § 14.2)
 PAS_TRANSPORT_RAILS_M = 36.0  # transport des rails : 36 m par transport
 QUANTITE_DEFAUT = {"TW_CH": 5}
+# une durée nulle (dates vides, fin avant le début, 0 mois, 0 jour) : les lignes au temps valent 0 €, et seuls les forfaits
+# resteraient — un total plausible mais sans location. La période est alors « manquante » (le calcul INCOMPLET, l'écusson
+# Manquant), comme un prix inconnu (audit du 28/11/2026, PG-02)
+CODE_PERIODE = "PERIODE"
+MANQUANT_PERIODE = {"code": CODE_PERIODE, "libelle": "Période de location", "raison": "durée nulle : dates ou durée à saisir"}
 
 GROUPES = (("location", "Location"), ("montage", "Montage et démontage"), ("conduite", "Conduite"),
            ("accessoires", "Accessoires"), ("energie", "Électricité"), ("fondation", "Fondation"),
@@ -65,6 +70,19 @@ GROUPE_DE = {"LOC": "location", "CHROUL": "location", "MONT": "montage", "DEMONT
 
 def est_mo(code: str) -> bool:
     return code in MO or code.startswith(PREFIXE_MO)
+
+
+def raison_manquants(manquants: List[Dict]) -> str:
+    """Ce qui manque à un calcul — ou à un projet, la liste des manquants de toutes ses grues : « période à saisir · 2 prix
+    manquants ». La phrase de l'écusson, de « INCOMPLET – … » à l'écran et dans les deux rapports (une seule source)."""
+    per = sum(1 for m in manquants if m.get("code") == CODE_PERIODE)
+    n = len(manquants) - per
+    parts = []
+    if per:
+        parts.append("période à saisir" if per == 1 else f"{per} périodes à saisir")
+    if n:
+        parts.append(f"{n} prix manquant{'s' if n > 1 else ''}")
+    return " · ".join(parts)
 
 
 def nouvelle_grue(repere: str = "GT1", cas: Optional[str] = None, gid: Optional[str] = None) -> Dict:
@@ -151,6 +169,11 @@ class _Ctx:
     @property
     def jg(self) -> float:
         return self.per.get("jours_grutier") or 0.0
+
+    @property
+    def duree_nulle(self) -> bool:
+        """Aucune durée facturée : des jours (MA) ou des mois (les autres logiques) nuls (PG-02)."""
+        return self.jours <= 0 if self.lg == "MA" else (self.per.get("mois") or 0.0) <= 0
 
 
 # ------------------------------------------------------------------ les lignes
@@ -250,7 +273,10 @@ def _ligne_fondation(c: _Ctx) -> Dict:
     t = F.type_fondation(fd.get("type")) or "Dalle sur sol"
     dem = bool(fd.get("demolition"))
     k = F.case(c.base, c.g.get("modele"), t, dem, c.auj)
-    o = {"valeur": k["valeur"], "annee": None, "source": k["source"] or "aucun prix", "validite": None, "corrige": k["origine"] == "correction",
+    # notre correction compte selon SON année dans l'écusson du calcul, comme celle d'un prix de grue (ecussons.pour_ensemble ;
+    # audit du 28/11/2026, PG-06) ; les retours et le tableau gardent leur écusson, sans année
+    o = {"valeur": k["valeur"], "annee": k.get("annee") if k["origine"] == "correction" else None,
+         "source": k["source"] or "aucun prix", "validite": None, "corrige": k["origine"] == "correction",
          "a_verifier": False, "ref": ("fondation", F.cle_case(c.g.get("modele") or "", t, dem), None)}
     ln = _ligne("FOND", f"Fondation ({t.lower()}, {'avec' if dem else 'sans'} démolition)", "fondation", "FF", o, 1, 1, "")
     ln["fondation"] = k
@@ -512,19 +538,25 @@ def calculer(base: Dict, saisie: Dict, aujourdhui: Optional[dt.date] = None) -> 
     out["total"] = out["materiel"] + out["main_oeuvre"]
     out["total_arrondi"] = int(math.floor(out["total"] + 0.5))
     out["manquants"] = [{"code": ln["code"], "libelle": ln["libelle"], "raison": ln["manquant_raison"]} for ln in lignes if ln["manquant"]]
+    if c.duree_nulle:
+        out["manquants"].insert(0, dict(MANQUANT_PERIODE))
     out["forces"] = [{"code": ln["code"], "libelle": ln["libelle"], "prix": ln["force"]["prix"], "justification": ln["force"]["justification"]}
                      for ln in lignes if ln["force"] and ln["retenu"]]
     out["complet"] = not out["manquants"]
     out["attention"] = attention(c, out)
     ecs = [E.pour_ensemble(ln["ecusson"], ln["origine"], aujourdhui) for ln in lignes if ln["retenu"] and not ln["force"] and ln["ecusson"]]
     if out["manquants"]:
-        n = len(out["manquants"])
-        out["ecusson"], out["ecusson_raison"] = E.MANQUANT, f"{n} prix manquant{'s' if n > 1 else ''}"
+        out["ecusson"], out["ecusson_raison"] = E.MANQUANT, raison_manquants(out["manquants"])
     else:
         ag = E.agreger(ecs, vide=E.A_VERIFIER)
         cpt = E.compter(ecs)
         out["ecusson"] = ag
-        if ag == E.PAS_A_JOUR:
+        if not ecs:
+            # aucun prix de la base dans le calcul (tous forcés, ou rien de retenu) : « À vérifier », et la raison le dit
+            # (elle disait « 0 prix à vérifier » ; audit du 28/11/2026, PG-15)
+            out["ecusson_raison"] = ("tous les prix retenus sont forcés" if any(ln["retenu"] for ln in lignes)
+                                     else "aucun poste retenu")
+        elif ag == E.PAS_A_JOUR:
             n = cpt[E.PAS_A_JOUR]
             out["ecusson_raison"] = f"{n} prix pas à jour"
         elif ag == E.A_VERIFIER:
@@ -588,6 +620,8 @@ def variante_hsc(base: Dict, g: Dict, hsc) -> Optional[Dict]:
 def attention(c: _Ctx, r: Dict) -> List[Dict]:
     out = []
     lignes = {ln["code"]: ln for ln in r["lignes"]}
+    if c.duree_nulle:
+        out.append(_att("Période à saisir : les lignes au temps (location, grutier, accessoires au jour…) sont comptées à 0 €", "periode"))
     v = variante_hsc(c.base, c.g, c.s.get("hsc_m")) if c.lg == "T" else None
     if v:
         a = _att(v["texte"], "hsc_m")
@@ -613,7 +647,8 @@ def attention(c: _Ctx, r: Dict) -> List[Dict]:
     if len(c.per.get("annees") or []) > 1:
         a = c.per["annees"]
         out.append(_att(f"Période sur {a[0]} et {a[-1]} : vérifier l'indexation des prix", "periode"))
-    nd = c.g.get("nb_disponibles")
+    # (le parc lu avec notre correction, comme un prix : corrigé à 0 dans la Base des prix, l'alerte suit ; PG-11)
+    nd = B.prix_grue(c.g, "nb_disponibles")["valeur"]
     if V.est_nombre(nd) and nd == 0:
         out.append(_att("Parc : le loueur indique 0 grue disponible pour l'année", "grue"))
     if c.inf32:

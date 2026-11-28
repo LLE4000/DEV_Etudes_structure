@@ -52,10 +52,11 @@ def _date_fr(iso) -> str:
 
 
 # ------------------------------------------------------------------ l'état
-def prep_de(etat: Dict, auj: dt.date) -> Dict:
-    """« Préparer le fichier » : l'année (par défaut l'année suivante à partir de novembre), « Demandé par », « Retour
-    souhaité avant le » — ce que la note a retenu, complété des valeurs par défaut (sans rien écrire dans la note)."""
-    p = {"annee": FL.annee_par_defaut(auj), "par": "", "retour": None}
+def prep_de(etat: Dict, auj: dt.date, base: Optional[Dict] = None) -> Dict:
+    """« Préparer le fichier » : l'année (par défaut l'année suivante à partir du mois du rappel annuel — celui de « À
+    faire » —, novembre sans réglage ; PG-24), « Demandé par », « Retour souhaité avant le » — ce que la note a retenu,
+    complété des valeurs par défaut (sans rien écrire dans la note)."""
+    p = {"annee": FL.annee_par_defaut(auj, B.reglages(base).get("mois_rappel") if base else 11), "par": "", "retour": None}
     q = etat["vb"].get("prep")
     if isinstance(q, dict):
         p.update({k: q[k] for k in p if q.get(k) is not None})
@@ -115,7 +116,7 @@ def modifier(etat: Dict, base: Dict, ch: List[str], valeur, auj: dt.date) -> Opt
     ini = etat.get("initiales") or ""
     vb = etat["vb"]
     if ch[:2] == ["vb", "prep"] and len(ch) == 3:
-        p = prep_de(etat, auj)
+        p = prep_de(etat, auj, base)
         vb["prep"] = p
         if ch[2] == "annee":
             x = V.lire_nombre(str(valeur)) if valeur is not None else None
@@ -139,7 +140,7 @@ def modifier(etat: Dict, base: Dict, ch: List[str], valeur, auj: dt.date) -> Opt
         if not nom:
             raise ValueError("choisir un loueur")
         if ch[2] == "envoyee":
-            p = prep_de(etat, auj)
+            p = prep_de(etat, auj, base)
             return IL.marquer_demande(base, nom, p["annee"], p.get("par") or "", p.get("retour"), ini, auj)
         if ch[2] == "retirer":
             return IL.annuler_demande(base, nom, ini, auj)
@@ -237,7 +238,7 @@ def mail(base: Dict, nom: str, annee: int, retour: Optional[str]) -> str:
 
 def bloc_dossier(etat: Dict, base: Dict, nom: str, auj: dt.date) -> str:
     """L'échange avec le loueur, sous son dossier : où en est la demande, préparer, écrire, importer, annuler."""
-    p = prep_de(etat, auj)
+    p = prep_de(etat, auj, base)
     dos = (base.get("dossiers") or {}).get(nom) or {}
     dem, der = dos.get("demande"), dos.get("dernier_fichier")
     etat_ = ""
@@ -286,7 +287,7 @@ def telecharger_fichier(etat: Dict, base: Dict, auj: dt.date) -> Dict:
     nom = etat["vb"].get("loueur")
     if not nom or not B.loueur(base, nom):
         raise ValueError("choisir un loueur")
-    p = prep_de(etat, auj)
+    p = prep_de(etat, auj, base)
     n, o = FL.preparer(base, nom, p["annee"], p.get("par") or None, p.get("retour"), auj)
     return {"nom": n, "type": MIME_XLSX, "base64": base64.b64encode(o).decode("ascii")}
 
@@ -488,7 +489,8 @@ def page(etat: Dict, base: Dict, auj: dt.date):
         etat["imp"] = None
         etat["page"] = "base"
         raise ValueError(str(e))
-    seuil = float(B.reglages(base).get("seuil_ecart") or 15)
+    v = B.reglages(base).get("seuil_ecart")
+    seuil = float(v) if V.est_nombre(v) else 15.0      # (un seuil réglé à 0 est un seuil : « or 15 » le changeait en 15 ; PG-09)
     vues = [{"cle": "import", "titre": f"Contrôle du fichier {lu['loueur']} {lu['annee']}", "court": "Contrôle", "echelle": False,
              "svg": f'<div class="pg-detail">{centre(base, lu, imp, seuil)}</div>'}]
     return gauche(base, lu, imp), vues, droite(base, lu, imp, seuil), ""

@@ -32,6 +32,9 @@ NS_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 NS_P = "http://schemas.openxmlformats.org/package/2006/relationships"
 EPOQUE = datetime.datetime(1899, 12, 30)
 POLICE = "Calibri"
+# la lecture d'un classeur reçu : au plus 30 Mo une fois décompressé, en 500 parties au plus (PG-27)
+DECOMPRESSE_MAX = 30 * 1024 * 1024
+PARTIES_MAX = 500
 
 
 def col(n: int) -> str:
@@ -417,6 +420,14 @@ def lire(octets: bytes) -> Dict:
     son texte (« =… »). Les dates restent des numéros de série (l'appelant sait quelles cases sont des dates : de_serie)."""
     try:
         z = zipfile.ZipFile(io.BytesIO(octets))
+        infos = z.infolist()
+    except zipfile.BadZipFile:
+        raise ClasseurIllisible("ce fichier n'est pas un classeur Excel (.xlsx)")
+    # la taille DÉCOMPRESSÉE est bornée avant toute lecture : une archive piégée (2 Mo compressés, plusieurs Go une fois
+    # lus) bloquerait l'onglet (audit du 28/11/2026, PG-27). Le fichier d'un loueur fait moins d'un mégaoctet décompressé.
+    if len(infos) > PARTIES_MAX or sum(i.file_size for i in infos) > DECOMPRESSE_MAX:
+        raise ClasseurIllisible("classeur trop gros une fois décompressé")
+    try:
         noms = set(z.namelist())
         wb = ET.fromstring(z.read("xl/workbook.xml"))
     except (zipfile.BadZipFile, KeyError, ET.ParseError):

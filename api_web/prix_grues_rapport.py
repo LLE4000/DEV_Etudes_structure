@@ -33,8 +33,11 @@ INK, MUT, RULE, ACC, FOND = "#1b2333", "#5d6678", "#d9dee7", "#2f54d6", "#f3f5f9
 COULEURS = {E.A_JOUR: "#1f8a4c", E.PAS_A_JOUR: "#c0392b", E.A_VERIFIER: "#c46a00", E.MANQUANT: "#c0392b", E.CORRIGE: "#2563c9",
             E.DEMANDE: "#5b6f8f"}
 ORANGE = "#e67e22"
-COLONNES = (("Poste", 178, "left"), ("Qté", 40, "right"), ("Unité", 40, "left"), ("Prix", 56, "right"), ("Facturé", 54, "right"),
+# (la Qté porte son unité — « 1 300 kWh/mois », « 2 télescopage(s) », 56 pt au plus à 8,3 pt : 40 pt la faisaient déborder
+#  sur la colonne Unité ; audit du 28/11/2026, PG-17)
+COLONNES = (("Poste", 158, "left"), ("Qté", 60, "right"), ("Unité", 40, "left"), ("Prix", 56, "right"), ("Facturé", 54, "right"),
             ("Total", 66, "right"), ("Source", 85, "left"))
+ECART_ECUSSON = 8.0      # l'écusson du rapport du projet, décollé du Total (les en-têtes « Total » et « Écusson » se touchaient)
 
 
 def _txt(s) -> str:
@@ -316,7 +319,8 @@ def page_grue(d: Doc, base: Dict, g: Dict, r: Dict, projet: str, date_impr: str)
     if p and r.get("catalogue"):
         x = V.montant((p.get("prix_par_cas") or {}).get(r["catalogue"]))
         contrib = f"{PC.nombre(x, 2)} %" if x is not None else None
-    _encadre(pg, f"Ce qui est calculé · {TX.NOMS.get(r['logique'], '')}", TX.ce_qui_est_calcule(r["logique"], contrib))
+    _encadre(pg, f"Ce qui est calculé · {TX.NOMS.get(r['logique'], '')}",
+             TX.ce_qui_est_calcule(r["logique"], contrib, r["periode"].get("jours_par_mois"), B.reglages(base).get("heures_normales")))
     _titre_bloc(pg, "Hypothèses")
     _kv_deux(pg, r["hypotheses"])
     _titre_bloc(pg, "Détail du prix")
@@ -343,9 +347,8 @@ def page_grue(d: Doc, base: Dict, g: Dict, r: Dict, projet: str, date_impr: str)
     d.t(xr - 200, fr.y, "Total HTVA", FB, 11, INK)
     d.t(xr, fr.y, _txt(PC.euros(r["total_arrondi"])), FB, 14, "#c0392b" if r["manquants"] else INK, "right")
     if r["manquants"]:
-        n = len(r["manquants"])
         fr.down(13)
-        d.t(xr, fr.y, f"INCOMPLET – {n} prix manquant{'s' if n > 1 else ''}", FB, 9, "#c0392b", "right")
+        d.t(xr, fr.y, _txt(f"INCOMPLET – {r['ecusson_raison']}"), FB, 9, "#c0392b", "right")
     _liste(pg, "Prix forcés", [f"{x['libelle']} : {PC.prix_unitaire(x['prix'])} — {x['justification'] or 'SANS JUSTIFICATION'}" for x in r["forces"]], ORANGE)
     _liste(pg, "Prix manquants", [f"{x['libelle']} ({x['raison']})" for x in r["manquants"]], "#c0392b")
     _liste(pg, "Points d'attention", [a["texte"] for a in r["attention"]])
@@ -353,17 +356,22 @@ def page_grue(d: Doc, base: Dict, g: Dict, r: Dict, projet: str, date_impr: str)
 
 def page_projet(d: Doc, etat: Dict, calculs: List[Dict], projet: str, date_impr: str):
     ecs = [E.pour_ensemble(r["ecusson"], None, dt.date.today()) if r["ecusson"] != E.MANQUANT else E.MANQUANT for r in calculs]
-    manq = sum(len(r["manquants"]) for r in calculs)
+    tous_manq = [m for r in calculs for m in r["manquants"]]
+    manq = len(tous_manq)
+    raison = K.raison_manquants(tous_manq)
     cle = E.MANQUANT if manq else E.agreger(ecs, vide=E.A_VERIFIER)
-    pg = Page(d, f"Rapport du projet · {len(calculs)} grue{'s' if len(calculs) > 1 else ''}", f"{projet} · {date_impr}",
-              cle, f"{manq} prix manquant{'s' if manq > 1 else ''}" if manq else "")
+    # (le titre compte les grues CALCULÉES, comme le résumé de la note sur l'accueil ; une grue sans modèle reste une ligne
+    #  « — » du tableau — audit du 28/11/2026, PG-16)
+    n = sum(1 for r in calculs if r["pret"])
+    pg = Page(d, f"Rapport du projet · {n} grue{'s' if n > 1 else ''}", f"{projet} · {date_impr}", cle, raison if manq else "")
     fr = pg.fr
-    cols = (("Repère", 50, "left"), ("Grue", 150, "left"), ("Loueur", 70, "left"), ("Période", 120, "left"), ("Total", 70, "right"),
+    # (la Période assez large pour sa durée, en fin de texte : « 01/09/2025 → 01/05/2026 · 8 mois » ; PG-16)
+    cols = (("Repère", 45, "left"), ("Grue", 140, "left"), ("Loueur", 65, "left"), ("Période", 140, "left"), ("Total", 70, "right"),
             ("Écusson", 59, "left"))
     fr.down(18)
     x = fr.x
     for nom, w, al in cols:
-        d.t(x + (w - 3 if al == "right" else 0), fr.y, nom, FB, 7.5, MUT, al)
+        d.t(x + (w - 3 if al == "right" else ECART_ECUSSON if nom == "Écusson" else 0), fr.y, nom, FB, 7.5, MUT, al)
         x += w
     fr.down(4)
     d.line(fr.x, fr.y, fr.x1, fr.y, ACC, 0.6)
@@ -376,7 +384,7 @@ def page_projet(d: Doc, etat: Dict, calculs: List[Dict], projet: str, date_impr:
             d.t(x + (w - 3 if al == "right" else 0), fr.y, d.fit(_txt(v), FB if nom == "Total" else F, 8.3, w - 6), FB if nom == "Total" else F, 8.3, INK, al)
             x += w
         if r["pret"]:
-            ecusson_mot(d, x, fr.y, r["ecusson"], 9, 7.5)
+            ecusson_mot(d, x + ECART_ECUSSON, fr.y, r["ecusson"], 9, 7.5)
         fr.down(3)
         d.line(fr.x, fr.y, fr.x1, fr.y, RULE, 0.35)
     fr.down(20)
@@ -386,7 +394,7 @@ def page_projet(d: Doc, etat: Dict, calculs: List[Dict], projet: str, date_impr:
     d.t(xr, fr.y, _txt(PC.euros(tot)), FB, 14, INK, "right")
     if manq:
         fr.down(13)
-        d.t(xr, fr.y, f"INCOMPLET – {manq} prix manquant{'s' if manq > 1 else ''}", FB, 9, "#c0392b", "right")
+        d.t(xr, fr.y, _txt(f"INCOMPLET – {raison}"), FB, 9, "#c0392b", "right")
 
 
 def pdf(base: Dict, etat: Dict, infos: Optional[Dict], projet_entier: bool, aujourdhui: dt.date) -> bytes:

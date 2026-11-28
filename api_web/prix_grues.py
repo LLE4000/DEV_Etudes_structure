@@ -160,8 +160,20 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
 
 
 # ------------------------------------------------------------------ les saisies
-def _nombre(v, mini: float = 0.0, maxi: float = 1e9, vide_ok: bool = True) -> Optional[float]:
-    x = C.lire_auto(v) if vide_ok else C.lire_nombre(v)
+def _nombre(v, mini: float = 0.0, maxi: float = 1e9, vide_ok: bool = True, auto: bool = False) -> Optional[float]:
+    """Un nombre saisi, dans [mini, maxi] ; vide : ``None``. ``auto`` : le champ vide prend une valeur AUTOMATIQUE (les
+    heures, le prix du kWh, une quantité, le prix de la base sous un prix forcé) et le refus le dit ; les autres champs
+    (HSC, voie, butées, durée, télescopage, ligne libre) n'en ont pas, et le refus dit seulement « pas un nombre »
+    (audit du 28/11/2026, PG-19)."""
+    if auto:
+        x = C.lire_auto(v)
+    elif v is None or (isinstance(v, str) and not v.strip()):
+        x = None
+    else:
+        x = C.lire_nombre(v)
+        if x is None:
+            t = str(v).strip()
+            raise ValueError(f"« {t if len(t) <= 40 else t[:39] + '…'} » n'est pas un nombre")
     if x is None:
         if vide_ok:
             return None
@@ -212,10 +224,12 @@ def _ecrire_grue(base: Optional[Dict], s: Dict, ch: List[str], valeur) -> Option
         return None
     if k == "butees":
         x = _nombre(valeur, 0, 100)
+        if x is not None and x != int(x):
+            raise ValueError("un nombre entier de butées")     # (2,7 devenait 2 sans le dire ; PG-19)
         s[k] = int(x) if x is not None else None
         return None
     if k == "heures_jour":
-        x = _nombre(valeur, 0, 24)
+        x = _nombre(valeur, 0, 24, auto=True)
         s[k] = 8 if x is None else x
         return None
     if k == "periode" and len(ch) == 2:
@@ -226,8 +240,15 @@ def _ecrire_grue(base: Optional[Dict], s: Dict, ch: List[str], valeur) -> Option
             p["mode"] = valeur
         elif ch[1] in ("debut", "fin"):
             p[ch[1]] = _date_iso(valeur)
-            if p.get("debut") and p.get("fin") and p["fin"] <= p["debut"]:
-                return "La date de fin est avant la date de début"
+            if p.get("debut") and p.get("fin"):
+                # (une grue mobile louée à la journée compte la date de fin : début = fin est un jour de location)
+                ma = bool(base) and B.logique(base, s.get("cas")) == "MA"
+                if p["fin"] < p["debut"] or (p["fin"] == p["debut"] and not ma):
+                    t = "la date de fin doit être après la date de début" if not ma else "la date de fin ne peut pas être avant la date de début"
+                    if ch[1] == "fin":
+                        raise ValueError(t)     # la fin est refusée, la note garde celle d'avant (PG-02)
+                    # un début tapé après la fin (une période qu'on décale) est gardé : le calcul dit « période à saisir »
+                    return t[0].upper() + t[1:] + " : la période est à saisir"
         elif ch[1] in ("mois", "jours"):
             p[ch[1]] = _nombre(valeur, 0, 3650)
         else:
@@ -258,7 +279,7 @@ def _ecrire_grue(base: Optional[Dict], s: Dict, ch: List[str], valeur) -> Option
     if k == "electricite" and len(ch) == 2:
         el = s.setdefault("electricite", {})
         if ch[1] == "prix_kwh":
-            el["prix_kwh"] = _nombre(valeur, 0, 10)
+            el["prix_kwh"] = _nombre(valeur, 0, 10, auto=True)
         elif ch[1] == "inf_32a":
             el["inf_32a"] = _bool(valeur)
         else:
@@ -266,6 +287,8 @@ def _ecrire_grue(base: Optional[Dict], s: Dict, ch: List[str], valeur) -> Option
         return None
     if k == "telescopage" and len(ch) == 2 and ch[1] in ("nombre", "jours"):
         x = _nombre(valeur, 0, 100)
+        if ch[1] == "nombre" and x is not None and x != int(x):
+            raise ValueError("un nombre entier de télescopages")     # (2,9 devenait 2, un forfait de moins ; PG-19)
         s.setdefault("telescopage", {})[ch[1]] = 0 if x is None else (int(x) if ch[1] == "nombre" else x)
         return None
     if k == "operateur":
@@ -277,7 +300,7 @@ def _ecrire_grue(base: Optional[Dict], s: Dict, ch: List[str], valeur) -> Option
             ma[ch[1]] = _bool(valeur)
         elif ch[1] == "heures_personnel" and len(ch) == 3:
             hp = ma.setdefault("heures_personnel", {})
-            x = _nombre(valeur, 0, 24)
+            x = _nombre(valeur, 0, 24, auto=True)
             if x is None:
                 hp.pop(_code(ch[2]), None)
             else:
@@ -295,7 +318,7 @@ def _ecrire_grue(base: Optional[Dict], s: Dict, ch: List[str], valeur) -> Option
             s.setdefault("choix", {})[_code(ch[1])] = v
         return None
     if k == "quantites" and len(ch) == 2:
-        x = _nombre(valeur, 0, 1e6)
+        x = _nombre(valeur, 0, 1e6, auto=True)
         if x is None:
             s.setdefault("quantites", {}).pop(_code(ch[1]), None)
         else:
@@ -308,7 +331,7 @@ def _ecrire_grue(base: Optional[Dict], s: Dict, ch: List[str], valeur) -> Option
             fs.pop(code, None)
             return "Prix de la base repris"
         if ch[2] == "prix":
-            x = _nombre(valeur, 0, 1e8)
+            x = _nombre(valeur, 0, 1e8, auto=True)       # (vide : le prix de la base)
             if x is None:
                 fs.pop(code, None)
                 return None
@@ -489,8 +512,12 @@ def _presentation(base: Optional[Dict]) -> str:
     from . import prix_grues_textes as TX
     from grues.prix import ecussons as EC_
     pres = "".join(f'<p><b>{C.esc(t)}</b> {C.esc(x)}</p>' for t, x in TX.PRESENTATION)
-    blocs = "".join(f'<div class="pg-cqc"><b>{C.esc(TX.NOMS[lg])}</b><ul>{"".join(f"<li>{C.esc(l)}</li>" for l in TX.ce_qui_est_calcule(lg))}</ul></div>'
-                    for lg in ("T", "R", "MS", "MA"))
+    reg = B.reglages(base or {})       # (les jours par mois et les heures normales des réglages : PG-13)
+
+    def encadre(lg):
+        li = "".join(f"<li>{C.esc(l)}</li>" for l in TX.ce_qui_est_calcule(lg, None, reg.get("jours_par_mois"), reg.get("heures_normales")))
+        return f'<div class="pg-cqc"><b>{C.esc(TX.NOMS[lg])}</b><ul>{li}</ul></div>'
+    blocs = "".join(encadre(lg) for lg in ("T", "R", "MS", "MA"))
     leg = "".join(PC.ecusson(k) for k in (EC_.A_JOUR, EC_.A_VERIFIER, EC_.PAS_A_JOUR, EC_.MANQUANT, EC_.CORRIGE, EC_.DEMANDE))
     cyc = "".join(f'<div class="pg-cycle"><b>{C.esc(n)}</b>{" → ".join(C.esc(e) for e in etapes)}</div>' for n, etapes in TX.CYCLES)
     return (f'<div class="flyout calcul pg-fl" id="ck-pg-aide"><div class="fl-h"><div><b>Prix des grues</b><span>Présentation de l\'outil</span></div>'
@@ -499,11 +526,18 @@ def _presentation(base: Optional[Dict]) -> str:
             f'<div class="pg-sous">Les deux cycles</div>{cyc}<div class="pg-sous">Ce qui est calculé</div><div class="pg-cqcs">{blocs}</div></div></div>')
 
 
+def _texte_dim(t: str) -> str:
+    """Un texte pour la « dimension » d'une ligne de la liste des grues : l'établi l'insère TEL QUEL (c'est du HTML) et en
+    tire l'infobulle, qu'il échappe à son tour. « & » et « < » s'échappent ; « > », permis dans un texte HTML, reste tel
+    quel — échappé ici, l'infobulle montrait « (&gt; 39m HSC) » (audit du 28/11/2026, PG-18)."""
+    return str(t).replace("&", "&amp;").replace("<", "&lt;")
+
+
 def _noms(etat: Dict, base: Optional[Dict]) -> List:
     out = []
     for g in etat["grues"]:
         gr = B.grue(base, g.get("grue")) if base and g.get("grue") else None
-        out.append((g.get("repere") or "GT", f"· {C.esc(PG._court(gr.get('modele')))}" if gr else "· à choisir", False))
+        out.append((g.get("repere") or "GT", f"· {_texte_dim(PG._court(gr.get('modele')))}" if gr else "· à choisir", False))
     return out
 
 

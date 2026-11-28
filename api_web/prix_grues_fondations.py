@@ -143,8 +143,11 @@ def bande(k: Dict) -> str:
             f'<div class="pg-bande-t"><span>min {C.esc(PC.euros(lo))}</span><span>max {C.esc(PC.euros(hi))}</span></div></div>')
 
 
-def _carte(r: Dict, cote: str, auj: dt.date) -> str:
+def _carte(r: Dict, cote: str, auj: dt.date, chantier: Optional[Dict] = None) -> str:
+    """La carte d'un retour ; ``chantier`` : sa ligne dans la case (``fondations.case`` → chantiers), qui porte le coût
+    ACTUALISÉ — celui que la moyenne, le minimum et le maximum comptent (audit du 28/11/2026, PG-08)."""
     st = r["statut"]
+    cout = PC.euros(r[cote]) + (f" · actualisé {PC.euros(chantier['cout_actualise'])}" if chantier and chantier.get("actualise") else "")
     cls = {F.VALIDE: "v", F.A_VERIFIER: "a", F.ECARTE: "e"}.get(st, "")
     boutons = ""
     if st != F.VALIDE:
@@ -160,7 +163,7 @@ def _carte(r: Dict, cote: str, auj: dt.date) -> str:
              f'placeholder="motif (écarter)" aria-label="Motif">')
     return (f'<div class="pg-carte {cls}"><div class="pg-carte-h"><b>{C.esc(r["chantier"] or r["id"])}</b>'
             f'<span class="pg-st {cls}">{C.esc(F.LIBELLES_STATUT.get(st, st))}</span></div>'
-            + _kv("Année", C.esc(r["annee"] or "inconnue")) + _kv("Coût", C.esc(PC.euros(r[cote])))
+            + _kv("Année", C.esc(r["annee"] or "inconnue")) + _kv("Coût", C.esc(cout))
             + (_kv("Repère", C.esc(r["repere"])) if r.get("repere") else "")
             + (_kv("Main-d'œuvre", "non chiffrée") if r.get("mo_non_chiffree") else "")
             + _kv("Origine", C.esc("ancien retour" if r["origine"] == "historique" else "retour du chantier"))
@@ -172,8 +175,10 @@ def droite(base: Dict, vf: Dict, auj: dt.date) -> str:
     if not vf.get("case"):
         valides = sum(1 for r in tous if r["statut"] == F.VALIDE)
         att = [r for r in tous if r["statut"] == F.A_VERIFIER]
+        # (« Demandes en cours » et « À relancer » étaient écrits « 0 » en dur : la demande au chantier n'existe pas encore,
+        #  § 7.1 — un compteur qui ne compte rien trompe ; PG-09)
         corps = (_kv("Retours validés", str(valides)) + _kv("Retours à vérifier", str(len(att)))
-                 + _kv("Demandes en cours", "0") + _kv("À relancer", "0"))
+                 + _kv("Demandes au chantier", "bientôt"))
         liste = "".join(f'<li><button type="button" class="pg-lien" data-agir="1" data-chemin="vf/case" '
                         f'data-valeur="{C.esc((r["grue"] or "") + "|" + (r["type"] or ""))}">{C.esc(r["grue"])} · '
                         f'{C.esc(TYPES_COURTS.get(r["type"], r["type"] or ""))}</button> <small>{C.esc(r["chantier"] or r["id"])}</small></li>'
@@ -207,7 +212,8 @@ def droite(base: Dict, vf: Dict, auj: dt.date) -> str:
               f'<div class="pg-ec-l">{PC.ecusson(k["ecusson"])}<span>{C.esc(k["source"] or "aucun prix")}'
               f'{" · actualisé" if k["actualise"] else ""}{" · année inconnue" if k["annee_inconnue"] else ""}</span></div>'
               f'{bande(k)}{stats}{tab}{correction}</div>')
-    cartes = "".join(_carte(r, cote, auj) for r in lies) or '<p class="pg-info">Aucun retour de chantier pour cette case.</p>'
+    par_id = {c["id"]: c for c in k["chantiers"]}
+    cartes = "".join(_carte(r, cote, auj, par_id.get(r["id"])) for r in lies) or '<p class="pg-info">Aucun retour de chantier pour cette case.</p>'
     fermer = (f'<button type="button" class="btn sm ghost" data-agir="1" data-chemin="vf/case" data-valeur="">{C.icon("x")}Fermer</button>')
     return f'<div class="pbody"><div class="pg-res">{entete}<div class="pg-sous">Chantiers</div>{cartes}<div class="pg-fl-a">{fermer}</div></div></div>'
 
