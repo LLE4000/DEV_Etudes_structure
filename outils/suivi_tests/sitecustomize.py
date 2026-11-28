@@ -6,7 +6,9 @@
 Ce qu'il note, puis écrit en UNE ligne JSON à la fin du processus (les fils Python héritent de l'environnement et
 écrivent la leur) :
 - les MODULES du dépôt chargés (``sys.modules`` à la sortie : imports directs, différés, par chaîne) ;
-- les FICHIERS du dépôt ouverts en lecture (événement d'audit ``open`` : json, html, svg, zip, gels, docs…) ;
+- les FICHIERS du dépôt ouverts en lecture (événement d'audit ``open`` : json, html, svg, zip, gels, docs…) ; un .pyc lu
+  est noté par sa SOURCE — c'est ainsi qu'un fichier chargé par son chemin (``spec_from_file_location``, hors de
+  ``sys.modules``) entre au témoin même quand Python ne relit que son .pyc ;
 - les DOSSIERS du dépôt listés (``os.listdir``, ``os.scandir`` — donc ``glob``, ``os.walk``, ``pathlib``) : un
   fichier ajouté ou retiré y change la liste ;
 - les SOUS-PROCESSUS lancés (``subprocess.Popen``) : le lanceur vérifie qu'un fils Python a bien écrit sa ligne ; un
@@ -109,15 +111,21 @@ if _FICHIER and _RACINE:
             return None
         return rel.replace(os.sep, "/")
 
-    def _source(rel):
-        """Un .pyc compilé → son .py (c'est la source qui change)."""
-        if rel.endswith(".pyc") and "__pycache__" in rel:
-            try:
-                import importlib.util
-                return _relatif(importlib.util.source_from_cache(os.path.join(_RACINE, rel)), _RACINE)
-            except Exception:
-                return None
-        return rel
+    def _source(chemin, cwd):
+        """Un .pyc compilé → le chemin de son .py (c'est la source qui change) ; tout autre chemin, tel quel.
+
+        La traduction se fait AVANT ``_relatif``, qui écarte tout ce qui passe par ``__pycache__`` : faite après, elle
+        n'était jamais atteinte. Un fichier chargé par son chemin (``importlib.util.spec_from_file_location``) ne reste
+        pas dans ``sys.modules`` ; quand son .pyc est à jour, Python ne lit QUE le .pyc — sans cette traduction, la
+        source manquait au témoin, et la modifier ne rejouait pas la suite (audit du 28/11/2026 : le gel des calculs,
+        ``tests/reference_refonte/cas.py``, et quatre autres suites)."""
+        if not chemin.endswith(".pyc") or "__pycache__" not in chemin:
+            return chemin
+        try:
+            import importlib.util
+            return importlib.util.source_from_cache(chemin if os.path.isabs(chemin) else os.path.join(cwd, chemin))
+        except Exception:
+            return None
 
     def _ecrire():
         try:
@@ -131,11 +139,10 @@ if _FICHIER and _RACINE:
                     if r and r != ".":
                         fichiers.add(r)
             for c in _lectures:
-                r = _relatif(c, cwd)
+                s = _source(c, cwd)
+                r = _relatif(s, cwd) if s else None
                 if r and r != ".":
-                    r = _source(r)
-                    if r:
-                        fichiers.add(r)
+                    fichiers.add(r)
             dossiers = set()
             for c in _dossiers:
                 r = _relatif(c, cwd)

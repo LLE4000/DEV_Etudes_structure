@@ -13,7 +13,12 @@ sur un petit dépôt fabriqué dans un dossier temporaire :
 5. « --tout » rejoue tout ; « -j 1 » rend le même total ;
 6. mutations : sans l'événement « open » dans le suivi, le changement d'un fichier lu passe inaperçu (le contrôle 3
    rougit) ; sans l'appariement des fils Python, la suite au fils « -I » serait crue suivie ; sans « os.listdir »,
-   le fichier ajouté passe inaperçu.
+   le fichier ajouté passe inaperçu ;
+7. ``pdftotext`` suivi (un outil pur) ;
+8. un fichier chargé PAR SON CHEMIN (``spec_from_file_location``, hors de ``sys.modules``) dont le .pyc est à jour :
+   Python ne lit que le .pyc, et le témoin doit pourtant nommer la SOURCE — la modifier rejoue la suite ; mutation :
+   la traduction du .pyc faite après le filtre de ``__pycache__`` (le suivi d'avant le 28/11/2026), la source manque
+   et sa modification passe inaperçue.
 
     python3 tests/test_lancer_tests.py
 """
@@ -293,6 +298,79 @@ if shutil.which("pdftotext"):
              sans_outils_purs)
 else:
     print("     (pdftotext absent : le suivi de pdftotext n'est pas rejoué sur cette machine)")
+
+# ------------------------------------------------------------------ 8. un fichier chargé par son CHEMIN (28/11/2026)
+# Des suites du dépôt chargent un fichier par son chemin (importlib.util.spec_from_file_location : le gel des calculs,
+# tests/reference_refonte/cas.py ; outils/taille_du_code.py ; outils/parcours_parallele.py ; modules/choix_profile.py…) :
+# le module ne reste pas dans sys.modules, et quand son .pyc est à jour Python ne lit QUE le .pyc. Le suivi doit alors
+# noter la SOURCE (audit du 28/11/2026 : cinq témoins sur six l'omettaient).
+SUITE_I = """import importlib.util, os
+racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+spec = importlib.util.spec_from_file_location("cible", os.path.join(racine, "outil", "cible.py"))
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+print(f"RÉSULTAT : {m.Z} OK, 0 échec(s)")
+"""
+
+
+def depot_chemin(dossier, suivi=SUIVI):
+    """Un dépôt d'une suite : test_i charge outil/cible.py par son chemin, dont le .pyc est compilé d'avance (hors du
+    suivi), à jour (horodatage) : la suite ne lira que lui."""
+    import py_compile
+    fabriquer(dossier, suivi)
+    for f in os.listdir(os.path.join(dossier, "tests")):
+        os.remove(os.path.join(dossier, "tests", f))
+    os.makedirs(os.path.join(dossier, "outil"), exist_ok=True)
+    ecrire(dossier, "outil/cible.py", "Z = 1\n")
+    source = os.path.join(dossier, "outil", "cible.py")
+    py_compile.compile(source, cfile=importlib.util.cache_from_source(source), doraise=True,
+                       invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+    ecrire(dossier, "tests/test_i.py", SUITE_I)
+
+
+def modifier_cible(dossier):
+    # (une autre taille : le .pyc se fie à la taille et à l'horodatage, il ne resservira pas l'ancien code)
+    ecrire(dossier, "outil/cible.py", "Z = 2  # modifié\n")
+
+
+d8 = tempfile.mkdtemp(prefix="lanceur_chemin_")
+depot_chemin(d8)
+code, etats, fin, sortie = lancer(d8)
+ti = temoin(d8, "test_i.py")
+chk("8. une suite qui charge un fichier par son chemin, .pyc à jour : verte, suivie, et son témoin nomme la SOURCE "
+    "(outil/cible.py)", code == 0 and ti is not None and ti["suivie"] is True and "outil/cible.py" in ti["fichiers"],
+    ti and (ti["suivie"], ti["fichiers"]))
+chk("8. le .pyc n'est pas une dépendance (le cache n'est que du bruit)", ti is not None and not any("__pycache__" in f for f in ti["fichiers"]),
+    ti and ti["fichiers"])
+modifier_cible(d8)
+code, etats, fin, sortie = lancer(d8, "--pourquoi")
+chk("8. la source modifiée → la suite est rejouée (2 OK), et la raison nomme le fichier",
+    etats.get("test_i.py") == "VERT" and re.search(r"VERT\s+tests/test_i\.py\s+2 OK", sortie) is not None
+    and "outil/cible.py a changé" in sortie, (etats, sortie[-300:]))
+shutil.rmtree(d8, ignore_errors=True)
+
+
+def chemin_sans_traduction(depot, lanceur):
+    for f in os.listdir(os.path.join(depot, "tests")):
+        os.remove(os.path.join(depot, "tests", f))
+    shutil.rmtree(os.path.join(depot, "outil"), ignore_errors=True)
+    os.makedirs(os.path.join(depot, "outil"))
+    ecrire(depot, "outil/cible.py", "Z = 1\n")
+    import py_compile
+    source = os.path.join(depot, "outil", "cible.py")
+    py_compile.compile(source, cfile=importlib.util.cache_from_source(source), doraise=True,
+                       invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+    ecrire(depot, "tests/test_i.py", SUITE_I)
+    lancer(depot, lanceur=lanceur)
+    modifier_cible(depot)
+    return lancer(depot, lanceur=lanceur)[1].get("test_i.py") == "INCHANGÉ"   # à tort : le contrôle 8 le verrait
+
+
+mut5 = suivi_src.replace("                s = _source(c, cwd)\n                r = _relatif(s, cwd) if s else None\n",
+                         "                r = _relatif(c, cwd)\n                r = _source(r, cwd) if r else None\n")
+chk("8. mutation 5 préparée (la traduction du .pyc remise après le filtre de __pycache__)", mut5 != suivi_src)
+mutation("8. la traduction après le filtre : la source d'un fichier chargé par son chemin manque au témoin, sa "
+         "modification passe inaperçue", mut5, lanceur_src, chemin_sans_traduction)
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

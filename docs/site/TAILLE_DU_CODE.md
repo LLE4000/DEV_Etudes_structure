@@ -13,7 +13,10 @@ c'est optimisé. » L'unification commence par la poutre, les dalles et les pré
 commentaires » compte toutes les lignes. Le *site* est ce que la page charge : le Python du moteur embarqué (la liste
 que la construction écrit, `site/web/moteur/manifeste.json`), les générateurs de la note PDF, le JavaScript et les
 feuilles de style, la construction des pages. Chaque fichier du site tombe dans UN groupe ; un fichier sans règle fait
-échouer le comptage. Hors du site, à part : l'ancien logiciel Streamlit et les tests.
+échouer le comptage. Hors du site, à part : l'ancien logiciel Streamlit et les tests. *Depuis le 28/11/2026 (règle de
+compte 2, dernière section) : la note PDF entière est du site (`note.zip`) ; hors du site, le code que SEUL Streamlit
+charge, celui que seuls des tests chargent, les outils et les tests, chaque fichier de code dans un groupe ;
+`--comparer` compare à la première mesure de la même règle.*
 
 ## Mesure du 13/11/2026 — avant l'unification (commit c020cee)
 
@@ -300,3 +303,74 @@ référence du module. L'écart se lit depuis la mesure de départ.
 | **Total du site** | **93 933** | **129 019** | **426** | **+8 400** |
 | Ancien logiciel Streamlit (hors site) | 24 399 | 33 372 | 75 | +481 |
 | Tests (hors site) | 74 536 | 91 059 | 161 | +7 973 |
+
+## Mesure du 28/11/2026 — audit : le compteur corrigé (règle de compte 2, commit c63eb33)
+
+**La règle de compte change ; le code, presque pas.** L'audit du 28/11/2026 a trouvé trois défauts du compteur, corrigés
+dans `outils/taille_du_code.py` :
+
+1. **Les générateurs des notes n'étaient pas comptés dans le site.** Le compteur prenait le paquet du moteur, `ndc_pdf/`
+   et `modules/export_pdf*.py`, mais pas le reste du paquet de la note (`site/web/moteur/note.zip`). 19 de ses fichiers
+   (5 813 lignes de code : `acier/**/note.py`, les méthodes des cornières et du garde-corps, le rapport d'un projet
+   d'assemblages, `modules/treillis.py`) tombaient dans « Ancien logiciel Streamlit », et 2 (588 lignes :
+   `plancher/charges/note.py`, `peintre.py`) n'étaient comptés nulle part. Le compteur lit désormais la liste de
+   `note.zip` ; `modules/treillis.py` va aux dalles, `acier/rapport_projet.py` aux assemblages.
+2. **« Streamlit » mêlait les écrans et du code mort.** La ligne « Streamlit » ne compte plus que le code que LUI SEUL
+   charge (64 fichiers, 19 423 lignes). L'ancien moteur du choix de profilé (`acier/choix_profil`, 4 fichiers) et l'aide de
+   parité des doubles cornières (`parite.py`), que seuls des tests chargent, ont leur ligne (564 lignes).
+   `tests/test_taille_du_code.py` vérifie sur l'arbre des imports qu'aucun fichier du site n'importe un fichier rangé
+   « Streamlit », et qu'aucun fichier hors des tests n'importe un fichier rangé « seuls des tests ».
+3. **Les outils n'étaient comptés nulle part.** Le lanceur des tests, `outils/`, `tools/`, les maquettes, les scripts des
+   docs ont leur ligne (98 fichiers, 15 060 lignes). Le code déposé des bibliothèques tierces (`site/web/vendor/`) n'est
+   pas le nôtre : il n'est pas compté. Chaque fichier de code suivi tombe désormais dans UN groupe, et un fichier sans
+   règle fait échouer le comptage, hors du site comme dans le site. Le test vérifie que la somme de tous les groupes est
+   égale au compte de tous les fichiers de code du dépôt : rien n'est oublié, rien n'est compté deux fois.
+
+**La preuve que seule la règle change** (même arbre, juste avant le retrait du code mort ci-dessous) : l'ancienne règle
+donnait site 109 098 + Streamlit 25 800 = 134 898 lignes ; la nouvelle donne site 115 499 + Streamlit seul 19 423 +
+seuls des tests 564 = 135 486. L'écart, +588, ce sont exactement les deux fichiers comptés nulle part jusqu'ici. Le
+site gagne +6 401 lignes, uniquement par les générateurs des notes rangés chez eux : assemblages +3 079 (12 fichiers),
+cornières +1 198 (3), garde-corps +969 (2), charges sur plancher +588 (2), soudures +528 (1), dalles +39 (1).
+
+**Dans le même commit, le code mort hors du calcul est retiré** (−21 lignes du site, aucun résultat ni écran changé) :
+`site/web/css/modules/predalle.css` (13 lignes, qu'aucune page ne charge depuis le retrait de l'écran Prédalles, lot 2a),
+`construire.fichiers_du_moteur` (2 lignes) et `ndc_pdf/data.all_verdicts` (6 lignes), qu'aucune occurrence n'appelait.
+Le reste du code mort relevé par l'audit est dans des fichiers de calcul ou dans `modules/` : il part avec le lot de
+chaque module, ou avec la migration (`MIGRATION_STREAMLIT.md`).
+
+**`--comparer` compare à la première mesure de la MÊME règle** (champ `regle` des mesures ; une mesure qui n'en porte pas
+est de la règle 1). Comparer cette mesure à celle du 13/11/2026 montrerait un faux grossissement du site de 6 401 lignes.
+Les mesures d'avant restent telles quelles.
+
+| Module | Lignes de code | Avec commentaires | Fichiers |
+|---|---:|---:|---:|
+| Poutres béton armé | 3 753 | 5 453 | 13 |
+| Dalles et prédalles | 4 870 | 7 494 | 21 |
+| Charges sur plancher | 5 307 | 7 003 | 22 |
+| Fondations de grues | 5 307 | 6 991 | 19 |
+| Taux d'armature | 2 263 | 3 178 | 9 |
+| Enrobage | 1 076 | 1 528 | 7 |
+| Maturité du béton | 3 006 | 4 213 | 10 |
+| Tableau des armatures | 901 | 1 280 | 6 |
+| Données béton | 1 150 | 1 616 | 10 |
+| Choix de profilé | 9 989 | 14 497 | 35 |
+| Catalogue des profilés | 2 165 | 3 040 | 8 |
+| Cornières | 4 113 | 5 829 | 11 |
+| Flambement | 1 336 | 1 863 | 8 |
+| Assemblages métalliques | 22 388 | 31 501 | 103 |
+| Soudures | 4 434 | 5 798 | 14 |
+| Garde-corps | 4 118 | 5 397 | 13 |
+| Poutres bois | 2 263 | 3 374 | 11 |
+| Rigidité du sol | 3 291 | 4 481 | 8 |
+| Générateur SAF | 6 319 | 8 608 | 27 |
+| Prix des grues | 5 527 | 6 802 | 22 |
+| Bibliothèques (béton, acier, autres) | 5 808 | 7 568 | 27 |
+| Code commun (écran, note PDF, construction) | 16 094 | 22 096 | 74 |
+| **Total du site** | **115 478** | **159 610** | **478** |
+| Ancien logiciel Streamlit, le code que lui seul charge (hors site) | 19 423 | 26 651 | 64 |
+| Code que seuls des tests chargent : ancien moteur du choix de profilé, aide de parité (hors site) | 564 | 842 | 5 |
+| Outils, maquettes et scripts des docs (hors site) | 15 060 | 18 589 | 98 |
+| Tests (hors site) | 94 084 | 115 612 | 186 |
+
+La migration hors de Streamlit fera tomber à zéro les deux lignes « Streamlit seul » et « seuls des tests » : c'est la
+mesure du retrait (`MIGRATION_STREAMLIT.md` § 7).

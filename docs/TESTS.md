@@ -28,7 +28,13 @@ Pendant qu'une suite tourne, `outils/suivi_tests/sitecustomize.py` (posé sur `P
 sans les variables `STAB_SUIVI` et `STAB_SUIVI_RACINE`) note ce qu'elle lit dans le dépôt :
 
 - les MODULES chargés (`sys.modules` à la fin : imports directs, différés, par chaîne) ;
-- les FICHIERS ouverts en lecture (événement d'audit `open` : json, html, svg, zip, gels, docs…) ;
+- les FICHIERS ouverts en lecture (événement d'audit `open` : json, html, svg, zip, gels, docs…) ; un `.pyc` lu est
+  noté par sa SOURCE. *Corrigé le 28/11/2026 (audit) : la traduction du `.pyc` venait après le filtre qui écarte
+  `__pycache__`, elle n'était jamais atteinte. Un fichier chargé par son chemin (`spec_from_file_location`, hors de
+  `sys.modules`) dont le `.pyc` était à jour manquait donc au témoin : cinq suites sur six — le gel des calculs
+  (`tests/reference_refonte/cas.py`), `test_reference_garde`, `test_taille_du_code`, `test_parcours_parallele`,
+  `test_api_web_flambement` (`modules/choix_profile.py`). Modifier ces fichiers ne rejouait pas leur suite.* Les
+  témoins écrits avant la correction gardent le trou jusqu'au prochain passage de leur suite : un `--tout` le referme ;
 - les DOSSIERS listés par la suite (`os.listdir`, `os.scandir`, donc `glob`, `os.walk`, `pathlib`) — un fichier
   ajouté ou retiré y change la liste ; les listages que le mécanisme d'import fait pour lui-même ne comptent pas
   (ajouter un test ne rejoue pas toutes les suites) ;
@@ -71,7 +77,9 @@ inchangé, ce qu'un fichier de données, un dossier listé, un module ou un nouv
 devient vert et l'inverse, `--tout`, `-j 1`, le filtre — et trois MUTATIONS (sans `open`, sans l'appariement des fils
 Python, sans `os.listdir`, le suivi laisserait passer un changement) ; depuis le 14/11/2026, le suivi de `pdftotext` (une
 suite qui le lance sur l'entrée standard est suivie, un PDF du dépôt nommé est une dépendance, une autre version rejoue)
-et sa mutation (sans les outils purs, la suite redevient « non suivie »).
+et sa mutation (sans les outils purs, la suite redevient « non suivie ») ; depuis le 28/11/2026, un fichier chargé par
+son chemin dont le `.pyc` est à jour (le témoin nomme sa source, la modifier rejoue la suite) et sa mutation (la
+traduction remise après le filtre de `__pycache__` : la modification passe inaperçue).
 
 ## Le parcours du navigateur EN MORCEAUX : `outils/parcours_parallele.py` (14/11/2026)
 

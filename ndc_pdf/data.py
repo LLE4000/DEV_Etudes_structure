@@ -859,11 +859,3 @@ SECTION_A = dict(
 )
 
 SECTIONS = [SECTION_A]
-
-
-def all_verdicts():
-    out = []
-    for v in VERIFS:
-        for k in v["verdicts"]:
-            out.append((v, k))
-    return out
