@@ -100,14 +100,22 @@ def raidisseur_tenu(libres: Sequence[str]) -> str:
 def _fy(b: Dict, s: Dict) -> Tuple[float, float, Optional[str]]:
     """(f_y de calcul de la barre, f_y de son âme selon t_w, d'où vient la première) — la table unique, lue par
     ec3_section.lire ; Refus si la nuance ou l'épaisseur en sortent."""
-    d = ES.lire({"section": s, "nuance": b["nuance"], "parametres": b["parametres"]})
+    d = ES.lire({"section": s, "nuance": b["nuance"], "norme_produit": b.get("norme_produit"), "parametres": b["parametres"]})
     return d["fy"], d["fy_parois"]["ame"], d["fy_source"]
 
 
 def _fy_semelle(b: Dict, s: Dict) -> float:
     """f_y,f — la f_y des semelles selon t_f (table unique) : celle du voilement induit par la semelle (§ 8)."""
-    d = ES.lire({"section": s, "nuance": b["nuance"], "parametres": b["parametres"]})
+    d = ES.lire({"section": s, "nuance": b["nuance"], "norme_produit": b.get("norme_produit"), "parametres": b["parametres"]})
     return d["fy_parois"].get("semelle", d["fy"])
+
+
+def _fy_semelles(b: Dict, s: Dict) -> Dict[str, float]:
+    """La f_y de CHAQUE semelle selon son épaisseur (table unique) — {"haut", "bas"} : celle de la semelle comprimée,
+    dont la largeur efficace entre dans le § 7.1 (audit du 28/11/2026, BSF-02)."""
+    d = ES.lire({"section": s, "nuance": b["nuance"], "norme_produit": b.get("norme_produit"), "parametres": b["parametres"]})
+    f = d["fy_parois"]
+    return {k: f.get("semelle_" + k, f.get("semelle", d["fy"])) for k in ("haut", "bas")}
 
 
 def refusee(message: str, statut: str = RE.NON_COUVERT) -> Dict:
@@ -160,7 +168,9 @@ def efforts(b: Dict, s: Dict) -> Dict:
     e = b["efforts"]["elu"]
     J = RE.Journal(METHODE, NORME)
     hyp, _, sm = _communes(b, s, fy, P, fyw, src, _fy_semelle(b, s))
-    AM.cisaillement(J, s, fy, P, abs(e["Vz"]) * 1e3, abs(e["My"]) * 1e6, e["N"] * 1e3, fy_ame=fyw)
+    cote = "bas" if e["My"] < 0 else "haut"              # (la semelle que M_y comprime, AVANT la valeur absolue : BSF-02)
+    AM.cisaillement(J, s, fy, P, abs(e["Vz"]) * 1e3, abs(e["My"]) * 1e6, e["N"] * 1e3, fy_ame=fyw, semelle_comprimee=cote,
+                    fy_semelle=_fy_semelles(b, s)[cote] if s.get("forme") == "I" else None)
     AM.cisaillement(J, s, fy, P, abs(e["Vy"]) * 1e3, abs(e["Mz"]) * 1e6, e["N"] * 1e3, direction="y", fy_ame=fyw)
     if sm is not None and not sm["ok"]:
         AM.ecrire_semelle(J, s, fy, P, sm)
@@ -479,6 +489,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
         return refusee(str(e), CO.statut_refus(e))
 
     # ---- le voilement par cisaillement, dans chaque section à vérifier
+    fys = _fy_semelles(b, s) if (el is not None and el["elancee"] and s.get("forme") == "I") else {}
     if el is not None and el["elancee"]:
         for C in combs:
             for x in ST.sections(b, C, pts):
@@ -486,7 +497,9 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
                     if abs(V) < EPS:
                         continue
                     J = RE.Journal(METHODE, NORME)
-                    AM.cisaillement(J, s, fy, P, abs(V) * 1e3, abs(M) * 1e6, N * 1e3, fy_ame=fyw)
+                    cote = "bas" if M < 0 else "haut"   # (la semelle que M comprime, AVANT la valeur absolue : BSF-02)
+                    AM.cisaillement(J, s, fy, P, abs(V) * 1e3, abs(M) * 1e6, N * 1e3, fy_ame=fyw, semelle_comprimee=cote,
+                                    fy_semelle=fys.get(cote))
                     env.verser(J.rendre(), {"combinaison": C.nom, "x": x})
     if sm is not None and not sm["ok"]:
         J = RE.Journal(METHODE, NORME)
@@ -557,7 +570,8 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
         """(classe, A, W, leurs noms) sous (N kN, M kN·m signé) : A et W_el ; A_eff et W_eff en classe 4."""
         cle = (round(N, 9), round(M, 9))
         if cle not in classes:
-            g = ES.verifier({"section": s, "nuance": b["nuance"], "NEd": N * 1e3, "MyEd": M * 1e6, "parametres": b["parametres"],
+            g = ES.verifier({"section": s, "nuance": b["nuance"], "norme_produit": b.get("norme_produit"),
+                             "NEd": N * 1e3, "MyEd": M * 1e6, "parametres": b["parametres"],
                              "voilement": False})["grandeurs"]
             cl, ef = g.get("classe"), g.get("efficace")
             if cl == 4 and ef is not None:
@@ -716,7 +730,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
             cis = {"V": cisaillement_panneaux(L["x"], bords, combs, el["hw"] / 1e3) * 1e3, "fyw": fy, "lambda_w": lw}
             Nst = RA.effort_cisaillement(cis["V"], el["hw"], el["tw"], fy, lw, P["gamma_M1"])
         etude["raidisseur"] = RA.dimensionner(s, fy, P, etude["pire"]["F"] * 1e3, (g, d), appui_rigide=rigide, nuance=b["nuance"], fy_ame=fyw,
-                                              Nst=Nst)
+                                              Nst=Nst, norme_produit=b.get("norme_produit"))
         if etude["raidisseur"] is not None:
             etude["raidisseur"]["cisaillement"] = cis
 
@@ -790,7 +804,8 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
     for L in par_ame:
         Rs = [(abs(sum(f * sol.appuis[L["appui"]]["R"] for f, sol in zip(C.facteurs, sols) if f)), C) for C in combs]
         F, C_F = max(Rs, key=lambda t: t[0])
-        p = RA.dimensionner(s, fy, P, F * 1e3, L["dispo"], appui_rigide=True, nuance=b["nuance"], fy_ame=fyw) if RA.gabarit(s) else None
+        p = RA.dimensionner(s, fy, P, F * 1e3, L["dispo"], appui_rigide=True, nuance=b["nuance"], fy_ame=fyw,
+                                norme_produit=b.get("norme_produit")) if RA.gabarit(s) else None
         J = RE.Journal(METHODE, NORME)
         if p is not None:
             RA.ecrire(J, L["base"], L["nom"], s, fy, P, p, pourquoi=[RAISON_APPUI_ELANCEE])

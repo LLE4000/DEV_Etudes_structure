@@ -105,6 +105,9 @@ ORIGINES = {"portee": "la portée", "troncon": "le plus long tronçon entre sect
             "debord": "la barre entière et son débord libre"}
 OUVRAGES = {"batiment": "bâtiment", "autre": "autre qu'un bâtiment"}
 # les titres des blocs neufs (lot C, C5)
+# la source de M_cr, selon ce que le moteur a RETENU (DÉCISION BUREAU n° 12 ; audit du 28/11/2026, BSF-02 des formules de stabilité)
+MOT_MCR_FORMULE = "M_cr : formule (E.1) de l'annexe E ANB, tronçon par tronçon (décision n° 12) ; solveur affiché."
+MOT_MCR_SOLVEUR = "M_cr : solveur du module (moments réels, hauteur des charges, maintiens)."
 TITRE_SYNTHESE = "Synthèse des deux méthodes"
 TITRE_ECARTS = "Écarts avec les classeurs du bureau"
 TITRE_DECISIONS = "Décisions du bureau appliquées"
@@ -381,7 +384,12 @@ def propres(el: Dict, k: str, x: Dict) -> List[str]:
         out.append(f"f_u = {M.n(G['fu'], 0)} N/mm² ({G.get('fu_source') or G.get('fu_ref') or ''}).".replace(" ().", "."))
     D = G.get("deversement") or {}
     if D.get("cas") == "calcule":
-        out.append("M_cr : solveur du module (moments réels, hauteur des charges, maintiens).")
+        # (audit du 28/11/2026, BSF-02 des formules de stabilité) la source de M_cr est celle que le moteur a RETENUE
+        # (DÉCISION BUREAU n° 12) — la note écrivait toujours « solveur », même quand la formule (E.1) décidait
+        if (D.get("mcr") or {}).get("retenu") == "annexe_E":
+            out.append(MOT_MCR_FORMULE)
+        elif not D.get("Mcr_donne"):
+            out.append(MOT_MCR_SOLVEUR)
         if D.get("methode") == DV.METHODE_LAMINES:
             out.append(f"k_c = {C.fr(D['kc'], 2)} : tableau 6.6." if D.get("kc_tabule") else "k_c = 1 : diagramme hors tableau 6.6.")
     ids = {v["id"] for v in x["verifications"]}

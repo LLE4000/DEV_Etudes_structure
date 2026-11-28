@@ -456,11 +456,14 @@ def controles(C_=CL, S_=ES):
     soude = i_sans_conge(1000.0, 300.0, 20.0, 6.0)
     rw = S_.verifier({"section": soude, "fy": 235.0, "VzEd": 300e3})
     rw1 = S_.verifier({"section": soude, "fy": 235.0, "VzEd": 300e3, "parametres": {"eta_soude": 1.0}})
-    c("un I SOUDÉ garde η = 1,20 (sections soudées, jusqu'au S460) : A_v,z = 1,2·960·6 = 6 912 mm² > A − 2·b·t_f + t_w·t_f = 5 880 → "
-      "V_pl,z,Rd = 937,8 kN ; seuil de voilement 72·ε/η = 60 (h_w/t_w = 160 : A-Vb) ; « eta_soude » = 1,0 : l'aire de base revient",
+    # (audit du 28/11/2026, BSF-06 — le harnais suit : il décrivait l'ancien calcul. Un I SOUDÉ prend A_v,z = η·h_w·t_w SEUL,
+    #  6.2.6(3) d), comme un PRS ; avec « eta_soude » = 1,0, 1,0·960·6 = 5 760 mm² (781,5 kN) et non plus la formule des
+    #  laminés A − 2·b·t_f + t_w·t_f = 5 880 mm² (797,8 kN, +2,1 %, non conservatif))
+    c("un I SOUDÉ garde η = 1,20 (sections soudées, jusqu'au S460) : A_v,z = 1,2·960·6 = 6 912 mm² → V_pl,z,Rd = 937,8 kN ; seuil de "
+      "voilement 72·ε/η = 60 (h_w/t_w = 160 : A-Vb) ; « eta_soude » = 1,0 : η·h_w·t_w = 5 760 mm² (6.2.6(3) d)), 781,5 kN",
       proche(limite(rw, "E-Vz"), 1.2 * 960 * 6 * 235.0 / R3 / 1e3) and "Av_z" in verif(rw, "E-Vz")["formules"] and verif(rw, "A-Vb") is not None
       and proche(next(f for f in rw["calcul"] if f["cle"] == "lim_cis")["resultat"], 60.0)
-      and proche(limite(rw1, "E-Vz"), (soude["A"] - 2 * 300 * 20 + 6 * 20) * 235.0 / R3 / 1e3), (limite(rw, "E-Vz"), limite(rw1, "E-Vz")))
+      and proche(limite(rw1, "E-Vz"), 1.0 * 960 * 6 * 235.0 / R3 / 1e3), (limite(rw, "E-Vz"), limite(rw1, "E-Vz")))
     r = v("IPE 750x147", "S355", VzEd=500e3)
     c("IPE 750x147 S355 : h_w/t_w = 54,5 ≤ 72·ε_w/η = 72·0,814/1,00 = 58,6 (ε de l'âme, 13,2 mm → 355) — l'âme n'est plus élancée "
       "(avec η = 1,20 elle l'était : 48,8) ; pas de ligne A-Vb",

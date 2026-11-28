@@ -71,7 +71,7 @@ def lire(barre: Dict) -> Dict:
     LT, uT = _nombre(t.get("L", d["axes"]["z"]["L"]), "torsion.L"), _nombre(t.get("u", d["axes"]["z"]["u"]), "torsion.u")
     if LT < 0 or uT <= 0:
         raise Refus("torsion : la longueur L doit être positive ou nulle et le coefficient u positif")
-    d["torsion"] = {"L": LT, "u": uT, "Lcr": uT * LT}
+    d["torsion"] = {"L": LT, "u": uT, "Lcr": uT * LT, "donnee": "torsion" in barre}
     flexion = barre.get("flexion") or {}
     d["flexion"] = {}
     for a in ("y", "z"):

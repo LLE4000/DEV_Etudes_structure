@@ -52,6 +52,7 @@ from typing import Dict, List, Optional
 from acier.flambement import normes as NO
 
 from . import ec3_classe as CL
+from . import prs as PR
 from . import section as SE
 from .resultat import NON_COUVERT, Journal, fr as _fr, terme as _t
 
@@ -118,13 +119,52 @@ def ame_de(s: Dict, cote: str = "haut") -> Optional[Dict]:
     return {"hw": hw, "tw": s["tw"], "tf": sm["tf"], "bf": sm["bf"]}
 
 
-def moment_semelles(s: Dict, fy: float, gM0: float) -> Dict:
+def semelle_efficace(s: Dict, fy: float, cote: str = "haut", fy_semelle: Optional[float] = None) -> Dict:
+    """La semelle COMPRIMÉE ``cote`` d'un I fléchi autour de son axe fort, telle que l'entend le § 7.1 (« l'aire EFFICACE
+    des semelles ») : {"cote", "c" (une console, mm), "t", "c_t", "limite" (14·ε, la classe 3 d'une console), "rho",
+    "A" (b·t), "A_eff" (mm²), "reduite"} — classe 4 : ρ de la console uniformément comprimée (EN 1993-1-5 § 4.4,
+    tableau 4.2, k_σ = 0,43 ; les fonctions de ec3_classe, celles de E-My), A_eff = A − 2·(1 − ρ)·c·t ; sinon ρ = 1.
+    c : celui de la classification — depuis le pied des cordons d'un PRS (prs.parois), (b − t_w − 2r)/2 d'un laminé.
+    ``fy_semelle`` : la f_y de la semelle selon son épaisseur (son ε) ; à défaut ``fy``. (Audit du 28/11/2026, BSF-02.)"""
+    sm = semelles_de(s)[cote]
+    b, t = sm["bf"], sm["tf"]
+    if s.get("prs"):
+        c = next(p["c"] for p in CL.parois(s) if p["role"] == "semelle_" + cote)
+    else:
+        c = next(p["c"] for p in CL.parois(s) if p["role"] == "semelle")
+    eps = NO.epsilon(fy if fy_semelle is None else float(fy_semelle))
+    limite = NO.LIMITES_CLASSE["console"][2] * eps
+    c_t = c / t
+    rho = CL.rho_console(CL.lambda_p(c_t, eps, CL.K_SIGMA_CONSOLE)) if c_t > limite else 1.0
+    A = b * t
+    return {"cote": cote, "c": c, "t": t, "c_t": c_t, "limite": limite, "rho": rho, "A": A, "A_eff": A - 2.0 * (1.0 - rho) * c * t,
+            "reduite": rho < 1.0}
+
+
+def moment_semelles(s: Dict, fy: float, gM0: float, efficace: Optional[Dict] = None) -> Dict:
     """M_f,Rd, le moment résistant des SEULES semelles (§ 5.4(1), § 7.1) : la plus petite semelle (aire A_f) sur le
-    bras h_f entre plans moyens — b·t_f·(h − t_f) pour un laminé ; {"Af", "hf", "Mf"} (mm², mm, N·mm)."""
+    bras h_f entre plans moyens — b·t_f·(h − t_f) pour un laminé ; {"Af", "hf", "Mf", "efficace"} (mm², mm, N·mm).
+    ``efficace`` (``semelle_efficace``) : la semelle comprimée y entre par son aire EFFICACE (§ 7.1(1) ; la réduction est
+    symétrique autour de l'âme, h_f ne change pas)."""
     sm = semelles_de(s)
     Af = min(x["bf"] * x["tf"] for x in sm.values())
+    if efficace is not None and efficace["reduite"]:
+        Af = min([efficace["A_eff"]] + [x["bf"] * x["tf"] for k, x in sm.items() if k != efficace["cote"]])
     hf = s["h"] - sm["haut"]["tf"] / 2.0 - sm["bas"]["tf"] / 2.0
-    return {"Af": Af, "hf": hf, "Mf": Af * hf * fy / gM0}
+    return {"Af": Af, "hf": hf, "Mf": Af * hf * fy / gM0, "efficace": bool(efficace and efficace["reduite"])}
+
+
+def module_plastique_efficace(s: Dict, efficace: Dict) -> float:
+    """W_pl,y de la section du § 7.1(1) : la semelle comprimée EFFICACE (``semelle_efficace`` : sa largeur ramenée à
+    A_eff/t), l'âme ENTIÈRE et la semelle tendue — trois rectangles (prs._rectangles, axe_plastique, module_plastique,
+    la seule écriture du module plastique d'un PRS) ; un laminé y perd ses congés (du côté sûr)."""
+    sm = semelles_de(s)
+    larg = {k: x["bf"] for k, x in sm.items()}
+    larg[efficace["cote"]] = efficace["A_eff"] / sm[efficace["cote"]]["tf"]
+    hw = s["prs"]["hw"] if s.get("prs") else s["h"] - sm["haut"]["tf"] - sm["bas"]["tf"]
+    rects = PR._rectangles(larg["haut"], sm["haut"]["tf"], hw, s["tw"], larg["bas"], sm["bas"]["tf"])
+    A = sum(b_ * (z2 - z1) for b_, z1, z2 in rects)
+    return PR.module_plastique(rects, PR.axe_plastique(rects, A))
 
 
 # ------------------------------------------------------------------ § 5 : le cisaillement
@@ -157,11 +197,13 @@ def resistance_cisaillement(e: Dict, fy: float, P: Dict) -> Dict:
 
 
 def cisaillement(J: Journal, s: Dict, fy: float, P: Dict, V: float, M: float = 0.0, N: float = 0.0, direction: str = "z",
-                 fy_ame: Optional[float] = None) -> None:
+                 fy_ame: Optional[float] = None, semelle_comprimee: str = "haut", fy_semelle: Optional[float] = None) -> None:
     """§ 5 et § 7.1 dans le journal : « A-Vb » (V_Ed ≤ V_b,Rd ; « A-Vb-y » pour l'effort tranchant parallèle aux
     semelles d'un tube) et, quand V_Ed > 0,5·V_bw,Rd sous un moment qui dépasse celui des semelles, « A-VbM ». Rien pour
     une âme qui n'est pas élancée. ``V``, ``N`` en N, ``M`` en N·mm (le moment qui fléchit CETTE âme), en valeur absolue ;
-    ``fy_ame`` : la f_y de l'âme selon son épaisseur (ε de la limite et de λ̄_w)."""
+    ``fy_ame`` : la f_y de l'âme selon son épaisseur (ε de la limite et de λ̄_w) ; ``semelle_comprimee`` (« haut » ou
+    « bas ») et ``fy_semelle`` : la semelle que M comprime et sa f_y — § 7.1(1), M_f,Rd et M_pl,Rd avec sa largeur
+    EFFICACE quand elle est de classe 4 (``semelle_efficace``)."""
     e = elancement(s, fy, P, direction, fy_ame)
     if e is None or not e["elancee"] or V <= 0:
         return
@@ -196,19 +238,27 @@ def cisaillement(J: Journal, s: Dict, fy: float, P: Dict, V: float, M: float = 0
         J.verif("A-VbM" + suf, "Âme élancée : flexion et effort tranchant", f"{REF} § 7.1", "", None, None, "", [], statut=NON_COUVERT,
                 messages=[J.alerte("interaction_71", "attention", f"Interaction flexion – cisaillement {quoi} (V_Ed > 0,5·V_bw,Rd) : non vérifiée.")])
         return
-    mf = moment_semelles(s, fy, gM0)
+    # (audit du 28/11/2026, BSF-02) § 7.1(1) : M_f,Rd et M_pl,Rd avec les semelles EFFICACES — la semelle comprimée de
+    # classe 4 y entre réduite (avant : brute, l'interaction pouvait être écartée à tort et sa valeur sous-estimée)
+    eff = semelle_efficace(s, fy, semelle_comprimee, fy_semelle)
+    mf = moment_semelles(s, fy, gM0, eff)
     Mf = mf["Mf"]
     if M <= Mf:                                              # les semelles seules portent le moment : (7.1) est sans objet
         return
-    Mpl = s["Wpl_y"] * fy / gM0
+    Wpl, nomW = (module_plastique_efficace(s, eff), "W_pl,eff,y") if eff["reduite"] else (s["Wpl_y"], "W_pl,y")
+    Mpl = Wpl * fy / gM0
     eta1b = M / Mpl
     v = eta1b + (1.0 - Mf / Mpl) * (2.0 * eta3 - 1.0) ** 2
-    cles2 = [J.f("eta3", "η̄₃", [_t("V_Ed", V / 1e3, "kN"), _t("V_bw,Rd", r["Vbw"] / 1e3, "kN")], eta3, "", "a_eta3"),
-             (J.f("M_f", "M_f,Rd", [_t("b", s["b"], "mm"), _t("t_f", s["tf"], "mm"), _t("h", s["h"], "mm"), _t("f_y", fy, "N/mm²"), _t("γ_M0", gM0)],
-                  Mf / 1e6, "kN·m", "a_M_f") if not s.get("prs") else
-              J.f("M_f", "M_f,Rd", [_t("A_f", mf["Af"], "mm²"), _t("h_f", mf["hf"], "mm"), _t("f_y", fy, "N/mm²"), _t("γ_M0", gM0)],
-                  Mf / 1e6, "kN·m", "a_M_f_prs")),
-             J.f("M_pl", "M_pl,Rd", [_t("W_pl,y", s["Wpl_y"] / 1e3, "cm³"), _t("f_y", fy, "N/mm²"), _t("γ_M0", gM0)], Mpl / 1e6, "kN·m", "e_M_Rd"),
+    J.G["interaction_71"] = {"semelle": eff, "M_f_Rd": Mf, "M_pl_Rd": Mpl, "W_pl": Wpl}
+    cles2 = [J.f("eta3", "η̄₃", [_t("V_Ed", V / 1e3, "kN"), _t("V_bw,Rd", r["Vbw"] / 1e3, "kN")], eta3, "", "a_eta3")]
+    if eff["reduite"]:
+        cles2.append(J.f("rho_f", "ρ_f", [_t("λ̄_p", CL.lambda_p(eff["c_t"], NO.epsilon(fy if fy_semelle is None else float(fy_semelle)),
+                                                                CL.K_SIGMA_CONSOLE))], eff["rho"], "", "e_rho_console"))
+    cles2 += [(J.f("M_f", "M_f,Rd", [_t("b", s["b"], "mm"), _t("t_f", s["tf"], "mm"), _t("h", s["h"], "mm"), _t("f_y", fy, "N/mm²"), _t("γ_M0", gM0)],
+                   Mf / 1e6, "kN·m", "a_M_f") if not (s.get("prs") or mf["efficace"]) else
+               J.f("M_f", "M_f,Rd", [_t("A_f,eff" if mf["efficace"] else "A_f", mf["Af"], "mm²"), _t("h_f", mf["hf"], "mm"),
+                                     _t("f_y", fy, "N/mm²"), _t("γ_M0", gM0)], Mf / 1e6, "kN·m", "a_M_f_prs")),
+              J.f("M_pl", "M_pl,Rd", [_t(nomW, Wpl / 1e3, "cm³"), _t("f_y", fy, "N/mm²"), _t("γ_M0", gM0)], Mpl / 1e6, "kN·m", "e_M_Rd"),
              J.f("eta1_bar", "η̄₁", [_t("M_Ed", M / 1e6, "kN·m"), _t("M_pl,Rd", Mpl / 1e6, "kN·m")], eta1b, "", "a_eta1_bar"),
              J.f("i71", "η", [_t("η̄₁", eta1b), _t("M_f,Rd", Mf / 1e6, "kN·m"), _t("M_pl,Rd", Mpl / 1e6, "kN·m"), _t("η̄₃", eta3)], v, "", "a_71")]
     J.verif("A-VbM", "Âme élancée : flexion et effort tranchant", f"{REF} § 7.1", "η̄₁ + (1 − M_f,Rd/M_pl,Rd)·(2·η̄₃ − 1)² ≤ 1", v, 1.0, "",

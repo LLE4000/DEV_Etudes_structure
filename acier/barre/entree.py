@@ -82,11 +82,15 @@ METHODES = ("historique", "ec3")
 NIVEAUX = ("haut", "centre", "bas")
 C_MODES = ("unite", "norme")        # C = 1 (les classeurs du bureau) ; ou C selon le diagramme (doc p. 20, 21)
 EFFORTS = ("N", "My", "Mz", "Vz", "Vy")
+SYMBOLES_EFFORTS = {"N": "N", "My": "M_y", "Mz": "M_z", "Vz": "V_z", "Vy": "V_y"}     # leur nom dans un refus (audit du 28/11/2026, F11)
 CAS_MAX, MAINTIENS_MAX = 6, 24           # (lot C : 24 maintiens — le PRS-C du brief § 11.9 en demande 18)
 MODES_APPUI = ("poses", "ame")            # la barre posée sur ses appuis ; ou tenue par l'âme (aucune force sur une semelle)
 CONTACTS = ("oui", "non", "inconnu")      # contact d'extrémité du type (c), EN 1993-1-5 § 6 (brief § 4.1, § 8.2) : « inconnu » à défaut
 SS_MAX = 2000.0                           # mm : la plus grande longueur d'appui rigide, le plus grand débord
 L_MIN, L_MAX = 0.05, 60.0                 # m
+# (audit du 28/11/2026, F8) la borne d'un effort (kN, kN·m) et d'une charge (kN, kN/m, kN·m) en valeur absolue : au-delà,
+# le calcul levait OverflowError ou écrivait des nombres à vingt chiffres — un refus en une ligne, comme pour les portées
+EFFORT_MAX = 1e6
 FORMES_DIAGRAMME = (DV.CONSTANT, DV.LINEAIRE, DV.REPARTI, DV.PONCTUEL)
 # ---- le contrat des entrées du lot C (C0e) : les valeurs admises, la première est le défaut
 NORMES_PRODUIT = NU.NORMES_PRODUIT        # None : EN 10025-2 (S420 et S460 : N/NL, EN 10025-3) ; « M » : M/ML, EN 10025-4
@@ -124,6 +128,14 @@ def _nombre(v, nom: str) -> float:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
         raise Refus(f"{nom} : nombre attendu, reçu {v!r}")
     return float(v)
+
+
+def _effort(v, nom: str) -> float:
+    """Un effort ou une charge : un nombre fini, au plus EFFORT_MAX en valeur absolue (audit du 28/11/2026, F8)."""
+    x = _nombre(v, nom)
+    if abs(x) > EFFORT_MAX:
+        raise Refus(f"{nom} : au plus {fr(EFFORT_MAX)} en valeur absolue")
+    return x
 
 
 def _longueur_appui(v, nom: str) -> Optional[float]:
@@ -203,7 +215,7 @@ def _contrat_cas(c: Dict, nom: str, Lt: float) -> Dict:
         if not isinstance(nt, (list, tuple)) or not nt or any(not isinstance(t, dict) or set(t) != {"x2", "N"} for t in nt):
             raise Refus(f"cas « {nom} », N par tronçon : une liste de {{x2, N}} jusqu'au bout de la barre")
         nt = [{"x2": PO.ramener(_nombre(t["x2"], f"cas « {nom} », fin d'un tronçon de N"), Lt),
-               "N": _nombre(t["N"], f"cas « {nom} », N d'un tronçon")} for t in nt]
+               "N": _effort(t["N"], f"cas « {nom} », N d'un tronçon")} for t in nt]
         xs = [t["x2"] for t in nt]
         if any(not 0.0 < x <= Lt for x in xs) or any(v <= u for u, v in zip(xs, xs[1:])) or abs(xs[-1] - Lt) > 1e-9:
             raise Refus(f"cas « {nom} », N par tronçon : des fins croissantes, la dernière au bout de la barre ({_m(Lt)} m)")
@@ -336,7 +348,7 @@ def normaliser(barre: Dict) -> Dict:
         ef = src.get("efforts") or {}
         for jeu in ("service", "elu"):
             for k in EFFORTS:
-                b["efforts"][jeu][k] = _nombre((ef.get(jeu) or {}).get(k, 0.0), f"{k} ({jeu})")
+                b["efforts"][jeu][k] = _effort((ef.get(jeu) or {}).get(k, 0.0), f"{SYMBOLES_EFFORTS[k]} ({'ELU' if jeu == 'elu' else jeu})")
         dg = src.get("diagramme") or {}
         for a in ("y", "z"):
             d = dict(b["diagramme"][a], **(dg.get(a) or {}))
@@ -398,7 +410,9 @@ def normaliser(barre: Dict) -> Dict:
                     if saisie["contact"] not in CONTACTS:
                         raise Refus(f"cas « {nom} », contact d'extrémité : {', '.join(CONTACTS)}")
                     ch["contact"] = saisie["contact"]
-        b["cas"].append({"nom": nom, "nature": c["nature"], "N": _nombre(c.get("N", 0.0), f"effort normal du cas « {nom} »"), "charges": charges,
+        for ch in charges:                                                 # (audit du 28/11/2026, F8)
+            _effort(ch["v"], f"cas « {nom} », valeur d'une charge")
+        b["cas"].append({"nom": nom, "nature": c["nature"], "N": _effort(c.get("N", 0.0), f"effort normal du cas « {nom} »"), "charges": charges,
                          **_contrat_cas(c, nom, Lt)})
     ap = dict(b["appuis"], **(src.get("appuis") or {})) if isinstance(src.get("appuis") or {}, dict) else None
     if ap is None or ap["mode"] not in MODES_APPUI:

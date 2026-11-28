@@ -88,6 +88,11 @@ CLES = ("nom",) + COMMUNS + CHARGEE + IMPOSES
 # 6 m passée en efforts imposés puis rendue console de 3 m gardait L_z = 3 m comme une saisie (2,1·L = 6,3 m), sans un mot.
 # Un état de l'ÉCRAN, hors du calcul (hors de CLES et de la signature) ; une barre qui ne l'a pas : rien n'a été copié.
 COPIEES = "longueurs_copiees"
+# (audit du 28/11/2026, F10) ce qu'une note de la version 1 avait choisi et que la barre relue ne reprend pas — la courbe de
+# flambement de l'ancien écran (l'Eurocode 3 garde son tableau 6.2) : {"courbe": « a » … « d »}. Un état de l'ÉCRAN, comme
+# COPIEES (hors de CLES et de la signature) ; ``calculer`` le dit en une hypothèse de l'Eurocode 3, à l'écran et dans la note.
+MIGRATION = "migration"
+COURBES_V1 = ("a0", "a", "b", "c", "d")
 MEMOIRE, MEMOIRE_CANDIDATS = 48, 6000
 # (lot C, C6) la BIBLIOTHÈQUE DES PRS est le carnet du module (api_web/routeur.py : il voyage avec chaque requête, l'écran le
 # garde dans ce navigateur) — jamais dans la note : la barre garde une copie de ses plats (clé « prs »). api_web/profil_prs.py
@@ -127,6 +132,10 @@ def vue(r: Dict, impression: str) -> Dict:
     statut — le plus défavorable des méthodes affichées et de l'âme (``resultat.pire_statut``). Le moteur les a toujours
     calculées toutes les deux (lot C, C0d) ; une vue, pas un second calcul."""
     garde = methodes_imprimees(impression)
+    if "methodes" in r and len(garde) == 2:
+        # (audit du 28/11/2026, F15) les deux méthodes montrées : celle dont les efforts sont tous nuls quand l'autre en a est
+        # « bloqué » (un oubli de saisie) — la règle est nommée par le moteur
+        r = MO.bloquer_sans_efforts(r)
     if "methodes" not in r or tuple(r["methodes"]) == garde:
         return r
     v = dict(r, methodes={k: x for k, x in r["methodes"].items() if k in garde}, comparaison=r["comparaison"] if len(garde) == 2 else [])
@@ -223,6 +232,8 @@ def _migrer(e: Dict) -> Dict:
         g = C.lire_nombre(e.get(cle))
         if g is not None and GAMMA_MIN <= g <= GAMMA_MAX and abs(g - PA.valeur(cle)) > 1e-9:
             b["parametres"][cle] = g
+    if e.get("courbe") in COURBES_V1:          # (audit du 28/11/2026, F10) l'ancien choix n'est pas repris : il est gardé pour le dire
+        b[MIGRATION] = {"courbe": e["courbe"]}
     nom = e.get("profil")
     # (une note de la version 1 ne connaissait que les I, les H et les tubes : FAMILLES_DEUX — elle se relit comme avant)
     if isinstance(nom, str) and CAT.par_nom().get(nom, {}).get("famille") in FAMILLES_DEUX:
@@ -276,6 +287,9 @@ def _completer(el: Dict) -> Dict:
         if isinstance(cop, dict) else {}
     if cop:
         b[COPIEES] = cop
+    mig = el.get(MIGRATION)
+    if isinstance(mig, dict) and mig.get("courbe") in COURBES_V1:
+        b[MIGRATION] = {"courbe": mig["courbe"]}
     return b
 
 
@@ -382,7 +396,20 @@ def calculer(el: Dict) -> Dict:
         if len(_RESULTATS) >= MEMOIRE:
             _RESULTATS.clear()
         r = _RESULTATS[cle] = MO.verifier(el)
-    return r
+    return _avec_migration(el, r)
+
+
+def _avec_migration(el: Dict, r: Dict) -> Dict:
+    """Le résultat, et (audit du 28/11/2026, F10) l'hypothèse de l'Eurocode 3 qui dit la courbe d'une ancienne note que la
+    barre relue ne reprend pas — sur une COPIE : le résultat gardé ne dépend pas de cet état de l'écran (hors signature)."""
+    mig = el.get(MIGRATION)
+    ec = (r.get("methodes") or {}).get("ec3")
+    if not (isinstance(mig, dict) and mig.get("courbe") and ec):
+        return r
+    F = (ec.get("grandeurs") or {}).get("flambement") or {}
+    pris = f" ({F['y']['courbe']}, {F['z']['courbe']})" if F.get("y") and F.get("z") else ""
+    mot = f"Ancienne note : courbe « {mig['courbe']} » choisie, remplacée par le tableau 6.2{pris}."
+    return dict(r, methodes=dict(r["methodes"], ec3=dict(ec, hypotheses=list(ec.get("hypotheses") or []) + [mot])))
 
 
 def _taux(r: Dict) -> Optional[float]:
@@ -867,7 +894,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
     elif cle == "Lc":
         el["Lc"] = C.lire_auto(valeur)
     elif k == "efforts" and len(cles) == 3 and cles[1] in ("service", "elu") and cles[2] in EN.EFFORTS:
-        el["efforts"][cles[1]][cles[2]] = _lire(valeur, cles[2])
+        el["efforts"][cles[1]][cles[2]] = _lire(valeur, EN.SYMBOLES_EFFORTS[cles[2]])     # (audit du 28/11/2026, F11 : « M_y », pas « my »)
     elif k == "diagramme" and len(cles) == 3 and cles[1] in ("y", "z") and cles[2] in ("forme", "psi"):
         el["diagramme"][cles[1]][cles[2]] = str(valeur) if cles[2] == "forme" else _lire(valeur, "ψ")
     elif k == "historique" and len(cles) == 2 and cles[1] in ("s", "C", "deversement", "Cd", "variante", "facteur_doc", "classe_d"):
@@ -1173,9 +1200,9 @@ def _selecteur_prs(etat: Dict, el: Dict) -> str:
         row = {"nom": s["nom"], "col": C.fr(s["masse"], 1), "taux": None, "niveau": "c", "cur": e == sien, "opt": False,
                "prop": PP.ligne_selecteur(s, t), "masse": s["masse"]}
         if statut in M.STATUTS_A_VERIFIER:
-            row["etat"] = M.MOT_STATUT[statut].lower() if t is None else f"{C.pc(C.pct(min(t, 9.99)))} % ?"
+            row["etat"] = M.MOT_STATUT[statut].lower() if t is None else _etat_taux(t)
         elif t is not None:
-            row.update({"taux": C.pct(min(t, 9.99)), "niveau": "r" if statut == RE.NOK else C.niveau(t)})
+            row.update({"taux": C.pct(t), "niveau": "r" if statut == RE.NOK else C.niveau(t)})     # (F12 : brut, la pastille écrit « > 999 % »)
         else:
             row["etat"] = "refusé" if statut == RE.NOK else "—"
         rows.append(row)
@@ -1183,6 +1210,14 @@ def _selecteur_prs(etat: Dict, el: Dict) -> str:
     i_c = next((k for k, x in enumerate(rows) if x["cur"]), 0)
     sous = "bibliothèque de ce navigateur · triés par masse · un clic retient le PRS · « Enregistrer » y ajoute celui de la barre"
     return C.selecteur(ROLE, f"{C.esc(el.get('nom') or 'Barre')} · PRS", sous, "", rows, max(0, i_c - 4), "kg/m", etoile="")
+
+
+def _etat_taux(t: float) -> str:
+    """La pastille d'un taux « à vérifier » (bloqué, non couvert, hors domaine) : « 88 % ? » ; au-delà de 999 %, « > 999 % ? »
+    — la règle du site (commun._taux_txt). Audit du 28/11/2026, F12 : le taux était plafonné à 9,99, la pastille écrivait
+    « 999 % » pour un taux de 5 386 %."""
+    p = C.pct(t)
+    return f"> {C.PLAFOND_TAUX} % ?" if p > C.PLAFOND_TAUX else f"{C.pc(p)} % ?"
 
 
 def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
@@ -1207,9 +1242,9 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
                "opt": tient and not vu_leger, "prop": _proprietes(nom, t)}
         vu_leger = vu_leger or tient
         if statut in M.STATUTS_A_VERIFIER:      # (bloqué, non couvert, hors domaine : sans couleur ni ★ ; le taux suivi de « ? »)
-            row["etat"] = M.MOT_STATUT[statut].lower() if t is None else f"{C.pc(C.pct(min(t, 9.99)))} % ?"
+            row["etat"] = M.MOT_STATUT[statut].lower() if t is None else _etat_taux(t)
         elif t is not None:
-            row.update({"taux": C.pct(min(t, 9.99)), "niveau": "r" if statut == RE.NOK else C.niveau(t)})
+            row.update({"taux": C.pct(t), "niveau": "r" if statut == RE.NOK else C.niveau(t)})     # (F12 : brut, la pastille écrit « > 999 % »)
         else:
             row["etat"] = "refusé" if statut == RE.NOK else "—"
         rows.append(row)

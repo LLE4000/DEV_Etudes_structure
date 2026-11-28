@@ -1441,7 +1441,11 @@ MUTATIONS = [
     ("ame", "un raidisseur impossible rendu conforme", '                trop_etroit = bool(etude["raison"]) and not manque ', "                trop_etroit = False "),
     ("ame", "un tube chargé rendu sans avertissement", '        if charges and s["forme"] in ("tube_carre", "tube_rect", "tube_rond"):', "        if False:"),
     ("ame", "réaction de soulèvement non signalée", '            if f["soulevement"] > 0:', "            if False:"),
-    ("ame", "le bloc d'une barre aux efforts imposés : sans le cisaillement", '    AM.cisaillement(J, s, fy, P, abs(e["Vz"]) * 1e3, abs(e["My"]) * 1e6, e["N"] * 1e3, fy_ame=fyw)\n', ""),
+    # (audit du 28/11/2026, BSF-02 — le harnais suit : l'appel reçoit aussi la semelle comprimée et sa f_y, § 7.1 avec les
+    #  semelles efficaces ; la mutation retire le même appel)
+    ("ame", "le bloc d'une barre aux efforts imposés : sans le cisaillement",
+     '    AM.cisaillement(J, s, fy, P, abs(e["Vz"]) * 1e3, abs(e["My"]) * 1e6, e["N"] * 1e3, fy_ame=fyw, semelle_comprimee=cote,\n'
+     '                    fy_semelle=_fy_semelles(b, s)[cote] if s.get("forme") == "I" else None)\n', ""),
     ("entree", "appuis par défaut « par l'âme » (rien n'est vérifié sans le dire)", '"appuis": {"mode": "poses", "ss": None, "c": None, "detail": None},',
      '"appuis": {"mode": "ame", "ss": None, "c": None, "detail": None},'),
     ("entree", "longueur d'appui d'une charge ponctuelle perdue à la relecture", '                ch["ss"] = _longueur_appui(saisie.get("ss"), f"cas « {nom} », longueur d\'appui s_s")', '                ch["ss"] = 0.0'),

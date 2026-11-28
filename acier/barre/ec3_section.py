@@ -9,7 +9,8 @@ docs/acier/BARRES_ACIER.md § 5.1 à 5.4. Sections à deux axes de symétrie : I
                                                                                     classe (acier/barre/ec3_classe.py)
     N_c,Rd = A·f_y/γ_M0 (A_eff en classe 4)             N_t,Rd = A·f_y/γ_M0 (sans trous)                (§ 6.2.3, 6.2.4)
     M_c,Rd = W·f_y/γ_M0 : W_pl (classes 1, 2), W_el (3), W_eff (4)                                      (§ 6.2.5)
-    V_pl,Rd = A_v·f_y/(√3·γ_M0)   A_v,z d'un I ≥ η·h_w·t_w (η : ec3_ame.eta_de) ; A_v,y d'un I laminé 2·b·t_f   (§ 6.2.6)
+    V_pl,Rd = A_v·f_y/(√3·γ_M0)   A_v,z d'un I laminé ≥ η·h_w·t_w, d'un I soudé = η·h_w·t_w (η : ec3_ame.eta_de) ;
+                                  A_v,y d'un I laminé 2·b·t_f                                           (§ 6.2.6)
     V_Ed > 0,5·V_pl,Rd : ρ = (2·V_Ed/V_pl,Rd − 1)²                                                      (§ 6.2.8)
         I de classe 1 ou 2, axe fort : M_y,V,Rd = (W_pl,y − ρ·A_w²/(4·t_w))·f_y/γ_M0, A_w = h_w·t_w     (6.30)
         sinon, et dès qu'un effort normal s'ajoute (§ 6.2.10) : (1 − ρ) sur TOUTE la section — du côté sûr
@@ -19,16 +20,19 @@ docs/acier/BARRES_ACIER.md § 5.1 à 5.4. Sections à deux axes de symétrie : I
                         tubes carrés et rectangulaires : a_w = (A − 2·b·t)/A, a_f = (A − 2·h·t)/A ≤ 0,5 (6.39, 6.40)
                         flexion déviée : (M_y/M_N,y)^α + (M_z/M_N,z)^β ≤ 1 — I : α = 2, β = 5n ≥ 1 ;
                                          tubes : α = β = 1,66/(1 − 1,13·n²) ≤ 6                         (6.41)
-                        tube rond : n + M_Ed/M_pl,Rd ≤ 1, M_Ed la RÉSULTANTE des deux moments           (6.2, prudent)
+                        tube rond : M_Ed ≤ M_N,Rd = M_pl,Rd·(1 − n^1,7), M_Ed la RÉSULTANTE des deux moments
+                                                                                    (§ 6.2.9.1(6), AC:2009)
         classe 3 : σ_x = N/A + M_y/W_el,y + M_z/W_el,z ≤ f_y/γ_M0                                       (6.42)
         classe 4 : N/(A_eff·f_y/γ_M0) + M_y/(W_eff,y·f_y/γ_M0) + M_z/(W_eff,z·f_y/γ_M0) ≤ 1 (e_N = 0)   (6.44)
 
 UNE classe par combinaison, celle de l'état de contrainte réel (N et M ensemble), employée par toutes les
-vérifications de la combinaison. Ce que ce fichier NE vérifie PAS, et qu'il dit : le voilement par cisaillement d'une
-âme élancée (h_w/t_w > 72·ε/η — EN 1993-1-5 § 5, vérification « E-Vb » rendue non couverte) ; les trous de boulons.
+vérifications de la combinaison. Le voilement par cisaillement d'une âme élancée (h_w/t_w > 72·ε/η — EN 1993-1-5 § 5
+et § 7.1) est vérifié par ec3_ame.cisaillement (« A-Vb », « A-VbM ») quand ``voilement`` est vrai ; le moteur des
+barres le range dans son bloc de l'âme (``voilement`` = False ici). Ce que ce fichier NE vérifie PAS : les trous de
+boulons.
 
 Le moteur CALCULE et NOMME : blocs de formules en kN, kN·m, mm, mm², cm³, N/mm² (gabarits « e_… » de
-acier/barre/formules.py). L'instabilité de la barre (flambement, déversement) : lots suivants.
+acier/barre/formules.py). L'instabilité de la barre : ec3_flambement.py et ec3_deversement.py (ec3.py les enchaîne).
 """
 import math
 from typing import Dict, List, Optional
@@ -181,8 +185,8 @@ def lire(barre: Dict) -> Dict:
 
 def aires_cisaillement(s: Dict, eta: float, avy: Optional[str] = None) -> Dict:
     """A_v (mm²) pour V_z (parallèle à l'âme) et V_y (parallèle aux semelles), § 6.2.6(3) : {"z", "y", "plancher"
-    (η·h_w·t_w d'un I, mm²), "plancher_gouverne"}. I et H : A − 2·b·t_f + (t_w + 2r)·t_f ≥ η·h_w·t_w (le catalogue porte
-    la première expression) ; parallèle aux semelles, I ou H LAMINÉ : 2·b·t_f (DÉCISION BUREAU n° 3, brief § 7.5 ;
+    (η·h_w·t_w d'un I, mm²), "plancher_gouverne"}. I et H LAMINÉS : A − 2·b·t_f + (t_w + 2r)·t_f ≥ η·h_w·t_w (le catalogue
+    porte la première expression) ; I SOUDÉ (et PRS) : η·h_w·t_w seul (6.2.6(3) d)) ; parallèle aux semelles, I ou H LAMINÉ : 2·b·t_f (DÉCISION BUREAU n° 3, brief § 7.5 ;
     EN 1993-1-1:2022 § 8.2.6(3)b)), I SOUDÉ : A − h_w·t_w (6.2.6(3) e)) ; U : parallèle à l'âme A − 2·b·t_f + (t_w + r)·t_f
     (6.2.6(3) b), le catalogue la porte), parallèle aux semelles les SEMELLES — U LAMINÉ : la plus petite de 2·b·t_f (la
     règle de la DÉCISION BUREAU n° 3 des I et H laminés) et de A − h_w·t_w (6.2.6(3) e), qui nomme les U soudés ; aucun
@@ -219,6 +223,10 @@ def aires_cisaillement(s: Dict, eta: float, avy: Optional[str] = None) -> Dict:
             # (brief § 19.2 ; 19.1 point 9) — 2·b·t_f la dépasse sur des IPN du catalogue
             avy, regle = min(avy, A - hw * s["tw"]), AVY_MIN
             variante = None
+        if soude:
+            # (audit du 28/11/2026, BSF-06) un I SOUDÉ : A_v,z = η·h_w·t_w SEUL (6.2.6(3) d)), comme un PRS — la formule des
+            # laminés (cas a)) le dépasse dès que t_f > (η − 1)·h_w (+4,2 % pour un 300×300×20×50 saisi soudé)
+            return {"z": plancher, "y": avy, "plancher": plancher, "plancher_gouverne": True, "hw": hw, "regle_y": regle, "variante_y": variante}
         return {"z": max(base, plancher), "y": avy, "plancher": plancher, "plancher_gouverne": plancher > base, "hw": hw, "regle_y": regle,
                 "variante_y": variante}
     if forme in ("tube_carre", "tube_rect"):
@@ -587,7 +595,9 @@ def ajouter(J: Journal, d: Dict) -> None:
                     cles_rho.append(J.f(f"rho_{a}", "ρ" if rond else f"ρ_{a}", [_t("V_Ed" if rond else f"V_{a},Ed", V / 1e3, "kN"),
                                                                                  _t(nomV, Vpl / 1e3, "kN")], rho[a], "", "e_rho_V"))
             if d["voilement"]:                               # une âme élancée : EN 1993-1-5 § 5 et § 7.1 (« A-Vb », « A-VbM »)
-                AM.cisaillement(J, s, fy, P, V, My if a == "z" else Mz, N, direction=a, fy_ame=fyp.get("ame"))
+                sc = d.get("semelle_comprimee", PR.HAUT)     # (audit du 28/11/2026, BSF-02 : la semelle efficace du § 7.1)
+                AM.cisaillement(J, s, fy, P, V, My if a == "z" else Mz, N, direction=a, fy_ame=fyp.get("ame"), semelle_comprimee=sc,
+                                fy_semelle=fyp.get("semelle_" + sc, fyp.get("semelle")))
         if forme == "I" and Vy > 0:                          # la règle que aires_cisaillement a PRISE
             J.alerte("Avy", "info", MSG_AVY[av["regle_y"]])
     G["rho_z"], G["rho_y"] = rho["z"], rho["y"]

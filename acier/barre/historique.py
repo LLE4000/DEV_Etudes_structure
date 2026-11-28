@@ -79,6 +79,8 @@ OK, NOK, NON_COUVERT, HORS_DOMAINE, BLOQUE = RE.OK, RE.NOK, RE.NON_COUVERT, RE.H
 # les raisons d'un verdict bloqué, en une ligne (le verdict de l'écran la dit ; le calcul pris pour information est dans les
 # hypothèses)
 MESSAGE_BORDS = "Bords des semelles à saisir (oxycoupés ou larges plats) : verdict bloqué."
+# (audit du 28/11/2026, F6 : le texte annonçait σ = N/A + M/W, le calcul prend M/(φ_ed·W) — le déversement compté)
+MOT_TRACTION = "Traction : résistance simple σ = |N|/A + M/(φ_ed·W), déversement compté (la norme ne traite que la compression)."
 MESSAGE_FABRICATION = "Fabrication du tube à saisir (finie à chaud ou formée à froid) : verdict bloqué."
 # le choix de la courbe (doc p. 4) : fabrication → (axe fort, axe faible) ; les I et H laminés dépendent de h/b
 COURBES_FABRICATION = {
@@ -586,7 +588,8 @@ def verifier(barre: Dict) -> Dict:
                 calcul.append(_f("tau_y", "τ_y", [_t("V_y", Vy / 1e3, "kN"), _t("A_ailes", aires["ailes"], "mm²")], ty, "N/mm²", "tau"))
             calcul.append(_f("sigma_eq", "σ_eq", [_t("σ", sigma, "N/mm²"), _t("τ", tau, "N/mm²")], sigma_eq, "N/mm²"))
     if P < 0:
-        alerte("traction", "info", "Traction : résistance simple σ = N/A + M/W (la norme ne traite que la compression).")
+        # (audit du 28/11/2026, F6) le texte dit le calcul : φ = 1 et PE = 1 pour l'effort normal, φ_ed garde le déversement
+        alerte("traction", "info", MOT_TRACTION)
     if forme_nc:
         alerte("forme", "attention", "Cornière, U ou té : seule la compression simple est vérifiée (flexion et effort tranchant non couverts).")
 
@@ -612,7 +615,9 @@ def verifier(barre: Dict) -> Dict:
     if comprime:
         for a in ("z", "y"):
             g = G[a]
-            verif(f"H-N-{a}", f"Flambement, axe {NOMS_AXE[a]} {g['nom']}", f"{NORME} · doc p. 2 à 6", "P ≤ P_adm", P / 1e3, g["P_adm"] / 1e3, "kN",
+            # (audit du 28/11/2026, F7) L_cr = 0 : l'axe est tenu en continu, φ = 1 — la ligne n'est pas titrée « Flambement »
+            titre_n = f"Flambement, axe {NOMS_AXE[a]} {g['nom']}" if g["Lf"] > 0 else f"Compression, axe {g['nom']} tenu"
+            verif(f"H-N-{a}", titre_n, f"{NORME} · doc p. 2 à 6", "P ≤ P_adm", P / 1e3, g["P_adm"] / 1e3, "kN",
                   ["lambda_E", f"lambda_{a}", f"lambda_bar_{a}", f"A_prime_{a}", f"B_prime_{a}", f"phi_{a}", f"P_adm_{a}"])
     cles_axes = [k for a in ("y", "z") for k in (f"P_cr_{a}", f"PE_{a}")]
     cles_dev = ["lambda_ed_d", "lambda_bar_d", "Phi_d", "phi_d", "I_d", "A_d", "r_d", "lambda_ed", "lambda_bar_ed", "A_prime_ed",
@@ -638,7 +643,9 @@ def verifier(barre: Dict) -> Dict:
         else:
             titre = "Flexion déviée" if devie else "Flexion"
         ref = f"{NORME} · doc p. 26" if (comprime and devie) else f"{NORME} · doc p. 20" if comprime else NORME
-        cles = ["sigma_adm"] + [k for k in cles_axes + cles_dev + ["sigma_P", "sigma_My", "sigma_Mz", "sigma"] if k in presentes]
+        # (audit du 28/11/2026, F6) en traction, P_cr et PE (= 1) ne servent pas : la fenêtre ne les montre plus
+        cles = ["sigma_adm"] + [k for k in (cles_axes if P >= 0 else []) + cles_dev + ["sigma_P", "sigma_My", "sigma_Mz", "sigma"]
+                                if k in presentes]
         verif("H-SIGMA", titre, ref, "σ ≤ σ_adm", sigma, limite, "N/mm²", cles, section=grandeurs_section(sigma))
     if dev["cas"] == "classeurs" and dev["sigma_M"] is not None:
         verif("H-DEV", "Déversement", "NBN B 51-002 · § 4.3.3.5.3 (classeurs Déversement)", "σ_M ≤ σ_adm,d", dev["sigma_M"],
@@ -689,6 +696,8 @@ def verifier(barre: Dict) -> Dict:
                   f" = {_fr(sigma_adm, 1)} N/mm²" + (f" ({d['fy_source']})." if nominale else f" (f_y : {d['fy_source']})." if d["fy_source"] else "."))
     hyp.insert(0, "Charges de service, non pondérées.")
     hyp.append(f"Courbes de flambement : {G['y']['courbe']} (axe fort), {G['z']['courbe']} (axe faible) — {cb['regle']}.")
+    if comprime:
+        hyp += [RE.mot_axe_tenu(a, G[a]["nom"]) for a in ("y", "z") if not G[a]["Lf"] > 0]     # (audit du 28/11/2026, F7)
     if corniere:
         hyp.append(MESSAGE_CORNIERE)
     if flechi and (Cy != 1.0 or Cz != 1.0):
