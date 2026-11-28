@@ -638,12 +638,15 @@ def _jours(x: Optional[float], nd: int = 1) -> str:
     return "—" if x is None else f"{_fr(x, nd)}{NB}j"
 
 
+_haut = DA.haut          # une échéance calculée au dixième de jour SUPÉRIEUR (la règle est dans dessin_age, une fois)
+
+
 def _jplus(t: Optional[float], prevu: bool = False) -> str:
-    """Un âge réel depuis la fin du bétonnage : « J + 10,7 » ; ``prevu`` : l'âge SAISI d'une opération, écrit tel quel
-    (« J + 3 », « J + 2,5 »)."""
+    """Un âge réel depuis la fin du bétonnage : une échéance calculée, « J + 10,8 » (au dixième supérieur, ``_haut``) ;
+    ``prevu`` : l'âge SAISI d'une opération, écrit tel quel (« J + 3 », « J + 2,5 »)."""
     if t is None:
         return "—"
-    return _lie(f"J + {C.nb(t, 1) if prevu else C.fr(t, 1)}")
+    return _lie(f"J + {C.nb(t, 1) if prevu else C.fr(_haut(t), 1)}")
 
 
 def _taux_mots(t: Optional[float]) -> str:
@@ -1049,6 +1052,16 @@ def _taux(o: Dict):
     return C.pct(o["taux"]) if o["taux"] is not None else None
 
 
+def _taux_vu(o: Dict):
+    """Le taux d'une PASTILLE : celui du moteur ; une opération datée dont le béton n'a encore rien à l'âge prévu
+    (f(t_p) = 0 : le moteur ne divise pas par zéro, taux None) s'écrit « > 999 % », comme un taux démesuré — et non « — »,
+    qui se lit « à compléter » à côté d'un état « non conforme » (audit du 28/11/2026, PBB-16). Jamais dans le résumé
+    de la note (JSON strict : pas d'infini)."""
+    if o["taux"] is None and o["age_prevu"] is not None and o["f_prevu"] is not None and o["f_prevu"] <= 0:
+        return math.inf
+    return _taux(o)
+
+
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     """Le résumé de la NOTE : son objectif daté le plus chargé (le moteur : ``resume``) ; sans objectif daté, une
     consultation — le coulage ouvert et l'âge de son premier objectif."""
@@ -1063,13 +1076,13 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
         niv = NIV_ETAT[pire]
         t = _taux(o)
         return {"taux": t, "niveau": niv, "statut": C.STATUTS[niv][1],
-                "gouvernant": f"{etat['coulages'][i].get('nom') or 'Coulage'} · {o['nom']} à J + {C.fr(o['age_prevu'], 1)}"}
+                "gouvernant": f"{etat['coulages'][i].get('nom') or 'Coulage'} · {o['nom']} à J + {C.nb(o['age_prevu'], 1)}"}
     i = etat["actif"]
     x = resultats[i]
     if "objectifs" not in x:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     o = x["objectifs"][0]
-    quand = f"J + {C.fr(o['t'], 1)}" if o["t"] is not None else ("non atteignable" if o["etat"] == "non_atteignable" else "jamais")
+    quand = f"J + {C.fr(_haut(o['t']), 1)}" if o["t"] is not None else ("non atteignable" if o["etat"] == "non_atteignable" else "jamais")
     return {"taux": None, "niveau": "i", "statut": C.STATUTS["i"][1],
             "gouvernant": f"{etat['coulages'][i].get('nom') or 'Coulage'} · {o['nom']} {C.nb(o['cible'], 1)} MPa : {quand}"}
 
@@ -1108,15 +1121,15 @@ def _verdict(r: Dict) -> str:
         quand = f"{_instant(o['instant_prevu'], 'à')} : " if o["instant_prevu"] else ""
         cmp_ = (f"{quand}{_base_txt(o['base'])} = {_mpa(o['f_prevu'])} pour {_cible_txt(o['cible'])}"
                 f"<br>prudent {_mpa(o['f_prevu_prudent'])} · {_cible_txt(o['cible'])} atteints {_quand_atteint(o)}")
-        return (f'<div class="verdict" data-calcul="o0" title="Voir le calcul">{C.chip(_taux(o), _niv(o), xl=True)}<div class="gov">'
+        return (f'<div class="verdict" data-calcul="o0" title="Voir le calcul">{C.chip(_taux_vu(o), _niv(o), xl=True)}<div class="gov">'
                 f'<b>{C.esc(o["nom"])} · {_jplus(o["age_prevu"], True)}</b>{cmp_}</div></div>')
     if o["t"] is None:
         cmp_ = ("la cible dépasse la résistance de la classe" if o["etat"] == "non_atteignable"
                 else "jamais atteint : la loi ne compte aucun durcissement à cette température")
-        return C.verdict_valeur(None, "j", titre, cmp_, "r", calcul="o0", symbole="J +", classe="age-v")
+        return C.verdict_valeur(None, "", titre, cmp_, "r", calcul="o0", symbole="J +", classe="age-v")
     cmp_ = (f"{_instant(o['instant']) + ' · ' if o['instant'] else ''}comparée à {_base_txt(o['base'])}"
             + (f"<br>{pr}" if pr else ""))
-    return C.verdict_valeur(o["t"], "j", titre, cmp_, "c", calcul="o0", symbole="J +", classe="age-v")
+    return C.verdict_valeur(_haut(o["t"]), "", titre, cmp_, "c", calcul="o0", symbole="J +", classe="age-v")
 
 
 def _ligne_objectif(r: Dict, i: int, o: Dict, gov: bool) -> str:
@@ -1131,9 +1144,9 @@ def _ligne_objectif(r: Dict, i: int, o: Dict, gov: bool) -> str:
         cmp_ = _instant(o["instant"]) if o["instant"] else (_quand_atteint(o) if o["t"] is None else f"âge équivalent {_jours(o['t_T'])}")
         if _prudent_txt(r, o):
             cmp_ += f" · prudent {_jplus(o['prudent']['t'])}"
-        etat_txt = (_lie(f"J + {C.fr(o['t'], 1)}") if o["t"] is not None else ("non atteignable" if o["etat"] == "non_atteignable" else "jamais"))
+        etat_txt = (_jplus(o["t"]) if o["t"] is not None else ("non atteignable" if o["etat"] == "non_atteignable" else "jamais"))
     piece = C.esc(r["materiau"]["classe"]) + f" · {cible}" if i == 0 else cible
-    return C.ligne_verif(o["nom"], cmp_, _taux(o), _niv(o), calcul=f"o{i}", pk="classe" if i == 0 else "", piece=piece, gov=gov,
+    return C.ligne_verif(o["nom"], cmp_, _taux_vu(o), _niv(o), calcul=f"o{i}", pk="classe" if i == 0 else "", piece=piece, gov=gov,
                          etat_txt=etat_txt)
 
 
@@ -1204,7 +1217,7 @@ def _bloc_essai(r: Dict) -> str:
     cube = f" (cube {C.fr(x['mpa'], 1)} × {C.nb(x['rapport_cube'], 3)})" if x["eprouvette"] == "cube" else ""
     cmp_ = f"mesuré {_mpa(x['f_cyl'])}{cube} pour {_mpa(x['f_prevu'])} prévus"
     niv = "c" if ec is None else ("f" if ec < 0 else "p")
-    row = C.ligne_verif(f"Essai à {_jplus(x['age']).replace(NB, ' ')}", cmp_, None, niv, calcul="s2",
+    row = C.ligne_verif(f"Essai à {_jplus(x['age'], True).replace(NB, ' ')}", cmp_, None, niv, calcul="s2",
                         etat_txt="—" if ec is None else f"{'+' if ec >= 0 else '−'}{C.fr(abs(ec), 0)} %")
     if x["cale"]:
         cal = f"courbe calée : s = {C.nb(x['s_cale'], 3)} · r = {C.nb(x['r_cale'], 2)}"
@@ -1297,9 +1310,9 @@ def _ligne_tab(r: Dict, o: Dict, gov: bool) -> Dict:
           "valeur": f"t<sub>T,req</sub> = {_jours(o['t_T'], 2)}" if o["t_T"] is not None else "non atteignable",
           "limite": _quand_atteint(o) + (f"<br><small>{pr}</small>" if pr else ""), "gov": gov}
     if o["age_prevu"] is not None:
-        li.update(taux=_taux(o), niveau=_niv(o))
+        li.update(taux=_taux_vu(o), niveau=_niv(o))
     else:
-        li.update(etat_txt="—" if o["t"] is None else f"J + {C.fr(o['t'], 1)}", niveau=_niv(o))
+        li.update(etat_txt="—" if o["t"] is None else f"J + {C.fr(_haut(o['t']), 1)}", niveau=_niv(o))
     return li
 
 
@@ -1344,7 +1357,7 @@ def _volets(r: Dict, nom: str) -> str:
                             ("Vérification", "Condition", "5 MPa atteints", "Premier jour de gel", "Verdict"))
     x = r["essai"]
     if x:
-        lig = [{"nom": f"Essai à {_jplus(x['age'])}", "sous": "cube de 150 mm" if x["eprouvette"] == "cube" else "cylindre",
+        lig = [{"nom": f"Essai à {_jplus(x['age'], True)}", "sous": "cube de 150 mm" if x["eprouvette"] == "cube" else "cylindre",
                 "formule": "f<sub>mes</sub> face à f<sub>cm</sub>(t)", "valeur": f"{_mpa(x['f_cyl'])} pour {_mpa(x['f_prevu'])}",
                 "limite": f"t<sub>T</sub> = {_jours(x['t_T'], 2)}",
                 "etat_txt": "—" if x["ecart"] is None else f"{'+' if x['ecart'] >= 0 else '−'}{C.fr(abs(x['ecart']), 1)} %", "niveau": "c"}]
@@ -1401,7 +1414,7 @@ def _entete(r: Dict, titre: str, legende: str) -> str:
     objectifs en bref."""
     m, tm = r["materiau"], r["temps"]
     fin = f"fin du bétonnage le {_date_fr(tm['date'])} à {tm['heure']} h" if tm["date"] else f"fin du bétonnage à {tm['heure']} h (sans date)"
-    objs = " ; ".join(f"{o['nom']} {C.nb(o['cible'], 1)} MPa : " + (f"J + {C.fr(o['t'], 1)}" if o["t"] is not None else "—") for o in r["objectifs"])
+    objs = " ; ".join(f"{o['nom']} {C.nb(o['cible'], 1)} MPa : " + (f"J + {C.fr(_haut(o['t']), 1)}" if o["t"] is not None else "—") for o in r["objectifs"])
     sous = f"{C.esc(m['classe'])} · {C.esc(m['durcissement']['libelle'])} · s{NB}={NB}{C.nb(m['s'], 3)}"
     return E.entete(titre, sous, [f"{fin} · {_temperatures_txt(r)} · loi {m['loi']['libelle']}", objs], None, legende)
 

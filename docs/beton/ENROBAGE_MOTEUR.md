@@ -27,7 +27,8 @@ rejoué ↔ fragments HTML du site) est `tests/test_api_web_enrobage.py` § 8.*
 > - **D2 — voiles R180 / R240 (tab. 5.4)** : 45 / 55 mm au lieu de 50 / 60 mm (μ_fi = 0,7, une face) : **−5 mm**.
 >   Message rouge sur le site.
 > - **D3 — classe structurale proposée** : S1 pour X0 et S2 pour XC1, sans les conditions du tableau 4.3N (une poutre
->   ne peut pas descendre de trois classes) : c_min,dur sous-estimé (XC1 : 10 mm au lieu de 15 mm en S4 normatif).
+>   ne peut pas descendre de trois classes) : c_min,dur sous-estimé —
+>   XC1 : 10 mm au lieu de 15 mm (S4, tableau 4.4N ; 20 mm dans la table de l'écran, D4).
 >   Message sur le site dès que la classe est sous S4.
 > - **D6 — Ø étrier de 8 mm par défaut retiré aussi pour une dalle ou un voile** : c_feu,min sous-estimé de 8 mm si l'on
 >   oublie de mettre 0. Message sur le site.
@@ -161,7 +162,7 @@ l'extraction ; **elles sont à confirmer par le bureau dans les textes (et l'ANB
 |---|---|---|
 | **D1** | **Poteaux (tab. 5.2a)** : la caption annonce μ_fi ≈ 0,7, mais les distances a de `FEU_POTEAU` suivent la colonne μ_fi = 0,2 (R90 : 200/31, 300/25 ; R120 : 250/40, 350/35 ; R180 : 350/45), plus des variantes absentes du tableau (R240 : 400/50 et 450/40, alors que μ_fi = 0,2 donne déjà 350/61). Pour μ_fi = 0,7, le tableau donne par exemple R60 : 250/46, 350/40 ; R90 : 350/53, 450/40 | **non conservatif probable** (a sous-estimé de 15 à 25 mm) ; avertissement **rouge** sur le site dès que le feu d'un poteau est vérifié |
 | **D2** | **Voiles (tab. 5.4)** : R180 = 45 et R240 = 55 mm ; la colonne μ_fi = 0,7, une face exposée, semble donner 50 et 60 mm (45 / 55 sont ceux de μ_fi = 0,35, deux faces) | **non conservatif probable** de 5 mm ; avertissement rouge sur le site (R180, R240) |
-| **D3** | **Classe structurale proposée** : S1 pour X0 et S2 pour XC1, soit trois et deux classes sous S4 (« référence 50 ans », dit l'aide) sans demander les conditions du tableau 4.3N | **non conservatif** par défaut (XC1 : 10 mm au lieu de 20) ; message sur le site dès que la classe est sous S4 |
+| **D3** | **Classe structurale proposée** : S1 pour X0 et S2 pour XC1, soit trois et deux classes sous S4 (« référence 50 ans », dit l'aide) sans demander les conditions du tableau 4.3N | **non conservatif** par défaut (XC1 : 10 mm au lieu de 15 mm (S4, tableau 4.4N ; 20 mm dans la table de l'écran, D4)) ; message sur le site dès que la classe est sous S4 |
 | **D4** | **C_MIN_DUR**, colonnes X0 et XC1 : S3/XC1 = 15 (tab. 4.4N : 10) ; S4 = 15 / 20 (10 / 15) ; S5 = 20 / 25 (15 / 20) ; S6 = 25 / 30 (20 / 25) | côté sûr (+5 mm) ; documenté seulement |
 | **D5** | **« Position dans l'ouvrage »** n'entre dans aucun calcul | trompeur ; le site le dit sous le champ, et prévient si un élément extérieur est classé X0 ou XC1 |
 | **D6** | **Ø étrier** (8 mm par défaut) décompté aussi pour une dalle ou un voile, où il n'y a souvent pas d'étrier | non conservatif si on oublie de mettre 0 (c_feu,min sous-estimé de 8 mm) ; message sur le site (feu vérifié, dalle ou voile, Ø étrier > 0) |
@@ -248,3 +249,57 @@ note PDF est hors périmètre (l'écran n'en a pas).
   tableau feu (« poutre sur appuis simples », « dalle portant sur 1 direction », « voile exposé sur 1 face ») n'était
   que dans la fenêtre de calcul : elle est aussi dans la section 4 ; Δc_dev rejoint la section 2 ; sur tablette, la
   liste des éléments n'écrit plus le type quand le nom le dit déjà, et les quatre types tiennent dans leur ligne.
+
+## 11 · Audit du 28/11/2026 (lot « petits béton B ») — ce qui a changé
+
+Un audit indépendant, revu par un vérificateur adverse, a relevé des défauts dans l'ancien module et dans la rubrique
+**Bibliothèque › Enrobages** (`api_web/biblio_enrobages.py`, moteur `beton/bibliotheque/enrobage.py` et `feu.py`).
+Les corrections sont figées par `tests/test_audit_enrobage_maturite.py` : chaque contrôle écrit l'ancien et le nouveau
+résultat, et chaque correction retirée fait rougir ses contrôles (26 retraits essayés, tous rouges).
+
+| | Défaut | Correction | Effet mesuré |
+|---|---|---|---|
+| **PBB-02** (non conservatif) | Poteau, formule (5.7) refusée parce que l_0,fi > 6 m : l'écran lisait le tableau 5.2a, valable seulement pour l_0,fi ≤ 3 m, et oubliait l_0,fi | `feu.py` : le tableau 5.2a reçoit l_0,fi ; au-delà de 3 m, la durée est « non atteinte par la méthode tabulée », la raison écrite (`L0_FI_TABLEAU`). L'écran ne se replie plus sur le tableau quand il ne couvre pas le poteau ; l'adresse garde la formule et l_0,fi | R 90, b = 350, μ_fi = 0,7 : l_0,fi = 6 m → 47 mm (inchangé) ; l_0,fi = 8 m → avant 35 mm « atteinte », après avertissement grave « non atteinte » (bande et fiche). R 120, b = 460, l_0,fi = 6 m : avant 33 mm, après « non atteinte » |
+| **PBB-03** (non conservatif) | Béton au-delà de C50/60 avec une durée au feu : valeurs tabulées appliquées telles quelles | avertissement GRAVE `feu_haute_resistance` (EN 1992-1-2 section 6), la durée passe de « atteinte » à « à vérifier » ; seuil nommé `feu.FCK_MAX_TABLEAUX` = 50 MPa | poteau R 90, b = 350, C70/85 : avant 35 mm sans mot, après 35 mm « à vérifier » et l'avertissement dans la bande et la fiche. La majoration elle-même reste à trancher (ci-dessous) |
+| **PBB-04** (non conservatif) | Dimensions et Ø arrondis en silence | la dimension (b, h, e, h_grand) se lit telle quelle ; un Ø, un Ø d'étrier, un Ø de nappe ou un granulat décimal est refusé (le défaut repris, le message le dit), à l'écran comme au moteur (`enrobage._entier`) | poutre R 90, b = 199,5 : avant 200/45 et 37 mm, après 150/55 et 47 mm ; b = 149,5 et dalle h = 79,5 : avant « atteinte », après « non atteinte » ; Ø 24,5 : avant 24 sans mot (c_nom 34), après refusé |
+| **PBB-05** (non conservatif) | μ_fi au-delà de 0,7 ramené à 0,7 par l'écran | μ_fi lu jusqu'à 1 ; au-delà de 0,7 (`feu.MU_TABLEAU_MAX`), ni le tableau ni la formule ne couvrent le poteau : « non atteinte », grave ; plus de StopIteration | R 90, b = 350, formule, μ_fi = 0,74 : avant 30 mm « atteinte » (calculé à 0,7), après « non atteinte » ; au tableau, plusieurs côtés et un seul côté, de même |
+| **PBB-13** | Menu « Exposition » : « XD2 · ES1, ES3 », une mise en regard par colonne lue comme une équivalence | le menu écrit la classe EN 206 seule ; le libellé belge passe dans l'aide, au niveau de la colonne du tableau 4.4N | aucune valeur ne change |
+| **PBB-14** | Ancien dessin : « c_min » étiquetait c_nom − Δc_dev (c_feu,min quand le feu gouverne) ; une « barre extérieure » comptée dans a pour une dalle ou un voile | la ligne se nomme c_feu,min quand le feu gouverne ; aucun étrier dessiné ni compté pour une dalle ou un voile (comme le calcul, D6) | poutre R 120, b = 200, XC1/S2 : « c_min = 47 » → « c_feu,min = 47 » ; dalle R 90, Ø 12, étrier 8 : « a = 34 + 8 + 6 = 48 » → « a = 34 + 6 = 40 » |
+| **PBB-16** | Messages : la forme Python « 'XF1' », « proposé par l'écran » ; règle S « (-1) » | « « XF1 » n'est pas proposé » ; « (−1) » | texte seul |
+| **PBB-18** | Fenêtre « feu » de l'ancien module : « 113 % » pour la distance à l'axe a | la ligne a n'a plus de taux (« — ») | poutre XC4/S4, R 90, b = 200 : 113 % → — |
+| **PBB-19** | Menu « Durée » : « R 60 » pour une dalle ou un voile | le critère du tableau de l'élément (`feu.critere`) : REI pour une dalle ou un voile porteur, EI pour un voile non porteur | texte seul |
+| **PBB-20** | D3 chiffré de deux façons dans ce document | une seule formulation : « 10 mm au lieu de 15 mm (S4, tableau 4.4N ; 20 mm dans la table de l'écran, D4) » | — |
+
+Attentes existantes suivies (le harnais décrivait l'ancien calcul) : `tests/test_api_web_enrobage.py` § 6 (la coupe de
+la dalle et du voile n'a plus de barre extérieure, a = c_nom + Ø/2) ; `tests/test_api_web_bibliotheque.py` § 7 bis (la
+mutation « colonne du dessous » nomme la ligne mutée sous sa nouvelle forme). Photo regelée : `enrobage` (fenêtre feu
+sans taux sur a, coupe sans barre extérieure).
+
+## 12 · Audit du 28/11/2026 — choix à trancher par le bureau
+
+Ces points ne se CODENT pas sans une décision du bureau (une méthode, un paramètre national, une parité avec l'écran
+Streamlit). Chacun avec son effet mesuré et la décision à prendre.
+
+- **PBB-03 (suite) · la majoration de la section 6 pour les bétons à haute résistance.** Le site dit maintenant « à
+  vérifier », sans majorer. De mémoire (à relire sur l'EN 1992-1-2 §6 et son ANB) : a multiplié par k, la dimension
+  minimale augmentée de 2(k − 1)·a, k = 1,1 (C55/67, C60/75) et 1,3 (C70/85, C80/95), C90/105 renvoyé aux méthodes
+  avancées. Effet mesuré à la main : poteau R 90, C70/85, b = 400 : 35 mm aujourd'hui, environ 51 mm majoré ; à b = 350,
+  la durée ne serait plus atteinte. **Décision : appliquer k (et lequel, selon l'ANB) ou garder « à vérifier ».**
+- **PBB-06 · une classe structurale imposée sous la classe calculée, sans avertissement.** Poutre XC4, C25/30 : S4
+  calculée → 40 mm ; S1 imposée → c_min,dur 15 au lieu de 30, 30 mm, aucun avertissement (seule la règle du terme S dit
+  « imposée (S4 calculée) »). L'ancien module prévient (« classe_reduite »). **Décision : ajouter un avertissement (de
+  combien c_min,dur baisse, à justifier par le tableau 4.3N) ou garder « une classe imposée remplace le calcul ».**
+- **PBB-07 · « élément assimilable à une dalle » (− 1 classe) : toujours pour une dalle, jamais pour un voile, sans
+  case.** Dalle XC4 C25/30 : S3, 35 mm (le moteur avec dalle = non : S4, 40 mm) ; voile : S4, 40 mm (avec dalle = oui :
+  S3, 35 mm). La condition du tableau 4.3N (position des armatures non affectée par l'exécution) n'est jamais demandée,
+  et le libellé omet « jamais les faces latérales » (le chant d'un balcon XC4 : 35 au lieu de 40 mm). **Décision : une
+  case (cochée pour une dalle, proposée pour un voile) et le libellé complet, ou garder le défaut actuel.**
+- **PBB-15 · deux tables c_min,dur.** `beton/enrobage/donnees.C_MIN_DUR` (la table de l'écran Streamlit, D4) et
+  `beton/bibliotheque/enrobage.C_MIN_DUR` (le tableau 4.4N) diffèrent sur 7 cases : S3/XC1, S4/X0, S4/XC1, S5/X0,
+  S5/XC1, S6/X0, S6/XC1 (+ 5 mm dans l'ancien module, côté sûr) ; S4/XC1 : 20 mm contre 15. L'ancien module cite
+  « EC2 tab. 4.4N » pour des valeurs qui n'en sont pas. **Décision : lire C_MIN_DUR dans la bibliothèque (comme le feu,
+  D1/D2, en retirant D4 de la parité) ou corriger seulement les libellés de l'ancien module (« table de l'écran »).**
+
+Incertain : **PBB-08** · coulé contre le sol, k1 = 40 / k2 = 75 mm comparés à c_nom — à confirmer : si
+l'EN 1992-1-1 §4.4.1.3(4) et l'ANB bornent c_min (et non c_nom), il faut c_nom ≥ k + Δc_dev (dalle XC2 contre le sol,
+Ø 20 : 85 mm au lieu de 75). Rien n'est changé avant relecture du texte. Aucun constat écarté.

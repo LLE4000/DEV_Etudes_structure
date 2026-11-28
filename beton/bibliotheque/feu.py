@@ -31,7 +31,10 @@ Règles de lecture (dites dans le résultat, jamais appliquées en silence) :
 - poutres à un seul lit : a_sd = a + 10 mm pour les barres d'angle, mesuré depuis la face latérale, jusqu'à la largeur
   de la colonne 4 du tableau 5.5 (la troisième combinaison) et de la colonne 3 du tableau 5.6 (la deuxième), bornes
   comprises ; au-delà, aucune majoration (§5.6.1(8) ; ``RANG_SANS_A_SD``) ;
-- un paramètre hors du domaine d'un tableau ou de la formule est REFUSÉ (``ValueError``, le champ nommé).
+- un paramètre hors du domaine d'un tableau ou de la formule est REFUSÉ (``ValueError``, le champ nommé) ; un poteau
+  hors du domaine de la MÉTHODE A tout entière — μ_fi au-delà de 0,7, ou l_0,fi au-delà de 3 m donnée au tableau — est
+  « NON ATTEINT par la méthode tabulée », la raison dite (audit du 28/11/2026, PBB-02 et PBB-05) : c'est ce que l'écran
+  montre quand la formule (5.7) refuse aussi la saisie.
 
 La formule (5.7) des poteaux (méthode A) ::
 
@@ -132,7 +135,11 @@ B_PRIME = (200.0, 450.0)         # mm
 H_SUR_B_MAX = 1.5
 L0_FI = (2.0, 6.0)               # m ; sous 2 m, la valeur à 2 m (côté sûr, dit par la norme)
 MU_FORMULE = (0.2, 0.7)          # sous 0,2, la valeur à 0,2 (côté sûr)
-L0_FI_DEFAUT = 3.0               # m : la borne du tableau 5.2a
+L0_FI_TABLEAU = 3.0              # m : la condition d'emploi du tableau 5.2a (l_0,fi ≤ 3 m, §5.3.2(2))
+MU_TABLEAU_MAX = 0.7             # la dernière colonne du tableau 5.2a : au-delà, ni le tableau ni la formule (5.7)
+L0_FI_DEFAUT = L0_FI_TABLEAU     # m : la valeur par défaut de la formule, la borne du tableau
+FCK_MAX_TABLEAUX = 50            # MPa : les valeurs tabulées de la section 5 valent jusqu'à C50/60 ; au-delà, la section 6
+#                                  (bétons à haute résistance) les majore — non couvert, dit (enrobage.avertissements)
 MU_POTEAU = {0.2: "mu02", 0.5: "mu05", 0.7: "mu07"}
 MU_VOILE = (0.35, 0.7)
 APPUIS = (("simples", "sur appuis simples", "5.5"), ("continue", "continue", "5.6"))
@@ -546,13 +553,23 @@ def _colonne_poteau(exposition: str, mu: float) -> tuple:
     return MU_POTEAU[mu], f"poteau exposé sur plus d'un côté, μ_fi = {_fr(mu)}"
 
 
-def _poteau_tableau(r: str, exposition: str, mu_fi, b) -> dict:
+def _poteau_tableau(r: str, exposition: str, mu_fi, b, l0_fi=None) -> dict:
+    """La lecture du tableau 5.2a. Un poteau HORS DU DOMAINE de la méthode A — μ_fi au-delà de 0,7, ou l_0,fi au-delà de
+    3 m quand elle est donnée — n'est pas refusé : la durée est « NON ATTEINTE par la méthode tabulée », la raison dite
+    (la combinaison de la colonne μ_fi = 0,7 reste montrée, comme pour une dimension sous le minimum). Audit du
+    28/11/2026, PBB-02 et PBB-05 : l'écran ramenait μ_fi = 0,74 à 0,7, et lisait le tableau pour l_0,fi = 8 m (35 mm,
+    contre 47 mm à 6 m par la formule), sans rien dire qui dure."""
     b = _dimension(b, "plus petit côté b du poteau")
-    mentions = []
+    mentions, hors = [], []
+    mu_lu = _nombre(mu_fi, "taux de chargement μ_fi du poteau")
+    if mu_lu is not None and mu_lu > MU_TABLEAU_MAX + 1e-9:
+        hors.append(f"μ_fi = {_fr(mu_lu)} au-delà de {_fr(MU_TABLEAU_MAX)}")
+        mu_fi = MU_TABLEAU_MAX
+    l0 = _nombre(l0_fi, "longueur efficace au feu l_0,fi")
+    if l0 is not None and l0 > L0_FI_TABLEAU + 1e-9:
+        hors.append(f"l_0,fi = {_fr(l0)} m au-delà de {_fr(L0_FI_TABLEAU)} m")
     if exposition == "un":
         mu_lu = _nombre(mu_fi, "taux de chargement μ_fi du poteau")
-        if mu_lu is not None and mu_lu > 0.7 + 1e-9:
-            raise ValueError(f"taux de chargement μ_fi du poteau : au plus 0,7 (reçu {_fr(mu_lu)})")
         if mu_lu is not None and abs(mu_lu - 0.7) > 1e-9:
             mentions.append(f"Poteau exposé sur un seul côté : le tableau 5.2a ne donne que la colonne μ_fi = 0,7 ; elle est retenue pour "
                             f"μ_fi = {_fr(mu_lu)} (côté sûr).")
@@ -561,10 +578,17 @@ def _poteau_tableau(r: str, exposition: str, mu_fi, b) -> dict:
         mu = _mu(mu_fi, tuple(MU_POTEAU), "taux de chargement μ_fi du poteau")
     colonne, titre = _colonne_poteau(exposition, mu)
     combinaisons = [_combinaison(*c) for c in POTEAU_5_2A[r][colonne]]
-    out = _resultat("poteau", r, "5.2a", colonne, titre, combinaisons, b,
-                    {"methode": "tableau", "exposition": exposition, "mu_fi": mu, "b": b},
+    parametres = {"methode": "tableau", "exposition": exposition, "mu_fi": mu, "b": b}
+    if l0 is not None:
+        parametres["l0_fi"] = l0
+    out = _resultat("poteau", r, "5.2a", colonne, titre, combinaisons, b, parametres,
                     vide=f"le tableau 5.2a n'a pas de valeur pour {libelle_duree(r)} à μ_fi = {_fr(mu)} — méthode B (tableau 5.2b), annexe C ou calcul")
     out["mentions"] += mentions
+    if hors:
+        out["atteinte"] = False
+        out["raison"] = (f"poteau hors du domaine de la méthode A ({' ; '.join(hors)} — tableau 5.2a : μ_fi ≤ {_fr(MU_TABLEAU_MAX)} et "
+                         f"l_0,fi ≤ {_fr(L0_FI_TABLEAU)} m ; formule (5.7) : μ_fi ≤ {_fr(MU_FORMULE[1])} et l_0,fi ≤ {_fr(L0_FI[1])} m) "
+                         "— méthode B (tableau 5.2b), annexe C ou calcul")
     return out
 
 
@@ -572,10 +596,11 @@ def _poteau(r: str, methode=METHODE_DEFAUT, exposition="plusieurs", b=None, mu_f
     methode = _parmi(methode, tuple(k for k, _ in METHODES_POTEAU), "méthode du poteau")
     exposition = _parmi(exposition, tuple(k for k, _ in EXPOSITIONS_POTEAU), "exposition du poteau au feu")
     if methode == "tableau":
-        for nom, v in (("grand côté h", h), ("longueur efficace l_0,fi", l0_fi), ("nombre de barres", barres)):
+        # l_0,fi se donne aussi au tableau : c'est une de ses conditions d'emploi (≤ 3 m), confrontée (PBB-02)
+        for nom, v in (("grand côté h", h), ("nombre de barres", barres)):
             if v is not None:
                 raise ValueError(f"{nom} du poteau : sans objet avec le tableau 5.2a (il sert à la formule (5.7))")
-        return _poteau_tableau(r, exposition, mu_fi, b)
+        return _poteau_tableau(r, exposition, mu_fi, b, l0_fi)
     if exposition == "un":
         raise ValueError("exposition du poteau au feu : la formule (5.7) vaut pour un poteau exposé sur plus d'un côté — "
                          "pour un seul côté, lire le tableau 5.2a")
@@ -624,9 +649,10 @@ def exigence(element: str, r: str, **parametres) -> dict:
     - poutre : ``appuis`` (« simples » → tableau 5.5 | « continue » → 5.6), ``b`` (largeur, mm) ;
     - dalle : ``portee`` (« une » | « deux_15 » | « deux_20 » | « continue » | « plancher_dalle » → 5.9), ``h`` (épaisseur, mm) ;
     - poteau : ``methode`` (« tableau », le défaut | « formule »), ``exposition`` (« plusieurs » | « un »), ``b`` (plus
-      petit côté ou diamètre, mm), ``mu_fi`` (0,2 | 0,5 | 0,7 pour le tableau ; quelconque jusqu'à 0,7 pour la
-      formule) et, pour la formule seulement, ``h`` (grand côté, mm ; b par défaut), ``l0_fi`` (m ; 3 par défaut),
-      ``barres`` (4 | « plus ») ;
+      petit côté ou diamètre, mm), ``mu_fi`` (0,2 | 0,5 | 0,7 pour le tableau, au-delà de 0,7 : non atteinte ;
+      quelconque jusqu'à 0,7 pour la formule), ``l0_fi`` (m ; formule : 3 par défaut, au plus 6 ; tableau : facultative,
+      au-delà de 3 m non atteinte) et, pour la formule seulement, ``h`` (grand côté, mm ; b par défaut), ``barres``
+      (4 | « plus ») ;
     - voile : ``porteur`` (oui par défaut), ``mu_fi`` (0,35 | 0,7), ``faces`` (1 | 2), ``e`` (épaisseur, mm).
 
     Rend : ``tableau`` (son numéro), ``combinaisons`` (celles de la durée, dans la colonne des paramètres),
@@ -651,6 +677,15 @@ def _numero(element: str, parametres: dict) -> str:
     if element == "voile":
         return "5.4" if _booleen(parametres.get("porteur", True), "voile porteur") else "5.3"
     return "5.2a"
+
+
+def critere(element: str, **parametres) -> str:
+    """Le critère des durées du tableau de l'élément et de sa variante (« R » poutre et poteau, « REI » dalle et voile
+    porteur, « EI » voile non porteur) : le menu des durées de l'écran l'écrit comme le résultat (audit du 28/11/2026,
+    PBB-19 : « R 60 » au menu, « REI 60 » au résultat)."""
+    if element not in _LECTEURS:
+        raise ValueError(f"élément : « {str(element)[:40]} » ({', '.join(ELEMENTS)})")
+    return TABLEAUX[_numero(element, parametres)]["critere"]
 
 
 def tableau(element: str, **parametres) -> dict:

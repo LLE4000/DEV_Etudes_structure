@@ -17,6 +17,8 @@ exigence au feu en rouge).
 from html import escape
 from typing import List
 
+from beton.enrobage import moteur as M
+
 from .dessin_poutre import ACIER, BETON, COTE, EFFORT, ENCRE, POLICE
 
 TOLERANCE = "#2F6FDB"          # la bande Δc_dev (bleu de la charte, transparent)
@@ -131,6 +133,13 @@ def _renvois(T: Toile, renvois: List[tuple], xm: float, bas: float) -> float:
     return ys[0]
 
 
+def _nom_min(res: dict, u: float, valeur: float) -> str:
+    """Le nom de la ligne tracée à c_nom − Δc_dev : c_min quand la durabilité gouverne (la valeur de la décomposition),
+    c_feu,min quand le feu gouverne (audit du 28/11/2026, PBB-14 : le dessin écrivait « c_min = 47 » pour une
+    décomposition qui dit c_min = 20)."""
+    return _indice("c", "feu,min" if res["gouvernant"] == "feu" else "min", f" = {_mm(valeur)}", u)
+
+
 def _boite(ident: str, T: Toile, x0: float, y0: float, x1: float, y1: float, titre: str, c: float) -> str:
     vb = f"{_f(x0)} {_f(y0)} {_f(x1 - x0)} {_f(y1 - y0)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
@@ -197,7 +206,7 @@ def _angle(ident: str, res: dict) -> str:
         renvois.append(((W - 0.5 * (W - xs[-1] - d / 2), H - c - e / 2), f"étrier Ø{_mm(e)}", ACIER))
     if dd > 0:
         renvois.append(((W - u * 1.2, H - c + dd / 2), _indice("Δc", "dev", f" = {_mm(dd)}", u), TOLERANCE))
-    renvois.append(((W - u * 2.4, H - c_min), _indice("c", "min", f" = {_mm(c_min)}", u), TOLERANCE))
+    renvois.append(((W - u * 2.4, H - c_min), _nom_min(res, u, c_min), TOLERANCE))
     haut = min(-1.2 * u, _renvois(T, renvois, W + 1.8 * u, H + 0.6 * u) - 1.2 * u)
     # ---- la boîte
     gauche = 3.6 * u if c_dedans else max(3.6 * u, T.largeur(t_c, 0.92) + 1.8 * u)
@@ -208,10 +217,13 @@ def _angle(ident: str, res: dict) -> str:
 
 def _face(ident: str, res: dict) -> str:
     """Dalle, voile : la coupe de la face exposée (une dalle vue en coupe, un voile en coupe horizontale), les barres
-    principales en rangée derrière la barre extérieure (Ø « étrier » de l'écran). Le texte est plus grand, rapporté au
-    dessin, que dans le détail d'angle : la coupe est large et basse, la toile la réduit à sa largeur."""
+    principales en rangée. Aucun étrier n'est dessiné ni compté dans a : le calcul n'en retire aucun pour une dalle ou un
+    voile (écart voulu D6 ; audit du 28/11/2026, PBB-14 : le dessin dessinait une « barre extérieure Ø8 » et écrivait
+    a = c_nom + 8 + 6, contre le calcul et son avertissement). Le texte est plus grand, rapporté au dessin, que dans le
+    détail d'angle : la coupe est large et basse, la toile la réduit à sa largeur."""
     el, f = res["element"], res["feu"]
-    d, e, c, dd = float(el["diam_barre"]), float(el["diam_etrier"]), float(res["c_nom"]), float(el["delta_dev"])
+    e = float(el["diam_etrier"]) if M.el_a_etrier(res) else 0.0
+    d, c, dd = float(el["diam_barre"]), float(res["c_nom"]), float(el["delta_dev"])
     c_min = c - dd
     pas = d + max(d, 20.0)                                       # convention de dessin : l'entraxe des barres dessinées
     xc0 = c + e + d / 2                                          # la distance a (parement → axe des barres)
@@ -274,7 +286,7 @@ def _face(ident: str, res: dict) -> str:
         renvois.append(((W - 0.3 * (W - xs[-1]), H - c - e / 2), f"barre extérieure Ø{_mm(e)}", ACIER))
     if dd > 0:
         renvois.append(((W - u * 1.0, H - c + dd / 2), _indice("Δc", "dev", f" = {_mm(dd)}", u), TOLERANCE))
-    renvois.append(((W - u * 2.0, H - c_min), _indice("c", "min", f" = {_mm(c_min)}", u), TOLERANCE))
+    renvois.append(((W - u * 2.0, H - c_min), _nom_min(res, u, c_min), TOLERANCE))
     haut = min(-0.9 * u, _renvois(T, renvois, W + 1.6 * u, H + 0.6 * u) - 1.1 * u, ys[0] - 1.1 * u)
     # ---- la boîte
     gauche = max(T.largeur(t, 0.9) for _, _, t, _, _ in gauches) - xt + 0.8 * u

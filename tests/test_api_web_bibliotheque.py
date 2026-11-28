@@ -522,8 +522,9 @@ for nom, avant, apres, controle in (
          'sel.update({"appuis": pa["appuis"]})', rates_cases),
         ("la case allumée est toujours la première combinaison de la colonne", '0 if tf["numero"] in ("5.5", "5.6") else f["indice"]', "0",
          lambda r: [] if poteau450(r) else ["450/40 non allumée"]),
-        ("la colonne μ_fi lue est celle du DESSOUS (le défaut D1 d'hier)", "col = next(m for m in MU_POTEAU if m >= mu - 1e-9)",
-         "col = next(m for m in reversed(MU_POTEAU) if m <= mu + 1e-9)",
+        # (le harnais suit, audit du 28/11/2026, PBB-05 : la ligne mutée rend None au-delà de 0,7 au lieu de lever StopIteration)
+        ("la colonne μ_fi lue est celle du DESSOUS (le défaut D1 d'hier)", "col = next((m for m in MU_POTEAU if m >= mu - 1e-9), None)",
+         "col = next((m for m in reversed(MU_POTEAU) if m <= mu + 1e-9), None)",
          lambda r: [] if case_allumee(page(r, {"element": "poteau", "feu": "R90", "b": "400", "mu_fi": "0.45", "onglet": "tableaux"})) == "38 ≥ 400" else ["colonne"]),
         ("la feuille oublie le groupe de l'enrobage retenu", ', ("retenu", "", ""))', ')', ecarts_feuille),
         ("une combinaison du tableau perd son repère « ** »", "return f\"<b>{comb['a']}{marque}</b>\", f\"{comb['a']}{rep}\"",

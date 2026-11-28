@@ -314,7 +314,10 @@ def _lignes_feu(res: Dict) -> List[Dict]:
              f"EC2-1-2 tab. {f['tableau']}"),
             ("c_feu_min", "c<sub>feu,min</sub>", "au nu de l'étrier" if _etrier(res) else "au nu de la barre", cfm, f["c_min"], "convention de l'écran"),
             ("c_nom_feu", "c<sub>nom,feu</sub>", "nominal · feu", "c<sub>feu,min</sub> + Δc<sub>dev</sub>", f["c_nom"], "convention de l'écran")]
-    return [{"nom": sym, "sous": sous, "formule": fo, "valeur": f"{_mm(v)} mm", "limite": ref, "taux": _pc(_part(v, res)),
+    # (audit du 28/11/2026, PBB-18) la distance à l'axe a n'est pas une PART de l'enrobage retenu (elle comprend Ø/2 et
+    # l'étrier) : sa ligne n'a pas de taux — « 113 % » se lisait comme un dépassement
+    return [{"nom": sym, "sous": sous, "formule": fo, "valeur": f"{_mm(v)} mm", "limite": ref,
+             "taux": None if cle == "a" else _pc(_part(v, res)),
              "niveau": "c", "gov": cle == "c_nom_feu" and res["gouvernant"] == "feu"} for cle, sym, sous, fo, v, ref in rows]
 
 

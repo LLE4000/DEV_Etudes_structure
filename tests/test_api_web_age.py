@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """L'écran « Maturité du béton » du site (api_web/age.py), refait le 10/11/2026 : l'écran = le moteur.
 
-  1. La note neuve se lit d'un coup d'œil (« Décoffrage · 21 MPa : J + 10,7 ») ; les quatre rubriques, la colonne
+  1. La note neuve se lit d'un coup d'œil (« Décoffrage · 21 MPa : J + 10,8 ») ; les quatre rubriques, la colonne
      compacte, la première rubrique seule ouverte.
   2. Chaque nombre et chaque date affichés = le moteur (``beton.maturite.moteur.calculer``), sur des coulages variés :
      le verdict, chaque ligne des blocs « Objectifs », « Températures », « Essai », le tableau jour par jour, la
@@ -119,8 +119,14 @@ def taux_txt(t):
     return html.unescape(C._taux_txt(C.pct(t))[0])
 
 
+def haut(t):
+    """Une échéance calculée au dixième de jour SUPÉRIEUR (MATURITE_MOTEUR.md § 3 : jamais annoncée plus tôt que le calcul).
+    Le harnais suit (audit du 28/11/2026, PBB-11) : il attendait le dixième le plus proche, « J + 10,7 » pour 10,7286 j."""
+    return math.ceil(t * 10 - 1e-9) / 10
+
+
 def jplus(t):
-    return f"J{NB}+{NB}{C.fr(t, 1)}"
+    return f"J{NB}+{NB}{C.fr(haut(t), 1)}"
 
 
 def instant(iso, annee=None, mot="vers"):
@@ -130,7 +136,7 @@ def instant(iso, annee=None, mot="vers"):
 
 
 # ------------------------------------------------------------------ 1. la note neuve
-print("=== 1. La note neuve : « Décoffrage · 21 MPa : J + 10,7 » ===")
+print("=== 1. La note neuve : « Décoffrage · 21 MPa : J + 10,8 » ===")
 r0 = req(module="age", action="nouveau")
 m0 = M.calculer(EN.nouvel_element("Coulage 1"))
 o0 = m0["objectifs"][0]
@@ -138,8 +144,8 @@ v0 = re.search(r'<div class="verdict age-v"[^>]*>.*?</div></div>', r0["resultat"
 chk("la note neuve se calcule : C30/37, béton à durcissement moyen, 20 °C constante, « Décoffrage » à 70 % de f_ck non daté",
     r0["ok"] and r0["etat"]["coulages"][0]["classe"] == "C30/37" and r0["etat"]["coulages"][0]["durcissement"]["beton"] == "moyen"
     and r0["etat"]["coulages"][0]["objectifs"][0]["age"] is None, r0.get("erreur"))
-chk("le verdict se lit d'un coup d'œil : « J + 10,7 j », « Décoffrage · 21 MPa », la variante prudente du moteur (J + 12,2)",
-    v0 and "10,7" in texte(v0.group(0)) and "Décoffrage · 21 MPa" in texte(v0.group(0)) and abs(o0["t"] - 10.73) < 0.01
+chk("le verdict se lit d'un coup d'œil : « J + 10,8 » (10,73 j au dixième supérieur, sans « j » redit), « Décoffrage · 21 MPa », la variante prudente du moteur (J + 12,2)",
+    v0 and "J +10,8Décoffrage" in texte(v0.group(0)) and "Décoffrage · 21 MPa" in texte(v0.group(0)) and abs(o0["t"] - 10.73) < 0.01
     and f"prudent (−{NB}3{NB}°C) : {jplus(o0['prudent']['t'])}" in texte(v0.group(0)) and abs(o0["prudent"]["t"] - 12.19) < 0.01,
     v0 and texte(v0.group(0)))
 d0 = r0["donnees"]
@@ -150,7 +156,7 @@ chk("quatre rubriques : Béton (ouverte), Températures, Objectifs, Hypothèses 
 chk("trois vues — Courbe, Températures, Tableau — hors échelle, chacune sous son en-tête",
     [v["cle"] for v in r0["vues"]] == ["courbe", "temperatures", "tableau"] and all(v["echelle"] is False and "et-ent" in v["entete"] for v in r0["vues"]))
 chk("la note neuve est une consultation (aucun objectif daté) : le statut le dit, le résumé nomme l'échéance",
-    "Consultation" in r0["statut_html"] and r0["resume"]["gouvernant"] == "Coulage 1 · Décoffrage 21 MPa : J + 10,7", r0["resume"])
+    "Consultation" in r0["statut_html"] and r0["resume"]["gouvernant"] == "Coulage 1 · Décoffrage 21 MPa : J + 10,8", r0["resume"])
 # J + 6,5 en ciment N (conception § 2.5)
 rN = saisir(r0["etat"], "durcissement/choix", "ciment:N")
 chk("le ciment N (au lieu du béton moyen) : J + 6,5 — et la ligne discrète dit le r supposé (50 %) et s = 0,25",
@@ -210,7 +216,7 @@ def controle_ecran(nom, c, ecran=None):
         if o["instant_prevu"] and instant(o["instant_prevu"], an, "à") not in v:
             fautes.append(f"{nom} : verdict sans la date de l'opération {o['instant_prevu']}")
     elif o["t"] is not None:
-        if f"J +{C.fr(o['t'], 1)}j" not in v:
+        if f"J +{C.fr(haut(o['t']), 1)}{o['nom']}" not in v:
             fautes.append(f"{nom} : verdict sans l'âge {o['t']}")
         if o["instant"] and instant(o["instant"], an) not in v:
             fautes.append(f"{nom} : verdict sans l'instant {o['instant']}")
@@ -291,7 +297,7 @@ def controle_ecran(nom, c, ecran=None):
     # la courbe : chaque objectif atteint dans l'horizon porte son étiquette
     svg = next(vv["svg"] for vv in rep["vues"] if vv["cle"] == "courbe")
     for x in m["courbes"]["objectifs"]:
-        if x["t"] is not None and x["t"] <= m["courbes"]["horizon"] and f"J+{C.fr(x['t'], 1)}" not in html.unescape(svg):
+        if x["t"] is not None and x["t"] <= m["courbes"]["horizon"] and f"J+{C.fr(haut(x['t']), 1)}" not in html.unescape(svg):
             fautes.append(f"{nom} : la courbe n'étiquette pas « {x['nom']} » à J+{x['t']}")
     return fautes
 

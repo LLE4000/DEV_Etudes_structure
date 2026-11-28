@@ -322,10 +322,14 @@ for t in ("Dalle", "Voile"):
     svg = W.resultat(e)["vues"][0]["svg"]
     H = float(re.search(r'<rect x="0" y="0" width="[\d.]+" height="([\d.]+)"', svg).group(1))
     bande = re.search(r'<rect x="0" y="([\d.]+)" width="[\d.]+" height="([\d.]+)" fill="#33415C"/>', svg)
-    chk(f"coupe {t.lower()} à l'échelle : barre extérieure Ø8 à c_nom = {mm(res['c_nom'])} du parement exposé",
-        bande and abs(H - float(bande.group(1)) - res["c_nom"] - 8) < 0.01 and abs(float(bande.group(2)) - 8) < 0.01
-        and "parement exposé" in svg and f" = {mm(res['c_nom'])} + 8 + 6 = {mm(res['c_nom'] + 14)}<" in svg
-        and f">a = {mm(res['c_nom'] + 14)}<" in svg)
+    # (le harnais suit, audit du 28/11/2026, PBB-14) le Ø étrier de 8 mm saisi pour une dalle ou un voile n'est retiré de
+    # rien par le calcul (D6) : le dessin ne dessine plus de « barre extérieure Ø8 » et ne la compte plus dans a — il
+    # attendait a = c_nom + 8 + 6, contre le calcul et son avertissement « etrier_non_retire »
+    chk(f"coupe {t.lower()} à l'échelle : aucune barre extérieure dessinée (Ø étrier 8 saisi, non retiré par le calcul), "
+        f"barres à c_nom = {mm(res['c_nom'])} du parement exposé, a = c_nom + Ø/2",
+        bande is None and "barre extérieure" not in svg and "parement exposé" in svg
+        and f" = {mm(res['c_nom'])} + 6 = {mm(res['c_nom'] + 6)}<" in svg and f">a = {mm(res['c_nom'] + 6)}<" in svg
+        and "etrier_non_retire" in [a["code"] for a in res["avertissements"]])
 barres = []
 for k in ({}, {"diam_barre": 6, "diam_etrier": 0, "delta_dev": 0}, {"diam_barre": 60, "diam_etrier": 40},
           {"classe_expo": "XC4", "classe_struct": "S4", "feu": True, "r": "R90", "b_min": 150}):

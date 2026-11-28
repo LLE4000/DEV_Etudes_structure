@@ -27,6 +27,7 @@ Une valeur hors de son domaine, une clé inconnue ou un type faux lèvent ValueE
 ne ramène JAMAIS une saisie à une borne en silence. Une clé absente prend sa valeur par défaut.
 """
 import copy
+import datetime as _dt
 import math
 
 from . import lois as L
@@ -91,35 +92,52 @@ def lire_date(x):
     d = RL.lire_date(x.strip()) if isinstance(x, str) else None
     if d is None:
         raise ValueError(f"date illisible « {str(x)[:40]} » (JJ/MM/AAAA)")
+    if not RL.ANNEE_MIN <= d.year <= RL.ANNEE_MAX:
+        # (audit du 28/11/2026, PBB-10) l'année 999 faisait planter l'écran, 9999 déborder la météo
+        raise ValueError(f"date « {x.strip()[:40]} » : l'année doit être comprise entre {RL.ANNEE_MIN} et {RL.ANNEE_MAX}")
     return d.isoformat()
 
 
 # ------------------------------------------------------------------ la normalisation
+def _nb(x) -> str:
+    """Un nombre d'un message de refus, à la française : virgule décimale, sans zéro inutile (0,15 ; 7,5 ; −20 reste
+    « -20 », l'écran pose le vrai signe moins). Audit du 28/11/2026, PBB-16 : « 0.1 est sous le minimum 0.15 »."""
+    x = float(x)
+    if x != 0 and abs(x) < 1e-4:
+        return f"{x:.3g}".replace(".", ",")
+    return f"{x:.6f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def _recu(v) -> str:
+    """Ce qui a été reçu, entre guillemets français (jamais la forme Python ``'…'``)."""
+    return f"« {str(v)[:40]} »"
+
+
 def _nombre(v, chemin, mini=None, maxi=None, entier=False):
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
-        raise ValueError(f"{chemin} : un nombre est attendu (reçu {str(v)[:40]!r})")
+        raise ValueError(f"{chemin} : un nombre est attendu (reçu {_recu(v)})")
     if entier:
         if float(v) != int(v):
-            raise ValueError(f"{chemin} : un nombre entier est attendu (reçu {v!r})")
+            raise ValueError(f"{chemin} : un nombre entier est attendu (reçu {_nb(v)})")
         v = int(v)
     else:
         v = float(v)
     if mini is not None and v < mini:
-        raise ValueError(f"{chemin} : {v:g} est sous le minimum {mini:g}")
+        raise ValueError(f"{chemin} : {_nb(v)} est sous le minimum {_nb(mini)}")
     if maxi is not None and v > maxi:
-        raise ValueError(f"{chemin} : {v:g} dépasse le maximum {maxi:g}")
+        raise ValueError(f"{chemin} : {_nb(v)} dépasse le maximum {_nb(maxi)}")
     return v
 
 
 def _booleen(v, chemin):
     if not isinstance(v, bool):
-        raise ValueError(f"{chemin} : vrai ou faux attendu (reçu {str(v)[:40]!r})")
+        raise ValueError(f"{chemin} : vrai ou faux attendu (reçu {_recu(v)})")
     return v
 
 
 def _texte(v, chemin, maxi=2000):
     if not isinstance(v, str):
-        raise ValueError(f"{chemin} : un texte est attendu (reçu {str(v)[:40]!r})")
+        raise ValueError(f"{chemin} : un texte est attendu (reçu {_recu(v)})")
     if len(v) > maxi:
         raise ValueError(f"{chemin} : texte trop long ({len(v)} caractères, au plus {maxi})")
     return v
@@ -127,7 +145,7 @@ def _texte(v, chemin, maxi=2000):
 
 def _choix(v, chemin, permis):
     if not isinstance(v, str) or v not in permis:
-        raise ValueError(f"{chemin} : {str(v)[:40]!r} n'est pas un choix ({', '.join(permis)})")
+        raise ValueError(f"{chemin} : {_recu(v)} n'est pas un choix ({', '.join(permis)})")
     return v
 
 
@@ -148,7 +166,7 @@ def _sous(d, defaut, chemin, nuls=()):
 
 def _date(v, chemin):
     if v is not None and not isinstance(v, str):
-        raise ValueError(f"{chemin} : une date est attendue (reçu {str(v)[:40]!r})")
+        raise ValueError(f"{chemin} : une date est attendue (reçu {_recu(v)})")
     try:
         return lire_date(v)
     except ValueError as e:
@@ -194,9 +212,16 @@ def normaliser(element) -> dict:
     t["fichier"] = _texte(t["fichier"], "temperature/fichier", 300)
     t["lieu"] = _texte(t["lieu"], "temperature/lieu", 200)
     try:
-        RL.lire(t["releve"])                                       # un relevé illisible lève ici, avec sa ligne
+        rel = RL.lire(t["releve"])                                 # un relevé illisible lève ici, avec sa ligne
     except ValueError as x:
         raise ValueError(f"temperature/releve : {x}") from None
+    if t["mode"] in MODES_RELEVE and e["date"] and rel["dates"]:
+        # (audit du 28/11/2026, PBB-10) un relevé qui commence des centaines de jours après le bétonnage n'est pas un
+        # relevé tardif mais une date fausse : l'an 1 avec un relevé de 2026 créait 739 921 jours sans donnée
+        ecart = (_dt.date.fromisoformat(rel["dates"][0]) - _dt.date.fromisoformat(e["date"])).days
+        if ecart > RL.MAX_JOURS:
+            raise ValueError(f"temperature/releve : le relevé commence {ecart} jours après la fin du bétonnage (au plus "
+                             f"{RL.MAX_JOURS}) — corrigez la date du bétonnage ou le relevé")
     for k in ("debut", "fin"):
         t[k] = _date(t[k], f"temperature/{k}")
     t["meteo"] = MT.normaliser(t["meteo"])
