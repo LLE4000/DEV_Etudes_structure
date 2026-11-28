@@ -338,8 +338,11 @@ for q in tous:
                 pires.append((round(ec, 5), q["nom"], li["cle"], sub, x, v))
 chk(f"CHAQUE formule écrite avec ses valeurs ({n_fx} lignes, {len(tous)} profilés) redonne la valeur du catalogue à 0,2 % près",
     n_fx > 13000 and not pires and not ratees, (pires[:2], ratees[:2]))
+# (audit du 28/11/2026, FC-15 — le harnais suit : le résultat d'une formule s'écrit dans la fenêtre avec le signe « − »
+#  (M.moins), comme ses valeurs substituées ; ce contrôle attendait le trait d'union de CAT.formater, « y_s = -40,2 mm »
+#  pour l'UPN 200. La FICHE garde CAT.formater, en parité avec l'écran Streamlit)
 chk("le résultat écrit au bout de chaque formule est la valeur de la fiche, avec son unité",
-    all(li["res"] == CAT.formater(q[li["cle"]], li["cle"]) + M._u(li["cle"]) for q in tous[::40] for _t, ls in M.formules(q) for li in ls))
+    all(li["res"] == M.moins(CAT.formater(q[li["cle"]], li["cle"])) + M._u(li["cle"]) for q in tous[::40] for _t, ls in M.formules(q) for li in ls))
 q = CAT.par_nom()["L 100x65x8"]
 iu = next(li for _t, ls in M.formules(q) for li in ls if li["cle"] == "Iv")["parts"][2]
 chk("un I_yz négatif s'écrit entre parenthèses avant d'être élevé au carré (sinon « −42,2² » se lirait −(42,2²))",

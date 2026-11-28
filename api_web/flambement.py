@@ -71,10 +71,15 @@ def nouvel_etat() -> Dict:
 
 
 def normaliser(etat: Dict) -> Dict:
-    """L'état reçu de l'écran relu par le moteur ; une barre illisible (fichier abîmé) lève une erreur claire."""
+    """L'état reçu de l'écran relu par le moteur ; une barre illisible (fichier abîmé) lève une erreur claire. Une note
+    SANS barres (clé absente, nulle, liste vide) est une note neuve ; des « barres » qui ne sont pas une liste sont une
+    note abîmée, REFUSÉE — comme la cornière, le bois et le catalogue (audit du 28/11/2026, FC-05 : avant, elle
+    s'ouvrait en silence sur une note neuve, que l'enregistrement suivant écrivait par-dessus le fichier)."""
     barres = etat.get("barres") if isinstance(etat, dict) else None
-    if not isinstance(barres, list) or not barres:
+    if not barres:
         return nouvel_etat()
+    if not isinstance(barres, list):
+        raise ValueError("note illisible : « barres » doit être une liste de barres")
     out = {"version": 1, "barres": [EN.normaliser(b) for b in barres]}
     try:
         actif = int(etat.get("actif", 0) or 0)
@@ -210,6 +215,17 @@ def _kN(x: float) -> str:
     return C.fr(x, 1)
 
 
+def _nEd(x: float) -> str:
+    """N_Ed écrit dans un RÉSULTAT : la valeur saisie telle quelle (C.nb, sans arrondi), ses milliers séparés par
+    l'espace fine comme les résistances qu'elle côtoie (C.fr) et comme le champ (C.num) — « 12 500 kN ≤ … 2 942,5 kN »
+    (audit du 28/11/2026, FC-14 : avant, « 12500 kN » à côté de « 2 942,5 kN » dans la même phrase)."""
+    s = C.nb(x)
+    ent, sep, dec = s.partition(",")
+    if not ent.lstrip("-").isdigit():
+        return s
+    return f"{int(ent):,}".replace(",", C.FINE) + sep + dec
+
+
 def _m(x: float) -> str:
     return C.fr(x, 2)
 
@@ -325,7 +341,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
                    + " · ε de chaque paroi avec la f<sub>y</sub> de son épaisseur · courbes du Tableau 6.2 selon le profilé, l'axe et "
                    "l'épaisseur · classe 4 : aire efficace de l'EN 1993-1-5 §4.4."))
     return (C.section(1, "Barre", f"{C.esc(b['profil'])} · {b['nuance']}", s1, True, "br")
-            + C.section(2, "Effort et longueur", f"N<sub>Ed</sub> {C.nb(b['N'])} kN · L {_m(b['L'])} m", s2, False, "ef")
+            + C.section(2, "Effort et longueur", f"N<sub>Ed</sub> {_nEd(b['N'])} kN · L {_m(b['L'])} m", s2, False, "ef")
             + secs_axes
             + C.section(5, "Hypothèses", f"γ<sub>M0</sub> {_g(b['gamma_M0'])} · γ<sub>M1</sub> {_g(b['gamma_M1'])} · ANB", s5, False, "me", secondaire=True))
 
@@ -364,12 +380,16 @@ def _gov_txt(r: Dict) -> str:
 
 
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE : sa barre la plus chargée."""
+    """Le résumé de la NOTE : le taux et la vérification de sa barre la plus chargée ; son NIVEAU est le moins bon de
+    ses barres, comme le statut de la note (``statut_html``) : une barre « Calcul impossible » le dit (audit du
+    28/11/2026, FC-02 — avant, la note {HEA 200, HL 920x970} se résumait « Conforme 63 % » dans la liste des notes
+    pendant que l'écran disait « Calcul impossible »)."""
     vals = [(t, i) for i, r in enumerate(resultats) if (t := _taux(r)) is not None]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     t, i = max(vals)
-    niv = C.niveau(t)
+    nivs = [_niv(_taux(x)) for x in resultats]
+    niv = next((n for n in ("x", "r", "f") if n in nivs), C.niveau(t))
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
             "gouvernant": f"{etat['barres'][i].get('nom') or 'Barre'} · {_nom(resultats[i]['profil'])} · {_gov_txt(resultats[i])}"}
 
@@ -461,7 +481,7 @@ def _classe_lignes(r: Dict) -> List[Dict]:
     sA = _symb_A(sec)
     out.append(_li(["N_c,Rd", f"{sA}·f_y / γ_M0", f"{C.fr(sec['A_eff'], 0)} × {C.fr(sec['fy'], 0)} / {_g(r['gamma_M0'])}"], f"{_kN(sec['NcRd'])} kN"))
     t_s = next(v for v in r["verifications"] if v["cle"] == "section")["taux"]
-    out.append(_li(["η_N", "N_Ed / N_c,Rd", f"{C.nb(r['N'])} / {_kN(sec['NcRd'])}"], f"{C.pc(C.pct(t_s, 1))} %", C.niveau(t_s)))
+    out.append(_li(["η_N", "N_Ed / N_c,Rd", f"{_nEd(r['N'])} / {_kN(sec['NcRd'])}"], f"{C.pc(C.pct(t_s, 1))} %", C.niveau(t_s)))
     return out
 
 
@@ -492,7 +512,7 @@ def _axe_lignes(r: Dict, a: str) -> List[Dict]:
     out.append(_li([f"χ_{ia}", "1 / (φ + √(φ² − λ̄²)) ≤ 1", f"1 / ({ph} + √({ph}² − {lb}²))"], _n3(ax["chi"])))
     out.append(_li([f"N_b,{ia},Rd", f"χ_{ia}·{sA}·f_y / γ_M1", f"{_n3(ax['chi'])} × {C.fr(sec['A_eff'], 0)} × {C.fr(sec['fy'], 0)} / {_g(r['gamma_M1'])}"],
                    f"{_kN(ax['NbRd'])} kN"))
-    out.append(_li([f"η_{ia}", f"N_Ed / N_b,{ia},Rd", f"{C.nb(r['N'])} / {_kN(ax['NbRd'])}"], f"{C.pc(C.pct(ax['taux'], 1))} %", C.niveau(ax["taux"])))
+    out.append(_li([f"η_{ia}", f"N_Ed / N_b,{ia},Rd", f"{_nEd(r['N'])} / {_kN(ax['NbRd'])}"], f"{C.pc(C.pct(ax['taux'], 1))} %", C.niveau(ax["taux"])))
     del i
     return out
 
@@ -511,12 +531,12 @@ def _tableau(r: Dict) -> List[Dict]:
         ax = r["axes"][a]
         ia = ax["nom"][0]
         out.append({"nom": f"Flambement {ax['nom']}", "sous": f"courbe {ax['courbe']} · {BARRE} = {_n3(ax['lambdabar'])} · χ = {_n3(ax['chi'])}",
-                    "formule": f"N<sub>Ed</sub> ≤ χ<sub>{ia}</sub>·{sA}·f<sub>y</sub> / γ<sub>M1</sub>", "valeur": f"N<sub>Ed</sub> = {C.nb(r['N'])} kN",
+                    "formule": f"N<sub>Ed</sub> ≤ χ<sub>{ia}</sub>·{sA}·f<sub>y</sub> / γ<sub>M1</sub>", "valeur": f"N<sub>Ed</sub> = {_nEd(r['N'])} kN",
                     "limite": f"N<sub>b,{ia},Rd</sub> = {_kN(ax['NbRd'])} kN", "taux": C.pct(ax["taux"], 1), "niveau": C.niveau(ax["taux"]), "gov": g == a})
     t_s = next(v for v in r["verifications"] if v["cle"] == "section")["taux"]
     cl = "classe 1 à 3" if sec["fabrication"] == "L" and sec["classe"] < 4 else f"classe {sec['classe']}"
     out.append({"nom": "Section", "sous": f"{C.esc(_nom(r['profil']))} · {cl}", "formule": f"N<sub>Ed</sub> ≤ {sA}·f<sub>y</sub> / γ<sub>M0</sub>",
-                "valeur": f"N<sub>Ed</sub> = {C.nb(r['N'])} kN", "limite": f"N<sub>c,Rd</sub> = {_kN(sec['NcRd'])} kN", "taux": C.pct(t_s, 1),
+                "valeur": f"N<sub>Ed</sub> = {_nEd(r['N'])} kN", "limite": f"N<sub>c,Rd</sub> = {_kN(sec['NcRd'])} kN", "taux": C.pct(t_s, 1),
                 "niveau": C.niveau(t_s), "gov": g == "section"})
     return out
 
@@ -527,7 +547,7 @@ def _hypotheses(r: Dict) -> List[str]:
     aire = (f"A<sub>eff</sub> = {C.fr(sec['A_eff'] / 100, 2)} cm²" if sec["classe"] == 4 else f"A = {C.fr(sec['A'] / 100, 2)} cm²")
     return [f"Acier <b>{r['nuance']}</b> · f<sub>y</sub> = {C.fr(sec['fy'], 0)} N/mm² · E = 210 000 N/mm²",
             f"<b>{C.esc(_nom(r['profil']))}</b> · {aire} · {cl}",
-            f"N<sub>Ed</sub> = <b>{C.nb(r['N'])} kN</b> · L = {_m(r['L'])} m",
+            f"N<sub>Ed</sub> = <b>{_nEd(r['N'])} kN</b> · L = {_m(r['L'])} m",
             f"γ<sub>M0</sub> = {_g(r['gamma_M0'])} · γ<sub>M1</sub> = {_g(r['gamma_M1'])} (ANB)"]
 
 
@@ -563,7 +583,7 @@ def _vue_note(etat: Dict, resultats: List[Dict]) -> str:
             gv = r["axes"][r["gouvernant"]]["nom"] if r["gouvernant"] in ("y", "z") else "section"
             lcr = " / ".join(_m(r["axes"][a]["Lcr"]) for a in ("y", "z"))
         lignes += (f'<tr class="{"on" if i == etat["actif"] else ""}"><td class="nm">{C.esc(b.get("nom") or f"Barre {i + 1}")}</td>'
-                   f'<td>{C.esc(_nom(b["profil"]))} · {b["nuance"]}</td><td class="n">{C.nb(b["N"])}</td><td class="n">{_m(b["L"])}</td>'
+                   f'<td>{C.esc(_nom(b["profil"]))} · {b["nuance"]}</td><td class="n">{_nEd(b["N"])}</td><td class="n">{_m(b["L"])}</td>'
                    f'<td class="n">{lcr}</td><td class="n">{nb}</td><td>{gv}</td><td class="n">{chip}</td></tr>')
     return (f'<div class="fl-vue"><table class="vtab"><thead><tr><th>Barre</th><th>Profilé · nuance</th><th class="n">N<sub>Ed</sub> kN</th>'
             f'<th class="n">L m</th><th class="n">L<sub>cr</sub> fort / faible m</th><th class="n">N<sub>Rd</sub> kN</th>'
@@ -617,7 +637,7 @@ def resultat(etat: Dict) -> Dict:
     p = SE.profil(b["profil"])
     nom = b.get("nom") or "Barre"
     sous = f"{C.esc(_nom(r['profil']))} · {r['nuance']}"
-    tete = E.tete_resultats(C.esc(nom), f"{sous} · N<sub>Ed</sub> = {C.nb(b['N'])} kN · L = {_m(b['L'])} m")
+    tete = E.tete_resultats(C.esc(nom), f"{sous} · N<sub>Ed</sub> = {_nEd(b['N'])} kN · L = {_m(b['L'])} m")
     vues = []
     if r["statut"] == MO.IMPOSSIBLE:
         corps = (f'{tete}{_nouveau()}<div class="verdict"><div class="gov"><b>Calcul impossible</b>{C.esc(r["motif"])}</div></div>'
@@ -636,7 +656,7 @@ def resultat(etat: Dict) -> Dict:
         opt = _optimal(b)
         leger = f"Plus léger qui tient : {_nom(opt['nom'])} · {C.pc(C.pct(opt['taux']))} %" if opt and opt["nom"] != b["profil"] else ""
         sec = r["section"]
-        n_ed = f"N<sub>Ed</sub> {C.nb(r['N'])}"
+        n_ed = f"N<sub>Ed</sub> {_nEd(r['N'])}"
         rows = ""
         for v in r["verifications"]:
             signe = "≤" if v["taux"] <= 1 else "&gt;"
@@ -661,7 +681,7 @@ def resultat(etat: Dict) -> Dict:
         pied_ck = ('<div class="ck-autres">Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par '
                    'torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3).</div>')
         volets = C.fenetre_calcul("s0", f"{C.esc(nom)} · {C.esc(_nom(r['profil']))} · {r['nuance']}",
-                                  f"N<sub>Ed</sub> = {C.nb(r['N'])} kN · L = {_m(r['L'])} m · EN 1993-1-1 §6.3.1",
+                                  f"N<sub>Ed</sub> = {_nEd(r['N'])} kN · L = {_m(r['L'])} m · EN 1993-1-1 §6.3.1",
                                   _hypotheses(r), _tableau(r), detail, pied_ck)
         ay, az = r["axes"]["y"], r["axes"]["z"]
         regle = r["courbes"]["regle"]
@@ -731,7 +751,9 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
         ia, iz = ax["y"]["nom"][0], ax["z"]["nom"][0]
         return (f"{_libelle_famille(p['famille'])} · A = {C.fr(p['A'], 2)} cm² · i<sub>{ia}</sub> = {C.fr(ax['y']['i'], 2)} cm · "
                 f"i<sub>{iz}</sub> = {C.fr(ax['z']['i'], 2)} cm · courbes {c['courbes']['y']} / {c['courbes']['z']}")
-    rows = [{"nom": c["nom"], "col": C.fr(c["masse"], 2), "taux": C.pct(min(c["taux"], 9.99)), "niveau": C.niveau(c["taux"]),
+    # le taux ENTIER : la pastille commune (C.chip) écrit « > 999 % » au-delà de son plafond, la valeur exacte au survol
+    # (audit du 28/11/2026, FC-16 : avant, min(taux, 9,99) faisait lire « 999 % » une barre à 12 594 %)
+    rows = [{"nom": c["nom"], "col": C.fr(c["masse"], 2), "taux": C.pct(c["taux"]), "niveau": C.niveau(c["taux"]),
              "cur": c["nom"] == cur, "opt": best is not None and c["nom"] == best["nom"], "prop": prop(c)} for c in cands]
     filtres = "".join(f'<button type="button" class="fchip{" on" if k in puces else ""}" data-famille="{k}">{C.esc(t)}</button>' for k, t, _ in PUCES)
     filtres += f'<button type="button" class="fchip{" on" if froid else ""}" data-froid="1">Creux formés à froid</button>'

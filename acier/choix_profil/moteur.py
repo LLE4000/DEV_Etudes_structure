@@ -48,6 +48,8 @@ formule, ``resultat``, ``unite`` — le site écrit la phrase, il ne recalcule r
 import math
 from typing import Dict, List, Optional, Sequence
 
+from acier import materiaux as MA
+
 from . import calcul as CA
 from . import entree as EN
 
@@ -75,11 +77,13 @@ LEGENDE_LTB = ("LTB complet nécessite : Iz, It, Iw + choix C1 / diagramme de mo
                "(Ajoutable dès que ta base JSON les contient.)")
 LEGENDE_FLAMBEMENT = "N_b,Rd = χ·A·fy/γM1 (axe le plus défavorable)."
 
-# EN 1993-1-1 tableau 3.1 : f_y des aciers laminés pour 40 mm < t ≤ 80 mm. L'écran prend TOUJOURS celui de t ≤ 40 mm
-# (``int(acier[1:])``) : pour une paroi plus épaisse (HD, HL), ses résistances sont surestimées. Le moteur le DIT
-# (avertissement ``fy_epaisseur``) sans rien recalculer : la parité avec l'écran reste entière.
-EPAISSEUR_LIMITE, EPAISSEUR_MAX_TABLEAU = 40.0, 80.0         # mm
-FY_EPAIS = {"S235": 215, "S275": 255, "S355": 335}            # N/mm², 40 < t ≤ 80 mm
+# NBN EN 1993-1-1 ANB:2018 3.2.1(1), option a : f_y d'un laminé selon l'épaisseur de sa paroi la plus épaisse, lue dans
+# LA table du site (acier/materiaux.py, tableau 3.3 ANB) — réduite DÈS 16 mm. L'écran prend TOUJOURS le nombre du nom
+# (``int(acier[1:])``) : pour une paroi plus épaisse, ses résistances sont surestimées. Le moteur le DIT (avertissement
+# ``fy_epaisseur``) sans rien recalculer : la parité avec l'écran reste entière. (Audit du 28/11/2026, FC-07 : avant, le
+# seuil et la valeur venaient du tableau 3.1 de l'EN — option b, non admise en Belgique —, 40 mm et une copie non liée
+# FY_EPAIS : 39 profilés dits au lieu de 162, la HEB 300 S235 à 19 mm muette.)
+PRODUIT = "lamine"                                            # les familles I/H de l'écran : des laminés (EN 10025)
 # EN 1993-1-1 tableau 5.2 : les limites de la classe 3 (au-delà, classe 4 : la section efficace A_eff, W_eff remplace la
 # section brute). L'écran ne classe pas les sections (défaut D5) ; le moteur DIT quand une paroi du retenu dépasse, sans
 # rien recalculer. Contrôle simple et du côté sûr : la semelle en console COMPRIMÉE (14ε) dès qu'un moment ou une
@@ -344,17 +348,19 @@ def verifier(element: Dict) -> Dict:
             av.append(_avertissement(f"{k}_absent", msg, TEXTES_MODULE[f"{k}_absent"]))
     p = CA.profil(nom)
     t_max = max(p.get("tf") or 0.0, p.get("tw") or 0.0)
-    if t_max > EPAISSEUR_LIMITE:
-        t_txt = f"{t_max:g}".replace(".", ",")
-        if t_max <= EPAISSEUR_MAX_TABLEAU:
-            fy_n = FY_EPAIS[el["acier"]]
+    t_txt = f"{t_max:g}".replace(".", ",")
+    try:
+        fy_n = MA.fy(el["acier"], t_max, PRODUIT)
+    except MA.HorsTable as e:
+        av.append(_avertissement("fy_epaisseur", f"Paroi de {t_txt} mm : l'écran prend f_y = {fy} N/mm² ; {e} — f_y est à lire "
+                                                 f"dans la norme du produit (EN 10025), résistances surestimées (non conservatif)."))
+    else:
+        if fy_n < fy:
             ecart = f"{round((fy / fy_n - 1) * 100, 1):g}".replace(".", ",")
-            msg = (f"Paroi de {t_txt} mm > 40 mm : l'écran prend f_y = {fy} N/mm², EN 1993-1-1 (tableau 3.1) donne {fy_n} N/mm² "
-                   f"pour 40 < t ≤ 80 mm — résistances surestimées de {ecart} % (non conservatif).")
-        else:
-            msg = (f"Paroi de {t_txt} mm > 80 mm : hors du tableau 3.1 d'EN 1993-1-1 ; l'écran prend f_y = {fy} N/mm², la valeur des "
-                   f"épaisseurs ≤ 40 mm — résistances surestimées (non conservatif) ; f_y est à lire dans la norme du produit (EN 10025).")
-        av.append(_avertissement("fy_epaisseur", msg))
+            msg = (f"Paroi de {t_txt} mm : l'écran prend f_y = {fy} N/mm², NBN EN 1993-1-1 ANB (option a, "
+                   f"{MA.source(el['acier'], t_max, PRODUIT)}) donne {fy_n:g} N/mm² — résistances surestimées de {ecart} % "
+                   f"(non conservatif).")
+            av.append(_avertissement("fy_epaisseur", msg))
     for code_, message_ in _classe_4(p, fy, ef):
         av.append(_avertissement(code_, message_))
     if el["avec_N"] and ef["N"] < 0:

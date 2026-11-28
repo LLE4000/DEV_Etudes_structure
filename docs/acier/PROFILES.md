@@ -43,9 +43,13 @@ DONNÉES par la transcription (aucun code étranger exécuté) :
 - W_el : minimal des deux fibres ; W_pl : axe d'aires égales par bissection ;
 - A_v,z, A_v,y : EN 1993-1-1 §6.2.6(3), sans le plancher η·h_w·t_w ;
 - I_t : **Saint-Venant** sur le contour exact (fonction de Prandtl, différences finies au
-  schéma de Shortley-Weller, pas = épaisseur minimale / 20, erreur ≈ +0,1 %, mesurée
-  contre la série exacte du rectangle et le cercle) pour les laminés ; EN 10210-2 annexe B
-  (Bredt) pour les creux ; Σ b·t³/3 pour les reconstitués ;
+  schéma de Shortley-Weller, pas = épaisseur minimale / 20, erreur +0,12 % au pas t/20 sur le
+  rectangle 100 × 10 et +0,05 % sur le cercle de 20 mm au pas R/20, contre les valeurs
+  exactes — remesurée le
+  28/11/2026 ; la mesure datée du 04/11 écrivait ≈ +0,5 %, que le commentaire du code
+  reprenait : audit FC-18, `tests/test_audit_flambement_catalogue.py` rougit au-delà de 0,2 %)
+  pour les laminés ; annexe B de l'EN 10210-2 (finis à chaud) ou de l'EN 10219-2 (formés à
+  froid) — Bredt, la même formule — pour les creux ; Σ b·t³/3 pour les reconstitués ;
 - I_w : I_z·(h − t_f)²/4 pour les I/H (forme des catalogues), Vlasov sur la ligne moyenne —
   à épaisseur variable pour les UPN — pour les U ; non défini pour les cornières ;
 - masse : A × 7 850 kg/m³ ; surface : périmètre extérieur ; c/t de classification.
@@ -170,5 +174,59 @@ assemblages garde ses 90 dimensions (copie TENUE par le test de croisement).
   formé à froid doit faire de même. (Relevé : `docs/site/DEFAUTS_STREAMLIT.md`, « Le catalogue
   des profilés partagé » ; les valeurs du catalogue ne changent pas — c'est la largeur plate
   publiée, la lire comme une largeur de paroi EC3 est l'erreur ; `tests/test_profiles_catalogue.py`
-  recompte ces nombres et rougit si ce paragraphe ne les dit plus.)
+  recompte ces nombres et rougit si ce paragraphe ne les dit plus.) Depuis le 28/11/2026 (audit,
+  FC-03), l'écran le DIT : l'aide des colonnes c_f/t_f et c_w/t_w, et, pour chaque formé à froid,
+  une note sous la ligne de la fenêtre et de la fiche de la Bibliothèque, avec le (b − 3t)/t que
+  lit le module Flambement (RHS 200x100x8 formé à froid : 7,50 au catalogue, 9,50 en b − 3t).
+- **Cornières inégales : pas de cornière inégale sous L 100x65** (la famille LI va de
+  L 100x65x7 à L 250x90x16, 36 profilés). Des tailles courantes de l'EN 10056-1 manquent sans
+  doute (60x40, 75x50, 80x60, 100x50, 100x75, 125x75, 200x150… : liste de mémoire, à confirmer
+  sur le texte de la norme avant toute transcription). Des 18 cornières de la bibliothèque des
+  assemblages (`acier/donnees/bibliotheques.json`), 17 sont au catalogue avec les mêmes
+  dimensions ; une est absente du catalogue : L100x75x8. Le module Flambement ne peut donc pas
+  la vérifier. `tests/test_audit_flambement_catalogue.py` croise les 18 et rougit si une autre
+  manque, si une diverge, ou si cette liste ne la nomme plus (audit du 28/11/2026, FC-08).
+- **« d âme » des IPN** : h − 2·t_f − 2·r avec le t_f nominal, mesuré à b/4 — la valeur
+  conventionnelle. La semelle conique est plus épaisse contre l'âme : l'âme droite du contour
+  exact est plus courte de 1,3 à 2,3 % (IPN 200 : 159,1 mm pour 162,4). c_w/t_w en ressort un
+  peu plus grand, du côté sûr ; d_ame n'entre dans aucun calcul. L'aide de la colonne le dit
+  (audit, FC-10). Pour les IPE, HE…, d_ame est exact.
+- **Angle α d'un tube rond ou carré** : I_u = I_v, tout axe est principal ; le fichier écrit
+  0° pour 370 tubes et 90° pour 173 (CHS 168.3x8 : 90,0°), selon le bruit numérique de
+  I_y − I_z, et les écrans l'affichent tel quel. Aucun calcul ne le lit (le Flambement et le
+  dessin ne prennent α que pour les cornières). Le corriger est un choix du bureau (audit,
+  FC-11 — `docs/acier/CATALOGUE_MOTEUR.md` § 10).
+- **Méthode de I_t des creux formés à froid** : le fichier livré écrit « Bredt, EN 10210-2
+  annexe B » pour tous les creux rectangulaires ; la norme de produit d'un formé à froid est
+  l'EN 10219-2 (même formule à son annexe B). La fenêtre de calcul cite la bonne norme et
+  `familles.calculer` l'écrit ; le texte du fichier suivra à sa prochaine transcription (audit,
+  FC-17 — le script de transcription a besoin des paquets sources, absents du dépôt).
 - Pas de HE heavy (HE 1000 × 393…), ni UAP, ni T, ni Z/Sigma formés à froid.
+
+## 8 · Audit du 28/11/2026
+
+Ce qui a changé au catalogue et dans ses écrans (Catalogue des profilés, Bibliothèque Acier), chaque correction tenue
+par `tests/test_audit_flambement_catalogue.py` (un contrôle par constat, l'ancien et le nouveau résultat dans son
+intitulé, chacun rougit quand on retire la correction) :
+
+- **FC-03** c/t des creux formés à froid : la largeur plate est dite, et le (b − 3t)/t de l'EC3 écrit (§ 7). Les
+  valeurs du fichier ne changent pas.
+- **FC-08** cornières : la limite et l'absente de la bibliothèque des assemblages écrites (§ 7), le croisement testé.
+- **FC-10** d_ame des IPN : l'aide dit la valeur conventionnelle (§ 7).
+- **FC-15** le signe moins dans la fenêtre de calcul : « −40,2 mm » (y_s de l'UPN 200), comme les valeurs substituées ;
+  `CAT.formater` garde le trait d'union pour la fiche (parité avec l'écran Streamlit) et les exports.
+- **FC-17** I_t des formés à froid : EN 10219-2 annexe B (§ 7).
+- **FC-18** l'erreur de Saint-Venant au pas t/20 : +0,12 %, la même au code et ici (§ 2).
+
+Le contrôle de `tests/test_api_web_catalogue.py` qui comparait le résultat des formules à l'écriture brute de
+`CAT.formater` (« -40,2 ») suit (le harnais suit : il décrivait l'ancien texte). La photo de référence
+`tests/reference_refonte/catalogue.json` est regelée (`--geler catalogue`, écran seul : les définitions de la fenêtre
+« Méthode et sources » reprennent les nouvelles aides de FC-03 et FC-10) ; aucune valeur du catalogue ne change.
+
+### Audit du 28/11/2026 — choix à trancher par le bureau
+
+- **FC-11 · l'angle α des tubes ronds et carrés** et **FC-15 · le signe moins de la fiche** : les écrire autrement à
+  l'écran (« — », « − ») rompt la parité avec l'écran Streamlit ; décision et effet mesuré :
+  `docs/acier/CATALOGUE_MOTEUR.md` § 10.
+- **FC-04 · « 1.000 » lu 1** dans les filtres, une convention de saisie de tout le site — `docs/acier/FLAMBEMENT_MOTEUR.md`
+  § 8.

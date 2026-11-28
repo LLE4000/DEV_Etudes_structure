@@ -209,9 +209,9 @@ Aucune valeur n'est retapée dans la page (R2, R3) : `tests/test_api_web_bibliot
 PART et compare, et des mutations montrent que la page suit ses sources. La rubrique « Nuances » ne garde AUCUNE copie
 de la table : elle rend exactement `MA.fy`, `MA.fu`, `MA.source` et `MA.bornes` de `acier/materiaux.py` (le test le
 vérifie, et qu'elle suit une table qui imprimerait autrement). Le plancher lit la même table
-(`plancher/charges/operations.fy_materiau`, option a, tableau 3.3 ANB). Une copie reste, hors du site :
-`acier/choix_profil/moteur.FY_EPAIS` (f_y de 40 à 80 mm, 3 nuances), le moteur de l'ancienne application Streamlit,
-qu'aucune page du site ne charge (relevé, rien de modifié).
+(`plancher/charges/operations.fy_materiau`, option a, tableau 3.3 ANB). La copie qui restait hors du site,
+`acier/choix_profil/moteur.FY_EPAIS` (f_y de 40 à 80 mm, 3 nuances, tableau 3.1 de l'EN), est retirée le 28/11/2026
+(audit, FC-07) : l'avertissement `fy_epaisseur` de ce moteur, qu'aucune page du site ne charge, lit la même table.
 
 *Ce qui reste (BIB5), et ce qui manque pour d'autres rubriques* : le bouton « Bibliothèque » des calculs acier
 (« Choix de profilé » d'abord, § 2.4) n'est PAS fait — l'établi de ce module n'est pas compact, il faudrait poser le

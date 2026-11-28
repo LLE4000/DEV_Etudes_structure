@@ -131,7 +131,7 @@ Le site ne reproduit plus cet écran depuis le 10/11/2026 (docs/site/LOT_Q_QUATR
 
 ### Le catalogue des profilés partagé (acier/profiles)
 
-- La largeur de paroi des tubes rectangulaires FORMÉS À FROID est écrite b − 2·r_o (largeur plate nominale), plus favorable que le b − 3t de l'EN 1993-1-5 §4.4(2) : un classement de section qui la lit peut donner une classe trop basse (le module Flambement s'en écarte et prend b − 3t : 63 tubes changent de classe). À vérifier pour tout module qui classe des tubes formés à froid (Choix de profilé…), et à dire dans docs/acier/PROFILES.md.
+- La largeur de paroi des tubes rectangulaires FORMÉS À FROID est écrite b − 2·r_o (largeur plate nominale), plus favorable que le b − 3t de l'EN 1993-1-5 §4.4(2) : un classement de section qui la lit peut donner une classe trop basse (le module Flambement s'en écarte et prend b − 3t : 72 couples tube × nuance, 57 tubes, changent de classe — compte de docs/acier/PROFILES.md § 7, corrigé le 28/11/2026 : ce relevé disait « 63 tubes »). À vérifier pour tout module qui classe des tubes formés à froid (Choix de profilé…), et à dire dans docs/acier/PROFILES.md.
 
 ## 2. Autres défauts (côté sûr, affichage, ergonomie)
 

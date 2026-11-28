@@ -1,15 +1,21 @@
 # Moteur « Choix de profilé » — `acier/choix_profil`
 
-Le calcul de l'écran Streamlit **`modules/choix_profile.py`** (« Choix de profilé métallique optimisé (EC3) »), extrait
-sans Streamlit ni pandas pour tourner dans le navigateur (site « Stab Méthodes », module `profil`, établi
-`choix-profile`). L'écran Streamlit reste la **référence** et le secours : il n'a pas été modifié.
+> **Moteur de parité avec l'écran Streamlit `modules/choix_profile.py`. Le site ne le charge plus** : le module
+> « Choix de profilé » du site est `acier/barre` (`docs/acier/BARRES_ACIER.md`) — `api_web/profil.py` importe
+> `acier.barre`, aucun fichier de `api_web/` n'importe `acier.choix_profil`, et l'archive embarquée du site n'en
+> contient aucun fichier (audit du 28/11/2026, FC-06 ; `tests/test_audit_flambement_catalogue.py` le vérifie). Ce qui
+> suit décrit ce moteur et sa parité ; le § 8 est l'HISTORIQUE de l'écran du site qu'il servait.
 
-> **Défauts NON CONSERVATIFS de l'écran Streamlit** — reproduits pour la parité, DITS en rouge sur le site, détaillés
-> au §7 :
+Le calcul de l'écran Streamlit **`modules/choix_profile.py`** (« Choix de profilé métallique optimisé (EC3) »), extrait
+sans Streamlit ni pandas (il a servi au module `profil` du site, établi `choix-profile`, jusqu'à sa refonte sur
+`acier/barre`). L'écran Streamlit reste la **référence** et le secours : il n'a pas été modifié.
+
+> **Défauts NON CONSERVATIFS de l'écran Streamlit** — reproduits pour la parité, DITS par les avertissements du moteur,
+> détaillés au §7 :
 > **D1** V<sub>y,Ed</sub> n'est jamais vérifié (A<sub>v,y</sub> absent de la forme de catalogue lue : η<sub>Vy</sub> = 0) ;
 > **D2** une traction se RETRANCHE de la flexion (η<sub>N</sub> sans valeur absolue) ;
-> **D3** f<sub>y</sub> n'est pas réduit au-delà de 40 mm d'épaisseur (39 HD/HL : +9,3 % en S235, +6 % en S355 ; au-delà
-> de 80 mm, hors du tableau 3.1) ;
+> **D3** f<sub>y</sub> n'est jamais réduit pour l'épaisseur, alors que l'ANB (option a, tableau 3.3 ANB) la réduit dès
+> 16 mm (162 profilés sur 275 : de +4,4 % en S235 entre 16 et 40 mm à +20,5 % au-delà de 100 mm) ;
 > **D4** pas d'interaction effort tranchant – moment (§6.2.8) ;
 > **D5** pas de classement de section : 28 âmes de classe 4 en compression dès le S235 (67 en S355) et, en S355, trois
 > HP à semelles de classe 4 — là, même en flexion simple, W<sub>el</sub> surestime la résistance ;
@@ -21,9 +27,8 @@ sans Streamlit ni pandas pour tourner dans le navigateur (site « Stab Méthodes
 | `acier/choix_profil/calcul.py` | les fonctions de l'écran **recopiées dans le même ordre d'opérations** : `load_profiles` (→ `nettoyer`, `profils`), `ec3_section_resistance` (→ `resistances_section`), `utilisation_ratio_section` (→ `taux_section`), `ec3_buckling_chi` (→ `flambement_chi`, `chi_courbe`), `fmt_no_trailing_zeros` (→ `fmt_sans_zeros`) |
 | `acier/choix_profil/entree.py` | les listes et les valeurs par défaut des widgets de l'écran ; la normalisation STRICTE d'un élément |
 | `acier/choix_profil/moteur.py` | le corps de `show()` : le tableau trié, l'optimal de l'écran, le profilé retenu et sa fiche, ses taux, ses formules, ses avertissements ; les candidats du sélecteur |
-| `api_web/profil.py`, `api_web/dessin_profil.py`, `site/web/css/modules/profil.css` | le module du site (mise en forme seulement) et ses dessins |
 | `tests/test_choix_profil_moteur.py` | la preuve de parité avec l'écran (faux `st`), les contrôles à la main, la campagne de mutations |
-| `tests/test_api_web_profil.py` | ce que l'écran du site affiche = ce que le moteur calcule |
+| *(historique)* `api_web/profil.py`, `api_web/dessin_profil.py`, `tests/test_api_web_profil.py` | l'écran du site qui lisait ce moteur ; ils mettent aujourd'hui en forme `acier/barre` (`docs/acier/BARRES_ACIER.md`) |
 
 Bibliothèque standard seule ; numpy est chargé par le catalogue des profilés (`acier/profiles`, source unique), comme
 pour tous les modules acier. Le test le prouve dans un sous-processus où `sys.meta_path` refuse streamlit, pandas,
@@ -195,9 +200,16 @@ Les non conservatifs d'abord.
 - **D2 — Une traction allège la flexion (non conservatif).** η<sub>N</sub> = N<sub>Ed</sub>/N<sub>Rd</sub> n'a pas de
   valeur absolue : N < 0 rend η<sub>N</sub> négatif et le RETRANCHE de η<sub>My</sub> + η<sub>Mz</sub>. Message rouge.
 - **D3 — f<sub>y</sub> n'est pas réduit pour les parois épaisses (non conservatif).** L'écran prend 235/275/355 N/mm²
-  quelle que soit l'épaisseur ; EN 1993-1-1 tableau 3.1 donne 215/255/335 N/mm² pour 40 < t ≤ 80 mm. 39 profilés
-  (HD, HL) ont une paroi de plus de 40 mm : leurs résistances sont surestimées (+9,3 % en S235, +6 % en S355) ; au-delà
-  de 80 mm (HL 920 lourds), hors du tableau. Avertissement `fy_epaisseur`, rouge sur le site.
+  quelle que soit l'épaisseur. En Belgique, la NBN EN 1993-1-1 ANB:2018, 3.2.1(1), rend l'option a normative : f<sub>y</sub>
+  de la norme de produit (tableau 3.3 ANB, EN 10025-2, la table unique `acier/materiaux.py`), réduite **dès 16 mm**
+  (S235 : 225 de 16 à 40 mm, 215 de 40 à 100 mm, 195 de 100 à 150 mm ; S355 : 345, 335, 325, 315 puis 295 aux mêmes
+  paliers de 40, 63, 80, 100 et 150 mm). **162 profilés sur 275** ont une paroi de plus de 16 mm : leurs résistances
+  sont surestimées de +4,4 % (S235, 16–40 mm ; HEB 300 à 19 mm : 235 au lieu de 225) à +20,5 % (S235, plus de 100 mm ;
+  HD 400 les plus lourds, jusqu'à 125 mm). Avertissement `fy_epaisseur`, qui lit la valeur et sa ligne de tableau dans
+  la table unique.
+  *(Audit du 28/11/2026, FC-07 : la fiche et l'avertissement suivaient le tableau 3.1 de l'EN — option b, non admise en
+  Belgique — : seuil de 40 mm et copie non liée `FY_EPAIS` ; 39 profilés dits au lieu de 162, et entre 63 et 80 mm un
+  écart annoncé trop faible pour 6 profilés — HD 400x592.0 en S355 : 335 dit, 325 dans la table.)*
 - **D4 — Pas d'interaction effort tranchant – moment (non conservatif au-delà de V<sub>Ed</sub> > 0,5·V<sub>pl,Rd</sub>).**
   Le cisaillement est vérifié à part (max) ; EN 1993-1-1 §6.2.8 réduit alors la résistance en flexion.
 - **D5 — Pas de classement de section (non conservatif).** Les résistances sont élastiques (W<sub>el</sub>, juste
@@ -226,7 +238,10 @@ Les non conservatifs d'abord.
 - **D13 — Décocher un effort optionnel efface sa valeur** (Streamlit oublie le widget non affiché) ; le site la garde
   (elle n'entre pas dans le calcul tant que la case est décochée).
 
-## 8. Le site face à l'écran Streamlit
+## 8. Historique — le site face à l'écran Streamlit
+
+*Ce tableau décrit l'écran du site qui lisait ce moteur, avant sa refonte sur `acier/barre` ; il n'est plus tenu à
+jour. L'écran actuel : `docs/acier/BARRES_ACIER.md`.*
 
 | Écran Streamlit | Site |
 |---|---|
@@ -248,3 +263,21 @@ Les non conservatifs d'abord.
 
 **Hors périmètre** : la note PDF (le bouton est grisé sur tout le site). **Non couvert** : rien de l'écran Streamlit.
 Les vues « Tableau » et « Taux / masse » ne se cliquent pas pour choisir un profilé (le choix passe par le sélecteur).
+
+## 9. Audit du 28/11/2026
+
+Corrigé (contrôles dans `tests/test_audit_flambement_catalogue.py`, chacun rougit si on retire sa correction) :
+
+- **FC-06 · la fiche décrivait ce moteur comme celui du site.** Encadré en tête, tableau des fichiers et § 8 marqués
+  historiques : le site lit `acier/barre`.
+- **FC-07 · l'avertissement `fy_epaisseur` ne partait que de 40 mm (tableau 3.1, option b).** Il lit désormais la table
+  unique (`acier/materiaux.fy`, option a de l'ANB) et part dès que la f<sub>y</sub> de la paroi la plus épaisse est sous
+  le nombre du nom ; la copie `FY_EPAIS` est retirée. Effet mesuré : HEB 300 S235 (t<sub>f</sub> = 19 mm) — avant, aucun
+  avertissement ; après, « 225 N/mm², +4,4 % ». HD 400x592.0 S355 (72,3 mm) — avant 335, après 325 N/mm². 162 profilés
+  avertis en S235 au lieu de 39. **Les taux ne changent pas** : la parité avec l'écran Streamlit reste entière. Les deux
+  mutations de la campagne qui visaient l'ancien texte (`EPAISSEUR_LIMITE`, `FY_EPAIS`) visent le nouveau (le harnais
+  suit).
+
+### Audit du 28/11/2026 — choix à trancher par le bureau
+
+Aucun pour ce moteur.

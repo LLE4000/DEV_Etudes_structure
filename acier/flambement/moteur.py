@@ -120,10 +120,15 @@ def verifier(barre: Dict) -> Dict:
     verifs = [{"cle": "y", "nom": f"Flambement autour de {axes['y']['nom']}", "taux": axes["y"]["taux"], "valeur": b["N"], "limite": axes["y"]["NbRd"]},
               {"cle": "z", "nom": f"Flambement autour de {axes['z']['nom']}", "taux": axes["z"]["taux"], "valeur": b["N"], "limite": axes["z"]["NbRd"]},
               {"cle": "section", "nom": "Résistance de la section", "taux": t_sec, "valeur": b["N"], "limite": NcRd}]
-    gov = max(verifs, key=lambda v: v["taux"])
+    # la gouvernante : la plus petite RÉSISTANCE (les trois taux valent N_Ed / limite, le même N_Ed), la section à égalité
+    # (audit du 28/11/2026, FC-01). Avant : le plus grand taux, et à égalité la première de la liste — à N_Ed = 0, le
+    # verdict nommait y-y et sa résistance (1 110,6 kN pour la HEA 200 de 4 m) quand la barre ne résiste qu'à 794,0 kN
+    # autour de z-z ; une barre très courte (χ = 1) nommait y-y au lieu de la résistance de la section.
+    gov = min(verifs, key=lambda v: (v["limite"], v["cle"] != "section"))
+    taux_max = max(v["taux"] for v in verifs)
     sec.update({"NcRd": NcRd})
-    out.update({"statut": OK if gov["taux"] <= 1.0 else NOK, "motif": "", "section": sec, "axes": axes, "verifications": verifs,
-                "taux_max": gov["taux"], "gouvernant": gov["cle"], "courbes": {"y": cy, "z": cz, "regle": regle}})
+    out.update({"statut": OK if taux_max <= 1.0 else NOK, "motif": "", "section": sec, "axes": axes, "verifications": verifs,
+                "taux_max": taux_max, "gouvernant": gov["cle"], "courbes": {"y": cy, "z": cz, "regle": regle}})
     av = out["avertissements"]
     reduite = sec["classe"] == 4 and sec["A_eff"] < sec["A"]
     if reduite:
