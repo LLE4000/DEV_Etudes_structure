@@ -678,7 +678,10 @@ BORNES = (
     ("aucune coupe", (("conception/support/coupes", "aucune"), ("conception/semelle/coupes", "aucune"))),
     ("coupes au milieu", (("conception/support/coupes", "milieu"), ("conception/semelle/coupes", "milieu"))),
     ("sans cage de renfort", (("conception/semelle/cage_cadres_long", "0"), ("conception/semelle/cage_cadres_travers", "0"))),
-    ("zones serrées de 10 cm", (("conception/support/zone_serree_mm", "100"),)),
+    # (le harnais suit, audit du 28/11/2026, FG-03 : une zone serrée plus courte que la distance de l'about au pied de la
+    #  grue, tolérance comprise, bloque l'envoi — la borne courte du format est désormais celle-là : 0,95 m à Greenwood)
+    ("zones serrées au plus court : de l'about au pied de la grue, tolérance comprise (95 cm)",
+     (("conception/support/zone_serree_mm", "950"),)),
     ("niveaux non saisis", (("conception/niveaux/dessus_m", ""), ("conception/niveaux/recepage_m", ""))),
     ("textes du plan vidés", tuple((f"conception/textes/{k}", "") for k in ("plan", "support", "semelle", "chassis", "pose"))),
     ("mise en page laissée à RBAR", (("conception/mise_en_page", "rbar"),)),

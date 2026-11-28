@@ -131,19 +131,29 @@ def fautes_resultat(mod, etat, cas):
     if not vd:
         return [f"{cas} · pas de verdict"]
     gouv = max((v for v in r["verifications"] if v["taux"] is not None), key=lambda v: v["taux"])
-    if html.unescape(vd.group(1)) != gouv["cle"]:
-        faute("le verdict n'ouvre pas la vérification qui gouverne", (vd.group(1), gouv["cle"]))
+    # (le harnais suit, audit du 28/11/2026, FGE-07 : une fondation « Non conforme » dont la vérification au plus fort taux
+    #  n'est pas PAS OK a pour tête la vérification PAS OK au plus fort taux — un verdict rouge ne nomme plus une ligne
+    #  « OK » — et dit à côté le taux le plus fort ; ailleurs, la tête reste celle qui gouverne)
+    tete = gouv
+    if r["statut"] == "nok" and gouv["etat"] != "nok" and any(v["etat"] == "nok" for v in r["verifications"]):
+        tete = max((v for v in r["verifications"] if v["etat"] == "nok"), key=lambda v: v["taux"] or 0)
+    if html.unescape(vd.group(1)) != tete["cle"]:
+        faute("le verdict n'ouvre pas la vérification qu'il nomme", (vd.group(1), tete["cle"]))
     if nombres(texte(vd.group(3)))[:1] != [float(C.pct(r["taux_max"]))]:
         faute("le taux du verdict", (texte(vd.group(3)), r["taux_max"]))
     attendu = {"warn": "v", "nok": "r"}.get(r["statut"]) or C.niveau(r["taux_max"])
     if vd.group(2) != attendu:
         faute("la couleur du verdict", (vd.group(2), attendu, r["statut"]))
     suite = texte(vd.group(5))
-    if f"état du classeur : {gouv['etat_classeur']}" not in suite:
+    if f"état du classeur : {tete['etat_classeur']}" not in suite:
         faute("l'état du classeur au verdict", suite)
+    if (tete is not gouv) != ("taux le plus fort" in suite):
+        faute("le taux le plus fort au verdict", suite)
     pas_ok = [v for v in r["verifications"] if v["etat"] != "ok"]
     zones = [i for b in r["blocs"] for i in b["informations"] if i["etat"] in ("warn", "nok") and i.get("zone")]
-    if bool(pas_ok or zones) != ("À regarder" in suite):
+    # (le harnais suit, audit du 28/11/2026, FGE-02 et FG-02 : « À regarder » dit aussi les contrôles de géométrie non
+    #  respectés et la paroi de pieux sécants, que rien ne vérifie)
+    if bool(pas_ok or zones or any(not c["ok"] for c in r["controles"]) or r["non_verifies"]) != ("À regarder" in suite):
         faute("« À regarder » au verdict", suite)
     for v in pas_ok:
         if v["etat_classeur"] not in suite.split("À regarder")[-1]:
@@ -190,10 +200,19 @@ def fautes_resultat(mod, etat, cas):
                 faute(f"la couleur de {v['cle']}", (li["niv"], niveau_attendu(v), v["etat_classeur"]))
             nd = FG.DECIMALES.get(v["unite"], 2)
             lus = nombres(li["cmp"])
-            if len(lus) < 2 or not proche(lus[0], v["valeur"], nd) or not proche(lus[1], v["limite"], nd):
-                faute(f"la comparaison de {v['cle']}", (li["cmp"], v["valeur"], v["limite"]))
-            if ("≤" in li["cmp"]) != (v["valeur"] <= v["limite"]) or (">" in li["cmp"]) == (v["valeur"] <= v["limite"]):
-                faute(f"le signe de la comparaison de {v['cle']}", li["cmp"])
+            maj = v.get("majoration")
+            if maj:
+                # (le harnais suit, audit du 28/11/2026, FGE-07 : le pieu de la fiche BASE compare la sollicitation MAJORÉE
+                #  à la capacité — « 63,8 × 1,05 = 67,0 ≥ 66,0 T » ; ce contrôle ne connaissait que « valeur ≤ limite »)
+                if len(lus) < 4 or not all(proche(a_, b_, nd) for a_, b_ in zip(lus, (v["valeur"], maj["facteur"], maj["valeur"], v["limite"]))):
+                    faute(f"la comparaison de {v['cle']}", (li["cmp"], v["valeur"], maj, v["limite"]))
+                if ("<" in li["cmp"]) != (maj["valeur"] < v["limite"]) or ("≥" in li["cmp"]) == (maj["valeur"] < v["limite"]):
+                    faute(f"le signe de la comparaison de {v['cle']}", li["cmp"])
+            else:
+                if len(lus) < 2 or not proche(lus[0], v["valeur"], nd) or not proche(lus[1], v["limite"], nd):
+                    faute(f"la comparaison de {v['cle']}", (li["cmp"], v["valeur"], v["limite"]))
+                if ("≤" in li["cmp"]) != (v["valeur"] <= v["limite"]) or (">" in li["cmp"]) == (v["valeur"] <= v["limite"]):
+                    faute(f"le signe de la comparaison de {v['cle']}", li["cmp"])
             if (v["etat_classeur"] in li["cmp"]) != (v["etat_classeur"] != "OK"):
                 faute(f"l'état du classeur sur la ligne de {v['cle']}", (li["cmp"], v["etat_classeur"]))
             m = re.match(r"(\d+) brins Ø(\d+) – (\d+)", v["piece"])

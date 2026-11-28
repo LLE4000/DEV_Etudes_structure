@@ -17,6 +17,8 @@ SORTIE (JSON-sérialisable, nombres non arrondis) :
      "tableau_cas": [...],                                           # « semelles8 » : les 48 colonnes par sous-cas
      "controles": [...],                                             # contrôles de géométrie de la fiche BASE
      "ecarts": [...],                                                # écarts signalés (ecarts.py)
+     "non_couvert": [...],                                           # ce que la note ne calcule pas (phrases)
+     "non_verifies": [...],                                          # une pièce chargée que rien ne vérifie (la paroi)
      "armatures": [...], "pieces": [...],                            # ce que l'export transmet
      "statut": "ok" | "warn" | "nok", "taux_max", "gouvernant": {...}}
 
@@ -28,14 +30,36 @@ from . import donnees as D
 from . import ecarts as X
 from . import entree as E
 from . import formules as F
+from . import lits as LI
 from . import statique as S
 from .entree import exemple, normaliser, nouvelle_fondation  # noqa: F401 — l'API
 
 REFERENCE = "classeurs du bureau « Fondation grue tour sur pieux » (BASE, GWW, variantes 4 et 8 pieux) relus le 11/11/2026"
 OK, WARN, NOK, INFO = "ok", "warn", "nok", "info"
-# ce que les classeurs — donc ce module — ne calculent PAS : la note le dit en toutes lettres (docs/beton/FONDATIONS_GRUE.md § 7)
-NON_COUVERT = ("le soulèvement d'un pieu", "le poinçonnement", "les longueurs d'ancrage", "la fissuration",
-               "la répartition de l'effort horizontal entre les pieux", "toute géométrie hors des trois schémas")
+# ce que les classeurs — donc ce module — ne calculent PAS : la note le dit en toutes lettres (docs/beton/FONDATIONS_GRUE.md § 8 ;
+# « les longueurs de recouvrement » : l'étude § 9, oubliées jusqu'à l'audit du 28/11/2026)
+NON_COUVERT = ("le soulèvement d'un pieu", "le poinçonnement", "les longueurs d'ancrage", "les longueurs de recouvrement",
+               "la fissuration", "la répartition de l'effort horizontal entre les pieux", "toute géométrie hors des trois schémas")
+
+
+def non_verifies(f: dict, r: K.Releve) -> list:
+    """Ce que la fondation CHARGE et que rien ne vérifie (audit du 28/11/2026, FG-02) : la paroi de pieux sécants du
+    côté b reçoit R_B,max de chaque poutre support, et le classeur ne donne que cette réaction (étude § 9). L'écran et la
+    conclusion de la note le mettent dans « À regarder », le contrôle avant export aussi."""
+    if f["type"] == E.SEMELLES8 and f["cote_b"] == E.COTE_PAROI:
+        return [f"paroi de pieux sécants non vérifiée (elle reçoit RB max = {X._n(r['support.dim.RB_max'])} kN par "
+                f"poutre support)"]
+    return []
+
+
+def non_couvert(f: dict, r: K.Releve) -> list:
+    """Ce que la note ne calcule pas, en phrases : ce que CETTE fondation charge sans le vérifier (``non_verifies``),
+    puis la liste commune (``NON_COUVERT``)."""
+    paroi = [f"la paroi de pieux sécants du côté b (elle reçoit RB max = {X._n(r['support.dim.RB_max'])} kN par poutre "
+             f"support)"] if non_verifies(f, r) else []
+    return paroi + list(NON_COUVERT)
+
+
 ETATS = {K.OK: OK, K.LIMITE: WARN, K.A_VERIFIER: WARN, K.PAS_OK: NOK}
 ETATS_ZONE = {"ZONE 1": OK, "ZONE 2": OK, "ZONE 3": WARN, "> ZONE 3": NOK}
 N_ENVELOPPE = 90                 # points de l'enveloppe d'un grand tableau (dessin)
@@ -161,9 +185,17 @@ def _element_support(f: dict, r: K.Releve) -> dict:
         env["x"].append(x)
         env["M_max"].append(max(vals["M_max"])), env["M_min"].append(min(vals["M_min"]))
         env["V_max"].append(max(vals["V_max"])), env["V_min"].append(min(vals["V_min"]))
+    extremes = _extremes_enveloppe(env)
+    # (audit du 28/11/2026, FG-19) deux sous-cas miroirs donnent le même sommet de M (E13) : le sommet coté est celui
+    # du sous-cas que le classeur retient (C94), pour que la note dise la même position dans la formule et le dessin
+    A, B = r.cas_support["A"]["M_max"], r.cas_support["B"]["M_max"]
+    retenu = (A if A["valeur"] >= B["valeur"] else B)["sous_cas"]
+    pic = next(p for p in positions if p["cle"] == retenu)["extremes_enveloppe"]["M_max"]
+    if pic["valeur"] >= extremes["M_max"]["valeur"] * (1 - 1e-9):
+        extremes["M_max"] = dict(pic)
     return {"cle": "support", "nom": "Poutre support châssis", "positions": positions, "enveloppe": env,
             "repere": {"appuis_nominaux": [0.0, Lc + a + b], "pieds_nominaux": [a, a + Lc], "longueur": Lc + a + b, "e": e},
-            "extremes": _extremes_enveloppe(env)}
+            "extremes": extremes}
 
 
 def _sommets(x0: float, L: float, x1: float, x2: float, col: dict, pp: float) -> list:
@@ -245,7 +277,20 @@ def _controles(f: dict, r: K.Releve) -> list:
         c("pas_centre", "G152", "pas des étriers centraux ≤ hauteur de l'étrier",
           not su["etriers_centre"]["pas"] > r["section.support.hauteur_etrier_centre"], su["etriers_centre"]["pas"],
           r["section.support.hauteur_etrier_centre"], "mm"),
-    ]
+    ] + [_nappe(f, piece, nom) for piece, nom in (("support", "poutre support"), ("semelle", "semelle"))]
+
+
+def _nappe(f: dict, piece: str, nom: str) -> dict:
+    """Contrôle du SITE, hors classeur (audit du 28/11/2026, FG-05) : chaque groupe de barres inférieures tient sur
+    UN lit dans la largeur entre les étriers — l'hypothèse même de la hauteur utile du classeur (d sur un lit : G126,
+    G172). Espacement libre minimal de l'EN 1992-1-1 § 8.2(2) (``lits.py``) ; aucune cellule du classeur."""
+    sec = f[piece]
+    d_et = max(sec["etriers_extremites"]["d"], sec["etriers_centre"]["d"]) if piece == "support" else sec["etriers"]["d"]
+    place = max(LI.place_lit(g["n"], g["d"]) for g in sec["inf"] if g["n"] > 0)
+    largeur = LI.largeur_utile(sec["b"], f["enrobage"], d_et)
+    return {"cle": f"nappe_{piece}", "cellule": None, "ok": place <= largeur, "valeur": place, "limite": largeur,
+            "unite": "mm", "texte": f"largeur d'un lit de barres inférieures de la {nom} ≤ largeur entre les étriers "
+                                    f"(contrôle du site, hors classeur : espacement libre de l'EN 1992-1-1 § 8.2(2))"}
 
 
 # ------------------------------------------------------------------ armatures et pièces (ce que l'export transmet)
@@ -395,6 +440,7 @@ def verifier(fondation: dict) -> dict:
     out = {"reference": REFERENCE, "classeur": E.CLASSEUR_TYPE[f["type"]], "fondation": f, "materiaux": m,
            "valeurs": dict(r), "cellules": dict(r.cellules), "blocs": blocs, "verifications": verifications,
            "elements": _elements(f, r), "controles": _controles(f, r), "ecarts": ecarts,
+           "non_couvert": non_couvert(f, r), "non_verifies": non_verifies(f, r),
            "armatures": _armatures(f, r), "pieces": _pieces(f, r),
            "statut": fusion(*etats), "taux_max": gouv["taux"] if gouv else None,
            "gouvernant": None if gouv is None else {"cle": gouv["cle"], "bloc": gouv["bloc"], "nom": gouv["nom"],

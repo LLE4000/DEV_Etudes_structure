@@ -309,18 +309,20 @@ def controles(mods) -> list:
         return {e["code"]: e for e in M.verifier(f)["ecarts"]}
 
     try:
+        # (le harnais suit, audit du 28/11/2026 : E18 — le renfort au droit du pieu calculé sur V max et non sur la
+        #  réaction du pieu — est relevé sur les quatre classeurs ; les ensembles d'avant décrivaient le module sans lui)
         e4 = codes("VAR4")
-        if not (set(e4) == {"E1", "E16", "E6"} and proche(e4["E1"]["redemontre"]["diagonale"], 27.0468, 1e-4)
+        if not (set(e4) == {"E1", "E16", "E6", "E18"} and proche(e4["E1"]["redemontre"]["diagonale"], 27.0468, 1e-4)
                 and proche(e4["E1"]["redemontre"]["cote"], 33.5556, 1e-4) and proche(e4["E1"]["classeur"], 23.0)
                 and proche(e4["E16"]["redemontre"], 76.3475, 1e-5) and proche(e4["E16"]["classeur"], 72.6033, 1e-5)):
             r.append(f"écarts VAR4 : {sorted(e4)}")
         e8 = codes("VAR8")
-        if not (set(e8) == {"E1", "E4", "E5"} and proche(e8["E1"]["redemontre"]["cote"], 45.9167, 1e-4)
+        if not (set(e8) == {"E1", "E4", "E5", "E18"} and proche(e8["E1"]["redemontre"]["cote"], 45.9167, 1e-4)
                 and proche(e8["E5"]["classeur"], -6.41026, 1e-5) and proche(e8["E4"]["classeur"], 516.8487, 1e-6)):
             r.append(f"écarts VAR8 : {sorted(e8)}")
         eb, eg = codes("BASE"), codes("GWW")
-        if not (set(eb) == {"E3", "E7", "E9", "E15"} and proche(eb["E3"]["redemontre"], 61.4827, 1e-5)
-                and proche(eb["E3"]["classeur"], 60.2171, 1e-5) and set(eg) == {"E3", "E7", "E9"}):
+        if not (set(eb) == {"E3", "E7", "E9", "E15", "E18"} and proche(eb["E3"]["redemontre"], 61.4827, 1e-5)
+                and proche(eb["E3"]["classeur"], 60.2171, 1e-5) and set(eg) == {"E3", "E7", "E9", "E18"}):
             r.append(f"écarts BASE / GWW : {sorted(eb)} / {sorted(eg)}")
         if "E2" in e4 or "E2" not in codes("VAR4", beton="C25/30") or "E2" not in codes("BASE", beton="C35/45"):
             r.append("écart E2 (seuil 0,56) : n'apparaît pas avec le béton")

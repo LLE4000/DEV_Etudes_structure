@@ -98,9 +98,13 @@ def controle(res: dict) -> dict:
                  for v in res["verifications"] if v["etat"] == "nok"]
     bloquants += [f"{b['nom']} : cisaillement au-delà de la zone 3" for b in res["blocs"]
                   if any(i.get("etat") == "nok" for i in b["informations"])]
+    # (à regarder : aussi les contrôles de géométrie non respectés et ce que rien ne vérifie — la paroi de pieux
+    #  sécants —, comme le verdict de l'écran et la conclusion de la note ; audit du 28/11/2026, FGE-02 et FG-02)
+    a_regarder = [f"{v['nom']} : {v['etat_classeur']}" for v in res["verifications"] if v["etat"] == "warn"]
+    a_regarder += [f"Contrôle de géométrie non respecté : {c['texte']}" for c in res["controles"] if not c["ok"]]
+    a_regarder += [x[:1].upper() + x[1:] for x in res.get("non_verifies", [])]
     return {"lignes": lignes, "manques": manques, "bloquants": bloquants, "pret": not bloquants,
-            "a_regarder": [f"{v['nom']} : {v['etat_classeur']}" for v in res["verifications"] if v["etat"] == "warn"],
-            "ecarts": [f"{e['code']} — {e['titre']}" for e in res["ecarts"]]}
+            "a_regarder": a_regarder, "ecarts": [f"{e['code']} — {e['titre']}" for e in res["ecarts"]]}
 
 
 def _lit(groupes):

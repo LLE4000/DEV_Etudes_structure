@@ -25,7 +25,7 @@ dans le standard du poste, ou ne le dessine pas, et le dit.
 
 | Clé du fichier | Source |
 |---|---|
-| `modelesPoutre` : lits `bas`, `haut`, `basSuivants`, `hautSuivants` | les armatures **choisies dans la note**, celles que le classeur vérifie (un second groupe = un lit suivant) |
+| `modelesPoutre` : lits `bas`, `haut`, `basSuivants`, `hautSuivants` | les armatures **choisies dans la note**, celles que le classeur vérifie (un second groupe = un lit suivant ; le classeur, lui, le compte dans le 1ᵉʳ lit : l'écart E17 refait la note au centre de gravité des lits dessinés — question Q14, § 5) |
 | `modelesPoutre` : `etrier` (Ø, pas, brins) et ses `zones` | les étriers de la note (extrémités et partie centrale) ; la longueur des zones : option |
 | `modelesPoutre` : `lat` (Ø) | la prescription du classeur (2Ø12) ; le nombre de rangées, les retours, le recouvrement : options |
 | `modelesPoutre` : `cages` (Ø) | le renfort au droit des pieux de la note ; les cadres, l'emprise, la jambe : options |
@@ -125,7 +125,9 @@ remplissant un classeur type dont les cases à remplir sont colorées (`FONDATIO
 
 **Ce qui bloque l'envoi** (le fichier n'est jamais écrit, la ligne est éteinte, la raison est dite) : une vérification
 du classeur PAS OK ; des étriers de Ø différents aux extrémités et au centre (un modèle de RBAR n'a qu'un Ø
-d'étrier) ; des zones d'étriers serrés qui ne tiennent pas dans la poutre ; un retour qui ne tient pas dans la hauteur ;
+d'étrier) ; des zones d'étriers serrés qui ne tiennent pas dans la poutre, ou plus courtes que la distance de l'about au
+pied de la grue, tolérance comprise (b semelle / 2 + max(a ; b) + e : 0,95 m à Greenwood — audit du 28/11/2026, FG-03 ;
+les étriers du centre y porteraient l'effort tranchant des extrémités) ; un retour qui ne tient pas dans la hauteur ;
 un schéma que le fichier ne décrit pas encore (§ 6).
 
 ## 4. Les options de conception
@@ -179,7 +181,7 @@ moteur la reprend), ou **le code dur** (une règle fixe, plus une option).
 |---|---|---|---|
 | Q1 | **Retours des barres inférieures et supérieures** | Greenwood : longueur fixe 50 cm (poutre support), 60 cm (semelle). La pratique du bureau dite le 12/11 — le retour monte et s'arrête à 10 cm sous la face supérieure — existe : « Arrêté sous la face opposée », arrêt 10 cm (Greenwood : 54,8 cm et 59,8 cm) | le mode par défaut ; l'arrêt (10 cm pour toutes les hauteurs ?) ; la mesure se prend-elle au **bout** du retour (c'est ainsi aujourd'hui, Ø étrier déduit) ? même règle vers le bas pour les barres supérieures ? arrondi (au cm, aux 5 cm) ? |
 | Q2 | **Retours des barres latérales** | 50 cm et 80 cm (Greenwood) | une longueur fixe, ou une règle (une longueur d'ancrage, la largeur de la poutre…) ? |
-| Q3 | **Longueur des zones d'étriers serrés** | 2 m à chaque about (Greenwood) ; le classeur donne un pas « aux extrémités » et un pas « en partie centrale », sans dire où l'on passe de l'un à l'autre | une longueur fixe, ou une règle (jusqu'au pied de la grue plus une hauteur ? un quart de la portée ?) — le classeur peut-il la calculer ? |
+| Q3 | **Longueur des zones d'étriers serrés** | 2 m à chaque about (Greenwood) ; le classeur donne un pas « aux extrémités » et un pas « en partie centrale », sans dire où l'on passe de l'un à l'autre. Depuis l'audit du 28/11/2026 (FG-03), le minimum que le modèle du classeur impose est tenu : une zone plus courte que la distance de l'about au pied de la grue, tolérance comprise (b semelle / 2 + max(a ; b) + e), bloque l'envoi | une longueur fixe, ou une règle (jusqu'au pied de la grue plus une hauteur ? un quart de la portée ?) — le classeur peut-il la calculer ? la marge au-delà du minimum ? |
 | Q4 | **Nombre de rangées de barres latérales** | 2 par face ; le classeur prescrit « 2Ø12 tous les 30 à 40 cm » sans en fixer le nombre | un nombre fixe, ou tiré de la hauteur (une rangée tous les 30 à 40 cm) ? |
 | Q5 | **Cages de renfort : passage des brins aux cadres** | le classeur vérifie des BRINS (16Ø12, dont 5 de base, à Greenwood) ; le plan dessine des CADRES par sens : 5 + 5 (chaque cadre = 2 U), 70 × 70 cm, jambe 65 cm | la règle de passage brins → cadres ; l'emprise (70 × 70 : Ø du pieu plus quoi ?) ; la jambe (h − 2 × 5 cm ?) — le contrôle le rappelle à chaque export tant que ce n'est pas tranché |
 | Q6 | **Barres scellées (perfos)** | 60 cm dont 40 scellés, « scellement chimique, en seconde phase », trois par plaque en triangle | les longueurs (fixes, ou une règle : produit, ATE) ; la remarque ; le motif de pose pour 6 ou 9 perfos par plaque (aujourd'hui : non posées, le contrôle le dit) |
@@ -190,6 +192,7 @@ moteur la reprend), ou **le code dur** (une règle fixe, plus une option).
 | Q11 | **Mise en page** | la table du 12/11 ; châssis absent : la ligne immédiatement plus grande ; au-delà de 10 m : RBAR choisit | les valeurs définitives de la table ; la règle d'un châssis absent ; où la modifier (aujourd'hui dans le code, `conception.MISES_EN_PAGE` ; plus tard un réglage du bureau) |
 | Q12 | **Cartouche** | le site écrit le chantier, le nom de la note, la date | d'où viennent le numéro de projet, le bâtiment, la phase, la discipline, « vérifié par », les intervenants ? « dessiné par » = la personne connectée ? |
 | Q13 | **Enrobage de la poutre support au croisement — À TRANCHER EN PRIORITÉ (sens de la sécurité)** | la note calcule d = h − c − Øétrier − Ø/2 avec c = l'enrobage saisi (40 mm), pour la poutre support comme pour la semelle ; depuis RBAR 0.4.43 (13/11/2026), le PLAN fait passer la cage de la poutre support entre les lits des semelles et relève son enrobage, sur toute sa longueur — Greenwood (70 / 75 cm) : dessus 61 mm ; note neuve (75 / 75 cm) : dessus 61 et **dessous 65 mm** : la hauteur utile des aciers inférieurs DESSINÉS est de 25 mm plus petite que celle de la note (688 → 663 mm, −3,6 %), les étriers plus courts de 46 mm. Le message final du plan le dit à chaque export | la note doit-elle vérifier la poutre support avec les enrobages du plan (le site applique la même règle, ou reprend ce que RBAR annonce) ? ou la pratique du bureau est-elle de faire passer l'autre cage (la semelle plus haute, ou ses lits décalés) ? ou une poutre support de même hauteur que les semelles doit-elle être signalée, voire refusée ? |
+| Q14 | **Le second groupe de barres : même lit ou 2ᵉ lit ? (audit du 28/11/2026, FG-04 — sens de la sécurité)** | le fichier le met en lit suivant (« basSuivants », posé sur le 1ᵉʳ à l'espacement libre de RBAR) ; la note le compte dans le 1ᵉʳ lit (d = h − c − Øétrier − max(Ø₁ ; Ø₂)/2). L'écart E17 refait la note au centre de gravité des lits dessinés : Greenwood 4Ø20 + 4Ø20, d 638 → 615,5 mm, armatures OK → LIMITE ; 5Ø20 + 4Ø16, LIMITE → PAS OK (le fichier part quand même : seul un PAS OK du classeur bloque) | le second groupe est-il, pour le bureau, dans le même lit (alors l'export fusionne deux groupes de même Ø) ou en 2ᵉ lit (alors la note prend d au centre de gravité) ? Un E17 qui donne PAS OK doit-il bloquer l'envoi ? Se cumule avec Q13 |
 
 ## 6. Les limites — ce que le fichier ne fait pas encore
 

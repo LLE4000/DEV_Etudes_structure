@@ -188,6 +188,15 @@ def controle(res: dict, infos: dict = None) -> dict:
     if (ext["brins"], ext["pas"]) != (cen["brins"], cen["pas"]) and not 0 < 2 * z < L_su:
         bloquants.append(f"Poutre support : deux zones d'étriers serrés de {_fr(z / 1000, 2)} m ne tiennent pas dans "
                          f"la poutre de {_fr(L_su / 1000, 2)} m (option de conception)")
+    # (audit du 28/11/2026, FG-03) le classeur vérifie les étriers des extrémités sous V max et ceux du centre sous
+    # l'effort ENTRE les pieds de la grue : la zone serrée doit aller de l'about au pied le plus éloigné, tolérance
+    # comprise — la demi-largeur de la semelle (l'about est à son nu), la distance a ou b, l'excentricité e
+    z_min = _mm(sm["b"] / 2 + max(f["dist_a"], f["dist_b"]) + f["e_support"])
+    if (ext["brins"], ext["pas"]) != (cen["brins"], cen["pas"]) and 0 < 2 * z < L_su and z < z_min:
+        bloquants.append(f"Poutre support : zone d'étriers serrés de {_fr(z / 1000, 2)} m, plus courte que la distance de "
+                         f"l'about au pied de la grue, tolérance comprise ({_fr(z_min / 1000, 2)} m) : les étriers du centre "
+                         "y porteraient l'effort tranchant des extrémités, pour lequel ils ne sont pas vérifiés (option de "
+                         "conception)")
     for piece, h_cm, et in (("support", su["h"], cen), ("semelle", sm["h"], arm["semelle"]["etriers"])):
         try:
             CO.retour(c, piece, h_cm * 10, f["enrobage"], et["d"])

@@ -444,6 +444,9 @@ def tableau_support(f: dict, sous_cas: str, pp: float) -> dict:
     B8 = (B5 + B6 + B7)
     B9 = pp
     suffixe = sous_cas[-1]                                   # « a » ou « b » : CAS 1.a, CAS 1.b
+    # le libellé porte le NOM du cas (« CAS 1 » par défaut : le texte du classeur, à la lettre) — un cas retiré ou
+    # renommé ne fait plus dire « CAS 1 » à la colonne d'un autre cas (audit du 28/11/2026, FGE-04)
+    noms = [c["nom"] for c in f["charges"]["cas"]]
     hb = (f["support"]["h"] / 100) / (f["support"]["b"] / 100)
     cols = []
     for (cas, o, P1, P2, H4) in colonnes_du_tableau(f):
@@ -463,7 +466,7 @@ def tableau_support(f: dict, sous_cas: str, pp: float) -> dict:
                 M.append(RA * x - B9 * x ** 2 / 2)
         Mmax = max(M)
         cols.append({"cas": cas, "orientation": NOMS_ORIENTATION[o],
-                     "libelle": f"(CAS {cas}.{suffixe}-{NOMS_ORIENTATION[o]})",
+                     "libelle": f"({noms[cas - 1]}.{suffixe}-{NOMS_ORIENTATION[o]})",
                      "P1": P1, "P2": P2, "H4": H4, "RA": RA, "RB": RB,
                      "V_max": max(RA, RB), "V_central": max(RA - B9 * B6 - P1, RB - B9 * B7 - P2),
                      "M_hor_eq": Mhor, "M_max": Mmax, "M_max_eq": Mhor + Mmax, "M": M})

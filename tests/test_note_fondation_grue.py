@@ -315,17 +315,21 @@ def fautes(e, octets) -> list:
         for v in r["verifications"]:
             a(calc, f"{noms[v['bloc']]} · {FG._court(v).lower()}{comparaison_ecran(v)}{v['etat_classeur']} ({v['cellule_etat']})"
                     + (FG._pct(v["taux"]) if v["taux"] is not None else "—"), f"récapitulatif, ligne de {v['cle']}")
-        for x in MO.NON_COUVERT:
+        # (le harnais suit, audit du 28/11/2026, FG-02 : la liste est celle de la fondation — la commune, et la paroi de
+        #  pieux sécants quand il y en a une)
+        for x in r["non_couvert"]:
             a(calc, x, "ce que la note ne couvre pas")
         a(calc, f"CONCLUSION Taux maximal {FG._pct(r['taux_max'])} — {FG._nom_bloc(b_gov).lower()}, {FG._court(v_gov).lower()}", "conclusion (taux et ce qui gouverne)")
         if r["statut"] == MO.NOK:
             a(calc, "La fondation n'est PAS conforme en l'état", "conclusion (non conforme)")
+        # (le harnais suit, audit du 28/11/2026, FGE-02 : les contrôles de géométrie non respectés sont dans « À
+        #  regarder », comme au verdict de l'écran — la phrase à part « Contrôle(s) de géométrie non respecté(s) : … » qui
+        #  les redisait n'existe plus ; chacun doit y être, une fois)
         for x in FG._a_regarder(r):
             a(calc, x, "conclusion (à regarder)")
-        non_tenus = [c["texte"] for c in r["controles"] if not c["ok"]]
-        if non_tenus:
-            a(calc, ("Contrôles de géométrie non respectés : " if len(non_tenus) > 1 else "Contrôle de géométrie non respecté : ")
-              + " ; ".join(non_tenus) + ".", "conclusion (contrôles de géométrie : l'accord, la liste)")
+        for c in r["controles"]:
+            if not c["ok"] and plat(f"contrôle de géométrie non respecté : {c['texte']}") not in plat(" ; ".join(FG._a_regarder(r))):
+                out.append(f"{nom} · conclusion : le contrôle {c['cle']} non respecté n'est pas dans « À regarder »")
         if r["ecarts"]:
             n_ec, pl = len(r["ecarts"]), "s" if len(r["ecarts"]) > 1 else ""
             fois = collections.Counter(x["code"] for x in r["ecarts"])
@@ -416,8 +420,10 @@ chk("variante 4 pieux : l'écart E16 se lit — le classeur retient 72,6 kN·m, 
     "classeur 72,6 −71,2 484,9" in tv and "enveloppe 76,3 −71,2 484,9" in tv and "E16" in tv and "classeur : M max = 72,6" in tv
     and "-71,2" not in tv, [x for x in ("classeur 72,6 −71,2 484,9", "enveloppe 76,3 −71,2 484,9", "E16", "classeur : M max = 72,6") if x not in tv])
 tn = pages_de(NOTES["pieu PAS OK"])
-chk("pieu PAS OK : « NON CONFORME », la bande « sollicitation 60,2 > capacité 40,0 T … PAS OK (G241) », la conclusion le dit",
-    "NON CONFORME" in tn[1] and plat("sollicitation 60,2 > capacité 40,0 T150,5 % · PAS OK (G241)") in plat(" ".join(tn))
+# (le harnais suit, audit du 28/11/2026, FGE-07 : la ligne du pieu écrit la sollicitation MAJORÉE qui fait l'état — avant,
+#  « sollicitation 60,2 > capacité 40,0 T » ; après, « 60,2 × 1,05 = 63,2 ≥ capacité 40,0 T »)
+chk("pieu PAS OK : « NON CONFORME », la bande « sollicitation 60,2 × 1,05 = 63,2 ≥ capacité 40,0 T … PAS OK (G241) », la conclusion le dit",
+    "NON CONFORME" in tn[1] and plat("sollicitation 60,2 × 1,05 = 63,2 ≥ capacité 40,0 T150,5 % · PAS OK (G241)") in plat(" ".join(tn))
     and "La fondation n'est PAS conforme en l'état" in O.norm(" ".join(tn)))
 tr_ = pages_de(NOTES["la note riche du relevé (trois fondations)"])
 g = O.norm(tr_[0])
@@ -760,8 +766,11 @@ def positions_du_premier(vrai):
     return f
 
 
-def conclusion_sans_accord(vrai):
-    return lambda self: vrai(self).replace("Contrôles de géométrie non respectés", "Contrôle de géométrie non respecté")
+def conclusion_sans_controles(vrai):
+    # (le harnais suit, audit du 28/11/2026, FGE-02 : la conclusion ne porte plus de phrase à part sur les contrôles —
+    #  l'ancienne mutation, l'accord « Contrôle / Contrôles », n'avait plus rien à changer ; celle-ci retire les contrôles
+    #  non respectés de « À regarder » dans la conclusion, ce que le contrôle de parité doit voir)
+    return lambda self: vrai(self).replace("contrôle de géométrie non respecté : ", "")
 
 
 MUTATIONS = (
@@ -785,7 +794,7 @@ MUTATIONS = (
     ("le nom des pièces du plan est perdu", NF, "dimensions", lambda vrai: (lambda p: "")),
     ("la conclusion annonce « 5 écarts » et n'en nomme que quatre (un code relevé deux fois n'est pas compté)", NF, "codes_ecarts",
      lambda vrai: (lambda ecarts: ", ".join(dict.fromkeys(x["code"] for x in ecarts)))),
-    ("la conclusion écrit « Contrôle de géométrie non respecté » au singulier devant trois contrôles", NF.Note, "texte_conclusion", conclusion_sans_accord),
+    ("la conclusion ne dit plus les contrôles de géométrie non respectés", NF.Note, "texte_conclusion", conclusion_sans_controles),
     ("la page des diagrammes dit « depuis l'appui A » pour toutes ses pièces (la semelle est comptée de son milieu)", NF.SC, "legende_mv",
      lambda vrai: (lambda elements: vrai(elements[:1]))),
 )

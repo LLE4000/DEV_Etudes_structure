@@ -44,6 +44,9 @@ DIAMETRES = (6, 8, 10, 12, 14, 16, 20, 25, 28, 32, 40)
 NOM_MAX = 60
 TEXTE_MAX = 80
 N_CAS_MAX = 12
+# un effort (kN), un moment (kN·m) ou une capacité (kN ou T) au-delà n'a pas de sens pour une grue à tour ; un nombre
+# démesuré (1e30) faisait tomber l'écriture des nombres de l'écran (audit du 28/11/2026, FGE-03)
+EFFORT_MAX = 100000.0
 
 # ------------------------------------------------------------------ champ → cellule de la « Fiche de calcul »
 SAISIES = {
@@ -209,6 +212,23 @@ def lire(f: dict, chemin: str):
     return noeud
 
 
+def cellule(f: dict, chemin: str) -> str:
+    """La cellule du classeur où se saisit la valeur au chemin (« C13 ») ; « » s'il n'y en a pas. Une charge d'un cas de
+    la grue va dans la case de son RANG parmi les cas de son état : le classeur BASE range trois cas en service (C48:C59)
+    et trois hors service (G48:G59) — un cas « hors service » placé en 3ᵉ position (un cas retiré avant lui) va donc en
+    G48, pas dans la case C56 d'un cas en service ; au-delà de trois cas d'un état, le classeur n'a plus de case (audit
+    du 28/11/2026, FGE-04). Les quatre classeurs (trois cas de chaque état, dans l'ordre) gardent leurs cases."""
+    cles = chemin.split("/")
+    if f["type"] == SEMELLES8 and len(cles) == 4 and cles[:2] == ["charges", "cas"] and cles[3] in PIEDS:
+        cas = f["charges"]["cas"]
+        i = int(cles[2])
+        rang = sum(1 for c in cas[:i] if c["etat"] == cas[i]["etat"])
+        if rang >= 3:
+            return ""
+        return f"{'C' if cas[i]['etat'] == SERVICE else 'G'}{48 + 4 * rang + PIEDS.index(cles[3])}"
+    return SAISIES[f["type"]].get(chemin, "")
+
+
 def poser(f: dict, chemin: str, valeur) -> None:
     """Écrit une valeur au chemin (le chemin doit exister)."""
     cles = chemin.split("/")
@@ -293,10 +313,10 @@ def _section(nom: str, x, deux_groupes: bool) -> dict:
 
 def _charges_simples(x) -> dict:
     _exiger(isinstance(x, dict), "charges de la grue : données manquantes")
-    return {"P": _nombre("charge verticale par pied", x.get("P"), 0, strict=True),
-            "H_hs": _nombre("charge horizontale hors service", x.get("H_hs"), 0),
-            "H_s": _nombre("charge horizontale en service", x.get("H_s"), 0),
-            "M_s": _nombre("moment en service", x.get("M_s"), 0)}
+    return {"P": _nombre("charge verticale par pied", x.get("P"), 0, strict=True, maxi=EFFORT_MAX),
+            "H_hs": _nombre("charge horizontale hors service", x.get("H_hs"), 0, maxi=EFFORT_MAX),
+            "H_s": _nombre("charge horizontale en service", x.get("H_s"), 0, maxi=EFFORT_MAX),
+            "M_s": _nombre("moment en service", x.get("M_s"), 0, maxi=EFFORT_MAX)}
 
 
 def _pourcent(nom: str, x) -> float:
@@ -335,11 +355,14 @@ def normaliser(f: dict) -> dict:
         po["etriers_appui"] = _cadres("étriers à l'appui", src["poutre"].get("etriers_appui"))
         po["etriers_travee"] = _cadres("étriers en travée", src["poutre"].get("etriers_travee"))
         out["poutre"] = po
-        out["pieux"] = {"D": Dp, "capacite": _nombre("capacité portante d'un pieu", src["pieux"].get("capacite"), 0, strict=True)}
+        out["pieux"] = {"D": Dp, "capacite": _nombre("capacité portante d'un pieu", src["pieux"].get("capacite"), 0, strict=True,
+                                                     maxi=EFFORT_MAX)}
         out["charges"] = _charges_simples(src["charges"])
         out["e"] = _nombre("excentricité e", src["e"], 0)
         _exiger(out["e"] < out["chassis"], "excentricité e : doit rester inférieure à la largeur du châssis")
-        _exiger(po["h"] * 10 - 75 > 0, "poutre : hauteur trop faible (hauteur utile h − 75 mm ≤ 0)")
+        # (Ω sup divise par d − 50 = h − 100 mm, C59 : la garde d'avant, h − 75 > 0, laissait passer h ≤ 10 cm — division
+        #  par zéro à 10 cm, Ω sup négatif tenu pour « OK » en dessous ; audit du 28/11/2026, FGE-03)
+        _exiger(po["h"] * 10 - 100 > 0, "poutre : hauteur trop faible (hauteur utile des armatures supérieures h − 100 mm ≤ 0)")
     elif type_ == DIAGONALES8:
         se = _section("poutre secondaire", src["secondaire"], False)
         se["part_V"] = _pourcent("part de V reprise par la poutre secondaire", src["secondaire"].get("part_V"))
@@ -375,7 +398,8 @@ def normaliser(f: dict) -> dict:
         out["support"], out["semelle"] = su, sm
         out["pieux"] = {"entraxe": _nombre("entredistance des pieux", src["pieux"].get("entraxe"), 0, strict=True, maxi=3000),
                         "D": Dp,
-                        "capacite": _nombre("capacité portante d'un pieu", src["pieux"].get("capacite"), 0, strict=True)}
+                        "capacite": _nombre("capacité portante d'un pieu", src["pieux"].get("capacite"), 0, strict=True,
+                                            maxi=EFFORT_MAX)}
         out["dist_a"] = _nombre("distance a", src["dist_a"], 0, maxi=1000)
         out["dist_b"] = _nombre("distance b", src["dist_b"], 0, maxi=1000)
         ch = src["charges"]
@@ -387,12 +411,19 @@ def normaliser(f: dict) -> dict:
             _exiger(c.get("etat", SERVICE) in ETATS_CAS, f"cas {i + 1} : en service ou hors service")
             ligne = {"nom": _texte(f"cas {i + 1}, nom", c.get("nom"), 20) or f"CAS {i + 1}", "etat": c.get("etat", SERVICE)}
             for pied in PIEDS:
-                ligne[pied] = _nombre(f"cas {i + 1}, charge verticale {pied}", c.get(pied), 0)
+                x = c.get(pied)
+                # (un pied soulevé : le refus dit pourquoi et quoi faire — audit du 28/11/2026, FGE-10 ; saisir 0 n'est
+                #  pas « du côté de la sécurité » partout : l'effort tranchant entre les pieds, lui, augmente)
+                _exiger(isinstance(x, bool) or not isinstance(x, (int, float)) or not x < 0,
+                        f"cas {i + 1}, charge verticale {pied} : un pied soulevé (réaction négative) n'est pas calculé par "
+                        f"le classeur. Saisir 0, puis vérifier à part le soulèvement (ancrage du châssis, scellements, "
+                        f"pieu en traction) et l'effort tranchant entre les pieds, qu'une réaction négative augmente")
+                ligne[pied] = _nombre(f"cas {i + 1}, charge verticale {pied}", x, 0, maxi=EFFORT_MAX)
             cas.append(ligne)
         _exiger(any(c[p] > 0 for c in cas for p in PIEDS), "charges de la grue : toutes les charges verticales sont nulles")
-        out["charges"] = {"cas": cas, "H_s": _nombre("charge horizontale en service", ch.get("H_s"), 0),
-                          "H_hs": _nombre("charge horizontale hors service", ch.get("H_hs"), 0),
-                          "M_s": _nombre("moment en service", ch.get("M_s"), 0)}
+        out["charges"] = {"cas": cas, "H_s": _nombre("charge horizontale en service", ch.get("H_s"), 0, maxi=EFFORT_MAX),
+                          "H_hs": _nombre("charge horizontale hors service", ch.get("H_hs"), 0, maxi=EFFORT_MAX),
+                          "M_s": _nombre("moment en service", ch.get("M_s"), 0, maxi=EFFORT_MAX)}
         out["e_support"] = _nombre("excentricité de la poutre support", src["e_support"], 0)
         out["e_semelle"] = _nombre("excentricité de la semelle", src["e_semelle"], 0)
         out["c_appui"] = _nombre("longueur d'appui de la charge", src["c_appui"], 0, strict=True)
