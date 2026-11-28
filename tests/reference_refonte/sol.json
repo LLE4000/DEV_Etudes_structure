@@ -6,6 +6,11 @@
    "date": "2026-11-25",
    "raison": "Cadre du pied du résultat retiré de tous les modules le 25/11/2026 (demande du propriétaire : « en bas à droite […] il y a un code couleur. J'aimerais qu'on vire ce cadre-là, il ne sert à rien ») — aucune valeur de calcul n'a changé ; le pied ne portait que les noms des méthodes (Boussinesq, Newmark) et la version du moteur.",
    "ecarts": ["méthodes rapide, théories, abaque, plat : valeurs qui ne se voient plus [\"0\"]", "plaque (mode plat) : valeurs qui ne se voient plus [\"0\", \"5\"]"]
+  },
+  {
+   "date": "2026-11-28",
+   "raison": "audit du 28/11/2026 — SOL-E02 : le refus dit le champ, la borne et la valeur saisie, sans « refusé » en double ni renvoi à l'écran Streamlit ; SOL-E01 : « · biaisée » ne redit plus le domaine qui finit par « — biaisée » (aucun calcul ne change)",
+   "ecarts": ["semelle de 0,1 m refusée (PARCOURS) : messages changé", "largeur négative refusée : messages changé"]
   }
  ],
  "cas": [
@@ -364,7 +369,7 @@
      ["massif homogène semi-infini Élastique — souple, centre", "12,26 MN/m³"],
      ["massif homogène semi-infini Vesić", "(1961)", "13,74 MN/m³"],
      ["sol homogène, ordre de grandeur Ancienne formule 1/k = Σh/E (2B)", "6,25 MN/m³", "⚠"],
-     ["contrainte supposée uniforme — biaisée · biaisée Sol homogène E =", "25 MPa"],
+     ["contrainte supposée uniforme — biaisée Sol homogène E =", "25 MPa"],
      ["(soit M =", "34 MPa"],
      ["pour ν =", "0,30),"],
      ["semelle 2,0×2,0 m, q =", "150 kPa."],
@@ -821,7 +826,7 @@
    },
    "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["B"], "valeur": "0,1"}],
    "photo": {
-    "messages": [null, "Saisie refusée : Largeur B = 0,1 refusé : au moins 0,2 (borne de l'écran Streamlit, qui ramène la saisie à la borne sans le dire)"],
+    "messages": [null, "Saisie refusée : Largeur B : au moins 0,2 (saisi : 0,1)"],
     "resume": {
      "taux": null,
      "niveau": "i",
@@ -1129,7 +1134,7 @@
    },
    "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["B"], "valeur": "-2"}],
    "photo": {
-    "messages": [null, "Saisie refusée : Largeur B = -2 refusé : au moins 0,2 (borne de l'écran Streamlit, qui ramène la saisie à la borne sans le dire)"],
+    "messages": [null, "Saisie refusée : Largeur B : au moins 0,2 (saisi : -2)"],
     "resume": {
      "taux": null,
      "niveau": "i",

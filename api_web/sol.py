@@ -208,9 +208,20 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
             etat["fondations"][i] = avant
             return msg
         etat["fondations"][i] = _relire(f)
-    except (ValueError, KeyError, IndexError, TypeError) as e:
+    except ValueError as e:
         etat["fondations"][i] = avant
         return f"Saisie refusée : {e}"
+    # (un chemin ou une valeur forgés : le texte Python — « list index out of range », « unhashable type » — n'est pas un
+    #  message ; audit du 28/11/2026, SOL-E02)
+    except IndexError:
+        etat["fondations"][i] = avant
+        return "Saisie refusée : sondage ou couche inconnu"
+    except KeyError:
+        etat["fondations"][i] = avant
+        return "Saisie refusée : champ inconnu"
+    except TypeError:
+        etat["fondations"][i] = avant
+        return "Saisie refusée : valeur illisible"
     return None
 
 
@@ -1098,7 +1109,8 @@ def _resultat_theories(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
                            f"Tassement {C.fr(tas['w_mm'], 1)} mm, profondeur d'influence {C.fr(tas['z_influence'], 2)} m.")
     else:
         verdict = _verdict("—", "Calcul impossible", _conv(tas["convergence"]), "c", "")
-    pieces = {"tassement": " · retenue", "ancienne": " · biaisée"}
+    # (le domaine de l'ancienne formule finit déjà par « — biaisée » : « · biaisée » le redisait — audit du 28/11/2026, SOL-E01)
+    pieces = {"tassement": " · retenue"}
     rows = "".join(_ligne(m["nom"].replace(" (retenue)", ""), C.esc(m["domaine"]) + pieces.get(m["cle"], ""), f"{_k(m['k'])} MN/m³", "s0",
                           gov=m["cle"] == "tassement", niv="v" if m["cle"] == "ancienne" else "c") for m in t["methodes"])
     bloc = BLOC(0, "Théories comparées", "inc", f"{len(t['methodes'])} méthodes",
@@ -1264,9 +1276,12 @@ def page_resultats(etat: Dict) -> Dict:
     (api_web/saf.py, bloc Sol, bouton « Reprendre » : cahier des charges de la fondation de grue, § 9) : ses valeurs de k
     et sa page de résultats, en TEXTE, jointe en annexe de la note de calcul de la fondation.
 
-        {"fondation" (son nom), "methode", "phrase" (ses données, en une ligne), "k": [bas, haut] en MN/m³ ([] : k n'est
-         pas calculé — l'abaque, un profil à compléter), "resume" (« k = 8,50 à 21,30 MN/m³ »),
-         "blocs": [{"titre", "sous", "lignes": [[nom, détail, valeur]]}], "messages": [texte…], "moteur" (sa version)}
+        {"fondation" (son nom), "methode", "mode", "phrase" (ses données, en une ligne), "k": [bas, haut] en MN/m³ ([] : k
+         n'est pas calculé — l'abaque, une couche sans module ; un profil ÉPUISÉ, lui, donne un k, surestimé), "resume"
+         (« k = 8,50 à 21,30 MN/m³ »), "niveau" et "statut" (ceux de la note : « c », « À compléter »…),
+         "blocs": [{"titre", "sous", "lignes": [[nom, détail, valeur]]}], "messages": [texte…], "reserves" (les messages qui
+         mettent ses k en doute — profil trop court, sondage écarté ou incalculable, un ordre de grandeur : le Générateur SAF
+         les dit là où l'on décide, audit du 28/11/2026, SAF-E10 et SAFSOL-02), "moteur" (sa version)}
 
     Les nombres sont ceux de la colonne des résultats, écrits par les mêmes fonctions (``_plage``, ``_k``…) ; ce sont les
     lignes de ses blocs, sans leur habillage — tests/test_api_web_saf.py lie les deux (chaque valeur de la page se lit
@@ -1275,7 +1290,7 @@ def page_resultats(etat: Dict) -> Dict:
     f = _f(etat)
     c = calculer(f)
     mode = f["mode"]
-    blocs, messages = [], []
+    blocs, messages, reserves = [], [], []
     if mode in ("cpt", "profil"):
         res = c["res"]
         p = res["parametres"]
@@ -1289,7 +1304,7 @@ def page_resultats(etat: Dict) -> Dict:
             else:
                 lignes.append([x["nom"], f"w = {_plage(x['w_bas'], x['w_haut'], 1)} mm", f"{_plage_courte(x['k_bas'], x['k_haut'])} MN/m³"])
         if lignes:
-            blocs.append({"titre": "À encoder dans SCIA", "sous": f"{lab} · k = q_net / w · paramètre de sol C1z", "lignes": lignes})
+            blocs.append({"titre": "À encoder dans SCIA", "sous": f"{lab} · k = q_net / w · paramètre de sol C_1z", "lignes": lignes})
             blocs.append({"titre": "Zonage de la dalle", "sous": "par position : le plus petit k bas et le plus grand k haut des sondages",
                           "lignes": [[z["libelle"], f"{_plage(z['k_bas'] * 1000, z['k_haut'] * 1000, 0)} kN/m³",
                                       f"{_plage_courte(z['k_bas'], z['k_haut'])} MN/m³"] for z in res["zonage"]]})
@@ -1299,8 +1314,12 @@ def page_resultats(etat: Dict) -> Dict:
                             "moments de pointe.")
         if res["ecartes"]:
             messages.append(f"{', '.join(res['ecartes'])} n'entre pas dans les résultats : aucune couche ne porte de module M.")
+            reserves.append(messages[-1])
         if res["courts"]:
             messages.append(f"Profil trop court pour {', '.join(res['courts']['noms'])} : k est surestimé.")
+            reserves.append(messages[-1])
+        if res["incalculables"]:
+            reserves.append(f"k non calculable pour {', '.join(res['incalculables'])} (une couche sans module M sous l'assise).")
         nd = 2
     elif mode == "rapide":
         x = c["x"]
@@ -1318,6 +1337,7 @@ def page_resultats(etat: Dict) -> Dict:
                 ["k", f"tassement {C.fr(t['tassement']['w_mm'], 1)} mm, profondeur d'influence {C.fr(t['tassement']['z_influence'], 2)} m",
                  f"{_k(t['k_retenu'])} MN/m³"]]})
         messages.append("Sol homogène : un ordre de grandeur, jamais la valeur retenue d'un projet.")
+        reserves.append(messages[-1])
         nd = 2
     elif mode == "abaque":
         phrase = f"B = {C.nb(f['abaque']['B'])} m"
@@ -1331,8 +1351,9 @@ def page_resultats(etat: Dict) -> Dict:
                           "lignes": [["Contact", "béton et mortier en série" if x["mortier"] else "béton seul", f"{C.fr(x['keq'] / 1000.0, 0)} MN/m³"]]})
         nd = 0
     k = [round(v, nd) for v in c["k"]] if c["k"] and mode != "abaque" else []
-    return {"fondation": f.get("nom") or "Fondation", "methode": COURTS[mode], "phrase": phrase, "k": k,
-            "resume": f"k = {_plage(k[0], k[1], nd)} MN/m³" if k else "k non calculé", "blocs": blocs, "messages": messages + [PIED],
+    return {"fondation": f.get("nom") or "Fondation", "methode": COURTS[mode], "mode": mode, "phrase": phrase, "k": k,
+            "resume": f"k = {_plage(k[0], k[1], nd)} MN/m³" if k else "k non calculé", "niveau": c["niveau"],
+            "statut": C.STATUTS[c["niveau"]][1], "blocs": blocs, "messages": messages + [PIED], "reserves": reserves,
             "moteur": R.VERSION}
 
 

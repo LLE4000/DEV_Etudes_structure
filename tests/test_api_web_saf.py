@@ -459,11 +459,13 @@ def rapides():
     chk("les grues enregistrées (le carnet) servent d'une note à l'autre : « Enregistrer cette grue » la rend dans la réponse — son nom (le champ "
         "Grue), son châssis, ses appuis, ses plots, ses réactions —, jamais dans la note ; une AUTRE note la reprend d'un clic ; on la retire ; un "
         "carnet abîmé est écarté sans erreur",
-        c1["message"] == "Grue « 125EC-B6 » enregistrée" and [x["nom"] for x in c1["carnet"]] == ["125EC-B6"] and "carnet" not in c1["etat"]
+        # (audit du 28/11/2026, SAF-E04 — le harnais suit : une réussite part en « info », plus en « message », le canal des refus)
+        c1["info"] == "Grue « 125EC-B6 » enregistrée" and c1["message"] is None and [x["nom"] for x in c1["carnet"]] == ["125EC-B6"]
+        and "carnet" not in c1["etat"]
         and c1["carnet"][0]["reactions"][2]["P"] == [135.0, 100.0, 800.0, 135.0] and f0(c2)["reactions"] == f0(r)["reactions"]
         and f0(c2)["projet"]["grue"] == "125EC-B6" and c2["resume"]["taux"] == r["resume"]["taux"] and c3["carnet"] == []
         and "125EC-B6" in txt(c2["donnees"]) and sorted(REG.carnets()) == ["prix_grues", "profil", "saf"]
-        and q(action="calculer", etat=type_, carnet=[{"nom": "x", "grue": {"chassis": "inconnu"}}, 3, None])["carnet"] == [], c1["message"])
+        and q(action="calculer", etat=type_, carnet=[{"nom": "x", "grue": {"chassis": "inconnu"}}, 3, None])["carnet"] == [], c1.get("info"))
     # ---- l'export
     exp = q(action="telecharger", etat=type_, quoi="saf", infos=INFOS)
     octets_saf = base64.b64decode(exp["fichier"]["base64"]) if exp["ok"] else b""
@@ -513,7 +515,8 @@ def lot5():
         "Équilibre Conforme Cas 1.a · k = 10 0,00 % Résultante du sol 2 380,0 kN · Charges : grue 1 580,0 + dalle 800,0 + plots 0,0 = 2 380,0 kN" in txt(r1["resultat"])
         and all("Résultante du sol 2 520,0 kN · Charges : grue 1 580,0 + dalle 800,0 + plots 140,0 = 2 520,0 kN · Écart 0,00 %" in txt(x["resultat"])
                 for x in (pf, pc))
-        and "Écart le plus grand OK sur 80 cas et 5 k : 0,00 % < 0,1 %" in txt(r1["resultat"]), txt(pf["resultat"])[:400])
+        # (audit du 28/11/2026, SAF-E13 — le harnais suit : « sur 80 cas et 5 k » se lisait comme 80 cas pour chaque k)
+        and "Écart le plus grand OK sur 16 cas × 5 k (80 calculs) : 0,00 % < 0,1 %" in txt(r1["resultat"]), txt(pf["resultat"])[:400])
     chk("T18 sans cas choisi (l'enveloppe) : la carte ÉQUILIBRE dit le cas de σ max (3.a, k = 10 : 1 170,0 + 800,0 = 1 970,0 kN)",
         "Cas 3.a · k = 10 0,00 % Résultante du sol 1 970,0 kN · Charges : grue 1 170,0 + dalle 800,0" in txt(q(action="calculer", etat=type_)["resultat"]), "")
     # U9 (§ 9) : Proposer — un clic sur une ligne APPLIQUE Lx, Ly et h et recalcule tout ; « Annuler » revient en arrière
@@ -578,9 +581,11 @@ def lot5():
     chk("coller un tableau copié d'Excel dans un champ de réaction : une ligne par jeu, les valeurs séparées par des tabulations (ou « ; ») ; "
         "les jeux manquants sont ajoutés, « 3 jeux collés » ; collé dans P3 du jeu 2, il remplit P3 et P4 de ce jeu ; chaque champ porte son "
         "chemin de collage",
-        rp["ok"] and rp["message"] == "3 jeux collés" and [x["P"] for x in f0(rp)["reactions"]] == [[350.0, 440.0, 440.0, 350.0], [150.0, 150.0, 550.0, 550.0], [135.0, 100.0, 800.0, 135.0]]
-        and f0(rp2)["reactions"][1]["P"] == [150.0, 150.0, 600.0, 610.0] and rp2["message"] == "1 jeu collé"
-        and 'data-coller="reactions/coller/2/3"' in q(action="calculer", etat=type_)["donnees"], (rp.get("message"), rp2.get("message")))
+        # (audit du 28/11/2026, SAF-E04 — le harnais suit : la réussite d'un collage part en « info », plus en « message »)
+        rp["ok"] and rp["info"] == "3 jeux collés" and rp["message"] is None
+        and [x["P"] for x in f0(rp)["reactions"]] == [[350.0, 440.0, 440.0, 350.0], [150.0, 150.0, 550.0, 550.0], [135.0, 100.0, 800.0, 135.0]]
+        and f0(rp2)["reactions"][1]["P"] == [150.0, 150.0, 600.0, 610.0] and rp2["info"] == "1 jeu collé"
+        and 'data-coller="reactions/coller/2/3"' in q(action="calculer", etat=type_)["donnees"], (rp.get("info"), rp2.get("info")))
     # (revue du 15/11/2026) la carte ARMATURES : l'acier demandé, le U, le plot coulé ; l'aide « Dans SCIA » : une limite par carte et par face
     rt_ = q(action="calculer", etat=type_)
     rco = mod(type_, ["grue", "plots", "type"], "coule")
@@ -605,8 +610,8 @@ def lot5():
         and [x["P"] for x in f0(r7)["reactions"]] == [[None] * 4]
         and rvide["message"] == "Ligne 2 : 4 valeurs attendues (P1 à P4), une case vide — rien n'est collé"
         and [x["P"] for x in f0(rvide)["reactions"]] == [[None] * 4]
-        and rtab["message"] == "1 jeu collé" and f0(rtab)["reactions"][0]["P"] == [350.0, 440.0, 440.0, 350.0],
-        (r7.get("message"), rvide.get("message"), rtab.get("message")))
+        and rtab["info"] == "1 jeu collé" and f0(rtab)["reactions"][0]["P"] == [350.0, 440.0, 440.0, 350.0],     # (SAF-E04 : « info »)
+        (r7.get("message"), rvide.get("message"), rtab.get("info")))
     # E1 à E4 (§ 8) : le tableau des efforts SCIA
     r = q(action="calculer", etat=type_)
     el = PR.lire(f0(r))
@@ -761,13 +766,18 @@ MUTATIONS = [
     ("dessin_saf.py", '''        maxi = max(maxi, float(champ["limite"]))''', '''        pass''', "l'échelle qui ne monte pas jusqu'à la limite"),
     ("saf_saisie.py", '''    return f"{sol_nb(el, kpa)}{C.NBSP}{unite(el)[0]}"''', '''    return f"{C.fr(kpa, 1)}{C.NBSP}{unite(el)[0]}"''',
      "une contrainte écrite en kPa sous le nom d'une autre unité"),
-    ("saf.py", '''        el["limite"] = _nombre(valeur, "la limite") * SS.unite(el)[1] / V.KG_CM2''', '''        el["limite"] = _nombre(valeur, "la limite")''',
+    # (audit du 28/11/2026, SAFSOL-04 — le harnais suit : la limite est lue, bornée dans l'unité de la saisie, puis convertie)
+    ("saf.py", '''        el["limite"] = x * div / V.KG_CM2''', '''        el["limite"] = x''',
      "la limite saisie en kPa gardée comme des kg/cm²"),
     ("saf.py", '''        g["ex"], g["ey"] = round(gx - (x0 + x1) / 2, 3), round(gy - (y0 + y1) / 2, 3)''', '''        pass''', "la grue déplacée par un sommet tiré"),
-    ("saf.py", '''    if relu.get("proposition") and relu["proposition"].get("signature") != _signature_proposition(relu):
-        relu["proposition"] = None''', '''    pass''', "une proposition périmée gardée"),
+    # (audit du 28/11/2026, SAF-E06 et SAF-E14 — le harnais suit : la proposition appliquée se compare à son contour de départ ;
+    #  l'export sans cas dit « aucun jeu » ou « réactions toutes nulles »)
+    ("saf.py", '''        if p.get("signature") != _signature_proposition(base):
+            relu["proposition"] = None''', '''        pass''', "une proposition périmée gardée"),
     ("saf.py", '''    if not m["cas"]:
-        bloque.append("aucun jeu de réactions complet")''', '''    pass''', "l'export permis sans réaction"),
+        # (quatre zéros saisis ne sont pas « aucun jeu » — audit du 28/11/2026, SAF-E14)
+        bloque.append("les réactions saisies sont toutes nulles" if m["jeux"] else "aucun jeu de réactions complet")''', '''    pass''',
+     "l'export permis sans réaction"),
     ("saf.py", '''        g["chassis"], g["appuis"] = ident, "reels"''', '''        g["chassis"] = ident''', "un châssis de la bibliothèque choisi sans ses appuis réels"),
     ("saf.py", '''            g["repere"] = None if i == g.get("repere") else i''', '''            g["repere"] = i''', "le repère au bord qui ne se relâche plus"),
     ("saf.py", '''    el["sol"]["k"] = [{"k": k, "scia": True} for k in ks]''', '''    el["sol"]["k"] = [{"k": k, "scia": False} for k in ks]''', "les k repris non cochés SCIA"),
