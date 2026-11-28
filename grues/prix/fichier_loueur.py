@@ -93,9 +93,15 @@ def nom_du_fichier(annee: int, nom: str) -> str:
     return f"DEMANDE_PRIX_{annee}_{n}.xlsx"
 
 
-def annee_par_defaut(aujourdhui: dt.date) -> int:
-    """§ 7.1 : l'année suivante à partir de novembre, sinon l'année en cours."""
-    return aujourdhui.year + 1 if aujourdhui.month >= 11 else aujourdhui.year
+def annee_par_defaut(aujourdhui: dt.date, mois_rappel=11) -> int:
+    """§ 7.1 : l'année suivante à partir du mois du RAPPEL annuel (réglage « mois_rappel », novembre par défaut — le même que
+    celui de la liste « À faire », ``dossiers.a_faire``), sinon l'année en cours (audit du 28/11/2026, PG-24 : novembre
+    était écrit en dur ici)."""
+    try:
+        m = int(mois_rappel)
+    except (TypeError, ValueError):
+        m = 11
+    return aujourdhui.year + 1 if aujourdhui.month >= m else aujourdhui.year
 
 
 # ------------------------------------------------------------------ le fichier

@@ -127,13 +127,18 @@ def periode(saisie: Dict, reglages: Dict, logique: str, jours_par_mois: Optional
     """La période d'une grue : {mode, debut, fin, mois, jours, semaines, jours_grutier, grutier_reel, annees, texte}.
 
     ``saisie`` : {"mode": "dates" | "mois" | "jours", "debut", "fin", "mois", "jours"} ; ``reglages`` : les réglages de la
-    base (``base.reglages``) ; ``jours_par_mois`` : celui du loueur, s'il en a un. Une logique MA compte des jours."""
+    base (``base.reglages``) ; ``jours_par_mois`` : celui du loueur, s'il en a un. Une logique MA compte des jours.
+    ``debut``, ``fin`` et ``annees`` ne sont rendus qu'en mode « dates »."""
     jpm = jours_par_mois or _nombre(reglages.get("jours_par_mois"), JOURS_PAR_MOIS)
     spm = _nombre(reglages.get("semaines_par_mois"), SEMAINES_PAR_MOIS)
     jpm_g = _nombre(reglages.get("jours_par_mois_grutier"), JOURS_PAR_MOIS)
     reel = reglages.get("jours_grutier") == "calendrier réel"
     mode = saisie.get("mode") or ("jours" if logique == "MA" else "dates")
     debut, fin = lire_date(saisie.get("debut")), lire_date(saisie.get("fin"))
+    if mode != "dates":
+        # des dates restées dans la saisie d'un autre mode (« Mois », « Jours ») ne décrivent pas la durée facturée : elles
+        # ne s'affichent pas et n'appellent pas l'alerte d'indexation (audit du 28/11/2026, PG-04)
+        debut = fin = None
     out = {"mode": mode, "debut": debut.isoformat() if debut else None, "fin": fin.isoformat() if fin else None,
            "mois": None, "jours": None, "semaines": None, "jours_grutier": None, "grutier_reel": False, "annees": [],
            "jours_par_mois": jpm, "semaines_par_mois": spm}
@@ -153,7 +158,8 @@ def periode(saisie: Dict, reglages: Dict, logique: str, jours_par_mois: Optional
         else:
             m = _nombre(saisie.get("mois"), 0.0) or 0.0
         m = max(0.0, m)
-        jours = m * jpm if mode != "jours" else (_nombre(saisie.get("jours"), 0.0) or 0.0)
+        # (des jours négatifs — une note .stab abîmée — ne retranchent rien : bornés à 0, comme les mois ; PG-02)
+        jours = m * jpm if mode != "jours" else max(0.0, _nombre(saisie.get("jours"), 0.0) or 0.0)
         out.update(mois=m, jours=jours, semaines=m * spm, jours_grutier=m * jpm_g)
         if reel and debut and fin and mode == "dates":
             out.update(jours_grutier=float(jours_ouvrables(debut, fin, conges_de(reglages))), grutier_reel=True)

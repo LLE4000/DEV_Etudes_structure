@@ -93,8 +93,14 @@ def tableau(base: Dict, modele: str, type_: str, demolition: bool) -> Optional[f
 
 # ------------------------------------------------------------------ les retours des chantiers
 def _taux_mo(reglages: Dict, annee) -> Optional[float]:
-    t = B.par_annee(reglages.get("taux_mo"), int(annee) if V.est_nombre(annee) else None)
-    return t["valeur"] if t else None
+    """Le taux de main-d'œuvre de l'ANNÉE du retour (réglage ``taux_mo``), sinon ``None`` — jamais celui d'une autre année :
+    le coût passerait ensuite par l'actualisation, comptée deux fois (audit du 28/11/2026, PG-07 ; ``cout_retour`` le dit)."""
+    try:
+        a = int(annee)
+    except (TypeError, ValueError):
+        return None
+    t = (reglages.get("taux_mo") or {}).get(str(a))
+    return float(t) if V.est_nombre(t) else None
 
 
 def cout_retour(r: Dict, reglages: Dict) -> Dict:

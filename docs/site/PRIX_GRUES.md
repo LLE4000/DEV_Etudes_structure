@@ -14,7 +14,7 @@ l'accueil. Le cahier des charges (15/11/2026) est hors du dépôt, avec ses fich
 | Rapport PDF (une grue, le projet) | `api_web/prix_grues_rapport.py`, textes `api_web/prix_grues_textes.py` |
 | Feuille | `site/web/css/modules/prix_grues.css` |
 | Base de TEST | `tests/donnees/prix_grues_base_test.json` |
-| Tests | `tests/test_prix_grues_moteur.py`, `tests/test_prix_grues_echange.py`, `tests/test_api_web_prix_grues.py`, harnais `verifier_site.js` (filtre `prix_grues`) ; fichier rempli de test `tests/donnees/prix_grues_loueur_a_rempli.xlsx` ; carnet d'essai des tests communs `tests/carnets_essai.py` |
+| Tests | `tests/test_prix_grues_moteur.py`, `tests/test_prix_grues_echange.py`, `tests/test_api_web_prix_grues.py`, `tests/test_audit_prix_grues.py` (les corrections de l'audit du 28/11/2026, § 8), harnais `verifier_site.js` (filtre `prix_grues`) ; fichier rempli de test `tests/donnees/prix_grues_loueur_a_rempli.xlsx` ; carnet d'essai des tests communs `tests/carnets_essai.py` |
 
 ## 2. Confidentialité
 
@@ -60,6 +60,12 @@ l'accueil. Le cahier des charges (15/11/2026) est hors du dépôt, avec ses fich
 - Fondation : prix forcé → notre correction → moyenne des retours VALIDÉS → ancien tableau (pieux = dalle × 1,3 arrondi au
   multiple de 500 €, réglages) → manquant.
 - Un prix inconnu n'est JAMAIS 0 € : la ligne retenue est « manquante » (rouge), le calcul « INCOMPLET ».
+- Une DURÉE nulle (dates vides, fin avant le début, 0 mois, 0 jour) non plus : la « Période de location » est manquante,
+  le calcul « INCOMPLET – période à saisir » (sinon les forfaits seuls donnaient un total plausible, sans location).
+  À l'écran, une fin tapée avant le début est refusée ; un début tapé après la fin est gardé (on décale une période),
+  et le calcul le dit. Des dates restées dans la saisie en mode « Mois » ou « Jours » ne comptent pas.
+- Une valeur saisie (case de la base, fondation, valeur non lue) ne peut pas être négative ; un nombre négatif dans le
+  fichier d'un loueur devient une valeur « non lue », à saisir à la main.
 - Codes des lignes : ceux des tests (LOC, ELEC, FOND, MONT, DEMONT, POIDS, TEL, TELV, CAB, AI, CHROUL, TLS, DEPL, BAL,
   CARB) et les codes des postes de la base. Les montages d'accessoires suivent leur location (`calcul.SUIT`).
 
@@ -80,7 +86,8 @@ l'accueil. Le cahier des charges (15/11/2026) est hors du dépôt, avec ses fich
 
 ## 6. L'échange annuel avec les loueurs (§ 7, lot du 15/11/2026)
 
-- **Préparer** (dossier du loueur, page « Base des prix ») : l'année (l'année suivante à partir de novembre), « Demandé
+- **Préparer** (dossier du loueur, page « Base des prix ») : l'année (l'année suivante à partir du mois du rappel annuel —
+  le réglage « Rappel annuel des loueurs », novembre par défaut, le même que la liste « À faire »), « Demandé
   par », « Retour souhaité avant le » → `DEMANDE_PRIX_{ANNÉE}_{LOUEUR}.xlsx`. Le CONTENU est celui des modèles du cahier :
   sur la vraie base (hors du dépôt), les trois fichiers 2027 sont identiques aux modèles, feuille par feuille, case par
   case (valeurs, identifiants, clés, cases cachées, fusions, validations, verrous, volets) ; la mise en forme est refaite
@@ -96,7 +103,10 @@ l'accueil. Le cahier des charges (15/11/2026) est hors du dépôt, avec ses fich
 - **Appliquer** : l'année, la période et la source « Fichier {loueur} {année} reçu le … » ; les prix confirmés datés si
   le loueur dit qu'ils restent valables ; une correction de notre part reste, la valeur du loueur passe dessous (« à
   revoir ») ; une nouvelle grue au numéro suivant ; réponses aux questions, remarques au dossier (« Traité ») ; tout dans
-  l'historique ; un même fichier ne s'importe pas deux fois. **Annuler le dernier import** remet chaque objet touché.
+  l'historique ; un même fichier ne s'importe pas deux fois. **Annuler le dernier import** remet chaque objet touché —
+  et il est REFUSÉ, avec un message, si l'un de ces objets a été modifié depuis l'import (une correction, « à vérifier »,
+  une grue retirée) : on défait d'abord la modification. Un classeur reçu de plus de 30 Mo une fois décompressé est
+  refusé avant d'être lu.
 - **Limites** : le fichier reçu n'est pas gardé (seuls son nom et son empreinte le sont) — il le sera avec le stockage
   partagé ; la « version courte » (§ 12 : seulement les prix manquants et les questions) attend la décision du
   propriétaire ; deux écrivains .xlsx coexistent (`saf/classeur.py`, valeurs et tableaux du SAF ; `grues/prix/xlsx.py`,
@@ -109,3 +119,114 @@ l'accueil. Le cahier des charges (15/11/2026) est hors du dépôt, avec ses fich
 2. Convertisseurs (liste Excel du loueur A ; PDF du loueur B : pas de lecteur de PDF dans le navigateur aujourd'hui →
    saisie guidée d'abord).
 3. Stockage partagé (Cloudflare), quand le propriétaire le décidera.
+
+## 8. Audit du 28/11/2026 — les corrections
+
+Un audit indépendant, chaque constat revu par un vérificateur adverse, puis rejoué ici sur le code avant correction. Une
+section par identifiant dans `tests/test_audit_prix_grues.py` : chaque contrôle écrit l'ancien et le nouveau résultat sur
+un cas chiffré de la base de test (prix fictifs) ; chaque correction a sa mutation (la correction retirée sur une copie
+du code, la section rougit). Joué sur le code d'avant, le fichier rougit 57 fois sur 66. Les défauts non conservatifs
+d'abord.
+
+**Non conservatifs**
+
+- **PG-02 — une durée nulle rendait un total « complet ».** Dates vides, fin avant le début, 0 mois ou 0 jour : les lignes
+  au temps valaient 0 €, les forfaits restaient, le calcul se disait complet. Sur T1 sans dates, le total ne gardait que
+  22 % de celui de T1 (montage, démontage, fondation…), sans aucune alerte ; T4 à 0 jour, de même. Désormais la
+  « Période de location » est un manquant (`calcul.MANQUANT_PERIODE` : complet faux, écusson Manquant, raison « période à
+  saisir »), un point d'attention le dit, l'écran (`INCOMPLET – période à saisir`, le lien « → Saisir » vers la barre de
+  la période), le résumé de l'accueil (« · incomplet ») et les deux rapports le reprennent de la même phrase
+  (`calcul.raison_manquants`). À l'écran, une fin tapée avant le début est refusée (la fin d'avant reste) ; un début
+  tapé après la fin est gardé, avec un message. Une note relue avec des jours négatifs ne retranche plus rien (T1 à
+  −40 jours : 7 lignes à total négatif avant ; bornés à 0 maintenant).
+- **PG-03 — un prix négatif faisait baisser le total.** « -50 » dans une case de la base (Location à −1 000 € sur un
+  mois), « -1000 » sur une fondation, −50 dans le fichier d'un loueur (un changement coché par défaut) : acceptés sans
+  alerte. Désormais `edition.lire_valeur` refuse un nombre négatif (« un prix ne peut pas être négatif » : cases de la
+  base, fondations, valeurs non lues saisies) et `lecture_loueur.lire_prix` le classe en valeur NON LUE, à saisir à la
+  main. *(Une base JSON importée qui porterait elle-même un prix négatif n'est pas contrôlée : chemin hors du constat.
+  La validation Excel du fichier envoyé, `fichier_loueur`, reste celle des modèles du cahier.)*
+
+**Les autres (mineurs, puis cosmétiques)**
+
+- **PG-04** — des dates restées dans la saisie en mode « Mois » ou « Jours » s'affichaient (« 01/09/25 → 01/05/26 · 3 mois »)
+  et appelaient l'alerte d'indexation : `periode.periode` ne rend les dates qu'en mode « dates ».
+- **PG-05** — « Annuler le dernier import » effaçait une correction faite APRÈS l'import sur un objet qu'il avait touché
+  (25 grues dans l'instantané du fichier rempli de test). L'import garde l'empreinte de chaque objet tel qu'il le laisse
+  (`import_loueur.empreinte_objet`, valeurs vides ôtées) ; l'annulation est refusée, avec la liste, si l'un d'eux a changé.
+- **PG-06** — une correction de fondation pesait toujours « À jour » dans l'écusson du calcul ; elle compte maintenant selon
+  son année, comme une correction de prix de grue (2023 : « Pas à jour »).
+- **PG-07** — la main-d'œuvre d'un retour de chantier prenait le taux d'une AUTRE année quand le sien manquait (retour 2024,
+  taux 2026 seul : 2 880 € de main-d'œuvre, puis actualisés une seconde fois). Seul le taux de l'année compte ; sinon
+  « main-d'œuvre non chiffrée », comme la règle le disait. Défaut latent : aucun retour de chantier n'est encore importé.
+- **PG-08** — la carte d'un retour affichait le coût BRUT à côté d'une moyenne et d'un maximum ACTUALISÉS ; elle dit
+  maintenant « Coût … · actualisé … » (2024 à 3 %/an : × 1,0609).
+- **PG-09** — « Seuil d'écart à l'import » réglé à 0 devenait 15 (une hausse de 5 % n'était pas surlignée ; elle l'est) ;
+  « Relance d'une demande », lu nulle part, n'est plus montré ; « Demandes en cours » et « À relancer », écrits « 0 » en
+  dur, deviennent « Demandes au chantier : bientôt » (§ 7.1).
+- **PG-10** — un texte illisible dans un réglage par année (« abc » pour le kWh 2026) EFFAÇAIT la valeur en répondant
+  « Réglage enregistré » : il est refusé, seul un champ vide efface. Des congés inversés, ou un morceau sans « → »,
+  étaient gardés puis ignorés : refusés, le morceau fautif nommé.
+- **PG-11** — corriger le parc (disponibles) dans la Base des prix n'avait aucun effet : l'alerte « 0 grue disponible » et
+  la ligne « Parc » lisent maintenant la valeur corrigée ; la case écrit « 0 » (et non « compris ») ; le message dit
+  « Parc corrigé ».
+- **PG-12** — une ligne libre se classait en main-d'œuvre dans le moteur, mais l'écran n'avait aucune case : la case « MO »
+  de la ligne (même composant aux trois formats).
+- **PG-13** — l'encadré « Ce qui est calculé » imprimait « Jours facturés = mois × 20 » pour la logique MA (comptée en jours)
+  et figeait « × 20 » et « 8 h » : il suit la logique et les réglages (jours par mois, heures normales), à l'écran, dans
+  l'aide du champ du grutier et dans le rapport.
+- **PG-14** — la présentation « ? » annonçait l'envoi d'un fichier aux chantiers : « (bientôt) », tant que § 7.1 n'est pas fait.
+- **PG-15** — un calcul aux prix tous forcés disait « 0 prix à vérifier » : « tous les prix retenus sont forcés ».
+- **PG-16** — le rapport du projet comptait les grues sans modèle dans son titre (« 3 grues » quand l'accueil en dit 2) ;
+  sa colonne Période coupait la durée (« · 8 … ») ; « Total » et « Écusson » se touchaient (3 pt) : titre sur les grues
+  calculées, Période de 140 pt, 11 pt entre les deux en-têtes (mesurés dans le PDF).
+- **PG-17** — les montants à décimales s'écrivaient « 3 753,6 € » à côté de « 382,08 € » : deux décimales quand il y en a
+  (un montant rond reste « 12 € ») ; la colonne Qté du rapport passe de 40 à 60 pt (« 1 300 kWh/mois » en fait 55,5).
+- **PG-18** — l'infobulle de la grue ouverte montrait « (&gt; 39m HSC) » : le texte n'est plus échappé deux fois.
+- **PG-19** — « abc » dans la HSC ou le prix d'une ligne libre disait « laisser le champ vide pour la valeur automatique »
+  (il n'y en a pas) ; une année illisible dans un chemin de réglage montrait le message Python ; 2,7 butées ou 2,9
+  télescopages devenaient 2 sans le dire : messages justes, nombres entiers exigés.
+- **PG-20** — une base JSON sans identifiant de grue, sans code de poste, à identifiants doublés ou aux réglages non
+  numériques passait l'import, puis chaque page échouait (« KeyError : 'id' ») : `base.verifier` la refuse, l'élément
+  fautif nommé.
+- **PG-24** — « À faire » annonçait le fichier de l'année suivante dès le mois du rappel (réglable), le bouton ne passait à
+  l'année suivante qu'en novembre : `fichier_loueur.annee_par_defaut` lit le même réglage.
+- **PG-26** — vérifié sur la base refaite (PG-01) : les coefficients et le pourcentage du Loueur B y sont tirés comme les
+  prix (chacun diffère de plus de 1 % de l'ancienne base, qui les gardait tels quels ; aucune valeur écrite ici), et le
+  contrôle § 7 (b) de `test_prix_grues_moteur.py` les compte parmi ses montants. Rien à corriger.
+- **PG-27** — le lecteur de classeur ne bornait que la taille COMPRESSÉE (2 Mo) : une archive de 40 ko qui fait 40 Mo une
+  fois lue est refusée avant lecture (30 Mo et 500 parties au plus, `xlsx.DECOMPRESSE_MAX`).
+
+Le moteur embarqué (`site/web/moteur/moteur.zip`) est à reconstruire : `grues/prix/` y est expédié. La photo de référence
+`tests/reference_refonte/prix_grues.json` est regelée (le 28/11/2026) pour cinq de ces corrections, et pour elles
+seules : la grue sans durée du cas « prix forcé illisible » devient INCOMPLÈTE, « période à saisir » (PG-02) ; les
+compteurs de la page Fondations deviennent « Demandes au chantier : bientôt » (PG-09) ; l'encadré MA perd la ligne des
+mois (PG-13) ; la présentation dit « bientôt » (PG-14) ; les montants à centimes ont deux décimales, « 102,40 » et non
+« 102,4 » (PG-17). La garde du regel les classe en changements d'écran ; aucun autre écart. Le harnais du navigateur
+(`verifier_site.js`) n'a aucune attente à changer : il ne lit ni ces textes ni ces compteurs.
+
+## 9. Audit du 28/11/2026 — choix à trancher par le bureau
+
+Ces constats ne se codent pas : ils demandent une règle du bureau. Effets mesurés sur la base de test (prix fictifs).
+
+- **PG-21 — l'unité tapée est ignorée, et la virgule et le point ne se lisent pas pareil.** « 150 €/j » et « 150/h » se
+  lisent 150 dans une case en €/J, quelle que soit l'unité tapée ; « 1.234 » vaut 1 234 (milliers à la belge) mais
+  « 1,234 » vaut 1,234. Un « 1,234 » écrit à l'anglaise dans le fichier d'un loueur devient mille fois plus petit (la
+  page de contrôle surligne la baisse). *À décider :* refuser un suffixe d'unité différent de celui de la case ;
+  montrer la valeur lue dans le message de confirmation ; garder la règle des séparateurs.
+- **PG-22 — le minimum MA de 8 h par jour sur plusieurs jours suit le réglage « Heures normales ».** Le paramètre
+  `heures_facturees_jour_ma` de la base n'est lu nulle part : régler « Heures normales » (seuil des heures sup. du
+  grutier) à 9 relève aussi le minimum facturé du loueur MA à 9 h/j. Sur T4 : la location passe de 8 à 9 h/j, +1 310 €,
+  le total +8,1 % (sens conservatif). *À décider :* un réglage par loueur MA (le paramètre de la base, 8 h par défaut),
+  séparé du seuil des heures sup.
+- **PG-23 — le choix « Auto » d'une grue R ne retrouve pas T2 du cahier.** En Auto, une grue à montage rapide se conduit à
+  la télécommande ; le cahier T2 retient la cabine ET la télécommande (combinaison que le moteur signale lui-même comme
+  incohérente). T2 en Auto = 0,964 × l'attendu (la cabine en moins) ; T1, T3 et T4 en Auto = l'attendu à l'euro. Les
+  tests d'acceptation forcent chaque ligne : aucun total ne fige les règles Auto. *À décider :* corriger le cahier
+  (télécommande seule) ou « cabine si elle est comprise » ; puis ajouter « T1 à T4 en Auto = attendu ».
+- **PG-25 — pendant le contrôle d'un import, le fichier du loueur voyage dans la NOTE** (`etat["imp"]`, voulu par
+  `prix_grues_echange`) : le fichier rempli de test (36 ko) y fait 48 708 caractères, identique octet pour octet. Une
+  note exportée ou partagée à ce moment emporte tous les prix du loueur, contrairement à la règle « la base n'est jamais
+  dans la note ». *À décider :* garder le fichier en cours de contrôle à côté de la base (le carnet) ou en mémoire de
+  l'onglet, la note ne gardant que son nom, son empreinte, les cases cochées et les saisies.
+
+Constats incertains : aucun. Constats écartés : aucun.

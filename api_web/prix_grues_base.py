@@ -34,6 +34,13 @@ CHAMPS_PARC = ("nb_grues_chez_loueur", "nb_disponibles")
 
 
 # ------------------------------------------------------------------ lecture d'une valeur de case
+def texte_case(v, cle: str = "") -> str:
+    """Le texte d'une case : une case du PARC (nombre de grues) s'écrit en nombre — « 0 », jamais « compris » (PG-11)."""
+    if cle in CHAMPS_PARC and V.est_nombre(v):
+        return PC.nombre(float(v), 0)
+    return texte_valeur(v)
+
+
 def texte_valeur(v) -> str:
     n = V.nature(v)
     if n == V.INCONNU:
@@ -135,10 +142,17 @@ def modifier(etat: Dict, base: Dict, ch: List[str], valeur, auj: dt.date) -> Opt
     if k == "retirer" and len(ch) == 3:
         return ED.retirer_grue(base, ch[2], bool(C.lire_bool(valeur)), ini, auj)
     if k == "reglage" and len(ch) in (3, 4):
+        if len(ch) == 4 and not ch[3].isdigit():
+            raise ValueError("année illisible")      # (le message Python brut passait ; PG-19)
         annee = int(ch[3]) if len(ch) == 4 else None
         v = valeur
         if ch[2] == "conges":
-            v = [[x.strip() for x in p.split("→")] for p in str(valeur or "").replace("\n", ";").split(";") if "→" in p]
+            # chaque morceau non vide est une période « du → au » : un morceau sans « → » était perdu sans rien dire (PG-10)
+            morceaux = [p.strip() for p in str(valeur or "").replace("\n", ";").split(";") if p.strip()]
+            faux = next((p for p in morceaux if "→" not in p), None)
+            if faux is not None:
+                raise ValueError(f"« {faux[:40]} » : une période s'écrit « du → au »")
+            v = [[x.strip() for x in p.split("→")] for p in morceaux]
         return ED.regler(base, ch[2], v, annee, ini, auj)
     if k == "question" and len(ch) == 5:
         l = B.loueur(base, B.loueurs(base)[int(ch[2])]["nom"]) if ch[2].isdigit() and int(ch[2]) < len(B.loueurs(base)) else None
@@ -213,7 +227,7 @@ def _nom_tableau(base: Dict, t: Optional[str]) -> str:
 # ------------------------------------------------------------------ au centre
 def _case(ref: Tuple, p: Dict, auj: dt.date, besoin: bool, sel: Optional[List], interne: bool = False) -> Tuple[str, Optional[str]]:
     ec = E.ecusson(p, auj, besoin=besoin)
-    v = texte_valeur(p.get("valeur"))
+    v = texte_case(p.get("valeur"), ref[2] if ref[0] == "grue" else "")
     chemin = "b/" + (f"grue/{ref[1]}/{ref[2]}" if ref[0] == "grue" else f"poste/{ref[1]}/{p.get('_rang')}")
     choisi = sel is not None and list(ref) == list(sel)
     cls = "pg-c" + (" corr" if p.get("corrige") else "") + (" manq" if ec == E.MANQUANT else "") + (" sel" if choisi else "") + (" int" if interne else "")
@@ -342,14 +356,16 @@ def tableau_reglages(base: Dict) -> str:
     out += '<div class="pg-sous">Fondations et imports</div>'
     out += (champ("taux_actualisation", "%/an", "Vide : pas d'actualisation des retours des années passées")
             + champ("coef_fondation_poutres", "×") + champ("coef_fondation_pieux", "×") + champ("arrondi_fondation_pieux", "€")
-            + champ("seuil_ecart", "%") + champ("delai_relance", "j") + champ("mois_rappel", "mois"))
+            # (« Relance d'une demande » n'est pas montrée : la relance n'est lue nulle part tant que la demande au chantier
+            #  n'existe pas — docs/site/PRIX_GRUES.md § 7.1 ; un réglage sans effet trompe ; PG-09)
+            + champ("seuil_ecart", "%") + champ("mois_rappel", "mois"))
     return f'<div class="pg-form">{out}</div>'
 
 
 LIBELLES_REGLAGES = {"jours_par_mois": "Jours par mois", "semaines_par_mois": "Semaines par mois", "heures_normales": "Heures normales",
                      "taux_actualisation": "Actualisation des fondations", "coef_fondation_poutres": "Poutres / dalle",
                      "coef_fondation_pieux": "Pieux / dalle", "arrondi_fondation_pieux": "Arrondi des pieux",
-                     "seuil_ecart": "Seuil d'écart à l'import", "delai_relance": "Relance d'une demande", "mois_rappel": "Rappel annuel des loueurs"}
+                     "seuil_ecart": "Seuil d'écart à l'import", "mois_rappel": "Rappel annuel des loueurs"}
 
 
 def _num_agir(chemin: str, v, unite: str) -> str:
@@ -433,7 +449,7 @@ def droite(etat: Dict, base: Dict, auj: dt.date, dossiers: Dict[str, Dict]) -> s
             ident = f"{ref[0]}/{ref[1]}/{rang}"
             ec = E.ecusson(p, auj)
             hist = [x for x in base.get("historique") or [] if x.get("objet") == nom and x.get("champ") in (ref[2], ref[1])][-5:]
-            corps = (_kv("Valeur", C.esc(texte_valeur(p.get("valeur")) or "vide") + f" <small>{C.esc(unite)}</small>")
+            corps = (_kv("Valeur", C.esc(texte_case(p.get("valeur"), ref[2] if ref[0] == "grue" else "") or "vide") + f" <small>{C.esc(unite)}</small>")
                      + _kv("Année", C.esc(p.get("annee") or "inconnue")) + _kv("Source", C.esc(p.get("source") or "—"))
                      + (_kv("Validité", C.esc(f"{(p.get('validite') or {}).get('du') or '…'} → {(p.get('validite') or {}).get('au') or '…'}")) if p.get("validite") else "")
                      + _kv("Écusson", PC.ecusson(ec) or "—"))

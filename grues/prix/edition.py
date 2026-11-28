@@ -17,6 +17,7 @@ from typing import Any, Dict, Optional, Tuple
 from . import base as B
 from . import fondations as F
 from . import valeurs as V
+from .periode import lire_date
 
 HISTORIQUE_MAX = 2000
 REGLAGES_NOMBRES = {"jours_par_mois": (1, 31), "jours_par_mois_grutier": (1, 31), "semaines_par_mois": (1, 5),
@@ -44,6 +45,10 @@ def lire_valeur(texte: Any) -> Any:
     n, v = V.lire_mot(texte)
     if n == V.TEXTE:
         raise ValueError(f"« {str(texte)[:40]} » n'est pas un prix : un nombre, « compris », « non disponible » ou « sur demande »")
+    if n == V.NOMBRE and v < 0:
+        # un signe moins ferait BAISSER le total sans alerte (case de la base, fondation, valeur non lue d'un fichier ;
+        # audit du 28/11/2026, PG-03)
+        raise ValueError("un prix ne peut pas être négatif")
     return v
 
 
@@ -80,7 +85,8 @@ def corriger(base: Dict, ref: Tuple, texte: Any, motif: str = "", initiales: str
     o.setdefault("corrections", {})[cle] = {"valeur": v, "motif": (motif or "").strip()[:200], "date": _date(date),
                                             "initiales": (initiales or "").strip()[:6]}
     historiser(base, nom, ref[2] if ref[0] == "grue" else ref[1], avant, v, "correction interne", motif, initiales, date)
-    return f"Prix corrigé : {nom}"
+    parc = ref[0] == "grue" and (B.champ(base, B.logique(base, o.get("cas")) or "", cle) or {}).get("categorie") == "parc"
+    return f"{'Parc corrigé' if parc else 'Prix corrigé'} : {nom}"
 
 
 def revenir(base: Dict, ref: Tuple, initiales: str = "", date=None) -> str:
@@ -163,12 +169,13 @@ def regler(base: Dict, cle: str, valeur: Any, annee: Optional[int] = None, initi
         if annee is None:
             raise ValueError("année manquante")
         t = dict(r.get(cle) or {})
-        x = V.lire_nombre(valeur) if isinstance(valeur, str) else valeur
-        if x is None or (isinstance(valeur, str) and not valeur.strip()):
-            t.pop(str(annee), None)
-        elif not V.est_nombre(x) or x < 0:
-            raise ValueError("un nombre positif")
+        if valeur is None or (isinstance(valeur, str) and not valeur.strip()):
+            t.pop(str(annee), None)     # (seul un champ VIDE efface la valeur de l'année)
         else:
+            x = V.lire_nombre(valeur) if isinstance(valeur, str) else valeur
+            if not V.est_nombre(x) or x < 0:
+                # un texte illisible effaçait la valeur de l'année en répondant « Réglage enregistré » (PG-10)
+                raise ValueError("un nombre positif (vide : effacer la valeur de l'année)")
             t[str(annee)] = float(x)
         # (le prix du kWh des paramètres de départ reste lisible : la table des réglages le complète)
         r[cle] = t
@@ -189,7 +196,16 @@ def regler(base: Dict, cle: str, valeur: Any, annee: Optional[int] = None, initi
         if annee is None or not isinstance(valeur, list):
             raise ValueError("congés illisibles")
         t = dict(r.get("conges") or {})
-        t[str(annee)] = [list(p)[:2] for p in valeur if isinstance(p, (list, tuple)) and len(p) >= 2]
+        periodes = []
+        for p in valeur:
+            if not isinstance(p, (list, tuple)) or len(p) < 2:
+                raise ValueError("congés illisibles : des périodes « du → au »")
+            du, au = lire_date(p[0]), lire_date(p[1])
+            if not du or not au or au < du:
+                # (une période inversée ou illisible était gardée puis écartée en silence par le calcul ; PG-10)
+                raise ValueError(f"« {str(p[0])[:20]} → {str(p[1])[:20]} » : dates illisibles ou dans le désordre (du → au)")
+            periodes.append(list(p)[:2])
+        t[str(annee)] = periodes
         r["conges"] = t
     else:
         raise ValueError("réglage inconnu")

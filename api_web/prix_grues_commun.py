@@ -67,10 +67,18 @@ def nombre(x: Optional[float], nd_max: int = 2) -> str:
 
 
 def euros(x: Optional[float], nd: int = 0) -> str:
-    """Un montant : « 12 345 € » (``nd`` décimales au plus, sans zéros inutiles) ; « — » s'il manque."""
+    """Un montant : « 12 345 € » ; avec ``nd`` décimales, un montant qui a des centimes les écrit TOUTES (« 3 753,60 € »,
+    pas « 3 753,6 € » à côté de « 382,08 € » ; audit du 28/11/2026, PG-17), un montant rond reste sans décimales
+    (« 12 € ») ; « — » s'il manque."""
     if x is None:
         return "—"
-    v = round(x, nd) if nd else int((x + 0.5) // 1) if x >= 0 else -int((-x + 0.5) // 1)
+    if nd:
+        v = round(x, nd)
+        if v != int(v):
+            ent, _, dec = f"{abs(v):.{nd}f}".partition(".")
+            return f"{'-' if v < 0 else ''}{_grouper(ent)},{dec}{C.NBSP}€"
+        return f"{nombre(v, 0)}{C.NBSP}€"
+    v = int((x + 0.5) // 1) if x >= 0 else -int((-x + 0.5) // 1)
     return f"{nombre(v, nd)}{C.NBSP}€"
 
 

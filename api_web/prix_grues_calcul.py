@@ -31,6 +31,7 @@ CHASSIS_TXT = (("standard", "Standard"), ("pied", "Pied d'ancrage"), ("roulant",
 CONDUITE_TXT = {"T": (("auto", "Auto"), ("cabine", "Cabine"), ("telecommande", "Télécom."), ("telecommande_externe", "Télécom. ext.")),
                 "R": (("auto", "Auto"), ("cabine", "Cabine"), ("telecommande", "Télécom."))}
 PERIODE_TXT = (("dates", "Dates"), ("mois", "Mois"), ("jours", "Jours"))
+ID_PERIODE = "pg-periode"     # la barre de la période, au centre (la cible de « Période de location → Saisir »)
 FAMILLE_MA_EXCLUS = set(K.HORAIRES_MA) | set(K.PERSONNEL_MA) | {"SUP_HS", "DEPL_GRUTIER", "BALLAST_SAM", "BALLAST_DIM", "CONTRIB_ENV",
                                                                 K.POSTE_FONDATION}
 
@@ -76,7 +77,8 @@ def options_grues(base: Dict, cas: str, aujourdhui, actuelle: Optional[str]) -> 
 
 
 def _parc(g: Dict, nom_loueur: str) -> str:
-    n, d = g.get("nb_grues_chez_loueur"), g.get("nb_disponibles")
+    # (lu avec notre correction de la Base des prix, comme un prix : PG-11)
+    n, d = B.prix_grue(g, "nb_grues_chez_loueur")["valeur"], B.prix_grue(g, "nb_disponibles")["valeur"]
     if not V.est_nombre(n) and not V.est_nombre(d):
         return ""
     t = f"Parc {nom_loueur} : {PC.nombre(n, 0) if V.est_nombre(n) else '—'}"
@@ -112,8 +114,9 @@ def rubriques(base: Dict, s: Dict, r: Dict, aujourdhui) -> str:
         corps += C.ligne("Durée", C.num(_ch("periode", "mois"), p.get("mois"), "mois", dec=2))
     else:
         corps += C.ligne("Durée", C.num(_ch("periode", "jours"), p.get("jours"), "j", dec=1))
+    hn = B.reglages(base).get("heures_normales")      # (le réglage, pas « 8 h » écrit en dur : PG-13)
     corps += C.ligne("Grutier", C.num(_ch("heures_jour"), s.get("heures_jour"), "h/j", dec=2),
-                     aide="Heures par jour : au-delà de 8 h, heures supplémentaires")
+                     aide=f"Heures par jour : au-delà de {PC.nombre(hn) if V.est_nombre(hn) else '8'} h, heures supplémentaires")
     resume = f"{_court(g.get('modele'))}" if g else "à choisir"
     out.append(C.section(1, "Grue", C.esc(resume), corps, True, "grue"))
     if not lg or not g:
@@ -215,7 +218,8 @@ def barre_periode(r: Dict) -> str:
                f"{PC.nombre(p.get('jours_grutier'), 1)} j grutier" + (" (calendrier réel)" if p.get("grutier_reel") else ""))
     mois = p.get("mois") or 0
     largeur = max(4, min(100, mois / 12 * 100)) if r["logique"] != "MA" else max(4, min(100, (p.get("jours") or 0) / 20 * 100))
-    return (f'<div class="pg-periode"><div class="pg-bar" aria-hidden="true"><i style="width:{largeur:.0f}%"></i></div>'
+    # (son identifiant est la cible du lien « → Saisir » de la période manquante : PG-02)
+    return (f'<div class="pg-periode" id="{ID_PERIODE}"><div class="pg-bar" aria-hidden="true"><i style="width:{largeur:.0f}%"></i></div>'
             f'<span>{C.esc(txt)}</span></div>')
 
 
@@ -310,7 +314,12 @@ def _ligne_html(ln: Dict) -> str:
     if ln["code"].startswith("LIBRE"):
         nom = (f'<input class="pg-in t" data-agir="1" data-chemin="{_attr("libres", ln["libre"], "libelle")}" value="{C.esc(ln["libelle"])}" '
                f'aria-label="Libellé de la ligne libre">')
-        choix = (f'<button type="button" class="pg-x" data-agir="1" data-chemin="{_attr("libres", ln["libre"], "-")}" data-valeur="1" '
+        # la case « MO » : la ligne comptée en main-d'œuvre (sinon en matériel) — le moteur le savait, l'écran n'en offrait
+        # aucun moyen (audit du 28/11/2026, PG-12) ; même composant au PC, à la tablette et au téléphone
+        choix = (f'<label class="case pg-mo" title="Compter cette ligne en main-d\'œuvre (sinon : matériel)"><input type="checkbox" '
+                 f'data-agir="1" data-chemin="{_attr("libres", ln["libre"], "mo")}" aria-label="Main-d\'œuvre"{" checked" if ln["mo"] else ""}>'
+                 f'<span>MO</span></label>'
+                 f'<button type="button" class="pg-x" data-agir="1" data-chemin="{_attr("libres", ln["libre"], "-")}" data-valeur="1" '
                  f'title="Retirer cette ligne">{C.icon("x")}</button>')
         unite = _menu(_attr("libres", ln["libre"], "unite"), ln["unite"], [(u, u) for u in ("FF", "€/J", "€/S", "€/M")], "Unité")
     else:
@@ -431,15 +440,15 @@ def colonne(r: Dict, s: Dict, exporter: str = "") -> str:
     tot = r["total_arrondi"]
     inc = ""
     if r["manquants"]:
-        n = len(r["manquants"])
-        inc = f'<div class="pg-incomplet">{C.icon("triangle-alert")}INCOMPLET – {n} prix manquant{"s" if n > 1 else ""}</div>'
+        # (« 2 prix manquants », « période à saisir · 1 prix manquant » : la phrase du moteur, calcul.raison_manquants)
+        inc = f'<div class="pg-incomplet">{C.icon("triangle-alert")}INCOMPLET – {C.esc(r["ecusson_raison"])}</div>'
     m, mo = r["materiel"], r["main_oeuvre"]
     part = 100 * m / (m + mo) if (m + mo) else 0
     rep = (f'<div class="pg-rep"><div class="pg-rep-b" aria-hidden="true"><i style="width:{part:.0f}%"></i></div>'
            f'<div class="pg-kv"><span><i class="pg-sw m"></i>Matériel</span><b>{C.esc(PC.euros(m))}</b></div>'
            f'<div class="pg-kv"><span><i class="pg-sw o"></i>Main-d\'œuvre</span><b>{C.esc(PC.euros(mo))}</b></div></div>')
-    manq = [f'<li><a href="#pg-l-{C.esc(x["code"])}" data-vers-onglet="dessin">{C.esc(x["libelle"])}</a> <small>{C.esc(x["raison"])}</small> '
-            f'<span class="pg-act">→ Saisir</span></li>' for x in r["manquants"]]
+    manq = [f'<li><a href="#{ID_PERIODE if x["code"] == K.CODE_PERIODE else "pg-l-" + C.esc(x["code"])}" data-vers-onglet="dessin">'
+            f'{C.esc(x["libelle"])}</a> <small>{C.esc(x["raison"])}</small> <span class="pg-act">→ Saisir</span></li>' for x in r["manquants"]]
     att = [f'<li class="{C.esc(a["niveau"])}">{C.esc(a["texte"])}'
            + (f' <button type="button" class="btn sm ghost" data-agir="1" data-chemin="{_attr("grue")}" data-valeur="{C.esc(a["autre"])}">Prendre la variante</button>'
               if a.get("autre") else "") + '</li>' for a in r["attention"]]
