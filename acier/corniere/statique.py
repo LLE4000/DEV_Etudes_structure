@@ -21,7 +21,8 @@ Les trois statiques :
   avec H_s = Mmax/(YH + Yj), Mmax = R·X′, YH = Y − e/2 (Y nominal), Yj = Y′ − Y ; le « τ » du classeur R/(L·t) dans
   les deux ailes (V = R), pas d'effort normal ; la traction totale des ancrages Mmax/(Y − jeu_ancrage) (C82·n).
 - A, mode équilibre (un corps libre, pivot y_c, cisaillement d'ancrage à u_V) : H = R·(X′ − u_V)/(Y′ − y_c) ;
-  aile verticale M = H·(Y′ − s) − R·(e/2 − u_V), N = +R, V = H sous l'ancrage ; rien au-dessus.
+  aile verticale M = H·(Y′ − s) − R·(e/2 − u_V), N = +R, V = H entre le pivot et l'ancrage ; rien au-dessus ; sous le
+  pivot (s < y_c, quand y_c > e) M = R·(X′ − e/2) constant, N = +R, V = 0 (audit du 28/11/2026, COR-E07).
 - B (toujours l'équilibre) : contact au bout libre, à c = y_c du bout ; y_a = haut − Y′ ; H = R·(X′ − u_V)/(y_a − c) ;
   aile verticale entre l'angle et l'ancrage (e ≤ s ≤ Y′) : M = −R·(X′ − e/2) constant (statique de la partie
   au-dessus de la coupe, où seule la charge agit — avec u_V = e/2 c'est le R·(X′ − u_V) des décisions, le saut
@@ -94,6 +95,14 @@ def statique(g: Dict, mode: str, configuration: str, Xp: float, Yp: float) -> Di
                   M_v=lambda s: H * (Yp - s) - R * (e / 2.0 - uV) if s < Yp else 0.0,
                   N_v=lambda s: R if s < Yp else 0.0,
                   V_v=lambda s: H if s < Yp else 0.0)
+        if yc > e:
+            # SOUS le pivot (s < y_c, possible dès que y_c > e) la compression C = H est au-dessus de la coupe : le corps
+            # libre du dessous ne reçoit que R — M = R·(X′ − e/2) constant, N = +R, V = 0 (les deux expressions se
+            # raccordent à s = y_c). Le prolongement de H·(Y′ − s) y surestimait le moment (audit du 28/11/2026, COR-E07 :
+            # y_c = 40 rendait 138,5 % pour 105,6 %) ; y_c ≤ e (le défaut 0, la garde P1 à e/2) n'est pas touché.
+            M_dessus, V_dessus = st["M_v"], st["V_v"]
+            st.update(M_v=lambda s: R * (Xp - e / 2.0) if s < yc else M_dessus(s),
+                      V_v=lambda s: 0.0 if s < yc else V_dessus(s))
     else:
         uV, c = g["uV"], g["yc"]
         ya = g["haut"] - Yp

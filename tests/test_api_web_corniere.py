@@ -550,8 +550,9 @@ REFUS = [("X", "10", "dans l'angle"), ("X", "200", "au-delà de l'aile"), ("Y", 
          ("yc", "80", "bras positif"), ("uV", "20", "dans l'épaisseur"), ("R", "beaucoup", "illisible"), ("a", "abc", "n'est pas un nombre"),
          ("nom", "x" * 61, "trop long"), ("standard", "peut-être", "catalogue ou saisie"), ("configuration", "C", "choix admis"),
          ("mode", "magique", "choix admis"),
-         # la révision § 9 : l'entraxe sous 2,2·d0, les rondelles hors 0-1-2, la profondeur nulle, les choix inconnus
-         ("entraxe", "30", "2,2·d0"), ("entraxe", "-5", "strictement positif"), ("rondelles", "3", "0, 1 ou 2"), ("rondelles", "1,5", "entier"),
+         # la révision § 9 : l'entraxe sous le minimum, les rondelles hors 0-1-2, la profondeur nulle, les choix inconnus — (audit
+         # du 28/11/2026, F3 : le harnais suit, le minimum est p₂ = 2,4·d0 et non 2,2·d0)
+         ("entraxe", "30", "2,4·d0"), ("entraxe", "-5", "strictement positif"), ("rondelles", "3", "0, 1 ou 2"), ("rondelles", "1,5", "entier"),
          ("profondeur", "0", "strictement positive"), ("etat_limite", "ELX", "choix admis"), ("type_ancrage", "collé", "choix admis"),
          ("support", "dalle", "choix admis"), ("entraxe", "abc", "n'est pas un nombre"), ("support_haut", "abc", "illisible")]
 for chemin, valeur, mot in REFUS:
@@ -570,8 +571,9 @@ out = req(action="modifier", etat=copy.deepcopy(e_pa), chemin=["support_haut"], 
 chk("refus : A sur poutre, 90 mm au-dessus → « l'ancrage sort de la poutre par le haut » (Y + dy + d0/2 = 99)",
     out["ok"] and "sort de la poutre par le haut" in (out["message"] or "") and "99" in out["message"] and out["etat"] == e_pa, out.get("message"))
 out = req(action="modifier", etat=copy.deepcopy(r0["etat"]), chemin=["n"], valeur="8")
-chk("refus : n = 8 sur L = 300 → l'entraxe automatique 37,5 < 2,2·d0 = 39,6 (le minimum vaut aussi pour l'entraxe automatique)",
-    out["ok"] and "2,2·d0" in (out["message"] or "") and out["etat"] == r0["etat"], out.get("message"))
+# (audit du 28/11/2026, F3 — le harnais suit : le minimum est p₂ = 2,4·d0 = 43,2 mm, il était écrit 2,2·d0 = 39,6)
+chk("refus : n = 8 sur L = 300 → l'entraxe automatique 37,5 < 2,4·d0 = 43,2 (le minimum vaut aussi pour l'entraxe automatique)",
+    out["ok"] and "2,4·d0 = 43,2" in (out["message"] or "") and out["etat"] == r0["etat"], out.get("message"))
 out = req(action="modifier", etat=copy.deepcopy(r0["etat"]), chemin=["X", "0"], valeur="80")
 chk("un chemin à deux clés est inconnu (les champs sont à plat)", out["ok"] and "inconnu" in out["message"] and out["etat"] == r0["etat"], out.get("message"))
 e_t = saisir(e_sl, "t", "130")

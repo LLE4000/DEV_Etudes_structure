@@ -36,7 +36,8 @@ l'ingénieur, le choix est marqué **[à confirmer]** et repris dans `docs/site/
   - **« Équilibre »** : un seul corps libre, pivot y_c et ligne d'action du cisaillement u_V nommés et dessinés ;
     efforts N et V exacts dans chaque aile ; maximum cherché le long du congé. Le même mode sert à B.
   - Dans chaque mode, le résultat montre EN INFORMATION le taux maximal de l'autre mode (A seulement), pour que
-    l'ingénieur voie l'écart (sur le cas de contrôle : historique 88,86 %, équilibre P0 76,91 %).
+    l'ingénieur voie l'écart (sur le cas de contrôle : historique 88,86 %, équilibre P0 76,91 %). *Précisé le 28/11/2026
+    (audit F9) : équilibre P0 76,91 % en S3, 77,94 % en taux maximal — c'est ce dernier que la ligne de comparaison rend.*
   - **Garde** (mode historique) : le moteur calcule aussi l'équilibre P1 (pivot e/2, u_V = e/2) ; si l'équilibre donne
     un taux PLUS GRAND que la méthode historique sur l'aile verticale (ancrage bas : Y′ sous ≈ 33 à 43 mm pour le cas
     de contrôle, analyse § 1.3 et D.3), un avertissement rouge le dit avec les deux chiffres. La méthode historique
@@ -61,11 +62,11 @@ l'ingénieur, le choix est marqué **[à confirmer]** et repris dans `docs/site/
 | 2 Charge | `R` (kN, ELS) | **35** | la réaction posée sur l'aile horizontale, sur la longueur reprise L (le cas de contrôle en met 42,76 : le défaut est plus bas pour qu'une cornière neuve, avec son jeu de 20 mm, soit conforme) |
 | | `L` (mm) | 300 | longueur reprise : largeur de toutes les sections |
 | | `X` (mm) | 75 | distance du nu du mur (dos de l'aile verticale) à la ligne d'action de R |
-| | `dx` (mm) | **20** **[à confirmer]** | jeu de position de la charge, dans les DEUX sens : la charge est calculée à X − dx, X et X + dx, et chaque grandeur vérifiée garde la plus défavorable des trois (§ 3.0, l'ENVELOPPE — idée de l'ingénieur du 10/11). Le classeur l'appelle Xj (`C14`), à 0 dans la note validée ; l'ingénieur demande 20 mm par défaut (sa demande du 07/11, § 3). Le cas de contrôle du test est joué avec dx = 0 ; l'écran dit, dans l'ⓘ et dans la fenêtre, le taux sans jeu |
+| | `dx` (mm) | **20** **[à confirmer]** — *révisé § 9.4 : dx = 10, dy = 5 (annoté le 28/11/2026, audit F9)* | jeu de position de la charge, dans les DEUX sens : la charge est calculée à X − dx, X et X + dx, et chaque grandeur vérifiée garde la plus défavorable des trois (§ 3.0, l'ENVELOPPE — idée de l'ingénieur du 10/11). Le classeur l'appelle Xj (`C14`), à 0 dans la note validée ; l'ingénieur demande 20 mm par défaut (sa demande du 07/11, § 3). Le cas de contrôle du test est joué avec dx = 0 ; l'écran dit, dans l'ⓘ et dans la fenêtre, le taux sans jeu |
 | | `a` (mm) | vide = L | largeur d'appui réelle de la charge ; si a + 2·Xe < L, la largeur efficace à la section 1 vaut L_eff = min(L ; a + 2·Xe) (diffusion à 45° jusqu'au pied du congé, analyse § 5.3) et σ de l'aile horizontale est majorée de L/L_eff ; information, du côté sûr, sans effet quand a est vide |
 | | `R_ELU` (kN) | vide = 1,5·R **[à confirmer]** | la réaction ELU pour les efforts d'ancrage à donner à Hilti ; vide : 1,5·R affiché « auto · 1,5·R » avec l'ⓘ « à remplacer par la combinaison réelle 1,35·G + 1,5·Q » ; jamais un coefficient caché (le classeur tapait 68,9) |
 | 3 Ancrage | `Y` (mm) | 85 | distance de la FACE EXTÉRIEURE de l'aile horizontale (le dessous en A, le dessus en B) à l'axe de l'ancrage : la même cote pour le même trou quand on retourne la cornière |
-| | `dy` (mm) | **10** **[à confirmer]** | tolérance de position de l'ancrage (perçage), dans les DEUX sens : l'ancrage est calculé à Y − dy, Y et Y + dy et chaque grandeur garde la plus défavorable (§ 3.0). En A, c'est l'ancrage HAUT qui charge les sections 3 et 4 (le Yj du classeur, `C17`) et l'ancrage BAS qui charge la traction ; en B, l'ancrage bas (vers le bout libre) charge la traction, les sections n'en dépendent pas — l'enveloppe le trouve seule, sans qu'on ait à raisonner le sens. 0 dans la note validée : le cas de contrôle est joué avec dy = 0 |
+| | `dy` (mm) | **10** **[à confirmer]** — *révisé § 9.4 : dx = 10, dy = 5 (annoté le 28/11/2026, audit F9)* | tolérance de position de l'ancrage (perçage), dans les DEUX sens : l'ancrage est calculé à Y − dy, Y et Y + dy et chaque grandeur garde la plus défavorable (§ 3.0). En A, c'est l'ancrage HAUT qui charge les sections 3 et 4 (le Yj du classeur, `C17`) et l'ancrage BAS qui charge la traction ; en B, l'ancrage bas (vers le bout libre) charge la traction, les sections n'en dépendent pas — l'enveloppe le trouve seule, sans qu'on ait à raisonner le sens. 0 dans la note validée : le cas de contrôle est joué avec dy = 0 |
 | | `n` | 3 | nombre d'ancrages sur L, répartis à l'entraxe L/n, le premier à L/(2n) du bord (convention de dessin et de calcul) |
 | | `d` (mm) | 16 | diamètre de l'ancrage ; trou d0 = d + 2 (section nette en B, pression diamétrale) |
 | 4 Hypothèses (rubrique secondaire, repliée) | `mode` | `"historique"` | « historique » ou « equilibre » (sans effet en B : toujours équilibre, l'écran le dit) |
@@ -252,8 +253,8 @@ converti en silence.
   `module:corniere`, `formats:corniere`, `note_pdf` (NOTES_RELEVE["corniere"] : une note riche à deux cornières, A et B).
 
 ## 8. Ce qui reste ouvert pour l'ingénieur (repris dans SUITE_DU_CHANTIER)
-Les dix questions 8.6 de l'analyse ; les quatre **[à confirmer]** ci-dessus (dx = 20 mm et dy = 10 mm par défaut, dans
-les deux sens avec l'enveloppe ; R_ELU = 1,5·R par défaut ; y_c = 0 en mode équilibre) ; la cornière longue (étape 4) ;
+Les dix questions 8.6 de l'analyse ; les quatre **[à confirmer]** ci-dessus (dx = 20 mm et dy = 10 mm par défaut —
+*révisé § 9.4 : dx = 10, dy = 5, annoté le 28/11/2026* —, dans les deux sens avec l'enveloppe ; R_ELU = 1,5·R par défaut ; y_c = 0 en mode équilibre) ; la cornière longue (étape 4) ;
 le maillage de contrôle (option, pas dans ce lot) ; les cornières PRS (architecture seulement).
 
 *Révision du 10/11/2026 (après le lancement, à la demande de l'ingénieur) : les jeux passent de « appliqués dans le sens
@@ -286,7 +287,8 @@ sont les siens.
 **9.2 · Boulons et ancrages** (dessin, note et répartition ; les chevilles restent non vérifiées, Hilti) :
 - `entraxe` (mm, vide = L/n) : positions centrées sur L, z_i = L/2 + (i − (n − 1)/2)·s ; distance au bout
   e₁ = (L − (n − 1)·s)/2. REFUS normatifs (EN 1993-1-8 Tableau 3.3, trous dans une pièce d'acier) : s ≥ 2,2·d0 et
-  e₁ ≥ 1,2·d0 — aussi pour l'entraxe automatique.
+  e₁ ≥ 1,2·d0 — aussi pour l'entraxe automatique. *Révisé le 28/11/2026 (§ 10) : s ≥ 2,4·d0 — la file des ancrages est
+  perpendiculaire à l'effort V, c'est un p₂, pas un p₁.*
 - `type_ancrage` : « mecanique » (cheville mécanique, par défaut), « chimique » (tige filetée scellée), « traversant »
   (boulon traversant : écrou et rondelle sur l'autre face du support) ; `profondeur` (mm, 100 par défaut) : h_ef de la
   cheville, ou l'épaisseur traversée du boulon traversant ; `rondelles` : 0, **1** (une rondelle ISO 7089 sous l'écrou,
@@ -298,7 +300,8 @@ sont les siens.
 `support_haut` et `support_bas` (mm, 150 et 150 par défaut) : l'étendue de la poutre AU-DESSUS et AU-DESSOUS de la face
 extérieure de l'aile horizontale (le repère y = 0 du § 2), comptée vers le haut et vers le bas dans le monde réel
 (configuration A : la cornière monte de 0 à haut ; B : elle descend de 0 à −haut). Refus : hauteur haut + bas > 0 ;
-chaque trou d'ancrage (Y ± dy ± d0/2) dans la poutre ; en B le contact du bout libre (haut − c) sur la poutre.
+chaque trou d'ancrage (Y ± dy ± d0/2) dans la poutre ; en B le contact du bout libre (haut − c) sur la poutre. *Révisé le
+28/11/2026 (§ 10) : en A le talon sur la poutre, étendue au-dessous ≥ 0.*
 Informations (hors verdict, pour Hilti) : la distance de l'axe d'ancrage le plus proche au bord supérieur et au bord
 inférieur de la poutre. Dessin : le support avec ses deux limites cotées, des COUPURES quand il dépasse 1,5 fois la
 cornière dans une direction ; la profondeur d'ancrage dans le support ; le plan de principe est la coupe cotée.
@@ -406,3 +409,19 @@ retouches de la scène `contraintes`, dont une qui ajoute un MODÈLE au moteur ;
   en B), les nœuds déformés dans `tests/test_corniere_schemas.py` ; mutations rejetées : courbure du signe de M, bloc qui
   ne tourne pas, pivot pris au talon, déformée non dessinée, barre jusqu'à 105 % quel que soit le maillage, repère de
   section à travers le dessin.
+
+## 10. Révision du 28/11/2026 — l'audit indépendant (le détail, les chiffres et les choix restés ouverts : CORNIERE_MOTEUR § 15)
+
+Ce qui CHANGE dans les décisions (révision datée, les paragraphes d'origine restent tels quels) :
+- **§ 9.2, l'entraxe minimal** : s ≥ **2,4·d0** (et non 2,2·d0). Les ancrages forment une file le long de L ; l'effort
+  qu'ils transmettent dans le plan de l'aile verticale, V = R/n, est vertical (N sort du plan) : l'entraxe est
+  perpendiculaire à l'effort, c'est un p₂ du Tableau 3.3 de l'EN 1993-1-8, pas un p₁ (le site prend déjà 2,4·d0 pour p₂
+  dans les assemblages). La distance au bout garde 1,2·d0 (même minimum pour e₁ et e₂ ; son nom « e₁ » n'est pas changé,
+  question laissée au bureau). Une note enregistrée avec 2,2·d0 ≤ s < 2,4·d0 est désormais refusée à la relecture.
+- **§ 9.3, le support poutre** : en configuration A, le TALON de la cornière — là où la compression du mur se pose —
+  doit porter sur la poutre : étendue au-dessous ≥ 0, refus sinon (le cas symétrique de B était déjà refusé). Avant, un
+  talon qui pendait jusqu'à 71 mm sous la poutre se calculait comme sur un voile.
+- **§ 3.3, l'équilibre A** : sous le pivot (s < y_c, quand y_c > e), M = R·(X′ − e/2) constant, N = +R, V = 0 — la
+  statique du corps libre ; le prolongement de H·(Y′ − s) y surestimait le moment (du côté sûr).
+- **§ 3.5, les avertissements** : quatre signaux de plus, qui ne changent aucun chiffre — la cornière longue (rouge, seuil
+  à confirmer), l'ancrage à moins de 1,2·d0 du bout libre en A, la rondelle qui ne porte pas à plat, R_ELU < R.

@@ -16,8 +16,10 @@ e + r < A, e + r < B (une cornière, avec une partie droite) ; r ≥ 0 ; L > 0 ;
 dx ≥ 0 ; dy ≥ 0 ; 0 ≤ jeu_ancrage < Y ; 0 ≤ yc < bras le plus court ; 0 ≤ uV ≤ e ; f_y parmi les nuances du site (sa
 valeur nominale), et une épaisseur que la table de l'ANB couvre.
 Révision § 9 (10/11 soir) : l'état limite (ELS : f_y/coef ; ELU : f_y/γ_M0, γ_M0 = 1,0, R saisie à l'ELU), les ancrages
-(entraxe s avec les minima de l'EN 1993-1-8 Tableau 3.3 — s ≥ 2,2·d0, distance au bout e₁ ≥ 1,2·d0 —, type, profondeur,
+(entraxe s avec les minima de l'EN 1993-1-8 Tableau 3.3 — s ≥ 2,4·d0, distance au bout e₁ ≥ 1,2·d0 —, type, profondeur,
 rondelles ISO 7089 / 7093-1) et le support (voile, ou poutre dont les deux limites portent les trous et le contact).
+Audit du 28/11/2026 : l'entraxe minimal est p₂ = 2,4·d0, la file des ancrages étant perpendiculaire à l'effort V (F3) ;
+en A sur une poutre, le talon de la cornière doit porter sur la poutre — étendue au-dessous ≥ 0 (F7, COR-E01).
 """
 import math
 import re
@@ -128,8 +130,11 @@ CLES = ("nom", "standard", "profil", "A", "B", "t", "r", "aile_horizontale", "co
         "support", "support_haut", "support_bas", "mode", "jeu_ancrage", "yc", "uV", "v1")
 ENTIERS = ("n", "rondelles")
 OPTIONNELS = ("a", "R_ELU", "uV", "entraxe")     # « vide = auto » : None reste None (a = L, R_ELU = 1,5·R, uV = e/2, s = L/n)
-# EN 1993-1-8 Tableau 3.3 : entraxe minimal p₁ = 2,2·d0, distance au bout minimale e₁ = 1,2·d0 (trous dans une pièce d'acier)
-ENTRAXE_MIN, BOUT_MIN = 2.2, 1.2
+# EN 1993-1-8 Tableau 3.3 (trous dans une pièce d'acier) : la file des ancrages court le long de L, PERPENDICULAIREMENT à
+# l'effort V = R/n qu'ils transmettent dans le plan de l'aile verticale (vertical ; N sort du plan) — son entraxe est un p₂,
+# minimum 2,4·d0 (audit du 28/11/2026, F3 : le module prenait p₁ = 2,2·d0, la ligne d'un entraxe DANS le sens de l'effort) ;
+# distance au bout le long de L : 1,2·d0 (le même minimum pour e₁ et e₂)
+ENTRAXE_MIN, BOUT_MIN = 2.4, 1.2
 RAPPORT_ELU_DEFAUT = 1.5                         # R_ELU = 1,5·R quand R_ELU est vide [à confirmer]
 JEU_TROU = 2.0                                   # d0 = d + 2 mm
 NOM_MAX = 60
@@ -205,6 +210,12 @@ def nouvelle_corniere(nom: str = "Cornière 1") -> Dict:
 # ------------------------------------------------------------------ la section (dimensions selon l'aile horizontale)
 def _g(x: float) -> str:
     return f"{x:g}".replace(".", ",")
+
+
+def _exact(x: float) -> str:
+    """Un nombre SAISI écrit sans l'arrondir (douze chiffres significatifs, à la virgule) : un refus qui le cite ne doit pas
+    montrer une valeur admise (« f_y = 355 : pas une nuance » pour 355,0000001 — audit du 28/11/2026, COR-E14)."""
+    return f"{x:.12g}".replace(".", ",")
 
 
 def _f(x: float, nd: int = 1) -> str:
@@ -356,7 +367,7 @@ def normaliser(c: Dict) -> Dict:
     sec = section(out)
     e, r, larg, haut = sec["e"], sec["r"], sec["larg"], sec["haut"]
     # --- matériau
-    _exiger(out["fy"] in FY_ADMIS, f"f_y = {_g(out['fy'])} N/mm² : pas une nuance du site "
+    _exiger(out["fy"] in FY_ADMIS, f"f_y = {_exact(out['fy'])} N/mm² : pas une nuance du site "
                                    f"({', '.join(_g(x) for x in FY_ADMIS)})")
     try:
         limite_elastique(out)
@@ -386,8 +397,9 @@ def normaliser(c: Dict) -> Dict:
     _exiger(out["entraxe"] is None or out["entraxe"] > 0, f"entraxe s = {_g(out['entraxe'] or 0)} mm : strictement positif (ou vide = L/n)")
     s_ancr = entraxe_effectif(out)
     if out["n"] >= 2:
-        _exiger(s_ancr >= ENTRAXE_MIN * trou, f"entraxe s = {_g(s_ancr)} mm < 2,2·d0 = {_g(ENTRAXE_MIN * trou)} mm "
-                                             "(EN 1993-1-8 Tableau 3.3, p₁ minimal)")
+        _exiger(s_ancr >= ENTRAXE_MIN * trou, f"entraxe s = {_g(s_ancr)} mm < {_g(ENTRAXE_MIN)}·d0 = {_g(ENTRAXE_MIN * trou)} mm "
+                                             "(EN 1993-1-8 Tableau 3.3, p₂ minimal : la file des ancrages est perpendiculaire "
+                                             "à l'effort V)")
     bout = distance_bout(out)
     _exiger(bout >= BOUT_MIN * trou, f"distance de l'ancrage au bout de la cornière e₁ = {_g(bout)} mm < 1,2·d0 = {_g(BOUT_MIN * trou)} mm "
                                      f"(EN 1993-1-8 Tableau 3.3 ; {out['n']} ancrages à s = {_g(s_ancr)} mm sur L = {_g(out['L'])} mm)")
@@ -406,18 +418,27 @@ def normaliser(c: Dict) -> Dict:
                                        "(la résultante de compression doit rester du côté opposé à l'ancrage, bras positif)")
     _exiger(out["uV"] is None or 0 <= out["uV"] <= e, f"ligne d'action u_V = {_g(out['uV'] or 0)} mm : de 0 (nu du mur) à "
                                                       f"e = {_g(e)} mm (dans l'épaisseur de l'aile verticale)")
-    # --- le support : une poutre porte les trous d'ancrage et, en B, le contact du bout libre (§ 9.3)
+    # --- le support : une poutre porte les trous d'ancrage et le contact de la compression du mur — en B le bout libre
+    #     (§ 9.3), en A le TALON (audit du 28/11/2026, F7 et COR-E01 : seul B était contrôlé ; un talon qui pendait sous la
+    #     poutre se calculait comme sur un voile — 84,2 % rendus au lieu de 105 % au moins, la traction d'ancrage × 1,7)
     if out["support"] == POUTRE:
         hs, bs = out["support_haut"], out["support_bas"]
         _exiger(hs + bs > 0, f"poutre : hauteur = {_g(hs)} + {_g(bs)} = {_g(hs + bs)} mm, elle doit être positive")
         if out["configuration"] == "A":
             _exiger(Y + dy + trou / 2 <= hs, f"l'ancrage sort de la poutre par le haut : Y + dy + d0/2 = {_g(Y + dy + trou / 2)} mm "
                                              f"> {_g(hs)} mm au-dessus de la face extérieure de l'aile horizontale")
-            _exiger(Y - dy - trou / 2 >= -bs, "l'ancrage sort de la poutre par le bas")
+            _exiger(Y - dy - trou / 2 >= -bs, f"l'ancrage sort de la poutre par le bas : Y − dy − d0/2 = {_g(Y - dy - trou / 2)} mm "
+                                              f"< {_g(-bs)} mm, le bord inférieur de la poutre compté depuis la face extérieure de "
+                                              "l'aile horizontale")
+            _exiger(bs >= 0, f"le talon de la cornière ne porte pas sur la poutre : elle s'arrête {_g(-bs)} mm au-dessus de la face "
+                             "extérieure de l'aile horizontale, il n'y a pas de contact pour la compression du mur (configuration A : "
+                             "étendue au-dessous ≥ 0)")
         else:
             _exiger(Y + dy + trou / 2 <= bs, f"l'ancrage sort de la poutre par le bas : Y + dy + d0/2 = {_g(Y + dy + trou / 2)} mm "
                                              f"> {_g(bs)} mm au-dessous de la face extérieure de l'aile horizontale")
-            _exiger(Y - dy - trou / 2 >= -hs, "l'ancrage sort de la poutre par le haut")
+            _exiger(Y - dy - trou / 2 >= -hs, f"l'ancrage sort de la poutre par le haut : Y − dy − d0/2 = {_g(Y - dy - trou / 2)} mm "
+                                              f"< {_g(-hs)} mm, le bord supérieur de la poutre compté depuis la face extérieure de "
+                                              "l'aile horizontale")
             _exiger(haut - out["yc"] <= bs, f"le bout libre de l'aile verticale dépasse la poutre : haut − c = {_g(haut - out['yc'])} mm "
                                             f"> {_g(bs)} mm, il n'y a pas de contact (configuration B)")
     return out

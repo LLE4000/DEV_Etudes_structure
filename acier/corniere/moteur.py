@@ -13,7 +13,7 @@ navigateur. Unités : mm, kN, kN·m (moments rendus), N/mm². Nombres non arrond
 
 API
 ---
-    nouvelle_corniere(nom="Cornière 1") -> dict      les défauts du § 2 (L 120×120×15, A, historique, 35 kN, 75 ± 20, 85 ± 10…)
+    nouvelle_corniere(nom="Cornière 1") -> dict      les défauts du § 2 et du § 9.4 (L 120×120×15, A, historique, 35 kN, 75 ± 10, 85 ± 5…)
     normaliser(corniere) -> dict                     copie complétée et contrôlée ; ValueError hors domaine (entree.normaliser)
     calculer(corniere, diagrammes=True, annexes=True) -> dict   le calcul complet (ci-dessous) ; sans les tableaux des
                                                      diagrammes ni la comparaison / la garde quand on les coupe (le sélecteur)
@@ -40,7 +40,7 @@ ENTRÉE — un dict JSON ; une clé absente ou ``null`` prend le défaut (a, R_E
      "R": 35, "L": 300, "X": 75, "dx": 10,          réaction (kN, dans l'état limite choisi) sur la longueur reprise L ; charge à X ± dx
      "a": null, "R_ELU": null,                      largeur d'appui réelle (vide = L) ; ELS : réaction ELU pour les ancrages (vide = 1,5·R)
      "Y": 85, "dy": 5, "n": 3, "d": 16,             ancrage à Y ± dy de la face extérieure de l'aile horizontale ; n ancrages Ø d
-     "entraxe": null,                               entraxe s des ancrages, centrés sur L (vide = L/n) ; EN 1993-1-8 Tab. 3.3 : s ≥ 2,2·d0, e₁ ≥ 1,2·d0
+     "entraxe": null,                               entraxe s des ancrages, centrés sur L (vide = L/n) ; EN 1993-1-8 Tab. 3.3 : s ≥ 2,4·d0 (p₂), e₁ ≥ 1,2·d0
      "type_ancrage": "mecanique",                   ou "chimique", "traversant" (dessin et note ; chevilles non vérifiées)
      "profondeur": 100, "rondelles": 1,             h_ef (ou l'épaisseur traversée) ; 0, 1 (ISO 7089) ou 2 (large ISO 7093-1 + ISO 7089)
      "support": "voile",                            ou "poutre" : support_haut / support_bas = l'étendue de la poutre au-dessus / au-dessous
@@ -140,7 +140,8 @@ SORTIE de calculer / verifier
      X′) · Xer X − e (C20 ; équilibre X′ − e) · Ye Y − e − r · Yer Y − e · YH Y − e/2 · M_bras_j R·(bras + Xj)/1000 (C35,
      C45) · Mmax_j R·(X + Xj)/1000 (C55, C78) · rho (Y_réf + Yj)/(YH + Yj) · M_rho ρ·Mmax · H_hist Mmax·1000/(YH + Yj) ·
      M_hist_v H_s·(Y′ − s)/1000 · M_bras R·bras/1000 · M_lin R·(X′ − s)/1000 · bras_A Y′ − y_c · H_eq R·(X′ − u_V)/bras ·
-     M_eq_A (H·(Y′ − s) − R·(e/2 − u_V))/1000 · y_a haut − Y′ · bras_B y_a − c · M_angle_B R·(X′ − e/2)/1000 · M_bas_B H·(s_c − s)/1000 ·
+     M_eq_A (H·(Y′ − s) − R·(e/2 − u_V))/1000 · M_sous_pivot_A R·(X′ − e/2)/1000 (A équilibre, sous le pivot : s < y_c) ·
+     y_a haut − Y′ · bras_B y_a − c · M_angle_B R·(X′ − e/2)/1000 · M_bas_B H·(s_c − s)/1000 ·
      t_conge e + r − √(r² − (e + r − s)²) · W b·t²/6 · A b·t · sigma_M M·10⁶/W · sigma_MN |M|·10⁶/W + |N|·10³/A ·
      tau_RLt R·10³/(b·t) · tau_VA |V|·10³/A · sigma_eq √(σ² + 3τ²) · taux valeur/limite · N_ELS_hist Mmax·1000/((Y − jeu)·n) ·
      N_ELS_eq H/n · V_ELS R/n · rapport_ELU R_ELU/R · ELU x·ρ_ELU · R_ELU_auto 1,5·R · p_diam V·10³/(d·e) ·
@@ -149,7 +150,11 @@ SORTIE de calculer / verifier
 
   avertissements (code · niveau) : chevilles_non_verifiees · info ; pic_conge · info ; effet_levier · info ;
      pression_support · attention (B) ; equilibre_plus_severe · rouge (historique : la garde) ; mode_impose_B · info ;
-     R_ELU_auto · info ; note_v1 · attention ; fy_epaisseur · info (la f_y de l'épaisseur sous la valeur nominale).
+     R_ELU_auto · info ; note_v1 · attention ; fy_epaisseur · info (la f_y de l'épaisseur sous la valeur nominale) ;
+     audit du 28/11/2026 : tranche_longue · rouge (la tranche reprise par un ancrage dépasse la largeur de diffusion :
+     modèle de tranche courte hors domaine, COR-E02) ; bord_libre · attention (A : axe d'ancrage à moins de 1,2·d0 du bout
+     libre de l'aile verticale, COR-E05) ; rondelle_aile · attention (la rondelle contre l'aile déborde du bout libre ou
+     monte sur le congé, COR-E06) ; R_ELU_faible · attention (ELS : R_ELU < R, COR-E10).
 
 SORTIE de candidats — les cornières du catalogue, triées par masse : [{"nom", "designation", "famille", "A", "B", "t", "r1",
 "masse", "aire", "taux" (taux_max, None hors domaine), "ok", "domaine" (bool), "raison" (le refus, ou None), "retenue",
@@ -276,6 +281,8 @@ def _coudes(ctx: Dict, aile: str) -> List[float]:
     pts = [st["Yp"] for st in ctx["stats"]]
     if ctx["cfg"] == "B":
         pts += [st["s_contact"] for st in ctx["stats"]]
+    elif ctx["mode"] == EQUILIBRE and ctx["yc"] > ctx["e"]:
+        pts.append(ctx["yc"])                          # le pivot : V y saute de 0 à H (audit COR-E07)
     return pts
 
 
@@ -427,6 +434,8 @@ def _diagramme(ctx: Dict, aile: str, verifs: List[Dict]) -> Dict:
         troncons = [{"de": e, "a": Ymax, "N": -R, "V": 0.0}, {"de": Ymin, "a": max(st["s_contact"] for st in ctx["stats"]), "N": 0.0, "V": Hmax}]
     elif ctx["mode"] == HISTORIQUE:
         troncons = [{"de": e, "a": Ymax, "N": 0.0, "V": R}]
+    elif ctx["yc"] > e:                                  # sous le pivot, V = 0 (COR-E07)
+        troncons = [{"de": e, "a": ctx["yc"], "N": R, "V": 0.0}, {"de": ctx["yc"], "a": Ymax, "N": R, "V": Hmax}]
     else:
         troncons = [{"de": e, "a": Ymax, "N": R, "V": Hmax}]
     reperes = {"sections": [{"cle": v["cle"], "s": v["s"], "t": v["t"]} for v in verifs if v["aile"] == aile and v["cle"].startswith("S")],
@@ -656,8 +665,11 @@ def _formules_moment(ctx: Dict, v: Dict, st: Dict) -> List[Dict]:
     if ctx["cfg"] == "A":
         f.append(_f("bras_A", "Y′ − y_c", [("Y′", Yp, "mm"), ("y_c", ctx["yc"], "mm")], st["bras"], "mm"))
         f.append(_f("H_eq", "H", [("R", R, "kN"), ("X′", Xp, "mm"), ("u_V", ctx["uV"], "mm"), ("bras", st["bras"], "mm")], st["H"], "kN"))
-        f.append(_f("M_eq_A", "M(s)", [("H", st["H"], "kN"), ("Y′", Yp, "mm"), ("s", s, "mm"), ("R", R, "kN"), ("e", e, "mm"), ("u_V", ctx["uV"], "mm")],
-                    v["M"], "kN·m"))
+        if s < ctx["yc"]:                                # sous le pivot : seule la charge agit sous la coupe (COR-E07)
+            f.append(_f("M_sous_pivot_A", "M(s)", [("R", R, "kN"), ("X′", Xp, "mm"), ("e", e, "mm")], v["M"], "kN·m"))
+        else:
+            f.append(_f("M_eq_A", "M(s)", [("H", st["H"], "kN"), ("Y′", Yp, "mm"), ("s", s, "mm"), ("R", R, "kN"), ("e", e, "mm"), ("u_V", ctx["uV"], "mm")],
+                        v["M"], "kN·m"))
         return f
     f.append(_f("y_a", "y_a", [("haut", ctx["haut"], "mm"), ("Y′", Yp, "mm")], st["ya"], "mm"))
     f.append(_f("bras_B", "y_a − c", [("y_a", st["ya"], "mm"), ("c", ctx["yc"], "mm")], st["bras"], "mm"))
@@ -764,12 +776,16 @@ def _hypotheses(ctx: Dict, anc: Dict, geo: Dict) -> List[str]:
                  f"d'ancrage sur le bras Y − jeu = {E._g(c['Y'] - c['jeu_ancrage'])} mm (C76 = {E._g(c['jeu_ancrage'])} mm).")
     elif ctx["cfg"] == "A":
         h.append(f"Un seul corps libre, frottement nul au mur : compression du mur à y_c = {E._g(ctx['yc'])} mm du dessous, cisaillement "
-                 f"d'ancrage à u_V = {E._g(ctx['uV'])} mm du nu du mur ; N = +R et V = H dans l'aile verticale.")
+                 f"d'ancrage à u_V = {E._g(ctx['uV'])} mm du nu du mur ; N = +R et V = H dans l'aile verticale"
+                 + (" (sous le pivot, V = 0 et M = R·(X′ − e/2) constant)." if ctx["yc"] > ctx["e"] else "."))
     else:
         h.append(f"Corps libre de la cornière retournée, frottement nul : contact au bout libre (c = {E._g(ctx['yc'])} mm), cisaillement "
                  f"d'ancrage à u_V = {E._g(ctx['uV'])} mm ; moment constant R·(X′ − e/2) de l'ancrage à l'angle, N = −R ; section nette au trou ; "
                  "pas d'arrachement vers le bord (l'effort du boulon sur l'aile va vers l'angle).")
-    jeux = (f"Jeux par l'enveloppe : charge à X − {E._g(c['dx'])}, X, X + {E._g(c['dx'])} ; ancrage à Y − {E._g(c['dy'])}, Y, Y + {E._g(c['dy'])} ; "
+    # un jeu nul ne s'écrit pas « Y − 0, Y, Y + 0 » (audit du 28/11/2026, COR-E11) : « l'ancrage à Y, sans jeu »
+    pos_x = f"charge à X − {E._g(c['dx'])}, X, X + {E._g(c['dx'])}" if c["dx"] > 0 else "charge à X, sans jeu"
+    pos_y = f"ancrage à Y − {E._g(c['dy'])}, Y, Y + {E._g(c['dy'])}" if c["dy"] > 0 else "ancrage à Y, sans jeu"
+    jeux = (f"Jeux par l'enveloppe : {pos_x} ; {pos_y} ; "
             f"{len(ctx['combos'])} combinaison(s), chaque grandeur garde la plus défavorable.") if (c["dx"] > 0 or c["dy"] > 0) else \
         "Sans jeu (dx = dy = 0) : une seule combinaison, la charge à X et l'ancrage à Y."
     h.append(jeux)
@@ -820,6 +836,62 @@ def _avertissements(ctx: Dict, anc: Dict, garde: Optional[Dict]) -> List[Dict]:
         av.append({"code": "fy_epaisseur", "niveau": INFO,
                    "message": f"Épaisseur e = {E._g(ctx['e'])} mm : f_y = {E._g(mat['fy'])} N/mm² pour la nuance {mat['nuance']} "
                               f"({mat['source']}), sous sa valeur nominale {E._g(mat['nominale'])} N/mm² — c'est elle qui est employée."})
+    for a in _avertissements_domaine(ctx):
+        if a["niveau"] == ROUGE:                         # un rouge avec les rouges, en tête (après la garde)
+            av.insert(next((k for k, x in enumerate(av) if x["niveau"] != ROUGE), len(av)), a)
+        else:
+            av.append(a)
+    return av
+
+
+def _avertissements_domaine(ctx: Dict) -> List[Dict]:
+    """Audit du 28/11/2026 : quatre SIGNAUX de sortie du domaine du modèle, qui ne changent aucun chiffre — la tranche
+    courte dépassée (COR-E02, rouge), l'ancrage trop près du bout libre en A (COR-E05), la rondelle qui ne porte pas à
+    plat (COR-E06), une R_ELU plus faible que R (COR-E10)."""
+    c, e, r, haut = ctx["c"], ctx["e"], ctx["r"], ctx["haut"]
+    Y, dy, trou = c["Y"], c["dy"], E.d0(c)
+    av: List[Dict] = []
+    # la tranche courte : chaque ancrage reprend max(s ; 2·e₁) de cornière (L entière pour un seul ancrage) ; au-delà de la
+    # largeur où la traction et le moment de l'aile verticale se diffusent autour d'un ancrage — prise ici comme la longueur
+    # efficace d'un tronçon en T (EN 1993-1-8 § 6.2.6, rangée seule : min(2π·m ; 4·m + 1,25·e), m = Y − e − 0,8·r, e = haut − Y ;
+    # l'analogie de l'analyse du classeur § 5.3, SEUIL À CONFIRMER par le bureau) —, la cornière porte aussi en long
+    # (flexion, torsion, concentration au droit des ancrages), ce que le modèle ne voit pas : L = 3 000, un ancrage, rendait
+    # 8,4 % « conforme » quand la seule flexion longitudinale en vaut 106 %
+    m = Y - e - 0.8 * r
+    l_diff = min(2.0 * math.pi * m, 4.0 * m + 1.25 * (haut - Y))
+    b_anc = max(E.entraxe_effectif(c) if c["n"] >= 2 else 0.0, 2.0 * E.distance_bout(c))
+    if b_anc > l_diff * (1.0 + 1e-9):
+        av.append({"code": "tranche_longue", "niveau": ROUGE,
+                   "message": f"Cornière longue ou ancrages espacés : chaque ancrage reprend {E._f(b_anc, 0)} mm de cornière (max(s ; 2·e₁)), "
+                              f"plus que la largeur de diffusion ≈ {E._f(l_diff, 0)} mm autour d'un ancrage (tronçon en T, seuil à confirmer) — "
+                              "flexion longitudinale, torsion et concentration au droit des ancrages non couvertes par la tranche courte : "
+                              "le résultat peut ne plus être du côté sûr."})
+    # en A le boulon pousse l'aile vers son bout libre : la distance de l'axe le plus haut au bout est la pince DANS le sens de
+    # l'effort (EN 1993-1-8 Tableau 3.3 : ≥ 1,2·d0), que le domaine ne tient qu'à d0/2 (le trou dans l'aile)
+    pince = haut - (Y + dy)
+    if ctx["cfg"] == "A" and pince < E.BOUT_MIN * trou:
+        av.append({"code": "bord_libre", "niveau": ATTENTION,
+                   "message": f"Ancrage près du bout libre de l'aile verticale : haut − (Y + dy) = {E._f(pince)} mm < 1,2·d0 = "
+                              f"{E._f(E.BOUT_MIN * trou)} mm (EN 1993-1-8 Tableau 3.3, la pince dans le sens de l'effort du boulon) — "
+                              "la pression diamétrale et l'arrachement, rendus en information, sont à justifier."})
+    # la rondelle contre l'aile (la large en 2, la normale en 1 ; sans rondelle, l'écrou n'est pas dans la table) doit porter
+    # sur la partie droite de l'aile verticale pour les trois positions de l'ancrage
+    if c["rondelles"] in (1, 2):
+        large = c["rondelles"] == 2
+        phi = E.rondelle(c["d"])["large" if large else "normale"][0]
+        bas_r, haut_r = Y - dy - phi / 2.0, Y + dy + phi / 2.0
+        quoi = ([f"elle monte sur le congé (Y − dy − Ø/2 = {E._f(bas_r)} mm < e + r = {E._f(e + r)} mm)"] if bas_r < e + r else []) + \
+               ([f"elle déborde du bout libre (Y + dy + Ø/2 = {E._f(haut_r)} mm > {E._f(haut)} mm)"] if haut_r > haut else [])
+        if quoi:
+            av.append({"code": "rondelle_aile", "niveau": ATTENTION,
+                       "message": f"Rondelle {'large ISO 7093-1' if large else 'ISO 7089'} Ø{E._g(phi)} contre l'aile verticale : "
+                                  + " ; ".join(quoi) + " — elle ne porte pas à plat."})
+    # une combinaison ELU n'est jamais plus faible que l'ELS : R_ELU < R est presque toujours une faute de saisie, et ce sont
+    # les efforts ELU que reçoit Hilti
+    if ctx["etat"] == ELS and c["R_ELU"] is not None and c["R_ELU"] < c["R"]:
+        av.append({"code": "R_ELU_faible", "niveau": ATTENTION,
+                   "message": f"R_ELU = {E._f(c['R_ELU'], 2)} kN < R = {E._f(c['R'], 2)} kN (ELS) : une combinaison ELU (1,35·G + 1,5·Q) "
+                              "n'est pas plus faible que l'ELS — vérifier la saisie, les efforts ELU donnés pour Hilti en dépendent."})
     return av
 
 

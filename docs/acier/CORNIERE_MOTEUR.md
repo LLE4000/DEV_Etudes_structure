@@ -23,6 +23,7 @@ lot « note », § 12).*
 | `api_web/corniere.py` (lot « écran », 11/11) | le module du site sur l'établi compact : l'état, les saisies refusées avec le message du moteur, quatre rubriques, les vues, le verdict, trois blocs thématiques, cinq fenêtres de calcul, le sélecteur, la note v1, `telecharger` (§ 11) |
 | `tests/test_api_web_corniere.py` | 134 contrôles : seize états face au moteur, 23 refus, le sélecteur, le contrat de sélection, 1 768 lignes de formules réévaluées, la note v1, onze mutations |
 | `acier/corniere/note.py`, `formules.py`, `methode.py`, `api_web/note_corniere.py` (lot « note », 11/11 ; révisé le 10/11 au soir, § 9 des décisions) | la note PDF : la garde du site puis deux pages par cornière — page 1 CALCUL (hypothèses compactes, charge et ancrage en lignes séparées, ELS ou ELU), page 2 DÉTAILS ET MÉTHODE dominée par les dessins (résumé en trois lignes, trois colonnes graphiques, limites, références) —, une page de suite au besoin pour la page 1 seule ; les gabarits des formules (et `renommer` pour la limite de l'ELU) ; le résumé et les références de méthode ; la plomberie du site (§ 12) — branchée le 11/11 (`construire.NOTE_PDF`) |
+| `tests/test_audit_corniere.py` (28/11/2026) | 50 contrôles : les corrections de l'audit, une section par constat, l'ancien et le nouveau résultat dans chaque intitulé (§ 15) |
 | `tests/test_note_corniere.py` | 90 contrôles : dix-sept états (dont ELU, poutre A et B, traversant à deux rondelles, entraxe saisi, ELS + ELU), la parité pdftotext avec `verifier` (bandeau et sommaire avec l'état limite, hypothèses compactes, charge et ancrage, page 2, mailles colorées par pymupdf), 1 551 formules ré-évaluées, l'identification piégée, la page de suite, les refus, la sonde navigateur, note.zip, dix mutations |
 
 ## 2 · L'API et le contrat
@@ -30,7 +31,7 @@ lot « note », § 12).*
 ```python
 from acier.corniere import moteur as M
 
-M.nouvelle_corniere()                 # L 120×120×15, A, historique, S355, coef 1,5, R = 35 kN, L = 300, X = 75 ± 20, Y = 85 ± 10, 3 Ø16
+M.nouvelle_corniere()                 # L 120×120×15, A, historique, S355, coef 1,5, R = 35 kN, L = 300, X = 75 ± 10, Y = 85 ± 5, 3 Ø16
 M.normaliser(c)                       # complétée et contrôlée ; ValueError hors domaine, jamais une valeur ramenée en silence
 M.verifier(c)                         # le calcul complet (= calculer(c, diagrammes=True, annexes=True))
 M.calculer(c, diagrammes=False, annexes=False)   # le même sans les tableaux des diagrammes ni la comparaison / la garde (le sélecteur)
@@ -52,7 +53,9 @@ horizontale** dans les deux configurations : la même cote pour le même trou qu
 trois positions) ; Y − dy − d0/2 ≥ e + r et Y + dy + d0/2 ≤ haut (l'ancrage, trou compris, dans la partie droite — les
 mêmes deux conditions en A et en B) ; t < A, t < B, e + r < A, e + r < B ; r ≥ 0 ; L > 0 ; R ≥ 0 ; coef ≥ 1 ; dx ≥ 0 ;
 dy ≥ 0 ; n ≥ 1 entier ; d > 0 ; n·d0 < L ; a > 0 ou vide ; R_ELU ≥ 0 ou vide ; 0 ≤ jeu_ancrage < Y ; 0 ≤ yc < bras le plus
-court (A : Y − dy ; B : haut − Y − dy) ; 0 ≤ uV ≤ e ; f_y parmi les nuances du site ; nom ≤ 60 caractères.
+court (A : Y − dy ; B : haut − Y − dy) ; 0 ≤ uV ≤ e ; f_y parmi les nuances du site ; nom ≤ 60 caractères ; révision § 9 :
+entraxe s ≥ 2,4·d0 (p₂, audit du 28/11/2026 — 2,2·d0 avant) et distance au bout ≥ 1,2·d0 ; sur une poutre, les trous dans
+la poutre et le contact de la compression — le bout libre en B, le talon en A (étendue au-dessous ≥ 0, audit du 28/11/2026).
 
 **Sortie** (JSON strict, nombres non arrondis ; le contrat clé par clé est dans la docstring de `moteur.py`) :
 `corniere`, `section` (dont `larg`, `haut`, `e`, `r`, masse et aire — calculées en saisie libre, +0,5 % sans les
@@ -95,8 +98,9 @@ aussi, « bas » = vers le bout libre = Y + dy).
 | dx = dy = 20 | 120,69 % | 2,86492 | 3,20810 | 18,054 |
 | jeu_ancrage = 20 | 88,86 % | — | — | 16,446 |
 
-Les diagrammes rendent, par aile, **une courbe de moment par position de la charge** (chacune enveloppe des trois
-positions de l'ancrage, point par point ; l'ancrage qui gouverne la section de référence est nommé) et l'**enveloppe**
+Les diagrammes rendent, par aile, **une courbe de moment par position du paramètre qui déplace son zéro** — la charge
+sur l'aile horizontale, l'ancrage sur l'aile verticale depuis la révision § 9.8 (chacune enveloppe des trois positions
+de l'autre paramètre, point par point ; celle qui gouverne la section de référence est nommée) — et l'**enveloppe**
 (le maximum point par point des courbes, qui est aussi celui des neuf combinaisons), les contraintes σ, τ, σ_éq et le
 taux de l'enveloppe, l'épaisseur t(s), les tronçons N/V, les repères (sections, congé, bloc d'angle, positions de la
 charge, bande de l'ancrage, contact, maximum). Le pas : ≈ r/26 dans le congé, ≈ 1/40 de la partie droite.
@@ -122,8 +126,10 @@ N_ELS = V_ELS = 14,2533 kN, N_ELU = V_ELU = 22,9667 kN (rapport 1,61132) ; maxim
 
 ### 3.4 Mode équilibre (A) — un seul corps libre
 Pour une combinaison : H = R·(X′ − u_V)/(Y′ − y_c) (pivot y_c depuis le dessous, cisaillement d'ancrage à u_V du nu du
-mur, frottement nul). Aile horizontale : M = R·(X′ − s), V = R, N = 0. Aile verticale sous l'ancrage :
-M = H·(Y′ − s) − R·(e/2 − u_V), N = +R, V = H ; rien au-dessus. Vérifications : S1–S4 et le **maximum le long de t(s)
+mur, frottement nul). Aile horizontale : M = R·(X′ − s), V = R, N = 0. Aile verticale entre le pivot et l'ancrage :
+M = H·(Y′ − s) − R·(e/2 − u_V), N = +R, V = H ; rien au-dessus ; sous le pivot (s < y_c, dès que y_c > e) M = R·(X′ − e/2)
+constant, N = +R, V = 0 — formule `M_sous_pivot_A` (audit du 28/11/2026, COR-E07 : le prolongement de H·(Y′ − s) y
+surestimait le moment, y_c = 40 rendait 138,5 % pour 105,7 %). Vérifications : S1–S4 et le **maximum le long de t(s)
 dans chaque aile** (dans le verdict). Ancrages : N_ELS = H/n, V_ELS = R/n, ELU × R_ELU/R ; compression du mur C = H à
 y_c (information) ; arrachement avec l'ancrage le plus près du bord (Y + dy).
 
@@ -186,7 +192,11 @@ considérer en fatigue) » ; « Effet de levier non couvert si les chevilles son
 cas : `equilibre_plus_severe` (rouge, la garde), `pression_support` (attention, B), `mode_impose_B`, `R_ELU_auto`,
 `note_v1` (attention), `fy_epaisseur` (dès que la f_y de l'épaisseur e — la table unique `acier/materiaux.py`, option a de
 l'ANB:2018 3.2.1(1), tableaux 3.3 ANB et 3.4 ANB — est sous la valeur nominale saisie, donc dès e > 16 mm : elle est
-employée, la valeur saisie est gardée dans la note). Les lignes
+employée, la valeur saisie est gardée dans la note). Depuis l'audit du 28/11/2026 (§ 15), quatre signaux de sortie du
+domaine du modèle, qui ne changent aucun chiffre : `tranche_longue` (rouge, en tête : chaque ancrage reprend
+max(s ; 2·e₁) de cornière, plus que la largeur de diffusion d'un tronçon en T, min(2π·m ; 4·m + 1,25·(haut − Y)),
+m = Y − e − 0,8·r — seuil à confirmer), `bord_libre` (attention, A : haut − (Y + dy) < 1,2·d0), `rondelle_aile` (attention :
+la rondelle contre l'aile monte sur le congé ou déborde du bout libre), `R_ELU_faible` (attention, ELS : R_ELU < R). Les lignes
 d'information (pression diamétrale, arrachement, compression du mur, pression sur le support, taux de l'autre mode,
 L_eff) n'entrent pas dans le verdict. Les `hypotheses` disent la méthode aux contraintes admissibles (« efforts ELS non
 majorés, coefficient sur f_y : ce n'est pas une justification EC3 aux états limites »), la configuration et le mode,
@@ -195,7 +205,8 @@ le pivot et u_V, les jeux et le nombre de combinaisons, L_eff, R_ELU.
 ## 6 · Ce qui n'est pas couvert
 
 - la **cornière longue** à ancrages multiples (modèle longitudinal, analyse § 5) : tranche courte seulement, R/n et
-  traction partagée ; les ancrages sont déjà positionnés sur L ;
+  traction partagée ; les ancrages sont déjà positionnés sur L ; depuis le 28/11/2026, la sortie de ce domaine est
+  SIGNALÉE en rouge (`tranche_longue`, § 15), pas calculée ;
 - les **chevilles** (cône de béton, bords, support) : efforts fournis, rien de vérifié ;
 - le **pic de contrainte** au congé (contrainte de pointe ≈ 1,3 × la poutre, fatigue) ; le **support souple** (pivot
   qui remonte) et l'**effet de levier** (chevilles très raides) : avertis, pas calculés ;
@@ -417,7 +428,8 @@ résultat et dans « avis » pour le téléphone, puis retiré de l'état) ; l'a
 à cet instant, il reste ensuite tant que la charge ou l'ancrage ne sont pas ressaisis (R, L, X, dx, a, R_ELU, Y, dy, n,
 d : la clé `v1` retombe) — renommer ne vaut pas ressaisir.
 
-**Chiffres à l'écran** (la cornière neuve) : η = 95,8 % en section 3 (« 96 % », vert foncé), « charge à X + 20,
+**Chiffres à l'écran** (la cornière neuve, *avant la révision § 9, aux jeux de 20 et 10 mm — depuis, 84,2 % « charge à
+X + 10, ancrage à Y + 5 », voir plus bas ; daté le 28/11/2026, audit COR-E15*) : η = 95,8 % en section 3 (« 96 % », vert foncé), « charge à X + 20,
 ancrage à Y + 10 » ; équilibre 89,2 % (maximum du congé de l'aile horizontale) ; B 144,3 % en section nette, non
 conforme, H = 82,5 → le bloc Ancrages dit la pression sur le support ; le cas de contrôle du classeur (R = 42,76, sans
 jeu, R_ELU = 68,9) rend 88,86 % (« 88,9 % »), une seule combinaison, N_ELS = 14,25 kN.
@@ -486,7 +498,8 @@ depuis le moteur révisé (défauts dx = 10, dy = 5 ; état limite ; ancrages ; 
   jeu C76, y_c, u_V comme avant ; le résumé de la rubrique dit l'état limite (« ELS · historique · jeu 10 »). Chaque
   champ reste une pièce `data-cible` ; les cibles NOUVELLES, que les dessins peuvent viser (`schemas.CLES_SEL` à étendre
   par le lot des dessins) : `entraxe`, `profondeur`, `type_ancrage`, `rondelles`, `support`, `support_haut`, `support_bas`.
-  Tout passe par `moteur.normaliser` ; un refus (entraxe 30 → « s = 30 mm < 2,2·d0 = 39,6 mm (EN 1993-1-8 Tableau 3.3) »,
+  Tout passe par `moteur.normaliser` ; un refus (entraxe 30 → « s = 30 mm < 2,4·d0 = 43,2 mm (EN 1993-1-8 Tableau 3.3, p₂) » —
+  2,2·d0 = 39,6 mm avant l'audit du 28/11/2026, § 15 —,
   rondelles 3, poutre trop basse…) est un toast avec le message du moteur, la valeur rendue. `RESSAISIE` compte les
   champs d'ancrage et de support (une saisie fait retomber l'avis v1) ; l'état limite et le mode sont des hypothèses.
 - **résultat** — le verdict, la tête et l'en-tête des vues disent l'état limite (« ELS · σ_adm = f_y/1,5 », « ELU ·
@@ -659,7 +672,8 @@ fait, renvoie aux chapitres des lots (§ 10 vues, § 11 écran, § 12 note), et 
   `etat_limite`, `gamma_M0`, `symbole_sigma` (« σ_adm » ou « f_y/γ_M0 ») et `symbole_tau`. L'invariant prouvé :
   taux(ELS, R) = taux(ELU, coef·R) à 1e-9 (le cas de contrôle en ELU à 64,14 kN rend 88,8621 %).
 - *Ancrages* : `entraxe` (vide = L/n), positions z_i = L/2 + (i − (n−1)/2)·s (`entree.positions_ancrages`), distance au
-  bout e₁ = (L − (n−1)·s)/2 ; refus de domaine aux minima de l'EN 1993-1-8 tableau 3.3 (s ≥ 2,2·d0 pour n ≥ 2, e₁ ≥
+  bout e₁ = (L − (n−1)·s)/2 ; refus de domaine aux minima de l'EN 1993-1-8 tableau 3.3 (s ≥ 2,2·d0 pour n ≥ 2 — 2,4·d0, p₂,
+  depuis l'audit du 28/11/2026, § 15 —, e₁ ≥
   1,2·d0), `type_ancrage` (mécanique, chimique, traversant), `profondeur` (défaut 100 mm ; l'épaisseur traversée pour
   un traversant), `rondelles` 0/1/2 avec la table ISO 7089 / 7093-1 (`entree.RONDELLES`, `rondelle(d)`). Les ancrages
   sont toujours sur UNE ligne horizontale : ce lot ne change pas la statique, il la paramètre et la dessine.
@@ -733,3 +747,64 @@ de flèche n'est posé dessus.
 
 **À confirmer par l'ingénieur.** Les défauts dx = 10 et dy = 5 (sa demande) ; R_ELU = 1,5·R comme valeur initiale en
 ELS ; γ_M0 = 1,0 (ANB) et non 1,05 ; la profondeur par défaut 100 mm ; une rondelle par défaut.
+
+## 15 · Audit du 28/11/2026 — les corrections, et les choix à trancher par le bureau
+
+Un audit indépendant du module (formules et essais) a relevé 26 constats, chacun revu par un vérificateur adverse, les
+graves par un second : 18 à corriger, 8 qui sont des choix de modèle. Chaque constat à corriger a été REJOUÉ sur le code
+avant d'être corrigé (tous se reproduisent). La preuve : `tests/test_audit_corniere.py` (50 contrôles, une section par
+constat, l'ancien et le nouveau résultat dans l'intitulé de chaque contrôle). Chaque correction a été RETIRÉE à son tour
+(30 essais, le fichier modifié en place puis remis) : chaque essai fait rougir 1 à 3 contrôles de sa section, le témoin
+(rien de retiré) reste à 50 OK. Les décisions qui changent sont écrites en révision datée : CORNIERE_DECISIONS § 10.
+
+### 15.1 Ce qui a été corrigé (les défauts non conservatifs d'abord)
+
+| Constat | Ce qui change | Avant → après (cas chiffré) |
+|---|---|---|
+| **F7**, **COR-E01** (non conservatif, majeur) | `entree.normaliser` : en A sur poutre, le talon doit porter sur la poutre (étendue au-dessous ≥ 0), refus chiffré ; les refus « l'ancrage sort de la poutre par le bas / par le haut » donnent leurs chiffres ; à l'écran le champ « ↓ au-dessous » a un minimum 0 et son aide parle du talon | poutre 150 / −40 : « ok » 84,16 %, N_ELS 13,22 kN — la statique vraie (contact au bord de la poutre) donne au moins 105,2 % et 22,6 kN par ancrage (× 1,7) → REFUSÉ, « le talon de la cornière ne porte pas sur la poutre … 40 mm » ; −72 : « … par le bas » sans chiffre → « Y − dy − d0/2 = 71 mm < 72 mm » |
+| **COR-E02** (non conservatif, majeur) | `moteur._avertissements_domaine` : avertissement ROUGE `tranche_longue` quand max(s ; 2·e₁) (L pour un ancrage) dépasse la largeur de diffusion autour d'un ancrage, prise comme la longueur efficace d'un tronçon en T (EN 1993-1-8, rangée seule) min(2π·m ; 4·m + 1,25·(haut − Y)), m = Y − e − 0,8·r — l'analogie de l'analyse du classeur § 5.3 ; l'aide de L le dit | L = 3000, un ancrage : 8,42 % « ok » sans rien (la seule flexion longitudinale vaut 106 %) → même taux, rouge en tête « 3000 mm … ≈ 282 mm » ; L = 3000, 3 ancrages, R = 350 : 84,2 % sans rien → rouge (1000 mm) ; cornière neuve (100 mm) : rien |
+| **F3** (non conservatif, mineur) | `entree.ENTRAXE_MIN` = 2,4 (p₂ : la file est perpendiculaire à V) ; le message, l'aide de l'écran (qui lit la constante) et les références de la note | entraxe 40 mm (d0 = 18) : admis → refusé, « 40 mm < 2,4·d0 = 43,2 mm … p₂ » ; 43,2 admis |
+| **COR-E04** | l'aide de dy est composée selon le mode : en historique la traction suit le classeur (bras Y − jeu C76) et ne lit pas dy | « l'ancrage bas charge la traction » partout (faux en historique : N_ELS = 13,22 kN pour dy = 0, 5, 20) → dit seulement en équilibre (et pour B) |
+| **COR-E05** | avertissement `bord_libre` (attention, A) : haut − (Y + dy) < 1,2·d0 — la pince dans le sens de l'effort du boulon | Y = 100, dy = 0 : « ok » 87,16 % sans rien → même taux, « 20,0 mm < 1,2·d0 = 21,6 mm » ; le refus reste un choix (F4, ci-dessous) |
+| **COR-E06** | avertissement `rondelle_aile` (attention) : la rondelle contre l'aile (la large en 2, la normale en 1) monte sur le congé ou déborde du bout libre | Y = 95, rondelle large Ø50 : rien → « 125,0 mm > 120,0 mm » ; Y = 47 : « 17,0 mm < e + r = 28,0 mm » |
+| **COR-E07** (conservatif) | `statique` : en équilibre A sous le pivot (s < y_c > e) M = R·(X′ − e/2), N = R, V = 0 ; formule `M_sous_pivot_A` (moteur, écran, note) ; le pivot est un coude des efforts ; les tronçons N/V et l'hypothèse le disent | y_c = 40 : S3 136,18 %, maximum 138,46 % → S3 105,16 % (σ = 241,11 + 7,78 = 248,89 N/mm²), maximum 105,7 % au pivot ; y_c = 0 (76,24 %) et y_c = 7,5 (80,96 %) inchangés |
+| **COR-E09** | la bande des efforts des vues écrit M au millième (le composant partagé `etabli_compact.entete` accepte un 5ᵉ élément facultatif, les décimales — les autres modules sont inchangés) | L 40×40×4, R = 1 : « M max 0,0 kN·m » → « 0,032 » ; cornière neuve « 3,0 » → « 2,975 » |
+| **COR-E10** | avertissement `R_ELU_faible` (attention, ELS) : R_ELU < R | R_ELU = 20 (N_ELU 7,56 < N_ELS 13,22 kN) : rien → averti |
+| **COR-E11**, **F8** | `methode.resume` : l'accord (« 1 ancrage qui reprend R »), un jeu nul ne s'écrit pas « ± 0 », « une courbe par position de la charge (aile horizontale) et de l'ancrage (aile verticale) » ; même règle des jeux nuls dans l'hypothèse des jeux du moteur (« ancrage à Y, sans jeu ») et dans la légende des moments | « 1 ancrage qui se partagent », « ancrage à Y ± 0 », « Y − 0, Y, Y + 0 » → corrigés |
+| **COR-E12** | fenêtres de calcul : la ligne du bras s'appelle « bras » (le nom que H lit), les négatifs avec le vrai signe moins, |x| sans parenthèses | « Y′ − y_c = Y′ − y_c = 80 − 0 », « |(-2,7125)| … |(-35)| » → « bras = Y′ − y_c = 80 − 0 », « |−2,7125| … |−35| » |
+| **COR-E13** | la copie coupe le nom AVANT le suffixe et numérote un nom pris ; renommer en un nom déjà porté est refusé | « N » × 60 copié deux fois : trois noms identiques → trois noms distincts ≤ 60 caractères ; C2 → « C1 » : admis → refusé |
+| **COR-E14** | le routeur rend le refus de `choisir` sans « ValueError : » (comme telecharger et transmettre) ; le refus de f_y écrit la valeur saisie exactement | « ValueError : la charge tombe au-delà… » → le message seul ; « f_y = 355 N/mm² : pas une nuance » pour 355,0000001 → « 355,0000001 » |
+| **COR-E15**, **F9** | docstring du moteur et § 2 de ce document aux défauts d'aujourd'hui (75 ± 10, 85 ± 5) ; § 11 daté ; § 3.2 (courbes de l'ancrage) ; les décisions § 1, § 2, § 8 annotées, jamais réécrites | « 75 ± 20, 85 ± 10 », « η = 95,8 % » sans réserve → à jour ou datés |
+| **COR-E16** | `api_web/corniere._calculer` : les cornières non ouvertes sans diagrammes, maillage ni annexes | note de 20 cornières : 1,1 s par résultat → 0,18 s (CPython) ; MO.verifier appelé une fois au lieu d'une par cornière |
+
+**Le harnais suit** (attentes existantes changées, chacune commentée dans son test) : `tests/test_corniere_moteur.py`
+(les refus de l'entraxe disent 2,4·d0 ; L = 129 avec trois ancrages — s = 43 mm — est maintenant refusé par l'entraxe, le
+refus du bout se joue avec un ancrage, L = 40 ; la formule `M_sous_pivot_A` ajoutée à la table de réévaluation ; le nom
+d'une mutation) ; `tests/test_api_web_corniere.py` (deux refus de l'entraxe : 2,4·d0 = 43,2) ; `tests/test_note_corniere.py`
+(un état de plus, « A équilibre, pivot haut y_c = 40 », pour que le nouveau gabarit serve) ; la photo
+`tests/reference_refonte/corniere.json` regelée avec sa raison (aucun taux ne change : le message de l'entraxe 30, le
+cas renommé, l'avertissement rouge sur l'ancrage bas Y = 40, les « ± 0 », l'écriture des fenêtres). `site/web/verifier_site.js` :
+aucune attente ne décrit un résultat changé (à regarder au passage : la bande « M max 2,975 » est plus large de deux
+caractères). Le moteur embarqué (`site/web/moteur/moteur.zip`) est à reconstruire : `entree.py`, `statique.py`,
+`moteur.py`, `methode.py`, `formules.py`, `schemas.py` ont changé.
+
+**Non fait, et pourquoi.** F3 : le NOM « e₁ » de la distance au bout le long de L (c'est un e₂ au sens de l'EN, même
+minimum 1,2·d0) est gardé — le changer touche les cotes des dessins, la note, l'écran et le harnais pour aucun chiffre.
+COR-E14 : l'« except » général du routeur garde son « ValueError : » — cinq suites d'autres modules (catalogue, dalle,
+dalles, flambement, sol) l'attendent pour une note illisible ; seul le refus de `choisir` est rendu tel quel.
+
+### 15.2 Choix à trancher par le bureau (non codés)
+
+| Constat | Ce qui se passe aujourd'hui (mesuré sur le code corrigé) | La décision à prendre |
+|---|---|---|
+| **F1** (majeur) — historique : le maximum du congé hors verdict | X = 60, Y = 55, R = 62 : « ok » 99,87 % (S3), maximum du congé 100,89 % (aile horizontale) et 104,25 % (verticale), l'équilibre P0 « nok » 100,89 % ; X = 40, a = 20, R = 28 : « ok » 91,47 % (S1), maximum 111,10 % ; aucune alerte | (a) faire entrer le maximum de l'aile HORIZONTALE dans le verdict historique — sa statique est la même dans les deux modes ; le cas de contrôle reste à 88,8621 % (max_h 77,40 % < S3) ; le test de parité ligne 664 et la mutation ligne 1384 sont à revoir ; (b) un avertissement rouge quand le maximum de l'aile verticale dépasse 100 % ; ou garder |
+| **COR-E08** — le même écart, en petit | défaut : S3 84,16 %, maximum du congé 85,21 % ; R = 41,2 : « ok » 99,07 % pour un congé à 100,30 % ; sur le catalogue, +1 % en médiane, jusqu'à +4 % | un avertissement « attention » (ou la ligne orange) quand le congé passe 100 % sous un verdict conforme |
+| **COR-E03** (majeur), **F2** — historique : la traction ignore dy | Y = 60, dy = 20 : 19,83 kN par ancrage en historique, 22,60 en équilibre P0 (+14 %), 27,82 en P1 (+40 %), garde muette ; dy = 20, Y = 85 : 13,22 / 13,91 / 15,73 ; défaut (dy = 5) du côté sûr (13,22 / 11,30 / 12,47) ; seuils dy > 9,1 mm (P1), > 16,6 mm (P0) | étendre la garde aux efforts d'ancrage (rouge si H de P1 > H historique) ; ou bras historique min(Y − jeu ; Y − dy − e/2) — casse la parité avec le classeur (test ligne 335) ; ou garder (l'aide le dit depuis COR-E04) |
+| **F6** — largeur d'appui a : seule l'aile horizontale réduite | X = 45, dx = 5, a = 100, R = 55 : « ok » 96,50 % (S1) ; S3 78,13 % sur L = 300, 103,72 % sur 226 mm (a + 2·(X′ + r)) ; un calcul de plaque de vérificateur donne 105,6 à 117,9 % | une largeur min(L ; a + 2·(X′ + r)) à S3 et S4 après validation sur un calcul de plaque ; au minimum l'hypothèse « l'aile verticale et les ancrages restent calculés sur L » |
+| **F4** — la pince vers le bout libre en A | aujourd'hui AVERTIE (COR-E05) : Y = 100 → « ok » 87,16 % + `bord_libre` ; Y = 110, d = 12 → « ok » 89,57 %, arrachement 38,89 N/mm² en information ; F_b,Rd non calculée (≈ 40 à 125 kN contre 17,5 kN par ancrage) | refuser (le sélecteur perd des petites cornières, des notes v1 peuvent être refusées) ou garder l'avertissement ; F_b,Rd en information à l'ELU |
+| **F5** — B : charge près du mur refusée | B, X = 25, dx = 0 : refusé (« dans l'angle », X − dx ≤ e + r = 28) alors que la charge porte sur la face plate ; X = 29 : « ok » 38,47 % | en B, la borne X − dx > e/2 (ou > u_V), dessins et note à vérifier ; aujourd'hui du côté sûr (refus) |
+| **COR-E17** — ELU élastique | W = b·t²/6 ; un plat plein a W_pl/W_el = 1,5 (gain réel moindre avec N et V) | une option « vérification plastique à l'ELU », désactivée par défaut, ou garder |
+| **Seuil de `tranche_longue`** (introduit par COR-E02) | tronçon en T : 282 mm (cornière neuve, rien) ; ancrage bas Y = 40 → 92 mm, rouge (100 mm par ancrage) ; L 40×40×4 à 100 mm par ancrage → 92 mm, rouge ; n = 10 sur 3000 (300 mm) → rouge, à la limite. La diffusion élastique 2·(Y − dy − e − r) + Ø rondelle serait plus sévère (134 mm sur la neuve, 44 mm à Y = 40). Le sélecteur garde son ★ : L = 3000, un ancrage → ★ L 100×100×6 à 57,8 %, qui porte le rouge | le seuil (tronçon en T, diffusion élastique, ou un autre) ; refuser l'étoile à une cornière qui porte l'avertissement ; le modèle longitudinal reste l'étape 4 |
+| **Les autres seuils introduits** | `bord_libre` et `rondelle_aile` en « attention » ; sans rondelle (0), l'écrou n'est pas contrôlé (pas de table d'écrous) ; R_ELU < R averti, jamais refusé | les niveaux, et l'écrou |
+
+**Incertains** : aucun. **Réfutés** : aucun.

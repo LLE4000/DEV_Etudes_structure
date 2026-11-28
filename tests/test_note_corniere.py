@@ -113,6 +113,9 @@ ETATS = {
     "boulon traversant, deux rondelles, épaisseur 200": etat(corniere(nom="Traversant", type_ancrage="traversant", rondelles=2, profondeur=200)),
     "entraxe saisi 80": etat(corniere(nom="Entraxe 80", entraxe=80)),
     "ELS + ELU dans une note": etat(corniere(nom="Mixte ELS"), corniere(nom="Mixte ELU", etat_limite="ELU", R=60, mode="equilibre")),
+    # (audit du 28/11/2026, COR-E07 — le harnais suit : le moteur a une formule de plus, M_sous_pivot_A = R·(X′ − e/2) sous le
+    #  pivot quand y_c > e ; « chaque gabarit sert au moins une fois » demande un état qui l'imprime)
+    "A équilibre, pivot haut y_c = 40 (S3 sous le pivot)": etat(corniere(nom="Pivot haut", mode="equilibre", yc=40)),
 }
 NOM = "Façade « Est » & l'atelier \"Nord\""
 CHANTIER = "Résidence d'Été & Cie — « Lot 2 »"

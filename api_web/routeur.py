@@ -245,7 +245,10 @@ def traiter(requete: str) -> str:
         if action == "modifier":
             message = mod.modifier(etat, q["chemin"], q.get("valeur"))
         elif action == "choisir":
-            mod.choisir_section(etat, q["role"], q["nom"])
+            try:
+                mod.choisir_section(etat, q["role"], q["nom"])
+            except ValueError as e:  # le refus du module, déjà dit en français (comme telecharger et transmettre) : sans
+                return _json(_refus(str(e)))  # le « ValueError : » de l'except général (audit du 28/11/2026, COR-E14)
         elif action in ("activer", "ajouter", "dupliquer", "supprimer"):
             mod.gerer_elements(etat, action, q.get("index"))
         elif action == "selecteur":

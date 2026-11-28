@@ -189,6 +189,19 @@ def _nom_libre(cs: List[Dict]) -> str:
     return f"C{k}"
 
 
+def _nom_copie(nom: str, pris) -> str:
+    """Le nom de la copie : « C1 (copie) », puis « C1 (copie 2) »… — le nom de départ COUPÉ avant le suffixe, pour que la
+    copie d'un nom de 60 caractères ne porte pas le même nom (audit du 28/11/2026, COR-E13 : le suffixe tombait sous [:60]),
+    et un nom déjà porté dans la note numéroté."""
+    k = 1
+    while True:
+        suf = " (copie)" if k == 1 else f" (copie {k})"
+        out = nom[:EN.NOM_MAX - len(suf)] + suf
+        if out not in pris:
+            return out
+        k += 1
+
+
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les cornières de la note : en ouvrir une, en ajouter, en copier une (``index`` ; sans : l'ouverte — la copie
     s'insère juste après), en supprimer une (jamais la dernière)."""
@@ -202,7 +215,7 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
     elif action == "dupliquer":
         i = etat["actif"] if index is None else min(max(0, _indice(index)), len(cs) - 1)
         c = copy.deepcopy(cs[i])
-        c["nom"] = f"{c.get('nom') or 'Cornière'} (copie)"[:EN.NOM_MAX]
+        c["nom"] = _nom_copie(c.get("nom") or "Cornière", {x.get("nom") for x in cs})
         cs.insert(i + 1, c)
         etat["actif"] = i + 1
     elif action == "supprimer" and len(cs) > 1:
@@ -230,6 +243,9 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
             nom = str(valeur if valeur is not None else "").strip()
             if len(nom) > EN.NOM_MAX:
                 return f"Nom trop long : {len(nom)} caractères (au plus {EN.NOM_MAX})"
+            # deux cornières du même nom se confondent dans la liste et dans le sommaire de la note (audit COR-E13)
+            if nom and any(x.get("nom") == nom for j, x in enumerate(etat["cornieres"]) if j != etat["actif"]):
+                return f"Nom déjà pris par une autre cornière de la note : « {nom} »"
             c["nom"] = nom
         elif k == "standard":
             v = {"catalogue": True, "saisie": False, True: True, False: False, "True": True, "False": False}.get(valeur)
@@ -306,15 +322,17 @@ def _nu(x: Optional[float], unite: str) -> str:
     return C.qte(x, unite, _nd(x, DECIMALES.get(unite, 2)) if x is not None and DECIMALES.get(unite, 2) else 0) if unite else _n(x, unite)
 
 
-def _v(x: Optional[float]) -> str:
+def _v(x: Optional[float], entre_barres: bool = False) -> str:
     """Une VALEUR substituée dans une formule, écrite sans la dénaturer : 75 reste 75, 1,5 reste 1,5, 42,76 reste 42,76 ;
-    une grandeur calculée longue (236,666…) est arrondie à la précision d'usage ; un nombre négatif est mis entre
-    parenthèses (il suit un signe)."""
+    une grandeur calculée longue (236,666…) est arrondie à la précision d'usage ; un nombre négatif s'écrit avec le
+    vrai signe moins et entre parenthèses (il suit un signe) — sauf ``entre_barres`` : entre les barres d'une valeur
+    absolue, « |−2,7125| » et non « |(-2,7125)| » (audit du 28/11/2026, COR-E12 : la note l'écrivait déjà ainsi)."""
     if x is None:
         return "—"
     a = abs(x)
     s = C.nb(round(x, 1), 1) if a >= 100 else (C.nb(round(x, 2), 2) if a >= 10 else C.nb(round(x, 4), 4))
-    return f"({s})" if x < 0 else s
+    s = s.replace("-", "−")
+    return f"({s})" if x < 0 and not entre_barres else s
 
 
 def _pct(t: Optional[float]) -> str:
@@ -367,6 +385,9 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
     def v(nom):
         return _v(t[nom])
 
+    def va(nom):                                                 # une valeur entre les barres d'une valeur absolue
+        return _v(t[nom], entre_barres=True)
+
     if k == "sigma_adm":
         parts = [s, "f_y / coef", f"{v('f_y')} / {v('coef')}"]
     elif k == "tau_adm":
@@ -405,7 +426,9 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
     elif k == "M_lin":
         parts = [s, "R·(X′ − s) / 1000", f"{v('R')} × ({v('X′')} − {v('s')}) / 1000"]
     elif k == "bras_A":
-        parts = [s, "Y′ − y_c", f"{v('Y′')} − {v('y_c')}"]
+        # le symbole du moteur EST l'expression : la ligne s'appelle « bras », le nom du terme que H lit juste après —
+        # « Y′ − y_c = Y′ − y_c = … » s'écrivait deux fois (audit du 28/11/2026, COR-E12)
+        parts = ["bras", "Y′ − y_c", f"{v('Y′')} − {v('y_c')}"]
     elif k == "H_eq":
         parts = [s, "R·(X′ − u_V) / bras", f"{v('R')} × ({v('X′')} − {v('u_V')}) / {v('bras')}"]
     elif k == "M_eq_A":
@@ -414,8 +437,8 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
     elif k == "y_a":
         parts = [s, "haut − Y′", f"{v('haut')} − {v('Y′')}"]
     elif k == "bras_B":
-        parts = [s, "y_a − c", f"{v('y_a')} − {v('c')}"]
-    elif k == "M_angle_B":
+        parts = ["bras", "y_a − c", f"{v('y_a')} − {v('c')}"]
+    elif k in ("M_angle_B", "M_sous_pivot_A"):                   # B de l'ancrage à l'angle ; A équilibre sous le pivot
         parts = [s, "R·(X′ − e/2) / 1000", f"{v('R')} × ({v('X′')} − {v('e')}/2) / 1000"]
     elif k == "M_bas_B":
         parts = [s, "H·(s_c − s) / 1000", f"{v('H')} × ({v('s_c')} − {v('s')}) / 1000"]
@@ -428,11 +451,11 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
     elif k == "sigma_M":
         parts = [s, "M·10⁶ / W", f"{v('M')} × 10⁶ / {v('W')}"]
     elif k == "sigma_MN":
-        parts = [s, "|M|·10⁶ / W + |N|·10³ / A", f"|{v('M')}| × 10⁶ / {v('W')} + |{v('N')}| × 10³ / {v('A')}"]
+        parts = [s, "|M|·10⁶ / W + |N|·10³ / A", f"|{va('M')}| × 10⁶ / {v('W')} + |{va('N')}| × 10³ / {v('A')}"]
     elif k == "tau_RLt":
         parts = [s, "R·10³ / (b·t)", f"{v('R')} × 10³ / ({v('b')} × {v('t')})"]
     elif k == "tau_VA":
-        parts = [s, "|V|·10³ / A", f"|{v('V')}| × 10³ / {v('A')}"]
+        parts = [s, "|V|·10³ / A", f"|{va('V')}| × 10³ / {v('A')}"]
     elif k == "sigma_eq":
         parts = [s, "√(σ² + 3·τ²)", f"√({v('σ')}² + 3 × {v('τ')}²)"]
     elif k == "taux":
@@ -478,7 +501,7 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
 
 # les formules qui mènent au MOMENT d'une coupe (la fenêtre « efforts ») ; les autres sont celles de la coupe
 MOMENT = frozenset(("Xp", "Yp", "Xe", "Xer", "Ye", "Yer", "YH", "M_bras_j", "Mmax_j", "rho", "M_rho", "H_hist", "M_hist_v", "M_bras",
-                    "M_lin", "bras_A", "H_eq", "M_eq_A", "y_a", "bras_B", "M_angle_B", "M_bas_B"))
+                    "M_lin", "bras_A", "H_eq", "M_eq_A", "M_sous_pivot_A", "y_a", "bras_B", "M_angle_B", "M_bas_B"))
 
 
 def _groupe(titre: str, formules: List[Dict], sous: str = "", syms: Optional[Dict[str, str]] = None) -> str:
@@ -511,7 +534,10 @@ AILES = {MO.HORIZONTALE: "aile horizontale", MO.VERTICALE: "aile verticale"}
 TITRES_AVERTISSEMENTS = {"chevilles_non_verifiees": "Chevilles non vérifiées", "pic_conge": "Pic de contrainte au congé non vérifié",
                          "effet_levier": "Effet de levier non couvert", "pression_support": "Pression du bout libre sur le support à vérifier",
                          "equilibre_plus_severe": "Équilibre P1", "mode_impose_B": "Configuration B : mode équilibre imposé",
-                         "R_ELU_auto": "R_ELU automatique", "note_v1": "Note d'avant le 10/11/2026, modèle lame", "fy_epaisseur": "Épaisseur"}
+                         "R_ELU_auto": "R_ELU automatique", "note_v1": "Note d'avant le 10/11/2026, modèle lame", "fy_epaisseur": "Épaisseur",
+                         # audit du 28/11/2026 (COR-E02, COR-E05, COR-E06, COR-E10)
+                         "tranche_longue": "Cornière longue ou ancrages espacés", "bord_libre": "Ancrage près du bout libre de l'aile verticale",
+                         "rondelle_aile": "Rondelle", "R_ELU_faible": "R_ELU inférieure à R"}
 GRAVES = (MO.ROUGE,)
 # le nom COURT (≤ 24 caractères, 1ʳᵉ ligne d'un résultat) de chaque information du moteur
 INFOS = {"pression_diametrale": "Pression diamétrale", "arrachement": "Arrachement", "compression_mur": "Compression du mur",
@@ -698,7 +724,10 @@ def _rubrique_charge(c: Dict, res: Dict) -> str:
               "f_y/γ_M0. L'état limite se choisit dans la rubrique Hypothèses.")
     s = (_duo(("R", f"R ({_etat_limite(res)})", C.num(["R"], c["R"], "kN"), aide_R),
               ("L", "L reprise", C.num(["L"], c["L"], "mm"), "La longueur de cornière qui reprend R : la largeur de toutes les sections "
-               "vérifiées, et la longueur sur laquelle les n ancrages se répartissent (entraxe s, vide = L/n, centrés sur L)."))
+               "vérifiées, et la longueur sur laquelle les n ancrages se répartissent (entraxe s, vide = L/n, centrés sur L). Tranche "
+               "COURTE seulement : quand chaque ancrage reprend plus que la largeur de diffusion autour de lui (max(s ; 2·e₁) au-delà "
+               "de la longueur efficace d'un tronçon en T), la cornière porte aussi en long — ce que le modèle ne voit pas, "
+               "l'avertissement rouge « Cornière longue » le dit avec les deux largeurs."))
          + _duo(("X", "X charge", C.num(["X"], c["X"], "mm"), "La distance du nu du mur (le dos de l'aile verticale) à la ligne d'action "
                  "de R. Elle doit porter sur la partie droite de l'aile horizontale : e + r < X − dx, et X + dx ≤ aile."),
                 ("dx", "± dx jeu", C.num(["dx"], c["dx"], "mm"), "Le jeu de position de la charge, dans les DEUX sens : le moteur calcule "
@@ -729,15 +758,28 @@ def _plat(cible: str, html: str) -> str:
     return f'<div class="et-piece et-plat" data-cible="{C.esc(cible)}">{html}</div>'
 
 
+def _aide_dy(res: Dict) -> str:
+    """L'aide de dy, selon le mode : en historique la traction d'ancrage suit le classeur (bras Y − jeu, sans dy) — l'aide
+    disait partout que « l'ancrage bas charge la traction », faux dans le mode par défaut (audit du 28/11/2026, COR-E04)."""
+    debut = ("La tolérance de position de l'ancrage (perçage), dans les DEUX sens : l'ancrage est calculé à Y − dy, Y et Y + dy et "
+             "chaque grandeur garde la plus défavorable des trois")
+    if res["configuration"] == "B":
+        sens = " — en B l'ancrage bas (vers le bout libre) charge la traction, les sections n'en dépendent pas ; l'enveloppe le trouve seule."
+    elif res["mode"] == EN.HISTORIQUE:
+        sens = (" — en A l'ancrage haut charge les sections 3 et 4 ; la traction d'ancrage de la méthode historique suit le classeur "
+                "(bras Y − jeu C76, Y nominal) et ne lit pas dy.")
+    else:
+        sens = " — en A l'ancrage haut charge les sections 3 et 4 et l'ancrage bas la traction ; l'enveloppe le trouve seule."
+    return debut + sens + " 0 : le classeur exactement."
+
+
 def _rubrique_ancrage(c: Dict, res: Dict) -> str:
     anc, g = res["ancrages"], res["geometrie"]
     rond = g["rondelle"]
     s = (_duo(("Y", "Y ancrage", C.num(["Y"], c["Y"], "mm"), "La distance de la FACE EXTÉRIEURE de l'aile horizontale (le dessous en A, "
               "le dessus en B) à l'axe de l'ancrage : la même cote pour le même trou quand on retourne la cornière. Le trou doit rester "
               "dans la partie droite de l'aile verticale : Y − dy − d0/2 ≥ e + r et Y + dy + d0/2 ≤ aile."),
-              ("dy", "± dy tolér.", C.num(["dy"], c["dy"], "mm"), "La tolérance de position de l'ancrage (perçage), dans les DEUX sens : "
-               "l'ancrage est calculé à Y − dy, Y et Y + dy et chaque grandeur garde la plus défavorable des trois — en A l'ancrage haut "
-               "charge les sections 3 et 4 et l'ancrage bas la traction ; l'enveloppe le trouve seule. 0 : le classeur exactement."))
+              ("dy", "± dy tolér.", C.num(["dy"], c["dy"], "mm"), _aide_dy(res)))
          + _duo(("n", "n ancrages", C.num(["n"], c["n"], "", entier=True, mini=1), "Le nombre d'ancrages sur L, centrés, à l'entraxe s : "
                  f"z = {' · '.join(C.nb(z) for z in anc['positions_z'])} mm (le premier à e₁ = {C.nb(anc['distance_bout'])} mm du bout). "
                  "Ils se partagent R et la traction H."),
@@ -745,7 +787,8 @@ def _rubrique_ancrage(c: Dict, res: Dict) -> str:
                  "(section nette en B, pression diamétrale, position du trou dans l'aile et dans la poutre)."))
          + _duo(("entraxe", "s entraxe", C.num(["entraxe"], c["entraxe"], "mm", auto=f"auto {C.nb(round(c['L'] / c['n'], 1), 1)}"),
                  "L'entraxe des ancrages, centrés sur L : z_i = L/2 + (i − (n − 1)/2)·s, le premier à e₁ = (L − (n − 1)·s)/2 du bout ; vide = L/n. "
-                 "Minima de l'EN 1993-1-8 Tableau 3.3 (trous dans une pièce d'acier) : s ≥ 2,2·d0 et e₁ ≥ 1,2·d0 — refusés sinon, l'entraxe "
+                 f"Minima de l'EN 1993-1-8 Tableau 3.3 (trous dans une pièce d'acier) : s ≥ {C.nb(EN.ENTRAXE_MIN)}·d0 (la file est perpendiculaire "
+                 f"à l'effort V : p₂) et e₁ ≥ {C.nb(EN.BOUT_MIN)}·d0 — refusés sinon, l'entraxe "
                  f"automatique aussi. Aujourd'hui s = {C.nb(round(anc['entraxe'], 2), 2)} mm, e₁ = {C.nb(round(anc['distance_bout'], 2), 2)} mm."),
                 ("profondeur", "h<sub>ef</sub> prof.", C.num(["profondeur"], c["profondeur"], "mm"), "La profondeur d'ancrage dans le support : "
                  "h_ef d'une cheville mécanique ou chimique, l'épaisseur traversée d'un boulon traversant. Dessinée sur la coupe et dans la "
@@ -765,17 +808,19 @@ def _rubrique_ancrage(c: Dict, res: Dict) -> str:
     s += _plat("support", C.ligne("Support", _segments_aide(["support"], c["support"],
                                                           [(k, SUPPORTS_COURTS[k], EN.LIBELLES_SUPPORT[k][0].upper() + EN.LIBELLES_SUPPORT[k][1:]) for k in EN.SUPPORTS]), "",
                                   "Le support de la cornière : un voile (le mur sans limite, dessiné rompu) ou une poutre, dont les deux limites "
-                                  "doivent porter les trous d'ancrage (Y ± dy ± d0/2) et, en B, le contact du bout libre ; la distance de l'ancrage "
-                                  "à chaque bord est donnée en information pour Hilti.", full=True))
+                                  "doivent porter les trous d'ancrage (Y ± dy ± d0/2) et le contact de la compression — le talon en A, le bout "
+                                  "libre en B ; la distance de l'ancrage à chaque bord est donnée en information pour Hilti.", full=True))
     if c["support"] == EN.POUTRE:
         # les deux étendues, chacune sur SA ligne (pleine largeur) : à deux par ligne, « ↑ au-dessus » et « ↓ au-dessous » ne
         # laissaient au champ que « 15( » de « 150 » à la tablette 1024 et au PC (captures du 10/11/2026)
         s += _duo(("support_haut", "↑ au-dessus", C.num(["support_haut"], c["support_haut"], "mm"), "Poutre : son étendue AU-DESSUS de la face "
                    "extérieure de l'aile horizontale (le repère y = 0 : le dessous de la cornière en A, le dessus en B), comptée vers le haut "
                    "dans le monde réel. En A, les trous d'ancrage doivent y tenir : Y + dy + d0/2 ≤ haut."))
-        s += _duo(("support_bas", "↓ au-dessous", C.num(["support_bas"], c["support_bas"], "mm"), "Poutre : son étendue AU-DESSOUS de la face "
-                   "extérieure de l'aile horizontale, comptée vers le bas. En B, les trous (Y + dy + d0/2) et le contact du bout libre (haut − c) "
-                   "doivent y tenir."))
+        # (audit du 28/11/2026, F7 et COR-E01) en A le talon — où la compression du mur se pose — doit porter sur la poutre :
+        # au-dessous ≥ 0, le moteur le refuse sinon ; en B les trous l'exigent déjà (mini = 0 dans les deux configurations)
+        s += _duo(("support_bas", "↓ au-dessous", C.num(["support_bas"], c["support_bas"], "mm", mini=0), "Poutre : son étendue AU-DESSOUS de "
+                   "la face extérieure de l'aile horizontale, comptée vers le bas — 0 au moins. En A, le talon de la cornière doit y porter (la "
+                   "compression du mur) ; en B, les trous (Y + dy + d0/2) et le contact du bout libre (haut − c) doivent y tenir."))
     return s
 
 
@@ -846,8 +891,12 @@ def arbre(etat: Dict, res: Optional[Dict] = None, resultats: Optional[List[Dict]
 
 # ------------------------------------------------------------------ le résultat
 def _calculer(c: Dict) -> Dict:
+    """Le calcul d'une cornière qui n'est PAS ouverte : la liste et le résumé de la note n'en lisent que le taux, le statut,
+    le gouvernant, la section et la configuration — sans les diagrammes, le maillage ni les annexes (audit du 28/11/2026,
+    COR-E16 : chaque saisie recalculait tout de chaque cornière, 34 ms contre 6 par cornière en CPython, plus dans le
+    navigateur) ; la cornière ouverte garde ``MO.verifier``."""
     try:
-        return MO.verifier(c)
+        return MO.calculer(c, diagrammes=False, annexes=False)
     except ValueError as e:                                     # pragma: no cover — normaliser l'a déjà refusé
         return {"erreur": str(e)}
 
@@ -1187,7 +1236,9 @@ def _entete(res: Dict, titre: str, legende: str) -> str:
     le dessin et dans les données ; le coefficient de la limite est dans le verdict et les hypothèses ; chaque ligne tient
     à côté de la bande des efforts au PC, mesuré sur la capture du harnais.)"""
     c, ef, m = res["corniere"], res["efforts"], res["materiau"]
-    bande = [("R", "", ef["R"], "kN"), ("M", "max", ef["Mmax"], "kN·m"), ("H", "", ef["H"], "kN")]
+    # le moment à la précision du bloc Sections (au millième, deux chiffres significatifs aux petites valeurs) : à une
+    # décimale, 0,032 kN·m s'écrivait « 0,0 » et 2,975 « 3,0 » (audit du 28/11/2026, COR-E09)
+    bande = [("R", "", ef["R"], "kN"), ("M", "max", ef["Mmax"], "kN·m", _nd(ef["Mmax"], DECIMALES["kN·m"])), ("H", "", ef["H"], "kN")]
     lignes = [f"{POSES_COURTES[res['configuration']]} · {MODES_COURTS[res['mode']]} · R {C.nb(c['R'])} kN · L {C.nb(c['L'])} mm"]
     # le sous-titre (HTML) porte l'état limite et sa limite avec le symbole que le moteur nomme (σ_adm en ELS, f_y/γ_M0 en ELU)
     sous = f"{C.esc(res['section']['designation'])} · {C.esc(m['nuance'] or '')} · {m['etat_limite']} · {_sym_sigma(res)} = {_n(m['sigma_adm'], 'N/mm²')} N/mm²"

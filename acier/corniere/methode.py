@@ -22,7 +22,7 @@ REFERENCES = (
     "Décisions du module refondu, 10/11/2026 (configurations A et B, modes, jeux par l'enveloppe, état limite)",
     "EN 10056-1 (cornières) · NBN EN 1993-1-1 ANB:2018 3.2.1(1), tableaux 3.3 ANB et 3.4 ANB (f_y selon l'épaisseur) · "
     "EN 1993-1-1 § 6.2.1(5) (critère élastique ELU, γ_M0 = 1,0 ANB)",
-    "EN 1993-1-8 Tab. 3.3 (s ≥ 2,2·d0, e₁ ≥ 1,2·d0) · EN 1992-4 pour les chevilles (Hilti PROFIS, N et V par ancrage)",
+    "EN 1993-1-8 Tab. 3.3 (s ≥ 2,4·d0, e₁ ≥ 1,2·d0) · EN 1992-4 pour les chevilles (Hilti PROFIS, N et V par ancrage)",
 )
 LIGNES_RESUME = 3           # le résumé tient en trois lignes au plus : c'est la règle, et le test la garde
 
@@ -37,7 +37,9 @@ def resume(res: Dict) -> List[str]:
     ou comprimé) ; les jeux et l'enveloppe, la largeur efficace quand a est donnée. Les symboles indicés (σ_adm, u_V,
     L_eff…) sont composés par la note (``ndc_pdf.riche.auto``)."""
     g, mat, cfg, mode, c = res["geometrie"], res["materiau"], res["configuration"], res["mode"], res["corniere"]
-    tranche = f"tranche courte (L = {f0(g['L'])} mm, {g['n']} ancrage{'s' if g['n'] > 1 else ''} qui se partagent R et la traction H)"
+    # l'accord au nombre d'ancrages (audit du 28/11/2026, COR-E11 : « 1 ancrage qui se partagent R »)
+    tranche = (f"tranche courte (L = {f0(g['L'])} mm, {g['n']} ancrages qui se partagent R et la traction H)" if g["n"] > 1 else
+               f"tranche courte (L = {f0(g['L'])} mm, 1 ancrage qui reprend R et la traction H)")
     if mat["etat_limite"] == ELS:
         l1 = (f"Cornière d'appui en {tranche}, méthode aux contraintes admissibles sur les efforts ELS : "
               f"σ_éq = √(σ² + 3τ²) ≤ σ_adm = f_y/{f0(mat['coef'])} = {_f1(mat['sigma_adm'])} N/mm², τ ≤ τ_adm = σ_adm/√3 = "
@@ -61,9 +63,13 @@ def resume(res: Dict) -> List[str]:
               f"dessous, cisaillement d'ancrage à u_V = {f0(g['uV'])} mm du nu, H = R·(X′ − u_V)/(Y′ − y_c) ; aile verticale "
               f"tendue (N = +R), le maximum le long du congé entre dans le verdict.")
     if g["dx"] > 0 or g["dy"] > 0:
-        l3 = (f"Jeux par l'enveloppe : charge à X ± {f0(g['dx'])}, ancrage à Y ± {f0(g['dy'])} — {len(res['combinaisons'])} combinaisons, "
+        # un jeu nul ne s'écrit pas « Y ± 0 » ; depuis la révision § 9.8 l'aile verticale montre une courbe par position de
+        # l'ANCRAGE (audit du 28/11/2026, F8 et COR-E11)
+        pos_x = f"charge à X ± {f0(g['dx'])}" if g["dx"] > 0 else "charge à X"
+        pos_y = f"ancrage à Y ± {f0(g['dy'])}" if g["dy"] > 0 else "ancrage à Y"
+        l3 = (f"Jeux par l'enveloppe : {pos_x}, {pos_y} — {len(res['combinaisons'])} combinaisons, "
               f"chaque grandeur garde la plus défavorable avec celle qui la gouverne ; les vues montrent une courbe par position de "
-              f"la charge et l'enveloppe en gras.")
+              f"la charge (aile horizontale) et de l'ancrage (aile verticale), et l'enveloppe en gras.")
     else:
         l3 = "Sans jeu (dx = dy = 0) : une seule combinaison, la charge à X et l'ancrage à Y."
     if g["a"] is not None:

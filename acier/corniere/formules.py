@@ -49,6 +49,7 @@ GABARITS: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
     "bras_A": (("Yp", "yc"), "Yp - yc", 1),
     "H_eq": (("R", "Xp", "uV", "bras"), "R*(Xp - uV)/bras", 2),
     "M_eq_A": (("H", "Yp", "s", "R", "e", "uV"), "H*(Yp - s)/1000 - R*(e/2 - uV)/1000", 3),
+    "M_sous_pivot_A": (("R", "Xp", "e"), "R*(Xp - e/2)/1000", 3),     # A équilibre, sous le pivot (audit COR-E07)
     "y_a": (("haut", "Yp"), "haut - Yp", 1),
     "bras_B": (("ya", "c"), "ya - c", 1),
     "M_angle_B": (("R", "Xp", "e"), "R*(Xp - e/2)/1000", 3),
@@ -82,7 +83,7 @@ MOMENTS_SECTIONS = {"S1": "M1", "S2": "M2", "S3": "M3", "S4": "M4"}
 # les familles de clés : la chaîne qui mène au moment d'une coupe (positions, bras, H, M), la coupe elle-même
 # (épaisseur, module, aire, contraintes, taux), la largeur efficace, la section nette
 CHAINE = ("Xp", "Yp", "Xe", "Xer", "Ye", "Yer", "YH", "bras_A", "y_a", "bras_B", "Mmax_j", "M_bras_j", "rho", "M_rho",
-          "H_hist", "M_hist_v", "M_bras", "M_lin", "H_eq", "M_eq_A", "M_angle_B", "M_bas_B")
+          "H_hist", "M_hist_v", "M_bras", "M_lin", "H_eq", "M_eq_A", "M_sous_pivot_A", "M_angle_B", "M_bas_B")
 COUPE = ("t_conge", "W", "A", "sigma_M", "sigma_MN", "tau_RLt", "tau_VA", "sigma_eq", "taux")
 TAUX_DETAIL = ("η_σ", "η_τ")        # les taux σ/σ_adm et τ/τ_adm : des lignes du détail, hors du verdict (le classeur)
 
@@ -96,7 +97,7 @@ def sub(f: Dict, bloc: Optional[str] = None) -> Sub:
     if len(termes) != len(idents):
         raise ValueError(f"formule {f['cle']} : {len(termes)} terme(s) pour un gabarit à {len(idents)}")
     nom = SYMBOLES.get(f["symbole"], f["symbole"])
-    if f["cle"] in ("M_eq_A", "M_hist_v", "M_angle_B", "M_bas_B", "M_lin") and bloc in MOMENTS_SECTIONS:
+    if f["cle"] in ("M_eq_A", "M_sous_pivot_A", "M_hist_v", "M_angle_B", "M_bas_B", "M_lin") and bloc in MOMENTS_SECTIONS:
         nom = MOMENTS_SECTIONS[bloc]
     vals = {ident: (t["symbole"], t["valeur"]) for ident, t in zip(idents, termes)}
     return Sub(nom, gabarit, vals, f["resultat"], f["unite"], nd)
