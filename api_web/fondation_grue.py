@@ -207,12 +207,28 @@ def _poser_conception(f: Dict, cles: List[str], valeur) -> None:
     else:
         x = C.lire_nombre(valeur)
         if x is None:
-            raise ValueError(f"nombre illisible : « {valeur} »")
+            raise ValueError(_illisible(valeur))
         if cles[-1] in CONCEPTION_ENTIERS:
             if not float(x).is_integer():
                 raise ValueError(f"nombre entier attendu : « {valeur} »")
             x = int(x)
         EN.poser(f, chemin, x)
+
+
+def _illisible(valeur) -> str:
+    """Le refus d'un nombre qu'on ne lit pas ; un champ VIDÉ le dit (plus « Nombre illisible : «  » » — audit FGE-11)."""
+    if valeur is None or not str(valeur).strip():
+        return "Valeur attendue : le champ est vide"
+    return f"Nombre illisible : « {valeur} »"
+
+
+def _nom_de_cas_pris(cas: List[Dict], i: int, valeur) -> Optional[str]:
+    """Deux cas de la grue ne portent pas le même nom : les libellés des grands tableaux le reprennent (« (Vent
+    service.b-A/B) ») et désigneraient deux cas à la fois (audit FGE-04). Le nom vidé devient « CAS i » (le moteur)."""
+    nom = " ".join(str(valeur if valeur is not None else "").split()) or f"CAS {i + 1}"
+    if any(c["nom"] == nom for k, c in enumerate(cas) if k != i):
+        return f"Deux cas de la grue ne peuvent pas porter le même nom : « {nom} » est déjà pris"
+    return None
 
 
 def _cas_neuf(cas: List[Dict]) -> Dict:
@@ -270,6 +286,11 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
                 return "Il faut au moins un cas de la grue"
             del cas[i]
         elif cle in EN.CHAMPS_TEXTE or (cles[:2] == ["charges", "cas"] and fin in TEXTES_CAS):
+            if cles[:2] == ["charges", "cas"] and len(cles) == 4 and cles[2].isdigit() and f["type"] == S8 \
+                    and int(cles[2]) < len(f["charges"]["cas"]):
+                pris = _nom_de_cas_pris(f["charges"]["cas"], int(cles[2]), valeur)
+                if pris:
+                    return pris
             EN.poser(f, cle, str(valeur if valeur is not None else ""))
         elif cle in ("beton", "acier", "cote_b") or (cles[:2] == ["charges", "cas"] and fin == "etat"):
             EN.poser(f, cle, valeur)
@@ -279,7 +300,7 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
             EN.lire(f, cle)                                     # KeyError : le champ n'existe pas dans ce schéma
             x = C.lire_nombre(valeur)
             if x is None:
-                return f"Nombre illisible : « {valeur} »"
+                return _illisible(valeur)
             if fin in FINS_ENTIER or fin in FINS_DIAMETRE:
                 if not float(x).is_integer():
                     return f"Nombre entier attendu : « {valeur} »"
@@ -500,7 +521,15 @@ def _rubrique_charges(f: Dict) -> str:
     return s
 
 
-AIDE_PART_V = "Part de l'effort tranchant comptée dans le calcul des étriers de cette zone (le classeur la saisit en %)."
+# où la part de V entre, schéma par schéma (audit FGE-06 : une seule phrase disait « les étriers de cette zone », faux en
+# VAR4 — C63 seul, les pas C66 et C70 sur 100 % de V, écart E6 — et inexact en BASE, où elle vaut pour les deux zones)
+AIDES_PART_V = {
+    S8: "Part de l'effort tranchant comptée dans τ et dans le pas des étriers des deux zones (extrémités et partie centrale) ; "
+        "le classeur la saisit en %.",
+    C4: "Part de l'effort tranchant comptée dans τ seulement : le pas des étriers (appui, travée) est calculé sur 100 % de V "
+        "(écart E6). Le classeur la saisit en %.",
+    D8: "Part de l'effort tranchant comptée dans τ et dans le pas des étriers de la poutre secondaire ; le classeur la saisit en %.",
+}
 
 
 def _section_armatures(f: Dict, base: str, deux: bool, zones: Sequence[Tuple[str, str]], part_v: bool) -> str:
@@ -515,7 +544,7 @@ def _section_armatures(f: Dict, base: str, deux: bool, zones: Sequence[Tuple[str
     for cle, nom in zones:
         s += _cadres(f, f"{base}/{cle}", nom)
     if part_v:
-        s += C.ligne("part de V", _num(f, f"{base}/part_V", "%"), "", AIDE_PART_V)
+        s += C.ligne("part de V", _num(f, f"{base}/part_V", "%"), "", AIDES_PART_V[f["type"]])
     return s
 
 
@@ -727,8 +756,15 @@ def _comparaison(v: Dict, etat: bool = True) -> str:
     if v["valeur"] is None or v["limite"] is None:
         return C.esc(v.get("texte") or "—")
     a, b = _libelles(v)
-    signe = "≤" if v["valeur"] <= v["limite"] else "&gt;"
-    s = f"{a} {_n(v['valeur'], v['unite'])} {signe} {b} {_nu(v['limite'], v['unite'])}"
+    maj = v.get("majoration")
+    if maj:
+        # (le pieu de la fiche BASE : l'état vient de la sollicitation MAJORÉE — « 63,8 × 1,05 = 67,0 > 66,0 T »)
+        signe = "&lt;" if maj["valeur"] < v["limite"] else "≥"
+        s = (f"{a} {_n(v['valeur'], v['unite'])} × {C.fr(maj['facteur'], 2)} = {_n(maj['valeur'], v['unite'])} {signe} "
+             f"{b} {_nu(v['limite'], v['unite'])}")
+    else:
+        signe = "≤" if v["valeur"] <= v["limite"] else "&gt;"
+        s = f"{a} {_n(v['valeur'], v['unite'])} {signe} {b} {_nu(v['limite'], v['unite'])}"
     if etat and v["etat_classeur"] != K.OK:
         s += f' · <b class="fg-mot {_niv(v)}">{C.esc(v["etat_classeur"])}</b>'
     return s
@@ -739,8 +775,10 @@ def _nom_bloc(b: Dict) -> str:
 
 
 def _a_regarder(r: Dict) -> List[str]:
-    """Ce qui n'est pas « OK » dans le classeur (texte) : les vérifications LIMITE, A VERIFIER ou PAS OK, et le
-    cisaillement en zone 3 ou au-delà (« cisaillement en zone 3 : poutre support, semelle sur pieux »)."""
+    """Ce qui n'est pas « OK » dans le classeur (texte) : les vérifications LIMITE, A VERIFIER ou PAS OK, le
+    cisaillement en zone 3 ou au-delà (« cisaillement en zone 3 : poutre support, semelle sur pieux ») ; puis les
+    contrôles de géométrie non respectés et ce que rien ne vérifie (la paroi de pieux sécants). La conclusion de la note
+    et le contrôle avant export disent la même chose (audit du 28/11/2026, FGE-02 et FG-02)."""
     out = [f"{_court(v).lower()} ({_nom_bloc(next(b for b in r['blocs'] if b['cle'] == v['bloc'])).lower()}) : {v['etat_classeur']}"
            for v in r["verifications"] if v["etat"] != MO.OK]
     zones = {}
@@ -748,7 +786,19 @@ def _a_regarder(r: Dict) -> List[str]:
         for i in b["informations"]:
             if i["etat"] in (MO.WARN, MO.NOK) and i.get("zone"):
                 zones.setdefault(i["zone"].lower(), []).append(_nom_bloc(b).lower())
-    return out + [f"cisaillement en {z} : {', '.join(noms)}" for z, noms in zones.items()]
+    return (out + [f"cisaillement en {z} : {', '.join(noms)}" for z, noms in zones.items()]
+            + [f"contrôle de géométrie non respecté : {c['texte']}" for c in r["controles"] if not c["ok"]]
+            + list(r.get("non_verifies", [])))
+
+
+def _tete_du_verdict(r: Dict, v: Dict) -> Dict:
+    """La vérification que le verdict nomme : celle qui gouverne (le taux le plus fort) ; mais quand la fondation est
+    « Non conforme » sans qu'elle soit « PAS OK », la vérification PAS OK au plus fort taux — un verdict rouge ne nomme
+    pas une ligne « OK » (audit FGE-07). Le taux de la pastille reste le plus fort."""
+    if r["statut"] != MO.NOK or v["etat"] == MO.NOK:
+        return v
+    nok = [x for x in r["verifications"] if x["etat"] == MO.NOK]
+    return max(nok, key=lambda x: x["taux"] or 0) if nok else v
 
 
 def _verdict(r: Dict) -> str:
@@ -756,12 +806,18 @@ def _verdict(r: Dict) -> str:
     if g is None:
         return ""
     v = next(x for x in r["verifications"] if x["cle"] == g["cle"])
-    bloc = next(b for b in r["blocs"] if b["cle"] == v["bloc"])
+    t = _tete_du_verdict(r, v)
+    bloc = next(b for b in r["blocs"] if b["cle"] == t["bloc"])
     suite = _a_regarder(r)
     regard = f'<br><span class="fg-reg">À regarder : {C.esc(" ; ".join(suite))}</span>' if suite else ""
-    return (f'<div class="verdict" data-calcul="{C.esc(v["cle"])}" title="Voir le calcul">{C.chip(C.pct(r["taux_max"]), _niv_res(r), xl=True)}'
-            f'<div class="gov"><b>{C.esc(_nom_bloc(bloc))} · {C.esc(_court(v).lower())}</b>{_comparaison(v, etat=False)}<br>'
-            f'état du classeur : {C.esc(v["etat_classeur"])}{regard}</div></div>')
+    taux = ""
+    if t is not v:
+        bv = next(b for b in r["blocs"] if b["cle"] == v["bloc"])
+        taux = (f'<br>taux le plus fort : {C.esc(_nom_bloc(bv).lower())} · {C.esc(_court(v).lower())} ({_pct(v["taux"])}), '
+                f'état du classeur : {C.esc(v["etat_classeur"])}')
+    return (f'<div class="verdict" data-calcul="{C.esc(t["cle"])}" title="Voir le calcul">{C.chip(C.pct(r["taux_max"]), _niv_res(r), xl=True)}'
+            f'<div class="gov"><b>{C.esc(_nom_bloc(bloc))} · {C.esc(_court(t).lower())}</b>{_comparaison(t, etat=False)}<br>'
+            f'état du classeur : {C.esc(t["etat_classeur"])}{taux}{regard}</div></div>')
 
 
 def _efforts(r: Dict, b: Dict) -> str:
@@ -1090,9 +1146,11 @@ def _vues(r: Dict, ident: str) -> List[Dict]:
 
 
 def _calculer(f: Dict) -> Dict:
+    """Le calcul d'une AUTRE fondation de la note (le résumé) : une fondation qui ne se calcule pas ne fait pas tomber
+    celle qui est ouverte — ArithmeticError compris (une division par zéro, un nombre démesuré : audit FG-01)."""
     try:
         return MO.verifier(f)
-    except (ValueError, KeyError, TypeError) as e:              # pragma: no cover — normaliser l'a déjà refusé
+    except (ValueError, KeyError, TypeError, ArithmeticError) as e:   # pragma: no cover — normaliser l'a déjà refusé
         return {"erreur": str(e)}
 
 

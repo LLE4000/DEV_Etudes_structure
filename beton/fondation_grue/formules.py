@@ -196,7 +196,8 @@ def _cadre4(f: dict, r: K.Releve, m: dict) -> list:
     pieux = {"cle": "pieux", "nom": "Capacité portante des pieux", "piece": f"4 pieux Ø{f['pieux']['D']:g} cm",
              "sollicitations": [], "informations": [],
              "verifications": [_verif(
-                 "pieux", "Charge sur un pieu", f"{r['pieux.capacite_T']:g} T", r["pieux.charge"], f["pieux"]["capacite"],
+                 # (la pièce dans l'unité de la saisie et de la comparaison : « 600 kN », plus « 60 T » — audit FG-18)
+                 "pieux", "Charge sur un pieu", f"{f['pieux']['capacite']:g} kN", r["pieux.charge"], f["pieux"]["capacite"],
                  "kN", r["etat.pieux"], "G88",
                  [_fx("R_pieu", "R + L/2*pp", (("R", "R_max", r["poutre.dim.R_max"]), ("L", "L", L), ("pp", "pp", pp)),
                       r["pieux.charge"], "kN", 1, "C84")])]}
@@ -381,7 +382,10 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
         gab, T = "RA*x - pp*x**2/2", ()
     T = (("RA", "R_A", col["RA"]), ("x", "x", x), ("pp", "pp", pp)) + ((("P1", "P_1", col["P1"]), ("a", "a'", g["a"]))
                                                                       if x > g["a"] else ()) + T
-    soll.append(_fx(f"M_max — {cas(src)}, x = {f'{x:.2f}'.replace('.', ',')} m", gab, T, r["support.dim.M_max"], "kN·m", 1, "C94"))
+    # (x de la grille du classeur, compté depuis l'appui A de CE sous-cas — en A.a, il est reculé de e : le repère est dit,
+    #  le dessin comptant depuis l'appui A à sa place prévue — audit FG-19)
+    soll.append(_fx(f"M_max — {cas(src)}, x = {f'{x:.2f}'.replace('.', ',')} m depuis l'appui A du sous-cas", gab, T,
+                    r["support.dim.M_max"], "kN·m", 1, "C94"))
     t, col, src = _colonne(r, "M_max_eq")
     g = t["geometrie"]
     soll.append(_fx(f"M_hor,éq — {cas(src)}", "max(((b + Lc) + b)*a*H/L, ((a + Lc) + a)*b*H/L)*h/bp*100/125",
@@ -503,13 +507,18 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
                                  "texte": "prévoir 2Ø12 tous les 30 à 40 cm (prescription du classeur)"},
                                 {"nom": "Réaction maximale d'un pieu R_max", "valeur": r["semelle.dim.R_max"], "unite": "kN",
                                  "texte": "calculée par le classeur, non utilisée ensuite", "cellule": "C119"}]}
+    v_pieu = _verif(
+        "pieux", "Sollicitation d'un pieu", f"{f['pieux']['capacite']:g} T", r["pieux.sollicitation_T"],
+        r["pieux.capacite_T"], "T", r["etat.pieux"], "G241",
+        [_fx("sollicitation", "V/10", (("V", "V_max semelle", Vs),), r["pieux.sollicitation_T"], "T", 1, "C222")],
+        texte="OK si sollicitation × 1,10 < capacité ; LIMITE si × 1,05 < capacité")
+    # la MAJORATION qui fait l'état (G241) : × 1,10 pour « OK », × 1,05 pour « LIMITE » et « PAS OK » — l'écran compare
+    # la sollicitation majorée à la capacité, sinon « 63,8 ≤ 66,0 T » s'écrit à côté de « PAS OK » (audit FGE-07)
+    k = K.MARGES_PIEU[0] if r["etat.pieux"] == K.OK else K.MARGES_PIEU[1]
+    v_pieu["majoration"] = {"facteur": k, "valeur": r["pieux.sollicitation_T"] * k}
     pieux = {"cle": "pieux", "nom": "Capacité portante des pieux", "sollicitations": [], "informations": [],
              "piece": f"{4 if f['cote_b'] == E.COTE_PAROI else 8} pieux Ø{f['pieux']['D']:g} cm",
-             "verifications": [_verif(
-                 "pieux", "Sollicitation d'un pieu", f"{f['pieux']['capacite']:g} T", r["pieux.sollicitation_T"],
-                 r["pieux.capacite_T"], "T", r["etat.pieux"], "G241",
-                 [_fx("sollicitation", "V/10", (("V", "V_max semelle", Vs),), r["pieux.sollicitation_T"], "T", 1, "C222")],
-                 texte="OK si sollicitation × 1,10 < capacité ; LIMITE si × 1,05 < capacité")]}
+             "verifications": [v_pieu]}
     oh = _fx("Ω_brins horizontaux", "pi*(D/2)**2*(Dp/s)",
              (("D", "Ø", es["d"]), ("Dp", "D", f["pieux"]["D"] * 10), ("s", "pas", es["pas"])),
              r["renfort.omega_brins_horizontaux"], "mm²", 0, "G227")

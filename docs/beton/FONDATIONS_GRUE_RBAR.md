@@ -226,7 +226,7 @@ par pièce **et par zone d'étriers**, parce qu'un modèle RBAR porte un seul no
 | `lignes` `[{element, poste, valeur, etat, cellules, genre}]` | une ligne par armature, avec ses **cellules du classeur** (« G129, G130, G131, G132 ») |
 | `manques` | ce que le calcul ne fixe pas (§ 7), en clair |
 | `bloquants`, `pret` | les vérifications « PAS OK » ; `pret` est faux s'il y en a |
-| `a_regarder` | les vérifications « LIMITE » ou « À VÉRIFIER » |
+| `a_regarder` | les vérifications « LIMITE » ou « À VÉRIFIER » ; depuis l'audit du 28/11/2026, aussi les contrôles de géométrie non respectés (« Contrôle de géométrie non respecté : … ») et ce que rien ne vérifie (« Paroi de pieux sécants non vérifiée … ») — des textes de plus dans la même liste, le format ne change pas |
 | `ecarts` | les écarts relevés dans le classeur (information pour l'ingénieur) |
 
 **`limites`** — trois phrases sur ce que RBAR ne lit pas encore dans ce fichier.
@@ -550,7 +550,13 @@ comparer ton dessin au PDF barre pour barre (une exception : le repère 5, § 6)
   "bloquants": [],
   "pret": true,
   "a_regarder": [],
-  "ecarts": ["E3 — Pieu vérifié sur l'effort tranchant, pas sur sa réaction", "E7 — Bras de levier des étriers", "E7 — Bras de levier des étriers", "E9 — Hauteur calculée sans le moment horizontal"]
+  "ecarts": [
+   "E3 — Pieu vérifié sur l'effort tranchant, pas sur sa réaction",
+   "E18 — Renfort au pieu calculé sur V max, pas sur la réaction du pieu",
+   "E7 — Bras de levier des étriers",
+   "E7 — Bras de levier des étriers",
+   "E9 — Hauteur calculée sans le moment horizontal"
+  ]
  }
 }
 ```

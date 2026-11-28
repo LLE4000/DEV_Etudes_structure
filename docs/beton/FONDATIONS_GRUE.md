@@ -83,14 +83,19 @@ export », puis une ligne par fichier, son titre et en clair ce qu'il produit ; 
 |---|---|---|
 | **Plans PDF** | les plans de RBAR, faits dans le navigateur par son moteur (WebAssembly, 12/11/2026) depuis le fichier « rbar.ouvrage » : un fichier, une page par feuille, toutes les feuilles (la note neuve : coffrage 1, armatures 1 — RBAR 0.4.41 et suivants) — [`FONDATIONS_GRUE_OUVRAGE.md`](FONDATIONS_GRUE_OUVRAGE.md) § 3 bis | à imprimer, à envoyer — 8 pieux sur semelles seulement |
 | **DWG pour AutoCAD** (`.json`, format « rbar.ouvrage ») | l'ouvrage complet au format que RBAR lit : pieux, poutres, armatures de la note, d'où vient chaque barre, options de conception, mise en page des deux feuilles, cartouche — [`FONDATIONS_GRUE_OUVRAGE.md`](FONDATIONS_GRUE_OUVRAGE.md) | dans AutoCAD : commande `RBAROUVRAGE`, puis choisir ce fichier (étape 1 ; le DWG fait sans AutoCAD et les plans PDF viendront avec le moteur de RBAR) — 8 pieux sur semelles seulement |
-| Modèles de poutre pour RBAR (`.json`) | les **modèles de poutre** au format que RBAR importe déjà (palette › modèles › « Importer JSON… ») : un modèle par pièce et par zone d'étriers — barres basses et hautes, second groupe en 2ᵉ lit, étriers (Ø, pas, brins), enrobage quand le classeur en a un ; le type de pieu et de massif ; l'implantation en mm ; le tableau des armatures | le dessinateur importe les modèles, puis dessine |
+| Modèles de poutre pour RBAR (`.json`) | les **modèles de poutre** au format que RBAR importe déjà (palette › modèles › « Importer JSON… ») : un modèle par pièce et par zone d'étriers — barres basses et hautes, second groupe en 2ᵉ lit (le calcul, lui, le compte dans le 1ᵉʳ : écart E17, § 10), étriers (Ø, pas, brins), enrobage quand le classeur en a un ; le type de pieu et de massif ; l'implantation en mm ; le tableau des armatures | le dessinateur importe les modèles, puis dessine |
 | Plan `.dxf` | le plan de principe (DXF R12, en cm) : contours, axes, pieux en cercles au diamètre réel, pieds de la grue | s'ouvre dans AutoCAD ; `RBARPIEU › Objets` reprend les cercles |
 | Armatures `.csv` | une ligne par poste d'armature, avec la section requise, la section choisie et les cellules de saisie | contrôle, bordereau |
 | Cas `.csv` | toutes les colonnes des grands tableaux (4 positions × 6 cas × 8 orientations) | comparer aux feuilles du classeur |
 
 **Avant d'envoyer**, « Contrôle avant export » montre ce qui part — chaque valeur et d'où elle vient —, ce qui est à
 regarder, ce qui manque et ce qui bloque. **Les fichiers pour RBAR sont refusés** tant qu'une vérification du classeur
-est « PAS OK » : on ne transmet pas au dessin une armature que la note refuse.
+est « PAS OK » : on ne transmet pas au dessin une armature que la note refuse. Le fichier « rbar.ouvrage » l'est aussi
+quand la zone d'étriers serrés de la poutre support est plus courte que la distance de l'about au pied de la grue,
+tolérance comprise (b semelle / 2 + max(a ; b) + e : 0,95 m à Greenwood) — là, les étriers du centre porteraient l'effort
+tranchant des extrémités, pour lequel seuls ceux des extrémités sont vérifiés (audit du 28/11/2026, FG-03 ; la marge en
+plus reste la question Q3 de [`FONDATIONS_GRUE_OUVRAGE.md`](FONDATIONS_GRUE_OUVRAGE.md) § 5). « À regarder » y porte
+aussi les contrôles de géométrie non respectés et la paroi de pieux sécants, que rien ne vérifie (FGE-02, FG-02).
 
 **Le contrat du fichier RBAR** est [`FONDATIONS_GRUE_RBAR.md`](FONDATIONS_GRUE_RBAR.md) : chaque paramètre, son sens,
 son unité, et un fichier d'exemple complet (Greenwood, aux armatures de son plan d'armatures). C'est le document remis
@@ -138,6 +143,7 @@ seul dessin pour l'écran et pour la note).
 | `tests/test_note_fondation_grue.py` | la note PDF relue par pdftotext sur 13 états et une grille de 40 fondations : tout ce que le moteur calcule y est, à la lettre (formules, cellules, verdicts, écarts, positions de tolérance, armatures), les dessins de l'écran, l'échelle du plan, la mise en page sans débordement, l'identification, les conditions du navigateur ; 21 mutations vues |
 | `tests/test_fondation_grue_ouvrage.py` | le fichier « rbar.ouvrage » : pour Greenwood, c'est l'exemple de RBAR à ses écarts voulus près ; il tient les règles du format de RBAR (recopiées en contrôles, chaque contre-exemple vu) ; chaque option de conception change le fichier là où elle le dit et RIEN du calcul ; le contrôle avant export et les blocages ; des mutations du fichier et des options, toutes vues. Le passage dans le vrai lecteur de RBAR est une mesure : `docs/site/mesures/2026-11-12_fichier_rbar_lu_par_rbar.md` |
 | `tests/test_fondation_grue_contrat_rbar.py` | le document du fichier RBAR et le fichier disent la même chose : l'exemple du document est celui que le site produit, chaque paramètre exporté y est nommé, le tableau des 12 repères du plan Greenwood dit les cellules et les armatures du fichier, rien de la version 1 n'a disparu ; 14 mutations vues |
+| `tests/test_audit_fondation_grue.py` | les corrections de l'audit du 28/11/2026 (§ 10) : une section par constat, sur un cas chiffré, l'ancien et le nouveau résultat dans l'intitulé de chaque contrôle ; la copie nommée des règles d'état du renfort (`ecarts.etats_renfort`) redonne celles du classeur |
 | `tests/test_api_web_modules.py fondation_grue` | le contrat commun des modules du site |
 | `site/web/verifier_site.js` (`module:fondation_grue`, `formats:fondation_grue`, `note_pdf`, `exporter`) | l'écran dans le navigateur : PC, tablettes, téléphone ; la note PDF téléchargée d'un clic ; le menu « Exporter » ouvert, mesuré tel que l'œil le voit, et le fichier « rbar.ouvrage » téléchargé |
 
@@ -163,9 +169,13 @@ et sa mutation.
 
 - **Toute géométrie hors des trois schémas** : pieux inclinés, nombre de pieux différent, châssis rectangulaire,
   semelle sur trois pieux. Le module refuse plutôt que d'extrapoler.
-- **Ce que les classeurs ne calculent pas** : le soulèvement d'un pieu, le poinçonnement, les longueurs d'ancrage, la
-  fissuration, la répartition de l'effort horizontal entre les pieux (`moteur.NON_COUVERT` : la note l'imprime).
-- **Les seize écarts de l'étude** (§ 5) : signalés, non corrigés. Six questions restent posées au bureau (étude § 11).
+- **Ce que les classeurs ne calculent pas** : le soulèvement d'un pieu, le poinçonnement, les longueurs d'ancrage et de
+  recouvrement, la fissuration, la répartition de l'effort horizontal entre les pieux (`moteur.NON_COUVERT` : la note
+  l'imprime) ; et, contre une paroi de pieux sécants, la paroi elle-même — elle reçoit R_B,max de chaque poutre support
+  et rien ne la vérifie : la note le dit, l'écran et le contrôle avant export le mettent dans « À regarder »
+  (`moteur.non_verifies`, audit du 28/11/2026, FG-02).
+- **Les dix-huit écarts de l'étude** (§ 5 ; E17 et E18 ajoutés par l'audit du 28/11/2026, § 10) : signalés, non
+  corrigés. Les questions au bureau sont à l'étude § 11.
 - **Le fichier « rbar.ouvrage »** : seulement le schéma 8 pieux sur semelles, des semelles des deux côtés ; la charge
   horizontale des pieux, l'historique des indices et une partie du cartouche n'y sont pas ; les options de conception
   attendent les valeurs du bureau ([`FONDATIONS_GRUE_OUVRAGE.md`](FONDATIONS_GRUE_OUVRAGE.md) § 5 et § 6).
@@ -281,4 +291,108 @@ changée dans AutoCAD n'est jamais acceptée sans être revérifiée.
 **Ce qu'il demande** : l'historique des indices dans la note (aujourd'hui, le site ne garde que l'indice courant ;
 `revisions` n'en porte qu'un), et un import qui refuse ce qu'il ne sait pas relier à la note (une poutre, un poste
 inconnus), en le disant.
+
+## 10. Audit du 28/11/2026
+
+Un audit indépendant des formules et des essais du module ; chaque constat revu par un vérificateur adverse (les graves
+par un second). Chaque constat a été rejoué sur le code avant d'être corrigé. La règle du § 1 tient : **aucune cellule du
+classeur n'a changé** — ce qui va contre la sécurité est SIGNALÉ (deux écarts neufs, E17 et E18), pas corrigé. La
+preuve : `tests/test_audit_fondation_grue.py`, une section par constat, l'ancien et le nouveau résultat dans l'intitulé
+de chaque contrôle ; chacun rougit quand on retire sa correction (§ 10.4).
+
+### 10.1 Ce qui a été corrigé, et son effet mesuré
+
+**Non conservatifs** (signalés ; le verdict du classeur ne change pas) :
+
+| Constat | Ce qui a changé | Effet mesuré |
+|---|---|---|
+| FG-04 | Écart **E17** (`ecarts.py`, `lits.py`) : le plan (« basSuivants ») met le second groupe de barres inférieures en 2ᵉ lit, au-dessus du premier à l'espacement libre minimal de l'EN 1992-1-1 § 8.2(2) (source unique `beton.poutre.dispositions.s_min`, granulat de 20 mm, comme le module Taux d'armature) ; le classeur le compte dans le 1ᵉʳ. L'écart refait au centre de gravité des deux lits les états qui dépendent de d : hauteur, armatures, étriers (d − c), zone de τ, et pour la semelle le renfort au pieu (G224 = G172) | Greenwood, poutre support 4Ø20 + 4Ø20 : d 638 → 615,5 mm, Ω néc 2 458 → 2 548 mm² > 2 513 posés : **OK → LIMITE** (et τ zone 3 → au-delà) ; 5Ø20 + 4Ø16 : **LIMITE → PAS OK** (2 375 < 0,95 × 2 516) ; les quatre classeurs n'ont pas de second groupe : aucun effet |
+| FG-06 | Écart **E18** : le « renforcement au droit du pieu » prend P = V max (C94, C119, C209) ; la console qu'il modélise et les suspentes portent la réaction du pieu R max (C43, C62, C119). `classeur._renfort_pieu` rejoué tel quel avec R max ; τ au droit du pieu reste sur V | VAR4 484,9 → 516,5 kN (+6,5 %), Ω étriers 1 455 → 1 550 mm² (posés 1 810) ; VAR8 +1,5 %, BASE +2,1 %, GWW +1,8 % ; aucun des quatre ne change d'état ; VAR4 avec 13Ø12 (1 470 mm²) : **OK → PAS OK** |
+| FGE-02 | Les contrôles de géométrie non respectés entrent dans « À regarder » : verdict de l'écran, conclusion de la note (la phrase à part qui les redisait est retirée : une seule source, `FG._a_regarder`), contrôle avant export (`export.controle`, repris par `ouvrage.controle`) | Greenwood élargi, entraxe 150 < 3 × 53 : statut « ok » ; « À regarder » était vide à l'écran et à l'export, il dit « contrôle de géométrie non respecté : entredistance des pieux ≥ 3 × Ø du pieu ». Le statut ne change pas : choix FG-08 (§ 10.2) |
+| FGE-05 | « Change le verdict » calculé pour **E10** (la fiche refaite a ↔ b : la semelle du côté b et son pieu) et **E8** (les états de flexion refaits avec le maximum exact) | Greenwood a = 40 cm, 70,5 T : pieu OK → LIMITE côté b ; a = 50 cm, 67 T : LIMITE → PAS OK ; a = 75,5 cm, h 89,43, 12Ø20 : armatures OK → LIMITE (M exact +0,18 %). Avant, les deux écarts ne le disaient jamais |
+
+**Majeurs** :
+
+| Constat | Ce qui a changé | Effet mesuré |
+|---|---|---|
+| FG-01, FGE-01 | E16 ne divise plus par le moment du classeur quand il est nul (e = 0, pied au droit du pieu) ; une autre fondation qui ne se calcule pas (ArithmeticError) ne fait plus tomber l'écran (`FG._calculer`), et la note PDF le dit en clair | VAR4 e = 0 et VAR8 e secondaire = 0 : ZeroDivisionError sur toute la note → le calcul aboutit, E16 « classeur 0, redémontré pp·L²/8 » (28,48 et 22,5 kN·m) |
+| FG-02 | La paroi de pieux sécants, chargée et non vérifiée, est dite : la note (`non_couvert`), « À regarder » à l'écran, le contrôle avant export (`non_verifies`) ; « les longueurs de recouvrement » (étude § 9) rejoignent la liste | Greenwood contre une paroi : R_B,max 1 101,4 kN par poutre support, jusque-là seulement en information |
+| FG-03 | Le fichier « rbar.ouvrage » est bloqué quand la zone d'étriers serrés est plus courte que la distance de l'about au pied de la grue, tolérance comprise (§ 5) | Greenwood, zone de 0,30 m pour 0,95 m : « prêt » → bloqué ; 0,95 m et 2,00 m (le défaut) restent prêts |
+
+**Mineurs et cosmétiques** :
+
+| Constat | Ce qui a changé | Effet mesuré |
+|---|---|---|
+| FG-05 | Contrôle du site (hors classeur) « largeur d'un lit de barres inférieures ≤ largeur entre les étriers », pour la poutre support et la semelle (`moteur._nappe`) | 40Ø25 dans 140 cm : 1 975 > 1 296 mm, non respecté (avant : rien) ; Greenwood 8Ø20 : 335 ≤ 1 296 |
+| FG-07 | « Change le verdict » de E1, E9, E16 compare l'état refait à l'état du classeur (plus un seuil) | Greenwood poutre de 40 ou 48 cm, VAR4 2Ø16, VAR4 perfos 1Ø12 : « change » à tort → non ; poutre de 49 cm, VAR4 7Ø10, perfos 1Ø16 : « change », à raison |
+| FGE-03 | VAR4 : hauteur exigée h − 100 mm > 0 (Ω sup divise par d − 50) ; efforts, moments et capacités bornés à 100 000 | h = 10 cm : ZeroDivisionError ; 9 cm : Ω sup −23 708 mm² « OK » → refusés ; P = 1e30 kN : l'écran tombait → refusé |
+| FGE-04 | Les libellés des grands tableaux portent le NOM du cas (« CAS 1 » par défaut : le texte du classeur) ; une charge de cas reçoit la cellule de son rang parmi les cas de son état (`entree.cellule`) ; deux cas ne portent pas le même nom | CAS 1 retiré, CAS 2 renommé « Vent service » : « (CAS 1.b-A/B) » → « (Vent service.b-A/B) » ; un cas hors service passé 3ᵉ : C56 → G48. Le fichier « Cas (.csv) » garde sa colonne « Cas » (le rang) : son libellé, colonne « Colonne », porte désormais le nom |
+| FGE-06 | Une aide « part de V » par schéma | VAR4 : « étriers de cette zone » (faux) → « τ seulement, le pas sur 100 % de V (écart E6) » |
+| FGE-07 | Un verdict « Non conforme » nomme la vérification PAS OK au plus fort taux (le taux le plus fort dit à côté) ; la ligne du pieu (BASE) écrit la sollicitation majorée qui fait l'état (`formules`, clé `majoration`) | Greenwood 66 T : « poutre support · armatures inf. … OK » → « Pieux · pieu le plus chargé … PAS OK » ; « 63,8 ≤ 66,0 T · PAS OK » → « 63,8 × 1,05 = 67,0 ≥ 66,0 T » |
+| FGE-10 | Le refus d'une charge négative dit pourquoi et quoi faire — sans dire que 0 est du côté de la sécurité : avec un pied soulevé, l'effort tranchant entre les pieds augmente (de |P|·b'/L) | « doit être ≥ 0 » → « un pied soulevé … Saisir 0, puis vérifier à part le soulèvement … et l'effort tranchant entre les pieds » |
+| FG-18 | VAR4 : la pièce de la ligne du pieu dans l'unité de la saisie | « 60 T » à côté de « 541,8 ≤ 600,0 kN » → « 600 kN » |
+| FG-19 | Le sommet de M coté sur le dessin est, à égalité entre deux sous-cas miroirs (E13), celui que le classeur retient ; la formule dit son repère | Greenwood : « x = 1,15 m » (formule) et « x = 5,54 m » (dessin) → « x = 1,15 m depuis l'appui A du sous-cas » et 0,96 m sur le dessin (A.a ; son appui A est à −0,20 m) |
+| FGE-11 | Un champ vidé : « Valeur attendue : le champ est vide » | avant « Nombre illisible : «  » » |
+
+Les suites qui décrivaient l'ancien comportement ont suivi, chaque attente changée porte sa raison en commentaire
+(« le harnais suit ») : les ensembles d'écarts des quatre classeurs (+ E18), la comparaison de la ligne du pieu
+(majoration), la tête du verdict et « À regarder », la conclusion de la note (sans la phrase à part) et sa mutation, la
+borne courte des zones serrées du fichier « rbar.ouvrage » (10 cm → 95 cm), l'exemple du contrat RBAR (régénéré : +E18
+dans `controle.ecarts`) et la photo `tests/reference_refonte/fondation_grue.json` (regelée : seul l'écran change —
+l'écart E18, les deux contrôles de lit, « À regarder », la ligne du pieu, le repère de M max, la pièce « 600 kN »).
+
+### 10.2 Choix à trancher par le bureau — non codés
+
+| Constat | Effet mesuré | La décision à prendre |
+|---|---|---|
+| FG-09 | « LIMITE » = insuffisant de 5 % au plus (σs jusqu'à 1,053·σadm ; pas jusqu'à 1,05 × le pas calculé ; M jusqu'à 1,108 × μ·b·d²·σ'b) et part vers RBAR. Greenwood h 68 cm, C35/45 : Ω néc 2 525,6 > 2 513,3 posés (−0,5 %), LIMITE, statut « À vérifier », les deux fichiers prêts. Le même mot dit « conforme, marge de moins de 10 % » pour le pieu | Bloquer l'export sur LIMITE ? Écrire le sens de LIMITE à côté de l'état (« insuffisant de x %, toléré par le classeur ») ? |
+| FG-10, FGE-08 | Le pieu passe des kN aux T par /10 (C222 = C121/10). Greenwood : 63,82 T, ou 65,06 t avec 9,81 (+1,9 %) ; BASE à 64 T de capacité : LIMITE avec /10, PAS OK avec /9,81 | En quelle unité l'étude de sol donne-t-elle la capacité ? Au minimum, écrire « 1 T = 10 kN » dans l'aide de la capacité et dans la note |
+| FG-11 | Bras de levier des étriers : hauteur de l'étrier ou d − c, plus grands que 0,9·d (pris pour Ω dans la même fiche) de 4 à 6 %. BASE, étriers du centre : 753,2 mm (z = 648) contre 719,7 (z = 0,9 × 688) ; le pas choisi 750 passe de OK à LIMITE, le taux de 99,6 à 104,2 %. E7 n'est « conservatif » que par rapport à la hauteur de l'étrier | Un écart de référence « z = 0,9·d » ? Harmoniser (étude § 11, Q3) vers 0,9·d plutôt que vers la hauteur de l'étrier ? |
+| FG-12 | μ de la table du bureau établi à σs = 300 (0,1708) quand σadm = 333,33 (0,1616) : h calc ×1,028 (Greenwood 388,7 → 399,7 mm) ; à l'équilibre, le béton à 1,047·σ'b et 2,9 % d'acier en plus | Garder la table du bureau, ou établir μ à σadm ? |
+| FG-08 | Un contrôle de géométrie non respecté laisse le statut « Conforme » (la garde du PDF, la pastille, le fichier RBAR). Greenwood élargi, entraxe 150 < 159 : « ok » à 86,5 % ; avec la règle proposée, « À vérifier ». Aucun des quatre classeurs ne change de statut | Un contrôle non respecté fait-il passer à « À vérifier » (comme saf/fondation_grue : « ce que le module ne peut pas conclure la rend À vérifier ») ? |
+| FG-14 | La flexion horizontale de la poutre support prend H/4 par pied, sans la part du moment de torsion que le bloc « effort horizontal » compte. Greenwood : M hor éq 2,23 → 5,11 kN·m, M max éq 470,5 → 473,4, Ω 2 458 → 2 473 mm² (posés 2 513) | Étendre la formule du classeur ? Un écart chiffré ? |
+| FG-15 | Les règles constructives de l'EC2 manquent (de mémoire : s ≤ 0,75·d, As,min, ρw,min). Greenwood, pas central 550 : le contrôle du classeur passe (≤ 608) quand 0,75·d = 478,5 ; BASE, étriers du centre : ρw 0,000503 < 0,000876 | Une information hors classeur, comme le contrôle de lit (FG-05) ? |
+| FGE-12 | Le taux d'une ligne est arrondi à l'unité à l'écran (98 %), à une décimale dans l'en-tête et la note (97,8 %) — la convention commune du site | Aligner, ou écrire la convention dans la note ? (tous les modules) |
+| FG-04 (la règle) | E17 signale ; le choix reste : le second groupe est-il dans le même lit (alors l'export le fusionne quand le Ø est le même), ou en 2ᵉ lit (alors la note calcule d au centre de gravité) ? Un E17 qui fait passer un état à PAS OK doit-il bloquer l'export, comme un PAS OK du classeur ? (même question pour E10, E18) | Étude § 11, Q7 et Q8 |
+
+### 10.3 Incertains et écartés
+
+- FG-13 — à confirmer : la part de V de 10 % de la variante 8 pieux, sous le β ≥ 0,25 de l'EC2 6.2.2(6) (le second
+  vérificateur l'écarte : la règle vise une charge proche d'un appui) — c'est une saisie du classeur (G79).
+- FGE-09 — à confirmer : BASE, l'armature supérieure au droit du pieu reste « A VERIFIER » (état du classeur, G245),
+  même à 191 % ; harmoniser avec VAR4 et VAR8 (PAS OK et la remarque) ?
+- FG-16 — à confirmer : d = h − 50 fixe dans les variantes, quel que soit le Ø — convention écrite (étude § 5).
+- FG-17 — écarté : « << » est la coquille de la cellule G142, reproduite exprès (docs/site/SUITE_DU_CHANTIER.md) ;
+  « > Zone 3 » n'est atteint par aucune référence.
+
+### 10.4 La preuve : chaque correction retirée fait rougir son contrôle
+
+Essai du 28/11/2026 : pour chaque constat, la correction est retirée du fichier (puis remise), et
+`tests/test_audit_fondation_grue.py` est rejoué. Le témoin (rien retiré) : aucun rouge. Les 29 retraits : chacun fait
+rougir le contrôle de son constat.
+
+| Constat | Ce qui est retiré | Rouge |
+|---|---|---|
+| FG-04 | E17 jamais émis | FG-04 |
+| FG-06 | E18 jamais émis | FG-06 |
+| FGE-02 | les contrôles hors de « À regarder » (écran et note) ; hors du contrôle avant export | FGE-02, FGE-02 |
+| FGE-05 | « change le verdict » de E10 ; de E8 | FGE-05, FGE-05 |
+| FG-01, FGE-01 | E16 divise par le moment nul ; l'écran, puis la note, ne rattrapent plus ArithmeticError | FG-01 et FGE-01 ; FGE-01 ; FGE-01 |
+| FG-02 | la paroi ; les longueurs de recouvrement | FG-02, FG-02 |
+| FG-03 | la zone serrée minimale | FG-03 |
+| FG-05 | le contrôle de lit | FG-05 |
+| FG-07 | un seuil au lieu des états, pour E9 ; E16 ; E1 | FG-07 × 3 |
+| FGE-03 | la garde d'avant (h − 75) ; la borne des efforts | FGE-03, FGE-03 |
+| FGE-04 | le libellé par la position ; deux cas du même nom ; la cellule par la position | FGE-04 × 3 |
+| FGE-06 | l'aide d'avant, une pour les trois schémas | FGE-06 |
+| FGE-07 | la tête du verdict toujours au plus fort taux ; la majoration du pieu | FGE-07, FGE-07 |
+| FGE-10 | le refus d'avant (« doit être ≥ 0 ») | FGE-10 |
+| FG-18 | la pièce en T | FG-18 |
+| FG-19 | le sommet coté au hasard du bruit ; le repère de la formule | FG-19, FG-19 |
+| FGE-11 | le message d'avant | FGE-11 |
+
+Ce qui n'a pas été fait, et pourquoi : la colonne « Nom du cas » du fichier « Cas (.csv) » (FGE-04 : le libellé de la
+colonne « Colonne » porte désormais le nom ; ajouter une colonne change le format du fichier) ; un minimum pour la
+largeur du châssis (FGE-03 relève 12,5 cm accepté : la valeur à exiger est un choix) ; le moteur embarqué du site
+(`site/web/moteur/moteur.zip`) est à reconstruire, avec le nouveau fichier `beton/fondation_grue/lits.py`.
 

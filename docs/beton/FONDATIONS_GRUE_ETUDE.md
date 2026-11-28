@@ -184,6 +184,8 @@ du résultat concerné, avec la valeur redémontrée. Rien n'est corrigé d'offi
 | E13 | BASE/GWW libellés des cas | le cas « gouvernant » affiché dépend du dernier bit quand deux cas miroirs donnent la même valeur (M max « CAS 1.b-A/B » = « CAS 1.a-B/A ») | aucun | présentation |
 | E14 | tous, cellules d'état | « OK » exige une inégalité stricte alors que le signe affiché est « ≤ » | à l'égalité exacte seulement | présentation |
 | E15 | BASE `G152` | pas choisi en partie centrale 750 mm > hauteur de l'étrier 658 mm : le « Check » `G158` est un texte, pas un état | l'exemple BASE est hors de sa propre règle | à signaler |
+| **E17** (audit du 28/11/2026) | BASE/GWW `G126`, `G172` | d = h − c − Ø étrier − max(Ø₁ ; Ø₂)/2 compte les deux groupes de barres inférieures dans UN lit ; le plan (fichiers pour RBAR, « basSuivants ») met le second en 2ᵉ lit | Greenwood 4Ø20 + 4Ø20 : d 638 → 615,5 mm au centre de gravité des lits, Ω néc 2 458 → 2 548 mm² (2 513 posés) : OK → LIMITE ; 5Ø20 + 4Ø16 : LIMITE → PAS OK | **non conservatif** (quand un second groupe est saisi) |
+| **E18** (audit du 28/11/2026) | VAR4 `C94`, VAR8 `C119`, BASE/GWW `C209` (et `C114`, `C139`, `C233`) | le renforcement au droit du pieu (console p1 = P/b, p2 = P/D ; suspentes Ω = P/σ) prend P = V max, alors que la poutre transmet au pieu sa réaction R max (`C43`, `C62`, `C119`) — même origine que E3 | VAR4 : 484,9 au lieu de 516,5 kN (−6,1 %), Ω étriers 1 455 au lieu de 1 550 mm² (1 810 posés) ; VAR8 −1,5 %, BASE −2,1 %, GWW −1,7 % | **non conservatif** |
 | **E16** | VAR4 `G37` (et VAR8 `G39`, même formule) | « M max (inf.) » = RA·e − pp·e²/2 est le moment SOUS LA CHARGE. Quand l'effort tranchant ne change pas de signe sous la charge (RA > P + pp·e), le maximum est plus loin dans la travée. Trouvé par la statique indépendante. | VAR4 : 72,6 kN·m au lieu de 76,3 (+5,2 %), Ω inf 538 au lieu de 566 mm² (5Ø16 = 1 005 tient). VAR8 : aucun effet (l'effort tranchant change de signe sous la charge). | **non conservatif** |
 
 Différences de **convention** (pas des erreurs, à garder par configuration) : d = h − 50 ou d = h − enrobage − Ø − Ø/2 ;
@@ -363,3 +365,18 @@ Chaque ligne de ces tableaux devient une ligne du test de fidélité (classeur, 
 5. **RBAR** : accord pour l'export « modèles + tableau + DXF » maintenant, et la commande d'import complète dans
    RBAR comme lot suivant de ce plugin ?
 6. Les deux « méthodes du bureau » (Poutres du site et classeurs grue) doivent-elles converger (§ 7) ?
+
+Ajoutées par l'audit du 28/11/2026 (le détail chiffré : `FONDATIONS_GRUE.md` § 10.2) :
+
+7. **E17** : le second groupe de barres inférieures est-il dans le même lit que le premier (la note), ou en 2ᵉ lit
+   (le plan) ? Selon la réponse : l'export fusionne les deux groupes de même Ø dans un lit, ou la note calcule d au
+   centre de gravité des lits. Avec Q13 de `FONDATIONS_GRUE_OUVRAGE.md` § 5, les deux réduisent le d dessiné et se
+   cumulent.
+8. **E18 (et Q2)** : le renfort au droit du pieu se calcule-t-il sur la réaction du pieu R max ? Un écart (E10, E17,
+   E18) qui fait passer un état à « PAS OK » doit-il bloquer l'export, comme un PAS OK du classeur ?
+9. **Statut** : un contrôle de géométrie non respecté fait-il passer la fondation à « À vérifier » (FG-08) ? Faut-il
+   bloquer l'export sur « LIMITE » (FG-09), qui veut dire « insuffisant de moins de 5 % » sur une section et « conforme,
+   à moins de 10 % » sur un pieu ?
+10. **Unités et constantes** : la capacité d'un pieu est-elle en T de 10 kN (FG-10) ? μ de la table établi à σs = 300
+    quand σadm = 333,33 (FG-12) ? Bras des étriers 0,9·d (FG-11), flexion horizontale avec la part de torsion (FG-14),
+    règles constructives de l'EC2 en information (FG-15) ?

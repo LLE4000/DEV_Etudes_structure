@@ -161,7 +161,9 @@ def efforts(r: Dict, b: Dict) -> str:
 
 
 def cellule_de(f: Dict, chemin: str) -> str:
-    return EN.SAISIES[f["type"]].get(chemin, "")
+    """La cellule du classeur d'une saisie (``entree.cellule`` : une charge de cas va dans la case de son rang parmi
+    les cas de son état — audit FGE-04)."""
+    return EN.cellule(f, chemin)
 
 
 def nom_formule(nom: str) -> str:
@@ -650,7 +652,9 @@ class Note:
         S = self.S
         self.titre(d, fr, "CE QUE CETTE NOTE NE COUVRE PAS")
         fr.down(1)
-        self.rp(d, fr, "Les classeurs — donc cette note — ne calculent pas : " + " ; ".join(MO.NON_COUVERT) + ".", size=self.s_txt * 0.96, col=S.mut)
+        # (la liste de la fondation : la commune, et la paroi de pieux sécants quand il y en a une — audit FG-02)
+        self.rp(d, fr, "Les classeurs — donc cette note — ne calculent pas : " + " ; ".join(self.C.res["non_couvert"]) + ".",
+                size=self.s_txt * 0.96, col=S.mut)
         fr.down(2)
 
     def texte_conclusion(self) -> str:
@@ -665,9 +669,8 @@ class Note:
             txt += "À regarder : " + " ; ".join(regard) + ". "
         else:
             txt += "Toutes les vérifications du classeur sont « OK ». "
-        ko = [c["texte"] for c in r["controles"] if not c["ok"]]
-        if ko:
-            txt += ("Contrôles de géométrie non respectés : " if len(ko) > 1 else "Contrôle de géométrie non respecté : ") + " ; ".join(ko) + ". "
+        # (les contrôles de géométrie non respectés sont dans « À regarder », comme au verdict de l'écran — une seule
+        #  source, ``FG._a_regarder`` ; la phrase à part qui les redisait ici est retirée : audit FGE-02)
         if r["ecarts"]:
             n, s = len(r["ecarts"]), "s" if len(r["ecarts"]) > 1 else ""
             txt += f"{n} écart{s} relevé{s} dans le classeur ({codes_ecarts(r['ecarts'])}) : signalé{s}, non corrigé{s}. "
@@ -1098,7 +1101,7 @@ def generer_note(etat_ou_fondations, infos: Optional[Dict] = None, chemin: Optio
             calc = Calcul(f)
             calc.gouvernant()
             calcs.append(calc)
-        except (ValueError, KeyError, TypeError) as err:
+        except (ValueError, KeyError, TypeError, ArithmeticError) as err:   # (ArithmeticError : audit FG-01)
             nom = (f.get("nom") if isinstance(f, dict) else None) or f"n° {i + 1}"
             raise ValueError(f"La note n'est pas préparée : fondation « {nom} », {err}") from err
     dispositions = [mise_en_page(calc, doc_meta) for calc in calcs]
