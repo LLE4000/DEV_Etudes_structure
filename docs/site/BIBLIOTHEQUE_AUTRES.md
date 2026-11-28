@@ -297,3 +297,29 @@ cases, et le résidu de l'équation confirme le calcul.
 méthodes et les limites de poutre : les combinaisons de bords hors des tableaux cités (par exemple trois bords
 encastrés et un appuyé à un rapport a/b quelconque, ou un bord libre entre deux appuis avec le bord opposé encastré).
 
+### 8.7 Audit du 28/11/2026 (lot « petits béton A » ; index et choix : `docs/site/BIBLIOTHEQUES.md` § 7)
+
+Figé par `tests/test_audit_petits_beton_a.py` (chaque correction retirée rougit).
+
+- **PBA-01 — un polygone qui se recoupe.** La formule de Green compte les boucles de sens opposés avec des signes
+  contraires, alors que le dessin (remplissage pair-impair) montre une autre matière : le polygone
+  (16,−68)(−14,−21)(45,99)(90,9)(−11,−46) affichait « A = 63,95 cm² » sans message pour 67,48 cm² dessinés (−5,2 %), et
+  le polygone par défaut dont on monte le sommet 2 à z = 100 faisait planter l'écran (« ValueError : math domain
+  error », I_y < 0). `sections.polygone` refuse désormais un contour dont deux côtés NON voisins se coupent ou se
+  touchent (« le polygone se recoupe (côtés i et j) : réordonner les sommets ») : l'élément est écarté et la bande le
+  dit. Le contrôle vit dans `polygone` et pas dans `element`, car `couper_demi_plan` relie volontairement les morceaux
+  d'un contour coupé par des allers-retours d'aire nulle (le Demi-HEA reste juste). Deux sommets consécutifs confondus
+  ne sont pas une coupe. Et `caracteristiques` refuse une inertie nulle ou négative (« un évidement sort de la matière
+  ou un contour se recoupe ») au lieu de planter : un plat 100 × 10 avec un évidement 10 × 10 posé à z = 1 000 donne
+  « Section refusée ». Gardes : 400 polygones étoilés tirés au hasard acceptés, les six exemples inchangés, les sommets
+  ajoutés par le bouton « Sommet » acceptés ; sur 1 500 polygones aléatoires, ceux qui passent ont une aire de Green
+  égale à l'aire pair-impair (à 0,04 % près, le pas du balayage).
+- **PBA-02 — la flèche d'une console.** Le rapport est calculé sur 2 × la portée (la convention des limites de flèche,
+  celle du module Acier) mais s'écrivait « L/… » sous le champ « Portée L » : une console L = 2 m, f = 12,70 mm, lisait
+  « L/315 » alors que L/f vaut 157. Il s'écrit maintenant « 2L/315 » (ligne des résultats et bande), et l'avertissement
+  « Flèche supérieure à 2L/100 » (il se déclenche à f > L/50). Le calcul ne change pas ; garder 2L ou passer à L est un
+  choix du bureau. *Même libellé, hors de ce lot* : `api_web/profil_resultat.py` (« L/x » d'une console) et
+  `api_web/note_profil.py`.
+- **PBA-07 — les champs entiers** (nombre de charges `n`, de sommets `pn`, d'éléments) : l'arrondi se dit
+  (« arrondi à 2 : un nombre entier est attendu ») et la moitié va vers le haut (1,5 → 2, 2,5 → 3).
+

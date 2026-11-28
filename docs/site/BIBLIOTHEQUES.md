@@ -394,3 +394,70 @@ calcul reçoivent le bouton à mesure qu'ils passent sur l'établi de référenc
    jusqu'au retrait ; aucune note n'est convertie.
 4. **α_cc** (0,85 ou 1,0 pour f_cd) et **γ_s du bureau** (1,5, à côté du 1,15 de l'EC2) : la bibliothèque montre les
    deux lectures, nommées ; le calcul des modules ne change pas.
+
+## 7. Audit du 28/11/2026 (lot « petits béton A »)
+
+Un audit indépendant, revu par un vérificateur adverse, a relevé onze constats dans Taux d'armature, Tableau des
+armatures, Données béton et les Bibliothèques Béton armé et Autres. Chaque correction est figée par
+`tests/test_audit_petits_beton_a.py` (43 contrôles, une section par identifiant, l'ancien et le nouveau résultat dans
+l'intitulé) ; chacune a été retirée une à une sur le fichier et rend des contrôles rouges (13 essais, 13 rouges).
+
+### 7.1 Ce qui a été corrigé
+
+| Id | Où | Avant → après (cas chiffré) | Détail |
+|---|---|---|---|
+| PBA-01 | `rdm/sections.py` | polygone croisé (16,−68)(−14,−21)(45,99)(90,9)(−11,−46) : « A = 63,95 cm² » sans message (la matière dessinée vaut 67,48 cm²) → refusé « le polygone se recoupe (côtés 1 et 4) » ; sommet 2 du polygone par défaut monté à z = 100 : « ValueError : math domain error » → l'élément écarté, dit | `BIBLIOTHEQUE_AUTRES.md` § 8.7 |
+| PBA-02 | `api_web/biblio_poutres.py` | console L = 2 m, f = 12,70 mm : « L/315 » (L/f vaut 157) → « 2L/315 » ; l'avertissement « L/100 » d'une console → « 2L/100 » | `BIBLIOTHEQUE_AUTRES.md` § 8.7 |
+| PBA-05 | `beton/armatures/moteur.py` | nappe Ø12 à 16,7 cm libre : nommée « 16,7 » comme la colonne 100/6, le sélecteur retenait la colonne (678,58 au lieu de 677,23 mm²/m) → « 16,70 », l'espacement libre gardé | `docs/beton/ARMATURES_MOTEUR.md` § 9 |
+| PBA-06 | `api_web/biblio_beton.py` (Ancrages) | extrait l_0 Ø20 C25/30, autres conditions, ρ1 = 50 % : titre sans ρ1, « Contrôle : NIT 260 … bonnes conditions » imprimé dessous, source EN deux fois → titre « …, ρ_1 50 % (α_6 = 1,41), … », la ligne de contrôle seulement pour B500 en bonnes conditions (l_bd, ou l_0 à ρ1 > 50 % : α6 = 1,5, le tableau 25 de la NIT), la source une fois | ci-dessous |
+| PBA-07 | `api_web/biblio_beton.Lecture` | Sections n = « 2,5 » : 2Ø12 sans message (arrondi bancaire de Python) → 3, « arrondi à 3 : un nombre entier est attendu » ; « 2,6 » → 3 et le message | ci-dessous |
+| PBA-08 | `api_web/commun.lire_nombre`, `Lecture.nombre` et `.choix`, `beton/bibliotheque/ancrages._nombre` | « 1_0 » lu 10 (les tirets bas de `float()`) → illisible, refusé ; Taux d'armature b = « 1_0 » : 10 cm → « Saisie refusée », l'état intact | `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 8 |
+| PBA-11 | `api_web/routeur.consulter` | rubrique `["a"]` : « TypeError : unhashable type: 'list' » → la rubrique par défaut, « rubrique … inconnue » ; bibliothèque `["beton"]` → « bibliothèque inconnue » | ci-dessous |
+
+**PBA-06.** La NIT 260 (tableaux 24 et 25) ne contrôle que B500 en bonnes conditions d'adhérence, et son l_0 est celui
+de plus de 50 % de barres recouvertes (α6 = 1,5). Sous un autre tableau, la ligne « Contrôle : » laissait croire à un
+recoupement qui n'existe pas ; elle quitte alors la liste des sources (écran, « Pourquoi ? », fiche, note). Le titre de
+l'extrait dit ρ1 et α6 parce que ses cases en dépendent (C25/30 Ø20 : 1 153,1 × 1,414 = 1 630,8 → 1 640 mm, et non
+1 730 avec α6 = 1,5). L'extrait ne porte plus sa propre source : la liste des sources l'imprime une fois. *Même motif,
+non corrigé (hors constat)* : la rubrique Bétons passe aussi `EC.SOURCE_BETON` à l'extrait et à la liste des sources.
+
+**PBA-07.** Un champ entier (nombre de barres, de charges, de sommets) arrondit au plus proche, la moitié vers le haut,
+et le message le dit — comme le Tableau des armatures qui, lui, refuse un nombre non entier. Effet : n = 2,5 donne
+désormais 3 barres (2 avant) ; aucun autre arrondi ne change.
+
+**PBA-11.** La garde est au routeur (un seul lieu, les trois bibliothèques) : une rubrique qui n'est pas un texte est lue
+comme un nom inconnu ; une bibliothèque qui n'est pas un texte est refusée avec le message ordinaire.
+
+### 7.2 Audit du 28/11/2026 — choix à trancher par le bureau
+
+Ces constats ne sont PAS codés : ils demandent une valeur nationale ou une méthode du bureau.
+
+**PBA-03 — α_cc par défaut de la rubrique Bétons (1,0) contre 0,85 « de l'annexe belge » ailleurs.** Mesuré : la
+rubrique s'ouvre sur α_cc = 1,0 (`ALPHAS_CC`, `EC.ALPHA_CC_RECOMMANDE`), C30/37 → f_cd = 20,0 MPa, et c'est cette fiche
+que « Inclure dans la note » copie ; avec 0,85 : 17,0 MPa (rapport 1,176 sur toutes les classes : C20/25 13,33 / 11,33 ;
+C40/50 26,67 / 22,67 ; C50/60 33,33 / 28,33 MPa). Dans la même bibliothèque, `beton/bibliotheque/feu.py`
+(`ALPHA_CC = 0.85`) l'appelle « α_cc de l'annexe belge », alors que `beton/donnees/ec2.py` écrit « ANB à confirmer » :
+deux statuts pour un même paramètre national (R2). Aucun module de calcul ne lit ce f_cd (la poutre prend sa propre
+méthode ; le plancher et le pied de poteau ont chacun leur défaut, 1,0 et 0,85 — hors de ce lot). **À décider** : relire
+la valeur de la NBN EN 1992-1-1 ANB §3.1.6(1)P ; si elle est 0,85, une constante nommée unique dans `ec2.py`, lue par
+`feu.py` et par la rubrique, ouverte sur cette valeur (1,0 nommé « recommandé EN, hors ANB ») — la fiche par défaut
+passe alors de 20,0 à 17,0 MPa ; si elle est 1,0, retirer « de l'annexe belge » de `feu.py` et revoir la formule (5.7).
+
+**PBA-04 — f_ctk,0,05 des ancrages : la relation 0,7·f_ctm plutôt que la valeur imprimée du tableau 3.1.** Mesuré sur
+les 154 cases des tableaux 24 et 25 de la NIT 260 (transcrits dans `tests/test_bibliotheque_moteur.py`) : 23 cases plus
+courtes que la NIT (10 en C20/25, 13 en C30/37), de 10 à 50 mm, 91 plus longues, 40 égales ; pire cas C30/37 Ø50
+l_0 = 3 270 mm pour 3 320 (−1,5 %) ; C30/37 Ø32 l_0 = 1 720 pour 1 740 ; C20/25 Ø32 l_bd = 1 500 pour 1 510. Le choix
+est écrit (§ 4, en-tête de `ancrages.py`) et dans la tolérance du test. L'option « min(0,7·f_ctm ; valeur imprimée) »
+supprime toute case plus courte mais allonge jusqu'à 130 mm et fait sortir 17 cases (C20/25, C35/45) de la tolérance
+actuelle (mesure du vérificateur, non rejouée ici). Elle passerait aussi aux barres de couture des prédalles
+(`beton/predalle/joint.longueur`). **À décider** : garder la relation (et l'écrire dans « Pourquoi ? » avec l'écart à la
+NIT, figé par un test qui compte les cases plus courtes), ou prendre le minimum et revoir la tolérance du test NIT.
+
+**PBA-09 — Taux d'armature ← Poutres BA : renforts arrêtés au ras des sections.** Choix de la conversion, écrit
+dans `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 8 avec son effet mesuré.
+
+### 7.3 Incertains et écartés
+
+- Incertains : aucun.
+- PBA-10 (espace ordinaire comme séparateur des milliers dans `section_txt`) : écarté — la ligne porte déjà l'espace
+  fine insécable U+202F (octets 342 200 257), comme le reste de l'écran.

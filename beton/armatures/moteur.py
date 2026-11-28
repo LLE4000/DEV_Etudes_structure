@@ -91,10 +91,15 @@ def _libelle_e(e: float) -> str:
 
 def libelle_espacement(e: float) -> str:
     """Un espacement à écrire (cm) : celui d'une colonne du tableau comme son en-tête (« 16,7 » pour 100/6), un autre
-    au centième près (« 16,75 », « 8,33 ») — une décimale le déformerait (16,75 s'écrirait 16,8)."""
+    au centième près (« 16,75 », « 8,33 ») — une décimale le déformerait (16,75 s'écrirait 16,8). Un espacement libre
+    dont l'écriture courte serait celle d'une colonne garde ses deux décimales (« 16,70 » ≠ « 16,7 », la colonne
+    100/6 ; audit du 28/11/2026, PBA-05) : deux dispositions différentes ne portent jamais le même nom, et le
+    sélecteur, qui retrouve la disposition par son nom, ne remplace plus l'espacement libre par la colonne."""
     if any(e == x["e"] for x in ESPACEMENTS):
         return _libelle_e(e)
     s = f"{e:.2f}".rstrip("0").rstrip(".")
+    if any(s.replace(".", ",") == x["libelle"] for x in ESPACEMENTS):
+        s = f"{e:.2f}"
     return s.replace(".", ",")
 
 

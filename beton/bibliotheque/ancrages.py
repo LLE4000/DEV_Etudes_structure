@@ -74,6 +74,8 @@ def fck_de(classe: str) -> float:
 def _nombre(x, nom, mini=None, maxi=None) -> float:
     if isinstance(x, bool):
         raise ValueError(f"{nom} : un nombre est attendu")
+    if not isinstance(x, (int, float)) and "_" in str(x):     # « 1_6 » n'est pas 16 (audit du 28/11/2026, PBA-08)
+        raise ValueError(f"{nom} : nombre illisible « {x} »")
     try:
         v = float(str(x).replace(",", ".")) if not isinstance(x, (int, float)) else float(x)
     except ValueError:
