@@ -118,6 +118,10 @@ streamlit). Il est expédié avec le moteur du site (le paquet de `construire.py
   `defaut_plancher`), jamais recopiées. La fiche générique « à renseigner » reste en tête du menu. Un **ancien fichier**
   ou une ancienne note à qui il manque une clé du hourdis est complété des valeurs **neutres** (`etat.cas_neutre`),
   jamais de celles du SP 200 : il n'hérite ni des 50 mm de couche ni du C30/37 qu'il n'a pas demandés.
+- **Nature des valeurs** (audit du 28/11/2026, F11) : le catalogue Ergon publie des valeurs de CALCUL (nature Rd) ; si
+  la nature « service » est choisie sur un de ses types, le résultat le dit en rouge (« Nature des valeurs ») — les
+  coefficients γ ne sont plus appliqués (SP 200-4X, étançon de 10 kN : 133 % → 93 %). Un type dont une valeur est
+  modifiée garde son nom et sa source : à trancher par le bureau (PL-E11, `docs/plancher/CHARGES_PLANCHER.md` § 11.2).
 - **Par mètre de largeur** : la fenêtre de calcul d'un élément donne aussi m_Ed = M_Ed / b, m_Rd = M_Rd / b, v_Ed et
   v_Rd (b = largeur de l'élément, 1,2 m) — une projection d'affichage, les taux ne changent pas.
 - L'onglet Méthode (Streamlit) et la vue Méthode du site listent le catalogue (une ligne : profils, variantes, bornes de

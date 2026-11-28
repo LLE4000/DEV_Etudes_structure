@@ -213,12 +213,12 @@ def vue_balayage(b: Dict, x_actuel: float, L: float, legende: str, plan_svg: str
             f'<p class="chp-leg">{C.esc(legende)}</p><div class="chp-bal-p">{plan_svg}</div></div>')
 
 
-_DECIMALE = re.compile(r"(= ?-?\d+)\.(\d+)")
 
 
 def _fr_txt(s) -> str:
-    """Un texte du moteur à la française : « y = 3.74 m » → « y = 3,74 m » (les références « E1.P2 » restent)."""
-    return re.sub(r"(\d)%", "\\1\u00a0%", _DECIMALE.sub(r"\1,\2", str(s)))
+    """Un texte du moteur à la française : « y = 3.74 m » → « y = 3,74 m » (les références « E1.P2 » restent) —
+    ``methode.a_la_francaise``, la même que la note PDF."""
+    return MET.a_la_francaise(s)
 
 
 FAMILLES_TXT = {"flexion": "Flexion", "tranchant": "Tranchant", "local": "Local", "plateau": "Plateau", "filiere": "Filière",
@@ -242,19 +242,21 @@ def _val(x) -> str:
     return C.esc(x)
 
 
-def vue_detail(res: Dict, typ: str) -> str:
+def vue_detail(res: Dict, typ: str, nature: str = "service") -> str:
     """Le détail des vérifications (l'expander « Détail des vérifications par élément » de l'écran d'origine) : un
     tableau par élément (moment, tranchant, ce qui gouverne), puis chaque autre vérification avec sa méthode."""
     out = '<div class="chp-vue chp-doc chp-large">'
     if res.get("elements"):
         u = ("kN·m", "kN") if typ == "hourdis" else ("kN·m/m", "kN/m")
+        # les noms de ce qui est comparé (audit du 28/11/2026, F12 : « M | M_adm » même pour un hourdis jugé M_Ed ≤ M_Rd)
+        lm, lmr, lv, lvr = (x.replace("_", "<sub>", 1) + "</sub>" if "_" in x else x for x in MET.libelles_efforts(typ, nature))
         lignes = "".join(
             f'<tr><td class="nm">{C.esc(e["nom"])}</td><td class="n">{C.fr(e["M_max"], 1)}</td><td class="n">{C.fr(e["M_adm"], 1)}</td>'
             f'<td class="n">{_puce(e["taux_M"])}</td><td class="n">{C.fr(e["V_max"], 1)}</td><td class="n">{C.fr(e["V_adm"], 1)}</td>'
             f'<td class="n">{_puce(e["taux_V"])}</td><td>{C.esc(e["gouverne"])}</td></tr>' for e in res["elements"])
         out += (f'<h4>Par {"élément" if typ == "hourdis" else "bande de 1 m"}</h4><table class="vtab chp-tab"><thead><tr><th>Élément</th>'
-                f'<th class="n">M ({u[0]})</th><th class="n">M<sub>adm</sub></th><th class="n">η<sub>M</sub></th><th class="n">V ({u[1]})</th>'
-                f'<th class="n">V<sub>adm</sub></th><th class="n">η<sub>V</sub></th><th>gouverne</th></tr></thead><tbody>{lignes}</tbody></table>')
+                f'<th class="n">{lm} ({u[0]})</th><th class="n">{lmr}</th><th class="n">η<sub>M</sub></th><th class="n">{lv} ({u[1]})</th>'
+                f'<th class="n">{lvr}</th><th class="n">η<sub>V</sub></th><th>gouverne</th></tr></thead><tbody>{lignes}</tbody></table>')
     autres = [v for v in res.get("verifications", []) if not (v["famille"] in ("flexion", "tranchant") and res.get("elements") and typ == "hourdis")]
     ordre = list(dict.fromkeys(["flexion", "tranchant", "fissuration", "local", "plateau", "filiere", "joint", "hypothese"] + [v["famille"] for v in autres]))
     for fam in ordre:

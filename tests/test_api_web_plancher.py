@@ -166,7 +166,7 @@ chk("les saisies à la française se lisent (6,5 ; 1 250,5), « vide » ou 0 = n
     and c["plancher"]["hourdis"]["p_loc_adm"] is None and c["params"]["k_flexion_heft240"] == 0.5 and c["plancher"]["sens"] == 2
     and c["plancher"]["type"] == "predalle" and c["plancher"]["predalle"]["portee_etayee"] == 2.4)
 for chemin, v, mot in [(["plancher", "L"], "0,3", "au moins 0,5"), (["plancher", "hourdis", "n_elements"], "0", "au moins 1"),
-                       (["plancher", "hourdis", "b_element"], "0", "strictement positif"), (["params", "gamma_G"], "-1", "strictement positif"),
+                       (["plancher", "hourdis", "b_element"], "0", "strictement positif"), (["params", "gamma_G"], "-1", "au moins 1"),
                        (["params", "part_tranchant_element"], "1,5", "au plus 1"), (["plancher", "type"], "bois", "Choix inconnu"),
                        (["plancher", "dalle", "fck_t"], "4", "sous la plus petite classe"), (["plancher", "hourdis", "type_cat"], "inconnu", "inconnu"),
                        (["plancher", "hourdis", "parts_annexe_C"], "0:0,5", "sans « : »"), (["plancher", "hourdis", "parts_annexe_C"], "0:-1", "positifs"),
@@ -427,24 +427,30 @@ def tranchant_p3(etat_h, parts, ptr):
 e_p3, somme = tranchant_p3("poses", "0:0.5 ; 1:0.25", "0,7")
 _, somme_ok = tranchant_p3("clavetes", "0:0.5 ; 1:0.25", "0,7")
 r = W.resultat(e_p3)
-chk("DÉFAUT NON CONSERVATIF du moteur (le même dans Streamlit) : part du tranchant 0,7 sans répartition active → 30 % de la "
-    "charge ne sont portés par aucun élément (Σ réactions = 70 kN pour 100 kN) ; répartition active : 100 kN",
-    abs(somme - 70.0) < 1e-6 and abs(somme_ok - 100.0) < 1e-6, (somme, somme_ok))
-chk("… le site le DIT en rouge, SOUS LE VERDICT (avant les lignes du résultat), et dans la fenêtre de l'élément",
-    "Tranchant sous-estimé (P-3)" in r["resultat"] and 'msg grave"><b>Tranchant sous-estimé' in r["resultat"] and "NON CONSERVATIF" in r["volets"]
-    and r["resultat"].index("Tranchant sous-estimé") < r["resultat"].index('<div class="els">'))
-e2 = copy.deepcopy(e_p3)
-W._faire(e2, (["params", "part_tranchant_element"], "1"))
-e3 = copy.deepcopy(e_p3)
-W._faire(e3, (["plancher", "hourdis", "etat"], "clavetes"))
-chk("… et se tait quand le moteur porte bien toute la charge (part 1, ou répartition active)",
-    "Tranchant sous-estimé" not in W.resultat(e2)["resultat"] and "Tranchant sous-estimé" not in W.resultat(e3)["resultat"])
+# le harnais SUIT (audit du 28/11/2026, F4 et PL-E03) : le défaut P-3 est CORRIGÉ dans le moteur — sans voisin qui reçoive
+# une part, la réaction reste entière sur l'élément chargé (Σ = 100 kN, et non plus 70) ; l'alerte rouge qui le disait
+# n'a plus d'objet, la fenêtre de l'élément dit la part réellement appliquée (tests/test_audit_plancher.py § F4)
+chk("P-3 corrigé (audit du 28/11/2026) : part du tranchant 0,7 sans répartition active → la réaction reste entière, Σ réactions "
+    "= 100 kN (le moteur en perdait 30) ; répartition active : 100 kN aussi",
+    abs(somme - 100.0) < 1e-6 and abs(somme_ok - 100.0) < 1e-6, (somme, somme_ok))
+chk("… plus d'alerte « tranchant sous-estimé » ; la fenêtre de l'élément dit que la réaction reste entière, faute de voisin",
+    "Tranchant sous-estimé" not in r["resultat"] and "NON CONSERVATIF" not in r["volets"] and "reste entière" in r["volets"])
 chk("les parts s'écrivent à la française (« 70 % », jamais « 70% »)", "70%" not in r["donnees"] + r["volets"] and "70\xa0%" in r["donnees"])
 
+# le harnais SUIT (audit du 28/11/2026, F3 et PL-E01) : avec des étais à 2,5 m, les roues arrière de l'exemple (x = 4,035 m)
+# sont AU-DELÀ du premier étai — le moteur leur donnait la ligne d'influence d'un porte-à-faux (« Conforme » à 54 %, faux) ;
+# c'est désormais un refus nommé. Le contrôle de l'« attention » P-8 se fait sur des étais à 4,2 m, toutes les charges
+# dans la travée calculée, engin allégé à 15 kN par roue
 e = W.exemple("dalle")
 W._faire(e, (["plancher", "type"], "predalle"), (["plancher", "predalle", "portee_etayee"], "2,5"), (["plancher", "predalle", "joints_armes"], False))
 r = W.resultat(e)
-chk("prédalle sur étais (P-8, hypothèse « attention » du moteur) : « Conforme, attention » comme l'écran d'origine, même à 54 %",
+chk("prédalle sur étais à 2,5 m, roues en x = 4,035 m : REFUS nommé (au-delà de l'entraxe des étais) et « Où compléter »",
+    r["resume"]["taux"] is None and "au-delà de l'entraxe des étais" in r["resultat"] and "Où compléter" in r["resultat"])
+e = W.exemple("dalle")
+W._faire(e, (["plancher", "type"], "predalle"), (["plancher", "predalle", "portee_etayee"], "4,2"), (["plancher", "predalle", "joints_armes"], False),
+         *[(["charges", 0, "P", k], "15") for k in range(4)])
+r = W.resultat(e)
+chk("prédalle sur étais (P-8, hypothèse « attention » du moteur) : « Conforme, attention » comme l'écran d'origine, même à 88 %",
     r["resume"]["taux"] < 95 and "Conforme, attention" in r["statut_html"] and "étais en place" in r["resultat"])
 
 for chemin, v, mot in [(["plancher", "L"], "1000", "au plus 40"), (["plancher", "hourdis", "n_elements"], "10000", "au plus 100"),
