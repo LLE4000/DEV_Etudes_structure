@@ -61,7 +61,7 @@ from beton.fondation_grue import schemas as SC  # noqa: E402
 
 sys.path.insert(0, os.path.join(RACINE, "site", "web"))
 try:
-    import construire as K  # noqa: E402
+    import constantes_site as K  # noqa: E402  (les listes du générateur, site/web/constantes_site.py : sans charger construire.py, qui lit tous les modules)
 finally:
     sys.path.pop(0)
 

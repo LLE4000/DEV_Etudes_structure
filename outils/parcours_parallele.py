@@ -7,6 +7,8 @@ même temps … sans se tromper »).
     python3 outils/parcours_parallele.py http://127.0.0.1:8770 <dossier>          # tout le parcours, 3 à la fois
     python3 outils/parcours_parallele.py http://127.0.0.1:8770 <dossier> -j 2     # 2 à la fois
     python3 outils/parcours_parallele.py … --reference <journal d'un passage complet>   # compare les contrôles
+    python3 outils/parcours_parallele.py http://127.0.0.1:8770 <dossier> --module dalle  # le harnais d'UN module
+    python3 outils/parcours_parallele.py --module                                  # chaque module et ses morceaux
 
 Chaque MORCEAU est un filtre du parcours (« garde », « poutre », « formats »…), joué par son propre processus et son
 propre navigateur, exactement comme on le joue à la main (``node site/web/verifier_site.js <base> <captures> <filtre>``).
@@ -28,9 +30,21 @@ Les morceaux qui MESURENT DES TEMPS (``SEULS`` : « demarrage », ses délais de
 SEULS, APRÈS les autres : joués en même temps que deux autres navigateurs, la machine est trop chargée (14/11/2026 :
 charge 3,8 à 6,9 sur 4 cœurs) — le morceau refuse alors de conclure (« temps : non mesurable », code 3) et ses contrôles
 réglés sur des délais ne prouvent plus rien.
+
+LE HARNAIS D'UN MODULE (``--module <clé>``, 28/11/2026 ; docs/TESTS.md, « Travailler sur un module ») : les morceaux
+propres au module — « module:<clé> » et « formats:<clé> » (et ceux des modules qu'il a absorbés : la prédalle pour la
+dalle), « note_pdf:<clé> » s'il fait sa note PDF, et les SECTIONS du parcours que la table ``SECTIONS`` lui donne et que
+« module:<clé> » ne joue pas déjà (« garde » pour le garde-corps, « meteo » pour l'âge du béton, « exporter » pour les
+fondations de grue…). La table est écrite UNE fois, ici ; tests/test_parcours_parallele.py la lie aux gardes du parcours
+(une section sans ligne fait rougir). Une feuille ou un script COMMUN (css/site.css, js/etabli.js, la charte) touche
+tous les modules : alors le passage complet. Avec ``--module``, ``--reference`` est le DOSSIER des journaux d'un passage
+en morceaux : ses contrôles rangés sous le module (par la table, et dans les journaux communs « modules », « formats »,
+« note_pdf » par le module que leur préfixe nomme) doivent tous se retrouver.
 """
 import argparse
 import concurrent.futures
+import glob
+import importlib.util
 import json
 import os
 import re
@@ -48,7 +62,53 @@ MORCEAUX = ("formats", "modules", "garde", "poutre", "telecharger", "exporter", 
 # les morceaux joués SEULS, après les autres (ils mesurent des temps : une machine chargée les rend « non mesurés »)
 SEULS = ("sonde", "demarrage")
 LIGNE = re.compile(r"^(OK|KO)\s{2}(.*?)(?:\s{2}.*)?$")
-NOMBRE = re.compile(r"\d+(?:[.,]\d+)*")
+
+# chaque SECTION du parcours (un filtre de verifier_site.js) → le module qu'elle contrôle, ou None : une mécanique COMMUNE
+# (l'accueil, l'enregistrement, l'ouverture, le pilote, les bibliothèques, le bureau…). Les familles PAR MODULE
+# (« module:<clé> », « formats:<clé> », « note_pdf:<clé> ») ne sont pas des sections : chaque module a la sienne.
+SECTIONS = {
+    "modules": None,          # (chaque module : « module:<clé> »)
+    "formats": None,          # (chaque module : « formats:<clé> »)
+    "note_pdf": None,         # (chaque module qui fait sa note : « note_pdf:<clé> »)
+    "garde": "garde_corps",
+    "poutre": "poutre",
+    "telecharger": None,      # (le téléchargement d'un fichier du moteur, essayé sur la poutre)
+    "exporter": "fondation_grue",   # (le menu d'export RBAR : plans, DWG, contrôle avant export)
+    "meteo": "age",           # (la météo de la maturité du béton)
+    "sonde": None,
+    "enregistrement": None,
+    "ouverture": None,
+    "pilote": None,           # (la mécanique de l'établi, essayée sur la poutre et le garde-corps)
+    "envoi": "poutre",        # (« Envoyer vers Taux d'armature », sur la page de la poutre ; joué aussi par « pilote »)
+    "doigt": None,            # (les poignées d'un cadre au doigt, joué aussi par « pilote »)
+    "corniere": "corniere",
+    "barres": "profil",
+    "assemblages": "assemblages",
+    "saf": "saf",
+    "prix_grues": "prix_grues",
+    "plaques": "dalle",       # (la dalle et la prédalle, module absorbé)
+    "nappes": "dalle",
+    "piege": None,
+    "bibliotheque": None,
+    "bibliotheque_autres": None,
+    "bureau": None,
+    "demarrage": None,
+}
+# les familles de filtres PAR MODULE de verifier_site.js : « module:dalle », « formats:dalle », « note_pdf:dalle »
+FAMILLES_PAR_MODULE = ("module:", "formats:", "note_pdf:")
+
+
+def _charger(chemin: str, nom: str):
+    spec = importlib.util.spec_from_file_location(nom, chemin)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# le lanceur des suites : la neutralisation des mesures d'un nom (``cle_controle``) et les modules du dépôt y ont leur
+# source unique
+_L = _charger(os.path.join(RACINE, "lancer_tests.py"), "_lanceur_du_parcours")
+cle_controle = _L.cle_controle
 
 
 def nom_controle(ligne: str):
@@ -57,15 +117,92 @@ def nom_controle(ligne: str):
     return (m.group(1), m.group(2).strip()) if m else None
 
 
-def cle_controle(nom: str) -> str:
-    """Le nom d'un contrôle sans ses MESURES : certains noms disent une durée ou un compte (« 18 pages, 3.8 s ») qui varie
-    d'un passage à l'autre — la comparaison les neutralise (« # pages, # s »)."""
-    return NOMBRE.sub("#", nom)
-
-
 def lire_journal(texte: str):
     """[(etat, nom)] des contrôles d'un journal."""
     return [x for x in (nom_controle(l) for l in texte.splitlines()) if x]
+
+
+def gardes(source: str):
+    """Les gardes des sections : pour chaque « if (!FILTRE || … ) » (ou la liste des plaques), (position, les filtres qui
+    la font jouer — les noms exacts « FILTRE === 'x' », « [...].includes(FILTRE) » —, les préfixes « FILTRE.startsWith('x') »,
+    « `module:${k}` »)."""
+    out = []
+    for m in re.finditer(r"!FILTRE \|\|([^{\n]*)", source):
+        corps = m.group(1)
+        noms = set(re.findall(r"FILTRE === '([^']+)'", corps))
+        for liste in re.findall(r"\[([^\]]*)\]\.includes\(FILTRE\)", corps):
+            noms.update(re.findall(r"'([^']+)'", liste))
+        prefixes = set(re.findall(r"FILTRE\.startsWith\('([^']+)'\)", corps))
+        if "`module:${k}`" in corps:
+            prefixes.add("module:")
+        out.append((m.start(), noms, prefixes))
+    return out
+
+
+def sections_du_parcours(source: str) -> set:
+    """Les SECTIONS que les gardes du parcours nomment (hors des familles par module), et « demarrage »."""
+    return {n for _, noms, _ in gardes(source) for n in noms if ":" not in n} | {"demarrage"}
+
+
+def _source() -> str:
+    with open(VERIF, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def note_pdf() -> tuple:
+    """Les modules qui font leur note PDF (site/web/constantes_site.py, NOTE_PDF : une source)."""
+    return tuple(_charger(os.path.join(RACINE, "site", "web", "constantes_site.py"), "_constantes_du_parcours").NOTE_PDF)
+
+
+def noms_du_module(cle: str) -> list:
+    """La clé et celles des modules qu'il a absorbés (la prédalle pour la dalle : constantes_site.REDIRECTIONS)."""
+    return [cle] + sorted(k for k, v in _L.modules_absorbes(RACINE).items() if v == cle)
+
+
+def morceaux_du_module(cle: str, source: str = None, avec_note=None) -> list:
+    """Les morceaux du harnais d'UN module : « module:<k> » et « formats:<k> » pour lui et chaque module absorbé,
+    « note_pdf:<clé> » s'il fait sa note, puis les sections que la table lui donne et que « module:<clé> » ne joue pas
+    déjà (sa garde nomme « module:<clé> », ou tous les « module:… »)."""
+    source = _source() if source is None else source
+    noms = noms_du_module(cle)
+    out = [f"{fam}{n}" for n in noms for fam in ("module:", "formats:")]
+    if cle in (note_pdf() if avec_note is None else avec_note):
+        out.append(f"note_pdf:{cle}")
+    G = gardes(source)
+    for s, m in SECTIONS.items():
+        if m != cle:
+            continue
+        g = [x for x in G if s in x[1]]
+        if any(f"module:{n}" in x[1] for x in g for n in noms) or any("module:" in x[2] for x in g):
+            continue
+        out.append(s)
+    return out
+
+
+def _nomme_le_module(nom: str, noms) -> bool:
+    """Un contrôle d'un journal COMMUN (« modules », « formats », « note_pdf ») est au module que son PRÉFIXE nomme : un
+    segment, entre « · », de ce qui précède « : » (« dalle : … », « dalle · pc : … », « note PDF · dalle · tablette : … »)."""
+    tete = nom.split(" : ")[0]
+    return any(seg.strip() in noms for seg in tete.split("·"))
+
+
+def reference_du_module(dossier: str, cle: str, source: str = None, avec_note=None) -> set:
+    """Les clés des contrôles d'un passage en morceaux (``dossier`` : ses journaux ``<morceau>.log``) que la TABLE range
+    sous le module : tout journal d'une section du module ou d'un de ses morceaux, et, dans les journaux communs, les
+    contrôles que leur préfixe range sous lui."""
+    noms = noms_du_module(cle)
+    a_lui = {s for s, m in SECTIONS.items() if m == cle}
+    a_lui |= {m.replace(":", "_") for m in morceaux_du_module(cle, source, avec_note)}
+    ref = set()
+    for f in sorted(glob.glob(os.path.join(dossier, "*.log"))):
+        morceau = os.path.basename(f)[:-4]
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            ctl = lire_journal(fh.read())
+        if morceau in a_lui:
+            ref |= {cle_controle(n) for _, n in ctl}
+        elif morceau in ("modules", "formats", "note_pdf"):
+            ref |= {cle_controle(n) for _, n in ctl if _nomme_le_module(n, noms)}
+    return ref
 
 
 def jouer(base: str, dossier: str, morceau: str) -> dict:
@@ -86,16 +223,34 @@ def jouer(base: str, dossier: str, morceau: str) -> dict:
             "ko": [n for e, n in ctl if e == "KO"], "noms": sorted({n for _, n in ctl}), "journal": journal}
 
 
+def dire_modules() -> int:
+    """« --module » sans clé : chaque module du registre et les morceaux de son harnais."""
+    source = _source()
+    for cle in sorted(_L.modules_du_depot(RACINE)):
+        print(f"{cle:16s} {' '.join(morceaux_du_module(cle, source))}")
+    return 0
+
+
 def principal(argv) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    a.add_argument("base")
-    a.add_argument("dossier")
+    a.add_argument("base", nargs="?")
+    a.add_argument("dossier", nargs="?")
     a.add_argument("-j", type=int, default=3)
-    a.add_argument("--reference", help="le journal d'un passage complet : chacun de ses contrôles doit se retrouver")
+    a.add_argument("--reference", help="le journal d'un passage complet : chacun de ses contrôles doit se retrouver "
+                                       "(avec --module : le dossier des journaux d'un passage en morceaux)")
+    a.add_argument("--module", nargs="?", const="", help="le harnais d'un module (sans clé : la liste des modules)")
     a.add_argument("morceaux", nargs="*", help="(défaut : tous)")
     x = a.parse_intermixed_args(argv)      # (« … -j 1 sonde demarrage » : les morceaux après une option)
+    if x.module == "":
+        return dire_modules()
+    if not x.base or not x.dossier:
+        a.error("il faut l'adresse du site et le dossier des captures")
     os.makedirs(x.dossier, exist_ok=True)
-    morceaux = list(x.morceaux or MORCEAUX)
+    if x.module is not None and x.module not in _L.modules_du_depot(RACINE):
+        a.error(f"--module {x.module} : module inconnu (le registre : {', '.join(sorted(_L.modules_du_depot(RACINE)))})")
+    morceaux = list(x.morceaux or (morceaux_du_module(x.module) if x.module else MORCEAUX))
+    if x.module:
+        print(f"module {x.module} : {' '.join(morceaux)}\n", flush=True)
     try:
         with open(TEMOIN, encoding="utf-8") as fh:
             durees = json.load(fh)
@@ -129,8 +284,11 @@ def principal(argv) -> int:
     rouges = [r["morceau"] for r in res if r["code"] != 0]
     manquants = []
     if x.reference:
-        with open(x.reference, encoding="utf-8") as fh:
-            ref = {cle_controle(n) for _, n in lire_journal(fh.read())}
+        if x.module and os.path.isdir(x.reference):
+            ref = reference_du_module(x.reference, x.module)
+        else:
+            with open(x.reference, encoding="utf-8") as fh:
+                ref = {cle_controle(n) for _, n in lire_journal(fh.read())}
         vus = {cle_controle(n) for r in res for n in r["noms"]}
         manquants = sorted(ref - vus)
         print(f"\ncouverture : {len(ref) - len(manquants)}/{len(ref)} contrôles du passage de référence retrouvés")

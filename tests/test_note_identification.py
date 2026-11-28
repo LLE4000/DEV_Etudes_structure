@@ -42,7 +42,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.join(RACINE, "site", "web"))
 
-import construire as K  # noqa: E402
+import constantes_site as K  # noqa: E402  (les listes du générateur, site/web/constantes_site.py : sans charger construire.py, qui lit tous les modules)
 from api_web import note_assemblages as NA  # noqa: E402
 from api_web import note_bois as NB  # noqa: E402
 from api_web import note_cas as NC  # noqa: E402

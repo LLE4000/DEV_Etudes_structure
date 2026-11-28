@@ -31,6 +31,8 @@ OK, KO = [], []
 
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
+    if cond:      # (le NOM de chaque contrôle vert, comme les autres suites : le lanceur le garde au témoin, 28/11/2026)
+        print("OK   " + nom)
 
 
 def pres(a, b, tol=1e-9):

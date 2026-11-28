@@ -522,8 +522,7 @@ if "erreur" not in s:
     chk(f"navigateur : les polices de la note sont celles du paquet (et Helvetica, police standard non embarquée) : {pol}",
         set(pol) <= noms_paquet | {"Helvetica"} and set(s["polices"]) <= set(K.NOTE_POLICES), (pol, s["polices"]))
     chk("navigateur : la note ne charge pas numpy (le moteur bois est pur, la note aussi)", s["numpy"] is False and s["numpy_ecran"] is False, (s["numpy"], s["numpy_ecran"]))
-    with open(os.path.join(RACINE, "site", "web", "moteur", "manifeste.json"), encoding="utf-8") as fh:
-        moteur = set(json.load(fh)["fichiers"])
+    moteur = O.fichiers_du_paquet_moteur()      # (les noms de moteur.zip : pas le manifeste, qui porte la version du site)
     deja = {f for f in s["note"] if f.startswith(("ndc_pdf/", "site/note_pdf/")) or f.split("/")[0] in K.PAQUETS_ENTIERS}
     hors = sorted(set(s["note"]) - moteur - deja)
     print(f"--   fichiers du dépôt chargés par la note, hors écran, paquet du moteur et paquet de la poutre : {hors}")

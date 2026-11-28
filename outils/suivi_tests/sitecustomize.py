@@ -109,15 +109,18 @@ if _FICHIER and _RACINE:
             return None
         return rel.replace(os.sep, "/")
 
-    def _source(rel):
-        """Un .pyc compilé → son .py (c'est la source qui change)."""
-        if rel.endswith(".pyc") and "__pycache__" in rel:
+    def _source(chemin, cwd):
+        """Un .pyc d'un dossier __pycache__ → son .py (c'est la source qui change) ; tout autre chemin, tel quel. À faire
+        AVANT ``_relatif``, qui écarte __pycache__ (28/11/2026 : faite après, la conversion ne servait jamais — un module
+        chargé par ``spec_from_file_location`` sans entrer dans sys.modules, dont le chargeur ne lit que le .pyc quand il
+        est à jour, échappait au suivi : sa suite restait INCHANGÉE quand il changeait)."""
+        if chemin.endswith(".pyc") and "__pycache__" in chemin:
             try:
                 import importlib.util
-                return _relatif(importlib.util.source_from_cache(os.path.join(_RACINE, rel)), _RACINE)
+                return importlib.util.source_from_cache(chemin if os.path.isabs(chemin) else os.path.join(cwd, chemin))
             except Exception:
-                return None
-        return rel
+                return chemin
+        return chemin
 
     def _ecrire():
         try:
@@ -131,11 +134,9 @@ if _FICHIER and _RACINE:
                     if r and r != ".":
                         fichiers.add(r)
             for c in _lectures:
-                r = _relatif(c, cwd)
+                r = _relatif(_source(c, cwd), cwd)
                 if r and r != ".":
-                    r = _source(r)
-                    if r:
-                        fichiers.add(r)
+                    fichiers.add(r)
             dossiers = set()
             for c in _dossiers:
                 r = _relatif(c, cwd)

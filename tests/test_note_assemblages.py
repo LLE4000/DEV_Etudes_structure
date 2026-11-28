@@ -458,7 +458,7 @@ print(json.dumps({{"pdf": o[:5].decode(), "pages": PR.nombre_de_pages(o), "depot
                   "fonttools": "fontTools" in sys.modules}}))
 """
 sys.path.insert(0, os.path.join(RACINE, "site", "web"))
-import construire as K  # noqa: E402
+import constantes_site as K  # noqa: E402  (les listes du générateur, site/web/constantes_site.py : sans charger construire.py, qui lit tous les modules)
 polices = os.path.join(TMP, "polices")
 os.makedirs(polices)
 for f_ in K.NOTE_POLICES:

@@ -839,10 +839,9 @@ if "erreur" not in s:
     chk(f"navigateur : les polices de la note sont celles du paquet (et Helvetica, police standard non embarquée) : {pol}",
         set(pol) <= noms_paquet | {"Helvetica"} and set(s["polices"]) <= set(K.NOTE_POLICES), (pol, s["polices"]))
     chk("navigateur : numpy est déjà chargé par l'écran du module (le catalogue des cornières) — la note ne l'ajoute pas", s["numpy_ecran"] is True)
-    with open(os.path.join(RACINE, "site", "web", "moteur", "manifeste.json"), encoding="utf-8") as fh:
-        moteur = set(json.load(fh)["fichiers"])
+    moteur = O.fichiers_du_paquet_moteur()      # (les noms de moteur.zip : pas le manifeste, qui porte la version du site)
     # déjà dans le paquet de la note de la poutre (ndc_pdf, le Pillow factice) ou dans un paquet du site empaqueté entier
-    # (api_web : construire.PAQUETS_ENTIERS — le manifeste du moteur est celui de la dernière construction)
+    # (api_web : construire.PAQUETS_ENTIERS — le paquet du moteur est celui de la dernière construction)
     deja = {f for f in s["note"] if f.startswith(("ndc_pdf/", "site/note_pdf/")) or f.split("/")[0] in K.PAQUETS_ENTIERS}
     hors = sorted(set(s["note"]) - moteur - deja)
     print(f"--   fichiers du dépôt chargés par la note, hors écran, paquet du moteur et paquet de la poutre : {hors}")

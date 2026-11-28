@@ -39,7 +39,7 @@ from beton.poutre import taux as TA  # noqa: E402
 from beton.predalle import entree as EPD  # noqa: E402
 
 sys.path.insert(0, os.path.join(RACINE, "site", "web"))
-import construire as SW  # noqa: E402  (le générateur du site : les cartes de la page « Paramètres »)
+import constantes_site as SW  # noqa: E402  (les listes du générateur du site, site/web/constantes_site.py : les cartes de la page « Paramètres »)
 
 OK, KO = [], []
 

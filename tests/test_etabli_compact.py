@@ -326,7 +326,7 @@ print("\n=== 6 bis. Le rangement du 10/11/2026 : les styles de l'ANCIENNE arbore
 sys.path.insert(0, os.path.join(RACINE, "site", "web"))
 import importlib  # noqa: E402
 with contextlib.redirect_stdout(open(os.devnull, "w")):
-    CO = importlib.import_module("construire")
+    CO = importlib.import_module("constantes_site")   #  (les listes du générateur, site/web/constantes_site.py : sans charger construire.py, qui lit tous les modules)
 _ANC = re.compile(r"\.et-pt(?!-e\b)[-\w]*|\.et-arbre-h")
 
 
