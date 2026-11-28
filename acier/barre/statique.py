@@ -34,6 +34,7 @@ import functools
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier import formats as FMT                 # (audit du 28/11/2026, BSF-07 : le refus d'un maintien hors de la barre le lit)
 from rdm import poutres as PO
 
 from . import mcr as MC

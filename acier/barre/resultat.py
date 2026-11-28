@@ -32,6 +32,12 @@ STATUTS = GRAVITE + (OK,)
 JUGES = (OK, NOK, HORS_DOMAINE)
 
 
+def mot_axe_tenu(a: str, nom: str) -> str:
+    """L'hypothèse d'un axe dont la longueur de flambement est NULLE, la même phrase dans les deux méthodes (historique,
+    ec3_flambement) — audit du 28/11/2026, F7 : L_cr = 0 était accepté sans un mot, et le flambement disparaissait."""
+    return f"L_cr,{a} = 0 : axe {nom} tenu en continu, flambement non vérifié."
+
+
 class Refus(ValueError):
     """Une donnée hors du domaine de la méthode : le calcul est refusé, avec ce message."""
 

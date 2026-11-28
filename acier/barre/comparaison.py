@@ -19,7 +19,8 @@ Choix déclarés :
 Une ligne : {"sujet", "historique", "ec3", "commun", "ecart"} ; une case (ou None quand la méthode n'a rien sur ce
 sujet) : {"taux" (le plus fort taux JUGÉ — ok, nok, hors domaine —, None sinon), "statut" (le plus défavorable des
 vérifications du sujet : resultat.pire_statut), "gouvernant" (l'identifiant de ce taux ; sans taux jugé, la première
-vérification non jugée)} ; "ecart" : taux Eurocode 3 − taux ELS, en points de pourcentage, None si l'un manque.
+vérification non jugée)} — une vérification refusée SANS taux (une instabilité) l'emporte sur tout taux, comme dans
+resultat.synthese : taux None, statut « nok », elle gouverne ; "ecart" : taux Eurocode 3 − taux ELS, en points de pourcentage, None si l'un manque.
 
 Le moteur NOMME ; l'écran et la note composent (api_web/profil_resultat.py, api_web/note_profil.py).
 """
@@ -77,6 +78,11 @@ def case(r: Optional[Dict], motifs: Sequence[str]) -> Optional[Dict]:
     if not vs:
         return None
     juges = [v for v in vs if v["statut"] in RE.JUGES and v["taux"] is not None]
+    # (audit du 28/11/2026, F5) une vérification REFUSÉE sans taux (une instabilité : N_Ed ≥ N_cr) l'emporte, comme dans
+    # resultat.synthese — la case ne montre pas le taux d'une ligne moins défavorable
+    instable = next((v for v in vs if v["statut"] == RE.NOK and v["taux"] is None), None)
+    if instable is not None:
+        return {"taux": None, "statut": RE.NOK, "gouvernant": instable["id"]}
     g = max(juges, key=lambda v: v["taux"]) if juges else next(v for v in vs if v["statut"] not in RE.JUGES or v["taux"] is None)
     return {"taux": g["taux"] if juges else None, "statut": RE.pire_statut(v["statut"] for v in vs), "gouvernant": g["id"]}
 

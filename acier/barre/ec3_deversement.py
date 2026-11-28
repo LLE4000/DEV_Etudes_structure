@@ -2,7 +2,12 @@
 """EUROCODE 3, le DÉVERSEMENT d'une barre fléchie autour de son axe fort (NBN EN 1993-1-1 § 6.3.2).
 docs/acier/BARRES_ACIER.md § 5.6.
 
-    M_cr : numérique, par TRONÇON entre deux sections tenues en déplacement latéral et en torsion (acier/barre/mcr.py)
+    M_cr, par TRONÇON entre deux sections tenues en déplacement latéral et en torsion — DÉCISION BUREAU n° 12 (mise à
+        jour 1, § 1.2 ; ``mcr_retenu`` = « annexe_E », le défaut) : la formule (E.1) de l'annexe E ANB tronçon par tronçon
+        (formule_annexe_e : deux appuis à fourche sans débord ni console, moment d'un seul signe, une ligne des tableaux
+        E.1 ou E.2 ANB ; avec des maintiens de la semelle comprimée, des sous-tronçons sous moment constant égal à leur
+        |M_y|max, C₁ = 1, z_g = 0), le solveur numérique (acier/barre/mcr.py) hors de ce domaine ou quand la formule le
+        dépasse de plus de 2 % (GARDE_FORMULE) ; les deux toujours calculés et affichés
     λ̄_LT = √(W_y·f_y / M_cr)        W_y : W_pl,y (classes 1 et 2), W_el,y (3), W_eff,y (4)
     I et H, laminés ou soudés (§ 6.3.2.3) :
         Φ_LT = 0,5·[1 + α_LT·(λ̄_LT − λ̄_LT,0) + β·λ̄_LT²]       χ_LT = 1/(Φ_LT + √(Φ_LT² − β·λ̄_LT²)) ≤ 1 et ≤ 1/λ̄_LT²
@@ -30,8 +35,9 @@ Tube rond ou carré : pas de déversement. Semelle comprimée tenue en continu (
 déversement, et c'est dit.
 
 PARAMÈTRES NATIONAUX (acier/barre/parametres.py) : (λ̄_LT,0 ; β) = (0,2 ; 1,0), NBN EN 1993-1-1 ANB:2018, 6.3.2.3(1) —
-M_cr est calculé par le solveur du module avec les combinaisons, la distribution réelle des moments et les maintiens,
-qu'il y en ait ou non dans le tronçon. La VARIANTE (0,4 ; 0,75) du même alinéa n'est appliquée que sur demande
+M_cr est calculé avec les combinaisons, la distribution réelle des moments et les maintiens, qu'il y en ait ou non dans
+le tronçon (le solveur ; la formule (E.1) dans son domaine, décision n° 12). Un tronçon sans maintien dont aucun moment
+critique n'est trouvé (ou singulier) : E-Mb non couvert, jamais « empêché » (audit du 28/11/2026). La VARIANTE (0,4 ; 0,75) du même alinéa n'est appliquée que sur demande
 (``deversement.couple`` = « variante »), pour une poutre de BÂTIMENT qui a des maintiens, TOUS ignorés dans M_cr
 (``deversement.maintiens_negliges`` ≥ 1 ; M_cr du solveur, sur un tronçon qui va d'un appui à l'autre sans maintien
 dedans — couple_anb) ; ailleurs elle est refusée, avec la raison, et le couple par défaut s'applique (brief § 7.7, test 9
@@ -52,7 +58,7 @@ from . import mcr as MC
 from . import parametres as PA
 from . import prs as PR
 from . import section as SE
-from .resultat import Journal, Refus, fr as _fr, terme as _t
+from .resultat import NON_COUVERT, Journal, Refus, fr as _fr, terme as _t
 
 REF = "EN 1993-1-1 § 6.3.2"
 CONSTANT, LINEAIRE, REPARTI, PONCTUEL, GENERAL = "constant", "lineaire", "reparti", "ponctuel", "general"
@@ -70,6 +76,8 @@ OUVRAGES = ("batiment", "autre")                 # le type d'ouvrage (brief § 4
 COUPLES = ("defaut", "variante")
 SOUDES = ("soude_oxycoupe", "soude_larges_plats")
 EMPECHE, SANS_OBJET, NEGLIGE, CALCULE = "empeche", "sans_objet", "neglige", "calcule"
+NON_COUVERT_CAS = "non_couvert"                  # aucun moment critique sur un tronçon sans maintien, ou singulier (ajouter)
+MOT_MCR_INTROUVABLE = "Moment critique introuvable sur un tronçon sans maintien : déversement non vérifié."
 METHODE_GENERALE, METHODE_LAMINES = "§ 6.3.2.2", "§ 6.3.2.3"
 
 
@@ -271,12 +279,18 @@ def ajouter(J: Journal, d: Dict) -> None:
                 tr, r = tr_m, r_m                                # la charge qui MONTE est la plus défavorable
             D["sens_charge"]["retenu"] = "montante" if sens_charges(tr) < 0 else "descendante"
         Mcr = r["M_cr"]
+        if Mcr is None and (r.get("singulier") or not tr["maintiens"]):
+            # (audit du 28/11/2026, BSF-01, F1) aucun moment critique sur un tronçon SANS maintien, ou un tronçon singulier
+            # (un mécanisme) : ce n'est jamais « empêché par les maintiens » — E-Mb non couvert, dit, et non retiré en silence
+            D["cas"] = NON_COUVERT_CAS
+            J.verif("E-Mb", "Déversement", REF, "M_y,Ed ≤ M_b,Rd", My / 1e6, None, "kN·m", [], statut=NON_COUVERT,
+                    messages=[J.alerte("mcr_introuvable", "attention", MOT_MCR_INTROUVABLE)])
+            return
         if Mcr is None:
             D["cas"] = EMPECHE
             J.hyp.append("Déversement empêché par les maintiens du tronçon (aucun moment critique).")
             return
         D.update({"lambda_cr": r["lambda"], "M_max": r["M_max"]})
-        cles.append(J.f("M_cr", "M_cr", [_t("λ_cr", r["lambda"]), _t("|M_y|max", r["M_max"] / 1e6, "kN·m")], Mcr / 1e6, "kN·m", "e_M_cr"))
     # ---- DÉCISION BUREAU n° 12 (mise à jour 1, § 1.2) : la formule de l'annexe E ANB, tronçon par tronçon, et le solveur —
     # les deux toujours calculés ; celui de la table entre dans λ̄_LT, χ_LT et M_b,Rd (le tronçon qui gouverne : le plus
     # grand M_Ed/M_b,Rd). Hors domaine, ou une formule au-dessus du solveur de plus de 2 % : le solveur.
@@ -285,6 +299,12 @@ def ajouter(J: Journal, d: Dict) -> None:
     alpha_f = min((t_["M_cr"] / t_["M_Ed"] for t_ in F["troncons"] if t_["M_Ed"] > 0), default=None) if F and F["domaine"] else None
     au_dessus = alpha_f is not None and alpha_f > GARDE_FORMULE * Mcr_s / My
     retenu = "annexe_E" if (P["mcr_retenu"] == "annexe_E" and alpha_f is not None and not au_dessus) else "solveur"
+    if dev["Mcr"] is None:
+        # (audit du 28/11/2026, BSF-04 des formules de stabilité) UN seul bloc « M_cr » : celui qui entre dans λ̄_LT — le
+        # solveur, quand la formule (E.1) est retenue, s'appelle « M_cr,solveur »
+        cles.append(J.f("M_cr", "M_cr" if retenu == "solveur" else "M_cr,solveur", [_t("λ_cr", r["lambda"]),
+                                                                                   _t("|M_y|max", r["M_max"] / 1e6, "kN·m")],
+                        Mcr_s / 1e6, "kN·m", "e_M_cr"))
     D["mcr"] = {"retenu": retenu, "decision": P["mcr_retenu"], "solveur": Mcr_s, "formule": F, "au_dessus": au_dessus,
                 "x0": (dev["troncon"] or {}).get("x0", 0.0), "entier": (dev["troncon"] or {}).get("entier", dev["troncon"] is None)}
     simple = tr["appuis"] == (MC.FOURCHE, MC.FOURCHE) and not tr["maintiens"]
@@ -549,10 +569,13 @@ def blocs_e1(J: Journal, P: Dict, s: Dict, L: float, C1: float, C2: float, C3: f
     Ncr = math.pi ** 2 * P["E"] * s["Iz"] / L ** 2
     n = J.f("N_cr_E1", "N_cr,z", [_t("E", P["E"], "N/mm²"), _t("I_z", s["Iz"] / 1e4, "cm⁴"), _t("k_z", 1.0), _t("L", L / 1e3, "m")],
             Ncr / 1e3, "kN", "p_N_cr_E1")
-    m = J.f("M_cr_E1", symbole, [_t("C₁", C1), _t("N_cr,z", Ncr / 1e3, "kN"), _t("k_z", 1.0), _t("k_ω", 1.0),
-                                 _t("I_ω", (s.get("Iw") or 0.0) / 1e6, "cm⁶"), _t("I_z", s["Iz"] / 1e4, "cm⁴"), _t("G", P["G"], "N/mm²"),
-                                 _t("I_t", s["It"] / 1e4, "cm⁴"), _t("C₂", C2), _t("z_g", zg, "mm"), _t("C₃", C3), _t("z_j", zj, "mm")],
-            Mcr / 1e6, "kN·m", "p_M_cr_E1")
+    racine = [_t("I_ω", (s.get("Iw") or 0.0) / 1e6, "cm⁶"), _t("I_z", s["Iz"] / 1e4, "cm⁴"), _t("G", P["G"], "N/mm²"), _t("I_t", s["It"] / 1e4, "cm⁴")]
+    if C2 * zg == 0.0 and C3 * zj == 0.0:
+        # (audit du 28/11/2026, BSF-05) sans terme de hauteur ni de Wagner : les deux termes qui restent (« p_M_cr_E1_simple »)
+        m = J.f("M_cr_E1", symbole, [_t("C₁", C1), _t("N_cr,z", Ncr / 1e3, "kN")] + racine, Mcr / 1e6, "kN·m", "p_M_cr_E1_simple")
+    else:
+        m = J.f("M_cr_E1", symbole, [_t("C₁", C1), _t("N_cr,z", Ncr / 1e3, "kN"), _t("k_z", 1.0), _t("k_ω", 1.0)] + racine
+                + [_t("C₂", C2), _t("z_g", zg, "mm"), _t("C₃", C3), _t("z_j", zj, "mm")], Mcr / 1e6, "kN·m", "p_M_cr_E1")
     return [n, m]
 
 

@@ -246,6 +246,41 @@ def section_de(b: Dict) -> Dict:
     return SE.du_catalogue(b["profil"])
 
 
+def _torsion(axes: Dict, tenu: Optional[float]) -> Optional[Dict]:
+    """La longueur du flambement par TORSION (mm) : la distance entre sections tenues en TORSION — ``tenu`` : L_c en
+    efforts imposés (« sections tenues latéralement et en torsion »), le tronçon de M_cr en barre chargée (appuis et
+    maintiens complets) —, jamais moins que u_z·L_z (la longueur d'axe faible reste un minimum du côté sûr : L_c = 0, ou
+    plus court qu'elle, ne la raccourcit pas). None (``tenu`` absent ou nul) : la torsion garde u_z·L_z (ec3.lire).
+    (Audit du 28/11/2026, BSF-01 : la torsion prenait toujours u_z·L_z — un poteau tenu sur l'axe faible tous les 2 m, libre
+    en torsion sur 8 m, sortait « ok » à 95 % au lieu de 150 %.)"""
+    if not tenu or not tenu > 0:
+        return None
+    return {"L": max(axes["z"]["u"] * axes["z"]["L"], tenu), "u": 1.0}
+
+
+MOT_ELU_NULS = "Efforts de calcul (ELU) nuls, efforts de service saisis : Eurocode 3 non vérifié."
+MOT_SERVICE_NULS = "Efforts de service nuls, efforts de calcul (ELU) saisis : méthode ELS non vérifiée."
+
+
+def bloquer_sans_efforts(r: Dict) -> Dict:
+    """(audit du 28/11/2026, F15) Le résultat d'une barre aux efforts imposés MONTRÉE AVEC SES DEUX MÉTHODES (l'écran et la
+    note « les deux » le demandent) : une méthode qui n'a rien à vérifier — ses efforts tous nuls — quand l'autre a des
+    efforts est un OUBLI de saisie, pas une barre conforme : elle devient « bloqué », la raison en une ligne, et le statut
+    et la comparaison suivent (une COPIE ; avant : 0 vérification, « ok », et la note disait « Conforme »). Une note qui
+    n'imprime qu'une méthode ne saisit que ses efforts : ce n'est pas demandé, et le moteur rend ses deux méthodes telles
+    quelles (le sélecteur, la relecture des anciennes notes les lisent)."""
+    ms = r.get("methodes") or {}
+    if (r.get("barre") or {}).get("mode") != "efforts" or set(ms) != {"historique", "ec3"}:
+        return r
+    mots = {"ec3": (EC.NORME, MOT_ELU_NULS), "historique": (HI.NORME, MOT_SERVICE_NULS)}
+    vides = [k for k, x in ms.items() if not x["verifications"] and not x.get("refus")]
+    if len(vides) != 1 or not ms["historique" if vides[0] == "ec3" else "ec3"]["verifications"]:
+        return r
+    methodes = dict(ms, **{vides[0]: _refusee(vides[0], *mots[vides[0]], RE.BLOQUE)})
+    return dict(r, methodes=methodes, statut=RE.pire_statut([x["statut"] for x in methodes.values()] + [r["ame"]["statut"]]),
+                comparaison=CP.comparer(methodes, r["ame"]))
+
+
 # ------------------------------------------------------------------ efforts imposés
 def _efforts_imposes(b: Dict, s: Dict) -> Dict:
     axes = _longueurs(b, None)
@@ -265,10 +300,14 @@ def _efforts_imposes(b: Dict, s: Dict) -> Dict:
 
     def ec3() -> Dict:
         e = elu
-        r = EC.verifier({"section": s, "nuance": b["nuance"], "NEd": e["N"] * 1e3, "MyEd": e["My"] * 1e6, "MzEd": e["Mz"] * 1e6,
-                         "VzEd": e["Vz"] * 1e3, "VyEd": e["Vy"] * 1e3, "axes": axes, "parametres": b["parametres"], "voilement": False,
-                         "flexion": {a: {"diagramme": b["diagramme"][a]["forme"], "psi": b["diagramme"][a]["psi"]} for a in ("y", "z")},
-                         "deversement": {"Lc": None if Lc is None else Lc * 1e3, "niveau": b["niveau"]}, "ouvrage": b["ouvrage"]})
+        donnees = {"section": s, "nuance": b["nuance"], "norme_produit": b.get("norme_produit"), "NEd": e["N"] * 1e3, "MyEd": e["My"] * 1e6, "MzEd": e["Mz"] * 1e6,
+                   "VzEd": e["Vz"] * 1e3, "VyEd": e["Vy"] * 1e3, "axes": axes, "parametres": b["parametres"], "voilement": False,
+                   "flexion": {a: {"diagramme": b["diagramme"][a]["forme"], "psi": b["diagramme"][a]["psi"]} for a in ("y", "z")},
+                   "deversement": {"Lc": None if Lc is None else Lc * 1e3, "niveau": b["niveau"]}, "ouvrage": b["ouvrage"]}
+        torsion = _torsion(axes, None if Lc is None else Lc * 1e3)
+        if torsion:
+            donnees["torsion"] = torsion
+        r = EC.verifier(donnees)
         r["a_confirmer"] = r["grandeurs"].get("a_confirmer", [])
         return r
 
@@ -514,7 +553,7 @@ def _chargee(b: Dict, s: Dict) -> Dict:
                 for M, V, N in ST.cotes_n(C, x, EPS):
                     if abs(M) < EPS and abs(V) < EPS and abs(N) < EPS:
                         continue
-                    r = ES.verifier({"section": s, "nuance": b["nuance"], "NEd": N * 1e3, "MyEd": M * 1e6, "VzEd": V * 1e3,
+                    r = ES.verifier({"section": s, "nuance": b["nuance"], "norme_produit": b.get("norme_produit"), "NEd": N * 1e3, "MyEd": M * 1e6, "VzEd": V * 1e3,
                                      "parametres": b["parametres"], "voilement": False})
                     env.verser(r, {"combinaison": co["nom"], "x": x})
             for i, tr in enumerate(trs_mcr):                     # la BARRE, tronçon par tronçon (ceux de M_cr)
@@ -551,9 +590,15 @@ def _chargee(b: Dict, s: Dict) -> Dict:
                 M_ex, x_ex = _moment_extreme(C, tr, xs)
                 semelle, vraie = semelle_comprimee(s, C.N_en(x_ex), M_ex)
                 traction[0] = traction[0] or (not vraie and PR.monosymetrique(s))
-                barre_ec3 = {"section": s, "nuance": b["nuance"], "NEd": C.N * 1e3, "MyEd": Mmax * 1e6, "axes": axes,
+                barre_ec3 = {"section": s, "nuance": b["nuance"], "norme_produit": b.get("norme_produit"), "NEd": C.N * 1e3, "MyEd": Mmax * 1e6, "axes": axes,
                              "flexion": {"y": flexion}, "parametres": b["parametres"], "voilement": False, "console": b["modele"] == "console",
                              "deversement": dev, "ouvrage": b["ouvrage"]}
+                # (audit du 28/11/2026, BSF-01) tenue en torsion : le plus long tronçon entre appuis et maintiens complets —
+                # ceux « négligés dans M_cr » compris (ils tiennent la torsion) — dans ce tronçon de M_cr
+                tenu = max((t["x2"] - t["x1"] for t in trs if tr["x1"] - EPS <= t["x1"] and t["x2"] <= tr["x2"] + EPS), default=tr["x2"] - tr["x1"])
+                torsion = _torsion(axes, tenu * 1e3)
+                if torsion:
+                    barre_ec3["torsion"] = torsion
                 if PR.monosymetrique(s) and semelle == "bas":
                     barre_ec3["MyEd"] = -barre_ec3["MyEd"]       # la semelle BASSE est comprimée (PRS monosymétrique)
                 r = EC.verifier(barre_ec3)
@@ -602,6 +647,9 @@ def _chargee(b: Dict, s: Dict) -> Dict:
                             continue
                         semelle, _ = semelle_comprimee(s, N, M)
                         dv = dict(_deversement_historique(b, Lc * 1e3, trs.index(tr) in libres, niveau_els), semelle=semelle)
+                        # (audit du 28/11/2026, F4) un V de bruit numérique (−1·10⁻¹³ kN à mi-portée d'une poutre symétrique)
+                        # n'est pas un cisaillement : sans ce seuil, H-EQ se calculait là, au taux de H-DEV (209 % au lieu de 21 %)
+                        V = 0.0 if abs(V) < EPS else V
                         r = HI.verifier({"section": s, **fy, "s": h["s"], "P": N * 1e3, "My": M * 1e6, "Vz": V * 1e3, "axes": axes_h,
                                          "C": {"y": _C_historique(h["C"], DV.GENERAL, 1.0)}, "tolerance": h["tolerance"],
                                          "deversement": dv})

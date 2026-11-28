@@ -130,8 +130,12 @@ def ajouter(J: Journal, d: Dict) -> None:
     lbmax = max(lby, lbz)
     titre = "Flexion composée et flambement" if N > 0 else "Flexion déviée et déversement"
     if ry >= 1.0 or rz >= 1.0 or rT >= 1.0:
-        J.verif("E-661", titre + " (6.61)", REF, "N_Ed < N_cr", None, None, "", [], statut=NOK,
-                messages=["N_Ed atteint une charge critique : la barre flambe."])
+        # (audit du 28/11/2026, F5) les DEUX lignes refusées sans taux, et le message chiffré : sans E-662 ici, l'enveloppe
+        # gardait le (6.62) d'une combinaison moins chargée (136 % sous 1,35·G quand 1,35·G + 1,5·Q flambe)
+        a_, Ncr_ = max((("y", Ncry), ("z", Ncrz), ("T", NcrT)), key=lambda t_: N / t_[1] if t_[1] else 0.0)
+        mot = f"N_Ed = {_fr(N / 1e3, 1)} kN ≥ N_cr,{a_} = {_fr(Ncr_ / 1e3, 1)} kN : la barre flambe."
+        for id_, eq in (("E-661", "(6.61)"), ("E-662", "(6.62)")):
+            J.verif(id_, f"{titre} {eq}", REF, "N_Ed < N_cr", None, None, "", [], statut=NOK, messages=[mot])
         return
     A = G.setdefault("annexe_A", {})
     cles: List[str] = []

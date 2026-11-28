@@ -153,7 +153,10 @@ u-u et v-v (`section.py`) : chacun prend la plus grande longueur de flambement s
 9. La tolérance de 5 % de la doc (p. 13 et 23) n'est PAS appliquée (option éteinte ; question Q4).
 10. Le coefficient C et le déversement de la doc (§ 4.4, 4.5), que les classeurs ne calculent pas.
 11. La traction et la flexion simple : la doc ne traite que la compression. Le module écrit alors la résistance simple
-    σ = |N|/A + M/W ≤ f_y/s (φ = 1, PE = 1), et le dit.
+    σ = |N|/A + M/(φ_ed·W) ≤ f_y/s — φ = 1 et PE = 1 pour l'effort normal, φ_ed garde le déversement —, et le dit (audit
+    du 28/11/2026, F6 : le texte annonçait M/W, le calcul prenait déjà M/(φ_ed·W) ; HEB 200, N −300 kN, M_y 20 kN·m :
+    89,4 N/mm², 57,1 % ; P_cr,y et P_cr,z ne sont plus montrés en traction). Garder φ_ed quand la section est entièrement
+    tendue (σ_N ≥ σ_M) est une question au bureau (§ 11.2).
 
 ### 4.4 Le coefficient C (doc p. 20 et 21)
 
@@ -253,11 +256,11 @@ vérification n'emploie en v1 (À VÉRIFIER). Un produit sans ligne dans l'ANB (
 chaud M/ML) : refus « valeur à fournir ». Le résultat Eurocode 3 (`ec3_section.verifier`, `ec3.verifier`) rend
 `norme_produit` (celle qui sert), `fu`, `fu_source` et `fu_ref` (la note dit l'origine de f_y et de f_u, option a) ; la
 norme produit est dite une fois, dans la source de f_y. Les plats d'un raidisseur et un PRS prennent la même liste (S420
-compris) ; `raidisseurs.dimensionner` reçoit aussi la norme produit. **À FAIRE (lot C, vague 1, C1)** : `moteur.py` et
-`ame.py` ne passent pas encore la clé `norme_produit` de la barre à `ES.lire`, `ES.verifier`, `EC.verifier` et
-`RA.dimensionner` — par `moteur.verifier`, « M » est donc ignoré sans rien dire : f_y de N/NL (au plus celle de M/ML,
-côté sûr), mais f_u et la source de N/NL (HL 920x725 S420 « M » : 370 et f_u 520 au lieu de 380 et 480), et un creux
-fini à chaud « M » calculé en S420NH au lieu d'être refusé. Méthode ELS : f_y nominale (420 pour S420), « hors domaine »
+compris) ; `raidisseurs.dimensionner` reçoit aussi la norme produit. `moteur.py` et `ame.py` passent la clé
+`norme_produit` de la barre à `ES.lire`, `ES.verifier`, `EC.verifier` et `RA.dimensionner` (audit du 28/11/2026, BSF-03 ;
+avant, « M » était ignoré sans rien dire par `moteur.verifier`) : HL 920x725 S420 « M » : f_y 380, f_u 480 (tableau 3.5
+ANB, S420M — avant 370 et 520, S420N) ; un creux fini à chaud « M » est refusé, « valeur à fournir » (avant : calculé en
+S420NH). Méthode ELS : f_y nominale (420 pour S420), « hors domaine »
 hors AE235 à AE355, comme S460.
 
 ### 5.2 Classification — § 5.5, tableau 5.2 (vérifié)
@@ -289,7 +292,9 @@ ASSEMBLAGE des parties efficaces sur des sections sans congé, à 10⁻⁹.
 
 ### 5.4 Résistances de section — § 6.2 (vérifié)
 N_pl,Rd, N_c,Rd, M_c,Rd par classe ; V_pl,Rd = A_v·(f_y/√3)/γ_M0 — A_v,z = A − 2·b·t_f + (t_w + 2r)·t_f ≥ η·h_w·t_w
-(le catalogue porte la première expression, sans le plancher) ; A_v,y = 2·b·t_f pour un I ou H LAMINÉ (lot A, DÉCISION
+pour un I LAMINÉ (le catalogue porte la première expression, sans le plancher) ; un I SOUDÉ (et un PRS) : A_v,z = η·h_w·t_w
+seul, 6.2.6(3) d) (audit du 28/11/2026, BSF-06 : la formule des laminés le dépassait dès que t_f > (η − 1)·h_w —
+300×300×20×50 saisi soudé : 5 000 → 4 800 mm²) ; A_v,y = 2·b·t_f pour un I ou H LAMINÉ (lot A, DÉCISION
 BUREAU n° 3 ; le catalogue et la Bibliothèque Acier portent encore A − h_w·t_w), A − h_w·t_w pour un I soudé (cas (e)) ;
 U (fonction `aires_cisaillement` seulement : le module ne vérifie pas un U, E-SECTION « non couvert ») : A_v,z du catalogue
 (cas (b)), A_v,y = min(2·b·t_f, A − h_w·t_w) pour un U laminé — aucun cas de 6.2.6(3) ne le vise, (e) nomme les U
@@ -340,8 +345,17 @@ N_Ed/N_cr ≤ 0,04. Flambement par torsion des I/H (§ 6.3.1.4) : N_cr,T = (G·I
 
 **Ce que le moteur a tranché** (`acier/barre/ec3_flambement.py`, lot 3) : les courbes et χ sont ceux du module
 Flambement en service (une seule source) ; s'y ajoutent le I soudé (b et c, puis c et d au-delà de 40 mm de semelle) et
-le caisson soudé (b). La torsion n'est rendue que si N_cr,T < N_cr,z — sinon elle ne peut pas gouverner. À défaut
-d'indication, la torsion et le déversement prennent la longueur de l'axe faible. Le HEB 200 du classeur (7,20 m,
+le caisson soudé (b en général ; c pour des soudures épaisses, a > 0,5·t_f avec b/t_f et h/t_w < 30, et c quand la gorge
+n'est pas donnée alors que la ligne peut s'appliquer — `courbes_caisson`, audit du 28/11/2026, BSF-09 ; la gorge « a »
+est une donnée de `section.saisie` ; aucun écran ne saisit encore de caisson). La torsion n'est rendue que si
+N_cr,T < N_cr,z — sinon elle ne peut pas gouverner. La LONGUEUR DE LA TORSION est la distance entre sections tenues en
+torsion, jamais moins que u_z·L_z : L_T = max(u_z·L_z ; L_c) en efforts imposés (L_c : « sections tenues latéralement et
+en torsion »), L_T = max(u_z·L_z ; le tronçon de M_cr entre appuis et maintiens complets) en barre chargée, u = 1 ; une
+hypothèse le dit quand L_T n'est pas L_cr,z (`moteur._torsion`, audit du 28/11/2026, BSF-01 : la torsion prenait
+toujours u_z·L_z — IPE A 300, L_z 2 m, L_c 8 m, N 849 kN : « ok » 95 % → E-Nb-T 150,4 %). À défaut d'indication (L_c vide),
+la torsion et le déversement prennent la longueur de l'axe faible. Une longueur NULLE (L_cr = 0, axe tenu en continu)
+est dite dans les deux méthodes (« L_cr,z = 0 : axe z-z tenu en continu, flambement non vérifié » ; la ligne ELS titrée
+« Compression, axe z-z tenu » — audit du 28/11/2026, F7). Le HEB 200 du classeur (7,20 m,
 432,72 kN) : N_b,z,Rd = 569,2 kN, taux 76 % (la méthode ELS : 112 %).
 
 ### 5.6 Déversement — § 6.3.2 (vérifié ; E1)
@@ -352,7 +366,24 @@ M_b,Rd = χ_LT·W_y·f_y/γ_M1 ; laminés (§ 6.3.2.3) : Φ_LT = 0,5·[1 + α_LT
 **0,94**, charge concentrée à mi-portée **0,86** ; deux encastrements 0,90 et 0,77 ; un encastrement et un appui simple
 0,91 et 0,82 ; diagramme hors tableau : k_c = 1. Négligé si λ̄_LT ≤ λ̄_LT,0 ou M_Ed/M_cr ≤ λ̄_LT,0².
 
-**M_cr : numérique.** Éléments finis de poutre à deux champs (déplacement latéral v, rotation de torsion φ, fonctions
+**M_cr : la formule (E.1) tronçon par tronçon dans son domaine, le solveur numérique ailleurs (DÉCISION BUREAU
+n° 12).** La règle, écrite dans `ec3_deversement.ajouter` et `formule_annexe_e` (mise à jour 1, § 1.2 ; `mcr_retenu` =
+« annexe_E », le défaut de la table) :
+- la formule (E.1) de l'annexe E ANB, k_z = k_ω = 1, est retenue dans son DOMAINE — deux appuis à fourche sans débord ni
+  console, un moment d'un seul signe, un diagramme d'une ligne des tableaux E.1 ou E.2 ANB ; avec des maintiens de la
+  semelle comprimée, des sous-tronçons d'un maintien au suivant, chacun sous un moment CONSTANT égal à son |M_y|max
+  (C₁ = 1, C₂ = 0, z_g = 0), et le sous-tronçon qui gouverne (le plus grand M_Ed/M_b,Rd, k_c = 1) décide ;
+- le solveur est retenu hors de ce domaine, ou quand la formule le dépasse de plus de 2 % (`GARDE_FORMULE` = 1,02 : une
+  formule jusqu'à 2 % au-dessus du M_cr exact peut donc être retenue — charge au milieu sous la semelle basse : +0,95 %
+  sur un IPE 300 de 6 m, M_b,Rd +0,46 % ; choix à trancher, § 11.2) ;
+- les deux sont toujours calculés et affichés (« M_cr retenu : formule… », « Solveur (poutre entière) : … ») ; dans la
+  vérification E-Mb, le seul bloc « M_cr » est celui qui entre dans λ̄_LT — l'autre s'appelle « M_cr,solveur » (audit du
+  28/11/2026, BSF-04) ; la note écrit la source retenue (BSF-02) ; (E.1) sans terme de hauteur ni de Wagner s'écrit à deux
+  termes (`p_M_cr_E1_simple`, BSF-05) ;
+- le C₁ de l'étape 1 de l'annexe D ANB est toujours celui du solveur (M_cr,c/M_cr,0).
+Le solveur est la référence de CONTRÔLE de la formule.
+
+**Le solveur.** Éléments finis de poutre à deux champs (déplacement latéral v, rotation de torsion φ, fonctions
 d'Hermite) :
 
     Π = ½∫(E·I_z·v″² + E·I_w·φ″² + G·I_t·φ′²)dx + ∫M_y·v″·φ dx − ½∫q·z_g·φ² dx − ½·Σ P_i·z_g,i·φ(x_i)²
@@ -373,6 +404,16 @@ seule semelle est une liaison à l'intérieur du tronçon (v ∓ (h − t_f)/2·
 - il redonne les sept valeurs R1 du solveur indépendant au centième de kN·m, la formule fermée à 10⁻⁶, la console
   classique (4,013), et « un maintien de la semelle comprimée à mi-portée vaut un maintien complet » (250,95 kN·m) ;
 - bouts d'un tronçon : fourche, encastrement, libre (la console) ; maintien d'une semelle : liaison exacte ;
+- **un tronçon « fourche – libre »** (un débord, la partie extérieure d'une console tenue par un maintien complet), sans
+  maintien ailleurs que sur la fourche, est un MÉCANISME : v = θ·(x − x_f), φ = 0 ne travaille ni dans K ni dans K_g.
+  v′ est bloqué au nœud de la fourche, ce qui ôte ce seul mode sans changer λ_cr (Π ne dépend pas de θ ; vérifié : 107,525
+  kN·m avec v′ bloqué ou un ressort de 10 à 10⁹ N·mm/rad, solveur indépendant). Avant (audit du 28/11/2026, BSF-01, F1,
+  F2) : le compte des pivots tenait aux arrondis — M_cr au hasard du maillage (IPE 300, 2 m : 20,2 à 106,5 kN·m, ou aucun),
+  lu « déversement empêché » et E-Mb retiré en silence ; la bissection descendait jusqu'à λ = 0 (F3 : 7 654
+  décompositions pour une barre neuve à débord, 178 aujourd'hui). Une recherche franchie sous 10⁻⁹ fois l'estimation de
+  départ rend le signal « singulier » ; un tronçon SANS maintien dont aucun moment critique n'est trouvé (ou singulier)
+  rend E-Mb « non couvert » (alerte `mcr_introuvable`), jamais « empêché ». Le débord reste calculé SEUL (fourche à
+  l'appui) : c'est du côté sûr ; le calculer avec la travée voisine est un choix à trancher (§ 11.2, BSF-04) ;
 - mode « efforts imposés » : quatre diagrammes (constant, linéaire ψ, charge répartie, charge concentrée), la charge
   au centre de cisaillement, sur la semelle haute ou sous la basse, DESCENDANTE quand M_y,Ed > 0 ; quand M_y,Ed < 0,
   le sens réel n'est pas connu (une charge de gravité, ou un soulèvement, le seul qui donne ce diagramme entre deux
@@ -412,7 +453,8 @@ du § 11.5 dans `tests/test_barre_ec3_barre.py`) :
   `annexe_e`, `kwt` ; § 5.10 pour z_j et C₃) — (E.1), qui redonne (E.8) quand z_j = 0, tableaux E.1 ANB et E.2 ANB pour
   k_z = k_ω = 1, note b (C₁/1,05 si K_ωt ≤ 1, jamais sous 1). Un ψ qui n'est pas une ligne du tableau E.1 ANB : contrôle
   bloqué, le solveur seul (l'équation (E.2) n'est pas employée). Il redonne les sept valeurs R1 de la colonne ANB au
-  centième, avec G = 81 000 et avec G = E/2,6. Le solveur reste la référence ;
+  centième, avec G = 81 000 et avec G = E/2,6. Depuis la mise à jour 1, la formule est retenue dans son domaine
+  (DÉCISION BUREAU n° 12, plus haut) ; le solveur est la référence de contrôle ;
 - **C₁ de l'annexe D ANB** (étape 1) : M_cr/M_cr,0 du solveur, les charges ramenées au centre de cisaillement (annexe E
   ANB, méthode avancée) — et non k_c⁻² (AC:2009), que l'ANB écarte. Charge centrale : 1,36 au lieu de 1,352.
 
@@ -669,7 +711,11 @@ chargée, quelle que soit la méthode cochée : la méthode ELS ne traite rien d
 - **Les PRS en I** (lot B ; section selon le contrat de `acier/barre/prs.py`) : section soudée, donc η = 1,20 partout, même
   quand les bords des semelles ne sont pas saisis ; h_w = l'âme saisie entre semelles ; b_f et t_f de la semelle CHARGÉE
   (m₁, m₂, l_y) ; force transmise (type b) : la semelle qui donne la plus petite F_Rd (choix prudent déclaré) ; M_f,Rd
-  (§ 7.1) : la plus petite semelle sur le bras entre plans moyens ; raidisseur : chanfrein qui dégage le cordon (a·√2),
+  (§ 7.1) : la plus petite semelle EFFICACE sur le bras entre plans moyens, et M_pl,Rd avec la semelle comprimée efficace
+  et l'âme entière (§ 7.1(1)) — la semelle comprimée de classe 4 y entre réduite, ρ de la console uniformément comprimée,
+  le c de la classification (`ec3_ame.semelle_efficace`, `module_plastique_efficace` ; audit du 28/11/2026, BSF-02 : les
+  semelles brutes écartaient l'interaction à tort — PRS 400×12 / 1200×8 / 400×12 S355, M 1 950, V 740 kN : aucune A-VbM →
+  107,0 %, M_f,Rd 2 065 → 1 591,4 kN·m) ; raidisseur : chanfrein qui dégage le cordon (a·√2),
   largeur sur la plus étroite semelle. PRS-A : h_w/t_w = 36,0 ≤ 72·ε_w/η = 48,82.
 - **Semelle chargée comprimée ou tendue** (lot B ; § 7.2(2)) : σ_x = N/A + M·z/I au plan moyen de la semelle chargée
   (compression positive). Comprimée : l'interaction (7.2). Tendue : pas d'interaction — le critère 6.2.1(5) de
@@ -1325,3 +1371,59 @@ lots B et C — Q15 à Q20. Le détail, avec les hypothèses prises : `docs/vali
 | Q18 | Une seule bibliothèque des PRS pour la page Catalogue et les Barres ? | deux (le carnet du navigateur ; la note du Catalogue) |
 | Q19 | Le béton frais du PRS-C en nature « exécution » (ψ₀ = 1,0), comme la note du bureau ? | exécution (M_Ed 4 199,3 ; 3 893,5 en permanent) |
 | Q20 | L'ancien écran Streamlit (`modules/tableau_profiles.py`) : I_t d'un PRS = Σ b·t³/3 (+6,2 %, non conservatif) — le retirer ? | hors du site, non corrigé |
+
+## 11. Audit du 28/11/2026
+
+*Un audit indépendant du module (formules de section, formules de stabilité, essais de bout en bout), chaque constat revu
+par un vérificateur adverse, les graves par un second. Les corrections sont gardées par `tests/test_audit_barres.py` (une
+section par constat, l'ancien et le nouveau résultat dans l'intitulé de chaque contrôle ; chaque contrôle rougit quand on
+retire sa correction — essai fait sur une copie des fichiers).*
+
+### 11.1 Ce qui a changé (défauts non conservatifs d'abord)
+
+| Constat | Ce qui était faux | Ce qui est fait | Effet mesuré (avant → après) |
+|---|---|---|---|
+| BSF-01 (section), F1, F2, F3 — **non conservatif, critique** | Un tronçon « fourche – libre » (tout débord, la partie extérieure d'une console tenue par un maintien complet) est un MÉCANISME : v = θ·x, φ = 0 ne travaille ni dans K ni dans K_g, K + λ·K_g est singulière pour tout λ. Le compte des pivots tenait aux arrondis : M_cr au hasard du maillage, ou aucun (lu « déversement empêché par les maintiens », E-Mb retiré en silence) ; la bissection descendait jusqu'à λ = 0 | `mcr._bandes` bloque v′ au nœud de la fourche quand aucun maintien n'est posé ailleurs (exact : Π ne dépend pas de θ, le multiplicateur est inchangé) ; `mcr._premier` s'arrête sous 10⁻⁹ fois l'estimation de départ et rend le signal SINGULIER ; `ec3_deversement` : un tronçon sans maintien dont aucun M_cr n'est trouvé (ou singulier) rend E-Mb « non couvert » (alerte `mcr_introuvable`), jamais « empêché » | IPE 300, 2 m, fourche – libre : 20,2 / 106,5 / 14,4 / 39,8 / None / None / 16,7 kN·m selon le maillage → 107,877 partout (solveur indépendant : 107,877). 6 m + débord gauche 3 m, maintiens à 4…8 m : « ok » 98,6 % → « nok » 206,9 % (à la main 2,069). Débord gauche 3 m sous 20 kN : 61,9 % (travée) → 123,1 % sur le débord ; miroir 138,6 % → 123,1 %. Console 3 m tenue à 1,5 m : 132,3 % → 63,7 % (sans maintien : 96,9 %). Barre neuve + débord 1 m : 7 654 → 178 décompositions |
+| BSF-01 (stabilité) — **non conservatif, critique** | Le flambement par torsion prenait toujours L_T = u_z·L_z, même quand L_c (efforts imposés) ou le tronçon de M_cr (barre chargée) disent que la torsion n'est tenue qu'aux bouts | `moteur._torsion` : L_T = max(u_z·L_z ; L_c ou le tronçon), u = 1 ; une hypothèse « Flambement par torsion : L_T = … m » quand L_T n'est plus L_cr,z | IPE A 300, L_y 8, L_z 2, L_c 8 m, N 849 kN : « ok » 95 % → E-Nb-T 150,4 % (N_cr,T 4 010 → 852,7 kN). Barre chargée IPE A 300 de 8 m, L_z saisi 2 m, N_G 430 kN : E-Nb-T absent → 102,9 %, C_mLT 1,23 → 2,01 |
+| BSF-02 (section) — **non conservatif, majeur** | L'interaction (7.1) de l'EN 1993-1-5 prenait M_f,Rd et M_pl,Rd avec les semelles BRUTES (le § 7.1(1) dit « efficaces ») | `ec3_ame.semelle_efficace`, `moment_semelles(…, efficace)`, `module_plastique_efficace` : la semelle comprimée de classe 4 entre réduite (ρ de la console, les fonctions de ec3_classe) ; le cisaillement reçoit la semelle comprimée et sa f_y | PRS 400×12 / 1200×8 / 400×12 S355, M 1 950, V 740 kN : aucune A-VbM → 107,0 % non conforme (M_f,Rd 2 065 → 1 591,4 ; M_pl,Rd 3 087,6 → 2 837,3 kN·m). PRS 500×10 / 1500×10 / 500×10 S235 : 94,3 % → 113,6 % |
+| BSF-06 (section) — non conservatif, latent | A_v,z d'un I soudé saisi par la formule des laminés | η·h_w·t_w seul (6.2.6(3) d)), comme un PRS | 300×300, t_f 50, t_w 20 : 5 000 → 4 800 mm² (V_pl 678,4 → 651,3 kN) |
+| BSF-09 — non conservatif, latent | Caisson soudé : courbe b sans condition | `ec3_flambement.courbes_caisson` : c pour des soudures épaisses (a > 0,5·t_f, b/t_f et h/t_w < 30), c si la gorge n'est pas donnée et que la ligne peut s'appliquer (côté sûr, dit dans la règle) ; `section.saisie` admet « a » | caisson 300×300×20, a = 12, N 4 500 kN, 8,76 m : 96,1 % « ok » → 106,2 % |
+| BSF-03 (section) | La norme produit « M » (S420, S460) n'arrivait pas au calcul de la barre | `moteur.py` et `ame.py` passent `norme_produit` à ES.lire, ES.verifier, EC.verifier, RA.dimensionner | HL 920x725 S420 M : f_y 370 / f_u 520 (S420N) → 380 / 480 (S420M) ; RHS 200x100x5 S420 M : calculé en S420NH → refusé « valeur à fournir » |
+| BSF-02 (stabilité) | La note écrivait « M_cr : solveur du module » même quand la formule (E.1) décidait | `note_profil.propres` lit `D["mcr"]["retenu"]` | HEB 200, ψ = 0 : « solveur » → « formule (E.1) de l'annexe E ANB, tronçon par tronçon (décision n° 12) ; solveur affiché » |
+| BSF-04 (stabilité) | Deux blocs « M_cr » (586,2 et 543,1 kN·m) dans la même vérification | le bloc du solveur s'appelle « M_cr,solveur » quand la formule est retenue | un seul « M_cr », celui de λ̄_LT |
+| BSF-05 (stabilité) | (E.1) imprimée avec « (1 / 1)² » et « (0 × 0 − 0 × 0)² », un facteur d'unités nu « ·10 » | gabarit `p_M_cr_E1_simple` (C₂·z_g = C₃·z_j = 0) ; « *10 » → « *1e1 » | la ligne ne porte plus de terme nul |
+| BSF-06 (stabilité) | La décision n° 12 n'était écrite que dans le code | § 5.6 ci-dessus, docstring de ec3_deversement | — |
+| F4 | H-EQ suivait un V de bruit (−1,1·10⁻¹³ kN à mi-portée) | un V de moins de 10⁻⁹ kN est nul pour la méthode ELS | barre neuve IPE 220 : H-EQ 209,0 % à 3 m → 21,4 % à l'appui ; verdict inchangé |
+| F5 | N_Ed ≥ N_cr : seul E-661 refusé, E-662 gardait le taux d'une combinaison moins chargée | E-661 ET E-662 refusés sans taux, message chiffré (« N_Ed = 420,0 kN ≥ N_cr,z = 347,6 kN : la barre flambe ») ; la comparaison : une vérification refusée sans taux l'emporte (comme `resultat.synthese`) | « Flexion composée » 136 % → refusée sans taux |
+| F6 | Traction : le message annonçait σ = N/A + M/W | « σ = |N|/A + M/(φ_ed·W), déversement compté » ; P_cr retirés de la fenêtre en traction | HEB 200, N −300, M_y 20 : le texte dit 89,4 N/mm² (57,1 %), ce que fait le calcul |
+| F7 | L_cr = 0 accepté sans un mot | hypothèse « L_cr,a = 0 : axe tenu en continu, flambement non vérifié » dans les deux méthodes ; la ligne ELS titrée « Compression, axe z-z tenu » | — |
+| F8 | Aucune borne haute sur les efforts et les charges (OverflowError, nombres à vingt chiffres) | `entree.EFFORT_MAX` = 10⁶ (kN, kN·m, kN/m) : refus en une ligne | « OverflowError : (34, …) » → « au plus 1 000 000 en valeur absolue » |
+| F10 | La courbe d'une note de la version 1 ignorée sans message | gardée (`profil.MIGRATION`, état de l'écran) et dite en hypothèse de l'Eurocode 3 | « Ancienne note : courbe « d » choisie, remplacée par le tableau 6.2 (b, c) » |
+| F11 | « eurocode 3 », « n : », « my : », « c_d : » | `profil_mots.minuscule` garde un nom propre et un symbole en tête ; les refus nomment N, M_y, M_z, V_z, V_y | — |
+| F12 | Sélecteur : « 999 % » pour 5 386 % | le taux brut à la pastille (« > 999 % ») | — |
+| F15 | ELU nuls, service saisi : Eurocode 3 « ok » sans vérification, la note « Conforme » | quand les DEUX méthodes sont montrées (écran et note « les deux »), la méthode dont les efforts sont tous nuls alors que l'autre en a est « bloqué », la raison en une ligne (`moteur.bloquer_sans_efforts`, appliquée par `profil.vue`) ; une note qui n'imprime qu'une méthode n'en dit rien, et le moteur rend ses deux méthodes telles quelles (le sélecteur et la relecture des notes de la version 1, Eurocode 3 seul, les lisent) | HEB 200, service 200 / 15 / 4, ELU nuls : « Conforme 74 % » → « bloqué » |
+| BSF-07, BSF-08 | `statique.py` appelait FMT sans l'importer ; docstring de ec3_section périmée | import ; docstring | — |
+
+Le moteur embarqué du navigateur (`site/web/moteur/moteur.zip`) porte ces fichiers : il est reconstruit après la fusion.
+
+### 11.2 Audit du 28/11/2026 — choix à trancher par le bureau
+
+Ces constats ne sont PAS codés : ils demandent une méthode, un sens, un seuil que le bureau doit fixer. Chacun avec son
+effet mesuré et la décision à prendre.
+
+| Constat | Ce qui est fait aujourd'hui | Effet mesuré | Décision à prendre |
+|---|---|---|---|
+| BSF-04 (section) — le débord modélisé SEUL (conservatif) | Un débord est un tronçon isolé : fourche à l'appui, bout libre (§ 5.6, « par tronçon entre sections tenues »). Calculé juste depuis BSF-01, il reste prudent | IPE 300, 6 m + débord 3 m, G 3 kN/m, Q 15 kN au bout : isolé M_cr 102,7 kN·m, E-Mb 124,9 % ; poutre entière (continuité sur l'appui, solveur du vérificateur) 130,6 kN·m, ≈ 107 %. Débord gauche 3 m, 20 kN : 123,1 % isolé, 102,3 % poutre entière (M_cr 122,4) | Calculer le M_cr d'un débord sur le débord PROLONGÉ par la travée voisine (fourche intérieure à l'appui, comme `statique.longueur_euler` le fait déjà pour le flambement), ou garder le tronçon isolé et le dire dans la note |
+| BSF-03 (stabilité) — « Encastré » en torsion | L'appui « Encastré » bloque v, v′, φ, φ′ (encastrement COMPLET, k_z = k_ω = 0,5) ; l'hypothèse dit « encastré en torsion » | IPE 300, 6 m, moment constant : fourches 89,97 ; encastrement complet 250,43 ; torsion et gauchissement seuls empêchés (v′ libre) 140,88 kN·m (exact) — 1,78 fois moins. Barre neuve, A et B « Encastré » : E-Mb 109,8 % → 62,8 %. Appui central d'une continue mis « Encastré » : +32 à +42 % sur M_cr | Le sens de « Encastré » : torsion et gauchissement empêchés seuls (proposé), l'encastrement complet en option nommée ; une aide au survol et un libellé « torsion » |
+| BSF-05 (section) — type (c) → (a) d'une charge près d'un bout | Le type suit 2 + 6·(s_s + c)/h_w < 6 ; la règle s_s = 0 du contact inconnu (décision n° 2) ne vaut qu'au type (c) | IPE 300 S235, s_s 100 : c = 85 mm 199,8 kN, c = 87 mm 387,8 kN (×1,94) ; s_s 190, c = 0 : 452,8 kN au type (a) contre 392,1 (type (c) de la norme) et 199,8 (décision n° 2) ; la décision « raidisseur » bascule sur 1 mm | Garder min(type (a) ; type (c)) dans une zone d'extrémité (c < h_w proposé) et jamais le type (a) à c = 0 ; ou écrire que la règle s'arrête au seuil |
+| BSF-07 (stabilité) — la garde de 2 % de la décision n° 12 | La formule (E.1) est retenue tant qu'elle ne dépasse pas le solveur de plus de 2 % (`GARDE_FORMULE` = 1,02) | IPE 300, 6 m, charge au milieu sous la semelle basse : formule 169,89 contre solveur 168,30 kN·m (+0,95 %), M_b,Rd +0,46 % ; PRS jusqu'à +1,40 % sur M_b,Rd ; 37 cas sur 441 laminés | Garder 1,02 (écrit au § 5.6), ou 1 + 10⁻⁶ (min(formule ; solveur), toujours du côté sûr) |
+| BSF-08 (stabilité) — efforts imposés, la forme du diagramme sur L_c | « Charge répartie » et « Charge à mi-portée » se posent sur le seul tronçon L_c, avec k_c du tableau 6.6 | IPE 300, M 60 kN·m, L_c 3 m sur 6 m, charge sous la semelle basse : M_cr 411,1 contre 374,1 (vraie demi-poutre, +9,9 %) ; E-Mb 47,3 % contre 49,4 % en barre chargée (−4,2 %) ; IPE 500 de 10 m tenu aux tiers : −12 % | N'admettre ces formes (et leur k_c) que si L_c couvre la portée, sinon le tronçon sous moment constant, k_c = 1 ; ou une aide « forme sur le tronçon L_c » |
+| F9 — la gorge d'un PRS sans borne haute | c se mesure depuis le pied du cordon (s = a·√2), juste pour la gorge saisie ; aucune alerte | PRS 300×12 / 500×8 / 300×12 S235, M 140 kN·m : a = 5 mm classe 3, 28,1 % ; a = 20 mm classe 2, 25,4 % ; a = 50 mm accepté sur une âme de 8 mm | Un seuil d'ALERTE (pas de refus) : a > 0,7·t_min (pratique, aucune norme EN ne le donne) et a < 3 mm (EN 1993-1-8 § 4.5.2) |
+| F13 — l'étoile du sélecteur et s_s non saisi | « Le plus léger qui tient » exige « ok » : une âme bloquée faute de s_s ne tient pas | Note neuve : ★ sur l'IPE 360 ; avec s_s = 100 mm, sur l'IPE 300 | Q16 : pré-remplir s_s, ou une étoile qui le dit (« ★ si s_s ≥ … ») |
+| F14 — ELS, tube rond en flexion déviée | La formule H10 de la doc du bureau additionne σ_My et σ_Mz (conservatif) | CHS 168,3×6,3, N 200, M_y 10, M_z 5 kN·m (service) : 204,96 N/mm² (130,8 %) ; avec la résultante 170,1 (108,6 %) | La résultante pour un tube rond (parité avec l'Eurocode 3 du module), ou l'écrire en hypothèse |
+
+Constats incertains : aucun. Constats réfutés : aucun dans ce lot ; deux sous-points écartés par les vérificateurs —
+F5 « le critère s'écrit N_Ed < N_cr » (écarté : c'est la condition exigée, écrite comme les autres lignes) et F5 « donner
+au verdict le plus fort taux jugé » (écarté : `resultat.synthese` fait gouverner la vérification refusée sans taux, règle
+écrite) ; F7 « L_c = 0 sans un mot » (écarté : les deux méthodes l'écrivent déjà dès que M_y > 0). Question ouverte de F6 :
+garder φ_ed en traction quand la section est entièrement tendue (σ_N ≥ σ_M) — à poser au bureau.

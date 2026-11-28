@@ -1014,7 +1014,8 @@ def nom_els():
          re.findall(r"<b>B1 · m[^<]*</b><span>[^<]*</span>", nv["volets"])),
         ("la vue des taux : « Méthode ELS (NBN B 51-001) » en titre, la norme pas écrite une seconde fois à droite",
          ">Méthode ELS (NBN B 51-001)<" in tx_ and tx_.count("NBN B 51-001") == 1 and ">NBN EN 1993-1-1<" in tx_, re.findall(r">([^<]*NBN[^<]*)<", tx_)),
-        ("le sélecteur : « vérifiés par : ELS et eurocode 3 »", "vérifiés par : ELS et eurocode 3" in P.selecteur(nv["etat"], "profil"), ""),
+        # (audit du 28/11/2026, F11 — le harnais suit : « Eurocode 3 » est un nom propre, il garde sa capitale au fil d'une phrase)
+        ("le sélecteur : « vérifiés par : ELS et Eurocode 3 »", "vérifiés par : ELS et Eurocode 3" in P.selecteur(nv["etat"], "profil"), ""),
         ("les efforts imposés : l'aide du mode et celle de la colonne « Service » nomment la méthode EN ENTIER, « la méthode ELS (NBN B 51-001) » "
          "(des survols : la place ne manque pas — troisième passe du lot A)",
          "ceux de service pour la méthode ELS (NBN B 51-001), ceux de calcul" in visible(ef_["donnees"])

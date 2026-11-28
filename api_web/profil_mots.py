@@ -29,9 +29,19 @@ METHODES_COURT = {"historique": ELS, "ec3": "Eurocode 3"}
 
 
 def minuscule(s: str) -> str:
-    """Un nom au fil d'une phrase : sa première lettre en minuscule (« Eurocode 3 » → « eurocode 3 », « Méthode ELS (NBN B
-    51-001) » → « méthode ELS (NBN B 51-001) ») — un sigle reste en capitales (« ELS »)."""
-    return s if s[1:2].isupper() else s[:1].lower() + s[1:]
+    """Un nom au fil d'une phrase : sa première lettre en minuscule (« Méthode ELS (NBN B 51-001) » → « méthode ELS (NBN B
+    51-001) ») — un sigle reste en capitales (« ELS »), un NOM PROPRE aussi (« Eurocode 3 »), et un SYMBOLE en tête
+    (« N : … », « M_y : … », « C_d : … » : une lettre seule, ou un mot qui porte « _ ») — audit du 28/11/2026, F11 :
+    « eurocode 3 », « n : », « my : » étaient écrits."""
+    if s[1:2].isupper() or s.startswith(NOMS_PROPRES):
+        return s
+    tete = s.split(" ", 1)[0].rstrip(":,")
+    if len(tete) == 1 or "_" in tete:
+        return s
+    return s[:1].lower() + s[1:]
+
+
+NOMS_PROPRES = ("Eurocode",)                       # ils gardent leur capitale au fil d'une phrase (minuscule)
 
 
 AME = "ame"                                        # le bloc de l'âme (EN 1993-1-5) : ni l'une ni l'autre méthode, toujours rendu

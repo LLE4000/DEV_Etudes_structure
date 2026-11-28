@@ -19,7 +19,9 @@ M_cr = (π²·E·I_z/L²)·[z_j + √(z_j² + I_w/I_z + L²·G·I_t/(π²·E·I_
 
 Éléments finis d'Hermite (cubiques) pour v et pour φ : quatre inconnues par nœud (v, v′, φ, φ′) ; intégration de Gauss
 à quatre points, exacte pour un moment du second degré. Bouts du tronçon : « fourche » (v = φ = 0 ; gauchissement et
-rotation latérale libres), « encastre » (v = v′ = φ = φ′ = 0), « libre ». Un MAINTIEN latéral à la cote z, à l'abscisse
+rotation latérale libres), « encastre » (v = v′ = φ = φ′ = 0), « libre » — une fourche face à un bout libre, sans
+maintien ailleurs, est un mécanisme (v = θ·x, φ = 0, sans énergie) : v′ y est bloqué, ce qui ôte ce seul mode et ne
+change pas λ_cr (audit du 28/11/2026). Un MAINTIEN latéral à la cote z, à l'abscisse
 x — une panne sur la semelle haute, un bracon sur la basse — est la liaison EXACTE v − z·φ = 0.
 
 Le chargement est multiplié par λ ; la matrice K + λ·K_g cesse d'être définie positive au premier multiplicateur
@@ -48,6 +50,8 @@ ELEMENTS = 32                    # éléments au moins sur le tronçon (16 donne
 TOLERANCE = 1e-10                # précision relative de l'encadrement du multiplicateur critique
 DOUBLEMENTS = 40                 # au-delà de 2⁴⁰ fois l'estimation de départ : pas de déversement
 SECANTES = 60                    # pas de sécante au plus ; au-delà, bissection pure (jamais atteint en pratique)
+PLANCHER = 1e-9                  # un multiplicateur franchi sous 10⁻⁹ fois l'estimation de départ : K singulière (_premier)
+SINGULIER = 0.0                  # ce que _premier rend alors (None : rien franchi jusqu'à 2⁴⁰ fois l'estimation)
 MEMOIRE = 512                    # chargements gardés (au-delà, la mémoire est vidée)
 CHIFFRES = 10                    # décimales de la signature d'un chargement ramené à max|M_y| = 1
 _GARDES: Dict[Tuple, float] = {}
@@ -154,7 +158,13 @@ def _premier(lire: Callable[[float], Tuple[int, float, int]], depart: float) -> 
     if f_bas is None:
         f_bas = lire(bas)[1:]
     cote, pas = 0, 0
+    plancher = PLANCHER * depart
     while haut - bas > TOLERANCE * haut:
+        if haut < plancher:
+            # (audit du 28/11/2026, F3) franchi dès λ → 0 : K n'est pas définie positive (un mécanisme) — la bissection
+            # descendait jusqu'au sous-dépassement de λ (mille décompositions, plusieurs secondes) et rendait 0, lu « pas
+            # de déversement ». Le signal SINGULIER, distinct de None (rien franchi)
+            return SINGULIER
         # un seul multiplicateur dans l'encadrement : le déterminant y change de signe une fois, la sécante le vise ;
         # plusieurs (ou un pas hors de l'encadrement) : bissection — le déterminant ne dirait pas lequel est le premier
         secante = False
@@ -215,7 +225,17 @@ def _bandes(xs: Sequence[float], gauss: Sequence[Tuple[float, float]], EIz: floa
             fixes |= {4 * i, 4 * i + 2}
         elif bout == ENCASTRE:
             fixes |= {4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3}
-    for x, z in maintiens:                                          # v = z·φ : la ligne et la colonne de φ reçoivent z fois celles de v
+    # (audit du 28/11/2026, BSF-01, F1 à F3) une FOURCHE face à un bout LIBRE — un débord, la partie extérieure d'une
+    # console tenue par un maintien complet — laisse un mode de corps rigide, v = θ·(x − x_f) et φ = 0 : v″ = 0, il ne
+    # travaille ni dans K ni dans K_g, et K + λ·K_g est singulière pour tout λ — le compte des pivots tenait aux arrondis
+    # (M_cr au hasard du maillage, ou aucun, lu « déversement empêché »). Bloquer v′ au nœud de la fourche ôte ce seul
+    # mode sans changer le problème : écrit v = θ·(x − x_f) + w, w′(x_f) = 0, Π ne dépend pas de θ — le multiplicateur
+    # critique est le même, EXACTEMENT. Un maintien posé ailleurs que sur la fourche tient déjà ce mode : rien n'est bloqué.
+    if set(appuis) == {FOURCHE, LIBRE}:
+        i_f = 0 if appuis[0] == FOURCHE else nn - 1
+        if all(noeud(x) == i_f for x, _ in maintiens):
+            fixes.add(4 * i_f + 1)
+    for x, z in maintiens:                                         # v = z·φ : la ligne et la colonne de φ reçoivent z fois celles de v
         i = noeud(x)
         iv_, ip_ = 4 * i, 4 * i + 2
         if iv_ in fixes:
@@ -246,7 +266,8 @@ def moment_critique(L: float, EIz: float, EIw: float, GIt: float, moment: Callab
                     appuis: Tuple[str, str] = (FOURCHE, FOURCHE), maintiens: Sequence[Tuple[float, float]] = (),
                     M_max: Optional[float] = None, elements: int = ELEMENTS, zj: float = 0.0) -> Dict:
     """Le moment critique du tronçon : {"M_cr" (N·mm ; None : pas de déversement), "lambda" (le multiplicateur critique),
-    "M_max" (N·mm), "noeuds"}. ``zj`` (mm) : le z_j de la section quand la semelle HAUTE est comprimée (0 : bisymétrique).
+    "M_max" (N·mm), "noeuds"} — et "singulier" (True) quand K n'est pas définie positive (un mécanisme : M_cr None, mais
+    ce n'est pas « pas de déversement » ; ec3_deversement le rend non couvert). ``zj`` (mm) : le z_j de la section quand la semelle HAUTE est comprimée (0 : bisymétrique).
 
     ``L`` (mm) ; ``EIz`` (N·mm²), ``EIw`` (N·mm⁴), ``GIt`` (N·mm²) ; ``moment(x)`` : M_y en N·mm, x de 0 à L ;
     ``reparties`` : [(x1, x2, q, z_g)] ou [(x1, x2, q1, q2, z_g)] — q en N/mm, vers le bas, linéaire de x1 à x2 ;
@@ -288,13 +309,15 @@ def moment_critique(L: float, EIz: float, EIw: float, GIt: float, moment: Callab
         Kb, Gb, b = _bandes(xs, gauss, EIz, EIw, GIt, ponctuelles, appuis, maintiens, noeud, zj)
         lam = _premier(lambda t: _decomposition([[k_ + t * g_ for k_, g_ in zip(kr, gr)] for kr, gr in zip(Kb, Gb)], b),
                        moment_constant(L, EIz, EIw, GIt) / M_max)
-        garde = -1.0 if lam is None else lam * M_max                # (−1 : le tronçon ne déverse pas)
+        garde = -1.0 if lam is None else lam * M_max                # (−1 : le tronçon ne déverse pas ; 0 : singulier)
         if len(_GARDES) >= MEMOIRE:
             _GARDES.clear()
         _GARDES[cle] = garde
     if garde > 0:
         lam = garde / M_max
         out.update({"M_cr": lam * M_max, "lambda": lam})
+    elif garde == SINGULIER:
+        out["singulier"] = True                                     # (audit du 28/11/2026, F1, F3) jamais lu « pas de déversement »
     return out
 
 

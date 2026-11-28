@@ -79,7 +79,9 @@ def saisie(forme: str, fabrication: str, nom: str = "section saisie", **propriet
         raise ValueError(f"forme inconnue : {forme!r}")
     if fabrication not in FABRICATIONS:
         raise ValueError(f"fabrication inconnue : {fabrication!r}")
-    connues = set(DIMENSIONS) | {c for c, _, _ in _PROPRIETES + _AXES[False]} | {"A_ame", "A_ailes", "cf_tf", "cw_tw"}
+    # « a » : la gorge des cordons d'angle d'un CAISSON soudé (mm) — la ligne « soudures épaisses » du tableau 6.2 la lit
+    # (ec3_flambement.courbes_caisson ; audit du 28/11/2026, BSF-09)
+    connues = set(DIMENSIONS) | {c for c, _, _ in _PROPRIETES + _AXES[False]} | {"A_ame", "A_ailes", "cf_tf", "cw_tw", "a"}
     inconnues = sorted(set(proprietes) - connues)
     if inconnues:
         raise ValueError(f"propriété(s) inconnue(s) : {', '.join(inconnues)}")

@@ -170,6 +170,10 @@ GABARITS_EC3_BARRE: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
                       "N/(chi*NRk/gM1) + ky*My/(MyRk/gM1) + kz*Mz/(MzRk/gM1)", -1),
     "e_66a_N_My": (("N", "chi", "NRk", "ky", "My", "MyRk", "gM1"), "N/(chi*NRk/gM1) + ky*My/(MyRk/gM1)", -1),
     "e_66a_My_Mz": (("ky", "My", "MyRk", "kz", "Mz", "MzRk", "gM1"), "ky*My/(MyRk/gM1) + kz*Mz/(MzRk/gM1)", -1),
+    # (audit du 28/11/2026, BSF-05 des formules de stabilité) (E.1) de l'annexe E ANB quand C₂·z_g = C₃·z_j = 0 et
+    # k_z = k_ω = 1 — le cas d'un laminé sous moments d'extrémité : les deux termes qui restent (l'écriture n'imprime plus
+    # « (1 / 1)² » ni « (0 × 0 − 0 × 0)² ») ; I_w en cm⁶, I_z et I_t en cm⁴, N_cr,z en kN
+    "p_M_cr_E1_simple": (("C1", "Ncr", "Iw", "Iz", "G", "It"), "C1*Ncr*sqrt(Iw/Iz*1e2 + G*It/Ncr*1e1)/1e3", 1),
 }
 # ---- l'âme et ses raidisseurs (EN 1993-1-5 ; acier/barre/ec3_ame.py, raidisseurs.py) : kN, kN·m, mm, mm², cm³, cm⁴
 GABARITS_EC3_AME: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
@@ -238,7 +242,9 @@ GABARITS_EC3_PRS: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
     # la racine n'a plus que trois termes courts (en un seul bloc, elle sortait de la colonne de la note)
     "p_N_cr_E1": (("E", "Iz", "kz", "L"), "pi**2*E*Iz/(kz*L)**2/1e5", 1),
     "p_M_cr_E1": (("C1", "Ncr", "kz", "kw", "Iw", "Iz", "G", "It", "C2", "zg", "C3", "zj"),
-                  "C1*Ncr*(sqrt((kz/kw)**2*Iw/Iz*1e2 + G*It/Ncr*10 + (C2*zg - C3*zj)**2) - (C2*zg - C3*zj))/1e3", 1),
+                  "C1*Ncr*(sqrt((kz/kw)**2*Iw/Iz*1e2 + G*It/Ncr*1e1 + (C2*zg - C3*zj)**2) - (C2*zg - C3*zj))/1e3", 1),
+    # (audit du 28/11/2026, BSF-05) le facteur d'unités s'écrit 1e1 (« ·10 » n'est pas un coefficient de la formule) ; sans
+    # terme de hauteur ni de Wagner, le gabarit à deux termes « p_M_cr_E1_simple » (GABARITS_EC3_BARRE)
 }
 GABARITS_EC3: Dict[str, Tuple[Tuple[str, ...], str, int]] = {**GABARITS_EC3_SECTION, **GABARITS_EC3_BARRE, **GABARITS_EC3_AME, **GABARITS_EC3_PRS}
 GABARITS: Dict[str, Tuple[Tuple[str, ...], str, int]] = {**GABARITS_HISTORIQUE, **GABARITS_EC3}
