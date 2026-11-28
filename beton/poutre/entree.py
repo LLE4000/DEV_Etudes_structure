@@ -21,6 +21,10 @@ import os
 from string import ascii_uppercase
 
 from beton import position as P
+# le « Coefficient acier ELS » : UNE borne pour la poutre, la dalle et la prédalle (l'écran Streamlit, modules/poutre.py
+# et modules/dalle.py : min_value = 1,0, max_value = 2,0 ; la page Données béton le dit « réglable de 1 à 2 ») —
+# audit du 28/11/2026, PF-01 : la poutre acceptait tout γs > 0 (0,5 donnait f_yd = 1 000 N/mm² et une section « ok »)
+from beton.dalle.entree import GAMMA_S_MAX, GAMMA_S_MIN  # noqa: F401 — réexportées (api_web/poutre.py les lit ici)
 
 from . import taux as T
 
@@ -30,6 +34,14 @@ CHEMIN_CLASSES = os.path.join(os.path.dirname(__file__), "..", "..", "beton_clas
 DIAMETRES = (6, 8, 10, 12, 16, 20, 25, 32, 40)  # DIAM_OPTS : Ø des barres longitudinales (mm)
 DIAMETRES_ETRIERS = (6, 8, 10, 12)              # SHEAR_DIAM_OPTS : Ø des étriers et des épingles (mm)
 MAX_LITS = 4                                    # MAX_LITS : lits par face
+# ---- les bornes HAUTES (audit du 28/11/2026, F14 : aucune ; 10⁵ barres rendaient 16 Mo, V = 10³⁰⁸ levait une division
+#      par zéro). Celles de l'écran Streamlit d'abord, puis des bornes propres au site, qui ne refusent que l'absurde :
+N_BARRES_MAX = 50                               # « Nb barres (lit i) » de l'écran : max_value = 50
+ENROBAGE_MAX = 20.0                             # « Enrob. béton (cm) » de l'écran : 0 à 20 cm
+N_LATERALES_MAX = 20                            # site : barres de peau par face latérale
+DIMENSION_MAX = 500.0                           # site : b, h (cm) — une poutre de 5 m
+JEU_MAX = 20.0                                  # site : jeu de pose, jeu entre lits (cm)
+SOLLICITATION_MAX = 1e5                         # site : M (kN·m), V (kN) — la borne des dalles (api_web/dalle.py)
 NUANCES = (400, 500)                            # « Qualité acier (B) » : fyk (N/mm²)
 BRINS = {"etrier": 2, "epingle": 1}             # _brins_from_type : un étrier = 2 brins, une épingle = 1
 # les libellés admis pour le type d'une ligne d'effort tranchant (ceux du module compris)
@@ -157,7 +169,7 @@ def _val(d: dict, cle: str, defaut):
     return defaut if v is None else v
 
 
-def _nombre(x, chemin: str, minimum: float = 0.0, strict: bool = False) -> float:
+def _nombre(x, chemin: str, minimum: float = 0.0, strict: bool = False, maximum=None) -> float:
     if isinstance(x, bool) or not isinstance(x, (int, float)):
         raise ValueError(f"{chemin} : nombre attendu (reçu {x!r})")
     v = float(x)
@@ -165,10 +177,12 @@ def _nombre(x, chemin: str, minimum: float = 0.0, strict: bool = False) -> float
         raise ValueError(f"{chemin} : nombre fini attendu (reçu {x!r})")
     if (v <= minimum) if strict else (v < minimum):
         raise ValueError(f"{chemin} : nombre {'>' if strict else '≥'} {minimum:g} attendu (reçu {x!r})")
+    if maximum is not None and v > maximum:
+        raise ValueError(f"{chemin} : nombre ≤ {maximum:g} attendu (reçu {x!r})")
     return v
 
 
-def _entier(x, chemin: str, permis=None, minimum=None) -> int:
+def _entier(x, chemin: str, permis=None, minimum=None, maximum=None) -> int:
     if isinstance(x, bool) or not isinstance(x, (int, float)) or (isinstance(x, float) and not x.is_integer()):
         raise ValueError(f"{chemin} : entier attendu (reçu {x!r})")
     v = int(x)
@@ -176,6 +190,8 @@ def _entier(x, chemin: str, permis=None, minimum=None) -> int:
         raise ValueError(f"{chemin} : {v} n'est pas proposé par le module ({' '.join(map(str, permis))})")
     if minimum is not None and v < minimum:
         raise ValueError(f"{chemin} : entier ≥ {minimum} attendu (reçu {x!r})")
+    if maximum is not None and v > maximum:
+        raise ValueError(f"{chemin} : entier ≤ {maximum} attendu (reçu {x!r})")
     return v
 
 
@@ -201,7 +217,7 @@ def _lits(x, chemin: str) -> list:
         if not isinstance(lit, dict):
             raise ValueError(f"{c} : {{\"n\": …, \"d\": …}} attendu (reçu {lit!r})")
         _cles(lit, CLES_LIT, c)
-        x = {"n": _entier(_val(lit, "n", LIT_DEFAUT["n"]), f"{c}.n", minimum=1),
+        x = {"n": _entier(_val(lit, "n", LIT_DEFAUT["n"]), f"{c}.n", minimum=1, maximum=N_BARRES_MAX),
              "d": _entier(_val(lit, "d", LIT_DEFAUT["d"]), f"{c}.d", permis=DIAMETRES)}
         # le détail : seulement s'il diffère du défaut (la poutre d'avant reste la même, à l'octet)
         if lit.get("pos") is not None:
@@ -247,7 +263,7 @@ def _laterales(x, chemin: str):
     _cles(x, CLES_LATERALES, chemin)
     out = {}
     if x.get("n") is not None:
-        out["n"] = _entier(x["n"], f"{chemin}.n", minimum=0)
+        out["n"] = _entier(x["n"], f"{chemin}.n", minimum=0, maximum=N_LATERALES_MAX)
     if x.get("d") is not None:
         out["d"] = _entier(x["d"], f"{chemin}.d", permis=DIAMETRES_LATERAUX)
     return out or None
@@ -316,7 +332,7 @@ def _section(s, i: int, nom_defaut: str) -> dict:
     _cles(s, CLES_SECTION, c)
     out = {"nom": _texte(_val(s, "nom", nom_defaut), f"{c}.nom")}
     for k in ("M_inf", "M_sup", "V"):
-        out[k] = _nombre(_val(s, k, 0.0), f"{c}.{k}")
+        out[k] = _nombre(_val(s, k, 0.0), f"{c}.{k}", maximum=SOLLICITATION_MAX)
     out["inf"] = _lits(s.get("inf"), f"{c}.inf")
     out["sup"] = _lits(s.get("sup"), f"{c}.sup")
     out["etriers"] = _etriers(s.get("etriers"), f"{c}.etriers")
@@ -346,16 +362,20 @@ def normaliser(poutre: dict) -> dict:
         raise ValueError(f"poutre : dict attendu (reçu {poutre!r})")
     _cles(poutre, CLES_POUTRE, "poutre")
     p = {"nom": _texte(_val(poutre, "nom", DEFAUTS_POUTRE["nom"]), "nom")}
-    p["b"] = _nombre(_val(poutre, "b", DEFAUTS_POUTRE["b"]), "b", strict=True)
-    p["h"] = _nombre(_val(poutre, "h", DEFAUTS_POUTRE["h"]), "h", strict=True)
+    p["b"] = _nombre(_val(poutre, "b", DEFAUTS_POUTRE["b"]), "b", strict=True, maximum=DIMENSION_MAX)
+    p["h"] = _nombre(_val(poutre, "h", DEFAUTS_POUTRE["h"]), "h", strict=True, maximum=DIMENSION_MAX)
     beton = _val(poutre, "beton", DEFAUTS_POUTRE["beton"])
     if beton not in _classes_lues():
         raise ValueError(f"beton : classe {beton!r} inconnue ({' '.join(_classes_lues())})")
     p["beton"] = beton
     p["fyk"] = _entier(_val(poutre, "fyk", DEFAUTS_POUTRE["fyk"]), "fyk", permis=NUANCES)
-    p["gamma_s"] = _nombre(_val(poutre, "gamma_s", DEFAUTS_POUTRE["gamma_s"]), "gamma_s", strict=True)
-    for k in ("enrobage", "jeu_premier_lit", "jeu_entre_lits"):
-        p[k] = _nombre(_val(poutre, k, DEFAUTS_POUTRE[k]), k)
+    gs = _nombre(_val(poutre, "gamma_s", DEFAUTS_POUTRE["gamma_s"]), "gamma_s", strict=True)
+    if not GAMMA_S_MIN <= gs <= GAMMA_S_MAX:
+        raise ValueError(f"gamma_s : le coefficient acier ELS se saisit de {GAMMA_S_MIN:g} à {GAMMA_S_MAX:g} "
+                         f"(reçu {gs:g})")
+    p["gamma_s"] = gs
+    for k, maxi in (("enrobage", ENROBAGE_MAX), ("jeu_premier_lit", JEU_MAX), ("jeu_entre_lits", JEU_MAX)):
+        p[k] = _nombre(_val(poutre, k, DEFAUTS_POUTRE[k]), k, maximum=maxi)
     p["arrondi"] = P.lire_arrondi(_val(poutre, "arrondi", DEFAUTS_POUTRE["arrondi"]))
     # le détail du ferraillage : seulement s'il diffère du défaut
     if poutre.get("dg") is not None and float(poutre["dg"]) != DEFAUTS_DETAIL["dg"]:

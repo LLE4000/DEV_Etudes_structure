@@ -64,6 +64,27 @@ def fnt(x):
     return fn(math.floor(float(x) * 10.0) / 10.0, 1)
 
 
+def cm_calcule(x):
+    """Une longueur CALCULÉE en cm (un centre de gravité y_G) au plus au 1/100, sans zéro inutile : 7,35 ; 6,5 ; 6 —
+    la règle de l'écran (api_web/etabli_compact.cm_calcule) : les termes écrits d'une somme font sa valeur (audit du
+    28/11/2026, PF-12 : « 47,5 + 7,3 = 54,9 » pour y_G = 7,35)."""
+    t = f"{round(float(x), 2):.2f}".rstrip("0").rstrip(".")
+    return t.replace(".", ",")
+
+
+def pas_et_limite(pas, lim):
+    """Le pas choisi (arrondi) et sa limite (TRONQUÉE, ``fnt``) écrits avec assez de décimales (1 à 3) pour que les
+    chiffres écrits disent le verdict : un pas de 15,079 cm sous s_lim = 15,0796 s'écrivait « 15,1 ≤ 15,0 » (audit du
+    28/11/2026, F12) ; il s'écrit « 15,079 ≤ 15,079 ». Rend (pas, limite) en texte, sans unité."""
+    pas, lim = float(pas), float(lim)
+    ok = pas <= lim
+    for nd in (1, 2, 3):
+        p_, l_ = round(pas, nd), math.floor(lim * 10 ** nd) / 10 ** nd
+        if (p_ <= l_) == ok:
+            return fn(p_, nd), fn(l_, nd)
+    return fn(pas, 3), fn(math.floor(lim * 1e3) / 1e3, 3)
+
+
 # espace insécable entre un nombre et son unité : la conclusion ne coupe
 # jamais « 73,2 / cm » en deux lignes
 NBSP = " "
@@ -235,7 +256,7 @@ def _verif_hauteur(R):
             # le critère tient dans la formule : pas de ligne clé-valeur
             # qui répète h_min et h (audit I-4, comme la note Dalle)
             ("f", "Hauteur minimale de la poutre",
-             rf"h_{{u,min}} + d_{{1}} = {fn(R['hmin'], 1)} + {fn(R['e_cdg_gov'], 1)}"
+             rf"h_{{u,min}} + d_{{1}} = {fn(R['hmin'], 1)} + {cm_calcule(R['e_cdg_gov'])}"
              rf" = \res{{{fn(R['h_min_poutre'], 1)} \u{{cm}}}} {r'\le' if ok else '>'} h"
              rf" = {fn(R['h'], 0)} \u{{cm}}"),
             ("k", 0),
@@ -274,9 +295,11 @@ def _verif_armatures(R, which, num):
             ("f", du_label,
              rf"d_{{u}} = {fn(R['h'], 0)} - {fn(geo['e_cdg'], 1)}"
              rf" = \res{{{fn(d, 1)} \u{{cm}}}}"),
+            # d ≤ 0 : la formule prend d = 0,1 cm (comme le moteur) — l'écrire, pour qu'elle se recalcule telle quelle
+            # (audit du 28/11/2026, F1 : « 40·10⁶ / 333,3·0,9·-50 = 133333 »)
             ("f", "Acier requis",
              rf"A_{{s,req}} = \frac{{{sci(M * 1e6)}}}"
-             rf"{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(d * 10, 0)}}}"
+             rf"{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(max(d, 0.1) * 10, 0)}}}"
              rf" = \res{{{fn(Ar, 0)} \u{{mm}}^{{2}}}}"),
             ("f", "Section d'acier min",
              rf"A_{{s,min}} = \max{{\frac{{0,26 \cdot {fn(R['fctm'], 1)}}}{{{int(R['fyk'])}}}"
@@ -304,13 +327,21 @@ def _verif_tranchant(Sh, R, num):
     # τ : le moteur fournit TROIS états (ok / warn « barres inclinées » / nok)
     # -> ok / att / ko. Aucun seuil inventé ici : c'est celui de shear_need.
     etat_tau = "ko" if not okt else ("att" if Sh["etat_tau"] == "warn" else "ok")
+    # la BANDE de τ atteinte (« tau_adm,IV » → IV), nommée dans le symbole et le verdict ; « besoin_site » (site) : ce
+    # que la bande demande, dans les mots de l'écran (api_web/poutre.BESOINS) — audit du 28/11/2026, F2 et PF-09 : en
+    # bande IV, la planche disait « À surveiller » sans dire que la méthode demande des barres inclinées
+    bande = str(Sh.get("nom_lim") or "").replace("tau_adm,", "")
+    sym_adm = rf"\tau_{{adm,{bande}}}" if bande else r"\tau_{adm}"
     txt_tau = (f"Contrainte tangentielle : {fn(Sh['tau'], 2)} N/mm² "
-               f"{'≤' if okt else '>'} contrainte tangentielle admissible : "
-               f"{fn(Sh['tau_lim'], 2)} N/mm²")
+               f"{'≤' if okt else '>'} contrainte tangentielle admissible{f' τadm,{bande}' if bande else ''} : "
+               f"{fn(Sh['tau_lim'], 2)} N/mm²" + (f" — {Sh['besoin_site']}" if Sh.get("besoin_site") else ""))
     # les pas AFFICHÉS sont tronqués vers le bas (fnt) : recopiables sans
-    # faire basculer le verdict, qui compare les valeurs exactes
-    txt_pas = (f"Pas des armatures d'effort tranchant : {fn(Sh['pas'], 1)} cm "
-               f"{'≤' if okp else '>'} pas maximal : {fnt(Sh['pas_lim'])} cm")
+    # faire basculer le verdict, qui compare les valeurs exactes ; « pas admissible » : s_adm, le nom de sa ligne (le
+    # « pas maximal » de la planche est s_max — audit du 28/11/2026, PF-13 et F13) ; assez de décimales pour que les
+    # chiffres écrits disent le verdict (F12)
+    p_txt, l_txt = pas_et_limite(Sh["pas"], Sh["pas_lim"])
+    txt_pas = (f"Pas des armatures d'effort tranchant : {p_txt} cm "
+               f"{'≤' if okp else '>'} pas admissible : {l_txt} cm")
 
     if Sh["Ast"] > 0 and Sh["V"] > 0:
         # d imprimé en CENTIMÈTRES : le résultat est en cm, la formule
@@ -328,7 +359,7 @@ def _verif_tranchant(Sh, R, num):
              rf"\tau = \frac{{{sci(Sh['V'] * 1e3)}}}"
              rf"{{0,75 \cdot {fn(b_mm, 0)} \cdot {fn(h_mm, 0)}}}"
              rf" = \res{{{fn(Sh['tau'], 2)} \u{{N/mm}}^{{2}}}}"),
-            ("v", "Contrainte admissible", r"\tau_{adm}", fn(Sh["tau_lim"], 2), "N/mm²"),
+            ("v", "Contrainte admissible", sym_adm, fn(Sh["tau_lim"], 2), "N/mm²"),
             ("k", 0),
             ("s", "Étriers"),
             ("t", f"On prend {Sh['summary']}"),
@@ -360,18 +391,34 @@ def _verif_dispositions(dispo, num):
         """Le libellé court d'un contrôle conforme (la phrase des conformes)."""
         f, j = faces.get(it.get("face"), ""), it.get("lit")
         return {"lit": f"L{(j or 0) + 1} {f}", "entre_lits": f"L{j}–L{(j or 0) + 1} {f}",
-                "faces": "faces", "enrobage": "enrobage c + Ø étrier", "laterales": "latérales"}.get(it["cle"], it["texte"])
+                "faces": "faces", "enrobage": "enrobage c + Ø étrier", "laterales": "latérales",
+                "enrobage_etrier": "enrobage étrier", "rho_w": "ρw", "brins": "brins"}.get(it["cle"], it["texte"])
+
+    def nombre(it, x):
+        """Un nombre d'un contrôle : en ‰ au centième (ρw), sinon en mm entiers."""
+        return fn(x, 2) if it.get("unite") == "‰" else fn(x, 0)
     items = [("f", f"Espacement libre minimal — EC2 8.2(2), pour Ø20 et un granulat de {fn(dispo['dg'], 0)} mm",
               rf"s_{{min}} = max(Ø ; d_g + 5 ; 20) = \res{{{fn(dispo['s_min_ref'], 0)} \u{{mm}}}}")]
     conformes, verdicts = [], []
     for it in dispo["items"]:
         eff = it.get("etat_eff", it["etat"])
+        u = " ‰" if it.get("unite") == "‰" else ""
         if eff == "ok":
-            if it.get("libre") is not None and it.get("mini"):
-                conformes.append(f"{court(it)} {fn(it['libre'], 0)} ≥ {fn(it['mini'], 0)}")
+            if it.get("libre") is not None and it.get("maxi") is not None:
+                conformes.append(f"{court(it)} {nombre(it, it['libre'])} ≤ {nombre(it, it['maxi'])}{u}")
+            elif it.get("libre") is not None and it.get("mini"):
+                conformes.append(f"{court(it)} {nombre(it, it['libre'])} ≥ {nombre(it, it['mini'])}{u}")
+            elif it.get("libre") is not None and it["cle"] == "laterales":
+                # (un minimum nul : l'espacement libre seul — audit du 28/11/2026, PF-15 : les latérales disparaissaient)
+                conformes.append(f"{court(it)} {fn(it['libre'], 0)} libres")
             continue
-        txt = it["texte"] + (f" : {fn(it['libre'], 0)} mm (minimum {fn(it['mini'], 0)} mm)"
-                             if it.get("libre") is not None and it.get("mini") else "")
+        unite = it.get("unite") or "mm"
+        if it.get("libre") is not None and it.get("maxi") is not None:
+            txt = it["texte"] + f" : {nombre(it, it['libre'])} {unite} (maximum {nombre(it, it['maxi'])} {unite})"
+        elif it.get("libre") is not None and it.get("mini"):
+            txt = it["texte"] + f" : {nombre(it, it['libre'])} {unite} (minimum {nombre(it, it['mini'])} {unite})"
+        else:
+            txt = it["texte"]
         if eff == "just":
             j = (it.get("justification") or "").strip()
             txt += " — examinée et justifiée par l'ingénieur" + (f" : {j}" if j else "")

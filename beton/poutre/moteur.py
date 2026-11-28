@@ -19,11 +19,11 @@ ENTRÉE — un dict JSON. Unités : cm, kN, kN·m ; Ø en mm. Une clé absente o
 par défaut du module ; une clé inconnue ou une valeur hors du domaine de l'écran lève ValueError.
 ------
     {"nom": "Poutre 1",
-     "b": 20.0, "h": 40.0,               largeur et hauteur (cm, > 0)
+     "b": 20.0, "h": 40.0,               largeur et hauteur (cm, > 0 et ≤ 500)
      "beton": "C30/37",                  une classe de beton_classes.json
      "fyk": 500,                         nuance : 400 ou 500 (N/mm²)
-     "gamma_s": 1.5,                     coefficient acier (> 0) : fyd = fyk / γs
-     "enrobage": 3.0,                    enrobage béton (cm, ≥ 0) ; 0 est lu 3,0 cm, comme le module
+     "gamma_s": 1.5,                     coefficient acier ELS (1 à 2, les bornes de l'écran) : fyd = fyk / γs
+     "enrobage": 3.0,                    enrobage béton (cm, 0 à 20) ; 0 est lu 3,0 cm, comme le module
      "jeu_premier_lit": 1.0,             JEU DE POSE (cm, ≥ 0) : ajouté à la position réelle de chaque lit avant
                                          l'arrondi (beton/position.py, règle du 13/11/2026)
      "jeu_entre_lits": 2.5,              jour libre entre deux lits (cm, ≥ 0 ; position réelle ; 2,5 depuis le
@@ -31,11 +31,11 @@ par défaut du module ; une clé inconnue ou une valeur hors du domaine de l'éc
      "arrondi": 0.5,                     pas d'arrondi de l'axe de calcul (cm : 0, 0,5 ou 1)
      "sections": [                       une section au moins
        {"nom": "A",                      sans nom : la première lettre libre
-        "M_inf": 0.0,                    moment qui tend la face INFÉRIEURE (kN·m, ≥ 0 ; travée)
-        "M_sup": 0.0,                    moment qui tend la face SUPÉRIEURE (kN·m, ≥ 0 ; appui)
-        "V": 0.0,                        effort tranchant (kN, ≥ 0)
+        "M_inf": 0.0,                    moment qui tend la face INFÉRIEURE (kN·m, 0 à 10⁵ ; travée)
+        "M_sup": 0.0,                    moment qui tend la face SUPÉRIEURE (kN·m, 0 à 10⁵ ; appui)
+        "V": 0.0,                        effort tranchant (kN, 0 à 10⁵)
         "inf": [{"n": 2, "d": 16}],      lits de la face inférieure, du parement vers le cœur :
-        "sup": [{"n": 2, "d": 16}],      1 à 4 lits ; n ≥ 1 barres ; d = Ø parmi 6 8 10 12 16 20 25 32 40
+        "sup": [{"n": 2, "d": 16}],      1 à 4 lits ; 1 à 50 barres ; d = Ø parmi 6 8 10 12 16 20 25 32 40
         "etriers": [{"type": "etrier", "d": 10}],
                                          une ligne = un étrier (« etrier », 2 brins) ou une épingle
                                          (« epingle », 1 brin) ; Ø parmi 6 8 10 12 ; une ligne au moins
@@ -113,7 +113,8 @@ SORTIE de verifier — JSON-sérialisable, nombres non arrondis (le site formate
 
 SORTIE de candidats_armatures — les dispositions d'UN lit (n de 2 à 6, Ø 10 12 16 20 25 32) pour une
 face, chacune calculée par ``verifier`` (le Ø change la position du lit, donc d) ; triées par aire :
-    [{"n", "d", "nom": "3Ø20", "aire" (mm²), "distance" (cm), "yG" (cm), "taux" (besoin / aire),
+    [{"n", "d", "nom": "3Ø20", "aire" (mm²), "distance" (axe de calcul, cm), "reel" (position réelle, cm), "yG" (cm),
+      "taux" (besoin / aire),
       "etat", "ok", "statut_section", "retenue" (la disposition actuelle), "optimal" (la plus petite
       aire « ok »)}, ...]
 """
@@ -413,7 +414,8 @@ def _section(p: dict, s: dict, mat: dict) -> dict:
     verifs = _verifications(c, s)
     gouv = max(verifs, key=lambda v: v["taux"])
     dispo = DI.controler(p, s, c["g"]["enrobage_calcul"], c["g"]["d_etrier"],
-                         {f: c["geo"][f]["reels"] for f in ("inf", "sup")})
+                         {f: c["geo"][f]["reels"] for f in ("inf", "sup")},
+                         d_utile=c["g"]["d_calc_cisaillement"], fck=mat["fck"])
     # « statut » : la méthode du bureau seule (parité avec l'écran Streamlit) ; « statut_complet » y ajoute les
     # dispositions constructives (site). « sollicitee » : la section porte au moins un effort — sans aucun, ses
     # vérifications ne disent rien de la poutre (elles passent toutes), le site la dit « données incomplètes » et
@@ -438,9 +440,10 @@ def verifier(poutre: dict) -> dict:
     gouv_s, gouv_v = max(((sec, v) for sec in sections for v in sec["verifications"]), key=lambda x: x[1]["taux"])
     avert = []
     if not p["enrobage"]:
+        # (audit du 28/11/2026, F19 : le message citait du code, « il lit « enrobage or 3,0 » » ; les mots de la dalle)
         avert.append({"code": "enrobage_nul",
-                      "message": "Enrobage nul : le module place les lits avec un enrobage de "
-                                 f"{G.ENROBAGE_SI_NUL:g} cm (il lit « enrobage or 3,0 »)."})
+                      "message": "Enrobage nul : comme l'écran Streamlit, le calcul pose les lits avec un enrobage de "
+                                 f"{G.ENROBAGE_SI_NUL:g} cm. Saisir l'enrobage réel."})
     out = {"reference": REFERENCE, "poutre": p, "materiaux": mat, "sections": sections,
             "taux_max": gouv_v["taux"], "statut": fusion_statuts(*(sec["statut"] for sec in sections)),
             "statut_complet": fusion_statuts(*(sec["statut_complet"] for sec in sections)),
@@ -478,10 +481,13 @@ def candidats_armatures(poutre: dict, nom_section: str, face: str) -> list:
             # sortent de l'étrier (la disposition ne se pose pas : le site ne la propose pas), « serree » sous
             # l'espacement minimal de l'EC2 (elle se pose, mais n'est pas conforme)
             dispo = DI.controler(p, essai, g["enrobage_calcul"], g["d_etrier"],
-                                 {f: c["geo"][f]["reels"] for f in ("inf", "sup")})
+                                 {f: c["geo"][f]["reels"] for f in ("inf", "sup")},
+                                 d_utile=g["d_calc_cisaillement"], fck=mat["fck"])
             du_lit = [it for it in dispo["items"] if it["face"] == face and it["cle"] in ("lit", "cadre")]
+            # « distance » : l'axe de CALCUL du lit ; « reel » : sa position réelle, celle du dessin et des données
+            # (audit du 28/11/2026, F17 : le sélecteur disait « un lit à 6 cm » d'une barre posée à 4,8 cm)
             out.append({"n": n, "d": d, "nom": f"{n}Ø{d}", "aire": g[f"As_{face}"],
-                        "distance": g[f"dist_lit1_{face}"], "yG": g[f"yG_{face}"],
+                        "distance": g[f"dist_lit1_{face}"], "reel": c["geo"][face]["reels"][0], "yG": g[f"yG_{face}"],
                         "taux": g[f"besoin_{face}"] / g[f"As_{face}"], "etat": c["etats"][face],
                         "ok": c["etats"][face] == OK, "statut_section": c["statut"],
                         "possible": not any(it["impossible"] for it in du_lit),

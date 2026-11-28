@@ -4,8 +4,11 @@ géométrie que le module poutre a calculée — b, h, enrobage, étrier, et la 
 que modules/poutre.py la retient. Les barres d'un lit sont réparties également entre les branches de l'étrier : c'est une
 convention de dessin, pas une donnée de calcul.
 
-Le style suit les dessins du garde-corps : traits noirs, béton gris clair, cotes fines, efforts en rouge. Le site
-(api_web/poutre.py) et les maquettes (site/maquettes/extraire_donnees.py) dessinent avec ce MÊME fichier.
+Le style suit les dessins du garde-corps : traits noirs, béton gris clair, cotes fines, efforts en rouge. La coupe de
+l'écran des poutres n'est PLUS celle-ci : c'est api_web/coupe_ba.py (cadres multiples, lits à leur position réelle). Ce
+fichier garde les COULEURS partagées (les dessins d'enrobage et de la bibliothèque : dessin_enrobage.py,
+dessin_biblio_enrobage.py, dessin_biblio_hourdis.py) et la coupe des maquettes (site/maquettes/extraire_donnees.py) —
+audit du 28/11/2026, PF-16 : la phrase d'avant disait que le site dessinait avec ce fichier.
 """
 from html import escape
 from typing import List, Tuple

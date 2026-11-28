@@ -107,6 +107,14 @@ plus de 4 lits, aucune barre, nombre négatif ou infini, pas ou y_G nul. Le modu
 sans rien dire quand il relit un fichier (Ø → 16, nuance → 500, classe → C30/37, Ø d'étrier → 10,
 lits ramenés à 4) : le moteur ne reproduit pas ces substitutions, il refuse.
 
+**Bornes de l'écran ajoutées par l'audit du 28/11/2026** (la phrase ci-dessus n'était pas tenue) : le « Coefficient
+acier ELS » γs de **1 à 2** (`entree.GAMMA_S_MIN`, `GAMMA_S_MAX`, les bornes de la dalle et de la prédalle, une source —
+PF-01, F6 : γs = 0,5 donnait f_yd = 1 000 N/mm² et A_s,req = 309 mm² au lieu de 926, section « ok ») ; au plus **50
+barres** par lit et un enrobage de **20 cm** (les `max_value` de l'écran Streamlit). Et des bornes propres au site, qui
+ne refusent que l'absurde (F14 : 10⁵ barres rendaient 16 Mo, V = 10³⁰⁸ levait une division par zéro) : b, h ≤ 500 cm ;
+jeux ≤ 20 cm ; M, V ≤ 10⁵ (la borne des dalles) ; 20 latérales par face. Les messages du moteur gardent le chemin du
+champ ; l'écran le dit en mots (« Section A · lit 1 inférieur · nombre de barres : … », `api_web/poutre._en_mots`).
+
 ## 3 · La méthode du bureau
 
 Unités du module : b, h, distances en cm ; Ø en mm ; M en kN·m ; V en kN ; aires en mm².
@@ -252,7 +260,10 @@ cas (pas de 0,05 cm, face sans moment) isolent les contrôles de d.
 ## 7 · Défauts constatés dans le module (non corrigés : le moteur reproduit)
 
 1. **Enrobage nul lu 3,0 cm.** L'écran accepte 0 cm (`min_value=0.0`) mais `_auto_dist_lit` lit
-   `float(enrobage or 3.0)`. Reproduit, avec l'avertissement `enrobage_nul` (cas « enrobage nul »).
+   `float(enrobage or 3.0)`. Reproduit, avec l'avertissement `enrobage_nul` (cas « enrobage nul ») — depuis l'audit du
+   28/11/2026 (F19) dans les mots de la dalle, sans citer de code (« comme l'écran Streamlit, le calcul pose les lits avec
+   un enrobage de 3 cm. Saisir l'enrobage réel. ») ; les hypothèses de l'écran écrivent l'enrobage LU, « 3 cm (saisi
+   0 cm) », celui de la note.
 2. **Bandeau τ sans le contrôle de d.** `_bloc_pas` recalcule l'état de τ par `_shear_need_text`
    sans `geom_shear_ok` : avec d_v ≤ 0 (h = 5 cm, lit 1 à 5,0 cm), le bandeau τ est vert alors que
    la section est rouge. Le moteur rend les deux (`etat` et `etat_bande`).
@@ -321,3 +332,87 @@ comparé au calcul à la main, la note PDF qui ne donne le taux que sur demande,
 une de la note, toutes rejetées) ;
 `tests/test_poutre_moteur.py` § 9 (la PARITÉ : 99 sections et 60 poutres, trois jeux de réglages, égales à l'option du
 module rejouée, à 1e-9 près) ; `tests/reference_refonte` (deux cas gelés).
+
+## 8 · Audit du 28/11/2026
+
+Un audit indépendant (formules et essais), chaque constat revu par un vérificateur adverse. Les corrections sont figées
+par `tests/test_audit_poutre.py` (un contrôle par identifiant, l'ANCIEN et le NOUVEAU résultat dans son intitulé) ; chaque
+correction retirée sur une copie de l'arbre fait rougir son contrôle (43 mutations, toutes rejetées). Le calcul de la
+méthode du bureau (le `statut`, la parité avec l'écran Streamlit) n'a pas bougé : les tests de parité sont inchangés.
+
+### Ce qui a été corrigé
+
+Non conservatifs d'abord :
+
+- **PF-01, F6 — γs sans borne.** 0,5 donnait f_yd = 1 000 N/mm² et A_s,req = 309 mm² au lieu de 926 (30 × 60, M = 150,
+  4Ø20), section « ok » ; un gabarit du bureau à 0,2 touchait toutes les notes neuves. γs se saisit de 1 à 2 (les bornes de
+  l'écran Streamlit, celles de la dalle et de la prédalle : `beton/dalle/entree.GAMMA_S_MIN`, `_MAX`, une source) ;
+  l'écran le nomme « γs acier ELS » (le mot de la note) et la note écrit « SOLLICITATIONS (ELS) ».
+- **PF-04 — ρw,min**, **PF-05 — écartement transversal des brins**, **PF-06 / F3 — lit 1 imposé dans l'enrobage**,
+  **PF-07 / F8 — Δc_dev et l'enrobage de l'étrier**, **F7 — y_G imposé plus près du parement que le lit 1** : six
+  contrôles des dispositions, décrits dans `docs/beton/POUTRE_FERRAILLAGE.md` § 2 (points 11 à 16), avec leur effet mesuré.
+
+La note PDF (`api_web/note_poutre.py`, `ndc_pdf/data.py`) :
+
+- **F2, PF-09** — en bande IV, la planche disait « À surveiller » sans dire pourquoi : elle écrit τ_adm,IV et « bande IV :
+  barres inclinées et étriers (barres inclinées non dimensionnées par la méthode) », les mots de l'écran (`P.BESOINS`).
+- **F1** — « 3217 mm² < section d'armature requise : 145 mm² » (faux) pour un acier excessif : le verdict dit
+  « 3217 mm² > section d'armature maximale : 2400 mm² (acier excessif) », comme la dalle ; d ≤ 0 est dit, et la formule
+  écrit d = 0,1 cm (celui du calcul : elle se recalcule telle qu'elle est écrite).
+- **F4, PF-11, F16** — une rubrique « Observations » (sous les données du panneau de gauche, ou en fin de planche quand la
+  place manque — la mécanique de la note des dalles) : les avertissements de la poutre (enrobage nul…), ce qui n'est pas
+  vérifié (la phrase de l'écran ; sans effort tranchant, τ et les étriers « non effectués »), le rappel du jeu de pose et
+  de l'arrondi (`C.rappel_jeu`, la ligne sous le dessin de l'écran). Les quatorze cas de `tests/test_note_poutre.py`
+  gardent leur nombre de pages.
+- **PF-13, F13** — « ≤ pas maximal : 9,0 cm » nommait s_adm du nom de s_max : « ≤ pas admissible ».
+- **F12** — « 15,1 cm ≤ 15,0 cm » (pas arrondi, s_lim tronqué) : assez de décimales pour que les chiffres disent le
+  verdict (« 15,079 ≤ 15,079 ») ; la même règle à l'écran (`P._pas_et_limite`) et dans la note (`ND.pas_et_limite`),
+  deux copies nommées que le test lie (le paquet de la note n'est chargé qu'à la demande dans le navigateur).
+- **PF-12** — y_G de la ligne de hauteur au centième, sans zéro inutile (« 47,5 + 7,35 », la règle de l'écran) ; à
+  l'écran, s_th, s_max et s_lim tronqués au mm, comme la note (« 15,0 cm » partout).
+- **F18** — un nom de plus de 60 caractères (la borne des dalles et des barres) est refusé à la saisie, et coupé (« … »)
+  dans le titre d'une planche d'une note d'avant.
+
+L'écran (`api_web/poutre.py`) :
+
+- **PF-10, F5** — τ en bande IV (« warn ») était vert pâle (66 % à V = 200 kN après 99 % à 150) : ambre « à vérifier ».
+- **F10** — bande I : « étriers de calcul non requis (minimum constructif) » à côté d'un pas vérifié au s_th : « bande I
+  (τ ≤ τ_adm,I) : étriers vérifiés au pas s_th et au minimum ρw ».
+- **F11** — « Non conforme · 90 % » nommait une hauteur conforme : le verdict nomme la vérification non conforme la plus
+  chargée (la règle des dalles, `gouvernante`), ou « Dispositions constructives » quand elles seules le sont.
+- **PF-14** — « Non vérifiées : la flèche, la fissuration, la torsion, les ancrages et l'arrêt des barres. »
+  (`P.NON_VERIFIEES_POUTRE`, la phrase de l'écran et de la note ; la dalle garde la sienne).
+- **PF-15** — les latérales s'écrivent avec leur espacement libre ; **F17** — le sélecteur dit la position posée et
+  l'axe de calcul (« un lit posé à 4,8 cm du parement (axe de calcul 6 cm) ») ; **F19** — l'enrobage nul dit en mots
+  (§ 7.1) ; **F15** — les messages de refus en mots (« Section A · lit 1 inférieur · nombre de barres : … »), un champ
+  introuvable dit tel, un nom de section déjà pris refusé (il était corrigé sans un mot), le cadenas dit le même message
+  au sélecteur ; **F14** — les bornes hautes (§ 2) ; **PF-16** — la docstring de `api_web/dessin_poutre.py`.
+
+Les photos de `tests/reference_refonte/poutre.json` sont regelées avec cette raison (les dispositions ont trois items de
+plus, les mots de la bande I, du sélecteur et des refus ont changé, s_th est tronqué). Le paquet du moteur
+(`site/web/moteur/moteur.zip`) est à reconstruire : `beton/poutre/` et `api_web/` y sont expédiés.
+
+### Choix à trancher par le bureau (non codés)
+
+- **PF-02 — γs = 1,15 permis avec des moments de service.** C'est dans le domaine de l'écran Streamlit (1 à 2, son aide
+  cite 1,15). Mesure (30 × 60, M_ser = 150 kN·m, 4Ø20, d = 54 cm) : γs 1,5 → A_s,req 925,9 mm², σs (section fissurée,
+  n = 15) 338 MPa ; 1,25 → 771,6 mm², 402 MPa ; 1,15 → 709,9 mm², σs = 435 MPa > 0,8·f_yk = 400 (EC2 7.2(5)), et
+  M_Rd ELU / M_Ed = 0,74 (γ_F = 1,425) à 0,78 (1,35). Le verdict bascule : 3Ø20, M = 190 kN·m est « nok » à 1,5 et « ok » à
+  1,15 (σs = 421 MPa, M_Rd = 207 kN·m < 1,35 × 190). À décider : une borne basse (1,25 ne couvre que 7.2(5) ; l'ELU demande
+  ≈ 1,4 à 1,5), ou un avertissement sous 1,5. Le libellé « acier ELS » est fait (F6).
+- **PF-03 — la méthode ELS (z = 0,9·d, f_yk / 1,5) contre l'ELU de l'EC2.** 30 × 60, M_ser = 150 : la méthode donne
+  925,9 mm² ; l'ELU (bloc rectangulaire, α_cc = 1) 919,2 (γ_F 1,35, rapport 1,007), 974,1 (1,425 : 0,951), 1 029,4 (1,5 :
+  0,899). À la limite de hauteur de la méthode, jusqu'à 0,878 (C30/37 B500) et 0,849 (C40/50 B400). À décider : écrire
+  la limite de validité (charges permanentes dominantes) à l'écran et dans la note, ou ajouter une vérification ELU.
+- **PF-08 — la hauteur et la flexion ne reposent pas sur le même état de contraintes** (μ calé à σs = 0,6·f_yk, n = 15 ;
+  A_s à f_yk / 1,5 et z = 0,9·d). À h = h_min avec A_s = A_s,req : σc ≈ 1,05·α_b, σs ≈ 1,03 à 1,08·f_yd, z ≈ 0,84 à
+  0,88·d (sous 0,6·f_ck et 0,8·f_yk). À décider : l'écrire au § 3, ou prendre z = d·(1 − α/3) près de h_min.
+- **F9 — dispositions d'effort tranchant.** (a) une section sans cadre fermé (une épingle seule) reste « Conforme » :
+  observation « à examiner » ou refus écrit au § 5 de POUTRE_FERRAILLAGE.md ; (b) l'écartement des brins et (c) ρw,min sont
+  CORRIGÉS (PF-05, PF-04). À confirmer avec eux : ρw,min et s_t,max sont les valeurs RECOMMANDÉES de l'EC2 (ANB à
+  confirmer), « non conforme » (le bureau peut préférer « à examiner »), et s_t,max prend le d du s_max longitudinal
+  (d_v = h − min(lit 1), plus grand que d en flexion avec plusieurs lits : § 7.4).
+- **Δc_dev (PF-07)** : 10 mm, la valeur du bureau dans la bibliothèque Enrobages ; une fabrication sous assurance qualité
+  (5 mm) n'a pas de réglage dans la poutre — à ouvrir si le bureau le veut.
+
+Aucun constat de ce lot n'est incertain ni écarté.
