@@ -277,7 +277,7 @@ def _controles(f: dict, r: K.Releve) -> list:
         c("pas_centre", "G152", "pas des étriers centraux ≤ hauteur de l'étrier",
           not su["etriers_centre"]["pas"] > r["section.support.hauteur_etrier_centre"], su["etriers_centre"]["pas"],
           r["section.support.hauteur_etrier_centre"], "mm"),
-    ] + [_nappe(f, piece, nom) for piece, nom in (("support", "poutre support"), ("semelle", "semelle"))]
+    ] + [_nappe(f, piece, nom) for piece, nom in (("support", "support"), ("semelle", "semelle"))]
 
 
 def _nappe(f: dict, piece: str, nom: str) -> dict:
@@ -289,7 +289,9 @@ def _nappe(f: dict, piece: str, nom: str) -> dict:
     place = max(LI.place_lit(g["n"], g["d"]) for g in sec["inf"] if g["n"] > 0)
     largeur = LI.largeur_utile(sec["b"], f["enrobage"], d_et)
     return {"cle": f"nappe_{piece}", "cellule": None, "ok": place <= largeur, "valeur": place, "limite": largeur,
-            "unite": "mm", "texte": f"largeur d'un lit de barres inférieures de la {nom} ≤ largeur entre les étriers "
+            # (le nom de la ligne, avant « ≤ », court : à l'écran, « largeur d'un lit de barres inférieures de la poutre
+            #  support » était coupé aux sept formats — le harnais du navigateur l'a trouvé, 28/11/2026)
+            "unite": "mm", "texte": f"lit inférieur · {nom} ≤ largeur entre les étriers "
                                     f"(contrôle du site, hors classeur : espacement libre de l'EN 1992-1-1 § 8.2(2))"}
 
 
