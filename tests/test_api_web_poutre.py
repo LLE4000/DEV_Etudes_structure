@@ -59,7 +59,11 @@ def saisir(etat, chemin, valeur):
 
 
 def niveau_de(v):
-    return "r" if v["etat"] == MO.NOK else C.niveau(v["taux"])
+    # (le harnais SUIT, audit du 28/11/2026, PF-10 / F5 : une vérification « warn » — τ en bande IV — est en ambre « v »,
+    #  jamais dans le vert de son taux)
+    if v["etat"] == MO.NOK:
+        return "r"
+    return "v" if v["etat"] == MO.WARN else C.niveau(v["taux"])
 
 
 # une vérification À TAUX (l'établi compact, commun.ligne_verif) : deux lignes, le taux à droite de la première
@@ -627,10 +631,12 @@ chk("lot 4 · résultat : les mots des dalles — « Armature inférieure », «
     and cmp4.get("Hauteur") == f"hmin{N}={N}{C.fr(t_h['hu_min'], 1)}{N}+{N}{C.nb(round(t_h['yG'], 2), 2)}{N}={N}{C.fr(f_h['resultat'], 1)}{N}cm > h{N}={N}40{N}cm"
     and "Armature supérieure" in cmp4 and "s,requis" not in res4 and "s,posé" not in res4 and "Armatures inférieures" not in res4,
     (cmp4.get("Armature inférieure"), cmp4.get("Hauteur")))
+# (le harnais SUIT, audit du 28/11/2026, PF-14 : la phrase de la poutre nomme aussi la torsion, les ancrages et l'arrêt des
+#  barres — P.NON_VERIFIEES_POUTRE, celle de la note PDF ; la dalle garde la sienne, E.NON_VERIFIEES_FLEXION)
 chk("lot 4 · résultat : AUCUN bouton d'armature (data-pk) ; les barres posées s'y nomment en texte ; « Non vérifiées : la "
-    "flèche et la fissuration. » sous les blocs, la phrase de la dalle coulée en place (une source)",
+    "flèche, la fissuration, la torsion… » sous les blocs (P.NON_VERIFIEES_POUTRE ; la dalle garde la sienne)",
     "data-pk" not in res4 and res4.count('<span class="prof"><span>2Ø16</span></span>') == 2
-    and C.aide(E.NON_VERIFIEES_FLEXION) in res4 and D.NON_VERIFIEES_CSP is E.NON_VERIFIEES_FLEXION, re.findall(r'data-pk="[^"]+"', res4))
+    and C.aide(P.NON_VERIFIEES_POUTRE) in res4 and D.NON_VERIFIEES_CSP is E.NON_VERIFIEES_FLEXION, re.findall(r'data-pk="[^"]+"', res4))
 # une source pour les mots : la poutre ET la dalle les tiennent de etabli_compact (changer la fonction change les deux écrans)
 vrai_cmp = E.comparaison_acier
 E.comparaison_acier = lambda *a_, **k_: "MOTS-COMMUNS"

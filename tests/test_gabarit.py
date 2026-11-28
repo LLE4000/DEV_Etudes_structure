@@ -152,7 +152,9 @@ def controles(prefixe=""):
     f = cas(cas_refus)
     c("4. une valeur refusée par le moteur (jeu entre lits −2) : le message du module et « la valeur d'usine est gardée » ; les "
       "autres valeurs passent (γs 1,15) ; une option inconnue est dite et ignorée",
-      lambda: f["mauvais"]["ok"] and "jeu_entre_lits" in f["mauvais"]["message"] and "la valeur d'usine est gardée" in f["mauvais"]["message"]
+      # (le harnais SUIT, audit du 28/11/2026, F15 : le message de la poutre nomme le champ en mots, « Jeu entre lits », et
+      #  non plus par sa clé « jeu_entre_lits »)
+      lambda: f["mauvais"]["ok"] and "Jeu entre lits" in f["mauvais"]["message"] and "la valeur d'usine est gardée" in f["mauvais"]["message"]
       and "option(s) inconnue(s) de ce module (x)" in f["mauvais"]["message"]
       and f["mauvais"]["etat"]["poutres"][0]["jeu_entre_lits"] == EP.DEFAUTS_POUTRE["jeu_entre_lits"]
       and f["mauvais"]["etat"]["poutres"][0]["gamma_s"] == 1.15)

@@ -17,6 +17,8 @@ sur l'une montre l'autre (js/compact.js). La SECTION COURANTE (celle qu'on règl
 résultats à droite : chaque bloc porte ``data-section``, l'écran n'en montre qu'un (ou tous, vue « Toutes »).
 """
 import copy
+import math
+import re
 from typing import Dict, List, Optional, Sequence
 
 from beton import position as P
@@ -33,6 +35,14 @@ from . import fiches as FI
 
 MODULE = "poutre"
 PAGE = "poutre"
+# un nom de poutre ou de section : NOM_MAX caractères au plus (il titre la note, les coupes, la fenêtre de calcul) — la
+# borne des éléments du site (api_web/dalle.NOM_MAX, api_web/profil.NOM_MAX ; un test les lie) ; audit du 28/11/2026,
+# F18 : un nom de 152 caractères recouvrait la date, la classe et l'état du titre de la planche
+NOM_MAX = 60
+# ce que le calcul ne vérifie pas, sous les blocs et dans la note : la phrase de la dalle coulée en place
+# (E.NON_VERIFIEES_FLEXION), complétée de ce que la poutre ne fait pas non plus (audit du 28/11/2026, PF-14 : une
+# poutre de rive tordue paraissait entièrement « Conforme »)
+NON_VERIFIEES_POUTRE = "Non vérifiées : la flèche, la fissuration, la torsion, les ancrages et l'arrêt des barres."
 
 
 # ------------------------------------------------------------------ l'état de la note : des poutres
@@ -187,6 +197,9 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     p = _poutre(etat)
     avant = copy.deepcopy(p)
     chemin = [int(c) if isinstance(c, str) and c.lstrip("-").isdigit() and c != "-" else c for c in chemin]
+    msg = _nom_refuse(p, chemin, valeur)
+    if msg:
+        return msg
     try:
         if chemin[-1] == "+":
             liste = _aller(p, chemin[:-1])
@@ -271,10 +284,69 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
                 d[k] = int(round(x)) if k in ENTIERS else x
         ramenes = _cadres_sur_barres(p)
         etat["poutres"][etat["actif"]] = _noms_uniques(EN.normaliser(p))
-    except (ValueError, KeyError, IndexError, TypeError) as e:
+    except ValueError as e:
         etat["poutres"][etat["actif"]] = avant
-        return f"Saisie refusée : {e}"
+        return f"Saisie refusée : {_en_mots(str(e), avant)}"
+    except (KeyError, IndexError, TypeError):
+        # (une requête qui désigne un champ qui n'existe pas — « list index out of range » ne dit rien : audit du
+        #  28/11/2026, F15 ; les mots de la dalle)
+        etat["poutres"][etat["actif"]] = avant
+        return f"Saisie refusée : champ introuvable « {'/'.join(map(str, chemin))} »"
     return ramenes
+
+
+def _nom_refuse(p: Dict, chemin: Sequence, valeur) -> Optional[str]:
+    """Le refus d'un NOM de poutre ou de section, avant toute écriture : plus de NOM_MAX caractères (il titre la note et
+    les coupes : audit du 28/11/2026, F18), ou le nom d'une autre section (la saisie était corrigée sans un mot en la
+    première lettre libre : F15)."""
+    if not chemin or chemin[-1] != "nom" or len(chemin) not in (1, 3):
+        return None
+    t = str(valeur if valeur is not None else "").strip()
+    if len(t) > NOM_MAX:
+        return f"Nom : {NOM_MAX} caractères au plus ({len(t)} saisis) — il titre la note de calcul et les coupes"
+    if len(chemin) == 3 and chemin[0] == "sections" and isinstance(chemin[1], int):
+        autres = [s.get("nom") for k, s in enumerate(p.get("sections") or []) if k != chemin[1]]
+        if t and t in autres:
+            return f"Le nom « {t} » est déjà pris par une autre section de la poutre"
+    return None
+
+
+# les morceaux du chemin d'un champ refusé par le moteur (« sections[0].inf[1].n »), dits en mots (audit du 28/11/2026,
+# F15 : « Saisie refusée : sections[0].inf[0].n : entier ≥ 1 attendu » parlait le langage du code)
+CHAMPS = {"n": "nombre de barres", "d": "Ø", "pos": "position", "sh": "entraxe s_h", "de": "première barre entourée",
+          "a": "dernière barre entourée", "type": "type", "M_inf": "M⁺", "M_sup": "M⁻", "V": "effort tranchant V",
+          "pas": "espacement e des étriers", "yG_inf": "y_G imposé inférieur", "yG_sup": "y_G imposé supérieur",
+          "nom": "nom", "longueur": "longueur", "b": "largeur b", "h": "hauteur h", "beton": "béton", "fyk": "acier",
+          "gamma_s": "γs", "enrobage": "enrobage c", "jeu_premier_lit": "jeu de pose", "jeu_entre_lits": "jeu entre lits",
+          "arrondi": "arrondi", "dg": "granulat d_g", "peau_d": "Ø des latérales automatiques",
+          "peau_smax": "s_max des latérales automatiques"}
+
+
+def _en_mots(msg: str, p: Dict) -> str:
+    """Le message du moteur, son chemin technique (« sections[0].inf[0].n : ») dit en mots (« Section A · lit 1
+    inférieur · nombre de barres : ») ; un message sans chemin passe tel quel."""
+    m = re.match(r"^([A-Za-z_]+(?:\[\d+\])?(?:\.[A-Za-z_]+(?:\[\d+\])?)*) : (.*)$", msg, re.S)
+    if not m:
+        return msg
+    morceaux = []
+    for bout in m.group(1).split("."):
+        nom, _, k = bout.partition("[")
+        k = int(k[:-1]) if k else None
+        if nom == "sections" and k is not None:
+            secs = p.get("sections") or []
+            morceaux.append(f"Section {secs[k]['nom'] if k < len(secs) and isinstance(secs[k], dict) else k + 1}")
+        elif nom in ("inf", "sup") and k is not None:
+            morceaux.append(f"lit {k + 1} {'inférieur' if nom == 'inf' else 'supérieur'}")
+        elif nom == "etriers" and k is not None:
+            morceaux.append(f"ligne d'étriers C{k + 1}")
+        elif nom == "laterales":
+            morceaux.append("latérales")
+        elif nom == "taux":
+            morceaux.append("taux d'armature")
+        else:
+            morceaux.append(CHAMPS.get(nom, nom))
+    texte = " · ".join(morceaux)
+    return f"{texte[0].upper()}{texte[1:]} : {m.group(2)}"
 
 
 def _regler_taux(p: Dict, cle: str, valeur) -> Optional[str]:
@@ -394,7 +466,8 @@ def _aller(d, chemin: Sequence):
 def choisir_section(etat: Dict, role: str, nom: str) -> None:
     """Le sélecteur d'armatures : « inf-0 » (face inférieure de la section 0) reçoit la disposition « 3Ø20 » en un lit."""
     if _verrouillee(etat):
-        raise ValueError("poutre verrouillée")
+        # (le message de ``modifier`` : la saisie la refuse dans les mêmes mots — audit du 28/11/2026, F15)
+        raise ValueError(E.verrou_refus(E.POUTRE))
     face, i = role.split("-")
     n, d = nom.split("Ø")
     p = _poutre(etat)
@@ -463,7 +536,7 @@ def _repartition(ch: List, rep: str, j: int) -> str:
 def _espacements(dispo: Dict, face: str, j: int) -> str:
     """Les espacements libres du lit, contrôlés : dans le lit (↔), avec le lit précédent (↕), la superposition."""
     out = []
-    for it in _items(dispo, face, j, "lit", "entre_lits", "superposes", "cadre"):
+    for it in _items(dispo, face, j, "lit", "entre_lits", "superposes", "cadre", "cadre_v"):
         niv, txt = ETATS_OBS[it["etat_eff"]]
         if it["cle"] == "lit":
             quoi = f"↔ libre entre barres <b>{_mm(it['libre'])}{C.NBSP}mm</b> {'≥' if it['libre'] >= it['mini'] else '&lt;'} {_mm(it['mini'])}"
@@ -471,6 +544,8 @@ def _espacements(dispo: Dict, face: str, j: int) -> str:
             quoi = f"↕ libre avec L{j} <b>{_mm(it['libre'])}{C.NBSP}mm</b> {'≥' if it['libre'] >= it['mini'] else '&lt;'} {_mm(it['mini'])}"
         elif it["cle"] == "superposes":
             quoi = "barres non superposées à L" + str(j) + " (EC2 8.2(3))"
+        elif it["cle"] == "cadre_v":
+            quoi = "barres dans l'enrobage, hors de l'étrier"
         else:
             quoi = "barres hors de l'étrier"
         out.append(f'<div class="et-esp {niv}"><span class="et-pt-e {niv}"></span>{quoi}<span class="et-esp-t">{txt}</span></div>')
@@ -485,7 +560,7 @@ def _lit(i: int, face: str, j: int, lit: Dict, n_lits: int, rs: Dict) -> str:
     lits = rs["geometrie"][face]["lits"]
     dispo = rs["dispositions"]
     cible = f"s{i}.lit-{face}-{j}"
-    pire = _pire(_items(dispo, face, j, "lit", "entre_lits", "superposes", "cadre"))
+    pire = _pire(_items(dispo, face, j, "lit", "entre_lits", "superposes", "cadre", "cadre_v"))
     # (la ligne dit n et Ø ; l'aire du lit est dans son détail, la section posée de la face au pied du groupe — « A_s
     #  posé », comme les dalles : E15, lot 4)
     tete = (f'<div class="et-l1"><button type="button" class="et-tag" data-deplier="1" title="Détail du lit">L{j + 1}</button>'
@@ -766,7 +841,11 @@ def _options(p: Dict) -> str:
                       aide="Le pas auquel l'axe de calcul d'un lit est arrondi, vers l'intérieur (plus loin du parement), "
                            "une fois, à la fin : 5,8 → 6,0 cm au pas de 0,5 cm.", full=True)
             + alerte
-            + C.ligne2(("γ<sub>s</sub> acier", C.num(["gamma_s"], p.get("gamma_s"), ""), "Coefficient de l'acier : f_yd = f_yk / γ_s."),
+            # (audit du 28/11/2026, PF-01 et F6 : les bornes du moteur — celles de l'écran Streamlit — et le mot « ELS » de
+            #  la note : les moments sont des valeurs de service, ce n'est pas le γs = 1,15 de l'ELU)
+            + C.ligne2(("γ<sub>s</sub> acier ELS", C.num(["gamma_s"], p.get("gamma_s"), "", mini=EN.GAMMA_S_MIN, maxi=EN.GAMMA_S_MAX),
+                        f"Coefficient acier ELS de la méthode du bureau (moments de service) : f_yd = f_yk / γ_s, de "
+                        f"{C.nb(EN.GAMMA_S_MIN)} à {C.nb(EN.GAMMA_S_MAX)}."),
                        ("d<sub>g</sub> granulat", C.num(["dg"], dg, "mm"),
                         "Le plus gros granulat : espacement libre minimal EC2 8.2(2) = max(Ø ; d_g + 5 mm ; 20 mm)."))
             + C.ligne2(("Peau auto Ø", C.choix(["peau_d"], int(p.get("peau_d") or EN.DEFAUTS_DETAIL["peau_d"]),
@@ -790,11 +869,16 @@ MOTIFS = {"hauteur_insuffisante": "hauteur insuffisante", "acier_insuffisant": "
 # (« Armature inférieure », « Armature supérieure » : les mots des dalles, DAL9 et E15 — lot 4, 13/11/2026)
 COURTS = {"hauteur": "Hauteur", "inf": "Armature inférieure", "sup": "Armature supérieure", "tau": "Effort tranchant",
           "pas": "Espacement des étriers"}
-# ce que dit la bande de τ atteinte : jamais « pas besoin d'étriers » à côté d'une ligne qui vérifie les étriers posés
-BESOINS = {"pas_d_etriers": "étriers de calcul non requis (minimum constructif)", "etriers": "étriers de calcul requis",
-           "barres_inclinees_et_etriers": "barres inclinées et étriers", "inacceptable": "section insuffisante"}
+# ce que dit la bande de τ atteinte : jamais « pas besoin d'étriers » à côté d'une ligne qui vérifie les étriers posés —
+# ni « étriers de calcul non requis » : en bande I aussi, la ligne suivante vérifie le pas au s_th de la méthode (audit du
+# 28/11/2026, F10) ; en bande IV, la méthode NOMME les barres inclinées et ne les dimensionne pas (POUTRE_MOTEUR.md § 6 :
+# F2, PF-09 — la note de calcul dit les mêmes mots, api_web/note_poutre.py)
+BESOINS = {"pas_d_etriers": "bande I (τ ≤ τ<sub>adm,I</sub>) : étriers vérifiés au pas s<sub>th</sub> et au minimum ρ<sub>w</sub>",
+           "etriers": "étriers de calcul requis",
+           "barres_inclinees_et_etriers": "barres inclinées et étriers (barres inclinées non dimensionnées par la méthode)",
+           "inacceptable": "section insuffisante"}
 # … et sa forme courte, à côté du nom de la vérification (la ligne 1 du résultat)
-BESOINS_COURTS = {"pas_d_etriers": "minimum constructif", "etriers": "étriers requis",
+BESOINS_COURTS = {"pas_d_etriers": "bande I", "etriers": "étriers requis",
                   "barres_inclinees_et_etriers": "barres inclinées + étriers", "inacceptable": "section insuffisante"}
 CRITERES = {"hauteur": "h<sub>min</sub> = h<sub>u,min</sub> + y<sub>G</sub> ≤ h",
             "inf": "A<sub>s,néc</sub> = max(A<sub>s,req</sub> ; A<sub>s,min</sub>) ≤ A<sub>s</sub> ≤ A<sub>s,max</sub>",
@@ -805,8 +889,12 @@ CRITERES = {"hauteur": "h<sub>min</sub> = h<sub>u,min</sub> + y<sub>G</sub> ≤ 
 
 def _niv(v: Dict) -> str:
     """La couleur d'une vérification : le taux du moteur, et rouge dès que le module la déclare non conforme
-    (acier excessif, hauteur utile négative…) même sous 100 %."""
-    return "r" if v.get("etat") == MO.NOK else C.niveau(v["taux"])
+    (acier excessif, hauteur utile négative…) même sous 100 % ; l'ambre « à vérifier » quand il la déclare « warn »
+    (τ en bande IV : barres inclinées requises) — jamais le vert d'un taux qui redescend à chaque bande (audit du
+    28/11/2026, PF-10 et F5 : 66 % vert pâle à V = 200 kN, après 99 % à V = 150 kN)."""
+    if v.get("etat") == MO.NOK:
+        return "r"
+    return "v" if v.get("etat") == MO.WARN else C.niveau(v["taux"])
 
 
 def _etat_bloc(rs: Dict):
@@ -891,9 +979,24 @@ def _formule(f: Dict) -> Dict:
         parts = ["s_lim", "min(s_th ; s_max)", f"min({_v(t['s_th'])} ; {_v(t['s_max'])})"]
     else:                                                        # pragma: no cover — une formule nouvelle du moteur
         parts = [k, " · ".join(f"{s} = {_n(v)}" for s, v in t.items())]
-    if f.get("resultat_tronque") is not None and k in ("s_lim",):
-        r += f" (retenu : {_n(f['resultat_tronque'])} cm)"
+    if f.get("resultat_tronque") is not None and k in ("s_th", "s_max", "s_lim"):
+        # s_th, s_max et s_lim TRONQUÉS au mm inférieur, comme la note de calcul (POUTRE_MOTEUR.md § 3.7 : recopiables
+        # sans changer le verdict) — audit du 28/11/2026, PF-12 : l'écran écrivait s_th = 15,1 cm, la note 15,0 cm
+        r = _n(f["resultat_tronque"], u) + f" {u}"
     return {"parts": parts, "res": r, "niveau": ""}
+
+
+def _pas_et_limite(pas: float, lim: float):
+    """Le pas choisi (arrondi) et s_lim (tronqué) écrits avec assez de décimales (1 à 3) pour que les chiffres écrits
+    disent le verdict — la règle de la note (``ndc_pdf.data.pas_et_limite`` : une copie, liée par
+    tests/test_audit_poutre.py ; le paquet de la note n'est chargé qu'à la demande dans le navigateur, l'écran ne peut
+    pas l'importer). Audit du 28/11/2026, F12 : « e = 15,1 ≤ s_lim = 15,0 cm »."""
+    ok = pas <= lim
+    for nd in (1, 2, 3):
+        p_, l_ = round(pas, nd), math.floor(lim * 10 ** nd) / 10 ** nd
+        if (p_ <= l_) == ok:
+            return C.fr(p_, nd), C.fr(l_, nd)
+    return C.fr(pas, 3), C.fr(math.floor(lim * 1e3) / 1e3, 3)
 
 
 def _limite_pas(s: Dict) -> str:
@@ -925,7 +1028,8 @@ def _comparaison(v: Dict, s: Dict) -> str:
         tau, adm = _n(v["valeur"], "N/mm²"), _n(v["limite"], "N/mm²")
         bande = C.esc(v.get("bande") or "")
         return f"{_egal('τ', tau + N + 'N/mm²')} {le} {_egal(f'τ<sub>adm,{bande}</sub>', adm + N + 'N/mm²')}"
-    return f"e = {_n(v['valeur'])} {le} s<sub>lim</sub> = {_n(g.get('s_lim_tronque') or v['limite'])}{C.NBSP}cm ({_limite_pas(s)})"
+    e_txt, s_txt = _pas_et_limite(v["valeur"], v["limite"])
+    return f"e = {e_txt} {le} s<sub>lim</sub> = {s_txt}{C.NBSP}cm ({_limite_pas(s)})"
 
 
 def _piece_verif(v: Dict, s: Dict) -> str:
@@ -966,7 +1070,8 @@ def _ligne_tableau(v: Dict, s: Dict, gov: bool) -> Dict:
         f = "τ = V / (0,75·b·h) ≤ τ<sub>adm</sub>"
         val, lim = f"τ = {_n(v['valeur'])} N/mm²", f"τ<sub>adm,{C.esc(v.get('bande') or '')}</sub> = {_n(v['limite'])} N/mm²"
     else:
-        f, val, lim = "e ≤ min(s<sub>th</sub> ; s<sub>max</sub>)", f"e = {_n(v['valeur'])} cm", f"s<sub>lim</sub> = {_n(g.get('s_lim_tronque') or v['limite'])} cm"
+        e_txt, s_txt = _pas_et_limite(v["valeur"], v["limite"])
+        f, val, lim = "e ≤ min(s<sub>th</sub> ; s<sub>max</sub>)", f"e = {e_txt} cm", f"s<sub>lim</sub> = {s_txt} cm"
     sous = C.esc(_piece(v, s))
     if k == "tau" and v.get("besoin"):
         sous += " · " + BESOINS.get(v["besoin"], v["besoin"])
@@ -1057,18 +1162,44 @@ def _niveau_note(r: Dict) -> str:
     return C.niveau(r["taux_max"])
 
 
+def _cle_gouv(v: Dict):
+    """La règle du verdict (celle des dalles, api_web/dalle._cle_gouv) : une vérification NON CONFORME d'abord — acier
+    excessif ou d utile ≤ 0 le sont sous 100 % —, puis le plus grand taux."""
+    return (v["etat"] == MO.NOK, v["taux"])
+
+
+def gouvernante(r: Dict):
+    """(section, vérification) que le verdict nomme : la plus chargée (celle du moteur) ; dans une poutre NON CONFORME,
+    la plus chargée de celles que le moteur déclare non conformes. On CHOISIT parmi les vérifications du moteur ; rien
+    n'est recalculé. À égalité, la première dans l'ordre de l'écran (comme le moteur). Audit du 28/11/2026, F11 : le
+    résumé disait « Non conforme · 90 % » d'une hauteur conforme, la non-conformité étant ailleurs."""
+    return max(((s, v) for s in r["sections"] for v in s["verifications"]), key=lambda x: _cle_gouv(x[1]))
+
+
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE : sa poutre la plus chargée ; « Données incomplètes » dès qu'une section n'a aucun effort."""
-    vals = [(r["taux_max"], i) for i, r in enumerate(resultats) if "taux_max" in r]
-    if not vals:
+    """Le résumé de la NOTE : sa poutre la plus chargée — une poutre non conforme d'abord (la règle de gouvernante()) ;
+    « Données incomplètes » dès qu'une section n'a aucun effort. Une poutre non conforme par ses seules DISPOSITIONS
+    (aucune vérification n'est « nok ») nomme la section et ses dispositions constructives."""
+    calcules = [(i, r) for i, r in enumerate(resultats) if "taux_max" in r]
+    if not calcules:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
-    t, i = max(vals)
+    gouv = {i: gouvernante(r) for i, r in calcules}
+    i = max(gouv, key=lambda k: (_cle_gouv(gouv[k][1]), k))          # (à égalité, la dernière : comme avant)
     r = resultats[i]
+    s_g, v_g = gouv[i]
     nivs = [_niveau_note(x) for x in resultats]
     niv = next((n for n in ("x", "r", "n", "v") if n in nivs), _niveau_note(r))
-    g = r["gouvernant"]
-    out = {"taux": C.pct(t) if niv != "n" else None, "niveau": niv, "statut": C.STATUTS[niv][1],
-           "gouvernant": f"{etat['poutres'][i].get('nom') or 'Poutre'} · section {g['section']} · {g['nom']}"}
+    quoi = f"section {s_g['nom']} · {v_g['nom']}"
+    if v_g["etat"] != MO.NOK:
+        # aucune vérification non conforme : une section l'est-elle par ses dispositions ?
+        k_d = next((k for k, q in calcules if any(s["dispositions"]["etat"] == MO.NOK for s in q["sections"])), None)
+        if k_d is not None:
+            i, r = k_d, resultats[k_d]
+            s_d = next(s for s in r["sections"] if s["dispositions"]["etat"] == MO.NOK)
+            s_g, v_g = gouvernante(r)
+            quoi = f"section {s_d['nom']} · Dispositions constructives"
+    out = {"taux": C.pct(v_g["taux"]) if niv != "n" else None, "niveau": niv, "statut": C.STATUTS[niv][1],
+           "gouvernant": f"{etat['poutres'][i].get('nom') or 'Poutre'} · {quoi}"}
     if niv in C.STATUTS_COURTS:
         out["court"] = C.STATUTS_COURTS[niv]   # la pastille du téléphone
     return out
@@ -1081,10 +1212,14 @@ def elements(etat: Dict, resultats: List[Dict]) -> str:
 
 def _hyps(p: Dict, r: Dict) -> List[str]:
     m = r["materiaux"]
+    # l'enrobage LU par le calcul (un enrobage nul est lu 3 cm, comme l'écran Streamlit), et le saisi quand il diffère :
+    # la note écrit le même (audit du 28/11/2026, F19 : « enrobage 0 cm » ici, « c = 3,0 cm » dans la note)
+    ec = r["sections"][0]["grandeurs"]["enrobage_calcul"]
+    enrob = f"enrobage {C.nb(ec)} cm" + (f" (saisi {C.nb(p['enrobage'])} cm)" if abs(ec - float(p["enrobage"])) > 1e-9 else "")
     return [f"Béton <b>{C.esc(m['beton'])}</b> · f<sub>ck,cube</sub> = {C.nb(m['fck_cube'])} N/mm²",
             f"Acier <b>B{int(m['fyk'])}</b> · f<sub>yd</sub> = f<sub>yk</sub> / γ<sub>s</sub> = {int(m['fyk'])} / {C.nb(m['gamma_s'])} = {C.fr(m['fyd'], 1)} N/mm²",
             f"α<sub>b</sub> = {C.nb(m['alpha_b'])} · μ = {C.nb(m['mu'], 4)}",
-            f"b × h = {C.nb(p['b'])} × {C.nb(p['h'])} cm · enrobage {C.nb(p['enrobage'])} cm"]
+            f"b × h = {C.nb(p['b'])} × {C.nb(p['h'])} cm · {enrob}"]
 
 
 def _pied(critere: str) -> str:
@@ -1099,22 +1234,31 @@ GROUPES_OBS = ((DI.NOK, "Non conformes"), (DI.WARN, "À examiner"), (DI.JUST, "E
 CORRIGER = {"lit": "réduire le nombre de barres ou leur Ø, ou élargir la section",
             "entre_lits": "imposer un entraxe vertical plus grand au lit (e<sub>v</sub>) ou porter le jeu entre lits (Options)",
             "cadre": "réduire l'entraxe imposé ou le nombre de barres",
+            "cadre_v": "éloigner le lit du parement (e<sub>1</sub> position ≥ c + Ø étrier + Ø/2), ou vider la position (automatique)",
             "faces": "réduire les lits ou augmenter la hauteur",
             "laterales": "changer le nombre de latérales ou leur Ø",
-            "enrobage": "augmenter l'enrobage ou le Ø des étriers (c + Ø étrier ≥ Ø)"}
+            "enrobage": "augmenter l'enrobage ou le Ø des étriers (c + Ø étrier ≥ max(Ø ; 10 mm) + Δc<sub>dev</sub>)",
+            "enrobage_etrier": "augmenter l'enrobage (c ≥ max(Ø étrier ; 10 mm) + Δc<sub>dev</sub>)",
+            "rho_w": "réduire le pas ou augmenter le Ø des étriers (ρ<sub>w</sub> ≥ 0,08·√f<sub>ck</sub> / f<sub>yk</sub>)",
+            "brins": "ajouter un cadre intérieur ou une épingle (rubrique Étriers)"}
 # (l'angle sans barre et l'épingle sans barre haute le disent déjà dans leur texte : « barres de montage à prévoir »)
 EXAMINER = {"superposes": "choisir la répartition « Superposée », ou justifier",
-            "position_cadre": "choisir les barres du cadre parmi celles du lit 1"}
+            "position_cadre": "choisir les barres du cadre parmi celles du lit 1",
+            "yG_impose": "vider le y<sub>G</sub> imposé (calculé), ou justifier"}
 
 
 def _piece_obs(i: int, it: Dict) -> str:
     """La pièce qu'une observation désigne (la clé ``data-sel`` du dessin, ``data-cible`` des données) : un clic sur
     l'observation la montre — le lit, le cadre, les latérales ; le béton (b, h, c) pour l'enrobage et les faces."""
     k = it["id"].split(":")
-    if it["cle"] in ("lit", "cadre", "entre_lits", "superposes"):
+    if it["cle"] in ("lit", "cadre", "cadre_v", "entre_lits", "superposes"):
         return f"s{i}.lit-{k[1]}-{k[2]}"
+    if it["cle"] == "yG_impose":
+        return f"s{i}.lit-{k[1]}-0"
     if it["cle"] in ("angles_cadre", "epingle", "position_cadre"):
         return f"s{i}.cadre-{k[1]}"
+    if it["cle"] in ("rho_w", "brins"):
+        return f"s{i}.cadre-0"
     if it["cle"] == "laterales":
         return f"s{i}.lat"
     return f"s{i}.beton"
@@ -1127,10 +1271,18 @@ def _observation(i: int, it: Dict, regle: str) -> str:
     eff = it["etat_eff"]
     niv, txt = ETATS_OBS[eff]
     val = ""
-    if it["libre"] is not None and it["mini"]:
-        val = f'<span class="v">{_mm(it["libre"])} {"≥" if it["libre"] >= it["mini"] else "&lt;"} {_mm(it["mini"])} mm</span>'
-    elif it["libre"] is not None and it["cle"] == "cadre":
+    u = it.get("unite") or "mm"
+    ecrit = (lambda x: C.fr(x, 2)) if u == "‰" else _mm          # (ρw en ‰ au centième, le reste en mm entiers)
+    if it["libre"] is not None and it["cle"] in ("cadre", "cadre_v"):
         val = f'<span class="v">débord {_mm(-it["libre"])} mm</span>'
+    elif it["libre"] is not None and it.get("maxi") is not None:
+        val = f'<span class="v">{ecrit(it["libre"])} {"≤" if it["libre"] <= it["maxi"] else "&gt;"} {ecrit(it["maxi"])} {u}</span>'
+    elif it["libre"] is not None and it["mini"]:
+        val = f'<span class="v">{ecrit(it["libre"])} {"≥" if it["libre"] >= it["mini"] else "&lt;"} {ecrit(it["mini"])} {u}</span>'
+    elif it["libre"] is not None:
+        # (un minimum nul — les latérales : rien ne touche — l'espacement libre seul ; audit du 28/11/2026, PF-15 : la
+        #  ligne s'affichait sans valeur)
+        val = f'<span class="v">{_mm(it["libre"])} mm</span>'
     bas = f'<span class="et-mot {niv}">{txt}</span>' if eff != DI.OK else ""
     act = ""
     if eff == DI.NOK and it["cle"] in CORRIGER:
@@ -1346,8 +1498,11 @@ def resultat(etat: Dict) -> Dict:
     hyps = _hyps(p, r)
     blocs, volets = "", ""
     ta = r.get("taux_armature")
+    # la ligne « gouvernante » : celle que le verdict nomme (gouvernante() : une non conforme d'abord — audit F11)
+    s_g, v_g = gouvernante(r)
+    gouv = {"section": s_g["nom"], "cle": v_g["cle"]}
     for i, s in enumerate(r["sections"]):
-        h, v = _bloc(i, s, nom_p, hyps, r["gouvernant"], niv_note, ta)
+        h, v = _bloc(i, s, nom_p, hyps, gouv, niv_note, ta)
         blocs += h
         volets += v
     messages = "".join(C.message(C.esc(a["message"])) for a in r.get("avertissements", []))
@@ -1363,7 +1518,7 @@ def resultat(etat: Dict) -> Dict:
     statut = C.statut(_niveau_note_note(resultats)) if len(etat["poutres"]) > 1 else ""
     fiches_ = etat.get("fiches") or []
     # sous les blocs, ce que le calcul ne vérifie pas, en une phrase (la même que la dalle coulée en place, E15)
-    return {"resultat": f'<div class="pbody">{tete}<div class="et-blocs">{blocs}</div>{messages}{C.aide(E.NON_VERIFIEES_FLEXION)}</div>{pied}',
+    return {"resultat": f'<div class="pbody">{tete}<div class="et-blocs">{blocs}</div>{messages}{C.aide(NON_VERIFIEES_POUTRE)}</div>{pied}',
             "volets": volets,
             "vues": _vues(p, r) + FI.vues(fiches_), "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats),
             "donnees": arbre(etat, r, [_niveau_note(x) for x in resultats]) + FI.bloc(fiches_), "elements": elements(etat, resultats)}
@@ -1474,7 +1629,10 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     i_c = next((k for k, c in enumerate(cands) if c["retenue"]), i_o)
 
     def prop(c):
-        t = f"{c['nom']} · A<sub>s</sub> = {C.fr(c['aire'], 0)} mm² · un lit à {C.nb(c['distance'], 2)} cm du parement"
+        # (la position RÉELLE, celle des données et du dessin, puis l'axe de calcul — audit du 28/11/2026, F17 : « un lit
+        #  à 6 cm du parement » d'une barre posée à 4,8 cm)
+        t = (f"{c['nom']} · A<sub>s</sub> = {C.fr(c['aire'], 0)} mm² · un lit posé à {C.nb(c['reel'], 2)} cm du parement "
+             f"(axe de calcul {C.nb(c['distance'], 2)} cm)")
         if c["serree"]:
             t += " · <b>espacement sous le minimum de l'EC2 (non conforme)</b>"
         if not c["possible"]:

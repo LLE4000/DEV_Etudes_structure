@@ -42,6 +42,35 @@ Contrôlées section par section, sur la géométrie réelle des barres (les mê
 10. les barres d'un lit supérieur d'une face sont **superposées** à celles du lit précédent (EC2 8.2(3) : barres
     « disposées verticalement les unes au-dessus des autres », un espace pour le vibreur) — le mode « Superposée » le fait.
 
+**Ajoutés par l'audit du 28/11/2026** (les non conformes passent dans `statut_complet`, jamais dans le `statut` de la
+méthode : la parité avec l'écran Streamlit reste entière) :
+
+11. chaque lit tient **entre les branches horizontales** du cadre — le pendant vertical du 2 (`cadre_v:<face>:<lit>`,
+    non conforme et « ne se pose pas ») : une position imposée « pos » posait le lit dans l'enrobage, voire hors du béton,
+    sans un mot, et d augmentait (PF-06, F3 : 4Ø20 posés à 0,5 cm → d = 58,5 cm au lieu de 54,0, A_s,req −7,7 %) ;
+12. le point 6 lit la position **réelle** du lit 1 et compte Δc_dev : c + Ø étrier ≥ max(Ø ; 10 mm) (+ 5 mm si
+    d_g > 32 mm) + Δc_dev — c est un enrobage NOMINAL (celui que la bibliothèque Enrobages écrit dans la poutre) ; Δc_dev =
+    10 mm, le plancher et la majoration sont les valeurs de `beton/bibliotheque/enrobage.py` (une source). 3Ø32 sous un
+    étrier Ø8 à c = 3 cm : AVANT « 38 ≥ 32 » conforme, APRÈS 38 < 42 mm non conforme (PF-07) ;
+13. l'**enrobage de l'étrier** lui-même : c ≥ max(Ø_étrier ; 10 mm) + Δc_dev (`enrobage_etrier` ; F8 : c = 0,5 cm était
+    « Conforme ») ;
+14. le **taux minimal d'armatures d'effort tranchant** ρw = A_sw / (s·b) ≥ 0,08·√f_ck / f_yk (EC2 9.2.2(5), éq. 9.5N,
+    valeur recommandée ; 6.2.1(4) : dans une poutre, même en bande I) — `rho_w`, en ‰ (PF-04 : Ø6 tous les 30 cm dans
+    30 cm, 0,63 ‰ pour 0,88 ‰, était « Conforme ») ;
+15. l'**écartement transversal des brins** d'une même série ≤ min(0,75·d ; 600 mm) (EC2 9.2.2(8), éq. 9.8N) — `brins` ;
+    un cadre a deux brins (au nu de ses montants), une épingle un ; d est celui du s_max longitudinal (`d_calc_cisaillement`)
+    (PF-05 : un seul cadre sur 120 cm de large, brins à 1 130 mm pour 330 admis, était « Conforme ») ;
+16. un **centre de gravité imposé** plus près du parement que le lit 1 réel de sa face (`yG_impose:<face>`, à examiner :
+    le champ « CDG » de l'écran Streamlit est gardé, mais d est surestimé — F7 : y_G = 0,5 cm donnait d = 49,5 cm au lieu
+    de 44,0, sans un mot). Le sélecteur d'armatures garde un y_G imposé (choix écrit) : l'observation le dit si les barres
+    choisies le rendent impossible.
+
+Un item porte un MINIMUM (« libre ≥ mini ») ou, pour les brins, un MAXIMUM (« libre ≤ maxi », clé `maxi`) ; son unité
+(`unite`) est le mm, ou le ‰ pour ρw. L'écran et la note écrivent « ≥ » ou « ≤ » et l'unité ; les latérales (minimum
+nul) écrivent leur espacement libre (PF-15). **Effet mesuré** sur une grille de 2 592 sections courantes (b 20 à 60, h 40
+à 80, étriers Ø6 à Ø10 tous les 15 à 30 cm, c 2 à 3 cm, 3Ø16 à 3Ø32 ; M = 50 kN·m, V = 30 kN) : dispositions non
+conformes AVANT 480 (lit 240, enrobage 288), APRÈS 1 835 (enrobage 1 152 — Δc_dev surtout —, brins 840, ρw 720, lit 240).
+
 Minimum de l'espacement libre, EC2 8.2(2), valeurs recommandées (k₁ = 1, k₂ = 5 mm) :
 
     s_min = max(k₁·Ø ; d_g + k₂ ; 20 mm)        Ø : la plus grosse des deux barres voisines
@@ -50,10 +79,12 @@ Minimum de l'espacement libre, EC2 8.2(2), valeurs recommandées (k₁ = 1, k₂
 
 - **NON CONFORME** : un espacement libre sous s_min (EC2 8.2(2) est un MINIMUM, pas un avis : un espacement de 10 mm pour
   25 mm requis reste non conforme tant que la géométrie n'est pas corrigée), un chevauchement ou une barre hors du cadre
-  (marqués en plus « ne se pose pas » : le sélecteur ne les propose pas), un enrobage c + Ø étrier < Ø ;
+  — sur les côtés comme en haut et en bas — (marqués en plus « ne se pose pas » : le sélecteur ne les propose pas), un
+  enrobage des barres ou de l'étrier sous son minimum, ρw sous ρw,min, des brins trop écartés ;
 - **À EXAMINER** (en ambre, jamais dans le vert des taux) : un angle de cadre sans barre, une épingle sans barre haute, des
-  barres non superposées (8.2(3)), un cadre hors des barres du lit 1 — ce que l'ingénieur peut régler autrement que par
-  la géométrie (barres de montage au plan, un vibreur qui passe ailleurs) ;
+  barres non superposées (8.2(3)), un cadre hors des barres du lit 1, un y_G imposé plus près du parement que le lit 1 —
+  ce que l'ingénieur peut régler autrement que par la géométrie (barres de montage au plan, un vibreur qui passe
+  ailleurs) ;
 - **EXAMINÉE — JUSTIFIÉE** : une observation « à examiner » que l'ingénieur a marquée examinée, avec une justification
   facultative. Elle est gardée dans la note (`justifs`) avec l'**EMPREINTE** de ce qui a été examiné (les grandeurs de
   l'observation) : si la disposition change, l'empreinte ne correspond plus et l'observation redevient « à examiner »
@@ -111,6 +142,11 @@ l'autre) — à étudier plus tard. Regel des références de la poutre : le cha
 
 ## 5. Ce qui n'est pas couvert
 
+- Une section **sans cadre fermé** (une épingle seule) n'est pas signalée : choix à trancher par le bureau
+  (docs/beton/POUTRE_MOTEUR.md § 8, F9).
+- La **durabilité** (c_min,dur, classe d'exposition) ne se vérifie pas ici : la bibliothèque Enrobages la calcule, et
+  écrit son c_nom dans la poutre. Δc_dev est celui du bureau par défaut (10 mm) : une fabrication sous assurance qualité
+  (5 mm) n'a pas encore de réglage dans la poutre.
 - Les armatures latérales n'entrent pas dans le calcul (dessin, note et dispositions seulement), comme dans Streamlit.
 - Les cadres partiels sont positionnés sur les barres du **lit 1 inférieur** (la convention de l'écran Streamlit) ; un
   cadre défini sur la face supérieure n'existe pas. Les poignées du dessin s'aimantent donc à ces barres-là.
