@@ -19,8 +19,12 @@ tests/test_api_web_bibliotheque.py (la béton armé).
    80 mm, f_u sous 3 mm et de 3 à 100 mm, β_w, ε du palier retenu) ET rend exactement MA.fy / MA.fu (R2) ; f_vw,d dans la
    fiche et la justification, pas au tableau (comme avant le lot A) ; la règle, la ligne de
    l'ANB de chaque nuance et la borne des modules dites ; plus aucune trace des anciennes tables ; chaque palier, la
-   fiche, « S355 (fu 490) », les adresses d'avant. Boulons : les valeurs de bibliotheques.json (relu à part), F_t,Rd,
-   F_v,Rd recalculés ici. Chaque case règle des paramètres qui allument une case qui les porte.
+   fiche, « S355 (fu 490) », les adresses d'avant. Révision du 01/12/2026 : plus de menu « Nuance » ni de boutons
+   d'épaisseur — une case f_y choisit la nuance ET la tranche (tableau à double entrée, axes « lc »), la bande dit la
+   tranche de f_y et celle, propre, de f_u ; « S355 (fu 490) » n'a plus de ligne à lui (il allume la ligne S355, son
+   adresse reste lue et la bande le dit). Boulons : les valeurs de bibliotheques.json (relu à part), F_t,Rd, F_v,Rd
+   recalculés ici (le détail de la rubrique : tests/test_api_web_bibliotheque_boulons.py). Chaque case règle des
+   paramètres qui allument une case qui les porte.
 6. Le routeur et la page : « consulter » sert l'acier, la page porte le menu des trois rubriques, les identifiants
    que les scripts cherchent, la feuille ; js/biblio.js porte les gestes de l'acier (lignes, en-têtes, pastilles,
    menu « Colonnes » gardé ouvert).
@@ -393,10 +397,12 @@ ATTENDU = {
     "S235": ("S235JR", "235", "225", "215", "215", "360", "360", "0,80", "1,00"),
     "S275": ("S275JR", "275", "265", "255", "245", "430", "410", "0,85", "0,92"),
     "S355": ("S355JR", "355", "345", "335", "325", "510", "470", "0,90", "0,81"),
-    "S355 (fu 490)": ("S355JR", "355", "345", "335", "325", "510", "470", "0,90", "0,81"),
     "S355 N/NL": ("S355N", "355", "345", "335", "325", "470", "470", "0,90", "0,81"),
     "S460 N/NL": ("S460N", "460", "440", "430", "410", "540", "540", "1,00", "0,71"),
 }
+# (révision du 01/12/2026) « S355 (fu 490) », nom gardé des notes enregistrées, n'a plus de ligne à lui : il doublait la
+# ligne S355 sous un libellé qui annonce f_u = 490 ; il se lit sur la ligne S355 (S355JR)
+SANS_LIGNE = ("S355 (fu 490)",)
 NOM_NUANCE = re.compile(r'<th class="nm"[^>]*>(.*?)<br><small>(.*?)</small></th>', re.S)
 
 
@@ -421,10 +427,11 @@ def table_du_site(out) -> bool:
     3 mm et de 3 à 100 mm, MA.ligne(…)["designation"] ; β_w de bibliotheques.json ; ε recalculé ici avec MA.fy du palier
     retenu (« epaisseur »)."""
     li = lignes_nuances(out["tableau"])
-    if [x[0] for x in li] != [a["n"] for a in BIBLIO["aciers"]]:
+    aciers = [a for a in BIBLIO["aciers"] if a["n"] not in SANS_LIGNE]
+    if [x[0] for x in li] != [a["n"] for a in aciers]:
         return False
     t_ret = float(out["params"]["epaisseur"])
-    for (n, d, c), a in zip(li, BIBLIO["aciers"]):
+    for (n, d, c), a in zip(li, aciers):
         fu = MA.fu(n, 3.0)
         attendu = ([MA.ligne(n)["designation"]] + [nombre_fr(MA.fy(n, t), 0) for t in (16.0, 40.0, 63.0, 80.0)]
                    + [nombre_fr(MA.fu(n, 2.0), 0), nombre_fr(fu, 0), f"{a['bw']:.2f}".replace(".", ","),
@@ -438,20 +445,38 @@ n0 = B.consulter("nuances", {})
 chk("nuances : par défaut S355, t ≤ 16 mm → f_y = 355 MPa, sans message", valeur(n0) == ("355", "MPa") and n0["params"] == {"nuance": "S355", "epaisseur": "16"}
     and n0["message"] is None, (valeur(n0), n0["params"]))
 chk("nuances : le tableau est LA TABLE ATTENDUE (écrite ici à part) — désignation, f_y par palier (≤ 16, 16–40, 40–63, 63–80 mm), f_u sous 3 mm et "
-    "de 3 à 100 mm, β_w, ε du palier retenu — pour les six nuances", table_ecrite(n0), lignes_nuances(n0["tableau"])[:3])
+    "de 3 à 100 mm, β_w, ε du palier retenu — pour les cinq nuances qui ont leur ligne", table_ecrite(n0), lignes_nuances(n0["tableau"])[:3])
 chk("nuances, R2 : la rubrique rend EXACTEMENT MA.fy / MA.fu (acier/materiaux.py, la table du site) et MA.ligne — la seule source de f_y et f_u ; "
     "β_w de bibliotheques.json (qui ne porte plus ni f_y ni f_u)", table_du_site(n0) and all(set(a) == {"n", "bw"} for a in BIBLIO["aciers"]))
 # les colonnes : les paliers de l'ANB jusqu'à la borne des modules, les mêmes pour les six nuances, nommés en entier
 PAL = [x for x, _ in MA.paliers("S355")][:4]
 th2 = re.findall(r'<th class="k[^"]*" title="([^"]*)"><b>(.*?)</b></th>', n0["tableau"])
-segs = [(k, html.unescape(t_)) for k, t_ in re.findall(r'<button type="button"(?: class="on")? data-valeur="([^"]*)">(.*?)</button>', n0["barre"].split('data-param="epaisseur"')[1])]
+# (révision du 01/12/2026, le test SUIT : les boutons d'épaisseur de la barre sont retirés — ce sont les cases f_y qui
+#  portent les paliers, chacune avec sa nuance ; les quatre clés restent les bornes supérieures)
+cles_fy = sorted({(sel(s)["epaisseur"], sel(s)["nuance"]) for a_, s in CASES.findall(n0["tableau"]) if "epaisseur" in sel(s)})
 chk(f"nuances : les colonnes de f_y sont les paliers de l'ANB jusqu'à {NO.T_MAX_TABLEAU:g} mm (la borne des modules), les mêmes pour les six nuances, "
-    "nommés en entier (infobulle de l'en-tête, boutons de la barre) ; la clé d'un palier est sa borne supérieure",
+    "nommés en entier (infobulle de l'en-tête) ; chaque case f_y porte sa nuance et la clé de son palier, sa borne supérieure",
     NO.T_MAX_TABLEAU == 80.0 and PAL == ["t ≤ 16 mm", "16 < t ≤ 40 mm", "40 < t ≤ 63 mm", "63 < t ≤ 80 mm"]
     and all([x for x, _ in MA.paliers(a["n"])][:4] == PAL for a in BIBLIO["aciers"])
     and [html.unescape(t_) for t_, _ in th2[:4]] == PAL and [html.unescape(b) for _, b in th2] == ["≤ 16", "16–40", "40–63", "63–80", "< 3", "3–100"]
     and [html.unescape(t_) for t_, _ in th2[4:]] == ["t < 3 mm", "3 ≤ t ≤ 100 mm"]
-    and segs == [("16", "t ≤ 16"), ("40", "16 < t ≤ 40"), ("63", "40 < t ≤ 63"), ("80", "63 < t ≤ 80")], (th2, segs))
+    and cles_fy == sorted((k, n) for k in ("16", "40", "63", "80") for n in ATTENDU), (th2, cles_fy[:6]))
+# (révision du 01/12/2026) le clic dans le tableau est l'action principale : plus de menu « Nuance » ni de boutons
+# d'épaisseur ; une case f_y choisit la nuance ET la tranche, le tableau est à double entrée (js/biblio.js allume la
+# ligne, la colonne et leur intersection) ; la bande d'épaisseur de f_u, qui a ses propres tranches, est allumée par le
+# moteur ; la bande dit la tranche de chaque valeur
+n40b = B.consulter("nuances", {"nuance": "S460 N/NL", "epaisseur": "40"})
+cur40 = [sel(s) for a_, s in CASES.findall(n40b["tableau"]) if re.search(r'class="[^"]*\bcur\b', a_)]
+on_fu = [html.unescape(t_) for t_ in re.findall(r'<th class="k on" title="([^"]*)"', n40b["tableau"])]
+ph40 = texte(n40b["bande"])
+chk("nuances : la barre n'a plus ni menu « Nuance » ni boutons d'épaisseur (aucun paramètre), seulement une aide ; le tableau est à double entrée "
+    "(axes « lc ») ; la case S460 N/NL × 16–40 est la seule allumée et porte les deux choix ; la ligne S460 N/NL est la ligne allumée ; la bande "
+    "d'épaisseur de f_u allumée par le moteur est 3 ≤ t ≤ 100 mm",
+    "data-param" not in n0["barre"] and "<select" not in n0["barre"] and "case f" in texte(n0["barre"]) and 'data-axes="lc"' in n40b["tableau"]
+    and cur40 == [{"nuance": "S460 N/NL", "epaisseur": "40"}] and on_fu == ["3 ≤ t ≤ 100 mm"]
+    and re.search(r'<tr class="on"><th class="nm"[^>]*>S460 N/NL<br>', n40b["tableau"]), (cur40, on_fu))
+chk("nuances : la bande dit quelle tranche a servi à chaque valeur — f_y : tranche 16 < t ≤ 40 mm ; f_u = 540 MPa, tranche t ≤ 100 mm (le palier unique de f_u du tableau 3.4 ANB)",
+    "fy : tranche 16 < t ≤ 40 mm" in ph40 and re.search(r"fu\s*=\s*540\s*MPa, tranche t ≤ 100 mm", ph40), ph40)
 # la règle citée, la ligne de l'ANB de chaque nuance, la borne des modules dite en une phrase ; plus aucune trace des
 # deux anciennes tables (le tableau 3.1 de l'EN, le f_y et le f_u de bibliotheques.json)
 src = texte(n0["sources"])
@@ -505,12 +530,20 @@ chk(f"nuances S355, 16 < t ≤ 40 mm : la fiche donne f_u = 470 (3 ≤ t ≤ 100
 nn = B.consulter("nuances", {"nuance": "S355 N/NL"})
 chk("nuances S355 N/NL : une seule ligne f_u dans la fiche (le tableau 3.4 ANB n'a qu'un palier jusqu'à 100 mm : 470)",
     [li["valeur"] for li in nn["fiche"]["lignes"] if li["symbole"] == "f_u"] == [470.0])
-# « S355 (fu 490) » : un nom des notes enregistrées (aucun nom n'est retiré ni renommé) ; la page dit qu'il suit S355JR
+# « S355 (fu 490) » : un nom des notes enregistrées (aucun nom n'est retiré ni renommé de la bibliothèque) ; la page dit
+# qu'il suit S355JR. Révision du 01/12/2026 : il n'a plus de ligne à lui (son libellé annonçait f_u = 490 sur une ligne
+# qui montre 470) — une ADRESSE qui le nomme se relit telle quelle (le paramètre reste), allume la ligne S355 et la case
+# de son épaisseur, et la bande le dit
 n490 = B.consulter("nuances", {"nuance": "S355 (fu 490)", "epaisseur": "40"})
 av490 = " ".join(texte(a) for a in n490["fiche"]["avertissements"])
-chk("nuances « S355 (fu 490) » : la ligne montre f_u = 470 (pas 490) et l'avertissement dit qu'elle suit la ligne S355JR du tableau 3.3 ANB",
-    lignes_nuances(n490["tableau"])[3][2][5] == "470" and "S355JR" in av490 and "tableau 3.3 ANB" in av490 and re.search(r"fu\s*=\s*470", av490)
-    and "notes enregistrées" in av490 and "S355JR" in texte(n490["bande"]), av490)
+li490 = {n: c for n, _d, c in lignes_nuances(n490["tableau"])}
+cur490 = [sel(s) for a_, s in CASES.findall(n490["tableau"]) if re.search(r'class="[^"]*\bcur\b', a_)]
+chk("nuances « S355 (fu 490) » (une ancienne adresse) : plus de ligne à ce nom ; la ligne S355 (S355JR) s'allume avec la case 16–40 ; le "
+    "paramètre reste tel quel, sans message ; f_u = 470 (pas 490) ; l'avertissement dit qu'il se lit sur la ligne S355JR du tableau 3.3 ANB",
+    "S355 (fu 490)" not in li490 and li490["S355"][5] == "470" and cur490 == [{"nuance": "S355", "epaisseur": "40"}]
+    and re.search(r'<tr class="on"><th class="nm"[^>]*>S355<br>', n490["tableau"]) and n490["params"] == {"nuance": "S355 (fu 490)", "epaisseur": "40"}
+    and n490["message"] is None and "S355JR" in av490 and "tableau 3.3 ANB" in av490 and re.search(r"fu\s*=\s*470", av490)
+    and "anciennes notes" in av490 and "S355JR" in texte(n490["bande"]) and valeur(n490) == ("345", "MPa"), (av490, cur490))
 chk("nuances S235 : aucun avertissement (un nom de la table n'en appelle pas)", not B.consulter("nuances", {"nuance": "S235"})["fiche"]["avertissements"])
 
 
@@ -555,7 +588,7 @@ chk("nuances : la justification de S355 (t ≤ 16 mm) donne f_vw,d = 241,2 MPa e
 # (lot A, reprise F7 — le moindre changement d'écran) le tableau a les colonnes d'avant le lot A, aux paliers près :
 # β_w puis ε, qui SUIT le palier retenu (ε = √(235 / f_y) de ce palier, son en-tête le nomme) ; f_vw,d n'est pas au
 # tableau — il reste dans la fiche et la justification, comme avant
-EPS_80 = {"S235": "1,05", "S275": "0,98", "S355": "0,85", "S355 (fu 490)": "0,85", "S355 N/NL": "0,85", "S460 N/NL": "0,76"}
+EPS_80 = {"S235": "1,05", "S275": "0,98", "S355": "0,85", "S355 N/NL": "0,85", "S460 N/NL": "0,76"}
 
 
 def colonne_eps(out, attendu: dict, court: str) -> list:
@@ -600,9 +633,13 @@ def rubrique_suit_la_table() -> list:
                 out.append(f"{nom} : {len(fus)} ligne(s) f_u dans la fiche au lieu de {n_fu}")
             elif n_fu == 2 and fus[1]["regle"] != faux.source(nom, 1.5, "lamine", "fu") + " — acier/materiaux.py":
                 out.append(f"{nom} : référence de f_u sous 3 mm « {fus[1]['regle']} » — pas celle de MA.source")
-        on = [html.unescape(x) for x in re.findall(r'<th class="k on" title="([^"]*)"', B.consulter("nuances", {"epaisseur": "40"})["tableau"])]
-        if on != ["16 < t ≤ 40 mm", "3 ≤ t ≤ 100 mm"]:
-            out.append(f"colonnes allumées : {on}")
+        # (révision du 01/12/2026, le test SUIT : la colonne de f_y s'allume par la case choisie — js/biblio.js, axes
+        #  « lc » — ; le moteur n'allume que la bande d'épaisseur de f_u, qui a ses propres tranches)
+        o40 = B.consulter("nuances", {"epaisseur": "40"})
+        on = [html.unescape(x) for x in re.findall(r'<th class="k on" title="([^"]*)"', o40["tableau"])]
+        cur = [sel(s) for a_, s in CASES.findall(o40["tableau"]) if re.search(r'class="[^"]*\bcur\b', a_)]
+        if on != ["3 ≤ t ≤ 100 mm"] or cur != [{"nuance": "S355", "epaisseur": "40"}]:
+            out.append(f"colonnes allumées : {on} ; case : {cur}")
     except Exception as err:  # noqa: BLE001 — une rubrique qui lit la structure interne casse ici
         out.append(f"{type(err).__name__} : {err}")
     finally:
@@ -619,15 +656,22 @@ m16 = next(x for x in BIBLIO["boulons"] if x["n"] == "M16")
 c88 = next(x for x in BIBLIO["classes"] if x["n"] == "8.8")
 fv = c88["av"] * c88["fub"] * m16["As"] / 1.25 / 1000
 ft = 0.9 * c88["fub"] * m16["As"] / 1.25 / 1000
-chk(f"boulons : M16 8.8 → F_v,Rd = {fv:.1f} kN (α_v · f_ub · A_s / γ_M2, recalculé ici) ; F_t,Rd = {ft:.1f} kN dans la phrase",
-    valeur(b0) == (f"{fv:.1f}".replace(".", ","), "kN") and f"{ft:.1f}".replace(".", ",") in texte(b0["bande"]))
+# (révision du 01/12/2026, le test SUIT : la bande écrit les résistances au centième — 94,08 kN, la recette du propriétaire
+#  — ; elle dit F_v,Rd quel que soit le tableau montré ; le tableau des boulons est la vue « Dimensions »)
+chk(f"boulons : M16 8.8 → F_v,Rd = {fv:.2f} kN (α_v · f_ub · A_s / γ_M2, recalculé ici) ; F_t,Rd = {ft:.2f} kN dans la phrase",
+    valeur(b0) == (f"{fv:.2f}".replace(".", ","), "kN") and f"{ft:.2f}".replace(".", ",") in texte(b0["bande"]))
 b1 = B.consulter("boulons", {"boulon": "M24", "classe": "10.9", "vue": "classes"})
-chk("boulons : vue « classes » → f_ub de la classe (1 000 MPa pour 10.9), α_v = 0,5 dans le tableau", valeur(b1) == ("1000", "MPa") and "0,5" in b1["tableau"])
-chk("boulons : chaque boulon du fichier est une ligne, avec d_0 et A_s du fichier",
-    [x[0] for x in lignes_tableau(b0["tableau"])] == [x["n"] for x in BIBLIO["boulons"]]
-    and all(c[1] == str(x["d0"]) and c[3] == f"{x['As']:.1f}".replace(".", ",") for (_, c), x in zip(lignes_tableau(b0["tableau"]), BIBLIO["boulons"])))
+fv24 = 0.5 * 1000 * next(x for x in BIBLIO["boulons"] if x["n"] == "M24")["As"] / 1.25 / 1000
+chk("boulons : vue « classes » → la case f_ub de la classe allumée (1 000 MPa pour 10.9), α_v = 0,5 dans le tableau ; la bande, F_v,Rd du M24 10.9",
+    re.search(r'class="cur"[^>]*>1 000</td>', b1["tableau"]) and "0,5" in b1["tableau"] and valeur(b1) == (f"{fv24:.2f}".replace(".", ","), "kN"), valeur(b1))
+bd = B.consulter("boulons", {"vue": "dimensions"})
+lig_d = [(li[0], li[1]) for li in lignes_tableau(bd["tableau"].split("</table>", 1)[0])]     # (le premier tableau du cadre ; la fiche suit)
+chk("boulons : chaque boulon du fichier est une ligne de la vue « Dimensions », avec d_0, A et A_s du fichier",
+    [x[0] for x in lig_d] == [x["n"] for x in BIBLIO["boulons"]]
+    and all(c[2] == str(x["d0"]) and c[3] == f"{x['A']:.1f}".replace(".", ",") and c[4] == f"{x['As']:.1f}".replace(".", ",")
+            for (_, c), x in zip(lig_d, BIBLIO["boulons"])), lig_d[:2])
 for r in ("nuances", "boulons"):
-    for vue in ({}, {"vue": "classes"}) if r == "boulons" else ({}, {"epaisseur": "80"}):
+    for vue in ({}, {"vue": "classes"}, {"vue": "dimensions"}, {"mode": "precontraints"}) if r == "boulons" else ({}, {"epaisseur": "80"}):
         out = B.consulter(r, vue)
         cases = CASES.findall(out["tableau"])
         rates = []
@@ -796,7 +840,7 @@ for nom_mut, attr, mutant in (("la référence de f_u sous 3 mm composée à la 
 garde = RS.Fv_Rd
 try:
     RS.Fv_Rd = lambda a_v, f_ub, A, g: 2 * garde(a_v, f_ub, A, g)
-    chk("mutation « F_v,Rd doublé dans acier/resistances.py » : la bande suit (la bibliothèque appelle le moteur)", valeur(B.consulter("boulons", {}))[0] == "120,6")
+    chk("mutation « F_v,Rd doublé dans acier/resistances.py » : la bande suit (la bibliothèque appelle le moteur)", valeur(B.consulter("boulons", {}))[0] == "120,58")
 finally:
     RS.Fv_Rd = garde
 garde = B.C.esc
