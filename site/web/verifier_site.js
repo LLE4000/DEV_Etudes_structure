@@ -7686,9 +7686,11 @@ const principal = async () => {
         vus750.push([nom, a.cotes.find((x) => x.startsWith('h=')), a.cotes.find((x) => x.startsWith('r=')), a0.dims.match(/r (\d+)/)?.[1]]);
       }
       const HAUTEURS_750 = ['h=750', 'h=753', 'h=762', 'h=770', 'h=779'];
+      // (01/12/2026 : r = 20 mm, le rayon du fabricant — ArcelorMittal 2024-1, p. 48 ; la source des dimensions portait 17 ;
+      //  tests/test_profiles_ipe750.py, docs/validation/profiles_ipe750_2026-12-01.md)
       verif(`bibliothèque acier ${nomF} · profils : les cinq IPE 750 (×134, ×147, ×173, ×196, ×220), cinq sections distinctes, chacune dessinée à SA hauteur `
-        + '(750, 753, 762, 770, 779 mm) et au rayon de sa ligne', noms750.length === 5 && JSON.stringify(vus750.map((x) => x[1])) === JSON.stringify(HAUTEURS_750)
-        && vus750.every((x) => x[2] && x[2] === `r=${x[3]}`), JSON.stringify(vus750));
+        + '(750, 753, 762, 770, 779 mm) avec r = 20 mm (le fabricant), le même que la ligne de ses dimensions', noms750.length === 5
+        && JSON.stringify(vus750.map((x) => x[1])) === JSON.stringify(HAUTEURS_750) && vus750.every((x) => x[2] === 'r=20' && x[3] === '20'), JSON.stringify(vus750));
       await g.screenshot({ path: path.join(OUT, `site_bib_acier_ipe750_${nomF}.png`) });
       // ---- une ANCIENNE adresse (avant la refonte) rechargée : la même rubrique, la même sélection, les mêmes réglages
       const ancienne = `${BASE}/bibliotheque-acier?rubrique=profils&familles=IPE%2CHEA%2CHEB&courants=1&tri=Iy&ordre=decroissant&colonnes=h%2Cb%2Cmasse%2CIy%2CWpl_y&lignes=100&f1=Iy&min1=8000&profil=HEB+300`;

@@ -44,7 +44,8 @@ from . import commun as C
 BIBLIOTHEQUE = "acier"
 TITRE = "Bibliothèque Acier"
 PAGE = "bibliotheque-acier"
-VERSION = "2026-11-10"       # la date des données de la bibliothèque : une fiche figée dit quel moteur l'a rendue
+VERSION = "2026-12-01"       # la date des données de la bibliothèque : une fiche figée dit quel moteur l'a rendue
+#                              (01/12/2026 : les cinq IPE 750 du catalogue, r = 20 mm — docs/validation/profiles_ipe750_2026-12-01.md)
 # (clé, titre du menu, sous-titre du menu, icône)
 RUBRIQUES = (
     ("profils", "Profilés", "Le catalogue des profilés", "list-filter"),

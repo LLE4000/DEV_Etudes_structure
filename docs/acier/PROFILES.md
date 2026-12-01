@@ -32,7 +32,8 @@ DONNÉES par la transcription (aucun code étranger exécuté) :
 - steelsnakes 0.0.1a11 (GPL-2.0 — seules les dimensions nominales sont reprises, aucune
   propriété de ce paquet n'est livrée) : HE AA, HL, IPE A, IPE O, IPE 750, cornières
   complémentaires hors liste EN 10056-1 (gamme étendue du lamineur, hors « séries courantes ») ;
-  gammes Blue Book EN 10210 / EN 10219 des creux ;
+  gammes Blue Book EN 10210 / EN 10219 des creux — *le rayon des cinq IPE 750 y était faux
+  (17 mm pour 20) : corrigé le 01/12/2026, § 9* ;
 - eurocodepy 2027.0.12 (LGPL-3 — listes de tailles seulement) : CHS, SHS, RHS EN 10210.
 
 **Toutes les propriétés sont calculées** depuis ces dimensions, par le moteur :
@@ -123,6 +124,13 @@ du module, et leurs nombres ceux de `profiles.json` relu à part. Le module « C
 l'accueil (sa page et ses notes restent ouvrables) ; ce qu'il garde en propre — profilés personnalisés (PRS, caisson,
 tube, plat, rond), comparaison de deux à cinq profilés, export en texte — n'est pas (encore) dans la bibliothèque :
 `docs/site/BIBLIOTHEQUES.md`, lot BIB5, « Ce qui reste ».
+
+*Révision du 01/12/2026 — la rubrique refondue* (`api_web/biblio_profils.py` ; `docs/site/BIBLIOTHEQUES.md` § 2.3, même
+date) : une barre compacte (recherche, séries courantes, menus « Filtres » et « Affichage », ce qui est posé en
+pastilles), un APERÇU du profilé choisi à côté du tableau — sa section cotée de toutes ses dimensions (le dessin du
+catalogue en mode « complet » : r d'un U, r₁ et r₂ d'un IPN, d'un UPN, d'une cornière, r_ext et r_int d'un creux), A, I,
+W_el, W_pl, i sur les deux axes —, et « Agrandir la fiche » (toutes les propriétés et leurs formules, les absentes dites
+avec leur raison, la remarque `note` du profilé, les sources). Les valeurs, la liste et le tableau ne changent pas.
 
 ## 5 · Consommateurs branchés sur la source unique (R2)
 
@@ -230,3 +238,26 @@ Le contrôle de `tests/test_api_web_catalogue.py` qui comparait le résultat des
   `docs/acier/CATALOGUE_MOTEUR.md` § 10.
 - **FC-04 · « 1.000 » lu 1** dans les filtres, une convention de saisie de tout le site — `docs/acier/FLAMBEMENT_MOTEUR.md`
   § 8.
+
+## 9 · Les cinq IPE 750 : r = 20 mm (01/12/2026)
+
+Le rayon de congé des IPE 750 × 134, × 147, × 173, × 196 et × 220 était celui de la source des dimensions (steelsnakes,
+17 mm) ; le fabricant (ArcelorMittal, *Sections and Merchant bars* 2024-1, p. 48) imprime **20 mm**, et d = 679 mm qui le
+confirme. Corrigé dans la source partagée `acier/donnees/profiles.json`, **dans un commit à part** de la refonte de
+l'écran : r = 20 pour les cinq, toutes leurs propriétés **recalculées** par la méthode du dépôt
+(`tools/transcrire_profiles.py --corriger` → `recalculer` → `familles.calculer`, I_t par Saint-Venant) — aucune valeur
+du fabricant recopiée —, noms et rangs gardés, la remarque `note` de chacun dit l'ancien rayon et la source, la méta passe
+à la **version 2 du 01/12/2026** avec sa trace `corrections`. Effet : I_y du 750 × 134 150 708 → 151 899 cm⁴ (fabricant
+151 890), I_t 119,66 → 124,67 cm⁴ (124,90), A_v,z 95,89 → 97,78 cm² (97,77) ; les 1 414 autres profilés identiques.
+
+Le tableau des écarts grandeur par grandeur (site avant / après / fabricant / écart / cause), les trois écarts qui restent
+et leur cause (A imprimé avec r = 17 : incohérence interne du catalogue ; I_w : I_z des semelles seules chez le fabricant,
+I_z entier ici, + 0,3 à + 0,4 % ; i tronqués), l'incidence sur le déversement et sur les modules : la mesure datée
+`docs/validation/profiles_ipe750_2026-12-01.md`. Tenu par `tests/test_profiles_ipe750.py` (ancien → nouveau des cinq,
+empreinte des 1 414 autres, recalcul par la méthode, écarts au fabricant, mutations). Photos de référence regelées avec la
+raison écrite : `catalogue`, `flambement`, `profil` ; `tests/test_barre_ec3_section.py` suit (V_pl,z,Rd de
+l'IPE 750 × 147 en S235 : 1 369,4 → 1 395,0 kN).
+
+**À trancher par le bureau** : la méthode de I_w des sections en I (§ 2 : I_z·(h − t_f)²/4 avec I_z entier) donne
++ 0,3 à + 0,4 % sur I_w par rapport aux catalogues de fabricant (I_z des semelles), + 0,05 à + 0,14 % sur M_cr pour les
+IPE 750 — légèrement non conservatif, inchangé dans ce lot (un changement de méthode touche tout le catalogue).

@@ -446,10 +446,12 @@ def controles(C_=CL, S_=ES):
     pt = brut("IPE 750x147")
     hw = pt["h"] - 2 * pt["tf"]
     r = v("IPE 750x147", "S235", VzEd=500e3)
+    # (01/12/2026, le test SUIT la correction du catalogue : les IPE 750 ont r = 20 mm, ArcelorMittal 2024-1 — A_v,z 105,4 → 107,4 cm²,
+    #  V_pl,z,Rd 1 369,4 → 1 395,0 kN ; tests/test_profiles_ipe750.py, docs/validation/profiles_ipe750_2026-12-01.md)
     c("IPE 750x147 (laminé, η = 1,00 — NBN EN 1993-1-5 ANB:2011, 5.1(2), note complémentaire ; test 22 du § 11.5) : le plancher h_w·t_w = "
-      "94,9 cm² est SOUS l'aire du catalogue (105,4 cm²) → V_pl,z,Rd = 105,4 cm² × 225/√3 = 1 369,4 kN (t_f = 17 mm → f_y = 225)",
+      "94,9 cm² est SOUS l'aire du catalogue (107,4 cm²) → V_pl,z,Rd = 107,4 cm² × 225/√3 = 1 395,0 kN (t_f = 17 mm → f_y = 225)",
       proche(limite(r, "E-Vz"), pt["Avz"] * 100 * 225.0 / R3 / 1e3) and hw * pt["tw"] < pt["Avz"] * 100
-      and "Av_z" not in verif(r, "E-Vz")["formules"] and round(limite(r, "E-Vz"), 1) == 1369.4, limite(r, "E-Vz"))
+      and "Av_z" not in verif(r, "E-Vz")["formules"] and round(limite(r, "E-Vz"), 1) == 1395.0, limite(r, "E-Vz"))
     r = v("IPE 750x147", "S235", VzEd=500e3, parametres={"eta": 1.2})
     c("le η d'un laminé est le paramètre « eta » : 1,2 donné (l'ancienne valeur), le plancher 1,2·h_w·t_w = 113,9 cm² gouverne (1 479,5 kN)",
       proche(limite(r, "E-Vz"), 1.2 * hw * pt["tw"] * 225.0 / R3 / 1e3) and "Av_z" in verif(r, "E-Vz")["formules"], limite(r, "E-Vz"))
@@ -473,7 +475,8 @@ def controles(C_=CL, S_=ES):
     lwk = hwk / (86.4 * pk["tw"] * e355)
     r = v("IPE 750x134", "S355", VzEd=500e3)
     c("IPE 750x134 S355 : h_w/t_w = 59,9 > 58,6 → le voilement par cisaillement est VÉRIFIÉ (A-Vb, EN 1993-1-5 § 5 : λ̄_w = h_w/(86,4·t·ε) "
-      "= 0,867, χ_w = 0,83/λ̄_w, V_bw,Rd = 1 722,0 kN sous V_pl,z,Rd = 1 965,4 kN) ; une âme trapue (IPE 300) n'a pas cette ligne",
+      "= 0,867, χ_w = 0,83/λ̄_w, V_bw,Rd = 1 722,0 kN sous V_pl,z,Rd = 2 004,0 kN — 1 965,4 avant le 01/12/2026, r = 17) ; une âme trapue "
+      "(IPE 300) n'a pas cette ligne",
       r["statut"] == RE.OK and verif(r, "A-Vb")["statut"] == RE.OK and proche(limite(r, "A-Vb"), 0.83 / lwk * 355.0 * hwk * pk["tw"] / R3 / 1e3)
       and round(limite(r, "A-Vb"), 1) == 1722.0 and limite(r, "A-Vb") < limite(r, "E-Vz")
       and verif(r, "E-Vb") is None and verif(r, "E-Vz")["statut"] == RE.OK and verif(v("IPE 300", "S355", VzEd=100e3), "A-Vb") is None

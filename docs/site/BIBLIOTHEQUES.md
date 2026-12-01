@@ -225,6 +225,18 @@ de format. Trois rubriques :
   Acier seule : 97 contrôles aux quatre formats — HEA 100 cherché puis cliqué, ses cotes lues à l'écran, Agrandir puis
   fermer, le clavier, le doigt, un U, une cornière, deux tubes, les cinq IPE 750, une ancienne adresse rechargée) et
   « bibliotheque » (384, Béton et Autres compris). Captures regardées.
+
+  *Révision du 01/12/2026 — les cinq IPE 750 (même demande, « Vérification des cinq IPE 750 »).* Cinq sections distinctes
+  (× 134, × 147, × 173, × 196, × 220), chacune à sa hauteur (750 à 779 mm), mais avec le rayon de la source des dimensions,
+  17 mm, là où le fabricant (ArcelorMittal, *Sections and Merchant bars* 2024-1, p. 48) imprime **20 mm** (et d = 679 mm).
+  Corrigé dans la source partagée `acier/donnees/profiles.json`, dans un commit à part de la refonte (la parité d'abord) :
+  r = 20, toutes leurs propriétés recalculées par la méthode du dépôt, identifiants gardés, les 1 414 autres profilés
+  identiques ; I_y du 750 × 134 150 708 → 151 899 cm⁴ (fabricant 151 890), I_t 119,66 → 124,67 cm⁴ (124,90). L'aperçu et la
+  fiche dessinent chacun à ses cotes exactes (h = 779, r = 20 pour le 750 × 220) et la fiche dit la remarque. Le tableau des
+  écarts grandeur par grandeur, les écarts qui restent avec leur cause (A imprimé avec r = 17 ; I_w : I_z des semelles chez
+  le fabricant, I_z entier ici, + 0,3 à + 0,4 % ; I_t : Saint-Venant contre la formule du fabricant) et l'incidence sur
+  les modules (Barres : IPE 750 × 134 S355, 171 → 170 %) : `docs/validation/profiles_ipe750_2026-12-01.md` ;
+  `docs/acier/PROFILES.md` § 9 ; `tests/test_profiles_ipe750.py`.
 - **Nuances** — LA table du site, `acier/materiaux.py` (NBN EN 1993-1-1 ANB:2018, 3.2.1(1) : option a ; tableaux 3.3
   à 3.12 ANB), produits laminés (tableau 3.3 ANB, EN 10025-2 ; tableau 3.4 ANB, EN 10025-3) : pour chaque nuance de
   `acier/donnees/bibliotheques.json` (qui n'en garde que le nom et β_w), la désignation de sa ligne de l'ANB, f_y par

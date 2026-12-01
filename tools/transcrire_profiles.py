@@ -47,7 +47,27 @@ from acier.profiles import familles as F  # noqa: E402
 
 SORTIE = os.path.join("acier", "donnees", "profiles.json")
 RAPPORTS = os.path.join("docs", "validation")
-VERSION = 1
+VERSION = 2                     # 2 : les cinq IPE 750 corrigés (r = 20 mm), le 01/12/2026
+
+# ------------------------------------------------------------------ correction des dimensions publiées
+# Les cinq IPE 750 : la source des dimensions (steelsnakes 0.0.1a11) porte r = 17 mm ; le catalogue du fabricant,
+# ArcelorMittal « Sections and Merchant bars — Sales programme 2024-1 », p. 48, imprime r = 20 mm pour les cinq, et
+# d = h − 2·t_f − 2·r = 679 mm (685 avec r = 17) : le fabricant le confirme lui-même. Avec r = 20, la méthode du dépôt
+# retrouve les I_y imprimés p. 49 à 0,006 % près (750 × 134 : 151 899 cm⁴ calculés, 151 890 publiés ; 150 708 avec
+# r = 17), comme W_pl,y et A_v,z. Les écarts qui restent sont écrits dans la mesure datée
+# docs/validation/profiles_ipe750_2026-12-01.md (A imprimé p. 48 = l'aire avec r = 17 : incohérence interne du
+# catalogue ; I_t : Saint-Venant contre la formule du fabricant ; I_w : I_z entier contre celui des semelles seules).
+# Les valeurs du fabricant ne sont PAS recopiées : seul le rayon change, toutes les propriétés sont recalculées par
+# acier/profiles/familles.calculer, comme les 1 414 autres profilés (``corriger``).
+CORRECTION_IPE_750 = {
+    "date": "2026-12-01",
+    "profils": ["IPE 750x134", "IPE 750x147", "IPE 750x173", "IPE 750x196", "IPE 750x220"],
+    "champ": "r", "avant": 17.0, "apres": 20.0,
+    "source": "ArcelorMittal, Sections and Merchant bars 2024-1, p. 48-49",
+    "note": ("r = 20 mm : ArcelorMittal, Sections and Merchant bars 2024-1, p. 48 (d = h − 2·t_f − 2·r = 679 mm) ; la source "
+             "des dimensions (steelsnakes 0.0.1a11) portait 17 mm — corrigé le 01/12/2026, propriétés recalculées"),
+    "mesure": "docs/validation/profiles_ipe750_2026-12-01.md",
+}
 
 
 # ------------------------------------------------------------------ lecture des sources
@@ -137,7 +157,13 @@ def dims_laminés(dossier):
     for cle, d in json.load(open(os.path.join(ss, "IPE.json"), encoding="utf-8")).items():
         p = cle.split("-")
         if len(p) == 2 and "x" in p[1]:
-            out["IPE"][nom_ss(cle)] = {k: float(d[k]) for k in cles5}
+            dims = {k: float(d[k]) for k in cles5}
+            nom = nom_ss(cle)
+            if nom in CORRECTION_IPE_750["profils"]:
+                # IPE 750 : la source porte r = 17 mm, le fabricant 20 (correction du 01/12/2026, CORRECTION_IPE_750)
+                dims["r"] = CORRECTION_IPE_750["apres"]
+                dims["_note"] = CORRECTION_IPE_750["note"]
+            out["IPE"][nom] = dims
         elif len(p) == 3 and p[2] == "A":
             out["IPE A"][nom_ss(cle)] = {k: float(d[k]) for k in cles5}
         elif len(p) == 3 and p[2] == "O":
@@ -439,6 +465,68 @@ def rapport(profils, ctrl, duree, jour):
     return "\n".join(L) + "\n"
 
 
+def _trace_correction(c: dict) -> dict:
+    """La trace d'une correction dans la méta du catalogue (sans la note, qui est dans chaque fiche corrigée)."""
+    return {k: c[k] for k in ("date", "profils", "champ", "avant", "apres", "source", "mesure")}
+
+
+def _meta_correction(m: dict, correction: dict) -> None:
+    """La méta du catalogue dit la correction : sa trace (``corrections``), la source de la dimension corrigée, la mesure
+    datée qui compare au fabricant (``controle``)."""
+    m["corrections"] = [c for c in m.get("corrections", []) if c.get("profils") != correction["profils"]] + [_trace_correction(correction)]
+    jour = "/".join(reversed(correction["date"].split("-")))          # « 01/12/2026 » : la page l'écrit tel quel
+    source = f"{correction['source']} : r = {correction['apres']:g} mm des {len(correction['profils'])} IPE 750 (correction du {jour})"
+    if source not in m["sources_dimensions"]:
+        m["sources_dimensions"].append(source)
+    if correction["mesure"] not in m["controle"]:
+        m["controle"] += f" ; {correction['mesure']} (IPE 750, valeurs du fabricant)"
+
+
+def recalculer(rec: dict, dims: dict, solveur=None) -> dict:
+    """Un enregistrement du catalogue recalculé par la MÊME méthode que ``construire`` (familles.calculer, Saint-Venant
+    exact, arrondi à six chiffres), pour de nouvelles dimensions : son nom, sa famille, son rang « courant » gardés."""
+    note = dims.get("_note")
+    dims = {k: v for k, v in dims.items() if not k.startswith("_")}
+    p = F.calculer(rec["famille"], dims, torsion_exacte=True, solveur=solveur)
+    out = {"nom": rec["nom"], "famille": rec["famille"], "courant": rec["courant"], "dims": {k: arrondi(v) for k, v in dims.items()}}
+    if note:
+        out["note"] = note
+    for k in PROPS:
+        if k in p:
+            out[k] = arrondi(p[k])
+    out["methode_It"] = p.get("methode_It")
+    return out
+
+
+def corriger(chemin: str = SORTIE, correction: dict = CORRECTION_IPE_750, solveur=None) -> list:
+    """Applique ``correction`` au catalogue livré SANS le retranscrire (les paquets sources n'y sont pas utiles) : les
+    profilés nommés reçoivent la dimension corrigée et sont RECALCULÉS (``recalculer``) à leur place, sous leur nom ; les
+    autres enregistrements ne sont pas touchés (le fichier se relit et se réécrit à l'octet) ; la méta prend la version
+    ``VERSION``, la date de la correction et sa trace. Rend [(nom, ancien, nouveau)]."""
+    with open(chemin, encoding="utf-8") as fh:
+        cat = json.load(fh)
+    faits = []
+    for i, rec in enumerate(cat["profils"]):
+        if rec["nom"] not in correction["profils"]:
+            continue
+        dims = dict(rec["dims"])
+        if dims.get(correction["champ"]) not in (correction["avant"], correction["apres"]):
+            raise ValueError(f"{rec['nom']} : {correction['champ']} = {dims.get(correction['champ'])}, ni l'ancienne valeur ni la nouvelle")
+        dims[correction["champ"]] = correction["apres"]
+        dims["_note"] = correction["note"]
+        neuf = recalculer(rec, dims, solveur=solveur)
+        faits.append((rec["nom"], rec, neuf))
+        cat["profils"][i] = neuf
+    if sorted(n for n, _, _ in faits) != sorted(correction["profils"]):
+        raise ValueError(f"profilés introuvables : {sorted(set(correction['profils']) - {n for n, _, _ in faits})}")
+    m = cat["meta"]
+    m["version"], m["date"] = VERSION, correction["date"]
+    _meta_correction(m, correction)
+    with open(chemin, "w", encoding="utf-8") as fh:
+        json.dump(cat, fh, ensure_ascii=False, separators=(",", ":"))
+    return faits
+
+
 def main(dossier):
     jour = date.today().strftime("%Y-%m-%d")
     t0 = time.time()
@@ -461,6 +549,7 @@ def main(dossier):
                 "eurocodepy 2027.0.12 (LGPL-3, listes de tailles seulement) : CHS, SHS, RHS EN 10210"],
             "controle": f"docs/validation/profiles_transcription_{jour}.md (valeurs publiées de steelsnakes, eurocodepy, steel-sections)",
             "calcul": "acier/profiles/familles.calculer — intégration du contour, Saint-Venant, Vlasov, EN 1993-1-1 §6.2.6, EN 10210-2 annexe B"}
+    _meta_correction(meta, CORRECTION_IPE_750)          # (la correction des IPE 750 : appliquée par dims_laminés, tracée ici)
     os.makedirs(os.path.dirname(SORTIE), exist_ok=True)
     with open(SORTIE, "w", encoding="utf-8") as fh:
         json.dump({"meta": meta, "profils": profils}, fh, ensure_ascii=False, separators=(",", ":"))
@@ -478,4 +567,9 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         print(__doc__)
         sys.exit(2)
+    if sys.argv[1] == "--corriger":
+        for nom, avant, apres in corriger(solveur=solveur_scipy()):
+            print(f"{nom} : r {avant['dims']['r']:g} → {apres['dims']['r']:g} mm ; I_y {avant['Iy']:g} → {apres['Iy']:g} cm⁴ ; "
+                  f"I_t {avant['It']:g} → {apres['It']:g} cm⁴")
+        sys.exit(0)
     main(sys.argv[1])
