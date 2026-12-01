@@ -160,6 +160,67 @@ chargement et à chaque changement de paramètre ; le panneau d'une note (§ 2.4
 paramètres de la note : un seul HTML, deux hôtes. La page ne crée pas de note (une consultation n'en est pas une) ;
 ses paramètres vivent dans l'adresse (`?rubrique=enrobages&expo=XC1…`) : une adresse se partage.
 
+**Révision du 01/12/2026 — refonte : le tableau choisit** (demande de l'ingénieur, « Refonte des trois bibliothèques »,
+§ 1, § 2 et la recette du § 6). Quand une case choisit déjà ce qu'une commande de la barre choisissait, le clic dans le
+tableau devient l'action principale et la commande quitte la barre ; la barre garde ce qui change le calcul, le
+périmètre, les unités ou la recherche ; le reste est replié dans un menu près du tableau (« Options », « Hypothèses » :
+la forme du menu « Colonnes » de l'acier, il reste ouvert d'une réponse à l'autre et son bouton compte les réglages qui
+s'écartent du défaut). La sélection se surligne sur ses deux axes (ligne, colonne, intersection : la base commune de
+`js/biblio.js`, `data-axes="lc"`), au clic, au doigt et au clavier. À côté du résultat, ses **données clés** (la bande) ;
+au téléphone, le **détail** sous la ligne choisie (« Détail » ouvre la justification) — sans descendre tout le tableau.
+Briques nouvelles de `api_web/biblio_beton.py` (les anciennes ne changent pas : l'Acier et les Autres les emploient) :
+`_options`, `_cles`, `_bande_plus`, `_detail`, `_th_sel`, `_segments_grises`, `_base` ; feuille propre
+`css/bibliotheque-beton.css`, chargée par la page ET par la page d'un module qui ouvre la bibliothèque dans sa note
+(`construire.page_module`) ; elle porte aussi l'impression de la page (le tableau et sa sélection, la bande, les sources).
+
+| Onglet | Retiré de la barre (choisi dans le tableau) | Gardé dans la barre | Replié | Nouveau |
+|---|---|---|---|---|
+| Bétons | menu des classes | EN 1992-1-1 / Méthode du bureau · ELS ; α_cc et γ_c **en EN 1992-1-1 seulement** (ils ne changent rien à la méthode du bureau) | — | une case choisit la classe ET la valeur (`grandeur`, défaut f_cd ; α_b en méthode du bureau) ; chaque valeur nommée avec sa base — tabulée, calculée, historique — dans la bande, « Pourquoi ? » et la fiche de la note |
+| Aciers d'armature | menus « Nuance » et « Treillis » ; γ_s quitte la vue Treillis (il n'y change rien) | Nuances / Treillis soudés ; γ_s avec les nuances | — | la valeur d'une nuance (`grandeur`) et la colonne d'un treillis (`grandeur_t`) au clic ; la fiche d'un treillis ne reprend plus la nuance : Ø, pas, A_s dans les deux sens, masse, sa source (la liste du bureau) |
+| Sections | menus Ø et Espacement | Barres / Par mètre ; A_s requis ; la saisie du nombre (jusqu'à 200 barres, `beton/armatures/moteur.N_MAX_SAISIE`) ou d'un espacement libre (0 < e ≤ 100 cm) | — | l'en-tête d'une ligne règle le Ø seul (il garde la saisie hors du tableau) ; l'extrait du tableau dans la fiche |
+| Enrobages | Tableaux : tout le formulaire de calcul | Tableaux · Durabilité : l'exposition et la classe structurale (calculée ou imposée) ; Tableaux · Feu : le type d'élément et ce qui choisit le tableau (appuis 5.5/5.6, dalle 5.8 / plancher-dalle 5.9, voile porteur 5.4 / non porteur 5.3) ; Calcul : élément, armatures, environnement, feu | Calcul : « Hypothèses » (durée d'utilisation, classe imposée, coulage contre le sol, granulat, Δc_dev, qualité) | la paire de cotes du feu écrite dans l'ordre de l'en-tête, chaque cote légendée : poutre R 30, combinaison 1 → « b_min 80 · a 25 » (elle s'écrivait « 25 » puis « ≥ 80 ») |
+| Ancrages | menus Ø et Béton | l_bd / l_0 ; B400 / B500 ; adhérence ; tendue / comprimée ; droit / crochet (grisé en compression : α1 = 1) ; la part recouverte pour l_0 | « Options » : c_d, σ_sd / f_yd, pression p, barre transversale soudée | la case choisie dit 580 retenus et 572 calculés ; la bande la longueur calculée, la retenue et la règle d'arrondi |
+| Hourdis | Gamme : le menu « Profil » ; un seul fabricant : plus de menu à choix unique (« Ergon · édition 2018 », le menu revient au second catalogue) | Profil / Gamme ; en vue Profil, les sept profils en pastilles (un geste) ; par élément / par mètre ; M_Ed, V_Ed ; couche collaborante | — | la Gamme choisit le profil sur sa ligne ; « Variantes du SP 200 » ouvre la vue Profil ; en-têtes « Résistance de la variante » / « Avec couche » et « Plage de la gamme » ; la plage se choisit (`carac` = `M_plage`, `V_plage`) et se dit « plage, pas une résistance » |
+
+**Les adresses.** Tous les paramètres d'hier restent lus — ceux des commandes retirées compris (`classe`, `nuance`,
+`treillis`, `d`, `espacement`, `phi`, `profil`, `fabricant`) : une ancienne adresse rouvre la même rubrique et la même
+sélection. Un seul paramètre change de convention, l'espacement d'une nappe : la clé de colonne (« e15 », « n4 »,
+l'ancienne convention) est lue d'abord, puis un nombre de centimètres (la saisie libre) — égal au bit près à celui
+d'une colonne, c'est cette colonne (16,7 cm n'est pas 100/6 : audit PBA-05). Le passage d'une vue à l'autre garde les
+choix encore pertinents (une valeur propre à l'autre vue reprend en silence le défaut de celle-ci). *Corrigé au
+passage* : la rubrique Bétons ne répète plus sa source dans l'extrait de la fiche (le motif PBA-06, § 7.1, relevé « non
+corrigé » pour cette rubrique).
+
+**Recette (§ 6), lue à l'écran le 01/12/2026** : C30/37, α_cc = 1, γ_c = 1,5 → f_cd = 20,0 MPa (la case f_cd) ;
+treillis 10/10/100/100 → 785 mm²/m par sens (ancienne adresse comprise) ; 3Ø16 → 603 mm², Ø12 à 15 cm → 754 mm²/m
+(case et bande) ; poutre sur appuis simples R 30, combinaison 1 → b_min 80 puis a 25 ; Ø 16 · C30/37 · B500 → 572 mm
+calculés, 580 retenus ; Gamme → SP 200 → SP 200-4X → M_Rd = 51 kN·m par élément, 42,5 kN·m/m à 1,2 m, sans couche
+(66 avec couche, plage 51–134 nommées à part). Preuves : `tests/test_api_web_bibliotheque_refonte.py` (barres de seize
+vues, chaque case de dix tableaux, la recette, la base, les données clés et le détail, les anciennes adresses et la
+convention de l'espacement, les passages entre vues, l'aller-retour par l'adresse, les fiches relues, une note de
+poutre rejouée jusqu'au PDF ; sept mutations) ; `verifier_site.js`, filtre « bibliotheque », bloc « refonte » (PC
+1 440 × 900, tablette 1 024 × 768 et portrait 820 × 1 180 au doigt, téléphone 390 × 844, PC en thème sombre).
+
+**La barre, le nom d'un groupe** (même jour). Un groupe nommé de la barre (Lecture ; Élément, Armatures, Environnement,
+Feu ; Catalogue, Efforts) tient son nom à son premier champ — la brique `_groupe_lie` (la forme de `_groupe`, qui ne
+change pas) : le harnais trouvait « Environnement » et « Efforts » seuls au bout d'une ligne à PC 1 440, « Lecture »,
+« Armatures » et « Feu » en portrait 820, leurs champs sur la ligne suivante. Au téléphone, le nom garde sa propre ligne.
+Preuves : la suite refonte (les 13 groupes des seize barres ; une mutation) ; le harnais mesure, aux formats larges,
+qu'aucun nom de groupe n'est seul au bout d'une ligne.
+
+**Les pictogrammes des rubriques** (même jour, demande de l'ingénieur sur les captures). Les icônes génériques
+d'avant (couches, curseurs, grille, bouclier, ancre de marine, immeuble ; filtre et engrenage pour l'Acier) cèdent à des
+pictogrammes du métier, dessinés au gabarit des icônes du site (24 × 24, trait `currentColor` que la charte ramène à
+1,75, extrémités et jonctions arrondies, rien d'externe) : Bétons, un cube d'éprouvette et ses granulats ; Aciers, une
+barre HA et ses verrous ; Sections, la section d'une poutre, son cadre et ses barres ; Enrobages, la barre d'angle et
+ses deux enrobages jusqu'aux parements ; Ancrages, une barre à crochet et sa longueur cotée ; Hourdis, la coupe d'une
+dalle alvéolée — et, pour la cohérence, ceux de l'Acier : Profilés, une section en I ; Nuances, la courbe
+contrainte–déformation ; Boulons, un boulon à tête hexagonale. Ils vivent dans `api_web/icones.py`, où `C.icon` les
+trouve : le menu (PC, tablette, la barre du téléphone) et la carte de l'accueil (`construire._carte_bibliotheque`, qui lit
+désormais ce registre) montrent les mêmes. Preuves : la section 7 de `test_api_web_bibliotheque_refonte.py` (gabarit,
+tous différents, menu = accueil ; deux mutations) ; le harnais mesure chaque icône à chaque format — taille lue, tracé
+non vide, trait contrasté — et compare la carte de l'accueil aux menus.
+
 ### 2.3 La Bibliothèque Acier
 
 La page du catalogue devient l'entrée « Bibliothèque Acier » (même adresse, même moteur, mêmes notes), avec le

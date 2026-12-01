@@ -52,6 +52,16 @@ VAL = re.compile(r'<b class="bib-val">(.*?)<small>(.*?)</small></b>', re.S)
 PIEGE = '<img src=x onerror=alert(1)>'
 
 
+# (refonte du 01/12/2026) une combinaison du feu s'écrit « b_min 350 · a 53 », chaque cote légendée, dans l'ordre de l'en-tête
+COMB = r'<span class="c-b"><i>{b}<sub>min</sub></i>\u00a0{dim}</span><span class="c-a"><i>a</i>\u00a0<b>{a}</b></span>'
+DETAIL = re.compile(r'<tr class="bib-det">.*?</tr>', re.S)
+
+
+def sans_detail(h: str) -> str:
+    """Un tableau sans sa ligne de détail du téléphone (sous la ligne choisie, elle dit le cas courant)."""
+    return DETAIL.sub("", h)
+
+
 def valeur(out) -> tuple:
     m = VAL.search(out["bande"])
     return (m.group(1).replace(" ", "").replace(" ", ""), m.group(2)) if m else (None, None)
@@ -110,11 +120,11 @@ chk("enrobages : la justification cite a = 30 et a_sd = 40 (tableau 5.5)", "a<su
 pf = B.consulter("enrobages", {"element": "poutre", "exposition": "XC1", "classe": "C30/37", "phi": "16", "phi_etrier": "6", "feu": "R120", "b": "240", "vue": "feu"})
 chk("enrobages : R120 b 240 Ø 16 → le feu gouverne (56 mm) ; l'ancienne « vue=feu » ouvre « Tableaux » et allume la case (240, 60)",
     valeur(pf) == ("56", "mm") and "le feu gouverne" in pf["bande"] and pf["params"]["onglet"] == "tableaux"
-    and re.search(r'<td class="cur"[^>]*data-sel="[^"]*R120[^"]*"[^>]*><b>60</b><small>≥\u00a0240</small>', pf["tableau"]) is not None, pf["tableau"][-900:])
+    and re.search(r'<td class="cur"[^>]*data-sel="[^"]*R120[^"]*"[^>]*>' + COMB.format(b="b", dim=240, a=60), pf["tableau"]) is not None, pf["tableau"][-900:])
 pp = B.consulter("enrobages", {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "350", "onglet": "tableaux"})
 chk("enrobages : poteau R 90, μ_fi = 0,7, b = 350 → le tableau 5.2a ENTIER, la case 350/53 allumée, 35 mm (53 − 10 − 8 : le feu gouverne)",
     valeur(pp) == ("35", "mm") and len(re.findall(r'<tr[^>]*><th class="nm">R\u00a0?\d+', pp["tableau"])) == 6
-    and re.search(r'<td class="cur"[^>]*><b>53</b><small>≥\u00a0350</small>', pp["tableau"]) is not None and "le feu gouverne" in pp["bande"], pp["tableau"][:400])
+    and re.search(r'<td class="cur"[^>]*>' + COMB.format(b="b", dim=350, a=53), pp["tableau"]) is not None and "le feu gouverne" in pp["bande"], pp["tableau"][:400])
 ps = B.consulter("enrobages", {"contre_sol": "direct", "exposition": "XC2"})
 chk("enrobages : coulé contre le sol → 75 mm, « le coulage contre le sol gouverne »", valeur(ps) == ("75", "mm") and "contre le sol gouverne" in ps["bande"])
 
@@ -124,7 +134,10 @@ chk("ancrages : Ø 16 C30/37 B500 par défaut → 580 mm (572 calculés), case [
 a2 = B.consulter("ancrages", {"grandeur": "l0"})
 chk("ancrages : l_0 → 860 mm (858 calculés) ; le tableau l_0 a ses coefficients (53,6 Ø en C30/37)", valeur(a2) == ("860", "mm") and "53,6" in a2["tableau"])
 a3 = B.consulter("ancrages", {"taux": "0,5", "forme": "courbe", "c_d": "60"})
-chk("ancrages : réductions (σ_sd/f_yd 0,5, crochet c_d 60) → la bande change, le tableau non", valeur(a3)[0] != valeur(a)[0] and a3["tableau"] == a["tableau"] and "la case du tableau" in a3["bande"])
+# (refonte du 01/12/2026, le test SUIT : le tableau porte, sous la ligne choisie, le détail du téléphone — il dit le cas
+#  courant ; les CASES, elles, ne changent pas)
+chk("ancrages : réductions (σ_sd/f_yd 0,5, crochet c_d 60) → la bande change, les cases du tableau non",
+    valeur(a3)[0] != valeur(a)[0] and sans_detail(a3["tableau"]) == sans_detail(a["tableau"]) and "la case du tableau" in a3["bande"])
 r_a3 = AN.calculer({"phi": 16, "classe": "C30/37", "taux": 0.5, "forme": "courbe", "c_d": 60})
 chk("ancrages : la bande = arrondi au cm supérieur du moteur", valeur(a3)[0] == str(AN.arrondi_cm(r_a3["lbd"]["valeur"])), (valeur(a3), r_a3["lbd"]["valeur"]))
 a4 = B.consulter("ancrages", {"phi": "40", "classe": "C20/25"})
@@ -150,7 +163,8 @@ b4 = B.consulter("betons", {"groupe": "bureau", "classe": "C30/37"})
 chk("bétons : méthode du bureau pour C30/37 → α_b, μ et τ_adm présents, sans avertissement", "α<sub>b</sub>" in b4["tableau"] and "bib-av" not in b4["bande"])
 
 c = B.consulter("sections", {})
-chk("sections : 4Ø12 → 452 mm², case allumée sur la ligne Ø 12", valeur(c) == ("452", "mm²") and re.search(r'<tr class="on"><th class="nm">12</th>.*?<td class="cur"', c["tableau"], re.S) is not None)
+# (refonte du 01/12/2026, le test SUIT : l'en-tête de la ligne règle le Ø — il porte data-sel)
+chk("sections : 4Ø12 → 452 mm², case allumée sur la ligne Ø 12", valeur(c) == ("452", "mm²") and re.search(r'<tr class="on"><th class="nm"[^>]*>12</th>.*?<td class="cur"', c["tableau"], re.S) is not None)
 c2 = B.consulter("sections", {"As_req": "650", "d": "10", "n": "4"})
 chk("sections : A_s requis 650 mm² → la plus économique est marquée ★ et nommée (5Ø14 = 770 ? non : 6Ø12 = 679)", "★" in c2["tableau"] and ("6Ø12" in c2["bande"] or "4Ø16" in c2["bande"]) and "ne suffit pas" in c2["bande"])
 c3 = B.consulter("sections", {"mode": "nappe", "d": "10", "espacement": "e15"})
@@ -285,9 +299,11 @@ VARIANTES = (("poteau", {}, {}), ("voile", {"porteur": "1"}, {"porteur": True}),
              ("dalle", {"portee": "une"}, {"portee": "une"}), ("dalle", {"portee": "plancher_dalle"}, {"portee": "plancher_dalle"}))
 
 
-def attendu(c: dict, sorte: str) -> str:
+def attendu(c: dict, sorte: str, sd: str = "b") -> str:
+    """(refonte du 01/12/2026, le test SUIT) une combinaison s'écrit dans l'ordre de son en-tête, chaque cote légendée :
+    « b_min 350 · a 53 » (texte lu : « bmin 350 a 53 ») — elle s'écrivait « 53 » puis « ≥ 350 »."""
     rep = c["repere"]
-    return {"combinaison": f"{c['a']}{rep} ≥ {c['dimension']}", "dimension": f"{c['dimension']}", "a": f"{c['a']}{rep}"}[sorte]
+    return {"combinaison": f"{sd}min {c['dimension']} a {c['a']}{rep}", "dimension": f"{c['dimension']}", "a": f"{c['a']}{rep}"}[sorte]
 
 
 def ecarts_tableaux(rend=None) -> list:
@@ -307,7 +323,7 @@ def ecarts_tableaux(rend=None) -> list:
             prevus = []
             for c in tf["colonnes"]:
                 combs = tf["lignes"][r][c["cle"]]
-                prevus += [attendu(combs[k], c["sorte"]) if k < len(combs) else ("—" if not combs and k == 0 else "") for k in range(larg[c["cle"]])]
+                prevus += [attendu(combs[k], c["sorte"], tf["symbole_dimension"]) if k < len(combs) else ("—" if not combs and k == 0 else "") for k in range(larg[c["cle"]])]
             if vus != prevus:
                 out.append((el, ps, r, vus, prevus))
         if C.esc(tf["verification"]) not in o["tableau"] or f"tableau {tf['numero']}" not in o["tableau"].lower():
@@ -343,15 +359,15 @@ def case_allumee(o) -> str:
 
 
 def poteau450(rend=None) -> bool:
-    return case_allumee(page(rend, {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "450", "onglet": "tableaux"})) == "40** ≥ 450"
+    return case_allumee(page(rend, {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "450", "onglet": "tableaux"})) == "bmin 450 a 40**"
 
 
 chk("case allumée : poteau R 90, μ_fi = 0,7, b = 450 → 450/40** (au moins 8 barres) ; b = 349 → 350/53 allumée « non atteinte »",
-    poteau450() and case_allumee(B.consulter("enrobages", {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "349", "onglet": "tableaux"})) == "53 ≥ 350"
+    poteau450() and case_allumee(B.consulter("enrobages", {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "349", "onglet": "tableaux"})) == "bmin 350 a 53"
     and 'class="cur ko"' in B.consulter("enrobages", {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "349", "onglet": "tableaux"})["tableau"])
 vo = B.consulter("enrobages", {"element": "voile", "feu": "R180", "mu_voile": "0.7", "faces": "1", "e": "210", "phi": "20", "onglet": "tableaux"})
 chk("case allumée : voile porteur REI 180, μ_fi = 0,7, une face, e = 210 → 210/50 ; c_nom = 50 − 10 = 40 mm (aucun étrier retiré)",
-    case_allumee(vo) == "50 ≥ 210" and valeur(vo) == ("40", "mm"), (case_allumee(vo), valeur(vo)))
+    case_allumee(vo) == "emin 210 a 50" and valeur(vo) == ("40", "mm"), (case_allumee(vo), valeur(vo)))
 da = B.consulter("enrobages", {"element": "dalle", "feu": "R90", "portee": "continue", "h": "120", "onglet": "tableaux"})
 chk("case allumée : dalle continue R 90 → la colonne « deux directions, l_y/l_x ≤ 1,5 » du tableau 5.8 (a = 15*) ; l'épaisseur 100 marquée sur sa ligne",
     case_allumee(da) == "15*" and re.search(r'<td class="col"><b>100</b></td>', da["tableau"]) is not None, case_allumee(da))
@@ -431,13 +447,13 @@ chk("poteau, formule (5.7) : a = 47 mm (46,7 arrondi au mm supérieur), la menti
     and 'data-terme="R_obtenue"' in pf7["tableau"] and all(f'data-param="{k}"' in pf7["barre"] for k in ("h_grand", "l0_fi", "barres")), fo)
 pft = B.consulter("enrobages", {**pf7["params"], "onglet": "tableaux", "vue": "feu"})
 chk("poteau, formule, onglet « Tableaux » : le tableau 5.2a, la case de comparaison marquée en pointillé (aucune case « retenue »), la méthode dite",
-    case_allumee(pft) == "0 cases" and re.search(r'<td class="cmp"[^>]*><b>53</b>', pft["tableau"]) is not None and "formule (5.7)" in pft["tableau"])
+    case_allumee(pft) == "0 cases" and re.search(r'<td class="cmp"[^>]*>' + COMB.format(b="b", dim=350, a=53), pft["tableau"]) is not None and "formule (5.7)" in pft["tableau"])
 rf = B.consulter("enrobages", {"element": "poteau", "feu": "R90", "b": "150", "methode": "formule"})
 chk("poteau, formule hors domaine (b = 150 : b′ < 200 mm) : refusée, le message le dit, le tableau 5.2a est lu (methode=tableau dans l'adresse)",
     rf["params"]["methode"] == "tableau" and "formule (5.7) refusée" in (rf["message"] or "") and "b′" in rf["message"], rf["message"])
 r45 = B.consulter("enrobages", {"element": "poteau", "feu": "R90", "b": "400", "mu_fi": "0.45"})
 chk("poteau, tableau, μ_fi = 0,45 : la colonne du DESSUS (0,5) est lue, et le message le dit",
-    r45["params"]["mu_fi"] == 0.5 and "0,45" in (r45["message"] or "") and case_allumee(B.consulter("enrobages", {**r45["params"], "onglet": "tableaux"})) == "38 ≥ 400")
+    r45["params"]["mu_fi"] == 0.5 and "0,45" in (r45["message"] or "") and case_allumee(B.consulter("enrobages", {**r45["params"], "onglet": "tableaux"})) == "bmin 400 a 38")
 un = B.consulter("enrobages", {"element": "poteau", "feu": "R90", "expo_feu": "un", "mu_fi": "0.5"})
 chk("poteau exposé sur un seul côté : « Formule (5.7) » et μ_fi 0,2 / 0,5 grisés avec leur raison ; la colonne 0,7 lue, la mention le dit sous le dessin",
     re.search(r'<button type="button"[^>]*disabled title="la formule \(5\.7\) vaut[^"]*" data-valeur="formule">', un["barre"]) is not None
@@ -453,10 +469,10 @@ def en_adresse(p: dict) -> dict:
 def ecarts_adresse(rend=None) -> list:
     out = []
     # chaque adresse : l'aller-retour rend le même écran, et la case qu'elle désigne est allumée
-    for ps, case in (({"element": "poteau", "feu": "R90", "b": "350", "mu_fi": "0.7", "onglet": "tableaux"}, "53 ≥ 350"), (pf7["params"], None),
-                     ({"element": "voile", "feu": "R120", "porteur": "1", "mu_voile": "0.35", "faces": "2", "e": "160"}, "25 ≥ 160"),
+    for ps, case in (({"element": "poteau", "feu": "R90", "b": "350", "mu_fi": "0.7", "onglet": "tableaux"}, "bmin 350 a 53"), (pf7["params"], None),
+                     ({"element": "voile", "feu": "R120", "porteur": "1", "mu_voile": "0.35", "faces": "2", "e": "160"}, "emin 160 a 25"),
                      ({"element": "dalle", "feu": "R60", "portee": "plancher_dalle", "h": "180", "onglet": "tableaux", "vue": "feu"}, "15*"),
-                     ({"element": "poutre", "feu": "R30", "appuis": "continue", "b": "160", "qualite": "1", "classe_structurale": "S3"}, "12* ≥ 160")):
+                     ({"element": "poutre", "feu": "R30", "appuis": "continue", "b": "160", "qualite": "1", "classe_structurale": "S3"}, "bmin 160 a 12*")):
         o = page(rend, ps)
         o2 = page(rend, en_adresse(o["params"]))
         if (o2["tableau"], o2["bande"], o2["barre"]) != (o["tableau"], o["bande"], o["barre"]) or o2["message"]:
@@ -525,12 +541,15 @@ for nom, avant, apres, controle in (
         # (le harnais suit, audit du 28/11/2026, PBB-05 : la ligne mutée rend None au-delà de 0,7 au lieu de lever StopIteration)
         ("la colonne μ_fi lue est celle du DESSOUS (le défaut D1 d'hier)", "col = next((m for m in MU_POTEAU if m >= mu - 1e-9), None)",
          "col = next((m for m in reversed(MU_POTEAU) if m <= mu + 1e-9), None)",
-         lambda r: [] if case_allumee(page(r, {"element": "poteau", "feu": "R90", "b": "400", "mu_fi": "0.45", "onglet": "tableaux"})) == "38 ≥ 400" else ["colonne"]),
+         lambda r: [] if case_allumee(page(r, {"element": "poteau", "feu": "R90", "b": "400", "mu_fi": "0.45", "onglet": "tableaux"})) == "bmin 400 a 38" else ["colonne"]),
         ("la feuille oublie le groupe de l'enrobage retenu", ', ("retenu", "", ""))', ')', ecarts_feuille),
         ("une combinaison du tableau perd son repère « ** »", "return f\"<b>{comb['a']}{marque}</b>\", f\"{comb['a']}{rep}\"",
          "return f\"<b>{comb['a']}</b>\", f\"{comb['a']}{rep}\"", ecarts_tableaux),
-        ("le tableau du feu écrit b_min à la place de a", "<b>{comb['a']}{marque}</b><small>≥{NBSP}{comb['dimension']}</small>",
-         "<b>{comb['dimension']}{marque}</b><small>≥{NBSP}{comb['dimension']}</small>", ecarts_tableaux),
+        ("le tableau du feu écrit b_min à la place de a", '<i>a</i>{NBSP}<b>{comb["a"]}{marque}</b>', '<i>a</i>{NBSP}<b>{comb["dimension"]}{marque}</b>', ecarts_tableaux),
+        # (refonte du 01/12/2026) la paire de cotes dans l'ordre de l'en-tête, b_min puis a : remise dans l'ordre d'hier, elle rougit
+        ("la case écrit a avant b_min (l'ordre d'avant le 01/12/2026)",
+         "f'<span class=\"c-b\"><i>{sd}</i>{NBSP}{comb[\"dimension\"]}</span>'\n            f'<span class=\"c-a\"><i>a</i>{NBSP}<b>{comb[\"a\"]}{marque}</b></span>'",
+         "f'<span class=\"c-a\"><i>a</i>{NBSP}<b>{comb[\"a\"]}{marque}</b></span>'\n            f'<span class=\"c-b\"><i>{sd}</i>{NBSP}{comb[\"dimension\"]}</span>'", ecarts_tableaux),
         ("l'ancien « vue= » n'ouvre plus « Tableaux »", 'onglet = "tableaux" if "vue" in brut else "calcul"', 'onglet = "calcul"', ecarts_adresse),
         ("le μ_fi d'un voile relu dans l'adresse n'atteint plus le moteur", 'f["mu_fi"] = L.choix("mu_voile", FEU.MU_VOILE, 0.7)',
          'f["mu_fi"] = L.choix("mu_voile", FEU.MU_VOILE, 0.7) and 0.7', ecarts_adresse),
@@ -540,7 +559,7 @@ garde = FEU.POTEAU_5_2A["R90"]
 try:
     FEU.POTEAU_5_2A["R90"] = {**garde, "mu07": ((350, 45, ""), (450, 40, "**"))}
     chk("mutation du MOTEUR « 5.2a R 90 μ 0,7 : 350/45 » : la case allumée et la bande suivent (l'écran ne garde aucune copie)",
-        case_allumee(B.consulter("enrobages", {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "350", "onglet": "tableaux"})) == "45 ≥ 350"
+        case_allumee(B.consulter("enrobages", {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "350", "onglet": "tableaux"})) == "bmin 350 a 45"
         and valeur(B.consulter("enrobages", {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "350"})) == ("30", "mm"))
 finally:
     FEU.POTEAU_5_2A["R90"] = garde

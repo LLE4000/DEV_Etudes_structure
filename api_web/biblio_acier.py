@@ -51,9 +51,9 @@ PAGE = "bibliotheque-acier"
 VERSION = "2026-11-10"       # la date des données de la bibliothèque : une fiche figée dit quel moteur l'a rendue
 # (clé, titre du menu, sous-titre du menu, icône)
 RUBRIQUES = (
-    ("profils", "Profilés", "Le catalogue des profilés", "list-filter"),
-    ("nuances", "Nuances", "Aciers de construction", "sliders-horizontal"),
-    ("boulons", "Boulons", "Dimensions et classes", "settings"),
+    ("profils", "Profilés", "Le catalogue des profilés", "profil-i"),
+    ("nuances", "Nuances", "Aciers de construction", "courbe-contrainte"),
+    ("boulons", "Boulons", "Dimensions et classes", "boulon-hexagonal"),
 )
 CLES = tuple(r[0] for r in RUBRIQUES)
 NOMS = {r[0]: r[1] for r in RUBRIQUES}

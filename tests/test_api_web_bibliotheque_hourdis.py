@@ -64,9 +64,10 @@ def cur(o):
 
 
 def lignes(o):
-    """{nom de variante : [M_Rd, V_Rd, M_Rd avec couche] tels qu'écrits} depuis le tableau des variantes."""
+    """{nom de variante : [M_Rd, V_Rd, M_Rd avec couche] tels qu'écrits} depuis le tableau des variantes. (Refonte du
+    01/12/2026, le test SUIT : la ligne de détail du téléphone, sous la variante choisie, n'est pas une variante.)"""
     out = {}
-    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", o["tableau"].split("<tbody>", 1)[1], re.S):
+    for tr in re.findall(r'<tr(?! class="bib-det")[^>]*>(.*?)</tr>', o["tableau"].split("<tbody>", 1)[1], re.S):
         nom = re.search(r'<th class="nm">([^<]+)', tr).group(1)
         out[html.unescape(nom)] = [re.sub(r"<[^>]+>", "", x).replace(" ", "") for x in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
     return out

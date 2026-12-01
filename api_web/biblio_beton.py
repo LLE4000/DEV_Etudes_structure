@@ -34,12 +34,12 @@ PAGE = "bibliotheque-beton"
 VERSION = "2026-11-10"       # la date des données de la bibliothèque : une fiche copiée dans une note dit quel moteur l'a rendue
 # (clé, titre du menu, sous-titre du menu, icône)
 RUBRIQUES = (
-    ("betons", "Bétons", "Classes, résistances, déformations", "layers"),
-    ("aciers", "Aciers", "Nuances, ductilité, treillis", "sliders-horizontal"),
-    ("sections", "Sections", "Sections et masses des armatures", "grid-2x2"),
-    ("enrobages", "Enrobages", "Durabilité et feu", "shield-check"),
-    ("ancrages", "Ancrages", "Ancrages et recouvrements", "anchor"),
-    ("hourdis", "Hourdis", "Catalogues des fabricants", "building-2"),
+    ("betons", "Bétons", "Classes, résistances, déformations", "eprouvette-cube"),
+    ("aciers", "Aciers", "Nuances, ductilité, treillis", "barre-ha"),
+    ("sections", "Sections", "Sections et masses des armatures", "section-armee"),
+    ("enrobages", "Enrobages", "Durabilité et feu", "enrobage-coin"),
+    ("ancrages", "Ancrages", "Ancrages et recouvrements", "ancrage-crochet"),
+    ("hourdis", "Hourdis", "Catalogues des fabricants", "dalle-alveolee"),
 )
 CLES = tuple(r[0] for r in RUBRIQUES)
 NOMS = {r[0]: r[1] for r in RUBRIQUES}
@@ -272,6 +272,89 @@ def _mm(x: float) -> str:
     return C.fr(x, 0)
 
 
+# ================================================================================================ les briques de la refonte
+# Refonte du 01/12/2026 (docs/site/BIBLIOTHEQUES.md § 2.2, révision du 01/12/2026) : le TABLEAU choisit — une case règle
+# ses paramètres et la commande qui répétait le tableau quitte la barre ; la barre garde ce qui change le calcul, le
+# périmètre, les unités ou la recherche ; le reste va dans un menu près du tableau (« Options », « Hypothèses ») ; à côté
+# du résultat, ses DONNÉES CLÉS ; au téléphone, le DÉTAIL sous la ligne choisie. Des briques NOUVELLES : celles du dessus
+# ne changent ni de signature ni de comportement (l'Acier et les Autres les emploient).
+def _th_sel(texte: str, sel: Dict, titre: str = "") -> str:
+    """L'en-tête d'une ligne qui se clique : il règle les paramètres de la LIGNE seule (le Ø des sections, en gardant le
+    nombre de barres ou l'espacement saisis hors du tableau)."""
+    t = f' title="{C.esc(titre)}"' if titre else ""
+    return f'<th class="nm"{_sel(sel)}{t}>{texte}</th>'
+
+
+def _segments_grises(cle: str, valeur, options: Sequence[Tuple], inactifs: Optional[Dict] = None) -> str:
+    """Des segments (``_segments``) dont certains sont grisés, la raison au survol : {valeur: raison}."""
+    if not inactifs:
+        return _segments(cle, valeur, options)
+    bt = ""
+    for k, t in options:
+        on = ' class="on"' if str(k) == str(valeur) else ""
+        dis = f' disabled title="{C.esc(inactifs[k])}"' if k in inactifs else ""
+        bt += f'<button type="button"{on}{dis} data-valeur="{C.esc(str(k))}">{t}</button>'
+    return f'<div class="seg" data-param="{C.esc(cle)}">{bt}</div>'
+
+
+def _options(garde: str, titre: str, contenu: str, regles: int = 0, aide: str = "") -> str:
+    """Un menu déroulant au bout de la barre, contre le tableau (la forme du menu « Colonnes » de l'acier : il reste
+    ouvert d'une réponse à l'autre — js/biblio.js, data-garde — et se referme d'un clic dehors). ``regles`` : le nombre de
+    réglages qui s'écartent de leur défaut, écrit sur le bouton : ce qui pèse sur le résultat se voit sans ouvrir."""
+    n = f'<b class="bib-opt-n" title="{regles} réglage{"s" if regles > 1 else ""} hors défaut">{regles}</b>' if regles else ""
+    t = f' title="{C.esc(aide)}"' if aide else ""
+    return (f'<details class="bib-plus bib-opt" data-garde="{C.esc(garde)}"><summary class="btn sm"{t}>{C.icon("sliders-horizontal")}'
+            f'<span>{titre}</span>{n}{C.icon("chevron-down")}</summary><div class="bib-plus-c bib-opt-c">{contenu}</div></details>')
+
+
+def _cles(items: Sequence[Tuple]) -> str:
+    """Les DONNÉES CLÉS de la sélection, posées à côté de son résultat : (symbole, valeur écrite, unité, légende) — la
+    légende nomme la valeur ou dit sa base (tabulée, calculée, historique, fabricant). Un symbole vide : la légende seule."""
+    corps = ""
+    for s, v, u, leg in items:
+        sym = f"<dt>{C.symb_math(s)}</dt>" if s else ""
+        corps += (f'<div class="bib-cle">{sym}<dd><b>{v}</b>{(NBSP + "<small>" + C.esc(u) + "</small>") if u else ""}'
+                  f'{("<i>" + leg + "</i>") if leg else ""}</dd></div>')
+    return f'<dl class="bib-cles">{corps}</dl>' if corps else ""
+
+
+def _bande_plus(bande: str, cles: str = "", boutons: str = "", base: str = "") -> str:
+    """La bande de ``_bande`` (inchangée, une source) avec, juste après la valeur, ses données clés, en tête de ses
+    boutons ceux de la rubrique (« Voir les variantes »…), et la BASE de la valeur sur la ligne de son symbole (posée
+    après le nom, elle le faisait passer à la ligne à la tablette : la bande grandissait, le tableau défilait — le
+    harnais l'a mesuré le 01/12/2026)."""
+    if base:
+        bande = bande.replace('</span><span class="bib-nom">', f'{_base(base)}</span><span class="bib-nom">', 1)
+    if cles:
+        i = min(j for j in (bande.find('<div class="bib-av">'), bande.find('<div class="bib-bande-b">')) if j >= 0)
+        bande = bande[:i] + cles + bande[i:]
+    if boutons:
+        bande = bande.replace('<div class="bib-bande-b">', '<div class="bib-bande-b">' + boutons, 1)
+    return bande
+
+
+def _detail(colonnes: int, contenu: str) -> str:
+    """Au TÉLÉPHONE, le détail de la sélection sous sa ligne — sans descendre tout le tableau : ce que la bande dira, et
+    « Détail », qui ouvre la justification (« Pourquoi ? »). Caché sur un écran large : la bande y est à côté du tableau.
+    Une ligne sans paramètre à régler (aucun data-sel) : le clavier passe dessus."""
+    return (f'<tr class="bib-det"><td colspan="{colonnes}"><div class="bib-det-c"><span class="bib-det-t">{contenu}</span>'
+            f'<button type="button" class="btn sm" data-pourquoi="1">{C.icon("lightbulb")}<span>Détail</span></button></div></td></tr>')
+
+
+def _base(base: str) -> str:
+    """La BASE d'une valeur dite à côté de son nom : tabulée, calculée, historique, fabricant."""
+    return f'<span class="bib-base">{C.esc(base)}</span>'
+
+
+def _groupe_lie(titre: str, premier: str, reste: str = "", cls: str = "") -> str:
+    """Un groupe nommé de la barre — la forme de ``_groupe`` (ses champs coulent avec les autres) — dont le NOM ne se
+    sépare pas de son PREMIER champ : un passage à la ligne les emporte ensemble. Le harnais trouvait « Environnement »,
+    « Efforts », « Lecture » seuls au bout d'une ligne, leurs champs sur la suivante (01/12/2026, PC 1 440 et portrait
+    820). Au téléphone, le nom reprend sa propre ligne (css/bibliotheque-beton.css)."""
+    return (f'<div class="bib-gr bib-gr-lie{(" " + cls) if cls else ""}" role="group" aria-label="{C.esc(titre)}">'
+            f'<div class="bib-gr-tete"><span class="bib-gr-t">{titre}</span>{premier}</div>{reste}</div>')
+
+
 # ================================================================================================ 1 · bétons
 CLASSES_BETON = [f"C{a}/{b}" for a, b in EC.CLASSES_3_1]
 GAMMAS_C = ((1.5, "1,5 · durable"), (1.2, "1,2 · accidentelle"))
@@ -290,6 +373,18 @@ COLONNES_EC2 = (
     ("fcd", "f_cd", "résistance de calcul en compression", "MPa", 1),
 )
 COLONNES_BUREAU = tuple(c for c in K.COLONNES_CLASSES if c[5] == "bureau")
+# les colonnes de chaque lecture : (clé, symbole, nom, unité, décimales) — la vue « Méthode du bureau » reprend f_ck et
+# f_ck,cube (la classe) puis les valeurs de la méthode historique
+COLONNES_VUE = {"ec2": COLONNES_EC2,
+                "bureau": tuple(c for c in COLONNES_EC2 if c[0] in ("fck", "fck_cube")) + tuple(c[:5] for c in COLONNES_BUREAU)}
+GRANDEUR_DEFAUT = {"ec2": "fcd", "bureau": COLONNES_BUREAU[0][0]}      # f_cd ; α_b, la première valeur du bureau
+GROUPES_BETON = (("ec2", "EN 1992-1-1"), ("bureau", "Méthode du bureau · ELS"))
+# la BASE de chaque valeur (demande du 01/12/2026 : « dans la fiche, nomme chaque valeur et indique sa base, tabulée,
+# calculée ou historique ») — tabulée : la classe de résistance la donne (tableau 3.1) ; calculée : une relation du
+# tableau 3.1 ou une équation de l'EN ; historique : la méthode du bureau (contraintes admissibles, à l'ELS)
+BASES_BETON = {"fck": "tabulée", "fck_cube": "tabulée", "fcm": "calculée", "fctm": "calculée", "fctk_005": "calculée",
+               "fctk_095": "calculée", "Ecm": "calculée", "eps_c2": "calculée", "eps_cu2": "calculée", "n": "calculée",
+               "fcd": "calculée", "fctd": "calculée", **{c[0]: "historique" for c in COLONNES_BUREAU}}
 
 
 def _ligne_beton(fck: float, cube: int, alpha_cc: float, gamma_c: float) -> Dict:
@@ -299,79 +394,181 @@ def _ligne_beton(fck: float, cube: int, alpha_cc: float, gamma_c: float) -> Dict
             "fctd": EC.fctk_005(fck) / gamma_c}
 
 
+def _grandeur_vue(L: Lecture, cle: str, vues: Dict, vue: str, defauts: Dict) -> str:
+    """La colonne choisie dans une vue (le clic dans le tableau la règle avec la ligne). Celle d'une AUTRE vue de la même
+    rubrique — on vient de changer de vue — reprend en silence le défaut de celle-ci ; une inconnue aussi, et le dit."""
+    v = L.brut.get(cle)
+    cles = [c[0] for c in vues[vue]]
+    if v in cles:
+        L.out[cle] = v
+        return v
+    if v not in (None, "") and not any(v in [c[0] for c in cs] for cs in vues.values()):
+        L._dit(cle, f"ignoré : « {str(v)[:40]} » n'est pas proposé")
+    L.out[cle] = defauts[vue]
+    return defauts[vue]
+
+
+def _termes_beton(x: Dict, b: Optional[Dict], alpha_cc: float, gamma_c: float) -> List[Dict]:
+    """Les lignes de la fiche d'une classe : chaque valeur nommée, sa base (tabulée, calculée, historique) en tête de sa
+    règle — la fiche figée de la note la garde ainsi."""
+    def t(cle, symbole, nom, unite, regle, valeur=None):
+        return {"symbole": symbole, "nom": nom, "valeur": x[cle] if valeur is None else valeur, "unite": unite,
+                "regle": f"{BASES_BETON[cle]} · {regle}"}
+    out = [
+        t("fck", "f_ck", "résistance caractéristique sur cylindre à 28 jours", "MPa", "classe de résistance — tableau 3.1"),
+        t("fck_cube", "f_ck,cube", "résistance caractéristique sur cube", "MPa", "classe de résistance — tableau 3.1"),
+        t("fcm", "f_cm", "résistance moyenne", "MPa", "f_ck + 8 — tableau 3.1"),
+        t("fctm", "f_ctm", "traction moyenne", "MPa", "0,30 · f_ck^(2/3) jusqu'à C50/60 ; 2,12 · ln(1 + f_cm/10) au-delà — tableau 3.1"),
+        t("fctk_005", "f_ctk,0,05", "traction caractéristique, fractile 5 %", "MPa", "0,7 · f_ctm — tableau 3.1"),
+        t("fctk_095", "f_ctk,0,95", "traction caractéristique, fractile 95 %", "MPa", "1,3 · f_ctm — tableau 3.1"),
+        t("Ecm", "E_cm", "module d'élasticité sécant", "GPa", "22 · (f_cm/10)^0,3 — tableau 3.1"),
+        t("eps_c2", "ε_c2", "déformation au pic, parabole-rectangle", "‰", "2,0 jusqu'à C50/60 ; 2,0 + 0,085 · (f_ck − 50)^0,53 au-delà — tableau 3.1"),
+        t("eps_cu2", "ε_cu2", "déformation ultime, parabole-rectangle", "‰", "3,5 jusqu'à C50/60 ; 2,6 + 35 · ((90 − f_ck)/100)^4 au-delà — tableau 3.1"),
+        t("n", "n", "exposant du diagramme parabole-rectangle", "", "2,0 jusqu'à C50/60 ; 1,4 + 23,4 · ((90 − f_ck)/100)^4 au-delà — tableau 3.1"),
+        t("fcd", "f_cd", "RÉSISTANCE DE CALCUL EN COMPRESSION", "MPa",
+          f"α_cc · f_ck / γ_c = {C.nb(alpha_cc, 2)} · {C.fr(x['fck'], 0)} / {C.nb(gamma_c, 2)} — §3.1.6(1)P, éq. (3.15)"),
+        t("fctd", "f_ctd", "traction de calcul", "MPa", f"α_ct · f_ctk,0,05 / γ_c = 1,0 · f_ctk,0,05 / {C.nb(gamma_c, 2)} — §3.1.6(2)P, éq. (3.16)"),
+    ]
+    if b:
+        for k, s, n, u, _, _ in COLONNES_BUREAU:
+            src = "calculé depuis f_ck,cube par le moteur des poutres" if k.startswith("tau") else "beton_classes.json"
+            out.append({"symbole": s, "nom": n, "valeur": b[k], "unite": u, "regle": f"{BASES_BETON[k]} · méthode du bureau, ELS ({src})"})
+    return out
+
+
 def _r_betons(params: Dict, hote: str) -> Dict:
+    """La rubrique « Bétons » : la CLASSE et la VALEUR se choisissent dans le tableau (une case règle les deux ; la
+    ligne, la colonne et leur intersection s'allument) — plus de menu des classes dans la barre (refonte du 01/12/2026).
+    La barre garde la lecture (EN 1992-1-1 ou méthode historique du bureau, à l'ELS) et, en EN 1992-1-1 seulement, α_cc et
+    γ_c, qui changent f_cd. Chaque valeur est nommée avec sa base (tabulée, calculée, historique)."""
     L = Lecture(params)
     classe = L.choix("classe", CLASSES_BETON, "C30/37")
     groupe = L.choix("groupe", ("ec2", "bureau"), "ec2")
     alpha_cc = L.choix("alpha_cc", tuple(a for a, _ in ALPHAS_CC), 1.0)
     gamma_c = L.choix("gamma_c", tuple(g for g, _ in GAMMAS_C), 1.5)
+    grandeur = _grandeur_vue(L, "grandeur", COLONNES_VUE, groupe, GRANDEUR_DEFAUT)
     p = L.out
     lignes = [_ligne_beton(float(a), b, alpha_cc, gamma_c) for a, b in EC.CLASSES_3_1]
     bureau = {x["nom"]: x for x in K.classes()}
     x = next(li for li in lignes if li["nom"] == classe)
-    barre = _barre(_champ("classe", "Classe", _select("classe", classe, [(c, c) for c in CLASSES_BETON]))
-                   + _champ("groupe", "Valeurs", _segments("groupe", groupe, (("ec2", "EN 1992-1-1"), ("bureau", "Méthode du bureau"))))
-                   + _champ("alpha_cc", "α<sub>cc</sub>", _segments("alpha_cc", alpha_cc, ALPHAS_CC), "f_cd = α_cc · f_ck / γ_c (§3.1.6(1)P) ; l'annexe belge est à confirmer par le bureau")
-                   + _champ("gamma_c", "γ<sub>c</sub>", _segments("gamma_c", gamma_c, GAMMAS_C), "tableau 2.1N : 1,5 en situation durable et transitoire, 1,2 en situation accidentelle"))
-    if groupe == "ec2":
-        th = '<tr><th class="nm">Classe</th>' + "".join(_th(s, u, n) for _, s, n, u, _ in COLONNES_EC2) + "</tr>"
-        corps = ""
-        for li in lignes:
-            on = ' class="on"' if li["nom"] == classe else ""
-            corps += (f'<tr{on}><th class="nm">{li["nom"]}</th>'
-                      + "".join(_td(C.fr(li[k], nd), {"classe": li["nom"]}, "cur" if (li["nom"] == classe and k == "fcd") else "") for k, _, _, _, nd in COLONNES_EC2) + "</tr>")
-        entetes = ["Classe"] + [s for _, s, _, _, _ in COLONNES_EC2]
-        extrait_lignes = [[li["nom"]] + [C.fr(li[k], nd) for k, _, _, _, nd in COLONNES_EC2] for li in lignes]
-        i = CLASSES_BETON.index(classe)
-        extrait = _extrait(entetes, extrait_lignes, (i, len(entetes) - 1), "EN 1992-1-1, tableau 3.1 (calculé)", EC.SOURCE_BETON)
-    else:
-        th = '<tr><th class="nm">Classe</th>' + _th("f_ck", "MPa") + _th("f_ck,cube", "MPa") + "".join(_th(s, u, n) for _, s, n, u, _, _ in COLONNES_BUREAU) + "</tr>"
-        corps = ""
-        for li in lignes:
-            b = bureau.get(li["nom"])
-            on = ' class="on"' if li["nom"] == classe else ""
-            if b:
-                cases = "".join(_td(C.fr(b[k], nd), {"classe": li["nom"]}) for k, _, _, _, nd, _ in COLONNES_BUREAU)
-            else:
-                cases = "".join(_td("—", {"classe": li["nom"]}, "vide", "classe hors des tableaux du bureau") for _ in COLONNES_BUREAU)
-            corps += (f'<tr{on}><th class="nm">{li["nom"]}</th>{_td(C.fr(li["fck"], 0), {"classe": li["nom"]})}{_td(C.fr(li["fck_cube"], 0), {"classe": li["nom"]})}{cases}</tr>')
-        extrait = None
-    tableau = _tableau(th, corps, "bib-betons")
-    termes = [
-        {"symbole": "f_ck", "nom": "résistance caractéristique sur cylindre à 28 jours", "valeur": x["fck"], "unite": "MPa", "regle": "classe de résistance — tableau 3.1"},
-        {"symbole": "f_cm", "nom": "résistance moyenne", "valeur": x["fcm"], "unite": "MPa", "regle": "f_ck + 8 — tableau 3.1"},
-        {"symbole": "f_ctm", "nom": "traction moyenne", "valeur": x["fctm"], "unite": "MPa", "regle": "0,30 · f_ck^(2/3) jusqu'à C50/60 ; 2,12 · ln(1 + f_cm/10) au-delà — tableau 3.1"},
-        {"symbole": "f_ctk,0,05", "nom": "traction caractéristique, fractile 5 %", "valeur": x["fctk_005"], "unite": "MPa", "regle": "0,7 · f_ctm — tableau 3.1"},
-        {"symbole": "f_ctk,0,95", "nom": "traction caractéristique, fractile 95 %", "valeur": x["fctk_095"], "unite": "MPa", "regle": "1,3 · f_ctm — tableau 3.1"},
-        {"symbole": "E_cm", "nom": "module d'élasticité sécant", "valeur": x["Ecm"], "unite": "GPa", "regle": "22 · (f_cm/10)^0,3 — tableau 3.1"},
-        {"symbole": "ε_c2", "nom": "déformation au pic, parabole-rectangle", "valeur": x["eps_c2"], "unite": "‰", "regle": "2,0 jusqu'à C50/60 ; 2,0 + 0,085 · (f_ck − 50)^0,53 au-delà — tableau 3.1"},
-        {"symbole": "ε_cu2", "nom": "déformation ultime, parabole-rectangle", "valeur": x["eps_cu2"], "unite": "‰", "regle": "3,5 jusqu'à C50/60 ; 2,6 + 35 · ((90 − f_ck)/100)^4 au-delà — tableau 3.1"},
-        {"symbole": "n", "nom": "exposant du diagramme parabole-rectangle", "valeur": x["n"], "unite": "", "regle": "2,0 jusqu'à C50/60 ; 1,4 + 23,4 · ((90 − f_ck)/100)^4 au-delà — tableau 3.1"},
-        {"symbole": "f_cd", "nom": "RÉSISTANCE DE CALCUL EN COMPRESSION", "valeur": x["fcd"], "unite": "MPa", "regle": f"α_cc · f_ck / γ_c = {C.nb(alpha_cc, 2)} · {C.fr(x['fck'], 0)} / {C.nb(gamma_c, 2)} — §3.1.6(1)P, éq. (3.15)"},
-        {"symbole": "f_ctd", "nom": "traction de calcul", "valeur": x["fctd"], "unite": "MPa", "regle": f"α_ct · f_ctk,0,05 / γ_c = 1,0 · f_ctk,0,05 / {C.nb(gamma_c, 2)} — §3.1.6(2)P, éq. (3.16)"},
-    ]
     b = bureau.get(classe)
-    if b:
-        termes += [{"symbole": s, "nom": n, "valeur": b[k], "unite": u, "regle": f"méthode du bureau (beton_classes.json, moteur des poutres)"} for k, s, n, u, _, _ in COLONNES_BUREAU]
+    ec2 = groupe == "ec2"
+    barre = _barre(_champ("groupe", "Valeurs", _segments("groupe", groupe, GROUPES_BETON),
+                          "EN 1992-1-1 : le tableau 3.1 et f_cd ; méthode du bureau : ses valeurs historiques, à l'ELS (α_b, μ, τ_adm)")
+                   + (_champ("alpha_cc", "α<sub>cc</sub>", _segments("alpha_cc", alpha_cc, ALPHAS_CC), "f_cd = α_cc · f_ck / γ_c (§3.1.6(1)P) ; l'annexe belge est à confirmer par le bureau")
+                      + _champ("gamma_c", "γ<sub>c</sub>", _segments("gamma_c", gamma_c, GAMMAS_C), "tableau 2.1N : 1,5 en situation durable et transitoire, 1,2 en situation accidentelle")
+                      if ec2 else ""))
+    colonnes = COLONNES_VUE[groupe]
+    def val(li, k):
+        """La valeur d'une case : celle de la classe (EN 1992-1-1, ou f_ck et f_ck,cube), celle du bureau, ou rien."""
+        if ec2 or k in ("fck", "fck_cube"):
+            return li[k]
+        bb = bureau.get(li["nom"])
+        return bb[k] if bb else None
+    th = '<tr><th class="nm">Classe</th>' + "".join(_th(s, u, f"{n} · {BASES_BETON[k]}") for k, s, n, u, _ in colonnes) + "</tr>"
+    corps, extrait_lignes = "", []
+    k_sel, s_sel, n_sel, u_sel, nd_sel = next(c for c in colonnes if c[0] == grandeur)
+    v_sel = val(x, grandeur)
+    texte = C.fr(v_sel, nd_sel) if v_sel is not None else "—"
+    for li in lignes:
+        on = li["nom"] == classe
+        cases, ext = "", [li["nom"]]
+        for k, s, n, u, nd in colonnes:
+            v = val(li, k)
+            sel = {"classe": li["nom"], "grandeur": k}
+            cur = "cur" if (on and k == grandeur) else ""
+            if v is None:
+                cases += _td("—", sel, " ".join(c for c in ("vide", cur) if c), "classe hors des tableaux du bureau")
+                ext.append("—")
+            else:
+                cases += _td(C.fr(v, nd), sel, cur, f"{li['nom']} · {n}")
+                ext.append(C.fr(v, nd))
+        corps += f'<tr{" class=" + chr(34) + "on" + chr(34) if on else ""}><th class="nm">{li["nom"]}</th>{cases}</tr>'
+        if on:
+            corps += _detail(len(colonnes) + 1, f"{li['nom']} · {C.symb_math(s_sel)} = <b>{texte}</b>{(NBSP + C.esc(u_sel)) if u_sel else ''} {_base(BASES_BETON[grandeur])}")
+        extrait_lignes.append(ext)
+    tableau = _tableau(th, corps, "bib-betons", axes="lc")
+    entetes = ["Classe"] + [s for _, s, _, _, _ in colonnes]
+    case = (CLASSES_BETON.index(classe), 1 + [c[0] for c in colonnes].index(grandeur))
+    # (la source n'est pas répétée dans l'extrait : la liste des sources l'imprime une fois — le motif de l'audit
+    #  PBA-06, relevé « non corrigé » pour cette rubrique, l'est le 01/12/2026)
+    extrait = _extrait(entetes, extrait_lignes, case, "EN 1992-1-1, tableau 3.1 (calculé)" if ec2 else "Méthode du bureau (valeurs historiques, ELS)", "")
+    termes = _termes_beton(x, b, alpha_cc, gamma_c)
     sources = [EC.SOURCE_BETON, EC.SOURCE_FCD]
     if b:
         sources.append(K.SOURCE_BUREAU)
-    phrase = f"{classe} · α<sub>cc</sub> = {C.nb(alpha_cc, 2)} · γ<sub>c</sub> = {C.nb(gamma_c, 2)}"
-    avert = ["Classe hors des tableaux du bureau (α_b, μ, τ_adm : C20/25 à C40/50)."] if groupe == "bureau" and not b else []
+    base = BASES_BETON[grandeur]
+    if ec2:
+        phrase = f"{classe} · α<sub>cc</sub> = {C.nb(alpha_cc, 2)} · γ<sub>c</sub> = {C.nb(gamma_c, 2)}"
+        cles = [c for c in (("f_ck", C.fr(x["fck"], 0), "MPa", "tabulée") if grandeur != "fck" else None,
+                            ("f_cd", C.fr(x["fcd"], 1), "MPa", "calculée") if grandeur != "fcd" else None,
+                            ("f_ctd", C.fr(x["fctd"], 2), "MPa", f"calculée · f<sub>ctk,0,05</sub> / γ<sub>c</sub>")) if c]
+    else:
+        phrase = f"{classe} · méthode historique du bureau, présentée à l'ELS (contraintes admissibles)"
+        cles = [("f_ck,cube", C.fr(x["fck_cube"], 0), "MPa", "tabulée · base des τ<sub>adm</sub>")] if grandeur != "fck_cube" else []
+    avert = ["Classe hors des tableaux du bureau (α_b, μ, τ_adm : C20/25 à C40/50)."] if not ec2 and not b else []
+    bande = _bande(texte, u_sel, s_sel, n_sel, phrase, hote, avert)
     return {"titre": "Bétons", "barre": barre, "tableau": tableau,
-            "bande": _bande(C.fr(x["fcd"], 1), "MPa", "f_cd", "résistance de calcul en compression", phrase, hote, avert),
-            "pourquoi": _pourquoi(f"Béton {classe}", "EN 1992-1-1, tableau 3.1 et §3.1.6", termes, sources, avert),
+            "bande": _bande_plus(bande, _cles(cles), base=base),
+            "pourquoi": _pourquoi(f"Béton {classe}", "EN 1992-1-1, tableau 3.1 et §3.1.6 · base de chaque valeur : tabulée, calculée ou historique (bureau)",
+                                  termes, sources, avert),
             "sources": _sources(*sources),
-            "fiche": _fiche(f"Béton {classe}", "f_cd", x["fcd"], "MPa", p, termes, sources, extrait, avert, texte=C.fr(x["fcd"], 1), phrase=phrase),
+            "fiche": _fiche(f"Béton {classe}", s_sel, v_sel, u_sel, p, termes, sources, extrait, avert, texte=texte, phrase=phrase),
             "params": p, "message": L.message()}
 
 
 # ================================================================================================ 2 · aciers
 GAMMAS_S = ((EC.GAMMA_S, f"{C.nb(EC.GAMMA_S, 2)} · EN 1992-1-1"), (K.GAMMA_S_BUREAU, f"{C.nb(K.GAMMA_S_BUREAU, 2)} · bureau"))
 VUES_ACIERS = (("nuances", "Nuances"), ("treillis", "Treillis soudés"))
+# les colonnes du tableau des nuances : (clé, symbole, nom, unité, base) — la clé est le paramètre « grandeur »
+COLONNES_NUANCES = (
+    ("fyk", "f_yk", "limite d'élasticité caractéristique", "MPa", "tabulée"),
+    ("fyd", "f_yd", "limite d'élasticité de calcul", "MPa", "calculée"),
+    ("Es", "E_s", "module d'élasticité", "GPa", "tabulée"),
+    ("eps_yd", "ε_yd", "allongement à la limite élastique de calcul", "‰", "calculée"),
+    ("k", "k", "rapport (f_t / f_y)_k", "", "tabulée"),
+    ("eps_uk", "ε_uk", "allongement caractéristique sous charge maximale", "%", "tabulée"),
+    ("classe", "", "classe de ductilité", "", "tabulée"),
+)
+# les colonnes du tableau des treillis : (clé, symbole, nom, unité) — la clé est le paramètre « grandeur_t » (les deux
+# tableaux gardent chacun sa colonne choisie quand on passe de l'un à l'autre)
+COLONNES_TREILLIS = (
+    ("phil", "Ø_l", "diamètre des fils porteurs", "mm"),
+    ("phit", "Ø_t", "diamètre des fils de répartition", "mm"),
+    ("el", "e_l", "pas des fils porteurs", "mm"),
+    ("et", "e_t", "pas des fils de répartition", "mm"),
+    ("asl", "A_s,l", "section des fils porteurs par mètre", "mm²/m"),
+    ("ast", "A_s,t", "section des fils de répartition par mètre", "mm²/m"),
+    ("masse", "masse", "masse surfacique du treillis", "kg/m²"),
+)
+SOURCE_TREILLIS = ("Treillis soudés courants du bureau (beton/treillis.py, désignation Ø_l/Ø_t/e_l/e_t) — "
+                   "A_s = π · Ø²/4 · 1 000 / e, par mètre de largeur, dans chaque sens")
+
+
+def _nuance_valeurs(n: Dict, gamma_s: float) -> Dict:
+    """Les valeurs d'une nuance telles que le tableau les écrit (texte) et telles que la fiche les garde (valeur)."""
+    fy = n["fyk"] / gamma_s
+    k_html = f"≥ {C.nb(n['k_min'], 2)}" + (f" ; &lt; {C.nb(n['k_max'], 2)}" if n["k_max"] else "")
+    return {"fyk": (C.fr(n["fyk"], 0), n["fyk"]), "fyd": (C.fr(fy, 1), fy), "Es": (C.fr(SA.E_S, 0), SA.E_S),
+            "eps_yd": (C.fr(EC.eps_yd(fy), 2), EC.eps_yd(fy)),
+            "k": (k_html, f"≥ {C.nb(n['k_min'], 2)}" + (f" et < {C.nb(n['k_max'], 2)}" if n["k_max"] else "")),
+            "eps_uk": ("≥ " + C.fr(n["eps_uk_min"], 1), f"≥ {C.fr(n['eps_uk_min'], 1)}"),
+            "classe": (C.esc(n["classe"] + " · " + n["usage"]), n["classe"])}
+
+
+def _treillis_valeurs(t) -> Dict:
+    from beton import treillis as TR
+    asl, ast = TR.as_barres_mm2_m(t[0], t[2]), TR.as_barres_mm2_m(t[1], t[3])
+    masse = (asl + ast) * 1e-6 * SA.MASSE_VOLUMIQUE
+    return {"phil": (str(t[0]), t[0]), "phit": (str(t[1]), t[1]), "el": (str(t[2]), t[2]), "et": (str(t[3]), t[3]),
+            "asl": (C.fr(asl, 0), asl), "ast": (C.fr(ast, 0), ast), "masse": (C.fr(masse, 2), masse)}
 
 
 def _r_aciers(params: Dict, hote: str) -> Dict:
+    """La rubrique « Aciers d'armature », deux tableaux : « Nuances » (la nuance ET la valeur se choisissent dans le
+    tableau) et « Treillis soudés » (le treillis et sa colonne aussi). Refonte du 01/12/2026 : plus de menus « Nuance »
+    ni « Treillis » dans la barre ; γ_s ne s'y montre qu'avec les nuances (il change f_yd) — les treillis n'en dépendent
+    pas, leur fiche ne reprend plus la nuance. Les paramètres d'une vue restent dans l'adresse quand on montre l'autre."""
     from beton import treillis as TR
     L = Lecture(params)
     noms = [n["nom"] for n in SA.nuances()]
@@ -379,32 +576,59 @@ def _r_aciers(params: Dict, hote: str) -> Dict:
     gamma_s = L.choix("gamma_s", tuple(g for g, _ in GAMMAS_S), EC.GAMMA_S)
     vue = L.choix("vue", tuple(k for k, _ in VUES_ACIERS), "nuances")
     treillis = L.choix("treillis", [TR.designation(t) for t in TR.TREILLIS_STANDARDS], TR.TREILLIS_DEFAUT)
+    grandeur = L.choix("grandeur", tuple(c[0] for c in COLONNES_NUANCES), "fyd")
+    grandeur_t = L.choix("grandeur_t", tuple(c[0] for c in COLONNES_TREILLIS), "asl")
     p = L.out
     f = SA.fiche(int(nuance[1:4]), nuance[4])
     fyd = f["fyk"] / gamma_s
     eps_yd = EC.eps_yd(fyd)
-    barre = _barre(_champ("nuance", "Nuance", _select("nuance", nuance, [(n, n) for n in noms]))
-                   + _champ("gamma_s", "γ<sub>s</sub>", _segments("gamma_s", gamma_s, GAMMAS_S), "tableau 2.1N : 1,15 à l'ELU ; le bureau prend 1,5 dans ses modules béton")
-                   + _champ("vue", "Tableau", _segments("vue", vue, VUES_ACIERS))
-                   + (_champ("treillis", "Treillis", _select("treillis", treillis, [(TR.designation(t), TR.designation(t)) for t in TR.TREILLIS_STANDARDS])) if vue == "treillis" else ""))
+    onglets = _champ("vue", "", _segments("vue", vue, VUES_ACIERS)).replace('class="bib-p bib-p-case"', 'class="bib-p bib-onglets"')
+    barre = _barre(f'<div class="bib-onglets-l">{onglets}</div>'
+                   + (_champ("gamma_s", "γ<sub>s</sub>", _segments("gamma_s", gamma_s, GAMMAS_S),
+                             "tableau 2.1N : 1,15 à l'ELU ; le bureau prend 1,5 dans ses modules béton — il change f_yd et ε_yd") if vue == "nuances" else ""))
     if vue == "nuances":
         th = ('<tr><th class="nm">Nuance</th>' + _th("f_yk", "MPa", "limite d'élasticité caractéristique") + _th("f_yd", "MPa", f"f_yk / γ_s, γ_s = {C.nb(gamma_s, 2)}")
               + _th("E_s", "GPa", "module d'élasticité") + _th("ε_yd", "‰", "allongement à f_yd") + _th("k", "", "(f_t / f_y)_k, minimum (classe C : minimum et maximum)")
               + _th("ε_uk", "%", "allongement caractéristique sous charge maximale, minimum") + '<th class="tx">Classe de ductilité · usage</th></tr>')
         corps = ""
         for n in SA.nuances():
-            on = ' class="on"' if n["nom"] == nuance else ""
-            fy = n["fyk"] / gamma_s
-            k = f"≥ {C.nb(n['k_min'], 2)}" + (f" ; &lt; {C.nb(n['k_max'], 2)}" if n["k_max"] else "")
-            sel = {"nuance": n["nom"]}
-            corps += (f'<tr{on}><th class="nm">{n["nom"]}</th>{_td(C.fr(n["fyk"], 0), sel)}{_td(C.fr(fy, 1), sel, "cur" if n["nom"] == nuance else "")}'
-                      f'{_td(C.fr(SA.E_S, 0), sel)}{_td(C.fr(EC.eps_yd(fy), 2), sel)}{_td(k, sel)}{_td("≥ " + C.fr(n["eps_uk_min"], 1), sel)}'
-                      f'{_td(C.esc(n["classe"] + " · " + n["usage"]), sel, "tx")}</tr>')
-        tableau = _tableau(th, corps, "bib-aciers")
-        extrait = _extrait(["Nuance", "f_yk", "f_yd", "E_s", "ε_yd", "k", "ε_uk"],
+            on = n["nom"] == nuance
+            vals = _nuance_valeurs(n, gamma_s)
+            cases = "".join(_td(vals[k][0], {"nuance": n["nom"], "grandeur": k}, " ".join(c for c in ("tx" if k == "classe" else "", "cur" if on and k == grandeur else "") if c),
+                                f"{n['nom']} · {nom}") for k, _, nom, _, _ in COLONNES_NUANCES)
+            corps += f'<tr{" class=" + chr(34) + "on" + chr(34) if on else ""}><th class="nm">{n["nom"]}</th>{cases}</tr>'
+            if on:
+                k_, s_, nom_, u_, base_ = next(c for c in COLONNES_NUANCES if c[0] == grandeur)
+                corps += _detail(len(COLONNES_NUANCES) + 1, f"{n['nom']} · {(C.symb_math(s_) + ' = ') if s_ else nom_ + ' '}<b>{vals[grandeur][0]}</b>"
+                                 f"{(NBSP + C.esc(u_)) if u_ else ''} {_base(base_)}")
+        tableau = _tableau(th, corps, "bib-aciers", axes="lc")
+        j = [c[0] for c in COLONNES_NUANCES].index(grandeur)
+        extrait = _extrait(["Nuance", "f_yk", "f_yd", "E_s", "ε_yd", "k", "ε_uk", "classe"],
                            [[n["nom"], C.fr(n["fyk"], 0), C.fr(n["fyk"] / gamma_s, 1), C.fr(SA.E_S, 0), C.fr(EC.eps_yd(n["fyk"] / gamma_s), 2),
-                             f"≥ {C.nb(n['k_min'], 2)}", f"≥ {C.fr(n['eps_uk_min'], 1)} %"] for n in SA.nuances()],
-                           (noms.index(nuance), 2), f"Aciers d'armature (γ_s = {C.nb(gamma_s, 2)})", SA.SOURCE)
+                             f"≥ {C.nb(n['k_min'], 2)}", f"≥ {C.fr(n['eps_uk_min'], 1)} %", n["classe"]] for n in SA.nuances()],
+                           (noms.index(nuance), j + 1), f"Aciers d'armature (γ_s = {C.nb(gamma_s, 2)})", "")
+        termes = [
+            {"symbole": "f_yk", "nom": "limite d'élasticité caractéristique", "valeur": f["fyk"], "unite": "MPa", "regle": f"tabulée · nuance {nuance} — §3.2.2"},
+            {"symbole": "γ_s", "nom": "coefficient partiel de l'acier", "valeur": gamma_s, "unite": "", "regle": "tableau 2.1N (1,15 à l'ELU) ; 1,5 : méthode du bureau"},
+            {"symbole": "f_yd", "nom": "LIMITE D'ÉLASTICITÉ DE CALCUL", "valeur": fyd, "unite": "MPa", "regle": f"calculée · f_yk / γ_s = {C.fr(f['fyk'], 0)} / {C.nb(gamma_s, 2)} — §3.2.7(2)"},
+            {"symbole": "E_s", "nom": "module d'élasticité", "valeur": SA.E_S, "unite": "GPa", "regle": "tabulée · valeur de calcul — §3.2.7(4)"},
+            {"symbole": "ε_yd", "nom": "allongement à la limite élastique de calcul", "valeur": eps_yd, "unite": "‰", "regle": "calculée · f_yd / E_s"},
+            {"symbole": "k", "nom": "rapport (f_t / f_y)_k", "valeur": f"≥ {C.nb(f['k_min'], 2)}" + (f" et < {C.nb(f['k_max'], 2)}" if f["k_max"] else ""), "unite": "",
+             "regle": f"tabulée · classe {f['classe']} — annexe C, tableau C.1"},
+            {"symbole": "ε_uk", "nom": "allongement caractéristique sous charge maximale", "valeur": f"≥ {C.fr(f['eps_uk_min'], 1)}", "unite": "%",
+             "regle": f"tabulée · classe {f['classe']} — annexe C, tableau C.1"},
+            {"symbole": "", "nom": "classe de ductilité", "valeur": f["classe"], "unite": "", "regle": f"tabulée · {f['usage']} — annexe C, tableau C.1"},
+            {"symbole": "ρ", "nom": "masse volumique", "valeur": SA.MASSE_VOLUMIQUE, "unite": "kg/m³", "regle": "§3.2.7(3)"},
+        ]
+        sources = [SA.SOURCE, EC.SOURCE_GAMMA_S]
+        k_, sym, nom, unite, base = next(c for c in COLONNES_NUANCES if c[0] == grandeur)
+        n_sel = next(n for n in SA.nuances() if n["nom"] == nuance)
+        valeur, v_fiche = _nuance_valeurs(n_sel, gamma_s)[grandeur]
+        phrase = f"{nuance} · γ<sub>s</sub> = {C.nb(gamma_s, 2)}" + ("" if gamma_s == EC.GAMMA_S else " (méthode du bureau)")
+        cles = [c for c in (("f_yk", C.fr(f["fyk"], 0), "MPa", "tabulée") if grandeur != "fyk" else None,
+                            ("f_yd", C.fr(fyd, 1), "MPa", "calculée") if grandeur != "fyd" else None,
+                            ("", C.esc(f["classe"]), "", f"classe de ductilité · {C.esc(f['usage'])}") if grandeur != "classe" else None) if c]
+        titre, sous = f"Acier {nuance}", "EN 1992-1-1 §3.2 et annexe C"
     else:
         th = ('<tr><th class="nm">Treillis</th>' + _th("Ø_l", "mm", "fils porteurs") + _th("Ø_t", "mm", "fils de répartition") + _th("e_l", "mm", "maille des fils porteurs")
               + _th("e_t", "mm", "maille des fils de répartition") + _th("A_s,l", "mm²/m", "section des fils porteurs par mètre") + _th("A_s,t", "mm²/m", "section des fils de répartition par mètre")
@@ -412,42 +636,53 @@ def _r_aciers(params: Dict, hote: str) -> Dict:
         corps = ""
         for t in TR.TREILLIS_STANDARDS:
             des = TR.designation(t)
-            on = ' class="on"' if des == treillis else ""
-            asl = TR.as_barres_mm2_m(t[0], t[2])
-            ast = TR.as_barres_mm2_m(t[1], t[3])
-            masse = (asl + ast) * 1e-6 * SA.MASSE_VOLUMIQUE
-            sel = {"treillis": des}
-            corps += (f'<tr{on}><th class="nm">{des}</th>{_td(str(t[0]), sel)}{_td(str(t[1]), sel)}{_td(str(t[2]), sel)}{_td(str(t[3]), sel)}'
-                      f'{_td(C.fr(asl, 0), sel, "cur" if des == treillis else "")}{_td(C.fr(ast, 0), sel)}{_td(C.fr(masse, 2), sel)}</tr>')
-        tableau = _tableau(th, corps, "bib-treillis")
-        extrait = None
-    termes = [
-        {"symbole": "f_yk", "nom": "limite d'élasticité caractéristique", "valeur": f["fyk"], "unite": "MPa", "regle": f"nuance {nuance} — §3.2.2"},
-        {"symbole": "γ_s", "nom": "coefficient partiel de l'acier", "valeur": gamma_s, "unite": "", "regle": "tableau 2.1N (1,15 à l'ELU) ; 1,5 : méthode du bureau"},
-        {"symbole": "f_yd", "nom": "LIMITE D'ÉLASTICITÉ DE CALCUL", "valeur": fyd, "unite": "MPa", "regle": f"f_yk / γ_s = {C.fr(f['fyk'], 0)} / {C.nb(gamma_s, 2)} — §3.2.7(2)"},
-        {"symbole": "E_s", "nom": "module d'élasticité", "valeur": SA.E_S, "unite": "GPa", "regle": "valeur de calcul — §3.2.7(4)"},
-        {"symbole": "ε_yd", "nom": "allongement à la limite élastique de calcul", "valeur": eps_yd, "unite": "‰", "regle": "f_yd / E_s"},
-        {"symbole": "k", "nom": "rapport (f_t / f_y)_k", "valeur": f"≥ {C.nb(f['k_min'], 2)}" + (f" et < {C.nb(f['k_max'], 2)}" if f["k_max"] else ""), "unite": "", "regle": f"classe {f['classe']} — annexe C, tableau C.1"},
-        {"symbole": "ε_uk", "nom": "allongement caractéristique sous charge maximale", "valeur": f"≥ {C.fr(f['eps_uk_min'], 1)}", "unite": "%", "regle": f"classe {f['classe']} — annexe C, tableau C.1"},
-        {"symbole": "ρ", "nom": "masse volumique", "valeur": SA.MASSE_VOLUMIQUE, "unite": "kg/m³", "regle": "§3.2.7(3)"},
-    ]
-    if vue == "treillis":
+            on = des == treillis
+            vals = _treillis_valeurs(t)
+            cases = "".join(_td(vals[k][0], {"treillis": des, "grandeur_t": k}, "cur" if on and k == grandeur_t else "", f"{des} · {nom}")
+                            for k, _, nom, _ in COLONNES_TREILLIS)
+            corps += f'<tr{" class=" + chr(34) + "on" + chr(34) if on else ""}><th class="nm">{des}</th>{cases}</tr>'
+            if on:
+                corps += _detail(len(COLONNES_TREILLIS) + 1, f"{des} · A<sub>s</sub> = <b>{vals['asl'][0]}</b> / <b>{vals['ast'][0]}</b>{NBSP}mm²/m "
+                                 f"(porteurs / répartition) · {vals['masse'][0]}{NBSP}kg/m²")
+        tableau = _tableau(th, corps, "bib-treillis", axes="lc")
         t = TR.parse_designation(treillis)
-        termes += [{"symbole": "A_s,l", "nom": "SECTION DES FILS PORTEURS PAR MÈTRE", "valeur": TR.as_barres_mm2_m(t[0], t[2]), "unite": "mm²/m",
-                    "regle": f"π Ø_l²/4 · 1000 / e_l = π · {t[0]}²/4 · 1000 / {t[2]} — beton/treillis.py"}]
-    sources = [SA.SOURCE, EC.SOURCE_GAMMA_S]
-    phrase = f"{nuance} · γ<sub>s</sub> = {C.nb(gamma_s, 2)}" + (f" · treillis {treillis}" if vue == "treillis" else "")
-    if vue == "treillis":
-        t = TR.parse_designation(treillis)
-        valeur, unite, sym, nom = C.fr(TR.as_barres_mm2_m(t[0], t[2]), 0), "mm²/m", "A_s,l", f"treillis {treillis} : fils porteurs"
-    else:
-        valeur, unite, sym, nom = C.fr(fyd, 1), "MPa", "f_yd", "limite d'élasticité de calcul"
+        vals = _treillis_valeurs(t)
+        j = [c[0] for c in COLONNES_TREILLIS].index(grandeur_t)
+        extrait = _extrait(["Treillis", "Ø_l", "Ø_t", "e_l", "e_t", "A_s,l", "A_s,t", "masse"],
+                           [[TR.designation(x)] + [_treillis_valeurs(x)[k][0] for k, *_ in COLONNES_TREILLIS] for x in TR.TREILLIS_STANDARDS],
+                           ([TR.designation(x) for x in TR.TREILLIS_STANDARDS].index(treillis), j + 1),
+                           "Treillis soudés courants — A_s par mètre (mm²/m), masse (kg/m²)", "")
+        # la fiche d'un treillis ne reprend plus la nuance ni γ_s (ils ne changent ni sa section ni sa masse) : ses fils,
+        # ses pas, sa section dans les deux sens, sa masse
+        termes = [
+            {"symbole": "Ø_l", "nom": "diamètre des fils porteurs", "valeur": t[0], "unite": "mm", "regle": f"désignation {treillis} (Ø_l/Ø_t/e_l/e_t)"},
+            {"symbole": "Ø_t", "nom": "diamètre des fils de répartition", "valeur": t[1], "unite": "mm", "regle": f"désignation {treillis}"},
+            {"symbole": "e_l", "nom": "pas des fils porteurs", "valeur": t[2], "unite": "mm", "regle": f"désignation {treillis}"},
+            {"symbole": "e_t", "nom": "pas des fils de répartition", "valeur": t[3], "unite": "mm", "regle": f"désignation {treillis}"},
+            {"symbole": "A_s,l", "nom": "SECTION DES FILS PORTEURS PAR MÈTRE", "valeur": vals["asl"][1], "unite": "mm²/m",
+             "regle": f"calculée · π Ø_l²/4 · 1000 / e_l = π · {t[0]}²/4 · 1000 / {t[2]} — beton/treillis.py"},
+            {"symbole": "A_s,t", "nom": "section des fils de répartition par mètre", "valeur": vals["ast"][1], "unite": "mm²/m",
+             "regle": f"calculée · π Ø_t²/4 · 1000 / e_t = π · {t[1]}²/4 · 1000 / {t[3]} — beton/treillis.py"},
+            {"symbole": "m", "nom": "masse surfacique", "valeur": vals["masse"][1], "unite": "kg/m²",
+             "regle": f"calculée · (A_s,l + A_s,t) · ρ = ({vals['asl'][0]} + {vals['ast'][0]}) · 10⁻⁶ · {C.fr(SA.MASSE_VOLUMIQUE, 0)}"},
+            {"symbole": "ρ", "nom": "masse volumique de l'acier", "valeur": SA.MASSE_VOLUMIQUE, "unite": "kg/m³", "regle": "§3.2.7(3)"},
+        ]
+        sources = [SOURCE_TREILLIS, SA.SOURCE]
+        k_, sym, nom, unite = next(c for c in COLONNES_TREILLIS if c[0] == grandeur_t)
+        valeur, v_fiche = vals[grandeur_t]
+        base = "tabulée" if grandeur_t in ("phil", "phit", "el", "et") else "calculée"
+        phrase = f"treillis {treillis} · Ø<sub>l</sub>/Ø<sub>t</sub>/e<sub>l</sub>/e<sub>t</sub> (mm)"
+        cles = [c for c in (("A_s,l", vals["asl"][0], "mm²/m", "porteurs") if grandeur_t != "asl" else None,
+                            ("A_s,t", vals["ast"][0], "mm²/m", "répartition") if grandeur_t != "ast" else None,
+                            ("Ø", f"{t[0]}/{t[1]}", "mm", "porteurs / répartition"), ("e", f"{t[2]}/{t[3]}", "mm", "pas"),
+                            ("m", vals["masse"][0], "kg/m²", "masse") if grandeur_t != "masse" else None) if c]
+        titre, sous = f"Treillis soudé {treillis}", "section par mètre dans les deux sens, masse"
+    bande = _bande(valeur, unite, sym, nom, phrase, hote)
     return {"titre": "Aciers d'armature", "barre": barre, "tableau": tableau,
-            "bande": _bande(valeur, unite, sym, nom, phrase, hote),
-            "pourquoi": _pourquoi(f"Acier {nuance}", "EN 1992-1-1 §3.2 et annexe C", termes, sources),
+            "bande": _bande_plus(bande, _cles(cles), base=base),
+            "pourquoi": _pourquoi(titre, sous, termes, sources),
             "sources": _sources(*sources),
-            "fiche": _fiche(f"Acier {nuance}", sym, fyd if vue == "nuances" else TR.as_barres_mm2_m(t[0], t[2]), unite, p, termes, sources, extrait,
-                            texte=valeur, phrase=phrase),
+            "fiche": _fiche(titre, sym, v_fiche, unite, p, termes, sources, extrait, texte=_texte_brut(valeur), phrase=phrase),
             "params": p, "message": L.message()}
 
 
@@ -457,24 +692,67 @@ NOMS_FORMULES = {"a": "aire d'une barre", "As": "section", "m": "masse d'une bar
                  "taux": "taux A_s,req / A_s"}
 
 
+def _espacement(L: Lecture) -> Tuple[str, float]:
+    """L'espacement d'une nappe : (clé de colonne ou « libre », e en cm). L'ANCIENNE convention de l'adresse est lue
+    d'abord — une clé de colonne du tableau (« e15 », « n4 ») — puis la nouvelle : un nombre de centimètres, la saisie
+    hors matrice (0 < e ≤ 100, que le moteur gère : ``espacement = libre``). Un nombre ÉGAL à l'espacement d'une colonne
+    EST cette colonne (sa clé dans l'adresse ; l'égalité est celle du moteur, au bit près : 16,7 n'est pas 100/6 — audit
+    PBA-05) ; un texte illisible reprend « e15 » et le message le dit."""
+    cols = {x["cle"]: x["e"] for x in AM.ESPACEMENTS}
+    v = L.brut.get("espacement")
+    if v is None or (isinstance(v, str) and not v.strip()):
+        v = "e15"
+    if isinstance(v, str) and v in cols:
+        L.out["espacement"] = v
+        return v, cols[v]
+    try:
+        if isinstance(v, bool) or "_" in str(v):
+            raise ValueError
+        e = float(str(v).replace(",", ".").replace(NBSP, "").replace(" ", ""))
+        if not math.isfinite(e):
+            raise ValueError
+    except (ValueError, TypeError):
+        L._dit("espacement", f"ignoré : « {str(v)[:40]} » n'est ni une colonne du tableau ni un espacement en cm")
+        L.out["espacement"] = "e15"
+        return "e15", cols["e15"]
+    if not 0 < e <= AM.E_LIBRE_MAX:
+        L._dit("espacement", f"ignoré : {C.nb(e, 2)} cm sort de 0 (exclu) à {C.nb(AM.E_LIBRE_MAX)} cm")
+        L.out["espacement"] = "e15"
+        return "e15", cols["e15"]
+    col = next((k for k, x in cols.items() if x == e), None)
+    if col:
+        L.out["espacement"] = col
+        return col, e
+    L.out["espacement"] = int(e) if e.is_integer() else e
+    return AM.LIBRE, e
+
+
 def _r_sections(params: Dict, hote: str) -> Dict:
+    """La rubrique « Sections » : le tableau du bureau Ø × nombre de barres (ou Ø × espacement, par mètre). Refonte du
+    01/12/2026 : le Ø se choisit par sa ligne (l'en-tête de la ligne garde le nombre ou l'espacement saisis), le nombre
+    ou l'espacement par la case ; la barre ne garde que la lecture (barres, par mètre), A_s requis et une saisie compacte
+    pour ce que le tableau ne propose pas mais que le moteur calcule (jusqu'à 200 barres, un espacement libre)."""
     L = Lecture(params)
     mode = L.choix("mode", tuple(k for k, _ in MODES), "barres")
     d = L.choix("d", AT.DIAMETRES, 12)
-    n = L.nombre("n", 4, 1, AT.NOMBRES[-1], entier=True)
-    esp = L.choix("espacement", tuple(x["cle"] for x in AM.ESPACEMENTS), "e15")
+    n = L.nombre("n", 4, 1, AM.N_MAX_SAISIE, entier=True)
+    esp, e_cm = _espacement(L)
     as_req = L.nombre("As_req", None, 0, AM.AS_REQ_MAX, vide=0.0)
     p = L.out
-    besoin = {"mode": mode, "d": d, "n": int(n), "espacement": esp, "As_req": float(as_req or 0.0)}
+    besoin = {"mode": mode, "d": d, "n": int(n), "espacement": esp, "e_libre": e_cm, "As_req": float(as_req or 0.0)}
     r = AM.calculer(besoin)
     ret, opt, tab = r["disposition"], r.get("optimale"), r["tableau"]
     unite = AM.UNITES[mode]
+    libre = esp == AM.LIBRE
+    saisie = (_champ("n", "Barres", _num("n", int(n)),
+                     f"un clic dans le tableau ({AT.NOMBRES[0]} à {AT.NOMBRES[-1]} barres) ; au-delà, la saisie, jusqu'à {AM.N_MAX_SAISIE} : même formule")
+              if mode == "barres" else
+              _champ("espacement", "Esp. libre", _num("espacement", e_cm if libre else None, "cm", "—"),
+                     f"un clic dans le tableau choisit une colonne ; un autre espacement se saisit ici (0 < e ≤ {C.nb(AM.E_LIBRE_MAX)} cm) : même formule"))
     barre = _barre(_champ("mode", "Lecture", _segments("mode", mode, MODES))
-                   + _champ("d", "Ø", _select("d", d, [(x, f"Ø {x}") for x in AT.DIAMETRES]))
-                   + (_champ("n", "Barres", _num("n", int(n))) if mode == "barres"
-                      else _champ("espacement", "Espacement", _select("espacement", esp, [(x["cle"], x["libelle"] + " cm") for x in AM.ESPACEMENTS])))
                    + _champ("As_req", f"A<sub>s</sub> requis", _num("As_req", as_req if as_req else None, unite, "facultatif"),
-                            "la plus petite section du tableau qui suffit est marquée d'une étoile"))
+                            "la plus petite section du tableau qui suffit est marquée d'une étoile")
+                   + saisie)
     # le tableau de l'image du bureau : Ø × (n barres | n barres par mètre et espacements fixes)
     cols = tab["colonnes"]
     th1 = ('<tr class="r1"><th class="nm" rowspan="2">Ø<span class="u">mm</span></th><th rowspan="2" class="m" title="aire d\'une barre">A<span class="u">mm²</span></th>'
@@ -486,19 +764,33 @@ def _r_sections(params: Dict, hote: str) -> Dict:
         th2 += "".join(f'<th class="k"><b>{e}</b></th>' for e in AT.ESPACEMENTS_FIXES)
     th2 += "</tr>"
     corps = ""
-    for li in tab["lignes"]:
-        on = ' class="on"' if li["d"] == d else ""
-        cases = ""
+    n_cols = 3 + sum(1 for ca in tab["lignes"][0]["cases"] if ca["utile"])
+    masse_u = ret["unite_masse"]
+    lignes_ex, case_ex, cols_ex = [], None, []
+    for i, li in enumerate(tab["lignes"]):
+        on = li["d"] == d
+        cases, ext = "", [str(li["d"]), C.fr(li["aire"], 1), li["masse_txt"]]
         for ca in li["cases"]:
             if not ca["utile"]:
                 continue
             col = ca["colonne"]
+            if i == 0:
+                cols_ex.append(col[1:] if mode == "barres" or col.startswith("e") else next(x["libelle"] for x in AM.ESPACEMENTS if x["cle"] == col))
             sel = {"d": li["d"], **({"n": int(col[1:])} if mode == "barres" else {"espacement": col})}
             cls = " ".join(k for k, v in (("cur", ca["retenue"]), ("opt", ca["optimale"]), ("ok", ca["suffit"] and not ca["retenue"] and not ca["optimale"])) if v)
             txt = C.fr(ca["arrondi"], 0) + ('<i class="mk">★</i>' if ca["optimale"] else "")
             cases += _td(txt, sel, cls)
-        corps += (f'<tr{on}><th class="nm">{li["d"]}</th><td class="m">{C.fr(li["aire"], 1)}</td><td class="m">{C.esc(li["masse_txt"])}</td>{cases}</tr>')
-    tableau = _tableau(th1 + th2, corps, "bib-sections")
+            ext.append(C.fr(ca["arrondi"], 0))
+            if ca["retenue"]:
+                case_ex = (i, len(ext) - 1)
+        # l'en-tête de la ligne règle le Ø SEUL : le nombre de barres ou l'espacement saisis hors du tableau restent
+        corps += (f'<tr{" class=" + chr(34) + "on" + chr(34) if on else ""}>{_th_sel(str(li["d"]), {"d": li["d"]}, f"Ø {li['d']} (garde le nombre ou l’espacement)")}'
+                  f'<td class="m">{C.fr(li["aire"], 1)}</td><td class="m">{C.esc(li["masse_txt"])}</td>{cases}</tr>')
+        if on:
+            corps += _detail(n_cols, f"{C.esc(ret['nom'])} · A<sub>s</sub> = <b>{C.fr(ret['As'], 0)}</b>{NBSP}{unite} · "
+                                     f"{C.fr(ret['masse'], 2)}{NBSP}{masse_u}")
+        lignes_ex.append(ext)
+    tableau = _tableau(th1 + th2, corps, "bib-sections", axes="lc")
     avert = [a["message"] for a in r["avertissements"]]
     termes = [{"symbole": t["symbole"], "nom": NOMS_FORMULES.get(t["cle"], t["cle"]), "valeur": t["resultat"], "unite": t["unite"],
                "regle": t["expression"] + " ; " + " ; ".join(f"{x['symbole']} = {C.nb(x['valeur'], 2)} {x['unite']}".rstrip() for x in t["termes"])} for t in ret["formules"]]
@@ -507,11 +799,22 @@ def _r_sections(params: Dict, hote: str) -> Dict:
         termes.append({"symbole": "A_s,opt", "nom": "la plus économique qui suffit", "valeur": opt["As"], "unite": unite, "regle": f"{opt['nom']} pour {C.fr(as_req, 0)} {unite} requis"})
     sources = [f"{AT.LEGENDE_IMAGE} — tableau du bureau recalculé (ρ = {C.fr(tab['masse_volumique'], 0)} kg/m³)"]
     phrase = C.esc(ret["nom"]) + (f" — la plus économique qui suffit pour {C.fr(as_req, 0)} {unite} : <b>{C.esc(opt['nom'])}</b> ★" if opt else "")
+    # les données clés, avec leurs unités : l'aire d'une barre, la masse de la disposition, et pour une nappe les barres
+    # par mètre et l'espacement ; le taux quand A_s requis est donné
+    cles = [("a", C.fr(ret["aire"], 1), "mm²", "aire d'une barre"),
+            ("M", C.fr(ret["masse"], 2), masse_u, "masse" + (" des barres" if mode == "barres" else " de la nappe"))]
+    if mode == "nappe":
+        cles += [("n", C.nb(ret["barres_par_metre"], 2), "barres/m", ""), ("e", AM.libelle_espacement(ret["e"]), "cm", "espacement")]
+    if as_req:
+        cles.append(("", C.fr(as_req / ret["As"] * 100.0, 0) + NBSP + "%", "", f"taux A<sub>s,req</sub> / A<sub>s</sub> — {'suffit' if ret['suffit'] else 'ne suffit pas'}"))
+    entetes = ["Ø", "A (mm²)", "kg/m"] + [("n = " if mode == "barres" else "e = ") + c for c in cols_ex]
+    extrait = _extrait(entetes, lignes_ex, case_ex, f"Sections d'armatures — {'barres (mm²)' if mode == 'barres' else 'nappe par mètre (mm²/m)'}, tableau du bureau", "")
+    bande = _bande(C.fr(ret["As"], 0), unite, "A_s", "section de la disposition retenue", phrase, hote, avert)
     return {"titre": "Sections et masses", "barre": barre, "tableau": tableau,
-            "bande": _bande(C.fr(ret["As"], 0), unite, "A_s", "section de la disposition retenue", phrase, hote, avert),
+            "bande": _bande_plus(bande, _cles(cles)),
             "pourquoi": _pourquoi(C.esc(ret["nom"]), "Tableau des sections d'armatures du bureau", termes, sources, avert),
             "sources": _sources(*sources),
-            "fiche": _fiche(f"Armatures {ret['nom']}", "A_s", ret["As"], unite, p, termes, sources, None, avert, texte=C.fr(ret["As"], 0), phrase=phrase),
+            "fiche": _fiche(f"Armatures {ret['nom']}", "A_s", ret["As"], unite, p, termes, sources, extrait, avert, texte=C.fr(ret["As"], 0), phrase=phrase),
             "params": p, "message": L.message()}
 
 
@@ -546,32 +849,49 @@ def _r_ancrages(params: Dict, hote: str) -> Dict:
     res = AN.calculer({"phi": phi, "classe": classe, "fyk": fyk, "conditions": cond, "sollicitation": soll, "forme": forme, "c_d": c_d,
                        "soude": soude, "taux": taux, "rho1": rho1, "p": pres})
     t = AN.tableau(grandeur, cond, fyk, rho1)
+    comprime = soll == "compression"
+    # (refonte du 01/12/2026) Ø et classe se choisissent dans la MATRICE, plus dans la barre ; la barre garde la longueur,
+    # la nuance, l'adhérence, la sollicitation, la forme (grisée en compression : α1 = 1) et, pour l_0, la part recouverte
+    # (elle change le tableau) ; c_d, σ_sd/f_yd, la pression et la barre soudée vont dans « Options »
+    sans_effet = " — sans effet en compression (α = 1, §8.4.4)" if comprime else ""
+    options = (_champ("c_d", "c<sub>d</sub>", _num("c_d", c_d, "mm", "—"), "enrobage ou demi-entraxe des barres (figure 8.3) : α1 et α2" + sans_effet)
+               + _champ("taux", "σ<sub>sd</sub> / f<sub>yd</sub>", _num("taux", taux), "la contrainte de la barre à l'origine de l'ancrage rapportée à f_yd (ou A_s,req / A_s,prov)")
+               + _champ("p", "Pression p", _num("p", pres, "MPa"), "pression transversale le long de l'ancrage : α5 = 1 − 0,04 p" + sans_effet)
+               + _champ("soude", "", _case("soude", soude, "Barre transversale soudée", "α4 = 0,7 (§8.6)")))
+    regles = (c_d is not None) + (taux < 1.0) + (pres > 0.0) + bool(soude)
     barre = _barre(
         _champ("grandeur", "Longueur", _segments("grandeur", grandeur, [(k, C.symb_math(v)) for k, v in GRANDEURS]))
-        + _champ("phi", "Ø", _select("phi", phi, [(x, f"Ø {x}") for x in AN.DIAMETRES]))
-        + _champ("classe", "Béton", _select("classe", classe, [(c, c) for c in AN.CLASSES]))
         + _champ("fyk", "Acier", _segments("fyk", fyk, [(n, f"B{n}") for n in AN.NUANCES]))
         + _champ("conditions", "Adhérence", _segments("conditions", cond, (("bonnes", "bonnes"), ("mediocres", "autres"))), dict(AN.CONDITIONS)["mediocres"])
-        + (_champ("rho1", "Recouvert", _select("rho1", rho1, RHO1), "proportion de barres recouvertes dans la section (α6, tableau 8.3)") if grandeur == "l0" else ""),
-        _champ("sollicitation", "Barre", _segments("sollicitation", soll, (("traction", "tendue"), ("compression", "comprimée"))))
-        + _champ("forme", "Ancrage", _segments("forme", forme, (("droit", "droit"), ("courbe", "crochet · coude"))))
-        + _champ("c_d", "c<sub>d</sub>", _num("c_d", c_d, "mm", "—"), "enrobage ou demi-entraxe des barres (figure 8.3) : α1 et α2")
-        + _champ("taux", "σ<sub>sd</sub> / f<sub>yd</sub>", _num("taux", taux), "la contrainte de la barre à l'origine de l'ancrage rapportée à f_yd (ou A_s,req / A_s,prov)")
-        + _champ("p", "Pression p", _num("p", pres, "MPa"), "pression transversale le long de l'ancrage : α5 = 1 − 0,04 p")
-        + _champ("soude", "", _case("soude", soude, "Barre transversale soudée", "α4 = 0,7 (§8.6)")))
+        + _champ("sollicitation", "Barre", _segments("sollicitation", soll, (("traction", "tendue"), ("compression", "comprimée"))))
+        + _champ("forme", "Ancrage", _segments_grises("forme", forme, (("droit", "droit"), ("courbe", "crochet · coude")),
+                                                     {"courbe": "en compression, la forme n'intervient pas : α1 = 1 (§8.4.4)"} if comprime else None))
+        + (_champ("rho1", "Recouvert", _select("rho1", rho1, RHO1), "proportion de barres recouvertes dans la section (α6, tableau 8.3)") if grandeur == "l0" else "")
+        + _options("options", "Options", options, regles, "c_d, σ_sd / f_yd, pression transversale, barre transversale soudée"))
     # le tableau Ø × classe de la grandeur, la case [Ø ; classe] allumée ; la ligne des coefficients l/Ø
     th = ('<tr><th class="nm">Ø<span class="u">mm</span></th>' + "".join(f'<th class="{"on" if c == classe else ""}"><span class="s">{c}</span><span class="u">{C.fr(t["coefficients"][c], 1)} Ø</span></th>' for c in t["classes"]) + "</tr>")
     corps = ""
+    val = res[grandeur]["valeur"]
+    sym, nom = ("l_bd", "longueur d'ancrage de calcul") if grandeur == "lbd" else ("l_0", "longueur de recouvrement de calcul")
     for d in t["diametres"]:
         on = ' class="on"' if d == phi else ""
-        cases = "".join(_td(_mm(t["cellules"][d][c]["cm"]), {"phi": d, "classe": c}, "cur" if (d == phi and c == classe) else ("col" if c == classe else ""),
-                            f"{C.fr(t['cellules'][d][c]['mm'], 0)} mm calculés ({C.fr(t['cellules'][d][c]['k'], 1)} Ø)") for c in t["classes"])
+        cases = ""
+        for c in t["classes"]:
+            ce = t["cellules"][d][c]
+            if d == phi and c == classe:
+                # la case choisie dit ses DEUX longueurs : la retenue (arrondie au cm supérieur) et la calculée — celles de la
+                # case du tableau ; la bande dit le cas courant (réductions comprises)
+                cases += _td(f"{_mm(ce['cm'])}<small>{C.fr(ce['mm'], 0)} calc.</small>", {"phi": d, "classe": c}, "cur",
+                             f"{C.fr(ce['mm'], 0)} mm calculés ({C.fr(ce['k'], 1)} Ø), {_mm(ce['cm'])} mm retenus (arrondi au cm supérieur)")
+            else:
+                cases += _td(_mm(ce["cm"]), {"phi": d, "classe": c}, "col" if c == classe else "", f"{C.fr(ce['mm'], 0)} mm calculés ({C.fr(ce['k'], 1)} Ø)")
         gros = ' <small title="gros diamètre (§8.8) : recouvrement sous conditions, tableau approximatif au-delà de Ø 32">gros Ø</small>' if d > AN.PHI_GRANDE else ""
         corps += f'<tr{on}><th class="nm">{d}{gros}</th>{cases}</tr>'
+        if d == phi:
+            corps += _detail(len(t["classes"]) + 1, f"Ø{NBSP}{phi} · {classe} · {C.symb_math(sym)} = <b>{_mm(AN.arrondi_cm(val))}</b>{NBSP}mm retenus "
+                                                    f"({C.fr(val, 0)}{NBSP}mm calculés)")
     tableau = _tableau(th, corps, "bib-anc", axes="lc")
-    val = res[grandeur]["valeur"]
     case_mm = t["cellules"][phi][classe]["cm"]
-    sym, nom = ("l_bd", "longueur d'ancrage de calcul") if grandeur == "lbd" else ("l_0", "longueur de recouvrement de calcul")
     avert = [a["message"] for a in res["avertissements"]]
     reduit = abs(val - t["cellules"][phi][classe]["mm"]) > 1e-9
     phrase = (f"Ø {phi} · {classe} · B{fyk} · {'bonnes' if cond == 'bonnes' else 'autres'} conditions · barre {'tendue' if soll == 'traction' else 'comprimée'}, "
@@ -588,8 +908,14 @@ def _r_ancrages(params: Dict, hote: str) -> Dict:
                        (t["diametres"].index(phi), t["classes"].index(classe) + 1),
                        f"{'l_bd' if grandeur == 'lbd' else 'l_0'} (mm) — B{fyk}, {'bonnes' if cond == 'bonnes' else 'autres'} conditions d'adhérence{recouvert}, "
                        "arrondi au cm supérieur", "")
+    # la longueur calculée, la retenue (la valeur en grand) et la règle d'arrondi, lisibles côte à côte ; le minimum
+    # (l_b,min ou l_0,min), qui gouverne parfois
+    r_g = res[grandeur]
+    cles = [(sym, C.fr(val, 0), "mm", "calculée"), ("", "cm supérieur", "", "règle d'arrondi"),
+            ("l_b,min" if grandeur == "lbd" else "l_0,min", C.fr(r_g["min"], 0), "mm", "minimum" + (" — il gouverne" if r_g.get("gouverne_min") else ""))]
+    bande = _bande(_mm(AN.arrondi_cm(val)), "mm", sym, nom, phrase, hote, avert)
     return {"titre": "Ancrages et recouvrements", "barre": barre, "tableau": tableau,
-            "bande": _bande(_mm(AN.arrondi_cm(val)), "mm", sym, nom + f" ({C.fr(val, 0)} mm calculés)", phrase, hote, avert),
+            "bande": _bande_plus(bande, _cles(cles), base="retenue"),
             "pourquoi": _pourquoi(f"{C.symb_math(sym)} · Ø {phi} {classe} B{fyk}", "EN 1992-1-1 §8.4 et §8.7.3", res["termes"], sources, avert, nd=3),
             "sources": _sources(*sources),
             "fiche": _fiche(f"{'Ancrage' if grandeur == 'lbd' else 'Recouvrement'} Ø {phi} {classe} B{fyk}", sym, val, "mm", p, res["termes"], sources, extrait, avert,
