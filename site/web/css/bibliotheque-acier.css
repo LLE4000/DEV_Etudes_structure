@@ -58,18 +58,26 @@
 .bib-pf > .bib-pf-h { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .bib-pf-n { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
 .bib-pf-n .bib-val { font-size: 26px; }
-.bib-pf-f { font-size: 12px; color: var(--ink-2); line-height: 1.35; }
-.bib-pf-d { font-size: 12px; color: var(--ink-3); line-height: 1.35; }
+.bib-pf-f { font-size: 12px; color: var(--ink-2); line-height: 1.35; }    /* la norme et la série, sous le nom */
+.bib-pf-d { font-size: 12px; color: var(--ink-3); line-height: 1.35; }    /* la raison d'un aperçu vide */
 .bib-pf .bib-vig { display: none; }
 .bib-pf-ag { flex: none; }
 .bib-pf-ag .bib-pf-ct { display: none; }
 .bib-pf > .bib-pf-des { min-height: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 6px; display: grid; place-items: center; }
 .bib-pf > .bib-pf-des svg { width: 100%; height: 100%; max-height: 100%; }
+/* la ligne « le plus léger » (un filtre posé) garde sa hauteur, et son étoile reste sur la ligne de sa phrase : la règle
+   commune des bibliothèques la fait grandir (flex: 1 1 100 %), ce qui, dans la colonne de l'aperçu, écrasait le dessin
+   coté (~85 px au PC) — vu à l'œil le 01/12/2026, le harnais le tient */
+.bib-pf > .bib-leger { flex: none; }
+.bib-pf > .bib-leger > span { flex: 1 1 180px; min-width: 0; }
 .bib-pf-vide .bib-vig.vide { display: grid; }
 .bib-pf-vide .bib-vig.vide svg.i { width: 22px; height: 22px; color: var(--ink-3); }
 
 /* ---- PC et tablette en paysage (≥ 1 100 px) : l'aperçu À CÔTÉ du tableau, sur toute sa hauteur ; le dessin prend ce
-   qui reste */
+   qui reste, JAMAIS moins de 240 px (ses cotes restent lisibles, ≥ 9 px) : quand la place manque — la tablette, un
+   filtre posé (la barre s'allonge, la ligne « le plus léger » s'ajoute) —, l'aperçu défile dans son cadre et « Agrandir
+   la fiche » reste épinglé au bas du cadre (mesuré le 01/12/2026 : sans ce plancher, le dessin tombait à 122 px et ses
+   cotes à 5 px à la tablette) */
 @media (min-width: 1100px) {
   .bib-corps:has(> .bib-bande > .bib-pf) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 26vw, 400px);
     grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "barre barre" "tableau bande" "sources sources"; gap: 10px 12px; }
@@ -77,12 +85,12 @@
   .bib-corps:has(> .bib-bande > .bib-pf) > .bib-tableau { grid-area: tableau; }
   .bib-corps:has(> .bib-bande > .bib-pf) > .bib-bande { grid-area: bande; min-height: 0; overflow: auto; }
   .bib-corps:has(> .bib-bande > .bib-pf) > .bib-sources { grid-area: sources; }
-  .bib-bande > .bib-pf { height: 100%; }
+  .bib-bande > .bib-pf { min-height: 100%; }
   .bib-pf > .bib-pf-h { display: contents; }
   .bib-pf-n { order: 1; flex: none; }
-  .bib-pf > .bib-pf-des { order: 2; flex: 1 1 180px; max-height: 440px; }
+  .bib-pf > .bib-pf-des { order: 2; flex: 1 0 240px; max-height: 440px; }
   .bib-pf > .bib-pf-p { order: 3; }
-  .bib-pf-ag { order: 4; width: 100%; justify-content: center; height: 38px; }
+  .bib-pf-ag { order: 4; width: 100%; justify-content: center; height: 38px; position: sticky; bottom: 0; z-index: 1; }
   .bib-pf > .bib-leger { order: 5; }
 }
 @media (min-width: 1100px) and (max-width: 1279px) {
@@ -100,7 +108,7 @@
   .bib-pf-vide { display: flex; }
 }
 /* ---- téléphone : l'aperçu devient une bande compacte qui RESTE au bas de l'écran (au-dessus de la barre du bas) — le
-   nom, la masse, la vignette, les dimensions, « Fiche » ; le dessin coté et les propriétés sont dans la fiche (un doigt) */
+   nom, la masse, la vignette, la norme, « Fiche » ; le dessin coté et les propriétés sont dans la fiche (un doigt) */
 @media (max-width: 700px) {
   .bib-bande:has(> .bib-pf) { position: sticky; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 6; padding: 8px 10px;
     box-shadow: 0 -6px 18px color-mix(in srgb, var(--ink) 14%, transparent); }
@@ -108,8 +116,7 @@
   .bib-pf > .bib-pf-h { gap: 10px; }
   .bib-pf .bib-vig { display: grid; width: 44px; height: 44px; padding: 2px; border-radius: 8px; }
   .bib-pf-n .bib-val { font-size: 20px; }
-  .bib-pf-f { display: none; }
-  .bib-pf-d { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bib-pf-f, .bib-pf-d { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bib-pf > .bib-pf-des, .bib-pf > .bib-pf-p { display: none; }
   .bib-pf-ag { height: 40px; padding: 0 12px; }
   .bib-pf-ag .bib-pf-lg { display: none; }

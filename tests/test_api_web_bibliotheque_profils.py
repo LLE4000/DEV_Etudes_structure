@@ -108,6 +108,36 @@ chk("« Filtres » porte le premier filtre (la propriété, avec son unité dans
 chk("la familles : 21 pastilles courtes (le libellé et le nombre au survol), groupées, « Toutes », « Aucune »",
     len(re.findall(r'title="[^"]*· \d+ profilés?"', barre.split('data-param="familles"')[1])) == len(CO.toutes_familles())
     and 'title="Poutrelles HE A · 24 profilés"' in barre and ">Toutes<" in barre and ">Aucune<" in barre)
+# les familles cochées à l'ouverture (retour du propriétaire, 01/12/2026) : IPE, HEA, HEB, UPN seulement — écrites ici à part
+DEFAUT = {"IPE", "HEA", "HEB", "UPN"}
+allumees = re.findall(r'aria-pressed="true"[^>]*><span class="bib-pt">([^<]+)</span>', barre.split('data-param="familles"')[1])
+fams_lignes = {FICHIER[n]["famille"] for n in re.findall(r'<tr[^>]*data-sel="\{&quot;profil&quot;: &quot;([^&]+)&quot;\}"', o["tableau"])}
+chk(f"à l'ouverture, IPE, HEA, HEB et UPN seulement sont cochées (l'adresse les écrit, leurs pastilles seules allumées, le tableau n'a "
+    f"qu'elles : {n_def} profilés)", set(o["params"]["familles"].split(",")) == DEFAUT and set(allumees) == DEFAUT and fams_lignes == DEFAUT,
+    (o["params"]["familles"], allumees, sorted(fams_lignes)))
+h3 = B.consulter("profils", {"profil": "HEM 300"})
+chk("« profil=HEM 300 » sans « familles » (HEM n'est pas cochée par défaut) : sa famille se coche, sa ligne est allumée, l'aperçu "
+    "l'ouvre, sans message", set(h3["params"]["familles"].split(",")) == DEFAUT | {"HEM"} and h3["params"]["profil"] == "HEM 300"
+    and '<th class="nm cur">HEM 300</th>' in h3["tableau"] and '<b class="bib-val">HEM 300<small>' in h3["bande"] and h3["message"] is None,
+    (h3["params"]["familles"], h3["params"]["profil"], h3["message"]))
+h4 = B.consulter("profils", {"familles": "IPE,HEA,HEB,HEM,UPE,UPN,L,LI,CHS,SHS,RHS"})
+h5 = B.consulter("profils", {"familles": "IPE,HEA", "profil": "HEM 300"})
+chk("… une adresse qui porte « familles » garde les siennes (les onze d'avant la refonte ; « IPE,HEA » avec HEM 300 : HEM n'est pas "
+    "cochée pour elle, le premier de la liste s'ouvre — la règle du catalogue)",
+    h4["params"]["familles"] == "IPE,HEA,HEB,HEM,UPE,UPN,L,LI,CHS,SHS,RHS" and h5["params"]["familles"] == "IPE,HEA" and h5["params"]["profil"] == "IPE 80",
+    (h4["params"]["familles"], h5["params"]["familles"], h5["params"]["profil"]))
+# la colonne « Famille » : masquée par défaut (le nom du profilé dit sa famille), proposée dans « Affichage », décochée
+cols0 = o["params"]["colonnes"]
+chk("la colonne « Famille » est masquée par défaut ; « Affichage » la propose, décochée — un clic l'ajoute en gardant les colonnes",
+    'class="fa"' not in o["tableau"] and re.search(rf'data-valeur="famille,{re.escape(cols0)}" aria-pressed="false" title="La famille[^"]*">'
+                                                   r'<span class="bib-pt">Famille</span>', aff) is not None, cols0)
+of = B.consulter("profils", {"colonnes": "famille,h,b"})
+corps_f = of["tableau"].split("<tbody>")[1]
+fa = re.findall(r'<td class="fa">([^<]+)</td>', corps_f)
+chk("… demandée (« colonnes=famille,h,b »), elle revient après le nom, une cellule par ligne (la famille du profilé) ; l'adresse la "
+    "garde, et chaque pastille de colonne aussi", of["params"]["colonnes"] == "famille,h,b" and '<th class="fa">Famille</th>' in of["tableau"]
+    and len(fa) == corps_f.count("<tr") and set(fa) == DEFAUT and 'data-valeur="famille,h,b,tw" aria-pressed="false"' in of["barre"]
+    and re.search(r'data-valeur="h,b" aria-pressed="true" title="La famille', of["barre"]) is not None, (of["params"]["colonnes"], len(fa)))
 o2 = B.consulter("profils", {"familles": "IPE,HEA,HEB", "f1": "Iy", "min1": "8000", "f2": "A", "min2": "50", "max2": "120", "tri": "masse", "ordre": "decroissant"})
 b2 = o2["barre"]
 poses = re.findall(r'<span class="bib-pose" data-param="([^"]+)"><button type="button" class="fchip[^"]*" data-valeur="([^"]*)"[^>]*><span class="bib-pt">(.*?)</span>', b2)
@@ -168,8 +198,13 @@ def ecarts_apercu(nom: str) -> list:
     m = re.search(r'<b class="bib-val">(.*?)<small>(.*?)</small></b>', bande, re.S)
     if not m or compact(m.group(1)) != compact(nom) or compact(m.group(2)) != nombre_fr(p["masse"], 1) + "kg/m":
         ec.append(("nom, masse", m.groups() if m else None))
-    if fam["libelle"] not in html.unescape(bande) or fam["norme"] not in html.unescape(bande):
-        ec.append("famille, norme")
+    # sous le nom : la norme et la série — ni le libellé de la famille (le nom la dit), ni la ligne des dimensions (le dessin
+    # coté et la fiche les donnent) : retour du propriétaire, 01/12/2026
+    tete = re.search(r'<span class="bib-pf-f">(.*?)</span>', bande, re.S)
+    if not tete or texte(tete.group(1)) != f'{fam["norme"]} · série {"courante" if p["courant"] else "peu courante"}':
+        ec.append(("norme et série", texte(tete.group(1)) if tete else None))
+    if fam["libelle"] in html.unescape(bande):
+        ec.append("le libellé de la famille (doublon du nom)")
     svg = svg_de(bande, "bib_apr")
     tx = textes_svg(svg)
     for cle, sym in COTES[fam["forme"]]:
@@ -204,8 +239,8 @@ def ecarts_apercu(nom: str) -> list:
         ec.append("I_t, W_t d'un creux")
     if not re.search(r'<button[^>]*data-pourquoi="1"[^>]*aria-label="Agrandir la fiche"', bande) or "disabled" in bande:
         ec.append("« Agrandir la fiche »")
-    if D.legende(p) not in html.unescape(bande):
-        ec.append("la ligne des dimensions")
+    if D.legende(p) in html.unescape(bande) or 'class="bib-pf-d"' in bande:
+        ec.append("la ligne des dimensions (doublon du dessin coté)")
     return ec
 
 
@@ -213,8 +248,8 @@ TEMOINS = ["HEA 100", "IPE 300", "UPE 200", "UPN 200", "UPN 400", "IPN 200", "L 
            "SHS 100x100x5 (froid)", "CHS 168.3x6.3", "HL 1100 A"] + [n for n in FICHIER if n.startswith("IPE 750")]
 pb = {n: e for n in TEMOINS if (e := ecarts_apercu(n))}
 chk(f"l'aperçu de {len(TEMOINS)} profilés (I, IPN, UPE, UPN, L, L inégale, RHS, SHS formé à froid, CHS, HL, les cinq IPE 750) : nom et masse, "
-    "famille et norme, la section cotée de TOUTES ses dimensions (lues dans le fichier), ses axes, ses propriétés principales sur les "
-    "deux axes, « Agrandir la fiche »", not pb, list(pb.items())[:3])
+    "la norme et la série (ni le libellé de la famille, ni la ligne des dimensions : doublons), la section cotée de TOUTES ses "
+    "dimensions (lues dans le fichier), ses axes, ses propriétés principales sur les deux axes, « Agrandir la fiche »", not pb, list(pb.items())[:3])
 h100 = textes_svg(svg_de(ouvrir("HEA 100")["bande"], "bib_apr"))
 chk("HEA 100 (recette) : h = 96, b = 100, t_w = 5, t_f = 8, r = 12 sur le dessin de l'aperçu",
     all(x in h100 for x in ("h=96", "b=100", "tw=5", "tf=8", "r=12")), h100)
@@ -232,6 +267,11 @@ chk("aucun profilé : l'aperçu le dit (« Aucun profilé », la raison), « Agr
 leg = B.consulter("profils", {"familles": "IPE,HEA,HEB", "f1": "Iy", "min1": "8000", "profil": "HEB 300"})
 chk("un filtre posé : l'aperçu nomme le plus léger qui le satisfait et offre de l'ouvrir (data-sel)",
     "plus léger qui satisfait les filtres" in leg["bande"] and re.search(r'<button[^>]*data-sel="[^"]*"[^>]*>Ouvrir ', leg["bande"]) is not None)
+# l'angle des axes principaux d'une cornière s'écrit collé à son signe (« α = 45,0° », pas « 45,0 ° » : relevé sur la
+# capture du téléphone le 01/12/2026)
+angles = {n: re.findall(r"α = (\S+?)(\s?)°", texte(ouvrir(n)["bande"])) for n in ("L 100x100x10", "L 100x65x8")}
+chk("une cornière : l'angle de ses axes principaux, collé à son signe (« α = 45,0° »)",
+    angles["L 100x100x10"] == [("45,0", "")] and all(len(a) == 1 and a[0][1] == "" for a in angles.values()), angles)
 
 # ============================================================================================ 3. la fiche agrandie
 print("\n=== 3 · La fiche agrandie")
@@ -256,14 +296,23 @@ def ecarts_fiche(nom: str, absentes_attendues: set) -> list:
             ec.append(("source", mot))
     if p.get("methode_It") and CW._methode_txt(p["methode_It"]) not in texte(pq):
         ec.append("méthode de I_t")
+    # sous le nom : la norme et la série, comme l'aperçu ; pas de ligne des dimensions sous le dessin (doublon du dessin
+    # coté et du groupe « Dimensions ») — retour du propriétaire, 01/12/2026
+    fam = F.FAMILLES[p["famille"]]
+    sous = re.search(r'<div class="bib-pq-h"><div><b>.*?</b><span>(.*?)</span>', pq, re.S)
+    if not sous or texte(sous.group(1)) != f'{fam["norme"]} · série {"courante" if p["courant"] else "peu courante"}' or fam["libelle"] in html.unescape(pq):
+        ec.append(("sous le nom : la norme et la série, sans le libellé de la famille", texte(sous.group(1)) if sous else None))
+    if D.legende(p) in html.unescape(pq) or "bib-pq-leg" in pq:
+        ec.append("la ligne des dimensions (doublon)")
     return ec
 
 
 ATTENDUES = {"IPE 300": {"Wt", "y_s", "z_s"}, "UPN 200": {"Wt"}, "L 100x100x10": {"Avz", "Avy", "Wt", "Iw", "y_s", "z_s"},
              "CHS 168.3x6.3": {"y_s", "z_s", "cw_tw"}, "RHS 200x100x8": {"y_s", "z_s"}, "HEA 100": {"Wt", "y_s", "z_s"}}
 pbf = {n: e for n, a in ATTENDUES.items() if (e := ecarts_fiche(n, a))}
-chk("la fiche agrandie de six profilés : toutes les propriétés présentes (formule ou définition), les ABSENTES dites avec leur raison "
-    "(W_t d'un I ; A_v, I_w, y_s, z_s d'une cornière ; c_w/t_w d'un tube rond…), la méthode de I_t, les sources", not pbf, list(pbf.items())[:2])
+chk("la fiche agrandie de six profilés : sous le nom la norme et la série (ni « Poutrelles IPE », ni la ligne des dimensions), toutes les "
+    "propriétés présentes (formule ou définition), les ABSENTES dites avec leur raison (W_t d'un I ; A_v, I_w, y_s, z_s d'une cornière ; "
+    "c_w/t_w d'un tube rond…), la méthode de I_t, les sources", not pbf, list(pbf.items())[:2])
 hl = ouvrir("HL 1100 A")["pourquoi"]
 chk("la remarque propre au profilé (le champ « note » du catalogue) est dite dans sa fiche : HL 1100 A, r déduit de la masse publiée",
     FICHIER["HL 1100 A"]["note"] in html.unescape(hl), FICHIER["HL 1100 A"].get("note"))
@@ -295,8 +344,13 @@ def lignes_corps(t: str) -> list:
 
 Lr, rr = BP._lire_profils(ANCIENNE)
 la, lc = lignes_corps(a["tableau"]), lignes_corps(CW.tableau(rr, CW._vue(rr)))
-chk(f"… et son tableau est celui du module « Catalogue des profilés » pour la même recherche ({len(la)} lignes, chaque cellule)",
-    la and la == lc, (la[:1], lc[:1]))
+lc = [(n_, cs[1:]) for n_, cs in lc]          # (la colonne « Famille » du catalogue : masquée dans la bibliothèque, sauf demandée)
+chk(f"… et son tableau est celui du module « Catalogue des profilés » pour la même recherche ({len(la)} lignes, chaque cellule ; la "
+    "colonne « Famille » en moins)", la and la == lc, (la[:1], lc[:1]))
+af = B.consulter("profils", {**ANCIENNE, "colonnes": "famille,h,b,masse,Iy,Wpl_y"})
+Lf, rf = BP._lire_profils({**ANCIENNE, "colonnes": "famille,h,b,masse,Iy,Wpl_y"})
+chk("… et, la colonne « Famille » demandée, celui du catalogue cellule pour cellule, la famille comprise",
+    lignes_corps(af["tableau"]) == lignes_corps(CW.tableau(rf, CW._vue(rf))) and af["params"]["colonnes"] == "famille,h,b,masse,Iy,Wpl_y")
 EMPREINTE_ORDINAIRE = "837d463021ea2259b80b93b8949371eeb59fd6523dd2df6b9dc9909859135f02"   # prise AVANT la refonte (01/12/2026)
 
 

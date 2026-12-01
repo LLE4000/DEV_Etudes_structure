@@ -4,12 +4,14 @@ CATALOGUE DES PROFILÉS sur la largeur, une barre compacte, un aperçu du profil
 
 - La BARRE : la recherche, les séries courantes, les menus « Filtres » (trois filtres numériques, unités dites) et
   « Affichage » (colonnes, nombre de lignes, tri), les filtres et le tri posés en pastilles qu'un clic retire, le nombre
-  de profilés ; puis les familles en pastilles, groupe par groupe. Le tri se règle d'abord par un clic sur un en-tête.
+  de profilés ; puis les familles en pastilles, groupe par groupe (``FAMILLES_DEFAUT`` cochées à l'ouverture). Le tri
+  se règle d'abord par un clic sur un en-tête.
 - Le TABLEAU : la liste, les colonnes visibles, les cellules, le plus léger qui satisfait les filtres, les raisons d'un
-  tableau vide — ceux du module « Catalogue des profilés » (api_web/catalogue.py, qui les tient de
+  tableau vide — ceux du module « Catalogue des profilés » (la colonne « Famille » en moins, sauf si « Affichage » la
+  demande : ``COL_FAMILLE``) (api_web/catalogue.py, qui les tient de
   acier/profiles/consultation.py, extrait mot pour mot de l'écran Streamlit). Une ligne se choisit au clic, au clavier
   (flèches, Entrée : js/biblio.js) ou au doigt.
-- L'APERÇU (la bande) : le profilé EXACT — désignation, masse, famille et norme, sa section dessinée avec ses axes et
+- L'APERÇU (la bande) : le profilé EXACT — désignation, masse, norme et série, sa section dessinée avec ses axes et
   TOUTES ses cotes (api_web/dessin_catalogue.section, ``complet``), A, I, W_el, W_pl et i sur les deux axes (u-v d'une
   cornière, I_t et W_t d'un creux) ; « Agrandir la fiche ». Au PC il est à côté du tableau, à la tablette dessous, au
   téléphone une bande compacte qui reste au bas de l'écran (css/bibliotheque-acier.css).
@@ -49,6 +51,13 @@ GROUPES_COURTS = {"I/H": "I et H", "U": "U", "L": "Cornières", "creux": "Creux"
 AXES_APERCU = (("I", "Iy", "Iz"), ("W_el", "Wel_y", "Wel_z"), ("W_pl", "Wpl_y", "Wpl_z"), ("i", "iy", "iz"))
 K_APERCU = 1.7                         # les cotes de l'aperçu, 1,7 fois celles du dessin ordinaire (lisibles dans un petit cadre)
 TEXTE_AGRANDIR = "Agrandir la fiche"
+# les familles cochées à l'ouverture de la rubrique (retour du propriétaire, 01/12/2026 : les plus employées) — le
+# module « Catalogue des profilés » garde les siennes (CO.reglages_initiaux) ; une adresse qui porte « familles » garde
+# les siennes, et un profilé demandé sans « familles » fait cocher la sienne (``_lire_profils``)
+FAMILLES_DEFAUT = ("IPE", "HEA", "HEB", "UPN")
+# la colonne « Famille » du tableau : masquée par défaut (le nom du profilé dit sa famille), proposée dans « Affichage »
+# · « Colonnes » ; l'adresse la porte dans « colonnes », en tête (« colonnes=famille,h,b »)
+COL_FAMILLE = "famille"
 
 
 def _acier():
@@ -79,17 +88,18 @@ def _lire_profils(params: Optional[Dict]) -> Tuple[Lecture, Dict]:
     b = L.brut
     defaut = CO.reglages_initiaux()
     toutes = CO.toutes_familles()
-    # les familles
+    # les familles (celles de la rubrique par défaut : FAMILLES_DEFAUT)
     v = b.get("familles")
-    if v is None or (isinstance(v, str) and not v.strip()):
-        fams = list(defaut["familles"])
+    implicites = v is None or (isinstance(v, str) and not v.strip())
+    if implicites:
+        fams = CO.familles_ordonnees(FAMILLES_DEFAUT)
     elif v == AUCUNE:
         fams = []
     else:
         xs = _liste_txt(v)
         if xs is None:
             L._dit("familles", "ignoré : liste illisible")
-            xs = list(defaut["familles"])
+            xs = list(FAMILLES_DEFAUT)
         inconnues = [x for x in xs if x not in toutes]
         if inconnues:
             L._dit("familles", f"ignoré en partie : « {', '.join(inconnues)[:40]} » n'est pas une famille du catalogue")
@@ -106,8 +116,9 @@ def _lire_profils(params: Optional[Dict]) -> Tuple[Lecture, Dict]:
     courants = L.case("courants", defaut["courants"])
     tri = L.choix("tri", [""] + CO.cles_colonnes(), defaut["tri"])
     ordre = L.choix("ordre", tuple(k for k, _ in ORDRES), "decroissant" if defaut["decroissant"] else "croissant")
-    # les colonnes
+    # les colonnes : les propriétés du catalogue, et « famille » (la colonne Famille, masquée par défaut)
     v = b.get("colonnes")
+    famille = False
     if v is None or (isinstance(v, str) and not v.strip()):
         cols = list(defaut["colonnes"])
     elif v == AUCUNE:
@@ -117,11 +128,13 @@ def _lire_profils(params: Optional[Dict]) -> Tuple[Lecture, Dict]:
         if xs is None:
             L._dit("colonnes", "ignoré : liste illisible")
             xs = list(defaut["colonnes"])
+        famille = COL_FAMILLE in xs
+        xs = [x for x in xs if x != COL_FAMILLE]
         inconnues = [x for x in xs if x not in CAT.LIBELLE]
         if inconnues:
             L._dit("colonnes", f"ignoré en partie : « {', '.join(inconnues)[:40]} » n'est pas une propriété du catalogue")
         cols = CO.colonnes_ordonnees([x for x in xs if x in CAT.LIBELLE])
-    L.out["colonnes"] = _joint(cols) if cols else AUCUNE
+    L.out["colonnes"] = _cols_txt(cols, famille)
     lignes = L.choix("lignes", CW.LIGNES, CW.LIGNES_DEFAUT)
     # les filtres numériques : f1…f3 (la propriété), min1…, max1… ; « filtres = effacer » les vide tous. Une propriété
     # ne se filtre qu'une fois (le catalogue refuse la seconde) ; les filtres posés passent devant, sans trou.
@@ -156,9 +169,23 @@ def _lire_profils(params: Optional[Dict]) -> Tuple[Lecture, Dict]:
             profil = nom
         else:
             L._dit("profil", f"ignoré : « {nom[:40]} » n'est pas un profilé du catalogue")
+    # un profilé demandé SANS « familles » (« profil=HEM 300 ») : sa famille est cochée, pour qu'il se montre et s'ouvre
+    # même hors des familles par défaut ; une adresse qui porte « familles » garde les siennes
+    if profil is not None and implicites:
+        fam = CAT.par_nom()[profil]["famille"]
+        if fam not in fams:
+            fams = CO.familles_ordonnees(list(fams) + [fam])
+            L.out["familles"] = _joint(fams)
     r = {"familles": fams, "recherche": rech, "filtres": filtres, "courants": courants, "persos": [], "tri": tri,
-         "decroissant": ordre == "decroissant", "colonnes": cols, "fiche": profil, "compare": [], "lignes": lignes}
+         "decroissant": ordre == "decroissant", "colonnes": cols, "fiche": profil, "compare": [], "lignes": lignes,
+         "col_famille": famille}
     return L, r
+
+
+def _cols_txt(cols: Sequence[str], famille: bool) -> str:
+    """Les colonnes telles que l'adresse les porte : « famille » en tête si elle est montrée, puis les propriétés dans
+    l'ordre du catalogue ; « aucune » si rien."""
+    return _joint(([COL_FAMILLE] if famille else []) + list(CO.colonnes_ordonnees(cols))) or AUCUNE
 
 
 # ================================================================================================ la barre
@@ -210,13 +237,15 @@ def _menu(garde: str, icone: str, titre: str, corps: str, compte: str = "") -> s
             f'{C.icon("chevron-down")}</summary><div class="bib-plus-c">{corps}</div></details>')
 
 
-def _colonnes(cols: Sequence[str]) -> str:
-    """« Colonnes » (dans « Affichage ») : les propriétés en pastilles groupe par groupe (celles du catalogue), chacune
-    avec la liste qu'un clic donne, son unité en petit et sa définition au survol."""
+def _colonnes(cols: Sequence[str], famille: bool) -> str:
+    """« Colonnes » (dans « Affichage ») : la colonne « Famille » (masquée par défaut : le nom du profilé dit sa
+    famille), puis les propriétés en pastilles groupe par groupe (celles du catalogue), chacune avec la liste qu'un clic
+    donne, son unité en petit et sa définition au survol."""
     sel = set(cols)
-    corps = ""
+    corps = (f'<div class="bib-plus-g"><span class="bib-grp-t">Désignation</span><div class="bib-plus-p">'
+             f'{_puce("Famille", _cols_txt(cols, not famille), famille, "La famille de chaque profilé (son nom la dit déjà)")}</div></div>')
     for g in CAT.GROUPES_COLONNES:
-        bt = "".join(_puce(CW.symbole(c), _joint(CO.colonnes_ordonnees(sel ^ {c})) or AUCUNE, c in sel,
+        bt = "".join(_puce(CW.symbole(c), _cols_txt(sel ^ {c}, famille), c in sel,
                            CO.entete(c) + (" — " + CAT.AIDE_COLONNES[c] if c in CAT.AIDE_COLONNES else ""), C.esc(CAT.UNITE.get(c, "")))
                      for c in CAT.colonnes_du_groupe(g))
         corps += f'<div class="bib-plus-g"><span class="bib-grp-t">{C.esc(g)}</span><div class="bib-plus-p">{bt}</div></div>'
@@ -288,7 +317,7 @@ def _affichage(r: Dict, n: int, montres: int) -> str:
            + (_acier()._bloc("Ordre", BB._segments("ordre", "decroissant" if r["decroissant"] else "croissant", ORDRES)) if r["tri"] else ""))
     lignes = _acier()._bloc(f"Lignes · {montres} sur {n}", BB._segments("lignes", r["lignes"], [(x, str(x) if x else "Toutes") for x in CW.LIGNES]),
                             "le profilé ouvert reste toujours montré")
-    return f'<div class="bib-aff-l">{lignes}{tri}</div>{_colonnes(r["colonnes"])}'
+    return f'<div class="bib-aff-l">{lignes}{tri}</div>{_colonnes(r["colonnes"], r["col_famille"])}'
 
 
 def _barre_profils(r: Dict, n: int, montres: int) -> str:
@@ -305,11 +334,11 @@ def _barre_profils(r: Dict, n: int, montres: int) -> str:
 
 
 # ================================================================================================ le tableau
-def _entetes(cols: Sequence[str], tri: str, desc: bool) -> str:
+def _entetes(cols: Sequence[str], tri: str, desc: bool, famille: bool) -> str:
     """Les en-têtes : un clic trie par la colonne (un second clic renverse l'ordre) ; « Profilé » revient à l'ordre du
-    catalogue. La définition au survol (celle du catalogue)."""
+    catalogue. La définition au survol (celle du catalogue). « Famille » seulement si elle est demandée."""
     th = (f'<th class="nm"{BB._sel({"tri": ""})} title="Profilé — un clic : l\'ordre du catalogue">Profilé</th>'
-          f'<th class="fa">Famille</th>')
+          + ('<th class="fa">Famille</th>' if famille else ""))
     for c in cols:
         on = c == tri
         fl = f'<i>{"↓" if desc else "↑"}</i>' if on else ""
@@ -321,12 +350,13 @@ def _entetes(cols: Sequence[str], tri: str, desc: bool) -> str:
     return f"<thead><tr>{th}</tr></thead>"
 
 
-def _ligne(p: Dict, ligne: Dict, cols: Sequence[str], tri: str, ouvert: Optional[str], leger: Optional[str]) -> str:
+def _ligne(p: Dict, ligne: Dict, cols: Sequence[str], tri: str, ouvert: Optional[str], leger: Optional[str], famille: bool) -> str:
     on = p["nom"] == ouvert
     mk = '<i class="mk" title="le plus léger qui satisfait les filtres">★</i>' if p["nom"] == leger else ""
+    fa = f'<td class="fa">{C.esc(p["famille"])}</td>' if famille else ""
     tds = "".join(f'<td{" class=" + chr(34) + "tri" + chr(34) if c == tri else ""}>{CW._valeur(ligne[CO.entete(c)], c)}</td>' for c in cols)
     return (f'<tr{" class=" + chr(34) + "on" + chr(34) if on else ""}{BB._sel({"profil": p["nom"]})}>'
-            f'<th class="nm{" cur" if on else ""}">{C.esc(p["nom"])}{mk}</th><td class="fa">{C.esc(p["famille"])}</td>{tds}</tr>')
+            f'<th class="nm{" cur" if on else ""}">{C.esc(p["nom"])}{mk}</th>{fa}{tds}</tr>')
 
 
 def _ailleurs(r: Dict) -> List[Dict]:
@@ -356,12 +386,13 @@ def _tableau_profils(r: Dict, v: Dict) -> Tuple[str, int]:
     i_o = v["noms"].index(ouvert) if ouvert in v["noms"] else -1
     leger = CW._plus_leger(lst)["nom"] if CW._bornes_actives(r) else None
     lignes = CO.lignes_tableau(lst, cols)
-    corps = "".join(_ligne(lst[i], lignes[i], cols, r["tri"], ouvert, leger) for i in range(montres))
+    fa = r["col_famille"]
+    corps = "".join(_ligne(lst[i], lignes[i], cols, r["tri"], ouvert, leger, fa) for i in range(montres))
     if i_o >= montres:
         saut = i_o - montres
-        corps += (f'<tr class="saut"><td colspan="{len(cols) + 2}">… {saut} ligne{"s" if saut > 1 else ""} …</td></tr>'
-                  + _ligne(lst[i_o], lignes[i_o], cols, r["tri"], ouvert, leger))
-    return f'<table class="bib-tab bib-profils">{_entetes(cols, r["tri"], r["decroissant"])}<tbody>{corps}</tbody></table>', montres
+        corps += (f'<tr class="saut"><td colspan="{len(cols) + 1 + int(fa)}">… {saut} ligne{"s" if saut > 1 else ""} …</td></tr>'
+                  + _ligne(lst[i_o], lignes[i_o], cols, r["tri"], ouvert, leger, fa))
+    return f'<table class="bib-tab bib-profils">{_entetes(cols, r["tri"], r["decroissant"], fa)}<tbody>{corps}</tbody></table>', montres
 
 
 # ================================================================================================ l'aperçu (la bande)
@@ -383,7 +414,7 @@ def _axes(p: Dict) -> str:
     forme = F.FAMILLES[p["famille"]]["forme"]
     if forme == "L":
         plus = (f'<div class="bib-pf-l">Axes principaux : I<sub>u</sub> = {C.esc(_val(p, "Iu"))}{NBSP}cm⁴ · '
-                f'I<sub>v</sub> = {C.esc(_val(p, "Iv"))}{NBSP}cm⁴ · α = {C.esc(_val(p, "alpha_deg"))}{NBSP}°</div>')
+                f'I<sub>v</sub> = {C.esc(_val(p, "Iv"))}{NBSP}cm⁴ · α = {C.esc(_val(p, "alpha_deg"))}°</div>')
     elif F.FAMILLES[p["famille"]]["groupe"] == "creux":
         plus = (f'<div class="bib-pf-l">Torsion : I<sub>t</sub> = {C.esc(_val(p, "It"))}{NBSP}cm⁴ · '
                 f'W<sub>t</sub> = {C.esc(_val(p, "Wt"))}{NBSP}cm³</div>')
@@ -392,10 +423,11 @@ def _axes(p: Dict) -> str:
             f'<table class="bib-pf-t"><thead>{tete}</thead><tbody>{lignes}</tbody></table>{plus}')
 
 
-def _famille_txt(p: Dict) -> str:
-    fam = F.FAMILLES[p["famille"]]
+def _norme_txt(p: Dict) -> str:
+    """Sous le nom du profilé (l'aperçu, la fiche) : la norme de ses dimensions et sa série — PAS le libellé de sa
+    famille, que son nom dit déjà (retour du propriétaire, 01/12/2026)."""
     serie = "série courante" if p.get("courant") else "série peu courante"
-    return f'{C.esc(fam["libelle"])} · {C.esc(fam["norme"])} · {serie}'
+    return f'{C.esc(F.FAMILLES[p["famille"]]["norme"])} · {serie}'
 
 
 def _bouton_agrandir(actif: bool = True) -> str:
@@ -405,9 +437,11 @@ def _bouton_agrandir(actif: bool = True) -> str:
 
 
 def _apercu(p: Dict, r: Dict, lst: Sequence[Dict]) -> str:
-    """L'aperçu du profilé choisi : son nom et sa masse, sa famille et sa norme, ses dimensions ; sa section dessinée
-    avec ses axes et toutes ses cotes ; ses propriétés principales ; « Agrandir la fiche » ; le plus léger qui satisfait
-    les filtres quand une borne est posée (on CHOISIT parmi les masses de la liste)."""
+    """L'aperçu du profilé choisi : son nom et sa masse, la norme de ses dimensions et sa série (ni le libellé de la
+    famille, que le nom dit, ni la ligne des dimensions, que le dessin coté et la fiche donnent : retour du propriétaire,
+    01/12/2026) ; sa section dessinée avec ses axes et toutes ses cotes ; ses propriétés principales ; « Agrandir la
+    fiche » ; le plus léger qui satisfait les filtres quand une borne est posée (on CHOISIT parmi les masses de la
+    liste)."""
     vig = f'<span class="bib-vig" aria-hidden="true">{CW._dessin(lambda: D.vignette("bib_vig", p), "")}</span>'
     leger_html = ""
     if CW._bornes_actives(r):
@@ -421,7 +455,7 @@ def _apercu(p: Dict, r: Dict, lst: Sequence[Dict]) -> str:
     dessin = CW._dessin(lambda: D.section("bib_apr", p, complet=True, k=K_APERCU), "")
     return (f'<div class="bib-pf" data-forme="{C.esc(F.FAMILLES[p["famille"]]["forme"])}">'
             f'<div class="bib-pf-h">{vig}<div class="bib-pf-n"><b class="bib-val">{C.esc(p["nom"])}<small>{CW._masse(p["masse"])}{NBSP}kg/m</small></b>'
-            f'<span class="bib-pf-f">{_famille_txt(p)}</span><span class="bib-pf-d">{C.esc(D.legende(p))}</span></div>{_bouton_agrandir()}</div>'
+            f'<span class="bib-pf-f">{_norme_txt(p)}</span></div>{_bouton_agrandir()}</div>'
             f'<div class="bib-pf-des" role="img" aria-label="Section {C.esc(p["nom"])} cotée">{dessin}</div>'
             f'<div class="bib-pf-p">{_axes(p)}</div>{leger_html}</div>')
 
@@ -483,8 +517,9 @@ def _sources_profils(p: Optional[Dict], complet: bool = False) -> List[str]:
 
 
 def _fiche_profil(p: Dict, r: Dict) -> str:
-    """La fiche AGRANDIE (le volet) : à gauche la section en grand avec toutes ses cotes, la ligne des dimensions et
-    l'aperçu des propriétés principales ; à droite TOUTES ses propriétés groupe par groupe (``CO.fiche``, la fiche de
+    """La fiche AGRANDIE (le volet) : sous son nom, la norme et la série (comme l'aperçu) ; à gauche la section en grand
+    avec toutes ses cotes (pas de ligne des dimensions : le dessin et le groupe « Dimensions » les donnent) et l'aperçu
+    des propriétés principales ; à droite TOUTES ses propriétés groupe par groupe (``CO.fiche``, la fiche de
     l'écran), chacune avec la formule qui la donne (``CW.formules``, les valeurs du profilé substituées) ou sa définition,
     et, dans son groupe, chaque propriété ABSENTE avec sa raison (``absentes``) ; la méthode de I_t, la remarque propre au
     profilé (``note`` du catalogue), les sources."""
@@ -518,9 +553,9 @@ def _fiche_profil(p: Dict, r: Dict) -> str:
         notes += f'<div class="bib-av bib-pf-note">{C.icon("info")}<span>{C.esc(p["nom"])} : {C.symb_math(p["note"])}.</span></div>'
     sources = _sources_profils(p, complet=True)
     dessin = CW._dessin(lambda: D.section("bib_sec", p, complet=True), "")
-    return (_acier()._tete_fiche(f'{C.esc(p["nom"])} · {CW._masse(p["masse"])}{NBSP}kg/m', _famille_txt(p))
+    return (_acier()._tete_fiche(f'{C.esc(p["nom"])} · {CW._masse(p["masse"])}{NBSP}kg/m', _norme_txt(p))
             + f'<div class="bib-pq-b bib-pfx"><div class="bib-pfx-g"><div class="bib-pq-des">{dessin}</div>'
-            f'<div class="bib-pq-leg">{C.esc(D.legende(p))}</div><div class="bib-pf-p">{_axes(p)}</div>{notes}</div>'
+            f'<div class="bib-pf-p">{_axes(p)}</div>{notes}</div>'
             f'<div class="bib-pfx-d"><table class="bib-pq-t bib-fiche"><tbody>{lignes}</tbody></table>'
             f'<div class="bib-pq-s">{BB._sources(*sources)}</div></div></div>')
 
