@@ -67,6 +67,10 @@
 .bib-tab thead th.nm .u { text-transform: none; letter-spacing: 0; }
 .bib-tab tbody tr:nth-child(even) td, .bib-tab tbody tr:nth-child(even) th.nm { background: color-mix(in srgb, var(--panel-2) 55%, var(--panel)); }
 .bib-tab td[data-sel] { cursor: pointer; }
+/* le clavier (js/biblio.js) : un arrêt de tabulation par tableau, les flèches de case en case — la case atteinte se voit */
+.bib-tab [data-sel]:focus { outline: none; }
+.bib-tab [data-sel]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.bib-tab tr[data-sel]:focus-visible > * { background: var(--bg-sunken); }
 .bib-tab tbody tr:hover td { background: var(--bg-sunken); }
 /* la colonne du paramètre, la ligne du paramètre, la case allumée */
 .bib-tab thead th.on { color: var(--accent-hover); box-shadow: inset 0 -2px 0 var(--accent); }

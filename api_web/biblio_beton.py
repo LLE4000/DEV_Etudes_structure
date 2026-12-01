@@ -139,8 +139,11 @@ def _td(texte: str, sel: Optional[Dict] = None, cls: str = "", titre: str = "") 
     return f'<td{(" class=" + chr(34) + cls + chr(34)) if cls else ""}{_sel(sel) if sel else ""}{t}>{texte}</td>'
 
 
-def _tableau(thead: str, tbody: str, cls: str = "") -> str:
-    return f'<table class="bib-tab{(" " + cls) if cls else ""}"><thead>{thead}</thead><tbody>{tbody}</tbody></table>'
+def _tableau(thead: str, tbody: str, cls: str = "", axes: str = "") -> str:
+    """Un tableau de la bibliothèque. ``axes`` (« lc », « l », « c ») : ce que représente sa sélection — la case allumée
+    (td.cur) suffit, js/biblio.js surligne alors sa ligne et sa colonne (rowspan et colspan compris)."""
+    a = f' data-axes="{axes}"' if axes else ""
+    return f'<table class="bib-tab{(" " + cls) if cls else ""}"{a}><thead>{thead}</thead><tbody>{tbody}</tbody></table>'
 
 
 _MATH = re.compile(r"<sub>|[α-ω]")
@@ -565,7 +568,7 @@ def _r_ancrages(params: Dict, hote: str) -> Dict:
                             f"{C.fr(t['cellules'][d][c]['mm'], 0)} mm calculés ({C.fr(t['cellules'][d][c]['k'], 1)} Ø)") for c in t["classes"])
         gros = ' <small title="gros diamètre (§8.8) : recouvrement sous conditions, tableau approximatif au-delà de Ø 32">gros Ø</small>' if d > AN.PHI_GRANDE else ""
         corps += f'<tr{on}><th class="nm">{d}{gros}</th>{cases}</tr>'
-    tableau = _tableau(th, corps, "bib-anc")
+    tableau = _tableau(th, corps, "bib-anc", axes="lc")
     val = res[grandeur]["valeur"]
     case_mm = t["cellules"][phi][classe]["cm"]
     sym, nom = ("l_bd", "longueur d'ancrage de calcul") if grandeur == "lbd" else ("l_0", "longueur de recouvrement de calcul")

@@ -69,10 +69,19 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     const garde = actif && actif.dataset && actif.dataset.param && actif.closest("#bib-barre, #bib-tableau") && racine.contains(actif)
       ? { param: actif.dataset.param, zone: actif.closest("#bib-barre") ? "#bib-barre" : "#bib-tableau",
         valeur: actif.value !== actif.defaultValue ? actif.value : null, debut: actif.selectionStart, fin: actif.selectionEnd } : null;
+    // une case choisie au CLAVIER garde le focus (sur la case qui porte les mêmes paramètres, sinon la sélection)
+    const caseFocus = actif && actif.matches && actif.matches(`#bib-tableau ${NAVIGABLES}`) && racine.contains(actif) ? actif.dataset.sel : null;
     $("#bib-barre").innerHTML = r.barre;
     for (const g of ouverts) { const d = racine.querySelector(`#bib-barre details[data-garde="${CSS.escape(g)}"]`); if (d) d.open = true; }
     cadre.innerHTML = r.tableau;
     if (defile) [cadre.scrollTop, cadre.scrollLeft] = defile;
+    surligner(cadre);
+    rendreNavigable(cadre);
+    if (caseFocus !== null) {
+      const items = [...cadre.querySelectorAll(NAVIGABLES)];
+      const cible = items.find((el) => el.dataset.sel === caseFocus) || items.find((el) => el.getAttribute("tabindex") === "0");
+      if (cible) cible.focus({ preventScroll: true });
+    }
     $("#bib-bande").innerHTML = r.bande;
     $("#bib-sources").innerHTML = r.sources;
     $("#bib-pq-corps").innerHTML = r.pourquoi;
@@ -90,6 +99,84 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     // la case allumée se voit (le tableau défile dans son cadre au téléphone)
     const cur = $("#bib-tableau .cur");
     if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  // ------------------------------------------------------------------ la sélection dans un tableau
+  // Un tableau à double entrée (data-axes="lc" sur la <table>, posé par le moteur) montre sa sélection sur ses DEUX axes :
+  // la ligne (tr.on), la colonne (th.on dans l'en-tête, td.col dans le corps) et leur intersection (td.cur). Le moteur
+  // n'allume que la case ; la colonne se retrouve ici, rowspan et colspan compris, avec les classes de la feuille
+  // partagée (css/bibliotheque.css). « l » seul : la ligne ; « c » seul : la colonne.
+  function positions(table) {
+    const occ = [], pos = new Map();
+    [...table.rows].forEach((tr, i) => {
+      occ[i] = occ[i] || [];
+      let c = 0;
+      for (const cell of tr.cells) {
+        while (occ[i][c]) c++;
+        const rs = Math.max(1, cell.rowSpan || 1), cs = Math.max(1, cell.colSpan || 1);
+        for (let a = 0; a < rs; a++) { occ[i + a] = occ[i + a] || []; for (let b = 0; b < cs; b++) occ[i + a][c + b] = cell; }
+        pos.set(cell, { r: i, c, cs });
+        c += cs;
+      }
+    });
+    return pos;
+  }
+  function surligner(cadre) {
+    for (const table of cadre.querySelectorAll("table[data-axes]")) {
+      const cur = table.querySelector("tbody .cur");
+      if (!cur) continue;
+      const axes = table.dataset.axes;
+      cur.setAttribute("aria-current", "true");
+      if (axes.includes("l")) cur.closest("tr")?.classList.add("on");
+      if (!axes.includes("c")) continue;
+      const pos = positions(table), p = pos.get(cur);
+      if (!p) continue;
+      for (const [cell, q] of pos) {
+        if (cell === cur || q.c > p.c || q.c + q.cs <= p.c) continue;
+        if (cell.closest("thead")) { if (cell.colSpan <= 1) cell.classList.add("on"); }
+        else if (cell.tagName === "TD") cell.classList.add("col");
+      }
+    }
+  }
+  // Le CLAVIER : un tableau de la bibliothèque est UN arrêt de tabulation (la sélection, sinon sa première case), et les
+  // flèches vont d'une case qui se clique à la voisine (les lignes d'une liste, comme les profilés, de ligne en ligne) ;
+  // Entrée ou Espace la choisit, comme un clic.
+  const NAVIGABLES = "table.bib-tab [data-sel]";
+  function rendreNavigable(cadre) {
+    for (const table of cadre.querySelectorAll("table.bib-tab")) {
+      const items = [...table.querySelectorAll("[data-sel]")].filter((el) => el.closest("table") === table);
+      if (!items.length) continue;
+      const depart = items.find((el) => el.matches(".cur, tr.on")) || items.find((el) => el.closest("tbody")) || items[0];
+      for (const el of items) el.setAttribute("tabindex", el === depart ? "0" : "-1");
+    }
+  }
+  function voisin(el, touche) {
+    const table = el.closest("table");
+    const items = [...table.querySelectorAll("[data-sel]")].filter((x) => x.closest("table") === table);
+    if (el.tagName === "TR") {
+      const lignes = items.filter((x) => x.tagName === "TR");
+      const i = lignes.indexOf(el);
+      if (touche === "ArrowDown") return lignes[i + 1] || null;
+      if (touche === "ArrowUp") return lignes[i - 1] || null;
+      if (touche === "Home") return lignes[0];
+      if (touche === "End") return lignes[lignes.length - 1];
+      return null;
+    }
+    const cases = items.filter((x) => x.tagName !== "TR");
+    const pos = positions(table), p = pos.get(el);
+    if (!p) return null;
+    const memeLigne = cases.filter((x) => pos.get(x)?.r === p.r).sort((a, b) => pos.get(a).c - pos.get(b).c);
+    const j = memeLigne.indexOf(el);
+    if (touche === "ArrowRight") return memeLigne[j + 1] || null;
+    if (touche === "ArrowLeft") return memeLigne[j - 1] || null;
+    if (touche === "Home") return memeLigne[0];
+    if (touche === "End") return memeLigne[memeLigne.length - 1];
+    if (touche !== "ArrowDown" && touche !== "ArrowUp") return null;
+    // la case de la même colonne dans la ligne suivante (ou précédente) qui en a une
+    const sens = touche === "ArrowDown" ? 1 : -1;
+    const candidates = cases.filter((x) => { const q = pos.get(x); return q && (q.r - p.r) * sens > 0 && q.c <= p.c && p.c < q.c + q.cs; });
+    candidates.sort((a, b) => (pos.get(a).r - pos.get(b).r) * sens);
+    return candidates[0] || null;
   }
 
   function regler(cle, valeur) {
@@ -210,6 +297,18 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
   }, { signal });
   racine.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && ev.target.matches(".bib-barre input[data-param], #bib-tableau input[data-param]")) { ev.target.blur(); return; }
+    // les flèches d'une case du tableau à la voisine (le focus seul ; Entrée ou Espace choisit)
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(ev.key) && ev.target.matches(`#bib-tableau ${NAVIGABLES}`)) {
+      const v = voisin(ev.target, ev.key);
+      if (v) {
+        ev.preventDefault();
+        ev.target.setAttribute("tabindex", "-1");
+        v.setAttribute("tabindex", "0");
+        v.focus();
+        v.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+      return;
+    }
     // une ligne ou un bouton du cadre qui se clique se valide aussi au clavier
     if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches("#bib-tableau [data-sel][tabindex]")) {
       ev.preventDefault();
