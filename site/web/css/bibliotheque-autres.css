@@ -415,6 +415,10 @@
 /* ---------------------------------------------------------------- téléphone : le cadre ne défile plus seul, c'est la page */
 @media (max-width: 700px) {
   .bib-tableau:has(> .rdm) { flex: none; max-height: none; overflow: visible; }
+  /* … et la bibliothèque prend la hauteur de son contenu : avec la base nulle de css/bibliotheque.css (flex: 1 1 0), elle
+     gardait la hauteur de l'écran, le contenu en débordait, et la barre du bas (collante, dans .main) remontait avec le
+     bord de .main — au milieu de l'écran, sur le panneau d'une pièce, après 391 px de défilement (mesuré le 01/12/2026) */
+  body[data-page="bibliotheque"][data-bibliotheque="autres"] .bib { flex: 1 0 auto; }
   .rdm-c .field { height: 36px; }
   .rdm-c .field input { width: 58px; font-size: 16px; }             /* 16 px : iOS n'agrandit pas la page à la saisie */
   .rdm-ch > .btn, .rdm-plus .btn { min-height: 36px; }

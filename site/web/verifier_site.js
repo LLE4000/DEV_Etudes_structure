@@ -7812,6 +7812,20 @@ const principal = async () => {
       verif(`bibliothèque autres ${nomF} · ${r} · Formulaire : le domaine (ou le repère), les conventions et la légende sont REPLIÉS sous les formules — fermés au départ, ouverts d'un ${doigt ? 'toucher' : 'clic'} (${r1.h} px), refermés`,
         r0.bouton && !r0.ouvert && r0.aria === 'false' && r0.apres && r0.avantEx && r0.haut >= (doigt ? 40 : 30) && r1.ouvert && r1.aria === 'true' && r1.h > 60
         && !r2.ouvert && r2.aria === 'false', JSON.stringify({ r0, r1, r2 }));
+      if (nomF === 'tel') {
+        // la barre du bas reste EN BAS quand la PAGE défile (01/12/2026 : la bibliothèque gardait la hauteur de l'écran,
+        // son contenu débordait, et la barre — collante dans .main — remontait avec le bord de .main, au milieu de l'écran)
+        const nav = await pg.evaluate(async () => {
+          window.scrollTo({ top: 600, behavior: 'instant' });
+          await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+          const rn = document.querySelector('.mnav').getBoundingClientRect();
+          const out = { scrollY: Math.round(scrollY), haut: Math.round(rn.top), bas: Math.round(rn.bottom), ecran: innerHeight };
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          return out;
+        });
+        verif(`bibliothèque autres tel · ${r} · Formulaire : la page défilée de ${nav.scrollY} px, la barre du bas reste au bas de l'écran (${nav.haut}–${nav.bas} px pour ${nav.ecran})`,
+          nav.scrollY >= 300 && Math.abs(nav.bas - nav.ecran) <= 1, JSON.stringify(nav));
+      }
       return f;
     };
     const TITRES_FICHE = { poutres: /^Deux appuis · charge ponctuelle$/, plaques: /quatre bords simplement appuyés/, sections: /^Formules de section$/ };
@@ -7985,11 +7999,16 @@ const principal = async () => {
         // du haut — sans le défilement de data-voir, au téléphone, il commençait à 597 px et finissait sous la barre (mesuré)
         return { sel: new URLSearchParams(location.search).get('sel'), element: on ? on.dataset.element : null, ouverts: document.querySelectorAll('#bib-tableau .rdm-el-f').length,
           panneau: vis(on && on.querySelector('.rdm-el-f')), titre: on ? (on.querySelector('.rdm-el-h') || {}).textContent : '', haut: r ? Math.round(r.top) : null,
-          bas: r ? Math.round(r.bottom) : null, dansEcran: !!r && r.top >= 0 && (r.bottom <= haut - 80 || r.top <= 140) };
+          bas: r ? Math.round(r.bottom) : null, dansEcran: !!r && r.top >= 0 && (r.bottom <= haut - 80 || r.top <= 140),
+          // la barre du bas (téléphone) : là où l'œil la voit — elle passait SUR le panneau, à 453 px (01/12/2026)
+          nav: vis(document.querySelector('.mnav')) ? [Math.round(document.querySelector('.mnav').getBoundingClientRect().top), Math.round(document.querySelector('.mnav').getBoundingClientRect().bottom)] : null,
+          defile: Math.round(scrollY) };
       }, h);
       verif(`bibliothèque autres ${nomF} · sections : ${doigt ? 'toucher' : 'cliquer'} la pièce 2 sur le dessin la choisit ; seul SON panneau est déplié (« ${(choisi.titre || '').trim()} ») et il est à l'écran`,
         choisi.sel === '2' && choisi.element === '2' && choisi.ouverts === 1 && choisi.panneau && /Modifier l'élément choisi · n° 2/.test(choisi.titre || '') && choisi.dansEcran,
         JSON.stringify(choisi));
+      if (choisi.nav) verif(`bibliothèque autres ${nomF} · sections : la page descendue de ${choisi.defile} px vers le panneau, la barre du bas reste au bas de l'écran (${choisi.nav.join('–')} px pour ${h}) et ne le couvre pas`,
+        Math.abs(choisi.nav[1] - h) <= 1, JSON.stringify(choisi.nav));
       await g.screenshot({ path: path.join(OUT, `site_bib_autres_sections_piece_${nomF}.png`) });
       if (nomF === 'pc') {
         await g.goto(`${BASE}/bibliotheque-autres?rubrique=sections&vue=calculer`);
