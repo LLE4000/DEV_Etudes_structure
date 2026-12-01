@@ -7643,6 +7643,10 @@ const principal = async () => {
   // glisse ne fait pas défiler la page ; la bande dit une valeur. Filtre « bibliotheque » ou, seul, « bibliotheque_autres ».
   // Puis les GESTES (PC) : glisser un élément de la
   // section, une charge de la poutre, cliquer un bord de la plaque, un cas REFUSÉ sans valeur, la feuille à l'impression.
+  // Depuis le 01/12/2026 (les deux vues, BIBLIOTHEQUE_AUTRES.md § 9), aux QUATRE formats : le Formulaire au départ (Poutres,
+  // Plaques), chaque fiche mesurée comme un outil, une fiche par son lien direct, « Ouvrir ce cas dans le calculateur », la
+  // saisie gardée d'une vue à l'autre, une ancienne adresse qui ouvre Calculer, l'impression d'une fiche sans saisie, la
+  // sélection d'une pièce de section sur le dessin (son panneau seul, à l'écran).
   if (!FILTRE || ['bibliotheque', 'bibliotheque_autres'].includes(FILTRE)) {
     const OUTILS = [['poutres', /kN·m/], ['plaques', /mm/], ['sections', /cm⁴/]];
     const attendreAutres = async (pg) => {
@@ -7703,6 +7707,114 @@ const principal = async () => {
         valeur: (document.querySelector('.bib-val') || {}).textContent || '', titre: document.getElementById('bib-titre').textContent,
         menu: [...document.querySelectorAll('.bib-m')].filter(vis).length, allume: (document.querySelector('.bib-m.on') || {}).dataset?.rubrique };
     }, large);
+    // ---- les DEUX VUES (01/12/2026, docs/site/BIBLIOTHEQUE_AUTRES.md § 9) : « Formulaire » (les fiches) et « Calculer ».
+    // Poutres et Plaques s'ouvrent sur le Formulaire (« Formulaire comme accès initial ») ; Sections sur son constructeur.
+    // Une FICHE se mesure comme un outil — ce que l'œil voit : son titre, son schéma (textes de 10 px au moins), rien qui
+    // dépasse de l'écran ni de sa colonne (le choix, la fiche), des cibles de 40 px au doigt — et, au téléphone, la fiche
+    // COMMENCE dans le premier écran (les étapes du choix sont des rangées qui défilent en largeur).
+    const cliquerVue = async (pg, v) => { await pg.locator(`.bib-barre .rdm-vues button[data-valeur="${v}"]`).click(); await calmeAutres(pg); };
+    const mesureFiche = (pg, large) => pg.evaluate((large) => {
+      const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+      const fiche = document.querySelector('#bib-tableau .fo-fiche');
+      const h2 = fiche ? fiche.querySelector('h2') : null;
+      const hors = [];
+      for (const e of document.querySelectorAll('#bib-corps *')) {
+        if (!vis(e)) continue;
+        const r = e.getBoundingClientRect();
+        if (!r.width || r.right <= large + 1) continue;
+        let q = e.parentElement, excuse = false;
+        while (q && q !== document.body) {
+          if (/auto|scroll|hidden/.test(getComputedStyle(q).overflowX) && q.getBoundingClientRect().right <= large + 1) { excuse = true; break; }
+          q = q.parentElement;
+        }
+        if (!excuse) hors.push(`${e.tagName.toLowerCase()}.${String(e.getAttribute('class') || '').slice(0, 24)} → ${Math.round(r.right)}`);
+      }
+      const colonne = [];
+      for (const col of document.querySelectorAll('#bib-tableau .rdm-fo > .fo-choix, #bib-tableau .rdm-fo > .fo-fiche')) {
+        const rc = col.getBoundingClientRect();
+        for (const e of col.querySelectorAll('*')) {
+          if (!vis(e)) continue;
+          const r = e.getBoundingClientRect();
+          if (!r.width || r.right <= rc.right + 1) continue;
+          let q = e.parentElement, excuse = false;
+          while (q && q !== col) { if (/auto|scroll/.test(getComputedStyle(q).overflowX)) { excuse = true; break; } q = q.parentElement; }
+          if (!excuse) colonne.push(`${col.className.split(' ')[0]} › ${e.tagName.toLowerCase()}.${String(e.getAttribute('class') || '').slice(0, 18)} +${Math.round(r.right - rc.right)}`);
+        }
+      }
+      const svg = fiche ? fiche.querySelector('.rdm-svg') : null;
+      const rs = svg ? svg.getBoundingClientRect() : { width: 0, height: 0 };
+      const k = svg ? rs.width / svg.viewBox.baseVal.width : 0;
+      const textes = svg ? [...svg.querySelectorAll('text')].filter(vis).map((t) => [t.textContent.trim().slice(0, 16), +(parseFloat(getComputedStyle(t).fontSize) * k).toFixed(1)]) : [];
+      const cibles = [...document.querySelectorAll('#bib-tableau button, #bib-tableau .field')].filter(vis)
+        .map((e) => [(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 14), Math.round(e.getBoundingClientRect().height)]);
+      const cadre = document.getElementById('bib-tableau');
+      // la PREMIÈRE FORMULE de la fiche (une ligne de formule ou un tableau de coefficients), là où l'œil la voit : dans le
+      // cadre ET dans l'écran (sa première ligne entière), et c'est bien elle qu'on voit à cet endroit (rien par-dessus)
+      const prem = fiche ? fiche.querySelector('.fo-f, .fo-tab') : null;
+      let premiere = null;
+      if (prem && vis(prem)) {
+        const rp = prem.getBoundingClientRect(), rc = cadre.getBoundingClientRect();
+        const ici = document.elementFromPoint(rp.left + Math.min(24, rp.width / 2), rp.top + Math.min(14, rp.height / 2));
+        premiere = { haut: Math.round(rp.top), bas: Math.round(rp.top + Math.min(rp.height, 48)), cadre: [Math.round(rc.top), Math.round(rc.bottom)], ecran: innerHeight,
+          dessus: !!ici && prem.contains(ici), texte: prem.textContent.replace(/\s+/g, ' ').trim().slice(0, 36) };
+      }
+      // une étape de DEUX choix (Chargement, Variante) : l'écart vertical entre ses deux choix — 0 s'ils sont côte à côte
+      const paires = [...document.querySelectorAll('#bib-tableau .fo-etape')]
+        .map((e) => [...e.querySelectorAll('.fo-o')].filter(vis).map((o) => Math.round(o.getBoundingClientRect().top)))
+        .filter((t) => t.length === 2).map((t) => Math.abs(t[0] - t[1]));
+      return { titre: h2 ? h2.textContent.trim() : '', titreVu: vis(h2), titreY: h2 ? Math.round(h2.getBoundingClientRect().top) : null, paires, premiere,
+        onglet: (document.querySelector('.bib-barre .rdm-vues button.on') || {}).dataset?.valeur || '', etapes: document.querySelectorAll('#bib-tableau .fo-etape').length,
+        choix: [...document.querySelectorAll('#bib-tableau .fo-o')].filter(vis).length, formules: [...document.querySelectorAll('#bib-tableau .fo-f')].filter(vis).length,
+        page: document.documentElement.scrollWidth, hors: hors.slice(0, 6), colonne: colonne.slice(0, 5), nColonne: colonne.length,
+        defileX: cadre.scrollWidth > cadre.clientWidth + 1, svg: [Math.round(rs.width), Math.round(rs.height)], svgVisible: vis(svg), nTextes: textes.length,
+        petits: textes.filter((t) => t[1] < 10), basses: cibles.filter((c) => c[1] < 40).slice(0, 6), nCibles: cibles.length,
+        valeur: (document.querySelector('.bib-val') || {}).textContent || '', texte: fiche ? fiche.textContent.replace(/\s+/g, ' ') : '' };
+    }, large);
+    // (retour du propriétaire, 01/12/2026 : « je ne vois pas les formules ») — au PC, la première formule se voit sans défiler
+    const premiereVue = (f) => !!f.premiere && f.premiere.dessus && f.premiere.haut >= f.premiere.cadre[0] && f.premiere.bas <= Math.min(f.premiere.cadre[1], f.premiere.ecran);
+    const verifFiche = async (pg, r, nomF, w, h, doigt, titre) => {
+      const f = await mesureFiche(pg, w);
+      if (nomF === 'pc') verif(`bibliothèque autres pc · ${r} · Formulaire : la première formule (« ${f.premiere ? f.premiere.texte : '—'} ») se voit SANS DÉFILER à ${w} × ${h} — à ${f.premiere ? f.premiere.haut : '?'} px, dans le cadre et dans l'écran`,
+        premiereVue(f), JSON.stringify(f.premiere));
+      verif(`bibliothèque autres ${nomF} · ${r} · Formulaire : l'onglet « Formulaire » est allumé, le choix visuel (${f.etapes} étape(s), ${f.choix} choix) et la fiche « ${f.titre} » se voient`,
+        f.onglet === 'formulaire' && f.titreVu && titre.test(f.titre) && f.etapes >= 1 && f.choix >= 2, JSON.stringify({ onglet: f.onglet, titre: f.titre, etapes: f.etapes, choix: f.choix }));
+      // (01/12/2026 : aux deux tablettes, « Ponctuelle » passait sous « Répartie », « Centrée » sous « À la distance a »)
+      if (f.paires.length) verif(`bibliothèque autres ${nomF} · ${r} · Formulaire : les deux choix de chacune des ${f.paires.length} étapes qui en ont deux (Chargement, Variante) sont côte à côte`,
+        f.paires.every((d) => d <= 2), JSON.stringify(f.paires));
+      verif(`bibliothèque autres ${nomF} · ${r} · Formulaire : rien ne dépasse de l'écran (${w} px) ni de sa colonne (le choix, la fiche), le cadre ne défile pas en largeur`,
+        f.page <= w + 1 && !f.hors.length && !f.nColonne && !f.defileX, JSON.stringify({ page: f.page, hors: f.hors, colonne: f.colonne, defileX: f.defileX }));
+      verif(`bibliothèque autres ${nomF} · ${r} · Formulaire : le dessin de la fiche se voit (${f.svg.join(' × ')} px) et chacun de ses ${f.nTextes} textes fait 10 px au moins à l'écran`,
+        f.svgVisible && f.svg[0] >= 280 && f.svg[1] >= 120 && f.nTextes >= 4 && !f.petits.length, JSON.stringify({ svg: f.svg, petits: f.petits }));
+      verif(`bibliothèque autres ${nomF} · ${r} · Formulaire : ${f.formules} formules écrites, un exemple numérique, la bande dit une valeur (${f.valeur.trim()})`,
+        f.formules >= 5 && /Exemple numérique/.test(f.texte) && /\d/.test(f.valeur), JSON.stringify({ formules: f.formules, v: f.valeur }));
+      if (nomF === 'tel') verif(`bibliothèque autres tel · ${r} · Formulaire : la fiche commence dans le premier écran (son titre à ${f.titreY} px pour ${h})`,
+        f.titreY !== null && f.titreY > 0 && f.titreY < h - 60, String(f.titreY));
+      if (doigt) verif(`bibliothèque autres ${nomF} · ${r} · Formulaire : au doigt, chacune des ${f.nCibles} cibles (choix, boutons) fait 40 px de haut au moins`,
+        f.nCibles >= 5 && !f.basses.length, JSON.stringify(f.basses));
+      await pg.screenshot({ path: path.join(OUT, `site_bib_autres_${r}_formulaire_${nomF}.png`) });
+      // le domaine, la convention et la légende : un bloc REPLIÉ sous les formules — fermé au départ, ouvert d'un geste, refermé
+      const repli = () => pg.evaluate(() => {
+        const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        const b = document.querySelector('.fo-fiche .fo-repli-b'), c = document.querySelector('.fo-fiche .fo-repli-c');
+        const fs = [...document.querySelectorAll('.fo-fiche .fo-f, .fo-fiche .fo-tab')];
+        return { bouton: vis(b), haut: b ? Math.round(b.getBoundingClientRect().height) : 0, ouvert: vis(c), aria: b ? b.getAttribute('aria-expanded') : null,
+          h: c && vis(c) ? Math.round(c.getBoundingClientRect().height) : 0,
+          // il vient APRÈS les formules (le schéma et les formules d'abord) et avant l'exemple
+          apres: !!b && fs.length > 0 && !!(fs[0].compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING),
+          avantEx: !!b && !!document.querySelector('.fo-fiche .fo-ex') && !!(b.compareDocumentPosition(document.querySelector('.fo-fiche .fo-ex')) & Node.DOCUMENT_POSITION_FOLLOWING) };
+      });
+      const geste = (s) => (doigt ? pg.locator(s).tap() : pg.locator(s).click());
+      const r0 = await repli();
+      await geste('.fo-fiche .fo-repli-b');
+      const r1 = await repli();
+      await geste('.fo-fiche .fo-repli-b');
+      const r2 = await repli();
+      verif(`bibliothèque autres ${nomF} · ${r} · Formulaire : le domaine (ou le repère), les conventions et la légende sont REPLIÉS sous les formules — fermés au départ, ouverts d'un ${doigt ? 'toucher' : 'clic'} (${r1.h} px), refermés`,
+        r0.bouton && !r0.ouvert && r0.aria === 'false' && r0.apres && r0.avantEx && r0.haut >= (doigt ? 40 : 30) && r1.ouvert && r1.aria === 'true' && r1.h > 60
+        && !r2.ouvert && r2.aria === 'false', JSON.stringify({ r0, r1, r2 }));
+      return f;
+    };
+    const TITRES_FICHE = { poutres: /^Deux appuis · charge ponctuelle$/, plaques: /quatre bords simplement appuyés/, sections: /^Formules de section$/ };
     for (const [nomF, w, h, tel] of FORMATS_BIB) {
       const doigt = nomF !== 'pc';                         // tablettes et téléphone : l'écran se touche (pointer: coarse)
       const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: doigt });
@@ -7715,6 +7827,15 @@ const principal = async () => {
       for (const [r, unite] of OUTILS) {
         await g.click(`.bib-m[data-rubrique="${r}"]`);
         await calmeAutres(g);
+        // la vue de départ : le Formulaire pour Poutres et Plaques, le constructeur pour Sections (le harnais SUIT : avant le
+        // 01/12/2026, chaque rubrique s'ouvrait sur son outil)
+        const v0 = (await adresse(g)).vue;
+        verif(`bibliothèque autres ${nomF} · ${r} : la rubrique s'ouvre sur ${r === 'sections' ? 'son constructeur (Calculer)' : 'le Formulaire'} et l'adresse le dit (vue=${v0})`,
+          v0 === (r === 'sections' ? 'calculer' : 'formulaire'), String(v0));
+        if (r !== 'sections') {
+          await verifFiche(g, r, nomF, w, h, doigt, TITRES_FICHE[r]);
+          await cliquerVue(g, 'calculer');
+        }
         const m = await mesureAutres(g, w);
         const url = new URL(g.url());
         verif(`bibliothèque autres ${nomF} · ${r} : l'outil s'ouvre, son titre, son adresse (?rubrique=${r}), les trois entrées du menu et la sienne allumée`,
@@ -7733,8 +7854,146 @@ const principal = async () => {
             m.prises >= 1 && m.prisesLibres === 0, JSON.stringify({ prises: m.prises, libres: m.prisesLibres }));
         }
         await g.screenshot({ path: path.join(OUT, `site_bib_autres_${r}_${nomF}.png`) });
+        if (r === 'sections') {
+          // la fiche « Formules de section », puis le retour au constructeur : la section n'a pas bougé
+          const avant = await adresse(g);
+          await cliquerVue(g, 'formulaire');
+          await verifFiche(g, r, nomF, w, h, doigt, TITRES_FICHE[r]);
+          await cliquerVue(g, 'calculer');
+          const apres = await adresse(g);
+          verif(`bibliothèque autres ${nomF} · sections : constructeur → « Formules de section » → constructeur, la section est la même (n, éléments, positions)`,
+            ['n', 'k1', 'p1', 'k2', 'b2', 'h2', 'y2', 'z2', 'sel'].every((k) => avant[k] === apres[k]) && /5\s?502,47/.test(await g.locator('.bib-val').textContent()),
+            JSON.stringify({ avant, apres }));
+        }
       }
       if (nomF === 'pc') {
+        // AU CLAVIER : Tab jusqu'à un choix, Entrée ; Maj+Tab, Espace ; « Ouvrir ce cas dans le calculateur » par Entrée — la
+        // fiche change et le focus reste sur le choix, puis sur l'onglet de la vue ouverte (il tombait sur la page, 01/12/2026)
+        await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres`);
+        await attendreAutres(g);
+        await g.locator('.bib-barre .rdm-vues button[data-valeur="formulaire"]').focus();
+        let tabs = 0, vise = '';
+        while (tabs < 30 && !/^Répartie/.test(vise)) {
+          await g.keyboard.press('Tab');
+          tabs++;
+          vise = await g.evaluate(() => (document.activeElement.innerText || '').replace(/\s+/g, ' ').trim());
+        }
+        const foyer = () => g.evaluate(() => ({ titre: (document.querySelector('.fo-fiche h2') || {}).textContent || '', vue: (document.querySelector('.rdm-vues button.on') || {}).dataset?.valeur,
+          foyer: document.activeElement === document.body ? 'la page' : `${document.activeElement.className} « ${(document.activeElement.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 30)} »` }));
+        await g.keyboard.press('Enter');
+        await calmeAutres(g);
+        const k1 = await foyer();
+        await g.keyboard.press('Shift+Tab');
+        await g.keyboard.press('Space');
+        await calmeAutres(g);
+        const k2 = await foyer();
+        // (sans attente : si le focus s'est perdu, Espace a pu ouvrir autre chose — le contrôle rougit, il ne s'arrête pas)
+        const calc = await g.evaluate(() => { const e = document.querySelector('.fo-fiche .fo-calc'); if (e) e.focus(); return !!e; });
+        if (calc) { await g.keyboard.press('Enter'); await calmeAutres(g); }
+        const k3 = await foyer();
+        verif(`bibliothèque autres pc · au clavier : ${tabs} Tab jusqu'à « Répartie », Entrée → « ${k1.titre} », le focus reste sur le choix ; Maj+Tab, Espace → « ${k2.titre} » ; « Ouvrir ce cas dans le calculateur » par Entrée → Calculer, le focus sur son onglet (${k3.foyer})`,
+          /^Répartie/.test(vise) && k1.titre === 'Deux appuis · charge répartie' && /fo-o on/.test(k1.foyer) && /Répartie/.test(k1.foyer)
+          && k2.titre === 'Deux appuis · charge ponctuelle' && /fo-o on/.test(k2.foyer) && /Ponctuelle/.test(k2.foyer)
+          && k3.vue === 'calculer' && /Calculer/.test(k3.foyer), JSON.stringify({ vise, k1, k2, k3 }));
+      }
+      // ---- les contrôles de la demande du 01/12/2026, AUX QUATRE FORMATS
+      // une fiche par son LIEN DIRECT (l'adresse d'une fiche, sans saisie)
+      await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&fiche=continue_4_q`);
+      await attendreAutres(g);
+      let f = await mesureFiche(g, w);
+      verif(`bibliothèque autres ${nomF} · lien direct : la fiche « 5 appuis / 4 travées » s'ouvre, et son exemple 4 × 6 m sous 10 kN/m dit 23,57 / 68,57 / 55,71 kN`,
+        f.onglet === 'formulaire' && /5 appuis \/ 4 travées/.test(f.titre) && ['23,57', '68,57', '55,71', '−3/28', '11/28'].every((x) => f.texte.includes(x)),
+        JSON.stringify({ titre: f.titre, onglet: f.onglet }));
+      if (nomF === 'pc') verif(`bibliothèque autres pc · lien direct : la première formule de la fiche continue (« ${f.premiere ? f.premiere.texte : '—'} ») se voit sans défiler, à ${f.premiere ? f.premiere.haut : '?'} px`,
+        premiereVue(f), JSON.stringify(f.premiere));
+      await g.screenshot({ path: path.join(OUT, `site_bib_autres_fiche_continue4_${nomF}.png`) });
+      if (nomF === 'pc') {
+        // « Lien direct » : le bouton copie l'adresse ABSOLUE de la fiche — la racine du site, où sont les pages (le script
+        // est dans js/ : une adresse résolue contre lui seul donnerait …/js/bibliotheque-autres)
+        await c.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+        await g.locator('.fo-act [data-copier]').click();
+        await g.waitForTimeout(300);
+        const copie = await g.evaluate(async () => ({ lien: await navigator.clipboard.readText().catch((e) => `(${e.message})`),
+          toast: ((t) => (t && !t.hidden ? t.textContent.trim() : ''))(document.getElementById('toast')) }));
+        verif(`bibliothèque autres pc · « Lien direct » copie l'adresse de la fiche (${copie.lien}) et le dit (« ${copie.toast} »)`,
+          copie.lien === `${BASE}/bibliotheque-autres?rubrique=poutres&fiche=continue_4_q` && /copié/.test(copie.toast), JSON.stringify(copie));
+      }
+      // « Ouvrir ce cas dans le calculateur » : appuis, travées, charge — le calculateur redonne les réactions de la fiche
+      await g.locator('.fo-fiche .fo-calc').click();
+      await calmeAutres(g);
+      let q = await adresse(g);
+      const reac = async () => (await g.locator('#bib-tableau .rdm-res tr', { hasText: 'réactions' }).first().textContent()).replace(/\s+/g, ' ');
+      let rr = await reac();
+      verif(`bibliothèque autres ${nomF} · « Ouvrir ce cas dans le calculateur » : Calculer s'ouvre sur 5 appuis / 4 travées de 6 m sous 10 kN/m, et ses réactions sont celles de la fiche`,
+        q.vue === 'calculer' && q.modele === 'continue' && q.nt === '4' && q.n === '1' && q.t1 === 'q' && ['23,57', '68,57', '55,71'].every((x) => rr.includes(x)),
+        JSON.stringify({ q, rr }));
+      // la saisie GARDÉE : changer la charge, passer à la fiche, revenir
+      await g.locator('#bib-tableau .rdm-charges input[data-param="v1"]').fill('12');
+      await g.keyboard.press('Tab');
+      await calmeAutres(g);
+      await cliquerVue(g, 'formulaire');
+      q = await adresse(g);
+      const titreRetour = (await mesureFiche(g, w)).titre;
+      await cliquerVue(g, 'calculer');
+      const q2 = await adresse(g);
+      rr = await reac();
+      verif(`bibliothèque autres ${nomF} · saisie gardée : q = 12 kN/m saisi, puis la fiche (la même : ${titreRetour.slice(0, 30)}…), puis Calculer — la charge est toujours 12 kN/m, dans le champ et dans les réactions (R_A = 28,29 kN)`,
+        q.vue === 'formulaire' && q.v1 === '12' && /5 appuis/.test(titreRetour) && q2.vue === 'calculer' && q2.v1 === '12'
+        && (await g.locator('#bib-tableau .rdm-charges input[data-param="v1"]').inputValue()) === '12' && rr.includes('28,29'), JSON.stringify({ q, q2, rr }));
+      // une ANCIENNE adresse de calcul (sans « vue ») ouvre Calculer
+      await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&modele=continue&nt=2`);
+      await attendreAutres(g);
+      q = await adresse(g);
+      verif(`bibliothèque autres ${nomF} · une ancienne adresse de calcul (?rubrique=poutres&modele=continue&nt=2) ouvre Calculer : l'onglet allumé, les résultats, M_B = −45,00 kN·m dans la bande`,
+        q.vue === 'calculer' && (await g.locator('.bib-barre .rdm-vues button.on').getAttribute('data-valeur')) === 'calculer'
+        && await g.locator('#bib-tableau .rdm-res').isVisible() && /−45,00/.test(await g.locator('.bib-val').textContent()), JSON.stringify(q));
+      // l'IMPRESSION d'une fiche, sans rien saisir (une page neuve : l'adresse de la fiche seule)
+      await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&fiche=appuis_P`);
+      await attendreAutres(g);
+      await g.emulateMedia({ media: 'print' });
+      const imp = await g.evaluate(() => {
+        const d = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).display : 'absent'; };
+        const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        return { menu: d('.bib-menu'), barre: d('.bib-barre'), choix: d('.fo-choix'), actions: d('.fo-act'), entete: d('.rdm-imp'),
+          premier: document.querySelector('.rdm').firstElementChild.className, fiche: vis(document.querySelector('.fo-fiche')),
+          formules: [...document.querySelectorAll('.fo-f')].filter(vis).length, lignes: [...document.querySelectorAll('.fo-fiche .rdm-fc tr')].filter(vis).length,
+          texte: document.querySelector('.fo-fiche').textContent.replace(/\s+/g, ' '),
+          // le bloc replié à l'écran (domaine, convention, légende) s'imprime en entier
+          repli: vis(document.querySelector('.fo-fiche .fo-repli-c')), repliFerme: !!document.querySelector('.fo-fiche .fo-repli-c[hidden]'),
+          legende: [...document.querySelectorAll('.fo-fiche .fo-repli-c .fo-leg tr')].filter(vis).length };
+      });
+      await g.screenshot({ path: path.join(OUT, `site_bib_autres_fiche_impression_${nomF}.png`), fullPage: true });
+      await g.emulateMedia({ media: 'screen' });
+      verif(`bibliothèque autres ${nomF} · impression d'une fiche sans saisie : le menu, la barre, le choix et les boutons disparaissent ; l'en-tête EN TÊTE ; la fiche, ses ${imp.formules} formules (P·L/4…) et son exemple (${imp.lignes} lignes) restent`,
+        imp.menu === 'none' && imp.barre === 'none' && imp.choix === 'none' && imp.actions === 'none' && imp.entete !== 'none' && /rdm-imp/.test(imp.premier)
+        && imp.fiche && imp.formules >= 15 && imp.lignes >= 5 && /P·L\/4/.test(imp.texte) && /Lien direct/.test(imp.texte), JSON.stringify({ ...imp, texte: undefined }));
+      verif(`bibliothèque autres ${nomF} · impression d'une fiche : le domaine, la convention et la légende, repliés à l'écran, s'impriment en entier (${imp.legende} lignes de légende)`,
+        imp.repliFerme && imp.repli && imp.legende >= 4 && /Domaine de validité/.test(imp.texte) && /Convention de signes/.test(imp.texte), JSON.stringify({ repli: imp.repli, ferme: imp.repliFerme, legende: imp.legende }));
+      // la SÉLECTION d'une pièce par le dessin (Sections) : elle est choisie, seul son panneau est déplié, et il se voit
+      await g.goto(`${BASE}/bibliotheque-autres?rubrique=sections&vue=calculer`);
+      await attendreAutres(g);
+      const piece = g.locator('.rdm-svg g.elt[data-element="2"] > path');
+      const bp = await piece.boundingBox();
+      if (doigt) await g.touchscreen.tap(bp.x + bp.width * 0.8, bp.y + bp.height / 2); else await g.mouse.click(bp.x + bp.width * 0.8, bp.y + bp.height / 2);
+      await calmeAutres(g);
+      await g.waitForTimeout(250);
+      const choisi = await g.evaluate((haut) => {
+        const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        const on = document.querySelector('#bib-tableau .rdm-el.on');
+        const r = on ? on.getBoundingClientRect() : null;
+        // à l'écran : le panneau entier au-dessus de la barre du bas (80 px), ou, s'il est plus haut que l'écran, son haut près
+        // du haut — sans le défilement de data-voir, au téléphone, il commençait à 597 px et finissait sous la barre (mesuré)
+        return { sel: new URLSearchParams(location.search).get('sel'), element: on ? on.dataset.element : null, ouverts: document.querySelectorAll('#bib-tableau .rdm-el-f').length,
+          panneau: vis(on && on.querySelector('.rdm-el-f')), titre: on ? (on.querySelector('.rdm-el-h') || {}).textContent : '', haut: r ? Math.round(r.top) : null,
+          bas: r ? Math.round(r.bottom) : null, dansEcran: !!r && r.top >= 0 && (r.bottom <= haut - 80 || r.top <= 140) };
+      }, h);
+      verif(`bibliothèque autres ${nomF} · sections : ${doigt ? 'toucher' : 'cliquer'} la pièce 2 sur le dessin la choisit ; seul SON panneau est déplié (« ${(choisi.titre || '').trim()} ») et il est à l'écran`,
+        choisi.sel === '2' && choisi.element === '2' && choisi.ouverts === 1 && choisi.panneau && /Modifier l'élément choisi · n° 2/.test(choisi.titre || '') && choisi.dansEcran,
+        JSON.stringify(choisi));
+      await g.screenshot({ path: path.join(OUT, `site_bib_autres_sections_piece_${nomF}.png`) });
+      if (nomF === 'pc') {
+        await g.goto(`${BASE}/bibliotheque-autres?rubrique=sections&vue=calculer`);
+        await attendreAutres(g);
         // ---- sections : glisser l'élément 2 (le plat posé sur le HEA 200), un clic choisit, ajouter, retirer, un exemple
         const pasEcran = (sel) => g.evaluate((sel) => JSON.parse(document.querySelector(sel).dataset.glisser).ech * document.querySelector('.rdm-svg').getScreenCTM().a, sel);
         let bb = await g.locator('.rdm-svg g.elt[data-element="2"] > path').boundingBox();
@@ -7795,8 +8054,9 @@ const principal = async () => {
         await calmeAutres(g);
         verif('bibliothèque autres pc · poutres : un clic sur la ligne « flèche » la met dans la bande (mm) et dans l\'adresse (g=f)',
           /mm/.test(await g.locator('.bib-val').textContent()) && (await adresse(g)).g === 'f', await g.locator('.bib-val').textContent());
-        // ---- plaques : un clic sur un bord, un cas REFUSÉ (sans valeur), un préréglage
-        await g.goto(`${BASE}/bibliotheque-autres?rubrique=plaques`);
+        // ---- plaques : un clic sur un bord, un cas REFUSÉ (sans valeur), un préréglage — dans Calculer (le harnais SUIT : sans
+        // donnée de calcul, la rubrique s'ouvre sur le Formulaire depuis le 01/12/2026)
+        await g.goto(`${BASE}/bibliotheque-autres?rubrique=plaques&vue=calculer`);
         await attendreAutres(g);
         await g.locator('.rdm-svg g.bord[data-bord="y0"] rect.b-zone').click({ position: { x: 60, y: 8 } });
         await calmeAutres(g);

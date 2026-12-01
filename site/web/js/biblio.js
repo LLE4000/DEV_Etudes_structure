@@ -18,6 +18,8 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
   const params = {};        // les paramètres de chaque rubrique visitée (gardés quand on en change)
   let derniere = null;      // la dernière réponse du moteur (sa fiche, ses cibles)
   let affichee = null;      // la rubrique dont le tableau est à l'écran
+  let vueAffichee = null;   // … et sa vue (Formulaire, Calculer) et sa fiche : quand elles changent, on repart du haut
+  const repliOuverts = new Set();   // les blocs repliables d'une fiche (data-repli) que l'on a ouverts : ils le restent
   let enCours = 0;
 
   function occupe(plus) {
@@ -48,7 +50,12 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     // dans la même rubrique, le tableau garde son défilement (un grand tableau — les profilés — ne remonte pas en haut
     // à chaque clic) ; la case allumée est ensuite ramenée à l'écran si elle en est sortie
     const cadre = $("#bib-tableau");
-    const defile = r.rubrique === affichee ? [cadre.scrollTop, cadre.scrollLeft] : null;
+    // (Bibliothèque Autres : passer du Formulaire au calculateur, ou d'une fiche à une autre, montre le haut du nouveau
+    //  contenu — la position d'une longue fiche n'a pas de sens dans le calculateur)
+    const vue = `${r.rubrique}|${(r.params && r.params.vue) || ""}|${(r.params && r.params.fiche) || ""}`;
+    const changeVue = r.rubrique === affichee && vue !== vueAffichee;
+    const defile = r.rubrique === affichee && !changeVue ? [cadre.scrollTop, cadre.scrollLeft] : null;
+    vueAffichee = vue;
     courante = affichee = r.rubrique;
     params[courante] = r.params;                           // les paramètres relus par le moteur (défauts compris)
     derniere = r;
@@ -71,12 +78,33 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
         valeur: actif.value !== actif.defaultValue ? actif.value : null, debut: actif.selectionStart, fin: actif.selectionEnd } : null;
     // une case choisie au CLAVIER garde le focus (sur la case qui porte les mêmes paramètres, sinon la sélection)
     const caseFocus = actif && actif.matches && actif.matches(`#bib-tableau ${NAVIGABLES}`) && racine.contains(actif) ? actif.dataset.sel : null;
+    // (Bibliothèque Autres) un CHOIX du Formulaire, un bouton d'une fiche ou un onglet « Formulaire | Calculer » activé au
+    // clavier garde le focus : sur le bouton qui porte les mêmes paramètres, sinon sur le choix allumé de sa rangée, sinon
+    // sur l'onglet de la vue affichée — un bouton qui change de vue n'existe plus dans la nouvelle (sans cela, le focus
+    // tombait sur la page et Tab repartait du haut : mesuré le 01/12/2026)
+    const choixFocus = actif && actif.matches && racine.contains(actif)
+      && actif.matches("#bib-tableau .fo-o[data-sel], #bib-tableau .fo-act button[data-sel], #bib-tableau .fo-cas, .rdm-vues button[data-valeur], "
+        + "body[data-bibliotheque=\"autres\"] #bib-bande button[data-sel]")
+      ? { sel: actif.dataset.sel || null, valeur: actif.dataset.valeur || null, rangee: actif.closest("[role=group]")?.getAttribute("aria-label") || null } : null;
     $("#bib-barre").innerHTML = r.barre;
     for (const g of ouverts) { const d = racine.querySelector(`#bib-barre details[data-garde="${CSS.escape(g)}"]`); if (d) d.open = true; }
     cadre.innerHTML = r.tableau;
     if (defile) [cadre.scrollTop, cadre.scrollLeft] = defile;
+    else if (changeVue) {
+      [cadre.scrollTop, cadre.scrollLeft] = [0, 0];
+      // au téléphone, c'est la page qui défile : la barre (les onglets) revient à l'écran si elle en était sortie
+      const barre = $("#bib-barre");
+      if (page && barre && barre.getBoundingClientRect().top < 0) barre.scrollIntoView({ block: "start" });
+    }
     surligner(cadre);
     rendreNavigable(cadre);
+    for (const bloc of cadre.querySelectorAll("[data-repli]")) if (repliOuverts.has(bloc.dataset.repli)) ouvrirRepli(bloc, true);
+    // une rangée de choix qui défile en largeur (le Formulaire de la Bibliothèque Autres, au téléphone) montre son choix
+    // allumé, ramené au milieu de la rangée
+    for (const rang of cadre.querySelectorAll(".fo-opts")) {
+      const on = rang.querySelector(".on");
+      if (on && rang.scrollWidth > rang.clientWidth + 1) rang.scrollLeft = Math.max(0, on.offsetLeft - (rang.clientWidth - on.offsetWidth) / 2);
+    }
     if (caseFocus !== null) {
       const items = [...cadre.querySelectorAll(NAVIGABLES)];
       const cible = items.find((el) => el.dataset.sel === caseFocus) || items.find((el) => el.getAttribute("tabindex") === "0");
@@ -85,6 +113,17 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     $("#bib-bande").innerHTML = r.bande;
     $("#bib-sources").innerHTML = r.sources;
     $("#bib-pq-corps").innerHTML = r.pourquoi;
+    if (choixFocus) {
+      // d'abord dans la MÊME rangée (deux rangées peuvent porter les mêmes paramètres : « Deux appuis » et « Ponctuelle »
+      // ouvrent la même fiche)
+      const rangee = choixFocus.rangee && cadre.querySelector(`[role=group][aria-label="${CSS.escape(choixFocus.rangee)}"]`);
+      const memes = (zone) => (zone ? [...zone.querySelectorAll("button[data-sel]")].find((el) => el.dataset.sel === choixFocus.sel) : null);
+      const cible = (rangee && (memes(rangee) || rangee.querySelector(".on")))
+        || (choixFocus.sel && (memes(cadre) || memes($("#bib-bande"))))
+        || (choixFocus.valeur && racine.querySelector(`.rdm-vues button[data-valeur="${CSS.escape(choixFocus.valeur)}"]`))
+        || racine.querySelector(".rdm-vues button.on");
+      if (cible) cible.focus({ preventScroll: true });
+    }
     if (garde) {
       const el = racine.querySelector(`${garde.zone} [data-param="${CSS.escape(garde.param)}"]`);
       if (el && typeof el.focus === "function" && el.tagName !== "DIV") {
@@ -137,6 +176,14 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
         else if (cell.tagName === "TD") cell.classList.add("col");
       }
     }
+  }
+  // Un bloc REPLIABLE d'une fiche (domaine de validité, conventions, légende : api_web/biblio_formulaire.repli) — fermé à
+  // l'écran, son bouton l'ouvre (aria-expanded) ; la feuille d'impression le montre toujours en entier
+  function ouvrirRepli(bloc, ouvert) {
+    const b = bloc.querySelector("[data-replier]"), c = bloc.querySelector(".fo-repli-c");
+    if (b) b.setAttribute("aria-expanded", ouvert ? "true" : "false");
+    if (c) c.hidden = !ouvert;
+    bloc.classList.toggle("ouvert", ouvert);
   }
   // Le CLAVIER : un tableau de la bibliothèque est UN arrêt de tabulation (la sélection, sinon sa première case), et les
   // flèches vont d'une case qui se clique à la voisine (les lignes d'une liste, comme les profilés, de ligne en ligne) ;
@@ -268,6 +315,28 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
   racine.addEventListener("click", (ev) => {
     if (avalerClic) return;                    // le clic qui clôt un glisser n'est pas un clic
     if (ev.target.closest("[data-imprimer]")) { window.print(); return; }
+    // un bloc repliable : ouvert ou fermé d'un clic (Entrée ou Espace au clavier : c'est un bouton), et il le reste
+    const rep = ev.target.closest("[data-replier]");
+    if (rep) {
+      const bloc = rep.closest("[data-repli]");
+      if (bloc) {
+        const ouvert = rep.getAttribute("aria-expanded") !== "true";
+        ouvrirRepli(bloc, ouvert);
+        if (ouvert) repliOuverts.add(bloc.dataset.repli); else repliOuverts.delete(bloc.dataset.repli);
+      }
+      return;
+    }
+    // « Lien direct » d'une fiche : son adresse se copie ; sans presse-papiers, elle se dit. Elle est relative à la racine
+    // du site, où sont les pages (ce script est dans js/, comme app.js et sa RACINE) — sans lire location : un écran ne
+    // la lit pas (tests/test_app_navigation.py)
+    const copie = ev.target.closest("[data-copier]");
+    if (copie) {
+      const u = new URL(copie.dataset.copier, new URL("../", import.meta.url)).href;
+      const dire = () => toast(`Lien de la fiche : ${u}`);
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(u).then(() => toast("Lien de la fiche copié"), dire);
+      else dire();
+      return;
+    }
     // un clic hors d'un menu déroulant de la barre le referme
     racine.querySelectorAll("#bib-barre details[data-garde][open]").forEach((d) => { if (!d.contains(ev.target)) d.open = false; });
     const m = ev.target.closest(".bib-m[data-rubrique]");
@@ -282,7 +351,13 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     if (td) {
       let sel = null;
       try { sel = JSON.parse(td.dataset.sel); } catch (e) { sel = null; }
-      if (sel && typeof sel === "object") { Object.assign(params[courante] || (params[courante] = {}), sel); consulter(); }
+      // data-voir : ce que le clic doit MONTRER une fois la réponse posée (une pièce choisie sur le dessin d'une section :
+      // son panneau, qui est sous le dessin au téléphone)
+      const voir = td.dataset.voir;
+      if (sel && typeof sel === "object") {
+        Object.assign(params[courante] || (params[courante] = {}), sel);
+        consulter().then((r) => { const el = r && voir ? racine.querySelector(`#bib-tableau ${voir}`) : null; if (el) el.scrollIntoView({ block: "nearest" }); });
+      }
       return;
     }
     if (ev.target.closest("[data-pourquoi]")) { ouvrirPourquoi(true); return; }
