@@ -170,6 +170,7 @@ REGLAGES = [
     {"familles": "CHS,SHS,RHS", "recherche": "100", "courants": "1", "tri": "iz", "ordre": "decroissant", "colonnes": "masse,A,Iy,iz,Wt"},
     {"familles": "L,LI", "f1": "A", "min1": "10", "max1": "12", "f2": "Iv", "min2": "20", "lignes": "100"},
     {"familles": "HD,HL,HP", "recherche": "HD 400", "colonnes": "h,b,tw,tf,masse,It,Iw"},
+    {"familles": "HD,HL,HP", "recherche": "HD 400", "colonnes": "famille,h,b,tw,tf,masse,It,Iw"},
 ]
 for p in REGLAGES:
     out = B.consulter("profils", p)
@@ -177,6 +178,8 @@ for p in REGLAGES:
     v = CW._vue(rech)
     lb = lignes_tableau(out["tableau"])
     lc = lignes_tableau(CW.tableau(rech, v))
+    if not rech["col_famille"]:       # (la colonne « Famille » du catalogue : masquée dans la bibliothèque, sauf demandée — 01/12/2026)
+        lc = [(n_, cs[1:]) for n_, cs in lc]
     noms_attendus = [q["nom"] for q in CO.liste(rech["familles"], rech["recherche"], rech["filtres"], rech["courants"], [], rech["tri"], rech["decroissant"])]
     n = min(rech["lignes"] or len(noms_attendus), len(noms_attendus))
     chk(f"profilés {p} : {len(lb)} lignes, les mêmes que le module « Catalogue des profilés » (noms, ordre, CHAQUE cellule)", lb and lb == lc, (lb[:2], lc[:2]))
@@ -186,14 +189,15 @@ for p in REGLAGES:
     chk(f"profilés {p} : les en-têtes sont les colonnes du catalogue (tri en tête) et chacun porte son tri",
         [sel(x)["tri"] for x in th][1:] == CW.colonnes_affichees(rech, v))
 # les nombres : relus dans le FICHIER, écrits ici à part
-out = B.consulter("profils", {"familles": "IPE", "profil": "IPE 300", "colonnes": "h,masse,A,Iy,Wpl_y,iz,It"})
+out = B.consulter("profils", {"familles": "IPE", "profil": "IPE 300", "colonnes": "famille,h,masse,A,Iy,Wpl_y,iz,It"})
 li = dict(lignes_tableau(out["tableau"]))["IPE 300"]
 f300 = FICHIER["IPE 300"]
 attendu = ["IPE", nombre_fr(f300["h"], 1), nombre_fr(f300["masse"], 1), nombre_fr(f300["A"], 2), nombre_fr(f300["Iy"], 1), nombre_fr(f300["Wpl_y"], 1),
            nombre_fr(f300["iz"], 2), nombre_fr(f300["It"], 2)]
 chk("IPE 300 : chaque cellule est le nombre du fichier profiles.json (relu à part), aux décimales du catalogue", li == attendu, (li, attendu))
-chk("IPE 300 : la bande donne le nom, la masse du fichier, la famille et sa norme, la vignette", valeur(out) == ("IPE300", f"{nombre_fr(f300['masse'], 1)} kg/m")
-    and "Poutrelles IPE" in out["bande"] and "EN 10365" in out["bande"] and 'class="bib-vig"' in out["bande"] and "<svg" in out["bande"], valeur(out))
+chk("IPE 300 : la bande donne le nom, la masse du fichier, la norme (pas « Poutrelles IPE » : le nom dit la famille — 01/12/2026), la vignette",
+    valeur(out) == ("IPE300", f"{nombre_fr(f300['masse'], 1)} kg/m")
+    and "Poutrelles IPE" not in out["bande"] and "EN 10365" in out["bande"] and 'class="bib-vig"' in out["bande"] and "<svg" in out["bande"], valeur(out))
 chk("IPE 300 : la ligne ouverte est allumée (son nom porte la case) et la bande cite I_y du fichier",
     re.search(r'<tr class="on"[^>]*><th class="nm cur">IPE 300</th>', out["tableau"]) is not None and nombre_fr(f300["Iy"], 1) in sans_espaces(texte(out["bande"])))
 pq = out["pourquoi"]
@@ -342,8 +346,10 @@ for v_, on in cols[:len(CO.cles_colonnes())]:
     diff = set(out["params"]["colonnes"].split(",")) ^ set(o2["params"]["colonnes"].split(","))
     if len(diff - {B.AUCUNE}) != 1:
         rates.append((v_, on))
-chk(f"profilés : chacune des {len(CO.cles_colonnes())} pastilles du menu « Colonnes » ajoute ou retire UNE colonne ; le menu reste ouvert d'une réponse à l'autre (data-garde)",
-    len(cols) >= len(CO.cles_colonnes()) and not rates and 'details class="bib-plus" data-garde="colonnes"' in out["barre"], rates[:3])
+# (refonte du 01/12/2026, le test SUIT : « Colonnes » est dans le menu « Affichage », avec les lignes et le tri — la barre
+#  compacte ; tests/test_api_web_bibliotheque_profils.py contrôle le reste de la barre)
+chk(f"profilés : chacune des {len(CO.cles_colonnes())} pastilles de « Colonnes » (menu « Affichage ») ajoute ou retire UNE colonne ; le menu reste ouvert d'une réponse à l'autre (data-garde)",
+    len(cols) >= len(CO.cles_colonnes()) and not rates and 'details class="bib-plus" data-garde="affichage"' in out["barre"], rates[:3])
 
 # ============================================================================================ 4. les paramètres
 print("\n=== 4 · Les paramètres : refus doux, texte libre échappé, cas limites")
@@ -675,7 +681,7 @@ try:
     CAT.profils = lambda: autre
     o = B.consulter("profils", {"familles": "IPE", "profil": "IPE 300", "colonnes": "Iy"})
     chk("mutation « I_y de l'IPE 300 = 9 999 dans le catalogue chargé » : le tableau ET la bande suivent (la page ne garde aucune copie) — "
-        "et la comparaison au fichier, plus haut, rougirait", dict(lignes_tableau(o["tableau"]))["IPE 300"][1] == "9999,0" and "9999,0" in sans_espaces(texte(o["bande"])))
+        "et la comparaison au fichier, plus haut, rougirait", dict(lignes_tableau(o["tableau"]))["IPE 300"][-1] == "9999,0" and "9999,0" in sans_espaces(texte(o["bande"])))
 finally:
     CAT.profils = garde
 garde = CO.liste

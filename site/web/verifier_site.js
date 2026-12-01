@@ -7191,7 +7191,8 @@ const principal = async () => {
   //   rythme) ; « Bibliothèque », le titre et les six rubriques visibles, dans la carte, aucun coupé. Au téléphone : la
   //   carte pleine largeur, en tête de la liste de sa famille. Thème sombre : la carte reste distincte d'une tuile.
   const FORMATS_BIB = [['pc', 1440, 900, false], ['tablette', 1180, 820, false], ['portrait', 820, 1180, false], ['tel', 390, 844, true]];
-  if (!FILTRE || FILTRE === 'bibliotheque') {
+  if (!FILTRE || ['bibliotheque', 'bibliotheque_acier'].includes(FILTRE)) {
+    const ACIER_SEUL = FILTRE === 'bibliotheque_acier';   // (01/12/2026 : la partie Acier seule, pour la jouer vite)
     const mesureAccueilBib = (pg) => pg.evaluate(() => {
       const vu = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
       const R = (e) => e.getBoundingClientRect();
@@ -7250,7 +7251,7 @@ const principal = async () => {
         && familles.filter((f) => f.carte).every((f) => Math.abs(f.carte.g - lignes[0]) <= 1 && f.gauches.every((x) => sur(x, lignes.slice(1)))
           && f.gauches.length === Math.min(f.n, lignes.length - 1));
     };
-    for (const [nomF, opts, sombre] of [['PC 1440', { viewport: { width: 1440, height: 900 } }], ['PC 1280', { viewport: { width: 1280, height: 800 } }],
+    if (!ACIER_SEUL) for (const [nomF, opts, sombre] of [['PC 1440', { viewport: { width: 1440, height: 900 } }], ['PC 1280', { viewport: { width: 1280, height: 800 } }],
       ['tablette 1180', { viewport: { width: 1180, height: 820 }, hasTouch: true }], ['tablette 1024', { viewport: { width: 1024, height: 768 }, hasTouch: true }],
       ['portrait 820', { viewport: { width: 820, height: 1180 }, hasTouch: true }], ['petite tablette 701', { viewport: { width: 701, height: 1000 }, hasTouch: true }],
       ['téléphone', { ...devices['iPhone 13'] }],
@@ -7361,7 +7362,7 @@ const principal = async () => {
         bandeVisible: bande.height > 30 && bande.bottom <= innerHeight + 1, coupes, titre: document.getElementById('bib-titre').textContent,
         valeur: (document.querySelector('.bib-val') || {}).textContent, vide: !!document.querySelector('#bib-tableau .bib-vide') };
     });
-    for (const [nomF, w, h, tel] of FORMATS_BIB) {
+    if (!ACIER_SEUL) for (const [nomF, w, h, tel] of FORMATS_BIB) {
       const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: tel });
       const g = await c.newPage();
       g.erreurs = [];
@@ -7786,11 +7787,16 @@ const principal = async () => {
     // ---- la Bibliothèque ACIER (BIB5, api_web/biblio_acier.py), aux mêmes quatre formats. « Nuances » et « Boulons » sont
     // de petits tableaux : ils se voient d'un coup (PC, tablette). « Profilés » est le catalogue entier (des centaines de
     // lignes) : son tableau DÉFILE dans son cadre — mesuré : le cadre et la bande restent dans l'écran, l'en-tête et la
-    // colonne des noms restent posés quand on fait défiler. Puis les gestes (PC) : une ligne ouvre le profilé, un en-tête
-    // trie, une pastille retire une famille, un filtre I_y ≥ … nomme le plus léger, la fiche montre la section, le menu
-    // « Colonnes » reste ouvert d'un clic à l'autre et se referme dehors, l'adresse rouvre le même état ; au téléphone, un
-    // doigt ouvre un profilé et sa fiche plein écran. Enfin, une ANCIENNE note du Catalogue des profilés (masqué) s'ouvre
-    // encore dans sa page.
+    // colonne des noms restent posés quand on fait défiler.
+    // Refonte des Profilés du 01/12/2026 (api_web/biblio_profils.py, docs/site/BIBLIOTHEQUES.md § 2.3) — le harnais SUIT
+    // (les filtres sont dans le menu « Filtres », les colonnes et le tri dans « Affichage », une pastille de famille dit
+    // son nombre au survol) et MESURE, à chaque format : la barre compacte (au plus deux lignes au PC) ; HEA 100 cherché
+    // puis cliqué, l'aperçu À CÔTÉ du tableau (PC, tablette en paysage) ou dessous (portrait) avec la section cotée
+    // h 96 · b 100 · t_w 5 · t_f 8 · r 12 LISIBLE (textes ≥ 9 px) et dans l'écran, au téléphone la bande compacte au bas de
+    // l'écran puis la fiche plein écran ; « Agrandir la fiche » puis la fermer : la ligne, le tri, le filtre, le défilement
+    // du tableau et de la page restent, le focus revient au bouton ; le clavier (un arrêt, les flèches, Entrée, Échap) ;
+    // un U, une cornière, un tube rectangulaire et un rond, les cinq IPE 750 (cinq sections distinctes, chacune à sa hauteur
+    // exacte) ; une ancienne adresse rechargée. Enfin, une ANCIENNE note du Catalogue des profilés (masqué) s'ouvre encore.
     const RUBRIQUES_ACIER = ['profils', 'nuances', 'boulons'];
     const tableauProfils = (pg) => pg.evaluate(() => {
       const c = document.getElementById('bib-tableau'), r = c.getBoundingClientRect();
@@ -7803,6 +7809,49 @@ const principal = async () => {
       c.scrollTop = avant;
       return o;
     });
+    // l'aperçu du profilé choisi, CE QUE L'ŒIL VOIT : sa place (à côté du tableau, dessous, ou bande compacte au bas de
+    // l'écran), dans l'écran ; le nom ; les textes VISIBLES de son dessin et leur taille ; la ligne des dimensions
+    const apercu = (pg, ident = 'bib_apr', racine = '#bib-bande') => pg.evaluate(([ident, racine]) => {
+      const vu = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+      const R = (e) => e.getBoundingClientRect();
+      const b = document.querySelector(racine), t = document.getElementById('bib-tableau');
+      const rb = R(b), rt = R(t);
+      const svg = b.querySelector(`svg#${ident}`);
+      const textes = svg && vu(svg) ? [...svg.querySelectorAll('text')].filter(vu) : [];
+      const net = (e) => e.textContent.replace(/\s+/g, '');
+      const tailles = textes.map((e) => R(e).height);
+      const rs = svg ? R(svg) : null;
+      // la ligne « le plus léger » (un filtre posé) : sa hauteur, son étoile sur la ligne de sa phrase, « Ouvrir … » visible
+      const lg = b.querySelector('.bib-pf > .bib-leger'), et = lg?.querySelector('.mk'), ph = lg?.querySelector(':scope > span');
+      const leger = lg && vu(lg) ? { haut: Math.round(R(lg).height), dansEcran: R(lg).top >= -1 && R(lg).bottom <= innerHeight + 1,
+        etoileSeule: !!et && !!ph && !(R(et).top < R(ph).bottom && R(ph).top < R(et).bottom), ouvrir: vu(lg.querySelector('button[data-sel]')) ? lg.querySelector('button[data-sel]').textContent.trim() : null } : null;
+      return { nom: (b.querySelector('.bib-val')?.firstChild?.textContent || '').trim(), cotes: textes.map(net), min: tailles.length ? Math.min(...tailles) : 0, leger,
+        dessin: rs ? [Math.round(rs.width), Math.round(rs.height)] : null, dessinDansEcran: !!rs && rs.top >= -1 && rs.bottom <= innerHeight + 1 && rs.right <= innerWidth + 1,
+        // sous le nom : la norme et la série (dans la fiche, son sous-titre) ; « doublon » : une ligne des dimensions (retirée
+        // le 01/12/2026 à la demande du propriétaire — le dessin coté et la fiche les donnent) ou le libellé d'une famille
+        tete: (b.querySelector('.bib-pf-f, .bib-pq-h > div > span')?.textContent || '').trim(),
+        doublon: !!b.querySelector('.bib-pf-d, .bib-pq-leg') || /Poutrelles|Profilés U|Cornières|Tubes/.test(b.querySelector('.bib-pf-f, .bib-pq-h > div > span')?.textContent || ''),
+        aCote: rb.left >= rt.right - 1 && rb.top < rt.bottom, dessous: rb.top >= rt.bottom - 1,
+        bas: Math.round(innerHeight - rb.bottom), haut: Math.round(rb.height), dansEcran: rb.top >= -1 && rb.bottom <= innerHeight + 1 && rb.right <= innerWidth + 1,
+        bouton: vu(b.querySelector('[data-pourquoi]')) };
+    }, [ident, racine]);
+    const etatProfils = (pg) => pg.evaluate(() => {
+      const t = document.getElementById('bib-tableau');
+      const q = new URLSearchParams(location.search);
+      return { on: document.querySelector('#bib-tableau tr.on th.nm')?.textContent.trim(), haut: Math.round(t.scrollTop), gauche: Math.round(t.scrollLeft),
+        page: Math.round(scrollY), tri: q.get('tri'), ordre: q.get('ordre'), f1: q.get('f1'), min1: q.get('min1'), profil: q.get('profil'),
+        actif: document.activeElement ? (document.activeElement.dataset.sel || document.activeElement.getAttribute('aria-label') || document.activeElement.tagName) : null };
+    });
+    const chercher = async (pg, texte) => {
+      await pg.fill('#bib-barre input[data-param="recherche"]', texte);
+      await pg.press('#bib-barre input[data-param="recherche"]', 'Enter');
+      await calmeBib(pg);
+    };
+    const choisirLigne = async (pg, nom) => {
+      await pg.click(`#bib-tableau tr[data-sel='{"profil": "${nom}"}'] th.nm`);
+      await calmeBib(pg);
+    };
+    const ouvrirFiche = async (pg) => { await pg.click('#bib-bande [data-pourquoi]'); await pg.waitForTimeout(160); };
     for (const [nomF, w, h, tel] of FORMATS_BIB) {
       const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: tel });
       const g = await c.newPage();
@@ -7821,7 +7870,32 @@ const principal = async () => {
         if (r === 'profils') {
           const t = await tableauProfils(g);
           verif(`bibliothèque acier ${nomF} · profils : le tableau des profilés (${t.lignes} lignes) défile DANS son cadre, l'en-tête et les noms restent posés ; ${tel ? 'le cadre est dans la page' : 'le cadre et la bande restent dans l\'écran'}`,
-            t.defile && t.descendu && t.lignes >= 100 && t.entete && t.nomPose && (tel ? m.cadre[1] > 120 : (m.cadreDansEcran && m.bandeVisible)), JSON.stringify({ t, m }));
+            // (la liste par défaut, depuis le 01/12/2026 : IPE, HEA, HEB et UPN cochées — 89 profilés)
+            t.defile && t.descendu && t.lignes >= 80 && t.entete && t.nomPose && (tel ? m.cadre[1] > 120 : (m.cadreDansEcran && m.bandeVisible)), JSON.stringify({ t, m }));
+          // la barre compacte : sa hauteur, ses deux menus fermés, la recherche visible
+          const bc = await g.evaluate(() => { const br = document.getElementById('bib-barre').getBoundingClientRect();
+            return { haut: Math.round(br.height), menus: [...document.querySelectorAll('#bib-barre details[data-garde]')].map((d) => [d.dataset.garde, d.open]),
+              recherche: document.querySelector('#bib-barre input[data-param="recherche"]').checkVisibility() }; });
+          const plafond = { pc: 75, tablette: 140, portrait: 165, tel: 160 }[nomF];      // (mesuré le 01/12/2026 : 60, 127, 150, 134 px)
+          verif(`bibliothèque acier ${nomF} · profils : la barre est COMPACTE (${bc.haut} px ≤ ${plafond}) — la recherche, « Filtres » et « Affichage » fermés, les familles`,
+            bc.haut <= plafond && bc.recherche && JSON.stringify(bc.menus) === '[["filtres",false],["affichage",false]]', JSON.stringify(bc));
+          // (retour du propriétaire, 01/12/2026) les familles cochées à l'ouverture, et la colonne « Famille » masquée
+          const fd = await g.evaluate(() => ({ allumees: [...document.querySelectorAll('#bib-barre .bib-puces button[aria-pressed="true"] .bib-pt')].map((x) => x.textContent.trim()),
+            famille: !!document.querySelector('#bib-tableau th.fa, #bib-tableau td.fa'), q: new URLSearchParams(location.search).get('familles') }));
+          verif(`bibliothèque acier ${nomF} · profils : à l'ouverture, IPE, HEA, HEB et UPN seulement sont cochées (pastilles, adresse) ; la colonne « Famille » est masquée (le nom dit la famille)`,
+            JSON.stringify([...fd.allumees].sort()) === '["HEA","HEB","IPE","UPN"]' && fd.q === 'IPE,HEA,HEB,UPN' && !fd.famille, JSON.stringify(fd));
+          if (tel) {
+            // la liste longue (200 lignes) : la bande compacte de l'aperçu RESTE au bas de l'écran, au-dessus de la barre du
+            // bas, la page en haut comme descendue — on choisit plus bas sans perdre le profilé de vue
+            await g.evaluate(() => scrollTo(0, 0));
+            const s0 = await apercu(g);
+            await g.evaluate(() => scrollTo(0, 160));
+            const s1 = await apercu(g);
+            verif(`bibliothèque acier tel · profils : avec la liste par défaut (${t.lignes} lignes), la bande compacte se voit ENTIÈRE sans descendre le tableau, au-dessus de la barre du bas, `
+              + 'page en haut et page descendue — le nom, la masse, la norme (ni la famille, ni la ligne des dimensions)',
+              [s0, s1].every((s) => s.dansEcran && s.bas >= 50 && s.haut <= 110 && s.bouton && /^EN 10365/.test(s.tete) && !s.doublon), JSON.stringify({ s0, s1 }));
+            await g.evaluate(() => scrollTo(0, 0));
+          }
         } else if (!tel) {
           verif(`bibliothèque acier ${nomF} · ${r} : le tableau se voit d'un coup (son cadre ne défile pas) et tient dans l'écran avec la bande`,
             !m.defileY && !m.defileX && m.cadreDansEcran && m.bandeVisible, JSON.stringify(m));
@@ -7833,78 +7907,191 @@ const principal = async () => {
       }
       await g.click('.bib-m[data-rubrique="profils"]');
       await calmeBib(g);
-      if (nomF === 'pc') {
-        // une ligne ouvre son profilé
-        await g.click('#bib-tableau tr[data-sel=\'{"profil": "IPE 300"}\'] th.nm');
-        await calmeBib(g);
-        const l = await g.evaluate(() => ({ v: document.querySelector('.bib-val').textContent, on: document.querySelector('#bib-tableau tr.on th.nm')?.textContent, url: location.search }));
-        verif('bibliothèque acier pc · profils : un clic sur la ligne IPE 300 l\'ouvre — la ligne s\'allume, la bande et l\'adresse le nomment', /IPE 300/.test(l.v) && l.on === 'IPE 300' && /profil=IPE(\+|%20)300/.test(l.url), JSON.stringify(l));
-        // un en-tête trie ; un second clic renverse
-        await g.click('#bib-tableau thead th[data-sel*=\'"tri": "Iy"\']');
-        await calmeBib(g);
-        const t1 = await g.evaluate(() => ({ on: document.querySelector('#bib-tableau thead th.on')?.dataset.sel, premier: document.querySelector('#bib-tableau tbody th.nm')?.textContent, url: location.search }));
-        await g.click('#bib-tableau thead th.on');
-        await calmeBib(g);
-        const t2 = await g.evaluate(() => ({ premier: document.querySelector('#bib-tableau tbody th.nm')?.textContent, url: location.search }));
-        verif('bibliothèque acier pc · profils : un clic sur l\'en-tête I_y trie (colonne marquée, adresse tri=Iy) ; un second renverse l\'ordre',
-          /"tri": "Iy"/.test(t1.on || '') && /tri=Iy/.test(t1.url) && /ordre=decroissant/.test(t2.url) && t1.premier !== t2.premier, JSON.stringify({ t1, t2 }));
-        // une pastille retire sa famille
-        await g.click('.bib-puces button[title="Poutrelles HE A"]');
-        await calmeBib(g);
-        const f = await g.evaluate(() => ({ pastille: document.querySelector('.bib-puces button[title="Poutrelles HE A"]')?.getAttribute('aria-pressed'), url: decodeURIComponent(location.search),
-          hea: [...document.querySelectorAll('#bib-tableau tbody td.fa')].some((x) => x.textContent === 'HEA') }));
-        verif('bibliothèque acier pc · profils : la pastille HEA retire la famille (pastille éteinte, plus aucune ligne HEA, l\'adresse suit)', f.pastille === 'false' && !f.hea && !/familles=[^&]*\bHEA\b/.test(f.url), JSON.stringify(f));
-        // un filtre : I_y ≥ 8 000 cm⁴ → le plus léger qui le satisfait
-        await g.selectOption('.bib-barre select[data-param="f1"]', 'Iy');
-        await calmeBib(g);
-        await g.fill('.bib-barre input[data-param="min1"]', '8000');
-        await g.press('.bib-barre input[data-param="min1"]', 'Enter');
-        await calmeBib(g);
-        const fl = await g.evaluate(() => ({ leger: document.querySelector('#bib-bande .bib-leger')?.textContent.replace(/\s+/g, ' ').trim(), etoiles: document.querySelectorAll('#bib-tableau .mk').length, url: location.search }));
-        verif('bibliothèque acier pc · profils : le filtre I_y ≥ 8 000 cm⁴ nomme le plus léger qui le satisfait (★ dans la bande et sur sa ligne), l\'adresse garde le filtre',
-          /plus léger/.test(fl.leger || '') && fl.etoiles === 1 && /f1=Iy/.test(fl.url) && /min1=8000/.test(fl.url), JSON.stringify(fl));
-        // la fiche du profilé : la section à l'échelle, ses propriétés
-        await g.click('[data-pourquoi]');
-        await g.waitForTimeout(150);
-        const fi = await g.evaluate(() => { const p = document.getElementById('bib-pourquoi'), s = p.querySelector('svg#bib_sec'), r = s ? s.getBoundingClientRect() : null;
-          return { ouvert: !p.hidden && p.checkVisibility(), dessin: r ? [Math.round(r.width), Math.round(r.height)] : null, proprietes: p.querySelectorAll('.bib-fiche td.s').length }; });
-        verif('bibliothèque acier pc · profils : « Fiche du profilé » montre la section à l\'échelle (le dessin du catalogue) et toutes ses propriétés',
-          fi.ouvert && fi.dessin && fi.dessin[0] > 250 && fi.dessin[1] > 200 && fi.proprietes >= 20, JSON.stringify(fi));
-        await g.screenshot({ path: path.join(OUT, 'site_bib_acier_fiche_pc.png') });
-        await g.keyboard.press('Escape');
-        await g.waitForTimeout(80);
-        verif('bibliothèque acier pc · profils : Échap ferme la fiche', await g.$eval('#bib-pourquoi', (p) => p.hidden));
-        // « Colonnes » : il reste ouvert d'un clic à l'autre, la colonne s'ajoute, un clic dehors le referme
-        await g.click('.bib-plus > summary');
-        await g.click('.bib-plus-c button[title^="Wpl,z"]');
-        await calmeBib(g);
-        const co = await g.evaluate(() => { const d = document.querySelector('.bib-plus'), c = d.querySelector('.bib-plus-c').getBoundingClientRect();
-          return { ouvert: d.open, dedans: c.left >= 0 && c.right <= innerWidth + 1 && c.bottom <= innerHeight + 1, colonne: !!document.querySelector('#bib-tableau thead th[data-sel*=\'"tri": "Wpl_z"\']') }; });
-        await g.screenshot({ path: path.join(OUT, 'site_bib_acier_colonnes_pc.png') });
-        await g.click('#bib-bande .bib-bande-t');
-        const ferme = await g.$eval('.bib-plus', (d) => !d.open);
-        verif('bibliothèque acier pc · profils : le menu « Colonnes » reste ouvert après un clic (data-garde), dans l\'écran ; W_pl,z s\'ajoute au tableau ; un clic dehors le referme',
-          co.ouvert && co.dedans && co.colonne && ferme, JSON.stringify({ co, ferme }));
-        // l'adresse rouvre le même état
-        const v0 = await g.$eval('.bib-val', (x) => x.textContent);
-        await g.goto(g.url());
-        await attendreBib(g);
-        const relu = await g.evaluate(() => ({ v: document.querySelector('.bib-val').textContent, f1: document.querySelector('.bib-barre select[data-param="f1"]')?.value,
-          min1: document.querySelector('.bib-barre input[data-param="min1"]')?.value, tri: document.querySelector('.bib-barre select[data-param="tri"]')?.value }));
-        verif('bibliothèque acier pc · profils : l\'adresse rouverte redonne le même état (profilé, filtre, tri)', relu.v === v0 && relu.f1 === 'Iy' && relu.min1 === '8000' && relu.tri === 'Iy', JSON.stringify({ v0, relu }));
-      }
+      // ---- HEA 100 (la recette) : cherché, puis choisi d'un clic (d'un doigt au téléphone)
+      await chercher(g, 'hea 100');
+      const lignesHea = await g.$$eval('#bib-tableau tbody th.nm', (xs) => xs.map((x) => x.textContent.trim()));
+      if (tel) await g.tap('#bib-tableau tr[data-sel=\'{"profil": "HEA 100"}\'] th.nm'); else await g.click('#bib-tableau tr[data-sel=\'{"profil": "HEA 100"}\'] th.nm');
+      await calmeBib(g);
+      const a1 = await apercu(g);
+      const COTES_HEA = ['h=96', 'b=100', 'tw=5', 'tf=8', 'r=12'];
+      // sous le nom de l'aperçu et de la fiche : la norme et la série (pas le libellé de la famille — 01/12/2026)
+      const NORME_HEA = 'EN 10365:2017 (Euronorm 53-62) · série courante', NORME_IPE = 'EN 10365:2017 (Euronorm 19-57) · série courante';
       if (tel) {
-        await g.click('#bib-tableau tbody tr:nth-child(3) th.nm');
-        await calmeBib(g);
-        const tv = await g.evaluate(() => ({ v: document.querySelector('.bib-val').textContent, on: document.querySelector('#bib-tableau tr.on th.nm')?.textContent }));
-        await g.click('[data-pourquoi]');
-        await g.waitForTimeout(150);
-        const ft = await g.evaluate(() => { const p = document.querySelector('#bib-pourquoi .bib-pq-c').getBoundingClientRect(), s = document.querySelector('#bib-pourquoi svg#bib_sec')?.getBoundingClientRect();
-          return { large: Math.round(p.width), dessin: s ? Math.round(s.width) : 0 }; });
-        verif('bibliothèque acier téléphone · profils : un doigt ouvre le profilé de sa ligne (la bande le nomme), sa fiche s\'ouvre plein écran avec la section',
-          tv.on && tv.v.replace(/\s/g, '').startsWith(tv.on.replace(/\s/g, '')) && ft.large >= w - 2 && ft.dessin > 200, JSON.stringify({ tv, ft }));
+        verif('bibliothèque acier tel · profils : « hea 100 » trouve HEA 100 ; un doigt le choisit — la bande compacte est dans l\'écran, au-dessus de la barre du bas, '
+          + `le nom, « ${NORME_HEA} » (ni « Poutrelles HE A », ni la ligne des dimensions), « Fiche »`,
+          lignesHea.includes('HEA 100') && a1.nom === 'HEA 100' && a1.dansEcran && a1.bas >= 50 && a1.haut <= 110 && a1.tete === NORME_HEA && !a1.doublon && a1.bouton,
+          JSON.stringify({ lignesHea, a1 }));
+        await ouvrirFiche(g);
+        const f1 = await apercu(g, 'bib_sec', '#bib-pourquoi');
+        const large = await g.$eval('#bib-pourquoi .bib-pq-c', (e) => Math.round(e.getBoundingClientRect().width));
+        verif('bibliothèque acier tel · profils : « Fiche » ouvre la fiche PLEIN ÉCRAN, la section cotée h = 96, b = 100, t_w = 5, t_f = 8, r = 12 lisible (≥ 9 px)',
+          large >= w - 2 && COTES_HEA.every((x) => f1.cotes.includes(x)) && f1.min >= 9 && f1.dessin && f1.dessin[0] > 250 && f1.tete === NORME_HEA && !f1.doublon,
+          JSON.stringify({ large, f1 }));
         await g.screenshot({ path: path.join(OUT, 'site_bib_acier_fiche_tel.png') });
-        await g.click('#bib-pourquoi [data-fermer-pourquoi]');
+        await g.tap('#bib-pourquoi [data-fermer-pourquoi]');
+        await g.waitForTimeout(120);
+      } else {
+        verif(`bibliothèque acier ${nomF} · profils : « hea 100 » trouve HEA 100 ; un clic l'ouvre — l'aperçu ${w >= 1100 ? 'À CÔTÉ du tableau' : 'SOUS le tableau'}, dans l'écran, `
+          + `sa section cotée h = 96, b = 100, t_w = 5, t_f = 8, r = 12 LISIBLE (textes ≥ 9 px), « ${NORME_HEA} » sous le nom (ni la famille, ni la ligne des dimensions), « Agrandir la fiche »`,
+          lignesHea.includes('HEA 100') && a1.nom === 'HEA 100' && (w >= 1100 ? a1.aCote : a1.dessous) && a1.dansEcran && a1.dessinDansEcran
+          && COTES_HEA.every((x) => a1.cotes.includes(x)) && a1.min >= 9 && a1.tete === NORME_HEA && !a1.doublon && a1.bouton, JSON.stringify({ lignesHea, a1 }));
+      }
+      await g.screenshot({ path: path.join(OUT, `site_bib_acier_hea100_${nomF}.png`) });
+      // ---- un filtre (le menu « Filtres ») et un tri (l'en-tête « Masse »), puis « Agrandir la fiche » et sa fermeture : tout reste
+      await chercher(g, 'hea');
+      await g.click('#bib-barre details[data-garde="filtres"] > summary');
+      await g.selectOption('#bib-barre select[data-param="f1"]', 'Iy');
+      await calmeBib(g);
+      await g.fill('#bib-barre input[data-param="min1"]', '300');
+      await g.press('#bib-barre input[data-param="min1"]', 'Enter');
+      await calmeBib(g);
+      const menuGarde = await g.$eval('#bib-barre details[data-garde="filtres"]', (d) => d.open);
+      await g.keyboard.press('Escape');
+      const pose = await g.$eval('#bib-barre .bib-pose', (e) => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
+      await g.click('#bib-tableau thead th[data-sel*=\'"tri": "masse"\']');
+      await calmeBib(g);
+      await choisirLigne(g, 'HEA 300');
+      // la ligne « le plus léger » qu'un filtre pose dans l'aperçu (ici HEA 100) : COMPACTE, son étoile sur la ligne de sa
+      // phrase, « Ouvrir HEA 100 » à portée ; ET le dessin coté de l'aperçu garde sa taille — vu à l'œil le 01/12/2026 sur
+      // la capture du PC : la règle commune des bibliothèques (.bib-leger { flex: 1 1 100 % }) faisait grandir cette ligne
+      // dans la colonne de l'aperçu, le dessin tombait à ~85 px et la ligne s'étalait (au téléphone : l'étoile seule)
+      const a2 = await apercu(g);
+      // (≥ 1 100 px) quand la place manque, l'aperçu défile dans son cadre — le dessin ne descend pas sous 240 px — et
+      // « Agrandir la fiche » reste épinglé au bas du cadre : en haut du cadre, le bouton se voit ; au bout, la ligne
+      // « le plus léger » se voit (mesuré le 01/12/2026 à la tablette, sans ce plancher : dessin 122 px, cotes 5 px)
+      const cadre = await g.evaluate(() => {
+        const bd = document.getElementById('bib-bande'), lg = bd.querySelector('.bib-pf > .bib-leger'), ag = bd.querySelector('.bib-pf-ag');
+        const dedans = (e) => { const r = e.getBoundingClientRect(), c = bd.getBoundingClientRect();
+          return r.height > 0 && r.top >= Math.max(c.top, 0) - 1 && r.bottom <= Math.min(c.bottom, innerHeight) + 1; };
+        const o = { defile: bd.scrollHeight > bd.clientHeight + 1, agrandirHaut: dedans(ag) };
+        bd.scrollTop = bd.scrollHeight;
+        o.legerBout = !!lg && dedans(lg);
+        o.agrandirBout = dedans(ag);
+        bd.scrollTop = 0;
+        return o; });
+      verif(`bibliothèque acier ${nomF} · profils : un filtre posé, la ligne « le plus léger » est COMPACTE (son étoile sur la ligne de sa phrase, « Ouvrir HEA 100 » `
+        + `visible, ≤ 80 px) et ${tel ? 'la bande reste entière au bas de l\'écran (≤ 135 px)' : 'le dessin coté de l\'aperçu garde sa taille (≥ 60 % de celle sans filtre, cotes ≥ 9 px), « Agrandir la fiche » et la ligne se voient dans le cadre (qui défile si la place manque)'}`,
+        !!a2.leger && !a2.leger.etoileSeule && a2.leger.ouvrir === 'Ouvrir HEA 100' && a2.leger.haut <= 80
+        && (tel ? a2.leger.dansEcran && a2.dansEcran && a2.bas >= 50 && a2.haut <= 135
+          : !!a2.dessin && !!a1.dessin && a2.dessin[1] >= 0.6 * a1.dessin[1] && a2.dessinDansEcran && a2.min >= 9 && cadre.agrandirHaut && cadre.legerBout && cadre.agrandirBout),
+        JSON.stringify({ leger: a2.leger, dessin: a2.dessin, sansFiltre: a1.dessin, min: a2.min, cadre, haut: a2.haut, bas: a2.bas }));
+      await g.screenshot({ path: path.join(OUT, `site_bib_acier_leger_${nomF}.png`) });
+      await g.evaluate(() => { const t = document.getElementById('bib-tableau'); t.scrollTop = Math.min(120, t.scrollHeight - t.clientHeight); });
+      const avant = await etatProfils(g);
+      await ouvrirFiche(g);
+      const fo = await g.evaluate(() => { const p = document.getElementById('bib-pourquoi'), s = p.querySelector('svg#bib_sec');
+        return { ouvert: !p.hidden && p.checkVisibility(), dessin: s ? Math.round(s.getBoundingClientRect().width) : 0, props: p.querySelectorAll('.bib-fiche td.s').length,
+          absentes: p.querySelectorAll('.bib-fiche tr.x').length, large: Math.round(p.querySelector('.bib-pq-c').getBoundingClientRect().width),
+          sous: (p.querySelector('.bib-pq-h > div > span')?.textContent || '').trim(), doublon: !!p.querySelector('.bib-pq-leg') }; });
+      await g.screenshot({ path: path.join(OUT, `site_bib_acier_fiche_${nomF}.png`) });
+      if (tel) await g.tap('#bib-pourquoi [data-fermer-pourquoi]'); else await g.keyboard.press('Escape');
+      await g.waitForTimeout(150);
+      const apres = await etatProfils(g);
+      verif(`bibliothèque acier ${nomF} · profils : un filtre I_y ≥ 300 cm⁴ (menu « Filtres », gardé ouvert, l'unité dite dans sa pastille), un tri par masse (l'en-tête) ; `
+        + `« Agrandir la fiche » ouvre ${tel ? 'la fiche plein écran' : 'la fiche élargie'} (sous le nom la norme, le dessin sans ligne des dimensions, toutes les propriétés, les absentes dites), et sa fermeture `
+        + 'garde la ligne, le tri, le filtre, le défilement du tableau et de la page',
+        menuGarde && /Iy\s*≥\s*300\s*cm⁴/.test(pose) && fo.ouvert && fo.dessin > 250 && fo.props >= 20 && fo.absentes >= 1 && fo.large >= Math.min(w - 42, 1000)
+        && fo.sous === NORME_HEA && !fo.doublon
+        && avant.on === 'HEA 300' && apres.on === 'HEA 300' && apres.tri === 'masse' && apres.f1 === 'Iy' && apres.min1 === '300'
+        && apres.haut === avant.haut && apres.gauche === avant.gauche && apres.page === avant.page, JSON.stringify({ menuGarde, pose, fo, avant, apres }));
+      if (!tel) verif(`bibliothèque acier ${nomF} · profils : Échap referme la fiche et le focus revient à « Agrandir la fiche »`, apres.actif === 'Agrandir la fiche', apres.actif);
+      // ---- le clavier : un arrêt de tabulation, les flèches de ligne en ligne, Entrée choisit, le focus reste sur la ligne
+      if (!tel) {
+        await g.focus('#bib-tableau tr[tabindex="0"]');
+        await g.keyboard.press('ArrowDown');
+        await g.keyboard.press('ArrowDown');
+        const vise = await g.evaluate(() => document.activeElement.dataset.sel);
+        await g.keyboard.press('Enter');
+        await calmeBib(g);
+        const k = await etatProfils(g);
+        verif(`bibliothèque acier ${nomF} · profils : au clavier, deux flèches puis Entrée choisissent la ligne visée ; le focus y reste, l'aperçu la nomme`,
+          vise && k.actif === vise && k.on === JSON.parse(vise).profil && (await apercu(g)).nom === k.on, JSON.stringify({ vise, k }));
+      }
+      // ---- un U, une cornière, un tube rectangulaire, un tube rond : leur dessin et leurs cotes
+      const FAMILLES_ESSAI = [['UPN 200', 'UPE,UPN', ['h=200', 'b=75', 'tw=8,5', 'tf=11,5', 'r1=12', 'r2=6', 'G', 'S']],
+        ['L 100x100x10', 'L', ['h=100', 'b=100', 't=10', 'r1=12', 'r2=6', 'u', 'v', 'G']],
+        ['RHS 200x100x8', 'RHS', ['h=200', 'b=100', 't=8', 'rext=12', 'rint=8']], ['CHS 168.3x6.3', 'CHS', ['Ø168,3', 't=6,3']]];
+      const rates = [];
+      for (const [nom, fams, attendues] of FAMILLES_ESSAI) {
+        await g.goto(`${BASE}/bibliotheque-acier?rubrique=profils&familles=${encodeURIComponent(fams)}&profil=${encodeURIComponent(nom)}`);
+        await attendreBib(g);
+        let a = await apercu(g);
+        if (tel) { await ouvrirFiche(g); a = await apercu(g, 'bib_sec', '#bib-pourquoi'); }
+        if (a.nom !== nom && !tel) rates.push([nom, 'nom', a.nom]);
+        const manque = attendues.filter((x) => !a.cotes.includes(x));
+        if (manque.length || a.min < 9) rates.push([nom, manque, a.min]);
+        await g.screenshot({ path: path.join(OUT, `site_bib_acier_${nom.split(' ')[0].toLowerCase()}_${nomF}.png`) });
+      }
+      verif(`bibliothèque acier ${nomF} · profils : un U (UPN 200 : r₁, r₂, G, S), une cornière (L 100×100×10 : t, r₁, r₂, axes u-v), un tube rectangulaire (r_ext, r_int) `
+        + `et un rond (Ø, t) — ${tel ? 'dans la fiche plein écran' : 'dans l\'aperçu'}, chacun avec ses axes et ses cotes, lisibles (≥ 9 px)`, !rates.length, JSON.stringify(rates));
+      // ---- les cinq IPE 750 : cinq sections distinctes, chacune à SA hauteur (pas la hauteur nominale de la famille)
+      await g.goto(`${BASE}/bibliotheque-acier?rubrique=profils&familles=IPE&recherche=750`);
+      await attendreBib(g);
+      const noms750 = await g.$$eval('#bib-tableau tbody th.nm', (xs) => xs.map((x) => x.textContent.trim()));
+      const vus750 = [];
+      for (const nom of noms750) {
+        await choisirLigne(g, nom.replace(/×/g, 'x'));
+        const a0 = await apercu(g);
+        let a = a0;
+        if (tel) { await ouvrirFiche(g); a = await apercu(g, 'bib_sec', '#bib-pourquoi'); await g.tap('#bib-pourquoi [data-fermer-pourquoi]'); await g.waitForTimeout(100); }
+        vus750.push([nom, a.cotes.find((x) => x.startsWith('h=')), a.cotes.find((x) => x.startsWith('r=')), a0.tete, a0.doublon]);
+      }
+      const HAUTEURS_750 = ['h=750', 'h=753', 'h=762', 'h=770', 'h=779'];
+      // (01/12/2026 : r = 20 mm, le rayon du fabricant — ArcelorMittal 2024-1, p. 48 ; la source des dimensions portait 17 ;
+      //  tests/test_profiles_ipe750.py, docs/validation/profiles_ipe750_2026-12-01.md)
+      verif(`bibliothèque acier ${nomF} · profils : les cinq IPE 750 (×134, ×147, ×173, ×196, ×220), cinq sections distinctes, chacune dessinée à SA hauteur `
+        + `(750, 753, 762, 770, 779 mm) avec r = 20 mm (le fabricant) ; sous le nom « ${NORME_IPE} » (série courante), pas de ligne des dimensions`, noms750.length === 5
+        && JSON.stringify(vus750.map((x) => x[1])) === JSON.stringify(HAUTEURS_750) && vus750.every((x) => x[2] === 'r=20' && x[3] === NORME_IPE && x[4] === false), JSON.stringify(vus750));
+      await g.screenshot({ path: path.join(OUT, `site_bib_acier_ipe750_${nomF}.png`) });
+      // ---- une ANCIENNE adresse (avant la refonte) rechargée : la même rubrique, la même sélection, les mêmes réglages
+      const ancienne = `${BASE}/bibliotheque-acier?rubrique=profils&familles=IPE%2CHEA%2CHEB&courants=1&tri=Iy&ordre=decroissant&colonnes=h%2Cb%2Cmasse%2CIy%2CWpl_y&lignes=100&f1=Iy&min1=8000&profil=HEB+300`;
+      await g.goto(ancienne);
+      await attendreBib(g);
+      await g.reload();
+      await attendreBib(g);
+      const an = await g.evaluate(() => ({ on: document.querySelector('#bib-tableau tr.on th.nm')?.textContent.trim(), nom: document.querySelector('#bib-bande .bib-val')?.firstChild?.textContent.trim(),
+        pose: [...document.querySelectorAll('#bib-barre .bib-pose')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
+        cols: [...document.querySelectorAll('#bib-tableau thead th[data-sel]')].map((e) => JSON.parse(e.dataset.sel).tri), q: location.search }));
+      verif(`bibliothèque acier ${nomF} · profils : une adresse d'avant la refonte, rechargée, rouvre HEB 300 (ligne allumée, aperçu), son filtre I_y ≥ 8 000 cm⁴ et son tri I_y ↓ posés, ses colonnes`,
+        an.on === 'HEB 300' && an.nom === 'HEB 300' && an.pose.some((x) => /Iy ≥ 8 000 cm⁴|Iy\s*≥\s*8\s*000\s*cm⁴/.test(x)) && an.pose.some((x) => /tri : Iy ↓/.test(x))
+        && JSON.stringify(an.cols) === JSON.stringify(['', 'Iy', 'h', 'b', 'masse', 'Wpl_y']), JSON.stringify(an));
+      // ---- une adresse qui ouvre un profilé d'une famille NON cochée par défaut, sans « familles » (HEM 300) : sa famille
+      //      se coche, sa ligne est allumée, l'aperçu le montre (retour du propriétaire, 01/12/2026)
+      await g.goto(`${BASE}/bibliotheque-acier?rubrique=profils&profil=${encodeURIComponent('HEM 300')}`);
+      await attendreBib(g);
+      const hem = await g.evaluate(() => ({ on: document.querySelector('#bib-tableau tr.on th.nm')?.textContent.trim(), nom: document.querySelector('#bib-bande .bib-val')?.firstChild?.textContent.trim(),
+        pastille: document.querySelector('.bib-puces button[title^="Poutrelles HE M ·"]')?.getAttribute('aria-pressed'), q: new URLSearchParams(location.search).get('familles') }));
+      verif(`bibliothèque acier ${nomF} · profils : « ?profil=HEM 300 » sans familles (HEM non cochée par défaut) — sa famille se coche (pastille, adresse), sa ligne est allumée, l'aperçu l'ouvre`,
+        hem.on === 'HEM 300' && hem.nom === 'HEM 300' && hem.pastille === 'true' && hem.q === 'IPE,HEA,HEB,HEM,UPN', JSON.stringify(hem));
+      if (nomF === 'pc') {
+        // une pastille retire sa famille ; « Affichage » : une colonne s'ajoute, le menu reste ouvert, un clic dehors le referme
+        await g.goto(`${BASE}/bibliotheque-acier?rubrique=profils`);
+        await attendreBib(g);
+        await g.click('.bib-puces button[title^="Poutrelles HE A ·"]');
+        await calmeBib(g);
+        const f = await g.evaluate(() => ({ pastille: document.querySelector('.bib-puces button[title^="Poutrelles HE A ·"]')?.getAttribute('aria-pressed'), url: decodeURIComponent(location.search),
+          hea: [...document.querySelectorAll('#bib-tableau tbody th.nm')].some((x) => /^HEA /.test(x.textContent)) }));
+        verif('bibliothèque acier pc · profils : la pastille HEA retire la famille (pastille éteinte, plus aucune ligne HEA, l\'adresse suit)', f.pastille === 'false' && !f.hea && !/familles=[^&]*\bHEA\b/.test(f.url), JSON.stringify(f));
+        await g.click('#bib-barre details[data-garde="affichage"] > summary');
+        await g.click('#bib-barre details[data-garde="affichage"] .bib-plus-c button[title^="Wpl,z"]');
+        await calmeBib(g);
+        const co = await g.evaluate(() => { const d = document.querySelector('#bib-barre details[data-garde="affichage"]'), c = d.querySelector('.bib-plus-c').getBoundingClientRect();
+          return { ouvert: d.open, dedans: c.left >= 0 && c.right <= innerWidth + 1 && c.bottom <= innerHeight + 1, colonne: !!document.querySelector('#bib-tableau thead th[data-sel*=\'"tri": "Wpl_z"\']') }; });
+        await g.screenshot({ path: path.join(OUT, 'site_bib_acier_affichage_pc.png') });
+        await g.click('#bib-bande .bib-pf-n');
+        const ferme = await g.$eval('#bib-barre details[data-garde="affichage"]', (d) => !d.open);
+        verif('bibliothèque acier pc · profils : le menu « Affichage » reste ouvert après un clic (data-garde), dans l\'écran ; W_pl,z s\'ajoute au tableau ; un clic dehors le referme',
+          co.ouvert && co.dedans && co.colonne && ferme, JSON.stringify({ co, ferme }));
+        // la colonne « Famille », masquée par défaut, se demande dans « Affichage » : elle revient après le nom, l'adresse la garde
+        await g.click('#bib-barre details[data-garde="affichage"] > summary');
+        await g.click('#bib-barre details[data-garde="affichage"] .bib-plus-c button[title^="La famille"]');
+        await calmeBib(g);
+        const cf = await g.evaluate(() => { const th = [...document.querySelectorAll('#bib-tableau thead th')].map((e) => e.className.split(' ')[0]);
+          return { entetes: th.slice(0, 3), cellules: document.querySelectorAll('#bib-tableau tbody td.fa').length, lignes: document.querySelectorAll('#bib-tableau tbody tr[data-sel]').length,
+            pastille: document.querySelector('#bib-barre .bib-plus-c button[title^="La famille"]')?.getAttribute('aria-pressed'), q: new URLSearchParams(location.search).get('colonnes') }; });
+        await g.keyboard.press('Escape');
+        verif('bibliothèque acier pc · profils : « Affichage » · « Famille » remet la colonne Famille après le nom (une cellule par ligne), sa pastille allumée, l\'adresse la garde',
+          cf.entetes[0] === 'nm' && cf.entetes[1] === 'fa' && cf.cellules === cf.lignes && cf.lignes > 0 && cf.pastille === 'true' && /^famille,/.test(cf.q || ''), JSON.stringify(cf));
       }
       verif(`bibliothèque acier ${nomF} : aucune erreur JavaScript`, g.erreurs.length === 0, g.erreurs.join(' | ').slice(0, 300));
       await c.close();
@@ -9411,7 +9598,7 @@ const principal = async () => {
   // (les formats, « télécharger », « météo », la sonde, l'enregistrement, le pilote, l'envoi, les plaques, la bibliothèque et les assemblages (lot B) travaillent dans leurs propres navigateurs : leurs notes ne sont pas ici)
   // (« piege » seul n'en crée aucune : ses deux .stab s'ouvrent sans être écrits — un calcul ouvert n'écrit rien tant
   //  qu'on ne le modifie pas, décision D1 du 10/11/2026 — le contrôle rougissait sur ce filtre seul, avant le lot S4 déjà)
-  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
+  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_acier', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
   // une vignette est un dessin : un tableau (vue HTML d'un module de consultation) y serait coupé et illisible
   const vignettes = await p.$$eval('#recentes .rcard', (cs) => cs.map((c) => ({ page: c.getAttribute('href').split('?')[0],
     v: c.querySelector('.thumb').firstElementChild ? c.querySelector('.thumb').firstElementChild.tagName.toLowerCase() : '' })));
