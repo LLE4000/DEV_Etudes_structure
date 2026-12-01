@@ -6,7 +6,8 @@ valeurs des moteurs, l'échappement) reste dans tests/test_api_web_bibliotheque.
 1. La barre : par rubrique et par vue, les commandes que le tableau répétait en sont SORTIES (classe des bétons, nuance
    et treillis des aciers, Ø et espacement des sections, Ø et béton des ancrages, profil de la gamme des hourdis), celles
    qui changent le calcul, le périmètre, les unités ou la recherche y RESTENT ; le reste est replié dans « Options » /
-   « Hypothèses » (le bouton compte ce qui s'écarte du défaut) ; un fabricant unique se nomme sans menu.
+   « Hypothèses » (le bouton compte ce qui s'écarte du défaut) ; un fabricant unique se nomme sans menu ; le nom d'un
+   groupe de la barre tient à son premier champ (il ne reste pas seul au bout d'une ligne).
 2. Le tableau choisit : chaque case cliquable porte ce qu'elle règle, la régler l'allume, et la bande dit la valeur
    ÉCRITE dans la case (matrice et fiche concordent) — sur TOUTES les cases des tableaux touchés.
 3. La recette de la demande (§ 6) : C30/37 → f_cd 20,0 MPa ; treillis 10/10/100/100 → 785 mm²/m par sens ; 3Ø16 →
@@ -126,6 +127,27 @@ def ecarts_barres() -> list:
 
 chk(f"les barres de {len(ATTENDU)} vues : chaque commande que le tableau répétait est sortie, celles qui changent le calcul restent, le reste est replié",
     not ecarts_barres(), ecarts_barres()[:3])
+GROUPE = re.compile(r'<div class="bib-gr[^"]*" role="group" aria-label="([^"]*)">')
+TETE = re.compile(r'<div class="bib-gr-tete"><span class="bib-gr-t">[^<]*</span><label class="bib-p')
+
+
+def groupes_seuls() -> tuple:
+    """(les groupes nommés des barres dont le NOM n'est pas lié à son premier champ, le nombre de groupes vus). Un nom
+    non lié peut rester seul au bout d'une ligne, ses champs sur la suivante : le harnais l'a mesuré le 01/12/2026
+    (« Environnement », « Efforts », « Lecture » ; PC 1 440, portrait 820) — B._groupe_lie les lie."""
+    seuls, n = [], 0
+    for r, p, *_ in ATTENDU:
+        b = B.consulter(r, p)["barre"]
+        for m in GROUPE.finditer(b):
+            n += 1
+            if not TETE.match(b, m.end()):
+                seuls.append((r, p, m.group(1)))
+    return seuls, n
+
+
+seuls, n_gr = groupes_seuls()
+chk(f"les {n_gr} groupes nommés des barres (Lecture ; Élément, Armatures, Environnement, Feu ; Catalogue, Efforts) gardent leur nom avec leur premier champ",
+    n_gr >= 13 and not seuls, (n_gr, seuls[:4]))
 o = B.consulter("sections", {"mode": "nappe"})
 chk("sections, par mètre : l'espacement n'est plus un menu (ses colonnes sont dans le tableau) mais une saisie libre, vide tant qu'une colonne est choisie",
     '<select data-param="espacement"' not in o["barre"] and re.search(r'<input data-param="espacement" inputmode="decimal" value=""', o["barre"]) is not None)
@@ -448,6 +470,9 @@ def _ordre_hier(comb, sorte, sd="b<sub>min</sub>"):
 with Abime(BE, _texte_comb=_ordre_hier):
     o = B.consulter("enrobages", {"onglet": "tableaux", "vue": "feu", "feu": "R30", "appuis": "simples", "b": "80"})
     chk("mutation « la case écrit a avant b_min » : la case de la recette ne se lit plus « b_min 80 a 25 »", allumee(o)[2] != "bmin 80 a 25", allumee(o))
+_nom_seul = lambda titre, premier, reste="", cls="": B._groupe(titre, premier + reste, cls)  # noqa: E731
+with Abime(B, _groupe_lie=_nom_seul), Abime(BE, _groupe=_nom_seul):
+    chk("mutation « le nom d'un groupe ne tient plus à son premier champ » : le contrôle des groupes rougit", bool(groupes_seuls()[0]))
 chk("après les mutations, la rubrique est revenue (f_cd 20,0 ; espacement e15 relu sans message)",
     valeur(B.consulter("betons", {})) == "20,0" and B.consulter("sections", {"mode": "nappe", "espacement": "e15"})["message"] is None)
 

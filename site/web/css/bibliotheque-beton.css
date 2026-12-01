@@ -18,6 +18,18 @@
   .bib-opt-c { left: auto; right: 0; width: min(560px, 100%); }
 }
 
+/* ---------------------------------------------------------------- un groupe de la barre dont le NOM reste avec son premier
+   champ (B._groupe_lie) : ils passent à la ligne ENSEMBLE. Le harnais trouvait « Environnement », « Efforts »,
+   « Lecture » seuls au bout d'une ligne, leurs champs sur la suivante (01/12/2026, PC 1 440 et portrait 820). Plus
+   large qu'une ligne entière, le couple se replie en dedans ; au téléphone, le nom reprend sa ligne (la règle commune) */
+.bib-gr-tete { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 14px; min-width: 0; }
+@media (max-width: 1200px) and (min-width: 701px) {
+  .bib-gr-tete { column-gap: 10px; }
+}
+@media (max-width: 700px) {
+  .bib-gr-tete { display: contents; }
+}
+
 /* ---------------------------------------------------------------- la base d'une valeur (tabulée, calculée, historique…) :
    dans la bande, sur la ligne du SYMBOLE (après le nom, elle le faisait passer à la ligne à la tablette 1 180 × 820 : la
    bande grandissait d'une ligne et le tableau des bétons défilait — le harnais l'a mesuré le 01/12/2026) */

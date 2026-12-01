@@ -183,7 +183,8 @@ def _seg(cle: str, valeur, options, inactifs=()) -> str:
     return B._segments_grises(cle, valeur, options, dict(inactifs) if inactifs else None)
 
 
-_groupe = B._groupe          # un groupe nommé de la barre (brique commune de la bibliothèque)
+# un groupe nommé de la barre, son nom lié à son premier champ (brique commune de la bibliothèque, B._groupe_lie)
+_groupe = B._groupe_lie
 # les hypothèses SECONDAIRES du calcul, repliées dans « Hypothèses » (refonte du 01/12/2026) : (paramètre, défaut)
 SECONDAIRES = (("duree", 50), ("classe_structurale", ""), ("qualite", False), ("contre_sol", "non"), ("dg", 20), ("delta_dev", 10))
 
@@ -218,28 +219,27 @@ def _barre(p: Dict, moteur: Dict, res: Dict, onglet: str, vue: str) -> str:
         onglets += B._champ("vue", "Tableau", B._segments("vue", vue, VUES))
         if vue == "durabilite":
             cs = [("", f"calculée · {s['calculee']}")] + ([(s["retenue"], f"imposée · {s['retenue']}")] if s["imposee"] else [])
-            lecture = (_champ_exposition(p)
-                       + B._champ("classe_structurale", "Classe structurale", B._segments("classe_structurale", p["classe_structurale"], cs),
-                                  "un clic dans le tableau IMPOSE une classe (S1 à S6) ; « calculée » revient à S4 et aux modifications du "
-                                  "tableau 4.3N (NIT 260, tableau 21 : durée d'utilisation, classe de résistance, dalle, qualité — onglet Calcul)"))
+            lecture = _groupe("Lecture", _champ_exposition(p),
+                              B._champ("classe_structurale", "Classe structurale", B._segments("classe_structurale", p["classe_structurale"], cs),
+                                       "un clic dans le tableau IMPOSE une classe (S1 à S6) ; « calculée » revient à S4 et aux modifications du "
+                                       "tableau 4.3N (NIT 260, tableau 21 : durée d'utilisation, classe de résistance, dalle, qualité — onglet Calcul)"))
         else:
-            lecture = B._champ("element", "Type", B._segments("element", element, ELEMENTS)) + _variante_feu(p, element)
-        return B._barre(f'<div class="bib-onglets-l">{onglets}</div>' + _groupe("Lecture", lecture))
-    el = (B._champ("element", "Type", B._segments("element", element, ELEMENTS))
-          + B._champ(cle_dim, lib_dim, B._num(cle_dim, p[cle_dim], "mm"), aide_dim))
+            lecture = _groupe("Lecture", B._champ("element", "Type", B._segments("element", element, ELEMENTS)), _variante_feu(p, element))
+        return B._barre(f'<div class="bib-onglets-l">{onglets}</div>' + lecture)
+    el = _groupe("Élément", B._champ("element", "Type", B._segments("element", element, ELEMENTS)),
+                 B._champ(cle_dim, lib_dim, B._num(cle_dim, p[cle_dim], "mm"), aide_dim))
     crit = FEU.critere(element, **moteur["_selection"])
     feux = [(k, t if not k else FEU.libelle_duree(k, crit)) for k, t in FEUX]
-    feu = B._champ("feu", "Durée", B._select("feu", p["feu"], feux), "résistance au feu normalisé (EN 1992-1-2, méthode tabulée) ; « sans exigence » : la durabilité seule")
-    if p["feu"]:
-        feu += _barre_feu(p, element)
-    env = (_champ_exposition(p)
-           + B._champ("classe", "Béton", B._select("classe", p["classe"], [(c, c) for c in B.CLASSES_BETON])))
+    feu = _groupe("Feu", B._champ("feu", "Durée", B._select("feu", p["feu"], feux),
+                                  "résistance au feu normalisé (EN 1992-1-2, méthode tabulée) ; « sans exigence » : la durabilité seule"),
+                  _barre_feu(p, element) if p["feu"] else "", "bib-gr-feu")
+    env = _groupe("Environnement", _champ_exposition(p), B._champ("classe", "Béton", B._select("classe", p["classe"], [(c, c) for c in B.CLASSES_BETON])))
     if element in EN.ELEMENTS_A_ETRIER:
         ext = B._champ("phi_etrier", "Ø étrier", B._num("phi_etrier", p["phi_etrier"], "mm"), "l'étrier (le cadre) qui entoure les barres principales : il se retire de a")
     else:
         ext = B._champ("phi_ext", "Ø nappe ext.", B._num("phi_ext", p["phi_ext"], "mm"),
                        "Ø de la nappe extérieure, s'il y en a une entre la barre et le parement (0 sinon) — une dalle ou un voile n'a pas d'étrier")
-    arm = B._champ("phi", "Ø barre", B._num("phi", p["phi"], "mm"), "Ø des armatures principales (c_min,b = Ø, tableau 4.2)") + ext
+    arm = _groupe("Armatures", B._champ("phi", "Ø barre", B._num("phi", p["phi"], "mm"), "Ø des armatures principales (c_min,b = Ø, tableau 4.2)"), ext)
     hyp = (B._champ("duree", "Durée d'utilisation", B._segments("duree", p["duree"], ((50, "50 ans"), (100, "100 ans"))))
            + B._champ("classe_structurale", "Classe S", B._select("classe_structurale", p["classe_structurale"],
                                                                    [("", f"calculée · {s['calculee']}")] + [(k, k) for k in EN.CLASSES_STRUCTURALES]),
@@ -252,8 +252,7 @@ def _barre(p: Dict, moteur: Dict, res: Dict, onglet: str, vue: str) -> str:
     regles = sum(1 for k, d in SECONDAIRES if p[k] != d)
     hypotheses = B._options("hypotheses", "Hypothèses", hyp, regles,
                             "durée d'utilisation, classe structurale imposée, coulage contre le sol, granulat, Δc_dev, qualité maîtrisée")
-    return B._barre(f'<div class="bib-onglets-l">{onglets}</div>' + _groupe("Élément", el) + _groupe("Armatures", arm)
-                    + _groupe("Environnement", env) + _groupe("Feu", feu, "bib-gr-feu") + hypotheses)
+    return B._barre(f'<div class="bib-onglets-l">{onglets}</div>' + el + arm + env + feu + hypotheses)
 
 
 def _variante_feu(p: Dict, element: str) -> str:

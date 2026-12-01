@@ -108,26 +108,26 @@ def _barre(L, cat: Dict, p: Dict) -> str:
         fab = B._champ("fabricant", "Fabricant", f'<span class="bib-fab" title="{C.esc(cat["meta"]["document"])}"><b>{C.esc(cat["meta"]["fabricant"])}</b> '
                                                  f'<span>édition {C.esc(cat["meta"]["edition"])}</span></span>',
                        "le seul catalogue transcrit dans l'application aujourd'hui ; d'autres marques s'ajouteront")
-    choix = fab
+    profils = ""
     if o["vue"] == "profil":
-        choix += B._champ("profil", "Profil", B._segments("profil", o["profil"], [(q["nom"], q["nom"]) for q in cat["profils"]]),
-                          "le tableau ne liste que les variantes du profil ouvert : un clic sur un autre profil l'ouvre")
+        profils = B._champ("profil", "Profil", B._segments("profil", o["profil"], [(q["nom"], q["nom"]) for q in cat["profils"]]),
+                           "le tableau ne liste que les variantes du profil ouvert : un clic sur un autre profil l'ouvre")
     pm = o["base"] == "metre"
     b_txt = C.nb(K.largeur_element(cat))
     par = "PAR MÈTRE de largeur de plancher" if pm else f"PAR ÉLÉMENT ({b_txt} m)"
-    efforts = (B._champ("base", "Valeurs", B._segments("base", o["base"], BASES),
-                        f"les tableaux du fabricant sont par élément (module de {b_txt} m, joint compris) ; « par mètre » : "
-                        f"÷ {b_txt}, arrondi par défaut au dixième — M_Ed et V_Ed se lisent alors par mètre aussi")
-               + B._champ("M_Ed", "M<sub>Ed</sub>", B._num("M_Ed", o["M_Ed"], "kN·m/m" if pm else "kN·m", "—"),
-                          f"facultatif · moment de calcul {par}, poids propre du hourdis compris (ELU) : les variantes qui "
-                          "suffisent s'allument en vert, la première est marquée ★")
+    valeurs = B._champ("base", "Valeurs", B._segments("base", o["base"], BASES),
+                       f"les tableaux du fabricant sont par élément (module de {b_txt} m, joint compris) ; « par mètre » : "
+                       f"÷ {b_txt}, arrondi par défaut au dixième — M_Ed et V_Ed se lisent alors par mètre aussi")
+    efforts = (B._champ("M_Ed", "M<sub>Ed</sub>", B._num("M_Ed", o["M_Ed"], "kN·m/m" if pm else "kN·m", "—"),
+                        f"facultatif · moment de calcul {par}, poids propre du hourdis compris (ELU) : les variantes qui "
+                        "suffisent s'allument en vert, la première est marquée ★")
                + B._champ("V_Ed", "V<sub>Ed</sub>", B._num("V_Ed", o["V_Ed"], "kN/m" if pm else "kN", "—"),
                           f"facultatif · effort tranchant de calcul {par.lower() if not pm else par}, à l'appui (ELU), poids propre compris")
                + B._champ("chape", "", B._case("chape", o["chape"], "Avec couche collaborante",
                                                 f"M_Rd avec {cat['meta']['chape']['epaisseur_min']} mm de couche collaborante "
                                                 f"{cat['meta']['chape']['classe']} (p. {cat['meta']['chape']['page']}) ; V_Rd,c reste "
                                                 "la valeur nue : la valeur avec couche n'est pas publiée")))
-    return B._barre(f'<div class="bib-onglets-l">{onglets}</div>' + B._groupe("Catalogue", choix) + B._groupe("Efforts", efforts))
+    return B._barre(f'<div class="bib-onglets-l">{onglets}</div>' + B._groupe_lie("Catalogue", fab, profils) + B._groupe_lie("Efforts", valeurs, efforts))
 
 
 # ================================================================================================ la vue « Profil »

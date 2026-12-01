@@ -201,6 +201,13 @@ convention de l'espacement, les passages entre vues, l'aller-retour par l'adress
 poutre rejouée jusqu'au PDF ; sept mutations) ; `verifier_site.js`, filtre « bibliotheque », bloc « refonte » (PC
 1 440 × 900, tablette 1 024 × 768 et portrait 820 × 1 180 au doigt, téléphone 390 × 844, PC en thème sombre).
 
+**La barre, le nom d'un groupe** (même jour). Un groupe nommé de la barre (Lecture ; Élément, Armatures, Environnement,
+Feu ; Catalogue, Efforts) tient son nom à son premier champ — la brique `_groupe_lie` (la forme de `_groupe`, qui ne
+change pas) : le harnais trouvait « Environnement » et « Efforts » seuls au bout d'une ligne à PC 1 440, « Lecture »,
+« Armatures » et « Feu » en portrait 820, leurs champs sur la ligne suivante. Au téléphone, le nom garde sa propre ligne.
+Preuves : la suite refonte (les 13 groupes des seize barres ; une mutation) ; le harnais mesure, aux formats larges,
+qu'aucun nom de groupe n'est seul au bout d'une ligne.
+
 ### 2.3 La Bibliothèque Acier
 
 La page du catalogue devient l'entrée « Bibliothèque Acier » (même adresse, même moteur, mêmes notes), avec le

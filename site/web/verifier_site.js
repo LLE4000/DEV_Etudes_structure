@@ -7537,6 +7537,20 @@ const principal = async () => {
       const allume = (e) => e.curVu && e.ligne && e.colTh >= 1 && e.distincte;
       const detailOk = (e, re) => (mobile ? !!e.detail && e.detail.vu && e.detail.apresLigne && re.test(e.detail.texte) : !e.detail || !e.detail.vu);
       const DIT_DETAIL = mobile ? 'le détail sous la ligne choisie, visible' : 'pas de ligne de détail (la bande est à côté du tableau)';
+      // le NOM d'un groupe de la barre reste sur la ligne de son premier champ (B._groupe_lie) — MESURÉ : un nom seul au bout
+      // d'une ligne, ses champs sur la suivante, se voyait à PC 1 440 (« Environnement », « Efforts ») et en portrait 820
+      // (« Lecture », « Armatures », « Feu ») le 01/12/2026 ; au téléphone, le nom a sa propre ligne (voulu : pas de contrôle)
+      const groupes = { n: 0, seuls: [] };
+      const noterGroupes = async (ou) => {
+        const r = await g.evaluate(() => {
+          const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+          const t = [...document.querySelectorAll('#bib-barre .bib-gr-t')].filter(vis);
+          return { n: t.length, seuls: t.filter((x) => { let s = x.nextElementSibling; while (s && !vis(s)) s = s.nextElementSibling;
+            return !s || s.getBoundingClientRect().top >= x.getBoundingClientRect().bottom - 1; }).map((x) => x.textContent.trim()) };
+        });
+        groupes.n += r.n;
+        groupes.seuls.push(...r.seuls.map((x) => `${ou} : ${x}`));
+      };
       // ---- Bétons
       await g.goto(`${BASE}/bibliotheque-beton?rubrique=betons`);
       await attendreBib(g);
@@ -7626,6 +7640,7 @@ const principal = async () => {
       await g.goto(`${BASE}/bibliotheque-beton?rubrique=enrobages&onglet=tableaux`);
       await attendreBib(g);
       e = await etat();
+      await noterGroupes('enrobages · Durabilité');
       verif(`${F} · enrobages · Durabilité : près de la table, les seuls choix qui changent sa lecture (exposition, classe structurale)`,
         e.barre.join() === 'onglet,vue,exposition,classe_structurale', JSON.stringify(e.barre));
       await choisir(`#bib-tableau td${surSel({ classe_structurale: 'S5', exposition: 'XD1' })}`);
@@ -7634,6 +7649,7 @@ const principal = async () => {
         e.q.classe_structurale === 'S5' && e.q.exposition === 'XD1' && e.cur === '40' && allume(e) && detailOk(e, /S5/), JSON.stringify(e));
       await choisir('#bib-barre .seg[data-param="vue"] button[data-valeur="feu"]');
       e = await etat();
+      await noterGroupes('enrobages · Feu');
       verif(`${F} · enrobages · Feu : près de la table, le type d'élément et les appuis seulement`, e.barre.join() === 'onglet,vue,element,appuis', JSON.stringify(e.barre));
       await choisir(`#bib-tableau td${surSel({ feu: 'R30', appuis: 'simples', b: 80 })}`);
       e = await etat();
@@ -7643,6 +7659,7 @@ const principal = async () => {
       await g.screenshot({ path: path.join(OUT, `site_refonte_enrobages_feu_${nomF.replace(' ', '_')}.png`), fullPage: mobile });
       await choisir('#bib-barre .seg[data-param="onglet"] button[data-valeur="calcul"]');
       e = await etat();
+      await noterGroupes('enrobages · Calcul');
       const dessin = await g.evaluate(() => { const s = document.querySelector('#bib-tableau .bib-calc svg'); return !!s && s.checkVisibility() && s.getBoundingClientRect().width > 150; });
       verif(`${F} · enrobages · Calcul : le type, les appuis et la durée gardés (poutre, simples, R 30) ; les hypothèses secondaires repliées dans « Hypothèses » ; le schéma et le résultat visibles`,
         e.q.element === 'poutre' && e.q.appuis === 'simples' && e.q.feu === 'R30' && e.q.classe_structurale === 'S5' && e.barre.includes('feu') && e.barre.includes('appuis')
@@ -7679,6 +7696,7 @@ const principal = async () => {
       await g.goto(`${BASE}/bibliotheque-beton?rubrique=hourdis&vue=gamme`);
       await attendreBib(g);
       e = await etat();
+      await noterGroupes('hourdis · Gamme');
       const fab = await g.evaluate(() => { const f = document.querySelector('#bib-barre .bib-fab'); return f && f.checkVisibility() ? f.textContent.replace(/\s+/g, ' ').trim() : null; });
       verif(`${F} · hourdis · Gamme : plus de menu « Profil » ; le fabricant unique nommé avec son édition, sans menu`,
         !e.barreTout.includes('profil') && !e.barreTout.includes('fabricant') && fab === 'Ergon édition 2018', JSON.stringify({ barre: e.barre, fab }));
@@ -7692,6 +7710,7 @@ const principal = async () => {
       await choisir('#bib-bande button[data-sel]');
       await choisir(`#bib-tableau td${surSel({ variante: 'SP 200-4X', grandeur: 'M_Rd' })}`);
       e = await etat();
+      await noterGroupes('hourdis · Profil');
       const pastille = await g.$eval('#bib-barre .seg[data-param="profil"] button.on', (x) => x.textContent.trim()).catch(() => null);
       verif(`${F} · hourdis (recette) : « Variantes du SP 200 » ouvre la vue Profil ; SP 200-4X → M_Rd = 51 kN·m par élément, 42,5 kN·m/m à 1,2 m, sans couche — la valeur avec couche et la plage nommées à part ; le profil en pastille`,
         e.q.vue === 'profil' && e.q.profil === 'SP 200' && e.v === '51kN·m' && e.cles.some((x) => /42,5/.test(x) && /par mètre/.test(x)) && e.cles.some((x) => /avec couche/.test(x))
@@ -7711,6 +7730,10 @@ const principal = async () => {
         await attendreBib(g);
         e = await etat();
         verif(`${F} · ancienne adresse : ${quoi} — la même rubrique, la même sélection`, attendu(e) && !e.deborde, JSON.stringify({ adr, q: e.q, v: e.v, cur: e.cur }));
+      }
+      if (!mobile) {
+        verif(`${F} · barres : chaque nom de groupe (${groupes.n} vus : Lecture ; Élément, Armatures, Environnement, Feu ; Catalogue, Efforts) est sur la ligne de son premier champ, jamais seul au bout d'une ligne`,
+          groupes.n >= 10 && !groupes.seuls.length, JSON.stringify(groupes));
       }
       verif(`${F} : aucune erreur JavaScript`, g.erreurs.length === 0, g.erreurs.join(' | ').slice(0, 300));
       await c.close();

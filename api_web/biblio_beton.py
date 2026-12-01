@@ -346,6 +346,15 @@ def _base(base: str) -> str:
     return f'<span class="bib-base">{C.esc(base)}</span>'
 
 
+def _groupe_lie(titre: str, premier: str, reste: str = "", cls: str = "") -> str:
+    """Un groupe nommé de la barre — la forme de ``_groupe`` (ses champs coulent avec les autres) — dont le NOM ne se
+    sépare pas de son PREMIER champ : un passage à la ligne les emporte ensemble. Le harnais trouvait « Environnement »,
+    « Efforts », « Lecture » seuls au bout d'une ligne, leurs champs sur la suivante (01/12/2026, PC 1 440 et portrait
+    820). Au téléphone, le nom reprend sa propre ligne (css/bibliotheque-beton.css)."""
+    return (f'<div class="bib-gr bib-gr-lie{(" " + cls) if cls else ""}" role="group" aria-label="{C.esc(titre)}">'
+            f'<div class="bib-gr-tete"><span class="bib-gr-t">{titre}</span>{premier}</div>{reste}</div>')
+
+
 # ================================================================================================ 1 · bétons
 CLASSES_BETON = [f"C{a}/{b}" for a, b in EC.CLASSES_3_1]
 GAMMAS_C = ((1.5, "1,5 · durable"), (1.2, "1,2 · accidentelle"))
