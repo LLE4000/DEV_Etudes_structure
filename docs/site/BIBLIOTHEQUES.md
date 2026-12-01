@@ -199,11 +199,13 @@ de format. Trois rubriques :
   β_w, ε. « S355 N/NL » et « S460 N/NL » (sous-nuances de l'EN 10025-3) sont lus sur les lignes S355N et S460N ;
   « S355 (fu 490) », nom des notes enregistrées gardé tel quel, sur la ligne S355JR (f_u = 470), avec un avertissement.
   *Lot A (16/11/2026) : remplace les deux anciennes tables — f_y et f_u « t ≤ 40 mm » de bibliotheques.json, la
-  colonne « 40 < t ≤ 80 mm » du tableau 3.1 de l'EN (option b, que l'ANB n'admet pas).*
+  colonne « 40 < t ≤ 80 mm » du tableau 3.1 de l'EN (option b, que l'ANB n'admet pas).* *(Écran revu le 01/12/2026 —
+  plus de menu ni de boutons, une case f_y choisit nuance et tranche : voir la révision ci-dessous ; la table et ses
+  sources ne changent pas.)*
 - **Boulons** — les boulons et leurs classes tels que les assemblages les lisent (bibliotheques.json : d, d_0, A,
   A_s, d_m, d_w ; f_yb, f_ub, α_v) ; F_t,Rd et F_v,Rd (plan de cisaillement dans le filetage, A_s) par
   `acier/resistances.Ft_Rd` / `Fv_Rd`, les fonctions des moteurs d'assemblage. Bande : F_v,Rd (vue « Boulons »), f_ub
-  (vue « Classes »).
+  (vue « Classes »). *(Rubrique refaite le 01/12/2026 : voir la révision ci-dessous.)*
 
 Aucune valeur n'est retapée dans la page (R2, R3) : `tests/test_api_web_bibliotheque_acier.py` relit les fichiers À
 PART et compare, et des mutations montrent que la page suit ses sources. La rubrique « Nuances » ne garde AUCUNE copie
@@ -212,6 +214,103 @@ vérifie, et qu'elle suit une table qui imprimerait autrement). Le plancher lit 
 (`plancher/charges/operations.fy_materiau`, option a, tableau 3.3 ANB). La copie qui restait hors du site,
 `acier/choix_profil/moteur.FY_EPAIS` (f_y de 40 à 80 mm, 3 nuances, tableau 3.1 de l'EN), est retirée le 28/11/2026
 (audit, FC-07) : l'avertissement `fy_epaisseur` de ce moteur, qu'aucune page du site ne charge, lit la même table.
+
+**Révision du 01/12/2026 — Nuances et boulons** (refonte des bibliothèques, § 4 de la demande du bureau). La table
+des nuances ne change pas ; la rubrique Boulons est refaite dans un module à part.
+
+- **Nuances — les commandes retirées.** Le menu « Nuance » et les boutons d'épaisseur de la barre sont retirés : une
+  case f_y choisit À LA FOIS la nuance et la tranche d'épaisseur (clic, doigt, ou clavier : un seul arrêt de
+  tabulation par tableau, les flèches, Entrée). Le tableau allume la ligne et la colonne de la tranche (le gabarit
+  commun, `axes="lc"`), f_u garde ses deux tranches (t < 3 mm, 3 ≤ t ≤ 100 mm) et celle qui a servi s'allume ; une
+  ligne d'aide remplace les commandes. La bande nomme les deux tranches (« f_y : tranche 16 < t ≤ 40 mm · f_u = 470
+  MPa, tranche 3 ≤ t ≤ 100 mm »). Les adresses ne changent pas (`nuance`, `epaisseur`).
+- **« S355 (fu 490) » — le libellé revu.** Le nom n'a plus de ligne propre dans le tableau (il en avait une, qui
+  répétait la ligne S355). L'ancien lien reste lisible : il allume la ligne S355 (S355JR, tableau 3.3 ANB, EN
+  10025-2:2004), garde ses paramètres, et l'avertissement dit : nom d'anciennes notes, f_u = 470 MPa pour 3 ≤ t ≤ 100
+  mm — la valeur que porte ce nom n'est pas celle de la table du site.
+- **Boulons — où est le code.** `api_web/biblio_boulons.py` (l'écran ; la ligne RENDUS de `api_web/biblio_acier.py`
+  y renvoie, rien d'autre n'y change), `api_web/dessin_biblio_boulon.py` (les deux vues en SVG), `acier/boulonnerie.py`
+  (le moteur de la rubrique : cotes, vérification, glissement ; bibliothèque standard seule). F_t,Rd, F_v,Rd et F_p,C
+  sont les fonctions des moteurs d'assemblage (`acier/resistances.py`, NON modifié) ; `Fs_Rd` (§3.9.1–3.9.2, le
+  facteur 0,8 nommé `K_GLISSEMENT_TRACTION`) et `interaction_vt` (tableau 3.4, le facteur 1,4 nommé `K_VT`), que ces
+  moteurs écrivent en ligne, sont dans `acier/boulonnerie.py`, copies nommées liées à leurs contrôles. *(Ajoutées
+  d'abord à `acier/resistances.py`, elles changeaient l'empreinte du calcul d'Assemblages, Soudures et Garde-corps
+  — `js/versions.js` — et auraient fait tomber leurs vérifications sans que leur calcul change : relevé à la
+  construction, déplacées.)*
+- **Boulons — la barre.** « Classiques | Précontraints » (Classiques d'abord), le plan de cisaillement (filetage |
+  tige, classiques seuls : il change F_v,Rd), le tableau montré (Résistances | Dimensions | Classes : l'ancien
+  groupe « Boulons | Classes » ; `vue=boulons` ouvre la matrice, les dimensions que cette vue montrait sont dans
+  « Dimensions »). Le menu « Boulon » et les boutons « Classe » sont retirés : la matrice les remplace. Bande : F_v,Rd
+  (classiques, quelle que soit la vue ; deux décimales) ou F_s,Rd (précontraints), et le verdict de l'outil quand il est
+  rendu.
+- **Boulons — la matrice.** Diamètre (lignes) × classe 4.6, 5.6, 8.8, 10.9 (colonnes) : une case choisit le boulon ET
+  la classe d'un clic (doigt, clavier), l'adresse garde les deux (`boulon`, `classe`), la ligne, la colonne et la case
+  s'allument. Une case porte F_v,Rd (gras) et F_t,Rd (classiques), F_p,C et F_s,Rd (précontraints : 8.8 et 10.9 seuls).
+  « Dimensions » (d, p, d_0, A, A_s, les cotes de la tête, de l'écrou et de la rondelle — d_w y est nommé d_2 —, d_m ;
+  « n.r. » pour une cote non renseignée) et « Classes » (f_yb, f_ub, α_v dans le filetage et dans la tige) sont à un
+  clic. Les anciennes adresses (`?rubrique=boulons&boulon=…&classe=…&vue=classes`) s'ouvrent telles quelles.
+- **Boulons — la fiche.** À droite de la matrice quand le cadre est large (requête de conteneur ≥ 780 px : PC,
+  tablette), dessous au téléphone (la page défile ; la grille grandit avec le cadre, sans quoi la barre du bas
+  flottait au milieu de la fiche — trouvé par le harnais). La vue de côté cotée (`api_web/dessin_biblio_boulon.py`) :
+  pièces serrées coupées et hachurées, le jeu du trou d_0 ; la vis comme une vraie vis — tête hexagonale chanfreinée
+  (trois faces, les arcs du chanfrein), tige lisse claire, partie filetée plus sombre avec ses filets et son fond de
+  filet (ISO 4014 partiellement filetée, ISO 4017 entièrement), bout chanfreiné —, rondelles, écrou chanfreiné des deux
+  côtés, un ombrage léger (dégradés) ; le plan de cisaillement placé dans le filetage ou la tige. Ses cotes, grandes
+  et dégagées : L, k et m AU-DESSUS (flèches pleines), d au bout de la vis, d_2, d_0 et p par des renvois sous les
+  pièces ; aucun texte sur le dessin, aucun coupé au bord (chaque texte entre dans la viewBox, sa marge comprise) ;
+  traits de contour, de cote et de rappel d'épaisseur fixe à l'écran. La vue de la tête : l'hexagone s et le cône du
+  chanfrein, la face supérieure et son MARQUAGE — la désignation et la classe de la case choisie (« M16 » « 8.8 » ;
+  précontraint : « M20 » « HR 8.8 »), comme sur une vraie tête —, la rondelle d_2, le cercle d_m en trait mixte (d_0
+  distinct de d, le diamètre de rondelle distinct de d_m). Les dessins sont sur le fond papier de la charte, blanc aux
+  deux thèmes. A, A_s, f_yb, f_ub, F_t,Rd, F_v,Rd ; la référence du produit (« Vis ISO 4014 – M20 × 80 – 8.8 ; écrou ISO
+  4032 – M20 ; rondelle ISO 7089 – 20 » ; précontraint : « Ensemble vis-écrou-rondelles EN 14399-3 (système HR) – M20 ×
+  80 – 8.8 ») ; la série. « Agrandir la fiche » (le volet) : les deux vues en grand, leur légende (le plan, les
+  conventions du dessin : partie filetée en schéma, L trop courte, épaisseur rompue), TOUTES les cotes avec leur source
+  ou « non renseignée » et la raison, les résistances et leurs formules, les contrôles, les sources.
+- **Vérifier un boulon** (classiques). F_v,Ed et F_t,Ed PAR BOULON (kN, la même combinaison ELU ; une ligne rappelle
+  que F_t,Ed inclut l'effet de levier, §6.2.4), le plan choisi, un plan de cisaillement. Trois contrôles séparés du
+  tableau 3.4 de l'EN 1993-1-8:2005 — cisaillement, traction, interaction F_v,Ed/F_v,Rd + F_t,Ed/(1,4·F_t,Rd) ≤ 1 —,
+  chacun avec sa formule et ses valeurs remplacées, le taux gouvernant, un verdict limité au boulon (la liste des
+  autres contrôles d'assemblage — pression diamétrale, pinces, entraxes, poinçonnement, arrachement, répartition — et
+  le lien vers Assemblages). Un effort vide ou illisible : « En attente », jamais un zéro implicite ; un zéro écrit est
+  un effort. η en précision complète (η ≤ 1 sans tolérance), écrit avec trois décimales, davantage tant qu'un taux
+  supérieur à 1 s'écrirait 1,000.
+- **Précontraints.** Systèmes HR (EN 14399-3) et HV (EN 14399-4), classes 8.8 et 10.9, le texte d'introduction
+  imposé (« Un boulon précontraint est serré de façon contrôlée… »). La résistance au glissement (§3.9) : catégorie B
+  (ELS, γ_M3,ser = 1,10) ou C (ELU, γ_M3 = 1,25), type de trou (normal : k_s = 1,0 ; surdimensionné ou oblong : k_s du
+  tableau 3.6 à saisir — ses autres lignes ne sont pas transcrites, faute de seconde source), μ, nombre de plans de
+  frottement, F_v,Ed et F_t,Ed de l'état limite choisi ; F_p,C = 0,7·f_ub·A_s, F_s,Rd = k_s·n·μ·(F_p,C −
+  0,8·F_t,Ed)/γ_M3, sans et avec la traction, le taux. « À compléter » tant que μ (ou k_s) manque ; la liste des autres
+  contrôles exigés et le lien vers Assemblages.
+- **Les cotes, et leur source.** Règle : une valeur absente du site n'est écrite que si DEUX tables publiées
+  indépendantes la donnent identique (relevé du 01/12/2026, hors dépôt : bd-warehouse 0.4.0 et BOSL2 ; aucune table
+  recopiée dans le dépôt ; la mémoire n'est pas une source). Sinon « non renseignée », avec la raison, et le dessin
+  reste un schéma proportionné, dit comme tel.
+  - du site (`acier/donnees/bibliotheques.json`, la bibliothèque des moteurs d'assemblage) : d, d_0, A, A_s, d_m, et
+    d_w — qui est le d_2 de la rondelle ISO 7089 ;
+  - deux tables concordantes : le pas p (pas gros, M12 à M36) ; la hauteur k de la tête ISO 4014 (M12, M16, M20,
+    M24, M30) ; le surplat s de la tête (M16, M20, M24, M30, M36) ; la hauteur m (maximale) et le surplat de l'écrou
+    ISO 4032 (M12 à M36) ;
+  - non renseignées : k et s des M22 et M27 (une seule table) ; s du M12 (18 contre 19 mm) ; k du M36 (22,5 contre
+    22,92 mm) ; k de l'ISO 4017 (l'une des tables lui donne une autre hauteur qu'à l'ISO 4014, l'autre non) ; la
+    longueur filetée b de l'ISO 4014 (une seule table ; l'ISO 4017 est filetée jusque sous la tête) ; l'épaisseur h
+    de la rondelle (la table du module Cornières, `acier/corniere/entree.RONDELLES`, écrit 2,5 mm pour le M12, une
+    table publiée 2,7 mm) ; pour les ensembles EN 14399 (HR, HV), tout sauf d, p, d_0, A et A_s (aucune table de ces
+    ensembles dans le site).
+- **Ce qui lie les copies (R2).** γ_M3 et γ_M3,ser sont les défauts des moteurs d'assemblage, α_v = 0,6 dans la tige
+  est leur règle (« filet = Non »), F_s,Rd et l'interaction sont ceux de la platine d'about (contrôles « gl » et
+  « bvt ») : `tests/test_api_web_bibliotheque_boulons.py` le vérifie, avec la recette de la demande et des mutations
+  (facteur 1,4, somme ou maximum, ≤ ou <, 0,9 de F_t,Rd, 0,8 de la réduction, γ_M3 permutés, 0,7 de F_p,C, n, α_v,
+  effort vide pris pour 0, trois décimales figées) ; pour les dessins, sur 8 diamètres × 4 longueurs × 2 vis × 2 plans,
+  classique et précontraint, aperçu et « Agrandir » : chaque texte dans sa viewBox, aucun texte sur un autre ni barré
+  par un trait de cote, de rappel ou d'axe, la vue de tête lisible (le texte de d_2 sous le cercle), le marquage = la
+  case choisie, avec trois mutations (une emprise qui oublie les textes ; la vue de tête d'avant son correctif ; le
+  texte de k centré sur la tête, barré par le rappel de L). `site/web/verifier_site.js` (filtre `bibliotheque_acier`,
+  ou `bibliotheque`) joue les deux rubriques aux trois formats : clic, clavier, doigt, anciennes adresses, l'outil, la
+  bascule Précontraints, le marquage de la tête, des textes de cote d'au moins 12 px à l'écran, et CHAQUE texte des
+  dessins mesuré dans son SVG (getBBox contre la viewBox, à 2 px au moins du bord ; huit dessins difficiles au PC et
+  au téléphone). *Défaut trouvé en route et corrigé : « m = 14,8 » coupé au bord droit du M16 par défaut, « L = 80 »
+  mordant le haut — la viewBox ignorait le texte que la cote rejetait hors de ses traits.*
 
 *Ce qui reste (BIB5), et ce qui manque pour d'autres rubriques* : le bouton « Bibliothèque » des calculs acier
 (« Choix de profilé » d'abord, § 2.4) n'est PAS fait — l'établi de ce module n'est pas compact, il faudrait poser le

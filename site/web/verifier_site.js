@@ -4,7 +4,7 @@
 // aucun nom coupé (mesure exacte du texte), le dessin visible et à sa taille.
 //
 //   python3 site/web/outils/serveur_local.py 8770 &      (le site avec les en-têtes de _headers, comme Cloudflare)
-//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|doigt|bibliotheque|bibliotheque_autres|bureau|note_pdf|note_pdf:<clé>|prix_grues|demarrage[:sous-filtre,…]]
+//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|doigt|bibliotheque|bibliotheque_acier|bibliotheque_autres|bureau|note_pdf|note_pdf:<clé>|prix_grues|demarrage[:sous-filtre,…]]
 //
 // « demarrage[:sous-filtre,…] » délègue à verifier_demarrage.js (le lot S4 : un moteur, pas de rechargement, aperçu,
 // fermeture…). SANS filtre — le passage complet —, verifier_demarrage.js est joué AUSSI, à la fin, avec tous ses
@@ -7191,7 +7191,10 @@ const principal = async () => {
   //   rythme) ; « Bibliothèque », le titre et les six rubriques visibles, dans la carte, aucun coupé. Au téléphone : la
   //   carte pleine largeur, en tête de la liste de sa famille. Thème sombre : la carte reste distincte d'une tuile.
   const FORMATS_BIB = [['pc', 1440, 900, false], ['tablette', 1180, 820, false], ['portrait', 820, 1180, false], ['tel', 390, 844, true]];
-  if (!FILTRE || FILTRE === 'bibliotheque') {
+  // (01/12/2026) le filtre « bibliotheque_acier » joue la Bibliothèque Acier seule (les profilés, les nuances, les
+  // boulons) — deux minutes plutôt que le filtre entier ; « bibliotheque » la joue avec le reste
+  if (!FILTRE || FILTRE === 'bibliotheque' || FILTRE === 'bibliotheque_acier') {
+    const ACIER_SEUL = FILTRE === 'bibliotheque_acier';
     const mesureAccueilBib = (pg) => pg.evaluate(() => {
       const vu = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
       const R = (e) => e.getBoundingClientRect();
@@ -7255,6 +7258,7 @@ const principal = async () => {
       ['portrait 820', { viewport: { width: 820, height: 1180 }, hasTouch: true }], ['petite tablette 701', { viewport: { width: 701, height: 1000 }, hasTouch: true }],
       ['téléphone', { ...devices['iPhone 13'] }],
       ['PC 1440 sombre', { viewport: { width: 1440, height: 900 } }, true], ['téléphone sombre', { ...devices['iPhone 13'] }, true]]) {
+      if (ACIER_SEUL) break;                       // (filtre « bibliotheque_acier » : la Bibliothèque Acier seule)
       const c = await b.newContext({ deviceScaleFactor: 2, ...opts });
       if (sombre) await c.addInitScript(() => { try { localStorage.setItem('stab.theme', 'dark'); } catch (e) { /* le thème du système */ } });
       const g = await c.newPage();
@@ -7362,6 +7366,7 @@ const principal = async () => {
         valeur: (document.querySelector('.bib-val') || {}).textContent, vide: !!document.querySelector('#bib-tableau .bib-vide') };
     });
     for (const [nomF, w, h, tel] of FORMATS_BIB) {
+      if (ACIER_SEUL) break;                       // (filtre « bibliotheque_acier » : la Bibliothèque Acier seule)
       const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: tel });
       const g = await c.newPage();
       g.erreurs = [];
@@ -7516,6 +7521,13 @@ const principal = async () => {
           const t = await tableauProfils(g);
           verif(`bibliothèque acier ${nomF} · profils : le tableau des profilés (${t.lignes} lignes) défile DANS son cadre, l'en-tête et les noms restent posés ; ${tel ? 'le cadre est dans la page' : 'le cadre et la bande restent dans l\'écran'}`,
             t.defile && t.descendu && t.lignes >= 100 && t.entete && t.nomPose && (tel ? m.cadre[1] > 120 : (m.cadreDansEcran && m.bandeVisible)), JSON.stringify({ t, m }));
+        } else if (r === 'boulons' && !tel) {
+          // (01/12/2026, le harnais SUIT : la matrice a sa FICHE à côté — les deux vues, les valeurs, l'outil —, que le
+          //  cadre fait défiler quand elle est plus haute que lui ; la matrice, elle, se voit d'un coup, posée)
+          const mat = await g.evaluate(() => { const c = document.getElementById('bib-tableau').getBoundingClientRect(), t = document.querySelector('#bib-tableau .bbl-mat')?.getBoundingClientRect();
+            return t ? [t.top >= c.top - 1, t.bottom <= c.bottom + 1, t.left >= c.left - 1, t.right <= c.right + 1] : null; });
+          verif(`bibliothèque acier ${nomF} · boulons : la matrice diamètre × classe se voit d'un coup dans son cadre, qui tient dans l'écran avec la bande (la fiche défile à côté)`,
+            !!mat && mat.every(Boolean) && !m.defileX && m.cadreDansEcran && m.bandeVisible, JSON.stringify({ mat, m }));
         } else if (!tel) {
           verif(`bibliothèque acier ${nomF} · ${r} : le tableau se voit d'un coup (son cadre ne défile pas) et tient dans l'écran avec la bande`,
             !m.defileY && !m.defileX && m.cadreDansEcran && m.bandeVisible, JSON.stringify(m));
@@ -7601,6 +7613,220 @@ const principal = async () => {
         await g.click('#bib-pourquoi [data-fermer-pourquoi]');
       }
       verif(`bibliothèque acier ${nomF} : aucune erreur JavaScript`, g.erreurs.length === 0, g.erreurs.join(' | ').slice(0, 300));
+      await c.close();
+    }
+
+    // ---- NUANCES et BOULONS (révision du 01/12/2026, docs/site/BIBLIOTHEQUES.md § 2.3), aux quatre formats. Le CLIC dans
+    // le tableau est l'action principale — au doigt aux tablettes et au téléphone, à la souris et au CLAVIER au PC — :
+    // une case f_y choisit la nuance ET la tranche, une case de la matrice le boulon ET la classe ; la ligne, la colonne et
+    // la case s'allument, l'adresse garde les deux. Puis la fiche du boulon (ses deux vues, lisibles À L'ÉCRAN), la recette
+    // « Vérifier un boulon » saisie dans les champs, « Agrandir la fiche », la bascule « Précontraints » et sa recette, et
+    // les ANCIENNES adresses (« S355 (fu 490) » ; boulon, classe et vue=classes).
+    const etatAcier = (pg) => pg.evaluate(() => {
+      const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+      const net = (s) => (s || '').replace(/\s+/g, ' ').trim();
+      const cadre = document.getElementById('bib-tableau').getBoundingClientRect();
+      const cur = document.querySelector('#bib-tableau td.cur');
+      const rc = cur && cur.getBoundingClientRect();
+      const svgs = [...document.querySelectorAll('#bib-tableau svg.bbl-svg')].filter(vis).map((s) => {
+        const k = s.getBoundingClientRect().width / s.viewBox.baseVal.width;
+        return { id: s.id, w: Math.round(s.getBoundingClientRect().width),
+          police: +Math.min(...[...s.querySelectorAll('text:not([aria-hidden="true"])')].map((t) => parseFloat(getComputedStyle(t).fontSize) * k)).toFixed(1) };
+      });
+      return { q: Object.fromEntries(new URLSearchParams(location.search)), v: (document.querySelector('.bib-val') || {}).textContent?.replace(/\s/g, ''),
+        cur: cur ? cur.textContent.replace(/\s/g, '') : null, curVu: !!rc && vis(cur) && rc.top >= cadre.top - 1 && rc.bottom <= cadre.bottom + 1 && rc.top >= 0 && rc.bottom <= innerHeight,
+        thOn: [...document.querySelectorAll('#bib-tableau table[data-axes] thead th.on')].filter(vis).map((t) => net(t.textContent)),
+        ligne: net(document.querySelector('#bib-tableau table[data-axes] tbody tr.on th.nm')?.textContent), svgs,
+        marquage: [...document.querySelectorAll('#bib-tableau svg#bbl_tete text[data-marquage]')].filter(vis).map((t) => t.textContent),
+        fiche: net(document.querySelector('#bib-tableau .bbl-fh b')?.textContent), verdict: net(document.querySelector('#bib-tableau .bbl-vd')?.textContent),
+        ctl: Object.fromEntries([...document.querySelectorAll('#bib-tableau tr[data-controle]')].map((t) => [t.dataset.controle, net(t.querySelector('.eta').textContent)])),
+        classes: [...document.querySelectorAll('#bib-tableau .bbl-mat thead th.k b')].map((x) => x.textContent),
+        outil: net(document.querySelector('#bib-tableau .bbl-outil')?.textContent), intro: net(document.querySelector('#bib-tableau .bbl-intro')?.textContent),
+        bande: net(document.getElementById('bib-bande').textContent), deborde: document.documentElement.scrollWidth > innerWidth };
+    });
+    // un geste sur un élément du cadre : amené au milieu de l'écran (la barre du bas du téléphone ne le cache pas), puis
+    // touché au doigt ou cliqué ; la réponse du moteur attendue
+    const choisir = async (pg, sel, doigt) => {
+      const el = await pg.$(sel);
+      await el.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'nearest' }));
+      if (doigt) await el.tap(); else await el.click();
+      await calmeBib(pg);
+    };
+    const saisir = async (pg, param, valeur) => {
+      const sel = `#bib-tableau input[data-param="${param}"]`;
+      await pg.$eval(sel, (e) => e.scrollIntoView({ block: 'center' }));
+      await pg.fill(sel, valeur);
+      await pg.press(sel, 'Enter');
+      await calmeBib(pg);
+    };
+    // chaque TEXTE des dessins de boulon tient dans son SVG : sa boîte (getBBox, ramenée au repère du SVG par les
+    // matrices — un texte couché compris) contre la viewBox, à 2 px au moins du bord À L'ÉCRAN. (01/12/2026 : « m = 14,8 »
+    // était coupé au bord droit du M16 par défaut — la viewBox ignorait le texte que la cote rejetait hors de ses traits —,
+    // et « L = 80 » mordait le haut ; un SVG coupe ce qui dépasse.)
+    const textesHorsDessin = (pg, ou) => pg.evaluate((ou) => {
+      const hors = [];
+      let n = 0;
+      for (const svg of document.querySelectorAll(`${ou} svg.bbl-svg`)) {
+        if (!svg.checkVisibility()) continue;
+        const vb = svg.viewBox.baseVal, inv = svg.getScreenCTM().inverse(), k = svg.getBoundingClientRect().width / vb.width;
+        for (const t of svg.querySelectorAll('text')) {
+          n += 1;
+          const bb = t.getBBox(), m = inv.multiply(t.getScreenCTM());
+          const pts = [[bb.x, bb.y], [bb.x + bb.width, bb.y], [bb.x, bb.y + bb.height], [bb.x + bb.width, bb.y + bb.height]]
+            .map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
+          const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+          const marge = Math.min(Math.min(...xs) - vb.x, vb.x + vb.width - Math.max(...xs), Math.min(...ys) - vb.y, vb.y + vb.height - Math.max(...ys)) * k;
+          if (!(marge >= 2)) hors.push(`${svg.id} « ${t.textContent} » ${marge.toFixed(1)} px`);
+        }
+      }
+      return { n, hors };
+    }, ou);
+    // les dessins difficiles : l'écrou plus étroit que son texte (M16 : « m = 14,8 »), une longueur rompue, une vis
+    // entièrement filetée, des cotes non renseignées, une longueur trop courte pour le serrage, l'ensemble précontraint
+    const CAS_DESSINS = ['boulon=M16&classe=8.8', 'boulon=M12&longueur=200&plan=tige', 'boulon=M36&vis=4017', 'boulon=M22&longueur=60',
+      'boulon=M36&longueur=30', 'boulon=M27&longueur=500', 'mode=precontraints&boulon=M20', 'mode=precontraints&boulon=M36&longueur=40&systeme=hv'];
+    const RECETTE_BOULON = [['40', '60', { cisaillement: '0,425', traction: '0,425', interaction: '0,729' }, 'Boulon conforme'],
+      ['47,04', '98,784', { cisaillement: '0,500', traction: '0,700', interaction: '1,000' }, 'Boulon conforme'],
+      ['75', '50', { cisaillement: '0,797', traction: '0,354', interaction: '1,050' }, 'Boulon non conforme'],
+      ['0', '150', { cisaillement: '0,000', traction: '1,063', interaction: '0,759' }, 'Boulon non conforme']];
+    for (const [nomF, w, h, tel] of FORMATS_BIB) {
+      const doigt = nomF !== 'pc';                         // tablettes et téléphone : au doigt
+      const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: doigt });
+      const g = await c.newPage();
+      g.erreurs = [];
+      g.on('pageerror', (e) => g.erreurs.push(e.message));
+      g.on('console', (m) => { if (m.type() === 'error') g.erreurs.push(m.text().slice(0, 300)); });
+      const geste = doigt ? 'un doigt' : 'un clic';
+      // ---------------- Nuances
+      await g.goto(`${BASE}/bibliotheque-acier?rubrique=nuances`);
+      await attendreBib(g);
+      const sansCommande = await g.evaluate(() => !document.querySelector('#bib-barre [data-param], #bib-barre select, #bib-barre .seg'));
+      await choisir(g, '#bib-tableau td[data-sel=\'{"nuance": "S355", "epaisseur": "40"}\']', doigt);
+      const n1 = await etatAcier(g);
+      verif(`nuances ${nomF} : plus de menu « Nuance » ni de boutons d'épaisseur ; ${geste} sur la case S355 × 16–40 choisit la nuance ET la tranche — la ligne S355, la colonne 16–40, la case et la bande de f_u 3–100 allumées, f_y = 345 MPa, l'adresse garde les deux`,
+        sansCommande && n1.q.nuance === 'S355' && n1.q.epaisseur === '40' && n1.v === '345MPa' && n1.cur === '345' && n1.curVu && /^S355\s?S355JR$/.test(n1.ligne)
+        && n1.thOn.includes('16–40') && n1.thOn.includes('3–100') && !n1.deborde, JSON.stringify(n1));
+      verif(`nuances ${nomF} : la bande dit la tranche qui a servi à f_y (16 < t ≤ 40 mm) et celle, propre, de f_u (3 ≤ t ≤ 100 mm)`,
+        /tranche 16 < t ≤ 40 mm/.test(n1.bande) && /fu = 470\sMPa, tranche 3 ≤ t ≤ 100 mm/.test(n1.bande), n1.bande);
+      await g.screenshot({ path: path.join(OUT, `site_bib_acier_nuances_clic_${nomF}.png`), fullPage: tel });
+      if (!doigt) {
+        await g.focus('#bib-tableau td.cur');
+        await g.keyboard.press('ArrowRight');
+        await g.keyboard.press('Enter');
+        await calmeBib(g);
+        const n2 = await etatAcier(g);
+        const focus = await g.evaluate(() => document.activeElement?.classList.contains('cur'));
+        verif('nuances pc : au CLAVIER (le tableau est un arrêt de tabulation) → puis Entrée passe à la tranche 40–63 : 335 MPa, la case allumée garde le focus',
+          n2.q.epaisseur === '63' && n2.v === '335MPa' && n2.thOn.includes('40–63') && focus, JSON.stringify({ n2, focus }));
+      }
+      await g.goto(`${BASE}/bibliotheque-acier?rubrique=nuances&nuance=${encodeURIComponent('S355 (fu 490)')}&epaisseur=40`);
+      await attendreBib(g);
+      const n3 = await etatAcier(g);
+      const n3b = await g.evaluate(() => ({ av: (document.querySelector('#bib-bande .bib-av') || {}).textContent || '',
+        noms: [...document.querySelectorAll('#bib-tableau tbody th.nm')].map((x) => x.firstChild.textContent.trim()) }));
+      verif(`nuances ${nomF} : une ANCIENNE adresse « S355 (fu 490) » se relit — plus de ligne à ce nom, la ligne S355 et sa case 16–40 allumées, l'adresse inchangée, la bande dit f_u = 470 MPa`,
+        n3.q.nuance === 'S355 (fu 490)' && !n3b.noms.includes('S355 (fu 490)') && /^S355\s?S355JR$/.test(n3.ligne) && n3.cur === '345' && /fu = 470/.test(n3b.av)
+        && /anciennes notes/.test(n3b.av), JSON.stringify({ n3, n3b }));
+      // ---------------- Boulons
+      await g.goto(`${BASE}/bibliotheque-acier?rubrique=boulons`);
+      await attendreBib(g);
+      const textes = { defaut: await textesHorsDessin(g, '#bib-tableau') };     // M16 8.8, la page telle qu'elle s'ouvre
+      await choisir(g, '#bib-tableau td[data-sel=\'{"boulon": "M20", "classe": "10.9"}\']', doigt);
+      const b1 = await etatAcier(g);
+      verif(`boulons ${nomF} : ${geste} sur la case M20 × 10.9 de la matrice choisit le boulon ET la classe — la ligne M20, la colonne 10.9 et la case allumées, la fiche « M20 · classe 10.9 », F_v,Rd = 98,00 kN, l'adresse garde les deux`,
+        b1.q.boulon === 'M20' && b1.q.classe === '10.9' && b1.curVu && /^M20/.test(b1.ligne) && b1.thOn.some((t) => t.startsWith('10.9')) && b1.fiche === 'M20 · classe 10.9'
+        && b1.v === '98,00kN' && !b1.deborde, JSON.stringify(b1));
+      // (01/12/2026, retour du bureau : « agrandis les cotes » — le seuil passe de 9,5 à 12 px)
+      verif(`boulons ${nomF} : la fiche montre la vue de côté cotée et la vue de tête hexagonale, lisibles À L'ÉCRAN (largeur > 150 px, textes ≥ 12 px)`,
+        b1.svgs.length === 2 && b1.svgs.every((s) => s.w > 150 && s.police >= 12), JSON.stringify(b1.svgs));
+      verif(`boulons ${nomF} : la tête porte le MARQUAGE de la case choisie — « M20 » et « 10.9 », comme sur une vraie tête de vis`,
+        JSON.stringify(b1.marquage) === '["M20","10.9"]', JSON.stringify(b1.marquage));
+      await choisir(g, '#bib-tableau td[data-sel=\'{"boulon": "M20", "classe": "8.8"}\']', doigt);
+      const ecarts = [];
+      for (const [fv, ft, attendu, vd] of RECETTE_BOULON) {
+        await saisir(g, 'Fv', fv);
+        await saisir(g, 'Ft', ft);
+        const e = await etatAcier(g);
+        if (JSON.stringify(e.ctl) !== JSON.stringify(attendu) || !e.verdict.startsWith(vd) || e.q.Fv === undefined) ecarts.push({ fv, ft, ctl: e.ctl, verdict: e.verdict });
+      }
+      verif(`boulons ${nomF} : « Vérifier un boulon », M20 8.8, saisi dans les champs — 40/60 → 0,729 ; 47,04/98,784 → 1,000 conforme ; 75/50 → 1,050 non conforme ; 0/150 → traction 1,063 non conforme`,
+        !ecarts.length, JSON.stringify(ecarts));
+      await saisir(g, 'Fv', '');
+      const att = await etatAcier(g);
+      verif(`boulons ${nomF} : F_v,Ed vidé → le verdict EN ATTENTE (aucun « conforme »)`, att.verdict.startsWith('En attente') && !/onforme/.test(att.verdict), att.verdict);
+      await g.screenshot({ path: path.join(OUT, `site_bib_acier_boulons_fiche_${nomF}.png`), fullPage: tel });
+      if (!doigt) {
+        await g.focus('#bib-tableau td.cur');
+        await g.keyboard.press('ArrowDown');
+        await g.keyboard.press('Enter');
+        await calmeBib(g);
+        const k1 = await etatAcier(g);
+        verif('boulons pc : au CLAVIER ↓ puis Entrée passe au M22 dans la même classe (8.8) — ligne et colonne suivent', k1.q.boulon === 'M22' && k1.q.classe === '8.8' && /^M22/.test(k1.ligne)
+          && k1.thOn.some((t) => t.startsWith('8.8')), JSON.stringify(k1));
+      }
+      await choisir(g, '#bib-tableau [data-pourquoi]', doigt);
+      await g.waitForTimeout(150);
+      const ag = await g.evaluate(() => { const p = document.getElementById('bib-pourquoi'), vis = (e) => !!e && e.checkVisibility(), q = new URLSearchParams(location.search);
+        return { ouvert: !p.hidden && vis(p), cote: vis(p.querySelector('svg#bbl_cote_g')), tete: vis(p.querySelector('svg#bbl_tete_g')),
+          cotes: p.querySelectorAll('.bbl-cotes tr').length, nr: (p.querySelector('.bbl-cotes')?.textContent.match(/non renseignée/g) || []).length,
+          marque: [...p.querySelectorAll('svg#bbl_tete_g text[data-marquage]')].map((t) => t.textContent), choix: [q.get('boulon'), q.get('classe')] }; });
+      verif(`boulons ${nomF} : « Agrandir la fiche » ouvre le détail — les deux vues en grand, TOUTES les cotes (11), les non renseignées dites ; la tête agrandie porte le marquage de la case choisie`,
+        ag.ouvert && ag.cote && ag.tete && ag.cotes === 11 && ag.nr >= 2 && JSON.stringify(ag.marque) === JSON.stringify(ag.choix), JSON.stringify(ag));
+      textes.agrandir = await textesHorsDessin(g, '#bib-pourquoi');
+      await g.screenshot({ path: path.join(OUT, `site_bib_acier_boulons_agrandir_${nomF}.png`) });
+      if (doigt) await g.tap('#bib-pourquoi [data-fermer-pourquoi]'); else await g.keyboard.press('Escape');
+      await g.waitForTimeout(100);
+      verif(`boulons ${nomF} : la fiche agrandie se referme, la sélection reste`, await g.$eval('#bib-pourquoi', (p) => p.hidden) && new URL(g.url()).searchParams.get('boulon') === (doigt ? 'M20' : 'M22'));
+      // ---------------- Précontraints
+      await choisir(g, '.bib-barre .seg[data-param="mode"] button[data-valeur="precontraints"]', doigt);
+      const p1 = await etatAcier(g);
+      verif(`boulons ${nomF} : « Précontraints » — la matrice n'a que 8.8 et 10.9, le texte imposé est affiché, μ non saisi → « À compléter »`,
+        p1.q.mode === 'precontraints' && JSON.stringify(p1.classes) === '["8.8","10.9"]' && p1.intro.startsWith('Un boulon précontraint est serré de façon contrôlée pour comprimer les pièces.')
+        && /À compléter/.test(p1.verdict), JSON.stringify({ classes: p1.classes, intro: p1.intro.slice(0, 60), verdict: p1.verdict }));
+      if (p1.q.boulon !== 'M20') await choisir(g, '#bib-tableau td[data-sel=\'{"boulon": "M20", "classe": "8.8"}\']', doigt);
+      await saisir(g, 'mu', '0,30');
+      await saisir(g, 'Fvg', '30');
+      await saisir(g, 'Ftg', '20');
+      const p2 = await etatAcier(g);
+      verif(`boulons ${nomF} : précontraint M20 8.8, μ = 0,30, catégorie B — F_p,C = 137,20 kN, 37,42 kN sans traction, 33,05 kN avec 20 kN, glissement vérifié ; la bande dit 33,05`,
+        /137,20 kN/.test(p2.outil) && /37,42 kN/.test(p2.outil) && /33,05 kN/.test(p2.outil) && /Glissement vérifié/.test(p2.verdict) && p2.v === '33,05kN', JSON.stringify({ outil: p2.outil.slice(0, 400), v: p2.v }));
+      verif(`boulons ${nomF} : précontraint, la tête porte la marque du système avec la classe — « M20 » et « HR 8.8 »`,
+        JSON.stringify(p2.marquage) === '["M20","HR 8.8"]', JSON.stringify(p2.marquage));
+      await choisir(g, '#bib-tableau .seg[data-param="categorie"] button[data-valeur="C"]', doigt);
+      const p3 = await etatAcier(g);
+      verif(`boulons ${nomF} : catégorie C — γ_M3 = 1,25, 29,09 kN avec 20 kN, glissement NON vérifié (30 / 29,09 = 1,031)`,
+        /29,09 kN/.test(p3.outil) && /1,031/.test(p3.outil) && /Glissement non vérifié/.test(p3.verdict), JSON.stringify({ outil: p3.outil.slice(0, 300), verdict: p3.verdict }));
+      textes.precontraint = await textesHorsDessin(g, '#bib-tableau');
+      verif(`boulons ${nomF} : chaque TEXTE de cote des dessins tient dans son SVG, à 2 px au moins du bord (getBBox contre la viewBox) — M16 8.8 à l'ouverture, « Agrandir la fiche », précontraint`,
+        Object.values(textes).every((x) => x.n >= 8 && !x.hors.length), JSON.stringify(textes));
+      await g.screenshot({ path: path.join(OUT, `site_bib_acier_boulons_precontraints_${nomF}.png`), fullPage: tel });
+      // les dessins difficiles, au PC et au téléphone : la fiche et « Agrandir la fiche »
+      if (nomF === 'pc' || tel) {
+        const durs = [];
+        let n = 0;
+        for (const q of CAS_DESSINS) {
+          await g.goto(`${BASE}/bibliotheque-acier?rubrique=boulons&${q}`);
+          await attendreBib(g);
+          const a = await textesHorsDessin(g, '#bib-tableau');
+          await choisir(g, '#bib-tableau [data-pourquoi]', doigt);
+          await g.waitForTimeout(150);
+          const z = await textesHorsDessin(g, '#bib-pourquoi');
+          n += a.n + z.n;
+          if (a.hors.length || z.hors.length || a.n < 8 || z.n < 8) durs.push({ q, fiche: a, agrandir: z });
+        }
+        verif(`boulons ${nomF} : les dessins DIFFICILES (${CAS_DESSINS.length} cas : écrou plus étroit que son texte, longueur rompue ou trop courte, ISO 4017, n.r., précontraint) gardent chaque texte dans leur SVG, fiche et « Agrandir »`,
+          !durs.length && n > 16 * CAS_DESSINS.length, JSON.stringify({ n, durs }).slice(0, 900));
+      }
+      // ---------------- une ANCIENNE adresse des boulons, puis rechargée
+      await g.goto(`${BASE}/bibliotheque-acier?rubrique=boulons&boulon=M20&classe=10.9&vue=classes`);
+      await attendreBib(g);
+      const v1 = await etatAcier(g);
+      await g.reload();
+      await attendreBib(g);
+      const v2 = await etatAcier(g);
+      verif(`boulons ${nomF} : une ANCIENNE adresse (boulon=M20&classe=10.9&vue=classes) rouvre le tableau des classes, 10.9 allumée (f_ub 1 000), la fiche du M20 10.9 ; rechargée, la même`,
+        v1.cur === '1000' && v1.fiche === 'M20 · classe 10.9' && v1.q.vue === 'classes' && v2.cur === v1.cur && v2.fiche === v1.fiche && v2.v === v1.v, JSON.stringify({ v1, v2 }));
+      verif(`nuances et boulons ${nomF} : aucune erreur JavaScript`, g.erreurs.length === 0, g.erreurs.join(' | ').slice(0, 300));
       await c.close();
     }
 
@@ -8826,7 +9052,7 @@ const principal = async () => {
   // (les formats, « télécharger », « météo », la sonde, l'enregistrement, le pilote, l'envoi, les plaques, la bibliothèque et les assemblages (lot B) travaillent dans leurs propres navigateurs : leurs notes ne sont pas ici)
   // (« piege » seul n'en crée aucune : ses deux .stab s'ouvrent sans être écrits — un calcul ouvert n'écrit rien tant
   //  qu'on ne le modifie pas, décision D1 du 10/11/2026 — le contrôle rougissait sur ce filtre seul, avant le lot S4 déjà)
-  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
+  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_acier', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
   // une vignette est un dessin : un tableau (vue HTML d'un module de consultation) y serait coupé et illisible
   const vignettes = await p.$$eval('#recentes .rcard', (cs) => cs.map((c) => ({ page: c.getAttribute('href').split('?')[0],
     v: c.querySelector('.thumb').firstElementChild ? c.querySelector('.thumb').firstElementChild.tagName.toLowerCase() : '' })));

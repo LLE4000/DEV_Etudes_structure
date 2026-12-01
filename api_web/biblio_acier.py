@@ -14,8 +14,9 @@ rubriques :
   nom et β_w) lus dans LA table du site, acier/materiaux.py (NBN EN 1993-1-1 ANB:2018, 3.2.1(1) : option a ; tableaux
   3.3 à 3.12 ANB) : la ligne de l'ANB, f_y palier par palier jusqu'à la borne des modules (normes.T_MAX_TABLEAU),
   f_u ; E et ε par le moteur du flambement (acier/flambement/normes.py) ; f_vw,d par acier/resistances.py.
-- « Boulons » : les boulons et leurs classes tels que les assemblages les lisent (bibliotheques.json : d, d_0, A, A_s,
-  d_m, d_w ; f_yb, f_ub, α_v) ; F_t,Rd et F_v,Rd par acier/resistances.py (les fonctions des moteurs d'assemblage).
+- « Boulons » : api_web/biblio_boulons.py (révision du 01/12/2026) — la matrice diamètre × classe, la fiche du boulon
+  (ses deux vues, ses cotes, ses résistances), « Vérifier un boulon » (tableau 3.4) et le glissement des boulons
+  précontraints (§3.9), sur le moteur acier/boulonnerie.py et les fonctions des moteurs d'assemblage.
 
 Aucune valeur n'est écrite ici (R2, R3) : ce fichier CHOISIT parmi ce que les moteurs nomment et MET EN FORME. Les
 briques HTML et la relecture des paramètres sont celles de la Bibliothèque Béton armé (api_web/biblio_beton.py : une
@@ -48,7 +49,7 @@ from . import dessin_catalogue as D
 BIBLIOTHEQUE = "acier"
 TITRE = "Bibliothèque Acier"
 PAGE = "bibliotheque-acier"
-VERSION = "2026-11-10"       # la date des données de la bibliothèque : une fiche figée dit quel moteur l'a rendue
+VERSION = "2026-12-01"       # la date des données de la bibliothèque : une fiche figée dit quel moteur l'a rendue
 # (clé, titre du menu, sous-titre du menu, icône)
 RUBRIQUES = (
     ("profils", "Profilés", "Le catalogue des profilés", "list-filter"),
@@ -539,6 +540,31 @@ def _nom_contredit(nom: str, lg: Dict[str, str]) -> bool:
     return nom in MA.ALIAS and not nom.replace(" ", "").startswith(lg["designation"])
 
 
+def _rangee_de(nom: str, rangees: Sequence[str]) -> str:
+    """La ligne du tableau où se lit ``nom`` : la sienne ; pour un nom qui contredit sa ligne de l'ANB (« S355 (fu 490) »),
+    celle de la nuance de la même désignation (S355, ligne S355JR)."""
+    if nom in rangees:
+        return nom
+    try:
+        des = MA.ligne(nom, PRODUIT)["designation"]
+        return next(n for n in rangees if MA.ligne(n, PRODUIT)["designation"] == des)
+    except (MA.HorsTable, StopIteration):
+        return nom
+
+
+def _sans_ligne_propre(nom: str) -> bool:
+    """Un nom gardé pour les notes enregistrées qui contredit sa ligne de l'ANB n'a pas de ligne à lui dans le tableau
+    (révision du 01/12/2026 : « S355 (fu 490) » doublait la ligne S355 sous un libellé qui annonce f_u = 490)."""
+    try:
+        return _nom_contredit(nom, MA.ligne(nom, PRODUIT))
+    except MA.HorsTable:
+        return False
+
+
+AIDE_NUANCES = ("Un clic sur une case f<sub>y</sub> choisit la nuance et la tranche d'épaisseur ; f<sub>u</sub> a ses propres "
+                "tranches (la colonne allumée est celle de la valeur retenue).")
+
+
 def _lignes_anb(noms: Sequence[str]) -> str:
     """Les lignes de l'ANB des nuances de la rubrique, tableau par tableau (« tableau 3.3 ANB, EN 10025-2:2004 : S235JR,
     S275JR, S355JR »), dans l'ordre de la bibliothèque."""
@@ -560,7 +586,11 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
     noms = [a["n"] for a in aciers]
     fy_cols, fu_cols = _colonnes_nuances()
     paliers = {k: txt for k, txt, _ in fy_cols}
+    # (révision du 01/12/2026) un nom qui contredit sa ligne de l'ANB (« S355 (fu 490) ») reste LU — une adresse, une
+    # note qui le nomme — mais n'a plus de ligne à lui : il allume la ligne de sa désignation (S355) et la bande le dit
+    rangees = [n for n in noms if not _sans_ligne_propre(n)]
     nuance = L.choix("nuance", noms, NUANCE_DEFAUT)
+    rangee = _rangee_de(nuance, rangees)
     # (la clé d'un palier est sa borne supérieure : une adresse d'avant le lot A, « epaisseur=40 » ou « 80 », ouvre le
     #  palier qui finit là — le plus défavorable de l'ancienne colonne)
     ep = L.choix("epaisseur", tuple(paliers), fy_cols[0][0])
@@ -573,10 +603,9 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
     # paliers de la nuance qui donne les colonnes (jamais sur le texte de la référence imprimée)
     ref = lus.get(NUANCE_DEFAUT)
     j_fu = ref["fu_palier"] if ref and ref["fu_palier"] < len(fu_cols) else None
-    # (les libellés d'épaisseur portent « < » : échappés là où ils entrent dans le HTML — relecture BIB5)
-    barre = BB._barre(BB._champ("nuance", "Nuance", BB._select("nuance", nuance, [(n, n) for n in noms]))
-                      + _bloc("Épaisseur (mm)", BB._segments("epaisseur", ep, [(k, C.esc(txt)) for k, txt, _ in fy_cols]),
-                              f"f_y selon l'épaisseur nominale de la paroi — {REGLE_ANB}"))
+    # (révision du 01/12/2026) plus de menu « Nuance » ni de boutons d'épaisseur : une case f_y les choisit tous deux
+    # (la ligne et la bande d'épaisseur s'allument : js/biblio.js, axes « lc ») ; la barre ne garde qu'une aide
+    barre = BB._barre(f'<p class="bib-aide-l">{C.icon("info")}<span>{AIDE_NUANCES}</span></p>')
     # l'en-tête sur deux rangées (celui des Sections de la Bibliothèque Béton armé) : les paliers écrits court, leur texte
     # entier en infobulle ; la désignation de la ligne de l'ANB sous le nom de chaque nuance. Après β_w, la colonne ε
     # (comme avant le lot A), qui suit le palier retenu : ε = √(235 / f_y) de ce palier. f_vw,d reste dans la bande, la
@@ -588,32 +617,35 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
            + _th_haut("β_w", "", "facteur de corrélation des soudures d'angle (EN 1993-1-8 tableau 4.1) — bibliotheques.json")
            + _th_haut("ε", court_ep, f"√(235 / f_y), f_y du palier retenu ({paliers[ep]} mm) — EN 1993-1-1 tableau 5.2, acier/flambement/normes.py")
            + "</tr>")
-    th2 = ('<tr class="r2">' + "".join(f'<th class="k{" on" if k == ep else ""}" title="{C.esc(txt)} mm"><b>{C.esc(c)}</b></th>' for k, txt, c in fy_cols)
+    # (la bande d'épaisseur de f_y s'allume par la case choisie — js/biblio.js, axes « lc » ; celle de f_u, qui a ses
+    #  propres tranches, est allumée ici : c'est la tranche de la valeur retenue)
+    th2 = ('<tr class="r2">' + "".join(f'<th class="k" title="{C.esc(txt)} mm"><b>{C.esc(c)}</b></th>' for k, txt, c in fy_cols)
            + "".join(f'<th class="k{" on" if j == j_fu else ""}" title="{C.esc(txt)} mm"><b>{C.esc(c)}</b></th>' for j, (txt, c, _) in enumerate(fu_cols)) + "</tr>")
     corps = ""
-    for n in noms:
+    for n in rangees:
         x = lus[n]
-        on = ' class="on"' if n == nuance else ""
+        on = ' class="on"' if n == rangee else ""
         if x is None:
             vide = BB._td("—", {"nuance": n}, "vide", "nuance absente de la table du site (acier/materiaux.py)")
             corps += f'<tr{on}><th class="nm">{C.esc(n)}</th>{vide * (len(fy_cols) + len(fu_cols) + 2)}</tr>'
             continue
         lg = x["ligne"]
-        cases = "".join(BB._td(C.fr(v, 0), {"nuance": n, "epaisseur": k}, "cur" if (n == nuance and k == ep) else ("col" if k == ep else ""))
+        cases = "".join(BB._td(C.fr(v, 0), {"nuance": n, "epaisseur": k}, "cur" if (n == rangee and k == ep) else "",
+                               f"{n}, {paliers[k]} mm : f_y = {C.fr(v, 0)} MPa — un clic choisit la nuance et la tranche")
                         for (k, _, _), v in zip(fy_cols, x["fy_cols"]))
         cases += "".join(BB._td(C.fr(v, 0), {"nuance": n}, "col" if j == j_fu else "") for j, v in enumerate(x["fu_cols"]))
         cases += BB._td(C.fr(x["bw"], 2), {"nuance": n}) + BB._td(C.fr(NO.epsilon(x["fy"]), 2), {"nuance": n})
         titre = f'tableau {lg["tableau"]} ({lg["norme"]}), {lg["designation"]}'
         corps += f'<tr{on}><th class="nm" title="{C.esc(titre)}">{C.esc(n)}<br><small>{C.esc(lg["designation"])}</small></th>{cases}</tr>'
-    tableau = BB._tableau(th1 + th2, corps, "bib-nuances")
+    tableau = BB._tableau(th1 + th2, corps, "bib-nuances", axes="lc")
     avert = []
     if a is None:
         avert.append(f"{C.esc(nuance)} : nuance absente de la table du site (acier/materiaux.py) — aucune valeur n'est inventée.")
     elif _nom_contredit(nuance, a["ligne"]):
         lg = a["ligne"]
-        avert.append(f"« {C.esc(nuance)} » : nom des notes enregistrées, gardé tel quel ; la table du site le lit sur la ligne "
-                     f"{C.esc(lg['designation'])} du tableau {C.esc(lg['tableau'])} ({C.esc(lg['norme'])}) : f<sub>u</sub> = {C.fr(a['fu'], 0)}{NBSP}MPa "
-                     f"pour {C.esc(a['fu_txt'])}.")
+        avert.append(f"« {C.esc(nuance)} » : nom d'anciennes notes, lu sur la ligne {C.esc(rangee)} ({C.esc(lg['designation'])}, tableau "
+                     f"{C.esc(lg['tableau'])}, {C.esc(lg['norme'])}) : f<sub>u</sub> = {C.fr(a['fu'], 0)}{NBSP}MPa pour {C.esc(a['fu_txt'])} — "
+                     f"la valeur que porte ce nom n'est pas celle de la table du site.")
     sources = [f"{REGLE_ANB} — f_y et f_u selon l'épaisseur nominale, acier/materiaux.py (la table du site), produits laminés : "
                f"{_lignes_anb(noms)}. " + PHRASE_BORNE.format(t=C.fr(NO.T_MAX_TABLEAU, 0)),
                SOURCE_BQ, SOURCE_NO, SOURCE_SOUDURE]
@@ -639,8 +671,11 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
         # un autre nom de la même ligne (« S355 N/NL » : S355N) le dit simplement, sans avertissement
         ligne_txt = (f"lu sur la ligne {C.esc(lg['designation'])} du tableau {C.esc(lg['tableau'])}" if nuance in MA.ALIAS and not _nom_contredit(nuance, lg)
                      else f"{C.esc(lg['designation'])}, tableau {C.esc(lg['tableau'])}")
-        phrase = (f"{C.esc(nuance)} · {ligne_txt} · {C.esc(paliers[ep])} mm · "
-                  f"f<sub>u</sub> = {C.fr(a['fu'], 0)}{NBSP}MPa · β<sub>w</sub> = {C.fr(a['bw'], 2)} · ε = {C.fr(NO.epsilon(a['fy']), 2)}")
+        # (révision du 01/12/2026) la tranche qui a servi à chaque valeur : celle de f_y (la colonne choisie) et celle,
+        # propre, de f_u
+        phrase = (f"{C.esc(nuance)} · {ligne_txt} · f<sub>y</sub> : tranche {C.esc(paliers[ep])} mm · "
+                  f"f<sub>u</sub> = {C.fr(a['fu'], 0)}{NBSP}MPa, tranche {C.esc(a['fu_txt'])} · β<sub>w</sub> = {C.fr(a['bw'], 2)} · "
+                  f"ε = {C.fr(NO.epsilon(a['fy']), 2)}")
     else:
         termes = [{"symbole": "f_y", "nom": "LIMITE D'ÉLASTICITÉ", "valeur": "—", "unite": "MPa", "regle": "nuance absente de la table du site"}]
         phrase = f"{C.esc(nuance)} · {C.esc(paliers[ep])} mm"
@@ -654,78 +689,11 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
 
 
 # ================================================================================================ 3 · boulons
-VUES_BOULONS = (("boulons", "Boulons"), ("classes", "Classes"))
-SOURCE_RS = ("EN 1993-1-8 tableau 3.4 — F_t,Rd = 0,9 · f_ub · A_s / γ_M2, F_v,Rd = α_v · f_ub · A_s / γ_M2 par plan dans le filetage : "
-             "acier/resistances.py (les fonctions des moteurs d'assemblage) ; γ_M2 de acier/soudures/criteres.py")
-
-
 def _r_boulons(params: Dict, hote: str) -> Dict:
-    L = Lecture(params)
-    bl, cl = BQ.DB["boulons"], BQ.DB["classes"]
-    boulon = L.choix("boulon", [b["n"] for b in bl], "M16")
-    classe = L.choix("classe", [c["n"] for c in cl], "8.8")
-    vue = L.choix("vue", tuple(k for k, _ in VUES_BOULONS), "boulons")
-    p = L.out
-    b, c = BQ.find(bl, boulon), BQ.find(cl, classe)
-    g = CR.GAMMA_M2
-
-    def ft(x):
-        return RS.Ft_Rd(float(c["fub"]), float(x["As"]), g)
-
-    def fv(x):
-        return RS.Fv_Rd(float(c["av"]), float(c["fub"]), float(x["As"]), g)
-    barre = BB._barre(BB._champ("boulon", "Boulon", BB._select("boulon", boulon, [(x["n"], x["n"]) for x in bl]))
-                      + _bloc("Classe", BB._segments("classe", classe, [(x["n"], x["n"]) for x in cl]))
-                      + _bloc("Tableau", BB._segments("vue", vue, VUES_BOULONS)))
-    if vue == "boulons":
-        th = ('<tr><th class="nm">Boulon</th>' + BB._th("d", "mm", "diamètre nominal") + BB._th("d_0", "mm", "diamètre du trou")
-              + BB._th("A", "mm²", "section de la tige lisse") + BB._th("A_s", "mm²", "section résistante dans le filetage")
-              + BB._th("d_m", "mm", "diamètre moyen de la tête ou de l'écrou (poinçonnement)") + BB._th("d_w", "mm", "diamètre de la rondelle")
-              + BB._th("F_t,Rd", f"kN · {classe}", f"traction, classe {classe}, γ_M2 = {C.nb(g, 2)}")
-              + BB._th("F_v,Rd", f"kN · {classe}", f"cisaillement par plan dans le filetage, classe {classe}, γ_M2 = {C.nb(g, 2)}") + "</tr>")
-        corps = ""
-        for x in bl:
-            n = x["n"]
-            on = ' class="on"' if n == boulon else ""
-            sel = {"boulon": n}
-            corps += (f'<tr{on}><th class="nm">{C.esc(n)}</th>{BB._td(C.fr(x["d"], 0), sel)}{BB._td(C.fr(x["d0"], 0), sel)}'
-                      f'{BB._td(C.fr(x["A"], 1), sel)}{BB._td(C.fr(x["As"], 1), sel)}{BB._td(C.nb(x["dm"], 1), sel)}{BB._td(C.fr(x["dw"], 0), sel)}'
-                      f'{BB._td(C.fr(ft(x), 1), sel)}{BB._td(C.fr(fv(x), 1), sel, "cur" if n == boulon else "")}</tr>')
-        tableau = BB._tableau(th, corps, "bib-boulons")
-        valeur, unite, sym, nom = C.fr(fv(b), 1), "kN", "F<sub>v,Rd</sub>", "résistance au cisaillement par plan (filetage)"
-    else:
-        th = ('<tr><th class="nm">Classe</th>' + BB._th("f_yb", "MPa", "limite d'élasticité du boulon") + BB._th("f_ub", "MPa", "résistance ultime du boulon")
-              + BB._th("α_v", "", "coefficient du cisaillement dans le filetage (tableau 3.4)") + "</tr>")
-        corps = ""
-        for x in cl:
-            n = x["n"]
-            on = ' class="on"' if n == classe else ""
-            sel = {"classe": n}
-            corps += (f'<tr{on}><th class="nm">{C.esc(n)}</th>{BB._td(C.fr(x["fyb"], 0), sel)}{BB._td(C.fr(x["fub"], 0), sel, "cur" if n == classe else "")}'
-                      f'{BB._td(C.nb(x["av"], 2), sel)}</tr>')
-        tableau = BB._tableau(th, corps, "bib-classes bib-petit")
-        valeur, unite, sym, nom = C.fr(c["fub"], 0), "MPa", "f<sub>ub</sub>", f"résistance ultime, classe {C.esc(classe)}"
-    termes = [
-        {"symbole": "d", "nom": "diamètre nominal", "valeur": float(b["d"]), "unite": "mm", "regle": "bibliotheques.json"},
-        {"symbole": "d_0", "nom": "diamètre du trou", "valeur": float(b["d0"]), "unite": "mm", "regle": "bibliotheques.json"},
-        {"symbole": "A_s", "nom": "section résistante dans le filetage", "valeur": float(b["As"]), "unite": "mm²", "regle": "bibliotheques.json"},
-        {"symbole": "f_ub", "nom": f"résistance ultime, classe {classe}", "valeur": float(c["fub"]), "unite": "MPa", "regle": "bibliotheques.json"},
-        {"symbole": "α_v", "nom": "coefficient du cisaillement dans le filetage", "valeur": float(c["av"]), "unite": "", "regle": "bibliotheques.json (tableau 3.4)"},
-        {"symbole": "γ_M2", "nom": "coefficient partiel des assemblages", "valeur": g, "unite": "", "regle": "ANB — acier/soudures/criteres.py"},
-        {"symbole": "F_t,Rd", "nom": "RÉSISTANCE À LA TRACTION", "valeur": ft(b), "unite": "kN",
-         "regle": f"0,9 · f_ub · A_s / γ_M2 = 0,9 · {C.fr(c['fub'], 0)} · {C.nb(b['As'], 1)} / {C.nb(g, 2)} — tableau 3.4, acier/resistances.Ft_Rd"},
-        {"symbole": "F_v,Rd", "nom": "RÉSISTANCE AU CISAILLEMENT PAR PLAN", "valeur": fv(b), "unite": "kN",
-         "regle": f"α_v · f_ub · A_s / γ_M2 = {C.nb(c['av'], 2)} · {C.fr(c['fub'], 0)} · {C.nb(b['As'], 1)} / {C.nb(g, 2)} — tableau 3.4, acier/resistances.Fv_Rd"},
-    ]
-    sources = [SOURCE_BQ, SOURCE_RS]
-    phrase = (f"{C.esc(boulon)} classe {C.esc(classe)} · F<sub>t,Rd</sub> = {C.fr(ft(b), 1)}{NBSP}kN · F<sub>v,Rd</sub> = {C.fr(fv(b), 1)}{NBSP}kN "
-              f"(plan dans le filetage) · A<sub>s</sub> = {C.fr(b['As'], 1)}{NBSP}mm² · d<sub>0</sub> = {C.fr(b['d0'], 0)}{NBSP}mm")
-    return {"titre": "Boulons", "barre": barre, "tableau": tableau,
-            "bande": _bande(valeur, unite, sym, nom, phrase),
-            "pourquoi": BB._pourquoi(f"Boulon {C.esc(boulon)} {C.esc(classe)}", "EN 1993-1-8 tableau 3.4", termes, _symboles(sources), nd=2),
-            "sources": BB._sources(*_symboles(sources)),
-            "fiche": _fiche(f"Boulon {boulon} {classe}", "F_v,Rd", fv(b), "kN", p, termes, [BB._texte_brut(s) for s in sources], texte=C.fr(fv(b), 1), phrase=phrase),
-            "params": p, "message": L.message()}
+    """La rubrique « Boulons » (révision du 01/12/2026) : api_web/biblio_boulons.py (importé ici, à l'appel : il prend
+    ses briques dans ce fichier)."""
+    from api_web import biblio_boulons
+    return biblio_boulons.rendre(params, hote)
 
 
 # ================================================================================================ la porte
