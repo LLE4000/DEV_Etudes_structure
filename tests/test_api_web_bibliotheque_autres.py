@@ -105,6 +105,11 @@ def formules_fausses(o):
     return faux, vues
 
 
+# (le 01/12/2026, Poutres et Plaques s'ouvrent sur le FORMULAIRE quand l'adresse ne porte aucune donnée de calcul — demande du
+#  propriétaire ; le calculateur « par défaut » se demande donc par sa vue : le test SUIT, il ne change pas ce qu'il contrôle)
+CALC = {"vue": "calculer"}
+
+
 def sels(o, zone="tableau"):
     return [json.loads(html.unescape(x)) for x in re.findall(r'data-sel="([^"]+)"', o[zone])]
 
@@ -136,7 +141,7 @@ except ValueError:
 # ================================================================================================ 2 · poutres
 print("\n=== 2 · Poutres : chaque formule affichée se recalcule")
 CAS_POUTRES = [
-    {}, {"modele": "console", "L1": "3"}, {"modele": "enc_app"}, {"modele": "bi_enc"}, {"modele": "continue"}, {"modele": "continue", "nt": 3},
+    CALC, {"modele": "console", "L1": "3"}, {"modele": "enc_app"}, {"modele": "bi_enc"}, {"modele": "continue"}, {"modele": "continue", "nt": 3},
     {"t1": "P", "a1": 2}, {"t1": "P"}, {"t1": "tri"}, {"t1": "tri", "s1": "decroissante"}, {"modele": "console", "t1": "P", "a1": 2, "L1": 3},
     {"modele": "console", "t1": "tri", "s1": "decroissante"}, {"modele": "enc_app", "t1": "P"}, {"modele": "enc_app", "t1": "P", "a1": 1.5},
     {"modele": "bi_enc", "t1": "P"}, {"modele": "bi_enc", "t1": "P", "a1": 2}, {"t1": "q", "v1": -10},
@@ -157,7 +162,7 @@ for p in CAS_POUTRES:
         pb.append((p, faux[:2], o["message"]))
 chk(f"{len(CAS_POUTRES)} poutres (cinq modèles, quatre charges, superpositions, quatre rigidités) : les {total} expressions « = valeurs » de leurs feuilles "
     "redonnent le résultat écrit à côté d'elles", not pb and total > 250, pb[:2])
-o = A.consulter("poutres", {})
+o = A.consulter("poutres", CALC)
 sol = P.resoudre("appuis", [6.0], [{"type": "q", "v": 10.0, "a": 0.0, "b": 6.0}], 210000.0 * 8356.11 * 1e-5)
 chk("par défaut : deux appuis, 6 m, q = 10 kN/m, IPE 300 — la bande dit M_max = 45,00 kN·m (q·L²/8, à la main) et σ = M/W_el = 80,8 MPa",
     valeur(o) == ("45,00", "kN·m") and "80,8" in texte(o["bande"]) and "x = 3,00 m" in texte(o["bande"]), (valeur(o), texte(o["bande"])[:120]))
@@ -217,7 +222,7 @@ chk("flèche au-delà de L/100 : l'écran avertit que l'on sort des petites déf
 
 # ================================================================================================ 3 · plaques
 print("\n=== 3 · Plaques")
-CAS_PLAQUES = [{}, {"bx0": "E", "bxa": "E", "by0": "E", "byb": "E"}, {"byb": "L", "q": -3}, {"by0": "E", "byb": "L", "mat": "beton", "t": 200, "a": 5, "b": 4},
+CAS_PLAQUES = [CALC, {"bx0": "E", "bxa": "E", "by0": "E", "byb": "E"}, {"byb": "L", "q": -3}, {"by0": "E", "byb": "L", "mat": "beton", "t": 200, "a": 5, "b": 4},
                {"bx0": "E", "by0": "E", "mat": "autre", "nu": 0.25, "E": 70000}, {"bx0": "L"}, {"bx0": "E", "bxa": "E", "mat": "alu", "t": 6, "a": 0.8, "b": 1.6},
                {"bx0": "L", "bxa": "L"}, {"bx0": "E", "bxa": "E", "by0": "E", "a": 3, "b": 1.2}]
 total, pb = 0, []
@@ -229,7 +234,7 @@ for p in CAS_PLAQUES:
         pb.append((p, faux[:2], o["message"]))
 chk(f"{len(CAS_PLAQUES)} plaques (Lévy, superposition, bords libres, quatre matériaux) : les {total} expressions de leurs feuilles redonnent le résultat écrit",
     not pb and total > 60, pb[:2])
-o = A.consulter("plaques", {})
+o = A.consulter("plaques", CALC)
 res = PL.calculer(2.0, 1.5, dict(zip(PL.COTES, "AAAA")), 5.0, 210000.0, 0.3, 10.0)
 chk("par défaut : 2 × 1,5 m, 10 mm, acier, quatre appuis — la bande dit la flèche du moteur ; D = E·t³/(12·(1 − ν²)) = 19,231 kN·m (à la main)",
     abs(nombre(valeur(o)[0]) - res["w_max"]["valeur"] * 1000) < 0.006 and valeur(o)[1] == "mm" and abs(210000 * 1000 / (12 * 0.91) * 1e-6 - 19.2308) < 1e-4
@@ -392,15 +397,15 @@ chk(f"sur tous les cas : chaque fragment est du HTML bien formé (balises appari
     not mal and n_sel > 500 and n_gl > 60, mal[:3])
 chk("aucun champ du cadre ne porte la classe « cur » (js/biblio.js y ramènerait le défilement du cadre)", all('class="cur' not in A.consulter(r_, None)["tableau"] for r_ in A.CLES))
 chk("chaque outil porte « Imprimer la feuille », l'en-tête d'impression (titre, moteur daté) et ses hypothèses",
-    all("data-imprimer" in A.consulter(r_, None)["bande"] and "rdm-imp" in A.consulter(r_, None)["tableau"] and A.VERSION in A.consulter(r_, None)["tableau"]
-        and "rdm-hyp" in A.consulter(r_, None)["tableau"] for r_ in A.CLES))
+    all("data-imprimer" in A.consulter(r_, CALC)["bande"] and "rdm-imp" in A.consulter(r_, CALC)["tableau"] and A.VERSION in A.consulter(r_, CALC)["tableau"]
+        and "rdm-hyp" in A.consulter(r_, CALC)["tableau"] for r_ in A.CLES))
 
 # ================================================================================================ 6 · mutations
 print("\n=== 6 · Mutations")
 memo = BPO.ECOLE["appuis_q"]
 try:
     BPO.ECOLE["appuis_q"] = (memo[0], [(k, f.replace("q·L²/8", "q·L²/10")) for k, f in memo[1]])
-    faux, _ = formules_fausses(A.consulter("poutres", {}))
+    faux, _ = formules_fausses(A.consulter("poutres", CALC))
     chk("mutation « formule de formulaire fausse à l'écran (q·L²/10) » : la relecture des formules la voit (le résultat, lui, vient du moteur)",
         [f[0] for f in faux] == ["M_max"], faux)
 finally:
@@ -419,7 +424,7 @@ memo_m = BPL.MAT["acier"]
 try:
     BPL.MAT["acier"] = (210000.0, 0.0, "essai")
     chk("mutation « ν de l'acier mis à 0 » : D et la flèche changent, l'hypothèse écrite aussi (une seule source : le matériau)",
-        "ν = 0,00" in texte(A.consulter("plaques", {})["tableau"]) and valeur(A.consulter("plaques", {}))[0] != "8,73")
+        "ν = 0,00" in texte(A.consulter("plaques", CALC)["tableau"]) and valeur(A.consulter("plaques", CALC))[0] != "8,73")
 finally:
     BPL.MAT["acier"] = memo_m
 orig_c = S.caracteristiques
@@ -430,7 +435,7 @@ try:
 finally:
     S.caracteristiques = orig_c
 chk("après les mutations, tout est revenu (45,00 kN·m ; 8,73 mm ; 5 502,47 cm⁴)",
-    valeur(A.consulter("poutres", {}))[0] == "45,00" and valeur(A.consulter("plaques", {}))[0] == "8,73" and valeur(A.consulter("sections", {}))[0] == "5502,47")
+    valeur(A.consulter("poutres", CALC))[0] == "45,00" and valeur(A.consulter("plaques", CALC))[0] == "8,73" and valeur(A.consulter("sections", {}))[0] == "5502,47")
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 sys.exit(1 if KO else 0)

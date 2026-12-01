@@ -37,6 +37,8 @@ SENS = (("croissante", "0 → q"), ("decroissante", "q → 0"))
 RIGIDITES = (("acier", "Profilé acier"), ("bois", "Section bois"), ("libre", "E et I"), ("sans", "Sans"))
 GRANDEURS = ("M", "V", "f", "R")
 E_ACIER = 210000.0                     # MPa — EN 1993-1-1 §3.2.6
+# les paramètres du CALCUL (une adresse qui en porte un ouvre « Calculer » : api_web/biblio_formulaire.vue_lue)
+CLES_CALCUL = re.compile(r"^(modele|nt|n|rig|fam|profil|axe|classe|sec|bw|hw|pose|E|I|x|g|L[1-5]|[tvabs][1-8])$")
 FAMILLES_ACIER = [f for f, _ in KA.familles_presentes()]
 SECTIONS_BOIS = [f"{b}x{h}" for b, h in tuple(BD.SECTIONS_MASSIF) + tuple(BD.SECTIONS_LAMELLE)]
 n, r, m = A.n, A.r, A.m
@@ -117,6 +119,34 @@ def lire(params: Optional[Dict]) -> Tuple[B.Lecture, Dict]:
 
 def noms_charges(charges: Sequence[Dict]) -> List[str]:
     return [f"{LETTRE[c['type']]}_{i + 1}" for i, c in enumerate(charges)]
+
+
+def est_calcul(cle: str) -> bool:
+    return bool(CLES_CALCUL.match(cle))
+
+
+def fiche_du_calcul(o: Dict) -> Tuple[str, Optional[str]]:
+    """La fiche du Formulaire qui décrit le CAS ACTIF du calculateur (« Formules de ce cas ») : une charge ponctuelle ou
+    répartie sur toute la portée d'un modèle à une travée, une poutre continue à travées égales sous charge uniforme ; tout
+    autre cas (plusieurs charges, charge partielle, triangle, couple, travées inégales) : la méthode générale."""
+    ch, mod, Ls = o["charges"], o["modele"], o["Ls"]
+    Lt = sum(Ls)
+    tol = 1e-9 * Lt
+    if len(ch) != 1:
+        return "generale", None
+    c = ch[0]
+    totale = c["type"] == "q" and c["a"] <= tol and c["b"] >= Lt - tol
+    if mod == "continue":
+        egales = all(abs(L - Ls[0]) <= 1e-9 * Ls[0] for L in Ls)
+        return (f"continue_{len(Ls)}_q", None) if totale and egales else ("generale", None)
+    if c["type"] == "P":
+        a = c["a"]
+        if mod == "console" and tol < a:
+            return "console_P", "bout" if abs(a - Lt) <= tol else "a"
+        if tol < a < Lt - tol:
+            return f"{mod}_P", "milieu" if abs(a - Lt / 2) <= tol else "a"
+        return "generale", None
+    return (f"{mod}_q", None) if totale else ("generale", None)
 
 
 # ================================================================================================ la barre
@@ -605,7 +635,11 @@ def _resultats(sol, o: Dict) -> Tuple[str, Dict]:
         info["sigma"] = abs(Mg[0]) * 1e3 / o["W"]                        # kN·m → N·mm (×10⁶) / cm³ (×10³) = MPa × 10³/10³
         corps += (f'<tr class="rdm-r fixe"><th>{m("σ_max")}</th><td class="nm">contrainte de flexion</td><td class="v"><b>{r(info["sigma"], 1)}</b> MPa</td>'
                   f'<td class="p">M<sub>max</sub>/W<sub>el</sub></td></tr>')
-    return A.bloc("Résultats", f'<table class="rdm-res"><tbody>{corps}</tbody></table>', "rdm-resultats"), info
+    # l'accès aux formules du cas actif, dès le résultat : la fiche du Formulaire (la saisie reste dans l'adresse)
+    fid, var = fiche_du_calcul(o)
+    formules = A.bouton("Formules de ce cas", {"vue": "formulaire", "fiche": fid, "var": var}, "book-open", "btn sm fo-cas",
+                        "Formules de ce cas : la fiche du formulaire (la saisie est gardée pour le retour au calcul)")
+    return A.bloc("Résultats", f'<table class="rdm-res"><tbody>{corps}</tbody></table>', "rdm-resultats", formules), info
 
 
 def _lecture(sol, o: Dict, x: float) -> str:

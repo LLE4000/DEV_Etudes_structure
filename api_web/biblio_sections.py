@@ -33,6 +33,12 @@ GRANDEURS = ("Iy", "Iz", "A", "W")
 FAMILLES = [f for f, _ in KA.familles_presentes()]
 RHO_ACIER = 7850.0
 CLES_ELEMENT = ("k", "f", "p", "b", "h", "d", "y", "z", "r", "m", "c", "cc", "v", "pn")
+# les paramètres du CALCUL (le constructeur) : une adresse qui en porte un ouvre « Calculer » (api_web/biblio_formulaire)
+CLES_CALCUL = re.compile(r"^(n|sel|g|(k|f|p|b|h|d|y|z|r|m|c|cc|v|pn)\d{1,2}|p[yz]\d{1,2}_\d{1,2})$")
+
+
+def est_calcul(cle: str) -> bool:
+    return bool(CLES_CALCUL.match(cle))
 POLY_DEFAUT = ((-50.0, -40.0), (50.0, -40.0), (50.0, 40.0), (-50.0, 40.0))
 SOURCES = ("Intégrales de Green sur les contours polygonaux, théorème de Huygens-Steiner, axes principaux d'inertie : tout cours de résistance des matériaux "
            "(Timoshenko, <i>Résistance des matériaux</i>, t. 1, annexe ; <i>Techniques de l'ingénieur</i> C 2 060).",
@@ -186,7 +192,9 @@ def _chemin(contours: Sequence, X, Y) -> str:
     return "".join("M" + "L".join(f"{X(y):.1f} {Y(z):.1f}" for y, z in ring) + "Z" for ring in contours if ring)
 
 
-def dessin(o: Dict, car: Optional[Dict], recouv: Sequence[Dict]) -> str:
+def dessin(o: Dict, car: Optional[Dict], recouv: Sequence[Dict], interactif: bool = True) -> str:
+    """Le dessin à l'échelle : les éléments (un clic choisit, un glisser déplace — pas dans une fiche, ``interactif``
+    faux), les sommets du polygone choisi, G, les axes principaux, l'encombrement."""
     els = [e for e in o["els"] if e.get("el")]
     if not els:
         return f'<svg class="rdm-svg rdm-svg-section" viewBox="0 0 {W:.0f} 200"></svg>'
@@ -210,15 +218,17 @@ def dessin(o: Dict, car: Optional[Dict], recouv: Sequence[Dict]) -> str:
             continue
         i = e["i"]
         el = e["el"]
-        cls = "elt" + (" ev" if e["v"] else "") + (" on" if i == o["sel"] else "") + (" double" if idx in doubles else "")
+        cls = "elt" + (" ev" if e["v"] else "") + (" on" if i == o["sel"] and interactif else "") + (" double" if idx in doubles else "") + ("" if interactif else " fige")
         gl = {"x": {f"y{i}": e["y"]}, "y": {f"z{i}": e["z"]}, "ech": round(ech, 5), "pas": pas, "sy": -1, "unite": "mm", "sel": {"sel": i}}
-        s += (f'<g class="{cls}" data-element="{i}"{A.sel({"sel": i})} data-glisser="{C.esc(json.dumps(gl, ensure_ascii=False))}">'
-              f'<title>{C.esc(el["nom"])} — cliquer pour choisir, glisser pour déplacer</title>'
+        # un clic sur une pièce la CHOISIT et montre son panneau (data-voir : la page défile jusqu'à lui au téléphone)
+        geste = (f'{A.sel({"sel": i})} data-voir=".rdm-el.on" data-glisser="{C.esc(json.dumps(gl, ensure_ascii=False))}"' if interactif else "")
+        s += (f'<g class="{cls}" data-element="{i}"{geste}>'
+              f'<title>{C.esc(el["nom"])}{" — cliquer pour choisir, glisser pour déplacer" if interactif else ""}</title>'
               f'<path fill-rule="evenodd" d="{_chemin(el["contours"], X, Y)}"/>'
               f'<g class="num"><circle cx="{X(el["y"]):.1f}" cy="{Y(el["z"]):.1f}" r="8.5"/><text x="{X(el["y"]):.1f}" y="{Y(el["z"]) + 4:.1f}" text-anchor="middle">{i}</text></g></g>')
     # les sommets du polygone choisi se glissent un à un (s'il n'est ni tourné ni retourné)
     cho = next((e for e in o["els"] if e["i"] == o["sel"]), None)
-    if cho and cho["k"] == "poly" and cho.get("el") and not cho["m"] and abs(cho["r"]) < 1e-9 and cho["c"] == "non":
+    if interactif and cho and cho["k"] == "poly" and cho.get("el") and not cho["m"] and abs(cho["r"]) < 1e-9 and cho["c"] == "non":
         for j, (py, pz) in enumerate(cho["pts"], 1):
             gl = {"x": {f"py{cho['i']}_{j}": py}, "y": {f"pz{cho['i']}_{j}": pz}, "ech": round(ech, 5), "pas": pas, "sy": -1, "unite": "mm"}
             s += (f'<circle class="sommet glis" data-sommet="{j}" cx="{X(cho["y"] + py):.1f}" cy="{Y(cho["z"] + pz):.1f}" r="6.5" '
@@ -324,7 +334,9 @@ def _fiche_element(e: Dict, o: Dict, params: Dict) -> str:
         lignes.append(f'<div class="rdm-acc"><span class="rdm-cl">Poser contre l\'élément {ref["i"]} :</span><div class="rdm-plus">{_accoler(e, ref)}</div></div>')
     if e["erreur"]:
         lignes.append(A.refus("Élément refusé", C.esc(e["erreur"])))
-    return "".join(f'<div class="rdm-fl">{x}</div>' for x in lignes)
+    # le panneau ne montre que la pièce choisie (sur le dessin ou par sa ligne) : son titre le dit
+    tete = f'<p class="rdm-el-h">Modifier l\'élément choisi · n° {i}</p>'
+    return tete + "".join(f'<div class="rdm-fl">{x}</div>' for x in lignes)
 
 
 def _elements(o: Dict, params: Dict) -> str:
@@ -349,7 +361,8 @@ def _elements(o: Dict, params: Dict) -> str:
         k = nb + 1
         ajout = "".join(A.bouton(t, dict({c: None for c in _cles_element(k)}, **{"n": k, "sel": k, f"k{k}": s_}), "plus", "btn sm") for s_, t in SORTES)
     ex = "".join(A.bouton(nom, _jeu(els), "", "btn sm ghost") for nom, els in EXEMPLES)
-    return A.bloc("Éléments", f'{corps}<div class="rdm-plus">{ajout}</div><div class="rdm-ex"><span class="rdm-cl">Exemples :</span>{ex}</div>'
+    ajout = f'<span class="rdm-cl">Ajouter un élément :</span>{ajout}' if ajout else ""
+    return A.bloc("Éléments", f'{corps}<div class="rdm-plus rdm-ajout">{ajout}</div><div class="rdm-ex"><span class="rdm-cl">Exemples :</span>{ex}</div>'
                   '<p class="rdm-aide">Sur le dessin : un clic choisit un élément, un glisser le déplace (pas de 1 mm). Un élément ajouté se pose sur la section.</p>',
                   "rdm-elements")
 
@@ -377,8 +390,10 @@ def _resultats(car: Dict, o: Dict) -> str:
                  f"v = {r(f['y_droite'], 1)} ; {r(f['y_gauche'], 1)} mm")
     corps += lig(None, "W_pl,y ; W_pl,z", "modules plastiques", f"{r(car['Wpl_y'] / 1e3, 1)} ; {r(car['Wpl_z'] / 1e3, 1)}", "cm³")
     corps += ('<tr class="rdm-r fixe nc"><th>y<sub>C</sub>, I<sub>t</sub>, I<sub>w</sub></th><td class="nm" colspan="3">centre de cisaillement, torsion, gauchissement : '
-              '<b>non calculés</b> — voir « Hypothèses et conventions »</td></tr>')
-    return A.bloc("Résultats", f'<table class="rdm-res"><tbody>{corps}</tbody></table>', "rdm-resultats")
+              '<b>non calculés</b> — voir « Formules de section »</td></tr>')
+    formules = A.bouton("Formules de section", {"vue": "formulaire", "fiche": "formules"}, "book-open", "btn sm fo-cas",
+                        "Formules de section : aire, centre de gravité, Huygens-Steiner, axes principaux (la section reste dans l'adresse)")
+    return A.bloc("Résultats", f'<table class="rdm-res"><tbody>{corps}</tbody></table>', "rdm-resultats", formules)
 
 
 def _tableau_steiner(car: Dict) -> str:

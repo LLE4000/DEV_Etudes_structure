@@ -19,7 +19,7 @@ from api_web import commun as C
 BIBLIOTHEQUE = "autres"
 TITRE = "Bibliothèque Autres"
 PAGE = "bibliotheque-autres"
-VERSION = "2026-11-11"
+VERSION = "2026-12-01"
 # (clé, titre du menu, sous-titre du menu, icône)
 RUBRIQUES = (
     ("poutres", "Poutres", "Formulaire de RDM", "rdm-poutre"),
@@ -121,12 +121,13 @@ def _brut(html_: str) -> str:
     return re.sub(r"<[^>]+>", "", html_ or "")
 
 
-def bande(valeur: str, unite: str, symbole: str, nom: str, phrase: str, avert: Sequence[str] = ()) -> str:
+def bande(valeur: str, unite: str, symbole: str, nom: str, phrase: str, avert: Sequence[str] = (), autres: str = "",
+          imprimer: str = "Imprimer la feuille") -> str:
     """La bande : la valeur choisie en grand, son symbole, son nom, la phrase ; « Pourquoi ? » (conventions, hypothèses,
-    domaine de validité) et « Imprimer la feuille »."""
+    domaine de validité), ``autres`` boutons (« Formules de ce cas », « Ouvrir dans le calculateur ») et « Imprimer »."""
     av = "".join(f'<div class="bib-av">{C.icon("triangle-alert")}<span>{a}</span></div>' for a in avert)
-    boutons = (f'<button type="button" class="btn" data-pourquoi="1">{C.icon("lightbulb")}<span>Hypothèses et conventions</span></button>'
-               f'<button type="button" class="btn primary" data-imprimer="1">{C.icon("printer")}<span>Imprimer la feuille</span></button>')
+    boutons = (f'<button type="button" class="btn" data-pourquoi="1">{C.icon("lightbulb")}<span>Hypothèses et conventions</span></button>{autres}'
+               f'<button type="button" class="btn primary" data-imprimer="1">{C.icon("printer")}<span>{imprimer}</span></button>')
     return (f'<div class="bib-bande-v"><b class="bib-val">{valeur}<small>{unite}</small></b>'
             f'<div class="bib-bande-t"><span class="bib-sym">{m(symbole)}</span><span class="bib-nom">{nom}</span>'
             f'<span class="bib-phr">{phrase}</span></div></div>{av}<div class="bib-bande-b">{boutons}</div>')
@@ -161,19 +162,30 @@ def refus(titre: str, raison: str, details: Sequence[str] = ()) -> str:
 
 
 # ================================================================================================ la porte
+# Chaque rubrique a DEUX VUES (docs/site/BIBLIOTHEQUE_AUTRES.md § 9, api_web/biblio_formulaire.py) : « Formulaire » (les
+# fiches) et « Calculer » (l'outil). Poutres et Plaques s'ouvrent sur le Formulaire quand l'adresse ne porte aucune
+# donnée de calcul ; une ancienne adresse, qui en porte, ouvre Calculer. Sections s'ouvre sur son constructeur.
 def _r_poutres(params: Dict, hote: str) -> Dict:
-    from api_web import biblio_poutres
-    return biblio_poutres.rendre(params, hote)
+    from api_web import biblio_formulaire as FO
+    from api_web import biblio_poutres, biblio_poutres_fiches
+    from rdm import formulaire_poutres as FP
+    return FO.deux_vues(params, hote, biblio_poutres.est_calcul, biblio_poutres.rendre, biblio_poutres_fiches.rendre, "formulaire",
+                        lambda f: f in FP.FICHES)
 
 
 def _r_plaques(params: Dict, hote: str) -> Dict:
-    from api_web import biblio_plaques
-    return biblio_plaques.rendre(params, hote)
+    from api_web import biblio_formulaire as FO
+    from api_web import biblio_plaques, biblio_plaques_fiches
+    from rdm import formulaire_plaques as FPL
+    return FO.deux_vues(params, hote, biblio_plaques.est_calcul, biblio_plaques.rendre, biblio_plaques_fiches.rendre, "formulaire",
+                        lambda f: f in FPL.PRESETS or f == "generale")
 
 
 def _r_sections(params: Dict, hote: str) -> Dict:
-    from api_web import biblio_sections
-    return biblio_sections.rendre(params, hote)
+    from api_web import biblio_formulaire as FO
+    from api_web import biblio_sections, biblio_sections_fiche
+    return FO.deux_vues(params, hote, biblio_sections.est_calcul, biblio_sections.rendre, biblio_sections_fiche.rendre, "calculer",
+                        lambda f: f == "formules")
 
 
 RENDUS = {"poutres": _r_poutres, "plaques": _r_plaques, "sections": _r_sections}

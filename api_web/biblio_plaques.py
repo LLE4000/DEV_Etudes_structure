@@ -33,6 +33,21 @@ NU_BETON, REF_BETON = 0.2, "EN 1992-1-1 §3.1.3 (E_cm, tableau 3.1 ; ν = 0,2 b�
 CLASSES_BETON = [f"C{a_}/{b_}" for a_, b_ in EC.CLASSES_3_1]
 GRANDEURS = ("w", "M", "sigma")
 PREREGLAGES = (("AAAA", "4 appuis"), ("EEEE", "4 encastrés"), ("AAEE", "2 appuis + 2 encastrés"), ("AAAL", "3 appuis + 1 libre"), ("EAEA", "2 encastrés adjacents"))
+# les paramètres du CALCUL (une adresse qui en porte un ouvre « Calculer » : api_web/biblio_formulaire.vue_lue)
+CLES_CALCUL = frozenset(("a", "b", "t", "q", "bx0", "bxa", "by0", "byb", "mat", "classe", "E", "nu", "g"))
+
+
+def est_calcul(cle: str) -> bool:
+    return cle in CLES_CALCUL
+
+
+def bouton_formules(o: Dict) -> str:
+    """« Formules de ce cas » : la fiche du préréglage dont les bords sont ceux du calcul, sinon la fiche de la méthode
+    générale (Lévy, superposition, cas non calculables). La saisie reste dans l'adresse pour le retour au calcul."""
+    code = "".join(o["bords"][c] for c, _, _, _ in COTES)
+    fiche = code if code in dict(PREREGLAGES) else "generale"
+    return A.bouton("Formules de ce cas", {"vue": "formulaire", "fiche": fiche}, "book-open", "btn sm fo-cas",
+                    "Formules de ce cas : la fiche du formulaire (la saisie est gardée pour le retour au calcul)")
 METHODES = {"levy": ("série de Lévy", "Timoshenko & Woinowsky-Krieger §§ 30, 41-48"),
             "superposition": ("superposition de Timoshenko", "Timoshenko & Woinowsky-Krieger §§ 42-45")}
 SOURCES = ("S. Timoshenko, S. Woinowsky-Krieger, <i>Theory of Plates and Shells</i>, 2ᵉ éd., McGraw-Hill, 1959 : § 28 (Navier), § 30 (Lévy), "
@@ -147,9 +162,10 @@ def _carte(grille: Sequence[Sequence[float]], X, Y, a: float, b: float) -> str:
     return f'<g class="carte">{out}</g>'
 
 
-def _bord_svg(cote: str, typ: str, x0: float, y0: float, x1: float, y1: float, cle: str) -> str:
+def _bord_svg(cote: str, typ: str, x0: float, y0: float, x1: float, y1: float, cle: str, interactif: bool = True) -> str:
     """Un bord de la plaque : son symbole (appui simple : trait + tirets ; encastré : trait fort + hachures ; libre : trait
-    fin), son nom, et la zone qui se clique (le bord passe à la condition suivante)."""
+    fin), son nom, et la zone qui se clique (le bord passe à la condition suivante). Dans une FICHE (``interactif``
+    faux), rien ne se clique et le bord est nommé par sa position : « x = 0 · appui simple »."""
     horiz = cote in ("y0", "yb")
     ext = {"x0": (-1, 0), "xa": (1, 0), "y0": (0, 1), "yb": (0, -1)}[cote]              # vers l'extérieur (repère écran)
     s = ""
@@ -166,10 +182,13 @@ def _bord_svg(cote: str, typ: str, x0: float, y0: float, x1: float, y1: float, c
     else:
         s += f'<path class="b-lib" d="M{x0:.1f} {y0:.1f}L{x1:.1f} {y1:.1f}"/>'
     xm, ym = (x0 + x1) / 2 + 24 * ext[0], (y0 + y1) / 2 + 24 * ext[1]
+    nom = NOM_BORD[typ] if interactif else f"{dict((c, ou) for c, _, _, ou in COTES)[cote]} · {NOM_BORD[typ]}"
     if horiz:
-        etiq = f'<text class="b-t" x="{xm:.1f}" y="{ym + 4:.1f}" text-anchor="middle">{NOM_BORD[typ]}</text>'
+        etiq = f'<text class="b-t" x="{xm:.1f}" y="{ym + 4:.1f}" text-anchor="middle">{nom}</text>'
     else:
-        etiq = f'<text class="b-t" x="{xm:.1f}" y="{ym:.1f}" text-anchor="middle" transform="rotate({-90 if cote == "x0" else 90} {xm:.1f} {ym:.1f})">{NOM_BORD[typ]}</text>'
+        etiq = f'<text class="b-t" x="{xm:.1f}" y="{ym:.1f}" text-anchor="middle" transform="rotate({-90 if cote == "x0" else 90} {xm:.1f} {ym:.1f})">{nom}</text>'
+    if not interactif:
+        return f'<g class="bord fige" data-bord="{cote}" data-type="{typ}">{s}{etiq}</g>'
     zx, zy = min(x0, x1) - (16 if not horiz else 0), min(y0, y1) - (16 if horiz else 0)
     zw, zh = abs(x1 - x0) + (32 if not horiz else 0), abs(y1 - y0) + (32 if horiz else 0)
     return (f'<g class="bord" data-bord="{cote}" data-type="{typ}" role="button" tabindex="0" aria-label="Bord {NOM_COTE[cote]} : {NOM_BORD[typ]} — changer"'
@@ -177,7 +196,9 @@ def _bord_svg(cote: str, typ: str, x0: float, y0: float, x1: float, y1: float, c
             f'<rect class="b-zone" x="{zx:.1f}" y="{zy:.1f}" width="{zw:.1f}" height="{zh:.1f}"/>{s}{etiq}</g>')
 
 
-def dessin(o: Dict, res: Optional[Dict]) -> str:
+def dessin(o: Dict, res: Optional[Dict], interactif: bool = True) -> str:
+    """Le plan de la plaque : ses quatre bords (un clic change la condition ; pas dans une fiche), la carte et les
+    lignes de niveau de la flèche, les points de lecture (flèche maximale, moments d'encastrement), les cotes, les axes."""
     a, b = o["a"], o["b"]
     ech = min((W - 2 * MARGE) / a, H_MAX / b)
     lw, lh = a * ech, b * ech
@@ -190,8 +211,8 @@ def dessin(o: Dict, res: Optional[Dict]) -> str:
         s += _carte(res["grille"], X, Y, a, b) + _niveaux(res["grille"], X, Y, a, b)
     cles = {c: k for c, k, _, _ in COTES}
     bd = o["bords"]
-    s += _bord_svg("y0", bd["y0"], X(0), Y(0), X(a), Y(0), cles["y0"]) + _bord_svg("yb", bd["yb"], X(0), Y(b), X(a), Y(b), cles["yb"])
-    s += _bord_svg("x0", bd["x0"], X(0), Y(0), X(0), Y(b), cles["x0"]) + _bord_svg("xa", bd["xa"], X(a), Y(0), X(a), Y(b), cles["xa"])
+    s += (_bord_svg("y0", bd["y0"], X(0), Y(0), X(a), Y(0), cles["y0"], interactif) + _bord_svg("yb", bd["yb"], X(0), Y(b), X(a), Y(b), cles["yb"], interactif))
+    s += (_bord_svg("x0", bd["x0"], X(0), Y(0), X(0), Y(b), cles["x0"], interactif) + _bord_svg("xa", bd["xa"], X(a), Y(0), X(a), Y(b), cles["xa"], interactif))
     # les cotes et les axes
     s += (f'<text class="cote-t" x="{X(a / 2):.1f}" y="{Y(0) + 54:.1f}" text-anchor="middle">a = {r(a)} m</text>'
           f'<text class="cote-t" x="{X(0) - 52:.1f}" y="{Y(b / 2):.1f}" text-anchor="middle" transform="rotate(-90 {X(0) - 52:.1f} {Y(b / 2):.1f})">b = {r(b)} m</text>'
@@ -244,7 +265,7 @@ def _resultats(res: Dict, o: Dict) -> str:
     corps += lig("sigma", "σ_max", "contrainte de flexion", r(res["sigma_max"], 1), "MPa", "", "6·M/t²")
     return A.bloc("Résultats", f'<table class="rdm-res"><tbody>{corps}</tbody></table>'
                   f'<p class="rdm-aide">w = α·q·L⁴/D et M = β·q·L², L = {r(res["L"])} m (le petit côté) — α et β se comparent aux tableaux publiés pour ν = 0,3.</p>',
-                  "rdm-resultats")
+                  "rdm-resultats", bouton_formules(o))
 
 
 def _feuille(res: Dict, o: Dict) -> List:
@@ -312,7 +333,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
                          "Aucune valeur approchée n'est affichée à la place : pour ce cas, un calcul aux éléments finis ou un tableau spécialisé est nécessaire."])
         hyp = _hypotheses(o, None)
         tableau = (f'<div class="rdm rdm-plaques">{A.entete_impression(titre, "cas non pris en charge", hyp)}<div class="rdm-g"><figure class="rdm-dessin">'
-                   f'{dessin(o, None)}</figure></div><div class="rdm-d">{_bords_bloc(o)}{refus}</div></div>')
+                   f'{dessin(o, None)}</figure></div><div class="rdm-d">{_bords_bloc(o)}{refus}<div class="rdm-plus">{bouton_formules(o)}</div></div></div>')
         return dict(base, tableau=tableau, bande=A.bande("—", "", "w_max", "cas non pris en charge", "changer la condition d'un bord"))
     except PL.ErreurDonnees as ex:
         tableau = f'<div class="rdm rdm-plaques">{A.refus("Données hors du domaine", C.esc(str(ex)) + ".")}<div class="rdm-d">{_bords_bloc(o)}</div></div>'

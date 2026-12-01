@@ -71,15 +71,18 @@ class _Etiquettes:
             k += 1
 
 
-def schema(sol, charges: Sequence[Dict], noms_charges: Sequence[str]) -> Tuple[str, float, float]:
+def schema(sol, charges: Sequence[Dict], noms_charges: Sequence[str], glisser: bool = True) -> Tuple[str, float, float]:
     """Le schéma statique : (SVG intérieur, ordonnée du bas, ordonnée de la poutre). ``charges`` : les charges
     normalisées du moteur (abscisses globales) ; ``noms_charges`` : « q_1 », « P_2 »… dans le même ordre.
 
     Les ÉTIQUETTES des charges vivent toutes dans une même zone, au-dessus de la plus haute charge : aucune n'est écrite
-    sur une autre charge. La poutre descend d'autant de niveaux qu'il en faut."""
+    sur une autre charge. La poutre descend d'autant de niveaux qu'il en faut. Sans ``glisser`` (l'exemple d'une fiche du
+    Formulaire), les charges ne se glissent pas : le geste y réglerait la saisie gardée du calculateur."""
     Lt = sol.L
     ech = PW / Lt
     X = lambda x: ML + x * ech                                                       # noqa: E731
+    gl = (lambda p: _glisser(p, ech, Lt)) if glisser else (lambda p: "")              # noqa: E731
+    cls_g = "charge glis" if glisser else "charge"
     out = []
     vmax = max((abs(c["v"]) for c in charges if c["type"] in ("q", "tri")), default=1.0) or 1.0
     et = _Etiquettes()
@@ -101,7 +104,7 @@ def schema(sol, charges: Sequence[Dict], noms_charges: Sequence[str]) -> Tuple[s
         bas = v >= 0
         lab, xl, niv = labs[i]
         ty = y_lab(niv)
-        titre = f'<title>{C.esc(nom.replace("_", ""))} : glisser pour déplacer</title>'
+        titre = f'<title>{C.esc(nom.replace("_", ""))}{" : glisser pour déplacer" if glisser else ""}</title>'
         if t in ("q", "tri"):
             xa, xb = X(c["a"]), X(c["b"])
             h = 15.0 + 24.0 * abs(v) / vmax
@@ -114,13 +117,13 @@ def schema(sol, charges: Sequence[Dict], noms_charges: Sequence[str]) -> Tuple[s
                 if hj > 9:
                     fl += _fleche(xj, yb - 3 - hj, yb - 3, "ch") if bas else _fleche(xj, yb - 3, yb - 3 - hj, "ch")
             poly = f'<path class="ch-b" d="M{xa:.1f} {yb - 3:.1f}L{xa:.1f} {yb - 3 - ha:.1f}L{xb:.1f} {yb - 3 - hb:.1f}L{xb:.1f} {yb - 3:.1f}Z"/>'
-            out.append(f'<g class="charge glis" data-charge="{k}"{_glisser({f"a{k}": c["a"], f"b{k}": c["b"]}, ech, Lt)}>{titre}'
+            out.append(f'<g class="{cls_g}" data-charge="{k}"{gl({f"a{k}": c["a"], f"b{k}": c["b"]})}>{titre}'
                        f'{poly}{fl}{texte(xl, ty, lab, "ch-t")}</g>')
         elif t == "P":
             x = X(c["a"])
             top = ty + 5
             f_ = _fleche(x, top, yb - 3, "ch fo") if bas else _fleche(x, yb - 3, top, "ch fo")
-            out.append(f'<g class="charge glis" data-charge="{k}"{_glisser({f"a{k}": c["a"]}, ech, Lt)}>{titre}'
+            out.append(f'<g class="{cls_g}" data-charge="{k}"{gl({f"a{k}": c["a"]})}>{titre}'
                        f'<rect class="prise" x="{x - 11:.1f}" y="{top - 16:.1f}" width="22" height="{yb - top + 14:.1f}"/>{f_}{texte(xl, ty, lab, "ch-t")}</g>')
         else:
             x = X(c["a"])
@@ -135,7 +138,7 @@ def schema(sol, charges: Sequence[Dict], noms_charges: Sequence[str]) -> Tuple[s
             nx, ny = -math.sin(tang), -math.cos(tang)
             pte = (f'<path class="ch pte" d="M{p1[0]:.1f} {p1[1]:.1f}L{q0[0] + 3.6 * nx:.1f} {q0[1] + 3.6 * ny:.1f}L{q0[0] - 3.6 * nx:.1f} {q0[1] - 3.6 * ny:.1f}Z"/>')
             rappel = f'<path class="ch-r" d="M{x:.1f} {yb - ry - 3:.1f}V{ty + 5:.1f}"/>' if ty + 5 < yb - ry - 6 else ""
-            out.append(f'<g class="charge glis" data-charge="{k}"{_glisser({f"a{k}": c["a"]}, ech, Lt)}>{titre}'
+            out.append(f'<g class="{cls_g}" data-charge="{k}"{gl({f"a{k}": c["a"]})}>{titre}'
                        f'<rect class="prise" x="{x - 20:.1f}" y="{yb - 22:.1f}" width="40" height="44"/>{rappel}{arc}{pte}'
                        f'<circle class="ch-p" cx="{x:.1f}" cy="{yb:.1f}" r="2.6"/>{texte(xl, ty, lab, "ch-t")}</g>')
     # ---- la poutre et ses appuis
@@ -202,11 +205,12 @@ def _diagramme(titre: str, unite: str, pts: Sequence[Tuple[float, float]], y_hau
     return "".join(out)
 
 
-def dessin(sol, charges: Sequence[Dict], noms_charges: Sequence[str], x_lu: Optional[float], unite_f: str, k_f: float, nd_f: int) -> str:
+def dessin(sol, charges: Sequence[Dict], noms_charges: Sequence[str], x_lu: Optional[float], unite_f: str, k_f: float, nd_f: int,
+           glisser: bool = True) -> str:
     """Le dessin complet. ``k_f`` : le facteur qui change E·I·f en la flèche affichée (1000/E·I pour des mm, 1 sans
-    rigidité) ; ``unite_f`` : son unité."""
+    rigidité) ; ``unite_f`` : son unité ; ``glisser`` faux : les charges ne se glissent pas (l'exemple d'une fiche)."""
     Lt = sol.L
-    corps, y, yb = schema(sol, charges, noms_charges)
+    corps, y, yb = schema(sol, charges, noms_charges, glisser)
     co = sol.courbes(48)
     pV = [(p[0], p[1]) for t in co for p in t["points"]]
     pM = [(p[0], p[2]) for t in co for p in t["points"]]
