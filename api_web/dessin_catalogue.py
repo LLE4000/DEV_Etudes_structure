@@ -16,6 +16,7 @@ from html import escape
 from typing import Dict, List, Sequence, Tuple
 
 from acier.profiles import familles as F
+from acier.profiles import geometrie as G
 
 ENCRE, ACIER, HACHURE, COTE, AXE, REPERE = "#15181F", "#E4E9F0", "#7C8AA0", "#7F8C9A", "#5B6B82", "#9C3341"
 POLICE = "system-ui,Arial,sans-serif"
@@ -145,9 +146,70 @@ def legende(p: Dict) -> str:
     return " · ".join(f"{k} {_n(d[k])}" for k in F.FAMILLES[p["famille"]]["dims"] if k in d) + " mm"
 
 
-def section(ident: str, p: Dict) -> str:
+def _rayon(pl: "_Plume", X, Y, py: float, pz: float, dx: float, dz: float, texte: str) -> str:
+    """Un rayon coté : un trait fin du point ``(py, pz)`` de l'arc (mm, repère du contour) vers son texte, décalé de
+    ``(dx, dz)`` unités u, puis un palier horizontal du côté du décalage, le texte posé dessus."""
+    u = pl.u
+    tx, tz = py + dx * u, pz + dz * u
+    bout = tx + (30 if dx >= 0 else -30) * u
+    return (pl.ligne(X(py), Y(pz), X(tx), Y(tz), ENCRE, 0.9) + pl.ligne(X(tx), Y(tz), X(bout), Y(tz), ENCRE, 0.9)
+            + pl.txt(X(min(tx, bout)), Y(tz) - 4 * u, texte, 12, "start", ENCRE, False))
+
+
+def _rayons(pl: "_Plume", fam: str, forme: str, d: Dict[str, float], X, Y) -> str:
+    """Les rayons que le dessin ordinaire ne cote pas (``section(…, complet=True)``) : le congé r d'un U à ailes
+    parallèles ; r₁ (congé à l'âme) et r₂ (arrondi du bout de la semelle) d'un U à ailes inclinées, et r₂ d'un IPN (son
+    r₁ est le congé déjà coté) ; r₁ (talon) et r₂ (bout d'aile) d'une cornière ; r_ext et r_int d'un creux rectangulaire
+    (``familles.rayons`` : ceux du contour calculé). Les rayons d'un contour ne sont jamais recalculés ici : ce sont ses
+    dimensions, lues dans le profilé (ou, pour un creux, dans la règle de sa norme, comme le contour)."""
+    out = []
+    c45 = math.cos(math.radians(45))
+    if forme == "I_conique" and d.get("r2", 0.0) > 0:
+        h, b, tf, r2 = d["h"], d["b"], d["tf"], d["r2"]
+        e_bout = tf - G.PENTE_IPN * (b / 4)                     # l'épaisseur au bout de la semelle (le contour)
+        out.append(_rayon(pl, X, Y, b / 2 - 0.3 * r2, -h / 2 + e_bout - 0.3 * r2, 22, 18, _sym("r_2") + f" = {_n(r2)}"))
+    elif forme == "U" and d.get("r", 0.0) > 0:
+        h, tw, tf, r = d["h"], d["tw"], d["tf"], d["r"]
+        cy, cz = tw + r, -h / 2 + tf + r                          # le congé du bas, entre l'âme et la semelle
+        out.append(_rayon(pl, X, Y, cy - r * c45, cz - r * c45, 40, 34, f"r = {_n(r)}"))
+    elif forme == "U_conique":
+        h, b, tw, tf, r1, r2 = d["h"], d["b"], d["tw"], d["tf"], d.get("r1", 0.0), d.get("r2", 0.0)
+        pente = G.PENTE_UPN if h <= 300.0 else G.PENTE_UPN_GRAND
+        u_ = b / 2.0 if h <= 300.0 else (b - tw) / 2.0           # la convention du contour (familles.contours)
+        e_ame, e_bout = tf + pente * (b - tw - u_), tf - pente * u_
+        if r1 > 0:
+            cy, cz = tw + r1, -h / 2 + e_ame + r1
+            out.append(_rayon(pl, X, Y, cy - r1 * c45, cz - r1 * c45, 40, 34, _sym("r_1") + f" = {_n(r1)}"))
+        if r2 > 0:
+            out.append(_rayon(pl, X, Y, b - 0.3 * r2, -h / 2 + e_bout - 0.3 * r2, 22, 18, _sym("r_2") + f" = {_n(r2)}"))
+    elif forme == "L":
+        h, b, t, r1, r2 = d["h"], d["b"], d["t"], d.get("r1", 0.0), d.get("r2", 0.0)
+        if r1 > 0:
+            cy, cz = t + r1, t + r1                               # le congé du talon (le texte au-dessus de l'aile
+            out.append(_rayon(pl, X, Y, cy - r1 * c45, cz - r1 * c45, 100, 10, _sym("r_1") + f" = {_n(r1)}"))   # horizontale, loin de G)
+        if r2 > 0:                                                # l'arrondi du bout de l'aile verticale
+            out.append(_rayon(pl, X, Y, t - 0.3 * r2, h - 0.3 * r2, 26, 12, _sym("r_2") + f" = {_n(r2)}"))
+    elif forme == "creux_rect":
+        h, b, t = d["h"], d["b"], d["t"]
+        re_, ri = F.rayons(fam, t)
+        if re_ > 0:                                               # le coin extérieur en haut à droite
+            cy, cz = b / 2 - re_, h / 2 - re_
+            out.append(_rayon(pl, X, Y, cy + re_ * c45, cz + re_ * c45, 24, 22, _sym("r_ext") + f" = {_n(re_)}"))
+        if ri > 0:                                                # le coin intérieur, dans le vide du tube
+            cy, cz = b / 2 - t - ri, h / 2 - t - ri
+            out.append(_rayon(pl, X, Y, cy + ri * c45, cz + ri * c45, -30, -26, _sym("r_int") + f" = {_n(ri)}"))
+    return "".join(out)
+
+
+def section(ident: str, p: Dict, complet: bool = False, k: float = 1.0) -> str:
     """La section d'un profilé, à l'échelle, cotée : h et b (ou Ø), épaisseurs, congé, axes y-y et z-z par le centre
-    de gravité ; le centre de cisaillement d'un U ; les axes principaux u et v d'une cornière."""
+    de gravité ; le centre de cisaillement d'un U ; les axes principaux u et v d'une cornière.
+
+    ``complet`` (la Bibliothèque Acier, révision du 01/12/2026) : CHAQUE rayon de la famille est coté en plus — le congé
+    r d'un U, r₁ et r₂ d'un IPN, d'un UPN et d'une cornière, r_ext et r_int d'un creux rectangulaire (ceux du contour,
+    ``familles.rayons``). ``k`` : les textes, les traits obliques et les décalages des cotes ``k`` fois plus grands, pour
+    qu'un petit cadre (l'aperçu du profilé) reste lisible. Par défaut (False, 1), le dessin du module « Catalogue des
+    profilés » est celui d'avant, à l'octet."""
     fam = p["famille"]
     forme = F.FAMILLES[fam]["forme"]
     d = _dims(p)
@@ -155,7 +217,7 @@ def section(ident: str, p: Dict) -> str:
     y0, y1, z0, z1 = _boite(rings)
     L, H = y1 - y0, z1 - z0
     S = max(L, H)
-    u = S / 300.0                                   # l'unité de taille : 1/300 de la plus grande dimension
+    u = k * S / 300.0                               # l'unité de taille : 1/300 de la plus grande dimension (× k)
     X = lambda y: y                                  # noqa: E731 — le repère du contour : y vers la droite,
     Y = lambda z: -z                                 # noqa: E731 — z vers le haut (l'écran descend)
     pl = _Plume(u)
@@ -196,8 +258,9 @@ def section(ident: str, p: Dict) -> str:
             cy, cz = -tw / 2 - r, -h / 2 + tf + r                     # le congé en bas à gauche
             px, pz = cy + r * math.cos(math.radians(-45)), cz + r * math.sin(math.radians(-45))
             tx, tz = px - 46 * u, pz + 30 * u
+            nom_r = _sym("r_1") if complet and "r1" in d else "r"          # (complet : le congé d'un IPN est r₁)
             g.append(pl.ligne(X(px), Y(pz), X(tx), Y(tz), ENCRE, 0.9) + pl.ligne(X(tx), Y(tz), X(tx) - 34 * u, Y(tz), ENCRE, 0.9)
-                     + pl.txt(X(tx) - 34 * u, Y(tz) - 4 * u, f"r = {_n(r)}", 12, "start", ENCRE, False))
+                     + pl.txt(X(tx) - 34 * u, Y(tz) - 4 * u, f"{nom_r} = {_n(r)}", 12, "start", ENCRE, False))
     elif forme in ("U", "U_conique"):
         h, b, tw, tf = d["h"], d["b"], d["tw"], d["tf"]
         zc = gz + 0.22 * h
@@ -228,6 +291,8 @@ def section(ident: str, p: Dict) -> str:
         g.append(pl.cote_ext_h(X(D / 2 - t), X(D / 2), Y(0.36 * D), "t = " + _n(t)))
     elif forme == "plein_rect":
         g.append(pl.attache_h(Y(z1), X(y0) - 8 * u, xg - 6 * u))
+    if complet:
+        g.append(_rayons(pl, fam, forme, d, X, Y))
     vx0, vx1 = X(y0) - 112 * u - max(0.0, y0 - ys), X(y1) + 112 * u
     vy0, vy1 = Y(z1) - 62 * u, Y(z0) + 96 * u
     vb = f"{_f(vx0)} {_f(vy0)} {_f(vx1 - vx0)} {_f(vy1 - vy0)}"

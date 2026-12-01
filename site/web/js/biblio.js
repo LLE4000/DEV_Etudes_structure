@@ -184,10 +184,21 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     return consulter();
   }
 
+  // (01/12/2026) à la fermeture, le focus revient à ce qui a ouvert le volet — le bouton de la bande (« Agrandir la
+  // fiche » d'un profilé, « Pourquoi ? ») : au clavier, on reprend où l'on était ; le tableau n'est pas relu, sa ligne
+  // choisie et son défilement restent
+  let ouvreur = null;
   function ouvrirPourquoi(on) {
+    const etait = !pourquoi.hidden;
+    if (on && !etait) ouvreur = document.activeElement;
     pourquoi.hidden = !on;
     if (page) document.documentElement.classList.toggle("volet-ouvert", on);
     if (on) $("#bib-pourquoi [data-fermer-pourquoi]")?.focus();
+    else if (etait) {
+      const cible = ouvreur && ouvreur.isConnected && racine.contains(ouvreur) ? ouvreur : $("#bib-bande [data-pourquoi]");
+      ouvreur = null;
+      if (cible && typeof cible.focus === "function") cible.focus({ preventScroll: true });
+    }
   }
 
   // ------------------------------------------------------------------ les gestes
@@ -315,8 +326,11 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
       ev.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));      // (une pièce d'un dessin SVG n'a pas de méthode click)
       return;
     }
-    // Échap referme « Pourquoi ? » d'abord ; l'hôte ne voit pas cet Échap-là (il refermerait son panneau en même temps)
-    if (ev.key === "Escape" && !pourquoi.hidden) { ev.stopPropagation(); ouvrirPourquoi(false); }
+    // Échap referme « Pourquoi ? » d'abord, puis un menu déroulant ouvert de la barre (le focus revient à son bouton) ;
+    // l'hôte ne voit pas ces Échap-là (il refermerait son panneau en même temps)
+    if (ev.key === "Escape" && !pourquoi.hidden) { ev.stopPropagation(); ouvrirPourquoi(false); return; }
+    const menu = ev.key === "Escape" ? racine.querySelector("#bib-barre details[data-garde][open]") : null;
+    if (menu) { ev.stopPropagation(); menu.open = false; menu.querySelector("summary")?.focus(); }
   }, { signal });
   // un champ reçoit le focus : son cadre le montre (comme les champs de l'établi)
   racine.addEventListener("focusin", (ev) => { const f = ev.target.closest(".bib-barre .field, #bib-tableau .field"); if (f) f.classList.add("focus"); }, { signal });

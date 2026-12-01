@@ -342,8 +342,10 @@ for v_, on in cols[:len(CO.cles_colonnes())]:
     diff = set(out["params"]["colonnes"].split(",")) ^ set(o2["params"]["colonnes"].split(","))
     if len(diff - {B.AUCUNE}) != 1:
         rates.append((v_, on))
-chk(f"profilés : chacune des {len(CO.cles_colonnes())} pastilles du menu « Colonnes » ajoute ou retire UNE colonne ; le menu reste ouvert d'une réponse à l'autre (data-garde)",
-    len(cols) >= len(CO.cles_colonnes()) and not rates and 'details class="bib-plus" data-garde="colonnes"' in out["barre"], rates[:3])
+# (refonte du 01/12/2026, le test SUIT : « Colonnes » est dans le menu « Affichage », avec les lignes et le tri — la barre
+#  compacte ; tests/test_api_web_bibliotheque_profils.py contrôle le reste de la barre)
+chk(f"profilés : chacune des {len(CO.cles_colonnes())} pastilles de « Colonnes » (menu « Affichage ») ajoute ou retire UNE colonne ; le menu reste ouvert d'une réponse à l'autre (data-garde)",
+    len(cols) >= len(CO.cles_colonnes()) and not rates and 'details class="bib-plus" data-garde="affichage"' in out["barre"], rates[:3])
 
 # ============================================================================================ 4. les paramètres
 print("\n=== 4 · Les paramètres : refus doux, texte libre échappé, cas limites")

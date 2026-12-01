@@ -188,6 +188,43 @@ de format. Trois rubriques :
   l'écran. Rien n'est refait : liste, colonnes, cellules, plus léger, raisons d'un tableau vide, formules sont ceux du
   module du site « Catalogue des profilés » (`api_web/catalogue.py`, tiré mot pour mot de l'écran Streamlit), les
   nombres ceux de `acier/donnees/profiles.json`.
+
+  *Révision du 01/12/2026 — les Profilés refondus (demande du propriétaire, « Refonte des bibliothèques », § 3).* La
+  rubrique vit dans `api_web/biblio_profils.py` (sortie de `biblio_acier.py`, qui l'importe et garde les briques communes
+  aux trois rubriques). Le tableau, sa liste, ses cellules, le plus léger et les raisons d'un tableau vide sont INCHANGÉS
+  (ceux du catalogue) ; ce qui change :
+  - **la barre compacte** : la recherche, les séries courantes, deux menus — « Filtres » (les trois filtres, l'unité dans
+    chaque option et près de chaque borne) et « Affichage » (colonnes, lignes, tri et ordre) —, ce qui est posé (chaque
+    filtre borné, le tri) en pastilles visibles menus fermés, avec l'unité, qu'un clic retire, le nombre de profilés ; puis
+    les familles en pastilles courtes (libellé et nombre de profilés au survol). Mesuré : 60 px de haut au PC (deux lignes ;
+    environ 140 avant), 127 à la tablette, 150 en portrait, 134 au téléphone. Une recherche qui ne trouve rien dans les
+    familles cochées offre « Chercher dans toutes les familles · n » (« HD 400 » avec les familles par défaut) ;
+  - **l'aperçu du profilé choisi** (la bande) : le profil EXACT — nom, masse, famille, norme, série, la ligne des
+    dimensions ; sa section à l'échelle avec ses axes et TOUTES ses cotes (`dessin_catalogue.section(…, complet=True,
+    k=1,7)` : le congé r d'un U, r₁ et r₂ d'un IPN, d'un UPN et d'une cornière, r_ext et r_int d'un creux ; G et S d'un U,
+    les axes u-v d'une cornière) ; A, m, puis I, W_el, W_pl et i sur y-y et z-z ; I_u, I_v et α d'une cornière, I_t et W_t
+    d'un creux ; « Agrandir la fiche ». À côté du tableau dès 1 100 px de large (PC, tablette en paysage), dessous de 701 à
+    1 099 px, au téléphone une bande compacte (vignette, nom, masse, dimensions, « Fiche ») au-dessus de la barre du bas.
+    Hauteur des textes des cotes mesurée à l'écran (HEA 100, la plus petite boîte) : 12 px au PC, 10 à la tablette, 11 en
+    portrait, 9 dans la fiche au téléphone — le harnais exige 9 ;
+  - **la fiche agrandie** (le volet, élargi à 1 160 px ; plein écran au téléphone) : le dessin en grand, l'aperçu, puis
+    toutes les propriétés groupe par groupe avec leur formule ou leur définition, et les propriétés ABSENTES ou sans objet
+    dites avec leur raison (W_t d'une section ouverte ; A_v, I_w, y_s, z_s d'une cornière ; y_s, z_s d'une section à deux
+    axes de symétrie ; c_w/t_w d'un tube rond) ; la méthode de I_t ; la remarque propre au profilé (le champ `note` du
+    catalogue — HL 1100, IPE 750) ; les sources. Échap ou ✕ la ferment sans relire le tableau : la ligne, le tri, les
+    filtres, le défilement restent, et le focus revient au bouton (`js/biblio.js` ; Échap referme aussi un menu ouvert) ;
+  - **commandes déplacées, aucune retirée** : « Trier par » et « Ordre » → « Affichage » (le tri se règle d'abord d'un
+    clic sur l'en-tête, un second renverse) ; « Lignes » et « Colonnes » → « Affichage » ; « Filtre 1 à 3 » → « Filtres »
+    (posés : pastilles dans la barre) ; « Fiche du profilé » → « Agrandir la fiche ». Les adresses d'avant (familles,
+    recherche, courants, tri, ordre, colonnes, lignes, f1…max3, filtres, profil) se relisent telles quelles ;
+  - **le dessin ordinaire** (module « Catalogue des profilés », masqué, et ses notes) est inchangé à l'octet : empreinte
+    des 1 414 profilés hors IPE 750 et des cinq formes personnalisées, figée avant la refonte.
+
+  Preuves : `tests/test_api_web_bibliotheque_profils.py` (32 contrôles, dont 4 mutations), `tests/test_api_web_bibliotheque_acier.py`
+  (144 ; le test SUIT : « Colonnes » est dans « Affichage »), `verifier_site.js` filtre « bibliotheque_acier » (la partie
+  Acier seule : 97 contrôles aux quatre formats — HEA 100 cherché puis cliqué, ses cotes lues à l'écran, Agrandir puis
+  fermer, le clavier, le doigt, un U, une cornière, deux tubes, les cinq IPE 750, une ancienne adresse rechargée) et
+  « bibliotheque » (384, Béton et Autres compris). Captures regardées.
 - **Nuances** — LA table du site, `acier/materiaux.py` (NBN EN 1993-1-1 ANB:2018, 3.2.1(1) : option a ; tableaux 3.3
   à 3.12 ANB), produits laminés (tableau 3.3 ANB, EN 10025-2 ; tableau 3.4 ANB, EN 10025-3) : pour chaque nuance de
   `acier/donnees/bibliotheques.json` (qui n'en garde que le nom et β_w), la désignation de sa ligne de l'ANB, f_y par
