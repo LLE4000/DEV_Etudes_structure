@@ -914,7 +914,11 @@ def page_module(cle: str, titre: str) -> str:
         assert corps.count(f'data-module="{cle}"') == 1
         corps = corps.replace(f'data-module="{cle}"', f'data-module="{cle}" data-carnet="1"', 1)
     css = f"css/modules/{cle}.css"
+    # (refonte du 01/12/2026) la feuille PROPRE de la bibliothèque (css/bibliotheque-<clé>.css), que sa page charge déjà
+    # (page_bibliotheque) : le panneau de la note montre les mêmes rubriques, il lui faut la même feuille
+    propre_b = f"css/bibliotheque-{biblio}.css" if biblio else ""
     return tete(f"{titre} · Stab Méthodes", "css/etabli.css" if cle in ETABLI_COMPACT else "", "css/bibliotheque.css" if biblio else "",
+                propre_b if propre_b and os.path.exists(os.path.join(ICI, propre_b)) else "",
                 css if os.path.exists(os.path.join(ICI, css)) else "") + corps
 
 

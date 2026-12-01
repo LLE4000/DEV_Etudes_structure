@@ -1,0 +1,124 @@
+/* La BIBLIOTHÈQUE BÉTON ARMÉ, refonte du 01/12/2026 (docs/site/BIBLIOTHEQUES.md § 2.2, révision du 01/12/2026) : ce que
+   ses six rubriques ajoutent au gabarit commun (css/bibliotheque.css) — le menu « Options » / « Hypothèses » près du
+   tableau, les DONNÉES CLÉS à côté du résultat, le DÉTAIL sous la ligne choisie au téléphone, la base d'une valeur, la
+   paire de cotes du feu légendée, la case des ancrages à deux longueurs, les en-têtes à deux étages des hourdis.
+   Chargée par bibliotheque-beton.html (construire.page_bibliotheque) ET par la page d'un module qui ouvre cette
+   bibliothèque dans sa note (le panneau, construire.page_module) : un seul composant, deux hôtes. Les couleurs sont
+   celles du thème (clair et sombre). */
+
+/* ---------------------------------------------------------------- « Options », « Hypothèses » : un menu au bout de la barre
+   (la forme du menu « Colonnes » de l'acier, .bib-plus : il reste ouvert d'une réponse à l'autre et se referme d'un clic
+   dehors) ; le bouton dit combien de réglages s'écartent de leur défaut */
+.bib-opt { margin-left: auto; align-self: flex-end; }
+.bib-opt > summary.btn { gap: 6px; }
+.bib-opt-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px;
+  font-weight: 750; color: var(--on-accent, #fff); background: var(--accent); }
+.bib-opt-c { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+@media (min-width: 701px) {
+  .bib-opt-c { left: auto; right: 0; width: min(560px, 100%); }
+}
+
+/* ---------------------------------------------------------------- la base d'une valeur (tabulée, calculée, historique…) :
+   dans la bande, sur la ligne du SYMBOLE (après le nom, elle le faisait passer à la ligne à la tablette 1 180 × 820 : la
+   bande grandissait d'une ligne et le tableau des bétons défilait — le harnais l'a mesuré le 01/12/2026) */
+.bib-base { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 10.5px; font-weight: 650; line-height: 17px;
+  letter-spacing: .02em; color: var(--accent-hover); background: var(--accent-soft); border: 1px solid var(--accent-line); vertical-align: 1px; }
+.bib-sym .bib-base { margin-left: 8px; line-height: 15px; font-size: 10px; }
+
+/* ---------------------------------------------------------------- l'INTERSECTION de la sélection (ligne × colonne) : un fond
+   plus soutenu que celui de sa ligne et de sa colonne. La règle commune « .bib-tab tbody tr.on td », plus spécifique que
+   « td.cur », lui donnait LEUR fond : seule sa bordure la distinguait (mesuré par le harnais, filtre « bibliotheque », le
+   01/12/2026 : la case choisie avait le fond de ses voisines, en clair comme en sombre) */
+.bib-tab tbody tr.on td.cur, .bib-tab tbody td.cur { background: color-mix(in srgb, var(--accent) 17%, var(--panel)) !important; }
+
+/* ---------------------------------------------------------------- les DONNÉES CLÉS, à côté du résultat dans la bande : une
+   pastille par donnée, sur trois lignes courtes (symbole, valeur et unité, légende) — la hauteur de la valeur retenue, la
+   bande n'en grandit pas (la valeur retenue cède de sa largeur) */
+.bib-bande-v:has(+ .bib-cles) { flex: 1 1 300px; }
+.bib-cles { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0; flex: 0 1 auto; min-width: 0; }
+.bib-cle { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; padding: 3px 10px; border-radius: 8px;
+  background: var(--panel-2); border: 1px solid var(--line); }
+.bib-cle dt { font-size: 11.5px; font-weight: 700; color: var(--ink-2); line-height: 1.15; }
+.bib-cle dt sub { font-size: 8.5px; }
+.bib-cle dd { margin: 0; display: block; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
+.bib-cle dd b { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.bib-cle dd small { font-size: 11px; color: var(--ink-3); }
+.bib-cle dd i { display: block; font-style: normal; font-size: 10.5px; color: var(--ink-3); line-height: 1.2; white-space: normal; }
+.bib-cle dd i sub { font-size: 8px; }
+
+/* ---------------------------------------------------------------- le DÉTAIL sous la ligne choisie : au téléphone seulement
+   (un écran large a la bande à côté du tableau) ; il reste posé à gauche quand le tableau défile en largeur */
+.bib-tab tr.bib-det { display: none; }
+@media (max-width: 700px) {
+  .bib-tab tr.bib-det { display: table-row; }
+  .bib-tab tr.bib-det > td, .bib-tab tr.bib-det > td.col { height: auto; padding: 6px 8px; text-align: left; white-space: normal;
+    background: var(--accent-soft) !important; border-bottom: 1px solid var(--accent-line); }
+  .bib-det-c { position: sticky; left: 8px; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 56px); }
+  .bib-det-t { flex: 1 1 auto; min-width: 0; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+  .bib-det-t b { color: var(--ink); font-size: 13.5px; }
+  .bib-det-t sub { font-size: 9px; }
+  .bib-det-c .btn { flex: none; height: 40px; }
+  .bib-det-t .bib-base { margin-left: 2px; }
+}
+
+/* ---------------------------------------------------------------- un en-tête de ligne qui se clique (Ø des sections) */
+.bib-tab tbody th.nm[data-sel] { cursor: pointer; }
+.bib-tab tbody th.nm[data-sel]:hover { color: var(--accent-hover); }
+
+/* ---------------------------------------------------------------- Bétons : la case vide (classe hors des tableaux du
+   bureau) peut être la case choisie */
+.bib-tab td.vide.cur { color: var(--ink-3); }
+
+/* ---------------------------------------------------------------- Ancrages : la case choisie dit ses deux longueurs, la
+   retenue (en gras) et la calculée (dessous) */
+.bib-anc td.cur { line-height: 1.05; }
+.bib-anc td.cur small { display: block; font-size: 9.5px; font-weight: 600; color: var(--ink-3); }
+
+/* ---------------------------------------------------------------- Enrobages · feu : la paire de cotes dans l'ordre de
+   l'en-tête, b_min (ou e_min) puis a, chacune avec sa légende */
+.bib-feu td .c-b, .bib-feu td .c-a { display: block; white-space: nowrap; }
+.bib-feu td .c-b { font-size: 10px; color: var(--ink-3); line-height: 1.1; }
+.bib-feu td .c-a { line-height: 1.15; }
+.bib-feu td .c-a b { display: inline; font-size: 13.5px; }
+.bib-feu td .c-b i, .bib-feu td .c-a i:first-child { font-style: normal; font-size: 9.5px; color: var(--ink-3); margin-right: 1px; }
+.bib-feu td .c-b i sub { font-size: 7.5px; }
+.bib-feu td.cur .c-b { color: var(--ink-2); }
+
+/* ---------------------------------------------------------------- Hourdis : le fabricant unique nommé, sans menu ; les
+   profils en pastilles ; les en-têtes à deux étages (résistance de la variante | avec couche ; plage de la gamme) */
+.bib-fab { display: inline-flex; align-items: baseline; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--line);
+  background: var(--panel-2); font-size: 13px; line-height: 28px; white-space: nowrap; cursor: help; }
+.bib-fab span { font-size: 11.5px; color: var(--ink-3); }
+.bib-hd-tab thead tr.r1 th { height: 26px; }
+.bib-hd-tab thead tr.r1 th[rowspan="2"] { height: 66px; vertical-align: middle; font-size: 13px; text-align: right; }
+.bib-hd-tab thead tr.r1 th.nm[rowspan="2"] { text-align: left; font-size: 10.5px; }
+.bib-hd-tab thead tr.r2 th { top: 26px; height: 40px; }
+.bib-hd-tab thead th.g { text-align: center; border-bottom: 1px solid var(--line); font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.bib-hd-tab thead th.g.c { color: var(--accent-hover); }
+.bib-hd-tab td.pl { color: var(--ink-2); }
+.bib-hd-tab td.pl.cur { color: var(--ink); }
+/* ---------------------------------------------------------------- l'impression de la PAGE (pas celle d'une note : la
+   règle ne vise que la page de la bibliothèque) : le tableau entier avec sa sélection (ligne, colonne, case), la bande —
+   la valeur, sa phrase de paramètres, ses données clés — et les sources ; ni menu, ni barre, ni boutons */
+@media print {
+  /* (le rail est « nav.nav » : « .rail » est aussi la classe de « .app », que la règle suivante doit montrer — et une
+     liste :is() prend la spécificité de son sélecteur le plus fort : « tr.bib-det » va dans sa propre règle) */
+  body[data-page="bibliotheque"][data-bibliotheque="beton"] :is(.nav, .top, .mhead, .mnav, .bib-menu, .bib-barre, .bib-bande-b, .bib-pq, .toast,
+    .bandeau-demarrage) { display: none !important; }
+  body[data-page="bibliotheque"][data-bibliotheque="beton"] .bib-tab tr.bib-det { display: none !important; }
+  body[data-page="bibliotheque"][data-bibliotheque="beton"] :is(.app, .main, .bib, .bib-corps, .bib-tableau) { display: block !important; height: auto !important;
+    min-height: 0 !important; max-height: none !important; overflow: visible !important; }
+  body[data-page="bibliotheque"][data-bibliotheque="beton"] .bib-corps > * + * { margin-top: 6px; }
+  body[data-page="bibliotheque"][data-bibliotheque="beton"] .bib-tab { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body[data-page="bibliotheque"][data-bibliotheque="beton"] .bib-tab thead th { position: static; }
+  body[data-page="bibliotheque"][data-bibliotheque="beton"] .bib-bande { break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+@media (max-width: 700px) {
+  /* les sept profils sur une ligne qui défile au doigt (jamais la page) */
+  .bib-p:has(> .seg[data-param="profil"]) { max-width: 100%; }
+  .bib-p > .seg[data-param="profil"] { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+  .bib-p > .seg[data-param="profil"] button { flex: none; }
+  .bib-cles { flex: 1 1 100%; }
+  .bib-cle { flex: 1 1 auto; }
+}

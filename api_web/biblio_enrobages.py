@@ -178,61 +178,101 @@ def calculer(L, moteur: Dict) -> Dict:
 
 # ================================================================================================ la barre
 def _seg(cle: str, valeur, options, inactifs=()) -> str:
-    """Des segments (B._segments), certains grisés avec leur raison au survol : {valeur: raison}."""
-    if not inactifs:
-        return B._segments(cle, valeur, options)
-    bt = ""
-    for k, t in options:
-        on = ' class="on"' if str(k) == str(valeur) else ""
-        dis = f' disabled title="{C.esc(inactifs[k])}"' if k in inactifs else ""
-        bt += f'<button type="button"{on}{dis} data-valeur="{C.esc(str(k))}">{t}</button>'
-    return f'<div class="seg" data-param="{C.esc(cle)}">{bt}</div>'
+    """Des segments (B._segments), certains grisés avec leur raison au survol : {valeur: raison} — la brique commune
+    ``B._segments_grises`` (une source)."""
+    return B._segments_grises(cle, valeur, options, dict(inactifs) if inactifs else None)
 
 
 _groupe = B._groupe          # un groupe nommé de la barre (brique commune de la bibliothèque)
+# les hypothèses SECONDAIRES du calcul, repliées dans « Hypothèses » (refonte du 01/12/2026) : (paramètre, défaut)
+SECONDAIRES = (("duree", 50), ("classe_structurale", ""), ("qualite", False), ("contre_sol", "non"), ("dg", 20), ("delta_dev", 10))
 
 
-def _barre(p: Dict, moteur: Dict, res: Dict, onglet: str, vue: str) -> str:
-    element = p["element"]
-    s = res["durabilite"]["classe_structurale"]
+def _champ_exposition(p: Dict) -> str:
     # (audit du 28/11/2026, PBB-13) le libellé belge est celui de la COLONNE du tableau 4.4N (NIT 260, tableau 20), pas
     # une équivalence de la classe : il se lit dans l'aide du champ, plus collé à la classe (« XD2 · ES1, ES3 »)
     expos = [(e[0], e[0]) for e in EN.EXPOSITIONS]
+    col = EN.colonne(p["exposition"])
+    belge = EN.LIBELLES_BELGES[col]
+    aide_expo = (dict((e[0], e[4]) for e in EN.EXPOSITIONS)[p["exposition"]] + f" — colonne {col} du tableau 4.4N"
+                 + (f", mise en regard des classes belges {belge} (NBN B 15-001, NIT 260 tableau 20)" if belge != "—" else ""))
+    return B._champ("exposition", "Exposition", B._select("exposition", p["exposition"], expos), aide_expo)
+
+
+def _barre(p: Dict, moteur: Dict, res: Dict, onglet: str, vue: str) -> str:
+    """La barre de la rubrique (refonte du 01/12/2026) — elle n'est plus le même formulaire dans les deux onglets :
+    - « Tableaux » : près de chaque table, les SEULS choix qui changent sa lecture. Durabilité (4.4N) : l'exposition
+      exacte (la matrice ne donne que la colonne, XD2 et XS2 n'ont pas la même modification de classe) et la classe
+      structurale calculée ou imposée (un clic dans la matrice l'impose). Feu : le type d'élément et ce qui choisit LE
+      tableau (appuis 5.5 / 5.6, dalle 5.8 / plancher-dalle 5.9, voile porteur 5.4 / non porteur 5.3) ; la durée, la paire
+      de cotes (et μ_fi, les faces, les côtés exposés) se choisissent dans le tableau ;
+    - « Calcul » : l'élément, les armatures, l'environnement et le feu ; les hypothèses secondaires (durée d'utilisation,
+      classe imposée, qualité, coulage contre le sol, granulat, Δc_dev) repliées dans « Hypothèses » — le schéma et le
+      résultat restent visibles.
+    Les paramètres sont les mêmes dans les deux onglets (l'adresse les garde) : passer de l'un à l'autre garde les choix."""
+    element = p["element"]
+    s = res["durabilite"]["classe_structurale"]
     cle_dim, _, lib_dim, aide_dim, _ = DIMENSIONS[element]
     onglets = B._champ("onglet", "", B._segments("onglet", onglet, ONGLETS)).replace('class="bib-p bib-p-case"', 'class="bib-p bib-onglets"')
     if onglet == "tableaux":
         onglets += B._champ("vue", "Tableau", B._segments("vue", vue, VUES))
+        if vue == "durabilite":
+            cs = [("", f"calculée · {s['calculee']}")] + ([(s["retenue"], f"imposée · {s['retenue']}")] if s["imposee"] else [])
+            lecture = (_champ_exposition(p)
+                       + B._champ("classe_structurale", "Classe structurale", B._segments("classe_structurale", p["classe_structurale"], cs),
+                                  "un clic dans le tableau IMPOSE une classe (S1 à S6) ; « calculée » revient à S4 et aux modifications du "
+                                  "tableau 4.3N (NIT 260, tableau 21 : durée d'utilisation, classe de résistance, dalle, qualité — onglet Calcul)"))
+        else:
+            lecture = B._champ("element", "Type", B._segments("element", element, ELEMENTS)) + _variante_feu(p, element)
+        return B._barre(f'<div class="bib-onglets-l">{onglets}</div>' + _groupe("Lecture", lecture))
     el = (B._champ("element", "Type", B._segments("element", element, ELEMENTS))
           + B._champ(cle_dim, lib_dim, B._num(cle_dim, p[cle_dim], "mm"), aide_dim))
     crit = FEU.critere(element, **moteur["_selection"])
     feux = [(k, t if not k else FEU.libelle_duree(k, crit)) for k, t in FEUX]
     feu = B._champ("feu", "Durée", B._select("feu", p["feu"], feux), "résistance au feu normalisé (EN 1992-1-2, méthode tabulée) ; « sans exigence » : la durabilité seule")
-    if p["feu"] or (onglet == "tableaux" and vue == "feu"):
+    if p["feu"]:
         feu += _barre_feu(p, element)
-    col = EN.colonne(p["exposition"])
-    belge = EN.LIBELLES_BELGES[col]
-    aide_expo = (dict((e[0], e[4]) for e in EN.EXPOSITIONS)[p["exposition"]] + f" — colonne {col} du tableau 4.4N"
-                 + (f", mise en regard des classes belges {belge} (NBN B 15-001, NIT 260 tableau 20)" if belge != "—" else ""))
-    env = (B._champ("exposition", "Exposition", B._select("exposition", p["exposition"], expos), aide_expo)
-           + B._champ("classe", "Béton", B._select("classe", p["classe"], [(c, c) for c in B.CLASSES_BETON]))
-           + B._champ("duree", "Durée d'utilisation", B._segments("duree", p["duree"], ((50, "50 ans"), (100, "100 ans"))))
-           + B._champ("classe_structurale", "Classe S", B._select("classe_structurale", p["classe_structurale"],
-                                                                   [("", f"calculée · {s['calculee']}")] + [(k, k) for k in EN.CLASSES_STRUCTURALES]),
-                      "S4 pour 50 ans, puis les modifications du tableau 4.3N (NIT 260, tableau 21) ; une classe imposée remplace le calcul")
-           + B._champ("qualite", "", B._case("qualite", p["qualite"], "Qualité maîtrisée", "maîtrise particulière de la qualité (préfabrication sous les conditions de la NBN EN 13369) : − 1 classe structurale"))
-           + B._champ("contre_sol", "Contre le sol", B._select("contre_sol", p["contre_sol"], [(k, t if not v else f"{t.split(' (')[0]} · {v}{NBSP}mm") for k, t, v in EN.CONTRE_SOL]),
-                      " ; ".join(f"{t} : c_nom ≥ {v} mm" for _, t, v in EN.CONTRE_SOL if v) + " (§4.4.1.3(4))"))
+    env = (_champ_exposition(p)
+           + B._champ("classe", "Béton", B._select("classe", p["classe"], [(c, c) for c in B.CLASSES_BETON])))
     if element in EN.ELEMENTS_A_ETRIER:
         ext = B._champ("phi_etrier", "Ø étrier", B._num("phi_etrier", p["phi_etrier"], "mm"), "l'étrier (le cadre) qui entoure les barres principales : il se retire de a")
     else:
         ext = B._champ("phi_ext", "Ø nappe ext.", B._num("phi_ext", p["phi_ext"], "mm"),
                        "Ø de la nappe extérieure, s'il y en a une entre la barre et le parement (0 sinon) — une dalle ou un voile n'a pas d'étrier")
-    arm = (B._champ("phi", "Ø barre", B._num("phi", p["phi"], "mm"), "Ø des armatures principales (c_min,b = Ø, tableau 4.2)") + ext
+    arm = B._champ("phi", "Ø barre", B._num("phi", p["phi"], "mm"), "Ø des armatures principales (c_min,b = Ø, tableau 4.2)") + ext
+    hyp = (B._champ("duree", "Durée d'utilisation", B._segments("duree", p["duree"], ((50, "50 ans"), (100, "100 ans"))))
+           + B._champ("classe_structurale", "Classe S", B._select("classe_structurale", p["classe_structurale"],
+                                                                   [("", f"calculée · {s['calculee']}")] + [(k, k) for k in EN.CLASSES_STRUCTURALES]),
+                      "S4 pour 50 ans, puis les modifications du tableau 4.3N (NIT 260, tableau 21) ; une classe imposée remplace le calcul")
+           + B._champ("contre_sol", "Contre le sol", B._select("contre_sol", p["contre_sol"], [(k, t if not v else f"{t.split(' (')[0]} · {v}{NBSP}mm") for k, t, v in EN.CONTRE_SOL]),
+                      " ; ".join(f"{t} : c_nom ≥ {v} mm" for _, t, v in EN.CONTRE_SOL if v) + " (§4.4.1.3(4))")
            + B._champ("dg", "Granulat", B._num("dg", p["dg"], "mm"), "au-delà de 32 mm, c_min,b + 5 mm (tableau 4.2)")
-           + B._champ("delta_dev", "Δc<sub>dev</sub>", B._select("delta_dev", p["delta_dev"], [(k, f"{k} mm") for k, _ in EN.DELTA_DEV]), " ; ".join(t for _, t in EN.DELTA_DEV)))
-    # (l'ordre tient la barre en trois lignes au PC : onglets, élément et armatures ; l'environnement ; le feu)
+           + B._champ("delta_dev", "Δc<sub>dev</sub>", B._select("delta_dev", p["delta_dev"], [(k, f"{k} mm") for k, _ in EN.DELTA_DEV]), " ; ".join(t for _, t in EN.DELTA_DEV))
+           + B._champ("qualite", "", B._case("qualite", p["qualite"], "Qualité maîtrisée", "maîtrise particulière de la qualité (préfabrication sous les conditions de la NBN EN 13369) : − 1 classe structurale")))
+    regles = sum(1 for k, d in SECONDAIRES if p[k] != d)
+    hypotheses = B._options("hypotheses", "Hypothèses", hyp, regles,
+                            "durée d'utilisation, classe structurale imposée, coulage contre le sol, granulat, Δc_dev, qualité maîtrisée")
     return B._barre(f'<div class="bib-onglets-l">{onglets}</div>' + _groupe("Élément", el) + _groupe("Armatures", arm)
-                    + _groupe("Environnement", env) + _groupe("Feu", feu, "bib-gr-feu"))
+                    + _groupe("Environnement", env) + _groupe("Feu", feu, "bib-gr-feu") + hypotheses)
+
+
+def _variante_feu(p: Dict, element: str) -> str:
+    """Ce qui choisit LE tableau du feu d'un élément (« Tableaux · Feu ») : les appuis d'une poutre (5.5 / 5.6), la dalle
+    ou le plancher-dalle (5.8 / 5.9), le voile porteur ou non (5.4 / 5.3) ; un poteau n'a qu'un tableau (5.2a), dont les
+    colonnes (μ_fi, côtés exposés) se choisissent au clic."""
+    if element == "poutre":
+        return B._champ("appuis", "Appuis", B._segments("appuis", p["appuis"], (("simples", "simples · 5.5"), ("continue", "continue · 5.6"))),
+                        "poutre continue : redistribution des moments à froid ≤ 15 % (sinon : sur appuis simples)")
+    if element == "dalle":
+        sur_58 = p["portee"] if p["portee"] != "plancher_dalle" else "une"
+        return B._champ("portee", "Tableau", B._segments("portee", p["portee"] if p["portee"] == "plancher_dalle" else sur_58,
+                                                         ((sur_58, "dalle · 5.8"), ("plancher_dalle", "plancher-dalle · 5.9"))),
+                        "tableau 5.8 : une ou deux directions (la colonne se choisit dans le tableau ; dalle continue : onglet Calcul) ; "
+                        "tableau 5.9 : plancher-dalle")
+    if element == "voile":
+        return B._champ("porteur", "Voile", B._segments("porteur", "1" if p["porteur"] else "0", (("1", "porteur · 5.4"), ("0", "non porteur · 5.3"))),
+                        "voile porteur : tableau 5.4 (μ_fi et faces exposées : les colonnes) ; non porteur (cloison) : tableau 5.3, l'épaisseur seule")
+    return ""
 
 
 def _barre_feu(p: Dict, element: str) -> str:
@@ -367,9 +407,12 @@ def _tab_durabilite(res: Dict, expo: str) -> tuple:
                               "cur" if (srow == s["retenue"] and c == col) else ("col" if c == col else ""))
                         for c, v in zip(t["colonnes"], t["cellules"][srow]))
         corps += f'<tr{on}><th class="nm">{srow}{" <small>calculée</small>" if (srow == s["calculee"] and not s["imposee"]) else ""}</th>{cases}</tr>'
+        if srow == s["retenue"]:
+            corps += B._detail(len(t["colonnes"]) + 1, f"[{srow} ; {C.esc(col)}] · c<sub>min,dur</sub> = <b>{t['cellules'][srow][j]}</b>{NBSP}mm "
+                                                       f"→ c<sub>nom</sub> = <b>{_fr(res['c_nom'])}</b>{NBSP}mm")
     extrait = B._extrait(["S"] + t["colonnes"], [[srow] + [str(v) for v in t["cellules"][srow]] for srow in t["lignes"]],
                          (t["lignes"].index(s["retenue"]), j + 1), "EN 1992-1-1, tableau 4.4N — c_min,dur (mm)", EN.SOURCE_DUR)
-    return B._tableau(th, corps, "bib-enr"), extrait
+    return B._tableau(th, corps, "bib-enr", axes="lc"), extrait
 
 
 def _sel_case(tf: Dict, colonne: Dict, r: str, comb: Dict, element: str) -> Optional[Dict]:
@@ -395,15 +438,19 @@ def _sel_case(tf: Dict, colonne: Dict, r: str, comb: Dict, element: str) -> Opti
     return sel
 
 
-def _texte_comb(comb: Dict, sorte: str) -> tuple:
-    """(HTML de la case, texte de l'extrait) : « 53 » en gras et « b ≥ 350 » dessous ; « ** » : au moins 8 barres."""
+def _texte_comb(comb: Dict, sorte: str, sd: str = "b<sub>min</sub>") -> tuple:
+    """(HTML de la case, texte de l'extrait). Une COMBINAISON s'écrit dans l'ordre de son en-tête, « b_min / a » : la
+    dimension minimale puis la distance à l'axe, CHACUNE LÉGENDÉE auprès de sa valeur (refonte du 01/12/2026, demande de
+    l'ingénieur : la case montrait « 25 » en gras puis « ≥ 80 », a avant b_min et sans légende ; poutre R 30, combinaison
+    1 : « b_min 80 · a 25 ») ; ``sd`` : le symbole de la dimension (b_min, e_min). « ** » : au moins 8 barres."""
     rep = comb["repere"]
     marque = f'<i class="mk" title="{C.esc(FEU.NOTE_8_BARRES if rep == "**" else FEU.NOTE_ETOILE)}">{rep}</i>' if rep else ""
     if sorte == "dimension":
         return f"<b>{comb['dimension']}</b>", str(comb["dimension"])
     if sorte == "a":
         return f"<b>{comb['a']}{marque}</b>", f"{comb['a']}{rep}"
-    return (f"<b>{comb['a']}{marque}</b><small>≥{NBSP}{comb['dimension']}</small>", f"{comb['dimension']}/{comb['a']}{rep}")
+    return (f'<span class="c-b"><i>{sd}</i>{NBSP}{comb["dimension"]}</span>'
+            f'<span class="c-a"><i>a</i>{NBSP}<b>{comb["a"]}{marque}</b></span>', f"{comb['dimension']}/{comb['a']}{rep}")
 
 
 def _tab_feu(res: Dict, moteur: Dict) -> tuple:
@@ -456,7 +503,7 @@ def _tab_feu(res: Dict, moteur: Dict) -> tuple:
                     cases += f'<td class="nv"{(" title=" + chr(34) + C.esc(vide) + chr(34)) if vide else ""}>{"—" if not combs and k == 0 else ""}</td>'
                     continue
                 comb = combs[k]
-                html_, tx = _texte_comb(comb, c["sorte"])
+                html_, tx = _texte_comb(comb, c["sorte"], sd)
                 textes.append(tx)
                 cls = ""
                 if allume == (r, c["cle"], k):
@@ -471,7 +518,10 @@ def _tab_feu(res: Dict, moteur: Dict) -> tuple:
             if allume and allume[0] == r and allume[1] == c["cle"]:
                 case_ex = (i, len(ligne_ex) - 1)
         corps += f'<tr{on}><th class="nm">{tf["libelles"][r].replace(" ", NBSP)}</th>{cases}</tr>'
-    tableau = B._tableau(thead, corps, "bib-feu" + (" bib-petit" if len(tf["colonnes"]) <= 2 else ""))
+        if f and f["r"] == r:
+            n_cases = sum(larg[c["cle"]] for c in tf["colonnes"])
+            corps += B._detail(n_cases + 1, _detail_feu(f, res, sd))
+    tableau = B._tableau(thead, corps, "bib-feu" + (" bib-petit" if len(tf["colonnes"]) <= 2 else ""), axes="lc")
     entetes = ["Durée"] + [f"{c['titre']} — {c['sous']}" for c in tf["colonnes"]]
     extrait = B._extrait(entetes, lignes_ex_from(tf, larg), case_ex, f"{FEU.NORME}, tableau {tf['numero']} — {tf['titre']} (mm)", tf["source"])
     notes = "".join(f"<li>{_m(n)}</li>" for n in tf["notes"])
@@ -486,6 +536,18 @@ def _tab_feu(res: Dict, moteur: Dict) -> tuple:
         pied = (f'<div class="bib-av">{C.icon("info")}<span>Méthode retenue : formule (5.7) — a ≥ {f["formule"]["a"]}{NBSP}mm. '
                 f'La case marquée en pointillé est la lecture du tableau 5.2a pour comparaison : {C.esc(f["comparaison"]["phrase"])}.</span></div>') + pied
     return tableau + pied, extrait
+
+
+def _detail_feu(f: Dict, res: Dict, sd: str) -> str:
+    """Le détail sous la ligne de la durée retenue (téléphone) : la durée, la paire de cotes dans l'ordre de l'en-tête
+    (b_min puis a, légendées), et c_nom."""
+    paire = ""
+    if f["methode"] == "formule":
+        paire = f" · formule (5.7) : a ≥ {f['formule']['a']}{NBSP}mm"
+    elif f.get("retenue") is not None:
+        dim = f"{sd} = {_fr(f['dimension_min'])}{NBSP}mm · " if f.get("dimension_min") is not None else ""
+        paire = f" · {dim}a = <b>{_fr(f['a'])}</b>{NBSP}mm" if f.get("a") is not None else f" · {dim.rstrip(' · ')}"
+    return f"{C.esc(f['duree'])}{paire} → c<sub>nom</sub> = <b>{_fr(res['c_nom'])}</b>{NBSP}mm"
 
 
 def lignes_ex_from(tf: Dict, larg: Dict) -> List[List[str]]:
@@ -532,8 +594,24 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
               f"{p['classe']} · {p['duree']}{NBSP}ans · {s['retenue']} · Ø{NBSP}{p['phi']}" + (f" / {sym_ext} {ext}" if ext else "")
               + f" · Δc<sub>dev</sub>{NBSP}{p['delta_dev']}" + (f" · {C.esc(f['duree'])}" if f else "") + f" — {gouv}")
     nom = NOMS[element].lower()
+    # à côté du résultat, ses données clés — les mêmes dans les deux onglets (ils partagent tout) : la case de la
+    # durabilité, puis, au feu, la paire de cotes DANS L'ORDRE de l'en-tête des tableaux (b_min, puis a) et c_nom,feu
+    d = res["durabilite"]
+    cles = [("c_min,dur", _fr(d["c_min_dur"]), "mm", f"tableau 4.4N [{s['retenue']} ; {C.esc(EN.colonne(p['exposition']))}]"),
+            ("c_nom,dur", _fr(d["c_nom"]), "mm", "durabilité")]
+    if d["contre_sol"]:
+        cles.append(("k", _fr(d["contre_sol"]), "mm", "coulé contre le sol"))
+    if f and f["methode"] == "tableau" and f.get("retenue") is not None:
+        sdm = f["symbole_dimension"] if f["symbole_dimension"] == "h_s" else f["symbole_dimension"] + "_min"
+        if f.get("dimension_min") is not None:
+            cles.append((sdm, _fr(f["dimension_min"]), "mm", f"{C.esc(f['duree'])} · tableau {C.esc(f['tableau'])}"))
+        if f.get("a") is not None:
+            cles.append(("a", _fr(f["a"]), "mm", "distance à l'axe"))
+    if f and f.get("c_nom") is not None:
+        cles.append(("c_nom,feu", _fr(f["c_nom"]), "mm", "feu"))
+    bande = B._bande_plus(B._bande(_fr(res["c_nom"]), "mm", "c_nom", "enrobage nominal", phrase, hote, avert), B._cles(cles))
     return {"titre": "Enrobages et feu", "barre": barre, "tableau": tableau,
-            "bande": B._bande(_fr(res["c_nom"]), "mm", "c_nom", "enrobage nominal", phrase, hote, avert),
+            "bande": bande,
             "pourquoi": B._pourquoi(f"Enrobage nominal · {NOMS[element]} {p['exposition']} {p['classe']}",
                                     "EN 1992-1-1 §4.4.1 ; EN 1992-1-2 §5 (feu)", res["termes"], sources, [C.esc(a) for a in avert_tous], nd=1),
             "sources": B._sources(*sources),

@@ -7393,19 +7393,28 @@ const principal = async () => {
         const avant = await g.$eval('.bib-val', (x) => x.textContent);
         await g.click('#bib-tableau td[data-sel*="\\"phi\\": 25"][data-sel*="C40/50"]');
         await calmeBib(g);
-        const apres = await g.evaluate(() => ({ v: document.querySelector('.bib-val').textContent, phi: document.querySelector('.bib-barre select[data-param="phi"]').value,
-          classe: document.querySelector('.bib-barre select[data-param="classe"]').value, cur: document.querySelector('#bib-tableau .cur')?.dataset.sel, url: location.search }));
-        verif('bibliothèque pc · ancrages : cliquer la case [Ø 25 ; C40/50] règle Ø et classe, la bande et l\'adresse suivent',
-          apres.phi === '25' && apres.classe === 'C40/50' && apres.v !== avant && /phi=25/.test(apres.url) && /C40%2F50|C40\/50/.test(apres.url), JSON.stringify(apres));
-        await g.selectOption('.bib-barre select[data-param="phi"]', '12');
+        // (refonte du 01/12/2026, le harnais SUIT : Ø et classe ne sont plus des menus de la barre — la case les règle ; on
+        //  les lit dans l'adresse et sur la case allumée)
+        const apres = await g.evaluate(() => { const q = new URLSearchParams(location.search);
+          return { v: document.querySelector('.bib-val').textContent, phi: q.get('phi'), classe: q.get('classe'), cur: document.querySelector('#bib-tableau .cur')?.dataset.sel,
+            url: location.search, menus: document.querySelectorAll('#bib-barre [data-param="phi"], #bib-barre [data-param="classe"]').length }; });
+        verif('bibliothèque pc · ancrages : cliquer la case [Ø 25 ; C40/50] règle Ø et classe (plus de menus Ø ni Béton dans la barre), la bande et l\'adresse suivent',
+          apres.phi === '25' && apres.classe === 'C40/50' && apres.menus === 0 && apres.v !== avant && /phi=25/.test(apres.url) && /C40%2F50|C40\/50/.test(apres.url), JSON.stringify(apres));
+        // au CLAVIER (le menu Ø n'est plus là) : la case allumée a le focus d'un Tab, quatre flèches vers le haut (25 → 20 → 16 →
+        // 14 → 12), Entrée la choisit
+        await g.focus('#bib-tableau td.cur');
+        for (let k = 0; k < 4; k++) await g.keyboard.press('ArrowUp');
+        await g.keyboard.press('Enter');
         await calmeBib(g);
         const cur = await g.$eval('#bib-tableau .cur', (x) => JSON.parse(x.dataset.sel));
-        verif('bibliothèque pc · ancrages : régler Ø 12 allume la case [Ø 12 ; C40/50]', cur.phi === 12 && cur.classe === 'C40/50', JSON.stringify(cur));
+        verif('bibliothèque pc · ancrages : au clavier, quatre flèches vers le haut et Entrée allument la case [Ø 12 ; C40/50]', cur.phi === 12 && cur.classe === 'C40/50', JSON.stringify(cur));
         await g.click('.bib-barre .seg[data-param="conditions"] button[data-valeur="mediocres"]');
         await calmeBib(g);
         const v2 = await g.$eval('.bib-val', (x) => x.textContent);
         verif('bibliothèque pc · ancrages : « autres conditions » change la valeur (η1 = 0,7)', v2 !== apres.v, `${apres.v} → ${v2}`);
-        await g.click('[data-pourquoi]');
+        // (refonte du 01/12/2026, le harnais SUIT : la ligne de détail du téléphone porte aussi un bouton « Détail »
+        //  [data-pourquoi], caché au PC — on vise celui de la bande)
+        await g.click('#bib-bande [data-pourquoi]');
         await g.waitForTimeout(120);
         const pq = await g.evaluate(() => { const p = document.getElementById('bib-pourquoi'); return { ouvert: !p.hidden && p.checkVisibility(), lignes: p.querySelectorAll('.bib-pq-t tr').length, sources: p.querySelectorAll('.bib-src').length }; });
         verif('bibliothèque pc · ancrages : « Pourquoi ? » ouvre la justification (termes, sources)', pq.ouvert && pq.lignes >= 12 && pq.sources >= 1, JSON.stringify(pq));
@@ -7458,14 +7467,16 @@ const principal = async () => {
         await g.click('.bib-barre .seg[data-param="onglet"] button[data-valeur="tableaux"]');
         await calmeBib(g);
         const pt1 = await vueEnr();
-        verif(`bibliothèque ${nomF} · enrobages · poteau : « Tableaux » allume la case 350/53 du tableau 5.2a, la même valeur, l'adresse suit (onglet=tableaux)`,
-          pt1.cur === '53≥350' && pt1.v === '35mm' && pt1.onglet === 'tableaux' && !pt1.deborde, JSON.stringify(pt1));
+        // (refonte du 01/12/2026, le harnais SUIT : la case écrit la paire dans l'ordre de l'en-tête, chaque cote légendée —
+        //  « b_min 350 · a 53 » ; elle écrivait « 53 » puis « ≥ 350 »)
+        verif(`bibliothèque ${nomF} · enrobages · poteau : « Tableaux » allume la case 350/53 du tableau 5.2a (b_min 350 puis a 53, légendées), la même valeur, l'adresse suit (onglet=tableaux)`,
+          pt1.cur === 'bmin350a53' && pt1.v === '35mm' && pt1.onglet === 'tableaux' && !pt1.deborde, JSON.stringify(pt1));
         await g.screenshot({ path: path.join(OUT, `site_bib_enrobages_poteau_tableaux_${nomF}.png`), fullPage: tel });
         await g.goto(`${BASE}/bibliotheque-beton?rubrique=enrobages&onglet=tableaux&element=voile&feu=R180&e=210&phi=20`);
         await attendreBib(g);
         const vt = await vueEnr();
         verif(`bibliothèque ${nomF} · enrobages · voile REI 180, μ_fi = 0,7, une face, e = 210 : la case 210/50 du tableau 5.4 allumée, c_nom = 50 − 10 = 40 mm (aucun étrier)`,
-          vt.cur === '50≥210' && vt.v === '40mm' && !vt.deborde, JSON.stringify(vt));
+          vt.cur === 'emin210a50' && vt.v === '40mm' && !vt.deborde, JSON.stringify(vt));
         await g.click('.bib-barre .seg[data-param="onglet"] button[data-valeur="calcul"]');
         await calmeBib(g);
         const vc = await vueEnr();
@@ -7474,6 +7485,234 @@ const principal = async () => {
         await g.screenshot({ path: path.join(OUT, `site_bib_enrobages_voile_calcul_${nomF}.png`), fullPage: tel });
       }
       verif(`bibliothèque ${nomF} : aucune erreur JavaScript`, g.erreurs.length === 0, g.erreurs.join(' | ').slice(0, 300));
+      await c.close();
+    }
+
+    // ---- la REFONTE du 01/12/2026 (docs/site/BIBLIOTHEQUES.md § 2.2, révision du 01/12/2026) : le TABLEAU choisit — la
+    // commande qui le répétait quitte la barre —, la barre garde ce qui change le calcul, le périmètre, les unités ou la
+    // recherche, le reste est dans « Options » / « Hypothèses » ; les données clés sont à côté du résultat ; au téléphone, le
+    // détail est sous la ligne choisie. Aux formats PC 1440 × 900, tablette 1024 × 768 (au doigt), portrait 820 × 1180 (au
+    // doigt), téléphone 390 × 844 et PC en thème sombre : les commandes retirées ne sont plus dans la barre, celles qu'on
+    // garde y sont ; un clic (un doigt) dans le tableau règle la sélection, l'adresse et la bande ; la ligne, la colonne et
+    // leur intersection s'allument — MESURÉES à l'écran (visibles, la case d'un autre fond que sa ligne) ; les anciennes
+    // adresses rouvrent la même sélection ; les lignes de la recette (§ 6 de la demande) donnent leurs valeurs.
+    const FORMATS_REFONTE = [['pc', 1440, 900, false, false, false], ['tablette', 1024, 768, false, true, false], ['portrait', 820, 1180, false, true, false],
+      ['tel', 390, 844, true, true, false], ['pc sombre', 1440, 900, false, false, true]];
+    const surSel = (o) => Object.entries(o).map(([k, v]) => `[data-sel*='${JSON.stringify(k)}: ${JSON.stringify(v)}']`).join('');
+    for (const [nomF, w, h, mobile, doigt, sombre] of FORMATS_REFONTE) {
+      const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: mobile, hasTouch: doigt });
+      if (sombre) await c.addInitScript(() => { try { localStorage.setItem('stab.theme', 'dark'); } catch (e) { /* le thème du système */ } });
+      const g = await c.newPage();
+      g.erreurs = [];
+      g.on('pageerror', (e) => g.erreurs.push(e.message));
+      g.on('console', (m) => { if (m.type() === 'error') g.erreurs.push(m.text().slice(0, 300)); });
+      const F = `refonte ${nomF}`, geste = doigt ? 'un doigt' : 'un clic';
+      const choisir = async (s) => {
+        const el = await g.$(s);
+        if (!el) { verif(`${F} : l'élément « ${s} » existe`, false); return false; }
+        await el.scrollIntoViewIfNeeded();
+        if (doigt) await el.tap(); else await el.click();
+        await calmeBib(g);
+        return true;
+      };
+      const etat = () => g.evaluate(() => {
+        const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        const cur = document.querySelector('#bib-tableau .cur'), tr = cur && cur.closest('tr'), table = cur && cur.closest('table');
+        const fond = (e) => (e ? getComputedStyle(e).backgroundColor : null);
+        const voisine = tr && [...tr.cells].find((x) => x !== cur && x.tagName === 'TD' && !x.classList.contains('col'));
+        const det = document.querySelector('#bib-tableau tr.bib-det');
+        const opt = document.querySelector('#bib-barre details.bib-opt');
+        return { q: Object.fromEntries(new URLSearchParams(location.search).entries()), v: ((document.querySelector('.bib-val') || {}).textContent || '').replace(/\s/g, ''),
+          barre: [...document.querySelectorAll('#bib-barre [data-param]')].filter(vis).map((x) => x.dataset.param),
+          barreTout: [...document.querySelectorAll('#bib-barre [data-param]')].map((x) => x.dataset.param),
+          cur: cur ? cur.textContent.replace(/\s/g, '') : null, curVu: vis(cur), ligne: !!(tr && tr.classList.contains('on') && vis(tr)),
+          colTh: table ? [...table.querySelectorAll('thead th.on')].filter(vis).length : 0, colTd: table ? table.querySelectorAll('tbody td.col').length : 0,
+          distincte: !!cur && !!voisine && fond(cur) !== fond(voisine) && fond(voisine) !== fond(document.querySelector('#bib-tableau tbody tr:not(.on) td:not(.col)')),
+          detail: det ? { vu: vis(det), apresLigne: det.previousElementSibling === tr, texte: det.textContent.replace(/\s+/g, ' ').trim().slice(0, 140) } : null,
+          cles: [...document.querySelectorAll('#bib-bande .bib-cle')].filter(vis).map((x) => x.textContent.replace(/\s+/g, ' ').trim()),
+          src: document.getElementById('bib-sources').textContent, bande: document.getElementById('bib-bande').textContent.replace(/\s+/g, ' '),
+          opt: opt ? { ouvert: opt.open, n: (opt.querySelector('.bib-opt-n') || {}).textContent || '', champs: [...opt.querySelectorAll('[data-param]')].filter(vis).map((x) => x.dataset.param) } : null,
+          deborde: document.documentElement.scrollWidth > innerWidth };
+      });
+      const allume = (e) => e.curVu && e.ligne && e.colTh >= 1 && e.distincte;
+      const detailOk = (e, re) => (mobile ? !!e.detail && e.detail.vu && e.detail.apresLigne && re.test(e.detail.texte) : !e.detail || !e.detail.vu);
+      const DIT_DETAIL = mobile ? 'le détail sous la ligne choisie, visible' : 'pas de ligne de détail (la bande est à côté du tableau)';
+      // ---- Bétons
+      await g.goto(`${BASE}/bibliotheque-beton?rubrique=betons`);
+      await attendreBib(g);
+      let e = await etat();
+      verif(`${F} · bétons : plus de menu des classes dans la barre ; « EN 1992-1-1 / Méthode du bureau », α_cc et γ_c y restent`,
+        !e.barreTout.includes('classe') && ['groupe', 'alpha_cc', 'gamma_c'].every((k) => e.barre.includes(k)) && !e.deborde, JSON.stringify(e.barre));
+      await choisir(`#bib-tableau td${surSel({ classe: 'C35/45', grandeur: 'Ecm' })}`);
+      e = await etat();
+      verif(`${F} · bétons : ${geste} sur la case [C35/45 ; E_cm] choisit la classe ET la valeur (34 GPa, nommée, « calculée »), l'adresse suit ; la ligne, la colonne et leur intersection s'allument ; ${DIT_DETAIL}`,
+        e.q.classe === 'C35/45' && e.q.grandeur === 'Ecm' && e.v === '34GPa' && /calculée/.test(e.bande) && allume(e) && e.colTd >= 13 && detailOk(e, /34/), JSON.stringify(e));
+      await g.screenshot({ path: path.join(OUT, `site_refonte_betons_${nomF.replace(' ', '_')}.png`), fullPage: mobile });
+      if (mobile) {
+        await choisir('#bib-tableau tr.bib-det [data-pourquoi]');
+        const pq = await g.evaluate(() => { const p = document.getElementById('bib-pourquoi'); return !p.hidden && p.checkVisibility() && /calculée ·/.test(p.textContent); });
+        verif(`${F} · bétons : « Détail », sous la ligne choisie, ouvre la fiche de la classe — chaque valeur nommée avec sa base (tabulée, calculée, historique)`, pq);
+        await choisir('#bib-pourquoi [data-fermer-pourquoi]');
+      }
+      await choisir(`#bib-tableau td${surSel({ classe: 'C30/37', grandeur: 'fcd' })}`);
+      e = await etat();
+      verif(`${F} · bétons (recette) : la case f_cd de C30/37 donne 20,0 MPa (α_cc = 1, γ_c = 1,5), la case allumée`,
+        e.q.classe === 'C30/37' && e.v === '20,0MPa' && e.q.alpha_cc === '1' && e.q.gamma_c === '1.5' && e.cur === '20,0' && allume(e), JSON.stringify(e));
+      if (!doigt) {
+        // au CLAVIER : un seul arrêt de tabulation dans le tableau (la case choisie), une flèche à gauche (n), une vers le bas
+        // (C35/45), Entrée choisit — la classe ET la valeur, comme un clic ; le focus reste sur la case choisie
+        const arrets = await g.$$eval('#bib-tableau table.bib-tab [tabindex="0"]', (x) => x.length);
+        await g.focus('#bib-tableau td.cur');
+        await g.keyboard.press('ArrowLeft');
+        await g.keyboard.press('ArrowDown');
+        await g.keyboard.press('Enter');
+        await calmeBib(g);
+        e = await etat();
+        const focus = await g.evaluate(() => document.activeElement && document.activeElement.matches('#bib-tableau td.cur'));
+        verif(`${F} · bétons : au clavier — un seul arrêt de tabulation dans le tableau ; ← puis ↓ puis Entrée choisissent [C35/45 ; n] (2,00), le focus reste sur la case choisie`,
+          arrets === 1 && e.q.classe === 'C35/45' && e.q.grandeur === 'n' && e.v === '2,00' && e.cur === '2,00' && focus, JSON.stringify({ arrets, q: e.q, v: e.v, focus }));
+        await choisir(`#bib-tableau td${surSel({ classe: 'C30/37', grandeur: 'fcd' })}`);
+      }
+      await choisir('#bib-barre .seg[data-param="alpha_cc"] button[data-valeur="0.85"]');
+      e = await etat();
+      verif(`${F} · bétons : α_cc = 0,85 → 17,0 MPa, la sélection C30/37 · f_cd demeure`, e.v === '17,0MPa' && e.q.classe === 'C30/37' && e.q.grandeur === 'fcd' && e.cur === '17,0', JSON.stringify(e));
+      await choisir('#bib-barre .seg[data-param="groupe"] button[data-valeur="bureau"]');
+      e = await etat();
+      verif(`${F} · bétons : « Méthode du bureau » — α_cc et γ_c quittent la barre (ils n'y changent rien), C30/37 reste choisie, une valeur historique (ELS) en bande`,
+        !e.barre.includes('alpha_cc') && !e.barre.includes('gamma_c') && e.q.classe === 'C30/37' && e.ligne && /historique/.test(e.bande) && /ELS/.test(e.bande), JSON.stringify(e));
+      await choisir('#bib-barre .seg[data-param="groupe"] button[data-valeur="ec2"]');
+      e = await etat();
+      verif(`${F} · bétons : retour à l'EN 1992-1-1 — α_cc = 0,85 retrouvé (17,0 MPa), le choix n'est pas perdu`, e.v === '17,0MPa' && e.barre.includes('alpha_cc') && e.q.classe === 'C30/37', JSON.stringify(e));
+      // ---- Aciers : l'ANCIENNE adresse d'un treillis
+      await g.goto(`${BASE}/bibliotheque-beton?rubrique=aciers&nuance=B500B&gamma_s=1.15&vue=treillis&treillis=10%2F10%2F100%2F100`);
+      await attendreBib(g);
+      e = await etat();
+      verif(`${F} · aciers (recette, ancienne adresse) : le treillis 10/10/100/100 s'ouvre, A_s = 785 mm²/m dans les deux sens, sa masse, sa source ; ni « Nuance », ni γ_s, ni menu « Treillis » dans la barre`,
+        e.v === '785mm²/m' && e.ligne && e.barre.join() === 'vue' && e.cles.some((x) => /785/.test(x) && /répartition/.test(x)) && e.cles.some((x) => /12,33/.test(x))
+        && /Treillis soudés courants/.test(e.src) && detailOk(e, /785/), JSON.stringify(e));
+      await choisir('#bib-barre .seg[data-param="vue"] button[data-valeur="nuances"]');
+      await choisir(`#bib-tableau td${surSel({ nuance: 'B400C', grandeur: 'fyd' })}`);
+      e = await etat();
+      verif(`${F} · aciers : « Nuances » — γ_s revient dans la barre ; ${geste} sur [B400C ; f_yd] → 347,8 MPa ; la ligne, la colonne, l'intersection`,
+        e.barre.includes('gamma_s') && !e.barreTout.includes('nuance') && e.v === '347,8MPa' && e.q.nuance === 'B400C' && allume(e), JSON.stringify(e));
+      await choisir('#bib-barre .seg[data-param="vue"] button[data-valeur="treillis"]');
+      e = await etat();
+      verif(`${F} · aciers : retour aux treillis — le même treillis (10/10/100/100) et sa colonne, la nuance gardée dans l'adresse`, e.v === '785mm²/m' && e.q.nuance === 'B400C', JSON.stringify(e.q));
+      // ---- Sections
+      await g.goto(`${BASE}/bibliotheque-beton?rubrique=sections`);
+      await attendreBib(g);
+      e = await etat();
+      verif(`${F} · sections : plus de menus Ø ni Espacement ; « Barres / Par mètre », A_s requis et la saisie du nombre restent`,
+        !e.barreTout.includes('d') && ['mode', 'As_req', 'n'].every((k) => e.barre.includes(k)), JSON.stringify(e.barre));
+      await choisir(`#bib-tableau td${surSel({ d: 16, n: 3 })}`);
+      e = await etat();
+      verif(`${F} · sections (recette) : ${geste} sur [Ø 16 ; 3] → 603 mm², la case et la bande concordent, la masse en kg/m à côté`,
+        e.v === '603mm²' && e.cur === '603' && e.q.d === '16' && e.q.n === '3' && allume(e) && e.cles.some((x) => /kg\/m/.test(x)) && detailOk(e, /603/), JSON.stringify(e));
+      await choisir('#bib-barre .seg[data-param="mode"] button[data-valeur="nappe"]');
+      await choisir(`#bib-tableau td${surSel({ d: 12, espacement: 'e15' })}`);
+      e = await etat();
+      verif(`${F} · sections (recette) : par mètre, [Ø 12 ; 15 cm] → 754 mm²/m`, e.v === '754mm²/m' && e.cur === '754' && allume(e), JSON.stringify(e));
+      await g.fill('#bib-barre input[data-param="espacement"]', '16,7');
+      await g.press('#bib-barre input[data-param="espacement"]', 'Enter');
+      await calmeBib(g);
+      e = await etat();
+      verif(`${F} · sections : un espacement hors du tableau (16,7 cm, que le moteur calcule) → 677 mm²/m, aucune case allumée, la ligne Ø 12 gardée, l'adresse dit 16.7`,
+        e.v === '677mm²/m' && e.cur === null && e.q.espacement === '16.7' && /hors|tableau du bureau/.test(e.bande), JSON.stringify(e));
+      await g.goto(`${BASE}/bibliotheque-beton?rubrique=sections&mode=nappe&d=10&espacement=e15`);
+      await attendreBib(g);
+      e = await etat();
+      verif(`${F} · sections : l'ancienne adresse (espacement=e15, la clé de colonne) rouvre [Ø 10 ; 15 cm] → 524 mm²/m`, e.v === '524mm²/m' && e.cur === '524', JSON.stringify(e));
+      // ---- Enrobages : tableaux puis calcul (recette)
+      await g.goto(`${BASE}/bibliotheque-beton?rubrique=enrobages&onglet=tableaux`);
+      await attendreBib(g);
+      e = await etat();
+      verif(`${F} · enrobages · Durabilité : près de la table, les seuls choix qui changent sa lecture (exposition, classe structurale)`,
+        e.barre.join() === 'onglet,vue,exposition,classe_structurale', JSON.stringify(e.barre));
+      await choisir(`#bib-tableau td${surSel({ classe_structurale: 'S5', exposition: 'XD1' })}`);
+      e = await etat();
+      verif(`${F} · enrobages · Durabilité : ${geste} sur [S5 ; XD1/XS1] impose S5 et l'exposition, la case allumée (40 mm), l'adresse suit`,
+        e.q.classe_structurale === 'S5' && e.q.exposition === 'XD1' && e.cur === '40' && allume(e) && detailOk(e, /S5/), JSON.stringify(e));
+      await choisir('#bib-barre .seg[data-param="vue"] button[data-valeur="feu"]');
+      e = await etat();
+      verif(`${F} · enrobages · Feu : près de la table, le type d'élément et les appuis seulement`, e.barre.join() === 'onglet,vue,element,appuis', JSON.stringify(e.barre));
+      await choisir(`#bib-tableau td${surSel({ feu: 'R30', appuis: 'simples', b: 80 })}`);
+      e = await etat();
+      const iB = e.cles.findIndex((x) => /^bmin ?80 ?mm/.test(x)), iA = e.cles.findIndex((x) => /^a ?25 ?mm/.test(x));
+      verif(`${F} · enrobages · Feu (recette) : poutre sur appuis simples, R 30, combinaison 1 — la case écrit b_min 80 puis a 25 (légendées), la bande aussi, dans cet ordre`,
+        e.cur === 'bmin80a25' && e.q.feu === 'R30' && e.q.b === '80' && iB >= 0 && iA === iB + 1 && allume(e), JSON.stringify(e));
+      await g.screenshot({ path: path.join(OUT, `site_refonte_enrobages_feu_${nomF.replace(' ', '_')}.png`), fullPage: mobile });
+      await choisir('#bib-barre .seg[data-param="onglet"] button[data-valeur="calcul"]');
+      e = await etat();
+      const dessin = await g.evaluate(() => { const s = document.querySelector('#bib-tableau .bib-calc svg'); return !!s && s.checkVisibility() && s.getBoundingClientRect().width > 150; });
+      verif(`${F} · enrobages · Calcul : le type, les appuis et la durée gardés (poutre, simples, R 30) ; les hypothèses secondaires repliées dans « Hypothèses » ; le schéma et le résultat visibles`,
+        e.q.element === 'poutre' && e.q.appuis === 'simples' && e.q.feu === 'R30' && e.q.classe_structurale === 'S5' && e.barre.includes('feu') && e.barre.includes('appuis')
+        && !!e.opt && !e.opt.ouvert && e.opt.n === '1' && !e.barre.includes('dg') && !e.barre.includes('delta_dev') && dessin && /\d/.test(e.v), JSON.stringify({ e, dessin }));
+      await choisir('#bib-barre details[data-garde="hypotheses"] > summary');
+      await choisir('#bib-barre .seg[data-param="duree"] button[data-valeur="100"]');
+      e = await etat();
+      verif(`${F} · enrobages · Calcul : « Hypothèses » ouvert, la durée de 100 ans se règle, le menu reste ouvert et compte deux réglages`,
+        !!e.opt && e.opt.ouvert && e.opt.n === '2' && e.q.duree === '100' && e.opt.champs.includes('dg'), JSON.stringify(e.opt));
+      await g.screenshot({ path: path.join(OUT, `site_refonte_enrobages_hypotheses_${nomF.replace(' ', '_')}.png`), fullPage: mobile });
+      // ---- Ancrages (recette)
+      await g.goto(`${BASE}/bibliotheque-beton?rubrique=ancrages`);
+      await attendreBib(g);
+      e = await etat();
+      verif(`${F} · ancrages (recette) : Ø 16 · C30/37 · B500 · bonnes · tendue · droite — la case allumée dit 580 retenus et 572 calculés, la bande aussi avec la règle d'arrondi ; ni Ø ni béton dans la barre ; c_d, σ_sd/f_yd, p et la barre soudée repliés dans « Options »`,
+        e.cur === '580572calc.' && e.v === '580mm' && e.cles.some((x) => /572/.test(x)) && e.cles.some((x) => /cm supérieur/.test(x)) && allume(e)
+        && !e.barreTout.includes('phi') && !e.barreTout.includes('classe') && ['grandeur', 'fyk', 'conditions', 'sollicitation', 'forme'].every((k) => e.barre.includes(k))
+        && !!e.opt && !e.opt.ouvert && !e.barre.includes('taux') && detailOk(e, /580/), JSON.stringify(e));
+      await choisir('#bib-barre details[data-garde="options"] > summary');
+      await g.fill('#bib-barre input[data-param="taux"]', '0,5');
+      await g.press('#bib-barre input[data-param="taux"]', 'Enter');
+      await calmeBib(g);
+      e = await etat();
+      verif(`${F} · ancrages : « Options » — σ_sd/f_yd = 0,5 → 290 mm (le cas courant), le menu reste ouvert et compte un réglage ; la case du tableau garde 580`,
+        e.v === '290mm' && e.opt.ouvert && e.opt.n === '1' && e.cur === '580572calc.', JSON.stringify(e));
+      await choisir('#bib-barre .seg[data-param="grandeur"] button[data-valeur="l0"]');
+      e = await etat();
+      verif(`${F} · ancrages : le recouvrement l_0 reste à portée et garde ses options (σ_sd/f_yd = 0,5 dans l'adresse, « Options · 1 »), la part recouverte dans la barre`,
+        e.q.grandeur === 'l0' && e.q.taux === '0.5' && e.opt.n === '1' && e.barre.includes('rho1'), JSON.stringify(e));
+      await choisir('#bib-barre .seg[data-param="sollicitation"] button[data-valeur="compression"]');
+      const grise = await g.$eval('#bib-barre .seg[data-param="forme"] button[data-valeur="courbe"]', (x) => x.disabled && /compression/.test(x.title));
+      verif(`${F} · ancrages : barre comprimée — « crochet · coude » grisé avec sa raison (α1 = 1)`, grise);
+      // ---- Hourdis : Gamme → SP 200 → SP 200-4X (recette)
+      await g.goto(`${BASE}/bibliotheque-beton?rubrique=hourdis&vue=gamme`);
+      await attendreBib(g);
+      e = await etat();
+      const fab = await g.evaluate(() => { const f = document.querySelector('#bib-barre .bib-fab'); return f && f.checkVisibility() ? f.textContent.replace(/\s+/g, ' ').trim() : null; });
+      verif(`${F} · hourdis · Gamme : plus de menu « Profil » ; le fabricant unique nommé avec son édition, sans menu`,
+        !e.barreTout.includes('profil') && !e.barreTout.includes('fabricant') && fab === 'Ergon édition 2018', JSON.stringify({ barre: e.barre, fab }));
+      await choisir(`#bib-tableau td${surSel({ profil: 'SP 265', carac: 'Ix' })}`);
+      e = await etat();
+      verif(`${F} · hourdis · Gamme : ${geste} sur la ligne du SP 265 le choisit (I_x 1 467·10⁶ mm⁴)`, e.q.profil === 'SP 265' && e.v === '146710⁶mm⁴' && allume(e), JSON.stringify(e));
+      await choisir(`#bib-tableau td${surSel({ profil: 'SP 200', carac: 'M_plage' })}`);
+      e = await etat();
+      verif(`${F} · hourdis · Gamme : la plage M_Rd du SP 200 (51–134 kN·m) se lit comme une PLAGE, pas une résistance`,
+        e.q.profil === 'SP 200' && e.v === '51–134kN·m' && /plage, pas une résistance/.test(e.bande), JSON.stringify(e));
+      await choisir('#bib-bande button[data-sel]');
+      await choisir(`#bib-tableau td${surSel({ variante: 'SP 200-4X', grandeur: 'M_Rd' })}`);
+      e = await etat();
+      const pastille = await g.$eval('#bib-barre .seg[data-param="profil"] button.on', (x) => x.textContent.trim()).catch(() => null);
+      verif(`${F} · hourdis (recette) : « Variantes du SP 200 » ouvre la vue Profil ; SP 200-4X → M_Rd = 51 kN·m par élément, 42,5 kN·m/m à 1,2 m, sans couche — la valeur avec couche et la plage nommées à part ; le profil en pastille`,
+        e.q.vue === 'profil' && e.q.profil === 'SP 200' && e.v === '51kN·m' && e.cles.some((x) => /42,5/.test(x) && /par mètre/.test(x)) && e.cles.some((x) => /avec couche/.test(x))
+        && e.cles.some((x) => /plage/.test(x)) && /sans couche/.test(e.bande) && pastille === 'SP 200' && allume(e) && detailOk(e, /51/), JSON.stringify(e));
+      await g.screenshot({ path: path.join(OUT, `site_refonte_hourdis_${nomF.replace(' ', '_')}.png`), fullPage: mobile });
+      await choisir('#bib-barre .seg[data-param="profil"] button[data-valeur="SP 400"]');
+      e = await etat();
+      verif(`${F} · hourdis · Profil : la pastille SP 400 change de profil d'un geste (sa première variante, SP 400-5)`, e.q.profil === 'SP 400' && e.q.variante === 'SP 400-5', JSON.stringify(e.q));
+      // ---- les anciennes adresses : la même rubrique et la même sélection après rechargement
+      for (const [adr, attendu, quoi] of [
+        ['?rubrique=betons&classe=C50%2F60&groupe=ec2&alpha_cc=0.85&gamma_c=1.2', (x) => x.v === '35,4MPa' && x.cur === '35,4' && x.ligne, 'bétons C50/60, α_cc 0,85, γ_c 1,2 → 35,4 MPa'],
+        ['?rubrique=ancrages&grandeur=lbd&phi=25&classe=C40%2F50&fyk=500&conditions=bonnes', (x) => /^740/.test(x.cur) && x.v === '740mm', 'ancrages Ø 25 · C40/50 → 740 mm'],
+        ['?rubrique=hourdis&fabricant=ergon_2018&vue=gamme&profil=SP+320', (x) => x.q.profil === 'SP 320' && x.ligne, 'hourdis, gamme, SP 320'],
+        ['?rubrique=enrobages&vue=feu&feu=R60', (x) => x.q.onglet === 'tableaux' && x.q.vue === 'feu' && x.barre.join() === 'onglet,vue,element,appuis', 'enrobages « vue=feu » (d\'avant les onglets) → Tableaux · Feu'],
+        ['?rubrique=aciers&nuance=B400C&gamma_s=1.5', (x) => x.v === '266,7MPa' && x.ligne, 'aciers B400C, γ_s 1,5 → 266,7 MPa']]) {
+        await g.goto(`${BASE}/bibliotheque-beton${adr}`);
+        await attendreBib(g);
+        e = await etat();
+        verif(`${F} · ancienne adresse : ${quoi} — la même rubrique, la même sélection`, attendu(e) && !e.deborde, JSON.stringify({ adr, q: e.q, v: e.v, cur: e.cur }));
+      }
+      verif(`${F} : aucune erreur JavaScript`, g.erreurs.length === 0, g.erreurs.join(' | ').slice(0, 300));
       await c.close();
     }
 
