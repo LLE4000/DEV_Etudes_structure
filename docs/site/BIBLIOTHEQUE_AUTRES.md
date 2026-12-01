@@ -1,5 +1,8 @@
 # Bibliothèque « Autres » — conception et état construit (11/11/2026)
 
+*Révision du 01/12/2026 : § 9 — deux vues par outil, « Formulaire » (des fiches lisibles et imprimables sans rien
+saisir) et « Calculer » (l'outil des §§ 1 à 8, inchangé). Les §§ 1 à 8 restent l'état du 11/11/2026 et du 28/11/2026.*
+
 Demande de l'ingénieur du 11/11/2026 : « créer la bibliothèque « Autres » de Stab Méthodes. Elle doit réunir trois
 outils : 1. Formulaire de RDM (poutres) ; 2. Calcul de plaques ; 3. Calcul des caractéristiques de sections
 quelconques […] La justesse et la vérifiabilité des calculs passent avant le nombre de cas proposés […] Commence par
@@ -322,4 +325,121 @@ Figé par `tests/test_audit_petits_beton_a.py` (chaque correction retirée rougi
   `api_web/note_profil.py`.
 - **PBA-07 — les champs entiers** (nombre de charges `n`, de sommets `pn`, d'éléments) : l'arrondi se dit
   (« arrondi à 2 : un nombre entier est attendu ») et la moitié va vers le haut (1,5 → 2, 2,5 → 3).
+
+## 9 · Révision du 01/12/2026 — deux vues : « Formulaire » et « Calculer »
+
+Demande du 01/12/2026 (refonte des trois bibliothèques, partie « Autres ») : pour Poutres et Plaques, deux modes bien
+visibles, « Formulaire » comme accès initial et « Calculer » ; une ancienne adresse de calcul ouvre « Calculer » ; la
+saisie est gardée quand on passe à une fiche et qu'on revient ; chaque fiche a un lien direct et « Ouvrir ce cas dans le
+calculateur » ; une fiche se lit et s'imprime sans rien saisir ; « Calculer » garde tout ce qu'il fait. Pour Sections :
+tout garder, choisir une pièce sur le dessin ou par sa ligne, et une fiche « Formules de section ».
+
+### 9.1 Les deux vues et l'adresse (`api_web/biblio_formulaire.py`)
+
+- Les onglets **Formulaire | Calculer** sont en tête de la barre des trois rubriques (le composant des onglets des autres
+  bibliothèques). Le calculateur de chaque rubrique est celui des §§ 3 à 8 : il est rendu tel quel dans « Calculer ».
+- **La vue lue** : `vue` si l'adresse la porte ; sinon une `fiche` ouvre le Formulaire ; sinon une DONNÉE DE CALCUL
+  (`est_calcul` de chaque écran : `modele`, `L1`, `t1`… pour Poutres ; `a`, `b`, `t`, `q`, `bords`… pour Plaques ;
+  `n`, `sel`, `k1`, `y1`… pour Sections) ouvre « Calculer » — c'est la compatibilité des anciennes adresses ; sinon la
+  vue par défaut : **Formulaire pour Poutres et Plaques**, **Calculer pour Sections** (le constructeur EST l'outil ; sa
+  fiche est une page de formules, à un clic).
+- **La saisie gardée** : dans le Formulaire, les paramètres de calcul reçus sont rendus tels quels (80 caractères au plus
+  chacun) ; l'adresse les garde et le retour à « Calculer » les relit. Dans « Calculer », la dernière fiche ouverte
+  (`fiche`, `var`, si elle existe) reste dans l'adresse pour le retour au Formulaire.
+- **Le lien direct d'une fiche** est `?rubrique=poutres&fiche=appuis_P&var=milieu` (de même `rubrique=plaques&fiche=EEEE`,
+  `rubrique=sections&fiche=formules`) : écrit sous le titre de la fiche (il s'imprime), copié par le bouton « Lien direct »
+  — un bouton et non un lien, que la navigation du site intercepterait en perdant la saisie.
+- **« Ouvrir ce cas dans le calculateur »** règle le modèle, les appuis, les portées et les charges de l'exemple de la
+  fiche (Poutres), les quatre bords et les dimensions (Plaques), l'exemple (Sections) ; la saisie en cours est remplacée
+  par ce cas, c'est le geste demandé.
+- **« Formules de ce cas »** (en-tête des Résultats de « Calculer ») ouvre la fiche du cas actif : Poutres — une seule
+  charge ponctuelle, ou répartie sur toute la portée, d'un modèle à une travée, ou une continue à travées égales sous
+  charge uniforme (`biblio_poutres.fiche_du_calcul`) ; tout autre cas (plusieurs charges, charge partielle, triangle,
+  couple, travées inégales) ouvre la fiche « Méthode générale ». Plaques — la fiche du préréglage dont les bords sont ceux
+  du calcul, sinon la méthode générale (aussi depuis le bloc d'un cas refusé). Sections — « Formules de section ».
+
+### 9.2 Une formule a une seule écriture (`rdm/formules.py`, `rdm/formulaire_*.py`)
+
+Le moteur ÉCRIT chaque formule une fois, sous la forme qu'affiche la fiche (« P·a·b/L », « 5·q·L⁴/(384·E·I) ») ; un petit
+évaluateur (`rdm/formules.py` : descente récursive, sans `eval`, identifiants et fonctions min/max seulement) calcule la
+même chaîne pour l'exemple numérique et pour les contrôles. L'écran choisit la fiche, compose et formate ; il ne recopie
+aucune formule.
+
+- **Poutres** (`rdm/formulaire_poutres.py`) : pour chaque fiche, le domaine de validité, les réactions, puis V(x), M(x),
+  θ(x) et w(x) **par tronçon** (bornes écrites), les extrema avec leur position. `verifier()` compare chaque formule, en
+  cinq points de chaque tronçon, à la **résolution générale** (`rdm.poutres.resoudre` : paramètres initiaux, équilibre et
+  conditions d'appui contrôlés), à 10⁻⁷ de l'échelle de la grandeur près. La poutre continue à travées égales vient
+  des **fractions exactes** du théorème des trois moments (M_{i−1} + 4·M_i + M_{i+1} = −q·L²/2, `continue_egales`, Σ R
+  contrôlée), comparées aux coefficients publiés et à la résolution générale ; sa fiche dit qu'elle se distingue de la
+  méthode générale (travées inégales, autres charges : l'équation des trois moments et le calculateur).
+- **Plaques** (`rdm/formulaire_plaques.py`) : les cinq préréglages du calculateur ; pour chacun, les coefficients α (flèche,
+  w = α·q·L⁴/D) et β (moments, M = β·q·L²) pour b/a = 0,5 ; 0,75 ; 1 ; 1,25 ; 1,5 ; 2 à ν = 0,3, **L = min(a ; b)**,
+  calculés par les séries de `rdm/plaques.py` — les mêmes que « Calculer » — avec le point où chaque valeur est lue (un
+  maximum hors du centre est situé). Domaine : la table va de 0,5 à 2 ; le calculateur accepte 0,1 ≤ a/b ≤ 10 et
+  signale la plaque épaisse (t > L/10) et la grande flèche (w > t/2) ; les cas non calculables sont dits.
+- **Sections** (`rdm/formulaire_sections.py`) : les intégrales de Green d'un contour, Huygens–Steiner, les axes
+  principaux, quatre formes simples (rectangle, triangle rectangle, disque, couronne) évaluées par le moteur des sections
+  et par leur formule ; l'écart d'un disque décrit par un polygone inscrit de 180 côtés est calculé exactement et dit
+  (−0,020 % sur l'aire, −0,041 % sur l'inertie).
+
+### 9.3 Les fiches
+
+| Rubrique | Fiches (adresse `fiche=` · variantes `var=`) |
+|---|---|
+| Poutres — choix visuel : schéma d'appuis → chargement → variante | `appuis_P` (`milieu` : centrée, `a` : à la distance a), `appuis_q`, `console_P` (`bout`, `a`), `console_q`, `enc_app_P` (`milieu`, `a`), `enc_app_q`, `bi_enc_P` (`milieu`, `a`), `bi_enc_q`, `continue_2_q` (3 appuis, 2 travées), `continue_3_q`, `continue_4_q` (5 appuis, 4 travées), `continue_5_q`, `generale` (superposition, trois moments, deux travées inégales) |
+| Plaques — choix des bords sur un petit plan | `AAAA` (quatre appuis : Navier), `EEEE` (quatre encastrements : superposition), `AAEE` (Lévy), `AAAL` (trois appuis, un bord libre : Lévy), `EAEA` (deux bords adjacents encastrés : superposition), `generale` (méthodes, 17 combinaisons par Lévy, 9 par superposition, 55 refusées) |
+| Sections | `formules` (aire, centre de gravité, Huygens–Steiner, axes principaux, formes simples, ce qui n'est pas calculé et pourquoi ; six exemples qui s'ouvrent dans le constructeur) |
+
+**L'ordre d'une fiche** (retour du propriétaire, 01/12/2026 : « domaine de validité, convention, légende, ça prend
+beaucoup de place ; je ne vois pas les formules ») : le schéma, puis **les formules** — à côté du schéma dans une fiche
+large de 800 px au moins (le PC, la tablette en paysage ; `FO.flux`, une requête de conteneur), dessous ailleurs ; puis
+un **bloc replié** « Domaine de validité, convention de signes, légende » (`FO.repli` : fermé à l'écran, ouvert d'un
+clic ou au clavier et gardé ouvert d'une fiche à l'autre, imprimé en entier) ; puis l'exemple numérique. À 1 440 × 900,
+la première formule est à 264–397 px, dans le premier écran (elle était à 864 px, sous le cadre, et à 1 206 px pour
+une plaque).
+
+Chaque fiche de poutre porte : le schéma coté (appuis, charge, cotes, réactions), les formules symboliques — valeurs
+immédiates de la variante choisie, puis réactions, V(x), M(x), θ(x), w(x) par tronçon, valeurs remarquables —, AVANT
+l'exemple numérique (IPE 300 axe fort, E = 210 000 MPa) et ses diagrammes V, M, w (figés : rien ne s'y glisse) ; la
+poutre continue écrit ses réactions et ses moments sur appuis en fractions exactes (R_A = 11/28·q·L…). Chaque fiche de
+plaque : les quatre bords nommés sur le plan (x = 0 appui simple…), D = E·t³/(12·(1 − ν²)), la normalisation, le point
+de lecture, la méthode et sa référence, la table des coefficients ; les bords, l'hypothèse (plaque mince de
+Kirchhoff-Love, petites flèches) et la légende (a, b, t, E, ν, q, axes) dans le bloc replié ; les alertes de domaine
+avec l'exemple. Au clavier, un choix activé (Entrée, Espace) garde le focus ; un bouton qui change de vue le pose sur
+l'onglet de la vue ouverte.
+
+### 9.4 Ce qui a bougé dans « Calculer »
+
+Rien n'est retiré. **Poutres** et **Plaques** : le calculateur passe sous l'onglet « Calculer » (il n'est plus la page
+d'arrivée) ; un bouton « Formules de ce cas » s'ajoute à l'en-tête des Résultats. **Sections** : le panneau d'un élément
+s'intitule « Modifier l'élément choisi · n° i » ; un clic sur une pièce du dessin la choisit et, au téléphone, la page
+descend jusqu'à son panneau (`data-voir`, js/biblio.js) ; les boutons d'ajout sont précédés de « Ajouter un élément : » ;
+la ligne « non calculés » (centre de cisaillement, I_t, I_w) renvoie à « Formules de section », dont un bouton s'ajoute à
+l'en-tête des Résultats.
+
+**Défaut corrigé au passage (téléphone, antérieur à cette révision).** Au téléphone, c'est la page qui défile (§ 8.5) ;
+mais la bibliothèque gardait la hauteur de l'écran (`flex: 1 1 0` de `css/bibliotheque.css`), son contenu en débordait,
+et la barre du bas — collante dans `.main` — remontait avec le bord de `.main` : à 453 px de haut sur 844 après 391 px
+de défilement, posée SUR le panneau de la pièce choisie (vu sur une capture, puis mesuré). La page Autres donne désormais à
+la bibliothèque la hauteur de son contenu (`css/bibliotheque-autres.css`) ; le harnais mesure la barre après défilement.
+**Le même défaut existe sur la page Béton** (barre à 663 px au lieu de 782 après 181 px de défilement, mesuré le
+01/12/2026) : il n'est pas corrigé ici, la règle commune (`css/bibliotheque.css`) relevant des trois bibliothèques.
+
+### 9.5 Les contrôles
+
+| Suite | Ce qui est comparé |
+|---|---|
+| `tests/test_rdm_formulaire.py` (28) | l'évaluateur ; chaque formule des 8 fiches de poutres à une travée, variantes comprises, contre la résolution générale sur 40 jeux de données tirés au hasard (20 440 comparaisons) ; la couverture des tronçons ; les fractions des continues (2 à 5 travées) contre les coefficients publiés et la résolution générale ; les rotations du formulaire ; les tables de plaques contre « Calculer » et contre 14 valeurs publiées (Timoshenko & Woinowsky-Krieger, tableaux 8, 29 et 35, § 46) ; les formes simples des sections ; la recette ; des mutations (une formule faussée, un coefficient faussé de 1 % : rouge) |
+| `tests/test_api_web_bibliotheque_autres_formulaire.py` (53) | la vue de départ ; les anciennes adresses ; la saisie gardée ; le contenu des fiches et leur exemple = le moteur ; « Ouvrir ce cas dans le calculateur » ; « Formules de ce cas » ; le lien direct ; une fiche refusée plutôt qu'un chiffre faux ; HTML bien formé ; l'ORDRE des 24 fiches (schéma, formules, bloc replié fermé, exemple) ; les indices composés (z<sub>k+1</sub>) ; mutations de la lecture de la vue, de la saisie gardée, du bloc replié, des formules perdues |
+| `tests/test_api_web_bibliotheque_autres.py` (69) | inchangé sur le fond : il SUIT le changement (ses appels au calculateur portent `vue=calculer`) |
+| `site/web/verifier_site.js`, filtre `bibliotheque_autres` (229 contrôles, 01/12/2026) | aux quatre formats (1 440 × 900, tablette 1 180 × 820 et 820 × 1 180, téléphone 390 × 844) : le Formulaire au départ, la fiche mesurée comme un outil (rien ne dépasse, textes du schéma de 10 px au moins, cibles de 40 px au doigt, les deux choix d'une étape côte à côte), le bloc replié (fermé, ouvert d'un geste, refermé ; imprimé en entier), une fiche par lien direct, « Ouvrir ce cas dans le calculateur », le retour à la fiche avec la saisie gardée, une ancienne adresse qui ouvre « Calculer », l'impression d'une fiche sans saisie, une pièce de section choisie sur le dessin ; au PC, la PREMIÈRE FORMULE dans le premier écran (Poutres, Plaques, Sections, la continue), le lien direct copié, le choix au clavier (le focus gardé) ; au téléphone, la barre du bas au bas de l'écran une fois la page défilée |
+
+### 9.6 Limites, et ce qui reste à contrôler
+
+- Les coefficients de plaques sont ceux du MOTEUR, à ν = 0,3 ; la table publiée n'est comparée que sur 14 cases (les
+  autres reposent sur les contrôles du § 8.6). La fiche `EAEA` n'a pas de tableau publié cité : la table est calculée.
+- La poutre continue n'a de fiche qu'à travées égales sous charge uniforme sur toutes les travées ; les autres cas sont
+  dans la fiche « Méthode générale » et le calculateur.
+- Les ouvrages cités en référence (Timoshenko & Woinowsky-Krieger, *Techniques de l'ingénieur* C 2 060) n'ont pas été
+  rouverts pour cette révision : les valeurs comparées sont celles déjà relevées dans les tests du § 8.6.
 

@@ -289,6 +289,14 @@ bien que ses modules tiennent sur une rangée (« le rectangle Bibliothèque de 
 le menu Autres sera complété »). Il n'y a donc plus de famille sans bibliothèque : les contrôles de l'accueil qui
 posaient une carte d'essai sur « Autres » mesurent maintenant la vraie.
 
+*Révision du 01/12/2026.* Chaque outil a deux vues, en onglets en tête de la barre : **Formulaire** (des fiches lisibles
+et imprimables sans rien saisir, chacune à une adresse directe `?rubrique=…&fiche=…`) et **Calculer** (l'outil, inchangé).
+Poutres et Plaques s'ouvrent sur le Formulaire, Sections sur son constructeur ; une adresse qui porte des données de calcul
+(une ancienne adresse) ouvre « Calculer », et la saisie est gardée d'une vue à l'autre. Une fiche donne ses FORMULES
+d'abord (à côté du schéma au PC), le domaine de validité, la convention de signes et la légende repliés dessous (imprimés
+en entier), puis l'exemple numérique. « Ouvrir ce cas dans le calculateur » règle le cas d'une fiche ; « Formules de ce
+cas » ouvre la fiche du cas calculé. Le détail : `docs/site/BIBLIOTHEQUE_AUTRES.md` § 9.
+
 ## 3. Correspondance ancien → nouveau
 
 | Aujourd'hui | Demain | Données, calculs, notes |
