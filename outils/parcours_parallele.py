@@ -90,6 +90,7 @@ SECTIONS = {
     "nappes": "dalle",
     "piege": None,
     "bibliotheque": None,
+    "bibliotheque_acier": None,     # (01/12/2026 : la Bibliothèque Acier seule — joué aussi par « bibliotheque »)
     "bibliotheque_autres": None,
     "bureau": None,
     "demarrage": None,
