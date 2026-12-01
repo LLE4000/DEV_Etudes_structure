@@ -8350,6 +8350,30 @@ const principal = async () => {
       await g.screenshot({ path: path.join(OUT, 'site_catalogue_ancienne_note.png') });
       await c.close();
     }
+    // (01/12/2026) au TÉLÉPHONE, la barre du bas reste au bas de l'écran quand la PAGE défile : une règle commune aux trois
+    // bibliothèques (css/bibliotheque.css, .bib { flex: 1 0 auto }) ; sans elle, la grille gardait la hauteur de l'écran et
+    // la barre remontait avec le bord de .main (mesuré le 01/12/2026 : 663 px au lieu de 782 sur Béton · Enrobages, 906 px
+    // dans la fiche d'un boulon). La page Autres a le même contrôle dans sa partie.
+    {
+      const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      const g = await c.newPage();
+      for (const [adr, nom] of [['bibliotheque-beton?rubrique=enrobages', 'Béton · Enrobages'], ['bibliotheque-beton?rubrique=hourdis', 'Béton · Hourdis'],
+        ['bibliotheque-acier?rubrique=profils', 'Acier · Profilés'], ['bibliotheque-acier?rubrique=boulons', 'Acier · Boulons']]) {
+        if (ACIER_SEUL && !adr.startsWith('bibliotheque-acier')) continue;
+        await g.goto(`${BASE}/${adr}`);
+        await attendreBib(g);
+        const nav = await g.evaluate(async () => {
+          const max = document.documentElement.scrollHeight - innerHeight;
+          window.scrollTo({ top: Math.min(600, Math.max(0, max)), behavior: 'instant' });
+          await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+          const rn = document.querySelector('.mnav').getBoundingClientRect();
+          return { max: Math.round(max), defile: Math.round(scrollY), haut: Math.round(rn.top), bas: Math.round(rn.bottom), ecran: innerHeight };
+        });
+        verif(`bibliothèque ${nom} · téléphone : la page défilée de ${nav.defile} px, la barre du bas reste au bas de l'écran (${nav.haut}–${nav.bas} px pour ${nav.ecran})`,
+          nav.defile >= Math.min(150, nav.max) && Math.abs(nav.bas - nav.ecran) <= 1, JSON.stringify(nav));
+      }
+      await c.close();
+    }
   }
 
   // ---------------------------------------------- la Bibliothèque « Autres » (docs/site/BIBLIOTHEQUE_AUTRES.md) : trois OUTILS

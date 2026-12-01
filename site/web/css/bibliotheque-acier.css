@@ -297,12 +297,8 @@
 }
 /* téléphone : le cadre suit son contenu (la page défile, comme les outils) ; les champs au doigt ; la matrice tient
    dans la largeur ; les deux vues l'une sous l'autre dans le volet.
-   (La grille .bib grandit AVEC le cadre — « flex: 1 0 auto » : sans elle, sa hauteur restait celle de l'écran, le cadre
-   débordait dessous, et la barre du bas, collée au pied de .main, s'arrêtait à 906 px et flottait au milieu de la fiche
-   dès que la page défilait — mesuré, et trouvé par verifier_site.js : le toucher sur « Agrandir la fiche » tombait sur
-   la barre.) */
+   (La grille .bib grandit avec le cadre : la règle commune de css/bibliotheque.css, 01/12/2026.) */
 @media (max-width: 700px) {
-  .bib:has(.bbl) { flex: 1 0 auto; }
   .bib-tableau:has(> .bbl) { flex: none; max-height: none; overflow: visible; }
   .bbl-t { overflow-x: auto; }
   .bbl-mat td { min-width: 0; padding: 0 6px; height: 46px; }

@@ -221,7 +221,13 @@
 }
 /* ---------------------------------------------------------------- téléphone : le menu en bandeau, les champs au doigt */
 @media (max-width: 700px) {
-  .bib { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: auto; min-height: calc(100svh - 56px); }
+  /* la grille prend la hauteur de son CONTENU (flex: 1 0 auto) : au téléphone, c'est la page qui défile. Avec la base
+     nulle (flex: 1 1 0) elle gardait la hauteur de l'écran, le contenu en débordait, et la barre du bas — collante,
+     dans .main — remontait avec le bord de .main au milieu de l'écran dès que la page défilait (mesuré le 01/12/2026 :
+     663 px au lieu de 782 sur Béton, 453 sur Autres, 906 dans la fiche d'un boulon). Une règle pour les trois pages ;
+     le panneau d'une note (.et-bib .bib) garde la sienne. */
+  .bib { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: auto; min-height: calc(100svh - 56px);
+    flex: 1 0 auto; }
   .bib-menu { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px 8px; gap: 4px; }
   .bib-m { flex: none; min-height: 46px; padding: 4px 10px; grid-template-columns: 18px auto; row-gap: 0; }
   .bib-m svg.i { width: 16px; height: 16px; }
