@@ -19,7 +19,9 @@ valeurs des moteurs, l'échappement) reste dans tests/test_api_web_bibliotheque.
    convention d'un paramètre est lue avant la nouvelle (l'espacement : une clé de colonne, puis un nombre de cm) ; le
    passage d'une vue à l'autre garde les choix encore pertinents ; l'aller-retour par l'adresse rend le même écran.
 6. La note : les fiches de chaque vue se relisent strictement (api_web/fiches.relire) ; les cibles ne changent pas.
-7. Mutations : chacune fait rougir un contrôle ci-dessus.
+7. Les pictogrammes des rubriques (Béton armé et Acier) : dessinés pour le métier, au gabarit des icônes du site, tous
+   différents ; le menu et la carte de l'accueil montrent les mêmes (une source, api_web/icones.py).
+8. Mutations : chacune fait rougir un contrôle ci-dessus.
 
     /usr/bin/python3.12 tests/test_api_web_bibliotheque_refonte.py
 """
@@ -413,8 +415,63 @@ chk("note PDF : les trois fiches incluses s'y lisent — « Béton C35/45 » ave
     "Justifications de la bibliothèque" in txt_pdf and "Béton C35/45" in txt_pdf and "Armatures 3Ø16" in txt_pdf and "603" in txt_pdf and "34" in txt_pdf
     and "calculée ·" in txt_pdf and "3 fiches" in txt_pdf, txt_pdf[-600:])
 
-# ============================================================================================ 7. mutations
-print("\n=== 7 · Mutations : chacune fait rougir un contrôle ci-dessus")
+# ============================================================================================ 7. les pictogrammes
+print("\n=== 7 · Les pictogrammes des rubriques : dessinés pour le métier, une source pour le menu et l'accueil")
+from api_web import biblio_acier as A  # noqa: E402
+from api_web.icones import ICONES  # noqa: E402
+sys.path.insert(0, os.path.join(RACINE, "site", "web"))
+import construire as SW  # noqa: E402  (le générateur du site : la carte de l'accueil)
+
+# le gabarit des icônes du site (Lucide : 24 × 24, trait currentColor, extrémités et jonctions arrondies)
+GABARIT = ('<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+           'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">')
+# les icônes génériques d'avant (couches, curseurs, grille, bouclier, ancre de marine, immeuble ; filtre, engrenage)
+GENERIQUES = {"layers", "sliders-horizontal", "grid-2x2", "shield-check", "anchor", "building-2", "list-filter", "settings"}
+PICTOS = {"beton": ("eprouvette-cube", "barre-ha", "section-armee", "enrobage-coin", "ancrage-crochet", "dalle-alveolee"),
+          "acier": ("profil-i", "courbe-contrainte", "boulon-hexagonal")}
+SVG = re.compile(r'<svg class="i".*?</svg>', re.S)
+
+
+def ecarts_pictos() -> list:
+    """Les rubriques des bibliothèques Béton armé et Acier dont l'icône n'est pas un pictogramme du métier au gabarit du
+    site : au moins deux tracés, rien d'externe ni de texte."""
+    out = []
+    for k, mod in (("beton", B), ("acier", A)):
+        noms = tuple(r[3] for r in mod.RUBRIQUES)
+        if noms != PICTOS[k] or GENERIQUES & set(noms):
+            out.append((k, "noms", noms))
+        for n in noms:
+            s = ICONES.get(n, "")
+            corps = s[len(GABARIT):-len("</svg>")] if s.startswith(GABARIT) and s.endswith("</svg>") else None
+            if (corps is None or len(re.findall(r"<(path|rect|circle|ellipse|line|polyline|polygon)\b", corps)) < 2
+                    or re.search(r"href|url\(|<image|<use|<text|<script|<style|<foreignObject|https?:", corps)):
+                out.append((k, n, "gabarit"))
+    return out
+
+
+def ecarts_menus_accueil() -> list:
+    """Le menu de chaque bibliothèque montre ses pictogrammes dans l'ordre de ses rubriques, et la carte de l'accueil
+    (site/web/construire.py) montre les MÊMES : une source, le registre où C.icon les trouve."""
+    out = []
+    cartes = {k: SW._carte_bibliotheque(fam, k, t, rub) for fam, _n, _m in SW.MQ.FAMILLES for k, t, rub in SW._bibliotheques_de(fam)}
+    for k, mod in (("beton", B), ("acier", A)):
+        attendu = [ICONES[r[3]] for r in mod.RUBRIQUES]
+        if SVG.findall(mod.menu()) != attendu:
+            out.append((k, "menu"))
+        if SVG.findall(cartes.get(k, "")) != attendu:
+            out.append((k, "accueil"))
+    return out
+
+
+chk("les 9 rubriques des bibliothèques Béton armé (6) et Acier (3) ont chacune leur pictogramme du métier, au gabarit des icônes du site "
+    "(24 × 24, trait currentColor, extrémités et jonctions arrondies, rien d'externe) — plus aucune icône générique",
+    not ecarts_pictos(), ecarts_pictos()[:4])
+chk("les 9 pictogrammes sont tous différents", len({ICONES[n] for v in PICTOS.values() for n in v}) == 9)
+chk("le menu de chaque bibliothèque et la carte de l'accueil montrent les MÊMES dessins, dans l'ordre des rubriques (une source)",
+    not ecarts_menus_accueil(), ecarts_menus_accueil())
+
+# ============================================================================================ 8. mutations
+print("\n=== 8 · Mutations : chacune fait rougir un contrôle ci-dessus")
 
 
 class Abime:
@@ -473,6 +530,10 @@ with Abime(BE, _texte_comb=_ordre_hier):
 _nom_seul = lambda titre, premier, reste="", cls="": B._groupe(titre, premier + reste, cls)  # noqa: E731
 with Abime(B, _groupe_lie=_nom_seul), Abime(BE, _groupe=_nom_seul):
     chk("mutation « le nom d'un groupe ne tient plus à son premier champ » : le contrôle des groupes rougit", bool(groupes_seuls()[0]))
+with Abime(B, RUBRIQUES=tuple((k, t, st, "layers" if k == "betons" else ic) for k, t, st, ic in B.RUBRIQUES)):
+    chk("mutation « Bétons reprend l'icône générique des couches » : le contrôle des pictogrammes rougit", bool(ecarts_pictos()))
+with Abime(SW, ICONES={**ICONES, "eprouvette-cube": ICONES["layers"]}):
+    chk("mutation « la carte de l'accueil lit une autre copie des icônes » : le contrôle menu = accueil rougit", bool(ecarts_menus_accueil()))
 chk("après les mutations, la rubrique est revenue (f_cd 20,0 ; espacement e15 relu sans message)",
     valeur(B.consulter("betons", {})) == "20,0" and B.consulter("sections", {"mode": "nappe", "espacement": "e15"})["message"] is None)
 

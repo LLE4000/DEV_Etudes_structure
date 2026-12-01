@@ -208,6 +208,19 @@ change pas) : le harnais trouvait « Environnement » et « Efforts » seuls au 
 Preuves : la suite refonte (les 13 groupes des seize barres ; une mutation) ; le harnais mesure, aux formats larges,
 qu'aucun nom de groupe n'est seul au bout d'une ligne.
 
+**Les pictogrammes des rubriques** (même jour, demande de l'ingénieur sur les captures). Les icônes génériques
+d'avant (couches, curseurs, grille, bouclier, ancre de marine, immeuble ; filtre et engrenage pour l'Acier) cèdent à des
+pictogrammes du métier, dessinés au gabarit des icônes du site (24 × 24, trait `currentColor` que la charte ramène à
+1,75, extrémités et jonctions arrondies, rien d'externe) : Bétons, un cube d'éprouvette et ses granulats ; Aciers, une
+barre HA et ses verrous ; Sections, la section d'une poutre, son cadre et ses barres ; Enrobages, la barre d'angle et
+ses deux enrobages jusqu'aux parements ; Ancrages, une barre à crochet et sa longueur cotée ; Hourdis, la coupe d'une
+dalle alvéolée — et, pour la cohérence, ceux de l'Acier : Profilés, une section en I ; Nuances, la courbe
+contrainte–déformation ; Boulons, un boulon à tête hexagonale. Ils vivent dans `api_web/icones.py`, où `C.icon` les
+trouve : le menu (PC, tablette, la barre du téléphone) et la carte de l'accueil (`construire._carte_bibliotheque`, qui lit
+désormais ce registre) montrent les mêmes. Preuves : la section 7 de `test_api_web_bibliotheque_refonte.py` (gabarit,
+tous différents, menu = accueil ; deux mutations) ; le harnais mesure chaque icône à chaque format — taille lue, tracé
+non vide, trait contrasté — et compare la carte de l'accueil aux menus.
+
 ### 2.3 La Bibliothèque Acier
 
 La page du catalogue devient l'entrée « Bibliothèque Acier » (même adresse, même moteur, mêmes notes), avec le

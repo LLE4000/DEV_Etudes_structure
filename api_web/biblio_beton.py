@@ -34,12 +34,12 @@ PAGE = "bibliotheque-beton"
 VERSION = "2026-11-10"       # la date des données de la bibliothèque : une fiche copiée dans une note dit quel moteur l'a rendue
 # (clé, titre du menu, sous-titre du menu, icône)
 RUBRIQUES = (
-    ("betons", "Bétons", "Classes, résistances, déformations", "layers"),
-    ("aciers", "Aciers", "Nuances, ductilité, treillis", "sliders-horizontal"),
-    ("sections", "Sections", "Sections et masses des armatures", "grid-2x2"),
-    ("enrobages", "Enrobages", "Durabilité et feu", "shield-check"),
-    ("ancrages", "Ancrages", "Ancrages et recouvrements", "anchor"),
-    ("hourdis", "Hourdis", "Catalogues des fabricants", "building-2"),
+    ("betons", "Bétons", "Classes, résistances, déformations", "eprouvette-cube"),
+    ("aciers", "Aciers", "Nuances, ductilité, treillis", "barre-ha"),
+    ("sections", "Sections", "Sections et masses des armatures", "section-armee"),
+    ("enrobages", "Enrobages", "Durabilité et feu", "enrobage-coin"),
+    ("ancrages", "Ancrages", "Ancrages et recouvrements", "ancrage-crochet"),
+    ("hourdis", "Hourdis", "Catalogues des fabricants", "dalle-alveolee"),
 )
 CLES = tuple(r[0] for r in RUBRIQUES)
 NOMS = {r[0]: r[1] for r in RUBRIQUES}

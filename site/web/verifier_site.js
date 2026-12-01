@@ -7735,6 +7735,50 @@ const principal = async () => {
         verif(`${F} · barres : chaque nom de groupe (${groupes.n} vus : Lecture ; Élément, Armatures, Environnement, Feu ; Catalogue, Efforts) est sur la ligne de son premier champ, jamais seul au bout d'une ligne`,
           groupes.n >= 10 && !groupes.seuls.length, JSON.stringify(groupes));
       }
+      // ---- les PICTOGRAMMES des rubriques (01/12/2026 : ceux du métier, api_web/icones.py) — chaque icône du menu des
+      // bibliothèques Béton armé et Acier est DESSINÉE : sa taille lue à l'écran, son tracé non vide (getBBox, en unités de
+      // la grille 24 × 24), son trait contrasté sur son fond (3:1 au moins, clair et sombre) ; la carte de l'accueil montre
+      // les MÊMES dessins (une source) là où elle les montre : au-dessus de 1 360 px (en dessous, css/site.css liste ses
+      // rubriques en texte, « · » entre elles)
+      const pictos = (sel) => g.evaluate((s) => {
+        const rgb = (c) => {
+          const m = /^rgba?\(([^)]+)\)$/.exec(c), k = /^color\(srgb ([^)]+)\)$/.exec(c);
+          if (m) { const v = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [v[0] / 255, v[1] / 255, v[2] / 255, v.length > 3 ? v[3] : 1]; }
+          if (k) { const v = k[1].split(/[\s/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; }
+          return [0, 0, 0, 0];
+        };
+        const lum = ([r, v, b]) => [r, v, b].map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
+        const fond = (e) => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c[3] > 0.5) return c; } return [1, 1, 1, 1]; };
+        return [...document.querySelectorAll(s)].map((x) => {
+          const r = x.getBoundingClientRect(), bb = x.getBBox(), t = rgb(getComputedStyle(x).stroke), f = fond(x);
+          const [l1, l2] = [lum(t), lum(f)].sort((a, b) => b - a);
+          return { vu: x.checkVisibility({ visibilityProperty: true, opacityProperty: true }), l: Math.round(r.width), h: Math.round(r.height),
+            bl: Math.round(bb.width), bh: Math.round(bb.height), n: x.querySelectorAll('path, rect, circle, ellipse, line, polyline, polygon').length,
+            contraste: t[3] > 0.5 ? Math.round(((l1 + 0.05) / (l2 + 0.05)) * 10) / 10 : 0, dessin: x.innerHTML };
+        });
+      }, sel);
+      const dessine = (p, min) => p.vu && p.l >= min && p.h >= min && p.bl >= 8 && p.bh >= 8 && p.n >= 2 && p.contraste >= 3;
+      const menus = {};
+      for (const [k, n] of [['beton', 6], ['acier', 3]]) {
+        await g.goto(`${BASE}/bibliotheque-${k}`);
+        await g.waitForFunction(() => { const x = document.getElementById('bib-corps'); return x && x.getAttribute('aria-busy') !== 'true' && document.querySelector('#bib-tableau table, #bib-tableau .bib-vide'); }, null, { timeout: 180000 });
+        const p = await pictos('.bib-menu .bib-m svg.i');
+        menus[k] = p.map((x) => x.dessin);
+        verif(`${F} · pictogrammes : les ${n} icônes du menu de la Bibliothèque ${k === 'beton' ? 'Béton armé' : 'Acier'} sont dessinées — taille lue (≥ ${mobile ? 14 : 16} px), tracé non vide (≥ 8 × 8 sur 24), trait contrasté (≥ 3:1), toutes différentes`,
+          p.length === n && p.every((x) => dessine(x, mobile ? 14 : 16)) && new Set(menus[k]).size === n,
+          JSON.stringify(p.map(({ dessin, ...x }) => x)));
+        await g.screenshot({ path: path.join(OUT, `site_refonte_pictos_${k}_${nomF.replace(' ', '_')}.png`), clip: await g.$eval('.bib-menu', (x) => { const r = x.getBoundingClientRect(); return { x: r.left, y: r.top, width: Math.min(r.width, innerWidth - r.left), height: Math.min(r.height, innerHeight - r.top) }; }) });
+      }
+      if (w > 1360) {
+        await g.goto(`${BASE}/index.html`);
+        await g.waitForTimeout(300);
+        const cb = await pictos('.tile.biblio[data-bibliotheque="beton"] .bib-r svg.i'), ca = await pictos('.tile.biblio[data-bibliotheque="acier"] .bib-r svg.i');
+        verif(`${F} · pictogrammes : la carte de l'accueil montre les MÊMES dessins que les menus (Béton armé : 6, Acier : 3), chacun dessiné (≥ 12 px, tracé non vide, contrasté)`,
+          cb.length === 6 && ca.length === 3 && [...cb, ...ca].every((x) => dessine(x, 12))
+          && cb.map((x) => x.dessin).join('|') === menus.beton.join('|') && ca.map((x) => x.dessin).join('|') === menus.acier.join('|'),
+          JSON.stringify([...cb, ...ca].map(({ dessin, ...x }) => x)));
+        await g.screenshot({ path: path.join(OUT, `site_refonte_pictos_accueil_${nomF.replace(' ', '_')}.png`), clip: await g.$eval('.tile.biblio[data-bibliotheque="beton"]', (x) => { const r = x.getBoundingClientRect(); return { x: r.left, y: Math.max(0, r.top), width: r.width, height: Math.min(r.height, innerHeight - Math.max(0, r.top)) }; }) });
+      }
       verif(`${F} : aucune erreur JavaScript`, g.erreurs.length === 0, g.erreurs.join(' | ').slice(0, 300));
       await c.close();
     }

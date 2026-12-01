@@ -49,6 +49,7 @@ DATE_ZIP = (2026, 1, 1, 0, 0, 0)
 # disent « bientôt »
 sys.path.insert(0, RACINE)
 from api_web import registre as REG  # noqa: E402
+from api_web.icones import ICONES  # noqa: E402  (les icônes des rubriques des bibliothèques : celles de leur menu)
 
 
 def _constantes():
@@ -527,8 +528,9 @@ def _carte_bibliotheque(fam: str, k: str, titre: str, rubriques: list) -> str:
     l'icône d'un livre et « Bibliothèque » / son titre en tête, ses rubriques en liste dessous (les titres de son menu,
     avec leurs icônes). Toute la carte est le lien. Une seule carte, trois formats : css/site.css la pose ÉTROITE et HAUTE
     à gauche des modules de sa famille (PC, tablette), en tête de la liste de sa famille, ses rubriques sur une ligne
-    (téléphone)."""
-    lis = "".join(f'<li>{MQ.icon(ic)}<span>{MQ.esc(t)}</span></li>' for t, ic in rubriques)
+    (téléphone). L'icône d'une rubrique est celle de son menu : le registre où C.icon la trouve (api_web/icones.py,
+    01/12/2026 — les pictogrammes du métier des bibliothèques Béton armé et Acier n'existent que là)."""
+    lis = "".join(f'<li>{ICONES[ic]}<span>{MQ.esc(t)}</span></li>' for t, ic in rubriques)
     return (f'<a class="tile biblio" href="{ADRESSES_BIBLIOTHEQUES[k]}" data-bibliotheque="{k}"><div class="bib-c">'
             f'<div class="bib-h"><span class="modic {fam}">{MQ.icon("book-open")}</span>'
             f'<b class="nm"><span class="bib-k">Bibliothèque</span> <span class="bib-t">{MQ.esc(titre)}</span></b></div>'
