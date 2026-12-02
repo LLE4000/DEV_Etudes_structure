@@ -46,6 +46,7 @@ from api_web import dessin_biblio_boulon as DBB  # noqa: E402
 from api_web import fiches as FI  # noqa: E402
 from api_web.icones import ICONES  # noqa: E402
 from beton.bibliotheque import fers as FE  # noqa: E402
+from beton.bibliotheque import interface as IF  # noqa: E402
 
 OK, KO = [], []
 
@@ -108,6 +109,11 @@ chk("une adresse abîmée : chaque paramètre illisible reprend son défaut, et 
     M(famille="zzz", tige="M99", classe="9.9", article="99 XX", phi="17", alpha="30")["message"] is not None
     and M(famille="zzz")["params"]["famille"] == "tige" and M(alpha="30", famille="fer", cas="joint")["params"]["alpha"] == 45.0)
 chk("« m20 », « 20 », « M 20 » ouvrent la tige M20", all(M(tige=v)["params"]["tige"] == "M20" for v in ("m20", "20", "M 20", 20)))
+ex = re.search(r'data-param="recherche"[^>]*placeholder="([^"]*)" data-court="([^"]*)"', o["barre"])
+chk("le texte d'exemple de la recherche : entier au PC (« M20 · 8.8 · 20 FA · BE 500 · Ø16 ») ; sa forme courte pour le téléphone, une "
+    "barre de chaque famille, 17 caractères au plus (« M20 · 20 FA · Ø16 » — la longue y était coupée)",
+    ex is not None and ex.group(1) == BR.EXEMPLE_RECHERCHE == "M20 · 8.8 · 20 FA · BE 500 · Ø16" and ex.group(2) == "M20 · 20 FA · Ø16"
+    and len(ex.group(2)) <= 17, ex.groups() if ex else o["barre"][:200])
 
 # ============================================================================================ 2. la tige filetée
 print("\n=== 2 · Tige filetée : la matrice, la fiche, « Vérifier une tige »")
@@ -276,6 +282,51 @@ chk("joint à clés, α = 45° : 201,06 × 434,78 × (0,9 × sin 45° + cos 45°
 og = M(famille="fer", cas="goujon")
 chk("goujon : « À confirmer », aucune valeur, la raison dite (aucune méthode citable)", "À confirmer" in texte(og["tableau"])
     and "aucune méthode dans les normes applicables en Belgique" in texte(og["tableau"]) and "à confirmer" in texte(og["tableau"]))
+
+
+# (relecture du 02/12/2026) le cisaillement : AUCUN cas par défaut, une capacité seulement pour un cas DÉFINI
+def entete_cis(out) -> str:
+    """L'en-tête de la colonne du cisaillement, ses deux rangs séparés d'une espace (« Cisaillement kN · à définir »)."""
+    return texte(re.search(r'<th rowspan="2" title="Cisaillement[^"]*">(.*?)</th>', out["tableau"]).group(1).replace("</span><span", "</span> <span"))
+
+
+def valeurs_cis(out) -> list:
+    """Les cases de la colonne du cisaillement qui portent une VALEUR (en gras), sur toutes les lignes."""
+    return [v for *_x, v in LIGNE_F.findall(out["tableau"]) if v.startswith("<b>")]
+
+
+def sans_valeur_cis(out) -> bool:
+    """Aucune capacité au cisaillement nulle part : ni dans la colonne, ni dans la fiche (carte, outil, détail, bande)."""
+    return not valeurs_cis(out) and "V<sub>Rd,s</sub>" not in out["tableau"] and "V_Rd,s" not in json.dumps(out["fiche"], ensure_ascii=False) \
+        and "cisaillement : " in texte(out["bande"]) and not re.search(r"cisaillement : \d", texte(out["bande"]))
+
+
+cd_ = texte(re.search(r'<div class="brs-caps">(.*?)</div><div class="brs-des">', ff, re.S).group(1))
+chk("PAR DÉFAUT, aucun cas de cisaillement : la colonne « Cisaillement · kN · à définir », « à définir » sur les douze lignes, aucune valeur "
+    "(colonne, fiche, bande) ; la fiche dit « À définir selon le montage » et les DEUX méthodes (joint de reprise §6.2.5 éq. 6.25 ; goujon À confirmer), "
+    "et le rappel c · f_ctd + μ · σ_n ≤ 0,5 · ν · f_cd",
+    of["params"]["cas"] == "a_definir" and of["params"]["surface"] == "" and entete_cis(of) == "Cisaillement kN · à définir" and sans_valeur_cis(of)
+    and "À définir selon le montage" in cd_ and "deux montages : joint de reprise — EN 1992-1-1 §6.2.5, éq. (6.25)" in cd_ and "goujon — À confirmer" in cd_
+    and "c · fctd + μ · σn" in texte(ff) and "0,5 · ν · fcd" in texte(ff), (entete_cis(of), valeurs_cis(of)[:2], cd_[:240]))
+oj0 = M(famille="fer", cas="joint")
+fj0 = re.search(r'<aside class="bbl-f brs-f".*?</aside>', oj0["tableau"], re.S).group(0)
+chk("joint de reprise CHOISI sans surface : aucune n'est supposée — la colonne « joint, surface à choisir », aucune valeur ; la fiche « À définir "
+    "selon le montage », « choisir la surface » en tête du menu (très lisse, lisse, rugueuse, à clés, dans cet ordre), α = 90° proposé",
+    entete_cis(oj0) == "Cisaillement kN · joint, surface à choisir" and sans_valeur_cis(oj0) and "aucune n'est supposée" in texte(fj0)
+    and re.findall(r'<select data-param="surface"><option value="([^"]*)"', fj0) == [""]
+    and re.findall(r'<option value="(\w*)"', re.search(r'<select data-param="surface">.*?</select>', fj0).group(0)) == ["", "tres_lisse", "lisse", "rugueuse", "indentee"]
+    and re.search(r'data-param="alpha"[^>]*value="90"|value="90"[^>]*data-param="alpha"', fj0) is not None and oj0["message"] is None,
+    (entete_cis(oj0), valeurs_cis(oj0)[:2], texte(fj0)[:200]))
+chk("une fois la surface choisie, la colonne s'intitule avec le cas (« joint, surface rugueuse, α 90° ») et porte la part de chaque barre",
+    entete_cis(oj) == "Cisaillement kN · joint, surface rugueuse, α 90°" and len(valeurs_cis(oj)) == 12
+    and "cisaillement : 61,19" in texte(oj["bande"]).replace("\xa0", " "), (entete_cis(oj), texte(oj["bande"])[-120:]))
+oa = M(famille="fer", phi="20", cas="joint", surface="indentee", alpha="60")
+chk("une adresse qui porte le cas le garde : Ø 20, joint à clés, α = 60° → 174,76 kN (recalculés ici) ; la colonne « joint, surface à clés, α 60° »",
+    fr2(math.pi * 400 / 4 * 500 / 1.15 * (0.9 * math.sin(math.pi / 3) + math.cos(math.pi / 3)) / 1000) == "174,76" and "<b>174,76</b>" in oa["tableau"]
+    and entete_cis(oa) == "Cisaillement kN · joint, surface à clés, α 60°" and oa["params"]["surface"] == "indentee", entete_cis(oa))
+chk("une surface inconnue dans l'adresse : ignorée et dite — aucune n'est supposée à sa place",
+    M(famille="fer", cas="joint", surface="beton_brut")["params"]["surface"] == "" and M(famille="fer", cas="joint", surface="beton_brut")["message"] is not None
+    and sans_valeur_cis(M(famille="fer", cas="joint", surface="beton_brut")))
 o4 = M(famille="fer", nuance="B400")
 chk("B400 : f_yk = 400 — les douze lignes recalculées ici (Ø 16 : N_Rd = 69,93 kN, N_ser = 53,62 kN) ; sa désignation belge « À confirmer »",
     not ecarts_fers(o4, 400) and len(LIGNE_F.findall(o4["tableau"])) == 12 and "<b>69,93</b>" in o4["tableau"] and "53,62" in o4["tableau"]
@@ -457,8 +508,18 @@ with Abime(FE, GAMMA_S=1.0):
 with Abime(DY, BARRES=tuple(b[:6] + (b[6] + 1,) + b[7:] if b[0] == "20 FA 0105" else b for b in DY.BARRES)):
     chk("mutation « une charge de service DYWIDAG recopiée de travers (161 kN) » : la relecture de la brochure rougit",
         any(v != str(SERVICE_P3[ref]) for _s, ref, _sous, v, _c in LIGNE.findall(M(famille="dywidag")["tableau"])))
-chk("après les mutations, la rubrique est revenue (M16 8.8 : 90,43 ; DYWIDAG : charge de service d'abord)",
-    "<b>90,43</b><small>60,29</small>" in M()["tableau"] and etiquettes(M(famille="dywidag")) == {ETIQ[1], ETIQ[3]})
+with Abime(FE, CAS_DEFAUT="joint"), Abime(IF, SURFACE_DEFAUT="indentee"):
+    chk("mutation « le cas le plus favorable par défaut (joint à clés) » : le fer s'ouvre avec une capacité au cisaillement — le contrôle « par défaut » rougit",
+        not sans_valeur_cis(M(famille="fer")) and entete_cis(M(famille="fer")) != "Cisaillement kN · à définir")
+with Abime(IF, SURFACE_DEFAUT="rugueuse"):
+    chk("mutation « une surface supposée » : un joint choisi sans surface porte déjà une valeur — le contrôle « sans surface » rougit",
+        not sans_valeur_cis(M(famille="fer", cas="joint")))
+_cis = FE.cisaillement
+with Abime(FE, cisaillement=lambda cas, d, n, surface=None, alpha=90.0: _cis(cas, d, n, surface or "tres_lisse", alpha)):
+    chk("mutation « le moteur prend une surface quand il n'en reçoit pas » (même la moins favorable) : le contrôle « sans surface » rougit",
+        not sans_valeur_cis(M(famille="fer", cas="joint")))
+chk("après les mutations, la rubrique est revenue (M16 8.8 : 90,43 ; DYWIDAG : charge de service d'abord ; fer : aucun cas par défaut)",
+    "<b>90,43</b><small>60,29</small>" in M()["tableau"] and etiquettes(M(famille="dywidag")) == {ETIQ[1], ETIQ[3]} and sans_valeur_cis(M(famille="fer")))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

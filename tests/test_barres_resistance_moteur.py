@@ -269,6 +269,12 @@ chk("α hors de 45° à 90° (§6.2.5(1)) : refusé", not refus, refus)
 g = FE.cisaillement("goujon", 16, "BE500S")
 chk("le goujon : « à confirmer », aucune valeur ; sans cas : « à définir », aucune valeur",
     g["etat"] == "a_confirmer" and g["V"] is None and "À confirmer" in g["raison"] and FE.cisaillement("a_definir", 16, "BE500S")["V"] is None)
+# (relecture du 02/12/2026) aucune surface supposée : un joint sans surface choisie n'a pas de valeur
+sans = [FE.cisaillement("joint", 16, "BE500S"), FE.cisaillement("joint", 16, "BE500S", None, 90), FE.cisaillement("joint", 16, "BE500S", "", 60)]
+chk("un joint de reprise SANS surface choisie : « à définir », aucune valeur, la surface dite manquante — aucune n'est supposée (SURFACE_DEFAUT vide) ; "
+    "α = 90° proposé",
+    IF.SURFACE_DEFAUT is None and IF.ALPHA_DEFAUT == 90.0 and all(c["etat"] == "a_definir" and c["V"] is None and c["manque"] == "surface" for c in sans),
+    sans)
 
 # ============================================================================================ 7. mutations
 print("\n=== 7 · Mutations : chaque constante abîmée fait rougir son contrôle")
@@ -303,6 +309,8 @@ with Abime(IF, SURFACES={**IF.SURFACES, "rugueuse": ("rugueuse", 0.6, "")}):
     chk("mutation « μ = 0,6 pour une surface rugueuse » : la part de la barre change", abs(FE.cisaillement("joint", 16, "BE500S", "rugueuse", 90)["V"] - 61.1928) > 1)
 with Abime(FE, GAMMA_S_BUREAU=1.4):
     chk("mutation « γ_s du bureau = 1,4 » : N_ser ne vaut plus A_s·f_yk/1,5", abs(FE.traction(16, "BE500S")["N_ser"] - 67.0206) > 0.1)
+with Abime(IF, SURFACE_DEFAUT="rugueuse"):
+    chk("mutation « une surface supposée par défaut » : le contrôle « aucune surface supposée » rougit", IF.SURFACE_DEFAUT is not None)
 chk("après les mutations, les moteurs sont revenus", TF.geometrie(14)["As"] == 115.0 and abs(DY.recalcul("20 FA 0105")["ecart"]) < 0.005
     and abs(FE.traction(16, "BE500S")["N_ser"] - 67.0206) < 1e-4)
 

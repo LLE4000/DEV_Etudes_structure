@@ -25,8 +25,11 @@ SURFACES = {
     "rugueuse": ("rugueuse", 0.7, "rugosité d'au moins 3 mm à environ 40 mm d'intervalle (striée, granulats dégagés…)"),
     "indentee": ("à clés", 0.9, "surface à clés (indentée) conforme à la figure 6.10"),
 }
-SURFACE_DEFAUT = "rugueuse"
+# AUCUNE surface par défaut (relecture du 02/12/2026) : une capacité seulement pour un cas DÉFINI — la surface d'un joint
+# se choisit, dans l'ordre ci-dessus (très lisse d'abord) ; une surface supposée donnerait une valeur qu'on n'a pas choisie
+SURFACE_DEFAUT = None
 ALPHA_MIN, ALPHA_MAX = 45.0, 90.0       # degrés
+# 90° proposé en premier : pour μ < 1, μ · sin α + cos α est le plus petit à 90° (la proposition la moins favorable)
 ALPHA_DEFAUT = 90.0
 
 

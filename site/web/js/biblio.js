@@ -96,6 +96,10 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
       ? { sel: actif.dataset.sel || null, valeur: actif.dataset.valeur || null, rangee: actif.closest("[role=group]")?.getAttribute("aria-label") || null } : null;
     $("#bib-barre").innerHTML = r.barre;
     for (const g of ouverts) { const d = racine.querySelector(`#bib-barre details[data-garde="${CSS.escape(g)}"]`); if (d) d.open = true; }
+    // au téléphone, un champ qui porte un texte d'exemple court (data-court) le prend : le long y serait coupé (la
+    // recherche des barres : « … BE 50 », relecture du 02/12/2026)
+    if (window.matchMedia && matchMedia("(max-width: 700px)").matches)
+      for (const champ of racine.querySelectorAll("#bib-barre input[data-court]")) champ.placeholder = champ.dataset.court;
     cadre.innerHTML = r.tableau;
     if (defile) [cadre.scrollTop, cadre.scrollLeft] = defile;
     else if (changeVue) {

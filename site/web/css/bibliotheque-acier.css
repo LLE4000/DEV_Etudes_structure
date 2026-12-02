@@ -334,6 +334,9 @@
 .brs-mat th.nm { padding: 0 8px; }
 .brs-mat th.nm small { display: block; margin-left: 0; }
 .brs-liste { width: 100%; }
+/* l'en-tête du cisaillement d'un fer dit le cas choisi (« kN · joint, surface à clés, α 60° ») : il passe à la ligne
+   plutôt que d'élargir le tableau (à 390 px, il le portait à 376 px pour 364 — trouvé par le harnais le 02/12/2026) */
+.brs-fer thead th .u { white-space: normal; }
 .brs-liste tbody tr[data-sel] { cursor: pointer; }
 .brs-liste td.tx, .brs-liste thead th.tx { text-align: left; min-width: 0; white-space: nowrap; font-size: 12px; }
 .brs-liste td.brs-v b { font-size: 13.5px; font-weight: 700; }

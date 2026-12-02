@@ -49,6 +49,10 @@ FAMILLES = (("tige", "Tige filetée"), ("dywidag", "Tige DYWIDAG"), ("fer", "Fer
 NOMS_FAMILLES = dict(FAMILLES)
 FAMILLE_DEFAUT = "tige"
 RECHERCHE_MAX = 40
+# le texte d'exemple de la recherche, et sa forme courte pour le téléphone (un diamètre de tige, une référence DYWIDAG, un
+# diamètre de fer : les trois familles)
+EXEMPLE_RECHERCHE = "M20 · 8.8 · 20 FA · BE 500 · Ø16"
+EXEMPLE_RECHERCHE_COURT = "M20 · 20 FA · Ø16"
 TIGE_DEFAUT, CLASSE_DEFAUT = "M16", "8.8"
 CONDITIONS = (("bonnes", "bonnes"), ("mediocres", "autres"))
 # les ÉTIQUETTES des valeurs (demande du propriétaire, 01/12/2026) — jamais mélangées
@@ -124,7 +128,8 @@ def lire(params: Optional[Dict]) -> Tuple[BB.Lecture, Dict]:
     phi = L.choix("phi", FE.DIAMETRES, FE.DIAMETRE_DEFAUT)
     nuance = L.choix("nuance", tuple(FE.NUANCES), FE.NUANCE_DEFAUT)
     cas = L.choix("cas", tuple(FE.CAS), FE.CAS_DEFAUT)
-    surface = L.choix("surface", tuple(IF.SURFACES), IF.SURFACE_DEFAUT)
+    # la surface d'un joint de reprise : aucune tant qu'on ne l'a pas choisie (« » ; IF.SURFACE_DEFAUT, lu à l'appel)
+    surface = L.choix("surface", ("",) + tuple(IF.SURFACES), IF.SURFACE_DEFAUT or "")
     alpha = L.nombre("alpha", IF.ALPHA_DEFAUT, IF.ALPHA_MIN, IF.ALPHA_MAX)
     beton = L.choix("beton", FE.CLASSES_BETON, FE.BETON_DEFAUT)
     adherence = L.choix("adherence", tuple(k for k, _ in CONDITIONS), "bonnes")
@@ -550,9 +555,21 @@ def _r_dywidag(L: BB.Lecture, r: Dict) -> Dict:
 
 # ================================================================================================ 3 · le fer à béton
 def _cas_court(r: Dict) -> str:
+    """Le montage choisi, en court (l'en-tête de la colonne, la bande) : « à définir », « joint rugueuse, α 90° »…"""
     if r["cas"] == "joint":
-        return f"joint {IF.SURFACES[r['surface']][0]}, α {C.nb(r['alpha'], 1)}°"
+        if not r["surface"]:
+            return "joint, surface à choisir"
+        return f"joint, surface {IF.SURFACES[r['surface']][0]}, α {C.nb(r['alpha'], 1)}°"
     return {"a_definir": "à définir", "goujon": "goujon"}[r["cas"]]
+
+
+# les deux montages et leur méthode — dits tant qu'aucun n'est choisi (une capacité seulement pour un cas défini)
+METHODES_CIS = ("joint de reprise — EN 1992-1-1 §6.2.5, éq. (6.25) : la part de la barre A<sub>s</sub> · f<sub>yd</sub> · "
+                f"(μ · sin α + cos α), surface et angle choisis ; goujon — {A_CONFIRMER} (aucune méthode citable)")
+# le rappel : la part de la barre ne vérifie pas le joint
+RAPPEL_JOINT = ("Le joint lui-même se vérifie entier : v<sub>Edi</sub> ≤ v<sub>Rdi</sub> = c · f<sub>ctd</sub> + μ · σ<sub>n</sub> + "
+                "ρ · f<sub>yd</sub> · (μ · sin α + cos α) ≤ 0,5 · ν · f<sub>cd</sub> (éq. 6.25) — la cohésion, la compression normale, la "
+                "borne et l'aire du joint en font partie. La barre est ancrée de part et d'autre du joint.")
 
 
 def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
@@ -595,12 +612,15 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
     titre = f"Fer à béton {n['nom']} · Ø {r['phi']}"
     sous = f"{n['norme']} · {n['produit']} · {n['ec2']}"
     if cs["etat"] == "valeur":
-        lig_v = ("V_Rd,s", kn(cs["V"]), "kN", f"cisaillement, joint de reprise {IF.SURFACES[r['surface']][0]} (μ = {C.nb(cs['mu'], 2)}), α = {C.nb(r['alpha'], 1)}° — "
+        lig_v = ("V_Rd,s", kn(cs["V"]), "kN", f"cisaillement, joint de reprise, surface {IF.SURFACES[cs['surface']][0]} (μ = {C.nb(cs['mu'], 2)}), α = {C.nb(r['alpha'], 1)}° — "
                                               "la part de la barre (§6.2.5)")
     elif cs["etat"] == "a_confirmer":
         lig_v = ("V", A_CONFIRMER, "", "goujon (effet de goujon) : méthode à définir, aucune valeur")
+    elif cs.get("manque") == "surface":
+        lig_v = ("V", FE.CAS["a_definir"], "", "joint de reprise (EN 1992-1-1 §6.2.5, éq. 6.25) : choisir ci-dessous la surface du joint — "
+                                               "très lisse, lisse, rugueuse ou à clés ; aucune n'est supposée")
     else:
-        lig_v = ("V", FE.CAS["a_definir"], "", "choisir le montage ci-dessous : joint de reprise ou goujon")
+        lig_v = ("V", FE.CAS["a_definir"], "", f"deux montages : {METHODES_CIS} — le choisir ci-dessous")
     cartes = (_carte(ELU, "elu", [("N_Rd", kn(t["N_Rd"]), "kN", f"traction : A<sub>s</sub> · f<sub>yd</sub>, γ<sub>s</sub> = {C.nb(FE.GAMMA_S, 2)}"), lig_v])
               + _carte(BUREAU, "bureau", [("N_ser", kn(t["N_ser"]), "kN", f"traction : A<sub>s</sub> · f<sub>yk</sub> / {C.nb(FE.GAMMA_S_BUREAU, 2)}, sur des efforts de service")])
               + _carte("Hypothèse d'ancrage", "ancrage", [("l_bd", C.fr(an["lbd_retenue"], 0), "mm",
@@ -611,22 +631,28 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
         lien_q["phi"] = int(r["phi"])
     lien = f"{LIEN_ANCRAGES}?{urlencode(lien_q)}"
     note_lien = "" if r["phi"] in AN.DIAMETRES else f" (Ø {r['phi']} n'est pas une ligne de ce tableau : l<sub>bd</sub> ci-dessus vient du même moteur)"
-    surfaces = [(k, f"{v[0]} · μ = {C.nb(v[1], 2)}") for k, v in IF.SURFACES.items()]
+    # la surface : les quatre de §6.2.5(2), très lisse d'abord ; tant qu'aucune n'est choisie, « choisir la surface » en tête
+    surfaces = ([("", "choisir la surface")] if not r["surface"] else []) + [(k, f"{v[0]} · μ = {C.nb(v[1], 2)}") for k, v in IF.SURFACES.items()]
     champs = (_seg_cadre("cas", "Cisaillement", r["cas"], [(k, {"a_definir": "à définir", "joint": "joint de reprise", "goujon": "goujon"}[k]) for k in FE.CAS])
               + (_select_cadre("surface", "Surface", r["surface"], surfaces, "§6.2.5(2) : " + " ; ".join(f"{v[0]} — {v[2]}" for v in IF.SURFACES.values()))
-                 + BW._champ("alpha", "α", C.nb(r["alpha"], 1), "°", "", "angle entre la barre et le plan du joint, de 45° à 90° (§6.2.5(1), figure 6.9)")
+                 + BW._champ("alpha", "α", C.nb(r["alpha"], 1), "°", "", "angle entre la barre et le plan du joint, de 45° à 90° (§6.2.5(1), figure 6.9) ; "
+                             "90° proposé")
                  if r["cas"] == "joint" else ""))
     if cs["etat"] == "valeur":
         res_cis = (f'<p class="brs-res">V<sub>Rd,s</sub> = A<sub>s</sub> · f<sub>yd</sub> · (μ · sin α + cos α) = {C.nb(t["As"], 2)} × {C.nb(t["fyd"], 2)} × '
                    f'({C.nb(cs["mu"], 2)} × sin {C.nb(r["alpha"], 1)}° + cos {C.nb(r["alpha"], 1)}°) / 1000 = <b>{kn(cs["V"])}{NBSP}kN</b></p>'
-                   f'<p class="bbl-note">La part de la barre au cisaillement du joint. Le joint lui-même se vérifie entier : v<sub>Edi</sub> ≤ v<sub>Rdi</sub> = '
-                   "c · f<sub>ctd</sub> + μ · σ<sub>n</sub> + ρ · f<sub>yd</sub> · (μ · sin α + cos α) ≤ 0,5 · ν · f<sub>cd</sub> (éq. 6.25) — la cohésion, "
-                   "la compression normale, la borne et l'aire du joint en font partie. La barre est ancrée de part et d'autre du joint.</p>")
+                   f'<p class="bbl-note">La part de la barre au cisaillement du joint. {RAPPEL_JOINT}</p>')
     elif cs["etat"] == "a_confirmer":
         res_cis = f'<p class="brs-res brs-nc">{C.esc(FE.GOUJON)}.</p>'
+    elif cs.get("manque") == "surface":
+        res_cis = (f'<p class="brs-res brs-nc">Joint de reprise : choisir la surface du joint ('
+                   + " ; ".join(f"{v[0]} μ = {C.nb(v[1], 2)}" for v in IF.SURFACES.values())
+                   + " — §6.2.5(2)) et l'angle α (90° proposé, de 45° à 90°) — aucune valeur tant que la surface n'est pas choisie.</p>"
+                   f'<p class="bbl-note">{RAPPEL_JOINT}</p>')
     else:
         res_cis = (f'<p class="brs-res brs-nc">{FE.CAS["a_definir"]} : une capacité au cisaillement n\'a de sens que pour un montage dont la méthode '
-                   "est définie — choisir « joint de reprise » (EN 1992-1-1 §6.2.5).</p>")
+                   f"est définie. {METHODES_CIS[:1].upper()}{METHODES_CIS[1:]}.</p>"
+                   f'<p class="bbl-note">{RAPPEL_JOINT}</p>')
     outil = (f'<section class="bbl-outil" aria-label="Le cisaillement selon le montage"><div class="bbl-oh">{C.icon("calculator")}<b>Le cisaillement selon le montage</b>'
              f'<span>EN 1992-1-1:2004 §6.2.5 · la barre à l\'ELU, f<sub>yd</sub> = f<sub>yk</sub> / {C.nb(FE.GAMMA_S, 2)}</span></div>'
              f'<div class="bbl-in">{champs}</div>{res_cis}</section>'
@@ -637,9 +663,11 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
              f'<p class="bbl-note">La barre développe N<sub>Rd</sub> si elle est ancrée sur l<sub>bd</sub> = {C.fr(an["lbd_retenue"], 0)}{NBSP}mm '
              f'de part et d\'autre de la section considérée.{note_lien}</p>'
              f'<a class="btn sm" href="{C.esc(lien)}">{C.icon("arrow-up-right")}<span>Ouvrir Béton › Ancrages{(" · Ø " + str(r["phi"])) if r["phi"] in AN.DIAMETRES else ""}</span></a></section>')
-    figures = (_figure(DB.vue_fer("brs_vue", r["phi"], r["cas"], r["alpha"]),
+    # le dessin montre le joint et ses efforts en plein quand sa capacité est établie (surface choisie) ; sinon, en tirets
+    r["cas_dessin"] = "joint" if cs["etat"] == "valeur" else ("goujon" if r["cas"] == "goujon" else "a_definir")
+    figures = (_figure(DB.vue_fer("brs_vue", r["phi"], r["cas_dessin"], r["alpha"]),
                        "Vue de côté — <b>schéma de principe</b> (barre à verrous « 2 chants ») : la géométrie des verrous n'est pas sourcée ; "
-                       + ("le cisaillement le long du joint de reprise" if r["cas"] == "joint" else "le cisaillement selon le montage"))
+                       + ("le cisaillement le long du joint de reprise" if r["cas_dessin"] == "joint" else "le cisaillement selon le montage"))
                + _figure(DB.coupe_fer("brs_coupe", r["phi"]), "Coupe — schéma : le noyau, deux nervures longitudinales, les verrous (cercle en tirets)", "coupe"))
     gamme_riva = t["dans_gamme_riva"] or r["nuance"] != "BE500S"
     avert = [] if gamme_riva else [f"Ø {r['phi']} : hors de la gamme BE 500 S publiée par Riva (édition 04/2021 : "
@@ -665,7 +693,7 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
          "regle": f"barre droite tendue, σ_sd = f_yd — §8.4.4 ; retenue {C.fr(an['lbd_retenue'], 0)} mm (cm supérieur) — beton/bibliotheque/ancrages.py"},
     ]
     if cs["etat"] == "valeur":
-        termes += [{"symbole": "μ", "nom": f"coefficient de frottement, surface {IF.SURFACES[r['surface']][0]}", "valeur": cs["mu"], "unite": "", "regle": "§6.2.5(2)"},
+        termes += [{"symbole": "μ", "nom": f"coefficient de frottement, surface {IF.SURFACES[cs['surface']][0]}", "valeur": cs["mu"], "unite": "", "regle": "§6.2.5(2)"},
                    {"symbole": "α", "nom": "angle de la barre sur le plan du joint", "valeur": cs["alpha"], "unite": "°", "regle": "45° ≤ α ≤ 90° — §6.2.5(1)"},
                    {"symbole": "V_Rd,s", "nom": "PART DE LA BARRE AU CISAILLEMENT DU JOINT", "valeur": cs["V"], "unite": "kN",
                     "regle": f"A_s · f_yd · (μ · sin α + cos α) = {C.nb(t['As'], 2)} × {C.nb(t['fyd'], 2)} × {C.nb(cs['facteur'], 4)} / 1000 — éq. (6.25)"}]
@@ -673,7 +701,8 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
         f"Traction : la barre ancrée sur l<sub>bd</sub> de part et d'autre de la section ({C.esc(r['beton'])}, conditions {'bonnes' if r['adherence'] == 'bonnes' else 'autres'}).",
         f"{ELU} et {BUREAU} sont deux méthodes : N<sub>Rd</sub> se compare à un effort de calcul ELU, N<sub>ser</sub> à un effort de service — aucune conversion.",
         "Section nominale π · Ø² / 4 (NBN A 24-302 détermine R<sub>e</sub> sur la section réelle, Riva p. 3 ; le calcul prend la section nominale).",
-        "Cisaillement : une capacité seulement pour un montage dont la méthode est définie (joint de reprise, §6.2.5) ; goujon : à confirmer.",
+        "Cisaillement : aucun montage par défaut — une capacité seulement pour un montage dont la méthode est définie (joint de reprise, "
+        "§6.2.5 : surface choisie, aucune n'est supposée ; α = 90° proposé) ; goujon : à confirmer.",
     ]
     sources = list(n["sources"]) + ["EN 1992-1-1:2004 tableau 2.1N (γ_s = 1,15) ; méthode du bureau : γ_s = 1,5 sur efforts de service (modules Poutre, Dalle, Prédalle)",
                                     AN.SOURCE, IF.SOURCE]
@@ -698,7 +727,7 @@ def _figures_grandes(famille: str, r: Dict, g: Optional[Dict] = None, b: Optiona
     if famille == "dywidag":
         return (_figure(DB.vue_dywidag("brs_vue_g", b, grand=True), "Vue de côté — schéma de principe")
                 + _figure(DB.coupe_dywidag("brs_coupe_g", b, grand=True), "Coupe — schéma", "coupe"))
-    return (_figure(DB.vue_fer("brs_vue_g", r["phi"], r["cas"], r["alpha"], grand=True), "Vue de côté — schéma de principe")
+    return (_figure(DB.vue_fer("brs_vue_g", r["phi"], r.get("cas_dessin", r["cas"]), r["alpha"], grand=True), "Vue de côté — schéma de principe")
             + _figure(DB.coupe_fer("brs_coupe_g", r["phi"], grand=True), "Coupe — schéma", "coupe"))
 
 
@@ -709,9 +738,11 @@ RENDUS_FAMILLES = {"tige": _r_tige, "dywidag": _r_dywidag, "fer": _r_fer}
 def _barre(r: Dict, compte: str) -> str:
     """La barre : la famille, la recherche, le nombre de lignes ; le choix qui change le calcul de la famille (le
     filetage d'une tige, la nuance d'un fer)."""
+    # le texte d'exemple : entier au PC et à la tablette ; au téléphone, sa forme courte (data-court, posée par js/biblio.js :
+    # la longue y était coupée, « … BE 50 » — relecture du 02/12/2026)
     rech = (f'<span class="bib-p bib-p-rech"><div class="field text bib-txt">{C.icon("search")}<input type="search" data-param="recherche" '
-            f'value="{C.esc(r["recherche"])}" placeholder="M20 · 8.8 · 20 FA · BE 500 · Ø16" maxlength="{RECHERCHE_MAX}" spellcheck="false" '
-            'autocomplete="off" aria-label="Rechercher une barre : diamètre, classe ou nuance, référence"></div></span>')
+            f'value="{C.esc(r["recherche"])}" placeholder="{EXEMPLE_RECHERCHE}" data-court="{EXEMPLE_RECHERCHE_COURT}" maxlength="{RECHERCHE_MAX}" '
+            'spellcheck="false" autocomplete="off" aria-label="Rechercher une barre : diamètre, classe ou nuance, référence"></div></span>')
     propre = ""
     if r["famille"] == "tige":
         propre = BA._bloc("Filetage", BB._segments("filetage", r["filetage"], [(k, v[0]) for k, v in TF.FILETAGES.items()]),

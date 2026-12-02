@@ -16,9 +16,10 @@ révision du 01/12/2026) : ce qu'une barre d'armature reprend, avec l'hypothèse
 - L'ANCRAGE (l'hypothèse) : la barre développe N_Rd si elle est ancrée sur l_bd de part et d'autre de la section
   considérée — l_bd par le moteur des ancrages (``beton/bibliotheque/ancrages.calculer`` : barre droite tendue, σ_sd =
   f_yd, conditions d'adhérence choisies), pour la classe de béton choisie.
-- Le CISAILLEMENT, selon le montage : « joint de reprise » (EN 1992-1-1 §6.2.5, la part de la barre :
-  ``beton/bibliotheque/interface.part_barre``) ; « goujon » (effet de goujon) : aucune méthode dans les normes
-  applicables en Belgique que ce site puisse citer — méthode à définir, aucune valeur ; sans cas : à définir.
+- Le CISAILLEMENT, selon le montage — AUCUN par défaut : sans cas, à définir ; « joint de reprise » (EN 1992-1-1
+  §6.2.5, la part de la barre : ``beton/bibliotheque/interface.part_barre``), une valeur seulement quand la surface est
+  CHOISIE (aucune n'est supposée ; α = 90° proposé) ; « goujon » (effet de goujon) : aucune méthode dans les normes
+  applicables en Belgique que ce site puisse citer — méthode à définir, aucune valeur.
 Bibliothèque standard seule.
 """
 import math
@@ -90,15 +91,19 @@ def ancrage(d: float, cle_nuance: str, classe_beton: str, conditions: str = "bon
             "conditions": conditions, "fbd": res["adherence"]["fbd"], "lb_rqd": res["lb_rqd"], "res": res}
 
 
-def cisaillement(cas: str, d: float, cle_nuance: str, surface: str = IF.SURFACE_DEFAUT, alpha: float = IF.ALPHA_DEFAUT) -> Dict:
-    """Le cisaillement de la barre selon le montage : ``etat`` « a_definir » (aucun cas), « valeur » (joint de reprise :
-    la part de la barre, V en kN) ou « a_confirmer » (goujon : aucune méthode citée)."""
+def cisaillement(cas: str, d: float, cle_nuance: str, surface: Optional[str] = IF.SURFACE_DEFAUT, alpha: float = IF.ALPHA_DEFAUT) -> Dict:
+    """Le cisaillement de la barre selon le montage : ``etat`` « a_definir » (aucun cas ; ou un joint de reprise dont la
+    surface n'est pas choisie : ``manque`` = « surface »), « valeur » (joint de reprise, surface choisie : la part de la
+    barre, V en kN) ou « a_confirmer » (goujon : aucune méthode citée). Aucune surface n'est supposée."""
     if cas not in CAS:
         raise ValueError(f"cas de cisaillement inconnu : {cas!r} ({', '.join(CAS)})")
     if cas == "a_definir":
         return {"cas": cas, "etat": "a_definir", "V": None}
     if cas == "goujon":
         return {"cas": cas, "etat": "a_confirmer", "V": None, "raison": GOUJON}
+    if not surface:
+        # la méthode est connue (§6.2.5), le cas ne l'est pas encore : aucune valeur tant que la surface n'est pas choisie
+        return {"cas": cas, "etat": "a_definir", "V": None, "manque": "surface"}
     t = traction(d, cle_nuance)
     p = IF.part_barre(t["As"], t["fyd"], surface, alpha)
     return {"cas": cas, "etat": "valeur", **p}
