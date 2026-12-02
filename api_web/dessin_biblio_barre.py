@@ -9,14 +9,13 @@ PROFIL DU FILET agrandi.
   hélice), les lignes de crête obliques sur la face vue ; le plan de cisaillement traverse le filetage. La coupe au plan
   cisaillé : d, d₃ (le noyau, hachuré) et d_s = (d₂ + d₃)/2, le diamètre de la section résistante A_s. Le profil du filet :
   deux pas, P, l'angle de 60°, les niveaux de d, d₂ et d₃.
-- Tige DYWIDAG : un SCHÉMA DE PRINCIPE (le pas et le profil du filet ne sont pas publiés — dit sur le dessin) qui rend la
-  barre reconnaissable : deux rangées de nervures de filet obliques sur deux faces opposées (la même hélice, interrompue),
-  la bande lisse entre elles, Ø nominal et Ø sur filets (brochure, p. 3). Le cisaillement y est dessiné en tirets :
-  « à vérifier selon le montage ».
+- Tige de coffrage (DYWIDAG, MUKUSOL) : un SCHÉMA DE PRINCIPE (le pas et le profil du filet ne sont pas publiés : la
+  légende le dit, aucune cote de pas) qui rend la barre reconnaissable : deux rangées de nervures de filet obliques sur
+  deux faces opposées (la même hélice, interrompue), la bande lisse entre elles, Ø nominal et Ø sur filets (brochure,
+  p. 3) ; la traction seule (révision du 02/12/2026 : aucun cisaillement n'est documenté pour la tige).
 - Fer à béton : un SCHÉMA DE PRINCIPE de barre à verrous « 2 chants » (memento Qualiroutes 4.24, p. 4) — deux nervures
-  longitudinales, des verrous obliques ; la géométrie des verrous (hauteur, pas, angle) n'est pas sourcée : le dessin le
-  dit. Le cisaillement suit le montage choisi : le plan du joint de reprise incliné de α sur la barre et le cisaillement le
-  long du joint ; un goujon (méthode à définir) ; sinon « à définir ».
+  longitudinales, des verrous obliques ; la géométrie des verrous (hauteur, pas, angle) n'est pas sourcée : aucune cote
+  sinon le Ø nominal ; la traction seule (révision du 02/12/2026 : la barre seule, ni joint de reprise ni goujon).
 
 Les primitives (traits d'épaisseur fixe à l'écran, flèches de cote, cotes, rappels, renvois, textes et leur EMPRISE :
 aucun texte coupé au bord, aucun sur un autre) sont celles des dessins des boulons (``dessin_biblio_boulon._Emprise``) :
@@ -25,13 +24,12 @@ une source. Fond papier blanc aux deux thèmes ; rien d'externe.
 import math
 from typing import Dict, List, Tuple
 
-from .dessin_biblio_boulon import (ACCENT, ACIER_FACE, ACIER_FLANC, ACIER_TRAIT, FILET, FILETAGE, HACHURE, NR, RAPPEL,
+from .dessin_biblio_boulon import (ACCENT, ACIER_FACE, ACIER_FLANC, ACIER_TRAIT, FILET, FILETAGE, HACHURE, RAPPEL,
                                    TIGE, _degrade, _Emprise)
 from .dessin_enrobage import _f, _indice, _mm
 from .dessin_poutre import COTE, EFFORT, ENCRE
 
 NERVURE = "#7D8CA0"            # les nervures et les verrous (un ton sous le filetage)
-A_VERIFIER = "#8A96A6"         # un effort dont la capacité n'est pas établie : en tirets, gris
 FOND_AS = "#DCE8FB"            # la section résistante A_s, sous le noyau hachuré
 
 
@@ -252,7 +250,7 @@ def _pas_schema(d_nom: float) -> float:
 def vue_dywidag(ident: str, b: Dict, grand: bool = False) -> str:
     """La vue de côté d'une tige DYWIDAG (``b`` : ``acier/dywidag.barre``), en SCHÉMA DE PRINCIPE : deux rangées de
     nervures de filet obliques (la même hélice, interrompue par la bande lisse), le Ø nominal et le Ø sur filets, « pas
-    non publié » ; la traction ; le cisaillement en tirets, « à vérifier »."""
+    non publié » (dans la légende, aucune cote) ; la traction seule."""
     dn, df = b["d_nom"], b["d_filet"]
     r, Rf = dn / 2, df / 2
     p = _pas_schema(dn)
@@ -287,27 +285,15 @@ def vue_dywidag(ident: str, b: Dict, grand: bool = False) -> str:
     for x in (0.0, L):
         D.trait(x, -r, x, r, ACIER_TRAIT, 1.2)
     D.T.ligne(-u * 0.3, 0, L + u * 0.3, 0, COTE, 0.5, f"{_f(u * 0.8)} {_f(u * 0.2)} {_f(u * 0.1)} {_f(u * 0.2)}")
-    # les cotes À GAUCHE, les efforts À DROITE (aucun texte barré) : le pas — dessiné, PAS publié — au-dessus des deux
-    # premières nervures ; sous la barre, le Ø nominal (sur le noyau, entre deux nervures) puis le Ø sur filets (sous une
-    # nervure)
-    y_p = -Rf - u * 1.35
-    xp0 = w * 0.5
-    for x in (xp0, xp0 + p):
-        D.rappel_v(x, -Rf, y_p)
-    D.cote_h(xp0, xp0 + p, y_p, "pas : non publié", couleur=NR)
+    # les cotes SOURCÉES seules (le pas n'est pas publié : aucune cote ; la légende le dit), sous la barre : le Ø nominal
+    # (sur le noyau, entre deux nervures) puis le Ø sur filets (sous une nervure) ; la traction aux deux bouts
     x_n = p
     D.renvoi(x_n, r, x_n + u * 0.45, Rf + u * 1.6, f"Ø nominal {_mm(dn)}")
     x_f = p / 2 + w * 0.5
     D.renvoi(x_f, Rf, x_f - u * 0.15, Rf + u * 3.1, f"Ø sur filets {_mm(df)}")
-    # les efforts : la traction ; le cisaillement en tirets, à vérifier (son nom sur deux lignes, contre la flèche du bas)
     _traction(D, 0.0, L, u * 2.8)
-    x_c = 0.76 * L
-    _force(D, x_c - u * 0.9, -Rf - u * 3.0, x_c - u * 0.9, -Rf - u * 0.25, A_VERIFIER, tirets=True)
-    _force(D, x_c + u * 0.9, Rf + u * 3.0, x_c + u * 0.9, Rf + u * 0.25, A_VERIFIER, tirets=True)
-    D.txt(x_c + u * 1.5, Rf + u * 1.9, "cisaillement", 0.9, "start", couleur=NR)
-    D.txt(x_c + u * 1.5, Rf + u * 3.0, "à vérifier", 0.9, "start", couleur=NR)
-    titre = (f"vue de côté de la tige DYWIDAG {b['reference']} (schéma de principe) : nervures de filet sur deux faces, bande lisse, "
-             f"Ø nominal {_mm(dn)} mm, Ø sur filets {_mm(df)} mm, pas non publié ; traction ; cisaillement à vérifier selon le montage")
+    titre = (f"vue de côté de la tige de coffrage {b['reference']} (schéma de principe) : nervures de filet sur deux faces, bande lisse, "
+             f"Ø nominal {_mm(dn)} mm, Ø sur filets {_mm(df)} mm, pas non publié ; traction axiale")
     return D.svg(titre)
 
 
@@ -352,10 +338,9 @@ def coupe_dywidag(ident: str, b: Dict, grand: bool = False) -> str:
 
 
 # ================================================================================================ 3 · le fer à béton
-def vue_fer(ident: str, d: float, cas: str = "a_definir", alpha: float = 90.0, grand: bool = False) -> str:
+def vue_fer(ident: str, d: float, grand: bool = False) -> str:
     """La vue de côté d'une barre à verrous (SCHÉMA DE PRINCIPE « 2 chants ») : les deux nervures longitudinales (en haut
-    et en bas), les verrous obliques entre elles ; la traction ; le cisaillement selon le montage — le plan du joint de
-    reprise incliné de α sur la barre et le cisaillement le long du joint, ou le plan d'un goujon, ou « à définir »."""
+    et en bas), les verrous obliques entre elles ; le Ø nominal (la seule cote sourcée) ; la traction."""
     r = d / 2
     hr = 0.07 * d                                   # la saillie des nervures, au schéma
     c = 0.65 * d                                    # l'espacement des verrous, au schéma
@@ -383,43 +368,12 @@ def vue_fer(ident: str, d: float, cas: str = "a_definir", alpha: float = 90.0, g
     for xx in (0.0, L):
         D.trait(xx, -r - hr, xx, r + hr, ACIER_TRAIT, 1.2)
     D.T.ligne(-u * 0.3, 0, L + u * 0.3, 0, COTE, 0.5, f"{_f(u * 0.8)} {_f(u * 0.2)} {_f(u * 0.1)} {_f(u * 0.2)}")
-    # (le Ø est coté sur la coupe ; « schéma de principe » est la légende de la figure, dans la fiche : la vue de côté ne
-    #  porte que les efforts et le plan cisaillé — aucun texte n'y croise une flèche)
+    # le Ø nominal par un renvoi sous la barre (« schéma de principe » est la légende de la figure) ; la traction
+    x_n = 0.3 * L
+    D.renvoi(x_n, r + hr, x_n + u * 0.45, r + hr + u * 1.6, f"Ø {_mm(d)} nominal")
     _traction(D, 0.0, L, u * 2.8)
-    # le cisaillement selon le montage
-    x_j = 0.6 * L
-    ext = r + u * 1.6
-    if cas == "joint":
-        a = math.radians(alpha)
-        dx, dy = math.cos(a), -math.sin(a)          # la direction du joint (α sur l'axe de la barre)
-        D.g.append(f'<line x1="{_f(x_j - dx * ext)}" y1="{_f(-dy * ext)}" x2="{_f(x_j + dx * ext)}" y2="{_f(dy * ext)}" stroke="{ACCENT}" '
-                   f'stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="7 4"/>')
-        D.point(x_j - dx * ext, -dy * ext)
-        D.point(x_j + dx * ext, dy * ext)
-        # le nom du joint au bout haut de son trait, l'angle α au-dessus (deux lignes : jamais l'une sur l'autre ; la fiche
-        # dit « joint de reprise » en toutes lettres)
-        xt, yt = x_j + dx * ext + u * 0.3, dy * ext
-        D.txt(xt, yt - u * 0.25, "joint", 0.9, "start", couleur=ACCENT, fond=True)
-        D.txt(xt, yt - u * 1.35, f"α = {_mm(alpha)}°", 0.85, "start", couleur=ACCENT, fond=True)
-        # le cisaillement LE LONG du joint, de part et d'autre (au-dessus à gauche, en dessous à droite), hors de la barre
-        n = u * 2.6
-        ox = -u * 1.1
-        yc = r + u * 1.9
-        _force(D, x_j + ox + dx * n / 2, -yc + dy * n / 2, x_j + ox - dx * n / 2, -yc - dy * n / 2)
-        _force(D, x_j - ox - dx * n / 2, yc - dy * n / 2, x_j - ox + dx * n / 2, yc + dy * n / 2)
-        D.txt(x_j - ox + u * 0.9 + dx * n / 2, r + u * 2.6, "cisaillement", 0.9, "start", couleur=EFFORT)
-    else:
-        D.g.append(f'<line x1="{_f(x_j)}" y1="{_f(-ext)}" x2="{_f(x_j)}" y2="{_f(ext)}" stroke="{ACCENT if cas == "goujon" else A_VERIFIER}" '
-                   f'stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="7 4"/>')
-        D.point(x_j, -ext)
-        D.point(x_j, ext)
-        _force(D, x_j - u * 0.9, -r - u * 3.0, x_j - u * 0.9, -r - hr - u * 0.2, A_VERIFIER, tirets=True)
-        _force(D, x_j + u * 0.9, r + u * 3.0, x_j + u * 0.9, r + hr + u * 0.2, A_VERIFIER, tirets=True)
-        l1, l2 = ("goujon :", "méthode à définir") if cas == "goujon" else ("cisaillement :", "à définir")
-        D.txt(x_j + u * 1.5, r + u * 1.9, l1, 0.9, "start", couleur=NR)
-        D.txt(x_j + u * 1.5, r + u * 3.0, l2, 0.9, "start", couleur=NR)
-    titre = (f"vue de côté d'une barre à verrous Ø {_mm(d)} (schéma de principe : deux nervures longitudinales, verrous obliques) ; traction ; "
-             + ("cisaillement le long du joint de reprise" if cas == "joint" else ("goujon, méthode à définir" if cas == "goujon" else "cisaillement à définir selon le montage")))
+    titre = (f"vue de côté d'une barre à verrous Ø {_mm(d)} (schéma de principe : deux nervures longitudinales, verrous obliques) ; "
+             "traction axiale")
     return D.svg(titre)
 
 

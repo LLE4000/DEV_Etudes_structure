@@ -30,6 +30,17 @@ que ce fichier nomme, COMPOSE ses phrases et FORMATE ses nombres.
    produit, pas du tableau 3.4).
 5. La VÉRIFICATION d'une tige (F_v,Ed, F_t,Ed par tige, même combinaison ELU) : celle des boulons, ``boulonnerie.verifier``
    (trois contrôles, en attente tant qu'un effort manque) — une source.
+6. Les AUTRES BASES, rendues par ``resistances`` à côté des résistances de calcul (révision du 02/12/2026) :
+   - la valeur CARACTÉRISTIQUE, sans coefficient partiel : la formule du tableau 3.4 avec γ_M2 = 1 (F_t,Rk = 0,9·f_ub·A_s,
+     F_v,Rk = α_v·f_ub·A_s, le facteur du filetage compris) — elle se lit dans le détail, JAMAIS comme un seuil : comparer
+     un effort de service à F_Rk ne laisse aucune marge ;
+   - la valeur ADMISSIBLE DU BUREAU : la règle des boulons et des chevilles de la vérification à l'ELS du module
+     Garde-corps (docs/acier/GARDE_CORPS.md § 3 : « résistances de calcul / γ_F », γ_F = 1,5 ; la Cornière fait de même :
+     R_ELU = 1,5·R pour ses chevilles) — F_adm = F_Rd / γ_F, à comparer à un effort de SERVICE par tige. Elle équivaut à
+     vérifier γ_F·F_ser ≤ F_Rd : EXACTE quand l'effort ELU vaut 1,5 fois l'effort de service (actions variables seules,
+     γ_Q = 1,5), du côté sûr quand une action permanente DÉFAVORABLE y participe (γ_G = 1,35 < 1,5), NON CONSERVATIVE
+     quand une action permanente FAVORABLE réduit l'effort (γ_G,inf = 1,0 : un soulèvement retenu par le poids propre). Ce
+     n'est pas une conversion générale de l'ELU à l'ELS.
 
 L'inox (EN ISO 3506, EN 1993-1-4) n'a AUCUNE capacité ici : ni ses valeurs ni les règles de l'EN 1993-1-4 et de son
 annexe nationale ne sont vérifiées dans le site (``INOX`` : « À confirmer »). Bibliothèque standard seule.
@@ -100,6 +111,9 @@ def geometrie(d: int) -> Dict:
 
 # ================================================================================================ 2 · les classes
 CLASSES = ("4.6", "4.8", "5.6", "5.8", "6.8", "8.8", "10.9")      # EN 1993-1-8:2005, tableau 3.1
+# la note du tableau 3.1 permet à une annexe nationale d'exclure des classes : celles que la bibliothèque des assemblages
+# n'avait pas, dont l'admission par l'ANB belge n'est pas relue (« À confirmer »)
+CLASSES_ANB_A_CONFIRMER = ("4.8", "5.8", "6.8")
 # α_v, plan de cisaillement dans le filetage (tableau 3.4) ; dans la tige lisse, 0,6 pour toute classe (sans objet ici :
 # une tige filetée n'a pas de tige lisse)
 ALPHA_V = {"4.6": 0.6, "5.6": 0.6, "8.8": 0.6, "4.8": 0.5, "5.8": 0.5, "6.8": 0.5, "10.9": 0.5}
@@ -144,18 +158,33 @@ def facteur_filetage(filetage: str) -> float:
     return FILETAGES[filetage][1]
 
 
+# la règle du BUREAU pour les boulons et les chevilles (point 6 de l'en-tête) : F_adm = F_Rd / γ_F, sur des efforts de
+# SERVICE — copie NOMMÉE de ``acier/garde_corps/membres.methode_defaut()["gamma_F"]`` (la lire ici chargerait tout le
+# module Garde-corps) ; tests/test_barres_resistance_moteur.py les lie
+GAMMA_F_BUREAU = 1.5
+REGLE_BUREAU = ("règle du bureau pour les boulons et les chevilles (vérification à l'ELS des modules Garde-corps et Cornière) : "
+                "résistance de calcul / γ_F, γ_F = 1,5, comparée à l'effort de service")
+DOMAINE_BUREAU = ("valable si l'effort ELU ne dépasse pas 1,5 fois l'effort de service : exacte pour des actions variables seules, "
+                  "du côté sûr avec des actions permanentes défavorables, non conservative quand une action permanente favorable "
+                  "réduit l'effort (soulèvement retenu par le poids propre)")
+
+
 def resistances(d: int, classe: str, filetage: str, gamma_M2: float) -> Dict:
     """F_t,Rd et F_v,Rd (kN, un plan de cisaillement, dans le filetage) de la tige M``d`` de classe ``classe`` —
     par les fonctions des moteurs d'assemblage (``acier/resistances``), le facteur du filetage (§3.6.1(3)) appliqué
-    aux deux ; et leurs hypothèses."""
+    aux deux ; et leurs hypothèses. Les autres bases (point 6 de l'en-tête) : F_t,Rk et F_v,Rk (caractéristiques, γ = 1),
+    F_t,adm et F_v,adm (admissibles du bureau, F_Rd / γ_F)."""
     g = geometrie(d)
     k = facteur_filetage(filetage)
     fub, av = f_ub(classe), alpha_v(classe)
     Ft0 = RS.Ft_Rd(fub, g["As"], gamma_M2)
     Fv0 = RS.Fv_Rd(av, fub, g["As"], gamma_M2)
-    return {"Ft_Rd": k * Ft0, "Fv_Rd": k * Fv0, "Ft_Rd_tableau": Ft0, "Fv_Rd_tableau": Fv0, "k_filetage": k,
+    Ft_Rd, Fv_Rd = k * Ft0, k * Fv0
+    return {"Ft_Rd": Ft_Rd, "Fv_Rd": Fv_Rd, "Ft_Rd_tableau": Ft0, "Fv_Rd_tableau": Fv0, "k_filetage": k,
             "alpha_v": av, "fub": fub, "fyb": f_yb(classe), "As": g["As"], "gamma_M2": gamma_M2, "filetage": filetage,
-            "classe": classe, "d": d, "P": g["P"]}
+            "classe": classe, "d": d, "P": g["P"],
+            "Ft_Rk": k * RS.Ft_Rd(fub, g["As"], 1.0), "Fv_Rk": k * RS.Fv_Rd(av, fub, g["As"], 1.0),
+            "gamma_F_bureau": GAMMA_F_BUREAU, "Ft_adm": Ft_Rd / GAMMA_F_BUREAU, "Fv_adm": Fv_Rd / GAMMA_F_BUREAU}
 
 
 # ================================================================================================ 4 · l'applicabilité
@@ -190,6 +219,18 @@ def verifier(Fv_Ed: Optional[float], Ft_Ed: Optional[float], Fv_Rd: float, Ft_Rd
 # ================================================================================================ l'inox : à confirmer
 # Les classes de l'EN ISO 3506 (A2-70, A4-70, A4-80) : ni leurs valeurs, ni les règles de l'EN 1993-1-4 et de son annexe
 # nationale ne sont vérifiées dans le site — aucune capacité (« À confirmer »), aucune valeur inventée.
+# ================================================================================================ les références
+# Ce que la fiche cite, document par document : (organisme, document, édition, ce qui y est lu, lien). Les normes sont des
+# textes payants (NBN) : aucun lien ; les deux tables du pas gros sont nommées dans SOURCE_PAS_PLUS.
+DOCUMENTS = (
+    {"organisme": "NBN (CEN)", "document": "NBN EN 1993-1-8, calcul des assemblages", "edition": "2005 + AC:2009, et son annexe nationale (ANB)",
+     "lieu": "tableau 3.1 (classes) ; tableau 3.4 (F_t,Rd, F_v,Rd, interaction) ; §3.6.1(3) (filetage) ; γ_M2 = 1,25 (ANB)", "url": None},
+    {"organisme": "NBN (ISO)", "document": "NBN EN ISO 898-1, éléments de fixation en acier", "edition": "2013",
+     "lieu": "désignation des classes (f_ub, f_yb) ; section résistante A_s = π/4·((d₂ + d₃)/2)²", "url": None},
+    {"organisme": "ISO", "document": "ISO 261 et ISO 724, filetage métrique ISO", "edition": "",
+     "lieu": "pas gros ; diamètres d₂ et d₃ du profil de base", "url": None},
+)
+
 INOX = ("A2-70", "A4-70", "A4-80")
 RAISON_INOX = ("inox (EN ISO 3506) : les valeurs de f_yb et f_ub et les règles de l'EN 1993-1-4 et de son annexe nationale ne sont "
                "pas transcrites dans le site — À confirmer, aucune capacité")

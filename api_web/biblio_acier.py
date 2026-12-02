@@ -17,8 +17,8 @@ rubriques :
 - « Boulons » : api_web/biblio_boulons.py (révision du 01/12/2026) — la matrice diamètre × classe, la fiche du boulon
   (ses deux vues, ses cotes, ses résistances), « Vérifier un boulon » (tableau 3.4) et le glissement des boulons
   précontraints (§3.9), sur le moteur acier/boulonnerie.py et les fonctions des moteurs d'assemblage.
-- « Barres » (« Résistance des barres », 01/12/2026) : api_web/biblio_barres.py — tiges filetées (acier/tiges.py),
-  tiges DYWIDAG de coffrage (acier/dywidag.py), fers à béton (beton/bibliotheque/fers.py et interface.py).
+- « Barres » (« Résistance des barres », 01/12/2026, refonte du 02/12/2026) : api_web/biblio_barres.py — tiges filetées
+  (acier/tiges.py), tiges de coffrage DYWIDAG et MUKUSOL (acier/dywidag.py), fers à béton HA (beton/bibliotheque/fers.py).
 
 Aucune valeur n'est écrite ici (R2, R3) : ce fichier CHOISIT parmi ce que les moteurs nomment et MET EN FORME. Les
 briques HTML et la relecture des paramètres sont celles de la Bibliothèque Béton armé (api_web/biblio_beton.py : une
@@ -54,9 +54,9 @@ RUBRIQUES = (
     ("profils", "Profilés", "Le catalogue des profilés", "profil-i"),
     ("nuances", "Nuances", "Aciers de construction", "courbe-contrainte"),
     ("boulons", "Boulons", "Dimensions et classes", "boulon-hexagonal"),
-    # (01/12/2026) « Résistance des barres » : tiges filetées, tiges DYWIDAG, fers à béton — api_web/biblio_barres.py (le
-    # sous-titre écrit court : « … fers à béton » se coupait dans le menu du PC, mesuré à 1 440 px)
-    ("barres", "Barres", "Tiges, DYWIDAG, fers", "tige-filetee"),
+    # (01/12/2026) « Résistance des barres » : tiges filetées, tiges de coffrage, fers à béton — api_web/biblio_barres.py
+    # (le sous-titre écrit court : « … fers à béton » se coupait dans le menu du PC, mesuré à 1 440 px)
+    ("barres", "Barres", "Tiges, coffrage, fers", "tige-filetee"),
 )
 CLES = tuple(r[0] for r in RUBRIQUES)
 NOMS = {r[0]: r[1] for r in RUBRIQUES}

@@ -7364,7 +7364,11 @@ const principal = async () => {
         cadre: [Math.round(r.width), Math.round(r.height)], cadreDansEcran: r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1,
         curVisible: !!rc && rc.top >= r.top - 1 && rc.bottom <= r.bottom + 1 && rc.left >= r.left - 1 && rc.right <= r.right + 1 && vis(cur),
         bandeVisible: bande.height > 30 && bande.bottom <= innerHeight + 1, coupes, titre: document.getElementById('bib-titre').textContent,
-        valeur: (document.querySelector('.bib-val') || {}).textContent, vide: !!document.querySelector('#bib-tableau .bib-vide') };
+        // (02/12/2026) « Résistance des barres » n'a plus de bande : la valeur retenue est le premier résultat de sa FICHE,
+        // et la bande vide ne se voit pas
+        sansBande: !vis(document.getElementById('bib-bande')),
+        valeur: (document.querySelector('.bib-val') || document.querySelector('#bib-tableau .brs-f .brs-val dd > b') || {}).textContent,
+        vide: !!document.querySelector('#bib-tableau .bib-vide') };
     });
     if (!ACIER_SEUL) for (const [nomF, w, h, tel] of FORMATS_BIB) {
       const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: tel });
@@ -7908,11 +7912,14 @@ const principal = async () => {
           //  « Barres » : la matrice des tiges, 13 lignes, au PC ; à la tablette elle défile avec sa fiche — sa partie)
           const mat = await g.evaluate(() => { const c = document.getElementById('bib-tableau').getBoundingClientRect(), t = document.querySelector('#bib-tableau .bbl-mat')?.getBoundingClientRect();
             return t ? [t.top >= c.top - 1, t.bottom <= c.bottom + 1, t.left >= c.left - 1, t.right <= c.right + 1] : null; });
-          verif(`bibliothèque acier ${nomF} · ${r} : la matrice diamètre × classe se voit d'un coup dans son cadre, qui tient dans l'écran avec la bande (la fiche défile à côté)`,
-            !!mat && mat.every(Boolean) && !m.defileX && m.cadreDansEcran && m.bandeVisible, JSON.stringify({ mat, m }));
+          // (02/12/2026, le harnais SUIT : « Barres » n'a plus de bande — la fiche porte la valeur —, et sa matrice défile
+          //  SEULE dans sa colonne quand le cadre est large)
+          verif(`bibliothèque acier ${nomF} · ${r} : la matrice diamètre × classe se voit d'un coup dans son cadre, qui tient dans l'écran `
+            + (r === 'barres' ? 'sans bande (la fiche, à côté, porte la valeur)' : 'avec la bande (la fiche défile à côté)'),
+            !!mat && mat.every(Boolean) && !m.defileX && m.cadreDansEcran && (r === 'barres' ? m.sansBande : m.bandeVisible), JSON.stringify({ mat, m }));
         } else if (r === 'barres' && !tel) {
-          verif(`bibliothèque acier ${nomF} · barres : la matrice ne déborde pas en largeur, le cadre tient dans l'écran avec la bande`,
-            !m.defileX && m.cadreDansEcran && m.bandeVisible, JSON.stringify(m));
+          verif(`bibliothèque acier ${nomF} · barres : la matrice ne déborde pas en largeur, le cadre tient dans l'écran, sans bande (la fiche porte la valeur)`,
+            !m.defileX && m.cadreDansEcran && m.sansBande, JSON.stringify(m));
         } else if (!tel) {
           verif(`bibliothèque acier ${nomF} · ${r} : le tableau se voit d'un coup (son cadre ne défile pas) et tient dans l'écran avec la bande`,
             !m.defileY && !m.defileX && m.cadreDansEcran && m.bandeVisible, JSON.stringify(m));
@@ -8328,20 +8335,20 @@ const principal = async () => {
       await c.close();
     }
 
-    // ---- RÉSISTANCE DES BARRES (rubrique « barres », 01/12/2026 : api_web/biblio_barres.py, docs/site/BIBLIOTHEQUES.md
-    // § 2.3), aux quatre formats. Le CLIC dans le tableau reste l'action principale — au doigt aux tablettes et au
-    // téléphone, à la souris et au CLAVIER au PC. Les trois familles : « Tige filetée » (la matrice Ø × classe ; la recette
-    // « Vérifier une tige » saisie dans les champs : un cas courant 0,853, la limite 1,000, un dépassement 1,050 ; le filet
-    // non conforme × 0,85 ; M36 atteinte et choisie à la tablette), « Tige DYWIDAG » (la CHARGE DE SERVICE FABRICANT
-    // d'abord, la charge de rupture, le cisaillement « à vérifier », l'accessoire qui gouverne la 26 FA 0105), « Fer à
-    // béton » (l'ELU et la méthode du bureau ; AUCUN cas de cisaillement par défaut — relecture du 02/12/2026 —, puis le
-    // joint de reprise choisi sans surface : toujours aucune valeur ; la surface choisie, rugueuse puis à clés à 60°, sa
-    // part recalculée ICI par l'éq. (6.25), la colonne intitulée du cas ; le lien vers Béton › Ancrages au même Ø). La
-    // recherche (« M20 » ; « 20 FA » cherché parmi les tiges, proposé puis ouvert dans DYWIDAG ; son texte d'exemple
-    // ENTIER dans son champ, court au téléphone). Les dessins, CE QUE L'ŒIL VOIT : chaque texte dans son SVG (getBBox),
-    // lisible À L'ÉCRAN (≥ 12 px), les pointes des efforts posées et visibles, les cotes. La fiche lisible au téléphone
-    // (pleine largeur, les capacités en gros d'abord, « Détail du calcul » replié). « Agrandir la fiche ». Une adresse
-    // rechargée.
+    // ---- RÉSISTANCE DES BARRES (rubrique « barres » : api_web/biblio_barres.py, docs/site/BIBLIOTHEQUES.md § 2.3 —
+    // refonte du 02/12/2026), aux quatre formats. Le CLIC dans le tableau reste l'action principale — au doigt aux
+    // tablettes et au téléphone, à la souris et au CLAVIER au PC. La FICHE, dans l'ordre demandé : la désignation, un ou deux
+    // résultats avec leur libellé complet (en gros), l'hypothèse dessous, UN croquis compact et UNE commande « Agrandir »,
+    // l'outil, « Comparer les valeurs » et « Références et hypothèses » REPLIÉS ; ni bande ni sources au bas de la page.
+    // Après une nouvelle sélection, la fiche est montrée par son HAUT (à côté du tableau : elle défile seule et revient en
+    // haut ; dessous : la page ou le cadre descend jusqu'à elle) ; une saisie dans l'outil ne la fait pas remonter. Les
+    // trois familles : « Tige filetée » (la recette « Vérifier mes efforts » saisie dans les champs — courant 0,853, limite
+    // 1,000, dépassement 1,050 —, un champ incomplet, un CHANGEMENT DE BARRE après la saisie : le verdict suit la nouvelle),
+    // « Tige de coffrage » (la charge admissible du fabricant, aucun cisaillement, l'accessoire qui gouverne la 26 FA 0105,
+    // le lien de la brochure dans le volet), « Fer à béton HA » (section et traction ELU, « Sous réserve d'un ancrage
+    // suffisant », « Vérifier l'ancrage » au même Ø, « Comparer » : ELU et Bureau). La recherche (une recherche sans
+    // résultat EFFACE la fiche). Les dessins, CE QUE L'ŒIL VOIT : chaque texte dans son SVG (getBBox), les pointes des
+    // efforts posées et visibles. Une adresse rechargée.
     const etatBarres = (pg) => pg.evaluate(() => {
       const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
       const net = (s) => (s || '').replace(/\s+/g, ' ').trim();
@@ -8355,17 +8362,21 @@ const principal = async () => {
           textes: ts.map((x) => net(x.textContent)),
           pointes: [...s.querySelectorAll('path[data-effort]')].filter(vis).map((p) => [p.dataset.effort, Math.round(Math.max(R(p).width, R(p).height))]) };
       }) : [];
-      const cartes = f ? [...f.querySelectorAll('.brs-caps > .brs-cap')].filter(vis).map((c) => {
-        const nb = [...c.querySelectorAll('dd > b:not(.brs-txt)')].filter(vis);
-        return { t: net(c.querySelector('.brs-cap-t')?.textContent), v: [...c.querySelectorAll('dd > b')].filter(vis).map((x) => net(x.textContent)),
-          px: nb.length ? Math.round(Math.min(...nb.map((x) => parseFloat(getComputedStyle(x).fontSize)))) : null, texte: net(c.textContent) };
-      }) : [];
-      // la colonne du cisaillement d'un fer (son en-tête, ses cases) et les champs du montage (la surface, l'angle)
-      const thc = document.querySelector('#bib-tableau table.brs-fer thead tr.r1 th:last-child');
-      const cis = { entete: thc ? net([...thc.childNodes].map((x) => x.textContent).join(' ')) : null,
-        cellules: [...document.querySelectorAll('#bib-tableau table.brs-fer tbody td:last-child')].filter(vis).map((x) => net(x.textContent)),
-        surface: document.querySelector('#bib-tableau select[data-param="surface"]')?.value ?? null,
-        alpha: document.querySelector('#bib-tableau input[data-param="alpha"]')?.value ?? null };
+      const vals = f ? [...f.querySelectorAll('.brs-val')].filter(vis).map((v) => ({ lib: net(v.querySelector('dt > span')?.textContent),
+        v: net(v.querySelector('dd > b')?.textContent), px: Math.round(parseFloat(getComputedStyle(v.querySelector('dd > b')).fontSize)) })) : [];
+      // les deux volets : ouverts ou non (ce que l'œil voit : le contenu caché ne se voit pas, le bouton se voit)
+      const replis = f ? Object.fromEntries([...f.querySelectorAll('.fo-repli[data-repli]')].map((s) => [s.dataset.repli,
+        { ouvert: vis(s.querySelector('.fo-repli-c')), bouton: vis(s.querySelector('.fo-repli-b')) }])) : {};
+      const haut = (sel) => { const e = f?.querySelector(sel); return e && vis(e) ? R(e) : null; };
+      const pos = { nom: haut('.brs-nom'), vals: haut('.brs-vals'), cond: haut('.brs-cond'), croquis: haut('.brs-croquis'), outil: haut('.bbl-outil'),
+        comparer: haut('[data-repli="brs-comparer"]'), references: haut('[data-repli="brs-references"]') };
+      const bas = (r) => (r ? r.bottom : -1e9);
+      // l'ordre de la fiche : la désignation, les résultats, l'hypothèse ; le croquis à côté des résultats (fiche large) ou
+      // dessous ; l'outil, puis « Comparer », puis « Références et hypothèses » EN BAS
+      const ordre = !!(pos.nom && pos.vals && pos.cond && pos.croquis && pos.references) && pos.nom.bottom <= pos.vals.top + 1 && pos.vals.bottom <= pos.cond.top + 1
+        && pos.croquis.top >= pos.vals.top - 1 && (!pos.outil || pos.outil.top >= Math.max(pos.cond.bottom, pos.croquis.bottom) - 1)
+        && (!pos.comparer || pos.comparer.top >= Math.max(bas(pos.outil), pos.cond.bottom, pos.croquis.bottom) - 1)
+        && pos.references.top >= Math.max(bas(pos.comparer), bas(pos.outil), pos.croquis.bottom) - 1;
       // le texte d'exemple de la recherche tient-il ENTIER dans son champ ? (mesuré au canevas, dans la police du champ)
       const champ = document.querySelector('#bib-barre input[data-param="recherche"]');
       let exemple = null;
@@ -8375,42 +8386,56 @@ const principal = async () => {
         const large = ctx.measureText(champ.placeholder).width, dispo = champ.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
         exemple = { texte: champ.placeholder, large: Math.round(large), dispo: Math.round(dispo), tient: large <= dispo + 0.5 };
       }
-      // « Détail du calcul » replié : son contenu ne se voit pas (ce que l'œil voit, pas un attribut)
-      const caps = f?.querySelector('.brs-caps'), des = f?.querySelector('.brs-des'), rep = f?.querySelector('[data-repli="brs-detail"] .fo-repli-c');
-      // la case allumée de la matrice (une tige), sinon la ligne allumée de la liste (DYWIDAG, fer)
+      // la case allumée de la matrice (une tige), sinon la ligne allumée de la liste (coffrage, fer)
       const cur = document.querySelector('#bib-tableau td.cur') || document.querySelector('#bib-tableau tr.on'), rc = cur && R(cur);
+      const rcz = t ? R(t) : rcad;
       // la rubrique ouverte, ENTIÈRE dans le menu (au téléphone, le menu défile en largeur)
       const menu = document.querySelector('.bib-menu'), mOn = menu?.querySelector('.bib-m.on');
       const menuOn = !!mOn && vis(mOn) && R(mOn).left >= R(menu).left - 1 && R(mOn).right <= R(menu).right + 1 && R(mOn).right <= innerWidth + 1;
-      return { q: Object.fromEntries(new URLSearchParams(location.search)), titre: net(document.getElementById('bib-titre')?.textContent), menuOn, cis, exemple,
+      // la zone où la fiche se lit : à côté du tableau, la fiche elle-même (elle défile seule) ; dessous, le cadre s'il
+      // défile, sinon l'écran sous l'en-tête collant du téléphone
+      const seule = !!f && getComputedStyle(f).overflowY !== 'visible';
+      const cadreDefile = getComputedStyle(cadre).overflowY !== 'visible' && cadre.scrollHeight > cadre.clientHeight + 1;
+      const mh = document.querySelector('.mhead'), entete = mh && vis(mh) ? R(mh).bottom : 0;
+      const zone = seule ? rcad : (cadreDefile ? rcad : { top: entete, bottom: innerHeight, height: innerHeight - entete });
+      const lien = document.querySelector('#bib-tableau .brs-f a.brs-ancrage');
+      return { q: Object.fromEntries(new URLSearchParams(location.search)), titre: net(document.getElementById('bib-titre')?.textContent), menuOn, exemple,
         famille: document.querySelector('#bib-barre .seg[data-param="famille"] button.on')?.dataset.valeur || null,
-        v: ((document.querySelector('#bib-bande .bib-val') || {}).textContent || '').replace(/\s/g, ''), bande: net(document.getElementById('bib-bande')?.textContent),
-        fiche: net(f?.querySelector('.bbl-fh b')?.textContent), cartes, dessins,
+        fiche: net(f?.querySelector('.brs-nom')?.textContent), ref: net(f?.querySelector('.brs-ref')?.textContent), vals, dessins, replis, ordre,
+        cond: f ? [...f.querySelectorAll('.brs-cond li')].filter(vis).map((x) => net(x.textContent)) : [],
         avert: f ? [...f.querySelectorAll(':scope > .bib-av')].filter(vis).map((a) => net(a.textContent)) : [],
-        capsAvantDessins: !!(caps && des) && R(caps).bottom <= R(des).top + 1,
-        detailReplie: !!rep && !vis(rep) && vis(f.querySelector('[data-repli="brs-detail"] .fo-repli-b')),
+        agrandir: [...document.querySelectorAll('#bib-tableau [data-pourquoi], #bib-bande [data-pourquoi], #bib-barre [data-pourquoi]')].filter(vis).length,
+        bandeVue: vis(document.getElementById('bib-bande')) && !!net(document.getElementById('bib-bande')?.textContent),
+        sourcesVues: !!net(document.getElementById('bib-sources')?.textContent),
+        verdict: net(f?.querySelector('.bbl-vd')?.textContent),
+        ctl: f ? Object.fromEntries([...f.querySelectorAll('tr[data-controle]')].map((x) => [x.dataset.controle, net(x.querySelector('.eta').textContent)])) : {},
+        cmp: f ? [...f.querySelectorAll('.brs-cmp tbody tr')].map((x) => [net(x.querySelector('th')?.firstChild?.textContent), ...[...x.querySelectorAll('td b')].map((b) => net(b.textContent)),
+          net(x.querySelector('th small')?.textContent)]) : [],
+        docs: f ? [...f.querySelectorAll('a.brs-lien-doc')].map((a) => ({ href: a.getAttribute('href'), cible: a.getAttribute('target'), vu: vis(a) })) : [],
+        lien: lien && vis(lien) ? { href: lien.getAttribute('href'), texte: net(lien.textContent) } : null,
+        champs: [...document.querySelectorAll('#bib-tableau [data-param]')].map((x) => x.dataset.param),
+        vide: net(document.querySelector('#bib-tableau .brs-vide b')?.textContent), offres: [...document.querySelectorAll('#bib-tableau .brs-vide button')].filter(vis).map((x) => net(x.textContent)),
+        ficheVide: !!f && f.classList.contains('brs-f-vide') && vis(f) ? net(f.textContent) : null,
         aCote: !!(rf && rt) && rf.left >= rt.right - 1 && rf.top < rt.bottom, dessous: !!(rf && rt) && rf.top >= rt.bottom - 1, ficheLarge: rf ? Math.round(rf.width) : 0,
-        ficheHaut: rf ? Math.round(rf.top) : null,
-        // ce que le tableau dépasse de sa colonne (en px ; 0 ou moins : il y tient — à 390 px, la matrice dépassait de 1,2 px)
+        seule, ficheDefile: f ? Math.round(f.scrollTop) : null, ficheHaut: rf ? Math.round(rf.top) : null, zone: { haut: Math.round(zone.top), h: Math.round(zone.height) },
+        // la fiche montrée par son HAUT : à côté, sa zone est en haut et son haut dans le cadre ; dessous, son haut dans le premier tiers de ce qui défile
+        enHaut: !!rf && (seule ? f.scrollTop === 0 && rf.top >= rcad.top - 1 && rf.top <= rcad.top + 40 : rf.top >= zone.top - 1 && rf.top <= zone.top + zone.height / 3),
+        // ce que le tableau dépasse de sa colonne en LARGEUR (0 ou moins : il y tient)
         tableDepasse: t ? Math.round((t.scrollWidth - t.clientWidth) * 10) / 10 : null,
         lignes: [...document.querySelectorAll('#bib-tableau table.bib-tab tbody tr:not(.brs-grp)')].filter(vis).map((x) => net(x.querySelector('th')?.textContent)),
         on: net(document.querySelector('#bib-tableau table.bib-tab tbody tr.on th')?.textContent),
         cur: cur ? cur.textContent.replace(/\s/g, '') : null,
-        curVu: !!rc && vis(cur) && rc.top >= Math.max(rcad.top, 0) - 1 && rc.bottom <= Math.min(rcad.bottom, innerHeight) + 1,
-        vide: net(document.querySelector('#bib-tableau .brs-vide b')?.textContent), offres: [...document.querySelectorAll('#bib-tableau .brs-vide button')].filter(vis).map((x) => net(x.textContent)),
-        lien: document.querySelector('#bib-tableau .brs-f a[href^="bibliotheque-beton"]')?.getAttribute('href') || null,
+        curVu: !!rc && vis(cur) && rc.top >= Math.max(rcz.top, 0) - 1 && rc.bottom <= Math.min(rcz.bottom, innerHeight) + 1,
         deborde: document.documentElement.scrollWidth > innerWidth };
     });
-    // deux décimales à la française, écrites ICI (aucune valeur de ces recettes n'est à une moitié)
-    const deuxDec = (x) => (Math.round(x * 100 + 1e-7) / 100).toFixed(2).replace('.', ',');
-    // la part d'une barre au cisaillement d'un joint de reprise, EN 1992-1-1 §6.2.5 éq. (6.25), écrite ICI :
-    // A_s · f_yd · (μ · sin α + cos α), A_s = π · Ø² / 4, f_yd = 500 / 1,15 (BE 500 S)
-    const partJoint = (phi, mu, alphaDeg) => Math.PI * phi * phi / 4 * 500 / 1.15 * (mu * Math.sin(alphaDeg * Math.PI / 180) + Math.cos(alphaDeg * Math.PI / 180)) / 1000;
     // [tige, F_v,Ed, F_t,Ed, η attendus (tableau 3.4 : F_v / F_v,Rd, F_t / F_t,Rd, F_v / F_v,Rd + F_t / (1,4 · F_t,Rd)), verdict]
     // — M16 8.8 : F_t,Rd = 0,9 · 800 · 157 / 1,25 = 90,432 kN, F_v,Rd = 0,6 · 800 · 157 / 1,25 = 60,288 kN ; M20 8.8 : 141,12 et 94,08 kN
-    const RECETTE_TIGE = [['M16', '30', '45', { cisaillement: '0,498', traction: '0,498', interaction: '0,853' }, 'Tige conforme'],
-      ['M20', '47,04', '98,784', { cisaillement: '0,500', traction: '0,700', interaction: '1,000' }, 'Tige conforme'],
-      ['M20', '75', '50', { cisaillement: '0,797', traction: '0,354', interaction: '1,050' }, 'Tige non conforme']];
+    const RECETTE_TIGE = [['M16', '30', '45', { cisaillement: '0,498', traction: '0,498', interaction: '0,853' }, 'M16 8.8 conforme'],
+      ['M20', '47,04', '98,784', { cisaillement: '0,500', traction: '0,700', interaction: '1,000' }, 'M20 8.8 conforme'],
+      ['M20', '75', '50', { cisaillement: '0,797', traction: '0,354', interaction: '1,050' }, 'M20 8.8 non conforme']];
+    // M12 8.8 (A_s = 84,3 mm²) sous les mêmes 30 / 45 kN que la M16, écrit ICI : F_v,Rd = 0,6 · 800 · 84,3 / 1,25 = 32,371 kN,
+    // F_t,Rd = 48,557 kN → 0,927 · 0,927 · 0,927 + 45 / (1,4 × 48,557) = 1,589
+    const M12_3045 = { cisaillement: '0,927', traction: '0,927', interaction: '1,589' };
     const PLACE_FICHE = { pc: 'aCote', tablette: 'aCote', portrait: 'dessous', tel: 'dessous' };
     for (const [nomF, w, h, tel] of FORMATS_BIB) {
       const doigt = nomF !== 'pc';                         // tablettes et téléphone : au doigt
@@ -8422,61 +8447,96 @@ const principal = async () => {
       const geste = doigt ? 'un doigt' : 'un clic';
       const place = PLACE_FICHE[nomF] === 'aCote' ? 'À CÔTÉ du tableau' : 'SOUS le tableau';
       const textes = {};
-      // les PHOTOS (pour l'œil) : l'écran, le haut de la fiche montré — à côté du tableau, le cadre remonté (un geste
-      // l'avait descendu pour atteindre une ligne) ; au téléphone, la page entière ; et la fiche entière au téléphone, les
-      // barres fixes du haut et du bas masquées pendant la photo (elles se posaient au milieu de l'image recousue)
-      const photoEcran = async (nom) => {
-        if (PLACE_FICHE[nomF] === 'aCote') await g.evaluate(() => { document.getElementById('bib-tableau').scrollTop = 0; });
-        await g.screenshot({ path: path.join(OUT, nom), fullPage: tel });
-      };
+      // les PHOTOS (pour l'œil) : l'écran ; au téléphone, la page entière ; et la fiche entière au téléphone, les barres
+      // fixes du haut et du bas masquées pendant la photo (elles se posaient au milieu de l'image recousue)
+      const photoEcran = async (nom) => { await g.screenshot({ path: path.join(OUT, nom), fullPage: tel }); };
       const photoFiche = (nom) => g.locator('#bib-tableau .brs-f').screenshot({ path: path.join(OUT, nom), style: 'header.mhead, nav.mnav { visibility: hidden !important; }' });
-      // la fiche lisible à l'écran : à sa place, les capacités (en gros) avant les dessins, « Détail du calcul » replié,
-      // chaque dessin assez large et ses textes de 12 px au moins ; au téléphone, pleine largeur ; le tableau tient dans sa
-      // colonne (il ne défile pas en largeur)
-      const lisible = (e, nDessins) => e[PLACE_FICHE[nomF]] && e.capsAvantDessins && e.detailReplie && e.dessins.length === nDessins && e.tableDepasse <= 0
-        && e.dessins.every((d) => d.w >= 150 && d.police >= 12) && e.cartes.every((k) => k.px === null || k.px >= 20) && !e.deborde && (!tel || e.ficheLarge >= w - 40);
+      // la fiche lisible à l'écran : à sa place, dans l'ordre, les deux volets FERMÉS, UN croquis assez large (ses textes
+      // de 11 px au moins), les résultats en gros (20 px au moins), une seule commande d'agrandissement, ni bande ni
+      // sources ; au téléphone, pleine largeur ; le tableau tient dans sa colonne
+      const lisible = (e, nVolets) => e[PLACE_FICHE[nomF]] && e.ordre && Object.keys(e.replis).length === nVolets && Object.values(e.replis).every((x) => !x.ouvert && x.bouton)
+        && e.dessins.length === 1 && e.dessins.every((d) => d.w >= 150 && d.police >= 11) && e.vals.length >= 1 && e.vals.every((k) => k.px >= 20)
+        && e.agrandir === 1 && !e.bandeVue && !e.sourcesVues && e.tableDepasse <= 0 && !e.deborde && (!tel || e.ficheLarge >= w - 40);
       // ---------------- Tige filetée (la famille à l'ouverture)
       await g.goto(`${BASE}/bibliotheque-acier?rubrique=barres`);
       await attendreBib(g);
       const t0 = await etatBarres(g);
       textes.tige = await textesHorsDessin(g, '#bib-tableau');
       verif(`barres ${nomF} : « Barres » s'ouvre sur « Résistance des barres » · « Tige filetée » (la rubrique ENTIÈRE dans le menu) — M16 × 8.8 allumée (90,43 / 60,29), sa fiche ${place} : `
-        + '« Résistance de calcul à l\'ELU » D\'ABORD (en gros), les trois dessins lisibles (≥ 12 px), « Détail du calcul » replié',
+        + 'la désignation, « Traction ELU » 90,43 et « Cisaillement ELU par plan » 60,29 en gros, l\'hypothèse (A_s au plan cisaillé, sans bras de levier), un croquis, l\'outil, '
+        + 'les deux volets repliés, une seule commande « Agrandir », ni bande ni sources',
         t0.titre === 'Résistance des barres' && t0.menuOn && t0.famille === 'tige' && t0.cur === '90,4360,29' && t0.curVu && t0.fiche === 'Tige filetée M16 · classe 8.8'
-        && t0.cartes[0]?.t === 'Résistance de calcul à l\'ELU' && t0.cartes[0].v.join(' ') === '90,43 60,29' && lisible(t0, 3), JSON.stringify(t0));
-      // (relecture du 02/12/2026) le texte d'exemple de la recherche ENTIER dans son champ — sa forme courte au téléphone
-      const exempleAttendu = tel ? 'M20 · 20 FA · Ø16' : 'M20 · 8.8 · 20 FA · BE 500 · Ø16';
+        && t0.ref === 'Tige entièrement filetée M16 × 2 (pas gros ISO) · classe 8.8 (EN ISO 898-1) · filet roulé'
+        && JSON.stringify(t0.vals.map((k) => [k.lib, k.v])) === JSON.stringify([['Traction ELU', '90,43'], ['Cisaillement ELU par plan', '60,29']])
+        && t0.cond.some((x) => /^Plan de cisaillement dans le filetage : As = 157 mm²/.test(x)) && t0.cond.some((x) => /^Sans bras de levier/.test(x))
+        && lisible(t0, 2), JSON.stringify(t0));
+      const exempleAttendu = tel ? 'M20 · 20 FA · Ø16' : 'M20 · 8.8 · 20 FA · MUKUSOL · Ø16';
       verif(`barres ${nomF} : le texte d'exemple de la recherche, « ${exempleAttendu} », tient ENTIER dans son champ (mesuré dans sa police)`,
         !!t0.exemple && t0.exemple.texte === exempleAttendu && t0.exemple.tient, JSON.stringify(t0.exemple));
-      await g.screenshot({ path: path.join(OUT, `site_bib_barres_tige_${nomF}.png`), fullPage: tel });
+      await photoEcran(`site_bib_barres_tige_${nomF}.png`);
       if (tel) await photoFiche('site_bib_barres_tige_fiche_tel.png');
+      // la fiche descendue (à côté : sa zone ; dessous : la page ou le cadre), puis une autre case : la fiche revient EN HAUT
+      await g.evaluate(() => { const f = document.querySelector('#bib-tableau .brs-f'); if (getComputedStyle(f).overflowY !== 'visible') f.scrollTop = f.scrollHeight; });
       await choisir(g, '#bib-tableau td[data-sel=\'{"tige": "M20", "classe": "10.9"}\']', doigt);
+      await g.waitForTimeout(120);
       const t1 = await etatBarres(g);
-      verif(`barres ${nomF} : ${geste} sur la case M20 × 10.9 choisit la tige ET la classe — la case allumée 176,40 / 98,00, la fiche « Tige filetée M20 · classe 10.9 », la bande F_t,Rd = 176,40 kN, l'adresse garde les deux`,
-        t1.q.tige === 'M20' && t1.q.classe === '10.9' && t1.cur === '176,4098,00' && t1.fiche === 'Tige filetée M20 · classe 10.9' && t1.v === '176,40kN' && !t1.deborde, JSON.stringify(t1));
-      const [vue, coupe, profil] = ['brs_vue', 'brs_coupe', 'brs_profil'].map((id) => t1.dessins.find((d) => d.id === id) || { textes: [], pointes: [] });
-      verif(`barres ${nomF} : les dessins de la tige M20 — la vue de côté porte la traction aux deux bouts et le cisaillement de part et d'autre du plan (4 pointes pleines VISIBLES, ≥ 6 px), `
-        + '« P = 2,5 » et « d = 20 » ; la coupe au plan cisaillé « As = 245 mm² » ; le profil du filet « 60° » ; textes ≥ 12 px',
-        vue.pointes.filter((p) => p[0] === 'plein' && p[1] >= 6).length === 4 && vue.pointes.length === 4 && vue.textes.includes('P = 2,5') && vue.textes.includes('d = 20')
-        && vue.textes.includes('traction') && coupe.textes.includes('As = 245 mm²') && profil.textes.includes('60°') && lisible(t1, 3), JSON.stringify(t1.dessins));
-      // la recette « Vérifier une tige », saisie dans les champs (les valeurs attendues sont écrites ci-dessus)
+      textes.tige20 = await textesHorsDessin(g, '#bib-tableau');
+      const [vue] = t1.dessins;
+      verif(`barres ${nomF} : ${geste} sur la case M20 × 10.9 choisit la tige ET la classe — la case allumée 176,40 / 98,00, la fiche « Tige filetée M20 · classe 10.9 » montrée par son HAUT `
+        + `(${place === 'À CÔTÉ du tableau' ? 'descendue avant, elle revient en haut' : 'la page descend jusqu\'à elle'}), « Traction ELU » 176,40 ; l'adresse garde les deux`,
+        t1.q.tige === 'M20' && t1.q.classe === '10.9' && t1.cur === '176,4098,00' && t1.fiche === 'Tige filetée M20 · classe 10.9' && t1.vals[0]?.v === '176,40' && t1.enHaut && !t1.deborde,
+        JSON.stringify({ q: t1.q, cur: t1.cur, fiche: t1.fiche, vals: t1.vals, enHaut: t1.enHaut, ficheHaut: t1.ficheHaut, zone: t1.zone, defile: t1.ficheDefile }));
+      verif(`barres ${nomF} : le croquis de la tige M20 — la traction aux deux bouts et le cisaillement de part et d'autre du plan (4 pointes pleines VISIBLES, ≥ 6 px), « P = 2,5 » et « d = 20 », `
+        + 'ses textes de 11 px au moins à l\'écran',
+        !!vue && vue.id === 'brs_vue' && vue.pointes.filter((p) => p[0] === 'plein' && p[1] >= 6).length === 4 && vue.pointes.length === 4 && vue.textes.includes('P = 2,5')
+        && vue.textes.includes('d = 20') && vue.textes.includes('traction') && vue.textes.includes('cisaillement') && vue.police >= 11, JSON.stringify(t1.dessins));
+      // la recette « Vérifier mes efforts », saisie dans les champs (les valeurs attendues sont écrites ci-dessus)
       const ecartsT = [];
       for (const [tige, fv, ft, attendu, vd] of RECETTE_TIGE) {
         const ici = await etatBarres(g);
         if (ici.q.tige !== tige || ici.q.classe !== '8.8') await choisir(g, `#bib-tableau td[data-sel='{"tige": "${tige}", "classe": "8.8"}']`, doigt);
         await saisir(g, 'Fv', fv);
         await saisir(g, 'Ft', ft);
-        const e = await etatAcier(g);
+        const e = await etatBarres(g);
         if (JSON.stringify(e.ctl) !== JSON.stringify(attendu) || !e.verdict.startsWith(vd) || e.q.Fv === undefined) ecartsT.push({ tige, fv, ft, ctl: e.ctl, verdict: e.verdict });
       }
-      const t2 = await etatBarres(g);
-      verif(`barres ${nomF} : « Vérifier une tige », saisi dans les champs — M16 8.8, 30/45 → 0,853 conforme (courant) ; M20 8.8, 47,04/98,784 → 1,000 conforme (limite) ; `
-        + '75/50 → 1,050 non conforme (dépassement), dit aussi dans la bande', !ecartsT.length && /non vérifiée \(tige\)/.test(t2.bande) && /η = 1,050/.test(t2.bande), JSON.stringify({ ecartsT, bande: t2.bande }));
+      verif(`barres ${nomF} : « Vérifier mes efforts », saisi dans les champs — M16 8.8, 30/45 → 0,853 conforme (courant) ; M20 8.8, 47,04/98,784 → 1,000 conforme (limite) ; `
+        + '75/50 → 1,050 non conforme (dépassement) — le verdict nomme la tige', !ecartsT.length, JSON.stringify({ ecartsT }));
+      // une saisie ne fait pas remonter la fiche (à côté du tableau : sa zone garde sa position, la clé de la barre est la même)
+      if (PLACE_FICHE[nomF] === 'aCote') {
+        const champFv = '#bib-tableau input[data-param="Fv"]';
+        await g.evaluate(() => { const f = document.querySelector('#bib-tableau .brs-f'); f.scrollTop = f.scrollHeight; });
+        await g.$eval(champFv, (e) => e.scrollIntoView({ block: 'center' }));
+        const avant = (await etatBarres(g)).ficheDefile;
+        await g.fill(champFv, '70');
+        await g.press(champFv, 'Enter');
+        await calmeBib(g);
+        const apres = await etatBarres(g);
+        verif(`barres ${nomF} : une SAISIE dans l'outil ne fait pas remonter la fiche (la même barre : sa zone garde sa position, ${avant} px)`,
+          avant > 0 && apres.ficheDefile > 0 && Math.abs(apres.ficheDefile - avant) <= 40 && apres.ctl.cisaillement === '0,744', JSON.stringify({ avant, apres: apres.ficheDefile, ctl: apres.ctl }));
+      }
       await g.screenshot({ path: path.join(OUT, `site_bib_barres_tige_verifier_${nomF}.png`), fullPage: tel });
-      await choisir(g, '#bib-barre .seg[data-param="filetage"] button[data-valeur="non_conforme"]', doigt);
+      // un champ INCOMPLET : F_t,Ed seul — la traction se contrôle, le reste attend (un champ vide n'est pas 0)
+      await saisir(g, 'Fv', '');
+      await saisir(g, 'Ft', '45');
+      const t2 = await etatBarres(g);
+      verif(`barres ${nomF} : un champ INCOMPLET (F_t,Ed seul, M20 8.8) — la traction se contrôle (45 / 141,12 = 0,319), le cisaillement et l'interaction attendent, le verdict aussi`,
+        t2.ctl.traction === '0,319' && t2.ctl.cisaillement === '—' && t2.ctl.interaction === '—' && /^En attente/.test(t2.verdict), JSON.stringify({ ctl: t2.ctl, verdict: t2.verdict }));
+      // CHANGER DE BARRE après la saisie : 30 / 45 sur la M16 (conforme), puis la M12 — le verdict est celui de la M12
+      await choisir(g, '#bib-tableau td[data-sel=\'{"tige": "M16", "classe": "8.8"}\']', doigt);
+      await saisir(g, 'Fv', '30');
+      const t3a = await etatBarres(g);
+      await choisir(g, '#bib-tableau td[data-sel=\'{"tige": "M12", "classe": "8.8"}\']', doigt);
       const t3 = await etatBarres(g);
-      verif(`barres ${nomF} : filet « taillé · non conforme » — la case M20 × 8.8 vaut 0,85 × (141,12 / 94,08) = 119,95 / 79,97 (§3.6.1(3)), l'adresse le garde`,
-        t3.q.filetage === 'non_conforme' && t3.cur === '119,9579,97' && t3.v === '119,95kN', JSON.stringify({ q: t3.q, cur: t3.cur, v: t3.v }));
+      verif(`barres ${nomF} : CHANGER DE BARRE après la saisie — 30 / 45 kN : « M16 8.8 conforme » (0,853), puis ${geste} sur M12 × 8.8 : « M12 8.8 non conforme » (1,589, écrit ici), `
+        + 'les efforts gardés, aucun ancien verdict',
+        t3a.verdict.startsWith('M16 8.8 conforme') && t3.fiche === 'Tige filetée M12 · classe 8.8' && t3.verdict.startsWith('M12 8.8 non conforme')
+        && JSON.stringify(t3.ctl) === JSON.stringify(M12_3045) && !/M16/.test(t3.verdict) && t3.q.Fv === '30' && t3.q.Ft === '45', JSON.stringify({ a: t3a.verdict, b: t3.verdict, ctl: t3.ctl, q: t3.q }));
+      await choisir(g, '#bib-barre .seg[data-param="filetage"] button[data-valeur="non_conforme"]', doigt);
+      await choisir(g, '#bib-tableau td[data-sel=\'{"tige": "M20", "classe": "8.8"}\']', doigt);
+      const t4 = await etatBarres(g);
+      verif(`barres ${nomF} : filet « taillé · non conforme » — la case M20 × 8.8 vaut 0,85 × (141,12 / 94,08) = 119,95 / 79,97 (§3.6.1(3)), la fiche le dit sous ses résultats`,
+        t4.q.filetage === 'non_conforme' && t4.cur === '119,9579,97' && t4.vals[0]?.v === '119,95' && t4.cond.some((x) => /× 0,85/.test(x)), JSON.stringify({ q: t4.q, cur: t4.cur, vals: t4.vals }));
       await choisir(g, '#bib-barre .seg[data-param="filetage"] button[data-valeur="roule"]', doigt);
       if (!doigt) {
         await g.focus('#bib-tableau td.cur');
@@ -8486,141 +8546,127 @@ const principal = async () => {
         const k1 = await etatBarres(g);
         const focus = await g.evaluate(() => document.activeElement?.classList.contains('cur'));
         verif('barres pc : au CLAVIER (la matrice est un arrêt de tabulation) ↓ puis Entrée passe à M22 dans la même classe (8.8), la case allumée garde le focus',
-          k1.q.tige === 'M22' && k1.q.classe === '8.8' && focus, JSON.stringify({ q: k1.q, focus }));
+          k1.q.tige === 'M22' && k1.q.classe === '8.8' && focus && k1.fiche === 'Tige filetée M22 · classe 8.8', JSON.stringify({ q: k1.q, focus }));
       } else {
-        // la dernière ligne, M36, atteinte et choisie au doigt (à la tablette, la matrice défile avec sa fiche ; quand la
-        // fiche est SOUS le tableau — portrait, téléphone —, la page descend jusqu'à elle)
+        // la dernière ligne, M36, atteinte et choisie au doigt ; sa fiche montrée par son haut
         await choisir(g, '#bib-tableau td[data-sel=\'{"tige": "M36", "classe": "8.8"}\']', doigt);
+        await g.waitForTimeout(120);
         const k2 = await etatBarres(g);
-        const empile = PLACE_FICHE[nomF] === 'dessous';
-        verif(`barres ${nomF} : la dernière tige, M36 × 8.8, atteinte et choisie ${geste} — ${empile ? 'la page descend à sa fiche (son haut dans la moitié haute de l\'écran)' : 'la case reste visible, allumée'}, la bande dit 470,59 kN`,
-          k2.q.tige === 'M36' && k2.cur === '470,59313,73' && k2.v === '470,59kN' && k2.fiche === 'Tige filetée M36 · classe 8.8'
-          && (empile ? k2.ficheHaut >= -1 && k2.ficheHaut <= h / 2 : k2.curVu), JSON.stringify({ q: k2.q, cur: k2.cur, vu: k2.curVu, ficheHaut: k2.ficheHaut, v: k2.v }));
+        verif(`barres ${nomF} : la dernière tige, M36 × 8.8, atteinte et choisie ${geste} — la case allumée, la fiche « Tige filetée M36 · classe 8.8 » montrée par son HAUT, « Traction ELU » 470,59`,
+          k2.q.tige === 'M36' && k2.cur === '470,59313,73' && k2.fiche === 'Tige filetée M36 · classe 8.8' && k2.vals[0]?.v === '470,59' && k2.enHaut,
+          JSON.stringify({ q: k2.q, cur: k2.cur, ficheHaut: k2.ficheHaut, zone: k2.zone, enHaut: k2.enHaut }));
       }
       // ---------------- la recherche
       await chercher(g, 'M20');
       const s1 = await etatBarres(g);
       verif(`barres ${nomF} : « M20 » cherché — la seule ligne M20, les sept classes ; la sélection suit (M20)`,
-        s1.lignes.length === 1 && /^M20/.test(s1.lignes[0]) && s1.q.tige === 'M20' && s1.q.recherche === 'M20', JSON.stringify({ lignes: s1.lignes, q: s1.q }));
+        s1.lignes.length === 1 && /^M20/.test(s1.lignes[0]) && s1.q.tige === 'M20' && s1.q.recherche === 'M20' && s1.fiche === 'Tige filetée M20 · classe 8.8', JSON.stringify({ lignes: s1.lignes, q: s1.q }));
       await chercher(g, '20 FA');
       const s2 = await etatBarres(g);
-      verif(`barres ${nomF} : « 20 FA » cherché parmi les tiges — rien, la famille où il trouve (« Tige DYWIDAG · 1 ») et « Effacer la recherche »`,
-        s2.vide === 'Aucune tige ne répond à « 20 FA »' && s2.offres.includes('Tige DYWIDAG · 1') && s2.offres.includes('Effacer la recherche'), JSON.stringify({ vide: s2.vide, offres: s2.offres }));
-      // ---------------- Tige DYWIDAG : la proposition de la recherche l'ouvre
+      verif(`barres ${nomF} : « 20 FA » cherché parmi les tiges — rien : la FICHE EST EFFACÉE (« Aucune barre choisie », aucune valeur, aucun croquis), la famille où il trouve `
+        + '(« Tige de coffrage · 1 ») et « Effacer la recherche »',
+        s2.vide === 'Aucune tige ne répond à « 20 FA »' && s2.offres.includes('Tige de coffrage · 1') && s2.offres.includes('Effacer la recherche')
+        && /^Aucune barre choisie/.test(s2.ficheVide || '') && !s2.vals.length && !s2.dessins.length && s2.agrandir === 0 && !s2.bandeVue,
+        JSON.stringify({ vide: s2.vide, offres: s2.offres, ficheVide: s2.ficheVide, vals: s2.vals }));
+      await photoEcran(`site_bib_barres_vide_${nomF}.png`);
+      // ---------------- Tige de coffrage : la proposition de la recherche l'ouvre
       await choisir(g, '#bib-tableau .brs-vide button[data-sel*="dywidag"]', doigt);
       const d1 = await etatBarres(g);
-      verif(`barres ${nomF} : ${geste} sur « Tige DYWIDAG · 1 » ouvre la famille, la seule 20 FA 0105 choisie — la CHARGE DE SERVICE FABRICANT d'abord (160 kN), la charge de rupture (345 kN), `
-        + 'le cisaillement « À vérifier selon le montage » ; aucune résistance de calcul à l\'ELU ; la bande dit 160 kN',
-        d1.famille === 'dywidag' && d1.q.article === '20 FA 0105' && d1.lignes.length === 1 && /^20 FA 0105/.test(d1.lignes[0]) && /20 FA 0105$/.test(d1.fiche)
-        && d1.cartes.map((k) => k.t).join(' | ') === 'Charge de service fabricant | Charge de rupture | Cisaillement' && d1.cartes[0].v[0] === '160' && d1.cartes[1].v[0] === '345'
-        && d1.cartes[2].v.join(' ') === 'À vérifier selon le montage' && !d1.cartes.some((k) => /ELU/.test(k.t)) && d1.v === '160kN', JSON.stringify(d1.cartes));
+      verif(`barres ${nomF} : ${geste} sur « Tige de coffrage · 1 » ouvre la famille, la seule 20 FA 0105 choisie — UN résultat, « Charge admissible fabricant » 160 kN, `
+        + 'à comparer à un effort de SERVICE, aucun effort tranchant sur la tige ; ni outil ni « Comparer » (un seul volet)',
+        d1.famille === 'dywidag' && d1.q.article === '20 FA 0105' && d1.lignes.length === 1 && /^20 FA 0105/.test(d1.lignes[0]) && d1.fiche === 'DYWIDAG Threadbar 20 FA 0105'
+        && JSON.stringify(d1.vals.map((k) => [k.lib, k.v])) === JSON.stringify([['Charge admissible fabricant', '160']])
+        && d1.cond.some((x) => /à comparer à un effort de service/.test(x)) && d1.cond.some((x) => /^Aucun effort tranchant sur la tige/.test(x)) && lisible(d1, 1),
+        JSON.stringify({ fiche: d1.fiche, vals: d1.vals, cond: d1.cond, replis: d1.replis }));
       await chercher(g, '');
       await choisir(g, '#bib-tableau tr[data-sel=\'{"article": "26 FA 0105"}\']', doigt);
+      await g.waitForTimeout(120);
       const d2 = await etatBarres(g);
-      textes.dywidag = await textesHorsDessin(g, '#bib-tableau');
-      const vd = d2.dessins.find((d) => d.id === 'brs_vue') || { textes: [], pointes: [] };
-      verif(`barres ${nomF} : la recherche effacée, les huit références ; ${geste} sur 26 FA 0105 — 283 kN de service, et l'avertissement : le montage est limité par ses accessoires (250 kN) ; `
-        + 'la vue : la traction pleine, le cisaillement en tirets « à vérifier » (2 + 2 pointes visibles), « pas : non publié », Ø nominal et Ø sur filets ; fiche lisible',
-        d2.lignes.length === 8 && d2.q.article === '26 FA 0105' && d2.cartes[0]?.v[0] === '283' && d2.avert.some((a) => /limité par ses accessoires : 250 kN/.test(a))
-        && vd.pointes.filter((p) => p[0] === 'plein' && p[1] >= 6).length === 2 && vd.pointes.filter((p) => p[0] === 'tirets' && p[1] >= 6).length === 2
-        && vd.textes.includes('pas : non publié') && vd.textes.some((x) => /^Ø nominal 26,5/.test(x)) && vd.textes.some((x) => /^Ø sur filets 31/.test(x)) && lisible(d2, 2),
-        JSON.stringify({ lignes: d2.lignes.length, cartes: d2.cartes, avert: d2.avert, vd, dessins: d2.dessins.map((d) => [d.id, d.w, d.police]) }));
-      await photoEcran(`site_bib_barres_dywidag_${nomF}.png`);
-      if (tel) await photoFiche('site_bib_barres_dywidag_fiche_tel.png');
+      textes.coffrage = await textesHorsDessin(g, '#bib-tableau');
+      const [vd] = d2.dessins;
+      verif(`barres ${nomF} : la recherche effacée, les huit références ; ${geste} sur 26 FA 0105 — 283 kN admissibles, l'avertissement : le montage est limité par ses accessoires (250 kN) ; `
+        + 'le croquis : la traction SEULE (2 pointes pleines, aucune en tirets), Ø nominal et Ø sur filets, AUCUNE cote de pas ; la fiche montrée par son haut',
+        d2.lignes.length === 8 && d2.q.article === '26 FA 0105' && d2.vals[0]?.v === '283' && d2.avert.some((a) => /limité par ses accessoires, moins forts que la tige \(283 kN\) : Écrous et manchons « 26 E… » : 250 kN/.test(a))
+        && !!vd && vd.pointes.length === 2 && vd.pointes.every((p) => p[0] === 'plein' && p[1] >= 6) && !vd.textes.some((x) => /pas/.test(x))
+        && vd.textes.some((x) => /^Ø nominal 26,5/.test(x)) && vd.textes.some((x) => /^Ø sur filets 31/.test(x)) && d2.enHaut && lisible(d2, 1),
+        JSON.stringify({ lignes: d2.lignes.length, vals: d2.vals, avert: d2.avert, vd, enHaut: d2.enHaut }));
+      await photoEcran(`site_bib_barres_coffrage_${nomF}.png`);
+      if (tel) await photoFiche('site_bib_barres_coffrage_fiche_tel.png');
+      // « Références et hypothèses » ouvert : « Max Load » sous son libellé d'origine, les liens de la brochure et du produit
+      await choisir(g, '#bib-tableau [data-repli="brs-references"] .fo-repli-b', doigt);
+      const d3 = await etatBarres(g);
+      const texteVolet = await g.evaluate(() => (document.querySelector('#bib-tableau [data-repli="brs-references"] .fo-repli-c')?.textContent || '').replace(/\s+/g, ' '));
+      verif(`barres ${nomF} : « Références et hypothèses » s'ouvre d'${geste} — « Max Load » 606 kN (libellé d'origine, pas un seuil), A · f_tk, les liens CLIQUABLES de la brochure et `
+        + 'du produit (nouvel onglet), visibles',
+        d3.replis['brs-references']?.ouvert && /« Max Load » — charge maximale publiée, pas un seuil/.test(texteVolet) && /606/.test(texteVolet)
+        && d3.docs.length === 2 && d3.docs.every((x) => x.vu && x.cible === '_blank') && d3.docs[0].href === 'https://concrete.dywidag.com/en/files/dywidag-formties-brochure',
+        JSON.stringify({ replis: d3.replis, docs: d3.docs }));
+      await choisir(g, '#bib-tableau [data-repli="brs-references"] .fo-repli-b', doigt);         // (refermé : il resterait ouvert d'une fiche à l'autre)
       if (!doigt) {
         await g.focus('#bib-tableau tr.on');
         await g.keyboard.press('ArrowDown');
         await g.keyboard.press('Enter');
         await calmeBib(g);
         const k3 = await etatBarres(g);
-        verif('barres pc : au CLAVIER dans la liste DYWIDAG, ↓ puis Entrée passe de 26 FA 0105 à la ligne suivante, 12 FS 0000 (MUKUSOL)', k3.q.article === '12 FS 0000' && /12 FS 0000$/.test(k3.fiche), JSON.stringify({ q: k3.q, fiche: k3.fiche }));
+        verif('barres pc : au CLAVIER dans la liste du coffrage, ↓ puis Entrée passe de 26 FA 0105 à la ligne suivante, 12 FS 0000 (MUKUSOL)', k3.q.article === '12 FS 0000' && /12 FS 0000$/.test(k3.fiche),
+          JSON.stringify({ q: k3.q, fiche: k3.fiche }));
       }
-      // ---------------- Fer à béton
+      // ---------------- Fer à béton HA
       await choisir(g, '#bib-barre .seg[data-param="famille"] button[data-valeur="fer"]', doigt);
       const f0 = await etatBarres(g);
-      // (relecture du 02/12/2026) AUCUN cas de cisaillement par défaut : une capacité seulement pour un cas DÉFINI
-      verif(`barres ${nomF} : « Fer à béton » — la fiche BE 500 S · Ø 16 : « Résistance de calcul à l'ELU » N_Rd = 87,42 kN et le cisaillement « À définir selon le montage » `
-        + '(les deux méthodes dites) ; la colonne « Cisaillement kN · à définir », aucune valeur ; « ELS / méthode Bureau » N_ser = 67,02 kN, l\'hypothèse d\'ancrage l_bd = 580 mm ; '
-        + 'aucune charge de service fabricant ; fiche lisible',
-        f0.famille === 'fer' && f0.fiche === 'Fer à béton BE 500 S · Ø 16' && f0.cartes.map((k) => k.t).join(' | ') === 'Résistance de calcul à l\'ELU | ELS / méthode Bureau | Hypothèse d\'ancrage'
-        && f0.cartes[0].v.join(' ') === '87,42 À définir selon le montage' && /deux montages : joint de reprise — EN 1992-1-1 §6\.2\.5, éq\. \(6\.25\).*goujon — À confirmer/.test(f0.cartes[0].texte)
-        && f0.cis.entete === 'Cisaillement kN · à définir' && f0.cis.cellules.length === 12 && f0.cis.cellules.every((x) => x === 'à définir')
-        && f0.cartes[1].v[0] === '67,02' && f0.cartes[2].v[0] === '580' && lisible(f0, 2), JSON.stringify({ cartes: f0.cartes, cis: f0.cis }));
-      await choisir(g, '#bib-tableau tr[data-sel=\'{"phi": 20}\']', doigt);
-      await choisir(g, '#bib-tableau .seg[data-param="cas"] button[data-valeur="joint"]', doigt);
-      const f1 = await etatBarres(g);
-      verif(`barres ${nomF} : Ø 20, « joint de reprise » choisi SANS surface — aucune n'est supposée : aucune valeur (« À définir selon le montage »), la colonne « joint, surface à choisir », `
-        + '« choisir la surface » en tête du menu, α = 90° proposé',
-        f1.q.phi === '20' && f1.q.cas === 'joint' && !f1.q.surface && f1.cartes[0]?.v.join(' ') === '136,59 À définir selon le montage'
-        && f1.cis.entete === 'Cisaillement kN · joint, surface à choisir' && f1.cis.cellules.every((x) => x === 'à définir') && f1.cis.surface === ''
-        && f1.cis.alpha === '90' && f1.v === '136,59kN', JSON.stringify({ q: f1.q, cartes: f1.cartes, cis: f1.cis }));
-      await g.selectOption('#bib-tableau select[data-param="surface"]', 'rugueuse');
-      await calmeBib(g);
-      const f1b = await etatBarres(g);
-      const vj90 = deuxDec(partJoint(20, 0.7, 90));
-      verif(`barres ${nomF} : la surface choisie (rugueuse, α = 90°) — la part de la barre V_Rd,s = ${vj90} kN (éq. (6.25), recalculée ici) sous l'ELU, la colonne « joint, surface rugueuse, α 90° » et ses douze valeurs`,
-        f1b.q.surface === 'rugueuse' && f1b.cartes[0]?.v.join(' ') === `136,59 ${vj90}` && f1b.cis.entete === 'Cisaillement kN · joint, surface rugueuse, α 90°'
-        && f1b.cis.cellules.length === 12 && f1b.cis.cellules.every((x) => /^\d+,\d\d$/.test(x)) && f1b.v === '136,59kN', JSON.stringify({ q: f1b.q, cartes: f1b.cartes, cis: f1b.cis }));
-      await g.selectOption('#bib-tableau select[data-param="surface"]', 'indentee');
-      await calmeBib(g);
-      await saisir(g, 'alpha', '60');
-      const f2 = await etatBarres(g);
       textes.fer = await textesHorsDessin(g, '#bib-tableau');
-      const vj60 = deuxDec(partJoint(20, 0.9, 60));
-      const vf = f2.dessins.find((d) => d.id === 'brs_vue') || { textes: [], pointes: [] };
-      verif(`barres ${nomF} : joint « à clés » (μ = 0,9), α = 60° — V_Rd,s = ${vj60} kN, recalculée ici, la colonne « joint, surface à clés, α 60° » ; le dessin montre le joint incliné (« joint », « α = 60° ») et ses efforts (4 pointes pleines visibles) ; fiche lisible`,
-        f2.q.surface === 'indentee' && f2.q.alpha === '60' && f2.cartes[0]?.v[1] === vj60 && f2.cis.entete === 'Cisaillement kN · joint, surface à clés, α 60°'
-        && vf.textes.includes('joint') && vf.textes.includes('α = 60°')
-        && vf.pointes.filter((p) => p[0] === 'plein' && p[1] >= 6).length === 4 && lisible(f2, 2), JSON.stringify({ q: f2.q, cartes: f2.cartes, vf }));
-      await g.screenshot({ path: path.join(OUT, `site_bib_barres_fer_outil_${nomF}.png`), fullPage: tel });   // (là où l'outil a été réglé)
+      const [vf] = f0.dessins;
+      verif(`barres ${nomF} : « Fer à béton HA » — la fiche « Fer à béton HA BE 500 S · Ø 16 » : « Section nominale » 201,06 mm² et « Traction ELU » 87,42 kN en gros ; `
+        + '« Sous réserve d\'un ancrage suffisant » et « Vérifier l\'ancrage · Ø 16 » dessous ; ni champ d\'ancrage ni joint de reprise ; le croquis : la traction seule, « Ø 16 nominal »',
+        f0.famille === 'fer' && f0.fiche === 'Fer à béton HA BE 500 S · Ø 16'
+        && JSON.stringify(f0.vals.map((k) => [k.lib, k.v])) === JSON.stringify([['Section nominale', '201,06'], ['Traction ELU', '87,42']])
+        && /^Sous réserve d'un ancrage suffisant/.test(f0.cond[0] || '') && f0.lien?.texte === 'Vérifier l\'ancrage · Ø 16'
+        && !f0.champs.some((p) => ['cas', 'surface', 'alpha', 'beton', 'adherence'].includes(p)) && !!vf && vf.pointes.length === 2 && vf.textes.includes('Ø 16 nominal')
+        && lisible(f0, 2), JSON.stringify({ fiche: f0.fiche, vals: f0.vals, cond: f0.cond, lien: f0.lien, champs: f0.champs, vf }));
+      // « Comparer les valeurs » : replié au chargement, ouvert d'un geste — l'ELU et l'admissible Bureau, l'effort de chacune
+      await choisir(g, '#bib-tableau [data-repli="brs-comparer"] .fo-repli-b', doigt);
+      const f1 = await etatBarres(g);
+      verif(`barres ${nomF} : « Comparer les valeurs » s'ouvre d'${geste} — « Résistance ELU » 87,42 kN (à comparer à un effort de calcul ELU) et « Admissible Bureau » 67,02 kN `
+        + '(A_s · 500 / 1,5, à comparer à un effort de SERVICE)',
+        f1.replis['brs-comparer']?.ouvert && JSON.stringify(f1.cmp) === JSON.stringify([['Résistance ELU', '87,42', 'à comparer à un effort de calcul ELU de traction'],
+          ['Admissible Bureau', '67,02', 'à comparer à un effort de service (non pondéré) de traction']]), JSON.stringify({ replis: f1.replis, cmp: f1.cmp }));
+      await g.screenshot({ path: path.join(OUT, `site_bib_barres_fer_comparer_${nomF}.png`), fullPage: tel });
+      await choisir(g, '#bib-tableau [data-repli="brs-comparer"] .fo-repli-b', doigt);
       await photoEcran(`site_bib_barres_fer_${nomF}.png`);
       if (tel) await photoFiche('site_bib_barres_fer_fiche_tel.png');
-      if (!doigt) {
-        await g.focus('#bib-tableau tr.on');
-        await g.keyboard.press('ArrowDown');
-        await g.keyboard.press('Enter');
-        await calmeBib(g);
-        const k4 = await etatBarres(g);
-        verif('barres pc : au CLAVIER dans la liste des fers, ↓ puis Entrée passe de Ø 20 à Ø 25, le montage gardé (joint à clés, 60°)',
-          k4.q.phi === '25' && k4.q.cas === 'joint' && k4.fiche === 'Fer à béton BE 500 S · Ø 25' && k4.cartes[0]?.v[1] === deuxDec(partJoint(25, 0.9, 60)), JSON.stringify({ q: k4.q, cartes: k4.cartes }));
-        await choisir(g, '#bib-tableau tr[data-sel=\'{"phi": 20}\']', doigt);
-      }
-      // « Agrandir la fiche » : les dessins en grand, chaque texte dans son SVG
-      await choisir(g, '#bib-tableau [data-pourquoi]', doigt);
+      // « Agrandir » (la seule commande d'agrandissement, sur le croquis) : les dessins en grand, chaque texte dans son SVG
+      await choisir(g, '#bib-tableau .brs-croquis [data-pourquoi]', doigt);
       await g.waitForTimeout(150);
       const ag = await g.evaluate(() => { const p = document.getElementById('bib-pourquoi');
         return { ouvert: !p.hidden && p.checkVisibility(), dessins: [...p.querySelectorAll('svg.bbl-svg')].filter((s) => s.checkVisibility()).length,
-          detail: !!p.querySelector('.brs-termes'), titre: (p.querySelector('.bib-pq-h b')?.textContent || '').trim() }; });
+          titre: (p.querySelector('.bib-pq-h b')?.textContent || '').trim() }; });
       textes.agrandir = await textesHorsDessin(g, '#bib-pourquoi');
-      verif(`barres ${nomF} : « Agrandir la fiche » ouvre le volet — le titre, les deux dessins en grand, le détail entier`,
-        ag.ouvert && ag.dessins === 2 && ag.detail && ag.titre.startsWith('Fer à béton BE 500 S · Ø 20'), JSON.stringify(ag));
+      verif(`barres ${nomF} : « Agrandir » (sur le croquis) ouvre les dessins en grand — « Croquis — Fer à béton HA BE 500 S · Ø 16 », la vue et la coupe`,
+        ag.ouvert && ag.dessins === 2 && ag.titre === 'Croquis — Fer à béton HA BE 500 S · Ø 16', JSON.stringify(ag));
       await g.screenshot({ path: path.join(OUT, `site_bib_barres_agrandir_${nomF}.png`) });
       if (doigt) await g.tap('#bib-pourquoi [data-fermer-pourquoi]'); else await g.keyboard.press('Escape');
       await g.waitForTimeout(100);
-      verif(`barres ${nomF} : chaque TEXTE des dessins tient dans son SVG, à 2 px au moins du bord (getBBox contre la viewBox) — M16 à l'ouverture, 26 FA 0105, le joint à 60°, « Agrandir la fiche »`,
-        Object.values(textes).every((x) => x.n >= 6 && !x.hors.length), JSON.stringify(textes));
-      // ---------------- l'ancrage : le lien vers Béton › Ancrages, au même Ø
-      const f3 = await etatBarres(g);
-      const lbd = f3.cartes[2]?.v[0];
-      const lien = new URLSearchParams((f3.lien || '').split('?')[1] || '');
-      await choisir(g, '#bib-tableau .brs-f a[href^="bibliotheque-beton"]', doigt);
+      verif(`barres ${nomF} : chaque TEXTE des dessins tient dans son SVG, à 2 px au moins du bord (getBBox contre la viewBox) — M16 à l'ouverture, M20, 26 FA 0105, Ø 16, « Agrandir »`,
+        Object.values(textes).every((x) => x.n >= 2 && !x.hors.length), JSON.stringify(textes));
+      // ---------------- « Vérifier l'ancrage » : l'outil des ancrages, au même Ø
+      const lienA = new URLSearchParams(((f0.lien && f0.lien.href) || '').split('?')[1] || '');
+      await choisir(g, '#bib-tableau .brs-f a.brs-ancrage', doigt);
       await attendreBib(g);
-      const an = await g.evaluate(() => ({ page: location.pathname, q: Object.fromEntries(new URLSearchParams(location.search)),
-        v: ((document.querySelector('#bib-bande .bib-val') || {}).textContent || '').replace(/\s/g, ''), bande: (document.getElementById('bib-bande')?.textContent || '').replace(/\s+/g, ' ').trim() }));
-      verif(`barres ${nomF} : « Ouvrir Béton › Ancrages » porte le même Ø (20), la classe (C30/37) et la nuance (500) ; la page des ancrages s'ouvre sur eux et dit la même l_bd que la fiche (${lbd} mm)`,
-        lien.get('rubrique') === 'ancrages' && lien.get('phi') === '20' && lien.get('classe') === 'C30/37' && lien.get('fyk') === '500' && /bibliotheque-beton/.test(an.page)
-        && an.q.rubrique === 'ancrages' && an.q.phi === '20' && an.q.classe === 'C30/37' && !!lbd && an.v.startsWith(lbd.replace(/\s/g, '')), JSON.stringify({ lien: f3.lien, lbd, an }));
-      // ---------------- une adresse du fer (joint à clés incliné), rechargée
-      const adresseFer = 'bibliotheque-acier?rubrique=barres&famille=fer&phi=20&cas=joint&surface=indentee&alpha=60';
-      await g.goto(`${BASE}/${adresseFer}`);
+      const an = await g.evaluate(() => ({ page: location.pathname, q: Object.fromEntries(new URLSearchParams(location.search)), titre: (document.getElementById('bib-titre')?.textContent || '').trim(),
+        v: ((document.querySelector('#bib-bande .bib-val') || {}).textContent || '').replace(/\s/g, '') }));
+      verif(`barres ${nomF} : « Vérifier l'ancrage · Ø 16 » ouvre l'outil des ancrages de la Bibliothèque Béton armé, Ø 16 et f_yk = 500 présélectionnés, une longueur affichée`,
+        lienA.get('rubrique') === 'ancrages' && lienA.get('phi') === '16' && lienA.get('fyk') === '500' && /bibliotheque-beton/.test(an.page)
+        && an.q.rubrique === 'ancrages' && an.q.phi === '16' && an.q.fyk === '500' && /\d/.test(an.v), JSON.stringify({ lien: f0.lien, an }));
+      // ---------------- une adresse du fer, rechargée
+      await g.goto(`${BASE}/bibliotheque-acier?rubrique=barres&famille=fer&phi=20`);
       await attendreBib(g);
       const r1 = await etatBarres(g);
       await g.reload();
       await attendreBib(g);
       const r2 = await etatBarres(g);
-      verif(`barres ${nomF} : une adresse (fer Ø 20, joint à clés, α = 60°) ouvre cette fiche (V_Rd,s = ${vj60} kN) ; rechargée, la même`,
-        r1.fiche === 'Fer à béton BE 500 S · Ø 20' && r1.cartes[0]?.v[1] === vj60 && /^20/.test(r1.on) && r2.fiche === r1.fiche && r2.on === r1.on
-        && JSON.stringify(r2.cartes) === JSON.stringify(r1.cartes) && r2.q.alpha === '60' && r2.q.surface === 'indentee', JSON.stringify({ r1: [r1.fiche, r1.cartes], r2: [r2.fiche, r2.cartes, r2.q] }));
+      verif(`barres ${nomF} : une adresse (fer Ø 20) ouvre cette fiche (« Traction ELU » 136,59 kN) ; rechargée, la même`,
+        r1.fiche === 'Fer à béton HA BE 500 S · Ø 20' && r1.vals[1]?.v === '136,59' && /^20/.test(r1.on) && r2.fiche === r1.fiche && r2.on === r1.on
+        && JSON.stringify(r2.vals) === JSON.stringify(r1.vals), JSON.stringify({ r1: [r1.fiche, r1.vals], r2: [r2.fiche, r2.vals, r2.q] }));
       verif(`barres ${nomF} : aucune erreur JavaScript`, g.erreurs.length === 0, g.erreurs.join(' | ').slice(0, 300));
       await c.close();
     }

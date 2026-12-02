@@ -530,6 +530,57 @@ rubrique). Le contre-calcul, valeur par valeur, et ce qui reste à confirmer : `
   et A_s ont été recoupés, M8 à M36 — à ajouter avec la même double vérification si le bureau en a l'usage) ; l'inox
   (EN 1993-1-4 et son annexe non vérifiées).
 
+**Révision du 02/12/2026 — refonte de « Résistance des barres »** (demande du propriétaire : identifier la barre, lire sa
+capacité en kN, savoir à quel effort la comparer). Elle REMPLACE, là où elles diffèrent, les puces ci-dessus. Le
+contre-calcul, la règle du bureau et le facteur 1,5 : `docs/validation/barres_refonte_2026-12-02.md`.
+
+- **Les familles** : « Tige filetée · Tige de coffrage · Fer à béton HA » (sous-titre du menu « Tiges, coffrage, fers ») ;
+  la clé `dywidag` de l'adresse reste (une adresse ancienne s'ouvre). Le coffrage distingue ses gammes par la référence
+  (DYWIDAG Threadbar FA, MUKUSOL). La barre ne garde que la famille, la recherche et le choix qui change le calcul
+  (filetage, nuance) ; les paramètres de l'ancien outil du fer (montage, surface, angle, béton, adhérence) ne se lisent
+  plus — une adresse qui les porte s'ouvre sans erreur.
+- **La fiche, dans l'ordre** : la désignation et la référence commerciale ; un ou deux RÉSULTATS, leur libellé complet
+  près du chiffre (« Traction ELU », « Cisaillement ELU par plan », « Charge admissible fabricant », « Section
+  nominale ») ; juste dessous, l'HYPOTHÈSE qui conditionne leur emploi (l'effort auquel les comparer, la section au plan
+  cisaillé et « sans bras de levier », « Sous réserve d'un ancrage suffisant » et « Vérifier l'ancrage », l'absence de
+  cisaillement d'une tige de coffrage, ses accessoires) ; un CROQUIS compact, les seules cotes sourcées (le pas d'une tige
+  de coffrage n'est pas publié : aucune cote de pas), et « Agrandir », la SEULE commande d'agrandissement (la bande et
+  « Agrandir la fiche » quittent la rubrique) ; l'outil (« Vérifier mes efforts », tige) ; « Comparer les valeurs »
+  (replié) ; « Références et hypothèses » (replié, en bas : formules et valeurs, nuance, section, coefficients, valeurs
+  caractéristiques « pas un seuil », documents — organisme, document, édition, page ou clause, et le LIEN du document
+  public : brochure et page DYWIDAG, Riva, mémento Qualiroutes ; une norme est un texte payant, aucun lien). Aucun chemin
+  de fichier à l'écran ; ni bande ni sources au bas de la page (`.bib-bande:empty` se cache).
+- **Les bases** ne se mélangent jamais, et aucun sélecteur ELS / ELU n'est commun aux familles : ELU (effort de calcul) ;
+  charge admissible du fabricant (effort de service, conditions du catalogue) ; admissible du BUREAU, dans « Comparer
+  les valeurs » seulement, avec son origine et l'effort de service à lui comparer — tige : F_Rd / γ_F, γ_F = 1,5 (la
+  règle des boulons et chevilles de la vérification à l'ELS des modules Garde-corps et Cornière ;
+  `tiges.GAMMA_F_BUREAU`, copie nommée liée par un test à `garde_corps.membres.methode_defaut()`) ; fer : A_s · f_yk / 1,5
+  (le « coefficient acier ELS » des modules Poutre, Dalle, Prédalle ; le 1,5 porte sur f_yk, pas sur N_Rd) ; le
+  coffrage n'en a pas (la charge admissible publiée suffit). La valeur caractéristique (sans coefficient) se lit dans le
+  volet, jamais comme un seuil.
+- **Tige filetée** : inchangée au calcul ; « Vérifier mes efforts » (l'outil des boulons, ses mots) : le verdict nomme la
+  tige (« M12 8.8 non conforme ») — un changement de barre après la saisie rend le verdict de la NOUVELLE barre ; un champ
+  vide n'est pas 0 (la traction seule se contrôle, le verdict attend). L'inox se dit au-dessus du tableau quand on le
+  cherche, et dans le volet.
+- **Tige de coffrage** : aucun cisaillement (ni colonne, ni carte, ni flèche : la brochure n'en documente aucun pour la
+  tige ; le cône d'escalade et sa « Shear Load » sont des accessoires, hors de la fiche) ; « Max Load » sous son libellé
+  d'origine, dans le volet ; l'accessoire qui gouverne : un avertissement sous les résultats.
+- **Fer à béton HA** : la barre SEULE — ni longueur d'ancrage ni joint de reprise (`beton/bibliotheque/interface.py` a
+  quitté le dépôt, l'historique la garde) ; « Vérifier l'ancrage » ouvre l'outil des ancrages, Ø et f_yk présélectionnés.
+- **L'écran** : une recherche sans résultat EFFACE la fiche (« Aucune barre choisie ») ; après une nouvelle sélection, la
+  fiche est montrée par son HAUT — le cadre large : le tableau et la fiche défilent chacun SEUL (`data-defile` et
+  `data-cle`, `js/biblio.js` : une zone garde son défilement tant que sa clé ne change pas — une saisie dans l'outil ne
+  la fait pas remonter —, une clé nouvelle la montre en haut) ; dessous (cadre étroit, téléphone), un clic sur une ligne
+  fait défiler jusqu'au haut de la fiche (`data-voir-bloc="start"`), sous l'en-tête collant du téléphone. Deux réglages
+  propres à cette rubrique, inertes ailleurs.
+- **Ce qui le garde** : `tests/test_api_web_bibliotheque_barres.py` (84 contrôles : l'ordre de la fiche, un croquis et une
+  commande, les volets fermés, aucun chemin de fichier, chaque case recalculée, la recette, le champ incomplet, le
+  changement de barre, « Comparer » écrit ici, la recherche vide qui efface, les bases, 158 dessins, 11 mutations) ;
+  `tests/test_barres_resistance_moteur.py` (59 : dont les valeurs caractéristiques et Bureau recalculées, le lien γ_F ↔
+  Garde-corps, et le domaine du facteur 1,5 mesuré) ; le harnais `bibliotheque_acier`, aux quatre formats (la fiche
+  montrée par son haut, la saisie qui ne la fait pas remonter, la recherche vide, « Comparer » et le volet ouverts d'un
+  geste, le lien de la brochure, « Vérifier l'ancrage » suivi jusqu'à l'outil des ancrages).
+
 *Ce qui reste (BIB5), et ce qui manque pour d'autres rubriques* : le bouton « Bibliothèque » des calculs acier
 (« Choix de profilé » d'abord, § 2.4) n'est PAS fait — l'établi de ce module n'est pas compact, il faudrait poser le
 bouton et le panneau dans `construire.page_module` hors de `compact()`, et `bibliotheque_prefill` dans

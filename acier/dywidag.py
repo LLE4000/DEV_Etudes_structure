@@ -6,7 +6,8 @@ LA SOURCE (gardée HORS du dépôt ; seules les valeurs utiles sont écrites ici
 « DYWIDAG Form Ties » (anglais, 20 pages ; PDF créé le 27/05/2026, téléchargement daté du 26/05/2026 sur
 concrete.dywidag.com ; dernière page « © Copyright 2023 DYWIDAG »). Les CHARGES sont celles du fabricant, transcrites une
 fois — aucune n'est un calcul de l'Eurocode :
-- « Working Load » → la CHARGE DE SERVICE FABRICANT (traction axiale) ;
+- « Working Load » → la CHARGE ADMISSIBLE FABRICANT (traction axiale), à comparer à un effort de SERVICE, dans les
+  conditions d'emploi de la brochure (accessoires de la même série, efforts transversaux repris par des cônes) ;
 - « Max Load » → la CHARGE MAXIMALE publiée, une charge de RUPTURE (elle vaut A · f_tk pour la DYWIDAG Threadbar : voir
   ``recalcul``) ;
 - aucune résistance de calcul à l'ELU n'est publiée : aucune n'est déduite (aucune conversion ELS ↔ ELU).
@@ -20,7 +21,9 @@ recalcule.
 
 Le CISAILLEMENT : le fabricant demande d'éviter les efforts tranchants et les poussées latérales sur les tiges (p. 12) et
 fait reprendre les efforts transversaux par des cônes (p. 15 : « ni les tiges ni le béton ne peuvent reprendre des
-efforts tranchants particuliers ») — aucune capacité au cisaillement de la tige : « À vérifier selon le montage ».
+efforts tranchants particuliers ») — aucune capacité au cisaillement de la tige (révision du 02/12/2026 : une valeur de
+cisaillement n'est donnée que pour un cas documenté pour CETTE barre et CE montage ; la brochure n'en documente aucun —
+le cône d'escalade et sa « Shear Load » sont des accessoires, hors de la fiche de la barre).
 
 Le FILETAGE : « à pas gros », laminé à chaud, « continu sur les deux faces », qui « ne fait pas tout le tour de la barre »
 (p. 3) — deux rangées de nervures de filet sur deux faces opposées, deux bandes lisses entre elles. Le PAS et le profil
@@ -32,6 +35,21 @@ from typing import Dict, List, Optional
 
 DOCUMENT = "DYWIDAG, brochure « DYWIDAG Form Ties » (anglais, PDF du 27/05/2026, téléchargement du 26/05/2026)"
 SITE = "concrete.dywidag.com"
+# les documents publics (vérifiés le 02/12/2026 : ils répondent) — la brochure et la page du produit
+DOCUMENT_URL = "https://concrete.dywidag.com/en/files/dywidag-formties-brochure"
+PRODUIT_URL = "https://concrete.dywidag.com/en/products/dywidag-formties/threadbars/dywidag-threadbar"
+EDITION = "© 2023 ; PDF du 27/05/2026"
+# les libellés D'ORIGINE des deux charges (p. 3)
+LIBELLE_ADMISSIBLE = "Working Load"
+LIBELLE_MAX = "Max Load"
+# Ce que la fiche cite : (organisme, document, édition, ce qui y est lu, lien)
+DOCUMENTS = (
+    {"organisme": "DYWIDAG", "document": "brochure « DYWIDAG Form Ties » (anglais, 20 pages)", "edition": EDITION,
+     "lieu": "p. 3 : gamme, « Working Load » et « Max Load » ; p. 7 à 10 : écrous et manchons ; p. 12 et 15 : efforts transversaux ; "
+             "p. 5 : arrachement", "url": DOCUMENT_URL},
+    {"organisme": "DYWIDAG", "document": "page du produit « DYWIDAG Threadbar »", "edition": "consultée le 01/12/2026",
+     "lieu": "la gamme et le filetage (le pas n'y est pas publié)", "url": PRODUIT_URL},
+)
 # les deux gammes de la brochure (p. 3)
 GAMMES = {
     "FA": {"nom": "DYWIDAG Threadbar", "type": "type FA, laminée à chaud",
@@ -70,15 +88,11 @@ EXCEPTIONS_ACCESSOIRES = (("26 E 2002/60", "écrou hexagonal", 200.0, 9), ("15 F
 SERIE_ACCESSOIRES = {"15 FA 0105": "15 F", "20 FA 0105": "20 F", "26 FA 0105": "26 E", "12 FS 0000": "12 F",
                      "15 FS 0000": "15 F", "20 FS 0000": "20 F", "26 ES 0000": "26 E", "15 VA 0000": None}
 
-# le CISAILLEMENT : ce que dit le fabricant (p. 12, p. 15) ; les cônes d'escalade et leur « Shear Load » (p. 15)
+# le CISAILLEMENT : ce que dit le fabricant (p. 12, p. 15) — aucune capacité de la tige
 CISAILLEMENT_P12 = ("« Shear forces and lateral pressure caused by steel brackets should be avoided when using anchor bars or products "
                     "derived from threadbars. Cones must be used for deflecting lateral forces. » (p. 12)")
 CISAILLEMENT_P15 = ("« Since neither Threadbars nor concrete can absorb special shear forces/lateral forces […], these forces must be "
                     "deviated via Climbing Cones. » (p. 15)")
-A_VERIFIER = "À vérifier selon le montage"
-# (cône, « Shear Load » publiée — l'unité imprimée est « mm » : À confirmer —, béton d'au moins 10 N/mm²)
-CONES_ESCALADE = (("15 F 3038", "15", 30.0), ("20 F 3038", "20", 40.0), ("26 E 3038", "26", 50.0))
-BETON_CONES = 10.0           # N/mm², note 4 du tableau des cônes d'escalade (p. 15)
 # l'arrachement dans le béton (p. 5) : « les valeurs réelles dépendent de nombreux facteurs : essais d'arrachement sur
 # chantier recommandés »
 ARRACHEMENT = "arrachement dans le béton : les valeurs dépendent de nombreux facteurs — essais d'arrachement sur chantier (p. 5)"
@@ -123,15 +137,6 @@ def accessoires(reference: str) -> Dict:
     exc = [e for e in EXCEPTIONS_ACCESSOIRES if e[0].startswith(serie + " ")]
     return {"serie": serie, "F_service": f, "gouverne": "accessoire" if f < b["F_service"] else ("barre" if b["F_service"] < f else "egal"),
             "exceptions": exc}
-
-
-def cone_escalade(reference: str) -> Optional[tuple]:
-    """Le cône d'escalade du diamètre de la barre (p. 15) : (référence, série, « Shear Load » publiée) ; None sans cône."""
-    pref = reference.split(" ")[0]
-    for c in CONES_ESCALADE:
-        if c[1] == pref:
-            return c
-    return None
 
 
 def gamme() -> List[Dict]:

@@ -141,11 +141,19 @@ for r in B.CLES:
         out = B.consulter(r, {}, hote=hote)
         tag = f"{r} ({hote})"
         chk(f"{tag} : la réponse porte tout ce que la page pose", tuple(sorted(out)) == tuple(sorted(CLES_REPONSE)) and out["bibliotheque"] == "acier", sorted(out))
-        chk(f"{tag} : barre, tableau, bande, fiche et sources sont des fragments non vides",
-            all(isinstance(out[k], str) and len(out[k]) > 40 for k in ("barre", "tableau", "bande", "pourquoi", "sources")))
+        # (02/12/2026) « Résistance des barres » n'a ni bande ni sources au bas de la page — la demande du propriétaire :
+        # la fiche porte la valeur et ses documents (« Références et hypothèses »), et sa seule commande d'agrandissement
+        # est sur le croquis (docs/site/BIBLIOTHEQUES.md § 2.3, révision du 02/12/2026) ; les autres rubriques gardent les leurs
+        sans_bande = r == "barres"
+        chk(f"{tag} : barre, tableau, bande, fiche et sources sont des fragments non vides"
+            + (" — « Barres » : ni bande ni sources (vides), la fiche les porte" if sans_bande else ""),
+            all(isinstance(out[k], str) and len(out[k]) > 40 for k in (("barre", "tableau", "pourquoi") if sans_bande else ("barre", "tableau", "bande", "pourquoi", "sources")))
+            and (not sans_bande or (out["bande"] == "" and out["sources"] == "")))
         chk(f"{tag} : une seule case allumée", len(CUR.findall(out["tableau"])) == 1, len(CUR.findall(out["tableau"])))
-        chk(f"{tag} : la bande ouvre la fiche (data-pourquoi), sans « Inclure » ni « Utiliser » (rien n'est écrit dans une note)",
-            'data-pourquoi="1"' in out["bande"] and "data-inclure" not in out["bande"] and "data-utiliser" not in out["bande"])
+        chk(f"{tag} : la bande ouvre la fiche (data-pourquoi), sans « Inclure » ni « Utiliser » (rien n'est écrit dans une note)"
+            + (" — « Barres » : « Agrandir », sur le croquis de la fiche" if sans_bande else ""),
+            ('data-pourquoi="1"' in (re.search(r'<figure class="brs-fig brs-croquis">.*?</figure>', out["tableau"], re.S) or [""])[0] if sans_bande
+             else 'data-pourquoi="1"' in out["bande"]) and "data-inclure" not in out["bande"] + out["tableau"] and "data-utiliser" not in out["bande"] + out["tableau"])
         chk(f"{tag} : aucun script ni gestionnaire en ligne", not EN_LIGNE.search(fragments(out)))
         chk(f"{tag} : chaque paramètre de la barre est relu (data-param ↔ params)",
             set(re.findall(r'data-param="([^"]+)"', out["barre"])) <= set(out["params"]), set(re.findall(r'data-param="([^"]+)"', out["barre"])) - set(out["params"]))

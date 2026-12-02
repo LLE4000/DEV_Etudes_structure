@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Les MOTEURS de la rubrique « Résistance des barres » de la Bibliothèque Acier (docs/site/BIBLIOTHEQUES.md § 2.3,
-révision du 01/12/2026) : acier/tiges.py (tiges filetées), acier/dywidag.py (tiges DYWIDAG de coffrage),
-beton/bibliotheque/fers.py et interface.py (fers à béton). Chaque valeur attendue est écrite ou recalculée ICI, à part du
-code (math seul) ; le tableau de contre-calcul est docs/validation/barres_resistance_2026-12-01.md.
+révisions du 01/12/2026 et du 02/12/2026) : acier/tiges.py (tiges filetées), acier/dywidag.py (tiges de coffrage
+DYWIDAG et MUKUSOL), beton/bibliotheque/fers.py (fers à béton HA). Chaque valeur attendue est écrite ou recalculée ICI, à part du
+code (math seul) ; le tableau de contre-calcul est docs/validation/barres_resistance_2026-12-01.md (révision du 02/12/2026).
 
 1. Le filetage ISO : d₂ = d − 0,649519·P, d₃ = d − 1,226869·P (H = √3/2·P), A_s = π/4·((d₂ + d₃)/2)² arrondie à trois
    chiffres significatifs — redonne À L'IDENTIQUE les A_s de acier/donnees/bibliotheques.json (M12 à M36) et celles de deux
@@ -18,14 +18,17 @@ code (math seul) ; le tableau de contre-calcul est docs/validation/barres_resist
    30/45 kN → η = 0,853 (courant) ; M20 8.8 roulé, 47,04/98,784 kN → interaction 1,000, vérifiée (limite) ; M20 8.8,
    F_t,Ed = F_t,Rd et F_v,Ed = 0 → traction 1,000 (limite) ; M20 8.8, 75/50 kN → interaction 1,050, dépassée — les deux
    rapports simples sous 1 ; M20 8.8 taillé non conforme, 47,04/98,784 → 1,176 (le facteur compte) ; en attente sans effort.
-5. DYWIDAG : chaque valeur de la brochure (p. 3) relue dans la table du moteur ; A · f_tk = 194,4 / 345,6 / 606,7 kN
-   (−2,3 %, −0,2 %, −0,1 % de la charge maximale publiée) ; A · 900 ; le rapport (un constat) ; les accessoires (p. 7 à
-   10 : 30, 90, 160, 250 kN ; l'accessoire gouverne la 26 FA) ; le cisaillement non admis ; aucune résistance ELU.
+5. Coffrage (DYWIDAG, MUKUSOL) : chaque valeur de la brochure (p. 3) relue dans la table du moteur ; A · f_tk = 194,4 /
+   345,6 / 606,7 kN (−2,3 %, −0,2 %, −0,1 % de « Max Load ») ; A · 900 ; le rapport (un constat) ; les accessoires (p. 7
+   à 10 : 30, 90, 160, 250 kN ; l'accessoire gouverne la 26 FA) ; aucun cisaillement, aucune résistance ELU ; les libellés
+   d'origine (« Working Load », « Max Load ») et les liens publics.
 6. Fers à béton : A_s = π·Ø²/4, N_Rd = A_s·500/1,15, N_ser = A_s·500/1,5 (γ_s du bureau = le défaut des modules béton),
-   BE 500 S remplit la classe B (Riva : k 1,08, A_gt 5 %) ; l_bd = le moteur des ancrages ; le joint de reprise
-   V = A_s·f_yd·(μ·sin α + cos α) pour les quatre surfaces et α = 90° et 45° ; α hors de 45°–90° refusé ; goujon et
-   « à définir » sans valeur.
-7. Mutations : chaque constante abîmée fait rougir son contrôle.
+   N_k = A_s·500 ; BE 500 S remplit la classe B (Riva : k 1,08, A_gt 5 %) ; la barre seule (ni ancrage ni joint).
+7. Les AUTRES BASES (révision du 02/12/2026) : les valeurs caractéristiques (F_Rk = γ_M2 · F_Rd ; N_k = γ_s · N_Rd) ;
+   l'admissible du BUREAU — tige : F_Rd / γ_F, γ_F = 1,5 LIÉ à la règle des boulons et chevilles du module Garde-corps ;
+   fer : A_s · f_yk / 1,5 (pas N_Rd / 1,5) ; et le DOMAINE du facteur 1,5, mesuré : exact pour des actions variables,
+   du côté sûr avec une action permanente défavorable, non conservatif en soulèvement.
+8. Mutations : chaque constante abîmée fait rougir son contrôle.
 
     /usr/bin/python3.12 tests/test_barres_resistance_moteur.py
 """
@@ -40,9 +43,8 @@ sys.path.insert(0, RACINE)
 from acier import boulonnerie as BO  # noqa: E402
 from acier import dywidag as DY  # noqa: E402
 from acier import tiges as TF  # noqa: E402
-from beton.bibliotheque import ancrages as AN  # noqa: E402
+from acier.garde_corps import membres as GCM  # noqa: E402
 from beton.bibliotheque import fers as FE  # noqa: E402
-from beton.bibliotheque import interface as IF  # noqa: E402
 from beton.poutre import entree as PE  # noqa: E402
 
 OK, KO = [], []
@@ -187,7 +189,7 @@ chk("la vérification d'une tige EST celle des boulons (une source : acier/boulo
     TF.verifier(75.0, 50.0, 94.08, 141.12) == BO.verifier(75.0, 50.0, 94.08, 141.12))
 
 # ============================================================================================ 5. DYWIDAG
-print("\n=== 5 · DYWIDAG : la brochure relue, le recalcul, le cisaillement")
+print("\n=== 5 · Coffrage : la brochure relue, le recalcul, aucun cisaillement")
 # la brochure « DYWIDAG Form Ties », p. 3, transcrite ICI à part : (référence, Ø nominal, Ø filets, nuance, max, service, kg/m)
 BROCHURE_P3 = [("15 FA 0105", 15, 17, "St 900/1100", 190, 90, 1.44), ("20 FA 0105", 20, 23, "St 900/1100", 345, 160, 2.51),
                ("26 FA 0105", 26.5, 31, "St 900/1100", 606, 283, 4.46), ("12 FS 0000", 12, 14, None, 60, 30, 1.04),
@@ -213,10 +215,16 @@ chk("les accessoires « sauf mention » (p. 7 à 10) : 12 F 30, 15 F 90, 20 F 16
     DY.ACCESSOIRES == {"12 F": 30.0, "15 F": 90.0, "20 F": 160.0, "26 E": 250.0} and DY.accessoires("26 FA 0105")["gouverne"] == "accessoire"
     and DY.accessoires("26 ES 0000")["gouverne"] == "barre" and DY.accessoires("15 FA 0105")["gouverne"] == "egal"
     and DY.accessoires("15 VA 0000")["serie"] is None)
-chk("le cisaillement : aucune capacité de la tige — « À vérifier selon le montage » (p. 12, p. 15) ; le cône d'escalade publie 30 / 40 / 50 "
-    "(unité imprimée « mm » : à confirmer) ; aucune résistance ELU dans la table",
-    DY.A_VERIFIER == "À vérifier selon le montage" and [c[2] for c in DY.CONES_ESCALADE] == [30.0, 40.0, 50.0]
-    and DY.cone_escalade("12 FS 0000") is None and not any(k for b in DY.gamme() for k in b if "Rd" in k or "elu" in k.lower()))
+chk("le cisaillement : aucune capacité de la tige (le fabricant l'exclut, p. 12 et 15 — le cône d'escalade est un accessoire, hors de la fiche) ; "
+    "aucune résistance ELU dans la table",
+    "p. 12" in DY.CISAILLEMENT_P12 and "p. 15" in DY.CISAILLEMENT_P15 and not hasattr(DY, "cone_escalade")
+    and not any(k for b in DY.gamme() for k in b if "Rd" in k or "elu" in k.lower() or "cis" in k.lower()))
+chk("les libellés D'ORIGINE (p. 3) : « Working Load » (la charge admissible du fabricant) et « Max Load » ; les liens publics de la brochure et du "
+    "produit (concrete.dywidag.com), l'édition (© 2023)",
+    DY.LIBELLE_ADMISSIBLE == "Working Load" and DY.LIBELLE_MAX == "Max Load"
+    and [d["url"] for d in DY.DOCUMENTS] == ["https://concrete.dywidag.com/en/files/dywidag-formties-brochure",
+                                             "https://concrete.dywidag.com/en/products/dywidag-formties/threadbars/dywidag-threadbar"]
+    and "© 2023" in DY.DOCUMENTS[0]["edition"])
 try:
     DY.barre("32 FA 0105")
     chk("une référence absente de la brochure est refusée", False)
@@ -224,7 +232,7 @@ except ValueError:
     chk("une référence absente de la brochure est refusée", True)
 
 # ============================================================================================ 6. les fers à béton
-print("\n=== 6 · Les fers à béton : traction, méthode du bureau, ancrage, joint de reprise")
+print("\n=== 6 · Les fers à béton HA : traction, méthode du bureau, valeur caractéristique ; la barre seule")
 ecarts = []
 for d in FE.DIAMETRES:
     for k, fyk in (("BE500S", 500), ("B400", 400)):
@@ -242,42 +250,60 @@ chk("BE 500 S : les valeurs caractéristiques de Riva (k 1,08, A_gt 5 %, R_e 500
     FE.riva_remplit_classe_b() and FE.ductilite("BE500S")["classe"] == "B" and FE.ductilite("B400") is None)
 chk("la gamme BE 500 S publiée par Riva (8, 10, 12, 14, 16, 20, 25, 28, 32, 40) : Ø 6 et Ø 30, du tableau du bureau, hors de cette gamme",
     [d for d in FE.DIAMETRES if not FE.traction(d, "BE500S")["dans_gamme_riva"]] == [6, 30])
-a16 = FE.ancrage(16, "BE500S", "C30/37")
-ref = AN.calculer({"phi": 16, "classe": "C30/37", "fyk": 500})
-chk("l'ancrage = le moteur des ancrages (Ø 16, C30/37, bonnes conditions, barre droite tendue) : l_bd = 571,8 mm, 580 retenus",
-    a16["lbd"] == ref["lbd"]["valeur"] and abs(a16["lbd"] - 571.8) < 0.05 and a16["lbd_retenue"] == 580, (a16["lbd"], a16["lbd_retenue"]))
-MU = {"tres_lisse": 0.5, "lisse": 0.6, "rugueuse": 0.7, "indentee": 0.9}     # §6.2.5(2) — recoupé : EN 1992-1-1:2023 tableau 8.2
-ecarts = []
-for s, mu in MU.items():
-    for alpha in (90.0, 45.0, 60.0):
-        c = FE.cisaillement("joint", 16, "BE500S", s, alpha)
-        a = math.radians(alpha)
-        V = math.pi * 16 * 16 / 4 * 500 / 1.15 * (mu * math.sin(a) + math.cos(a)) / 1000
-        if c["etat"] != "valeur" or abs(c["V"] - V) > 1e-9 or c["mu"] != mu:
-            ecarts.append((s, alpha, c.get("V"), V))
-chk("le joint de reprise : V = A_s·f_yd·(μ·sin α + cos α), μ = 0,5 · 0,6 · 0,7 · 0,9 (très lisse, lisse, rugueuse, à clés), α = 90°, 45°, 60°",
-    not ecarts, ecarts[:3])
-chk("Ø 16 BE 500 S, joint rugueux, α = 90° : 201,06 × 434,78 × 0,7 = 61,19 kN", abs(FE.cisaillement("joint", 16, "BE500S", "rugueuse", 90)["V"] - 61.1928) < 1e-4)
-refus = []
-for alpha in (44.9, 90.1):
-    try:
-        FE.cisaillement("joint", 16, "BE500S", "rugueuse", alpha)
-        refus.append(alpha)
-    except ValueError:
-        pass
-chk("α hors de 45° à 90° (§6.2.5(1)) : refusé", not refus, refus)
-g = FE.cisaillement("goujon", 16, "BE500S")
-chk("le goujon : « à confirmer », aucune valeur ; sans cas : « à définir », aucune valeur",
-    g["etat"] == "a_confirmer" and g["V"] is None and "À confirmer" in g["raison"] and FE.cisaillement("a_definir", 16, "BE500S")["V"] is None)
-# (relecture du 02/12/2026) aucune surface supposée : un joint sans surface choisie n'a pas de valeur
-sans = [FE.cisaillement("joint", 16, "BE500S"), FE.cisaillement("joint", 16, "BE500S", None, 90), FE.cisaillement("joint", 16, "BE500S", "", 60)]
-chk("un joint de reprise SANS surface choisie : « à définir », aucune valeur, la surface dite manquante — aucune n'est supposée (SURFACE_DEFAUT vide) ; "
-    "α = 90° proposé",
-    IF.SURFACE_DEFAUT is None and IF.ALPHA_DEFAUT == 90.0 and all(c["etat"] == "a_definir" and c["V"] is None and c["manque"] == "surface" for c in sans),
-    sans)
+chk("la barre SEULE : ni longueur d'ancrage ni cisaillement de joint dans le moteur des fers (l'outil des ancrages de la Bibliothèque Béton armé "
+    "les vérifie ; interface.py a quitté le dépôt)",
+    not hasattr(FE, "ancrage") and not hasattr(FE, "cisaillement") and not os.path.exists(os.path.join(RACINE, "beton", "bibliotheque", "interface.py")))
+chk("les documents publics des fers (Riva, édition 04/2021 ; SPW, Qualiroutes 4.24) et leurs liens ; l'EN 1992-1-1 sans lien (texte payant)",
+    [d["url"] for d in FE.DOCUMENTS["BE500S"] if d["url"]] == [FE.RIVA_URL, FE.QUALIROUTES_URL] and FE.RIVA_URL.endswith("RivaAcier.pdf")
+    and all(d["url"] is None for d in FE.DOCUMENTS["commun"]))
 
-# ============================================================================================ 7. mutations
-print("\n=== 7 · Mutations : chaque constante abîmée fait rougir son contrôle")
+# ============================================================================================ 7. les autres bases
+print("\n=== 7 · Les autres bases : caractéristique, admissible Bureau, le domaine du facteur 1,5")
+ecarts = []
+for d in TF.DIAMETRES:
+    for c in TF.CLASSES:
+        for fil, k in (("roule", 1.0), ("non_conforme", 0.85)):
+            x = TF.resistances(d, c, fil, GAMMA_M2)
+            As, fub, av = AS_PUBLIEES[d], TABLEAU_31[c][1], ALPHA_V_34[c]
+            if (abs(x["Ft_Rk"] - k * 0.9 * fub * As / 1000) > 1e-9 or abs(x["Fv_Rk"] - k * av * fub * As / 1000) > 1e-9
+                    or abs(x["Ft_adm"] - k * 0.9 * fub * As / GAMMA_M2 / 1.5 / 1000) > 1e-9 or abs(x["Fv_adm"] - k * av * fub * As / GAMMA_M2 / 1.5 / 1000) > 1e-9):
+                ecarts.append((d, c, fil))
+chk("tige — F_t,Rk = k·0,9·f_ub·A_s et F_v,Rk = k·α_v·f_ub·A_s (CARACTÉRISTIQUES, γ = 1) ; F_t,adm = F_t,Rd/1,5 et F_v,adm = F_v,Rd/1,5 (BUREAU) — "
+    "13 diamètres × 7 classes × 2 filetages recalculés ici", not ecarts, ecarts[:3])
+x16 = TF.resistances(16, "8.8", "roule", GAMMA_M2)
+chk("M16 8.8 roulé : F_t,Rk = 113,04 kN, F_v,Rk = 75,36 kN ; F_t,Rd = 90,43, F_v,Rd = 60,29 ; F_t,adm = 60,29, F_v,adm = 40,19 kN",
+    [round(x16[k], 2) for k in ("Ft_Rk", "Fv_Rk", "Ft_Rd", "Fv_Rd", "Ft_adm", "Fv_adm")] == [113.04, 75.36, 90.43, 60.29, 60.29, 40.19],
+    [round(x16[k], 3) for k in ("Ft_Rk", "Fv_Rk", "Ft_Rd", "Fv_Rd", "Ft_adm", "Fv_adm")])
+chk("le γ_F du bureau de la tige EST la règle des boulons et chevilles du module Garde-corps (copie NOMMÉE, liée ici) : 1,5",
+    TF.GAMMA_F_BUREAU == GCM.methode_defaut()["gamma_F"] == 1.5 and x16["gamma_F_bureau"] == 1.5)
+t16 = FE.traction(16, "BE500S")
+chk("fer — N_k = A_s · f_yk = 100,53 kN (caractéristique) ; le Bureau A_s · f_yk / 1,5 = 67,02 kN n'est PAS N_Rd / 1,5 = 58,28 kN (13 % de moins, "
+    "A_s · f_yk / 1,725)",
+    abs(t16["N_k"] - math.pi * 64 * 500 / 1000) < 1e-9 and round(t16["N_k"], 2) == 100.53 and round(t16["N_ser"], 2) == 67.02
+    and round(t16["N_Rd"] / 1.5, 2) == 58.28 and abs(t16["N_Rd"] / 1.5 - math.pi * 64 * 500 / 1.725 / 1000) < 1e-9
+    and abs(1 - (t16["N_Rd"] / 1.5) / t16["N_ser"] - 0.1304) < 1e-4)
+
+
+def elu(G: float, Q: float, g_sup: float = 1.35, g_inf: float = 1.0, gQ: float = 1.5) -> float:
+    """L'effort ELU (6.10) d'un effort G (permanent) + Q (variable) : la permanente défavorable × 1,35, favorable × 1,0."""
+    return (g_sup if G >= 0 else g_inf) * G + gQ * Q
+
+
+# LE DOMAINE DU FACTEUR 1,5 (la demande du propriétaire) : vérifier F_ser ≤ F_Rd / 1,5 revient à vérifier 1,5·F_ser ≤ F_Rd ;
+# c'est la vérification ELU quand F_Ed = 1,5·F_ser — mesuré ici sur des efforts écrits à la main
+cas = {"variable seule": (0.0, 10.0), "permanente + variable": (6.0, 4.0), "soulèvement retenu par le poids propre": (-4.0, 10.0)}
+rapports = {n: elu(G, Q) / (G + Q) for n, (G, Q) in cas.items()}
+chk("le facteur 1,5 : EXACT pour une action variable seule (F_Ed / F_ser = 1,500), du côté sûr avec une permanente défavorable (1,410), "
+    "NON CONSERVATIF quand une permanente favorable réduit l'effort (soulèvement 10 − 4 : F_Ed / F_ser = 1,833 > 1,5)",
+    abs(rapports["variable seule"] - 1.5) < 1e-12 and abs(rapports["permanente + variable"] - 1.41) < 1e-12
+    and abs(rapports["soulèvement retenu par le poids propre"] - 11.0 / 6.0) < 1e-12, rapports)
+F_Rd = 9.75                                   # une tige qui reprend 9,75 kN à l'ELU : 6,50 kN admissibles au Bureau
+chk("… et le cas qui trompe : F_ser = 6 kN ≤ F_adm = 9,75 / 1,5 = 6,50 kN (« vérifié » au Bureau) alors que F_Ed = 1,5 × 10 − 1,0 × 4 = 11 kN > "
+    "9,75 kN (DÉPASSÉ à l'ELU) — la règle se donne avec son domaine, jamais comme une conversion",
+    6.0 <= F_Rd / TF.GAMMA_F_BUREAU and elu(-4.0, 10.0) > F_Rd and "non conservative" in TF.DOMAINE_BUREAU and "soulèvement" in TF.DOMAINE_BUREAU)
+
+# ============================================================================================ 8. mutations
+print("\n=== 8 · Mutations : chaque constante abîmée fait rougir son contrôle")
 
 
 class Abime:
@@ -305,12 +331,14 @@ with Abime(TF, FILETAGES={**TF.FILETAGES, "non_conforme": (TF.FILETAGES["non_con
         abs(TF.resistances(16, "8.8", "non_conforme", GAMMA_M2)["Ft_Rd"] - 0.85 * 90.432) > 1e-6)
 with Abime(DY, F_TK=1000.0):
     chk("mutation « f_tk = 1 000 » : le recalcul de la 20 FA s'écarte de la charge publiée", abs(DY.recalcul("20 FA 0105")["ecart"]) > 0.05)
-with Abime(IF, SURFACES={**IF.SURFACES, "rugueuse": ("rugueuse", 0.6, "")}):
-    chk("mutation « μ = 0,6 pour une surface rugueuse » : la part de la barre change", abs(FE.cisaillement("joint", 16, "BE500S", "rugueuse", 90)["V"] - 61.1928) > 1)
+with Abime(TF, GAMMA_F_BUREAU=1.4):
+    chk("mutation « le γ_F du bureau = 1,4 » : le lien avec le module Garde-corps rougit", TF.GAMMA_F_BUREAU != GCM.methode_defaut()["gamma_F"])
+_res = TF.resistances
+with Abime(TF, resistances=lambda d, c, f, g: dict(_res(d, c, f, g), Ft_Rk=_res(d, c, f, g)["Ft_Rd"])):
+    chk("mutation « la valeur caractéristique prise pour la valeur de calcul » : F_t,Rk ne vaut plus 113,04 kN",
+        round(TF.resistances(16, "8.8", "roule", GAMMA_M2)["Ft_Rk"], 2) != 113.04)
 with Abime(FE, GAMMA_S_BUREAU=1.4):
     chk("mutation « γ_s du bureau = 1,4 » : N_ser ne vaut plus A_s·f_yk/1,5", abs(FE.traction(16, "BE500S")["N_ser"] - 67.0206) > 0.1)
-with Abime(IF, SURFACE_DEFAUT="rugueuse"):
-    chk("mutation « une surface supposée par défaut » : le contrôle « aucune surface supposée » rougit", IF.SURFACE_DEFAUT is not None)
 chk("après les mutations, les moteurs sont revenus", TF.geometrie(14)["As"] == 115.0 and abs(DY.recalcul("20 FA 0105")["ecart"]) < 0.005
     and abs(FE.traction(16, "BE500S")["N_ser"] - 67.0206) < 1e-4)
 

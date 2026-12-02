@@ -100,6 +100,11 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     // recherche des barres : « … BE 50 », relecture du 02/12/2026)
     if (window.matchMedia && matchMedia("(max-width: 700px)").matches)
       for (const champ of racine.querySelectorAll("#bib-barre input[data-court]")) champ.placeholder = champ.dataset.court;
+    // (Résistance des barres, 02/12/2026) une ZONE qui défile seule dans le cadre (data-defile, data-cle) garde son
+    // défilement tant que sa clé ne change pas — le tableau d'une famille, la fiche d'une barre (une saisie dans « Vérifier
+    // mes efforts » ne la fait pas remonter) ; une clé nouvelle (une autre barre) la montre EN HAUT : l'élément est neuf
+    const zones = {};
+    for (const z of cadre.querySelectorAll("[data-defile]")) zones[z.dataset.defile] = { cle: z.dataset.cle || "", pos: [z.scrollTop, z.scrollLeft] };
     cadre.innerHTML = r.tableau;
     if (defile) [cadre.scrollTop, cadre.scrollLeft] = defile;
     else if (changeVue) {
@@ -107,6 +112,10 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
       // au téléphone, c'est la page qui défile : la barre (les onglets) revient à l'écran si elle en était sortie
       const barre = $("#bib-barre");
       if (page && barre && barre.getBoundingClientRect().top < 0) barre.scrollIntoView({ block: "start" });
+    }
+    for (const z of cadre.querySelectorAll("[data-defile]")) {
+      const avant = zones[z.dataset.defile];
+      if (avant && avant.cle === (z.dataset.cle || "")) [z.scrollTop, z.scrollLeft] = avant.pos;
     }
     surligner(cadre);
     rendreNavigable(cadre);
@@ -236,6 +245,20 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     const candidates = cases.filter((x) => { const q = pos.get(x); return q && (q.r - p.r) * sens > 0 && q.c <= p.c && p.c < q.c + q.cs; });
     candidates.sort((a, b) => (pos.get(a).r - pos.get(b).r) * sens);
     return candidates[0] || null;
+  }
+
+  // Le HAUT d'une fiche choisie dans le tableau (data-voir-bloc="start", Résistance des barres) : quand elle est SOUS le
+  // tableau (téléphone : la page défile ; cadre étroit : le cadre défile), son haut vient en tête de ce qui défile, s'il
+  // n'est pas déjà dans le premier quart ; quand elle défile SEULE à côté du tableau (cadre large), rien ne bouge — elle
+  // est neuve, donc en haut (data-defile). Sa marge haute (scroll-margin-top) la garde sous la barre collante.
+  function montrerHaut(el) {
+    if (getComputedStyle(el).overflowY !== "visible") return;
+    const cadre = $("#bib-tableau");
+    const defileCadre = getComputedStyle(cadre).overflowY !== "visible" && cadre.scrollHeight > cadre.clientHeight + 1;
+    const marge = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    const zone = defileCadre ? cadre.getBoundingClientRect() : { top: marge, height: window.innerHeight - marge };
+    const t = el.getBoundingClientRect().top;
+    if (t < zone.top - 1 || t > zone.top + zone.height * 0.25) el.scrollIntoView({ block: "start" });
   }
 
   function regler(cle, valeur) {
@@ -377,9 +400,16 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
       // data-voir : ce que le clic doit MONTRER une fois la réponse posée (une pièce choisie sur le dessin d'une section :
       // son panneau, qui est sous le dessin au téléphone)
       const voir = td.dataset.voir;
+      // data-voir-bloc="start" (Résistance des barres) : montrer le HAUT de ce qu'on a choisi — la fiche, sa désignation et
+      // ses valeurs —, là où elle est sous le tableau (téléphone, cadre étroit) ; à côté du tableau, elle est déjà là
+      const haut = td.dataset.voirBloc === "start";
       if (sel && typeof sel === "object") {
         Object.assign(params[courante] || (params[courante] = {}), sel);
-        consulter().then((r) => { const el = r && voir ? racine.querySelector(`#bib-tableau ${voir}`) : null; if (el) el.scrollIntoView({ block: "nearest" }); });
+        consulter().then((r) => {
+          const el = r && voir ? racine.querySelector(`#bib-tableau ${voir}`) : null;
+          if (el && haut) montrerHaut(el);
+          else if (el) el.scrollIntoView({ block: "nearest" });
+        });
       }
       return;
     }
