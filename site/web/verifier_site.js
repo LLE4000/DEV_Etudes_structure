@@ -8512,8 +8512,8 @@ const principal = async () => {
       if (PLACE_FICHE[nomF] === 'aCote') {
         const champFv = '#bib-tableau input[data-param="Fv"]';
         await choisir(g, '#bib-tableau [data-repli="brs-references"] .fo-repli-b', doigt);
-        await g.evaluate(() => { const f = document.querySelector('#bib-tableau .brs-f'); f.scrollTop = f.scrollHeight; });
-        await g.$eval(champFv, (e) => e.scrollIntoView({ block: 'center' }));
+        // (un défilement CONNU, 150 px : le champ y reste visible — le centrer ramenait la fiche en haut, mesuré le 02/12/2026)
+        await g.evaluate(() => { const f = document.querySelector('#bib-tableau .brs-f'); f.scrollTop = Math.min(150, f.scrollHeight - f.clientHeight); });
         const avant = (await etatBarres(g)).ficheDefile;
         await g.fill(champFv, '70');
         await g.press(champFv, 'Enter');
