@@ -3,6 +3,12 @@
 *Mesure datée du 01/12/2026. Elle ne se réécrit pas : une correction s'y porte en révision datée, dans un commit à part.
 Base : branche de travail `rb-barres`, partie de f02c241 (branche `claude/refonte-bibliotheques`). Rien n'est poussé.*
 
+> **Révision du 02/12/2026.** La rubrique a été refondue (docs/site/BIBLIOTHEQUES.md § 2.3, révision du 02/12/2026) : le
+> fer à béton n'y porte plus ni l'hypothèse d'ancrage l_bd ni le cisaillement d'un joint de reprise (`interface.py` a
+> quitté le dépôt), la tige de coffrage n'y porte plus de cisaillement « à vérifier » ni les cônes d'escalade. Les
+> valeurs de ce contre-calcul qui restent affichées n'ont pas changé ; la règle du bureau, le facteur 1,5 et le
+> contre-calcul des valeurs nouvelles (caractéristiques, admissibles du Bureau) : `barres_refonte_2026-12-02.md`.
+
 La rubrique « Barres » de la Bibliothèque Acier (`api_web/biblio_barres.py`, docs/site/BIBLIOTHEQUES.md § 2.3, révision du
 01/12/2026) affiche trois familles. Chaque valeur affichée est ici **recalculée à part** : les formules réécrites dans un
 script hors du dépôt, qui n'importe aucun moteur pour calculer et ne lit l'écran (`api_web.biblio_acier.consulter`) que
