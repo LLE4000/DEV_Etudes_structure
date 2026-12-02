@@ -113,13 +113,15 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
       const barre = $("#bib-barre");
       if (page && barre && barre.getBoundingClientRect().top < 0) barre.scrollIntoView({ block: "start" });
     }
+    surligner(cadre);
+    rendreNavigable(cadre);
+    for (const bloc of cadre.querySelectorAll("[data-repli]")) if (repliOuverts.has(bloc.dataset.repli)) ouvrirRepli(bloc, true);
+    // (les zones APRÈS la réouverture des volets : un volet ouvert fait la hauteur de la fiche — restaurée avant, sur une
+    //  fiche encore courte, la position retombait à 0 ; le harnais l'a trouvé le 02/12/2026 : 150 px avant la saisie, 0 après)
     for (const z of cadre.querySelectorAll("[data-defile]")) {
       const avant = zones[z.dataset.defile];
       if (avant && avant.cle === (z.dataset.cle || "")) [z.scrollTop, z.scrollLeft] = avant.pos;
     }
-    surligner(cadre);
-    rendreNavigable(cadre);
-    for (const bloc of cadre.querySelectorAll("[data-repli]")) if (repliOuverts.has(bloc.dataset.repli)) ouvrirRepli(bloc, true);
     // une rangée de choix qui défile en largeur (le Formulaire de la Bibliothèque Autres, au téléphone) montre son choix
     // allumé, ramené au milieu de la rangée
     for (const rang of cadre.querySelectorAll(".fo-opts")) {
