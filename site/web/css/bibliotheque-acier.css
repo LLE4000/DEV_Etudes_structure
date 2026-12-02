@@ -441,7 +441,8 @@
   .brs-mat td small { font-size: 10px; }
   .brs-mat thead th.k b { font-size: 11.5px; }
   .brs-mat thead th.k small { font-size: 8.5px; }
-  .brs-mat th.nm { padding: 0 3px; font-size: 12px; }
+  /* (2 px de côté, pas 3 : à 390 px, la matrice dépassait son cadre de 1,2 px — mesuré le 01/12/2026) */
+  .brs-mat th.nm { padding: 0 2px; font-size: 12px; }
   .brs-mat td { height: 46px; }
   .brs-liste th, .brs-liste td { padding: 0 5px; }
   .brs-cv dd > b { font-size: 24px; }

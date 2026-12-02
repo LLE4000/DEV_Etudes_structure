@@ -64,6 +64,14 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    // au téléphone, le menu des rubriques défile en largeur : la rubrique ouverte y est ramenée ENTIÈRE (la quatrième
+    // rubrique de l'Acier, « Barres », restait à moitié hors de l'écran — vu sur une capture du 01/12/2026)
+    const menu = racine.querySelector(".bib-menu"), mOn = menu && menu.querySelector(".bib-m.on");
+    if (mOn && menu.scrollWidth > menu.clientWidth + 1) {
+      const rm = menu.getBoundingClientRect(), ro = mOn.getBoundingClientRect();
+      if (ro.left < rm.left) menu.scrollLeft -= rm.left - ro.left + 8;
+      else if (ro.right > rm.right) menu.scrollLeft += ro.right - rm.right + 8;
+    }
     const titre = $("#bib-titre");
     if (titre) titre.textContent = r.titre;
     // un menu déroulant de la barre (« Colonnes » de l'acier : <details data-garde>) ouvert le reste quand la barre est
