@@ -507,6 +507,13 @@ rubrique). Le contre-calcul, valeur par valeur, et ce qui reste à confirmer : `
   joint de reprise, la part de la barre A_s · f_yd · (μ · sin α + cos α) (EN 1992-1-1 §6.2.5, éq. (6.25) ; μ selon la
   surface ; 45° ≤ α ≤ 90°), avec le rappel des deux autres termes (c · f_ctd, μ · σ_n) et du plafond 0,5 · ν · f_cd, qui
   ne sont pas calculés ici ; goujon : « À confirmer », aucune valeur (aucune méthode citable).
+  *Relecture du 02/12/2026 (coordination) : une capacité au cisaillement SEULEMENT pour un cas défini. Par défaut,
+  aucun montage : la colonne « Cisaillement · kN · à définir », la fiche « À définir selon le montage » et les deux
+  méthodes. Le joint de reprise choisi, AUCUNE surface n'est supposée (`interface.SURFACE_DEFAUT` vide : « choisir la
+  surface » en tête du menu — très lisse, lisse, rugueuse, à clés —, aucune valeur avant) ; α = 90° proposé (pour
+  μ < 1, la proposition la moins favorable) ; la colonne s'intitule du cas choisi (« joint, surface rugueuse, α 90° »).
+  Une adresse qui porte le cas le garde. Au téléphone, le texte d'exemple de la recherche prend sa forme courte
+  (« M20 · 20 FA · Ø16 ») : la longue y était coupée (« … BE 50 »).*
 - **Ce qui lie les copies (R2).** `tests/test_barres_resistance_moteur.py` (les moteurs : géométrie, tableau 3.1, α_v,
   résistances, la brochure relue page par page, le recalcul, les fers, l'éq. (6.25), mutations) et
   `tests/test_api_web_bibliotheque_barres.py` (l'écran : chaque case de la matrice recalculée dans le test ; la recette
