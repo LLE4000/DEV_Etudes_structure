@@ -142,6 +142,21 @@
 .bib-pq-b .bib-av { margin-top: 10px; }
 .bib-pq-s { margin-top: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--ink-3); }
 
+/* ---------------------------------------------------------------- un bloc REPLIABLE d'une fiche (api_web/biblio_formulaire.repli) :
+   domaine de validité, convention de signes, légende (Bibliothèque Autres), « Détail du calcul » (Résistance des barres,
+   Bibliothèque Acier) — fermé à l'écran, il s'ouvre d'un clic ou au clavier et le reste d'une fiche à l'autre
+   (js/biblio.js) ; css/bibliotheque-autres.css l'imprime en entier. (Venu de css/bibliotheque-autres.css le 01/12/2026 :
+   une source pour les deux bibliothèques.) */
+.fo-repli { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); }
+.fo-repli > h3 { margin: 0; }
+.fo-repli-b { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: var(--r);
+  background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
+.fo-repli-b:hover { background: var(--bg); }
+.fo-repli-b:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fo-repli-b svg.i { flex: none; width: 16px; height: 16px; color: var(--ink-3); transition: transform .15s; }
+.fo-repli-b[aria-expanded="true"] svg.i { transform: rotate(90deg); }
+.fo-repli-c { padding: 2px 12px 12px; }
+
 /* ---------------------------------------------------------------- la Bibliothèque ACIER (BIB5) : le catalogue des profilés
    (api_web/biblio_acier.py). Son tableau est GRAND (jusqu'à 1 419 profilés, 39 colonnes) : il prend toute la hauteur
    qui reste et défile DANS son cadre, l'en-tête et la colonne des noms restent posés. Les familles en pastilles, les

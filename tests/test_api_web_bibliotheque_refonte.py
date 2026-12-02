@@ -427,8 +427,9 @@ GABARIT = ('<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24
            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">')
 # les icônes génériques d'avant (couches, curseurs, grille, bouclier, ancre de marine, immeuble ; filtre, engrenage)
 GENERIQUES = {"layers", "sliders-horizontal", "grid-2x2", "shield-check", "anchor", "building-2", "list-filter", "settings"}
+# (01/12/2026, le test SUIT : la rubrique « Barres » de l'Acier et son pictogramme, une tige filetée et son écrou)
 PICTOS = {"beton": ("eprouvette-cube", "barre-ha", "section-armee", "enrobage-coin", "ancrage-crochet", "dalle-alveolee"),
-          "acier": ("profil-i", "courbe-contrainte", "boulon-hexagonal")}
+          "acier": ("profil-i", "courbe-contrainte", "boulon-hexagonal", "tige-filetee")}
 SVG = re.compile(r'<svg class="i".*?</svg>', re.S)
 
 
@@ -463,10 +464,10 @@ def ecarts_menus_accueil() -> list:
     return out
 
 
-chk("les 9 rubriques des bibliothèques Béton armé (6) et Acier (3) ont chacune leur pictogramme du métier, au gabarit des icônes du site "
+chk("les 10 rubriques des bibliothèques Béton armé (6) et Acier (4) ont chacune leur pictogramme du métier, au gabarit des icônes du site "
     "(24 × 24, trait currentColor, extrémités et jonctions arrondies, rien d'externe) — plus aucune icône générique",
     not ecarts_pictos(), ecarts_pictos()[:4])
-chk("les 9 pictogrammes sont tous différents", len({ICONES[n] for v in PICTOS.values() for n in v}) == 9)
+chk("les 10 pictogrammes sont tous différents", len({ICONES[n] for v in PICTOS.values() for n in v}) == 10)
 chk("le menu de chaque bibliothèque et la carte de l'accueil montrent les MÊMES dessins, dans l'ordre des rubriques (une source)",
     not ecarts_menus_accueil(), ecarts_menus_accueil())
 
