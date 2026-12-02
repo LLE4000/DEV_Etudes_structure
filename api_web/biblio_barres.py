@@ -52,7 +52,9 @@ FAMILLE_DEFAUT = "tige"
 RECHERCHE_MAX = 40
 # le texte d'exemple de la recherche, et sa forme courte pour le téléphone (un diamètre de tige, une référence de
 # coffrage, un diamètre de fer : les trois familles)
-EXEMPLE_RECHERCHE = "M20 · 8.8 · 20 FA · MUKUSOL · Ø16"
+# (« … MUKUSOL … » essayé le 02/12/2026 : 216 px pour 210 dans le champ du PC, de la tablette et du portrait — coupé ;
+#  le harnais l'a trouvé, l'exemple qui tenait revient)
+EXEMPLE_RECHERCHE = "M20 · 8.8 · 20 FA · BE 500 · Ø16"
 EXEMPLE_RECHERCHE_COURT = "M20 · 20 FA · Ø16"
 TIGE_DEFAUT, CLASSE_DEFAUT = "M16", "8.8"
 

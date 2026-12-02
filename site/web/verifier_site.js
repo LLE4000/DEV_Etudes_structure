@@ -8418,8 +8418,12 @@ const principal = async () => {
         ficheVide: !!f && f.classList.contains('brs-f-vide') && vis(f) ? net(f.textContent) : null,
         aCote: !!(rf && rt) && rf.left >= rt.right - 1 && rf.top < rt.bottom, dessous: !!(rf && rt) && rf.top >= rt.bottom - 1, ficheLarge: rf ? Math.round(rf.width) : 0,
         seule, ficheDefile: f ? Math.round(f.scrollTop) : null, ficheHaut: rf ? Math.round(rf.top) : null, zone: { haut: Math.round(zone.top), h: Math.round(zone.height) },
-        // la fiche montrée par son HAUT : à côté, sa zone est en haut et son haut dans le cadre ; dessous, son haut dans le premier tiers de ce qui défile
-        enHaut: !!rf && (seule ? f.scrollTop === 0 && rf.top >= rcad.top - 1 && rf.top <= rcad.top + 40 : rf.top >= zone.top - 1 && rf.top <= zone.top + zone.height / 3),
+        // la fiche montrée par son HAUT : à côté, sa zone est en haut et son haut dans le cadre ; dessous, son haut se voit
+        // et il est dans le premier tiers de ce qui défile — ou la fiche ENTIÈRE se voit, ou ce qui défile est au bout de sa
+        // course (une fiche courte sous une liste courte : en portrait, la tige de coffrage se lit entière sous le tableau)
+        enHaut: !!rf && (seule ? f.scrollTop === 0 && rf.top >= rcad.top - 1 && rf.top <= rcad.top + 40
+          : rf.top >= zone.top - 1 && (rf.top <= zone.top + zone.height / 3 || rf.bottom <= zone.top + zone.height + 1
+            || (cadreDefile ? cadre.scrollTop >= cadre.scrollHeight - cadre.clientHeight - 1 : scrollY >= document.documentElement.scrollHeight - innerHeight - 1))),
         // ce que le tableau dépasse de sa colonne en LARGEUR (0 ou moins : il y tient)
         tableDepasse: t ? Math.round((t.scrollWidth - t.clientWidth) * 10) / 10 : null,
         lignes: [...document.querySelectorAll('#bib-tableau table.bib-tab tbody tr:not(.brs-grp)')].filter(vis).map((x) => net(x.querySelector('th')?.textContent)),
@@ -8470,7 +8474,7 @@ const principal = async () => {
         && JSON.stringify(t0.vals.map((k) => [k.lib, k.v])) === JSON.stringify([['Traction ELU', '90,43'], ['Cisaillement ELU par plan', '60,29']])
         && t0.cond.some((x) => /^Plan de cisaillement dans le filetage : As = 157 mm²/.test(x)) && t0.cond.some((x) => /^Sans bras de levier/.test(x))
         && lisible(t0, 2), JSON.stringify(t0));
-      const exempleAttendu = tel ? 'M20 · 20 FA · Ø16' : 'M20 · 8.8 · 20 FA · MUKUSOL · Ø16';
+      const exempleAttendu = tel ? 'M20 · 20 FA · Ø16' : 'M20 · 8.8 · 20 FA · BE 500 · Ø16';
       verif(`barres ${nomF} : le texte d'exemple de la recherche, « ${exempleAttendu} », tient ENTIER dans son champ (mesuré dans sa police)`,
         !!t0.exemple && t0.exemple.texte === exempleAttendu && t0.exemple.tient, JSON.stringify(t0.exemple));
       await photoEcran(`site_bib_barres_tige_${nomF}.png`);
@@ -8502,9 +8506,12 @@ const principal = async () => {
       }
       verif(`barres ${nomF} : « Vérifier mes efforts », saisi dans les champs — M16 8.8, 30/45 → 0,853 conforme (courant) ; M20 8.8, 47,04/98,784 → 1,000 conforme (limite) ; `
         + '75/50 → 1,050 non conforme (dépassement) — le verdict nomme la tige', !ecartsT.length, JSON.stringify({ ecartsT }));
-      // une saisie ne fait pas remonter la fiche (à côté du tableau : sa zone garde sa position, la clé de la barre est la même)
+      // une saisie ne fait pas remonter la fiche (à côté du tableau : sa zone garde sa position, la clé de la barre est la même).
+      // (Au PC, la fiche entière TIENT dans son cadre depuis que la bande est partie : rien ne défile — le volet « Références
+      //  et hypothèses » ouvert la rend plus haute que son cadre, puis il est refermé.)
       if (PLACE_FICHE[nomF] === 'aCote') {
         const champFv = '#bib-tableau input[data-param="Fv"]';
+        await choisir(g, '#bib-tableau [data-repli="brs-references"] .fo-repli-b', doigt);
         await g.evaluate(() => { const f = document.querySelector('#bib-tableau .brs-f'); f.scrollTop = f.scrollHeight; });
         await g.$eval(champFv, (e) => e.scrollIntoView({ block: 'center' }));
         const avant = (await etatBarres(g)).ficheDefile;
@@ -8514,6 +8521,7 @@ const principal = async () => {
         const apres = await etatBarres(g);
         verif(`barres ${nomF} : une SAISIE dans l'outil ne fait pas remonter la fiche (la même barre : sa zone garde sa position, ${avant} px)`,
           avant > 0 && apres.ficheDefile > 0 && Math.abs(apres.ficheDefile - avant) <= 40 && apres.ctl.cisaillement === '0,744', JSON.stringify({ avant, apres: apres.ficheDefile, ctl: apres.ctl }));
+        await choisir(g, '#bib-tableau [data-repli="brs-references"] .fo-repli-b', doigt);    // (refermé : il resterait ouvert d'une fiche à l'autre)
       }
       await g.screenshot({ path: path.join(OUT, `site_bib_barres_tige_verifier_${nomF}.png`), fullPage: tel });
       // un champ INCOMPLET : F_t,Ed seul — la traction se contrôle, le reste attend (un champ vide n'est pas 0)

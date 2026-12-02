@@ -147,9 +147,9 @@ chk("une adresse abîmée : chaque paramètre illisible reprend son défaut, et 
     M(famille="zzz", tige="M99", classe="9.9", article="99 XX", phi="17")["message"] is not None and M(famille="zzz")["params"]["famille"] == "tige")
 chk("« m20 », « 20 », « M 20 » ouvrent la tige M20", all(M(tige=v)["params"]["tige"] == "M20" for v in ("m20", "20", "M 20", 20)))
 ex = re.search(r'data-param="recherche"[^>]*placeholder="([^"]*)" data-court="([^"]*)"', o["barre"])
-chk("le texte d'exemple de la recherche : entier au PC (« M20 · 8.8 · 20 FA · MUKUSOL · Ø16 ») ; sa forme courte pour le téléphone, une "
+chk("le texte d'exemple de la recherche : entier au PC (« M20 · 8.8 · 20 FA · BE 500 · Ø16 ») ; sa forme courte pour le téléphone, une "
     "barre de chaque famille, 17 caractères au plus (« M20 · 20 FA · Ø16 »)",
-    ex is not None and ex.group(1) == BR.EXEMPLE_RECHERCHE == "M20 · 8.8 · 20 FA · MUKUSOL · Ø16" and ex.group(2) == "M20 · 20 FA · Ø16"
+    ex is not None and ex.group(1) == BR.EXEMPLE_RECHERCHE == "M20 · 8.8 · 20 FA · BE 500 · Ø16" and ex.group(2) == "M20 · 20 FA · Ø16"
     and len(ex.group(2)) <= 17, ex.groups() if ex else o["barre"][:200])
 
 # ============================================================================================ 2. la fiche
