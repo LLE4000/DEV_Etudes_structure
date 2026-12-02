@@ -8334,11 +8334,14 @@ const principal = async () => {
     // « Vérifier une tige » saisie dans les champs : un cas courant 0,853, la limite 1,000, un dépassement 1,050 ; le filet
     // non conforme × 0,85 ; M36 atteinte et choisie à la tablette), « Tige DYWIDAG » (la CHARGE DE SERVICE FABRICANT
     // d'abord, la charge de rupture, le cisaillement « à vérifier », l'accessoire qui gouverne la 26 FA 0105), « Fer à
-    // béton » (l'ELU et la méthode du bureau ; le joint de reprise à clés incliné à 60°, sa part recalculée ICI par
-    // l'éq. (6.25) ; le lien vers Béton › Ancrages au même Ø). La recherche (« M20 » ; « 20 FA » cherché parmi les tiges,
-    // proposé puis ouvert dans DYWIDAG). Les dessins, CE QUE L'ŒIL VOIT : chaque texte dans son SVG (getBBox), lisible À
-    // L'ÉCRAN (≥ 12 px), les pointes des efforts posées et visibles, les cotes. La fiche lisible au téléphone (pleine
-    // largeur, les capacités en gros d'abord, « Détail du calcul » replié). « Agrandir la fiche ». Une adresse rechargée.
+    // béton » (l'ELU et la méthode du bureau ; AUCUN cas de cisaillement par défaut — relecture du 02/12/2026 —, puis le
+    // joint de reprise choisi sans surface : toujours aucune valeur ; la surface choisie, rugueuse puis à clés à 60°, sa
+    // part recalculée ICI par l'éq. (6.25), la colonne intitulée du cas ; le lien vers Béton › Ancrages au même Ø). La
+    // recherche (« M20 » ; « 20 FA » cherché parmi les tiges, proposé puis ouvert dans DYWIDAG ; son texte d'exemple
+    // ENTIER dans son champ, court au téléphone). Les dessins, CE QUE L'ŒIL VOIT : chaque texte dans son SVG (getBBox),
+    // lisible À L'ÉCRAN (≥ 12 px), les pointes des efforts posées et visibles, les cotes. La fiche lisible au téléphone
+    // (pleine largeur, les capacités en gros d'abord, « Détail du calcul » replié). « Agrandir la fiche ». Une adresse
+    // rechargée.
     const etatBarres = (pg) => pg.evaluate(() => {
       const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
       const net = (s) => (s || '').replace(/\s+/g, ' ').trim();
@@ -8355,8 +8358,23 @@ const principal = async () => {
       const cartes = f ? [...f.querySelectorAll('.brs-caps > .brs-cap')].filter(vis).map((c) => {
         const nb = [...c.querySelectorAll('dd > b:not(.brs-txt)')].filter(vis);
         return { t: net(c.querySelector('.brs-cap-t')?.textContent), v: [...c.querySelectorAll('dd > b')].filter(vis).map((x) => net(x.textContent)),
-          px: nb.length ? Math.round(Math.min(...nb.map((x) => parseFloat(getComputedStyle(x).fontSize)))) : null };
+          px: nb.length ? Math.round(Math.min(...nb.map((x) => parseFloat(getComputedStyle(x).fontSize)))) : null, texte: net(c.textContent) };
       }) : [];
+      // la colonne du cisaillement d'un fer (son en-tête, ses cases) et les champs du montage (la surface, l'angle)
+      const thc = document.querySelector('#bib-tableau table.brs-fer thead tr.r1 th:last-child');
+      const cis = { entete: thc ? net([...thc.childNodes].map((x) => x.textContent).join(' ')) : null,
+        cellules: [...document.querySelectorAll('#bib-tableau table.brs-fer tbody td:last-child')].filter(vis).map((x) => net(x.textContent)),
+        surface: document.querySelector('#bib-tableau select[data-param="surface"]')?.value ?? null,
+        alpha: document.querySelector('#bib-tableau input[data-param="alpha"]')?.value ?? null };
+      // le texte d'exemple de la recherche tient-il ENTIER dans son champ ? (mesuré au canevas, dans la police du champ)
+      const champ = document.querySelector('#bib-barre input[data-param="recherche"]');
+      let exemple = null;
+      if (champ) {
+        const cs = getComputedStyle(champ), ctx = document.createElement('canvas').getContext('2d');
+        ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const large = ctx.measureText(champ.placeholder).width, dispo = champ.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        exemple = { texte: champ.placeholder, large: Math.round(large), dispo: Math.round(dispo), tient: large <= dispo + 0.5 };
+      }
       // « Détail du calcul » replié : son contenu ne se voit pas (ce que l'œil voit, pas un attribut)
       const caps = f?.querySelector('.brs-caps'), des = f?.querySelector('.brs-des'), rep = f?.querySelector('[data-repli="brs-detail"] .fo-repli-c');
       // la case allumée de la matrice (une tige), sinon la ligne allumée de la liste (DYWIDAG, fer)
@@ -8364,7 +8382,7 @@ const principal = async () => {
       // la rubrique ouverte, ENTIÈRE dans le menu (au téléphone, le menu défile en largeur)
       const menu = document.querySelector('.bib-menu'), mOn = menu?.querySelector('.bib-m.on');
       const menuOn = !!mOn && vis(mOn) && R(mOn).left >= R(menu).left - 1 && R(mOn).right <= R(menu).right + 1 && R(mOn).right <= innerWidth + 1;
-      return { q: Object.fromEntries(new URLSearchParams(location.search)), titre: net(document.getElementById('bib-titre')?.textContent), menuOn,
+      return { q: Object.fromEntries(new URLSearchParams(location.search)), titre: net(document.getElementById('bib-titre')?.textContent), menuOn, cis, exemple,
         famille: document.querySelector('#bib-barre .seg[data-param="famille"] button.on')?.dataset.valeur || null,
         v: ((document.querySelector('#bib-bande .bib-val') || {}).textContent || '').replace(/\s/g, ''), bande: net(document.getElementById('bib-bande')?.textContent),
         fiche: net(f?.querySelector('.bbl-fh b')?.textContent), cartes, dessins,
@@ -8426,6 +8444,10 @@ const principal = async () => {
         + '« Résistance de calcul à l\'ELU » D\'ABORD (en gros), les trois dessins lisibles (≥ 12 px), « Détail du calcul » replié',
         t0.titre === 'Résistance des barres' && t0.menuOn && t0.famille === 'tige' && t0.cur === '90,4360,29' && t0.curVu && t0.fiche === 'Tige filetée M16 · classe 8.8'
         && t0.cartes[0]?.t === 'Résistance de calcul à l\'ELU' && t0.cartes[0].v.join(' ') === '90,43 60,29' && lisible(t0, 3), JSON.stringify(t0));
+      // (relecture du 02/12/2026) le texte d'exemple de la recherche ENTIER dans son champ — sa forme courte au téléphone
+      const exempleAttendu = tel ? 'M20 · 20 FA · Ø16' : 'M20 · 8.8 · 20 FA · BE 500 · Ø16';
+      verif(`barres ${nomF} : le texte d'exemple de la recherche, « ${exempleAttendu} », tient ENTIER dans son champ (mesuré dans sa police)`,
+        !!t0.exemple && t0.exemple.texte === exempleAttendu && t0.exemple.tient, JSON.stringify(t0.exemple));
       await g.screenshot({ path: path.join(OUT, `site_bib_barres_tige_${nomF}.png`), fullPage: tel });
       if (tel) await photoFiche('site_bib_barres_tige_fiche_tel.png');
       await choisir(g, '#bib-tableau td[data-sel=\'{"tige": "M20", "classe": "10.9"}\']', doigt);
@@ -8516,16 +8538,29 @@ const principal = async () => {
       // ---------------- Fer à béton
       await choisir(g, '#bib-barre .seg[data-param="famille"] button[data-valeur="fer"]', doigt);
       const f0 = await etatBarres(g);
-      verif(`barres ${nomF} : « Fer à béton » — la fiche BE 500 S · Ø 16 : « Résistance de calcul à l'ELU » N_Rd = 87,42 kN et le cisaillement « À définir selon le montage », `
-        + '« ELS / méthode Bureau » N_ser = 67,02 kN, l\'hypothèse d\'ancrage l_bd = 580 mm ; aucune charge de service fabricant ; fiche lisible',
+      // (relecture du 02/12/2026) AUCUN cas de cisaillement par défaut : une capacité seulement pour un cas DÉFINI
+      verif(`barres ${nomF} : « Fer à béton » — la fiche BE 500 S · Ø 16 : « Résistance de calcul à l'ELU » N_Rd = 87,42 kN et le cisaillement « À définir selon le montage » `
+        + '(les deux méthodes dites) ; la colonne « Cisaillement kN · à définir », aucune valeur ; « ELS / méthode Bureau » N_ser = 67,02 kN, l\'hypothèse d\'ancrage l_bd = 580 mm ; '
+        + 'aucune charge de service fabricant ; fiche lisible',
         f0.famille === 'fer' && f0.fiche === 'Fer à béton BE 500 S · Ø 16' && f0.cartes.map((k) => k.t).join(' | ') === 'Résistance de calcul à l\'ELU | ELS / méthode Bureau | Hypothèse d\'ancrage'
-        && f0.cartes[0].v.join(' ') === '87,42 À définir selon le montage' && f0.cartes[1].v[0] === '67,02' && f0.cartes[2].v[0] === '580' && lisible(f0, 2), JSON.stringify(f0.cartes));
+        && f0.cartes[0].v.join(' ') === '87,42 À définir selon le montage' && /deux montages : joint de reprise — EN 1992-1-1 §6\.2\.5, éq\. \(6\.25\).*goujon — À confirmer/.test(f0.cartes[0].texte)
+        && f0.cis.entete === 'Cisaillement kN · à définir' && f0.cis.cellules.length === 12 && f0.cis.cellules.every((x) => x === 'à définir')
+        && f0.cartes[1].v[0] === '67,02' && f0.cartes[2].v[0] === '580' && lisible(f0, 2), JSON.stringify({ cartes: f0.cartes, cis: f0.cis }));
       await choisir(g, '#bib-tableau tr[data-sel=\'{"phi": 20}\']', doigt);
       await choisir(g, '#bib-tableau .seg[data-param="cas"] button[data-valeur="joint"]', doigt);
       const f1 = await etatBarres(g);
+      verif(`barres ${nomF} : Ø 20, « joint de reprise » choisi SANS surface — aucune n'est supposée : aucune valeur (« À définir selon le montage »), la colonne « joint, surface à choisir », `
+        + '« choisir la surface » en tête du menu, α = 90° proposé',
+        f1.q.phi === '20' && f1.q.cas === 'joint' && !f1.q.surface && f1.cartes[0]?.v.join(' ') === '136,59 À définir selon le montage'
+        && f1.cis.entete === 'Cisaillement kN · joint, surface à choisir' && f1.cis.cellules.every((x) => x === 'à définir') && f1.cis.surface === ''
+        && f1.cis.alpha === '90' && f1.v === '136,59kN', JSON.stringify({ q: f1.q, cartes: f1.cartes, cis: f1.cis }));
+      await g.selectOption('#bib-tableau select[data-param="surface"]', 'rugueuse');
+      await calmeBib(g);
+      const f1b = await etatBarres(g);
       const vj90 = deuxDec(partJoint(20, 0.7, 90));
-      verif(`barres ${nomF} : Ø 20, « joint de reprise » (rugueux, α = 90°) — la part de la barre V_Rd,s = ${vj90} kN (éq. (6.25), recalculée ici) sous l'ELU, la bande N_Rd = 136,59 kN`,
-        f1.q.phi === '20' && f1.q.cas === 'joint' && f1.cartes[0]?.v.join(' ') === `136,59 ${vj90}` && f1.v === '136,59kN', JSON.stringify({ q: f1.q, cartes: f1.cartes, v: f1.v }));
+      verif(`barres ${nomF} : la surface choisie (rugueuse, α = 90°) — la part de la barre V_Rd,s = ${vj90} kN (éq. (6.25), recalculée ici) sous l'ELU, la colonne « joint, surface rugueuse, α 90° » et ses douze valeurs`,
+        f1b.q.surface === 'rugueuse' && f1b.cartes[0]?.v.join(' ') === `136,59 ${vj90}` && f1b.cis.entete === 'Cisaillement kN · joint, surface rugueuse, α 90°'
+        && f1b.cis.cellules.length === 12 && f1b.cis.cellules.every((x) => /^\d+,\d\d$/.test(x)) && f1b.v === '136,59kN', JSON.stringify({ q: f1b.q, cartes: f1b.cartes, cis: f1b.cis }));
       await g.selectOption('#bib-tableau select[data-param="surface"]', 'indentee');
       await calmeBib(g);
       await saisir(g, 'alpha', '60');
@@ -8533,8 +8568,9 @@ const principal = async () => {
       textes.fer = await textesHorsDessin(g, '#bib-tableau');
       const vj60 = deuxDec(partJoint(20, 0.9, 60));
       const vf = f2.dessins.find((d) => d.id === 'brs_vue') || { textes: [], pointes: [] };
-      verif(`barres ${nomF} : joint « à clés » (μ = 0,9), α = 60° — V_Rd,s = ${vj60} kN, recalculée ici ; le dessin montre le joint incliné (« joint », « α = 60° ») et ses efforts (4 pointes pleines visibles) ; fiche lisible`,
-        f2.q.surface === 'indentee' && f2.q.alpha === '60' && f2.cartes[0]?.v[1] === vj60 && vf.textes.includes('joint') && vf.textes.includes('α = 60°')
+      verif(`barres ${nomF} : joint « à clés » (μ = 0,9), α = 60° — V_Rd,s = ${vj60} kN, recalculée ici, la colonne « joint, surface à clés, α 60° » ; le dessin montre le joint incliné (« joint », « α = 60° ») et ses efforts (4 pointes pleines visibles) ; fiche lisible`,
+        f2.q.surface === 'indentee' && f2.q.alpha === '60' && f2.cartes[0]?.v[1] === vj60 && f2.cis.entete === 'Cisaillement kN · joint, surface à clés, α 60°'
+        && vf.textes.includes('joint') && vf.textes.includes('α = 60°')
         && vf.pointes.filter((p) => p[0] === 'plein' && p[1] >= 6).length === 4 && lisible(f2, 2), JSON.stringify({ q: f2.q, cartes: f2.cartes, vf }));
       await g.screenshot({ path: path.join(OUT, `site_bib_barres_fer_outil_${nomF}.png`), fullPage: tel });   // (là où l'outil a été réglé)
       await photoEcran(`site_bib_barres_fer_${nomF}.png`);
