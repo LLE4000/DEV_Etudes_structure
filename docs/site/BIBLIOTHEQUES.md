@@ -439,6 +439,90 @@ des nuances ne change pas ; la rubrique Boulons est refaite dans un module à pa
   au téléphone). *Défaut trouvé en route et corrigé : « m = 14,8 » coupé au bord droit du M16 par défaut, « L = 80 »
   mordant le haut — la viewBox ignorait le texte que la cote rejetait hors de ses traits.*
 
+**Révision du 01/12/2026 — Résistance des barres** (demande du propriétaire, « Résistance des barres » : une quatrième
+rubrique). Le contre-calcul, valeur par valeur, et ce qui reste à confirmer : `docs/validation/barres_resistance_2026-12-01.md`.
+
+- **Où.** Menu « Barres » (sous-titre « Tiges, DYWIDAG, fers » — « Tiges, DYWIDAG, fers à béton » était coupé au PC),
+  pictogramme d'une tige filetée (`tige-filetee`, `api_web/icones.py`), titre « Résistance des barres », adresse
+  `?rubrique=barres&famille=tige|dywidag|fer` (les paramètres des trois familles restent dans l'adresse : on passe de
+  l'une à l'autre sans perdre sa ligne). L'écran : `api_web/biblio_barres.py` (la ligne RENDUS de
+  `api_web/biblio_acier.py` y renvoie) ; ses dessins : `api_web/dessin_biblio_barre.py` (SVG écrits en Python, la
+  boîte d'emprise des boulons : chaque texte dans sa viewBox). Les moteurs, bibliothèque standard seule :
+  `acier/tiges.py`, `acier/dywidag.py`, `beton/bibliotheque/fers.py`, `beton/bibliotheque/interface.py` ;
+  `acier/resistances.py` n'est PAS modifié (son empreinte est celle d'autres modules).
+- **La barre** : « Tige filetée | Tige DYWIDAG | Fer à béton », la recherche (diamètre « M20 », « 16 », « Ø16 », « ha16 » ;
+  classe ou nuance « 8.8 », « BE 500 » ; référence « 20 FA », « mukusol », « 26,5 ») — rien trouvé : les familles où
+  elle trouve, et « Effacer la recherche » —, et le seul choix qui change le calcul de la famille : le FILETAGE d'une
+  tige (roulé | taillé · EN 1090 | taillé · non conforme), la NUANCE d'un fer (BE 500 S | B400). Le reste (montage,
+  surface, angle, béton, adhérence, efforts) est dans la fiche, avec ce qu'il change.
+- **La fiche** de la ligne choisie : à droite du tableau quand le cadre est large (la grille des boulons, colonne du
+  tableau élargie), dessous au téléphone (un doigt sur une ligne y descend). D'abord les CAPACITÉS, en gros, sous leur
+  ÉTIQUETTE, jamais mélangées et jamais converties l'une en l'autre : « Résistance de calcul à l'ELU » (tige ; fer :
+  N_Rd et la part d'un joint), « Charge de service fabricant » et « Charge de rupture » (DYWIDAG), « ELS / méthode
+  Bureau » (fer : N_ser = A_s · f_yk / 1,5, sur des efforts de service), et les mentions « À vérifier selon le
+  montage », « À définir selon le montage », « À confirmer ». Puis les dessins, la référence exacte du produit,
+  l'outil, et « Détail du calcul » REPLIÉ (formules avec leurs valeurs, hypothèses, référence, sources ; le bloc
+  repliable de la Bibliothèque Autres, ouvert il le reste d'une fiche à l'autre — ses règles d'écran sont passées de
+  `css/bibliotheque-autres.css` à `css/bibliotheque.css`, commun aux trois pages). « Agrandir la fiche » : les dessins
+  en grand et le détail entier. La matrice des tiges reste posée (sticky) pendant que la fiche défile là où elle tient
+  dans le cadre (écran d'au moins 900 px de haut et 1 300 px de large) ; ailleurs elle défile avec la fiche — *défaut
+  trouvé en route : posée à la tablette (cadre de 414 px pour 540), M30 à M36 n'apparaissaient qu'au bas de la fiche.
+  Vus sur les captures et corrigés : la flèche d'un menu court recouvrait « C30/37 » ; avec deux dessins (DYWIDAG,
+  fer), la coupe laissait une demi-ligne vide à côté d'elle — elle prend toute la largeur ; au téléphone, le menu des
+  rubriques défile en largeur et « Barres », la quatrième, restait à moitié hors de l'écran une fois ouverte —
+  `js/biblio.js` ramène désormais la rubrique ouverte entière dans le menu (les trois bibliothèques : « Hourdis », la
+  sixième du Béton, était même entièrement hors de l'écran — 242 px de défilement mesurés pour la montrer) ; mesurée, la
+  matrice des tiges dépassait sa colonne de 1,2 px à 390 px (365,2 pour 364) — la colonne des noms resserrée de 1 px
+  par côté.*
+- **Tige filetée.** Matrice M8 à M36 × 4.6, 4.8, 5.6, 5.8, 6.8, 8.8, 10.9 : F_t,Rd en gras, F_v,Rd dessous ; une case
+  choisit la tige ET la classe (clic, doigt, clavier). La géométrie ISO est CALCULÉE (H, d₂, d₃, d_s, A_s arrondie à
+  trois chiffres significatifs) : elle redonne les A_s de `acier/donnees/bibliotheques.json` (M12 à M36) et de deux
+  tables publiées ; le pas, celui des boulons, plus cinq pas gros (M8, M10, M14, M18, M33) que deux tables publiées
+  donnent identiques. f_ub, f_yb : la désignation (tableau 3.1) ; α_v dans le filetage (tableau 3.4) : une tige est
+  filetée sur toute sa longueur, son plan de cisaillement traverse TOUJOURS le filetage ; γ_M2 = 1,25 (ANB) ; filet
+  taillé non conforme à l'EN 1090 : × 0,85 (§3.6.1(3)). L'applicabilité à un assemblage acier–acier est dite (classe,
+  filet, plan, trous à jeu normal à vérifier, un ancrage dans le béton relève de l'EN 1992-4 et de l'évaluation
+  technique du produit). « Vérifier une tige » est l'outil des boulons (`biblio_boulons._verifier`, ses mots passés en
+  paramètre — la sortie des boulons inchangée à l'octet) : F_v,Ed et F_t,Ed PAR TIGE, même combinaison, trois contrôles
+  du tableau 3.4, en attente tant qu'un effort manque. Dessins : la vue de côté (la traction aux deux bouts, le
+  cisaillement de part et d'autre du plan, P, d), la coupe au plan cisaillé (d, d₂, d_s, d₃, la section A_s), le profil
+  du filet (60°, P, crête P/8, fond P/6). Inox (A2-70, A4-70, A4-80) : « À confirmer », aucune capacité.
+- **Tige DYWIDAG.** La brochure du fabricant « DYWIDAG Form Ties » (PDF du 27/05/2026, gardée hors du dépôt), p. 3 :
+  huit références (DYWIDAG Threadbar type FA, St 900/1100 ; MUKUSOL Threadbar, dont la 15 VA inox), la charge de
+  service (« Working Load ») D'ABORD, la charge maximale (« Max Load ») comme charge de rupture ; aucune ELU publiée,
+  aucune déduite. Ce qui se recalcule (Threadbar, f_tk = 1 100 N/mm² publiée) : A · f_tk sur le diamètre nominal
+  (−2,3 % pour la 15, à 0,2 % près pour la 20 et la 26,5 : l'écart de la 15 est « À confirmer », la section réelle
+  n'étant pas publiée) et A · 900 N/mm² (un calcul, jamais une valeur du fabricant). Les accessoires (p. 7 à 10) : la
+  26 FA 0105 (283 kN) est limitée à 250 kN par ses écrous et manchons — dit dans la fiche. Le cisaillement : le fabricant
+  demande de l'éviter et de le reprendre par des cônes (p. 12 et 15) → « À vérifier selon le montage » ; les cônes
+  d'escalade et leur « Shear Load » publiée (30, 40, 50 — l'unité imprimée est « mm » : « À confirmer ») sont rappelés,
+  sans être une capacité de la tige. Le pas et le profil du filet ne sont pas publiés : le dessin est un schéma dit
+  comme tel (« pas : non publié »).
+- **Fer à béton.** BE 500 S (NBN A 24-302 ; Riva Acier, édition 04/2021, p. 2 et 3 ; memento Qualiroutes 4.24, p. 4)
+  = B500 de classe de ductilité B ; B400, la nuance des modules béton du site (sa désignation belge : « À confirmer »).
+  Ø 6 à 40 (le tableau des armatures du bureau ; Ø 6 et 30 hors de la gamme Riva, marqués). N_Rd = A_s · f_yk / 1,15 ;
+  N_ser = A_s · f_yk / 1,5 ; l'HYPOTHÈSE d'ancrage : l_bd par le moteur des ancrages (C30/37 et bonnes conditions par
+  défaut, choisis dans la fiche) et « Ouvrir Béton › Ancrages » au même Ø, à la même classe (sans Ø imposé quand le Ø
+  n'est pas une ligne de ce tableau). Le cisaillement selon le MONTAGE : sans montage, « À définir selon le montage » ;
+  joint de reprise, la part de la barre A_s · f_yd · (μ · sin α + cos α) (EN 1992-1-1 §6.2.5, éq. (6.25) ; μ selon la
+  surface ; 45° ≤ α ≤ 90°), avec le rappel des deux autres termes (c · f_ctd, μ · σ_n) et du plafond 0,5 · ν · f_cd, qui
+  ne sont pas calculés ici ; goujon : « À confirmer », aucune valeur (aucune méthode citable).
+- **Ce qui lie les copies (R2).** `tests/test_barres_resistance_moteur.py` (les moteurs : géométrie, tableau 3.1, α_v,
+  résistances, la brochure relue page par page, le recalcul, les fers, l'éq. (6.25), mutations) et
+  `tests/test_api_web_bibliotheque_barres.py` (l'écran : chaque case de la matrice recalculée dans le test ; la recette
+  « Vérifier une tige » — courant 0,853, limite 1,000, dépassement 1,050 ; les étiquettes jamais mélangées ; la recherche ;
+  sur 182 dessins, chaque texte dans sa viewBox et aucun sur un autre, les flèches des efforts et les cotes ; mutations).
+  `site/web/verifier_site.js` (filtre `bibliotheque_acier`) joue la rubrique aux quatre formats : clic, doigt, clavier,
+  la recherche, la recette saisie dans les champs, M36 atteinte à la tablette, les trois fiches lisibles (textes des
+  dessins ≥ 12 px À L'ÉCRAN, pointes des efforts visibles, chaque texte dans son SVG), « Agrandir la fiche », le lien
+  vers les ancrages, une adresse rechargée.
+- **Écarté, et pourquoi.** La charge de rupture d'une tige (A_s · f_ub n'est pas la charge d'épreuve ni la charge de
+  rupture minimale de l'EN ISO 898-1, que le site ne transcrit pas) ; une ELU DYWIDAG déduite de la charge de service
+  (aucune conversion) ; un effet de goujon chiffré (aucune méthode citable) ; le terme de cohésion et ν (paramètres
+  déterminés à l'annexe nationale, à la note de calcul) ; M6 et M39 (la gamme est celle des treize diamètres dont pas
+  et A_s ont été recoupés, M8 à M36 — à ajouter avec la même double vérification si le bureau en a l'usage) ; l'inox
+  (EN 1993-1-4 et son annexe non vérifiées).
+
 *Ce qui reste (BIB5), et ce qui manque pour d'autres rubriques* : le bouton « Bibliothèque » des calculs acier
 (« Choix de profilé » d'abord, § 2.4) n'est PAS fait — l'établi de ce module n'est pas compact, il faudrait poser le
 bouton et le panneau dans `construire.page_module` hors de `compact()`, et `bibliotheque_prefill` dans
