@@ -64,6 +64,14 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    // au téléphone, le menu des rubriques défile en largeur : la rubrique ouverte y est ramenée ENTIÈRE (la quatrième
+    // rubrique de l'Acier, « Barres », restait à moitié hors de l'écran — vu sur une capture du 01/12/2026)
+    const menu = racine.querySelector(".bib-menu"), mOn = menu && menu.querySelector(".bib-m.on");
+    if (mOn && menu.scrollWidth > menu.clientWidth + 1) {
+      const rm = menu.getBoundingClientRect(), ro = mOn.getBoundingClientRect();
+      if (ro.left < rm.left) menu.scrollLeft -= rm.left - ro.left + 8;
+      else if (ro.right > rm.right) menu.scrollLeft += ro.right - rm.right + 8;
+    }
     const titre = $("#bib-titre");
     if (titre) titre.textContent = r.titre;
     // un menu déroulant de la barre (« Colonnes » de l'acier : <details data-garde>) ouvert le reste quand la barre est
@@ -88,6 +96,10 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
       ? { sel: actif.dataset.sel || null, valeur: actif.dataset.valeur || null, rangee: actif.closest("[role=group]")?.getAttribute("aria-label") || null } : null;
     $("#bib-barre").innerHTML = r.barre;
     for (const g of ouverts) { const d = racine.querySelector(`#bib-barre details[data-garde="${CSS.escape(g)}"]`); if (d) d.open = true; }
+    // au téléphone, un champ qui porte un texte d'exemple court (data-court) le prend : le long y serait coupé (la
+    // recherche des barres : « … BE 50 », relecture du 02/12/2026)
+    if (window.matchMedia && matchMedia("(max-width: 700px)").matches)
+      for (const champ of racine.querySelectorAll("#bib-barre input[data-court]")) champ.placeholder = champ.dataset.court;
     cadre.innerHTML = r.tableau;
     if (defile) [cadre.scrollTop, cadre.scrollLeft] = defile;
     else if (changeVue) {

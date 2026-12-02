@@ -280,17 +280,8 @@
   .fo-flux > .fo-dessin .rdm-svg-section .elt .num circle { r: 12px; }
 }
 
-/* le bloc REPLIABLE sous les formules (api_web/biblio_formulaire.repli) : domaine de validité, convention de signes,
-   légende — fermé à l'écran, il s'ouvre d'un clic (js/biblio.js) ; il s'imprime en entier (@media print) */
-.fo-repli { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); }
-.fo-repli > h3 { margin: 0; }
-.fo-repli-b { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: var(--r);
-  background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
-.fo-repli-b:hover { background: var(--bg); }
-.fo-repli-b:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.fo-repli-b svg.i { flex: none; width: 16px; height: 16px; color: var(--ink-3); transition: transform .15s; }
-.fo-repli-b[aria-expanded="true"] svg.i { transform: rotate(90deg); }
-.fo-repli-c { padding: 2px 12px 12px; }
+/* (le bloc REPLIABLE sous les formules, api_web/biblio_formulaire.repli, est dans css/bibliotheque.css depuis le
+   01/12/2026 : la Bibliothèque Acier l'emploie aussi — « Détail du calcul » de la Résistance des barres ; une source) */
 .rdm-svg.fo-svg { min-width: 0; }
 .rdm-svg .fo-axe path { stroke: var(--ink-2); stroke-width: 1.3; fill: none; }
 .rdm-svg .fo-axe .pte { fill: var(--ink-2); stroke: none; }

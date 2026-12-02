@@ -156,8 +156,9 @@ for r in B.CLES:
             all(k in f for k in ("titre", "symbole", "valeur", "unite", "params", "lignes", "sources", "moteur")) and f["lignes"] and f["sources"]
             and f["moteur"] == f"{B.TITRE} {B.VERSION}" and json.loads(json.dumps(f)) == f)
         chk(f"{tag} : aucun message par défaut", out["message"] is None, out["message"])
-chk("le menu porte les trois rubriques dans l'ordre, la première allumée",
-    re.findall(r'data-rubrique="([^"]+)"', B.menu()) == ["profils", "nuances", "boulons"] and 'class="bib-m on" data-rubrique="profils"' in B.menu())
+# (01/12/2026, le test SUIT : la quatrième rubrique, « Barres » — Résistance des barres, tests/test_api_web_bibliotheque_barres.py)
+chk("le menu porte les quatre rubriques dans l'ordre, la première allumée",
+    re.findall(r'data-rubrique="([^"]+)"', B.menu()) == ["profils", "nuances", "boulons", "barres"] and 'class="bib-m on" data-rubrique="profils"' in B.menu())
 chk("rubrique inconnue ou absente : « Profilés » s'ouvre, et le message le dit",
     B.consulter(None, {})["rubrique"] == "profils" and B.consulter("zzz", {})["rubrique"] == "profils" and "inconnue" in B.consulter("zzz", {})["message"])
 try:
@@ -698,7 +699,7 @@ chk(f"bibliotheque-acier.html : les {len(ids)} identifiants que js/bibliotheque.
     all(page.count(f'id="{i}"') == 1 for i in ids), [i for i in ids if page.count(f'id="{i}"') != 1])
 # (S4 : le seul script de module de la page est js/app.js, qui monte js/bibliotheque.js — body data-page="bibliotheque" ;
 # le fichier construit porte la VERSION du site, recalculée ici comme le fait test_site_web)
-chk("la page porte le menu des trois rubriques (RUBRIQUES, une source), data-bibliotheque, la feuille et le script (js/app.js)",
+chk("la page porte le menu des quatre rubriques (RUBRIQUES, une source), data-bibliotheque, la feuille et le script (js/app.js)",
     B.menu() in page and 'data-bibliotheque="acier"' in page and 'data-page="bibliotheque"' in page and 'href="css/bibliotheque.css"' in page
     and 'src="js/app.js"' in page and "bibliotheque.js" not in page and "etabli.js" not in page
     and 'import { ouvrirBibliotheque } from "./bibliotheque.js";' in open(os.path.join(RACINE, "site", "web", "js", "app.js"), encoding="utf-8").read())

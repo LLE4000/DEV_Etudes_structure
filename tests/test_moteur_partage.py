@@ -136,6 +136,11 @@ BIBLIO_REQUETES = [
     {"bibliotheque": "acier", "rubrique": "nuances", "params": {"nuance": "S235", "epaisseur": "80"}},
     {"bibliotheque": "acier", "rubrique": "boulons", "params": {"boulon": "M20", "classe": "10.9"}},
     {"bibliotheque": "acier", "rubrique": "boulons", "params": {"vue": "classes"}},
+    # la rubrique « barres » (01/12/2026) : ses trois familles, une tige vérifiée, un joint de reprise incliné
+    {"bibliotheque": "acier", "rubrique": "barres", "params": {}},
+    {"bibliotheque": "acier", "rubrique": "barres", "params": {"tige": "M20", "classe": "8.8", "Fv": "47,04", "Ft": "98,784"}},
+    {"bibliotheque": "acier", "rubrique": "barres", "params": {"famille": "dywidag", "article": "26 FA 0105"}},
+    {"bibliotheque": "acier", "rubrique": "barres", "params": {"famille": "fer", "phi": 20, "cas": "joint", "surface": "indentee", "alpha": 60}},
 ]
 BIBLIO_REQUETES = [{"action": "consulter", **q} for q in BIBLIO_REQUETES]
 # la version du site construit (la balise stab-version des pages = celle du manifeste) ; numpy RETARDÉ de cette durée

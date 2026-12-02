@@ -307,9 +307,18 @@ def _serie(r: Dict) -> str:
     return f"{v[0]} ({v[1]}) · écrou {BO.ECROU[0]} · rondelle {BO.RONDELLE[0]} · {BO.FILETAGE}"
 
 
-def _verifier(r: Dict, x: Dict) -> Tuple[str, Dict]:
+# les mots de l'outil « Vérifier un boulon » ; la rubrique « Résistance des barres » emploie le MÊME outil pour une tige
+# filetée (api_web/biblio_barres.py, ``SUJET_TIGE``) : un composant, ses mots changent
+SUJET_BOULON = {"titre": "Vérifier un boulon", "par": "par boulon", "PAR": "PAR BOULON", "ok": "Boulon conforme", "nok": "Boulon non conforme",
+                "seul": "Ce verdict ne porte que sur le boulon", "aide_v": "effort de cisaillement par boulon, sur son plan, ELU",
+                "aide_t": "effort de traction par boulon, ELU, effet de levier compris"}
+
+
+def _verifier(r: Dict, x: Dict, sujet: Optional[Dict] = None) -> Tuple[str, Dict]:
     """L'outil « Vérifier un boulon » (classiques) : les deux efforts par boulon, les trois contrôles du tableau 3.4
-    séparés avec leurs valeurs substituées, le taux gouvernant et un verdict limité au boulon."""
+    séparés avec leurs valeurs substituées, le taux gouvernant et un verdict limité au boulon. ``sujet`` : ses mots
+    (``SUJET_BOULON`` par défaut ; une tige filetée a les siens)."""
+    s = SUJET_BOULON if sujet is None else sujet
     v = BO.verifier(r["Fv"], r["Ft"], x["Fv_Rd"], x["Ft_Rd"])
     Fv, Ft = r["Fv"], r["Ft"]
     c = {k["cle"]: k for k in v["controles"]}
@@ -332,25 +341,25 @@ def _verifier(r: Dict, x: Dict) -> Tuple[str, Dict]:
                       f"{saisi(Fv)} / {fvr} + {saisi(Ft)} / ({k14} × {ftr}) = {eta_txt(i1)} + {eta_txt(i2)}" if (Fv is not None and Ft is not None) else ""))
     noms = {"cisaillement": "cisaillement", "traction": "traction", "interaction": "interaction"}
     if v["etat"] == "attente":
-        manque = " et ".join(s for s, e in (("F<sub>v,Ed</sub>", Fv), ("F<sub>t,Ed</sub>", Ft)) if e is None)
-        verdict = (f'{_statut("c", "En attente")}<span>Saisir {manque} (par boulon, en kN ; 0 est admis) : le verdict attend les deux '
+        manque = " et ".join(m for m, e in (("F<sub>v,Ed</sub>", Fv), ("F<sub>t,Ed</sub>", Ft)) if e is None)
+        verdict = (f'{_statut("c", "En attente")}<span>Saisir {manque} ({s["par"]}, en kN ; 0 est admis) : le verdict attend les deux '
                    "efforts.</span>")
     else:
         niv = C.niveau(v["eta"])
-        txt = "Boulon conforme" if v["etat"] == "ok" else "Boulon non conforme"
+        txt = s["ok"] if v["etat"] == "ok" else s["nok"]
         verdict = (f'{_statut(niv, txt)}<span>Taux gouvernant : <b>{eta_txt(v["eta"])}</b> ({pct_txt(v["eta"])}), '
                    f'{noms[v["gouvernant"]]}.</span>')
     autres = "".join(f"<li>{a}</li>" for a in AUTRES_CLASSIQUES)
     # le verdict d'abord (il se voit sans faire défiler la fiche), puis les trois contrôles séparés
     ctl = f'<div class="bbl-vd">{verdict}</div><table class="bbl-ctl"><tbody>{lignes}</tbody></table>'
     v["html_controles"] = ctl
-    html_ = (f'<section class="bbl-outil" aria-label="Vérifier un boulon"><div class="bbl-oh">{C.icon("calculator")}<b>Vérifier un boulon</b>'
-             f'<span>EN 1993-1-8:2005, tableau 3.4 · 1 plan {dict(PLANS)[r["plan"]]} · efforts PAR BOULON, même combinaison ELU</span></div>'
-             f'<div class="bbl-in">{_champ("Fv", "F<sub>v,Ed</sub>", r["Fv_t"], "kN", "à saisir", "effort de cisaillement par boulon, sur son plan, ELU")}'
-             f'{_champ("Ft", "F<sub>t,Ed</sub>", r["Ft_t"], "kN", "à saisir", "effort de traction par boulon, ELU, effet de levier compris")}</div>'
+    html_ = (f'<section class="bbl-outil" aria-label="{s["titre"]}"><div class="bbl-oh">{C.icon("calculator")}<b>{s["titre"]}</b>'
+             f'<span>EN 1993-1-8:2005, tableau 3.4 · 1 plan {dict(PLANS)[r["plan"]]} · efforts {s["PAR"]}, même combinaison ELU</span></div>'
+             f'<div class="bbl-in">{_champ("Fv", "F<sub>v,Ed</sub>", r["Fv_t"], "kN", "à saisir", s["aide_v"])}'
+             f'{_champ("Ft", "F<sub>t,Ed</sub>", r["Ft_t"], "kN", "à saisir", s["aide_t"])}</div>'
              f'<p class="bbl-note">{LEVIER}</p>'
              f'{ctl}'
-             f'<details class="bbl-autres"><summary>Ce verdict ne porte que sur le boulon : les autres vérifications de l\'assemblage</summary>'
+             f'<details class="bbl-autres"><summary>{s["seul"]} : les autres vérifications de l\'assemblage</summary>'
              f'<ul>{autres}</ul><a class="btn sm" href="{LIEN_ASSEMBLAGES}">{C.icon("arrow-up-right")}<span>Ouvrir le module Assemblages</span></a></details></section>')
     return html_, v
 

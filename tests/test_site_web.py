@@ -580,10 +580,12 @@ chk("accueil : la carte dit « Bibliothèque Béton armé » et LISTE ses rubriq
 # modules de calcul sont à sa droite
 _rub_acier = [t for _, t, _, _ in importlib.import_module("api_web.biblio_acier").RUBRIQUES]
 _fa = next((f for f in _FAMS if f["fam"] == "acier"), {"carte": (None, None, ""), "rubriques": [], "icones": 0, "modules": [], "forme": None})
-chk("accueil : la carte « Bibliothèque Acier » (BIB5) est à gauche du bloc Acier, vise sa page, liste ses rubriques (Profilés, Nuances, Boulons) avec "
-    "leurs icônes ; le Catalogue des profilés n'est plus une tuile, les cinq calculs Acier sont à sa droite",
-    _fa["forme"] == "biblio" and _fa["carte"] == ("acier", "bibliotheque-acier", "Bibliothèque Acier") and _fa["rubriques"] == _rub_acier == ["Profilés", "Nuances", "Boulons"]
-    and _fa["icones"] == 3 and "catalogue" in SW.MASQUES and "Catalogue des profilés" not in _fa["modules"]
+# (01/12/2026, le test SUIT : la quatrième rubrique, « Barres » — Résistance des barres)
+chk("accueil : la carte « Bibliothèque Acier » (BIB5) est à gauche du bloc Acier, vise sa page, liste ses rubriques (Profilés, Nuances, Boulons, "
+    "Barres) avec leurs icônes ; le Catalogue des profilés n'est plus une tuile, les cinq calculs Acier sont à sa droite",
+    _fa["forme"] == "biblio" and _fa["carte"] == ("acier", "bibliotheque-acier", "Bibliothèque Acier")
+    and _fa["rubriques"] == _rub_acier == ["Profilés", "Nuances", "Boulons", "Barres"]
+    and _fa["icones"] == 4 and "catalogue" in SW.MASQUES and "Catalogue des profilés" not in _fa["modules"]
     and _fa["modules"] == ["Choix de profilé", "Cornières", "Flambement", "Assemblages métalliques", "Soudures"], (_fa["carte"], _fa["rubriques"], _fa["modules"]))
 # la Bibliothèque AUTRES (11/11/2026, docs/site/BIBLIOTHEQUE_AUTRES.md) : la troisième famille a sa carte, de la même forme
 # (à gauche de ses modules, haute de deux rangées même si la famille n'a qu'une rangée de modules), ses trois outils en

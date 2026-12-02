@@ -95,6 +95,8 @@ ICONES = {
     'profil-i': '<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v3H5zM5 17h14v3H5z"/><path d="M12 7v10"/></svg>',
     # Nuances : la courbe contrainte–déformation d'un acier (élasticité, palier, écrouissage, striction)
     'courbe-contrainte': '<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M3 21 7.5 9H11c2.5 0 3.5-3 6-3s3 1.5 3.5 3"/></svg>',
+    # Barres (01/12/2026) : une tige filetée, de biais, ses filets de part et d'autre de son écrou
+    'tige-filetee': '<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-45 12 12)"><path d="M.5 9.5h6.5M17 9.5h6.5M.5 14.5h6.5M17 14.5h6.5"/><path d="M3.4 9.5l-1.5 5M19.6 9.5l-1.5 5M22.6 9.5l-1.2 3.8"/><rect x="7" y="6.5" width="10" height="11" rx="1.5"/><path d="M12 6.5v11"/></g></svg>',
     # Boulons : un boulon à tête hexagonale, de profil, et son filetage
     'boulon-hexagonal': '<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v4.5H6z"/><path d="M10 3v4.5M14 3v4.5"/><path d="M9.5 7.5V21h5V7.5"/><path d="M9.5 13.5l5-1.3M9.5 17l5-1.3M9.5 20.5l5-1.3"/></svg>',
     # dessinées pour la bibliothèque « Autres » (site/maquettes/icones/rdm-*.svg), au gabarit Lucide
