@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "10641be1b1dbceff51a106d1f7fdc0f28b4b12e58ac205369c1726a98c338641",
+ "sha256": "55d14bd245cd6bb39d3ad470070d03b34d9dedb6c0522dbf3ca16b89b9ff63e2",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -122,6 +122,7 @@
   "acier/donnees/bibliotheques.json",
   "acier/donnees/preferences_profiles.json",
   "acier/donnees/profiles.json",
+  "acier/dywidag.py",
   "acier/flambement/__init__.py",
   "acier/flambement/entree.py",
   "acier/flambement/moteur.py",
@@ -160,6 +161,7 @@
   "acier/soudures/methode.py",
   "acier/soudures/schemas.py",
   "acier/soudures/trace.py",
+  "acier/tiges.py",
   "api_web/__init__.py",
   "api_web/age.py",
   "api_web/armatures.py",
@@ -170,6 +172,7 @@
   "api_web/assemblages_poutre.py",
   "api_web/biblio_acier.py",
   "api_web/biblio_autres.py",
+  "api_web/biblio_barres.py",
   "api_web/biblio_beton.py",
   "api_web/biblio_boulons.py",
   "api_web/biblio_enrobages.py",
@@ -196,6 +199,7 @@
   "api_web/dessin_armatures.py",
   "api_web/dessin_assemblages.py",
   "api_web/dessin_barre.py",
+  "api_web/dessin_biblio_barre.py",
   "api_web/dessin_biblio_boulon.py",
   "api_web/dessin_biblio_enrobage.py",
   "api_web/dessin_biblio_hourdis.py",
@@ -269,7 +273,9 @@
   "beton/bibliotheque/aciers.py",
   "beton/bibliotheque/ancrages.py",
   "beton/bibliotheque/enrobage.py",
+  "beton/bibliotheque/fers.py",
   "beton/bibliotheque/feu.py",
+  "beton/bibliotheque/interface.py",
   "beton/dalle/__init__.py",
   "beton/dalle/entree.py",
   "beton/dalle/fichier.py",
@@ -461,5 +467,5 @@
   "soudures": "cac3aacd17be093e",
   "taux": "954eb1da293405ef"
  },
- "version": "f0352c40ceee3a25"
+ "version": "d8ae8af31647cd0d"
 }
