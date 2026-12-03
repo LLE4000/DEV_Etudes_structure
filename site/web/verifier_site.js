@@ -4,7 +4,7 @@
 // aucun nom coupé (mesure exacte du texte), le dessin visible et à sa taille.
 //
 //   python3 site/web/outils/serveur_local.py 8770 &      (le site avec les en-têtes de _headers, comme Cloudflare)
-//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|doigt|bibliotheque|bibliotheque_acier|bibliotheque_autres|bureau|note_pdf|note_pdf:<clé>|prix_grues|demarrage[:sous-filtre,…]]
+//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|sol|doigt|bibliotheque|bibliotheque_acier|bibliotheque_autres|bureau|note_pdf|note_pdf:<clé>|prix_grues|demarrage[:sous-filtre,…]]
 //
 // « demarrage[:sous-filtre,…] » délègue à verifier_demarrage.js (le lot S4 : un moteur, pas de rechargement, aperçu,
 // fermeture…). SANS filtre — le passage complet —, verifier_demarrage.js est joué AUSSI, à la fin, avec tous ses
@@ -6108,6 +6108,193 @@ const principal = async () => {
     }
   }
 
+  // Le module « Rigidité du sol » (docs/sol/RIGIDITE_SOL_MOTEUR.md § 9) : le parcours de l'ingénieur qui tient un essai au
+  // cône MÉCANIQUE (qc seul : le tableau du laboratoire). La fondation, la rubrique du sondage, le tableau COLLÉ (il part
+  // dès le collage — on ne quitte pas la zone à la main), l'aperçu (un tableau : aucune valeur coupée, l'assise marquée),
+  // « Remplir le tableau », les couches en LIGNES, une couche dépliée puis repliée, la fondation qui change (l'avis,
+  // « Redécouper l'essai »), la fondation plus légère que les terres enlevées (l'avis, « Calculer en pression brute »).
+  // À chaque pas le cadre Résultat dit ce que dit le TÉMOIN (le routeur rejoué en Python) ; et l'œil : rien ne déborde,
+  // aucune valeur coupée, les gestes à 44 px au doigt. Aux trois formats, une capture de l'aperçu et des couches.
+  //   filtre « sol » ; « module:sol » le rejoue après le contrôle commun.
+  if (!FILTRE || FILTRE === 'sol' || FILTRE === 'module:sol') {
+    const cpO = require('child_process');
+    const fsO = require('fs');
+    const PYO = process.env.PYTHON || (fsO.existsSync('/usr/bin/python3.12') ? '/usr/bin/python3.12' : 'python3');
+    await p.goto(`${BASE}/`);
+    const PAGE_O = (await p.evaluate(async () => (await import('./js/modules.js')).MODULES)).sol.page;
+    const racineO = path.join(__dirname, '..', '..');
+    const VISO = { visibilityProperty: true, opacityProperty: true };
+    // les pas, dans l'ordre : [le chemin, la valeur] — « @essai » : l'essai sans frottement de démonstration du module,
+    // au format du classeur d'un laboratoire (profondeur, COTE, qc, effort total), que le témoin rend aussi
+    const PAS_O = [['D', '2'], ['sondages/0/colle', '@essai'], ['sondages/0/import/valider', '1'], ['ouverte', '0/2'], ['ouverte', '0/2'],
+      ['B', '0,6'], ['L', '0,6'], ['D', '7'], ['sondages/0/redecouper', '1'], ['sondages/0/import/valider', '1'], ['q', '10'], ['q_net', 'false']];
+    const TEMOIN_O = [
+      'import html, json, re, sys',
+      'sys.path.insert(0, sys.argv[1])',
+      'from api_web import routeur as R',
+      'from api_web import sol as M',
+      'def req(**k):',
+      '    return json.loads(R.traiter(json.dumps(dict(module="sol", **k))))',
+      'def nu(t):',
+      '    return re.sub(r"\\s+", "", html.unescape(re.sub(r"<[^>]+>", "", t)))',
+      'def lu(r):',
+      '    s = r["etat"]["fondations"][0]["sondages"][0]',
+      '    return {"resultat": nu(r["resultat"]), "message": r.get("message") or "", "couches": len(s["couches"]), "attente": s["import"] is not None,',
+      '            "lignes": len(re.findall(r"<tr class=.sol-dq( sans)?.>", r["donnees"])), "avis": "ne résument plus" in r["donnees"],',
+      '            "brute": "sol-brute" in r["donnees"], "niveau": r["resume"].get("niveau")}',
+      'essai = M._essai_qc_demo(laboratoire=True)',
+      'r = req(action="nouveau")',
+      'out = [lu(r)]',
+      'for a, b in json.loads(sys.argv[2]):',
+      '    r = req(action="modifier", etat=r["etat"], chemin=a.split("/"), valeur=essai if b == "@essai" else b)',
+      '    assert r.get("ok"), (a, b, r.get("erreur"))',
+      '    out.append(lu(r))',
+      'print(json.dumps({"essai": essai, "pas": out}))',
+    ].join('\n');
+    const fO = cpO.spawnSync(PYO, ['-c', TEMOIN_O, racineO, JSON.stringify(PAS_O)], { encoding: 'utf8', cwd: racineO, maxBuffer: 1 << 26 });
+    let TO = null;
+    try { TO = JSON.parse(fO.stdout.trim().split('\n').pop()); } catch (e) { TO = null; }
+    verif('sol : le témoin (le routeur rejoué en Python) rend l\'essai de démonstration et ses treize états — l\'essai collé attend, le tableau rempli a ses couches, la fondation changée fait naître l\'avis, la fondation légère le geste « pression brute »',
+      !!TO && TO.pas.length === PAS_O.length + 1 && TO.pas[2].attente && TO.pas[2].lignes >= 5 && !TO.pas[3].attente && TO.pas[3].couches >= 5 && TO.pas[8].avis && !TO.pas[3].avis
+      && TO.pas[9].attente && !TO.pas[10].avis && TO.pas[11].brute && !TO.pas[12].brute && /Calculimpossible/.test(TO.pas[11].resultat) && /MN\/m³/.test(TO.pas[12].resultat),
+      TO ? JSON.stringify(TO.pas.map((x) => [x.couches, x.attente, x.lignes, x.avis, x.brute, x.niveau])) : String(fO.stderr || '').slice(-300));
+    for (const [fmt, w, h, tel] of (TO ? [['pc', 1440, 900, false], ['tab1024', 1024, 768, false], ['iphone13', 390, 844, true]] : [])) {
+      const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: tel || fmt === 'tab1024' });
+      const pg = await cx.newPage();
+      pg.erreurs = [];
+      pg.on('pageerror', (e) => pg.erreurs.push(e.message));
+      pg.on('console', (m) => { if (m.type() === 'error') pg.erreurs.push(m.text().slice(0, 300)); });
+      const calmeO = async () => { await pg.waitForTimeout(120); await pg.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 120000 }); await pg.waitForTimeout(160); };
+      const rubO = async (k) => {
+        if (tel) { await pg.click('.mtabs [data-onglet="donnees"]'); await pg.waitForTimeout(120); }
+        if (!(await pg.$eval(`#donnees .sec[data-sec="${k}"]`, (x) => x.classList.contains('open')))) await pg.click(`#donnees .sec[data-sec="${k}"] > .sechd`);
+        await pg.waitForTimeout(200);
+      };
+      const champO = async (chemin, valeur) => { const s = `#donnees input[data-chemin="${chemin}"]`; await pg.fill(s, String(valeur)); await pg.press(s, 'Enter'); await calmeO(); };
+      const cliquerO = async (s) => { await pg.$eval(s, (x) => x.scrollIntoView({ block: 'center' })); await pg.click(s); await calmeO(); };
+      // le cadre Résultat, comme le témoin le dit (la marque « Module à vérifier » est posée par la page, pas par le moteur)
+      const resO = () => pg.evaluate(() => { const r = document.querySelector('#resultat'); if (!r) return ''; const c = r.cloneNode(true);
+        c.querySelectorAll('.et-verif').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ''); });
+      const pareilO = async (i) => { const lu = await resO(); const k = [...lu].findIndex((c, j) => c !== TO.pas[i].resultat[j]);
+        return lu === TO.pas[i].resultat ? '' : `pas ${i} à ${k} : page « ${lu.slice(Math.max(0, k - 25), k + 40)} » · témoin « ${TO.pas[i].resultat.slice(Math.max(0, k - 25), k + 40)} »`; };
+      // ce que l'œil voit de la rubrique du sondage : l'essai en attente (son tableau, ses gestes), les couches, l'avis
+      const voirO = () => pg.evaluate((VIS) => {
+        const vis = (e) => !!e && e.checkVisibility(VIS);
+        const bo = (e) => { const r = e.getBoundingClientRect(); return { g: r.left, d: r.right, h: r.top, b: r.bottom, l: r.width, t: r.height }; };
+        const coupe = (e) => e.scrollWidth > e.clientWidth + 1;
+        const zone = document.querySelector('#donnees textarea[data-chemin="sondages/0/colle"]');
+        const carte = document.querySelector('#donnees .sol-attente');
+        const table = carte && carte.querySelector('.sol-dqt');
+        const panneau = document.querySelector('#donnees').getBoundingClientRect();
+        const rangs = [...document.querySelectorAll('#donnees .sol-couches .sol-rang')].filter(vis);
+        const ouverte = [...document.querySelectorAll('#donnees .sol-couche.on')].filter(vis);
+        const champs = ouverte.length ? [...ouverte[0].querySelectorAll('input[data-chemin]')].filter(vis) : [];
+        const marques = [...document.querySelectorAll('#donnees .sol-couches .sol-assise')].filter(vis);
+        const avis = [...document.querySelectorAll('#donnees .msg')].filter(vis).map((m) => m.textContent.replace(/\s+/g, ' ').trim());
+        return { deborde: document.documentElement.scrollWidth > innerWidth, zoneVue: vis(zone), zoneActive: document.activeElement === zone, zoneTexte: zone ? zone.value.length : -1,
+          attente: vis(carte), titre: carte ? (carte.querySelector('.sh2') || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim() : '',
+          lignes: table ? table.querySelectorAll('tr.sol-dq').length : 0, entetes: table ? [...table.querySelectorAll('th')].map((t) => t.textContent.replace(/\s+/g, ' ').trim()) : [],
+          cellulesCoupees: table ? [...table.querySelectorAll('th, td')].filter(coupe).map((c) => c.textContent.trim()) : [],
+          tableDedans: !!table && bo(table).g >= bo(carte).g - 1 && bo(table).d <= bo(carte).d + 1 && bo(carte).d <= panneau.right + 1,
+          assiseApercu: carte ? [...carte.querySelectorAll('.sol-assise')].filter(vis).map((m) => m.textContent.trim()) : [],
+          gestes: carte ? [...carte.querySelectorAll('button[data-chemin]')].filter(vis).map((x) => ({ t: x.textContent.trim(), h: Math.round(bo(x).t), dedans: bo(x).d <= panneau.right + 1 })) : [],
+          ecart: carte ? ([...carte.querySelectorAll('.hint, .aide, .msg')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).find((t) => /mesure par mesure/.test(t)) || '') : '',
+          rangs: rangs.length, rangsBas: rangs.map((r) => Math.round(bo(r).t)), resumesCoupes: rangs.map((r) => r.querySelector('.sol-rs')).filter((x) => x && coupe(x)).map((x) => x.textContent.trim()),
+          rangsDedans: rangs.every((r) => bo(r).g >= panneau.left - 1 && bo(r).d <= panneau.right + 1), marques: marques.map((m) => m.textContent.trim()),
+          ouvertes: ouverte.length, champs: champs.map((c) => c.dataset.chemin.split('/').pop()), champsCoupes: champs.filter(coupe).map((c) => `${c.dataset.chemin} « ${c.value} »`),
+          ouverteDedans: ouverte.length ? bo(ouverte[0]).g >= panneau.left - 1 && bo(ouverte[0]).d <= panneau.right + 1 : null,
+          prudent: !!document.querySelector('#donnees .sol-prudent'), legende: ouverte.length ? (ouverte[0].querySelector('.sol-leg') || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim() : '',
+          avis, redecouper: [...document.querySelectorAll('#donnees button[data-chemin="sondages/0/redecouper"]')].filter(vis).map((x) => Math.round(bo(x).t)),
+          brute: [...document.querySelectorAll('#donnees .sol-brute')].filter(vis).map((x) => ({ t: x.textContent.trim(), h: Math.round(bo(x).t), dedans: bo(x).d <= panneau.right + 1 })) };
+      }, VISO);
+      try {
+        await pretEcran(pg, { apres: await ouvrir(pg, `${BASE}/${PAGE_O}?${new URLSearchParams({ nom: 'Essai au cône', chantier: 'Contrôle sol' })}`) });
+        await calmeO();
+        // ---- 0. le menu « Méthode » : un menu natif coupe son texte sans rien dire — chaque libellé est mesuré (à la police
+        //         du menu) contre la place qu'il lui laisse (vu le 03/12/2026 : « Sol en couches · essai ou s… »)
+        const menu = await pg.evaluate((VIS) => { const sel = document.querySelector('#donnees select[data-chemin="mode"]');
+          if (!sel || !sel.checkVisibility(VIS)) return null;
+          const cs = getComputedStyle(sel), cv = document.createElement('canvas').getContext('2d');
+          cv.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          const place = sel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+          return { place: Math.round(place), choisi: sel.options[sel.selectedIndex].textContent, options: [...sel.options].map((o) => ({ t: o.textContent, l: Math.ceil(cv.measureText(o.textContent).width) })) }; }, VISO);
+        verif(`sol · ${fmt} : le menu « Méthode » — cinq choix, le calcul sur le terrain d'abord puis quatre « Outil · … », et AUCUN libellé plus large que la place que le menu lui laisse (il serait coupé sans rien dire)`,
+          !!menu && menu.options.length === 5 && /couches/.test(menu.options[0].t) && menu.options.slice(1).every((o) => /^Outil · /.test(o.t)) && menu.options.every((o) => o.l <= menu.place),
+          JSON.stringify(menu));
+        // ---- 1. la fondation (assise à 2 m, sous le préforage), puis la rubrique du sondage
+        await champO('D', '2');
+        await rubO('s1');
+        const v1 = await voirO();
+        verif(`sol · ${fmt} : la rubrique du sondage — la zone « Coller l'essai » se voit, vide ; les trois couches de la note neuve sont des LIGNES (aucune dépliée), chacune dans la colonne, son résumé lisible en entier ; l'ASSISE (2 m) est marquée une fois ; pas de bouton « Redécouper » sans essai`,
+          v1.zoneVue && v1.zoneTexte === 0 && !v1.attente && v1.rangs === 3 && v1.ouvertes === 0 && v1.rangsDedans && !v1.resumesCoupes.length && v1.marques.length === 1
+          && /2,00 m/i.test(v1.marques[0]) && !v1.redecouper.length && !v1.deborde && (!tel || v1.rangsBas.every((x) => x >= 44)) && !(await pareilO(1)), JSON.stringify(v1).slice(0, 500) + (await pareilO(1)));
+        // ---- 2. le tableau du laboratoire COLLÉ : il part aussitôt (rien d'autre n'est touché)
+        await pg.evaluate((txt) => { const z = document.querySelector('#donnees textarea[data-chemin="sondages/0/colle"]'); z.focus(); z.value = txt; const dt = new DataTransfer();
+          dt.setData('text/plain', txt); z.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }, TO.essai);
+        const parti = await pg.waitForSelector('#donnees .sol-attente', { timeout: 30000 }).then(() => true, () => false);
+        await calmeO();
+        const v2 = await voirO();
+        verif(`sol · ${fmt} : le tableau du laboratoire COLLÉ part dès le collage (la zone est quittée pour nous : rien d'autre n'a été touché) — l'essai attend, dit son nombre de points UNE fois, et son aperçu est un TABLEAU (profondeur, qc, M) de ${TO.pas[2].lignes} lignes, comme le témoin, sans une cellule coupée, dans sa carte ; l'assise y est marquée ; ce que les couches gardent d'écart avec le calcul mesure par mesure est dit`,
+          parti && v2.attente && !v2.zoneActive && v2.lignes === TO.pas[2].lignes && v2.entetes.length === 3 && /profondeur/.test(v2.entetes[0]) && !v2.cellulesCoupees.length && v2.tableDedans
+          && v2.assiseApercu.length === 1 && /2,00 m/i.test(v2.assiseApercu[0]) && (v2.titre.match(/points/g) || []).length === 1 && /mesure par mesure/.test(v2.ecart) && !v2.deborde && !(await pareilO(2)),
+          JSON.stringify({ parti, ...v2 }).slice(0, 700) + (await pareilO(2)));
+        verif(`sol · ${fmt} : « Remplir le tableau » et « Abandonner » se voient, dans la colonne${tel || fmt === 'tab1024' ? ', à 44 px au doigt' : ''}`,
+          v2.gestes.length === 2 && /Remplir le tableau/.test(v2.gestes[0].t) && /Abandonner/.test(v2.gestes[1].t) && v2.gestes.every((x) => x.dedans && (!(tel || fmt === 'tab1024') || x.h >= 44)), JSON.stringify(v2.gestes));
+        await pg.$eval('#donnees .sol-attente', (x) => x.scrollIntoView({ block: 'start' }));
+        await pg.waitForTimeout(200);
+        await pg.screenshot({ path: path.join(OUT, `site_sol_apercu_${fmt}.png`) });
+        // ---- 3. « Remplir le tableau » : les couches, en lignes
+        await cliquerO('#donnees .sol-attente button[data-chemin="sondages/0/import/valider"]');
+        const v3 = await voirO();
+        verif(`sol · ${fmt} : « Remplir le tableau » — ${TO.pas[3].couches} couches, comme le témoin, chacune une LIGNE dans la colonne, son résumé (qc, M bas–haut) lu en entier ; l'assise marquée une fois ; l'essai n'attend plus et « Redécouper l'essai » existe ; le cadre Résultat dit ce que dit le témoin (k encadré, M = 1,5 à 2,25 × qc, où se fait le tassement)`,
+          !v3.attente && v3.rangs === TO.pas[3].couches && v3.rangsDedans && !v3.resumesCoupes.length && v3.marques.length === 1 && v3.redecouper.length === 1 && !v3.deborde
+          && /Moduletirédelapointe/.test(TO.pas[3].resultat) && /Oùsefaitletassement/.test(TO.pas[3].resultat) && !(await pareilO(3)), JSON.stringify(v3).slice(0, 500) + (await pareilO(3)));
+        await pg.$eval('#donnees .sol-couches', (x) => x.scrollIntoView({ block: 'start' }));
+        await pg.waitForTimeout(200);
+        await pg.screenshot({ path: path.join(OUT, `site_sol_couches_${fmt}.png`) });
+        // ---- 4. une couche dépliée, puis repliée
+        await cliquerO('#donnees .sol-rang[data-valeur="0/2"]');
+        const v4 = await voirO();
+        verif(`sol · ${fmt} : un clic sur une ligne la déplie SEULE — ses champs (épaisseur, pointe, module, module haut, poids ; pas de frottement : l'essai n'en a pas), chaque valeur lue en entier, la carte dans la colonne ; elle dit « M = 1,5 × qc » sans proposer le geste « Prudent » (elle l'est déjà)`,
+          v4.ouvertes === 1 && v4.rangs === TO.pas[3].couches - 1 && ['h', 'qc', 'M', 'M_haut', 'gamma'].every((k) => v4.champs.includes(k)) && !v4.champs.includes('rf') && !v4.champsCoupes.length
+          && v4.ouverteDedans && !v4.prudent && /M = 1,5 × q\s?c/.test(v4.legende) && !v4.deborde && !(await pareilO(4)), JSON.stringify(v4).slice(0, 500) + (await pareilO(4)));
+        await cliquerO('#donnees .sol-couche.on .sol-replier');
+        const v5 = await voirO();
+        verif(`sol · ${fmt} : le chevron de la couche dépliée la replie`, v5.ouvertes === 0 && v5.rangs === TO.pas[3].couches && !(await pareilO(5)), JSON.stringify({ o: v5.ouvertes, r: v5.rangs }));
+        // ---- 5. la fondation CHANGE (une semelle de 0,6 m, à 7 m) : le découpage ne tient plus, l'écran le dit
+        await rubO('fo');
+        await champO('B', '0,6'); await champO('L', '0,6'); await champO('D', '7');
+        await rubO('s1');
+        const v8 = await voirO();
+        verif(`sol · ${fmt} : la fondation change après le découpage — l'avis « Ces couches ne résument plus l'essai pour cette fondation » se voit, avec son écart, et le geste « Redécouper l'essai »${tel ? ' (44 px)' : ''} ; le témoin le dit aussi`,
+          TO.pas[8].avis && v8.avis.some((t) => /ne résument plus l'essai pour cette fondation : k y sort \d+ % trop (grand|petit)/.test(t)) && v8.redecouper.length === 2 && (!tel || v8.redecouper.every((x) => x >= 44))
+          && !v8.deborde && !(await pareilO(8)), JSON.stringify({ avis: v8.avis, r: v8.redecouper }).slice(0, 500) + (await pareilO(8)));
+        await cliquerO('#donnees .msg ~ .sol-actions button[data-chemin="sondages/0/redecouper"]');
+        const v9 = await voirO();
+        verif(`sol · ${fmt} : « Redécouper l'essai » rouvre l'aperçu sur les mesures GARDÉES (rien à recoller) — l'essai attend, son tableau a ${TO.pas[9].lignes} lignes comme le témoin, l'assise à 7 m y est marquée`,
+          v9.attente && v9.lignes === TO.pas[9].lignes && v9.zoneTexte === 0 && v9.assiseApercu.length === 1 && /7,00 m/i.test(v9.assiseApercu[0]) && !v9.cellulesCoupees.length && !(await pareilO(9)),
+          JSON.stringify(v9).slice(0, 400) + (await pareilO(9)));
+        await cliquerO('#donnees .sol-attente button[data-chemin="sondages/0/import/valider"]');
+        const v10 = await voirO();
+        verif(`sol · ${fmt} : … « Remplir le tableau » redécoupe pour la fondation du moment : ${TO.pas[10].couches} couches comme le témoin, et l'avis a disparu`,
+          !v10.attente && v10.rangs === TO.pas[10].couches && !v10.avis.some((t) => /ne résument plus/.test(t)) && !(await pareilO(10)), JSON.stringify({ r: v10.rangs, avis: v10.avis }) + (await pareilO(10)));
+        // ---- 6. la fondation plus légère que les terres enlevées
+        await rubO('fo');
+        await champO('q', '10');
+        const v11 = await voirO();
+        verif(`sol · ${fmt} : une fondation plus légère que les terres enlevées (q = 10 kPa à 7 m) — le résultat dit « Calcul impossible », et la rubrique « Fondation » dit pourquoi, avec le geste « Calculer en pression brute »${tel ? ' (44 px)' : ''}, dans la colonne`,
+          v11.avis.some((t) => /La fondation pèse moins que les terres enlevées : q = 10 kPa pour \d+ kPa/.test(t)) && v11.brute.length === 1 && /Calculer en pression brute/.test(v11.brute[0].t) && v11.brute[0].dedans
+          && (!tel || v11.brute[0].h >= 44) && !v11.deborde && !(await pareilO(11)), JSON.stringify({ avis: v11.avis, b: v11.brute }).slice(0, 400) + (await pareilO(11)));
+        await cliquerO('#donnees .sol-brute');
+        const v12 = await voirO();
+        verif(`sol · ${fmt} : … ce geste rend un k (en pression brute) et l'avis disparaît ; le cadre Résultat dit ce que dit le témoin`,
+          !v12.brute.length && !v12.avis.some((t) => /pèse moins/.test(t)) && /MN\/m³/.test(await resO()) && !(await pareilO(12)), JSON.stringify({ b: v12.brute, avis: v12.avis }) + (await pareilO(12)));
+      } catch (e) { verif(`sol · ${fmt} : le parcours va au bout`, false, String(e.message).split('\n')[0]); }
+      verif(`sol · ${fmt} : aucune erreur JavaScript`, !pg.erreurs.length, pg.erreurs.join(' | ').slice(0, 300));
+      await cx.close();
+    }
+  }
+
   // Le module « Prix des grues » (docs/site/PRIX_GRUES.md) : la base des prix n'est pas dans la note — c'est le CARNET du
   // module, gardé dans ce navigateur. Le parcours importe la BASE DE TEST (prix fictifs, loueurs A/B/C) par le champ du
   // fichier, joue le test T1 du cahier comme un utilisateur (catalogue, grue, dates, HSC, deux prix forcés tapés DANS le
@@ -10202,10 +10389,10 @@ const principal = async () => {
   await p.goto(`${BASE}/index.html`);
   await p.waitForTimeout(300);
   const n = await p.$$eval('#recentes .rcard', (e) => e.length);
-  // (les formats, « télécharger », « météo », la sonde, l'enregistrement, le pilote, l'envoi, les plaques, la bibliothèque et les assemblages (lot B) travaillent dans leurs propres navigateurs : leurs notes ne sont pas ici)
+  // (les formats, « télécharger », « météo », la sonde, l'enregistrement, le pilote, l'envoi, les plaques, la bibliothèque, les assemblages (lot B) et le sol travaillent dans leurs propres navigateurs : leurs notes ne sont pas ici)
   // (« piege » seul n'en crée aucune : ses deux .stab s'ouvrent sans être écrits — un calcul ouvert n'écrit rien tant
   //  qu'on ne le modifie pas, décision D1 du 10/11/2026 — le contrôle rougissait sur ce filtre seul, avant le lot S4 déjà)
-  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_acier', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
+  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_acier', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'sol', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
   // une vignette est un dessin : un tableau (vue HTML d'un module de consultation) y serait coupé et illisible
   const vignettes = await p.$$eval('#recentes .rcard', (cs) => cs.map((c) => ({ page: c.getAttribute('href').split('?')[0],
     v: c.querySelector('.thumb').firstElementChild ? c.querySelector('.thumb').firstElementChild.tagName.toLowerCase() : '' })));

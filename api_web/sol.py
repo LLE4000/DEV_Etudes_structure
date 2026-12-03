@@ -26,6 +26,7 @@ import re
 from typing import Dict, List, Optional, Sequence, Tuple
 from urllib.parse import quote
 
+from sol import qc_seul as Q
 from sol import rigidite as R
 
 from . import commun as C
@@ -38,9 +39,7 @@ GENRE = E.Genre("Fondations", "la fondation", "cette fondation", "une fondation"
 BLOC = E.bloc                    # (« E » est aussi le module de Young, dans la comparaison des théories : le bloc a son nom)
 
 SB, ST = R.SB, R.ST
-# les six modes de l'écran (« Que veux-tu faire ? »), libellés COURTS : le menu tient dans sa colonne sans être coupé
-METHODES = (("cpt", "Sondage CPT importé"), ("profil", "Profil saisi à la main"), ("rapide", "k = q / w (tassement connu)"),
-            ("theories", "Comparer les théories"), ("abaque", "Abaque des sols"), ("plat", "Plat en béton"))
+# (les libellés du menu « Méthode » : _methodes — COURTS, le menu natif coupe sans rien dire ce qui dépasse sa colonne)
 COURTS = {"cpt": "Sondage CPT", "profil": "Profil saisi", "rapide": "k = q / w", "theories": "Théories", "abaque": "Abaque des sols",
           "plat": "Plat en béton"}
 AIDES_MODES = {
@@ -74,16 +73,23 @@ LEGENDE_DIFFUSION = ("À gauche le profil, à droite les contraintes. L'aire rou
                      "c'est la profondeur d'influence, elle n'est pas imposée.")
 LEGENDE_KB = ("À sol identique, k varie fortement avec la taille de la fondation. C'est pourquoi une valeur de k n'a de sens qu'avec "
               "la géométrie qui l'accompagne.")
-SANS_FS = ("Pas de frottement latéral fs dans ce fichier : la classification automatique du sol (Robertson) a besoin de qc et de fs. "
-           "Les couches seront créées d'après qc seul et le type de sol restera à choisir.")
+# (03/12/2026) le texte disait « Les couches seront créées d'après qc seul » : l'écran n'en créait qu'UNE, de tout le
+#  sondage, au qc moyen et sans module — sol/qc_seul.py les découpe désormais vraiment, et pose M = a·qc
+SANS_FS = "Essai sans frottement (cône mécanique) : le module est tiré de la pointe, M = a × q<sub>c</sub>."
+ECART_ALERTE = 0.05      # au-delà de 5 % d'écart sur k avec le calcul mesure par mesure, les couches ne résument plus l'essai
+AIDE_A = ("Module tiré de la pointe : M = a × qc. Les rapports de sondage belges prennent a = 1,5 pour les sables peu compacts et les "
+          "couches faibles, 2,0 pour les sables compacts, 2,5 pour les couches raides surconsolidées, 0,5 à 0,7 pour l'argile "
+          "organique et la tourbe. Avec 1,5, le tassement réel vaut environ 2/3 du tassement calculé : d'où la valeur haute 2,25.")
 # (03/12/2026) le message disait « un k élevé augmente les moments de pointe » : c'est l'inverse sous une charge — le moment
 #  d'une poutre sur sol élastique sous une force P vaut P / (4·β), β = (k·b / 4·E·I)^¼ : il CROÎT quand k baisse
 DEUX_BORNES = ("La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les "
                "charges ; un k élevé concentre les pressions sous les charges.")
+PROPRES = ("trace", "qc_seul", "ouverte")     # ce que le SITE ajoute à la fondation du moteur (qui ne les relit pas)
 NOTE_DIFFUSION = ("Δσ(z) = q<sub>net</sub>·I(z), avec I(z) = 4·I<sub>coin</sub>(B/2 ; L/2 ; z) au centre (Boussinesq intégré par "
                   "Newmark), sommé par tranches de 5 cm sous l'assise.")
-AIDE_IMPORT = ("Les valeurs sont lues directement dans le fichier, jamais estimées. Par ordre de fidélité : fichier GEF (format "
-               "d'échange belge/néerlandais, pas réel de 2 cm) → CSV → tableau collé. Un PDF à courbes vectorielles se relit dans "
+AIDE_IMPORT = ("Les valeurs sont lues, jamais estimées. Le plus simple : copier les colonnes dans le classeur du laboratoire et les "
+               "coller ici (profondeur ; qc ; fs s'il existe) — le tableau belge « profondeur, cote, qc, effort total » est reconnu. "
+               "Fichiers : GEF (format d'échange belge/néerlandais), CSV, TXT. Un PDF à courbes vectorielles se relit dans "
                "l'écran Streamlit ; un scan ou une photo ne contient aucune donnée lisible.")
 AIDE_COUCHES = ("Saisir tout le profil depuis la surface : le niveau d'assise est appliqué par le calcul, il ne faut pas retirer les "
                 "couches supérieures à la main. M est le module OEDOMÉTRIQUE (déformation latérale empêchée) : c'est lui qui entre "
@@ -100,6 +106,8 @@ TABLE_VIDE = ('<table class="vtab"><thead><tr><th>Vérification</th><th class="f
 def _fondation(nom: str) -> Dict:
     f = R.nouvelle_fondation(nom)
     f["trace"] = 0
+    f["qc_seul"] = {"a_bas": Q.A_BAS, "a_haut": Q.A_HAUT}
+    f["ouverte"] = None
     return f
 
 
@@ -108,13 +116,22 @@ def nouvel_etat() -> Dict:
 
 
 def _relire(f) -> Dict:
-    """Une fondation relue par le moteur (bornes de l'écran, types connus…) ; ``trace`` ramené à un sondage existant."""
+    """Une fondation relue par le moteur (bornes de l'écran, types connus…), puis ce que le site y ajoute : ``trace``
+    ramené à un sondage existant ; ``qc_seul``, les deux rapports M / qc d'un essai sans frottement (1,5 et 2,25 pour une
+    note d'avant) ; ``ouverte``, la couche dépliée dans la liste — [sondage, couche] si elle existe, sinon aucune."""
     if not isinstance(f, dict):
         raise ValueError("une fondation doit être un objet")
     t = f.get("trace", 0)
-    g = R.normaliser({k: v for k, v in f.items() if k != "trace"})
+    g = R.normaliser({k: v for k, v in f.items() if k not in PROPRES})
     t = int(t) if isinstance(t, (int, float)) and not isinstance(t, bool) else 0
     g["trace"] = min(max(0, t), len(g["sondages"]) - 1)
+    q = f.get("qc_seul") if isinstance(f.get("qc_seul"), dict) else {}
+    g["qc_seul"] = {"a_bas": Q.lire_a(q.get("a_bas", Q.A_BAS), "Module bas / qc"), "a_haut": Q.lire_a(q.get("a_haut", Q.A_HAUT), "Module haut / qc")}
+    o = f.get("ouverte")
+    g["ouverte"] = None
+    if (isinstance(o, (list, tuple)) and len(o) == 2 and all(isinstance(x, int) and not isinstance(x, bool) for x in o)
+            and 0 <= o[0] < len(g["sondages"]) and 0 <= o[1] < len(g["sondages"][o[0]]["couches"])):
+        g["ouverte"] = [o[0], o[1]]
     return g
 
 
@@ -247,6 +264,19 @@ def _ecrire(f: Dict, ch: List, valeur) -> Optional[str]:
         if not 0 <= t < len(f["sondages"]):
             return "Sondage inconnu"
         f["trace"] = t
+    elif ch == ["ouverte"]:
+        # la couche DÉPLIÉE de la liste (une seule à la fois) : « sondage/couche » ; la même une seconde fois, ou rien : repliée
+        texte = str(valeur if valeur is not None else "").strip()
+        if not texte:
+            f["ouverte"] = None
+            return None
+        a, _, b = texte.partition("/")
+        o = [_entier(a), _entier(b)]
+        if not (0 <= o[0] < len(f["sondages"]) and 0 <= o[1] < len(f["sondages"][o[0]]["couches"])):
+            return "Couche inconnue"
+        f["ouverte"] = None if f.get("ouverte") == o else o
+    elif len(ch) == 2 and k0 == "qc_seul" and ch[1] in ("a_bas", "a_haut"):
+        f["qc_seul"][ch[1]] = _nombre(valeur)
     elif len(ch) == 1 and k0 in NOMBRES:
         f[k0] = _nombre(valeur)
     elif len(ch) == 1 and k0 in CASES:
@@ -280,6 +310,117 @@ def _reprendre_streamlit(f: Dict, valeur) -> Optional[str]:
     return None
 
 
+def _sans_fs(points) -> bool:
+    """Un essai SANS frottement (cône mécanique, qc seul) : aucune de ses mesures ne porte fs."""
+    return not any(p[2] is not None for p in points)
+
+
+def _regler_qc_seul(imp: Dict) -> Dict:
+    """Un essai sans frottement se découpe sur qc seul (sol/qc_seul.py) : l'épaisseur minimale de ses couches naturelles
+    part à 0,40 m — deux mesures au pas de 20 cm. L'aperçu ne la montre pas : le découpage s'affine de lui-même."""
+    if _sans_fs(imp["points"]):
+        imp["h_min"] = Q.H_MIN
+    return imp
+
+
+def _avis_laboratoire(pre: Dict) -> str:
+    return ("Tableau du laboratoire reconnu (profondeur, cote, qc) : la colonne des cotes est écartée. Surface du sondage à la cote "
+            f"{C.fr(pre['surface'], 2)}.")
+
+
+def _lire_colle(texte: str, nom: str, nappe: float) -> Dict:
+    """Un tableau collé, lu par l'analyseur de l'écran APRÈS le passage de sol/qc_seul.preparer_colle : le tableau d'un
+    laboratoire belge (profondeur, COTE, qc, effort total) collé tel quel donnait la cote pour qc et qc pour fs."""
+    pre = Q.preparer_colle(texte)
+    imp = R.lire_tableau_colle(pre["texte"], nom, nappe)
+    if pre["reconnu"]:
+        imp["avertissements"].insert(0, _avis_laboratoire(pre))
+    return _regler_qc_seul(imp)
+
+
+def _profil_essai(points) -> List[Dict]:
+    """Le profil de CONVENTION d'un essai, pour y lire la diffusion des contraintes (``_diffusion``) : la profondeur sans
+    mesure (sans module, comme elle le sera au tableau), puis le reste d'un bloc."""
+    cs = Q.cellules(points)
+    if not cs:
+        return []
+    tete = [{"h": cs[0][0], "gamma": Q.GAMMA_DEFAUT, "M": None, "nom": "—"}] if cs[0][0] > 1e-9 else []
+    return tete + [{"h": cs[-1][1] - cs[0][0], "gamma": Q.GAMMA_DEFAUT, "M": 1.0, "nom": "—"}]
+
+
+def _diffusion(f: Dict, profil: List[Dict], nappe) -> List:
+    """Ce que chaque profondeur PÈSE dans le tassement de cette fondation : par position de calcul, les tranches du moteur
+    (profondeur sous le terrain naturel, Δσ·dz). Elles ne dépendent pas des modules — la diffusion de Boussinesq et le
+    critère d'arrêt sur σ'v0 ne lisent que les épaisseurs et les poids — : ``profil`` porte des modules de convention.
+    En pression nette nulle (la fondation pèse moins que les terres enlevées), la diffusion se lit en pression brute."""
+    if not profil:
+        return []
+    p = R.parametres(f)
+    out = []
+    for pos in ST.POSITIONS:
+        tranches = []
+        for net in ((True, False) if p["q_net"] else (False,)):
+            tranches = ST.tassement(profil, p["B"], p["L"], p["q"], D=p["D"], nappe_m=nappe, critere=p["crit"], position=pos,
+                                    q_net=net)["tranches"]
+            if tranches:
+                break
+        out.append([(t["z_sous_tn"], t["delta_sigma"] * t["dz"]) for t in tranches])
+    return out
+
+
+def _apercu_qc(f: Dict, imp: Dict) -> Dict:
+    """L'aperçu d'un essai SANS frottement : ses couches (sol/qc_seul.decouper — naturelles, coupées à l'ASSISE, puis
+    affinées pour CETTE fondation, jusqu'à ce que k tienne à 2 % du calcul mesure par mesure), leurs modules M = a·qc
+    aux deux rapports de la fondation, les lignes du tableau des couches (h, qc, M, M haut), et ``ecart`` : ce que k
+    sur ces lignes, arrondies comme elles le seront, garde d'écart avec le calcul mesure par mesure (None s'il ne se
+    mesure pas : l'assise sous la fin de l'essai)."""
+    a = f["qc_seul"]
+    pts = [tuple(p) for p in imp["points"]]
+    poids = _diffusion(f, _profil_essai(pts), float(imp["nappe"]))
+    couches = Q.modules(Q.decouper(pts, imp["h_min"], coupes=(float(f["D"]),), poids=poids), a["a_bas"], a["a_haut"])
+    lignes = Q.lignes_tableau(couches)
+    return {"couches": couches, "lignes": lignes, "ecart": Q.ecart_k(pts, [(x["h"], x["qc"]) for x in lignes], poids)}
+
+
+def _ecart_tableau(f: Dict, s: Dict) -> Optional[float]:
+    """Les couches d'un sondage né d'un essai SANS frottement résument-elles ENCORE ses mesures, pour la fondation du
+    moment ? k sur le tableau (ses épaisseurs, ses pointes) rapporté à k mesure par mesure, moins un
+    (sol/qc_seul.ecart_k). Le découpage a été fait pour une assise et une taille : si elles changent, il peut ne plus
+    tenir. None si cela ne se mesure pas : pas d'essai gardé, un essai à frottement (ses modules ne viennent pas de la
+    pointe), un essai en attente, une couche sans pointe sous la fondation."""
+    if s["import"] is not None or not s["points"] or not _sans_fs(s["points"]):
+        return None
+    lus = [lv for lv in (R.lire_couche(c) for c in s["couches"]) if lv["h"] > 0]
+    if not lus:
+        return None
+    poids = _diffusion(f, [{"h": lv["h"], "gamma": lv["gamma"], "M": 1.0, "nom": "—"} for lv in lus], R.parametres(f)["nappe"])
+    return Q.ecart_k([tuple(x) for x in s["points"]], [(lv["h"], lv["qc"]) for lv in lus], poids)
+
+
+def _valider_qc_seul(f: Dict, i: int) -> None:
+    """« Remplir le tableau » d'un essai sans frottement : les couches du sondage remplacées par le découpage sur qc seul
+    (type « — », à choisir), puis les mêmes reports que l'import de l'écran (R.valider_import) : les mesures gardées, la
+    nappe de l'aperçu sur le sondage ET sur la fondation, le nom et la source de l'essai."""
+    s = f["sondages"][i]
+    imp = s["import"]
+    lignes = [x for x in _apercu_qc(f, imp)["lignes"]]
+    if not any(x["M"] > 0 for x in lignes):
+        raise ValueError("Aucune couche exploitable n'a pu être formée.")
+    couches = []
+    for x in lignes:
+        c = R.nouvelle_couche(h=x["h"], type_sol="—", qc=x["qc"], rf=0.0, M=x["M"], gamma=Q.GAMMA_DEFAUT)
+        c["M_haut"] = x["M_haut"]
+        couches.append(c)
+    s["couches"] = couches
+    s["nappe"] = float(imp["nappe"])
+    f["nappe_active"], f["nappe"] = True, float(imp["nappe"])
+    if imp["source"]:
+        s["source"] = imp["source"]
+    s["points"] = [list(p) for p in imp["points"]]
+    s["nom"] = imp["nom"]
+    s["import"], s["colle"] = None, ""
+
+
 def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
     if ch == ["+"]:
         R.ajouter_sondage(f)
@@ -292,17 +433,39 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
             return "Il faut au moins un sondage"
         if f["trace"] > i or f["trace"] >= len(f["sondages"]):
             f["trace"] = max(0, f["trace"] - 1)
+        f["ouverte"] = None
     elif reste == ["copie"]:
         R.copier_sondage(f, i)
     elif reste == ["nom"]:
         s["nom"] = str(valeur or "")
+    elif reste == ["redecouper"]:
+        # l'essai GARDÉ du sondage (ses mesures) revient à l'aperçu : ses réglages se revoient, et « Remplir le tableau »
+        # le redécoupe pour la fondation du moment. « Abandonner » laisse les couches telles quelles.
+        if not s["points"]:
+            return "Ce sondage n'a pas d'essai à redécouper"
+        s["import"] = _regler_qc_seul({
+            "nom": s["nom"] or "CPT", "source": s["source"], "points": [list(x) for x in s["points"]], "avertissements": [],
+            "nappe": float(s["nappe"] if s["nappe"] is not None else f["nappe"]), "seuil": R.IMPORT_DEFAUT["seuil"],
+            "h_min": R.IMPORT_DEFAUT["h_min"], "origine": "fichier"})
+        s["colle"] = ""
     elif reste == ["fichier"]:
         if not isinstance(valeur, dict) or "texte" not in valeur:
             return "Fichier illisible"
+        nom_f = str(valeur.get("nom") or "essai")
         try:
-            s["import"] = R.lire_essai(str(valeur.get("nom") or "essai"), str(valeur["texte"]), f["nappe"])
+            imp = _regler_qc_seul(R.lire_essai(nom_f, str(valeur["texte"]), f["nappe"]))
         except ValueError as e:
-            return f"Lecture impossible : {e}"
+            # le classeur d'un laboratoire enregistré en CSV ou TXT : l'analyseur de l'écran n'en reconnaît pas l'en-tête
+            # (« D ; TAW / DNG ; qc ; Qt ») ; sa colonne de cotes le fait reconnaître
+            if not Q.preparer_colle(str(valeur["texte"]))["reconnu"]:
+                return f"Lecture impossible : {e}"
+            try:
+                imp = _lire_colle(str(valeur["texte"]), re.sub(r"\.[^.]+$", "", nom_f) or "essai", f["nappe"])
+            except ValueError:
+                return f"Lecture impossible : {e}"
+            imp["origine"] = "fichier"
+            imp["source"] = imp["source"].replace("Tableau collé", "Tableau du laboratoire")
+        s["import"] = imp
         s["colle"] = ""
     elif reste == ["colle"]:
         texte = str(valeur or "")
@@ -315,7 +478,7 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
                 s["import"] = None
             return None
         try:
-            s["import"] = R.lire_tableau_colle(texte, s["nom"] or "Tableau", f["nappe"])
+            s["import"] = _lire_colle(texte, s["nom"] or "Tableau", f["nappe"])
         except ValueError:
             if en_attente:
                 s["import"] = None                       # l'erreur s'affiche sous la zone, le texte est gardé
@@ -325,10 +488,14 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
             return "Aucun essai en attente"
         if reste[1:] == ["valider"]:
             try:
-                R.valider_import(f, i)
+                if _sans_fs(imp["points"]):
+                    _valider_qc_seul(f, i)
+                else:
+                    R.valider_import(f, i)
             except ValueError as e:
                 return f"Import impossible : {e}"
             f["trace"] = i
+            f["ouverte"] = None
         elif reste[1:] == ["annuler"]:
             if imp.get("origine") == "colle":
                 s["colle"] = ""
@@ -340,16 +507,28 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
     elif reste and reste[0] == "couches":
         if reste[1:] == ["+"]:
             R.ajouter_couche(s)
+            f["ouverte"] = [i, len(s["couches"]) - 1]            # la couche neuve s'ouvre : elle est à remplir
             return None
         j = reste[1]
         c = s["couches"][j]
         if reste[2:] == ["-"]:
             if not R.supprimer_couche(s, j):
                 return "Il faut au moins une couche"
+            f["ouverte"] = None
         elif reste[2:] == ["type"]:
             if valeur not in R.TYPES:
                 return f"Type de sol inconnu : « {valeur} »"
             R.appliquer_type(c, valeur)
+        elif reste[2:] == ["prudent"]:
+            # « M = 1,5 × qc » d'un geste : la valeur prudente des rapports de sondage belges (sol/qc_seul.A_BAS)
+            m = Q.module_prudent(c.get("qc"))
+            if m is None:
+                return "Module prudent : saisir d'abord la pointe qc de la couche"
+            c["M"] = round(m, 3)
+        elif reste[2:] == ["M_haut"]:
+            # la borne haute du module, saisie à la main (vide : pas d'encadrement) — jusque-là elle ne venait que d'un import
+            v = C.lire_auto(valeur)
+            c["M_haut"] = None if v is None else R.lire_nombre(v, "couche.M", "Module haut")
         elif len(reste) == 3 and reste[2] in CHAMPS_COUCHE:
             c[reste[2]] = _nombre(valeur)
         else:
@@ -572,14 +751,45 @@ def _champs_mode(f: Dict) -> Tuple[str, str]:
     return corps, f"{C.nb(x['B'])} × {C.nb(x['L'])} mm · α {C.nb(x['alpha'])}" + (" · mortier" if x["mortier"] else "")
 
 
-def _section_fondation(f: Dict, p: Optional[Dict]) -> str:
+def _methodes(f: Dict) -> List[Tuple[str, str]]:
+    """Le menu « Méthode », TRIÉ (03/12/2026) : le calcul sur le terrain d'abord, sous UN libellé — « sondage CPT » et
+    « profil saisi » demandent les mêmes données (le second ne se propose plus ; une note qui le porte le garde, et le
+    lit) —, puis les quatre outils d'appoint, dits tels. Des libellés COURTS : le menu natif coupe sans rien dire ce qui
+    dépasse sa colonne (184 px sur PC ; le harnais, filtre « sol », mesure chaque libellé aux trois formats)."""
+    out = [("cpt", "Sondage CPT ou couches")]
+    if f["mode"] == "profil":
+        out.append(("profil", "Profil saisi à la main"))
+    return out + [("rapide", "Outil · k = q / w"), ("theories", "Outil · comparer les théories"),
+                  ("abaque", "Outil · abaque des sols"), ("plat", "Outil · plat en béton")]
+
+
+def _avis_nette(f: Dict, res: Dict) -> str:
+    """La fondation pèse MOINS que les terres enlevées — une dalle au fond d'un terrassement : en pression nette il ne
+    reste rien à calculer, et le résultat dit « Calcul impossible ». Le dire là où l'on saisit, avec le geste qui en
+    sort : la pression brute, qui rend une valeur BASSE de k (le sol, seulement rechargé, est plus raide qu'au premier
+    chargement). '' hors de ce cas."""
+    rs = res["resultats"]
+    if not f["q_net"] or not rs or not all("pression nette nulle" in str(r["convergence"]) for r in rs):
+        return ""
+    p = res["parametres"]
+    sv = max(ST.contraintes_en_place(r["bas"], p["D"], p["nappe"])[0] for r in rs)
+    return (C.message(f"La fondation pèse moins que les terres enlevées : q = {C.nb(p['q'])} kPa pour {C.fr(sv, 0)} kPa de terres à l'assise. "
+                      "En pression nette, il ne reste rien à calculer : le sol est seulement rechargé. La pression brute donne une "
+                      "valeur basse de k.", True)
+            + '<button type="button" class="btn sm primary sol-brute" data-chemin="q_net" data-valeur="false">'
+              f'{C.icon("check")}Calculer en pression brute</button>')
+
+
+def _section_fondation(f: Dict, p: Optional[Dict], avis: str = "") -> str:
     """La rubrique 1 : la méthode (ce qu'elle fait : au survol de ⓘ), puis ce qu'elle demande — la semelle et sa charge
-    (sondage, profil ; ``p`` : les paramètres relus par le moteur) ou les champs du mode (``p`` None)."""
+    (sondage, profil ; ``p`` : les paramètres relus par le moteur) ou les champs du mode (``p`` None). ``avis`` : ce qui
+    empêche le calcul et se règle ici (``_avis_nette``)."""
     L = C.ligne
-    corps = L("Méthode", C.choix(["mode"], f["mode"], METHODES), aide=_sans_balises(AIDES_MODES[f["mode"]]), full=True)
+    corps = L("Méthode", C.choix(["mode"], f["mode"], _methodes(f)), aide=_sans_balises(AIDES_MODES[f["mode"]]), full=True)
     if p is None:
         champs, resume = _champs_mode(f)
         return C.section(1, "Fondation", f"{C.esc(COURTS[f['mode']])} · {resume}", corps + champs, True, "fo")
+    corps += avis
     corps += (L("largeur", _n(["B"], f["B"], "m", "B"), "B",
                 "Petit côté de la zone chargée (B et L sont échangés si L < B). k dépend de la fondation : sans elle, le calcul n'a pas de sens.")
               + L("longueur", _n(["L"], f["L"], "m", "L"), "L")
@@ -632,93 +842,217 @@ def _section_sondages(n: int, f: Dict, res: Dict) -> str:
     return C.section(n, titre, f"{len(f['sondages'])} sondage{'s' if len(f['sondages']) > 1 else ''}", corps, False, "so")
 
 
-def _legende_couche(c: Dict) -> str:
+RAPPORT_USUEL = 2.5      # au-delà de 2,5 × qc (la valeur des rapports belges pour une couche raide), le module est dit élevé
+
+
+def _rapport(c: Dict) -> Optional[float]:
+    """M / qc d'une couche qui porte les deux, sinon None : le choix qui décide de k, dit en clair."""
+    lv = R.lire_couche(c)
+    return lv["M"] / lv["qc"] if lv["qc"] > 0 and lv["M"] > 0 else None
+
+
+def _legende_couche(i: int, j: int, c: Dict) -> str:
+    """Ce qu'on lit sous une couche dépliée (03/12/2026 : le rapport M / qc d'abord). L'écran écrivait « M suggéré (qc) »,
+    la valeur de la base des sols (E = α·qc, puis × 1,35) : 4 à 5 fois celle des rapports de sondage belges (1,5·qc) —
+    elle reste dite, comme valeur HAUTE de la littérature, et la valeur prudente s'applique d'un geste."""
     inf = R.infos_couche(c)
+    lv = R.lire_couche(c)
     out = [f'<span class="ok">{C.icon("check")}prise en compte</span>' if inf["prise_en_compte"]
            else f'<span class="att">{C.icon("triangle-alert")}ignorée (h ou M manquant)</span>']
+    r = _rapport(c)
+    if r is not None:
+        txt = f"M = {C.nb(r, 2)} × q<sub>c</sub>"
+        out.append(f'<span class="att">{txt} : élevé (rapports de sondage : 1,5 à 2,5)</span>' if r > RAPPORT_USUEL * 1.02 else txt)
     if inf["Ic"] is not None:
         out.append(f"I<sub>c</sub> = {C.fr(inf['Ic'], 2)}")
     if inf["sbt"]:
         out.append(f"CPT : {C.esc(inf['sbt'])}")
-    if inf["M_encadre"]:
-        a, b = inf["M_encadre"]
-        out.append(f"M encadré : {C.fr(a, 0)} – {C.fr(b, 0)} MPa")
-    elif inf["M_suggere"]:
-        out.append(f"M suggéré (qc) : {C.fr(inf['M_suggere'], 0)} MPa")
+    if inf["M_suggere"]:
+        out.append(f"littérature, valeur haute : {C.fr(inf['M_suggere'], 0)} MPa")
     elif inf["roche"]:
         out.append("roche : refus de pointe probable, qc sans objet")
-    return f'<div class="sol-leg">{" · ".join(out)}</div>'
+    if 0 < lv["qc"] < Q.QC_TRES_MOU:
+        out.append(f'<span class="att">q<sub>c</sub> &lt; {C.nb(Q.QC_TRES_MOU, 1)} MPa : très mou, peut-être organique (alors 0,5 à 0,7 × q<sub>c</sub>)</span>')
+    prudent = Q.module_prudent(lv["qc"])
+    geste = ""
+    # (le module d'un essai découpé vaut 1,5 × la pointe NON arrondie : à 0,5 % près, il EST la valeur prudente)
+    if prudent is not None and abs(prudent - lv["M"]) > 0.005 * prudent + 5e-4:
+        geste = (f'<button type="button" class="btn sm sol-prudent" data-chemin="{C._attr_chemin(["sondages", i, "couches", j, "prudent"])}" '
+                 f'data-valeur="1" title="{C.esc(AIDE_A)}"><span>Prudent : M = 1,5 × q<sub>c</sub> = {C.nb(prudent, 2)} MPa</span></button>')
+    return f'<div class="sol-leg">{" · ".join(out)}</div>{geste}'
 
 
-def _couche(i: int, j: int, c: Dict, z0: float, n: int) -> str:
+def _nom_couche(c: Dict) -> str:
+    """Le nom d'une couche dans un DESSIN : son type ; sans type (« — »), sa pointe — une couche née d'un essai sans
+    frottement n'a qu'elle pour se reconnaître, et un tiret ne dit rien."""
+    lv = R.lire_couche(c)
+    return f"qc {C.nb(lv['qc'], 2)} MPa" if lv["type"] in R.SANS_TYPE and lv["qc"] > 0 else lv["type"]
+
+
+def _resume_couche(c: Dict) -> str:
+    """Ce qu'une couche REPLIÉE dit sur sa ligne : son sol s'il est précisé, sa pointe, son module (ou qu'il manque)."""
+    lv = R.lire_couche(c)
+    out = []
+    if lv["type"] not in R.SANS_TYPE:
+        out.append(C.esc(lv["type"]))
+    if lv["qc"] > 0:
+        out.append(f"q<sub>c</sub> {C.nb(lv['qc'], 2)}")
+    if lv["M"] > 0 and lv["h"] > 0:
+        mh = c.get("M_haut")
+        out.append(f"M {C.nb(lv['M'], 2)}" + (f"–{C.nb(mh, 2)}" if mh and mh > lv["M"] else "") + " MPa")
+    else:
+        out.append('<span class="att">sans module</span>')
+    return " · ".join(out)
+
+
+def _rang_couche(i: int, j: int, c: Dict, z0: float) -> str:
+    """Une couche REPLIÉE : une ligne (profondeurs, sol, qc, M) ; un clic la déplie pour la modifier."""
+    return (f'<button type="button" class="sol-rang" data-chemin="ouverte" data-valeur="{i}/{j}" title="Modifier cette couche">'
+            f'<span class="indice">{j + 1}</span><span class="sol-z">{C.fr(z0, 2)} → {C.fr(z0 + c["h"], 2)} m</span>{C.icon("chevron-down")}'
+            f'<span class="sol-rs">{_resume_couche(c)}</span></button>')
+
+
+def _couche(i: int, j: int, c: Dict, z0: float, n: int, avec_rf: bool = True) -> str:
+    """Une couche DÉPLIÉE : son sol, puis ce qui compte dans l'ordre où on le lit — l'épaisseur, la pointe mesurée, le
+    module qu'on en tire —, puis le module haut (facultatif), le poids et, si l'essai en porte, le frottement."""
     base = ["sondages", i, "couches", j]
     retirer = (f'<button type="button" class="moins" data-chemin="{C._attr_chemin(base + ["-"])}" data-valeur="1" title="Retirer la couche">'
                f'{C.icon("x")}</button>') if n > 1 else ""
     desc = (SB.SOIL_DB.get(c["type"]) or {}).get("desc", "")
     aide = f'<span class="aide" title="{C.esc(desc)}">{C.icon("info")}</span>' if desc else ""
-    return (f'<div class="secard sol-couche"><div class="sh2"><span class="indice">{j + 1}</span>'
-            f'<span class="sol-z">{C.fr(z0, 2)} → {C.fr(z0 + c["h"], 2)} m</span>{aide}{retirer}</div>'
+    replier = (f'<button type="button" class="moins sol-replier" data-chemin="ouverte" data-valeur="{i}/{j}" title="Replier la couche">'
+               f'{C.icon("chevron-down")}</button>')
+    rf = (f'<label><span>frottement R<sub>f</sub></span>{_n(base + ["rf"], c["rf"], "%", "couche.rf")}</label>' if avec_rf
+          else '<label class="sol-vide"></label>')
+    return (f'<div class="secard sol-couche on"><div class="sh2"><span class="indice">{j + 1}</span>'
+            f'<span class="sol-z">{C.fr(z0, 2)} → {C.fr(z0 + c["h"], 2)} m</span>{aide}{retirer}{replier}</div>'
             f'{C.choix(base + ["type"], c["type"], [(t, t) for t in R.TYPES])}'
             f'<div class="trio"><label><span>épaisseur h</span>{_n(base + ["h"], c["h"], "m", "couche.h")}</label>'
-            f'<label><span>module M</span>{_n(base + ["M"], c["M"], "MPa", "couche.M")}</label>'
-            f'<label><span>poids γ</span>{_n(base + ["gamma"], c["gamma"], "kN/m³", "couche.gamma")}</label></div>'
-            f'<div class="trio"><label><span>pointe q<sub>c</sub></span>{_n(base + ["qc"], c["qc"], "MPa", "couche.qc")}</label>'
-            f'<label><span>frottement R<sub>f</sub></span>{_n(base + ["rf"], c["rf"], "%", "couche.rf")}</label>'
-            f'<label class="sol-vide"></label></div>{_legende_couche(c)}</div>')
+            f'<label><span>pointe q<sub>c</sub></span>{_n(base + ["qc"], c["qc"], "MPa", "couche.qc")}</label>'
+            f'<label><span>module M</span>{_n(base + ["M"], c["M"], "MPa", "couche.M")}</label></div>'
+            f'<div class="trio"><label><span>module haut</span>{C.num(base + ["M_haut"], c.get("M_haut") or None, "MPa", auto="aucun")}</label>'
+            f'<label><span>poids γ</span>{_n(base + ["gamma"], c["gamma"], "kN/m³", "couche.gamma")}</label>{rf}</div>'
+            f'{_legende_couche(i, j, c)}</div>')
+
+
+def _csv_couches_qc(nom: str, lignes: List[Dict]) -> str:
+    """Le CSV des couches d'un essai sans frottement (R.csv_couches écrit Ic et la classe de Robertson, qu'il n'a pas)."""
+    out, z = ["sondage;de_m;a_m;h_m;qc_MPa;M_bas_MPa;M_haut_MPa"], 0.0
+    for x in lignes:
+        out.append(f"{nom};{z:.2f};{z + x['h']:.2f};{x['h']:.2f};{x['qc']:.3f};{x['M']:.3f};{(x['M_haut'] or x['M']):.3f}")
+        z += x["h"]
+    return "\n".join(out) + "\n"
+
+
+def _marque_assise(f: Dict) -> str:
+    """La ligne qui marque l'ASSISE dans une liste de couches : au-dessus d'elle, rien n'entre dans le calcul."""
+    return f'<div class="sol-assise">assise de la fondation · {C.fr(f["D"], 2)} m</div>'
+
+
+def _sous_assise(f: Dict, z0: float, z1: float, deja: bool) -> bool:
+    """La couche [z0, z1] est-elle la PREMIÈRE à descendre sous l'assise ? (au centimètre, comme le tableau)"""
+    return not deja and z1 > f["D"] + 0.005
+
+
+def _apercu_sans_fs(f: Dict, imp: Dict, b: List) -> Tuple[str, Optional[Dict]]:
+    """L'aperçu d'un essai SANS frottement : ses deux rapports M / qc (le choix qui décide de k), puis ses couches, une
+    par ligne — profondeurs, pointe, module bas à haut —, l'assise marquée, et ce que ces couches gardent d'écart avec
+    le calcul mesure par mesure. Rend (HTML, aperçu ou None)."""
+    a = f["qc_seul"]
+    out = (C.message(SANS_FS)
+           + C.ligne("nappe sous le TN", _n(b + ["nappe"], imp["nappe"], "m", "import.nappe"), "z<sub>w</sub>")
+           + C.ligne("module bas", C.num(["qc_seul", "a_bas"], a["a_bas"], "× q<sub>c</sub>", mini=Q.A_MIN, maxi=Q.A_MAX), "M", AIDE_A)
+           + C.ligne("module haut", C.num(["qc_seul", "a_haut"], a["a_haut"], "× q<sub>c</sub>", mini=Q.A_MIN, maxi=Q.A_MAX), "M"))
+    ap = _apercu_qc(f, imp)
+    if not any(x["M"] > 0 for x in ap["lignes"]):
+        return out + C.message("Aucune couche exploitable n'a pu être formée.", True), None
+    lignes, z, marque = "", 0.0, False
+    for x in ap["lignes"]:
+        de, z = z, z + x["h"]
+        if _sous_assise(f, de, z, marque):
+            lignes += f'<tr class="sol-dq-assise"><td colspan="3">{_marque_assise(f)}</td></tr>'
+            marque = True
+        if x["M"] > 0:
+            lignes += (f'<tr class="sol-dq"><td>{C.fr(de, 2)} – {C.fr(z, 2)}</td><td>{C.fr(x["qc"], 2)}</td>'
+                       f'<td>{C.nb(x["M"], 2)}{" – " + C.nb(x["M_haut"], 2) if x["M_haut"] else ""}</td></tr>')
+        else:
+            lignes += f'<tr class="sol-dq sans"><td>{C.fr(de, 2)} – {C.fr(z, 2)}</td><td colspan="2">pas de mesure (préforage)</td></tr>'
+    out += ('<div class="sol-decs"><table class="sol-dqt"><thead><tr><th>profondeur (m)</th><th>q<sub>c</sub> (MPa)</th><th>M (MPa)</th></tr></thead>'
+            f'<tbody>{lignes}</tbody></table></div>')
+    e = ap["ecart"]
+    if e is not None and abs(e) > Q.TOLERANCE + 0.005:
+        out += C.message(f"Ces couches s'écartent du calcul mesure par mesure : k y sort {_signe(e)} pour cette fondation.", True)
+    elif e is not None:
+        pres = (f"k s'y écarte de {C.nb(100 * abs(e), 1)} % du calcul mesure par mesure" if abs(e) >= 0.0005
+                else "k y est celui du calcul mesure par mesure")
+        out += C.aide(f"Ces couches résument les {len(imp['points'])} mesures : pour cette fondation, {pres}.")
+    return out, ap
+
+
+def _signe(e: float) -> str:
+    """« 12 % trop grand » / « 12 % trop petit » : l'écart d'un k avec le calcul mesure par mesure."""
+    return f"{C.nb(100 * abs(e), 0)} % trop {'grand' if e > 0 else 'petit'}"
+
+
+def _apercu_avec_fs(f: Dict, imp: Dict, b: List) -> Tuple[str, Optional[Dict]]:
+    """L'aperçu d'un essai AVEC frottement : le découpage de l'écran (Robertson), ses réglages, ses couches."""
+    out = (C.ligne("nappe sous le TN", _n(b + ["nappe"], imp["nappe"], "m", "import.nappe"), "z<sub>w</sub>")
+           + C.ligne("Finesse", C.choix(b + ["seuil"], imp["seuil"], [(x, C.fr(x, 2)) for x in R.SEUILS_IC]), full=True,
+                     aide="Écart d'indice Ic au-delà duquel on ouvre une nouvelle couche. Plus petit = plus de couches.")
+           + C.ligne("épaisseur mini", _n(b + ["h_min"], imp["h_min"], "m", "import.h_min"), "h<sub>min</sub>",
+                     "Épaisseur minimale d'une couche découpée : une couche plus mince est fusionnée avec sa voisine la plus proche en Ic."))
+    try:
+        ap = R.apercu_import(imp, f["nu"])
+    except ValueError as e:
+        return out + C.message(C.esc(e), True), None
+    if not ap["couches"]:
+        return out + C.message("Aucune couche exploitable n'a pu être formée.", True), None
+    lignes = "".join(f'<div class="sol-dec"><span>{C.fr(x["de"], 2)} – {C.fr(x["a"], 2)} m</span>'
+                     f'<span class="m">{"M " + _plage(x["M_bas"], x["M_haut"], 1) + " MPa" if x["M_bas"] is not None else "sans module"}</span>'
+                     f'<b>{C.esc(x["type"] or "—")}</b></div>'
+                     for x in ap["lignes"])
+    return (out + f'<div class="sol-decs">{lignes}</div>'
+            + C.aide("Le type de sol est déduit de q<sub>c</sub> et f<sub>s</sub> (Robertson), le module M est encadré : le détail est "
+                     "dans les vues « Import » et « Découpage » de la toile.")), ap
 
 
 def _bloc_import(f: Dict, i: int, s: Dict) -> str:
-    """L'import d'un essai : un fichier, ou un tableau collé ; puis l'aperçu (réglages du découpage, couches découpées)
-    et « Remplir le tableau » — l'expander « 📥 Importer un sondage » de l'écran."""
+    """L'essai d'un sondage : un tableau COLLÉ d'abord (le geste courant — copier les colonnes du classeur du laboratoire),
+    ou un fichier ; puis l'aperçu (réglages du découpage, couches découpées) et « Remplir le tableau » — l'expander
+    « 📥 Importer un sondage » de l'écran. Un essai sans frottement a son propre aperçu (``_apercu_sans_fs``)."""
     base = ["sondages", i]
-    out = (_grp("Importer un essai", AIDE_IMPORT)
-           + f'<div class="sol-import">{C.fichier(base + ["fichier"], "Fichier GEF, CSV, TXT", ".gef,.csv,.txt,.asc")}</div>'
-           + C.zone_texte(base + ["colle"], s["colle"], 3, "ou coller un tableau : profondeur [m] ; qc [MPa] ; fs [kPa]"))
+    out = (_grp("Essai de sol", AIDE_IMPORT)
+           + C.zone_texte(base + ["colle"], s["colle"], 3, "Coller l'essai : profondeur ; qc ; fs s'il existe — le tableau du laboratoire convient",
+                          coller=True)
+           + f'<div class="sol-import">{C.fichier(base + ["fichier"], "ou un fichier GEF, CSV, TXT", ".gef,.csv,.txt,.asc")}</div>')
     imp = s["import"]
     if s["colle"].strip() and (imp is None or imp.get("origine") != "colle"):
         try:
-            R.lire_tableau_colle(s["colle"], s["nom"] or "Tableau", f["nappe"])
+            _lire_colle(s["colle"], s["nom"] or "Tableau", f["nappe"])
         except ValueError as e:
             out += C.message(f"Tableau collé illisible : {C.esc(e)}", True)
     if imp is None:
         return out
     pts = imp["points"]
-    out += (f'<div class="secard sol-attente"><div class="sh2">{C.icon("file-text")}<span><b>{C.esc(imp["nom"])}</b> — {C.esc(imp["source"])} · '
+    sans_fs = _sans_fs(pts)
+    # (la source d'un tableau collé dit déjà « — 87 points » : le compte ne s'écrit qu'une fois)
+    source = re.sub(rf"\s*—\s*{len(pts)} points?$", "", imp["source"])
+    out += (f'<div class="secard sol-attente"><div class="sh2">{C.icon("file-text")}<span><b>{C.esc(imp["nom"])}</b> — {C.esc(source)} · '
             f'{len(pts)} points de {C.fr(pts[0][0], 2)} à {C.fr(pts[-1][0], 2)} m</span></div>')
     out += "".join(C.message(C.esc(a)) for a in imp["avertissements"])
-    if not any(p[2] is not None for p in pts):
-        out += C.message(SANS_FS)
     b = base + ["import"]
-    out += (C.ligne("nappe sous le TN", _n(b + ["nappe"], imp["nappe"], "m", "import.nappe"), "z<sub>w</sub>")
-            + C.ligne("Finesse", C.choix(b + ["seuil"], imp["seuil"], [(x, C.fr(x, 2)) for x in R.SEUILS_IC]), full=True,
-                      aide="Écart d'indice Ic au-delà duquel on ouvre une nouvelle couche. Plus petit = plus de couches.")
-            + C.ligne("épaisseur mini", _n(b + ["h_min"], imp["h_min"], "m", "import.h_min"), "h<sub>min</sub>",
-                      "Épaisseur minimale d'une couche découpée : une couche plus mince est fusionnée avec sa voisine la plus proche en Ic."))
-    try:
-        ap = R.apercu_import(imp, f["nu"])
-        erreur = None
-    except ValueError as e:
-        ap, erreur = None, str(e)
-    if erreur:
-        out += C.message(C.esc(erreur), True)
-    elif not ap["couches"]:
-        out += C.message("Aucune couche exploitable n'a pu être formée.", True)
-    else:
-        lignes = "".join(f'<div class="sol-dec"><span>{C.fr(x["de"], 2)} – {C.fr(x["a"], 2)} m</span>'
-                         f'<span class="m">{"M " + _plage(x["M_bas"], x["M_haut"], 1) + " MPa" if x["M_bas"] is not None else "sans module"}</span>'
-                         f'<b>{C.esc(x["type"] or "—")}</b></div>'
-                         for x in ap["lignes"])
-        out += (f'<div class="sol-decs">{lignes}</div>'
-                + C.aide("Le type de sol est déduit de q<sub>c</sub> et f<sub>s</sub> (Robertson), le module M est encadré : le détail est "
-                         "dans les vues « Import » et « Découpage » de la toile."))
+    corps, ap = (_apercu_sans_fs if sans_fs else _apercu_avec_fs)(f, imp, b)
+    out += corps
     actions = ""
-    if ap and ap["couches"] and not erreur:
+    if ap:
         actions += (f'<button type="button" class="btn sm primary" data-chemin="{C._attr_chemin(b + ["valider"])}" data-valeur="1">'
                     f'{C.icon("check")}Remplir le tableau</button>')
     actions += (f'<button type="button" class="btn sm" data-chemin="{C._attr_chemin(b + ["annuler"])}" data-valeur="1">'
                 f'{C.icon("x")}Abandonner</button>')
     liens = _lien_csv(f"{imp['nom']}_mesures.csv", R.csv_mesures(imp["nom"], pts), "CSV des mesures")
-    if ap and ap["couches"] and not erreur:
+    if ap and sans_fs:
+        liens += _lien_csv(f"{imp['nom']}_couches.csv", _csv_couches_qc(imp["nom"], ap["lignes"]), "CSV des couches")
+    elif ap:
         try:
             liens += _lien_csv(f"{imp['nom']}_couches.csv", R.csv_couches(imp["nom"], ap["couches"]), "CSV des couches")
         except ValueError as e:
@@ -728,24 +1062,42 @@ def _bloc_import(f: Dict, i: int, s: Dict) -> str:
 
 
 def _section_sondage(n: int, f: Dict, i: int, s: Dict, r: Optional[Dict]) -> str:
+    """La rubrique d'un sondage : son nom, son essai (coller, ou un fichier), puis ses couches — une LIGNE chacune, celle
+    qu'on modifie dépliée (``ouverte``) : douze couches d'un essai tiennent sur un écran de téléphone."""
     base = ["sondages", i]
     corps = C.ligne("Nom", C.texte(base + ["nom"], s["nom"], "ex. CPT01"), full=True)
     if s["source"]:
         corps += C.aide(f"Source : {C.esc(s['source'])}")
     corps += _bloc_import(f, i, s)
     corps += _grp("Couches, depuis le terrain naturel", AIDE_COUCHES)
+    redecouper = (f'<button type="button" class="addrow" data-chemin="{C._attr_chemin(base + ["redecouper"])}" data-valeur="1" '
+                  f'title="Revoir le découpage de l’essai gardé (ses mesures), pour la fondation du moment">'
+                  f'{C.icon("layers")}Redécouper l’essai</button>') if s["points"] and s["import"] is None else ""
+    # la fondation a changé depuis le découpage (ou les couches ont été retouchées) : elles ne résument plus l'essai
+    e = _ecart_tableau(f, s)
+    if e is not None and abs(e) > ECART_ALERTE:
+        corps += (C.message(f"Ces couches ne résument plus l'essai pour cette fondation : k y sort {_signe(e)} par rapport au calcul "
+                            "mesure par mesure. Le découpage a été fait pour une autre assise ou une autre taille.", True)
+                  + f'<div class="sol-actions">{redecouper}</div>')
     z = 0.0
-    cartes = ""
+    cartes, marque = "", False
+    # le frottement Rf ne se montre que s'il existe : un essai qui le mesure, ou une couche qui le porte
+    avec_rf = any(p[2] is not None for p in s["points"]) or any(float(c.get("rf") or 0) > 0 for c in s["couches"])
     for j, c in enumerate(s["couches"]):
-        cartes += _couche(i, j, c, z, len(s["couches"]))
+        if _sous_assise(f, z, z + c["h"], marque):
+            cartes += _marque_assise(f)
+            marque = True
+        cartes += (_couche(i, j, c, z, len(s["couches"]), avec_rf) if f.get("ouverte") == [i, j] else _rang_couche(i, j, c, z))
         z += c["h"]
-    corps += (f'<div class="secards">{cartes}</div>'
+    corps += (f'<div class="secards sol-couches">{cartes}</div>'
               f'<button type="button" class="addrow" data-chemin="{C._attr_chemin(base + ["couches", "+"])}" data-valeur="1">'
               f'{C.icon("plus")}Ajouter une couche</button>')
     pied = (f'<button type="button" class="addrow" data-chemin="{C._attr_chemin(base + ["copie"])}" data-valeur="1">'
-            f'{C.icon("copy")}Copier ce sondage</button>')
+            f'{C.icon("copy")}Copier ce sondage</button>'
+            f'<button type="button" class="addrow" data-chemin="sondages/+" data-valeur="1" title="{C.esc(AIDE_SONDAGES)}">'
+            f'{C.icon("plus")}Ajouter un sondage</button>')
     if s["points"]:
-        pied += _lien_csv(f"{s['nom']}_mesures.csv", R.csv_mesures(s["nom"], s["points"]), "Exporter les mesures brutes (CSV)")
+        pied += redecouper + _lien_csv(f"{s['nom']}_mesures.csv", R.csv_mesures(s["nom"], s["points"]), "Exporter les mesures brutes (CSV)")
     if len(f["sondages"]) > 1:
         pied += (f'<button type="button" class="btn sm sol-suppr" data-chemin="{C._attr_chemin(base + ["-"])}" data-valeur="1">'
                  f'{C.icon("x")}Supprimer ce sondage</button>')
@@ -757,9 +1109,10 @@ def _section_sondage(n: int, f: Dict, i: int, s: Dict, r: Optional[Dict]) -> str
     else:
         resume = "k non calculé"
     titre = f"Sondage {C.esc(s['nom'] or str(i + 1))}"
-    # ouverte d'elle-même tant qu'un essai attend d'être versé dans le tableau (c'est ce qu'on est en train de faire)
+    # ouverte d'elle-même tant qu'un essai attend d'être versé dans le tableau (c'est ce qu'on est en train de faire), et
+    # quand le sondage est SEUL : c'est là qu'on colle l'essai, il ne se cherche pas
     return C.section(n, titre, f"{len(s['couches'])} couche{'s' if len(s['couches']) > 1 else ''} · {resume}", corps,
-                     s["import"] is not None, f"s{s['id']}")
+                     s["import"] is not None or len(f["sondages"]) == 1, f"s{s['id']}")
 
 
 def _section_options(n: int, f: Dict) -> str:
@@ -793,10 +1146,15 @@ def formulaire(f: Dict, c: Dict) -> str:
     if f["mode"] in ("cpt", "profil"):
         res = c["res"]
         par_index = {r["index"]: r for r in res["resultats"]}
-        out = _section_fondation(f, res["parametres"]) + _section_sondages(2, f, res)
+        out = _section_fondation(f, res["parametres"], _avis_nette(f, res))
+        n = 2
+        # la liste des sondages (leur k, lequel est dessiné) ne se montre qu'à partir de DEUX : seul, le sondage est sa rubrique
+        if len(f["sondages"]) > 1:
+            out += _section_sondages(n, f, res)
+            n += 1
         for i, s in enumerate(f["sondages"]):
-            out += _section_sondage(3 + i, f, i, s, par_index.get(i))
-        n = 3 + len(f["sondages"])
+            out += _section_sondage(n + i, f, i, s, par_index.get(i))
+        n += len(f["sondages"])
         return out + _section_options(n, f) + _section_reprise(n + 1) + _section_memo(n + 2)
     return _section_fondation(f, None) + _section_reprise(2) + _section_memo(3)
 
@@ -922,6 +1280,48 @@ def _fenetre_zonage(f: Dict, res: Dict) -> str:
                     "d'approcher la raideur variable", hyps, table, detail, pied)
 
 
+def _hypothese_modules(f: Dict, rs: List[Dict]) -> str:
+    """« M = 1,5 × qc (bas) à 2,25 × qc (haut) » quand toutes les couches à module des sondages calculés portent leur
+    pointe et le MÊME rapport M / qc (à 2 % près) — ce que rend un essai sans frottement. '' sinon (des modules saisis un
+    à un, ou tirés de Robertson). C'est le choix qui décide de k : il se lit avec le résultat, pas sous une couche."""
+    bas, haut = [], []
+    for r in rs:
+        for c in f["sondages"][r["index"]]["couches"]:
+            lv = R.lire_couche(c)
+            if lv["h"] <= 0 or lv["M"] <= 0:
+                continue
+            if lv["qc"] <= 0:
+                return ""
+            mh = c.get("M_haut")
+            bas.append(lv["M"] / lv["qc"])
+            haut.append((mh if mh and mh > lv["M"] else lv["M"]) / lv["qc"])
+    if not bas or max(bas) > 1.02 * min(bas) or max(haut) > 1.02 * min(haut):
+        return ""
+    a, b = sum(bas) / len(bas), sum(haut) / len(haut)
+    plage = (f"M = {C.nb(a, 2)} × q<sub>c</sub> (bas) à {C.nb(b, 2)} × q<sub>c</sub> (haut)" if b > 1.02 * a
+             else f"M = {C.nb(a, 2)} × q<sub>c</sub>")
+    return C.message(f"<b>Module tiré de la pointe</b> : {plage}. C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des "
+                     "rapports de sondage belges.")
+
+
+def _lecture_tassement(res: Dict, pos: str) -> str:
+    """Où se fait le tassement, pour le sondage qui GOUVERNE (le plus petit k bas à la position de référence) : les deux
+    couches qui pèsent le plus, avec leur part (sol/qc_seul.parts_tassement, sur les tranches du moteur). '' si le sondage
+    n'a qu'une couche chargée."""
+    rs = [r for r in res["resultats"] if r["zones"][pos]["k_bas_MNm3"] > 0]
+    if not rs:
+        return ""
+    r = min(rs, key=lambda x: x["zones"][pos]["k_bas_MNm3"])
+    parts = Q.parts_tassement(r["zones"][pos]["detail"].get("tranches") or [], [c["h"] for c in r["bas"]])
+    if len(parts) < 2:
+        return ""
+    dits = [f"{C.fr(100 * x['part'], 0)} % dans la couche de {C.fr(x['z0'], 2)} à {C.fr(x['z1'], 2)} m" for x in parts[:2] if x["part"] >= 0.10]
+    if not dits:
+        return ""
+    return C.message(f"<b>Où se fait le tassement</b> ({C.esc(r['nom'])}, {C.esc(ST.POSITIONS[pos].lower())}) : {', '.join(dits)} sous le "
+                     "terrain naturel.")
+
+
 def _resultat_profil(f: Dict, c: Dict) -> Dict:
     res = c["res"]
     p = res["parametres"]
@@ -961,6 +1361,11 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
     else:
         conv = rs[0]["convergence"]
         verdict = _verdict("—", "Calcul impossible", f"k nul : {_conv(conv)}", "c", "")
+        if f["q_net"] and all("pression nette nulle" in str(r["convergence"]) for r in rs):
+            graves.append(C.message("La fondation pèse moins que les terres enlevées. Dans « Fondation », choisir « Calculer en pression "
+                                    "brute » : k sort alors en valeur basse.", True))
+    # ce qui fait comprendre le résultat, lu juste après les blocs : le rapport M / qc retenu, et où se fait le tassement
+    lecture = (_hypothese_modules(f, rs) + _lecture_tassement(res, pos)) if env else ""
     if res["courts"]:
         co = res["courts"]
         graves.append(C.message(f"Profil trop court — k surestimé. Pour {C.esc(', '.join(co['noms']))}, l'intégration s'est arrêtée à "
@@ -999,7 +1404,8 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
     blocs += BLOC(1, "Zonage de la dalle", "inc", f"{len(res['zonage'])} zones",
                     "par position : le plus petit k bas et le plus grand k haut des sondages", rows_z, C.message(WINKLER_RIVE), theme=True)
     volets = "".join(_fenetre_sondage(f, r, p, idents[r["index"]]) for r in rs) + _fenetre_zonage(f, res)
-    return {"html": verdict + "".join(graves) + f'<div class="et-blocs">{blocs}</div>' + "".join(msgs), "volets": volets, "niveau": c["niveau"]}
+    return {"html": verdict + "".join(graves) + f'<div class="et-blocs">{blocs}</div>' + lecture + "".join(msgs), "volets": volets,
+            "niveau": c["niveau"]}
 
 
 def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
@@ -1012,15 +1418,33 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
         imp = s["import"]
         if imp is None:
             continue
+        sans_fs = _sans_fs(imp["points"])
+        apq = _apercu_qc(f, imp) if sans_fs else None
         try:
-            ap = R.apercu_import(imp, f["nu"])
+            ap = None if sans_fs else R.apercu_import(imp, f["nu"])
         except ValueError:
             ap = None
         d = R.donnees_cpt(imp["points"], imp["nappe"])
         vues.append({"cle": "import", "titre": f"Import · {imp['nom']}", "court": "Import",
                      "svg": DS.cpt(f"sol_imp_{i}", d, f"{imp['nom']} — essai lu, en attente (découpage de l'aperçu en tirets)",
-                                   ap["couches"] if ap else None),
+                                   apq["couches"] if apq else (ap["couches"] if ap else None)),
                      "legende": f"{len(imp['points'])} points · {imp['source']}"})
+        if apq and apq["lignes"]:
+            # un essai sans frottement : son découpage sur qc seul, les deux modules M = a·qc
+            rows, z = [], 0.0
+            for x in apq["lignes"]:
+                de, z = z, z + x["h"]
+                rows.append([C.fr(de, 2), C.fr(z, 2), C.fr(x["h"], 2), C.fr(x["qc"], 2) if x["M"] > 0 else "—",
+                             C.fr(x["M"], 2) if x["M"] > 0 else "—", C.fr(x["M_haut"] or x["M"], 2) if x["M"] > 0 else "—"])
+            a = f["qc_seul"]
+            vues.append({"cle": "import_tab", "titre": f"Découpage · {imp['nom']}", "court": "Découpage",
+                         "svg": DS.vue_tableaux(DS.tableau("sol-dec-t", f"Découpage sur q<sub>c</sub> seul · {C.esc(imp['nom'])}",
+                                                           ["de [m]", "à [m]", "h [m]", "q<sub>c</sub> [MPa]", "M bas [MPa]", "M haut [MPa]"], rows,
+                                                           f"Essai sans frottement : q<sub>c</sub> est la moyenne harmonique des mesures de la "
+                                                           f"couche ; M = {C.nb(a['a_bas'], 2)} × q<sub>c</sub> (bas) et {C.nb(a['a_haut'], 2)} × "
+                                                           "q<sub>c</sub> (haut). Une ligne sans mesure (préforage) n'a pas de module.",
+                                                           "dddddd")),
+                         "legende": f"{len(rows)} couches découpées"})
         if ap and ap["lignes"]:
             rows = [[C.fr(x["de"], 2), C.fr(x["a"], 2), C.fr(x["h"], 2), "—" if x["Ic"] is None else C.fr(x["Ic"], 2), C.esc(x["type"] or "—"),
                      C.fr(x["qc"], 2), "—" if x["M_bas"] is None else C.fr(x["M_bas"], 1), "—" if x["M_haut"] is None else C.fr(x["M_haut"], 1)]
@@ -1037,11 +1461,12 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
     s_t = f["sondages"][f["trace"]]
     r_t = next((r for r in rs if r["index"] == f["trace"]), rs[0] if rs else None)
     if r_t is not None:
-        d = R.donnees_diffusion(r_t, p["D"], p["nappe"])
+        noms = [_nom_couche(x) for x in f["sondages"][r_t["index"]]["couches"] if R.lire_couche(x)["h"] > 0]
+        d = R.donnees_diffusion(dict(r_t, couches=[dict(x, nom=nm) for x, nm in zip(r_t["couches"], noms)]), p["D"], p["nappe"])
         vues.append({"cle": "diffusion", "titre": f"Diffusion · {r_t['nom']}", "court": "Diffusion",
                      "svg": DS.diffusion("sol_dif", d, f"{r_t['nom']} — {ST.POSITIONS['centre'].lower()}", LEGENDE_DIFFUSION),
                      "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère"})
-    couches = [{"h": c_["h"], "nom": c_["type"], "M": c_["M"], "M_haut": c_.get("M_haut")} for c_ in s_t["couches"] if c_["h"] > 0]
+    couches = [{"h": c_["h"], "nom": _nom_couche(c_), "M": c_["M"], "M_haut": c_.get("M_haut")} for c_ in s_t["couches"] if c_["h"] > 0]
     r_s = r_t if (r_t is not None and r_t["index"] == f["trace"]) else None
     vues.append({"cle": "coupe", "titre": f"Coupe · {s_t['nom']}", "court": "Coupe",
                  "svg": DS.coupe("sol_coupe", {"B": p["B"], "L": p["L"], "D": p["D"], "q": p["q"],
@@ -1061,7 +1486,7 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
                          "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)"})
     if len(f["sondages"]) > 1:
         par_index = {r["index"]: r for r in rs}
-        cols = [{"nom": s["nom"], "couches": [{"h": x["h"], "nom": x["type"], "M": x["M"]} for x in s["couches"] if x["h"] > 0],
+        cols = [{"nom": s["nom"], "couches": [{"h": x["h"], "nom": _nom_couche(x), "M": x["M"]} for x in s["couches"] if x["h"] > 0],
                  "k": (par_index[i]["k_bas"], par_index[i]["k_haut"]) if i in par_index and par_index[i]["k_haut"] > 0 else None,
                  "z_infl": par_index[i]["z_infl"] if i in par_index else None} for i, s in enumerate(f["sondages"])]
         vues.append({"cle": "sondages", "titre": "Les sondages", "court": "Sondages", "svg": DS.sondages("sol_snd", cols, p["D"], p["nappe"]),
@@ -1377,9 +1802,35 @@ def _essai_demo() -> str:
 ESSAI_DEMO = _essai_demo()
 
 
+def _essai_qc_demo(laboratoire: bool = False) -> str:
+    """Un essai SANS frottement de démonstration (cône mécanique, une mesure tous les 20 cm : préforage, limon, une couche
+    molle de 3,8 à 7,2 m, sable dont la pointe croît) ; ``laboratoire`` : au format du classeur d'un laboratoire belge —
+    profondeur, COTE, qc, effort total, séparés par des tabulations, deux lignes d'en-tête."""
+    lignes = []
+    for i in range(70):
+        z = 1.21 + 0.2 * i
+        qc = 0.01 if i == 0 else (2.0 + 0.1 * (i % 3) if z <= 3.8 else (0.6 if z <= 7.2 else 6.0 * 1.03 ** (i - 30)))
+        lignes.append(f"{z:.2f}\t{52.40 - z:.2f}\t{qc:.2f}\t{2.7 * qc:.2f}" if laboratoire else f"{z:.2f};{qc:.2f}")
+    return ("D\tTAW / DNG\tqc\tQt\nm\tm\tMPa\tKN\n" if laboratoire else "") + "\n".join(lignes).replace(".", ",") + "\n"
+
+
 def _etat_avec_import() -> Dict:
     e = nouvel_etat()
     modifier(e, ["sondages", "0", "fichier"], {"nom": "CPT-DEMO.gef", "texte": ESSAI_DEMO})
+    return e
+
+
+def _etat_qc_seul(rempli: bool = False, **fondation) -> Dict:
+    """Une note où l'essai sans frottement de démonstration est collé (en attente) sous une fondation assise à 2 m (sous
+    le préforage), ou déjà versé au tableau (``rempli``) ; ``fondation`` : des champs de la fondation posés ENSUITE (une
+    assise déplacée après le découpage, une charge plus légère que les terres enlevées)."""
+    e = nouvel_etat()
+    modifier(e, ["D"], "2")
+    modifier(e, ["sondages", "0", "colle"], _essai_qc_demo())
+    if rempli:
+        modifier(e, ["sondages", "0", "import", "valider"], 1)
+    for k, v in fondation.items():
+        modifier(e, [k], v)
     return e
 
 
@@ -1406,4 +1857,22 @@ PARCOURS = [
          "values": {"rs_mode": "2. Profil de sol saisi à la main", "rs_B": 3.0, "snd1_nom": "CPT01", "snd1_layer_1_h": 12.0,
                     "snd1_layer_1_type": "Sable dense", "snd1_layer_1_M": 60.0, "snd1_layer_1_gamma": 20.0}})}},
     {"action": "modifier", "chemin": ["B"], "valeur": "0,1"},
+    # (03/12/2026) l'essai sans frottement, le découpage vérifié, les couches en lignes, la pression brute
+    {"action": "modifier", "chemin": ["sondages", "0", "colle"], "valeur": _essai_qc_demo()},
+    {"action": "modifier", "chemin": ["sondages", "0", "colle"], "valeur": _essai_qc_demo(laboratoire=True)},
+    {"action": "modifier", "chemin": ["sondages", "0", "fichier"], "valeur": {"nom": "S01.csv", "texte": _essai_qc_demo(laboratoire=True).replace("\t", ";")}},
+    {"action": "modifier", "chemin": ["qc_seul", "a_bas"], "valeur": "2", "etat": _etat_qc_seul()},
+    {"action": "modifier", "chemin": ["qc_seul", "a_haut"], "valeur": "12", "etat": _etat_qc_seul()},
+    {"action": "modifier", "chemin": ["D"], "valeur": "3,9", "etat": _etat_qc_seul()},
+    {"action": "modifier", "chemin": ["sondages", "0", "import", "valider"], "valeur": 1, "etat": _etat_qc_seul()},
+    {"action": "modifier", "chemin": ["sondages", "0", "import", "annuler"], "valeur": 1, "etat": _etat_qc_seul()},
+    {"action": "modifier", "chemin": ["ouverte"], "valeur": "0/2", "etat": _etat_qc_seul(rempli=True)},
+    {"action": "modifier", "chemin": ["sondages", "0", "couches", "2", "prudent"], "valeur": 1, "etat": _etat_qc_seul(rempli=True)},
+    {"action": "modifier", "chemin": ["sondages", "0", "couches", "2", "M_haut"], "valeur": "", "etat": _etat_qc_seul(rempli=True)},
+    {"action": "modifier", "chemin": ["sondages", "0", "redecouper"], "valeur": 1, "etat": _etat_qc_seul(rempli=True)},
+    {"action": "modifier", "chemin": ["sondages", "0", "redecouper"], "valeur": 1, "etat": _etat_qc_seul(rempli=True, B="0,6", L="0,6", D="7")},
+    {"action": "modifier", "chemin": ["sondages", "0", "redecouper"], "valeur": 1},
+    {"action": "modifier", "chemin": ["ouverte"], "valeur": "0/1"},
+    {"action": "modifier", "chemin": ["sondages", "0", "couches", "1", "prudent"], "valeur": 1},
+    {"action": "modifier", "chemin": ["q_net"], "valeur": "false", "etat": _etat_qc_seul(rempli=True, q="10")},
 ]

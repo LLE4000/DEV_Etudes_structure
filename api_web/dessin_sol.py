@@ -36,6 +36,12 @@ def nombre(x: float, nd: int = 2) -> str:
     return s.replace(",", "\u202f").replace(".", ",")
 
 
+def module(M: float) -> str:
+    """Un module M dans un dessin : entier à partir de 10 MPa, au dixième de 1 à 10, au centième en dessous — « M = 1 MPa »
+    se lisait pareil pour 0,5 et pour 1,4 MPa (premier essai sans frottement, 03/12/2026)."""
+    return nombre(M, 0 if M >= 10 else (1 if M >= 1 else 2))
+
+
 def _m(t: str) -> str:
     """Un texte FIXE du dessin (jamais un nom venu de la note) avec ses indices écrits en indice : « q_net » → q puis
     « net » abaissé et réduit, « σ'v0 » → σ' puis « v0 » en indice. Le décalage vertical est rendu par des tspan
@@ -250,6 +256,7 @@ def diffusion(ident: str, d: Dict, titre: str, note: str = "") -> str:
     cad = Cadre(232, y0, 446, hh, 0.0, gx[-1], ytop, ybot, y_bas=True)
     out = [_txt(prof.x0 + prof.l / 2, 32, "Profil", 13.5, gras=True), _txt(cad.x0 + cad.l / 2, 32, escape(titre), 13.5, gras=True)]
     out.append(prof.axes(None, gy, "", "Profondeur sous l'assise [m]"))
+    yn = prof.Y(d["nappe"]) if d["nappe"] is not None else None
     for b in d["bandes"]:
         ya, yb = prof.Y(b["z0"]), prof.Y(b["z1"])
         out.append(f'<rect x="{_f(prof.x0)}" y="{_f(ya)}" width="{_f(prof.l)}" height="{_f(yb - ya)}" fill="{b["couleur"]}" '
@@ -258,8 +265,16 @@ def diffusion(ident: str, d: Dict, titre: str, note: str = "") -> str:
             # l'étiquette au milieu de la part SOUS l'assise (la ligne d'assise ne la barre pas)
             za = max(b["z0"], 0.0) if b["z1"] > 0 else b["z0"]
             ym = (prof.Y(za) + yb) / 2
+            # l'étiquette de la NAPPE (à gauche, posée sur sa ligne) ne passe pas sur celle de la couche : celle-ci descend
+            # sous la ligne si la bande a la place, sinon monte au-dessus de l'étiquette (vu sur le premier essai réel,
+            # 03/12/2026 : « nappe » sur « qc 1,64 MPa »)
+            if yn is not None and yn - 31 < ym < yn + 15:
+                if yb - yn >= 34:
+                    ym = yn + 17
+                elif yn - prof.Y(za) >= 49:
+                    ym = yn - 33
             encre = _encre_sur(b["couleur"])
-            m = f"M = {nombre(b['M'], 0)} MPa" if b["M"] else "⚠ M manquant"
+            m = f"M = {module(b['M'])} MPa" if b["M"] else "⚠ M manquant"
             out.append(_txt(prof.x0 + prof.l / 2, ym - 3, escape(_coupe_nom(b["nom"], 21)), 11.5, couleur=encre, gras=True))
             out.append(_txt(prof.x0 + prof.l / 2, ym + 12, m, 11, couleur=encre if b["M"] else AMBRE))
     out.append(_ligne(prof.x0, prof.Y(0), prof.x0 + prof.l, prof.Y(0), "#111", 2.6))
@@ -284,8 +299,7 @@ def diffusion(ident: str, d: Dict, titre: str, note: str = "") -> str:
     corps.append(_ligne(cad.x0, cad.Y(zi), cad.x0 + cad.l, cad.Y(zi), coul, 1.9, "8 5" if tronque else ""))
     out.append(f'<g clip-path="url(#{clip})">{"".join(corps)}</g>')
     out.append(_ligne(cad.x0, cad.Y(0), cad.x0 + cad.l, cad.Y(0), "#111", 2.6))
-    if d["nappe"] is not None:
-        yn = prof.Y(d["nappe"])
+    if yn is not None:
         out.append(_ligne(prof.x0, yn, prof.x0 + prof.l, yn, BLEU, 1.6, "7 4") + _ligne(cad.x0, yn, cad.x0 + cad.l, yn, BLEU, 1.2, "7 4"))
         out.append(f'<rect x="{_f(prof.x0 + 4)}" y="{_f(yn - 16)}" width="58" height="15" rx="3" fill="#fff" fill-opacity=".85"/>'
                    + _nappe(prof.x0 + 14, yn - 2))
@@ -478,7 +492,7 @@ def coupe(ident: str, c: Dict) -> str:
         ym = (Y(z0) + y1) / 2
         if y1 - Y(z0) >= 15:
             deux = y1 - Y(z0) >= 32
-            mtxt = (f"M = {nombre(M, 0)}" + (f" – {nombre(x['M_haut'], 0)}" if x.get("M_haut") and x["M_haut"] > M else "") + " MPa") if M else "M manquant"
+            mtxt = (f"M = {module(M)}" + (f" – {module(x['M_haut'])}" if x.get("M_haut") and x["M_haut"] > M else "") + " MPa") if M else "M manquant"
             out.append(_txt(xd + 12, ym - (3 if deux else -4), escape(_coupe_nom(x["nom"], 29)), 12, "start", gras=True))
             if deux:
                 out.append(_txt(xd + 12, ym + 12, mtxt, 11.5, "start", ENCRE if M else AMBRE))
@@ -583,7 +597,7 @@ def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float]) -> 
             if Y(z1) - Y(z0) >= 28:
                 encre = _encre_sur(coul)
                 out.append(_txt(xm, (Y(z0) + Y(z1)) / 2 - 2, escape(_coupe_nom(x["nom"], max(8, int(lc / 6.6)))), 10.5, couleur=encre, gras=True)
-                           + _txt(xm, (Y(z0) + Y(z1)) / 2 + 11, f"M = {nombre(M, 0)} MPa" if M else "M manquant", 10.5,
+                           + _txt(xm, (Y(z0) + Y(z1)) / 2 + 11, f"M = {module(M)} MPa" if M else "M manquant", 10.5,
                                   couleur=encre if M else AMBRE))
         out.append(_txt(xm, y0 - 12, escape(_coupe_nom(c["nom"], 18)), 12.5, gras=True))
         if c.get("k"):

@@ -19,6 +19,12 @@ forme dans `api_web/sol.py` (clé `sol`, établi `rigidite-sol`).
 >    le site) le présentent comme un ordre de grandeur.
 > 3. **Profil trop court quand l'arrêt est le plafond 6·B** : k surestimé lui aussi ; l'écran le dit, mais en accusant à
 >    tort le profil saisi (défaut 5 ci-dessous).
+> 4. **Un essai SANS frottement (cône mécanique, qc seul) devient UNE couche au qc moyen** ; avec le module suggéré par un
+>    type de sol, k sort 12 à 60 fois trop grand (premier cas réel, 02/12/2026). Le site ne suit PLUS l'écran sur ce
+>    point : § 9.
+> 5. **Le « M suggéré (qc) » vaut 4 à 5 fois celui des rapports de sondage belges** (1,5 · qc) : § 9.2.
+> 6. **« Un k élevé augmente les moments de pointe »** : c'est l'inverse sous une charge ; le site l'écrit dans le bon
+>    sens (§ 9.1, défaut 19).
 
 ## 1 · Ce qui est livré
 
@@ -28,11 +34,14 @@ forme dans `api_web/sol.py` (clé `sol`, établi `rigidite-sol`).
 | `sol/theorie.py` | Boussinesq/Newmark, tassement par tranches, k zoné, Robertson, découpage CPT : COPIE CONFORME de `modules/sol_theorie.py` v1.0 |
 | `sol/imports.py` | lecture GEF et CSV, contrôle des profondeurs, exports CSV : les fonctions de `modules/sol_import.py` v1.0, sans les PDF (PyMuPDF) |
 | `sol/rigidite.py` | ce que l'ÉCRAN fait de ces briques : fondation, sondages, couches, préremplissage par type, import d'un essai (aperçu, découpage, « Remplir le tableau »), k encadré et zoné, enveloppe, profil trop court, données des graphiques, modes 3 à 6, relecture du fichier « Enregistrer », bornes des champs |
+| `sol/qc_seul.py` | ce que le SITE ajoute pour un essai sans frottement (§ 9) : le tableau du laboratoire collé tel quel, les couches sur qc seul (naturelles, coupées à l'assise, affinées pour la fondation), M = a · qc, l'écart d'un tableau avec le calcul mesure par mesure. N'est PAS une copie de l'écran |
 | `api_web/sol.py` | le module du site : état de la note (plusieurs fondations), cadre Données, résultat, fenêtres de calcul, vues |
 | `api_web/dessin_sol.py` | les graphiques et coupes en SVG (axes, graduations, légendes ; coupes à l'échelle) |
 | `site/web/css/modules/sol.css` | la feuille propre au module (k en grand, plages de k, cartes de couches, import, tableaux) |
 | `tests/test_sol_moteur.py` | la PARITÉ avec l'écran Streamlit (faux `st`, faux pandas, faux matplotlib), à la main, mutations, pureté |
-| `tests/test_api_web_sol.py` | ce que le site affiche = ce que le moteur calcule ; saisies, refus, effets de bord, import, échappement, SVG |
+| `tests/test_api_web_sol.py` | ce que le site affiche = ce que le moteur calcule ; saisies, refus, effets de bord, import, échappement, SVG ; § 11 : l'essai sans frottement, le découpage vérifié, le tri de l'écran |
+| `tests/test_sol_qc_seul.py` | `sol/qc_seul.py` : l'ancien résultat (l'écran, inchangé) et le nouveau, la fidélité de k mesurée par le moteur, mutations, pureté |
+| `site/web/verifier_site.js`, filtre « sol » | le parcours dans le navigateur aux trois formats : l'essai collé, l'aperçu, les couches, « Redécouper », la pression brute — la page contre le témoin à chaque pas |
 | `tests/test_audit_saf_sol.py` | l'audit du 28/11/2026 (§ 8) : les constats corrigés, l'ancien et le nouveau résultat de chacun |
 
 ## 2 · La méthode (celle de l'écran, inchangée)
@@ -62,6 +71,9 @@ MÊME analyseur CSV ; sans en-tête, colonnes profondeur, qc, fs). Le découpage
 par point, regroupement sur la stabilité de Ic (finesse 0,10 à 0,60), fusion des couches plus minces que l'épaisseur
 minimale, modules M bas / M haut encadrés. « Remplir le tableau » : type de sol reconnu d'après la classe de Robertson,
 Rf = fs/qc, M bas arrondi au dixième, M haut gardé ; la nappe de l'aperçu reportée sur le sondage ET sur la fondation.
+
+Un essai SANS frottement (aucune mesure ne porte fs) ne passe plus par ce découpage (§ 9) : ses couches sont découpées sur
+qc seul et portent M = a · qc, a = 1,5 (bas) et 2,25 (haut).
 
 ## 3 · La preuve de parité (`tests/test_sol_moteur.py` : 117 contrôles, 0 échec)
 
@@ -110,15 +122,17 @@ Le contrat commun (`tests/test_api_web_modules.py sol`) : 17 OK, parcours de 200
 
 ## 4 · L'écran du site : inventaire de l'écran Streamlit, et où il se trouve
 
+*(03/12/2026 : l'écran du site a été TRIÉ — § 9.3 ; ce tableau dit où est aujourd'hui chaque élément de l'écran Streamlit.)*
+
 | Écran Streamlit | Site |
 |---|---|
-| « Que veux-tu faire ? » (6 modes) | section 1 « Fondation » : menu Méthode (une méthode PAR fondation ; plusieurs fondations par note) |
+| « Que veux-tu faire ? » (6 modes) | section 1 « Fondation » : menu Méthode (une méthode PAR fondation ; plusieurs fondations par note) — « Sondage CPT ou couches », puis quatre « Outil · … » ; le mode « profil » reste lu, plus proposé |
 | Fondation B, L, D, q, Nappe (case + profondeur), « k dépend de la fondation » | section 2 « Semelle et charge » (bornes de l'écran refusées, pas ramenées) |
 | Options : critère, ν, pression nette | section « Options de calcul » (repliée, comme l'expander de l'écran) |
 | Position de référence (radio du panneau SCIA, toujours visible) | section 2, ligne « k SCIA » (ouverte : le cadre Résultat du site n'a pas de champ) |
-| Sondages : nom, ➕, 📋, 🗑️, source | section 3 (cartes des sondages, k de chacun, « Ajouter un sondage », menu « Dessiné ») et une section par sondage (nom, source, « Copier ce sondage », « Supprimer ce sondage ») |
-| Import GEF/CSV/TXT/ASC : aperçu, avertissements, absence de fs, nappe / finesse / épaisseur, tableau découpé, « Remplir le tableau », CSV des mesures et des couches | bloc « Importer un essai » de chaque sondage (fichier ou tableau collé), carte de l'essai en attente, liste des couches découpées, boutons, liens CSV ; vues « Import » (courbes de l'essai, limites découpées) et « Découpage » (le tableau complet) |
-| Couches : h, type, qc, Rf, M, γ, ＋/🗑️, légende (prise en compte, Ic, classe CPT, M encadré / suggéré, roche) ; aides de M (module OEDOMÉTRIQUE) et de γ | une carte par couche (cotes de profondeur, type avec sa description, champs avec leur unité, légende) ; les deux aides sous « Couches, depuis le terrain naturel » |
+| Sondages : nom, ➕, 📋, 🗑️, source | une section par sondage (nom, source, « Copier ce sondage », « Ajouter un sondage », « Supprimer ce sondage ») ; à partir de DEUX sondages, la section « Sondages » (cartes, k de chacun, menu « Dessiné ») |
+| Import GEF/CSV/TXT/ASC : aperçu, avertissements, absence de fs, nappe / finesse / épaisseur, tableau découpé, « Remplir le tableau », CSV des mesures et des couches | bloc « Essai de sol » de chaque sondage (un tableau COLLÉ d'abord — il part dès le collage —, ou un fichier), carte de l'essai en attente, couches découpées, boutons, liens CSV ; « Redécouper l'essai » rouvre l'aperçu sur les mesures gardées ; vues « Import » et « Découpage ». Un essai sans frottement a son propre aperçu (§ 9) |
+| Couches : h, type, qc, Rf, M, γ, ＋/🗑️, légende (prise en compte, Ic, classe CPT, M encadré / suggéré, roche) ; aides de M (module OEDOMÉTRIQUE) et de γ | une LIGNE par couche (profondeurs, sol, qc, M), l'assise marquée ; celle qu'on modifie se déplie : type et sa description, h, qc, M, module haut, γ, Rf s'il existe, légende (le rapport M / qc, « Prudent : M = 1,5 × qc », la valeur de la littérature dite haute) ; les deux aides sous « Couches, depuis le terrain naturel » |
 | « Exporter les mesures brutes en CSV » | lien dans la section du sondage |
 | Panneau SCIA : écartés, incalculables, position, tableau, enveloppe, profil trop court, zonage | cadre Résultat (k en grand, lignes par sondage et par zone sur une barre de k commune, messages) et vue « Tableau » (les colonnes de l'écran) |
 | Graphique de diffusion (sélecteur de sondage) et sa légende | vue « Diffusion » du sondage dessiné, la légende de l'écran sous le graphique |
@@ -145,7 +159,8 @@ trié ✓/★ : ce module n'a aucun choix dans un catalogue à dimensionner (le 
    retirer ces dernières lignes »), le site l'affiche et trace qc et fs sans Ic.
 2. **L'export « CSV des couches » PLANTE** dès qu'une couche découpée n'a pas de module (pas d'Ic : un essai sans fs)
    (`sol_import.couches_vers_csv` : `{None:.1f}`) ; l'exception s'affiche sous le bouton « Remplir le tableau ». Le site
-   n'offre pas ce lien et le dit.
+   n'offrait pas ce lien et le disait ; depuis le 03/12/2026 un essai sans frottement a ses couches (§ 9) et le site écrit
+   leur CSV lui-même (de, à, h, qc, M bas, M haut).
 3. **« 💾 Enregistrer » n'enregistre pas les modes 3 à 6** : leurs clés (`rs3_*`, `rs4_*`, `rs5_B`, `rs6_*`) ne commencent
    par aucun préfixe du module (`snd`, `rs_`, `sol_`) ; le fichier rouvert rend les valeurs initiales (seul `rs_w_ref`
    survit). Même cause : « 🧹 Réinitialiser » ne les remet pas à zéro.
@@ -177,6 +192,9 @@ trié ✓/★ : ce module n'a aucun choix dans un catalogue à dimensionner (le 
 16. **« 📂 Ouvrir » accepte en silence un fichier mal formé** : un ordre de couches « abc » devient trois couches par défaut
     (h = 1 m, M = 0) ; un sondage sans identifiant lève une exception Python. Le moteur du site les refuse avec un message
     en français (« ordre des couches du sondage 1 illisible », « sondage illisible dans le fichier »).
+17. **Un essai sans frottement devient UNE couche au qc moyen, sans module** (§ 9.1) — non conservatif.
+18. **Le tableau d'un laboratoire collé tel quel donne la COTE pour qc** (§ 9.1) — non conservatif.
+19. **« Un k élevé augmente les moments de pointe »** : l'inverse sous une charge (§ 9.1).
 
 ## 6 · Relecture indépendante (07/11/2026)
 
@@ -249,3 +267,127 @@ section). La part du Générateur SAF est dans `docs/saf/GENERATEUR_SAF.md` § 1
 copie conforme) ; de mémoire, Terzaghi (1955) et les manuels la donnent aussi pour l'argile raide, et le défaut non
 conservateur n° 2 (en tête) vaudrait alors aussi pour l'argile. À confirmer sur la source ; sans effet aujourd'hui (l'abaque
 ne reçoit jamais L). **Écartés** : aucun.
+
+## 9 · Premier cas réel (02/12/2026) : l'essai sans frottement, puis le tri de l'écran (03/12/2026)
+
+Le module a servi pour la première fois sur un vrai rapport géotechnique : quatre sondages au cône MÉCANIQUE (CPT-M
+200 kN, qc seul, une mesure tous les 20 cm, 18 m de profondeur) et une dalle de 6,3 × 17,5 m au fond d'un terrassement de
+2,25 m. Les mesures ne sont pas dans le dépôt ; cette section en donne les chiffres agrégés. Le moteur de l'écran
+(`sol/base.py`, `sol/theorie.py`, `sol/imports.py`, `sol/rigidite.py`) ne change pas : ce que le site ajoute est dans
+`sol/qc_seul.py` (bibliothèque standard seule) et dans `api_web/sol.py`.
+
+### 9.1 · Trois défauts NON CONSERVATIFS de plus, que le site ne suit plus
+
+17. **Un essai sans frottement devenait UNE couche au qc MOYEN, sans module.** Le découpage de l'écran regroupe les
+    mesures sur l'indice Ic de Robertson, qui demande fs : sans lui, tout le sondage est un seul groupe. Sur les quatre
+    sondages : une couche de 18 m à 11 à 14 MPa, alors que les cinq premiers mètres sous la dalle tenaient entre 0,4 et
+    2 MPa. Le texte de l'import disait pourtant « Les couches seront créées d'après qc seul ». Un type de sol choisi
+    ensuite (« Sable moyennement compact » : 67 à 93 MPa suggérés) donnait k = 13 à 18 MN/m³ pour 0,29 à 1,14 calculés
+    couche par couche — 12 à 60 fois trop. Le site découpe maintenant sur qc seul (`qc_seul.decouper`, § 9.2).
+18. **Le tableau du laboratoire collé tel quel donnait la COTE pour qc.** Le classeur d'un laboratoire belge porte quatre
+    colonnes (profondeur, cote TAW / DNG, qc, effort total) ; sans en-tête reconnu, l'écran lit « profondeur, qc, fs » :
+    sur l'essai de test, qc = 50,99 MPa (la cote) et fs = 2,20 kPa (le qc). La colonne des cotes se reconnaît à son CONTENU
+    (profondeur + cote = constante à 3 cm près) : `qc_seul.preparer_colle` l'écarte et rend la cote de la surface du
+    sondage. Un tableau sans colonne de cotes est rendu tel quel. Le même classeur enregistré en CSV était refusé
+    (« Colonnes non reconnues ») : il est lu de même.
+19. **« Un k élevé augmente les moments de pointe » : c'est l'inverse.** Le message du résultat et la fiche mémo (« un k
+    trop faible … diminue souvent les moments de pointe sous poteaux ») envoyaient vérifier les moments à la borne HAUTE.
+    Sous une charge, le moment d'une poutre sur sol élastique vaut P / (4·β), β = (k·b / 4·E·I)^¼ : il croît quand k
+    baisse. Mesuré sur la dalle du cas réel (15 cm, solveur de plaque du Générateur SAF, enveloppe ELS, torsion comprise) :
+    28 kNm/m à k = 0,3 MN/m³, 19 à 0,5, 12 à 1, 9,6 à 2, 8,4 à 3. Le site écrit désormais « un k faible augmente les
+    tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges ».
+    L'écran Streamlit garde sa phrase (`modules/` ne se modifie pas).
+
+Et un cul-de-sac : **une dalle plus légère que les terres enlevées** (10 kPa pour 41 kPa à l'assise) rend, en pression
+nette, « Calcul impossible — pression nette nulle », sans dire quoi faire. La rubrique « Fondation » le dit maintenant, avec
+le geste qui en sort : « Calculer en pression brute », qui rend une valeur BASSE de k (le sol, seulement rechargé, est plus
+raide qu'au premier chargement). Le calcul en rechargement lui-même n'est pas fait : son facteur (2 à 6 selon les sols,
+3 par défaut dans un logiciel de géotechnique) n'est ni dans une norme ni dans un rapport — il attend l'avis d'un
+géotechnicien (§ 9.4).
+
+### 9.2 · Le module tiré de la pointe, et le découpage VÉRIFIÉ
+
+**M = a · qc, deux bornes.**
+
+- **a = 1,5 (bas)** : la valeur des rapports de sondage belges — formule de Terzaghi, constante de compressibilité
+  C = a · qc / p_b (Buisman, De Beer), dont le module tangent vaut a · qc. Leur texte type : « a = 1,5 pour les couches de
+  sable peu compact et les couches faibles ; 2,0 pour les sables compacts et les couches consolidées de cohésion normale ;
+  2,5 pour les couches rigides et surconsolidées ; 0,5 à 0,7 pour l'argile organique et la tourbe ». Recalculés avec cette
+  formule, les tassements publiés par le rapport du cas réel sont retrouvés à 6 % près (médiane de 30 valeurs).
+- **a = 2,25 (haut)** : 1,5 / (2/3) — « le tassement effectif équivaut à environ 2/3 du tassement calculé » (même texte).
+- Les deux rapports se règlent dans l'aperçu de l'essai (de 0,3 à 10) et se lisent avec le résultat : « Module tiré de la
+  pointe : M = 1,5 × qc (bas) à 2,25 × qc (haut) ». Une couche de tourbe se corrige à la main (module et module haut).
+- **Le « M suggéré (qc) » de l'écran** (base des sols : E = α·qc, puis × 1,35) vaut 4 à 5 fois 1,5 · qc. Avec lui, les
+  quatre sondages donnent k = 1,29 à 4,73 MN/m³ au lieu de 0,29 à 1,14. Il reste dit, sous une couche dépliée, comme
+  « littérature, valeur haute » ; le rapport M / qc de la couche est écrit en clair, et dit « élevé » au-delà de 2,5 ; un
+  bouton pose la valeur prudente. *À confirmer sur le texte officiel* : l'annexe D.4 de l'EN 1997-2 donnerait en exemple
+  (Sanglerat) 1,5 à 2 pour les sables et 2 à 8 pour les argiles et limons — lue dans une copie en ligne, pas dans la norme.
+
+**Le découpage** (`qc_seul.decouper`), en trois temps. La référence est le calcul MESURE PAR MESURE — celui des rapports
+de sondage, qui tassent chaque mesure de 20 cm ; les couches n'en sont que le résumé, et ce résumé est VÉRIFIÉ.
+
+1. *Les couches naturelles* : une segmentation binaire sur ln qc (deux parties qui diffèrent d'un facteur 1,5 et font
+   chacune 0,40 m — deux mesures) ; le qc d'une couche est la moyenne HARMONIQUE de ses mesures. La profondeur sans mesure
+   en tête (le préforage) est une couche SANS module : si l'assise est au-dessus, le moteur refuse de calculer (« profil
+   incomplet »), comme le rapport lui-même (« pas de calcul pour les niveaux d'assise supérieurs à la profondeur préforée »).
+2. *Une limite imposée à l'ASSISE* : la couche qui la contient est scindée, chaque part gardant la moyenne de SES mesures
+   (une couche à cheval mêle des mesures d'au-dessus de l'assise, qui ne tassent pas, à celles d'en dessous : −24 % sur k
+   sur un essai de test). À moins d'une demi-tranche du moteur (2,5 cm) d'une limite de mesure, c'est cette limite qui vient
+   sur l'assise.
+3. *L'affinage pour la fondation* : la diffusion des contraintes sous elle (les tranches du moteur : Δσ·dz à chaque
+   profondeur, aux quatre positions — elles ne dépendent pas des modules) dit ce que chaque profondeur pèse dans le
+   tassement. L'écart d'une couche avec ses mesures est la covariance, sur son épaisseur, de la contrainte et de la
+   compressibilité ; tant que k s'écarte de plus de 2 % à une position, ou qu'une couche seule pèse plus de 2 %, la couche
+   qui pèse le plus est recoupée là où la coupe sépare le mieux ses mesures. Au pire, l'affinage rend le profil mesure par
+   mesure.
+
+Mesuré par le MOTEUR, aux quatre positions, sur les lignes du tableau arrondies comme le site les écrit — quatre sondages
+réels × 120 fondations (l'assise balayée tous les 10 cm de 1,5 à 4 m sous quatre tailles, plus seize géométries de 0,5 à
+30 m), soit 480 cas :
+
+| | écart médian de k | maximum | lignes par sondage |
+|---|---|---|---|
+| couches naturelles, coupées à l'assise | 2,3 % | 13 % | 11 à 14 (12,7 en moyenne) |
+| avec l'affinage | 0,8 % | 2,0 % | 11 à 17 (13,6) |
+
+Sur les essais de test du dépôt (`tests/test_sol_qc_seul.py`, 900 cas) : une veine molle d'UNE mesure juste sous une
+semelle de 1 m faussait k de +291 % sans affinage (elle fond dans sa couche) — 2,0 % avec, en 3 à 7 lignes ; une pointe qui
+croît avec la profondeur, jusqu'à +20 % sans, 2 % avec. Une première version (03/12/2026, jamais livrée) redécoupait le sol
+de part et d'autre de l'assise : un copeau de sol mou sous la coupe, plus mince que 0,40 m, fondait dans sa voisine raide
+et k sortait jusqu'à 88 % trop grand — d'où la scission des couches naturelles, sans les redécouper. Un essai plus fin que
+le moteur (un pas sous 5 cm) est d'abord ramené à des cellules de 10 cm : le moteur lit le sol au milieu de tranches de 5 cm.
+
+Le découpage est fait pour UNE fondation. Si son assise ou sa taille change ensuite, le tableau peut ne plus résumer
+l'essai : à chaque affichage, le site recalcule l'écart du tableau avec le calcul mesure par mesure (`qc_seul.ecart_k`,
+sur les épaisseurs et les pointes du tableau) et, au-delà de 5 %, le dit dans la rubrique du sondage, avec le geste
+« Redécouper l'essai » (l'aperçu rouvert sur les mesures gardées). Mesuré sur le cas réel : la dalle remplacée par une
+semelle de 1 m, l'écart d'un des quatre sondages passe à −11 %.
+
+### 9.3 · Le tri de l'écran (demande du propriétaire : « il y a plein de trucs, c'est compliqué à comprendre »)
+
+| Avant | Maintenant |
+|---|---|
+| Menu « Méthode » : six entrées, dont deux (« Sondage CPT importé », « Profil saisi à la main ») demandent les mêmes données | « Sondage CPT ou couches », puis quatre « Outil · … » ; le mode « profil » reste lu (une note qui le porte le garde) |
+| L'import d'un essai : le fichier d'abord, le tableau collé ensuite ; un tableau collé ne partait qu'en QUITTANT la zone | « Essai de sol » : coller d'abord (le geste courant), ou un fichier ; le tableau collé part dès le collage (`data-coller` sur la zone, `js/etabli.js`) |
+| Rubrique « Sondages » (liste, « Dessiné ») toujours là | Seulement à partir de deux sondages ; « Ajouter un sondage » est aussi dans les actions de chaque sondage |
+| Une carte de six champs par couche (douze couches : trois écrans de téléphone) | Une LIGNE par couche (profondeurs, sol, qc, M) ; celle qu'on modifie se déplie (`ouverte`) : épaisseur, pointe, module, puis module haut, poids, et le frottement seulement s'il existe |
+| Rien ne montre où est la fondation dans les couches | L'ASSISE est marquée dans la liste des couches et dans l'aperçu d'un essai : au-dessus d'elle, rien n'entre dans le calcul |
+| Aperçu d'un essai sans frottement : « finesse » et « épaisseur mini », sans effet utile | La nappe et les deux rapports M / qc ; un tableau (profondeur, qc, M) ; une phrase : ce que ces couches gardent d'écart avec le calcul mesure par mesure |
+| « M suggéré (qc) » sous la couche | Le rapport M / qc de la couche, le bouton « Prudent : M = 1,5 × qc », la valeur de la littérature dite haute |
+| Le module haut ne venait que d'un import | Champ « module haut » de chaque couche (vide : pas d'encadrement) |
+| Rien ne dit d'où vient le résultat | Sous les blocs : le rapport M / qc retenu, et « Où se fait le tassement » (les deux couches qui pèsent le plus, pour le sondage qui gouverne) |
+| Dessins : une couche sans type s'appelle « — », un module faible s'écrit « M = 1 MPa » | Sa pointe (« qc 0,33 MPa ») et son module au dixième ou au centième (« M = 0,5 MPa ») ; l'étiquette « nappe » ne passe plus sur celle d'une couche |
+
+Ce que le site ajoute à la fondation du moteur (`api_web/sol.PROPRES`) : `trace`, `qc_seul` (les deux rapports) et
+`ouverte` (la couche dépliée). Une note d'avant (sans ces clés) se relit avec les défauts.
+
+### 9.4 · Ce qui reste ouvert
+
+- **Le rechargement** après terrassement (§ 9.1) : un facteur à faire confirmer par le géotechnicien du projet.
+- **Les cotes** : chaque sondage a sa propre cote de surface (lue dans le tableau du laboratoire, dite dans l'aperçu,
+  pas gardée) ; l'assise et la nappe se saisissent encore en profondeurs, communes à tous les sondages.
+- **Le classeur .xls du laboratoire** ne se lit pas (binaire) : on colle ses colonnes.
+- **L'annexe D.4 de l'EN 1997-2** : à lire dans le texte officiel avant d'en faire des valeurs proposées.
+- **Un essai À frottement** garde le découpage de l'écran (Robertson), qui ne coupe pas à l'assise et n'est pas vérifié
+  contre le calcul mesure par mesure : ses modules ne viennent pas de la pointe, la même mesure ne s'y applique pas telle
+  quelle. Non mesuré.
