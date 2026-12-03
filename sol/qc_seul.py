@@ -198,9 +198,10 @@ def _couper(i0, i1, cum, h_min, contraste):
     return _couper(i0, i, cum, h_min, contraste) + _couper(i, i1, cum, h_min, contraste)
 
 
-def _imposer(cs: list, coupes) -> list:
+def imposer(cs: list, coupes) -> list:
     """Les indices des cellules où une couche DOIT commencer, pour les profondeurs imposées ``coupes``. La cellule qui
-    contient une de ces profondeurs est scindée EN PLACE (ses deux parts gardent son qc) ; à moins d'une demi-tranche du
+    contient une de ces profondeurs est scindée EN PLACE (ses deux parts gardent ce qu'elle porte après ses deux
+    profondeurs : son qc ici, les indices de ses mesures pour un essai à frottement — sol/frottement.py) ; à moins d'une demi-tranche du
     moteur (2,5 cm) d'une limite de cellule, c'est cette limite qui VIENT sur la profondeur imposée — le moteur lit le sol
     au milieu de tranches de 5 cm : il ne voit pas un copeau plus mince, mais une moyenne par épaisseur, elle, le compte.
     Une profondeur hors des mesures n'impose rien."""
@@ -208,20 +209,20 @@ def _imposer(cs: list, coupes) -> list:
     for zc in sorted({float(z) for z in coupes}):
         if not cs[0][0] + 1e-9 < zc < cs[-1][1] - 1e-9:
             continue
-        i = next(i for i, (h, b, _) in enumerate(cs) if h <= zc < b)
-        h, b, q = cs[i]
+        i = next(i for i, c in enumerate(cs) if c[0] <= zc < c[1])
+        h, b, *q = cs[i]
         if zc - h < demi:                      # contre le haut de la cellule : sa limite haute vient sur la coupe
-            cs[i] = (zc, b, q)
+            cs[i] = (zc, b, *q)
             if i:
-                cs[i - 1] = (cs[i - 1][0], zc, cs[i - 1][2])
+                cs[i - 1] = (cs[i - 1][0], zc, *cs[i - 1][2:])
                 forces.append(i)
         elif b - zc < demi:                    # contre son bas : la limite basse vient sur la coupe
             if i + 1 < len(cs):
-                cs[i] = (h, zc, q)
-                cs[i + 1] = (zc, cs[i + 1][1], cs[i + 1][2])
+                cs[i] = (h, zc, *q)
+                cs[i + 1] = (zc, cs[i + 1][1], *cs[i + 1][2:])
                 forces.append(i + 1)
         else:
-            cs[i:i + 1] = [(h, zc, q), (zc, b, q)]
+            cs[i:i + 1] = [(h, zc, *q), (zc, b, *q)]
             forces.append(i + 1)
     return forces
 
@@ -238,7 +239,7 @@ def _poids_cellules(cs: list, tranches) -> list:
     return W
 
 
-def _affiner(cs: list, limites: list, poids, tolerance: float) -> list:
+def affiner(cs: list, limites: list, poids, tolerance: float) -> list:
     """Les limites des couches, AFFINÉES pour une fondation : ``poids`` porte, par position de calcul, les tranches du
     moteur (profondeur sous le terrain naturel, Δσ·dz) — la diffusion des contraintes sous CETTE fondation, qui ne dépend
     pas des modules. Avec elles, le tassement des couches et celui du profil mesure par mesure se comparent ici, sans
@@ -316,7 +317,7 @@ def decouper(points, h_min: float = H_MIN, contraste: float = CONTRASTE, coupes=
     Trois temps. Les couches NATURELLES (``h_min``, ``contraste``) : ce que l'essai montre. Puis ``coupes`` : des
     profondeurs où une limite est IMPOSÉE — l'ASSISE de la fondation ; la couche qui la contient est scindée, chaque part
     gardant la moyenne de SES mesures (une couche à cheval mêle des mesures d'au-dessus de l'assise, qui ne tassent pas,
-    à celles d'en dessous). Enfin ``poids`` (voir ``_affiner``) : la diffusion des contraintes sous la fondation ; les
+    à celles d'en dessous). Enfin ``poids`` (voir ``affiner``) : la diffusion des contraintes sous la fondation ; les
     couches sont recoupées là où elles comptent, jusqu'à ce que k tienne à ``tolerance`` du calcul mesure par mesure.
     Sans ``poids``, pas d'affinage : mesuré sans lui, k s'écartait jusqu'à 13 % sur quatre sondages réels, et de bien
     plus au-dessus d'une veine molle mince. Les modules sont à poser par ``modules``."""
@@ -326,7 +327,7 @@ def decouper(points, h_min: float = H_MIN, contraste: float = CONTRASTE, coupes=
     out = []
     if cs[0][0] > 1e-9:
         out.append({"z0": 0.0, "z1": cs[0][0], "h": cs[0][0], "qc": None, "qc_min": None, "qc_max": None, "n_points": 0, "mesure": False})
-    forces = _imposer(cs, coupes)
+    forces = imposer(cs, coupes)
     if out:
         out[0]["z1"] = out[0]["h"] = cs[0][0]
     limites = _couper(0, len(cs), _cumuls(cs), max(float(h_min), 0.0), max(float(contraste), 1.0))
@@ -335,7 +336,7 @@ def decouper(points, h_min: float = H_MIN, contraste: float = CONTRASTE, coupes=
         if j is not None:
             limites[j:j + 1] = [(limites[j][0], f), (f, limites[j][1])]
     if poids:
-        limites = _affiner(cs, limites, poids, float(TOLERANCE if tolerance is None else tolerance))
+        limites = affiner(cs, limites, poids, float(TOLERANCE if tolerance is None else tolerance))
     for a, b_ in limites:
         g = cs[a:b_]
         w = sum(b - h for h, b, _ in g)

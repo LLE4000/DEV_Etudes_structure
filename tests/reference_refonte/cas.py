@@ -467,6 +467,39 @@ cas("sol", "… puis « Redécouper l'essai » : l'aperçu revient (PARCOURS)", 
 cas("sol", "charge plus légère que les terres enlevées : la pression nette est nulle", LIM, _S_VERSE + [mod("q", "10")])
 cas("sol", "… puis la pression brute", LIM, _S_VERSE + [mod("q", "10"), mod("q_net", "false")])
 cas("sol", "rapport a hors du domaine refusé (PARCOURS)", LIM, _S_QC + [mod("qc_seul/a_haut", "12")], {"message": True})
+# 03/12/2026 · l'essai À FROTTEMENT, vérifié pour la fondation (docs/sol/RIGIDITE_SOL_MOTEUR.md § 10) : coupé à l'assise, affiné,
+# nommé par sa classe de Robertson ; la fondation qui change ; le préforage ; le sol organique et son geste.
+_S_FS = [neuf(), mod("sondages/0/colle", SOL._essai_fs_demo("croit"))]
+_S_FS_VERSE = _S_FS + [mod("sondages/0/import/valider", 1)]
+_S_TOURBE = [neuf(), mod("sondages/0/colle", SOL._essai_fs_demo("tourbe")), mod("sondages/0/import/valider", 1)]
+cas("sol", "essai à frottement collé : ses couches vérifiées sous le nom de leur sol, l'assise marquée (PARCOURS)", REF, _S_FS,
+    {"sans_message": True})
+cas("sol", "essai à frottement versé au tableau : le module vient de Robertson", REF, _S_FS_VERSE, {"avis": "Robertson"})
+cas("sol", "essai à frottement, une couche ouverte : Ic, classe, rapport M / qc", REF, _S_FS_VERSE + [mod("ouverte", "0/1")],
+    {"sans_message": True})
+cas("sol", "essai à frottement découpé pour un radier, puis une semelle de 1 m : les couches ne résument plus l'essai (PARCOURS)", LIM,
+    [neuf(), mod("B", "6,3"), mod("L", "17,5"), mod("D", "2,25")] + _S_FS_VERSE[1:] + [mod("B", "1"), mod("L", "1")],
+    {"avis": "ne résument plus l'essai"})
+cas("sol", "essai à frottement préforé, assise au-dessus de la première mesure : k non calculable (PARCOURS)", LIM,
+    [neuf(), mod("D", "0,8"), mod("sondages/0/colle", SOL._essai_fs_demo("prefore")), mod("sondages/0/import/valider", 1)],
+    {"avis": "k non calculable"})
+cas("sol", "essai à frottement, tourbe : la couche organique ouverte et son geste (PARCOURS)", LIM, _S_TOURBE + [mod("ouverte", "0/2")],
+    {"sans_message": True})
+cas("sol", "… le geste fait : M = 0,5 à 0,7 × qc (PARCOURS)", LIM,
+    _S_TOURBE + [mod("ouverte", "0/2"), mod("sondages/0/couches/2/organique", 1)], {"sans_message": True})
+# 03/12/2026 · l'assise saisie en COTE (docs/sol/RIGIDITE_SOL_MOTEUR.md § 11) : le tableau du laboratoire donne la cote du
+# terrain (52,40) ; en cote, chaque sondage est calculé à sa profondeur (terrain − assise).
+_S_COTE = [neuf(), mod("D", "2"), mod("sondages/0/colle", SOL._essai_qc_demo(laboratoire=True)), mod("sondages/0/import/valider", 1),
+           mod("cotes/mode", "cote")]
+cas("sol", "assise en cote sur la note neuve : la même fondation, dite en cote (PARCOURS)", REF, [neuf(), mod("cotes/mode", "cote")],
+    {"sans_message": True})
+cas("sol", "tableau du laboratoire versé, puis l'assise en cote : elle part de 50,40", REF, _S_COTE, {"sans_message": True})
+cas("sol", "… la cote de l'assise descend à 50,00 : la profondeur suit (PARCOURS)", REF, _S_COTE + [mod("cotes/assise", "50")],
+    {"sans_message": True})
+cas("sol", "deux sondages à des cotes différentes : chacun à sa profondeur, la vue calée sur les cotes", REF,
+    _S_COTE + [mod("sondages/0/copie", 1), mod("cotes/terrains/2", "53")], {"sans_message": True})
+cas("sol", "un terrain sous l'assise : à compléter (PARCOURS)", LIM, _S_COTE + [mod("cotes/terrains/1", "49")], {"avis": "SOUS l'assise"})
+cas("sol", "cote hors domaine refusée (PARCOURS)", LIM, _S_COTE + [mod("cotes/assise", "20000")], {"message": True})
 
 # ====================================================================== taux d'armature
 # refait le 10/11/2026 (Lot Q, docs/site/LOT_Q_QUATRE_MODULES.md § 3) : un QUANTITATIF, sans taux d'utilisation — pas de
@@ -485,7 +518,7 @@ cas("taux", "toutes les zones retirées : sans étriers", LIM, [neuf(), mod("zon
 cas("taux", "ancienne note (v1) : noms gardés, avis", LIM, [calc(TX.NOTE_V1)], {"texte": "ancien module"})
 cas("taux", "poutre ajoutée (PARCOURS)", LIM, [neuf(), act("ajouter")], {"elements": 2})
 
-# ====================================================================== assemblages : sept configurations, deux modes du pied
+# ====================================================================== assemblages : huit configurations, deux modes du pied
 _TYPES = ("doubles_cornieres", "plat_ame", "platine_about", "plat_ame_poteau", "doubles_cornieres_poteau", "platine_about_poteau",
           "platine_beton")
 MANUEL = "Calcul manuel de la platine (boulons et éléments libres)"
@@ -557,6 +590,31 @@ cas("assemblages", "pied : traction N = −100 kN (vérification complète)", LI
     [neuf(), mod("type", "platine_beton"), mod("v/mode", COMPLET), mod("v/N_Ed", "-100")])
 cas("assemblages", "assemblage ajouté (platine d'about)", LIM, [neuf(), act("ajouter"), mod("type", "platine_about")], {"elements": 2})
 cas("assemblages", "note abîmée", LIM, [ABIMEE])
+# (03/12/2026) la HUITIÈME configuration, du site seul : le joint de continuité par éclisses boulonnées (N, V, M par
+# combinaisons). Le menu Configuration passe de sept à huit options : les photos des cas ci-dessus ont été regelées ce
+# jour-là, sans --accepter (aucun écart de calcul) ; ceux-ci s'y ajoutent
+_ECL = [neuf(), mod("type", "eclisses")]
+cas("assemblages", "eclisses : neuf (le joint de la note du bureau, deux combinaisons)", REF, _ECL, {"taux": [49, 51]}, selecteurs=True)
+for _ex in ("BUREAU", "BM1", "BM2", "BM3"):
+    cas("assemblages", f"eclisses : exemple {_ex}", REF, _ECL + [mod("exemple", _ex)])
+cas("assemblages", "eclisses : chargé près de 100 % (M = 95 kN·m)", REF, _ECL + [mod("v/combis/0/M", "95")], {"taux": [95, 100]})
+cas("assemblages", "eclisses : M = 120 kN·m, la solution qui garde les M20 recopiée (36 M20 · semelles 2 × 3 · âme 3 × 2)", REF,
+    _ECL + [mod("v/combis/0/M", "120"), mod("solution", "36 M20 · semelles 2 × 3 · âme 3 × 2")], {"taux": [85, 92]})
+cas("assemblages", "eclisses : semelles différentes (extérieur + intérieur en bas), catégorie C, service vérifié", REF,
+    _ECL + [mod("v/sym", False), mod("v/dis_i", "Extérieur + intérieur"), mod("v/w_i", "140"), mod("v/cat", "C"), mod("v/classe", "10.9"),
+            mod("v/els", True)], {"niveau": "pf"})
+cas("assemblages", "eclisses : traction N = 300 kN et compression N = −300 kN", REF,
+    _ECL + [mod("v/combis/0/N", "300"), mod("v/combis/1/N", "-300")], {"niveau": "pf"})
+cas("assemblages", "eclisses : pince trop courte (e1 = 20 mm), à corriger", LIM, _ECL + [mod("v/e1_s", "20")], {"niveau": "r"})
+cas("assemblages", "eclisses : M = 400 kN·m, V = 300 kN, aucune solution (la poutre ne suffit pas)", LIM,
+    _ECL + [mod("v/combis/0/M", "400"), mod("v/combis/0/V", "300")], {"niveau": "r"}, selecteurs=True)
+cas("assemblages", "eclisses : IPE 80, aucun boulon ne loge dans la semelle", LIM, _ECL + [mod("v/prof_P", "IPE 80")], {"niveau": "r"})
+cas("assemblages", "eclisses : moment illisible refusé", LIM, _ECL + [mod("v/combis/0/M", "beaucoup")], {"message": True})
+cas("assemblages", "eclisses : la dernière combinaison ne se retire pas", LIM, _ECL + [mod("v/combis/1/-", 1), mod("v/combis/0/-", 1)],
+    {"message": True})
+cas("assemblages", "eclisses : neuf rangées de semelle refusées (huit au plus)", LIM, _ECL + [mod("v/nr_s", "9")], {"message": True})
+cas("assemblages", "eclisses : venu des doubles cornières, le rédacteur gardé, les pinces du prédimensionnement du joint", LIM,
+    [neuf(), mod("v/id_red", "LL"), mod("v/V_Ed", "90"), mod("type", "eclisses")], {"taux": [49, 51]})
 
 
 # ====================================================================== fondations de grues (module né le 11/11/2026)

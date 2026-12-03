@@ -5,7 +5,9 @@ configurations du registre (acier/registre.py) :
 
 - poutre–poutre : plat d'âme soudé, doubles cornières, platine d'about (api_web/assemblages_poutre.py) ;
 - poutre–poteau : les trois mêmes attaches sur l'aile ou dans l'âme d'un poteau (api_web/assemblages_poteau.py) ;
-- pied de poteau sur platine béton, avec son calcul « platine à la main » (api_web/assemblages_pied.py).
+- pied de poteau sur platine béton, avec son calcul « platine à la main » (api_web/assemblages_pied.py) ;
+- et, sur le site seul (``registre.SITE``), le joint de continuité par éclisses boulonnées, rangé dans la famille
+  poutre–poutre (api_web/assemblages_continuite.py).
 
 Ce fichier est l'AIGUILLAGE et la CARTE COMMUNE : l'état de la note, la liste des assemblages (ajouter, copier,
 supprimer), le menu « Configuration » en tête du cadre Données, puis la mise en forme commune à toutes les
@@ -77,12 +79,15 @@ UNITES = {"kNm": "kN·m", "MPa": "N/mm²", "-": ""}
 OUI_NON = ["Oui", "Non"]
 # les nombres qui comptent (rangées, files de tiges) : entiers ≥ 1 — Streamlit les arrondit en silence
 # (moteur : n1 = max(1, Math.round(n1))), le site refuse une saisie qui ne l'est pas
-COMPTES = {"n1_u", "n1S_u", "n1P_u", "n_ax", "n_ay"}
+COMPTES = {"n1_u", "n1S_u", "n1P_u", "n_ax", "n_ay", "nr_s", "nr_i", "nr_w", "nc_w"}
 # … et BORNÉS : l'écran Streamlit n'a pas de maximum, et le moteur pose un boulon par case — n₁ = 10⁹ rangées (une
 # faute de frappe, un fichier abîmé) épuise la mémoire (mesuré : 14 Go, processus tué) et figerait l'onglet du
 # navigateur. 50 rangées (une platine de 3 m au pas de 60 mm) et 20 × 20 tiges (40 × 40 : 6,6 s par calcul hors
 # navigateur, huit calculs par ouverture du sélecteur des tiges) couvrent tous les assemblages réels.
-COMPTES_MAXI = {"n1_u": 50, "n1S_u": 50, "n1P_u": 50, "n_ax": 20, "n_ay": 20}
+COMPTES_MAXI = {"n1_u": 50, "n1S_u": 50, "n1P_u": 50, "n_ax": 20, "n_ay": 20,
+                # joint par éclisses : 8 rangées par groupe, 5 colonnes sur l'âme (``eclisses/entrees.ENTIERS`` : le
+                # moteur les borne aux mêmes valeurs, tests/test_api_web_eclisses.py lie les deux)
+                "nr_s": 8, "nr_i": 8, "nr_w": 8, "nc_w": 5}
 # les grandeurs qui peuvent être négatives (signe = sens) ; les autres dimensions sont ≥ 0
 SIGNEES = {"V_Ed", "N_Ed", "M_Ed", "H_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed", "xN", "yN", "d_top"}
 # les coefficients et résistances strictement positifs (une division par zéro donnerait des taux absurdes)
@@ -162,7 +167,7 @@ def enregistrer(cfg: Config) -> None:
 
 def ordre() -> List[str]:
     """Les configurations dans l'ordre du registre (familles, puis assemblages)."""
-    return [a.id for f in RG.FAMILLES for a in f.assemblages if a.id in CONFIGS]
+    return [a.id for f in RG.familles_site() for a in f.assemblages if a.id in CONFIGS]
 
 
 def _cfg(el: Dict) -> Config:
@@ -443,6 +448,9 @@ def gardees(ancien: Config, cfg: Config) -> frozenset:
     des défauts de la configuration, comme « Créer » de Streamlit, avec ses boulons, ses efforts, ses coefficients et
     son cartouche) ; avec le pied de poteau (N_Ed y est une COMPRESSION positive, une traction ailleurs), le cartouche
     seulement."""
+    for c in (cfg, ancien):                       # une configuration qui dit elle-même ce qu'elle garde (le joint par
+        if getattr(c, "garde", None) is not None:  # éclisses : un seul profilé, une géométrie qui en dépend toute)
+            return c.garde
     if ancien.famille == cfg.famille:
         return GARDEES
     if "pied_poteau" in (ancien.famille, cfg.famille):
@@ -1010,7 +1018,7 @@ def _menu_configuration(el: Dict) -> str:
     """Le menu « Configuration » : les sept attaches du registre, sur toute la largeur du cadre (« Poutre – Poutre ·
     Platine d'about » ne tient pas à côté d'un libellé)."""
     opts = []
-    for f in RG.FAMILLES:
+    for f in RG.familles_site():
         for a in f.assemblages:
             if a.id in CONFIGS:
                 opts.append((a.id, f"{f.titre} · {CONFIGS[a.id].nom_menu or a.court or a.titre}"))
@@ -1071,9 +1079,10 @@ def section_options(cfg: Config, u: Dict, el: Dict, coefficients: Sequence = (),
         #  n'a plus ce mode, les montre toujours : elles règlent les propositions)
         # (26/11/2026 : plus de plage de diamètres « Ø min – Ø max » — les propositions parcourent tout le catalogue des
         #  boulons et rendent une solution par diamètre qui convient, ``chercher_solutions``)
-        items += [("grp", "Prédimensionnement", "Les règles des solutions proposées : le taux à tenir, les pinces et entraxes "
-                                               "de détail (k · d0). Tous les diamètres du catalogue sont essayés. Une solution "
-                                               "ne change jamais un effort, un profilé, un acier, un niveau ni le grugeage."),
+        items += [("grp", "Prédimensionnement", cfg.predim.get("aide_regles") or
+                   "Les règles des solutions proposées : le taux à tenir, les pinces et entraxes "
+                   "de détail (k · d0). Tous les diamètres du catalogue sont essayés. Une solution "
+                   "ne change jamais un effort, un profilé, un acier, un niveau ni le grugeage."),
                   ("html", champ(cfg, u, "eta_c")),
                   ("html", C.ligne2(_cellule(cfg, u, "k_e1"), _cellule(cfg, u, "k_p1"))),
                   ("html", champ(cfg, u, "k_e2"))]
@@ -1496,7 +1505,7 @@ def resultat(etat: Dict) -> Dict:
         # qu'en dessous on le voit ») : l'en-tête du bloc dit l'état et le taux, la ligne qui gouverne est marquée.
         corriger, dites = AC.bloc(cfg, R, u)
         if cfg.predim and not corriger:
-            blocs += bloc_propositions()
+            blocs += bloc_propositions(cfg)
         msg = _messages(cfg, R, dites)
         html_res = f'<div class="pbody">{tete}<div class="et-blocs">{corriger}{blocs}</div>{msg}</div>{pied}'
         vol = volets(cfg, R, u, el)
@@ -1590,9 +1599,12 @@ def vues(cfg: Config, R, el: Dict, donnees: str = "") -> List[Dict]:
     chemins = frozenset(re.findall(r'data-chemin="([^"]+)"', donnees))
     roles = frozenset(_selecteurs(cfg))
     unites = {k: _unite(f) for k, f in cfg.E.CHAMPS.items()}
+    # (``Config.vues_avec_etat`` : une vue qui dépend d'un état d'écran — le joint par éclisses dessine les efforts de
+    #  la combinaison CHOISIE — reçoit l'assemblage ; les autres gardent leurs trois arguments)
+    dessins = cfg.vues(R, niveau, _hl(R), el) if getattr(cfg, "vues_avec_etat", False) else cfg.vues(R, niveau, _hl(R))
     return [{"cle": cle, "titre": titre, "court": court, "legende": legende,
              "svg": DA.manipulable(dessin.svg(identifiant=f"asm_{cle}"), R.u, chemins, roles, unites, COMPTES_MAXI, SIGNEES)}
-            for cle, titre, court, dessin, legende in cfg.vues(R, niveau, _hl(R))]
+            for cle, titre, court, dessin, legende in dessins]
 
 
 def non_reverifies(cfg: Config, R) -> tuple:
@@ -1710,14 +1722,16 @@ PROPOSITION_GARDE = "efforts, profilés et niveaux gardés"
 _RECHERCHE: Dict = {}
 
 
-def bloc_propositions() -> str:
+def bloc_propositions(cfg: Optional[Config] = None) -> str:
     """Le bloc « Prédimensionnement » du résultat, sous les vérifications (le propriétaire, 25/11/2026 : « à droite, on
     a la vérification. En dessous, on a le prédimensionnement. Je trouve que c'est là qu'on devrait l'avoir ») : une
     ligne, dont le bouton ouvre les propositions. La recherche se fait AU CLIC (un calcul complet par candidat : elle
-    ne ralentit pas la saisie). Pas de « tout le calcul » ici : une proposition recopiée se lit dans les vérifications."""
+    ne ralentit pas la saisie). Pas de « tout le calcul » ici : une proposition recopiée se lit dans les vérifications.
+    Ce qu'une proposition GARDE : la phrase commune, ou celle de la configuration (``predim["garde"]``)."""
     tete = ('<div class="et-bloc-h"><button type="button" class="et-bloc-t" data-bloc="1" aria-expanded="true" title="Replier ou déplier">'
             f'{C.icon("chevron-down")}<span class="n">Prédimensionnement</span><span class="e">calcul complet</span></button></div>')
-    row = C.ligne_verif("Solutions", PROPOSITION_GARDE, None, "c", pk="solution", piece="Proposer", etat_txt="vérifiées")
+    garde = (cfg.predim.get("garde") if (cfg is not None and cfg.predim) else None) or PROPOSITION_GARDE
+    row = C.ligne_verif("Solutions", garde, None, "c", pk="solution", piece="Proposer", etat_txt="vérifiées")
     return (f'<section class="et-bloc inc asm-prop" data-theme="1">{tete}<div class="et-bloc-c"><div class="et-bloc-ef"></div>'
             f'<div class="els">{row}</div></div></section>')
 
@@ -1748,6 +1762,8 @@ def chercher_solutions(cfg: Config, u: Dict):
     motif = trop_grand(cfg, u)
     if motif:
         raise ValueError(motif)
+    if cfg.predim.get("chercher"):                # une configuration qui a SA recherche (le joint par éclisses)
+        return cfg.predim["chercher"](a_calculer(cfg, u))
     defauts = cfg.E.defaults()
     base = dict(a_calculer(cfg, u), **{k: defauts[k] for k in PLAGE_DIAMETRES})
     return PR.chercher(cfg.predim["moteur"], cfg.S, base, cfg.predim["genre"], nb_max=len(DB["boulons"]), tout=True)
@@ -1791,7 +1807,9 @@ def aucune_solution(cfg: Config, X, court: bool = False) -> str:
     """Ce que le sélecteur dit quand aucune disposition ne passe (HTML) — le propriétaire, 25/11/2026 : « la seule raison
     pour laquelle ça n'irait pas, ce serait que les profilés ne seraient pas suffisants. Et qu'on devrait changer de
     profilé si on a 0 solution » : la vérification qui reste au-delà de 100 % dans le meilleur candidat, nommée, puis
-    quoi changer."""
+    quoi changer. Une configuration qui a sa recherche dit elle-même pourquoi (``predim["aucune"]``)."""
+    if cfg.predim.get("aucune"):
+        return cfg.predim["aucune"](cfg, X, court)
     tete = "<b>Aucune solution avec ces profilés.</b> "
     b = X.blocage
     hav = C.nb(round(X.hav)) if X.get("hav") is not None else "?"
@@ -1835,7 +1853,7 @@ def sel_solution(cfg: Config, u: Dict, familles=None) -> str:
                      "niveau": niveau_R(s.R), "cur": not changements(cfg, u, s.u), "opt": k == 0,
                      "prop": _detail_proposition(cfg, s)})
     tete = "" if rows else f'<div class="asm-aucune">{aucune_solution(cfg, X)}</div>'
-    return C.selecteur("solution", TITRE_PROPOSITIONS, SOUS_TITRE_SOLUTIONS, tete, rows, 0, "boulons",
+    return C.selecteur("solution", TITRE_PROPOSITIONS, cfg.predim.get("sous_titre") or SOUS_TITRE_SOLUTIONS, tete, rows, 0, "boulons",
                        etoile="conseillée", vide="")
 
 
@@ -1873,5 +1891,6 @@ def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional
 # chargées en DERNIER : elles décrivent leurs configurations avec les briques ci-dessus (enregistrer, champs…)
 from . import assemblages_corriger as AC  # noqa: E402
 from . import assemblages_poutre  # noqa: E402,F401
+from . import assemblages_continuite  # noqa: E402,F401
 from . import assemblages_poteau  # noqa: E402,F401
 from . import assemblages_pied  # noqa: E402,F401

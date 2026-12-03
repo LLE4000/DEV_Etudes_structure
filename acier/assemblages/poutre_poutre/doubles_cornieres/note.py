@@ -662,11 +662,8 @@ class PlanPrincipe:
     def _cartouche(self, d, dnm):
         """Cartouche compact : assemblage, poutres, cornières, boulons ou
         cordons, date · indice, échelle."""
-        S, R, doc = self.S, self.R, self.doc
+        R, doc = self.R, self.doc
         u = R.u
-        W = d.W
-        x0, y0, w, h = M, M, W - 2 * M, CART_H
-        d.box(x0, y0, w, h, stroke=S.ink, lw=0.9)
         if R.bolt_S or R.bolt_P:
             fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + F(R.d_0, 0)
                    + " – S " + js_str(R.n1_S) + " × " + js_str(R.n2_S) + " · P 2 × (" + js_str(R.n1_P) + " × " + js_str(R.n2_P) + ")"
@@ -689,6 +686,14 @@ class PlanPrincipe:
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
                  ("ÉCHELLE", _fmt_echelle(dnm), "A4 paysage", 0.115)]
+        self._peindre_cartouche(d, cases)
+
+    def _peindre_cartouche(self, d, cases):
+        """Le cadre du cartouche et ses cases ``(titre, ligne 1, ligne 2, part de la largeur)`` — un assemblage qui
+        ne compose que ses cases (le joint par éclisses) les peint par ici."""
+        S = self.S
+        x0, y0, w, h = M, M, d.W - 2 * M, CART_H
+        d.box(x0, y0, w, h, stroke=S.ink, lw=0.9)
         x = x0
         for i, (lab, l1, l2, part) in enumerate(cases):
             cw = w * part

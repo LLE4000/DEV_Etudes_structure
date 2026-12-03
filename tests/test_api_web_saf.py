@@ -794,8 +794,9 @@ MUTATIONS = [
      "une plaque hors de la dalle dessinée en orange"),
     ("dessin_saf.py", '''        ax.update((round(x0 + g["dmin"] + (mx - px0) - cx, 4), round(x1 - g["dmin"] - (px1 - mx) - cx, 4)))''', '''        pass''',
      "l'accroche « plaque à la distance mini » perdue"),
-    ("sol.py", '''                lignes.append([x["nom"], f"w = {_plage(x['w_bas'], x['w_haut'], 1)} mm", f"{_plage_courte(x['k_bas'], x['k_haut'])} MN/m³"])''',
-     '''                lignes.append([x["nom"], f"w = {_plage(x['w_bas'], x['w_haut'], 1)} mm", f"{_plage_courte(x['k_bas'] * 2, x['k_haut'] * 2)} MN/m³"])''',
+    # (03/12/2026 : le détail de la ligne sort de sol._detail_w — en cote, il dit aussi la profondeur d'assise du sondage)
+    ("sol.py", '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'], x['k_haut'])} MN/m³"])''',
+     '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'] * 2, x['k_haut'] * 2)} MN/m³"])''',
      "la page reprise du sol qui ne dit plus les k de son écran"),
     ("saf.py", '''        if len(nom) > PR.NOM_MAX:''', '''        if len(nom) > 10 ** 6:''', "un nom trop long coupé en silence au lieu d'être refusé"),
     ("saf_resultat.py", '''        rows += C.ligne_verif(nom, texte, None, niv, calcul="s1", etat_txt=mot)''',

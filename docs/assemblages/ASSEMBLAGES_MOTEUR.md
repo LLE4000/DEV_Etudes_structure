@@ -28,6 +28,12 @@ configurations du registre (`acier/registre.py`).
 | Poutre–poteau | les trois mêmes attaches, sur l'aile ou dans l'âme du poteau | `api_web/assemblages_poteau.py` |
 | Pied de poteau | platine sur béton (vérification complète EN 1993-1-8 + EN 1992-4, et « platine à la main ») | `api_web/assemblages_pied.py` |
 
+**Une huitième configuration n'existe que sur le site** (03/12/2026) : le **joint de continuité par éclisses
+boulonnées** (poutre–poutre ; N, V et M), que Streamlit ne propose pas. Elle a sa fiche — `docs/assemblages/ECLISSES.md`
+(modèle, vérifications, validation, points ouverts) — et son fichier d'aide, `api_web/assemblages_continuite.py`. Le
+registre la range à part (`acier/registre.SITE`, état « site »). Ce document-ci décrit le portage des sept attaches de
+Streamlit : là où il écrit « les sept », il parle d'elles ; les suites qu'il cite jouent désormais les huit.
+
 ## 1. Le calcul : aucun moteur extrait, aucun recalcul
 
 Les moteurs existent déjà SANS Streamlit (`acier/assemblages/<famille>/<config>/` : `entrees`, `moteur`, `formules`,

@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "b67dc72a51b946fe88ac8e9e027b4dbd7e044229875bbae8c6d2e1aaea24d6df",
+ "sha256": "e71ce1e211d40ab4f509f038d21a6dcbb1288631288a3444aef2e35e2f2bdab1",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -68,6 +68,19 @@
   "acier/assemblages/poutre_poutre/doubles_cornieres/notation.py",
   "acier/assemblages/poutre_poutre/doubles_cornieres/schemas.py",
   "acier/assemblages/poutre_poutre/doubles_cornieres/synthese.py",
+  "acier/assemblages/poutre_poutre/eclisses/__init__.py",
+  "acier/assemblages/poutre_poutre/eclisses/benchmark.py",
+  "acier/assemblages/poutre_poutre/eclisses/entrees.py",
+  "acier/assemblages/poutre_poutre/eclisses/formules.py",
+  "acier/assemblages/poutre_poutre/eclisses/modele.py",
+  "acier/assemblages/poutre_poutre/eclisses/moteur.py",
+  "acier/assemblages/poutre_poutre/eclisses/notation.py",
+  "acier/assemblages/poutre_poutre/eclisses/pieces.py",
+  "acier/assemblages/poutre_poutre/eclisses/predim.py",
+  "acier/assemblages/poutre_poutre/eclisses/schemas.py",
+  "acier/assemblages/poutre_poutre/eclisses/synthese.py",
+  "acier/assemblages/poutre_poutre/eclisses/texte.py",
+  "acier/assemblages/poutre_poutre/eclisses/verifs.py",
   "acier/assemblages/poutre_poutre/plat_ame/__init__.py",
   "acier/assemblages/poutre_poutre/plat_ame/benchmark.py",
   "acier/assemblages/poutre_poutre/plat_ame/entrees.py",
@@ -166,6 +179,7 @@
   "api_web/age.py",
   "api_web/armatures.py",
   "api_web/assemblages.py",
+  "api_web/assemblages_continuite.py",
   "api_web/assemblages_corriger.py",
   "api_web/assemblages_pied.py",
   "api_web/assemblages_poteau.py",
@@ -400,6 +414,8 @@
   "saf/fondation_grue/verification.py",
   "sol/__init__.py",
   "sol/base.py",
+  "sol/cotes.py",
+  "sol/frottement.py",
   "sol/imports.py",
   "sol/qc_seul.py",
   "sol/rigidite.py",
@@ -418,10 +434,10 @@
   "soudures"
  ],
  "note": {
-  "sha256": "93544fb00293334ade8b4a2937fdd3fe7e0e32e213e2cb25483de9dee20e0af8",
-  "octets": 2249662,
+  "sha256": "202578a7740b91a832228f81d94d9d8dfba877006522dc52ed268dbff050683f",
+  "octets": 2259824,
   "reportlab": "5.1.0",
-  "fichiers": 108,
+  "fichiers": 109,
   "modules": [
    "assemblages",
    "bois",
@@ -448,7 +464,7 @@
  "apercus": {
   "age": "a1549569b5a8ac8b",
   "armatures": "2419e3cfa97749c1",
-  "assemblages": "37385ea1469dfbb2",
+  "assemblages": "25769ce8815992d8",
   "bois": "928a70296ddb705f",
   "catalogue": "5f3b8d9fc3fc47f8",
   "corniere": "c1a5c23d6dc5d67d",
@@ -463,9 +479,9 @@
   "prix_grues": "0ed4e21dc72a1806",
   "profil": "dc71459996e1622e",
   "saf": "9c4d44d1962b112f",
-  "sol": "f32054f29532d7bc",
+  "sol": "50355c638494a24d",
   "soudures": "cac3aacd17be093e",
   "taux": "954eb1da293405ef"
  },
- "version": "8d6352c3152fe0bb"
+ "version": "63cd63bfb023b11c"
 }

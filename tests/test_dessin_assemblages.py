@@ -51,7 +51,9 @@ def chk(nom, cond, info=""):
 SOUDEE = "Soudée"
 # le minimum de cibles d'une configuration, toutes vues confondues : (cotes, sélecteurs, champs ou sélecteurs en tout)
 MINI = {"doubles_cornieres": (14, 6), "plat_ame": (12, 5), "platine_about": (12, 5), "plat_ame_poteau": (12, 5),
-        "doubles_cornieres_poteau": (14, 6), "platine_about_poteau": (12, 5), "platine_beton": (12, 1)}
+        "doubles_cornieres_poteau": (14, 6), "platine_about_poteau": (12, 5), "platine_beton": (12, 1),
+        # (03/12/2026, le harnais SUIT : la huitième configuration, le joint par éclisses — site seul)
+        "eclisses": (18, 10)}
 
 
 def etat_de(cle, **modifs):
@@ -123,7 +125,7 @@ def fautes_contrat(etat, module=DA, vues=None):
     return f, compte
 
 
-print("=== 1. Le contrat, sur les sept configurations ===")
+print("=== 1. Le contrat, sur les huit configurations ===")
 import api_web.assemblages_pied  # noqa: E402,F401  (enregistre le pied de poteau)
 
 total = collections.Counter()
@@ -136,7 +138,7 @@ for cle in A.ordre():
         f"la valeur du moteur ; rien ne promet un geste sans cible ; {n['cotes']} cotes, {n['pk']} sélecteurs, "
         f"{n['champs']} champs, {n['clics']} « ± » (au moins {mc} cotes, {mp} pièces)",
         not f and n["cotes"] >= mc and n["pk"] + n["champs"] >= mp, f"{f[:3]} {dict(n)}")
-chk(f"au moins 100 cotes cliquables sur les sept configurations ({total['cotes']}), 30 pièces ({total['pk'] + total['champs']})",
+chk(f"au moins 100 cotes cliquables sur les huit configurations ({total['cotes']}), 30 pièces ({total['pk'] + total['champs']})",
     total["cotes"] >= 100 and total["pk"] + total["champs"] >= 30, str(dict(total)))
 
 print("\n=== 2. Les pièces : ce qu'un appui ouvre ===")

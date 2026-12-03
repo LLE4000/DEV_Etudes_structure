@@ -24,10 +24,16 @@ class Assemblage:
     entree: str = "show"
     court: str = ""                   # nom court (≤ 18) du sélecteur de la barre d'outils ; ``titre``
                                       # reste celui du catalogue, du sommaire et des signets du rapport
+    paquet: str = ""                  # le paquet du moteur d'un assemblage SANS écran Streamlit (``SITE``)
 
     @property
     def disponible(self):
         return self.etat == "disponible" and bool(self.module)
+
+    @property
+    def dossier(self):
+        """Le paquet de l'assemblage (son moteur, sa note) : celui de son écran Streamlit, sinon ``paquet``."""
+        return self.module.rsplit(".", 1)[0] if self.module else self.paquet
 
 
 @dataclass(frozen=True)
@@ -186,6 +192,25 @@ def vignette_pied_poteau():
         '</svg>')
 
 
+def vignette_eclisses():
+    """Joint par éclisses, en élévation : deux poutres bout à bout, les couvre-joints de semelle, l'éclisse d'âme
+    et ses boulons."""
+    boulons = "".join(f'<circle cx="{x}" cy="{y}" r="2.6" fill="#fff" stroke="{_INK}" stroke-width="1"/>'
+                      for x in (44, 53, 67, 76) for y in (34, 45, 56))
+    tiges = "".join(f'<path d="M{x} 10V24M{x} 66V80" stroke="{_KO}" stroke-width="1.6" stroke-dasharray="3 2" fill="none"/>'
+                    for x in (40, 50, 70, 80))
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90" width="100%" role="img" '
+        'aria-label="Joint de continuité par éclisses boulonnées">'
+        f'<rect x="6" y="16" width="52" height="58" fill="#E6ECF0" stroke="{_INK}" stroke-width="1"/>'
+        f'<rect x="62" y="16" width="52" height="58" fill="#E6ECF0" stroke="{_INK}" stroke-width="1"/>'
+        f'<path d="M6 22H58M62 22H114M6 68H58M62 68H114" stroke="{_INK}" stroke-width="0.8" fill="none"/>'
+        f'<rect x="32" y="11" width="56" height="5" fill="{_ACC}" fill-opacity=".35" stroke="{_ACC}" stroke-width="1.2"/>'
+        f'<rect x="32" y="74" width="56" height="5" fill="{_ACC}" fill-opacity=".35" stroke="{_ACC}" stroke-width="1.2"/>'
+        f'<rect x="38" y="27" width="44" height="36" fill="{_ACC}" fill-opacity=".28" stroke="{_ACC}" stroke-width="1.2"/>'
+        + tiges + boulons + '</svg>')
+
+
 # ------------------------------------------------------------------- registre
 FAMILLES = (
     Famille(
@@ -283,9 +308,34 @@ FAMILLES = (
 )
 
 
+# Les assemblages du SITE seul, sans écran Streamlit, rangés à la suite de leur famille : le catalogue Streamlit
+# (``FAMILLES``, ``disponibles``) ne les voit pas — il ne montre que ce qu'il sait ouvrir ; le site les lit par
+# ``familles_site``. État « site » : ni « disponible » (pas de module d'interface), ni « à venir ».
+SITE = {
+    "poutre_poutre": (
+        Assemblage(
+            id="eclisses",
+            titre="Joint de continuité par éclisses boulonnées",
+            court="Éclisses",
+            pitch="Joint de continuité de deux poutres du même profilé : couvre-joints boulonnés sur les semelles, "
+                  "deux éclisses sur l'âme ; il transmet N, V et M — EN 1993-1-8, EN 1993-1-1, ANB belge.",
+            vignette=vignette_eclisses(),
+            etat="site",
+            paquet="acier.assemblages.poutre_poutre.eclisses",
+        ),
+    ),
+}
+
+
+def familles_site():
+    """Les familles telles que le SITE les montre : celles du catalogue, chacune suivie de ses assemblages du site
+    seul (``SITE``)."""
+    return tuple(Famille(f.id, f.titre, f.pitch, f.assemblages + SITE.get(f.id, ())) for f in FAMILLES)
+
+
 def trouver(identifiant):
-    """``(famille, assemblage)`` pour un identifiant d'assemblage, sinon None."""
-    for f in FAMILLES:
+    """``(famille, assemblage)`` pour un identifiant d'assemblage — du catalogue ou du site seul —, sinon None."""
+    for f in familles_site():
         for a in f.assemblages:
             if a.id == identifiant:
                 return f, a

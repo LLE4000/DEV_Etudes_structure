@@ -4981,6 +4981,8 @@ const principal = async () => {
   //    dans l'écran ; le plat d'âme à 30 kN : la première solution est un M20 (la ductilité tenue), haute de 0,6·h ;
   //  - sans solution (platine d'about, V = 400 kN) : l'écran dit que ce sont les PROFILÉS, et quoi changer ;
   //  - au PC, la note PDF « sans les taux » : plus un pourcentage de résultat, les verdicts restent.
+  //  - (03/12/2026) le JOINT PAR ÉCLISSES, huitième configuration : menu, vues, rubriques, résultat, dessin et ses cibles, vue
+  //    « Efforts » qui suit la combinaison choisie, cote tapée, « À corriger » (solution, retouche), note PDF au PC.
   //   filtre « assemblages » ; « module:assemblages » le rejoue aussi (après le contrôle commun).
   if (!FILTRE || FILTRE === 'assemblages' || FILTRE === 'module:assemblages') {
     await p.goto(`${BASE}/`);
@@ -5426,6 +5428,167 @@ const principal = async () => {
           verif(`assemblages · dessin · pc : un DOUBLE clic sur une poutre du dessin agrandi ouvre son sélecteur et garde le zoom (${g0.zoom} %) ; au clavier, Entrée sur la cote « e1 » ouvre son champ (sa valeur), Échap le referme sans rien changer ; en plein écran, un appui sur un boulon quitte le plein écran et montre le sélecteur`,
             d7.volets === 'pk-prof_P' && d7.zoom === g0.zoom && !!d8.saisie && d8.saisie.v === String(e1A) && d8.saisie.actif && !d8b.saisie && (await valA('e1_u')) === e1A
             && pleinAvant && !d9.plein && d9.volets === 'pk-boulon' && d9.voletDedans, JSON.stringify({ d7, d8, pleinAvant, d9 }));
+        }
+        // ---- (03/12/2026) le JOINT PAR ÉCLISSES — la huitième configuration : la continuité de deux poutres en I (N, V, M).
+        //      Ce que l'œil voit, aux trois formats : le menu, les quatre vues, les sept rubriques, les cartes de combinaison ;
+        //      le résultat (une ligne par pièce, une par combinaison, la résistance du joint) ; le dessin, entier dans la toile,
+        //      avec ses cibles ; la vue « Efforts » suit la combinaison choisie ; une cote se tape, « + » ajoute une rangée, une
+        //      pièce mène à son champ ; M = 120 kN·m : « À corriger », la solution qui garde les M20 s'applique d'un appui ; une
+        //      pince de 20 mm : sa retouche ; au PC, la note PDF (calcul · efforts dans les boulons et formules · plan).
+        const netJ = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+        await neuveA(`Joint par éclisses · ${fmt}`);
+        await menuA('#donnees select[data-chemin="type"]', 'eclisses');
+        const j0 = await pg.evaluate(() => {
+          const net = (t) => String(t || '').replace(/\s+/g, ' ').trim(), ef = document.querySelector('#donnees .sec[data-sec="ef"]');
+          return { menu: net((document.querySelector('#donnees select[data-chemin="type"] option:checked') || {}).textContent),
+            vues: [...document.querySelectorAll('#vues button')].map((x) => net(x.textContent)),
+            rubriques: [...document.querySelectorAll('#donnees .sec[data-sec]')].map((x) => `${x.dataset.sec}:${net((x.querySelector('.tt') || {}).textContent)}`),
+            cartes: ef ? ef.querySelectorAll('.secard.asm-combi').length : 0, ajouter: !!(ef && ef.querySelector('[data-chemin="v/combis/+"]')),
+            choix: !!(ef && ef.querySelector('select[data-chemin="cas_vu"]')) };
+        });
+        const j1 = await lireA();
+        verif(`assemblages · éclisses · ${fmt} : le menu Configuration dit « Poutre – Poutre · Éclisses » ; la toile porte quatre vues — « Élévation », « Plan », « Coupe », « Efforts » ; sept rubriques — Assemblage · Poutres · Couvre-joints de semelle · Éclisses d'âme · Boulons · Efforts ELU · Options ; deux combinaisons, « Ajouter une combinaison » et le choix des efforts dessinés`,
+          j0.menu === 'Poutre – Poutre · Éclisses' && JSON.stringify(j0.vues) === '["Élévation","Plan","Coupe","Efforts"]'
+          && JSON.stringify(j0.rubriques) === JSON.stringify(['as:Assemblage', 'pt:Poutres', 'cj:Couvre-joints de semelle', "ea:Éclisses d'âme", 'bo:Boulons', 'ef:Efforts ELU', 'op:Options'])
+          && j0.cartes === 2 && j0.ajouter && j0.choix, JSON.stringify(j0));
+        const lignesJ = ['Boulons de semelle', 'Couvre-joints', 'Semelles', "Boulons d'âme", "Éclisses d'âme", 'Âme', 'ELU 1 · gravitaire', 'ELU 2 · soulèvement', 'Résistance du joint', 'Géométrie'];
+        // (l'en-tête : le statut « Conforme » au PC et à la tablette, la pastille du taux — « 50 % », verte — au téléphone)
+        verif(`assemblages · éclisses · ${fmt} : la note neuve (le joint de la note du bureau : HEA 280, 28 M20) est « Conforme », en vert — « Conforme · 50 % », sans gros taux en tête ; le résultat porte une ligne par pièce, une par combinaison, la résistance du joint (partielle, 96,7 kN·m) et la géométrie ; le « Prédimensionnement » suit ; l'avis des boulons non précontraints est visible`,
+          !j1.gros && !!j1.entete && j1.entete.niveau === 'p' && (tel ? /^50\s?%$/ : /^Conforme$/).test(j1.entete.texte) && !!j1.bloc && /^Conforme · 50\s?%$/.test(j1.bloc.etat) && j1.bloc.vert && !j1.corriger && j1.predim
+          && lignesJ.every((x) => j1.texte.includes(x)) && /96,7\s?kN·m/.test(j1.texte) && /partielle/.test(j1.texte)
+          && j1.msgs.some((x) => x.startsWith('Boulons non précontraints : le joint peut glisser (avis)')), court(j1) + ' | ' + lignesJ.filter((x) => !j1.texte.includes(x)).join());
+        // le dessin : ce que l'œil voit (sa boîte dans la toile), et ses cibles
+        const vueJ = () => pg.evaluate((VIS) => {
+          const net = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+          const q = (x) => [...document.querySelectorAll(`#stage .view.on ${x}`)].filter((e) => e.checkVisibility(VIS));
+          const uniq = (a) => [...new Set(a)].sort().join();
+          const svg = document.querySelector('#stage .view.on .draw > svg'), st = document.getElementById('stage').getBoundingClientRect(), r = svg ? svg.getBoundingClientRect() : null;
+          return { cotes: q('[data-plan-cote]').length, gras: q('[data-plan-cote] text').every((t) => +getComputedStyle(t).fontWeight >= 600),
+            pk: uniq(q('[data-plan-pk]').map((e) => e.dataset.planPk)), champs: uniq(q('[data-plan-champ]').map((e) => e.dataset.planChamp)), clics: q('[data-plan-clic]').length,
+            sansCible: q('g.ed, g[tabindex]').filter((e) => !['planCote', 'planPk', 'planChamp', 'planClic'].some((k) => k in e.dataset)).length,
+            texte: svg ? net(q('.draw > svg text').map((t) => t.textContent).join(' | ')) : '', boite: r ? [Math.round(r.width), Math.round(r.height)] : null,
+            dedans: !!r && svg.checkVisibility(VIS) && r.width > 150 && r.height > 80 && r.left >= st.left - 1 && r.right <= st.right + 1 && r.top >= st.top - 1 && r.bottom <= st.bottom + 1 };
+        }, VIS_A);
+        await onglet('dessin');
+        const jd = await vueJ();
+        await pg.screenshot({ path: path.join(OUT, `site_assemblages_eclisses_${fmt}.png`) });
+        verif(`assemblages · éclisses · ${fmt} : l'élévation est dessinée, entière dans la toile, et porte ses cibles — dix cotes cliquables (en gras), la poutre et les boulons (leurs sélecteurs), le couvre-joint, l'éclisse et les deux groupes de boulons (leurs champs), « + » et « − » de chaque groupe ; rien ne promet un geste sans cible`,
+          jd.dedans && jd.cotes === 10 && jd.gras && jd.pk === 'boulon,prof_P' && jd.champs === 'v/nr_s,v/nr_w,v/tp_w,v/tpe_s' && jd.clics === 4 && jd.sansCible === 0, JSON.stringify({ ...jd, texte: undefined }));
+        // la vue « Efforts » : la combinaison la plus chargée, puis celle que l'on choisit (« Efforts dessinés », rubrique Efforts ELU)
+        await pg.click('#vues [data-vue="efforts"]');
+        await pg.waitForTimeout(400);
+        const jf = await vueJ();
+        await pg.screenshot({ path: path.join(OUT, `site_assemblages_eclisses_efforts_${fmt}.png`) });
+        await menuA('#donnees select[data-chemin="cas_vu"]', '1');
+        await onglet('dessin');
+        const jg = await vueJ();
+        verif(`assemblages · éclisses · ${fmt} : la vue « Efforts » dessine la combinaison la plus chargée — « ELU 1 · gravitaire · M = 22,88 kN·m · V = 88,0 kN · N = 0,0 kN », chaque semelle (compression et traction de 89,0 kN, 22,3 kN par boulon), le boulon d'âme le plus chargé (35,2 kN) ; entière dans la toile, sans cible (un résultat, pas une saisie)`,
+          jf.dedans && /ELU 1 · gravitaire · M = 22,88 kN·m · V = 88,0 kN · N = 0,0 kN/.test(jf.texte) && /compression 89,0 kN · 22,3 kN par boulon/.test(jf.texte)
+          && /traction 89,0 kN · 22,3 kN par boulon/.test(jf.texte) && /35,2 kN/.test(jf.texte) && jf.cotes + jf.clics === 0 && !jf.pk && !jf.champs, JSON.stringify(jf).slice(0, 700));
+        verif(`assemblages · éclisses · ${fmt} : « Efforts dessinés » sur « ELU 2 · soulèvement » : la vue reste « Efforts » et suit — « M = -12,00 kN·m · V = -35,0 kN », les semelles à 46,7 kN (11,7 kN par boulon), le boulon d'âme le plus chargé à 14,6 kN`,
+          jg.dedans && /ELU 2 · soulèvement · M = -12,00 kN·m · V = -35,0 kN · N = 0,0 kN/.test(jg.texte) && /traction 46,7 kN · 11,7 kN par boulon/.test(jg.texte)
+          && /compression 46,7 kN · 11,7 kN par boulon/.test(jg.texte) && /14,6 kN/.test(jg.texte) && !/ELU 1 · gravitaire/.test(jg.texte), JSON.stringify(jg).slice(0, 700));
+        // le dessin se manipule : une cote se tape, « + » ajoute une rangée de semelle, le couvre-joint mène à son champ
+        await pg.click('#vues [data-vue="elevation"]');
+        await pg.waitForTimeout(400);
+        await appuyerA('[data-key="p1_s"]');
+        const jh = await dessinA();
+        await pg.fill('.sf-saisie', '70');
+        await pg.keyboard.press('Enter');
+        await calmeA();
+        const ji = await pg.evaluate(() => ({ champ: (document.querySelector('#donnees [data-chemin="v/p1_s"]') || {}).value, saisie: !!document.querySelector('.sf-saisie'),
+          dessin: [...document.querySelectorAll('#stage .view.on [data-key="p1_s"] text')].map((t) => t.textContent.replace(/\s+/g, ' ').trim()) }));
+        verif(`assemblages · éclisses · ${fmt} : un appui sur la cote « p1 60 » des boulons de semelle ouvre un champ posé sur elle (60, le curseur dedans, dans l'écran${doigtA ? ' ; au doigt, 44 px de haut et 16 px de corps' : ''}) ; « 70 » tapé, Entrée — le champ p1 des Données vaut 70 et le dessin refait écrit « p1 70 »`,
+          !!jh.saisie && jh.saisie.v === '60' && jh.saisie.dedans && jh.saisie.actif && (!doigtA || (jh.saisie.h >= 44 && jh.saisie.corps >= 16)) && !jh.volets
+          && ji.champ === '70' && ji.dessin.length >= 1 && ji.dessin.every((t) => /\b70$/.test(t)) && !ji.saisie, JSON.stringify({ jh, ji }));
+        await onglet('dessin');
+        const nJ0 = await valA('nr_s');
+        await appuyerA('[data-action="nr_s:+1"]');
+        await calmeA();
+        const nJ1 = await valA('nr_s');
+        await onglet('dessin');
+        await appuyerA('[data-group="cje_s"]');
+        await pg.waitForTimeout(450);
+        const jk = await dessinA();
+        const jl = await lireA();
+        verif(`assemblages · éclisses · ${fmt} : « + » du groupe de boulons de semelle ajoute une rangée (${nJ0} → ${+nJ0 + 1}) ; un appui sur le couvre-joint mène à son champ — la rubrique « Couvre-joints de semelle » s'ouvre (elle seule), sa ligne s'éclaire${tel ? ' ; au téléphone, l\'onglet Données vient devant' : ''} ; le joint reste « Conforme »`,
+          +nJ0 === 2 && +nJ1 === 3 && jk.rubriques === 'cj' && jk.vise === 1 && (!tel || jk.onglet === 'donnees') && !jk.volets && !jk.saisie && !!jl.bloc && /^Conforme · 50\s?%$/.test(jl.bloc.etat),
+          JSON.stringify({ nJ0, nJ1, jk, bloc: jl.bloc }));
+        // les combinaisons : une carte de plus (« ELU 3 »), ses champs lisibles dans la colonne ; retirée, il en reste deux
+        await boutonA('#donnees [data-chemin="v/combis/+"]');
+        const cartesJ = () => pg.evaluate((VIS) => {
+          const ef = document.querySelector('#donnees .sec[data-sec="ef"]'), box = document.getElementById('donnees').getBoundingClientRect();
+          const ins = [...ef.querySelectorAll('.secard.asm-combi input')];
+          return { cartes: ef.querySelectorAll('.secard.asm-combi').length, noms: ins.filter((e) => /\/nom$/.test(e.dataset.chemin)).map((e) => e.value), champs: ins.length,
+            lisibles: ins.every((e) => { const r = e.getBoundingClientRect(); return e.checkVisibility(VIS) && r.width >= 36 && r.left >= box.left - 0.5 && r.right <= box.right + 0.5; }),
+            h: Math.min(...ins.map((e) => Math.round(e.closest('.field').getBoundingClientRect().height))), retirer: ef.querySelectorAll('.secard.asm-combi button.moins').length,
+            // la hauteur d'un champ ORDINAIRE de la même rubrique (le menu « Efforts dessinés ») : celle de l'établi à ce format
+            ordinaire: Math.round(((ef.querySelector('select[data-chemin="cas_vu"]') || ef).closest('.field') || ef).getBoundingClientRect().height) };
+        }, VIS_A);
+        const jm = await cartesJ();
+        await pg.$eval('#donnees .sec[data-sec="ef"]', (s) => s.scrollIntoView({ block: 'start' }));
+        await pg.waitForTimeout(200);
+        await pg.screenshot({ path: path.join(OUT, `site_assemblages_eclisses_combinaisons_${fmt}.png`) });
+        await boutonA('#donnees [data-chemin="v/combis/2/-"]');
+        const jn = await cartesJ();
+        // (03/12/2026, le harnais SUIT : à la tablette les champs de l'établi font 30 px — la mise en page du PC —, ceux des cartes
+        //  comme les autres ; 40 px au moins au téléphone. La première écriture demandait 40 px « au doigt », tablette comprise)
+        verif(`assemblages · éclisses · ${fmt} : « Ajouter une combinaison » pose une troisième carte, « ELU 3 » — nom, N, V, M et « retirer », chaque champ lisible dans la colonne, aussi haut qu'un champ ordinaire de la rubrique${tel ? ' (40 px au moins au téléphone)' : ''} ; retirée, il reste les deux premières`,
+          jm.cartes === 3 && JSON.stringify(jm.noms) === '["ELU 1 · gravitaire","ELU 2 · soulèvement","ELU 3"]' && jm.champs === 12 && jm.lisibles && jm.retirer === 3 && jm.h >= jm.ordinaire - 1 && jm.ordinaire >= 28 && (!tel || jm.h >= 40)
+          && jn.cartes === 2 && JSON.stringify(jn.noms) === '["ELU 1 · gravitaire","ELU 2 · soulèvement"]', JSON.stringify({ jm, jn }));
+        // ---- M = 120 kN·m sur un joint neuf : « À corriger », la solution qui garde les M20, puis la conseillée
+        await neuveA(`Joint par éclisses à corriger · ${fmt}`);
+        await menuA('#donnees select[data-chemin="type"]', 'eclisses');
+        await champA('#donnees input[data-chemin="v/combis/0/M"]', '120');
+        const jp = await lireA();
+        const kj = jp.corriger || { defauts: [], sols: [] };
+        await onglet('resultat');
+        await pg.screenshot({ path: path.join(OUT, `site_assemblages_eclisses_a_corriger_${fmt}.png`) });
+        await onglet('donnees');
+        verif(`assemblages · éclisses · ${fmt} : à M = 120 kN·m le joint saisi est « Non conforme » (124 %) ; le résultat s'ouvre sur « À corriger · résistance insuffisante », AVANT les vérifications : « avec vos M20 » « 36 M20 · semelles 2 × 3 · âme 3 × 2 » (88 %), puis la conseillée ★ « 34 M24 · semelles 2 × 2 · âme 3 × 3 » (86 %), chacune avec « Appliquer »${doigtA ? ' (44 px au doigt)' : ''}, dans la colonne`,
+          !jp.gros && !!jp.bloc && jp.bloc.rouge && /^Non conforme · 124\s?%$/.test(jp.bloc.etat) && !!jp.corriger && kj.avant && kj.etat === 'résistance insuffisante' && !kj.defauts.length && !jp.predim
+          && kj.sols.length === 2 && kj.sols[0].mot === 'avec vos M20' && !kj.sols[0].etoile && kj.sols[0].nom === '36 M20 · semelles 2 × 3 · âme 3 × 2' && /^88\s?%$/.test(kj.sols[0].taux)
+          && kj.sols[1].mot === 'conseillée' && kj.sols[1].etoile && kj.sols[1].nom === '34 M24 · semelles 2 × 2 · âme 3 × 3' && /^86\s?%$/.test(kj.sols[1].taux)
+          && kj.sols.every((x) => x.appliquer.t === 'Appliquer' && x.appliquer.chemin === 'solution' && x.appliquer.valeur === x.nom && x.appliquer.dedans && (!doigtA || x.appliquer.h >= 44)),
+          JSON.stringify({ bloc: jp.bloc, corriger: jp.corriger }).slice(0, 900));
+        await onglet('resultat');
+        await pg.click('#resultat .asm-corr .asm-sol button[data-agir]');
+        await calmeA();
+        const jq = await lireA();
+        const apJ = await pg.evaluate(() => { const v = (k) => { const e = document.querySelector(`#donnees [data-chemin="v/${k}"]`); return e ? e.value : null; };
+          return { M: v('combis/0/M'), V: v('combis/0/V'), nr_s: v('nr_s'), prof_P: v('prof_P'), boulon: v('boulon_u'), ouvert: !!document.querySelector('.flyout.on.picker') }; });
+        verif(`assemblages · éclisses · ${fmt} : « Appliquer » recopie la solution qui garde les M20 — « Conforme · 88 % », le bloc « À corriger » a disparu, le « Prédimensionnement » est revenu ; trois rangées de semelle ; les efforts (M = 120, V = 88), le profilé (HEA 280) et les boulons (M20) n'ont pas bougé`,
+          !!jq.bloc && /^Conforme · 88\s?%$/.test(jq.bloc.etat) && jq.bloc.vert && !jq.corriger && jq.predim && apJ.M === '120' && apJ.V === '88' && apJ.nr_s === '3' && apJ.prof_P === 'HEA 280'
+          && apJ.boulon === 'M20' && !apJ.ouvert, JSON.stringify({ bloc: jq.bloc, apJ }));
+        // ---- une pince de 20 mm : le défaut nommé, sa limite, la retouche d'un appui
+        await champA('#donnees input[data-chemin="v/e1_s"]', '20');
+        const jr = await lireA();
+        const kr = jr.corriger || { defauts: [], sols: [] };
+        verif(`assemblages · éclisses · ${fmt} : une pince e1 de 20 mm : « À corriger · 1 défaut de géométrie » — « Tab. 3.3 — Semelles – e1 (bout du couvre-joint) », sa limite (20,0 mm < 1,2·d0 = 26,4 mm) et la retouche « e1 20 → 30 mm », dans la colonne${doigtA ? ', 44 px au doigt' : ''}`,
+          !!jr.bloc && jr.bloc.rouge && /^Non conforme/.test(jr.bloc.etat) && !!jr.corriger && kr.avant && kr.etat === '1 défaut de géométrie' && kr.defauts.length === 1
+          && kr.defauts[0].titre === 'Tab. 3.3 — Semelles – e1 (bout du couvre-joint)' && /20,0 mm < 1,2·d0 = 26,4 mm/.test(jr.texte)
+          && JSON.stringify(kr.defauts[0].rets.map((r) => r.t)) === '["e1 20 → 30 mm"]' && kr.defauts[0].rets.every((r) => r.chemin === 'v/e1_s' && r.valeur === '30' && r.dedans && (!doigtA || r.h >= 44)),
+          JSON.stringify({ bloc: jr.bloc, corriger: jr.corriger }).slice(0, 800));
+        await onglet('resultat');
+        await pg.click('#resultat .asm-ret[data-chemin="v/e1_s"]');
+        await calmeA();
+        const js = await lireA();
+        const e1J = await pg.$eval('#donnees input[data-chemin="v/e1_s"]', (e) => e.value);
+        verif(`assemblages · éclisses · ${fmt} : un appui sur « e1 20 → 30 mm » : le champ e1 des Données vaut 30, le joint est de nouveau « Conforme · 88 % », plus de bloc « À corriger »`,
+          e1J === '30' && !!js.bloc && /^Conforme · 88\s?%$/.test(js.bloc.etat) && !js.corriger, JSON.stringify({ e1J, bloc: js.bloc, corriger: js.corriger }).slice(0, 400));
+        if (fmt === 'pc') {
+          // la note PDF du joint : la garde, le récapitulatif, puis SES trois pages (calcul · efforts dans les boulons et formules · plan)
+          const [dlJ] = await Promise.all([pg.waitForEvent('download', { timeout: 180000 }), pg.click('.top [data-action="pdf"]')]);
+          const fJ = path.join(OUT, 'site_assemblages_eclisses_note.pdf');
+          await dlJ.saveAs(fJ);
+          const cpJ = require('child_process');
+          const tJ = netJ(cpJ.spawnSync('pdftotext', [fJ, '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout);
+          const pJ = +((cpJ.spawnSync('pdfinfo', [fJ], { encoding: 'utf8' }).stdout || '').match(/Pages:\s+(\d+)/) || [0, 0])[1];
+          // (« \b » de JavaScript ne connaît pas « É » : pas de frontière de mot autour de « VÉRIFIÉ »)
+          verif(`assemblages · éclisses · pc : la note PDF se télécharge — cinq pages (garde, récapitulatif, puis le joint : calcul, « EFFORTS DANS LES BOULONS · FORMULES », « PLAN DE PRINCIPE ») ; « VÉRIFIÉ », « η max » à 88 %, les 36 boulons M20, les efforts de la combinaison la plus chargée (MEd 120,00 kNm), le tableau des combinaisons et la résistance du joint`,
+            pJ === 5 && /joint de continuité par éclisses boulonnées/.test(tJ) && /EFFORTS DANS LES BOULONS · FORMULES/.test(tJ) && /PLAN DE PRINCIPE/.test(tJ) && /VÉRIFIÉ/.test(tJ) && !/NON VÉRIFIÉ/.test(tJ)
+            && /η max 88,\d\s?%/.test(tJ) && /36 boulons M20 8\.8/.test(tJ) && /MEd 120,00 kNm/.test(tJ) && /COMBINAISONS — EFFORTS À L'AXE DU JOINT/.test(tJ) && /Mj,Rd = [\d,]+ kNm/.test(tJ),
+            JSON.stringify({ pages: pJ, long: tJ.length, eta: (tJ.match(/η max [\d,]+\s?%/) || [''])[0] }));
         }
         verif(`assemblages · ${fmt} : aucune erreur JavaScript`, !pg.erreurs.length, pg.erreurs.join(' | ').slice(0, 300));
       } catch (e) { verif(`assemblages · ${fmt} : le parcours va au bout`, false, String(e.message).split('\n')[0]); }
@@ -6115,6 +6278,10 @@ const principal = async () => {
   // « Redécouper l'essai »), la fondation plus légère que les terres enlevées (l'avis, « Calculer en pression brute »).
   // À chaque pas le cadre Résultat dit ce que dit le TÉMOIN (le routeur rejoué en Python) ; et l'œil : rien ne déborde,
   // aucune valeur coupée, les gestes à 44 px au doigt. Aux trois formats, une capture de l'aperçu et des couches.
+  // Puis l'essai À FROTTEMENT (§ 10) : collé, son aperçu range les couches sous le nom de leur sol (la classe de
+  // Robertson), signale la tourbe, marque l'assise ; versé, chaque ligne porte ce nom ; la couche de tourbe dépliée
+  // offre le geste des sols organiques. Enfin l'assise EN COTE (§ 11) : le tableau du laboratoire a donné la cote du
+  // terrain ; « en cote », l'assise part de la cote qui garde la profondeur, et la profondeur suit quand la cote change.
   //   filtre « sol » ; « module:sol » le rejoue après le contrôle commun.
   if (!FILTRE || FILTRE === 'sol' || FILTRE === 'module:sol') {
     const cpO = require('child_process');
@@ -6141,15 +6308,17 @@ const principal = async () => {
       '    s = r["etat"]["fondations"][0]["sondages"][0]',
       '    return {"resultat": nu(r["resultat"]), "message": r.get("message") or "", "couches": len(s["couches"]), "attente": s["import"] is not None,',
       '            "lignes": len(re.findall(r"<tr class=.sol-dq( sans)?.>", r["donnees"])), "avis": "ne résument plus" in r["donnees"],',
+      '            "classes": len(re.findall(r"<tr class=.sol-dq-nat", r["donnees"])), "organique": "sol-organique" in r["donnees"],',
+      '            "cotes": r["etat"]["fondations"][0].get("cotes"),',
       '            "brute": "sol-brute" in r["donnees"], "niveau": r["resume"].get("niveau")}',
-      'essai = M._essai_qc_demo(laboratoire=True)',
+      'essais = {"@essai": M._essai_qc_demo(laboratoire=True), "@tourbe": M._essai_fs_demo("tourbe")}',
       'r = req(action="nouveau")',
       'out = [lu(r)]',
       'for a, b in json.loads(sys.argv[2]):',
-      '    r = req(action="modifier", etat=r["etat"], chemin=a.split("/"), valeur=essai if b == "@essai" else b)',
+      '    r = req(action="modifier", etat=r["etat"], chemin=a.split("/"), valeur=essais.get(b, b))',
       '    assert r.get("ok"), (a, b, r.get("erreur"))',
       '    out.append(lu(r))',
-      'print(json.dumps({"essai": essai, "pas": out}))',
+      'print(json.dumps({"essai": essais["@essai"], "tourbe": essais["@tourbe"], "pas": out}))',
     ].join('\n');
     const fO = cpO.spawnSync(PYO, ['-c', TEMOIN_O, racineO, JSON.stringify(PAS_O)], { encoding: 'utf8', cwd: racineO, maxBuffer: 1 << 26 });
     let TO = null;
@@ -6158,7 +6327,26 @@ const principal = async () => {
       !!TO && TO.pas.length === PAS_O.length + 1 && TO.pas[2].attente && TO.pas[2].lignes >= 5 && !TO.pas[3].attente && TO.pas[3].couches >= 5 && TO.pas[8].avis && !TO.pas[3].avis
       && TO.pas[9].attente && !TO.pas[10].avis && TO.pas[11].brute && !TO.pas[12].brute && /Calculimpossible/.test(TO.pas[11].resultat) && /MN\/m³/.test(TO.pas[12].resultat),
       TO ? JSON.stringify(TO.pas.map((x) => [x.couches, x.attente, x.lignes, x.avis, x.brute, x.niveau])) : String(fO.stderr || '').slice(-300));
-    for (const [fmt, w, h, tel] of (TO ? [['pc', 1440, 900, false], ['tab1024', 1024, 768, false], ['iphone13', 390, 844, true]] : [])) {
+    // … et l'essai À FROTTEMENT de démonstration (1,4 m de tourbe sous 2 m de limon), sous la fondation de la note neuve
+    const PAS_F = [['sondages/0/colle', '@tourbe'], ['sondages/0/import/valider', '1'], ['ouverte', '0/2'], ['sondages/0/couches/2/organique', '1']];
+    const fF = cpO.spawnSync(PYO, ['-c', TEMOIN_O, racineO, JSON.stringify(PAS_F)], { encoding: 'utf8', cwd: racineO, maxBuffer: 1 << 26 });
+    let TF = null;
+    try { TF = JSON.parse(fF.stdout.trim().split('\n').pop()); } catch (e) { TF = null; }
+    verif('sol : le témoin de l\'essai À FROTTEMENT — collé, il attend, ses couches rangées sous trois noms de sol ; versé, le résultat dit que le module vient de Robertson ; la tourbe dépliée offre le geste des sols organiques, qui s\'efface une fois fait',
+      !!TF && TF.pas.length === PAS_F.length + 1 && TF.pas[1].attente && TF.pas[1].lignes >= 4 && TF.pas[1].classes === 3 && !TF.pas[2].attente && TF.pas[2].couches === TF.pas[1].lignes
+      && /Moduletirédeqcetfs\(Robertson\)/.test(TF.pas[2].resultat) && TF.pas[3].organique && !TF.pas[4].organique && TF.pas[4].resultat !== TF.pas[3].resultat,
+      TF ? JSON.stringify(TF.pas.map((x) => [x.couches, x.attente, x.lignes, x.classes, x.organique])) : String(fF.stderr || '').slice(-300));
+    // … et l'assise EN COTE : le tableau du laboratoire versé sous une fondation assise à 2 m, puis « en cote », puis la cote à 50
+    const PAS_C = [['D', '2'], ['sondages/0/colle', '@essai'], ['sondages/0/import/valider', '1'], ['cotes/mode', 'cote'], ['cotes/assise', '50']];
+    const fC = cpO.spawnSync(PYO, ['-c', TEMOIN_O, racineO, JSON.stringify(PAS_C)], { encoding: 'utf8', cwd: racineO, maxBuffer: 1 << 26 });
+    let TC = null;
+    try { TC = JSON.parse(fC.stdout.trim().split('\n').pop()); } catch (e) { TC = null; }
+    verif('sol : le témoin de l\'assise EN COTE — le tableau du laboratoire versé garde la cote de son terrain (52,40) ; « en cote », l\'assise part de 50,40 et le résultat ne change que de mots (la ligne du sondage dit sa profondeur : 2,00 m) ; à 50,00, il change (2,40 m)',
+      !!TC && TC.pas.length === PAS_C.length + 1 && TC.pas[3].cotes && TC.pas[3].cotes.terrains['1'] === 52.4 && !TC.pas[3].cotes.actif && TC.pas[4].cotes.actif && TC.pas[4].cotes.assise === 50.4
+      && TC.pas[4].resultat.includes('·assiseà2,00m') && TC.pas[4].resultat.replace('·assiseà2,00m', '') === TC.pas[3].resultat.replace('àD=2m', 'assiseàlacote50,40')
+      && TC.pas[5].cotes.assise === 50 && TC.pas[5].resultat !== TC.pas[4].resultat && TC.pas[5].resultat.includes('·assiseà2,40m'),
+      TC ? JSON.stringify(TC.pas.map((x) => x.cotes)) : String(fC.stderr || '').slice(-300));
+    for (const [fmt, w, h, tel] of (TO && TF && TC ? [['pc', 1440, 900, false], ['tab1024', 1024, 768, false], ['iphone13', 390, 844, true]] : [])) {
       const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: tel || fmt === 'tab1024' });
       const pg = await cx.newPage();
       pg.erreurs = [];
@@ -6175,8 +6363,8 @@ const principal = async () => {
       // le cadre Résultat, comme le témoin le dit (la marque « Module à vérifier » est posée par la page, pas par le moteur)
       const resO = () => pg.evaluate(() => { const r = document.querySelector('#resultat'); if (!r) return ''; const c = r.cloneNode(true);
         c.querySelectorAll('.et-verif').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ''); });
-      const pareilO = async (i) => { const lu = await resO(); const k = [...lu].findIndex((c, j) => c !== TO.pas[i].resultat[j]);
-        return lu === TO.pas[i].resultat ? '' : `pas ${i} à ${k} : page « ${lu.slice(Math.max(0, k - 25), k + 40)} » · témoin « ${TO.pas[i].resultat.slice(Math.max(0, k - 25), k + 40)} »`; };
+      const pareilO = async (i, T = TO) => { const lu = await resO(); const k = [...lu].findIndex((c, j) => c !== T.pas[i].resultat[j]);
+        return lu === T.pas[i].resultat ? '' : `pas ${i} à ${k} : page « ${lu.slice(Math.max(0, k - 25), k + 40)} » · témoin « ${T.pas[i].resultat.slice(Math.max(0, k - 25), k + 40)} »`; };
       // ce que l'œil voit de la rubrique du sondage : l'essai en attente (son tableau, ses gestes), les couches, l'avis
       const voirO = () => pg.evaluate((VIS) => {
         const vis = (e) => !!e && e.checkVisibility(VIS);
@@ -6289,6 +6477,114 @@ const principal = async () => {
         const v12 = await voirO();
         verif(`sol · ${fmt} : … ce geste rend un k (en pression brute) et l'avis disparaît ; le cadre Résultat dit ce que dit le témoin`,
           !v12.brute.length && !v12.avis.some((t) => /pèse moins/.test(t)) && /MN\/m³/.test(await resO()) && !(await pareilO(12)), JSON.stringify({ b: v12.brute, avis: v12.avis }) + (await pareilO(12)));
+        // ---- 7. l'essai À FROTTEMENT, dans une note neuve (semelle de 2 m assise à 1 m) : la tourbe sous le limon
+        //         ce que l'œil voit de plus : les noms de sol (une ligne chacun, celui de la tourbe en couleur d'avis), le
+        //         geste des sols organiques
+        const voirF = () => pg.evaluate((VIS) => {
+          const vis = (e) => !!e && e.checkVisibility(VIS);
+          const bo = (e) => { const r = e.getBoundingClientRect(); return { g: r.left, d: r.right, t: r.height }; };
+          const panneau = document.querySelector('#donnees').getBoundingClientRect();
+          const carte = document.querySelector('#donnees .sol-attente');
+          const noms = carte ? [...carte.querySelectorAll('tr.sol-dq-nat')].filter(vis) : [];
+          const geste = [...document.querySelectorAll('#donnees .sol-organique')].filter(vis);
+          const reglages = carte ? ['seuil', 'h_min', 'nappe'].map((k) => carte.querySelector(`[data-chemin="sondages/0/import/${k}"]`)).filter(vis).length : 0;
+          return { noms: noms.map((n) => n.textContent.replace(/\s+/g, ' ').trim()), org: noms.filter((n) => n.classList.contains('org')).map((n) => getComputedStyle(n.querySelector('td')).color),
+            encre: noms.filter((n) => !n.classList.contains('org')).map((n) => getComputedStyle(n.querySelector('td')).color),
+            nomsDedans: noms.every((n) => bo(n).g >= bo(carte).g - 1 && bo(n).d <= bo(carte).d + 1), reglages,
+            rapports: !!document.querySelector('#donnees [data-chemin="qc_seul/a_bas"]'),
+            geste: geste.map((x) => ({ t: x.textContent.replace(/\s+/g, ' ').trim(), h: Math.round(bo(x).t), dedans: bo(x).g >= panneau.left - 1 && bo(x).d <= panneau.right + 1, coupe: x.scrollWidth > x.clientWidth + 1 })),
+            resumes: [...document.querySelectorAll('#donnees .sol-couches .sol-rang .sol-rs')].filter(vis).map((x) => x.textContent.replace(/\s+/g, ' ').trim()) };
+        }, VISO);
+        await pretEcran(pg, { apres: await ouvrir(pg, `${BASE}/${PAGE_O}?${new URLSearchParams({ nom: 'Essai au piézocône', chantier: 'Contrôle sol' })}`) });
+        await calmeO();
+        await rubO('s1');
+        await pg.evaluate((txt) => { const z = document.querySelector('#donnees textarea[data-chemin="sondages/0/colle"]'); z.focus(); z.value = txt; const dt = new DataTransfer();
+          dt.setData('text/plain', txt); z.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }, TF.tourbe);
+        const partiF = await pg.waitForSelector('#donnees .sol-attente', { timeout: 30000 }).then(() => true, () => false);
+        await calmeO();
+        const f1 = await voirO();
+        const g1 = await voirF();
+        verif(`sol · ${fmt} : un essai À FROTTEMENT collé — son aperçu garde les trois réglages de l'écran (nappe, finesse, épaisseur minimale), pas les rapports M / qc ; le même TABLEAU (profondeur, qc, M) de ${TF.pas[1].lignes} lignes comme le témoin, sans une cellule coupée, dans sa carte ; ses couches rangées sous ${TF.pas[1].classes} noms de sol, celui de la tourbe d'une AUTRE couleur ; l'assise (1 m) marquée ; l'écart avec le calcul mesure par mesure est dit`,
+          partiF && f1.attente && f1.lignes === TF.pas[1].lignes && f1.entetes.length === 3 && !f1.cellulesCoupees.length && f1.tableDedans && g1.reglages === 3 && !g1.rapports
+          && g1.noms.length === TF.pas[1].classes && g1.nomsDedans && g1.noms.some((t) => /Sol organique, tourbe/.test(t)) && g1.org.length === 1 && g1.encre.length === 2 && !g1.encre.includes(g1.org[0])
+          && f1.assiseApercu.length === 1 && /1,00 m/i.test(f1.assiseApercu[0]) && /mesure par mesure/.test(f1.ecart) && !f1.deborde && !(await pareilO(1, TF)),
+          JSON.stringify({ partiF, l: f1.lignes, e: f1.entetes, c: f1.cellulesCoupees, ...g1, a: f1.assiseApercu, ec: f1.ecart }).slice(0, 700) + (await pareilO(1, TF)));
+        verif(`sol · ${fmt} : … l'avis « Sol organique d'après Robertson » se voit, avec ses deux chiffres (ce que rend la corrélation, ce que prennent les rapports de sondage)`,
+          f1.avis.some((t) => /Sol organique d'après Robertson \(I\s?c ≥ 3,6\) de 2,00 à 3,40 m : la corrélation y donne M = [\d,]+ à [\d,]+ × q\s?c\s?, quand les rapports de sondage prennent 0,5 à 0,7 × q\s?c/.test(t)),
+          JSON.stringify(f1.avis).slice(0, 500));
+        await pg.$eval('#donnees .sol-attente', (x) => x.scrollIntoView({ block: 'start' }));
+        await pg.waitForTimeout(200);
+        await pg.screenshot({ path: path.join(OUT, `site_sol_frottement_apercu_${fmt}.png`) });
+        await cliquerO('#donnees .sol-attente button[data-chemin="sondages/0/import/valider"]');
+        const f2 = await voirO();
+        const g2 = await voirF();
+        verif(`sol · ${fmt} : « Remplir le tableau » — ${TF.pas[2].couches} couches comme le témoin, chacune une LIGNE dans la colonne qui porte le NOM de son sol, lue en entier ; l'assise marquée une fois ; le cadre Résultat dit ce que dit le témoin : le module vient de Robertson, et son rapport à qc est mis en face de celui des rapports de sondage`,
+          !f2.attente && f2.rangs === TF.pas[2].couches && f2.rangsDedans && !f2.resumesCoupes.length && f2.marques.length === 1 && g2.resumes.length === TF.pas[2].couches
+          && g2.resumes.filter((t) => /^Sol organique, tourbe · q\s?c/.test(t)).length === 2 && g2.resumes.every((t) => /^[A-ZS][^·]+ · q\s?c [\d,]+ · M [\d,]+–[\d,]+ MPa$/.test(t))
+          && /Lesrapportsdesondagebelgesprennent1,5à2,5×qc/.test(TF.pas[2].resultat) && !f2.deborde && !(await pareilO(2, TF)), JSON.stringify({ r: f2.rangs, s: g2.resumes, c: f2.resumesCoupes }).slice(0, 600) + (await pareilO(2, TF)));
+        await pg.$eval('#donnees .sol-couches', (x) => x.scrollIntoView({ block: 'start' }));
+        await pg.waitForTimeout(200);
+        await pg.screenshot({ path: path.join(OUT, `site_sol_frottement_couches_${fmt}.png`) });
+        await cliquerO('#donnees .sol-rang[data-valeur="0/2"]');
+        const f3 = await voirO();
+        const g3 = await voirF();
+        verif(`sol · ${fmt} : la couche de tourbe dépliée — ses champs, frottement compris (l'essai en a un), chaque valeur lue en entier ; sa légende dit « sol organique d'après Robertson » ; le geste offert est « Organique : M = 0,5 à 0,7 × qc »${tel ? ' (44 px)' : ''}, dans la colonne, lu en entier — pas « Prudent : 1,5 × qc »`,
+          f3.ouvertes === 1 && ['h', 'qc', 'M', 'M_haut', 'gamma', 'rf'].every((k) => f3.champs.includes(k)) && !f3.champsCoupes.length && f3.ouverteDedans && !/Prudent/.test(JSON.stringify(g3.geste))
+          && /sol organique d'après Robertson/.test(f3.legende) && g3.geste.length === 1 && /^Organique : M = 0,5 à 0,7 × q\s?c = [\d,]+ à [\d,]+ MPa$/.test(g3.geste[0].t) && g3.geste[0].dedans && !g3.geste[0].coupe
+          && (!tel || g3.geste[0].h >= 44) && !f3.deborde && !(await pareilO(3, TF)), JSON.stringify({ o: f3.ouvertes, ch: f3.champs, l: f3.legende, g: g3.geste }).slice(0, 600) + (await pareilO(3, TF)));
+        await cliquerO('#donnees .sol-organique');
+        const g4 = await voirF();
+        verif(`sol · ${fmt} : … ce geste fait, le bouton s'efface et le cadre Résultat dit ce que dit le témoin (k a baissé)`,
+          !g4.geste.length && !(await pareilO(4, TF)) && TF.pas[4].resultat !== TF.pas[3].resultat, JSON.stringify(g4.geste) + (await pareilO(4, TF)));
+        // ---- 8. l'assise EN COTE, dans une note neuve : le tableau du laboratoire (terrain à la cote 52,40) versé sous une
+        //         fondation assise à 2 m ; ce que l'œil voit de la rubrique « Fondation » : le choix, les cotes, où l'assise tombe
+        const voirC = () => pg.evaluate((VIS) => {
+          const vis = (e) => !!e && e.checkVisibility(VIS);
+          const bo = (e) => { const r = e.getBoundingClientRect(); return { g: r.left, d: r.right, t: r.height }; };
+          const panneau = document.querySelector('#donnees').getBoundingClientRect();
+          const dedans = (e) => bo(e).g >= panneau.left - 1 && bo(e).d <= panneau.right + 1;
+          const champ = (c) => { const x = document.querySelector(`#donnees input[data-chemin="${c}"]`); return vis(x) ? x : null; };
+          const seg = [...document.querySelectorAll('#donnees button[data-chemin="cotes/mode"]')].filter(vis);
+          const terrains = [...document.querySelectorAll('#donnees input[data-chemin^="cotes/terrains/"]')].filter(vis);
+          const cotes = [champ('cotes/assise'), ...terrains].filter(Boolean);
+          return { D: champ('D') ? champ('D').value : null, assise: champ('cotes/assise') ? champ('cotes/assise').value : null, terrains: terrains.map((x) => x.value),
+            coupes: cotes.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.dataset.chemin} « ${x.value} »`), champsDedans: cotes.every(dedans),
+            seg: seg.map((x) => ({ t: x.textContent.trim(), on: x.classList.contains('on'), h: Math.round(bo(x).t), dedans: dedans(x) })),
+            dits: [...document.querySelectorAll('#donnees .sol-cote')].filter(vis).map((x) => ({ t: x.textContent.replace(/\s+/g, ' ').trim(), dedans: dedans(x) })),
+            marques: [...document.querySelectorAll('#donnees .sol-couches .sol-assise')].filter(vis).map((m) => m.textContent.trim()),
+            deborde: document.documentElement.scrollWidth > innerWidth };
+        }, VISO);
+        await pretEcran(pg, { apres: await ouvrir(pg, `${BASE}/${PAGE_O}?${new URLSearchParams({ nom: 'Dalle à la cote', chantier: 'Contrôle sol' })}`) });
+        await calmeO();
+        await rubO('fo');          // (la note neuve s'ouvre sur la rubrique laissée ouverte dans la précédente : le sondage)
+        await champO('D', '2');
+        await rubO('s1');
+        await pg.evaluate((txt) => { const z = document.querySelector('#donnees textarea[data-chemin="sondages/0/colle"]'); z.focus(); z.value = txt; const dt = new DataTransfer();
+          dt.setData('text/plain', txt); z.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }, TC.essai);
+        await pg.waitForSelector('#donnees .sol-attente', { timeout: 30000 });
+        await calmeO();
+        await cliquerO('#donnees .sol-attente button[data-chemin="sondages/0/import/valider"]');
+        await rubO('fo');
+        const c0 = await voirC();
+        verif(`sol · ${fmt} : la rubrique « Fondation » offre l'assise « sous le terrain » (retenu) ou « en cote », deux segments dans la colonne${tel ? ' (44 px)' : ''} ; le champ D y est, pas de cote`,
+          c0.seg.length === 2 && /sous le terrain/.test(c0.seg[0].t) && c0.seg[0].on && /en cote/.test(c0.seg[1].t) && !c0.seg[1].on && c0.seg.every((x) => x.dedans && (!tel || x.h >= 44))
+          && c0.D === '2' && c0.assise === null && !c0.terrains.length && !c0.deborde && !(await pareilO(3, TC)), JSON.stringify(c0) + (await pareilO(3, TC)));
+        await cliquerO('#donnees button[data-chemin="cotes/mode"][data-valeur="cote"]');
+        const c1 = await voirC();
+        verif(`sol · ${fmt} : « en cote » — la cote de l'assise part de 50,4 (le terrain du laboratoire, 52,4, moins les 2 m saisis) : les deux se lisent en entier, dans la colonne ; sous le terrain, « assise à 2,00 m sous ce terrain » ; le champ D a laissé la place ; le cadre Résultat dit ce que dit le témoin (le même k, « assise à la cote 50,40 »)`,
+          c1.seg[1].on && !c1.seg[0].on && c1.D === null && c1.assise === '50,4' && c1.terrains.length === 1 && c1.terrains[0] === '52,4' && !c1.coupes.length && c1.champsDedans
+          && c1.dits.length === 1 && /^assise à 2,00 m sous ce terrain$/.test(c1.dits[0].t) && c1.dits[0].dedans && !c1.deborde && !(await pareilO(4, TC)), JSON.stringify(c1) + (await pareilO(4, TC)));
+        await champO('cotes/assise', '50');
+        const c2 = await voirC();
+        verif(`sol · ${fmt} : la cote de l'assise passe à 50 — « assise à 2,40 m sous ce terrain », et le cadre Résultat dit ce que dit le témoin (k a changé)`,
+          c2.assise === '50' && c2.dits.length === 1 && /^assise à 2,40 m sous ce terrain$/.test(c2.dits[0].t) && !c2.deborde && !(await pareilO(5, TC)), JSON.stringify(c2) + (await pareilO(5, TC)));
+        await pg.$eval('#donnees .sec[data-sec="fo"]', (x) => x.scrollIntoView({ block: 'start' }));
+        await pg.waitForTimeout(200);
+        await pg.screenshot({ path: path.join(OUT, `site_sol_cote_${fmt}.png`) });
+        await rubO('s1');
+        const c3 = await voirC();
+        verif(`sol · ${fmt} : … dans la rubrique du sondage, l'assise est marquée à SA profondeur (2,40 m)`,
+          c3.marques.length === 1 && /2,40 m/i.test(c3.marques[0]), JSON.stringify(c3.marques));
       } catch (e) { verif(`sol · ${fmt} : le parcours va au bout`, false, String(e.message).split('\n')[0]); }
       verif(`sol · ${fmt} : aucune erreur JavaScript`, !pg.erreurs.length, pg.erreurs.join(' | ').slice(0, 300));
       await cx.close();
