@@ -44,10 +44,16 @@ class Registre:
     def definir(self, key, grp, label, unit, ref, nat, formula, ess=True):
         self.defs.append(dict(key=key, grp=grp, label=label, unit=unit, ref=ref, nat=nat, formula=formula, ess=ess))
 
-    def proposer(self, key, Ed, Rd, cas, lignes, ou=""):
+    def proposer(self, key, Ed, Rd, cas, lignes, ou="", valide=True):
         """``lignes`` : une fonction sans argument qui rend les lignes de substitutions (appelée pour la seule
-        proposition gardée) ; ``ou`` : la pièce concernée quand la vérification en couvre deux (« semelle inférieure »)."""
-        eta = dv(Ed, Rd) if Rd > 0 else (INF if Ed > 0 else 0.0)
+        proposition gardée) ; ``ou`` : la pièce concernée quand la vérification en couvre deux (« semelle inférieure »).
+
+        ``valide`` faux : la pièce n'a PAS de résistance dans cette géométrie (section nette négative, pince négative :
+        des rangées hors du plat) — la vérification est refusée, résistance nulle. Sans cela, une résistance négative
+        mise au carré dans une interaction, ou divisant une contrainte, rendait un petit taux « vérifié »."""
+        if not valide:
+            Rd = 0.0
+        eta = dv(Ed, Rd) if Rd > 0 else (INF if (Ed > 0 or not valide) else 0.0)
         if eta != eta or Rd != Rd or Ed != Ed:      # une grandeur indéterminée (épaisseur nulle…) n'est jamais « vérifiée »
             eta = INF
         if key not in self.pire or eta > self.pire[key]["eta"]:
@@ -76,17 +82,21 @@ class Registre:
 
 # ====================================================================== les semelles et leurs couvre-joints
 def _lignes_effort(K, X, N, M, F, V=0.0, x=0.0, nom="F"):
-    """La ligne de l'effort d'une semelle (traction +) : à l'axe du joint, ou à la distance ``x`` (M + V·x)."""
-    signe = "-" if X == "s" else ""
-    vals = dict(M=("MEd", M), h=("h", K.h), tf=("tf", K.tf))
-    corps = f"{signe}M"
+    """La ligne de l'effort d'une semelle (traction +) : à l'axe du joint, ou à la distance ``x`` (M + V·x).
+
+    Les signes sont portés par les VALEURS, jamais par un opérateur devant une valeur signée : « −MEd » (semelle
+    supérieure) vaut −M, et un effort normal de compression s'écrit « − |NEd|·… » — un moment négatif s'imprimait
+    « −−30,51 × 10³ », une compression « + −70 × 0,3997 »."""
+    haut = X == "s"
+    vals = dict(M=("−MEd" if haut else "MEd", -M if haut else M), h=("h", K.h), tf=("tf", K.tf))
+    corps = "M"
     if x > 0 and V:
-        corps = f"({signe}M + V*x/1000)"
+        corps = "(M + V*x/1000)"
         vals.update(V=("|VEd|", abs(V)), x=("x", x))
     gab = f"{corps}*1000/(h - tf)"
     if N:
-        gab += " + N*kf"
-        vals.update(N=("NEd", N), kf=("(1 − Aw/A)/2", (1 - K.kN_w) / 2, 4))
+        gab += (" + " if N > 0 else " - ") + "N*kf"
+        vals.update(N=("NEd" if N > 0 else "|NEd|", abs(N)), kf=("(1 − Aw/A)/2", (1 - K.kN_w) / 2, 4))
     return S(nom, gab, F, "kN", 2, **vals)
 
 
@@ -283,7 +293,7 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
             V.proposer("els_cj_" + c, sig, fyn / LIMITE_ELS, cas, lambda Fp=Fp, A_s=A_s, sig=sig, fyn=fyn: tete() + [
                 [S("σser", "F*1000/(k*A)", sig, "MPa", 1, F=("Fp", Fp, 2), k=("kELS", K.k_els),
                    A=("Anet" if F0 > 0 else "A", A_s, 0)),
-                 S("σlim", "fy/1.5", fyn / LIMITE_ELS, "MPa", 1, fy=("fy,nom", fyn))]], ou)
+                 S("σlim", "fy/1.5", fyn / LIMITE_ELS, "MPa", 1, fy=("fy,nom", fyn))]], ou, valide=A_s > 0)
     # ---- la semelle de la poutre : sa section nette au droit de la DERNIÈRE rangée, et le bloc que ses boulons arrachent
     if Ff > 0:
         Rd = mn(g.Npl_f, g.Nu_f, g.Nnet_f) if u.cat == "C" else mn(g.Npl_f, g.Nu_f)
@@ -305,7 +315,7 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
             V.proposer("els_se_" + c, sig, fyn / LIMITE_ELS, cas, lambda sig=sig, fyn=fyn: [
                 [_lignes_effort(K, X, N, M, Ff, Vd, x_fin, nom="Ff")],
                 [S("σser", "F*1000/(k*A)", sig, "MPa", 1, F=("Ff", Ff, 2), k=("kELS", K.k_els), A=("Anet", g.Afn, 0)),
-                 S("σlim", "fy/1.5", fyn / LIMITE_ELS, "MPa", 1, fy=("fy,nom", fyn))]], ou)
+                 S("σlim", "fy/1.5", fyn / LIMITE_ELS, "MPa", 1, fy=("fy,nom", fyn))]], ou, valide=g.Afn > 0)
     if F0 > 0:
         b_, _eta = PI.pire_bloc(g.blocs_f, F0)
         if b_ is not None:
@@ -475,7 +485,8 @@ def ame(V, R, K, w, cas, N, Vd, M):
     for key, r, t_sym, t, fu, div in (("pd_a", w.pa, "tw", K.tw, K.fu_P, 1), ("pd_e", w.pe, "tp", w.tp, w.fu, 2)):
         ipd = hyp(dv(G["Fz"] / div, r["Fbv"]), dv(G["Fx"] / div, r["Fbh"]))
         V.proposer(key, G["F"], dv(G["F"], ipd) if ipd > 0 else r["Fbv"] * div, cas,
-                   lambda r=r, t_sym=t_sym, t=t, fu=fu, div=div: tete() + _lignes_pd_ame(K, r, t_sym, t, fu, G, div))
+                   lambda r=r, t_sym=t_sym, t=t, fu=fu, div=div: tete() + _lignes_pd_ame(K, r, t_sym, t, fu, G, div),
+                   valide=r["Fbv"] > 0 and r["Fbh"] > 0)
     # ---- les deux éclisses
     com = dict(hp=("hp", w.hp), tp=("tp", w.tp))
     V.proposer("ecg", Va, w.Vg, cas, lambda: [[S("VRd,g", "2*hp*tp*fy/(1.27*sqrt(3)*gM0)/1000", w.Vg, "kN", 1,
@@ -503,7 +514,7 @@ def ame(V, R, K, w, cas, N, Vd, M):
         else:
             out.append([S("η", "V/Vb", eta_b, "", -1, V=("|VEd|", Va), Vb=("Veff,Rd", w.Vb, 1))])
         return out
-    V.proposer("ecb", eta_b, 1.0, cas, l_ecb)
+    V.proposer("ecb", eta_b, 1.0, cas, l_ecb, valide=w.Vb > 0 and (not Nt or w.Nb > 0))
     M1 = abs(M_w) + Va * w.x1 / 1000
     sig = dv(M1 * 1e6, w.sec["Wn"]) + dv(Na * 1000, w.sec["An"])
     tau = dv(Va * 1000, w.sec["An"])
@@ -521,7 +532,8 @@ def ame(V, R, K, w, cas, N, Vd, M):
                 [S("σ", gs, sig, "MPa", 1, **vs), S("τ", "V*1000/An", tau, "MPa", 1, V=("|VEd|", Va), An=("Anet", w.sec["An"], 0))],
                 [S("σVM", "sqrt(sig**2 + 3*tau**2)", vm, "MPa", 1, sig=("σ", sig, 1), tau=("τ", tau, 1)),
                  S("fy/γM0", "fy/gM0", dv(w.fy, K.gM0), "MPa", 1, fy=("fy", w.fy), gM0=("γM0", K.gM0))]]
-    V.proposer("evm", vm, dv(w.fy, K.gM0), cas, l_evm)
+    net_e = w.sec["An"] > 0 and w.sec["Wn"] > 0             # la section nette des éclisses existe
+    V.proposer("evm", vm, dv(w.fy, K.gM0), cas, l_evm, valide=net_e)
     rho = (2 * dv(Va, w.Vg) - 1) ** 2 if Va > w.Vg / 2 else 0.0
     Mc = w.Mc * max(0.0, 1 - rho)
     eta_fn = dv(Na, w.Npl) + (dv(G["Mg"], Mc) if Mc > 0 else (INF if G["Mg"] > 0 else 0.0))
@@ -563,7 +575,8 @@ def ame(V, R, K, w, cas, N, Vd, M):
                    d0=("d0", K.d0), tw=("tw", K.tw))],
                 [S("σVM", "sqrt(sig**2 + 3*tau**2)", vm_a, "MPa", 1, sig=("σ", sig_a, 1), tau=("τ", tau_a, 1)),
                  S("fy/γM0", "fy/gM0", dv(K.fy_P, K.gM0), "MPa", 1, fy=("fy", K.fy_P), gM0=("γM0", K.gM0))]]
-    V.proposer("avm", vm_a, dv(K.fy_P, K.gM0), cas, l_avm)
+    net_a = w.sec_a["In"] > 0 and w.Av_a > 0                # la section nette de l'âme existe
+    V.proposer("avm", vm_a, dv(K.fy_P, K.gM0), cas, l_avm, valide=net_a)
     if Nt:
         V.proposer("abl", Nt, w.Nb_a, cas, lambda: [
             [S("Nw", "N*ka", Nt, "kN", 2, N=("NEd", N), ka=("Aw/A", K.kN_w, 4))],
@@ -573,8 +586,8 @@ def ame(V, R, K, w, cas, N, Vd, M):
             [S("Veff,1,Rd", "fu*Ant/gM2/1000 + fy*Anv/(sqrt(3)*gM0)/1000", w.Nb_a, "kN", 1, fu=("fu", K.fu_P),
                Ant=("Ant", w.Ant_a, 0), gM2=("γM2", K.gM2n), fy=("fy", K.fy_P), Anv=("Anv", w.Anv_a, 0), gM0=("γM0", K.gM0))]])
     if K.els:
-        for key, v_, fyn, nom in (("els_ec", vm, w.fyn, "éclisses"), ("els_am", vm_a, K.fyn_P, "âme")):
+        for key, v_, fyn, net in (("els_ec", vm, w.fyn, net_e), ("els_am", vm_a, K.fyn_P, net_a)):
             V.proposer(key, v_ / K.k_els, fyn / LIMITE_ELS, cas, lambda v_=v_, fyn=fyn: [
                 [S("σVM,ser", "s/k", v_ / K.k_els, "MPa", 1, s=("σVM", v_, 1), k=("kELS", K.k_els)),
-                 S("σlim", "fy/1.5", fyn / LIMITE_ELS, "MPa", 1, fy=("fy,nom", fyn))]])
+                 S("σlim", "fy/1.5", fyn / LIMITE_ELS, "MPa", 1, fy=("fy,nom", fyn))]], valide=net)
     return G, N_w, M_w

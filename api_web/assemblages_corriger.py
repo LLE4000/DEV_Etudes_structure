@@ -67,9 +67,11 @@ def corrections(cfg, u: Dict, R) -> List:
     cle = _cle_etat(cfg, u)
     if _FAITES.get("cle") != cle:
         base = A.a_calculer(cfg, u)
-        permises = {k for k in RETOUCHABLES if k in cfg.E.CHAMPS and cfg.E.champ_visible(u, k)}
+        # (une configuration dont les saisies portent d'autres noms dit les siennes : ``Config.retouchables``, ``grilles``)
+        permises = {k for k in getattr(cfg, "retouchables", RETOUCHABLES) if k in cfg.E.CHAMPS and cfg.E.champ_visible(u, k)}
         _FAITES.clear()
-        _FAITES.update(cle=cle, X=CO.corriger(lambda v: A.moteur(cfg, v), base, R, permises, A.COMPTES | set(cfg.entiers), GRILLES))
+        _FAITES.update(cle=cle, X=CO.corriger(lambda v: A.moteur(cfg, v), base, R, permises, A.COMPTES | set(cfg.entiers),
+                                              getattr(cfg, "grilles", GRILLES)))
     return _FAITES["X"]
 
 
@@ -142,7 +144,10 @@ def _solution(cfg, s, conseillee: bool, gardee: bool) -> str:
 def piece_en_cause(cfg, X) -> Optional[str]:
     """Sans solution : le PROFILÉ qu'il faut changer (« prof_S » la pièce portée, « prof_P » la porteuse), d'après la
     vérification qui bloque dans le meilleur candidat ; None quand c'est la géométrie de base qui est refusée (aucun
-    profilé plus haut n'y change rien : c'est elle qu'il faut corriger)."""
+    profilé plus haut n'y change rien : c'est elle qu'il faut corriger). Une configuration qui n'a qu'un profilé le
+    dit elle-même (``predim["piece_en_cause"]`` : le joint par éclisses)."""
+    if cfg.predim.get("piece_en_cause"):
+        return cfg.predim["piece_en_cause"](X)
     if X.blocage is None and X.get("geometrie") is not None:
         return None
     b = X.blocage

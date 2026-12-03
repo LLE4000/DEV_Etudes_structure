@@ -116,11 +116,15 @@ def blocs_demi_plat(t, y_a, y_b, ys, Lv, d0, fu, fy, gM2n, gM0):
 
 
 def pire_bloc(blocs, F):
-    """Le mode le plus chargé sous l'effort ``F`` de la pièce : (mode, taux)."""
+    """Le mode le plus chargé sous l'effort ``F`` de la pièce : (mode, taux). Un mode SANS résistance (aire de
+    cisaillement négative : des entraxes plus petits que les trous) est le pire — jamais écarté par son taux négatif."""
     if not blocs:
         return None, 0.0
-    b = max(blocs, key=lambda x: dv(x["part"] * F, x["Veff"]))
-    return b, dv(b["part"] * F, b["Veff"])
+
+    def taux(x):
+        return dv(x["part"] * F, x["Veff"]) if x["Veff"] > 0 else INF
+    b = max(blocs, key=taux)
+    return b, taux(b)
 
 
 def section_nette_plat(t, hp, ys, d0, n_plats=1):

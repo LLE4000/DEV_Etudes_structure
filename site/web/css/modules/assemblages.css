@@ -153,3 +153,10 @@ button.addrow { text-align: left; }
   .asm-ret, .asm-sol-a .prof { min-height: 44px; }
   .asm-sol > .btn.sm { height: 44px; padding: 0 14px; font-size: 13px; }
 }
+
+/* ------------------------------------------------------------------ joint par éclisses : les combinaisons d'efforts */
+/* une carte par combinaison (api_web/assemblages_continuite.table_combinaisons) : son rang, son NOM (un champ, sur toute
+   la largeur qui reste), retirer ; puis N, V, M sur une ligne */
+.secard.asm-combi { padding: 8px 10px; gap: 6px; }
+.secard.asm-combi .sh2 .field.text { flex: 1 1 auto; min-width: 0; height: 30px; padding: 0 8px; }
+.secard.asm-combi .sh2 .field.text input { font-size: 12.5px; font-weight: 600; }

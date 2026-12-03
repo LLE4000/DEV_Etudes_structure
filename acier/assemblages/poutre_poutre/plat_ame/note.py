@@ -169,6 +169,9 @@ class Note:
     # l'enveloppait déjà). ``None`` et le repli ``or`` ont disparu : chaque
     # sous-classe NOMME la sienne.
     REF = staticmethod(ref_courte)
+    # le module qui compose les lignes imprimées d'une vérification (``textes(R, c)``) : un assemblage dont le moteur
+    # écrit des substitutions (le joint par éclisses) passe le SIEN
+    FORM = formules
 
     def ref(self, r):
         return self.REF(r)
@@ -385,6 +388,11 @@ class Note:
                    ("num", "—" if x.max is None else F(x.max, 0)), ("st", "OK" if x.ok else "NON OK", x.ok)] for x in R.dist]
         self.table(d, fr, "PINCES ET ENTRAXES — EN 1993-1-8 TAB. 3.3 (mm)", cols, lignes)
 
+    def suite_conclusion(self, R):
+        """Une phrase de plus à la fin de la conclusion, propre à l'assemblage (aucune par défaut ; le joint par
+        éclisses y écrit sa résistance en flexion et son classement)."""
+        return ""
+
     def conclusion(self, d, x, w):
         S, R = self.S, self.R
         # « À VÉRIFIER » (lot de clôture du 27/11/2026) : les raisons que le moteur nomme (articulation à justifier, cas
@@ -399,6 +407,7 @@ class Note:
             txt = (R.statut + " à l'ELU selon EN 1993-1-8 et EN 1993-1-1 " + self.NORME
                    + (" — sous réserve des points signalés." if R.verified and (R.reserve or R.alerts) else ".")
                    + ((" " + art[0].upper() + art[1:] + ".") if art else ""))
+        txt += self.suite_conclusion(R)
         txt = masquer_taux(txt) if self.sans_taux else txt
         col = S.att if a_verif else (S.ok if R.verified else S.ko)
         lines = d.wrap(txt, S.f_b, 7.2, w - 15)
@@ -412,7 +421,7 @@ class Note:
 
     def _bloc_formules(self, d, c, largeur):
         S, R = self.S, self.R
-        textes = formules.textes(R, c)
+        textes = self.FORM.textes(R, c)
         if self.mode_lignes == "eta" and len(textes) > 1:
             textes = [textes[0], textes[-1]]
         if self.sans_taux:
@@ -421,6 +430,25 @@ class Note:
         for t in textes:
             bloc.extend(d.wrap(t, S.f_b, S_FORM, largeur - 6))
         return bloc, 9 + len(bloc) * S_FORM * 1.25 + 3
+
+    def libelle_formule(self, c):
+        """Le titre du bloc d'une vérification : son nom court, et sa nature quand ce n'est pas l'Eurocode."""
+        return self.SYN.court(c) + ("" if c.nat == "EC" else " [" + c.nat + "]")
+
+    def dessiner_formule(self, d, fr, c, bloc):
+        """Le bloc d'une vérification dans la colonne ``fr`` : la pastille de son verdict, son titre, sa référence,
+        puis ses lignes (``bloc`` : celles de ``_bloc_formules``, déjà repliées à la largeur de la colonne)."""
+        S = self.S
+        fr.down(9)
+        d.box(fr.x, fr.y - 1.4, 1.6, 6.4, fill=S.ok if c.ok else S.ko)
+        lab = self.libelle_formule(c)
+        d.t(fr.x + 5, fr.y, lab, "Carlito-Bold", 6.3, S.ink)
+        wl = d.w(lab, "Carlito-Bold", 6.3)
+        d.t(fr.x + 5 + wl + 4, fr.y, d.fit("— " + self.ref(c.ref), S.f_b, S_REF, fr.w - wl - 12), S.f_b, S_REF, S.mut)
+        for l in bloc:
+            fr.down(S_FORM * 1.25)
+            d.t(fr.x + 5, fr.y, l, S.f_b, S_FORM, S.ink)
+        fr.down(3)
 
     def _simuler(self, d, frames, retenues, hauteurs):
         R = self.R
@@ -477,16 +505,7 @@ class Note:
             if not fr.fits(h):
                 continue
             self.formules_imprimees.append(c.key)
-            fr.down(9)
-            d.box(fr.x, fr.y - 1.4, 1.6, 6.4, fill=S.ok if c.ok else S.ko)
-            lab = self.SYN.court(c) + ("" if c.nat == "EC" else " [" + c.nat + "]")
-            d.t(fr.x + 5, fr.y, lab, "Carlito-Bold", 6.3, S.ink)
-            wl = d.w(lab, "Carlito-Bold", 6.3)
-            d.t(fr.x + 5 + wl + 4, fr.y, d.fit("— " + self.ref(c.ref), S.f_b, S_REF, fr.w - wl - 12), S.f_b, S_REF, S.mut)
-            for l in bloc:
-                fr.down(S_FORM * 1.25)
-                d.t(fr.x + 5, fr.y, l, S.f_b, S_FORM, S.ink)
-            fr.down(3)
+            self.dessiner_formule(d, fr, c, bloc)
 
     def construire(self, d):
         S = self.S

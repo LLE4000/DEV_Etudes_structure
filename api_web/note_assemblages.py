@@ -68,12 +68,13 @@ TITRE = "Assemblages"
 
 def module_note(cle: str):
     """Le générateur de la note d'une configuration : le ``note.py`` voisin de son écran Streamlit (la règle de
-    ``rapport_projet._note_de``), importé SANS l'écran."""
+    ``rapport_projet._note_de``), importé SANS l'écran — ou, pour un assemblage du site seul, celui de son paquet
+    (``registre.Assemblage.dossier``)."""
     from acier import registre as RG
     a = RG.trouver(cle)
     if not a:
         raise ValueError(f"configuration inconnue : {cle}")
-    return importlib.import_module(a[1].module.rsplit(".", 1)[0] + ".note")
+    return importlib.import_module(a[1].dossier + ".note")
 
 
 def infos_projet(infos: Optional[Dict]) -> Dict:

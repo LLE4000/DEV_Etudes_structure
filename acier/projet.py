@@ -63,7 +63,11 @@ def description(values):
     """Ligne courte d'une entrée : profilés et efforts (liste, sommaire)."""
     u = values or {}
     morceaux = []
-    if u.get("prof_S") or u.get("prof_P"):
+    if isinstance(u.get("combis"), list) and u.get("prof_P") and not u.get("prof_S"):
+        # joint par éclisses : UN profilé, des deux côtés, et un tableau de combinaisons
+        n = len(u["combis"])
+        morceaux.append(f"{u.get('prof_P')} éclissé · {n} combinaison{'s' if n > 1 else ''}")
+    elif u.get("prof_S") or u.get("prof_P"):
         appui = APPUI_COURT.get(str(u.get("appui") or ""))
         morceaux.append(f"{u.get('prof_S') or '?'} sur {u.get('prof_P') or '?'}"
                         + (f" ({appui})" if appui else ""))

@@ -54,6 +54,12 @@ PIECES: Dict[str, Tuple[Tuple[str, ...], ...]] = {
     "G": (("champ", "n1_u"),),
     "S": (("champ", "n1S_u"),),
     "P": (("champ", "n1P_u"),),
+    # le joint par éclisses : couvre-joints de semelle (extérieur, demi-plats intérieurs), éclisses d'âme, et
+    # l'étiquette de chaque groupe de boulons (files × rangées des semelles, rangées × colonnes de l'âme)
+    "cje_s": (("champ", "tpe_s"),), "cji_s": (("champ", "tpi_s"),),
+    "cje_i": (("champ", "tpe_i"),), "cji_i": (("champ", "tpi_i"),),
+    "ecl": (("champ", "tp_w"),),
+    "Gs": (("champ", "nr_s"),), "Gi": (("champ", "nr_i"),), "Gw": (("champ", "nr_w"),),
     # le pied de poteau
     "pedestal": (("champ", "bc_u"), ("champ", "beton")),
     "grout": (("champ", "t_g"),),

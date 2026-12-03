@@ -17,6 +17,10 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
  13. FLAMBEMENT du couvre-joint.    14. FOURRURE.              15. CONTRAINTES DE SERVICE (usage du bureau).
  16. CLASSEMENT : M_j,Rd est bien le moment qui porte la semelle à 100 %.
  17. ROBUSTESSE : tirages aléatoires et saisies dégénérées — jamais d'exception, jamais « vérifié » à tort.
+ 19. SIGNES IMPRIMÉS : un moment négatif, une compression ne s'écrivent jamais « −−30,51 » ni « + −70 ».
+ 20. PIÈCES SANS RÉSISTANCE (section nette ou pince négative) : refusées, jamais un petit taux « vérifié ».
+ 21. PRÉDIMENSIONNEMENT (predim.py) : une solution par diamètre qui convient, chacune vérifiée par le calcul complet ;
+     ce qu'elle change et ce qu'elle garde ; le classement ; quand c'est la POUTRE qui bloque ; quand rien ne loge.
 
 Lancement : python3 tests/test_eclisses_moteur.py
 """
@@ -24,6 +28,7 @@ import itertools
 import math
 import os
 import random
+import re
 import sys
 import types
 
@@ -33,10 +38,15 @@ sys.path.insert(0, RACINE)
 
 from acier.bibliotheques import DB, PERSO  # noqa: E402
 from acier.assemblages.poutre_poutre.eclisses import (benchmark as B, entrees as E, formules as FO, modele as MO,  # noqa: E402
-                                                      moteur as M, pieces as PI, synthese as Y, texte as T, verifs as VE)
+                                                      moteur as M, pieces as PI, predim as PR, synthese as Y, texte as T,
+                                                      verifs as VE)
 
 PAQUET = "acier.assemblages.poutre_poutre.eclisses"
-MODULES = (B, E, FO, MO, M, PI, Y, T, VE)
+MODULES = (B, E, FO, MO, M, PI, PR, Y, T, VE)
+# ce qu'une solution du prédimensionnement a le droit de changer : les boulons, les groupes, les plats — rien d'autre
+CHANGEABLES = frozenset(["boulon_u", "tp_w", "hp_w", "nr_w", "nc_w", "p1_w", "p2_w", "e2b_w", "e2_w"]
+                        + [k + "_" + X for X in "si" for k in ("nf", "nr", "e1", "e1b", "p1", "w", "p2", "tpe", "bpe", "tpi", "bpi")])
+DEUX_SIGNES = re.compile(r"[−+×/·]\s*−|−\s*−")
 INF = 1e9
 
 
@@ -344,6 +354,89 @@ def controles():
     except ValueError:
         trop = True
     c("17 · treize combinaisons : refusées", trop)
+
+    # ============================================================== 19. l'écriture des signes
+    mauvais = []
+    for kw in (dict(combis=cas(0, 88, -22.88)), dict(combis=cas(-150, 60, -45)), dict(combis=cas(120, -60, 45)),
+               dict(combis=cas(-70, -52, -30.51), sym="Non", dis_i=E.DEUX), dict(combis=cas(-70, 52, 30), els="Oui", cat="B", classe="10.9")):
+        R = calc(**kw)
+        mauvais += [FO.rendre(s_) for _k, s_ in FO.toutes(R) if DEUX_SIGNES.search(FO.rendre(s_))]
+    c("19 · moment négatif, compression, tranchant inversé : aucune substitution n'écrit deux signes à la suite", not mauvais, mauvais[:2])
+    R = calc(combis=cas(-70, 52, -30.51))
+    lig = {k: FO.rendre(s_) for k, s_ in FO.toutes(R) if s_.nom in ("F", "Ff")}
+    c("19 · semelle supérieure tendue sous M = −30,51 kN·m, N = −70 kN : « F = −MEd/(h − tf) − |NEd|·(1 − Aw/A)/2 = 30,51 × 10³/(270 − 13) − 70 × … »",
+      lig["cte_f"].startswith("F = −MEd/(h − tf) − |NEd|·(1 − Aw/A)/2 = 30,51 × 10³/(270 − 13) − 70 × 0,3997 = 90,74 kN"), lig["cte_f"])
+    c("19 · … semelle inférieure comprimée : « F = MEd/(h − tf) − |NEd|·… = −30,51 × 10³/(270 − 13) − 70 × … = −146,69 kN »",
+      lig["cce_f"] == "F = MEd/(h − tf) − |NEd|·(1 − Aw/A)/2 = −30,51 × 10³/(270 − 13) − 70 × 0,3997 = −146,69 kN", lig["cce_f"])
+    c("19 · … la semelle au droit de sa dernière rangée : « Ff = (−MEd + |VEd|·x)/(h − tf) − |NEd|·… = (30,51 + 52 × 105/10³) × 10³/… »",
+      lig["stn_f"].startswith("Ff = (−MEd + |VEd|·x)/(h − tf) − |NEd|·(1 − Aw/A)/2 = (30,51 + 52 × 105/10³) × 10³/(270 − 13) − 70 × "), lig["stn_f"])
+
+    # ============================================================== 20. les pièces sans résistance
+    R = calc(nr_w=5)                               # cinq rangées à 65 mm dans des éclisses de 190 mm : e1 = −35 mm
+    c("20 · rangées hors des éclisses (e1 = −35 mm) : la pression diamétrale et les contraintes des éclisses sont REFUSÉES "
+      "(résistance nulle, taux infini) — un αb négatif mis au carré rendait 0,5 % « vérifié »",
+      all(R.ck[k].eta >= INF and not R.ck[k].ok and R.ck[k].Rd == 0 for k in ("pd_e", "evm")) and not R.verified,
+      {k: (R.ck[k].eta, R.ck[k].Rd) for k in ("pd_e", "evm")})
+    R = calc(hp_w=60, nr_w=3, p1_w=65, els="Oui")
+    c("20 · éclisses plus basses que leurs trous (section nette négative) : cisaillement net, contraintes et service refusés",
+      all(R.ck[k].eta >= INF and not R.ck[k].ok for k in ("ecn", "evm", "els_ec")), {k: R.ck[k].eta for k in ("ecn", "evm", "els_ec")})
+    reg = VE.Registre()
+    reg.proposer("a", 0.2, 1.0, "c", lambda: [], valide=False)
+    reg.proposer("b", 0.0, 50.0, "c", lambda: [], valide=False)
+    c("20 · une pièce déclarée sans résistance est refusée, même sous un effort nul", all(reg.pire[k]["eta"] >= INF and reg.pire[k]["Rd"] == 0 for k in "ab"))
+    b_, t_ = PI.pire_bloc([dict(nom="sain", part=1.0, Veff=500.0), dict(nom="sans résistance", part=1.0, Veff=-20.0)], 100.0)
+    c("20 · rupture de bloc : un mode sans résistance (aire négative) est le pire, jamais écarté par son taux négatif",
+      b_["nom"] == "sans résistance" and t_ >= INF, (b_["nom"], t_))
+
+    # ============================================================== 21. le prédimensionnement
+    d0 = E.defaults()
+    X = PR.chercher(d0)
+    base = M.compute(d0).u
+    s0 = X.solutions[0] if X.solutions else None
+    resume = [(s_.boulon, s_.boulons, round(s_.eta, 3)) for s_ in X.solutions]
+    c("21 · efforts de la note du bureau : une solution par diamètre qui convient, la conseillée en M20 — 20 boulons, semelles 2 × 2, âme 2 × 1",
+      s0 is not None and len(X.solutions) >= 5 and len({s_.boulon for s_ in X.solutions}) == len(X.solutions)
+      and (s0.boulon, s0.boulons, s0.u["nf_s"], s0.u["nr_s"], s0.u["nr_w"], s0.u["nc_w"]) == ("M20", 20, "2", 2, 2, 1) and s0.cible, resume)
+    c("21 · chaque solution est VÉRIFIÉE par le calcul complet : recalculée seule, elle redonne son taux, sa géométrie est valide",
+      all(s_.R.verified and s_.R.geo_ok and s_.R.dist_ok and pres(M.compute(s_.u).eta_max, s_.eta) and M.compute(s_.u).verified for s_ in X.solutions))
+    c("21 · une solution ne change que ses boulons, ses groupes et ses plats — ni le profilé, ni un acier, ni le jeu, ni un effort, "
+      "ni la catégorie, ni la disposition des couvre-joints",
+      all({k for k in base if s_.u[k] != base[k]} <= CHANGEABLES for s_ in X.solutions), [sorted({k for k in base if s_.u[k] != base[k]} - CHANGEABLES) for s_ in X.solutions][:1])
+    c("21 · jamais une seule rangée sur une semelle ; le compte des boulons est celui du moteur",
+      all(s_.u["nr_s"] >= 2 and PR.boulons(s_.u) == s_.R.n_boulons == s_.boulons for s_ in X.solutions))
+    c("21 · les règles de détail de l'écran : M20 → e1 = e1,b = 40 mm, p1 = 60 mm (1,8·d0 et 2,7·d0 au multiple de 5 supérieur) ; "
+      "couvre-joint 280 × 15, éclisses 190 × 8 (au moins la semelle, au moins l'âme)",
+      s0 is not None and (s0.u["e1_s"], s0.u["e1b_s"], s0.u["p1_s"], s0.u["bpe_s"], s0.u["tpe_s"], s0.u["hp_w"], s0.u["tp_w"]) == (40, 40, 60, 280, 15, 190, 8), s0 and dict(s0.u))
+    c("21 · la recherche est déterministe", resume == [(s_.boulon, s_.boulons, round(s_.eta, 3)) for s_ in PR.chercher(d0).solutions])
+    X2 = PR.chercher(dict(d0, combis=cas(0, 150, 120)))
+    t2 = X2.solutions[0] if X2.solutions else None
+    c("21 · M = 120, V = 150 : l'âme percée de la poutre plafonne à 93 % — des solutions vérifiées AU-DESSUS du taux cible, la conseillée "
+      "en M20 (36 boulons), pas les cent boulons M12 qui seuls tiennent le taux cible",
+      t2 is not None and t2.boulon == "M20" and not t2.cible and t2.R.verified and t2.R.gov.key == "avm"
+      and any(s_.boulon == "M12" and s_.cible and s_.boulons >= 90 for s_ in X2.solutions) and t2.u["nr_w"] == 2 and t2.u["nc_w"] >= 2,
+      [(s_.boulon, s_.boulons, round(s_.eta, 3), s_.cible) for s_ in X2.solutions])
+    X3 = PR.chercher(dict(d0, combis=cas(300, 200, 200)))
+    c("21 · N = 300, V = 200, M = 200 : aucune solution ; ce qui bloque est la POUTRE (sa semelle ou son âme percée), pas un boulon",
+      not X3.solutions and X3.blocage is not None and X3.blocage.gov.grp in (VE.G_SE, VE.G_AM) and not X3.blocage.R.verified,
+      X3.blocage and (X3.blocage.gov.grp, X3.blocage.gov.key))
+    X4 = PR.chercher(dict(d0, prof_P="IPE 80", combis=cas(0, 5, 1)))
+    c("21 · IPE 80 : aucun boulon ne loge dans la semelle — ni solution, ni blocage, aucun diamètre essayé",
+      not X4.solutions and X4.blocage is None and X4.graines == 0, (len(X4.solutions), X4.graines))
+    X5 = PR.chercher(dict(d0, combis=[]))
+    c("21 · sans combinaison : aucune solution, et le calcul refusé est rendu (son alerte « combis »)",
+      not X5.solutions and X5.blocage is None and X5.geometrie is not None and any(a.id == "combis" for a in X5.geometrie.alerts))
+    X6 = PR.chercher(dict(d0, sym="Non", dis_i=E.DEUX, combis=cas(0, 60, 40)))
+    t6 = X6.solutions[0] if X6.solutions else None
+    c("21 · semelles différentes (inférieure : extérieur + intérieur) : le M20 passe — ses plats de 8 mm sont portés à 10 mm pour "
+      "l'entraxe w ≤ 14·t, la file n'étant pas ramenée hors des demi-plats",
+      t6 is not None and t6.boulon == "M20" and (t6.u["w_i"], t6.u["tpe_i"], t6.u["tpi_i"]) == (140, 10, 10) and t6.u["dis_i"] == E.DEUX
+      and {"M20", "M22", "M24"} <= {s_.boulon for s_ in X6.solutions}, t6 and (t6.boulon, t6.u["w_i"], t6.u["tpe_i"], t6.u["tpi_i"]))
+    X7 = PR.chercher(dict(d0, dis_s=E.INT, combis=cas(0, 60, 40)))
+    t7 = X7.solutions[0] if X7.solutions else None
+    c("21 · demi-plats intérieurs seuls : deux plats de 110 × 20 (section ≥ celle de la semelle, 280 × 13), deux plans de cisaillement… un seul : η vérifié",
+      t7 is not None and (t7.u["bpi_s"], t7.u["tpi_s"]) == (110, 20) and 2 * 110 * 20 >= 280 * 13 and t7.R.verified, t7 and (t7.u["bpi_s"], t7.u["tpi_s"]))
+    X8 = PR.chercher(d0, budget=3)
+    c("21 · budget de calculs épuisé : la recherche s'arrête et le dit (« complet » faux)", not X8.complet and X8.essais <= 4, (X8.complet, X8.essais))
     return out
 
 
@@ -397,6 +490,24 @@ MUTATIONS = [
     ("pieces", "K_ELANCEMENT_PLAT = 9.0 ", "K_ELANCEMENT_PLAT = 99.0 ", "le flambement entre boulons jamais vérifié", "13 ·"),
     ("pieces", "ALPHA_PLAT = 0.49 ", "ALPHA_PLAT = 0.21 ", "la courbe a au lieu de la courbe c", "2 ·"),
     ("pieces", "        Ant = 2 * (B / 2 - ys[k - 1] - (m - k + 0.5) * d0) * t\n", "        Ant = 2 * (B / 2 - ys[k - 1]) * t\n", "les trous oubliés dans la partie tendue du bloc", "2 ·"),
+    ("verifs", "        gab += (\" + \" if N > 0 else \" - \") + \"N*kf\"\n", "        gab += \" + N*kf\"\n", "une compression écrite « + |NEd| »", "19 ·"),
+    ("verifs", "    vals = dict(M=(\"−MEd\" if haut else \"MEd\", -M if haut else M), h=(\"h\", K.h), tf=(\"tf\", K.tf))\n",
+     "    vals = dict(M=(\"−MEd\" if haut else \"MEd\", M), h=(\"h\", K.h), tf=(\"tf\", K.tf))\n", "le signe du moment de la semelle supérieure perdu à l'impression", "19 ·"),
+    ("verifs", "                   valide=r[\"Fbv\"] > 0 and r[\"Fbh\"] > 0)\n", "                   valide=True)\n", "une pression diamétrale négative mise au carré", "20 ·"),
+    ("verifs", "    V.proposer(\"evm\", vm, dv(w.fy, K.gM0), cas, l_evm, valide=net_e)\n", "    V.proposer(\"evm\", vm, dv(w.fy, K.gM0), cas, l_evm)\n",
+     "une section nette négative acceptée", "20 ·"),
+    ("verifs", "        if not valide:\n            Rd = 0.0\n", "        if not valide:\n            pass\n", "« sans résistance » sans effet", "20 ·"),
+    ("pieces", "        return dv(x[\"part\"] * F, x[\"Veff\"]) if x[\"Veff\"] > 0 else INF\n", "        return dv(x[\"part\"] * F, x[\"Veff\"])\n",
+     "un bloc sans résistance écarté par son taux négatif", "20 ·"),
+    ("predim", "RANGEES_MINI = 2 ", "RANGEES_MINI = 1 ", "une seule rangée de semelle proposée", "21 ·"),
+    ("predim", "        if not au_taux(garde):  ", "        if False:  ", "la recherche « les colonnes d'abord » retirée", "21 ·"),
+    ("predim", "    groupe = (0 if x.cible else 1) if x.plage else (2 if x.cible else 3)\n", "    groupe = 0 if x.cible else 1\n",
+     "cent boulons M12 conseillés devant trente-six M20", "21 ·"),
+    ("predim", "                distances = all(a.id.startswith(\"dist_\") for a in R.alerts if a.block)\n", "                distances = False\n",
+     "la disposition de départ jamais reprise", "21 ·"),
+    ("predim", "        if x.id.startswith(\"w_\") and \"tpi_\" + k not in v:\n", "        if x.id.startswith(\"w_\"):\n",
+     "la file ramenée hors des demi-plats intérieurs", "21 ·"),
+    ("predim", "                    etat.refus = AttrDict(u=dict(v), R=R, gov=c)\n", "                    etat.refus = None\n", "le blocage jamais rendu", "21 ·"),
 ]
 
 
