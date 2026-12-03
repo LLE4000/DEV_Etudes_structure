@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "4e35081b8ff416856d3a2c2ae20ddfe30ce3d577b5c67cfd57429cbfa26a807a",
+ "sha256": "e71ce1e211d40ab4f509f038d21a6dcbb1288631288a3444aef2e35e2f2bdab1",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -414,6 +414,7 @@
   "saf/fondation_grue/verification.py",
   "sol/__init__.py",
   "sol/base.py",
+  "sol/cotes.py",
   "sol/frottement.py",
   "sol/imports.py",
   "sol/qc_seul.py",
@@ -478,9 +479,9 @@
   "prix_grues": "0ed4e21dc72a1806",
   "profil": "dc71459996e1622e",
   "saf": "9c4d44d1962b112f",
-  "sol": "f32054f29532d7bc",
+  "sol": "50355c638494a24d",
   "soudures": "cac3aacd17be093e",
   "taux": "954eb1da293405ef"
  },
- "version": "4254631bd60b0f70"
+ "version": "63cd63bfb023b11c"
 }

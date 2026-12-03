@@ -557,12 +557,26 @@ def coupe(ident: str, c: Dict) -> str:
 
 
 # ------------------------------------------------------------------ 5 · les sondages côte à côte
-def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float]) -> str:
+def _cote(x: float) -> str:
+    """Une COTE, toujours au centimètre (« 78,50 ») : un niveau se lit avec ses deux décimales."""
+    return f"{x:.2f}".replace(".", ",").replace("-", "−")
+
+
+def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float], cote: Optional[float] = None) -> str:
     """Les sondages de la fondation côte à côte, à la même échelle des profondeurs : les couches (teinte selon log M,
     commune à tous), l'assise, la nappe, et sous chaque colonne son k au centre. ``cols`` : nom, couches [{h, nom, M}],
-    k (couple bas/haut) ou None (écarté), z_infl."""
+    k (couple bas/haut) ou None (écarté), z_infl.
+
+    ``cote`` (l'assise saisie en COTE, 03/12/2026) : chaque colonne porte alors ``terrain`` (la cote de son terrain) et
+    ``D`` (sa profondeur d'assise) ; les colonnes sont CALÉES sur leur cote — le terrain le plus haut en tête, les autres
+    descendus d'autant —, l'axe se lit en COTES, l'assise est UN trait, à sa cote, et la nappe (une profondeur sous chaque
+    terrain) se repère sur chaque colonne."""
     n = max(len(cols), 1)
-    Hmax = max([sum(x["h"] for x in c["couches"]) for c in cols] + [D + 1.0])
+    cale = cote is not None
+    haut = max((c["terrain"] for c in cols), default=0.0) if cale else 0.0
+    dec = [(haut - c["terrain"]) if cale else 0.0 for c in cols]          # ce dont chaque colonne descend sous la plus haute
+    z_ass = (haut - cote) if cale else D
+    Hmax = max([d + sum(x["h"] for x in c["couches"]) for c, d in zip(cols, dec)] + [z_ass + 1.0])
     LW, HW = 700.0, 660.0
     y0, hh = 70.0, 500.0
     Y = lambda z: y0 + z / Hmax * hh  # noqa: E731
@@ -570,21 +584,30 @@ def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float]) -> 
     lc = min(140.0, ecart * 0.62)
     Ms = [x["M"] for c in cols for x in c["couches"] if x.get("M")]
     lo, hi = (min(Ms), max(Ms)) if Ms else (1.0, 100.0)
-    out = [_txt(LW / 2, 26, "Les sondages de la fondation · même échelle des profondeurs", 13.5, gras=True)]
-    for v in [v for v in graduations(0.0, Hmax, 8) if v <= Hmax + 1e-9]:
-        out.append(_ligne(58, Y(v), LW - 14, Y(v), GRILLE, 1) + _txt(52, Y(v) + 4, nombre(v, 1), 11, "end", DOUX))
-    out.append(_txt(18, y0 + hh / 2, "Profondeur sous le TN [m]", 12, extra=f' transform="rotate(-90 18 {_f(y0 + hh / 2)})"'))
+    out = [_txt(LW / 2, 26, "Les sondages de la fondation · " + ("calés sur leur cote" if cale else "même échelle des profondeurs"), 13.5, gras=True)]
+    if cale:
+        # l'axe se lit en COTES : des niveaux ronds, du terrain le plus haut (en tête) vers le bas
+        for v in [v for v in graduations(haut - Hmax, haut, 8) if haut - Hmax - 1e-9 <= v <= haut + 1e-9]:
+            out.append(_ligne(58, Y(haut - v), LW - 14, Y(haut - v), GRILLE, 1)
+                       + _txt(52, Y(haut - v) + 4, nombre(v, 1).replace("-", "−"), 11, "end", DOUX))
+    else:
+        for v in [v for v in graduations(0.0, Hmax, 8) if v <= Hmax + 1e-9]:
+            out.append(_ligne(58, Y(v), LW - 14, Y(v), GRILLE, 1) + _txt(52, Y(v) + 4, nombre(v, 1), 11, "end", DOUX))
+    out.append(_txt(18, y0 + hh / 2, "Cote [m]" if cale else "Profondeur sous le TN [m]", 12,
+                    extra=f' transform="rotate(-90 18 {_f(y0 + hh / 2)})"'))
     # les repères dans la marge de droite : l'assise au-dessus de son trait ; la nappe au-dessus du sien, ou dessous quand
     # les deux traits sont trop proches pour deux étiquettes
-    proches = nappe is not None and abs(Y(nappe) - Y(D)) < 18
-    y_ass = Y(D) + 15 if proches and nappe <= D else Y(D) - 6
-    out.append(_ligne(58, Y(D), LW - 14, Y(D), "#111", 1.8, "10 4") + _txt(LW - 16, y_ass, f"assise D = {nombre(D, 2)} m", 11.5, "end", gras=True))
-    if nappe is not None and nappe <= Hmax:
+    proches = nappe is not None and not cale and abs(Y(nappe) - Y(D)) < 18
+    y_ass = Y(z_ass) + 15 if proches and nappe <= D else Y(z_ass) - 6
+    out.append(_ligne(58, Y(z_ass), LW - 14, Y(z_ass), "#111", 1.8, "10 4")
+               + _txt(LW - 16, y_ass, f"assise à la cote {_cote(cote)}" if cale else f"assise D = {nombre(D, 2)} m", 11.5, "end", gras=True))
+    if nappe is not None and nappe <= Hmax and not cale:
         out.append(_ligne(58, Y(nappe), LW - 14, Y(nappe), BLEU, 1.4, "7 4") + _nappe(LW - 66, Y(nappe)))
     for i, c in enumerate(cols):
         xm = 66 + ecart * (i + .5)
         x0 = xm - lc / 2
-        cum = 0.0
+        cum = dec[i]
+        D_i = c.get("D", D) if cale else D
         for x in c["couches"]:
             if x["h"] <= 0:
                 continue
@@ -600,19 +623,25 @@ def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float]) -> 
                            + _txt(xm, (Y(z0) + Y(z1)) / 2 + 11, f"M = {module(M)} MPa" if M else "M manquant", 10.5,
                                   couleur=encre if M else AMBRE))
         out.append(_txt(xm, y0 - 12, escape(_coupe_nom(c["nom"], 18)), 12.5, gras=True))
+        if cale:
+            # la cote du terrain de ce sondage, sur son trait de surface ; sa nappe, à sa profondeur sous CE terrain
+            out.append(_txt(x0 + lc + 4, Y(dec[i]) + 4, _cote(c["terrain"]), 10.5, "start", DOUX))
+            if nappe is not None and dec[i] + nappe <= Hmax:
+                out.append(_ligne(x0 - 7, Y(dec[i] + nappe), x0 + lc + 7, Y(dec[i] + nappe), BLEU, 1.4, "7 4"))
         if c.get("k"):
             kb, kh = c["k"]
             kt = f"{nombre(kb, 2)}" + (f" à {nombre(kh, 2)}" if abs(kh - kb) > 1e-9 else "")
             out.append(_txt(xm, y0 + hh + 24, f"k = {kt}", 12.5, gras=True, couleur=VIOLET) + _txt(xm, y0 + hh + 40, "MN/m³ (centre)", 11, couleur=DOUX))
             if c.get("z_infl"):
-                yi = Y(D + c["z_infl"])
+                yi = Y(dec[i] + D_i + c["z_infl"])
                 if yi <= y0 + hh:
                     out.append(_ligne(x0 - 8, yi, x0 + lc + 8, yi, VERT, 1.8, "6 4"))
         else:
             out.append(_txt(xm, y0 + hh + 24, "écarté : aucun M", 12, couleur=AMBRE, gras=True))
         # l'assise et la nappe repérées sur le bord de la colonne
-        out.append(_ligne(x0 - 7, Y(D), x0, Y(D), "#111", 2.2) + _ligne(x0 + lc, Y(D), x0 + lc + 7, Y(D), "#111", 2.2))
-    out.append(_txt(LW / 2, HW - 12, "tirets verts : profondeur d'influence sous l'assise (centre, borne basse des modules)", 11, couleur=DOUX))
+        out.append(_ligne(x0 - 7, Y(dec[i] + D_i), x0, Y(dec[i] + D_i), "#111", 2.2) + _ligne(x0 + lc, Y(dec[i] + D_i), x0 + lc + 7, Y(dec[i] + D_i), "#111", 2.2))
+    pied = "tirets verts : profondeur d'influence sous l'assise (centre, borne basse des modules)"
+    out.append(_txt(LW / 2, HW - 12, pied + (" · tirets bleus : la nappe, sous chaque terrain" if cale and nappe is not None else ""), 11, couleur=DOUX))
     return _svg(ident, LW, HW, "".join(out), "Sondages côte à côte")
 
 

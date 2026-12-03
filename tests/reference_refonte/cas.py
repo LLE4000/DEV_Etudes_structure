@@ -487,6 +487,19 @@ cas("sol", "essai à frottement, tourbe : la couche organique ouverte et son ges
     {"sans_message": True})
 cas("sol", "… le geste fait : M = 0,5 à 0,7 × qc (PARCOURS)", LIM,
     _S_TOURBE + [mod("ouverte", "0/2"), mod("sondages/0/couches/2/organique", 1)], {"sans_message": True})
+# 03/12/2026 · l'assise saisie en COTE (docs/sol/RIGIDITE_SOL_MOTEUR.md § 11) : le tableau du laboratoire donne la cote du
+# terrain (52,40) ; en cote, chaque sondage est calculé à sa profondeur (terrain − assise).
+_S_COTE = [neuf(), mod("D", "2"), mod("sondages/0/colle", SOL._essai_qc_demo(laboratoire=True)), mod("sondages/0/import/valider", 1),
+           mod("cotes/mode", "cote")]
+cas("sol", "assise en cote sur la note neuve : la même fondation, dite en cote (PARCOURS)", REF, [neuf(), mod("cotes/mode", "cote")],
+    {"sans_message": True})
+cas("sol", "tableau du laboratoire versé, puis l'assise en cote : elle part de 50,40", REF, _S_COTE, {"sans_message": True})
+cas("sol", "… la cote de l'assise descend à 50,00 : la profondeur suit (PARCOURS)", REF, _S_COTE + [mod("cotes/assise", "50")],
+    {"sans_message": True})
+cas("sol", "deux sondages à des cotes différentes : chacun à sa profondeur, la vue calée sur les cotes", REF,
+    _S_COTE + [mod("sondages/0/copie", 1), mod("cotes/terrains/2", "53")], {"sans_message": True})
+cas("sol", "un terrain sous l'assise : à compléter (PARCOURS)", LIM, _S_COTE + [mod("cotes/terrains/1", "49")], {"avis": "SOUS l'assise"})
+cas("sol", "cote hors domaine refusée (PARCOURS)", LIM, _S_COTE + [mod("cotes/assise", "20000")], {"message": True})
 
 # ====================================================================== taux d'armature
 # refait le 10/11/2026 (Lot Q, docs/site/LOT_Q_QUATRE_MODULES.md § 3) : un QUANTITATIF, sans taux d'utilisation — pas de

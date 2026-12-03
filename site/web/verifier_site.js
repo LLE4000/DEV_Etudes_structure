@@ -6280,7 +6280,8 @@ const principal = async () => {
   // aucune valeur coupée, les gestes à 44 px au doigt. Aux trois formats, une capture de l'aperçu et des couches.
   // Puis l'essai À FROTTEMENT (§ 10) : collé, son aperçu range les couches sous le nom de leur sol (la classe de
   // Robertson), signale la tourbe, marque l'assise ; versé, chaque ligne porte ce nom ; la couche de tourbe dépliée
-  // offre le geste des sols organiques.
+  // offre le geste des sols organiques. Enfin l'assise EN COTE (§ 11) : le tableau du laboratoire a donné la cote du
+  // terrain ; « en cote », l'assise part de la cote qui garde la profondeur, et la profondeur suit quand la cote change.
   //   filtre « sol » ; « module:sol » le rejoue après le contrôle commun.
   if (!FILTRE || FILTRE === 'sol' || FILTRE === 'module:sol') {
     const cpO = require('child_process');
@@ -6308,6 +6309,7 @@ const principal = async () => {
       '    return {"resultat": nu(r["resultat"]), "message": r.get("message") or "", "couches": len(s["couches"]), "attente": s["import"] is not None,',
       '            "lignes": len(re.findall(r"<tr class=.sol-dq( sans)?.>", r["donnees"])), "avis": "ne résument plus" in r["donnees"],',
       '            "classes": len(re.findall(r"<tr class=.sol-dq-nat", r["donnees"])), "organique": "sol-organique" in r["donnees"],',
+      '            "cotes": r["etat"]["fondations"][0].get("cotes"),',
       '            "brute": "sol-brute" in r["donnees"], "niveau": r["resume"].get("niveau")}',
       'essais = {"@essai": M._essai_qc_demo(laboratoire=True), "@tourbe": M._essai_fs_demo("tourbe")}',
       'r = req(action="nouveau")',
@@ -6334,7 +6336,17 @@ const principal = async () => {
       !!TF && TF.pas.length === PAS_F.length + 1 && TF.pas[1].attente && TF.pas[1].lignes >= 4 && TF.pas[1].classes === 3 && !TF.pas[2].attente && TF.pas[2].couches === TF.pas[1].lignes
       && /Moduletirédeqcetfs\(Robertson\)/.test(TF.pas[2].resultat) && TF.pas[3].organique && !TF.pas[4].organique && TF.pas[4].resultat !== TF.pas[3].resultat,
       TF ? JSON.stringify(TF.pas.map((x) => [x.couches, x.attente, x.lignes, x.classes, x.organique])) : String(fF.stderr || '').slice(-300));
-    for (const [fmt, w, h, tel] of (TO && TF ? [['pc', 1440, 900, false], ['tab1024', 1024, 768, false], ['iphone13', 390, 844, true]] : [])) {
+    // … et l'assise EN COTE : le tableau du laboratoire versé sous une fondation assise à 2 m, puis « en cote », puis la cote à 50
+    const PAS_C = [['D', '2'], ['sondages/0/colle', '@essai'], ['sondages/0/import/valider', '1'], ['cotes/mode', 'cote'], ['cotes/assise', '50']];
+    const fC = cpO.spawnSync(PYO, ['-c', TEMOIN_O, racineO, JSON.stringify(PAS_C)], { encoding: 'utf8', cwd: racineO, maxBuffer: 1 << 26 });
+    let TC = null;
+    try { TC = JSON.parse(fC.stdout.trim().split('\n').pop()); } catch (e) { TC = null; }
+    verif('sol : le témoin de l\'assise EN COTE — le tableau du laboratoire versé garde la cote de son terrain (52,40) ; « en cote », l\'assise part de 50,40 et le résultat ne change que de mots (la ligne du sondage dit sa profondeur : 2,00 m) ; à 50,00, il change (2,40 m)',
+      !!TC && TC.pas.length === PAS_C.length + 1 && TC.pas[3].cotes && TC.pas[3].cotes.terrains['1'] === 52.4 && !TC.pas[3].cotes.actif && TC.pas[4].cotes.actif && TC.pas[4].cotes.assise === 50.4
+      && TC.pas[4].resultat.includes('·assiseà2,00m') && TC.pas[4].resultat.replace('·assiseà2,00m', '') === TC.pas[3].resultat.replace('àD=2m', 'assiseàlacote50,40')
+      && TC.pas[5].cotes.assise === 50 && TC.pas[5].resultat !== TC.pas[4].resultat && TC.pas[5].resultat.includes('·assiseà2,40m'),
+      TC ? JSON.stringify(TC.pas.map((x) => x.cotes)) : String(fC.stderr || '').slice(-300));
+    for (const [fmt, w, h, tel] of (TO && TF && TC ? [['pc', 1440, 900, false], ['tab1024', 1024, 768, false], ['iphone13', 390, 844, true]] : [])) {
       const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: tel || fmt === 'tab1024' });
       const pg = await cx.newPage();
       pg.erreurs = [];
@@ -6524,6 +6536,55 @@ const principal = async () => {
         const g4 = await voirF();
         verif(`sol · ${fmt} : … ce geste fait, le bouton s'efface et le cadre Résultat dit ce que dit le témoin (k a baissé)`,
           !g4.geste.length && !(await pareilO(4, TF)) && TF.pas[4].resultat !== TF.pas[3].resultat, JSON.stringify(g4.geste) + (await pareilO(4, TF)));
+        // ---- 8. l'assise EN COTE, dans une note neuve : le tableau du laboratoire (terrain à la cote 52,40) versé sous une
+        //         fondation assise à 2 m ; ce que l'œil voit de la rubrique « Fondation » : le choix, les cotes, où l'assise tombe
+        const voirC = () => pg.evaluate((VIS) => {
+          const vis = (e) => !!e && e.checkVisibility(VIS);
+          const bo = (e) => { const r = e.getBoundingClientRect(); return { g: r.left, d: r.right, t: r.height }; };
+          const panneau = document.querySelector('#donnees').getBoundingClientRect();
+          const dedans = (e) => bo(e).g >= panneau.left - 1 && bo(e).d <= panneau.right + 1;
+          const champ = (c) => { const x = document.querySelector(`#donnees input[data-chemin="${c}"]`); return vis(x) ? x : null; };
+          const seg = [...document.querySelectorAll('#donnees button[data-chemin="cotes/mode"]')].filter(vis);
+          const terrains = [...document.querySelectorAll('#donnees input[data-chemin^="cotes/terrains/"]')].filter(vis);
+          const cotes = [champ('cotes/assise'), ...terrains].filter(Boolean);
+          return { D: champ('D') ? champ('D').value : null, assise: champ('cotes/assise') ? champ('cotes/assise').value : null, terrains: terrains.map((x) => x.value),
+            coupes: cotes.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.dataset.chemin} « ${x.value} »`), champsDedans: cotes.every(dedans),
+            seg: seg.map((x) => ({ t: x.textContent.trim(), on: x.classList.contains('on'), h: Math.round(bo(x).t), dedans: dedans(x) })),
+            dits: [...document.querySelectorAll('#donnees .sol-cote')].filter(vis).map((x) => ({ t: x.textContent.replace(/\s+/g, ' ').trim(), dedans: dedans(x) })),
+            marques: [...document.querySelectorAll('#donnees .sol-couches .sol-assise')].filter(vis).map((m) => m.textContent.trim()),
+            deborde: document.documentElement.scrollWidth > innerWidth };
+        }, VISO);
+        await pretEcran(pg, { apres: await ouvrir(pg, `${BASE}/${PAGE_O}?${new URLSearchParams({ nom: 'Dalle à la cote', chantier: 'Contrôle sol' })}`) });
+        await calmeO();
+        await rubO('fo');          // (la note neuve s'ouvre sur la rubrique laissée ouverte dans la précédente : le sondage)
+        await champO('D', '2');
+        await rubO('s1');
+        await pg.evaluate((txt) => { const z = document.querySelector('#donnees textarea[data-chemin="sondages/0/colle"]'); z.focus(); z.value = txt; const dt = new DataTransfer();
+          dt.setData('text/plain', txt); z.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }, TC.essai);
+        await pg.waitForSelector('#donnees .sol-attente', { timeout: 30000 });
+        await calmeO();
+        await cliquerO('#donnees .sol-attente button[data-chemin="sondages/0/import/valider"]');
+        await rubO('fo');
+        const c0 = await voirC();
+        verif(`sol · ${fmt} : la rubrique « Fondation » offre l'assise « sous le terrain » (retenu) ou « en cote », deux segments dans la colonne${tel ? ' (44 px)' : ''} ; le champ D y est, pas de cote`,
+          c0.seg.length === 2 && /sous le terrain/.test(c0.seg[0].t) && c0.seg[0].on && /en cote/.test(c0.seg[1].t) && !c0.seg[1].on && c0.seg.every((x) => x.dedans && (!tel || x.h >= 44))
+          && c0.D === '2' && c0.assise === null && !c0.terrains.length && !c0.deborde && !(await pareilO(3, TC)), JSON.stringify(c0) + (await pareilO(3, TC)));
+        await cliquerO('#donnees button[data-chemin="cotes/mode"][data-valeur="cote"]');
+        const c1 = await voirC();
+        verif(`sol · ${fmt} : « en cote » — la cote de l'assise part de 50,4 (le terrain du laboratoire, 52,4, moins les 2 m saisis) : les deux se lisent en entier, dans la colonne ; sous le terrain, « assise à 2,00 m sous ce terrain » ; le champ D a laissé la place ; le cadre Résultat dit ce que dit le témoin (le même k, « assise à la cote 50,40 »)`,
+          c1.seg[1].on && !c1.seg[0].on && c1.D === null && c1.assise === '50,4' && c1.terrains.length === 1 && c1.terrains[0] === '52,4' && !c1.coupes.length && c1.champsDedans
+          && c1.dits.length === 1 && /^assise à 2,00 m sous ce terrain$/.test(c1.dits[0].t) && c1.dits[0].dedans && !c1.deborde && !(await pareilO(4, TC)), JSON.stringify(c1) + (await pareilO(4, TC)));
+        await champO('cotes/assise', '50');
+        const c2 = await voirC();
+        verif(`sol · ${fmt} : la cote de l'assise passe à 50 — « assise à 2,40 m sous ce terrain », et le cadre Résultat dit ce que dit le témoin (k a changé)`,
+          c2.assise === '50' && c2.dits.length === 1 && /^assise à 2,40 m sous ce terrain$/.test(c2.dits[0].t) && !c2.deborde && !(await pareilO(5, TC)), JSON.stringify(c2) + (await pareilO(5, TC)));
+        await pg.$eval('#donnees .sec[data-sec="fo"]', (x) => x.scrollIntoView({ block: 'start' }));
+        await pg.waitForTimeout(200);
+        await pg.screenshot({ path: path.join(OUT, `site_sol_cote_${fmt}.png`) });
+        await rubO('s1');
+        const c3 = await voirC();
+        verif(`sol · ${fmt} : … dans la rubrique du sondage, l'assise est marquée à SA profondeur (2,40 m)`,
+          c3.marques.length === 1 && /2,40 m/i.test(c3.marques[0]), JSON.stringify(c3.marques));
       } catch (e) { verif(`sol · ${fmt} : le parcours va au bout`, false, String(e.message).split('\n')[0]); }
       verif(`sol · ${fmt} : aucune erreur JavaScript`, !pg.erreurs.length, pg.erreurs.join(' | ').slice(0, 300));
       await cx.close();

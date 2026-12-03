@@ -39,16 +39,18 @@ forme dans `api_web/sol.py` (clé `sol`, établi `rigidite-sol`).
 | `sol/rigidite.py` | ce que l'ÉCRAN fait de ces briques : fondation, sondages, couches, préremplissage par type, import d'un essai (aperçu, découpage, « Remplir le tableau »), k encadré et zoné, enveloppe, profil trop court, données des graphiques, modes 3 à 6, relecture du fichier « Enregistrer », bornes des champs |
 | `sol/qc_seul.py` | ce que le SITE ajoute pour un essai sans frottement (§ 9) : le tableau du laboratoire collé tel quel, les couches sur qc seul (naturelles, coupées à l'assise, affinées pour la fondation), M = a · qc, l'écart d'un tableau avec le calcul mesure par mesure. N'est PAS une copie de l'écran |
 | `sol/frottement.py` | ce que le SITE ajoute pour un essai À frottement (§ 10) : les couches de l'écran (Robertson) coupées à l'assise et affinées pour la fondation, aux deux bornes du module ; la profondeur sans mesure ; les lignes du tableau ; l'écart avec le calcul mesure par mesure. N'est PAS une copie de l'écran |
+| `sol/cotes.py` | ce que le SITE ajoute pour l'assise saisie en COTE (§ 11) : la profondeur d'assise de chaque sondage (terrain − assise), et le résultat de la fondation, chaque sondage calculé à la sienne. N'est PAS une copie de l'écran |
 | `api_web/sol.py` | le module du site : état de la note (plusieurs fondations), cadre Données, résultat, fenêtres de calcul, vues |
 | `api_web/dessin_sol.py` | les graphiques et coupes en SVG (axes, graduations, légendes ; coupes à l'échelle) |
 | `site/web/css/modules/sol.css` | la feuille propre au module (k en grand, plages de k, cartes de couches, import, tableaux) |
 | `tests/test_sol_moteur.py` | la PARITÉ avec l'écran Streamlit (faux `st`, faux pandas, faux matplotlib), à la main, mutations, pureté |
-| `tests/test_api_web_sol.py` | ce que le site affiche = ce que le moteur calcule ; saisies, refus, effets de bord, import, échappement, SVG ; § 11 : l'essai sans frottement, le découpage vérifié, le tri de l'écran ; § 12 : l'essai à frottement |
+| `tests/test_api_web_sol.py` | ce que le site affiche = ce que le moteur calcule ; saisies, refus, effets de bord, import, échappement, SVG ; § 11 : l'essai sans frottement, le découpage vérifié, le tri de l'écran ; § 12 : l'essai à frottement ; § 13 : l'assise en cote |
 | `tests/test_sol_qc_seul.py` | `sol/qc_seul.py` : l'ancien résultat (l'écran, inchangé) et le nouveau, la fidélité de k mesurée par le moteur, mutations, pureté |
 | `tests/test_sol_frottement.py` | `sol/frottement.py` : de même — l'écart de l'écran mesuré sur cinq essais de synthèse, la copie nommée de sa passe 1, la coupe, l'affinage, le préforage, la couche sans module, mutations, pureté |
-| `site/web/verifier_site.js`, filtre « sol » | le parcours dans le navigateur aux trois formats : l'essai collé, l'aperçu, les couches, « Redécouper », la pression brute, puis l'essai à frottement (les noms de sol, la tourbe et son geste) — la page contre le témoin à chaque pas |
+| `tests/test_sol_cotes.py` | `sol/cotes.py` : à profondeurs égales, le résultat du moteur clé pour clé (seize fondations, chaque branche de l'assemblage) ; à profondeurs différentes, chaque sondage à la sienne ; mutations du source, pureté |
+| `site/web/verifier_site.js`, filtre « sol » | le parcours dans le navigateur aux trois formats : l'essai collé, l'aperçu, les couches, « Redécouper », la pression brute, puis l'essai à frottement (les noms de sol, la tourbe et son geste), puis l'assise en cote — la page contre le témoin à chaque pas |
 | `tests/test_audit_saf_sol.py` | l'audit du 28/11/2026 (§ 8) : les constats corrigés, l'ancien et le nouveau résultat de chacun |
-| `tests/reference_refonte/sol.json` | la photo gelée du module (`tests/test_reference_refonte.py sol`, 28 cas) : regelée deux fois le 03/12/2026, chaque raison écrite dans la photo (§ 9.3, § 10.4) |
+| `tests/reference_refonte/sol.json` | la photo gelée du module (`tests/test_reference_refonte.py sol`, 34 cas) : regelée trois fois le 03/12/2026, chaque raison écrite dans la photo (§ 9.3, § 10.4, § 11.4) |
 
 ## 2 · La méthode (celle de l'écran, inchangée)
 
@@ -407,12 +409,10 @@ Ce que la suite complète de fin de lot a fait SUIVRE, et ce qu'elle a TROUVÉ :
 ### 9.4 · Ce qui reste ouvert
 
 - **Le rechargement** après terrassement (§ 9.1) : un facteur à faire confirmer par le géotechnicien du projet.
-- **Les cotes** : chaque sondage a sa propre cote de surface (lue dans le tableau du laboratoire, dite dans l'aperçu,
-  pas gardée) ; l'assise et la nappe se saisissent encore en profondeurs, communes à tous les sondages. Sur le cas réel,
-  les quatre surfaces s'étagent sur 38 cm : la même profondeur d'assise y tombe jusqu'à 38 cm plus haut ou plus bas
-  selon le sondage, et k s'en écarte jusqu'à 7 % (1,06 pour 1,14 MN/m³ sur un sondage). Aujourd'hui : décaler à la main
-  les profondeurs du sondage, ou une fondation par sondage. *Proposé* : saisir l'assise en COTE, chaque sondage gardant
-  la sienne — un choix de modèle, à valider par le bureau.
+- **Les cotes** : chaque sondage a sa propre cote de surface ; l'assise se saisissait en profondeur, commune à tous les
+  sondages. Sur le cas réel, les quatre surfaces s'étagent sur 38 cm : la même profondeur d'assise y tombe jusqu'à 38 cm
+  plus haut ou plus bas selon le sondage, et k s'en écarte jusqu'à 7 % (1,06 pour 1,14 MN/m³ sur un sondage). *Fait le
+  03/12/2026, sur l'accord du propriétaire* : l'assise se saisit aussi en COTE — § 11. La nappe reste une profondeur.
 - **Le classeur .xls du laboratoire** ne se lit pas (binaire) : on colle ses colonnes.
 - **L'annexe D.4 de l'EN 1997-2** : à lire dans le texte officiel avant d'en faire des valeurs proposées.
 - **Un essai À frottement** gardait le découpage de l'écran : mesuré puis vérifié le même jour — § 10.
@@ -527,4 +527,82 @@ Trois règles de plus :
 - **Un trou dans les mesures** au milieu d'un essai : la mesure qui le suit tient toute sa hauteur (la convention de
   l'écran). Rien ne le signale.
 - **Le type de la base** d'une couche née d'un essai reste à choisir (§ 10.3).
+
+## 11 · L'assise saisie en COTE (03/12/2026)
+
+L'écran calcule tous les sondages d'une fondation à la MÊME profondeur d'assise D, comptée sous le terrain naturel de
+chacun. Sur un terrain qui n'est pas plan, une même profondeur ne tombe pas à la même cote — et une dalle, elle, est à
+UNE cote (§ 9.4). Le site garde la profondeur (le défaut, celui de l'écran) et offre l'assise EN COTE : chaque sondage
+garde alors la cote de son terrain, et sa profondeur d'assise en découle, D = terrain − assise. Le moteur de l'écran ne
+change pas ; ce que le site ajoute est dans `sol/cotes.py` (bibliothèque standard seule) et dans `api_web/sol.py`.
+
+### 11.1 · Le calcul (`sol/cotes.py`)
+
+- `profondeur(terrain, assise)` : terrain − assise, au millimètre ; rien si l'assise est AU-DESSUS du terrain.
+- `resultats(f, assises)` : ce que rend `rigidite.resultats_profil`, chaque sondage à SA profondeur. Le calcul d'un
+  sondage est celui du moteur (un passage de `resultats_profil` par sondage, seul) ; l'ASSEMBLAGE de l'ensemble —
+  sondages écartés ou incalculables, lignes SCIA, enveloppe, profils trop courts, zonage — est refait : une COPIE NOMMÉE
+  de la fin de `resultats_profil`, que `tests/test_sol_cotes.py` lie à l'original. À profondeurs égales, le dictionnaire
+  est le même clé pour clé, sur seize fondations qui couvrent chaque branche (écarté, incalculable, profil épuisé,
+  plafond 6·B, enveloppe unique, en fourchette, partielle, absente, aucun résultat). Le site passe TOUJOURS par lui :
+  en profondeur, avec la même profondeur pour tous.
+- Le conseil des profils trop courts (« descendre à D + 2,5·B sous le terrain ») prend l'assise la plus profonde des
+  sondages concernés.
+
+### 11.2 · La note et l'écran
+
+La fondation du site gagne `cotes` (`api_web/sol.PROPRES`) : `actif`, `assise` (la cote de l'assise), `terrains` (la cote
+du terrain de chaque sondage, par son identifiant) et `attente` (celle d'un essai collé qui attend d'être versé). Une
+note d'avant se relit en profondeur.
+
+- **La rubrique « Fondation »** : « Assise : sous le terrain | en cote ». En cote, le champ D laisse la place à la cote de
+  l'assise, puis, pour chaque sondage, à la cote de son terrain et à ce qui en découle (« assise à 2,05 m sous ce
+  terrain »).
+- **Le passage en cote ne change rien d'abord** : l'assise est posée à la cote qui GARDE la profondeur saisie sous le
+  premier sondage dont le terrain est connu (sinon : terrain 0,00, assise −D) ; un sondage sans terrain reçoit celui du
+  premier. Revenir « sous le terrain » rend la profondeur saisie ; les cotes sont gardées.
+- **La cote du terrain vient du tableau du laboratoire** quand il la porte (§ 9.1, défaut 18 : profondeur + cote =
+  constante) : gardée en attente avec l'essai collé, elle devient celle du sondage quand il est versé — même en
+  profondeur, où elle ne sert pas encore. L'aperçu d'un essai en attente est coupé à SA profondeur ; les couches déjà au
+  tableau restent calculées avec leur terrain.
+- **Chaque sondage à sa profondeur, partout** : la coupe et l'affinage de son essai (§ 9.2, § 10.2), l'avis « ne résument
+  plus l'essai », la marque de l'assise dans sa liste de couches, sa fenêtre de calcul, la coupe et la diffusion
+  dessinées, k(B).
+- **La vue « Sondages » cale les colonnes sur leur cote** : le terrain le plus haut en tête, les autres descendus
+  d'autant ; l'axe s'y lit en COTES (des niveaux ronds) ; l'assise y est UN trait, à sa cote ; la nappe (une profondeur
+  sous chaque terrain) se repère sur chaque colonne. En profondeur, le dessin d'avant, à l'octet.
+- **Un terrain SOUS l'assise** est accepté à la saisie (on tape les cotes l'une après l'autre), mais la note passe « à
+  compléter » : la rubrique le dit sur la ligne du sondage, le résultat en tête ; ce sondage est calculé comme une
+  fondation posée en surface.
+- **Le résultat et ce que reprend le Générateur SAF** disent « assise à la cote 78,50 » au lieu de « à D = », et chaque
+  ligne « À encoder dans SCIA » porte la profondeur d'assise de SON sondage (« w = … mm · assise à 2,05 m ») : elle
+  change de l'un à l'autre, et son k avec elle. Les deux textes sortent de la même fonction (`_detail_w`).
+
+### 11.3 · Mesuré
+
+`tests/test_api_web_sol.py` § 13 — un MÊME sol en cote (1 MPa au-dessus de 79,00, puis 1,5 MPa de plus par mètre) sous
+quatre terrains à 80,72 / 80,55 / 80,90 / 80,52, une dalle de 6,3 × 17,5 m :
+
+| | assise | k bas des quatre sondages | étalement |
+|---|---|---|---|
+| en profondeur (2,22 m sous chaque terrain) | à 78,50 / 78,33 / 78,68 / 78,30 selon le sondage | 1,27 à 1,50 MN/m³ | 18 % |
+| en cote (78,50) | 2,22 / 2,05 / 2,40 / 2,02 m | 1,38 à 1,40 MN/m³ | 1 % |
+
+Et `tests/test_sol_cotes.py` § 4, sur 60 cm de limon mou au-dessus d'un sable : k d'un sondage change de −17 à +17 %.
+
+### 11.4 · Ce que les suites ont fait SUIVRE
+
+- *suit* — `tests/test_api_web_saf.py`, mutation « la page reprise du sol qui ne dit plus les k de son écran » : son
+  texte visait, mot pour mot, la ligne de `page_resultats` qui écrit le détail d'un sondage ; elle passe par `_detail_w`,
+  et la mutation ne trouvait plus son texte (« texte absent »). Elle vise la nouvelle ligne ; rejouée seule, elle fait
+  rougir un contrôle. *Leçon* : avant de réécrire une ligne, chercher dans `tests/` les mutations qui la citent.
+- *suit* — la photo gelée : la note de chaque cas gagne la clé `cotes`, et le cadre Données le choix « cotes/mode ».
+  Vérifié avant le regel : dans les 28 cas existants, ces deux ajouts mis à part, RIEN ne change — aucun k, aucun
+  résultat, aucune vue. Six cas s'ajoutent. Regel accepté avec sa raison, écrite dans la photo.
+
+### 11.5 · Ce qui reste ouvert
+
+- **La nappe** reste une PROFONDEUR, commune, comptée sous le terrain de chaque sondage. En cote, une nappe horizontale
+  serait elle aussi à une cote : à faire si le bureau le demande (elle ne joue que sur σ'v0 — la profondeur d'influence).
+- **Un terrain sous l'assise** est calculé avec D = 0 et signalé ; l'écarter du résultat serait plus net.
 
