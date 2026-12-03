@@ -10,8 +10,11 @@ NOTATIONS = ("Notations : EN 1993-1-8 Tab. 3.3 (e1, p1, e2, p2) ; g : jeu ; e1,b
              "files voisines de l'âme ; tp, bp, hp : plats ; F : effort d'une semelle (traction +) ; Mw, Mg : moments de "
              "l'âme et du groupe ; e : axe du joint → centre du groupe.")
 
+# (les titres des formules portent la NATURE d'une vérification qui n'est pas l'Eurocode seul — « [COMP] », « [INT] » :
+# la légende les explique sur la page qui les imprime)
 LEGENDE_REFERENCES = ("Références : EC3 = EN 1993-1-8 sauf indication (§, Tab.) ; EC3-1-1 = EN 1993-1-1 ; P398 = SCI P398 "
-                      "(joints de continuité, §4) ; MSB P5 ; « usage du bureau » : règle de la note du bureau, côté sûr.")
+                      "(joints de continuité, §4) ; MSB P5 ; « usage du bureau » : règle de la note du bureau, côté sûr ; "
+                      "[COMP] : modèle d'un guide ; [INT] : interprétation.")
 
 
 def ref_courte(ref):
@@ -32,7 +35,7 @@ TITRES_ALERTES = {
     "gamma": "Coefficient partiel nul ou négatif",
     "cat_cl": "Catégorie B ou C : boulons 8.8 ou 10.9 requis (§3.4.1)",
     "glisse": "Boulons non précontraints : le joint peut glisser (avis)",
-    "res_min": "Joint sous 25 % de la résistance de la poutre (avis)",
+    "res_min": "Joint sous le quart de la résistance de la poutre (avis)",
 }
 
 

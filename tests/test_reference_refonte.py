@@ -19,8 +19,8 @@ les écarts s'écrivent alors dans la photo elle-même (clé « regels »), où 
 
 Par module : au moins trois cas de RÉFÉRENCE (la note neuve, un exemple publié ou réaliste, un cas chargé près de
 100 %) et au moins trois cas LIMITES (valeur minimale ou nulle admise, valeur hors domaine refusée avec son message,
-élément ajouté ou supprimé, géométrie non conforme, champ vide « à compléter », note abîmée…). Assemblages : ses sept
-configurations et les deux modes du pied de poteau. Chaque cas peut déclarer ce qu'il ATTEND (un message, une erreur,
+élément ajouté ou supprimé, géométrie non conforme, champ vide « à compléter », note abîmée…). Assemblages : ses huit
+configurations (le joint par éclisses compris) et les deux modes du pied de poteau. Chaque cas peut déclarer ce qu'il ATTEND (un message, une erreur,
 un taux dans une bande, un niveau, un nombre d'éléments) : c'est contrôlé au gel comme à la comparaison, pour qu'un cas
 qui ne montre plus ce qu'il annonce ne passe pas en silence.
 

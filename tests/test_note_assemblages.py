@@ -5,14 +5,17 @@ vérifiée en Python ordinaire. Chaque contrôle rougit si l'on retire ce qu'il 
   1. La RÉUNION des PDF (pdf_reunion) : les pages recopiées telles quelles — texte (pdftotext) et rendu (pymupdf, au
      pixel près) de chaque note seule = ceux de ses pages dans le document réuni ; signets, titre, auteur ; même
      entrée → mêmes octets ; une référence dans une chaîne n'est pas renumérotée ; un PDF illisible est refusé.
-  2. Les SEPT configurations (et le pied de poteau dans ses deux modes), deux états au moins chacune, dont un non
-     conforme : la note se fait par le routeur (« telecharger », « note_pdf ») ; ses pages sont celles du générateur
-     validé seul (texte identique) ; ses CHIFFRES CLÉS sont ceux de l'écran du site (taux de tête, verdict, taux de
-     chaque pièce, efforts, profilés, boulons ; le récapitulatif : le taux de la tête et l'état).
+  2. Les HUIT configurations (les sept du catalogue, le pied de poteau dans ses deux modes, et le joint par éclisses
+     que seul le site propose), deux états au moins chacune, dont un non conforme : la note se fait par le routeur
+     (« telecharger », « note_pdf ») ; ses pages sont celles du générateur validé seul (texte identique) ; ses
+     CHIFFRES CLÉS sont ceux de l'écran du site (taux de tête, verdict, taux de chaque pièce, efforts, profilés,
+     boulons ; le récapitulatif : le taux de la tête et l'état). Le joint par éclisses porte ses efforts dans un
+     TABLEAU de combinaisons : chaque ligne de la note (N, V, M, taux) est lue à sa position et comparée à l'écran.
   3. La géométrie qui gouverne (pince non conforme) : le récapitulatif dit le taux et la cause de l'écran.
   4. PARITÉ avec Streamlit : pour une même note, le PDF du site et le rapport de projet de l'écran Streamlit
      (acier/rapport_projet.generer_rapport, pymupdf) ont le même texte page à page, les mêmes signets, le même titre,
-     le même auteur — la copie nommée du déroulé est liée.
+     le même auteur — la copie nommée du déroulé est liée. Les sept configurations du catalogue seulement : le joint
+     par éclisses n'existe que sur le site, Streamlit ne le calcule pas.
   5. Les REFUS : un assemblage à compléter, à corriger ou dont le calcul est impossible ne part pas dans une note ; le
      message nomme l'assemblage ; une pièce au-delà du tableau de l'ANB se dit par la phrase de l'écran, sans nom de
      classe Python. Un autre fichier que la note est refusé.
@@ -186,11 +189,84 @@ CAS = [
     ("pied de poteau à la main · N = 2 500 kN (non conforme)", asm("platine_beton", "A7", (["v", "N_Ed"], 2500))),
     ("pied de poteau complet · VAL-A", asm("platine_beton", "A8", (["exemple"], "VAL-A"))),
     ("pied de poteau complet · N = 3 000 kN (aucune épaisseur ne suffit)", asm("platine_beton", "A8", (["exemple"], "VAL-A"), (["v", "N_Ed"], 3000))),
+    # (03/12/2026, le harnais SUIT) la huitième configuration : le joint de continuité par éclisses, du site seul. EN
+    # FIN de liste — les contrôles plus bas désignent les autres cas par leur rang
+    ("joint par éclisses · défaut", asm("eclisses", "A9")),
+    ("joint par éclisses · M = 120 kNm (non conforme)", asm("eclisses", "A9", (["v", "combis", 0, "M"], 120))),
 ]
+SITE_SEUL = ("eclisses",)          # les configurations que Streamlit ne propose pas (acier/registre.SITE)
 EFFORTS = (("V_Ed", "VEd", "kN"), ("N_Ed", "NEd", "kN"), ("M_Ed", "MEd", "kNm"), ("Mx_Ed", "Mx,Ed", "kNm"),
            ("My_Ed", "My,Ed", "kNm"), ("Vx_Ed", "Vx,Ed", "kN"), ("Vy_Ed", "Vy,Ed", "kN"))
 _ETA_PDF = re.compile(r"η max (> 999|[\d  ]+,\d) %")
 _PIECES_PDF = re.compile(r"([A-ZÉÈ][\wéèêàç']+) (> 999|\d+) %")
+# le joint par éclisses nomme ses pièces en deux mots, avec un point ou un trait d'union (« Boul. semelle 24 % »,
+# « Couvre-joints 13 % », « Âme 48 % ») : ses taux se lisent sur la LIGNE des pièces, un par pièce
+_TAUX_PDF = re.compile(r"(> 999|\d+) %")
+_NOMBRE_PDF = re.compile(r"^-?\d+,\d+$")
+
+
+def ligne_combinaison(pdf, page, nom):
+    """La ligne « nom » du tableau des combinaisons de la note des éclisses : les mots posés sur la même ligne de base,
+    à droite du nom, jusqu'au taux (« 50 % ») ou au verdict (« OK », « NON OK » sans les taux) — lus à leur POSITION
+    (pymupdf), parce que pdftotext entrelace ce tableau avec son voisin. Le nom s'écrit aussi dans l'en-tête de la note
+    (« … | ELU 1 · gravitaire — la plus chargée de 2 combinaisons ») : la ligne du tableau est celle qui commence par
+    un nombre. None si elle manque."""
+    mots = pymupdf.open(stream=pdf, filetype="pdf")[page - 1].get_text("words")
+    cible = nom.split()
+    for i in range(len(mots) - len(cible) + 1):
+        ici = mots[i:i + len(cible)]
+        if [m[4] for m in ici] != cible or max(m[1] for m in ici) - min(m[1] for m in ici) > 2.0:
+            continue
+        suite = sorted((m for m in mots if abs(m[1] - ici[0][1]) < 2.0 and m[0] > ici[-1][2]), key=lambda m: m[0])
+        if not suite or not _NOMBRE_PDF.match(suite[0][4]):
+            continue
+        out = []
+        for m in suite:
+            out.append(m[4])
+            if m[4] in ("%", "OK"):
+                break
+        return out
+    return None
+
+
+def nombre(t):
+    """« -12,00 » → -12.0"""
+    return float(t.replace(",", "."))
+
+
+def controle_eclisses(nom, el, r, pdf, p1, e):
+    """Ce que le joint par éclisses a de propre : ses PIÈCES (une ligne de taux, six pièces), ses COMBINAISONS (un
+    tableau : N, V, M saisis et le taux de chacune, que l'écran affiche en une ligne par combinaison), l'en-tête (les
+    efforts de la combinaison la plus chargée). [écarts]"""
+    ecarts = []
+    combis = el["values"]["combis"]
+    noms = [c["nom"] for c in combis]
+    lignes = [ln for ln in p1.split("η max", 1)[1].split("\n\n", 2)[1].splitlines() if _TAUX_PDF.search(ln)]
+    pdf_pieces = sorted(pourcent(t + " %") for t in _TAUX_PDF.findall(lignes[-1])) if lignes else []
+    ecr_pieces = sorted(pourcent(t) for n_, t in e["pieces"] if n_ not in noms)
+    if len(pdf_pieces) != 6 or pdf_pieces != ecr_pieces:
+        ecarts.append((nom, "pièces", pdf_pieces, e["pieces"]))
+    ecr_combis = {n_: pourcent(t) for n_, t in e["pieces"] if n_ in noms}
+    if len(combis) > 1 and sorted(ecr_combis) != sorted(noms):
+        ecarts.append((nom, "combinaison", "l'écran ne donne pas une ligne par combinaison", sorted(ecr_combis)))
+    for c in combis:
+        ln = ligne_combinaison(pdf, 3, c["nom"])
+        if not ln or len(ln) != 8 or ln[-1] != "%":
+            ecarts.append((nom, "combinaison", c["nom"], ln))
+            continue
+        if any(abs(nombre(ln[i]) - float(c[k])) > 0.051 for i, k in enumerate(("N", "V", "M"))):
+            ecarts.append((nom, "effort", c["nom"], [c[k] for k in ("N", "V", "M")], ln[:3]))
+        if c["nom"] in ecr_combis and pourcent(ln[6] + " %") != ecr_combis[c["nom"]]:
+            ecarts.append((nom, "combinaison", c["nom"], ln[6], ecr_combis[c["nom"]]))
+    # l'en-tête : « NEd 0,0 kN | VEd 88,0 kN | MEd 22,88 kNm | ELU 1 · gravitaire — la plus chargée de 2 combinaisons »
+    tete = re.search(r"NEd (-?[\d  ]+,\d+) kN \| VEd (-?[\d  ]+,\d+) kN \| MEd (-?[\d  ]+,\d+) kNm \| (.+?)(?: — |\n)", p1)
+    c = next((c for c in combis if tete and c["nom"] == tete.group(4).strip()), None)
+    if not c or any(abs(nombre(tete.group(i + 1).replace(" ", "").replace(" ", "")) - float(c[k])) > 0.051
+                    for i, k in enumerate(("N", "V", "M"))):
+        ecarts.append((nom, "effort", "en-tête", tete and tete.groups()))
+    elif len(combis) > 1 and ecr_combis and ecr_combis[c["nom"]] != max(ecr_combis.values()):
+        ecarts.append((nom, "combinaison", "l'en-tête ne nomme pas la plus chargée", c["nom"], ecr_combis))
+    return ecarts
 
 
 def chiffres_ecran(r):
@@ -216,9 +292,13 @@ def pourcent(t):
     return float("inf") if x >= 999 else x
 
 
+PAGES = {}                          # nom du cas → pages de sa note seule (rempli par controle_cas)
+
+
 def controle_cas(liste):
     """Pour chaque (nom, assemblage) : la note par le routeur, comparée au générateur seul et à l'écran. [écarts], n"""
     ecarts, n_cas = [], 0
+    PAGES.clear()
     for nom, el in liste:
         r = ecran(el)
         rep, pdf = note(el)
@@ -231,8 +311,10 @@ def controle_cas(liste):
         seule = NA.module_note(el["type"]).generer_note(R, RP.infos_note(NA.infos_projet(INFOS), el))
         p1 = texte(pdf, 3, 3)
         e = chiffres_ecran(r)
-        # 2a. les pages de l'assemblage sont celles de son générateur seul
-        if PR.nombre_de_pages(pdf) != 4 or texte(pdf, 3, 4) != texte(seule):
+        # 2a. les pages de l'assemblage sont celles de son générateur seul (après la garde et le récapitulatif) — leur
+        # NOMBRE est relevé pour le contrôle qui suit : 2 par assemblage, davantage pour le joint par éclisses
+        PAGES[nom] = n_seule = PR.nombre_de_pages(seule)
+        if PR.nombre_de_pages(pdf) != 2 + n_seule or texte(pdf, 3, 2 + n_seule) != texte(seule):
             ecarts.append((nom, "pages ≠ note seule"))
         # 2b. le taux de tête et le verdict
         m = _ETA_PDF.search(p1)
@@ -249,12 +331,15 @@ def controle_cas(liste):
         # 2c. les taux des pièces de la note (sa ligne « Boulons 71 % Plat 55 % … ») sont tous affichés par l'écran
         # (multiensemble des pourcentages entiers ; l'écran en montre davantage : les critères de la platine du pied de
         # poteau, les lignes « information » — égalité stricte pour les attaches poutre–poutre et poutre–poteau)
-        pdf_pieces = sorted(pourcent(t + " %") for _n, t in _PIECES_PDF.findall(p1.split("η max", 1)[1].split("\n\n", 2)[1]))
-        ecr_pieces = sorted(pourcent(t) for _n, t in e["pieces"])
-        reste = list(ecr_pieces)
-        manque = [x for x in pdf_pieces if not (x in reste and not reste.remove(x))]
-        if not pdf_pieces or manque or (el["type"] != "platine_beton" and pdf_pieces != ecr_pieces):
-            ecarts.append((nom, "pièces", pdf_pieces, e["pieces"]))
+        if el["type"] == "eclisses":                # (ses pièces et ses combinaisons : le contrôle qui lui est propre)
+            ecarts += controle_eclisses(nom, el, r, pdf, p1, e)
+        else:
+            pdf_pieces = sorted(pourcent(t + " %") for _n, t in _PIECES_PDF.findall(p1.split("η max", 1)[1].split("\n\n", 2)[1]))
+            ecr_pieces = sorted(pourcent(t) for _n, t in e["pieces"])
+            reste = list(ecr_pieces)
+            manque = [x for x in pdf_pieces if not (x in reste and not reste.remove(x))]
+            if not pdf_pieces or manque or (el["type"] != "platine_beton" and pdf_pieces != ecr_pieces):
+                ecarts.append((nom, "pièces", pdf_pieces, e["pieces"]))
         # 2d. les efforts saisis (les champs de l'écran), les profilés et les boulons
         for k, lab, unite in EFFORTS:
             m = re.search(re.escape(lab) + r" (-?[\d  ]+,\d+) " + unite + r"\b", p1)
@@ -279,9 +364,16 @@ def controle_cas(liste):
 
 
 ecarts, n_cas = controle_cas(CAS)
-chk(f"{n_cas} cas (sept configurations, pied de poteau dans ses deux modes, la moitié non conformes) : la note se fait, "
+chk(f"{n_cas} cas (huit configurations, pied de poteau dans ses deux modes, la moitié non conformes) : la note se fait, "
     "ses pages sont celles du générateur seul, et ses chiffres clés (η de tête, verdict, taux des pièces, efforts, profilés, "
-    "boulons, récapitulatif) sont ceux de l'écran", not ecarts and n_cas == len(CAS), ecarts[:4])
+    "boulons, récapitulatif ; joint par éclisses : chaque ligne du tableau des combinaisons) sont ceux de l'écran",
+    not ecarts and n_cas == len(CAS), ecarts[:4])
+PAGES_CAS = dict(PAGES)
+_p_ecl = [PAGES_CAS.get(n_) for n_, el in CAS if el["type"] == "eclisses"]
+chk("la note d'un assemblage tient en 2 pages (calcul, plan de principe) ; celle du joint par éclisses en 3 (calcul · "
+    "efforts dans les boulons et formules · plan de principe), 4 quand des vérifications non satisfaites ajoutent leurs "
+    "formules", all(PAGES_CAS.get(n_) == 2 for n_, el in CAS if el["type"] != "eclisses") and _p_ecl == [3, 4],
+    {k: v for k, v in PAGES_CAS.items() if v != 2})
 chk("au moins deux états par configuration, dont un non conforme",
     all(sum(1 for _n, el in CAS if el["type"] == cle) >= 2 for cle in A.ordre())
     and all(any(ecran(el)["statut_html"].count("Non conforme") for _n, el in CAS if el["type"] == cle) for cle in A.ordre()))
@@ -331,7 +423,16 @@ if chk("un état où la géométrie gouverne la tête de l'écran (pince non con
 
 # ===================================================================== 4. la parité avec le rapport de projet Streamlit
 print("— 4. parité avec le rapport de projet de l'écran Streamlit")
-els = [el for _n, el in CAS]
+# (03/12/2026, le harnais SUIT) le joint par éclisses n'est pas dans cette parité : il n'existe que sur le site —
+# Streamlit ne le propose pas et son rapport de projet ne le calcule pas (une page « calcul impossible »). Le contrôle
+# qui suit lie cette exclusion au registre : le jour où Streamlit le reçoit, il rougit et la parité s'étend
+from acier import registre as RG_ACIER  # noqa: E402
+
+chk("le joint par éclisses n'existe que sur le site : le registre le range hors du catalogue de Streamlit (état « site », "
+    "non disponible pour lui) — la parité avec Streamlit porte sur les sept configurations du catalogue",
+    all((RG_ACIER.trouver(k) or (None, None))[1] is not None and not RG_ACIER.trouver(k)[1].disponible for k in SITE_SEUL)
+    and sorted(k for k in A.ordre() if not RG_ACIER.trouver(k)[1].disponible) == sorted(SITE_SEUL))
+els = [el for _n, el in CAS if el["type"] not in SITE_SEUL]
 _rep, pdf_site = note(*els)
 projet = {"assemblages": [{"id": i + 1, "type": el["type"], "values": copy.deepcopy(el["values"]), "visserie": el["visserie"]}
                           for i, el in enumerate(els)], "suivant": len(els) + 1}
@@ -470,10 +571,15 @@ try:
     S_ = json.loads(p_.stdout.strip().splitlines()[-1])
 except Exception:  # noqa: BLE001
     S_ = {"erreur": p_.stderr[-800:]}
-n_attendu = 1 + 1 + 2 * len(NA.etat_releve()["assemblages"])
+# la garde, le récapitulatif, puis les pages de CHAQUE note seule (2 par assemblage, 3 pour le joint par éclisses) :
+# comptées ici par les générateurs, hors du sous-processus
+_releve = NA.etat_releve()["assemblages"]
+n_attendu = 1 + 1 + sum(PR.nombre_de_pages(NA.module_note(el["type"]).generer_note(
+    A._bilan(A._cfg(el), el)["R"], RP.infos_note(NA.infos_projet({"nom": "relevé"}), el))) for el in _releve)
 chk(f"navigateur : sans fontTools, streamlit, numpy, pymupdf…, avec le Pillow factice et les six polices du paquet, la note de "
-    f"etat_releve (huit assemblages, tous les générateurs) se fait ({n_attendu} pages)",
-    S_.get("pdf") == "%PDF-" and S_.get("pages") == n_attendu and S_.get("pil", "").startswith(stub)
+    f"etat_releve ({len(_releve)} assemblages, tous les générateurs) se fait ({n_attendu} pages)",
+    S_.get("pdf") == "%PDF-" and S_.get("pages") == n_attendu == 2 * len(_releve) + 3 and len(_releve) == len(A.ordre()) + 1
+    and S_.get("pil", "").startswith(stub)
     and S_.get("numpy") is False and S_.get("pymupdf") is False and S_.get("fonttools") is False, S_)
 chk("navigateur : les polices lues sont celles du paquet de la note (construire.NOTE_POLICES)",
     S_.get("polices") and set(S_["polices"]) <= set(K.NOTE_POLICES), S_.get("polices"))
@@ -533,6 +639,9 @@ class _AutreCalcul:
         for k in ("V_Ed", "N_Ed"):
             if isinstance(el["values"].get(k), (int, float)):
                 el["values"][k] *= 1.25
+        for c in el["values"].get("combis") or []:          # (joint par éclisses : ses efforts sont ses combinaisons)
+            for k in ("N", "V", "M"):
+                c[k] = float(c[k]) * 1.25
         return A._bilan(cfg, el)
 
 
@@ -541,6 +650,10 @@ try:
     ec, _n = controle_cas([c for c in CAS if c[1]["type"] in ("plat_ame", "platine_beton")])
     chk("mutation : une note calculée sur d'autres efforts que l'écran rougit la parité des chiffres clés (η, pièces, efforts)",
         len(ec) >= 4 and {x[1] for x in ec} >= {"η", "effort"}, ec[:3])
+    ec, _n = controle_cas([c for c in CAS if c[1]["type"] == "eclisses"])
+    chk("mutation : le joint par éclisses calculé sur d'autres combinaisons que l'écran rougit ses contrôles propres (η, "
+        "taux des six pièces, efforts du tableau des combinaisons, taux de chaque combinaison)",
+        {x[1] for x in ec} >= {"η", "pièces", "effort", "combinaison"}, ec[:4])
 finally:
     NA.A = A
 garde_m = NA._motif
@@ -609,7 +722,7 @@ def fautes_sans_taux(liste):
 
 
 f9, n9 = fautes_sans_taux(CAS)
-chk(f"sans les taux : {n9} notes (les sept configurations, conformes et non conformes) — plus un pourcentage de résultat "
+chk(f"sans les taux : {n9} notes (les huit configurations, conformes et non conformes) — plus un pourcentage de résultat "
     "(bandeau, tableaux, formules, calcul à la main, récapitulatif) ; E_d, R_d et leurs unités inchangés ; le verdict de tête "
     "inchangé ; la colonne η dit « OK » / « NON OK » ; même nombre de pages", n9 == len(CAS) and not f9, f9[:4])
 _e9 = CAS[0][1]
@@ -637,10 +750,12 @@ _garde9 = [m.masquer_taux for m in _MODS9]
 for m in _MODS9:
     m.masquer_taux = lambda t: t
 try:
-    fm, _n = fautes_sans_taux([CAS[0], CAS[2], CAS[12]])
-    chk("mutation : sans le masque des textes (« = 80,3 % », « → 47 % »), des pourcentages restent dans les trois notes "
-        "(doubles cornières, plat d'âme, pied de poteau) — le contrôle rougit",
-        {x[0] for x in fm if x[1] == "un pourcentage reste"} == {CAS[0][0], CAS[2][0], CAS[12][0]}, fm[:3])
+    fm, _n = fautes_sans_taux([CAS[0], CAS[2], CAS[12], CAS[16]])
+    chk("mutation : sans le masque des textes (« = 80,3 % », « → 47 % »), des pourcentages restent dans les quatre notes "
+        "(doubles cornières, plat d'âme, pied de poteau, joint par éclisses — qui hérite du gabarit du plat d'âme) — le "
+        "contrôle rougit",
+        {x[0] for x in fm if x[1] == "un pourcentage reste"} == {CAS[0][0], CAS[2][0], CAS[12][0], CAS[16][0]}
+        and CAS[16][1]["type"] == "eclisses", fm[:3])
 finally:
     for m, f in zip(_MODS9, _garde9):
         m.masquer_taux = f

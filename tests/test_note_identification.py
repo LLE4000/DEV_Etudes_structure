@@ -142,8 +142,17 @@ def ecarts(module: str, octets: bytes, etat: dict) -> list:
             if len(debuts) != len(etat["assemblages"]):
                 out.append(f"{len(debuts)} notes d'assemblage pour {len(etat['assemblages'])} assemblages")
             for n, i in enumerate(debuts):
-                if f"{CHANTIER} · {NOM} · " not in norm(tx[i]) or "indice C" not in norm(tx[i + 1]):
+                # (03/12/2026, le harnais SUIT) le cartouche est sur la DERNIÈRE page de la note de l'assemblage — son plan
+                # de principe : la deuxième pour sept configurations, la troisième ou la quatrième pour le joint par
+                # éclisses, dont les pages de suite (efforts dans les boulons, formules) disent la date et l'indice
+                fin = (debuts[n + 1] if n + 1 < len(debuts) else len(tx)) - 1
+                if f"{CHANTIER} · {NOM} · " not in norm(tx[i]) or fin <= i or "indice C" not in norm(tx[fin]):
                     out.append(f"assemblage {n + 1} : « chantier · nom · repère » ou le cartouche absent")
+                for j in range(i + 1, fin):
+                    if "03/04/2026 · indice C" not in norm(tx[j]):
+                        out.append(f"assemblage {n + 1}, page {j - i + 1} de sa note : « 03/04/2026 · indice C » absent de l'en-tête")
+            if not any(debuts[n + 1] - i > 2 for n, i in enumerate(debuts[:-1])):
+                out.append("aucune note de plus de deux pages : le joint par éclisses n'est plus dans la note d'essai")
     else:
         debuts = premieres(tx, tete)
         if len(debuts) != len(etat["cas"]):

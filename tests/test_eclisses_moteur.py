@@ -38,8 +38,9 @@ sys.path.insert(0, RACINE)
 
 from acier.bibliotheques import DB, PERSO  # noqa: E402
 from acier.assemblages.poutre_poutre.eclisses import (benchmark as B, entrees as E, formules as FO, modele as MO,  # noqa: E402
-                                                      moteur as M, pieces as PI, predim as PR, synthese as Y, texte as T,
-                                                      verifs as VE)
+                                                      moteur as M, notation as NT, pieces as PI, predim as PR, synthese as Y,
+                                                      texte as T, verifs as VE)
+from acier.assemblages import note_kit as NK  # noqa: E402
 
 PAQUET = "acier.assemblages.poutre_poutre.eclisses"
 MODULES = (B, E, FO, MO, M, PI, PR, Y, T, VE)
@@ -177,9 +178,14 @@ def controles():
     v = calc(combis=cas(0, -88, 22.88))
     c("5 · tranchant seul inversé : les mêmes taux", all(pres(taux(a)[k], taux(v)[k], 1e-9) for k in taux(a)))
     t, k_ = calc(combis=cas(200, 88, 22.88)), calc(combis=cas(-200, 88, 22.88))
+    # (une vérification INACTIVE n'a pas de taux : elle compte pour zéro — le contrôle rougit, il ne plante pas ; une
+    # mutation du partage de N « passait » ici par une TypeError, sans que son vrai contrôle, « 4 · », soit lu)
+    def taux_de(R_, k):
+        x = R_.ck.get(k)
+        return x.eta if (x is not None and x.active and x.eta is not None) else 0.0
     c("5 · la traction charge la section nette de la semelle, la compression la soulage",
-      t.ck["stn_f"].eta > a.ck["stn_f"].eta > k_.ck["stn_f"].eta)
-    c("5 · la compression charge le couvre-joint comprimé", k_.ck["cce_f"].eta > a.ck["cce_f"].eta > t.ck["cce_f"].eta)
+      taux_de(t, "stn_f") > taux_de(a, "stn_f") > taux_de(k_, "stn_f") > 0)
+    c("5 · la compression charge le couvre-joint comprimé", taux_de(k_, "cce_f") > taux_de(a, "cce_f") > taux_de(t, "cce_f") > 0)
     c("5 · la traction de l'âme active sa rupture de bloc ; la compression non", t.ck["abl"].active and not k_.ck["abl"].active)
     c("5 · traction pure : les deux semelles tendues, aucune compression vérifiée",
       not calc(combis=cas(500, 0, 0)).ck["cce_f"].active and calc(combis=cas(500, 0, 0)).ck["cte_f"].active)
@@ -271,6 +277,20 @@ def controles():
     c("11 · boulons non précontraints : l'avis de glissement, absent en catégorie C", alerte("glisse", False) and not alerte("glisse", False, cat="C", classe="10.9"))
     c("11 · joint très faible (2 M12 4.6 par semelle) : sous 25 % de la poutre, un avis",
       alerte("res_min", False, boulon_u="M12", classe="4.6", nr_s=1, e1_s=30, e1b_s=30))
+    # la note « sans les taux » retire tout pourcentage d'une phrase (note_kit.masquer_taux) : un avis écrit « = 20 % de
+    # Mpl,Rd » y sortait coupé en deux. Aucun avis ni titre du moteur ne porte donc de « % » ; celui-ci compare deux moments
+    faible = calc(boulon_u="M12", classe="4.6", nr_s=1, e1_s=30, e1b_s=30)
+    a_min = next((x for x in faible.alerts if x.id == "res_min"), None)
+    m_min = a_min and re.match(r"Mj,Rd = ([\d,]+) kNm < 0,25·Mpl,Rd = ([\d,]+) kNm \(SCI P398 §4\.3 étape 6\)\.$", a_min.why)
+    textes_avis = [x.msg + " " + (x.why or "") for k in ({}, dict(boulon_u="M12", classe="4.6", nr_s=1, e1_s=30, e1b_s=30), dict(bpe_s=300),
+                                                         dict(tpe_s=10), dict(w_s=80), dict(p1_w=80), dict(cat="C"))
+                   for x in calc(**k).alerts if not x.id.startswith("dist_")] + list(NT.TITRES_ALERTES.values())
+    c("11 · l'avis de résistance minimale compare deux moments (« Mj,Rd = … kNm < 0,25·Mpl,Rd = … kNm ») ; aucun avis ni titre "
+      "d'alerte ne porte de « % » : la note sans les taux les garde entiers",
+      m_min is not None and abs(float(m_min.group(1).replace(",", ".")) - faible.classe.Mj) < 0.051
+      and abs(float(m_min.group(2).replace(",", ".")) - 0.25 * faible.classe.Mpl) < 0.051 and faible.classe.Mj < 0.25 * faible.classe.Mpl
+      and len(textes_avis) > 20 and not [t for t in textes_avis if "%" in t or NK.masquer_taux(t) != t],
+      (a_min and a_min.why, [t for t in textes_avis if "%" in t or NK.masquer_taux(t) != t][:2]))
     ids = {x.id for x in oui.dist}
     c("11 · Tableau 3.3 : treize distances contrôlées sur le cas du bureau, toutes conformes",
       len(oui.dist) == 13 and oui.dist_ok and {"e1_s", "e1b_s", "p1_s", "pj_s", "e2f_s", "e2e_s", "w_s", "e1_w", "p1_w", "e2_w", "e2b_w", "p2_w", "pj_w"} == ids, ids)
@@ -499,6 +519,8 @@ MUTATIONS = [
     ("verifs", "        if not valide:\n            Rd = 0.0\n", "        if not valide:\n            pass\n", "« sans résistance » sans effet", "20 ·"),
     ("pieces", "        return dv(x[\"part\"] * F, x[\"Veff\"]) if x[\"Veff\"] > 0 else INF\n", "        return dv(x[\"part\"] * F, x[\"Veff\"])\n",
      "un bloc sans résistance écarté par son taux négatif", "20 ·"),
+    ("moteur", "\" kNm < \" + F(PART_MINI, 2) + \"·Mpl,Rd = \" + F(PART_MINI * out.Mpl, 1)", "\" kNm = \" + F(100 * out.rapport, 0) + \" % de Mpl,Rd = \" + F(out.Mpl, 1)",
+     "l'avis de résistance minimale écrit en pourcentage (la note sans les taux le coupe)", "11 ·"),
     ("predim", "RANGEES_MINI = 2 ", "RANGEES_MINI = 1 ", "une seule rangée de semelle proposée", "21 ·"),
     ("predim", "        if not au_taux(garde):  ", "        if False:  ", "la recherche « les colonnes d'abord » retirée", "21 ·"),
     ("predim", "    groupe = (0 if x.cible else 1) if x.plage else (2 if x.cible else 3)\n", "    groupe = 0 if x.cible else 1\n",
@@ -519,7 +541,8 @@ if __name__ == "__main__":
     print("\n=== 18 · Mutations : chaque règle abîmée fait rougir son contrôle")
     for fichier, ancien, nouveau, quoi, attendu in MUTATIONS:
         rouges = muter(fichier, ancien, nouveau)
-        ok = bool(rouges) and any(r.startswith(attendu) or r.startswith("exception") for r in rouges)
+        # (un CONTRÔLE doit rougir : une exception du harnais n'est pas une preuve)
+        ok = bool(rouges) and any(r.startswith(attendu) for r in rouges)
         nom = f"18 · mutation « {quoi} » ({fichier}.py) : un contrôle « {attendu} » rougit"
         (OK if ok else KO).append((nom, "texte introuvable" if rouges is None else rouges[:3]))
         print(("  OK    " if ok else "  ECHEC ") + nom + ("" if ok else f"   [{'texte introuvable' if rouges is None else rouges[:3]}]"))

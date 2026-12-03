@@ -111,7 +111,8 @@ def segments_hypotheses(R):
     u, w = R.u, R.ame
     seg = [("modèle prudent : les semelles reprennent tout le moment, F = M/(h − tf) + N·(1 − Aw/A)/2 (P398 §4.1)",
             "semelles : tout le moment, F = M/(h − tf) + N·(1 − Aw/A)/2 (P398 §4.1)"),
-           ("âme : V, Mw = M·Iw/I (" + F(100 * R.kM_w, 1) + " %), V·e (e = " + F(w.e, 1) + " mm) et N·Aw/A ; groupe élastique",
+           # (la part de l'âme en RAPPORT, pas en « % » : la note sans les taux ne garde aucun pourcentage)
+           ("âme : V, Mw = M·Iw/I (Iw/I = " + F(R.kM_w, 3) + "), V·e (e = " + F(w.e, 1) + " mm) et N·Aw/A ; groupe élastique",
             "âme : V, Mw = M·Iw/I, V·e (e = " + F(w.e, 1) + " mm), N·Aw/A"),
            (("sections vérifiées à leur position (M + V·x)", "sections sous M + V·x") if str(u.opt_mx) == "Oui"
             else ("sections vérifiées sous le moment de l'axe du joint", "sections sous le moment de l'axe"))]
@@ -195,6 +196,7 @@ class Note(_np.Note):
     SYN = _Synthese
     SCH = schemas
     FORM = formules
+    PIECES_A_LA_LIGNE = True           # jusqu'à sept pièces au bandeau : elles ne coupent pas la phrase du verdict
     NORME = "(γM1 : ANB belge)"
     LEGENDE = LEGENDE_REFERENCES
     REF = staticmethod(ref_courte)
@@ -285,12 +287,13 @@ class Note(_np.Note):
         d.t(M, 16.5, d.fit(self.NOTATIONS, S.f_b, 5.6, d.W - 2 * M), S.f_b, 5.6, S.mut)
 
     def _tete_suite(self, d, titre):
-        """L'en-tête d'une page de suite : le bureau, le titre de la note, le titre de la page, l'identité."""
+        """L'en-tête d'une page de suite : le bureau, le titre de la note avec sa date et son indice (une page
+        détachée se reconnaît : celles des autres notes les portent toutes), le titre de la page, l'identité."""
         S, doc, u = self.S, self.doc, self.R.u
         W, H = d.W, d.H
         y = H - M - 4
         d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W - M, y, self.TITRE_NOTE, S.f_b, 7.6, S.mut, "right")
+        d.t(W - M, y, self.TITRE_NOTE + " · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b, 7.6, S.mut, "right")
         y -= 16
         d.t(M, y, titre, S.f_h, 13.5, S.ink)
         ident = " · ".join(str(x) for x in (doc.get("projet") or u.id_projet, doc.get("partie") or u.id_rep) if x)

@@ -33,9 +33,12 @@ DOMAINE = ("Deux poutres du MÊME profilé, dans le même axe ; les abouts ne se
 MODELE = ("Modèle prudent de la note du bureau : les semelles reprennent tout le moment, l'âme reprend en plus sa part "
           "M·I<sub>w</sub>/I, le moment V·e et l'effort tranchant (variante admise par le SCI P398 §4)")
 # ce que l'assemblage garde quand on change de configuration : son cartouche, la classe et la catégorie des boulons,
-# ses coefficients — jamais un profilé ni un diamètre (toute sa géométrie en dépend)
+# ses coefficients, le taux cible — jamais un profilé ni un diamètre (toute sa géométrie en dépend), ni les PINCES du
+# prédimensionnement (k·d0). Ces règles sont propres à chaque configuration (e1 = 1,8·d0 ici, 1,6·d0 pour les attaches
+# d'âme) : gardées, un joint ouvert par le menu Configuration — le chemin de toute note neuve — cherchait ses solutions
+# avec les pinces des doubles cornières, et proposait autre chose que le même joint ajouté à la note (03/12/2026)
 GARDE = frozenset({"id_projet", "id_rep", "id_red", "id_date", "classe", "filet", "cat", "mu_s", "k_s", "g_M0", "g_M1", "g_M2",
-                   "g_M2n", "g_M3", "g_M3s", "expo", "fy_u", "fu_u", "bw_u", "eta_c", "k_e1", "k_p1", "k_e2"})
+                   "g_M2n", "g_M3", "g_M3s", "expo", "fy_u", "fu_u", "bw_u", "eta_c"})
 CAS_GOUVERNANT = -1            # « efforts dessinés » : la combinaison la plus chargée
 # les saisies qu'une RETOUCHE du bloc « À corriger » peut changer : celles qu'une solution change — les plats et leurs
 # boulons —, jamais un effort, le profilé, un acier, le jeu ni la disposition des couvre-joints
@@ -49,7 +52,7 @@ GRILLES = {k: tuple(PEC.EPAISSEURS) for k in ("tpe_s", "tpi_s", "tpe_i", "tpi_i"
 def _libelles():
     d = {k: AP.LIBELLES[k] for k in ("id_projet", "id_rep", "id_red", "id_date", "prof_P", "nu_P", "hP_u", "bP_u", "twP_u", "tfP_u",
                                      "rP_u", "boulon_u", "classe", "filet", "cat", "mu_s", "k_s", "g_M0", "g_M1", "g_M2", "g_M2n",
-                                     "g_M3", "g_M3s", "expo", "fy_u", "fu_u", "bw_u", "eta_c", "k_e1", "k_p1", "k_e2")}
+                                     "g_M3", "g_M3s", "expo", "fy_u", "fu_u", "eta_c", "k_e1", "k_p1", "k_e2")}
     d.update({"g_j": ("g", "jeu entre les abouts"), "sym": ("", "Semelle inférieure identique à la supérieure"),
               "tp_w": ("t<sub>p</sub>", "épaisseur"), "hp_w": ("h<sub>p</sub>", "hauteur"), "nu_w": ("", "Nuance des éclisses"),
               "nr_w": ("", "rangées"), "nc_w": ("", "colonnes par côté"), "p1_w": ("p<sub>1</sub>", "entraxe vertical"),

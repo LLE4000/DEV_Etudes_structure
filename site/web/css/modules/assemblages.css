@@ -132,8 +132,14 @@ button.addrow { text-align: left; }
   border-top: 1px solid var(--line); }
 .et-bloc-c > .asm-sol:first-child { border-top: 0; }
 .asm-sol .t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; min-width: 0; font-size: 13px; color: var(--ink); }
-.asm-sol .t .m { flex: 0 0 100%; font-size: 10.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+/* (03/12/2026) l'étoile suit le mot « conseillée » sur SA ligne. Placée devant le nom, elle restait seule sur une ligne dès que
+   le nom était long (« 34 M24 · semelles 2 × 2 · âme 3 × 3 », le joint par éclisses) ; un plafond de largeur sur le nom le
+   coupait au milieu de « 3 × 2 » au téléphone. Le libellé ne prend plus toute la ligne ; ::after force le retour après lui et
+   son étoile (ordre 1), le nom et le taux suivent (ordre 2), remontés des 2 px du rang vide */
+.asm-sol .t .m { flex: 0 0 auto; font-size: 10.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.asm-sol .t::after { content: ""; flex: 0 0 100%; height: 0; order: 1; }
 .asm-sol .t b { font-weight: 650; overflow-wrap: anywhere; }
+.asm-sol .t b, .asm-sol .t .pct { order: 2; margin-top: -2px; }
 .asm-sol .t .leger { display: inline-grid; align-self: center; }
 .asm-sol .t .leger svg.i { width: 13px; height: 13px; color: var(--att); }
 .asm-sol .d { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); overflow-wrap: anywhere; }

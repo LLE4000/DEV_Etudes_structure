@@ -319,7 +319,7 @@ D30 maintenu aux appuis qui ne tient pas, une poutre GL28c sur mesure entretois�
   seul `compact()` l'allumait : le garde-corps, les soudures, le plancher et les assemblages restaient grisés) ; la page
   le dit (`body data-note-pdf="1"`, que `js/etabli.js` lit). `tests/test_site_web.py` le contrôle sur chaque page.
 - **Le paquet de la note** (`moteur/note.zip`) est RELEVÉ : pour chaque module de `NOTE_PDF`, une vraie note « riche »
-  (`construire.NOTES_RELEVE` : plusieurs éléments, les chemins rares — les deux types de dalle, les sept configurations
+  (`construire.NOTES_RELEVE` : plusieurs éléments, les chemins rares — les deux types de dalle, les huit configurations
   d'assemblage et le pied de poteau dans ses deux modes…) est demandée au routeur, comme le fait le navigateur, dans un
   sous-processus où fontTools, le Pillow réel, les accélérateurs C de reportlab, streamlit, matplotlib, pandas, scipy et
   pymupdf sont refusés et où ne se lisent que les six polices du paquet. Le paquet porte les fichiers du dépôt qu'elles
@@ -439,11 +439,12 @@ quand il est calculé à la main), avec un signet par partie. Fichier : « Note 
   chantier est donné, indice, date ; chaque note d'assemblage porte « partie · repère » et sa visserie
   (`rapport_projet.infos_note`).
 - **Ce que la note charge dans le navigateur** (relevé par `tests/test_note_assemblages.py` § 7, refusés : fontTools,
-  accélérateurs C, streamlit, numpy, matplotlib, pymupdf/fitz, pandas, scipy) : les huit `note.py`,
+  accélérateurs C, streamlit, numpy, matplotlib, pymupdf/fitz, pandas, scipy) : les neuf `note.py`,
   `acier/assemblages/note_kit.py`, `acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py` (son peintre),
   `acier/rapport_projet.py`, `ndc_pdf/*`, reportlab, le Pillow factice, et les six polices du paquet (Carlito ×3,
   Poppins-Medium, DejaVuSans ×2) ; **pas de numpy**. `note_assemblages.etat_releve()` est la note à rejouer pour le
-  relevé (les sept configurations et le pied de poteau dans ses deux modes). `acier/rapport_projet.py` charge pymupdf
+  relevé (les huit configurations — le joint par éclisses compris, 03/12/2026 — et le pied de poteau dans ses deux
+  modes). `acier/rapport_projet.py` charge pymupdf
   dans les deux fonctions qui s'en servent, plus en tête de module (sinon le navigateur ne pouvait pas charger sa garde
   et son récapitulatif ; rapport Streamlit identique avant/après : 16 pages, même texte, mêmes signets).
 

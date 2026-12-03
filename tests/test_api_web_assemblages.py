@@ -299,8 +299,12 @@ chk("MODULE = « assemblages », PAGE = « assemblages », le module est au regi
     A.MODULE == "assemblages" and A.PAGE == "assemblages" and "assemblages" in REG.cles() and REG.module("assemblages") is A,
     REG.cles())
 ids = [a.id for f in RG.FAMILLES for a in f.assemblages if a.disponible]
-chk("les sept configurations du registre des assemblages, dans son ordre (familles, puis attaches)",
-    A.ordre() == ids and len(ids) == 7, (A.ordre(), ids))
+# (03/12/2026, le harnais SUIT : le site porte une HUITIÈME configuration, le joint par éclisses, qui n'a pas d'écran
+#  Streamlit — ``registre.SITE``, rangée à la suite de sa famille ; tests/test_api_web_eclisses.py est sa suite)
+ids_site = [a.id for f in RG.familles_site() for a in f.assemblages if a.disponible or a.etat == "site"]
+chk("les sept configurations du registre des assemblages, dans son ordre (familles, puis attaches) — et, sur le site seul, le joint par éclisses à la suite de sa famille",
+    A.ordre() == ids_site and len(ids) == 7 and [c for c in A.ordre() if c not in ids] == ["eclisses"]
+    and [c for c in A.ordre() if c in ids] == ids, (A.ordre(), ids))
 chk("les fichiers d'aide n'ont pas de MODULE (un seul module au registre du site)",
     not any(hasattr(m, "MODULE") for m in (PP, sys.modules["api_web.assemblages_poteau"], sys.modules["api_web.assemblages_pied"])))
 for cle in A.ordre():
@@ -1242,7 +1246,7 @@ def aides_perso():
     out = []
     for cle in A.ordre():
         e_ = {"version": 1, "assemblages": [A.nouvel_assemblage(cle)], "actif": 0}
-        k_ = next(k for k in ("nu_pl", "nu_C", "nu_S") if k in A.CONFIGS[cle].E.CHAMPS)
+        k_ = next(k for k in ("nu_pl", "nu_C", "nu_S", "nu_w") if k in A.CONFIGS[cle].E.CHAMPS)   # (« nu_w » : les éclisses du joint)
         assert A.modifier(e_, ["v", k_], PERSO) is None
         dd = A.resultat(e_)["donnees"]
         n_ = 0
@@ -1257,12 +1261,18 @@ def aides_perso():
 
 # (A5) f_y, f_u et β_w « Personnalisé » sont COMMUNS à toutes les pièces, et la reprise ne vaut que pour la première
 # (défaut antérieur, mécanisme inchangé) : l'aide de chaque champ le dit, dans les sept configurations
+# (03/12/2026, le harnais SUIT) le joint par éclisses est boulonné : β_w n'y est pas saisi — deux champs, pas trois
+def aides_attendues():
+    return all(n_ == (2 if cle_ == "eclisses" else 3) for cle_, n_ in aides_perso())
+
+
 chk("aide des champs f_y / f_u / β_w « Personnalisé » : « commun à toutes les pièces en Personnalisé ; repris de la "
-    "première » — sept configurations, trois champs chacune", all(n_ == 3 for _, n_ in aides_perso()), aides_perso())
+    "première » — sept configurations, trois champs chacune ; le joint par éclisses, boulonné, n'a pas β_w : deux champs",
+    aides_attendues() and len(aides_perso()) == 8, aides_perso())
 _ap0 = A.AIDE_PERSO_ACIER
 A.AIDE_PERSO_ACIER = ""
 try:
-    rouge = all(n_ == 3 for _, n_ in aides_perso())
+    rouge = aides_attendues()
 finally:
     A.AIDE_PERSO_ACIER = _ap0
 chk("mutation « aide du Personnalisé sans la mention des champs communs » : le contrôle rougit", not rouge)

@@ -209,8 +209,10 @@ GROUPES = [
                  "f_y/(1,5·√3) en cisaillement, avec la f_y nominale de la nuance."),
             _c("k_els", "Rapport des charges ELU / ELS", un="-", si=_els_ou_B,
                h="1,4 : usage du bureau. 1,0 : hypothèse sécuritaire (charges de service égales aux charges ELU).")]),
+    # (pas de β_w : le joint n'a aucune soudure — le champ, affiché, ne changeait ni le dessin ni le résultat. La clé
+    # reste dans les valeurs : un acier personnalisé la garde en changeant de configuration)
     dict(t="Acier personnalisé", si=_acier_perso,
-         f=[_c("fy_u", "fy", un="MPa"), _c("fu_u", "fu", un="MPa"), _c("bw_u", "βw", un="-")]),
+         f=[_c("fy_u", "fy", un="MPa"), _c("fu_u", "fu", un="MPa")]),
     dict(t="Règles du prédimensionnement",
          f=[_c("eta_c", "Taux d'utilisation cible", un="-"),
             _c("k_e1", "Pince e1 = k × d0 (minimum normatif 1,2)", un="-"),

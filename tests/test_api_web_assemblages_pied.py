@@ -26,7 +26,8 @@ affiche l'écran Streamlit ; chaque contrôle rougit si l'on retire ce qu'il pro
   7. Les sélecteurs (tige, poteau) et l'échappement.
   8. Mutations : abîmer une copie nommée ou le calcul fait rougir.
   9. (CONTRAT_SEPT=1) Le contrat commun (tests/test_api_web_modules.py) rejoué avec une note neuve de CHACUNE des
-     sept configurations, et du pied de poteau en vérification complète.
+     configurations du site (les sept du catalogue et le joint par éclisses), et du pied de poteau en vérification
+     complète.
 
     /usr/bin/python3.12 tests/test_api_web_assemblages_pied.py        (streamlit requis pour 2 et 4)
 """
@@ -1325,10 +1326,12 @@ for nom, mut in [("la note tait l'hypothèse prudente", _patch(PM_M, "hypothese_
 
 # =====================================================================================================================
 if os.environ.get("CONTRAT_SEPT"):
-    print("\n=== 9. Le contrat commun, rejoué sur chacune des sept configurations ===")
+    print("\n=== 9. Le contrat commun, rejoué sur chacune des configurations du site ===")
     code = ("import os, runpy, sys\nRACINE = %r\nsys.path.insert(0, RACINE); os.chdir(RACINE)\ncle, mode = sys.argv[1], sys.argv[2]\n"
             "from api_web import assemblages as A\n"
-            "def neuf():\n    e = {'version': 1, 'assemblages': [A.nouvel_assemblage(cle)], 'actif': 0}\n"
+            # (03/12/2026, le harnais SUIT) une note NEUVE est une note normalisée : elle porte l'option « note_taux »
+            # de la note (25/11/2026) — sans elle, la relecture « changeait » l'état de toutes les configurations
+            "def neuf():\n    e = A.normaliser({'version': 1, 'assemblages': [A.nouvel_assemblage(cle)], 'actif': 0})\n"
             "    if mode == 'complet':\n        A.modifier(e, ['v', 'mode'], A.CONFIGS[cle].E.MODE_COMPLET)\n    return e\n"
             "A.nouvel_etat = neuf\nsys.argv = ['test_api_web_modules.py', 'assemblages']\n"
             "runpy.run_path(os.path.join(RACINE, 'tests', 'test_api_web_modules.py'), run_name='__main__')\n") % RACINE

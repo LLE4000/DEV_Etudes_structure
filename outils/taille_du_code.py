@@ -109,7 +109,7 @@ REGLES = (
                       r"site/web/css/modules/flambement\.css$)")),
     # (acier/rapport_projet.py : le rapport d'un projet d'assemblages, réuni dans la note — note.zip)
     ("assemblages", _R(r"^(acier/assemblages/|acier/rapport_projet\.py$|api_web/(assemblages|assemblages_pied|assemblages_poteau|"
-                       r"assemblages_poutre|assemblages_corriger|dessin_assemblages|note_assemblages)\.py$|"
+                       r"assemblages_poutre|assemblages_continuite|assemblages_corriger|dessin_assemblages|note_assemblages)\.py$|"
                        r"site/web/css/modules/assemblages\.css$)")),
     ("soudures", _R(r"^(acier/soudures/|api_web/soudures\.py$|site/web/css/modules/soudures\.css$)")),
     ("garde_corps", _R(r"^(acier/garde_corps/|api_web/garde_corps\.py$|site/web/css/modules/garde_corps\.css$)")),

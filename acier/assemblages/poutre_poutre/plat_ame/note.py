@@ -172,6 +172,8 @@ class Note:
     # le module qui compose les lignes imprimées d'une vérification (``textes(R, c)``) : un assemblage dont le moteur
     # écrit des substitutions (le joint par éclisses) passe le SIEN
     FORM = formules
+    # les taux des pièces passent sous le verdict quand ils le couperaient (le joint par éclisses, sept pièces)
+    PIECES_A_LA_LIGNE = False
 
     def ref(self, r):
         return self.REF(r)
@@ -302,7 +304,12 @@ class Note:
             pieces.append(("   ", S.f_b, S.ink))
         wt = sum(d.w(t, f, 8) for t, f, _ in pieces)
         xr = W - M - wt
-        d.t(x, y, d.fit(t2, S.f_b, 8, xr - x - 6), S.f_b, 8, S.ink)
+        # PIECES_A_LA_LIGNE (joint par éclisses : sept pièces quand le service est vérifié) : le verdict ne se coupe
+        # plus pour faire place aux taux des pièces — ils passent à la ligne. Les autres notes gardent leur bandeau
+        a_la_ligne = bool(self.PIECES_A_LA_LIGNE and pieces and d.w(t2, S.f_b, 8) > xr - x - 6)
+        d.t(x, y, d.fit(t2, S.f_b, 8, (W - M + 6 if a_la_ligne else xr) - x - 6), S.f_b, 8, S.ink)
+        if a_la_ligne:
+            y -= 11
         for t, f, col in pieces:
             d.t(xr, y, t, f, 8, col)
             xr += d.w(t, f, 8)

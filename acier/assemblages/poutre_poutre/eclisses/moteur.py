@@ -317,7 +317,9 @@ def _classement(R, K):
     if out.rapport < PART_MINI:
         R.alerts.append(Alerte(
             id="res_min", block=False, fields=[], dims=[], elems=[], covers=[],
-            msg="Résistance du joint inférieure à 25 % de celle de la poutre : sous la résistance minimale conseillée "
+            # SANS signe « % » : la note « sans les taux » retire tout pourcentage d'une phrase (note_kit.masquer_taux)
+            # et couperait celle-ci en deux — le seuil se dit « au quart », la mesure se compare à 0,25·Mpl,Rd
+            msg="Résistance du joint inférieure au quart de celle de la poutre : sous la résistance minimale conseillée "
                 "(continuité de raideur).",
-            why="Mj,Rd = " + F(out.Mj, 1) + " kNm = " + F(100 * out.rapport, 0) + " % de Mpl,Rd = " + F(out.Mpl, 1)
+            why="Mj,Rd = " + F(out.Mj, 1) + " kNm < " + F(PART_MINI, 2) + "·Mpl,Rd = " + F(PART_MINI * out.Mpl, 1)
                 + " kNm (SCI P398 §4.3 étape 6)."))

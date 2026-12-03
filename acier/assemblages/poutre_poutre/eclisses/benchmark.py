@@ -69,6 +69,8 @@ P398 = dict(defaults(), prof_P=PERSO, hP_u=453.4, bP_u=189.9, twP_u=8.5, tfP_u=1
             tp_w=10, hp_w=340, nu_w="S275", nr_w=3, nc_w=2, p1_w=120, p2_w=85, e2b_w=65, e2_w=50,
             boulon_u="M20", classe="8.8", filet="Oui", cat="B", mu_s=0.5, k_s=1, k_els=1.5,
             g_M1=1.0, g_M2n=1.1, g_M3s=1.1, combis=[{"nom": "ELU", "N": -150.0, "V": 150.0, "M": 200.0}])
+# d'où viennent les f_y / f_u des deux exemples britanniques, et ce qu'en fait une note (``materiau.texte_exemple``)
+SOURCE_BS = ("BS EN 10025-2, les valeurs de la source — annexe britannique", "une note prend le tableau 3.3 ANB")
 MAT_P398 = MT.fixe({"S275": (275.0, 410.0)})
 SRC_P398 = dict(
     titre="Joints in Steel Construction: Moment-Resisting Joints to Eurocode 3 (P398) — Appendix D, Example D.1 "
@@ -126,7 +128,7 @@ E_9032 = ("La source évalue le couvre-joint de 14 mm avec l'épaisseur de la se
 E_826 = "La source imprime 826,24 pour 510 × 414/1,25 + 355 × 3392,5/√3 = 864,24 kN."
 
 BENCH = [
-    dict(id="BM1", src=SRC_P398, mat=MAT_P398,
+    dict(id="BM1", src=SRC_P398, mat=MAT_P398, source=SOURCE_BS,
          titre="SCI P398, exemple D.1 — joint d'une poutre 457 × 191 × 67 UKB S275 : M = 200 kN·m, V = 150 kN, "
                "N = 150 kN de compression",
          data="457×191×67 UKB S275 (h 453,4, b 189,9, tw 8,5, tf 12,7, r 10,2) ; couvre-joints extérieurs 180 × 12 × 560, "
@@ -157,7 +159,7 @@ BENCH = [
              ["feuille 10", "Éclisses – cisaillement de la section nette", 1180, lambda R: R.ame.Vn, "kN", ""],
              ["feuille 11", "Éclisses – rupture de bloc", 1040, lambda R: R.ame.Vb, "kN", ""],
              ["feuille 12", "Éclisses – flexion + effort normal (taux)", 0.55, lambda R: R.ck["efn"].eta, "-", ""]]),
-    dict(id="BM2", src=SRC_P358, mat=MAT_P358,
+    dict(id="BM2", src=SRC_P358, mat=MAT_P358, source=SOURCE_BS,
          titre="SCI P358, §6.9 exemple 3 — joint de poteau sans contact : les pièces d'un couvre-joint sur fourrure",
          data="254×254×73 UKC S355 (h 254,1, b 254,6, tw 8,6, tf 14,2) ; couvre-joints extérieurs 250 × 12 S275 sur fourrures "
               "de 30 mm, 8 boulons par côté (4 rangées × 2 files, e1 50, p1 80, w 150, 110 au droit du joint) ; 2 éclisses "
@@ -263,7 +265,9 @@ def run_bench():
                 n_unexp += 1
             worst = mx(worst, a)
             rows.append(dict(page=page, lab=lab, ref=ref, val=v, unit=unit, ec=ec, st=st, exp=exp))
-        out.append(dict(id=b["id"], titre=b["titre"], data=b["data"], rows=rows, src=b["src"]))
+        # (chaque cas dit le matériau de SON exemple et sa source, lus sur son calcul — une note, elle, prend la table du site)
+        out.append(dict(id=b["id"], titre=b["titre"], data=MT.avec_exemple(b["data"], R, b.get("source", MT.SOURCE_EXEMPLES)),
+                        rows=rows, src=b["src"]))
     val, nv = [], 0
     for c in VALID:
         R = compute(c["inp"])
@@ -274,7 +278,7 @@ def run_bench():
             if abs(ec) > 0.001:
                 nv += 1
             rows.append(dict(lab=lab, hand=main, val=v, unit=unit, ec=ec, st="OK" if abs(ec) <= 0.001 else "À vérifier"))
-        val.append(dict(id=c["id"], titre=c["titre"], rows=rows))
+        val.append(dict(id=c["id"], titre=MT.avec_exemple(c["titre"], R, MT.SOURCE_TABLE), rows=rows))
     ok = n_unexp == 0 and nv == 0 and n_note == 0
     return dict(note=dict(titre=NOTE["titre"], data=NOTE["data"], rows=lignes), bench=out, valid=val, worst=worst, ok=ok,
                 statut="VALIDÉ" if ok else "À CONTRÔLER")
