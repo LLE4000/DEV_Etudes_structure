@@ -476,6 +476,23 @@ ra = req(module="sol", action="calculer", etat=mod(e0, ["sondages", "0", "fichie
 chk("un essai en attente : la rubrique de son sondage s'ouvre d'elle-même (c'est ce qu'on est en train de faire)",
     (" open", "s1", "") in RUB(ra["donnees"]) and ra["vues"][0]["cle"] == "import" and 'class="et-ent"' in ra["vues"][0]["entete"], RUB(ra["donnees"]))
 
+# ================================================================== 11. le message des deux bornes (03/12/2026)
+print("\n=== 11. Le message des deux bornes dit le bon sens (03/12/2026)")
+# un k ENCADRÉ (un essai importé : modules bas et haut) : le résultat demande de vérifier la dalle aux deux bornes
+r2b = mod(mod(e0, ["sondages", "0", "fichier"], {"nom": "CPT-DEMO.gef", "texte": M.ESSAI_DEMO})["etat"], ["sondages", "0", "import", "valider"], 1)
+chk("le message des deux bornes — AVANT : « un k faible augmente les tassements, un k élevé augmente les moments de pointe » (c'est l'inverse "
+    "sous une charge : le moment d'une poutre sur sol élastique, P / 4β avec β = (k·b / 4·E·I)^¼, croît quand k BAISSE — mesuré sur une dalle de "
+    "15 cm, 28 kNm/m à k = 0,3 MN/m³ et 8,4 à k = 3) ; MAINTENANT : « un k faible augmente les tassements et les moments de flexion sous les "
+    "charges ; un k élevé concentre les pressions sous les charges »",
+    "DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les "
+    "charges." in texte(r2b["resultat"]) and "moments de pointe" not in texte(r2b["resultat"]), texte(r2b["resultat"])[-400:])
+chk("… la fiche mémo disait de même « un k trop faible … diminue souvent les moments de pointe sous poteaux » : elle dit maintenant qu'un k faible "
+    "augmente, sous une charge concentrée, les moments de flexion de la dalle", "moments de pointe" not in M.MEMO
+    and "un k faible étale la charge, augmente les tassements et, sous une charge concentrée, les moments de flexion de la dalle" in M.MEMO)
+chk("… et ce qu'un autre module reprend de la note (le Générateur SAF) porte la même phrase, d'une seule source",
+    M.DEUX_BORNES in M.page_resultats(r2b["etat"])["messages"] and not any("moments de pointe" in m for m in M.page_resultats(r2b["etat"])["messages"]),
+    M.page_resultats(r2b["etat"])["messages"])
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

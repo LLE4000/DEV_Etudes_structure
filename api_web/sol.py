@@ -62,8 +62,9 @@ MEMO = ("<b>Winkler</b> : q = k·w, donc k = q / w ; q en kPa, w en m, k en kN/m
         "<b>M est le module OEDOMÉTRIQUE</b>, pas le module de Young : M = E(1 − ν) / [(1 + ν)(1 − 2ν)] ≈ 1,35·E pour ν = 0,30.<br>"
         "<b>Profondeur d'influence</b> : elle se calcule (Δσ ≤ 20 %·σ'<sub>v0</sub>), elle ne se décrète pas à 2B. Sous un radier de "
         "20 m, 2B = 40 m n'a aucun sens.<br>"
-        "<b>Un k trop faible n'est pas « du côté de la sécurité »</b> : il étale la charge, augmente les tassements calculés mais "
-        "diminue souvent les moments de pointe sous poteaux. D'où l'encadrement systématique, à passer dans les deux bornes.<br>"
+        "<b>Les deux bornes se calculent</b> : un k faible étale la charge, augmente les tassements et, sous une charge "
+        "concentrée, les moments de flexion de la dalle ; un k élevé concentre les pressions sous les charges. D'où l'encadrement "
+        "systématique, à passer dans les deux bornes.<br>"
         "<b>Rocher</b> : le CPT est en refus de pointe — caractériser par RQD/pressiomètre, jamais par une corrélation sur qc.")
 PIED = ("Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 "
         "selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le "
@@ -75,6 +76,10 @@ LEGENDE_KB = ("À sol identique, k varie fortement avec la taille de la fondatio
               "la géométrie qui l'accompagne.")
 SANS_FS = ("Pas de frottement latéral fs dans ce fichier : la classification automatique du sol (Robertson) a besoin de qc et de fs. "
            "Les couches seront créées d'après qc seul et le type de sol restera à choisir.")
+# (03/12/2026) le message disait « un k élevé augmente les moments de pointe » : c'est l'inverse sous une charge — le moment
+#  d'une poutre sur sol élastique sous une force P vaut P / (4·β), β = (k·b / 4·E·I)^¼ : il CROÎT quand k baisse
+DEUX_BORNES = ("La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les "
+               "charges ; un k élevé concentre les pressions sous les charges.")
 NOTE_DIFFUSION = ("Δσ(z) = q<sub>net</sub>·I(z), avec I(z) = 4·I<sub>coin</sub>(B/2 ; L/2 ; z) au centre (Boussinesq intégré par "
                   "Newmark), sommé par tranches de 5 cm sous l'assise.")
 AIDE_IMPORT = ("Les valeurs sont lues directement dans le fichier, jamais estimées. Par ordre de fidélité : fichier GEF (format "
@@ -946,8 +951,7 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
         verdict = _verdict(_plage_courte(env["k_min"], env["k_max"]), f"{C.esc(env['libelle'])} · {C.esc(lab.lower())}",
                            f"k = {_plage(env['k_min'], env['k_max'])} MN/m³ = {_plage(env['k_min'] * 1000, env['k_max'] * 1000, 0)} kN/m³ · "
                            "à encoder dans SCIA (C1z)")
-        msgs.append(C.message("La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements, un k élevé augmente les "
-                              "moments de pointe."))
+        msgs.append(C.message(DEUX_BORNES))
     elif env:
         verdict = _verdict(_k(env["k_min"]), f"{C.esc(env['libelle'])} · {C.esc(lab.lower())}",
                            f"k = {_k(env['k_min'])} MN/m³ = {_kn(env['k_min'])} kN/m³ · valeur unique, à encoder dans SCIA (C1z)")
@@ -1310,8 +1314,7 @@ def page_resultats(etat: Dict) -> Dict:
                                       f"{_plage_courte(z['k_bas'], z['k_haut'])} MN/m³"] for z in res["zonage"]]})
         env = res["enveloppe"]
         if env and not env["unique"]:
-            messages.append("La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements, un k élevé augmente les "
-                            "moments de pointe.")
+            messages.append(DEUX_BORNES)
         if res["ecartes"]:
             messages.append(f"{', '.join(res['ecartes'])} n'entre pas dans les résultats : aucune couche ne porte de module M.")
             reserves.append(messages[-1])
