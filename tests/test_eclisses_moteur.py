@@ -1,0 +1,422 @@
+# -*- coding: utf-8 -*-
+"""Moteur du joint de continuité par ÉCLISSES BOULONNÉES (couvre-joints de semelle + éclisses d'âme).
+
+Chaque garantie rougit si on la retire (section 18 : les mutations) :
+  1. NOTE DU BUREAU (HEA 280 S235, 28 M20 8.8, V = 88 kN, M = 22,88 kN·m) : ses onze taux au point près ; le point
+     OUVERT (éclisses d'âme : 49,2 % calculé, 47 % dans la note) est nommé, pas compensé.
+  2. EXEMPLES PUBLIÉS rejoués en direct : SCI P398 annexe D (joint de poutre), SCI P358 §6.9 exemple 3 (fourrure,
+     flambement entre boulons), SSB05 annexe A (catégorie C) — chaque écart au-delà de 1 % porte son explication.
+  3. CALCUL À LA MAIN du cas du bureau, formule par formule (0,1 %).
+  4. STATIQUE : le corps libre des éclisses est en équilibre ; les efforts des semelles et de l'âme redonnent N et M.
+  5. SIGNES : moment négatif, traction, compression, tranchant inversé.
+  6. M(x) : la semelle et l'âme au droit de leurs derniers boulons prennent M + V·x ; l'option redonne la note.
+  7. DISPOSITIONS : extérieur, intérieur, les deux (deux plans, l'effort par moitié).
+  8. FILES, RANGÉES, COLONNES : 2 ou 4 files, 1 à 8 rangées, 1 à 5 colonnes ; assemblage long.
+  9. CATÉGORIES A, B, C.            10. CAS NON OK.            11. ALERTES et Tableau 3.3.
+ 12. SUBSTITUTIONS : chaque ligne imprimée, réévaluée avec ses nombres imprimés, redonne le résultat du moteur.
+ 13. FLAMBEMENT du couvre-joint.    14. FOURRURE.              15. CONTRAINTES DE SERVICE (usage du bureau).
+ 16. CLASSEMENT : M_j,Rd est bien le moment qui porte la semelle à 100 %.
+ 17. ROBUSTESSE : tirages aléatoires et saisies dégénérées — jamais d'exception, jamais « vérifié » à tort.
+
+Lancement : python3 tests/test_eclisses_moteur.py
+"""
+import itertools
+import math
+import os
+import random
+import sys
+import types
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(RACINE)
+sys.path.insert(0, RACINE)
+
+from acier.bibliotheques import DB, PERSO  # noqa: E402
+from acier.assemblages.poutre_poutre.eclisses import (benchmark as B, entrees as E, formules as FO, modele as MO,  # noqa: E402
+                                                      moteur as M, pieces as PI, synthese as Y, texte as T, verifs as VE)
+
+PAQUET = "acier.assemblages.poutre_poutre.eclisses"
+MODULES = (B, E, FO, MO, M, PI, Y, T, VE)
+INF = 1e9
+
+
+def calc(**k):
+    u = dict(B.BUREAU, opt_mx="Oui")
+    u.update(k)
+    return M.compute(u)
+
+
+def cas(N=0.0, V=88.0, Md=22.88, nom="ELU"):
+    return [{"nom": nom, "N": N, "V": V, "M": Md}]
+
+
+def taux(R):
+    return {c.key: c.eta for c in R.checks if c.active}
+
+
+def pres(a, b, tol=1e-9):
+    return abs(a - b) <= tol * max(1.0, abs(b))
+
+
+def subs_ko(R):
+    return [(k, FO.rendre(s)) for k, s in FO.toutes(R) if not FO.verifier(s)[0]]
+
+
+def tirage(rng):
+    """Un joint à géométrie VALIDE par construction, sur un profilé du catalogue."""
+    p = rng.choice([q for q in DB["profils"] if q["b"] >= 150 and q["h"] >= 220])
+    bo = rng.choice([b for b in DB["boulons"] if b["d"] <= 24])
+    d0 = bo["d0"]
+    e, pp = math.ceil(1.5 * d0), math.ceil(3 * d0)
+    w = max(math.ceil(p["tw"] + 2 * p["r"] + bo["dw"]) + 2, math.ceil(2.4 * d0))
+    nf = "2"
+    hd = p["h"] - 2 * (p["tf"] + p["r"])
+    nr_w = max(1, min(8, int((hd - 2 * e) // pp) + 1))
+    if nr_w == 1:
+        nr_w = 2 if hd >= 2 * e + math.ceil(2.2 * d0) else 1
+    p1w = pp if hd >= 2 * e + (nr_w - 1) * pp else math.ceil(2.2 * d0)
+    u = dict(E.defaults(), prof_P=p["n"], nu_P=rng.choice(["S235", "S355"]), g_j=rng.choice([0, 5, 10, 20]),
+             dis_s=rng.choice(E.DISPOSITIONS), tpe_s=rng.choice([10, 12, 15, 20]), bpe_s=p["b"], tpi_s=rng.choice([8, 10, 12]),
+             bpi_s=math.floor((p["b"] - p["tw"]) / 2 - p["r"]), nf_s=nf, nr_s=rng.randint(1, 8), e1_s=e, e1b_s=e, p1_s=pp, w_s=w,
+             tp_w=rng.choice([6, 8, 10, 12]), hp_w=2 * e + (nr_w - 1) * p1w, nr_w=nr_w, nc_w=rng.randint(1 if nr_w > 1 else 2, 3),
+             p1_w=p1w, p2_w=pp, e2b_w=e, e2_w=e, boulon_u=bo["n"], classe=rng.choice(["8.8", "10.9"]),
+             cat=rng.choice(["A", "B", "C"]), els=rng.choice(["Oui", "Non"]), opt_mx=rng.choice(["Oui", "Non"]),
+             combis=[{"nom": f"c{i}", "N": rng.uniform(-150, 150), "V": rng.uniform(-120, 120), "M": rng.uniform(-80, 80)}
+                     for i in range(rng.randint(1, 3))])
+    return u
+
+
+def controles():
+    out = []
+
+    def c(nom, cond, info=""):
+        out.append((nom, bool(cond), info))
+
+    # ============================================================== 1. la note du bureau
+    X = B.run_bench()
+    for r in X["note"]["rows"]:
+        if r["exp"]:
+            c(f"1 · note du bureau, POINT OUVERT « {r['lab']} » : 49,2 % calculé pour {r['ref']} % dans la note, écart nommé",
+              abs(r["val"] - 49.2) <= 0.15 and r["st"] == "Point ouvert" and "45 mm" in r["exp"], r)
+        else:
+            c(f"1 · note du bureau · {r['lab']} : {r['ref']} % au point près", abs(r["val"] - r["ref"]) <= 1.0, round(r["val"], 2))
+    Rn = M.compute(B.BUREAU)
+    c("1 · note du bureau : assemblage vérifié, 28 boulons, la pression diamétrale de l'âme gouverne",
+      Rn.verified and Rn.n_boulons == 28 and Rn.gov.key == "pd_a", (Rn.statut, Rn.n_boulons, Rn.gov.key))
+    Rd_ = calc()
+    c("1 · par défaut le moment de la semelle est pris à sa dernière rangée : sections tendues 15,7 % (11,2 % à l'axe, comme la note)",
+      abs(100 * Rd_.ck["stn_f"].eta - 15.72) < 0.05 and abs(100 * Rn.ck["stn_f"].eta - 11.20) < 0.05,
+      (Rd_.ck["stn_f"].eta, Rn.ck["stn_f"].eta))
+
+    # ============================================================== 2. les exemples publiés
+    c("2 · exemples publiés et calcul à la main : statut VALIDÉ", X["statut"] == "VALIDÉ" and X["ok"], X["statut"])
+    lignes = [(b["id"], r) for b in X["bench"] for r in b["rows"]]
+    c("2 · trois exemples publiés, quarante lignes au moins", len(X["bench"]) == 3 and len(lignes) >= 40, len(lignes))
+    c("2 · aucun écart de plus de 1 % sans explication", all(abs(r["ec"]) <= 0.01 or r["exp"] for _i, r in lignes),
+      [(i, r["lab"], r["ec"]) for i, r in lignes if abs(r["ec"]) > 0.01 and not r["exp"]])
+    expliques = {(i, r["lab"].split(" (")[0].split(",")[0]) for i, r in lignes if abs(r["ec"]) > 0.01}
+    c("2 · les six écarts expliqués, nommés : quatre fautes IMPRIMÉES des sources, l'arrondi de βp et sa conséquence",
+      expliques == {("BM1", "Moment d'excentricité V·e"), ("BM1", "Couvre-joint – rupture de bloc"),
+                    ("BM2", "Cisaillement d'un boulon avec fourrure"), ("BM2", "Groupe de boulons d'une semelle n·Fv"),
+                    ("BM3", "Pression diamétrale dans le couvre-joint"), ("BM3", "Semelle – rupture de bloc")}, expliques)
+    c("2 · chaque source porte son titre, son organisme, son année et son adresse",
+      all(all(b["src"].get(k) for k in ("titre", "org", "annee", "norme", "url")) for b in X["bench"]))
+    c("2 · le joint de poutre du SCI P398 : le boulon d'âme le plus chargé à 121,7 kN (121 imprimé)",
+      abs(next(r["val"] for i, r in lignes if i == "BM1" and "le plus chargé" in r["lab"]) - 121.74) < 0.05)
+
+    # ============================================================== 3. le calcul à la main
+    for v in X["valid"]:
+        for r in v["rows"]:
+            c(f"3 · à la main · {r['lab'][:60]}", abs(r["ec"]) <= 1e-3, (r["hand"], r["val"]))
+
+    # ============================================================== 4. la statique
+    rng = random.Random(11)
+    pire = 0.0
+    egal = True
+    for _ in range(60):
+        nr, nc = rng.randint(1, 8), rng.randint(1, 5)
+        if nr * nc == 1:
+            continue
+        p1, p2, e = rng.uniform(50, 120), rng.uniform(50, 120), rng.uniform(40, 200)
+        Nw, Vd, Mw = rng.uniform(-200, 200), rng.uniform(-300, 300), rng.uniform(-60, 60)
+        tab = MO.efforts_boulons_ame(nr, nc, p1, p2, e, Nw, Vd, Mw)
+        fx, fz, mo = MO.equilibre(tab, e)
+        pire = max(pire, abs(fx), abs(fz), abs(mo) / 1000)
+        G = MO.groupe_ame(nr, nc, p1, p2, e, Nw, Vd, Mw)
+        egal = egal and max(b["f"] for b in tab) <= G["F"] + 1e-9
+        G0 = MO.groupe_ame(nr, nc, p1, p2, e, 0.0, Vd, Mw)
+        t0 = MO.efforts_boulons_ame(nr, nc, p1, p2, e, 0.0, Vd, Mw)
+        egal = egal and pres(max(b["f"] for b in t0), G0["F"], 1e-9)
+    c("4 · le corps libre des éclisses est en équilibre (ΣFx, ΣFz, ΣM nuls) sur 60 tirages", pire < 1e-8, pire)
+    c("4 · le boulon le plus chargé du tableau signé est celui que le moteur vérifie (égal sans effort normal, jamais au-dessus)", egal)
+    s = MO.section(270, 280, 8, 13, 24)
+    c("4 · la section du HEA 280 : A = 97,26 cm², I = 13 670 cm⁴, W_pl = 1 112 cm³ (catalogue, à 0,1 %)",
+      abs(s["A"] / 9726 - 1) < 1e-3 and abs(s["I"] / 136.7e6 - 1) < 1e-3 and abs(s["Wpl"] / 1112e3 - 1) < 1e-3, s)
+    ok = True
+    for _ in range(40):
+        Nd, Md = rng.uniform(-500, 500), rng.uniform(-200, 200)
+        Fs, Fi = (MO.effort_semelle(X_, Nd, Md, 270, 13, s["kN_w"]) for X_ in ("s", "i"))
+        ok = ok and pres(Fs + Fi + Nd * s["kN_w"], Nd, 1e-9) and pres((Fi - Fs) / 2 * (270 - 13) / 1000, Md, 1e-9)
+    c("4 · les deux semelles et l'âme redonnent N ; les deux semelles redonnent M (elles reprennent tout le moment)", ok)
+
+    # ============================================================== 5. les signes
+    a, b_ = calc(combis=cas(0, 88, 22.88)), calc(combis=cas(0, -88, -22.88))
+    c("5 · moment et tranchant inversés : les mêmes taux (joint symétrique)", all(pres(taux(a)[k], taux(b_)[k], 1e-9) for k in taux(a)))
+    c("5 · … et la semelle tendue change de côté", "inférieure" in a.ck["stn_f"].vals and "supérieure" in b_.ck["stn_f"].vals,
+      (a.ck["stn_f"].vals, b_.ck["stn_f"].vals))
+    v = calc(combis=cas(0, -88, 22.88))
+    c("5 · tranchant seul inversé : les mêmes taux", all(pres(taux(a)[k], taux(v)[k], 1e-9) for k in taux(a)))
+    t, k_ = calc(combis=cas(200, 88, 22.88)), calc(combis=cas(-200, 88, 22.88))
+    c("5 · la traction charge la section nette de la semelle, la compression la soulage",
+      t.ck["stn_f"].eta > a.ck["stn_f"].eta > k_.ck["stn_f"].eta)
+    c("5 · la compression charge le couvre-joint comprimé", k_.ck["cce_f"].eta > a.ck["cce_f"].eta > t.ck["cce_f"].eta)
+    c("5 · la traction de l'âme active sa rupture de bloc ; la compression non", t.ck["abl"].active and not k_.ck["abl"].active)
+    c("5 · traction pure : les deux semelles tendues, aucune compression vérifiée",
+      not calc(combis=cas(500, 0, 0)).ck["cce_f"].active and calc(combis=cas(500, 0, 0)).ck["cte_f"].active)
+
+    # ============================================================== 6. le moment de chaque section
+    oui, non = calc(opt_mx="Oui"), calc(opt_mx="Non")
+    changes = {k for k in taux(oui) if not pres(taux(oui)[k], taux(non)[k], 1e-12)}
+    c("6 · l'option M + V·x ne change que la semelle et l'âme au droit de leurs derniers boulons", changes == {"stn_f", "avm"}, changes)
+    g = oui.grp.s
+    c("6 · effort de la semelle à sa dernière rangée : (M + |V|·x)/(h − tf), x = g/2 + e1,b + (n − 1)·p1 = 105 mm",
+      g.x_fin == 105 and pres(oui.ck["stn_f"].Ed, (22.88 + 88 * 0.105) * 1000 / 257, 1e-9), (g.x_fin, oui.ck["stn_f"].Ed))
+    sans_v = (calc(opt_mx="Oui", combis=cas(0, 0, 22.88)), calc(opt_mx="Non", combis=cas(0, 0, 22.88)))
+    c("6 · sans effort tranchant, l'option ne change rien", all(pres(taux(sans_v[0])[k], taux(sans_v[1])[k], 1e-12) for k in taux(sans_v[0])))
+    c("6 · les boulons transmettent l'effort de la semelle À L'AXE, option ou non", pres(oui.ck["bv_f"].Ed, 22.88e3 / 257 / 4, 1e-9))
+
+    # ============================================================== 7. les dispositions des couvre-joints
+    ext, inte, deux = (calc(dis_s=d, tpi_s=12, bpi_s=110) for d in E.DISPOSITIONS)
+    c("7 · un plan de cisaillement en extérieur ou en intérieur, deux avec les deux", (ext.grp.s.plans, inte.grp.s.plans, deux.grp.s.plans) == (1, 1, 2))
+    c("7 · deux plans : la résistance des boulons double", pres(deux.ck["bv_f"].Rd, 2 * ext.ck["bv_f"].Rd) and pres(deux.ck["bv_f"].Ed, ext.ck["bv_f"].Ed))
+    c("7 · deux plans : chaque jeu de plats reprend la moitié de l'effort (traction et pression diamétrale)",
+      pres(deux.ck["cte_f"].Ed, ext.ck["cte_f"].Ed / 2) and pres(deux.ck["pde_f"].Ed, ext.ck["pde_f"].Ed / 2)
+      and pres(deux.ck["cti_f"].Ed, inte.ck["cti_f"].Ed / 2))
+    c("7 · la semelle porte tout l'effort du boulon, quelle que soit la disposition", pres(deux.ck["pdf_f"].Ed, ext.ck["pdf_f"].Ed))
+    c("7 · intérieur seul : pas de vérification du couvre-joint extérieur, et l'inverse",
+      not inte.ck["cte_f"].active and inte.ck["cti_f"].active and ext.ck["cte_f"].active and not ext.ck["cti_f"].active)
+    c("7 · demi-plats intérieurs : section nette 2 × (b_i − d0) × t", pres(inte.grp.s.res_i["An"], 2 * (110 - 22) * 12))
+    c("7 · un demi-plat intérieur trop large entre dans le congé : alerte bloquante",
+      any(x.id == "bi_s" and x.block for x in calc(dis_s=E.INT, bpi_s=120).alerts) and inte.geo_ok)
+    asym = calc(sym="Non", dis_i=E.DEUX, tpi_i=12, bpi_i=110, nr_i=3, combis=cas(0, 88, 22.88) + cas(0, -88, -22.88, "inverse"))
+    c("7 · semelles réglées à part : deux jeux de vérifications, chacun avec sa géométrie",
+      "bv_s" in asym.ck and "bv_i" in asym.ck and "bv_f" not in asym.ck and asym.grp.i.nb == 6 and asym.grp.s.nb == 4
+      and pres(asym.ck["bv_s"].Ed / asym.ck["bv_i"].Ed, 6 / 4))
+
+    # ============================================================== 8. files, rangées, colonnes
+    F0 = 22.88e3 / 257
+    c("8 · boulons de semelle : effort F/(files × rangées), de 1 à 8 rangées et pour 2 ou 4 files",
+      all(pres(calc(nr_s=n, nf_s=f, w_s=110, p2_s=55, bpe_s=280).ck["bv_f"].Ed, F0 / (n * int(f)))
+          for n in range(1, 9) for f in E.FILES))
+    lg = calc(nr_s=8)
+    c("8 · assemblage long (Lj = 420 mm > 15·d) : βLf = 1 − (Lj − 15d)/(200d) = 0,97", pres(lg.grp.s.bLf, 1 - 120 / 4000) and calc(nr_s=6).grp.s.bLf == 1)
+    c("8 · quatre files : la section nette retire quatre trous", pres(calc(nf_s="4", w_s=110, p2_s=55).grp.s.Afn, (280 - 4 * 22) * 13))
+    ok, decro = True, True
+    for nc in range(1, 6):
+        prec = None
+        for nr in range(1, 9):
+            if nr * nc == 1:
+                continue
+            R = calc(nr_w=nr, nc_w=nc, p1_w=24, hp_w=190, boulon_u="M12", e2b_w=30, e2_w=30, p2_w=40)
+            ok = ok and math.isfinite(R.ck["bv_w"].Ed) and R.ame.n == nr * nc
+            decro = decro and (prec is None or R.ck["bv_w"].Ed < prec + 1e-9)
+            prec = R.ck["bv_w"].Ed
+    c("8 · groupe d'âme de 1 à 8 rangées × 1 à 5 colonnes : calculé, et chaque rangée de plus soulage le boulon le plus chargé", ok and decro)
+    c("8 · une seule colonne : l'excentricité est celle de la colonne, e = g/2 + e2,b", calc(nc_w=1).ame.e == 45 and calc(nc_w=2).ame.e == 75)
+    c("8 · longueurs déduites : couvre-joint et éclisse de 290 mm", (oui.grp.s.Lp, oui.ame.Lp) == (290, 290))
+
+    # ============================================================== 9. les catégories
+    A_, B_, C_ = (calc(cat=k, classe="10.9", mu_s=0.5) for k in "ABC")
+    c("9 · catégorie A : pas de vérification au glissement", not A_.ck["gl_f"].active and not A_.ck["gl_w"].active)
+    c("9 · catégorie B : glissement sous les efforts de service (ELU / 1,4), γM3,ser",
+      pres(B_.ck["gl_f"].Ed, B_.ck["bv_f"].Ed / 1.4) and pres(B_.ck["gl_f"].Rd, 1 * 1 * 0.5 * 0.7 * 1000 * 245 / 1000 / 1.1))
+    c("9 · catégorie C : glissement sous les efforts ELU, γM3 ; deux surfaces sur l'âme",
+      pres(C_.ck["gl_f"].Ed, C_.ck["bv_f"].Ed) and pres(C_.ck["gl_f"].Rd, 0.5 * 171.5 / 1.25) and pres(C_.ck["gl_w"].Rd, 2 * 0.5 * 171.5 / 1.25))
+    c("9 · catégorie C : la section nette plafonnée par A_net·f_y/γM0 (EN 1993-1-1 §6.2.3(4))",
+      pres(C_.ck["cte_f"].Rd, min(C_.grp.s.res_e["Npl"], C_.grp.s.res_e["Nu"], C_.grp.s.res_e["Nnet"])) and C_.ck["cte_f"].Rd <= A_.ck["cte_f"].Rd)
+    c("9 · catégorie B avec des boulons 4.6 : refusée", any(x.id == "cat_cl" and x.block for x in calc(cat="B", classe="4.6").alerts))
+    c("9 · tige lisse dans le plan de cisaillement : αv = 0,6 et l'aire de la tige", pres(calc(filet="Non").Fv_Rd, 0.6 * 800 * 314.2 / 1.25 / 1000))
+
+    # ============================================================== 10. un cas NON OK
+    ko = calc(combis=cas(0, 600, 150))
+    c("10 · efforts six fois plus grands : NON VÉRIFIÉ, la vérification en cause est nommée",
+      not ko.verified and ko.eta_max > 1 and ko.gov is not None and "NON VÉRIFIÉ" in ko.statut and not ko.gov.ok, (ko.statut, ko.eta_max))
+    geo = calc(e1_s=20)
+    c("10 · une pince sous 1,2·d0 : NON VÉRIFIÉ même si toutes les résistances passent",
+      not geo.verified and not geo.dist_ok and any(x.id == "dist_e1_s" and x.block for x in geo.alerts), geo.statut)
+    c("10 · le texte de la note dit le statut, le taux et la vérification qui gouverne",
+      "NON VÉRIFIÉ" in T.construire_texte(ko) and ko.gov.label in T.construire_texte(ko))
+
+    # ============================================================== 11. alertes et Tableau 3.3
+    def alerte(ident, bloque, **k):
+        return any(x.id == ident and x.block == bloque for x in calc(**k).alerts)
+    c("11 · files trop près de l'âme : la rondelle porte sur le congé", alerte("conge_s", True, w_s=80) and not alerte("conge_s", True))
+    c("11 · éclisses plus hautes que l'âme droite", alerte("hp_w", True, hp_w=200) and not alerte("hp_w", True))
+    c("11 · rangées qui ne tiennent pas dans l'éclisse", alerte("e1_w", True, p1_w=80))
+    c("11 · un seul boulon d'âme", alerte("un_boulon", True, nr_w=1, nc_w=1))
+    c("11 · aucune combinaison", alerte("combis", True, combis=[]))
+    c("11 · coefficient partiel nul : aucun verdict", alerte("gamma", True, g_M2=0) and not calc(g_M2=0).verified)
+    c("11 · couvre-joint plus large que la semelle : un avis", alerte("be_s", False, bpe_s=300))
+    c("11 · couvre-joints plus faibles que la semelle : un avis", alerte("rec_s", False, tpe_s=10) and not alerte("rec_s", False))
+    c("11 · boulons non précontraints : l'avis de glissement, absent en catégorie C", alerte("glisse", False) and not alerte("glisse", False, cat="C", classe="10.9"))
+    c("11 · joint très faible (2 M12 4.6 par semelle) : sous 25 % de la poutre, un avis",
+      alerte("res_min", False, boulon_u="M12", classe="4.6", nr_s=1, e1_s=30, e1b_s=30))
+    ids = {x.id for x in oui.dist}
+    c("11 · Tableau 3.3 : treize distances contrôlées sur le cas du bureau, toutes conformes",
+      len(oui.dist) == 13 and oui.dist_ok and {"e1_s", "e1b_s", "p1_s", "pj_s", "e2f_s", "e2e_s", "w_s", "e1_w", "p1_w", "e2_w", "e2b_w", "p2_w", "pj_w"} == ids, ids)
+    c("11 · entraxe au-delà de min(14t ; 200 mm) : non conforme", not calc(p1_w=120, hp_w=300, prof_P="HEA 400").dist_ok)
+
+    # ============================================================== 12. les substitutions imprimées
+    jeux = [M.compute(B.BUREAU), oui, deux, inte, asym, B_, C_, t, k_, lg, calc(els="Oui"), calc(t_fo=10), calc(nf_s="4", w_s=110, p2_s=55),
+            calc(tpe_s=8, e1b_s=60), calc(els="Oui", cat="B", classe="10.9", combis=cas(150, -60, -30))]
+    jeux += [M.compute(b["inp"], b["mat"]) for b in B.BENCH]
+    n_sub = sum(len(FO.toutes(R)) for R in jeux)
+    c("12 · chaque ligne imprimée, réévaluée avec ses nombres imprimés, redonne le résultat du moteur (plus de 1 500 lignes)",
+      n_sub > 1500 and not any(subs_ko(R) for R in jeux), (n_sub, [subs_ko(R)[:2] for R in jeux if subs_ko(R)]))
+    c("12 · chaque vérification active imprime au moins une ligne et son taux",
+      all(len(FO.lignes(R, ck)) >= 2 and FO.lignes(R, ck)[-1][-1].nom == "η" for R in jeux for ck in R.checks if ck.active))
+    c("12 · plusieurs combinaisons : chaque vérification nomme celle qui la gouverne", "inverse" in " ".join(ck.vals for ck in asym.checks))
+
+    # ============================================================== 13. flambement du couvre-joint comprimé
+    mince = calc(tpe_s=8, e1b_s=60)
+    fl = mince.grp.s.res_e["fl"]
+    c("13 · couvre-joint mince (p/t = 130/8 > 9ε) : flambement entre boulons, χ < 1, γM1",
+      fl["requis"] and fl["chi"] < 1 and pres(mince.ck["cce_f"].Rd, fl["chi"] * 280 * 8 * 235 / 1.1 / 1000), fl)
+    c("13 · l'entraxe déterminant est celui du joint, 2·e1,b + g", mince.grp.s.p_max == 130 and oui.grp.s.p_max == 90)
+    c("13 · couvre-joint de 15 mm (p/t = 6 ≤ 9ε) : pas de flambement, A·f_y/γM0", not oui.grp.s.res_e["fl"]["requis"] and pres(oui.ck["cce_f"].Rd, 987.0))
+
+    # ============================================================== 14. fourrure
+    c("14 · fourrure de 10 mm (> d/3) : βp = 9d/(8d + 3tp) = 0,947 ; 6 mm : sans effet",
+      pres(calc(t_fo=10).grp.s.bp, 180 / 190) and calc(t_fo=6).grp.s.bp == 1 and pres(calc(t_fo=10).ck["bv_f"].Rd, 94.08 * 180 / 190))
+
+    # ============================================================== 15. contraintes de service
+    els = calc(els="Oui")
+    c("15 · option de service : Von Mises des éclisses divisé par 1,4, limite f_y/1,5 (f_y nominale)",
+      pres(els.ck["els_ec"].Ed, els.ck["evm"].Ed / 1.4) and pres(els.ck["els_ec"].Rd, 235 / 1.5) and els.ck["els_am"].active)
+    c("15 · … semelle et couvre-joints en service", els.ck["els_se_f"].active and els.ck["els_cj_f"].active
+      and pres(els.ck["els_se_f"].Ed, els.ck["stn_f"].Ed * 1000 / 1.4 / els.grp.s.Afn))
+    c("15 · sans l'option : aucune vérification de service", not any(ck.active for ck in oui.checks if ck.grp == VE.G_ELS))
+    c("15 · les vérifications de service ne sont pas « essentielles » (note courte)", not any(ck.ess for ck in els.checks if ck.grp == VE.G_ELS))
+
+    # ============================================================== 16. le classement du joint
+    cl = oui.classe
+    c("16 · moment résistant du joint : 4 boulons en simple cisaillement × (h − tf) = 96,7 kN·m, 37 % de M_pl,Rd — résistance partielle",
+      pres(cl.Mj, 4 * 94.08 * 0.257) and abs(cl.rapport - 0.370) < 1e-3 and not cl.pleine and cl.pos.limite == "cisaillement des boulons", dict(cl))
+    for R in (oui, deux, inte, calc(nr_s=6, boulon_u="M27", classe="10.9", e1_s=60, e1b_s=60, p1_s=90, tpe_s=10)):
+        sens = "pos"
+        Rm = M.compute(dict(R.u, combis=cas(0, 0, R.classe[sens].M), opt_mx="Non"))
+        semelle = max(ck.eta for ck in Rm.checks if ck.active and ck.grp in (VE.G_BS, VE.G_CJ, VE.G_SE))
+        c(f"16 · sous M = M_j,Rd seul, la pièce de semelle la plus chargée est à 100 % ({R.classe[sens].limite})", pres(semelle, 1.0, 1e-9), semelle)
+
+    # ============================================================== 17. robustesse
+    rng = random.Random(7)
+    n_ok = n_ver = 0
+    faux = []
+    for _ in range(300):
+        u = tirage(rng)
+        R = M.compute(u)
+        n_ok += 1
+        n_ver += bool(R.verified)
+        if R.verified and not (R.geo_ok and R.dist_ok and all(ck.ok for ck in R.checks if ck.active)):
+            faux.append(u)
+        if not all(ck.eta == ck.eta and ck.eta >= 0 for ck in R.checks if ck.active):
+            faux.append(u)
+        if R.geo_ok and R.dist_ok and subs_ko(R):
+            faux.append(("subs", subs_ko(R)[:1], u))
+    c("17 · 300 joints tirés au sort sur le catalogue : calculés, cohérents, substitutions exactes ; des vérifiés et des refusés",
+      n_ok == 300 and not faux and n_ver >= 50 and n_ok - n_ver >= 50, (n_ok, n_ver, faux[:1]))
+    degeneres = [dict(tpe_s=0), dict(bpe_s=0), dict(p1_s=0), dict(w_s=0), dict(hp_w=0), dict(tp_w=0), dict(g_M0=0), dict(g_M2=-1),
+                 dict(prof_P=PERSO), dict(nr_w=1, nc_w=1), dict(e1_s=0, e1b_s=0), dict(combis=[]), dict(boulon_u="M36"), dict(w_s=1000)]
+    c("17 · saisies dégénérées (épaisseur nulle, coefficient nul, profilé vide…) : jamais d'exception, jamais « vérifié »",
+      all(not calc(**k).verified for k in degeneres))
+    reg = VE.Registre()
+    reg.proposer("x", float("nan"), 1.0, "c", lambda: [])
+    reg.proposer("y", 1.0, float("nan"), "c", lambda: [])
+    reg.proposer("z", 5.0, 0.0, "c", lambda: [])
+    c("17 · une grandeur indéterminée ou une résistance nulle n'est jamais « vérifiée » (taux infini)",
+      all(reg.pire[k]["eta"] >= INF for k in "xyz"), {k: reg.pire[k]["eta"] for k in "xyz"})
+    c("17 · nombres de rangées et de colonnes bornés (8 et 5)", calc(nr_s=99).grp.s.nr == 8 and calc(nc_w=99, nr_w=0).ame.nc == 5 and calc(nr_w=0).ame.nr == 1)
+    lourd = calc(combis=[{"nom": f"c{i}", "N": i, "V": 10 * i, "M": 5 * i} for i in range(12)])
+    c("17 · douze combinaisons : la plus chargée gouverne chaque vérification", lourd.cas_gouv == 11 and len(lourd.cas) == 12 and lourd.gov is not None)
+    try:
+        calc(combis=[{}] * 13)
+        trop = False
+    except ValueError:
+        trop = True
+    c("17 · treize combinaisons : refusées", trop)
+    return out
+
+
+def muter(nom, ancien, nouveau):
+    """Les contrôles qui rougissent quand le texte ``ancien`` du fichier ``nom`` du moteur devient ``nouveau`` ; None si
+    le texte n'y est pas une seule fois. Le module muté remplace l'original chez ceux qui le tiennent, puis l'original
+    est remis, quoi qu'il arrive."""
+    orig = sys.modules[PAQUET + "." + nom]
+    src = open(orig.__file__, encoding="utf-8").read()
+    if src.count(ancien) != 1:
+        return None
+    m = types.ModuleType(orig.__name__)
+    m.__file__, m.__package__ = orig.__file__, orig.__package__
+    exec(compile(src.replace(ancien, nouveau), orig.__file__, "exec"), m.__dict__)
+    poses = []
+    for x in MODULES + (sys.modules[__name__],):
+        if x is orig:
+            continue
+        for k, v in list(vars(x).items()):
+            if v is orig:
+                poses.append((x, k, v, m))
+            elif isinstance(v, types.FunctionType) and v.__module__ == orig.__name__ and getattr(m, v.__name__, None) is not None \
+                    and vars(orig).get(v.__name__) is v:
+                poses.append((x, k, v, getattr(m, v.__name__)))
+    try:
+        for x, k, _v, neuf in poses:
+            setattr(x, k, neuf)
+        rouges = [n for n, ok, _ in controles() if not ok]
+    except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir
+        rouges = [f"exception {type(e).__name__}: {e}"]
+    finally:
+        for x, k, v, _neuf in poses:
+            setattr(x, k, v)
+    return rouges
+
+
+MUTATIONS = [
+    ("modele", "    Mg = abs(M_w) + abs(V) * e / 1000\n", "    Mg = abs(V) * e / 1000\n", "la part de moment de l'âme oubliée", "1 ·"),
+    ("modele", "abs(V) * x / 1000) * 1000, h - tf)", "0 * x / 1000) * 1000, h - tf)", "le moment pris à l'axe partout", "6 ·"),
+    ("modele", "+ N * (1 - kN_w) / 2\n", "+ N * (1 - kN_w)\n", "tout l'effort normal dans chaque semelle", "4 ·"),
+    ("modele", "fx, fz = dv(Nd, n) + k * y, dv(Vd, n) - k * x", "fx, fz = dv(Nd, n) + k * y, dv(Vd, n) + k * x", "le sens de rotation du groupe inversé", "4 ·"),
+    ("moteur", "    g.part = 1.0 / g.plans", "    g.part = 1.0", "tout l'effort dans chaque jeu de plats", "7 ·"),
+    ("moteur", "R.verified = bool(R.all_ok and R.geo_ok and R.dist_ok)", "R.verified = bool(R.all_ok)", "la géométrie hors du verdict", "10 ·"),
+    ("verifs", "    g.Fv_b = g.plans * K.Fv * g.bLf * g.bp ", "    g.Fv_b = K.Fv * g.bLf * g.bp ", "un seul plan de cisaillement compté", "7 ·"),
+    ("verifs", "    g.Lv_p = g.e1 + g.Lj - (g.nr - 0.5) * d0\n", "    g.Lv_p = g.e1 + g.Lj - (g.nr - 1) * d0\n", "un demi-trou de moins dans le plan de cisaillement", "3 ·"),
+    ("verifs", "        ipd = hyp(dv(G[\"Fz\"] / div, r[\"Fbv\"]), dv(G[\"Fx\"] / div, r[\"Fbh\"]))\n",
+     "        ipd = max(dv(G[\"Fz\"] / div, r[\"Fbv\"]), dv(G[\"Fx\"] / div, r[\"Fbh\"]))\n", "la pression diamétrale sans interaction", "1 ·"),
+    ("verifs", "LIMITE_ELS = 1.5 ", "LIMITE_ELS = 1.0 ", "la limite de service à f_y", "15 ·"),
+    ("verifs", "            eta = INF\n        if key not in self.pire", "            eta = 0.0\n        if key not in self.pire", "une grandeur indéterminée comptée vérifiée", "17 ·"),
+    ("verifs", "    w.Ant_Ve = mn(0.5 * w.Ant_V, w.Ant_V2) ", "    w.Ant_Ve = 0.5 * w.Ant_V ", "le bloc de la dernière colonne oublié", "2 ·"),
+    ("pieces", "K_ELANCEMENT_PLAT = 9.0 ", "K_ELANCEMENT_PLAT = 99.0 ", "le flambement entre boulons jamais vérifié", "13 ·"),
+    ("pieces", "ALPHA_PLAT = 0.49 ", "ALPHA_PLAT = 0.21 ", "la courbe a au lieu de la courbe c", "2 ·"),
+    ("pieces", "        Ant = 2 * (B / 2 - ys[k - 1] - (m - k + 0.5) * d0) * t\n", "        Ant = 2 * (B / 2 - ys[k - 1]) * t\n", "les trous oubliés dans la partie tendue du bloc", "2 ·"),
+]
+
+
+if __name__ == "__main__":
+    OK, KO = [], []
+    for nom, ok, info in controles():
+        (OK if ok else KO).append((nom, info))
+        print(("  OK    " if ok else "  ECHEC ") + nom + (f"   [{info}]" if info and not ok else ""))
+    print("\n=== 18 · Mutations : chaque règle abîmée fait rougir son contrôle")
+    for fichier, ancien, nouveau, quoi, attendu in MUTATIONS:
+        rouges = muter(fichier, ancien, nouveau)
+        ok = bool(rouges) and any(r.startswith(attendu) or r.startswith("exception") for r in rouges)
+        nom = f"18 · mutation « {quoi} » ({fichier}.py) : un contrôle « {attendu} » rougit"
+        (OK if ok else KO).append((nom, "texte introuvable" if rouges is None else rouges[:3]))
+        print(("  OK    " if ok else "  ECHEC ") + nom + ("" if ok else f"   [{'texte introuvable' if rouges is None else rouges[:3]}]"))
+    apres = [n for n, ok, _ in controles() if not ok]
+    ok = not apres or apres == [n for n, _i in KO if not n.startswith("18")]
+    (OK if ok else KO).append(("18 · après les mutations, le moteur est revenu", apres[:3]))
+    print(("  OK    " if ok else "  ECHEC ") + "18 · après les mutations, le moteur est revenu")
+    print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
+    for nom, info in KO:
+        print("   -", nom, "|", str(info)[:300])
+    sys.exit(1 if KO else 0)
