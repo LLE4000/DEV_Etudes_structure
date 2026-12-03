@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "5e3c3eb44d7099afa6333519aadb84b49073e5250871d2b242752fb025c81d55",
+ "sha256": "0942b538a8716c5f89d8a77764fcef489fc860466987c630e053f25b9fe352e7",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -401,6 +401,7 @@
   "sol/__init__.py",
   "sol/base.py",
   "sol/imports.py",
+  "sol/qc_seul.py",
   "sol/rigidite.py",
   "sol/theorie.py"
  ],
@@ -462,9 +463,9 @@
   "prix_grues": "0ed4e21dc72a1806",
   "profil": "dc71459996e1622e",
   "saf": "9c4d44d1962b112f",
-  "sol": "1ceddaab742d53e8",
+  "sol": "f32054f29532d7bc",
   "soudures": "cac3aacd17be093e",
   "taux": "954eb1da293405ef"
  },
- "version": "3735da0c02f78b69"
+ "version": "10b5061cbc2a7f07"
 }
