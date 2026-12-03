@@ -167,6 +167,27 @@ REGLE_BUREAU = ("règle du bureau pour les boulons et les chevilles (vérificati
 DOMAINE_BUREAU = ("valable si l'effort ELU ne dépasse pas 1,5 fois l'effort de service : exacte pour des actions variables seules, "
                   "du côté sûr avec des actions permanentes défavorables, non conservative quand une action permanente favorable "
                   "réduit l'effort (soulèvement retenu par le poids propre)")
+# LE RAPPORT CALCULÉ (03/12/2026, accord du propriétaire). Le 1,5 est le plus grand rapport de l'effort ELU à l'effort de
+# service quand toutes les actions sont défavorables. Calculé sur les charges de l'ouvrage, ce rapport vaut
+# (γ_G · G + γ_Q · Q) / (G + Q) : de 1,35 (permanentes seules) à 1,5 (variables seules), 1,40 pour deux tiers de
+# permanentes. F_Rd / rapport est alors EXACTEMENT la vérification ELU, et il peut remplacer 1,5. Sur une RÉSISTANCE
+# seulement : diviser un EFFORT ELU par 1,5 pour revenir au service n'est pas du côté sûr (docs/validation/
+# barres_refonte_2026-12-02.md, révision du 03/12/2026). γ_G et γ_Q : copies NOMMÉES de l'EN 1990 (tableau A1.2(B)), liées
+# par tests/test_barres_resistance_moteur.py à celles de beton/bibliotheque/fers.py et de bois/poutre/donnees.py.
+GAMMA_G_ELU, GAMMA_Q_ELU = 1.35, 1.5
+PART_PERMANENTE_EXEMPLE = 2.0 / 3.0
+
+
+def rapport_elu_service(part_permanente: float) -> float:
+    """Le rapport de l'effort ELU à l'effort de service pour des actions toutes DÉFAVORABLES dont la part permanente est
+    ``part_permanente`` (0 à 1) : (γ_G · G + γ_Q · Q) / (G + Q) — 1,5 sans permanente, 1,35 sans variable."""
+    if not 0.0 <= part_permanente <= 1.0:
+        raise ValueError(f"part permanente hors de [0 ; 1] : {part_permanente!r}")
+    return GAMMA_G_ELU * part_permanente + GAMMA_Q_ELU * (1.0 - part_permanente)
+
+
+RAPPORT_CALCULE = ("le rapport de l'effort ELU à l'effort de service, calculé sur les charges de l'ouvrage, peut remplacer 1,5 : "
+                   "de 1,35 (actions permanentes seules) à 1,5 (actions variables seules), 1,40 pour deux tiers de permanentes")
 
 
 def resistances(d: int, classe: str, filetage: str, gamma_M2: float) -> Dict:

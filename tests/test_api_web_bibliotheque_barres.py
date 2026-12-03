@@ -259,6 +259,9 @@ chk("son origine et son domaine : la règle du bureau des boulons et chevilles (
     "variables, NON CONSERVATIVE quand une action permanente favorable réduit l'effort ; l'interaction en service",
     "Garde-corps et Cornière" in note_t and "γF = 1,5" in note_t and "non conservative" in note_t and "soulèvement" in note_t
     and "Fv,ser / Fv,adm + Ft,ser / (1,4 · Ft,adm) ≤ 1" in note_t, note_t)
+chk("… et le RAPPORT CALCULÉ (03/12/2026) : le rapport ELU / service des charges de l'ouvrage peut remplacer 1,5 — de 1,35 (permanentes "
+    "seules) à 1,5 (variables seules), 1,40 pour deux tiers de permanentes ; c'est le texte du moteur",
+    "Rapport calculé : " + TF.RAPPORT_CALCULE in note_t and "1,40 pour deux tiers de permanentes" in note_t and "de 1,35" in note_t, note_t)
 chk("l'inox : A2-70 · A4-70 · A4-80 « À confirmer » dans le volet ; au-dessus du tableau seulement quand on le cherche",
     "Inox (A2-70, A4-70, A4-80) : À confirmer" in texte(vol) and "brs-inox" not in o["tableau"] and "A2-70 · A4-70 · A4-80" in texte(M(recherche="a4-70")["tableau"]))
 
@@ -390,6 +393,17 @@ chk(f"« Comparer les valeurs » (fer) : « Résistance ELU » 87,42 (effort de 
     cmp_f == [("Résistance ELU", "à comparer à un effort de calcul ELU de traction", ["87,42"]),
               ("Admissible Bureau", "à comparer à un effort de service (non pondéré) de traction", [fr2(math.pi * 64 * 500 / 1.5 / 1000)])]
     and "Le 1,5 porte sur fyk, pas sur NRd" in texte(repli(of, "brs-comparer")) and "Poutre, Dalle et Prédalle" in texte(repli(of, "brs-comparer")), cmp_f)
+note_f = texte(re.search(r'<p class="brs-cmp-n">(.*?)</p>', repli(of, "brs-comparer") or "", re.S).group(1))
+chk("son DOMAINE (03/12/2026) : elle ne couvre l'ELU que si l'effort ELU ne dépasse pas 1,30 fois l'effort de service ; au-delà elle admet trop — "
+    f"3,5 % en permanent, 15 % en variable ; pour ce Ø 16 l'ELU admet {fr2(math.pi * 64 * 500 / 1.15 / 1.35 / 1000)} kN (permanentes seules) et "
+    f"{fr2(math.pi * 64 * 500 / 1.15 / 1.5 / 1000)} kN (variables seules), recalculés ici — sous les 67,02 kN du Bureau, qui ne changent pas",
+    "Domaine : ne couvre l'ELU que si l'effort ELU ne dépasse pas 1,30 fois l'effort de service" in note_f and "3,5 %" in note_f and "15 %" in note_f
+    and fr2(math.pi * 64 * 500 / 1.15 / 1.35 / 1000) == "64,75" and fr2(math.pi * 64 * 500 / 1.15 / 1.5 / 1000) == "58,28"
+    and "l'ELU admet 64,75" in note_f and "58,28" in note_f and cmp_f[1][2] == ["67,02"], note_f)
+note_40 = texte(re.search(r'<p class="brs-cmp-n">(.*?)</p>', repli(M(famille="fer", phi="40"), "brs-comparer") or "", re.S).group(1))
+chk("… et ces deux efforts suivent la barre choisie (Ø 40 : "
+    f"{fr2(math.pi * 400 * 500 / 1.15 / 1.35 / 1000)} et {fr2(math.pi * 400 * 500 / 1.15 / 1.5 / 1000)} kN)",
+    f"l'ELU admet {fr2(math.pi * 400 * 500 / 1.15 / 1.35 / 1000)}" in note_40 and fr2(math.pi * 400 * 500 / 1.15 / 1.5 / 1000) in note_40, note_40)
 vf = repli(of, "brs-references") or ""
 chk("le volet : N_k = A_s · f_yk = 100,53 kN « pas un seuil » ; les documents de Riva (édition 04/2021) et du SPW (Qualiroutes 4.24) avec leur lien ; "
     "l'EN 1992-1-1 (tableau 2.1N) sans lien",
@@ -580,6 +594,14 @@ with Abime(FE, GAMMA_S_BUREAU=1.15):
     chk("mutation « le Bureau prend le γ_s de l'ELU » : la valeur Bureau du fer (A_s·500/1,5) rougit", comparer(M(famille="fer"))[1][2] != [fr2(math.pi * 64 * 500 / 1.5 / 1000)])
 with Abime(FE, GAMMA_S=1.0):
     chk("mutation « N_Rd sans γ_s » : le recalcul de N_Rd (A_s·500/1,15) rougit", bool(ecarts_fers(M(famille="fer"), 500)))
+with Abime(FE, GAMMA_G_ELU=1.5):
+    chk("mutation « γ_G = 1,5 dans le domaine du fer » : l'effort de service admis par l'ELU en permanent n'est plus 64,75 kN à l'écran",
+        "l'ELU admet 64,75" not in texte(repli(M(famille="fer"), "brs-comparer")))
+with Abime(FE, DOMAINE_BUREAU="toujours valable"):
+    chk("mutation « le domaine du fer effacé » : la limite 1,30 n'est plus écrite sous « Admissible Bureau »",
+        "1,30 fois l'effort de service" not in texte(repli(M(famille="fer"), "brs-comparer")))
+with Abime(TF, RAPPORT_CALCULE="aucun"):
+    chk("mutation « le rapport calculé effacé » : la ligne de la tige ne dit plus 1,40", "1,40 pour deux tiers" not in texte(repli(M(), "brs-comparer")))
 with Abime(TF, GAMMA_F_BUREAU=1.0):
     chk("mutation « le Bureau sans γ_F (R_Rd tel quel) » : l'admissible Bureau de la tige rougit", comparer(M())[1][2] != [fr2(90.432 / 1.5), fr2(60.288 / 1.5)])
 with Abime(DY, BARRES=tuple(b[:6] + (b[6] + 1,) + b[7:] if b[0] == "20 FA 0105" else b for b in DY.BARRES)):

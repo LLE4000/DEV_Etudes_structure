@@ -46,6 +46,7 @@ from acier import tiges as TF  # noqa: E402
 from acier.garde_corps import membres as GCM  # noqa: E402
 from beton.bibliotheque import fers as FE  # noqa: E402
 from beton.poutre import entree as PE  # noqa: E402
+from bois.poutre import donnees as BOIS  # noqa: E402
 
 OK, KO = [], []
 
@@ -302,6 +303,45 @@ chk("… et le cas qui trompe : F_ser = 6 kN ≤ F_adm = 9,75 / 1,5 = 6,50 kN (�
     "9,75 kN (DÉPASSÉ à l'ELU) — la règle se donne avec son domaine, jamais comme une conversion",
     6.0 <= F_Rd / TF.GAMMA_F_BUREAU and elu(-4.0, 10.0) > F_Rd and "non conservative" in TF.DOMAINE_BUREAU and "soulèvement" in TF.DOMAINE_BUREAU)
 
+# LE DOMAINE DE LA RÈGLE DU FER (03/12/2026, accord du propriétaire : la valeur ne change pas, sa limite s'écrit).
+# N_adm = A_s·f_yk / 1,5 et N_Rd = A_s·f_yk / γ_s : la règle ne couvre l'ELU que si N_Ed / N_ser ≤ 1,5 / γ_s = 1,304
+t16 = FE.traction(16, "BE500S")
+chk("fer : la valeur du Bureau ne change pas (Ø16 : 67,02 kN) ; le plus grand rapport ELU / service qu'elle couvre vaut 1,5 / γ_s = 1,304",
+    abs(t16["N_ser"] - 67.0206) < 1e-4 and abs(FE.RAPPORT_LIMITE_BUREAU - 1.5 / 1.15) < 1e-12
+    and t16["rapport_limite_bureau"] == FE.RAPPORT_LIMITE_BUREAU, (t16["N_ser"], FE.RAPPORT_LIMITE_BUREAU))
+chk("fer : l'ELU n'admet que 64,75 kN de service avec des actions permanentes seules (N_Rd / 1,35) et 58,28 kN avec des variables seules "
+    "(N_Rd / 1,5) — tous deux SOUS les 67,02 kN du Bureau",
+    round(t16["N_ser_elu_G"], 2) == 64.75 and round(t16["N_ser_elu_Q"], 2) == 58.28 and t16["N_ser_elu_Q"] < t16["N_ser_elu_G"] < t16["N_ser"],
+    (t16["N_ser_elu_G"], t16["N_ser_elu_Q"], t16["N_ser"]))
+chk("fer : ce que la règle admet de trop — 3,5 % à 1,35, 15 % à 1,5, rien à 1,30 ; le texte du domaine dit ces trois nombres",
+    abs(FE.exces_bureau(1.35) - 0.035) < 1e-12 and abs(FE.exces_bureau(1.5) - 0.15) < 1e-12 and FE.exces_bureau(1.30) == 0.0
+    and all(x in FE.DOMAINE_BUREAU for x in ("1,30", "3,5 %", "15 %")), (FE.exces_bureau(1.35), FE.exces_bureau(1.5), FE.DOMAINE_BUREAU))
+chk("… et le cas qui trompe : 67 kN de service PERMANENTS ≤ 67,02 kN (« vérifié » au Bureau) alors que N_Ed = 1,35 × 67 = 90,45 kN > "
+    "N_Rd = 87,42 kN (DÉPASSÉ à l'ELU)",
+    67.0 <= t16["N_ser"] and abs(elu(67.0, 0.0) - 90.45) < 1e-9 and elu(67.0, 0.0) > t16["N_Rd"] and round(t16["N_Rd"], 2) == 87.42, t16["N_Rd"])
+
+# LE RAPPORT CALCULÉ (03/12/2026) : sur les charges de l'ouvrage, le rapport ELU / service peut remplacer 1,5 — pour une
+# RÉSISTANCE de calcul (la tige) ; il est celui de la combinaison 6.10 quand toutes les actions sont défavorables
+chk("tige : le rapport calculé vaut 1,5 sans permanente, 1,35 sans variable, 1,40 pour deux tiers de permanentes — et c'est le rapport "
+    "de la combinaison 6.10 (6 kN permanents + 4 kN variables : 1,41) ; le texte dit 1,35, 1,5 et 1,40",
+    TF.rapport_elu_service(0.0) == 1.5 and TF.rapport_elu_service(1.0) == 1.35
+    and abs(TF.rapport_elu_service(TF.PART_PERMANENTE_EXEMPLE) - 1.40) < 1e-12
+    and abs(TF.rapport_elu_service(0.6) - elu(6.0, 4.0) / 10.0) < 1e-12
+    and all(x in TF.RAPPORT_CALCULE for x in ("1,35", "1,5", "1,40")), TF.rapport_elu_service(TF.PART_PERMANENTE_EXEMPLE))
+r64 = TF.rapport_elu_service(0.6)
+chk("tige : F_Rd / rapport est EXACTEMENT la vérification ELU (9,75 kN à l'ELU, 6 + 4 kN de service : 9,75 / 1,41 = 6,915 kN admis pour "
+    "10 kN demandés, comme 14,1 kN > 9,75 kN à l'ELU) ; avec 1,5, la règle reste du côté sûr (6,50 kN)",
+    abs((10.0 / (F_Rd / r64)) - (elu(6.0, 4.0) / F_Rd)) < 1e-12 and F_Rd / TF.GAMMA_F_BUREAU < F_Rd / r64, (F_Rd / r64, elu(6.0, 4.0)))
+try:
+    TF.rapport_elu_service(1.2)
+    hors = False
+except ValueError:
+    hors = True
+chk("tige : une part permanente hors de [0 ; 1] est refusée (une permanente favorable n'entre pas dans ce rapport)", hors)
+chk("les coefficients d'actions sont les mêmes partout — tige, fer, poutre bois : 1,35 et 1,5 (EN 1990 tableau A1.2(B))",
+    (TF.GAMMA_G_ELU, TF.GAMMA_Q_ELU) == (FE.GAMMA_G_ELU, FE.GAMMA_Q_ELU) == (BOIS.GAMMA_G, BOIS.GAMMA_Q) == (1.35, 1.5),
+    (TF.GAMMA_G_ELU, TF.GAMMA_Q_ELU, FE.GAMMA_G_ELU, FE.GAMMA_Q_ELU, BOIS.GAMMA_G, BOIS.GAMMA_Q))
+
 # ============================================================================================ 8. mutations
 print("\n=== 8 · Mutations : chaque constante abîmée fait rougir son contrôle")
 
@@ -339,8 +379,18 @@ with Abime(TF, resistances=lambda d, c, f, g: dict(_res(d, c, f, g), Ft_Rk=_res(
         round(TF.resistances(16, "8.8", "roule", GAMMA_M2)["Ft_Rk"], 2) != 113.04)
 with Abime(FE, GAMMA_S_BUREAU=1.4):
     chk("mutation « γ_s du bureau = 1,4 » : N_ser ne vaut plus A_s·f_yk/1,5", abs(FE.traction(16, "BE500S")["N_ser"] - 67.0206) > 0.1)
+with Abime(FE, GAMMA_G_ELU=1.5):
+    chk("mutation « γ_G = 1,5 dans le domaine du fer » : l'effort de service admis par l'ELU en permanent n'est plus 64,75 kN",
+        round(FE.traction(16, "BE500S")["N_ser_elu_G"], 2) != 64.75)
+with Abime(FE, RAPPORT_LIMITE_BUREAU=1.5):
+    chk("mutation « le rapport limite du fer = 1,5 » (la règle de la tige prise pour celle du fer) : plus aucun excès à 1,35 ni à 1,5",
+        FE.exces_bureau(1.35) == 0.0 and FE.exces_bureau(1.5) == 0.0)
+with Abime(TF, GAMMA_G_ELU=1.5):
+    chk("mutation « γ_G = 1,5 dans le rapport calculé » : deux tiers de permanentes ne donnent plus 1,40",
+        abs(TF.rapport_elu_service(TF.PART_PERMANENTE_EXEMPLE) - 1.40) > 1e-9)
 chk("après les mutations, les moteurs sont revenus", TF.geometrie(14)["As"] == 115.0 and abs(DY.recalcul("20 FA 0105")["ecart"]) < 0.005
-    and abs(FE.traction(16, "BE500S")["N_ser"] - 67.0206) < 1e-4)
+    and abs(FE.traction(16, "BE500S")["N_ser"] - 67.0206) < 1e-4 and round(FE.traction(16, "BE500S")["N_ser_elu_G"], 2) == 64.75
+    and abs(FE.exces_bureau(1.35) - 0.035) < 1e-12)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

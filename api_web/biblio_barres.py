@@ -17,7 +17,9 @@ Trois familles (``FAMILLES``) :
 La FICHE de la ligne choisie, dans l'ordre : la désignation et la référence commerciale ; un ou deux résultats, leur
 libellé complet près du chiffre ; juste dessous, l'hypothèse qui conditionne leur emploi ; un croquis compact (les seules
 cotes sourcées ; « Agrandir », la seule commande d'agrandissement, l'ouvre en grand) ; l'outil de la famille ;
-« Comparer les valeurs » (replié : la valeur admissible du Bureau, son origine et l'effort auquel la comparer) ;
+« Comparer les valeurs » (replié : la valeur admissible du Bureau, son origine, l'effort auquel la comparer et son
+DOMAINE — 03/12/2026 : pour le fer, le rapport ELU / service qu'elle couvre et les deux efforts de service que l'ELU
+admet ; pour la tige, le rapport calculé qui peut remplacer 1,5) ;
 « Références et hypothèses » (replié, en bas : formules, nuance, section, coefficients, valeur caractéristique,
 documents, éditions, pages et liens). Une recherche sans résultat EFFACE la fiche.
 
@@ -424,7 +426,8 @@ def _r_tige(L: BB.Lecture, r: Dict) -> Dict:
         (RESISTANCE_ELU, f"{EFFORT_ELU} par tige", (kn(x["Ft_Rd"]), kn(x["Fv_Rd"])), "elu"),
         (ADMISSIBLE_BUREAU, f"{EFFORT_SERVICE} par tige", (kn(x["Ft_adm"]), kn(x["Fv_adm"])), "bur")),
         (f"<b>Origine</b> : {C.symb_math(TF.REGLE_BUREAU)} — F<sub>adm</sub> = F<sub>Rd</sub> / {gf}. <b>Domaine</b> : {C.symb_math(TF.DOMAINE_BUREAU)}. "
-         f"<b>Interaction</b> : F<sub>v,ser</sub> / F<sub>v,adm</sub> + F<sub>t,ser</sub> / (1,4 · F<sub>t,adm</sub>) ≤ 1."))
+         f"<b>Interaction</b> : F<sub>v,ser</sub> / F<sub>v,adm</sub> + F<sub>t,ser</sub> / (1,4 · F<sub>t,adm</sub>) ≤ 1. "
+         f"<b>Rapport calculé</b> : {C.symb_math(TF.RAPPORT_CALCULE)}."))
     termes = [
         {"symbole": "d", "nom": "diamètre nominal", "valeur": g["d"], "unite": "mm", "regle": f"désignation {r['tige']}"},
         {"symbole": "P", "nom": "pas gros", "valeur": g["P"], "unite": "mm", "regle": "ISO 261"},
@@ -644,7 +647,8 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
         (RESISTANCE_ELU, f"{EFFORT_ELU} de traction", (kn(t["N_Rd"]),), "elu"),
         (ADMISSIBLE_BUREAU, f"{EFFORT_SERVICE} de traction", (kn(t["N_ser"]),), "bur")),
         (f"<b>Origine</b> : {C.symb_math(FE.REGLE_BUREAU)} — N<sub>adm</sub> = A<sub>s</sub> · f<sub>yk</sub> / {gb}. Le 1,5 porte sur f<sub>yk</sub>, "
-         f"pas sur N<sub>Rd</sub>. {RESERVE_ANCRAGE}."))
+         f"pas sur N<sub>Rd</sub>. <b>Domaine</b> : {C.symb_math(FE.DOMAINE_BUREAU)}. Pour cette barre, l'ELU admet {kn(t['N_ser_elu_G'])}{NBSP}kN de "
+         f"service avec des actions permanentes seules et {kn(t['N_ser_elu_Q'])}{NBSP}kN avec des actions variables seules. {RESERVE_ANCRAGE}."))
     termes = [
         {"symbole": "A_s", "nom": SECTION_NOMINALE, "maj": True, "valeur": t["As"], "unite": "mm²", "regle": f"π · Ø² / 4 = π × {r['phi']}² / 4"},
         {"symbole": "f_yk", "nom": "limite d'élasticité caractéristique", "valeur": t["fyk"], "unite": "MPa",

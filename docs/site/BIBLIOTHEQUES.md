@@ -581,6 +581,24 @@ contre-calcul, la règle du bureau et le facteur 1,5 : `docs/validation/barres_r
   montrée par son haut, la saisie qui ne la fait pas remonter, la recherche vide, « Comparer » et le volet ouverts d'un
   geste, le lien de la brochure, « Vérifier l'ancrage » suivi jusqu'à l'outil des ancrages).
 
+**Révision du 03/12/2026 — le domaine de la valeur du Bureau, écrit** (accord du propriétaire ; aucune valeur ne change).
+Sous « Comparer les valeurs » :
+
+- **fer** : après l'origine, le DOMAINE — A_s · f_yk / 1,5 ne couvre l'ELU que si l'effort ELU ne dépasse pas 1,30 fois
+  l'effort de service (1,5 / γ_s = 1,304, `fers.RAPPORT_LIMITE_BUREAU`) ; au-delà elle admet trop d'effort de service,
+  3,5 % avec des actions permanentes seules et 15 % avec des actions variables seules (`fers.exces_bureau`). La fiche
+  écrit, pour la barre choisie, l'effort de service que l'ELU admet dans ces deux cas (Ø 16 : 64,75 et 58,28 kN, pour
+  67,02 kN au Bureau). Afficher une autre valeur que celle du Bureau reste un choix du bureau ;
+- **tige** : après l'interaction, le RAPPORT CALCULÉ — le rapport de l'effort ELU à l'effort de service, calculé sur les
+  charges de l'ouvrage, peut remplacer 1,5 : de 1,35 à 1,5, 1,40 pour deux tiers de permanentes
+  (`tiges.rapport_elu_service`). Sur une RÉSISTANCE seulement : la nuance sur les efforts est dans la révision du
+  03/12/2026 de `docs/validation/barres_refonte_2026-12-02.md`.
+
+Ce qui le garde : `tests/test_barres_resistance_moteur.py` (70 contrôles : le rapport limite, les deux efforts admis par
+l'ELU, le cas qui trompe, le rapport calculé égal à celui de la combinaison 6.10, les coefficients d'actions liés entre
+tige, fer et bois, trois mutations) et `tests/test_api_web_bibliotheque_barres.py` (90 : les deux notes lues à l'écran,
+les deux efforts qui suivent la barre choisie, trois mutations).
+
 *Ce qui reste (BIB5), et ce qui manque pour d'autres rubriques* : le bouton « Bibliothèque » des calculs acier
 (« Choix de profilé » d'abord, § 2.4) n'est PAS fait — l'établi de ce module n'est pas compact, il faudrait poser le
 bouton et le panneau dans `construire.page_module` hors de `compact()`, et `bibliotheque_prefill` dans
