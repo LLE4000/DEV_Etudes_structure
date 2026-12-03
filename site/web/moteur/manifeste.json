@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "e71ce1e211d40ab4f509f038d21a6dcbb1288631288a3444aef2e35e2f2bdab1",
+ "sha256": "6b2fbce56547d6d51e9d433838ed26a7e72f5e55458b3c7b8ec830a96a88fb33",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -393,8 +393,17 @@
   "rdm/formulaire_poutres.py",
   "rdm/formulaire_sections.py",
   "rdm/formules.py",
+  "rdm/geometrie_frontiere.py",
+  "rdm/geometrie_intersections.py",
+  "rdm/geometrie_plane.py",
   "rdm/plaques.py",
   "rdm/poutres.py",
+  "rdm/section_caracteristiques.py",
+  "rdm/section_document.py",
+  "rdm/section_formes.py",
+  "rdm/section_libre.py",
+  "rdm/section_plastique.py",
+  "rdm/section_profils.py",
   "rdm/sections.py",
   "saf/__init__.py",
   "saf/classeur.py",
@@ -483,5 +492,5 @@
   "soudures": "cac3aacd17be093e",
   "taux": "954eb1da293405ef"
  },
- "version": "63cd63bfb023b11c"
+ "version": "71d7556b4520bb74"
 }
