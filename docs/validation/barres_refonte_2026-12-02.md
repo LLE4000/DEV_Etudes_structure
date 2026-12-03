@@ -162,3 +162,56 @@ taux de la vérification ELU sous 30 / 45 kN : c'est le cas « action variable s
   - 11 mutations.
 - Le harnais du navigateur, filtre `bibliotheque_acier`, aux quatre formats (PC 1440 × 900, tablette 1180 × 820, portrait
   820 × 1180, téléphone 390 × 844) : son compte rendu est dans le message de livraison.
+
+## 7. Révision du 03/12/2026 — le domaine de la valeur du Bureau pour le fer, le rapport calculé, la nuance sur les efforts
+
+*Révision datée, portée dans un commit à part. Les sections 1 à 6 restent telles qu'elles ont été mesurées le 02/12/2026 ;
+aucune valeur affichée ne change. Accord du propriétaire le 03/12/2026 : écrire la limite sous « Admissible Bureau » du
+fer, et dire qu'un rapport calculé peut remplacer 1,5.*
+
+### 7.1 Le fer : A_s · f_yk / 1,5 ne couvre pas toujours l'ELU
+
+N_adm = A_s · f_yk / 1,5 et N_Rd = A_s · f_yk / γ_s, γ_s = 1,15. Vérifier N_ser ≤ N_adm ne garantit N_Ed ≤ N_Rd que si
+N_Ed / N_ser ≤ 1,5 / 1,15 = **1,304**. Au-delà, la règle admet trop d'effort de service : (N_Ed / N_ser) / 1,304 − 1.
+
+| Actions | N_Ed / N_ser | Ce que la règle admet de trop | Ø 16 BE 500 S : service admis par l'ELU | Bureau |
+|---|---:|---:|---:|---:|
+| permanentes seules | 1,35 | 3,5 % | N_Rd / 1,35 = 87,42 / 1,35 = **64,75 kN** | 67,02 kN |
+| variables seules | 1,50 | 15 % | N_Rd / 1,5 = 87,42 / 1,5 = **58,28 kN** | 67,02 kN |
+
+Le cas qui trompe, écrit à la main : 67 kN de service permanents ≤ 67,02 kN (« vérifié » au Bureau), et
+N_Ed = 1,35 × 67 = 90,45 kN > N_Rd = 87,42 kN (dépassé à l'ELU). À l'ELS la règle reste sous la limite de l'EN 1992-1-1
+§7.2(5) (0,8 · f_yk, valeur recommandée de k_3) : f_yk / 1,5 = 0,667 · f_yk. La valeur n'est pas nouvelle (la production
+affichait déjà 67,02 kN) et elle ne change pas : la fiche écrit désormais son domaine, et les deux efforts de service que
+l'ELU admet pour la barre choisie. Afficher 58,28 kN à la place est un choix qui revient au bureau.
+
+### 7.2 La tige : un rapport calculé peut remplacer 1,5
+
+Sur une RÉSISTANCE de calcul, F_Rd / 1,5 est du côté sûr tant que toutes les actions sont défavorables : le rapport de
+l'effort ELU à l'effort de service vaut (1,35 · G + 1,5 · Q) / (G + Q), de 1,35 à 1,5. Calculé sur les charges de l'ouvrage,
+ce rapport donne exactement la vérification ELU : 1,40 pour deux tiers de permanentes, 1,41 pour 6 kN permanents et 4 kN
+variables (une tige de F_Rd = 9,75 kN : 9,75 / 1,41 = 6,915 kN admis en service, pour 6,50 kN avec 1,5). Hors de ces
+bornes — une action
+permanente favorable, le soulèvement de la section 2 — aucun rapport ne remplace la vérification ELU.
+
+### 7.3 Sur un EFFORT, la division par 1,5 n'est pas du côté sûr
+
+Ramener au service un effort donné à l'ELU (les moments d'une note de bureau d'études, par exemple) en le divisant par 1,5
+donne l'effort de service le plus FAIBLE possible :
+
+- juste si les actions sont toutes variables ;
+- 10 % trop bas si elles sont toutes permanentes : 135 / 1,5 = 90, pour 100 en réalité ;
+- pour rester du côté sûr, diviser par 1,35, ou par le rapport calculé sur les charges.
+
+Les deux divisions ensemble se neutralisent : un moment ELU / 1,5 comparé à un acier à f_yk / 1,5 revient à vérifier le
+moment ELU avec f_yk, sans le γ_s = 1,15 de l'acier — 15 % de résistance en trop par rapport à la vérification ELU.
+La rubrique ne convertit donc jamais un effort : elle dit à quel effort chaque valeur se compare.
+
+### 7.4 Les tests réellement exécutés (03/12/2026)
+
+- `tests/test_barres_resistance_moteur.py` : 70 contrôles, tous verts (11 de plus : le rapport limite 1,304, les deux
+  efforts admis par l'ELU, ce que la règle admet de trop, le cas qui trompe, le rapport calculé égal à celui de la
+  combinaison 6.10, la part permanente hors bornes refusée, les coefficients d'actions liés entre tige, fer et poutre
+  bois, trois mutations).
+- `tests/test_api_web_bibliotheque_barres.py` : 90 contrôles, tous verts (6 de plus : les deux notes lues à l'écran, les
+  deux efforts qui suivent la barre choisie, trois mutations).
