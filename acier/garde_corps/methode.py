@@ -4,12 +4,40 @@ et la page 2 de la note les lisent ici. Les hypothèses chiffrées (charges, lim
 sont imprimées par la note elle-même, en tête : ici, seulement les règles."""
 from typing import Dict, List
 
+from acier import materiaux as MA
+
 from .membres import COEF_CONTINUE, FLECHE_X_DEFAUT, GAMMA_ADM, GAMMA_Q
+
+# l'exemple chiffré du texte (``exemple_els``) : la nuance du garde-corps à sa première bande d'épaisseur (S235 : 16 mm,
+# tableau 3.3 ANB) — chaque pièce, elle, prend la f_y de SON épaisseur
+
+
+def reference_fy(nuance: str = "S235") -> str:
+    """Les tableaux de l'ANB où se lit la f_y de ``nuance`` — laminés, puis tubes finis à chaud et formés à froid :
+    « tableau 3.3 ANB ; 3.8 et 3.10 ANB pour les tubes » pour le S235, le S275 et le S355 (EN 10025-2, EN 10210-1,
+    EN 10219-1), « tableau 3.4 ANB ; 3.9 et 3.11 ANB pour les tubes » pour le S355 N/NL et le S460 N/NL (EN 10025-3).
+    Lue dans la table unique (``MA.ligne``), jamais recopiée : la référence suit la nuance du garde-corps."""
+    lam, chaud, froid = (MA.ligne(nuance, p)["tableau"] for p in ("lamine", "creux_chaud", "creux_froid"))
+    return f"tableau {lam} ; {chaud.replace(' ANB', '')} et {froid} pour les tubes"
 
 
 def _fr(x: float) -> str:
     """Un nombre à une décimale, virgule française (156,7)."""
     return f"{x:.1f}".replace(".", ",")
+
+
+def _g(x: float) -> str:
+    """Un coefficient écrit tel quel, virgule française (1,5) — lot B, brief v12 § 19.2 (« γ_Q = 1.5 »)."""
+    return f"{x:g}".replace(".", ",")
+
+
+def exemple_els(nuance: str = "S235") -> str:
+    """L'exemple chiffré de la vérification à l'ELS pour ``nuance``, à sa première bande d'épaisseur (lot B, brief v12
+    § 19.2 : il suivait toujours le S235) : « 156,7 N/mm² pour le S235 jusqu'à 16 mm), τ_adm = σ_adm/√3 (90,5 » ;
+    S460 N/NL : 306,7 et 177,1. Lu dans la table unique (``MA.fy``, ``MA.bornes``), jamais recopié."""
+    t = MA.bornes(nuance)[0][0]
+    sig = MA.fy(nuance, t) / GAMMA_ADM
+    return (f"{_fr(sig)} N/mm² pour le {nuance} jusqu'à {t:g} mm), τ_adm = σ_adm/√3 ({_fr(sig / 3 ** 0.5)}")
 
 
 def _fr3(x: float) -> str:
@@ -22,30 +50,36 @@ SECTIONS: List[Dict] = [
      "paragraphes": [
          "Montant principal : console encastrée en pied, chargée en tête par P = q_h × s_trib (s_trib : demi-somme des entraxes "
          "voisins ; un montant d'angle reçoit une demi-travée de chaque tronçon dans deux directions, section rectangulaire "
-         "vérifiée dans les deux orientations). M = P·H, V = P, f = P·H³/(3EI).",
+         "vérifiée dans les deux orientations). M = P·H, V = P, f = P·H³/(3EI). La charge ponctuelle Q de la main courante, posée "
+         "au droit du montant, s'ajoute à P ; sous une main courante continue, un appui intérieur reçoit la réaction de la poutre "
+         "continue (k_R·q_h·L) ; sous la pression q_r (cas 4), les réactions du remplissage à leur hauteur (main courante et lisse "
+         "basse, ou chaque lisse) : M = Σ R·y, f = Σ R·y²·(3H − y)/(6EI).",
          "Main courante : poutre de portée l'entraxe le plus grand, sur deux appuis (M = qL²/8, f = 5qL⁴/(384EI)) ou continue "
-         f"(coefficients des tables : M = {_fr3(COEF_CONTINUE[2][0])} / {_fr3(COEF_CONTINUE[3][0])} / {_fr3(COEF_CONTINUE[4][0])} qL² pour 2 / 3 / ≥ 4 travées). "
-         "La charge horizontale fléchit l'axe faible (h vertical), la charge verticale l'axe fort.",
+         f"(coefficients des tables : M = {_fr3(COEF_CONTINUE[2][0])} / {_fr3(COEF_CONTINUE[3][0])} / {_fr3(COEF_CONTINUE[4][0])} qL² pour 2 / 3 / ≥ 4 travées "
+         "égales d'un même tronçon ; des travées inégales sont prises sur deux appuis). "
+         "La charge horizontale fléchit l'axe faible (h vertical), la charge verticale l'axe fort ; elle reprend aussi sa part de q_r (cas 4).",
          "Barreaux : poutre sur deux appuis entre la lisse basse et la main courante (portée déduite de H, h_bas et des sections) ; "
-         "lisses intermédiaires : poutre entre montants, posée h vertical comme la main courante (la charge horizontale fléchit l'axe faible). Charge ponctuelle Q_r à mi-portée (cas 3) ou pression q_r × entraxe (cas 4).",
+         "lisses intermédiaires : poutre entre montants, posée h vertical comme la main courante (la charge horizontale fléchit l'axe faible). Charge ponctuelle Q_r à mi-portée (cas 3) ou pression q_r × entraxe (cas 4). "
+         "Un barreau plat posé de champ est vérifié au déversement (EN 1993-1-1 §6.3.2.2, courbe d, appuis à fourche) : η_LT = σ/(χ_LT·σ_adm).",
          "Main courante murale : la main courante est l'élément principal, poutre sur les consoles (portée l'entraxe le plus grand) ; chaque "
          "console est une console de longueur e scellée dans le mur, sous R_v = q_v × s_trib (flexion, cas 2) et R_h = q_h × s_trib (traction "
          "axiale qui tire la console hors du mur, cas 1) ; sa platine et ses chevilles sont vérifiées sous l'enveloppe des deux cas.",
          "Sans montant (les deux bouts ancrés dans un mur et une seule travée) : la main courante porte de mur à mur sur toute la longueur, "
          "ses réactions à chaque mur (H du q_h, V du q_v) sont données à justifier avec l'ancrage.",
-         "Cas de charge : les quatre charges agissent séparément (cas 1 à 4) ; l'option « cumul » fait agir q_h et q_v ensemble.",
+         "Cas de charge : les quatre charges agissent séparément (cas 1 à 4) ; l'option « cumul » fait agir q_h et q_v ensemble (la fixation "
+         "garde aussi q_h seule : q_v, qui comprime la platine, soulage les ancrages). Q_r ne charge que le remplissage.",
      ]},
     {"titre": "Vérification à l'ELS",
      "paragraphes": [
-         f"Charges de service sans coefficient ; contraintes admissibles dérivées de la nuance : σ_adm = f_y/{GAMMA_ADM:g} "
-         f"({_fr(235 / GAMMA_ADM)} N/mm² pour le S235), τ_adm = σ_adm/√3 ({_fr(235 / GAMMA_ADM / 3 ** 0.5)} N/mm²). σ = M/W_el + N/A ≤ σ_adm, "
+         f"Charges de service sans coefficient ; contraintes admissibles dérivées de la nuance et de l'épaisseur de chaque pièce "
+         f"({reference_fy()}) : σ_adm = f_y/{GAMMA_ADM:g} ({exemple_els()} N/mm²). σ = M/W_el + N/A ≤ σ_adm, "
          f"τ = V/A_v ≤ τ_adm, contrainte équivalente σ_eq = √(σ² + 3τ²) ≤ σ_adm, flèche ≤ L/{FLECHE_X_DEFAUT:g} (ou une valeur en mm). "
          "A_v du catalogue (EN 1993-1-1 §6.2.6), aire entière pour un plat ou un rond. Soudure : vérification à l'ELS (k = 100 kg/(mm·cm)) ; "
          "chevilles et boulons : résistance de calcul / γ_F = 1,5.".replace("f_y/1.5", "f_y/1,5"),
      ]},
     {"titre": "Eurocode (ELU)",
      "paragraphes": [
-         f"Charges × γ_Q = {GAMMA_Q:g} ; σ_Ed ≤ f_y/γ_M0 (élastique, W_el), τ_Ed ≤ f_y/(√3·γ_M0), flèche sous charges de service. "
+         f"Charges × γ_Q = {_g(GAMMA_Q)} ; σ_Ed ≤ f_y/γ_M0 (élastique, W_el), τ_Ed ≤ f_y/(√3·γ_M0), flèche sous charges de service. "
          "Soudure : EN 1993-1-8 §4.5.3.2 (directionnelle, γ_M2 = 1,25) ; boulons : Tab. 3.4 ; chevilles : valeurs de calcul de l'ETA, "
          "interaction (β_N)^1,5 + (β_V)^1,5 ≤ 1 (EN 1992-4 §7.2.3).",
      ]},
@@ -54,7 +88,9 @@ SECTIONS: List[Dict] = [
          "Platine rigide, deux rangées de n boulons à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction N_t : "
          "enveloppe avec M/e_x + N_t/2), F_t = Z/n, F_v = V/(2n). Platine en console du nu du montant à la rangée tendue : "
          "m = e_x/2 − h_p/2 − 0,8·a·√2, b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²), épaisseur requise. "
-         "Soudure du montant sur la platine : cas du module Soudures (C6 tube, C3 plat, C8 section libre).",
+         "Soudure du montant sur la platine : cas du module Soudures (C6 tube, C3 plat, C8 section libre ou plat d'angle). "
+         "La fixation de CHAQUE montant (ou console) est vérifiée, le pire gouverne ; pinces ≥ 1,2·d₀ (EN 1993-1-8 Tab. 3.3), "
+         "trous hors du cordon.",
      ]},
     {"titre": "Ancrage latéral",
      "paragraphes": [
@@ -68,15 +104,17 @@ SECTIONS: List[Dict] = [
     {"titre": "Hors périmètre",
      "paragraphes": [
          "Béton sous la platine et ruines du béton d'ancrage (module Pied de poteau), lisse basse (non calculée), panneaux (fournisseur), "
-         "chocs, fatigue, flambement du montant, aluminium et inoxydable, garde-corps de véhicules (EN 1991-1-1 annexe B).",
+         "chocs, fatigue, flambement et déversement du montant, aluminium et inoxydable, garde-corps de véhicules (EN 1991-1-1 annexe B), "
+         "exigences géométriques (hauteur, ouvertures) et vent sur un remplissage plein.",
      ]},
 ]
 
 
-def sections(mode: str, fixation: str = "platine", sans_montant: bool = False) -> List[Dict]:
+def sections(mode: str, fixation: str = "platine", sans_montant: bool = False, nuance: str = "S235") -> List[Dict]:
     """Les sections de méthode d'un cas : la vérification choisie (ELS ou Eurocode), et l'ancrage qui
     correspond à la fixation — « Ancrage » (platine sur la dalle, montant soudé sur un plat, consoles au
-    mur), « Ancrage latéral » (platine en nez de dalle), aucun sans montant ou pour un montant scellé."""
+    mur), « Ancrage latéral » (platine en nez de dalle), aucun sans montant ou pour un montant scellé.
+    La référence des f_y de la vérification à l'ELS est celle de ``nuance`` (``reference_fy``)."""
     els = mode == "els"
     out = []
     for s in SECTIONS:
@@ -87,6 +125,10 @@ def sections(mode: str, fixation: str = "platine", sans_montant: bool = False) -
             continue
         if t == "Ancrage latéral" and (sans_montant or fixation != "laterale"):
             continue
+        if t.startswith("Vérification à l'ELS"):
+            # la référence ET l'exemple chiffré suivent la nuance du garde-corps (lot B : S460 N/NL → 306,7 N/mm²)
+            s = dict(s, paragraphes=[p.replace(reference_fy(), reference_fy(nuance)).replace(exemple_els(), exemple_els(nuance))
+                                     for p in s["paragraphes"]])
         out.append(s)
     return out
 

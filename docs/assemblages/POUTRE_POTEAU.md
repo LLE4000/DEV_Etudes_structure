@@ -120,7 +120,7 @@ mécanique**, et c'est le résultat central de cette étude :
 | **MSB Part 5** (*Steel Buildings in Europe — Multi-Storey Steel Buildings, Part 5: Joint Design*, ArcelorMittal / Peiner Träger / Corus, contenu CTICM et SCI, 06/2009) | §2 platine d'about partielle (§2.1 détails, §2.2 cisaillement, §2.2.1, §2.2.4, §2.3 **tying**, §2.4 exemple), §3 fin plate (§3.2, §3.2.3, §3.2.5.1, §3.4 exemple), §4 doubles cornières (§4.2.x, §4.3.x, §4.4 exemple) | sous-clauses reprises **telles quelles des modules existants**, dont les benchmarks reproduisent numériquement les exemples §2.4, §3.4 et §4.4 |
 | **SCI P358** | modèle « élément support chargé d'un seul côté » (cisaillement local), pression diamétrale de l'élément support, plats LONGS (déversement), numéros de « Check » | **cités de mémoire** dans le dépôt depuis le 21/09/2026, listés non vérifiés dans `ECARTS_ET_CORRECTIONS.md` §2 — l'étude ne les corrige pas et n'en ajoute aucun |
 | **ECCS n°126** | facteur 1,27 du cisaillement brut, sections nettes, ductilité des platines minces | idem |
-| **EN 1993-1-1:2005** | Tab. 3.1, §6.2.3(2), §6.2.5, §6.2.6 | idem |
+| **EN 1993-1-1:2005** | §6.2.3(2), §6.2.5, §6.2.6 ; f_y et f_u : NBN EN 1993-1-1 ANB:2018 3.2.1(1), tableau 3.3 ANB (`acier/assemblages/materiau.py`) — le Tab. 3.1 ne sert plus qu'au matériau des exemples du benchmark | idem |
 | **BS 5950-1:2000 Annexe B.2.1** (courbe de la Table 17) | déversement d'un plat long, `E = 205 000 MPa` | déjà dans le module `plat_ame`, benchmark VAL-A |
 
 **Règle de citation, reprise du dépôt** : un `§` sans indication est de
@@ -162,13 +162,18 @@ Sont donc repris **sans aucune modification de formule** :
    `Mb,Rd = Wel·pb(λLT)/γM1`, `λLT = 2,8·√(z·hp/(1,5·tp²))`, courbe BS 5950-1 ;
    tronçon en T de la platine et des ailes A des cornières (§6.2.4, Tab. 6.2,
    méthode 2) ; poinçonnement.
-4. **Règles de ductilité et de détail** : `tp ≤ 0,5·d` (plat, SCI P358 /
-   MSB P5), `tp ≤ 0,36·d·√(fub/fy)` (platine, §6.4.2(2) / ECCS n°126),
+4. **Règles de ductilité et de détail** : `tp ≤ k·d` du plat OU `tw ≤ k·d` de
+   la poutre portée (plat d'âme, SCI P358 §5.3 (3) ; k = 0,50 en S235/S275, 0,42 en
+   S355, non couvert au-delà — lot B, `acier/assemblages/ductilite.py`), `tp ≤ 0,36·d·√(fub/fy)` (platine, §6.4.2(2) / ECCS n°126),
    `tp ≥ 8 mm` recommandé (MSB P5 §2.1), `hp ≥ 0,6·h` de la portée (maintien
    en torsion), gorge de **pleine résistance** recommandée
-   (`a ≥ tp·fy·βw·γM2/(2·fu·γM0)` pour un plat soudé sur le support ;
-   `a ≥ βw·γM2·fy·tw/(√2·fu·γM0)` = 0,46 / 0,48 / 0,55·tw en S235 / S275 / S355
-   pour une platine soudée sur l'âme portée), trou de boulon hors du congé de
+   (`a ≥ tp·fy·βw·γM2/(2·fu·γM0)` pour un plat soudé sur le support — **`√2` au lieu de `2` depuis le
+   25/11/2026** : `docs/assemblages/ECARTS_ET_CORRECTIONS.md` §7, K5 — ;
+   `a ≥ βw·γM2·fy·tw/(√2·fu·γM0)` pour une platine soudée sur l'âme portée, fy
+   de l'âme à son épaisseur tw : 0,46 / 0,50 / 0,60·tw en S235 / S275 / S355
+   pour tw ≤ 16 mm avec les fy et fu du tableau 3.3 ANB — le guide en tire
+   0,46 / 0,48 / 0,55 avec les fu de l'EN 1993-1-1 ; l'aide du champ les
+   calcule, `materiau.texte_pleine_resistance`), trou de boulon hors du congé de
    la cornière (`gA − d0/2 ≥ tc + rc`), la rondelle dégage le cordon
    (`p3 ≥ tw + 2·a·√2 + dw`).
 5. **Âme de la poutre portée** : pression diamétrale ; cisaillement brut sur
@@ -1229,7 +1234,7 @@ IPE 400 S355 / HEB 300 S355 · plat **290 × 100 × 10 S355** · 4 M20 8.8,
 | plat : `Ant / Anv` | 390 / 1 730 mm² |
 | plat : `Veff,2,Rd` | **434,140 kN** |
 | plat : court (`hp ≥ 2,73·z` et `z ≤ tp/0,15 = 66,7`) | flexion et déversement **sans objet** |
-| gorge de pleine résistance recommandée | **3,915 mm** → `a = 5` ✔ |
+| gorge de pleine résistance recommandée | **3,915 mm** → `a = 5` ✔ *(25/11/2026 : 5,537 mm par `√2` → `a = 6`)* |
 | âme : `e1,b = zp + e1 / he` | 80 / 110 mm |
 | âme : `Fb,ver,Rd / Fb,hor,Rd` | 142,213 / 106,327 kN |
 | âme : `η` pression diamétrale | **0,5349** |
@@ -1273,7 +1278,7 @@ redimensionné** (5 × 2 **M24** 8.8, `p1 = p2 = 60`, plat **320 × 12**,
 | `Fv,Rd` (M24, filet) | 135,552 kN → **`η = 0,561`** ✔ |
 | `λLT / pb / Wel / Mb,Rd` | 51,121 / **287,879 MPa** / 204 800 mm³ / **53,598 kNm** |
 | **`η` déversement** | **0,840** ✔ |
-| ductilité `tp ≤ 0,5·d = 12` | ✔ |
+| ductilité (SCI P358 §5.3 (3), S355) : `tp = 12 > 0,42·d = 10,1` ; `tw = 8,6 ≤ 10,1` de la poutre portée | ✔ (par l'âme ; `tp ≤ 0,5·d = 12` avant le lot B) |
 
 #### BM4 — cas (b) ÂME, variante **b2** : ailes de la poutre recoupées
 
@@ -1352,7 +1357,7 @@ IPE 400 S355 / HEB 300 S355 · platine **290 × 220 × 10 S355** · 4 × 2 M20
 |---|---|---|
 | `m` | `(p3 − tw,S)/2 − 0,8·a·√2` = **60,043 mm** | `(p3 − twP)/2 − 0,8·rP` = **42,900 mm** |
 | `e` | `e2` = 40,0 mm | `(bP − p3)/2` = 80,0 mm |
-| `n = min(e ; 1,25·m)` | **40,000 mm** | **53,625 mm** |
+| `n = min(e ; 1,25·m)` | **40,000 mm** | **53,625 mm** *(25/11/2026 : 40,000 — `emin` compte aussi la pince de la platine, Figure 6.8 ; `ECARTS_ET_CORRECTIONS.md` §7, K13)* |
 | `Σleff,1` | **290 mm** (= `hp`, la valeur du guide) | **280 mm** (= `n1·p1`, Tab. 6.4 en groupe) |
 | `Mpl,1` | **3,3614 kNm** | **11,7161 kNm** |
 | `FT,1` | **261,330 kN** | 1 296,99 kN |

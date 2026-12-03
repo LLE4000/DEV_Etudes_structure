@@ -3,6 +3,7 @@
 précédé de « Ce que l'outil vérifie » (le texte de l'ancien bouton ❔ de
 l'en-tête, charte du 31/10/2026 §8) ; « Données de bibliothèque » reçoit les
 aides retirées des champs Nuance et Cornière (§3)."""
+from acier.assemblages import materiau as MT
 from .notation import NOTATIONS
 
 METHODE = """
@@ -23,7 +24,7 @@ L'assemblage est nominalement articulé : il transmet l'effort tranchant VEd, et
 
 - z, entre la face de l'âme porteuse et le centre du groupe S : MS = VEd·z + |MEd|. Les efforts par boulon viennent d'une répartition élastique avec l'inertie polaire Ip = Σ(x² + y²) ; le boulon d'angle le plus chargé est vérifié. VEd n'est jamais simplement divisé par le nombre de boulons.
 - Groupe P : cisaillement centré (VEd/2)/n par boulon, avec le facteur 0,8 sur Fv,Rd qui couvre la traction parasite due à la rotation (MSB Part 5 §4.2.1.2, SCI P358). Option conservatrice : moment (VEd/2)·eP repris par chaque cornière dans son plan.
-- Poutre grugée : flexion de la section réduite sous VEd·(gh + ln), avec réduction si VEd dépasse 0,5·Vpl,N,Rd, et règle de stabilité locale du grugeage.
+- Poutre grugée : flexion de la section réduite sous VEd·(gh + ln), avec réduction si VEd dépasse 0,5·Vpl,N,Rd, et règle de stabilité locale du grugeage. Grugeage COURT (deux files de boulons et xN = ln − (e2,b + p2) < 2·d) : le bras devient max(gh + ln ; gh + e2,b + p2) et la résistance celle de la section au droit de la 2ᵉ file (MSB Part 5 §4.2.4.2 ; SCI P358, Check 5) — lot de clôture du 27/11/2026.
 - NEd : cisaillement horizontal des boulons S, traction des boulons P, tronçon en T équivalent des ailes A, sections nettes et ruptures de bloc en traction. HEd : cisaillement horizontal des boulons P et traction par le couple HEd·z/p3. MEd : moment parasite, pris en valeur absolue.
 
 ### Trois natures de vérification
@@ -40,9 +41,11 @@ L'assemblage est nominalement articulé : il transmet l'effort tranchant VEd, et
 - Stabilité d'ensemble d'une poutre grugée non maintenue au déversement ; stabilité du grugeage pour une nuance supérieure à S355.
 - Méthode directionnelle des soudures (§4.5.3.2) : seule la méthode simplifiée, plus sévère, est utilisée.
 
+Ces cas ne sont plus seulement listés (lot de clôture du 27/11/2026). « ASSEMBLAGE À VÉRIFIER (raison) » : toutes les vérifications passent, mais une raison nommée reste à justifier — cornières soudées des deux côtés (l'articulation ne peut plus tourner), HEd de plus de 10 % de VEd (flexion hors plan des cornières), poutre grugée non maintenue au déversement, effort tranchant inversé (VEd < 0), traction (âme porteuse hors plan). L'écran, la note PDF et les propositions disent le même statut, en orange.
+
 ### Données de bibliothèque
 
-Profilés : dimensions nominales h, b, tw, tf, r ; l'aire est recalculée par A = 2b·tf + (h − 2tf)·tw + (4 − π)·r². Cornières : dimensions usuelles EN 10056-1, à contrôler avec le catalogue du fournisseur ; « Grande aile côté » ne s'affiche que pour une cornière à ailes inégales (ou Personnalisé) en vérification — la cornière proposée par le prédimensionnement est à ailes égales. Boulons : As selon ISO 898, trous normaux d + 1 (M12), d + 2 (M16 à M24), d + 3 (à partir de M27) selon EN 1090-2, dm et dw usuels ISO 4014 et ISO 7089. Aciers : EN 1993-1-1 Tableau 3.1 pour t ≤ 40 mm, βw selon EN 1993-1-8 Tableau 4.1 ; S355 : fu = 510 MPa (EN 1993-1-1:2005 Tab. 3.1) ; « S355 (fu 490) » : valeur retenue par d'autres références (annexe nationale française, EN 1993-1-1:2022), à caler sur l'ANB. Coefficients partiels et résistances des aciers sont à caler sur l'ANB applicable ; la nuance « Personnalisé » permet toute autre valeur.
+Profilés : dimensions nominales h, b, tw, tf, r ; l'aire est recalculée par A = 2b·tf + (h − 2tf)·tw + (4 − π)·r². Cornières : dimensions usuelles EN 10056-1, à contrôler avec le catalogue du fournisseur ; « Grande aile côté » ne s'affiche que pour une cornière à ailes inégales (ou Personnalisé) en vérification — la cornière proposée par le prédimensionnement est à ailes égales. Boulons : As selon ISO 898, trous normaux d + 1 (M12), d + 2 (M16 à M24), d + 3 (à partir de M27) selon EN 1090-2, dm et dw usuels ISO 4014 et ISO 7089. Aciers : {NUANCES} βw selon EN 1993-1-8 Tableau 4.1. Coefficients partiels : ceux de l'ANB applicable, modifiables dans les paramètres.
 
 ### Hypothèse sur les cordons
 
@@ -64,4 +67,5 @@ def _notations(texte):
     return "\n#### Notations\n\n" + texte.split(" : ", 1)[1] + "\n"
 
 
+METHODE = METHODE.replace("{NUANCES}", MT.texte_nuances())     # la règle belge des nuances, une source (materiau.py)
 METHODE += _notations(NOTATIONS)

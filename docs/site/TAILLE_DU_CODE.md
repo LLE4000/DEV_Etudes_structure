@@ -1,0 +1,376 @@
+# La taille du code du site, module par module
+
+*Demande du propriétaire (13/11/2026) : « un petit tableau qui dit combien de lignes de code pour le site, combien par
+module ; après chaque lot, on voit la réduction. S'il y a moins de code et que ça donne la même chose, en plus juste,
+c'est optimisé. » L'unification commence par la poutre, les dalles et les prédalles.*
+
+**L'outil** : `/usr/bin/python3.12 outils/taille_du_code.py` (le tableau d'aujourd'hui), `--comparer` (aujourd'hui face
+à la première mesure, avec l'écart), `--enregistrer "étiquette"` (ajoute la mesure, datée, à
+`docs/site/taille_du_code.json` — on en ajoute après chaque lot, on n'en réécrit pas). Son test :
+`tests/test_taille_du_code.py`.
+
+**Ce qui est compté** : une *ligne de code* porte une instruction — ni vide, ni commentaire, ni docstring ; « avec
+commentaires » compte toutes les lignes. Le *site* est ce que la page charge : le Python du moteur embarqué (la liste
+que la construction écrit, `site/web/moteur/manifeste.json`), les générateurs de la note PDF, le JavaScript et les
+feuilles de style, la construction des pages. Chaque fichier du site tombe dans UN groupe ; un fichier sans règle fait
+échouer le comptage. Hors du site, à part : l'ancien logiciel Streamlit et les tests. *Depuis le 28/11/2026 (règle de
+compte 2, dernière section) : la note PDF entière est du site (`note.zip`) ; hors du site, le code que SEUL Streamlit
+charge, celui que seuls des tests chargent, les outils et les tests, chaque fichier de code dans un groupe ;
+`--comparer` compare à la première mesure de la même règle.*
+
+## Mesure du 13/11/2026 — avant l'unification (commit c020cee)
+
+| Module | Lignes de code | Avec commentaires | Fichiers |
+|---|---:|---:|---:|
+| Poutres béton armé | 3 618 | 5 215 | 13 |
+| Dalles et prédalles | 5 019 | 7 647 | 20 |
+| Charges sur plancher | 4 608 | 6 120 | 20 |
+| Fondations de grues | 5 307 | 6 990 | 19 |
+| Taux d'armature | 2 263 | 3 176 | 9 |
+| Enrobage | 1 076 | 1 526 | 7 |
+| Maturité du béton | 3 007 | 4 214 | 10 |
+| Tableau des armatures | 903 | 1 282 | 6 |
+| Données béton | 1 151 | 1 617 | 10 |
+| Choix de profilé | 1 453 | 1 999 | 7 |
+| Catalogue des profilés | 2 085 | 2 918 | 8 |
+| Cornières | 2 902 | 4 228 | 8 |
+| Flambement | 1 311 | 1 807 | 8 |
+| Assemblages métalliques | 18 397 | 25 054 | 97 |
+| Soudures | 3 771 | 4 934 | 13 |
+| Garde-corps | 3 032 | 3 983 | 11 |
+| Poutres bois | 1 828 | 2 712 | 9 |
+| Rigidité du sol | 3 228 | 4 404 | 8 |
+| Bibliothèques (béton, acier, autres) | 5 648 | 7 307 | 23 |
+| Code commun (écran, note PDF, construction) | 14 926 | 20 126 | 68 |
+| **Total du site** | **85 533** | **117 259** | **374** |
+| Ancien logiciel Streamlit (hors site) | 23 918 | 32 653 | 71 |
+| Tests (hors site) | 66 563 | 81 528 | 146 |
+
+À lire avec l'état des lieux UNI0 (`SUITE_DU_CHANTIER.md`) : la dalle et la prédalle ont un seul écran, mais deux
+fichiers de site qui partagent 40 fonctions de même nom (dont 15 copies identiques) ; la poutre a sa propre copie de la
+lecture des matériaux ; `beton/dalle/fichier.py` (la lecture des fichiers Streamlit des dalles) est encore expédié
+alors que l'écran ne l'appelle plus, et `beton/predalle/fichier.py` ne sert plus qu'à un calcul de y_G — à examiner
+au lot 2 (rangement).
+
+## Mesure du 13/11/2026 — après le lot 2a (commit c401951) : l'écran de l'ancien module Prédalles retiré
+
+Résultats identiques (les cas de référence des prédalles, figés avant, passent après). L'écart se lit depuis la
+mesure de départ.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le 2026-11-13 (avant l'unification (poutre, dalle, prédalle)) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 618 | 5 215 | 13 | — |
+| Dalles et prédalles | 4 431 | 6 853 | 20 | −588 |
+| Charges sur plancher | 4 608 | 6 120 | 20 | — |
+| Fondations de grues | 5 307 | 6 990 | 19 | — |
+| Taux d'armature | 2 263 | 3 176 | 9 | — |
+| Enrobage | 1 076 | 1 526 | 7 | — |
+| Maturité du béton | 3 007 | 4 214 | 10 | — |
+| Tableau des armatures | 903 | 1 282 | 6 | — |
+| Données béton | 1 151 | 1 617 | 10 | — |
+| Choix de profilé | 1 453 | 1 999 | 7 | — |
+| Catalogue des profilés | 2 085 | 2 918 | 8 | — |
+| Cornières | 2 902 | 4 228 | 8 | — |
+| Flambement | 1 311 | 1 807 | 8 | — |
+| Assemblages métalliques | 18 397 | 25 054 | 97 | — |
+| Soudures | 3 771 | 4 934 | 13 | — |
+| Garde-corps | 3 032 | 3 983 | 11 | — |
+| Poutres bois | 1 828 | 2 712 | 9 | — |
+| Rigidité du sol | 3 228 | 4 404 | 8 | — |
+| Bibliothèques (béton, acier, autres) | 5 648 | 7 307 | 23 | — |
+| Code commun (écran, note PDF, construction) | 14 912 | 20 115 | 68 | −14 |
+| **Total du site** | **84 931** | **116 454** | **374** | **−602** |
+| Ancien logiciel Streamlit (hors site) | 23 918 | 32 653 | 71 | — |
+| Tests (hors site) | 65 954 | 80 810 | 146 | −609 |
+
+## Mesure du 13/11/2026 — après le lot 3 (commit 85a6a83) : la règle de position des barres
+
+La règle de position est écrite une seule fois (`beton/position.py`, 41 lignes de code, rangé dans le code commun) pour
+la poutre, la dalle pleine et la prédalle. Depuis le lot 2a, le site gagne **+161** lignes (dalles et prédalles +30,
+poutre +70, code commun +61) : ce que la règle ajoute — le détail de chaque axe dans la fenêtre de calcul, la position
+réelle et l'axe de calcul de chaque couche, la relecture des anciennes notes, le cran des flèches, l'import Streamlit de
+la poutre corrigé — pèse plus que ce qu'elle retire (les deux comparaisons ancienne/nouvelle règle, `chiffres_changes`,
+l'ancienne fonction d'axe). La baisse attendue viendra du rangement des moteurs (une lecture des matériaux, un dessin
+commun dalle/prédalle), reporté à un lot suivant (`SUITE_DU_CHANTIER.md`). L'écart se lit depuis la mesure de départ.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le 2026-11-13 (avant l'unification (poutre, dalle, prédalle)) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 688 | 5 324 | 13 | +70 |
+| Dalles et prédalles | 4 461 | 6 850 | 20 | −558 |
+| Charges sur plancher | 4 608 | 6 120 | 20 | — |
+| Fondations de grues | 5 307 | 6 990 | 19 | — |
+| Taux d'armature | 2 263 | 3 176 | 9 | — |
+| Enrobage | 1 076 | 1 526 | 7 | — |
+| Maturité du béton | 3 007 | 4 214 | 10 | — |
+| Tableau des armatures | 903 | 1 282 | 6 | — |
+| Données béton | 1 151 | 1 617 | 10 | — |
+| Choix de profilé | 1 453 | 1 999 | 7 | — |
+| Catalogue des profilés | 2 085 | 2 918 | 8 | — |
+| Cornières | 2 902 | 4 228 | 8 | — |
+| Flambement | 1 311 | 1 807 | 8 | — |
+| Assemblages métalliques | 18 397 | 25 054 | 97 | — |
+| Soudures | 3 771 | 4 934 | 13 | — |
+| Garde-corps | 3 032 | 3 983 | 11 | — |
+| Poutres bois | 1 828 | 2 712 | 9 | — |
+| Rigidité du sol | 3 228 | 4 404 | 8 | — |
+| Bibliothèques (béton, acier, autres) | 5 648 | 7 308 | 23 | — |
+| Code commun (écran, note PDF, construction) | 14 973 | 20 272 | 69 | +47 |
+| **Total du site** | **85 092** | **116 718** | **375** | **−441** |
+| Ancien logiciel Streamlit (hors site) | 23 918 | 32 653 | 71 | — |
+| Tests (hors site) | 66 171 | 81 161 | 147 | −392 |
+
+## Mesure du 13/11/2026 — après le lot 4 (commit 3a245b5) : la poutre comme la dalle
+
+La poutre prend l'organisation, les mots et les boutons des dalles (`CHARTE_ERGONOMIE.md` E15). Depuis le lot 3, le site
+gagne **+81** lignes : la poutre +54 (le cadenas et la lecture seule d'une poutre verrouillée, le verrou qui suit ses
+poutres, le tableau des efforts), les dalles −25 et le code commun +52 — les « mots communs du béton armé » écrits une
+fois dans `api_web/etabli_compact.py` (la hauteur détaillée, « A_s,néc ≤ A_s », « A_s néc. » / « A_s posé », les titres
+des efforts, la ligne Méthode, le verrou), que la poutre, la dalle et la prédalle lisent ; les copies des dalles sont
+retirées. La baisse attendue reste celle du rangement des moteurs (lot 7). L'écart se lit depuis la mesure de départ.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le 2026-11-13 (avant l'unification (poutre, dalle, prédalle)) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 742 | 5 424 | 13 | +124 |
+| Dalles et prédalles | 4 436 | 6 815 | 20 | −583 |
+| Charges sur plancher | 4 608 | 6 120 | 20 | — |
+| Fondations de grues | 5 307 | 6 990 | 19 | — |
+| Taux d'armature | 2 263 | 3 176 | 9 | — |
+| Enrobage | 1 076 | 1 526 | 7 | — |
+| Maturité du béton | 3 007 | 4 214 | 10 | — |
+| Tableau des armatures | 903 | 1 282 | 6 | — |
+| Données béton | 1 151 | 1 617 | 10 | — |
+| Choix de profilé | 1 453 | 1 999 | 7 | — |
+| Catalogue des profilés | 2 085 | 2 918 | 8 | — |
+| Cornières | 2 902 | 4 228 | 8 | — |
+| Flambement | 1 311 | 1 807 | 8 | — |
+| Assemblages métalliques | 18 397 | 25 054 | 97 | — |
+| Soudures | 3 771 | 4 934 | 13 | — |
+| Garde-corps | 3 032 | 3 983 | 11 | — |
+| Poutres bois | 1 828 | 2 712 | 9 | — |
+| Rigidité du sol | 3 228 | 4 404 | 8 | — |
+| Bibliothèques (béton, acier, autres) | 5 648 | 7 308 | 23 | — |
+| Code commun (écran, note PDF, construction) | 15 025 | 20 398 | 69 | +99 |
+| **Total du site** | **85 173** | **116 909** | **375** | **−360** |
+| Ancien logiciel Streamlit (hors site) | 23 918 | 32 653 | 71 | — |
+| Tests (hors site) | 66 307 | 81 327 | 147 | −256 |
+
+## Mesure du 14/11/2026 — après les lots 5 et 6 : le joint des prédalles, le gabarit du bureau
+
+Deux fonctions nouvelles, donc du code en plus : depuis le lot 4, le site gagne **+631** lignes. Les dalles et prédalles
++427 — le joint des prédalles (`beton/predalle/joint.py` : la couture, sa pose, la vérification au joint, la longueur ;
+son bloc dans « Armatures », sa ligne, sa fenêtre de calcul, son dessin, sa note PDF) et l'option du pas de la couture ;
+la poutre +13 (son gabarit) ; le code commun +191 — le gabarit du bureau (`api_web/gabarit.py`, la page « Paramètres »,
+`js/gabarit.js`, `js/ecran_parametres.js`) et la lecture d'une saisie partagée par les notes et la page
+(`commun.valeurSaisie`, `viderAuFocus`, `segmentAEnvoyer` : sorties de `js/etabli.js`, pas recopiées). La baisse
+attendue reste celle du rangement des moteurs (lot 7). L'écart se lit depuis la mesure de départ.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le 2026-11-13 (avant l'unification (poutre, dalle, prédalle)) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 755 | 5 453 | 13 | +137 |
+| Dalles et prédalles | 4 863 | 7 453 | 21 | −156 |
+| Charges sur plancher | 4 608 | 6 120 | 20 | — |
+| Fondations de grues | 5 307 | 6 990 | 19 | — |
+| Taux d'armature | 2 263 | 3 176 | 9 | — |
+| Enrobage | 1 076 | 1 526 | 7 | — |
+| Maturité du béton | 3 007 | 4 214 | 10 | — |
+| Tableau des armatures | 903 | 1 282 | 6 | — |
+| Données béton | 1 151 | 1 617 | 10 | — |
+| Choix de profilé | 1 453 | 1 999 | 7 | — |
+| Catalogue des profilés | 2 085 | 2 918 | 8 | — |
+| Cornières | 2 902 | 4 228 | 8 | — |
+| Flambement | 1 311 | 1 807 | 8 | — |
+| Assemblages métalliques | 18 397 | 25 054 | 97 | — |
+| Soudures | 3 771 | 4 934 | 13 | — |
+| Garde-corps | 3 032 | 3 983 | 11 | — |
+| Poutres bois | 1 828 | 2 712 | 9 | — |
+| Rigidité du sol | 3 228 | 4 404 | 8 | — |
+| Bibliothèques (béton, acier, autres) | 5 648 | 7 308 | 23 | — |
+| Code commun (écran, note PDF, construction) | 15 216 | 20 716 | 70 | +290 |
+| **Total du site** | **85 804** | **117 894** | **377** | **+271** |
+| Ancien logiciel Streamlit (hors site) | 23 918 | 32 653 | 71 | — |
+| Tests (hors site) | 67 086 | 82 250 | 148 | +523 |
+
+## Mesure du 14/11/2026 — après le lot 6 des barres en acier : l'écran « Choix de profilé » et sa note PDF
+
+Un module de plus, en vrai : depuis les lots 5 et 6, le site gagne **+3 575** lignes. « Choix de profilé » passe de
+1 453 à 4 662 lignes et de 7 à 26 fichiers (+3 209) — le site charge désormais le moteur des barres en acier
+(`acier/barre` : la méthode historique NBN B 51-001, l'Eurocode 3 — classes, sections efficaces, flambement,
+déversement, interaction —, la statique d'une barre chargée et ses combinaisons, l'écriture des formules), son écran
+(`api_web/profil*.py`, `dessin_barre.py`) et sa note PDF (`api_web/note_profil.py`). Le code commun +385 : ce que le
+kit des notes a reçu pour cette note (`ndc_pdf` : la substitution repliée et coupée, le texte riche, le petit tableau,
+le peintre des dessins en mode riche) et le refus d'une saisie qui dit sa raison (`js/commun.js`). L'ancien moteur du
+module (`acier/choix_profil`, un profilé et une flexion), que le site ne charge plus, est compté avec l'ancien logiciel
+(+481) jusqu'à son retrait (lot 7 des barres). Les tests +3 709 : les suites des barres, de l'écran et de la note, et
+le filtre « barres » du harnais du navigateur. L'écart se lit depuis la mesure de départ.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le 2026-11-13 (avant l'unification (poutre, dalle, prédalle)) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 754 | 5 454 | 13 | +136 |
+| Dalles et prédalles | 4 845 | 7 437 | 21 | −174 |
+| Charges sur plancher | 4 608 | 6 120 | 20 | — |
+| Fondations de grues | 5 307 | 6 990 | 19 | — |
+| Taux d'armature | 2 263 | 3 176 | 9 | — |
+| Enrobage | 1 076 | 1 526 | 7 | — |
+| Maturité du béton | 3 007 | 4 214 | 10 | — |
+| Tableau des armatures | 903 | 1 282 | 6 | — |
+| Données béton | 1 151 | 1 617 | 10 | — |
+| Choix de profilé | 4 662 | 6 394 | 26 | +3 209 |
+| Catalogue des profilés | 2 085 | 2 918 | 8 | — |
+| Cornières | 2 902 | 4 228 | 8 | — |
+| Flambement | 1 311 | 1 807 | 8 | — |
+| Assemblages métalliques | 18 397 | 25 054 | 97 | — |
+| Soudures | 3 771 | 4 934 | 13 | — |
+| Garde-corps | 3 032 | 3 983 | 11 | — |
+| Poutres bois | 1 828 | 2 712 | 9 | — |
+| Rigidité du sol | 3 228 | 4 404 | 8 | — |
+| Bibliothèques (béton, acier, autres) | 5 648 | 7 308 | 23 | — |
+| Code commun (écran, note PDF, construction) | 15 601 | 21 265 | 72 | +675 |
+| **Total du site** | **89 379** | **122 823** | **398** | **+3 846** |
+| Ancien logiciel Streamlit (hors site) | 24 399 | 33 372 | 75 | +481 |
+| Tests (hors site) | 70 795 | 86 650 | 155 | +4 232 |
+
+## Mesure du 14/11/2026 — après le lot 4 des barres en acier : l'âme et ses raidisseurs
+
+Depuis le lot 6 des barres, le site gagne **+924** lignes, toutes dans « Choix de profilé » (de 4 662 à 5 586 lignes,
+de 26 à 30 fichiers) : la partie 1-5 de l'Eurocode 3 — le voilement de l'âme par cisaillement, l'âme sous une force
+concentrée et ses interactions (`acier/barre/ec3_ame.py`), la paire de plats d'un raidisseur (`raidisseurs.py`), le
+bloc de l'âme d'une barre et sa décision lieu par lieu (`ame.py`) —, l'enveloppe des vérifications sortie du moteur
+dans son fichier (`enveloppe.py`), et ce que l'écran et la note en montrent (la rubrique « Appuis », le bloc « Âme et
+raidisseurs », le raidisseur dessiné sur la barre). Le code commun ne bouge pas. Les tests +952 : la suite de l'âme
+(`tests/test_barre_ame.py`), les contrôles de l'arrondi d'affichage unique, le filtre « barres » du harnais du
+navigateur. L'écart se lit depuis la mesure de départ.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le 2026-11-13 (avant l'unification (poutre, dalle, prédalle)) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 754 | 5 454 | 13 | +136 |
+| Dalles et prédalles | 4 845 | 7 437 | 21 | −174 |
+| Charges sur plancher | 4 608 | 6 120 | 20 | — |
+| Fondations de grues | 5 307 | 6 990 | 19 | — |
+| Taux d'armature | 2 263 | 3 176 | 9 | — |
+| Enrobage | 1 076 | 1 526 | 7 | — |
+| Maturité du béton | 3 007 | 4 214 | 10 | — |
+| Tableau des armatures | 903 | 1 282 | 6 | — |
+| Données béton | 1 151 | 1 617 | 10 | — |
+| Choix de profilé | 5 586 | 7 703 | 30 | +4 133 |
+| Catalogue des profilés | 2 085 | 2 918 | 8 | — |
+| Cornières | 2 902 | 4 228 | 8 | — |
+| Flambement | 1 311 | 1 807 | 8 | — |
+| Assemblages métalliques | 18 397 | 25 054 | 97 | — |
+| Soudures | 3 771 | 4 934 | 13 | — |
+| Garde-corps | 3 032 | 3 983 | 11 | — |
+| Poutres bois | 1 828 | 2 712 | 9 | — |
+| Rigidité du sol | 3 228 | 4 404 | 8 | — |
+| Bibliothèques (béton, acier, autres) | 5 648 | 7 308 | 23 | — |
+| Code commun (écran, note PDF, construction) | 15 601 | 21 265 | 72 | +675 |
+| **Total du site** | **90 303** | **124 132** | **402** | **+4 770** |
+| Ancien logiciel Streamlit (hors site) | 24 399 | 33 372 | 75 | +481 |
+| Tests (hors site) | 71 747 | 87 812 | 156 | +5 184 |
+
+## Mesure du 14/11/2026 — après les lots 1 et 2 du Générateur SAF : la fondation de grue
+
+Depuis le lot 4 des barres, le site gagne **+3 630** lignes : un module neuf, le **Générateur SAF** (3 439 lignes, 19
+fichiers — le moteur et l'écriture des fichiers SAF, `saf/` ; l'écran, son plan et sa note, `api_web/saf*.py`,
+`dessin_saf.py`, `note_saf.py` ; les gestes du plan, `js/plan.js` ; sa feuille de style), la fonction d'accès à la
+bibliothèque des châssis de grue rangée avec les bibliothèques (`grues/chassis/acces.py`, +79 ; sa base est une donnée,
+non comptée), la page de résultats que « Rigidité du sol » prête au Générateur (+64), et le code commun (+48 : le carnet
+d'un module, le routeur qui le porte, le .zip). Aucun autre module ne bouge. Les tests +2 789 : le calcul de référence
+de l'annexe A, les suites du moteur, de l'export et de l'écran, le filtre « saf » du harnais du navigateur, les cas de
+référence du module. L'écart se lit depuis la mesure de départ.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le 2026-11-13 (avant l'unification (poutre, dalle, prédalle)) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 754 | 5 454 | 13 | +136 |
+| Dalles et prédalles | 4 845 | 7 437 | 21 | −174 |
+| Charges sur plancher | 4 608 | 6 120 | 20 | — |
+| Fondations de grues | 5 307 | 6 990 | 19 | — |
+| Taux d'armature | 2 263 | 3 176 | 9 | — |
+| Enrobage | 1 076 | 1 526 | 7 | — |
+| Maturité du béton | 3 007 | 4 214 | 10 | — |
+| Tableau des armatures | 903 | 1 282 | 6 | — |
+| Données béton | 1 151 | 1 617 | 10 | — |
+| Choix de profilé | 5 586 | 7 703 | 30 | +4 133 |
+| Catalogue des profilés | 2 085 | 2 918 | 8 | — |
+| Cornières | 2 902 | 4 228 | 8 | — |
+| Flambement | 1 311 | 1 807 | 8 | — |
+| Assemblages métalliques | 18 397 | 25 054 | 97 | — |
+| Soudures | 3 771 | 4 934 | 13 | — |
+| Garde-corps | 3 032 | 3 983 | 11 | — |
+| Poutres bois | 1 828 | 2 712 | 9 | — |
+| Rigidité du sol | 3 292 | 4 482 | 8 | +64 |
+| Générateur SAF | 3 439 | 4 586 | 19 | +3 439 |
+| Bibliothèques (béton, acier, autres) | 5 727 | 7 443 | 27 | +79 |
+| Code commun (écran, note PDF, construction) | 15 649 | 21 353 | 73 | +723 |
+| **Total du site** | **93 933** | **129 019** | **426** | **+8 400** |
+| Ancien logiciel Streamlit (hors site) | 24 399 | 33 372 | 75 | +481 |
+| Tests (hors site) | 74 536 | 91 059 | 161 | +7 973 |
+
+## Mesure du 28/11/2026 — audit : le compteur corrigé (règle de compte 2, commit c63eb33)
+
+**La règle de compte change ; le code, presque pas.** L'audit du 28/11/2026 a trouvé trois défauts du compteur, corrigés
+dans `outils/taille_du_code.py` :
+
+1. **Les générateurs des notes n'étaient pas comptés dans le site.** Le compteur prenait le paquet du moteur, `ndc_pdf/`
+   et `modules/export_pdf*.py`, mais pas le reste du paquet de la note (`site/web/moteur/note.zip`). 19 de ses fichiers
+   (5 813 lignes de code : `acier/**/note.py`, les méthodes des cornières et du garde-corps, le rapport d'un projet
+   d'assemblages, `modules/treillis.py`) tombaient dans « Ancien logiciel Streamlit », et 2 (588 lignes :
+   `plancher/charges/note.py`, `peintre.py`) n'étaient comptés nulle part. Le compteur lit désormais la liste de
+   `note.zip` ; `modules/treillis.py` va aux dalles, `acier/rapport_projet.py` aux assemblages.
+2. **« Streamlit » mêlait les écrans et du code mort.** La ligne « Streamlit » ne compte plus que le code que LUI SEUL
+   charge (64 fichiers, 19 423 lignes). L'ancien moteur du choix de profilé (`acier/choix_profil`, 4 fichiers) et l'aide de
+   parité des doubles cornières (`parite.py`), que seuls des tests chargent, ont leur ligne (564 lignes).
+   `tests/test_taille_du_code.py` vérifie sur l'arbre des imports qu'aucun fichier du site n'importe un fichier rangé
+   « Streamlit », et qu'aucun fichier hors des tests n'importe un fichier rangé « seuls des tests ».
+3. **Les outils n'étaient comptés nulle part.** Le lanceur des tests, `outils/`, `tools/`, les maquettes, les scripts des
+   docs ont leur ligne (98 fichiers, 15 060 lignes). Le code déposé des bibliothèques tierces (`site/web/vendor/`) n'est
+   pas le nôtre : il n'est pas compté. Chaque fichier de code suivi tombe désormais dans UN groupe, et un fichier sans
+   règle fait échouer le comptage, hors du site comme dans le site. Le test vérifie que la somme de tous les groupes est
+   égale au compte de tous les fichiers de code du dépôt : rien n'est oublié, rien n'est compté deux fois.
+
+**La preuve que seule la règle change** (même arbre, juste avant le retrait du code mort ci-dessous) : l'ancienne règle
+donnait site 109 098 + Streamlit 25 800 = 134 898 lignes ; la nouvelle donne site 115 499 + Streamlit seul 19 423 +
+seuls des tests 564 = 135 486. L'écart, +588, ce sont exactement les deux fichiers comptés nulle part jusqu'ici. Le
+site gagne +6 401 lignes, uniquement par les générateurs des notes rangés chez eux : assemblages +3 079 (12 fichiers),
+cornières +1 198 (3), garde-corps +969 (2), charges sur plancher +588 (2), soudures +528 (1), dalles +39 (1).
+
+**Dans le même commit, le code mort hors du calcul est retiré** (−21 lignes du site, aucun résultat ni écran changé) :
+`site/web/css/modules/predalle.css` (13 lignes, qu'aucune page ne charge depuis le retrait de l'écran Prédalles, lot 2a),
+`construire.fichiers_du_moteur` (2 lignes) et `ndc_pdf/data.all_verdicts` (6 lignes), qu'aucune occurrence n'appelait.
+Le reste du code mort relevé par l'audit est dans des fichiers de calcul ou dans `modules/` : il part avec le lot de
+chaque module, ou avec la migration (`MIGRATION_STREAMLIT.md`).
+
+**`--comparer` compare à la première mesure de la MÊME règle** (champ `regle` des mesures ; une mesure qui n'en porte pas
+est de la règle 1). Comparer cette mesure à celle du 13/11/2026 montrerait un faux grossissement du site de 6 401 lignes.
+Les mesures d'avant restent telles quelles.
+
+| Module | Lignes de code | Avec commentaires | Fichiers |
+|---|---:|---:|---:|
+| Poutres béton armé | 3 753 | 5 453 | 13 |
+| Dalles et prédalles | 4 870 | 7 494 | 21 |
+| Charges sur plancher | 5 307 | 7 003 | 22 |
+| Fondations de grues | 5 307 | 6 991 | 19 |
+| Taux d'armature | 2 263 | 3 178 | 9 |
+| Enrobage | 1 076 | 1 528 | 7 |
+| Maturité du béton | 3 006 | 4 213 | 10 |
+| Tableau des armatures | 901 | 1 280 | 6 |
+| Données béton | 1 150 | 1 616 | 10 |
+| Choix de profilé | 9 989 | 14 497 | 35 |
+| Catalogue des profilés | 2 165 | 3 040 | 8 |
+| Cornières | 4 113 | 5 829 | 11 |
+| Flambement | 1 336 | 1 863 | 8 |
+| Assemblages métalliques | 22 388 | 31 501 | 103 |
+| Soudures | 4 434 | 5 798 | 14 |
+| Garde-corps | 4 118 | 5 397 | 13 |
+| Poutres bois | 2 263 | 3 374 | 11 |
+| Rigidité du sol | 3 291 | 4 481 | 8 |
+| Générateur SAF | 6 319 | 8 608 | 27 |
+| Prix des grues | 5 527 | 6 802 | 22 |
+| Bibliothèques (béton, acier, autres) | 5 808 | 7 568 | 27 |
+| Code commun (écran, note PDF, construction) | 16 094 | 22 096 | 74 |
+| **Total du site** | **115 478** | **159 610** | **478** |
+| Ancien logiciel Streamlit, le code que lui seul charge (hors site) | 19 423 | 26 651 | 64 |
+| Code que seuls des tests chargent : ancien moteur du choix de profilé, aide de parité (hors site) | 564 | 842 | 5 |
+| Outils, maquettes et scripts des docs (hors site) | 15 060 | 18 589 | 98 |
+| Tests (hors site) | 94 084 | 115 612 | 186 |
+
+La migration hors de Streamlit fera tomber à zéro les deux lignes « Streamlit seul » et « seuls des tests » : c'est la
+mesure du retrait (`MIGRATION_STREAMLIT.md` § 7).

@@ -35,6 +35,7 @@ from typing import Dict, List, Optional
 from reportlab.lib.pagesizes import A4, landscape
 
 from ndc_pdf import data as ndc_data
+from ndc_pdf import kit as KIT
 from ndc_pdf.kit import Doc, Frame, chip, formula, mix
 from ndc_pdf.styles import Encre
 from ndc_pdf.svg import peindre_svg
@@ -66,6 +67,9 @@ NOTATIONS = ("f : force par unité de longueur sur le cordon (N/mm) · a : gorge
              "k : kg par mm de gorge et par cm de cordon (méthode ELS du bureau).")
 VARIANTES = ((1.0, "normale"), (0.92, "serrée"))
 N_POINTS_P1 = 14
+# la méthode du point gouvernant dans le titre de la vérification : courte, le titre tient dans sa colonne (SDR-12)
+TITRES_COURTS = {"directionnelle": "directionnelle", "simplifiee": "simplifiée", "els": "ELS du bureau",
+                 "pleine": "la pièce", "pleine_els": "la pièce, ELS"}
 
 
 def _fmt(x, nd=1) -> str:
@@ -118,6 +122,16 @@ class Calcul:
 
     # --- lignes de données de l'en-tête
     def ligne_configuration(self) -> str:
+        """La configuration et l'acier, la ligne du bandeau."""
+        p = self.cas["params"]
+        s = self.configuration()
+        if self.acier is None:        # le moteur a refusé l'acier (épaisseur au-delà des tableaux de l'ANB) : le refus est dans les messages
+            return s + f" · acier A {p.get('nuance_A', 'S235')} / B {p.get('nuance_B', 'S235')} → référence —"
+        return (s + f" · acier A {p.get('nuance_A', 'S235')} / B {p.get('nuance_B', 'S235')} → référence {self.acier['nuance_ref']} "
+                f"(fu {_g(self.acier['fu'])}, βw {_g(self.acier['bw'])})")
+
+    def configuration(self) -> str:
+        """La configuration seule (sans l'acier) : le bandeau la complète, le cartouche la montre dans sa case."""
         p, cfg = self.cas["params"], self.cas["config"]
         lib = CF.CONFIGS[cfg]["libelle"]
         if cfg == "C1":
@@ -151,8 +165,7 @@ class Calcul:
             s = (f"{lib} : {len(els)} élément(s) ({n_s} segment(s), {len(els) - n_s} arc(s)), "
                  f"référence R ({_g(p.get('xR', 0))} ; {_g(p.get('yR', 0))} ; {_g(p.get('zR', 0))})")
         ret = " · retours d'angle exécutés" if p.get("retours") and cfg not in ("C6", "C7", "C8") else ""
-        return (s + ret + f" · acier A {p.get('nuance_A', 'S235')} / B {p.get('nuance_B', 'S235')} → référence {self.acier['nuance_ref']} "
-                f"(fu {_g(self.acier['fu'])}, βw {_g(self.acier['bw'])})")
+        return s + ret
 
     def ligne_efforts(self) -> str:
         e = self.cas["efforts"]
@@ -165,11 +178,11 @@ class Calcul:
         if m.mode == K.ELS:
             kq = self.res.get("k_equivalent") or {}
             return (f"Méthode ELS du bureau : résultante |f| ≤ k·a avec k = {_g(m.k)} kg/(mm·cm) = {_fmt(K.tau_adm_bureau(m.k, m.g))} N/mm² sur la gorge "
-                    f"(g = {_g(m.g)} N/kg) · équivalent Eurocode au même niveau de service f_vw,d/γ_F = {_fmt(kq.get('tau_N_mm2', 0))} N/mm² = "
-                    f"{kq.get('k_kg_mm_cm', 0):.0f} kg/(mm·cm) (γ_F = {_g(m.gamma_F)})")
+                    f"(g = {_g(m.g)} N/kg) · équivalent Eurocode au même niveau de service fvw,d/γF = {_fmt(kq.get('tau_N_mm2', 0))} N/mm² = "
+                    f"{kq.get('k_kg_mm_cm', 0):.0f} kg/(mm·cm) (γF = {_g(m.gamma_F)})")
         crit = "directionnelle (§4.5.3.2)" if m.ec == K.DIRECTIONNELLE else "simplifiée (§4.5.3.3)"
         return (f"Eurocode EN 1993-1-8 §4.5.3, méthode {crit}, γM2 = {_g(m.gamma_M2)} : fu/(βw·γM2) = {_fmt(r.get('lim_c', 0))}, "
-                f"0,9·fu/γM2 = {_fmt(r.get('lim_perp', 0))}, f_vw,d = {_fmt(r.get('f_vw_d', 0))} N/mm²" if r else
+                f"0,9·fu/γM2 = {_fmt(r.get('lim_perp', 0))}, fvw,d = {_fmt(r.get('f_vw_d', 0))} N/mm²" if r else
                 f"Eurocode EN 1993-1-8 §4.5.3, méthode {crit}, γM2 = {_g(m.gamma_M2)}")
 
     def formules(self) -> Dict:
@@ -204,52 +217,11 @@ class Note:
 
     def table(self, d, fr, titre, cols, lignes, note=None):
         """``cols`` : (entête, largeur, alignement) ; ``lignes`` : cellules (style, texte[, ok[, gras]]) —
-        styles lab (retour à la ligne), ref (petit, gris), num (droite), eta (droite, coloré selon ok)."""
-        S, st, lead = self.S, self.s_tab, self.lead
+        styles lab (retour à la ligne), ref (petit, gris), num (droite), eta (droite, coloré selon ok). Le corps est
+        la brique partagée ``ndc_pdf.kit.table`` (texte brut), le titre reste celui de la note."""
         self.titre(d, fr, titre)
         fr.down(8)
-        xs, x = [], fr.x
-        for ent, w, al in cols:
-            xs.append(x)
-            d.t(x + (w - 3 if al == "right" else 0), fr.y, ent, S.f_b, S_TAB_H, S.mut, al)
-            x += w
-        fr.down(2.5)
-        d.line(fr.x, fr.y, fr.x1, fr.y, S.acc, 0.5)
-        for cells in lignes:
-            rendus, n_max = [], 1
-            for (ent, w, al), cell in zip(cols, cells):
-                style, txt = cell[0], cell[1]
-                if style in ("lab", "ref"):
-                    size = st * 0.87 if style == "ref" else st
-                    ls = d.wrap(txt, S.f_b, size, w - 4)
-                    n_max = max(n_max, len(ls))
-                    rendus.append((style, ls, cell))
-                else:
-                    rendus.append((style, [txt], cell))
-            h = lead * n_max + 1.2
-            fr.down(lead - 1.8)
-            y = fr.y
-            for (ent, w, al), (style, ls, cell), xx in zip(cols, rendus, xs):
-                if style == "lab":
-                    f = "Carlito-Bold" if (len(cell) > 2 and cell[2]) else S.f_b
-                    for i, l in enumerate(ls):
-                        d.t(xx, y - i * lead, l, f, st, S.ink)
-                elif style == "ref":
-                    for i, l in enumerate(ls):
-                        d.t(xx, y - i * lead, l, S.f_b, st * 0.87, S.mut)
-                elif style == "num":
-                    gras = len(cell) > 2 and cell[2]
-                    d.t(xx + w - 3, y, ls[0], "Carlito-Bold" if gras else S.f_b, st, S.ink, "right")
-                elif style == "eta":
-                    ok = cell[2]
-                    gras = len(cell) > 3 and cell[3]
-                    d.t(xx + w - 3, y, ls[0], "Carlito-Bold" if (gras or not ok) else S.f_b, st, S.ok if ok else S.ko, "right")
-            fr.down(h - (lead - 1.8))
-            d.line(fr.x, fr.y + 1.5, fr.x1, fr.y + 1.5, mix(S.rule, S.ink, 0.06), 0.4)
-        if note:
-            fr.down(st * 1.3)
-            d.t(fr.x, fr.y, d.fit(note, S.f_b, st * 0.9, fr.w), S.f_b, st * 0.9, S.mut)
-        fr.down(2)
+        KIT.table(d, fr, cols, lignes, self.S, self.s_tab, self.lead, S_TAB_H, note=note)
 
     # --- bandeau
     def bandeau(self, d):
@@ -299,6 +271,11 @@ class Note:
         S, C = self.S, self.C
         lignes = []
         textes = [m for m in C.res.get("messages", []) if not m.startswith("Refus")]
+        if C.acier:     # d'où vient la f_u de référence (la pièce, son épaisseur, la bande, le tableau) — comme à l'écran
+            ac = C.acier
+            hyp = ET.texte_hypothese(ac)
+            textes.insert(0, f"Acier de référence {ac['nuance_ref']} (la pièce la plus faible) : fu = {_g(ac['fu'])} N/mm² ({ET.texte_fu(ac)}), "
+                             f"βw = {_g(ac['bw'])}" + (f" ; {hyp}" if hyp else "") + ".")
         textes.append("Longueur efficace l_eff = l − 2a sans retours d'angle (§4.5.1) ; un cordon ne compte que si l_eff ≥ max(30 mm ; 6a) et a ≥ 3 mm (§4.5.2).")
         if C.res.get("beta_Lw", 1.0) >= 1.0 and C.cas["config"] == "C1":
             textes.append("Assemblage par recouvrement : βLw = 1 (L_j ≤ 150·a).")
@@ -308,7 +285,8 @@ class Note:
         h_gorge = 132
         dispo = fr.room() - h_hyp - 13 - 13 - 6
         vues = C.vues
-        self.titre(d, fr, "DESSINS — " + (" · ".join(t.lower() for _, t, _ in vues) if vues else "calcul impossible"))
+        # les titres des vues gardent leur casse (SDR-12 : « coupe a-a » pour la coupe A-A)
+        self.titre(d, fr, "DESSINS — " + (" · ".join(t for _, t, _ in vues) if vues else "calcul impossible"))
         if vues:
             # la vue principale sur la largeur, les autres côte à côte dessous ; hauteurs au prorata des viewBox, bornées
             _, _, d0 = vues[0]
@@ -358,7 +336,7 @@ class Note:
         w = fr.w
         cols = [("CORDON", w - 26 - 30 - 36 - 28 - 34, "left"), ("a", 26, "right"), ("l_eff", 30, "right"), ("|f| N/mm", 36, "right"),
                 ("η", 28, "right"), ("POINT", 34, "left")]
-        self.table(d, fr, "CORDONS — gorge, longueur efficace, force maximale, taux", cols, rows, note)
+        self.table(d, fr, "CORDONS — gorge, longueur, force, taux", cols, rows, note)
 
     def table_efforts(self, d, fr):
         C = self.C
@@ -370,31 +348,35 @@ class Note:
         w = fr.w
         cols = [("EFFORT", 34, "left"), ("VALEUR", 46, "right"), ("SENS", w - 80, "left")]
         nature = "service" if C.meth.mode == K.ELS else "calcul (ELU)"
-        self.table(d, fr, f"EFFORTS — valeurs de {nature}, dans le sens du dessin", cols, rows)
+        self.table(d, fr, f"EFFORTS — {nature}, sens du dessin", cols, rows)
         pr = C.res.get("proprietes") or {}
         if pr:
             ef = C.res.get("efforts")
-            txt = (f"Groupe : A_w {_fmt(pr.get('A_w', 0), 0)} mm², G ({_fmt(pr.get('xG', 0), 1)} ; {_fmt(pr.get('yG', 0), 1)}), "
-                   f"I_x {_fmt(pr.get('Ix', 0) / 1e4, 1)}, I_y {_fmt(pr.get('Iy', 0) / 1e4, 1)}, I_xy {_fmt(pr.get('Ixy', 0) / 1e4, 1)}, "
+            # (SDR-12) les symboles du texte courant s'écrivent sans souligné, comme « γM2 », « fu », « βw » de la note
+            txt = (f"Groupe : Aw {_fmt(pr.get('A_w', 0), 0)} mm², G ({_fmt(pr.get('xG', 0), 1)} ; {_fmt(pr.get('yG', 0), 1)}), "
+                   f"Ix {_fmt(pr.get('Ix', 0) / 1e4, 1)}, Iy {_fmt(pr.get('Iy', 0) / 1e4, 1)}, Ixy {_fmt(pr.get('Ixy', 0) / 1e4, 1)}, "
                    f"J {_fmt(pr.get('J', 0) / 1e4, 1)} cm⁴ · βLw {_fmt(C.res.get('beta_Lw', 1.0), 3)}")
             if ef is not None:
                 txt += (f" · au point de référence ({_fmt(ef.reference[0], 0)} ; {_fmt(ef.reference[1], 0)} ; {_fmt(ef.reference[2], 0)}) : "
-                        f"V_x {_fmt(ef.Vx / 1e3)} kN, V_y {_fmt(ef.Vy / 1e3)} kN, N {_fmt(ef.N / 1e3)} kN, M_x {_fmt(ef.Mx / 1e6, 2)}, "
-                        f"M_y {_fmt(ef.My / 1e6, 2)}, M_z {_fmt(ef.Mz / 1e6, 2)} kN·m")
+                        f"Vx {_fmt(ef.Vx / 1e3)} kN, Vy {_fmt(ef.Vy / 1e3)} kN, N {_fmt(ef.N / 1e3)} kN, Mx {_fmt(ef.Mx / 1e6, 2)}, "
+                        f"My {_fmt(ef.My / 1e6, 2)}, Mz {_fmt(ef.Mz / 1e6, 2)} kN·m")
             for l in d.wrap(txt, self.S.f_b, self.s_hyp, fr.w):
                 fr.down(self.s_hyp * 1.3)
                 d.t(fr.x, fr.y, l, self.S.f_b, self.s_hyp, self.S.mut)
 
     # --- colonne 3 : vérifications par point, comparaison, conclusion
-    def lignes_points(self, tous: bool = False):
+    def lignes_points(self, tous: bool = False, hauteur=None):
         """Les points à imprimer : tous s'ils tiennent (≤ 14 en page 1, ≤ 36 en page 2), sinon le
         pire point de chaque cordon (un pourtour ou un tronçon courbe est découpé en segments de
-        calcul : trois points par segment n'apprennent rien de plus que le pire du cordon)."""
+        calcul : trois points par segment n'apprennent rien de plus que le pire du cordon).
+        ``hauteur(p)`` : le nombre de lignes de la rangée du point (son nom replié dans sa colonne) —
+        « tenir » se compte en LIGNES, pas en rangées (audit du 28/11/2026, SDR-11 : douze points d'un
+        SHS par quatre tronçons, « pourtour · tronçon 1 » sur deux lignes, débordaient de 7 pt)."""
         res = self.C.res
         pts = sorted(res.get("points", []), key=lambda p: -p["taux"])
         chaines = {c["nom"]: c["chaine"] for c in res.get("cordons", [])}
         limite = 36 if tous else N_POINTS_P1
-        if len(pts) <= limite:
+        if len(pts) <= limite and sum(hauteur(p) if hauteur else 1 for p in pts) <= limite:
             return pts, chaines, ""
         pires, vus = [], set()
         for p in pts:
@@ -414,7 +396,13 @@ class Note:
         if not res.get("points"):
             return
         g = res["gouvernant"]
-        montres, chaines, note = self.lignes_points(tous)
+        w = fr.w
+        w_nom = w - 30 - 30 - 26 - 26 - 26 - 30 - 28
+        noms = {c["nom"]: c["chaine"] for c in res.get("cordons", [])}
+
+        def hauteur(p):                     # les lignes de la rangée : le nom du cordon replié dans sa colonne (kit.table)
+            return len(d.wrap(noms.get(p["cordon"], p["cordon"]), S.f_b, self.s_tab, w_nom - 4))
+        montres, chaines, note = self.lignes_points(tous, hauteur)
         self.points_montres = len(montres)
         rows = []
         for p in montres:
@@ -422,10 +410,10 @@ class Note:
             rows.append([("lab", chaines.get(p["cordon"], p["cordon"]), gouv), ("ref", p["position"]), ("num", _fmt(p["f"], 0)),
                          ("num", _fmt(p["sigma_perp"], 0)), ("num", _fmt(p["tau_perp"], 0)), ("num", _fmt(p["tau_par"], 0)),
                          ("num", _fmt(p["sigma_c"], 0)), ("eta", _pct(p["taux"]), p["taux"] <= 1.0, gouv)])
-        w = fr.w
-        cols = [("CORDON", w - 30 - 30 - 26 - 26 - 26 - 30 - 28, "left"), ("POINT", 30, "left"), ("|f|", 30, "right"), ("σ⊥", 26, "right"),
+        cols = [("CORDON", w_nom, "left"), ("POINT", 30, "left"), ("|f|", 30, "right"), ("σ⊥", 26, "right"),
                 ("τ⊥", 26, "right"), ("τ∥", 26, "right"), ("σ_c", 30, "right"), ("η", 28, "right")]
-        self.table(d, fr, "VÉRIFICATIONS PAR POINT — N/mm et N/mm², taux selon la méthode choisie", cols, rows, note or None)
+        # (SDR-12) des titres de bloc qui TIENNENT dans leur colonne : avant, « … N/mm et N/mm², t… » se coupait
+        self.table(d, fr, "VÉRIFICATIONS PAR POINT — N/mm, N/mm², taux", cols, rows, note or None)
 
     def verification(self, d, fr):
         """La vérification au point gouvernant, écrite comme à la main : le critère de la
@@ -436,7 +424,8 @@ class Note:
         if not fo["critere"]:
             return
         cle = C.methode_point()
-        self.titre(d, fr, "VÉRIFICATION AU POINT GOUVERNANT — " + FO.TITRES[cle].split(" (")[0])
+        # un titre qui tient (SDR-12 : « … — Eurocod… ») ; la méthode est dans le bandeau et dans le critère qui suit
+        self.titre(d, fr, "VÉRIFICATION AU POINT GOUVERNANT — " + TITRES_COURTS[cle])
         fr.down(2)
         formula(d, fr, "", FO.CRITERES_MATH[cle], S.ms(), 7.6 * self.k, S.mut, S.f_b, 5.8, lead=1.0, min_size=5.5)
         for titre, cles in (("Groupe", "groupe"), ("Point gouvernant", "point"), ("Critère", "critere")):
@@ -446,7 +435,9 @@ class Note:
             fr.down(self.s_hyp * 1.5)
             d.t(fr.x, fr.y, titre.upper(), S.f_v, 5.4, S.mut, track=1.1)
             for sub in subs:
-                for l in d.wrap(FO.rendre(sub), S.f_b, self.s_hyp, fr.w - 4):
+                # l'écriture de la note (formules.ecrire, SDR-12) : « (−157,9)² » comme l'écran, les composantes reprises
+                # à une décimale comme leurs lignes, les taux d'un max en pourcentage
+                for l in d.wrap(FO.ecrire(sub), S.f_b, self.s_hyp, fr.w - 4):
                     fr.down(self.s_hyp * 1.3)
                     d.t(fr.x + 4, fr.y, l, S.f_b, self.s_hyp, S.ink)
         fr.down(2)
@@ -572,10 +563,15 @@ class Methode:
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         m = C.meth
         meth = MODES[m.mode] + (f" · k = {_g(m.k)} kg/(mm·cm)" if m.mode == K.ELS else (" · directionnelle" if m.ec == K.DIRECTIONNELLE else " · simplifiée"))
-        cases = [("CAS", cas["nom"], ident or "—", 0.18),
-                 ("CONFIGURATION", f"{cas['config']} · {CF.CONFIGS[cas['config']]['libelle']}", d.fit(C.ligne_configuration().split(" : ", 1)[-1], S.f_b, 6.2, w * 0.26 - 12), 0.28),
-                 ("MÉTHODE", meth, f"γM2 {_g(m.gamma_M2)} · g {_g(m.g)} · γ_F {_g(m.gamma_F)}", 0.20),
-                 ("ACIER", f"référence {C.acier['nuance_ref']}", f"fu {_g(C.acier['fu'])} N/mm² · βw {_g(C.acier['bw'])}", 0.12),
+        p = cas["params"]
+        nuances = f"A {p.get('nuance_A', 'S235')} / B {p.get('nuance_B', 'S235')}"
+        # (SDR-12) la configuration SANS l'acier (il a sa case, nuances comprises) ; une case qui ne tient pas sur ses deux
+        # lignes se replie sur trois, plus petite — jamais coupée (avant : « acier A S235 / B S2… », « â… »)
+        cases = [("CAS", cas["nom"], ident or "—", 0.14),
+                 ("CONFIGURATION", f"{cas['config']} · {CF.CONFIGS[cas['config']]['libelle']}", C.configuration().split(" : ", 1)[-1], 0.32),
+                 ("MÉTHODE", meth, f"γM2 {_g(m.gamma_M2)} · g {_g(m.g)} · γF {_g(m.gamma_F)}", 0.18),
+                 ("ACIER", f"référence {C.acier['nuance_ref']}", f"{nuances} · fu {_g(C.acier['fu'])} · βw {_g(C.acier['bw'])}", 0.14) if C.acier
+                 else ("ACIER", "référence —", nuances, 0.14),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.11),
                  ("ÉCHELLE DU DESSIN", ech, "A4 paysage", 0.11)]
         x = x0
@@ -584,10 +580,28 @@ class Methode:
             if i:
                 d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
             d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            d.t(x + 6, y0 + h - 21, d.fit(str(l1), "Carlito-Bold", 6.6, cw - 12), "Carlito-Bold", 6.6, S.ink)
-            if l2:
-                d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12), S.f_b, 6.2, S.ink)
+            self.cellule(d, x + 6, y0, h, cw - 12, str(l1), str(l2 or ""))
             x += cw
+
+    def cellule(self, d, x, y0, h, larg, l1, l2):
+        """Les deux lignes d'une case du cartouche : l1 en gras, l2 dessous, chacune sur une ligne quand elle tient ;
+        sinon l1 et l2 repliées sur trois lignes au plus, la taille réduite s'il le faut (SDR-12 : rien n'est coupé)."""
+        S = self.S
+        if d.w(l1, "Carlito-Bold", 6.6) <= larg and (not l2 or d.w(l2, S.f_b, 6.2) <= larg):
+            d.t(x, y0 + h - 21, l1, "Carlito-Bold", 6.6, S.ink)
+            if l2:
+                d.t(x, y0 + h - 32, l2, S.f_b, 6.2, S.ink)
+            return
+        for k in (1.0, 0.92, 0.85, 0.78):
+            s1, s2 = 6.6 * k, 6.2 * k
+            lignes = [(t, "Carlito-Bold", s1) for t in d.wrap(l1, "Carlito-Bold", s1, larg)]
+            lignes += [(t, S.f_b, s2) for t in (d.wrap(l2, S.f_b, s2, larg) if l2 else [])]
+            if len(lignes) <= 3:
+                break
+        y = y0 + h - 19.5
+        for t, f, s in lignes[:3]:
+            d.t(x, y, t if len(lignes) <= 3 else d.fit(t, f, s, larg), f, s, S.ink)
+            y -= 7.2
 
     def construire(self, d):
         S = self.S

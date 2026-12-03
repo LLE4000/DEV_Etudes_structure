@@ -12,7 +12,7 @@ tronçons régulièrement répartis sur son chemin.
 - tronçons : n tronçons de longueur l_t sur un chemin — aux deux extrémités et
   régulièrement entre sur un chemin ouvert, régulièrement répartis à partir du
   point haut sur un chemin fermé. L'espacement est rendu pour le message
-  §4.3.2.2 (≤ min(200 mm ; 12 t en compression ; 16 t en traction)).
+  §4.3.2.2 (≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en traction)).
 
 Le côté de la pièce rapportée est celui de ``cordon_angle`` : +1 à gauche du
 sens de parcours (l'intérieur d'un pourtour parcouru dans le sens

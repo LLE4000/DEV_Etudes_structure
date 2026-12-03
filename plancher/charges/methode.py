@@ -6,9 +6,29 @@ applique (P-n de l'étude) et la référence normative. Aucun nombre n'y
 est pris de mémoire : les valeurs citées sont celles du code (défauts de
 ``parametres.Parametres``) ou des formules transcrites.
 """
-from typing import Dict, List
+import re
+from typing import Dict, List, Tuple
 
 from .parametres import DEFAUT
+
+_DECIMALE = re.compile(r"(= ?-?\d+)\.(\d+)")
+_POURCENT = re.compile(r"(\d)%")
+
+
+def a_la_francaise(s) -> str:
+    """Un texte du moteur écrit à la française : « y = 3.74 m » → « y = 3,74 m », « 70% » → « 70 % » (les références
+    « E1.P2 » ne sont pas touchées). La SOURCE UNIQUE de l'écran du site, de sa vue « Détail » et de la note PDF
+    (audit du 28/11/2026, F12 et PL-E14 : la note gardait « y = 3.74 m », « γQ = 1.5 », « 100% »)."""
+    return _POURCENT.sub("\\1\u00a0%", _DECIMALE.sub(r"\1,\2", str(s)))
+
+
+def libelles_efforts(typ: str, nature: str) -> Tuple[str, str, str, str]:
+    """Les noms des efforts et des résistances selon ce qui est comparé (audit du 28/11/2026, F12) : un hourdis à
+    résistances de CALCUL compare M_Ed, V_Ed à M_Rd, V_Rd ; un hourdis en valeurs admissibles et une dalle (méthode de
+    l'application, service) comparent M, V à M_adm, V_adm."""
+    if typ == "hourdis" and nature == "Rd":
+        return "M_Ed", "M_Rd", "V_Ed", "V_Rd"
+    return "M", "M_adm", "V", "V_adm"
 
 SECTIONS: List[Dict] = [
     {"titre": "Charges et combinaisons",
@@ -44,15 +64,18 @@ SECTIONS: List[Dict] = [
          "avec les voisins selon la figure C.1 de l'EN 1168 seulement si le bureau a transcrit les parts et si "
          "les joints sont clavetés ou le plancher chapé ; sinon l'élément chargé porte tout.",
          f"Effort tranchant : {DEFAUT.part_tranchant_element:.0%} de la réaction d'appui de chaque charge "
-         "concentrée reste sur l'élément chargé, sans partage par les joints (P-3). L'annexe C répartit la "
+         "concentrée reste sur l'élément chargé, sans partage par les joints (P-3) ; une part plus petite, si le "
+         "bureau la retient, ne quitte l'élément chargé que vers des voisins qui reçoivent une part de l'annexe C — "
+         "sans eux, la réaction reste entière. L'annexe C répartit la "
          "flexion à mi-portée, où les joints ont toute la portée pour transmettre ; près de l'appui, le joint "
          "n'a que quelques dizaines de centimètres et l'annexe ne dit rien de l'effort tranchant : garder tout "
          "sur l'élément chargé est prudent.",
          "M est cherché aux abscisses des charges, à mi-portée et sur une grille au pas L/60 — son maximum "
          "tombe entre la charge et la mi-portée ; V aux deux appuis. Les résistances sont celles "
          "du catalogue, dans leur nature (calcul ou service, P-1) ; les valeurs « avec couche de compression » "
-         "ne sont admises que si la chape est collaborante et a atteint la classe exigée par le fabricant "
-         "(P-17), sinon la chape ne compte que comme poids. La pression sur la membrure supérieure, diffusée à "
+         "ne sont admises que si la chape est collaborante et a atteint la classe et l'épaisseur exigées par le "
+         "fabricant (P-17) — M et V séparément, une valeur non publiée restant nue —, sinon la chape ne compte "
+         "que comme poids. La pression sur la membrure supérieure, diffusée à "
          "45° dans la chape, est comparée à la pression locale admissible du fabricant ; sans cette donnée, un "
          "répartiteur efficace est exigé (P-5). L'effort transmis par un joint longitudinal est vérifié quand "
          "sa résistance est transcrite de l'EN 1168 (P-15). Le moment de fissuration, s'il est renseigné, donne "
@@ -90,8 +113,8 @@ A_TRANSCRIRE = [
     "les parts de la figure C.1 de l'EN 1168 pour chaque type de hourdis ;",
     "la résistance du joint longitudinal (EN 1168) ;",
     "αcc et le coefficient de v_Rd,max de l'ANB belge ;",
-    "les valeurs de catalogue des hourdis (M_Rd, V_Rd, nature, I, pression locale admissible, M_cr, valeurs "
-    "avec chape et classe exigée), à relire sur la fiche du fabricant.",
+    "pour les hourdis, ce que le catalogue Ergon 2018 ne publie pas (V_Rd,c avec couche collaborante, M_cr, "
+    "pression locale admissible) et les catalogues des autres fabricants.",
 ]
 
 REFERENCES = [

@@ -34,7 +34,7 @@ un plan de cisaillement ; chaque boulon reprend VEd/n.
 | Platine | cisaillement brut 2·(hp·tp/1,27)·fy/√3 ; net ; rupture de bloc k = 1 si hp ≥ 1,36·p3, 0,5 sinon ; tronçon en T (traction) ; poinçonnement | MSB P5 §2.2 ; §3.10.2 ; §6.2.4 (Tab. 6.2, méthode 2) |
 | Âme portée | cisaillement sur la platine Av = hp·tw ; grugeage (cisaillement réduit, flexion + V avec le bras tp + c, stabilité c et dc) ; traction tw·hp | EN 1993-1-1 §6.2.6 ; MSB P5 §2.2.1 ; §4.2.4 / §4.2.5 |
 | Âme porteuse | pression diamétrale (boulons intérieurs) ; cisaillement local brut / net sous VEd/2 | Tab. 3.4 ; SCI P358 (le guide MSB P5 §2.2 ne vérifie pas l'élément porteur) |
-| Soudure | double cordon sur hp, méthode simplifiée ; gorge minimale ; pleine résistance a ≥ 0,46 / 0,48 / 0,55·tw (S235 / S275 / S355) en alerte | §4.5.3.3 ; §4.5.2 ; MSB P5 §2.2 |
+| Soudure | double cordon sur hp, méthode simplifiée ; gorge minimale ; pleine résistance a ≥ βw·γM2·fy·tw/(√2·fu), fy de l'âme à son épaisseur tw, en alerte (le guide en tire 0,46 / 0,48 / 0,55·tw en S235 / S275 / S355 avec les fu de l'EN 1993-1-1 ; le site prend les fu du tableau 3.3 ANB) | §4.5.3.3 ; §4.5.2 ; MSB P5 §2.2 |
 
 Alertes de détail : hp ≥ 0,6·h (maintien en torsion, MSB P5 §2.1) ;
 ductilité tp ≤ 0,36·d·√(fub/fy) (EN 1993-1-8 §6.4.2(2), règle d'ECCS
@@ -109,3 +109,13 @@ depuis cet environnement : valeurs modifiables.
   du diamètre : dessin de principe, pas des cotes ;
 - numéros de sous-clauses MSB P5 cités seulement là où ils ont été lus
   (§2.1, §2.2, §2.2.1, §2.2.4, §2.3, §2.4) — aucun numéro inventé.
+
+---
+
+## Lot de clôture du 27/11/2026
+
+La platine d'about suit désormais la procédure du **SCI P358** dans son domaine : groupe de boulons (`n·Fb,min` ou `0,8·n·Fv,Rd`), âme portée sur `0,9·hp·tw`, flexion dans le plan d'une platine courte (ligne `pip`), cisaillement local du porteur sur `et + (n1 − 1)·p1 + eb`, `Σleff` plafonnée en chaînage, cordons sur `hp − 2·a`, détail éprouvé de l'articulation porté au statut « À VÉRIFIER ». Les chiffres de ce document antérieurs au lot (taux, résistances du banc) sont ceux de la révision précédente ; l'ancien et le nouveau de chaque règle, avec leur effet mesuré : `ECARTS_ET_CORRECTIONS.md` §8.1 et `tests/test_assemblages_cloture.py`.
+
+βLf (L21) : « Non » par défaut, et la condition est écrite (avis, aide, méthode) — l'âme portée est soudée sur toute la hauteur de la platine : transfert uniforme, l'exception du §3.8(2) de l'EN 1993-1-8. Hypothèses de la note (L19) : « cordons sur hp − 2a » ; poutre grugée « maintenue au déversement (donnée de la saisie) », en dernier segment (la note garde ses trois lignes).
+
+Verdict de la note (L22, arbitrage A1) : quand le détail éprouvé est tenu, la conclusion l'écrit — « Articulation : détail éprouvé tenu (tp = 10 ≤ 15,9 mm ; a = 9 ≥ 6,7 mm) » pour A1 (`note_kit.phrase_articulation`, valeurs nommées par le moteur : `rec_tp`, `tp_max`, `rec_a`, `a_detail`). Non tenu, le statut « À VÉRIFIER (articulation à justifier : …) » le dit déjà.

@@ -1,0 +1,2429 @@
+{
+ "_": "Note du garde-corps, générateur du 09/11/2026 (commit e4c173c) : pages, empreinte SHA-256 du texte de chaque page (pdftotext -layout), variante retenue, débordements relevés — tests/test_note_garde_corps_grille.py",
+ "etats": {
+  "barreaudage · L · cumul · laterale · els": {
+   "debordements": [
+    "page 1, colonne 320 : 28 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "dd406664a88e04a79cd1ff65fab1a18a244c14142e6375ff8b6f584c63e86cc7",
+    "bf1d395f1460ff1d99081e5ec2884238fa6dbb4b55134524f2c09099bfa6e77b"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 59 pt",
+    "page 1, colonne 578 : 16 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "6e55724f77f3e40f9335d12d679cb835d545e4f40627ab75822717eb863d40ed",
+    "d3c51669c169b88994bf728da636361b8e0ffdb6067de6638c1400174676ee69"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · cumul · platine · els": {
+   "debordements": [
+    "page 1, colonne 320 : 12 pt",
+    "page 1, colonne 578 : 15 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "b3c557333b4cb90a7360eb0c27b1d33e822e7ef87fba7cee9103afef04f906bc",
+    "54d29dc309ce41bd70d09b5859d6e72a98339c1f630c11c3dfd089af9bc05324"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · cumul · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 43 pt",
+    "page 1, colonne 578 : 30 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "80db279f8040b3dbe3133a167c88ad2d623232eb81e37c4e9a186c258782879d",
+    "082b2f4e6da70ebba984773bcb3a9d3e5e4451aaaac0c54d80ed7661e6d8498b"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "99344e4453c51e22744e57cb9fb21fee10feb2d87ebad9ba793262a79f3dcbdf",
+    "a66b11b1069bc7372503d66beb305bf1b6f9684d3d8225475484ed43e3c6e856"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · cumul · scellee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 7 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "9270b6c4bed20c088b77b90bcd75035bfaaae673424497d9936df7b169dd56ed",
+    "c3b3b3f4c1266296cb23961f80f39a531a8a8f9cc2b7d6079e75382743727b59"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · cumul · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 27 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "7f1e328eba33db91f99507ec28927bb31362893f2f7672f35ccaf2e92298122e",
+    "6608e78e4dacb96cf859f565a0005338f738c716a75f8721f2d91cde1ed5264b"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · cumul · soudee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 24 pt",
+    "page 2, colonne 22 : 27 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "1370a42a039bb13e0771db43817339ea6ea7eac540618e571ed25c9e3ecfe4ea",
+    "0199d111c60da5fd6e5cf5357d1e56e2842f7011766436479417ac36755162ef"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "739c9b1eaaee2fb870c735b77b18e96bec775cb2d43e09d9a36615495fe5aab6",
+    "508e1e299a32189d8c35a7463ee554130baa1401ca6004cabdf6296ed64467ff"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · séparées · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 578 : 16 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "5d15f0349cf3b36b10762bcce22cb60e2559d89acbbfacfd529a1ccbe980f9ec",
+    "df24a3a569720cc54bc3125d09d215a0494f9225b1e262b21bab4e3824ffaaa9"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "de77b9d985b5a6b08a2029e9133f69243a338065e42d8e9f54b97498393ae60b",
+    "d2512c72229bdb933dd8cee9f3de51c063818d357e693c2f6504a8b0135c003f"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · séparées · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 578 : 16 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "ce9004eaa0a8109fcab45aa22b21b73d064d1a959425736f9db94b31ca288492",
+    "8e26ab5864d2db2d59740a7dc43c04062d9ae29c19cce13065c899efee6a96cf"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "7535039fbf6168b442f666d7090b835c1ddff81148ff4c27def8ff019d57ce9e",
+    "11542f16d57b565d190581abb772b9a47fed2ead464f2662047da1fe5cf91509"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "cf196bcd1bb654ce5017eb94328bd82167689f9fd7c155c3cb4fcda50a7a1aef",
+    "1c071e227f492980554c21bf26ac1152c385ba8c45ec8d8b40bb07e6010bffd5"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · séparées · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 9 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "24151cb3a6b13462f4e826e9e01a240216aff1e1701348451ba09cee92becf3b",
+    "1757723d05a511d9a7b514b2448ee6a2a38da85844951b6a40a6f8425698f4e7"
+   ],
+   "variante": null
+  },
+  "barreaudage · L · séparées · soudee · eurocode": {
+   "debordements": [
+    "page 2, colonne 22 : 9 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "3b84d74a91613381b0713f4a50bfe19f0c9a3d082bc8289cb42e6b324b80ba81",
+    "61aad7a54472d1c3468424990bab94236d8a25631591c76d7136b16577327e09"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · cumul · laterale · els": {
+   "debordements": [
+    "page 1, colonne 320 : 28 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "acb87e1c97e3817324d25deb93609a49198b22d96364f84c12ffb62ea85f5ab1",
+    "ed5acf8b854e2aee059b45a8f0eb4c54e3b1f32677436a122f73db74fb52065f"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 59 pt",
+    "page 1, colonne 578 : 16 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "9b816dc0477dea659608148bb34a09508af6e2563036d36d7fc1cd00372e1cd3",
+    "5415658eb3decf07ad72f247c1834f825f950e2347ef097b70688e276531efdd"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · cumul · platine · els": {
+   "debordements": [
+    "page 1, colonne 320 : 12 pt",
+    "page 1, colonne 578 : 15 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "aefbf2675f6c0eedd508d84e27b69dcce02e1ab6d367d158570926ec010e2723",
+    "e67e10b6d6bccc8f545dc2e5db6afb22682b1dbbb629a85653c9077d244d2928"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · cumul · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 43 pt",
+    "page 1, colonne 578 : 30 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "6b08ae3eebc391cd5da999658db5b6c12c9ed96c8429f9fe183972f8fbbe982f",
+    "b18286c6ba98c45688a107fe22aba90ceb24f7cfc239e3494a51081f0884b4a2"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "2c93ee3f9108eec58fe084ba243b0e92a3d2a178bb8854f28a4eca53a1286d71",
+    "fc13d303d3be648defeabb2322ba914888a73c32937872ef4afeace9ef7d8ead"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · cumul · scellee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 7 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "84151952c755257716af012b2c3f267742b12388c4265409d52d13953bde2b84",
+    "0b1212becc14190f84c4e9b531b8ecff1d3e3a6112e372197a3c97819a944fc6"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · cumul · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 89 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "0cc11d3cfc775a45da6047f34c0d92b6530e5b92ff90a75140a68460e2b6b8a2",
+    "bb73910e453307ab4d431f2fbc9c6f85b4a823e87c8911829e9f0955b63accf0"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · cumul · soudee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 24 pt",
+    "page 2, colonne 22 : 89 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "84a29f5698e9605c8bcdf02e4d822eb4f8e1c224e91947c3acfe9cd6c3ae684d",
+    "a9c149faa74be471f118a84380b45dd64be0d8142a4f754e8efe93c4470a36f6"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "286443ad3b7bffdc3a41148c76fb0271314ae749e6afe39599055851af4b493c",
+    "b3868e5318fb346c3e49a796e8cbb4dd7386291ed7212d996e12427d5ff5e085"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · séparées · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 578 : 16 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "39540916f8a99e3a651647b41b673c2c934719c44f5babd954458f361224698e",
+    "9ebccb3ebd86c8cf6a93d2b2047c5ba021c7a753a81f37f95afc793bdfed83c0"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · séparées · platine · els": {
+   "debordements": [
+    "page 1, colonne 578 : 15 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "ff11050d228ba658ac3e685e6c91baf8dfc7dbad4bdd19c7f6adcf6c3be3a577",
+    "47a4987d867a312d8d182e841c48944dccd5e1776650ff05b349cef3eeb0b6e1"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · séparées · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 578 : 30 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "e5c964ea4fc588b3632320692d8494cd76b79e2a16ee6fbb6e8a9f01b105c7b2",
+    "f3859ebd4f38bdf6b1bb07ab88e23d220f5f8f9ccc4239fb871ac9193630cbb7"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "4027d22e664337eafe4934504042c396d0b9adf1b9b2fe88c74c05f9606cbb3c",
+    "30950e89a5db80ddcb6ea77fa1b51e8350e8ede5c3b03022934b8ba10104f374"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "4261cc72dded0def4a81ed28e3a27e11749c6cae1b908d7b6a762a3835ed66c3",
+    "bce356fdb404e91596ac399b0d53756efab9f0cb716993e6f8ccd90806908673"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · séparées · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 42 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "22bf9b4f7ea46a0a66aeeae3e6273e7245dec96f8edc64d8dae219adee3f5ff6",
+    "f2b189cca2faaf7abfc075cbc04e3a3a04e3690698e868e8937323778af78d8f"
+   ],
+   "variante": null
+  },
+  "barreaudage · U · séparées · soudee · eurocode": {
+   "debordements": [
+    "page 2, colonne 22 : 42 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "d040671b04b634827ebdd653097594585584229a496f2a506d06ea8905173e96",
+    "8acb87f95aad8547bd90670dbbc01b8a93150c4e36b849cd8bd241582acf12e7"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · cumul · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "8d5108c97ecf6706f0df671566dd1f698f275b05b9041461b1e4c549c742755a",
+    "906c566c2713b2a7ae4e398a0f95f2ea4445199ba9918d03301b6998c3170c2d"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 6 pt",
+    "page 1, colonne 578 : 16 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "b030ec13e8d8431e66d29fc1f8890cc1566f17f3463293f6b096161274df7876",
+    "0689ab4c42c1b75eba547964089cbc4896a65d89ef60eaa4bef2f56d21139a9b"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · cumul · platine · els": {
+   "debordements": [
+    "page 1, colonne 578 : 15 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "75fec2b055b907cfbae23c8ce4d6e75355768e3f0a51870593d42c8cc5ed69fe",
+    "3b8638d99f3fa023344e3de2206361e83bcf7131e40d96d900282379bc1eada8"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · cumul · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 578 : 30 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "901570c059ddff8a92bcb07016855dda29e05cdac034943c4680ea5de82f9fd4",
+    "b00de2d01c3fff247ae5332990cb0c2d6842d919dc61877a2f616eac4012ec03"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "c70b8b150e1134b2db601d2bc771c0c2c01df2e172d74d4357b6d1c1889ccb79",
+    "f0b285f44748db8bd7dc4a3b7f63b456f70aaa22aaa0bf42d7c23acc0d3ef0a6"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · cumul · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "1232c8d9139a1b24785daedee042fbd842b7be952048c9352d339f68ca11ac18",
+    "f8c312bcc686c4020b7322d1b018d5f664d0529eeb9fc714733fedbce0503b44"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · cumul · soudee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "895f60235b63597e3b055e56c0e95f5e1911cf6462cd3ebe62122b60d35f965c",
+    "6ebbe1e9c31a61fd8dbb71d4600b783a973d0c1c9b024a4437250ada9b796230"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · cumul · soudee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "f691fd36fc6999738264780e0c094eee9bd4e660d17a81307c8ab45bf7a36baa",
+    "8ffd3bd4dd9335b72cfbc6b21926d4ae202d3afc8d8a334a1c4c1caaf7bb4265"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "2e496bd994588f434540aecde48c8546a67a93f3c6cbba802006846d673f6391",
+    "5476e5b22df91fc58bb9d760928c6d387c00b7d39b623a75b1aa96daab3227d5"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · séparées · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 578 : 16 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "bd527a4742bbdeffb00a0e9e7032b554303f32a07bee6a13d064302f1f9ecb81",
+    "03de24344773a88b18e9253a9571f76a7a6a38f23fd4673c517b873c36913ac7"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "9b9c35a62e7ac68d49992b9c3c148e3e17eaa39ea93d173e72699d8daaba35bd",
+    "aa607af573755530c2b82a12661ab6ac01f2561079eaaefab0c7d38af4b4aca8"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · séparées · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 578 : 16 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "1766b313f0301104fc47dc96463d9e4fa60e579edde45bd299c525d0561f53ca",
+    "a96fa7cf52f4021db1f3d14190c95dc10a60547c8923c4c7494c9f6d4fb27ea1"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "99c78330a77e639dcf0b6233bd771608c6c46dce9baf729e963d80a2f5560fb7",
+    "d29aae86b48f9528f16197e498d8a732704233e4eb11a88b812a60469f08d909"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "9e1f72d9abf20ef0f0ee9c538edc2fc92999f013f8ae8fccd7296917437c28af",
+    "48d25a38aae9d932cf52d819faf5f5de04ebd5304914d62324bf0d8b8c7c49b6"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · séparées · soudee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "6b51db6c1adaf1ac9c41c01cec0936a641c06b1cfab9af12191ab75806f269fc",
+    "5ab6e671f727fb063aef2db723056d6809802592e97c9ced213c2a897c73e664"
+   ],
+   "variante": null
+  },
+  "barreaudage · droite · séparées · soudee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "3c372e69e1f496b0da272b00670022b0b691618f2ae394675079ddf639975e16",
+    "c741a3fdbc6f95f0d603920beb82f2975924be0e6b43b50911d9931fb6c0fc57"
+   ],
+   "variante": null
+  },
+  "lisses · L · cumul · laterale · els": {
+   "debordements": [
+    "page 1, colonne 320 : 28 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "0b8d85b8f24d4fe224082b8d6d0ccf64f85b2f74d5d1808cfd009a03a914695d",
+    "b55d32e52d2439c98824c101985e3670acb5a83087c01f4e88eeadb7371cdd3c"
+   ],
+   "variante": null
+  },
+  "lisses · L · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 59 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "d28ac264a7df49e99a20a424eb7bab976d0c95a1f643f16d228b8f0f916de867",
+    "cc88e05f3c265f55502aa8b44ad695b347b83ca71803b64f557a6c96a14e301e"
+   ],
+   "variante": null
+  },
+  "lisses · L · cumul · platine · els": {
+   "debordements": [
+    "page 1, colonne 320 : 12 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "549a7ba6584587edb7d5d3608dcf422c31ccc9b55902539ea012ac86fbd3df83",
+    "c3462b260f2e1461705aa04204787851941db81e8bf657efd43bc6122e921dce"
+   ],
+   "variante": null
+  },
+  "lisses · L · cumul · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 43 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "365f2a39fef17f2eb979d6a4586c06499e1248454e54af32a391ff4e2946392e",
+    "9a46b6045e061ad26a7d096e914a0f6f5d067e69aba47499d1d4ff8e801853a6"
+   ],
+   "variante": null
+  },
+  "lisses · L · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "d68aedc077efc4aa016aea59a977c6b9386736131fe958511ae4f4933bcb2c32",
+    "b25d215da9492149a761d88462a9cbe3837e8fb19e16228e6a2e7e2947a8223e"
+   ],
+   "variante": null
+  },
+  "lisses · L · cumul · scellee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 7 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "cd1799e6116e0bda32ba8c4342b8d30d1d08f123bcf3dee2426585db86195a68",
+    "a01a52f485400120fac8beeb3bea3160daf990ad310cb977316289b927b5bdbc"
+   ],
+   "variante": null
+  },
+  "lisses · L · cumul · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 27 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "4aa8b83d6a0bfbc5f0ea5d5c81e778b767b2324ef68668147d6abce3baddf61e",
+    "548e32c9be60b9bb905003261046f8562044f24dc5d9475fe10cca21a996b5d1"
+   ],
+   "variante": null
+  },
+  "lisses · L · cumul · soudee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 24 pt",
+    "page 2, colonne 22 : 27 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "e1bf941a01a6f0f7bf536cd7720c8e1a1a9564928486bec91711522945746d3b",
+    "7b627080d59e70c61769de0603821189af2a41b2b063589d8b97f355e7217675"
+   ],
+   "variante": null
+  },
+  "lisses · L · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "e95c93a0ca3c8cb2852950f7d0e8db8f38acace30e986723b4b5e35854229ebd",
+    "be7d338a3fd04e2e22c8545d78d0637cd9e9a09d562b60d61876901b5ab1a4a7"
+   ],
+   "variante": null
+  },
+  "lisses · L · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "5b4fc07c1c1eaa12764c122f3e08d5bb84cd40ba8c039636484b5af3a1e60d42",
+    "d1efa43cf493d7562698b440cc773a873c037194f17289135dbe9a51d98750fa"
+   ],
+   "variante": null
+  },
+  "lisses · L · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "b3735c0519b314c63eab8f38f78384332b8065eb0b86d760473c5f1f98c58fd7",
+    "5fa8d4db11d286148909b816a2e42f9d7505f94835d3ac8d9e53569bf5e9c06e"
+   ],
+   "variante": null
+  },
+  "lisses · L · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "49527260677e15894514b1b68edb22bcf2e5cafa5b1669d9a93d663a948ca0a8",
+    "b798b1cf978b346a770d9c9e6b9322730416789d48044eeec7c949f862d2c4ba"
+   ],
+   "variante": null
+  },
+  "lisses · L · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "d64fe4b6fa0fed58de3caed52c618203d36edff89785e91bcffb8ff3cb01990c",
+    "e54f07a107548a44a5b4c92dc9f999fdc5e600bdf89e89ef4e567c6fbf86f937"
+   ],
+   "variante": null
+  },
+  "lisses · L · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "2fb37b153546bf777d5dc46425a418034b8b5860ee155a554aad0988e1c3a8dd",
+    "322ee064714ef927708e2259ef7dee3dca3d3d9792379b5c10e3c2e27007abdb"
+   ],
+   "variante": null
+  },
+  "lisses · L · séparées · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 9 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "57a91aac99136cbeea9940d5f8fca602d5bff8bdf7e24a3a6475675e52680b40",
+    "0adb5aa7357c0825a3b20bb4b9273a097bad0fbaeb7b9d943b46c46915f08699"
+   ],
+   "variante": null
+  },
+  "lisses · L · séparées · soudee · eurocode": {
+   "debordements": [
+    "page 2, colonne 22 : 9 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "d9568c9ddbc87f712698eab92111be9e9fb32ec60edaa7641e80bfb6d68698b3",
+    "888a8bae9d0281a88d711aa0d5dad4e92fa6b0d2ddc6af730cd3fbd7f4f918c4"
+   ],
+   "variante": null
+  },
+  "lisses · U · cumul · laterale · els": {
+   "debordements": [
+    "page 1, colonne 320 : 28 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "db4995f3d011188113374fe22f0175939edfdf8367ad6608e81e2a8af626b183",
+    "67555071ea8a7b692db672ad4bd2cbce7f35f452ef043ba5805eb376ddd6a3be"
+   ],
+   "variante": null
+  },
+  "lisses · U · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 59 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "dd02ff245d522859430f2ee004a17a5dedc5f74e73e89073004f9d36ac424f5a",
+    "fc68b30fb347827875074f99762eb9684fcaed934dea3b1b485de4575eafe35e"
+   ],
+   "variante": null
+  },
+  "lisses · U · cumul · platine · els": {
+   "debordements": [
+    "page 1, colonne 320 : 12 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "b59b0d778251478ecbb89a0b57d4ed2f1d2864eaa5d244e759a3ea5ec5e1ea10",
+    "59571ee9add5377ee75b2287916134c244acf7d61c9c4a399456f347e1fc86de"
+   ],
+   "variante": null
+  },
+  "lisses · U · cumul · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 43 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "a0516b9a0e5037ecfb5e587a52b183a8d15961a610ae182f75ec56a8c44a6b64",
+    "ebb0c8b805fd8500f34d85105e98f4b38d6ae7fd91c4cd95c7c2a1dc79c5b0fe"
+   ],
+   "variante": null
+  },
+  "lisses · U · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "3b99bcac67b0ef412146007c7bcbf315798b1993bac3eec47f4242d0de54f567",
+    "95ab095b0b69d515f6057d3081e94df18ff0287dbbaa17729698d6023562921d"
+   ],
+   "variante": null
+  },
+  "lisses · U · cumul · scellee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 7 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "2cd682ecd861c50e8f9e3d1a66141a71c6dbc2897f87957deb24affdf177351e",
+    "7b114a5d980c0380cca6d24474b5071074f012c595870e47084dbb66a8d4a6f9"
+   ],
+   "variante": null
+  },
+  "lisses · U · cumul · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 89 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "6d0cbae16a2c5d96325c4955c12cdeb42e9700d4424652e8bb2fd41dcf614052",
+    "e6a5cd2b34b993084e1eedd5afc5135203649bb42bdef958e77d7be6736e9910"
+   ],
+   "variante": null
+  },
+  "lisses · U · cumul · soudee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 24 pt",
+    "page 2, colonne 22 : 89 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "85ee9b3b31c0181f6311bc81c6134e045954212e979d712ddb7aa39f01426a52",
+    "9c2fb67584065197d6543e5c2318a7361a1281e59915be0c7992918a2f9dadb8"
+   ],
+   "variante": null
+  },
+  "lisses · U · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a2b3fc01345ac26c97de659cce81085b419ab8e788fbce99860457f2223ab008",
+    "896cd475c3f8412e4eb3c1a92e77690a6c6c5673323a14645a53cfb4b4ef0cf2"
+   ],
+   "variante": null
+  },
+  "lisses · U · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "282e841a852cd647b98372629b948aefacd5321950e7820704c999caaed92206",
+    "c47cbead1d47c38283ebfde4795d727906c5472e86496a7c309d0e2770361876"
+   ],
+   "variante": null
+  },
+  "lisses · U · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "10c07bff217ff4ea1b3561ad048095dfeab6e8bc0396b78babc154bb589afb33",
+    "dacb4b34efa325922433b87e59426782325d55aa8ba798d3871b07ba35671823"
+   ],
+   "variante": null
+  },
+  "lisses · U · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a7b00f9384aecef57958d4c339d74d98d097701fc05160fc03649a13a14fdf9c",
+    "392810e4db4f03bc73085964cc85665e02dead88a20b29c21cc756484923f1f7"
+   ],
+   "variante": null
+  },
+  "lisses · U · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "d7e8505afef75f89e64592fedaeec25265af5fbea3ce842e31589e917365f438",
+    "ef5916ff837525665706c9e1eca97e2d3fcfbc24e3cf57847ea72da747f6c66d"
+   ],
+   "variante": null
+  },
+  "lisses · U · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "3d5635961d0b6b5548b31cfc09e9d07fa887d5aeec08068d34c232d092e3dbf6",
+    "3fda7f3a49c8fd1cd1685079cd446dedd53b1a08dfcdfe226a5eb0d32a5a3135"
+   ],
+   "variante": null
+  },
+  "lisses · U · séparées · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 42 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "7e712839cdee3ebc87d5426ca68fc0f9f1037659b053ff340e0c9928d1ba147a",
+    "260b778fd4ebcc888c31f460229ba5afcecd839ec86caaa9519effb0c4492fd0"
+   ],
+   "variante": null
+  },
+  "lisses · U · séparées · soudee · eurocode": {
+   "debordements": [
+    "page 2, colonne 22 : 42 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "6187268ee0515e758757de4accf38262ad713545e07361911727440910c91bb5",
+    "568abcca0a981af8b5bfac0ea693e29f619fce73bb09c1364e9360aacad57cdd"
+   ],
+   "variante": null
+  },
+  "lisses · droite · cumul · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "54732dab5d84b1939c86a380f6b09c2cb24707bf8e9696f5800207e1daa16ff7",
+    "b2d8e3ae996783dde1e7282f47af8b1801757ae0dd844d86c005888d1285410f"
+   ],
+   "variante": null
+  },
+  "lisses · droite · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 6 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "e9b0a2086e81bb02fc5a5e015e4ca03fb40673d0d96789d397410680e3b37321",
+    "b1125ec2c6ed5a37944bbb425aacf83e31c3e974188d3744ded4fa6ea27f878a"
+   ],
+   "variante": null
+  },
+  "lisses · droite · cumul · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "902b482712e80f0e1e66b5110ddfb74ef837eb84aa9c276badfc83647b0295e2",
+    "941f02875cd0f00424f3fefe46c47d8059daab624520367f016caef823363a42"
+   ],
+   "variante": null
+  },
+  "lisses · droite · cumul · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "e96c372367bcbc59c44ecefb07adc5bec858b50d6e363d3b1e6d509d00020bfd",
+    "0b555214279f3648868c106d5b1d0f2d08c19e0a680dd0f8d5e77c2f542b0152"
+   ],
+   "variante": null
+  },
+  "lisses · droite · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "b59e7305fa8f191a13d84121747dd39625db1fe37480111015746793821e1d3a",
+    "3790ff0bc69691c6cab8aee8b173523a6d493d9749422db8a4b5c85c0880edd7"
+   ],
+   "variante": null
+  },
+  "lisses · droite · cumul · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "e748acdfd2be32c97c65d725f59cc7c297f426066f7d641eb02a4f08a4b62b33",
+    "77803284024523c880d09c59571ddf022f218d6d4de3e8c2045c5623404ecc0d"
+   ],
+   "variante": null
+  },
+  "lisses · droite · cumul · soudee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "f3bd6e0b73da81266e6d6b5477b1cb1e936fd0973b691c9aad6982c6dd6c4d4c",
+    "1cf2d0e2ea529c66cda6eff2e8dc1e9037c008d1b12d0f800d8342cc428b8aec"
+   ],
+   "variante": null
+  },
+  "lisses · droite · cumul · soudee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "935adbaa927040dfa95ed9dc17c41f651ad8e20d1d5f8e731e6b5e7a15a4310e",
+    "3240318c23ef7be1937c65b827915d31c80614803750bc489c3f71fd00851577"
+   ],
+   "variante": null
+  },
+  "lisses · droite · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "fca360738473df6bbf88bda7c6cd201a8a3f6babcd9683488921a57e66b585fe",
+    "2ce56de231a3ba8abff36b2d3bbcbf688a4969a5f919ba4bd0bccabe643d73a9"
+   ],
+   "variante": null
+  },
+  "lisses · droite · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "3f46820352d5507fe625935a8968e79151fc01a2ee9750cbc4c888502e85aa82",
+    "443b0cce78d6413682316a0e07f15ac3d5995ecf2423c5e33c81a84071f39f21"
+   ],
+   "variante": null
+  },
+  "lisses · droite · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "3220b3d665f7fa2f0394d9137aa36d2c0d61558b997a0dfcb29ee611dace859c",
+    "de1ba77a3a3ac8178857c3c446c2630d32b92939c8c87c5422ba6cd9edb3fef7"
+   ],
+   "variante": null
+  },
+  "lisses · droite · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "c11d020810c2503be093a8d42663f6c1a982ddb5a77b70bf2c15528b44a8ccba",
+    "ab18e1f7ccf8730bb9ef97e40bb12dd3bf60c3d56ae9246125415245d0d3b774"
+   ],
+   "variante": null
+  },
+  "lisses · droite · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "5a6aef3429f219223a3c8e36f592453eabdf7e588829c87abaeabf169139213d",
+    "702359070f8882e6eb222ad79d1727566ece66add8a458093460a1d43fa6a3e9"
+   ],
+   "variante": null
+  },
+  "lisses · droite · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "29d8bde7ad17a0f1e7a086a90b7730f0f5888baaf053ad6c2c8f5a7f320e90f8",
+    "309fcbfa19e3aacd8dfa0569bcb8cbea71bb459fecba8443c23a881f8f5b87be"
+   ],
+   "variante": null
+  },
+  "lisses · droite · séparées · soudee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "91b40b75b2c86132f9e8980aa78cec1f036740c83e4be299ac2a7a6b2e1229b4",
+    "d4b2dd55c6e4baa1f876b421d6d16245a8aa6ca236500238c4a0484df0fa6a73"
+   ],
+   "variante": null
+  },
+  "lisses · droite · séparées · soudee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "ffdeb70acd781128ef548df3e84af6e1cebb7c257ad090a7b6f5ed9f61120426",
+    "abea19ed66176a4f90639814a851898cbd1d8021feb9b736a8ea58de77ae2ac8"
+   ],
+   "variante": null
+  },
+  "main_courante · L · cumul · laterale · els": {
+   "debordements": [
+    "page 1, colonne 320 : 19 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "5fb52b591c12336a743cb6b47206ffff5d97c08dc07e0737b41804b09a5c7b49",
+    "32c955c06a5648aa428972801eeced3600caa5f787ead76ec346c67493be61c8"
+   ],
+   "variante": null
+  },
+  "main_courante · L · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 50 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "e6a0d9b68ae991520df4dadac0005bac14eb19ed6ced2aac7d2a614d213c7624",
+    "21b75486e83d3a41ec79af689578e03c3058bf875511d6dcd23f06e97eab4d96"
+   ],
+   "variante": null
+  },
+  "main_courante · L · cumul · platine · els": {
+   "debordements": [
+    "page 1, colonne 320 : 3 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "8ea692fb57acca5dd642053566de23be433870050a52313d32be994f76589bcb",
+    "d3d239dd435edc1d68720f9e4341ecb17b679404d9017385b07901191d9d36b7"
+   ],
+   "variante": null
+  },
+  "main_courante · L · cumul · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 34 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "95b8321bdc8096315ce4f7149ac015ced8811ac3762a05da4ac7ad595d8cef6b",
+    "e10c2648eafb5f33bc78a96a8a8a3c18d6d3f82a47ab3074fac529543e2e85ce"
+   ],
+   "variante": null
+  },
+  "main_courante · L · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "0f69aea1b6738981f0f49d7867967f24d2ba913e84012cc45ac0b6f7a7a6f2dd",
+    "d4f9bb6097ef04c1e3cf2f18b361352908a37c67312c68548838f6198c5bd531"
+   ],
+   "variante": null
+  },
+  "main_courante · L · cumul · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "e873eda11adbbfe021febf802e39aa4734cf77aebf9fd109ff3476ea5bd12853",
+    "52ba33bb06ea902637e03e058c00dc4119b2b332df20dc3885c3528ab9bf820d"
+   ],
+   "variante": null
+  },
+  "main_courante · L · cumul · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 27 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "05f8dfc7a94a5b0ef093b5f9d8888343bab473525550536dfcd364e3f84fbd03",
+    "8a5c4091ecefbd4de695992d94bf6dc903f09d80c7192d9964a7c197771a9e9e"
+   ],
+   "variante": null
+  },
+  "main_courante · L · cumul · soudee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 15 pt",
+    "page 2, colonne 22 : 27 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "8716a84f38956339545cd6127e06616b5b4419b91f2887cc847b8143d2147eaf",
+    "882d1bb5323bfd4b0993ef333b5e311a4cd8ace50762897fdc7182a2ef633a05"
+   ],
+   "variante": null
+  },
+  "main_courante · L · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "ad90693ff769f358ce8e977b8bec40489933a1ba7d28056d91fe7335395e0cba",
+    "6f29d6835f96e8098f1204f94ebe8587d6ad6c9eb18a7aefeabdaf12161457da"
+   ],
+   "variante": null
+  },
+  "main_courante · L · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "4663000075e705b5fd28c3761b47c1e8e82064cefc0b8a9609ce0fcb31c97d8e",
+    "903637c8251e04848c242369cf1c13b811e1165b910470cc71e462d3c9994020"
+   ],
+   "variante": null
+  },
+  "main_courante · L · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "ec0f8631dc4f376d9fb7fc6c26d9c96f66e4b1a4f1252f90e1626ecc4d2638b8",
+    "b22cf64a2b8f59495d97c4c571651b63363b40f0ade6eab3a901fb07fa74f07e"
+   ],
+   "variante": null
+  },
+  "main_courante · L · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "6ee69779ed9fb961affe07a510c815e3fc4b67fe3bdabe7349eca739e5ef66ee",
+    "5ccd1d7566748e472c4a1b6e9b47d67e0c75fd826892f5233bc85de604e9cdfd"
+   ],
+   "variante": null
+  },
+  "main_courante · L · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "f995de24f075264e398d2b6e1f7e61a843014b3e2cc94761b3d6d036ce96203a",
+    "78a7c41a643599db0390b7252f28af93261ba9addd94965f793a2dd74424c7ad"
+   ],
+   "variante": null
+  },
+  "main_courante · L · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "afbd2689f688b0cf2f9ec452546e82af053fdf15009e2a112fedf7539998153b",
+    "64e158aba4fd66472f2b6174b04ecf6524fdedef2cca6ee48c1466937e2b3a68"
+   ],
+   "variante": null
+  },
+  "main_courante · L · séparées · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 9 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "50c8a9bee2364498f91395ada0cfa05a376a08f6835453ff9e8723da8b5d7df3",
+    "96ea972061786d8c70e000bd922366f8380c2552bb0163904031aff8349e858b"
+   ],
+   "variante": null
+  },
+  "main_courante · L · séparées · soudee · eurocode": {
+   "debordements": [
+    "page 2, colonne 22 : 9 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "134541dadeadfcfc21160ea7e8996d028a43de539c1c580a876480c3552da27c",
+    "60b9f39b771d79578fd7606c10b3cc5fbfe473c9f041578b13eb535c74147cb0"
+   ],
+   "variante": null
+  },
+  "main_courante · U · cumul · laterale · els": {
+   "debordements": [
+    "page 1, colonne 320 : 19 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "19061a543b7ba1e6c9fd1123ca902454e1b48b4ea7079147a50e2b4b6332b630",
+    "2875eef401e47d256e4be8edc03eb0e8b71b7264f79fd338cf3798e4f4945e5d"
+   ],
+   "variante": null
+  },
+  "main_courante · U · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 50 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "bb99ff00a39b1223cb0f39386e3b7c466140c942f49a9716d67af5c2cc7dcc10",
+    "b317eafde68ca731090ec9a93d0245c324013264e529c41b7e9b0a6a4f95eb13"
+   ],
+   "variante": null
+  },
+  "main_courante · U · cumul · platine · els": {
+   "debordements": [
+    "page 1, colonne 320 : 3 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "381bf0a7d5b7b768165cc38e6d4105e5e5f493e472d0ef1ab5aed9561452eeb2",
+    "0d50e4ff88575d3f2f0889729c0de93c8077c4d7021e562bf5b0d863d42cced8"
+   ],
+   "variante": null
+  },
+  "main_courante · U · cumul · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 34 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "612f9183d88c854c75104b135ba5603d27f5eff67668f3787112b7cccdca632a",
+    "540cc6642738dd70f59cd39489d9556be17c0492a7969ed7f74b6ab963949c87"
+   ],
+   "variante": null
+  },
+  "main_courante · U · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "969d6b279f93992cc51ab7a60dfb2f1192a9be4f07255daefa2a9bca7281159a",
+    "0042d5ff9c870a6f3020c3080734aa6e4d3a9989120e87e47149dcfa3078c689"
+   ],
+   "variante": null
+  },
+  "main_courante · U · cumul · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "48593a719b73463634c28cb8aca32f4fa9918099cb0fd0376d0a4f35403ebb35",
+    "f44ada6040d02246f8becdad8a43e18f88c377d3943f097c1711a0338cce4ef8"
+   ],
+   "variante": null
+  },
+  "main_courante · U · cumul · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 89 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "d56ba2647cbf30eed9164ac21fdf65bea1cd8ad28910e754ffd221164f9c3cff",
+    "2f4442c6079098ecb21ee9c53fb0be40b975961c3245815c46813c229003ddfe"
+   ],
+   "variante": null
+  },
+  "main_courante · U · cumul · soudee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 15 pt",
+    "page 2, colonne 22 : 89 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "56f967196dca1b51b7b221bed5adff63db483833bd4d1cfb9051d7c6e21578fd",
+    "b0d7bea6ce5ecd5b6f3bda8280529a283cf23442906787fd85772b7c895dd87e"
+   ],
+   "variante": null
+  },
+  "main_courante · U · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "694c4e8ce97a6351f179a9a1a84a9ebb4d0fd20a86ef77308c3524d9cdf448b2",
+    "abe7a3f18d4085395377f2470af3101845e62484d24662ac5a1abd23744adaf9"
+   ],
+   "variante": null
+  },
+  "main_courante · U · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "436f2728f8e58f59752d4b1e776b68c169ac234bca24b6a1813d89f27869a465",
+    "4bb8a275cf05f28d6853420c67ec1ef10acf976eb4fd4523b34442c2ede59235"
+   ],
+   "variante": null
+  },
+  "main_courante · U · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "cf15f03a7ca840c2a59b7e3df40756a2437980f19bf6033f3123d268a8239d6b",
+    "81c837b7054e515a83cb6424b4848dd8fa7f2621d37fc4b97851690a192e87cc"
+   ],
+   "variante": null
+  },
+  "main_courante · U · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "186909e0d61c5faa0c6e1c993adf072dfddfe251ce182d54a3c0421c6f24e14f",
+    "6b74b856b3d079ad6f365496d6bcf180292f0993e7fa78f9bdf01974186f3c94"
+   ],
+   "variante": null
+  },
+  "main_courante · U · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "33135f84ecaaa4574c55a77a52195d2b80203e6ba038f24b4748d75a548df27d",
+    "df69756b4665e9754be17e43159688a8f99069c0d0da9c46370b2badfcea9e0b"
+   ],
+   "variante": null
+  },
+  "main_courante · U · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "f68b7b6884bfc0867c536212adb4b3576bad78e1d509f1bbc26745e0b1faa876",
+    "ecae67067d49553fa227001b1992585431faf8a656d2001a0e2821fe196760bc"
+   ],
+   "variante": null
+  },
+  "main_courante · U · séparées · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 42 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "9844e08fd62e1ac83c1c5af6475563cf550a775ab2392522ff86b0e8cf73d873",
+    "e4fc2b813215944d5adf2078870fd7f5560ab653e875163e8b94e0fd8c68dcbf"
+   ],
+   "variante": null
+  },
+  "main_courante · U · séparées · soudee · eurocode": {
+   "debordements": [
+    "page 2, colonne 22 : 42 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "5b84a83a0c1a6743cc498a36c30d344403375b518295505f402f30a084cf6856",
+    "93652a4c109349f41f170bf2391c4a03df9d7009083c54f9ccd4f55aceb830f3"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · cumul · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "22ea9ebcf29482853c948a69c1979efddcf80203572d5fff97151c4f19257941",
+    "721cca2f2cc99e284fa39799125ea0399c54c3d33ea12630fb741e992a1ee9e9"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · cumul · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "fb8a383697d1094726eeea553bca257aafb628db8ad9bfb2cc38879ccf82d837",
+    "2723b5881f3a085129276b5445e21d87e1e4637855d414c1fb75cddd0b3bed56"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · cumul · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "2e394f66f9381f590836da133e877d2d67d341cb0e4e34ddfa66dd128c5fb727",
+    "d8a30dbca5e2f8b830b53a3b11043c0233dbf22601158ff10f6ce99507906ab3"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · cumul · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "6c4f0e0b03fe6027a1b67cff7a9990568a80c0621fe4886606032ddec7f35e76",
+    "9c382afa591c4213e7e53a1d089e837e7475bd41524f3caf1f8162cef063a4a8"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "061cb439bd7df7d58b9f29e0b87aee6a0f0c53a30f7998703b045fe56b4bd0a0",
+    "f7a5ce51362cafc4b4e1ae84a15a04c34afb9ab9f034bb8420d8b44bd45b0ef7"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · cumul · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "ddea28ed23e70778965b74251dce78c91454d64d0a8dccabab840c3af988ca79",
+    "fb15b995a09cac0fd74af7b56e2a696b692fd905a186741a3d27494ca68fb238"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · cumul · soudee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "5fc626b738a11b7023aa806384acdf08d18dff66b81ed5ccd16c4aacfa0ef83f",
+    "45f00e4acb5cc6941abc52bb581c80d8c9b4b91392dbc388d0caf5072afe85c1"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · cumul · soudee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "25126e91cc6bae46576037a3c142c366bd25b61d1d8f5c5a29c28e13f624e8be",
+    "61b07c86827143a659189b189fad8aebf12e0044247a40cbfe1ef4093b8bdfbe"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "2914f2a4eb25070e7bf492caebdf68bfddcc6fc038c42b51a1662b173e3bb312",
+    "2ab9554c1e2246f2b81e6b52c2411b0353e751047a7cf19b9b19ec67ea4a3b6d"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "5129cc43c21544165cf68523ed28e6a2957a4f449f03cbfd1d3e4f4b54965cbb",
+    "a354c852708c26fd6f70a346a9a9ce272b838b0161a5307eabbd57b8524c61e9"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "f6c2c0df4340e4b337417f2b332838ea91a00f2af8e4b6b55b9afe5bfaa006e7",
+    "11c35941f0d31f131498b6f88b24be153456852e9d1618944050d364b171f6b5"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a4eaba9ed263915d0df33bdf9ba28d79edb4c0f646e3ae9ca2bb713fe097ba55",
+    "f4fe9a0e3254e4a4b4f0e80ded91768fa80dc321d8a9a8c0ab056951ccf7582e"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "2572d14d9fbaebb2302f4251b09c0e7f2a5b98090bf98119a0b71ac06a97cd6e",
+    "2a1cc0f5e429367b3765a4e04624aa7bba1e70183c23fffd34583e0bf888abdb"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "d29436e59ae8a05560370a3e9b441e68be078e641e7adbe0af327113414ea2ed",
+    "756b1e8bd2b9a08df36f2f77df1fc72c422f821ae9de8ac19a60f70dcb81dfa9"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · séparées · soudee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "0f8c721fa085cb452a9aa766086af89a0a4e47f524c2d4b7c84ab23d47743ab2",
+    "088aea9ea22713586acd58b96fcfcc66efe7a4985e7c208130d62e17f80d5aab"
+   ],
+   "variante": null
+  },
+  "main_courante · droite · séparées · soudee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "21be3a3896ff2ec3f7c9373e9641f804c94bf516e8bc2a57d0170c418e2c7b0f",
+    "7c00e11837ce9f68eb79802d355d76f6b26aa884cb59d8c65340ed95418ac2a8"
+   ],
+   "variante": null
+  },
+  "murale · L · cumul · laterale · els": {
+   "debordements": [
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "bb7d4e3eff36d2c942c96b4661cfddae516df03f0bff1d09e2ea517f72265d2b",
+    "cb2bf05b56c4368f579562c05db14ae0a0d2e9bf908c73d2c731d5b2324f2423"
+   ],
+   "variante": null
+  },
+  "murale · L · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 12 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "ae5fccb66b941c6ae2ac477f4002b174c72f45fd843cb5668b0e08c2c80250ac",
+    "dd30ff63bef84649dbda22770ce2d52b04e4bfb3f6b635115440e1ca34fafb84"
+   ],
+   "variante": null
+  },
+  "murale · L · cumul · platine · els": {
+   "debordements": [
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "127e3d238a3d50b9d847be6d5917342e313e5050de40205eaba36772906bc1a5",
+    "d14c1f79cf2091f2e63a8759af550a4679215a7c1827bc50f0d32e691aee8580"
+   ],
+   "variante": null
+  },
+  "murale · L · cumul · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 12 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "6791f315a37aa32df32125ae5fa0c245115e6a670df0a810fe84b4fc97203786",
+    "7174e351e2e835badfccdff4df5806b984d230e8d813de6faa5adab19f2dfa50"
+   ],
+   "variante": null
+  },
+  "murale · L · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a8b5bfe33df837afe9f062f69ac398c1fedd18309f84e655d2e4ee38afdee795",
+    "d9a7eadbf31d3e0fb99ba0be45b1b7aaae4972cc219e2226ad34680ea57cb433"
+   ],
+   "variante": null
+  },
+  "murale · L · cumul · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "f4d8899e6029809ce3e012cfda057c22f12198ac68cc9e8555a7c1321367d9e3",
+    "9445d56e7abb0ec6d8830d6f1b93b9ab2ebe5df3117f8ca4749dbaa0e8617616"
+   ],
+   "variante": null
+  },
+  "murale · L · cumul · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "75903559a881e85769ec3477790d32b7de18fe1a6f8761c626cbfed7eb2850fd",
+    "5da68b7de5cf039c3e0b5e270c7b71814648f64266338581cf4beef2212d00d2"
+   ],
+   "variante": null
+  },
+  "murale · L · cumul · soudee · eurocode": {
+   "debordements": [
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "f7983910281d8be7eb6df20c8e0e3374bf1a1b33adb2c8d3134e644ff0464236",
+    "e96009aa0a87e17e21fef83ae11e529832255c502b705b7e29df7c8132335e14"
+   ],
+   "variante": null
+  },
+  "murale · L · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "44f7f1a781ab8ec2d80544ddbe1b461b4d7643c1db51178b629b8d6e2aeb7ef4",
+    "cb7d4e7bf42656bcb4b32855fc17c46c1d19728731d106cc40f1c5a0f62ab467"
+   ],
+   "variante": null
+  },
+  "murale · L · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "2d39c83761fed80c45ea52a0a72e795fd60fd4f0f8dc959ee95dd59a8347fc79",
+    "a5fa01f31b373d51a19fde3ad89eb9ac8c241ce5cbf77ca2c708dc53d44bbd11"
+   ],
+   "variante": null
+  },
+  "murale · L · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "330c71d2c68bcae45ebcf846cc51a185231b5762af0331154bca3a43035b9beb",
+    "433a97f44736b4a5df59968769f3249d3ed93802cf3d2f2740a74260702af7a6"
+   ],
+   "variante": null
+  },
+  "murale · L · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "7f13e901ceb193006cd05176a39f21262625eabc21e431586269b498ce54a382",
+    "b571174b405c9d15079a32c43ffc9b5006172dea1fd190de3e67555eead70557"
+   ],
+   "variante": null
+  },
+  "murale · L · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "65d7a617235eb26177d7025ab2daea9fc3383c9eb612a5328dc901c7a94f929a",
+    "7382f4b107eefd09a32e49780443e43b8f9011bce6fd84be3ee1a6a89e3d91b4"
+   ],
+   "variante": null
+  },
+  "murale · L · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "39d3e57da3327f1604f408ef750fbbb82f1c74d2f099e13fec607cae0f40f823",
+    "5faa9b5308d940cf620ac3cff19a879576a6a998cb66477437ea12834ab3453d"
+   ],
+   "variante": null
+  },
+  "murale · L · séparées · soudee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "fb5da95e741ce3490fca0aef449362963c0707027db96f5075168fc402760a66",
+    "9385bd1b23c0a65cf98f3f8d04395b687763a0f03f89353ec88e534c2088c961"
+   ],
+   "variante": null
+  },
+  "murale · L · séparées · soudee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "82d6c492b5b57502cb92224dab00375c5d38e36988bb31a5d71634019a7e97c1",
+    "a0024a0a9acd4d661ffa17edc374ddbab9f6dc1b6491278a22f9c07064d5950e"
+   ],
+   "variante": null
+  },
+  "murale · U · cumul · laterale · els": {
+   "debordements": [
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "8c1e1a23c8a13d536683cdc08e70f6b76e74adf7cd0713d42de80feeafbd4fc7",
+    "87f68caae1b31f525725c4e6165300a132b5d143be135e97191b5bcb609f3203"
+   ],
+   "variante": null
+  },
+  "murale · U · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 12 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "60e805ad55fdeabebd807aa95b1a47b39a2c58cf4e4bdc20faa63250f11d8eb5",
+    "bd46342f96a924af2e842ea9d47b85ab25930a9028df97ad6bbde3dc4c3aa82e"
+   ],
+   "variante": null
+  },
+  "murale · U · cumul · platine · els": {
+   "debordements": [
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "591b5dde47750fe6e496d4cd255f74f5a8e23d9e0cff1ea3452ab55e6c7078ae",
+    "9fdd0fa94e195017c9e98753e917120c33cdf5d1bab16dfbc5e500e3d4c984f7"
+   ],
+   "variante": null
+  },
+  "murale · U · cumul · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 12 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "f0bc13fcea50ae6ce843c835279fdfbf1937ae7b938b52a181b024708ad182c5",
+    "7ad248d99002771cb0c1efb853ae4e905a2bb77314166282f1a876015d38afd8"
+   ],
+   "variante": null
+  },
+  "murale · U · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a634f934d676642565ff2acdff4e3a25d00e60b553f618ad86682a31758b5db0",
+    "56675c292df1b2d9c43f0a91595f10db8361916907393e002d5017fede417107"
+   ],
+   "variante": null
+  },
+  "murale · U · cumul · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "d19adce7d178ccf29b5da166d4df7a7e3767d689ce8c24b5d63beec05a047121",
+    "b899af31de25ee8f36668b1183b4415f81a040fd3f9e86ebc7b5990188f2da47"
+   ],
+   "variante": null
+  },
+  "murale · U · cumul · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "e0589e77ecf367cfdfcb3cf848ba7cac2418c05afbf5827e539f841f3fd693cc",
+    "903355b3f20863158a546966a84898b8b9e2a5d39a7af5e690a88b8ca775834b"
+   ],
+   "variante": null
+  },
+  "murale · U · cumul · soudee · eurocode": {
+   "debordements": [
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "3bf60135ef65c447bf3b1fd7ea6b887be654a0e5d5a6aa809d42c8ffe486708e",
+    "f0b41379a5d1204fa8fcb2ed5b9701de08bed3615196c1e6db9b3d28f54ba41d"
+   ],
+   "variante": null
+  },
+  "murale · U · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "28bc339fab0bcebef119dca94d5a7e94ddfaa0b61db98655851c4619fdc98d75",
+    "a30f4d515833262e8b209799f75ca9b7efeef9706216be4627896e74e7a3dd1e"
+   ],
+   "variante": null
+  },
+  "murale · U · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "1e660ec221565fa2eb564b4a2385196b6910c3b0a565f5d945b5ef2d9d63ccca",
+    "42b460c494e621e36e04a4eed8c936e8d6adff3c5bc682905b540f08e982d0ed"
+   ],
+   "variante": null
+  },
+  "murale · U · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "af97e76d87d3b7ecb68fbe04f5c902116978a7d342c338fbcd5dc6da7478f88c",
+    "c067eab158b3f922e2c13557c4c26530a09294775c4f21e18f7d11fa9545a1b8"
+   ],
+   "variante": null
+  },
+  "murale · U · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "4fc4a0a60929f4582ec9306ad26dd40473a1d98f68da9622ae668e9391437e57",
+    "3dec55ba90414dd555b05531e1c16ca0a60b91d698f9b17a8031e75947f6c40c"
+   ],
+   "variante": null
+  },
+  "murale · U · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "70f1661036b2cddc6783d2abbb62fc43b08f2fa066abf90c4f2a9c97836d5d85",
+    "41a1a811a6acb8dc96612145e94507f174f00bc5095f917c72797d44015912ba"
+   ],
+   "variante": null
+  },
+  "murale · U · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "40e2f67b5386e14305193338d959d6907b435d8a80d2d0ae6385e076fd96bf45",
+    "07e7606762951b8fd0481366fb511f700caecde65a7bbdb173d0313e621ea3de"
+   ],
+   "variante": null
+  },
+  "murale · U · séparées · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 19 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "bd0b5b8ac8f8ff6198397d35bdb2c42cd172d3e10dade540453358ecabf9139a",
+    "7e263d8c7d3f19c85345b48e9ddb0f1b3c49dcaac48af404142aaa92592543f9"
+   ],
+   "variante": null
+  },
+  "murale · U · séparées · soudee · eurocode": {
+   "debordements": [
+    "page 2, colonne 22 : 19 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "d659ceffcdeb7355ded68dce2d890678b48236b9dac1199b5cd299fdb3ccd1de",
+    "92d627802ca8b45e01686af4253e69d832cd4b3893e048bd02036f232aeedba5"
+   ],
+   "variante": null
+  },
+  "murale · droite · cumul · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "7e4a0afee77b895f41930ca58e5f16e2f4587dc1ea8aaa09ab2f666830496dc8",
+    "f830f75317a89866208bb820ad7ede8106312eddde510c168f5050dd91f02e20"
+   ],
+   "variante": null
+  },
+  "murale · droite · cumul · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "ce850f1a2c1a59619e5da00feb61d83caed8f905b7c07a04209e2580f6872cf4",
+    "9a6b73e53f58072654921c76c364bdc5911593ef587b5aa4c32f044b065373fa"
+   ],
+   "variante": null
+  },
+  "murale · droite · cumul · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "3690af6fea8736d8a1b91885d7666f5edcb1a7ec469e19e1e17e4cbe94d17d7c",
+    "2f64b1b32f951a85e6b7ea82e620ed9e6aa979485294e3f7cceb5753126e1d60"
+   ],
+   "variante": null
+  },
+  "murale · droite · cumul · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "391bc0a46bcb13aaf0c81b09cecc4ac63a47c4acd5fe087f8484a2bd92edbfec",
+    "e95dfa862cef2d9f9e81f10bea9d0347af3f354c8a3d587600c10d8dedab1c7b"
+   ],
+   "variante": null
+  },
+  "murale · droite · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "0e81d27055abacd2d75dcb7579101b2b5f5955c21b25392b000f8c23ede256cf",
+    "5bc65913a1108cbbfec4ef9ab2fc7634492a5a903e7ecae63b8b8e41dd8f0993"
+   ],
+   "variante": null
+  },
+  "murale · droite · cumul · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "b9c365b7401b89ef63d97d46912749176903705fa92e0724402f6f8e12f582f9",
+    "d6f5db9f5c6dc738c66701cd2c44725e4009e2f9695cdad8f9ad6a5a75edb16d"
+   ],
+   "variante": null
+  },
+  "murale · droite · cumul · soudee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "2a0c6cdc31f031937613e71f2069d2b423be6fd59d64743281ce888b8d63a8e7",
+    "0ccd7fdc4989a8b84a122cb88f04a7c0700fb03233cb4268e8e00d8f623265e3"
+   ],
+   "variante": null
+  },
+  "murale · droite · cumul · soudee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "5bb251d21117439fce196c7a367e3cb04308417170f3f62e79c13a97570b90e5",
+    "bb18601398d66eef397749e125fd84011239c47ce7a3339ac599b591f39fe560"
+   ],
+   "variante": null
+  },
+  "murale · droite · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "abbd5bcef546a6f3d779880b548fab316d35b7b9b2a4e801b69b9e9a76a36e83",
+    "55e6487579fddf0acde9717666b42c67f0e27e62795a260b6f194b96eac7f24c"
+   ],
+   "variante": null
+  },
+  "murale · droite · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "528f7a60cbccc3c37ef129a1b83789f7fc6ba5777039d9dc6a81cd21be3b381f",
+    "a72c8a62fb21a633970d30a8e154e76e025f90cd49b67e61618d3c10b85a9860"
+   ],
+   "variante": null
+  },
+  "murale · droite · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "dfb12cef394ab397ec2e6ed0101782a1d1887c2e080a1e2e764538226613b2d3",
+    "4988901f9b3a8023d0242be60d3875da15d87e3d29e0b29e531e1e97b78cb1ee"
+   ],
+   "variante": null
+  },
+  "murale · droite · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a8a4cc24c5cc4f5d0ced2792e3e53897471f116344cdd7ae59d798aae31f953d",
+    "756b3630da961f278440cb041b6683e9c3a06429a28fafd6e48b19b0ceac9d9f"
+   ],
+   "variante": null
+  },
+  "murale · droite · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "54e3227b4e0f1a8d67e9dcf63d49e6c515167b7c2a91b42ac9056a112cc9a677",
+    "befbcc00ed6af3084d4bc3558421fb831f93c314389c3815eb60e62fc921dfd2"
+   ],
+   "variante": null
+  },
+  "murale · droite · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "8de72d5414da0ee27bb69c484dc8f9bf32c496f44da67997114c47328db6de1e",
+    "31e6b325ae2d1edda8851df891c4ed7143ef23218bd9db4be8d9206379e57bd6"
+   ],
+   "variante": null
+  },
+  "murale · droite · séparées · soudee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "e8a72b533880aa9f16c92fa4dfa852595d1e0daf8accb2285031d3dbea1d521b",
+    "eff3e2011ab4442429a5ca471337e03dbf8ffa26e148c6839c0b058044fa66b4"
+   ],
+   "variante": null
+  },
+  "murale · droite · séparées · soudee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "e13e0399a10f66ebd4ecf12fc76fc7a8c0969168d291c72976b13a65b6e421a5",
+    "2fd15dc894628aec87a07cd2d4d59ad7c5331eeadd43489c6fa0dc9c53f643f7"
+   ],
+   "variante": null
+  },
+  "panneau · L · cumul · laterale · els": {
+   "debordements": [
+    "page 1, colonne 320 : 19 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "ec2dcb713e8442ebb34544f8ec23bdfa6371849d1ccf2d2fc64ec52687861272",
+    "55c3397af37f4008e388b836cf602debbd5c319a835fc21eeb574598c0f9f977"
+   ],
+   "variante": null
+  },
+  "panneau · L · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 50 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "5763df3ef4b32a06654ec9b5ce922e88b727447f7ac0cca9e68a844e2beb38f7",
+    "b5780b03da1eed8482a1f00cbc979bddc0e547c2e6dcdafcfb1d959196460a91"
+   ],
+   "variante": null
+  },
+  "panneau · L · cumul · platine · els": {
+   "debordements": [
+    "page 1, colonne 320 : 3 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "60c0a1ca8e357374df14c857b5a5a4c53b73f591b25417f61379fea696fce61f",
+    "bcd458df7e76b6fdf0bd17023d3a4d0032b511c59838a55677f516445a95e426"
+   ],
+   "variante": null
+  },
+  "panneau · L · cumul · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 34 pt",
+    "page 2, colonne 22 : 11 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "c775bcdf30e202b76fedea8583b7ad2dd58c19e5e6d2b3a079ab35811e330eaa",
+    "9ae9f7a3f772d400ccfca6519726c75b985251e51349b8a4d912c184c12ebaac"
+   ],
+   "variante": null
+  },
+  "panneau · L · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "fa72a14b5588ca5dacee8cba8eb2db640d0984a28e3d981b73c7cfdf95760b9a",
+    "0dcef00fd48b69e275a44fb9537efdb7683574949be21602ad2aa4dd5b77af33"
+   ],
+   "variante": null
+  },
+  "panneau · L · cumul · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "9df40e8ffe592fd74e10936469d91394dbd862c3d9539e4af9b72c694411b4f9",
+    "5260668fe6efbc4a220d1d97d00df2f1948c500631607a1eeb199ebc0b887a99"
+   ],
+   "variante": null
+  },
+  "panneau · L · cumul · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 27 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "5d7f3530da5f82de42c8cd38b3d2061d6b013ed372a89de741a363b0513b610f",
+    "641f09c2514b8a9c79cb96d715d9f54df3330d714ae321b6ee5e3395a2fd322b"
+   ],
+   "variante": null
+  },
+  "panneau · L · cumul · soudee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 15 pt",
+    "page 2, colonne 22 : 27 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "9dbe46a3760b1f704579fde092f097a4efb74b0152076f669f72ab2a842efdcf",
+    "6d7cafd73e1987dd6cb0bec3c3da7a457e2fcb00052ad1d60aa71bad57a3de2d"
+   ],
+   "variante": null
+  },
+  "panneau · L · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "9f60e5eeebccf51b0838b6db51f54dfe4421a023505fcaf1fd62e694a41b685e",
+    "527a4fb9678f201dc29d56c91b74c836fa25dd819aef1756ee17375ef3541d64"
+   ],
+   "variante": null
+  },
+  "panneau · L · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "5b4823522a536c532cb48682158ea41b53b2710a0a8d2c1ada32a74aa3c4000c",
+    "03f9bcf648900df62a9dbac70b21e3799fb25eb58723ccc88747792813df4db5"
+   ],
+   "variante": null
+  },
+  "panneau · L · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "9bd289d06fdeb5b7f7bb632b2b55f15429e513817f64669ae4e42e2c6979aa33",
+    "34fa9e495dfe754697c6da02e871b88e6dc8826624da5618510376d9efc1dffe"
+   ],
+   "variante": null
+  },
+  "panneau · L · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a53a0c8bf0e7bb8df2b87870f53178c1cc2b2bd931679f9120f6f864e90732d8",
+    "32e7218d0762e2db18d31e96e820c1fbd744884523e705cb93fa539000f31421"
+   ],
+   "variante": null
+  },
+  "panneau · L · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "91058e499cd49ad88ca136bb5fa67d9aae52ac531d8c67eebead99168982ca78",
+    "5d81390d00027b1d2cf9dcb0eaf2cfe590a01120f0eba92a218657a694a9e0a2"
+   ],
+   "variante": null
+  },
+  "panneau · L · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "2fd28feb6fea70f061d86c69718904f1beec1e4f04b07e07bb6db2c30365a060",
+    "a66fb3ecdd6458f7d442a78d8f50b7db02976c5a2c98ca330ba234982206d0f5"
+   ],
+   "variante": null
+  },
+  "panneau · L · séparées · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 9 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "502f8bb0cc23def70d73fa822754012a5c6f1482368fb6e2b98a690e2f9f4b02",
+    "1bbfb71fde8dca3047ebea244462bfe86e548d7b9a0eaa2228cc61e78c184b45"
+   ],
+   "variante": null
+  },
+  "panneau · L · séparées · soudee · eurocode": {
+   "debordements": [
+    "page 2, colonne 22 : 9 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "ad19fc56032e009ef1b3e5b8cf2722f7c21c7f3ab7c0b484a19b25ca40e624b5",
+    "2a52338e8014b60183d463b7659f1b0a7744bd052f4e0ba20caac72fbca23d1b"
+   ],
+   "variante": null
+  },
+  "panneau · U · cumul · laterale · els": {
+   "debordements": [
+    "page 1, colonne 320 : 19 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "3ad0a70a1b45f159eb2de4d548a43200ca258e1a436597ab112625120c2575f0",
+    "40b7d574f40218cff6f05d011ad36a5a1ed5cc773aedd6a929b3517d724b949b"
+   ],
+   "variante": null
+  },
+  "panneau · U · cumul · laterale · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 50 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "407b10f22f22447386101116aab449d2c478fa7c0005815a5894fd5d392bf288",
+    "3aaa8215a0d687377177210d888656462fdafdffbf97a6eff5beaa9d402aa951"
+   ],
+   "variante": null
+  },
+  "panneau · U · cumul · platine · els": {
+   "debordements": [
+    "page 1, colonne 320 : 3 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "0df53a225835b2087545d44ad2eaf38cb0b75943969d01b9deb689dae7a70afd",
+    "6544bad381348b83f4e15a41d3942e698a310c85f33cfecc6d6c9ead2c58e2f2"
+   ],
+   "variante": null
+  },
+  "panneau · U · cumul · platine · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 34 pt",
+    "page 2, colonne 22 : 73 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "0cfffaf31e1e6106a93751ec03b4c7141cbe878155c55798b913451d81373a8e",
+    "09ccf49b34a2b24e74dd882794d765011867e46b6c24fdb9e61c6b6aadfb550a"
+   ],
+   "variante": null
+  },
+  "panneau · U · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "6028e293f7b95e590a6a3e311ba14d383ffae69b54cec3c2ae818d4a5a3edcb3",
+    "e0f3e0968f62ca38856b1fcc18fabe12e045e83f3fd389dccf216b1abdc19bb3"
+   ],
+   "variante": null
+  },
+  "panneau · U · cumul · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "78aa6fbd4e520482d141c153443a1c2cdb232aea872c7f695de51e4cfe929ea2",
+    "e768c2ee78ef5de897ba8e2ba5606d883a7c82f166f0b6404b02765211431861"
+   ],
+   "variante": null
+  },
+  "panneau · U · cumul · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 89 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "1046c7deeabc4b440b3b1c17f5a936c7362caa7001bb4f4b095c0deb4e2b4c9f",
+    "6f68a5400414b8526de27223a2715eaa9b6b8994e2b24475ef61343531ea232c"
+   ],
+   "variante": null
+  },
+  "panneau · U · cumul · soudee · eurocode": {
+   "debordements": [
+    "page 1, colonne 320 : 15 pt",
+    "page 2, colonne 22 : 89 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "cd2f0248297a574be4dba14564c07da8ef1becabadfb00afd37de17a18a46907",
+    "0a7ab52ee15e1082fba93d97a2f7c65308d73d39d024635fffada80c4a99cc3e"
+   ],
+   "variante": null
+  },
+  "panneau · U · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "adbbd239892c94982b8b4758dd6621b17b8a491b171a30427b0ff950ee4cd600",
+    "a6dda6dcd7dfb2205257d21529455a67659bab4fd281d060d56f1725068c5959"
+   ],
+   "variante": null
+  },
+  "panneau · U · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "b96102a6bbeefb350c7bca21f1316e248c552ac89dae01f01f40ed16e8ac2f13",
+    "df08aee5820583e49444cdf666987b8bedc3bbbbe346a3e4821d068bd62d190f"
+   ],
+   "variante": null
+  },
+  "panneau · U · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "8700d700d32330630b758d966c6e746b243bb82cdf788f7173877d340e32d2b7",
+    "be6791652303981e8a3e98f23d561802126b3c292698c5a558e564805c862d46"
+   ],
+   "variante": null
+  },
+  "panneau · U · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "00d7471262ef57505457bbe2d06895d20b21b668cc11f610b1524606bb9411c5",
+    "996320211741bd06f08e69e9c8922450c65d9cd37517b6fdb04b483ab0011f20"
+   ],
+   "variante": null
+  },
+  "panneau · U · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "ed1939f434ec6e557bf170e0c373444dcb3a3389bf60636770f82368b43ac3d4",
+    "8a80e9bed74713270a5b74f4ef77d9d6d4cf395d6494d09bc3062088a9794343"
+   ],
+   "variante": null
+  },
+  "panneau · U · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "eb1e517fec463b563210bc976bf9c1f45b37505e07fc256186693f2cfe57721c",
+    "8fccbf88ecf1b53bc86c31068c35e8cab628cfbf8e9a2180ea77848b4cc449c9"
+   ],
+   "variante": null
+  },
+  "panneau · U · séparées · soudee · els": {
+   "debordements": [
+    "page 2, colonne 22 : 42 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "420bbd361408d50afe0c9fb231a9e40c0ae9f5c73c8cf91d8d77d6ccda6b8753",
+    "6d36c6f095f696358a634d833bd8512f2700348fb0c41e105a3478cdcaeaf681"
+   ],
+   "variante": null
+  },
+  "panneau · U · séparées · soudee · eurocode": {
+   "debordements": [
+    "page 2, colonne 22 : 42 pt"
+   ],
+   "pages": 2,
+   "sha": [
+    "779637f8176751b79ed6912c985b367d11cd045122f9fdbc00666c9eff2f3f06",
+    "d6be08794b057aca5b3edc1829cf9a37b3846863dd7dd4dc9568800ff09ff162"
+   ],
+   "variante": null
+  },
+  "panneau · droite · cumul · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "9ab83c3f56031e053f0884c2dc2720098ff8232a97d8dbbf7f862ccf20ace605",
+    "2832023f7d5805ee203fbdcab89efca6dc4403e38a5f13c024bbfcb8438f54cb"
+   ],
+   "variante": null
+  },
+  "panneau · droite · cumul · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "c9f01c0a315be003c6e4046374c254de710a903fe03587f21589ec41e1cd4e9c",
+    "d3d83d688f5d30e4bc4afdca2c20274d164ec04357cfd49c05bcf4d2df8fdc0c"
+   ],
+   "variante": null
+  },
+  "panneau · droite · cumul · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "9e6ac23b03029475c06dee7f541dc34ac49e0102313f7f71e826ba845af00d09",
+    "c8af97d0c40192cea0e4b6bde3fd997e48e18a1a575bd6bd5d7dd37d69dda3d0"
+   ],
+   "variante": null
+  },
+  "panneau · droite · cumul · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a89db0ec6e61d26d6d4eff3a669f74b7e35cdeadc08f937717db1fd67b99cb17",
+    "dd49050139421544dab3f57e5857c31b743ac2646c2a17e2bd3c97cac1e988ec"
+   ],
+   "variante": null
+  },
+  "panneau · droite · cumul · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a8969a3eaac44d634f3283de4417c274835c237bc43e8b853672a910cdf342e8",
+    "fb511a1b1272e4b7a308f3e704ef1961cbe24378009e2c6b013d7d45469fadaa"
+   ],
+   "variante": null
+  },
+  "panneau · droite · cumul · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "398cce8786638395f2b9c5fd24e19dd00c7e657ce4f20ae447884594928657ae",
+    "1f8f98270e4136961c8a71e8f0359f506b42a4a3985947389c26cf7937ffd36e"
+   ],
+   "variante": null
+  },
+  "panneau · droite · cumul · soudee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a3b31049edbeb1e2c8726556bb9439b73a1c7982a64a708c6673a8fe1dd0a433",
+    "7b372c7d5a095a0d55d1305961ec0b317bfd344eda7e8d170a795053983df98b"
+   ],
+   "variante": null
+  },
+  "panneau · droite · cumul · soudee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "5ac9f9b688d02e58003bdc6372fe2c4fb83325d062479d0189393256ae6ca628",
+    "d92ee50cc82332972c893c72ab68de9a04f69d52cd85286146ccd684af90f9db"
+   ],
+   "variante": null
+  },
+  "panneau · droite · séparées · laterale · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "cb51a54f8634c5d591530345ea3497d0a08d81005610c0c8378db1987c75a4b2",
+    "a9116b5bf8f1ab6b8fc6d1134a5e54f9f94cbe39e2b05adb3ddbcd1f45319a67"
+   ],
+   "variante": null
+  },
+  "panneau · droite · séparées · laterale · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "322a68fba44f7da286185c2234b873eecf51a1c71defa7f54a1bddae20c0da53",
+    "f60ab9f8a57d1dc69822a25ea8aa34a6a3ab99e4b629f54f8506403a601255fc"
+   ],
+   "variante": null
+  },
+  "panneau · droite · séparées · platine · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a77ccd7ff5a30c740540b8af26362b15e4920a7711187201fd493ce03aae056b",
+    "2876e8ad35407a18e9437eae2e14c6bfe18835e7344f80b94b060c088310b438"
+   ],
+   "variante": null
+  },
+  "panneau · droite · séparées · platine · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "c35c40772f7ef80e9f0fc67d3d0adb3c9151474ef2d4bdbfb727fac20c754cbf",
+    "10fae4020978a789f496a062bdcf7b6c78c840af2a8fe54127b8e32e88b157c3"
+   ],
+   "variante": null
+  },
+  "panneau · droite · séparées · scellee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "5666aa3bca634f012efb30d13edb20f857a8b7f81962f01753cea67043ea4f6f",
+    "478efdb63af2d9d9ae74e3766b9358ae395d98b4ec5e62a01aa6b29e484efd95"
+   ],
+   "variante": null
+  },
+  "panneau · droite · séparées · scellee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "cf78e0f5a5c8e8f80155f7120309ff035a0912b689a90535769d17dd632633fc",
+    "3056c76b4889568ce7c7aa4bd63f8b66568a4096d09b69995fb162f09335505f"
+   ],
+   "variante": null
+  },
+  "panneau · droite · séparées · soudee · els": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "d6469d301216a7a2a49064dad9765543238bf994d5a9306b40f8cb06d39b5053",
+    "f4b0ec14e423e85a37692a480bf6a6dadffdf0e296ba374d2eff20e89710eaa6"
+   ],
+   "variante": null
+  },
+  "panneau · droite · séparées · soudee · eurocode": {
+   "debordements": [],
+   "pages": 2,
+   "sha": [
+    "a21a3f96b06896051847a716c162604fb26aac75898908e02fe94f62f4d8c1cc",
+    "ee4ea3b9c8957ea27c8656deb7f58a36f49cd6e5081a3d97ed533bffeaa4b085"
+   ],
+   "variante": null
+  }
+ },
+ "infos": {
+  "date": "09/11/2026",
+  "indice": "A",
+  "nom_projet": "Grille",
+  "partie": "Garde-corps"
+ },
+ "regels": [
+  {
+   "date": "2026-11-28",
+   "débordait → tenait": [
+    "lisses · droite · cumul · platine · eurocode"
+   ],
+   "empreintes_changees": 147,
+   "raison": "Audit du 28/11/2026 du garde-corps (tests/test_audit_garde_corps.py) : le contenu des notes change volontairement — la pression q_r jusqu'aux montants et à la main courante (GC-05 : un cas 4 parmi les autres cas), le déversement des barreaux plats (GC-13), la fixation vérifiée sur chaque montant et nommée (GC-01), une ligne d'efforts par pièce de l'ancrage (GC-10, GC-E08), la soudure d'un plat d'angle par ses cordons (GC-04), sans remplissage deux cas de charge seulement (GC-16), la méthode de la page 2 (modèle, ancrage, hors périmètre) ; la partition « tenait / débordait » est refaite par l'ancienne conduite (deux pages), l'empreinte avec les anciens textes des écarts nommés",
+   "tenaient": 147,
+   "tenait → débordait": [
+    "barreaudage · droite · séparées · platine · eurocode",
+    "barreaudage · droite · séparées · laterale · eurocode",
+    "barreaudage · droite · cumul · platine · els",
+    "barreaudage · L · séparées · platine · eurocode",
+    "barreaudage · L · séparées · laterale · eurocode",
+    "barreaudage · U · séparées · platine · els",
+    "barreaudage · U · séparées · platine · eurocode",
+    "barreaudage · U · séparées · laterale · eurocode"
+   ]
+  }
+ ]
+}

@@ -213,9 +213,12 @@ print("\n=== 5. Vérification complète ===")
 c0 = ET.nouveau_cas()
 r = ET.verifier(c0)
 sec_m = r["section_montant"]
-chk("cas par défaut (barreaudage, RHS 50x30x3) : conforme, 5 montants, le montant M2 gouverne par la flèche sous le cas 1 (q_h seule)",
-    r["statut"] == "ok" and r["type"] == "barreaudage" and len(r["montants"]) == 5 and r["gouvernant"]["cle"] == "montant" and r["montant"]["nom"] == "M2"
-    and r["montant"]["verif"]["critere"] == "fleche" and r["montant"]["verif"]["cas_charge"] == "1")
+# (audit du 28/11/2026, GC-13 — le harnais suit) les barreaux plats de champ sont vérifiés au DÉVERSEMENT : le Plat 30x8 passe de
+# 63 % à 78 % et gouverne l'ensemble ; le montant M2 reste le montant gouvernant (64 %, flèche, cas 1)
+chk("cas par défaut (barreaudage, RHS 50x30x3) : conforme, 5 montants, le montant M2 gouverne les montants par la flèche sous le cas 1 (q_h seule) ; "
+    "l'ensemble est gouverné par les barreaux au déversement (GC-13)",
+    r["statut"] == "ok" and r["type"] == "barreaudage" and len(r["montants"]) == 5 and r["gouvernant"]["cle"] == "barreau" and r["montant"]["nom"] == "M2"
+    and r["montant"]["verif"]["critere"] == "fleche" and r["montant"]["verif"]["cas_charge"] == "1" and r["remplissage"]["verif"]["critere"] == "deversement")
 m2 = r["montant"]["verif"]
 chk("montant M2 sous q_h seule : P = 0,45 kN, N = 0, M = 0,495 kN·m, σ = M/W_el,y = 91,2 N/mm², f = 7,01 mm ≤ 11 ; le cas 2 (q_v seule) est calculé et faible",
     pres(m2["P1"], 450.0) and m2["N"] == 0.0 and pres(m2["M1"], 495000.0) and pres(m2["sigma"], 495000 / (sec_m["Wel_y"] * 1e3)) and pres(m2["fleche"], 7.01, 2e-3)
@@ -223,7 +226,8 @@ chk("montant M2 sous q_h seule : P = 0,45 kN, N = 0, M = 0,495 kN·m, σ = M/W_e
 li = r["lisse"]["verif"]
 chk("main courante : portée 900 sur deux appuis, cas 1 (q_h) et cas 2 (q_v) séparés, le pire gouverne (σ = M_h/W_el,z, pas de somme)",
     pres(li["L"], 900.0) and li["appuis"] == "deux" and pres(li["Mh"], 0.5 * 900 ** 2 / 8) and pres(li["Mv"], li["Mh"]) and li["cas_charge"] == "1"
-    and pres(li["sigma"], li["Mh"] / (r["lisse"]["section"]["Wel_z"] * 1e3)) and set(li["cas_taux"]) == {"1", "2"} and pres(li["taux_max"], max(li["cas_taux"].values())))
+    and pres(li["sigma"], li["Mh"] / (r["lisse"]["section"]["Wel_z"] * 1e3)) and set(li["cas_taux"]) == {"1", "2", "4"} and pres(li["taux_max"], max(li["cas_taux"].values())))
+# (le harnais suit, GC-05) la main courante reçoit aussi sa part de la pression q_r des barreaux (cas 4) : {"1", "2"} → {"1", "2", "4"}
 b = r["remplissage"]["verif"]
 chk("barreaux Plat 30×8 à 110 : portée DÉDUITE 950 = 1100 − h_bas 100 − 25 − 25 ; le cas 3 (Q_r = 0,5 kN) gouverne (M = QL/4) devant le cas 4 (q_r·e)",
     pres(r["remplissage"]["L"], 950.0) and b["cas_charge"] == "3" and pres(b["M1"], 500 * 950 / 4) and b["cas_taux"]["4"] < b["cas_taux"]["3"])
@@ -287,7 +291,10 @@ chk("flexion de la platine : m = e_x/2 − h_p/2 − 0,8·a·√2 = 20,5, b_eff 
     pres(pl["m"], 50 - 25 - 0.8 * 4 * math.sqrt(2)) and pres(pl["b_eff"], 150.0) and pres(pl["sigma_p"], 6 * pl["Z"] * pl["m"] / (150 * 100))
     and pres(pl["tp_req"], math.sqrt(6 * pl["Z"] * pl["m"] / (150 * 235 / 1.5))))
 plK = rK["fixation"]["platine"]
-chk("cumul : la platine reçoit aussi N = 0,45 kN de compression (Z = (M − N·h_p/2)/z), cas 1+2", plK["cas_charge"] == "1+2" and pres(plK["Z"], (495000 - 450 * 25) / 75.0))
+# (le harnais suit, GC-E08) en cumul, la platine garde AUSSI le cas 1 seul : la compression de q_v, favorable aux ancrages, se retire —
+# avant, seul le cas 1+2 était joué, Z = (495000 − 450·25)/75 = 6450 N, moins que les cas distincts (6600 N)
+chk("cumul : la platine garde le cas 1 seul (q_v favorable retirée) : Z = M/z = 6600 N, autant qu'en cas distincts (et non 6450 N avec N = 0,45 kN)",
+    plK["cas_charge"] == "1" and pres(plK["Z"], 495000 / 75.0))
 rB = ET.verifier(cas(fixation={"ancrage": {**FX.fixation_defaut()["ancrage"], "type": "boulon", "boulon": "M12", "classe": "8.8"}}))
 pb = rB["fixation"]["platine"]
 chk("boulon M12 8.8 (Tab. 3.4) : F_t,Rd = 0,9·800·84,3/1,25 = 48,5 kN, /1,5 en ELS ; interaction F_v/F_v,Rd + F_t/(1,4·F_t,Rd)",
@@ -383,7 +390,9 @@ chk("… soudure : cas C8, deux cordons longitudinaux de 150 (la hauteur de la p
 chk("… les éléments : montant (sur 1150), main courante, barreaux, soudure, chevilles, « Platine latérale 150 × 150 × 10 »",
     [e["cle"] for e in rLat["elements"]] == ["montant", "lisse", "barreau", "soudure", "ancrage", "platine"] and any("Platine latérale" in e["libelle"] for e in rLat["elements"])
     and rLat["montants"][1]["taux_max"] > r["montants"][1]["taux_max"])
-cLatL = cas(geometrie={"forme": "L"}, fixation={"type": "laterale"})
+# (le harnais suit, GC-01) la fixation est vérifiée sur CHAQUE montant : en mode q, un montant courant porte plus que l'angle ; en
+# mode P (le même P à chaque montant, P₂ = P à l'angle), c'est l'angle — sa torsion se lit sur le résultat qui gouverne
+cLatL = cas(geometrie={"forme": "L"}, fixation={"type": "laterale"}, charges={"mode": "P", "P": 1.0})
 rLatL = ET.verifier(cLatL)
 plL = rLatL["fixation"]["platine"]
 chk("montant d'angle en latéral : P₂ (dans le plan de la platine) fait du cisaillement et une torsion M_z = P₂·y_P reprise par les ancrages (F_v,tors > 0) et par les cordons (V_x, torsion transportée)",
@@ -398,7 +407,10 @@ rLatB = ET.verifier(cas(fixation={"type": "laterale", "ancrage": {**FX.fixation_
 chk("latéral par boulons M12 8.8 : F_t,Rd = 0,9·f_ub·A_s/γ_M2/γ_F, interaction des boulons", pres(rLatB["fixation"]["platine"]["FtRd"], 0.9 * 800 * 84.3 / 1.25 / 1.5)
     and "F_v/F_v,Rd" in rLatB["fixation"]["platine"]["formule_inter"])
 rLatM = ET.verifier(cas("murale", fixation={"type": "laterale"}))
-chk("au mur, la platine latérale n'a pas d'objet : message, pas de fixation vérifiée", rLatM["fixation"]["platine"] is None and any("latérale" in m for m in rLatM["messages"]))
+# (le harnais suit, GC-12) au mur, la platine latérale n'a pas d'objet : la console est vérifiée sur sa platine boulonnée (avant : rien n'était vérifié)
+chk("au mur, la platine latérale n'a pas d'objet : message, la console est vérifiée sur sa platine boulonnée",
+    rLatM["fixation"]["platine"] is not None and rLatM["fixation"]["platine"]["taux_max"] is not None and rLatM["fixation"]["type"] == "platine"
+    and any("latérale" in m and "platine boulonnée" in m for m in rLatM["messages"]))
 cSM = cas(geometrie={"debut": "mur", "fin": "mur", "troncons": [{"L": 2500, "s_max": 3000, "entraxes": []}, {"L": 2400, "s_max": 1000, "entraxes": []}, {"L": 3600, "s_max": 1000, "entraxes": []}]})
 rSM = ET.verifier(cSM)
 chk("sans montant (loggia 2,50 m de mur à mur) : la main courante est principale sur L = 2500, pas de montant, éléments lisse et barreaux, aucune fixation, réactions aux murs en messages",
@@ -433,9 +445,262 @@ chk("ME.verifier_barre(axe='faible') met M sur l'axe faible, axe='fort' (défaut
     and ET.verifier_barre(secL, 0.0, 500.0, 900.0, ME.methode_defaut(), 235.0)["M1"] > 0)
 rP = ET.verifier(cas(charges={"mode": "P", "P": 1.2, "cumul": True}))
 chk("les efforts à l'ancrage nomment la nature de N : « N = 0,23 kN (compression) » sous q_h + q_v cumulées (plus de signe nu)",
-    "N = 0,23 kN (compression)" in rP["fixation"]["soudure"]["efforts_txt"] and "N = 0,00 kN" in ET.verifier(cas())["fixation"]["soudure"]["efforts_txt"])
+    "N = 0,45 kN (compression)" in rP["fixation"]["soudure"]["efforts_txt"] and "N = 0,00 kN" in ET.verifier(cas())["fixation"]["soudure"]["efforts_txt"])
+# (le harnais suit, GC-01) la soudure de CHAQUE montant est vérifiée : celle de M2 (N = q_v·900 = 0,45 kN) gouverne, plus celle de M1 (0,23 kN)
 chk("le libellé de l'élément ancrage est court : « Ancrages · 2 × 2 chevilles M12 » (les résistances restent dans les hypothèses)",
     any(e["libelle"] == "Ancrages · 2 × 2 chevilles M12" for e in ET.verifier(cas())["elements"]) and "(N_Rd 9 kN, V_Rd 12 kN)" in FX.texte_ancrage(FX.fixation_defaut()["ancrage"]))
+
+print("\n=== 10. Lot A : chaque pièce à l'acier de SON épaisseur (NBN EN 1993-1-1 ANB:2018 3.2.1(1), option a) ===")
+import contextlib  # noqa: E402
+
+from acier import materiaux as MA  # noqa: E402
+from acier.soudures import etat as SET  # noqa: E402
+
+
+@contextlib.contextmanager
+def mutant(obj, nom, valeur):
+    """Une mutation : ``obj.nom`` remplacé le temps d'un contrôle, puis remis."""
+    ancien = getattr(obj, nom)
+    setattr(obj, nom, valeur)
+    try:
+        yield
+    finally:
+        setattr(obj, nom, ancien)
+
+
+def ctl_pieces() -> bool:
+    """Un montant Plat 80x20 (S235) : f_y = 225 (tableau 3.3 ANB, 16 < t ≤ 40 mm) pour LUI, 235 pour la main courante
+    RHS 50x30x3 (3 mm) ; une platine de 20 mm : 225 pour sa flexion ; la valeur retenue de l'ensemble = la plus petite
+    (σ_adm = 225/1,5 = 150) ; et chaque taux suit sa f_y."""
+    r = ET.verifier(cas(montant={"section": {"nom": "Plat 80x20"}}))
+    rp = ET.verifier(cas(fixation={**FX.fixation_defaut(), "platine": {**FX.fixation_defaut()["platine"], "tp": 20.0}}))
+    r0 = ET.verifier(cas())
+    vm, vl = r["montant"]["verif"], r["lisse"]["verif"]
+    pl, pl0 = rp["fixation"]["platine"], r0["fixation"]["platine"]
+    return (pres(vm["fy"], 225.0) and pres(vm["lim_sigma"], 150.0) and pres(vl["fy"], 235.0) and pres(r["acier"]["fy"], 225.0)
+            and pres(r["limites"]["sigma"], 150.0) and "16 < t ≤ 40 mm" in ET.origine_retenue(r["acier"])
+            and pres(pl["fy"], 225.0) and pres(pl["lim_sigma"], 150.0) and pres(pl["taux_platine"], pl["sigma_p"] / 150.0)
+            and pres(pl0["fy"], 235.0) and pres(pl0["taux_platine"], pl0["sigma_p"] / (235.0 / 1.5))
+            and pres(r0["acier"]["fy"], 235.0) and ET.origine_retenue(r0["acier"]) == "")
+
+
+def ctl_soudure_S355() -> bool:
+    """La soudure du montant (Eurocode) en S355 : f_u = 470 (tableau 3.3 ANB, 3 ≤ t ≤ 100 mm ; l'EN donnait 510), la
+    platine de 10 mm étant la pièce la plus faible ; la note retient f_u = 470."""
+    r = ET.verifier(cas(methode={"mode": "eurocode", "nuance": "S355"}))
+    s = r["fixation"]["soudure"]["res"]
+    return pres(s["acier"]["fu"], 470.0) and pres(s["resistances"]["f_vw_d"], 470.0 / (math.sqrt(3) * 0.9 * 1.25)) and pres(r["acier"]["fu"], 470.0)
+
+
+chk("chaque élément à SA f_y : montant Plat 80x20 → 225, main courante RHS 50x30x3 → 235, platine de 20 mm → 225 ; valeur retenue de l'ensemble 225 (σ_adm 150) et sa provenance dite",
+    ctl_pieces())
+chk("soudure du montant en S355 (Eurocode) : f_u = 470 et f_vw,d = 241,2 N/mm² (au lieu de 510 et 261,7)", ctl_soudure_S355())
+cs = FX.cas_soudure(BI.section({"nom": "Plat 50x10"}), 0.0, 1.0, 0.0, 1000.0, FX.fixation_defaut()["soudure"], 20.0, ME.methode_defaut(), "S235")
+chk("plat soudé (C3 sur un plat) : la platine de 20 mm est la pièce A de la soudure (t_A = t_p), f_y min 225 pour une pleine pénétration",
+    cs["config"] == "C3" and pres(cs["params"]["tA"], 20.0) and pres(SET.acier_cordon(cs["params"], "C3")["fy_min"], 225.0))
+cl = FX.cas_soudure_laterale(BI.section({"nom": "CHS 48.3x3.2"}), 1.0, 0.0, 0.0, 600.0, FX.fixation_defaut()["soudure"], 150.0, 12.0, ME.methode_defaut(), "S355")
+chk("platine latérale (C8) : les épaisseurs connues passent au moteur des soudures (t_A = 12 de la platine, t_B = 3,2 du tube)",
+    pres(cl["params"]["tA"], 12.0) and pres(cl["params"]["tB"], 3.2) and SET.acier_cordon(cl["params"], "C8")["A"]["t"] == 12.0)
+chk("épaisseur d'une section : paroi d'un tube (et son produit), plus petite dimension d'un plat, diamètre d'un rond",
+    BI.epaisseur(BI.section({"nom": "CHS 48.3x3.2"})) == (3.2, "creux_chaud") and BI.epaisseur(BI.section({"nom": "Plat 30x8"})) == (8.0, "lamine")
+    and BI.epaisseur(BI.section({"nom": "Rond Ø20"})) == (20.0, "lamine")
+    and BI.epaisseur(BI.section({"nom": next(n for n, s in BI.standards().items() if s["famille"] == "RHS-F")}))[1] == "creux_froid")
+rr = ET.verifier(cas(fixation={**FX.fixation_defaut(), "platine": {**FX.fixation_defaut()["platine"], "tp": 300.0}}))
+chk("une platine de 300 mm (au-delà du tableau 3.3 ANB) : refus nommé, aucune valeur inventée",
+    rr["statut"] == ET.REFUS and any("3.3 ANB" in m for m in rr["messages"]) and rr["acier"]["fy"] is not None)
+# la vérification n'emploie jamais l'acier SANS pièce (le nombre du nom, réservé aux libellés de l'écran Streamlit)
+vrai_acier = ET.acier
+
+
+def acier_strict(meth, sec=None, t=None, produit="lamine", piece=""):
+    if sec is None and t is None:
+        raise AssertionError("acier sans pièce dans la vérification")
+    return vrai_acier(meth, sec, t, produit, piece)
+
+
+with mutant(ET, "acier", acier_strict):
+    try:
+        for c_ in (cas(), cas("murale"), cas(methode={"mode": "eurocode"}), cas(fixation={**FX.fixation_defaut(), "type": "laterale"})):
+            ET.verifier(c_)
+            ET.candidats(c_, "montant", masse_max=5.0)
+        jamais_sans_piece = True
+    except AssertionError:
+        jamais_sans_piece = False
+chk("la vérification et les candidats n'emploient jamais l'acier sans pièce (le nombre du nom n'entre dans aucune résistance)", jamais_sans_piece)
+# les mutations : chacune doit faire rougir le contrôle qui la surveille
+with mutant(ET.MA, "fy", lambda n, t, produit="lamine": MA.nominale(n)):
+    chk("mutation « f_y nominale quelle que soit l'épaisseur » : le contrôle des pièces rougit", not ctl_pieces())
+with mutant(ET, "acier_retenu", lambda pieces: dict(vrai_acier(ME.methode_defaut(), t=3.0), pieces=[])):
+    chk("mutation « valeur retenue = la pièce la plus mince » : le contrôle des pièces rougit", not ctl_pieces())
+with mutant(SET.MA, "fu", lambda n, t, produit="lamine": 510.0 if "S355" in n else 360.0):
+    chk("mutation « f_u du tableau 3.1 de l'EN (510 en S355) » : le contrôle de la soudure rougit", not ctl_soudure_S355())
+
+print("\n=== 11. Lot A, deuxième passe : épaisseur requise de la platine (S4), limite commune (S6), produit des tubes (S7) ===")
+from acier.flambement import section as SEC  # noqa: E402
+from acier.garde_corps import methode as MTH  # noqa: E402
+
+
+def platine_tp(qh: float, tp: float):
+    c = cas()
+    c["charges"].update(categorie="perso", qh=qh)
+    c["fixation"] = {**FX.fixation_defaut(), "platine": {**FX.fixation_defaut()["platine"], "tp": tp}}
+    return ET.verifier(c)["fixation"]["platine"]
+
+
+def ctl_tp_requis() -> bool:
+    """S4 : l'épaisseur requise se lit à la f_y de SON épaisseur. Platine S235 de 15 mm (f_y 235) sous q_h = 4,2 kN/m :
+    à 235, t_req = 17,02 mm — mais à 17 mm f_y = 225 (tableau 3.3 ANB, 16 < t ≤ 40) : t_req = 17,02·√(235/225) = 17,40 mm
+    (σ_adm 150). Le taux de la platine (sa propre f_y) ne change pas ; une platine de 20 mm (déjà à 225) et une de 10 mm
+    sous la charge par défaut (t_req 5,87 mm) non plus."""
+    p15, p20, p10 = platine_tp(4.2, 15.0), platine_tp(4.2, 20.0), platine_tp(0.5, 10.0)
+    t235 = math.sqrt(6 * p15["Mp"] / (p15["b_eff"] * 235.0 / 1.5))
+    return (16.0 < t235 < 17.1 and pres(p15["tp_req"], math.sqrt(6 * p15["Mp"] / (p15["b_eff"] * 225.0 / 1.5))) and pres(p15["lim_req"], 150.0)
+            and abs(p15["tp_req"] - 17.40) < 0.005 and pres(p15["taux_platine"], p15["sigma_p"] / (235.0 / 1.5))
+            and pres(p20["tp_req"], p15["tp_req"]) and pres(p20["lim_req"], 150.0)
+            and pres(p10["tp_req"], math.sqrt(6 * p10["Mp"] / (p10["b_eff"] * 235.0 / 1.5))) and pres(p10["lim_req"], 235.0 / 1.5))
+
+
+def ctl_limite_commune() -> bool:
+    """S6 : σ_adm dépend de la nuance ET de l'épaisseur de chaque pièce — le texte de méthode le dit, et la limite
+    commune (la valeur retenue, la plus faible) se dit telle quand les pièces n'ont pas la même f_y (Plat 80x20 : 225 ;
+    main courante : 235) ; rien quand toutes ont la même (le cas par défaut)."""
+    p = next(s for s in MTH.SECTIONS if s["titre"].startswith("Vérification à l'ELS"))["paragraphes"][0]
+    r = ET.verifier(cas(montant={"section": {"nom": "Plat 80x20"}}))
+    return ("dérivées de la nuance et de l'épaisseur de chaque pièce (tableau 3.3 ANB" in p and "156,7 N/mm² pour le S235 jusqu'à 16 mm" in p
+            and ET.texte_limite_commune(r["acier"]) == " (valeur la plus faible ; chaque élément à la sienne)"
+            and ET.texte_limite_commune(ET.verifier(cas())["acier"]) == "")
+
+
+def ctl_produit_tubes() -> bool:
+    """S7 (R2) : la correspondance famille → produit des tubes du garde-corps est FABRICATION de acier/flambement/section.py."""
+    return (set(BI.CREUX_CHAUD) == {f for f, v in SEC.FABRICATION.items() if v == "creux_chaud"}
+            and set(BI.CREUX_FROID) == {f for f, v in SEC.FABRICATION.items() if v == "creux_froid"}
+            and all(BI.epaisseur(BI.section({"nom": n}))[1] == SEC.produit(CAT.par_nom()[n])
+                    for n, s in BI.standards().items() if s["famille"] in SEC.FABRICATION and BI.est_creux(s)))
+
+
+chk("S4 · épaisseur requise de la platine à la f_y de SON épaisseur (15 mm sous q_h 4,2 : 17,02 → 17,40 mm, σ_adm 150) ; taux inchangé",
+    ctl_tp_requis())
+chk("S6 · σ_adm dérivée de la nuance ET de l'épaisseur de chaque pièce ; la limite commune se dit « la plus faible » quand les pièces diffèrent",
+    ctl_limite_commune())
+chk("S7 · le produit des tubes du garde-corps (fini à chaud, formé à froid) est celui de section.FABRICATION", ctl_produit_tubes())
+with mutant(FX, "tp_requis", lambda Mp, b, lim, lim_de=None: (math.sqrt(6 * Mp / (b * lim["sigma"])), lim)):
+    chk("mutation « épaisseur requise à la f_y de la platine actuelle » (le défaut d'avant) : le contrôle rougit", not ctl_tp_requis())
+with mutant(ET, "texte_limite_commune", lambda ac: ""):
+    chk("mutation « limite commune sans le dire » : le contrôle rougit", not ctl_limite_commune())
+with mutant(BI, "CREUX_FROID", ("CHS-F", "SHS-F")):
+    chk("mutation « une copie de la correspondance qui oublie le RHS-F » : le contrôle rougit", not ctl_produit_tubes())
+
+print("\n=== 12. Lot A, troisième passe (E6) : une hauteur négative est refusée, par un message nommé ===")
+import inspect  # noqa: E402
+import textwrap  # noqa: E402
+
+
+def fonction_mutee(fn, remplacements):
+    """``fn`` réécrite dans SA source (mutation de SOURCE) : chaque « avant » de ``remplacements`` doit y figurer une fois,
+    sinon la mutation est périmée et la suite s'arrête."""
+    src = textwrap.dedent(inspect.getsource(fn))
+    for avant, apres in remplacements:
+        if src.count(avant) != 1:
+            raise AssertionError(f"mutation périmée : « {avant} » ({src.count(avant)} fois dans {fn.__name__})")
+        src = src.replace(avant, apres)
+    ns = dict(sys.modules[fn.__module__].__dict__)
+    exec(compile(src, fn.__code__.co_filename, "exec"), ns)
+    return ns[fn.__name__]
+
+
+def ctl_hauteur_negative() -> bool:
+    """E6 : H = −1100 mm (et −1 mm) : refus nommé « Refus : hauteur négative (H = -1100 mm) », aucun élément vérifié, aucun
+    taux — le moteur rendait un calcul (M = P·H < 0, flèche admissible H/100 < 0, « > 999 % », « Non conforme ») ; H =
+    1100 mm (et la hauteur vide, prise par défaut) : le calcul de toujours."""
+    def avec_h(h):
+        c = cas()
+        c["geometrie"] = {**c["geometrie"], "H": h}
+        return ET.verifier(c)
+    r, r1, r0, rv = avec_h(-1100.0), avec_h(-1.0), avec_h(1100.0), avec_h(None)
+    # lot B (brief v12 § 19.2) : le nombre s'écrit à la française (acier.formats.f0 : signe « − ») — le harnais suit
+    return (r["statut"] == ET.REFUS and "Refus : hauteur négative (H = −1100 mm)" in r["messages"] and r["taux_max"] is None
+            and not r["elements"] and r["montant"] is None and r1["statut"] == ET.REFUS
+            and "Refus : hauteur négative (H = −1 mm)" in r1["messages"]
+            and r0["statut"] != ET.REFUS and r0["taux_max"] is not None and rv["statut"] != ET.REFUS
+            and pres(rv["taux_max"], r0["taux_max"]) and not any("hauteur négative" in m for m in r0["messages"]))
+
+
+chk("E6 · hauteur négative (H = −1100 mm, −1 mm) : refus nommé, aucun calcul rendu ; H = 1100 mm inchangé", ctl_hauteur_negative())
+with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("    if H <= 0:\n", "    if False:\n"),
+                                                            ('    if ana["messages"] or H <= 0:\n', '    if ana["messages"]:\n')])):
+    chk("mutation de source « hauteur négative calculée » (le défaut d'avant) : le contrôle rougit", not ctl_hauteur_negative())
+
+print("\n=== 13. Lot B (brief v12 § 19.1 point 8, § 19.2) : hauteur nulle refusée, champ vide = 1 100 mm dit, nombres à la française ===")
+
+
+def ctl_hauteur_nulle_vide() -> bool:
+    """H = 0 : refus nommé « Refus : hauteur nulle (H = 0 mm) », comme une hauteur négative (il était pris pour 1 100 mm
+    sans message) ; champ VIDE (None ou « ») : 1 100 mm, et le message le dit ; H = −1100,5 : « H = −1100,5 mm » (et non
+    « -1100.5 »)."""
+    def avec_h(h):
+        c = cas()
+        c["geometrie"] = {**c["geometrie"], "H": h}
+        return ET.verifier(c)
+    r0, rv, rs, rd, r5 = avec_h(0.0), avec_h(None), avec_h(""), avec_h(1100.0), avec_h(-1100.5)
+    return (r0["statut"] == ET.REFUS and "Refus : hauteur nulle (H = 0 mm)" in r0["messages"] and r0["taux_max"] is None
+            and not r0["elements"]
+            and rv["statut"] != ET.REFUS and rv["geometrie"]["H"] == 1100.0 and rv["geometrie"]["H_defaut"]
+            and ET.MSG_H_DEFAUT in rv["messages"] and ET.MSG_H_DEFAUT == "Hauteur non saisie : H = 1\u202f100 mm par défaut"
+            and rs["geometrie"]["H_defaut"] and pres(rv["taux_max"], rd["taux_max"])
+            and not rd["geometrie"]["H_defaut"] and ET.MSG_H_DEFAUT not in rd["messages"]
+            and "Refus : hauteur négative (H = −1100,5 mm)" in r5["messages"])
+
+
+chk("H = 0 refusé (« hauteur nulle ») ; champ vide : 1 100 mm, message « Hauteur non saisie : H = 1 100 mm par défaut » ; "
+    "H = −1100,5 mm écrit à la française", ctl_hauteur_nulle_vide())
+with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("    if H <= 0:\n", "    if H < 0:\n"),
+                                                            ('    if ana["messages"] or H <= 0:\n', '    if ana["messages"] or H < 0:\n')])):
+    chk("mutation de source « hauteur nulle calculée » (le défaut d'avant) : le contrôle rougit", not ctl_hauteur_nulle_vide())
+with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("        out[\"messages\"].append(MSG_H_DEFAUT)\n", "        pass\n")])):
+    chk("mutation de source « champ vide pris en silence » : le contrôle rougit", not ctl_hauteur_nulle_vide())
+with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("(H = {f_ecart(H, 0)} mm)", "(H = {H:g} mm)")])):
+    chk("mutation de source « H = -1100.5 mm » (point décimal) : le contrôle rougit", not ctl_hauteur_nulle_vide())
+
+
+def ctl_refus_virgule() -> bool:
+    """Lot B (brief v12 § 19.2) : une platine de 260,5 mm au-delà du tableau 3.3 ANB — le refus de la table à la virgule."""
+    c = cas()
+    c["fixation"]["platine"]["tp"] = 260.5
+    return "Refus : S235 laminé de 260,5 mm : le tableau 3.3 ANB s'arrête à 250 mm (f_y)" in ET.verifier(c)["messages"]
+
+
+chk("platine de 260,5 mm : « Refus : S235 laminé de 260,5 mm : le tableau 3.3 ANB s'arrête à 250 mm (f_y) » (et non 260.5)",
+    ctl_refus_virgule())
+with mutant(ET, "mm_fr", str):
+    chk("mutation « refus de la table relayé tel quel (260.5 mm) » : le contrôle rougit", not ctl_refus_virgule())
+
+
+def ctl_nombres_limites() -> bool:
+    """Lot B (contre-vérification du bloc) : H = −0,04 mm s'écrit « H = −0,04 mm » (et non « −0 mm », la même famille
+    que « 80 mm > 80 mm ») ; H = 0, « H = 0 mm » (et non « 0,000000 ») ; une platine de −2,5 mm, « épaisseur invalide :
+    −2,5 mm » (et non le repr « -2.5 »)."""
+    def avec(h=1100.0, tp=None):
+        c = cas()
+        c["geometrie"] = {**c["geometrie"], "H": h}
+        if tp is not None:
+            c["fixation"]["platine"]["tp"] = tp
+        return ET.verifier(c)["messages"]
+    return ("Refus : hauteur négative (H = −0,04 mm)" in avec(-0.04) and "Refus : hauteur nulle (H = 0 mm)" in avec(0.0)
+            and "Refus : l'épaisseur de platine t_p = −2,5 mm — la valeur doit être positive" in avec(tp=-2.5))
+    # (le harnais suit, GC-E07) une platine d'épaisseur négative est refusée par son NOM avant le calcul (etat.controle_cas)
+
+
+chk("H = −0,04 mm écrit « −0,04 » (pas « −0 ») ; H = 0 : « 0 mm » ; platine de −2,5 mm : « épaisseur invalide : −2,5 mm » "
+    "(pas « -2.5 »)", ctl_nombres_limites())
+import acier.formats as FMT  # noqa: E402
+with mutant(ET, "f_ecart", lambda x, ref: FMT.f0(x)):
+    chk("mutation « f0 seul » (« H = −0 mm ») : le contrôle rougit", not ctl_nombres_limites())
+with mutant(FMT, "_valeur", lambda t: t):
+    chk("mutation « f_ecart compare les textes » (« −0 » ≠ « 0 ») : le contrôle rougit", not ctl_nombres_limites())
+# (le harnais suit, GC-E07) l'épaisseur négative est refusée par etat.controle_saisie, qui écrit le nombre par etat._nb
+with mutant(ET, "_nb", lambda x: repr(x)):
+    chk("mutation « t_p = -2.5 » (repr) : le contrôle rougit", not ctl_nombres_limites())
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

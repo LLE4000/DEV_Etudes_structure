@@ -110,18 +110,22 @@ chk("bandeau : CONFORME, η max 61 %, cordon droit · haut (le côté tendu, pre
     "CONFORME" in t1 and "η max 61 %" in t1 and "cordon droit, haut" in t1 and "σ_c ≤ fu/(βw·γM2)" in t1)
 chk("la méthode CHOISIE seulement : le bandeau la nomme, pas de comparaison des quatre méthodes dans la note",
     "Eurocode, méthode directionnelle (EN 1993-1-8 §4.5.3.2)" in t1 and "COMPARAISON" not in serre(t1) and "EC3 simplifiée" not in t1 and "ELS bureau k" not in t1)
-chk("VÉRIFICATION AU POINT GOUVERNANT, écrite comme à la main : A_w = 2 × 5 × 190, |f| = √(…) = 764 N/mm, σ_c = √(105,8² + 3 × (105,8² + 31,58²)) = 218,5, "
-    "lim_c = 360/(0,8 × 1,25) = 360, η = max(η_c, η⊥) = 60,7 %",
+# (audit du 28/11/2026, SDR-12 — le harnais suit : il lisait l'ancienne écriture de la note, « −157,9² », « 31,58² » à côté
+# de « τ∥ = 31,6 », et « max(0,6069, 0,4081) » ; la note écrit maintenant comme l'écran du site)
+chk("VÉRIFICATION AU POINT GOUVERNANT, écrite comme à la main : A_w = 2 × 5 × 190, |f| = √(0² + (−157,9)² + 747,9²) = 764 N/mm, "
+    "σ_c = √(105,8² + 3 × (105,8² + 31,6²)) = 218,5, lim_c = 360/(0,8 × 1,25) = 360, η = max(60,7 % ; 40,8 %) = 60,7 %",
     "VÉRIFICATIONAUPOINTGOUVERNANT" in serre(t1) and "A_w = 2·a·l_eff = 2 × 5 × 190 = 1900 mm²" in t1
-    and "|f| = √(f_x² + f_y² + f_z²) = √(0² + −157,9² + 747,9²) = 764 N/mm" in t1
-    and "√(105,8² + 3 × (105,8² + 31,58²)) = 218,5 N/mm²" in t1 and "360/(0,8 × 1,25) = 360 N/mm²" in t1 and "η = max(η_c, η⊥)" in t1 and "60,7 %" in t1)
+    and "|f| = √(f_x² + f_y² + f_z²) = √(0² + (−157,9)² + 747,9²) = 764 N/mm" in t1
+    and "√(105,8² + 3 × (105,8² + 31,6²)) = 218,5 N/mm²" in t1 and "360/(0,8 × 1,25) = 360 N/mm²" in t1
+    and "η = max(η_c, η⊥) = max(60,7 % ; 40,8 %) = 60,7 %" in t1)
 chk("ligne de configuration : plat 200 × 10 sur l'aile d'un HEB 200, e 150, deux faces, cordons d'angle a 5 continu, acier de référence S235",
     "Console fléchie : plat 200 × 10 sur l'aile d'un HEB 200, V à e 150 mm de la face, deux faces, cordons d'angle a 5 continu" in t1
     and "référence S235 (fu 360, βw 0,8)" in t1)
 chk("ligne des efforts et de la méthode : V = 60,0 kN, efforts de calcul (ELU), limites 360 / 259,2 / 207,8",
     "V = 60,0 kN" in t1 and "efforts de calcul (ELU)" in t1 and "360,0" in t1 and "259,2" in t1 and "207,8" in t1)
 chk("tableau CORDONS : cordon droit et gauche, a 5,0, l_eff 190, |f| 764, η 61 %", "cordon droit" in t1 and "cordon gauche" in t1 and "190" in t1 and "764" in t1)
-chk("tableau EFFORTS : V et N avec le sens ; propriétés du groupe (A_w 1 900 mm², J)", "Charge verticale vers le bas" in t1 and "A_w 1 900 mm²" in t1 and "J 576" in t1)
+# (SDR-12 — le harnais suit : le texte courant écrit « Aw » sans souligné, comme « γM2 », « fu », « βw » de la note)
+chk("tableau EFFORTS : V et N avec le sens ; propriétés du groupe (Aw 1 900 mm², J)", "Charge verticale vers le bas" in t1 and "Aw 1 900 mm²" in t1 and "J 576" in t1)
 chk("VÉRIFICATIONS PAR POINT : en tête σ⊥ +106 (traction : la console s'arrache en haut), τ⊥ 106, τ∥ 32, σ_c 219 ; en pied σ⊥ −106 (compression)",
     "106" in t1 and "-106" in t1 and "32" in t1 and "219" in t1)
 chk("CONCLUSION : taux maximal, méthode nommée en clair, cordons qui portent", "CONCLUSION" in serre(t1) and "Taux maximal 61 % sur cordon droit, haut, selon l'Eurocode" in t1 and "Les cordons portent" in t1)
@@ -131,7 +135,8 @@ chk("ligne de méthode : Eurocode, directionnelle, γM2 = 1,25, limites 360,0 / 
 # ================================================================
 print("\n=== 3. Le dessin peint depuis le même SVG ===")
 chk("les trois scènes du kit peintes en vectoriel : titre des vues, HEB 200 du catalogue, cotes e = 150 / h = 200 / b_p = 200, V = 60,0 kN, ◉ 61 %",
-    "DESSINS—élévation·coupehorizontale·vuedeface" in serre(t1) and "HEB 200" in t1 and "e = 150" in t1 and "h = 200" in t1
+    # (SDR-12 — le harnais suit : les titres des vues gardent leur casse, « Coupe A-A » et non « coupe a-a »)
+    "DESSINS—Élévation·Coupehorizontale·Vuedeface" in serre(t1) and "HEB 200" in t1 and "e = 150" in t1 and "h = 200" in t1
     and "Console · plat 200 × 10" in t1 and "V = 60,0 kN" in t1 and "◉ 61 %" in t1)
 chk("encart de la gorge : titre, a = 5,0, σ⊥ / τ⊥ / τ∥, σ_c", "LA GORGE AU POINT GOUVERNANT" in t1 and "a = 5,0" in t1 and "σ_c = √(σ⊥² + 3(τ⊥² + τ∥²)) = 218,5 N/mm²" in t1)
 t2 = norm(texte(pdfs["C3"], 1))
@@ -139,7 +144,7 @@ chk("cartouche : cas, configuration, méthode, acier, date, échelle 1:n", "ÉCH
 t5 = norm(texte(pdfs["C5"]))
 chk("C5 : vue de face et élévation, IPE 200 sur platine t 15, symboles a 5 (semelles) et a 4 (âme), M_y et V_z en élévation",
     "IPE 200 sur platine t 15" in t5 and "a 5" in t5 and "a 4" in t5 and "M_y = 30,00 kN·m" in t5 and "V_z = 60,0 kN" in t5
-    and "DESSINS—vuedeface·élévation" in serre(t5))
+    and "DESSINS—Vuedeface·Élévation" in serre(t5))           # (SDR-12, le harnais suit : la casse des titres de vues)
 t6 = norm(texte(pdfs["C6 CHS par tronçons"]))
 chk("C6 par tronçons : quatre tronçons dans les cordons, message §4.3.2.2 en hypothèse", "pourtour · tronçon 4" in t6 and "§4.3.2.2" in t6 and "espacement" in t6)
 t7 = norm(texte(pdfs["C7"]))
@@ -201,6 +206,107 @@ chk("hachures : des lignes sont tracées sous une découpe (W n … l … S), d�
 from plancher.charges import peintre as PE  # noqa: E402
 chk("le peintre du plancher est un alias du peintre partagé (Mat, transformation) avec ses motifs en aplats",
     PE.Mat is SV.Mat and PE.transformation is SV.transformation and "url(#chp_hc)" in PE.MOTIFS)
+
+# ================================================================
+print("\n=== 7. Lot A, deuxième passe : méthode ELS calculée (S1), provenance de f_u (S8), hypothèse d'épaisseur (S3) ===")
+import contextlib  # noqa: E402
+import types  # noqa: E402
+import subprocess  # noqa: E402
+
+from acier import materiaux as MA  # noqa: E402
+from acier.bibliotheques import DB, find  # noqa: E402
+from acier.soudures import criteres as K  # noqa: E402
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+@contextlib.contextmanager
+def mutant(obj, nom, valeur):
+    """Une mutation : ``obj.nom`` remplacé le temps d'un contrôle, puis remis."""
+    ancien = getattr(obj, nom)
+    setattr(obj, nom, valeur)
+    try:
+        yield
+    finally:
+        setattr(obj, nom, ancien)
+
+
+def pdftotext(pdf: bytes) -> str:
+    p = subprocess.run(["pdftotext", "-layout", "-", "-"], input=pdf, capture_output=True, check=True)
+    return norm(p.stdout.decode("utf-8"))
+
+
+def attendus_els():
+    """Le calcul, refait ici : f_vw,d/γ_F avec f_u de la table (3 ≤ t ≤ 100 mm, tableau 3.3 ANB) et β_w (tableau 4.1),
+    la marge du bureau 1 − 98,1/τ (g = 9,81). S235 138,6 ; S275 148,5 ; S355 160,8 ; marges 29 % et 39 %."""
+    tau = {n: K.k_equivalent_eurocode(MA.fu(n, 10.0), find(DB["aciers"], n)["bw"])["tau_N_mm2"] for n in ("S235", "S275", "S355")}
+    fr = lambda x: f"{x:.1f}".replace(".", ",")  # noqa: E731
+    marge = {n: f"{(1 - K.tau_adm_bureau(K.K_BUREAU) / tau[n]) * 100:.0f} %" for n in tau}
+    return [f"{fr(tau['S235'])} N/mm² pour le S235", f"{fr(tau['S275'])} pour le S275", f"{fr(tau['S355'])} pour le S355",
+            f"plus sûre de {marge['S235']} ; sur du S355, de {marge['S355']}"]
+
+
+def ctl_methode_els() -> bool:
+    """S1 : la page 2 d'une note ELS imprime les équivalents Eurocode CALCULÉS depuis la table (148,5 et 160,8, marge
+    39 % en S355), jamais les anciens nombres du tableau 3.1 de l'EN (155,8 ; 174,5 ; 43 %)."""
+    t2 = pdftotext(NT.generer_note(ET_, cas_de("C3", None, {"V": 40}, {"mode": "els"})))
+    return all(a in t2 for a in attendus_els()) and "174,5" not in t2 and "155,8" not in t2
+
+
+def ctl_doc_etude() -> bool:
+    """La copie de docs/acier/SOUDURES_ETUDE.md (un document ne lit pas le code : copie NOMMÉE, liée ici) dit les mêmes nombres."""
+    with open(os.path.join(RACINE, "docs", "acier", "SOUDURES_ETUDE.md"), encoding="utf-8") as f:
+        doc = norm(f.read())
+    att = attendus_els()
+    return (att[1] in doc and att[2] in doc and "174,5" not in doc and "155,8" not in doc
+            and "plus sûre de 29 %** sur du S235" in doc and "39 % de marge" in doc)
+
+
+def ctl_provenance_fu() -> bool:
+    """S8 : la note dit d'où vient la f_u de référence (la pièce, son épaisseur, la bande, le tableau), comme l'écran ;
+    S3 : sur un support « plat » sans épaisseur, l'hypothèse t_A = t est écrite (pdftotext)."""
+    t = pdftotext(NT.generer_note(ET_, cas_de("C3")))
+    tp = pdftotext(NT.generer_note(ET_, cas_de("C3", {"poteau": "plat"})))
+    return ("Acier de référence S235 (la pièce la plus faible) : fu = 360 N/mm² (pièce B, S235 de 10 mm : 3 ≤ t ≤ 100 mm, tableau 3.3 ANB)"
+            in t and "plat support" not in t
+            and "pièce A (plat support) : épaisseur non saisie, prise égale à t = 10 mm" in tp)
+
+
+chk("S1 · note ELS, page 2 : équivalents Eurocode calculés depuis la table (138,6 ; 148,5 ; 160,8 ; marges 29 % et 39 %)", ctl_methode_els())
+chk("S1 · la copie de la doc d'étude (SOUDURES_ETUDE.md) dit les mêmes nombres (copie nommée, liée par ce contrôle)", ctl_doc_etude())
+chk("S8, S3 · note : provenance de f_u (pièce, épaisseur, bande, tableau 3.3 ANB) et hypothèse d'épaisseur du plat support", ctl_provenance_fu())
+
+
+def oracle_els() -> bool:
+    """L'oracle d'``attendus_els`` en ABSOLU (un contrôle séparé) : 148,5 en S275 et 160,8 en S355 (f_u du tableau 3.3 ANB)."""
+    att = attendus_els()
+    return att[1] == "148,5 pour le S275" and att[2] == "160,8 pour le S355"
+
+
+def methode_mutee(avant: str, apres: str):
+    """acier/soudures/methode.py rechargé depuis SA SOURCE après UN remplacement (mutation de SOURCE : le calcul des
+    nombres de la page 2) ; « avant » doit y figurer une fois, sinon la mutation est périmée et la suite s'arrête."""
+    with open(ME.__file__, encoding="utf-8") as f:
+        src = f.read()
+    if src.count(avant) != 1:
+        raise AssertionError(f"mutation périmée : « {avant} » ({src.count(avant)} fois dans methode.py)")
+    m = types.ModuleType("acier.soudures.methode")
+    m.__package__, m.__file__ = "acier.soudures", ME.__file__
+    exec(compile(src.replace(avant, apres), ME.__file__, "exec"), m.__dict__)
+    return m
+
+
+chk("S1 · l'oracle en absolu : 148,5 en S275, 160,8 en S355 (f_u du tableau 3.3 ANB)", oracle_els())
+# (E4, troisième passe) une mutation de SOURCE : methode.equivalent reprend la f_u du tableau 3.1 de l'EN (le défaut d'avant) ;
+# l'oracle n'est pas muté — c'est le CONTRÔLE de la note qui rougit (l'oracle reste vert)
+with mutant(NT, "ME", methode_mutee("MA.fu(nuance, T_FU)", '{"S235": 360.0, "S275": 430.0, "S355": 510.0}[nuance]')):
+    rouge, oracle_vert = not ctl_methode_els(), oracle_els()
+chk("mutation de source « methode.equivalent à la f_u du tableau 3.1 de l'EN » (la note redonne 155,8 et 174,5) : le contrôle de "
+    "la méthode ELS rougit, l'oracle reste vert", rouge and oracle_vert and ctl_methode_els())
+with mutant(NT.ET, "texte_fu", lambda ac: "—"):
+    chk("mutation « provenance de f_u absente » : le contrôle de la note rougit", not ctl_provenance_fu())
+with mutant(NT.ET, "texte_hypothese", lambda ac: None):
+    chk("mutation « hypothèse d'épaisseur tue » : le contrôle de la note rougit", not ctl_provenance_fu())
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

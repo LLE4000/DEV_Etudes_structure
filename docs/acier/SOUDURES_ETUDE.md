@@ -25,7 +25,7 @@ méthode directionnelle par défaut (simplifiée en option) avec γM2 = 1,25 et 
 longueur comparée à k·a avec **k = 100 kg par mm de gorge et par cm de cordon** (défaut du
 bureau), et, à côté, la valeur que l'Eurocode donnerait au même niveau de charge :
 f_vw,d/1,5 = **138,6 N/mm² pour le S235** (141 kg/(mm·cm) avec 1 kg = 9,81 N, 139 avec
-1 kg = 10 N), 174,5 pour le S355. Le bureau voit d'un coup d'œil la marge que prend sa règle.
+1 kg = 10 N), 160,8 pour le S355 (f_u = 470, tableau 3.3 ANB). Le bureau voit d'un coup d'œil la marge que prend sa règle.
 
 **Des schémas qui montrent le sens des efforts.** Chaque cas est dessiné par le même code
 qui calcule (source unique) : les pièces en gris, les cordons en orange, les efforts en
@@ -55,7 +55,9 @@ Un cordon d'angle est un segment P₁P₂ (mm) de gorge a, posé dans le dièdre
 perpendiculaires. Il porte la direction de son axe **e_a**, et les directions **u_A**, **u_B**
 de ses deux ailes (de la racine vers chaque face, perpendiculaires à e_a et entre elles).
 Le plan de gorge passe par la racine et coupe l'angle droit en deux : il contient l'axe et la
-bissectrice **(u_A + u_B)/√2**. Sa normale est donc **n_t = (u_A − u_B)/√2**, et la direction
+bissectrice **(u_A + u_B)/√2**. Sa normale est donc **n_t = (u_B − u_A)/√2** (orientée vers la pièce
+rapportée qui s'arrache : σ⊥ > 0 en traction, convention P-12 du § 8 ; l'étude du 04/11 écrivait (u_A − u_B)/√2,
+corrigé à l'audit du 28/11/2026), et la direction
 dans le plan de gorge perpendiculaire à l'axe est **t_⊥ = (u_A + u_B)/√2**.
 
 Une force **f** par unité de longueur (N/mm) transmise par le cordon donne sur sa gorge,
@@ -104,9 +106,10 @@ cisaillement) ; proposée en option, parce que les bureaux la connaissent.
 k en kg/(mm·cm), converti en N/mm² par k·g/10 (g = 9,81 N/kg par défaut ; 10 en option) :
 100 kg/(mm·cm) ↔ 98,1 N/mm². À côté, la **valeur équivalente de l'Eurocode** au niveau de
 service : f_vw,d/γ_F avec γ_F = 1,5 (rapport usuel ELU/ELS d'une charge de chantier) —
-138,6 N/mm² pour le S235, 155,8 pour le S275, 174,5 pour le S355 — et un bouton « prendre la
-valeur Eurocode ». La règle du bureau est donc **plus sûre de 28 %** sur du S235 ; sur du
-S355 elle laisse 43 % de marge, ce que la page dit en clair.
+138,6 N/mm² pour le S235, 148,5 pour le S275, 160,8 pour le S355 (f_u de 3 à 100 mm, tableau 3.3
+ANB : 360, 410, 470 N/mm² ; le site les CALCULE, acier/soudures/methode.py) — et un bouton « prendre la
+valeur Eurocode ». La règle du bureau (98,1 N/mm² à 9,81 N/kg) est donc **plus sûre de 29 %** sur du
+S235 ; sur du S355 elle laisse 39 % de marge, ce que la page dit en clair.
 
 **Bout à bout** (§4.7) : pleine pénétration → la résistance est celle de la pièce la plus
 faible, aucun calcul de cordon (la page le dit et vérifie la pièce : σ = N/(b·t) ≤ fy/γM0) ;
@@ -266,7 +269,7 @@ docs/acier/SOUDURES.md       document de référence (§9 : couverture)
 | P-8 | fatigue, aciers > S460, soudures sur acier inoxydable | hors V1, dits dans « ce que l'outil ne fait pas » — les cordons discontinus, d'abord exclus, sont entrés le 04/11/2026 à la demande du bureau (tronçons sur toutes les configurations) |
 | P-9 | position des tronçons | aux deux bouts et régulièrement entre sur un cordon droit (les bouts doivent être soudés) ; régulièrement à partir du haut sur un pourtour ; l'espacement §4.3.2.2 est rappelé, pas imposé |
 | P-10 | l'écran garde-t-il la valeur du navigateur ou celle de l'état ? | celle de l'ÉTAT, toujours : `modules/liaison.py` réécrit les widgets depuis l'état à chaque changement hors widget (défaut trouvé par les captures : C3 → C6 affichait l'ancienne gorge) |
-| P-11 | pleine pénétration en méthode ELS : à quoi comparer la pièce ? | fy/γ_F (156,7 N/mm² pour le S235 avec γ_F = 1,5), le pendant de k·a pour les cordons ; à l'ELU fy/γM0 = fy (§4.7.1) |
+| P-11 | pleine pénétration en méthode ELS : à quoi comparer la pièce ? | fy/γ_F (156,7 N/mm² pour le S235 jusqu'à 16 mm avec γ_F = 1,5), le pendant de k·a pour les cordons ; à l'ELU fy/γM0 = fy (§4.7.1) |
 | P-12 | signe de σ⊥ | σ⊥ > 0 quand la pièce rapportée s'arrache (traction sur la gorge), < 0 quand elle comprime le cordon ; l'encart dit « traction » / « compression » d'après ce signe (la convention du 04/11 était inversée : un arrachement s'affichait « compression ») |
 | P-13 | pénétration partielle des deux faces avec p₁ + p₂ ≥ t | en T : traitée comme pleine si c = t − 2p ≤ min(t/5 ; 3 mm) (§4.7.3) ; bout à bout coplanaire : pénétration complète, la pièce gouverne (§4.7.1) |
 

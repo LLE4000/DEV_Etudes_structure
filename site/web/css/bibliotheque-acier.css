@@ -1,0 +1,468 @@
+/* La Bibliothèque ACIER (api_web/biblio_acier.py ; docs/site/BIBLIOTHEQUES.md § 2.3) : ce qui lui est PROPRE, chargé
+   par bibliotheque-acier.html seule (site/web/construire.py, page_bibliotheque), après css/bibliotheque.css. */
+
+/* ================================================================================================ Profilés
+   (api_web/biblio_profils.py, refonte du 01/12/2026) : une barre COMPACTE — la recherche, les séries courantes, les
+   menus « Filtres » et « Affichage », ce qui est posé (filtres, tri) en pastilles, le nombre de profilés ; puis les
+   familles en pastilles courtes —, le tableau du catalogue, l'APERÇU du profilé choisi (la bande .bib-pf) : à côté du
+   tableau au PC et à la tablette en paysage, dessous à la tablette en portrait, une bande compacte qui reste au bas de
+   l'écran au téléphone ; la fiche AGRANDIE dans le volet, élargi. Contrôles : site/web/verifier_site.js, filtre
+   « bibliotheque » (partie Acier). */
+
+/* ---- la barre */
+.bib-barre-l:has(> .bib-p-rech) { align-items: center; }
+.bib-p-rech .bib-txt { width: 250px; height: 30px; gap: 6px; }
+.bib-p-rech .bib-txt svg.i { width: 14px; height: 14px; color: var(--ink-3); flex: none; }
+.bib-p-rech .bib-txt input { width: 100%; text-align: left; }
+.bib-p-menu > .bib-plus > summary.btn { height: 30px; }
+.bib-plus-k { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px;
+  background: var(--accent); color: #fff; }
+.bib-pose .fchip { height: 26px; gap: 4px; font-family: inherit; white-space: nowrap; }
+.bib-pose .fchip svg.i { width: 12px; height: 12px; opacity: .7; }
+.bib-pose .bib-pt sub { font-size: 8.5px; }
+.bib-compte { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* les familles : des pastilles courtes, le nom du groupe en petit devant ; le libellé et le nombre au survol */
+.bib-barre-l:has(> .bib-puces) { display: block; }
+.bib-puces { gap: 3px 8px; }
+.bib-puces .bib-grp { gap: 2px; }
+.bib-puces .fchip { height: 24px; padding: 0 6px; font-size: 12px; }
+.bib-puces .bib-grp-t { font-size: 10px; letter-spacing: .02em; margin-right: 0; }
+/* les deux menus : posés sous la barre, à sa gauche (css/bibliotheque.css, .bib-plus-c) */
+.bib-p-menu .bib-plus-c { width: min(660px, 100%); }
+.bib-plus-c .bib-filtre { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 0 0 8px; border-left: 0; }
+.bib-plus-c .bib-filtre + .bib-filtre { border-left: 0; padding-left: 0; padding-top: 8px; border-top: 1px solid var(--line); }
+.bib-plus-c .bib-p .field.select select { max-width: 300px; }
+.bib-aff-l { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: end; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.bib-aff-b { display: flex; flex-direction: column; gap: 8px; }
+.bib-aff-t { font-size: 10.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.bib-plus-cols { display: flex; flex-direction: column; gap: 10px; }
+.bib-plus-cols .fchip { height: 26px; font-family: inherit; flex: none; white-space: nowrap; }
+.bib-plus-cols .fchip small { font-size: 9.5px; font-weight: 600; opacity: .7; }
+.bib-vide-p .btn { margin-top: 6px; }
+
+/* ---- les propriétés principales sur les deux axes (l'aperçu ET la fiche agrandie) */
+.bib-pf-a { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 12.5px; color: var(--ink-2); }
+.bib-pf-a b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.bib-pf-t { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.bib-pf-t th, .bib-pf-t td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.bib-pf-t thead th { font-size: 10.5px; font-weight: 650; color: var(--ink-3); letter-spacing: .04em; }
+.bib-pf-t tbody th { text-align: left; font-weight: 700; color: var(--ink); }
+.bib-pf-t tbody th sub { font-size: 9px; }
+.bib-pf-t td { color: var(--ink); font-weight: 600; }
+.bib-pf-t .u { color: var(--ink-3); font-weight: 500; font-size: 11px; text-align: left; padding-left: 2px; }
+.bib-pf-l { font-size: 12px; color: var(--ink-2); margin-top: 6px; line-height: 1.4; }
+
+/* ---- l'aperçu (la bande) : commun aux formats */
+.bib-bande:has(> .bib-pf) { display: block; padding: 12px 14px; }
+.bib-pf { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bib-pf > .bib-pf-h { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.bib-pf-n { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.bib-pf-n .bib-val { font-size: 26px; }
+.bib-pf-f { font-size: 12px; color: var(--ink-2); line-height: 1.35; }    /* la norme et la série, sous le nom */
+.bib-pf-d { font-size: 12px; color: var(--ink-3); line-height: 1.35; }    /* la raison d'un aperçu vide */
+.bib-pf .bib-vig { display: none; }
+.bib-pf-ag { flex: none; }
+.bib-pf-ag .bib-pf-ct { display: none; }
+.bib-pf > .bib-pf-des { min-height: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 6px; display: grid; place-items: center; }
+.bib-pf > .bib-pf-des svg { width: 100%; height: 100%; max-height: 100%; }
+/* la ligne « le plus léger » (un filtre posé) garde sa hauteur, et son étoile reste sur la ligne de sa phrase : la règle
+   commune des bibliothèques la fait grandir (flex: 1 1 100 %), ce qui, dans la colonne de l'aperçu, écrasait le dessin
+   coté (~85 px au PC) — vu à l'œil le 01/12/2026, le harnais le tient */
+.bib-pf > .bib-leger { flex: none; }
+.bib-pf > .bib-leger > span { flex: 1 1 180px; min-width: 0; }
+.bib-pf-vide .bib-vig.vide { display: grid; }
+.bib-pf-vide .bib-vig.vide svg.i { width: 22px; height: 22px; color: var(--ink-3); }
+
+/* ---- PC et tablette en paysage (≥ 1 100 px) : l'aperçu À CÔTÉ du tableau, sur toute sa hauteur ; le dessin prend ce
+   qui reste, JAMAIS moins de 240 px (ses cotes restent lisibles, ≥ 9 px) : quand la place manque — la tablette, un
+   filtre posé (la barre s'allonge, la ligne « le plus léger » s'ajoute) —, l'aperçu défile dans son cadre et « Agrandir
+   la fiche » reste épinglé au bas du cadre (mesuré le 01/12/2026 : sans ce plancher, le dessin tombait à 122 px et ses
+   cotes à 5 px à la tablette) */
+@media (min-width: 1100px) {
+  .bib-corps:has(> .bib-bande > .bib-pf) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 26vw, 400px);
+    grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "barre barre" "tableau bande" "sources sources"; gap: 10px 12px; }
+  .bib-corps:has(> .bib-bande > .bib-pf) > .bib-barre { grid-area: barre; }
+  .bib-corps:has(> .bib-bande > .bib-pf) > .bib-tableau { grid-area: tableau; }
+  .bib-corps:has(> .bib-bande > .bib-pf) > .bib-bande { grid-area: bande; min-height: 0; overflow: auto; }
+  .bib-corps:has(> .bib-bande > .bib-pf) > .bib-sources { grid-area: sources; }
+  .bib-bande > .bib-pf { min-height: 100%; }
+  .bib-pf > .bib-pf-h { display: contents; }
+  .bib-pf-n { order: 1; flex: none; }
+  .bib-pf > .bib-pf-des { order: 2; flex: 1 0 240px; max-height: 440px; }
+  .bib-pf > .bib-pf-p { order: 3; }
+  .bib-pf-ag { order: 4; width: 100%; justify-content: center; height: 38px; position: sticky; bottom: 0; z-index: 1; }
+  .bib-pf > .bib-leger { order: 5; }
+}
+@media (min-width: 1100px) and (max-width: 1279px) {
+  .bib-pf-n .bib-val { font-size: 22px; }
+  .bib-pf-t th, .bib-pf-t td { padding: 3px 4px; }
+}
+/* ---- tablette en portrait (701 à 1 099 px) : l'aperçu SOUS le tableau, le dessin à gauche, le reste à droite */
+@media (min-width: 701px) and (max-width: 1099px) {
+  .bib-pf { display: grid; grid-template-columns: minmax(200px, 50%) minmax(0, 1fr); grid-template-areas: "des h" "des p" "des l";
+    grid-template-rows: auto 1fr auto; gap: 8px 16px; }
+  .bib-pf > .bib-pf-h { grid-area: h; }
+  .bib-pf > .bib-pf-des { grid-area: des; height: 290px; }
+  .bib-pf > .bib-pf-p { grid-area: p; }
+  .bib-pf > .bib-leger { grid-area: l; }
+  .bib-pf-vide { display: flex; }
+}
+/* ---- téléphone : l'aperçu devient une bande compacte qui RESTE au bas de l'écran (au-dessus de la barre du bas) — le
+   nom, la masse, la vignette, la norme, « Fiche » ; le dessin coté et les propriétés sont dans la fiche (un doigt) */
+@media (max-width: 700px) {
+  .bib-bande:has(> .bib-pf) { position: sticky; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 6; padding: 8px 10px;
+    box-shadow: 0 -6px 18px color-mix(in srgb, var(--ink) 14%, transparent); }
+  .bib-pf { gap: 6px; }
+  .bib-pf > .bib-pf-h { gap: 10px; }
+  .bib-pf .bib-vig { display: grid; width: 44px; height: 44px; padding: 2px; border-radius: 8px; }
+  .bib-pf-n .bib-val { font-size: 20px; }
+  .bib-pf-f, .bib-pf-d { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bib-pf > .bib-pf-des, .bib-pf > .bib-pf-p { display: none; }
+  .bib-pf-ag { height: 40px; padding: 0 12px; }
+  .bib-pf-ag .bib-pf-lg { display: none; }
+  .bib-pf-ag .bib-pf-ct { display: inline; }
+  .bib-pf > .bib-leger { font-size: 12px; }
+  /* la barre : la recherche et le nombre de profilés, puis les séries courantes et les deux menus, puis les familles
+     (une ligne qui défile) */
+  .bib-barre-l:has(> .bib-p-rech) { gap: 8px; }
+  .bib-barre-l > .bib-p.bib-p-rech { flex: 1 1 200px; order: 0; }
+  .bib-barre-l > .bib-compte { order: 1; margin-left: 0; }
+  .bib-barre-l:has(> .bib-p-rech) > :not(.bib-p-rech):not(.bib-compte) { order: 2; }
+  .bib-p-rech .bib-txt { width: 100%; height: 40px; }
+  .bib-barre-l:has(> .bib-p-rech) .bib-case .aide { display: none; }
+  .bib-p-menu > .bib-plus > summary.btn { height: 40px; padding: 0 9px; gap: 4px; }
+  .bib-p-menu > .bib-plus > summary.btn > svg.i:last-child { display: none; }
+  .bib-pose .fchip { height: 36px; }
+  .bib-puces .fchip { height: 36px; padding: 0 12px; font-size: 13px; }
+  .bib-barre-l:has(> .bib-puces) { display: flex; }
+  /* le tableau laisse voir sa fin au-dessus de la bande compacte */
+  .bib-tableau:has(> .bib-profils) { max-height: 52svh; }
+  html:has(.bib-pf) { scroll-padding-bottom: 150px; }
+}
+
+/* ---- la fiche AGRANDIE (le volet « Pourquoi ? » de js/biblio.js, élargi) : le dessin en grand à gauche, toutes les
+   propriétés à droite ; au téléphone, une colonne plein écran */
+.bib-pq-c:has(> .bib-pfx) { width: min(1160px, 100vw - 40px); }
+.bib-pfx { display: grid; grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.3fr); gap: 4px 22px; align-items: start; }
+.bib-pfx-g { position: sticky; top: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
+.bib-pfx-g .bib-pq-des svg { max-height: min(460px, 52vh); }
+.bib-pfx-g > .bib-pf-p { padding: 2px 2px 6px; }
+.bib-pfx-g .bib-src, .bib-pfx-g .bib-av { margin-top: 4px; font-size: 12px; }
+.bib-fiche tr.x td { color: var(--ink-3); background: var(--panel-2); }
+.bib-fiche tr.x td.s { font-weight: 600; }
+.bib-fiche tr.x td.rg { font-style: italic; }
+@media (max-width: 1000px) {
+  .bib-pfx { grid-template-columns: minmax(0, 1fr); }
+  .bib-pfx-g { position: static; }
+}
+@media (max-width: 700px) {
+  .bib-pq-c:has(> .bib-pfx) { width: 100vw; }
+  .bib-pfx-g .bib-pq-des svg { max-height: 46svh; }
+}
+
+/* ======================================================================================== Nuances et boulons
+   (révision du 01/12/2026, docs/site/BIBLIOTHEQUES.md § 2.3 ; api_web/biblio_acier.py, api_web/biblio_boulons.py) */
+
+/* ---------------------------------------------------------------- Nuances : la barre n'a plus de commande (une case f_y
+   choisit la nuance et la tranche d'épaisseur) ; une ligne d'aide la remplace */
+.bib-aide-l { display: flex; align-items: center; gap: 6px; min-height: 24px; font-size: 12px; line-height: 1.35; color: var(--ink-3); }
+.bib-aide-l svg.i { width: 14px; height: 14px; flex: none; color: var(--accent); }
+.bib-aide-l sub { font-size: 9px; }
+
+/* ---------------------------------------------------------------- Boulons : la matrice et la fiche, côte à côte quand le
+   cadre est large (requête de conteneur : le cadre, pas l'écran), l'une sous l'autre sinon. Le cadre défile s'il le
+   faut ; la matrice reste posée (sticky) pendant que la fiche défile. */
+.bib-tableau:has(> .bbl) { flex: 1 1 auto; }
+.bbl { container-type: inline-size; }
+.bbl-g { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.bbl-t { min-width: 0; }
+.bbl-t > .bib-tab { width: 100%; }
+.bbl-leg { margin: 0; padding: 8px 12px 10px; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }
+.bbl-leg sub { font-size: 8.5px; }
+@container (min-width: 780px) {
+  .bbl-g { grid-template-columns: minmax(320px, 410px) minmax(0, 1fr); }
+  .bbl-t { position: sticky; top: 0; border-right: 1px solid var(--line); }
+  .bbl-t:has(> .bbl-dim) { grid-column: 1 / -1; position: static; border-right: 0; border-bottom: 1px solid var(--line); }
+  .bbl-t:has(> .bbl-dim) + .bbl-f { grid-column: 1 / -1; }
+}
+/* la matrice : F_v,Rd en gras, F_t,Rd dessous (ou F_p,C et F_s,Rd) ; la classe et son f_ub en tête */
+.bbl-mat td { text-align: center; height: 42px; line-height: 1.15; min-width: 70px; }
+.bbl-mat td b { display: block; font-size: 13px; font-weight: 650; }
+.bbl-mat td small { display: block; font-size: 10.5px; color: var(--ink-3); }
+.bbl-mat td.cur small, .bbl-mat td.col small { color: var(--ink-2); }
+.bbl-mat thead th.k small { display: block; font-size: 9.5px; font-weight: 500; color: var(--ink-3); }
+.bbl-mat thead th.k small sub { font-size: 8px; }
+.bbl-mat thead tr.r1 th:not(.nm) { font-size: 11px; }
+.bbl-mat thead tr.r1 th sub { font-size: 8.5px; }
+.bbl-mat th.nm small { display: inline; }
+.bbl-dim td, .bbl-cla td { min-width: 52px; }
+.bbl-dim td.vide { font-style: italic; }
+.bbl-cla tr.hors th.nm small { display: block; margin-left: 0; }
+
+/* la fiche : l'en-tête (nom, série, options du dessin, « Agrandir »), les deux vues côte à côte, les valeurs, la
+   référence, l'outil */
+.bbl-f { min-width: 0; padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 8px; container-type: inline-size; }
+.bbl-fh { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 12px; }
+.bbl-fh > div:first-child { flex: 1 1 220px; min-width: 0; align-self: center; }
+.bbl-fh > div:first-child > b { display: block; font-size: 15px; font-weight: 750; color: var(--ink); }
+.bbl-fh > div:first-child > span { display: block; font-size: 11.5px; line-height: 1.35; color: var(--ink-3); }
+.bbl-fh > .btn { flex: none; }
+.bbl-fo { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: end; }
+/* deux colonnes quand la fiche est large : les dessins | les valeurs, la référence et l'outil */
+.bbl-fc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 14px; align-items: start; }
+@container (min-width: 640px) {
+  .bbl-fc { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
+}
+.bbl-fd { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bbl-fd figure { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 4px 6px; }
+.bbl-fd figure svg { display: block; width: 100%; height: auto; }
+.bbl-tete { width: min(250px, 64%); align-self: center; }
+.bbl-fx { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bbl-schema { margin: 0; font-size: 11px; line-height: 1.35; color: var(--vrf-encre, #8A5A00); }
+.bbl-schema sub { font-size: 8px; }
+.bbl-v { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; margin: 0; }
+.bbl-v > div { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.bbl-v > div.res { grid-column: 1 / -1; display: grid; grid-template-columns: 46px minmax(0, 1fr); padding: 4px 8px; border-radius: 8px; background: var(--accent-soft); }
+.bbl-v dt { font-weight: 700; font-size: 12.5px; color: var(--ink); }
+.bbl-v dt sub, .bbl-v dd sub { font-size: 8.5px; }
+.bbl-v dd { margin: 0; font-size: 12.5px; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 0; white-space: nowrap; }
+.bbl-v > div.res dd { white-space: normal; }
+.bbl-v dd small { display: block; font-size: 10.5px; color: var(--ink-3); line-height: 1.3; }
+.bbl-v > div.res dd b { font-size: 14.5px; }
+.bbl-ref { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--ink-2); }
+.bbl-ref b { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); margin-right: 4px; }
+.bbl-f .bib-av { margin: 0; }
+
+/* les champs du cadre (outil, options du dessin) */
+.bbl-c { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.bbl-cl { font-size: 10.5px; font-weight: 650; letter-spacing: .03em; color: var(--ink-3); }
+.bbl-cl sub { font-size: 8px; }
+.bbl-c .field { height: 30px; }
+.bbl-c .field input { width: 64px; }
+.bbl-c .seg { height: 30px; align-items: center; }
+.bbl-c .seg button { height: 24px; }
+.bbl-c .field.select { padding-right: 6px; }
+.bbl-c .field.select select { appearance: none; border: 0; outline: 0; background: transparent; font-weight: 500; font-size: 12.5px; max-width: 250px; }
+
+/* l'outil « Vérifier un boulon » / « Résistance au glissement » */
+.bbl-outil { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+.bbl-oh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.bbl-oh svg.i { width: 15px; height: 15px; align-self: center; color: var(--accent); }
+.bbl-oh b { font-size: 13.5px; font-weight: 750; }
+.bbl-oh span { flex: 1 1 100%; font-size: 11px; color: var(--ink-3); }
+.bbl-in { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: end; }
+.bbl-note, .bbl-txt { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }
+.bbl-intro { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+  background: var(--accent-soft); }
+.bbl-intro .bbl-txt { font-size: 12px; color: var(--ink); }
+.bbl-note sub { font-size: 8px; }
+.bbl-txt { color: var(--ink-2); }
+/* un contrôle sur deux lignes : son nom, η et le verdict ; puis la formule et les valeurs remplacées */
+.bbl-ctl { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.bbl-ctl tr:not(.fo) { border-top: 1px solid var(--line); }
+.bbl-ctl th, .bbl-ctl td { padding: 4px 4px 1px; vertical-align: baseline; text-align: left; line-height: 1.3; }
+.bbl-ctl th { font-weight: 650; color: var(--ink); white-space: nowrap; padding-left: 0; width: 1%; }
+.bbl-ctl th sub, .bbl-ctl td sub { font-size: 8px; }
+.bbl-ctl tr.fo td { padding: 0 0 5px; color: var(--ink-3); font-size: 11px; }
+.bbl-ctl tr.fo td > span:first-child { color: var(--ink-2); }
+.bbl-ctl td.nm { color: var(--ink-3); font-size: 11px; }
+.bbl-ctl td.eta { text-align: right; font-weight: 750; white-space: nowrap; color: var(--ink); }
+.bbl-ctl td.vd { white-space: nowrap; font-size: 11px; font-weight: 650; text-align: right; padding-right: 0; width: 1%; }
+.bbl-ctl tr.ok td.vd { color: var(--ok-ink); }
+.bbl-ctl tr.nok td.vd, .bbl-ctl tr.nok td.eta { color: var(--nok); }
+.bbl-ctl tr.att td.vd, .bbl-ctl tr.att td.eta { color: var(--ink-4); font-weight: 500; }
+.bbl-ctl tr.gov th, .bbl-ctl tr.fo.gov td { box-shadow: inset 3px 0 0 var(--accent); padding-left: 7px; }
+.bbl-vd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; color: var(--ink-2); }
+.bbl-vd b { color: var(--ink); }
+.bbl-autres { font-size: 11.5px; color: var(--ink-2); }
+.bbl-autres summary { cursor: pointer; color: var(--ink-3); font-weight: 600; }
+.bbl-autres ul { margin: 4px 0 6px; padding-left: 18px; line-height: 1.45; }
+.bbl-autres sub { font-size: 8px; }
+.bbl-autres .btn svg.i { width: 14px; height: 14px; }
+
+/* « Agrandir la fiche » (le volet) : les deux vues en grand, toutes les cotes, les contrôles */
+.bbl-pq-des { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 8px 0 4px; }
+.bbl-pq-des figure { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.bbl-pq-des figure + figure { width: min(360px, 100%); justify-self: center; }
+.bbl-pq-des svg { display: block; width: 100%; height: auto; }
+.bbl-pq-des figcaption { font-size: 11px; color: var(--ink-3); text-align: center; }
+.bbl-h { margin: 14px 0 4px; font-size: 10.5px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.bbl-cotes tr.nr td.n { color: var(--ink-3); font-style: italic; font-weight: 500; }
+.bbl-cotes td.nm small { color: var(--ink-3); }
+.bbl-pq-ctl { padding: 6px 10px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); display: flex; flex-direction: column; gap: 6px; }
+
+/* tablette : la fiche resserrée */
+@media (max-width: 1100px) {
+  .bbl-f { padding: 8px 10px 12px; }
+}
+/* téléphone : le cadre suit son contenu (la page défile, comme les outils) ; les champs au doigt ; la matrice tient
+   dans la largeur ; les deux vues l'une sous l'autre dans le volet.
+   (La grille .bib grandit avec le cadre : la règle commune de css/bibliotheque.css, 01/12/2026.) */
+@media (max-width: 700px) {
+  .bib-tableau:has(> .bbl) { flex: none; max-height: none; overflow: visible; }
+  .bbl-t { overflow-x: auto; }
+  .bbl-mat td { min-width: 0; padding: 0 6px; height: 46px; }
+  .bbl-mat th.nm small { display: block; margin-left: 0; }
+  .bbl-c .field, .bbl-c .seg { height: 40px; }
+  .bbl-c .seg button { height: 34px; }
+  .bbl-c .field input, .bbl-c select { font-size: 16px !important; }
+  .bbl-c .field input { width: 78px; }
+  .bbl-fh { flex-wrap: wrap; }
+  .bbl-fh .btn { height: 40px; }
+  .bbl-autres .btn { height: 40px; }
+  .bbl-tete { width: min(250px, 72%); }
+}
+
+/* ======================================================================================== Résistance des barres
+   (01/12/2026, refonte du 02/12/2026 ; api_web/biblio_barres.py ; docs/site/BIBLIOTHEQUES.md § 2.3) : le tableau de la
+   famille (la matrice diamètre × classe des tiges filetées, la liste des tiges de coffrage, celle des diamètres d'un fer)
+   et la FICHE de la ligne choisie — la grille des boulons (.bbl, .bbl-g : côte à côte quand le CADRE est large, l'une sous
+   l'autre sinon). Dans la fiche : la désignation ; les résultats, leur libellé près du chiffre et l'hypothèse dessous, à
+   côté du croquis compact ; l'outil ; « Comparer les valeurs » et « Références et hypothèses », repliés. */
+
+/* cette rubrique n'a ni bande ni sources au bas de la page (la fiche porte la valeur et ses documents) : la bande vide
+   se cache — les autres rubriques en ont toujours une */
+.bib-bande:empty { display: none; }
+
+/* Le cadre large : le TABLEAU et la FICHE défilent chacun SEUL (data-defile, js/biblio.js) — le tableau garde sa position
+   d'une barre à l'autre, la fiche revient EN HAUT quand la barre change. Étroit (tablette en portrait) : l'un sous
+   l'autre, le cadre défile ; au téléphone, la page. */
+.brs { height: 100%; }
+@container (min-width: 780px) {
+  .brs .bbl-g { grid-template-columns: minmax(360px, 470px) minmax(340px, 1fr); grid-template-rows: minmax(0, 1fr); height: 100%;
+    align-items: stretch; }
+  .brs .bbl-t, .brs .bbl-f { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .brs .bbl-t { position: static; }
+}
+/* le tableau */
+.brs-mat td { min-width: 50px; padding: 0 5px; height: 36px; }
+.brs-mat th.nm { padding: 0 8px; }
+.brs-mat th.nm small { display: block; margin-left: 0; }
+.brs-liste { width: 100%; }
+.brs-liste tbody tr[data-sel] { cursor: pointer; }
+.brs-liste td.brs-v b { font-size: 13.5px; font-weight: 700; }
+.brs-liste i.nc { color: var(--vrf-encre, #8A5A00); font-style: italic; font-size: 11.5px; }
+.brs-liste tr.brs-grp th { position: static; height: 28px; text-align: left; background: var(--panel-2) !important; font-size: 10.5px; font-weight: 750;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); padding: 0 12px; }
+.brs-liste tr.brs-grp th small { text-transform: none; letter-spacing: 0; font-size: 10.5px; font-weight: 500; color: var(--ink-3); margin-left: 6px; }
+.brs-liste th.nm small { color: var(--vrf-encre, #8A5A00); font-weight: 700; margin-left: 2px; }
+.brs-liste th.nm .brs-sous { display: block; font-size: 11px; font-weight: 500; color: var(--ink-3); line-height: 1.25; }
+.brs-liste th.nm .brs-sous i.nc { font-size: 11px; }
+.brs-dyw tbody th.nm { height: 44px; }
+.brs-inox { display: flex; gap: 6px; align-items: flex-start; margin: 6px 10px; padding: 6px 12px 10px; font-size: 11.5px; line-height: 1.4;
+  color: var(--vrf-encre, #8A5A00); background: var(--vrf-fond, #FFF2D6); border-radius: 8px; }
+.brs-inox svg.i { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+.brs-vide { padding: 22px 16px; }
+.brs-vide-b { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+
+/* la fiche : la désignation et la référence commerciale */
+.brs-f { gap: 10px; }
+/* (un avertissement de la fiche garde sa hauteur : la règle commune le fait grandir, flex 1 1 100 %) */
+.brs-f > .bib-av { flex: none; }
+.brs-fh { display: flex; flex-direction: column; gap: 2px; }
+.brs-nom { margin: 0; font-size: 17px; font-weight: 750; line-height: 1.25; color: var(--ink); }
+.brs-ref { margin: 0; font-size: 12px; line-height: 1.4; color: var(--ink-3); }
+/* les résultats et leur hypothèse | le croquis : côte à côte quand la fiche est large */
+.brs-haut { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 14px; align-items: start; }
+@container (min-width: 600px) {
+  .brs-haut { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+}
+.brs-resu { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.brs-vals { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.brs-val { min-width: 0; padding: 8px 12px 9px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); }
+.brs-val dt { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 8px; flex-wrap: wrap; font-size: 11px; font-weight: 750;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.brs-val dd { margin: 3px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-variant-numeric: tabular-nums; }
+.brs-val dd > b { font-size: 26px; font-weight: 750; letter-spacing: -.01em; line-height: 1.1; color: var(--ink); }
+.brs-val dd > small { font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.brs-val dt > span:first-child { flex: 1 1 0; min-width: 0; }      /* le libellé se replie, le symbole reste à droite */
+.brs-val .brs-sym { flex: none; font-size: 12.5px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.brs-val .brs-sym sub { font-size: 9px; }
+.brs-val.brs-elu { background: var(--accent-soft); border-color: var(--accent-line, var(--line)); }
+.brs-val.brs-elu dt { color: var(--accent-hover); }
+.brs-val.brs-fab { background: var(--ok-bg); border-color: transparent; }
+.brs-val.brs-fab dt { color: var(--ok-ink); }
+.brs-cond { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+.brs-cond li { position: relative; padding-left: 14px; }
+.brs-cond li::before { content: ""; position: absolute; left: 3px; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-4); }
+.brs-cond sub { font-size: 8.5px; }
+.brs-reserve { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.brs-reserve > b { color: var(--vrf-encre, #8A5A00); }
+/* le croquis compact et la seule commande d'agrandissement */
+.brs-fig { margin: 0; min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 4px 6px 6px;
+  display: flex; flex-direction: column; gap: 2px; }
+/* (le dessin seul : « > svg » — l'icône du bouton « Agrandir », dans la légende, garde sa taille) */
+.brs-fig > svg { display: block; width: 100%; height: auto; margin: 0 auto; max-width: 460px; }
+.brs-fig.coupe > svg { max-width: 300px; }
+.brs-fig.profil > svg { max-width: 360px; }
+.brs-fig figcaption { font-size: 11px; line-height: 1.35; color: #5B6676; text-align: center; }
+.brs-fig figcaption sub { font-size: 8px; }
+.brs-croquis figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+.brs-croquis figcaption .btn { flex: none; color: var(--ink-2); }
+/* « Vérifier mes efforts » : l'outil des boulons (règles .bbl-outil) */
+.brs-f .bbl-outil > .btn { align-self: flex-start; }
+/* « Comparer les valeurs » : une ligne par base, l'effort auquel la comparer sous son nom */
+.brs-cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.brs-cmp th, .brs-cmp td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+.brs-cmp thead th { font-size: 10.5px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.brs-cmp thead th:first-child { text-align: left; }
+.brs-cmp thead th small { display: block; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.brs-cmp tbody th { text-align: left; font-weight: 700; color: var(--ink); }
+.brs-cmp tbody th small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-3); }
+.brs-cmp td b { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.brs-cmp tr.brs-elu th { color: var(--accent-hover); }
+.brs-cmp tr.brs-bur th, .brs-cmp tr.brs-bur td b { color: var(--or); }
+.brs-cmp-n { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); }
+.brs-cmp-n sub { font-size: 8px; }
+/* « Références et hypothèses » : les formules (une ligne par terme sur deux rangs), les hypothèses, les documents */
+.brs-f .fo-repli-c > .bbl-h:first-child { margin-top: 6px; }
+.brs-termes { display: flex; flex-direction: column; }
+.brs-t { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.brs-t1 { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; }
+.brs-t1 .s { flex: none; min-width: 52px; font-weight: 700; color: var(--ink); }
+.brs-t1 .s sub { font-size: 8.5px; }
+.brs-t1 .nm { flex: 1 1 auto; min-width: 0; color: var(--ink-2); }
+.brs-t1 .n { flex: none; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.brs-t1 .n .u { font-weight: 500; color: var(--ink-3); font-size: 11.5px; }
+.brs-t2 { font-size: 11.5px; line-height: 1.4; color: var(--ink-3); padding-left: 60px; }
+.brs-t2 sub { font-size: 8px; }
+.brs-t.maj .brs-t1 .nm { color: var(--accent-hover); font-weight: 650; }
+.brs-t.maj { background: color-mix(in srgb, var(--accent-soft) 60%, transparent); }
+.brs-hyp { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; line-height: 1.4; color: var(--ink-2); }
+.brs-hyp sub { font-size: 8px; }
+.brs-hyp small { color: var(--ink-3); }
+.brs-refs { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; font-size: 12px; line-height: 1.4; color: var(--ink-2); }
+.brs-refs li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.brs-refs .brs-lieu { display: block; font-size: 11.5px; color: var(--ink-3); }
+.brs-refs .brs-lieu sub { font-size: 8px; }
+.brs-lien-doc { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-weight: 650; color: var(--accent); text-decoration: none; }
+.brs-lien-doc svg.i { width: 13px; height: 13px; }
+.brs-lien-doc:hover { text-decoration: underline; }
+/* une recherche sans résultat : la fiche effacée */
+.brs-aucune { margin: 0; padding: 16px 6px; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+.brs-aucune svg.i { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+/* « Agrandir » : les dessins en grand */
+.bib-pq-c:has(.brs-pq) { width: min(1100px, 100vw - 40px); }
+.brs-pq-des { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin: 8px 0 10px; }
+.brs-pq-des > .brs-fig:first-child, .brs-pq-des > .brs-fig:nth-child(2):last-child { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+  /* la fiche choisie se montre SOUS l'en-tête collant du téléphone (.mhead, 56 px : charte.css) — js/biblio.js la fait
+     défiler jusqu'à son haut */
+  .brs-f { scroll-margin-top: 64px; }
+  .brs-pq-des { grid-template-columns: minmax(0, 1fr); }
+  .bib-pq-c:has(.brs-pq) { width: 100vw; }
+  /* la matrice des tiges tient dans la largeur du téléphone (sept classes) */
+  .brs-mat th, .brs-mat td { padding: 0 2px; }
+  .brs-mat td { min-width: 0; }
+  .brs-mat td b { font-size: 11.5px; }
+  .brs-mat td small { font-size: 10px; }
+  .brs-mat thead th.k b { font-size: 11.5px; }
+  .brs-mat thead th.k small { font-size: 8.5px; }
+  /* (2 px de côté, pas 3 : à 390 px, la matrice dépassait son cadre de 1,2 px — mesuré le 01/12/2026) */
+  .brs-mat th.nm { padding: 0 2px; font-size: 12px; }
+  .brs-mat td { height: 46px; }
+  .brs-liste th, .brs-liste td { padding: 0 5px; }
+  .brs-t2 { padding-left: 0; }
+  .brs-croquis figcaption .btn { height: 40px; }
+  .brs-ancrage { height: 40px; }
+}

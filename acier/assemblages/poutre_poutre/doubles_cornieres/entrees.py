@@ -21,6 +21,7 @@ Les conditions d'affichage sont des fonctions du dictionnaire des saisies
 ``u`` : elles ne dépendent d'aucune interface.
 """
 from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S, noms
+from acier.assemblages import materiau as MT
 
 MODE_VERIF = "VÉRIFICATION"
 MODE_PREDIM = "PRÉDIMENSIONNEMENT"
@@ -177,7 +178,7 @@ GROUPES = [
     dict(t="Poutre principale (porteuse)",
          f=[_c("prof_P", "Profilé", "s", PROFILS)] + _dims("P", perso_P) +
            [_c("nu_P", "Nuance d'acier", "s", ACIERS,
-               h="S355 : fu = 510 MPa (EN 1993-1-1:2005 Tab. 3.1). Ligne « fu 490 » : valeur retenue par d'autres références (annexe nationale française, EN 1993-1-1:2022). À caler sur ton ANB.")]),
+               h=MT.texte_nuances())]),
     dict(t="Poutre secondaire (portée) et grugeage",
          f=[_c("prof_S", "Profilé", "s", PROFILS)] + _dims("S", perso_S) +
            [_c("nu_S", "Nuance d'acier", "s", ACIERS),
@@ -243,7 +244,7 @@ GROUPES = [
             _c("g_M3", "γM3 – glissement ELU", un="-"), _c("g_M3s", "γM3,ser – glissement ELS", un="-")]),
     dict(t="Options du modèle mécanique",
          f=[_c("opt_exc", "Excentricité gA reprise par chaque groupe P dans son plan", "s", OUI_NON,
-               h="Non : pratique ECCS n°126 / MSB Part 5. Oui : variante conservatrice, M = (VEd/2)·eP par cornière."),
+               h="Non : pratique ECCS n°126 / MSB Part 5. Oui : variante conservatrice, M = (VEd/2)·eP par cornière. Ailes A soudées : toujours comptée."),
             _c("k_rot", "Facteur sur Fv,Rd des boulons P", un="-", h="0,8 : MSB Part 5 §4.2.1.2 / SCI P358. 1,0 pour désactiver."),
             _c("opt_blf", "Appliquer βLf des assemblages longs (Lj > 15d)", "s", OUI_NON,
                h="EN 1993-1-8 §3.8. MSB Part 5 ne l'applique pas aux cornières d'âme ; Oui = variante conservatrice."),

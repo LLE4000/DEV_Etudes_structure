@@ -15,7 +15,14 @@ RHS, sans raidisseur), et l'outil le dit.
 Les logiciels d'ancrage (Spit, Hilti) donnent les efforts des tiges et
 vérifient le béton ; ils ne vérifient pas la platine, ou la cachent dans un
 calcul par éléments finis. Ici le verdict porte sur la **platine** ; les tiges
-(acier) et l'appui (fjd) sont donnés en information, pour comparer.
+(acier) et l'appui (fjd) sont donnés en information, pour comparer — mais au-delà de 100 %, ils ne laissent plus
+« Conforme » : la platine est « À VÉRIFIER », avec la raison courte (« tiges à 324,6 %, hors calcul manuel » ;
+`manuel/moteur.a_verifier_manuel`, brief v12 § 19.1 point 4). L'appui fjd compte ses deux contrôles, la pression
+maximale élastique et la compression N ≤ fjd·Aeff : hypothèse prudente, **À VÉRIFIER** par le propriétaire (le calcul
+manuel n'a aucun contrôle d'appui dans son verdict). Quand elle change le résultat (un seul des deux au-delà de 100 % :
+N = 1 770 kN, pression maximale 107,4 %, N ≤ fjd·Aeff 67,1 %), la note PDF la dit en une ligne ocre du bandeau,
+« À VÉRIFIER — hypothèse prudente : … » (`manuel/moteur.hypothese_appui`) ; l'avis « pression > fjd » y est rangé avec
+ses chiffres (« ; p max = 21,9 MPa > fjd = 20,4 MPa »), au lieu d'une seconde ligne (`manuel/note.py`).
 
 Code : `acier/assemblages/pied_poteau/platine_beton/manuel/` — `elements.py`
 (géométrie des éléments et raidisseurs), `console.py` (bandes comprimées),
@@ -191,7 +198,7 @@ Platine 500 × 500 S355, HEA 300 à l'axe, 4 × M24 8.8, cordon a = 8.
 | Suspente, boulons devant l'aile (±100 ; ±220) | m = 66,0 ; leff = 125,3 ; section b = 300 + 2·66 = 432 mm, M = 2·25·66 = 3,30 kNm → tp = 9,27 mm ; tronçon en T tp = 6,09 mm | t_S = 9,27 gouverne |
 | Compression centrée N = 300 kN | p = N/Aeff = 2,32 MPa, bande m = p·c²/2 | exact |
 | N = 2 000 kN | la bande c porte N à fjd pour c = 45,0 → tp = 18,9 mm | t_c = 18,9 |
-| Vy = 200 kN, N = 0 | 50 kN par boulon ; boulon vers le bord : e1 = 50, p1 = ∞ (le boulon arrière : e1 = 450, p1 = 400), e2 = 50, p2 = 400 → αb = 50/78 = 0,64, k1 = 2,5 ; fu = 510 MPa (S355, EN 1993-1-1 Tab. 3.1) ; Fb,Rd = 2,5 × 0,641 × 510 × 24 × 25 / 1,25 = 392,3 kN ; tb = 50 000 × 1,25 / (2,5 × 0,641 × 510 × 24) = 3,19 mm | exact |
+| Vy = 200 kN, N = 0 | 50 kN par boulon ; boulon vers le bord : e1 = 50, p1 = ∞ (le boulon arrière : e1 = 450, p1 = 400), e2 = 50, p2 = 400 → αb = 50/78 = 0,64, k1 = 2,5 ; fu = 510 MPa (S355, EN 1993-1-1 Tab. 3.1 : le matériau de ce calcul à la main ; une note prend 470, tableau 3.3 ANB) ; Fb,Rd = 2,5 × 0,641 × 510 × 24 × 25 / 1,25 = 392,3 kN ; tb = 50 000 × 1,25 / (2,5 × 0,641 × 510 × 24) = 3,19 mm | exact |
 | Rond Ø20 à l'axe | bras 264 mm, pression ≫ fjd | aucune épaisseur ne suffit |
 
 Les cas du tableau sont des calculs PLASTIQUES : leurs données écrivent le
@@ -340,3 +347,11 @@ et hef. Elle garde « Boulons 4 × M24 8.8 – trous Ø26 · tête Ø40 · hef 3
 ligne APRÈS la visserie saisie — si cette ligne déborde, c'est lui qui se
 coupe. À l'écran, le « ? » du repère n'est plus que sur la première rangée de
 boulons (sous 1351 px il se répétait sur chacune).
+
+---
+
+## Lot de clôture du 27/11/2026
+
+Le calcul manuel refuse désormais la platine dès qu'une alerte bloquante existe (mortier hors conditions, platine qui déborde du massif — avant : « VÉRIFIÉE »), et quand le trou d'un boulon mord sur le cordon d'un élément soudé (avis si c'est la rondelle). `fjd` suit l'aire de diffusion semblable à la platine. La conclusion de la note dit la portée exacte : tiges (acier) et appui en information, **béton d'ancrage non vérifié ici, à justifier à part**. La couleur du statut reste celle du lot B (orange seulement quand un contrôle hors verdict dépasse 100 %) : l'orange systématique proposé par le second contrôle est un point à décider (`ECARTS_ET_CORRECTIONS.md` §8.4).
+
+La raison « à vérifier » (tiges ou appui hors calcul manuel au-delà de 100 %) n'existe que sur une platine **vérifiée**, comme en vérification complète (P8) : sur une platine refusée, elle restait écrite dans le moteur sans être affichée.

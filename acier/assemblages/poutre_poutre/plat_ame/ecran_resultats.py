@@ -10,7 +10,7 @@ dans des replis (rien ne se perd, tout est dans ``md(at)``)."""
 import streamlit as st
 
 from acier.js import N, js_str
-from acier.formats import F, pct
+from acier.formats import F, pct, nb
 from acier.assemblages import carte as kit, ui_commun
 from acier.assemblages.ui_commun import (bloc_statut_ligne, bloc_alerte, badge_nature,
                                          tableau_md, tableau_html, taux_html, verdict_html, Html, _esc,
@@ -41,17 +41,20 @@ CAPTION_USAGE = ("Touche une cote pour la modifier, touche une pièce (poutre, p
 # ------------------------------------------------------------------ bandeau
 def bandeau(R):
     ok = R.verified
-    titre = R.statut + (" – sous réserve des alertes" if ok and (R.reserve or R.alerts) else "")
+    # « À VÉRIFIER » (lot de clôture du 27/11/2026) : R.statut le dit déjà, avec ses raisons (articulation à justifier,
+    # cas hors périmètre) ; bandeau ocre, jamais vert
+    a_verif = bool(ok and R.get("a_verifier"))
+    titre = R.statut + (" – sous réserve des alertes" if ok and (R.reserve or R.alerts) and not a_verif else "")
     comp = "— " + pct(R.eta_max, 1) + (" · " + synthese.court(R.gov) if R.gov else "")
     if not R.geo_ok:
         comp += " · géométrie non valide"
     if not R.dist_ok:
         comp += " · pinces ou entraxes non conformes"
-    bloc_statut_ligne("ok" if ok else "nok", titre, comp,
+    bloc_statut_ligne("warn" if a_verif else ("ok" if ok else "nok"), titre, comp,
                       [(nom, eta, okg) for nom, eta, okg, _ in synthese.taux_par_element(R)])
     if R.pred:
         bloc_alerte("Mode prédimensionnement : " + R.boulon + ", " + js_str(R.n_1) + " rangées, plat "
-                    + js_str(R.h_p) + " × " + js_str(R.t_p) + ". " + R.pd.msg, False)
+                    + nb(R.h_p) + " × " + nb(R.t_p) + ". " + R.pd.msg, False)
 
 
 # ------------------------------------------------------------------ alertes
@@ -93,7 +96,7 @@ def _panneaux(R, u):
                       + (perso("P") if u.get("prof_P") == PERSO else []))
     g["plate"] = dict(titre="Plat",
                       champs=[ch("hp_u"), ch("tp_u"), ch("bp_u"), ch("z_C"), ch("nu_pl")],
-                      note="hp, bp, tp et zp : aussi des cotes sur le dessin ; la gorge a : fenêtre Soudure.")
+                      note="hp, bp, tp et zc : aussi des cotes sur le dessin ; la gorge a : fenêtre Soudure.")
     g["weld"] = dict(titre="Soudure", champs=[ch("a_w")])
     g["efforts"] = dict(titre="Efforts", champs=[ch("V_Ed"), ch("N_Ed"), ch("M_Ed")])
     return g
@@ -215,12 +218,12 @@ def _tableau_33(R):
 
 def _parametres_retenus(R):
     g = [["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm"],
-         ["Plat", js_str(R.h_p) + " × " + js_str(R.b_p) + " × " + js_str(R.t_p) + " mm – " + str(R.u.nu_pl)],
+         ["Plat", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(R.u.nu_pl)],
          ["Excentricité z : face de l'âme porteuse → centre du groupe", F(R.zeff, 1) + " mm"],
          ["Moment d'excentricité MS = VEd·z + |MEd|", F(R.M_S, 2) + " kNm"],
          ["Modèle", R.mod],
          ["Inertie polaire du groupe", F(R.Ip, 0) + " mm²"],
-         ["Plat court / long (limite tp/0,15 = " + F(R.t_p / 0.15, 1) + " mm)",
+         ["Plat court / long (zp = " + F(R.g_B, 1) + " mm à la 1ʳᵉ file ; limite tp/0,15 = " + F(R.t_p / 0.15, 1) + " mm)",
           ("LONG (déversement vérifié)" if R.long_p else "court")],
          ["Pince e2 du plat (bord libre)", F(R.e2_p, 1) + " mm"],
          ["Pince e1,b dans l'âme secondaire", F(R.e1b_S, 1) + " mm"],
@@ -271,7 +274,7 @@ def onglet_predim(R, u, ecrire):
                     with st.container(border=True):
                         retenue = r is p.pick
                         st.markdown(f"**{r.b['n']} – {r.n} rangées** ({r.var})  \nplat {r.hp} × "
-                                    + js_str(r.prop.tp if r.prop else 0) + " mm")
+                                    + nb(r.prop.tp if r.prop else 0) + " mm")
                         st.caption(f"e1 {r.e1} / p1 {r.p1} / e2 {r.e2} mm  \ntaux estimé " + pct(r.eta)
                                    + (" – retenue par défaut" if retenue else
                                       ("" if r.ok else " – au-dessus du taux cible de " + pct(N(u.get("eta_c"))))))
@@ -286,7 +289,7 @@ def onglet_predim(R, u, ecrire):
         ["e1 / p1 / e2 = e2,b", f"{p.e1} / {p.p1} / {p.e2} mm"],
         ["Hauteur du plat hp = 2·e1 + (n1 − 1)·p1", f"{p.hp} mm (hauteur disponible " + F(p.hav, 0) + " mm)"],
         ["Épaisseur nécessaire au taux cible", F(p.treq, 2) + " mm"],
-        ["Plat proposé", js_str(p.hp) + " × " + js_str(p.bp) + " × " + js_str(p.tp) + " mm – gorge a = " + js_str(p.a) + " mm"],
+        ["Plat proposé", nb(p.hp) + " × " + nb(p.bp) + " × " + nb(p.tp) + " mm – gorge a = " + nb(p.a) + " mm"],
         ["Taux estimé (boulons et pression diamétrale de l'âme)", pct(p.eta, 1)], ["État", p.msg]]))
     st.markdown("#### Épaisseur nécessaire par vérification")
     st.markdown(tableau_md(["Vérification", "Épaisseur"], [[q[0], F(q[1], 2) + " mm"] for q in p.reqs], droite=(1,)))
@@ -297,7 +300,7 @@ def onglet_predim(R, u, ecrire):
     for r in rows:
         c = st.columns([1, 0.6, 0.9, 0.8, 1, 1, 1, 1.3], vertical_alignment="center")
         fort = "**" if r is p.pick else ""
-        vals = (r.b["n"], js_str(r.n), r.var, js_str(r.hp), pct(r.e.bS), pct(r.e.pdS), pct(r.eta))
+        vals = (r.b["n"], js_str(r.n), r.var, nb(r.hp), pct(r.e.bS), pct(r.e.pdS), pct(r.eta))
         for cc, v in zip(c[:7], vals):
             cc.markdown(f"{fort}{v}{fort}")
         with c[7]:
@@ -305,7 +308,7 @@ def onglet_predim(R, u, ecrire):
                       width="stretch", on_click=_appliquer, args=(p.rows.index(r), ecrire),
                       help=None if r.ok else "taux cible dépassé")
     st.caption("Règle de choix par défaut : le plus petit nombre de rangées ; à égalité, le plus petit "
-               "diamètre. L'épaisseur du plat est plafonnée à 0,5·d (ductilité) ; la gorge proposée est la "
+               "diamètre. L'épaisseur du plat est plafonnée par la ductilité (SCI P358 §5.3 (3)) ; la gorge proposée est la "
                "pleine résistance. Seule la vérification détaillée fait foi.")
 
 

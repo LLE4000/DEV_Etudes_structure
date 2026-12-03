@@ -93,8 +93,10 @@ print("\n=== 2. Écran ===")
 cles = [k for k in at.session_state.to_dict() if k.startswith("fpl_") and k[4:] in interface.CLES]
 chk("les 67 clés d'entrée existent en session", len(cles) == 67, str(len(cles)))
 t = md(at)
+# lot A (16/11/2026) : le harnais suit — f_u = 470 (tableau 3.3 ANB) : 74,0 % → 80,3 % (× 510/470)
+# lot de clôture (27/11/2026, L8) : le harnais suit — cas par défaut à pinces de 2d (e1 = 40, p1 = 55) : 80,3 → 92,9 %
 chk("cas par défaut : ASSEMBLAGE VÉRIFIÉ, dimensionnante pression diamétrale de l'âme",
-    "ASSEMBLAGE VÉRIFIÉ" in t and "NON VÉRIFIÉ" not in t and "74,0 %" in t)
+    "ASSEMBLAGE VÉRIFIÉ" in t and "NON VÉRIFIÉ" not in t and "92,9 %" in t)
 chk("taux par élément : Boulons, Plat, Portée, Porteuse, Soudure",
     all(x in t for x in ("Boulons", "Plat", "Portée", "Porteuse", "Soudure")))
 chk("deux composants empilés dans la colonne figée (CSS sticky sur fpl_col_dessin)",
@@ -203,7 +205,7 @@ chk("deux pages A4 paysage, sans débordement, échelle et disposition exposées
     str(note.derniers_avertissements))
 t1 = doc[0].get_text(); s1 = t1.replace(" ", "").replace("\n", "")
 chk("page 1 : bandeau, en-tête compact 3 lignes, hypothèses, tableaux, conclusion",
-    "VÉRIFIÉ" in s1 and "Plat 190×100×10 S355" in t1 and "Soudure double a 5" in t1
+    "VÉRIFIÉ" in s1 and "Plat 190×100×10 S355" in t1 and "Soudure double a 6" in t1
     and "VEd 125,0 kN" in t1 and "rotule à la face de l'âme porteuse" in t1
     and "PLAT D'ÂME" in t1.upper() and "ASSEMBLAGE VÉRIFIÉ à l'ELU" in t1)
 chk("page 1 : γM1 ANB écrit dans les hypothèses", "γM1 1,10 (ANB)" in t1)

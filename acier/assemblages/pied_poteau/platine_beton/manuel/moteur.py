@@ -37,13 +37,14 @@ import math
 
 from acier.bibliotheques import DB, PERSO, find
 from acier.js import AttrDict, N
-from acier.formats import F
+from acier.formats import F, a_pct, pct
 from acier.resultats import Verification, Alerte, Pince
 from .. import composants as CP
 from .. import equilibre as EQ
 from .. import geometrie as GE
+from acier.assemblages import materiau as MT
 from ..entrees import (defaults, NUM, LISTES, CRIT_ELAS, APPUI_PLEIN, TYPE_I, TYPE_RHS, TYPE_CHS, fck_de,
-                       fy_epaisseur)
+                       acier_epaisseur)
 from ..moteur import _epaisseurs_requises, TP_MIN, TP_MAX
 from . import elements as EL
 from . import console as CO
@@ -51,6 +52,38 @@ from .conversion import disposition_reguliere
 
 GROUPES_VERIF = ("Platine", "Trous", "Tiges", "Appui")
 INFO_SEUL = frozenset({"ta", "tv", "tvn", "bet", "ncp"})      # information : hors verdict
+# ce qui, hors du verdict, au-delà de 100 %, met la platine « À VÉRIFIER » (brief v12 § 19.1 point 4) : (mot, clés).
+# À VÉRIFIER (propriétaire) : « fjd du mode manuel » — l'hypothèse prudente prend les DEUX contrôles d'appui, la
+# pression maximale élastique (bet, celle de l'avis « fjd_info ») et la compression plastique N ≤ fjd·Aeff (ncp) ; le
+# mode complet range bet parmi les méthodes plus prudentes (hors verdict), mais le calcul manuel n'a aucun contrôle
+# d'appui dans son verdict : bet n'y double rien.
+HORS_VERDICT = (("tiges", ("ta", "tv", "tvn")), ("appui fjd", ("bet", "ncp")))
+
+
+def a_verifier_manuel(R):
+    """La raison courte d'une platine « À VÉRIFIER » en calcul manuel (« tiges à 112,3 %, hors calcul manuel ») : le
+    plus fort taux de chaque groupe hors verdict (tiges, appui fjd) qui dépasse 100 % ; « » sinon. Le pourcentage par
+    ``pct``, le formateur de l'écran (« au-delà de 999 % »)."""
+    parts = []
+    for mot, cles in HORS_VERDICT:
+        ko = [c for c in R.checks if c.key in cles and c.active and not c.ok]
+        if ko:
+            parts.append(mot + " " + a_pct(max(c.eta for c in ko), 1))
+    return (", ".join(parts) + ", hors calcul manuel") if parts else ""
+
+
+def hypothese_appui(R):
+    """La ligne « À VÉRIFIER » de l'hypothèse prudente sur l'appui fjd (HORS_VERDICT : bet ET ncp), quand elle CHANGE le
+    résultat — platine vérifiée et un seul des deux contrôles d'appui au-delà de 100 % (l'autre lecture laisserait
+    « Conforme ») ; « » sinon. La note la dit en une ligne (règle 7 du lot B)."""
+    cs = [c for c in R.checks if c.key in ("bet", "ncp") and c.active]
+    if not R.verified or sum(1 for c in cs if not c.ok) != 1:
+        return ""
+    nom = {"bet": "la pression maximale", "ncp": "N ≤ fjd·Aeff"}
+    return ("À VÉRIFIER — hypothèse prudente : l'appui fjd compte " + " et ".join(
+        nom[c.key] + " (" + pct(c.eta, 1) + ")" for c in sorted(cs, key=lambda c: c.key)) + ".")
+
+
 CRITERES_TP = ("T", "S", "c", "b")
 REF_T62 = "EN 1993-1-8 §6.2.4, Tableau 6.2 ; longueurs efficaces dérivées du Tableau 6.6, par boulon"
 REF_SEC = "Section au nu de la paroi, diffusion à 45° (calcul classique) ; EN 1993-1-8 §6.2.4 (Mpl)"
@@ -66,10 +99,9 @@ def _grille_grossiere():
         [70.0 + 10.0 * i for i in range(int((TP_MAX - 70.0) / 10.0) + 1)]
 
 
-def _acier(u, nu):
-    if nu == PERSO:
-        return dict(fy=u.fy_u or 0, fu=u.fu_u or 0, bw=u.bw_u or 0.9)
-    return find(DB["aciers"], nu)
+def _perso(u):
+    """Les f_y, f_u et β_w saisis (acier « Personnalisé »)."""
+    return dict(fy=u.fy_u or 0, fu=u.fu_u or 0, bw=u.bw_u or 0.9)
 
 
 def _sigma_vm(M, V, b, t):
@@ -82,8 +114,11 @@ def _sigma_vm(M, V, b, t):
     return math.sqrt(s * s + 3.0 * tau * tau)
 
 
-def compute(u0=None):
+def compute(u0=None, materiau=None):
     """Calcul manuel complet pour les saisies ``u0`` (clés absentes → défauts).
+    ``materiau`` : la fonction (nom, t) → acier qui remplace la table du site
+    (``acier/assemblages/materiau.py``) — le matériau d'un calcul à la main
+    (benchmark) ; None : f_y et f_u selon l'épaisseur (tableau 3.3 ANB).
     Retourne ``R`` (AttrDict) : efforts, boulons, sections, console, trous,
     épaisseur requise, vérifications, alertes."""
     u = AttrDict(defaults())
@@ -123,9 +158,9 @@ def compute(u0=None):
         return v
 
     # -------------------------------------------------------------- aciers
-    ap = _acier(u, u.nu_pl)
-    fy_nom = ap["fy"]
-    R.fy_p, R.fu_p = fy_epaisseur(fy_nom, u.tp_u), ap["fu"]
+    # f_y ET f_u de la platine selon son épaisseur (tableau 3.3 ANB) ; le balayage relit f_y à chaque épaisseur
+    perso = _perso(u)
+    MT.enregistrer(R, "p", acier_epaisseur(u.nu_pl, u.tp_u, perso, materiau, "platine"), u.nu_pl, "nu_pl", "platine")
     bo = find(DB["boulons"], u.ancr)
     cl = find(DB["classes"], u.classe)
     R.d_a, R.As, R.d0 = bo["d"], bo["As"], bo["d0"]
@@ -144,10 +179,13 @@ def compute(u0=None):
     bc = CP.beton_comprime(R.fck, u.a_cc, gc, u.bp_u, u.lp_u, u.bc_u, u.lc_u, u.hc_u, u.t_g, u.f_g)
     R.fcd, R.fjd, R.ratio_c, R.Ac0, R.Ac1, R.beta_j = bc["fcd"], bc["fjd"], bc["ratio"], bc["Ac0"], bc["Ac1"], bc["beta_j"]
     R.E_cm = CP.E_cm(R.fck)
+    R.k_diff = bc["k"]
     if not bc["mortier_ok"]:
-        al("mortier", "Mortier de scellement hors conditions de βj = 2/3 (épaisseur ≤ 0,2·min(bp, lp) et "
-           "résistance ≥ 0,2·fck) — EN 1993-1-8 §6.2.5(7).", True, ["t_g", "f_g"],
-           f"tg = {F(u.t_g, 0)} mm, fg = {F(u.f_g, 0)} MPa", dims=["tg"], elems=["grout"])
+        al("mortier", "Mortier de scellement hors conditions de βj = 2/3 (épaisseur ≤ 0,2·min(bp, lp), "
+           "résistance ≥ 0,2·fck et, au-delà de 50 mm d'épaisseur, résistance ≥ fck) — EN 1993-1-8 §6.2.5(7).",
+           True, ["t_g", "f_g"],
+           f"tg = {F(u.t_g, 0)} mm, fg = {F(u.f_g, 0)} MPa ; limites {F(0.2 * min(u.bp_u, u.lp_u), 0)} mm et "
+           f"{F(R.fck if u.t_g > CP.MORTIER_EPAIS else 0.2 * R.fck, 1)} MPa", dims=["tg"], elems=["grout"])
     if u.bp_u > u.bc_u or u.lp_u > u.lc_u:
         al("massif", "La platine déborde du massif.", True, ["bp_u", "lp_u", "bc_u", "lc_u"],
            f"platine {F(u.bp_u, 0)} × {F(u.lp_u, 0)} mm, massif {F(u.bc_u, 0)} × {F(u.lc_u, 0)} mm",
@@ -253,6 +291,7 @@ def compute(u0=None):
                                                                 coin=False, nx=1.0, ny=0.0, dedans=True, faces=[])
         t["appui"] = a
         t["m"] = max(1.0, a["d"] - cord)
+        t["d_acier"] = a["d"]
         t["coin"] = bool(a["coin"])
         t["cercle"] = bool(a.get("cercle"))
         nx, ny = a["nx"], a["ny"]
@@ -271,6 +310,29 @@ def compute(u0=None):
             h = (t["x"] - px) * fnx + (t["y"] - py) * fny
             if h > 1e-9 and f["L"] > 0:
                 t["faces"].append((f, max(1.0, h - cord)))
+    # R13 (lot de clôture) : le TROU d'un boulon ne peut pas mordre sur le cordon d'un élément soudé (refus) ; une
+    # RONDELLE qui le chevauche gêne la pose (avis). Avant, un boulon posé sur le cordon gardait m = 1 mm et un
+    # tronçon en T d'autant plus résistant. (L'emprise de l'acier lui-même est déjà refusée : « bin », « brd ».)
+    R.z_cordon = u.a_w * math.sqrt(2)                                  # côté du cordon d'angle de gorge a
+    libres = [t for t in R.tiges if not t["appui"].get("dedans")]
+    mord = [t for t in libres if t["d_acier"] - R.z_cordon - R.d0 / 2 < -1e-9]
+    gene = [t for t in libres if t["d_acier"] - R.z_cordon - R.d_w / 2 < -1e-9]
+    deja = {a.id for a in R.alerts}
+    mord = [t for t in mord if f"bin_{t['i']}" not in deja and f"brd_{t['i']}" not in deja]
+    if mord and (R.elems or R.raid):
+        pm = min(mord, key=lambda t: t["d_acier"])
+        al("tige_acier", f"Le trou du boulon {pm['i'] + 1} mord sur le cordon d'un élément soudé : il ne peut pas "
+           "être posé là — l'écarter.", True, ["a_w"],
+           f"boulon {pm['i'] + 1} ({F(pm['x'], 0)} ; {F(pm['y'], 0)}) : axe à {F(pm['d_acier'], 1)} mm de l'acier ; "
+           f"il faut cordon {F(R.z_cordon, 1)} + d0/2 {F(R.d0 / 2, 1)} = {F(R.z_cordon + R.d0 / 2, 1)} mm",
+           elems=["anchors", "col"])
+        geo_ok = False
+    elif gene and (R.elems or R.raid) and not any(k.startswith(("bin_", "brd_")) for k in deja):
+        pm = min(gene, key=lambda t: t["d_acier"])
+        al("rondelle", f"La rondelle du boulon {pm['i'] + 1} chevauche le cordon d'un élément soudé : pose à "
+           "contrôler (boulon à écarter, rondelle ou cordon à adapter).", False, ["a_w"],
+           f"boulon {pm['i'] + 1} : axe à {F(pm['d_acier'], 1)} mm de l'acier ; rondelle libre à partir de "
+           f"{F(R.z_cordon + R.d_w / 2, 1)} mm", elems=["anchors"])
     if any(t["coin"] for t in R.tiges):
         al("coin", "Boulons dans un angle (au-delà d'une face ET de son about) : bras jusqu'à l'angle, longueur "
            "efficace plafonnée à m par boulon — modèle d'ingénieur, à valider.", False, [],
@@ -388,7 +450,8 @@ def compute(u0=None):
         """Tout ce qui dépend de l'épaisseur : bande c, aire d'appui,
         raideurs, répartition, tronçons en T, sections, console, et la
         faisabilité des quatre critères."""
-        S = dict(tp=tp, fy=fy_epaisseur(fy_nom, tp), ok=False, inf=(True, True, True, True))
+        S = dict(tp=tp, fy=acier_epaisseur(u.nu_pl, tp, perso, materiau, "platine")["fy"], ok=False,
+                 inf=(True, True, True, True))
         fy = S["fy"]
         lim = fy / gM0
         c = CP.c_bande(tp, fy, R.fjd, gM0)
@@ -632,12 +695,12 @@ def compute(u0=None):
        "EN 1993-1-8 §6.2.8.2 et §6.2.5", "EC", N_ > 0 and not plein,
        "Aeff = parois élargies de c, découpées par la platine", f"c = {F(R.c, 1)} mm ; Aeff = {F(S['A_bandes'] / 100, 0)} cm²")
     if R.soulevement and R.T_max > R.Ft_anc / 1e3 + 1e-9:
-        al("tige_info", "Un boulon dépasse sa résistance en traction (acier) — information : le verdict porte sur "
-           "la platine, les ancrages relèvent de leur logiciel.", False, ["ancr", "classe"],
+        al("tige_info", "Un boulon dépasse sa résistance en traction (acier), hors du verdict de la platine — à "
+           "vérifier : les ancrages relèvent de leur logiciel.", False, ["ancr", "classe"],
            f"T max = {F(R.T_max, 1)} kN > {F(R.Ft_anc / 1e3, 1)} kN", elems=["anchors"])
     if R.eq_ok and R.pmax > R.fjd + 1e-9:
-        al("fjd_info", "La pression sous la platine dépasse fjd — information : le béton d'appui relève de la "
-           "vérification complète.", False, ["beton", "bc_u", "lc_u"],
+        al("fjd_info", "La pression sous la platine dépasse fjd, hors du verdict de la platine — à vérifier : le "
+           "béton d'appui relève de la vérification complète.", False, ["beton", "bc_u", "lc_u"],
            f"p max = {F(R.pmax, 1)} MPa > fjd = {F(R.fjd, 1)} MPa", elems=["pedestal"])
 
     # ------------------------------------------------------------ synthèse
@@ -653,7 +716,21 @@ def compute(u0=None):
     R.gov = gov
     R.eta_max = gov.eta if gov else 0.0
     R.all_ok = all(c.ok for c in act if c.key not in R.info_keys)
-    R.verified = bool(R.all_ok and R.geo_ok and R.dist_ok)
-    R.statut = ("PLATINE VÉRIFIÉE" if R.verified else "PLATINE NON VÉRIFIÉE") + " (calcul manuel)"
-    R.reserve = any(a.id in ("coin", "plein", "tige_info", "fjd_info") for a in R.alerts)
+    # R12 (lot de clôture) : une alerte BLOQUANTE refuse la platine, quelle qu'elle soit (mortier hors conditions,
+    # platine qui déborde du massif : avant, elles laissaient « VÉRIFIÉE »).
+    R.bloquant = [a.id for a in R.alerts if a.block]
+    R.verified = bool(R.all_ok and R.geo_ok and R.dist_ok and not R.bloquant)
+    # Lot B (brief v12 § 19.1 point 4) : les tiges et l'appui fjd, hors du verdict du calcul manuel, qui dépassent
+    # 100 % ne laissent plus « Conforme » : « À VÉRIFIER », avec la raison courte (``R.a_verifier``)
+    # la raison n'existe que sur une platine VÉRIFIÉE (lot de clôture, P8 — comme en vérification complète)
+    R.a_verifier = a_verifier_manuel(R) if R.verified else ""
+    if R.verified and R.a_verifier:
+        R.statut = "PLATINE À VÉRIFIER (" + R.a_verifier + ")"
+    else:
+        R.statut = ("PLATINE VÉRIFIÉE" if R.verified else "PLATINE NON VÉRIFIÉE") + " (calcul manuel)"
+    R.reserve = any(a.id in ("coin", "plein", "tige_info", "fjd_info", "rondelle") for a in R.alerts)
+    # A8 (lot de clôture) : la PORTÉE du verdict, dite une fois — le calcul manuel juge la platine ; le béton
+    # d'ancrage (EN 1992-4) n'y est pas calculé du tout.
+    R.portee = ("Le verdict porte sur la platine. Tiges (acier) et appui fjd : en information. Béton d'ancrage "
+                "(EN 1992-4 : cône, arrachement, bord, pry-out, fendage) : non vérifié ici — à justifier à part.")
     return R

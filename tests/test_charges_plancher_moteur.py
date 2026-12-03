@@ -60,6 +60,8 @@ OK, KO = [], []
 
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
+    if cond:      # (le NOM de chaque contrôle vert, comme les autres suites : le lanceur le garde au témoin, 28/11/2026)
+        print("OK   " + nom)
 
 
 def pres(a, b, tol=1e-9):
@@ -118,6 +120,45 @@ chk("classe exigée inconnue : refus des valeurs avec chape", not RS.resistance_
 hc.chape = M.Chape(0.05, 30.0, False, 20.0)
 chk("chape non collaborante : valeurs nues", not RS.resistance_hourdis(hc)["avec_chape"])
 chk("chape comptée en poids (permanent)", pres(hc.g_perm(), 2.9 + 1.25) and pres(hc.g_total(), 2.9 + 1.25))
+# P-17, catalogue Ergon (11/11/2026) : M et V jugés SÉPARÉMENT, épaisseur exigée par le fabricant
+he = M.Hourdis(nom="SP 200-4-2X · Ergon 2018", L=7.2, n_elements=4, M_Rd=113.0, V_Rd=94.0, M_Rd_chape=141.0,
+               V_Rd_chape=None, e_chape=0.05, chape=M.Chape(0.05, 30.0, True, 30.0))
+re_ = RS.resistance_hourdis(he)
+chk("Ergon, chape admise : M_Rd avec chape (141), V_Rd nu (94 : avec chape non publié)",
+    pres(re_["M_adm"], 141.0) and pres(re_["V_adm"], 94.0) and re_["M_avec_chape"] and not re_["V_avec_chape"]
+    and re_["avec_chape"], re_)
+chk("Ergon : la note nomme M avec chape et V nu (P-17)", "M_Rd avec chape" in re_["note"] and "V_Rd nu" in re_["note"]
+    and "P-17" in re_["note"], re_["note"])
+he.chape = M.Chape(0.04, 30.0, True, 30.0)
+re_ = RS.resistance_hourdis(he)
+chk("Ergon, chape de 40 mm < 50 mm des valeurs : valeurs nues, la note dit l'épaisseur",
+    pres(re_["M_adm"], 113.0) and pres(re_["V_adm"], 94.0) and not re_["avec_chape"] and "40 mm < 50 mm" in re_["note"], re_)
+he.chape = M.Chape(0.08, 30.0, True, 30.0)
+chk("Ergon, chape de 80 mm ≥ 50 mm : M_Rd avec chape (la valeur pour 50 mm, prudente)",
+    pres(RS.resistance_hourdis(he)["M_adm"], 141.0))
+he.chape = M.Chape(0.05, 29.0, True, 30.0)
+re_ = RS.resistance_hourdis(he)
+chk("Ergon, chape à 29 MPa < C30/37 exigé : valeurs nues, la note dit la classe",
+    pres(re_["M_adm"], 113.0) and "29 MPa < 30 MPa" in re_["note"], re_["note"])
+he.chape, he.e_chape = M.Chape(0.03, 30.0, True, 30.0), None
+chk("épaisseur exigée non précisée (fiche ancienne) : aucune condition d'épaisseur",
+    pres(RS.resistance_hourdis(he)["M_adm"], 141.0))
+hv = M.Hourdis(nom="H", L=6.0, n_elements=4, M_Rd=90.0, V_Rd=95.0, M_Rd_chape=None, V_Rd_chape=104.0,
+               chape=M.Chape(0.05, 30.0, True, 20.0))
+rv = RS.resistance_hourdis(hv)
+chk("V seul avec chape : V_Rd avec chape (104), M_Rd nu (90)", pres(rv["V_adm"], 104.0) and pres(rv["M_adm"], 90.0)
+    and rv["V_avec_chape"] and not rv["M_avec_chape"] and "M_Rd nu" in rv["note"], rv)
+ha = M.Hourdis(nom="H", L=6.0, n_elements=4, M_Rd=90.0, V_Rd=95.0, chape=M.Chape(0.05, 30.0, True, 20.0))
+ra = RS.resistance_hourdis(ha)
+chk("chape admise sans aucune valeur avec chape : valeurs nues, la note le dit", not ra["avec_chape"]
+    and pres(ra["M_adm"], 90.0) and "aucune valeur" in ra["note"], ra["note"])
+hyp = [x for x in V._hypotheses(ha, Parametres()) if "couche de compression" in x]
+chk("hypothèse de chape = ce que la résistance retient (valeurs nues, pas « avec chape »)",
+    len(hyp) == 1 and "valeurs nues" in hyp[0] and "avec chape" not in hyp[0], hyp)
+hyp = [x for x in V._hypotheses(M.Hourdis(nom="SP", L=7.2, n_elements=4, M_Rd=113.0, V_Rd=94.0, M_Rd_chape=141.0,
+                                           e_chape=0.05, chape=M.Chape(0.05, 30.0, True, 30.0)), Parametres())
+       if "couche de compression" in x]
+chk("hypothèse de chape Ergon : « M_Rd catalogue avec chape, V_Rd nu »", len(hyp) == 1 and "M_Rd catalogue avec chape, V_Rd nu" in hyp[0], hyp)
 
 # 4. effets locaux
 pl = RS.pression_localisee_Rd(300.0, 300.0, 200.0, 30.0)
@@ -311,6 +352,20 @@ ff = BIB.filiere_profil("HEB 140", 3.6, 3.0, 3.0)
 chk("filière catalogue : EI = E·Iy, W_el et b", pres(ff.EI, 210000e3 * BIB.profils()["HEB 140"]["Iy"] * 1e-8) and ff.W_el == BIB.profils()["HEB 140"]["Wel"]
     and pres(ff.b_semelle, BIB.profils()["HEB 140"]["b"] / 1000.0))
 chk("bibliothèque : plateaux et types de hourdis", len(BIB.plateaux()) >= 4 and len(BIB.types_hourdis()) >= 1)
+th = BIB.types_hourdis()
+chk("bibliothèque : la fiche générique d'abord, puis les 53 variantes Ergon 2018 (catalogue de l'application)",
+    list(th)[0].startswith("Hourdis générique") and len(th) == 54 and th.get("SP 200-4-2X · Ergon 2018", {}).get("M_Rd") == 113.0)
+chk("bibliothèque : une fiche du cas qui reprend un nom du catalogue le remplace (et n'est montrée qu'une fois)",
+    BIB.types_hourdis([{"nom": "SP 200-4-2X · Ergon 2018", "M_Rd": 1.0}])["SP 200-4-2X · Ergon 2018"]["M_Rd"] == 1.0
+    and sum("SP 200-4-2X · Ergon 2018" in noms for _, noms in BIB.groupes_types_hourdis([{"nom": "SP 200-4-2X · Ergon 2018"}])) == 1)
+hd = BIB.hourdis_depuis(th["SP 200-4-2X · Ergon 2018"], L=7.2, n_elements=4) if "SP 200-4-2X · Ergon 2018" in th else None
+chk("bibliothèque : un Hourdis construit depuis la fiche Ergon porte l'épaisseur exigée (0,05 m)",
+    hd is not None and hd.e_chape == 0.05 and hd.M_Rd_chape == 141.0 and hd.V_Rd_chape is None)
+from plancher.charges import etat as ET  # noqa: E402
+vieux = ET.payload(ET.nouvel_etat())
+del vieux["etat"]["cas"][0]["plancher"]["hourdis"]["e_chape"]
+chk("fichier d'avant le catalogue (sans e_chape) : ET.charger complète la clé à vide (aucune condition d'épaisseur)",
+    "e_chape" in ET.charger(vieux)["cas"][0]["plancher"]["hourdis"] and ET.charger(vieux)["cas"][0]["plancher"]["hourdis"]["e_chape"] is None)
 cas = {}
 Hx = M.Hourdis(nom="SP", L=7.2, n_elements=8, I=1.05e-3, M_Rd=90.0, V_Rd=95.0, p_loc_adm=0.7, q_presentes=1.0,
                parts_annexe_C={0: 0.52, 1: 0.24})
@@ -366,6 +421,131 @@ for dp, _, fs in os.walk("plancher"):
                 if "streamlit" in fh.read():
                     imp.append(f_)
 chk("pureté : aucun streamlit dans plancher/", not imp, str(imp))
+
+# 11. lot A : f_y des tôles et des filières en acier selon l'épaisseur (NBN EN 1993-1-1 ANB:2018 3.2.1(1), option a)
+import contextlib  # noqa: E402
+import re  # noqa: E402
+
+from acier import materiaux as MA  # noqa: E402
+from plancher.charges import operations as OP  # noqa: E402
+from plancher.charges import repartiteurs as RP  # noqa: E402
+
+
+@contextlib.contextmanager
+def mutant(obj, nom, valeur):
+    """Une mutation : ``obj.nom`` remplacé le temps d'un contrôle, puis remis."""
+    ancien = getattr(obj, nom)
+    setattr(obj, nom, valeur)
+    try:
+        yield
+    finally:
+        setattr(obj, nom, ancien)
+
+
+def ctl_toles() -> list:
+    """Les tôles d'acier livrées (plancher/donnees/plateaux.json : f écrit en dur, COPIE NOMMÉE de la table) : f =
+    f_y(nuance du nom, t)/γ_M0 avec γ_M0 = 1,00 — S235 de 20 et 30 mm : 225 (tableau 3.3 ANB, 16 < t ≤ 40 mm)."""
+    ko = []
+    for d in BIB._lire("plateaux.json"):
+        m = re.search(r"\bacier (S\d{3})\b", d["nom"])
+        if m and not pres(d["f"], MA.fy(m.group(1), d["t"]) / 1.0):
+            ko.append((d["nom"], d["f"], MA.fy(m.group(1), d["t"])))
+    return ko
+
+
+def ctl_filieres() -> bool:
+    """Une filière HEB 300 en S235 (t_f 19, t_w 11 → la paroi la plus épaisse, 19 mm) : f_y = 225, M_Rd = W_el·f_y/γ_M0
+    = 1677,8 × 225 / 10³ = 377,5 kN·m (394,3 avec 235) ; HEB 200 (t_f 15) : 235 ; la filière du catalogue et la fiche
+    d'une tôle S235 de 20 mm : 225."""
+    f300, f200 = BIB.filiere_profil("HEB 300", 3.6, 0.0, 0.0), BIB.filiere_profil("HEB 200", 3.6, 0.0, 0.0)
+    dispo = ET.repartiteurs_disponibles(ET.nouvel_etat())
+    return (pres(f300.fy, 225.0) and pres(RP.verifier_filiere({"M_max": 0.0}, f300.W_el, f300.fy, 1.0, 1.5)["M_Rd"], 1677.78 * 225.0 / 1e3, 1e-6)
+            and pres(f200.fy, 235.0) and pres(ET._f_filiere(dispo["HEB 300"]), 225.0) and pres(ET._f_filiere(dispo["HEB 200"]), 235.0)
+            and pres(OP.fiche_repartiteur("plateau", "T", "S235", 0.0, 210000.0, 0.0, "", 600.0, 600.0, 20.0, OP.RECTANGLE)["f"], 225.0)
+            and pres(OP.fiche_repartiteur("plateau", "T", "S235", 0.0, 210000.0, 0.0, "", 600.0, 600.0, 12.0, OP.RECTANGLE)["f"], 235.0))
+
+
+chk("tôles d'acier livrées : f = f_y de la nuance à leur épaisseur (S235 de 20 et 30 mm → 225, tableau 3.3 ANB) — copie liée à la table",
+    not ctl_toles(), ctl_toles())
+pl20 = BIB.plateaux()["Tôle acier S235 · 600 × 600 × 20"]
+chk("tôle S235 de 20 mm : c = t·√(f/(3·p)) avec f = 225 → 173,2 mm sous p = 1 MPa (177,0 avec 235, −2,2 %)",
+    pres(RP.bande_c(pl20.t, pl20.f, 1.0), 20.0 * math.sqrt(225.0 / 3.0)) and abs(RP.bande_c(pl20.t, pl20.f, 1.0) - 173.2) < 0.05)
+chk("filières en acier : f_y à la paroi la plus épaisse du profilé (HEB 300 S235 → 225, M_Rd 377,5 kN·m ; HEB 200 → 235)", ctl_filieres())
+chk("rectangle d'acier sur champ : f_y à sa plus petite dimension (S235 30 × 200 → 225)",
+    pres(ET._f_filiere({"nom": "R", "materiau": "S235", "section": {"b": 30.0, "h": 200.0}}), 225.0))
+with mutant(MA, "fy", lambda n, t, produit="lamine": MA.nominale(n)):
+    chk("mutation « f_y nominale quelle que soit l'épaisseur » : le contrôle des tôles et des filières rougit", bool(ctl_toles()) and not ctl_filieres())
+vrai_lire = BIB._lire
+with mutant(BIB, "_lire", lambda nom: [dict(d, f=235.0) if "acier S235" in d["nom"] else d for d in vrai_lire(nom)] if nom == "plateaux.json" else vrai_lire(nom)):
+    chk("mutation « plateaux.json garde f = 235 pour les tôles de 20 et 30 mm » : le contrôle des tôles rougit", bool(ctl_toles()))
+with mutant(BIB, "paroi_profil", lambda p: float(p["tw"])):
+    chk("mutation « profilé pris à son âme t_w » : le contrôle des filières rougit", not ctl_filieres())
+
+
+# ---- lot A, deuxième passe (S2, non conservatif, SANS migration) : les fiches enregistrées avant le lot
+def etat_fiches_anciennes():
+    """Un état dont les fiches « Nouvel élément de répartition » ont été enregistrées AVANT la lecture de f_y selon
+    l'épaisseur (l'ancienne table {S235 : 235, S355 : 355}) : une tôle S235 de 25 mm et une filière HEB 300 S235 à f = 235,
+    à côté d'une fiche neuve de 25 mm (f = 225), d'une tôle de 12 mm (235, juste) et d'un madrier (f saisi, hors acier)."""
+    e = ET.nouvel_etat()
+    c = ET.cas_actif(e)
+    base = {"type": "plateau", "materiau": "S235", "E": 210000.0, "masse": 0.0, "source": "", "A": 600.0, "Bp": 600.0}
+    e["fiches"]["repartiteurs"] += [dict(base, nom="Tôle ancienne 25", f=235.0, t=25.0), dict(base, nom="Tôle neuve 25", f=225.0, t=25.0),
+                                    dict(base, nom="Tôle ancienne 12", f=235.0, t=12.0),
+                                    dict(base, nom="Madrier", materiau="Bois C24", f=14.8, t=75.0),
+                                    {"nom": "HEB 300 ancienne", "type": "filiere", "materiau": "S235", "f": 235.0, "E": 210000.0, "masse": 0.0,
+                                     "source": "", "section": {"profil": "HEB 300"}}]
+    c["repartiteurs"] = {f"X{i}": {"type": "plateau", "nom": n, "dx": 0.0, "dy": 0.0}
+                         for i, n in enumerate(("Tôle ancienne 25", "Tôle neuve 25", "Tôle ancienne 12", "Madrier", "Tôle ancienne 25"))}
+    c["filieres"] = [{"id": "F1", "nom": "HEB 300 ancienne", "longueur": 3.6, "orientation": "y", "x": 3.0, "y": 0.6}]
+    return e, c
+
+
+def ctl_avis_fiches() -> bool:
+    """La valeur enregistrée est GARDÉE (elle a pu être saisie : le calcul ne change pas), et un avis par fiche le dit —
+    « f = 235 N/mm² enregistré ; pour 25 mm, la table donne 225 (tableau 3.3 ANB, 16 < t ≤ 40 mm) : à vérifier » — pour la
+    tôle de 25 mm et la filière HEB 300 (t_f 19 mm) seulement, une fois chacune."""
+    e, c = etat_fiches_anciennes()
+    av = ET.avis_materiau(e, c)
+    _, _, _, _, idx = ET.construire(e, c)
+    return (len(av) == 2 and av[0].startswith("« Tôle ancienne 25 » : f = 235 N/mm² enregistré ; pour 25 mm, la table donne 225 (tableau 3.3 ANB, 16 < t ≤ 40 mm)")
+            and av[0].endswith("à vérifier.") and av[1].startswith("« HEB 300 ancienne » : f = 235 N/mm² enregistré ; pour 19 mm, la table donne 225")
+            and pres(idx["plateaux"]["X0"].f, 235.0) and pres(idx["filieres"]["F1"].fy, 235.0) and pres(idx["plateaux"]["X1"].f, 225.0))
+
+
+chk("S2 · fiche enregistrée avant le lot (f = 235 pour une tôle S235 de 25 mm, une filière HEB 300) : la valeur est gardée, un avis "
+    "le dit (« la table donne 225 … à vérifier ») ; rien pour une fiche neuve, une tôle de 12 mm, un madrier", ctl_avis_fiches(),
+    ET.avis_materiau(*etat_fiches_anciennes()))
+with mutant(ET, "avis_f_enregistre", lambda d, ep: None):
+    chk("mutation « aucun avis » (le défaut d'avant) : le contrôle des fiches anciennes rougit", not ctl_avis_fiches())
+with mutant(BIB, "fy_piece", lambda n, t: MA.fy(n, 10.0)):
+    chk("mutation « avis lu à 10 mm, épaisseur de la fiche ignorée » : le contrôle des fiches anciennes rougit", not ctl_avis_fiches())
+
+# ---- lot A, deuxième passe (S7, R2) : la paroi la plus épaisse d'une filière est LA règle du site (acier/flambement/section.py)
+from acier.flambement import section as SEC  # noqa: E402
+chk("S7 · paroi la plus épaisse d'une filière : section.epaisseur, la règle des barres, du flambement et des soudures (tout le catalogue IPE, HEA, HEB)",
+    all(BIB.paroi_profil(p) == SEC.epaisseur(p) == max(p["tf"], p["tw"]) for p in BIB.profils().values()))
+with mutant(SEC, "epaisseur", lambda p: float(p["tw"])):
+    chk("mutation « section.epaisseur prise à l'âme » : le plancher la suit (le contrôle des filières rougit) — une seule règle", not ctl_filieres())
+
+# ---- lot A, troisième passe (E7) : docs/site/SUITE_DU_CHANTIER.md ne compte plus le plancher parmi les copies de f_y non liées
+with open(os.path.join(RACINE, "docs", "site", "SUITE_DU_CHANTIER.md"), encoding="utf-8") as f_doc:
+    DOC_SUITE = " ".join(f_doc.read().split())
+
+
+def ctl_doc_suite(doc: str) -> bool:
+    """La phrase de la suite du chantier dit ce que le code fait : le plancher n'a plus de copie de f_y (pas de FY_MATERIAU ;
+    ``operations.fy_materiau`` rend la f_y de la table à l'épaisseur — S235 de 25 mm : 225) ; seule FY_EPAIS reste."""
+    return (not hasattr(OP, "FY_MATERIAU") and pres(OP.fy_materiau("S235", "plateau", 600.0, 600.0, 25.0, OP.RECTANGLE), MA.fy("S235", 25.0))
+            and "une autre copie de f_y non liée (`choix_profil` FY_EPAIS) — celle du plancher (FY_MATERIAU) est retirée" in doc
+            and "deux autres copies de f_y non liées" not in doc)
+
+
+chk("E7 · SUITE_DU_CHANTIER.md : une seule copie de f_y non liée (FY_EPAIS) ; le plancher lit la table (operations.fy_materiau)",
+    ctl_doc_suite(DOC_SUITE))
+chk("mutation « la phrase d'avant » (« deux autres copies de f_y non liées … plancher ») : le contrôle de la doc rougit",
+    not ctl_doc_suite(DOC_SUITE.replace("une autre copie de f_y non liée (`choix_profil` FY_EPAIS) — celle du plancher (FY_MATERIAU) est retirée,",
+                                        "deux autres copies de f_y non liées (`choix_profil` FY_EPAIS ; plancher :")))
 
 print(f"RÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

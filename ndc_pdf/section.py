@@ -115,6 +115,22 @@ def _dim_v(c, y1, y2, x, label, st, color=None, ext_from=None):
     c.restoreState()
 
 
+def _libelle_v_droite(c, yc, x, label, st, color=None):
+    """Le libellé d'une cote VERTICALE écrit à DROITE de sa ligne (``_dim_v`` l'écrit à gauche), centré sur ``yc``, dans le
+    même repère tourné (il se lit de bas en haut) et sur le même fond — la coupe d'une bande de dalle, quand le libellé
+    de d₁ est plus long que son segment (audit du 28/11/2026, DE-05)."""
+    col = color or st.muted
+    c.saveState()
+    c.translate(x + 3.6 + st.dim_size, yc)
+    c.rotate(90)
+    w = string_width(label, st.font, st.dim_size)
+    if st.panel is not None:
+        c.setFillColor(st.panel)
+        c.rect(-w / 2 - 2, -0.5, w + 4, st.dim_size + 0.4, stroke=0, fill=1)
+    draw_text(c, 0, 0.6, label, st.font, st.dim_size, col, "center")
+    c.restoreState()
+
+
 def _blanc_mix(col, t):
     """Éclaircit une couleur vers le blanc (0 = inchangée, 1 = blanc)."""
     return Color(col.red + (1 - col.red) * t, col.green + (1 - col.green) * t,
@@ -451,9 +467,16 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
         c.line(ox - 14, yd, ox + bw * 0.35, yd)
         c.setDash()
         _dim_v(c, yd, oy + sh, ox - 13, sch["d_label"], st, st.ink)
+        d1_droite = False
         if sch.get("d1_label"):
-            _dim_v(c, oy, yd, ox - 13, sch["d1_label"], st, st.ink)
+            # (audit du 28/11/2026, DE-05) un libellé de d₁ plus LONG que son segment débordait sur celui de d, qu'il
+            # cachait (« d₁ = 4,5 cm = 15,5 cm ») : il s'écrit alors à DROITE de la ligne de cote, entre elle et le béton,
+            # après la cote h (son fond coupe les lignes de rappel, comme un libellé coupe sa ligne)
+            d1_droite = string_width(sch["d1_label"], st.font, st.dim_size) + 4.0 > yd - oy
+            _dim_v(c, oy, yd, ox - 13, "" if d1_droite else sch["d1_label"], st, st.ink)
         _dim_v(c, oy, oy + sh, ox - 30, sec["h_label"], st, ext_from=ox - 3)
+        if d1_droite:
+            _libelle_v_droite(c, (oy + yd) / 2.0, ox - 13, sch["d1_label"], st, st.ink)
     else:
         _dim_v(c, oy, oy + sh, ox - 15, sec["h_label"], st, ext_from=ox - 3)
     if dernier:
@@ -489,6 +512,29 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
     return exag
 
 
+def _etiquettes_droite(sec, st):
+    """Les étiquettes que draw_section écrit à droite de la coupe, chacune (texte, police, corps) : les lits (un libellé
+    par lit dès que les lits sont listés), le ou les cadres, l'armature de peau. Sert à réserver leur place."""
+    gras, fin = (st.font_bold, st.label_size), (st.font, st.label_size - 0.6)
+    if sec.get("lits_inf") or sec.get("lits_sup"):
+        lits = ((sec.get("labs_sup") or [(sec.get("lab_sup"), sec.get("lab_sup2"))])
+                + (sec.get("labs_inf") or [(sec.get("lab_inf"), sec.get("lab_inf2"))]))
+    else:
+        lits = [(sec.get("lab_sup"), sec.get("lab_sup2")), (sec.get("lab_inf"), sec.get("lab_inf2"))]
+    out = []
+    for txt, sub in lits:
+        out += [(txt, *gras), (sub, *fin)]
+    labs_c = sec.get("labs_cadre")
+    if labs_c:
+        out += [(t, st.font_bold if i == 0 else st.font, st.label_size - (0 if i == 0 else 0.4)) for i, t in enumerate(labs_c)]
+    else:
+        out += [(sec.get("lab_cadre"), *gras), (sec.get("lab_cadre2"), *fin)]
+    peau = sec.get("peau")
+    if peau and peau.get("ys"):
+        out.append((peau.get("label", "Armature de peau"), *gras))
+    return [(t, f, z) for t, f, z in out if t]
+
+
 def draw_section(c, x, y, w, h, sec, st, label_w=104):
     """
     Dessine la coupe dans le rectangle (x, y, w, h).
@@ -509,7 +555,16 @@ def draw_section(c, x, y, w, h, sec, st, label_w=104):
 
     pad_l, pad_b, pad_t = 44, 30, 30
     lab = label_w if st.leader_side == "right" else 0
-    core_w = w - pad_l - lab - 12
+    # (site, 11/2026) la place à droite de la coupe : le coude des lignes de rappel (lx = ox + bw + 46), 4 pt, puis les
+    # étiquettes. L'échelle n'en réservait que lab + 12, soit lab − 38 pour le texte quand la LARGEUR fixe l'échelle :
+    # une étiquette plus longue (« Armature de peau : 2×12 Ø10 (auto) ») sortait du cadre. La réserve suit désormais
+    # l'étiquette la plus longue, entre lab + 12 (une coupe dont les étiquettes tenaient est dessinée à l'identique) et
+    # 46 + lab (au-delà, l'étiquette est réduite : _etiq) — tests/test_note_poutre.py le mesure
+    droite = lab + 12
+    if st.leader_side == "right":
+        texte = max((string_width(t, f, z) for t, f, z in _etiquettes_droite(sec, st)), default=0.0)
+        droite = min(46 + lab, max(droite, 51 + texte))
+    core_w = w - pad_l - droite
     core_h = h - pad_b - pad_t
     s = min(core_w / b_mm, core_h / h_mm)
     bw, bh = b_mm * s, h_mm * s
@@ -540,9 +595,10 @@ def draw_section(c, x, y, w, h, sec, st, label_w=104):
     sw, sh = bw - 2 * ci, bh - 2 * ci
     r = max(1.6, dst * s * 2.0)
 
-    def _cadre_plein(dia, color, hooks):
-        """Rectangle périmétrique d'un étrier fermé ; en mode acier, un
-        second passage plus fin trace le reflet cylindrique."""
+    def _cadre_rect(rx, ry, rw, rh, rr, dia, color, hooks):
+        """Un étrier fermé sur sa ligne moyenne (rx, ry, rw, rh), angles de
+        rayon rr, crochets en haut à gauche ; en mode acier, un second
+        passage plus fin trace le reflet cylindrique."""
         w_tr = max(0.9, dia * s * 0.85)
         w_hk = max(0.8, dia * s * 0.8)
         if st.dia_colors:
@@ -550,25 +606,42 @@ def draw_section(c, x, y, w, h, sec, st, label_w=104):
         passes = [(color, w_tr, w_hk)]
         if st.steel and not st.dia_colors:
             passes.append((_ACIER["reflet"], w_tr * 0.34, w_hk * 0.34))
-        hk = min(sw * 0.34, max(5.0, dia * s * 6.0))
+        hk = min(rw * 0.34, max(5.0, dia * s * 6.0))
         e = max(1.8, dia * s * 1.7)
         u = 0.7071
         for col, wt, wh in passes:
             c.setStrokeColor(col)
             c.setLineWidth(wt)
-            c.roundRect(sx0, sy0, sw, sh, r, stroke=1, fill=0)
+            c.roundRect(rx, ry, rw, rh, rr, stroke=1, fill=0)
             if hooks:
                 c.saveState()
                 c.setStrokeColor(col)
                 c.setLineWidth(wh)
                 for k in (0, 1):
-                    px = sx0 + r * 0.75 - k * e * u
-                    py = sy0 + sh - r * 0.25 - k * e * u
+                    px = rx + rr * 0.75 - k * e * u
+                    py = ry + rh - rr * 0.25 - k * e * u
                     p = c.beginPath()
                     p.moveTo(px, py)
                     p.lineTo(px + hk * u, py - hk * u)
                     c.drawPath(p)
                 c.restoreState()
+
+    def _cadre_plein(dia, color, hooks):
+        """Rectangle périmétrique d'un étrier fermé (rendu d'origine)."""
+        _cadre_rect(sx0, sy0, sw, sh, r, dia, color, hooks)
+
+    def _cadre_exact(g, color):
+        """(site, 11/2026) Un étrier fermé à sa place EXACTE : `x0`, `x1` =
+        ses nus extérieurs (mm depuis la face gauche du béton, calculés par
+        le moteur), ses branches haute et basse au nu de l'enrobage. Ligne
+        moyenne à Ø/2 des nus ; crochets en haut à gauche, sur chacun."""
+        dia = float(g.get("dia", 8) or 8)
+        rx = ox + (float(g["x0"]) + dia / 2.0) * s
+        rw = (float(g["x1"]) - float(g["x0"]) - dia) * s
+        ry = oy + (cov + dia / 2.0) * s
+        rh = bh - 2.0 * (cov + dia / 2.0) * s
+        rr = max(1.2, min(dia * s * 2.0, rw / 2.2, rh / 2.2))
+        _cadre_rect(rx, ry, rw, rh, rr, dia, color, True)
 
     def _teinte(i):
         """Alternance des teintes entre groupes (1er = accent)."""
@@ -604,6 +677,11 @@ def draw_section(c, x, y, w, h, sec, st, label_w=104):
         k_ferme = 0
         for g in cadres:
             dia = float(g.get("dia", 8) or 8)
+            if int(g.get("brins", 2)) != 1 and g.get("x0") is not None and g.get("x1") is not None:
+                # (site, 11/2026) la géométrie exacte du moteur : chaque cadre à sa place, crochets compris
+                _cadre_exact(g, _coul_groupe(k_ferme))
+                k_ferme += 1
+                continue
             if int(g.get("brins", 2)) == 1:
                 attente.append(("epingle", dia,
                                 _clampb(g.get("de"), (n1_ref + 1) // 2),
@@ -667,6 +745,11 @@ def draw_section(c, x, y, w, h, sec, st, label_w=104):
             x1 = sx0 + sw - dst * s - rr
             xs = [(x0 + x1) / 2.0] if n == 1 else \
                  [x0 + i * (x1 - x0) / (n - 1) for i in range(n)]
+            if lyr.get("xs"):
+                # (site, 11/2026) les abscisses imposées, en mm depuis la face GAUCHE DU BÉTON (ox, et non le nu de
+                # l'enrobage : depuis sx0, chaque barre glissait d'un enrobage vers la droite et un cadre posé sur la
+                # dernière barre sortait de la poutre — tests/test_note_poutre.py le mesure)
+                xs = [ox + float(xm) * s for xm in lyr["xs"]]
             for bx in xs:
                 if st.dia_colors:
                     c.setFillColor(_coul_dia(dia))
@@ -750,6 +833,9 @@ def draw_section(c, x, y, w, h, sec, st, label_w=104):
         w_main = max(0.9, dst * s * 0.85)
         x_pl = ox + ci + w_main + r_t
         x_pr = ox + bw - ci - w_main - r_t
+        if peau.get("xs"):
+            # (site, 11/2026) les axes exacts du moteur (mm depuis la face gauche du béton)
+            x_pl, x_pr = ox + float(peau["xs"][0]) * s, ox + float(peau["xs"][1]) * s
         for y_mm in peau["ys"]:
             yy = oy + y_mm * s
             for xc in (x_pl, x_pr):
@@ -797,13 +883,22 @@ def draw_section(c, x, y, w, h, sec, st, label_w=104):
     if st.leader_side == "right":
         lx = ox + bw + 46
         tx = lx + 4
+        x_max = x + w - 1.0       # le bord droit du cadre de la coupe : aucune étiquette ne le passe
+
+        def _etiq(yy, txt, font, size, color):
+            """Une étiquette à droite de la coupe ; plus longue que la place qui reste, elle est réduite (au plus de
+            30 %) plutôt que de sortir du cadre."""
+            lw = string_width(txt, font, size)
+            place = x_max - tx
+            if lw > place > 0:
+                size = max(size * 0.7, size * place / lw)
+            draw_text(c, tx, yy, txt, font, size, color)
 
         def _annot(xsl, yl, yy, txt, sub):
             _leader(c, xsl[-1], yl, lx - 14, yy, lx, st, st.ink)
-            draw_text(c, tx, yy + 1.6, txt, st.font_bold, st.label_size, st.ink)
+            _etiq(yy + 1.6, txt, st.font_bold, st.label_size, st.ink)
             if sub:
-                draw_text(c, tx, yy - st.label_size + 0.4, sub, st.font,
-                          st.label_size - 0.6, st.muted)
+                _etiq(yy - st.label_size + 0.4, sub, st.font, st.label_size - 0.6, st.muted)
 
         if multi:
             # un libellé par lit ; les étiquettes s'écartent du parement
@@ -835,26 +930,22 @@ def draw_section(c, x, y, w, h, sec, st, label_w=104):
             # une ligne par groupe (étriers, épingles), empilées sous la
             # ligne de rappel — 1er groupe en accent, suivants en encre
             yline = yy
-            for i, lab in enumerate(labs_c):
-                draw_text(c, tx, yline + 1.6, lab,
-                          st.font_bold if i == 0 else st.font,
-                          st.label_size - (0 if i == 0 else 0.4),
-                          st.accent if i == 0 else st.ink)
+            for i, lab_c in enumerate(labs_c):
+                _etiq(yline + 1.6, lab_c, st.font_bold if i == 0 else st.font,
+                      st.label_size - (0 if i == 0 else 0.4), st.accent if i == 0 else st.ink)
                 yline -= st.label_size + 2.2
             y_bas_cadre = yline + 1.6
         else:
-            draw_text(c, tx, yy + 1.6, sec["lab_cadre"], st.font_bold, st.label_size, st.accent)
+            _etiq(yy + 1.6, sec["lab_cadre"], st.font_bold, st.label_size, st.accent)
             if sec.get("lab_cadre2"):
-                draw_text(c, tx, yy - st.label_size + 0.4, sec["lab_cadre2"], st.font,
-                          st.label_size - 0.6, st.muted)
+                _etiq(yy - st.label_size + 0.4, sec["lab_cadre2"], st.font, st.label_size - 0.6, st.muted)
             y_bas_cadre = yy - st.label_size + 0.4
 
         # armature de peau : ligne de rappel dédiée, sous le bloc du cadre
         if peau_anchor is not None:
             yp = y_bas_cadre - 14
             _leader(c, peau_anchor[0], peau_anchor[1], lx - 14, yp, lx, st, st.muted)
-            draw_text(c, tx, yp + 1.6, sec["peau"].get("label", "Armature de peau"),
-                      st.font_bold, st.label_size, st.ink)
+            _etiq(yp + 1.6, sec["peau"].get("label", "Armature de peau"), st.font_bold, st.label_size, st.ink)
 
     # ---- repère / échelle
     if st.title:

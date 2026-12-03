@@ -128,10 +128,13 @@ def tableau(ch: Dict) -> List[Dict]:
     return out
 
 
-def phrase_cumul(ch: Dict) -> str:
+def phrase_cumul(ch: Dict, remplissage: bool = True) -> str:
+    """La règle des cas ; ``remplissage`` faux (main courante seule, murale) : les charges 3 et 4 n'ont pas d'objet, il n'y a
+    que deux cas (audit du 28/11/2026, GC-16)."""
     if ch.get("cumul"):
-        return "charges 1 et 2 cumulées (côté sûr) ; charges 3 et 4 en cas séparés"
-    return "quatre cas de charge distincts : chaque charge agit seule, sans cumul"
+        return "charges 1 et 2 cumulées (côté sûr) ; charges 3 et 4 en cas séparés" if remplissage else "charges 1 et 2 cumulées (côté sûr)"
+    return ("quatre cas de charge distincts : chaque charge agit seule, sans cumul" if remplissage
+            else "deux cas de charge distincts (q_h, q_v) : chaque charge agit seule, sans cumul")
 
 
 def phrase(ch: Dict) -> str:

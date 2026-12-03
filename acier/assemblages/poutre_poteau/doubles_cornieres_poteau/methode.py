@@ -9,6 +9,7 @@ le repli « Périmètre de la vérification » (``ecran_resultats.NON_REVERIFIES
 les lit ici). Elles sont celles de l'étude, `POUTRE_POTEAU.md` §8.4."""
 from .. import textes
 from .notation import NOTATIONS
+from acier.assemblages import materiau as MT
 
 # Les neuf limites du §8.4 ont UNE SOURCE, ``..textes`` (consolidation du
 # 02/11/2026) : les six premières et les deux dernières sont celles de la
@@ -126,7 +127,10 @@ la rotation est couverte par le facteur **0,8** sur `Fv,Rd`
 - **Âme portée** : pression diamétrale ; cisaillement brut / net ; rupture de
   bloc ; traction nette (hauteur participante `hc`) et bloc en traction ;
   grugeage (facultatif sur un poteau, 0 par défaut) : flexion + cisaillement
-  et stabilité locale (MSB P5 §4.2.4 / §4.2.5).
+  et stabilité locale (MSB P5 §4.2.4 / §4.2.5) ; grugeage COURT (deux files
+  et `xN = c − (e2,b + p2) < 2·d`) : bras `max(gh + c ; gh + e2,b + p2)` et
+  résistance de la section au droit de la 2ᵉ file (MSB P5 §4.2.4.2 ; SCI
+  P358, Check 5).
 - **Poteau porteur** : pression diamétrale de l'aile ou de l'âme ;
   cisaillement local brut et net de l'âme en cas (b) ; tronçon en T de l'aile
   et âme en traction transversale en cas (a), sous boulons tendus ;
@@ -137,9 +141,19 @@ la rotation est couverte par le facteur **0,8** sur `Fv,Rd`
   longueur minimale §4.5.1(2) ; en tying, `fu/(√3·βw·γMu)`.
 
 Le moment que l'attache apporte au poteau, `VEd·e_col` (`e_col = hP/2 + z` en
-cas (a), `z` en cas (b)), est **affiché** en information dans « Paramètres
+cas (a), `twP/2 + z` en cas (b) : de l'AXE du poteau), est **affiché** en information dans « Paramètres
 retenus » et au bloc HYPOTHÈSES de la note : il appartient au calcul
 d'ÉLÉMENT du poteau (EC3-1-1 §6.2 et §6.3), l'outil ne le vérifie pas.
+
+#### Ce que le statut dit
+
+« ASSEMBLAGE À VÉRIFIER (raison) » : toutes les vérifications passent, mais
+une raison nommée reste à justifier — cornières soudées des deux côtés,
+`HEd` de plus de 10 % de `VEd` (flexion hors plan des cornières), poutre
+grugée non maintenue au déversement, effort tranchant inversé (`VEd < 0`),
+appui dans l'âme du poteau sous une traction (flexion hors plan de l'âme non
+vérifiée). L'écran, la note PDF et les propositions disent le même statut,
+en orange (lot de clôture du 27/11/2026).
 
 #### Annexe nationale belge
 
@@ -155,8 +169,7 @@ consultée — à confirmer.
 
 #### Données de bibliothèque
 
-Nuances : S355 : fu = 510 MPa (EN 1993-1-1 Tab. 3.1) ; « S355 (fu 490) » :
-valeur d'autres références, à caler sur l'ANB. Profilés : catalogue HEA / HEB /
+Nuances : {NUANCES} Profilés : catalogue HEA / HEB /
 HEM / IPE ; « Personnalisé » = dimensions h, b, tw, tf, r saisies. Cornières :
 dimensions usuelles EN 10056-1, à contrôler avec le catalogue du fournisseur ;
 « Orientation » ne s'affiche que pour une cornière à ailes inégales (ou
@@ -168,7 +181,7 @@ du périmètre (autre composant, EN 1993-1-8 §7).
 
 #### Limites du modèle (à justifier séparément le cas échéant)
 
-""" + _liste(limites(True)) + """
+""".replace("{NUANCES}", MT.texte_nuances()) + _liste(limites(True)) + """
 
 #### Points TRANCHÉS SANS SOURCE FRANCHE — à relire par le bureau
 
@@ -210,7 +223,10 @@ Ils sont listés dans `docs/assemblages/POUTRE_POTEAU.md` §9 et
 pas de ligne « boulons du groupe S en cisaillement sous la force de
 chaînage », que son §7.2 demande pourtant (« OUI pour le groupe S »).
 L'outil l'ÉCRIT (`bvT_S`) : laisser le groupe S sans vérification en tying
-serait un défaut non conservatif.
+serait un défaut non conservatif. Depuis le 25/11/2026 la ligne compte aussi
+la **pression diamétrale horizontale** des boulons S sur l'âme portée et sur
+les ailes B (`Fb,hor,Rd` du Tableau 3.4, avec `γMu`) : la plus petite des
+trois résistances, par boulon.
 
 #### Sources
 

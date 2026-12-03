@@ -1,0 +1,274 @@
+# Les tests : comment on les lance, et pourquoi on ne rejoue pas tout
+
+*09/11/2026 — demande de l'ingénieur : « arrête de relancer systématiquement la suite complète ; vérifier à chaque
+fois le catalogue alors qu'on n'y touche pas, c'est bête ».*
+
+## Les suites
+
+Chaque fichier `tests/test_*.py` est une SUITE : un script qui imprime ses contrôles (`OK` / `KO`), termine par
+`RÉSULTAT : n OK, m échec(s)` et rend un code de sortie. Une suite se lance seule :
+
+    /usr/bin/python3.12 tests/test_api_web_dalle.py
+
+## Le lanceur : `lancer_tests.py`
+
+    python3 lancer_tests.py                 # les suites à rejouer
+    python3 lancer_tests.py assemblages     # celles dont le nom contient « assemblages » (plusieurs filtres : l'un d'eux)
+    python3 lancer_tests.py --module dalle  # les suites d'UN module et celles qui le touchent (ci-dessous)
+    python3 lancer_tests.py --module        # chaque module du registre et ses suites (rien n'est joué)
+    python3 lancer_tests.py --tout          # toutes, sans regarder le témoin (avant une livraison qui en doute)
+    python3 lancer_tests.py -j 1            # une à la fois (défaut : un processus par cœur)
+    python3 lancer_tests.py --pourquoi      # dit pour chaque suite pourquoi elle est rejouée
+    python3 lancer_tests.py --comparer <témoins d'avant>   # chaque NOM de contrôle disparu (rien n'est joué)
+
+Il joue les suites EN PARALLÈLE (un processus par cœur, les plus longues d'abord) et ne rejoue que celles dont une
+DÉPENDANCE a changé depuis leur dernier vert. Le reste est dit `INCHANGÉ`, avec la date de son vert : ce vert vaut
+toujours, puisque pas un octet de ce que la suite avait lu n'a bougé.
+
+### Le suivi des dépendances
+
+Pendant qu'une suite tourne, `outils/suivi_tests/sitecustomize.py` (posé sur `PYTHONPATH` par le lanceur, inerte
+sans les variables `STAB_SUIVI` et `STAB_SUIVI_RACINE`) note ce qu'elle lit dans le dépôt :
+
+- les MODULES chargés (`sys.modules` à la fin : imports directs, différés, par chaîne) — et ceux qu'une suite charge à
+  la main (`importlib.util.spec_from_file_location`, sans sys.modules : le lanceur, le parcours en morceaux, les listes
+  du générateur…) par le fichier que le chargeur lit, sa source ou son `.pyc` ramené à sa source. *Jusqu'au 28/11/2026,
+  le `.pyc` était écarté avec `__pycache__` avant d'être ramené à sa source : un tel module, son `.pyc` à jour, échappait au
+  suivi — test_parcours_parallele restait INCHANGÉE quand outils/parcours_parallele.py changeait (un vert périmé). Le
+  témoin de la version 2 est relevé avec la correction ;*
+- les FICHIERS ouverts en lecture (événement d'audit `open` : json, html, svg, zip, gels, docs…) ;
+- les DOSSIERS listés par la suite (`os.listdir`, `os.scandir`, donc `glob`, `os.walk`, `pathlib`) — un fichier
+  ajouté ou retiré y change la liste ; les listages que le mécanisme d'import fait pour lui-même ne comptent pas
+  (ajouter un test ne rejoue pas toutes les suites) ;
+- les SOUS-PROCESSUS (`subprocess.Popen`). Un fils Python ordinaire hérite du suivi et écrit sa propre ligne (ses
+  lectures comptent). Un fils que le suivi ne peut pas lire — `python -I` / `-E` / `-S`, un environnement refait sans
+  `PYTHONPATH`, `node`, `pdftotext`, `git`… — rend la suite NON SUIVIE : elle est toujours rejouée, et le lanceur le
+  dit (`· non suivie, toujours rejouée`).
+
+Le TÉMOIN d'une suite verte (`.temoin_tests/<suite>.json`, jamais versionné, propre à chaque arbre de travail)
+garde l'empreinte SHA-256 de chaque fichier lu et les noms de chaque dossier listé, le Python, la durée, le compte.
+
+### Ce qui rejoue une suite (tout doute rejoue)
+
+- jamais vue verte (nouvelle, ou rouge au dernier passage : un rouge efface le témoin) ;
+- un fichier lu dont l'empreinte diffère, ou qui a disparu ; un dossier listé dont les noms diffèrent ;
+- un Python différent ; une suite non suivie ; `--tout` ;
+- un fils `pdftotext` d'une autre version que celle gardée au témoin (depuis le 14/11/2026, ci-dessous) ;
+- un INTERPRÈTE Python lancé par la suite (`python3.13`, `python3`, `sys.executable`…) dont la version a changé
+  (28/11/2026) : sa commande et son `sys.version` entier sont gardés au témoin (`interpretes`), relus une fois par
+  passage. Avant, seule la version du lanceur comptait : test_api_web_bois (python3.11 et 3.13), test_flambement_moteur
+  et test_fondation_grue_moteur (python3.13), suivies, auraient été dites INCHANGÉES après une mise à jour de python3.13
+  — un vert périmé, le seul trou de sens non conservatif trouvé dans le lanceur (audit du 28/11/2026) ;
+- un témoin de la version 1 (d'avant le 28/11/2026, sans les interprètes ni les noms) : la suite est rejouée une fois.
+
+### Ce que le suivi ne voit pas (et donc ce que `--tout` garde pour rôle)
+
+- une suite qui teste l'EXISTENCE d'un fichier sans l'ouvrir ni lister son dossier (`os.path.exists`) ;
+- ce qu'un sous-processus non suivi lit (la suite est alors rejouée de toute façon) ;
+- l'environnement hors du dépôt (une bibliothèque mise à jour, `node`) : `--tout` quand il change.
+
+### `pdftotext`, `pdffonts`, `pdfinfo` : des outils PURS, suivis (14/11/2026)
+
+Une suite qui relit sa note PDF lance `pdftotext` (ou `pdffonts`, `pdfinfo`, de la même famille poppler) sur l'entrée
+standard (le PDF qu'elle vient d'écrire) ou sur un fichier nommé. Un tel fils ne lit que ce qu'on lui donne : il ne rend
+plus la suite « non suivie » (`OUTILS_PURS` dans `lancer_tests.py`). Un fichier DU DÉPÔT nommé sur sa ligne de commande devient une dépendance ; sa version
+(« pdftotext version 24.02.0 ») est gardée au témoin, et une autre version rejoue la suite. Les seize suites qui
+relisent leur note PDF ne sont plus rejouées quand rien de ce qu'elles lisent n'a changé. Restent « non suivies » : les fils
+`node` (le moteur partagé, la page simulée) et les Python lancés avec `-I` (la pureté du moteur, sans le suivi).
+Avant une LIVRAISON, `python3 lancer_tests.py` suffit si le témoin date de la même machine ; `--tout` reste la preuve
+complète quand on en doute (après un changement d'environnement, ou une fois par lot important).
+
+### La preuve
+
+`tests/test_lancer_tests.py` fabrique un petit dépôt et vérifie le lanceur et le suivi : ce qui est joué, ce qui est
+inchangé, ce qu'un fichier de données, un dossier listé, un module ou un nouveau test rejouent, le rouge qui
+devient vert et l'inverse, `--tout`, `-j 1`, le filtre — et trois MUTATIONS (sans `open`, sans l'appariement des fils
+Python, sans `os.listdir`, le suivi laisserait passer un changement) ; depuis le 14/11/2026, le suivi de `pdftotext` (une
+suite qui le lance sur l'entrée standard est suivie, un PDF du dépôt nommé est une dépendance, une autre version rejoue)
+et sa mutation (sans les outils purs, la suite redevient « non suivie »). Depuis le 28/11/2026 (86 contrôles au lieu de
+41) : la version d'un faux interprète « python3.99 » que lance une suite est gardée, et sa mise à jour la rejoue ; les
+noms des contrôles (leurs quatre formes, en multiensemble, mesures neutralisées), le compte qui ne s'accorde pas,
+`--comparer` (un contrôle retiré est perdu, un contrôle déplacé ne l'est pas, une suite sans témoin après, un témoin
+après PÉRIMÉ et une suite RETIRÉE sont dits),
+plusieurs filtres, une suite qui sort sans écrire son suivi (le lanceur tombait : corrigé) ; `--module` sur un petit dépôt
+à quatre modules (le nom, le module absorbé, l'adresse de l'établi, les fichiers lus, un consommateur, une transversale,
+un fichier commun) ; un module chargé à la main, son `.pyc` à jour — et huit mutations de plus : sans la comparaison
+des interprètes, sans les noms, sans la règle du témoin périmé, sans les fichiers lus, sans la règle du commun, sans les
+modules absorbés, sans la règle des transversales, sans la conversion du `.pyc` en sa source.
+
+### Un fil de calcul par suite, et une suite qui meurt est rouge (03/12/2026)
+
+Deux défauts du lanceur, trouvés par le passage de fin de lot du 03/12/2026 — deux passages coupés à leur limite de deux
+heures avant d'avoir conclu :
+
+- **Les fils de calcul.** Le lanceur joue une suite par cœur ; numpy (OpenBLAS) lance, lui, un fil par cœur dans CHAQUE
+  processus. À quatre suites de front sur quatre cœurs — et trois fils Python de plus pour une suite qui joue ses
+  mutations en parallèle — les fils s'attendent en tournant à vide. Mesuré : `tests/test_audit_saf_sol.py`, 22 s seule,
+  **1 641 s** dans un passage à quatre ; `tests/test_api_web_saf.py`, 1 566 s à son dernier vert, pas finie après
+  5 300 s. Les contrôles rapides de cette suite, seuls : 45 s d'horloge pour 155 s de processeur à quatre fils, 48 s pour
+  47 s à un seul — et la même sortie à l'octet, une durée imprimée mise à part. Le lanceur pose donc
+  `OPENBLAS_NUM_THREADS=1` pour chaque suite (`lancer_tests.FILS_DE_CALCUL`), sauf valeur déjà posée par qui lance. Le
+  navigateur n'a qu'un fil (Pyodide) : c'est aussi le cas le plus proche du site. Quatre suites posaient déjà la variable
+  pour elles-mêmes (test_saf_grue_armatures, _note, _efforts, test_profiles_ipe750) ; `test_api_web_saf` la pose de même,
+  pour qui la lance à la main (ses mutations se jouent à trois de front).
+- **Une suite qui meurt.** Une suite sans ligne « RÉSULTAT » dont la sortie contenait le mot « ignoré » était dite
+  IGNORÉE, quel que soit son code de sortie : ni rouge, ni comptée, et le lanceur rendait 0.
+  `tests/test_moteur_partage.py`, tombée sur un délai dépassé (la référence rejouée par CPython, 1 800 s, sur la machine
+  étouffée), l'a été : trois de ses noms de contrôle portent « ignorée ». Désormais « ignoré » ne se lit que d'une suite
+  sortie proprement (code 0) ; une suite qui meurt est ROUGE.
+
+`tests/test_lancer_tests.py` § 13 garde les deux (100 contrôles) : la suite morte est rouge, la suite ignorée le reste, le
+fil unique, la valeur de qui lance gardée — et deux mutations (sans le code de sortie, sans le fil unique).
+
+## Les NOMS des contrôles, et la preuve qu'aucun ne se perd (28/11/2026)
+
+Le témoin (version 2) garde aussi les NOMS des contrôles verts de la suite (`noms`), triés, en multiensemble (un nom
+répété dans une boucle compte autant de fois), les MESURES d'un nom neutralisées (« 18 pages, 3.8 s » → « # pages, # s » :
+`lancer_tests.cle_controle`, la règle que le parcours du navigateur emploie aussi). Une ligne de contrôle vert a quatre
+formes (« OK␣␣␣nom », « ␣␣OK␣␣␣␣nom », « ␣␣OK␣␣␣nom », « OK␣␣nom ») ; les trois suites qui n'imprimaient rien d'un
+contrôle vert (test_charges_plancher_moteur, _diffusion, _repartiteurs : 174 contrôles) impriment désormais le leur. Quand
+le nombre de noms lus n'est pas celui du « RÉSULTAT », le lanceur le dit sur la ligne de la suite (`· 9 noms lus pour
+12 OK`) : la comparaison de cette suite est alors incomplète. Les lignes de DURÉE qu'une suite imprime déjà (« Durée :
+… s », « (pilotes : … s) ») sont gardées aussi (`durees`), à lire.
+
+Prouver qu'un changement « sans effet » n'a perdu aucun contrôle :
+
+    python3 lancer_tests.py --tout test_x test_y            # avant le changement : les témoins portent les noms
+    cp -r .temoin_tests /tmp/avant
+    … le changement …
+    python3 lancer_tests.py test_x test_y test_z            # après
+    python3 lancer_tests.py --comparer /tmp/avant test_x test_y test_z
+
+`--comparer` dit, suite par suite, les noms disparus et apparus ; un nom disparu d'une suite et retrouvé dans une autre
+est DÉPLACÉ (pas perdu) ; un nom disparu de toutes est PERDU — la commande rend alors 1, comme pour une suite d'avant qui
+n'a plus de témoin vert (on ne peut rien prouver d'elle).
+
+## Travailler sur UN module : `lancer_tests.py --module <clé>` (28/11/2026)
+
+*Demande de l'ingénieur : « que tous les contrôles soient séparés : si je fais le module dalle, qu'il n'y ait que les
+contrôles du module dalle et de ce qui le touche ».*
+
+    python3 lancer_tests.py --module dalle                  # ses suites, celles qui le touchent ; il dit lesquelles et pourquoi
+    python3 lancer_tests.py --module dalle --tout           # les mêmes, sans regarder le témoin
+    python3 lancer_tests.py --module dalle --avec-transversales   # et les transversales
+    python3 lancer_tests.py --module                        # la carte : chaque module, ses suites ; les transversales ; les sans-module
+
+Les CLÉS sont celles du registre (`api_web/registre.py` : age, armatures, assemblages, bois, catalogue, corniere, dalle,
+donnees_beton, enrobage, flambement, fondation_grue, garde_corps, plancher, poutre, prix_grues, profil, saf, sol,
+soudures, taux) ; un module ABSORBÉ compte pour celui qui le sert (`site/web/constantes_site.py`, REDIRECTIONS :
+`--module predalle` est la dalle). L'appartenance d'une suite se DÉDUIT — aucune liste n'est écrite à la main :
+
+- par son NOM : ses mots contiennent la clé, l'adresse de l'établi ou un module absorbé (`test_api_web_dalle_nappes`,
+  `test_predalle_moteur` ; `test_poutre_bois_moteur` est du bois — la plus longue suite de mots l'emporte, puis la plus à
+  gauche : `test_poutre_taux` est de la poutre) ;
+- sans nom de module, par les fichiers que son TÉMOIN l'a vue lire : les fichiers d'un seul module (`test_export_pdf_ndc`
+  lit modules/export_pdf_dalle.py : la dalle ; `test_barre_*` lisent acier/barre/ : le profil). Les fichiers d'un module
+  sont ceux dont le CHEMIN le nomme (beton/dalle/, api_web/dessin_dalle.py…) et ceux que les seules suites nommées de ce
+  module lisent (beton/maturite/ pour l'âge du béton) — hors des fichiers COMMUNS, ceux que les suites de plus de la
+  moitié des modules lisent (api_web/commun.py, acier/garde_corps/membres.py, ndc_pdf/…).
+
+`--module dalle` joue alors :
+- les suites PROPRES du module (le 28/11/2026 : 11 — les quatre api_web_dalle*, dalle_bidir, dalle_moteur,
+  export_pdf_ndc, note_dalle, et les trois de la prédalle) ;
+- celles qui le TOUCHENT : les autres suites qui lisent ses fichiers, ses consommateurs (11 : le SAF et ses cinq suites
+  saf_grue_*, la poutre, les données béton, sol_interface, reference_garde) ;
+- et il NE JOUE PAS les TRANSVERSALES — celles qui lisent les fichiers de plus de la moitié des modules (41 : test_site_web,
+  test_api_web_modules, test_apercus, test_reference_refonte, test_moteur_partage, les écrans Streamlit, les suites qui
+  importent construire.py…) : il les nomme, `--avec-transversales` les ajoute.
+
+Le témoin s'applique comme d'habitude : une suite du module dont rien n'a bougé est INCHANGÉE. Sans témoin (une copie
+neuve), l'appartenance se lit par le nom seulement, et la carte le dit. C'est un SOUS-ENSEMBLE, la boucle de travail du
+module : **avant de livrer, le lanceur sans option reste la règle** (il rejoue aussi les transversales et ce que le
+module touche ailleurs). Un fichier COMMUN changé (api_web/commun.py, une feuille ou un script commun du site) touche tous
+les modules : alors le lanceur sans option, pas `--module`.
+
+Ce qui a coupé des liens inutiles, le même jour (une suite rejouée pour un module qu'elle ne calcule pas) :
+- `site/web/constantes_site.py` : les listes du générateur que les suites lisent seules (REDIRECTIONS, ETABLI_COMPACT,
+  ARBRE_COMPACT, OUTILS_AU_DESSIN, NOTE_PDF, NOTES_RELEVE, PAQUETS_ENTIERS, NOTE_SOURCES, NOTE_POLICES, NOTE_REFUS,
+  MODULES_GABARIT) — une source : construire.py les importe de là (mêmes 115 noms, mêmes valeurs). Importer construire.py
+  lit les 93 fichiers api_web (le registre, pour les adresses) : test_gabarit, test_etabli_compact, test_note_poutre,
+  test_note_dalle, test_note_identification, test_note_fondation_grue et test_note_assemblages lisent désormais les seules
+  listes. Celles qui appellent `paquet_note()` restent liées au générateur ;
+- la liste du paquet du moteur se lit dans `moteur.zip` (`note_cas_outils.fichiers_du_paquet_moteur`) et non dans
+  `manifeste.json`, qui porte aussi la VERSION du site (changée par chaque feuille, script ou page) : test_note_corniere,
+  test_note_bois, test_note_plancher, test_note_soudures ne sont plus rejouées pour un changement d'écran (la même liste :
+  test_site_web garde « le manifeste liste les fichiers du paquet ») ;
+- les essais node de test_site_web (la sonde, js/plans.js, js/commun.js, js/notes.js, js/meteo.js, les fonctions pures
+  de verifier_site.js) sont dans `tests/test_site_js.py` (39 contrôles, ≈ 2 s, non suivie) : test_site_web, sans fils
+  node, est SUIVIE.
+
+Mesure (28/11/2026, machine au calme, une suite à la fois) : les 22 suites touchées par ces changements, rejouées —
+1 267 contrôles, 0 échec, 1 297 s ; AUCUN nom perdu (le passage d'avant, sur le dépôt d'avant, et celui d'après : mêmes
+noms, même compte pour chacune ; test_site_web : 366 noms d'avant = 327 + les 39 de test_site_js). Les nouveaux témoins
+ne portent plus construire.py pour test_note_dalle (20 fichiers api_web lus au lieu de 93), test_note_poutre (14),
+test_note_fondation_grue (9), test_note_assemblages (15), test_note_identification (66), test_etabli_compact (55),
+test_gabarit ; ni manifeste.json pour test_note_corniere, test_note_bois, test_note_plancher, test_note_soudures.
+test_site_web est suivie. Le premier passage après ces changements rejoue TOUTES les suites une fois (témoins de la
+version 1) : il remplit les noms de chacune.
+
+### Le harnais du navigateur d'un module : `outils/parcours_parallele.py --module <clé>`
+
+    python3 outils/parcours_parallele.py http://127.0.0.1:8770 /tmp/captures --module dalle
+    python3 outils/parcours_parallele.py --module            # chaque module et les morceaux de son harnais
+    python3 outils/parcours_parallele.py … --module dalle --reference <dossier des journaux d'un passage en morceaux>
+
+Il joue les morceaux du module : `module:<clé>` et `formats:<clé>` (et ceux des modules absorbés : `module:predalle`,
+`formats:predalle` pour la dalle), `note_pdf:<clé>` s'il fait sa note PDF (filtre de verifier_site.js ajouté le
+28/11/2026 : la note de ce seul module, aux trois formats), et les SECTIONS du parcours que la table `SECTIONS` lui donne
+et que `module:<clé>` ne joue pas déjà — « garde » pour le garde-corps, « poutre » et « envoi » pour la poutre, « meteo »
+pour l'âge du béton, « exporter » pour les fondations de grue (« plaques » et « nappes » de la dalle, « corniere »,
+« barres », « assemblages », « saf », « prix_grues » sont déjà joués par leur `module:<clé>`). La table, section →
+module (ou commune), est écrite UNE fois dans l'outil ; tests/test_parcours_parallele.py la lie aux gardes du parcours :
+une section ajoutée sans ligne, une ligne retirée, un module hors du registre font rougir. Avec `--module`, la référence
+est le DOSSIER des journaux d'un passage en morceaux : chaque contrôle rangé sous le module — par la TABLE (les journaux
+des plaques, dont les noms ne commencent pas par « dalle »), et dans les journaux communs (« modules », « formats »,
+« note_pdf ») par le module que leur préfixe nomme (« dalle : … », « note PDF · dalle · pc : … ») — doit se retrouver.
+Une feuille ou un script COMMUN (css/site.css, js/etabli.js, la charte) touche tous les modules : alors le passage complet.
+
+## Le parcours du navigateur EN MORCEAUX : `outils/parcours_parallele.py` (14/11/2026)
+
+    python3 outils/parcours_parallele.py http://127.0.0.1:8770 <dossier>                 # tout le parcours, 3 à la fois
+    python3 outils/parcours_parallele.py … --reference <journal d'un passage complet>    # et chaque contrôle retrouvé
+
+Le passage complet (`node site/web/verifier_site.js <base> <captures>`, sans filtre) joue ses sections l'une après
+l'autre dans un seul navigateur : ≈ 31 min. Chaque section a déjà son FILTRE, qui la joue seule dans son propre
+navigateur (« garde », « formats », « plaques »…). Le lanceur joue les filtres EN MÊME TEMPS (`-j`, 3 par défaut, les plus
+longs d'abord d'après le dernier passage) et additionne. Ce qui garantit qu'on ne perd rien :
+- `tests/test_parcours_parallele.py` lie la liste des morceaux aux gardes du parcours : une section ajoutée sans
+  morceau, ou un morceau qui n'est pas un filtre, fait rougir le contrôle (mutations comprises) ; la seule partie que
+  le passage complet joue seul (« demarrage ») est un morceau ;
+- chaque morceau rend son code de sortie (un rouge, un « non mesuré » font rougir le tout) et vérifie l'empreinte de
+  construction comme le passage complet ;
+- `--reference` : chaque contrôle d'un passage complet (son nom, les mesures d'un nom — « 18 pages, 3,8 s » —
+  neutralisées) doit se retrouver dans l'union des morceaux ; un nom absent est dit, et le passage rougit.
+
+Mesure (14/11/2026, le site du lot 4, 4 processeurs) : 18 morceaux, 3 à la fois — **1 015 s (17 min)**, contre 1 860 s
+(31 min) pour le passage complet du même site ; 18/18 verts, les 3 296 noms de contrôle du passage de référence tous
+retrouvés. Le compte (3 509) dépasse celui du passage complet (3 346) : chaque morceau rejoue les contrôles de
+l'accueil, au début et à la fin. Les plus longs : « formats » 481 s, « demarrage » 395 s, « ouverture » 330 s ; les
+durées sont gardées (`.temoin_tests/parcours.json`) et le passage suivant commence par les plus longs. Le passage
+complet d'une traite reste disponible (`node site/web/verifier_site.js <base> <captures>`).
+
+**Les morceaux qui mesurent des TEMPS sont joués SEULS, après les autres** (`SEULS` : « sonde », « demarrage » —
+14/11/2026). Le passage du badge argent/or les avait joués avec deux autres navigateurs : charge de 7 sur 4 cœurs, et
+quatre rouges — deux « temps : non mesurable » (le morceau refuse de conclure sur une machine chargée), la fermeture au
+téléphone (une attente fixe de 600 ms après la réponse) et l'ordre des marques de la sonde ; rejoués SEULS, machine au
+calme : 179/0 et 26/0. Ce n'était ni le site ni le harnais, mais le lanceur qui les jouait mal ; un contrôle le tient
+désormais (`tests/test_parcours_parallele.py` : « demarrage » commence quand les autres ont fini, et rien ne tourne avec
+lui ; mutation : aucun morceau seul). Les morceaux se nomment aussi après une option (`… -j 1 sonde demarrage`).
+Mesure du même passage : 16 morceaux en 864 s, 3 à la fois, puis les deux morceaux seuls en 436 s — **1 300 s (22 min)**
+au lieu de 1 860 s d'une traite.
+
+### Mesure
+
+Recompte du 18/11/2026 (lot C des barres) : **165 suites** `tests/test_*.py` (159 à la batterie du lot B, 17/11/2026 :
+14 223 contrôles, 0 échec ; le lot C en ajoute six — `test_barre_comparaison`, `test_barre_nuances`,
+`test_barre_combinaisons`, `test_api_web_profil_prs`, `test_api_web_profil_resultat`, `test_barres_revue`) ; 16 relisent
+leur note PDF par `pdftotext` ; 18 gardent le module Barres (`test_barre*`, `test_api_web_profil*`, `test_note_profil`,
+`test_rdm_poutres`, `test_barres_revue`). La batterie du lot C est jouée une fois, à l'intégration.
+
+Avant (lot 3, 09/11/2026) : 103 suites, une à la fois, 1 845 s (le catalogue 512 s, les pieds de poteau 355 s, les
+modules 153 s). Premier passage du lanceur (09/11/2026, 02:08 UTC, quatre agents de code au travail à côté) : 105
+suites en 757 s sur 4 processus, 8411 OK ; 20 suites non suivies (node, pdftotext, python -I), toujours rejouées ; le
+premier passage a trouvé un défaut du suivi lui-même (il se comptait parmi les modules du dépôt : corrigé, il s'efface
+de `sys.modules` au premier événement). La mesure d'un passage « rien n'a bougé » sera notée au prochain lot.

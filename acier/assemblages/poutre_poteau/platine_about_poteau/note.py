@@ -23,11 +23,11 @@ from reportlab.lib.pagesizes import A4, landscape
 
 from ndc_pdf.kit import Doc
 from ndc_pdf import data as ndc_data
-from acier.formats import F
+from acier.formats import F, nb
 from acier.js import N, js_str
 from . import schemas, synthese
 from .entrees import VISSERIE_DEFAUT
-from acier.assemblages.note_kit import empaqueter, coefficients, MSB
+from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, segment_maintien
 from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from ...poutre_poutre.plat_ame.note import Note as NoteFamille, _prof, M
 from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, CART_H, _fmt_echelle
@@ -46,7 +46,7 @@ def lignes_entete(R):
     l1 = ("Poteau " + _prof(R, "P") + " " + u.nu_P + " · appui : " + str(R.appui).lower()
           + "    |    Poutre portée " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
           + (" · semelles recoupées" if R.ame and N(u.rec_S) > 0 else "")
-          + "    |    Platine " + js_str(R.h_p) + "×" + js_str(R.b_p) + "×" + js_str(R.t_p) + " " + u.nu_pl)
+          + "    |    Platine " + nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl)
     l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + F(R.d_0, 0)
           + (" surdim." if u.trou != "Normal" else "")
           + "    |    Groupe " + js_str(R.n_1) + " × 2 (p3 " + F(R.p_3, 0) + ", 1 plan)"
@@ -76,9 +76,15 @@ def segments_hypotheses(R):
             "articulé : rotule à la face de " + face + " (" + MSB + "§2.2) ; groupe centré, VEd/n",
             "articulé : rotule à la face de " + face + " ; groupe centré")]
     if R.ame:
-        # la flexion hors plan de l'âme est AUSSI dite par l'alerte « ame_hp »
-        # imprimée sous le bandeau : la forme courte peut donc la lâcher
-        seg.append(("appui dans l'âme : cisaillement local un seul côté, flexion hors plan NON vérifiée",
+        # la flexion hors plan de l'âme : au CHAÎNAGE, la formule du SCI P358 (Check 14, ligne « ahP ») ;
+        # sous une traction ELU, non vérifiée (le statut le dit) ; sans traction, sans objet
+        if N(u.N_Ed) > 0 and R.tying:
+            hors_plan = ", flexion hors plan au chaînage (SCI P358 Check 14)"
+        elif N(u.N_Ed) > 0:
+            hors_plan = ", flexion hors plan sous la traction ELU NON vérifiée"
+        else:
+            hors_plan = ""
+        seg.append(("appui dans l'âme : cisaillement local un seul côté" + hors_plan,
                     "appui dans l'âme : cisaillement local un seul côté",
                     "appui dans l'âme (cisaillement local)",
                     "appui dans l'âme du poteau"))
@@ -103,21 +109,27 @@ def segments_hypotheses(R):
                 "au poteau VEd·e = " + F(R.M_col, 1) + " kNm",
                 "au poteau VEd·e " + F(R.M_col, 1) + " kNm"))
     plein = F(R.k_plein, 2) + "·tw = " + F(R.a_plein, 1) + " mm"
-    seg.append(("cordons sur hp (§4.5.3.3), pleine résistance " + plein,
-                "cordons hp, pleine résistance " + plein))
+    seg.append(("cordons sur hp − 2a (§4.5.1, §4.5.3.3), pleine résistance " + plein,
+                "cordons hp − 2a, pleine résistance " + plein,
+                "cordons hp − 2a, pleine résistance " + F(R.a_plein, 1) + " mm"))
     suffixe = ((" · γM3 " + F(N(u.g_M3), 2) if u.cat != "A" else "")
                + (" · γMu " + F(N(u.g_Mu), 2) if tying else ""))
     g = " · γM2 " + F(N(u.g_M2), 2)
     seg.append(tuple(f + suffixe for f in coefficients("γM0 " + F(N(u.g_M0), 2) + " (ANB)" + g,
                                                       N(u.g_M2), N(u.g_M2n),
                                                       tete_net="γM0 " + F(N(u.g_M0), 2) + g)))
+    # L19 : la poutre grugée maintenue au déversement — en DERNIER : c'est lui que le kit raccourcit d'abord
+    s_ = segment_maintien(R.cas_g > 0 and str(u.lt_ok) == "Oui")
+    if s_:
+        seg.append(s_)
     return seg
 
 
 def lignes_hypotheses(R):
-    """≤ 3 lignes de ≤ 110 caractères, « MSB P5 » une fois par ligne si possible
-    (ValueError sinon : le test rougit)."""
-    return empaqueter(segments_hypotheses(R), n_max=3, larg=110, une_fois=MSB)
+    """Trois lignes de ≤ 110 caractères, « MSB P5 » une fois par ligne si possible ; une ligne
+    de plus quand plusieurs cas se cumulent (défaut D1 du dossier de contrôle,
+    lot de clôture du 27/11/2026) : la note s'imprime toujours."""
+    return empaqueter_au_mieux(segments_hypotheses(R), n_max=3, larg=110, une_fois=MSB)
 
 
 # ------------------------------------------------------------- page 1
@@ -179,7 +191,7 @@ class PlanPrincipePP(PlanPrincipe):
                   "appui : " + str(R.appui).lower() + (" · " + ident if ident else ""), 0.225),
                  ("POTEAU · POUTRE", "P : " + _prof(R, "P") + " " + u.nu_P,
                   "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
-                 ("PLATINE", js_str(R.h_p) + "×" + js_str(R.b_p) + "×" + js_str(R.t_p) + " " + u.nu_pl,
+                 ("PLATINE", nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl,
                   "zp " + F(N(u.z_C), 0) + " mm"
                   + (" · recoupe " + F(N(u.rec_S), 0) + " mm" if R.ame and N(u.rec_S) > 0 else ""), 0.155),
                  ("FIXATIONS", fix, vis, 0.245),
@@ -215,6 +227,7 @@ def generer_note(R, infos=None, chemin=None):
     doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
     doc_meta["titre"] = "Note de calcul"
     doc_meta["visserie"] = infos.get("visserie", "")
+    doc_meta[SANS_TAUX] = bool(infos.get(SANS_TAUX))          # la note sans les taux (note_kit)
     if chemin is None:
         fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_platine_about_poteau_")
         os.close(fd)

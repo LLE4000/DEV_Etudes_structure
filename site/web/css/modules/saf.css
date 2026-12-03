@@ -1,0 +1,258 @@
+/* Générateur SAF — fondation de grue (api_web/saf.py). Chargée par l'établi generateur-saf seul. Les briques communes
+   restent celles de la charte et de l'établi compact ; ici, ce qu'elles n'avaient pas : les petits tableaux de la saisie
+   (sommets, valeurs de k, jeux de réactions), le plan qui se manipule (js/plan.js), le tableau par k, les positions,
+   « Proposer » et sa barre de progression, le bouton d'export. */
+
+/* ------------------------------------------------------------------ la saisie : les petits tableaux */
+.sf-tab { display: grid; gap: 5px; margin: 2px 0 4px; }
+.sf-x { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: var(--ink-4); }
+.sf-x:hover { background: var(--bg-sunken); color: var(--nok); }
+.sf-x svg.i { width: 14px; height: 14px; }
+.sf-som { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) 26px; align-items: center; gap: 6px; }
+.sf-som .n { font-size: 11px; font-weight: 600; color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
+.sf-som-h { font-size: 11px; color: var(--ink-3); font-style: italic; }
+.sf-som-h > span:not(.n) { padding-left: 8px; }
+.sf-som > .field, .sf-p > .field { height: 30px; min-width: 0; }
+.sf-pied { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.sf-pied .btn.sm svg.i { width: 13px; height: 13px; }
+.sf-repris { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 4px 5px 9px; border-radius: 8px; background: var(--accent-soft);
+  font-size: 12px; color: var(--ink-2); }
+.sf-repris > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-jeu { display: grid; grid-template-columns: 18px minmax(0, 1fr) 26px; align-items: center; gap: 5px 6px; padding: 6px 0 2px; border-top: 1px solid var(--line); }
+.sf-jeu:first-child, .sf-jeu-h + .sf-jeu { border-top: 0; padding-top: 0; }
+.sf-jeu-h { padding: 0; }
+.sf-jeu-h > .sf-p { grid-column: 2 / 4; font-size: 11px; font-weight: 600; color: var(--ink-3); text-align: right; }
+.sf-jeu-h > .sf-p > span { padding-right: 7px; }
+.sf-jeu > .n { font-size: 12px; font-weight: 700; color: var(--ink-2); text-align: right; }
+.sf-jeu > .field.text { height: 28px; min-width: 0; }
+.sf-jeu > .sf-p { grid-column: 2 / 4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.sf-p > .field { padding: 0 6px; }
+.sf-p > .field input { text-align: right; }
+.sf-l-reac .sf-num { width: 74px; height: auto; flex: none; justify-self: end; }
+.sf-p > .field .u { font-size: 10.5px; }
+
+/* la grue : le châssis choisi, ce que la bibliothèque dit, les grues enregistrées */
+.sf-chassis-b { width: 100%; justify-content: space-between; height: 32px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 8px;
+  background: var(--panel); font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.sf-chassis-b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-chassis-b svg.i { width: 14px; height: 14px; flex: none; color: var(--ink-3); }
+.sf-chassis-b:hover { border-color: var(--accent); }
+.sf-note { font-size: 11.5px; color: var(--ink-3); line-height: 1.4; margin: -2px 0 4px; }
+.sf-lu { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--ink-3); padding: 2px 0; }
+.sf-lu > b { font-weight: 600; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.sf-orig { color: inherit; cursor: help; }
+.sf-saisi { font-weight: 600; color: var(--accent-hover); }
+.sf-pastille { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; padding: 2px 8px; border-radius: 999px; background: var(--or-soft); color: var(--or);
+  font-size: 11px; font-weight: 600; cursor: help; }
+.sf-pastille svg.i { width: 12px; height: 12px; }
+.sf-grue { display: inline-flex; align-items: center; gap: 0; border: 1px solid var(--line); border-radius: 8px; max-width: 100%; }
+.sf-grues { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.sf-grue-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sf-grue-l > .field.text { flex: 1 1 auto; min-width: 0; }
+/* lot 5, § 4 : le sol en pastilles (k et sa case « SCIA »), les treillis Ø · e, les cases du calcul, le tableau SCIA */
+/* (la ligne Sol : son libellé à gauche, les pastilles qui se suivent sur toute la largeur du bloc, plusieurs par ligne) */
+#donnees .row.full.sf-sol { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+#donnees .row.full.sf-sol > label { flex: 0 0 84px; }
+.sf-kps { display: contents; }
+.sf-kp { display: inline-flex; align-items: center; gap: 2px; padding: 1px 1px 1px 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.sf-kp.on { border-color: var(--accent-line); background: var(--accent-soft); }
+.sf-kps > .sf-kp > .field { flex: none; width: 44px; min-width: 0; height: 28px; border: 0; background: transparent; padding: 0 2px; }
+.sf-kp > .field input { text-align: right; }
+.sf-kc { display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 5px; font-size: 10.5px; font-weight: 600; color: var(--ink-3); cursor: pointer; }
+.sf-kc input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.sf-kp .sf-x { width: 24px; height: 24px; }
+.sf-kplus { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px dashed var(--line-strong); border-radius: 9px; color: var(--ink-3); }
+.sf-kplus:hover { border-color: var(--accent); color: var(--accent-hover); }
+.sf-kplus svg.i { width: 14px; height: 14px; }
+.sf-repr svg.i, .sf-garder svg.i, .sf-joindre svg.i { width: 13px; height: 13px; }
+.sf-tr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.sf-tr > .field.select { flex: none; width: 78px; min-width: 0; height: 30px; }
+/* (lot 5, § 4 : « Dimensions L_x · L_y · h », « a · b · h » d'un plot, « e_x · e_y · β » : trois champs sur UNE ligne) */
+#donnees .row2.n3 { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); }
+.sf-tr .case { margin: 0; white-space: nowrap; }
+.sf-cases { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sf-cases .case { margin: 0; }
+.sf-scia-t { display: grid; gap: 6px; margin: 2px 0 4px; }
+.sf-scia-t .case { margin: 0 0 2px; }
+.sf-aide { margin: 2px 0 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.sf-aide > summary { display: flex; align-items: center; gap: 6px; padding: 7px 9px; cursor: pointer; list-style: none; font-size: 12px; }
+.sf-aide > summary::-webkit-details-marker { display: none; }
+.sf-aide > summary svg.i { margin-left: auto; width: 14px; height: 14px; color: var(--ink-3); transition: transform .15s; }
+.sf-aide[open] > summary svg.i { transform: rotate(180deg); }
+.sf-aide ol { margin: 0; padding: 0 12px 9px 28px; display: grid; gap: 3px; font-size: 11.5px; line-height: 1.4; color: var(--ink-2); }
+.sf-grue-b { flex: 0 1 auto; min-width: 0; height: 28px; padding: 0 8px; border-radius: 7px; text-align: left; font-size: 12.5px; font-weight: 500; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-grue-b:hover { background: var(--accent-soft); color: var(--accent-hover); }
+
+/* le sélecteur des châssis : sa recherche */
+.pk-cherche { flex: 1 1 100%; height: 30px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 12.5px;
+  background: var(--panel); color: var(--ink); }
+.pk-cherche:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.picker .pk-row[hidden] { display: none; }
+
+/* ------------------------------------------------------------------ le centre : la barre sur UNE ligne (lot 5, § 5.1)
+   la carte (Contrainte, Tassement, Armatures, Sans carte), le cas, le k — ou, sur la carte Armatures, « Bas · Haut » —
+   de gauche à droite, sans retour à la ligne ; plus d'onglets : les onglets de l'établi (#vues) ne servent pas ici (une
+   seule vue) ; le zoom de l'établi se pose sur le dessin, en bas à droite, hors de la barre */
+#vues { display: none; }
+.canvas { position: relative; }
+.canvas > .ctool { position: absolute; right: 10px; bottom: 64px; z-index: 3; padding: 0; display: block; pointer-events: none; }
+.canvas > .ctool > .zoom { pointer-events: auto; }
+.canvas > .ctool > .et-outils { display: none; }
+/* au PC, la toile court SOUS les deux colonnes (son rembourrage leur fait place) : le zoom se pose au bord de la partie
+   VUE, pas au bord de la toile — sinon il tombe sous la colonne des résultats (le harnais navigateur l'a trouvé à 1 280
+   et 1 440 px) ; en plein écran la toile n'a plus de colonnes */
+@media (min-width: 1200px) { .canvas > .ctool { right: calc(var(--pr) + 10px); } }
+.bench.plein .canvas > .ctool { right: 22px; }
+.et-ent.sf-barre { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 6px; padding: 2px 0 6px; min-width: 0; }
+.sf-barre > .seg { flex: none; }
+.sf-barre .seg button { height: 30px; padding: 0 11px; font-size: 12.5px; }
+/* les menus se partagent la place à PARTS ÉGALES (chacun borné à sa largeur utile) : un menu ne garde pas de la place
+   pendant qu'un autre est coupé ; un choix qui ne tient pas prend son libellé court (js/plan.js, data-courts) ; si même
+   le court ne tient pas (une toile très étroite), la barre passe — exceptionnellement — sur deux lignes (.serre) */
+.sf-barre > .field.select { height: 30px; min-width: 0; flex: 1 1 0; }
+.sf-barre > .field.select select { font-size: 12.5px; min-width: 0; text-overflow: ellipsis; }
+.sf-barre > .sf-m-carte { max-width: 132px; }
+.sf-barre > .sf-m-cas { max-width: 150px; }
+.sf-barre > .sf-m-k { max-width: 112px; }
+.et-ent.sf-barre.serre { flex-wrap: wrap; }
+.et-ent.sf-barre.serre > .field.select { flex: 1 1 auto; max-width: none; }   /* (à leur largeur : ils passent à la ligne) */
+/* la carte « Sol » : le tableau par k, dépliable dans la carte */
+.sf-tkd { margin: 4px 0 2px; border-top: 1px solid var(--line); }
+.sf-tkd > summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; padding: 7px 2px; font-size: 12.5px; }
+.sf-tkd > summary::-webkit-details-marker { display: none; }
+.sf-tkd > summary span { color: var(--ink-3); font-size: 11.5px; margin-left: auto; }
+.sf-tkd > summary svg.i { width: 14px; height: 14px; color: var(--ink-3); transition: transform .15s; }
+.sf-tkd[open] > summary svg.i { transform: rotate(180deg); }
+.sf-ent { align-items: flex-start; gap: 10px 14px; flex-wrap: wrap; }
+.sf-vue { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.sf-vue .seg button { height: 28px; padding: 0 9px; font-size: 12px; }
+.sf-vue .field.select { height: 28px; min-width: 0; max-width: 210px; }
+.sf-vue .field.select select { font-size: 12px; }
+.sf-plan { touch-action: pan-x pan-y; }
+.sf-plan [data-plan-sec] { cursor: pointer; }
+.sf-plan .sf-chassis { cursor: grab; }
+.sf-plan .sf-chassis.sf-glisse { cursor: grabbing; }
+.sf-plan .sf-chassis:hover .sf-appui { stroke-width: 4; }
+.sf-plan .sf-poignee, .sf-plan .sf-sommet { cursor: grab; }
+.sf-plan .sf-poignee:hover, .sf-plan .sf-sommet:hover { fill: #FEF3C7; }
+.sf-plan .sf-tirer.h { cursor: ew-resize; }
+.sf-plan .sf-tirer.v { cursor: ns-resize; }
+.sf-plan .sf-tirer:hover, .sf-plan .sf-bord:hover { stroke-opacity: .14; }
+.sf-plan .sf-bord { cursor: pointer; }
+.sf-plan .sf-fond { cursor: crosshair; }
+.sf-plan .sf-clic { cursor: text; }
+.sf-plan .sf-clic:hover { text-decoration: underline; }
+/* pendant un geste, ce qui ne suit pas l'objet se retire : les bandes, les cotes, la valeur pointée, la carte s'estompe */
+.sf-plan.sf-en-geste .sf-bandes, .sf-plan.sf-en-geste .sf-cotes, .sf-plan.sf-en-geste .sf-max { visibility: hidden; }
+.sf-plan.sf-en-geste .sf-carte { opacity: .35; }
+.sf-plan .sf-etiq { font-family: Inter, system-ui, sans-serif; font-weight: 600; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: #fff;
+  stroke-linejoin: round; pointer-events: none; }
+/* (la cote qu'on tape — .sf-saisie — est dans css/etabli.css : le composant js/plan.js sert aussi les assemblages) */
+
+/* ------------------------------------------------------------------ les vérifications */
+.sf-tk { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.sf-tk th { text-align: left; font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 2px 6px 5px; white-space: nowrap; }
+.sf-tk th small { display: block; font-weight: 500; font-size: 10px; color: var(--ink-4); }
+.sf-tk td { padding: 4px 6px; border-top: 1px solid var(--line); }
+.sf-tk .n { text-align: right; }
+.sf-tk .c { text-align: center; }
+.sf-tk tr.vu td { background: var(--accent-soft); }
+.sf-tk tr.vu td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.sf-tk .chip { min-width: 46px; justify-content: center; }
+.sf-lien { font: inherit; font-weight: 700; color: var(--ink); padding: 2px 6px; margin: -2px -6px; border-radius: 6px; min-width: 30px; text-align: left; }
+.sf-lien:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent-hover); }
+.sf-scia { display: inline-grid; place-items: center; width: 28px; height: 24px; cursor: pointer; }
+.sf-scia input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+.sf-moyen { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--ink-3); cursor: help; }
+.sf-moyen b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.sf-moyen .d { font-size: 11px; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+/* (un contrôle qui n'a rien à comparer tient sur sa première ligne : la seconde, vide, ne prend pas de place) */
+#resultat .el.vc .l2:has(> .cmp:empty:only-child) { display: none; }
+/* « Proposer » : le bouton, la barre de progression, le tableau */
+.sf-prop { margin: 12px 10px 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.sf-prop-h { display: flex; align-items: center; gap: 8px; }
+.sf-prop-h .btn svg.i { width: 14px; height: 14px; }
+.sf-prop-s { flex: 1 1 auto; min-width: 0; font-size: 11px; color: var(--ink-4); line-height: 1.3; }
+.sf-prog { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.sf-prog-b { flex: 1 1 auto; height: 6px; border-radius: 3px; background: var(--bg-sunken); overflow: hidden; }
+.sf-prog-b > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .2s; }
+.sf-prog-t { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+#sf-prop-t:not(:empty) { margin-top: 8px; }
+.sf-tp tr.best td { background: var(--ok-bg); }
+.sf-tp tr.best td:first-child { box-shadow: inset 3px 0 0 var(--att); }
+.sf-tp tr.cur td { font-weight: 700; }
+.sf-tp tr.non td { color: var(--ink-4); }
+
+/* les deux boutons (lot 5, § 5.2) : « Exporter le SAF » et « Imprimer la note », puis « Joindre les notes SCIA » */
+.sf-export { margin: 12px 10px 12px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.sf-exp-l { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.sf-exp-b { width: 100%; justify-content: center; height: 38px; }
+.sf-joindre { justify-self: center; }
+.sf-exp-b svg.i { width: 15px; height: 15px; }
+
+/* choisir une note d'un autre module (« Reprendre ») */
+.sf-notes { position: fixed; z-index: 90; width: min(340px, calc(100vw - 16px)); max-height: min(420px, calc(100vh - 16px)); display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-pop); overflow: hidden; }
+.sf-notes-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 8px 9px 12px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.sf-notes-l { overflow: auto; padding: 4px; display: grid; gap: 1px; }
+.sf-notes-l button { display: grid; gap: 1px; padding: 7px 9px; border-radius: 7px; font: inherit; text-align: left; }
+.sf-notes-l button b { font-size: 12.5px; color: var(--ink); }
+.sf-notes-l button span { font-size: 11px; color: var(--ink-3); }
+.sf-notes-l button span:empty { display: none; }
+.sf-notes-l button:hover, .sf-notes-l button:focus-visible { background: var(--accent-soft); }
+.sf-notes-v { margin: 0; padding: 14px 12px; font-size: 12.5px; color: var(--ink-3); }
+
+/* ------------------------------------------------------------------ tablette et téléphone : des cibles assez grandes */
+@media (max-width: 1199px) {
+  /* (au doigt, 44 px : la règle de l'établi — chaque bouton, chaque champ d'une ligne à bouton) */
+  .sf-x { width: 44px; height: 44px; }
+  .sf-som { grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) 44px; }
+  .sf-kp > .field, .sf-kc, .sf-kplus { height: 44px; }
+  .sf-kplus { width: 44px; }
+  .sf-kc input { width: 22px; height: 22px; }
+  .sf-kp .sf-x { width: 44px; height: 44px; }
+  .btn.sf-e10 { min-width: 44px; }
+  .sf-tr > .field.select { height: 44px; }
+  .sf-kps > .sf-kp > .field { height: 44px; }
+  .sf-aide > summary { min-height: 44px; }
+  .sf-grue-b { height: 44px; }
+  .sf-jeu { grid-template-columns: 18px minmax(0, 1fr) 44px; }
+  .sf-som > .field, .sf-p > .field, .sf-jeu > .field.text { height: 44px; }
+  .sf-chassis-b, .sf-grue-b { height: 44px; }
+  .sf-vue .seg button, .sf-vue .field.select { height: 44px; }
+  .sf-barre .seg button, .sf-barre > .field.select { height: 44px; }
+  .sf-barre .seg button { padding: 0 10px; }
+  .sf-tkd > summary { min-height: 44px; }
+  .sf-scia { width: 44px; height: 44px; }
+  .sf-scia input { width: 20px; height: 20px; }
+  .sf-lien { min-width: 44px; min-height: 44px; padding: 0 8px; margin: 0 -8px; }
+
+  /* (une ligne de contrôle ouvre son détail : au doigt, 44 px même quand elle tient sur une ligne) */
+  #resultat .et-bloc .el.vc { min-height: 44px; justify-content: center; }
+  .sf-exp-b { height: 46px; }
+  .sf-prop-h .btn, .sf-joindre { height: 44px; }
+  .sf-notes-l button { min-height: 44px; padding: 11px 10px; }
+}
+@media (max-width: 700px) {
+  /* (le téléphone : « Bas · Haut » sur sa rangée, les menus à côté, chacun lisible — « .et-ent.sf-barre » l'interdisait
+     avec son « nowrap » plus fort : les menus tombaient à « C… » et « E… ») */
+  .et-ent.sf-barre { flex-wrap: wrap; }
+  .sf-barre > .seg { flex: 1 0 100%; display: flex; }
+  .sf-barre > .seg button { flex: 1 1 0; }
+  .sf-barre > .field.select { flex: 1 1 140px; }
+  /* (le téléphone : le zoom et le plein écran restent — R1 — en haut de la toile, à droite, comme les autres modules ; le
+     harnais navigateur a trouvé qu'ils étaient cachés ici) */
+  .canvas > .ctool { position: static; display: flex; justify-content: flex-end; padding: 6px 12px 0; pointer-events: auto; }
+  .sf-vue { margin-left: 0; width: 100%; }
+  .sf-vue .field.select { max-width: none; flex: 1 1 140px; }
+}
+
+/* les formules des cartes de résultats (lot 4, § 2.2 : « σ max = 1,12 kg/cm² > 0,50 kg/cm² · cas 3.a · k = 10 ») se lisent
+   ENTIÈRES : elles passent à la ligne au lieu d'être coupées par « … » */
+#resultat .et-bloc .el .l2 .cmp { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* le calcul des bandes (lot 6) : dans la fenêtre « bd-x » / « bd-y », l'en-tête de la section et son diagramme de
+   couverture prennent toute la largeur ; le diagramme suit la largeur de la fenêtre (téléphone compris) */
+.ck-cols > .ck-g.sf-pleine { grid-column: 1 / -1; }
+.ck-g .sf-couv svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 6px 0 2px; }

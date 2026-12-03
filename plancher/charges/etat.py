@@ -19,6 +19,9 @@ import copy
 import json
 from typing import Dict, List, Optional, Tuple
 
+from acier import materiaux as MA
+from acier.formats import mm_fr
+
 from . import bibliotheque as BIB
 from . import modele as M
 from . import repartiteurs as RP
@@ -28,12 +31,28 @@ VERSION = 1
 
 
 # ---------------------------------------------------------------- défauts
+# Le type de hourdis d'un cas NEUF (décision de l'ingénieur du 11/11/2026 : « le SP 200 par défaut, c'est le plus
+# banal ») : la variante la MOINS armée du profil — un défaut doit être du côté sûr ; l'ingénieur choisit la sienne au
+# menu. Ses valeurs sont LUES au catalogue (beton/hourdis), jamais recopiées ici ; si le catalogue ne le connaît plus,
+# le cas neuf retombe sur la fiche générique « à renseigner » (tests/test_charges_plancher_moteur.py le dirait).
+TYPE_HOURDIS_DEFAUT = "SP 200-4X · Ergon 2018"
+TYPE_HOURDIS_GENERIQUE = "Hourdis générique 200 · à renseigner"
+
+
 def defaut_plancher() -> Dict:
+    d = _plancher_generique()
+    fiche = BIB.types_hourdis([]).get(TYPE_HOURDIS_DEFAUT)
+    if fiche is not None:
+        appliquer_type_hourdis({"plancher": d}, fiche)
+    return d
+
+
+def _plancher_generique() -> Dict:
     return {
         "type": "hourdis", "sens": 1, "L": 7.2, "q_presentes": 1.0,
-        "hourdis": {"type_cat": "Hourdis générique 200 · à renseigner", "b_element": 1.2, "n_elements": 8, "h": 0.2,
+        "hourdis": {"type_cat": TYPE_HOURDIS_GENERIQUE, "b_element": 1.2, "n_elements": 8, "h": 0.2,
                     "g": 2.9, "E": 36000.0, "I": None, "etat": "clavetes", "M_Rd": 0.0, "V_Rd": 0.0, "nature": "Rd",
-                    "M_Rd_chape": None, "V_Rd_chape": None, "M_cr": None, "p_loc_adm": None,
+                    "M_Rd_chape": None, "V_Rd_chape": None, "e_chape": None, "M_cr": None, "p_loc_adm": None,
                     "chape": {"oui": False, "epaisseur": 0.05, "fck_t": 20.0, "collaborante": True, "fck_exigee": 25.0},
                     "parts_annexe_C": None, "source": ""},
         "dalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": None, "As_inf": 524.0, "fyk": 500.0, "gamma_s": 1.15,
@@ -54,6 +73,15 @@ def nouveau_cas(nom: str) -> Dict:
             "params": defaut_params(), "selection": None, "vue": "plan",
             "options": {"cotes": True, "aires": True, "taux": True},
             "identification": {"projet": "", "partie": "", "indice": "0"}}
+
+
+def cas_neutre(nom: str) -> Dict:
+    """Le cas de RÉFÉRENCE dont un fichier ou une note se complète (clés venues après son enregistrement) : celui d'un
+    cas neuf, mais avec le plancher de la fiche générique — les valeurs neutres, jamais celles du type par défaut
+    (un ancien cas sans « e_chape » hériterait sinon des 50 mm exigés par un fabricant)."""
+    c = nouveau_cas(nom)
+    c["plancher"] = _plancher_generique()
+    return c
 
 
 def nouvel_etat() -> Dict:
@@ -98,23 +126,34 @@ def repartiteurs_disponibles(etat: Dict) -> Dict[str, Dict]:
 
 
 def types_hourdis(etat: Dict) -> Dict[str, Dict]:
-    out = {}
-    for d in BIB._lire("hourdis.json") + list(etat["fiches"].get("hourdis", [])):
-        out[d["nom"]] = d
-    return out
+    """Les types livrés, ceux des catalogues de fabricants et les fiches du fichier (``BIB.types_hourdis``)."""
+    return BIB.types_hourdis(etat["fiches"].get("hourdis", []))
 
 
-CHAMPS_FICHE_HOURDIS = ("b_element", "h", "g", "E", "I", "M_Rd", "V_Rd", "nature", "M_Rd_chape", "V_Rd_chape", "M_cr",
-                        "p_loc_adm", "source")
+def groupes_types_hourdis(etat: Dict):
+    """Les noms des types groupés pour un menu (``BIB.groupes_types_hourdis``)."""
+    return BIB.groupes_types_hourdis(etat["fiches"].get("hourdis", []))
+
+
+CHAMPS_FICHE_HOURDIS = ("b_element", "h", "g", "E", "I", "M_Rd", "V_Rd", "nature", "M_Rd_chape", "V_Rd_chape", "e_chape",
+                        "M_cr", "p_loc_adm", "source")
+CHAMPS_FICHE_CHAPE = ("fck_exigee",)     # la condition du fabricant sur la chape : elle vit dans la chape du cas
 
 
 def appliquer_type_hourdis(cas: Dict, fiche: Dict) -> None:
-    """Copie les valeurs d'une fiche de hourdis dans le cas (modifiables ensuite)."""
+    """Copie les valeurs d'une fiche de hourdis dans le cas (modifiables ensuite). Une fiche sans épaisseur de chape
+    (``e_chape``) n'hérite pas de celle du type précédent ; la classe exigée d'une fiche passe dans la chape du cas."""
     h = cas["plancher"]["hourdis"]
     h["type_cat"] = fiche["nom"]
     for k in CHAMPS_FICHE_HOURDIS:
         if k in fiche:
             h[k] = fiche[k]
+    if "e_chape" not in fiche:
+        h["e_chape"] = None
+    neutre = _plancher_generique()["hourdis"]["chape"]
+    for k in CHAMPS_FICHE_CHAPE:
+        # une fiche sans condition sur la chape (la fiche générique) ne garde pas celle du fabricant précédent
+        h["chape"][k] = fiche[k] if k in fiche else neutre[k]
 
 
 def ajouter_fiche_hourdis(etat: Dict, cas: Dict, nom: str) -> Dict:
@@ -125,6 +164,8 @@ def ajouter_fiche_hourdis(etat: Dict, cas: Dict, nom: str) -> Dict:
     fiche = {"nom": nom, "generique": False}
     for k in CHAMPS_FICHE_HOURDIS:
         fiche[k] = h.get(k)
+    for k in CHAMPS_FICHE_CHAPE:
+        fiche[k] = h["chape"].get(k)
     etat["fiches"]["hourdis"] = [f for f in etat["fiches"].get("hourdis", []) if f["nom"] != nom] + [fiche]
     h["type_cat"] = nom
     return fiche
@@ -144,11 +185,108 @@ def _section_filiere(d: Dict) -> Tuple[float, float, float]:
     return E * 1e3 * I * 1e-12, b * h * h / 6.0 / 1e3, b / 1e3
 
 
+def epaisseur_filiere(d: Dict) -> float:
+    """L'épaisseur qui fixe f_y d'une filière en acier : un profilé du catalogue, sa paroi la plus épaisse max(t_f, t_w) ;
+    un rectangle b × h sur champ, sa plus petite dimension."""
+    sec = d.get("section", {})
+    if sec.get("profil"):
+        return BIB.paroi_profil(BIB.profils()[sec["profil"]])
+    return min(float(sec["b"]), float(sec["h"]))
+
+
+def _g(x: float) -> str:
+    """Un nombre écrit tel quel, virgule française (235 ; 225,5)."""
+    return f"{x:g}".replace(".", ",")
+
+
+def avis_f_enregistre(d: Dict, ep: float) -> Optional[str]:
+    """L'avis d'une fiche d'acier dont le f ENREGISTRÉ vaut exactement le nombre du nom (MA.nominale : 235, 355) alors
+    que la table unique donne moins pour son épaisseur décisive ``ep`` (NBN EN 1993-1-1 ANB:2018 3.2.1(1), option a ;
+    tableau 3.3 ANB) : une fiche « Nouvel élément de répartition » enregistrée avant la lecture selon l'épaisseur
+    (l'ancienne table {S235 : 235, S355 : 355}) garde ce f, et le calcul l'emploie tel quel — il a pu être saisi. La
+    valeur n'est PAS changée (pas de migration des fichiers) ; l'écran et la note le DISENT. None sinon."""
+    mat, f = d.get("materiau"), d.get("f")
+    if not f or mat not in BIB.aciers():
+        return None
+    try:
+        f = float(f)
+    except (TypeError, ValueError):
+        # un f illisible (fichier modifié à la main) n'est pas un avis : le calcul le refuse lui-même, dans son chemin
+        # gardé (« Calcul impossible »), comme avant l'avis — l'avis ne doit jamais faire planter l'écran ni la note
+        return None
+    try:
+        if f != MA.nominale(mat):
+            return None
+        fy = BIB.fy_piece(mat, ep)
+    except MA.HorsTable as e:
+        # les nombres à la virgule (« 260,5 mm », lot B, brief v12 § 19.2 : formats.mm_fr pour le message de la table)
+        return f"« {d['nom']} » : f = {_g(f)} N/mm² enregistré ; {mm_fr(e)} : à vérifier."
+    if fy >= f:
+        return None
+    src = MA.source(mat, ep, "lamine", "fy")             # « tableau 3.3 ANB (EN 10025-2:2004, S235JR), 16 < t ≤ 40 mm »
+    e_fr = f"{ep:g}".replace(".", ",")
+    return (f"« {d['nom']} » : f = {_g(f)} N/mm² enregistré ; pour {e_fr} mm, la table donne {_g(fy)} "
+            f"({src.split(' (')[0]}, {src.rsplit('), ', 1)[-1]}) : à vérifier.")
+
+
+# les données numériques d'une fiche de répartiteur (plateau, filière) que le calcul lit comme des nombres
+CHAMPS_NUMERIQUES = (("f", "résistance f"), ("E", "module E"), ("t", "épaisseur t"), ("A", "dimension A"),
+                     ("Bp", "dimension Bp"), ("masse", "masse"))
+
+
+def fiches_illisibles(etat: Dict, cas: Dict) -> List[str]:
+    """Les phrases des fiches EMPLOYÉES par le cas (plateaux sous ses appuis, filières posées) dont une donnée numérique
+    n'est pas un nombre (un fichier modifié à la main : f = « abc ») : « la fiche « Tôle abc » a une résistance f
+    illisible (« abc ») ». Le calcul ne peut pas aboutir ; l'écran et la note le disent en français au lieu de l'erreur
+    Python (lot B, brief v12 § 19.2). Rien n'est réécrit dans le fichier (aucune migration de format)."""
+    dispo = repartiteurs_disponibles(etat)
+    noms = [rp["nom"] for rp in cas.get("repartiteurs", {}).values() if rp.get("type") == "plateau"] \
+        + [f["nom"] for f in cas.get("filieres", [])]
+    vus, out = set(), []
+    for nom in noms:
+        d = dispo.get(nom)
+        if d is None or nom in vus:
+            continue
+        vus.add(nom)
+        for cle, quoi in CHAMPS_NUMERIQUES:
+            v = d.get(cle)
+            if v is None or v == "":
+                continue
+            try:
+                float(v)
+            except (TypeError, ValueError):
+                out.append(f"la fiche « {nom} » a une {quoi} illisible (« {v} »)")
+    return out
+
+
+def avis_materiau(etat: Dict, cas: Dict) -> List[str]:
+    """Les avis ``avis_f_enregistre`` des répartiteurs EMPLOYÉS par le cas (plateaux sous ses appuis, filières posées),
+    une fois par fiche, dans l'ordre du cas : l'écran (``_alertes``) et la note (colonne des hypothèses) les écrivent."""
+    dispo = repartiteurs_disponibles(etat)
+    vus, out = set(), []
+    noms = [rp["nom"] for rp in cas.get("repartiteurs", {}).values() if rp.get("type") == "plateau"] \
+        + [f["nom"] for f in cas.get("filieres", [])]
+    for nom in noms:
+        d = dispo.get(nom)
+        if d is None or nom in vus:
+            continue
+        vus.add(nom)
+        try:
+            ep = float(d["t"]) if d.get("type") == "plateau" else epaisseur_filiere(d)
+        except (KeyError, TypeError, ValueError):
+            continue
+        a = avis_f_enregistre(d, ep)
+        if a:
+            out.append(a)
+    return out
+
+
 def _f_filiere(d: Dict) -> float:
     if d.get("f"):
         return float(d["f"])
     if d.get("materiau") in BIB.aciers():
-        return float(BIB.aciers()[d["materiau"]]["fy"])
+        # f_y de la nuance à l'épaisseur de la filière (NBN EN 1993-1-1 ANB:2018 3.2.1(1), option a ; acier/materiaux.py)
+        return float(BIB.fy_piece(d["materiau"], epaisseur_filiere(d)))
     raise ValueError(f"Filière « {d['nom']} » : résistance f absente (fy/γM0 ou f_m,d), à renseigner dans la fiche.")
 
 
@@ -169,7 +307,8 @@ def construire(etat: Dict, cas: Optional[Dict] = None):
                              b_element=float(h["b_element"]), n_elements=int(h["n_elements"]), h=float(h["h"]),
                              g=float(h["g"]), E=float(h.get("E") or 36000.0), I=h.get("I"), etat=h.get("etat", "clavetes"),
                              M_Rd=float(h.get("M_Rd") or 0.0), V_Rd=float(h.get("V_Rd") or 0.0), nature=h.get("nature", "Rd"),
-                             M_Rd_chape=h.get("M_Rd_chape"), V_Rd_chape=h.get("V_Rd_chape"), M_cr=h.get("M_cr"),
+                             M_Rd_chape=h.get("M_Rd_chape"), V_Rd_chape=h.get("V_Rd_chape"), e_chape=h.get("e_chape"),
+                             M_cr=h.get("M_cr"),
                              p_loc_adm=h.get("p_loc_adm"), chape=chape,
                              parts_annexe_C={int(k): float(v) for k, v in (h.get("parts_annexe_C") or {}).items()} or None,
                              source=h.get("source", ""))
@@ -321,7 +460,7 @@ def contexte_dessin(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) -> 
         if rp and rp["type"] == "plateau" and ref in index["plateaux"]:
             p = index["plateaux"][ref]
             pt = patches.get(ref, {})
-            plateaux.append({"ref": ref, "nom": p.nom, "x": e.x + p.dx, "y": e.y + p.dy, "A": p.A, "Bp": p.Bp,
+            plateaux.append({"ref": ref, "nom": p.nom, "x": e.x + p.dx, "y": e.y + p.dy, "A": p.A, "Bp": p.Bp, "x_eff": e.x, "y_eff": e.y,
                              "a_eff": (pt.get("a", 0) * 1e3 if pt else None), "b_eff": (pt.get("b", 0) * 1e3 if pt else None),
                              "complet": pt.get("complet"), "pression": pt.get("pression")})
             sx, sy = _vers_ecran(pl, e.x + p.dx, e.y + p.dy)
@@ -677,11 +816,13 @@ def charger(data: Dict) -> Dict:
     if not base["cas"]:
         base["cas"] = [nouveau_cas("C1")]
     for cas in base["cas"]:
-        ref = nouveau_cas(cas.get("nom", "C"))
+        ref = cas_neutre(cas.get("nom", "C"))       # les valeurs NEUTRES, jamais celles du type d'un cas neuf
         for k, v in ref.items():
             cas.setdefault(k, v)
         for k, v in ref["plancher"].items():
             cas["plancher"].setdefault(k, v)
+        for k, v in ref["plancher"]["hourdis"].items():      # une clé du hourdis venue après le fichier (e_chape…)
+            cas["plancher"]["hourdis"].setdefault(k, v)
         for k, v in ref["params"].items():
             cas["params"].setdefault(k, v)
     return base

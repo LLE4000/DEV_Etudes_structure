@@ -41,10 +41,14 @@ COLONNES: List[Tuple[str, str, str, str, int]] = [
 ]
 GROUPES_COLONNES = ["Dimensions", "Section", "Flexion y-y", "Flexion z-z", "Torsion", "Axes principaux", "Position", "Classification"]
 AIDE_COLONNES = {
-    "d_ame": "Hauteur droite de l'âme entre congés : h − 2·tf − 2·r.",
+    # (audit du 28/11/2026, FC-10 : la valeur conventionnelle des IPN dépasse l'âme droite de leur contour exact)
+    "d_ame": ("Hauteur droite de l'âme entre congés : h − 2·tf − 2·r. IPN (semelles inclinées) : valeur conventionnelle, "
+              "avec tf nominal mesuré à b/4 ; l'âme droite du contour exact est plus courte de 1,3 à 2,3 % (IPN 200 : "
+              "159,1 mm pour 162,4)."),
     "perimetre": "Surface extérieure par mètre (peinture), périmètre du contour extérieur.",
     "Avz": "Aire de cisaillement, effort parallèle à l'âme — EN 1993-1-1 §6.2.6(3), sans le plancher η·hw·tw.",
-    "Avy": "Aire de cisaillement, effort parallèle aux semelles — EN 1993-1-1 §6.2.6(3).",
+    "Avy": ("Aire de cisaillement, effort parallèle aux semelles — valeur géométrique du catalogue ; pour un I ou H laminé, le "
+            "module Barres (Eurocode 3) en prend une autre, que la fiche du profilé donne."),
     "Wel_y": "Module élastique minimal (fibre la plus éloignée).",
     "Wel_z": "Module élastique minimal (fibre la plus éloignée : bout d'aile pour un U).",
     "It": "Constante de torsion : Saint-Venant sur le contour exact (laminés), EN 10210-2 annexe B (creux).",
@@ -53,8 +57,13 @@ AIDE_COLONNES = {
     "alpha_deg": "Angle de l'axe principal fort u par rapport à y-y.",
     "yc": "Centre de gravité depuis l'origine du contour (dos de l'âme pour un U, talon pour un L).",
     "y_s": "Centre de cisaillement depuis le centre de gravité (U).",
-    "cf_tf": "Élancement de la semelle (I/H, U), de la grande aile (L), de la paroi b (creux) — EN 1993-1-1 Tab. 5.2.",
-    "cw_tw": "Élancement de l'âme (I/H, U), de la petite aile (L), de la paroi h (creux).",
+    # (audit du 28/11/2026, FC-03 : pour un creux formé à froid, le c/t du catalogue est la largeur PLATE nominale, plus
+    #  favorable que la paroi b − 3t de l'EN 1993-1-5 §4.4(2) que classent les modules Flambement et Barres ; l'aide le dit)
+    "cf_tf": ("Élancement de la semelle (I/H, U), de la grande aile (L), de la paroi b (creux) — EN 1993-1-1 Tab. 5.2. Creux formés "
+              "à froid (EN 10219) : largeur plate nominale (b − 2·r_ext)/t ; pour classer selon l'EC3, prendre (b − 3t)/t "
+              "(EN 1993-1-5 §4.4(2)), comme les modules Flambement et Barres."),
+    "cw_tw": ("Élancement de l'âme (I/H, U), de la petite aile (L), de la paroi h (creux). Creux formés à froid (EN 10219) : "
+              "largeur plate nominale (h − 2·r_ext)/t ; pour classer selon l'EC3, prendre (h − 3t)/t (EN 1993-1-5 §4.4(2))."),
 }
 DEFAUT_COLONNES = ["h", "b", "tw", "tf", "masse", "A", "Iy", "Wel_y", "Wpl_y", "iy", "Iz", "Wel_z", "iz", "It", "Avz"]
 LIBELLE = {c[0]: c[1] for c in COLONNES}

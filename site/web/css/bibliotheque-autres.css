@@ -1,0 +1,508 @@
+/* La BIBLIOTHÈQUE « AUTRES » (docs/site/BIBLIOTHEQUE_AUTRES.md § 6) : trois outils de RDM dans le cadre des bibliothèques.
+   Le CADRE (#bib-tableau) porte l'outil : le dessin à gauche, les données et les résultats à droite, la feuille de calcul
+   dessous. PC et tablette : deux colonnes ; téléphone : une colonne. Les couleurs sont celles du thème (clair et sombre).
+   Chargée par bibliotheque-autres.html seule (site/web/construire.py, page_bibliotheque). */
+
+.bib-tableau:has(> .rdm) { flex: 1 1 auto; }
+.rdm { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(330px, .88fr); grid-template-areas: "g d" "f f"; align-items: start; }
+.rdm-g { grid-area: g; min-width: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.rdm-d { grid-area: d; min-width: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; border-left: 1px solid var(--line); align-self: stretch; }
+.rdm-f { grid-area: f; min-width: 0; border-top: 1px solid var(--line); }
+.rdm > .rdm-refus { grid-column: 1 / -1; margin: 14px; }
+
+/* ---------------------------------------------------------------- les blocs */
+.rdm-bloc { min-width: 0; }
+.rdm-bh { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.rdm-bh h3 { margin: 0; font-size: 10.5px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.rdm-bc { min-width: 0; }
+.rdm-f > .rdm-bloc > .rdm-bh { padding: 10px 14px 0; }
+.rdm-aide, .rdm-vide { margin: 6px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }
+.rdm-vide { padding: 8px 10px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); }
+
+/* ---------------------------------------------------------------- les champs du cadre */
+.rdm-c { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; color: var(--ink-2); }
+.rdm-cl { white-space: nowrap; font-size: 12px; color: var(--ink-2); }
+.rdm-cl sub { font-size: 9px; }
+.rdm-c .field { height: 30px; min-width: 0; }
+.rdm-c .field { padding: 0 7px; }
+.rdm-c .field.select { padding-right: 24px; }                       /* la place de la flèche du menu (elle recouvrait le texte) */
+.rdm-c .field input { width: 44px; text-align: right; }
+.rdm-c.l .field input { width: 84px; }
+.rdm-c .field.select select { appearance: none; border: 0; outline: 0; background: transparent; font-weight: 500; font-size: 12.5px; padding-right: 2px; max-width: 112px; color: var(--ink); }
+.rdm-ch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.rdm-ch > .btn { margin-left: auto; }
+.rdm-plus { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rdm-plus .btn svg.i { width: 13px; height: 13px; }
+
+/* ---------------------------------------------------------------- les résultats */
+.rdm-res { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.rdm-res th, .rdm-res td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; }
+.rdm-res th { width: 1%; white-space: nowrap; font-weight: 700; color: var(--ink); }
+.rdm-res th sub, .rdm-res td sub { font-size: 9px; }
+.rdm-res td.nm { color: var(--ink-3); font-size: 11.5px; }
+.rdm-res td.v { text-align: right; white-space: nowrap; color: var(--ink-2); }
+.rdm-res td.v[colspan] { white-space: normal; }
+.rdm-res td.v b { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.rdm-res td.p { text-align: right; white-space: nowrap; font-size: 11px; color: var(--ink-3); }
+.rdm-res tr[data-sel] { cursor: pointer; }
+.rdm-res tr[data-sel]:hover td, .rdm-res tr[data-sel]:hover th { background: var(--bg); }
+.rdm-res tr.on th, .rdm-res tr.on td { background: color-mix(in srgb, var(--accent-soft) 60%, var(--panel)); }
+.rdm-res tr.on th { box-shadow: inset 3px 0 0 var(--accent); color: var(--accent-hover); }
+.rdm-res tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ---------------------------------------------------------------- la section lue */
+.rdm-lu { display: flex; align-items: center; gap: 10px; }
+.rdm-cur { flex: 1; min-width: 80px; accent-color: var(--accent); height: 28px; }
+.rdm-lu-v { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rdm-lu-v b { color: var(--ink); font-weight: 700; }
+
+/* ---------------------------------------------------------------- le dessin */
+.rdm-dessin { margin: 0; min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); }
+.rdm-svg { display: block; width: 100%; height: auto; min-width: 500px; font-family: var(--font); user-select: none; -webkit-user-select: none; }
+.rdm-svg text { font-size: 12.5px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rdm-svg text .ind { font-size: 9px; }
+.rdm-svg .poutre { stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; fill: none; }
+.rdm-svg .appui .tri { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.rdm-svg .appui .sol, .rdm-svg .appui .mur { stroke: var(--ink); stroke-width: 1.4; fill: none; stroke-linecap: round; }
+.rdm-svg .appui .mur { stroke-width: 2.6; }
+.rdm-svg text.nom { font-size: 13px; font-weight: 700; fill: var(--ink); }
+.rdm-svg .ch { stroke: var(--beton); stroke-width: 1.3; fill: none; }
+.rdm-svg .ch.fo { stroke-width: 2; }
+.rdm-svg .ch.pte { fill: var(--beton); stroke: none; }
+.rdm-svg .ch-b { fill: color-mix(in srgb, var(--beton) 13%, transparent); stroke: var(--beton); stroke-width: 1.3; stroke-linejoin: round; }
+.rdm-svg .ch-p { fill: var(--beton); }
+.rdm-svg .ch-r { stroke: var(--beton); stroke-width: 1; stroke-dasharray: 2 3; fill: none; opacity: .7; }
+.rdm-svg text.ch-t { fill: var(--beton); font-weight: 650; }
+.rdm-svg .prise { fill: transparent; }
+.rdm-svg .glis { cursor: grab; touch-action: none; }
+.rdm-svg .glis:hover .ch-b { fill: color-mix(in srgb, var(--beton) 24%, transparent); }
+.rdm-svg .glis.glisse { cursor: grabbing; opacity: .75; }
+.rdm-svg text.glis-t { font-size: 12.5px; font-weight: 700; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; pointer-events: none; }
+.rdm-svg .re { stroke: var(--att); stroke-width: 2; fill: none; }
+.rdm-svg .re.pte { fill: var(--att); stroke: none; }
+.rdm-svg text.re-t { fill: var(--att); font-weight: 650; }
+.rdm-svg .cote { stroke: var(--ink-3); stroke-width: 1; fill: none; }
+.rdm-svg text.cote-t { fill: var(--ink-3); font-size: 12px; paint-order: stroke; stroke: var(--panel-2); stroke-width: 4px; }
+.rdm-svg .diag .axe { stroke: var(--ink-3); stroke-width: 1; fill: none; }
+.rdm-svg .diag .courbe { stroke-width: 1.8; fill: none; stroke-linejoin: round; }
+.rdm-svg .diag .aire { stroke: none; }
+.rdm-svg .diag text.dt { font-size: 13px; font-weight: 750; fill: var(--ink); }
+.rdm-svg .diag text.du { font-size: 11px; fill: var(--ink-3); }
+.rdm-svg .diag text.val { font-size: 12.5px; font-weight: 700; paint-order: stroke; stroke: var(--panel-2); stroke-width: 3.5px; }
+.rdm-svg .dV .courbe { stroke: var(--accent); } .rdm-svg .dV .aire { fill: color-mix(in srgb, var(--accent) 14%, transparent); } .rdm-svg .dV .pt, .rdm-svg .dV text.val { fill: var(--accent); }
+.rdm-svg .dM .courbe { stroke: var(--beton); } .rdm-svg .dM .aire { fill: color-mix(in srgb, var(--beton) 15%, transparent); } .rdm-svg .dM .pt, .rdm-svg .dM text.val { fill: var(--beton); }
+.rdm-svg .df .courbe { stroke: var(--autres); } .rdm-svg .df .aire { fill: color-mix(in srgb, var(--autres) 14%, transparent); } .rdm-svg .df .pt, .rdm-svg .df text.val { fill: var(--autres); }
+.rdm-svg .lu path { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 4 3; fill: none; opacity: .65; }
+.rdm-svg text.lu-t { font-size: 12px; fill: var(--ink-2); }
+
+/* ---------------------------------------------------------------- le plan d'une plaque */
+.rdm-svg-plaque { min-width: 380px; max-height: 62vh; }
+.rdm-svg .plaque { fill: var(--panel); stroke: none; }
+.rdm-svg .carte rect { fill: var(--autres); stroke: none; }
+.rdm-svg .niv { fill: none; stroke: var(--autres); stroke-width: 1.1; stroke-linecap: round; }
+.rdm-svg .bord { cursor: pointer; outline: none; }
+.rdm-svg .b-zone { fill: transparent; }
+.rdm-svg .bord:hover .b-zone, .rdm-svg .bord:focus-visible .b-zone { fill: color-mix(in srgb, var(--accent) 10%, transparent); }
+.rdm-svg .b-enc { stroke: var(--ink); stroke-width: 4; fill: none; }
+.rdm-svg .b-hach { stroke: var(--ink); stroke-width: 1.2; fill: none; }
+.rdm-svg .b-app { stroke: var(--ink); stroke-width: 2; fill: none; }
+.rdm-svg .b-app2 { stroke: var(--ink); stroke-width: 1.1; stroke-dasharray: 6 4; fill: none; }
+.rdm-svg .b-lib { stroke: var(--ink-3); stroke-width: 1.2; stroke-dasharray: 2 4; fill: none; }
+.rdm-svg text.b-t { font-size: 12px; font-weight: 650; fill: var(--accent-hover); }
+.rdm-svg .bord[data-type="L"] text.b-t { fill: var(--ink-3); }
+.rdm-svg .axes path { stroke: var(--ink-2); stroke-width: 1.2; fill: none; }
+.rdm-svg .axes text { font-size: 12px; font-style: italic; fill: var(--ink-2); }
+.rdm-svg .mq circle { stroke: var(--panel); stroke-width: 1.2; }
+.rdm-svg .mq text { font-size: 12.5px; font-weight: 700; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+.rdm-svg .mq-w circle, .rdm-svg .mq-w text { fill: var(--autres); }
+.rdm-svg .mq-m circle, .rdm-svg .mq-m text { fill: var(--beton); }
+.rdm-svg .centre { stroke: var(--ink-3); stroke-width: 1.2; fill: none; }
+.rdm-bords { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.rdm-bords .rdm-c { justify-content: space-between; }
+.rdm-bords .rdm-cl small { color: var(--ink-3); font-size: 10.5px; }
+.rdm-res td.nm br + * { font-size: 10.5px; }
+
+/* ---------------------------------------------------------------- l'éditeur de section */
+.rdm-svg-section { min-width: 360px; max-height: 66vh; }
+.rdm-svg .repere path { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 1 4; fill: none; }
+.rdm-svg .repere text { font-size: 12px; font-style: italic; fill: var(--ink-3); }
+.rdm-svg .elt { cursor: grab; touch-action: none; outline: none; }
+.rdm-svg .elt > path { fill: color-mix(in srgb, var(--acier) 20%, var(--panel)); stroke: var(--ink); stroke-width: 1.3; stroke-linejoin: round; }
+.rdm-svg .elt:hover > path { fill: color-mix(in srgb, var(--acier) 32%, var(--panel)); }
+.rdm-svg .elt.on > path { fill: color-mix(in srgb, var(--accent) 34%, var(--panel)); stroke: var(--accent-hover); stroke-width: 2; }
+.rdm-svg .elt.ev > path { fill: var(--panel-2); stroke: var(--ink-2); stroke-dasharray: 5 3; }
+.rdm-svg .elt.double > path { stroke: var(--nok); stroke-width: 2; }
+.rdm-svg .elt.glisse { cursor: grabbing; opacity: .7; }
+.rdm-svg .elt .num circle { fill: var(--panel); stroke: var(--ink-2); stroke-width: 1; }
+.rdm-svg .elt.on .num circle { fill: var(--accent); stroke: var(--accent); }
+.rdm-svg .elt .num text { font-size: 11px; font-weight: 700; fill: var(--ink); }
+.rdm-svg .elt.on .num text { fill: var(--on-accent); }
+.rdm-svg .sommet { fill: var(--panel); stroke: var(--accent-hover); stroke-width: 2; cursor: grab; touch-action: none; }
+.rdm-svg .principaux path { stroke: var(--autres); stroke-width: 1.4; stroke-dasharray: 9 4 2 4; fill: none; }
+.rdm-svg .principaux text { font-size: 12.5px; font-weight: 700; fill: var(--autres); }
+.rdm-svg .cdg path { stroke: var(--beton); stroke-width: 1.5; fill: none; }
+.rdm-svg .cdg circle { fill: var(--beton); stroke: var(--panel); stroke-width: 1.4; }
+.rdm-svg .cdg text { font-size: 13px; font-weight: 750; fill: var(--beton); paint-order: stroke; stroke: var(--panel-2); stroke-width: 4px; }
+.rdm-svg .cotes path { stroke: var(--ink-3); stroke-width: 1; fill: none; }
+.rdm-svg .cotes text { font-size: 12px; fill: var(--ink-3); }
+.rdm-svg .mq-w text { fill: var(--ink); }
+.rdm-el { border: 1px solid var(--line); border-radius: var(--r-sm); margin-bottom: 6px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; background: var(--panel); }
+.rdm-el.on { border-color: var(--accent-line); box-shadow: inset 3px 0 0 var(--accent); }
+.rdm-el.ko { border-color: color-mix(in srgb, var(--nok) 50%, var(--line)); }
+.rdm-el-t { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 38px; padding: 4px 10px; text-align: left; cursor: pointer; min-width: 0; color: var(--ink); }
+.rdm-el-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+.rdm-el.on .rdm-el-n { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.rdm-el-d { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rdm-el-a { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rdm-el-f { grid-column: 1 / -1; padding: 4px 10px 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.rdm-fl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.rdm-fl .rdm-c .field.select select { max-width: 150px; }
+.rdm-fl .rdm-plus, .rdm-acc .rdm-plus { margin-top: 0; }
+.rdm-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.rdm-soms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; width: 100%; }
+.rdm-som { display: flex; align-items: center; gap: 6px; }
+.rdm-som > span { width: 16px; font-size: 11px; font-weight: 700; color: var(--ink-3); text-align: right; }
+.rdm-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; }
+.rdm .btn.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-hover); }
+.rdm-res tr.nc td { font-size: 11.5px; color: var(--ink-3); }
+.rdm-res tr.nc td b { color: var(--ink-2); }
+.rdm-st-c { overflow-x: auto; border-top: 1px solid var(--line); }
+.rdm-st { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.rdm-st th, .rdm-st td { padding: 5px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.rdm-st th { background: var(--panel-2); font-weight: 650; color: var(--ink); vertical-align: bottom; }
+.rdm-st th span { display: block; font-size: 10px; font-weight: 500; color: var(--ink-3); }
+.rdm-st th sub, .rdm-st td sub { font-size: 8.5px; }
+.rdm-st td.nm, .rdm-st th:nth-child(2) { text-align: left; }
+.rdm-st tr.ev td { color: var(--ink-3); font-style: italic; }
+.rdm-st tr.tot td { font-weight: 700; border-top: 1.5px solid var(--line-strong); }
+
+/* ---------------------------------------------------------------- la feuille de calcul */
+.rdm-hyp { margin: 0; padding: 4px 14px 10px 30px; font-size: 11.5px; line-height: 1.45; color: var(--ink-2); }
+.rdm-hyp li { margin: 1px 0; }
+.rdm-hyp sub { font-size: 8.5px; }
+.bib-fc.rdm-fc { border-top: 1px solid var(--line); }
+.bib-fc.rdm-fc col.c-s { width: 92px; } .bib-fc.rdm-fc col.c-n { width: 19%; } .bib-fc.rdm-fc col.c-v { width: 128px; } .bib-fc.rdm-fc col.c-r { width: 128px; }
+.bib-fc.rdm-fc td.fc .fo { display: block; margin: 0 0 1px; color: var(--ink); font-size: 12px; }
+.bib-fc.rdm-fc td.fc .va { display: block; color: var(--ink-3); font-size: 11.5px; overflow-wrap: anywhere; }
+.bib-fc.rdm-fc td.v .u, .bib-fc.rdm-fc td.cur .u { font-size: 11px; color: var(--ink-3); font-weight: 500; }
+.bib-fc.rdm-fc td.rg { white-space: normal; }
+.bib-fc.rdm-fc tr.g th span { text-transform: none; letter-spacing: 0; }
+.rdm-imp { display: none; grid-column: 1 / -1; }
+
+/* ---------------------------------------------------------------- un cas refusé, le volet */
+.rdm-refus { display: flex; gap: 12px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--nok) 45%, var(--line)); border-radius: var(--r);
+  background: color-mix(in srgb, var(--nok) 6%, var(--panel)); color: var(--ink); }
+.rdm-refus > svg.i { flex: none; width: 20px; height: 20px; color: var(--nok); margin-top: 1px; }
+.rdm-refus b { font-size: 13.5px; }
+.rdm-refus p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.rdm-refus ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.45; color: var(--ink-2); }
+.rdm-vt { margin: 12px 0 4px; font-size: 10.5px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.rdm-vt:first-child { margin-top: 0; }
+.rdm-vl { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+
+/* ---------------------------------------------------------------- les DEUX VUES (docs/site/BIBLIOTHEQUE_AUTRES.md § 9) : les onglets
+   « Formulaire | Calculer » en tête de la barre (le composant .bib-onglets des Enrobages et des Hourdis), et l'accès aux
+   formules du cas actif dans l'en-tête des résultats du calculateur */
+.bib-onglets .seg.rdm-vues button svg.i { width: 15px; height: 15px; }
+.rdm-bh .fo-cas { margin-left: auto; }
+.rdm-el-h { margin: 2px 0 0; font-size: 10.5px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-hover); }
+.rdm-ajout { align-items: center; }
+
+/* ---------------------------------------------------------------- le FORMULAIRE : le choix (à gauche) et la fiche, chacun défile seul
+   au PC et à la tablette en paysage — le choix reste à portée pendant qu'on lit une longue fiche */
+.rdm.rdm-fo { grid-template-columns: minmax(236px, 272px) minmax(0, 1fr); grid-template-areas: "c f"; grid-template-rows: minmax(0, 1fr); height: 100%;
+  align-items: stretch; }
+.fo-choix { grid-area: c; min-width: 0; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px;
+  border-right: 1px solid var(--line); }
+.fo-etape h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; font-size: 10.5px; font-weight: 750; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--ink-3); }
+.fo-n { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-hover);
+  font-size: 10.5px; letter-spacing: 0; }
+.fo-opts { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.fo-o { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 52px; padding: 4px 4px 5px;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--ink-2); text-align: center; cursor: pointer; }
+.fo-o:hover { background: var(--bg); }
+.fo-o:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fo-o.on { border-color: var(--accent-line); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.fo-ol { font-size: 12px; font-weight: 650; line-height: 1.2; color: var(--ink); }
+.fo-o.on .fo-ol { color: var(--accent-hover); }
+.fo-os { font-size: 10.5px; line-height: 1.2; color: var(--ink-3); }
+.fo-choix .rdm-aide { margin: 0; }
+.fo-pic { display: block; width: 64px; height: 30px; flex: none; }
+.fo-pic-p { height: 44px; }
+.fo-pic .poutre { stroke: var(--ink); stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.fo-pic .appui .tri { fill: var(--panel); stroke: var(--ink); stroke-width: 1.1; stroke-linejoin: round; }
+.fo-pic .appui .sol, .fo-pic .appui .mur { stroke: var(--ink); stroke-width: 1; fill: none; stroke-linecap: round; }
+.fo-pic .appui .mur { stroke-width: 2; }
+.fo-pic .ch { stroke: var(--beton); stroke-width: 1.6; fill: none; }
+.fo-pic .ch.pte { fill: var(--beton); stroke: none; }
+.fo-pic .ch-b { fill: color-mix(in srgb, var(--beton) 18%, transparent); stroke: var(--beton); stroke-width: 1.2; }
+.fo-pic .fo-pl { fill: color-mix(in srgb, var(--autres) 14%, var(--panel)); stroke: none; }
+.fo-pic .fo-ba { stroke: var(--ink); stroke-width: 2.2; fill: none; }
+.fo-pic .fo-be { stroke: var(--ink); stroke-width: 4.5; fill: none; }
+.fo-pic .fo-bl { stroke: var(--ink-3); stroke-width: 1.4; stroke-dasharray: 2 3; fill: none; }
+.fo-o.on .fo-pic .poutre, .fo-o.on .fo-pic .fo-ba, .fo-o.on .fo-pic .fo-be { stroke: var(--accent-hover); }
+
+.fo-fiche { grid-area: f; min-width: 0; min-height: 0; overflow-y: auto; padding: 14px 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+.fo-t { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.fo-tt { min-width: 0; flex: 1 1 300px; }
+.fo-t h2 { margin: 0; font-size: 18px; font-weight: 750; line-height: 1.25; color: var(--ink); }
+.fo-t p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-3); }
+.fo-t p sub { font-size: 9px; }
+.fo-act { display: flex; flex-wrap: wrap; gap: 6px; }
+.fo-act .btn svg.i { width: 14px; height: 14px; }
+.fo-t .fo-url { flex: 1 1 100%; margin: 0; font-size: 11px; color: var(--ink-4, var(--ink-3)); overflow-wrap: anywhere; }
+.fo-dessin { max-width: 640px; flex: none; }
+.rdm-fo-p .fo-dessin, .rdm-fo-s .fo-dessin { max-width: 520px; }      /* le plan d'une plaque, une section : pas plus haut que l'écran */
+.rdm-fo .fo-dessin .rdm-svg-plaque text, .rdm-fo .fo-dessin .rdm-svg-section text { font-size: 14px; }
+.fo-dessin figcaption { margin: 0; padding: 4px 10px 8px; }
+
+/* le schéma, puis les FORMULES (api_web/biblio_formulaire.flux ; retour du propriétaire, 01/12/2026 : « je ne vois pas
+   les formules ») — dans une fiche large (800 px au moins : le PC, la tablette en paysage), le schéma se range à gauche et
+   les formules commencent À CÔTÉ de lui, puis reprennent toute la largeur ; dans une fiche étroite, le schéma, puis les
+   formules. verifier_site.js mesure la première formule dans le premier écran, à 1 440 × 900. */
+.fo-fiche { container-type: inline-size; }
+.fo-flux { display: flow-root; min-width: 0; }
+.fo-flux > .fo-dessin { margin: 0 0 14px; }
+.fo-flux > .fo-s + .fo-s { margin-top: 16px; }
+@container (min-width: 800px) {
+  .fo-flux > .fo-dessin { float: left; width: 470px; max-width: 58%; margin: 0 20px 14px 0; }
+  /* à côté du schéma, chaque titre, chaque formule, chaque cadre, chaque liste se range à sa droite (un contexte de mise
+     en forme propre : ni un filet, ni un fond, ni une puce ne passent sous le schéma) ; un tableau et les tronçons, larges,
+     passent dessous */
+  .fo-flux .fo-s > h3, .fo-flux .fo-imm, .fo-flux .fo-lec, .fo-flux ul { display: flow-root; }
+  .fo-flux .fo-fl { display: block; }
+  .fo-flux .fo-trs, .fo-flux .fo-tab-c { clear: both; }
+  /* le dessin rangé fait 470 px : ses textes sont grossis d'autant (10 px au moins à l'écran, le harnais le mesure) */
+  .fo-flux > .fo-dessin .fo-svg text { font-size: 16px; }
+  .fo-flux > .fo-dessin .fo-svg text .ind { font-size: 12px; }
+  .fo-flux > .fo-dessin .rdm-svg-plaque text, .fo-flux > .fo-dessin .rdm-svg-section text { font-size: 15.5px; }
+  .fo-flux > .fo-dessin .rdm-svg-section .elt .num circle { r: 12px; }
+}
+
+/* (le bloc REPLIABLE sous les formules, api_web/biblio_formulaire.repli, est dans css/bibliotheque.css depuis le
+   01/12/2026 : la Bibliothèque Acier l'emploie aussi — « Détail du calcul » de la Résistance des barres ; une source) */
+.rdm-svg.fo-svg { min-width: 0; }
+.rdm-svg .fo-axe path { stroke: var(--ink-2); stroke-width: 1.3; fill: none; }
+.rdm-svg .fo-axe .pte { fill: var(--ink-2); stroke: none; }
+.rdm-svg text.fo-ax { font-style: italic; fill: var(--ink-2); }
+.fo-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 16px; align-items: start; }
+.fo-p h4, .fo-s h4 { margin: 0 0 5px; font-size: 10.5px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.fo-p ul, .fo-m { margin: 0; padding-left: 17px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.fo-p li sub, .fo-m sub { font-size: 9px; }
+.fo-leg { border-collapse: collapse; font-size: 12px; width: 100%; }
+.fo-leg th, .fo-leg td { padding: 2px 6px 2px 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
+.fo-leg th { white-space: nowrap; color: var(--ink); font-weight: 700; }
+.fo-leg td { color: var(--ink-2); }
+.fo-leg td.u { white-space: nowrap; color: var(--ink-3); text-align: right; }
+.fo-leg sub { font-size: 8.5px; }
+.fo-s { min-width: 0; }
+.fo-s > h3 { margin: 0 0 8px; padding-left: 9px; border-left: 3px solid var(--accent-line, var(--line-strong)); font-size: 14px; font-weight: 750; line-height: 1.3; color: var(--ink); }
+.fo-s > h3 sub { font-size: 9.5px; }
+.fo-s h4 { margin-top: 10px; }
+.fo-s p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.fo-imm { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); }
+.fo-imm.on { border-color: var(--accent-line); background: color-mix(in srgb, var(--accent-soft) 45%, var(--panel)); }
+.fo-imm > h4 { margin-top: 0; }
+.fo-fl { display: flex; flex-direction: column; }
+.fo-f { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr) max-content; column-gap: 7px; row-gap: 1px; align-items: baseline;
+  padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.fo-f .fo-s1 { grid-column: 1; font-weight: 700; font-size: 13px; color: var(--ink); white-space: nowrap; }
+.fo-f .fo-eg { grid-column: 2; color: var(--ink-3); }
+.fo-f .fo-e { grid-column: 3; font-size: 13.5px; color: var(--ink); overflow-wrap: anywhere; }
+.fo-f .fo-u { grid-column: 4; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+.fo-f .fo-nom, .fo-f .fo-ou { grid-column: 3 / 5; font-size: 11.5px; line-height: 1.35; color: var(--ink-3); }
+.fo-f .fo-ou { color: var(--accent-hover); }
+.fo-f sub { font-size: 9px; }
+.fo-trs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.fo-tr { min-width: 0; padding: 8px 8px 4px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.fo-tr h5 { margin: 0 0 3px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.fo-tr h5 span { font-weight: 600; color: var(--accent-hover); }
+.fo-lec { padding: 8px 10px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--autres) 9%, var(--panel)); color: var(--ink); }
+.fo-tab-c { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.fo-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.fo-tab th, .fo-tab td { padding: 5px 9px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; vertical-align: top; }
+.fo-tab thead th { background: var(--panel-2); font-weight: 650; color: var(--ink); vertical-align: bottom; }
+.fo-tab thead th span { display: block; font-size: 10px; font-weight: 500; color: var(--ink-3); white-space: normal; max-width: 150px; margin-left: auto; }
+.fo-tab tbody th { text-align: left; font-weight: 650; color: var(--ink); }
+.fo-tab td b { display: block; font-weight: 700; color: var(--ink); }
+.fo-tab td span { display: block; font-size: 10.5px; color: var(--ink-3); }
+.fo-tab tr.on th, .fo-tab tr.on td { background: color-mix(in srgb, var(--accent-soft) 60%, var(--panel)); font-weight: 700; }
+.fo-tab sub { font-size: 8.5px; }
+.fo-tab-g th, .fo-tab-g td { text-align: left; white-space: normal; }
+.fo-tab-g thead th span { margin-left: 0; }
+.fo-tab-g td.fo-e { white-space: nowrap; }
+.fo-tab tr.fo-g th { background: var(--panel-2); font-weight: 700; color: var(--ink); text-align: left; }
+.fo-tab tr.fo-g th span { display: inline; font-size: 11.5px; font-weight: 500; color: var(--ink-3); margin-left: 6px; }
+.fo-formes td:nth-child(n+3), .fo-formes thead th:nth-child(n+3) { text-align: right; }
+.fo-exd { padding: 8px 10px; border-radius: var(--r-sm); background: var(--panel-2); }
+.fo-exd sub { font-size: 9px; }
+.fo-ex .bib-fc.rdm-fc { border: 1px solid var(--line); border-radius: var(--r-sm); }
+.fo-ex .rdm-dessin { margin-top: 10px; }
+.fo-nc li { margin-bottom: 4px; }
+
+/* ---------------------------------------------------------------- tablette en paysage : deux colonnes, le dessin la plus large
+   (le schéma d'une poutre demande 500 px pour rester lisible : 1,55 part sur 2,55 les lui donne dans un cadre de 862 px) */
+@media (max-width: 1200px) and (min-width: 901px) {
+  .rdm { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); }
+  .rdm-g, .rdm-d { padding: 10px; }
+  /* la colonne des résultats fait 318 px : la valeur et la remarque passent à la ligne plutôt que de sortir de la colonne
+     (Sections : le tableau dépassait de 132 px, la remarque coupée et le cadre défilant en largeur — 11/11/2026) */
+  .rdm-res td.v { white-space: normal; }
+  .rdm-res td.p { white-space: normal; min-width: 66px; }            /* (se coupe aux espaces, jamais au milieu d'un nombre) */
+  .rdm-res th, .rdm-res td { padding-left: 5px; padding-right: 5px; }
+}
+
+/* ---------------------------------------------------------------- tablette en portrait et téléphone : une colonne
+   (le dessin prend la largeur du cadre, les données et les résultats viennent dessous) */
+@media (max-width: 900px) {
+  .rdm { grid-template-columns: minmax(0, 1fr); grid-template-areas: "g" "d" "f"; }
+  .rdm-d { border-left: 0; border-top: 1px solid var(--line); }
+  .rdm-g, .rdm-d { padding: 10px; }
+  .fo-fiche { padding: 12px 12px 16px; }
+}
+/* tablettes : le Formulaire EMPILÉ — les étapes du choix en rangées au-dessus de la fiche, le tout défile d'un bloc (le
+   cadre, ou la page au téléphone). En colonne à côté de la fiche, l'étape « Variante » sortait du cadre à 1 180 × 820. */
+@media (max-width: 1200px) {
+  .rdm.rdm-fo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "c" "f"; grid-template-rows: none; height: auto; }
+  .fo-choix, .fo-fiche { overflow: visible; }
+  .fo-choix { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 10px 18px; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 12px; }
+  .fo-etape { min-width: 0; max-width: 100%; }
+  .fo-opts { display: flex; flex-wrap: wrap; }
+  /* base NULLE et largeur minimale : la largeur qu'une étape réclame (la somme des largeurs de ses choix) ne peut pas être
+     plus courte que la rangée qu'ils forment. Avec une base de 104 px, plus large que le contenu d'un choix, les deux choix
+     de « Chargement » et de « Variante » passaient l'un sous l'autre (captures du 01/12/2026, tablette et portrait). */
+  .fo-o { flex: 1 1 0; min-width: 112px; max-width: 136px; }
+  .fo-choix .rdm-aide { flex: 1 1 100%; }
+  .fo-trs { grid-template-columns: minmax(0, 1fr); }
+  .fo-fiche { padding: 12px 14px 18px; }
+}
+
+/* ---------------------------------------------------------------- formats étroits : les textes du dessin restent lisibles
+   Le dessin est RÉDUIT par la largeur de l'écran (un plan de 640 unités tient dans 340 à 500 px) : ses textes le seraient
+   aussi (6 à 8 px mesurés le 11/11/2026). Ils sont donc grossis d'autant, par format — à l'écran ils font 10 px au moins
+   (verifier_site.js, filtre « bibliotheque » : chaque texte VISIBLE du dessin est mesuré aux quatre formats). */
+@media (max-width: 1200px) and (min-width: 901px), (max-width: 700px) {
+  .rdm .rdm-dessin .rdm-svg-poutre text { font-size: 14px; }
+  .rdm .rdm-dessin .rdm-svg-poutre text .ind { font-size: 10.5px; }
+}
+@media (max-width: 1200px) and (min-width: 901px) {
+  .rdm .rdm-dessin .rdm-svg-plaque text, .rdm .rdm-dessin .rdm-svg-section text { font-size: 15px; }
+  .rdm .rdm-dessin .rdm-svg-plaque text .ind, .rdm .rdm-dessin .rdm-svg-section text .ind { font-size: 11px; }
+  .rdm .rdm-dessin .rdm-svg-section .elt .num circle { r: 11px; }
+  .rdm .rdm-dessin .rdm-svg-section .elt .num text { font-size: 14px; transform: translateY(1px); }
+}
+@media (max-width: 700px) {
+  .rdm .rdm-dessin .fo-svg text { font-size: 20px; }                /* le schéma coté d'une fiche : 640 unités dans 334 px → 10,4 px */
+  .rdm .rdm-dessin .fo-svg text .ind { font-size: 15px; }
+  .rdm-fo .fo-fiche { padding: 12px 12px 16px; }                    /* (après la règle des tablettes : à 14 px, les textes du schéma faisaient 9,9 px) */
+  .rdm-svg-plaque, .rdm-svg-section { min-width: 0; }               /* le plan tient dans l'écran : rien à faire défiler */
+  .rdm .rdm-dessin .rdm-svg-plaque text, .rdm .rdm-dessin .rdm-svg-section text { font-size: 20px; }
+  .rdm .rdm-dessin .rdm-svg-plaque text .ind, .rdm .rdm-dessin .rdm-svg-section text .ind { font-size: 14px; }
+  .rdm .rdm-dessin .rdm-svg-section .elt .num circle { r: 15px; }
+  .rdm .rdm-dessin .rdm-svg-section .elt .num text { font-size: 20px; transform: translateY(3px); }   /* (18,5 : 9,9 px à l'écran — le harnais l'a vu) */
+}
+
+/* ---------------------------------------------------------------- téléphone : le cadre ne défile plus seul, c'est la page */
+@media (max-width: 700px) {
+  .bib-tableau:has(> .rdm) { flex: none; max-height: none; overflow: visible; }
+  /* (la bibliothèque prend la hauteur de son contenu : la règle commune de css/bibliotheque.css, 01/12/2026) */
+  .rdm-c .field { height: 36px; }
+  .rdm-c .field input { width: 58px; font-size: 16px; }             /* 16 px : iOS n'agrandit pas la page à la saisie */
+  .rdm-ch > .btn, .rdm-plus .btn { min-height: 36px; }
+  .rdm-cur { height: 36px; }
+  .rdm-res tr[data-sel] td, .rdm-res tr[data-sel] th { padding-top: 10px; padding-bottom: 10px; }
+  /* la remarque de droite (position, coefficient) passe à la ligne plutôt que d'élargir la page (Sections : 482 px pour
+     390, le 11/11/2026 — le tableau portait « 63,0 kg/m en acier » sur une ligne insécable) */
+  .rdm-res td.p { white-space: normal; min-width: 66px; }
+  .rdm-res td.v { white-space: normal; }
+  .rdm-res th, .rdm-res td { padding-left: 6px; padding-right: 6px; }
+  .rdm-bords { grid-template-columns: minmax(0, 1fr); }
+  .rdm-el-t { min-height: 44px; }
+  /* une pièce choisie sur le dessin : la page défile jusqu'à son panneau (js/biblio.js, data-voir) — pas sous la barre du bas */
+  .rdm-el { scroll-margin: 12px 0 96px; }
+  .rdm-soms { grid-template-columns: minmax(0, 1fr); }
+  /* la barre : les cinq modèles tiennent sur deux lignes plutôt que de se chevaucher */
+  body[data-bibliotheque="autres"] .bib-p .seg { height: auto; flex-wrap: wrap; row-gap: 2px; padding: 3px; }
+  body[data-bibliotheque="autres"] .bib-p .seg button { height: 30px; }
+  body[data-bibliotheque="autres"] .bib-onglets .seg.rdm-vues { flex-wrap: nowrap; }
+  body[data-bibliotheque="autres"] .bib-onglets .seg.rdm-vues button { height: 36px; }
+  /* le Formulaire au téléphone : chaque étape du choix est UNE rangée qui défile en largeur (le choix allumé y est ramené
+     au milieu, js/biblio.js) — la fiche commence dans le premier écran ; puis la fiche en une colonne */
+  .fo-choix { gap: 8px; padding: 10px; }
+  .fo-etape { flex: 1 1 100%; }
+  .fo-etape h3 { margin-bottom: 4px; }
+  .fo-opts { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 2px; scrollbar-width: thin; }
+  .fo-o { flex: 0 0 116px; min-height: 64px; padding: 5px 3px 6px; scroll-snap-align: start; }
+  .fo-ol { font-size: 11.5px; }
+  .fo-os { font-size: 10px; }
+  .fo-pic { width: 56px; height: 26px; }
+  .fo-pic-p { height: 38px; }
+  .fo-t h2 { font-size: 16.5px; }
+  .fo-trs { grid-template-columns: minmax(0, 1fr); }
+  .fo-f { padding-left: 4px; padding-right: 4px; }
+  .fo-f .fo-nom, .fo-f .fo-ou { grid-column: 1 / 5; }
+  .fo-cols { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------------------------------------------------------------- au doigt : des cibles qu'on touche
+   (la règle de l'établi, B.3 de REFONTE_ETABLI.md : 44 px pour un bouton ; un champ de saisie se touche sur toute sa hauteur) */
+@media (pointer: coarse) {
+  .rdm-c .field { height: 40px; }
+  .rdm-c .field input, .rdm-c .field.select select { height: 100%; font-size: 16px; }   /* 16 px : iOS n'agrandit pas la page à la saisie */
+  .rdm-c .field.select select { max-width: 168px; }
+  .rdm-c .field input { width: 58px; }
+  .rdm-c.l .field input { width: 92px; }
+  .rdm .btn { min-height: 44px; min-width: 44px; }
+  .rdm-el-t { min-height: 44px; }
+  .rdm-cur { height: 44px; }
+  .rdm-res tr[data-sel] td, .rdm-res tr[data-sel] th { padding-top: 11px; padding-bottom: 11px; }
+  .fo-o { min-height: 64px; }
+}
+
+/* ---------------------------------------------------------------- l'impression : la feuille seule, sur papier blanc */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  .rail, .top, .mhead, .mnav, .bib-menu, .bib-barre, .bib-bande-b, .bib-pq, .toast, .app-attente, .rdm-plus, .rdm-aide, .rdm-ch > .btn, .rdm-cur,
+  .bandeau-demarrage { display: none !important; }
+  .app, .main, .bib, .bib-corps, .bib-tableau { display: block !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+    overflow: visible !important; padding: 0 !important; border: 0 !important; background: #fff !important; }
+  .bib-corps > * + * { margin-top: 8px; }
+  .rdm { display: block; }
+  .rdm-g, .rdm-d { padding: 0 0 8px; border: 0; }
+  .rdm-dessin { border: 0; background: #fff; overflow: visible; }
+  .rdm-svg { min-width: 0; max-width: 150mm; margin: 0 auto; }
+  .rdm-imp { display: block; margin-bottom: 8px; border-bottom: 1.5px solid #000; padding-bottom: 6px; }
+  .rdm-imp-t { display: flex; gap: 14px; align-items: baseline; font-size: 11px; }
+  .rdm-imp-t b { font-size: 14px; margin-right: auto; }
+  .rdm-imp ul { display: none; }
+  .rdm-f { border-top: 0; }
+  .rdm-bloc { break-inside: auto; }
+  .rdm-charges, .rdm-lecture, .rdm-dessin, .rdm-res tr { break-inside: avoid; }
+  .rdm-svg { max-height: 120mm; }
+  .rdm-ex, .rdm-acc, .rdm-el > .btn, .rdm-svg .sommet { display: none !important; }
+  .rdm-st-c { overflow: visible; }
+  .rdm-st { font-size: 9.5px; }
+  .bib-fc.rdm-fc tr { break-inside: avoid; }
+  .bib-bande { border: 1px solid #999 !important; break-inside: avoid; }
+  .bib-sources { font-size: 9.5px; }
+  .field { border-color: #bbb !important; }
+  /* une FICHE du Formulaire : la fiche seule, sans le choix ni ses boutons ; son lien direct reste écrit */
+  .fo-choix, .fo-act, .rdm-bh .fo-cas { display: none !important; }
+  .fo-fiche .rdm-aide { display: block !important; }                /* les remarques d'une fiche en font partie */
+  .rdm.rdm-fo { height: auto; }
+  .fo-fiche { padding: 0; gap: 10px; overflow: visible; }
+  .fo-dessin { max-width: 150mm; }
+  .fo-flux > .fo-dessin { float: none !important; width: auto !important; max-width: 150mm !important; margin: 0 0 8px !important; }
+  /* le bloc repliable s'imprime EN ENTIER, fermé ou non à l'écran : le domaine, la convention et la légende font partie de
+     la fiche ; son bouton reste comme titre */
+  .fo-repli { border: 0; background: none; break-inside: auto; }
+  .fo-repli-b { padding: 0; min-height: 0; font-size: 12px; }
+  .fo-repli-b svg.i { display: none; }
+  .fo-repli-c, .fo-repli-c[hidden] { display: block !important; padding: 4px 0 0; }
+  .fo-f, .fo-tr, .fo-tab tr, .fo-imm, .fo-p { break-inside: avoid; }
+  .fo-s > h3 { break-after: avoid; }
+  .fo-tab-c { overflow: visible; }
+  .fo-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

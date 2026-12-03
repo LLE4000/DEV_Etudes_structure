@@ -117,16 +117,21 @@ for nom, c in CAS:
     dt = time.time() - t0
     PDF[nom] = pdf
     doc = pymupdf.open(stream=pdf, filetype="pdf")
-    chk(f"{nom} : 2 pages A4 paysage, sans débordement (variante {NT.derniere_variante}), {dt:.1f} s",
-        doc.page_count == 2 and all(abs(p.rect.width - 841.9) < 1 and abs(p.rect.height - 595.3) < 1 for p in doc) and not NT.derniers_avertissements and dt < (4.5 if nom == "défaut" else 2.5),
+    # (le harnais suit — audit du 28/11/2026) la note dit plus : le déversement des barreaux plats (GC-13), la soudure d'un plat d'angle
+    # par ses cordons (GC-04), une ligne d'efforts par pièce de la fixation quand elles gouvernent sous deux cas (GC-10, GC-E08) —
+    # une colonne qui ne tient plus passe en PAGE DE SUITE (page 3, le mécanisme du 09/11/2026), jamais tronquée
+    chk(f"{nom} : 2 pages A4 paysage (3 avec une page de suite : {NT.derniers_reports or 'aucune'}), sans débordement (variante {NT.derniere_variante}), {dt:.1f} s",
+        doc.page_count == (3 if NT.derniers_reports else 2) and all(abs(p.rect.width - 841.9) < 1 and abs(p.rect.height - 595.3) < 1 for p in doc) and not NT.derniers_avertissements and dt < (4.5 if nom == "défaut" else 2.5),
         f"pages {doc.page_count} ; avertissements {NT.derniers_avertissements} ; {dt:.1f} s")
 
 # ================================================================
 print("\n=== 2. Page 1 : les hypothèses d'abord ===")
 p1 = norm(texte(PDF["défaut"], 0))
 s1 = serre(texte(PDF["défaut"], 0))
-chk("bandeau : CONFORME, η max 64 %, gouverne Montant principal M2 · RHS 50x30x3 · flèche · cas 1 · qh seule, « Vérification à l'ELS » (jamais « du bureau »)",
-    "CONFORME" in s1 and "ηmax64%" in s1 and "Montant principal M2" in p1 and "RHS 50x30x3" in p1 and "flèche" in p1 and "cas 1 · qh seule" in p1 and "Vérification à l'ELS" in p1
+# (le harnais suit, GC-13) les barreaux plats déversent : le Plat 30x8 gouverne à 78 % (avant : le montant M2, 64 %, flèche)
+chk("bandeau : CONFORME, η max 78 %, gouverne Barreaux · Plat 30x8 · déversement · cas 3 · Qr seule, « Vérification à l'ELS » (jamais « du bureau »)",
+    "CONFORME" in s1 and "ηmax78%" in s1 and "gouverne : Barreaux · Plat 30x8" in p1 and "déversement · cas 3 · Qr seule" in p1 and "Montant principal M2" in p1
+    and "RHS 50x30x3" in p1 and "Vérification à l'ELS" in p1
     and "du bureau" not in p1.replace("usage du bureau", ""))
 chk("titre : « Garde-corps — barreaudage vertical sur montants »", "barreaudage vertical sur montants" in p1)
 chk("HYPOTHÈSES en tête de la première colonne, avant les charges et les dessins", "HYPOTHÈSES" in s1 and "CHARGES—" in s1 and "DESSINS—" in s1
@@ -196,10 +201,13 @@ chk("… la valeur « = 0,45 kN » suit le calcul sur la ligne (x < 480 pt) ; se
 chk("2 · MAIN COURANTE — RHS 50x30x3, η 8 %, L = 900 mm sur deux appuis, Mh = qh·L²/8, σ = Mh/Wel,z, f = 5·qh·L⁴/(384·E·Iz)",
     "η8%2·MAINCOURANTE—RHS50x30x3" in s1 and "L = 900 mm (l'entraxe le plus grand) · sur deux appuis (une travée)" in p1 and "Mh = qh·L2/8 = 0,5 × 9002/8/106 = 0,051 kN·m" in p1
     and "σ = Mh/Wel,z" in p1 and "L4/ 384·E·Iz" in p1)
-chk("3 · BARREAUX — Plat 30x8, η 63 % (σ_eq, 99/156,7), L = 950 mm, eb = 110 mm, M = Qr·L/4, f = Qr·L³/(48·E·I)", "η63%3·BARREAUX—Plat30x8" in s1 and "L = 950 mm · eb = 110 mm · sur deux appuis" in p1
+chk("3 · BARREAUX — Plat 30x8, η 78 % (déversement, GC-13 : 99/(0,811 × 156,7) ; 63 % avant, σ_eq seule), L = 950 mm, eb = 110 mm, M = Qr·L/4, Mcr, λLT, f = Qr·L³/(48·E·I)",
+    "η78%3·BARREAUX—Plat30x8" in s1 and "L = 950 mm · eb = 110 mm · sur deux appuis" in p1 and "Mcr = C1·π/L·" in p1 and "= 1,358 kN·m" in p1
+    and "ηLT = σ/ χLT·σadm = 99/ 0,811 × 156,7 = 77,9 %" in p1
     and "M = Qr·L/4 = 0,5 × 950/4/103 = 0,1187 kN·m" in p1 and "L3/ 48·E·I" in p1)
 chk("4 · ANCRAGE — platine boulonnée, η 59 %, le cas et les efforts en pied (virgules françaises), SOUDURE — C6 du module Soudures, η = |f|/Fadm = 59,4 %",
-    "η59%4·ANCRAGE—platineboulonnée" in s1 and "Gouverne : cas 1 · qh seule · en pied du montant : N = 0,00 kN, V = 0,45 kN, M = 0,495 kN·m (efforts de service)" in p1
+    "η59%4·ANCRAGE—platineboulonnée" in s1 and "Gouverne : cas 1 · qh seule · en pied du montant M2 : N = 0,00 kN, V = 0,45 kN, M = 0,495 kN·m (efforts de service)" in p1
+    # (le harnais suit, GC-01 / GC-10) la fixation est vérifiée sur chaque montant : la ligne nomme celui qui gouverne (M2)
     and "SOUDURE—C6DUMODULESOUDURES" in s1 and "η = |f|/Fadm = 233,2/392,4 = 59,4 %" in p1)
 i_a = s1.index("4·ANCRAGE")
 bloc_a = s1[i_a:]
@@ -210,7 +218,8 @@ chk("l'ordre 1, 2, 3, 4 est celui de la lecture", s1.index("1·MONTANT") < s1.in
 chk("RÉCAPITULATIF : montant, main courante, barreaux, soudure, chevilles (sans la parenthèse des résistances), platine, chacun avec son cas", "RÉCAPITULATIF" in s1
     and all(k in p1 for k in ("Main courante · RHS 50x30x3", "Barreaux · Plat 30x8", "Soudure · cordon d'angle a = 4 mm", "Ancrages · 2 × 2 chevilles M12", "Platine 150 × 150 × 10 · flexion"))
     and "Chevilles / boulons" not in p1 and p1.count("qh seule") >= 7 and "3 · Qr seule" in p1)
-chk("CONCLUSION : taux maximal 64 %, le cas gouvernant, porte les charges, masse indicative", "CONCLUSION" in s1 and "Taux maximal 64 %" in p1 and "cas 1 · qh seule" in p1
+chk("CONCLUSION : taux maximal 78 % (GC-13 : les barreaux au déversement), le cas gouvernant, porte les charges, masse indicative", "CONCLUSION" in s1 and "Taux maximal 78 %" in p1
+    and "(déversement, cas 3 · Qr seule)" in p1
     and "porte les charges" in p1 and "Masse indicative" in p1)
 chk("l'ancienne prose a disparu : plus de « Autres cas : », de phrase « Console encastrée en pied, hauteur », de paragraphe de notations ni de « Platine rigide »",
     "Autres cas :" not in p1 and "Console encastrée en pied, hauteur" not in p1 and "traction de la rangée de chevilles tendue" not in p1 and "Platine rigide" not in p1 and "CRITÈRES" not in s1)
@@ -259,7 +268,9 @@ chk("murale : titre « main courante murale sur consoles », 1 · CONSOLE C…, 
 pL = norm(texte(PDF["L lisses continue"], 0))
 chk("L, lisses, main courante continue : « en L », angle, 3 · LISSES INTERMÉDIAIRES, Mh = kM·qh·L², kM = 0,107, continue sur plusieurs appuis",
     "en L" in pL and "angle" in pL and "3·LISSESINTERMÉDIAIRES" in serre(pL) and "Mh = kM·qh·L2 = 0,107" in pL and "kM = 0,107" in pL and "continue sur plusieurs appuis" in pL)
-pU = norm(texte(PDF["U plat boulons"], 0))
+# (le harnais suit) le bloc ANCRAGE de ce cas passe en page de suite (GC-04 : la soudure du plat d'angle par ses cordons) : le texte de
+# toutes les pages
+pU = " ".join(norm(texte(PDF["U plat boulons"], k)) for k in range(pymupdf.open(stream=PDF["U plat boulons"], filetype="pdf").page_count))
 chk("U à entraxes saisis : « en U », travées de 1,20 m + 0,90 m, fin ancrée dans le mur, montant d'angle, boulons M12 8.8, Ft,Rd/γF, NON CONFORME, la note du moteur en virgules",
     "en U" in pU and "1,20 m + 0,90 m" in pU and "fin ancrée dans le mur" in pU and "angle" in pU and "M12" in pU and "Ft,Rd/γF" in pU and "NONCONFORME" in serre(pU)
     and "il reprend H = 0,25 kN et V = 0,25 kN" in pU)
@@ -312,17 +323,141 @@ chk("scellé : la conclusion ne cite que ce qui est vérifié — « montant et 
     "montant et main courante vérifiés (scellement à justifier séparément)" in pSc and pSc.count("la fixation n'est pas vérifiée") == 2)
 chk("sans montant : « main courante et barreaux vérifiés (ancrages aux murs à justifier) »", "main courante et barreaux vérifiés (ancrages aux murs à justifier)" in pSM)
 chk("murale : « consoles, main courante et ancrage vérifiés », efforts « à la platine de la console »",
-    "consoles, main courante et ancrage vérifiés" in pM and "à la platine de la console : N = 0,00 kN" in pM)
+    "consoles, main courante et ancrage vérifiés" in pM and "à la platine de la console C2 : N = 0,00 kN" in pM)
+# (le harnais suit, GC-01 / GC-10) la ligne des efforts nomme la console qui gouverne (C2)
 pEC1 = norm(texte(PDF["eurocode soudé C5"], 0))
 chk("Eurocode : « verre, tôle ou câbles » dans les hypothèses, « (verre, tôle, câbles) » au bloc 3 et dans la note du moteur (virgule décimale), σeq ≤ fy/γM0 dans la ligne Vérification",
     "verre, tôle ou câbles, justifié par son fournisseur" in pEC1 and "Remplissage en panneau (verre, tôle, câbles) : sa résistance sous Qr = 0,5 kN" in pEC1
     and "σeq=σ2+3τ2≤fy/γM0" in serre(texte(PDF["eurocode soudé C5"], 0)) and "0.5" not in pEC1)
-pCP = norm(texte(PDF["cumul P"], 0))
-chk("cumul P : l'en-tête de l'ancrage nomme la compression « N = 0,23 kN (compression) », le gouvernant est « Ancrages · 2 × 2 chevilles M12 »",
-    "N = 0,23 kN (compression)" in pCP and "Ancrages · 2 × 2 chevilles M12" in pCP and "Chevilles / boulons" not in pCP)
+# (le harnais suit, GC-01 : la soudure de M2, N = q_v·900 = 0,45 kN, gouverne ; GC-E08 : la platine garde le cas 1 seul, sans N — deux
+# lignes d'efforts, GC-10) ; l'ancrage passe en page de suite : le texte de toutes les pages
+pCP = " ".join(norm(texte(PDF["cumul P"], k)) for k in range(pymupdf.open(stream=PDF["cumul P"], filetype="pdf").page_count))
+chk("cumul P : l'en-tête de l'ancrage nomme la compression de la soudure « N = 0,45 kN (compression) » et la platine sous le cas 1 seul (N = 0), le gouvernant est « Ancrages · 2 × 2 chevilles M12 »",
+    "Soudure — gouverne : cas 1 + 2 · qh et qv cumulées · en pied du montant M2 : N = 0,45 kN (compression)" in pCP
+    and "Platine — gouverne : cas 1 · qh seule · en pied du montant M1 : N = 0,00 kN" in pCP and "Ancrages · 2 × 2 chevilles M12" in pCP and "Chevilles / boulons" not in pCP)
 pL2 = norm(texte(PDF["L lisses continue"], 1))
 chk("page 2 : coefficients des poutres continues en virgules (0,125 / 0,100 / 0,107), les lisses intermédiaires « h vertical … axe faible », la main courante murale et le sans montant dans le Modèle",
     "0,125 / 0,100 / 0,107" in pL2 and "0.125" not in pL2 and "posée h vertical comme la main courante" in pL2 and "Main courante murale" in pL2 and "Sans montant" in pL2)
+
+# ================================================================
+print("\n=== Lot A, deuxième passe (S6) : la limite commune est la plus faible, chaque élément à la sienne ===")
+import contextlib  # noqa: E402
+
+
+@contextlib.contextmanager
+def mutant(obj, nom, valeur):
+    """Une mutation : ``obj.nom`` remplacé le temps d'un contrôle, puis remis."""
+    ancien = getattr(obj, nom)
+    setattr(obj, nom, valeur)
+    try:
+        yield
+    finally:
+        setattr(obj, nom, ancien)
+
+
+def ctl_verification_note() -> bool:
+    """La ligne « Vérification » d'une note dont le montant est un Plat 80x20 (f_y 225) et la main courante 235 : σ_adm =
+    150 « (valeur la plus faible ; chaque élément à la sienne) », en ELS comme en Eurocode ; la page 2 dit σ_adm dérivée de
+    la nuance ET de l'épaisseur ; la note par défaut (toutes les pièces à 235) n'a pas la parenthèse."""
+    c = cas(montant={"section": {"nom": "Plat 80x20"}})
+    t1, t2 = norm(texte(NT.generer_note(ET_, c, INFOS))), norm(texte(NT.generer_note(ET_, c, INFOS), 1))
+    te = norm(texte(NT.generer_note(ET_, cas(montant={"section": {"nom": "Plat 80x20"}}, methode={"mode": "eurocode"}), INFOS)))
+    t0 = norm(texte(NT.generer_note(ET_, cas(), INFOS)))
+    return ("150,0 N/mm² (valeur la plus faible ; chaque élément à la sienne)" in t1 and "(valeur la plus faible ; chaque élément à la sienne)" in te
+            and "dérivées de la nuance et de l'épaisseur de chaque pièce" in t2 and "valeur la plus faible" not in t0)
+
+
+chk("S6 · note : « σ_adm = f_y/1,5 = 150,0 N/mm² (valeur la plus faible ; chaque élément à la sienne) » quand les pièces diffèrent ; "
+    "page 2 : « dérivées de la nuance et de l'épaisseur de chaque pièce »", ctl_verification_note())
+with mutant(ET, "texte_limite_commune", lambda ac: ""):
+    chk("mutation « limite commune sans le dire » : le contrôle de la note rougit", not ctl_verification_note())
+
+print("\n=== Lot A, troisième passe (E3) : la référence des f_y de la méthode ELS suit la nuance ===")
+import inspect  # noqa: E402
+import textwrap  # noqa: E402
+
+
+def fonction_mutee(fn, avant: str, apres: str):
+    """``fn`` réécrite d'UN remplacement dans SA source (mutation de SOURCE) ; « avant » doit y figurer une fois, sinon la
+    mutation est périmée et la suite s'arrête."""
+    src = textwrap.dedent(inspect.getsource(fn))
+    if src.count(avant) != 1:
+        raise AssertionError(f"mutation périmée : « {avant} » ({src.count(avant)} fois dans {fn.__name__})")
+    ns = dict(sys.modules[fn.__module__].__dict__)
+    exec(compile(src.replace(avant, apres), fn.__code__.co_filename, "exec"), ns)
+    return ns[fn.__name__]
+
+
+# NBN EN 1993-1-1 ANB:2018 : EN 10025-2 → tableau 3.3 ANB, EN 10025-3 (S355N, S460N) → 3.4 ANB ; tubes finis à chaud EN 10210-1
+# → 3.8 ANB (JRH, J0H) et 3.9 ANB (NH) ; formés à froid EN 10219-1 → 3.10 ANB et 3.11 ANB — écrit ici à la main (l'oracle)
+REF_ATTENDUE = {"S235": "tableau 3.3 ANB ; 3.8 et 3.10 ANB pour les tubes", "S355": "tableau 3.3 ANB ; 3.8 et 3.10 ANB pour les tubes",
+                "S355 N/NL": "tableau 3.4 ANB ; 3.9 et 3.11 ANB pour les tubes", "S460 N/NL": "tableau 3.4 ANB ; 3.9 et 3.11 ANB pour les tubes"}
+
+
+def ctl_reference_nuance() -> bool:
+    """E3 : la page 2 d'une note ELS cite les tableaux de l'ANB de SA nuance — le tableau 3.4 ANB (et 3.9, 3.11 pour les
+    tubes) pour le S355 N/NL et le S460 N/NL, le 3.3 ANB (3.8, 3.10) pour le S235 et le S355 ; jamais l'autre."""
+    for n, ref in REF_ATTENDUE.items():
+        p2 = plat(texte(NT.generer_note(ET_, cas(methode={"nuance": n}), INFOS), 1))
+        autre = next(r for r in REF_ATTENDUE.values() if r != ref)
+        if plat(f"chaque pièce ({ref}) : σ_adm = f_y/1,5") not in p2 or plat(autre) in p2:
+            return False
+    return True
+
+
+chk("E3 · page 2 de la note ELS : « tableau 3.4 ANB ; 3.9 et 3.11 ANB pour les tubes » en S355 N/NL et S460 N/NL, "
+    "« tableau 3.3 ANB ; 3.8 et 3.10 ANB » en S235 et S355", ctl_reference_nuance())
+with mutant(MT, "sections", fonction_mutee(MT.sections, "reference_fy(nuance)", "reference_fy()")):
+    chk("mutation de source « la référence ignore la nuance » (le défaut d'avant : tableau 3.3 ANB partout) : le contrôle rougit",
+        not ctl_reference_nuance())
+
+# lot B (brief v12 § 19.2) : l'EXEMPLE chiffré de la page 2 d'une note ELS suit la nuance (il restait celui du S235) —
+# σ_adm = f_y/1,5 à la première bande d'épaisseur (16 mm), valeurs écrites ici à la main (l'oracle, tableaux 3.3 et 3.4 ANB)
+EXEMPLE_ATTENDU = {"S235": ("156,7", "90,5"), "S355": ("236,7", "136,6"), "S460 N/NL": ("306,7", "177,1")}
+
+
+def ctl_exemple_nuance() -> bool:
+    """La page 2 d'une note ELS : « σ_adm = f_y/1,5 (306,7 N/mm² pour le S460 N/NL jusqu'à 16 mm), τ_adm = σ_adm/√3
+    (177,1 N/mm²) » en S460 N/NL — jamais l'exemple d'une autre nuance."""
+    for n, (sig, tau) in EXEMPLE_ATTENDU.items():
+        p2 = plat(texte(NT.generer_note(ET_, cas(methode={"nuance": n}), INFOS), 1))
+        if plat(f"({sig} N/mm² pour le {n} jusqu'à 16 mm), τ_adm = σ_adm/√3 ({tau} N/mm²)") not in p2:
+            return False
+        if any(plat(f"({s2} N/mm² pour le {n2}") in p2 for n2, (s2, _) in EXEMPLE_ATTENDU.items() if n2 != n):
+            return False
+    return True
+
+
+chk("lot B · page 2 de la note ELS : l'exemple σ_adm suit la nuance (S460 N/NL : 306,7 N/mm², τ_adm 177,1 ; S355 : 236,7 ; "
+    "S235 : 156,7)", ctl_exemple_nuance())
+with mutant(MT, "sections", fonction_mutee(MT.sections, "exemple_els(nuance)", "exemple_els()")):
+    chk("mutation de source « l'exemple reste celui du S235 » (le défaut d'avant) : le contrôle rougit", not ctl_exemple_nuance())
+
+# (E7) les docs du garde-corps (COPIES NOMMÉES : un document ne lit pas le moteur) disent la règle de S6 et les valeurs de la
+# table — σ_adm = f_y/1,5, f_y de la nuance ET de l'épaisseur de chaque pièce, 156,7 (S235) et 236,7 (S355) jusqu'à 16 mm
+from acier import materiaux as MA  # noqa: E402
+
+
+def lire_doc(nom: str) -> str:
+    with open(os.path.join(RACINE, "docs", "acier", nom), encoding="utf-8") as f:
+        return " ".join(f.read().split())
+
+
+def ctl_docs_garde_corps(gc: str, etude: str) -> bool:
+    """GARDE_CORPS.md (version 3.1 et tableau des deux méthodes) et GARDE_CORPS_ETUDE.md (P-12) : « jusqu'à 16 mm » et
+    « l'épaisseur de chaque pièce » ; plus aucune valeur « pour le S235 » sans épaisseur ; les nombres sont ceux de la table."""
+    s235, s355 = f"{MA.fy('S235', 16.0) / 1.5:.1f}".replace(".", ","), f"{MA.fy('S355', 16.0) / 1.5:.1f}".replace(".", ",")
+    return (gc.count(f"({s235} N/mm² pour le S235 jusqu'à 16 mm)") == 2 and gc.count("de l'épaisseur de chaque pièce") >= 2
+            and f"({s235} N/mm² pour le S235)" not in gc and "3.4 ANB pour le S355 N/NL" in gc
+            and f"({s235} N/mm² pour le S235, {s355} pour le S355, jusqu'à 16 mm" in etude and "f_y de l'épaisseur de chaque" in etude
+            and f"{s355} pour le S355)" not in etude)
+
+
+GC_DOC, GC_ETUDE = lire_doc("GARDE_CORPS.md"), lire_doc("GARDE_CORPS_ETUDE.md")
+chk("E7 · GARDE_CORPS.md et GARDE_CORPS_ETUDE.md : σ_adm = f_y/1,5 de la nuance ET de l'épaisseur de chaque pièce (156,7 / 236,7 "
+    "jusqu'à 16 mm, la table)", ctl_docs_garde_corps(GC_DOC, GC_ETUDE))
+chk("mutation « les docs d'avant » (« 156,7 N/mm² pour le S235 », « 236,7 pour le S355) ») : le contrôle des docs rougit",
+    not ctl_docs_garde_corps(GC_DOC.replace(" jusqu'à 16 mm)", ")"), GC_ETUDE.replace("236,7 pour le S355, jusqu'à 16 mm", "236,7 pour le S355)")))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -26,9 +26,11 @@ import math
 from acier.bibliotheques import DB, PERSO, ORI_P, find, idx
 from acier.js import (AttrDict, INF, N, dv, mn, mx, js_round, ceil5, hyp,
                       js_str)
-from acier.formats import F, f0
+from acier.formats import F, f0, nb
 from acier.resultats import Verification, Alerte, Pince, EffortBoulon
 from acier import resistances as RS
+from acier.assemblages import sci as SCI
+from acier.assemblages import materiau as MT
 from .entrees import defaults, NUM, MODE_PREDIM, BOULONNEE
 
 S3 = math.sqrt(3)
@@ -48,8 +50,12 @@ def _first_ge(liste, v):
 # =========================================================================
 #  compute
 # =========================================================================
-def compute(u0=None):
+def compute(u0=None, materiau=None):
     """Calcul complet pour les saisies ``u0`` (clés absentes → défauts).
+
+    ``materiau`` : la fonction (nom, t) → acier qui remplace la table du site (``acier/assemblages/materiau.py``) —
+    le matériau d'un exemple publié (benchmark) ou du corrigé (parité) ; None : f_y et f_u selon l'épaisseur de
+    chaque pièce (NBN EN 1993-1-1 ANB:2018 3.2.1(1), tableau 3.3 ANB).
 
     Retourne ``R`` (``AttrDict``) : les scalaires du modèle, ``u`` (saisies
     normalisées), ``checks`` (liste de ``Verification``), ``ck`` (par clé),
@@ -61,9 +67,19 @@ def compute(u0=None):
         u[k] = v
     for n in NUM:
         u[n] = N(u[n])
+    v_inverse = bool(u.V_Ed < 0)                # sens inversé : traité en valeur absolue, chemin à justifier (statut)
     u.V_Ed = abs(u.V_Ed)
     Mabs = abs(u.M_Ed)
+    # CORRECTIONS du 25/11/2026 (docs/assemblages/ECARTS_ET_CORRECTIONS.md §7) : appliquées partout, SAUF quand le
+    # calcul est rejoué sur le corrigé de référence (``parite.materiau_du_corrige`` : son matériau ET ses formules,
+    # pour que la parité avec le HTML continue de valider tout ce qui n'a pas changé) — passé en argument, ou posé
+    # à la place de la table du site par les suites qui comparent au corrigé. Aucun scalaire de plus dans ``R`` en
+    # mode corrigé : l'instantané garde sa forme.
+    cor = not getattr(materiau or MT.table_du_site, "formules_du_corrige", False)
     R = AttrDict()
+    if cor:
+        R.corrections = "C1-C7"                 # C6 et C7 : lot de clôture du 27/11/2026 (grugeage court, statut)
+        R.V_inverse = v_inverse
     R.u = u
     R.checks = []
     R.ck = {}
@@ -79,14 +95,12 @@ def compute(u0=None):
             p = find(DB["profils"], u["prof_" + X])
         for d in ("h", "b", "tw", "tf", "r"):
             R[d + "_" + X] = p[d]
-    for X in ("P", "S", "C"):
-        if u["nu_" + X] == PERSO:
-            a = dict(fy=N(u.fy_u), fu=N(u.fu_u), bw=N(u.bw_u))
-        else:
-            a = find(DB["aciers"], u["nu_" + X])
-        R["fy_" + X] = a["fy"]
-        R["fu_" + X] = a["fu"]
-        R["bw_" + X] = a["bw"]
+    # ---- aciers : f_y et f_u de CHAQUE pièce selon son épaisseur (tableau 3.3 ANB) — profilés : max(tf, tw) ;
+    # cornières : le prédimensionnement les lit à ses épaisseurs (MT.T_PREDIM), la vérification à l'épaisseur retenue
+    perso = dict(fy=N(u.fy_u), fu=N(u.fu_u), bw=N(u.bw_u))
+    for X, piece in (("P", "poutre principale"), ("S", "poutre secondaire")):
+        MT.poser(R, X, u["nu_" + X], MT.t_profil(R["tf_" + X], R["tw_" + X]), perso, materiau, "nu_" + X, piece)
+    MT.poser(R, "C", u.nu_C, MT.T_PREDIM, perso, materiau, "nu_C", "cornières")
     cl = find(DB["classes"], u.classe)
     R.f_ub = cl["fub"]
     R.a_v = cl["av"] if u.filet == "Oui" else 0.6
@@ -114,10 +128,11 @@ def compute(u0=None):
     R.b_B = pd.leg if R.pred else (kc["a2"] if u.orient == ORI_P else kc["a1"])
     R.t_C = pd.tC if R.pred else kc["t"]
     R.r_C = pd.rC if R.pred else kc["r"]
+    MT.poser(R, "C", u.nu_C, R.t_C, perso, materiau, "nu_C", "cornières")
     if R.pred:
-        R.corn_txt = "L" + js_str(pd.leg) + "x" + js_str(pd.leg) + "x" + js_str(pd.tC) + " (proposée)"
+        R.corn_txt = "L" + nb(pd.leg) + "x" + nb(pd.leg) + "x" + nb(pd.tC) + " (proposée)"
     elif u.corn_u == PERSO:
-        R.corn_txt = "L" + js_str(kc["a1"]) + "x" + js_str(kc["a2"]) + "x" + js_str(kc["t"])
+        R.corn_txt = "L" + nb(kc["a1"]) + "x" + nb(kc["a2"]) + "x" + nb(kc["t"])
     else:
         R.corn_txt = u.corn_u
     bo = find(DB["boulons"], R.boulon)
@@ -143,13 +158,19 @@ def compute(u0=None):
     R.xm_P = (R.n2_P - 1) * u.p2_P / 2; R.ym_P = (R.n1_P - 1) * R.p1_P / 2
     R.e_P = R.g_A + (R.n2_P - 1) * u.p2_P / 2
     for X in ("S", "P"):
+        # (longueurs NOMINALES du groupe de cordons : la longueur efficace de l'EN 1993-1-8 §4.5.1(1) — L − 2a aux
+        # extrémités libres — n'est PAS appliquée ici ; le groupe en C et son banc sont ceux du corrigé de référence,
+        # et ce choix de modèle attend l'accord du bureau : ECARTS_ET_CORRECTIONS.md §8.4)
         lh = u["lh_" + X]; L = R.L_C; Lw = L + 2 * lh; xg = dv(lh * lh, Lw)
         R["Lw_" + X] = Lw; R["xg_" + X] = xg
         R["Iw_" + X] = (L * L * L / 12 + 2 * lh * (L / 2) * (L / 2) + L * xg * xg
                         + 2 * (lh * lh * lh / 12 + lh * (lh / 2 - xg) * (lh / 2 - xg)))
     R.zw_S = R.b_B - R.xg_S; R.ew_P = R.b_A - R.xg_P; R.zeff = R.z_S if R.bolt_S else R.zw_S
     R.M_S = V * R.zeff / 1000 + Mabs
-    R.M_P = V / 2 * (R.e_P if R.bolt_P else R.ew_P) / 1000 if u.opt_exc == "Oui" else 0
+    # C2 — ailes A SOUDÉES : VEd/2 arrive au talon, le cordon est en bout d'aile ; cette excentricité n'est pas une
+    # option (« Non » est la pratique des guides pour des BOULONS P) : le cordon n'a aucun autre appui
+    R.M_P = (V / 2 * (R.e_P if R.bolt_P else R.ew_P) / 1000
+             if (u.opt_exc == "Oui" or (cor and not R.bolt_P)) else 0)
     if not R.bolt_S:
         R.mod_S = "Soudé – groupe de cordons avec moment"
     elif R.M_S == 0:
@@ -289,6 +310,15 @@ def compute(u0=None):
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
              f=["cat", "classe"], d=[], e=[], w=""),
     ]
+    if cor:
+        AL += [
+            dict(id="V_inv", c=v_inverse, b=0,
+                 m="VEd saisi négatif (effort de soulèvement) : calculé en valeur absolue — pinces chargées, bloc et appui changent de côté : chemin de l'effort à justifier.",
+                 f=["V_Ed"], d=[], e=[], w=""),
+            dict(id="blf_off", c=u.opt_blf != "Oui" and mx((R.n1_S - 1) * R.p1_S if R.bolt_S else 0, (R.n1_P - 1) * R.p1_P if R.bolt_P else 0) > 15 * d, b=0,
+                 m="Assemblage long (Lj > 15·d) : le coefficient βLf de l'EN 1993-1-8 §3.8 n'est PAS appliqué (option « βLf » sur Non, comme les exemples des guides).",
+                 f=["opt_blf"], d=[], e=["bolts"], w="Lj > 15·d = " + F(15 * d, 0) + " mm."),
+        ]
     R.alerts = [Alerte(id=a["id"], msg=a["m"], block=bool(a["b"]), fields=list(a["f"]),
                        dims=list(a["d"]), elems=list(a["e"]), why=a["w"],
                        covers=list(a.get("cv") or []))
@@ -357,6 +387,11 @@ def compute(u0=None):
     R.Anv_B = R.t_C * (R.L_C - R.e1_S - (R.n1_S - 0.5) * d0)
     R.Ant_A = R.t_C * (R.e2a_P + (R.n2_P - 1) * u.p2_P - (R.n2_P - 0.5) * d0)
     R.Anv_A = R.t_C * (R.L_C - R.e1_P - (R.n1_P - 0.5) * d0)
+    if cor:
+        # C1 — les boulons P poussent l'aile A VERS LE HAUT (elle descend avec la poutre) : le plan cisaillé va du
+        # boulon bas au bord haut, e1 + (n1 − 1)·p1 — et non hc − e1, le bloc d'une pièce poussée vers le bas (l'aile
+        # B). VEd est pris en valeur absolue : la plus PETITE des deux pinces, de l'un ou l'autre sens.
+        R.Anv_A = R.t_C * (mn(R.e1_P, R.e1bot_P) + (R.n1_P - 1) * R.p1_P - (R.n1_P - 0.5) * d0)
     R.e1A_T = mn(R.e1_P, R.e1bot_P, 0.5 * (R.p_3 - R.tw_S - 2 * R.r_C) + d0 / 2)
     R.p1A_T = mn(R.p1_P, R.p_3 - R.tw_S - 2 * R.r_C + d0)
     R.leff_T = 2 * R.e1A_T + (R.n1_P - 1) * R.p1A_T
@@ -393,15 +428,25 @@ def compute(u0=None):
     R.Mv_N = dv(R.W_N * R.fy_S, gM0) / 1e6 * R.rho_N
     Vm = mn(R.VRd_gS, R.VRd_bS)
     R.Mc_2 = dv(R.W_N * R.fy_S, gM0) / 1e6 * (1 if V <= 0.5 * Vm else mx(0, 1 - (2 * dv(V, Vm) - 1) ** 2))
-    R.el_N = dv(R.h_S, R.tw_S); R.lim_N = 54.3 if R.fy_S <= 275 else 48
-    R.ln_max = R.h_S if R.el_N <= R.lim_N else dv((160000 if R.fy_S <= 275 else 110000) * R.h_S, R.el_N ** 3)
+    # C6 — GRUGEAGE COURT à deux files (MSB P5 §4.2.4.2) : si l'extrémité du grugeage est à moins de 2d de la 2e file
+    # (xN < 2d), le moment est le plus grand de VEd·(gh + ln) et VEd·(gh + e2,b + p2), et la résistance celle de la
+    # vérification à la 2e file (Mc,Rd, avec Vpl = min(VRd,g ; VRd,b)). Avant : VEd·(gh + ln) ≤ Mv,N,Rd seulement.
+    court_N = False
+    if cor:
+        R.xN = u.l_n - (R.e2b_S + (R.n2_S - 1) * u.p2_S)
+        R.court_N = court_N = bool(R.cas_g > 0 and R.bolt_S and R.n2_S == 2 and R.xN < SCI.N_2D * d)
+        R.bras_N = mx(u.g_h + u.l_n, u.g_h + R.e2b_S + u.p2_S) if court_N else u.g_h + u.l_n
+    # domaine de la règle du guide (limites S275 / S355) : lu sur la NUANCE, pas sur la f_y réduite par l'épaisseur
+    fyn_S = MT.nominale(R, "S")
+    R.el_N = dv(R.h_S, R.tw_S); R.lim_N = 54.3 if fyn_S <= 275 else 48
+    R.ln_max = R.h_S if R.el_N <= R.lim_N else dv((160000 if fyn_S <= 275 else 110000) * R.h_S, R.el_N ** 3)
     if R.cas_g == 0:
         R.val_N = "Sans objet (poutre non grugée)"
     elif u.lt_ok != "Oui":
         R.val_N = "NON VALIDE : poutre non maintenue au déversement – stabilité d'ensemble de la poutre grugée à justifier (SCI P358 Check 7)"
-    elif R.fy_S > 355:
+    elif fyn_S > 355:
         R.val_N = "NON VALIDE : nuance > S355 – règle non publiée pour cette nuance"
-    elif R.fy_S < 275:
+    elif fyn_S < 275:
         R.val_N = "S235 : limites S275 appliquées (côté sécurité) – interprétation"
     else:
         R.val_N = "Valide"
@@ -419,6 +464,14 @@ def compute(u0=None):
         R["qz_" + X] = dv(V / 2 * 1000, Lw) + dv(w3 * 1e6 * (lh - xg), Iw)
         R["qx_" + X] = dv(w1 * 1000, Lw) + dv(w3 * 1e6 * (R.L_C / 2), Iw)
         R["qn_" + X] = dv(w2 * 1000, Lw)
+        if cor and X == "P" and not R.bolt_P:
+            # C3 — MEd et le couple HEd·z tendent les cordons P comme ils tendent les boulons P (``Ft_P``) : flexion
+            # d'axe horizontal du groupe de cordons (Ixx = hc³/12 + 2·ℓh·(hc/2)²), couple entre les deux cornières
+            # (bras = tw + 2·(bA − xg))
+            Ixx = R.L_C ** 3 / 12 + 2 * lh * (R.L_C / 2) ** 2
+            R.qnM_P = dv(Mabs / 2 * 1e6 * (R.L_C / 2), Ixx)
+            R.qnH_P = dv(H * R.zeff * 1000, (R.tw_S + 2 * R.ew_P) * Lw)
+            R["qn_" + X] += R.qnM_P + R.qnH_P
         R["qw_" + X] = hyp(R["qz_" + X], R["qx_" + X], R["qn_" + X])
         fuo = R["fu_" + w4]
         R["fuw_" + X], R["bww_" + X] = RS.fu_bw_cordon(R.fu_C, R.bw_C, fuo, R["bw_" + w4])
@@ -465,7 +518,7 @@ def compute(u0=None):
     VgC = dv(2 * R.L_C * R.t_C * R.fy_C, 1.27 * S3 * gM0) / 1000
     WC = dv(R.t_C * R.L_C * R.L_C / 6 * R.fy_C, gM0) / 1e6
     ck("cgB", "Cornières", "Ailes B – cisaillement section brute", V, VgC, "kN", shr, "COMP", True, "VRd,g = 2·Lc·tc·fy/(1,27·√3·γM0)",
-       "Lc = " + F(R.L_C, 0) + " mm ; tc = " + F(R.t_C, 0) + " mm ; fy = " + F(R.fy_C, 0) + " MPa", 1)
+       "Lc = " + F(R.L_C, 0) + " mm ; tc = " + nb(R.t_C) + " mm ; fy = " + F(R.fy_C, 0) + " MPa", 1)
     ck("cnB", "Cornières", "Ailes B – cisaillement section nette", V, dv(2 * R.t_C * (R.L_C - R.n1_S * d0) * R.fu_C, S3 * gM2n) / 1000, "kN", shr, "COMP", R.bolt_S,
        "VRd,n = 2·Av,net·fu/(√3·γM2) ; Av,net = tc·(Lc − n1·d0)", "Av,net = " + F(R.t_C * (R.L_C - R.n1_S * d0), 0) + " mm² par cornière", 1)
     ck("cbB", "Cornières", "Ailes B – rupture de bloc", V, 2 * (dv(0.5 * R.fu_C * R.Ant_B, gM2n) + dv(R.fy_C * R.Anv_B / S3, gM0)) / 1000, "kN",
@@ -481,10 +534,29 @@ def compute(u0=None):
        "Ant = " + F(R.Ant_A, 0) + " mm² ; Anv = " + F(R.Anv_A, 0) + " mm²")
     ck("flA", "Cornières", "Ailes A – flexion dans leur plan entre talon et file de boulons (ou cordon)", V / 2 * ((R.g_A if R.bolt_P else R.b_A) - R.t_C / 2) / 1000, WC, "kNm",
        "EN 1993-1-1 §6.2.5 ; bras de levier : hypothèse de l'outil", "INT", True, "MEd = (VEd/2)·(gA − tc/2) ; MRd = Wel·fy/γM0", "")
-    ck("tsA", "Cornières", "Ailes A en flexion + boulons P en traction (tronçon en T équivalent)", NEd, mn(R.FT_1, R.FT_2, R.FT_3), "kN",
-       "EN 1993-1-8 §6.2.4 Tableau 6.2 (méthode 2) ; leff et m : " + MSB + " §4.3.1.1", "EC + COMP", R.bolt_P and NEd > 0,
-       "FT,1 = (8n − 2ew)·Mpl/[2mn − ew(m + n)] ; FT,2 = (2Mpl + n·ΣFt,Rd)/(m + n) ; FT,3 = ΣFt,Rd",
-       "Σleff = " + F(R.leff_T, 0) + " mm ; m = " + F(R.m_T, 1) + " mm ; n = " + F(R.n_T, 1) + " mm ; Mpl = " + F(R.Mpl_T, 2) + " kNm ; FT,1 = " + F(R.FT_1, 0) + " ; FT,2 = " + F(R.FT_2, 0) + " ; FT,3 = " + F(R.FT_3, 0) + " kN")
+    # C4 — le tronçon en T reçoit la traction que portent RÉELLEMENT les boulons P : NEd, mais aussi MEd et HEd·z
+    # (``Ft_P``), ramenés à l'effort uniforme équivalent 2·nP·Ft,Ed (= NEd quand MEd = HEd = 0)
+    NT_A = 2 * R.n_P * R.Ft_P if (cor and R.bolt_P) else NEd
+    if cor and not R.bolt_P:
+        # C5 — ailes A SOUDÉES en traction : l'aile fléchit du talon (encastré : les deux cornières se font face) au
+        # cordon de bout d'aile, pris comme une ROTULE (un cordon d'un seul côté ne reprend pas ce moment) — une
+        # seule rotule plastique par aile, au talon : NT ≤ 2·Mpl/m, Mpl = 0,25·hc·tc²·fy/γM0, m = bA − tc − 0,8·rc.
+        # L'effort : la traction la plus forte du cordon, ramenée à l'effort uniforme équivalent 2·qn·ΣL. La MÊME
+        # clé que le tronçon en T des ailes boulonnées : c'est la même ligne des tableaux (ailes A en flexion).
+        R.m_wA = R.b_A - R.t_C - 0.8 * R.r_C
+        R.Mpl_wA = dv(0.25 * R.L_C * R.t_C * R.t_C * R.fy_C, gM0) / 1e6
+        R.NT_wA = 2 * R.qn_P * R.Lw_P / 1000
+        ck("tsA", "Cornières", "Ailes A soudées – flexion sous traction (rotule plastique au talon)", R.NT_wA,
+           dv(2 * R.Mpl_wA * 1000, R.m_wA), "kN",
+           "EN 1993-1-1 §6.2.5 ; modèle : cordon de bout d'aile = rotule (hypothèse de l'outil)", "INT", R.NT_wA > 0,
+           "NT = 2·qn·ΣL ; NRd = 2·Mpl/m ; Mpl = 0,25·hc·tc²·fy/γM0 ; m = bA − tc − 0,8·rc",
+           "m = " + F(R.m_wA, 1) + " mm ; Mpl = " + F(R.Mpl_wA, 2) + " kNm ; qn = " + F(R.qn_P, 1) + " N/mm")
+    else:
+        ck("tsA", "Cornières", "Ailes A en flexion + boulons P en traction (tronçon en T équivalent)", NT_A, mn(R.FT_1, R.FT_2, R.FT_3), "kN",
+           "EN 1993-1-8 §6.2.4 Tableau 6.2 (méthode 2) ; leff et m : " + MSB + " §4.3.1.1", "EC + COMP", R.bolt_P and NT_A > 0,
+           ("NT = 2·nP·Ft,Ed ; " if cor else "")
+           + "FT,1 = (8n − 2ew)·Mpl/[2mn − ew(m + n)] ; FT,2 = (2Mpl + n·ΣFt,Rd)/(m + n) ; FT,3 = ΣFt,Rd",
+           "Σleff = " + F(R.leff_T, 0) + " mm ; m = " + F(R.m_T, 1) + " mm ; n = " + F(R.n_T, 1) + " mm ; Mpl = " + F(R.Mpl_T, 2) + " kNm ; FT,1 = " + F(R.FT_1, 0) + " ; FT,2 = " + F(R.FT_2, 0) + " ; FT,3 = " + F(R.FT_3, 0) + " kN")
     ck("tnB", "Cornières", "Ailes B – traction section nette", NEd, dv(2 * 0.9 * R.t_C * (R.L_C - R.n1_S * d0) * R.fu_C, gM2n) / 1000, "kN", "EN 1993-1-1 §6.2.3(2)", "EC",
        R.bolt_S and NEd > 0, "Nu,Rd = 0,9·Anet·fu/γM2", "")
     ck("tbB", "Cornières", "Ailes B – rupture de bloc en traction", NEd, mn(R.Vt1_B, R.Vt2_B), "kN", "EN 1993-1-8 §3.10.2(2) ; aires : " + MSB + " §4.3.1.4", "EC",
@@ -497,10 +569,17 @@ def compute(u0=None):
        MSB + " §4.2.3.1 (ECCS n°126)", "COMP", R.bolt_S, "VRd,n = (Av − n1·d0·tw)·fu/(√3·γM2)", "Av,net = " + F(R.Av_S - R.n1_S * d0 * R.tw_S, 0) + " mm²", 1)
     ck("vbS", "Poutre secondaire", "Âme – rupture de bloc", V, R.VRd_bS, "kN", "EN 1993-1-8 §3.10.2(3) ; aires : " + MSB + " §4.2.3.1", "EC", R.bolt_S,
        "Veff,2,Rd = 0,5·fu·Ant/γM2 + fy·Anv/(√3·γM0)", "Ant = " + F(R.Ant_S, 0) + " mm² ; Anv = " + F(R.Anv_S, 0) + " mm²", 1)
-    ck("mN", "Poutre secondaire", "Poutre grugée – flexion + cisaillement à l'extrémité du grugeage", V * (u.g_h + u.l_n) / 1000 + Mabs, R.Mv_N, "kNm",
-       MSB + " §4.2.4 ; SCI P358 Check 5", "COMP", R.cas_g > 0,
-       "MEd = VEd·(gh + ln) ; Mv,N,Rd = fy·Wel,N/γM0·[1 − (2VEd/Vpl,N,Rd − 1)²] si VEd > 0,5·Vpl,N,Rd",
-       "Wel,N = " + F(R.W_N, 0) + " mm³ ; Vpl,N,Rd = " + F(R.VRd_gS, 1) + " kN ; réduction = " + F(R.rho_N, 3), 1)
+    if court_N:      # C6 — MSB P5 §4.2.4.2 (deux files, xN < 2d)
+        ck("mN", "Poutre secondaire", "Poutre grugée – flexion + cisaillement à l'extrémité du grugeage", V * R.bras_N / 1000 + Mabs, R.Mc_2, "kNm",
+           MSB + " §4.2.4.2 ; SCI P358 Check 5", "COMP", True,
+           "deux files et xN < 2d : MEd = VEd·max(gh + ln ; gh + e2,b + p2) ≤ Mc,Rd de la 2e file, Vpl,N,Rd = min(VRd,g ; VRd,b)",
+           "xN = " + F(R.xN, 0) + " mm < 2d = " + F(SCI.N_2D * d, 0) + " mm : bras = " + F(R.bras_N, 0) + " mm ; Wel,N = " + F(R.W_N, 0)
+           + " mm³ ; Vpl,N,Rd = min(" + F(R.VRd_gS, 1) + " ; " + F(R.VRd_bS, 1) + ") kN", 1)
+    else:
+        ck("mN", "Poutre secondaire", "Poutre grugée – flexion + cisaillement à l'extrémité du grugeage", V * (u.g_h + u.l_n) / 1000 + Mabs, R.Mv_N, "kNm",
+           MSB + " §4.2.4 ; SCI P358 Check 5", "COMP", R.cas_g > 0,
+           "MEd = VEd·(gh + ln) ; Mv,N,Rd = fy·Wel,N/γM0·[1 − (2VEd/Vpl,N,Rd − 1)²] si VEd > 0,5·Vpl,N,Rd",
+           "Wel,N = " + F(R.W_N, 0) + " mm³ ; Vpl,N,Rd = " + F(R.VRd_gS, 1) + " kN ; réduction = " + F(R.rho_N, 3), 1)
     ck("m2", "Poutre secondaire", "Poutre grugée – interaction à la 2e file de boulons (n2 = 2)", V * (u.g_h + R.e2b_S + u.p2_S) / 1000, R.Mc_2, "kNm", MSB + " §4.2.3.2", "COMP",
        R.cas_g > 0 and R.bolt_S and R.n2_S == 2 and u.l_n > R.e2b_S + u.p2_S, "MEd = VEd·(gh + e2,b + p2)", "")
     ck("stN", "Poutre secondaire", "Stabilité locale du grugeage – longueur ln", u.l_n, R.ln_max, "mm", MSB + " §4.2.5 ; SCI P358 Check 6", "COMP", R.cas_g > 0,
@@ -536,6 +615,16 @@ def compute(u0=None):
     R.verified = bool(R.all_ok and R.geo_ok and R.dist_ok)
     R.statut = "ASSEMBLAGE VÉRIFIÉ" if R.verified else "ASSEMBLAGE NON VÉRIFIÉ"
     R.reserve = bool(R.cas_g > 0 and R.val_N.startswith("NON VALIDE"))
+    if cor:
+        # C7 — statut (lot de clôture du 27/11/2026) : ce que le calcul ne PROUVE pas se lit dans le verdict — « À
+        # VÉRIFIER (raison) », jamais « VÉRIFIÉ » en vert (le corrigé de référence garde ses deux statuts).
+        SCI.poser_statut(R, [
+            SCI.donnee((not R.bolt_P and not R.bolt_S) and "articulation à justifier : cornières soudées des deux côtés"),
+            SCI.donnee((H > 0.1 * V and H > 0) and "flexion hors plan des cornières sous HEd non couverte"),
+            SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
+            SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
+            SCI.donnee((NEd > 0) and "âme porteuse sous la traction non vérifiée"),
+        ])
     return R
 
 
@@ -668,10 +757,10 @@ def apply_solution(u0, r):
 
 def solution_label(r):
     """« M20, 3 rangées, L100x100x10 »."""
-    return (r.b["n"] + ", " + js_str(r.n) + " rangées, L" + js_str(r.prop.leg) + "x"
-            + js_str(r.prop.leg) + "x" + js_str(r.prop.tC))
+    return (r.b["n"] + ", " + js_str(r.n) + " rangées, L" + nb(r.prop.leg) + "x"
+            + nb(r.prop.leg) + "x" + nb(r.prop.tC))
 
 
 def nom_cornière_proposee(r):
     """« L100x100x10 » pour une ligne du prédimensionnement."""
-    return "L" + js_str(r.prop.leg) + "x" + js_str(r.prop.leg) + "x" + js_str(r.prop.tC)
+    return "L" + nb(r.prop.leg) + "x" + nb(r.prop.leg) + "x" + nb(r.prop.tC)

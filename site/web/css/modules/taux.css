@@ -1,0 +1,87 @@
+/* Taux d'armature (Lot Q, 10/11/2026) — ce que la charte de l'établi compact n'a pas : la forme en pictogrammes, le
+   bilan des types et des zones d'étriers, les lignes d'un type, le verdict en kg/m³ et ses jauges GRISES (des parts de
+   la masse d'acier, pas des taux de travail), le pied (ratio, bordereau, méthode), les deux variantes de chaque dessin
+   et le bordereau (un tableau, toujours sur papier blanc comme les dessins). Chargée par la page taux-armature seule. */
+
+/* ---------------------------------------------------------------- les données */
+.tx-formes button { min-width: 0; padding: 0 4px; }
+.tx-pic { width: 26px; height: 18px; display: block; margin: auto; }
+.tx-forme-n { margin: -2px 0 2px; }
+.tx-carte .et-txt { color: var(--ink-2); }
+.tx-bilan { flex: none; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; padding: 0 2px; }
+.tx-bilan.ko { color: var(--nok); font-weight: 600; }
+.tx-ligne { display: flex; flex-direction: column; gap: 4px; padding: 6px 0 4px; border-top: 1px dashed var(--line); }
+.tx-ligne-t { font-size: 11px; font-weight: 650; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tx-ligne .et-ret { margin-top: 0; }
+.tx-ajouts { gap: 2px 4px; }
+
+/* ---------------------------------------------------------------- le résultat */
+.tx-verdict .gov { font-variant-numeric: tabular-nums; }
+.tx-net { font-size: 11.5px; color: var(--ink-3); }
+#resultat .bar b.c { background: #A9B4C6; }
+[data-theme="dark"] #resultat .bar b.c { background: #56627A; }
+.pactions.tx-pied { justify-content: space-between; }
+.pactions.tx-pied .mass { display: flex; flex-direction: column; gap: 1px; font-size: 12px; color: var(--ink-2); }
+.pactions.tx-pied .mass b { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- les dessins : deux variantes dans un même <svg> */
+.sheet .draw > svg.tx-dessin { display: block; width: 100%; height: 100%; }
+.tx-dessin > svg { width: 100%; height: 100%; }
+/* une feuille étroite (le téléphone, une tablette en portrait très serrée) : la variante étroite, plus haute, aux
+   textes plus gros — la page défile, le dessin prend la hauteur que demande sa largeur */
+@container feuille (max-width: 520px) {
+  .tx-dessin > .tx-large { display: none !important; }
+  .tx-dessin > .tx-etroit { display: inline !important; }
+  .sheet .draw > svg.tx-dessin { aspect-ratio: var(--tx-e); height: auto !important; max-height: none; }
+}
+
+/* ---------------------------------------------------------------- le bordereau (la vue « Bordereau ») */
+.sheet .draw > .tx-bord { display: flex; flex-direction: column; padding: 4px 6px 8px; color: #0D1525; background: #fff; }
+.tx-defile { flex: 0 1 auto; min-height: 0; overflow: auto; border: 1px solid #E5E8ED; border-radius: 9px; overscroll-behavior: contain; }
+.tx-tab { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tx-tab th, .tx-tab td { padding: 0 8px; height: 34px; white-space: nowrap; border-bottom: 1px solid #EEF0F3; text-align: right; }
+.tx-tab thead th { position: sticky; top: 0; z-index: 1; background: #F4F5F8; color: #4A5568; font-weight: 650; font-size: 11.5px;
+  border-bottom: 1px solid #D3D8E0; height: 40px; line-height: 1.2; }
+.tx-tab thead th small { display: block; font-size: 10px; font-weight: 500; color: #8B95A7; }
+.tx-tab .rep { width: 34px; text-align: center; padding: 0 4px 0 8px; }
+.tx-tab .de { text-align: left; }
+/* la désignation sur deux lignes (le nom, puis la position) : les colonnes de chiffres, la masse d'abord, tiennent */
+.tx-tab td.de { white-space: normal; min-width: 110px; line-height: 1.25; padding-top: 4px; padding-bottom: 4px; }
+.tx-tab td.de b { display: block; font-weight: 650; color: #0D1525; }
+.tx-tab td.de span { display: block; font-size: 11px; color: #5B6575; }
+.tx-tab thead th { white-space: normal; }
+.tx-tab td.kg { font-weight: 700; color: #0D1525; }
+/* la MASSE reste sous les yeux quand le tableau défile en largeur (le téléphone) : la dernière colonne est collée à droite */
+.tx-tab th:last-child, .tx-tab td:last-child { position: sticky; right: 0; background: #fff; box-shadow: inset 1px 0 0 #EEF0F3; }
+.tx-tab thead th:last-child { z-index: 2; background: #F4F5F8; }
+.tx-bul { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; border: 1.2px solid #1F2A3D;
+  font-size: 11px; font-weight: 700; color: #1F2A3D; background: #fff; }
+.tx-tab tbody tr.pc { cursor: pointer; }
+.tx-tab tbody tr.pc:hover td { background: #F1F3F7; }
+.tx-tab tbody tr.pc.et-sel td { background: #E3E9FB; }
+.tx-tab tbody tr.pc.et-sel .tx-bul { border-color: #2B4BCF; color: #fff; background: #2B4BCF; }
+.tx-tab tbody.syn td { background: #FAFBFC; color: #4A5568; }
+.tx-tab tbody.syn tr.st td { height: 28px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #5B6575;
+  background: #F4F5F8; }
+.tx-tab tfoot td { background: #F4F5F8; border-bottom: 1px solid #E5E8ED; }
+.tx-tab tfoot tr:first-child td { border-top: 1px solid #D3D8E0; }
+.tx-tab tfoot tr.tot td { background: #EAEDF3; border-bottom: 0; }
+.tx-tab tfoot tr.tot td.kg { font-size: 13.5px; }
+.tx-vide { margin: auto; max-width: 340px; text-align: center; font-size: 12.5px; color: #8B95A7; line-height: 1.5; padding-top: 60px; }
+.tx-vide b { display: block; font-size: 14px; color: #0D1525; margin-bottom: 4px; }
+@container feuille (max-width: 520px) {
+  .sheet .draw > .tx-bord { padding: 2px 0 6px; }
+  .tx-tab { font-size: 12px; }
+  .tx-tab th, .tx-tab td { padding: 0 7px; height: 32px; }
+  /* la désignation se lit en entier, sur deux lignes ; les colonnes de chiffres défilent dans le cadre */
+  .tx-tab td.de { padding-top: 4px; padding-bottom: 4px; }
+}
+@media print {
+  .tx-defile { overflow: visible; border: 0; }
+}
+/* la colonne collée garde la couleur de sa ligne */
+.tx-tab tfoot td:last-child { background: #F4F5F8; }
+.tx-tab tfoot tr.tot td:last-child { background: #EAEDF3; }
+.tx-tab tbody.syn tr.st td:last-child { background: #F4F5F8; }
+.tx-tab tbody tr.pc:hover td:last-child { background: #F1F3F7; }
+.tx-tab tbody tr.pc.et-sel td:last-child { background: #E3E9FB; }

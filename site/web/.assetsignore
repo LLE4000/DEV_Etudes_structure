@@ -1,0 +1,13 @@
+# Ce que Cloudflare ne publie pas : la configuration et les outils de développement du site
+wrangler.jsonc
+.assetsignore
+README.md
+construire.py
+# les listes du générateur que les suites lisent seules (tests, jamais chargé par une page)
+constantes_site.py
+verifier_site.js
+# le harnais du lot S4 (filtre « demarrage ») : un outil, jamais chargé par une page (tests/test_site_web.py, la règle)
+verifier_demarrage.js
+outils
+__pycache__
+.wrangler

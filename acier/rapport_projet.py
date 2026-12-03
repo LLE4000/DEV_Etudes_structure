@@ -20,7 +20,6 @@ import os
 import tempfile
 from datetime import datetime
 
-import pymupdf
 from reportlab.lib.pagesizes import A4, landscape
 
 from acier import registre
@@ -32,9 +31,10 @@ from ndc_pdf.styles import Encre
 A4P, A4L = A4, landscape(A4)
 TITRE = "Assemblages métalliques"
 BUREAU = "Bureau d'Études Valens · Note de calcul"
-LEGENDE = ("Vert : vérifié   ·   Ocre : vérifié sous réserve des alertes   ·   "
+LEGENDE = ("Vert : vérifié   ·   Ocre : vérifié sous réserve des alertes, ou à vérifier   ·   "
            "Rouge : non vérifié ou calcul impossible")
-ETATS = {"ok": "Vérifié", "att": "Sous réserve", "ko": "Non vérifié", "err": "Calcul impossible"}
+# « av » : à vérifier — un contrôle hors périmètre au-delà de 100 % (pied de poteau, brief v12 § 19.1 point 4)
+ETATS = {"ok": "Vérifié", "att": "Sous réserve", "av": "À vérifier", "ko": "Non vérifié", "err": "Calcul impossible"}
 CAP_RECAP = 20                     # assemblages par page du récapitulatif (deux lignes
                                    # chacun, pas de 32 pt ; 654 pt utiles sous l'en-tête)
 TITRE_RECAP = "Récapitulatif des assemblages"
@@ -74,6 +74,8 @@ def etat_de(R):
     if R is None:
         return "err"
     if R.verified:
+        if R.get("a_verifier"):
+            return "av"
         return "att" if (R.reserve or R.alerts) else "ok"
     return "ko"
 
@@ -100,6 +102,10 @@ def notes(projet, infos):
     """``[(entrée, info, octets, nb_pages), …]`` dans l'ordre du projet ;
     ``info`` = ``{"etat", "eta", "gov"}`` (taux maximal et vérification
     dimensionnante, None / message en cas d'échec)."""
+    # pymupdf est chargé ICI, pas en tête du module : la garde et le récapitulatif
+    # (lignes_sommaire, _recap…) servent aussi la note du site, dans un navigateur
+    # qui n'a pas pymupdf (api_web/note_assemblages.py) — sans effet sur le rapport
+    import pymupdf
     out = []
     for e in modele.entrees(projet):
         try:
@@ -117,7 +123,7 @@ def notes(projet, infos):
 
 
 def _couleur(style, etat):
-    return {"ok": style.ok, "att": style.att, "ko": style.ko}.get(etat, style.mut)
+    return {"ok": style.ok, "att": style.att, "av": style.att, "ko": style.ko}.get(etat, style.mut)
 
 
 def lignes_sommaire(elems, style):
@@ -150,6 +156,7 @@ def _recap(S, d, doc, elems):
     l_eta = 46                                  # largeur de la colonne du taux
     l_etat = 68                                 # réserve de la pastille d'état
     x_eta = W - m - l_etat - l_eta
+    sans = bool(doc.get("sans_taux"))           # la note SANS les taux (acier/assemblages/note_kit.py)
     n_pages = 0
     for debut in range(0, max(1, len(elems)), CAP_RECAP):
         d.new_page((W, H))
@@ -162,6 +169,8 @@ def _recap(S, d, doc, elems):
         # en-têtes déjà en capitales : « η » passé en majuscule deviendrait « Η »
         for lab, x in (("N°", m), ("REPÈRE", x_rep), ("ASSEMBLAGE", x_tit),
                        ("η MAX", x_eta), ("ÉTAT", W - m - l_etat)):
+            if sans and lab == "η MAX":             # (la note SANS les taux : l'état suffit — note_kit.sans_taux)
+                continue
             d.t(x, y, lab, S.f_v, 6.6, S.mut, track=1.1)
         y -= 6
         d.line(m, y, W - m, y, S.acc, 0.8)
@@ -174,7 +183,8 @@ def _recap(S, d, doc, elems):
             d.t(m, y, f"{i + 1:02d}", S.f_h, 8.0, mix(S.acc, "#FFFFFF", 0.55))
             d.t(x_rep, y, modele.repere(e) or "—", S.f_h, 8.4, S.ink)
             d.t(x_tit, y, d.fit(titre_de(e["type"]), S.f_h, 8.4, x_eta - x_tit - 8), S.f_h, 8.4, S.ink)
-            d.t(x_eta, y, eta, S.f_v, 8.0, _couleur(S, etat))
+            if not sans:
+                d.t(x_eta, y, eta, S.f_v, 8.0, _couleur(S, etat))
             chip(d, W - m, y - 2, ETATS[etat].upper(), S.f_v, 6.4, "#FFFFFF",
                  _couleur(S, etat), align="right")
             gov = info.get("gov") or ""
@@ -188,6 +198,7 @@ def _recap(S, d, doc, elems):
 
 def generer_rapport(projet, infos):
     """Le rapport (bytes) : garde(s), récapitulatif, notes ; signets."""
+    import pymupdf                    # chargé ici : voir notes()
     infos = infos or {}
     elems = notes(projet, infos)
     S = Encre()

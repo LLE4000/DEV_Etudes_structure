@@ -61,12 +61,27 @@ class Chape:
         """kN/m²."""
         return self.epaisseur * self.gamma
 
-    def valeurs_avec_chape_admises(self):
+    def valeurs_avec_chape_admises(self, e_min: Optional[float] = None):
         """P-17 : les résistances « avec chape » du catalogue ne sont acquises
-        que si la chape est collaborante ET a atteint la classe exigée ; une
-        classe exigée inconnue vaut refus (conservatif)."""
+        que si la chape est collaborante ET a atteint la classe exigée ET,
+        quand le fabricant donne l'épaisseur de ses valeurs (``e_min``, m),
+        a au moins cette épaisseur ; une classe exigée inconnue vaut refus
+        (conservatif)."""
         return bool(self.collaborante and self.fck_exigee is not None
-                    and self.fck_t >= self.fck_exigee)
+                    and self.fck_t >= self.fck_exigee
+                    and (e_min is None or self.epaisseur >= e_min - 1e-9))
+
+    def motif_refus(self, e_min: Optional[float] = None) -> str:
+        """Pourquoi les valeurs « avec chape » ne sont pas admises (P-17) ; vide si elles le sont."""
+        if not self.collaborante:
+            return "chape non collaborante"
+        if self.fck_exigee is None:
+            return "classe exigée inconnue"
+        if self.fck_t < self.fck_exigee:
+            return f"f_ck(t) = {self.fck_t:g} MPa < {self.fck_exigee:g} MPa exigés"
+        if e_min is not None and self.epaisseur < e_min - 1e-9:
+            return f"épaisseur {self.epaisseur * 1e3:.0f} mm < {e_min * 1e3:.0f} mm des valeurs du fabricant"
+        return ""
 
 
 @dataclass
@@ -99,14 +114,22 @@ class Plancher:
         """Charges réparties présentes, kN/m² : poids propres + charges présentes (service)."""
         return self.g_perm() + self.q_presentes
 
+    def portee_calcul(self) -> float:
+        """Portée de CALCUL (m) : la portée L entre les appuis A et B ; une prédalle sur étais la remplace par
+        l'entraxe des étais (P-8). Une seule source pour la statique, les largeurs efficaces et les ressorts."""
+        return self.L
+
     def raideur(self, i: int, a: float) -> float:
         """Raideur du ressort de l'élément ``i`` pour une charge à l'abscisse
         ``a`` (m) : k = 3·E·I·L / (a²·(L − a)²), la flèche d'une poutre sur
-        deux appuis sous une charge ponctuelle (§ 5.2 de l'étude). Sur un
+        deux appuis sous une charge ponctuelle (§ 5.2 de l'étude), L étant la
+        portée de CALCUL (audit du 28/11/2026, PL-E01 : une prédalle étayée
+        prenait la portée entière, des ressorts 4,5 fois trop mous). Sur un
         appui, la raideur est « infinie »."""
-        if a <= 0.0 or a >= self.L:
+        L = self.portee_calcul()
+        if a <= 0.0 or a >= L:
             return RAIDEUR_INFINIE
-        return 3.0 * self.EI_element(i) * self.L / (a * a * (self.L - a) ** 2)
+        return 3.0 * self.EI_element(i) * L / (a * a * (L - a) ** 2)
 
     def element_de(self, y: float) -> Optional[Element]:
         """L'élément qui contient ``y`` (bord supérieur inclus dans le dernier)."""
@@ -122,6 +145,9 @@ class Hourdis(Plancher):
     """Plancher de hourdis alvéolés précontraints, sur deux appuis.
 
     Résistances du catalogue PAR ÉLÉMENT (kN·m, kN) avec leur nature (P-1) ;
+    ``M_Rd_chape`` et ``V_Rd_chape`` : les valeurs « avec chape », chacune
+    admise séparément (P-17), ``e_chape`` l'épaisseur de chape pour laquelle
+    le fabricant les donne (m ; ``None`` : non précisée) ;
     ``I`` par élément (m⁴, donnée fabricant) et ``E`` (MPa) pour la raideur ;
     ``p_loc_adm`` : pression locale admissible sur la membrure (MPa, donnée
     fabricant, P-5) ; ``parts_annexe_C`` : parts de la figure C.1 de
@@ -140,6 +166,7 @@ class Hourdis(Plancher):
     nature: str = RD
     M_Rd_chape: Optional[float] = None
     V_Rd_chape: Optional[float] = None
+    e_chape: Optional[float] = None  # m, épaisseur de chape des valeurs « avec chape » du fabricant (None : non précisée)
     M_cr: Optional[float] = None     # kN·m / élément, moment de fissuration (P-11)
     p_loc_adm: Optional[float] = None
     chape: Optional[Chape] = None
@@ -187,7 +214,9 @@ class DalleBA(Plancher):
     ``As_inf`` : armature inférieure dans le sens porteur (mm²/m) ; ``d`` :
     hauteur utile (m) ; ``armature_transversale_ok`` : armature de
     répartition ≥ 20 % de la principale (EN 1992-1-1 §9.3.1.1(2)), condition
-    de la largeur efficace ; ``h1`` : revêtement diffusant (m)."""
+    de la largeur efficace ; ``h1`` : revêtement diffusant (m), compté en
+    diffusion (t_y) ET en poids, à ``gamma_revetement`` (kN/m³, 25 comme la
+    chape d'un hourdis, P-17 ; audit du 28/11/2026, PL-E08)."""
     h: float = 0.20
     d: float = 0.17
     beton: str = "C30/37"
@@ -201,6 +230,7 @@ class DalleBA(Plancher):
     largeur: float = 9.6             # m, largeur totale B
     gamma_beton: float = 25.0
     E: Optional[float] = None        # MPa, sinon Ecm de la classe
+    gamma_revetement: float = 25.0   # kN/m³, poids du revêtement h1 (valeur à confirmer par le bureau : 22 pour un mortier)
 
     @property
     def type(self):
@@ -240,12 +270,27 @@ class DalleBA(Plancher):
         return c
 
     def g_perm(self):
-        return self.gamma_beton * self.h
+        """Poids propres permanents (kN/m²) : la dalle et son revêtement h1 (audit du 28/11/2026, PL-E08 : h1 élargissait
+        la diffusion sans que son poids soit compté)."""
+        return self.gamma_beton * self.h + self.gamma_revetement * self.h1
+
+    @property
+    def rho_ly(self):
+        """Taux d'armature inférieure dans le sens porteur."""
+        return self.As_inf / (1000.0 * self.d * 1000.0)
+
+    @property
+    def rho_lz(self):
+        """Taux d'armature inférieure en travers : le module ne connaît que la case « armature transversale ≥ 20 % »
+        (§9.3.1.1(2)) ; il en prend le MINIMUM garanti, 0,2·ρ_ly, et 0 sans la case (alors v_Rd,c = v_min)."""
+        return 0.2 * self.rho_ly if self.armature_transversale_ok else 0.0
 
     @property
     def rho_l(self):
-        """Taux d'armature longitudinale pour le poinçonnement."""
-        return self.As_inf / (1000.0 * self.d * 1000.0)
+        """Taux d'armature du poinçonnement, EN 1992-1-1 §6.4.4(1) : ρ_l = √(ρ_ly·ρ_lz) (le plafond 0,02 est appliqué
+        par ``resistances.poinconnement``). Audit du 28/11/2026 (F5, PL-E07) : le seul sens porteur était pris, soit
+        une armature transversale égale à la principale que rien ne garantit — v_Rd,c surestimé jusqu'à +31 %."""
+        return (self.rho_ly * self.rho_lz) ** 0.5
 
 
 @dataclass
@@ -264,6 +309,10 @@ class Predalle(DalleBA):
     @property
     def type(self):
         return PREDALLE
+
+    def portee_calcul(self) -> float:
+        """L'entraxe des étais encore en place (P-8), sinon la portée L."""
+        return self.portee_etayee if self.portee_etayee else self.L
 
     def joints(self) -> List[float]:
         """Ordonnées des joints entre prédalles."""

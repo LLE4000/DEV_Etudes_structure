@@ -116,7 +116,9 @@ prime (décision écrite ici).
 
 ### 2.4 Fixation
 
-- **Soudure** : cas du module Soudures avec les efforts de l'élément fixé le plus chargé
+- **Soudure** : cas du module Soudures avec les efforts de CHAQUE élément fixé, sous chaque cas
+  de charge, le pire gouvernant et nommé (audit du 28/11/2026, GC-01 : seul l'élément au taux de
+  SECTION le plus haut l'était — l'angle d'un L ou d'un U, le moins chargé en moment)
   (N, V = P, M = P·H ; système mur : N = R_h en traction, V = R_v, M = R_v·e), la jonction
   choisie (angle a / partielle p + renfort / pleine) et la méthode du garde-corps (ELS → ELS
   bureau k = 100 ; Eurocode → directionnelle, γ_M2 = 1,25).
@@ -125,7 +127,11 @@ prime (décision écrite ici).
   enveloppe des deux modèles : (M + N_t·h_p/2)/z et M/e_x + N_t/2 ; F_t = Z/n, F_v = V/(2n).
   Boulon : F_t,Rd = 0,9·f_ub·A_s/γ_M2, F_v,Rd = α_v·f_ub·A_s/γ_M2, F_v/F_v,Rd + F_t/(1,4·F_t,Rd)
   ≤ 1 ; cheville : N_Rd, V_Rd de l'ETA, (β_N)^1,5 + (β_V)^1,5 ≤ 1. En ELS, résistances de
-  calcul / γ_F = 1,5 (l'équivalent de service, comme le k des cordons).
+  calcul / γ_F = 1,5 (l'équivalent de service, comme le k des cordons). L'enveloppe sous traction,
+  annoncée ici depuis la version 1, n'était pas calculée : elle l'est depuis l'audit du 28/11/2026
+  (GC-03). Un plat qui porte P₂ (angle) est soudé par les cordons de son contour (C8), qui portent
+  M₂ (GC-04). Refus nommés : pince sous 1,2·d₀ (EN 1993-1-8 Tab. 3.3), trous qui mordent le
+  cordon du montant, t_p ≤ 0 (GC-09, GC-E07, GC-E18).
 - **Platine** : bande en console du nu du montant à la rangée tendue, m = e_x/2 − h_p/2 −
   0,8·a·√2, b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²) ≤ σ_lim,
   épaisseur requise.
@@ -146,7 +152,9 @@ prime (décision écrite ici).
 ### 2.5 Statuts
 
 η < 0,95 conforme ; de 0,95 (inclus) à 1 conforme avec attention ; > 1 non conforme ; refus sur
-données impossibles (aucune travée, section inconnue, rangées de boulons dans le montant). Le
+données impossibles (aucune travée, section inconnue, rangées de boulons dans le montant ; depuis
+l'audit du 28/11/2026 : une soudure sans cordon utile, une platine refusée, une pince sous 1,2·d₀,
+une saisie hors domaine — une pièce de fixation refusée ne laisse plus le statut « Conforme »). Le
 seuil d'attention était 0,85 jusqu'au 06/11/2026 ; il porte depuis le CODE COULEUR des taux
 tranché par le bureau (P-14) : rouge au-dessus de 100 %, vert foncé de 95 à 100 %, vert pâle en
 dessous — à l'écran (pastilles, barres, cellules des tableaux de profilés) et dans la note
@@ -315,14 +323,30 @@ largeurs, mesure du non-chevauchement), GC9c docs, batterie, fusion dans `main`.
 - **P-5 · Angle d'un L ou d'un U sur platine** : le moment résultant √(M₁² + M₂²) est appliqué
   aux chevilles dans le sens de b_p avec h_p = h (approximation du côté sûr pour un tube rond,
   légèrement optimiste pour un rectangulaire chargé selon b).
+  *Révision du 28/11/2026 (audit)* : « du côté sûr pour un tube rond » est FAUX — la superposition
+  M₁/(2·z₁) + M₂/(2·z₂) donne +38 à +41 % de traction sur un CHS 48,3, et +52 % sur un RHS 50x30x3
+  en mode P (5,19 → 7,90 kN). Le modèle n'est pas changé : c'est un choix à trancher, chiffré dans
+  GARDE_CORPS.md §10.2 (point 1). En mode q, depuis GC-01, ce sont les montants courants qui
+  gouvernent la fixation.
 - **P-6 · Lisse continue sur plusieurs travées** : prise appuyée (qL²/8, côté sûr) par
   défaut ; depuis la version 2, l'option « poutre continue » applique les coefficients des
   tables (0,125 / 0,100 / 0,107 qL² pour 2 / 3 / ≥ 4 travées égales, flèche k_f·qL⁴/EI), la
   charge ponctuelle gardant ses valeurs sur deux appuis.
+  *Révision du 28/11/2026 (audit)* : la poutre continue se calcule tronçon par tronçon, sur les
+  travées égales d'un tronçon (des travées inégales sont prises sur deux appuis, avec un message —
+  GC-07, GC-E10) ; un appui intérieur reçoit la réaction de la poutre continue (k_R·q·L : 1,25 /
+  1,10 / 1,143), qui charge son montant ou sa console (GC-06). Les coefficients sont ceux d'appuis
+  RIGIDES ; sur des montants (appuis souples) le moment est sous-estimé (au défaut, 52 500 N·mm
+  sur appuis élastiques contre 43 335 calculés) — question au bureau, GARDE_CORPS.md §10.2 (point 9).
 - **P-7 · Cas de charge distincts (version 2).** Les quatre charges (q_h, q_v, Q_r, q_r)
   agissent séparément : c'est la pratique des normes de garde-corps (charges de service qui ne
   se cumulent pas), demandée par le bureau et à confirmer contre la NBN B 03-004 §6 ; l'option
   « cumul » (q_h + q_v ensemble) reste disponible, du côté sûr.
+  *Révision du 28/11/2026 (audit)* : « du côté sûr » ne valait pas pour les ancrages — q_v comprime
+  la platine et les soulage ; en cumul, la fixation garde AUSSI le cas q_h seule (GC-E08). La charge
+  ponctuelle Q de la main courante descend aux montants, en « somme » avec q_h ou en cas à part
+  (GC-02), et la pression q_r (cas 4) arrive aux montants et à leur fixation (GC-05) ; Q_r (cas 3)
+  ne charge toujours que le remplissage (choix à trancher, GARDE_CORPS.md §10.2 point 2).
 - **P-8 · Sections par défaut (version 2)** : RHS 50x30x3 pour les montants et la main
   courante (RHS demandés par le bureau), Plat 30x8 pour les barreaux, RHS 50x25x2.5 formé à
   froid pour la lisse basse (non calculée), Plat 50x10 pour les consoles.
@@ -345,7 +369,8 @@ largeurs, mesure du non-chevauchement), GC9c docs, batterie, fusion dans `main`.
   l'origine suit.
 - **P-12 · Contraintes admissibles (version 3.1, tranché par le bureau le 05/11/2026).** Les
   constantes 160 et 90 N/mm² des versions 1 à 3 étaient FAUSSES : la règle est σ_adm = f_y/1,5
-  (156,7 N/mm² pour le S235, 236,7 pour le S355), τ_adm = σ_adm/√3 (90,5), et la contrainte
+  (156,7 N/mm² pour le S235, 236,7 pour le S355, jusqu'à 16 mm — depuis le lot A, f_y de l'épaisseur de chaque
+  pièce : tableau 3.3 ANB, 3.4 ANB pour le S355 N/NL et le S460 N/NL), τ_adm = σ_adm/√3 (90,5), et la contrainte
   équivalente σ_eq = √(σ² + 3τ²) ≤ σ_adm. Le moteur les dérive de la nuance (`membres.limites`,
   γ_adm = 1,5 modifiable) ; les notes, l'écran, la méthode et les tests ont suivi ; la platine en
   flexion et la flèche ne changent pas, les taux en contrainte montent de 2 % relatifs

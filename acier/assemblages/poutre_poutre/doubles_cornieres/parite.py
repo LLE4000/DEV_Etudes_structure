@@ -9,6 +9,8 @@ l'objet comparé par les tests de parité — et un format d'échange commode
 """
 import math
 
+from acier.assemblages import materiau as MT
+
 
 def num(v):
     """Nombre non fini → chaîne, comme dans le JSON de référence."""
@@ -106,3 +108,16 @@ def comparer(attendu, obtenu, tol=1e-9, chemin=""):
 
     rec(attendu, obtenu, chemin)
     return n, ecarts
+
+
+def materiau_du_corrige(ref):
+    """Le matériau du CORRIGÉ de référence : sa table « bibliotheques.aciers » (f_y et f_u de l'EN 1993-1-1
+    tableau 3.1, sans épaisseur), à passer à ``moteur.compute(u, materiau=…)``. Le corrigé reste figé ; la parité
+    compare des FORMULES. L'écart de matériau avec la table belge du site (NBN EN 1993-1-1 ANB:2018 3.2.1(1),
+    tableau 3.3 ANB) est nommé et testé (tests/test_assemblages_bibliotheques.py)."""
+    m = MT.fixe({a["n"]: (a["fy"], a["fu"]) for a in ref["bibliotheques"]["aciers"]})
+    # … et ses FORMULES : le moteur n'applique pas les corrections du 25/11/2026 quand il rejoue le corrigé
+    # (``moteur.compute`` : ``cor``) — la parité continue de valider tout ce qui n'a pas changé ; ce qui a changé est
+    # mesuré contre l'ancien résultat dans tests/test_assemblages_corrections.py
+    m.formules_du_corrige = True
+    return m

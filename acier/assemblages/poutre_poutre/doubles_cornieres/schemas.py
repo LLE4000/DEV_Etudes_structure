@@ -68,7 +68,9 @@ PALETTE = dict(ink="#15181F", accent="#33415C", muted="#6E7480", ko="#9C3341",
                inink="#0B3D91", inbord="#C9B95A", hover="#FFE37A", hotbg="#FDECEA",
                hatch="#7F8C9A",
                # pieds de poteau : béton, mortier, tige d'ancrage
-               beton="#EEEBE3", mortier="#D8D2C4", tige="#8E97A6")
+               beton="#EEEBE3", mortier="#D8D2C4", tige="#8E97A6",
+               # cornières d'appui : la résultante de compression contre le mur (vert, comme la figure de l'analyse)
+               comp="#1B7F4E")
 
 PAS_HACHURES = 5.0          # mm, hachures à 45° des parties coupées
 SEGMENTS_ARC = 6            # segments par quart de cercle (congés)
@@ -302,6 +304,62 @@ def _rect_rompu(x, y, w, h, bords, amp=None):
     for nom, a, b in (("T", c[0], c[1]), ("R", c[1], c[2]), ("B", c[2], c[3]), ("L", c[3], c[0])):
         pts += _rupture(a, b, amp)[:-1] if nom in bords else [list(a)]
     return pts
+
+
+def _semelle_dessus(x_deb, x_fin, b, amp=None, x_rec=None, b_rec=None):
+    """Contour d'une SEMELLE vue de dessus (vue en plan) : de ``x_deb`` à ``x_fin`` — bord droit ROMPU, la poutre
+    continue —, largeur ``b`` centrée sur l'axe y = 0. Le zigzag de la rupture est rejeté sur une MOITIÉ du bord
+    (y < 0) : sur l'axe, il se confondrait avec celui de l'âme coupée. ``x_rec`` / ``b_rec`` : une recoupe en largeur
+    près de l'about (la semelle n'a que ``b_rec`` de ``x_deb`` à ``x_rec`` : poutre entrant entre les ailes d'un
+    poteau)."""
+    if x_rec is not None and b_rec is not None and x_rec > x_deb and b_rec < b:
+        haut = [(x_deb, -b_rec / 2), (x_rec, -b_rec / 2), (x_rec, -b / 2), (x_fin, -b / 2)]
+    else:
+        haut = [(x_deb, -b / 2), (x_fin, -b / 2)]
+    bas = [(x, -y) for x, y in reversed(haut)]
+    return [list(q) for q in haut[:-1]] + _rupture(haut[-1], (x_fin, 0.0), amp) + [list(q) for q in bas]
+
+
+def _semelle_travers(b, demi, amp=None, x_min=None, x_max=None):
+    """Contour de la SEMELLE d'une poutre qui TRAVERSE la vue en plan (la porteuse) : largeur ``b`` centrée sur
+    x = 0, de −``demi`` à +``demi`` ; ses deux bouts sont des lignes de rupture dont le zigzag est rejeté du côté
+    OPPOSÉ à l'attache (x < 0) — celui de l'âme coupée reste seul sur l'axe, et rien ne brouille le côté coté.
+    ``x_min`` / ``x_max`` : la vue s'arrête AVANT le bord de la semelle (plan de principe, tenu compact pour garder
+    son échelle) — le bord tronqué devient lui-même une ligne de rupture, et les bouts restent droits de ce côté."""
+    xl, xr = -b / 2, b / 2
+    gauche = x_min is not None and x_min > xl + 1e-9
+    droite = x_max is not None and x_max < xr - 1e-9
+    if gauche:
+        xl = x_min
+    if droite:
+        xr = x_max
+    pts = [[xl, -demi]] if gauche else _rupture((xl, -demi), (0.0, -demi), amp)
+    pts += (_rupture((xr, -demi), (xr, demi), amp) if droite else [[xr, -demi], [xr, demi]])
+    pts += ([[xl, demi]] if gauche else _rupture((0.0, demi), (xl, demi), amp))
+    if gauche:
+        pts += _rupture((xl, demi), (xl, -demi), amp)[1:-1]
+    return pts
+
+
+def visserie_dessin(d):
+    """Proportions de DESSIN d'un boulon vu de profil (mm) : hauteur de tête k, hauteur d'écrou m, épaisseur de
+    rondelle tr, surplat s — dessin de principe, les proportions de la platine d'about."""
+    return 0.63 * d, 0.9 * d, mx(2.5, 0.15 * d), 1.5 * d
+
+
+def _boulon_travers(cls_t, axe, c_ecrou, c_tete, t, d, dw):
+    """Un boulon vu DE PROFIL à travers un paquet de pièces : ``axe`` « x » (boulon horizontal, à l'ordonnée ``t``)
+    ou « y » (boulon vertical, à l'abscisse ``t``) ; l'écrou et sa rondelle contre la face ``c_ecrou``, la tête et sa
+    rondelle contre la face ``c_tete`` — chacun vers l'extérieur du paquet (le sens se lit sur les deux faces)."""
+    k, m, tr, sp = visserie_dessin(d)
+    sg = 1 if c_tete >= c_ecrou else -1
+
+    def bloc(cls, a, e, larg):
+        lo, hi = (a, a + e) if e >= 0 else (a + e, a)
+        return _rect(cls, lo, t - larg / 2, hi - lo, larg) if axe == "x" else _rect(cls, t - larg / 2, lo, larg, hi - lo)
+
+    return [bloc(["bw"], c_ecrou, -sg * tr, dw), bloc(cls_t, c_ecrou - sg * tr, -sg * m, sp),
+            bloc(["bw"], c_tete, sg * tr, dw), bloc(cls_t, c_tete + sg * tr, sg * k, sp)]
 
 
 def _renvoi(S, s, x0, y0, x1, y1, txt):
@@ -751,13 +809,23 @@ def elevation(R, opt):
 
 # ----------------------------------------------------------------------- plan
 def plan(R, opt):
-    """Vue en plan cotée (transcription de ``DCDraw.plan``)."""
+    """Vue en plan cotée (transcription de ``DCDraw.plan``). En rendu réaliste (25/11/2026, le propriétaire : « on
+    voit la semelle, on voit l'âme ») : les SEMELLES supérieures vues de dessus — celle de la porteuse sur toute sa
+    largeur, celle de la portée à partir du grugeage —, les âmes et les cornières coupées au niveau des boulons, les
+    boulons de profil (tête, écrou, rondelles)."""
     u = R.u; xf = R.tw_P / 2; gh = N(u.g_h); x0 = xf + gh; ws = R.tw_S / 2; xt = xf + R.b_B
     xE = xt + 60; Hh = ws + R.b_A + 22; p2S = N(u.p2_S); p2P = N(u.p2_P)
+    xs = x0 + (N(u.l_n) if N(u.d_nt) > 0 else 0)          # début de la semelle supérieure de la portée
+    kb, mb, trb, _sp = visserie_dessin(R.d_b)
+    x1 = -xf - 30
     if opt.realiste:
-        # place pour les arêtes cachées des semelles de la portée (± bS/2)
-        Hh = mx(Hh, R.b_S / 2 + 10)
-    bb = dict(x1=-xf - 30, x2=xE, y1=-Hh, y2=Hh)
+        Hh = mx(Hh, R.b_S / 2 + 10)                       # la portée dans toute sa largeur
+    if opt.realiste and not opt.fabrication:
+        # la porteuse dans toute sa largeur, et un bout de semelle de la portée après le grugeage ; le PLAN DE
+        # PRINCIPE de la note garde son champ (il tient ainsi à son échelle normalisée) : la semelle y est rompue
+        xE = mx(xE, xs + 45, R.b_P / 2 + 30)
+        x1 = -R.b_P / 2 - 8
+    bb = dict(x1=x1, x2=xE, y1=-Hh, y2=Hh)
     fs = opt.fs_force or mx((bb["x2"] - bb["x1"] + 210) / 32, 8)
     S = Feuille(bb, fs, opt); s = []
     hot = (opt.hl or {}).get("elems") or set()
@@ -772,12 +840,11 @@ def plan(R, opt):
             s.extend(prims)
 
     if opt.realiste:
-        # arêtes cachées (au-dessus du plan de coupe, trait interrompu) :
-        # bord de semelle de la porteuse côté attache, bords de semelle de
-        # la portée — on lit d'un coup d'œil le dégagement du grugeage
-        xsem = mn(R.b_P / 2, xE - 4)
-        s.append(_path(["hd"], [[(xsem, -Hh + 2), (xsem, Hh - 2)]]))
-        s.append(_path(["hd"], [[(x0, -R.b_S / 2), (xE, -R.b_S / 2)], [(x0, R.b_S / 2), (xE, R.b_S / 2)]]))
+        # SEMELLES vues de dessus (teinte légère, contour continu) : la portée d'abord — elle commence après le
+        # grugeage —, puis la porteuse, qui la recouvre : on lit les largeurs et le dégagement du grugeage
+        if xs < xE - 4:
+            s.append(_poly(["sfs"] + hc("beamS"), _semelle_dessus(xs, xE, R.b_S, 0.55 * fs)))
+        s.append(_poly(["sfp"], _semelle_travers(R.b_P, Hh, 0.55 * fs, x_min=x1, x_max=xE)))
     if opt.realiste:
         # âmes coupées : bords francs remplacés par des lignes de rupture
         # (la porteuse continue en haut et en bas, la portée à droite)
@@ -798,8 +865,16 @@ def plan(R, opt):
             piece("cleat", [_poly(["co"] + hc("cleat"), [[xf, y1], [xt, y1], [xt, y2], [xf + R.t_C, y2], [xf + R.t_C, y3], [xf, y3]])])
         if R.bolt_P:
             cls_p = ["ax"] if opt.realiste else ["bp"]
-            piece("bolts", [_path(cls_p + hc("boltsP"), [[(-xf - 14, g * (ws + R.g_A + i * p2P)), (xf + R.t_C + 14, g * (ws + R.g_A + i * p2P))]])
-                            for i in range(R.n2_P)])
+            if opt.realiste:
+                # boulons P de profil : tête contre l'aile A de la cornière, écrou derrière l'âme de la porteuse
+                for i in range(R.n2_P):
+                    piece("bolts", _boulon_travers(["bo"] + hc("boltsP"), "x", -xf, xf + R.t_C, g * (ws + R.g_A + i * p2P), R.d_b, R.d_w))
+                piece("bolts", [_path(cls_p + hc("boltsP"), [[(-xf - trb - mb - 6, g * (ws + R.g_A + i * p2P)),
+                                                              (xf + R.t_C + trb + kb + 6, g * (ws + R.g_A + i * p2P))]])
+                                for i in range(R.n2_P)])
+            else:
+                piece("bolts", [_path(cls_p + hc("boltsP"), [[(-xf - 14, g * (ws + R.g_A + i * p2P)), (xf + R.t_C + 14, g * (ws + R.g_A + i * p2P))]])
+                                for i in range(R.n2_P)])
         elif opt.realiste:
             # cordon d'angle en section : triangle de côtés a·√2, dans l'angle
             # entre le bout de l'aile A et la face de l'âme principale ;
@@ -828,20 +903,28 @@ def plan(R, opt):
     if R.bolt_S:
         cls_s = ["ax"] if opt.realiste else ["bp"]
         for i in range(R.n2_S):
-            s.append(_path(cls_s + hc("boltsS"), [[(xc1 + i * p2S, yo - 14), (xc1 + i * p2S, -yo + 14)]]))
+            if opt.realiste:
+                # boulons S de profil, à travers les deux ailes B et l'âme de la portée
+                s.extend(_boulon_travers(["bo"] + hc("boltsS"), "y", -yo, yo, xc1 + i * p2S, R.d_b, R.d_w))
+                s.append(_path(cls_s + hc("boltsS"), [[(xc1 + i * p2S, yo - trb - kb - 6), (xc1 + i * p2S, -yo + trb + mb + 6)]]))
+            else:
+                s.append(_path(cls_s + hc("boltsS"), [[(xc1 + i * p2S, yo - 14), (xc1 + i * p2S, -yo + 14)]]))
     if R.bolt_S:
-        S.dim(dict(id="e2b", side="T", a=x0, b=xc1, o1=-ws, o2=yo - 14, sym="e2,b", val=R.e2b_S, key="e2b_u", lvl=2))
+        yh = yo - (trb + kb + 6 if opt.realiste else 14)                  # au-delà des têtes dessinées
+        S.dim(dict(id="e2b", side="T", a=x0, b=xc1, o1=-ws, o2=yh, sym="e2,b", val=R.e2b_S, key="e2b_u", lvl=2))
         if R.n2_S > 1:
-            S.dim(dict(id="p2S", side="T", a=xc1, b=xcl, o1=yo - 14, o2=yo - 14, sym="p2", val=p2S, key="p2_S", lvl=2))
+            S.dim(dict(id="p2S", side="T", a=xc1, b=xcl, o1=yh, o2=yh, sym="p2", val=p2S, key="p2_S", lvl=2))
     S.dim(dict(id="gh", side="T", a=xf, b=x0, o1=-ws - R.b_A, o2=-ws, sym="gh", val=gh, key="g_h", lvl=1, out="lo"))
     S.dim(dict(id="bB", side="T", a=xf, b=xt, o1=-ws - R.b_A, o2=yo, sym="bB", val=R.b_B, lvl=1, calc=1))
     if R.bolt_P:
-        ya = -(ws + R.g_A); yl = ya - (R.n2_P - 1) * p2P; xo = xf + R.t_C + 14
+        ya = -(ws + R.g_A); yl = ya - (R.n2_P - 1) * p2P
+        xo = xf + R.t_C + (trb + kb + 6 if opt.realiste else 14)          # au-delà des têtes dessinées
+        xg = -xf - (trb + mb + 6 if opt.realiste else 14)                 # au-delà des écrous dessinés
         S.dim(dict(id="gA", side="R", a=ya, b=-ws, o1=xo, o2=xt, sym="gA", val=R.g_A, key="gA_u", lvl=1, out="lo"))
         if R.n2_P > 1:
             S.dim(dict(id="p2P", side="R", a=yl, b=ya, o1=xo, o2=xo, sym="p2", val=p2P, key="p2_P", lvl=1, out="lo"))
         S.dim(dict(id="e2A", side="R", a=-(ws + R.b_A), b=yl, o1=xf + R.t_C, o2=xo, sym="e2", val=R.e2a_P, lvl=2, calc=1, out="lo"))
-        S.dim(dict(id="p3", side="L", a=ya, b=-ya, o1=-xf - 14, o2=-xf - 14, sym="p3", val=R.p_3, lvl=1, calc=1))
+        S.dim(dict(id="p3", side="L", a=ya, b=-ya, o1=xg, o2=xg, sym="p3", val=R.p_3, lvl=1, calc=1))
     else:
         if not opt.realiste:
             # géométrie du HTML : étiquette « a » près du disque de cordon
@@ -973,6 +1056,12 @@ def style_de(cls, ctx, p=None):
         st.update(fill=p["pp"] if "pp" in c else p["ps"], stroke=ink, sw=1.4)
         if hot_self:
             st.update(stroke=ko, sw=3)
+    elif "sfp" in c or "sfs" in c:
+        # SEMELLE VUE DE DESSUS (vue en plan, 25/11/2026) : la teinte de sa pièce, légère, contour continu fin — on lit
+        # la largeur du profilé et le dégagement du grugeage sans cacher l'âme coupée ni l'attache dessous
+        st.update(fill=p["pp"] if "sfp" in c else p["ps"], fo=0.42 if "sfp" in c else 0.6, stroke=ink, sw=0.9)
+        if hot_self:
+            st.update(stroke=ko, sw=3)
     elif "fl2" in c:
         st.update(stroke=ink, sw=0.8)
     elif "co" in c:
@@ -997,6 +1086,9 @@ def style_de(cls, ctx, p=None):
     elif "hd" in c:
         # arête cachée (semelle au-dessus du plan de coupe) : interrompu fin
         st.update(stroke=p["hatch"], sw=0.6, dash=(4, 2.5))
+    elif "sl" in c:
+        # renvoi léger d'un repère de section : pointillé fin, gris, qui s'arrête au contour de la pièce (cornière § 9.9)
+        st.update(stroke=p["muted"], sw=0.45, dash=(1.2, 1.8))
     elif "wsy" in c:
         # symbole de soudure : flèche et ligne de référence
         st.update(stroke=p["weld2"], sw=0.9)
@@ -1124,6 +1216,66 @@ def style_de(cls, ctx, p=None):
     elif "bsp" in c:
         # son point de départ au nu de la face
         st.update(fill=ko, stroke="#FFFFFF", sw=0.8)
+    # --- cornières d'appui : sections repères, courbes des diagrammes, bandes, résultante de compression
+    elif "sc" in c:
+        # trait d'une section vérifiée (1 à 4) : orange soutenu
+        st.update(stroke=p["weld"], sw=2.4)
+    elif "scb" in c:
+        # pastille numérotée d'une section : disque orange cerclé de blanc
+        st.update(fill=p["weld"], stroke="#FFFFFF", sw=1.2)
+    elif "env" in c:
+        # l'ENVELOPPE des combinaisons : rouge, en gras
+        st.update(stroke=ko, sw=2.8)
+    elif "cvm" in c:
+        # la courbe de la position nominale : rouge, trait moyen
+        st.update(stroke=ko, sw=1.4)
+    elif "cvf" in c:
+        # les courbes des positions extrêmes : rouge, trait fin
+        st.update(stroke=ko, sw=0.8)
+    elif "sig" in c:
+        # la contrainte équivalente le long de l'aile : encre
+        st.update(stroke=ink, sw=2.0)
+    elif "lim" in c:
+        # la limite (σ_adm, taux 100 %) : rouge interrompu
+        st.update(stroke=ko, sw=1.0, dash=(6, 3))
+    elif "fzd" in c:
+        # fût d'une charge déplacée (position extrême d'un jeu) : rouge interrompu, plus fin
+        st.update(stroke=ko, sw=1.2, dash=(5, 3))
+    elif "tol" in c:
+        # bande de tolérance d'une position (ancrage à Y ± dy) : gris translucide
+        st.update(fill=p["hatch"], fo=0.18)
+    elif "cong" in c:
+        # zone du congé (épaisseur variable) : orange très clair
+        st.update(fill=p["weld"], fo=0.12)
+    elif "fc" in c:
+        # résultante de compression contre le mur : fût vert
+        st.update(stroke=p["comp"], sw=1.8)
+    elif "fch" in c:
+        # sa pointe
+        st.update(fill=p["comp"])
+    elif "fcp" in c:
+        # le pivot (point d'application) : disque vert cerclé de blanc
+        st.update(fill=p["comp"], stroke="#FFFFFF", sw=1.0)
+    # --- cornières d'appui, révision § 9 : maillage de von Mises, moments sur la cornière, scellement
+    elif "mz" in c:
+        # une maille du champ de contraintes (ou un degré de la barre de couleur) : sa couleur est portée par la
+        # primitive elle-même (``fill``), le trait est celui de la maille voisine — pas de joint blanc entre deux mailles
+        st.update(fill=p["hit"], stroke="none")
+    elif "ctr" in c:
+        # le contour de la pièce par-dessus un champ coloré : encre fine, sans remplissage
+        st.update(stroke=ink, sw=1.1)
+    elif "envf" in c:
+        # la zone entre l'axe M = 0 et l'enveloppe des moments : rouge très léger, sans contour
+        st.update(fill=ko, fo=0.12)
+    elif "envp" in c:
+        # le prolongement d'un diagramme dans le bloc d'angle (hors modèle) : pointillé rouge fin
+        st.update(stroke=ko, sw=1.0, dash=(1.5, 2.5))
+    elif "m0" in c:
+        # l'axe d'une aile, ligne du moment nul : mixte fin gris
+        st.update(stroke=p["muted"], sw=0.6, dash=(7, 2.5, 1.5, 2.5))
+    elif "scel" in c:
+        # le scellement d'une cheville chimique : la résine dans le forage, teinte mortier
+        st.update(fill=p["mortier"], stroke=ink, sw=0.5)
     # texte
     if "tx" in c:
         st.update(tfill=ink, bold=True)
@@ -1138,8 +1290,12 @@ def style_de(cls, ctx, p=None):
         st.update(tfill=ko, bold=True)
     elif "cart" in k:
         st.update(tfill=ink)
-    elif "gb" in k:
+    elif "gb" in k or "scg" in k:
+        # bouton d'un groupe de boulons, numéro d'une section dans sa pastille : blanc gras
         st.update(tfill="#FFFFFF", bold=True)
+    elif "fcl" in k:
+        # étiquette de la résultante de compression : vert, gras
+        st.update(tfill=p["comp"], bold=True)
     elif "dl" in k or "gp" in k or "ef" in k:
         if "ed" in k:
             st.update(tfill=p["inink"], bold=True)
@@ -1147,6 +1303,17 @@ def style_de(cls, ctx, p=None):
             st.update(tfill=p["calc"], italic=True)
         if hot_ctx:
             st.update(tfill=ko, bold=True)
+    return st
+
+
+def style_prim(p, ctx=(), palette=None):
+    """Le style d'une primitive : celui de ses classes (``style_de``), puis ce que la primitive porte ELLE-MÊME —
+    ``fill``, ``fo``, ``stroke``, ``sw`` — pour les dessins dont la couleur est une donnée (le taux d'une maille du
+    champ de contraintes), que la feuille de style ne peut pas nommer. Les deux peintres (SVG, PDF) passent par ici."""
+    st = style_de(p["cls"], ctx, palette)
+    for k in ("fill", "fo", "stroke", "sw"):
+        if p.get(k) is not None:
+            st[k] = p[k]
     return st
 
 
@@ -1167,6 +1334,8 @@ def _css(p, pre):
         f"#{pre} *{{vector-effect:non-scaling-stroke}}"
         f"#{pre} .pp{{fill:{p['pp']};stroke:{ink};stroke-width:1.4}}"
         f"#{pre} .ps{{fill:{p['ps']};stroke:{ink};stroke-width:1.4}}"
+        f"#{pre} .sfp{{fill:{p['pp']};fill-opacity:.42;stroke:{ink};stroke-width:.9}}"
+        f"#{pre} .sfs{{fill:{p['ps']};fill-opacity:.6;stroke:{ink};stroke-width:.9}}"
         f"#{pre} .fl2{{stroke:{ink};stroke-width:.8;fill:none}}"
         f"#{pre} .co{{fill:{acc};fill-opacity:.28;stroke:{acc};stroke-width:1.6}}"
         f"#{pre} .co2{{fill:{acc};opacity:.6}}"
@@ -1175,6 +1344,7 @@ def _css(p, pre):
         f"#{pre} .ax{{stroke:{ink};stroke-width:.5;stroke-dasharray:8 2.5 2 2.5;fill:none}}"
         f"#{pre} .ax.hot{{stroke:{ko};stroke-width:2.2}}"
         f"#{pre} .hd{{stroke:{p['hatch']};stroke-width:.6;stroke-dasharray:4 2.5;fill:none}}"
+        f"#{pre} .sl{{stroke:{p['muted']};stroke-width:.45;stroke-dasharray:1.2 1.8;fill:none}}"
         f"#{pre} .wsy{{stroke:{p['weld2']};stroke-width:.9;fill:none}}"
         f"#{pre} .wst{{fill:{p['weld']};stroke:{p['weld2']};stroke-width:.8}}"
         f"#{pre} .we{{stroke:{p['weld']};stroke-width:5;fill:none}}"
@@ -1265,6 +1435,30 @@ def _css(p, pre):
         f"#{pre} .lv{{stroke:{p['calc']};stroke-width:1.3;stroke-dasharray:3 2;fill:none}}"
         f"#{pre} .bs{{stroke:{ko};stroke-width:3.2;fill:none}}"
         f"#{pre} .bsp{{fill:{ko};stroke:#fff;stroke-width:.8}}"
+        # cornières d'appui : sections repères, courbes, bandes, résultante de compression
+        f"#{pre} .sc{{stroke:{p['weld']};stroke-width:2.4;fill:none}}"
+        f"#{pre} .scb{{fill:{p['weld']};stroke:#fff;stroke-width:1.2}}"
+        f"#{pre} .scg text{{fill:#fff;font-weight:700;font-family:system-ui,Arial,sans-serif}}"
+        f"#{pre} .env{{stroke:{ko};stroke-width:2.8;fill:none}}"
+        f"#{pre} .cvm{{stroke:{ko};stroke-width:1.4;fill:none}}"
+        f"#{pre} .cvf{{stroke:{ko};stroke-width:.8;fill:none}}"
+        f"#{pre} .sig{{stroke:{ink};stroke-width:2;fill:none}}"
+        f"#{pre} .lim{{stroke:{ko};stroke-width:1;stroke-dasharray:6 3;fill:none}}"
+        f"#{pre} .fzd{{stroke:{ko};stroke-width:1.2;stroke-dasharray:5 3;fill:none}}"
+        f"#{pre} .tol{{fill:{p['hatch']};fill-opacity:.18;stroke:none}}"
+        f"#{pre} .cong{{fill:{p['weld']};fill-opacity:.12;stroke:none}}"
+        f"#{pre} .fc{{stroke:{p['comp']};stroke-width:1.8;fill:none}}"
+        f"#{pre} .fch{{fill:{p['comp']};stroke:none}}"
+        f"#{pre} .fcp{{fill:{p['comp']};stroke:#fff;stroke-width:1}}"
+        f"#{pre} .fcl .hit{{fill:#fff;fill-opacity:.85;stroke:none}}"
+        f"#{pre} .fcl text{{fill:{p['comp']};font-weight:600;font-family:system-ui,Arial,sans-serif}}"
+        # cornières d'appui, révision § 9 : maillage (la couleur est sur la maille), contour, moments sur la cornière
+        f"#{pre} .mz{{stroke:none}}"
+        f"#{pre} .ctr{{fill:none;stroke:{ink};stroke-width:1.1}}"
+        f"#{pre} .envf{{fill:{ko};fill-opacity:.12;stroke:none}}"
+        f"#{pre} .envp{{stroke:{ko};stroke-width:1;stroke-dasharray:1.5 2.5;fill:none}}"
+        f"#{pre} .m0{{stroke:{p['muted']};stroke-width:.6;stroke-dasharray:7 2.5 1.5 2.5;fill:none}}"
+        f"#{pre} .scel{{fill:{p['mortier']};stroke:{ink};stroke-width:.5}}"
     )
 
 
@@ -1329,13 +1523,16 @@ def _prim_svg(p, ctx=(), palette=None):
         if p.get("action"):
             attrs += (f' data-action="{_esc(p["action"])}" tabindex="0" role="button"'
                       f' aria-label="{_esc(p.get("aria") or p["action"])}"')
+        if p.get("sel"):
+            # une PIÈCE qu'une donnée pilote (établi compact) : la clé de sa ligne dans les données
+            attrs += f' data-sel="{_esc(p["sel"])}"'
         if "x" in p:
             attrs += f' transform="translate({_n(p["x"])} {_n(p["y"])})' + (" rotate(-90)" if p.get("rot") else "") + '"'
         if p.get("id") and "x" in p:
             attrs += f' data-dim="{p["id"]}"'
         sous = tuple(ctx) + tuple(p["cls"])
         return f'<g{ca}{attrs}>' + "".join(_prim_svg(e, sous, palette) for e in p["enfants"]) + "</g>"
-    st = style_de(p["cls"], ctx, palette)
+    st = style_prim(p, ctx, palette)
     if t == "rect":
         rx = f' rx="{_n(p["rx"])}"' if p.get("rx") else ""
         return (f'<rect{ca} x="{_n(p["x"])}" y="{_n(p["y"])}" width="{_n(p["w"])}" height="{_n(p["h"])}"{rx}'

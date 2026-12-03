@@ -71,8 +71,12 @@ def sans_espaces(t):
 
 
 def cas_base():
+    """Un cas sur la FICHE GÉNÉRIQUE : ce harnais saisit ses propres résistances d'essai (un cas neuf démarre, lui, sur le
+    SP 200 du catalogue Ergon depuis le 11/11/2026 — ET.TYPE_HOURDIS_DEFAUT)."""
     etat = ET.nouvel_etat()
-    return etat, ET.cas_actif(etat)
+    cas = ET.cas_actif(etat)
+    ET.appliquer_type_hourdis(cas, ET.types_hourdis(etat)[ET.TYPE_HOURDIS_GENERIQUE])
+    return etat, cas
 
 
 # ---------------------------------------------------------------- les quatre cas
@@ -213,6 +217,81 @@ chk("S1.1 / S1.2 / S1.3 → une ligne, la pire (0,9, attention), nommée « sous
     and grp[1][1] == 1 and grp[2][1] == 1, str([(g[0]["objet"], g[1]) for g in grp]))
 grp2 = NT._grouper([v("membrure sous F1 · HEB 140→H2", None, "non_verifie"), v("membrure sous F1 · HEB 140→H3", None, "non_verifie")])
 chk("filière → éléments : une ligne « sous F1 · HEB 140 »", len(grp2) == 1 and grp2[0][1] == 2 and grp2[0][0]["objet"] == "membrure sous F1 · HEB 140")
+
+print("\n=== 7. Lot A, deuxième passe (S2) : une fiche d'acier enregistrée avant la lecture de f_y selon l'épaisseur ===")
+import contextlib  # noqa: E402
+
+
+@contextlib.contextmanager
+def mutant(obj, nom, valeur):
+    """Une mutation : ``obj.nom`` remplacé le temps d'un contrôle, puis remis."""
+    ancien = getattr(obj, nom)
+    setattr(obj, nom, valeur)
+    try:
+        yield
+    finally:
+        setattr(obj, nom, ancien)
+
+
+def ctl_avis_note() -> bool:
+    """La note du cas complet dont la filière est une fiche HEB 300 enregistrée avant le lot (f = 235, la table donne 225
+    pour t_f = 19 mm) : l'avis est en tête (« À vérifier — … ») ET dans les hypothèses ; la note sans fiche n'en a pas."""
+    e, c = cas_base()
+    c["plancher"]["hourdis"].update({"M_Rd": 60.0, "V_Rd": 80.0, "source": "valeurs d'essai du harnais"})
+    ET.ajouter_charge(e, c, "ponctuel")
+    e["fiches"]["repartiteurs"].append({"nom": "HEB 300 ancienne", "type": "filiere", "materiau": "S235", "f": 235.0, "E": 210000.0,
+                                         "masse": 0.0, "source": "", "section": {"profil": "HEB 300"}})
+    ET.ajouter_filiere(e, c, [c["charges"][0]["ref"]], nom="HEB 300 ancienne", longueur=3.6)
+    _, pages = textes(NT.generer_note(e, c, INFOS))
+    t = sans_espaces(" ".join(pages))
+    _, pages0 = textes(NT.generer_note(*cas_base(), INFOS))
+    return (sans_espaces("À vérifier — « HEB 300 ancienne » : f = 235 N/mm² enregistré ; pour 19 mm, la table donne 225") in t
+            and t.count(sans_espaces("« HEB 300 ancienne » : f = 235 N/mm² enregistré")) >= 2
+            and "enregistré;pour" not in sans_espaces(" ".join(pages0)))
+
+
+chk("S2 · note : l'avis d'une fiche enregistrée avant le lot (HEB 300 à f = 235) en tête et dans les hypothèses", ctl_avis_note())
+with mutant(ET, "avis_materiau", lambda etat, c: []):
+    chk("mutation « aucun avis dans la note » : le contrôle de la note rougit", not ctl_avis_note())
+
+print("\n=== 8. Lot A, troisième passe (E1) : l'avis S2 ne fait jamais planter la note ===")
+import inspect  # noqa: E402
+import textwrap  # noqa: E402
+
+from api_web import plancher as WP  # noqa: E402
+
+
+def fonction_mutee(fn, avant: str, apres: str):
+    """``fn`` réécrite d'UN remplacement dans SA source (mutation de SOURCE) ; « avant » doit y figurer une fois, sinon la
+    mutation est périmée et la suite s'arrête."""
+    src = textwrap.dedent(inspect.getsource(fn))
+    if src.count(avant) != 1:
+        raise AssertionError(f"mutation périmée : « {avant} » ({src.count(avant)} fois dans {fn.__name__})")
+    ns = dict(sys.modules[fn.__module__].__dict__)
+    exec(compile(src.replace(avant, apres), fn.__code__.co_filename, "exec"), ns)
+    return ns[fn.__name__]
+
+
+def ctl_note_f_illisible() -> bool:
+    """E1 : une fiche de plateau au f illisible (« abc », fichier modifié à la main) nommée par un répartiteur qu'aucune charge
+    n'emploie : le calcul aboutit, donc la note se fait (deux pages), sans avis — comme avant l'avis S2."""
+    e = WP.exemple("hourdis")
+    c = ET.cas_actif(e)
+    e["fiches"]["repartiteurs"].append({"nom": "Tôle abc", "type": "plateau", "materiau": "S235", "f": "abc", "E": 210000.0,
+                                        "masse": 0.0, "source": "", "t": 25.0, "A": 600.0, "Bp": 600.0})
+    c["repartiteurs"]["ZZ.P9"] = {"type": "plateau", "nom": "Tôle abc", "dx": 0.0, "dy": 0.0}
+    try:
+        calc = NT.Calcul(e, c)
+        doc, _ = textes(NT.generer_note(e, c, INFOS))
+    except Exception:  # noqa: BLE001 — c'est le défaut que ce contrôle tient
+        return False
+    return calc.avis == [] and doc.page_count == 2
+
+
+chk("E1 · note : une fiche au f illisible hors de toute charge — la note se fait, sans avis ni exception", ctl_note_f_illisible())
+with mutant(ET, "avis_f_enregistre", fonction_mutee(ET.avis_f_enregistre, "except (TypeError, ValueError):", "except ():")):
+    chk("mutation de source « float(f) sans garde » (la régression de la deuxième passe) : le contrôle de la note rougit",
+        not ctl_note_f_illisible())
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

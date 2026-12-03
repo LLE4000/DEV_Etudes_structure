@@ -116,23 +116,38 @@ def portance_bout_interieur(t, fu, fub, d, d0, e1, e2, p1, p3, gM2, ktrou=1.0):
 
 
 def groupe_boulons(Fv, Fb_bout, Fb_int, n_bout, n_int):
-    """Résistance d'un GROUPE de fixations en cisaillement : ``(FRd, branche)``.
+    """ANCIENNE résistance d'un GROUPE de fixations en cisaillement :
+    ``(FRd, branche)`` — MSB P5 §2.2.4 plafonné. Les moteurs ne l'appellent
+    PLUS depuis le lot de clôture du 27/11/2026 : ils appliquent
+    ``sci.groupe_boulons`` (SCI P358, Check 8). Gardée pour les tests qui
+    documentent l'ancien et le nouveau résultat.
 
     - (Fb,Rd)max ≤ Fv,Rd              → FRd = ΣFb,Rd ;
     - (Fb,Rd)min < Fv,Rd < (Fb,Rd)max → FRd = ns·(Fb,Rd)min ;
     - Fv,Rd ≤ (Fb,Rd)min              → FRd = 0,8·ns·Fv,Rd (traction parasite
-      due à la rotation : le facteur ne s'applique qu'à cette branche).
+      due à la rotation) ;
+    - et, dans les trois branches, FRd ≤ 0,8·ns·Fv,Rd (plafond : le guide
+      n'écrit le 0,8 qu'en troisième branche, ce qui rendait la résistance
+      non monotone en tp).
 
     Référence : MSB Part 5 §2.2.4 sur EN 1993-1-8 §3.7.
     Origine de la copie : `platine_about`."""
     ns = n_bout + n_int
     fbs = [Fb_bout] * (1 if n_bout else 0) + [Fb_int] * (1 if n_int else 0)
     fb_max, fb_min = max(fbs), min(fbs)
+    plafond = K_ROT * ns * Fv
     if fb_max <= Fv:
-        return n_bout * Fb_bout + n_int * Fb_int, "ΣFb,Rd (pression diamétrale)"
-    if fb_min < Fv:
-        return ns * fb_min, "ns·(Fb,Rd)min"
-    return K_ROT * ns * Fv, "0,8·ns·Fv,Rd (cisaillement des boulons)"
+        FRd, branche = n_bout * Fb_bout + n_int * Fb_int, "ΣFb,Rd (pression diamétrale)"
+    elif fb_min < Fv:
+        FRd, branche = ns * fb_min, "ns·(Fb,Rd)min"
+    else:
+        FRd, branche = plafond, "0,8·ns·Fv,Rd (cisaillement des boulons)"
+    # PLAFOND (25/11/2026, audit) : la traction parasite qui justifie le 0,8 ne dépend pas de la branche — à la
+    # lettre du guide, une platine de 11,1 mm rendait 563 kN et une de 11,2 mm 452 kN (le 0,8 n'arrivait qu'en
+    # troisième branche). Le groupe ne dépasse donc jamais 0,8·ns·Fv,Rd.
+    if FRd > plafond:
+        return plafond, "0,8·ns·Fv,Rd (cisaillement des boulons)"
+    return FRd, branche
 
 
 # =========================================================================
@@ -190,15 +205,26 @@ def bolt_table(n1, n2, p1, p2, V, Hh, M, Ip, horizontal_signe=False):
 #  3. Poutre GRUGÉE : section réduite, module, réduction, stabilité locale
 # =========================================================================
 def section_grugee(profil, fy, dnt, dnb, gM0, V=0.0, maintenue=True,
-                   renvoi_non_maintenue=""):
+                   renvoi_non_maintenue="", fy_nuance=None, k_double=1.0):
     """Tout le bloc de la poutre grugée, pour un profil en I ou H.
+
+    ``fy`` : la f_y de la poutre (selon son épaisseur) — elle sert aux
+    RÉSISTANCES ; ``fy_nuance`` : le nombre du nom de sa nuance (S275 → 275,
+    ``acier.materiaux.nominale``) — il choisit le DOMAINE de la règle du guide
+    (limites S275 ou S355, nuance > S355, S235) : une S275 de 20 mm
+    (f_y = 265) reste une S275. None (acier « Personnalisé ») : ``fy``.
 
     ``profil`` : indexable par ``h``, ``b``, ``tw``, ``tf``, ``r`` (mm).
     ``dnt`` / ``dnb`` : profondeurs de grugeage en haut / en bas (0 = aucun).
     ``V`` (kN) sert à la réduction ``ρ`` ; ``maintenue`` dit si la poutre est
     maintenue au déversement (domaine de validité de la règle du guide) ;
     ``renvoi_non_maintenue`` est le renvoi propre au module, ajouté à la
-    phrase de domaine (`doubles_cornieres` cite « SCI P358 Check 7 »).
+    phrase de domaine (`doubles_cornieres` cite « SCI P358 Check 7 ») ;
+    ``k_double`` : le coefficient de l'aire de cisaillement d'une poutre à
+    DEUX grugeages (section rectangulaire) — 0,9 pour les platines d'about et
+    les plats d'âme, qui suivent le SCI P358 depuis le 27/11/2026 (Check 5 :
+    Av,DN = 0,9·tw·(h − dnt − dnb)) ; 1,0 pour les cornières, qui suivent le
+    MSB P5 (parité avec le corrigé de référence).
 
     Rend ``{cas_g, Asec, h_T, A_Tee, Av, VRd_g, hw_T, zb_T, I_N, W_N, rho_N,
     Mv_N, el_N, lim_N, ln_max, domaine, val_N}`` :
@@ -229,7 +255,7 @@ def section_grugee(profil, fy, dnt, dnb, gM0, V=0.0, maintenue=True,
     elif cas_g == 1:
         Av = A_Tee - b * tf + (tw + 2 * r) * tf / 2
     else:
-        Av = tw * h_T
+        Av = k_double * tw * h_T
     VRd_g = dv(Av * fy / S3, gM0) / 1000
     hw_T = h_T - tf
     zb_T = dv(b * tf * tf / 2 + tw * hw_T * (tf + hw_T / 2), A_Tee)
@@ -239,8 +265,9 @@ def section_grugee(profil, fy, dnt, dnb, gM0, V=0.0, maintenue=True,
     rho_N = 1 if V <= 0.5 * VRd_g else mx(0, 1 - (2 * dv(V, VRd_g) - 1) ** 2)
     Mv_N = dv(W_N * fy, gM0) / 1e6 * rho_N
     el_N = dv(h, tw)
-    lim_N = 54.3 if fy <= 275 else 48
-    ln_max = h if el_N <= lim_N else dv((160000 if fy <= 275 else 110000) * h, el_N ** 3)
+    fyn = fy if fy_nuance is None else fy_nuance        # le domaine se lit sur la NUANCE
+    lim_N = 54.3 if fyn <= 275 else 48
+    ln_max = h if el_N <= lim_N else dv((160000 if fyn <= 275 else 110000) * h, el_N ** 3)
     if cas_g == 0:
         domaine = "sans_objet"
         val_N = "Sans objet (poutre non grugée)"
@@ -248,10 +275,10 @@ def section_grugee(profil, fy, dnt, dnb, gM0, V=0.0, maintenue=True,
         domaine = "non_maintenue"
         val_N = ("NON VALIDE : poutre non maintenue au déversement – stabilité "
                  "d'ensemble de la poutre grugée à justifier" + renvoi_non_maintenue)
-    elif fy > 355:
+    elif fyn > 355:
         domaine = "nuance_haute"
         val_N = "NON VALIDE : nuance > S355 – règle non publiée pour cette nuance"
-    elif fy < 275:
+    elif fyn < 275:
         domaine = "s235"
         val_N = "S235 : limites S275 appliquées (côté sécurité) – interprétation"
     else:
@@ -310,20 +337,43 @@ def tp_ductile(d, fub, fy_p):
 def coef_pleine_resistance(fy, fu, bw, gM2, gM0=1.0):
     """a/tw de la PLEINE RÉSISTANCE d'un double cordon sur une âme tendue :
     βw·γM2·fy/(√2·fu·γM0) — redonne les 0,46 / 0,48 / 0,55 du guide en
-    S235 / S275 / S355.
+    S235 / S275 / S355, calculés par le guide avec les fu du tableau 3.1 de
+    l'EN 1993-1-1 (430 et 510 N/mm² en S275 et S355) ; avec les fu de l'ANB
+    (option a, tableau 3.3 ANB : 410 et 470), le site obtient 0,50 et 0,60.
 
     Référence : MSB Part 5 §2.2 (dérivation d'EN 1993-1-8 §4.5.3.3).
     Origine de la copie : `platine_about`."""
     return dv(bw * gM2 * fy, math.sqrt(2) * fu * gM0)
 
 
+TOL_GORGE = 0.05          # mm : la gorge se lit au dixième — 6 mm satisfait « a ≥ 6,008 » (affiché 6,0)
+
+
 def a_pleine_resistance_plat(tp, fy_p, bw, fu_w, gM2, gM0=1.0):
     """Gorge de PLEINE RÉSISTANCE d'un double cordon soudant un PLAT sur
-    chant : a ≥ tp·fy·βw·γM2/(2·fu·γM0). mm.
+    chant : a ≥ tp·fy·βw·γM2/(√2·fu·γM0) — le plat TENDU (ou fléchi) plastifie
+    avant que le cordon ne rompe : la règle de ductilité des guides (0,46 /
+    0,48 / 0,55·tp en S235 / S275 / S355 avec les fu de l'EN ; 0,50 et 0,60
+    avec ceux de l'ANB), la même que ``coef_pleine_resistance`` applique à
+    l'âme d'une platine d'about. mm.
 
-    Référence : dérivation d'EN 1993-1-8 §4.5.3.3 (2·a·fvw,d ≥ tp·fy/(√3·γM0)).
-    Origine de la copie : `plat_ame` (``R.a_plein``)."""
-    return dv(tp * fy_p * bw * gM2, 2 * fu_w * gM0)
+    Correction du 25/11/2026 (audit) : le diviseur était 2 — l'équilibre du
+    plat CISAILLÉ (2·a·fvw,d ≥ tp·fy/(√3·γM0)), soit 0,39·tp en S355 : une
+    gorge de 4 mm proposée pour un plat de 9, là où les guides en demandent 5.
+
+    Référence : MSB Part 5 §3 (plat d'âme, cordons de pleine résistance) ;
+    dérivation d'EN 1993-1-8 §4.5.3.3.
+    Origine de la copie : `plat_ame` (``R.a_plein``), corrigée."""
+    return tp * coef_pleine_resistance(fy_p, fu_w, bw, gM2, gM0)
+
+
+def gorge_proposee(a_plein):
+    """La gorge entière qu'un prédimensionnement propose pour ``a_plein`` :
+    arrondie au millimètre supérieur à ``TOL_GORGE`` près, jamais sous 3 mm.
+
+    Référence : EN 1993-1-8 §4.5.2(2) (a ≥ 3 mm).
+    Origine de la copie : AUCUNE — composant NEUF (25/11/2026)."""
+    return mx(3, math.ceil(a_plein - TOL_GORGE))
 
 
 # =========================================================================
@@ -418,8 +468,11 @@ def leff_platine_bords_libres(n1, p1, e1h, e1b, m, e):
                     nc_grp=mn(2 * m + 0.625 * e + 0.5 * p, e1 + 0.5 * p))
 
     if n1 == 1:
-        cp = mn(2 * pi * m, pi * m + e1h + e1b)
-        nc = mn(4 * m + 1.25 * e, 2 * m + 0.625 * e + 0.5 * (e1h + e1b))
+        # UNE rangée entre DEUX bords libres : chaque demi-mécanisme s'arrête au bord s'il est plus près que la
+        # demi-ligne de rupture (la règle de ``bout``, des deux côtés) — Σleff ne dépasse jamais hp. Correction du
+        # 25/11/2026 (audit) : les deux expressions précédentes n'étaient pas des mécanismes (195 mm pour hp = 100).
+        cp = mn(pi * m, 2 * e1h) + mn(pi * m, 2 * e1b)
+        nc = mn(2 * m + 0.625 * e, e1h) + mn(2 * m + 0.625 * e, e1b)
         return mn(cp, nc), nc
     bh, bb = bout(e1h), bout(e1b)
     cp_g = bh["cp_grp"] + bb["cp_grp"] + (n1 - 2) * 2 * p

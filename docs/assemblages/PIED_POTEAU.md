@@ -132,6 +132,21 @@ l'outil (VAL-A), sans exemple publié rejoué. D'où deux décisions :
   entrer dans le verdict (comportement du lot A). Le statut le dit :
   « VÉRIFIÉ (EC3 — béton d'ancrage en information) ». Ce que le périmètre
   EC3 ne garantit donc PAS : cône, arrachement, bord, pry-out, fendage.
+  **Lot B (brief v12 § 19.1 point 4)** : un béton d'ancrage hors périmètre
+  au-delà de 100 % ne laisse plus « Conforme » : le moteur nomme la raison
+  (`R.a_verifier`, « béton d'ancrage à 107,7 %, hors périmètre EC3 »), le
+  statut devient « PIED DE POTEAU À VÉRIFIER (…) », le bandeau de l'écran et
+  de la note passe en ORANGE « À vérifier », le récapitulatif aussi. Les
+  contrôles « pour information » d'une méthode plus prudente (`fc2`, `bet`)
+  n'y entrent pas. La raison se dit UNE fois, dans le verdict ; l'avis
+  `ancr_info` dit quoi faire (passer au périmètre complet) ; la phrase
+  d'information se tait. Le taux s'écrit par le formateur de l'écran
+  (`formats.a_pct` : « au-delà de 999 % », jamais « 1550,4 % »). Les
+  dimensions et efforts saisis (en-tête, pièces, fenêtres, texte, note ; les
+  six autres attaches aussi) s'écrivent comme leur champ, à la virgule
+  (`formats.nb`, copie nommée de `commun.nb`, liée par un test : « platine
+  500×500×260,5 », jamais « 260.5 ») ; restent à point les renvois de clause
+  et les classes.
 - **Épaisseur requise** (`R.plaque`, vérification `tpq`, en tête du tableau
   Platine et du bloc « Épaisseur de la platine — le calcul à la main ») :
   `tp ≥ max(tc ; tN ; tM ; tT)` —
@@ -154,7 +169,7 @@ Sur l'exemple du bureau (périmètre EC3) : console comprimée `mEd = 11,5
 kNm/m` sur `c = 59 mm` → `tc = 14,0 mm` ; tronçon en T `M = 43,2 kN × 45,9
 mm = 1,98 kNm`, `Σleff,1 = 150 mm` → `tT = 8,6 mm` ; appui `tN = 4,0` ;
 niveau 1 `tM = 11,1` ; **épaisseur requise 14,0 mm pour tp = 25 (56 %)**,
-VÉRIFIÉ — le béton d'ancrage à 108 % reste dit en information.
+VÉRIFIÉ pour l'EC3, mais **À VÉRIFIER** (lot B) : le béton d'ancrage est à 107,7 %, hors périmètre.
 
 ## 8 · Lot C — validation, tiges post-installées, ce qui reste ouvert
 
@@ -273,3 +288,11 @@ manuel (élastique) : `docs/assemblages/PLATINE_MANUELLE.md` § 6.
 - **Vocabulaire non suivi** : les messages du moteur gardent « périmètre
   complet » (alerte du béton d'ancrage) là où l'écran dit « EC3 + EC2-4 » ; le
   moteur ne change pas.
+
+---
+
+## Lot de clôture du 27/11/2026
+
+Douze corrections (`ECARTS_ET_CORRECTIONS.md` §8.2) : aire de diffusion semblable à la platine (`fjd`), mortier de plus de 50 mm, toute alerte bloquante refuse le pied, tige dont le trou mord sur le profilé ou son cordon, crosse limitée à `fyb = 300 MPa`, libellé de `k1`, statut « À VÉRIFIER » pour la torsion (deux périmètres) et pour le fendage et l'éclatement latéral (périmètre complet), option « Appui direct » des cordons, bras `m` d'une tige entre les ailes (cordon et non congé), charnière droite `0,5·bp` du Tableau 6.6. **Le banc rejoue désormais cinq exemples publiés** (MSB Part 5 §6.5 ; SCI P358, pieds de poteau, exemples 1 à 3 ; SCI P398, annexe E, exemple E.1) : `docs/validation/exemples_publies.json`. Le périmètre par défaut reste « EN 1993-1-8 seule » (décision du lot B).
+
+P13 : `γMs,V` de l'EN 1992-4 (tiges au cisaillement) vaut 1,5 dès que `fuk > 800 MPa` ou `fyk/fuk > 0,8` (tiges 10.9) — avant : `max(1,25 ; fuk/fyk)` seul, soit `VRd,s` surestimé de 20 % en 10.9. La seconde branche du Tableau 4.1 est citée de mémoire (deux lectures concordantes) : à confirmer sur le texte ; elle est appliquée parce qu'elle ne peut que rendre le calcul plus prudent.

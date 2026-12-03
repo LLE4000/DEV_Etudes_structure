@@ -14,7 +14,7 @@ Tableau 3.3 dans des replis (rien ne se perd, tout est dans ``md(at)``).
 import streamlit as st
 
 from acier.js import N, js_str
-from acier.formats import F, pct
+from acier.formats import F, pct, nb
 from acier.assemblages import carte as kit, ui_commun
 from acier.assemblages.ui_commun import (bloc_statut_ligne, bloc_alerte, badge_nature,
                                          tableau_md, tableau_html, taux_html, verdict_html, Html, _esc,
@@ -45,14 +45,17 @@ def bandeau(R):
     """Une ligne : statut, taux maximal, vérification dimensionnante ; puis
     les taux par élément."""
     ok = R.verified
-    titre = R.statut + (" – sous réserve des alertes" if ok and (R.reserve or R.alerts) else "")
+    # « À VÉRIFIER » (lot de clôture du 27/11/2026) : R.statut le dit déjà, avec ses raisons (articulation à justifier,
+    # cas hors périmètre) ; bandeau ocre, jamais vert
+    a_verif = bool(ok and R.get("a_verifier"))
+    titre = R.statut + (" – sous réserve des alertes" if ok and (R.reserve or R.alerts) and not a_verif else "")
     # la dimensionnante nommée comme dans la note (synthese.court), pas le libellé long du moteur
     comp = "— " + pct(R.eta_max, 1) + (" · " + synthese.court(R.gov) if R.gov else "")
     if not R.geo_ok:
         comp += " · géométrie non valide"
     if not R.dist_ok:
         comp += " · pinces ou entraxes non conformes"
-    bloc_statut_ligne("ok" if ok else "nok", titre, comp,
+    bloc_statut_ligne("warn" if a_verif else ("ok" if ok else "nok"), titre, comp,
                       [(nom, eta, okg) for nom, eta, okg, _ in synthese.taux_par_element(R)])
     if R.pred:
         bloc_alerte("Mode prédimensionnement : " + R.boulon + ", " + js_str(R.n1_S) + " rangées, " + R.corn_txt
@@ -371,7 +374,7 @@ def onglet_predim(R, u, ecrire):
     for r in rows:
         c = st.columns([1, 0.6, 0.8, 1.6, 1, 1, 1, 1, 1, 1.3], vertical_alignment="center")
         fort = "**" if r is p.pick else ""
-        vals = (r.b["n"], js_str(r.n), js_str(r.Lc), nom_cornière_proposee(r), pct(r.e.bS), pct(r.e.pdS),
+        vals = (r.b["n"], js_str(r.n), nb(r.Lc), nom_cornière_proposee(r), pct(r.e.bS), pct(r.e.pdS),
                 pct(r.e.bP), pct(r.e.pdP), pct(r.eta))
         for cc, v in zip(c[:9], vals):
             cc.markdown(f"{fort}{v}{fort}")

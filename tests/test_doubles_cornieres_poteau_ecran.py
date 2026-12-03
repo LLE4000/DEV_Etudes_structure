@@ -114,8 +114,9 @@ print("\n=== 2. Écran ===")
 cles = [k for k in at.session_state.to_dict() if k.startswith("dcc_") and k[4:] in interface.CLES]
 chk("les 88 clés d'entrée existent en session", len(cles) == 88, str(len(cles)))
 t = md(at)
+# lot A (16/11/2026) : le harnais suit — f_u = 470 (tableau 3.3 ANB) : 53,5 % → 58,0 % (× 510/470)
 chk("cas par défaut : ASSEMBLAGE VÉRIFIÉ, dimensionnante la pression diamétrale de l'âme portée",
-    "ASSEMBLAGE VÉRIFIÉ" in t and "NON VÉRIFIÉ" not in t and "53,5 %" in t)
+    "ASSEMBLAGE VÉRIFIÉ" in t and "NON VÉRIFIÉ" not in t and "58,0 %" in t)
 chk("taux par élément : Boulons, Cornières, Portée, Poteau",
     all(x in t for x in ("Boulons", "Cornières", "Portée", "Poteau")))
 chk("deux composants empilés dans la colonne figée (CSS sticky sur dcc_col_dessin)",
@@ -278,7 +279,7 @@ chk("TYING : γMu paraît dans les avancés (défaut 1,10) et l'alerte le dit",
     "dcc_g_Mu" in cles_widgets(at) and at.session_state["dcc_g_Mu"] == 1.1
     and "NEd en tying : force de chaînage vérifiée seule (γMu)" in tty and "γMu = 1,10" in tty)
 chk("TYING : les composantes de la force de chaînage sont à l'écran, AILE DU POTEAU comprise",
-    all(x in tty for x in ("Tying – cisaillement du groupe S", "Aile A – tronçon en T",
+    all(x in tty for x in ("Tying – boulons du groupe S", "Aile A – tronçon en T",
                            "Aile en flexion (tronçon en T)", "Âme en traction transversale",
                            "Poinçonnement", "Traction nette", "Bloc en traction")))
 at.number_input(key="dcc_N_Ed").set_value(0.0); run(at)

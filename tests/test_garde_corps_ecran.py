@@ -147,17 +147,20 @@ chk("le sélecteur de vue : platine en plan, coupe sur la fixation, section, vue
     "PLATINE EN PLAN" in vue(at, "platine") and "COUPE A-A" not in md(at) and "COUPE SUR LA FIXATION" in vue(at, "pied") and ">SECTION<" in vue(at, "section")
     and "VUE EN PLAN" in vue(at, "plan") and md(at).count("<svg") == 4)
 m = vue(at, "coupe")
-chk("carte RÉSULTAT : Conforme, η = 64 %, le montant M2 gouverne par la flèche sous le cas 1, une ligne par élément avec sa barre",
-    "Conforme" in pastille(at) and "64 %" in eta(at) and "Montant principal M2" in m and "flèche" in m and "cas 1 · q_h seule" in m
+# (le harnais suit — audit du 28/11/2026, GC-13) les barreaux plats de champ sont vérifiés au DÉVERSEMENT : le Plat 30x8 passe de 63 à
+# 78 % et gouverne le cas par défaut (avant : le montant M2, 64 %, par la flèche) ; le montant M2 reste à 64 % sur sa ligne
+chk("carte RÉSULTAT : Conforme, η = 78 %, les barreaux gouvernent par le déversement sous le cas 3, le montant M2 à sa ligne, une ligne par élément avec sa barre",
+    "Conforme" in pastille(at) and "78 %" in eta(at) and "Montant principal M2" in m and "déversement" in m and "cas 3 · Q_r seule" in m
     and all(k in m for k in ("Main courante", "Barreaux", "Soudure", "Platine", "Ancrages", "2 × 2 chevilles M12")) and m.count('class="gc-row') == 6)
 chk("chaque élément dimensionné porte son sélecteur de section et son bouton « ★ » qui nomme le plus léger qui tient avec son taux (montant, main courante, barreaux)",
     all(k in cles(at) for k in ("gc_w_montant_section", "gc_w_lisse_section", "gc_w_remplissage_section"))
-    and [p for p in popovers(at) if p.startswith("★")] == ["★ RHS 50x30x2.5 · 73 %", "★ RHS 50x30x2.5 · 9 %", "★ Plat 30x6 · 84 %"], str(popovers(at)))
+    and [p for p in popovers(at) if p.startswith("★")] == ["★ RHS 50x30x2.5 · 73 %", "★ RHS 50x30x2.5 · 9 %", "★ optimal retenu"], str(popovers(at)))
+# (le harnais suit, GC-13) le Plat 30x6 (84 % sans déversement) déverse à 119 % : le plus léger plat qui tient est le Plat 30x8 retenu
 chk("le code couleur des taux (bureau, 06/11/2026) : une pastille par taux — 115 % rouge, 97 % et 95 % vert foncé, 94,9 % vert pâle — portée par les statuts du moteur",
     'gc-chip r">115 %' in GCM._chip(1.15) and 'gc-chip f">97 %' in GCM._chip(0.97) and 'gc-chip f">95 %' in GCM._chip(0.95) and 'gc-chip p">95 %' in GCM._chip(0.949)
     and GCM.NIVEAU == {ET.NOK: "r", ET.ATTENTION: "f", ET.OK: "p"} and "vert foncé de 95 à 100 %" in m and ".gc-chip.r{background:#dc2626" in m)
 chk("le cas par défaut : sept pastilles au moins (η de la carte et une par élément), aucune rouge, le η de la carte en grande pastille pâle",
-    m.count('class="gc-chip') >= 7 and 'gc-chip r' not in m and 'gc-chip p big">η = 64 %' in eta(at), eta(at))
+    m.count('class="gc-chip') >= 7 and 'gc-chip r' not in m and 'gc-chip p big">η = 78 %' in eta(at), eta(at))       # (GC-13 : 64 → 78 %)
 sty_b = next(d for d in at.dataframe if d.key == "gc_tab_barreau_0").proto.arrow_data.styler.styles
 chk("le tableau des profilés colore ses cellules de taux par le même code (Styler pandas) : des rouges et des pâles dans le tableau des barreaux",
     "#dc2626" in sty_b and "#dcfce7" in sty_b and "font-weight: 700" in sty_b)
@@ -191,7 +194,7 @@ chk("type panneau : la mention du fournisseur, h_bas, pas de section de barreau"
 at.selectbox(key="gc_w_type").set_value("main_courante"); run(at)
 chk("type main courante seule : sans remplissage", "Main courante seule" in md(at) and cas_actif(at)["remplissage"]["type"] == "aucun")
 at.selectbox(key="gc_w_type").set_value("barreaudage"); run(at)
-chk("retour au barreaudage : 64 %", "64 %" in eta(at), eta(at))
+chk("retour au barreaudage : 78 % (GC-13, déversement des barreaux)", "78 %" in eta(at), eta(at))
 
 # ================================================================
 print("\n=== 4. Source unique ===")
@@ -215,7 +218,7 @@ chk("valeur libre 0,8 kN/m : prise", cas_actif(at)["charges"]["qh"] == 0.8 and "
 at.selectbox(key="gc_w_charges_categorie").set_value("A"); run(at)
 at.number_input(key="gc_w_geometrie_troncons_0_s_max").set_value(1000.0); run(at)
 at.number_input(key="gc_w_geometrie_H").set_value(1100.0); run(at)
-chk("retour au cas par défaut : 64 %", "64 %" in eta(at), eta(at))
+chk("retour au cas par défaut : 78 % (GC-13, déversement des barreaux)", "78 %" in eta(at), eta(at))
 at.selectbox(key="gc_w_montant_section").set_value("SHS 50x50x3"); run(at)
 chk("section du montant SHS 50x50x3 : l'état, la carte et l'élévation suivent", cas_actif(at)["montant"]["section"] == {"nom": "SHS 50x50x3"} and "SHS 50x50x3" in md(at))
 at.selectbox(key="gc_w_montant_section").set_value("— section libre (dimensions) —"); run(at)
@@ -325,6 +328,8 @@ chk("le sélecteur de section AFFICHE la nouvelle section (liaison état → wid
 t = tables(at)
 chk("après le changement, les tableaux changent de génération (clé _1) : la sélection repart de zéro", set(t) == {"gc_tab_montant_1", "gc_tab_lisse_1", "gc_tab_barreau_1"}, str(sorted(t)))
 chk("… et la ligne retenue est la nouvelle section", list(t["gc_tab_montant_1"][t["gc_tab_montant_1"]["retenue"].str.startswith("◀")]["Section"]) == [nom])
+# (le harnais suit, GC-13) le Plat 30x8 par défaut EST l'optimal (le bouton est désactivé) : un plat plus lourd d'abord
+at.selectbox(key="gc_w_remplissage_section").set_value("Plat 40x10"); run(at)
 at.button(key="gc_btn_best_barreau").click(); run(at)
 chk("barreaux : le plus léger plat ou rond qui tient est retenu", cas_actif(at)["remplissage"]["section"]["nom"].split(" ")[0] in ("Plat", "Rond"))
 src = open("modules/garde_corps.py", encoding="utf-8").read()

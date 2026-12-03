@@ -293,6 +293,10 @@ def _efforts_fixation(res: Dict) -> Tuple[str, float, float, float]:
     pl = fx.get("platine") or {}
     if pl.get("taux_max") is not None:
         return CH.CAS_LIBELLES.get(pl.get("cas_charge"), ""), float(pl.get("V") or 0.0), float(pl.get("N") or 0.0), float(pl.get("M") or 0.0)
+    sd = fx.get("soudure") or {}
+    if sd.get("M_cas") is not None:
+        # (audit du 28/11/2026, GC-01) les efforts que le MOTEUR a donnés à la soudure, sur l'élément qui la gouverne
+        return CH.CAS_LIBELLES.get(sd.get("cas_charge"), ""), float(sd["V_cas"]), float(sd["N_cas"]), float(sd["M_cas"])
     if fx.get("type") == "laterale" and fx.get("soudure") and res.get("montant"):
         v = res["montant"]["verif"]
         g = float((res.get("limites") or {}).get("gamma") or 1.0)
@@ -390,7 +394,7 @@ def elevation(res: Dict, opt: Options) -> Dessin:
     # la lisse basse (axe à h_bas au-dessus de la platine) et le remplissage du type
     typ = rp.get("type")
     y_lb = h_lb = None
-    h_bas = float(rp.get("h_bas") or 100.0)
+    h_bas = float(rp["h_bas"]) if rp.get("h_bas") is not None else 100.0      # la valeur du moteur, 0 compris (GC-E16)
     if typ in ("barreaux", "panneau") and rp.get("section_basse"):
         h_lb = max(_dim_sec(rp["section_basse"])[0], 0.2 * fs)
         y_lb = y_pl - h_bas
@@ -537,7 +541,7 @@ def elevation(res: Dict, opt: Options) -> Dessin:
         if i and ent:
             _nom(S, "T", X(sum(sum(e) for e in geo["entraxes"][:i])), "angle")
     _bloc_efforts(S, items, X(Lt) / 2, "B", 4)
-    _nom(S, "B", X(Lt) / 2, CH.phrase_cumul(ch) + (f" · rampant, pente {F(pente, 0)}°, entraxes suivant la pente" if pente else ""), cls="tx2")
+    _nom(S, "B", X(Lt) / 2, CH.phrase_cumul(ch, rp.get("type") in ("barreaux", "lisses", "panneau")) + (f" · rampant, pente {F(pente, 0)}°, entraxes suivant la pente" if pente else ""), cls="tx2")
     _etendre(S, s, fs)
     n_tr = sum(1 for e in geo["entraxes"] if e)
     _nom(S, "T", X(Lt) / 2, ("Élévation développée" if n_tr > 1 else "Élévation") + (" · rampant" if pente else "") + (" · sans montant" if not montants else ""))
@@ -549,7 +553,7 @@ def coupe(res: Dict, opt: Options) -> Dessin:
     """Le garde-corps vu de bout, dans la travée à côté du montant gouvernant : la dalle, la
     platine et ses chevilles, le montant vu de côté, la main courante et la lisse basse coupées."""
     geo = res["geometrie"]
-    if geo.get("systeme") == "mur":
+    if geo.get("systeme") == "mur" and res.get("console"):           # (GC-E06) au mur sans console (de mur à mur) : la coupe sans montant
         return _coupe_mur(res, opt)
     H = float(geo["H"])
     sans_montant = not geo.get("montants")
@@ -610,7 +614,7 @@ def coupe(res: Dict, opt: Options) -> Dessin:
     _coupe_section(s, sec_l, 0.0, y_mc, pas_h)
     typ = rp.get("type")
     y_lb = None
-    h_bas = float(rp.get("h_bas") or 100.0)
+    h_bas = float(rp["h_bas"]) if rp.get("h_bas") is not None else 100.0      # la valeur du moteur, 0 compris (GC-E16)
     if typ in ("barreaux", "panneau") and rp.get("section_basse"):
         y_lb = y_pl - h_bas
         _coupe_section(s, rp["section_basse"], 0.0, y_lb, pas_h)

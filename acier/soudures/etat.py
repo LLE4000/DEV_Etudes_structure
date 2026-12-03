@@ -5,10 +5,13 @@ Une seule source : ``st.session_state["sdr"]`` à l'écran est ce dictionnaire.
 """
 import copy
 import json
+import math
 from typing import Dict, List, Optional
 
 import numpy as np
 
+from acier import materiaux as MA
+from acier.formats import mm_fr
 from acier.bibliotheques import DB
 from acier.resistances import fu_bw_cordon
 
@@ -87,14 +90,105 @@ def nuances() -> Dict[str, Dict]:
     return {a["n"]: a for a in DB["aciers"]}
 
 
-def acier_cordon(params: Dict) -> Dict:
-    """fu et βw de référence du cordon : la pièce la plus faible (EN 1993-1-8 §4.5.3, Tab. 4.1)."""
+# Une pièce d'épaisseur inconnue (cordons libres) : f_u de la bande 3 < t ≤ 40 mm, commune à tous les tableaux de
+# l'ANB repris (3.3, 3.4, 3.8 à 3.11) — la plus petite f_u jusqu'à 100 mm (tableau 3.3 ANB : « < 3 » 360/430/510, « ≥ 3
+# ≤ 100 » 360/410/470) ; pas de f_y : sans épaisseur, aucune pleine pénétration ne se vérifie.
+T_FU_INCONNUE = 40.0
+
+
+def _piece(nz: Dict[str, Dict], nom: str, ep) -> Dict:
+    """Une pièce : sa nuance (S235 si inconnue, comme avant), β_w (EN 1993-1-8, tableau 4.1), et f_y, f_u de SON
+    épaisseur (``CF.epaisseurs`` ; acier/materiaux.py, NBN EN 1993-1-1 ANB:2018 3.2.1(1), tableaux 3.3 ANB à 3.11 ANB)
+    avec le texte de leur domaine d'épaisseur. MA.HorsTable (ValueError) au-delà du tableau : aucune valeur inventée."""
+    a = nz.get(nom, nz["S235"])
+    if ep is None:
+        return {"n": a["n"], "bw": a["bw"], "t": None, "produit": "lamine", "fy": None, "fu": MA.fu(a["n"], T_FU_INCONNUE),
+                "domaine_fy": None, "domaine_fu": "épaisseur non saisie : " + _bande(MA.source(a["n"], T_FU_INCONNUE, "lamine", "fu"))}
+    t, produit = ep
+    return {"n": a["n"], "bw": a["bw"], "t": float(t), "produit": produit, "fy": MA.fy(a["n"], t, produit), "fu": MA.fu(a["n"], t, produit),
+            "domaine_fy": MA.source(a["n"], t, produit, "fy"), "domaine_fu": MA.source(a["n"], t, produit, "fu")}
+
+
+def _bande(source: str) -> str:
+    """La bande d'épaisseur d'une référence de MA.source (« tableau 3.3 ANB (EN 10025-2:2004, S355JR), 16 < t ≤ 40 mm »
+    → « 16 < t ≤ 40 mm »)."""
+    return source.rsplit("), ", 1)[-1]
+
+
+def acier_cordon(params: Dict, config: Optional[str] = None) -> Dict:
+    """fu et βw de référence du cordon : la pièce la plus faible (EN 1993-1-8 §4.5.3, Tab. 4.1) ; fy_min : la plus
+    faible des deux pour la pleine pénétration (§4.7.1). Chaque pièce à SON épaisseur (``CF.epaisseurs`` : A le support,
+    B la pièce rapportée ; option a de l'ANB, f_y et f_u selon l'épaisseur). ``config`` : la configuration du cas — sans
+    elle, la plus grande épaisseur saisie pour les deux pièces (du côté sûr). fy_min None : épaisseur inconnue (C8)."""
     nz = nuances()
-    A = nz.get(params.get("nuance_A", "S235"), nz["S235"])
-    B = nz.get(params.get("nuance_B", "S235"), nz["S235"])
+    ep = CF.epaisseurs(config, params)
+    A = _piece(nz, params.get("nuance_A", "S235"), ep["A"])
+    B = _piece(nz, params.get("nuance_B", "S235"), ep["B"])
     fu, bw = fu_bw_cordon(B["fu"], B["bw"], A["fu"], A["bw"])
-    ref = B["n"] if B["fu"] <= A["fu"] else A["n"]
-    return {"fu": float(fu), "bw": float(bw), "nuance_ref": ref, "fy_min": float(min(A["fy"], B["fy"])), "A": A, "B": B}
+    ref = B if B["fu"] <= A["fu"] else A
+    if A["fy"] is None or B["fy"] is None:
+        py = None
+    else:
+        py = B if B["fy"] <= A["fy"] else A
+    return {"fu": float(fu), "bw": float(bw), "nuance_ref": ref["n"], "fy_min": None if py is None else float(py["fy"]), "A": A, "B": B,
+            "piece_fu": "B" if ref is B else "A", "domaine_fu": ref["domaine_fu"], "t_fu": ref["t"],
+            "piece_fy": None if py is None else ("B" if py is B else "A"), "domaine_fy": None if py is None else py["domaine_fy"],
+            "t_fy": None if py is None else py["t"], "nuance_fy": None if py is None else py["n"],
+            "hypothese": ep.get("hypothese")}       # une épaisseur non saisie et supposée (support « plat » de C3, C4)
+
+
+def fy_paroi_rapportee(ac: Dict, t: float) -> float:
+    """f_y d'une paroi de la pièce RAPPORTÉE B (un plat, une semelle t_f, une âme t_w, une paroi de tube) à SA propre
+    épaisseur t, avec la nuance et le produit de B (acier/materiaux.py, NBN EN 1993-1-1 ANB:2018 3.2.1(1), option a)."""
+    B = ac["B"]
+    return MA.fy(B["n"], float(t), B["produit"])
+
+
+def gorge_pleine(ac: Dict, t: float, gamma_M2: float = K.GAMMA_M2) -> Dict:
+    """La gorge de « pleine résistance » d'une paroi de la pièce rapportée d'épaisseur t : deux cordons d'angle aussi
+    résistants que CETTE paroi tirée (``criteres.gorge_pleine_resistance``). C'est une exigence de SUR-résistance : sa f_y
+    est celle de la paroi concernée, à SA propre épaisseur (``fy_paroi_rapportee``) — ni la f_y la plus faible des deux
+    pièces (celle de la vérification d'une pleine pénétration, §4.7.1), ni celle d'un profilé lu à max(t_f, t_w) quand la
+    paroi est son âme : prise plus basse, la gorge exigée serait trop petite (côté non sûr). f_u et β_w : l'acier de
+    référence du cordon, la pièce la plus faible (EN 1993-1-8 §4.5.3.2(6)). Rend aussi ``fy`` et son ``domaine_fy``."""
+    B = ac["B"]
+    fy = fy_paroi_rapportee(ac, t)
+    gp = K.gorge_pleine_resistance(float(t), fy, ac["fu"], ac["bw"], gamma_M2)
+    return dict(gp, fy=fy, domaine_fy=MA.source(B["n"], float(t), B["produit"], "fy"), nuance=B["n"])
+
+
+def _texte_piece(ac: Dict, cle: str, grandeur: str) -> str:
+    p = ac[cle]
+    lg = MA.ligne(p["n"], p["produit"])
+    tab = lg["tableau"]
+    dom = p["domaine_" + grandeur]
+    # un nom gardé des anciennes notes (MA.ALIAS, décision écrite : docs/site/BIBLIOTHEQUES.md) dit sur quelle ligne de
+    # l'ANB il est lu — « S355 (fu 490) » annonce une f_u que le calcul ne prend pas (470) : audit du 28/11/2026, SDR-10
+    n = f"{p['n']} (lue comme {lg['designation']})" if p["n"] in MA.ALIAS else p["n"]
+    if p["t"] is None:
+        return f"pièce {cle}, {n}, {dom}, tableau {tab}"
+    t = f"{p['t']:g}".replace(".", ",")              # virgule décimale (« IPE 300 : 10,7 mm »)
+    return f"pièce {cle}, {n} de {t} mm : {_bande(dom)}, tableau {tab}"
+
+
+def texte_fu(ac: Dict) -> str:
+    """« pièce B, S355 de 10 mm : 3 ≤ t ≤ 100 mm, tableau 3.3 ANB » : d'où vient la f_u retenue (la pièce, sa nuance,
+    son épaisseur, la bande et le tableau de l'ANB)."""
+    return _texte_piece(ac, ac["piece_fu"], "fu")
+
+
+def texte_fy(ac: Dict) -> Optional[str]:
+    """« pièce A, S235 de 20 mm : 16 < t ≤ 40 mm, tableau 3.3 ANB » : d'où vient la f_y retenue ; None sans épaisseur."""
+    if ac.get("piece_fy") is None:
+        return None
+    return _texte_piece(ac, ac["piece_fy"], "fy")
+
+
+def texte_hypothese(ac: Optional[Dict]) -> Optional[str]:
+    """« pièce A (plat support) : épaisseur non saisie, prise égale à t = 10 mm » : l'épaisseur que le calcul SUPPOSE
+    (``configurations.epaisseurs``) ; l'aide des aciers, les hypothèses de la fenêtre de calcul et la note l'écrivent.
+    None quand toutes les épaisseurs sont saisies ou lues au catalogue."""
+    return (ac or {}).get("hypothese")
 
 
 # ------------------------------------------------------------------ vérification
@@ -108,6 +202,10 @@ def _position(cordon, s: float) -> str:
 
 
 def _statut(taux: float) -> str:
+    """Le statut d'un taux ; un taux non fini (NaN, ∞) n'est JAMAIS « ok » : les comparaisons avec NaN sont fausses et
+    rendaient OK (audit du 28/11/2026, SDR-02)."""
+    if not math.isfinite(taux):
+        return NOK
     return NOK if taux > SEUIL_NOK else ATTENTION if taux > SEUIL_ATTENTION else OK
 
 
@@ -115,7 +213,9 @@ def _chaines(cordons: List[Dict]) -> List[Dict]:
     """Les cordons tels que l'utilisateur les nomme : un cordon droit, ou une
     chaîne (pourtour, arc, tronçon) regroupant ses segments de calcul. Une
     pleine pénétration est UNE soudure de gorge t (l'épaisseur de la pièce) :
-    ses trois lignes de gorge (bords et milieu) ne s'additionnent pas."""
+    ses trois lignes de gorge (bords et milieu) ne s'additionnent pas. De même,
+    une pénétration partielle sans renfort est UNE soudure de gorge p : ses trois
+    lignes de bande (face, milieu, racine) comptent une fois, par la ligne de la face."""
     out: List[Dict] = []
     index: Dict[str, Dict] = {}
     for c in cordons:
@@ -133,6 +233,10 @@ def _chaines(cordons: List[Dict]) -> List[Dict]:
             if not c["continu"]:                      # lignes de gorge d'une même soudure : une longueur, une gorge t
                 ch["l"], ch["l_eff"], ch["segments"] = c["l_chaine"] or c["l"], c["l_chaine"] or c["l"], 1
                 continue
+        if c.get("bande"):
+            ch["a"] = c["bande"]                      # la gorge p de la soudure, pas le poids p/6 ou 2p/3 de la ligne
+            if c.get("ligne_bande") != "face":        # les trois lignes de la bande : une soudure, une longueur
+                continue
         ch["l"] += c["l"]
         ch["l_eff"] += c["l_eff"]
         ch["segments"] += 1
@@ -146,13 +250,14 @@ def verifier(cas: Dict) -> Dict:
     composantes de gorge en chaque point, taux selon la méthode choisie et
     selon les autres (comparaison), point et cordon gouvernants, messages."""
     meth = K.Methode(**{k: cas["methode"][k] for k in ("mode", "ec", "gamma_M2", "k", "g", "gamma_F")})
-    acier = acier_cordon(cas["params"])
-    out = {"config": cas["config"], "methode": meth, "acier": acier, "messages": [], "points": [], "cordons": [], "chaines": [],
+    out = {"config": cas["config"], "methode": meth, "acier": None, "messages": [], "points": [], "cordons": [], "chaines": [],
            "cordons_exclus": [], "statut": REFUS, "taux_max": None, "gouvernant": None, "comparaison": {}, "pleine": False, "n_pleine": 0}
     try:
+        # f_y et f_u de chaque pièce à son épaisseur ; au-delà des tableaux de l'ANB (MA.HorsTable), refus nommé
+        acier = out["acier"] = acier_cordon(cas["params"], cas["config"])
         built = CF.construire(cas["config"], cas["params"], cas["efforts"])
     except (ValueError, KeyError) as e:
-        out["messages"].append(f"Refus : {e}")
+        out["messages"].append(f"Refus : {mm_fr(e)}")              # « 260,5 mm » (lot B, brief v12 § 19.2)
         return out
     out["pieces"], out["efforts"], out["beta_Lw"] = built["pieces"], built["efforts"], built["beta_Lw"]
     out["messages"].extend(built.get("notes", []))
@@ -161,7 +266,7 @@ def verifier(cas: Dict) -> Dict:
     vus = set()
     for c in cordons:
         if not c.utile:
-            out["cordons_exclus"].append({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.a, "p1": [float(v) for v in c.P1],
+            out["cordons_exclus"].append({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.gorge, "p1": [float(v) for v in c.P1],
                                           "p2": [float(v) for v in c.P2]})
             nom = c.chaine or c.nom
             if nom in vus:
@@ -169,28 +274,49 @@ def verifier(cas: Dict) -> Dict:
             vus.add(nom)
             if c.chaine:
                 out["messages"].append(f"{nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
-                                       f"a = {c.a:g}, l = {c.l_chaine:.0f} mm)")
+                                       f"a = {c.gorge:g}, l = {c.l_chaine:.0f} mm)")
             else:
                 out["messages"].append(f"{c.nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l_eff ≥ max(30 mm ; 6a) exigés ; "
-                                       f"a = {c.a:g}, l_eff = {c.l_eff:g} mm)")
+                                       f"a = {c.gorge:g}, l_eff = {c.l_eff:g} mm)")
     for d in built.get("discontinu", []):
         t_min = (built.get("pieces") or {}).get("t_min")
         esp = d.get("espacement")
         if esp is None:
             out["messages"].append(f"Soudure discontinue ({d['nom']}) : {d['n']} tronçon de {d['l']:g} mm")
             continue
-        lim = f" ≤ min(200 mm ; 12 t = {12 * t_min:.0f} en compression ; 16 t = {16 * t_min:.0f} en traction) pour t = {t_min:g} mm" if t_min else " ≤ min(200 mm ; 12 t en compression ; 16 t en traction)"
-        trop = t_min and esp > min(200.0, 16.0 * t_min) + 1e-9 or (not t_min and esp > 200.0 + 1e-9)
+        # §4.3.2.2 (fig. 4.1) : espace libre ≤ min(200 mm ; 12 t) pour une pièce comprimée OU cisaillée, ≤ min(200 mm ; 16 t)
+        # tendue. Avant (audit du 28/11/2026, SDR-07), seule la limite la plus large (16 t) marquait « DÉPASSÉ » : entre
+        # 12 t et 16 t, un cordon cisaillé hors limite restait une simple note.
+        lim = (f" ≤ min(200 mm ; 12 t = {12 * t_min:.0f} en compression ou cisaillement ; 16 t = {16 * t_min:.0f} en traction) pour t = {t_min:g} mm"
+               if t_min else " ≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en traction)")
+        lim_t = min(200.0, 16.0 * t_min) if t_min else 200.0
+        lim_c = min(200.0, 12.0 * t_min) if t_min else 200.0
+        trop = (" — DÉPASSÉ" if esp > lim_t + 1e-9 else
+                f" — DÉPASSÉ en compression ou en cisaillement (au-delà de {lim_c:.0f} mm ; admis en traction seule)" if esp > lim_c + 1e-9 else "")
         out["messages"].append(f"Soudure discontinue ({d['nom']}) : {d['n']} tronçons de {d['l']:g} mm, espacement {esp:.0f} mm ; "
-                               f"EN 1993-1-8 §4.3.2.2 : espacement{lim}" + (" — DÉPASSÉ" if trop else ""))
+                               f"EN 1993-1-8 §4.3.2.2 : espacement{lim}" + trop)
     if built["beta_Lw"] < 1.0:
+        if built["beta_Lw"] <= 1e-9:
+            # βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 dès L_j ≥ 900·a : la résistance des cordons est nulle. Avant (audit du
+            # 28/11/2026, SDR-02), le groupe divisait par βLw = 0, tous les taux valaient NaN et le statut rendait « ok ».
+            pc = built.get("pieces") or {}
+            L, a = float(pc.get("L") or 0.0), float(pc.get("a") or 0.0)
+            out["messages"].append(f"Refus : assemblage par recouvrement trop long, L_j = {L:g} mm ≥ 900·a = {900 * a:g} mm : "
+                                   "βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 (EN 1993-1-8 §4.11), les cordons ne transmettent plus aucun effort ; "
+                                   "raccourcir le recouvrement ou augmenter la gorge")
+            return out
         out["messages"].append(f"Assemblage long par recouvrement (§4.11) : βLw = {built['beta_Lw']:.3f} appliqué")
     try:
         g = Groupe(cordons, built["beta_Lw"])
         pr = g.proprietes()
         pts = g.forces(built["efforts"])
     except ValueError as e:
-        out["messages"].append(f"Refus : {e}")
+        quoi = str(e)
+        if "cordons alignés" in quoi and cas["config"] in ("C2", "C3") and not cas["params"].get("deux_cordons", True):
+            # (SDR-14) le moment sans inertie d'une jonction en T soudée d'une seule face : d'où il vient, ce qu'il faut faire
+            quoi += (" — soudée d'une seule face, la jonction reçoit l'effort normal au plan moyen de la pièce, à t/2 du cordon : cette "
+                     "excentricité fléchit le cordon autour de son axe et tend sa racine (EN 1993-1-8 §4.12) ; souder les deux faces")
+        out["messages"].append(f"Refus : {quoi}")
         return out
     out["proprietes"] = pr
     pleins = [c for c in g.utiles if c.pleine]
@@ -223,6 +349,7 @@ def verifier(cas: Dict) -> Dict:
         out["cordons"].append({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.a, "l": c.longueur, "l_eff": c.l_eff,
                                "retours": c.retours, "continu": c.continu, "ferme": c.ferme, "l_chaine": c.l_chaine,
                                "bout_a_bout": c.bout_a_bout, "pleine": c.pleine, "t_piece": c.t_piece,
+                               "bande": c.bande, "ligne_bande": c.ligne_bande,
                                "p1": [float(v) for v in c.P1], "p2": [float(v) for v in c.P2],
                                "u_A": [float(v) for v in c.u_A], "taux": pire["taux"], "position": pire["position"], "f_max": pire["f"]})
     out["chaines"] = _chaines(out["cordons"])
@@ -234,15 +361,16 @@ def verifier(cas: Dict) -> Dict:
     s = K.simplifiee(0, 1.0, acier["fu"], acier["bw"], meth.gamma_M2)
     out["resistances"] = {"lim_c": d["lim_c"], "lim_perp": d["lim_perp"], "f_vw_d": s["f_vw_d"],
                           "tau_adm_bureau": K.tau_adm_bureau(meth.k, meth.g), "tau_equiv": kq["tau_N_mm2"], "k_equiv": kq["k_kg_mm_cm"],
-                          "fy": acier["fy_min"], "lim_piece": acier["fy_min"] / K.GAMMA_M0, "lim_piece_els": acier["fy_min"] / meth.gamma_F}
+                          "fy": acier["fy_min"], "lim_piece": None if acier["fy_min"] is None else acier["fy_min"] / K.GAMMA_M0,
+                          "lim_piece_els": None if acier["fy_min"] is None else acier["fy_min"] / meth.gamma_F}
     t_rap = (built.get("pieces") or {}).get("t_rapporte")
-    if t_rap:
-        out["a_pleine"] = K.gorge_pleine_resistance(float(t_rap), acier["fy_min"], acier["fu"], acier["bw"], meth.gamma_M2)
+    if t_rap and acier["fy_min"] is not None:
+        out["a_pleine"] = gorge_pleine(acier, float(t_rap), meth.gamma_M2)       # f_y de la paroi rapportée, à SON épaisseur
     if pleins:
         noms = ", ".join(dict.fromkeys(c.chaine or c.nom for c in pleins))
         out["messages"].append(f"Pleine pénétration ({noms}) : la soudure vaut la pièce la plus faible (EN 1993-1-8 §4.7.1) — sa section "
                                f"t × l est vérifiée élastiquement, √(σ² + 3τ²) ≤ fy/γM0 = {acier['fy_min']:g}/{K.GAMMA_M0:g} N/mm² "
-                               f"(fy = {acier['fy_min']:g} N/mm², la nuance la plus faible)"
+                               f"(fy = {acier['fy_min']:g} N/mm², la plus faible des deux pièces : {texte_fy(acier)})"
                                + (f" ; en méthode ELS, efforts de service : ≤ fy/γ_F = {acier['fy_min'] / meth.gamma_F:.1f} N/mm²" if meth.mode == K.ELS else ""))
     if meth.mode == K.ELS and not out["pleine"]:
         out["messages"].append(f"Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = {meth.k:g} kg/(mm·cm) "

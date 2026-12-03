@@ -1,0 +1,174 @@
+/* Choix de profilé — la vérification d'une barre en acier (api_web/profil.py, sur l'établi compact) : ce que son établi
+   ajoute à la charte (css/charte.css), au site (css/site.css) et à l'établi compact (css/etabli.css).
+   Chargée par l'établi choix-profile seul. */
+
+/* λ̄ : la barre posée sur la lettre (le macron combinant se décale) */
+.pf-barre { text-decoration: overline; }
+/* les dessins du module (la barre, la section, les taux) ne sont pas « à l'échelle » d'une coupe */
+.sheet:has(svg[id$="_barre"]) .stitle .scale, .sheet:has(svg[id$="_taux"]) .stitle .scale { display: none; }
+
+/* ---------------------------------------------------------------- les données */
+/* une icône « retirer » en bout de ligne (une travée, un cas, une charge, un maintien) */
+.pf-ret { align-self: center; justify-content: center; width: 28px; height: 28px; margin: 0; padding: 0; flex: none; color: var(--ink-3); }
+.pf-ret svg.i { width: 15px; height: 15px; }
+
+/* le profilé : un bouton large, qui ouvre le sélecteur — le nom, la masse */
+.pf-prof { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; margin: 4px 0 0; padding: 0 10px; border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm); background: var(--panel); font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.pf-prof b { font-size: 13.5px; font-weight: 650; }
+.pf-prof span { margin-left: auto; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pf-prof svg.i { width: 14px; height: 14px; flex: none; color: var(--ink-3); }
+.pf-prof:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+/* (lot C, C6) un PRS : ses plats en trois lignes « b × t » (l'âme porte aussi la gorge a), la bibliothèque sous le bouton */
+.pf-plat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 76px) auto minmax(0, 64px); gap: 6px; align-items: center; }
+.pf-plat.ame { grid-template-columns: minmax(0, 1fr) minmax(0, 76px) auto minmax(0, 64px) auto minmax(0, 58px); }
+.pf-plat > label { font-size: 12.5px; color: var(--ink-2); min-width: 0; line-height: 1.25; cursor: help; }
+.pf-plat .pf-sym { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+.pf-plat > .field { min-width: 0; }
+.pf-x { font-size: 12px; color: var(--ink-3); text-align: center; }
+.pf-biblio { align-self: flex-start; margin: 2px 0 0; gap: 6px; }
+.pf-biblio svg.i { width: 14px; height: 14px; }
+
+/* une travée d'une poutre continue : le libellé, la portée, « retirer » */
+.row.pf-trav { grid-template-columns: minmax(0, 1fr) 132px 28px; }
+.row.pf-trav:not(:has(.pf-ret)) { grid-template-columns: minmax(0, 1fr) 132px; }
+
+/* un cas de charge : une carte — son nom, sa nature et « retirer » ; ses charges ; son effort normal */
+.pf-cas { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; padding: 7px 8px 8px; border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--bg-sunken); }
+.pf-cas-h { display: grid; grid-template-columns: minmax(0, 4.6em) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.pf-cas-h .field.text input { font-weight: 650; }
+.pf-cas-h .field, .pf-ch .field, .pf-mt .field { min-width: 0; }
+.pf-cas > .row { margin-top: 2px; }
+.pf-cas > .et-pied { padding: 0; }
+/* une charge : son type et sa valeur, puis où elle est */
+.pf-ch { display: flex; flex-direction: column; gap: 4px; padding: 6px 0 2px; border-top: 1px dashed var(--line); }
+.pf-ch-1 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.pf-ch-2 { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: center; font-size: 12px; color: var(--ink-3); }
+.pf-ch-2.tri { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1.1fr); }
+.pf-ch-2.un { grid-template-columns: auto minmax(0, 96px) minmax(0, 1fr); }
+/* une charge ponctuelle qui appuie sur l'âme : « à 3 m · sur 100 mm » (sa longueur d'appui rigide) */
+.pf-ch-2.ss { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); }
+.pf-ch-2.ss > span[title] { cursor: help; border-bottom: 1px dotted var(--ink-3); }
+/* un maintien : son abscisse, son genre, « retirer » */
+.pf-mt { display: grid; grid-template-columns: auto minmax(0, 92px) minmax(0, 1fr) auto; gap: 6px; align-items: center; margin: 4px 0; font-size: 12px; color: var(--ink-3); }
+
+/* (lot C, C3) le niveau d'UNE charge (▲ ● ▼), sur la ligne de la charge, entre sa valeur et « retirer » */
+.pf-ch-1.niv { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto auto; }
+.pf-niv .seg.full { width: auto; }
+.pf-niv .seg.full button { min-width: 26px; padding: 0 5px; }
+/* l'effort normal d'un cas : « N », constant ou par tronçon, sa valeur ; puis un tronçon par ligne (« jusqu'à x · N ») */
+.row.pf-n { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 112px); gap: 6px; align-items: center; }
+.row.pf-n:not(:has(> .field)) { grid-template-columns: auto minmax(0, 1fr); }
+.row.pf-n > label { min-width: 1.4em; }
+.pf-nt { display: grid; grid-template-columns: auto minmax(0, 92px) minmax(0, 1fr) auto; gap: 6px; align-items: center; margin: 2px 0;
+  font-size: 12px; color: var(--ink-3); }
+.pf-nt .field { min-width: 0; }
+.pf-bout { font-size: 12px; color: var(--ink-2); }
+/* un maintien négligé dans M_cr : la case avec son maintien, sous son abscisse (le genre garde sa largeur, « Semelle haute ») */
+.pf-mt > .pf-neg { grid-column: 2 / -1; grid-row: 2; }
+.pf-neg { display: inline-flex; cursor: help; }
+.pf-neg .case { margin: 0; white-space: nowrap; }
+/* un appui, un par un : sa lettre, s_s, c (rive), sa torsion — en une ligne qui passe à la ligne s'il le faut */
+.pf-ap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; font-size: 12px; color: var(--ink-3); }
+.pf-ap > .sym { min-width: 1.2em; font-weight: 650; color: var(--ink-2); }
+.pf-ap > .field { flex: 1 1 64px; min-width: 0; }
+.pf-ap > .field.select { flex: 1 1 96px; }
+.pf-ap > span[title] { cursor: help; }
+/* efforts imposés : le poids propre, deux interrupteurs sur une ligne */
+.row.pf-pp { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+
+/* les efforts imposés : une colonne par méthode (service, ELU) */
+.pf-eff { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 5px 8px; align-items: center; }
+.pf-eff.n1 { grid-template-columns: auto minmax(0, 1fr); }
+.pf-eff .h { font-size: 10.5px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); text-align: center; }
+.pf-eff > label { font-size: 12.5px; color: var(--ink-2); min-width: 2.6em; }
+.pf-eff .field { min-width: 0; }
+
+/* « n paramètres à confirmer » : un lien, sous les coefficients de l'Eurocode */
+.pf-lien { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 0; border: 0; background: none; font: inherit; font-size: 12px;
+  font-weight: 600; color: var(--accent); cursor: pointer; text-align: left; }
+.pf-lien svg.i { width: 14px; height: 14px; flex: none; }
+.pf-lien:hover { text-decoration: underline; }
+
+/* ---------------------------------------------------------------- le résultat */
+/* (mise à jour 1, § 1.4) plus de verdicts en tête : le panneau commence par le nom de la barre, la ligne « Profilé », puis les cartes.
+   Où une vérification a été trouvée (la combinaison, l'abscisse) : discret */
+.pf-ou { color: var(--ink-3); font-size: 11.5px; }
+.pf-raid { font-weight: 650; color: var(--or); }
+/* le profilé retenu, au-dessus des blocs */
+.pf-profil { padding: 2px 0 0; border-bottom: 1px solid var(--line); }
+/* la 2ᵉ ligne d'une vérification passe à la ligne plutôt que d'être coupée (ce qu'elle compare, puis où) */
+body[data-module="profil"] .el.vc .l2 .cmp { white-space: normal; overflow-wrap: anywhere; }
+/* le titre d'un bloc ne cède JAMAIS (« MÉTHODE HIS… » devant « Conforme, attention · 97 % », trouvé par le harnais des
+   barres le 14/11/2026 — le titre est depuis le court, « Historique ») : si la ligne ne tient pas le titre et l'état,
+   l'état passe dessous, à droite. La hauteur minimale de l'en-tête (38 px ; 44 et 46 px au doigt) reste celle de
+   l'établi : le bouton s'étire à la hauteur de son en-tête. */
+body[data-module="profil"] .et-bloc-t { flex-wrap: wrap; align-content: center; align-self: stretch; height: auto; row-gap: 0; padding-top: 3px; padding-bottom: 3px; }
+body[data-module="profil"] .et-bloc-t .n { flex: none; }
+/* les avertissements du moteur, au pied du bloc de leur méthode */
+.pf-msgs { border-top: 1px solid var(--line); }
+.pf-msgs .msg { border-top: 0; padding: 6px 12px; }
+/* la comparaison : un sujet par ligne, le taux de chaque méthode, leur écart (lot C, C4) ; ce qui gouverne sous le sujet.
+   À 390 px : le sujet garde 150 px, les trois colonnes 62 px chacune */
+.pf-cmp { display: grid; grid-template-columns: minmax(0, 1fr) 62px 62px 62px; gap: 6px; align-items: center; padding: 5px 12px; font-size: 12.5px; color: var(--ink-2); }
+.pf-cmp > .chip { justify-self: center; min-width: 0; width: 60px; justify-content: center; }
+.pf-cmp > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.pf-cmp > span:first-child small { display: block; font-size: 11px; line-height: 1.3; }
+.pf-cmp .pf-ecart { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2); }
+.pf-cmp-h { padding-bottom: 0; font-size: 10.5px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.pf-cmp-h span { text-align: center; }
+.pf-cmp-h span:last-child { text-align: right; }
+.pf-cmp-t { border-top: 1px solid var(--line); font-weight: 650; color: var(--ink); }
+/* l'âme : un seul taux, à cheval sur les deux colonnes — il vaut pour les deux méthodes */
+.pf-cmp-c { grid-template-columns: minmax(0, 1fr) 130px 62px; color: var(--ink-3); }
+.pf-cmp-c > .chip { width: 124px; }
+/* (lot C, C4) un bloc sans ligne d'efforts (la comparaison) : pas de bande vide */
+body[data-module="profil"] .et-bloc-ef:empty { display: none; }
+/* (lot C, C4) la ligne « n corrections des classeurs », qui ouvre les écarts avec les classeurs du bureau (brief § 6.7) */
+.pf-lecarts { cursor: pointer; }
+.pf-lecarts .l1 b { font-weight: 600; color: var(--accent); }
+.pf-lecarts .l1 svg.i { width: 14px; height: 14px; margin-left: auto; flex: none; color: var(--ink-3); }
+
+/* ---------------------------------------------------------------- les fenêtres de calcul */
+.pf-msg { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); padding: 2px 0; }
+/* (lot C, C4) une fenêtre sans détail (les écarts avec les classeurs) : pas de titre « Le détail du calcul » au-dessus du vide */
+body[data-module="profil"] .ck-sub:has(+ .ck-cols:empty) { display: none; }
+/* (lot C, C4 — reprise) la fenêtre des écarts avec les classeurs : UNE colonne de texte qui passe à la ligne (la correction, et
+   « Joue sur : … » dessous) ; ses quatre autres cases, vides, sont retirées — rien de coupé à 390 px. « ck-ecarts » : copie
+   NOMMÉE de profil_mots.FENETRE_ECARTS (« ck- » + son nom), liée par tests/test_api_web_profil_resultat.py */
+#ck-ecarts .vtab th:not(:first-child), #ck-ecarts .vtab td:not(:first-child) { display: none; }
+#ck-ecarts .vtab th:first-child { width: auto; }
+#ck-ecarts .vtab td.nm { white-space: normal; overflow-wrap: anywhere; }
+/* (lot C, C4 — reprise) une fenêtre sans hypothèses (une vérification : « Tout le calcul » les dit) : pas de bande vide */
+body[data-module="profil"] .ck-hyp:empty { display: none; }
+/* (lot C, C4 — brief § 15.4) le tableau AVANT/APRÈS raidisseur, en tête de la fenêtre du lieu : grandeur · sans · avec.
+   Dans la bande des hypothèses (des « span ») : il en prend toute la largeur ; lisible à 390 px (trois colonnes souples) */
+.ck-hyp > span:has(> .pf-avap) { flex: 1 1 100%; padding: 0; background: none; border-radius: 0; }
+.ck-hyp .pf-avap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0; padding: 0; background: none;
+  border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 12.5px; color: var(--ink-2); }
+.ck-hyp .pf-avap > span { padding: 5px 8px; border-radius: 0; background: none; border-top: 1px solid var(--line); font-size: 12.5px;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
+.ck-hyp .pf-avap > span.h { border-top: 0; font-size: 10.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.ck-hyp .pf-avap > span.g { font-weight: 600; color: var(--ink); }
+.ck-hyp > span:has(> .pf-avap) .pf-rappel { display: block; padding: 6px 2px 0; background: none; font-size: 12px; color: var(--ink-3); }
+/* le bilan des combinaisons : le nom, la vérification qui gouverne, le taux */
+.fx.pf-comb { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 8px; }
+.fx.pf-comb .s { font-style: normal; font-weight: 600; }
+
+/* ---------------------------------------------------------------- au doigt (tablette, téléphone) */
+@media (max-width: 1199px) {
+  .pf-ret { width: 44px; height: 44px; }
+  .pf-prof { min-height: 44px; }
+  .pf-biblio { min-height: 44px; }
+  .pf-lien { min-height: 44px; }
+  .pf-profil .el, .pf-lecarts { min-height: 44px; }
+  .row.pf-trav { grid-template-columns: minmax(0, 1fr) 132px 44px; }
+  /* (lot C, C3) au doigt, le niveau d'une charge et la case « négligé » passent sous leur ligne (▲ ● ▼ à 44 px chacun) */
+  .pf-ch-1.niv { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 44px; }
+  .pf-ch-1.niv > .pf-niv { grid-column: 1 / -1; grid-row: 2; }
+  .pf-niv .seg.full button { min-width: 44px; }
+  .pf-nt { grid-template-columns: auto minmax(0, 96px) minmax(0, 1fr) 44px; }
+  body[data-module="profil"] #donnees .case { min-height: 44px; }
+}

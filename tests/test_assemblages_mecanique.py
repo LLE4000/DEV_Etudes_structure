@@ -10,17 +10,27 @@ trois attaches poutre–poutre, qui ne sont pas touchés, et dans
 (`docs/assemblages/POUTRE_POTEAU.md` §10.1 et §10.2).
 
 Une copie non tenue est une seconde vérité. Ce test est le lien : pour
-chacun des **56 cas figés** du dépôt, il recalcule chaque grandeur par
+chacun des **57 cas figés** du dépôt, il recalcule chaque grandeur par
 `mecanique.py` et la compare à celle du moteur d'origine. Si une formule
 change d'un seul côté, il rougit et NOMME le cas et la grandeur.
 
-  1. PLAT D'ÂME — les 12 cas de `tests/ref_plat_ame.json` : `section_grugee`,
-     `bearing` (plat et âme portée), `groupe_excentre`, `bolt_table`,
-     `lam_LT`, `pb_bs5950`, `a_pleine_resistance_plat`.
+Depuis le lot de clôture du 27/11/2026, les règles que le bureau a RETENUES
+du SCI P358 (groupe de boulons des platines, plat long, 0,9 des sections
+rectangulaires, plafonds du chaînage) vivent dans `acier/assemblages/sci.py`,
+que les SIX moteurs appellent : il n'y en a qu'une copie, et ce test la lie
+de la même façon. `mecanique.groupe_boulons` et `mecanique.pb_bs5950` (les
+anciennes règles) ne sont plus appelées par un calcul ; elles restent pour
+le test ancien / nouveau (`tests/test_assemblages_cloture.py`).
+
+  1. PLAT D'ÂME — les 13 cas de `tests/ref_plat_ame.json` : `section_grugee`
+     (deux grugeages : 0,9), `bearing` (plat et âme portée),
+     `groupe_excentre`, `bolt_table`, `sci.plat_long` (zp, λ̄LT, χLT),
+     `a_pleine_resistance_plat`.
   2. PLATINE D'ABOUT — les 13 cas de `tests/ref_platine_about.json` :
      `section_grugee`, `portance_bout_interieur` (platine et âme porteuse),
-     `groupe_boulons`, `tp_ductile`, `coef_pleine_resistance`,
-     `leff_platine_bords_libres`, `troncon_T` (ELU et tying). Puis, parce
+     `sci.groupe_boulons`, `tp_ductile`, `coef_pleine_resistance`,
+     `leff_platine_bords_libres` plafonné par `sci.leff_chainage` en
+     chaînage, `troncon_T` (ELU et tying). Puis, parce
      que les cas figés n'atteignent pas toutes les branches du Tableau 6.4,
      2 000 GÉOMÉTRIES TIRÉES (graine fixe) comparées directement à
      `platine_about.tronçon_en_T`, et les branches restantes recalculées à
@@ -48,12 +58,14 @@ import json
 import math
 import os
 import sys
+import re
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
 from acier.assemblages import mecanique as MC  # noqa: E402
+from acier.assemblages import sci as SCI  # noqa: E402
 from acier.js import mn  # noqa: E402
 from acier import resistances as RS  # noqa: E402
 
@@ -136,19 +148,19 @@ def profil_S(R):
 
 
 # =========================================================================
-print("=== 1. Plat d'âme — les 12 cas figés de tests/ref_plat_ame.json ===")
+print("=== 1. Plat d'âme — les 13 cas figés de tests/ref_plat_ame.json ===")
 from acier.assemblages.poutre_poutre.plat_ame import moteur as M_fpl  # noqa: E402
 
 with open("tests/ref_plat_ame.json", encoding="utf-8") as fh:
     REF_FPL = json.load(fh)
-chk("12 cas figés chargés", len(REF_FPL) == 12, str(len(REF_FPL)))
+chk("13 cas figés chargés", len(REF_FPL) == 13, str(len(REF_FPL)))
 for nom, cas in REF_FPL.items():
     R = M_fpl.compute(cas["inp"])
     u = R.u
     L = Lien(nom)
     # poutre grugée : le plus gros bloc dupliqué du dépôt
     L.eq_dict(R, GRUGEE, MC.section_grugee(profil_S(R), R.fy_S, u.d_nt, u.d_nb, u.g_M0,
-                                           V=u.V_Ed, maintenue=u.lt_ok == "Oui"))
+                                           V=u.V_Ed, maintenue=u.lt_ok == "Oui", k_double=SCI.K_AV))
     # groupe de boulons excentré
     g = MC.groupe_excentre(R.n_1, R.n_2, R.p_1, u.p2_u, u.V_Ed, u.N_Ed, R.M_S)
     L.eq_dict(R, [("n", "n_b"), ("Ip", "Ip"), ("xm", "xm"), ("ym", "ym"),
@@ -161,9 +173,13 @@ for nom, cas in REF_FPL.items():
     L.eq_bearing(R, "L", t=R.t_p, fu=R.fu_L, e1=mn(R.e_1, R.e1bot), e2=R.e2_p, **commun)
     L.eq_bearing(R, "S", t=R.tw_S, fu=R.fu_S, e2=R.e2b, **commun,
                  e1=mn(R.e1b_S, R.h_e) if u.d_nb > 0 else R.e1b_S)
-    # déversement du plat LONG et gorge de pleine résistance
-    L.eq("lam_LT", MC.lam_LT(R.z_p, R.h_p, R.t_p), R.lam_LT)
-    L.eq("pb_LT", MC.pb_bs5950(R.lam_LT, R.fy_L), R.pb_LT)
+    # déversement du plat LONG (SCI P358 Check 3 : zp, la première file) et gorge de pleine résistance
+    pl = SCI.plat_long(R.t_p, R.h_p, R.z_p, R.g_B, R.fy_L, u.g_M0, u.g_M1)
+    L.eq("lam_LT", MC.lam_LT(R.g_B, R.h_p, R.t_p), R.lam_LT)       # la même racine, avec zp au lieu de z
+    L.eq("lam_LT (sci)", pl["lam"], R.lam_LT)
+    L.eq("lamb_LT", pl["lam_bar"], R.lamb_LT)
+    L.eq("chi_LT", pl["chi"], R.chi_LT)
+    L.eq("long_p", float(pl["long"]), float(R.long_p))
     L.eq("a_plein", MC.a_pleine_resistance_plat(R.t_p, R.fy_L, R.bww, R.fuw,
                                                 u.g_M2, u.g_M0), R.a_plein)
     L.verdict("plat d'âme")
@@ -180,7 +196,7 @@ for nom, cas in REF_PAB.items():
     u = R.u
     L = Lien(nom)
     L.eq_dict(R, GRUGEE, MC.section_grugee(profil_S(R), R.fy_S, u.d_nt, u.d_nb, u.g_M0,
-                                           V=u.V_Ed, maintenue=u.lt_ok == "Oui"))
+                                           V=u.V_Ed, maintenue=u.lt_ok == "Oui", k_double=SCI.K_AV))
     # pression diamétrale du groupe à deux files : boulons d'extrémité et intérieurs
     p = MC.portance_bout_interieur(R.t_p, R.fu_L, R.f_ub, R.d_b, R.d_0, R.e1_min,
                                    R.e_2, R.p_1, R.p_3, u.g_M2, R.k_trou)
@@ -192,9 +208,10 @@ for nom, cas in REF_PAB.items():
     L.eq("k1_P", pP["k1"], R.k1_P)
     if R.n_1 > 1:         # à une seule rangée, le moteur écrase abi_P (pas de p1)
         L.eq_dict(R, [("ab_int", "abi_P"), ("Fb_int", "Fbi_P")], pP)
-    n_bout = 2 if R.n_1 > 0 else 0
-    FRd, branche = MC.groupe_boulons(R.Fv_Rd * R.bLf, R.Fbb_L, R.Fbi_L,
-                                     n_bout, R.n_b - n_bout)
+    # groupe : SCI P358 Check 8 — la plus petite pression diamétrale (platine en extrémité, platine courante si
+    # elle existe, âme porteuse) comparée à 0,8·Fv,Rd
+    fbs = [R.Fbb_L, R.Fbi_P] + ([R.Fbi_L] if R.n_1 > 1 else [])
+    FRd, branche = SCI.groupe_boulons(R.Fv_Rd * R.bLf, fbs, R.n_b)
     L.eq("FRd_g", FRd, R.FRd_g)
     L.eq("branche_g", branche, R.branche_g)
     # règles de détail
@@ -203,6 +220,10 @@ for nom, cas in REF_PAB.items():
          R.k_plein)
     # tronçon en T de la platine : longueurs efficaces, puis les trois modes
     l1, l2 = MC.leff_platine_bords_libres(R.n_1, R.p_1, R.e_1, R.e1bot, R.m_T, R.e_2)
+    if R.tying:            # chaînage : les plafonds e1A, p1A des guides (SCI P358 Check 11)
+        plafond = SCI.leff_chainage(R.n_1, R.p_1, R.e_1, R.e1bot, R.p_3, R.tw_S, R.a_w, R.d_0)
+        L.eq("leff_sci", plafond, R.leff_sci)
+        l1, l2 = min(l1, plafond), min(l2, plafond)
     L.eq("leff_T", l1, R.leff_T)
     L.eq("leff2_T", l2, R.leff2_T)
     if R.tying:
@@ -379,14 +400,38 @@ chk("bords libres, n1 = 2 : le terme 2m + 0,625e + e1 gouverne — Σleff,1 = Σ
     all(proche(a, 350.0, 1e-12)
         for a in MC.leff_platine_bords_libres(2, 400.0, 30.0, 30.0, 60.0, 40.0)),
     str(MC.leff_platine_bords_libres(2, 400.0, 30.0, 30.0, 60.0, 40.0)))
-# n1 = 1 : aucun groupe. m = 20, e = 100, e1h = e1b = 20 :
-#   cp = min(2πm = 125,66 ; πm + e1h + e1b = 102,83) = 102,83
-#   nc = min(4m + 1,25e = 205 ; 2m + 0,625e + 0,5(e1h + e1b) = 122,5) = 122,5
+# n1 = 1 : aucun groupe, et DEUX bords libres — chaque demi-mécanisme s'arrête au bord s'il est plus près que la
+# demi-ligne de rupture (correction du 25/11/2026, audit : le harnais SUIT — il figeait « πm + e1h + e1b » et
+# « 2m + 0,625e + (e1h + e1b)/2 », qui ne sont pas des mécanismes et rendaient 102,8 et 122,5 mm pour hp = 40).
+# m = 20, e = 100, e1h = e1b = 20 :
+#   cp = min(πm = 62,8 ; 2·e1h = 40) + min(πm ; 2·e1b = 40) = 80
+#   nc = min(2m + 0,625e = 102,5 ; e1h = 20) + min(102,5 ; e1b = 20) = 40 = hp
 un = MC.leff_platine_bords_libres(1, 70.0, 20.0, 20.0, 20.0, 100.0)
-chk("bords libres, n1 = 1 : aucun groupe — Σleff,1 = πm + e1h + e1b = 102,832 mm, "
-    "Σleff,2 = 2m + 0,625e + 0,5(e1h + e1b) = 122,5 mm",
-    proche(un[0], math.pi * 20.0 + 40.0, 1e-12) and proche(un[1], 122.5, 1e-12),
-    str(un))
+chk("bords libres, n1 = 1 : Σleff,1 = Σleff,2 = e1h + e1b = hp = 40 mm (jamais plus que la platine)",
+    proche(un[0], 40.0, 1e-12) and proche(un[1], 40.0, 1e-12), str(un))
+# dissymétrique : e1h = 20, e1b = 200 (bord bas hors de portée) → nc = 20 + 102,5 ; cp = 40 + πm
+dis = MC.leff_platine_bords_libres(1, 70.0, 20.0, 200.0, 20.0, 100.0)
+chk("bords libres, n1 = 1, pinces 20 / 200 : nc = e1h + (2m + 0,625e) = 122,5 ; cp = 2·e1h + πm = 102,832 ; "
+    "le même résultat pinces échangées",
+    proche(dis[1], 122.5, 1e-12) and proche(dis[0], 40.0 + math.pi * 20.0, 1e-12)
+    and dis == MC.leff_platine_bords_libres(1, 70.0, 200.0, 20.0, 20.0, 100.0), str(dis))
+loin = MC.leff_platine_bords_libres(1, 70.0, 500.0, 500.0, 20.0, 100.0)
+chk("bords libres, n1 = 1, bords hors de portée : la rangée isolée du Tableau 6.4 — 2πm et 4m + 1,25e",
+    proche(loin[0], 2 * math.pi * 20.0, 1e-12) and proche(loin[1], 205.0, 1e-12), str(loin))
+chk("bords libres, n1 = 1 : Σleff ≤ e1h + e1b sur 400 géométries",
+    all(max(MC.leff_platine_bords_libres(1, 70.0, a, b, m_, 60.0)) <= a + b + 1e-9
+        for a in (15.0, 30.0, 60.0, 120.0) for b in (15.0, 40.0, 90.0, 200.0, 400.0)
+        for m_ in (10.0, 25.0, 40.0, 60.0, 90.0) for _ in (0, 1, 2, 3)))
+# le GROUPE est plafonné à 0,8·ns·Fv,Rd dans les trois branches (correction du 25/11/2026)
+chk("groupe de fixations : plafond 0,8·ns·Fv,Rd — branche 2 (6 × 60 = 360 > 336) et branche 1 (582 > 480) "
+    "ramenées au plafond ; sous le plafond, la branche garde sa valeur et son nom",
+    MC.groupe_boulons(70, 60, 80, 2, 4) == (0.8 * 6 * 70, "0,8·ns·Fv,Rd (cisaillement des boulons)")
+    and MC.groupe_boulons(100, 95, 98, 2, 4) == (0.8 * 6 * 100, "0,8·ns·Fv,Rd (cisaillement des boulons)")
+    and MC.groupe_boulons(80, 50, 90, 2, 4) == (6 * 50, "ns·(Fb,Rd)min")
+    and MC.groupe_boulons(100, 60, 80, 2, 4) == (2 * 60 + 4 * 80, "ΣFb,Rd (pression diamétrale)"))
+_suite = [MC.groupe_boulons(94.08, 9.166 * t, 11.39 * t, 2, 4)[0] for t in [6 + 0.1 * i for i in range(141)]]
+chk("groupe de fixations : la résistance ne DESCEND jamais quand la platine s'épaissit (tp de 6 à 20 mm)",
+    all(b >= a - 1e-9 for a, b in zip(_suite, _suite[1:])), str(max(a - b for a, b in zip(_suite, _suite[1:]))))
 
 print("\n--- troncon_T sur les deux ailes de poteau du §7.3 (HEB 300 S355, tying) ---")
 Ft_u = RS.Ft_Rd(800.0, 245.0, 1.1)                # M20 8.8, γMu = 1,1
@@ -533,10 +578,61 @@ chk(f"chacune des {len(BRIQUES)} briques porte sa référence normative dans sa 
 sans_src = [n for n, f in BRIQUES if "Origine de la copie" not in (f.__doc__ or "")]
 chk("chaque brique nomme le module d'origine de la copie", not sans_src, str(sans_src))
 
-chk(f"les 56 cas figés sont liés ({len(REF_FPL)} + {len(REF_PAB)} + {len(REF_DC)})",
-    len(REF_FPL) + len(REF_PAB) + len(REF_DC) == 56)
-chk(f"au moins 2 900 grandeurs comparées sur les 56 cas ({TOTAL})", TOTAL >= 2900,
+chk(f"les 57 cas figés sont liés ({len(REF_FPL)} + {len(REF_PAB)} + {len(REF_DC)})",
+    len(REF_FPL) + len(REF_PAB) + len(REF_DC) == 57)
+chk(f"au moins 2 900 grandeurs comparées sur les 57 cas ({TOTAL})", TOTAL >= 2900,
     str(TOTAL))
+
+# ================================================================ lot A
+print("\n=== Lot A : le domaine de la poutre grugée se lit sur la NUANCE (MSB Part 5 §4.2.5, limites S275 / S355) ===")
+_p600 = dict(h=600, b=220, tw=12, tf=19, r=24)                      # IPE 600 : f_y = 265 en S275 (16 < t ≤ 40 mm)
+_a = MC.section_grugee(_p600, 265.0, 40, 0, 1.0, 250.0, True, fy_nuance=275.0)
+_b = MC.section_grugee(_p600, 265.0, 40, 0, 1.0, 250.0, True)        # l'appel d'avant le lot A : le domaine sur f_y
+chk("S275 de 19 mm (f_y = 265) avec sa nuance : domaine « valide », limites S275 (h/tw ≤ 54,3)",
+    _a["domaine"] == "valide" and _a["val_N"] == "Valide" and _a["lim_N"] == 54.3, str((_a["domaine"], _a["lim_N"])))
+chk("… sans la nuance (l'ancien appel), le domaine lu sur f_y = 265 dirait « S235 : limites S275 appliquées » — le "
+    "libellé faux que le lot A corrige", _b["domaine"] == "s235")
+chk("… et la RÉSISTANCE garde f_y = 265 : VRd,g et Mv,N,Rd identiques dans les deux appels",
+    _a["VRd_g"] == _b["VRd_g"] and _a["Mv_N"] == _b["Mv_N"])
+_c = MC.section_grugee(_p600, 440.0, 40, 0, 1.0, 250.0, True, fy_nuance=460.0)
+chk("S460 N/NL de 19 mm (f_y = 440) : « NON VALIDE : nuance > S355 » (la nuance, pas la f_y)", _c["domaine"] == "nuance_haute")
+
+# ================================================================ lot B
+print("\n=== Lot B (brief v12 § 19.2) : d'où viennent 0,46 / 0,48 / 0,55 — les docstrings et ERGONOMIE.md le disent ===")
+from acier.assemblages.poutre_poutre.platine_about import moteur as PAB_  # noqa: E402
+
+
+def ctl_textes_pleine_resistance(docs, ergo) -> list:
+    """Les docstrings des deux copies de ``coef_pleine_resistance`` nomment la source des coefficients du guide (les f_u du
+    tableau 3.1 de l'EN 1993-1-1, 430 et 510) ; ERGONOMIE.md n'imprime plus « 0,55·tw = 4,7 mm » comme texte actuel :
+    seulement dans le relevé DATÉ du 01/11/2026, gardé tel quel (une mesure datée ne se réécrit pas) et suivi de sa
+    révision datée du 16/11 qui dit « 0,60·tw = 5,1 mm »."""
+    manque = [n for n, d in docs.items() if "tableau 3.1" not in d or "430 et 510" not in d]
+    debut = ergo.find("**Textes finaux (relancés le 01/11/2026")
+    for m in re.finditer("0,55·tw = 4,7 mm", ergo):
+        suite = ergo[m.end():m.end() + 600]
+        if debut < 0 or m.start() < debut or "*Révision du 16/11/2026" not in suite or "0,60·tw = 5,1 mm" not in suite:
+            manque.append("ERGONOMIE.md : 0,55·tw hors du relevé daté")
+    if "Fb,Rd, 0,55·tw (tables" in ergo:
+        manque.append("ERGONOMIE.md : 0,55·tw (tables")
+    if "pleine résistance 0,55·tw = 4,7 mm ;" not in ergo:
+        manque.append("ERGONOMIE.md : relevé daté du 01/11 réécrit")
+    return manque
+
+
+with open(os.path.join(RACINE, "docs", "assemblages", "ERGONOMIE.md"), encoding="utf-8") as f_e:
+    ERGO = f_e.read()
+DOCS_K = {"mecanique": MC.coef_pleine_resistance.__doc__ or "", "platine_about": PAB_.coef_pleine_resistance.__doc__ or ""}
+chk("docstrings de coef_pleine_resistance (mecanique, platine_about) : « tableau 3.1 », « 430 et 510 » ; ERGONOMIE.md : 0,60·tw",
+    not ctl_textes_pleine_resistance(DOCS_K, ERGO), ctl_textes_pleine_resistance(DOCS_K, ERGO))
+_rouges = ctl_textes_pleine_resistance({k: v.split(", calculés")[0].split(", que le guide")[0] for k, v in DOCS_K.items()},
+                                       ERGO.replace("0,60·tw = 5,1 mm", "0,55·tw = 4,7 mm"))
+chk("mutation « les textes d'avant » (docstring sans la source, 0,55·tw = 4,7 mm) : le contrôle rougit",
+    {"mecanique", "platine_about"} <= set(_rouges) and any(r.startswith("ERGONOMIE") for r in _rouges), _rouges)
+chk("mutation « relevé daté du 01/11 réécrit en 0,60·tw » (une mesure datée ne se réécrit pas) : le contrôle rougit",
+    ctl_textes_pleine_resistance(DOCS_K, ERGO.replace("pleine résistance 0,55·tw = 4,7 mm ;",
+                                                       "pleine résistance 0,60·tw = 5,1 mm ;"))
+    == ["ERGONOMIE.md : relevé daté du 01/11 réécrit"])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -20,12 +20,13 @@ from reportlab.lib.pagesizes import A4, landscape
 from ndc_pdf.kit import Doc, Frame, chip, mix
 from ndc_pdf.styles import Encre
 from ndc_pdf import data as ndc_data
-from acier.formats import F, pct
+from acier.formats import F, pct, nb
 from acier.js import N, js_str
 from acier.bibliotheques import PERSO
 from . import schemas, synthese, formules
 from .entrees import VISSERIE_DEFAUT
-from acier.assemblages.note_kit import empaqueter, coefficients, MSB
+from acier.assemblages.note_kit import (empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, sans_taux, verdict, masquer_taux,
+                                       segment_maintien, phrase_articulation)
 from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from ..doubles_cornieres.rapport import peindre
 from ..doubles_cornieres.note import PlanPrincipe, TEXTE_MM
@@ -56,7 +57,7 @@ def lignes_entete(R):
     grugee = bool(N(u.d_nt) or N(u.d_nb))
     l1 = ("Principale " + _prof(R, "P") + " " + u.nu_P
           + "    |    Secondaire " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
-          + "    |    Plat " + js_str(R.h_p) + "×" + js_str(R.b_p) + "×" + js_str(R.t_p) + " " + u.nu_pl)
+          + "    |    Plat " + nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl)
     l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + F(R.d_0, 0)
           + (" surdim." if u.trou != "Normal" else "")
           + "    |    Groupe " + js_str(R.n_1) + " × " + js_str(R.n_2) + " (1 plan)"
@@ -77,20 +78,43 @@ def segments_hypotheses(R):
     seg = ["articulé : rotule à la face de l'âme porteuse (MSB P5 §3.2)",
            "z = " + F(R.zeff, 1) + " mm",
            "le groupe reprend VEd·z + |MEd|",
-           ("plat court (z ≤ tp/0,15 : pas de déversement)" if not R.long_p
-            else "plat long (z > tp/0,15 : déversement, courbe BS 5950-1)")]
+           ("plat court (zp ≤ tp/0,15 : sans déversement)" if not R.long_p
+            else "plat long (zp > tp/0,15 : déversement, χLT EC3-1-1)")]
     if R.cas_g > 0:
         seg.append(("grugeage : flexion de la section réduite (MSB P5 §4.2.4)", "grugeage : section réduite (MSB P5 §4.2.4)"))
-    seg.append(("cordons pleine hauteur, un par face (§4.5.3.3)", "cordons pleine hauteur (§4.5.3.3)"))
+    seg.append(("cordons sur hp − 2a, un par face (§4.5.1, §4.5.3.3)", "cordons hp − 2a (§4.5.1)"))
     suffixe = " · γM3 " + F(N(u.g_M3), 2) if u.cat != "A" else ""
     g = "γM0 " + F(N(u.g_M0), 2) + " · γM1 " + F(N(u.g_M1), 2) + " (ANB) · γM2 " + F(N(u.g_M2), 2)
     seg.append(tuple(f + suffixe for f in coefficients(g, N(u.g_M2), N(u.g_M2n))))
+    # L19 : la poutre grugée maintenue au déversement — en DERNIER : c'est lui que le kit raccourcit d'abord
+    s_ = segment_maintien(R.cas_g > 0 and str(u.lt_ok) == "Oui")
+    if s_:
+        seg.append(s_)
     return seg
 
 
 def lignes_hypotheses(R):
-    """≤ 3 lignes de ≤ 110 caractères, « MSB P5 » une fois par ligne si possible (ValueError sinon : le test rougit)."""
-    return empaqueter(segments_hypotheses(R), n_max=3, larg=110, une_fois=MSB)
+    """Trois lignes de ≤ 110 caractères, « MSB P5 » une fois par ligne si possible ; une ligne
+    de plus quand plusieurs cas se cumulent (défaut D1 du dossier de contrôle,
+    lot de clôture du 27/11/2026) : la note s'imprime toujours."""
+    return empaqueter_au_mieux(segments_hypotheses(R), n_max=3, larg=110, une_fois=MSB)
+
+
+def _deux_lignes(d, txt, police, taille, largeur):
+    """Un avis du bandeau en une ligne, ou en deux s'il ne tient pas (coupé à un « ; », sinon à une espace) : la
+    seconde est rendue entière par l'appelant tant qu'elle tient (``fit`` au-delà) — un avis n'est plus tronqué par
+    « … » dès qu'il s'allonge (la phrase de l'étude du SCI, lot B)."""
+    if d.w(txt, police, taille) <= largeur:
+        return txt, ""
+    for sep, garde in ((" ; ", " ;"), (" ", "")):
+        i = len(txt)
+        while True:
+            i = txt.rfind(sep, 0, i)
+            if i <= 0:
+                break
+            if d.w(txt[:i] + garde, police, taille) <= largeur:
+                return txt[:i] + garde, txt[i + len(sep):]
+    return d.fit(txt, police, taille, largeur), ""
 
 
 def _est_info(R, syn, c):
@@ -158,9 +182,19 @@ class Note:
     def alerte(self, a, R):
         return ligne_alerte(a, R)
 
+    def lignes_a_verifier(self, R):
+        """Les lignes « À VÉRIFIER » d'une hypothèse prudente qui change le résultat (aucune par défaut)."""
+        return []
+
+    def alertes_bandeau(self, R):
+        """Les alertes du bandeau (toutes par défaut ; une note peut en ranger une dans ses lignes « À VÉRIFIER »)."""
+        return list(R.alerts)
+
     def __init__(self, R, doc_meta, variante):
         self.R = R; self.doc = doc_meta; self.mode_lignes = variante
         self.S = Encre(); self.warnings = []; self.formules_imprimees = []
+        # la note SANS les taux (``note_kit.sans_taux`` : option de l'écran du site) — Ed, Rd et les verdicts restent
+        self.sans_taux = sans_taux(doc_meta)
 
     def titre(self, d, fr, txt):
         S = self.S
@@ -177,7 +211,9 @@ class Note:
         x = fr.x
         for ent, w, al in cols:
             xs.append(x)
-            d.t(x + (w - 3 if al == "right" else 0), fr.y, ent.upper() if ent != "η" else ent, S.f_b, S_TAB_H, S.mut, al)
+            # (note SANS les taux : la colonne η dit « OK » / « NON OK », sans titre — comme celle des pinces)
+            if not (self.sans_taux and ent in ("η", "max")):
+                d.t(x + (w - 3 if al == "right" else 0), fr.y, ent.upper() if ent != "η" else ent, S.f_b, S_TAB_H, S.mut, al)
             x += w
         fr.down(2.5)
         d.line(fr.x, fr.y, fr.x1, fr.y, S.acc, 0.5)
@@ -186,6 +222,8 @@ class Note:
             n_max = 1
             for (ent, w, al), cell in zip(cols, cells):
                 style, txt = cell[0], cell[1]
+                if self.sans_taux and style == "lab":
+                    txt = masquer_taux(txt)        # (un taux écrit dans un libellé : les tableaux « calcul à la main »)
                 if style in ("lab", "ref"):
                     size = S_REF if style == "ref" else S_TAB
                     ls = d.wrap(txt, S.f_b, size, w - 4)
@@ -208,8 +246,8 @@ class Note:
                     d.t(xx + w - 3, y, ls[0], S.f_b, S_TAB, S.ink, "right")
                 elif style == "eta":
                     ok, gov = cell[2], (len(cell) > 3 and cell[3])
-                    d.t(xx + w - 3, y, ls[0], "Carlito-Bold" if (gov or not ok) else S.f_b, S_TAB,
-                        S.ok if ok else S.ko, "right")
+                    d.t(xx + w - 3, y, verdict(ok) if self.sans_taux else ls[0], "Carlito-Bold" if (gov or not ok) else S.f_b,
+                        S_TAB, S.ok if ok else S.ko, "right")
                 elif style == "st":
                     ok = cell[2]
                     d.t(xx + w - 3, y, ls[0], "Carlito-Bold", S_TAB, S.ok if ok else S.ko, "right")
@@ -233,20 +271,30 @@ class Note:
         d.line(M, y, W - M, y, S.ink, 1.0)
         y -= 15
         etat_ok = R.verified
-        w = chip(d, M, y - 3.2, "VÉRIFIÉ" if etat_ok else "NON VÉRIFIÉ", S.f_v, 6.6, "#FFFFFF", S.ok if etat_ok else S.ko)
+        # « À VÉRIFIER » (ocre) : un contrôle hors périmètre au-delà de 100 % nommé par le moteur (``R.a_verifier``, pied
+        # de poteau — brief v12 § 19.1 point 4) ; jamais « VÉRIFIÉ » en vert dans ce cas
+        a_verif = bool(etat_ok and R.get("a_verifier"))
+        col = S.att if a_verif else (S.ok if etat_ok else S.ko)
+        w = chip(d, M, y - 3.2, "À VÉRIFIER" if a_verif else ("VÉRIFIÉ" if etat_ok else "NON VÉRIFIÉ"), S.f_v, 6.6,
+                 "#FFFFFF", col)
         x = M + w + 8
-        t1 = "η max " + pct(R.eta_max, 1)
-        d.t(x, y, t1, "Carlito-Bold", 8.6, S.ok if etat_ok else S.ko)
-        x += d.w(t1, "Carlito-Bold", 8.6) + 5
-        t2 = ("— dimensionnant : " + self.SYN.court(R.gov) + " (" + self.ref(R.gov.ref) + ")") if R.gov else ""
+        if not self.sans_taux:
+            t1 = "η max " + pct(R.eta_max, 1)
+            d.t(x, y, t1, "Carlito-Bold", 8.6, col)
+            x += d.w(t1, "Carlito-Bold", 8.6) + 5
+        t2 = (("" if self.sans_taux else "— ") + "dimensionnant : " + self.SYN.court(R.gov) + " (" + self.ref(R.gov.ref) + ")") if R.gov else ""
         if not R.geo_ok:
             t2 += " · géométrie non valide"
         if not R.dist_ok:
             t2 += " · Tableau 3.3 non conforme"
-        if R.verified and (R.reserve or R.alerts):
+        if a_verif:
+            t2 += " · à vérifier : " + R.a_verifier
+        elif R.verified and (R.reserve or R.alerts):
             t2 += " · sous réserve des points signalés"
+        if self.sans_taux:
+            t2 = masquer_taux(t2)
         pieces = []
-        for nom, eta, ok, _ in self.SYN.taux_par_element(R):
+        for nom, eta, ok, _ in ([] if self.sans_taux else self.SYN.taux_par_element(R)):
             pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((pct(eta, 0), "Carlito-Bold", S.ok if ok else S.ko))
             pieces.append(("   ", S.f_b, S.ink))
         wt = sum(d.w(t, f, 8) for t, f, _ in pieces)
@@ -255,14 +303,26 @@ class Note:
         for t, f, col in pieces:
             d.t(xr, y, t, f, 8, col)
             xr += d.w(t, f, 8)
-        al = list(R.alerts)
+        # une hypothèse prudente qui CHANGE le résultat (règle 7 du lot B : pied de poteau, calcul manuel), une ligne
+        # ocre, avant les alertes (jamais rangée dans « + n autre(s) point(s) »)
+        for txt in self.lignes_a_verifier(R):
+            txt = masquer_taux(txt) if self.sans_taux else txt
+            y -= 10
+            d.box(M + 1, y - 0.5, 4.2, 4.2, fill=S.att)
+            d.t(M + 9, y, d.fit(txt, S.f_b, 6.8, W - 2 * M - 12), S.f_b, 6.8, S.ink)
+        al = self.alertes_bandeau(R)
         for a in al[:3]:
             y -= 10
             titre, det = self.alerte(a, R)
             col = S.ko if a.block else S.att
             d.box(M + 1, y - 0.5, 4.2, 4.2, fill=col)
             txt = titre + (" : " + det if det else "")
-            d.t(M + 9, y, d.fit(txt, S.f_b, 6.8, W - 2 * M - 12), S.f_b, 6.8, S.ink)
+            txt = masquer_taux(txt) if self.sans_taux else txt
+            l1, l2 = _deux_lignes(d, txt, S.f_b, 6.8, W - 2 * M - 12)
+            d.t(M + 9, y, l1, S.f_b, 6.8, S.ink)
+            if l2:                      # un avis trop long passe à la ligne, il n'est plus coupé (« …mai 20… »)
+                y -= 8.5
+                d.t(M + 9, y, d.fit(l2, S.f_b, 6.8, W - 2 * M - 12), S.f_b, 6.8, S.ink)
         if len(al) > 3:
             y -= 9
             d.t(M + 9, y, "+ " + str(len(al) - 3) + " autre(s) point(s) signalé(s).", S.f_b, 6.4, S.mut)
@@ -327,9 +387,20 @@ class Note:
 
     def conclusion(self, d, x, w):
         S, R = self.S, self.R
-        txt = (R.statut + " à l'ELU selon EN 1993-1-8 et EN 1993-1-1 " + self.NORME
-               + (" — sous réserve des points signalés." if R.verified and (R.reserve or R.alerts) else "."))
-        col = S.ok if R.verified else S.ko
+        # « À VÉRIFIER » (lot de clôture du 27/11/2026) : les raisons que le moteur nomme (articulation à justifier, cas
+        # hors périmètre) — en ocre, jamais en vert, avec les mêmes mots que le bandeau et que l'écran
+        a_verif = bool(R.verified and R.get("a_verifier"))
+        if a_verif:
+            txt = (R.statut.split(" (", 1)[0] + " : " + R.a_verifier + " ; vérifié à l'ELU selon EN 1993-1-8 et "
+                   "EN 1993-1-1 " + self.NORME + " pour le reste.")
+        else:
+            # le détail éprouvé TENU s'écrit aussi (arbitrage A1) : la note dit pourquoi l'attache est une articulation
+            art = phrase_articulation(R) if R.verified else ""
+            txt = (R.statut + " à l'ELU selon EN 1993-1-8 et EN 1993-1-1 " + self.NORME
+                   + (" — sous réserve des points signalés." if R.verified and (R.reserve or R.alerts) else ".")
+                   + ((" " + art[0].upper() + art[1:] + ".") if art else ""))
+        txt = masquer_taux(txt) if self.sans_taux else txt
+        col = S.att if a_verif else (S.ok if R.verified else S.ko)
         lines = d.wrap(txt, S.f_b, 7.2, w - 15)
         h = len(lines) * 7.2 * 1.28 + 7
         y0 = BAS
@@ -344,6 +415,8 @@ class Note:
         textes = formules.textes(R, c)
         if self.mode_lignes == "eta" and len(textes) > 1:
             textes = [textes[0], textes[-1]]
+        if self.sans_taux:
+            textes = [masquer_taux(t) for t in textes]
         bloc = []
         for t in textes:
             bloc.extend(d.wrap(t, S.f_b, S_FORM, largeur - 6))
@@ -474,8 +547,8 @@ class PlanPrincipeFP(PlanPrincipe):
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poutre – plat d'âme soudé", ident or "—", 0.185),
                  ("POUTRES", "P : " + _prof(R, "P") + " " + u.nu_P, "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
-                 ("PLAT", js_str(R.h_p) + "×" + js_str(R.b_p) + "×" + js_str(R.t_p) + " " + u.nu_pl,
-                  "zp " + F(N(u.z_C), 0) + " mm", 0.165),
+                 ("PLAT", nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl,
+                  "zc " + F(N(u.z_C), 0) + " mm", 0.165),
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
                  ("ÉCHELLE", _fmt_echelle(dnm), "A4 paysage", 0.115)]
@@ -509,6 +582,7 @@ def generer_note(R, infos=None, chemin=None):
     doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
     doc_meta["titre"] = "Note de calcul"
     doc_meta["visserie"] = infos.get("visserie", "")
+    doc_meta[SANS_TAUX] = bool(infos.get(SANS_TAUX))          # la note sans les taux (note_kit)
     if chemin is None:
         fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_plat_ame_")
         os.close(fd)

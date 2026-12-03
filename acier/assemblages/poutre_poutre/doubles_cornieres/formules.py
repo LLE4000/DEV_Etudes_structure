@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 
 from acier.js import N, mn
 from acier.formats import F, pct
+from acier.assemblages import materiau as MT
 
 INF = 1e8
 
@@ -27,7 +28,8 @@ INF = 1e8
 @dataclass
 class Sub:
     """Une substitution : ``nom = template(symboles) = template(valeurs) =
-    résultat unité``. ``vals`` : identifiant → (symbole, valeur)."""
+    résultat unité``. ``vals`` : identifiant → (symbole, valeur) ou (symbole, valeur, décimales) — sans décimales
+    données, la valeur s'imprime à quatre chiffres significatifs (``decimales``)."""
     nom: str
     template: str
     vals: dict = field(default_factory=dict)
@@ -59,6 +61,11 @@ def fmt(v, nd=None):
     return s.replace("-", "−")
 
 
+def terme(v):
+    """Un terme tel qu'il est imprimé : ``v`` = (symbole, valeur) ou (symbole, valeur, décimales)."""
+    return fmt(v[1], v[2] if len(v) > 2 else None)
+
+
 def nombre(s):
     """La valeur d'un nombre imprimé."""
     return float(s.replace("−", "-").replace(",", "."))
@@ -68,7 +75,12 @@ _IDENT = re.compile(r"(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)(?![A-Za-z0-9_(]
 _FONCTIONS = {"sqrt", "min", "max", "abs", "pi"}
 
 
-_KILO = "⁣k⁣"          # jeton d'un facteur 1000 (unités), posé avant la substitution
+# le jeton d'un facteur 1000 (unités), posé avant la substitution des identifiants : deux séparateurs invisibles, AUCUN
+# caractère d'identifiant — avec une lettre (« k »), un terme nommé k prenait sa place et le « × 10³ » s'imprimait
+# « × 100 » (trouvé le 11/11/2026 dans les fondations de grues : la part de V, en %)
+_KILO = "\u2063\u2063"
+_PI = re.compile(r"(?<!\w)pi(?!\w)")                 # la constante seule : « H_pied » ne devient pas « H_πed »
+_MOINS_UNAIRE = re.compile(r"(^|[(,]\s*)-(?=\S)")    # un moins en tête, après « ( » ou « , » : le vrai signe moins
 
 
 def _habiller(expr, numerique):
@@ -79,11 +91,12 @@ def _habiller(expr, numerique):
     expr = re.sub(r"sqrt\(3\)", "√3", expr)
     expr = expr.replace("sqrt(", "√(")
     expr = re.sub(r"abs\(([^()]*)\)", r"|\1|", expr)
-    expr = expr.replace("pi", "π")
+    expr = _PI.sub("π", expr)
     expr = re.sub(r"(?<![A-Za-z])(\d+)\.(\d+)", r"\1,\2", expr)
     expr = expr.replace("1e6", "10⁶").replace(_KILO, "10³")
     expr = expr.replace("*", " × " if numerique else "·")
     expr = expr.replace(" - ", " − ")
+    expr = _MOINS_UNAIRE.sub(lambda m: m.group(1) + "−", expr)
     return expr
 
 
@@ -109,7 +122,7 @@ def numerique(s):
         ident = m.group(1)
         if ident in _FONCTIONS:
             return ident
-        return fmt(s.vals[ident][1]) if ident in s.vals else ident
+        return terme(s.vals[ident]) if ident in s.vals else ident
     return _habiller(_IDENT.sub(rep, t), True)
 
 
@@ -142,7 +155,7 @@ def rendre(s):
 
 def evaluer(s):
     """Évalue le gabarit avec les nombres tels qu'ils sont imprimés."""
-    env = {k: nombre(fmt(v[1])) for k, v in s.vals.items()}
+    env = {k: nombre(terme(v)) for k, v in s.vals.items()}
     env.update(sqrt=math.sqrt, min=min, max=max, abs=abs, pi=math.pi)
     return eval(s.template, {"__builtins__": {}}, env)  # noqa: S307 — gabarits internes
 
@@ -309,6 +322,11 @@ def lignes(R, c):
                   dict(tc=("tc", R.t_C), e2=("e2", e2), n2=("n2", n2), p2=("p2", p2), d0=("d0", d0)), Ant, "mm²", 0)
         anv = Sub("Anv", "tc*(hc - e1 - (n1 - 0.5)*d0)",
                   dict(tc=("tc", R.t_C), hc=("hc", R.L_C), e1=("e1", e1), n1=("n1", n1), d0=("d0", d0)), Anv, "mm²", 0)
+        if k == "cbA" and R.get("corrections"):
+            # C1 : le bloc de l'aile A va vers la plus petite pince (les boulons P la poussent vers le haut)
+            anv = Sub("Anv", "tc*(e1m + (n1 - 1)*p1 - (n1 - 0.5)*d0)",
+                      dict(tc=("tc", R.t_C), e1m=("e1,min", min(R.e1_P, R.e1bot_P)), n1=("n1", n1), p1=("p1", R.p1_P),
+                           d0=("d0", d0)), Anv, "mm²", 0)
         b = _bloc(R, "Veff,2,Rd", Ant, Anv, R.fu_C, R.fy_C, 2); b.res = c.Rd
         L = [[ant, anv], [b, _eta(c, "V/VRd", dict(V=("VEd", V), VRd=("Veff,2,Rd", c.Rd)))]]
     elif k == "flB":
@@ -321,6 +339,14 @@ def lignes(R, c):
         med = Sub("MEd", "V/2*(g - tc/2)/1000", dict(V=("VEd", V), g=bras, tc=("tc", R.t_C)), c.Ed, "kNm")
         mrd = Sub("MRd", "tc*hc**2/6*fy/gM0/1e6", dict(tc=("tc", R.t_C), hc=("hc", R.L_C), fy=("fy", R.fy_C), gM0=("γM0", u.g_M0)), c.Rd, "kNm")
         L = [[med, mrd], [_eta(c, "MEd/MRd", dict(MEd=("MEd", c.Ed), MRd=("MRd", c.Rd)))]]
+    elif k == "tsA" and R.get("corrections") and not R.bolt_P:
+        # C5 : ailes A soudées, une rotule plastique au talon
+        mpl = Sub("Mpl", "0.25*hc*tc**2*fy/gM0/1e6", dict(hc=("hc", R.L_C), tc=("tc", R.t_C), fy=("fy", R.fy_C),
+                                                         gM0=("γM0", u.g_M0)), R.Mpl_wA, "kNm")
+        mm = Sub("m", "bA - tc - 0.8*rc", dict(bA=("bA", R.b_A), tc=("tc", R.t_C), rc=("rc", R.r_C)), R.m_wA, "mm", 1)
+        nrd = Sub("NRd", "2*Mpl*1000/m", dict(Mpl=("Mpl", R.Mpl_wA), m=("m", R.m_wA)), c.Rd, "kN")
+        nt = Sub("NT", "2*qn*Lw/1000", dict(qn=("qn", R.qn_P), Lw=("ΣL", R.Lw_P)), c.Ed, "kN")
+        L = [[mpl, mm], [nt, nrd], [_eta(c, "NT/NRd", dict(NT=("NT", c.Ed), NRd=("NRd", c.Rd)))]]
     elif k == "tsA":
         mpl = Sub("Mpl", "0.25*leff*tc**2*fy/gM0/1e6", dict(leff=("Σleff", R.leff_T), tc=("tc", R.t_C), fy=("fy", R.fy_C),
                                                           gM0=("γM0", u.g_M0)), R.Mpl_T, "kNm")
@@ -329,6 +355,10 @@ def lignes(R, c):
         f2 = Sub("FT,2", "(2*Mpl*1000 + n*SFt)/(m + n)", dict(Mpl=("Mpl", R.Mpl_T), n=("n", R.n_T), SFt=("ΣFt,Rd", R.SFt_T), m=("m", R.m_T)), R.FT_2, "kN")
         f3 = Sub("FT,3", "SFt", dict(SFt=("ΣFt,Rd", R.SFt_T)), R.FT_3, "kN")
         L = [[mpl, f1], [f2, f3], [_eta(c, "NEd/min(FT1, FT2, FT3)", dict(NEd=("NEd", NEd), FT1=("FT,1", R.FT_1), FT2=("FT,2", R.FT_2), FT3=("FT,3", R.FT_3)))]]
+        if R.get("corrections"):
+            # C4 : l'effort est la traction réelle des boulons P, 2·nP·Ft,Ed (= NEd sans MEd ni HEd)
+            nt = Sub("NT", "2*nP*Ft", dict(nP=("nP", R.n_P), Ft=("Ft,Ed", R.Ft_P)), c.Ed, "kN")
+            L = [[mpl, f1], [f2, f3], [nt, _eta(c, "NT/min(FT1, FT2, FT3)", dict(NT=("NT", c.Ed), FT1=("FT,1", R.FT_1), FT2=("FT,2", R.FT_2), FT3=("FT,3", R.FT_3)))]]
     elif k in ("tnB", "tnS"):
         if k == "tnB":
             nu = Sub("Nu,Rd", "2*0.9*tc*(hc - n1*d0)*fu/gM2n/1000", dict(tc=("tc", R.t_C), hc=("hc", R.L_C), n1=("n1", R.n1_S),
@@ -383,6 +413,14 @@ def lignes(R, c):
                   dict(tw=("tw", R.tw_S), e1b=("e1,b", R.e1b_S), n1=("n1", R.n1_S), p1=("p1", R.p1_S), d0=("d0", d0)), R.Anv_S, "mm²", 0)
         b = _bloc(R, "Veff,2,Rd", R.Ant_S, R.Anv_S, R.fu_S, R.fy_S, 1); b.res = c.Rd
         L = [[ant, anv], [b, _eta(c, "V/VRd", dict(V=("VEd", V), VRd=("Veff,2,Rd", c.Rd)))]]
+    elif k == "mN" and R.get("court_N"):
+        # grugeage COURT à deux files (MSB P5 §4.2.4.2, correction du 27/11/2026) : le plus grand des deux bras, et la
+        # résistance de la vérification à la 2e file (Vpl = min(VRd,g ; VRd,b))
+        med = Sub("MEd", "V*max(gh + cn, gh + e2b + p2)/1000 + M",
+                  dict(V=("VEd", V), gh=("gh", u.g_h), cn=("c", u.l_n), e2b=("e2,b", R.e2b_S), p2=("p2", u.p2_S),
+                       M=("|MEd,parasite|", Mabs)), c.Ed, "kNm")
+        xn = Sub("xN", "cn - (e2b + p2)", dict(cn=("c", u.l_n), e2b=("e2,b", R.e2b_S), p2=("p2", u.p2_S)), R.xN, "mm", 0)
+        L = [[xn, med, Sub("Mc,2,Rd", None, {}, c.Rd, "kNm")], [_eta(c, "MEd/MRd", dict(MEd=("MEd", c.Ed), MRd=("Mc,2,Rd", c.Rd)))]]
     elif k == "mN":
         med = Sub("MEd", "V*(gh + cn)/1000 + M", dict(V=("VEd", V), gh=("gh", u.g_h), cn=("c", u.l_n), M=("|MEd,parasite|", Mabs)), c.Ed, "kNm")
         subs = [Sub("Wel,N", None, {}, R.W_N, "mm³", 0)]
@@ -400,7 +438,7 @@ def lignes(R, c):
         if R.el_N <= R.lim_N:
             cmax = Sub("c,max", "h", dict(h=("h", R.h_S)), c.Rd, "mm", 0)
         else:
-            K = 160000 if R.fy_S <= 275 else 110000
+            K = 160000 if MT.nominale(R, "S") <= 275 else 110000    # domaine : la NUANCE (limites S275 / S355)
             cmax = Sub("c,max", "K*h/(h/tw)**3", dict(K=("K", K), h=("h", R.h_S), tw=("tw", R.tw_S)), c.Rd, "mm", 0)
         L = [[el, Sub("limite", None, {}, R.lim_N, "", 1), cmax], [_eta(c, "c/cmax", dict(c=("c", u.l_n), cmax=("c,max", c.Rd)))]]
     elif k == "stD":
@@ -431,6 +469,10 @@ def lignes(R, c):
         qz = Sub("qz", "V/2*1000/Lw + M3*1e6*(lh - xg)/Iw", dict(V=("VEd", V), M3=("M", w3), lh=("ℓh", lh), xg=("xg", R["xg_" + X]), **base), R["qz_" + X], "N/mm")
         qx = Sub("qx", "w1*1000/Lw + M3*1e6*(hc/2)/Iw", dict(w1=("|NEd|/2" if X == "S" else "HEd/2", w1), M3=("M", w3), hc=("hc", R.L_C), **base), R["qx_" + X], "N/mm")
         qn = Sub("qn", "w2*1000/Lw", dict(w2=("0" if X == "S" else "NEd/2", w2), **base), R["qn_" + X], "N/mm")
+        if X == "P" and R.get("corrections") and not R.bolt_P:
+            # C3 : MEd et le couple HEd·z tendent aussi les cordons P
+            qn = Sub("qn", "w2*1000/Lw + qnM + qnH", dict(w2=("NEd/2", w2), qnM=("qn(MEd)", R.qnM_P), qnH=("qn(HEd·z)", R.qnH_P),
+                                                         **base), R["qn_" + X], "N/mm")
         qw = Sub("Fw,Ed", "sqrt(qz**2 + qx**2 + qn**2)", dict(qz=("qz", R["qz_" + X]), qx=("qx", R["qx_" + X]), qn=("qn", R["qn_" + X])), R["qw_" + X], "N/mm")
         L = [[fv, fw], [qz, qx, qn, qw], [_eta(c, "FwEd/FwRd", dict(FwEd=("Fw,Ed", c.Ed), FwRd=("Fw,Rd", c.Rd)))]]
     elif k in ("waS", "waP"):

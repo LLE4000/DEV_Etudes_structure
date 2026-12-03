@@ -13,6 +13,7 @@ Conventions (axes de la platine, origine à l'axe du poteau) :
 Unités de saisie : mm, kN, kNm, MPa. Voir docs/assemblages/PIED_POTEAU.md.
 """
 from acier.bibliotheques import DB, PERSO, noms
+from acier.assemblages import materiau as MT
 
 FORME_I = "Profilé en I ou H"
 FORME_RHS = "Profil creux rectangulaire ou carré (RHS / SHS)"
@@ -116,7 +117,7 @@ def defaults():
         "forme": FORME_I,
         "prof_c": "HEA 300", "h_u": None, "b_u": None, "tw_u": None, "tf_u": None, "r_u": None,
         "t_u": None, "nu_c": "S355",
-        "bp_u": 500, "lp_u": 500, "tp_u": 25, "nu_pl": "S355", "a_w": 8,
+        "bp_u": 500, "lp_u": 500, "tp_u": 25, "nu_pl": "S355", "a_w": 8, "contact": NON,
         "n_ax": 2, "n_ay": 2, "w_x": 400, "w_y": 400,
         "ancr": "M24", "classe": "8.8", "typ_a": TYPE_TETE, "hef": 300, "d_h": 40,
         "eta_tau": 10, "eta_k1": 7.7, "eta_nrks": 0, "eta_vrks": 0,
@@ -202,14 +203,44 @@ def fck_de(nom):
         return 0.0
 
 
-def fy_epaisseur(fy, t):
-    """Limite d'élasticité selon l'épaisseur (EN 10025-2) : −10 MPa entre 16
-    et 40 mm, −20 MPa entre 40 et 63 mm (S355 : 355 / 345 / 335)."""
-    if t is None or t <= 16:
-        return fy
-    if t <= 40:
-        return fy - 10
-    return fy - 20
+def acier_epaisseur(nu, t, perso, materiau=None, piece=""):
+    """L'acier d'une pièce du pied de poteau (poteau ou platine) d'épaisseur
+    ``t`` (mm) en nuance ``nu`` : {"fy", "fu", "bw", "t", "nominale", "source"}.
+
+    f_y ET f_u de la table unique du site, selon l'épaisseur (NBN EN 1993-1-1
+    ANB:2018 3.2.1(1), tableaux 3.3 ANB et 3.4 ANB, par
+    ``acier/assemblages/materiau.py``) ; au-delà de la dernière ligne du
+    tableau, ``MA.HorsTable`` (refus nommé : le calcul n'est pas lancé). La
+    règle « −10 / −20 MPa » écrite ici auparavant était fausse en S460
+    (450 au lieu de 440 de 16 à 40 mm) et au-delà de 63 mm (S355 de 70 mm :
+    335 au lieu de 325), et gardait f_u = 510 en S355 (470 de 3 à 100 mm).
+    ``materiau`` : la fonction (nom, t) → acier d'un calcul à la main
+    (benchmark) ; None : la table du site.
+
+    « Personnalisé » (``perso`` = {"fy", "fu", "bw"} saisis) : inchangé — la
+    f_y saisie avec la réduction historique du module (``reduction_perso`` :
+    −10 MPa de 16 à 40 mm, −20 au-delà, côté sûr), f_u et β_w tels quels.
+
+    Une nuance de la table nomme aussi ``fy_saisie`` : la f_y qu'il faudrait
+    SAISIR en « Personnalisé » pour retrouver la f_y retenue (la règle
+    ci-dessus la réduit) — l'écran la reprend quand la pièce passe en
+    « Personnalisé », sans appliquer deux fois la réduction d'épaisseur."""
+    if nu == PERSO:
+        fy = (perso.get("fy") or 0) - reduction_perso(t)
+        return {"fy": fy, "fu": perso.get("fu") or 0, "bw": perso.get("bw") or 0.9, "t": t, "nominale": fy,
+                "source": "saisie (Personnalisé)"}
+    m = MT.lire(nu, t or 0.0, None, materiau, piece)
+    m["fy_saisie"] = m["fy"] + reduction_perso(t)
+    return m
+
+
+def reduction_perso(t):
+    """La réduction historique du module sur une f_y saisie en « Personnalisé »
+    (MPa) selon l'épaisseur ``t`` (mm) : 0 jusqu'à 16 mm, 10 de 16 à 40 mm,
+    20 au-delà (côté sûr, inchangée)."""
+    if t is not None and t > 16:
+        return 10 if t <= 40 else 20
+    return 0
 
 
 def _c(k, l, t="n", o=None, un=None, h=None, si=None):
@@ -263,7 +294,12 @@ GROUPES = [
     dict(t="Platine",
          f=[_c("bp_u", "bp — largeur selon x", "n", un="mm"), _c("lp_u", "lp — longueur selon y", "n", un="mm"),
             _c("tp_u", "tp — épaisseur", "n", un="mm"), _c("nu_pl", "Nuance", "s", ACIERS),
-            _c("a_w", "a — gorge des cordons poteau / platine", "n", un="mm")]),
+            _c("a_w", "a — gorge des cordons poteau / platine", "n", un="mm"),
+            _c("contact", "Appui direct du poteau sur la platine", "s", OUI_NON, si=est_complet,
+               h="« Non » (défaut) : les cordons reprennent aussi la compression. « Oui » : about du poteau scié "
+                 "d'équerre et en contact avec la platine — la compression passe par le contact, les cordons "
+                 "gardent la traction, le cisaillement et la torsion. À n'employer que si le contact est contrôlé "
+                 "à la pose.")]),
     dict(t="Tiges d'ancrage",
          f=[_c("n_ax", "Files (selon x)", "n", si=est_complet), _c("n_ay", "Rangées (selon y)", "n", si=est_complet),
             _c("w_x", "wx — entraxe total des files", "n", un="mm", si=est_complet),

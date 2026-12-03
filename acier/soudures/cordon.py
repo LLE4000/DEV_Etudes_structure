@@ -23,7 +23,7 @@ la gorge est alors perpendiculaire à n (σ⊥ = effort normal / (a·l), > 0 en
 traction). Unités : mm, N, N/mm, N/mm².
 """
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, Optional, Tuple
 
 import numpy as np
@@ -38,6 +38,21 @@ def _unit(v) -> np.ndarray:
     if n < 1e-12:
         raise ValueError("vecteur nul")
     return v / n
+
+
+def _axe(nom: str, p1, p2) -> np.ndarray:
+    """L'axe unitaire P1 → P2 d'un cordon ; un cordon de longueur nulle est refusé EN LE NOMMANT (audit du 28/11/2026,
+    SDR-14 : avant, « Refus : vecteur nul », sans dire lequel)."""
+    d = np.asarray(p2, float) - np.asarray(p1, float)
+    if float(np.linalg.norm(d)) < 1e-12:
+        raise ValueError(f"{nom} : longueur nulle (P1 = P2)")
+    return _unit(d)
+
+
+def _gauche(ea: np.ndarray) -> np.ndarray:
+    """e_z × e_a, la normale dans le plan de joint à GAUCHE d'un axe e_a du plan (e_a,z = 0) : (−e_a,y ; e_a,x ; 0) —
+    le produit vectoriel écrit composante par composante, sans le coût de ``np.cross`` (SDR-18)."""
+    return np.array([-ea[1], ea[0], 0.0 * ea[1] - 0.0 * ea[0]])
 
 
 @dataclass
@@ -57,56 +72,78 @@ class Cordon:
     l_chaine: float = 0.0                 # longueur réelle de la chaîne (avant raccourcissement)
     exclu: bool = False                   # exclu par sa chaîne (trop courte) : ne compte pas
     t_piece: float = 0.0                  # pleine pénétration : l'épaisseur de la pièce que la soudure vaut (affichage)
+    bande: float = 0.0                    # pénétration partielle sans renfort : la gorge p de la soudure dont cette ligne est
+                                          # l'une des trois lignes de Simpson (``lignes_bande``) ; 0 : une ligne seule
+    ligne_bande: str = ""                 # « face », « milieu » ou « racine » : la place de la ligne dans la bande
     note: str = ""
     _cache: Dict = field(default_factory=dict, repr=False)
 
     # ------------------------------------------------------------ géométrie
+    # Un cordon ne se modifie pas après sa construction (``dataclasses.replace`` en fait un nouveau, ``_cache`` vide) :
+    # ses vecteurs se calculent une fois (``_memo``, mêmes opérations, mêmes nombres) — le sélecteur de tube recalcule
+    # 186 tubes de 300 lignes de gorge (audit du 28/11/2026, SDR-18). Les tableaux gardés sont en lecture seule : une
+    # écriture en place lèverait une erreur au lieu de fausser le cordon.
+    def _memo(self, cle: str, calcul) -> np.ndarray:
+        v = self._cache.get(cle)
+        if v is None:
+            v = calcul()
+            if isinstance(v, np.ndarray):
+                v.setflags(write=False)
+            self._cache[cle] = v
+        return v
+
     @property
     def P1(self) -> np.ndarray:
-        return np.asarray(self.p1, dtype=float)
+        return self._memo("P1", lambda: np.array(self.p1, dtype=float))
 
     @property
     def P2(self) -> np.ndarray:
-        return np.asarray(self.p2, dtype=float)
+        return self._memo("P2", lambda: np.array(self.p2, dtype=float))
 
     @property
     def longueur(self) -> float:
-        return float(np.linalg.norm(self.P2 - self.P1))
+        return self._memo("longueur", lambda: float(np.linalg.norm(self.P2 - self.P1)))
 
     @property
     def l_eff(self) -> float:
         """Longueur efficace : l − 2a sans retours d'angle (§4.5.1), bornée à 0 ;
-        longueur entière pour un tronçon de cordon continu."""
-        return self.longueur if (self.retours or self.continu) else max(0.0, self.longueur - 2.0 * self.a)
+        longueur entière pour un tronçon de cordon continu (a : la gorge de la soudure, ``gorge``)."""
+        return self.longueur if (self.retours or self.continu) else max(0.0, self.longueur - 2.0 * self.gorge)
+
+    @property
+    def gorge(self) -> float:
+        """La gorge de la SOUDURE : p pour une ligne de la bande d'une pénétration partielle (``bande``), a sinon."""
+        return self.bande or self.a
 
     @property
     def utile(self) -> bool:
         """Un cordon compte si l_eff ≥ max(30 mm ; 6a) et a ≥ 3 mm (§4.5.1, §4.5.2) ;
         un segment de chaîne ne porte pas de longueur minimale propre (sa chaîne
-        la porte et l'exclut s'il le faut)."""
+        la porte et l'exclut s'il le faut). Une ligne de la bande d'une pénétration
+        partielle est jugée sur la gorge p de sa soudure, pas sur son poids p/6 ou 2p/3."""
         if self.exclu:
             return False
         if self.pleine:                     # pleine pénétration : la pièce, pas de gorge minimale
             return self.l_eff > 1e-9
-        if self.a < A_MIN - 1e-9:
+        if self.gorge < A_MIN - 1e-9:
             return False
-        return self.continu or self.l_eff >= max(L_MIN_ABS, 6.0 * self.a) - 1e-9
+        return self.continu or self.l_eff >= max(L_MIN_ABS, 6.0 * self.gorge) - 1e-9
 
     @property
     def e_a(self) -> np.ndarray:
-        return _unit(self.P2 - self.P1)
+        return self._memo("e_a", lambda: _unit(self.P2 - self.P1))
 
     @property
     def n_t(self) -> np.ndarray:
         """Normale au plan de gorge, orientée vers la pièce rapportée qui s'arrache (σ⊥ > 0 : traction)."""
-        return _unit(np.asarray(self.u_B, float) - np.asarray(self.u_A, float))
+        return self._memo("n_t", lambda: _unit(np.asarray(self.u_B, float) - np.asarray(self.u_A, float)))
 
     @property
     def t_perp(self) -> np.ndarray:
-        return _unit(np.asarray(self.u_A, float) + np.asarray(self.u_B, float))
+        return self._memo("t_perp", lambda: _unit(np.asarray(self.u_A, float) + np.asarray(self.u_B, float)))
 
     def milieu(self) -> np.ndarray:
-        return (self.P1 + self.P2) / 2.0
+        return self._memo("milieu", lambda: (self.P1 + self.P2) / 2.0)
 
     def point(self, s: float) -> np.ndarray:
         """Point d'abscisse réduite s ∈ [0, 1] sur la longueur EFFICACE,
@@ -139,8 +176,8 @@ def cordon_angle(nom: str, p1, p2, a: float, cote: int = +1, **kw) -> Cordon:
         p1 = np.array([p1[0], p1[1], 0.0])
     if len(p2) == 2:
         p2 = np.array([p2[0], p2[1], 0.0])
-    ea = _unit(p2 - p1)
-    gauche = np.cross(np.array([0.0, 0.0, 1.0]), ea)          # normale dans le plan, à gauche de l'axe
+    ea = _axe(nom, p1, p2)
+    gauche = _gauche(ea)          # normale dans le plan, à gauche de l'axe
     u_A = -cote * gauche                                         # hors de la pièce rapportée
     return Cordon(nom, tuple(p1), tuple(p2), float(a), tuple(u_A), (0.0, 0.0, 1.0), **kw)
 
@@ -155,8 +192,8 @@ def cordon_bout_a_bout(nom: str, p1, p2, a: float, cote: int = +1, **kw) -> Cord
         p1 = np.array([p1[0], p1[1], 0.0])
     if len(p2) == 2:
         p2 = np.array([p2[0], p2[1], 0.0])
-    ea = _unit(p2 - p1)
-    n = cote * np.cross(np.array([0.0, 0.0, 1.0]), ea)
+    ea = _axe(nom, p1, p2)
+    n = cote * _gauche(ea)
     z = np.array([0.0, 0.0, 1.0])
     u_A = _unit(n + z)
     u_B = _unit(z - n)
@@ -175,8 +212,8 @@ def cordon_bout_a_bout_T(nom: str, p1, p2, a: float, cote: int = +1, **kw) -> Co
         p1 = np.array([p1[0], p1[1], 0.0])
     if len(p2) == 2:
         p2 = np.array([p2[0], p2[1], 0.0])
-    ea = _unit(p2 - p1)
-    n = -cote * np.cross(np.array([0.0, 0.0, 1.0]), ea)        # hors de la pièce rapportée
+    ea = _axe(nom, p1, p2)
+    n = -cote * _gauche(ea)        # hors de la pièce rapportée
     z = np.array([0.0, 0.0, 1.0])
     u_A = _unit(n - z)
     u_B = _unit(n + z)
@@ -195,13 +232,43 @@ def lignes_pleine_penetration(nom: str, p1, p2, t: float, cote: int = +1, **kw) 
         p1 = np.array([p1[0], p1[1], 0.0])
     if len(p2) == 2:
         p2 = np.array([p2[0], p2[1], 0.0])
-    ea = _unit(p2 - p1)
-    n = -cote * np.cross(np.array([0.0, 0.0, 1.0]), ea)        # hors de la pièce (depuis son plan moyen)
+    ea = _axe(nom, p1, p2)
+    n = -cote * _gauche(ea)        # hors de la pièce (depuis son plan moyen)
     out = []
     for lib, d, part in (("bord 1", +0.5, 1.0 / 6.0), ("milieu", 0.0, 2.0 / 3.0), ("bord 2", -0.5, 1.0 / 6.0)):
         q1, q2 = p1 + n * d * t, p2 + n * d * t
         out.append(cordon_bout_a_bout_T(f"{nom} ({lib})", tuple(q1), tuple(q2), t * part, cote=cote, pleine=True, retours=True,
                                         chaine=nom, l_chaine=float(np.linalg.norm(p2 - p1)), t_piece=t, **kw))
+    return out
+
+
+BANDE = (("face", 0.0, 1.0 / 6.0), ("milieu", 0.5, 2.0 / 3.0), ("racine", 1.0, 1.0 / 6.0))
+
+
+def lignes_bande(cordons: list, p: float, reporter=None) -> list:
+    """Une soudure à pénétration PARTIELLE sans renfort, dans l'ÉPAISSEUR de la pièce rapportée (audit du 28/11/2026,
+    SDR-01) : le chanfrein est taillé dans la pièce, le métal fondu occupe la bande [face − p ; face] (le dessin de la
+    coupe, ``schemas._jonction_coupe``, la remplit ainsi). Chaque cordon ``c`` de gorge p posé à la FACE devient trois
+    lignes de gorge (Simpson, la règle de ``lignes_pleine_penetration`` appliquée à la bande) : à la face (p/6), au
+    milieu de la bande (2p/3) et à la racine (p/6). Elles rendent EXACTEMENT l'aire p·l et l'inertie de la bande, et la
+    fibre extrême (la face) est vérifiée. Avant, une seule ligne de gorge p était posée à la face : l'inertie de flexion
+    d'un T valait 2·p·l·(t/2)², jusqu'à trois fois celle du plat entier (C2, t = 10, p = 4,99 : 49 900 mm⁴ contre
+    l·t³/12 = 16 667 mm⁴), et une partielle était jugée trois fois plus résistante que la pleine pénétration.
+    ``reporter(P, δ)`` : le point P de la face reporté à la profondeur δ dans la pièce (pourtour d'un tube : le contour
+    rentré de δ) ; par défaut, une translation de δ vers la pièce (droite d'un plat). Les lignes gardent le nom de leur
+    soudure comme chaîne (``etat._chaines`` en montre UNE, de gorge p) et ses attributs (tronçon, exclusion)."""
+    out = []
+    p = float(p)
+    for c in cordons:
+        vers_ext = np.asarray(c.t_perp, float)                  # dans le plan, hors de la pièce (t_⊥ d'une soudure en T)
+        for lib, frac, part in BANDE:
+            d = frac * p
+            if reporter is None:
+                q1, q2 = c.P1 - vers_ext * d, c.P2 - vers_ext * d
+            else:
+                q1, q2 = np.asarray(reporter(c.P1, d), float), np.asarray(reporter(c.P2, d), float)
+            out.append(replace(c, nom=f"{c.nom} ({lib})", p1=tuple(float(v) for v in q1), p2=tuple(float(v) for v in q2), a=p * part,
+                               bande=p, ligne_bande=lib, chaine=c.chaine or c.nom, l_chaine=c.l_chaine or c.longueur, _cache={}))
     return out
 
 

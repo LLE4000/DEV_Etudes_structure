@@ -8,6 +8,27 @@ Mise en page unique, validée : A4 paysage, une seule page.
   · flux continu — une vérification qui ne tient pas dans la colonne se
     poursuit dans la suivante, avec un rappel « (suite) ».
 
+Extension (les notes du site, 14/11/2026) : ``planche_suite`` — une planche
+qui déborde ses deux colonnes se POURSUIT sur une page suivante, à la même
+mise en page, au lieu de déborder ; la garde compte ses pages.
+
+Extension (la note des barres en acier, 14/11/2026), sans effet sur une
+planche qui ne s'en sert pas — trois genres d'éléments de plus dans une
+vérification, et deux clés de plus dans un verdict :
+  · ("e", libellé ou None, [membres], résultat) : une SUBSTITUTION
+    « symbole = formule = valeurs = résultat » en mini-LaTeX, repliée sur ses
+    « = » puis, si une ligne dépasse encore la colonne, coupée devant un
+    opérateur (jamais réduite tant qu'elle peut se couper) ;
+  · ("pr", texte) : un paragraphe gris en texte RICHE (ndc_pdf.riche : les
+    segments entre « $ » sont composés) ;
+  · ("tab", colonnes, lignes[, note]) : un petit tableau (kit.table) ;
+  · verdict {"riche": True} : son texte est riche ; {"cale": "51,9 %"} :
+    un mot en gras, à la couleur du verdict, calé à droite de sa bande.
+    (La clé ne s'appelle PAS « droite » : un verdict porte déjà « gauche »,
+    « op », « droite » — les deux membres de ce qu'il compare, ndc_pdf/data.py ;
+    le mot calé s'imprimait en double dans la note de démonstration du kit —
+    trouvé par tests/test_export_pdf_ndc.py, 14/11/2026.)
+
 Les dix variantes ne changent que la palette : teinte du panneau, couleur
 d'accent, teinte du béton. Même grille, mêmes polices, même composition.
 """
@@ -16,7 +37,8 @@ from reportlab.lib.pagesizes import A4, landscape
 A4P = A4
 
 from . import mathx as M
-from .kit import Doc, Frame, hx, mix, sym, formula, kv_rows, chip
+from . import riche as RI
+from .kit import Doc, Frame, hx, mix, sym, formula, kv_rows, chip, table
 from .section import SectionStyle, draw_section
 from . import data as D
 
@@ -35,6 +57,9 @@ class Style:
     m_var, m_rom, m_res = "Carlito-Italic", "Carlito", "Carlito-Bold"
     frac, cases, tight, cases_align = "inline", "rule", 0.88, True
     min_form = 6.0
+    # la place du symbole d'une ligne clé-valeur des vérifications (« Moment inférieur Y  M_y,inf  35,0 kNm »), en
+    # fraction de la colonne ; 1.0 : collé à sa valeur (la note des dalles, 13/11/2026 — extension rétro-compatible)
+    sym_col_v = 0.52
     # --- corps
     s_form, s_kv, s_lab, s_verd, s_tit = 8.0, 7.8, 6.3, 7.3, 9.8
     # --- grille
@@ -46,6 +71,20 @@ class Style:
     n_cols = 2
     lead = 1.25
     title_gap = 13
+    # une planche qui DÉBORDE ses colonnes. Faux : le débordement est dit dans ``d.warnings`` (le générateur Streamlit
+    # repasse alors en trois colonnes). Vrai : elle se POURSUIT sur une page suivante — même en-tête (« (suite) »), même
+    # panneau de gauche, mêmes colonnes, le flux continu avec son rappel « (suite) » — et la garde compte ses pages
+    # (``pages_planche``). Les notes du site (le propriétaire, 14/11/2026 : « il ne faut pas que tu me crées une
+    # troisième colonne qui est moche » ; ce qui déborde, « le petit bout sur une deuxième page »). Extension
+    # rétro-compatible : faux, le document est celui d'avant, à l'octet près.
+    planche_suite = False
+    # une substitution repliée (élément « e ») : l'interligne, le retrait de ses lignes de suite ; un tableau (« tab »)
+    lead_e, retrait_e = 1.36, 9.0
+    s_tab, lead_tab = 6.6, 8.6
+    # pt : ce qu'une colonne peut dépasser sa marge du bas sans que ce soit dit (``d.warnings``) — invisible, la marge
+    # fait 28 pt. Une planche qui se poursuit ne passe à la page suivante qu'au-delà : elle tient sur une page
+    # exactement quand l'ancienne planche ne débordait pas.
+    debord_admis = 1.0
 
     # ------------------------------------------------------------ outils
     def ms(self):
@@ -70,8 +109,10 @@ class Style:
             dia_colors=True)
 
     # ------------------------------------------------------------- rendu
-    def build(self, path, sections=None, doc=None, garde=True):
-        """Rapport complet : page de garde portrait + une planche par section."""
+    def build(self, path, sections=None, doc=None, garde=True, fiches=None):
+        """Rapport complet : page de garde portrait + une planche par section ; ``fiches`` (les fiches de la
+        bibliothèque incluses dans la note, api_web/fiches.py) : après les planches, les pages « Justifications de la
+        bibliothèque », annoncées au sommaire. Sans fiche, le document est celui d'avant, à l'octet près."""
         sections = sections if sections is not None else D.SECTIONS
         doc = doc or D.DOC
         d = Doc(path, A4P if garde else self.page,
@@ -79,10 +120,12 @@ class Style:
         d.warnings = []
         if garde:
             d.new_page(A4P)
-            self.garde(d, doc, sections)
+            self.garde(d, doc, sections, fiches)
         for sec in sections:
             d.new_page(self.page)
             self.planche(d, doc, sec)
+        if fiches:
+            self.justifications(d, doc, fiches)
         return d
 
     # ------------------------------------------------- page de garde (portrait)
@@ -90,15 +133,21 @@ class Style:
     LEGENDE_GARDE = ("Vert : vérifié   ·   Ocre : admissible, à la limite   ·   "
                      "Rouge : non vérifié")
 
-    def garde(self, d, doc, sections):
+    def garde(self, d, doc, sections, fiches=None):
         """Page de garde des notes Poutre / Dalle : une ligne de sommaire par
-        planche (une page chacune). Dessin inchangé : c'est ``garde_lignes``
-        qui porte la mise en page, pour que le rapport d'assemblages ait la
-        même garde."""
+        planche (une page chacune), puis, s'il y en a, la ligne des
+        justifications de la bibliothèque (``fiches``). Dessin inchangé :
+        c'est ``garde_lignes`` qui porte la mise en page, pour que le rapport
+        d'assemblages ait la même garde."""
         lignes = [dict(titre=f"{sec['poutre']} — {sec['section']}",
                        sous=f"{sec.get('beton', '')} / {sec.get('acier', '')}".strip(" /"),
-                       etat=sec.get("etat", ""), couleur=self.coul_etat(sec), pages=1)
+                       etat=sec.get("etat", ""), couleur=self.coul_etat(sec), pages=self.pages_planche(doc, sec))
                   for sec in sections]
+        if fiches:
+            n = len(fiches)
+            lignes.append(dict(titre="Justifications de la bibliothèque",
+                               sous=f"{n} fiche{'s' if n > 1 else ''} — valeurs consultées, copiées dans la note",
+                               etat="", couleur=self.acc, pages=self.pages_justifications(doc, fiches)))
         self.garde_lignes(d, doc, lignes)
         return d
 
@@ -197,18 +246,62 @@ class Style:
         return self.ok
 
     # --------------------------------------------- une planche (paysage)
+    def pages_planche(self, doc, sec):
+        """Le nombre de pages d'une planche : 1 ; quand elle se poursuit (``planche_suite``), le compte d'un tracé à
+        blanc — le même code que le tracé, donc le même compte (le sommaire de la garde en a besoin avant elle)."""
+        if not self.planche_suite:
+            return 1
+        import io
+        d2 = Doc(io.BytesIO(), self.page)
+        d2.warnings = []
+        d2.new_page(self.page)
+        self.planche(d2, doc, sec)
+        return d2.n
+
     def planche(self, d, doc, sec):
+        S = self
+        ms = S.ms()
+        C, cols = self._page_planche(d, doc, sec, ms)
+        suivante = None
+        if S.planche_suite:
+            def suivante():
+                # la page est pleine : la planche se poursuit sur la suivante, à la même mise en page ; ``cols`` prend
+                # ses colonnes (le flux continue dans la première)
+                d.new_page(S.page)
+                cols[:] = self._page_planche(d, doc, sec, ms, suite=True)[1]
+                return cols[0]
+
+        # colonnes de calcul, en flux continu
+        fr = cols[0]
+        for v in sec.get("verifs", []):
+            if not fr.fits(58):
+                if cols.index(fr) + 1 < len(cols):
+                    fr = cols[cols.index(fr) + 1]
+                elif suivante is not None:
+                    fr = suivante()
+            self._titre(d, fr, v)
+            fr = self._items(d, fr, v, ms, cols, suivante)
+
+        nom = f"{sec['poutre']} — {sec['section']}"
+        for f in [C] + cols:
+            if f.overflow() > S.debord_admis:
+                d.warnings.append(f"{nom} : {f.overflow():.0f} pt")
+        return d
+
+    def _page_planche(self, d, doc, sec, ms, suite=False):
+        """Une page de la planche : l'en-tête, le panneau de gauche (la coupe, puis les données) et les colonnes de calcul,
+        vides. Rend (le cadre du panneau, les colonnes). ``suite`` : une page de suite (``planche_suite``), son titre le
+        dit."""
         S = self
         W, H = d.W, d.H
         m = S.margin
-        ms = S.ms()
 
         # en-tête
         y = H - m - 2
         d.t(m, y, doc.get("bureau", ""), S.f_v, 8.4, S.ink)
         d.t(W - m, y, f"{doc.get('date', '')} · indice {doc.get('indice', '')}",
             S.f_b, 8, S.mut, "right")
-        d.t(m, y - 18, f"{sec['poutre']} — {sec['section']}", S.f_h, 14, S.ink)
+        d.t(m, y - 18, f"{sec['poutre']} — {sec['section']}" + (" (suite)" if suite else ""), S.f_h, 14, S.ink)
         wc = 0
         if sec.get("etat"):
             wc = chip(d, W - m, y - 20, sec["etat"].upper(), S.f_v, 6.6,
@@ -234,6 +327,8 @@ class Style:
         d.line(C.x, C.y, C.x1, C.y, mix(S.rule, S.ink, 0.12), 0.5)
         blocs = sec.get("blocs", [])
         reserve = 26 + 13 * sum(1 + len(r) for _, r in blocs[:2]) if blocs else 0
+        if sec.get("reserve") is not None:      # extension : la hauteur à garder sous la figure, quand la planche la connaît
+            reserve = sec["reserve"]
         hc = min(sec.get("coupe_h", S.coupe_h), C.y - m - max(60, reserve))
         dessin = sec.get("dessin")
         if dessin is not None:
@@ -255,19 +350,7 @@ class Style:
         for fr in cols[1:]:
             d.line(fr.x - S.col_gap / 2, top + 4, fr.x - S.col_gap / 2, m + 2,
                    S.rule, 0.45)
-
-        fr = cols[0]
-        for v in sec.get("verifs", []):
-            if not fr.fits(58) and cols.index(fr) + 1 < len(cols):
-                fr = cols[cols.index(fr) + 1]
-            self._titre(d, fr, v)
-            fr = self._items(d, fr, v, ms, cols)
-
-        nom = f"{sec['poutre']} — {sec['section']}"
-        for f in [C] + cols:
-            if f.overflow() > 1.0:
-                d.warnings.append(f"{nom} : {f.overflow():.0f} pt")
-        return d
+        return C, cols
 
     # ---------------------------------------------------------- fragments
     def _data(self, d, ms, x, y, w, blocs, size=7.6, gap=14):
@@ -336,30 +419,49 @@ class Style:
             e = "ok" if k.get("ok", False) else "ko"
         return {"ok": self.ok, "att": self.att, "ko": self.ko}.get(e, self.ko)
 
+    def _lignes_verdict(self, d, fr, k):
+        """Les lignes du texte d'un verdict, repliées dans sa bande — moins la place de son mot de droite, s'il en a un ;
+        des lignes de jetons quand le texte est riche (``k["riche"]``), du texte sinon."""
+        size = self.s_verd
+        wd = d.w(k["cale"], "Carlito-Bold", size) + 10 if k.get("cale") else 0.0
+        if k.get("riche"):
+            return RI.envelopper(k["texte"], self.f_b, size, self._ms_col(self.ink), fr.w - 15 - wd)
+        return d.wrap(k["texte"], self.f_b, size, fr.w - 15 - wd)
+
     def _verdict(self, d, fr, k):
         S = self
         col = S.coul_verdict(k)
         size = S.s_verd
-        lines = d.wrap(k["texte"], S.f_b, size, fr.w - 15)
+        lines = self._lignes_verdict(d, fr, k)
         h = len(lines) * size * 1.28 + 6.5
         fr.down(5)
         t = fr.y
         d.box(fr.x, t - h, fr.w, h, fill=mix(col, "#FFFFFF", 0.90))
         d.box(fr.x, t - h + 1.5, 2.0, h - 3, fill=col)
         for i, ln in enumerate(lines):
-            d.t(fr.x + 9, t - size * (1.02 + i * 1.28), ln, S.f_b, size, S.ink)
+            if k.get("riche"):
+                RI.dessiner(d, fr.x + 9, t - size * (1.02 + i * 1.28), ln, S.f_b, size, S.ink, self._ms_col(S.ink))
+            else:
+                d.t(fr.x + 9, t - size * (1.02 + i * 1.28), ln, S.f_b, size, S.ink)
+        if k.get("cale"):
+            d.t(fr.x1 - 6, t - size * 1.02, k["cale"], "Carlito-Bold", size, col, "right")
         fr.down(h)
         return fr.y
 
-    def _items(self, d, fr, v, ms, cols):
-        """Flux continu : on bascule de colonne dès que la place manque."""
+    def _items(self, d, fr, v, ms, cols, suivante=None):
+        """Flux continu : on bascule de colonne dès que la place manque — après la dernière, sur la page suivante quand
+        la planche se poursuit (``suivante()`` rend la première colonne de la page neuve)."""
         S = self
 
         def place(besoin):
             nonlocal fr
-            if not fr.fits(besoin) and cols.index(fr) + 1 < len(cols):
-                fr = cols[cols.index(fr) + 1]
-                self._suite(d, fr, v)
+            if not fr.fits(besoin):
+                if cols.index(fr) + 1 < len(cols):
+                    fr = cols[cols.index(fr) + 1]
+                    self._suite(d, fr, v)
+                elif suivante is not None and not fr.fits(besoin - S.debord_admis):
+                    fr = suivante()
+                    self._suite(d, fr, v)
             return fr
 
         for it in v["items"]:
@@ -378,7 +480,7 @@ class Style:
                 place(S.s_kv * 1.45)
                 kv_rows(d, fr, [(it[1], it[2], it[3], it[4])], ms, S.f_b,
                         S.f_v, S.s_kv, S.ink, S.mut, S.rule, mode="flat",
-                        sym_col=0.52, lead=1.45)
+                        sym_col=S.sym_col_v, lead=1.45)
             elif it[0] == "t":
                 place(S.s_kv * 1.5)
                 fr.down(S.s_kv * 1.5)
@@ -400,11 +502,231 @@ class Style:
                 place(n * S.s_lab * 1.32 + 3)
                 fr.down(2)
                 d.para(fr, it[1], S.f_b, S.s_lab, S.mut, lead=1.32)
+            elif it[0] == "e":
+                # une substitution « symbole = formule = valeurs = résultat », repliée sur ses « = » : les lignes comptées
+                # sont celles que ``formule_calee`` dessine (riche.lignes_suite)
+                res = r"\res{" + it[3] + "}"
+                n = len(RI.lignes_suite(list(it[2]), res, ms, S.s_form, fr.w, S.retrait_e, couper=True))
+                place((S.s_lab * 1.3 if it[1] else 0.0) + n * S.s_form * S.lead_e + 2.5)
+                if it[1]:
+                    fr.down(S.s_lab * 1.3)
+                    d.t(fr.x, fr.y, it[1], S.f_b, S.s_lab, S.mut)
+                RI.formule_calee(d, fr, list(it[2]), res, ms, S.s_form, retrait=S.retrait_e, lead=S.lead_e, min_size=S.min_form,
+                                 cale="suite", couper=True)
+                fr.down(2.5)
+            elif it[0] == "pr":
+                ms_mut = self._ms_col(S.mut)
+                n = len(RI.envelopper(it[1], S.f_b, S.s_lab, ms_mut, fr.w))
+                place(n * S.s_lab * 1.32 + 3)
+                fr.down(2)
+                RI.paragraphe(d, fr, it[1], S.f_b, S.s_lab, S.mut, ms_mut, 1.32)
+            elif it[0] == "tab":
+                # la hauteur d'un tableau se lit sur un brouillon : ses textes se replient dans leurs colonnes
+                note = it[3] if len(it) > 3 else None
+                import io
+                brouillon = Doc(io.BytesIO(), self.page)
+                brouillon.new_page(self.page)
+                f0 = Frame(fr.x, 1.0e6, fr.w, -1.0e9)
+                table(brouillon, f0, it[1], it[2], S, S.s_tab, S.lead_tab, ms=self._ms_col, note=note)
+                place(8.0 + f0.top - f0.min_y)
+                fr.down(8.0)
+                table(d, fr, it[1], it[2], S, S.s_tab, S.lead_tab, ms=self._ms_col, note=note)
             else:
                 k = v["verdicts"][it[1]]
-                n = len(d.wrap(k["texte"], S.f_b, S.s_verd, fr.w - 15))
+                n = len(self._lignes_verdict(d, fr, k))
                 place(5 + n * S.s_verd * 1.28 + 6.5)
                 self._verdict(d, fr, k)
+        return fr
+
+    # --------------------------------- les justifications de la bibliothèque (api_web/fiches.py ; A4 paysage)
+    # Deux colonnes par page ; chaque fiche COMMENCE dans une colonne neuve et se POURSUIT dans la suivante (puis sur la
+    # page suivante) avec un rappel « J2 (suite) » quand elle est plus longue qu'une colonne — le flux continu des
+    # planches (_items), jamais une fiche tronquée.
+    N_COLS_FICHES = 2
+    LEAD_TAB_FICHE = 8.0
+
+    def _ms_col(self, col):
+        """Le style mathématique de la note dans une couleur donnée (symboles composés des fiches)."""
+        return M.MathStyle(var=self.m_var, rom=self.m_rom, num=self.m_rom, op=self.m_rom, ink=hx(col),
+                           accent=hx(self.acc), rule=hx(col), res=self.m_res, res_color=hx(self.acc),
+                           tight=self.tight)
+
+    def pages_justifications(self, doc, fiches):
+        """Le nombre de pages des justifications, par un tracé à blanc (le sommaire de la garde en a besoin avant
+        qu'elles soient dessinées) — le même code que le tracé, donc le même compte."""
+        import io
+        d2 = Doc(io.BytesIO(), self.page)
+        d2.warnings = []
+        self.justifications(d2, doc, fiches)
+        return d2.n
+
+    def justifications(self, d, doc, fiches):
+        """Les pages « Justifications de la bibliothèque » (A4 paysage, après les planches, le même en-tête) : les
+        fiches incluses dans la note, numérotées J1, J2…, en deux colonnes — titre, valeur retenue, paramètres,
+        lignes de justification avec leur règle, avertissements, extrait du tableau (la ligne et la case retenues en
+        gras), sources, date et moteur. Une fiche plus longue qu'une colonne continue dans la suivante (« J2 (suite) »).
+        L'en-tête de chaque page nomme ses fiches ; ce qui déborderait encore est dit dans ``d.warnings``."""
+        S = self
+        W, H, m = d.W, d.H, S.margin
+        n_cols = self.N_COLS_FICHES
+        etat = {"cols": None, "k": 0, "vus": []}
+
+        def nommer_page():
+            # les fiches de la page s'écrivent dans son en-tête quand on la quitte (on les connaît alors)
+            vus = etat["vus"]
+            if vus:
+                txt = f"fiche J{vus[0]}" if len(vus) == 1 else f"fiches J{vus[0]} à J{vus[-1]}"
+                d.t(W - m, H - m - 18, f"{txt} sur {len(fiches)}", S.f_v, 8, S.ink, "right")
+
+        def nouvelle_page():
+            if etat["cols"] is not None:
+                nommer_page()
+            d.new_page(self.page)
+            y = H - m - 2
+            d.t(m, y, doc.get("bureau", ""), S.f_v, 8.4, S.ink)
+            d.t(W - m, y, f"{doc.get('date', '')} · indice {doc.get('indice', '')}", S.f_b, 8, S.mut, "right")
+            d.t(m, y - 18, "Justifications de la bibliothèque", S.f_h, 14, S.ink)
+            d.line(m, y - 28, W - m, y - 28, S.ink, 1.0)
+            top = y - 38
+            gw = (W - 2 * m - S.col_gap * (n_cols - 1)) / n_cols
+            etat["cols"] = [Frame(m + i * (gw + S.col_gap), top, gw, m) for i in range(n_cols)]
+            for fr in etat["cols"][1:]:
+                d.line(fr.x - S.col_gap / 2, top + 4, fr.x - S.col_gap / 2, m + 2, S.rule, 0.45)
+            etat["k"] = 0
+            etat["vus"] = []
+
+        def colonne_suivante():
+            if etat["k"] + 1 < n_cols:
+                etat["k"] += 1
+            else:
+                nouvelle_page()
+            return etat["cols"][etat["k"]]
+
+        nouvelle_page()
+        for num, f in enumerate(fiches, 1):
+            if num > 1:
+                colonne_suivante()          # chaque fiche commence dans une colonne neuve
+            etat["vus"].append(num)
+            fr = self._fiche(d, etat["cols"][etat["k"]], f, num, colonne_suivante)
+            if fr.overflow() > 1.0:
+                d.warnings.append(f"justification J{num} : {fr.overflow():.0f} pt")
+        nommer_page()
+        return d
+
+    def _suite_fiche(self, d, fr, num):
+        """Rappel en tête de colonne quand une fiche se poursuit."""
+        S = self
+        fr.down(9)
+        d.box(fr.x, fr.y - 1.6, 6.6, 6.6, fill=mix(S.acc, "#FFFFFF", 0.45))
+        d.t(fr.x + 3.3, fr.y - 0.2, "J", S.f_v, 4.6, "#FFFFFF", "center")
+        d.t(fr.x + 12, fr.y, f"J{num} (suite)", S.f_b, S.s_lab + 0.6, S.mut)
+        fr.down(4)
+        d.line(fr.x, fr.y, fr.x1, fr.y, mix(S.rule, S.ink, 0.1), 0.5)
+        fr.down(5)
+        return fr.y
+
+    def _fiche(self, d, fr, f, num, colonne_suivante):
+        """Une fiche dans le flux : ``colonne_suivante()`` rend la colonne où continuer quand la place manque (le
+        rappel « (suite) » s'y écrit). Rend la colonne où la fiche s'achève."""
+        from . import riche as RI
+        S = self
+        ms = self._ms_col(S.ink)
+        ms_mut = self._ms_col(S.mut)
+        size = S.s_tit
+        lead = S.s_kv * 1.45
+        s_rg = S.s_lab - 0.6
+
+        def place(besoin):
+            nonlocal fr
+            if not fr.fits(besoin):
+                fr = colonne_suivante()
+                self._suite_fiche(d, fr, num)
+            return fr
+
+        # le titre : « J1 » dans un carré plein, puis l'intitulé (comme le numéro d'une vérification) ; la valeur
+        # retenue en grand, son symbole ; la phrase des paramètres
+        phrase = RI.auto(f.get("phrase") or "")
+        n_ph = len(RI.envelopper(phrase, S.f_b, S.s_lab, ms_mut, fr.w)) if phrase else 0
+        place(S.title_gap + size * 2.1 + 2 + min(n_ph, 3) * S.s_lab * 1.3 + lead + 6)
+        fr.down(S.title_gap)
+        wn = size * 1.9
+        d.box(fr.x, fr.y - 2.4, wn, size * 1.15, fill=S.acc)
+        d.t(fr.x + wn / 2, fr.y + 0.4, f"J{num}", S.f_v, size * 0.72, "#FFFFFF", "center")
+        d.t(fr.x + wn + 8, fr.y, d.fit(f.get("titre") or "", S.f_h, size, fr.w - wn - 8), S.f_h, size, S.ink)
+        fr.down(size * 2.1)
+        val = f"{f.get('texte') or ''} {f.get('unite') or ''}".strip() or "—"
+        d.t(fr.x, fr.y, val, S.f_h, 15, S.acc)
+        if f.get("symbole"):
+            RI.texte(d, fr.x + d.w(val, S.f_h, 15) + 8, fr.y, RI.auto(f["symbole"]), S.f_b, 8.5, S.mut, ms_mut)
+        if phrase:
+            fr.down(2)
+            RI.paragraphe(d, fr, phrase, S.f_b, S.s_lab, S.mut, ms_mut, lead=1.3, max_lignes=3)
+        fr.down(4)
+        # les lignes de justification : symbole · nom · valeur, la règle dessous en petit
+        for li in f.get("lignes") or ():
+            regles = d.wrap(li.get("regle") or "", S.f_b, s_rg, fr.w - 14)
+            place(lead + len(regles) * s_rg * 1.25 + 3.5)
+            fr.down(lead)
+            maj = (li.get("nom") or "").isupper()
+            if maj:
+                d.box(fr.x - 3, fr.y - S.s_kv * 0.42, fr.w + 6, lead * 0.98, fill=mix(S.acc, "#FFFFFF", 0.88))
+            sw = RI.texte(d, fr.x, fr.y, RI.auto(li.get("symbole") or ""), S.f_b, S.s_kv, S.ink, ms)
+            v = li.get("texte") or ("—" if li.get("valeur") is None else str(li["valeur"]))
+            v = f"{v} {li.get('unite') or ''}".strip()
+            f_val = S.f_v if maj else S.f_b
+            wv = d.w(v, f_val, S.s_kv)
+            d.t(fr.x1, fr.y, v, f_val, S.s_kv, S.ink, "right")
+            nom = li.get("nom") or ""
+            x_nom = fr.x + max(sw + 8, 46)
+            d.t(x_nom, fr.y, d.fit(nom.capitalize() if maj else nom, S.f_b, S.s_kv, fr.x1 - wv - 8 - x_nom),
+                S.f_b, S.s_kv, S.ink if maj else S.mut)
+            for ln in regles:
+                fr.down(s_rg * 1.25)
+                d.t(fr.x + 14, fr.y, ln, S.f_b, s_rg, S.mut)
+            fr.down(1.5)
+            d.line(fr.x, fr.y - 2, fr.x1, fr.y - 2, mix(S.rule, S.ink, 0.06), 0.4)
+        for a in f.get("avertissements") or ():
+            n = len(d.wrap(a, S.f_b, S.s_verd, fr.w - 15))
+            place(5 + n * S.s_verd * 1.28 + 6.5)
+            self._verdict(d, fr, {"texte": a, "etat": "att"})
+        # l'extrait du tableau (entier dans une colonne) : la ligne et la case retenues en gras
+        x = f.get("extrait")
+        if x and x.get("entetes"):
+            ent = x["entetes"]
+            n_col = len(ent)
+            lignes_x = list(x.get("lignes") or ())
+            st = 6.3 if n_col <= 6 else (5.9 if n_col <= 10 else 5.4)
+            n_src = len(RI.envelopper(RI.auto(x.get("source") or ""), S.f_b, st * 0.9, ms_mut, fr.w)) if x.get("source") else 0
+            place(S.s_kv * 1.9 + 5 + 12 + len(lignes_x) * (self.LEAD_TAB_FICHE + 1.2) + min(n_src, 3) * st * 0.9 * 1.24 + 8)
+            fr.down(S.s_kv * 1.9)
+            # (le titre tel quel, en symboles composés : « γ_s » ne devient pas « Γ_S »)
+            RI.texte(d, fr.x, fr.y, RI.auto(x.get("titre") or ""), S.f_v, S.s_lab, S.mut, self._ms_col(S.mut), width=fr.w)
+            fr.down(5)
+            w0 = fr.w / n_col if n_col <= 2 else min(70.0, fr.w * 0.24)
+            wc = (fr.w - w0) / (n_col - 1) if n_col > 1 else 0.0
+            cols = [(RI.auto(ent[0]), w0, "left")] + [(RI.auto(e), wc, "right") for e in ent[1:]]
+            case = x.get("case")
+            lignes = []
+            for i, li in enumerate(lignes_x):
+                sur = bool(case) and case[0] == i
+                lignes.append([("lab", li[0], sur)] + [("num", c, sur and case[1] == j) for j, c in enumerate(li[1:], 1)])
+            table(d, fr, cols, lignes, S, st, self.LEAD_TAB_FICHE, s_ent=5.2, ms=self._ms_col, note=x.get("source") or None)
+        # les sources, puis la date et le moteur
+        if f.get("sources"):
+            place(S.s_lab * 1.4 + (S.s_lab - 0.4) * 1.28)
+            fr.down(S.s_lab * 1.4)
+            for s in f["sources"]:
+                n = len(d.wrap(s, S.f_b, S.s_lab - 0.4, fr.w))
+                place(n * (S.s_lab - 0.4) * 1.28)
+                d.para(fr, s, S.f_b, S.s_lab - 0.4, S.mut, lead=1.28)
+        date = str(f.get("date") or "")
+        if len(date) == 10 and date[4] == "-" and date[7] == "-":
+            date = f"{date[8:]}/{date[5:7]}/{date[:4]}"      # l'état garde la date ISO ; la note l'écrit à la française
+        pied = " · ".join(t for t in (date, f.get("moteur")) if t)
+        if pied:
+            place(S.s_lab * 1.6 + 2)
+            fr.down(S.s_lab * 1.6)
+            d.t(fr.x, fr.y, d.fit(pied, S.f_b, S.s_lab - 0.6, fr.w), S.f_b, S.s_lab - 0.6, S.mut)
         return fr
 
 
