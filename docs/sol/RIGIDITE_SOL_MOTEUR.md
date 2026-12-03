@@ -43,6 +43,7 @@ forme dans `api_web/sol.py` (clé `sol`, établi `rigidite-sol`).
 | `tests/test_sol_qc_seul.py` | `sol/qc_seul.py` : l'ancien résultat (l'écran, inchangé) et le nouveau, la fidélité de k mesurée par le moteur, mutations, pureté |
 | `site/web/verifier_site.js`, filtre « sol » | le parcours dans le navigateur aux trois formats : l'essai collé, l'aperçu, les couches, « Redécouper », la pression brute — la page contre le témoin à chaque pas |
 | `tests/test_audit_saf_sol.py` | l'audit du 28/11/2026 (§ 8) : les constats corrigés, l'ancien et le nouveau résultat de chacun |
+| `tests/reference_refonte/sol.json` | la photo gelée du module (`tests/test_reference_refonte.py sol`, 21 cas) : regelée le 03/12/2026, sa raison écrite dans la photo (§ 9.3) |
 
 ## 2 · La méthode (celle de l'écran, inchangée)
 
@@ -381,11 +382,32 @@ semelle de 1 m, l'écart d'un des quatre sondages passe à −11 %.
 Ce que le site ajoute à la fondation du moteur (`api_web/sol.PROPRES`) : `trace`, `qc_seul` (les deux rapports) et
 `ouverte` (la couche dépliée). Une note d'avant (sans ces clés) se relit avec les défauts.
 
+Ce que la suite complète de fin de lot a fait SUIVRE, et ce qu'elle a TROUVÉ :
+
+- *suit* — la photo gelée du module (`tests/reference_refonte/sol.json`) décrivait l'ancien écran. Comparée en entier à
+  la nouvelle avant d'être refaite : aucun k, aucun tassement, aucun verdict, aucun dessin ne change, aucune valeur
+  montrée ne disparaît ; s'ajoutent les clés `ouverte` et `qc_seul` de la note et l'avis « Où se fait le tassement ».
+  Les champs d'une couche ne se voient plus que dans sa ligne dépliée : neuf cas de plus les photographient (une couche
+  ouverte, l'essai sans frottement collé puis versé, l'assise déplacée, « Redécouper », la pression nette nulle puis
+  brute, un rapport hors domaine). Regel accepté avec sa raison, écrite dans la photo ;
+- *suit* — la section « sol » du parcours du navigateur n'était pas dans la table des morceaux
+  (`outils/parcours_parallele.py`, MORCEAUX et SECTIONS) : inscrite ;
+- *trouvé* — `commun.zone_texte` écrivait l'attribut `data-coller` avec un antislash DANS l'expression d'une f-string :
+  une erreur de syntaxe avant Python 3.12, et le harnais charge `api_web/commun.py` avec le python3 du système
+  (3.11). Ni le navigateur (Pyodide : Python 3.13) ni les suites (python3.12) ne le voyaient ; les parcours filtrés du
+  module (« sol », « module:sol », « formats:sol ») non plus : ils ne jouent pas le contrôle des briques. L'attribut est
+  préparé hors de la f-string ;
+  `tests/test_site_web.py` § 10 rougit s'il y revient.
+
 ### 9.4 · Ce qui reste ouvert
 
 - **Le rechargement** après terrassement (§ 9.1) : un facteur à faire confirmer par le géotechnicien du projet.
 - **Les cotes** : chaque sondage a sa propre cote de surface (lue dans le tableau du laboratoire, dite dans l'aperçu,
-  pas gardée) ; l'assise et la nappe se saisissent encore en profondeurs, communes à tous les sondages.
+  pas gardée) ; l'assise et la nappe se saisissent encore en profondeurs, communes à tous les sondages. Sur le cas réel,
+  les quatre surfaces s'étagent sur 38 cm : la même profondeur d'assise y tombe jusqu'à 38 cm plus haut ou plus bas
+  selon le sondage, et k s'en écarte jusqu'à 7 % (1,06 pour 1,14 MN/m³ sur un sondage). Aujourd'hui : décaler à la main
+  les profondeurs du sondage, ou une fondation par sondage. *Proposé* : saisir l'assise en COTE, chaque sondage gardant
+  la sienne — un choix de modèle, à valider par le bureau.
 - **Le classeur .xls du laboratoire** ne se lit pas (binaire) : on colle ses colonnes.
 - **L'annexe D.4 de l'EN 1997-2** : à lire dans le texte officiel avant d'en faire des valeurs proposées.
 - **Un essai À frottement** garde le découpage de l'écran (Robertson), qui ne coupe pas à l'assise et n'est pas vérifié

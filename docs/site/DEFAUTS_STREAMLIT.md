@@ -63,6 +63,11 @@ Le site ne reproduit plus cet écran depuis le 10/11/2026 (docs/site/LOT_Q_QUATR
 - NON CONSERVATIF n° 1 : le conseil « Prolonge le profil … descendre à 2,5·B m » ne dit pas qu'il se compte sous l'assise. Exemple : D = 3 m, B = 2 m ; l'écran conseille 5 m alors qu'il faut au moins 8 m sous le TN. Qui suit le conseil garde un k SURESTIMÉ ; le message reste affiché, l'erreur n'est donc pas silencieuse. Le site ajoute la précision.
 - NON CONSERVATIF n° 2 : l'abaque (mode 5) n'a pas de longueur L, donc pas de correction de forme de Terzaghi. Pour une semelle filante sur sable, k est surestimé jusqu'à 1,5 fois (facteur (1 + 0,5·B/L)/1,5).
 - NON CONSERVATIF n° 3 : profil trop court au plafond 6·B ; k surestimé, et le message accuse à tort le profil saisi.
+- **Le site ne suit plus l'écran sur les quatre points suivants depuis le 03/12/2026** (premier cas réel du module, quatre sondages au cône mécanique : `docs/sol/RIGIDITE_SOL_MOTEUR.md` § 9).
+- NON CONSERVATIF n° 4 : un essai SANS frottement (cône mécanique, qc seul) devient UNE couche de tout le sondage, au qc moyen, sans module ; avec le module suggéré par un type de sol choisi ensuite, k sort 12 à 60 fois trop grand (13 à 18 MN/m³ pour 0,29 à 1,14 calculés couche par couche). Le site découpe sur qc seul et vérifie ses couches contre le calcul mesure par mesure (`sol/qc_seul.py`).
+- NON CONSERVATIF n° 5 : le tableau d'un laboratoire (profondeur, cote, qc, effort total), sans en-tête reconnu, est lu « profondeur, qc, fs » : la COTE passe pour qc. Le site reconnaît la colonne des cotes à son contenu et l'écarte.
+- NON CONSERVATIF n° 6 : le « M suggéré (qc) » de la base des sols vaut 4 à 5 fois celui des rapports de sondage belges (1,5 · qc) : sur le cas réel, k = 1,29 à 4,73 MN/m³ au lieu de 0,29 à 1,14. Le site le dit « littérature, valeur haute », écrit le rapport M / qc de la couche et propose la valeur prudente.
+- NON CONSERVATIF n° 7 : « un k élevé augmente les moments de pointe » (message des deux bornes ; la fiche mémo dit de même qu'un k trop faible les diminue) : c'est l'inverse sous une charge — qui suit la phrase vérifie les moments de la dalle à la borne HAUTE de k. Mesuré sur une dalle de 15 cm : 28 kNm/m à k = 0,3 MN/m³, 8,4 à k = 3. Le site écrit la phrase dans le bon sens.
 
 ### Maturité du béton
 
