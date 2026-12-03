@@ -26,6 +26,7 @@ if RACINE not in sys.path:
 
 from api_web import age as AGE  # noqa: E402
 from api_web import plancher as PL  # noqa: E402
+from api_web import sol as SOL  # noqa: E402
 from api_web import taux as TX  # noqa: E402
 
 CAS = {}
@@ -448,6 +449,24 @@ cas("sol", "largeur négative refusée", LIM, [neuf(), mod("B", "-2")], {"messag
 cas("sol", "fichier GEF illisible (PARCOURS)", LIM, [neuf(), mod("sondages/0/fichier", {"nom": "faux.gef", "texte": "pas un essai"})], {"message": True})
 cas("sol", "couche retirée, sondage ajouté", LIM, [neuf(), mod("sondages/0/couches/2/-", 1), mod("sondages/+", 1)])
 cas("sol", "fondation ajoutée", LIM, [neuf(), act("ajouter"), mod("B", "3")], {"elements": 2})
+# 03/12/2026 · l'écran trié (docs/sol/RIGIDITE_SOL_MOTEUR.md § 9) : les couches sont des LIGNES repliées — leurs champs ne se
+# voient que dans la ligne ouverte, que les cas d'avant n'ouvrent pas — et l'essai SANS frottement (cône mécanique) se
+# découpe sur qc seul. Ces cas-ci photographient ce que les douze premiers ne montrent plus, ou pas encore.
+_S_QC = [neuf(), mod("D", "2"), mod("sondages/0/colle", SOL._essai_qc_demo())]
+_S_VERSE = _S_QC + [mod("sondages/0/import/valider", 1)]
+cas("sol", "une couche ouverte : ses champs et le bouton du module prudent", REF, [neuf(), mod("ouverte", "0/1")],
+    {"sans_message": True})
+cas("sol", "essai sans frottement collé : l'aperçu des couches (PARCOURS)", REF, _S_QC, {"sans_message": True})
+cas("sol", "essai sans frottement versé au tableau : k entre deux bornes", REF, _S_VERSE, {"avis": "aux DEUX bornes"})
+cas("sol", "essai sans frottement, une couche ouverte : M = a × qc et sa borne haute", REF, _S_VERSE + [mod("ouverte", "0/2")],
+    {"sans_message": True})
+cas("sol", "assise déplacée après le découpage : les couches ne résument plus l'essai (PARCOURS)", LIM,
+    _S_VERSE + [mod("B", "0,6"), mod("L", "0,6"), mod("D", "7")], {"avis": "ne résument plus l'essai"})
+cas("sol", "… puis « Redécouper l'essai » : l'aperçu revient (PARCOURS)", LIM,
+    _S_VERSE + [mod("B", "0,6"), mod("L", "0,6"), mod("D", "7"), mod("sondages/0/redecouper", 1)], {"sans_message": True})
+cas("sol", "charge plus légère que les terres enlevées : la pression nette est nulle", LIM, _S_VERSE + [mod("q", "10")])
+cas("sol", "… puis la pression brute", LIM, _S_VERSE + [mod("q", "10"), mod("q_net", "false")])
+cas("sol", "rapport a hors du domaine refusé (PARCOURS)", LIM, _S_QC + [mod("qc_seul/a_haut", "12")], {"message": True})
 
 # ====================================================================== taux d'armature
 # refait le 10/11/2026 (Lot Q, docs/site/LOT_Q_QUATRE_MODULES.md § 3) : un QUANTITATIF, sans taux d'utilisation — pas de
