@@ -770,9 +770,17 @@ export function ouvrirEtabli(hote, ctx) {
     }, { signal });
     // un TABLEAU collé (copié dans Excel : des tabulations ou plusieurs lignes) dans un champ qui porte data-coller part au
     // moteur EN UNE FOIS, au chemin data-coller (le « Générateur SAF » : les réactions P1 à P4, un jeu par ligne)
+    // … et dans une ZONE de texte qui porte data-coller (l'essai de sol), le tableau collé part AUSSITÔT : la zone est
+    // quittée pour nous — c'est en la quittant qu'un champ part, et sur un téléphone rien ne le dit ; le clavier, lui,
+    // cache l'aperçu qui s'affiche dessous. Le collage se fait d'abord (ce qu'on ajoute à un texte déjà là est gardé).
     $("#donnees").addEventListener("paste", (ev) => {
-      const el = ev.target.closest("input[data-coller]");
       const texte = ev.clipboardData && ev.clipboardData.getData("text");
+      const zone = ev.target.closest("textarea[data-coller]");
+      if (zone) {
+        if (texte && /[\t\n]/.test(texte.trim())) setTimeout(() => { if (zone.isConnected) zone.blur(); });
+        return;
+      }
+      const el = ev.target.closest("input[data-coller]");
       if (!el || !texte || !/[\t\n]/.test(texte.trim())) return;
       ev.preventDefault();
       envoyer("modifier", { chemin: el.dataset.coller.split("/"), valeur: texte });

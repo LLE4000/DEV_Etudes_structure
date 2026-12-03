@@ -513,11 +513,14 @@ def texte(chemin: Sequence, valeur: str, indice: str = "", desactive: bool = Fal
             f' value="{esc(valeur or "")}" placeholder="{esc(indice)}"{" disabled" if desactive else ""}></div>')
 
 
-def zone_texte(chemin: Sequence, valeur: str, lignes: int = 5, indice: str = "", desactive: bool = False) -> str:
+def zone_texte(chemin: Sequence, valeur: str, lignes: int = 5, indice: str = "", desactive: bool = False, coller: bool = False) -> str:
     """Un texte sur plusieurs lignes (un tableau collé depuis Excel, une liste de couches…) : il part au moteur en
-    quittant la zone, comme un champ ; ``desactive`` : verrouillé."""
+    quittant la zone, comme un champ ; ``desactive`` : verrouillé ; ``coller`` : un TABLEAU qu'on y colle part aussitôt
+    (l'écran quitte la zone pour nous — data-coller, js/etabli.js) : sur un téléphone, rien ne dit qu'il faut la quitter
+    pour qu'il soit lu, et le clavier cache ce qui s'affiche dessous."""
     return (f'<div class="field area{" locked" if desactive else ""}"><textarea data-chemin="{_attr_chemin(chemin)}" data-sorte="texte" rows="{int(lignes)}"'
-            f' placeholder="{esc(indice)}" spellcheck="false"{" disabled" if desactive else ""}>{esc(valeur or "")}</textarea></div>')
+            f' placeholder="{esc(indice)}" spellcheck="false"{" data-coller=\"1\"" if coller else ""}{" disabled" if desactive else ""}>'
+            f'{esc(valeur or "")}</textarea></div>')
 
 
 def fichier(chemin: Sequence, libelle: str, accept: str = ".csv,.txt") -> str:
