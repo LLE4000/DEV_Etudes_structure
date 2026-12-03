@@ -57,7 +57,7 @@ VERIF = os.path.join(RACINE, "site", "web", "verifier_site.js")
 TEMOIN = os.path.join(RACINE, ".temoin_tests", "parcours.json")
 # les morceaux : l'union est le passage complet (test : tests/test_parcours_parallele.py)
 MORCEAUX = ("formats", "modules", "garde", "poutre", "telecharger", "exporter", "meteo", "sonde", "enregistrement",
-            "ouverture", "pilote", "corniere", "barres", "assemblages", "saf", "prix_grues", "plaques", "piege", "bibliotheque", "note_pdf", "bureau",
+            "ouverture", "pilote", "corniere", "barres", "assemblages", "saf", "sol", "prix_grues", "plaques", "piege", "bibliotheque", "note_pdf", "bureau",
             "demarrage")
 # les morceaux joués SEULS, après les autres (ils mesurent des temps : une machine chargée les rend « non mesurés »)
 SEULS = ("sonde", "demarrage")
@@ -85,6 +85,7 @@ SECTIONS = {
     "barres": "profil",
     "assemblages": "assemblages",
     "saf": "saf",
+    "sol": "sol",             # (03/12/2026 : l'essai sans frottement, collé puis découpé — joué aussi par « module:sol »)
     "prix_grues": "prix_grues",
     "plaques": "dalle",       # (la dalle et la prédalle, module absorbé)
     "nappes": "dalle",
