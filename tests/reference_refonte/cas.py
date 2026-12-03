@@ -467,6 +467,26 @@ cas("sol", "… puis « Redécouper l'essai » : l'aperçu revient (PARCOURS)", 
 cas("sol", "charge plus légère que les terres enlevées : la pression nette est nulle", LIM, _S_VERSE + [mod("q", "10")])
 cas("sol", "… puis la pression brute", LIM, _S_VERSE + [mod("q", "10"), mod("q_net", "false")])
 cas("sol", "rapport a hors du domaine refusé (PARCOURS)", LIM, _S_QC + [mod("qc_seul/a_haut", "12")], {"message": True})
+# 03/12/2026 · l'essai À FROTTEMENT, vérifié pour la fondation (docs/sol/RIGIDITE_SOL_MOTEUR.md § 10) : coupé à l'assise, affiné,
+# nommé par sa classe de Robertson ; la fondation qui change ; le préforage ; le sol organique et son geste.
+_S_FS = [neuf(), mod("sondages/0/colle", SOL._essai_fs_demo("croit"))]
+_S_FS_VERSE = _S_FS + [mod("sondages/0/import/valider", 1)]
+_S_TOURBE = [neuf(), mod("sondages/0/colle", SOL._essai_fs_demo("tourbe")), mod("sondages/0/import/valider", 1)]
+cas("sol", "essai à frottement collé : ses couches vérifiées sous le nom de leur sol, l'assise marquée (PARCOURS)", REF, _S_FS,
+    {"sans_message": True})
+cas("sol", "essai à frottement versé au tableau : le module vient de Robertson", REF, _S_FS_VERSE, {"avis": "Robertson"})
+cas("sol", "essai à frottement, une couche ouverte : Ic, classe, rapport M / qc", REF, _S_FS_VERSE + [mod("ouverte", "0/1")],
+    {"sans_message": True})
+cas("sol", "essai à frottement découpé pour un radier, puis une semelle de 1 m : les couches ne résument plus l'essai (PARCOURS)", LIM,
+    [neuf(), mod("B", "6,3"), mod("L", "17,5"), mod("D", "2,25")] + _S_FS_VERSE[1:] + [mod("B", "1"), mod("L", "1")],
+    {"avis": "ne résument plus l'essai"})
+cas("sol", "essai à frottement préforé, assise au-dessus de la première mesure : k non calculable (PARCOURS)", LIM,
+    [neuf(), mod("D", "0,8"), mod("sondages/0/colle", SOL._essai_fs_demo("prefore")), mod("sondages/0/import/valider", 1)],
+    {"avis": "k non calculable"})
+cas("sol", "essai à frottement, tourbe : la couche organique ouverte et son geste (PARCOURS)", LIM, _S_TOURBE + [mod("ouverte", "0/2")],
+    {"sans_message": True})
+cas("sol", "… le geste fait : M = 0,5 à 0,7 × qc (PARCOURS)", LIM,
+    _S_TOURBE + [mod("ouverte", "0/2"), mod("sondages/0/couches/2/organique", 1)], {"sans_message": True})
 
 # ====================================================================== taux d'armature
 # refait le 10/11/2026 (Lot Q, docs/site/LOT_Q_QUATRE_MODULES.md § 3) : un QUANTITATIF, sans taux d'utilisation — pas de

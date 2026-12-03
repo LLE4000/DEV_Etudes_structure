@@ -47,13 +47,6 @@
 .sol-attente .msg { border-top: 0; padding: 0; }
 .sol-attente .row { grid-template-columns: minmax(0, 1fr) 116px; }
 .sol-decs { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
-.sol-dec { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 8px; padding: 5px 8px; font-size: 11.5px; align-items: baseline;
-  border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-.sol-dec .m { text-align: right; }
-.sol-dec b { grid-column: 1 / -1; }
-.sol-dec:last-child { border-bottom: 0; }
-.sol-dec span { color: var(--ink-3); white-space: nowrap; }
-.sol-dec b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sol-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sol-actions .addrow { margin-right: 6px; }
 .btn.sol-dl, .btn.sol-suppr { text-decoration: none; color: var(--ink-2); }
@@ -132,10 +125,11 @@
 .sol-couche .sh2 .moins:not(.sol-replier) { margin-left: auto; }
 .sol-couche .sh2 .sol-z + .sol-replier, .sol-couche .sh2 .aide + .sol-replier { margin-left: auto; }
 .sol-leg { overflow-wrap: anywhere; }
-.btn.sol-prudent { align-self: flex-start; height: auto; min-height: 28px; padding: 4px 9px; font-size: 11.5px; white-space: normal; text-align: left; }
+/* les gestes d'une couche dépliée : « Prudent : M = 1,5 × qc », et pour un sol organique « M = 0,5 à 0,7 × qc » */
+.btn.sol-prudent, .btn.sol-organique { align-self: flex-start; height: auto; min-height: 28px; padding: 4px 9px; font-size: 11.5px; white-space: normal; text-align: left; }
 .btn.sol-brute { align-self: flex-start; }
 .btn.sol-brute svg.i { width: 14px; height: 14px; }
-.btn.sol-prudent > span { display: inline; }
+.btn.sol-prudent > span, .btn.sol-organique > span { display: inline; }
 /* l'aperçu d'un essai sans frottement : un tableau — ses colonnes se règlent sur leur contenu, aucune valeur n'est coupée */
 .sol-dqt { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .sol-dqt th { padding: 4px 8px; font-size: 10.5px; font-weight: 600; color: var(--ink-4); text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
@@ -147,8 +141,12 @@
 .sol-dqt tr.sol-dq-assise td { padding: 3px 8px; background: color-mix(in srgb, var(--accent-soft) 45%, var(--panel)); }
 @media (max-width: 700px) {
   .sol-rang { min-height: 44px; }
+  .btn.sol-prudent, .btn.sol-organique { min-height: 44px; }
 }
 /* l'assise de la fondation, marquée dans une liste de couches : au-dessus d'elle, rien n'entre dans le calcul */
 .sol-assise { display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 650; letter-spacing: .02em; text-transform: uppercase;
   color: var(--accent-hover); white-space: nowrap; }
 .sol-assise::before, .sol-assise::after { content: ""; flex: 1; min-width: 8px; border-top: 1.5px dashed var(--accent-line); }
+/* (03/12/2026) l'aperçu d'un essai À frottement : ses couches rangées sous le nom de leur sol (la classe de Robertson) */
+.sol-dqt tr.sol-dq-nat td { padding: 7px 8px 2px; text-align: left; white-space: normal; font-size: 11px; font-weight: 650; color: var(--ink-2); border-bottom: 0; }
+.sol-dqt tr.sol-dq-nat.org td { color: #B45309; }

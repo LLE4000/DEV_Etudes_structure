@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "79d372e492a70f5a0d343b117943388be977e4bf81109a3f724ad74a4654c700",
+ "sha256": "4e35081b8ff416856d3a2c2ae20ddfe30ce3d577b5c67cfd57429cbfa26a807a",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -414,6 +414,7 @@
   "saf/fondation_grue/verification.py",
   "sol/__init__.py",
   "sol/base.py",
+  "sol/frottement.py",
   "sol/imports.py",
   "sol/qc_seul.py",
   "sol/rigidite.py",
@@ -481,5 +482,5 @@
   "soudures": "cac3aacd17be093e",
   "taux": "954eb1da293405ef"
  },
- "version": "d8d405d3710c9311"
+ "version": "4254631bd60b0f70"
 }

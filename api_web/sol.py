@@ -26,6 +26,7 @@ import re
 from typing import Dict, List, Optional, Sequence, Tuple
 from urllib.parse import quote
 
+from sol import frottement as FR
 from sol import qc_seul as Q
 from sol import rigidite as R
 
@@ -76,7 +77,11 @@ LEGENDE_KB = ("À sol identique, k varie fortement avec la taille de la fondatio
 # (03/12/2026) le texte disait « Les couches seront créées d'après qc seul » : l'écran n'en créait qu'UNE, de tout le
 #  sondage, au qc moyen et sans module — sol/qc_seul.py les découpe désormais vraiment, et pose M = a·qc
 SANS_FS = "Essai sans frottement (cône mécanique) : le module est tiré de la pointe, M = a × q<sub>c</sub>."
+# (03/12/2026) un essai à frottement gardait le découpage de l'écran, sans coupe à l'assise ni contrôle : sol/frottement.py
+AVEC_FS = ("Essai avec frottement : le sol est reconnu d'après q<sub>c</sub> et f<sub>s</sub> (Robertson) ; le module M en est "
+           "tiré, entre deux bornes.")
 ECART_ALERTE = 0.05      # au-delà de 5 % d'écart sur k avec le calcul mesure par mesure, les couches ne résument plus l'essai
+RAPPORTS_USUELS = "1,5 à 2,5"      # M / qc des rapports de sondage belges, hors sols organiques (sol/qc_seul.py, en-tête)
 AIDE_A = ("Module tiré de la pointe : M = a × qc. Les rapports de sondage belges prennent a = 1,5 pour les sables peu compacts et les "
           "couches faibles, 2,0 pour les sables compacts, 2,5 pour les couches raides surconsolidées, 0,5 à 0,7 pour l'argile "
           "organique et la tourbe. Avec 1,5, le tassement réel vaut environ 2/3 du tassement calculé : d'où la valeur haute 2,25.")
@@ -383,18 +388,25 @@ def _apercu_qc(f: Dict, imp: Dict) -> Dict:
 
 
 def _ecart_tableau(f: Dict, s: Dict) -> Optional[float]:
-    """Les couches d'un sondage né d'un essai SANS frottement résument-elles ENCORE ses mesures, pour la fondation du
-    moment ? k sur le tableau (ses épaisseurs, ses pointes) rapporté à k mesure par mesure, moins un
-    (sol/qc_seul.ecart_k). Le découpage a été fait pour une assise et une taille : si elles changent, il peut ne plus
-    tenir. None si cela ne se mesure pas : pas d'essai gardé, un essai à frottement (ses modules ne viennent pas de la
-    pointe), un essai en attente, une couche sans pointe sous la fondation."""
-    if s["import"] is not None or not s["points"] or not _sans_fs(s["points"]):
+    """Les couches d'un sondage né d'un essai résument-elles ENCORE ses mesures, pour la fondation du moment ? k sur le
+    tableau rapporté à k mesure par mesure, moins un. Le découpage a été fait pour une assise et une taille : si elles
+    changent, il peut ne plus tenir. Un essai SANS frottement : sur les épaisseurs et les pointes du tableau
+    (sol/qc_seul.ecart_k). Un essai À frottement : sur ses seules LIMITES de couches, chacune prise au module de ses
+    mesures (sol/frottement.ecart_limites) — ses modules ont pu être retouchés à la main, ce n'est pas un écart.
+    None si cela ne se mesure pas : pas d'essai gardé, un essai en attente, une couche sans module sous la fondation."""
+    if s["import"] is not None or not s["points"]:
         return None
     lus = [lv for lv in (R.lire_couche(c) for c in s["couches"]) if lv["h"] > 0]
     if not lus:
         return None
     poids = _diffusion(f, [{"h": lv["h"], "gamma": lv["gamma"], "M": 1.0, "nom": "—"} for lv in lus], R.parametres(f)["nappe"])
-    return Q.ecart_k([tuple(x) for x in s["points"]], [(lv["h"], lv["qc"]) for lv in lus], poids)
+    pts = [tuple(x) for x in s["points"]]
+    if _sans_fs(pts):
+        return Q.ecart_k(pts, [(lv["h"], lv["qc"]) for lv in lus], poids)
+    ep = [lv["h"] for lv in lus]
+    # (les modules de l'essai ont été tirés avec la nappe de SON aperçu, gardée sur le sondage)
+    nappe = s["nappe"] if s["nappe"] is not None else R.parametres(f)["nappe"]
+    return FR.ecart_limites(FR.cellules_tableau(pts, ep, nappe, float(f["nu"])), ep, poids)
 
 
 def _valider_qc_seul(f: Dict, i: int) -> None:
@@ -411,6 +423,14 @@ def _valider_qc_seul(f: Dict, i: int) -> None:
         c = R.nouvelle_couche(h=x["h"], type_sol="—", qc=x["qc"], rf=0.0, M=x["M"], gamma=Q.GAMMA_DEFAUT)
         c["M_haut"] = x["M_haut"]
         couches.append(c)
+    _verser(f, i, couches)
+
+
+def _verser(f: Dict, i: int, couches: List[Dict]) -> None:
+    """Les reports de « Remplir le tableau » (ceux de R.valider_import) : les couches du sondage remplacées, les mesures
+    gardées, la nappe de l'aperçu sur le sondage ET sur la fondation (cochée), le nom et la source de l'essai."""
+    s = f["sondages"][i]
+    imp = s["import"]
     s["couches"] = couches
     s["nappe"] = float(imp["nappe"])
     f["nappe_active"], f["nappe"] = True, float(imp["nappe"])
@@ -419,6 +439,44 @@ def _valider_qc_seul(f: Dict, i: int) -> None:
     s["points"] = [list(p) for p in imp["points"]]
     s["nom"] = imp["nom"]
     s["import"], s["colle"] = None, ""
+
+
+def _profil_fs(couches: List[Dict]) -> List[Dict]:
+    """Le profil de CONVENTION d'un essai à frottement, pour y lire la diffusion des contraintes (``_diffusion``) : ses
+    couches (celles de l'écran, ou les lignes du tableau) à leur poids ; la profondeur sans mesure reste sans module,
+    comme elle le sera au tableau."""
+    return [{"h": c["h"], "gamma": c["gamma"], "M": 1.0 if c.get("mesure", True) else None, "nom": "—"} for c in couches if c["h"] > 0]
+
+
+def _apercu_fs(f: Dict, imp: Dict) -> Dict:
+    """L'aperçu d'un essai AVEC frottement : les couches de l'écran (Robertson, aux réglages de l'aperçu — ``naturelles``),
+    coupées à l'ASSISE puis affinées pour CETTE fondation (sol/frottement.decouper : k tient à 2 % du calcul mesure par
+    mesure, aux deux bornes du module) ; les lignes du tableau des couches ; ``complet`` (False : une couche entière
+    sans module) ; ``ecart`` : ce que k sur ces lignes, arrondies comme elles le seront, garde d'écart avec le calcul
+    mesure par mesure (None s'il ne se mesure pas). ValueError si le découpage de l'écran échoue (R.decouper)."""
+    pts = [tuple(p) for p in imp["points"]]
+    nappe, nu = float(imp["nappe"]), float(f["nu"])
+    nat = R.decouper(pts, nappe, imp["seuil"], imp["h_min"], nu)
+    r = FR.decouper(pts, nat, nappe, nu, coupes=(float(f["D"]),), poids=_diffusion(f, _profil_fs(nat), nappe))
+    lignes = FR.lignes_tableau(r["couches"])
+    return {"couches": r["couches"], "lignes": lignes, "complet": r["complet"], "naturelles": nat,
+            "ecart": FR.ecart_k(r["cellules"], lignes, _diffusion(f, _profil_fs(lignes), nappe))}
+
+
+def _valider_fs(f: Dict, i: int) -> None:
+    """« Remplir le tableau » d'un essai à frottement : les couches du sondage remplacées par le découpage VÉRIFIÉ (Rf, les
+    deux modules au millième, le poids, Ic et la classe de Robertson — qui nomme la couche, le type de la base restant
+    à choisir), puis les reports de l'écran. R.valider_import, lui, verse les couches de l'écran telles quelles : une
+    par nature de sol, à cheval sur l'assise, le module bas arrondi au dixième, le type tiré des mots de la classe."""
+    lignes = _apercu_fs(f, f["sondages"][i]["import"])["lignes"]
+    if not lignes:
+        raise ValueError("Aucune couche exploitable n'a pu être formée.")
+    couches = []
+    for x in lignes:
+        c = R.nouvelle_couche(h=x["h"], type_sol=x["type"], qc=x["qc"], rf=x["rf"], M=x["M"], gamma=x["gamma"])
+        c["M_haut"], c["Ic"], c["sbt"] = x["M_haut"], x["Ic"], x["sbt"]
+        couches.append(c)
+    _verser(f, i, couches)
 
 
 def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
@@ -488,10 +546,7 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
             return "Aucun essai en attente"
         if reste[1:] == ["valider"]:
             try:
-                if _sans_fs(imp["points"]):
-                    _valider_qc_seul(f, i)
-                else:
-                    R.valider_import(f, i)
+                (_valider_qc_seul if _sans_fs(imp["points"]) else _valider_fs)(f, i)
             except ValueError as e:
                 return f"Import impossible : {e}"
             f["trace"] = i
@@ -525,6 +580,13 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
             if m is None:
                 return "Module prudent : saisir d'abord la pointe qc de la couche"
             c["M"] = round(m, 3)
+        elif reste[2:] == ["organique"]:
+            # « M = 0,5 à 0,7 × qc » d'un geste : l'argile organique et la tourbe des rapports de sondage belges
+            # (sol/qc_seul.A_ORGANIQUE) — la corrélation d'un essai à frottement y rend plusieurs fois plus
+            q = float(c.get("qc") or 0.0)
+            if q <= 0:
+                return "Module d'un sol organique : saisir d'abord la pointe qc de la couche"
+            c["M"], c["M_haut"] = round(Q.A_ORGANIQUE[0] * q, 3), round(Q.A_ORGANIQUE[1] * q, 3)
         elif reste[2:] == ["M_haut"]:
             # la borne haute du module, saisie à la main (vide : pas d'encadrement) — jusque-là elle ne venait que d'un import
             v = C.lire_auto(valeur)
@@ -843,6 +905,7 @@ def _section_sondages(n: int, f: Dict, res: Dict) -> str:
 
 
 RAPPORT_USUEL = 2.5      # au-delà de 2,5 × qc (la valeur des rapports belges pour une couche raide), le module est dit élevé
+_A_ORGANIQUE = f"{C.nb(Q.A_ORGANIQUE[0], 1)} à {C.nb(Q.A_ORGANIQUE[1], 1)}"      # « 0,5 à 0,7 » : argile organique, tourbe
 
 
 def _rapport(c: Dict) -> Optional[float]:
@@ -871,22 +934,36 @@ def _legende_couche(i: int, j: int, c: Dict) -> str:
         out.append(f"littérature, valeur haute : {C.fr(inf['M_suggere'], 0)} MPa")
     elif inf["roche"]:
         out.append("roche : refus de pointe probable, qc sans objet")
-    if 0 < lv["qc"] < Q.QC_TRES_MOU:
+    organique = inf["Ic"] is not None and inf["Ic"] >= FR.IC_ORGANIQUE
+    if organique:
+        out.append(f'<span class="att">sol organique d\'après Robertson (rapports de sondage : {_A_ORGANIQUE} × q<sub>c</sub>)</span>')
+    elif 0 < lv["qc"] < Q.QC_TRES_MOU:
         out.append(f'<span class="att">q<sub>c</sub> &lt; {C.nb(Q.QC_TRES_MOU, 1)} MPa : très mou, peut-être organique (alors 0,5 à 0,7 × q<sub>c</sub>)</span>')
     prudent = Q.module_prudent(lv["qc"])
     geste = ""
-    # (le module d'un essai découpé vaut 1,5 × la pointe NON arrondie : à 0,5 % près, il EST la valeur prudente)
-    if prudent is not None and abs(prudent - lv["M"]) > 0.005 * prudent + 5e-4:
+    # (le module d'un essai découpé vaut 1,5 × la pointe NON arrondie : à 0,5 % près, il EST la valeur prudente ; sur un sol
+    #  que Robertson dit organique, 1,5 × qc n'est PAS prudent : le geste offert est celui des sols organiques)
+    if prudent is not None and not organique and abs(prudent - lv["M"]) > 0.005 * prudent + 5e-4:
         geste = (f'<button type="button" class="btn sm sol-prudent" data-chemin="{C._attr_chemin(["sondages", i, "couches", j, "prudent"])}" '
                  f'data-valeur="1" title="{C.esc(AIDE_A)}"><span>Prudent : M = 1,5 × q<sub>c</sub> = {C.nb(prudent, 2)} MPa</span></button>')
+    m0, m1 = Q.A_ORGANIQUE[0] * lv["qc"], Q.A_ORGANIQUE[1] * lv["qc"]
+    if (organique or 0 < lv["qc"] < Q.QC_TRES_MOU) and lv["qc"] > 0 and abs(m0 - lv["M"]) > 0.005 * m0 + 5e-4:
+        geste += (f'<button type="button" class="btn sm sol-organique" data-chemin="{C._attr_chemin(["sondages", i, "couches", j, "organique"])}" '
+                  f'data-valeur="1" title="{C.esc(AIDE_A)}"><span>{"Organique" if organique else "Si organique"} : M = {_A_ORGANIQUE} × q<sub>c</sub> = '
+                  f'{C.nb(m0, 2)} à {C.nb(m1, 2)} MPa</span></button>')
     return f'<div class="sol-leg">{" · ".join(out)}</div>{geste}'
 
 
 def _nom_couche(c: Dict) -> str:
-    """Le nom d'une couche dans un DESSIN : son type ; sans type (« — »), sa pointe — une couche née d'un essai sans
-    frottement n'a qu'elle pour se reconnaître, et un tiret ne dit rien."""
+    """Le nom d'une couche dans un DESSIN : son type ; sans type (« — »), sa classe de Robertson si un essai à frottement
+    la lui a donnée, sinon sa pointe — une couche née d'un essai sans frottement n'a qu'elle pour se reconnaître, et un
+    tiret ne dit rien."""
     lv = R.lire_couche(c)
-    return f"qc {C.nb(lv['qc'], 2)} MPa" if lv["type"] in R.SANS_TYPE and lv["qc"] > 0 else lv["type"]
+    if lv["type"] not in R.SANS_TYPE:
+        return lv["type"]
+    if c.get("sbt"):
+        return c["sbt"]
+    return f"qc {C.nb(lv['qc'], 2)} MPa" if lv["qc"] > 0 else lv["type"]
 
 
 def _resume_couche(c: Dict) -> str:
@@ -895,6 +972,8 @@ def _resume_couche(c: Dict) -> str:
     out = []
     if lv["type"] not in R.SANS_TYPE:
         out.append(C.esc(lv["type"]))
+    elif c.get("sbt"):
+        out.append(C.esc(c["sbt"]))              # (un essai à frottement : la classe de Robertson, le type restant à choisir)
     if lv["qc"] > 0:
         out.append(f"q<sub>c</sub> {C.nb(lv['qc'], 2)}")
     if lv["M"] > 0 and lv["h"] > 0:
@@ -944,6 +1023,18 @@ def _csv_couches_qc(nom: str, lignes: List[Dict]) -> str:
     return "\n".join(out) + "\n"
 
 
+def _csv_couches_fs(nom: str, lignes: List[Dict]) -> str:
+    """Le CSV des couches VÉRIFIÉES d'un essai à frottement, telles qu'elles iront au tableau (R.csv_couches écrit celles de
+    l'écran, le module au dixième)."""
+    out, z = ["sondage;de_m;a_m;h_m;sol;Ic;qc_MPa;Rf_pct;M_bas_MPa;M_haut_MPa;gamma_kNm3"], 0.0
+    for x in lignes:
+        ic = "" if x["Ic"] is None else f"{x['Ic']:.2f}"
+        out.append(f"{nom};{z:.2f};{z + x['h']:.2f};{x['h']:.2f};{x['sbt'] or ''};{ic};{x['qc']:.3f};{x['rf']:.2f};{x['M']:.3f};"
+                   f"{(x['M_haut'] or x['M']):.3f};{x['gamma']:.1f}")
+        z += x["h"]
+    return "\n".join(out) + "\n"
+
+
 def _marque_assise(f: Dict) -> str:
     """La ligne qui marque l'ASSISE dans une liste de couches : au-dessus d'elle, rien n'entre dans le calcul."""
     return f'<div class="sol-assise">assise de la fondation · {C.fr(f["D"], 2)} m</div>'
@@ -979,14 +1070,7 @@ def _apercu_sans_fs(f: Dict, imp: Dict, b: List) -> Tuple[str, Optional[Dict]]:
             lignes += f'<tr class="sol-dq sans"><td>{C.fr(de, 2)} – {C.fr(z, 2)}</td><td colspan="2">pas de mesure (préforage)</td></tr>'
     out += ('<div class="sol-decs"><table class="sol-dqt"><thead><tr><th>profondeur (m)</th><th>q<sub>c</sub> (MPa)</th><th>M (MPa)</th></tr></thead>'
             f'<tbody>{lignes}</tbody></table></div>')
-    e = ap["ecart"]
-    if e is not None and abs(e) > Q.TOLERANCE + 0.005:
-        out += C.message(f"Ces couches s'écartent du calcul mesure par mesure : k y sort {_signe(e)} pour cette fondation.", True)
-    elif e is not None:
-        pres = (f"k s'y écarte de {C.nb(100 * abs(e), 1)} % du calcul mesure par mesure" if abs(e) >= 0.0005
-                else "k y est celui du calcul mesure par mesure")
-        out += C.aide(f"Ces couches résument les {len(imp['points'])} mesures : pour cette fondation, {pres}.")
-    return out, ap
+    return out + _phrase_ecart(ap["ecart"], len(imp["points"])), ap
 
 
 def _signe(e: float) -> str:
@@ -994,32 +1078,95 @@ def _signe(e: float) -> str:
     return f"{C.nb(100 * abs(e), 0)} % trop {'grand' if e > 0 else 'petit'}"
 
 
+def _phrase_ecart(e: Optional[float], n: int) -> str:
+    """Ce que les couches d'un aperçu gardent d'écart avec le calcul mesure par mesure, pour la fondation du moment : un avis
+    au-delà de la tolérance du découpage, sinon une ligne qui le chiffre ; rien s'il ne se mesure pas."""
+    if e is None:
+        return ""
+    if abs(e) > Q.TOLERANCE + 0.005:
+        return C.message(f"Ces couches s'écartent du calcul mesure par mesure : k y sort {_signe(e)} pour cette fondation.", True)
+    pres = (f"k s'y écarte de {C.nb(100 * abs(e), 1)} % du calcul mesure par mesure" if abs(e) >= 0.0005
+            else "k y est celui du calcul mesure par mesure")
+    return C.aide(f"Ces couches résument les {n} mesures : pour cette fondation, {pres}.")
+
+
+def _avis_organique(lignes: List[Dict]) -> str:
+    """Les couches que Robertson classe « sol organique » (Ic ≥ 3,6) : la corrélation y donne un module bien plus grand que
+    celui des rapports de sondage belges (0,5 à 0,7 × qc pour l'argile organique et la tourbe) — dit avec les deux
+    chiffres, le choix reste à l'ingénieur. '' s'il n'y en a pas."""
+    zones, rapports, z = [], [], 0.0
+    for x in lignes:
+        de, z = z, z + x["h"]
+        if x.get("organique") and x["M"] > 0 and x["qc"] > 0:
+            if zones and abs(zones[-1][1] - de) < 1e-9:
+                zones[-1][1] = z
+            else:
+                zones.append([de, z])
+            rapports += [x["M"] / x["qc"], (x["M_haut"] or x["M"]) / x["qc"]]
+    if not zones:
+        return ""
+    ou = " et ".join(f"de {C.fr(a, 2)} à {C.fr(b, 2)} m" for a, b in zones)
+    return C.message(f"Sol organique d'après Robertson (I<sub>c</sub> ≥ {C.nb(FR.IC_ORGANIQUE, 1)}) {ou} : la corrélation y donne M = "
+                     f"{C.nb(min(rapports), 1)} à {C.nb(max(rapports), 1)} × q<sub>c</sub>, quand les rapports de sondage prennent "
+                     f"{_A_ORGANIQUE} × q<sub>c</sub> pour l'argile organique et la tourbe. Corriger le module de ces couches si le sol "
+                     "est bien organique.", True)
+
+
 def _apercu_avec_fs(f: Dict, imp: Dict, b: List) -> Tuple[str, Optional[Dict]]:
-    """L'aperçu d'un essai AVEC frottement : le découpage de l'écran (Robertson), ses réglages, ses couches."""
-    out = (C.ligne("nappe sous le TN", _n(b + ["nappe"], imp["nappe"], "m", "import.nappe"), "z<sub>w</sub>")
+    """L'aperçu d'un essai AVEC frottement : la nappe et les réglages du découpage de l'écran (finesse, épaisseur minimale),
+    puis ses couches VÉRIFIÉES pour la fondation, une par ligne — profondeurs, pointe, module bas à haut —, rangées sous le
+    nom de leur sol (la classe de Robertson), l'assise marquée, et ce qu'elles gardent d'écart avec le calcul mesure par
+    mesure. Rend (HTML, aperçu ou None)."""
+    out = (C.message(AVEC_FS)
+           + C.ligne("nappe sous le TN", _n(b + ["nappe"], imp["nappe"], "m", "import.nappe"), "z<sub>w</sub>")
            + C.ligne("Finesse", C.choix(b + ["seuil"], imp["seuil"], [(x, C.fr(x, 2)) for x in R.SEUILS_IC]), full=True,
                      aide="Écart d'indice Ic au-delà duquel on ouvre une nouvelle couche. Plus petit = plus de couches.")
            + C.ligne("épaisseur mini", _n(b + ["h_min"], imp["h_min"], "m", "import.h_min"), "h<sub>min</sub>",
-                     "Épaisseur minimale d'une couche découpée : une couche plus mince est fusionnée avec sa voisine la plus proche en Ic."))
+                     "Épaisseur minimale d'une couche de sol : une couche plus mince est fusionnée avec sa voisine la plus proche en Ic. "
+                     "Le découpage est ensuite affiné pour la fondation, sans cette limite."))
     try:
-        ap = R.apercu_import(imp, f["nu"])
+        ap = _apercu_fs(f, imp)
     except ValueError as e:
         return out + C.message(C.esc(e), True), None
-    if not ap["couches"]:
+    if not ap["lignes"]:
         return out + C.message("Aucune couche exploitable n'a pu être formée.", True), None
-    lignes = "".join(f'<div class="sol-dec"><span>{C.fr(x["de"], 2)} – {C.fr(x["a"], 2)} m</span>'
-                     f'<span class="m">{"M " + _plage(x["M_bas"], x["M_haut"], 1) + " MPa" if x["M_bas"] is not None else "sans module"}</span>'
-                     f'<b>{C.esc(x["type"] or "—")}</b></div>'
-                     for x in ap["lignes"])
-    return (out + f'<div class="sol-decs">{lignes}</div>'
-            + C.aide("Le type de sol est déduit de q<sub>c</sub> et f<sub>s</sub> (Robertson), le module M est encadré : le détail est "
-                     "dans les vues « Import » et « Découpage » de la toile.")), ap
+    lignes, z, marque, classe, tete = "", 0.0, False, None, 0.0
+    for x in ap["lignes"]:
+        de, z = z, z + x["h"]
+        if _sous_assise(f, de, z, marque):
+            lignes += f'<tr class="sol-dq-assise"><td colspan="3">{_marque_assise(f)}</td></tr>'
+            marque = True
+        if not x["mesure"]:
+            tete = z
+            lignes += f'<tr class="sol-dq sans"><td>{C.fr(de, 2)} – {C.fr(z, 2)}</td><td colspan="2">pas de mesure (préforage)</td></tr>'
+            continue
+        if x["sbt"] != classe:
+            classe = x["sbt"]
+            lignes += f'<tr class="sol-dq-nat{" org" if x["organique"] else ""}"><td colspan="3">{C.esc(classe or "—")}</td></tr>'
+        if x["M"] > 0:
+            lignes += (f'<tr class="sol-dq"><td>{C.fr(de, 2)} – {C.fr(z, 2)}</td><td>{C.fr(x["qc"], 2)}</td>'
+                       f'<td>{C.nb(x["M"], 2)}{" – " + C.nb(x["M_haut"], 2) if x["M_haut"] else ""}</td></tr>')
+        else:
+            lignes += (f'<tr class="sol-dq sans"><td>{C.fr(de, 2)} – {C.fr(z, 2)}</td>'
+                       '<td colspan="2">sans module (frottement nul ou absent)</td></tr>')
+    out += ('<div class="sol-decs"><table class="sol-dqt"><thead><tr><th>profondeur (m)</th><th>q<sub>c</sub> (MPa)</th><th>M (MPa)</th></tr></thead>'
+            f'<tbody>{lignes}</tbody></table></div>')
+    out += _phrase_ecart(ap["ecart"], len(imp["points"]))
+    if tete > f["D"] + 0.005:
+        out += C.message(f"L'assise ({C.fr(f['D'], 2)} m) est au-dessus de la première mesure ({C.fr(tete, 2)} m) : k ne sera calculé "
+                         "qu'avec un module saisi au tableau pour cette profondeur.", True)
+    if not ap["complet"]:
+        out += C.message("Une couche n'a pas de module : le frottement y est nul ou absent sur toute son épaisseur. Son module sera à "
+                         "saisir au tableau.", True)
+    out += _avis_organique(ap["lignes"])
+    return out + C.aide("Le détail (I<sub>c</sub>, classe de sol, modules) est dans les vues « Import » et « Découpage » de la toile."), ap
 
 
 def _bloc_import(f: Dict, i: int, s: Dict) -> str:
     """L'essai d'un sondage : un tableau COLLÉ d'abord (le geste courant — copier les colonnes du classeur du laboratoire),
     ou un fichier ; puis l'aperçu (réglages du découpage, couches découpées) et « Remplir le tableau » — l'expander
-    « 📥 Importer un sondage » de l'écran. Un essai sans frottement a son propre aperçu (``_apercu_sans_fs``)."""
+    « 📥 Importer un sondage » de l'écran. Chaque famille d'essais a son aperçu (``_apercu_sans_fs``, ``_apercu_avec_fs``) ;
+    dans les deux, les couches sont coupées à l'assise et vérifiées pour la fondation."""
     base = ["sondages", i]
     out = (_grp("Essai de sol", AIDE_IMPORT)
            + C.zone_texte(base + ["colle"], s["colle"], 3, "Coller l'essai : profondeur ; qc ; fs s'il existe — le tableau du laboratoire convient",
@@ -1053,10 +1200,7 @@ def _bloc_import(f: Dict, i: int, s: Dict) -> str:
     if ap and sans_fs:
         liens += _lien_csv(f"{imp['nom']}_couches.csv", _csv_couches_qc(imp["nom"], ap["lignes"]), "CSV des couches")
     elif ap:
-        try:
-            liens += _lien_csv(f"{imp['nom']}_couches.csv", R.csv_couches(imp["nom"], ap["couches"]), "CSV des couches")
-        except ValueError as e:
-            liens += f'<span class="hint">{C.esc(e)}</span>'
+        liens += _lien_csv(f"{imp['nom']}_couches.csv", _csv_couches_fs(imp["nom"], ap["lignes"]), "CSV des couches")
     out += f'<div class="sol-actions">{actions}</div><div class="sol-actions">{liens}</div></div>'
     return out
 
@@ -1281,9 +1425,11 @@ def _fenetre_zonage(f: Dict, res: Dict) -> str:
 
 
 def _hypothese_modules(f: Dict, rs: List[Dict]) -> str:
-    """« M = 1,5 × qc (bas) à 2,25 × qc (haut) » quand toutes les couches à module des sondages calculés portent leur
-    pointe et le MÊME rapport M / qc (à 2 % près) — ce que rend un essai sans frottement. '' sinon (des modules saisis un
-    à un, ou tirés de Robertson). C'est le choix qui décide de k : il se lit avec le résultat, pas sous une couche."""
+    """D'où viennent les modules, dit avec le résultat. « M = 1,5 × qc (bas) à 2,25 × qc (haut) » quand toutes les couches à
+    module des sondages calculés portent leur pointe et le MÊME rapport M / qc (à 2 % près) — ce que rend un essai sans
+    frottement. Quand elles portent toutes un indice Ic — un essai À frottement — : la corrélation de Robertson, et la
+    plage de M / qc qu'elle a rendue, en face de celle des rapports de sondage. '' sinon (des modules saisis un à un).
+    C'est le choix qui décide de k : il se lit avec le résultat, pas sous une couche."""
     bas, haut = [], []
     for r in rs:
         for c in f["sondages"][r["index"]]["couches"]:
@@ -1295,6 +1441,12 @@ def _hypothese_modules(f: Dict, rs: List[Dict]) -> str:
             mh = c.get("M_haut")
             bas.append(lv["M"] / lv["qc"])
             haut.append((mh if mh and mh > lv["M"] else lv["M"]) / lv["qc"])
+    if bas and all(c.get("Ic") is not None for r in rs for c in f["sondages"][r["index"]]["couches"]
+                   if R.lire_couche(c)["h"] > 0 and R.lire_couche(c)["M"] > 0):
+        # un essai À frottement : le module vient de la corrélation, son rapport à la pointe change d'une couche à l'autre
+        return C.message(f"<b>Module tiré de q<sub>c</sub> et f<sub>s</sub></b> (Robertson) : M = {C.nb(min(bas), 1)} à {C.nb(max(bas), 1)} × "
+                         f"q<sub>c</sub> selon les couches, à sa borne basse. Les rapports de sondage belges prennent {RAPPORTS_USUELS} × "
+                         "q<sub>c</sub> : c'est ce rapport qui décide de k.")
     if not bas or max(bas) > 1.02 * min(bas) or max(haut) > 1.02 * min(haut):
         return ""
     a, b = sum(bas) / len(bas), sum(haut) / len(haut)
@@ -1421,7 +1573,7 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
         sans_fs = _sans_fs(imp["points"])
         apq = _apercu_qc(f, imp) if sans_fs else None
         try:
-            ap = None if sans_fs else R.apercu_import(imp, f["nu"])
+            ap = None if sans_fs else _apercu_fs(f, imp)
         except ValueError:
             ap = None
         d = R.donnees_cpt(imp["points"], imp["nappe"])
@@ -1446,17 +1598,23 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
                                                            "dddddd")),
                          "legende": f"{len(rows)} couches découpées"})
         if ap and ap["lignes"]:
-            rows = [[C.fr(x["de"], 2), C.fr(x["a"], 2), C.fr(x["h"], 2), "—" if x["Ic"] is None else C.fr(x["Ic"], 2), C.esc(x["type"] or "—"),
-                     C.fr(x["qc"], 2), "—" if x["M_bas"] is None else C.fr(x["M_bas"], 1), "—" if x["M_haut"] is None else C.fr(x["M_haut"], 1)]
-                    for x in ap["lignes"]]
+            # un essai à frottement : ses couches vérifiées, telles qu'elles iront au tableau
+            rows, z = [], 0.0
+            for x in ap["lignes"]:
+                de, z = z, z + x["h"]
+                rows.append([C.fr(de, 2), C.fr(z, 2), C.fr(x["h"], 2), "—" if x["Ic"] is None else C.fr(x["Ic"], 2),
+                             C.esc(x["sbt"] or "—") if x["mesure"] else "pas de mesure", C.fr(x["qc"], 2) if x["mesure"] else "—",
+                             C.fr(x["M"], 2) if x["M"] > 0 else "—", C.fr(x["M_haut"] or x["M"], 2) if x["M"] > 0 else "—"])
             vues.append({"cle": "import_tab", "titre": f"Découpage · {imp['nom']}", "court": "Découpage",
                          "svg": DS.vue_tableaux(DS.tableau("sol-dec-t", f"Découpage automatique · {C.esc(imp['nom'])}",
                                                            ["de [m]", "à [m]", "h [m]", "I<sub>c</sub>", "Type reconnu", "q<sub>c</sub> moy [MPa]",
                                                             "M bas [MPa]", "M haut [MPa]"], rows,
                                                            "Le type de sol est déduit de qc et fs par l'indice de comportement Ic (Robertson). "
-                                                           "Le module M est encadré car les corrélations CPT divergent d'un facteur 2 à 4.",
+                                                           "Le module M est encadré car les corrélations CPT divergent d'un facteur 2 à 4. "
+                                                           "Les couches sont coupées à l'assise, puis affinées pour la fondation : k y tient à "
+                                                           f"{C.nb(100 * Q.TOLERANCE, 0)} % du calcul mesure par mesure.",
                                                            "ddddgddd")),
-                         "legende": f"{len(ap['lignes'])} couches découpées"})
+                         "legende": f"{len(rows)} couches découpées"})
         break
     s_t = f["sondages"][f["trace"]]
     r_t = next((r for r in rs if r["index"] == f["trace"]), rs[0] if rs else None)
@@ -1814,6 +1972,36 @@ def _essai_qc_demo(laboratoire: bool = False) -> str:
     return ("D\tTAW / DNG\tqc\tQt\nm\tm\tMPa\tKN\n" if laboratoire else "") + "\n".join(lignes).replace(".", ",") + "\n"
 
 
+def _essai_fs_demo(variante: str = "croit") -> str:
+    """Des essais À FROTTEMENT de démonstration, collés « profondeur ; qc ; fs » au pas de 20 cm, 10 m : ``croit``, une argile
+    dont la pointe croît avec la profondeur (l'écran en fait UNE couche) ; ``prefore``, une première mesure à 1,20 m ;
+    ``tourbe``, 1,4 m de sol organique sous 2 m de limon, puis un sable."""
+    lignes = []
+    for i in range(1, 51):
+        z = round(0.2 * i, 2)
+        if variante == "croit":
+            qc, rf = 0.6 + 0.25 * z, 4.0
+        elif variante == "prefore":
+            z = round(z + 1.0, 2)
+            qc, rf = (2.0, 3.0) if z <= 3.0 else (9.0, 0.7)
+        else:
+            qc, rf = (2.5, 2.5) if z <= 2.0 else ((0.25, 9.0) if z <= 3.4 else (8.0, 0.6))
+        lignes.append(f"{z:.2f};{qc:.3f};{qc * 10.0 * rf:.1f}")
+    return "Profondeur (m);qc (MPa);fs (kPa)\n" + "\n".join(lignes).replace(".", ",") + "\n"
+
+
+def _etat_fs(variante: str = "croit", rempli: bool = False, **fondation) -> Dict:
+    """Une note où un essai à frottement de démonstration est collé (en attente), ou déjà versé au tableau (``rempli``) ;
+    ``fondation`` : des champs de la fondation posés ENSUITE (une taille changée après le découpage)."""
+    e = nouvel_etat()
+    modifier(e, ["sondages", "0", "colle"], _essai_fs_demo(variante))
+    if rempli:
+        modifier(e, ["sondages", "0", "import", "valider"], 1)
+    for k, v in fondation.items():
+        modifier(e, [k], v)
+    return e
+
+
 def _etat_avec_import() -> Dict:
     e = nouvel_etat()
     modifier(e, ["sondages", "0", "fichier"], {"nom": "CPT-DEMO.gef", "texte": ESSAI_DEMO})
@@ -1875,4 +2063,14 @@ PARCOURS = [
     {"action": "modifier", "chemin": ["ouverte"], "valeur": "0/1"},
     {"action": "modifier", "chemin": ["sondages", "0", "couches", "1", "prudent"], "valeur": 1},
     {"action": "modifier", "chemin": ["q_net"], "valeur": "false", "etat": _etat_qc_seul(rempli=True, q="10")},
+    # (03/12/2026) l'essai À frottement vérifié pour la fondation : la coupe à l'assise et l'affinage, la fondation qui
+    # change, le préforage, le sol organique et son geste
+    {"action": "modifier", "chemin": ["sondages", "0", "colle"], "valeur": _essai_fs_demo("croit")},
+    {"action": "modifier", "chemin": ["sondages", "0", "import", "valider"], "valeur": 1, "etat": _etat_fs("croit")},
+    {"action": "modifier", "chemin": ["sondages", "0", "redecouper"], "valeur": 1, "etat": _etat_fs("croit", rempli=True, B="6", L="17")},
+    {"action": "modifier", "chemin": ["sondages", "0", "colle"], "valeur": _essai_fs_demo("prefore")},
+    {"action": "modifier", "chemin": ["sondages", "0", "import", "valider"], "valeur": 1, "etat": _etat_fs("prefore", D="0,8")},
+    {"action": "modifier", "chemin": ["sondages", "0", "colle"], "valeur": _essai_fs_demo("tourbe")},
+    {"action": "modifier", "chemin": ["ouverte"], "valeur": "0/2", "etat": _etat_fs("tourbe", rempli=True)},
+    {"action": "modifier", "chemin": ["sondages", "0", "couches", "2", "organique"], "valeur": 1, "etat": _etat_fs("tourbe", rempli=True)},
 ]

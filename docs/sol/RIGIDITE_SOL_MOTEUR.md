@@ -25,6 +25,9 @@ forme dans `api_web/sol.py` (clé `sol`, établi `rigidite-sol`).
 > 5. **Le « M suggéré (qc) » vaut 4 à 5 fois celui des rapports de sondage belges** (1,5 · qc) : § 9.2.
 > 6. **« Un k élevé augmente les moments de pointe »** : c'est l'inverse sous une charge ; le site l'écrit dans le bon
 >    sens (§ 9.1, défaut 19).
+> 7. **Un essai À frottement devient UNE couche par nature de sol**, à cheval sur l'assise : une veine molle plus mince que
+>    l'épaisseur minimale fond dans sa voisine, une argile dont la pointe croît reste une couche de treize mètres — k sort
+>    jusqu'à 2,5 fois trop grand sur les essais de test. Le site ne suit PLUS l'écran sur ce point : § 10.
 
 ## 1 · Ce qui est livré
 
@@ -35,15 +38,17 @@ forme dans `api_web/sol.py` (clé `sol`, établi `rigidite-sol`).
 | `sol/imports.py` | lecture GEF et CSV, contrôle des profondeurs, exports CSV : les fonctions de `modules/sol_import.py` v1.0, sans les PDF (PyMuPDF) |
 | `sol/rigidite.py` | ce que l'ÉCRAN fait de ces briques : fondation, sondages, couches, préremplissage par type, import d'un essai (aperçu, découpage, « Remplir le tableau »), k encadré et zoné, enveloppe, profil trop court, données des graphiques, modes 3 à 6, relecture du fichier « Enregistrer », bornes des champs |
 | `sol/qc_seul.py` | ce que le SITE ajoute pour un essai sans frottement (§ 9) : le tableau du laboratoire collé tel quel, les couches sur qc seul (naturelles, coupées à l'assise, affinées pour la fondation), M = a · qc, l'écart d'un tableau avec le calcul mesure par mesure. N'est PAS une copie de l'écran |
+| `sol/frottement.py` | ce que le SITE ajoute pour un essai À frottement (§ 10) : les couches de l'écran (Robertson) coupées à l'assise et affinées pour la fondation, aux deux bornes du module ; la profondeur sans mesure ; les lignes du tableau ; l'écart avec le calcul mesure par mesure. N'est PAS une copie de l'écran |
 | `api_web/sol.py` | le module du site : état de la note (plusieurs fondations), cadre Données, résultat, fenêtres de calcul, vues |
 | `api_web/dessin_sol.py` | les graphiques et coupes en SVG (axes, graduations, légendes ; coupes à l'échelle) |
 | `site/web/css/modules/sol.css` | la feuille propre au module (k en grand, plages de k, cartes de couches, import, tableaux) |
 | `tests/test_sol_moteur.py` | la PARITÉ avec l'écran Streamlit (faux `st`, faux pandas, faux matplotlib), à la main, mutations, pureté |
-| `tests/test_api_web_sol.py` | ce que le site affiche = ce que le moteur calcule ; saisies, refus, effets de bord, import, échappement, SVG ; § 11 : l'essai sans frottement, le découpage vérifié, le tri de l'écran |
+| `tests/test_api_web_sol.py` | ce que le site affiche = ce que le moteur calcule ; saisies, refus, effets de bord, import, échappement, SVG ; § 11 : l'essai sans frottement, le découpage vérifié, le tri de l'écran ; § 12 : l'essai à frottement |
 | `tests/test_sol_qc_seul.py` | `sol/qc_seul.py` : l'ancien résultat (l'écran, inchangé) et le nouveau, la fidélité de k mesurée par le moteur, mutations, pureté |
-| `site/web/verifier_site.js`, filtre « sol » | le parcours dans le navigateur aux trois formats : l'essai collé, l'aperçu, les couches, « Redécouper », la pression brute — la page contre le témoin à chaque pas |
+| `tests/test_sol_frottement.py` | `sol/frottement.py` : de même — l'écart de l'écran mesuré sur cinq essais de synthèse, la copie nommée de sa passe 1, la coupe, l'affinage, le préforage, la couche sans module, mutations, pureté |
+| `site/web/verifier_site.js`, filtre « sol » | le parcours dans le navigateur aux trois formats : l'essai collé, l'aperçu, les couches, « Redécouper », la pression brute, puis l'essai à frottement (les noms de sol, la tourbe et son geste) — la page contre le témoin à chaque pas |
 | `tests/test_audit_saf_sol.py` | l'audit du 28/11/2026 (§ 8) : les constats corrigés, l'ancien et le nouveau résultat de chacun |
-| `tests/reference_refonte/sol.json` | la photo gelée du module (`tests/test_reference_refonte.py sol`, 21 cas) : regelée le 03/12/2026, sa raison écrite dans la photo (§ 9.3) |
+| `tests/reference_refonte/sol.json` | la photo gelée du module (`tests/test_reference_refonte.py sol`, 28 cas) : regelée deux fois le 03/12/2026, chaque raison écrite dans la photo (§ 9.3, § 10.4) |
 
 ## 2 · La méthode (celle de l'écran, inchangée)
 
@@ -410,6 +415,116 @@ Ce que la suite complète de fin de lot a fait SUIVRE, et ce qu'elle a TROUVÉ :
   la sienne — un choix de modèle, à valider par le bureau.
 - **Le classeur .xls du laboratoire** ne se lit pas (binaire) : on colle ses colonnes.
 - **L'annexe D.4 de l'EN 1997-2** : à lire dans le texte officiel avant d'en faire des valeurs proposées.
-- **Un essai À frottement** garde le découpage de l'écran (Robertson), qui ne coupe pas à l'assise et n'est pas vérifié
-  contre le calcul mesure par mesure : ses modules ne viennent pas de la pointe, la même mesure ne s'y applique pas telle
-  quelle. Non mesuré.
+- **Un essai À frottement** gardait le découpage de l'écran : mesuré puis vérifié le même jour — § 10.
+
+## 10 · L'essai À frottement, vérifié pour la fondation (03/12/2026)
+
+Demande du propriétaire : « parfois on a qc avec frottement : il ne faut pas se dire qu'on a toujours sans frottement ».
+Un essai qui mesure fs (cône électrique, cône mécanique à manchon) passait par le découpage de l'écran
+(`sol/theorie.profil_depuis_cpt`, inchangé) : une couche par NATURE de sol — la stabilité de l'indice Ic de Robertson —, à
+son module harmonique. Ce que le site ajoute est dans `sol/frottement.py` (bibliothèque standard seule) et dans
+`api_web/sol.py` ; le moteur de l'écran ne change pas.
+
+### 10.1 · Cinq défauts de plus, que le site ne suit plus
+
+20. **Une couche à cheval sur l'ASSISE** mêle des mesures d'au-dessus de la fondation, qui ne tassent pas, à celles d'en
+    dessous. La couche de treize mètres ci-dessous, coupée à 1,50 m : 3,8 MPa au-dessus, 14,9 en dessous, 11,4 d'un bloc.
+21. **Une nature de sol n'est pas une raideur.** Une veine d'argile molle de 30 cm, plus mince que l'épaisseur minimale
+    (0,50 m), FOND dans sa voisine : la couche de 3 à 8 m sort à 14 MPa quand les mesures de la veine tiennent 1,5 à
+    2,4 MPa. Une argile dont la pointe croît avec la profondeur reste UNE couche, à son module moyen.
+22. **Le tableau arrondissait le module bas au dixième de MPa** (le module haut, lui, restait entier) : 5 % sur 1 MPa.
+23. **La profondeur SANS MESURE en tête (un préforage) recevait le module de la première couche**, qui remontait jusqu'à
+    la surface : sous une semelle assise au-dessus de la première mesure, k se calculait sur du sol que l'essai n'a pas
+    vu.
+24. **Le TYPE de la base des sols était tiré des MOTS de la classe** (`sol/base.match_soil_type`) : « Sable propre à sable
+    limoneux » devenait « Limon (loess) » — le mot « limon » est cherché avant « sable » —, et toute argile, même de
+    0,5 MPa, « Argile ferme / raide ». Ce nom allait dans la liste des couches et dans les dessins.
+
+**Mesuré** par le MOTEUR sur les essais de `tests/test_sol_frottement.py` (cinq essais de synthèse, à 2 cm et à 20 cm ;
+64 fondations — quatre tailles, l'assise balayée tous les 20 cm de 0,6 à 3,6 m —, deux positions, deux bornes du module),
+k du tableau de l'écran rapporté à k mesure par mesure :
+
+| essai | écart de k, tableau de l'écran | avec la coupe et l'affinage (16 fondations, 4 positions) | lignes |
+|---|---|---|---|
+| limon, sable dense, argile (profil franc) | médian 0,4 %, maximum 2 % | 0,7 % | 5 |
+| sable lâche, veine d'argile molle de 30 cm | jusqu'à **+246 %** (−50 % au plus) | 1,1 % | 4 à 5 |
+| tourbe de 1,5 m sur sable | jusqu'à **+29 %** (−10 %) | 1,9 % | 4 à 6 |
+| argile dont la pointe croît | jusqu'à **+154 %** (−28 %) | 1,8 % | 5 à 7 |
+| le profil franc au pas de 20 cm | — | 1,2 % | 5 |
+
+Les plus grands écarts sont tous du côté NON CONSERVATIF (k trop grand).
+
+### 10.2 · Le découpage vérifié (`sol/frottement.py`)
+
+La référence est, comme au § 9.2, le calcul MESURE PAR MESURE ; les couches n'en sont que le résumé, et ce résumé est
+vérifié.
+
+1. *Les mesures* (`mesures`) : la passe 1 de l'écran refaite mesure par mesure (σv0 à 19 kN/m³, σ'v0, Ic, M bas, M haut).
+   C'est une COPIE NOMMÉE : la suite la lie à l'original — les mesures d'une couche de l'écran redonnent son nombre de
+   mesures, son Ic moyen et ses deux modules, à 1e-9. Chaque mesure tient la tranche qui finit sur elle (la convention de
+   l'écran) ; la PREMIÈRE ne remonte pas au-delà d'un pas de l'essai : au-dessus, c'est une couche sans mesure ni module —
+   le moteur refuse alors de calculer si l'assise y est (« profil incomplet »), comme pour un essai sans frottement.
+2. *Les couches naturelles* : celles de l'écran, à ses deux réglages (finesse Ic, épaisseur minimale).
+3. *Une limite imposée à l'ASSISE* (`qc_seul.imposer`, devenu public) : la couche est scindée, chaque part au module de
+   SES mesures.
+4. *L'affinage pour la fondation* (`qc_seul.affiner`, devenu public) : mené sur les DEUX bornes du module, jusqu'à ce
+   qu'aucune ne demande plus de coupe — elles ne suivent pas la même loi avec la profondeur (affiné sur la borne basse
+   seule, k à la borne haute sortait à 4,2 % sur la tourbe). La tolérance est celle du § 9.2 (2 %).
+
+Trois règles de plus :
+
+- **Le module d'une couche est la moyenne harmonique de ses mesures PAR ÉPAISSEUR** (ce sont les compressibilités qui
+  s'ajoutent). L'écran donne une voix par mesure : à pas constant c'est la même chose, et sans coupe ni fondation le
+  module rend les couches de l'écran (limites, Ic, classe, pointe, frottement, poids à l'identique ; modules à 1e-9).
+- **Un essai plus fin que le moteur** (pas sous 5 cm) est ramené à des cellules de 10 cm formées DANS chaque couche
+  naturelle, jamais à cheval sur une limite de Robertson.
+- **Une mesure sans frottement** dans une couche prend le module de sa couche (l'écran l'écarte de sa moyenne). **Une
+  couche entière sans frottement** n'a pas de module : elle n'empêche rien tant que la fondation ne la charge pas (le
+  reste est affiné) ; si elle la charge, l'écart ne se mesure pas et le moteur refuse de calculer — son module est à
+  saisir.
+
+### 10.3 · L'écran
+
+- **L'aperçu** dit « Essai avec frottement », garde la nappe et les deux réglages de l'écran, puis montre le MÊME tableau
+  que l'essai sans frottement (profondeur, qc, M bas – haut), les couches rangées sous le nom de leur sol (la classe de
+  Robertson), l'assise marquée, et la même phrase : ce que ces couches gardent d'écart avec le calcul mesure par mesure.
+- **« Remplir le tableau »** verse ces couches : Rf, les deux modules au millième, le poids, Ic et la classe. Le TYPE de
+  la base reste « — » : la couche se nomme par sa classe de Robertson, dans la liste et dans les dessins. Un essai dit un
+  comportement, pas une géologie : le type se choisit en connaissant le terrain (choix du site, à valider par le
+  bureau — il ne touche ni le module ni le poids).
+- **La fondation change** : l'avis « Ces couches ne résument plus l'essai » vaut aussi pour ces essais, mesuré sur les
+  seules LIMITES du tableau (`frottement.cellules_tableau`, `ecart_limites`) — un module retouché à la main n'est pas un
+  écart de découpage. « Redécouper l'essai » rouvre l'aperçu sur les mesures gardées.
+- **Le préforage** : la ligne « pas de mesure (préforage) », et un avis quand l'assise est au-dessus de la première
+  mesure.
+- **Le sol organique** (Ic ≥ 3,60, zone 2) : l'aperçu le dit, chiffres à l'appui — sur la tourbe de test la corrélation
+  rend M = 1,4 à 3,4 × qc, les rapports de sondage belges 0,5 à 0,7 × qc. La couche dépliée offre le geste « Organique :
+  M = 0,5 à 0,7 × qc » (il pose M et M haut) au lieu de « Prudent : 1,5 × qc », qui ne l'est pas sur ces sols ; une couche
+  très molle sans Ic (qc < 0,5 MPa) reçoit le même geste, en « Si organique ».
+- **Le résultat dit d'où vient le module** : « Module tiré de qc et fs (Robertson) : M = … à … × qc selon les couches, à
+  sa borne basse. Les rapports de sondage belges prennent 1,5 à 2,5 × qc ».
+- **Le « CSV des couches »** porte les couches vérifiées (sol, Ic, qc, Rf, modules au millième, poids).
+
+### 10.4 · Ce que les suites ont fait SUIVRE
+
+- *suit* — `tests/test_api_web_sol.py` § 4 exigeait que « Remplir le tableau » soit `R.valider_import` : il exige
+  maintenant ses REPORTS (mesures, nappe, nom, source), les couches étant celles du § 12 ; § 11 disait qu'un essai à
+  frottement « n'a jamais d'avis d'écart » : il en a un.
+- *suit* — la photo gelée (`tests/reference_refonte/sol.json`) : parmi ses 21 cas, un seul change (« essai collé » : un
+  essai à frottement, dont l'aperçu porte les nouvelles couches) ; sept cas s'ajoutent. Regel accepté avec sa raison,
+  écrite dans la photo. Aucun k d'une note existante ne bouge : seul l'import d'un essai à frottement rend d'autres
+  couches.
+- `R.valider_import` et `R.csv_couches` restent dans le moteur (la parité de l'écran : `tests/test_sol_moteur.py`) ; le
+  site ne les appelle plus.
+
+### 10.5 · Ce qui reste ouvert
+
+- **D'où tirer le module d'un essai à frottement.** La corrélation de l'écran (Robertson, recoupée par Schmertmann pour
+  les sols grenus) rend, à sa borne BASSE, 3 à 8 fois la pointe sur les essais de test, quand les rapports de sondage
+  belges prennent 1,5 à 2,5 : k en sort plusieurs fois plus grand que par M = a · qc. Le site le DIT avec le résultat ; il
+  ne tranche pas. *Proposé* : offrir M = a · qc aussi pour ces essais (a choisi d'après la classe de Robertson), en
+  option ou par défaut — un choix de modèle, à valider par le bureau.
+- **Un trou dans les mesures** au milieu d'un essai : la mesure qui le suit tient toute sa hauteur (la convention de
+  l'écran). Rien ne le signale.
+- **Le type de la base** d'une couche née d'un essai reste à choisir (§ 10.3).
+

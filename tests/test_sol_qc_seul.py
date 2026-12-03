@@ -357,13 +357,13 @@ PETIT = {"hasard 0": ESSAIS["hasard 0"], "rampe": ESSAIS["rampe"], "une mesure �
 G_PETIT = ((1.0, 1.0, 1.5), (0.5, 0.5, 2.48), (1.0, 1.0, 3.0), (0.8, 10.0, 2.0))
 chk("(le contrôle rejoué sur trois essais et quatre fondations tient, avant de l'abîmer)",
     max(abs(e[0]) for e in fidelite(PETIT, G_PETIT)) <= Q.TOLERANCE + 0.005)
-with mute(Q, "_affiner", lambda cs, limites, poids, tolerance: limites):
+with mute(Q, "affiner", lambda cs, limites, poids, tolerance: limites):
     m = max(abs(e[0]) for e in fidelite(PETIT, G_PETIT))
     chk(f"mutation « pas d'affinage » : k s'écarte jusqu'à {100 * m:.0f} % du profil mesure par mesure", m > 0.10, m)
 with mute(Q, "TOLERANCE", 0.15):
     m = max(abs(e[0]) for e in fidelite(PETIT, G_PETIT))
     chk(f"mutation « tolérance de 15 % » : k s'écarte jusqu'à {100 * m:.1f} %", m > TOL0 + 0.005, m)
-with mute(Q, "_imposer", lambda cs, coupes: []):
+with mute(Q, "imposer", lambda cs, coupes: []):
     ch = Q.decouper(ESSAIS["hasard 0"], coupes=(1.5,))
     chk("mutation « pas de coupe à l'assise » : une couche chevauche l'assise", any(c["z0"] < 1.5 - 0.03 and c["z1"] > 1.5 + 0.03 for c in ch),
         [(c["z0"], c["z1"]) for c in ch][:4])
