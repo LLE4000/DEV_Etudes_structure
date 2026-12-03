@@ -30,7 +30,12 @@ sur un petit dépôt fabriqué dans un dossier temporaire :
    sans la règle des transversales — chacune fait rougir le contrôle qui la garde ;
 11. (28/11/2026) un module chargé par ``spec_from_file_location`` (hors de sys.modules) dont le .pyc est À JOUR — le
    chargeur ne lit alors que le .pyc, que le suivi écartait (__pycache__) : le module est une dépendance, et son changement
-   rejoue la suite ; mutation : sans la conversion du .pyc en sa source, la suite resterait INCHANGÉE (vert périmé).
+   rejoue la suite ; mutation : sans la conversion du .pyc en sa source, la suite resterait INCHANGÉE (vert périmé) ;
+12. (28/11/2026) la sélection d'un module, sur une carte écrite à la main (D1, D2) ;
+13. (03/12/2026) une suite qui MEURT sans « RÉSULTAT » est ROUGE, même si un nom de contrôle imprimé avant porte le mot
+   « ignorée » ; une suite sortie proprement en se disant ignorée reste IGNORÉE ; chaque suite est jouée avec UN fil de
+   calcul (OPENBLAS_NUM_THREADS=1), la valeur posée par qui lance est gardée ; mutations : sans le code de sortie, la suite
+   morte serait dite IGNORÉE et le lanceur rendrait 0 ; sans le fil unique, la suite hériterait des fils de la machine.
 
     python3 tests/test_lancer_tests.py
 """
@@ -656,6 +661,69 @@ for nom_, a_, b_ in (("D1", 'elif carte["lus"].get(s) is None:', 'elif False:'),
     exec(compile(src_.replace(a_, b_), "lancer_mute", "exec"), ns_)
     rm_ = ns_["suites_du_module"](carte_, "alpha")
     chk(f"12. mutation {nom_} : le contrôle la voit", ("tests/test_beta.py" not in rm_["touchent"]) if nom_ == "D1" else ("tests/test_gamma.py" not in rm_["touchent"]), rm_)
+
+# ------------------------------------------------------------------ 13. une suite qui meurt ; un fil de calcul par suite (03/12/2026)
+# Trouvés par le passage de fin de lot du 03/12/2026. tests/test_moteur_partage.py, tombée sur un délai dépassé, a été dite
+# IGNORÉE — trois de ses noms de contrôle portent « ignorée » — et n'a pas compté comme rouge. Et quatre suites de front,
+# chacune avec les quatre fils d'OpenBLAS, ont mis 1 641 s là où l'une d'elles en met 22 seule (docs/TESTS.md).
+SUITE_MORTE = 'print("OK   une clé mal formée est ignorée")\nraise RuntimeError("délai dépassé")\n'
+SUITE_IGNOREE = 'print("suite ignorée : l\'outil manque")\n'
+SUITE_FILS = 'import os\nprint("RÉSULTAT : " + os.environ.get("OPENBLAS_NUM_THREADS", "0") + " OK, 0 échec(s)")\n'
+ETAT_SUITE = re.compile(r"(INCHANGÉ|VERT|ROUGE|IGNORÉ)\s+tests/(test_\w+\.py)")
+
+
+def depot_13(dossier, suivi=SUIVI):
+    fabriquer(dossier, suivi)
+    for f_ in os.listdir(os.path.join(dossier, "tests")):
+        os.remove(os.path.join(dossier, "tests", f_))
+    ecrire(dossier, "tests/test_morte.py", SUITE_MORTE)
+    ecrire(dossier, "tests/test_ignoree.py", SUITE_IGNOREE)
+    ecrire(dossier, "tests/test_fils.py", SUITE_FILS)
+
+
+def lancer_fils(dossier, *filtres, valeur=None, lanceur=LANCEUR):
+    """Le lanceur dans un environnement où OPENBLAS_NUM_THREADS est ABSENT (None) ou posé à ``valeur`` — la suite du lanceur
+    peut elle-même être jouée par le lanceur, qui la pose ; rend (code, {suite: état}, sortie)."""
+    env = {k: v for k, v in os.environ.items() if k != "OPENBLAS_NUM_THREADS"}
+    if valeur is not None:
+        env["OPENBLAS_NUM_THREADS"] = valeur
+    p = subprocess.run([sys.executable, lanceur, "--racine", dossier, "--tout", *filtres], capture_output=True, text=True, cwd=RACINE, env=env)
+    trouves = (ETAT_SUITE.match(l) for l in p.stdout.splitlines())
+    return p.returncode, {m.group(2): m.group(1) for m in trouves if m}, p.stdout + p.stderr
+
+
+d13 = tempfile.mkdtemp(prefix="lanceur_fils_")
+depot_13(d13)
+code, etats, sortie = lancer_fils(d13)
+chk("13. une suite qui MEURT sans « RÉSULTAT » est ROUGE (le lanceur rend 1, pas de témoin), même si un nom de contrôle imprimé avant porte « ignorée »",
+    code == 1 and etats.get("test_morte.py") == "ROUGE" and temoin(d13, "test_morte.py") is None, (code, etats, sortie[-300:]))
+chk("13. chaque suite est jouée avec UN fil de calcul (OPENBLAS_NUM_THREADS=1) quand rien n'est posé",
+    re.search(r"VERT\s+tests/test_fils\.py\s+1 OK", sortie) is not None, sortie[-400:])
+code, etats, sortie = lancer_fils(d13, "ignoree", "fils", valeur="3")
+chk("13. une suite sortie proprement en se disant ignorée reste IGNORÉE : sans témoin, et le lanceur ne rougit pas pour elle (code 0)",
+    code == 0 and etats.get("test_ignoree.py") == "IGNORÉ" and temoin(d13, "test_ignoree.py") is None and "test_morte.py" not in etats, (code, etats))
+chk("13. la valeur déjà posée par qui lance est gardée (3 fils demandés, 3 fils reçus)",
+    re.search(r"VERT\s+tests/test_fils\.py\s+3 OK", sortie) is not None, sortie[-400:])
+shutil.rmtree(d13, ignore_errors=True)
+
+
+def sans_code_de_sortie(depot, lanceur):
+    depot_13(depot, os.path.join(os.path.dirname(depot), "suivi_mut.py"))
+    code, etats, _ = lancer_fils(depot, lanceur=lanceur)
+    return code == 0 and etats.get("test_morte.py") == "IGNORÉ"      # à tort : le contrôle 13 rougirait
+
+
+def sans_fil_unique(depot, lanceur):
+    depot_13(depot, os.path.join(os.path.dirname(depot), "suivi_mut.py"))
+    return re.search(r"VERT\s+tests/test_fils\.py\s+0 OK", lancer_fils(depot, lanceur=lanceur)[2]) is not None
+
+
+mut13 = lanceur_src.replace(" and not m and p.returncode == 0\n", " and not m\n")
+chk("13. mutation 13 préparée", mut13 != lanceur_src)
+mutation("13. sans le code de sortie, la suite morte serait dite IGNORÉE et le lanceur rendrait 0", suivi_src, mut13, sans_code_de_sortie)
+mut14 = lanceur_src.replace('    env.setdefault(FILS_DE_CALCUL, "1")\n', "")
+chk("13. mutation 14 préparée", mut14 != lanceur_src)
+mutation("13. sans le fil unique, la suite hériterait des fils de la machine (variable absente)", suivi_src, mut14, sans_fil_unique)
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

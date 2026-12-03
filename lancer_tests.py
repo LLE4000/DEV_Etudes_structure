@@ -31,7 +31,11 @@ registre (api_web/registre.py), les modules absorbés (site/web/constantes_site.
 pour celui qui les sert ; l'appartenance d'une suite se DÉDUIT de son nom et des fichiers que son témoin a vu lire —
 aucune liste n'est écrite à la main. C'est un SOUS-ENSEMBLE : le lanceur sans option reste la règle avant de livrer.
 
+Chaque suite est jouée avec UN fil de calcul (``OPENBLAS_NUM_THREADS=1``, sauf valeur déjà posée par qui lance) : le
+lanceur occupe déjà les cœurs, une suite par cœur (03/12/2026, docs/TESTS.md « Un fil de calcul par suite »).
+
 Code de sortie : 0 si toutes les suites jouées sont vertes (et, avec ``--comparer``, si aucun nom n'a disparu), 1 sinon.
+Une suite qui meurt (code de sortie non nul, sans « RÉSULTAT ») est ROUGE, quoi qu'elle ait imprimé avant.
 """
 import collections
 import concurrent.futures
@@ -51,6 +55,12 @@ from datetime import datetime
 VERSION_TEMOIN = 2
 TEMOIN = ".temoin_tests"
 SUIVI = os.path.join("outils", "suivi_tests")
+# (03/12/2026) UN fil de calcul par suite. Le lanceur joue une suite par cœur, et numpy (OpenBLAS) lance, lui, un fil par
+# cœur dans CHAQUE processus : à quatre suites de front sur quatre cœurs, seize fils s'attendent en tournant à vide. Mesuré
+# ce jour-là : tests/test_audit_saf_sol.py, 22 s seule, 1 641 s dans un passage à quatre ; les contrôles rapides de
+# tests/test_api_web_saf.py, 45 s d'horloge pour 155 s de processeur à quatre fils, 48 s pour 47 s à un seul — et la même
+# sortie à l'octet, une durée imprimée mise à part (docs/TESTS.md). Qui veut une autre valeur la pose avant de lancer.
+FILS_DE_CALCUL = "OPENBLAS_NUM_THREADS"
 
 
 # ------------------------------------------------------------------ les arguments
@@ -311,12 +321,16 @@ def jouer(racine, suite):
     env["PYTHONPATH"] = os.path.join(racine, SUIVI) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
     env["STAB_SUIVI"] = fichier_suivi
     env["STAB_SUIVI_RACINE"] = racine
+    env.setdefault(FILS_DE_CALCUL, "1")
     t0 = time.time()
     p = subprocess.run([sys.executable, suite], capture_output=True, text=True, cwd=racine, env=env)
     duree = time.time() - t0
     m = re.findall(r"RÉSULTAT\s*(?:FINAL)?\s*:\s*(\d+) OK, (\d+) échec", p.stdout)
     ok, ko = (int(m[-1][0]), int(m[-1][1])) if m else (0, 1)
-    ignore = "ignoré" in p.stdout and not m
+    # (03/12/2026) une suite qui MEURT est rouge, quoi qu'elle ait imprimé avant : « ignoré » ne se lit que d'une suite
+    # sortie proprement (code 0). Avant, un nom de contrôle déjà imprimé (« … une clé mal formée est ignorée ») suffisait à
+    # dire IGNORÉE une suite tombée sur un délai dépassé : ni rouge, ni comptée, et le lanceur rendait 0.
+    ignore = "ignoré" in p.stdout and not m and p.returncode == 0
     etat = "IGNORÉ" if ignore else ("VERT" if p.returncode == 0 and ko == 0 else "ROUGE")
     temoin = None
     if etat == "VERT":

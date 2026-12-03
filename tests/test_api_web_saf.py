@@ -37,6 +37,10 @@ ARGS = sys.argv[1:]
 RACINE_MOTEUR = ARGS[ARGS.index("--racine") + 1] if "--racine" in ARGS else RACINE
 RAPIDE = "--rapide" in ARGS
 os.chdir(RACINE_MOTEUR)
+# (03/12/2026) un fil de calcul, comme les trois autres suites du générateur : les mutations se jouent à trois de front, et
+# chacune lançait les quatre fils d'OpenBLAS — la suite n'avait pas fini après 5 300 s, dont plus de 3 000 seule sur la
+# machine (docs/TESTS.md)
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.insert(0, RACINE_MOTEUR)
 
 import numpy as np  # noqa: E402

@@ -96,6 +96,30 @@ un fichier commun) ; un module chargé à la main, son `.pyc` à jour — et hui
 des interprètes, sans les noms, sans la règle du témoin périmé, sans les fichiers lus, sans la règle du commun, sans les
 modules absorbés, sans la règle des transversales, sans la conversion du `.pyc` en sa source.
 
+### Un fil de calcul par suite, et une suite qui meurt est rouge (03/12/2026)
+
+Deux défauts du lanceur, trouvés par le passage de fin de lot du 03/12/2026 — deux passages coupés à leur limite de deux
+heures avant d'avoir conclu :
+
+- **Les fils de calcul.** Le lanceur joue une suite par cœur ; numpy (OpenBLAS) lance, lui, un fil par cœur dans CHAQUE
+  processus. À quatre suites de front sur quatre cœurs — et trois fils Python de plus pour une suite qui joue ses
+  mutations en parallèle — les fils s'attendent en tournant à vide. Mesuré : `tests/test_audit_saf_sol.py`, 22 s seule,
+  **1 641 s** dans un passage à quatre ; `tests/test_api_web_saf.py`, 1 566 s à son dernier vert, pas finie après
+  5 300 s. Les contrôles rapides de cette suite, seuls : 45 s d'horloge pour 155 s de processeur à quatre fils, 48 s pour
+  47 s à un seul — et la même sortie à l'octet, une durée imprimée mise à part. Le lanceur pose donc
+  `OPENBLAS_NUM_THREADS=1` pour chaque suite (`lancer_tests.FILS_DE_CALCUL`), sauf valeur déjà posée par qui lance. Le
+  navigateur n'a qu'un fil (Pyodide) : c'est aussi le cas le plus proche du site. Quatre suites posaient déjà la variable
+  pour elles-mêmes (test_saf_grue_armatures, _note, _efforts, test_profiles_ipe750) ; `test_api_web_saf` la pose de même,
+  pour qui la lance à la main (ses mutations se jouent à trois de front).
+- **Une suite qui meurt.** Une suite sans ligne « RÉSULTAT » dont la sortie contenait le mot « ignoré » était dite
+  IGNORÉE, quel que soit son code de sortie : ni rouge, ni comptée, et le lanceur rendait 0.
+  `tests/test_moteur_partage.py`, tombée sur un délai dépassé (la référence rejouée par CPython, 1 800 s, sur la machine
+  étouffée), l'a été : trois de ses noms de contrôle portent « ignorée ». Désormais « ignoré » ne se lit que d'une suite
+  sortie proprement (code 0) ; une suite qui meurt est ROUGE.
+
+`tests/test_lancer_tests.py` § 13 garde les deux (100 contrôles) : la suite morte est rouge, la suite ignorée le reste, le
+fil unique, la valeur de qui lance gardée — et deux mutations (sans le code de sortie, sans le fil unique).
+
 ## Les NOMS des contrôles, et la preuve qu'aucun ne se perd (28/11/2026)
 
 Le témoin (version 2) garde aussi les NOMS des contrôles verts de la suite (`noms`), triés, en multiensemble (un nom
