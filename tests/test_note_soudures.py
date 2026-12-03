@@ -9,9 +9,10 @@ Python ordinaire.
   point gouvernant et le taux de chaque cordon du moteur de l'écran ; le verdict, le taux de chaque cordon, la gorge,
   le profilé soudé, les efforts saisis, les efforts réduits au point de référence (même valeur, une décimale de moins
   dans la note) et les formules du point gouvernant (fenêtre du cordon gouvernant) s'écrivent dans les pages du cas.
-  Seul écart de VERDICT, mesuré et rapporté : entre 85 et 95 %, l'écran dit « Conforme » (le code couleur du bureau, écart
-  voulu de l'écran : docs/acier/SOUDURES_SITE.md), la note « CONFORME · ATTENTION » (le seuil du moteur des soudures,
-  ``etat.SEUIL_ATTENTION`` = 0,85, celui de l'écran Streamlit). Ce que l'écran montre EN PLUS, par construction de la note validée (« sans la comparaison des méthodes ») : les
+  Plus AUCUN écart de verdict (03/12/2026, constats 4 et 5 du cahier) : l'écran et la note écrivent le même taux
+  (``affichage.taux_texte``) et le même statut (celui du moteur, ``controles``) — avant, entre 85 et 95 %, l'écran disait
+  « Conforme » et la note « CONFORME · ATTENTION » (le seuil 0,85 du moteur, retiré). Ce que l'écran montre EN PLUS, par
+  construction de la note validée (« sans la comparaison des méthodes ») : les
   quatre lectures indicatives (EC3 simplifiée, ELS bureau, k Eurocode) et les formules au point le plus chargé des
   cordons qui ne gouvernent pas ;
 - l'identification : TOUJOURS celle de la note du site (nom, chantier, indice, date), avec la correspondance de la note
@@ -39,7 +40,9 @@ sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.join(RACINE, "tests"))
 
 import note_cas_outils as O  # noqa: E402
+from acier.soudures import affichage as AF  # noqa: E402
 from acier.soudures import configurations as CF  # noqa: E402
+from acier.soudures import controles as CT  # noqa: E402
 from acier.soudures import criteres as K  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import note as NT  # noqa: E402
@@ -82,7 +85,7 @@ ETATS = {
         (["efforts", "N"], 200), ("+", None), (["config"], "C4"), (["efforts", "V"], 50)),
 }
 INFOS = {"nom": "Assemblages soudés", "chantier": "Usine Nord", "indice": "B", "date": "01/02/2026"}
-STATUT_ECRAN = {ET.OK: "p", ET.ATTENTION: "f", ET.NOK: "r"}
+TX = AF.taux_texte          # le taux écrit : la règle UNIQUE du module, à l'écran comme dans la note (avant : O.pct_note, « :.0f »)
 
 
 def nombre(t: str) -> float:
@@ -124,13 +127,12 @@ for nom, e in ETATS.items():
         v = O.verdict(r["resultat"])
         g = site["gouvernant"]
         ch_de = S._chaine_de(site)
-        if (v is None or v[0] != C.niveau(site["taux_max"]) or v[1] != O.pct_note(site["taux_max"])
-                or f"η max {O.pct_note(site['taux_max'])}" not in p1 or NT.STATUTS[site["statut"]][0] not in p1
+        if (v is None or v[0] != S.niveau_cas(site) or v[1] != O.norm(TX(site["taux_max"]))
+                or f"η max {TX(site['taux_max'])}" not in p1 or NT.STATUTS[site["statut"]][0] not in p1
                 or f"gouverne : {ch_de.get(g['cordon'], g['cordon'])}, {g['position']}" not in p1):
-            ecarts.append((nom, i, "verdict", v, O.pct_note(site["taux_max"]), g))
-        elif v[0] != STATUT_ECRAN[site["statut"]]:
-            # le code couleur du bureau (écran : attention dès 95 %) contre le seuil du moteur des soudures (la note :
-            # « CONFORME · ATTENTION » dès 85 %, etat.SEUIL_ATTENTION) — écart voulu de l'écran, docs/acier/SOUDURES_SITE.md
+            ecarts.append((nom, i, "verdict", v, TX(site["taux_max"]), g))
+        elif CT.LIBELLES[site["statut"]] not in r["resultat"] or ("ATTENTION" in p1 and "ATTENTION" not in CT.LIBELLES[site["statut"]].upper()):
+            # le statut du moteur, dit par l'écran (le bloc « Cordons ») et par la note (sa pastille) : le même mot
             statuts.append((nom, c.get("nom"), site["taux_max"], v[0], NT.STATUTS[site["statut"]][0]))
         # chaque cordon : son taux, sa gorge ; puis le profilé soudé ; les quatre lectures ne sont pas dans la note
         lignes = O.lignes_resultat(r["resultat"])
@@ -143,8 +145,8 @@ for nom, e in ETATS.items():
                 # « semelle sup. int. droite 5,0 56 432 88 % gauche » — sa gorge (t en pleine pénétration : « cordon (pleine
                 # pén.) 10,0 ») et son taux sont ceux de l'écran
                 gorge = re.search(r"= (\d+(?:,\d+)?) mm", piece)
-                m = re.search(re.escape(ch["nom"]) + r"(?: \(pleine pén\.\))? (\d+,\d) [\d ,]*? (\d+ %)", O.norm(brut[2 * i]))
-                if (txt != O.pct_note(ch["taux"]) or not m or m.group(2) != txt
+                m = re.search(re.escape(ch["nom"]) + r"(?: \(pleine pén\.\))? (\d+,\d) [\d ,]*? (\d+(?:,\d+)? %)", O.norm(brut[2 * i]))
+                if (txt != O.norm(TX(ch["taux"])) or not m or m.group(2) != txt
                         or (gorge and abs(nombre(m.group(1)) - nombre(gorge.group(1))) > 1e-9)):
                     ecarts.append((nom, i, nom_l, piece, txt, m and m.groups()))
             elif nom_l in ("Profilé soudé", "Tube soudé"):          # (établi compact : la ligne du profilé, sur la platine)
@@ -184,9 +186,8 @@ for nom, e in ETATS.items():
 chk(f"parité : {n_cas} cas, {n_ef} efforts (saisis et réduits), {n_fx} résultats des formules du point gouvernant — la note écrit "
     "le verdict, les taux des cordons, les gorges, le profilé, les efforts et les formules de l'écran", not ecarts and n_cas >= 8 and n_fx >= 60,
     ecarts[:4])
-chk("le seul écart de verdict mesuré : entre 85 et 95 %, l'écran dit « Conforme » (code du bureau), la note « CONFORME · ATTENTION » "
-    "(seuil du moteur des soudures)", len(statuts) >= 1 and all(ET.SEUIL_ATTENTION < x[2] < 0.95 and x[3] == "p" and x[4] == "CONFORME · ATTENTION"
-                                                               for x in statuts), statuts)
+chk("plus AUCUN écart de verdict : l'écran et la note disent le même statut (le moteur) et le même taux — avant : entre 85 et 95 %, "
+    "écran « Conforme », note « CONFORME · ATTENTION » (seuil 0,85 retiré, 03/12/2026)", not statuts, statuts)
 for x in statuts:
     print(f"--   écart de verdict rapporté : {x[1]} à {x[2] * 100:.2f} % — écran « Conforme », note « {x[4]} »")
 chk(f"ce que l'écran montre en plus, par construction de la note : les lectures indicatives des autres méthodes ({comparaisons})",

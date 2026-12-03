@@ -19,7 +19,7 @@ Chaque garantie rougit si on la retire :
      de chaque section retrouvé mot pour mot), références, carte des taux,
      cartouche (cas, configuration, méthode, acier, date).
   5. MÉTHODE ELS : la note dit « efforts de service », k et son équivalent
-     Eurocode, et le statut suit (console à 94 % attention sous 40 kN).
+     Eurocode, et le statut suit (console à 94,0 % conforme sous 40 kN : « attention » n'est plus un statut, 03/12/2026).
   6. PEINTRE partagé : arcs d'un ``path`` échantillonnés (un cercle devient
      ≥ 24 points), hachures d'un ``pattern`` peintes en lignes découpées,
      dégradé de trait peint en tronçons, ``dy`` d'un texte honoré, chemin
@@ -106,8 +106,9 @@ chk("refus (gorge 2 mm) : la note sort quand même, « CALCUL IMPOSSIBLE », mes
 # ================================================================
 print("\n=== 2. Contenu de la page 1 (console par défaut) ===")
 t1 = norm(texte(pdfs["C3"]))
-chk("bandeau : CONFORME, η max 61 %, cordon droit · haut (le côté tendu, premier des deux bouts à égalité), critère",
-    "CONFORME" in t1 and "η max 61 %" in t1 and "cordon droit, haut" in t1 and "σ_c ≤ fu/(βw·γM2)" in t1)
+# (03/12/2026, constat 5) le taux s'écrit par la règle unique du module (affichage.taux_texte : une décimale) — avant : « 61 % »
+chk("bandeau : CONFORME, η max 60,7 %, cordon droit · haut (le côté tendu, premier des deux bouts à égalité), critère",
+    "CONFORME" in t1 and "η max 60,7 %" in t1 and "cordon droit, haut" in t1 and "σ_c ≤ fu/(βw·γM2)" in t1)
 chk("la méthode CHOISIE seulement : le bandeau la nomme, pas de comparaison des quatre méthodes dans la note",
     "Eurocode, méthode directionnelle (EN 1993-1-8 §4.5.3.2)" in t1 and "COMPARAISON" not in serre(t1) and "EC3 simplifiée" not in t1 and "ELS bureau k" not in t1)
 # (audit du 28/11/2026, SDR-12 — le harnais suit : il lisait l'ancienne écriture de la note, « −157,9² », « 31,58² » à côté
@@ -128,16 +129,16 @@ chk("tableau CORDONS : cordon droit et gauche, a 5,0, l_eff 190, |f| 764, η 61 
 chk("tableau EFFORTS : V et N avec le sens ; propriétés du groupe (Aw 1 900 mm², J)", "Charge verticale vers le bas" in t1 and "Aw 1 900 mm²" in t1 and "J 576" in t1)
 chk("VÉRIFICATIONS PAR POINT : en tête σ⊥ +106 (traction : la console s'arrache en haut), τ⊥ 106, τ∥ 32, σ_c 219 ; en pied σ⊥ −106 (compression)",
     "106" in t1 and "-106" in t1 and "32" in t1 and "219" in t1)
-chk("CONCLUSION : taux maximal, méthode nommée en clair, cordons qui portent", "CONCLUSION" in serre(t1) and "Taux maximal 61 % sur cordon droit, haut, selon l'Eurocode" in t1 and "Les cordons portent" in t1)
+chk("CONCLUSION : taux maximal, méthode nommée en clair, cordons qui portent", "CONCLUSION" in serre(t1) and "Taux maximal 60,7 % sur cordon droit, haut, selon l'Eurocode" in t1 and "Les cordons portent" in t1)
 chk("légende et notations en pied de page", "σ_c = √(σ⊥² + 3(τ⊥² + τ∥²))" in t1 and "Dessins : pièces au trait fort" in t1 and "EN 22553" in t1)
 chk("ligne de méthode : Eurocode, directionnelle, γM2 = 1,25, limites 360,0 / 259,2 / 207,8", "méthode directionnelle (§4.5.3.2), γM2 = 1,25" in t1 and "207,8 N/mm²" in t1)
 
 # ================================================================
 print("\n=== 3. Le dessin peint depuis le même SVG ===")
-chk("les trois scènes du kit peintes en vectoriel : titre des vues, HEB 200 du catalogue, cotes e = 150 / h = 200 / b_p = 200, V = 60,0 kN, ◉ 61 %",
+chk("les trois scènes du kit peintes en vectoriel : titre des vues, HEB 200 du catalogue, cotes e = 150 / h = 200 / b_p = 200, V = 60,0 kN, ◉ 60,7 %",
     # (SDR-12 — le harnais suit : les titres des vues gardent leur casse, « Coupe A-A » et non « coupe a-a »)
     "DESSINS—Élévation·Coupehorizontale·Vuedeface" in serre(t1) and "HEB 200" in t1 and "e = 150" in t1 and "h = 200" in t1
-    and "Console · plat 200 × 10" in t1 and "V = 60,0 kN" in t1 and "◉ 61 %" in t1)
+    and "Console · plat 200 × 10" in t1 and "V = 60,0 kN" in t1 and "◉ 60,7 %" in t1)
 chk("encart de la gorge : titre, a = 5,0, σ⊥ / τ⊥ / τ∥, σ_c", "LA GORGE AU POINT GOUVERNANT" in t1 and "a = 5,0" in t1 and "σ_c = √(σ⊥² + 3(τ⊥² + τ∥²)) = 218,5 N/mm²" in t1)
 t2 = norm(texte(pdfs["C3"], 1))
 chk("cartouche : cas, configuration, méthode, acier, date, échelle 1:n", "ÉCHELLEDUDESSIN" in serre(t2) and "1:" in t2 and "référence S235" in t2 and "Eurocode (ELU) · directionnelle" in t2)
@@ -159,7 +160,7 @@ gardees = [sec for sec in ME.SECTIONS if not sec["titre"].startswith("Méthode E
 frag_ok = all(norm(sec["paragraphes"][0])[:60] in t2 for sec in gardees)
 chk("un fragment de chaque section de methode.py de la méthode choisie, mot pour mot (source unique) ; la section ELS absente d'une note Eurocode",
     frag_ok and len(gardees) == len(ME.SECTIONS) - 1 and norm(next(s for s in ME.SECTIONS if s["titre"].startswith("Méthode ELS"))["paragraphes"][0])[:60] not in t2)
-chk("carte des taux : cordon droit et gauche avec a5 · 190 mm et 61 %", "CARTEDESTAUX" in serre(t2) and "cordon droit · a5 · 190 mm" in t2 and "61 %" in t2)
+chk("carte des taux : cordon droit et gauche avec a5 · 190 mm et 60,7 %", "CARTEDESTAUX" in serre(t2) and "cordon droit · a5 · 190 mm" in t2 and "60,7 %" in t2)
 t8b = norm(texte(pdfs["C5 HEA 200 six efforts"], 1))
 chk("HEA 200 : 24 points ne tiennent pas en page 1 → le pire point de chacun des 8 cordons, détail des 24 en page 2",
     "le pire point de chaque cordon (24 points calculés) — détail en page 2" in norm(texte(pdfs["C5 HEA 200 six efforts"])) and "VÉRIFICATIONSPARPOINT" in serre(t8b))
@@ -170,15 +171,17 @@ chk("CHS par tronçons : 48 points de calcul → page 1 le pire de chacun des 4 
 # ================================================================
 print("\n=== 5. Méthode ELS ===")
 te = norm(texte(pdfs["C3 ELS"]))
-chk("ELS : « efforts de service », k = 100 kg/(mm·cm) = 98,1 N/mm², équivalent Eurocode 138,6 = 141, console à 104 % NON CONFORME (V_ser 40 kN, sans retours)",
-    "efforts de service" in te and "98,1 N/mm²" in te and "138,6 N/mm² = 141 kg/(mm·cm)" in te and "NON CONFORME" in te and "η max 104 %" in te)
+chk("ELS : « efforts de service », k = 100 kg/(mm·cm) = 98,1 N/mm², équivalent Eurocode 138,6 = 141, console à 103,9 % NON CONFORME (V_ser 40 kN, sans retours)",
+    "efforts de service" in te and "98,1 N/mm²" in te and "138,6 N/mm² = 141 kg/(mm·cm)" in te and "NON CONFORME" in te and "η max 103,9 %" in te)
 chk("ELS : la vérification écrit la règle du bureau et son équivalent (τ_adm = k·g/10 = 100 × 9,81/10 = 98,1, F_adm = 98,1 × 5 = 491 N/mm, k équivalent 141) ; "
     "page 2 sans le texte Eurocode",
     "τ_adm = k·g/10 = 100 × 9,81/10 = 98,1 N/mm²" in te and "F_adm = τ_adm·a = 98,1 × 5 = 491 N/mm" in te and "= 141 kg/(mm·cm)" in te
     and "Méthode ELS du bureau (efforts de service)" in te and "EUROCODE:EN1993-1-8§4.5.3" not in serre(norm(texte(pdfs["C3 ELS"], 1)))
     and "MÉTHODEELSDUBUREAU" in serre(norm(texte(pdfs["C3 ELS"], 1))))
 te_r = norm(texte(NT.generer_note(ET_, cas_de("C3", {"retours": True}, {"V": 40}, {"mode": "els"}))))
-chk("ELS avec retours d'angle (l'exemple de l'étude) : 94 %, CONFORME · ATTENTION", "η max 94 %" in te_r and "ATTENTION" in serre(te_r))
+# (03/12/2026, constat 5) « ATTENTION » n'est plus un statut : la bande 95–100 % est une couleur ; 94 % est conforme
+chk("ELS avec retours d'angle (l'exemple de l'étude) : 94,0 %, CONFORME (avant : « CONFORME · ATTENTION », seuil 0,85 retiré)",
+    "η max 94,0 %" in te_r and "CONFORME" in serre(te_r) and "ATTENTION" not in serre(te_r))
 
 # ================================================================
 print("\n=== 6. Le peintre partagé ===")

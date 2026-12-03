@@ -42,12 +42,14 @@ from ndc_pdf.svg import peindre_svg
 from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre as peindre_scene   # peintre des scènes du kit
 
 from . import configurations as CF
+from . import controles as CT
 from . import criteres as K
 from . import dessin as DS
 from . import etat as ET
 from . import formules as FO
 from . import methode as ME
 from . import schemas as SC
+from .affichage import bande, taux_texte
 
 A4L = landscape(A4)
 M, BAS, GAP = 22, 40, 12
@@ -55,8 +57,9 @@ LARG = (318, 212)                     # colonnes 1 et 2 de la page 1 ; la 3e pre
 S_TAB_H, S_DATA = 5.6, 7.0
 LEAD_TAB = 8.8
 TITRE = "Soudures — cordons d'angle et bout à bout"
-STATUTS = {ET.OK: ("CONFORME", "ok"), ET.ATTENTION: ("CONFORME · ATTENTION", "att"), ET.NOK: ("NON CONFORME", "ko"),
-           ET.REFUS: ("CALCUL IMPOSSIBLE", "mut")}
+# le statut du moteur (``controles`` : « ATTENTION » n'en est plus un — la bande 95–100 % est une couleur)
+STATUTS = {CT.CONFORME: ("CONFORME", "ok"), CT.NON_CONFORME: ("NON CONFORME", "ko"), CT.A_VERIFIER: ("À VÉRIFIER", "att"),
+           CT.A_CORRIGER: ("À CORRIGER", "att"), CT.IMPOSSIBLE: ("CALCUL IMPOSSIBLE", "mut")}
 MODES = {K.EUROCODE: "Eurocode (ELU)", K.ELS: "Méthode ELS du bureau"}
 MODES_PHRASE = {K.EUROCODE: "l'Eurocode (efforts de calcul, ELU)", K.ELS: "la méthode ELS du bureau (efforts de service)"}
 LEGENDE = ("Dessins : pièces au trait fort, sections hachurées, cordons en bande ocre à leur taille a·√2 (symbole EN 22553), "
@@ -86,9 +89,21 @@ def _g(v) -> str:
 
 
 def _pct(t) -> str:
-    if t is None:
-        return "—"
-    return f"{t * 100:.0f} %"
+    """Le taux écrit par la règle UNIQUE du module (``affichage.taux_texte`` : une décimale, deux si l'arrondi cachait le
+    franchissement de 100 %) — avant, « :.0f » : 100,04 % s'imprimait « 100 % NON CONFORME »."""
+    return taux_texte(t)
+
+
+def _courtes(reserves: List[Dict]) -> List[str]:
+    """Les réserves de la conclusion, brèves ET regroupées : les cordons qui ne comptent pas (§4.5.1(2)) ou dont la gorge
+    est sous 3 mm (§4.5.2(2)) se nomment ensemble, en une réserve — la conclusion tient dans sa colonne (une note qui
+    déborde est refusée par le site)."""
+    out = []
+    for prefixe, quoi in (("gorge:", "gorge < 3 mm (§4.5.2(2))"), ("longueur:", "ne compte pas, l_eff < max(30 mm ; 6a) (§4.5.1(2))")):
+        noms = [c["cle"].split(":", 1)[1] for c in reserves if c["cle"].startswith(prefixe)]
+        if noms:
+            out.append(f"{', '.join(noms)} : {quoi}")
+    return out + [c["court"] for c in reserves if not c["cle"].startswith(("gorge:", "longueur:"))]
 
 
 def _tr(p: Dict, cle: str = "troncons") -> str:
@@ -181,8 +196,10 @@ class Calcul:
                     f"(g = {_g(m.g)} N/kg) · équivalent Eurocode au même niveau de service fvw,d/γF = {_fmt(kq.get('tau_N_mm2', 0))} N/mm² = "
                     f"{kq.get('k_kg_mm_cm', 0):.0f} kg/(mm·cm) (γF = {_g(m.gamma_F)})")
         crit = "directionnelle (§4.5.3.2)" if m.ec == K.DIRECTIONNELLE else "simplifiée (§4.5.3.3)"
+        # le plafond est signé (traction) ; la convention interne |σ⊥| est NOMMÉE quand elle est choisie (criteres)
+        plafond = " (aussi en compression : " + K.PLAFOND_COMPRESSION + ")" if m.plafond_compression else " (traction)"
         return (f"Eurocode EN 1993-1-8 §4.5.3, méthode {crit}, γM2 = {_g(m.gamma_M2)} : fu/(βw·γM2) = {_fmt(r.get('lim_c', 0))}, "
-                f"0,9·fu/γM2 = {_fmt(r.get('lim_perp', 0))}, fvw,d = {_fmt(r.get('f_vw_d', 0))} N/mm²" if r else
+                f"0,9·fu/γM2 = {_fmt(r.get('lim_perp', 0))}{plafond}, fvw,d = {_fmt(r.get('f_vw_d', 0))} N/mm²" if r else
                 f"Eurocode EN 1993-1-8 §4.5.3, méthode {crit}, γM2 = {_g(m.gamma_M2)}")
 
     def formules(self) -> Dict:
@@ -270,7 +287,9 @@ class Note:
     def colonne_dessin(self, d, fr):
         S, C = self.S, self.C
         lignes = []
-        textes = [m for m in C.res.get("messages", []) if not m.startswith("Refus")]
+        # la portée d'abord (le composant vérifié, ce qui est hors de ce calcul : une phrase, pas une réserve)
+        textes = [C.res["portee"]] if C.res.get("portee") else []
+        textes += [m for m in C.res.get("messages", []) if not m.startswith("Refus")]
         if C.acier:     # d'où vient la f_u de référence (la pièce, son épaisseur, la bande, le tableau) — comme à l'écran
             ac = C.acier
             hyp = ET.texte_hypothese(ac)
@@ -427,7 +446,9 @@ class Note:
         # un titre qui tient (SDR-12 : « … — Eurocod… ») ; la méthode est dans le bandeau et dans le critère qui suit
         self.titre(d, fr, "VÉRIFICATION AU POINT GOUVERNANT — " + TITRES_COURTS[cle])
         fr.down(2)
-        formula(d, fr, "", FO.CRITERES_MATH[cle], S.ms(), 7.6 * self.k, S.mut, S.f_b, 5.8, lead=1.0, min_size=5.5)
+        # le plafond σ⊥ : signé (EC3) ; la convention interne |σ⊥| a son écriture, nommée
+        cle_math = "directionnelle_abs" if cle == "directionnelle" and C.meth.plafond_compression else cle
+        formula(d, fr, "", FO.CRITERES_MATH[cle_math], S.ms(), 7.6 * self.k, S.mut, S.f_b, 5.8, lead=1.0, min_size=5.5)
         for titre, cles in (("Groupe", "groupe"), ("Point gouvernant", "point"), ("Critère", "critere")):
             subs = fo[cles]
             if not subs:
@@ -453,15 +474,23 @@ class Note:
             g = res["gouvernant"]
             ch = next((c["chaine"] for c in res["cordons"] if c["nom"] == g["cordon"]), g["cordon"])
             ou = f"{ch}, {g['position']}" + (" (pleine pénétration : la pièce gouverne)" if g.get("pleine") else "")
+            # le verdict lit le STATUT du moteur (tous les contrôles), jamais le seul taux : une réserve ouverte n'est
+            # jamais une conclusion verte (constat du cahier, 03/12/2026 : « Conforme 4 % » à côté d'un « DÉPASSÉ »)
+            tient = not CT.depasse(res["taux_max"])
             if g.get("pleine"):
-                porte = ("La soudure vaut la pièce : sa section porte les efforts saisis." if res["statut"] != ET.NOK else
+                porte = ("La soudure vaut la pièce : sa section porte les efforts saisis." if tient else
                          "La section de la pièce ne porte pas les efforts saisis : épaisseur, longueur ou réduction d'effort à étudier.")
             else:
-                porte = ("Les cordons portent les efforts saisis." if res["statut"] != ET.NOK else
+                porte = ("Les cordons portent les efforts saisis." if tient else
                          "Les cordons ne portent pas les efforts saisis en l'état : gorge, longueur, cordons supplémentaires ou réduction d'effort à étudier.")
             txt = f"Taux maximal {_pct(res['taux_max'])} sur {ou}, selon {MODES_PHRASE[C.meth.mode]}. " + porte
-            if any("DÉPASSÉ" in m for m in res.get("messages", [])):
-                txt += " L'espacement des tronçons dépasse la limite de l'EN 1993-1-8 §4.3.2.2 : à revoir."
+            rs = [c for c in CT.reserves(res.get("controles", [])) if c["famille"] not in (CT.RESISTANCE, CT.PIECE)]
+            nc = _courtes([c for c in rs if c["etat"] == CT.DEPASSE])
+            av = _courtes([c for c in rs if c["etat"] != CT.DEPASSE])
+            if nc:
+                txt += " Non conforme : " + " ; ".join(nc) + "."
+            if av:
+                txt += " À vérifier : " + " ; ".join(av) + "."
         lignes = d.wrap(txt, S.f_b, 6.6, w - 16)
         h = 13 + 9 + len(lignes) * 6.6 * 1.3 + 8
         y0 = BAS
@@ -542,7 +571,7 @@ class Methode:
         larg = fr.w
         for c in ch:
             fr.down(self.s * 1.45)
-            col = S.ok if c["taux"] <= 0.7 else (S.att if c["taux"] <= 1.0 else S.ko)
+            col = {"p": S.ok, "f": S.att, "r": S.ko}.get(bande(c["taux"]), S.mut)          # les seuils du site (affichage.bande)
             d.t(fr.x, fr.y, d.fit(f"{c['nom']} · a{_g(c['a'])} · {_fmt(c['l_eff'], 0)} mm", S.f_b, self.s * 0.95, larg * 0.52), S.f_b, self.s * 0.95, S.ink)
             x0 = fr.x + larg * 0.55
             wb = larg * 0.33

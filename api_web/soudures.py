@@ -56,12 +56,15 @@ from acier.profiles import catalogue as CAT
 from acier.profiles import familles as FA
 from acier.profiles import geometrie as _GEO  # noqa: F401 — chargé à la demande par le moteur (pourtour d'un tube) : dans le paquet du site
 from acier.soudures import configurations as CF
+from acier.soudures import controles as CT
 from acier.soudures import criteres as K
 from acier.soudures import dessin as DS
 from acier.soudures import etat as ET
 from acier.soudures import formules as FO
 from acier.soudures import methode as MT
 from acier.soudures import schemas as SC
+from acier.soudures import affichage as AFF
+from acier.soudures.affichage import taux_texte
 
 from . import commun as C
 from . import etabli_compact as E
@@ -71,7 +74,7 @@ MODULE = "soudures"
 PAGE = "soudures"
 GENRE = E.Genre("Cas", "le cas", "ce cas", "un cas")
 NOM_DEFAUT = "S1"                # le nom d'un cas neuf : court (il tient dans la ligne de l'élément, tablette et téléphone)
-CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok"}
+CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok", "v": "warn", "c": "inc"}
 
 # ------------------------------------------------------------------ les copies NOMMÉES de l'écran Streamlit
 # (tests/test_api_web_soudures.py, section A, les relit dans le source de modules/soudures.py)
@@ -197,6 +200,8 @@ def controler_cas(cas: Dict) -> None:
         refus(f"critère inconnu « {m.get('ec')} »")
     if not _est_nombre(m.get("g")) or float(m["g"]) not in G_OPTIONS:
         refus(f"g = {m.get('g')} N/kg : l'écran ne propose que 9,81 ou 10")
+    if not isinstance(m.get("plafond_compression", False), bool):
+        refus(f"plafond en compression : {m.get('plafond_compression')!r} (oui ou non)")
     for k in ("gamma_M2", "k", "gamma_F"):
         if not _est_nombre(m.get(k)) or m[k] < MINIMUMS[("methode", k)]:
             refus(f"{k} = {m.get(k)} : au moins {C.nb(MINIMUMS[('methode', k)])}")
@@ -716,7 +721,7 @@ def _ligne_fx(s) -> Dict:
     parts, r = KF.morceaux(s)
     parts = parts[:1] + [_parentheses(p) for p in parts[1:]]
     if s.nom.startswith("η") and s.nd == -1:
-        return {"parts": parts, "res": f"{C.pc(C.pct(s.res, 1))} %", "niveau": C.niveau(s.res)}
+        return {"parts": parts, "res": taux_texte(s.res), "niveau": C.niveau(s.res)}
     return {"parts": parts, "res": r, "niveau": ""}
 
 
@@ -725,7 +730,26 @@ def _maj(s: str) -> str:
 
 
 def _pct(t: Optional[float]) -> str:
-    return f"{C.pc(C.pct(t))}{C.NBSP}%" if t is not None else "—"
+    """LE taux écrit (``affichage.taux_texte`` : une décimale, deux si l'arrondi cachait le franchissement de 100 %) — la
+    règle unique du module, celle du ◉ et de la note ; avant, l'entier maintenu dans sa bande de couleur (``C.pct``)."""
+    return taux_texte(t, nbsp=True)
+
+
+_TEXTE_PUCE = re.compile(r'(<span class="chip[^"]*"[^>]*>(?:<small>η</small>)?)[^<]*(</span>)')
+_TEXTE_PCT = re.compile(r'(<span class="pct [^"]*"[^>]*>)[^<]*(</span>)')
+
+
+def _puce(t: Optional[float], niv: str, xl: bool = False) -> str:
+    """La pastille d'un taux (``C.chip``, le composant partagé) avec le taux écrit par la règle du module (``_pct``) :
+    le composant garde sa forme et sa couleur, seul son texte change."""
+    return _TEXTE_PUCE.sub(lambda m: m.group(1) + C.esc(_pct(t)) + m.group(2), C.chip(C.pct(t), niv, xl), count=1)
+
+
+def _ligne(nom: str, comparaison: str, t: Optional[float], niv: str, **kw) -> str:
+    """Une ligne de résultat (``C.ligne_verif``, le composant partagé : sa jauge, sa couleur) dont le taux est écrit par
+    la règle du module (``_pct``)."""
+    h = C.ligne_verif(nom, comparaison, C.pct(t), niv, **kw)
+    return _TEXTE_PCT.sub(lambda m: m.group(1) + C.esc(_pct(t)) + m.group(2), h, count=1)
 
 
 # ------------------------------------------------------------------ les lectures de l'écran Streamlit
@@ -929,18 +953,41 @@ def _taux_de(res: Dict, chaines: Sequence[str], el: Optional[str] = None) -> Opt
     return max(ts) if ts else res["taux_max"]
 
 
+def gorge_max(cas: Dict, info: Dict, res: Optional[Dict] = None) -> Optional[float]:
+    """La plus grande gorge que le sélecteur PROPOSE pour ce paramètre : 0,7·t_min, t_min la plus mince des pièces que
+    ses cordons assemblent (``controles.BORNE_GORGE`` : une borne de bonne pratique, pas une clause de l'EC3) — jamais
+    une gorge irréalisable sur les épaisseurs saisies. None : une pénétration (p ≤ t est déjà exigé par le moteur), ou
+    une épaisseur inconnue (cordons libres sans t_A ni t_B)."""
+    if info["sym"].startswith("p"):
+        return None
+    res = res if res is not None else ET.verifier(cas)
+    profil = None
+    if cas["config"] == "C5":
+        try:
+            profil = CF._profil(cas["params"]["profil"])
+        except (ValueError, KeyError):
+            profil = None
+    chaines = list(info.get("chaines") or []) or [info.get("el") or ""]
+    ts = [CT.epaisseur_jointe(cas["config"], cas["params"], res.get("pieces") or {}, ch, profil) for ch in chaines]
+    ts = [t for t in ts if t]
+    return CT.gorge_max(min(ts)) if ts else None
+
+
 def candidats_gorge(cas: Dict, info: Dict, jusqu_au_premier: bool = False) -> List[Dict]:
     """Chaque gorge proposée, recalculée par le moteur : taux des cordons qu'elle nourrit, aire des gorges A_w, cordons
-    exclus. ``jusqu_au_premier`` : on s'arrête à la plus petite qui tient (l'étoile)."""
+    exclus. Jamais au-delà de la borne de bonne pratique (``gorge_max``) — la valeur saisie reste listée, même au-delà.
+    ``jusqu_au_premier`` : on s'arrête à la plus petite qui tient (l'étoile)."""
     base = PENETRATIONS_P if info["sym"].startswith("p") else GORGES
-    vals = sorted(set(base) | {float(info["valeur"])})
+    amax = gorge_max(cas, info)
+    vals = sorted({v for v in base if amax is None or v <= amax + 1e-9} | {float(info["valeur"])})
     out = []
     for v in vals:
         r = ET.verifier(_ecrire_gorge(cas, info["chemin"], v))
         t = _taux_de(r, info["chaines"], info.get("el"))
         tient = t is not None and t <= 1.0 and not r.get("cordons_exclus")
+        tient = tient and (amax is None or v <= amax + 1e-9)
         out.append({"valeur": v, "taux": t, "A_w": (r.get("proprietes") or {}).get("A_w"), "exclus": bool(r.get("cordons_exclus")), "tient": tient,
-                    "gouvernant": r.get("gouvernant")})
+                    "gouvernant": r.get("gouvernant"), "au_dela": amax is not None and v > amax + 1e-9})
         if jusqu_au_premier and tient:
             break
     return out
@@ -1214,7 +1261,7 @@ def formulaire(etat: Dict, res: Dict) -> str:
             return "—"
     s_me = ('<div class="grp">Eurocode · EN 1993-1-8 §4.5.3</div>'
             + L("Critère", C.segments(["methode", "ec"], m["ec"], [(K.DIRECTIONNELLE, "Directionnelle"), (K.SIMPLIFIEE, "Simplifiée")]), full=True,
-                aide="Directionnelle : √(σ⊥² + 3(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et σ⊥ ≤ 0,9·fu/γM2 ; simplifiée : |f| ≤ f_vw,d·a, toujours du côté sûr")
+                aide="Directionnelle : √(σ⊥² + 3(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et, en traction, σ⊥ ≤ 0,9·fu/γM2 ; simplifiée : |f| ≤ f_vw,d·a, toujours du côté sûr")
             + L("cordons", C.num(["methode", "gamma_M2"], m["gamma_M2"], "", mini=1), "γ<sub>M2</sub>", "Coefficient partiel des cordons ; 1,25 : NBN EN 1993-1-8 ANB")
             + C.aide(f"Acier de référence {C.esc(ac['nuance_ref'])} : f<sub>u</sub>/(β<sub>w</sub>·γ<sub>M2</sub>) = {fr_ac(d['lim_c'], 1)} N/mm², "
                      f"0,9·f<sub>u</sub>/γ<sub>M2</sub> = {fr_ac(d['lim_perp'], 1)} N/mm², f<sub>vw,d</sub> = {fr_ac(s['f_vw_d'], 1)} N/mm².")
@@ -1305,8 +1352,7 @@ def _lignes_critere(res: Dict, pt: Dict) -> List[Dict]:
     if cle == "directionnelle":
         lig = [{"nom": "Contrainte de comparaison", "formule": "σ<sub>c</sub> = √(σ<sub>⊥</sub>² + 3(τ<sub>⊥</sub>² + τ<sub>∥</sub>²)) ≤ f<sub>u</sub>/(β<sub>w</sub>·γ<sub>M2</sub>)",
                 "valeur": f"{_fr_moteur(subs['σ_c'].res, 1)} N/mm²", "limite": f"{_fr_moteur(subs['lim_c'].res, 1)} N/mm²", "t": subs["η_c"].res},
-               {"nom": "Contrainte normale", "formule": "|σ<sub>⊥</sub>| ≤ 0,9·f<sub>u</sub>/γ<sub>M2</sub>",
-                "valeur": f"{_fr_moteur(abs(pt['sigma_perp']), 1)} N/mm²", "limite": f"{_fr_moteur(subs['lim_⊥'].res, 1)} N/mm²", "t": subs["η⊥"].res}]
+               _ligne_plafond(res, pt, subs)]
     elif cle == "simplifiee":
         lig = [{"nom": "Résistance du cordon", "formule": "|f| ≤ F<sub>w,Rd</sub> = f<sub>vw,d</sub>·a",
                 "valeur": f"{_fr_moteur(pt['f'], 0)} N/mm", "limite": f"{_fr_moteur(subs['F_w,Rd'].res, 0)} N/mm", "t": subs["η"].res}]
@@ -1319,8 +1365,20 @@ def _lignes_critere(res: Dict, pt: Dict) -> List[Dict]:
                 "valeur": f"{_fr_moteur(subs['σ_c'].res, 1)} N/mm²", "limite": f"{_fr_moteur(subs['lim'].res, 1)} N/mm²", "t": subs["η"].res}]
     tmax = max(li["t"] for li in lig)
     for li in lig:
-        li.update(taux=C.pct(li["t"], 1), niveau=C.niveau(li["t"]), gov=li["t"] == tmax and len(lig) > 1)
+        # la pastille dit le taux écrit par la règle du module (``_case_taux`` du composant : un texte dans sa couleur)
+        li.update(taux=C.pct(li["t"], 1), etat_txt=_pct(li["t"]), niveau=C.niveau(li["t"]), gov=li["t"] == tmax and len(lig) > 1)
     return lig
+
+
+def _ligne_plafond(res: Dict, pt: Dict, subs: Dict) -> Dict:
+    """La ligne du plafond de la contrainte normale, SIGNÉ (EN 1993-1-8 §4.5.3.2(6), σ⊥ > 0 en traction : il ne borne que
+    la traction — en compression, la valeur s'écrit signée et le taux est nul) ; la convention interne |σ⊥|
+    (``criteres.PLAFOND_COMPRESSION``), quand elle est choisie, est nommée. Avant : « |σ⊥| ≤ 0,9·fu/γM2 » pour tous."""
+    if res["methode"].plafond_compression:
+        return {"nom": "Contrainte normale (convention interne)", "formule": "|σ<sub>⊥</sub>| ≤ 0,9·f<sub>u</sub>/γ<sub>M2</sub>",
+                "valeur": f"{_fr_moteur(abs(pt['sigma_perp']), 1)} N/mm²", "limite": f"{_fr_moteur(subs['lim_⊥'].res, 1)} N/mm²", "t": subs["η⊥"].res}
+    return {"nom": "Contrainte normale (traction)", "formule": "σ<sub>⊥</sub> ≤ 0,9·f<sub>u</sub>/γ<sub>M2</sub>, σ<sub>⊥</sub> &gt; 0 : traction",
+            "valeur": f"{_fr_moteur(pt['sigma_perp'], 1)} N/mm²", "limite": f"{_fr_moteur(subs['lim_⊥'].res, 1)} N/mm²", "t": subs["η⊥"].res}
 
 
 def _verdict_comparaison(res: Dict, g: Dict) -> str:
@@ -1332,7 +1390,9 @@ def _verdict_comparaison(res: Dict, g: Dict) -> str:
     if cle == "directionnelle":
         if subs["η_c"].res >= subs["η⊥"].res:
             return f"σ<sub>c</sub> = {_fr_moteur(subs['σ_c'].res, 1)} {op} {_fr_moteur(subs['lim_c'].res, 1)} N/mm²"
-        return f"|σ<sub>⊥</sub>| = {_fr_moteur(abs(g['sigma_perp']), 1)} {op} {_fr_moteur(subs['lim_⊥'].res, 1)} N/mm²"
+        if res["methode"].plafond_compression:       # la convention interne, nommée
+            return f"|σ<sub>⊥</sub>| = {_fr_moteur(abs(g['sigma_perp']), 1)} {op} {_fr_moteur(subs['lim_⊥'].res, 1)} N/mm² (convention interne)"
+        return f"σ<sub>⊥</sub> = {_fr_moteur(g['sigma_perp'], 1)} {op} {_fr_moteur(subs['lim_⊥'].res, 1)} N/mm²"
     if cle == "simplifiee":
         return f"|f| = {_fr_moteur(g['f'], 0)} {op} F<sub>w,Rd</sub> = {_fr_moteur(subs['F_w,Rd'].res, 0)} N/mm"
     if cle == "els":
@@ -1408,14 +1468,15 @@ def _res_methode(res: Dict, cle: str) -> Dict:
     """Le même résultat lu avec une autre méthode (pour écrire ses formules : formules.critere)."""
     m = res["methode"]
     kq = res.get("k_equivalent") or {}
+    pc_ = m.plafond_compression
     if cle == "directionnelle":
-        mm = K.Methode(K.EUROCODE, K.DIRECTIONNELLE, m.gamma_M2, m.k, m.g, m.gamma_F)
+        mm = K.Methode(K.EUROCODE, K.DIRECTIONNELLE, m.gamma_M2, m.k, m.g, m.gamma_F, pc_)
     elif cle == "simplifiee":
-        mm = K.Methode(K.EUROCODE, K.SIMPLIFIEE, m.gamma_M2, m.k, m.g, m.gamma_F)
+        mm = K.Methode(K.EUROCODE, K.SIMPLIFIEE, m.gamma_M2, m.k, m.g, m.gamma_F, pc_)
     elif cle == "bureau":
-        mm = K.Methode(K.ELS, m.ec, m.gamma_M2, m.k, m.g, m.gamma_F)
+        mm = K.Methode(K.ELS, m.ec, m.gamma_M2, m.k, m.g, m.gamma_F, pc_)
     else:
-        mm = K.Methode(K.ELS, m.ec, m.gamma_M2, kq.get("k_kg_mm_cm", m.k), m.g, m.gamma_F)
+        mm = K.Methode(K.ELS, m.ec, m.gamma_M2, kq.get("k_kg_mm_cm", m.k), m.g, m.gamma_F, pc_)
     return dict(res, methode=mm)
 
 
@@ -1450,7 +1511,7 @@ def _tableau_cordons(res: Dict) -> str:
     rows = "".join(
         f'<tr class="{"gov" if c["nom"] == ch_g else ""}"><td class="nm">{C.esc(c["nom"])}<span>{C.esc(nature_chaine(c))} · le plus chargé : {C.esc(c["position"])}</span></td>'
         f'<td class="n">{_fr(c["a"], 1)}</td><td class="n">{_fr(c["l"], 0)}</td><td class="n">{_fr(c["l_eff"], 0)}</td>'
-        f'<td class="n">{_fr(c["f_max"], 0)}</td><td class="n">{C.chip(C.pct(c["taux"]), C.niveau(c["taux"]))}</td></tr>' for c in res.get("chaines", []))
+        f'<td class="n">{_fr(c["f_max"], 0)}</td><td class="n">{_puce(c["taux"], C.niveau(c["taux"]))}</td></tr>' for c in res.get("chaines", []))
     exclus = ""
     if res.get("cordons_exclus"):
         noms = sorted({c["chaine"] for c in res["cordons_exclus"]})
@@ -1464,7 +1525,8 @@ def _tableau_points(res: Dict) -> str:
     r = res.get("resistances") or {}
     lim = (f"Par cordon et par point (début, milieu, fin de la longueur efficace) : force par unité de longueur |f| (N/mm), composantes sur la gorge (N/mm²), "
            f"σ<sub>c</sub> = √(σ<sub>⊥</sub>² + 3(τ<sub>⊥</sub>² + τ<sub>∥</sub>²)), et le taux selon chaque méthode. Limites : "
-           f"f<sub>u</sub>/(β<sub>w</sub>·γ<sub>M2</sub>) = {_fr(r.get('lim_c', 0), 1)}, 0,9·f<sub>u</sub>/γ<sub>M2</sub> = {_fr(r.get('lim_perp', 0), 1)}, "
+           f"f<sub>u</sub>/(β<sub>w</sub>·γ<sub>M2</sub>) = {_fr(r.get('lim_c', 0), 1)}, 0,9·f<sub>u</sub>/γ<sub>M2</sub> = {_fr(r.get('lim_perp', 0), 1)} "
+           f"({'aussi en compression : convention interne' if res['methode'].plafond_compression else 'traction'}), "
            f"f<sub>vw,d</sub> = {_fr(r.get('f_vw_d', 0), 1)} N/mm² · bureau {_fr(r.get('tau_adm_bureau', 0), 1)} N/mm²"
            + (f" · pleine pénétration (la pièce) : f<sub>y</sub>/γ<sub>M0</sub> = {_fr(r.get('lim_piece', 0), 0)} N/mm², en service "
               f"f<sub>y</sub>/γ<sub>F</sub> = {_fr(r.get('lim_piece_els', 0), 1)}." if res.get("n_pleine") else "."))
@@ -1472,7 +1534,7 @@ def _tableau_points(res: Dict) -> str:
     g = res.get("gouvernant")
 
     def chip(t):
-        return C.chip(C.pct(t), C.niveau(t))
+        return _puce(t, C.niveau(t))
     rows = "".join(
         f'<tr class="{"gov" if p is g else ""}"><td class="nm">{C.esc(ch.get(p["cordon"], p["cordon"]))}<span>{C.esc(p["position"])}</span></td>'
         f'<td class="n">{_fr(p["f"], 0)}</td><td class="n">{_fr(p["sigma_perp"], 1)}</td><td class="n">{_fr(p["tau_perp"], 1)}</td>'
@@ -1537,19 +1599,37 @@ def _taux(r: Dict) -> Optional[float]:
     return t if t is not None and math.isfinite(t) else None
 
 
+# le niveau (la couleur) d'un statut du moteur (``controles``) ; un cas conforme prend la couleur de son taux (bande
+# 95–100 % : vert foncé, une COULEUR — « ATTENTION » n'est plus un statut)
+NIVEAUX_STATUT = {CT.IMPOSSIBLE: "x", CT.A_CORRIGER: "c", CT.NON_CONFORME: "r", CT.A_VERIFIER: "v"}
+
+
+def niveau_cas(r: Dict) -> str:
+    """La couleur du verdict d'un cas : son STATUT (tous les contrôles), jamais son seul taux."""
+    return NIVEAUX_STATUT.get(r.get("statut"), C.niveau(r.get("taux_max")))
+
+
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE : son cas le plus chargé. ``gouvernant`` est du TEXTE BRUT (le nom saisi du cas et de son
-    cordon), comme le résumé de tous les modules : il s'échappe là où il s'affiche (audit du 28/11/2026, SDR-19 —
-    aucun fichier de site/web/js ne l'affiche aujourd'hui)."""
-    vals = [(t, i) for i, r in enumerate(resultats) if (t := _taux(r)) is not None]
+    """Le résumé de la NOTE : son cas le plus GRAVE (statut), puis le plus chargé. ``gouvernant`` est du TEXTE BRUT (le
+    nom saisi du cas et de son cordon), comme le résumé de tous les modules : il s'échappe là où il s'affiche (audit du
+    28/11/2026, SDR-19). ``taux`` : le taux tel que la règle du module l'écrit (``affichage.taux_nombre``, en %) ;
+    aucun sur un verdict interrompu (« à corriger »)."""
+    vals = [(i, r) for i, r in enumerate(resultats) if _taux(r) is not None]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
-    t, i = max(vals)
-    niv = C.niveau(t)
-    g = resultats[i]["gouvernant"]
-    nom_ch = _chaine_de(resultats[i]).get(g["cordon"], g["cordon"])
-    return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
-            "gouvernant": f"{etat['cas'][i].get('nom') or f'Cas {i + 1}'} · {nom_ch}, {g['position']}"}
+    i, r = max(vals, key=lambda x: (-CT.GRAVITE.index(x[1]["statut"]), x[1]["taux_max"]))
+    g = r["gouvernant"]
+    nom_ch = _chaine_de(r).get(g["cordon"], g["cordon"])
+    return {"taux": None if r["statut"] == CT.A_CORRIGER else AFF.taux_nombre(r["taux_max"]), "niveau": niveau_cas(r),
+            "statut": CT.LIBELLES[r["statut"]], "gouvernant": f"{etat['cas'][i].get('nom') or f'Cas {i + 1}'} · {nom_ch}, {g['position']}"}
+
+
+def _pastille_note(resultats: List[Dict]) -> str:
+    """La pastille d'état de la NOTE (dès deux cas) : le statut le plus grave de ses cas (``controles.le_plus_grave``),
+    écrit par le composant partagé (``C.statut``) avec le libellé du moteur."""
+    st = CT.le_plus_grave(r.get("statut", CT.IMPOSSIBLE) for r in resultats)
+    niv = NIVEAUX_STATUT.get(st, "p")
+    return C.statut(niv).replace(C.STATUTS[niv][1], CT.LIBELLES[st], 1)
 
 
 def elements(etat: Dict, resultats: List[Dict]) -> str:
@@ -1607,12 +1687,17 @@ def resultat(etat: Dict) -> Dict:
         verdict = f'<div class="verdict"><div class="gov"><b>Calcul impossible</b>{_texte_indices(texte_fr(raison))}</div></div>'
     else:
         t = res["taux_max"]
-        niv = C.niveau(t)
+        niv = niveau_cas(res)                 # la couleur du STATUT (tous les contrôles), pas du seul taux
         nom_g = ch_de.get(g["cordon"], g["cordon"])
         i_g = next((i for i, c in enumerate(res["chaines"]) if c["nom"] == ch_de.get(g["cordon"])), 0)
-        verdict = (f'<div class="verdict" data-calcul="c{i_g}" title="Voir le calcul">{C.chip(C.pct(t), niv, xl=True)}<div class="gov">'
-                   f'<b>{C.esc(_maj(nom_g))} · {C.esc(g["position"])}</b>'
-                   f'{"pleine pénétration : " if g.get("pleine") else ""}{_verdict_comparaison(res, g)}</div></div>')
+        if res["statut"] == CT.A_CORRIGER:
+            # le verdict est INTERROMPU : pas de taux présenté comme verdict, la raison à la place
+            raison = next((c["texte"] for c in res.get("controles", []) if c["famille"] == CT.DONNEES and c["etat"] == CT.DEPASSE), "")
+            verdict = f'<div class="verdict"><div class="gov"><b>À corriger</b>{_texte_indices(texte_fr(raison))}</div></div>'
+        else:
+            verdict = (f'<div class="verdict" data-calcul="c{i_g}" title="Voir le calcul">{_puce(t, niv, xl=True)}<div class="gov">'
+                       f'<b>{C.esc(_maj(nom_g))} · {C.esc(g["position"])}</b>'
+                       f'{"pleine pénétration : " if g.get("pleine") else ""}{_verdict_comparaison(res, g)}</div></div>')
         hyps = _hypotheses(res)
         rows = ""
         optimaux = {}
@@ -1629,31 +1714,38 @@ def resultat(etat: Dict) -> Dict:
             # ce que le cordon compare à SON point le plus chargé (la vérification de la méthode choisie), et où
             pt = _pire_point(res, ch["nom"])
             quoi = f"{_verdict_comparaison(res, pt)} · {C.esc(pt['position'])}" if pt else _longueur(ch)
-            rows += C.ligne_verif(_maj(ch["nom"]), quoi, C.pct(ch["taux"]), C.niveau(ch["taux"]), calcul=f"c{i}", pk=info["role"] if info else "",
-                                  piece=_piece(ch, info), gov=ch["nom"] == ch_de.get(g["cordon"]), leger=leger)
+            rows += _ligne(_maj(ch["nom"]), quoi, ch["taux"], C.niveau(ch["taux"]), calcul=f"c{i}", pk=info["role"] if info else "",
+                           piece=_piece(ch, info), gov=ch["nom"] == ch_de.get(g["cordon"]), leger=leger)
             volets += _fenetre_chaine(i, ch, res, info, hyps)
         if cfg in GROUPES_PROFIL:
+            # le profilé (le tube) n'est PAS vérifié ici (``controles.portee``) : sa ligne ouvre son sélecteur, sans lui prêter
+            # le taux des cordons (avant : « Tube soudé · 4 % », le taux de la gorge)
             rows += C.ligne_verif("Profilé soudé" if cfg == "C5" else "Tube soudé", f"sur la platine · t<sub>p</sub> = {C.nb(cas['params'].get('tp'))} mm",
-                                  C.pct(t), niv, calcul=f"c{i_g}", pk="profil", piece=C.esc(cas["params"].get("profil", "")))
+                                  None, "c", calcul=f"c{i_g}", pk="profil", piece=C.esc(cas["params"].get("profil", "")), etat_txt="hors de ce calcul")
         nature = "Efforts de service" if res["methode"].mode == K.ELS else "Efforts de calcul (ELU)"
         saisis = " · ".join(f"{C.symb_math(sym)} = {C.nb(x).replace('-', '−')}{C.NBSP}{u}" for sym, x, u in _efforts_saisis(cas)) or "aucun effort"
-        blocs = E.bloc(0, "Cordons", CLASSES_BLOC.get(niv, "inc"), f"{C.STATUTS[niv][1]} · {_pct(t)}", f"{nature} : {saisis}", rows, theme=True,
-                       calcul=f"c{i_g}")
+        entete = CT.LIBELLES[res["statut"]] + ("" if res["statut"] == CT.A_CORRIGER else f" · {_pct(t)}")
+        blocs = E.bloc(0, "Cordons", CLASSES_BLOC.get(niv, "inc"), entete, f"{nature} : {saisis}", rows, theme=True, calcul=f"c{i_g}")
         comp = comparaison(res)
         if comp:
-            rows = "".join(C.ligne_verif(c["libelle"], "méthode choisie ◀" if c["choisie"] else "à titre indicatif", C.pct(c["taux"]),
-                                         C.niveau(c["taux"]), calcul="m") for c in comp)
+            rows = "".join(_ligne(c["libelle"], "méthode choisie ◀" if c["choisie"] else "à titre indicatif", c["taux"],
+                                  C.niveau(c["taux"]), calcul="m") for c in comp)
             blocs += E.bloc(1, "Les quatre lectures", "inc", "mêmes efforts", "chaque méthode à son point le plus chargé ; la méthode choisie "
                             "décide du statut", rows, theme=True, calcul="m")
             volets += _fenetre_comparaison(res, hyps)
-    messages = "".join(C.message(_texte_indices(texte_fr(msg)), message_grave(msg)) for msg in msgs)
+    # les RÉSERVES d'abord (les contrôles qui ne sont pas « ok », hors résistance : le verdict la dit), en avertissement ;
+    # puis les messages du moteur qu'elles ne disent pas déjà ; enfin la PORTÉE (une phrase, pas une réserve)
+    rs = [c for c in CT.reserves(res.get("controles", [])) if c["famille"] not in (CT.RESISTANCE, CT.PIECE)]
+    msgs = [m for m in msgs if not any(m in c["texte"] for c in rs)]
+    messages = ("".join(C.message(_texte_indices(texte_fr(c["texte"])), True) for c in rs)
+                + "".join(C.message(_texte_indices(texte_fr(msg)), message_grave(msg)) for msg in msgs)
+                + (C.message(C.esc(res["portee"]), False) if res.get("portee") and res["statut"] != ET.REFUS else ""))
     pied = ""         # (25/11/2026 : plus de cadre au pied du résultat ; la méthode se lit dans l'en-tête des vues)
     vs = vues(res)
     for v in vs:
         v["entete"] = _entete(cas, res, v)
-    # le statut de la NOTE (dès deux cas) : le moins bon de ses cas ; seul, le verdict le dit déjà
-    nivs = [C.niveau(x) if (x := _taux(r)) is not None else "x" for r in resultats]
-    statut = C.statut(next((n for n in ("x", "r", "f") if n in nivs), "p")) if len(resultats) > 1 else ""
+    # le statut de la NOTE (dès deux cas) : le plus grave de ses cas ; seul, le verdict le dit déjà
+    statut = _pastille_note(resultats) if len(resultats) > 1 else ""
     corps = f'{tete}{verdict}<div class="et-blocs">{blocs}</div>{messages}' if blocs else f"{tete}{verdict}{messages}"
     return {"resultat": f'<div class="pbody">{corps}</div>{pied}', "volets": volets, "vues": vs, "phrase": "", "statut_html": statut,
             "resume": resume_note(etat, resultats), "donnees": arbre(etat, res), "elements": elements(etat, resultats)}
@@ -1710,16 +1802,19 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
     if info is None:
         raise ValueError(f"sélecteur inconnu : {role}")
     cands = candidats_gorge(cas, info)
+    amax = gorge_max(cas, info, res)
     opt = next((c for c in cands if c["tient"]), None)
     rows = []
     for c in cands:
         if c["taux"] is None:
             continue
         g = c["gouvernant"] or {}
-        rows.append({"nom": _nom_gorge(info, c["valeur"]), "col": C.fr(c["A_w"] or 0, 0), "taux": C.pct(min(c["taux"], 9.99)), "niveau": C.niveau(c["taux"]),
-                     "cur": abs(c["valeur"] - float(info["valeur"])) < 1e-9, "opt": opt is not None and c is opt,
+        # la pastille dit le taux écrit par la règle du module (``_pct``) : un texte dans sa couleur (``etat``)
+        rows.append({"nom": _nom_gorge(info, c["valeur"]), "col": C.fr(c["A_w"] or 0, 0), "taux": None, "etat": _pct(c["taux"]),
+                     "niveau": C.niveau(c["taux"]), "cur": abs(c["valeur"] - float(info["valeur"])) < 1e-9, "opt": opt is not None and c is opt,
                      "prop": (f"{_nom_gorge(info, c['valeur'])} · A<sub>w</sub> = {C.fr(c['A_w'] or 0, 0)} mm² · η = {_pct(c['taux'])}"
                               + (" · un cordon ne compte pas (gorge &lt; 3 mm ou trop court)" if c["exclus"] else "")
+                              + (f" · au-delà de 0,7·t<sub>min</sub> = {C.fr(amax, 1)} mm ({C.esc(CT.BORNE_GORGE)})" if c.get("au_dela") else "")
                               + (f" · {C.esc(_chaine_de_point(cas, info, c['valeur'], g))}" if g else ""))})
     noms = [r["nom"] for r in rows]
     i_c = next((i for i, r in enumerate(rows) if r["cur"]), 0)
@@ -1727,7 +1822,8 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
     quoi = "Pénétration" if info["sym"].startswith("p") else "Gorge"
     cibles = ", ".join(info["chaines"]) or info.get("el", "")
     del noms
-    return C.selecteur(role, f"{quoi} · {C.esc(cibles)}", "triées par épaisseur · chaque ligne recalculée · un clic la retient", "", rows,
+    borne = (f" · proposées jusqu'à 0,7·t<sub>min</sub> = {C.fr(amax, 1)} mm ({C.esc(CT.BORNE_GORGE)})" if amax is not None else "")
+    return C.selecteur(role, f"{quoi} · {C.esc(cibles)}", "triées par épaisseur · chaque ligne recalculée · un clic la retient" + borne, "", rows,
                        max(0, min(i_o, i_c) - 4), "mm² de gorges", etoile=f"la plus petite {quoi.lower()} qui tient")
 
 
@@ -1762,7 +1858,7 @@ def _selecteur_profil(cas: Dict, familles: Optional[Sequence[str]]) -> str:
                 f"h × b = {C.nb(r['h'])} × {C.nb(r['b'])} mm · " + (f"t = {C.nb(r['t'])} mm" if r.get("t") else
                                                                 f"t<sub>w</sub> = {C.nb(r['tw'])} · t<sub>f</sub> = {C.nb(r['tf'])} mm"))
         return f"{C.esc(r['nom'])} · {dims} · {C.fr(r['masse'], 1)} kg/m · {C.esc(FA.FAMILLES[r['famille']].get('norme', ''))}"
-    rows = [{"nom": nom, "col": C.fr(masse, 1), "taux": C.pct(min(t, 9.99)), "niveau": C.niveau(t), "cur": nom == cur,
+    rows = [{"nom": nom, "col": C.fr(masse, 1), "taux": None, "etat": _pct(t), "niveau": C.niveau(t), "cur": nom == cur,
              "opt": best is not None and nom == best[1], "prop": prop(r)} for masse, nom, t, r in cands]
     noms = [x[1] for x in cands]
     i_c = noms.index(cur) if cur in noms else 0

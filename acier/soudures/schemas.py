@@ -37,6 +37,7 @@ from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit 
 from acier.formats import F, f0
 
 from . import configurations as CF
+from .affichage import taux_texte
 
 S2 = math.sqrt(2.0)
 
@@ -52,12 +53,22 @@ def _fs(w: float) -> float:
     return max((w + 260.0) / 34.0, 9.0)
 
 
+def _signe(t: str) -> str:
+    """Le signe moins typographique « − » d'un nombre écrit par ``F`` ; jamais « −0 »."""
+    if t.startswith("-") and not t.strip("-0,"):
+        t = t[1:]
+    return t.replace("-", "−")
+
+
+# Les légendes des efforts sont SIGNÉES (constat du cahier, 03/12/2026) : la valeur dans la convention du symbole qu'elle
+# suit, le sens de la flèche donnant la direction. Avant, la valeur absolue : en C8, V_y = −50 kN s'imprimait
+# « V_y = 50,0 kN » sous la flèche, quand le tableau et l'en-tête de la note écrivaient « −50,0 ».
 def _kn(v: float) -> str:
-    return F(abs(v) / 1e3, 2 if abs(v) < 10e3 else 1) + " kN"      # deux décimales sous 10 kN (0,45 kN, pas 0,5)
+    return _signe(F(v / 1e3, 2 if abs(v) < 10e3 else 1)) + " kN"      # deux décimales sous 10 kN (0,45 kN, pas 0,5)
 
 
 def _knm(v: float) -> str:
-    return F(abs(v) / 1e6, 2) + " kN·m"
+    return _signe(F(v / 1e6, 2)) + " kN·m"
 
 
 def _tw(txt, fs) -> float:
@@ -224,7 +235,7 @@ def _gouvernant(s, res, X, Y, fs, loin=None):
     dx, dy = x - gx, y - gy
     L = math.hypot(dx, dy) or 1.0
     dx, dy = dx / L, dy / L
-    txt = f"◉ {g['taux'] * 100:.0f} %"
+    txt = "◉ " + taux_texte(g["taux"])                       # l'écriture unique du taux (affichage.taux_texte)
     w = _tw(txt, fs)
     e = res.get("efforts")
     r_ref = (X(e.reference), Y(e.reference)) if e is not None else None
@@ -651,14 +662,15 @@ def c3_elevation(res, opt):
     if abs(e.Vy) > 0:
         sg = -1 if e.Vy < 0 else 1                                   # V saisi vers le bas → Vy < 0 : flèche qui descend sur le plat
         y0 = -h / 2 - 0.3 * fs if sg < 0 else h / 2 + 0.3 * fs
-        _fleche(s, (ex, y0 + sg * 4.5 * fs), (ex, y0), "V = " + _kn(e.Vy), fs, cote=+1)
+        # V saisi (> 0 vers le bas) est −V_y du joint : la légende dit la valeur SAISIE, signée
+        _fleche(s, (ex, y0 + sg * 4.5 * fs), (ex, y0), "V = " + _kn(-e.Vy), fs, cote=+1)
         s.append(_path(["ax"], [[(ex, -h / 2 - 5.5 * fs), (ex, h / 2 + 1.0 * fs)]]))
     if abs(e.N) > 0:
         _fleche_axe(s, (Lc, 0), (1, 0), e.N > 0, "N = " + _kn(e.N), fs)
     g = res.get("gouvernant")
     if g and "point" in g:
         s.append(_circle(["gv"], z / 2, -g["point"][1], 0.5 * fs)); s.append(_circle(["gvd"], z / 2, -g["point"][1], 0.2 * fs))
-        _label(s, z / 2 + 3.4 * fs, -g["point"][1] - 0.9 * fs, f"◉ {g['taux'] * 100:.0f} %", fs)
+        _label(s, z / 2 + 3.4 * fs, -g["point"][1] - 0.9 * fs, "◉ " + taux_texte(g["taux"]), fs)
     S = Feuille(_bb(bb0, s, fs), fs, opt)
     _symbole(S, s, z, h / 2 * 0.75, fs, jon, vers=(+1, +1))
     S.dim(dict(id="h", side="L", a=-h / 2, b=h / 2, o1=0, o2=0, sym="h", val=h, lvl=1))

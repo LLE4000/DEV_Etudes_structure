@@ -866,6 +866,9 @@ def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> D
         for m in (r or {}).get("messages", []):
             if not m.startswith("Refus") and ("DÉPASSÉ" in m or "ne compte pas" in m or "Boulons au nu" in m):
                 msgs.append(("Soudure : " if r is res.get("soudure") else "") + m)
+    # les RÉSERVES de la soudure (ses contrôles qui ne sont pas « ok » : une disposition à vérifier, une donnée qui manque —
+    # acier.soudures.controles, 03/12/2026), dites comme ses messages ; avant, seul « DÉPASSÉ » passait
+    msgs += ["Soudure : " + m for m in (res.get("soudure") or {}).get("reserves", [])]
     res["messages"] = list(dict.fromkeys(refus + msgs))
     if refus_s or refus_p:
         res["refus"] = list(dict.fromkeys(refus)) or ["Refus : fixation non vérifiée"]
@@ -874,6 +877,9 @@ def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> D
     taux = [t for t in ((res["soudure"] or {}).get("taux"), (res["platine"] or {}).get("taux_max")) if t is not None]
     res["taux_max"] = max(taux) if taux else None
     res["statut"] = ME.statut(res["taux_max"]) if taux else REFUS
+    if taux and (res["soudure"] or {}).get("regle_violee"):
+        # une règle applicable de la soudure est violée (son statut « non conforme ») : jamais une fixation conforme
+        res["statut"] = NOK
     return res
 
 

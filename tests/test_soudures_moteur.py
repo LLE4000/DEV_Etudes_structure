@@ -162,11 +162,12 @@ chk("C3 console : η = 0,550 (directionnelle), 0,665 (simplifiée) ; ELS avec le
     pres(r["comparaison"]["directionnelle"], 0.5496, 1e-3) and pres(r["comparaison"]["simplifiee"], 0.6654, 1e-3)
     and pres(r["comparaison"]["bureau"], 691.5 / (98.1 * 5), 1e-3) and pres(r["comparaison"]["bureau_equiv"], 691.5 / (138.6 * 5), 2e-3),
     str({k: round(v, 3) for k, v in r["comparaison"].items()}))
-chk("C3 : gouverne un cordon en tête ou en pied (flexion), statut ok (< 85 %)",
-    r["gouvernant"]["position"] in ("haut", "bas") and r["statut"] == ET.OK)
+chk("C3 : gouverne un cordon en tête ou en pied (flexion), statut conforme",
+    r["gouvernant"]["position"] in ("haut", "bas") and r["statut"] == ET.CONFORME)
 r_els = verif("C3", {"h": 200, "t": 10, "e": 150, "a": 5, "retours": True}, {"V": 40, "N": 0}, {"mode": "els"})
-chk("C3 en méthode ELS (V_ser = 40 kN, k = 100) : η = 0,94, statut attention, message avec l'équivalent 138,6",
-    pres(r_els["taux_max"], 461.0 / 490.5, 2e-3) and r_els["statut"] == ET.ATTENTION and any("138.6" in m or "138,6" in m for m in r_els["messages"]))
+# (03/12/2026, constat 5 du cahier) « attention » n'est plus un statut : 94 % est CONFORME, sous la bande 95–100 % du site
+chk("C3 en méthode ELS (V_ser = 40 kN, k = 100) : η = 0,94, statut conforme (avant : « attention », seuil 0,85 retiré), message avec l'équivalent 138,6",
+    pres(r_els["taux_max"], 461.0 / 490.5, 2e-3) and r_els["statut"] == ET.CONFORME and any("138.6" in m or "138,6" in m for m in r_els["messages"]))
 r_els2 = verif("C3", {"h": 200, "t": 10, "e": 150, "a": 5, "retours": True}, {"V": 40, "N": 0}, {"mode": "els", "k": 141.2})
 chk("C3 en ELS avec k = valeur Eurocode (141,2) : η = 0,665 comme la simplifiée à l'ELU", pres(r_els2["taux_max"], 0.665, 3e-3))
 # C4 gousset : un cordon vertical, V excentré → torsion 6T/l² + cisaillement V/l
@@ -219,7 +220,8 @@ chk("C8 cordons libres (défaut : deux cordons de 200 à ±50, V_y = −60 kN, M
 print("\n=== 5. État, JSON, refus ===")
 et = ET.nouvel_etat()
 chk("état neuf : un cas C3, méthode Eurocode directionnelle, γM2 1,25, k 100, g 9,81, γ_F 1,5",
-    et["cas"][0]["config"] == "C3" and et["cas"][0]["methode"] == {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5})
+    et["cas"][0]["config"] == "C3" and et["cas"][0]["methode"] == {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5,
+                                                                    "plafond_compression": False})
 c = ET.nouveau_cas("C1"); c["params"]["nuance_B"] = "S355"; ET.changer_config(c, "C5")
 chk("changer de configuration : paramètres et efforts de la nouvelle, nuance conservée, nom suivi",
     c["config"] == "C5" and c["params"]["profil"] == "IPE 200" and c["params"]["nuance_B"] == "S355" and "C5" in c["nom"])
@@ -295,8 +297,10 @@ chk("C3 par 2 tronçons de 60 par côté (h = 200) : 4 chaînes de 50 efficaces 
 chk("C3 tronçons : message §4.3.2.2 avec les limites pour t = 10 (12 t = 120, 16 t = 160), espacement 80 non dépassé",
     any("espacement 80 mm" in m and "12 t = 120" in m and "DÉPASSÉ" not in m for m in r["messages"]), str(r["messages"]))
 r = verif("C3", {"h": 400, "t": 10, "e": 150, "a": 5, "troncons": {"n": 2, "l": 50}}, {"V": 60, "N": 0})
-chk("C3 h = 400, 2 tronçons de 50 : espacement 300 > min(200 ; 16 t) → « DÉPASSÉ » dans le message",
-    any("espacement 300 mm" in m and "DÉPASSÉ" in m for m in r["messages"]), str(r["messages"]))
+# (03/12/2026, constat 4 du cahier) la fig. 4.1 vise les éléments composés : au-delà, « détail à vérifier » (un contrôle), plus « DÉPASSÉ »
+chk("C3 h = 400, 2 tronçons de 50 : espacement 300 > min(200 ; 16 t) → contrôle « à vérifier » qui dit les deux limites (avant : « DÉPASSÉ » dans le message)",
+    any(c["etat"] == "a_verifier" and "espacement 300 mm" in c["texte"] and "160 mm (traction)" in c["texte"] for c in r["controles"])
+    and r["statut"] == ET.A_VERIFIER and not any("DÉPASSÉ" in m for m in r["messages"]), str(r["controles"]))
 r = verif("C3", {"h": 200, "t": 10, "e": 150, "a": 5, "troncons": {"n": 4, "l": 60}}, {"V": 60, "N": 0})
 chk("C3 : 4 tronçons de 60 ne tiennent pas sur 200 → refus", r["statut"] == ET.REFUS and any("ne tiennent pas" in m for m in r["messages"]))
 r = verif("C1")
@@ -620,7 +624,7 @@ def ctl_doc_exemple_bureau(doc: str) -> bool:
     r = ET.verifier(c)
     ap = r["a_pleine"]
     fr = lambda x, n=1: f"{x:.{n}f}".replace(".", ",")  # noqa: E731
-    return (r["statut"] == "ok" and ap["fy"] == 225.0
+    return (r["statut"] == ET.CONFORME and ap["fy"] == 225.0
             and f"η = 66,7/225 = {fr(r['taux_max'] * 100)} %" in doc
             and f"a ≥ {fr(ap['ratio_dir'], 2)}·t = {fr(ap['directionnelle'])} mm de chaque côté (directionnelle)" in doc
             and f"{fr(ap['ratio_simp'], 2)}·t = {fr(ap['simplifiee'])} mm (simplifiée)" in doc

@@ -25,6 +25,7 @@ import numpy as np  # noqa: E402
 import pymupdf  # noqa: E402
 
 from acier.soudures import configurations as CF  # noqa: E402
+from acier.soudures import controles as CT  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import formules as FO  # noqa: E402
 from acier.soudures import note as NT  # noqa: E402
@@ -132,8 +133,10 @@ for L, a in ((4500, 5), (2700, 3)):
         and any(m.startswith("Refus") and "trop long" in m and "§4.11" in m for m in r["messages"]), r["messages"])
 r = verif("C1", {"L_rec": 4499, "a": 5})
 chk("SDR-02 · C1 L_rec 4 499 : βLw = 2,7·10⁻⁴, NOK à 3 183 % — avant comme après", r["statut"] == ET.NOK and pres(r["taux_max"], 31.8345, 1e-4), r["taux_max"])
-chk("SDR-02 · un taux NaN n'est jamais « ok » : _statut(NaN) — avant : « ok » ; après : « nok »",
-    ET._statut(float("nan")) == ET.NOK and ET._statut(float("inf")) == ET.NOK, ET._statut(float("nan")))
+# (03/12/2026) le statut se lit sur les contrôles (acier/soudures/controles.py) : un taux non fini y DÉPASSE toujours
+chk("SDR-02 · un taux NaN n'est jamais « ok » : controles.depasse(NaN) — avant (etat._statut) : « ok » ; après : dépassé, « non conforme »",
+    CT.depasse(float("nan")) and CT.depasse(float("inf")) and CT.statut(CT.resistance([{"cordon": "c", "position": "haut", "taux": float("nan"),
+                                                                                       "critere": "σ_c", "pleine": False}], {}), True) == ET.NOK)
 try:
     out = S.resultat(etat("C1", {"L_rec": 4500}))
     ecran = ("Calcul impossible" in out["resultat"] and "trop long" in out["resultat"], out["resume"]["niveau"])
@@ -208,21 +211,26 @@ chk("SDR-04 · avec renfort (p_f 3 + a_r 3, gorge 6) : les segments intérieurs 
     any("int." in m and "ne compte pas" in m for m in r["messages"]) and pres(r["taux_max"], 0.8028, 1e-3), (r["taux_max"], r["messages"][:2]))
 
 # ====================================================================== SDR-07 — espacement : 12 t en compression ou cisaillement
-print("\n=== SDR-07 — espacement des tronçons : « DÉPASSÉ » dès 12 t en compression ou cisaillement ===")
+# (03/12/2026, constat 4 du cahier) les limites de la fig. 4.1 visent les éléments composés : au-delà, un CONTRÔLE « détail à vérifier »
+# (le statut le dit : « à vérifier »), plus un « DÉPASSÉ » dans un message que le statut ignorait
+print("\n=== SDR-07 — espacement des tronçons : les deux limites (12 t en compression ou cisaillement, 16 t en traction), « détail à vérifier » ===")
 r = verif("C2", {"l": 250, "troncons": {"n": 2, "l": 50}}, {"N": 0, "Va": 50, "Vp": 0, "M": 0})
 m7 = next(m for m in r["messages"] if "discontinue" in m)
-chk("SDR-07 · C2 l 250, 2 tronçons de 50 (espacement 150 mm, t = 10) — avant : aucun « DÉPASSÉ » (seul 16 t = 160 comptait) ; après : "
-    "« DÉPASSÉ en compression ou en cisaillement », message en avertissement, « 12 t = 120 en compression ou cisaillement »",
-    "DÉPASSÉ en compression ou en cisaillement" in m7 and "12 t = 120 en compression ou cisaillement" in m7 and S.message_grave(m7), m7)
+c7 = next(c for c in r["controles"] if c["cle"].startswith("espacement"))
+chk("SDR-07 · C2 l 250, 2 tronçons de 50 (espacement 150 mm, t = 10) — avant (28/11) : « DÉPASSÉ en compression ou en cisaillement » ; après "
+    "(03/12) : le message dit « 12 t = 120 en compression ou cisaillement », le contrôle « au-delà de 120 mm … admis en traction seule », à vérifier",
+    "12 t = 120 en compression ou cisaillement" in m7 and "DÉPASSÉ" not in m7 and c7["etat"] == "a_verifier"
+    and "au-delà de 120 mm (compression ou cisaillement), admis en traction seule" in c7["texte"] and r["statut"] == ET.A_VERIFIER, (m7, c7))
 r = verif("C2", {"l": 270, "troncons": {"n": 2, "l": 50}}, {"N": 50, "Va": 0, "Vp": 0, "M": 0})
-m7b = next(m for m in r["messages"] if "discontinue" in m)
+c7b = next(c for c in r["controles"] if c["cle"].startswith("espacement"))
 r = verif("C2", {"l": 200, "troncons": {"n": 2, "l": 50}}, {"N": 50, "Va": 0, "Vp": 0, "M": 0})
-m7c = next(m for m in r["messages"] if "discontinue" in m)
-chk("SDR-07 · espacement 170 > 16 t = 160 : « — DÉPASSÉ » (avant comme après) ; espacement 100 ≤ 12 t : rien",
-    m7b.endswith(" — DÉPASSÉ") and "DÉPASSÉ" not in m7c, (m7b[-40:], m7c[-40:]))
+c7c = next(c for c in r["controles"] if c["cle"].startswith("espacement"))
+chk("SDR-07 · espacement 170 > 16 t = 160 : « au-delà de 160 mm (traction) comme de 120 mm » (avant : « — DÉPASSÉ ») ; espacement 100 ≤ 12 t : « ok »",
+    c7b["etat"] == "a_verifier" and "au-delà de 160 mm (traction) comme de 120 mm" in c7b["texte"] and c7c["etat"] == "ok", (c7b["texte"][-90:], c7c["etat"]))
 t7 = " ".join(texte_pdf(note_de(cas("C2", {"l": 250, "troncons": {"n": 2, "l": 50}}, {"N": 0, "Va": 50, "Vp": 0, "M": 0}))).split())
-chk("SDR-07 · la conclusion de la note (espacement 150) — avant : « Les cordons portent les efforts saisis. » seulement ; après : « … §4.3.2.2 : à revoir. »",
-    "§4.3.2.2 : à revoir" in t7, t7[-300:])
+chk("SDR-07 · la conclusion de la note (espacement 150) — avant : « … §4.3.2.2 : à revoir. » sous une pastille CONFORME ; après : pastille "
+    "« À VÉRIFIER », « À vérifier : … au-delà de la fig. 4.1, détail à vérifier »",
+    "À vérifier :" in t7 and "fig. 4.1, détail à vérifier" in t7 and "À VÉRIFIER" in t7 and "à revoir" not in t7, t7[-300:])
 
 # ====================================================================== SDR-09 — C7 : le sens de M
 print("\n=== SDR-09 — C7 : l'aide du moment dit le bord que le moteur tend ===")

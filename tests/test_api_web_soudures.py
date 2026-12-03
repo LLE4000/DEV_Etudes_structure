@@ -39,7 +39,9 @@ os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
 from acier.profiles import catalogue as CAT  # noqa: E402
+from acier.soudures import affichage as AF  # noqa: E402
 from acier.soudures import configurations as CF  # noqa: E402
+from acier.soudures import controles as CT  # noqa: E402
 from acier.soudures import criteres as K  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import formules as FO  # noqa: E402
@@ -399,8 +401,22 @@ def lecture_site(r: dict) -> dict:
 
 def fr_msg(m: str) -> str:
     """L'oracle du test pour l'écriture française des messages du moteur : « 98.1 » → « 98,1 » (les renvois §x.y.z,
-    « Tab. 4.1 » et « tableau 3.3 ANB » intacts) — écrit ici indépendamment de api_web/soudures.texte_fr."""
-    return re.sub(r"(?<![§\d.,])(?<!Tab\. )(?<!tableau )(\d+)\.(\d+)(?![\d.])", r"\1,\2", m)
+    « Tab. 4.1 », « tableau 3.3 ANB » et « fig. 4.1 » intacts — la figure, citée par les réserves de l'espacement depuis le
+    03/12/2026) — écrit ici indépendamment de api_web/soudures.texte_fr."""
+    return re.sub(r"(?<![§\d.,])(?<!Tab\. )(?<!tableau )(?<!fig\. )(\d+)\.(\d+)(?![\d.])", r"\1,\2", m)
+
+
+def eta_ecrit(t: float) -> str:
+    """Le taux qu'un œil lit sur le site (03/12/2026, constat 5 : la règle unique du module, ``affichage.taux_texte``) ;
+    au-delà de 999 %, la valeur exacte au survol, celle que la brique met dans son attribut title (``taux_lu``)."""
+    titre_ = re.search(r'title="([^"]*)"', C._taux_txt(C.pct(t))[1])
+    return taux_lu(titre_.group(1) if titre_ else "", html.escape(AF.taux_texte(t)))
+
+
+def reserves_oracle(res: dict) -> list:
+    """Les réserves que l'écran doit dire, relues ICI sur les contrôles du moteur (indépendamment de controles.reserves) :
+    tout contrôle qui n'est pas « ok », hors résistance (le verdict la dit)."""
+    return [c for c in res.get("controles", []) if c["etat"] != "ok" and c["famille"] not in ("resistance", "piece")]
 
 
 def fx_nombres(h: str):
@@ -469,8 +485,11 @@ def parite_cas(etat: dict) -> list:
     else:
         if rs["eta"] != int(f"{t * 100:.0f}"):
             out.append(f"η Streamlit {rs['eta']} ≠ {t * 100:.2f}")
-        if rw["eta"] != C.pc(C.pct(t)) or rw["niveau"] != C.niveau(t):
-            out.append(f"η site {rw['eta']} ≠ {C.pc(C.pct(t))}")
+        # (03/12/2026, constats 4 et 5) le site écrit le taux par la règle UNIQUE du module (affichage.taux_texte : une
+        # décimale) et colore le verdict par le STATUT du moteur ; l'écran Streamlit garde l'entier (écart voulu, nommé :
+        # le taux lu des deux côtés reste à moins d'un point)
+        if rw["eta"] != eta_ecrit(t) or rw["niveau"] != S.niveau_cas(res_site):
+            out.append(f"η site {rw['eta']} ≠ {AF.taux_texte(t)} ({rw['niveau']} ≠ {S.niveau_cas(res_site)})")
         if abs(float(rw["eta"].replace(",", ".")) - rs["eta"]) > 1:
             out.append(f"η site {rw['eta']} et Streamlit {rs['eta']} s'écartent")
     # les quatre lectures
@@ -486,7 +505,14 @@ def parite_cas(etat: dict) -> list:
     site = {m: g for g, m in rw["messages"]}
     if rw["raison"] is not None:
         site[rw["raison"]] = True
-    attendu = {fr_msg(m): (m in rs["warnings"]) for m in res_st.get("messages", [])}
+    # (03/12/2026, constat 4) le site dit en avertissement les RÉSERVES du moteur (ses contrôles qui ne sont pas « ok », hors
+    # résistance) ; un message qu'une réserve reprend n'est pas répété ; la PORTÉE se dit à la fin (écart voulu : l'écran
+    # Streamlit ne montre que les messages)
+    rs_ = reserves_oracle(res_site)
+    attendu = {fr_msg(c["texte"]): True for c in rs_}
+    attendu.update({fr_msg(m): (m in rs["warnings"]) for m in res_st.get("messages", []) if not any(m in c["texte"] for c in rs_)})
+    if res_site.get("portee") and res_site["statut"] != ET.REFUS:
+        attendu[res_site["portee"]] = False
     if res_st["statut"] == ET.REFUS and not res_st.get("messages"):
         attendu["données manquantes"] = True
     if set(site) != set(attendu):
@@ -500,7 +526,7 @@ def parite_cas(etat: dict) -> list:
         nom, a_, l_, le, nat, f, eta, pos = cs
         if (html.unescape(cw[0]), html.unescape(cw[1]), html.unescape(cw[2])) != (html.unescape(nom), nat, pos) \
                 or not memes_nombres((a_, l_, le, f), cw[3:7], [ch[k] for k in ("a", "l", "l_eff", "f_max")]) \
-                or int(eta) != int(f"{ch['taux'] * 100:.0f}") or sans_blanc(cw[8]) != sans_blanc(contenu_chip(C.chip(C.pct(ch["taux"]), "p"))):
+                or int(eta) != int(f"{ch['taux'] * 100:.0f}") or sans_blanc(cw[8]) != sans_blanc(AF.taux_texte(ch["taux"])):
             out.append(f"cordon {nom} : {cs} ≠ {cw}")
     # le détail par point
     if len(rs["points"]) != len(rw["points"]):
@@ -509,7 +535,7 @@ def parite_cas(etat: dict) -> list:
         if (html.unescape(ps[0]), ps[1]) != (html.unescape(pw[0]), pw[1]) or not memes_nombres(ps[2:7], pw[2:7], [pt[k] for k in ("f", "sigma_perp", "tau_perp", "tau_par", "sigma_c")]):
             out.append(f"point {ps[:3]} ≠ {pw[:3]}")
         for k, cle in enumerate(("taux_directionnelle", "taux_simplifiee", "taux_bureau", "taux")):
-            if int(ps[7 + k]) != int(f"{pt[cle] * 100:.0f}") or sans_blanc(pw[7 + k]) != sans_blanc(contenu_chip(C.chip(C.pct(pt[cle]), "p"))):
+            if int(ps[7 + k]) != int(f"{pt[cle] * 100:.0f}") or sans_blanc(pw[7 + k]) != sans_blanc(AF.taux_texte(pt[cle])):
                 out.append(f"point {ps[:2]} : {cle}")
     # les efforts réduits au point de référence (cadre Efforts)
     if rs["efforts"] is not None:
@@ -874,11 +900,12 @@ for cfg in CF.CONFIGS:
             if r["resume"]["niveau"] != "x" or "Calcul impossible" not in r["resultat"]:
                 ecarts.append((cfg, "refus mal dit"))
             continue
-        if r["resume"]["taux"] != C.pct(res["taux_max"]) or r["resume"]["niveau"] != C.niveau(res["taux_max"]):
+        # (03/12/2026) le résumé : le taux écrit par la règle du module, en nombre (affichage.taux_nombre), la couleur du STATUT
+        if r["resume"]["taux"] != AF.taux_nombre(res["taux_max"]) or r["resume"]["niveau"] != S.niveau_cas(res):
             ecarts.append((cfg, "résumé"))
         for i, ch in enumerate(res["chaines"]):
             ligne = re.search(rf'<div class="el[^"]*" data-calcul="c{i}".*?<span class="pct (\w)"(?: title="([^"]*)")?>([^<]+)', r["resultat"])
-            if not ligne or taux_lu(ligne.group(2), ligne.group(3)) != C.pc(C.pct(ch["taux"])) or ligne.group(1) != C.niveau(ch["taux"]):
+            if not ligne or taux_lu(ligne.group(2), ligne.group(3)) != eta_ecrit(ch["taux"]) or ligne.group(1) != C.niveau(ch["taux"]):
                 ecarts.append((cfg, f"ligne {ch['nom']}"))
             if f'id="ck-c{i}"' not in r["volets"]:
                 ecarts.append((cfg, f"fenêtre {ch['nom']}"))
@@ -1106,8 +1133,11 @@ def cas_fixe(cfg, methode=None, **params):
 
 CAS_MESSAGES = [cas_fixe("C5", a_w=2.5), cas_fixe("C1", a=2.5), cas_fixe("C3", {"mode": K.ELS}), cas_fixe("C3", troncons={"n": 2, "l": 40.0})]
 chk("les cas à messages (cordons qui ne comptent pas, refus, ELS, espacement) : parité sans mutation", sum(len(parite_cas(x)) for x in CAS_MESSAGES) == 0)
-with mutant(S, "message_grave", lambda m: False):
-    chk("mutation : plus aucun avertissement en couleur → la gravité des messages rougit", sum(len(parite_cas(x)) for x in CAS_MESSAGES) > 0)
+# (03/12/2026, constat 4) les avertissements en couleur sont les RÉSERVES du moteur (ses contrôles qui ne sont pas « ok ») : un
+# message qu'une réserve reprend n'est plus répété ; la mutation porte sur elles (avant : ``message_grave``, qui ne colore plus que
+# les messages restants)
+with mutant(CT, "reserves", lambda cs: []):
+    chk("mutation : plus aucune réserve dite (controles.reserves vide) → la parité des messages rougit", sum(len(parite_cas(x)) for x in CAS_MESSAGES) > 0)
 with mutant(S, "texte_fr", lambda m: m):
     chk("mutation : les messages laissés à l'anglaise (98.1) → la parité des messages rougit", sum(len(parite_cas(x)) for x in CAS_MESSAGES) > 0)
 with mutant(S, "_normaliser_c8", lambda cas: None):
@@ -1168,7 +1198,7 @@ def huge_refuse() -> bool:
         msg = S.modifier(e_, ch, "1e300")
         ok &= bool(msg) and "portée" in msg and e_ == avant
     rr = json.loads(RT.traiter(json.dumps({"module": "soudures", "action": "modifier", "etat": S.nouvel_etat(), "chemin": ["efforts", "V"], "valeur": "1e300"})))
-    return ok and rr["ok"] and rr["message"] and rr["resume"]["taux"] == 61
+    return ok and rr["ok"] and rr["message"] and rr["resume"]["taux"] == 60.7       # (03/12/2026 : la règle unique du taux ; avant : 61)
 
 
 chk("une saisie hors de portée (1e300 : gorge, effort, coordonnée C8) est refusée avec un message, la note intacte", huge_refuse())
@@ -1344,7 +1374,7 @@ B = re.findall(r'<section class="et-bloc (\w+)" data-theme="(\d)">.*?<span class
                r'class="et-tout" data-calcul="(\w+)"', h, re.S)
 chk("deux blocs : « Cordons » (son état, son taux ; « tout le calcul » ouvre la fenêtre du cordon gouvernant) et « Les quatre lectures » "
     "(la fenêtre des quatre méthodes)",
-    B == [("ok", "0", "Cordons", f"Conforme · {C.pc(C.pct(res_g['taux_max']))}{C.NBSP}%", "c0"), ("inc", "1", "Les quatre lectures", "mêmes efforts", "m")], B)
+    B == [("ok", "0", "Cordons", f"Conforme · {AF.taux_texte(res_g['taux_max'], nbsp=True)}", "c0"), ("inc", "1", "Les quatre lectures", "mêmes efforts", "m")], B)
 chk("le bloc « Cordons » dit les efforts saisis et leur nature (ELU ou service)", '<div class="et-bloc-ef">Efforts de calcul (ELU) : V = 60' in h, "")
 g_ = res_g["gouvernant"]
 subs_ = {x.nom: x for x in FO.critere(res_g, g_)}

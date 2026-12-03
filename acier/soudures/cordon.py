@@ -13,7 +13,9 @@ Une force f (N/mm) sur le cordon donne σ⊥ = f·n_t/a, τ⊥ = f·t_⊥/a, τ�
 SIGNE de σ⊥ : > 0 quand la pièce rapportée s'arrache (traction sur la gorge :
 un cordon d'angle tiré par un effort normal au plan de joint, ou le cordon du
 côté dont la pièce s'éloigne sous un effort en travers), < 0 quand elle
-comprime le cordon. Les critères n'utilisent que σ⊥² ; le signe sert au dessin.
+comprime le cordon. Le signe COMPTE : le critère combiné n'utilise que σ⊥²,
+mais le plafond σ⊥ ≤ 0,9·fu/γM2 ne borne que la traction
+(``criteres.directionnelle``, EN 1993-1-8 §4.5.3.2(6)).
 
 Cordon d'angle usuel : u_B = +z (le long de la face de la pièce rapportée),
 u_A dans le plan de joint, perpendiculaire à l'axe, dirigé HORS de la pièce

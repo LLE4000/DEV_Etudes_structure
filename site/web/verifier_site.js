@@ -9745,7 +9745,9 @@ const principal = async () => {
       // (DAL8, 13/11/2026 : la dalle détaille « hmin = 12,6 + 3,5 = 16,1 cm » — on lit la somme, le dernier membre)
       ['h min', /hmin\s*=\s*(?:[\d,]+\s*\+\s*[\d,]+\s*=\s*)?(\d+(?:,\d+)?)\s*cm/, (v) => `${v} cm`], ['A s,requis', /As,requis\s*=\s*(\d+)/, (v) => `= ${v} mm`],
       ['A s,posé', /As,posé\s*=\s*(\d+)\s*mm²/, (v) => `${v} mm²`], ['A s,néc', /As,néc\s*=\s*(\d+)/, (v) => `= ${v} mm`],
-      ['A s', /As\s*=\s*(\d+)\s*mm²/, (v) => `${v} mm²`], ['η', /η\s*(\d+)\s*%/, (v) => `${v} %`],
+      // (03/12/2026) η lu À LA DÉCIMALE quand la pastille l'écrit ainsi : les soudures écrivent leur taux par une règle unique
+      // (acier/soudures/affichage.taux_texte : « 60,7 % », « 100,04 % ») — la note imprime le même texte
+      ['A s', /As\s*=\s*(\d+)\s*mm²/, (v) => `${v} mm²`], ['η', /η\s*(\d+(?:,\d+)?)\s*%/, (v) => `${v} %`],
       // (les barres en acier : le taux de chaque MÉTHODE se lit sur sa carte — ``tauxCartes``, plus bas ; la note écrit le même
       // taux sous le nom de la barre : « 88 % ELS · 58 % Eurocode 3 »)
       // (le Générateur SAF, 14/11/2026 : la contrainte de contact — « σ 1,12 kg/cm² » dans la pastille, « 110,2 kPa » dans la

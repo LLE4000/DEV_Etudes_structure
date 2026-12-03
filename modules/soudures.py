@@ -328,8 +328,10 @@ def _colonne_dessin(etat: Dict, cas: Dict, res: Dict):
 # ---------------------------------------------------------------- colonne de droite : résultat
 def _carte_resultat(cas: Dict, res: Dict):
     stat = res["statut"]
-    pill = {ET.OK: ("ok", "● Conforme"), ET.ATTENTION: ("att", "● Conforme, attention"), ET.NOK: ("nok", "● Non conforme"),
-            ET.REFUS: ("ref", "● Calcul impossible")}[stat]
+    # (03/12/2026) les statuts du moteur (acier/soudures/controles.py) : « attention » n'en est plus un, « à vérifier » et
+    # « à corriger » sont venus — seule retouche de cet écran, imposée par sa parité (tests/test_api_web_soudures.py)
+    pill = {ET.CONFORME: ("ok", "● Conforme"), ET.NON_CONFORME: ("nok", "● Non conforme"), ET.A_VERIFIER: ("att", "● À vérifier"),
+            ET.A_CORRIGER: ("att", "● À corriger"), ET.REFUS: ("ref", "● Calcul impossible")}[stat]
     m = res["methode"]
     g = res.get("gouvernant")
     if stat == ET.REFUS:
@@ -613,7 +615,7 @@ def _etape_methode(etat: Dict, cas: Dict, res: Dict):
     c1, c2 = st.columns(2)
     with c1:
         _choix("Critère", ("methode", "ec"), cas, [K.DIRECTIONNELLE, K.SIMPLIFIEE], CRITERES, segmente=True,
-               help="Directionnelle : √(σ⊥² + 3(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et σ⊥ ≤ 0,9·fu/γM2 ; simplifiée : |f| ≤ f_vw,d·a, toujours du côté sûr")
+               help="Directionnelle : √(σ⊥² + 3(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et, en traction, σ⊥ ≤ 0,9·fu/γM2 ; simplifiée : |f| ≤ f_vw,d·a, toujours du côté sûr")
     with c2:
         _num("γM2", ("methode", "gamma_M2"), cas, 0.05, "%.2f", 1.0, help="1,25 : NBN EN 1993-1-8 ANB")
     d = K.directionnelle(0, 0, 0, acier["fu"], acier["bw"], m["gamma_M2"])

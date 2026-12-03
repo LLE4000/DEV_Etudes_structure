@@ -493,7 +493,8 @@ def c6(p: Dict, e: Dict) -> Dict:
     else:
         cs = TR.chaine_ou_troncons("pourtour", pts, a, +1, True, tr, s_origine=s_haut)
     L = TR.longueur_chemin(pts, True)
-    disc = [{"nom": "pourtour", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, True, tr["n"], tr["l"])}] \
+    disc = [{"nom": "pourtour", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, True, tr["n"], tr["l"]),
+             "ferme": True, "L": L}] \
         if tr["n"] >= 1 and calc != "pleine" else []
     eff = Efforts(N=_kn(e.get("N", 0)), Vy=_kn(e.get("Vz", 0)), Vx=_kn(e.get("Vy", 0)),
                   Mx=_knm(e.get("My", 0)), My=_knm(e.get("Mz", 0)), Mz=_knm(e.get("T", 0)), reference=(0.0, 0.0, 0.0))
@@ -573,7 +574,8 @@ def c8(p: Dict, e: Dict) -> Dict:
             cs += _droit(el["nom"], p1, p2, float(el["a"]), int(el.get("cote", 1)), bool(el.get("retours", False)), tr)
             L, ferme = math.dist(p1, p2), False
         if tr["n"] >= 1:
-            disc.append({"nom": el["nom"], "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, ferme, tr["n"], tr["l"])})
+            disc.append({"nom": el["nom"], "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, ferme, tr["n"], tr["l"]),
+                         "ferme": ferme, "L": L})
     eff = Efforts(N=_kn(e.get("N", 0)), Vx=_kn(e.get("Vx", 0)), Vy=_kn(e.get("Vy", 0)), Mx=_knm(e.get("Mx", 0)),
                   My=_knm(e.get("My", 0)), Mz=_knm(e.get("Mz", 0)),
                   reference=(float(p.get("xR", 0)), float(p.get("yR", 0)), float(p.get("zR", 0))))

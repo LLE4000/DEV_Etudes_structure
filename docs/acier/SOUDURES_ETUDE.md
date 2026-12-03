@@ -93,8 +93,9 @@ deux fois plus épais prend deux fois plus de force, à contrainte égale.
 
 ### 2.3 Les critères
 
-**Eurocode, méthode directionnelle (§4.5.3.2)** : √(σ⊥² + 3·(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et
-σ⊥ ≤ 0,9·fu/γM2, avec fu et βw de l'acier de référence du cordon (la pièce la plus faible,
+**Eurocode, méthode directionnelle (§4.5.3.2)** : √(σ⊥² + 3·(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et,
+en traction (σ⊥ > 0), σ⊥ ≤ 0,9·fu/γM2 — le plafond est signé (§4.5.3.2(6), éq. (4.1)), il ne
+borne pas la compression (03/12/2026 ; avant : |σ⊥|), avec fu et βw de l'acier de référence du cordon (la pièce la plus faible,
 Tab. 4.1 : 0,8 / 0,85 / 0,9 / 1,0 / 1,0 pour S235 / S275 / S355 / S420 / S460), γM2 = 1,25
 (ANB belge).
 

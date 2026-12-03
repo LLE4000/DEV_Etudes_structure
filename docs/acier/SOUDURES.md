@@ -29,8 +29,10 @@ assemblages, formules dans la note). Page « Soudures » (tuile Acier), moteur
 perpendiculaires. Il porte l'axe e_a et les directions u_A, u_B de ses deux ailes (de la
 racine vers chaque face). Le plan de gorge passe par la racine et coupe l'angle droit en
 deux : sa normale est n_t = (u_B − u_A)/√2, orientée vers la pièce rapportée qui
-s'arrache (σ⊥ > 0 : traction sur la gorge, σ⊥ < 0 : la pièce comprime le cordon — les
-critères n'utilisent que σ⊥², le signe sert à l'encart), la direction en travers dans la
+s'arrache (σ⊥ > 0 : traction sur la gorge, σ⊥ < 0 : la pièce comprime le cordon — le
+signe COMPTE : le plafond σ⊥ ≤ 0,9·fu/γM2 ne borne que la traction, EN 1993-1-8
+§4.5.3.2(6), éq. (4.1) ; ANB : à confirmer sur le texte, édition 2024 non vérifiée ; avant
+le 03/12/2026, le moteur prenait |σ⊥|), la direction en travers dans la
 gorge est t_⊥ = (u_A + u_B)/√2. Une force f (N/mm) sur le cordon donne **σ⊥ = f·n_t/a,
 τ⊥ = f·t_⊥/a, τ∥ = f·e_a/a** — c'est la figure 4.5 appliquée sans règle de pouce : un
 effort en travers dans le plan de joint et un arrachement donnent tous deux
@@ -91,7 +93,7 @@ complète, la pièce gouverne.
 | | Eurocode (ELU) | Méthode ELS du bureau |
 |---|---|---|
 | efforts | de calcul (γG·G + γQ·Q) | de service, sans coefficient |
-| critère | directionnelle : √(σ⊥² + 3(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et σ⊥ ≤ 0,9·fu/γM2 ; simplifiée en option : \|f\| ≤ f_vw,d·a | résultante \|f\| ≤ k·a avec k = 100 kg par mm de gorge et par cm de cordon (98,1 N/mm² à 9,81 N/kg) |
+| critère | directionnelle : √(σ⊥² + 3(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et, en traction, σ⊥ ≤ 0,9·fu/γM2 (option nommée, désactivée par défaut : « plafond aussi en compression (convention interne, plus sévère que l'EC3) ») ; simplifiée en option : \|f\| ≤ f_vw,d·a | résultante \|f\| ≤ k·a avec k = 100 kg par mm de gorge et par cm de cordon (98,1 N/mm² à 9,81 N/kg) |
 | acier | fu et βw de la pièce la plus faible (Tab. 4.1), γM2 = 1,25 (ANB) | — |
 | équivalent affiché | le taux selon le bureau avec les mêmes efforts | f_vw,d/γ_F avec γ_F = 1,5 : 138,6 N/mm² = 141 kg/(mm·cm) pour le S235, et un bouton pour prendre cette valeur |
 

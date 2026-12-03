@@ -5,7 +5,6 @@ Une seule source : ``st.session_state["sdr"]`` à l'écran est ce dictionnaire.
 """
 import copy
 import json
-import math
 from typing import Dict, List, Optional
 
 import numpy as np
@@ -16,18 +15,35 @@ from acier.bibliotheques import DB
 from acier.resistances import fu_bw_cordon
 
 from . import configurations as CF
+from . import controles as CT
 from . import criteres as K
 from .cordon import A_MIN
 from .groupe import Groupe
 
 VERSION = 1
-SEUIL_ATTENTION, SEUIL_NOK = 0.85, 1.0
-OK, ATTENTION, NOK, REFUS = "ok", "attention", "nok", "refus"
+# Le statut d'un cas (``controles`` : la règle, les familles de contrôles). « ATTENTION » n'en est plus un (constat du
+# cahier, 03/12/2026) : la bande 95–100 % est une COULEUR, avec les seuils du site (``affichage``) ; le seuil 0,85 que le
+# moteur et la note gardaient pour elle n'existe plus.
+CONFORME, NON_CONFORME, A_VERIFIER, A_CORRIGER, IMPOSSIBLE = CT.CONFORME, CT.NON_CONFORME, CT.A_VERIFIER, CT.A_CORRIGER, CT.IMPOSSIBLE
+# les noms d'avant, gardés pour les appelants (l'écran Streamlit, la note, les tests) : les mêmes statuts
+OK, NOK, REFUS = CONFORME, NON_CONFORME, IMPOSSIBLE
 
 
 # ------------------------------------------------------------------ cas et état
 def methode_defaut() -> Dict:
-    return {"mode": K.EUROCODE, "ec": K.DIRECTIONNELLE, "gamma_M2": K.GAMMA_M2, "k": K.K_BUREAU, "g": K.G_KG, "gamma_F": K.GAMMA_F_EQUIV}
+    # « plafond_compression » : la convention interne |σ⊥| (criteres.PLAFOND_COMPRESSION), désactivée par défaut — une
+    # note d'avant n'a pas la clé : depuis_json la complète par ce défaut, c'est-à-dire par l'EC3 (plafond signé)
+    return {"mode": K.EUROCODE, "ec": K.DIRECTIONNELLE, "gamma_M2": K.GAMMA_M2, "k": K.K_BUREAU, "g": K.G_KG, "gamma_F": K.GAMMA_F_EQUIV,
+            "plafond_compression": False}
+
+
+CLES_METHODE = ("mode", "ec", "gamma_M2", "k", "g", "gamma_F", "plafond_compression")
+
+
+def methode_de(m: Dict) -> K.Methode:
+    """L'objet ``criteres.Methode`` d'un cas (ses clés lues une à une ; une clé absente prend son défaut)."""
+    d = methode_defaut()
+    return K.Methode(**{k: (m[k] if k in m else d[k]) for k in CLES_METHODE})
 
 
 def nouveau_cas(config: str = "C3", nom: Optional[str] = None) -> Dict:
@@ -201,12 +217,27 @@ def _position(cordon, s: float) -> str:
     return "début" if s == 0.0 else "fin" if s == 1.0 else "milieu"
 
 
-def _statut(taux: float) -> str:
-    """Le statut d'un taux ; un taux non fini (NaN, ∞) n'est JAMAIS « ok » : les comparaisons avec NaN sont fausses et
-    rendaient OK (audit du 28/11/2026, SDR-02)."""
-    if not math.isfinite(taux):
-        return NOK
-    return NOK if taux > SEUIL_NOK else ATTENTION if taux > SEUIL_ATTENTION else OK
+def _mm(x: float) -> str:
+    """Une longueur d'un message, sans arrondi trompeur : deux décimales au plus (37,93 mm ne s'écrit plus « 38 mm » à
+    côté d'un minimum de 38) ; le point décimal, que l'écran écrit à la française (``api_web.soudures.texte_fr``)."""
+    s = f"{x:.2f}".rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "") else s
+
+
+def _message_discontinu(d: Dict, t_min: Optional[float]) -> str:
+    """Ce que dit une soudure posée par tronçons (les FAITS ; le verdict est son contrôle, ``controles.discontinu``)."""
+    n, l, esp = int(d["n"]), float(d["l"]), d.get("espacement")
+    if n == 1 and d.get("ferme"):
+        return f"Soudure discontinue ({d['nom']}) : 1 tronçon de {l:g} mm sur un pourtour de {float(d.get('L') or 0):.0f} mm"
+    if esp is None:
+        return f"Soudure discontinue ({d['nom']}) : {n} tronçon de {l:g} mm"
+    # §4.3.2.2 (fig. 4.1) : espace libre ≤ min(200 mm ; 12 t) pour une pièce comprimée OU cisaillée, ≤ min(200 mm ; 16 t)
+    # tendue (audit du 28/11/2026, SDR-07 : les deux limites sont dites). Le verdict n'est plus « DÉPASSÉ » : la figure
+    # vise les éléments composés, son applicabilité dépend du détail (03/12/2026, ``controles.discontinu``).
+    lim = (f" ≤ min(200 mm ; 12 t = {12 * t_min:.0f} en compression ou cisaillement ; 16 t = {16 * t_min:.0f} en traction) pour t = {t_min:g} mm"
+           if t_min else " ≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en traction)")
+    return (f"Soudure discontinue ({d['nom']}) : {n} tronçon{'s' if n > 1 else ''} de {l:g} mm, espacement {esp:.0f} mm ; "
+            f"EN 1993-1-8 §4.3.2.2 : espacement{lim}")
 
 
 def _chaines(cordons: List[Dict]) -> List[Dict]:
@@ -249,9 +280,10 @@ def verifier(cas: Dict) -> Dict:
     """Vérification complète d'un cas : propriétés du groupe, force et
     composantes de gorge en chaque point, taux selon la méthode choisie et
     selon les autres (comparaison), point et cordon gouvernants, messages."""
-    meth = K.Methode(**{k: cas["methode"][k] for k in ("mode", "ec", "gamma_M2", "k", "g", "gamma_F")})
+    meth = methode_de(cas["methode"])
     out = {"config": cas["config"], "methode": meth, "acier": None, "messages": [], "points": [], "cordons": [], "chaines": [],
-           "cordons_exclus": [], "statut": REFUS, "taux_max": None, "gouvernant": None, "comparaison": {}, "pleine": False, "n_pleine": 0}
+           "cordons_exclus": [], "statut": IMPOSSIBLE, "controles": [], "portee": CT.portee(cas["config"]), "taux_max": None,
+           "gouvernant": None, "comparaison": {}, "pleine": False, "n_pleine": 0}
     try:
         # f_y et f_u de chaque pièce à son épaisseur ; au-delà des tableaux de l'ANB (MA.HorsTable), refus nommé
         acier = out["acier"] = acier_cordon(cas["params"], cas["config"])
@@ -263,6 +295,7 @@ def verifier(cas: Dict) -> Dict:
     out["messages"].extend(built.get("notes", []))
     cordons = built["cordons"]
     out["cordons_exclus"] = []
+    exclus: List[Dict] = []                  # une entrée par chaîne qui ne compte pas : ses contrôles (§4.5.1(2), §4.5.2(2))
     vus = set()
     for c in cordons:
         if not c.utile:
@@ -273,28 +306,24 @@ def verifier(cas: Dict) -> Dict:
                 continue
             vus.add(nom)
             if c.chaine:
-                out["messages"].append(f"{nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
-                                       f"a = {c.gorge:g}, l = {c.l_chaine:.0f} mm)")
+                msg = (f"{nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
+                       f"a = {c.gorge:g}, l = {_mm(c.l_chaine)} mm)")
             else:
-                out["messages"].append(f"{c.nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l_eff ≥ max(30 mm ; 6a) exigés ; "
-                                       f"a = {c.gorge:g}, l_eff = {c.l_eff:g} mm)")
+                msg = (f"{c.nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l_eff ≥ max(30 mm ; 6a) exigés ; "
+                       f"a = {c.gorge:g}, l_eff = {_mm(c.l_eff)} mm)")
+            out["messages"].append(msg)
+            exclus.append({"nom": nom, "a": c.gorge, "pleine": c.pleine, "message": msg})
+    t_min = (built.get("pieces") or {}).get("t_min")
+    ctl_disc: List[Dict] = []
     for d in built.get("discontinu", []):
-        t_min = (built.get("pieces") or {}).get("t_min")
-        esp = d.get("espacement")
-        if esp is None:
-            out["messages"].append(f"Soudure discontinue ({d['nom']}) : {d['n']} tronçon de {d['l']:g} mm")
-            continue
-        # §4.3.2.2 (fig. 4.1) : espace libre ≤ min(200 mm ; 12 t) pour une pièce comprimée OU cisaillée, ≤ min(200 mm ; 16 t)
-        # tendue. Avant (audit du 28/11/2026, SDR-07), seule la limite la plus large (16 t) marquait « DÉPASSÉ » : entre
-        # 12 t et 16 t, un cordon cisaillé hors limite restait une simple note.
-        lim = (f" ≤ min(200 mm ; 12 t = {12 * t_min:.0f} en compression ou cisaillement ; 16 t = {16 * t_min:.0f} en traction) pour t = {t_min:g} mm"
-               if t_min else " ≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en traction)")
-        lim_t = min(200.0, 16.0 * t_min) if t_min else 200.0
-        lim_c = min(200.0, 12.0 * t_min) if t_min else 200.0
-        trop = (" — DÉPASSÉ" if esp > lim_t + 1e-9 else
-                f" — DÉPASSÉ en compression ou en cisaillement (au-delà de {lim_c:.0f} mm ; admis en traction seule)" if esp > lim_c + 1e-9 else "")
-        out["messages"].append(f"Soudure discontinue ({d['nom']}) : {d['n']} tronçons de {d['l']:g} mm, espacement {esp:.0f} mm ; "
-                               f"EN 1993-1-8 §4.3.2.2 : espacement{lim}" + trop)
+        msg = _message_discontinu(d, t_min)
+        out["messages"].append(msg)
+        ctl_disc += CT.discontinu(dict(d, message=msg), t_min)
+    ctl_disc += CT.ambiance(built.get("discontinu", []))
+    n_utiles = sum(1 for c in cordons if c.utile)
+    # les contrôles qui ne demandent pas le calcul du groupe : ils sont dits même si le calcul ne peut pas aboutir
+    n_non_pleins = sum(1 for c in cordons if not c.pleine)
+    out["controles"] = CT.gorge_et_longueur(exclus, n_utiles, n_non_pleins) + ctl_disc + CT.efforts_nuls(built["efforts"])
     if built["beta_Lw"] < 1.0:
         if built["beta_Lw"] <= 1e-9:
             # βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 dès L_j ≥ 900·a : la résistance des cordons est nulle. Avant (audit du
@@ -356,7 +385,10 @@ def verifier(cas: Dict) -> Dict:
     out["comparaison"] = lim
     out["gouvernant"] = gouv
     out["taux_max"] = gouv["taux"]
-    out["statut"] = _statut(gouv["taux"])
+    # le statut : tous les contrôles, sur les valeurs BRUTES (controles.statut) — jamais le seul taux, jamais son arrondi
+    out["controles"] = CT.resistance(out["points"], {c["nom"]: c["chaine"] for c in out["cordons"]}) + out["controles"]
+    out["statut"] = CT.statut(out["controles"], True)
+    out["portee"] = CT.portee(cas["config"], bool(pleins))
     d = K.directionnelle(0, 0, 0, acier["fu"], acier["bw"], meth.gamma_M2)
     s = K.simplifiee(0, 1.0, acier["fu"], acier["bw"], meth.gamma_M2)
     out["resistances"] = {"lim_c": d["lim_c"], "lim_perp": d["lim_perp"], "f_vw_d": s["f_vw_d"],

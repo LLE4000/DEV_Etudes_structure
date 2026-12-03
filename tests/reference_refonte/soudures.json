@@ -26,6 +26,11 @@
    "date": "2026-11-28",
    "raison": "Audit du 28/11/2026 (docs/acier/SOUDURES.md § 10) : seul le texte de la vue Méthode change — l'espacement des tronçons (§4.3.2.2) dit « 12 t en compression ou cisaillement » et « dépassé » au-delà de 12 t (SDR-07), la pénétration partielle en T dans l'épaisseur de la pièce, p ≤ t (SDR-01, SDR-03), la borne 0,25·b et les 0,75·b d'extrémité non contrôlées ; aucun calcul, aucun verdict, aucune valeur des cas photographiés n'a changé",
    "ecarts": ["tous les cas : vue methode, nombres disparus [\"(§4.3.2.2).\"] ; apparus [\"(§4.3.2.2),\", \"0,25·b\", \"0,75·b\", \"12\", \"16\", \"4.1).\"]"]
+  },
+  {
+   "date": "2026-12-03",
+   "raison": "Chantier RS4, part 1 (03/12/2026), constats du cahier Soudures : plafond σ⊥ SIGNÉ (EN 1993-1-8 §4.5.3.2(6) : la compression n'est plus bornée par 0,9·fu/γM2 ; la ligne « Contrainte normale (traction) » écrit σ⊥ signée ; η⊥ = max(σ⊥, 0)/lim⊥ — semelles comprimées du cas C5 : η⊥ 38,6 % et 45,8 % → 0 %, taux gouvernants inchangés) ; statut à familles de contrôles (controles.py : portée dite, « aucun effort saisi » → à vérifier, tronçon seul centré → réserve §4.3.2.2(4), ambiance §4.3.2.2(1)) ; « attention » n'est plus un statut (bande 95–100 % = couleur) ; une seule écriture du taux (une décimale, deux près de 100 %, affichage.taux_texte) ; clé « plafond_compression » (false, convention interne désactivée) dans la méthode ; garde-corps : seule l'écriture du plafond change (σ⊥ = +22,17, 8,6 % inchangé). Aucun taux brut ne change hors du plafond signé.",
+   "ecarts": ["note neuve : etat changé", "note neuve : avis changés", "note neuve : verdict, taux 61 → 60.7", "note neuve : valeurs qui ne se voient plus [\"11\", \"110\", \"12\", \"14\", \"15\", \"156\", \"18\", \"2 944\", \"20\", \"21\", \"22\", \"24\", \"25\", \"26\", \"29\", \"3 276\", \"3 600\", \"3 916\", \"31\", \"34\", \"37\", \"4 224\", \"4 816\", …", "C1 en ELS : etat changé", "C1 en ELS : avis changés", "C1 en ELS : verdict, taux 53 → 52.6", "C1 en ELS : valeurs qui ne se voient plus [\"20\", \"25\", \"37\", \"53\"]", "chargé près de 100 % (V = 97 kN) : etat changé", "chargé près de 100 % (V = 97 kN) : avis changés", "chargé près de 100 % (V = 97 kN) : verdict, taux 98 → 98.1", "chargé près de 100 % (V = 97 kN) : verdict, statut 'Conforme, attention' → 'Conforme'", "chargé près de 100 % (V = 97 kN) : valeurs qui ne se voient plus [\"119\", \"178\", \"252\", \"66\", \"98\"]", "C3 sur poteau HEA, pénétration partielle : etat changé", "C3 sur poteau HEA, pénétration partielle : avis changés", "C3 sur poteau HEA, pénétration partielle : verdict, taux 62 → 61.6", "C3 sur poteau HEA, pénétration partielle : valeurs qui ne se voient plus [\"62\"]", "gorge nulle refusée : etat changé", "gorge nulle refusée : avis changés", "gorge nulle refusée : verdict, taux 61 → 60.7", "gorge nulle refusée : valeurs qui ne se voient plus [\"110\", \"156\", \"61\", \"74\"]", "console de 10 mm : calcul impossible : etat changé", "effort nul : etat changé", "effort nul : avis changés", "effort nul : verdict, niveau 'p' → 'v'", "effort nul : verdict, statut 'Conforme' → 'À vérifier'", "soudure discontinue (tronçons) : etat changé", "soudure discontinue (tronçons) : avis changés", "soudure discontinue (tronçons) : verdict, taux 850 → 850.5", "soudure discontinue (tronçons) : valeurs qui ne se voient plus [\"1040,8\", \"1041\", \"1561\", \"1561,2\", \"2205\", \"2205,2\", \"850\"]", "cas ajouté, configuration C5 : etat changé", "cas ajouté, configuration C5 : avis changés", "cas ajouté, configuration C5 : verdict, taux 68 → 67.8", "cas ajouté, configuration C5 : valeurs qui ne se voient plus [\"0,3503\", \"108\", \"110\", \"117\", \"132\", \"152\", \"156\", \"166\", \"51\", \"55\", \"61\", \"63\", \"68\", \"72\", \"74\", \"78\", \"90,8\", \"94\"]"]
   }
  ],
  "cas": [
@@ -37,7 +42,7 @@
    "photo": {
     "messages": [null],
     "resume": {
-     "taux": 61,
+     "taux": 60.7,
      "niveau": "p",
      "statut": "Conforme",
      "gouvernant": "S1 · cordon droit, haut"
@@ -45,19 +50,19 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "61 %"],
+     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "60,7 %"],
      ["Cordon droit · haut σ c =", "218,5", "≤", "360,0 N/mm²"],
-     ["Cordons Conforme ·", "61 %"],
+     ["Cordons Conforme ·", "60,7 %"],
      ["Efforts de calcul (ELU) : V =", "60 kN"],
-     ["Cordon droit a =", "5 mm", "61 %"],
+     ["Cordon droit a =", "5 mm", "60,7 %"],
      ["σ c =", "218,5", "≤", "360,0 N/mm²", "·"],
-     ["haut Cordon gauche a =", "5 mm", "61 %"],
+     ["haut Cordon gauche a =", "5 mm", "60,7 %"],
      ["σ c =", "218,5", "≤", "360,0 N/mm²", "·"],
-     ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "61 %"],
-     ["méthode choisie ◀ EC3 simplifiée", "74 %"],
-     ["à titre indicatif ELS bureau k =", "100", "156 %"],
-     ["à titre indicatif ELS k Eurocode =", "141", "110 %"],
-     ["à titre indicatif"]
+     ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "60,7 %"],
+     ["méthode choisie ◀ EC3 simplifiée", "73,6 %"],
+     ["à titre indicatif ELS bureau k =", "100", "155,8 %"],
+     ["à titre indicatif ELS k Eurocode =", "141", "110,3 %"],
+     ["à titre indicatif Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la console et son support."]
     ],
     "calculs": [
      ["Cordon droit a =", "5 mm", "·"],
@@ -72,7 +77,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon droit · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "218,5 N/mm²", "360,0 N/mm²", "60,7 %"],
-     ["Contrainte normale cordon droit · haut |σ ⊥ | ≤ 0,9·f u /γ M2", "105,8 N/mm²", "259,2 N/mm²", "40,8 %"],
+     ["Contrainte normale (traction) cordon droit · haut σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "105,8 N/mm²", "259,2 N/mm²", "40,8 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "150 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "−60,00 kN"],
@@ -94,12 +100,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 218,5/360 =", "60,7 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |105,8|/259,2 =", "40,8 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(105,8, 0)/259,2 =", "40,8 %"],
      ["η = max(η c , η⊥) = max(0,6069,", "0,4081)", "=", "60,7 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "61 %", "·"],
-     ["EC3 simplifiée", "74 %", "·"],
-     ["ELS bureau k =", "100", "156 %", "·"],
-     ["ELS k Eurocode =", "141", "110 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "60,7 %", "·"],
+     ["EC3 simplifiée", "73,6 %", "·"],
+     ["ELS bureau k =", "100", "155,8 %", "·"],
+     ["ELS k Eurocode =", "141", "110,3 %"],
      ["Cordon gauche a =", "5 mm", "·"],
      ["l eff =", "190 mm", "·"],
      ["l − 2a · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -112,7 +118,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon gauche · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "218,5 N/mm²", "360,0 N/mm²", "60,7 %"],
-     ["Contrainte normale cordon gauche · haut |σ ⊥ | ≤ 0,9·f u /γ M2", "105,8 N/mm²", "259,2 N/mm²", "40,8 %"],
+     ["Contrainte normale (traction) cordon gauche · haut σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "105,8 N/mm²", "259,2 N/mm²", "40,8 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "150 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "−60,00 kN"],
@@ -134,12 +141,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 218,5/360 =", "60,7 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |105,8|/259,2 =", "40,8 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(105,8, 0)/259,2 =", "40,8 %"],
      ["η = max(η c , η⊥) = max(0,6069,", "0,4081)", "=", "60,7 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "61 %", "·"],
-     ["EC3 simplifiée", "74 %", "·"],
-     ["ELS bureau k =", "100", "156 %", "·"],
-     ["ELS k Eurocode =", "141", "110 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "60,7 %", "·"],
+     ["EC3 simplifiée", "73,6 %", "·"],
+     ["ELS bureau k =", "100", "155,8 %", "·"],
+     ["ELS k Eurocode =", "141", "110,3 %"],
      ["Les quatre lectures de la soudure mêmes efforts · chaque méthode à son point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
      ["(pièce B, S235 de", "10 mm", ":", "3", "≤"],
      ["t ≤", "100 mm,"],
@@ -159,7 +166,7 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 218,5/360 =", "60,7 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |105,8|/259,2 =", "40,8 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(105,8, 0)/259,2 =", "40,8 %"],
      ["η = max(η c , η⊥) = max(0,6069,", "0,4081)", "=", "60,7 %"],
      ["EC3 simplifiée · cordon droit, haut f vw,d = f u /(√3·β w ·γ M2 ) = 360/(√3 ×", "0,8", "×", "1,25)", "=", "207,8 N/mm²"],
      ["F w,Rd = f vw,d ·a =", "207,8", "×", "5", "=", "1039 N/mm"],
@@ -176,7 +183,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm) Les quatre lectures appliquent chaque méthode aux MÊMES efforts saisis : la méthode choisie (◀) décide du statut ; les autres sont indicatives (l'Eurocode attend des efforts de calcul, le bureau des efforts de service)."]
     ],
-    "avis": [],
+    "avis": ["Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la console et son support."],
     "champs": {
      "config": "C3",
      "efforts/N": "0",
@@ -220,7 +227,7 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "C3 · Console fléchie",
-      "nombres": "10 150 200 200 200 200 5 60,0 61"
+      "nombres": "10 150 200 200 200 200 5 60,0 60,7"
      },
      {
       "cle": "plan",
@@ -234,58 +241,49 @@
       "titre": "Vue de face",
       "court": "Face",
       "legende": "C3 · Console fléchie",
-      "nombres": "200 200 200 61"
+      "nombres": "200 200 200 60,7"
      },
      {
       "cle": "gorge",
       "titre": "La gorge au point gouvernant",
       "court": "Gorge",
       "legende": "EN 1993-1-8 fig. 4.5 · σ⊥, τ⊥, τ∥",
-      "nombres": "105,8 105,8 218,5 3(τ⊥² 31,6 5,0 61 764 M2"
+      "nombres": "105,8 105,8 218,5 3(τ⊥² 31,6 5,0 60,7 764 M2"
      },
      {
       "cle": "cordons",
       "titre": "Les cordons",
       "court": "Cordons",
       "legende": "propriétés du groupe, longueurs efficaces, taux",
-      "nombres": "(0,0 0,0 0,0) 1 900 1,000 190 190 2 200 200 2a 2a 4,8 5,0 5,0 571,6 576,3 61 61 764 764"
+      "nombres": "(0,0 0,0 0,0) 1 900 1,000 190 190 2 200 200 2a 2a 4,8 5,0 5,0 571,6 576,3 60,7 60,7 764 764"
      },
      {
       "cle": "points",
       "titre": "Détail par point",
       "court": "Points",
       "legende": "début, milieu et fin de chaque cordon · les quatre lectures",
-      "nombres": "0,0 0,0 0,0 0,0 0,9·f 105,8 105,8 105,8 105,8 15 15 15 15 15 15 156 156 156 156 158 158 207,8 218,5 218,5 218,5 218,5 259,2, 3(τ 31,6 31,6 31,6 31,6 31,6 31,6 32 32 360,0, 54,7 54,7 61 61 61 61 61 61 61 61 74 74 74 74 764 764 764 764 98,1 M2 M2 −105,8 −105,8 −105,8 −105,8"
+      "nombres": "0,0 0,0 0,0 0,0 0,9·f 105,8 105,8 105,8 105,8 15,2 15,2 15,2 15,2 15,2 15,2 155,8 155,8 155,8 155,8 158 158 207,8 218,5 218,5 218,5 218,5 259,2 3(τ 31,6 31,6 31,6 31,6 31,6 31,6 32,2 32,2 360,0, 54,7 54,7 60,7 60,7 60,7 60,7 60,7 60,7 60,7 60,7 73,6 73,6 73,6 73,6 764 764 764 764 98,1 M2 M2 −105,8 −105,8 −105,8 −105,8"
      },
      {
       "cle": "methode",
       "titre": "Méthode et sources",
       "court": "Méthode",
       "legende": "EN 1993-1-8 §4 · méthode ELS du bureau",
-      "nombres": "(141 (98,1 (V1) (§4.11) (§4.3.2.2), (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0,25·b 0,2·L_j/(150a) 0,75·b 0,8 0,85 0,9 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 12 138,6 139 148,5 150a. 15°). 16 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1). 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 max(30 max(30 min(200 §4.11 §4.3 §4.3.2.2 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.3 §4.7 βLw,1 γM2 γM2"
+      "nombres": "(141 (4.1), (98,1 (V1) (§4.11) (§4.3.2.2(1)), (§4.3.2.2(4)) (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0 0,25·b 0,2·L_j/(150a) 0,75·b 0,7·t_min 0,8 0,85 0,9 0,9·fu/γM2 0,9·fu/γM2 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 138,6 139 148,5 150a. 15°). 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 1993-1-8:2005 2024 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1 4.1) 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 l'EC3). l'EC3). max(30 max(30 min(200 §4.11 §4.12(2) §4.12(3) §4.3 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.2(6), §4.5.3.3 §4.7 βLw,1 γM2 γM2"
      }
     ],
-    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}},
+    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}},
     "selecteurs": {
      "gorge-a": [
-      ["Gorge · cordon droit, cordon gauche triées par épaisseur · chaque ligne recalculée · un clic la retient a =", "3 mm", "1 164", "97 %"],
-      ["a =", "4 mm", "1 536", "74 %"],
-      ["a =", "5 mm", "1 900", "61 %"],
-      ["a =", "6 mm", "2 256", "52 %"],
-      ["a =", "7 mm", "2 604", "45 %"],
-      ["a =", "8 mm", "2 944", "40 %"],
-      ["a =", "9 mm", "3 276", "37 %"],
-      ["a =", "10 mm", "3 600", "34 %"],
-      ["a =", "11 mm", "3 916", "31 %"],
-      ["a =", "12 mm", "4 224", "29 %"],
-      ["a =", "14 mm", "4 816", "26 %"],
-      ["a =", "15 mm", "5 100", "25 %"],
-      ["a =", "16 mm", "5 376", "24 %"],
-      ["a =", "18 mm", "5 904", "22 %"],
-      ["a =", "20 mm", "6 400", "21 %"],
+      ["Gorge · cordon droit, cordon gauche triées par épaisseur · chaque ligne recalculée · un clic la retient · proposées jusqu'à 0,7·t min =", "7,0 mm"],
+      ["(borne de bonne pratique a ≤ 0,7·t_min, pas une clause de l'EC3) a =", "3 mm", "1 164", "97,2 %"],
+      ["a =", "4 mm", "1 536", "74,3 %"],
+      ["a =", "5 mm", "1 900", "60,7 %"],
+      ["a =", "6 mm", "2 256", "51,6 %"],
+      ["a =", "7 mm", "2 604", "45,2 %"],
       ["a =", "5 mm", "·"],
       ["A w =", "1 900 mm²", "·"],
-      ["η =", "61 %", "·"],
+      ["η =", "60,7 %", "·"],
       ["gouvernant : cordon droit, haut retenu la plus petite gorge qui tient mm² de gorges · taux"]
      ]
     },
@@ -300,7 +298,7 @@
    "photo": {
     "messages": [null, null, null],
     "resume": {
-     "taux": 53,
+     "taux": 52.6,
      "niveau": "p",
      "statut": "Conforme",
      "gouvernant": "S1 · latéral haut, gauche"
@@ -308,28 +306,28 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["S1 C1 · Recouvrement · méthode ELS du bureau η", "53 %"],
+     ["S1 C1 · Recouvrement · méthode ELS du bureau η", "52,6 %"],
      ["Latéral haut · gauche |f| =", "258", "≤"],
      ["F adm =", "491 N/mm"],
-     ["Cordons Conforme ·", "53 %"],
+     ["Cordons Conforme ·", "52,6 %"],
      ["Efforts de service : N =", "80 kN"],
-     ["Latéral haut a =", "5 mm", "53 %"],
+     ["Latéral haut a =", "5 mm", "52,6 %"],
      ["|f| =", "258", "≤"],
      ["F adm =", "491 N/mm", "·"],
-     ["gauche Latéral bas a =", "5 mm", "53 %"],
+     ["gauche Latéral bas a =", "5 mm", "52,6 %"],
      ["|f| =", "258", "≤"],
      ["F adm =", "491 N/mm", "·"],
-     ["gauche Frontal (bout de B) a =", "5 mm", "53 %"],
+     ["gauche Frontal (bout de B) a =", "5 mm", "52,6 %"],
      ["|f| =", "258", "≤"],
      ["F adm =", "491 N/mm", "·"],
-     ["bas Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "25 %"],
-     ["à titre indicatif EC3 simplifiée", "25 %"],
-     ["à titre indicatif ELS bureau k =", "100", "53 %"],
-     ["méthode choisie ◀ ELS k Eurocode =", "141", "37 %"],
+     ["bas Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "24,8 %"],
+     ["à titre indicatif EC3 simplifiée", "24,8 %"],
+     ["à titre indicatif ELS bureau k =", "100", "52,6 %"],
+     ["méthode choisie ◀ ELS k Eurocode =", "141", "37,2 %"],
      ["à titre indicatif Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k =", "100"],
      ["kg/(mm·cm) =", "98,1 N/mm²", ";"],
      ["l'Eurocode donnerait f vw,d /1,5 =", "138,6 N/mm²", "(141"],
-     ["kg/(mm·cm)) pour le S235"]
+     ["kg/(mm·cm)) pour le S235 Vérifié ici : les cordons (leur gorge). Hors de ce calcul : les plats assemblés."]
     ],
     "calculs": [
      ["Latéral haut a =", "5 mm", "·"],
@@ -366,10 +364,10 @@
      ["F adm = τ adm ·a =", "98,1", "×", "5", "=", "491 N/mm"],
      ["η = |f|/F adm = 258,1/490,5 =", "52,6 %"],
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
-     ["kg/(mm·cm) Au même point, avec les mêmes efforts : EC3 directionnelle", "25 %", "·"],
-     ["EC3 simplifiée", "25 %", "·"],
-     ["ELS bureau k =", "100", "53 %", "·"],
-     ["ELS k Eurocode =", "141", "37 %"],
+     ["kg/(mm·cm) Au même point, avec les mêmes efforts : EC3 directionnelle", "24,8 %", "·"],
+     ["EC3 simplifiée", "24,8 %", "·"],
+     ["ELS bureau k =", "100", "52,6 %", "·"],
+     ["ELS k Eurocode =", "141", "37,2 %"],
      ["Latéral bas a =", "5 mm", "·"],
      ["l eff =", "110 mm", "·"],
      ["l − 2a · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -404,10 +402,10 @@
      ["F adm = τ adm ·a =", "98,1", "×", "5", "=", "491 N/mm"],
      ["η = |f|/F adm = 258,1/490,5 =", "52,6 %"],
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
-     ["kg/(mm·cm) Au même point, avec les mêmes efforts : EC3 directionnelle", "25 %", "·"],
-     ["EC3 simplifiée", "25 %", "·"],
-     ["ELS bureau k =", "100", "53 %", "·"],
-     ["ELS k Eurocode =", "141", "37 %"],
+     ["kg/(mm·cm) Au même point, avec les mêmes efforts : EC3 directionnelle", "24,8 %", "·"],
+     ["EC3 simplifiée", "24,8 %", "·"],
+     ["ELS bureau k =", "100", "52,6 %", "·"],
+     ["ELS k Eurocode =", "141", "37,2 %"],
      ["Frontal (bout de B) a =", "5 mm", "·"],
      ["l eff =", "90 mm", "·"],
      ["l − 2a · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -442,10 +440,10 @@
      ["F adm = τ adm ·a =", "98,1", "×", "5", "=", "491 N/mm"],
      ["η = |f|/F adm = 258,1/490,5 =", "52,6 %"],
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
-     ["kg/(mm·cm) Au même point, avec les mêmes efforts : EC3 directionnelle", "20 %", "·"],
-     ["EC3 simplifiée", "25 %", "·"],
-     ["ELS bureau k =", "100", "53 %", "·"],
-     ["ELS k Eurocode =", "141", "37 %"],
+     ["kg/(mm·cm) Au même point, avec les mêmes efforts : EC3 directionnelle", "20,3 %", "·"],
+     ["EC3 simplifiée", "24,8 %", "·"],
+     ["ELS bureau k =", "100", "52,6 %", "·"],
+     ["ELS k Eurocode =", "141", "37,2 %"],
      ["Les quatre lectures de la soudure mêmes efforts · chaque méthode à son point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
      ["(pièce B, S235 de", "10 mm", ":", "3", "≤"],
      ["t ≤", "100 mm,"],
@@ -466,7 +464,7 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 89,4/360 =", "24,8 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |0|/259,2 =", "0 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(0, 0)/259,2 =", "0,0 %"],
      ["η = max(η c , η⊥) = max(0,2483,", "0)", "=", "24,8 %"],
      ["EC3 simplifiée · latéral haut, gauche f vw,d = f u /(√3·β w ·γ M2 ) = 360/(√3 ×", "0,8", "×", "1,25)", "=", "207,8 N/mm²"],
      ["F w,Rd = f vw,d ·a =", "207,8", "×", "5", "=", "1039 N/mm"],
@@ -483,7 +481,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm) Les quatre lectures appliquent chaque méthode aux MÊMES efforts saisis : la méthode choisie (◀) décide du statut ; les autres sont indicatives (l'Eurocode attend des efforts de calcul, le bureau des efforts de service)."]
     ],
-    "avis": ["Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = 100 kg/(mm·cm) = 98,1 N/mm² ; l'Eurocode donnerait f vw,d /1,5 = 138,6 N/mm² (141 kg/(mm·cm)) pour le S235"],
+    "avis": ["Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = 100 kg/(mm·cm) = 98,1 N/mm² ; l'Eurocode donnerait f vw,d /1,5 = 138,6 N/mm² (141 kg/(mm·cm)) pour le S235", "Vérifié ici : les cordons (leur gorge). Hors de ce calcul : les plats assemblés."],
     "champs": {
      "config": "C1",
      "efforts/N": "80",
@@ -524,7 +522,7 @@
       "titre": "Vue en plan",
       "court": "Plan",
       "legende": "C1 · Recouvrement",
-      "nombres": "10 10 100 120 150 5 53 80,0"
+      "nombres": "10 10 100 120 150 5 52,6 80,0"
      },
      {
       "cle": "coupe",
@@ -538,31 +536,31 @@
       "titre": "La gorge au point gouvernant",
       "court": "Gorge",
       "legende": "EN 1993-1-8 fig. 4.5 · σ⊥, τ⊥, τ∥",
-      "nombres": "0,0 0,0 258 3(τ⊥² 5,0 51,6 53 89,4"
+      "nombres": "0,0 0,0 258 3(τ⊥² 5,0 51,6 52,6 89,4"
      },
      {
       "cle": "cordons",
       "titre": "Les cordons",
       "court": "Cordons",
       "legende": "propriétés du groupe, longueurs efficaces, taux",
-      "nombres": "(42,6 0,0 0,0) 1 550 1,000 100 110 110 120 120 225,9 258 258 258 2a 2a 2a 3 305,4 5,0 5,0 5,0 53 53 53 531,3 90"
+      "nombres": "(42,6 0,0 0,0) 1 550 1,000 100 110 110 120 120 225,9 258 258 258 2a 2a 2a 3 305,4 5,0 5,0 5,0 52,6 52,6 52,6 531,3 90"
      },
      {
       "cle": "points",
       "titre": "Détail par point",
       "court": "Points",
       "legende": "début, milieu et fin de chaque cordon · les quatre lectures",
-      "nombres": "0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,9·f 20 20 20 207,8 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 258 258 258 258 258 258 258 258 258 259,2, 3(τ 36,5 36,5 36,5 360,0, 51,6 51,6 51,6 51,6 51,6 51,6 53 53 53 53 53 53 53 53 53 53 53 53 53 53 53 53 53 53 73,0 73,0 73,0 89,4 89,4 89,4 89,4 89,4 89,4 98,1 M2 M2 −36,5 −36,5 −36,5"
+      "nombres": "0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,9·f 20,3 20,3 20,3 207,8 24,8 24,8 24,8 24,8 24,8 24,8 24,8 24,8 24,8 24,8 24,8 24,8 24,8 24,8 24,8 258 258 258 258 258 258 258 258 258 259,2 3(τ 36,5 36,5 36,5 360,0, 51,6 51,6 51,6 51,6 51,6 51,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 73,0 73,0 73,0 89,4 89,4 89,4 89,4 89,4 89,4 98,1 M2 M2 −36,5 −36,5 −36,5"
      },
      {
       "cle": "methode",
       "titre": "Méthode et sources",
       "court": "Méthode",
       "legende": "EN 1993-1-8 §4 · méthode ELS du bureau",
-      "nombres": "(141 (98,1 (V1) (§4.11) (§4.3.2.2), (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0,25·b 0,2·L_j/(150a) 0,75·b 0,8 0,85 0,9 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 12 138,6 139 148,5 150a. 15°). 16 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1). 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 max(30 max(30 min(200 §4.11 §4.3 §4.3.2.2 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.3 §4.7 βLw,1 γM2 γM2"
+      "nombres": "(141 (4.1), (98,1 (V1) (§4.11) (§4.3.2.2(1)), (§4.3.2.2(4)) (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0 0,25·b 0,2·L_j/(150a) 0,75·b 0,7·t_min 0,8 0,85 0,9 0,9·fu/γM2 0,9·fu/γM2 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 138,6 139 148,5 150a. 15°). 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 1993-1-8:2005 2024 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1 4.1) 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 l'EC3). l'EC3). max(30 max(30 min(200 §4.11 §4.12(2) §4.12(3) §4.3 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.2(6), §4.5.3.3 §4.7 βLw,1 γM2 γM2"
      }
     ],
-    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C1", "params": {"b": 100.0, "tB": 10.0, "tA": 10.0, "L_rec": 120.0, "lateraux": true, "frontaux": 1, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 80.0, "V": 0.0}, "methode": {"mode": "els", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C1", "params": {"b": 100.0, "tB": 10.0, "tA": 10.0, "L_rec": 120.0, "lateraux": true, "frontaux": 1, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 80.0, "V": 0.0}, "methode": {"mode": "els", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -575,27 +573,27 @@
    "photo": {
     "messages": [null, null],
     "resume": {
-     "taux": 98,
+     "taux": 98.1,
      "niveau": "f",
-     "statut": "Conforme, attention",
+     "statut": "Conforme",
      "gouvernant": "S1 · cordon droit, haut"
     },
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "98 %"],
+     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "98,1 %"],
      ["Cordon droit · haut σ c =", "353,2", "≤", "360,0 N/mm²"],
-     ["Cordons Conforme, attention ·", "98 %"],
+     ["Cordons Conforme ·", "98,1 %"],
      ["Efforts de calcul (ELU) : V =", "97 kN"],
-     ["Cordon droit a =", "5 mm", "98 %"],
+     ["Cordon droit a =", "5 mm", "98,1 %"],
      ["σ c =", "353,2", "≤", "360,0 N/mm²", "·"],
-     ["haut Cordon gauche a =", "5 mm", "98 %"],
+     ["haut Cordon gauche a =", "5 mm", "98,1 %"],
      ["σ c =", "353,2", "≤", "360,0 N/mm²", "·"],
-     ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "98 %"],
-     ["méthode choisie ◀ EC3 simplifiée", "119 %"],
-     ["à titre indicatif ELS bureau k =", "100", "252 %"],
-     ["à titre indicatif ELS k Eurocode =", "141", "178 %"],
-     ["à titre indicatif"]
+     ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "98,1 %"],
+     ["méthode choisie ◀ EC3 simplifiée", "118,9 %"],
+     ["à titre indicatif ELS bureau k =", "100", "251,9 %"],
+     ["à titre indicatif ELS k Eurocode =", "141", "178,4 %"],
+     ["à titre indicatif Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la console et son support."]
     ],
     "calculs": [
      ["Cordon droit a =", "5 mm", "·"],
@@ -610,7 +608,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon droit · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "353,2 N/mm²", "360,0 N/mm²", "98,1 %"],
-     ["Contrainte normale cordon droit · haut |σ ⊥ | ≤ 0,9·f u /γ M2", "171,0 N/mm²", "259,2 N/mm²", "66 %"],
+     ["Contrainte normale (traction) cordon droit · haut σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "171,0 N/mm²", "259,2 N/mm²", "66,0 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "150 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "−97,00 kN"],
@@ -632,12 +631,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 353,2/360 =", "98,1 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |171|/259,2 =", "66 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(171, 0)/259,2 =", "66,0 %"],
      ["η = max(η c , η⊥) = max(0,9812,", "0,6597)", "=", "98,1 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "98 %", "·"],
-     ["EC3 simplifiée", "119 %", "·"],
-     ["ELS bureau k =", "100", "252 %", "·"],
-     ["ELS k Eurocode =", "141", "178 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "98,1 %", "·"],
+     ["EC3 simplifiée", "118,9 %", "·"],
+     ["ELS bureau k =", "100", "251,9 %", "·"],
+     ["ELS k Eurocode =", "141", "178,4 %"],
      ["Cordon gauche a =", "5 mm", "·"],
      ["l eff =", "190 mm", "·"],
      ["l − 2a · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -650,7 +649,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon gauche · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "353,2 N/mm²", "360,0 N/mm²", "98,1 %"],
-     ["Contrainte normale cordon gauche · haut |σ ⊥ | ≤ 0,9·f u /γ M2", "171,0 N/mm²", "259,2 N/mm²", "66 %"],
+     ["Contrainte normale (traction) cordon gauche · haut σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "171,0 N/mm²", "259,2 N/mm²", "66,0 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "150 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "−97,00 kN"],
@@ -672,12 +672,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 353,2/360 =", "98,1 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |171|/259,2 =", "66 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(171, 0)/259,2 =", "66,0 %"],
      ["η = max(η c , η⊥) = max(0,9812,", "0,6597)", "=", "98,1 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "98 %", "·"],
-     ["EC3 simplifiée", "119 %", "·"],
-     ["ELS bureau k =", "100", "252 %", "·"],
-     ["ELS k Eurocode =", "141", "178 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "98,1 %", "·"],
+     ["EC3 simplifiée", "118,9 %", "·"],
+     ["ELS bureau k =", "100", "251,9 %", "·"],
+     ["ELS k Eurocode =", "141", "178,4 %"],
      ["Les quatre lectures de la soudure mêmes efforts · chaque méthode à son point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
      ["(pièce B, S235 de", "10 mm", ":", "3", "≤"],
      ["t ≤", "100 mm,"],
@@ -697,7 +697,7 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 353,2/360 =", "98,1 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |171|/259,2 =", "66 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(171, 0)/259,2 =", "66,0 %"],
      ["η = max(η c , η⊥) = max(0,9812,", "0,6597)", "=", "98,1 %"],
      ["EC3 simplifiée · cordon droit, haut f vw,d = f u /(√3·β w ·γ M2 ) = 360/(√3 ×", "0,8", "×", "1,25)", "=", "207,8 N/mm²"],
      ["F w,Rd = f vw,d ·a =", "207,8", "×", "5", "=", "1039 N/mm"],
@@ -714,7 +714,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm) Les quatre lectures appliquent chaque méthode aux MÊMES efforts saisis : la méthode choisie (◀) décide du statut ; les autres sont indicatives (l'Eurocode attend des efforts de calcul, le bureau des efforts de service)."]
     ],
-    "avis": [],
+    "avis": ["Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la console et son support."],
     "champs": {
      "config": "C3",
      "efforts/N": "0",
@@ -758,7 +758,7 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "C3 · Console fléchie",
-      "nombres": "10 150 200 200 200 200 5 97,0 98"
+      "nombres": "10 150 200 200 200 200 5 97,0 98,1"
      },
      {
       "cle": "plan",
@@ -772,38 +772,38 @@
       "titre": "Vue de face",
       "court": "Face",
       "legende": "C3 · Console fléchie",
-      "nombres": "200 200 200 98"
+      "nombres": "200 200 200 98,1"
      },
      {
       "cle": "gorge",
       "titre": "La gorge au point gouvernant",
       "court": "Gorge",
       "legende": "EN 1993-1-8 fig. 4.5 · σ⊥, τ⊥, τ∥",
-      "nombres": "1 171,0 171,0 236 3(τ⊥² 353,2 5,0 51,1 98 M2"
+      "nombres": "1 171,0 171,0 236 3(τ⊥² 353,2 5,0 51,1 98,1 M2"
      },
      {
       "cle": "cordons",
       "titre": "Les cordons",
       "court": "Cordons",
       "legende": "propriétés du groupe, longueurs efficaces, taux",
-      "nombres": "(0,0 0,0 0,0) 1 236 1 236 1 900 1,000 190 190 2 200 200 2a 2a 4,8 5,0 5,0 571,6 576,3 98 98"
+      "nombres": "(0,0 0,0 0,0) 1 236 1 236 1 900 1,000 190 190 2 200 200 2a 2a 4,8 5,0 5,0 571,6 576,3 98,1 98,1"
      },
      {
       "cle": "points",
       "titre": "Détail par point",
       "court": "Points",
       "legende": "début, milieu et fin de chaque cordon · les quatre lectures",
-      "nombres": "0,0 0,0 0,0 0,0 0,9·f 1 236 1 236 1 236 1 236 119 119 119 119 171,0 171,0 171,0 171,0 207,8 25 25 25 25 25 25 252 252 252 252 255 255 259,2, 3(τ 353,2 353,2 353,2 353,2 360,0, 51,1 51,1 51,1 51,1 51,1 51,1 52 52 88,4 88,4 98 98 98 98 98 98 98 98 98,1 M2 M2 −171,0 −171,0 −171,0 −171,0"
+      "nombres": "0,0 0,0 0,0 0,0 0,9·f 1 236 1 236 1 236 1 236 118,9 118,9 118,9 118,9 171,0 171,0 171,0 171,0 207,8 24,6 24,6 24,6 24,6 24,6 24,6 251,9 251,9 251,9 251,9 255 255 259,2 3(τ 353,2 353,2 353,2 353,2 360,0, 51,1 51,1 51,1 51,1 51,1 51,1 52,0 52,0 88,4 88,4 98,1 98,1 98,1 98,1 98,1 98,1 98,1 98,1 98,1 M2 M2 −171,0 −171,0 −171,0 −171,0"
      },
      {
       "cle": "methode",
       "titre": "Méthode et sources",
       "court": "Méthode",
       "legende": "EN 1993-1-8 §4 · méthode ELS du bureau",
-      "nombres": "(141 (98,1 (V1) (§4.11) (§4.3.2.2), (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0,25·b 0,2·L_j/(150a) 0,75·b 0,8 0,85 0,9 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 12 138,6 139 148,5 150a. 15°). 16 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1). 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 max(30 max(30 min(200 §4.11 §4.3 §4.3.2.2 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.3 §4.7 βLw,1 γM2 γM2"
+      "nombres": "(141 (4.1), (98,1 (V1) (§4.11) (§4.3.2.2(1)), (§4.3.2.2(4)) (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0 0,25·b 0,2·L_j/(150a) 0,75·b 0,7·t_min 0,8 0,85 0,9 0,9·fu/γM2 0,9·fu/γM2 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 138,6 139 148,5 150a. 15°). 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 1993-1-8:2005 2024 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1 4.1) 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 l'EC3). l'EC3). max(30 max(30 min(200 §4.11 §4.12(2) §4.12(3) §4.3 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.2(6), §4.5.3.3 §4.7 βLw,1 γM2 γM2"
      }
     ],
-    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 97.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 97.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -814,7 +814,7 @@
    "photo": {
     "messages": [null, null, null],
     "resume": {
-     "taux": 62,
+     "taux": 61.6,
      "niveau": "p",
      "statut": "Conforme",
      "gouvernant": "S1 · cordon, haut"
@@ -822,11 +822,11 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "62 %"],
+     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "61,6 %"],
      ["Cordon · haut pleine pénétration : σ c =", "144,7", "≤", "235,0 N/mm²"],
-     ["Cordons Conforme ·", "62 %"],
+     ["Cordons Conforme ·", "61,6 %"],
      ["Efforts de calcul (ELU) : V =", "60 kN"],
-     ["Cordon pleine · t =", "10 mm", "62 %"],
+     ["Cordon pleine · t =", "10 mm", "61,6 %"],
      ["σ c =", "144,7", "≤", "235,0 N/mm²", "·"],
      ["haut cordon : pénétration partielle des deux faces avec p₁ + p₂ =", "12", "≥"],
      ["t =", "10 mm"],
@@ -835,7 +835,7 @@
      ["traitée comme pleine pénétration (EN 1993-1-8 §4.7.3) Pleine pénétration (cordon) : la soudure vaut la pièce la plus faible (EN 1993-1-8 §4.7.1) — sa section t × l est vérifiée élastiquement, √(σ² + 3τ²) ≤ fy/γM0 = 235/1 N/mm² (fy =", "235 N/mm²,"],
      ["la plus faible des deux pièces : pièce B, S235 de", "10 mm", ":"],
      ["t ≤", "16 mm,"],
-     ["tableau 3.3 ANB)"]
+     ["tableau 3.3 ANB) Vérifié ici : les cordons et la section soudée à pleine pénétration. Hors de ce calcul : la console et son support."]
     ],
     "calculs": [
      ["Cordon pleine · t =", "10 mm", "·"],
@@ -871,7 +871,7 @@
      ["lim = f y /γ M0 = 235/1 =", "235 N/mm²"],
      ["η = σ c /lim = 144,7/235 =", "61,6 %"]
     ],
-    "avis": ["cordon : pénétration partielle des deux faces avec p₁ + p₂ = 12 ≥ t = 10 mm et c = 0 ≤ min(t/5 ; 3 mm) → traitée comme pleine pénétration (EN 1993-1-8 §4.7.3)", "Pleine pénétration (cordon) : la soudure vaut la pièce la plus faible (EN 1993-1-8 §4.7.1) — sa section t × l est vérifiée élastiquement, √(σ² + 3τ²) ≤ fy/γM0 = 235/1 N/mm² (fy = 235 N/mm², la plus faible des deux pièces : pièce B, S235 de 10 mm : t ≤ 16 mm, tableau 3.3 ANB)"],
+    "avis": ["cordon : pénétration partielle des deux faces avec p₁ + p₂ = 12 ≥ t = 10 mm et c = 0 ≤ min(t/5 ; 3 mm) → traitée comme pleine pénétration (EN 1993-1-8 §4.7.3)", "Pleine pénétration (cordon) : la soudure vaut la pièce la plus faible (EN 1993-1-8 §4.7.1) — sa section t × l est vérifiée élastiquement, √(σ² + 3τ²) ≤ fy/γM0 = 235/1 N/mm² (fy = 235 N/mm², la plus faible des deux pièces : pièce B, S235 de 10 mm : t ≤ 16 mm, tableau 3.3 ANB)", "Vérifié ici : les cordons et la section soudée à pleine pénétration. Hors de ce calcul : la console et son support."],
     "champs": {
      "config": "C3",
      "efforts/N": "0",
@@ -916,7 +916,7 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "C3 · Console fléchie",
-      "nombres": "10 150 190 200 200 200 6 60,0 62"
+      "nombres": "10 150 190 200 200 200 6 60,0 61,6"
      },
      {
       "cle": "plan",
@@ -930,38 +930,38 @@
       "titre": "Vue de face",
       "court": "Face",
       "legende": "C3 · Console fléchie",
-      "nombres": "200 200 200 62"
+      "nombres": "200 200 200 61,6"
      },
      {
       "cle": "gorge",
       "titre": "La gorge au point gouvernant",
       "court": "Gorge",
       "legende": "EN 1993-1-8 fig. 4.5 · σ⊥, τ⊥, τ∥",
-      "nombres": "0,0 10 135,0 144,7 230 3(τ⊥² 30,0 3τ²) 62 M0"
+      "nombres": "0,0 10 135,0 144,7 230 3(τ⊥² 30,0 3τ²) 61,6 M0"
      },
      {
       "cle": "cordons",
       "titre": "Les cordons",
       "court": "Cordons",
       "legende": "propriétés du groupe, longueurs efficaces, taux",
-      "nombres": "(0,0 0,0 0,0) 1,000 1,7 10,0 2 000 200 200 230 3 62 666,7 668,3"
+      "nombres": "(0,0 0,0 0,0) 1,000 1,7 10,0 2 000 200 200 230 3 61,6 666,7 668,3"
      },
      {
       "cle": "points",
       "titre": "Détail par point",
       "court": "Points",
       "legende": "début, milieu et fin de chaque cordon · les quatre lectures",
-      "nombres": "0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,9·f 135,0 135,0 135,0 144,7 144,7 144,7 144,7 144,7 144,7 156,7. 200 207,8 22 22 22 22 22 22 22 22 22 230 230 230 230 235 259,2, 3(τ 30,0 30,0 30,0 30,0 30,0 30,0 30,0 30,0 30,0 33 33 33 360,0, 50 50 52,0 52,0 52,0 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 62 92 92 92 92 92 92 922 922 98,1 M0 M2 M2 −135,0 −135,0 −135,0"
+      "nombres": "0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,9·f 135,0 135,0 135,0 144,7 144,7 144,7 144,7 144,7 144,7 156,7. 200 207,8 22,1 22,1 22,1 22,1 22,1 22,1 22,1 22,1 22,1 230 230 230 230 235 259,2 3(τ 30,0 30,0 30,0 30,0 30,0 30,0 30,0 30,0 30,0 33,2 33,2 33,2 360,0, 50 50 52,0 52,0 52,0 61,6 61,6 61,6 61,6 61,6 61,6 61,6 61,6 61,6 61,6 61,6 61,6 61,6 61,6 61,6 61,6 61,6 61,6 92,3 92,3 92,3 92,3 92,3 92,3 922 922 98,1 M0 M2 M2 −135,0 −135,0 −135,0"
      },
      {
       "cle": "methode",
       "titre": "Méthode et sources",
       "court": "Méthode",
       "legende": "EN 1993-1-8 §4 · méthode ELS du bureau",
-      "nombres": "(141 (98,1 (V1) (§4.11) (§4.3.2.2), (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0,25·b 0,2·L_j/(150a) 0,75·b 0,8 0,85 0,9 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 12 138,6 139 148,5 150a. 15°). 16 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1). 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 max(30 max(30 min(200 §4.11 §4.3 §4.3.2.2 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.3 §4.7 βLw,1 γM2 γM2"
+      "nombres": "(141 (4.1), (98,1 (V1) (§4.11) (§4.3.2.2(1)), (§4.3.2.2(4)) (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0 0,25·b 0,2·L_j/(150a) 0,75·b 0,7·t_min 0,8 0,85 0,9 0,9·fu/γM2 0,9·fu/γM2 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 138,6 139 148,5 150a. 15°). 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 1993-1-8:2005 2024 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1 4.1) 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 l'EC3). l'EC3). max(30 max(30 min(200 §4.11 §4.12(2) §4.12(3) §4.3 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.2(6), §4.5.3.3 §4.7 βLw,1 γM2 γM2"
      }
     ],
-    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "partielle", "p": 6.0, "renfort": 0.0, "poteau": "HEA 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "partielle", "p": 6.0, "renfort": 0.0, "poteau": "HEA 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -974,7 +974,7 @@
    "photo": {
     "messages": [null, "Au moins 1 mm : « 0 » est refusé (l'écran Streamlit ne l'accepte pas)"],
     "resume": {
-     "taux": 61,
+     "taux": 60.7,
      "niveau": "p",
      "statut": "Conforme",
      "gouvernant": "S1 · cordon droit, haut"
@@ -982,19 +982,19 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "61 %"],
+     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "60,7 %"],
      ["Cordon droit · haut σ c =", "218,5", "≤", "360,0 N/mm²"],
-     ["Cordons Conforme ·", "61 %"],
+     ["Cordons Conforme ·", "60,7 %"],
      ["Efforts de calcul (ELU) : V =", "60 kN"],
-     ["Cordon droit a =", "5 mm", "61 %"],
+     ["Cordon droit a =", "5 mm", "60,7 %"],
      ["σ c =", "218,5", "≤", "360,0 N/mm²", "·"],
-     ["haut Cordon gauche a =", "5 mm", "61 %"],
+     ["haut Cordon gauche a =", "5 mm", "60,7 %"],
      ["σ c =", "218,5", "≤", "360,0 N/mm²", "·"],
-     ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "61 %"],
-     ["méthode choisie ◀ EC3 simplifiée", "74 %"],
-     ["à titre indicatif ELS bureau k =", "100", "156 %"],
-     ["à titre indicatif ELS k Eurocode =", "141", "110 %"],
-     ["à titre indicatif"]
+     ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "60,7 %"],
+     ["méthode choisie ◀ EC3 simplifiée", "73,6 %"],
+     ["à titre indicatif ELS bureau k =", "100", "155,8 %"],
+     ["à titre indicatif ELS k Eurocode =", "141", "110,3 %"],
+     ["à titre indicatif Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la console et son support."]
     ],
     "calculs": [
      ["Cordon droit a =", "5 mm", "·"],
@@ -1009,7 +1009,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon droit · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "218,5 N/mm²", "360,0 N/mm²", "60,7 %"],
-     ["Contrainte normale cordon droit · haut |σ ⊥ | ≤ 0,9·f u /γ M2", "105,8 N/mm²", "259,2 N/mm²", "40,8 %"],
+     ["Contrainte normale (traction) cordon droit · haut σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "105,8 N/mm²", "259,2 N/mm²", "40,8 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "150 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "−60,00 kN"],
@@ -1031,12 +1032,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 218,5/360 =", "60,7 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |105,8|/259,2 =", "40,8 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(105,8, 0)/259,2 =", "40,8 %"],
      ["η = max(η c , η⊥) = max(0,6069,", "0,4081)", "=", "60,7 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "61 %", "·"],
-     ["EC3 simplifiée", "74 %", "·"],
-     ["ELS bureau k =", "100", "156 %", "·"],
-     ["ELS k Eurocode =", "141", "110 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "60,7 %", "·"],
+     ["EC3 simplifiée", "73,6 %", "·"],
+     ["ELS bureau k =", "100", "155,8 %", "·"],
+     ["ELS k Eurocode =", "141", "110,3 %"],
      ["Cordon gauche a =", "5 mm", "·"],
      ["l eff =", "190 mm", "·"],
      ["l − 2a · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -1049,7 +1050,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon gauche · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "218,5 N/mm²", "360,0 N/mm²", "60,7 %"],
-     ["Contrainte normale cordon gauche · haut |σ ⊥ | ≤ 0,9·f u /γ M2", "105,8 N/mm²", "259,2 N/mm²", "40,8 %"],
+     ["Contrainte normale (traction) cordon gauche · haut σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "105,8 N/mm²", "259,2 N/mm²", "40,8 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "150 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "−60,00 kN"],
@@ -1071,12 +1073,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 218,5/360 =", "60,7 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |105,8|/259,2 =", "40,8 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(105,8, 0)/259,2 =", "40,8 %"],
      ["η = max(η c , η⊥) = max(0,6069,", "0,4081)", "=", "60,7 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "61 %", "·"],
-     ["EC3 simplifiée", "74 %", "·"],
-     ["ELS bureau k =", "100", "156 %", "·"],
-     ["ELS k Eurocode =", "141", "110 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "60,7 %", "·"],
+     ["EC3 simplifiée", "73,6 %", "·"],
+     ["ELS bureau k =", "100", "155,8 %", "·"],
+     ["ELS k Eurocode =", "141", "110,3 %"],
      ["Les quatre lectures de la soudure mêmes efforts · chaque méthode à son point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
      ["(pièce B, S235 de", "10 mm", ":", "3", "≤"],
      ["t ≤", "100 mm,"],
@@ -1096,7 +1098,7 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 218,5/360 =", "60,7 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |105,8|/259,2 =", "40,8 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(105,8, 0)/259,2 =", "40,8 %"],
      ["η = max(η c , η⊥) = max(0,6069,", "0,4081)", "=", "60,7 %"],
      ["EC3 simplifiée · cordon droit, haut f vw,d = f u /(√3·β w ·γ M2 ) = 360/(√3 ×", "0,8", "×", "1,25)", "=", "207,8 N/mm²"],
      ["F w,Rd = f vw,d ·a =", "207,8", "×", "5", "=", "1039 N/mm"],
@@ -1113,7 +1115,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm) Les quatre lectures appliquent chaque méthode aux MÊMES efforts saisis : la méthode choisie (◀) décide du statut ; les autres sont indicatives (l'Eurocode attend des efforts de calcul, le bureau des efforts de service)."]
     ],
-    "avis": [],
+    "avis": ["Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la console et son support."],
     "champs": {
      "config": "C3",
      "efforts/N": "0",
@@ -1157,7 +1159,7 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "C3 · Console fléchie",
-      "nombres": "10 150 200 200 200 200 5 60,0 61"
+      "nombres": "10 150 200 200 200 200 5 60,0 60,7"
      },
      {
       "cle": "plan",
@@ -1171,38 +1173,38 @@
       "titre": "Vue de face",
       "court": "Face",
       "legende": "C3 · Console fléchie",
-      "nombres": "200 200 200 61"
+      "nombres": "200 200 200 60,7"
      },
      {
       "cle": "gorge",
       "titre": "La gorge au point gouvernant",
       "court": "Gorge",
       "legende": "EN 1993-1-8 fig. 4.5 · σ⊥, τ⊥, τ∥",
-      "nombres": "105,8 105,8 218,5 3(τ⊥² 31,6 5,0 61 764 M2"
+      "nombres": "105,8 105,8 218,5 3(τ⊥² 31,6 5,0 60,7 764 M2"
      },
      {
       "cle": "cordons",
       "titre": "Les cordons",
       "court": "Cordons",
       "legende": "propriétés du groupe, longueurs efficaces, taux",
-      "nombres": "(0,0 0,0 0,0) 1 900 1,000 190 190 2 200 200 2a 2a 4,8 5,0 5,0 571,6 576,3 61 61 764 764"
+      "nombres": "(0,0 0,0 0,0) 1 900 1,000 190 190 2 200 200 2a 2a 4,8 5,0 5,0 571,6 576,3 60,7 60,7 764 764"
      },
      {
       "cle": "points",
       "titre": "Détail par point",
       "court": "Points",
       "legende": "début, milieu et fin de chaque cordon · les quatre lectures",
-      "nombres": "0,0 0,0 0,0 0,0 0,9·f 105,8 105,8 105,8 105,8 15 15 15 15 15 15 156 156 156 156 158 158 207,8 218,5 218,5 218,5 218,5 259,2, 3(τ 31,6 31,6 31,6 31,6 31,6 31,6 32 32 360,0, 54,7 54,7 61 61 61 61 61 61 61 61 74 74 74 74 764 764 764 764 98,1 M2 M2 −105,8 −105,8 −105,8 −105,8"
+      "nombres": "0,0 0,0 0,0 0,0 0,9·f 105,8 105,8 105,8 105,8 15,2 15,2 15,2 15,2 15,2 15,2 155,8 155,8 155,8 155,8 158 158 207,8 218,5 218,5 218,5 218,5 259,2 3(τ 31,6 31,6 31,6 31,6 31,6 31,6 32,2 32,2 360,0, 54,7 54,7 60,7 60,7 60,7 60,7 60,7 60,7 60,7 60,7 73,6 73,6 73,6 73,6 764 764 764 764 98,1 M2 M2 −105,8 −105,8 −105,8 −105,8"
      },
      {
       "cle": "methode",
       "titre": "Méthode et sources",
       "court": "Méthode",
       "legende": "EN 1993-1-8 §4 · méthode ELS du bureau",
-      "nombres": "(141 (98,1 (V1) (§4.11) (§4.3.2.2), (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0,25·b 0,2·L_j/(150a) 0,75·b 0,8 0,85 0,9 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 12 138,6 139 148,5 150a. 15°). 16 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1). 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 max(30 max(30 min(200 §4.11 §4.3 §4.3.2.2 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.3 §4.7 βLw,1 γM2 γM2"
+      "nombres": "(141 (4.1), (98,1 (V1) (§4.11) (§4.3.2.2(1)), (§4.3.2.2(4)) (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0 0,25·b 0,2·L_j/(150a) 0,75·b 0,7·t_min 0,8 0,85 0,9 0,9·fu/γM2 0,9·fu/γM2 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 138,6 139 148,5 150a. 15°). 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 1993-1-8:2005 2024 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1 4.1) 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 l'EC3). l'EC3). max(30 max(30 min(200 §4.11 §4.12(2) §4.12(3) §4.3 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.2(6), §4.5.3.3 §4.7 βLw,1 γM2 γM2"
      }
     ],
-    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -1297,10 +1299,10 @@
       "titre": "Méthode et sources",
       "court": "Méthode",
       "legende": "EN 1993-1-8 §4 · méthode ELS du bureau",
-      "nombres": "(141 (98,1 (V1) (§4.11) (§4.3.2.2), (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0,25·b 0,2·L_j/(150a) 0,75·b 0,8 0,85 0,9 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 12 138,6 139 148,5 150a. 15°). 16 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1). 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 max(30 max(30 min(200 §4.11 §4.3 §4.3.2.2 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.3 §4.7 βLw,1 γM2 γM2"
+      "nombres": "(141 (4.1), (98,1 (V1) (§4.11) (§4.3.2.2(1)), (§4.3.2.2(4)) (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0 0,25·b 0,2·L_j/(150a) 0,75·b 0,7·t_min 0,8 0,85 0,9 0,9·fu/γM2 0,9·fu/γM2 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 138,6 139 148,5 150a. 15°). 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 1993-1-8:2005 2024 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1 4.1) 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 l'EC3). l'EC3). max(30 max(30 min(200 §4.11 §4.12(2) §4.12(3) §4.3 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.2(6), §4.5.3.3 §4.7 βLw,1 γM2 γM2"
      }
     ],
-    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 10.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 10.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -1311,26 +1313,26 @@
    "photo": {
     "messages": [null, null],
     "resume": {
-     "taux": 0,
-     "niveau": "p",
-     "statut": "Conforme",
+     "taux": 0.0,
+     "niveau": "v",
+     "statut": "À vérifier",
      "gouvernant": "S1 · cordon droit, haut"
     },
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "0 %"],
+     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "0,0 %"],
      ["Cordon droit · haut σ c =", "0,0", "≤", "360,0 N/mm²"],
-     ["Cordons Conforme ·", "0 %"],
-     ["Efforts de calcul (ELU) : aucun effort Cordon droit a =", "5 mm", "0 %"],
+     ["Cordons À vérifier ·", "0,0 %"],
+     ["Efforts de calcul (ELU) : aucun effort Cordon droit a =", "5 mm", "0,0 %"],
      ["σ c =", "0,0", "≤", "360,0 N/mm²", "·"],
-     ["haut Cordon gauche a =", "5 mm", "0 %"],
+     ["haut Cordon gauche a =", "5 mm", "0,0 %"],
      ["σ c =", "0,0", "≤", "360,0 N/mm²", "·"],
-     ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "0 %"],
-     ["méthode choisie ◀ EC3 simplifiée", "0 %"],
-     ["à titre indicatif ELS bureau k =", "100", "0 %"],
-     ["à titre indicatif ELS k Eurocode =", "141", "0 %"],
-     ["à titre indicatif"]
+     ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "0,0 %"],
+     ["méthode choisie ◀ EC3 simplifiée", "0,0 %"],
+     ["à titre indicatif ELS bureau k =", "100", "0,0 %"],
+     ["à titre indicatif ELS k Eurocode =", "141", "0,0 %"],
+     ["à titre indicatif aucun effort saisi : rien n'est vérifié Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la console et son support."]
     ],
     "calculs": [
      ["Cordon droit a =", "5 mm", "·"],
@@ -1344,8 +1346,9 @@
      ["t ≤", "16 mm,"],
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
-     ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon droit · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "0,0 N/mm²", "360,0 N/mm²", "0 %"],
-     ["Contrainte normale cordon droit · haut |σ ⊥ | ≤ 0,9·f u /γ M2", "0,0 N/mm²", "259,2 N/mm²", "0 %"],
+     ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon droit · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "0,0 N/mm²", "360,0 N/mm²", "0,0 %"],
+     ["Contrainte normale (traction) cordon droit · haut σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "0,0 N/mm²", "259,2 N/mm²", "0,0 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "150 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "0,00 kN"],
@@ -1365,14 +1368,14 @@
      ["τ∥ = f·e a /a = 0/5 =", "0 N/mm²"],
      ["Eurocode, méthode directionnelle (EN 1993-1-8 §4.5.3.2) σ c = √(σ⊥² + 3·(τ⊥² + τ∥²)) = √(0² +", "3", "×", "(0²", "+", "0²))", "=", "0 N/mm²"],
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
-     ["η c = σ c /lim c = 0/360 =", "0 %"],
+     ["η c = σ c /lim c = 0/360 =", "0,0 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |0|/259,2 =", "0 %"],
-     ["η = max(η c , η⊥) = max(0,", "0)", "=", "0 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "0 %", "·"],
-     ["EC3 simplifiée", "0 %", "·"],
-     ["ELS bureau k =", "100", "0 %", "·"],
-     ["ELS k Eurocode =", "141", "0 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(0, 0)/259,2 =", "0,0 %"],
+     ["η = max(η c , η⊥) = max(0,", "0)", "=", "0,0 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "0,0 %", "·"],
+     ["EC3 simplifiée", "0,0 %", "·"],
+     ["ELS bureau k =", "100", "0,0 %", "·"],
+     ["ELS k Eurocode =", "141", "0,0 %"],
      ["Cordon gauche a =", "5 mm", "·"],
      ["l eff =", "190 mm", "·"],
      ["l − 2a · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -1384,8 +1387,9 @@
      ["t ≤", "16 mm,"],
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
-     ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon gauche · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "0,0 N/mm²", "360,0 N/mm²", "0 %"],
-     ["Contrainte normale cordon gauche · haut |σ ⊥ | ≤ 0,9·f u /γ M2", "0,0 N/mm²", "259,2 N/mm²", "0 %"],
+     ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon gauche · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "0,0 N/mm²", "360,0 N/mm²", "0,0 %"],
+     ["Contrainte normale (traction) cordon gauche · haut σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "0,0 N/mm²", "259,2 N/mm²", "0,0 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "150 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "0,00 kN"],
@@ -1405,14 +1409,14 @@
      ["τ∥ = f·e a /a = 0/5 =", "0 N/mm²"],
      ["Eurocode, méthode directionnelle (EN 1993-1-8 §4.5.3.2) σ c = √(σ⊥² + 3·(τ⊥² + τ∥²)) = √(0² +", "3", "×", "(0²", "+", "0²))", "=", "0 N/mm²"],
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
-     ["η c = σ c /lim c = 0/360 =", "0 %"],
+     ["η c = σ c /lim c = 0/360 =", "0,0 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |0|/259,2 =", "0 %"],
-     ["η = max(η c , η⊥) = max(0,", "0)", "=", "0 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "0 %", "·"],
-     ["EC3 simplifiée", "0 %", "·"],
-     ["ELS bureau k =", "100", "0 %", "·"],
-     ["ELS k Eurocode =", "141", "0 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(0, 0)/259,2 =", "0,0 %"],
+     ["η = max(η c , η⊥) = max(0,", "0)", "=", "0,0 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "0,0 %", "·"],
+     ["EC3 simplifiée", "0,0 %", "·"],
+     ["ELS bureau k =", "100", "0,0 %", "·"],
+     ["ELS k Eurocode =", "141", "0,0 %"],
      ["Les quatre lectures de la soudure mêmes efforts · chaque méthode à son point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
      ["(pièce B, S235 de", "10 mm", ":", "3", "≤"],
      ["t ≤", "100 mm,"],
@@ -1422,34 +1426,34 @@
      ["t ≤", "16 mm,"],
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
-     ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux EC3 directionnelle ◀ cordon droit · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "0,0 N/mm²", "360,0 N/mm²", "0 %"],
-     ["EC3 simplifiée cordon droit · haut |f| ≤ F w,Rd = f vw,d ·a", "0 N/mm", "1", "039 N/mm", "0 %"],
+     ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux EC3 directionnelle ◀ cordon droit · haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "0,0 N/mm²", "360,0 N/mm²", "0,0 %"],
+     ["EC3 simplifiée cordon droit · haut |f| ≤ F w,Rd = f vw,d ·a", "0 N/mm", "1", "039 N/mm", "0,0 %"],
      ["ELS bureau k =", "100"],
-     ["cordon droit · haut |f| ≤ F adm = τ adm ·a", "0 N/mm", "491 N/mm", "0 %"],
+     ["cordon droit · haut |f| ≤ F adm = τ adm ·a", "0 N/mm", "491 N/mm", "0,0 %"],
      ["ELS k Eurocode =", "141"],
-     ["cordon droit · haut |f| ≤ F adm = τ adm ·a", "0 N/mm", "693 N/mm", "0 %"],
+     ["cordon droit · haut |f| ≤ F adm = τ adm ·a", "0 N/mm", "693 N/mm", "0,0 %"],
      ["Le détail du calcul EC3 directionnelle · cordon droit, haut σ c = √(σ⊥² + 3·(τ⊥² + τ∥²)) = √(0² +", "3", "×", "(0²", "+", "0²))", "=", "0 N/mm²"],
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
-     ["η c = σ c /lim c = 0/360 =", "0 %"],
+     ["η c = σ c /lim c = 0/360 =", "0,0 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |0|/259,2 =", "0 %"],
-     ["η = max(η c , η⊥) = max(0,", "0)", "=", "0 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(0, 0)/259,2 =", "0,0 %"],
+     ["η = max(η c , η⊥) = max(0,", "0)", "=", "0,0 %"],
      ["EC3 simplifiée · cordon droit, haut f vw,d = f u /(√3·β w ·γ M2 ) = 360/(√3 ×", "0,8", "×", "1,25)", "=", "207,8 N/mm²"],
      ["F w,Rd = f vw,d ·a =", "207,8", "×", "5", "=", "1039 N/mm"],
-     ["η = |f|/F w,Rd = 0/1039 =", "0 %"],
+     ["η = |f|/F w,Rd = 0/1039 =", "0,0 %"],
      ["ELS bureau k =", "100", "·"],
      ["cordon droit, haut τ adm = k·g/10 =", "100", "×", "9,81/10", "=", "98,1 N/mm²"],
      ["F adm = τ adm ·a =", "98,1", "×", "5", "=", "491 N/mm"],
-     ["η = |f|/F adm = 0/490,5 =", "0 %"],
+     ["η = |f|/F adm = 0/490,5 =", "0,0 %"],
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm) ELS k Eurocode =", "141", "·"],
      ["cordon droit, haut τ adm = k·g/10 =", "141,2", "×", "9,81/10", "=", "138,6 N/mm²"],
      ["F adm = τ adm ·a =", "138,6", "×", "5", "=", "693 N/mm"],
-     ["η = |f|/F adm = 0/692,8 =", "0 %"],
+     ["η = |f|/F adm = 0/692,8 =", "0,0 %"],
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm) Les quatre lectures appliquent chaque méthode aux MÊMES efforts saisis : la méthode choisie (◀) décide du statut ; les autres sont indicatives (l'Eurocode attend des efforts de calcul, le bureau des efforts de service)."]
     ],
-    "avis": [],
+    "avis": ["⚠ aucun effort saisi : rien n'est vérifié", "Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la console et son support."],
     "champs": {
      "config": "C3",
      "efforts/N": "0",
@@ -1493,7 +1497,7 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "C3 · Console fléchie",
-      "nombres": "0 10 150 200 200 200 200 5"
+      "nombres": "0,0 10 150 200 200 200 200 5"
      },
      {
       "cle": "plan",
@@ -1507,38 +1511,38 @@
       "titre": "Vue de face",
       "court": "Face",
       "legende": "C3 · Console fléchie",
-      "nombres": "0 200 200 200"
+      "nombres": "0,0 200 200 200"
      },
      {
       "cle": "gorge",
       "titre": "La gorge au point gouvernant",
       "court": "Gorge",
       "legende": "EN 1993-1-8 fig. 4.5 · σ⊥, τ⊥, τ∥",
-      "nombres": "0 0 0,0 0,0 0,0 0,0 3(τ⊥² 5,0 M2"
+      "nombres": "0 0,0 0,0 0,0 0,0 0,0 3(τ⊥² 5,0 M2"
      },
      {
       "cle": "cordons",
       "titre": "Les cordons",
       "court": "Cordons",
       "legende": "propriétés du groupe, longueurs efficaces, taux",
-      "nombres": "(0,0 0 0 0 0 0,0 0,0) 1 900 1,000 190 190 2 200 200 2a 2a 4,8 5,0 5,0 571,6 576,3"
+      "nombres": "(0,0 0 0 0,0 0,0 0,0 0,0) 1 900 1,000 190 190 2 200 200 2a 2a 4,8 5,0 5,0 571,6 576,3"
      },
      {
       "cle": "points",
       "titre": "Détail par point",
       "court": "Points",
       "legende": "début, milieu et fin de chaque cordon · les quatre lectures",
-      "nombres": "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,9·f 207,8 259,2, 3(τ 360,0, 98,1 M2 M2"
+      "nombres": "0 0 0 0 0 0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,9·f 207,8 259,2 3(τ 360,0, 98,1 M2 M2"
      },
      {
       "cle": "methode",
       "titre": "Méthode et sources",
       "court": "Méthode",
       "legende": "EN 1993-1-8 §4 · méthode ELS du bureau",
-      "nombres": "(141 (98,1 (V1) (§4.11) (§4.3.2.2), (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0,25·b 0,2·L_j/(150a) 0,75·b 0,8 0,85 0,9 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 12 138,6 139 148,5 150a. 15°). 16 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1). 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 max(30 max(30 min(200 §4.11 §4.3 §4.3.2.2 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.3 §4.7 βLw,1 γM2 γM2"
+      "nombres": "(141 (4.1), (98,1 (V1) (§4.11) (§4.3.2.2(1)), (§4.3.2.2(4)) (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0 0,25·b 0,2·L_j/(150a) 0,75·b 0,7·t_min 0,8 0,85 0,9 0,9·fu/γM2 0,9·fu/γM2 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 138,6 139 148,5 150a. 15°). 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 1993-1-8:2005 2024 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1 4.1) 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 l'EC3). l'EC3). max(30 max(30 min(200 §4.11 §4.12(2) §4.12(3) §4.3 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.2(6), §4.5.3.3 §4.7 βLw,1 γM2 γM2"
      }
     ],
-    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 0.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 0.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -1549,7 +1553,7 @@
    "photo": {
     "messages": [null, null],
     "resume": {
-     "taux": 850,
+     "taux": 850.5,
      "niveau": "r",
      "statut": "Non conforme",
      "gouvernant": "S1 · cordon droit · tronçon 1, haut"
@@ -1557,23 +1561,24 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "850 %"],
+     ["S1 C3 · Console fléchie · Eurocode directionnelle η", "850,5 %"],
      ["Cordon droit · tronçon", "1", "·"],
      ["haut σ c =", "3", "061,8", ">", "360,0 N/mm²"],
-     ["Cordons Non conforme ·", "850 %"],
+     ["Cordons Non conforme ·", "850,5 %"],
      ["Efforts de calcul (ELU) : V =", "60 kN"],
      ["Cordon droit · tronçon", "1"],
-     ["a =", "5 mm", "850 %"],
+     ["a =", "5 mm", "850,5 %"],
      ["σ c =", "3", "061,8", ">", "360,0 N/mm²", "·"],
      ["haut Cordon gauche · tronçon", "1"],
-     ["a =", "5 mm", "850 %"],
+     ["a =", "5 mm", "850,5 %"],
      ["σ c =", "3", "061,8", ">", "360,0 N/mm²", "·"],
-     ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "850 %"],
+     ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "850,5 %"],
      ["méthode choisie ◀ EC3 simplifiée >", "999 %"],
      ["à titre indicatif ELS bureau k =", "100", ">", "999 %"],
      ["à titre indicatif ELS k Eurocode =", "141", ">", "999 %"],
      ["à titre indicatif Soudure discontinue (cordons verticaux) :", "1"],
-     ["tronçon de", "60 mm"]
+     ["tronçon de", "60 mm", "—"],
+     ["un seul tronçon, centré : un tronçon est exigé à chaque bout de la pièce soudure discontinue (cordons verticaux) : ambiance non corrosive à confirmer — pas de soudure discontinue en ambiance corrosive Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la console et son support."]
     ],
     "calculs": [
      ["Cordon droit · tronçon", "1"],
@@ -1590,8 +1595,9 @@
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon droit · tronçon", "1", "·"],
      ["haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "3", "061,8 N/mm²", "360,0 N/mm²", "850,5 %"],
-     ["Contrainte normale cordon droit · tronçon", "1", "·"],
-     ["haut |σ ⊥ | ≤ 0,9·f u /γ M2", "1", "527,4 N/mm²", "259,2 N/mm²", "589,3 %"],
+     ["Contrainte normale (traction) cordon droit · tronçon", "1", "·"],
+     ["haut σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "1", "527,4 N/mm²", "259,2 N/mm²", "589,3 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "150 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "−60,00 kN"],
@@ -1613,12 +1619,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 3062/360 =", "850,5 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |1527|/259,2 =", "589,3 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(1527, 0)/259,2 =", "589,3 %"],
      ["η = max(η c , η⊥) = max(8,505,", "5,893)", "=", "850,5 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "850 %", "·"],
-     ["EC3 simplifiée", "1041 %", "·"],
-     ["ELS bureau k =", "100", "2205 %", "·"],
-     ["ELS k Eurocode =", "141", "1561 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "850,5 %", "·"],
+     ["EC3 simplifiée >", "999 %", "·"],
+     ["ELS bureau k =", "100", ">", "999 %", "·"],
+     ["ELS k Eurocode =", "141", ">", "999 %"],
      ["Cordon gauche · tronçon", "1"],
      ["a =", "5 mm", "·"],
      ["l eff =", "50 mm", "·"],
@@ -1633,8 +1639,9 @@
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison cordon gauche · tronçon", "1", "·"],
      ["haut σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "3", "061,8 N/mm²", "360,0 N/mm²", "850,5 %"],
-     ["Contrainte normale cordon gauche · tronçon", "1", "·"],
-     ["haut |σ ⊥ | ≤ 0,9·f u /γ M2", "1", "527,4 N/mm²", "259,2 N/mm²", "589,3 %"],
+     ["Contrainte normale (traction) cordon gauche · tronçon", "1", "·"],
+     ["haut σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "1", "527,4 N/mm²", "259,2 N/mm²", "589,3 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "150 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "−60,00 kN"],
@@ -1656,12 +1663,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 3062/360 =", "850,5 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |1527|/259,2 =", "589,3 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(1527, 0)/259,2 =", "589,3 %"],
      ["η = max(η c , η⊥) = max(8,505,", "5,893)", "=", "850,5 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "850 %", "·"],
-     ["EC3 simplifiée", "1041 %", "·"],
-     ["ELS bureau k =", "100", "2205 %", "·"],
-     ["ELS k Eurocode =", "141", "1561 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "850,5 %", "·"],
+     ["EC3 simplifiée >", "999 %", "·"],
+     ["ELS bureau k =", "100", ">", "999 %", "·"],
+     ["ELS k Eurocode =", "141", ">", "999 %"],
      ["Les quatre lectures de la soudure mêmes efforts · chaque méthode à son point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
      ["(pièce B, S235 de", "10 mm", ":", "3", "≤"],
      ["t ≤", "100 mm,"],
@@ -1686,27 +1693,27 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 3062/360 =", "850,5 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |1527|/259,2 =", "589,3 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(1527, 0)/259,2 =", "589,3 %"],
      ["η = max(η c , η⊥) = max(8,505,", "5,893)", "=", "850,5 %"],
      ["EC3 simplifiée · cordon droit · tronçon", "1 haut,"],
      ["f vw,d = f u /(√3·β w ·γ M2 ) = 360/(√3 ×", "0,8", "×", "1,25)", "=", "207,8 N/mm²"],
      ["F w,Rd = f vw,d ·a =", "207,8", "×", "5", "=", "1039 N/mm"],
-     ["η = |f|/F w,Rd = 10817/1039 =", "1040,8 %"],
+     ["η = |f|/F w,Rd = 10817/1039 = >", "999 %"],
      ["ELS bureau k =", "100", "·"],
      ["cordon droit · tronçon", "1 haut,"],
      ["τ adm = k·g/10 =", "100", "×", "9,81/10", "=", "98,1 N/mm²"],
      ["F adm = τ adm ·a =", "98,1", "×", "5", "=", "491 N/mm"],
-     ["η = |f|/F adm = 10817/490,5 =", "2205,2 %"],
+     ["η = |f|/F adm = 10817/490,5 = >", "999 %"],
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm) ELS k Eurocode =", "141", "·"],
      ["cordon droit · tronçon", "1 haut,"],
      ["τ adm = k·g/10 =", "141,2", "×", "9,81/10", "=", "138,6 N/mm²"],
      ["F adm = τ adm ·a =", "138,6", "×", "5", "=", "693 N/mm"],
-     ["η = |f|/F adm = 10817/692,8 =", "1561,2 %"],
+     ["η = |f|/F adm = 10817/692,8 = >", "999 %"],
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm) Les quatre lectures appliquent chaque méthode aux MÊMES efforts saisis : la méthode choisie (◀) décide du statut ; les autres sont indicatives (l'Eurocode attend des efforts de calcul, le bureau des efforts de service)."]
     ],
-    "avis": ["Soudure discontinue (cordons verticaux) : 1 tronçon de 60 mm"],
+    "avis": ["⚠ Soudure discontinue (cordons verticaux) : 1 tronçon de 60 mm — un seul tronçon, centré : un tronçon est exigé à chaque bout de la pièce", "⚠ soudure discontinue (cordons verticaux) : ambiance non corrosive à confirmer — pas de soudure discontinue en ambiance corrosive", "Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la console et son support."],
     "champs": {
      "config": "C3",
      "efforts/N": "0",
@@ -1752,7 +1759,7 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "C3 · Console fléchie",
-      "nombres": "10 150 200 200 200 200 5 60,0 850"
+      "nombres": "10 150 200 200 200 200 5 60,0 850,5"
      },
      {
       "cle": "plan",
@@ -1766,38 +1773,38 @@
       "titre": "Vue de face",
       "court": "Face",
       "legende": "C3 · Console fléchie",
-      "nombres": "200 200 200 850"
+      "nombres": "200 200 200 850,5"
      },
      {
       "cle": "gorge",
       "titre": "La gorge au point gouvernant",
       "court": "Gorge",
       "legende": "EN 1993-1-8 fig. 4.5 · σ⊥, τ⊥, τ∥",
-      "nombres": "061,8 1 1 1 10 120,0 3 3(τ⊥² 5,0 527,4 527,4 817 850 M2"
+      "nombres": "061,8 1 1 1 10 120,0 3 3(τ⊥² 5,0 527,4 527,4 817 850,5 M2"
      },
      {
       "cle": "cordons",
       "titre": "Les cordons",
       "court": "Cordons",
       "legende": "propriétés du groupe, longueurs efficaces, taux",
-      "nombres": "(0,0 0,0 0,0) 1 1 1,000 1,3 10 817 10 817 10,4 11,7 2 2a) 2a) 5,0 5,0 50 50 500 60 60 850 850"
+      "nombres": "(0,0 0,0 0,0) 1 1 1,000 1,3 10 817 10 817 10,4 11,7 2 2a) 2a) 5,0 5,0 50 50 500 60 60 850,5 850,5"
      },
      {
       "cle": "points",
       "titre": "Détail par point",
       "court": "Points",
       "legende": "début, milieu et fin de chaque cordon · les quatre lectures",
-      "nombres": "0,0 0,0 0,0 0,0 0,9·f 1 1 1 1 1 1 1 527,4 1 527,4 1 527,4 1 527,4 10 817 10 817 10 817 10 817 120,0 120,0 120,0 120,0 120,0 120,0 122 122 207,8 207,8 207,8 259,2, 3 061,8 3 061,8 3 061,8 3 061,8 3(τ 360,0, 58 58 58 58 58 58 600 600 850 850 850 850 850 850 850 850 98,1 999 999 999 999 999 999 999 999 M2 M2 −1 527,4 −1 527,4 −1 527,4 −1 527,4"
+      "nombres": "0,0 0,0 0,0 0,0 0,9·f 1 1 1 1 1 1 1 527,4 1 527,4 1 527,4 1 527,4 10 817 10 817 10 817 10 817 120,0 120,0 120,0 120,0 120,0 120,0 122,3 122,3 207,8 207,8 207,8 259,2 3 061,8 3 061,8 3 061,8 3 061,8 3(τ 360,0, 57,7 57,7 57,7 57,7 57,7 57,7 600 600 850,5 850,5 850,5 850,5 850,5 850,5 850,5 850,5 98,1 999 999 999 999 999 999 999 999 M2 M2 −1 527,4 −1 527,4 −1 527,4 −1 527,4"
      },
      {
       "cle": "methode",
       "titre": "Méthode et sources",
       "court": "Méthode",
       "legende": "EN 1993-1-8 §4 · méthode ELS du bureau",
-      "nombres": "(141 (98,1 (V1) (§4.11) (§4.3.2.2), (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0,25·b 0,2·L_j/(150a) 0,75·b 0,8 0,85 0,9 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 12 138,6 139 148,5 150a. 15°). 16 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1). 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 max(30 max(30 min(200 §4.11 §4.3 §4.3.2.2 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.3 §4.7 βLw,1 γM2 γM2"
+      "nombres": "(141 (4.1), (98,1 (V1) (§4.11) (§4.3.2.2(1)), (§4.3.2.2(4)) (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0 0,25·b 0,2·L_j/(150a) 0,75·b 0,7·t_min 0,8 0,85 0,9 0,9·fu/γM2 0,9·fu/γM2 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 138,6 139 148,5 150a. 15°). 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 1993-1-8:2005 2024 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1 4.1) 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 l'EC3). l'EC3). max(30 max(30 min(200 §4.11 §4.12(2) §4.12(3) §4.3 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.2(6), §4.5.3.3 §4.7 βLw,1 γM2 γM2"
      }
     ],
-    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 1, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 1, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -1810,7 +1817,7 @@
    "photo": {
     "messages": [null, null, null],
     "resume": {
-     "taux": 68,
+     "taux": 67.8,
      "niveau": "p",
      "statut": "Conforme",
      "gouvernant": "S2 · semelle sup. ext., gauche"
@@ -1818,34 +1825,34 @@
     "statut": "Conforme",
     "phrase": "",
     "resultat": [
-     ["S2 C5 · Platine d'about de profilé · Eurocode directionnelle η", "68 %"],
+     ["S2 C5 · Platine d'about de profilé · Eurocode directionnelle η", "67,8 %"],
      ["Semelle sup. ext. · gauche σ c =", "243,9", "≤", "360,0 N/mm²"],
-     ["Cordons Conforme ·", "68 %"],
+     ["Cordons Conforme ·", "67,8 %"],
      ["Efforts de calcul (ELU) : V z =", "60 kN", "·"],
      ["M y =", "30 kN·m"],
-     ["Semelle sup. ext. a =", "5 mm", "68 %"],
+     ["Semelle sup. ext. a =", "5 mm", "67,8 %"],
      ["σ c =", "243,9", "≤", "360,0 N/mm²", "·"],
-     ["gauche Semelle inf. ext. a =", "5 mm", "68 %"],
+     ["gauche Semelle inf. ext. a =", "5 mm", "67,8 %"],
      ["σ c =", "243,9", "≤", "360,0 N/mm²", "·"],
-     ["gauche Semelle sup. int. droite a =", "5 mm", "55 %"],
+     ["gauche Semelle sup. int. droite a =", "5 mm", "54,5 %"],
      ["σ c =", "196,3", "≤", "360,0 N/mm²", "·"],
-     ["gauche Semelle sup. int. gauche a =", "5 mm", "55 %"],
+     ["gauche Semelle sup. int. gauche a =", "5 mm", "54,5 %"],
      ["σ c =", "196,3", "≤", "360,0 N/mm²", "·"],
-     ["gauche Semelle inf. int. droite a =", "5 mm", "55 %"],
+     ["gauche Semelle inf. int. droite a =", "5 mm", "54,5 %"],
      ["σ c =", "196,3", "≤", "360,0 N/mm²", "·"],
-     ["gauche Semelle inf. int. gauche a =", "5 mm", "55 %"],
+     ["gauche Semelle inf. int. gauche a =", "5 mm", "54,5 %"],
      ["σ c =", "196,3", "≤", "360,0 N/mm²", "·"],
-     ["gauche Âme droite a =", "4 mm", "51 %"],
+     ["gauche Âme droite a =", "4 mm", "51,4 %"],
      ["σ c =", "184,9", "≤", "360,0 N/mm²", "·"],
-     ["bas Âme gauche a =", "4 mm", "51 %"],
+     ["bas Âme gauche a =", "4 mm", "51,4 %"],
      ["σ c =", "184,9", "≤", "360,0 N/mm²", "·"],
-     ["bas Profilé soudé IPE", "200", "68 %"],
-     ["sur la platine · t p =", "15 mm"],
-     ["Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "68 %"],
-     ["méthode choisie ◀ EC3 simplifiée", "78 %"],
-     ["à titre indicatif ELS bureau k =", "100", "166 %"],
-     ["à titre indicatif ELS k Eurocode =", "141", "117 %"],
-     ["à titre indicatif"]
+     ["bas Profilé soudé IPE", "200 hors"],
+     ["de ce calcul sur la platine · t p =", "15 mm"],
+     ["Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "67,8 %"],
+     ["méthode choisie ◀ EC3 simplifiée", "78,3 %"],
+     ["à titre indicatif ELS bureau k =", "100", "165,9 %"],
+     ["à titre indicatif ELS k Eurocode =", "141", "117,5 %"],
+     ["à titre indicatif Vérifié ici : les cordons (leur gorge). Hors de ce calcul : le profilé, la platine, ses ancrages et leur support."]
     ],
     "calculs": [
      ["Semelle sup. ext. a =", "5 mm", "·"],
@@ -1860,7 +1867,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison semelle sup. ext. · gauche σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "243,9 N/mm²", "360,0 N/mm²", "67,8 %"],
-     ["Contrainte normale semelle sup. ext. · gauche |σ ⊥ | ≤ 0,9·f u /γ M2", "100,0 N/mm²", "259,2 N/mm²", "38,6 %"],
+     ["Contrainte normale (traction) semelle sup. ext. · gauche σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "100,0 N/mm²", "259,2 N/mm²", "38,6 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "0 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "60,00 kN"],
@@ -1882,12 +1890,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 243,9/360 =", "67,8 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |99,95|/259,2 =", "38,6 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(99,95, 0)/259,2 =", "38,6 %"],
      ["η = max(η c , η⊥) = max(0,6776,", "0,3856)", "=", "67,8 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "68 %", "·"],
-     ["EC3 simplifiée", "78 %", "·"],
-     ["ELS bureau k =", "100", "166 %", "·"],
-     ["ELS k Eurocode =", "141", "117 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "67,8 %", "·"],
+     ["EC3 simplifiée", "78,3 %", "·"],
+     ["ELS bureau k =", "100", "165,9 %", "·"],
+     ["ELS k Eurocode =", "141", "117,5 %"],
      ["Semelle inf. ext. a =", "5 mm", "·"],
      ["l eff =", "100 mm", "·"],
      ["retours (l entière) · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -1900,7 +1908,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison semelle inf. ext. · gauche σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "243,9 N/mm²", "360,0 N/mm²", "67,8 %"],
-     ["Contrainte normale semelle inf. ext. · gauche |σ ⊥ | ≤ 0,9·f u /γ M2", "100,0 N/mm²", "259,2 N/mm²", "38,6 %"],
+     ["Contrainte normale (traction) semelle inf. ext. · gauche σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "−100,0 N/mm²", "259,2 N/mm²", "0,0 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "0 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "60,00 kN"],
@@ -1922,12 +1931,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 243,9/360 =", "67,8 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |−99,95|/259,2 =", "38,6 %"],
-     ["η = max(η c , η⊥) = max(0,6776,", "0,3856)", "=", "67,8 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "68 %", "·"],
-     ["EC3 simplifiée", "78 %", "·"],
-     ["ELS bureau k =", "100", "166 %", "·"],
-     ["ELS k Eurocode =", "141", "117 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(−99,95, 0)/259,2 =", "0,0 %"],
+     ["η = max(η c , η⊥) = max(0,6776,", "0)", "=", "67,8 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "67,8 %", "·"],
+     ["EC3 simplifiée", "78,3 %", "·"],
+     ["ELS bureau k =", "100", "165,9 %", "·"],
+     ["ELS k Eurocode =", "141", "117,5 %"],
      ["Semelle sup. int. droite a =", "5 mm", "·"],
      ["l eff =", "35 mm", "·"],
      ["retours (l entière) · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -1940,7 +1949,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison semelle sup. int. droite · gauche σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "196,3 N/mm²", "360,0 N/mm²", "54,5 %"],
-     ["Contrainte normale semelle sup. int. droite · gauche |σ ⊥ | ≤ 0,9·f u /γ M2", "118,8 N/mm²", "259,2 N/mm²", "45,8 %"],
+     ["Contrainte normale (traction) semelle sup. int. droite · gauche σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "118,8 N/mm²", "259,2 N/mm²", "45,8 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "0 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "60,00 kN"],
@@ -1962,12 +1972,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 196,3/360 =", "54,5 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |118,8|/259,2 =", "45,8 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(118,8, 0)/259,2 =", "45,8 %"],
      ["η = max(η c , η⊥) = max(0,5453,", "0,4582)", "=", "54,5 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "55 %", "·"],
-     ["EC3 simplifiée", "72 %", "·"],
-     ["ELS bureau k =", "100", "152 %", "·"],
-     ["ELS k Eurocode =", "141", "108 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "54,5 %", "·"],
+     ["EC3 simplifiée", "71,8 %", "·"],
+     ["ELS bureau k =", "100", "152,0 %", "·"],
+     ["ELS k Eurocode =", "141", "107,6 %"],
      ["Semelle sup. int. gauche a =", "5 mm", "·"],
      ["l eff =", "35 mm", "·"],
      ["retours (l entière) · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -1980,7 +1990,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison semelle sup. int. gauche · gauche σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "196,3 N/mm²", "360,0 N/mm²", "54,5 %"],
-     ["Contrainte normale semelle sup. int. gauche · gauche |σ ⊥ | ≤ 0,9·f u /γ M2", "118,8 N/mm²", "259,2 N/mm²", "45,8 %"],
+     ["Contrainte normale (traction) semelle sup. int. gauche · gauche σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "118,8 N/mm²", "259,2 N/mm²", "45,8 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "0 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "60,00 kN"],
@@ -2002,12 +2013,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 196,3/360 =", "54,5 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |118,8|/259,2 =", "45,8 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(118,8, 0)/259,2 =", "45,8 %"],
      ["η = max(η c , η⊥) = max(0,5453,", "0,4582)", "=", "54,5 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "55 %", "·"],
-     ["EC3 simplifiée", "72 %", "·"],
-     ["ELS bureau k =", "100", "152 %", "·"],
-     ["ELS k Eurocode =", "141", "108 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "54,5 %", "·"],
+     ["EC3 simplifiée", "71,8 %", "·"],
+     ["ELS bureau k =", "100", "152,0 %", "·"],
+     ["ELS k Eurocode =", "141", "107,6 %"],
      ["Semelle inf. int. droite a =", "5 mm", "·"],
      ["l eff =", "35 mm", "·"],
      ["retours (l entière) · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -2020,7 +2031,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison semelle inf. int. droite · gauche σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "196,3 N/mm²", "360,0 N/mm²", "54,5 %"],
-     ["Contrainte normale semelle inf. int. droite · gauche |σ ⊥ | ≤ 0,9·f u /γ M2", "118,8 N/mm²", "259,2 N/mm²", "45,8 %"],
+     ["Contrainte normale (traction) semelle inf. int. droite · gauche σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "−118,8 N/mm²", "259,2 N/mm²", "0,0 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "0 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "60,00 kN"],
@@ -2042,12 +2054,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 196,3/360 =", "54,5 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |−118,8|/259,2 =", "45,8 %"],
-     ["η = max(η c , η⊥) = max(0,5453,", "0,4582)", "=", "54,5 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "55 %", "·"],
-     ["EC3 simplifiée", "72 %", "·"],
-     ["ELS bureau k =", "100", "152 %", "·"],
-     ["ELS k Eurocode =", "141", "108 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(−118,8, 0)/259,2 =", "0,0 %"],
+     ["η = max(η c , η⊥) = max(0,5453,", "0)", "=", "54,5 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "54,5 %", "·"],
+     ["EC3 simplifiée", "71,8 %", "·"],
+     ["ELS bureau k =", "100", "152,0 %", "·"],
+     ["ELS k Eurocode =", "141", "107,6 %"],
      ["Semelle inf. int. gauche a =", "5 mm", "·"],
      ["l eff =", "35 mm", "·"],
      ["retours (l entière) · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -2060,7 +2072,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison semelle inf. int. gauche · gauche σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "196,3 N/mm²", "360,0 N/mm²", "54,5 %"],
-     ["Contrainte normale semelle inf. int. gauche · gauche |σ ⊥ | ≤ 0,9·f u /γ M2", "118,8 N/mm²", "259,2 N/mm²", "45,8 %"],
+     ["Contrainte normale (traction) semelle inf. int. gauche · gauche σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "−118,8 N/mm²", "259,2 N/mm²", "0,0 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "0 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "60,00 kN"],
@@ -2082,12 +2095,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 196,3/360 =", "54,5 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |−118,8|/259,2 =", "45,8 %"],
-     ["η = max(η c , η⊥) = max(0,5453,", "0,4582)", "=", "54,5 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "55 %", "·"],
-     ["EC3 simplifiée", "72 %", "·"],
-     ["ELS bureau k =", "100", "152 %", "·"],
-     ["ELS k Eurocode =", "141", "108 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(−118,8, 0)/259,2 =", "0,0 %"],
+     ["η = max(η c , η⊥) = max(0,5453,", "0)", "=", "54,5 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "54,5 %", "·"],
+     ["EC3 simplifiée", "71,8 %", "·"],
+     ["ELS bureau k =", "100", "152,0 %", "·"],
+     ["ELS k Eurocode =", "141", "107,6 %"],
      ["Âme droite a =", "4 mm", "·"],
      ["l eff =", "159 mm", "·"],
      ["retours (l entière) · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -2100,7 +2113,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison âme droite · bas σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "184,9 N/mm²", "360,0 N/mm²", "51,4 %"],
-     ["Contrainte normale âme droite · bas |σ ⊥ | ≤ 0,9·f u /γ M2", "90,8 N/mm²", "259,2 N/mm²", "35 %"],
+     ["Contrainte normale (traction) âme droite · bas σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "−90,8 N/mm²", "259,2 N/mm²", "0,0 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "0 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "60,00 kN"],
@@ -2122,12 +2136,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 184,9/360 =", "51,4 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |−90,8|/259,2 =", "35 %"],
-     ["η = max(η c , η⊥) = max(0,5137,", "0,3503)", "=", "51,4 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "51 %", "·"],
-     ["EC3 simplifiée", "63 %", "·"],
-     ["ELS bureau k =", "100", "132 %", "·"],
-     ["ELS k Eurocode =", "141", "94 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(−90,8, 0)/259,2 =", "0,0 %"],
+     ["η = max(η c , η⊥) = max(0,5137,", "0)", "=", "51,4 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "51,4 %", "·"],
+     ["EC3 simplifiée", "62,5 %", "·"],
+     ["ELS bureau k =", "100", "132,5 %", "·"],
+     ["ELS k Eurocode =", "141", "93,8 %"],
      ["Âme gauche a =", "4 mm", "·"],
      ["l eff =", "159 mm", "·"],
      ["retours (l entière) · les formules de la méthode choisie, au point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
@@ -2140,7 +2154,8 @@
      ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
      ["γ M0 =", "1"],
      ["Efforts de calcul (ELU) Vérification Formule Valeur Limite Taux Contrainte de comparaison âme gauche · bas σ c = √(σ ⊥ ² + 3(τ ⊥ ² + τ ∥ ²)) ≤ f u /(β w ·γ M2 )", "184,9 N/mm²", "360,0 N/mm²", "51,4 %"],
-     ["Contrainte normale âme gauche · bas |σ ⊥ | ≤ 0,9·f u /γ M2", "90,8 N/mm²", "259,2 N/mm²", "35 %"],
+     ["Contrainte normale (traction) âme gauche · bas σ ⊥ ≤ 0,9·f u /γ M2 , σ ⊥ >", "0", ":"],
+     ["traction", "−90,8 N/mm²", "259,2 N/mm²", "0,0 %"],
      ["Le détail du calcul Efforts au point de référence R =", "(0", ";", "0", ";", "0 mm)"],
      ["V x =", "0,00 kN"],
      ["V y =", "60,00 kN"],
@@ -2162,12 +2177,12 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 184,9/360 =", "51,4 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |−90,8|/259,2 =", "35 %"],
-     ["η = max(η c , η⊥) = max(0,5137,", "0,3503)", "=", "51,4 %"],
-     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "51 %", "·"],
-     ["EC3 simplifiée", "63 %", "·"],
-     ["ELS bureau k =", "100", "132 %", "·"],
-     ["ELS k Eurocode =", "141", "94 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(−90,8, 0)/259,2 =", "0,0 %"],
+     ["η = max(η c , η⊥) = max(0,5137,", "0)", "=", "51,4 %"],
+     ["Au même point, avec les mêmes efforts : EC3 directionnelle", "51,4 %", "·"],
+     ["EC3 simplifiée", "62,5 %", "·"],
+     ["ELS bureau k =", "100", "132,5 %", "·"],
+     ["ELS k Eurocode =", "141", "93,8 %"],
      ["Les quatre lectures de la soudure mêmes efforts · chaque méthode à son point le plus chargé Acier de référence S235 · f u =", "360 N/mm²"],
      ["(pièce B, S235 de", "8,5 mm", ":", "3", "≤"],
      ["t ≤", "100 mm,"],
@@ -2187,7 +2202,7 @@
      ["lim c = f u /(β w ·γ M2 ) = 360/(0,8 ×", "1,25)", "=", "360 N/mm²"],
      ["η c = σ c /lim c = 243,9/360 =", "67,8 %"],
      ["lim ⊥ = 0,9·f u /γ M2 =", "0,9", "×", "360/1,25", "=", "259,2 N/mm²"],
-     ["η⊥ = |σ⊥|/lim ⊥ = |99,95|/259,2 =", "38,6 %"],
+     ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(99,95, 0)/259,2 =", "38,6 %"],
      ["η = max(η c , η⊥) = max(0,6776,", "0,3856)", "=", "67,8 %"],
      ["EC3 simplifiée · semelle sup. ext., gauche f vw,d = f u /(√3·β w ·γ M2 ) = 360/(√3 ×", "0,8", "×", "1,25)", "=", "207,8 N/mm²"],
      ["F w,Rd = f vw,d ·a =", "207,8", "×", "5", "=", "1039 N/mm"],
@@ -2204,7 +2219,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm) Les quatre lectures appliquent chaque méthode aux MÊMES efforts saisis : la méthode choisie (◀) décide du statut ; les autres sont indicatives (l'Eurocode attend des efforts de calcul, le bureau des efforts de service)."]
     ],
-    "avis": [],
+    "avis": ["Vérifié ici : les cordons (leur gorge). Hors de ce calcul : le profilé, la platine, ses ancrages et leur support."],
     "champs": {
      "config": "C5",
      "efforts/My": "30",
@@ -2256,7 +2271,7 @@
       "titre": "Vue de face",
       "court": "Face",
       "legende": "C5 · Platine d'about de profilé",
-      "nombres": "100 15 180 200 200 30,00 4 5 60,0 68"
+      "nombres": "100 15 180 200 200 30,00 4 5 60,0 67,8"
      },
      {
       "cle": "elevation",
@@ -2270,81 +2285,81 @@
       "titre": "La gorge au point gouvernant",
       "court": "Gorge",
       "legende": "EN 1993-1-8 fig. 4.5 · σ⊥, τ⊥, τ∥",
-      "nombres": "0,0 100,0 128,5 243,9 3(τ⊥² 5,0 68 814 M2"
+      "nombres": "0,0 100,0 128,5 243,9 3(τ⊥² 5,0 67,8 814 M2"
      },
      {
       "cle": "cordons",
       "titre": "Les cordons",
       "court": "Cordons",
       "legende": "propriétés du groupe, longueurs efficaces, taux",
-      "nombres": "(0,0 0,0 0,0) 1 857,4 1,000 100 100 100 100 159 159 159 159 165,5 2 022,9 2 976 35 35 35 35 35 35 35 35 4,0 4,0 5,0 5,0 5,0 5,0 5,0 5,0 51 51 520 520 55 55 55 55 68 68 746 746 746 746 8 814 814"
+      "nombres": "(0,0 0,0 0,0) 1 857,4 1,000 100 100 100 100 159 159 159 159 165,5 2 022,9 2 976 35 35 35 35 35 35 35 35 4,0 4,0 5,0 5,0 5,0 5,0 5,0 5,0 51,4 51,4 520 520 54,5 54,5 54,5 54,5 67,8 67,8 746 746 746 746 8 814 814"
      },
      {
       "cle": "points",
       "titre": "Détail par point",
       "court": "Points",
       "legende": "début, milieu et fin de chaque cordon · les quatre lectures",
-      "nombres": "0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,9·f 10 10 10 10 10 10 100,0 100,0 100,0 118,8 118,8 118,8 118,8 118,8 118,8 128,5 128,5 128,5 132 132 132 132 152 152 152 152 152 152 152 152 152 152 152 152 166 166 166 166 166 166 184,9 184,9 184,9 184,9 196,3 196,3 196,3 196,3 196,3 196,3 196,3 196,3 196,3 196,3 196,3 196,3 20,2 20,2 20,2 20,2 20,2 20,2 207,8 21 21 243,9 243,9 243,9 243,9 243,9 243,9 259,2, 3(τ 34,9 34,9 360,0, 51 51 51 51 51 51 51 51 520 520 520 520 55 55 55 55 55 55 55 55 55 55 55 55 55 55 55 55 55 55 55 55 55 55 55 55 63 63 63 63 68 68 68 68 68 68 68 68 68 68 68 68 72 72 72 72 72 72 72 72 72 72 72 72 746 746 746 746 746 746 746 746 746 746 746 746 78 78 78 78 78 78 81 81 814 814 814 814 814 814 90,2 90,2 90,2 90,2 90,2 90,2 90,8 90,8 90,8 90,8 98,1 M2 M2 −100,0 −100,0 −100,0 −118,8 −118,8 −118,8 −118,8 −118,8 −118,8 −128,5 −128,5 −128,5 −90,2 −90,2 −90,2 −90,2 −90,2 −90,2 −90,8 −90,8 −90,8 −90,8"
+      "nombres": "0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,9·f 100,0 100,0 100,0 118,8 118,8 118,8 118,8 118,8 118,8 128,5 128,5 128,5 132,5 132,5 132,5 132,5 152,0 152,0 152,0 152,0 152,0 152,0 152,0 152,0 152,0 152,0 152,0 152,0 165,9 165,9 165,9 165,9 165,9 165,9 184,9 184,9 184,9 184,9 196,3 196,3 196,3 196,3 196,3 196,3 196,3 196,3 196,3 196,3 196,3 196,3 20,2 20,2 20,2 20,2 20,2 20,2 20,6 20,6 207,8 243,9 243,9 243,9 243,9 243,9 243,9 259,2 3(τ 34,9 34,9 360,0, 51,4 51,4 51,4 51,4 51,4 51,4 51,4 51,4 520 520 520 520 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 54,5 62,5 62,5 62,5 62,5 67,8 67,8 67,8 67,8 67,8 67,8 67,8 67,8 67,8 67,8 67,8 67,8 71,8 71,8 71,8 71,8 71,8 71,8 71,8 71,8 71,8 71,8 71,8 71,8 746 746 746 746 746 746 746 746 746 746 746 746 78,3 78,3 78,3 78,3 78,3 78,3 81 81 814 814 814 814 814 814 9,7 9,7 9,7 9,7 9,7 9,7 90,2 90,2 90,2 90,2 90,2 90,2 90,8 90,8 90,8 90,8 98,1 M2 M2 −100,0 −100,0 −100,0 −118,8 −118,8 −118,8 −118,8 −118,8 −118,8 −128,5 −128,5 −128,5 −90,2 −90,2 −90,2 −90,2 −90,2 −90,2 −90,8 −90,8 −90,8 −90,8"
      },
      {
       "cle": "methode",
       "titre": "Méthode et sources",
       "court": "Méthode",
       "legende": "EN 1993-1-8 §4 · méthode ELS du bureau",
-      "nombres": "(141 (98,1 (V1) (§4.11) (§4.3.2.2), (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0,25·b 0,2·L_j/(150a) 0,75·b 0,8 0,85 0,9 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 12 138,6 139 148,5 150a. 15°). 16 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1). 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 max(30 max(30 min(200 §4.11 §4.3 §4.3.2.2 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.3 §4.7 βLw,1 γM2 γM2"
+      "nombres": "(141 (4.1), (98,1 (V1) (§4.11) (§4.3.2.2(1)), (§4.3.2.2(4)) (§4.5.1) (§4.5.2). (§4.5.3.2) (§4.5.3.3) (§4.7.1) (§4.7.2), 0 0,25·b 0,2·L_j/(150a) 0,75·b 0,7·t_min 0,8 0,85 0,9 0,9·fu/γM2 0,9·fu/γM2 0,9·fu/γM2, 1 1,0 1,2 1,25 1,25 1,5 10 10 100 100 100 12 138,6 139 148,5 150a. 15°). 16 160,8 1993-1-8 1993-1-8 1993-1-8 1993-1-8 1993-1-8:2005 1993-1-8:2005 2024 22553 29 2a 2a 3 3 3.3 360, 39 3·(τ⊥² 3τ²) 4.1 4.1 4.1 4.1) 4.5 4.5 410, 470 6a) 6a) 9,81 9,81 9,81 98,1 S235 S235, S235, S275, S275, S355 S355, S355, S420 S460 S460) a·√2, f/(a·√2), fu/(βw·γM2) fu/(√3·βw·γM2), fy/γM0). k·g/10 l'EC3). l'EC3). max(30 max(30 min(200 §4.11 §4.12(2) §4.12(3) §4.3 §4.5.1 §4.5.2 §4.5.3 §4.5.3.2 §4.5.3.2(6), §4.5.3.3 §4.7 βLw,1 γM2 γM2"
      }
     ],
-    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5}}, {"nom": "S2", "config": "C5", "params": {"profil": "IPE 200", "a_f": 5.0, "a_w": 4.0, "semelles": "deux faces", "ame": true, "retours": true, "jonction_semelles": "angle", "p_f": 6.0, "renfort_f": 0.0, "jonction_ame": "angle", "p_w": 4.0, "renfort_w": 0.0, "troncons_semelles": {"n": 0, "l": 60.0}, "troncons_ame": {"n": 0, "l": 60.0}, "tp": 15.0, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 0.0, "Vz": 60.0, "Vy": 0.0, "My": 30.0, "Mz": 0.0, "T": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5}}], "actif": 1, "identification": {"projet": "", "partie": "", "indice": "0"}},
+    "etat": {"version": 1, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}}, {"nom": "S2", "config": "C5", "params": {"profil": "IPE 200", "a_f": 5.0, "a_w": 4.0, "semelles": "deux faces", "ame": true, "retours": true, "jonction_semelles": "angle", "p_f": 6.0, "renfort_f": 0.0, "jonction_ame": "angle", "p_w": 4.0, "renfort_w": 0.0, "troncons_semelles": {"n": 0, "l": 60.0}, "troncons_ame": {"n": 0, "l": 60.0}, "tp": 15.0, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 0.0, "Vz": 60.0, "Vy": 0.0, "My": 30.0, "Mz": 0.0, "T": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}}], "actif": 1, "identification": {"projet": "", "partie": "", "indice": "0"}},
     "elements": [
      {
       "phrase": "",
       "resultat": [
-       ["S1 C3 · Console fléchie · Eurocode directionnelle η", "61 %"],
+       ["S1 C3 · Console fléchie · Eurocode directionnelle η", "60,7 %"],
        ["Cordon droit · haut σ c =", "218,5", "≤", "360,0 N/mm²"],
-       ["Cordons Conforme ·", "61 %"],
+       ["Cordons Conforme ·", "60,7 %"],
        ["Efforts de calcul (ELU) : V =", "60 kN"],
-       ["Cordon droit a =", "5 mm", "61 %"],
+       ["Cordon droit a =", "5 mm", "60,7 %"],
        ["σ c =", "218,5", "≤", "360,0 N/mm²", "·"],
-       ["haut Cordon gauche a =", "5 mm", "61 %"],
+       ["haut Cordon gauche a =", "5 mm", "60,7 %"],
        ["σ c =", "218,5", "≤", "360,0 N/mm²", "·"],
-       ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "61 %"],
-       ["méthode choisie ◀ EC3 simplifiée", "74 %"],
-       ["à titre indicatif ELS bureau k =", "100", "156 %"],
-       ["à titre indicatif ELS k Eurocode =", "141", "110 %"],
-       ["à titre indicatif"]
+       ["haut Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "60,7 %"],
+       ["méthode choisie ◀ EC3 simplifiée", "73,6 %"],
+       ["à titre indicatif ELS bureau k =", "100", "155,8 %"],
+       ["à titre indicatif ELS k Eurocode =", "141", "110,3 %"],
+       ["à titre indicatif Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la console et son support."]
       ]
      },
      {
       "phrase": "",
       "resultat": [
-       ["S2 C5 · Platine d'about de profilé · Eurocode directionnelle η", "68 %"],
+       ["S2 C5 · Platine d'about de profilé · Eurocode directionnelle η", "67,8 %"],
        ["Semelle sup. ext. · gauche σ c =", "243,9", "≤", "360,0 N/mm²"],
-       ["Cordons Conforme ·", "68 %"],
+       ["Cordons Conforme ·", "67,8 %"],
        ["Efforts de calcul (ELU) : V z =", "60 kN", "·"],
        ["M y =", "30 kN·m"],
-       ["Semelle sup. ext. a =", "5 mm", "68 %"],
+       ["Semelle sup. ext. a =", "5 mm", "67,8 %"],
        ["σ c =", "243,9", "≤", "360,0 N/mm²", "·"],
-       ["gauche Semelle inf. ext. a =", "5 mm", "68 %"],
+       ["gauche Semelle inf. ext. a =", "5 mm", "67,8 %"],
        ["σ c =", "243,9", "≤", "360,0 N/mm²", "·"],
-       ["gauche Semelle sup. int. droite a =", "5 mm", "55 %"],
+       ["gauche Semelle sup. int. droite a =", "5 mm", "54,5 %"],
        ["σ c =", "196,3", "≤", "360,0 N/mm²", "·"],
-       ["gauche Semelle sup. int. gauche a =", "5 mm", "55 %"],
+       ["gauche Semelle sup. int. gauche a =", "5 mm", "54,5 %"],
        ["σ c =", "196,3", "≤", "360,0 N/mm²", "·"],
-       ["gauche Semelle inf. int. droite a =", "5 mm", "55 %"],
+       ["gauche Semelle inf. int. droite a =", "5 mm", "54,5 %"],
        ["σ c =", "196,3", "≤", "360,0 N/mm²", "·"],
-       ["gauche Semelle inf. int. gauche a =", "5 mm", "55 %"],
+       ["gauche Semelle inf. int. gauche a =", "5 mm", "54,5 %"],
        ["σ c =", "196,3", "≤", "360,0 N/mm²", "·"],
-       ["gauche Âme droite a =", "4 mm", "51 %"],
+       ["gauche Âme droite a =", "4 mm", "51,4 %"],
        ["σ c =", "184,9", "≤", "360,0 N/mm²", "·"],
-       ["bas Âme gauche a =", "4 mm", "51 %"],
+       ["bas Âme gauche a =", "4 mm", "51,4 %"],
        ["σ c =", "184,9", "≤", "360,0 N/mm²", "·"],
-       ["bas Profilé soudé IPE", "200", "68 %"],
-       ["sur la platine · t p =", "15 mm"],
-       ["Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "68 %"],
-       ["méthode choisie ◀ EC3 simplifiée", "78 %"],
-       ["à titre indicatif ELS bureau k =", "100", "166 %"],
-       ["à titre indicatif ELS k Eurocode =", "141", "117 %"],
-       ["à titre indicatif"]
+       ["bas Profilé soudé IPE", "200 hors"],
+       ["de ce calcul sur la platine · t p =", "15 mm"],
+       ["Les quatre lectures mêmes efforts chaque méthode à son point le plus chargé ; la méthode choisie décide du statut EC3 directionnelle", "67,8 %"],
+       ["méthode choisie ◀ EC3 simplifiée", "78,3 %"],
+       ["à titre indicatif ELS bureau k =", "100", "165,9 %"],
+       ["à titre indicatif ELS k Eurocode =", "141", "117,5 %"],
+       ["à titre indicatif Vérifié ici : les cordons (leur gorge). Hors de ce calcul : le profilé, la platine, ses ancrages et leur support."]
       ]
      }
     ]
