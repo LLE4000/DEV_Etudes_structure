@@ -518,8 +518,11 @@ def zone_texte(chemin: Sequence, valeur: str, lignes: int = 5, indice: str = "",
     quittant la zone, comme un champ ; ``desactive`` : verrouillé ; ``coller`` : un TABLEAU qu'on y colle part aussitôt
     (l'écran quitte la zone pour nous — data-coller, js/etabli.js) : sur un téléphone, rien ne dit qu'il faut la quitter
     pour qu'il soit lu, et le clavier cache ce qui s'affiche dessous."""
+    # (l'attribut est préparé HORS de la f-string : un antislash dans l'expression d'une f-string est une erreur de
+    #  syntaxe avant Python 3.12, et le harnais charge ce fichier avec le python3 du système — tests/test_site_web.py § 10)
+    colle = ' data-coller="1"' if coller else ""
     return (f'<div class="field area{" locked" if desactive else ""}"><textarea data-chemin="{_attr_chemin(chemin)}" data-sorte="texte" rows="{int(lignes)}"'
-            f' placeholder="{esc(indice)}" spellcheck="false"{" data-coller=\"1\"" if coller else ""}{" disabled" if desactive else ""}>'
+            f' placeholder="{esc(indice)}" spellcheck="false"{colle}{" disabled" if desactive else ""}>'
             f'{esc(valeur or "")}</textarea></div>')
 
 
