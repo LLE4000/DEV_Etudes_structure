@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """LE DOCUMENT « section quelconque » v2 — le contrat avec l'éditeur — et ce qu'on en tire avant tout calcul : les
 objets lus et contrôlés, leurs PLACEMENTS, leurs RÉPÉTITIONS liées développées en instances, et les opérations de
-l'éditeur sur le document (détacher une copie, tourner ou retourner autour d'un point choisi).
+l'éditeur sur le document (détacher une copie, tourner ou retourner autour d'un point choisi, régler un entraxe, poser
+une pièce sur la médiatrice de deux autres).
 
     {"version": 2, "rho": 7850, "g": 9.81, "unite": "mm",
      "objets": [                                   # l'ordre est l'HISTORIQUE
@@ -28,7 +29,7 @@ Longueurs en mm, quelle que soit ``unite`` (elle ne change que la saisie et l'af
 """
 import copy
 import math
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple, Union
 
 from . import geometrie_plane as GP
 from . import section_profils as PR
@@ -297,3 +298,103 @@ def retourner_autour(document: Dict, ident: int, point: Sequence[float], angle: 
     """Un nouveau document où l'objet ``ident`` (et son motif) est retourné par la symétrie d'axe (point, angle en
     degrés) : pos, rot et miroir mis à jour."""
     return _transformer_objet(document, ident, GP.Placement.symetrie_axe(_point(point), math.radians(angle)))
+
+
+# ================================================================================================ entraxe et médiatrice
+Reference = Union[int, Sequence[int]]
+
+
+def _ref(ref: Reference) -> Tuple[int, int]:
+    """(objet, copie) d'une référence : un identifiant (l'original, copie 0) ou [identifiant, copie]."""
+    if isinstance(ref, int) and not isinstance(ref, bool):
+        return ref, 0
+    try:
+        return int(ref[0]), int(ref[1])
+    except (TypeError, ValueError, IndexError):
+        raise ErreurDocument(f"référence illisible : {ref!r} (identifiant, ou [identifiant, copie])") from None
+
+
+def centre(document: Dict, ref: Reference) -> GP.Point:
+    """Le point de référence PLACÉ d'un objet ou d'une de ses copies : le centre d'un plat, d'un rond, d'un tube ; le
+    centre de la boîte d'un profilé ; l'origine d'un contour."""
+    doc, _ = lire(document)
+    o, k = _ref(ref)
+    for inst in instances(doc):
+        if inst["objet"] == o and inst["copie"] == k:
+            return inst["placement"].point((0.0, 0.0))
+    raise ErreurDocument(f"objet {o} (copie {k}) absent")
+
+
+def entraxe(document: Dict, a: Reference, b: Reference) -> float:
+    """La distance des centres de deux pièces (mm) : l'« entraxe » coté sur le dessin."""
+    p, q = centre(document, a), centre(document, b)
+    return math.hypot(q[0] - p[0], q[1] - p[1])
+
+
+def _deplacer(document: Dict, ident: int, dy: float, dz: float) -> Dict:
+    return _transformer_objet(document, ident, GP.Placement(dy, dz))
+
+
+def regler_entraxe(document: Dict, a: Reference, b: Reference, valeur: float, fixe: str = "a") -> Dict:
+    """Un nouveau document où l'entraxe de a et b vaut ``valeur`` (mm), le long de la droite qui joint leurs centres :
+    ``fixe`` « a » (b se déplace), « b » (a se déplace) ou « milieu » (les deux, symétriquement). Deux copies d'une même
+    répétition LINÉAIRE : c'est son PAS qui change, et le motif reste lié. Une copie d'un autre objet ne se déplace pas
+    seule : la détacher d'abord."""
+    if not valeur > 0.0:
+        raise ErreurDocument("un entraxe est positif")
+    if fixe not in ("a", "b", "milieu"):
+        raise ErreurDocument(f"fixe : « a », « b » ou « milieu » (reçu {fixe!r})")
+    (oa, ka), (ob, kb) = _ref(a), _ref(b)
+    pa, pb = centre(document, a), centre(document, b)
+    d = math.hypot(pb[0] - pa[0], pb[1] - pa[1])
+    if d == 0.0:
+        raise ErreurDocument("les deux centres sont confondus : la direction de l'entraxe n'existe pas")
+    u = ((pb[0] - pa[0]) / d, (pb[1] - pa[1]) / d)
+    if oa == ob:
+        o = _objet(copy.deepcopy(document), oa)
+        rep = o.get("repeter") or {}
+        if rep.get("type") != "lineaire" or ka == kb:
+            raise ErreurDocument("deux copies du même objet : seul l'entraxe d'une répétition linéaire se règle (son pas)")
+        pas = _point(rep["pas"])
+        f = valeur / d
+        neuf_pas = (pas[0] * f, pas[1] * f)
+        k0 = {"a": ka, "b": kb, "milieu": 0.5 * (ka + kb)}[fixe]
+        doc = copy.deepcopy(document)
+        _objet(doc, oa)["repeter"]["pas"] = [_net(neuf_pas[0]), _net(neuf_pas[1])]
+        return _deplacer(doc, oa, k0 * (pas[0] - neuf_pas[0]), k0 * (pas[1] - neuf_pas[1]))
+    delta = valeur - d
+    doc = copy.deepcopy(document)
+    for o, k, s in ((oa, ka, -1.0), (ob, kb, 1.0)):
+        part = {"a": (0.0, 1.0), "b": (1.0, 0.0), "milieu": (0.5, 0.5)}[fixe][0 if s < 0 else 1]
+        if part == 0.0:
+            continue
+        if k != 0:
+            raise ErreurDocument(f"la copie {k} de l'objet {o} suit son original : la détacher d'abord")
+        doc = _deplacer(doc, o, s * part * delta * u[0], s * part * delta * u[1])
+    return doc
+
+
+def cote_mediatrice(document: Dict, ident: Reference, a: Reference, b: Reference) -> Dict:
+    """Où est le centre de ``ident`` par rapport à a et b : « hauteur » (mm) depuis leur ligne des centres, positive à
+    GAUCHE de a → b (au-dessus quand a est à gauche de b), et « decalage » (mm) le long de a → b depuis leur milieu —
+    nul quand la pièce est sur la médiatrice."""
+    pa, pb, p = centre(document, a), centre(document, b), centre(document, ident)
+    d = math.hypot(pb[0] - pa[0], pb[1] - pa[1])
+    if d == 0.0:
+        raise ErreurDocument("les deux centres sont confondus : leur médiatrice n'existe pas")
+    u = ((pb[0] - pa[0]) / d, (pb[1] - pa[1]) / d)
+    m = (0.5 * (pa[0] + pb[0]), 0.5 * (pa[1] + pb[1]))
+    v = (p[0] - m[0], p[1] - m[1])
+    return {"hauteur": -u[1] * v[0] + u[0] * v[1], "decalage": u[0] * v[0] + u[1] * v[1], "milieu": list(m), "direction": list(u)}
+
+
+def poser_sur_mediatrice(document: Dict, ident: int, a: Reference, b: Reference, hauteur: float) -> Dict:
+    """Un nouveau document où le centre de l'objet ``ident`` (et son motif) est SUR la médiatrice des centres de a et
+    b, à ``hauteur`` (mm) de leur ligne des centres (voir ``cote_mediatrice`` pour le signe) : la pièce s'accroche sans
+    que ses coordonnées soient calculées à la main."""
+    c = cote_mediatrice(document, ident, a, b)
+    u = c["direction"]
+    n = (-u[1], u[0])
+    cible = (c["milieu"][0] + hauteur * n[0], c["milieu"][1] + hauteur * n[1])
+    p = centre(document, ident)
+    return _deplacer(document, ident, cible[0] - p[0], cible[1] - p[1])
