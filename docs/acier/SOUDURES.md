@@ -265,6 +265,8 @@ du dessin). La comparaison des quatre lectures n'est plus imprimée : elle reste
   débordement, dessin et encart visibles, pastilles attendues, gorge qui suit l'état.
 - `tests/test_audit_soudures.py` (52) : les corrections de l'audit du 28/11/2026, une section
   par constat, l'ancien et le nouveau résultat dans l'intitulé de chaque contrôle (§ 10).
+- `tests/test_soudures_recette.py` (273) : la recette chiffrée du cahier, ligne par ligne, contre un oracle écrit dans le
+  test ; le tableau « cas / attendu / obtenu / écart / statut » est imprimé (§ 12).
 
 ![Écran PC](images/soudures_pc.png)
 
@@ -471,3 +473,36 @@ clés d'avant (`points`, `cordons`, `chaines`, `proprietes`, `comparaison`, `gou
 | `noms_axes` | les noms des axes du joint (x, y, z ; X, Y, Z ; u, v, n selon la pose) |
 | `origine` | None, ou {`version` : 1, `conventions`} (une note migrée) |
 
+## 12 · La recette § 6 du cahier (04/12/2026)
+
+*Chantier RS4, part 4. `tests/test_soudures_recette.py` : chaque ligne du tableau § 6 contre un ORACLE INDÉPENDANT écrit
+dans le test — formes fermées des segments et des arcs, maximum cherché sur l'arc (2 001 points puis section d'or), bilans
+par Gauss-Legendre, écriture publiée du taux. Aucun attendu n'est tiré du moteur ; la géométrie est une donnée écrite une
+fois, que le moteur reçoit telle quelle et que l'oracle traduit.*
+
+**Résultat.** 273 lignes, aucun écart du moteur. Tolérances du cahier : segments 10⁻⁶ (mesuré ≤ 5·10⁻¹⁵), arcs et maxima
+10⁻⁴ (mesuré ≤ 6·10⁻¹³), bilans normalisés 10⁻⁹ (mesuré ≤ 1,4·10⁻¹⁴). Chaque valeur publiée par le cahier (arrondie à 4 à
+6 chiffres) est retrouvée par l'oracle à son dernier chiffre. S'y ajoutent 51 groupes et 30 passes tirés au hasard (graine
+fixe, segments, arcs trigonométriques, horaires et fermés). La recette rougit quand on remet un défaut d'avant : plafond
+|σ⊥| (6 rouges), transport doublé (90), inerties d'arc fausses de 0,1 % (33), doublons non détectés (20), taux toujours à
+une décimale (6), pièce vue du mauvais côté (σ⊥ et τ⊥ échangés : 26).
+
+**Ce qu'elle fixe en plus du tableau** : le même C par le gabarit C4 ; le torseur saisi en G (C8 et C6) ; la décision à
+99,96 % et 100,04 % et son écriture à deux décimales dans le résultat, à l'écran et dans le PDF ; le PDF d'un doublon
+(« À CORRIGER », aucun taux) ; σ⊥ signé dans le PDF, en compression et en traction ; un arc parcouru dans le sens horaire
+(côté −1) ; deux cordons en croix (pas un doublon) ; un rectangle d'une passe fermée ; le miroir d'un groupe qui a un arc
+(la lecture depuis l'autre face) ; la note sauvée puis rouverte ; une note v1 recalculée.
+
+**Le contrat de `verifier`, en complément du § 11.**
+- Unités : mm, N, N·mm, N/mm, N/mm² ; un taux est une fraction (1,0 = 100 %), écrit par `taux_texte` seulement ; les angles
+  en degrés (`arc`, `position` « θ = 110,6° »).
+- Signes : repère du joint direct (C6 : u, v, n de la pose, nommés par `noms_axes`) ; F = (V_x, V_y, N), N > 0 arrache la
+  pièce ; M_x > 0 tend Y > 0, M_y > 0 comprime X > 0, M_z > 0 tourne dans le sens trigonométrique vu de +z ; q est la force
+  que la pièce rapportée transmet au cordon (∫q ds = +F ; vue de l'autre pièce, −q) ; σ⊥ > 0 en traction ;
+  `ligne_charge.bras` > 0 quand la force tourne dans le sens trigonométrique autour de G.
+- Présence selon le statut : calculé (conforme, non conforme, à vérifier) → toutes les clés ; interrompu (à corriger) →
+  `taux_max`, `taux_texte`, `bande`, `gouvernant` à None, `points`, `cordons`, `chaines`, `critiques`, `stations` vides,
+  `cordons_saisis` et `doublons` ou `deux_plats` à la place, ni `torseur`, ni `bilans`, ni `proprietes`, ni `elements` ;
+  impossible → le premier message « Refus : … » dit pourquoi, ni `proprietes`, ni `torseur`, ni `bilans`.
+- Formes : `points[].point` a trois composantes (z = 0), `critiques[].point` et `stations[].point` deux ; `efforts` et
+  `methode` sont des objets Python, pas du JSON : l'écran et la note lisent le torseur (`torseur`) et la méthode du cas.
