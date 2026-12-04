@@ -48,7 +48,7 @@ def _catalogue() -> Dict[str, Dict]:
 
 def fiche(nom: str) -> Dict:
     """L'enregistrement du catalogue (cotes en mm, propriétés en unités de catalogue : cm², cm⁴…)."""
-    p = _catalogue().get(nom)
+    p = _catalogue().get(nom) if isinstance(nom, str) else None       # (un nom non textuel : inconnu, pas une erreur Python)
     if p is None:
         raise ErreurProfil(f"profilé inconnu du catalogue : « {nom} »")
     return p

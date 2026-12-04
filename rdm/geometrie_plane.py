@@ -402,18 +402,36 @@ def extremum(aretes: Sequence, uy: float, uz: float, tol: float = 0.0) -> Tuple[
 
 def morceaux_au_dessus(aretes: Sequence, c: float) -> List:
     """Les morceaux des arêtes situés dans le demi-plan z ≥ c (découpage exact des segments et des arcs). Les points de
-    coupe sont posés EXACTEMENT sur la droite (z = c) : la corde de fermeture, horizontale, ne compte pas en dz."""
+    coupe sont posés EXACTEMENT sur la droite (z = c) : la corde de fermeture, horizontale, ne compte pas en dz.
+
+    Le côté d'un morceau se lit sur son milieu — sauf quand ce milieu est SUR la droite : un arc TANGENT à la droite en
+    son milieu (le haut d'un trou rond posé à mi-hauteur) n'est pas coupé (la tangence n'est pas une traversée) et reste
+    tout entier d'un côté ; ce côté se lit alors sur un point au quart de l'arc. Lu sur le milieu, un arc tangent par
+    DESSOUS était compté au-dessus : l'aire « au-dessus » sautait de l'aire du chapeau, la dichotomie s'arrêtait sur ce
+    saut, et W_pl,y d'un plat 200 × 20 percé d'un trou Ø 20 au bord bas valait 20 904 mm³ au lieu de 19 065 (+9,6 %,
+    du côté de l'insécurité ; relevé par la relecture adverse, 04/12/2026)."""
     out = []
     for e in aretes:
         us = e.coupes_horizontales(c)
         bornes = [0.0] + us + [1.0]
         pts = [e.a] + [_sur_droite(e.point(u), c) for u in us] + [e.b]
         for k in range(len(bornes) - 1):
-            m = e.point(0.5 * (bornes[k] + bornes[k + 1])) if e.est_arc else (
+            u0, u1 = bornes[k], bornes[k + 1]
+            m = e.point(0.5 * (u0 + u1)) if e.est_arc else (
                 0.5 * (pts[k][0] + pts[k + 1][0]), 0.5 * (pts[k][1] + pts[k + 1][1]))
-            if m[1] >= c:
-                out.append(e if len(bornes) == 2 else e.entre(bornes[k], bornes[k + 1], pts[k], pts[k + 1]))
+            cote = m[1] - c
+            if e.est_arc and abs(cote) <= ARC_TANGENT_RELATIF * e.r:
+                quarts = (e.point(u0 + 0.25 * (u1 - u0)), e.point(u0 + 0.75 * (u1 - u0)))
+                cote = max((q[1] - c for q in quarts), key=abs)
+            if cote >= 0.0:
+                out.append(e if len(bornes) == 2 else e.entre(u0, u1, pts[k], pts[k + 1]))
     return out
+
+
+# un milieu d'arc à moins de ARC_TANGENT_RELATIF × r de la droite : l'arc y est tangent (ou presque), son côté se lit au
+# quart (voir ``morceaux_au_dessus``) — 10⁻⁹ r est très au-dessus de l'arrondi (10⁻¹⁶ r) et très au-dessous de la flèche
+# d'un quart d'arc
+ARC_TANGENT_RELATIF = 1e-9
 
 
 def _sur_droite(p: Point, c: float) -> Point:

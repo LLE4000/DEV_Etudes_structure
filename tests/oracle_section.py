@@ -332,9 +332,11 @@ def regions(document):
             loc = _entaille(forme, R, r)
         else:
             loc = forme_locale(forme)
-        propre = base.apres(Repere.objet(o.get("pos", (0.0, 0.0)), float(o.get("rot", 0.0)), bool(o.get("miroir", False))))
+        propre = Repere.objet(o.get("pos", (0.0, 0.0)), float(o.get("rot", 0.0)), bool(o.get("miroir", False)))
         for k, m in enumerate(_mouvements(o.get("repeter"))):
-            rep = m.apres(propre)
+            # la répétition se lit dans le repère du placement de l'objet — celui du tube hôte pour une entaille : le
+            # motif suit son tube (contrat du document, relecture adverse du 04/12/2026)
+            rep = base.apres(m.apres(propre))
             info = dict(objet=o["id"], copie=k, rang=rang, role=o.get("role", "plein"))
             if isinstance(loc, tuple):
                 regs.append(Region(demi=(rep.point(loc[1]), rep.vecteur(loc[2])), **info))

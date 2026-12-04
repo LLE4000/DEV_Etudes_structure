@@ -23,7 +23,9 @@ du point de référence, puis translation ``pos`` de ce point. Une entaille est 
 
 RÉPÉTITIONS LIÉES (``repeter``) : « polaire » {n, centre, pas (degrés)}, « lineaire » {n, pas: [dy, dz]}, « miroir »
 {axe: {point, angle}} (l'original et son image). Les copies sont DÉRIVÉES de l'original : le modifier les met à jour ;
-``detacher`` les rend indépendantes. Une cible qui nomme l'original vise aussi ses copies.
+``detacher`` les rend indépendantes. Une cible qui nomme l'original vise aussi ses copies. Le centre, le pas et l'axe
+se lisent dans le MÊME repère que le placement de l'objet : la section, ou le repère du tube hôte pour une entaille —
+« la même, trois fois autour du centre du tube » s'écrit centre [0, 0], et le motif suit son tube.
 
 Longueurs en mm, quelle que soit ``unite`` (elle ne change que la saisie et l'affichage) ; rho en kg/m³ ; g en m/s².
 """
@@ -33,6 +35,7 @@ from typing import Dict, List, Optional, Sequence, Tuple, Union
 
 from . import geometrie_plane as GP
 from . import section_profils as PR
+from .section_formes import COTE_MAX
 
 VERSION = 2
 ROLES = ("plein", "trou", "coupe")
@@ -56,13 +59,15 @@ def _signal(code: str, message: str, objet=None, zone=None) -> Dict:
 
 
 def _nombre(v, defaut: float) -> Optional[float]:
+    """Un nombre fini dans l'échelle (|x| ≤ COTE_MAX, rdm/section_formes.py), ou None : l'objet est alors illisible (une
+    position de 10²⁰⁰ mm faisait déborder les doubles et arrêtait le calcul)."""
     if v is None:
         return defaut
     try:
         x = float(v)
     except (TypeError, ValueError):
         return None
-    return x if math.isfinite(x) else None
+    return x if math.isfinite(x) and abs(x) <= COTE_MAX else None
 
 
 def _point(v) -> Optional[GP.Point]:
@@ -70,7 +75,7 @@ def _point(v) -> Optional[GP.Point]:
         p = (float(v[0]), float(v[1]))
     except (TypeError, ValueError, IndexError):
         return None
-    return p if all(math.isfinite(x) for x in p) else None
+    return p if all(math.isfinite(x) and abs(x) <= COTE_MAX for x in p) else None
 
 
 # ================================================================================================ lire
@@ -165,11 +170,18 @@ def mouvements(repeter: Optional[Dict]) -> List[GP.Placement]:
     return [GP.Placement(), GP.Placement.symetrie_axe(_point(axe.get("point", (0.0, 0.0))), math.radians(float(axe.get("angle", 0.0))))]
 
 
+def _hote(forme: Dict, par_id: Dict[int, Dict]) -> Optional[Dict]:
+    """L'objet hôte nommé par une entaille (un identifiant entier), ou None — une valeur d'un autre type (une liste,
+    qu'un dictionnaire ne sait pas chercher) arrêtait le calcul."""
+    h = forme.get("hote")
+    return par_id.get(h) if isinstance(h, int) and not isinstance(h, bool) else None
+
+
 def _base(objet: Dict, par_id: Dict[int, Dict]) -> GP.Placement:
     """Le repère dans lequel l'objet est placé : la section, ou le repère du tube hôte d'une entaille."""
     f = objet["forme"]
     if f.get("type") == "entaille":
-        h = par_id.get(f.get("hote"))
+        h = _hote(f, par_id)
         if h is not None and h is not objet:
             return placement_local(h)
     return GP.Placement()
@@ -183,7 +195,7 @@ def placement(objet: Dict, par_id: Dict[int, Dict]) -> GP.Placement:
 def hote_entaille(objet: Dict, par_id: Dict[int, Dict]) -> Tuple[Optional[Dict], str]:
     """Le tube hôte d'une entaille — une forme « tube », ou un tube rond du catalogue (CHS, CHS-F) : {"R", "r"} ; ou
     None et la raison."""
-    h = par_id.get(objet["forme"].get("hote"))
+    h = _hote(objet["forme"], par_id)
     if h is None or h is objet:
         return None, f"tube hôte {objet['forme'].get('hote')!r} absent"
     f = h["forme"]
@@ -202,14 +214,21 @@ def hote_entaille(objet: Dict, par_id: Dict[int, Dict]) -> Tuple[Optional[Dict],
 
 def instances(doc: Dict) -> List[Dict]:
     """Les instances du document lu, dans l'ordre de l'historique (les copies juste après leur original) :
-    {"objet", "copie", "rang", "role", "forme", "placement", "cibles" (None : toutes les pièces d'avant)}."""
+    {"objet", "copie", "rang", "role", "forme", "placement", "cibles" (None : toutes les pièces d'avant)}.
+
+    La copie k est placée par base ∘ mouvement_k ∘ placement propre : la RÉPÉTITION se lit dans le même repère que le
+    placement de l'objet — la section, ou le repère du TUBE HÔTE pour une entaille (centre polaire [0, 0] = le centre
+    du tube). Le motif entier suit donc son tube : déplacé, tourné ou retourné, le tube garde ses trois entailles. (Lue
+    dans le repère de la section, la répétition laissait les copies autour de l'ANCIEN centre quand le tube bougeait :
+    le CHS 1 100 × 10,2 déplacé de 2 m ne gardait qu'une entaille sur trois, A 303,744 → 334,060 cm², du côté de
+    l'insécurité ; relevé par la relecture adverse, 04/12/2026.)"""
     par_id = {o["id"]: o for o in doc["objets"]}
     out = []
     for rang, o in enumerate(doc["objets"]):
-        p = placement(o, par_id)
+        base, propre = _base(o, par_id), placement_local(o)
         for k, m in enumerate(mouvements(o.get("repeter"))):
             out.append({"objet": o["id"], "copie": k, "rang": rang, "role": o["role"], "forme": o["forme"],
-                        "placement": m.apres(p), "cibles": None if o.get("cibles") is None else set(o["cibles"])})
+                        "placement": base.apres(m.apres(propre)), "cibles": None if o.get("cibles") is None else set(o["cibles"])})
     return out
 
 
@@ -249,14 +268,14 @@ def detacher(document: Dict, ident: int) -> Dict:
         return doc
     par_id = {x["id"]: x for x in doc["objets"]}
     base = _base(o, par_id)
-    p = base.apres(placement_local(o))
+    propre = placement_local(o)
     neuf = max(x["id"] for x in doc["objets"]) + 1
     copies = []
     for m in mouvements(rep)[1:]:
         c = copy.deepcopy(o)
         c["id"] = neuf
         neuf += 1
-        _reposer(c, m.apres(p), base)
+        _reposer(c, base.apres(m.apres(propre)), base)          # la règle de ``instances`` : base ∘ mouvement ∘ propre
         copies.append(c)
     k = doc["objets"].index(o)
     doc["objets"][k + 1:k + 1] = copies
@@ -274,6 +293,7 @@ def _transformer_objet(document: Dict, ident: int, t: GP.Placement) -> Dict:
     _reposer(o, t.apres(base.apres(placement_local(o))), base)
     rep = o.get("repeter")
     if rep:                                               # le motif entier suit : centre, pas, axe
+        t = base.inverse().apres(t.apres(base))           # le mouvement lu dans le repère de la répétition (``instances``)
         sens = -1.0 if t.miroir else 1.0
         if rep["type"] == "polaire":
             rep["centre"] = list(t.point(_point(rep.get("centre", (0.0, 0.0)))))
@@ -361,7 +381,10 @@ def regler_entraxe(document: Dict, a: Reference, b: Reference, valeur: float, fi
         k0 = {"a": ka, "b": kb, "milieu": 0.5 * (ka + kb)}[fixe]
         doc = copy.deepcopy(document)
         _objet(doc, oa)["repeter"]["pas"] = [_net(neuf_pas[0]), _net(neuf_pas[1])]
-        return _deplacer(doc, oa, k0 * (pas[0] - neuf_pas[0]), k0 * (pas[1] - neuf_pas[1]))
+        # le pas se lit dans le repère de la répétition (celui du tube hôte pour une entaille) : le décalage aussi
+        base = _base(o, {x["id"]: x for x in doc["objets"]})
+        dy, dz = base.vecteur((k0 * (pas[0] - neuf_pas[0]), k0 * (pas[1] - neuf_pas[1])))
+        return _deplacer(doc, oa, dy, dz)
     delta = valeur - d
     doc = copy.deepcopy(document)
     for o, k, s in ((oa, ka, -1.0), (ob, kb, 1.0)):

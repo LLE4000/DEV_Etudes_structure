@@ -33,6 +33,15 @@ from .geometrie_intersections import intersections
 TYPES = ("plat", "rect", "rond", "tube", "tube_rect", "secteur", "entaille", "contour", "demi_plan", "profil")
 MESURES = ("arc", "corde")
 RAYONS = ("ext", "moy", "int")
+# un arc de contour dont le rayon dépasse RAYON_MAX_RELATIF × la taille du contour est « presque plat » : il devient la
+# ligne brisée de ses cordes (``arc_tres_plat``). À 10⁵ × la taille, les points calculés depuis le centre perdent
+# 10⁵ × 1,1·10⁻¹⁶ = 10⁻¹¹ × la taille, cent fois sous la tolérance (10⁻⁹) ; et la flèche d'un tel arc sur toute la
+# taille, 1,25·10⁻⁶ × la taille, demande au plus ⌈√5000⌉ = 71 cordes
+RAYON_MAX_RELATIF = 1e5
+# une cote (longueur, coordonnée, rayon d'arc) au-delà de COTE_MAX mm est hors d'échelle : refusée avec sa raison, au
+# lieu de déborder des doubles dans les puissances quatrièmes (1e200 mm : OverflowError, le calcul s'arrêtait) ;
+# 10⁹ mm = 1 000 km, très au-delà de toute section, et (10⁹)⁴ = 10³⁶ reste loin du plafond des doubles (10³⁰⁸)
+COTE_MAX = 1e9
 FLANCS = ("radiaux", "paralleles")
 COTES_ENLEVES = ("gauche", "droite")
 
@@ -53,6 +62,8 @@ def _nombre(f: Dict, cle: str, defaut: Optional[float] = None) -> float:
         raise ErreurForme(f"{cle} : nombre attendu (reçu {v!r})") from None
     if not math.isfinite(x):
         raise ErreurForme(f"{cle} : nombre fini attendu")
+    if abs(x) > COTE_MAX:
+        raise ErreurForme(f"{cle} : {x:g} hors d'échelle (au plus {COTE_MAX:g} en valeur absolue)")
     return x
 
 
@@ -64,10 +75,33 @@ def _positif(f: Dict, cle: str, defaut: Optional[float] = None) -> float:
 
 
 def _point(v, cle: str) -> GP.Point:
+    """Un point [y, z] de deux nombres FINIS dans l'échelle (un sommet infini ou NaN arrêtait le calcul : la grille des
+    sommets ne range pas NaN)."""
     try:
-        return (float(v[0]), float(v[1]))
+        p = (float(v[0]), float(v[1]))
     except (TypeError, ValueError, IndexError):
         raise ErreurForme(f"{cle} : point [y, z] attendu (reçu {v!r})") from None
+    if not all(math.isfinite(x) and abs(x) <= COTE_MAX for x in p):
+        raise ErreurForme(f"{cle} : point [y, z] de nombres finis attendu, au plus {COTE_MAX:g} mm (reçu {v!r})")
+    return p
+
+
+def _bulges(bulges, n: int) -> List[float]:
+    """Les « bulges » d'un contour de n sommets : une liste de nombres finis (absents : 0, un segment)."""
+    if bulges is None:
+        return [0.0] * n
+    if not isinstance(bulges, (list, tuple)):
+        raise ErreurForme(f"bulges : liste de nombres attendue (reçu {bulges!r})")
+    bs = []
+    for i, b in enumerate(bulges):
+        try:
+            x = float(b)
+        except (TypeError, ValueError):
+            raise ErreurForme(f"bulge de l'arête {i + 1} : nombre attendu (reçu {b!r})") from None
+        if not math.isfinite(x):
+            raise ErreurForme(f"bulge de l'arête {i + 1} : nombre fini attendu")
+        bs.append(x)
+    return bs + [0.0] * n
 
 
 def _sortie(contours: List[List], info: Optional[Dict] = None, demi_plan=None) -> Dict:
@@ -148,18 +182,62 @@ def entaille(f: Dict, R: float, r: float) -> Dict:
     return _sortie(contours, info)
 
 
+def arc_tres_plat(a: GP.Point, b: GP.Point, bulge: float, tol: float) -> List:
+    """L'arc de « bulge » ``bulge`` de a à b, quand il est PRESQUE PLAT, en LIGNE BRISÉE de ses cordes : chaque corde
+    s'écarte de l'arc de moins de tol/4 (n cordes, flèche totale f : n = ⌈√(4f/tol)⌉ ; une seule — le segment — quand la
+    flèche est sous tol/4). Les sommets intermédiaires sont des points EXACTS de l'arc, calculés dans le repère de la
+    corde (milieu M, direction ξ de a vers b, normale e du côté du bombé) : p(φ) = M + R·sin φ·ξ + 2R·sin((h+φ)/2)·
+    sin((h−φ)/2)·e, φ de −h à h, h = 2·atan|bulge| le demi-angle au centre — aucun centre lointain n'y entre."""
+    dy, dz = b[0] - a[0], b[1] - a[1]
+    corde = math.hypot(dy, dz)
+    fleche = 0.5 * corde * abs(bulge)
+    n = max(1, math.ceil(math.sqrt(4.0 * fleche / tol))) if tol > 0.0 else 1
+    if n == 1:                                             # flèche sous tol/4 : le segment (R n'est pas calculé)
+        return [GP.Segment(a, b)]
+    h = 2.0 * math.atan(abs(bulge))
+    R = corde / (2.0 * math.sin(h))
+    xi = (dy / corde, dz / corde)
+    e = (xi[1], -xi[0]) if bulge > 0.0 else (-xi[1], xi[0])     # bulge > 0 : arc trigonométrique, bombé à DROITE de a → b
+    m = (0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]))
+    pts = [a]
+    for i in range(1, n):
+        phi = -h + 2.0 * h * i / n
+        x, w = R * math.sin(phi), 2.0 * R * math.sin(0.5 * (h + phi)) * math.sin(0.5 * (h - phi))
+        pts.append((m[0] + x * xi[0] + w * e[0], m[1] + x * xi[1] + w * e[1]))
+    pts.append(b)
+    return [GP.Segment(pts[k], pts[k + 1]) for k in range(n)]
+
+
 def contour_bulges(sommets: Sequence, bulges: Optional[Sequence] = None) -> List:
     """Les arêtes d'un contour fermé donné par ses sommets et ses « bulges », la matière remise à GAUCHE ; un contour
-    qui se recoupe est refusé (ErreurForme, avec le point de croisement)."""
+    qui se recoupe est refusé (ErreurForme, avec le point de croisement).
+
+    Un arc PRESQUE PLAT (rayon au-delà de RAYON_MAX_RELATIF × la taille du contour) devient la ligne brisée de ses
+    cordes, à moins du quart de la tolérance de l'arc (``arc_tres_plat``) : un tel arc a un centre si lointain que ses
+    points, calculés depuis lui, perdent R × 10⁻¹⁶ — au-delà de la tolérance. Un carré de 100 mm dont un côté a un
+    « bulge » de 10⁻¹² (flèche 5·10⁻¹¹ mm) était coupé faux (A à 1,5·10⁻⁶ près ; 2·10⁻³ à 10⁻¹⁴), signalé « recouvert
+    par lui-même », ou refusé « le contour se recoupe » (bulge −10⁻⁹, 10⁻¹⁶) ; relevé par la relecture adverse, 04/12/2026."""
+    if not isinstance(sommets, (list, tuple)):
+        raise ErreurForme(f"sommets : liste de points [y, z] attendue (reçu {sommets!r})")
     pts = [_point(p, "sommet") for p in sommets]
-    bs = [float(b) for b in (bulges or [])] + [0.0] * len(pts)
+    bs = _bulges(bulges, len(pts))
+    taille = max((max(p[k] for p in pts) - min(p[k] for p in pts) for k in (0, 1)), default=0.0) if pts else 0.0
     aretes = []
     for i in range(len(pts)):
         a, b = pts[i], pts[(i + 1) % len(pts)]
         if a == b:
             continue
-        if not math.isfinite(bs[i]):
-            raise ErreurForme(f"bulge de l'arête {i + 1} : nombre fini attendu")
+        if bs[i] == 0.0:
+            aretes.append(GP.Segment(a, b))
+            continue
+        corde = math.hypot(b[0] - a[0], b[1] - a[1])
+        rayon = corde * (1.0 + bs[i] * bs[i]) / (4.0 * abs(bs[i]))
+        # (un arc MINEUR seulement, |bulge| < 1 : il reste près de sa corde, la boîte des sommets mesure le contour)
+        if abs(bs[i]) < 1.0 and rayon > RAYON_MAX_RELATIF * max(taille, corde):
+            aretes.extend(arc_tres_plat(a, b, bs[i], TOLERANCE_RELATIVE * max(taille, corde)))
+            continue
+        if not rayon <= COTE_MAX:                           # un arc MAJEUR presque fermé, de rayon démesuré
+            raise ErreurForme(f"arête {i + 1} : arc de rayon hors d'échelle (bulge {bs[i]:g})", a)
         aretes.append(GP.arc_par_bulge(a, b, bs[i]))
     if not aretes or (len(aretes) < 3 and not any(e.est_arc for e in aretes)):
         raise ErreurForme("un contour a au moins trois sommets (ou des arcs)")

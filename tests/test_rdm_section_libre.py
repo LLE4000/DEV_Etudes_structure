@@ -375,9 +375,11 @@ rd = SL.calculer(SD.detacher(dchs, 2))
 chk("détacher les copies d'une répétition polaire : trois objets indépendants, mêmes A, I_y, I_z, W", len(SD.detacher(dchs, 2)["objets"]) == 4
     and pres(rd["A"], rc["A"], 1e-13) and pres(rd["Iy"], rc["Iy"], 1e-12) and pres(rd["Wel_y_haut"], rc["Wel_y_haut"], 1e-12))
 dm = doc(plein(1, {"type": "tube", "d": 1100, "t": 10.2}, pos=[200, -300]),
-         trou(2, {"type": "entaille", "hote": 1, "angle": 90, "largeur": 150}, cibles=[1], repeter={"type": "polaire", "n": 3, "centre": [200, -300], "pas": 120}))
+         trou(2, {"type": "entaille", "hote": 1, "angle": 90, "largeur": 150}, cibles=[1], repeter={"type": "polaire", "n": 3, "centre": [0, 0], "pas": 120}))
 rm = SL.calculer(dm)
-chk("l'entaille suit son tube : tube et motif déplacés de (200 ; −300) → mêmes A, I ; G déplacé d'autant",
+# (le centre de la répétition d'une entaille se lit dans le repère de son tube — contrat revu par la relecture adverse du
+# 04/12/2026 : avant, il fallait le déplacer avec le tube, et un tube déplacé seul perdait deux entailles sur trois)
+chk("l'entaille suit son tube : le tube seul déplacé de (200 ; −300), son motif (centre [0, 0] du tube) suit → mêmes A, I ; G déplacé d'autant",
     pres(rm["A"], rc["A"], 1e-13) and pres(rm["Iy"], rc["Iy"], 1e-11) and pres(rm["yG"], 200.0, 1e-12) and pres(rm["zG"], -300.0, 1e-12))
 dmod = doc(plein(1, {"type": "tube", "d": 1100, "t": 10.2}),
            trou(2, {"type": "entaille", "hote": 1, "angle": 90, "largeur": 200}, cibles=[1], repeter={"type": "polaire", "n": 3, "centre": [0, 0], "pas": 120}))
@@ -385,7 +387,7 @@ th2 = 200 / 550
 chk("modifier l'entaille d'origine (150 → 200 mm) met à jour les trois copies : A = (1 − 3θ/2π)·π(R² − r²)",
     pres(SL.calculer(dmod)["A"], (1 - 3 * th2 / (2 * math.pi)) * math.pi * (550 ** 2 - 539.8 ** 2)))
 dcat = doc(plein(1, {"type": "profil", "nom": "CHS 508x10"}, pos=[40, 60]),
-           trou(2, {"type": "entaille", "hote": 1, "angle": 90, "largeur": 60}, cibles=[1], repeter={"type": "polaire", "n": 3, "centre": [40, 60], "pas": 120}))
+           trou(2, {"type": "entaille", "hote": 1, "angle": 90, "largeur": 60}, cibles=[1], repeter={"type": "polaire", "n": 3, "centre": [0, 0], "pas": 120}))
 th3 = 60 / 254.0
 chk("entaille sur un tube rond du CATALOGUE (CHS 508 × 10) : même construction, A = (1 − 3θ/2π)·π(R² − r²), centre suivi",
     pres(SL.calculer(dcat)["A"], (1 - 3 * th3 / (2 * math.pi)) * math.pi * (254 ** 2 - 244 ** 2)) and pres(SL.calculer(dcat)["yG"], 40.0, 1e-12),
