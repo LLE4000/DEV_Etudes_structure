@@ -123,15 +123,19 @@ def arc_arc(e, f, tol: float) -> List[Commun]:
         return out                                          # concentriques : confondus (contacts) ou disjoints
     if d > e.r + f.r + tol or d < abs(e.r - f.r) - tol:
         return out
-    ux, uz = (f.c[0] - e.c[0]) / d, (f.c[1] - e.c[1]) / d
+    # les points se calculent depuis le cercle de PLUS PETIT rayon (p ; l'autre : q) : un arc presque plat a un rayon et
+    # un centre immenses, et r² − a² pris sur lui retrancherait deux nombres de 10¹¹ mm² — la demi-corde commune y
+    # perdait 10⁻⁶ mm, plus que la tolérance (relevé par tests/test_rdm_section_hasard.py, 04/12/2026)
+    (pc, pr), (qc, qr) = sorted(((e.c, e.r), (f.c, f.r)), key=lambda x: x[1])
+    ux, uz = (qc[0] - pc[0]) / d, (qc[1] - pc[1]) / d
     if abs(d - (e.r + f.r)) <= tol or abs(d - abs(e.r - f.r)) <= tol:
-        # tangence : le point de contact sur la ligne des centres
-        sg = -1.0 if (abs(d - abs(e.r - f.r)) <= tol and f.r > e.r) else 1.0
-        pts = [(e.c[0] + sg * e.r * ux, e.c[1] + sg * e.r * uz)]
+        # tangence : le point de contact sur la ligne des centres (extérieure : vers q ; intérieure : à l'opposé)
+        sg = 1.0 if abs(d - (e.r + f.r)) <= tol else -1.0
+        pts = [(pc[0] + sg * pr * ux, pc[1] + sg * pr * uz)]
     else:
-        a = (e.r * e.r - f.r * f.r + d * d) / (2.0 * d)
-        h = math.sqrt(max(e.r * e.r - a * a, 0.0))
-        m = (e.c[0] + a * ux, e.c[1] + a * uz)
+        a = (pr * pr - (qr - d) * (qr + d)) / (2.0 * d)    # (p_r² − q_r² + d²)/2d
+        h = math.sqrt(max(pr * pr - a * a, 0.0))
+        m = (pc[0] + a * ux, pc[1] + a * uz)
         pts = [(m[0] - h * uz, m[1] + h * ux), (m[0] + h * uz, m[1] - h * ux)]
     for p in pts:
         s = e.contient_angle(math.atan2(p[1] - e.c[1], p[0] - e.c[0]), tol / e.r)

@@ -15,9 +15,11 @@ EXACTEMENT le même sommet, et le polygone des sommets se referme au bit près.
 LES INTÉGRALES (``integrales``) : A = ∫dA, Qy = ∫y dA, Qz = ∫z dA, Jyy = ∫y² dA, Jzz = ∫z² dA, Jyz = ∫yz dA, rapportées à
 une origine O choisie (le centre de la boîte du modèle : pas de grands nombres qui se retranchent).
   - segment : la formule de Green du polygone (la même que rdm/sections.integrales), écrite pour une arête ;
-  - arc : la CORDE (formule du segment) PLUS le SEGMENT CIRCULAIRE signé compris entre la corde et l'arc, en forme fermée :
-    secteur (intégrales polaires) moins triangle (centre, a, b). La boucle « arc puis corde retour » est fermée : son
-    intégrale ne dépend pas de la forme différentielle choisie, c'est une intégrale de surface. Exact pour tout balayage.
+  - arc : la CORDE (formule du segment) PLUS le SEGMENT CIRCULAIRE signé compris entre la corde et l'arc, en forme fermée
+    dans le repère de la corde (série de Taylor exacte pour un arc court), transporté depuis le MILIEU DE LA CORDE — un point
+    de la figure, et non le centre du cercle, immense et lointain pour un arc presque plat. La boucle « arc puis corde
+    retour » est fermée : son intégrale ne dépend pas de la forme différentielle choisie, c'est une intégrale de surface.
+    Exact pour tout balayage, à la précision des doubles quel que soit le rayon.
 La somme sur un contour fermé donne les intégrales de la surface entourée, signées par l'orientation.
 
 LE DÉCOUPAGE PAR UNE DROITE HORIZONTALE (``morceaux_au_dessus`` et ``integrales_dz``) sert au module plastique : avec les
@@ -103,31 +105,72 @@ def _corde_dz(y0: float, z0: float, y1: float, z1: float) -> Tuple[float, float]
     return (dz * (y0 + y1) / 2.0, dz * (2.0 * y0 * z0 + y0 * z1 + y1 * z0 + 2.0 * y1 * z1) / 6.0)
 
 
-def _segment_circulaire(r: float, t0: float, dt: float) -> Tuple[float, ...]:
-    """Les intégrales SIGNÉES (rapportées au centre du cercle) du segment circulaire compris entre l'arc (t0 → t0 + dt)
-    et sa corde : secteur moins triangle (centre, a, b). Signe : celui de dt."""
-    t1 = t0 + dt
-    s0, c0, s1, c1 = math.sin(t0), math.cos(t0), math.sin(t1), math.cos(t1)
+# Le segment circulaire de demi-angle h (0 < h ≤ π), dans le repère de sa CORDE (origine au milieu de la corde, ξ le
+# long de la corde, η vers l'arc) : A = r²·fA(h), ∫η dA = r³·fM(h), ∫ξ² dA = r⁴·fX(h), ∫η² dA = r⁴·fE(h) (∫ξ dA et
+# ∫ξη dA sont nuls par symétrie), avec, c = cos h, s = sin h :
+#   fA = h − s·c ;  fM = s − s³/3 − c·h ;  fX = h/4 − sin(4h)/16 − (2/3)·c·s³ ;
+#   fE = (3h/4 + 3c²·h + sin(4h)/16 − 5c·s + 2c·s³ + c³·s)/3.
+# Pour un arc COURT ces formes se retranchent presque (fE ~ h⁷ est la différence de termes ~ h : à h = 10⁻³ il ne reste
+# rien des doubles) ; sous SEUIL_SERIE, leurs séries de Taylor (coefficients exacts, rationnels, d'où ces valeurs)
+# gardent toute la précision : erreur relative ≤ 10⁻¹⁵ de part et d'autre du seuil (tests/test_rdm_section_recette.py).
+SEUIL_SERIE = 1.0
+_SERIE_FA = (3, (0.6666666666666666, -0.13333333333333333, 0.012698412698412698, -0.0007054673721340388,
+                2.565335898669232e-05, -6.577784355562133e-07, 1.2529113058213587e-08, -1.8425166262078804e-10,
+                2.1549902060910882e-12, -2.0523716248486557e-14, 1.622428161935696e-16, -1.0816187746237974e-18,
+                6.163069940876338e-21, -3.035995044766669e-23))
+_SERIE_FM = (5, (0.13333333333333333, -0.03492063492063492, 0.004497354497354497, -0.00036956870290203624,
+                2.133411855634078e-05, -9.143927794721446e-07, 3.0255958321629034e-08, -7.962104817578651e-10,
+                1.7061655999029194e-11, -3.0346819589512514e-13, 4.55202294977351e-15, -5.835926860447255e-17,
+                6.468391840632451e-19, -6.259734039348968e-21))
+_SERIE_FX = (5, (0.13333333333333333, -0.06349206349206349, 0.014814814814814815, -0.002180535513868847,
+                0.00022430244652466876, -1.7102239324461548e-05, 1.0061983295721235e-06, -4.707576105205983e-08,
+                1.7933828495090037e-09, -5.670792033005742e-11, 1.5122122904203058e-12, -3.446638315270654e-14,
+                6.791405850930842e-16, -1.1684139228956074e-17))
+_SERIE_FE = (7, (0.0380952380952381, -0.012698412698412698, 0.002077922077922078, -0.00022101355434688767,
+                1.7027064646112266e-05, -1.004908567933778e-06, 4.705852113041109e-08, -1.7931981360627673e-09,
+                5.670629790189548e-11, -1.5122003926137848e-12, 3.4466309195867245e-14, -6.7914019041372835e-16,
+                1.1684137400830026e-17, -1.7703240563522065e-19))
+
+
+def _serie(s: Tuple, h: float) -> float:
+    degre, coefs = s
+    h2, t = h * h, 0.0
+    for c in reversed(coefs):
+        t = t * h2 + c
+    return t * h ** degre
+
+
+def segment_local(r: float, h: float) -> Tuple[float, float, float, float]:
+    """(A, ∫η dA, ∫ξ² dA, ∫η² dA) du segment circulaire (non signé) de rayon r et de demi-angle h ∈ ]0 ; π], dans le
+    repère de sa corde (voir ci-dessus)."""
+    if h < SEUIL_SERIE:
+        fa, fm, fx, fe = (_serie(s, h) for s in (_SERIE_FA, _SERIE_FM, _SERIE_FX, _SERIE_FE))
+    else:
+        s, c, s4 = math.sin(h), math.cos(h), math.sin(4.0 * h)
+        fa = h - s * c
+        fm = s - s ** 3 / 3.0 - c * h
+        fx = h / 4.0 - s4 / 16.0 - 2.0 / 3.0 * c * s ** 3
+        fe = (3.0 * h / 4.0 + 3.0 * c * c * h + s4 / 16.0 - 5.0 * c * s + 2.0 * c * s ** 3 + c ** 3 * s) / 3.0
     r2 = r * r
-    r3, r4 = r2 * r, r2 * r2
-    d2 = 2.0 * math.cos(t0 + t1) * math.sin(dt)             # sin 2t1 − sin 2t0
-    secteur = (r2 * dt / 2.0,
-               r3 / 3.0 * (s1 - s0),
-               r3 / 3.0 * (c0 - c1),
-               r4 / 4.0 * (dt / 2.0 + d2 / 4.0),
-               r4 / 4.0 * (dt / 2.0 - d2 / 4.0),
-               r4 / 8.0 * (s1 * s1 - s0 * s0))
-    y0, z0, y1, z1 = r * c0, r * s0, r * c1, r * s1
-    triangle = _corde(y0, z0, y1, z1)                      # les côtés passant par le centre ne comptent pas
-    return tuple(a - b for a, b in zip(secteur, triangle))
+    return (r2 * fa, r2 * r * fm, r2 * r2 * fx, r2 * r2 * fe)
 
 
-def _transporter(m: Sequence[float], cy: float, cz: float) -> Tuple[float, ...]:
-    """Des intégrales rapportées à un point P (le centre d'un cercle) vers celles rapportées à l'origine O, P étant
-    en (cy ; cz) depuis O : y → y + cy, z → z + cz."""
-    A, Qy, Qz, Jyy, Jzz, Jyz = m
-    return (A, Qy + cy * A, Qz + cz * A, Jyy + 2.0 * cy * Qy + cy * cy * A, Jzz + 2.0 * cz * Qz + cz * cz * A,
-            Jyz + cy * Qz + cz * Qy + cy * cz * A)
+def _segment_circulaire(arc: "Arc", oy: float, oz: float) -> Tuple[float, ...]:
+    """Les intégrales SIGNÉES (signe de dt), rapportées à l'origine (oy ; oz), du segment circulaire compris entre l'arc
+    et sa corde : formes du repère de la corde, puis transport depuis le MILIEU DE LA CORDE — un point de la figure, pas
+    le centre du cercle, qui est très loin quand l'arc est presque plat (grand rayon) : rien ne s'y retranche."""
+    A, Me, Ixx, Iee = segment_local(arc.r, 0.5 * abs(arc.dt))
+    tm = arc.t0 + 0.5 * arc.dt
+    ey, ez = math.cos(tm), math.sin(tm)                    # η : du centre vers le milieu de l'arc
+    xy, xz = -ez, ey                                       # ξ : le long de la corde (son sens est sans effet)
+    my, mz = 0.5 * (arc.a[0] + arc.b[0]) - oy, 0.5 * (arc.a[1] + arc.b[1]) - oz
+    sg = 1.0 if arc.dt > 0.0 else -1.0
+    return (sg * A,
+            sg * (A * my + ey * Me),
+            sg * (A * mz + ez * Me),
+            sg * (A * my * my + 2.0 * my * ey * Me + xy * xy * Ixx + ey * ey * Iee),
+            sg * (A * mz * mz + 2.0 * mz * ez * Me + xz * xz * Ixx + ez * ez * Iee),
+            sg * (A * my * mz + (my * ez + mz * ey) * Me + xy * xz * Ixx + ey * ez * Iee))
 
 
 def _angle_dans(t: float, t0: float, dt: float, tol_angle: float) -> Optional[float]:
@@ -287,11 +330,11 @@ class Arc:
 
     def integrales(self, oy: float = 0.0, oz: float = 0.0) -> Tuple[float, ...]:
         corde = _corde(self.a[0] - oy, self.a[1] - oz, self.b[0] - oy, self.b[1] - oz)
-        seg = _transporter(_segment_circulaire(self.r, self.t0, self.dt), self.c[0] - oy, self.c[1] - oz)
+        seg = _segment_circulaire(self, oy, oz)
         return tuple(x + y for x, y in zip(corde, seg))
 
     def integrales_dz(self, oy: float = 0.0, oz: float = 0.0) -> Tuple[float, float]:
-        A, _, Qz, _, _, _ = _transporter(_segment_circulaire(self.r, self.t0, self.dt), self.c[0] - oy, self.c[1] - oz)
+        A, _, Qz, _, _, _ = _segment_circulaire(self, oy, oz)
         ca, cq = _corde_dz(self.a[0] - oy, self.a[1] - oz, self.b[0] - oy, self.b[1] - oz)
         return (A + ca, Qz + cq)
 

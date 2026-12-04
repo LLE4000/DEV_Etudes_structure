@@ -168,11 +168,12 @@ def contour_bulges(sommets: Sequence, bulges: Optional[Sequence] = None) -> List
     n = len(aretes)
     for i in range(n):
         for j in range(i + 1, n):
-            voisins = (j == i + 1) or (i == 0 and j == n - 1)
+            # le sommet que deux arêtes voisines PARTAGENT n'est pas un croisement : il se reconnaît à sa DISTANCE (la
+            # tolérance du modèle), pas à la position sur l'arête — un arc presque plat (grand rayon) rend ce sommet à
+            # 10⁻¹¹ mm près, soit une position à 10⁻¹² de son bout sur une arête courte (refus à tort, 04/12/2026)
+            communs = ([aretes[i].b] if j == i + 1 else []) + ([aretes[0].a] if i == 0 and j == n - 1 else [])
             for s, u, p in intersections(aretes[i], aretes[j], tol):
-                commun = voisins and ((j == i + 1 and s >= 1.0 - 1e-12 and u <= 1e-12) or
-                                      (i == 0 and j == n - 1 and s <= 1e-12 and u >= 1.0 - 1e-12))
-                if not commun:
+                if not any(math.hypot(p[0] - c[0], p[1] - c[1]) <= tol for c in communs):
                     raise ErreurForme(f"le contour se recoupe (arêtes {i + 1} et {j + 1})", p)
     if GP.integrales(aretes, (0.5 * (bb[0] + bb[1]), 0.5 * (bb[2] + bb[3])))[0] < 0.0:
         aretes = [e.inverse() for e in reversed(aretes)]

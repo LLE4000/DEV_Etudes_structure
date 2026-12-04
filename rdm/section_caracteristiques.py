@@ -31,6 +31,11 @@ CONVENTION_ALPHA = "α : angle de l'axe principal 1 (I1, le plus grand) depuis y
 # deux inerties principales qui diffèrent de moins de SEUIL_ISOTROPE × leur moyenne : la section est isotrope (tout axe
 # passant par G est principal ; α = 0 est retenu)
 SEUIL_ISOTROPE = 1e-9
+# un Iyz sous SEUIL_IYZ × (Iy + Iz) est un reste d'arrondi (section symétrique) : les axes principaux sont y et z, α vaut
+# 0 ou +90° — jamais −90° au gré du signe de ce reste, qui échangerait les fibres « 1+ » et « 1- », « 2+ » et « 2- »
+# (relevé par tests/test_rdm_section_recette.py : les trois membrures mises à l'échelle 10⁻³ rendaient W_el,2+ = 166,77
+# au lieu de 79,97 cm³ ; 04/12/2026)
+SEUIL_IYZ = 1e-12
 
 
 def _centre_boite(b) -> GP.Point:
@@ -50,7 +55,12 @@ def proprietes(aretes: Sequence, rho: float = 7850.0, g: float = 9.81) -> Dict:
     R = math.hypot((Iy - Iz) / 2.0, Iyz)
     moy = (Iy + Iz) / 2.0
     isotrope = R <= SEUIL_ISOTROPE * moy
-    alpha = 0.0 if isotrope else 0.5 * math.atan2(-2.0 * Iyz, Iy - Iz)
+    if isotrope:
+        alpha = 0.0
+    elif abs(Iyz) <= SEUIL_IYZ * (Iy + Iz):
+        alpha = 0.0 if Iy >= Iz else 0.5 * math.pi
+    else:
+        alpha = 0.5 * math.atan2(-2.0 * Iyz, Iy - Iz)
     I1, I2 = (moy, moy) if isotrope else (moy + R, moy - R)
     return {"A": A, "yG": yG, "zG": zG, "Iy": Iy, "Iz": Iz, "Iyz": Iyz, "convention_Iyz": CONVENTION_IYZ,
             "I1": I1, "I2": I2, "alpha": alpha, "alpha_deg": math.degrees(alpha), "convention_alpha": CONVENTION_ALPHA,
