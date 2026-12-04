@@ -130,8 +130,9 @@ chk("C5 semelles pleines + âme partielle : symboles « pleine pénétration » 
 r = verif("C6", {"profil": "CHS 114.3x5", "troncons": {"n": 4, "l": 60}})
 v = SC.vues(r)
 s = SC.svg(v[0][2])
-chk("C6 CHS par 4 tronçons : d = 114,3, quatre bandes sur le pourtour, ◉ 112,2 % (non conforme ; avant : ◉ 112 %)",
-    "d = 114,3" in " ".join(textes(s)) and s.count('class="wb"') >= 4 and "◉ 112,2 %" in " ".join(textes(s)), " ".join(textes(s)))
+# (03/12/2026, constat 3 du cahier — le harnais suit : 112,2 % sur des tronçons en cordes de 15° ; 111,2 % sur l'arc exact)
+chk("C6 CHS par 4 tronçons : d = 114,3, quatre bandes sur le pourtour, ◉ 111,2 % (arcs exacts ; avant : ◉ 112,2 %, cordes)",
+    "d = 114,3" in " ".join(textes(s)) and s.count('class="wb"') >= 4 and "◉ 111,2 %" in " ".join(textes(s)), " ".join(textes(s)))
 r = verif("C6", {"profil": "CHS 114.3x5", "jonction": "pleine"})
 s = SC.svg(SC.vues(r)[0][2])
 chk("C6 tube à pleine pénétration : un anneau de soudure (une bande fermée), symbole « pleine pénétration »",

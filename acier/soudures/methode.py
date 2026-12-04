@@ -53,7 +53,9 @@ SECTIONS: List[Dict] = [
          "confirmer. Les limites d'espacement de la fig. 4.1 (≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en "
          "traction)) visent les éléments composés : au-delà, le détail est « à vérifier », pas « dépassé ». Un secteur unique sur "
          "le pourtour d'un tube demande sa propre justification (excentricité locale, §4.12(2) ; la dispense du §4.12(3) vaut "
-         "pour un cordon sur tout le pourtour). Un arc ou un pourtour est découpé en segments de calcul (cordes de 15°).",
+         "pour un cordon sur tout le pourtour). Un arc est intégré exactement (longueur r·Δ, centre et inertie en formes fermées) "
+         "et son repère de gorge tourne avec lui ; le pourtour d'un tube est fait d'arcs et de côtés droits exacts. Une passe "
+         "(cordons contigus soudés d'un trait) n'est raccourcie qu'à ses deux bouts libres (§4.5.1).",
      ]},
     {"titre": "Le groupe de cordons",
      "paragraphes": [
@@ -61,9 +63,10 @@ SECTIONS: List[Dict] = [
          "I_x, I_y, I_xy et inertie polaire J des gorges. Les six composantes d'effort données au point de référence sont "
          "transportées en G ; la force par unité de longueur en un point d'un cordon de gorge a vaut "
          "f = a·[F/A_w + σ_flexion·e_z + (M_z/J)·e_z × GP], avec σ_flexion linéaire (axes quelconques, I_xy compris) et la "
-         "torsion proportionnelle au rayon. f varie linéairement le long d'un cordon : elle est évaluée aux deux extrémités "
-         "efficaces et au milieu ; le point le plus chargé gouverne. Des gorges différentes prennent des forces proportionnelles "
-         "à leur gorge, à contrainte égale.",
+         "torsion proportionnelle au rayon. Sur un segment, f varie linéairement : ses deux extrémités efficaces et son milieu "
+         "suffisent ; sur un arc, le repère de gorge tourne : ses bouts, son milieu et le maximum intérieur de chaque critère "
+         "sont cherchés. Le point le plus chargé gouverne. Des gorges différentes prennent des forces proportionnelles à leur "
+         "gorge, à contrainte égale.",
      ]},
     {"titre": "Eurocode : EN 1993-1-8 §4.5.3",
      "paragraphes": [

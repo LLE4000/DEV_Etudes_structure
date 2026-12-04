@@ -386,8 +386,8 @@ class Note:
     # --- colonne 3 : vérifications par point, comparaison, conclusion
     def lignes_points(self, tous: bool = False, hauteur=None):
         """Les points à imprimer : tous s'ils tiennent (≤ 14 en page 1, ≤ 36 en page 2), sinon le
-        pire point de chaque cordon (un pourtour ou un tronçon courbe est découpé en segments de
-        calcul : trois points par segment n'apprennent rien de plus que le pire du cordon).
+        pire point de chaque cordon (les points d'un cordon — ses bouts, son milieu, les maximums
+        intérieurs d'un arc — n'apprennent rien de plus que le pire du cordon).
         ``hauteur(p)`` : le nombre de lignes de la rangée du point (son nom replié dans sa colonne) —
         « tenir » se compte en LIGNES, pas en rangées (audit du 28/11/2026, SDR-11 : douze points d'un
         SHS par quatre tronçons, « pourtour · tronçon 1 » sur deux lignes, débordaient de 7 pt)."""

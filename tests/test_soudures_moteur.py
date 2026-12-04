@@ -188,16 +188,22 @@ chk("C5 complet, V_z seul : huit cordons, les cordons d'âme travaillent en τ�
     len(r["cordons"]) == 8 and len(ame) == 2 and all(pres(abs(p["tau_perp"]), 0.0, 1e-9) for p in r["points"] if p["cordon"].startswith("âme")))
 # C6 tube : N seul → f = N/périmètre, |σ⊥| = |τ⊥| = f/(a√2)
 r = verif("C6", {"profil": "CHS 114.3x5", "a": 4}, {"N": 100, "Vz": 0, "Vy": 0, "My": 0, "Mz": 0, "T": 0})
-peri = sum(c["l_eff"] for c in r["cordons"])
-chk("C6 tube rond, N seul : 24 tronçons d'un cordon continu (sans longueur minimale propre), f = N/périmètre, |σ⊥| = |τ⊥| = f/(a√2)",
-    len(r["cordons"]) == 24 and not r["messages"] and pres(r["gouvernant"]["f"], 100e3 / peri, 1e-6)
-    and pres(abs(r["gouvernant"]["sigma_perp"]), 100e3 / peri / (4 * S2), 1e-6), str(r["messages"][:2]))
+peri = 2 * math.pi * 114.3 / 2
+# (03/12/2026, constat 3 du cahier — le harnais suit : 24 cordes de 15°, périmètre 2·24·r·sin 7,5° ; l'arc exact : 2πr)
+chk("C6 tube rond, N seul : UN arc fermé exact (avant : 24 cordes), l_eff = 2πr, f = N/(2πr), |σ⊥| = |τ⊥| = f/(a√2)",
+    len(r["cordons"]) == 1 and not r["messages"] and pres(r["cordons"][0]["l_eff"], peri, 1e-12) and pres(r["gouvernant"]["f"], 100e3 / peri, 1e-9)
+    and pres(abs(r["gouvernant"]["sigma_perp"]), 100e3 / peri / (4 * S2), 1e-9), str(r["messages"][:2]))
 rs = verif("C6", {"profil": "SHS 100x100x5", "a": 4}, {"N": 0, "Vz": 30, "Vy": 0, "My": 0, "Mz": 0, "T": 0})
-chk("C6 tube carré : 20 tronçons (4 côtés + 4 × 4 par coin arrondi), tous utiles, cisaillement réparti sur le périmètre",
-    len(rs["cordons"]) == 20 and not rs["messages"] and pres(rs["gouvernant"]["f"], 30e3 / sum(c["l_eff"] for c in rs["cordons"]), 1e-6))
+re_shs = rs["pieces"]["profil"]["b"] / 2 - max(abs(c["p1"][0]) for c in rs["cordons"] if "arc" not in c and abs(c["p1"][1] - c["p2"][1]) < 1e-9)
+peri_shs = 4 * (100 - 2 * re_shs) + 2 * math.pi * re_shs
+chk("C6 tube carré : 8 cordons exacts (4 côtés droits + 4 quarts de cercle ; avant : 20, 4 cordes par coin), tous utiles, cisaillement réparti "
+    "sur le périmètre 4·(b − 2r_e) + 2π·r_e",
+    len(rs["cordons"]) == 8 and sum(1 for c in rs["cordons"] if "arc" in c) == 4 and not rs["messages"]
+    and pres(sum(c["l_eff"] for c in rs["cordons"]), peri_shs, 1e-12) and pres(rs["gouvernant"]["f"], 30e3 / peri_shs, 1e-9), str(re_shs))
 r = verif("C6", {"profil": "CHS 114.3x5", "a": 4}, {"N": 0, "Vz": 0, "Vy": 0, "My": 0, "Mz": 0, "T": 2.0})
-chk("C6 tube rond en torsion : τ∥ = T/(2π·R²·a) uniforme (Bredt sur la ligne de gorge)",
-    all(pres(abs(p["tau_par"]), 2e6 / (2 * math.pi * (114.3 / 2) ** 2 * 4), 2e-2) for p in r["points"]), str(r["gouvernant"]["tau_par"]))
+chk("C6 tube rond en torsion : τ∥ = T/(2π·R²·a) uniforme, EXACT (avant : à 2 % près, 24 cordes) ; σ⊥ = τ⊥ = 0 (le repère de gorge tourne)",
+    all(pres(abs(p["tau_par"]), 2e6 / (2 * math.pi * (114.3 / 2) ** 2 * 4), 1e-9) and abs(p["sigma_perp"]) < 1e-9 and abs(p["tau_perp"]) < 1e-9
+        for p in r["points"]), str(r["gouvernant"]["tau_par"]))
 # C7
 r = verif("C7", {"b": 150, "t": 12, "penetration": "pleine"}, {"N": 200, "V": 0, "M": 0})
 chk("C7 pleine pénétration : la pièce gouverne, σ = N/(b·t) = 111,1, η = 111,1/235",
@@ -249,8 +255,9 @@ carre = [(0, 0), (100, 0), (100, 100), (0, 100)]
 chk("chemin fermé : longueur du carré 400, point à s = 150 → (100, 50)",
     pres(TR.longueur_chemin(carre, True), 400.0) and pres(TR.point_chemin(carre, True, 150)[0], 100.0) and pres(TR.point_chemin(carre, True, 150)[1], 50.0))
 sc = TR.sous_chemin(carre, True, 350, 450)
-chk("sous-chemin qui franchit l'origine : (0,50) → (0,0) → (50,0), longueur 100",
-    len(sc) == 3 and pres(sc[1][0], 0.0, 1e-9) and pres(sc[1][1], 0.0, 1e-9) and pres(TR.longueur_chemin(sc), 100.0))
+# (03/12/2026 — le harnais suit : un sous-chemin est fait de MORCEAUX, segments et arcs, plus de points)
+chk("sous-chemin qui franchit l'origine : deux segments (0,50) → (0,0) → (50,0), longueur 100",
+    len(sc) == 2 and pres(sc[0]["p2"][0], 0.0, 1e-9) and pres(sc[0]["p2"][1], 0.0, 1e-9) and pres(TR.longueur_chemin(sc), 100.0))
 ch = TR.chaine("c", [(0, 0), (200, 0)], 5.0, +1)
 chk("chaîne ouverte de 200, a = 5 : un segment raccourci de a à chaque bout (5 → 195), l_eff = 190, longueur réelle gardée",
     len(ch) == 1 and pres(ch[0].P1[0], 5.0) and pres(ch[0].P2[0], 195.0) and pres(ch[0].l_eff, 190.0) and pres(ch[0].l_chaine, 200.0) and ch[0].utile)
@@ -273,9 +280,11 @@ centres = [tuple(np.round((c.P1[:2] + c.P2[:2]) / 2, 6)) for c in tr]
 chk("4 tronçons de 50 sur le carré, le premier centré en haut : centres au milieu des quatre côtés",
     pres(s_haut, 250.0) and len(tr) == 4 and (50.0, 100.0) in centres and (0.0, 50.0) in centres and (50.0, 0.0) in centres and (100.0, 50.0) in centres, str(centres))
 a4 = TR.arc((0, 0), 100.0, 0.0, 90.0)
-chk("arc de 90° r = 100 : 7 points (cordes de 15°), longueur 156,6 (polygone) ; cercle entier : 24 points, fermé",
-    len(a4) == 7 and pres(TR.longueur_chemin(a4), 12 * 100 * math.sin(math.radians(7.5)), 1e-6) and len(TR.arc((0, 0), 100.0, 0.0, 360.0)) == 24
-    and TR.est_ferme_arc(0.0, 360.0) and not TR.est_ferme_arc(0.0, 180.0))
+# (03/12/2026, constat 3 du cahier — le harnais suit : avant, 7 points en cordes de 15°, longueur 156,6 du polygone)
+chk("arc de 90° r = 100 : UN morceau exact, longueur 50π = 157,08 ; cercle entier fermé ; à cheval sur 0° (350 → 10) : 20° (avant : refusé)",
+    len(a4) == 1 and a4[0]["type"] == "arc" and pres(TR.longueur_chemin(a4), 50 * math.pi, 1e-12) and len(TR.arc((0, 0), 100.0, 0.0, 360.0)) == 1
+    and TR.est_ferme_arc(0.0, 360.0) and not TR.est_ferme_arc(0.0, 180.0) and pres(TR.balayage_degres(350.0, 10.0), 20.0, 1e-12)
+    and pres(TR.longueur_chemin(TR.arc((0, 0), 100.0, 350.0, 10.0)), 100 * math.radians(20), 1e-12))
 
 print("\n=== 7. Les configurations par tronçons et les cordons libres généralisés ===")
 r = verif("C6", {"profil": "CHS 114.3x5", "a": 4, "troncons": {"n": 4, "l": 60}}, {"N": 100, "Vz": 0, "Vy": 0, "My": 0, "Mz": 0, "T": 0})
@@ -315,10 +324,10 @@ chk("C4 : l'appui couvre la zone soudée (0 … b_x) et le plat déborde jusqu'a
     max(x for x, _ in r["pieces"]["A"]) == 225 and max(x for x, _ in r["pieces"]["B"]) == 270)
 r = verif("C8", {"elements": [{"type": "arc", "xc": 0, "yc": 0, "r": 50, "ang1": 0, "ang2": 360, "a": 5, "cote": 1}]},
           {"N": 100, "Vx": 0, "Vy": 0, "Mx": 0, "My": 0, "Mz": 0})
-peri = sum(c["l_eff"] for c in r["cordons"])
-chk("C8 arc fermé r = 50 (cercle, 24 cordes), N seul : une chaîne « arc 1 » de 24 segments, f = N/périmètre, |σ⊥| = |τ⊥| = f/(a√2)",
-    len(r["chaines"]) == 1 and r["chaines"][0]["segments"] == 24 and r["chaines"][0]["nom"] == "arc 1"
-    and pres(r["gouvernant"]["f"], 100e3 / peri, 1e-6) and pres(abs(r["gouvernant"]["sigma_perp"]), 100e3 / peri / (5 * S2), 1e-6), str(r["messages"][:2]))
+peri = 2 * math.pi * 50
+chk("C8 arc fermé r = 50, N seul : une chaîne « arc 1 », UN arc exact (avant : 24 cordes), A = 2πra, f = N/(2πr), |σ⊥| = |τ⊥| = f/(a√2)",
+    len(r["chaines"]) == 1 and r["chaines"][0]["segments"] == 1 and r["chaines"][0]["nom"] == "arc 1" and pres(r["proprietes"]["A_w"], 5 * peri, 1e-12)
+    and pres(r["gouvernant"]["f"], 100e3 / peri, 1e-9) and pres(abs(r["gouvernant"]["sigma_perp"]), 100e3 / peri / (5 * S2), 1e-9), str(r["messages"][:2]))
 r = verif("C8", {"elements": [{"type": "arc", "xc": 0, "yc": 0, "r": 50, "ang1": 0, "ang2": 180, "a": 5, "cote": 1},
                               {"type": "segment", "x1": -50, "y1": 0, "x2": 50, "y2": 0, "a": 5, "cote": 1}]},
           {"N": 100, "Vx": 0, "Vy": 0, "Mx": 0, "My": 0, "Mz": 0})
@@ -397,15 +406,22 @@ chk("C5 âme à pleine pénétration : faces « droite » à x = +t_w/2 et « ga
     any(c["nom"] == "âme (bord 1)" and pres(c["p1"][0], 2.8, 1e-9) for c in r["cordons"]) and any(c["nom"] == "âme (bord 2)" and pres(c["p1"][0], -2.8, 1e-9) for c in r["cordons"])
     and pres([c for c in r["chaines"] if c["nom"] == "âme"][0]["a"], 5.6), str([(c["nom"], c["p1"]) for c in r["cordons"] if c["nom"].startswith("âme")]))
 r = verif("C6", {"profil": "CHS 114.3x5", "jonction": "pleine"}, {"N": 100, "Vz": 0, "Vy": 0, "My": 0, "Mz": 0, "T": 0})
-peri = sum(c["l_eff"] for c in r["cordons"])
-chk("C6 tube rond à pleine pénétration, N = 100 kN : σ = N/(t·périmètre moyen) sur toute la paroi (ligne moyenne, 24 cordes), une chaîne « pourtour » de gorge t = 5",
+peri = 2 * math.pi * (114.3 / 2 - 2.5)
+# (03/12/2026 — le harnais suit : une ligne moyenne en 24 cordes ; la paroi en trois anneaux exacts de Simpson, face
+# extérieure t/6, ligne moyenne 2t/3, face intérieure t/6 : l'aire 2π·r_m·t de la couronne, inchangée sous N)
+chk("C6 tube rond à pleine pénétration, N = 100 kN : σ = N/(t·2π·r_m) sur toute la paroi (trois anneaux exacts de Simpson), une chaîne « pourtour » de gorge t = 5, longueur 2π·r_m",
     r["pleine"] and pres(abs(r["gouvernant"]["sigma_perp"]), 100e3 / (5 * peri), 1e-9) and pres(r["chaines"][0]["a"], 5.0)
-    and pres(peri, 24 * 109.3 * math.sin(math.radians(7.5)), 1e-6), str(r["chaines"]))
+    and pres(r["chaines"][0]["l"], peri, 1e-12) and len(r["cordons"]) == 3 and pres(r["proprietes"]["A_w"], 5 * peri, 1e-12), str(r["chaines"]))
+r = verif("C6", {"profil": "CHS 88.9x8", "jonction": "pleine"}, {"N": 0, "Vz": 0, "Vy": 0, "My": 1, "Mz": 0, "T": 0})
+s_ext = 1e6 * 44.45 / (math.pi / 4 * (44.45 ** 4 - 36.45 ** 4))
+chk("C6 CHS 88,9 × 8 à pleine pénétration sous M_y = 1 kN·m : la fibre extrême M·R/I = 26,4637 N/mm² (avant : une ligne moyenne, 24,67 N/mm² — "
+    "non conservatif de 6,8 % ; 24,32 avec l'arc exact seul)",
+    pres(max(abs(p["sigma_perp"]) for p in r["points"]), s_ext, 1e-9) and pres(s_ext, 26.4637, 1e-5), str(max(abs(p["sigma_perp"]) for p in r["points"])))
 r = verif("C6", {"profil": "CHS 114.3x5", "jonction": "partielle", "p": 3, "renfort": 0}, {"N": 100, "Vz": 0, "Vy": 0, "My": 0, "Mz": 0, "T": 0})
 # (audit du 28/11/2026, SDR-01 — le harnais suit : il posait la gorge p sur le pourtour EXTÉRIEUR, σ⊥ = N/(p·périmètre
 # extérieur) ; la soudure occupe la couronne [r − p ; r] de la paroi, trois contours de Simpson à 0, p/2 et p)
 aire = sum(c["a"] * c["l_eff"] for c in r["cordons"])
-peri_moy = 24 * 2 * (114.3 / 2 - 1.5) * math.sin(math.radians(7.5))
+peri_moy = 2 * math.pi * (114.3 / 2 - 1.5)            # (03/12/2026 — le harnais suit : 24 cordes ; le pourtour moyen exact)
 chk("C6 tube en pénétration partielle p = 3 sans renfort : gorge 3 parallèle à la platine, dans la couronne de la paroi — σ⊥ = N/A_w avec "
     "A_w = p × périmètre au milieu de la couronne (Simpson), τ = 0",
     pres(abs(r["gouvernant"]["sigma_perp"]), 100e3 / aire, 1e-9) and pres(aire, 3 * peri_moy, 1e-9) and pres(r["gouvernant"]["tau_perp"], 0.0, 1e-9)

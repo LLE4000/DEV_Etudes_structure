@@ -41,13 +41,30 @@ effort en travers dans le plan de joint et un arrachement donnent tous deux
 **Le groupe** traite les cordons comme des lignes d'aire a·dl : A_w, centre G,
 I_x, I_y, I_xy, J. Les six composantes données au point de référence sont transportées en
 G ; f = a·[F/A_w + σ_flexion·e_z + (M_z/J)·e_z × GP], σ_flexion linéaire (axes
-quelconques, I_xy compris). f est évaluée au début, au milieu et à la fin de la longueur
-efficace de chaque cordon ; le point le plus chargé gouverne.
+quelconques, I_xy compris). Sur un segment, f est évaluée au début, au milieu et à la fin
+de la longueur efficace (f affine, repère fixe : les critères sont convexes, leur maximum
+est à un bout). Sur un ARC, le repère de gorge tourne : les bouts, le milieu et le maximum
+intérieur de chaque critère sont vérifiés (σ⊥ est de degré 1 en cos θ, sin θ : son extremum
+se lit ; σ_c² et |f|² sont de degré 2 : grille d'un degré puis section d'or ; précision
+démontrée ≤ 10⁻⁴, mesurée 10⁻¹¹, `tests/test_soudures_arcs.py`). Le point le plus chargé
+gouverne.
+
+**Arcs exacts (03/12/2026, constat 3 du cahier).** Un cordon est un segment OU un arc
+(centre, rayon, angle de départ, balayage signé ; ou longueur développée), `arc.py` : L,
+A, G, I_x, I_y, I_xy et J en formes fermées. Un tube rond est UN arc fermé (A = 2πra,
+J = 2πar³ à la racine), un tube carré ou rectangulaire quatre côtés et quatre quarts de
+cercle. Avant : des cordes de 15° (C8) et 24 cordes (C6) — CHS 88,9 × 8, a 4, T 10,25 kN·m :
+J 217,6 cm⁴ au lieu de 220,73, η 100,74 % au lieu de 99,31 % ; un tronçon de 40 mm : y_G
+43,25 mm au lieu de 43,50 (côté non sûr). Un arc saisi à cheval sur 0°/360° (350 → 10) est
+admis. Le pas du DESSIN (`schemas.PAS_DESSIN_DEG`) ne touche aucun résultat.
 
 **Longueurs.** l_eff = l − 2a sans retours d'angle (§4.5.1) ; un cordon ne compte que si
-l_eff ≥ max(30 mm ; 6a) et a ≥ 3 mm (§4.5.2). Un arc ou un pourtour est une CHAÎNE :
-découpée en segments de calcul (cordes de 15°), raccourcie de a à chaque bout si elle est
-ouverte, entière si elle est fermée. Recouvrement long : βLw,1 (§4.11).
+l_eff ≥ max(30 mm ; 6a) et a ≥ 3 mm (§4.5.2). Un arc, un pourtour ou une PASSE (cordons
+libres contigus portant la même étiquette `passe`, soudés d'un trait) est une CHAÎNE :
+raccourcie de a à ses deux bouts libres si elle est ouverte, entière si elle est fermée ;
+une subdivision (un sommet, la couture d'un cercle) ne crée pas de bout. Le C du bureau en
+trois passes : l_eff = 130 + 180 + 130 = 440 mm (le défaut, comme la note du bureau) ; en
+une passe continue autour des angles : 480 mm. Recouvrement long : βLw,1 (§4.11).
 
 **Soudure discontinue (par tronçons).** Toute configuration accepte « n tronçons de l mm » :
 aux deux bouts et régulièrement entre sur un cordon droit, régulièrement à partir du haut
@@ -57,6 +74,23 @@ cisaillement ; 16 t en traction)) et marqué « DÉPASSÉ » au-delà de 16 t, �
 compression ou en cisaillement » entre 12 t et 16 t (audit du 28/11/2026, SDR-07). On n'est
 donc pas obligé de souder partout — un CHS sur platine par quatre tronçons se calcule comme
 le reste.
+
+**Tube : charge au point réel, poses, repères (C6, 03/12/2026).** Les efforts s'appliquent au
+point R = (x_R, y_R, z_R) du repère du JOINT (u, v, n : u et v dans le plan de joint, x et y
+des dessins de face ; n l'axe du tube, de la platine vers le tube) — z_R est la hauteur réelle
+de la charge ; ou bien le torseur se saisit déjà réduit en G (`efforts_en` = « G », sans
+transport ; aussi en C8) : deux saisies distinctes. Les composantes se donnent dans le repère
+du PROFILÉ (le défaut, les notes d'avant : N, V_y, V_z, M_y, M_z, T suivent le tube) ou du
+CHANTIER (`repere` = « chantier » : F_X, F_Y, F_Z, M_X, M_Y, M_Z fixes, Z vers le haut), que le
+moteur projette sur la base (u, v, n) de la POSE : « tube debout sur platine » (n = Z),
+« tube contre paroi » (n = X, v = Z), « sous-face » (n = −Z), ou une base personnalisée
+contrôlée (unitaire, orthogonale et DIRECTE à 10⁻³, puis rendue exacte), plus une
+`inclinaison` autour de X, Y ou Z. Changer la pose sous des charges du chantier fixes change
+le résultat (montant de 1 000 mm incliné de 30° : F du joint (866,03 ; 0 ; +500) N, M_y,G =
+0,8660 kN·m) ; tourner la caméra ne change rien (le dessin n'est pas une donnée). `verifier`
+rend le torseur transporté (`torseur_G` : R, G, F, M_R, (R − G) × F, M_G) et la base
+(`pieces["repere"]`). Pleine pénétration d'un tube : la paroi en trois anneaux exacts de
+Simpson (avant : une ligne moyenne, −6,8 % non conservatif sur la fibre extrême en flexion).
 
 **Types de jonction (C2, C3, C5, C6 ; C7 pour le bout à bout coplanaire).** Une pièce
 posée en T sur une face se soude de trois façons, choisies à l'écran :

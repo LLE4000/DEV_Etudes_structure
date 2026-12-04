@@ -39,7 +39,7 @@ import numpy as np
 
 from acier import materiaux as MA
 
-from .cordon import Cordon, beta_Lw, cordon_angle, cordon_bout_a_bout, cordon_bout_a_bout_T, lignes_bande, lignes_pleine_penetration
+from .cordon import L_MIN_ABS, Cordon, beta_Lw, cordon_angle, cordon_bout_a_bout, cordon_bout_a_bout_T, lignes_bande, lignes_pleine_penetration
 from .groupe import Efforts
 from . import trace as TR
 
@@ -401,66 +401,177 @@ def c5(p: Dict, e: Dict) -> Dict:
 
 
 # ------------------------------------------------------------------ C6 tube
-def contour_tube(rec: Dict, retrait: float = 0.0) -> List[Tuple[float, float]]:
-    """Le pourtour du tube (ligne de racine des cordons), sens trigonométrique,
-    rentré de ``retrait`` (0 : face extérieure ; t/2 : ligne moyenne de la paroi) :
-    24 cordes pour un rond, côtés droits + 4 cordes par coin arrondi pour un carré ou un rectangle."""
+def contour_tube(rec: Dict, retrait: float = 0.0) -> List[Dict]:
+    """Le pourtour EXACT du tube (ligne de racine des cordons), sens trigonométrique, rentré de ``retrait`` (0 : face
+    extérieure ; t/2 : ligne moyenne de la paroi) — des morceaux de ``trace`` : un cercle (un arc fermé) pour un rond ;
+    quatre quarts de cercle (rayon des coins r_e − retrait, mêmes centres) et quatre côtés droits pour un carré ou un
+    rectangle. Avant le 03/12/2026 (constat 3 du cahier) : 24 cordes pour un rond, 4 cordes par coin arrondi."""
     if rec["famille"] in ("CHS", "CHS-F", "TUBE"):
-        rr = rec["d"] / 2 - retrait
-        n = 24
-        return [(rr * math.cos(2 * math.pi * k / n), rr * math.sin(2 * math.pi * k / n)) for k in range(n)]
+        return [TR.morceau_arc((0.0, 0.0), rec["d"] / 2 - retrait, 0.0, 2.0 * math.pi)]
     from acier.profiles import familles as F
-    from acier.profiles import geometrie as G
-    h, b, t = rec["h"] - 2 * retrait, rec["b"] - 2 * retrait, rec["t"]
+    h, b, t = rec["h"], rec["b"], rec["t"]
     re, _ = F.rayons(rec["famille"], t)
-    re = max(0.0, re - retrait)
-    coins = [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, h / 2), (-b / 2, h / 2)]
-    ring = G.arrondir(coins, [re] * 4, n=4)
-    return [(float(x), float(y)) for x, y in ring]
+    rr = max(0.0, re - retrait)                                   # le rayon du coin rentré
+    hx, hy = b / 2 - retrait, h / 2 - retrait                     # les demi-côtés du contour rentré
+    cx, cy = hx - rr, hy - rr                                     # les centres des coins (les mêmes pour tout retrait < r_e)
+    out: List[Dict] = []
+    coins = (((-cx, -cy), math.pi), ((cx, -cy), 1.5 * math.pi), ((cx, cy), 0.0), ((-cx, cy), 0.5 * math.pi))
+    for k, (c, t0) in enumerate(coins):
+        if rr > 1e-9:
+            out.append(TR.morceau_arc(c, rr, t0, 0.5 * math.pi))
+        a = TR.fin(out[-1]) if out else (c[0] + rr * math.cos(t0 + 0.5 * math.pi), c[1] + rr * math.sin(t0 + 0.5 * math.pi))
+        cs, tn = coins[(k + 1) % 4]
+        out.append(TR.segment(a, (cs[0] + rr * math.cos(tn), cs[1] + rr * math.sin(tn))))     # le côté droit jusqu'au coin suivant
+    return out
 
 
-def _reporter_contour(rec: Dict, pts: List[Tuple[float, float]]):
-    """``reporter(P, δ)`` de ``cordon.lignes_bande`` pour un tube : le point P du pourtour extérieur ``pts`` reporté sur
-    le pourtour rentré de δ (``contour_tube(rec, δ)``), au même segment et à la même fraction — les deux contours ont
-    les mêmes sommets (mêmes angles : 24 cordes d'un rond ; côtés et cordes des coins d'un carré), le segment reporté
-    est parallèle au segment de la face et raccourci comme le contour (un rond : (r − δ)/r)."""
-    P0 = [np.array(q, float) for q in pts]
-    n = len(P0)
-    rentres: Dict[float, List[np.ndarray]] = {}
-
-    def reporter(P, d):
-        if d not in rentres:
-            rentres[d] = [np.array(q, float) for q in contour_tube(rec, d)]
-        Pd = rentres[d]
-        q = np.asarray(P, float)[:2]
-        best = None
-        for i in range(n):
-            a, b = P0[i], P0[(i + 1) % n]
-            ab = b - a
-            u = float(np.clip(np.dot(q - a, ab) / max(float(np.dot(ab, ab)), 1e-18), 0.0, 1.0))
-            dist = float(np.linalg.norm(a + u * ab - q))
-            if best is None or dist < best[0]:
-                best = (dist, i, u)
-        _, i, u = best
-        if len(Pd) != n:                                     # contour rentré d'un autre nombre de sommets : le point le plus proche
-            return _plus_proche(Pd, q)
-        a, b = Pd[i], Pd[(i + 1) % n]
-        r = a + u * (b - a)
-        return (float(r[0]), float(r[1]), 0.0)
-    return reporter
+def lignes_pleine_tube(rec: Dict, t: float) -> List:
+    """Le pourtour soudé à PLEINE PÉNÉTRATION : la paroi entière, en trois lignes de gorge (la règle des autres pièces,
+    ``cordon.lignes_pleine_penetration``) — la face extérieure (t/6), la ligne moyenne (2t/3) et la face intérieure (t/6),
+    trois pourtours exacts concentriques. Simpson est exact pour ∫ρ dρ et ∫ρ³ dρ : l'aire 2π·r_m·t et l'inertie
+    π/4·(R⁴ − r⁴) de la couronne sont celles de la paroi, et la fibre extrême (la face extérieure) est vérifiée.
+    Avant le 03/12/2026, UNE ligne de gorge t sur la ligne moyenne (un anneau mince) : CHS 88,9 × 8 sous M_y = 1 kN·m,
+    σ = 24,67 N/mm² (24 cordes ; 24,32 avec l'arc exact) au lieu de M·R/I = 26,46 — non conservatif (−6,8 %, −8,1 %).
+    Les trois lignes sont une soudure : une longueur (le pourtour moyen), une gorge t (``etat._chaines``)."""
+    L_moy = TR.longueur_chemin(contour_tube(rec, t / 2), True)
+    out: List = []
+    for lib, d, part in (("bord 1", 0.0, 1.0 / 6.0), ("milieu", t / 2, 2.0 / 3.0), ("bord 2", t, 1.0 / 6.0)):
+        ms = contour_tube(rec, d)
+        for k, m in enumerate(ms, 1):
+            nom = f"pourtour ({lib})" if len(ms) == 1 else f"pourtour ({lib}, {k})"
+            out.append(TR._cordon(m, cordon_bout_a_bout_T, nom, t * part, +1, pleine=True, retours=True, chaine="pourtour",
+                                  l_chaine=L_moy, ferme=True, t_piece=t))
+    return out
 
 
-def _plus_proche(contour: List[np.ndarray], q: np.ndarray) -> Tuple[float, float, float]:
-    best = None
-    for i in range(len(contour)):
-        a, b = contour[i], contour[(i + 1) % len(contour)]
-        ab = b - a
-        u = float(np.clip(np.dot(q - a, ab) / max(float(np.dot(ab, ab)), 1e-18), 0.0, 1.0))
-        r = a + u * ab
-        dist = float(np.linalg.norm(r - q))
-        if best is None or dist < best[0]:
-            best = (dist, r)
-    return (float(best[1][0]), float(best[1][1]), 0.0)
+def _point_haut(ms: List[Dict]) -> Tuple[float, float]:
+    """Le point le plus haut du pourtour, au milieu en x (l'origine des tronçons : le premier y est centré) : le plus haut
+    des bouts des morceaux et des sommets d'arc (θ = 90° dans l'arc : c_y + r)."""
+    ys: List[float] = []
+    for m in ms:
+        ys += [float(TR.debut(m)[1]), float(TR.fin(m)[1])]
+        if m["type"] == "arc":
+            lo, hi = sorted((m["t0"], m["t0"] + m["dt"]))
+            if 0.5 * math.pi + 2.0 * math.pi * math.ceil((lo - 0.5 * math.pi) / (2.0 * math.pi)) <= hi:
+                ys.append(m["c"][1] + m["r"])
+    return (0.0, max(ys))
+
+
+# La POSE du tube (le joint dans l'espace) : la base (u, v, n) du repère du joint, exprimée dans le repère du CHANTIER
+# (X, Y, Z ; Z vers le haut). n est la normale au plan de joint, de la platine vers le tube (l'axe du tube) ; u et v sont
+# dans le plan de joint (le x et le y des dessins de face). La base est orthonormée DIRECTE (u × v = n).
+POSES: Dict[str, Tuple[Tuple[float, float, float], ...]] = {
+    "debout": ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),       # sur une platine horizontale, le tube monte
+    "paroi": ((0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0)),        # contre une paroi verticale (X sort de la paroi), v vers le haut
+    "sous_face": ((1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, -1.0)),  # sous une platine horizontale, le tube descend
+}
+LIBELLES_POSES = {"debout": "tube debout sur platine", "paroi": "tube contre paroi", "sous_face": "sous-face",
+                  "perso": "orientation personnalisée"}
+REPERES_EFFORTS = {"profil": "repère du profilé (N, V_y, V_z, M_y, M_z, T : ils suivent le tube)",
+                   "chantier": "repère du chantier (X, Y, Z fixes ; Z vers le haut)"}
+EFFORTS_CHANTIER = ("FX", "FY", "FZ", "MX", "MY", "MZ")
+TOL_BASE = 1e-3                 # une base saisie à trois décimales (cos 30° = 0,866) est acceptée, puis rendue exacte
+
+
+Vec3 = Tuple[float, float, float]
+
+
+def _scal(a: Vec3, b: Vec3) -> float:
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _vect(a: Vec3, b: Vec3) -> Vec3:
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _norme(a: Vec3) -> float:
+    return math.sqrt(_scal(a, a))
+
+
+def _vec(v, quoi: str) -> Vec3:
+    """Un vecteur de la base saisie : trois composantes finies."""
+    try:
+        x = (float(v[0]), float(v[1]), float(v[2]))
+    except (TypeError, ValueError, IndexError, KeyError):
+        raise ValueError(f"base du joint : {quoi} illisible ({v!r}), trois composantes attendues") from None
+    if not all(math.isfinite(c) for c in x):
+        raise ValueError(f"base du joint : {quoi} illisible ({v!r})")
+    return x
+
+
+def _tourner(axe: str, angle_deg: float, x: Vec3) -> Vec3:
+    """Le vecteur x tourné de ``angle_deg`` autour de l'axe X, Y ou Z du chantier (règle de la main droite)."""
+    c, s = math.cos(math.radians(angle_deg)), math.sin(math.radians(angle_deg))
+    if axe == "X":
+        return (x[0], c * x[1] - s * x[2], s * x[1] + c * x[2])
+    if axe == "Y":
+        return (c * x[0] + s * x[2], x[1], -s * x[0] + c * x[2])
+    if axe == "Z":
+        return (c * x[0] - s * x[1], s * x[0] + c * x[1], x[2])
+    raise ValueError(f"inclinaison : axe « {axe} » inconnu (X, Y ou Z)")
+
+
+def base_joint(p: Dict) -> Dict:
+    """La base (u, v, n) du joint dans le repère du chantier : la pose (``POSES``, ou « perso » et sa base saisie
+    ``p["base"]`` = {"u", "v", "n"}), puis l'``inclinaison`` éventuelle {"axe": X|Y|Z, "angle": degrés} — la pose tournée
+    sous des charges du chantier FIXES. Une base personnalisée est CONTRÔLÉE : unitaire, orthogonale et directe à 10⁻³
+    près (sinon refus nommé), puis rendue exacte (n normé, u orthogonalisé, v = n × u). Bibliothèque standard seule."""
+    pose = p.get("pose", "debout") or "debout"
+    if pose == "perso":
+        b = p.get("base") or {}
+        u, v, n = _vec(b.get("u"), "u"), _vec(b.get("v"), "v"), _vec(b.get("n"), "n")
+        for nom, x in (("u", u), ("v", v), ("n", n)):
+            if abs(_norme(x) - 1.0) > TOL_BASE:
+                raise ValueError(f"base du joint : |{nom}| = {_norme(x):.4f} — une base orthonormée a des vecteurs unitaires")
+        for (n1, x1), (n2, x2) in ((("u", u), ("v", v)), (("u", u), ("n", n)), (("v", v), ("n", n))):
+            if abs(_scal(x1, x2)) > TOL_BASE:
+                raise ValueError(f"base du joint : {n1}·{n2} = {_scal(x1, x2):.4f} — une base orthonormée a des vecteurs orthogonaux")
+        if _scal(_vect(u, v), n) < 0:
+            raise ValueError("base du joint : (u, v, n) est indirecte (u × v = −n) — le repère du joint doit être direct")
+        k = _norme(n)
+        n = (n[0] / k, n[1] / k, n[2] / k)
+        un = _scal(u, n)
+        u = (u[0] - un * n[0], u[1] - un * n[1], u[2] - un * n[2])
+        k = _norme(u)
+        u = (u[0] / k, u[1] / k, u[2] / k)
+        v = _vect(n, u)
+    elif pose in POSES:
+        u, v, n = POSES[pose]
+    else:
+        raise ValueError(f"pose du tube inconnue : « {pose} » ({', '.join(list(POSES) + ['perso'])})")
+    inc = p.get("inclinaison") or {}
+    if inc and float(inc.get("angle", 0.0) or 0.0) != 0.0:
+        axe, ang = str(inc.get("axe", "Y")), float(inc["angle"])
+        u, v, n = _tourner(axe, ang, u), _tourner(axe, ang, v), _tourner(axe, ang, n)
+    return {"pose": pose, "u": [float(x) for x in u], "v": [float(x) for x in v], "n": [float(x) for x in n]}
+
+
+def efforts_c6(p: Dict, e: Dict) -> Tuple[Efforts, Dict]:
+    """Les efforts du tube ramenés au repère du JOINT (x = u, y = v, z = n), au point d'application R = (x_R, y_R, z_R)
+    du repère du joint (il suit le tube : la hauteur réelle de la charge, z_R le long de l'axe), ou réduits en G
+    (``efforts_en`` = « G » : le torseur saisi est déjà réduit au centre des gorges, sans transport).
+    - ``repere`` « profil » (défaut, les notes d'avant) : N, V_z, V_y, M_y, M_z, T du profilé — ils suivent le tube, la
+      pose n'y change rien (V_z → V_y du joint, V_y → V_x, M_y → M_x, M_z → M_y, T → M_z) ;
+    - ``repere`` « chantier » : F_X, F_Y, F_Z (kN), M_X, M_Y, M_Z (kN·m) du chantier, FIXES ; le moteur les projette sur
+      la base du joint (``base_joint``) : changer la pose sous ces charges change le résultat (le but du réglage),
+      tourner la caméra non (le dessin n'est pas une donnée du calcul)."""
+    rep = p.get("repere", "profil") or "profil"
+    ref = (float(p.get("xR", 0.0) or 0.0), float(p.get("yR", 0.0) or 0.0), float(p.get("zR", 0.0) or 0.0))
+    au_centre = (p.get("efforts_en", "R") or "R") == "G"
+    base = base_joint(p)
+    if rep == "profil":
+        eff = Efforts(N=_kn(e.get("N", 0)), Vy=_kn(e.get("Vz", 0)), Vx=_kn(e.get("Vy", 0)),
+                      Mx=_knm(e.get("My", 0)), My=_knm(e.get("Mz", 0)), Mz=_knm(e.get("T", 0)), reference=ref, au_centre=au_centre)
+    elif rep == "chantier":
+        u, v, n = (tuple(base[k]) for k in ("u", "v", "n"))
+        F = (_kn(e.get("FX", 0)), _kn(e.get("FY", 0)), _kn(e.get("FZ", 0)))
+        M = (_knm(e.get("MX", 0)), _knm(e.get("MY", 0)), _knm(e.get("MZ", 0)))
+        eff = Efforts(Vx=_scal(F, u), Vy=_scal(F, v), N=_scal(F, n), Mx=_scal(M, u), My=_scal(M, v), Mz=_scal(M, n),
+                      reference=ref, au_centre=au_centre)
+    else:
+        raise ValueError(f"repère des efforts inconnu : « {rep} » (profil ou chantier)")
+    return eff, dict(base, repere=rep, libelle_pose=LIBELLES_POSES.get(base["pose"], base["pose"]), point=list(ref),
+                     efforts_en="G" if au_centre else "R")
 
 
 def c6(p: Dict, e: Dict) -> Dict:
@@ -471,9 +582,8 @@ def c6(p: Dict, e: Dict) -> Dict:
     notes: List[str] = []
     jon = p.get("jonction", "angle")
     pen, renf = float(p.get("p", 4.0)), float(p.get("renfort", 0.0))
-    pts = contour_tube(rec)
-    ymax = max(y for _, y in pts)
-    s_haut = TR.abscisse_pres(pts, True, (0.0, ymax))      # le premier tronçon centré en haut
+    ms = contour_tube(rec)
+    s_haut = TR.abscisse_pres(ms, True, _point_haut(ms))     # le premier tronçon centré en haut
     calc = jon                                               # la soudure calculée (une partielle qui traverse est pleine)
     if jon == "partielle" and t > 0:
         borne_penetration("pourtour", pen, t)
@@ -481,27 +591,27 @@ def c6(p: Dict, e: Dict) -> Dict:
             notes.append(note_traversante("pourtour", pen, t))
             calc = "pleine"
     if calc == "pleine" and t > 0:
-        ligne = contour_tube(rec, t / 2)
-        cs = TR.chaine("pourtour", ligne, t, +1, ferme=True, constructeur=cordon_bout_a_bout_T, pleine=True, t_piece=t)
+        cs = lignes_pleine_tube(rec, t)
     elif jon == "partielle" and t > 0:
         if renf > 0:
-            cs = TR.chaine_ou_troncons("pourtour", pts, pen + renf, +1, True, tr, s_origine=s_haut)
+            cs = TR.chaine_ou_troncons("pourtour", ms, pen + renf, +1, True, tr, s_origine=s_haut)
         else:
             # la couronne [r − p ; r] DANS la paroi : trois contours de Simpson, chacun le pourtour rentré de 0, p/2, p
-            face = TR.chaine_ou_troncons("pourtour", pts, pen, +1, True, tr, s_origine=s_haut, constructeur=cordon_bout_a_bout_T)
-            cs = lignes_bande(face, pen, reporter=_reporter_contour(rec, pts))
+            # (exacts : un arc rentré garde son centre et ses angles, un côté droit se translate)
+            face = TR.chaine_ou_troncons("pourtour", ms, pen, +1, True, tr, s_origine=s_haut, constructeur=cordon_bout_a_bout_T)
+            cs = lignes_bande(face, pen)
     else:
-        cs = TR.chaine_ou_troncons("pourtour", pts, a, +1, True, tr, s_origine=s_haut)
-    L = TR.longueur_chemin(pts, True)
+        cs = TR.chaine_ou_troncons("pourtour", ms, a, +1, True, tr, s_origine=s_haut)
+    L = TR.longueur_chemin(ms, True)
     disc = [{"nom": "pourtour", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, True, tr["n"], tr["l"]),
              "ferme": True, "L": L}] \
         if tr["n"] >= 1 and calc != "pleine" else []
-    eff = Efforts(N=_kn(e.get("N", 0)), Vy=_kn(e.get("Vz", 0)), Vx=_kn(e.get("Vy", 0)),
-                  Mx=_knm(e.get("My", 0)), My=_knm(e.get("Mz", 0)), Mz=_knm(e.get("T", 0)), reference=(0.0, 0.0, 0.0))
+    eff, repere = efforts_c6(p, e)
+    pts = TR.points_chemin(ms, True, 5.0)
     ext = max(max(abs(x) for x, _ in pts), max(abs(y) for _, y in pts)) + 40
-    pieces = {"vue": "face", "profil": rec, "contour": pts, "platine": [(-ext, -ext), (ext, -ext), (ext, ext), (-ext, ext)],
+    pieces = {"vue": "face", "profil": rec, "contour": ms, "platine": [(-ext, -ext), (ext, -ext), (ext, ext), (-ext, ext)],
               "t_min": t, "perimetre": L, "tp": float(p.get("tp", 15.0)), "jonction": _desc_jonction(jon, a, pen, renf, False, t),
-              "t_rapporte": t}
+              "t_rapporte": t, "repere": repere}
     return {"cordons": cs, "efforts": eff, "beta_Lw": 1.0, "pieces": pieces, "discontinu": disc, "notes": notes}
 
 
@@ -555,32 +665,144 @@ def elements_c8(p: Dict) -> List[Dict]:
     return out
 
 
-def c8(p: Dict, e: Dict) -> Dict:
-    cs: List[Cordon] = []
-    disc = []
-    elements = elements_c8(p)
+def balayage_element(el: Dict) -> float:
+    """Le balayage SIGNÉ (degrés) d'un arc saisi : sa ``longueur`` développée (mm, signée : < 0 dans le sens horaire), ou
+    son ``balayage`` signé, ou ses angles ang1 → ang2 dans le sens trigonométrique (``trace.balayage_degres`` : à cheval
+    sur 0°/360° admis, 350 → 10 vaut 20°) ; un tour au plus."""
+    r = float(el["r"])
+    lg, bal = el.get("longueur"), el.get("balayage")
+    if isinstance(lg, (int, float)) and not isinstance(lg, bool) and lg != 0:
+        return max(-360.0, min(360.0, math.degrees(float(lg) / r)))
+    if isinstance(bal, (int, float)) and not isinstance(bal, bool) and bal != 0:
+        return max(-360.0, min(360.0, float(bal)))
+    return TR.balayage_degres(float(el["ang1"]), float(el["ang2"]))
+
+
+def morceau_element(el: Dict) -> Dict:
+    """Le morceau EXACT d'un élément des cordons libres : un segment, ou un arc (centre, rayon, départ, balayage signé)."""
+    if el["type"] == "arc":
+        r = float(el["r"])
+        if not r > 0:                                        # (SDR-14) un rayon nul ou négatif est refusé, en nommant l'arc
+            raise ValueError(f"{el['nom']} : rayon r = {r:g} mm — un arc a un rayon positif")
+        try:
+            dt = balayage_element(el)
+        except ValueError as e:
+            raise ValueError(f"{el['nom']} : {e}") from None
+        return TR.morceau_arc((float(el["xc"]), float(el["yc"])), r, math.radians(float(el["ang1"])), math.radians(dt))
+    return TR.segment((float(el["x1"]), float(el["y1"])), (float(el["x2"]), float(el["y2"])))
+
+
+def _proche(p, q) -> bool:
+    return math.hypot(float(p[0]) - float(q[0]), float(p[1]) - float(q[1])) <= TR.TOL_JONCTION
+
+
+def _passes(elements: List[Dict]) -> List[List[Tuple[Dict, Dict, int]]]:
+    """Les PASSES des cordons libres, chacune une liste de (élément, morceau, côté) dans le sens du soudage. Un élément
+    sans ``passe`` est sa propre passe (le défaut : chaque élément raccourci de a à ses deux bouts). Les éléments d'une
+    même ``passe`` (une étiquette), dans l'ordre de la liste, se suivent bout à bout : un élément saisi à l'envers est
+    retourné (sa pièce gardée du même côté) ; une interruption (un élément manquant ou désactivé) ouvre une passe neuve."""
+    out: List[List[Tuple[Dict, Dict, int]]] = []
+    vues = set()
     for el in elements:
+        lab = str(el.get("passe") or "")
+        if not lab:
+            out.append([(el, morceau_element(el), int(el.get("cote", 1)))])
+            continue
+        if lab in vues:
+            continue
+        vues.add(lab)
+        run: List[Tuple[Dict, Dict, int]] = []
+        for x in (y for y in elements if str(y.get("passe") or "") == lab):
+            m, cote = morceau_element(x), int(x.get("cote", 1))
+            if not run:
+                run.append((x, m, cote))
+                continue
+            bout = TR.fin(run[-1][1])
+            if _proche(TR.debut(m), bout):
+                run.append((x, m, cote))
+            elif _proche(TR.fin(m), bout):
+                run.append((x, TR.inverser(m), -cote))
+            elif len(run) == 1 and _proche(TR.debut(m), TR.debut(run[0][1])):
+                e0, m0, c0 = run[0]
+                run = [(e0, TR.inverser(m0), -c0), (x, m, cote)]
+            elif len(run) == 1 and _proche(TR.fin(m), TR.debut(run[0][1])):
+                e0, m0, c0 = run[0]
+                run = [(e0, TR.inverser(m0), -c0), (x, TR.inverser(m), -cote)]
+            else:
+                out.append(run)
+                run = [(x, m, cote)]
+        out.append(run)
+    return out
+
+
+def _passe_continue(lab: str, run: List[Tuple[Dict, Dict, int]], notes: List[str]) -> List:
+    """Les cordons d'une passe de plusieurs éléments soudés d'un trait (§4.5.1) : raccourcie de a à ses deux bouts
+    LIBRES seulement (rien aux jonctions ; une passe fermée, nulle part) ; exclue si l − 2a < max(30 mm ; 6a) (a : la
+    plus grande gorge de la passe). Chaque élément garde son nom, sa gorge et son côté (une ligne du tableau)."""
+    if any(_tr(el)["n"] >= 1 for el, _, _ in run):
+        raise ValueError(f"passe « {lab} » : des tronçons sur une passe de plusieurs éléments — une soudure discontinue est "
+                         "faite de passes séparées (retirer l'étiquette de passe, ou souder en continu)")
+    ms = [m for _, m, _ in run]
+    longs = [TR.longueur(m) for m in ms]
+    L = sum(longs)
+    ferme = _proche(TR.fin(ms[-1]), TR.debut(ms[0]))
+    el0, el1 = run[0][0], run[-1][0]
+    a0 = 0.0 if (ferme or el0.get("retours")) else float(el0["a"])
+    a1 = 0.0 if (ferme or el1.get("retours")) else float(el1["a"])
+    s0, s1 = a0, L - a1
+    a_ref = max(float(el["a"]) for el, _, _ in run)
+    exclu = (s1 - s0) < max(L_MIN_ABS, 6.0 * a_ref) - 1e-9
+    noms = " + ".join(el["nom"] for el, _, _ in run)
+    notes.append(f"passe « {lab} » : {noms} soudés d'un trait (§4.5.1) — "
+                 + (f"passe fermée, longueur entière l = {_txt(L)} mm" if ferme else
+                    f"raccourcie de a à ses deux bouts libres seulement : l = {_txt(L)} mm, l_eff = {_txt(s1 - s0)} mm"))
+    cs: List = []
+    acc = 0.0
+    for (el, m, cote), d in zip(run, longs):
+        u0, u1 = max(s0 - acc, 0.0), min(s1 - acc, d)
+        acc += d
+        if u1 - u0 <= 1e-9:
+            continue                                            # tout l'élément tombe dans le raccourcissement d'un bout
+        cs.append(TR._cordon(TR.sous_morceau(m, u0, u1), cordon_angle, el["nom"], float(el["a"]), cote, continu=True,
+                             chaine=el["nom"], ferme=ferme, l_chaine=d, exclu=exclu, passe=lab, l_passe=L))
+    return cs
+
+
+def _txt(x: float) -> str:
+    s = f"{x:.2f}".rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "") else s
+
+
+def c8(p: Dict, e: Dict) -> Dict:
+    cs: List = []
+    disc = []
+    notes: List[str] = []
+    elements = elements_c8(p)
+    actifs = [el for el in elements if el.get("actif", True) is not False]     # décocher garde les données (``actif``)
+    for run in _passes(actifs):
+        if len(run) > 1:
+            cs += _passe_continue(str(run[0][0].get("passe")), run, notes)
+            continue
+        el, m, cote = run[0]
         tr = _tr(el)
-        if el["type"] == "arc":
-            if not float(el["r"]) > 0:                       # (SDR-14) un rayon nul ou négatif est refusé, en nommant l'arc
-                raise ValueError(f"{el['nom']} : rayon r = {float(el['r']):g} mm — un arc a un rayon positif")
-            pts = TR.arc((float(el["xc"]), float(el["yc"])), float(el["r"]), float(el["ang1"]), float(el["ang2"]))
-            ferme = TR.est_ferme_arc(float(el["ang1"]), float(el["ang2"]))
-            s0 = TR.abscisse_pres(pts, True, (float(el["xc"]), float(el["yc"]) + float(el["r"]))) if ferme else 0.0
-            cs += TR.chaine_ou_troncons(el["nom"], pts, float(el["a"]), int(el.get("cote", 1)), ferme, tr, s_origine=s0)
-            L = TR.longueur_chemin(pts, ferme)
+        if m["type"] == "arc":
+            ferme = TR.est_tour(math.degrees(m["dt"]))
+            s0 = TR.abscisse_pres([m], True, (m["c"][0], m["c"][1] + m["r"])) if ferme else 0.0
+            cs += TR.chaine_ou_troncons(el["nom"], [m], float(el["a"]), cote, ferme, tr, s_origine=s0)
+            L = TR.longueur(m)
         else:
             p1, p2 = (float(el["x1"]), float(el["y1"])), (float(el["x2"]), float(el["y2"]))
-            cs += _droit(el["nom"], p1, p2, float(el["a"]), int(el.get("cote", 1)), bool(el.get("retours", False)), tr)
+            cs += _droit(el["nom"], p1, p2, float(el["a"]), cote, bool(el.get("retours", False)), tr)
             L, ferme = math.dist(p1, p2), False
         if tr["n"] >= 1:
             disc.append({"nom": el["nom"], "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, ferme, tr["n"], tr["l"]),
                          "ferme": ferme, "L": L})
     eff = Efforts(N=_kn(e.get("N", 0)), Vx=_kn(e.get("Vx", 0)), Vy=_kn(e.get("Vy", 0)), Mx=_knm(e.get("Mx", 0)),
                   My=_knm(e.get("My", 0)), Mz=_knm(e.get("Mz", 0)),
-                  reference=(float(p.get("xR", 0)), float(p.get("yR", 0)), float(p.get("zR", 0))))
+                  reference=(float(p.get("xR", 0)), float(p.get("yR", 0)), float(p.get("zR", 0))),
+                  au_centre=(p.get("efforts_en", "R") or "R") == "G")
     pieces = {"vue": "plan", "elements": elements, "t_min": None}
-    return {"cordons": cs, "efforts": eff, "beta_Lw": 1.0, "pieces": pieces, "discontinu": disc, "notes": []}
+    return {"cordons": cs, "efforts": eff, "beta_Lw": 1.0, "pieces": pieces, "discontinu": disc, "notes": notes}
 
 
 CONSTRUCTEURS = {"C1": c1, "C2": c2, "C3": c3, "C4": c4, "C5": c5, "C6": c6, "C7": c7, "C8": c8}

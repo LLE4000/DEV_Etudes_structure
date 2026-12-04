@@ -5,6 +5,8 @@ Une seule source : ``st.session_state["sdr"]`` à l'écran est ce dictionnaire.
 """
 import copy
 import json
+import math
+from dataclasses import replace
 from typing import Dict, List, Optional
 
 import numpy as np
@@ -17,6 +19,7 @@ from acier.resistances import fu_bw_cordon
 from . import configurations as CF
 from . import controles as CT
 from . import criteres as K
+from .arc import angle_degres
 from .cordon import A_MIN
 from .groupe import Groupe
 
@@ -208,7 +211,13 @@ def texte_hypothese(ac: Optional[Dict]) -> Optional[str]:
 
 
 # ------------------------------------------------------------------ vérification
-def _position(cordon, s: float) -> str:
+def _position(cordon, s: float, theta: Optional[float] = None) -> str:
+    """Où est un point vérifié : « haut », « bas », « gauche », « droite », « milieu » sur un segment (selon son axe) ; sur
+    un arc, son ANGLE autour du centre (« θ = 110,6° », virgule décimale) — avant le 03/12/2026, un point de cercle se
+    nommait d'après sa corde (« pourtour (1), bas » pour le point de droite)."""
+    if getattr(cordon, "est_arc", False):
+        t = cordon.theta(s) if theta is None else theta
+        return "θ = " + f"{angle_degres(t):.1f}".replace(".", ",") + "°"
     ea = cordon.e_a
     if abs(ea[1]) > 0.7:
         return ("bas" if ea[1] > 0 else "haut") if s == 0.0 else ("haut" if ea[1] > 0 else "bas") if s == 1.0 else "milieu"
@@ -276,6 +285,28 @@ def _chaines(cordons: List[Dict]) -> List[Dict]:
     return out
 
 
+def _geometrie_arc(c) -> Dict:
+    """Ce qu'un arc ajoute à la description d'un cordon (pour le dessin, qui l'échantillonne à SON pas) : l'arc EFFICACE
+    {x_c, y_c, r, ang1 (degrés), balayage (degrés, signé)} et son milieu ; rien pour un segment."""
+    if not getattr(c, "est_arc", False):
+        return {}
+    t1, t2 = c.angles()
+    return {"arc": {"xc": float(c.centre[0]), "yc": float(c.centre[1]), "r": float(c.r), "ang1": math.degrees(t1),
+                    "balayage": math.degrees(t2 - t1)},
+            "milieu": [float(v) for v in c.milieu()]}
+
+
+def _torseur(g: Groupe, e, pr: Dict) -> Dict:
+    """Le torseur transporté UNE fois au centre des gorges (repère du joint ; N, N·mm) : R, G, F, M_R, (R − G) × F et
+    M_G = M_R + (R − G) × F — M_G est celui que le calcul a employé (``Groupe.moment_G``)."""
+    G = [float(pr["xG"]), float(pr["yG"]), 0.0]
+    R = [float(v) for v in e.reference]
+    F = [float(v) for v in e.F()]
+    d = [R[0] - G[0], R[1] - G[1], R[2] - G[2]]
+    bras = [d[1] * F[2] - d[2] * F[1], d[2] * F[0] - d[0] * F[2], d[0] * F[1] - d[1] * F[0]]
+    return {"R": R, "G": G, "F": F, "M_R": [float(v) for v in e.M()], "transport": bras, "M_G": [float(v) for v in g.moment_G(e)]}
+
+
 def verifier(cas: Dict) -> Dict:
     """Vérification complète d'un cas : propriétés du groupe, force et
     composantes de gorge en chaque point, taux selon la méthode choisie et
@@ -299,15 +330,23 @@ def verifier(cas: Dict) -> Dict:
     vus = set()
     for c in cordons:
         if not c.utile:
-            out["cordons_exclus"].append({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.gorge, "p1": [float(v) for v in c.P1],
-                                          "p2": [float(v) for v in c.P2]})
-            nom = c.chaine or c.nom
+            out["cordons_exclus"].append(dict({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.gorge, "p1": [float(v) for v in c.P1],
+                                               "p2": [float(v) for v in c.P2]}, **_geometrie_arc(c)))
+            nom = (f"passe « {c.passe} »" if c.passe else "") or c.chaine or c.nom
             if nom in vus:
                 continue
             vus.add(nom)
             if c.chaine:
+                # la longueur EXACTE de la chaîne (un arc mesure r·Δ : 38 mm développés ne s'écrivent plus d'après une corde
+                # de 37,93 mm) et sa longueur efficace, comparée au minimum
+                L = c.l_passe if c.passe else c.l_chaine
+                ferme = c.ferme
+                le = L if ferme else max(0.0, L - 2.0 * c.gorge)
                 msg = (f"{nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
-                       f"a = {c.gorge:g}, l = {_mm(c.l_chaine)} mm)")
+                       f"a = {c.gorge:g}, l = {_mm(L)} mm, l − 2a = {_mm(le)} mm < {_mm(max(30.0, 6.0 * c.gorge))} mm)"
+                       if c.gorge >= A_MIN - 1e-9 else
+                       f"{nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
+                       f"a = {c.gorge:g}, l = {_mm(L)} mm)")
             else:
                 msg = (f"{c.nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l_eff ≥ max(30 mm ; 6a) exigés ; "
                        f"a = {c.gorge:g}, l_eff = {_mm(c.l_eff)} mm)")
@@ -338,6 +377,9 @@ def verifier(cas: Dict) -> Dict:
     try:
         g = Groupe(cordons, built["beta_Lw"])
         pr = g.proprietes()
+        if built["efforts"].au_centre:
+            # le torseur saisi est DÉJÀ réduit en G : R = G, aucun transport (une saisie distincte d'une charge en un point)
+            built["efforts"] = out["efforts"] = replace(built["efforts"], reference=(pr["xG"], pr["yG"], 0.0), au_centre=False)
         pts = g.forces(built["efforts"])
     except ValueError as e:
         quoi = str(e)
@@ -359,7 +401,7 @@ def verifier(cas: Dict) -> Dict:
         ev = K.evaluer(p, meth, acier["fu"], acier["bw"], fy=acier["fy_min"])
         # une ligne de pleine pénétration n'a pas de « k équivalent » : sa lecture de service est fy/γ_F
         equiv = ev["bureau"] if p["cordon"].pleine else K.els_bureau(p["f"], p["cordon"].a, kq["k_kg_mm_cm"], meth.g)
-        rec = {"cordon": p["cordon"].nom, "a": p["cordon"].a, "s": p["s"], "position": _position(p["cordon"], p["s"]),
+        rec = {"cordon": p["cordon"].nom, "a": p["cordon"].a, "s": p["s"], "position": _position(p["cordon"], p["s"], p.get("theta")),
                "point": [float(v) for v in p["point"]], "f_vec": [float(v) for v in p["f_vec"]], "f": p["f"],
                "sigma_perp": p["sigma_perp"], "tau_perp": p["tau_perp"], "tau_par": p["tau_par"],
                "sigma_c": ev["directionnelle"]["sigma_c"], "taux": ev["taux"], "critere": ev["critere"], "pleine": p["cordon"].pleine,
@@ -380,8 +422,10 @@ def verifier(cas: Dict) -> Dict:
                                "bout_a_bout": c.bout_a_bout, "pleine": c.pleine, "t_piece": c.t_piece,
                                "bande": c.bande, "ligne_bande": c.ligne_bande,
                                "p1": [float(v) for v in c.P1], "p2": [float(v) for v in c.P2],
-                               "u_A": [float(v) for v in c.u_A], "taux": pire["taux"], "position": pire["position"], "f_max": pire["f"]})
+                               "u_A": [float(v) for v in c.u_A], "taux": pire["taux"], "position": pire["position"], "f_max": pire["f"],
+                               "passe": c.passe, **_geometrie_arc(c)})
     out["chaines"] = _chaines(out["cordons"])
+    out["torseur_G"] = _torseur(g, built["efforts"], pr)
     out["comparaison"] = lim
     out["gouvernant"] = gouv
     out["taux_max"] = gouv["taux"]

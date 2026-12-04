@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "b3da6b1cf18607657f7c7a0caaa6ba7405d5e1d47de7e1722343908088d6025c",
+ "sha256": "8a0be567451965067e5a41aae085c4e1e343202c033f63759c3b7a302a94c83c",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -165,6 +165,7 @@
   "acier/resultats.py",
   "acier/soudures/__init__.py",
   "acier/soudures/affichage.py",
+  "acier/soudures/arc.py",
   "acier/soudures/configurations.py",
   "acier/soudures/controles.py",
   "acier/soudures/cordon.py",
@@ -436,8 +437,8 @@
   "soudures"
  ],
  "note": {
-  "sha256": "e2d22e73a98603a54980bfd68d3099daccf68511bc02cd5089bf7995233ccde0",
-  "octets": 2260723,
+  "sha256": "8aa665f82df33ee3482daafd06b236b9604095118a2054a2ec961f0fa6654fcf",
+  "octets": 2260726,
   "reportlab": "5.1.0",
   "fichiers": 109,
   "modules": [
@@ -475,15 +476,15 @@
   "enrobage": "400ba6b375d82f60",
   "flambement": "a3e0277bbce3c040",
   "fondation_grue": "1fa345bde1b514f1",
-  "garde_corps": "5b788c030b72e952",
+  "garde_corps": "ff6da47cd30876ac",
   "plancher": "8804c8883e2861f6",
   "poutre": "996811cce6eefad3",
   "prix_grues": "0ed4e21dc72a1806",
   "profil": "dc71459996e1622e",
   "saf": "9c4d44d1962b112f",
   "sol": "50355c638494a24d",
-  "soudures": "79ffa6ac5be8be1d",
+  "soudures": "8ba4b7c995e38635",
   "taux": "954eb1da293405ef"
  },
- "version": "8d309bd1f636b38d"
+ "version": "32a05079a650d86d"
 }

@@ -77,8 +77,12 @@ class Cordon:
     bande: float = 0.0                    # pénétration partielle sans renfort : la gorge p de la soudure dont cette ligne est
                                           # l'une des trois lignes de Simpson (``lignes_bande``) ; 0 : une ligne seule
     ligne_bande: str = ""                 # « face », « milieu » ou « racine » : la place de la ligne dans la bande
+    passe: str = ""                       # la passe (cordons libres) dont ce cordon est un morceau ; "" : sa propre passe
+    l_passe: float = 0.0                  # la longueur déposée de cette passe
     note: str = ""
     _cache: Dict = field(default_factory=dict, repr=False)
+
+    est_arc = False                       # un segment ; l'arc de cordon est ``arc.CordonArc``
 
     # ------------------------------------------------------------ géométrie
     # Un cordon ne se modifie pas après sa construction (``dataclasses.replace`` en fait un nouveau, ``_cache`` vide) :
@@ -152,6 +156,11 @@ class Cordon:
         centrée sur le cordon (les 2a de bout ne comptent pas)."""
         c = self.milieu()
         return c + (s - 0.5) * self.l_eff * self.e_a
+
+    def inverse(self) -> "Cordon":
+        """Le même cordon parcouru en sens inverse, la pièce gardée du même côté : P1 et P2 échangés, l'axe retourné,
+        les ailes inchangées (elles ne dépendent que du côté physique de la pièce)."""
+        return replace(self, p1=self.p2, p2=self.p1, _cache={})
 
     def verifier_geometrie(self) -> None:
         ea, ua, ub = self.e_a, _unit(self.u_A), _unit(self.u_B)
@@ -262,6 +271,13 @@ def lignes_bande(cordons: list, p: float, reporter=None) -> list:
     out = []
     p = float(p)
     for c in cordons:
+        if getattr(c, "est_arc", False):                       # un arc : le pourtour rentré de d (même centre, rayon réduit)
+            for lib, frac, part in BANDE:
+                q = c.decaler(frac * p)
+                if q is not None:
+                    out.append(replace(q, nom=f"{c.nom} ({lib})", a=p * part, bande=p, ligne_bande=lib, chaine=c.chaine or c.nom,
+                                       l_chaine=c.l_chaine or c.longueur, _cache={}))
+            continue
         vers_ext = np.asarray(c.t_perp, float)                  # dans le plan, hors de la pièce (t_⊥ d'une soudure en T)
         for lib, frac, part in BANDE:
             d = frac * p

@@ -177,9 +177,12 @@ chk("SDR-03 · C7 une face, p 12 = t, N 200 — avant : 42,9 % (critère du cord
     and any("traverse la pièce" in m and "§4.7.1" in m for m in r["messages"]), (r["taux_max"], r["messages"][:1]))
 ef6 = {"N": 200, "Vz": 0, "Vy": 0, "My": 0, "Mz": 0, "T": 0}
 r, rp = verif("C6", {"jonction": "partielle", "p": 5}, ef6), verif("C6", {"jonction": "pleine"}, ef6)
-chk("SDR-03 · C6 SHS 100 × 100 × 5, p 5 = t, N 200 — avant : 39,9 % ; après : 45,9 % = la pleine pénétration ; p 8 > t : REFUS (avant 16,6 % à p 12)",
-    pres(r["taux_max"], rp["taux_max"], 1e-12) and pres(r["taux_max"], 0.45853, 1e-4) and verif("C6", {"jonction": "partielle", "p": 8}, ef6)["statut"] == ET.REFUS,
-    (r["taux_max"], rp["taux_max"]))
+# (03/12/2026, constat 3 du cahier — le harnais suit : 45,853 % avec les coins en 4 cordes et une ligne moyenne ; les coins
+# exacts et la paroi en trois anneaux de Simpson : N/(t·[4·(b − 2r_e) + 2π·(r_e − t/2)])/f_y, r_e = 7,5 mm → 45,828 %)
+taux_shs = 200e3 / (5 * (4 * (100 - 2 * 7.5) + 2 * math.pi * (7.5 - 2.5))) / 235
+chk("SDR-03 · C6 SHS 100 × 100 × 5, p 5 = t, N 200 — avant : 39,9 % ; après : 45,8 % = la pleine pénétration (coins exacts) ; p 8 > t : REFUS (avant 16,6 % à p 12)",
+    pres(r["taux_max"], rp["taux_max"], 1e-12) and pres(r["taux_max"], taux_shs, 1e-12) and verif("C6", {"jonction": "partielle", "p": 8}, ef6)["statut"] == ET.REFUS,
+    (r["taux_max"], rp["taux_max"], taux_shs))
 r, rp = verif("C3", {"jonction": "partielle", "p": 10, "deux_cordons": False}, {"V": 60}), verif("C3", {"jonction": "pleine"}, {"V": 60})
 chk("SDR-03 · C3 une face, p 10 = t, V 60 — avant : 52,1 % ; après : 61,6 % = la pleine pénétration",
     pres(r["taux_max"], rp["taux_max"], 1e-12) and pres(r["taux_max"], 0.61555, 1e-4), (r["taux_max"], rp["taux_max"]))
@@ -315,7 +318,9 @@ chk("SDR-15 · SOUDURES_ETUDE §2.1 — avant : « n_t = (u_A − u_B)/√2 » ;
 
 # ====================================================================== SDR-18 — le sélecteur de tube
 print("\n=== SDR-18 — le sélecteur de tube de C6 : la géométrie d'un cordon et les propriétés d'un groupe calculées une fois ===")
-c = CF.construire("C6", copy.deepcopy(CF.PARAMS_DEFAUT["C6"]), CF.EFFORTS_DEFAUT["C6"])["cordons"][0]
+# (03/12/2026 — le harnais suit : le premier cordon d'un SHS est un coin, un ARC exact dont le repère tourne ; un côté droit
+# est un segment, qui garde ses vecteurs)
+c = next(c for c in CF.construire("C6", copy.deepcopy(CF.PARAMS_DEFAUT["C6"]), CF.EFFORTS_DEFAUT["C6"])["cordons"] if not c.est_arc)
 chk("SDR-18 · un cordon garde ses vecteurs (e_a, n_t, t_⊥, longueur) — avant : recalculés à chaque lecture (186 tubes × 300 lignes de gorge)",
     c.e_a is c.e_a and c.n_t is c.n_t and c.t_perp is c.t_perp and not c.e_a.flags.writeable)
 g = Groupe(CF.construire("C6", copy.deepcopy(CF.PARAMS_DEFAUT["C6"]), CF.EFFORTS_DEFAUT["C6"])["cordons"])

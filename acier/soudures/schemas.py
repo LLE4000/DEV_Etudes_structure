@@ -37,9 +37,37 @@ from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit 
 from acier.formats import F, f0
 
 from . import configurations as CF
+from . import trace as TR
 from .affichage import taux_texte
 
 S2 = math.sqrt(2.0)
+# Le PAS du dessin d'un arc (degrés) : un arc de cordon, un pourtour de tube s'échantillonnent ICI, pour le trait seulement.
+# Le calcul intègre l'arc exact (``arc.py``) : ce pas ne touche aucun résultat (avant le 03/12/2026, le dessin joignait
+# les cordes du calcul — affiner le dessin aurait changé les taux).
+PAS_DESSIN_DEG = 3.0
+
+
+def _cordons_dessin(cordons: List[Dict]) -> List[Dict]:
+    """Les cordons à dessiner : un segment tel quel ; un ARC (sa clé « arc », ``etat._geometrie_arc``) en cordes au pas du
+    dessin, chacune avec son aile u_A tournée (même chaîne, même nom : la bande reste d'un seul tenant)."""
+    out: List[Dict] = []
+    for c in cordons:
+        ar = c.get("arc")
+        if not ar:
+            out.append(c)
+            continue
+        t0, dt = math.radians(ar["ang1"]), math.radians(ar["balayage"])
+        xc, yc, r = ar["xc"], ar["yc"], ar["r"]
+        tm = t0 + dt / 2.0
+        ua = c.get("u_A") or (0.0, 0.0, 0.0)
+        radial = ua[0] * math.cos(tm) + ua[1] * math.sin(tm)          # ± la part de u_A dans le plan (n = ŝ·e_r)
+        n = max(2, int(math.ceil(abs(math.degrees(dt)) / PAS_DESSIN_DEG)))
+        for k in range(n):
+            ta, tb = t0 + dt * k / n, t0 + dt * (k + 1) / n
+            tc = (ta + tb) / 2.0
+            out.append(dict(c, p1=[xc + r * math.cos(ta), yc + r * math.sin(ta), 0.0], p2=[xc + r * math.cos(tb), yc + r * math.sin(tb), 0.0],
+                            u_A=[radial * math.cos(tc), radial * math.sin(tc), ua[2] if len(ua) > 2 else 0.0]))
+    return out
 
 
 def options_schemas(lvl: int = 2) -> Options:
@@ -372,7 +400,7 @@ def _bandes(s, res, X, Y):
     """Les bandes de tous les cordons dans une vue du plan de joint : cordons d'angle à a·√2 hors de la
     pièce, soudures bout à bout centrées sur la ligne de joint (largeur = pénétration), pleine
     pénétration en T : liseré de chaque côté (la pièce est soudée sur toute son épaisseur) ; exclus en interrompu."""
-    for segs in _chaines_ordonnees(res.get("cordons", [])):
+    for segs in _chaines_ordonnees(_cordons_dessin(res.get("cordons", []))):
         c0 = segs[0]
         if c0.get("bande"):
             # pénétration partielle sans renfort : la bande [face − p ; face] DANS la pièce, dessinée une fois depuis la
@@ -388,6 +416,12 @@ def _bandes(s, res, X, Y):
                 nx, ny = _normale_vue(c, X, Y)
                 w = c["bande"]
                 s.append(_poly(["wb"], [(x1, y1), (x2, y2), (x2 - nx * w, y2 - ny * w), (x1 - nx * w, y1 - ny * w)]))
+            continue
+        if c0.get("pleine") and c0.get("ferme") and any("(bord 2" in c["nom"] for c in segs):
+            # un pourtour de tube soudé à pleine pénétration : l'anneau de la paroi, de sa face intérieure (la ligne
+            # « bord 2 ») à sa face extérieure — une bande fermée d'épaisseur t
+            interieur = [dict(c, a=c.get("t_piece") or c["a"]) for c in segs if "(bord 2" in c["nom"]]
+            s.append(_poly(["wb"], _bande_chaine(interieur, X, Y, k=1.0 / S2)))
             continue
         if c0.get("pleine") and "bord" in c0["nom"]:
             for c in segs:
@@ -408,7 +442,7 @@ def _bandes(s, res, X, Y):
             continue
         k = 1.0 / S2 if (c0.get("pleine") or c0.get("bout_a_bout")) else 1.0
         s.append(_poly(["wb"], _bande_chaine(segs, X, Y, k=k)))
-    for c in res.get("cordons_exclus", []):
+    for c in _cordons_dessin(res.get("cordons_exclus", [])):
         s.append(_path(["wbx"], [[(X(c["p1"]), Y(c["p1"])), (X(c["p2"]), Y(c["p2"]))]]))
 
 
@@ -905,10 +939,10 @@ def c6_face(res, opt):
     s = []
     s.append(_rect(["pp"], bb0["x1"], bb0["y1"], bb0["x2"] - bb0["x1"], bb0["y2"] - bb0["y1"]))
     t = float(rec.get("t", 0) or 0)
-    ext = [(x, -y) for x, y in pc["contour"]]
+    ext = [(x, -y) for x, y in TR.points_chemin(pc["contour"], True, PAS_DESSIN_DEG)]
     s.append(_poly(["ps"], ext))
     if t > 0:
-        inn = [(x, -y) for x, y in CF.contour_tube(rec, t)]
+        inn = [(x, -y) for x, y in TR.points_chemin(CF.contour_tube(rec, t), True, PAS_DESSIN_DEG)]
         s.append(_poly(["pp"], inn))
         s.append(_path(["ht"], [l for l in _hachures(ext) if not _dans(inn, ((l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2))]))
     _bandes(s, res, X, Y)
@@ -1042,7 +1076,7 @@ def c7_coupe(res, opt):
 # ====================================================================== C8 cordons libres
 def c8_joint(res, opt):
     X, Y = _proj_plan()
-    cs = res.get("cordons", []) + res.get("cordons_exclus", [])
+    cs = _cordons_dessin(res.get("cordons", []) + res.get("cordons_exclus", []))
     e = res["efforts"]
     xs = [X(c["p1"]) for c in cs] + [X(c["p2"]) for c in cs] + [X(e.reference)]
     ys = [Y(c["p1"]) for c in cs] + [Y(c["p2"]) for c in cs] + [Y(e.reference)]
@@ -1054,7 +1088,7 @@ def c8_joint(res, opt):
     s = []
     s.append(_rect(["bg"], bb0["x1"], bb0["y1"], bb0["x2"] - bb0["x1"], bb0["y2"] - bb0["y1"]))
     _bandes(s, res, X, Y)
-    for segs in _chaines_ordonnees(res.get("cordons", [])):         # le nom de chaque chaîne, hors de la pièce (côté u_A)
+    for segs in _chaines_ordonnees(_cordons_dessin(res.get("cordons", []))):   # le nom de chaque chaîne, hors de la pièce (côté u_A)
         c = segs[len(segs) // 2]
         mx_, my_ = (X(c["p1"]) + X(c["p2"])) / 2, (Y(c["p1"]) + Y(c["p2"])) / 2
         nx, ny = _normale_vue(c, X, Y)

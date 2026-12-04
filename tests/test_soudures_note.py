@@ -165,8 +165,13 @@ t8b = norm(texte(pdfs["C5 HEA 200 six efforts"], 1))
 chk("HEA 200 : 24 points ne tiennent pas en page 1 → le pire point de chacun des 8 cordons, détail des 24 en page 2",
     "le pire point de chaque cordon (24 points calculés) — détail en page 2" in norm(texte(pdfs["C5 HEA 200 six efforts"])) and "VÉRIFICATIONSPARPOINT" in serre(t8b))
 t6b = norm(texte(pdfs["C6 CHS par tronçons"], 1))
-chk("CHS par tronçons : 48 points de calcul → page 1 le pire de chacun des 4 tronçons, page 2 idem (pas 48 lignes)",
-    "le pire point de chaque cordon (48 points calculés)" in t6 and "le pire point de chacun des 4 cordons (48 points calculés)" in t6b)
+# (03/12/2026, constat 3 du cahier — le harnais suit : 48 points, trois par corde de 15°, et la page 2 n'en gardait que le
+# pire de chaque tronçon ; un tronçon est UN arc exact — ses bouts, son milieu et ses maximums intérieurs, nommés par leur
+# angle : 16 points pour les quatre, tous détaillés en page 2)
+chk("CHS par tronçons : 16 points de calcul (avant : 48, trois par corde) → page 1 le pire de chacun des 4 tronçons, page 2 les 16, "
+    "chacun à son angle (θ)",
+    "le pire point de chaque cordon (16 points calculés) — détail en page 2" in t6 and t6b.count("θ = ") == 16
+    and "points calculés" not in t6b)
 
 # ================================================================
 print("\n=== 5. Méthode ELS ===")

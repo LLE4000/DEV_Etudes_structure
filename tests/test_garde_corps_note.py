@@ -205,10 +205,12 @@ chk("3 · BARREAUX — Plat 30x8, η 78 % (déversement, GC-13 : 99/(0,811 × 15
     "η78%3·BARREAUX—Plat30x8" in s1 and "L = 950 mm · eb = 110 mm · sur deux appuis" in p1 and "Mcr = C1·π/L·" in p1 and "= 1,358 kN·m" in p1
     and "ηLT = σ/ χLT·σadm = 99/ 0,811 × 156,7 = 77,9 %" in p1
     and "M = Qr·L/4 = 0,5 × 950/4/103 = 0,1187 kN·m" in p1 and "L3/ 48·E·I" in p1)
-chk("4 · ANCRAGE — platine boulonnée, η 59 %, le cas et les efforts en pied (virgules françaises), SOUDURE — C6 du module Soudures, η = |f|/Fadm = 59,4 %",
+# (03/12/2026, constat 3 du cahier — le harnais suit : les coins du tube soudé sont EXACTS, quatre quarts de cercle au lieu
+# de seize cordes : 233,2/392,4 = 59,4 % → 232,5/392,4 = 59,3 %)
+chk("4 · ANCRAGE — platine boulonnée, η 59 %, le cas et les efforts en pied (virgules françaises), SOUDURE — C6 du module Soudures, η = |f|/Fadm = 59,3 %",
     "η59%4·ANCRAGE—platineboulonnée" in s1 and "Gouverne : cas 1 · qh seule · en pied du montant M2 : N = 0,00 kN, V = 0,45 kN, M = 0,495 kN·m (efforts de service)" in p1
     # (le harnais suit, GC-01 / GC-10) la fixation est vérifiée sur chaque montant : la ligne nomme celui qui gouverne (M2)
-    and "SOUDURE—C6DUMODULESOUDURES" in s1 and "η = |f|/Fadm = 233,2/392,4 = 59,4 %" in p1)
+    and "SOUDURE—C6DUMODULESOUDURES" in s1 and "η = |f|/Fadm = 232,5/392,4 = 59,3 %" in p1)
 i_a = s1.index("4·ANCRAGE")
 bloc_a = s1[i_a:]
 chk("… puis ANCRAGES — EFFORTS (z, Z, Ft = Z/n, Fv), ANCRAGES — RÉSISTANCES ET TAUX (NRd/γF, ηinter, ηt), PLATINE EN FLEXION (m, beff, Mp, σp, treq, ηp), dans cet ordre",

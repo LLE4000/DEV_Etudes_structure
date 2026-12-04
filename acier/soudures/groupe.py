@@ -24,8 +24,13 @@ OBLIQUE (0,0)→(100,100) sous un moment selon son axe rendait 0,0 % « ok » au
 lieu d'un refus (non conservatif), et le double de la contrainte sous un
 moment perpendiculaire (77,20 % au lieu de 38,60 %).
 Les gorges différentes sont pondérées par a : chaque cordon prend une force
-proportionnelle à sa gorge, à contrainte égale. f varie linéairement le long
-d'un cordon : on l'évalue aux deux extrémités efficaces et au milieu.
+proportionnelle à sa gorge, à contrainte égale. Un cordon est un SEGMENT ou un
+ARC de cercle (``arc.CordonArc``, intégré exactement : L, A, G, I_x, I_y, I_xy
+en formes fermées). Sur un segment, f varie linéairement et le repère de gorge
+est fixe : σ⊥, τ⊥, τ∥ sont affines, σ_c et |f| convexes le long du segment —
+leur maximum est à un bout ; on évalue les deux extrémités efficaces et le
+milieu. Sur un arc, le repère TOURNE : les bouts, le milieu et les maximums
+intérieurs de chaque forme de critère (``arc.ProfilArc.extremums``).
 Unités : mm, N, N·mm, N/mm, mm², mm⁴.
 """
 import math
@@ -47,6 +52,9 @@ class Efforts:
     My: float = 0.0
     Mz: float = 0.0
     reference: Tuple[float, float, float] = (0.0, 0.0, 0.0)
+    # le torseur est DÉJÀ réduit au centre des gorges (une saisie « en G », distincte d'une charge en un point) :
+    # etat.verifier pose R = G une fois G connu, sans transport
+    au_centre: bool = False
 
     def F(self) -> np.ndarray:
         return np.array([self.Vx, self.Vy, self.N], dtype=float)
@@ -82,9 +90,16 @@ class Groupe:
         if not cs:
             raise ValueError("aucun cordon utile (gorge ≥ 3 mm et longueur efficace ≥ max(30 mm ; 6a))")
         A = sum(c.a * c.l_eff for c in cs)
-        G = sum(c.a * c.l_eff * c.milieu() for c in cs) / A
+        S = [_moment_premier(c) for c in cs]
+        G = np.array([sum(s[0] for s in S) / A, sum(s[1] for s in S) / A, 0.0])
         Ix = Iy = Ixy = 0.0
         for c in cs:
+            if c.est_arc:                                # l'arc : ses intégrales exactes (arc.CordonArc.inerties)
+                ix, iy, ixy = c.inerties(float(G[0]), float(G[1]))
+                Ix += ix
+                Iy += iy
+                Ixy += ixy
+                continue
             p1, p2 = c.point(0.0) - G, c.point(1.0) - G
             L, a = c.l_eff, c.a
             # intégrales d'un segment droit : ∫ y² dl = L·(y1² + y1·y2 + y2²)/3, ∫ x·y dl = L·(2x1y1 + x1y2 + x2y1 + 2x2y2)/6
@@ -150,6 +165,12 @@ class Groupe:
                              "à un point n'a pas d'inertie polaire et ne peut pas l'équilibrer")
         out = []
         for c in self.utiles:
+            if c.est_arc:                                # l'arc : bouts, milieu et maximums intérieurs (arc.ProfilArc)
+                m = float(MG[2]) / J if J > 1e-9 else 0.0
+                prof = c.profil((float(G[0]), float(G[1])), (float(F[0]), float(F[1]), float(F[2])), float(A), float(b), float(c_), m,
+                                float(self.beta_Lw))
+                out += _points_arc(c, prof, s_list)
+                continue
             for s in s_list:
                 P = c.point(s)
                 r = P - G
@@ -160,6 +181,33 @@ class Groupe:
                 comp = c.composantes(f)
                 out.append({"cordon": c, "s": s, "point": P, "f_vec": f, **comp})
         return out
+
+
+def _moment_premier(c) -> Tuple[float, float]:
+    """(∫x·dA ; ∫y·dA) d'un cordon : a·l_eff·(son milieu) pour un segment (le calcul d'avant, mêmes opérations, mêmes
+    nombres), l'intégrale exacte de l'arc efficace pour un arc (``arc.CordonArc.moments``)."""
+    if c.est_arc:
+        return c.moments()
+    k, m = c.a * c.l_eff, c.milieu()
+    return (k * float(m[0]), k * float(m[1]))
+
+
+def _points_arc(c, prof, s_list: Sequence[float]) -> List[Dict]:
+    """Les points vérifiés d'un arc : ses bouts efficaces (un seul sur un cercle fermé), les abscisses ``s_list`` et les
+    maximums de chaque forme de critère, rangés le long de l'arc ; un angle déjà retenu (à 10⁻⁹ rad) n'est pas répété.
+    Point et force en tuples (bibliothèque standard : ``etat.verifier`` les relit composante par composante)."""
+    t1, t2 = c.angles()
+    ts = [t1 + s * (t2 - t1) for s in s_list if not (c.ferme_geom and s >= 1.0)]
+    ts += prof.extremums(list(ts))
+    out, vus = [], []
+    for t in sorted(ts, key=lambda t: (t - t1) / (t2 - t1)):
+        if any(abs(t - v) <= 1e-9 for v in vus):
+            continue
+        vus.append(t)
+        x, y = c.xy(t)
+        comp = prof.composantes(t)
+        out.append({"cordon": c, "s": (t - t1) / (t2 - t1), "theta": t, "point": (x, y, 0.0), "f_vec": prof.f(t), **comp})
+    return out
 
 
 # ------------------------------------------------------------ groupe en ligne
