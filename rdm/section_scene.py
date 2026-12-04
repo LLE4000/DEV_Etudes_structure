@@ -298,8 +298,12 @@ def _rapport(n: float) -> float:
 
 
 def scene(modele, resultat: Dict, cotes: Sequence[Dict], textes: Optional[Dict] = None, cadre: Sequence[float] = (390.0, 627.0),
-          px: float = 13.0, marge: float = 0.08, papier_mm: Optional[float] = None) -> Dict:
-    """La scène commune à l'écran et à la note (voir l'en-tête)."""
+          px: float = 13.0, marge: float = 0.08, papier_mm: Optional[float] = None, note: bool = False) -> Dict:
+    """La scène commune à l'écran et à la note (voir l'en-tête). ``note`` : la scène du CROQUIS de la note, qui montre
+    tout à la fois — les PIÈCES y ont aussi leur numéro (①, ①′, ② : les lignes de son tableau de Huygens-Steiner ;
+    l'écran ne numérote que les outils, spec § 2.7) et les explications des quatre fibres (v, fibre d'origine) sont
+    posées ENSEMBLE, sans se chevaucher entre elles (à l'écran, une seule est montrée à la fois) ; ni l'écart ni les
+    axes principaux n'y sont expliqués (la note les écrit)."""
     r = resultat
     W, H = float(cadre[0]), float(cadre[1])
     ok = bool(r.get("ok"))
@@ -334,7 +338,7 @@ def scene(modele, resultat: Dict, cotes: Sequence[Dict], textes: Optional[Dict] 
             rapport = _rapport(s / papier_mm)
             s = rapport * papier_mm
         vue = (centre[0] - 0.5 * W * s, centre[0] + 0.5 * W * s, centre[1] - 0.5 * H * s, centre[1] + 0.5 * H * s)
-        sc = _poser(modele, r, cotes, textes, vue, s, px, mat, centre, boites_piece, aretes_mat, couplee, insts)
+        sc = _poser(modele, r, cotes, textes, vue, s, px, mat, centre, boites_piece, aretes_mat, couplee, insts, note)
         # les étiquettes sans place (celles du repos d'abord) élargissent la bande ; un élargissement qui n'en pose pas une
         # de plus est le dernier (on garde alors le dessin le plus grand)
         echecs = (sum(1 for e in sc["etiquettes"] if not e["place"] and e["groupe"] == "repos"),
@@ -353,7 +357,7 @@ def scene(modele, resultat: Dict, cotes: Sequence[Dict], textes: Optional[Dict] 
 
 
 def _poser(modele, r: Dict, cotes: Sequence[Dict], textes, vue, s: float, px: float, mat, centre, boites_piece, aretes_mat,
-           couplee: bool, insts) -> Dict:
+           couplee: bool, insts, note: bool = False) -> Dict:
     """La scène à l'échelle s : géométrie, traits, étiquettes placées."""
     ok = bool(r.get("ok"))
     h = HAUTEUR * px * s
@@ -373,6 +377,9 @@ def _poser(modele, r: Dict, cotes: Sequence[Dict], textes, vue, s: float, px: fl
     sc["outils"], sc["numeros"] = [], []
     for i in insts:
         if i["role"] == "plein":
+            effet, repere = effets.get((i["objet"], i["copie"]), (None, None))
+            if note and repere is not None and effet != "sans_effet":
+                sc["numeros"].append({"objet": i["objet"], "copie": i["copie"], "point": _p(repere), "effet": effet})
             continue
         effet, repere = effets.get((i["objet"], i["copie"]), (None, None))
         x = {"objet": i["objet"], "copie": i["copie"], "role": i["role"], "effet": effet}
@@ -447,19 +454,19 @@ def _poser(modele, r: Dict, cotes: Sequence[Dict], textes, vue, s: float, px: fl
             ancre = _plus(bout, dedans, 0.9 * h)
         demandes.append({"cle": f"axe:{a['nom']}", "sorte": "axe", "groupe": "repos", "objet": None, "ancre": ancre, "sens": dedans,
                          "priorite": 5, "filet": False})
-    sc["fibres"] = _fibres(r, mat, geo, demandes, couplee) if ok else {}
-    sc["etiquettes"] = _placer(demandes, textes, px, s, vue, grille, modele)
+    sc["fibres"] = _fibres(r, mat, geo, demandes, couplee, note) if ok else {}
+    sc["etiquettes"] = _placer(demandes, textes, px, s, vue, grille, modele, note)
     return sc
 
 
-def _fibres(r: Dict, mat, geo: Dict, demandes: List[Dict], couplee: bool) -> Dict:
+def _fibres(r: Dict, mat, geo: Dict, demandes: List[Dict], couplee: bool, note: bool = False) -> Dict:
     """La géométrie des fibres (trait, axe de G parallèle, cote v, fibre d'origine) et les étiquettes de leur
     explication (« v », « avant · enlevée par », l'écart)."""
     g, o, h = geo["g"], geo["o"], geo["h"]
     G = (r["yG"], r["zG"])
     out = {}
     marge = 2.0 * g
-    cles = COTES_FIBRES + (("1+", "1-", "2+", "2-") if couplee else ())
+    cles = COTES_FIBRES + (("1+", "1-", "2+", "2-") if couplee and not note else ())
     for k in cles:
         f = r["fibres"].get(k)
         if not f or f.get("W") is None:
@@ -489,8 +496,9 @@ def _fibres(r: Dict, mat, geo: Dict, demandes: List[Dict], couplee: bool) -> Dic
                              "ancre": pt(smin - marge, f0 + 0.8 * h), "sens": tuple(u), "priorite": 6, "filet": False})
             fp = u[0] * f["point"][0] + u[1] * f["point"][1]
             sp = p[0] * f["point"][0] + p[1] * f["point"][1]
-            demandes.append({"cle": f"ecart:{k}", "sorte": "ecart", "groupe": groupe, "objet": None,
-                             "ancre": pt(sp + g, 0.5 * (fp + f0)), "sens": p, "priorite": 6, "filet": False})
+            if not note:
+                demandes.append({"cle": f"ecart:{k}", "sorte": "ecart", "groupe": groupe, "objet": None,
+                                 "ancre": pt(sp + g, 0.5 * (fp + f0)), "sens": p, "priorite": 6, "filet": False})
         out[k] = x
     return out
 
@@ -509,8 +517,9 @@ def _candidats(ancre, sens, pas: float):
             yield (ancre[0] + rk * c, ancre[1] + rk * sn)
 
 
-def _placer(demandes: List[Dict], textes, px: float, s: float, vue, grille: _Grille, modele) -> List[Dict]:
-    """Pose chaque étiquette (voir l'en-tête du module) ; les groupes « repos » d'abord, puis les autres."""
+def _placer(demandes: List[Dict], textes, px: float, s: float, vue, grille: _Grille, modele, ensemble: bool = False) -> List[Dict]:
+    """Pose chaque étiquette (voir l'en-tête du module) ; les groupes « repos » d'abord, puis les autres. ``ensemble`` :
+    les explications de toutes les fibres s'évitent entre elles (le croquis de la note les montre toutes)."""
     ordre = sorted(range(len(demandes)), key=lambda i: (demandes[i]["groupe"] != "repos", demandes[i]["groupe"], demandes[i]["priorite"], i))
     poses: Dict[str, List] = {}
     out: List[Optional[Dict]] = [None] * len(demandes)
@@ -522,7 +531,8 @@ def _placer(demandes: List[Dict], textes, px: float, s: float, vue, grille: _Gri
         d = demandes[k]
         w, hh = _taille(textes, d["cle"], d["sorte"], px)
         w, hh = w * s, hh * s
-        voisins = poses.setdefault("repos", []) + (poses.setdefault(d["groupe"], []) if d["groupe"] != "repos" else [])
+        cle_g = "explication" if ensemble and d["groupe"].startswith("explication:") else d["groupe"]
+        voisins = poses.setdefault("repos", []) + (poses.setdefault(cle_g, []) if cle_g != "repos" else [])
         choisi, place = None, False
         # l'ancre ramenée dans la vue (une étiquette au bout d'un trait qui touche le bord part de la place la plus
         # proche où elle tient entière)
@@ -538,7 +548,7 @@ def _placer(demandes: List[Dict], textes, px: float, s: float, vue, grille: _Gri
         if choisi is None:
             cy, cz = d["ancre"]
             choisi = (cy - 0.5 * w, cy + 0.5 * w, cz - 0.5 * hh, cz + 0.5 * hh)
-        poses[d["groupe"]].append(choisi)
+        poses[cle_g].append(choisi)
         c = ((choisi[0] + choisi[1]) / 2, (choisi[2] + choisi[3]) / 2)
         filet = None
         if d["filet"] and d["objet"] in contours:

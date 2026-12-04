@@ -58,7 +58,10 @@ def _moins(a: Sequence[Tuple[float, float]], b: Sequence[Tuple[float, float]]) -
 def _anneau(contour: Sequence, n_tour: int, o: Tuple[float, float]) -> List[Tuple[float, float]]:
     """Le polygone INSCRIT d'un contour (sommets rapportés à o). Un segment garde son départ ; un arc garde ses deux bouts
     et prend, entre eux, les angles k·2π/n de son cercle (une grille COMMUNE : deux arcs du même cercle — le bord d'une
-    entaille et celui de son tube — ont les mêmes cordes, sans copeau entre elles)."""
+    entaille et celui de son tube — ont les mêmes cordes, sans copeau entre elles). L'angle est RAMENÉ dans le tour,
+    (k mod n)·2π/n, avant le sinus et le cosinus : un arc qui passe 2π (la copie d'une entaille tournée de 270° depuis
+    90°) ou qui part sous 0 donne au même point du cercle le MÊME sommet que le tube, au bit près — sinon 10⁻¹³ mm les
+    séparent, et ce copeau d'aire nulle déplace la fibre extrême (W à 10⁻³ : « le contrôle ne tient pas » à tort)."""
     pas = 2.0 * math.pi / n_tour
     pts = []
     for e in contour:
@@ -67,11 +70,10 @@ def _anneau(contour: Sequence, n_tour: int, o: Tuple[float, float]) -> List[Tupl
             continue
         t0, t1 = e.t0, e.t0 + e.dt
         lo, hi = min(t0, t1), max(t0, t1)
-        ks = range(int(math.floor(lo / pas)) + 1, int(math.ceil(hi / pas)))
-        angles = [k * pas for k in ks if lo + 1e-9 * pas < k * pas < hi - 1e-9 * pas]
+        ks = [k for k in range(int(math.floor(lo / pas)) + 1, int(math.ceil(hi / pas))) if lo + 1e-9 * pas < k * pas < hi - 1e-9 * pas]
         if e.dt < 0.0:
-            angles.reverse()
-        pts.extend((e.c[0] + e.r * math.cos(t) - o[0], e.c[1] + e.r * math.sin(t) - o[1]) for t in angles)
+            ks.reverse()
+        pts.extend((e.c[0] + e.r * math.cos((k % n_tour) * pas) - o[0], e.c[1] + e.r * math.sin((k % n_tour) * pas) - o[1]) for k in ks)
     return pts
 
 

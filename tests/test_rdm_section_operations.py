@@ -300,6 +300,21 @@ c = SCO.controler(doc(plein(1, {"type": "tube", "d": 1100, "t": 10.2}),
                       trou(2, {"type": "entaille", "hote": 1, "angle": 90, "largeur": 150, "flancs": "paralleles"}, cibles=[1],
                            repeter={"type": "polaire", "n": 3, "centre": [0, 0], "pas": 120})))
 chk("entaille à flancs PARALLÈLES (pas de forme fermée) : le polygone fin converge à 10⁻⁴", c["polygone"]["converge"], c["polygone"]["ecart_max"])
+
+
+def entailles(angle, n, pas):
+    """Le tube Ø 1 100 × 10,2 et n entailles de 60 (arc ext., flancs radiaux) tous les ``pas`` degrés depuis ``angle``."""
+    return doc(plein(1, {"type": "tube", "d": 1100, "t": 10.2}),
+               trou(2, {"type": "entaille", "hote": 1, "angle": angle, "largeur": 60, "mesure": "arc", "rayon": "ext", "flancs": "radiaux"},
+                    cibles=[1], repeter={"type": "polaire", "n": n, "centre": [0, 0], "pas": pas}))
+
+
+for angle_, n_, pas_ in ((90, 4, 90), (-90, 4, 90), (90, 12, 30)):
+    c = SCO.controler(entailles(angle_, n_, pas_))
+    chk(f"entailles ×{n_} tous les {pas_}° depuis {angle_}° (un arc au-delà de 2π ou sous 0) : le bord de l'entaille et celui du tube "
+        "ont les MÊMES sommets — pas de copeau qui déplace la fibre de droite ; le polygone converge à 10⁻⁴, le contrôle tient",
+        c["polygone"]["converge"] and c["tenu"] and c["polygone"]["lignes"][-1]["ecarts"]["Wel_z_droite"] < 1e-4,
+        (c["polygone"]["ecart_max"], c["polygone"]["lignes"][-1]["ecarts"]))
 vrai = GF.Arrangement.matiere
 
 
@@ -381,7 +396,32 @@ try:
 finally:
     GP.Arc.integrales = vrai_arc
 chk("mutation « arc discrétisé dans le calcul exact » : le contrôle indépendant ne tient plus (forme fermée et polygone le voient)", vu)
-chk("le moteur est rétabli après les mutations", controles() and SCO.controler(DOC_CHS)["tenu"])
+vrai_anneau = SCO._anneau
+
+
+def mut_anneau(contour, n_tour, o):
+    """Mutation : les sommets d'un arc aux angles k·2π/n NON ramenés dans le tour (le contrôle d'avant le 04/12/2026)."""
+    pas = 2.0 * math.pi / n_tour
+    pts = []
+    for e in contour:
+        pts.append((e.a[0] - o[0], e.a[1] - o[1]))
+        if not e.est_arc:
+            continue
+        lo, hi = min(e.t0, e.t0 + e.dt), max(e.t0, e.t0 + e.dt)
+        angles = [k * pas for k in range(int(math.floor(lo / pas)) + 1, int(math.ceil(hi / pas))) if lo + 1e-9 * pas < k * pas < hi - 1e-9 * pas]
+        if e.dt < 0.0:
+            angles.reverse()
+        pts.extend((e.c[0] + e.r * math.cos(t) - o[0], e.c[1] + e.r * math.sin(t) - o[1]) for t in angles)
+    return pts
+
+
+SCO._anneau = mut_anneau
+try:
+    vu = not SCO.controler(entailles(90, 4, 90))["tenu"]
+finally:
+    SCO._anneau = vrai_anneau
+chk("mutation « les sommets d'un arc pris hors du tour » : un copeau de 10⁻¹³ mm déplace la fibre de droite, le contrôle ne tient plus", vu)
+chk("le moteur est rétabli après les mutations", controles() and SCO.controler(DOC_CHS)["tenu"] and SCO.controler(entailles(90, 4, 90))["tenu"])
 
 # ================================================================================================ 5 · utilitaires de l'éditeur
 print("\n=== 5 · Entraxe, médiatrice, symétrie rompue")
