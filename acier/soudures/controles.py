@@ -175,6 +175,28 @@ def discontinu(d: Dict, t_min: Optional[float]) -> List[Dict]:
                      court=f"{nom} : espacement {esp:.0f} mm au-delà de la fig. 4.1, détail à vérifier")]
 
 
+def arcs_sur_tube(params: Dict) -> List[Dict]:
+    """(04/12/2026, l'écran « phrase ») des ARCS soudés sur le pourtour d'un tube rond (préréglage « tube » des cordons
+    libres) sans en faire le tour : la règle de C6 par tronçons (``discontinu``) — une soudure partielle sur un tube est un
+    détail à vérifier (la fig. 4.1 vise les éléments composés, §4.3.2.2 ; §4.12), et un secteur UNIQUE demande sa propre
+    justification (§4.12(2)). Rien pour un tube soudé tout autour."""
+    pr = params.get("prereglage") or {}
+    if pr.get("nom") != "tube":
+        return []
+    arcs = [el for el in params.get("elements") or [] if el.get("type") == "arc" and el.get("actif", True) is not False]
+    if not arcs or any(str(el.get("id", "")) == "pourtour" for el in arcs):
+        return []
+    n = len(arcs)
+    out = [controle(CONSTRUCTIF, "tube_partiel", f"soudure partielle sur tube ({n} arc{'s' if n > 1 else ''}) : détail à vérifier — la fig. 4.1 "
+                    "vise les éléments composés, un pourtour de tube n'en est pas un", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.3.2.2, §4.12",
+                    court="soudure partielle sur tube : détail à vérifier (§4.3.2.2, §4.12)")]
+    if n == 1:
+        out.append(controle(CONSTRUCTIF, "secteur", "un seul secteur sur le pourtour : excentricité locale à justifier (§4.12(2) ; la "
+                            "dispense du §4.12(3) vaut pour un cordon sur tout le pourtour)", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.12",
+                            court="secteur unique sur tube : justification propre (§4.12)"))
+    return out
+
+
 def ambiance(discontinus: List[Dict]) -> List[Dict]:
     """Une soudure discontinue est exclue en ambiance corrosive (§4.3.2.2(1)) : l'ambiance n'est pas saisie, la donnée
     MANQUE (« manquant ») tant qu'un tronçon existe."""

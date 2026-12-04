@@ -1,0 +1,356 @@
+# -*- coding: utf-8 -*-
+"""La SCÈNE des soudures (acier/soudures/scene.py) et le dessin de l'écran « phrase » (api_web/soudures_dessin.py) sur les
+cas de la RECETTE du cahier (§ 6, § 16) : ce que l'œil lit.
+
+  1. AUCUNE ÉTIQUETTE N'EN COUVRE UNE AUTRE : le SVG rendu (les deux vues, Assemblage et Efforts), aux tailles de toile
+     du téléphone, de la tablette et du PC — chaque étiquette est un <g> fait d'un <rect> et d'un <text> ; deux boîtes ne
+     se recouvrent pas de plus de 1,5 px (la mesure du harnais du navigateur). Et la scène elle-même : les étiquettes que
+     ``scene.etiquettes`` place ne se recouvrent pas (``scene.chevauchements``) ni ne couvrent un cordon.
+  2. LES MÊMES NOMBRES PARTOUT : le taux de la carte, celui du point critique dessiné et celui du résumé de la note sont le
+     même texte (``affichage.taux_texte`` du moteur) ; G, le moment en G et le bras de la carte se lisent, écrits pareil,
+     dans la vue Efforts ; la phrase de l'écran est celle du résumé (le .stab) — une source (R2).
+  3. LA SCÈNE EST COMMUNE : le dessin de l'écran place ses étiquettes par ``scene.etiquettes`` (la note PDF de la partie
+     suivante la lira de même) — les textes dessinés sont ceux que la scène a placés.
+  4. UNE CHARGE PAS ENCORE POSÉE (« charge ? ») ne dessine ni point critique ni flèche de flux (tous les points seraient
+     ex æquo à 0 %).
+
+Chaque garantie rougit si on la retire (mutations à la fin).
+
+Lancement : python3 tests/test_soudures_scene.py (depuis la racine du dépôt).
+"""
+import copy
+import html
+import os
+import re
+import sys
+from html.parser import HTMLParser
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(RACINE)
+sys.path.insert(0, RACINE)
+
+from acier.soudures import affichage as AFF  # noqa: E402
+from acier.soudures import etat as ET  # noqa: E402
+from acier.soudures import scene as SCN  # noqa: E402
+from api_web import commun as C  # noqa: E402
+from api_web import soudures as S  # noqa: E402
+from api_web import soudures_dessin as SD  # noqa: E402
+
+OK, KO = [], []
+
+
+def chk(nom, cond, info=""):
+    (OK if cond else KO).append((nom, info))
+    print(("  ✓ " if cond else "  ✗ ") + nom + ("" if cond else f"  [{info}]"))
+
+
+def mod(e, chemin, valeur):
+    m = S.modifier(e, chemin.split("/"), valeur)
+    if m and not isinstance(m, C.Info):
+        raise AssertionError(f"{chemin} = {valeur!r} refusé : {m}")
+    return e
+
+
+def texte(h: str) -> str:
+    h = re.sub(r"<(template)[^>]*>.*?</\1>", " ", h, flags=re.S)
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
+
+
+# ------------------------------------------------------------------ les cas de la recette (les chemins de l'écran)
+def cas_recette():
+    out = {}
+    out["C du bureau"] = S.etat_bureau()
+    out["dessus et dessous"] = mod(S.etat_bureau(), "bords/droite/actif", "0")
+    e = S.etat_bureau()
+    for b in ("haut", "bas"):
+        mod(e, f"bords/{b}/actif", "0")
+    out["verticale seule"] = e
+    out["tout autour"] = mod(S.etat_bureau(), "bords/gauche/actif", "1")
+    out["1 passe"] = mod(S.etat_bureau(), "passes", "continue")
+    e = mod(S.etat_bureau(), "deux_plats/mode", "symetrie")
+    out["2 plats symétriques"] = mod(e, "efforts/Vy", "-65")
+    out["2 plats, N refusé"] = mod(copy.deepcopy(e), "efforts/N", "5")
+    e = mod(mod(copy.deepcopy(out["2 plats, N refusé"]), "deux_plats/mode", "par_plat"), "plats/0/N", "5")
+    out["2 plats par plat"] = e
+    out["montant CHS"] = S.etat_montant()
+    out["montant, torseur en G"] = mod(mod(S.etat_montant(), "charge/enG", "1"), "efforts/MY", "1")
+    out["montant incliné 30°"] = mod(mod(S.etat_montant(), "pose", "incline"), "pose/angle", "30")
+    out["montant contre paroi"] = mod(S.etat_montant(), "pose", "paroi")
+    out["un arc"] = mod(S.etat_montant(), "soudure", "arc")
+    out["deux arcs opposés"] = mod(mod(mod(S.etat_montant(), "soudure", "arc"), "arcs/0/centre", "180"), "soudure", "deux")
+    return out
+
+
+TOILES = {"téléphone": (390, 430), "tablette": (820, 560), "PC": (900, 640)}
+ATTENDUS = {          # (taux de la carte, G, moment en G, bras) — la recette du cahier (§ 16)
+    "C du bureau": ("19,8 %", "G (365,68 ; 0,00)", "Mz,G +11,885 kN·m", "bras 365,68"),
+    "dessus et dessous": ("22,7 %", "G (335,00 ; 0,00)", None, None),
+    "verticale seule": ("97,3 %", "G (410,00 ; 0,00)", "Mz,G +13,325 kN·m", None),
+    "tout autour": ("11,2 %", None, None, None),
+    "1 passe": ("18,3 %", None, None, None),
+    "2 plats symétriques": ("19,8 %", "G (365,68 ; 0,00)", None, None),
+    "2 plats par plat": ("23,6 %", None, None, None),
+    "montant CHS": ("15,6 %", None, "My,G +1,000 kN·m", None),
+    "montant, torseur en G": ("15,6 %", None, None, None),
+    "montant incliné 30°": ("13,7 %", None, None, None),
+    "montant contre paroi": ("0,4 %", None, None, None),
+    "deux arcs opposés": ("35,3 %", None, None, None),
+}
+
+
+class _Lecteur(HTMLParser):
+    """Les étiquettes d'un SVG écrit pour le HTML (des attributs sans valeur : ce n'est pas du XML) : chaque <g> dont les
+    enfants sont exactement un <rect> puis un <text>."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.pile = []          # [balise, enfants directs, texte en cours (le <text>)]
+        self.boites = []
+        self.vb = None
+        self.dans_texte = 0
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "svg" and self.vb is None:
+            self.vb = [float(x) for x in a["viewbox"].split()]
+        if self.pile:
+            self.pile[-1][1].append((tag, a))
+        if tag == "text" or self.dans_texte:
+            self.dans_texte += 1
+        self.pile.append([tag, [], ""])
+
+    def handle_startendtag(self, tag, attrs):
+        if self.pile:
+            self.pile[-1][1].append((tag, dict(attrs)))
+
+    def handle_data(self, data):
+        if self.dans_texte:
+            for x in reversed(self.pile):
+                if x[0] == "text":
+                    x[2] += data
+                    break
+
+    def handle_endtag(self, tag):
+        if not self.pile:
+            return
+        x = self.pile.pop()
+        if self.dans_texte:
+            self.dans_texte -= 1
+        if x[0] == "text" and self.pile:
+            self.pile[-1].append(x[2])
+        if x[0] == "g" and [t for t, _ in x[1]] == ["rect", "text"]:
+            r = x[1][0][1]
+            xx, yy, w, h = (float(r.get(k)) for k in ("x", "y", "width", "height"))
+            texte_ = x[3] if len(x) > 3 else ""
+            self.boites.append((re.sub(r"\s+", " ", texte_).strip(), xx, yy, xx + w, yy + h))
+
+
+def boites(svg: str):
+    """Les étiquettes du SVG : (texte, x1, y1, x2, y2) en unités du dessin, et la boîte de vue (viewBox)."""
+    lec = _Lecteur()
+    lec.feed(svg)
+    return lec.boites, lec.vb
+
+
+def chevauchements_svg(svg: str, largeur: float, tol_px: float = 1.5):
+    bs, vb = boites(svg)
+    s = largeur / vb[2]
+    out = []
+    for i in range(len(bs)):
+        for j in range(i + 1, len(bs)):
+            a, b = bs[i], bs[j]
+            ix = min(a[3], b[3]) - max(a[1], b[1])
+            iy = min(a[4], b[4]) - max(a[2], b[2])
+            if ix * s > tol_px and iy * s > tol_px:
+                out.append(f"{a[0]} × {b[0]}")
+    return out
+
+
+def phrase_ecran(donnees: str) -> str:
+    """La phrase telle que l'écran la montre au PC : #sdr-phrase sans le mot du cas (« S1 ▾ »), sans les formes courtes du
+    téléphone ni les signes de bascule."""
+    h = donnees[donnees.index('id="sdr-phrase"'):donnees.index('id="sdr-editeur"')]
+    h = re.sub(r'<button[^>]*data-sd-mot="cas"[^>]*>.*?</button>', "", h, flags=re.S)
+    h = h[h.index(">") + 1:h.rindex("</div>")]
+    h = re.sub(r'<span class="sdr-court"[^>]*>.*?</span>', "", h, flags=re.S)
+    h = re.sub(r'<span class="sdr-sous"[^>]*>⇄</span>', "", h)
+    h = re.sub(r'<span class="sdr-sous"[^>]*>', " ", h)                     # (une précision du mot : « (−32,5 par plat) »)
+    h = re.sub(r'<span class="sdr-sep"[^>]*>·</span>', " · ", h)
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", h))).strip()
+
+
+def rendre(e, toile):
+    e = copy.deepcopy(e)
+    e["toile"] = {"largeur": toile[0], "hauteur": toile[1]}
+    return S.resultat(e)
+
+
+CAS = cas_recette()
+
+# ====================================================================== 1 · aucune étiquette n'en couvre une autre
+print("\n1 · aucune étiquette n'en couvre une autre (SVG rendu, deux vues, trois toiles)")
+for nom, e in CAS.items():
+    for fmt, toile in TOILES.items():
+        r = rendre(e, toile)
+        for v in r["vues"]:
+            ch = chevauchements_svg(v["svg"], toile[0])
+            n = len(boites(v["svg"])[0])
+            chk(f"{nom} · {fmt} · {v['cle']} : {n} étiquette(s), aucune chevauchée", n > 0 and not ch, "; ".join(ch[:4]) or "aucune étiquette")
+print("\n1 bis · la scène : les étiquettes placées ne se recouvrent pas et ne couvrent aucun cordon")
+for nom, e in CAS.items():
+    cas = e["cas"][e["actif"]]
+    res = ET.verifier(cas)
+    sc = SCN.scene(cas, res, SD.options_vue(cas))
+    for vue in ("assemblage", "efforts"):
+        for k in (0.4, 1.0):
+            labs = SCN.etiquettes(sc, vue, k)
+            ch = SCN.chevauchements(labs)
+            sur = SCN.sur_cordon(sc, labs, k)
+            chk(f"{nom} · {vue} · k {k} : {len(labs)} étiquette(s) placées, ni chevauchement ni cordon couvert", labs and not ch and not sur,
+                f"{ch[:3]} {sur[:3]}")
+
+# ====================================================================== 2 · les mêmes nombres partout
+print("\n2 · les mêmes nombres partout : carte, dessin, résumé, phrase")
+for nom, e in CAS.items():
+    att = ATTENDUS.get(nom)
+    r = rendre(e, TOILES["PC"])
+    cas = e["cas"][e["actif"]]
+    res = ET.verifier(cas)
+    carte = texte(r["resultat"])
+    taux_carte = re.search(r'<span class="sdr-taux"[^>]*>([^<]*)</span>', r["resultat"]).group(1)
+    attendu = AFF.taux_texte(res["taux_max"]) if res.get("taux_max") is not None else None
+    if att:
+        chk(f"{nom} : la carte dit {att[0]} (recette)", html.unescape(taux_carte) == att[0], taux_carte)
+    if attendu and res["statut"] not in ("impossible",) and res.get("taux_max") is not None and not (res.get("deux_plats") or {}).get("refus"):
+        chk(f"{nom} : taux de la carte = texte du moteur ({attendu})", html.unescape(taux_carte) == attendu, taux_carte)
+        assemblage = texte(r["vues"][0]["svg"])
+        crit = [c for c in (res.get("critiques") or [])]
+        if crit:
+            chk(f"{nom} : le point critique dessiné porte le même taux", attendu in assemblage or attendu in texte(r["vues"][1]["svg"]), assemblage[:160])
+        chk(f"{nom} : le résumé de la note porte le même taux (affichage.taux_nombre)", r["resume"]["taux"] == AFF.taux_nombre(res["taux_max"]),
+            r["resume"])
+    efforts = texte(r["vues"][1]["svg"]) if len(r["vues"]) > 1 else ""
+    if att:
+        plat = cas["config"] == "C8" and (cas["params"].get("prereglage") or {}).get("nom") in SCN.PLATS
+        for x in att[1:]:
+            if x and plat:       # (un plat : G, Mz,G et le bras se lisent aussi dans la vue Efforts, écrits pareil)
+                chk(f"{nom} : « {x} » dans la carte ET dans la vue Efforts", x in carte and x in efforts, f"carte : {x in carte} · efforts : {x in efforts}")
+            elif x:              # (un montant : le moment en G se lit dans la carte ; la vue Efforts dit l'axe neutre et les faces)
+                chk(f"{nom} : « {x} » dans la carte", x in carte, carte[:200])
+    phrase = r["resume"]["phrase"]
+    chk(f"{nom} : la phrase du résumé (.stab) est celle de l'écran, mot pour mot", phrase == phrase_ecran(r["donnees"]), f"{phrase} ≠ {phrase_ecran(r['donnees'])}")
+
+# ====================================================================== 3 · la scène est commune : les textes dessinés sont ceux qu'elle place
+print("\n3 · la scène est commune : chaque étiquette dessinée est une étiquette que scene.etiquettes a placée")
+_vraie = SCN.etiquettes
+_placees = []
+
+
+def _espion(*a, **k):
+    labs = _vraie(*a, **k)
+    _placees.extend(labs)
+    return labs
+
+
+SD.SC.etiquettes = _espion
+try:
+    for nom in ("C du bureau", "montant CHS", "2 plats symétriques", "deux arcs opposés"):
+        for i, vue in enumerate(("assemblage", "efforts")):
+            _placees.clear()
+            r = rendre(CAS[nom], TOILES["PC"])
+            svg = r["vues"][i]["svg"]
+            dessines = [t for t, *_ in boites(svg)[0]]
+            places = {re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", lab["texte"]))).strip() for lab in _placees}
+            orphelins = [t for t in dessines if re.sub(r"\s+", " ", t).strip() not in places]
+            chk(f"{nom} · {vue} : {len(dessines)} étiquette(s) dessinée(s), toutes placées par la scène", dessines and not orphelins, orphelins[:5])
+finally:
+    SD.SC.etiquettes = _vraie
+
+# ====================================================================== 4 · une charge pas encore posée
+print("\n4 · « charge ? » : ni point critique, ni flux")
+e = S.nouvel_etat()
+mod(e, "prereglage", "c_gauche")
+r = rendre(e, TOILES["PC"])
+cas = e["cas"][0]
+sc = SCN.scene(cas, ET.verifier(cas), SD.options_vue(cas))
+chk("charge absente : la scène n'a ni critique ni station", not sc["critiques"] and not sc["stations"], (len(sc["critiques"]), len(sc["stations"])))
+chk("charge absente : le dessin n'écrit aucun « 0,0 % »", "%" not in texte(r["vues"][0]["svg"]), texte(r["vues"][0]["svg"])[:200])
+chk("charge absente : « charge ? » est dessinée", "charge ?" in texte(r["vues"][0]["svg"]))
+chk("charge absente : la carte dit « Charge à poser »", "Charge à poser" in texte(r["resultat"]), texte(r["resultat"])[:120])
+
+# ====================================================================== 5 · l'encart de la coupe des deux plats
+# (04/12/2026, vu sur les captures de P5 : sur une ligne, « efforts de chaque plat » et « N = +5 kN : partage ✕ » passaient
+#  sous le point de charge, le cercle rouge du bas de la coupe) — chaque texte de l'encart, sa boîte estimée comme la
+#  scène estime une étiquette (SC.largeur_texte, sans le fond), reste DANS l'encart et hors du cercle.
+print("\n5 · l'encart de la coupe : aucun texte sur le point de charge, aucun hors de l'encart")
+
+
+def defauts_coupe(svg: str):
+    m = re.search(r'<svg[^>]*data-sd-encart="coupe"[^>]*viewBox="0 0 ([\d.]+) ([\d.]+)"[^>]*>(.*?)</svg>', svg, re.S)
+    if not m:
+        return ["pas d'encart de coupe"]
+    lv, hv, corps_svg = float(m.group(1)), float(m.group(2)), m.group(3)
+    c = re.search(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"', corps_svg)
+    cx, cy, rc = (float(v) for v in c.groups())
+    out = []
+    for x, y, fs, s in re.findall(r'<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)"[^>]*>([^<]*)</text>', corps_svg):
+        x, y, fs, s = float(x), float(y), float(fs), html.unescape(s)
+        x2 = x + SCN.largeur_texte(s, fs) - 12.0
+        y1, y2 = y - fs, y + 0.25 * fs
+        if x2 > lv or y2 > hv:
+            out.append(f"« {s} » hors de l'encart")
+        if x < cx + rc + 1 and x2 > cx - rc - 1 and y1 < cy + rc + 1 and y2 > cy - rc - 1:
+            out.append(f"« {s} » sur le point de charge")
+    return out
+
+
+for nom in ("2 plats symétriques", "2 plats, N refusé", "2 plats par plat"):
+    svg = rendre(CAS[nom], TOILES["PC"])["vues"][0]["svg"]
+    d = defauts_coupe(svg)
+    chk(f"{nom} : l'encart de la coupe est lisible ({len(re.findall('<text', svg.split('data-sd-encart')[-1]))} textes)", not d, d)
+
+# ====================================================================== mutations
+print("\nMUTATIONS (chaque garantie rougit quand on casse ce qu'elle surveille)")
+svg_bon = rendre(CAS["C du bureau"], TOILES["PC"])["vues"][0]["svg"]
+bs, vb = boites(svg_bon)
+t0, x1, y1, x2, y2 = bs[0]
+# une étiquette recopiée par-dessus une autre : le contrôle 1 la voit
+doublee = svg_bon.replace("</svg>", f'<g><rect x="{x1}" y="{y1}" width="{x2 - x1}" height="{y2 - y1}"/><text>copie</text></g></svg>')
+chk("mutation : une étiquette posée sur une autre → chevauchement vu", bool(chevauchements_svg(doublee, TOILES["PC"][0])))
+_vraie = SCN.etiquettes
+
+
+def _empilees(*a, **k):                     # un placeur cassé : toutes les étiquettes à la place de la première
+    labs = _vraie(*a, **k)
+    for lab in labs[1:]:
+        lab["x"], lab["y"] = labs[0]["x"], labs[0]["y"]
+    return labs
+
+
+SD.SC.etiquettes = _empilees
+try:
+    n = sum(len(chevauchements_svg(v["svg"], 390)) for v in rendre(CAS["C du bureau"], TOILES["téléphone"])["vues"])
+    chk("mutation : un placeur qui empile les étiquettes → chevauchements vus", n > 0, n)
+finally:
+    SD.SC.etiquettes = _vraie
+vieux_opt = SD.options_vue
+SD.options_vue = lambda cas: dict(vieux_opt(cas), charge_absente=False)   # l'absence de charge oubliée
+try:
+    e = S.nouvel_etat()
+    mod(e, "prereglage", "c_gauche")
+    r = rendre(e, TOILES["PC"])
+    chk("mutation : « charge ? » oubliée → des « 0,0 % » dessinés (le contrôle 4 rougit)", "%" in texte(r["vues"][0]["svg"]))
+finally:
+    SD.options_vue = vieux_opt
+vieille_largeur = SD.LARGEUR_BAS_COUPE
+SD.LARGEUR_BAS_COUPE = 1e9                  # le mot du bas de la coupe sur UNE ligne, comme avant le 04/12/2026
+try:
+    d = defauts_coupe(rendre(CAS["2 plats par plat"], TOILES["PC"])["vues"][0]["svg"])
+    chk("mutation : le bas de la coupe sur une ligne → le texte sur le point de charge (le contrôle 5 rougit)", any("point de charge" in x for x in d), d)
+finally:
+    SD.LARGEUR_BAS_COUPE = vieille_largeur
+
+print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
+for n, i in KO:
+    print("   -", n, "|", str(i)[:400])
+sys.exit(1 if KO else 0)

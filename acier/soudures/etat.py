@@ -24,6 +24,7 @@ from . import doublons as DBL
 from . import mecanique as MC
 from . import migration as MG
 from . import referentiel as RF
+from . import topologie as TP
 from .affichage import bande, gorge_soudure, taux_texte
 from .arc import angle_degres
 from .cordon import A_MIN
@@ -324,6 +325,15 @@ def _ligne_cordon(c, pire: Optional[Dict] = None) -> Dict:
     return out
 
 
+def _topologie(out: Dict, cas: Dict, cordons: List[Dict]) -> None:
+    """(04/12/2026, l'écran « phrase », spécification § 13) les BORDS candidats d'un préréglage, les PASSES soudées et les
+    ANGLES entre deux bords soudés des cordons libres (``topologie``)."""
+    p = cas["params"]
+    out["bords"] = TP.bords(p, cordons) if p.get("prereglage") else []
+    out["passes"] = TP.passes(p, cordons)
+    out["angles"] = TP.angles(p)
+
+
 def interrompre(out: Dict, controles: List[Dict]) -> Dict:
     """Le verdict INTERROMPU (« à corriger ») : des données se contredisent (un doublon, une question sur deux faces, un
     partage refusé entre deux plats) — ``controles`` (famille « donnees », état « depasse ») passent en tête, et AUCUN
@@ -403,7 +413,7 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
     # les contrôles qui ne demandent pas le calcul du groupe : ils sont dits même si le calcul ne peut pas aboutir
     n_non_pleins = sum(1 for c in cordons if not c.pleine)
     out["controles"] = (CT.gorge_et_longueur(exclus, n_utiles, n_non_pleins) + ctl_disc + CT.efforts_nuls(built["efforts"])
-                        + RF.controles(ref))
+                        + RF.controles(ref) + (CT.arcs_sur_tube(cas["params"]) if cas["config"] == "C8" else []))
     pleins_saisis = [c for c in cordons if c.pleine and c.utile]
     if pleins_saisis and acier["fy_min"] is None:
         # (04/12/2026) une pleine pénétration vaut la pièce la plus faible (§4.7.1) : sa limite est f_y, qui dépend de
@@ -430,6 +440,15 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
                                 court=(f"{d['noms'][0]} et {d['noms'][1]} : " + ("doublon" if d["nature"] == DBL.DOUBLON else "deux faces ?")))
                     for d in bloquants]
             out["cordons_saisis"] = [_ligne_cordon(c) for c in cordons if c.utile]
+            # (04/12/2026, l'écran « phrase ») ce que l'écran dessine d'un verdict interrompu : chaque élément saisi (sa
+            # géométrie déposée, sa longueur efficace — sans taux), les bords, les passes et les angles
+            els = MC.resume_elements(built["pieces"]["elements"], [])
+            for d in els:
+                rows = [c for c in out["cordons_saisis"] if c.get("element") == d["index"] and (not c.get("ligne_bande") or c["ligne_bande"] == "face")]
+                d["cordons"] = [c["nom"] for c in rows]
+                d["l_eff"] = sum(c["l_eff"] for c in rows) if rows else None
+            out["elements"] = els
+            _topologie(out, cas, out["cordons_saisis"])
             return interrompre(out, ctls)
     if built["beta_Lw"] < 1.0:
         if built["beta_Lw"] <= 1e-9:
@@ -496,6 +515,7 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
     out["noms_axes"] = MC.noms_axes(out.get("pieces"))
     if cas["config"] == "C8":
         out["elements"] = MC.resume_elements(built["pieces"]["elements"], out["cordons"])
+        _topologie(out, cas, out["cordons"])
     out["comparaison"] = lim
     out["gouvernant"] = gouv
     out["taux_max"] = gouv["taux"]

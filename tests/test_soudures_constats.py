@@ -248,9 +248,20 @@ e_c = S.nouvel_etat()
 e_c["cas"][0] = c8(DEUX_LIGNES, N=-376.2, Vx=376.2)
 e_c["cas"][0]["nom"] = "S1"
 html_c = S.resultat(e_c)["resultat"] + S.resultat(e_c)["volets"]
-chk("C2 · l'écran : la ligne « Contrainte normale (traction) » écrit σ⊥ SIGNÉE (−280,0), le verdict « σc = 280,0 ≤ 360,0 » à 77,8 % — avant : "
-    "« |σ⊥| = 280,0 > 259,2 » à 108 %", "Contrainte normale (traction)" in html_c and "−280,0" in html_c and "|σ<sub>⊥</sub>|" not in html_c
-    and "77,8" in html_c, re.findall(r"Contrainte normale[^<]*", html_c)[:2])
+# (04/12/2026, RS5 partie 1/3 — le test SUIT l'écran « phrase » : la carte écrit la gorge et le critère dans « Pourquoi »,
+#  plus de ligne « Contrainte normale (traction) » ; ce que le contrôle garantit reste le même)
+
+
+def lu(h: str) -> str:
+    """Le texte d'un fragment, les indices recollés (σ<sub>⊥</sub> → σ⊥)."""
+    import html as _html
+    return re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"</?(?:sub|sup)>", "", h)))).strip()
+
+
+t_c = lu(html_c)
+chk("C2 · l'écran : σ⊥ SIGNÉE (−280,0), le plafond en traction « max(σ⊥, 0) », le verdict « σc = 280,0 ≤ 360,0 » à 77,8 % — avant : "
+    "« |σ⊥| = 280,0 > 259,2 » à 108 %", "σ⊥ −280,0" in t_c and "σc = 280,0 ≤ 360,0" in t_c and "max(−280, 0)" in t_c and "77,8 %" in t_c
+    and "|σ⊥|" not in t_c, re.findall(r"σ⊥[^·]{0,30}|σc = [^N]{0,30}", t_c)[:4])
 _directionnelle = K.directionnelle
 
 
@@ -346,10 +357,12 @@ e6 = S.nouvel_etat()
 e6["cas"][0] = cas_("C6", dict(CHS, troncons={"n": 1, "l": 40.0}), {"N": 0, "Vz": 1, "Vy": 0, "My": 0, "Mz": 0, "T": 0}, {"ec": "simplifiee"})
 e6["cas"][0]["nom"] = "S1"
 rep6 = S.resultat(e6)
-chk("C4 · l'écran : verdict « à vérifier » (pastille v, plus « Conforme »), bloc « À vérifier · 3,8 % », réserves en avertissement, portée "
+h6 = rep6["resultat"]
+chk("C4 · l'écran : la carte « À vérifier » (niveau v ; plus « Conforme »), sa tête « 3,8 % · À vérifier », réserves (excentricité locale), portée "
     "dite, la ligne « Tube soudé » ne prête plus au tube le taux des cordons (« hors de ce calcul ») — avant : « Conforme · 4 % », « Tube soudé 4 % »",
-    'chip xl v' in rep6["resultat"] and "À vérifier · 3,8" in rep6["resultat"] and "Conforme" not in rep6["resultat"]
-    and "excentricité locale" in rep6["resultat"] and "Hors de ce calcul" in rep6["resultat"] and "hors de ce calcul" in rep6["resultat"]
+    'data-statut="a_verifier"' in h6 and 'data-niveau="v"' in h6
+    and re.search(r'<span class="sdr-taux"[^>]*>3,8 %</span><span class="sdr-statut">À vérifier</span>', h6) is not None and "Conforme" not in lu(h6)
+    and "excentricité locale" in h6 and "Hors de ce calcul" in h6 and "hors de ce calcul" in h6
     and rep6["resume"]["statut"] == "À vérifier" and rep6["resume"]["niveau"] == "v", rep6["resume"])
 pdf6 = NT.generer_note(e6, e6["cas"][0])
 t6 = re.sub(r"\s+", " ", texte_pdf(pdf6))

@@ -778,6 +778,16 @@ const principal = async () => {
           u.pathname.endsWith(`/${MODULES[vers].page}`) && !!u.searchParams.get('note') && (await p.inputValue('#nom-note')) === `Essai ${nom}`
           && (await p.evaluate(() => document.body.dataset.module)) === vers, `${u.pathname}${u.search}`);
       }
+      // (04/12/2026) la disposition « PHRASE » (les soudures : la phrase, le dessin, une seule carte) n'a ni rubriques, ni
+      // lignes de résultat, ni champ visible avant qu'un mot soit touché : ses contrôles sont ceux de la section « soudures »
+      // (§ 16 du cahier). Le contrôle commun garde ce qui vaut pour elle — le harnais SUIT l'écran.
+      if (await p.evaluate(() => document.body.dataset.disposition === 'phrase')) {
+        const ph = await p.evaluate(() => ({ phrase: !!document.querySelector('#donnees #sdr-phrase'), carte: !!document.querySelector('#resultat .sdr-carte'),
+          editeurs: document.querySelectorAll('#donnees #sdr-editeur > section.sdr-ed[data-sd-ed]').length, deborde: document.documentElement.scrollWidth > innerWidth }));
+        verif(`${cle} : disposition « phrase » — la phrase, ses éditeurs (rendus cachés), une carte ; rien ne déborde`, ph.phrase && ph.carte && ph.editeurs > 0 && !ph.deborde, JSON.stringify(ph));
+        await capture(cle);
+        continue;
+      }
       // les vues : un dessin porte l'échelle, un tableau jamais ; le module a-t-il un dessin (pour sa vignette) ?
       const vuesLues = await p.$$eval('#stage .view', (vs) => vs.map((v) => ({ svg: !!v.querySelector('.draw > svg'), echelle: !!v.querySelector('.scale') })));
       if (vuesLues.some((v) => v.svg)) avecDessin.add(MODULES[cle].page);
@@ -1080,6 +1090,8 @@ const principal = async () => {
       }
     };
     // une note neuve, par l'accueil (la fenêtre « Nouvelle note » à ce format)
+    // la disposition d'un module, lue dans sa page publiée (body[data-disposition]) : « phrase » ou rien
+    const disposition = async (cle) => { try { const r = await fetch(`${BASE}/${MODS[cle].page}`); const h = await r.text(); const m = /<body[^>]*data-disposition="(\w+)"/.exec(h); return m ? m[1] : ''; } catch (e) { return ''; } };
     const neuve = async (pg, cle, fmt) => {
       await pg.goto(`${BASE}/index.html`);
       await pg.click('#ouvrir-nouvelle');
@@ -1173,6 +1185,27 @@ const principal = async () => {
     }
 
     for (const cle of choisis.filter((k) => MODS[k])) {
+      // (04/12/2026) la disposition « PHRASE » (les soudures) n'a pas d'onglets au téléphone (la phrase, le dessin, la carte
+      // repliée en bas : une page) : ses formats sont joués par la section « soudures » (P1 à P10 aux cinq formats) ; ici,
+      // à chaque format, la page s'ouvre, la phrase et la carte se voient, rien ne déborde, aucune erreur — le harnais SUIT
+      if (await disposition(cle) === 'phrase') {
+        for (const [fmt, w, h, tel] of [['téléphone', 390, 844, true], ['tablette portrait', 820, 1180, true], ['tablette paysage', 1180, 820, true]]) {
+          const pg = await contexte(w, h, tel);
+          await pg.goto(`${BASE}/${MODS[cle].page}`);
+          await pretEcran(pg, { exigerPret: true });
+          await pg.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+          // (la note neuve ouvre la feuille des préréglages ; au doigt, elle couvre la carte repliée : on la referme)
+          const x = pg.locator('#sdr-editeur .sdr-ed .sdr-x:visible');
+          if (await x.count()) { await x.first().tap(); await pg.waitForTimeout(200); }
+          const v = await pg.evaluate(() => { const vu = (s) => { const e = document.querySelector(s); return !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }); };
+            return { phrase: vu('#sdr-phrase'), carte: vu('#resultat .sdr-carte'), dessin: vu('#stage .view.on .draw'), deborde: document.documentElement.scrollWidth > innerWidth }; });
+          verif(`${cle} · ${fmt} : disposition « phrase » — la phrase, le dessin et la carte se voient, rien ne déborde, aucune erreur`,
+            v.phrase && v.carte && v.dessin && !v.deborde && !pg.erreurs.length, JSON.stringify({ ...v, erreurs: pg.erreurs.slice(0, 2) }));
+          await pg.screenshot({ path: path.join(OUT, `site_${cle}_${fmt.replace(/ /g, '_')}_phrase.png`) });
+          await pg.context().close();
+        }
+        continue;
+      }
       // ------------------------------------------------ le téléphone
       const t = await contexte(390, 844, true);
       if (PARTIES.includes('tel') && await neuve(t, cle, 'téléphone')) {
@@ -1465,12 +1498,20 @@ const principal = async () => {
     // l'entrée « Ajouter … » de la liste des éléments, un menu de la ligne de l'élément en tête des données (l'ouvrir
     // d'abord) ; le nombre d'éléments de la note : la liste, ou cette ligne (data-elements)
     const ajouterElement = async (pg) => {
+      // (04/12/2026 — le harnais SUIT la disposition « phrase » : les soudures ajoutent un CAS dans l'éditeur du mot « cas »,
+      //  rendu caché tant que le mot est fermé — le geste ouvre le mot, puis touche « ＋ Cas »)
+      if (await pg.evaluate(() => document.body.dataset.disposition === 'phrase')) {
+        if (!(await pg.evaluate(() => (document.querySelector('.bench') || { dataset: {} }).dataset.sdOuvert === 'cas'))) await pg.click('#sdr-phrase .sdr-mot[data-sd-mot="cas"]');
+        await pg.click('#sdr-editeur .sdr-ed[data-sd-ed="cas"] [data-ajouter]');
+        return;
+      }
       if (await pg.$(`${LISTE_ELT} [data-ajouter]`)) {
         await pg.click(`${LISTE_ELT} [data-menu]`);
         await pg.click(`${LISTE_ELT} .et-mn-l [data-ajouter]`);
       } else await pg.click('#donnees [data-ajouter], #liste [data-ajouter]');
     };
     const nElements = (pg) => pg.evaluate(() => { const l = document.querySelector('.panel.left .phead .et-elt .et-elsel[data-elements]');
+      if (document.body.dataset.disposition === 'phrase') return document.querySelectorAll('#sdr-editeur .sdr-ed[data-sd-ed="cas"] [data-activer]').length;
       return l ? +l.dataset.elements : document.querySelectorAll('.elements .ni').length; });
     // ------------------------------------------------ les gestes communs, une fois (tablette portrait)
     if (PARTIES.includes('communs') && (choisis.includes('soudures') || choisis.includes('poutre'))) {
@@ -1486,8 +1527,28 @@ const principal = async () => {
       if (await neuve(g, cle, 'gestes communs')) {
         // les lettres grecques d'un en-tête en capitales gardent leur casse : l'œil (innerText applique la casse) doit
         // lire η, σ, τ là où le texte porte η, σ, τ
-        const grec = await g.evaluate(async () => {
+        // (04/12/2026, la disposition « phrase » : le harnais SUIT) la note neuve des soudures n'a pas de tableau — le gabarit
+        // C3 de la feuille des préréglages, puis les tableaux des cordons et des points, dans les volets de la carte
+        const phraseG = await g.evaluate(() => document.body.dataset.disposition === 'phrase');
+        if (phraseG) {
+          await g.click('#sdr-editeur [data-chemin="config"][data-valeur="C3"]');
+          await g.waitForTimeout(150);
+          await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+          await g.keyboard.press('Escape');
+          await g.evaluate(() => document.querySelectorAll('#resultat details[data-pli="cordons"], #resultat details[data-pli="points"]').forEach((d) => { d.open = true; }));
+          await g.waitForTimeout(100);
+        }
+        const grec = await g.evaluate(async (phrase) => {
           const out = { vus: 0, fautes: [] };
+          if (phrase) {
+            for (const th of document.querySelectorAll('#resultat .vtab th')) {
+              if (!/[Ͱ-Ͽ]/.test(th.textContent)) continue;
+              out.vus++;
+              const lu = th.innerText;
+              if (/[ΗΣΤΓ]/.test(lu) && !/[ΗΣΤΓ]/.test(th.textContent)) out.fautes.push(`${th.textContent} → ${lu}`);
+            }
+            return out;
+          }
           for (const b of [...document.querySelectorAll('#vues [data-vue]')]) {
             b.click();
             await new Promise((r) => requestAnimationFrame(r));
@@ -1500,7 +1561,7 @@ const principal = async () => {
           }
           document.querySelector('#vues [data-vue]').click();
           return out;
-        });
+        }, phraseG);
         if (cle === 'soudures') verif('en-têtes en capitales : η reste η, σ reste σ (jamais « H », « Σ »)', grec.vus > 0 && !grec.fautes.length, JSON.stringify(grec));
         // l'état VERROUILLÉ des briques (C.segments, C.texte, C.case avec desactive=True) se VOIT : les fragments rendus
         // par les briques elles-mêmes (Python), posés dans le cadre Données à côté des mêmes briques actives, et comparés
@@ -1535,7 +1596,7 @@ const principal = async () => {
         // télécharger un fichier propre au module : le moteur rend { fichier: { nom, type, texte } } ; ici la réponse
         // est simulée (le routeur de l'autre équipe la rendra) — le nom arrive piégé et repart nettoyé
         await g.evaluate(() => {
-          document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="essai">Télécharger</button>');
+          document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="essai" style="position:fixed;left:12px;bottom:12px;z-index:2147483647">Télécharger</button>');
           window.__vu = null;
           window.__simuler = (q) => {
             if (q.action !== 'telecharger') return null;
@@ -1550,7 +1611,20 @@ const principal = async () => {
         await verifProxy(g, 'télécharger : la requête part au moteur (action, quoi, état) et le fichier arrive sous un nom nettoyé',
           vu && vu.action === 'telecharger' && vu.quoi === 'essai' && vu.etat && dl.suggestedFilename() === 'essai.json' && contenu === '{"écran": "Streamlit", "a": 1}',
           JSON.stringify({ nom: dl.suggestedFilename(), contenu, action: vu && vu.action, quoi: vu && vu.quoi }));
-        await g.evaluate(() => { document.querySelector('[data-telecharger="essai"]').dataset.telecharger = 'refuse'; });
+        // (04/12/2026 — le harnais SUIT la disposition « phrase » : le bouton d'essai est posé HORS du flux, en position fixe ;
+        //  posé en tête des données, il décalait la toile de la page « phrase », qui relance le calcul à sa nouvelle taille —
+        //  la phrase repeinte, le bouton disparaissait. Il est reposé s'il manque encore)
+        await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+        await g.evaluate(() => {
+          const b = document.querySelector('[data-telecharger="essai"]');
+          if (b) b.dataset.telecharger = 'refuse';
+          else document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="refuse" style="position:fixed;left:12px;bottom:12px;z-index:2147483647">Télécharger</button>');
+        });
+        await g.waitForTimeout(300);
+        await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+        if (!(await g.$('#donnees [data-telecharger="refuse"]'))) {
+          await g.evaluate(() => document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="refuse" style="position:fixed;left:12px;bottom:12px;z-index:2147483647">Télécharger</button>'));
+        }
         await g.click('#donnees [data-telecharger="refuse"]');
         await g.waitForTimeout(400);
         const tst = await g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent, erreur: t.classList.contains('erreur') }; });
@@ -6271,6 +6345,570 @@ const principal = async () => {
     }
   }
 
+  // ---------------------------------------------------------------- les SOUDURES, disposition « phrase » (04/12/2026)
+  // L'écran « une phrase, un dessin, une carte » (cahier de l'écran, docs/acier/SOUDURES_SITE.md ; § 16 : les parcours) :
+  // chaque parcours joué au geste près sur la vraie page et le vrai moteur, aux formats où il a un sens — P1, P2 (et P14,
+  // le rechargement), P5 à P9 au PC, au téléphone (390 × 844) et aux deux tablettes ; P3, P4, P11, P12 au PC (la souris, le
+  // clavier) ; P10 au doigt (390 × 844 et 390 × 500). P13, la note PDF, est celle de la PARTIE SUIVANTE (rien n'est contrôlé
+  // ici : elle n'est pas encore faite). Chaque attendu porte le chiffre de la recette (§ 6, § 16) ; chaque capture est
+  // mesurée comme l'œil la voit (aucune étiquette chevauchée, aucun texte du dessin hors de la toile au repos, pas de
+  // défilement de côté) ; aucune erreur de console.
+  //   filtre « soudures » ; « module:soudures » le joue après le contrôle commun. SOUDURES_P=P1,P2 et
+  //   SOUDURES_F=pc,tel (variables d'environnement) n'en jouent qu'une partie.
+  if (!FILTRE || FILTRE === 'soudures' || FILTRE === 'module:soudures') {
+    const fs = require('fs');
+    const FORMATS = {
+      pc: { w: 1440, h: 900, doigt: false },
+      tel: { w: 390, h: 844, doigt: true, mobile: true },
+      tel500: { w: 390, h: 500, doigt: true, mobile: true },
+      tabp: { w: 820, h: 1180, doigt: true },
+      tabl: { w: 1180, h: 820, doigt: true },
+    };
+    const JOUES = {
+      pc: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P11', 'P12'],
+      tel: ['P1', 'P2', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10'],
+      tel500: ['P1', 'P10'],
+      // (04/12/2026) P8 aux deux tablettes : en paysage, la toile qui change de taille relance le calcul — la relecture
+      // perdait la portion soudée (tests/test_soudures_phrase.py § 7) ; le parcours le rejoue là où il a été trouvé
+      tabp: ['P1', 'P2', 'P5', 'P6', 'P8', 'P9'],
+      tabl: ['P1', 'P2', 'P5', 'P6', 'P8', 'P9'],
+    };
+    function outils(p, f) {
+      let gestes = 0;
+      const geste = (n = 1) => { gestes += n; };
+      const calme = async () => {
+        await p.waitForTimeout(60);
+        await p.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+        await p.waitForTimeout(150);
+      };
+      async function toucher(sel, { compter = true } = {}) {
+        const el = p.locator(sel).first();
+        try {
+          await el.waitFor({ state: 'visible', timeout: 8000 });
+          if (f.doigt) await el.tap({ timeout: 8000 }); else await el.click({ timeout: 8000 });
+        } catch (e) {
+          const dessus = await p.evaluate((s) => { const e = document.querySelector(s); if (!e) return 'absent'; const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)} sous ${t ? t.outerHTML.slice(0, 90) : 'rien'}`; }, sel).catch(() => '?');
+          throw new Error(`« ${sel} » : ${e.message.split('\n')[0]} — ${dessus}`);
+        }
+        if (compter) geste();
+        await calme();
+      }
+      async function taper(texte) {
+        if (f.doigt) {
+          for (const ch of texte) {
+            const k = ch === '-' ? '±' : ch;
+            await p.locator(`.pave button[data-touche="${k}"]`).first().tap();
+          }
+        } else await p.keyboard.type(texte);
+      }
+      async function suivant() {
+        if (f.doigt) await p.locator('.pave button[data-touche="suivant"]').first().tap(); else await p.keyboard.press('Enter');
+        await calme();
+      }
+      async function ok() {
+        if (f.doigt) await p.locator('.pave button[data-touche="ok"]').first().tap();
+        else {
+          const b = p.locator('#sdr-editeur .sdr-ed [data-sd-act="ok"]:visible').first();
+          if (await b.count()) await b.click(); else await p.keyboard.press('Enter');
+        }
+        await calme();
+      }
+      async function valeur(texte, fin = 'suivant') {
+        await taper(texte);
+        geste();
+        if (fin === 'suivant') await suivant(); else if (fin === 'ok') await ok();
+      }
+      async function fermer(mot) {
+        if (!f.doigt) { await p.keyboard.press('Escape'); await calme(); return; }
+        const x = p.locator(`#sdr-editeur .sdr-ed[data-sd-ed="${mot}"] .sdr-x`);
+        if (await x.isVisible()) await x.tap(); else await p.locator('.pave button[data-touche="ok"]').first().tap();
+        await calme();
+      }
+      return { toucher, taper, suivant, ok, valeur, calme, geste, gestes: () => gestes, fermer };
+    }
+
+    async function mesurer(p, f) {
+      return p.evaluate(({ doigt, h }) => {
+        const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        const r = (e) => e.getBoundingClientRect();
+        const out = {};
+        const phrase = document.querySelector('#sdr-phrase');
+        out.phrase = phrase && vis(phrase) ? Math.round(r(phrase).height) : 0;
+        out.phraseLignes = phrase ? new Set([...phrase.querySelectorAll('.sdr-mot')].filter(vis).map((m) => Math.round(r(m).top))).size : 0;
+        const draw = document.querySelector('#stage .view.on .draw');
+        const dr = draw ? r(draw) : { height: 0, top: 0, bottom: 0 };
+        let bas = Math.min(dr.bottom, innerHeight);
+        ['.sdr-ed', '.sdr-pave', '.bench > .panel.right'].forEach((s) => document.querySelectorAll(s).forEach((e) => { if (vis(e) && getComputedStyle(e).position === 'fixed') { const q = r(e); if (q.top < bas && q.bottom > dr.top + 10) bas = Math.min(bas, q.top); } }));
+        out.dessin = Math.max(0, Math.round(bas - Math.max(dr.top, 0)));
+        out.dessinPct = Math.round(100 * out.dessin / h);
+        const carte = document.querySelector('.bench > .panel.right');
+        out.carte = carte && vis(carte) ? Math.round(r(carte).height) : 0;
+        const sousPanneau = (q) => { const t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!t && !!t.closest('.bench > .panel.right, .sdr-ed, .sdr-pave, .sdr-voile, #sdr-bulle, #toast, .sdr-lequel'); };
+        const etq = [...document.querySelectorAll('#stage .view.on svg[data-sd-vue] g')].filter((g) => g.children.length === 2 && g.children[0].tagName === 'rect' && g.children[1].tagName === 'text')
+          .map((g) => g.children[0]).filter(vis).map((e) => ({ e, q: r(e) })).filter((o) => o.q.width > 2 && !sousPanneau(o.q));
+        const chev = [];
+        for (let i = 0; i < etq.length; i++) for (let j = i + 1; j < etq.length; j++) {
+          const a = etq[i].q, b = etq[j].q;
+          const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left), iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (ix > 1.5 && iy > 1.5) chev.push(`${etq[i].e.parentNode.textContent.trim().slice(0, 14)} × ${etq[j].e.parentNode.textContent.trim().slice(0, 14)}`);
+        }
+        out.etiquettes = etq.length;
+        out.chevauchements = chev;
+        // (les textes du dessin hors de la toile visible : coupés)
+        const st = document.querySelector('#stage .view.on .draw');
+        const sr = st ? r(st) : null;
+        out.textesCoupes = sr ? [...document.querySelectorAll('#stage .view.on svg[data-sd-vue] text')].filter(vis).filter((t) => { const q = r(t); return q.width > 0 && (q.left < sr.left - 1 || q.right > sr.right + 1 || q.top < sr.top - 1 || q.bottom > sr.bottom + 1); }).map((t) => t.textContent.slice(0, 16)) : [];
+        out.horsEcran = document.documentElement.scrollWidth > innerWidth + 1;
+        out.ouvert = document.querySelector('.bench').dataset.sdOuvert || '';
+        return out;
+      }, { doigt: f.doigt, h: f.h });
+    }
+    const texte = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? ((e.checkVisibility() && e.innerText ? e.innerText : e.textContent) || '').replace(/\s+/g, ' ').trim() : null; }, sel);
+    const visible = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }); }, sel);
+    async function lireCarte(p, f, o, sel) {
+      const tel = f.w < 701;
+      if (tel) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+      const t = await texte(p, sel);
+      if (tel) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+      return t || '';
+    }
+    // le volet « Pourquoi » ouvert, lu, refermé (au téléphone, dans la carte ouverte)
+    async function lirePourquoi(p, f, o) {
+      const tel = f.w < 701;
+      if (tel) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+      const ouvert = await p.evaluate(() => { const d = document.querySelector('.sdr-carte details[data-pli="pourquoi"]'); return !d || d.open; });
+      if (!ouvert) await o.toucher('.sdr-carte details[data-pli="pourquoi"] > summary', { compter: false });
+      const t = await texte(p, '.sdr-carte');
+      if (!ouvert) await o.toucher('.sdr-carte details[data-pli="pourquoi"] > summary', { compter: false });
+      if (tel) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+      return t || '';
+    }
+    async function ouvrirNeuf(p, o) {
+      await p.goto(`${BASE}/soudures.html`);
+      await p.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 180000 });
+      await o.calme();
+    }
+    // le C du bureau (les gestes de P1), pour partir de lui
+    async function leC(p, f, o) {
+      await ouvrirNeuf(p, o);
+      await p.waitForSelector('.bench[data-sd-ouvert="piece"]', { timeout: 10000 });
+      await o.toucher('[data-sd-tuile="c_gauche"]');
+      await p.waitForSelector('.bench[data-sd-ouvert="dims"]', { timeout: 10000 });
+      await o.valeur('150'); await o.valeur('200'); await o.valeur('150');
+      await o.valeur('10');
+      await o.valeur('32,5');
+      await o.valeur('260', 'ok');
+      await o.calme();
+    }
+
+    const PARCOURS = {
+      // P3 — seuils et méthodes (PC) : EC3 simplifiée ; Vy −146,5 puis −147 ; la règle du bureau
+      async P3(p, f, o, A, cap) {
+        await leC(p, f, o);
+        await o.toucher('.sdr-mot[data-sd-mot="methode"]');
+        await o.toucher('#sdr-editeur [data-chemin="methode/ec"][data-valeur="simplifiee"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('methode');
+        const charge = async (v) => {
+          await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+          if (f.doigt) { await p.locator('.pave button[data-touche="effacer"], .pave button[data-touche="⌫"]').first().tap().catch(() => {}); }
+          else { await p.keyboard.press('Control+A'); }
+          await o.valeur(v, 'ok');
+          if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('charge');
+        };
+        await charge('146,5');
+        let c = await texte(p, '.sdr-carte .sdr-tete');
+        A('EC3 simplifiée, Vy −146,5 : 99,8 % Conforme', /99,8\s%/.test(c) && /Conforme/.test(c) && !/Non conforme/.test(c), c);
+        await charge('147');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('Vy −147 : 100,2 % Non conforme', /100,2\s%/.test(c) && /Non conforme/.test(c), c);
+        await cap('P3_seuil');
+        await charge('32,5');
+        await o.toucher('.sdr-mot[data-sd-mot="methode"]');
+        await o.toucher('#sdr-editeur [data-chemin="methode/mode"][data-valeur="els"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('methode');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('règle du bureau : 46,9 % (service)', /46,9\s%/.test(c) && /Bureau/.test(c + await texte(p, '#sdr-phrase')), c);
+        const pt = await texte(p, '#stage .view.on svg[data-sd-vue]');
+        A('une décimale partout : la carte = le ◉ du dessin', /46,9 %/.test(pt), (pt || '').slice(0, 120));
+      },
+      // P4 — la vue Efforts : bras coté, Mz,G, l'échelle ; direct, moment ; la pièce ⇄ ; un ◉ touché
+      async P4(p, f, o, A, cap) {
+        await leC(p, f, o);
+        await o.toucher('#vues [data-vue="efforts"]', { compter: false });
+        A('bras coté', await visible(p, '#stage .view.on [data-sd-bras]'));
+        const vue = await texte(p, '#stage .view.on svg[data-sd-vue="efforts"]');
+        A('Mz,G +11,885 dessiné', /Mz,G \+11,885/.test(vue), (vue || '').slice(0, 160));
+        const leg = await texte(p, '#stage .view.on .sdr-legende');
+        A('échelle en N/mm', /N\/mm/.test(leg || ''), leg);
+        await o.toucher('#stage .view.on [data-sd-comp="direct"]', { compter: false });
+        await o.toucher('#stage .view.on [data-sd-comp="moment"]', { compter: false });
+        const traits = await p.evaluate(() => [...document.querySelectorAll('#stage .view.on [data-sd-station] [stroke-dasharray]')].map((e) => e.getAttribute('stroke-dasharray')));
+        A('tirets et pointillés visibles', traits.length >= 2 && new Set(traits).size >= 2, traits.slice(0, 4).join(' | '));
+        await cap('P4_efforts');
+        await o.toucher('#stage .view.on [data-sd-piece]', { compter: false });
+        A('« Σ q = −F »', /Σ q = −F/.test(await texte(p, '#stage .view.on .sdr-legende') || ''), await texte(p, '#stage .view.on .sdr-legende'));
+        await o.toucher('#stage .view.on [data-sd-critique="0"]', { compter: false });
+        if (await visible(p, '#sdr-lequel')) { await p.locator('#sdr-lequel button[data-sd-cible]').first().click(); await o.calme(); }
+        const b = await texte(p, '#sdr-bulle');
+        A('bulle : q direct + q moment = q (73,9)', /q direct/.test(b || '') && /q moment/.test(b || '') && /73,9/.test(b || ''), (b || '').slice(0, 120));
+        await cap('P4_bulle');
+      },
+      // P7 — les arcs : un arc de 40 mm ; le milieu glissé de 90° à 180° ; × 2 opposés ; 38 et 37 mm
+      async P7(p, f, o, A, cap) {
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="cercle"]');
+        if (!f.doigt) await p.locator('#sdr-editeur input[data-sd-cherche]').click();
+        await o.taper('88'); await p.waitForTimeout(150);
+        await o.toucher('[data-sd-ligne="CHS 88,9×4"]');
+        await o.valeur('4'); await o.valeur('1'); await o.valeur('1000', 'ok');
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur [data-chemin="soudure"][data-valeur="arc"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        let c = await lirePourquoi(p, f, o);
+        A('un arc : Leff 32, A 128, yG 43,50 ; réserve « secteur unique » visible même en non conforme', /Non conforme/.test(c) && /secteur unique/i.test(c) && /L\s?eff 32/.test(c) && /A 128/.test(c) && /43,50/.test(c), c.slice(0, 200));
+        await cap('P7_arc');
+        // le milieu de l'arc, glissé autour du centre de 90° à 180°
+        const pos = await p.evaluate(() => {
+          const h = document.querySelector('#stage .view.on [data-sd-poignee="0:centre"]');
+          const svg = h.ownerSVGElement, m = svg.getScreenCTM(), q = svg.createSVGPoint();
+          const ecran = (x, y) => { q.x = x; q.y = y; const r = q.matrixTransform(m); return [r.x, r.y]; };
+          const d = JSON.parse(h.dataset.planTourner);
+          const c0 = [d.cx, d.cy];
+          const b = h.getBBox(); const R = Math.hypot(b.x + b.width / 2 - c0[0], b.y + b.height / 2 - c0[1]);
+          const pts = [];
+          for (let a = 90; a <= 180; a += 10) pts.push(ecran(c0[0] + R * Math.cos(a * Math.PI / 180), c0[1] - R * Math.sin(a * Math.PI / 180)));
+          return pts;
+        });
+        if (f.doigt) {
+          const cdp = await p.context().newCDPSession(p);
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pos[0][0], y: pos[0][1], id: 1 }] });
+          for (const [x, y] of pos.slice(1)) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y, id: 1 }] }); await p.waitForTimeout(16); }
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } else {
+          await p.mouse.move(...pos[0]); await p.mouse.down();
+          for (const pt of pos.slice(1)) await p.mouse.move(...pt, { steps: 2 });
+          await p.mouse.up();
+        }
+        await o.calme();
+        A('le milieu glissé à 180° : l\'arc est sur −X', /sur −X/.test(await texte(p, '#sdr-phrase')), await texte(p, '.sdr-mot[data-sd-mot="forme"]'));
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur [data-chemin="soudure"][data-valeur="deux"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        c = await lireCarte(p, f, o, '.sdr-carte');
+        A('× 2 opposés : 35,3 % « À vérifier » avec sa réserve', /35,3/.test(c) && /À vérifier/.test(c) && /partielle sur tube/.test(c), c.slice(0, 160));
+        await cap('P7_deux');
+        // l'arc touché : sa fiche (là où c'est lui que le doigt atteint ; sinon sa poignée du milieu, qui porte sa fiche)
+        const surArc = await p.evaluate(() => {
+          const a = document.querySelector('#stage .view.on [data-sd-cordon="arc 1"]');
+          if (a) {
+            const q = a.getBoundingClientRect();
+            for (let i = 1; i < 20; i++) for (const fx of [0.5, 0.3, 0.7]) { const x = q.left + q.width * fx, y = q.top + q.height * i / 20; const t = document.elementFromPoint(x, y); if (t && t.closest('[data-sd-nom]') === a) return [x, y]; }
+          }
+          const h = document.querySelector('#stage .view.on [data-sd-poignee="0:centre"] circle');
+          if (!h) return null;
+          const r = h.getBoundingClientRect();
+          return [r.left + r.width / 2, r.top + r.height / 2];
+        });
+        if (surArc) {
+          if (f.doigt) await p.touchscreen.tap(...surArc); else await p.mouse.click(...surArc);
+          await o.calme();
+          if (await visible(p, '#sdr-lequel')) { const bq = p.locator('#sdr-lequel button[data-sd-cible]', { hasText: /^arc 1$/ }).first(); if (await bq.count()) { if (f.doigt) await bq.tap(); else await bq.click(); await o.calme(); } }
+        }
+        const fiche = (await texte(p, '#sdr-bulle')) || '';
+        A('l\'arc touché : sa fiche (centré à 180°, déposé 40,0 mm, corde 38,7 · 51,6°, efficace 32,0, a 4, |q| max)',
+          /centré à 180°/.test(fiche) && /40,0 mm \(corde 38,7 · 51,6°\)/.test(fiche) && /32,0 mm/.test(fiche) && /a 4/.test(fiche) && /\|q\| max/.test(fiche), fiche.slice(0, 160));
+        await cap('P7_fiche');
+        if (await visible(p, '#sdr-bulle')) { if (f.doigt) await p.touchscreen.tap(5, Math.round(f.h / 2)); else await p.keyboard.press('Escape'); await o.calme(); }
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur input[data-sd-champ="L0"]', { compter: false });
+        if (f.doigt) await p.locator('.pave button[data-touche="effacer"], .pave button[data-touche="⌫"]').first().tap().catch(() => {}); else await p.keyboard.press('Control+A');
+        await o.valeur('38', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('38 mm → Leff 30 admis', /38 mm/.test(await texte(p, '#sdr-phrase')) && /%/.test(c) && !/impossible/i.test(c), c);
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur input[data-sd-champ="L0"]', { compter: false });
+        if (f.doigt) await p.locator('.pave button[data-touche="effacer"], .pave button[data-touche="⌫"]').first().tap().catch(() => {}); else await p.keyboard.press('Control+A');
+        await o.valeur('37', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        c = await lireCarte(p, f, o, '.sdr-carte');
+        A('37 → refus nommé (aucun cordon utile : longueur efficace < 30 mm)', /impossible/i.test(c) && /longueur efficace/.test(c), c.slice(0, 200));
+      },
+      // P8 — une arête de 100 mm dont 40 soudés
+      async P8(p, f, o, A, cap) {
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="ligne"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer(await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert));
+        await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+        await o.valeur('10', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('charge');
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        const pli = p.locator('#sdr-editeur .sdr-ed[data-sd-ed="forme"] details[data-sd-pli]:not([open]) > summary');
+        if (await pli.count()) await o.toucher('#sdr-editeur .sdr-ed[data-sd-ed="forme"] details[data-sd-pli] > summary', { compter: false });
+        await o.toucher('#sdr-editeur input[data-sd-champ="L_bas"]', { compter: false });
+        await o.valeur('40', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        const c = await lirePourquoi(p, f, o);
+        A('Leff 30', /L\s?eff 30/.test(c), c.slice(0, 200));
+        A('« 40 mm sur le bord bas »', /40 mm sur le bord bas/.test(await texte(p, '#sdr-phrase')), await texte(p, '#sdr-phrase'));
+        A('l\'arête entière en tirets', await p.evaluate(() => !![...document.querySelectorAll('#stage .view.on [stroke-dasharray="5 4"]')].length));
+        await cap('P8_portion');
+      },
+      // P9 — doublons : Personnaliser, « haut » dupliqué, « Garder un »
+      async P9(p, f, o, A, cap) {
+        await leC(p, f, o);
+        await o.toucher('.sdr-mot[data-sd-mot="piece"]');
+        await o.toucher('[data-sd-tuile="perso"]');
+        A('Personnaliser : même taux 19,8 %', /19,8/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+        if (!(await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === 'forme'))) await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur [data-sd-dupliquer="haut"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        const c = await lireCarte(p, f, o, '.sdr-carte');
+        A('« À corriger · 150,0 mm en commun »', /À corriger/.test(c) && /150,0 mm en commun/.test(c), c.slice(0, 120));
+        A('portion hachurée visible', await p.evaluate(() => { const e = document.querySelector('#stage .view.on [data-sd-doublon]'); return !!e && e.checkVisibility(); }));
+        A('pas de taux présenté comme verdict', (await texte(p, '.sdr-taux')) === '—', await texte(p, '.sdr-taux'));
+        await cap('P9_doublon');
+        if (f.w < 701) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+        await o.toucher('.sdr-carte [data-agir][data-chemin="doublons/0/garder"]');
+        A('« Garder un » : retour à 19,8 %', /19,8/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+      },
+      // P10 — au doigt : un mot ouvert en fenêtre basse (phrase sur une ligne, dessin ≥ 120 px, la cote active visible)
+      async P10(p, f, o, A, cap) {
+        if (!f.doigt) { A('(parcours au doigt)', true); return; }
+        await leC(p, f, o);
+        await o.toucher('.sdr-mot[data-sd-mot="dims"]');
+        const m = await p.evaluate(() => {
+          const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+          const ph = document.querySelector('#sdr-phrase');
+          const lignes = new Set([...ph.querySelectorAll('.sdr-mot')].filter(vis).map((x) => Math.round(x.getBoundingClientRect().top))).size;
+          const d = document.querySelector('#stage .view.on .draw').getBoundingClientRect();
+          const ed = document.querySelector('.sdr-ed[data-sd-ed="dims"]').getBoundingClientRect();
+          const cote = [...document.querySelectorAll('#stage .view.on [data-sd-cote].sdr-actif, #stage .view.on [data-sd-cote][data-actif]')].find(vis);
+          const rc = cote ? cote.getBoundingClientRect() : null;
+          return { lignes, dessin: Math.round(Math.min(d.bottom, ed.top) - Math.max(d.top, 0)), cote: rc ? { haut: Math.round(rc.top), bas: Math.round(rc.bottom), feuille: Math.round(ed.top) } : null };
+        });
+        A(`mot ouvert : phrase sur ${f.h <= 560 ? 'une ligne' : '3 lignes au plus'}`, f.h <= 560 ? m.lignes === 1 : m.lignes <= 3, JSON.stringify(m));
+        A('dessin d\'au moins 120 px au-dessus de la feuille', m.dessin >= 120, `${m.dessin} px`);
+        A('cote active visible, au-dessus de la feuille', !!m.cote && m.cote.bas <= m.cote.feuille && m.cote.haut >= 0, JSON.stringify(m.cote));
+        await cap('P10_mot_ouvert');
+      },
+      // P11 — le clavier (PC) : Tab sur les mots, Entrée, la saisie, Échap ; Entrée sur une pastille
+      async P11(p, f, o, A, cap) {
+        if (f.doigt) { A('(parcours au clavier)', true); return; }
+        await ouvrirNeuf(p, o);
+        await p.locator('[data-sd-tuile="c_gauche"]').focus();
+        await p.keyboard.press('Enter');
+        await o.calme();
+        await p.waitForSelector('.bench[data-sd-ouvert="dims"]', { timeout: 10000 });
+        A('Entrée sur une tuile : la chaîne s\'ouvre sur « dims », curseur dans le premier champ', await p.evaluate(() => document.activeElement && document.activeElement.dataset.sdChamp === 'l_haut'),
+          await p.evaluate(() => document.activeElement && document.activeElement.dataset.sdChamp));
+        for (const v of ['150', '200', '150', '10', '32,5']) { await p.keyboard.type(v); await p.keyboard.press('Enter'); await o.calme(); }
+        A('la chaîne mène au point de charge', await p.evaluate(() => document.activeElement.dataset.sdChamp === 'e'), await p.evaluate(() => document.activeElement.dataset.sdChamp));
+        await p.keyboard.type('260');
+        await p.keyboard.press('Enter');
+        await o.calme();
+        await p.keyboard.press('Escape');
+        await o.calme();
+        A('Échap ferme, le focus revient au mot', await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === '' || !document.querySelector('.bench').dataset.sdOuvert),
+          await p.evaluate(() => `${document.querySelector('.bench').dataset.sdOuvert} · ${document.activeElement.dataset.sdMot}`));
+        A('toute la saisie de P1 sans souris : 19,8 %', /19,8/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+        await p.locator('#stage .view.on [data-sd-pastille="droite"]').focus();
+        await p.keyboard.press('Enter');
+        await o.calme();
+        A('Entrée sur la pastille la bascule : 22,7 %', /dessus et dessous/.test(await texte(p, '#sdr-phrase')) && /22,7/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+      },
+      // P12 — une note de la version 1 (le tube de l'ancien écran) : relue, recalculée selon la version 2
+      async P12(p, f, o, A, cap) {
+        await p.goto(`${BASE}/`);
+        await p.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 180000 }).catch(() => {});
+        const contenu = fs.readFileSync(path.join(__dirname, '..', '..', 'tests', 'donnees', 'soudures_v1', 'tube.stab'));
+        await p.goto(`${BASE}/soudures.html`);
+        await p.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 180000 });
+        await p.setInputFiles('#ouvrir', { name: 'tube.stab', mimeType: 'application/json', buffer: contenu });
+        await p.waitForURL(/note=/, { timeout: 30000 });
+        await p.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 180000 });
+        await o.calme();
+        // (la note rouverte ouvre son cas actif ; le tube d'épaisseur 8 est « S1 » : le mot du cas le choisit)
+        if (!/^S1/.test(await texte(p, '.sdr-mot[data-sd-mot="cas"]') || '')) {
+          await o.toucher('.sdr-mot[data-sd-mot="cas"]', { compter: false });
+          await o.toucher('#sdr-editeur [data-activer="0"]', { compter: false });
+          if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer(await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert));
+        }
+        const c = await lireCarte(p, f, o, '.sdr-carte');
+        A('avis « Recalculée selon la version 2 »', /Recalculée selon la version 2/.test(c), c.slice(0, 160));
+        A('CHS 88,9×8 : 99,3 % (au lieu de 100,7 %)', /99,3/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+        await cap('P12_migration');
+      },
+
+      async P1(p, f, o, A, cap) {
+        await ouvrirNeuf(p, o);
+        A('note neuve : la feuille des pièces s\'ouvre seule', await visible(p, '#sdr-editeur .sdr-ed[data-sd-ed="piece"]'));
+        A('note neuve : pas de cas par défaut (aucun taux)', !/%/.test(await texte(p, '.sdr-carte .sdr-tete') || ''), await texte(p, '.sdr-carte .sdr-tete'));
+        await cap('P1_neuf');
+        await o.toucher('[data-sd-tuile="c_gauche"]');
+        await p.waitForSelector('.bench[data-sd-ouvert="dims"]', { timeout: 10000 });
+        A('chaîne ouverte sur « dims »', true);
+        await o.valeur('150'); await o.valeur('200'); await o.valeur('150');
+        A('chaîne passée à « gorge »', await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === 'gorge'), await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert));
+        await cap('P1_gorge');
+        await o.valeur('10');
+        A('chaîne passée à « charge »', await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === 'charge'), await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert));
+        await o.valeur('32,5');
+        A('chaîne passée à « position »', await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === 'position'), await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert));
+        await o.valeur('260', 'ok');
+        await o.calme();
+        const carte = await texte(p, '.sdr-carte .sdr-tete');
+        const phrase = await texte(p, '#sdr-phrase');
+        A('8 gestes au plus', o.gestes() <= 8, `${o.gestes()} gestes`);
+        A('carte 19,8 % Conforme', /19,8\s%/.test(carte) && /Conforme/.test(carte), carte);
+        A('(270 ; ±100)', /\(270 ; ±100\)/.test(carte), carte);
+        const c2 = await lireCarte(p, f, o, '.sdr-carte');
+        A('« EC3 directionnelle · les cordons »', /EC3 directionnelle · les cordons/.test(c2), c2.slice(0, 120));
+        A('G (365,68 ; 0,00) · Mz,G +11,885 · bras 365,68', /G \(365,68 ; 0,00\)/.test(c2) && /\+11,885/.test(c2) && /bras 365,68/.test(c2), c2.slice(0, 200));
+        A('phrase « soudé en C 150 / 200 / 150 · 3 passes · a 10 · Vy −32,5 kN à 260 du plat »', /soudé\s*en C\s*150 \/ 200 \/ 150\s*·\s*3 passes\s*⇄?\s*·\s*a 10\s*·\s*Vy −32,5 kN\s*à 260 du plat/.test(phrase), phrase);
+        await cap('P1_c');
+      },
+      async P2(p, f, o, A, cap) {
+        await leC(p, f, o);
+        await o.toucher('#stage .view.on [data-sd-pastille="droite"]');
+        let c = await texte(p, '.sdr-carte .sdr-tete');
+        const ph = await texte(p, '#sdr-phrase');
+        A('22,7 % « dessus et dessous »', /22,7/.test(c) && /dessus et dessous/.test(ph), `${c} | ${ph}`);
+        const g1 = await lireCarte(p, f, o, '.sdr-carte');
+        A('G 335', /G \(335,00/.test(g1), g1.slice(0, 160));
+        await cap('P2_dessus_dessous');
+        await o.toucher('#stage .view.on [data-sd-pastille="haut"]');
+        await o.toucher('#stage .view.on [data-sd-pastille="bas"]');
+        await o.toucher('#stage .view.on [data-sd-pastille="droite"]');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        const bande = await p.evaluate(() => document.querySelector('.sdr-taux').dataset.bande);
+        A('97,3 % en vert foncé « verticale seule »', /97,3/.test(c) && bande === 'f' && /verticale seule/.test(await texte(p, '#sdr-phrase')), `${c} [${bande}]`);
+        const g2 = await lireCarte(p, f, o, '.sdr-carte');
+        A('G 410, Mz,G +13,325', /G \(410,00/.test(g2) && /\+13,325/.test(g2), g2.slice(0, 160));
+        await cap('P2_verticale');
+        await o.toucher('#stage .view.on [data-sd-pastille="haut"]');
+        await o.toucher('#stage .view.on [data-sd-pastille="bas"]');
+        await o.toucher('#stage .view.on [data-sd-pastille="gauche"]');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('11,2 % « tout autour »', /11,2/.test(c) && /tout autour/.test(await texte(p, '#sdr-phrase')), c);
+        await cap('P2_tout_autour');
+        await o.toucher('#stage .view.on [data-sd-pastille="gauche"]');
+        A('retour au C : 19,8 %', /19,8/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+        await o.toucher('.sdr-mot[data-sd-mot="passes"]');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('18,3 % « 1 passe »', /18,3/.test(c) && /1 passe/.test(await texte(p, '#sdr-phrase')), c);
+        await cap('P2_une_passe');
+        // P14 : recharger garde la phrase, le dessin, la carte
+        const avant = [await texte(p, '#sdr-phrase'), await texte(p, '.sdr-carte .sdr-tete')];
+        await p.reload();
+        await p.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 180000 });
+        await o.calme();
+        const apres = [await texte(p, '#sdr-phrase'), await texte(p, '.sdr-carte .sdr-tete')];
+        A('P14 rechargée : phrase et carte identiques', avant[0] === apres[0] && avant[1] === apres[1], `${avant.join(' | ')} → ${apres.join(' | ')}`);
+      },
+      async P5(p, f, o, A, cap) {
+        await leC(p, f, o);
+        await o.toucher('.sdr-mot[data-sd-mot="piece"]');
+        await o.toucher('#sdr-editeur [data-chemin="deux_plats/mode"][data-valeur="symetrie"]');
+        if (await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === 'piece')) await o.fermer('piece');
+        await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+        await o.valeur('65', 'ok');
+        let c = await lireCarte(p, f, o, '.sdr-carte');
+        A('« par plat » 19,8 %, total et par plat', /19,8/.test(c) && /par plat/.test(c) && /Charge totale Vy −65/.test(c) && /par plat Vy −32,5/.test(c), c.slice(0, 160));
+        await cap('P5_symetrie');
+        await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+        await o.toucher('#sdr-editeur .sdr-ed[data-sd-ed="charge"] details[data-sd-pli="horsplan"] > summary', { compter: false });
+        await o.toucher('#sdr-editeur .sdr-ed[data-sd-ed="charge"] input[data-sd-champ="N"]', { compter: false });
+        await o.valeur('5', 'ok');
+        if (!f.doigt && await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) { await p.keyboard.press('Escape'); await o.calme(); }
+        c = await lireCarte(p, f, o, '.sdr-carte');
+        const etatMot = await p.evaluate(() => document.querySelector('.sdr-mot[data-sd-mot="piece"]').dataset.etat);
+        A('À corriger, « symétriques » en rouge', /À corriger/.test(c) && etatMot === 'refus', `${c.slice(0, 80)} [${etatMot}]`);
+        await cap('P5_refus');
+        if (f.w < 701) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+        await o.toucher('.sdr-carte [data-agir][data-chemin="deux_plats/mode"][data-valeur="par_plat"]');
+        // (au téléphone, la carte ouverte couvre la phrase : on la replie pour toucher le mot charge)
+        if (await p.evaluate(() => document.querySelector('.bench').dataset.sdCarte === 'ouverte')) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+        // l'utilisateur donne le hors-plan du plat avant (le moteur a proposé le ½ dans le plan)
+        await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+        const plis = await p.$$('#sdr-editeur .sdr-ed[data-sd-ed="charge"] details[data-sd-pli="horsplan0"]:not([open]) > summary');
+        if (plis.length) await o.toucher('#sdr-editeur .sdr-ed[data-sd-ed="charge"] details[data-sd-pli="horsplan0"] > summary', { compter: false });
+        await o.toucher('#sdr-editeur .sdr-ed[data-sd-ed="charge"] input[data-sd-champ="p0N"]', { compter: false });
+        await o.valeur('5', 'ok');
+        if (!f.doigt && await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) { await p.keyboard.press('Escape'); await o.calme(); }
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('« plat avant gouverne » 23,6 %', /plat avant gouverne/.test(c) && /23,6/.test(c), c);
+        await cap('P5_par_plat');
+      },
+      async P6(p, f, o, A, cap) {
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="cercle"]');
+        await p.waitForSelector('.bench[data-sd-ouvert="piece"]', { timeout: 10000 });
+        if (!f.doigt) await p.locator('#sdr-editeur input[data-sd-cherche]').click();
+        await o.taper('88');
+        o.geste();
+        await p.waitForTimeout(150);
+        const lignes = await p.evaluate(() => [...document.querySelectorAll('.sdr-ed[data-sd-ed="piece"] [data-sd-ligne]')].filter((l) => l.checkVisibility()).map((l) => l.dataset.sdLigne));
+        A('« 88 » → les CHS 88,9', lignes.length >= 1 && lignes.every((l) => l.includes('88,9')), lignes.join(' · '));
+        await o.toucher('[data-sd-ligne="CHS 88,9×4"]');
+        await p.waitForSelector('.bench[data-sd-ouvert="gorge"]', { timeout: 10000 });
+        A('la chaîne passe à la gorge', true);
+        await o.valeur('4');
+        await o.valeur('1');
+        await o.valeur('1000', 'ok');
+        const c = await texte(p, '.sdr-carte .sdr-tete');
+        const g = await lireCarte(p, f, o, '.sdr-carte');
+        A('15,6 %, ex æquo ±X, My,G +1,000', /15,6/.test(c) && /±X/.test(c) && /My,G \+1,000/.test(g), `${c} | ${g.slice(0, 120)}`);
+        A('8 gestes au plus', o.gestes() <= 8, `${o.gestes()} gestes`);
+        await cap('P6_montant');
+        await o.toucher('#vues [data-vue="efforts"]', { compter: false });
+        const eff = await texte(p, '#stage .view.on');
+        A('Efforts : axe neutre, faces, ⊙/⊗', /axe neutre/.test(eff) && /tendue/.test(eff), (eff || '').slice(0, 120));
+        await cap('P6_efforts');
+        await o.toucher('#vues [data-vue="assemblage"]', { compter: false });
+        await o.toucher('.sdr-mot[data-sd-mot="pose"]', { compter: false });
+        await o.toucher('#sdr-editeur [data-chemin="pose"][data-valeur="paroi"]', { compter: false });
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('pose');
+        const c3 = await texte(p, '.sdr-carte .sdr-tete');
+        A('contre paroi → 0,4 %', /0,4/.test(c3), c3);
+        await cap('P6_paroi');
+      },
+    };
+    console.log('     (P13 · la note PDF des soudures : partie suivante — non contrôlée ici)');
+    const seulsP = (process.env.SOUDURES_P || '').split(',').filter(Boolean);
+    const seulsF = (process.env.SOUDURES_F || '').split(',').filter(Boolean);
+    for (const nf of Object.keys(FORMATS).filter((x) => !seulsF.length || seulsF.includes(x))) {
+      const f = { ...FORMATS[nf], nom: nf };
+      for (const np of JOUES[nf].filter((x) => !seulsP.length || seulsP.includes(x))) {
+        const c = await b.newContext({ viewport: { width: f.w, height: f.h }, deviceScaleFactor: 1, hasTouch: f.doigt, isMobile: !!f.mobile });
+        const pg = await c.newPage();
+        const erreursS = [];
+        pg.on('console', (m) => { if (m.type() === 'error') erreursS.push(m.text().slice(0, 300)); });
+        pg.on('pageerror', (e) => erreursS.push(`pageerror: ${e.message}`));
+        const A = (nom, ok, vu = '') => verif(`soudures · ${np} · ${nf} : ${nom}`, !!ok, ok ? '' : String(vu ?? '').slice(0, 400));
+        const o = outils(pg, f);
+        const mesures = {};
+        const cap = async (nom) => {
+          await pg.waitForTimeout(200);
+          await pg.screenshot({ path: path.join(OUT, `site_soudures_${nom}_${nf}.png`) });
+          mesures[nom] = await mesurer(pg, f);
+        };
+        try {
+          await PARCOURS[np](pg, f, o, A, cap);
+        } catch (e) { A('le parcours va au bout', false, String(e.message).split('\n')[0]); }
+        await pg.screenshot({ path: path.join(OUT, `site_soudures_${np}_fin_${nf}.png`) }).catch(() => {});
+        A('aucune erreur de console', !erreursS.length, erreursS.join(' | '));
+        for (const [k, m] of Object.entries(mesures)) {
+          A(`${k} : aucune étiquette du dessin n'en couvre une autre (${m.etiquettes} vues)`, !m.chevauchements.length, m.chevauchements.slice(0, 4).join(' ; '));
+          if (!m.ouvert) A(`${k} : au repos, aucun texte du dessin hors de la toile`, !m.textesCoupes.length, m.textesCoupes.slice(0, 5).join(' ; '));
+          A(`${k} : pas de défilement de côté`, !m.horsEcran);
+        }
+        await c.close();
+      }
+    }
+  }
+
+
   // Le module « Rigidité du sol » (docs/sol/RIGIDITE_SOL_MOTEUR.md § 9) : le parcours de l'ingénieur qui tient un essai au
   // cône MÉCANIQUE (qc seul : le tableau du laboratoire). La fondation, la rubrique du sondage, le tableau COLLÉ (il part
   // dès le collage — on ne quitte pas la zone à la main), l'aperçu (un tableau : aucune valeur coupée, l'assise marquée),
@@ -9819,13 +10457,18 @@ const principal = async () => {
         }, [id, k, riches.etats[k], (riches.carnets || {})[k] || null]);
         await pretEcran(g, { apres: await ouvrir(g, `${BASE}/${MODS[k].page}?note=${id}`) });
         await g.waitForFunction(() => { const r = document.getElementById('resultat'); return r && !r.querySelector('.attente') && r.textContent.trim().length > 20; }, null, { timeout: 60000 }).catch(() => {});
-        if (tel) { await g.click('.mtabs [data-onglet="resultat"]'); await g.waitForTimeout(300); }
+        // (04/12/2026 — le harnais SUIT la disposition « phrase » des soudures : pas d'onglets au téléphone, la carte est dans le
+        //  flux ; les cas sont nommés par le mot « cas » de la phrase — son éditeur les liste — ; le taux est en tête de la carte,
+        //  sans « η »)
+        const phraseNote = await g.evaluate(() => document.body.dataset.disposition === 'phrase');
+        if (tel && !phraseNote) { await g.click('.mtabs [data-onglet="resultat"]'); await g.waitForTimeout(300); }
         // ce que l'écran montre : les noms des éléments (la liste de l'établi compact, ou celle « Dans cette note »), le taux
         // de chaque élément de la liste, et le texte VISIBLE du cadre Résultat
         const ecran = await g.evaluate(() => {
           const premier = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
           const noms = [...document.querySelectorAll('.et-elt-liste .et-elt-i .nom')].map((e) => e.textContent.trim())
-            .concat([...document.querySelectorAll('#donnees .elements .ni .t')].map((e) => (e.querySelector('.nom') ? e.querySelector('.nom').textContent.trim() : premier(e))));
+            .concat([...document.querySelectorAll('#donnees .elements .ni .t')].map((e) => (e.querySelector('.nom') ? e.querySelector('.nom').textContent.trim() : premier(e))))
+            .concat([...document.querySelectorAll('#sdr-editeur [data-sd-ed="cas"] [data-activer]')].map((e) => e.textContent.trim()));
           const pcts = [...document.querySelectorAll('#donnees .elements .ni .pct')].map((e) => e.textContent.trim());
           const r = document.getElementById('resultat');
           const vu = r.checkVisibility({ visibilityProperty: true, opacityProperty: true });
@@ -9834,6 +10477,12 @@ const principal = async () => {
         const tEcran = norm(ecran.texte);
         const chiffres = [];
         for (const [nom, re, forme] of CHIFFRES) { const m = tEcran.match(re); if (m) chiffres.push([nom, forme(m[1])]); }
+        if (phraseNote) {
+          const tx = await g.evaluate(() => { const e = document.querySelector('#resultat .sdr-carte .sdr-tete .sdr-taux');
+            return e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ? e.textContent.trim() : ''; });
+          const m = tx.match(/(\d+(?:,\d+)?)\s*%/);
+          if (m) chiffres.push(['η', `${m[1]} %`]);
+        }
         // (26/11/2026 — le harnais SUIT la revue de l'écran des assemblages : plus de gros « η N % » en tête du résultat ; le
         //  taux de l'assemblage ouvert se lit dans l'en-tête du bloc « Vérifications » — « À vérifier · 56 % » —, et la note
         //  l'écrit « η max 56,3 % » : comparé comme le « η » d'avant, à l'arrondi près)
@@ -9878,13 +10527,21 @@ const principal = async () => {
           await g.keyboard.press('Escape');
           await g.waitForTimeout(150);
         }
-        verif(`note PDF · ${k} · ${fmt} : le bouton « Note PDF » est visible, dans l'écran, à sa taille, actif${tel ? ' (barre du bas, et dans le menu ⋯)' : ''}`,
-          bouton && bouton.l >= 30 && bouton.h >= 28 && !bouton.grise && bouton.dedans && (!tel || (menu && menu.vu && !menu.grise)),
+        // (04/12/2026 — le harnais SUIT la disposition « phrase » : au téléphone, le bas de l'écran est la carte, sans barre
+        //  du bas ; la note PDF s'y prend dans le menu ⋯, et le clic se fait là)
+        const parMenu = tel && phraseNote;
+        verif(`note PDF · ${k} · ${fmt} : le bouton « Note PDF » est visible, dans l'écran, à sa taille, actif${tel ? (parMenu ? ' (dans le menu ⋯ : la page « phrase » n\'a pas de barre du bas)' : ' (barre du bas, et dans le menu ⋯)') : ''}`,
+          parMenu ? !!(menu && menu.vu && !menu.grise)
+            : bouton && bouton.l >= 30 && bouton.h >= 28 && !bouton.grise && bouton.dedans && (!tel || (menu && menu.vu && !menu.grise)),
           JSON.stringify({ bouton, menu }));
         // le téléchargement, ou le refus du moteur (un message rouge) : le premier des deux — un refus n'attend pas trois minutes
         const t0 = Date.now();
         const attendu = g.waitForEvent('download', { timeout: 180000 }).catch(() => null);
-        await g.click(sel);
+        if (parMenu) {
+          await g.click('#menu-m');
+          await g.waitForTimeout(200);
+          await g.click('#mmenu [data-action="pdf"]');
+        } else await g.click(sel);
         const refus = g.waitForFunction(() => { const e = document.getElementById('toast'); return e && e.classList.contains('erreur') && e.checkVisibility(); },
           null, { timeout: 180000 }).then(() => 'refus', () => null);
         const premier = await Promise.race([attendu, refus]);

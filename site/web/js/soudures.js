@@ -253,14 +253,14 @@ export function monterPhrase(ctx) {
   }
 
   // ------------------------------------------------------------------ le pavé (au doigt)
-  let montage = false;      // (le pavé donne le focus en se montant : le « focusin » qui suit ne doit pas en monter un second)
+  // (le pavé partagé attache le champ tout de suite et ne le focalise qu'après son retour, 55889ca : le « focusin » qui
+  // suit trouve « pave » déjà affecté — l'écran n'en monte plus un second, sans drapeau de montage)
   function monterLePave() {
-    if (pave || montage || !enFeuille()) return;
+    if (pave || !enFeuille()) return;
     const sec = section(ouvert);
     if (!sec || !sec.querySelector('input[inputmode="decimal"], input[inputmode="numeric"], input[inputmode="none"]')) return;
     zonePave.hidden = false;
-    montage = true;
-    try { pave = creerPave(); } finally { montage = false; }
+    pave = creerPave();
   }
   function creerPave() {
     return monterPave(zonePave, {

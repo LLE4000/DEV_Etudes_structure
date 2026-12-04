@@ -43,8 +43,12 @@ SOUDURES = {
     "bout_pleine": "bout à bout dans le plan, pleine pénétration d'épaisseur t (§4.7.1)",
 }
 # les clés d'un élément que la relecture de l'écran GARDE (version 2 de la note ; ``api_web.soudures._normaliser_c8`` :
-# avant, la relecture reconstruisait l'élément depuis les colonnes du tableau Streamlit et jetait le reste)
-CLES_V2 = ("actif", "passe", "piece", "face", "paire", "longueur", "balayage", "soudure", "t", "id", "retours")
+# avant, la relecture reconstruisait l'élément depuis les colonnes du tableau Streamlit et jetait le reste). (04/12/2026)
+# « portion » et « arete » : un bord soudé sur une PARTIE seulement (``prereglages.porter``) — la relecture les jetait, et
+# l'élément devenait un bord entier de la longueur soudée : le dessin montrait un trapèze, la phrase « dessous » au lieu
+# de « 40 mm sur le bord bas », et la dimension suivante soudait l'arête ENTIÈRE (vu au navigateur, tablette paysage :
+# la toile qui change de taille relance le calcul).
+CLES_V2 = ("actif", "passe", "piece", "face", "paire", "longueur", "balayage", "soudure", "t", "id", "retours", "portion", "arete")
 TEXTES_V2 = ("passe", "piece", "face", "paire", "id")          # des étiquettes (du texte)
 
 
@@ -329,6 +333,28 @@ def cordons_element(el: Dict, m: Dict, cote: int) -> List:
     return [cordon_bout_a_bout(nom, p1, p2, t, cote=cote, retours=True, pleine=True, t_piece=t)]
 
 
+# ------------------------------------------------------------------ la pose (un tube, un profilé posé dans l'espace)
+def efforts_chantier(p: Dict, e: Dict):
+    """(04/12/2026, l'écran « phrase » : le montant posé) les efforts saisis dans les axes GLOBAUX du chantier — F_X, F_Y,
+    F_Z (kN), M_X, M_Y, M_Z (kN·m), FIXES — projetés sur la base (u, v, n) du joint de la POSE (``pose``, ``inclinaison``,
+    ``base`` : la règle de C6, ``configurations.base_joint``, une seule source) ; le point R (x_R, y_R, z_R) est dans le
+    repère du joint (z_R le long de l'axe : la hauteur réelle de la charge). Rend (Efforts, le repère du joint)."""
+    from .configurations import LIBELLES_POSES, base_joint      # (configurations importe ce fichier : à l'appel)
+    base = base_joint(p)
+    u, v, n = (tuple(base[k]) for k in ("u", "v", "n"))
+    F = (_kn(e.get("FX", 0)), _kn(e.get("FY", 0)), _kn(e.get("FZ", 0)))
+    M = (_knm(e.get("MX", 0)), _knm(e.get("MY", 0)), _knm(e.get("MZ", 0)))
+
+    def scal(a, b):
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    ref = (float(p.get("xR", 0) or 0.0), float(p.get("yR", 0) or 0.0), float(p.get("zR", 0) or 0.0))
+    au_centre = (p.get("efforts_en", "R") or "R") == "G"
+    eff = Efforts(Vx=scal(F, u), Vy=scal(F, v), N=scal(F, n), Mx=scal(M, u), My=scal(M, v), Mz=scal(M, n),
+                  reference=ref, au_centre=au_centre)
+    return eff, dict(base, repere="chantier", libelle_pose=LIBELLES_POSES.get(base["pose"], base["pose"]), point=list(ref),
+                     efforts_en="G" if au_centre else "R", F_global=[F[0], F[1], F[2]], M_global=[M[0], M[1], M[2]])
+
+
 # ------------------------------------------------------------------ la configuration C8
 def c8(p: Dict, e: Dict) -> Dict:
     cs: List = []
@@ -361,12 +387,15 @@ def c8(p: Dict, e: Dict) -> Dict:
                          "ferme": ferme, "L": L})
     for el in elements:
         del el["_index"]
-    eff = Efforts(N=_kn(e.get("N", 0)), Vx=_kn(e.get("Vx", 0)), Vy=_kn(e.get("Vy", 0)), Mx=_knm(e.get("Mx", 0)),
-                  My=_knm(e.get("My", 0)), Mz=_knm(e.get("Mz", 0)),
-                  reference=(float(p.get("xR", 0)), float(p.get("yR", 0)), float(p.get("zR", 0))),
-                  au_centre=(p.get("efforts_en", "R") or "R") == "G")
     t_min = p.get("t_min")
     pieces = {"vue": "plan", "elements": elements, "t_min": float(t_min) if isinstance(t_min, (int, float)) and t_min > 0 else None}
+    if (p.get("repere") or "") == "chantier":
+        eff, pieces["repere"] = efforts_chantier(p, e)
+    else:
+        eff = Efforts(N=_kn(e.get("N", 0)), Vx=_kn(e.get("Vx", 0)), Vy=_kn(e.get("Vy", 0)), Mx=_knm(e.get("Mx", 0)),
+                      My=_knm(e.get("My", 0)), Mz=_knm(e.get("Mz", 0)),
+                      reference=(float(p.get("xR", 0)), float(p.get("yR", 0)), float(p.get("zR", 0))),
+                      au_centre=(p.get("efforts_en", "R") or "R") == "G")
     if p.get("gabarit"):
         pieces["gabarit"] = p["gabarit"]
     blw = 1.0

@@ -147,10 +147,11 @@ GROUPES_PROFIL = {"C5": "I/H", "C6": "creux"}
 
 # ------------------------------------------------------------------ l'état de la note : des cas
 def nouvel_etat() -> Dict:
-    """La note neuve de l'écran Streamlit : un cas, la console C3 en méthode Eurocode — nommé court (« S1 » ; l'écran
-    Streamlit le nomme « C3 · Console fléchie », que la ligne de l'élément couperait sur une tablette)."""
+    """La note NEUVE (04/12/2026, l'écran « phrase », décision § 18.2) : un cas « S1 » sans pièce ni cordon ni charge — la
+    feuille des préréglages s'ouvre (``cas_neuf``). Avant : la console C3 de l'écran Streamlit, ses efforts par défaut
+    (écart voulu, nommé dans tests/test_api_web_soudures.py)."""
     e = ET.nouvel_etat()
-    e["cas"][0]["nom"] = NOM_DEFAUT
+    e["cas"] = [cas_neuf(NOM_DEFAUT)]
     return e
 
 
@@ -177,9 +178,12 @@ def normaliser(etat: Dict) -> Dict:
                 raise ValueError("cas incomplet")
             cas["nom"] = str(cas.get("nom") or "")
             controler_cas(cas)
+            controler_ecran(cas)
             _normaliser_c8(cas)
     except (ValueError, TypeError, AttributeError, KeyError) as e:
         raise ValueError(f"note de soudures abîmée : {e}") from None
+    if "toile" in etat:            # (l'écran « phrase ») la taille de la toile, que ``resultat`` lit et RETIRE (``_toile``)
+        out["toile"] = etat["toile"]
     return out
 
 
@@ -307,6 +311,16 @@ def controler_v2(el: Dict, refus, nom: str) -> None:
     for k in ("t", "longueur", "balayage"):
         if el.get(k) is not None and not _est_nombre(el[k]):
             refus(f"cordon « {nom} » : {k} = {el[k]!r} n'est pas un nombre lisible")
+    # (04/12/2026) un bord soudé sur une partie (``prereglages.porter``) : sa portion (longueur > 0, début et début effectif
+    # ≥ 0) et l'arête entière (quatre coordonnées) — ce que l'écran écrit, rien d'autre
+    po = el.get("portion")
+    if po is not None:
+        if not isinstance(po, dict) or set(po) - {"longueur", "debut", "debut_effectif"} or not _est_nombre(po.get("longueur")) or po["longueur"] <= 0 \
+                or any(po.get(k) is not None and (not _est_nombre(po[k]) or po[k] < 0) for k in ("debut", "debut_effectif")):
+            refus(f"cordon « {nom} » : portion soudée illisible ({po!r})")
+    ar = el.get("arete")
+    if ar is not None and (not isinstance(ar, dict) or set(ar) != {"x1", "y1", "x2", "y2"} or not all(_est_nombre(ar[k]) for k in ar)):
+        refus(f"cordon « {nom} » : arête illisible ({ar!r})")
 
 
 def _cas(etat: Dict) -> Dict:
@@ -333,9 +347,9 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
     if action == "activer":
         etat["actif"] = min(max(0, int(index or 0)), len(cas) - 1)
     elif action == "ajouter":
-        c = ET.nouveau_cas("C3", _nom_libre(cas))
-        c["methode"] = copy.deepcopy(_cas(etat)["methode"])
-        cas.append(c)
+        # (04/12/2026, l'écran « phrase ») un cas NEUF : la feuille des préréglages, la méthode du cas ouvert gardée ; avant,
+        # une console C3 (l'écran Streamlit) — écart voulu, nommé dans tests/test_api_web_soudures.py
+        cas.append(cas_neuf(_nom_libre(cas), _cas(etat)["methode"]))
         etat["actif"] = len(cas) - 1
     elif action == "dupliquer":
         i = etat["actif"] if index is None else int(index)
@@ -433,7 +447,7 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     chemin = [int(c) if isinstance(c, str) and re.fullmatch(r"-?\d+", c) else c for c in chemin]
     avant = copy.deepcopy(etat)
     try:
-        _ecrire(etat, chemin, valeur)
+        info = _ecrire(etat, chemin, valeur)
     except _Refus as e:
         etat.clear()
         etat.update(avant)
@@ -442,13 +456,15 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
         etat.clear()
         etat.update(avant)
         return f"Saisie refusée : {e}"
-    return None
+    return info if isinstance(info, C.Info) else None
 
 
-def _ecrire(etat: Dict, chemin: List, valeur) -> None:
+def _ecrire(etat: Dict, chemin: List, valeur):
     if not chemin:
         raise _Refus("Saisie sans destination")
     tete = chemin[0]
+    if tete in NOUVEAUX_CHEMINS:                 # l'écran « phrase » (04/12/2026)
+        return _ecrire_phrase(etat, [str(c) for c in chemin], valeur)
     if tete == "identification":
         if len(chemin) != 2 or chemin[1] not in ("projet", "partie", "indice"):
             raise _Refus("Champ d'identification inconnu")
@@ -458,22 +474,33 @@ def _ecrire(etat: Dict, chemin: List, valeur) -> None:
         _importer(etat, valeur)
         return
     cas = _cas(etat)
+    neuf = SP.sorte(cas) == "neuf"
+    if neuf and tete in ("efforts", "params"):
+        raise _Refus("Choisir d'abord où sont les cordons")
     if chemin == ["nom"]:
         cas["nom"] = str(valeur or "")
     elif chemin == ["config"]:
         v = str(valeur)
         if v not in CF.CONFIGS:
             raise _Refus(f"Configuration inconnue : « {v} »")
-        if v != cas["config"]:
+        if v != cas["config"] or neuf:
             ET.changer_config(cas, v)
+            if neuf or (cas.get("params") or {}).get("prereglage") is not None:
+                cas.pop("ecran", None)
+                cas["params"].pop("prereglage", None)
             _normaliser_c8(cas)
     elif tete == "methode" and len(chemin) == 2:
         _methode(cas, chemin[1], valeur)
     elif tete == "efforts" and len(chemin) == 2:
         cles = [c[0] for c in CF.EFFORTS[cas["config"]]]
+        if cas["config"] == "C8" and cas["params"].get("repere") == "chantier":
+            cles = list(EFFORTS_CHANTIER)          # (un montant posé : les efforts dans les axes du chantier)
         if chemin[1] not in cles:
             raise _Refus(f"Effort inconnu pour {cas['config']} : {chemin[1]}")
-        cas["efforts"][chemin[1]] = _nombre(valeur)
+        # (l'écran « phrase ») un champ vidé vaut 0 ; la charge est posée dès qu'une composante est saisie
+        cas["efforts"][chemin[1]] = 0.0 if valeur in (None, "") and cas.get("ecran") is not None else _nombre(valeur)
+        if cas.get("ecran") is not None:
+            cas["ecran"]["charge_absente"] = False
     elif tete == "params" and len(chemin) >= 2:
         _params(cas, chemin[1:], valeur)
     else:
@@ -562,7 +589,13 @@ def _params(cas: Dict, ch: List, valeur) -> None:
         return
     if len(ch) != 1:
         raise _Refus(f"Champ inconnu : {'/'.join(str(c) for c in ch)}")
-    if k in NUMERIQUES[cfg]:
+    if cfg == "C8" and k in ("tA", "tB") and cas.get("ecran") is not None:
+        # (l'écran « phrase ») les épaisseurs des pièces : la borne de bonne pratique de la gorge, f_y d'une pleine pénétration
+        if valeur in (None, ""):
+            p.pop(k, None)
+        else:
+            p[k] = _nombre(valeur, 1.0, unite="mm")
+    elif k in NUMERIQUES[cfg]:
         p[k] = _nombre(valeur, MINIMUMS.get(("params", k)), unite="mm")
     elif k in BOOLEENS[cfg]:
         p[k] = bool(valeur)
@@ -622,6 +655,18 @@ def _elements(p: Dict, ch: List, valeur) -> None:
     if ch == ["+"]:
         lignes.append({"type": valeur if valeur in ("segment", "arc") else "segment"})   # une ligne neuve, cellules vides
         extras.append({})
+    elif len(ch) == 2 and ch[1] == "dupliquer":
+        if not isinstance(ch[0], int) or not 0 <= ch[0] < len(lignes):
+            raise _Refus("Cordon inconnu")
+        copie = copy.deepcopy(lignes[ch[0]])
+        noms = {r.get("nom") for r in lignes}
+        base, n = str(copie.get("nom") or "cordon"), 2
+        while f"{base} ({n})" in noms:
+            n += 1
+        copie["nom"] = f"{base} ({n})"
+        lignes.insert(ch[0] + 1, copie)
+        ex = {k: copy.deepcopy(v) for k, v in extras[ch[0]].items() if k not in ("id", "paire")}
+        extras.insert(ch[0] + 1, ex)
     elif len(ch) == 2 and ch[1] == "-":
         if len(lignes) <= 1:
             raise _Refus("Il faut au moins un cordon")
@@ -639,8 +684,8 @@ def _elements(p: Dict, ch: List, valeur) -> None:
             if valeur not in ("segment", "arc"):
                 raise _Refus(f"Type inconnu : « {valeur} »")
             if valeur != row["type"]:
-                ex.pop("longueur", None)
-                ex.pop("balayage", None)
+                for c in ("longueur", "balayage", "portion", "arete"):
+                    ex.pop(c, None)
                 row["type"] = valeur
                 # amélioration du site : le nouveau type prend ses valeurs par défaut quand celles de la ligne le rendraient
                 # dégénéré (un segment devenu arc a r = 0 dans l'écran Streamlit, qui le refuse ensuite)
@@ -666,6 +711,8 @@ def _elements(p: Dict, ch: List, valeur) -> None:
                              maxi=N_TRONCONS_MAX if c == "n" else None)
         elif k in COORDS_SEGMENT + COORDS_ARC:
             row[k] = _nombre(valeur)
+            ex.pop("portion", None)                         # (une coordonnée saisie : ce n'est plus la partie soudée d'une
+            ex.pop("arete", None)                           #  arête de préréglage, l'arête d'avant ne se dessine plus)
             if k in ("ang1", "ang2"):                       # des angles saisis : ils décident du balayage
                 ex.pop("longueur", None)
                 ex.pop("balayage", None)
@@ -1269,6 +1316,10 @@ def _elements_html(cas: Dict, res: Optional[Dict] = None) -> str:
         tr = el.get("troncons") or {}
         retirer = (f'<button type="button" class="moins" data-chemin="{C._attr_chemin(["params", "elements", i, "-"])}" data-valeur="1" '
                    f'title="Retirer ce cordon">{C.icon("x")}</button>') if len(els) > 1 else ""
+        # (04/12/2026, l'écran « phrase ») dupliquer une ligne : la copie se pose à la suite, sous un nom libre (cahier § 11 :
+        # le doublon qu'elle crée est détecté par le moteur, « Garder un » le corrige)
+        retirer = (f'<button type="button" class="moins sdr-dup" data-chemin="{C._attr_chemin(["params", "elements", i, "dupliquer"])}" data-valeur="1" '
+                   f'data-sd-dupliquer="{C.esc(str(el.get("id") or el.get("nom") or i))}" title="Dupliquer ce cordon">{C.icon("copy")}</button>') + retirer
         ch = ["params", "elements", i]
 
         def champ(k, lab, unite="mm", mini=None, entier=False, chemin=None, maxi=None):
@@ -1296,101 +1347,6 @@ def _elements_html(cas: Dict, res: Optional[Dict] = None) -> str:
             + C.ligne("z de R", _num(cas, "zR"), "z<sub>R</sub>",
                       "Hors du plan. Une force dans le plan appliquée à z ≠ 0 crée un moment de flexion (transport en G)."))
     return out
-
-
-def formulaire(etat: Dict, res: Dict) -> str:
-    """Le cadre Données : les rubriques de l'accordéon (la première seule ouverte), chaque champ lié à un chemin de l'état.
-    Le nom du cas se modifie sur sa ligne, en tête de la colonne ; ce que fait l'assemblage et ce que change la méthode
-    se lisent au survol de ⓘ ; les réglages de la méthode et les fichiers sont des rubriques secondaires."""
-    cas = _cas(etat)
-    cfg, m, p = cas["config"], cas["methode"], cas["params"]
-    L = C.ligne
-    # 1 · l'assemblage et la méthode (le switch)
-    # (« Type », et non « Assemblage » : avec son icône ⓘ, le libellé long était coupé — mesuré dans le navigateur)
-    s1 = (L("Type", C.choix(["config"], cfg, [(c, f"{c} · {d['libelle']}") for c, d in CF.CONFIGS.items()]), full=True,
-            aide=CF.CONFIGS[cfg]["description"])
-          + L("Méthode", C.segments(["methode", "mode"], m["mode"], [(K.EUROCODE, "Eurocode (ELU)"), (K.ELS, "ELS (bureau)")]), full=True,
-              aide=_texte(phrase_methode(cas))))
-    geo, rg, so, rs = _geometrie_et_soudure(cas)
-    # les efforts
-    nature = ("<b>Efforts de service</b> (méthode ELS du bureau : sans coefficient de charge)" if m["mode"] == K.ELS
-              else "<b>Efforts de calcul à l'ELU</b> (γ<sub>G</sub>·G + γ<sub>Q</sub>·Q)")
-    s_ef = C.aide(f"{nature}, dans le sens du dessin ; une valeur négative retourne la flèche.")
-    for cle, lib, unite, aide in CF.EFFORTS[cfg]:
-        sym = C.symb_math(lib.split(" (")[0])
-        s_ef += L(EFFORTS_COURTS[cfg].get(cle, cle), C.num(["efforts", cle], cas["efforts"].get(cle), unite), sym, aide)
-    e = res.get("efforts")
-    if e is not None:
-        s_ef += C.aide(f"Au point de référence ({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm, dans le plan "
-                       f"de joint : V<sub>x</sub> = {_fr(e.Vx / 1e3)} kN, V<sub>y</sub> = {_fr(e.Vy / 1e3)} kN, N = {_fr(e.N / 1e3)} kN, "
-                       f"M<sub>x</sub> = {_fr(e.Mx / 1e6, 2)} kN·m, M<sub>y</sub> = {_fr(e.My / 1e6, 2)} kN·m, M<sub>z</sub> = {_fr(e.Mz / 1e6, 2)} kN·m."
-                       + phrase_axes(cfg))
-    r_ef = " · ".join(f"{C.symb_math(lib.split(' (')[0])} {C.nb(cas['efforts'].get(cle)).replace('-', '−')}" for cle, lib, _, _ in CF.EFFORTS[cfg]
-                      if cas["efforts"].get(cle)) or "aucun effort"
-    # les aciers
-    ac, pourquoi = acier_du_cas(cas)
-    nz = list(ET.nuances())
-    s_ac = (C.ligne2(("Pièce A", C.choix(["params", "nuance_A"], p.get("nuance_A", "S235"), [(n, n) for n in nz]),
-                      "Nuance de la pièce A (support). f_u et β_w de référence : la pièce la plus faible (Tab. 4.1)"),
-                     ("Pièce B", C.choix(["params", "nuance_B"], p.get("nuance_B", "S235"), [(n, n) for n in nz]), "Nuance de la pièce B (rapportée)"))
-            + C.aide(texte_aciers(ac, pourquoi)))
-    # les hypothèses : les réglages des deux méthodes (sans acier de référence — le moteur refuse —, rien n'est chiffré)
-    if ac is not None:
-        d = K.directionnelle(0, 0, 0, ac["fu"], ac["bw"], m["gamma_M2"])
-        s = K.simplifiee(0, 1.0, ac["fu"], ac["bw"], m["gamma_M2"])
-        kq = K.k_equivalent_eurocode(ac["fu"], ac["bw"], m["gamma_M2"], m["gamma_F"], m["g"])
-        fr_ac = C.fr
-    else:
-        d, s, kq, ac = {"lim_c": 0, "lim_perp": 0}, {"f_vw_d": 0}, {"tau_N_mm2": 0, "k_kg_mm_cm": 0}, {"nuance_ref": "—"}
-
-        def fr_ac(x, nd=1):
-            return "—"
-    s_me = ('<div class="grp">Eurocode · EN 1993-1-8 §4.5.3</div>'
-            + L("Critère", C.segments(["methode", "ec"], m["ec"], [(K.DIRECTIONNELLE, "Directionnelle"), (K.SIMPLIFIEE, "Simplifiée")]), full=True,
-                aide="Directionnelle : √(σ⊥² + 3(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et, en traction, σ⊥ ≤ 0,9·fu/γM2 ; simplifiée : |f| ≤ f_vw,d·a, toujours du côté sûr")
-            + L("cordons", C.num(["methode", "gamma_M2"], m["gamma_M2"], "", mini=1), "γ<sub>M2</sub>", "Coefficient partiel des cordons ; 1,25 : NBN EN 1993-1-8 ANB")
-            + C.aide(f"Acier de référence {C.esc(ac['nuance_ref'])} : f<sub>u</sub>/(β<sub>w</sub>·γ<sub>M2</sub>) = {fr_ac(d['lim_c'], 1)} N/mm², "
-                     f"0,9·f<sub>u</sub>/γ<sub>M2</sub> = {fr_ac(d['lim_perp'], 1)} N/mm², f<sub>vw,d</sub> = {fr_ac(s['f_vw_d'], 1)} N/mm².")
-            + '<div class="grp">Méthode ELS du bureau</div>'
-            + L("kg/(mm·cm)", C.num(["methode", "k"], m["k"], "", mini=1), "k", "Règle du bureau : k kg par mm de gorge et par cm de cordon")
-            + L("Gravité", C.choix(["methode", "g"], float(m["g"]), list(G_OPTIONS.items())), full=True, aide="N par kg")
-            + L("ELU / ELS", C.num(["methode", "gamma_F"], m["gamma_F"], "", mini=1), "γ<sub>F</sub>", "Rapport ELU / ELS, pour l'équivalent Eurocode de la règle du bureau.")
-            + C.aide(f"k = {C.nb(m['k'], 3)} kg/(mm·cm) = <b>{C.fr(K.tau_adm_bureau(m['k'], m['g']), 1)} N/mm²</b> sur la gorge · l'Eurocode au même "
-                     f"niveau de service donne f<sub>vw,d</sub>/γ<sub>F</sub> = <b>{fr_ac(kq['tau_N_mm2'], 1)} N/mm² = {fr_ac(kq['k_kg_mm_cm'], 0)} kg/(mm·cm)</b> "
-                     f"pour le {C.esc(ac['nuance_ref'])}.")
-            + '<div class="sdr-ajouts">'
-            f'<button type="button" class="addrow" data-chemin="methode/k_eurocode" data-valeur="1">{C.icon("check")}Prendre la valeur Eurocode ({fr_ac(kq["k_kg_mm_cm"], 0)})</button>'
-            f'<button type="button" class="addrow" data-chemin="methode/k_bureau" data-valeur="1">{C.icon("history")}Revenir à {C.nb(K.K_BUREAU)}</button></div>')
-    # la note PDF et le fichier de l'écran Streamlit
-    s_fi = (_grp("Identification de la note PDF", NC.AIDE_IDENTIFICATION)
-            + C.fichier(["import"], "Ouvrir un fichier JSON de Streamlit", ".json")
-            + C.aide("Le fichier « soudures_….json » de l'écran Streamlit (tous ses cas) remplace cette note."))
-    r_me = (f"{'ELS · k ' + C.nb(m['k'], 3) if m['mode'] == K.ELS else CRITERES[m['ec']].split(' (')[0]} · γ<sub>M2</sub> {C.nb(m['gamma_M2'])}")
-    secs = [C.section(1, "Assemblage", f"{cfg} · {C.esc(CF.CONFIGS[cfg]['libelle'])} · {'ELS' if m['mode'] == K.ELS else 'Eurocode'}", s1, True, "as")]
-    if cfg == "C8":
-        secs.append(C.section(2, "Cordons libres", rg, geo, False, "c8"))
-    else:
-        secs.append(C.section(2, "Géométrie", rg, geo, False, "geo"))
-        secs.append(C.section(3, "Soudure", rs, so, False, "so"))
-    n = len(secs) + 1
-    secs.append(C.section(n, "Efforts", r_ef, s_ef, False, "ef"))
-    secs.append(C.section(n + 1, "Aciers", f"{C.esc(p.get('nuance_A', 'S235'))} / {C.esc(p.get('nuance_B', 'S235'))}", s_ac, False, "ac"))
-    secs.append(C.section(n + 2, "Hypothèses", r_me, s_me, False, "me", secondaire=True))
-    secs.append(C.section(n + 3, "Note PDF et reprise", "en-tête de la note · fichier Streamlit", s_fi, False, "fi", secondaire=True))
-    return "".join(secs)
-
-
-def _dims(c: Dict) -> str:
-    """« · C3 · Console fléchie » : ce qu'on lit d'un cas dans la liste de la note (HTML)."""
-    return f"· {C.esc(c['config'])} · {C.esc(CF.CONFIGS[c['config']]['libelle'])}"
-
-
-def arbre(etat: Dict, res: Dict) -> str:
-    """La colonne de gauche COMPACTE (api_web/etabli_compact.arbre_compact, la même que la poutre) : la ligne du cas
-    ouvert (son nom, qu'un clic modifie ; la liste des cas de la note ; copier, supprimer), que l'écran pose dans
-    l'en-tête du panneau, puis ses rubriques."""
-    noms = [(c.get("nom") or f"S{i + 1}", _dims(c), False) for i, c in enumerate(etat["cas"])]
-    return E.arbre(GENRE, noms, etat["actif"], formulaire(etat, res), "cassoudure", compact=True)
 
 
 # ------------------------------------------------------------------ le résultat
@@ -1752,130 +1708,6 @@ def _entete(cas: Dict, res: Dict, v: Dict) -> str:
                     "" if v.get("legende") == lib else v.get("legende", ""))
 
 
-def raison_interrompue(res: Dict) -> Tuple[str, str]:
-    """(raison, propositions) d'un verdict interrompu : ce qui l'interrompt (le premier contrôle « donnees » dépassé) et
-    les propositions CALCULÉES par le moteur (garder un seul, fusionner, deux faces : leur statut et leur taux) — l'écran
-    compose la phrase, le moteur a tout calculé."""
-    raison = next((c["texte"] for c in res.get("controles", []) if c["famille"] == CT.DONNEES and c["etat"] == CT.DEPASSE), "")
-    morceaux = []
-    for d in res.get("doublons") or []:
-        if d["nature"] == "admis":
-            continue
-        g1 = d.get("garder_un")
-        if g1:
-            morceaux.append(f"garder {d['noms'][0]} seul : {_statut_taux(g1)}")
-        fu = d.get("fusion")
-        if fu:
-            morceaux.append(f"fusionner : {_statut_taux(fu)}" if fu.get("possible") else f"fusion impossible ({fu.get('raison')})")
-        df = d.get("deux_faces")
-        if df:
-            morceaux.append(f"deux faces d'un même plat : {_statut_taux(df)}")
-        break
-    return raison, ("Propositions : " + " ; ".join(morceaux) + ".") if morceaux else ""
-
-
-def _statut_taux(p: Dict) -> str:
-    st = p.get("statut")
-    return CT.LIBELLES.get(st, "—") + (f" {AFF.taux_texte(p['taux'])}" if p.get("taux") is not None else "")
-
-
-def resultat(etat: Dict) -> Dict:
-    """Le calcul et sa mise en forme : la tête (le nom du cas ; la configuration, la méthode), le verdict, le bloc
-    « Cordons » (une ligne par cordon : sa gorge, qui se choisit ; ce qu'il compare à son point le plus chargé ; sa
-    jauge), le bloc « Les quatre lectures », les messages du moteur ; les fenêtres de calcul, les vues sous leur en-tête
-    technique, le résumé de la note et la colonne de gauche."""
-    cas = _cas(etat)
-    res = ET.verifier(cas)
-    resultats = [res if i == etat["actif"] else ET.verifier(c) for i, c in enumerate(etat["cas"])]
-    g = res.get("gouvernant")
-    ch_de = _chaine_de(res)
-    blocs, volets = "", ""
-    msgs = list(res.get("messages", []))
-    cfg = cas["config"]
-    lecture = "méthode ELS du bureau" if cas["methode"]["mode"] == K.ELS else f"Eurocode {CRITERES[cas['methode']['ec']].split(' (')[0]}"
-    tete = E.tete_resultats(C.esc(cas.get("nom") or "Cas"), f"{cfg} · {C.esc(CF.CONFIGS[cfg]['libelle'])} · {lecture}")
-    if res["statut"] == ET.REFUS:
-        niv = "x"
-        # la raison du refus (l'écran Streamlit montre le premier message, souvent une simple note d'espacement)
-        raison = next((x for x in msgs if x.startswith("Refus")), msgs[0] if msgs else "données manquantes")
-        if raison in msgs:
-            msgs.remove(raison)
-        verdict = f'<div class="verdict"><div class="gov"><b>Calcul impossible</b>{_texte_indices(texte_fr(raison))}</div></div>'
-    elif not g:
-        # le verdict INTERROMPU (« à corriger », sans taux : un doublon, deux faces à déclarer, un partage entre deux plats
-        # refusé) : la raison et les propositions calculées du moteur, aucun taux présenté comme verdict
-        niv = "c"
-        raison, props = raison_interrompue(res)
-        verdict = (f'<div class="verdict"><div class="gov"><b>{CT.LIBELLES[res["statut"]]}</b>{_texte_indices(texte_fr(raison))}</div>'
-                   + (f'<div class="gov">{C.esc(texte_fr(props))}</div>' if props else "") + '</div>')
-    else:
-        t = res["taux_max"]
-        niv = niveau_cas(res)                 # la couleur du STATUT (tous les contrôles), pas du seul taux
-        nom_g = ch_de.get(g["cordon"], g["cordon"])
-        i_g = next((i for i, c in enumerate(res["chaines"]) if c["nom"] == ch_de.get(g["cordon"])), 0)
-        if res["statut"] == CT.A_CORRIGER:
-            # le verdict est INTERROMPU : pas de taux présenté comme verdict, la raison à la place
-            raison = next((c["texte"] for c in res.get("controles", []) if c["famille"] == CT.DONNEES and c["etat"] == CT.DEPASSE), "")
-            verdict = f'<div class="verdict"><div class="gov"><b>À corriger</b>{_texte_indices(texte_fr(raison))}</div></div>'
-        else:
-            verdict = (f'<div class="verdict" data-calcul="c{i_g}" title="Voir le calcul">{_puce(t, niv, xl=True)}<div class="gov">'
-                       f'<b>{C.esc(_maj(nom_g))} · {C.esc(g["position"])}</b>'
-                       f'{"pleine pénétration : " if g.get("pleine") else ""}{_verdict_comparaison(res, g)}</div></div>')
-        hyps = _hypotheses(res)
-        rows = ""
-        optimaux = {}
-        for i, ch in enumerate(res["chaines"]):
-            info = _param_gorge(cas, ch)
-            leger = ""
-            if info:
-                if info["role"] not in optimaux:
-                    full = _info_role(cas, res, info["role"])
-                    optimaux[info["role"]] = gorge_optimale(cas, full) if full else None
-                o = optimaux[info["role"]]
-                if o and abs(o["valeur"] - float(info["valeur"])) > 1e-9:
-                    leger = f"La plus petite {'pénétration' if info['sym'].startswith('p') else 'gorge'} qui tient : {C.nb(o['valeur'])} mm · {_pct(o['taux'])}"
-            # ce que le cordon compare à SON point le plus chargé (la vérification de la méthode choisie), et où
-            pt = _pire_point(res, ch["nom"])
-            quoi = f"{_verdict_comparaison(res, pt)} · {C.esc(pt['position'])}" if pt else _longueur(ch)
-            rows += _ligne(_maj(ch["nom"]), quoi, ch["taux"], C.niveau(ch["taux"]), calcul=f"c{i}", pk=info["role"] if info else "",
-                           piece=_piece(ch, info), gov=ch["nom"] == ch_de.get(g["cordon"]), leger=leger)
-            volets += _fenetre_chaine(i, ch, res, info, hyps)
-        if cfg in GROUPES_PROFIL:
-            # le profilé (le tube) n'est PAS vérifié ici (``controles.portee``) : sa ligne ouvre son sélecteur, sans lui prêter
-            # le taux des cordons (avant : « Tube soudé · 4 % », le taux de la gorge)
-            rows += C.ligne_verif("Profilé soudé" if cfg == "C5" else "Tube soudé", f"sur la platine · t<sub>p</sub> = {C.nb(cas['params'].get('tp'))} mm",
-                                  None, "c", calcul=f"c{i_g}", pk="profil", piece=C.esc(cas["params"].get("profil", "")), etat_txt="hors de ce calcul")
-        nature = "Efforts de service" if res["methode"].mode == K.ELS else "Efforts de calcul (ELU)"
-        saisis = " · ".join(f"{C.symb_math(sym)} = {C.nb(x).replace('-', '−')}{C.NBSP}{u}" for sym, x, u in _efforts_saisis(cas)) or "aucun effort"
-        entete = CT.LIBELLES[res["statut"]] + ("" if res["statut"] == CT.A_CORRIGER else f" · {_pct(t)}")
-        blocs = E.bloc(0, "Cordons", CLASSES_BLOC.get(niv, "inc"), entete, f"{nature} : {saisis}", rows, theme=True, calcul=f"c{i_g}")
-        comp = comparaison(res)
-        if comp:
-            rows = "".join(_ligne(c["libelle"], "méthode choisie ◀" if c["choisie"] else "à titre indicatif", c["taux"],
-                                  C.niveau(c["taux"]), calcul="m") for c in comp)
-            blocs += E.bloc(1, "Les quatre lectures", "inc", "mêmes efforts", "chaque méthode à son point le plus chargé ; la méthode choisie "
-                            "décide du statut", rows, theme=True, calcul="m")
-            volets += _fenetre_comparaison(res, hyps)
-    # les RÉSERVES d'abord (les contrôles qui ne sont pas « ok », hors résistance : le verdict la dit), en avertissement ;
-    # puis les messages du moteur qu'elles ne disent pas déjà ; enfin la PORTÉE (une phrase, pas une réserve)
-    rs = [c for c in CT.reserves(res.get("controles", [])) if c["famille"] not in (CT.RESISTANCE, CT.PIECE)]
-    if res["statut"] != ET.REFUS and not g:
-        rs = rs[1:]                                       # la raison du verdict interrompu est déjà dite par le verdict
-    msgs = [m for m in msgs if not any(m in c["texte"] for c in rs)]
-    messages = ("".join(C.message(_texte_indices(texte_fr(c["texte"])), True) for c in rs)
-                + "".join(C.message(_texte_indices(texte_fr(msg)), message_grave(msg)) for msg in msgs)
-                + (C.message(C.esc(res["portee"]), False) if res.get("portee") and res["statut"] != ET.REFUS else ""))
-    pied = ""         # (25/11/2026 : plus de cadre au pied du résultat ; la méthode se lit dans l'en-tête des vues)
-    vs = vues(res)
-    for v in vs:
-        v["entete"] = _entete(cas, res, v)
-    # le statut de la NOTE (dès deux cas) : le plus grave de ses cas ; seul, le verdict le dit déjà
-    statut = _pastille_note(resultats) if len(resultats) > 1 else ""
-    corps = f'{tete}{verdict}<div class="et-blocs">{blocs}</div>{messages}' if blocs else f"{tete}{verdict}{messages}"
-    return {"resultat": f'<div class="pbody">{corps}</div>{pied}', "volets": volets, "vues": vs, "phrase": "", "statut_html": statut,
-            "resume": resume_note(etat, resultats), "donnees": arbre(etat, res), "elements": elements(etat, resultats)}
-
-
 # ------------------------------------------------------------------ la note PDF
 # le générateur VALIDÉ de l'écran Streamlit (acier/soudures/note.py), deux pages par cas (api_web/note_cas.py) ; sa
 # page 2 reçoit l'échelle et le nombre de points montrés en page 1 ; l'identification imprimée est celle de la note du
@@ -1922,6 +1754,8 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
     cas = _cas(etat)
     if role == "profil":
         return _selecteur_profil(cas, familles)
+    if role.startswith("gorges:"):
+        return gorges_proposees(cas, role.split(":", 1)[1])
     res = ET.verifier(cas)
     info = _info_role(cas, res, role)
     if info is None:
@@ -1995,12 +1829,634 @@ def _selecteur_profil(cas: Dict, familles: Optional[Sequence[str]]) -> str:
                        max(0, min(i_o, i_c) - 4), "kg/m")
 
 
+# ====================================================================== L'ÉCRAN « PHRASE » (04/12/2026, chantier RS5)
+# La disposition « phrase » (site/web/js/soudures.js ; spécification de l'écran, docs/acier/SOUDURES_SITE.md) : la phrase et
+# ses éditeurs (api_web/soudures_phrase.py), le dessin (api_web/soudures_dessin.py, la scène acier/soudures/scene.py), la
+# carte (api_web/soudures_carte.py). L'état reste celui du moteur (des cas) ; l'écran y ajoute, par cas, ``ecran`` :
+# {"neuf" (la feuille des préréglages, sans cas par défaut), "charge_absente" (« charge ? » : la charge n'est pas posée —
+# distinct d'une charge nulle), "gorge" (« par_cordon »), "vue" (les réglages de la vue Efforts)}. Les gabarits C1 … C7 et
+# les cordons libres gardent leurs champs aux chemins de l'écran Streamlit (la parité des champs est gardée).
+from acier.soudures import personnaliser as PS  # noqa: E402
+from acier.soudures import prereglages as PR  # noqa: E402
+from acier.soudures import scene as SCN  # noqa: E402
+from acier.soudures import topologie as TP  # noqa: E402
+
+from . import soudures_carte as SCT  # noqa: E402
+from . import soudures_dessin as SD  # noqa: E402
+from . import soudures_phrase as SP  # noqa: E402
+
+NOUVEAUX_CHEMINS = ("prereglage", "deux_plats", "bords", "dims", "passes", "angles", "a", "gorge", "plats", "position", "R", "profil",
+                    "pose", "soudure", "arcs", "vue", "doublons", "referentiel", "charge")
+EFFORTS_CHANTIER = ("FX", "FY", "FZ", "MX", "MY", "MZ")
+EFFORTS_ZERO = {"N": 0.0, "Vx": 0.0, "Vy": 0.0, "Mx": 0.0, "My": 0.0, "Mz": 0.0}
+DIM_MIN = 20.0                   # mm : la plus petite dimension d'un plat de préréglage
+TOILE_MAX = 4000                 # px : une toile plus grande est ramenée (une requête absurde ne dessine pas un SVG géant)
+
+
+def cas_neuf(nom: str, methode: Optional[Dict] = None) -> Dict:
+    """Un cas NEUF : la feuille des préréglages s'ouvre, aucun cordon, aucune charge (décision § 18.2 : sans cas par défaut)."""
+    c = ET.nouveau_cas("C8", nom)
+    c["params"] = {"elements": [], "xR": 0.0, "yR": 0.0, "zR": 0.0, "nuance_A": "S235", "nuance_B": "S235"}
+    c["efforts"] = dict(EFFORTS_ZERO)
+    c["ecran"] = {"neuf": True, "charge_absente": True}
+    if methode:
+        c["methode"] = copy.deepcopy(methode)
+    return c
+
+
+def _ecran(cas: Dict) -> Dict:
+    return cas.setdefault("ecran", {})
+
+
+def controler_ecran(cas: Dict) -> None:
+    """Ce que l'écran garde dans un cas (``ecran``) : des cases et des choix connus ; sinon la note est refusée."""
+    ec = cas.get("ecran")
+    if ec is None:
+        return
+    if not isinstance(ec, dict):
+        raise ValueError(f"{cas.get('nom')} : réglages de l'écran illisibles")
+    for k in ("neuf", "charge_absente"):
+        if k in ec and not isinstance(ec[k], bool):
+            raise ValueError(f"{cas.get('nom')} : {k} = {ec[k]!r} (oui ou non)")
+    v = ec.get("vue")
+    if v is not None and (not isinstance(v, dict) or v.get("piece", "ame") not in ("ame", "plat") or v.get("observateur", "+z") not in ("+z", "-z")):
+        raise ValueError(f"{cas.get('nom')} : réglages de la vue des efforts illisibles")
+
+
+def _regenerer(cas: Dict, dims: Optional[Dict] = None) -> None:
+    """Les bords du préréglage refaits (les dimensions ``dims`` changées), l'état de chacun gardé (``prereglages``)."""
+    p = cas["params"]
+    nv = PR.regenerer(p, dims or {})
+    p["elements"], p["prereglage"] = nv["elements"], nv["prereglage"]
+    for k in ("tB", "produit_B"):
+        if k in nv:
+            p[k] = nv[k]
+
+
+def _poser_tuile(etat: Dict, cas: Dict, tuile: str) -> None:
+    """Une tuile de « Où sont les cordons » : la pièce et ses cordons, aux valeurs par défaut des générateurs du moteur ;
+    la charge (le torseur du joint) et la méthode du cas sont gardées ; une note neuve n'a aucune charge."""
+    if tuile == "perso":
+        s = SP.sorte(cas)
+        if s == "neuf":
+            c = ET.nouveau_cas("C8", cas.get("nom"))
+            c["methode"] = copy.deepcopy(cas["methode"])
+            c["efforts"] = dict(EFFORTS_ZERO)
+            c["ecran"] = {"charge_absente": True}
+        else:
+            try:
+                c = PS.personnaliser(cas)
+            except ValueError as e:
+                raise _Refus(f"Personnaliser : {e}") from None
+            if c.get("config") == "C8" and (c["params"].get("repere") or "") == "chantier":
+                # (un montant posé : ses efforts du chantier ramenés au joint — les cordons libres n'ont pas de pose)
+                try:
+                    eff, ref = PS.efforts_c8(cas)
+                    c["efforts"] = eff
+                    c["params"].update(ref)
+                except (ValueError, KeyError):
+                    pass
+                for k in ("repere", "pose", "inclinaison", "base"):
+                    c["params"].pop(k, None)
+            c["params"].pop("prereglage", None)
+            for el in c["params"].get("elements") or []:
+                el.pop("arete", None)
+                el.pop("portion", None)
+            c["ecran"] = {"charge_absente": SP.charge_absente(cas)}
+        c.setdefault("referentiel", copy.deepcopy(cas.get("referentiel") or RF.defaut()))
+        _remplacer(etat, cas, c)
+        return
+    if tuile not in SP.TUILE_MOTEUR:
+        raise _Refus(f"Préréglage inconnu : « {tuile} »")
+    nom = SP.TUILE_MOTEUR[tuile]
+    avant = SP.sorte(cas)
+    p0 = cas.get("params") or {}
+    dims = None
+    if nom in PR.PLATS:
+        d0 = (p0.get("prereglage") or {}).get("dims") or {}
+        dims = {"e": d0.get("e", PR.E_DEFAUT) if avant == "plat" else PR.E_DEFAUT, "dy": d0.get("dy", 0.0) if avant == "plat" else 0.0}
+    try:
+        c = PR.appliquer(cas if avant != "neuf" else dict(cas, config="C8"), nom, dims)
+    except ValueError as e:
+        raise _Refus(str(e)) from None
+    c["nom"] = cas.get("nom") or c.get("nom")
+    p = c["params"]
+    absente = SP.charge_absente(cas) or avant == "neuf"
+    if nom in PR.PLATS:
+        p["xR"], p["yR"] = 0.0, 0.0
+        if avant == "plat" and p0.get("deux_plats"):
+            p["deux_plats"] = copy.deepcopy(p0["deux_plats"])
+        c["efforts"] = dict(EFFORTS_ZERO, **{k: float(v or 0.0) for k, v in (c.get("efforts") or {}).items() if k in EFFORTS_ZERO})
+    else:
+        p.update({"repere": "chantier", "pose": p0.get("pose", "debout") if avant in ("tube", "profil") else "debout", "xR": 0.0, "yR": 0.0})
+        if avant in ("tube", "profil"):
+            for k in ("inclinaison", "base", "zR", "efforts_en"):
+                if k in p0:
+                    p[k] = copy.deepcopy(p0[k])
+            c["efforts"] = dict(EFFORTS_ZERO, **{k: float((cas.get("efforts") or {}).get(k, 0.0) or 0.0) for k in EFFORTS_CHANTIER})
+        else:
+            p["zR"] = 0.0
+            p.pop("efforts_en", None)
+            c["efforts"] = dict(EFFORTS_ZERO, **{k: 0.0 for k in EFFORTS_CHANTIER})
+            absente = True
+    for k in ("nuance_A", "nuance_B"):
+        p.setdefault(k, p0.get(k, "S235"))
+    c["ecran"] = {"charge_absente": bool(absente), "vue": copy.deepcopy(_ecran(cas).get("vue") or {})}
+    _remplacer(etat, cas, c)
+
+
+def _remplacer(etat: Dict, cas: Dict, neuf: Dict) -> None:
+    i = etat["cas"].index(cas)
+    for k in ("origine",):
+        if k in cas and k not in neuf:
+            neuf[k] = copy.deepcopy(cas[k])
+    etat["cas"][i] = neuf
+
+
+def _el_par_id(cas: Dict, ident: str) -> Dict:
+    for el in cas["params"].get("elements") or []:
+        if str(el.get("id")) == str(ident):
+            return el
+    raise _Refus(f"Bord inconnu : « {ident} »")
+
+
+def _info_bord(cas: Dict, ident: str, on: bool) -> C.Info:
+    """La notice brève d'un bord soudé ou décoché : « Cordon droit décoché (gardé) → dessus et dessous, 22,7 % »."""
+    nom = SP.NOMS_BORDS.get(ident, ident)
+    forme = SP.nom_forme_plat(cas)
+    if SP.charge_absente(cas):
+        fin = "charge à poser"
+    else:
+        r = ET.verifier(cas)
+        fin = r.get("taux_texte") or CT.LIBELLES.get(r.get("statut"), "")
+    return C.Info(f"Cordon {nom} {'soudé' if on else 'décoché (gardé)'} → {forme}, {fin}")
+
+
+def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
+    """Les saisies de l'écran « phrase » (``NOUVEAUX_CHEMINS``) : un chemin, une valeur — le moteur relit, recalcule."""
+    cas = _cas(etat)
+    t = chemin[0]
+    if t == "prereglage":
+        _poser_tuile(etat, cas, str(valeur))
+        return None
+    s = SP.sorte(cas)
+    p = cas["params"]
+    ec = _ecran(cas)
+    if t == "vue" and len(chemin) == 2:
+        v = ec.setdefault("vue", {})
+        k = chemin[1]
+        if k == "piece":
+            v["piece"] = "plat" if v.get("piece", "ame") == "ame" else "ame"
+        elif k == "observateur":
+            v["observateur"] = "-z" if v.get("observateur", "+z") == "+z" else "+z"
+        elif k in ("direct", "moment"):
+            v[k] = str(valeur) == "1"
+        else:
+            raise _Refus(f"Réglage de vue inconnu : {k}")
+        return None
+    if t == "referentiel" and chemin[1:] == ["edition"]:
+        if str(valeur) not in RF.EDITIONS:
+            raise _Refus(f"Édition inconnue : « {valeur} »")
+        cas.setdefault("referentiel", RF.defaut())["edition"] = str(valeur)
+        return None
+    if t == "doublons" and len(chemin) == 3:
+        _corriger_doublon(cas, int(chemin[1]), chemin[2])
+        return None
+    if t == "charge" and chemin[1:] == ["enG"]:
+        if s == "neuf":
+            raise _Refus("Choisir d'abord où sont les cordons")
+        on = C.lire_bool(valeur)
+        if on is None:
+            raise _Refus("Charge en un point ou réduite en G")
+        p["efforts_en"] = "G" if on else "R"
+        return None
+    if t == "a" and len(chemin) == 1:
+        a = _nombre(valeur, 3.0, unite="mm")
+        ec.pop("gorge", None)
+        if s == "tube" or s == "profil":
+            d = p["prereglage"]["dims"]
+            d["a"] = a
+            for ar in d.get("arcs") or []:
+                ar["a"] = a
+            _regenerer(cas)
+        elif s == "plat":
+            d = p["prereglage"]["dims"]
+            for k in ("a", "a_haut", "a_vert", "a_bas"):
+                if k in d:
+                    d[k] = a
+            for el in p["elements"]:
+                el["a"] = a
+        else:
+            if not p.get("elements"):
+                raise _Refus("Aucun cordon")
+            for el in p["elements"]:
+                el["a"] = a
+        return None
+    if t == "gorge" and chemin[1:] == ["mode"]:
+        if valeur == "par_cordon":
+            ec["gorge"] = "par_cordon"
+        else:
+            ec.pop("gorge", None)
+            soudes = [el for el in p.get("elements") or [] if LB.est_actif(el)]
+            if soudes:
+                a = float(soudes[0]["a"])
+                for el in p["elements"]:
+                    el["a"] = a
+        return None
+    if s == "plat":
+        return _ecrire_plat(cas, chemin, valeur)
+    if s in ("tube", "profil"):
+        return _ecrire_tube(cas, chemin, valeur)
+    if s == "libre" and t == "R":                 # (le point de charge glissé sur le dessin : ses x et y dans le plan du joint)
+        try:
+            p["xR"], p["yR"] = float(valeur[0]), float(valeur[1])
+        except (TypeError, ValueError, IndexError, KeyError):
+            raise _Refus("Point de charge illisible") from None
+        return None
+    if s == "libre" and t == "position":
+        raise _Refus("Le point de charge des cordons libres : x, y et z de R")
+    raise _Refus(f"Champ inconnu pour ce cas : {'/'.join(str(c) for c in chemin)}")
+
+
+def _ecrire_plat(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
+    p = cas["params"]
+    d = p["prereglage"]["dims"]
+    nom = p["prereglage"]["nom"]
+    t = chemin[0]
+    if t == "bords" and len(chemin) == 3:
+        el = _el_par_id(cas, chemin[1])
+        k = chemin[2]
+        if k == "actif":
+            on = C.lire_bool(valeur)
+            if on is None:
+                raise _Refus("Soudé : oui ou non")
+            el["actif"] = bool(on)
+            if not on:
+                # (un angle avec un bord décoché n'existe plus : la passe de ses voisins est refaite)
+                TP.toutes_passes(p, all(a["continu"] for a in TP.angles(p)) and bool(TP.angles(p)))
+            _regenerer(cas)
+            return _info_bord(cas, chemin[1], bool(on))
+        if k == "a":
+            el["a"] = _nombre(valeur, 3.0, unite="mm")
+            _ecran(cas)["gorge"] = "par_cordon"
+            return None
+        if k in ("longueur", "debut"):
+            if valeur in (None, "") and k == "longueur":
+                el.pop("portion", None)
+                el.pop("arete", None)
+            else:
+                po = el.setdefault("portion", {})
+                v = _nombre(valeur, 0.0 if k == "debut" else 1.0, unite="mm")
+                po[k] = v
+                if k == "longueur":
+                    po.pop("debut", None)
+            _regenerer(cas)
+            return None
+    if t == "dims" and len(chemin) == 2 and chemin[1] in ("l_haut", "l_bas", "h", "b"):
+        if chemin[1] in ("l_haut", "l_bas") and nom not in ("c_gauche", "c_droit") or chemin[1] == "b" and nom in ("c_gauche", "c_droit"):
+            raise _Refus(f"Dimension inconnue pour ce plat : {chemin[1]}")
+        _regenerer(cas, {chemin[1]: _nombre(valeur, DIM_MIN, unite="mm")})
+        return None
+    if t == "passes":
+        if valeur not in ("separees", "continue"):
+            raise _Refus("Passes : séparées ou continue")
+        TP.toutes_passes(p, valeur == "continue")
+        return None
+    if t == "angles" and len(chemin) == 2:
+        a = next((x for x in TP.angles(p) if x["id"] == chemin[1]), None)
+        if a is None:
+            raise _Refus(f"Angle inconnu : « {chemin[1]} »")
+        TP.basculer_angle(p, *a["elements"])
+        return None
+    if t == "position" and len(chemin) == 2:
+        if chemin[1] == "e":
+            _regenerer(cas, {"e": _nombre(valeur, unite="mm")})
+        elif chemin[1] == "dy":
+            _regenerer(cas, {"dy": 0.0 if valeur in (None, "") else _nombre(valeur, unite="mm")})
+        elif chemin[1] == "z":
+            p["zR"] = 0.0 if valeur in (None, "") else _nombre(valeur, unite="mm")
+        else:
+            raise _Refus(f"Position inconnue : {chemin[1]}")
+        return None
+    if t == "R":
+        try:
+            x, y = float(valeur[0]), float(valeur[1])
+        except (TypeError, ValueError, IndexError, KeyError):
+            raise _Refus("Point de charge illisible") from None
+        sg = 1.0 if nom == "c_droit" else -1.0
+        _regenerer(cas, {"e": round(float(d.get("e", 0.0)) + sg * x, 4), "dy": round(float(d.get("dy", 0.0) or 0.0) + y, 4)})
+        return None
+    if t == "deux_plats" and chemin[1:] == ["mode"]:
+        if valeur == "un":
+            p.pop("deux_plats", None)
+        elif valeur == "symetrie":
+            p["deux_plats"] = {"mode": DP.SYMETRIE, "symetrie_etablie": True}
+        elif valeur == "par_plat":
+            base = copy.deepcopy(cas)
+            base["params"].pop("deux_plats", None)
+            p["deux_plats"] = {"mode": DP.PAR_PLAT, "plats": DP.proposer_par_plat(base)}
+            _ecran(cas)["charge_absente"] = False
+        else:
+            raise _Refus(f"Deux plats : « {valeur} » inconnu")
+        return None
+    if t == "plats" and len(chemin) == 3:
+        dp = p.get("deux_plats") or {}
+        plats = dp.get("plats") or []
+        i = int(chemin[1])
+        if dp.get("mode") != DP.PAR_PLAT or not 0 <= i < len(plats) or chemin[2] not in EFFORTS_ZERO:
+            raise _Refus("Efforts d'un plat : inconnu")
+        plats[i]["efforts"][chemin[2]] = 0.0 if valeur in (None, "") else _nombre(valeur)
+        return None
+    raise _Refus(f"Champ inconnu pour un plat : {'/'.join(str(c) for c in chemin)}")
+
+
+def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
+    p = cas["params"]
+    d = p["prereglage"]["dims"]
+    nom = p["prereglage"]["nom"]
+    t = chemin[0]
+    if t == "profil":
+        rec = CAT.par_nom().get(str(valeur))
+        fams = SP.FAMILLES_TUBE if nom == "tube" else SP.FAMILLES_PROFIL
+        if rec is None or rec["famille"] not in fams:
+            raise _Refus(f"Profilé inconnu ici : « {valeur} »")
+        _regenerer(cas, {"profil": str(valeur)})
+        return None
+    if t == "pose":
+        if len(chemin) == 1:
+            if valeur == "incline":
+                p["pose"] = "debout"
+                p["inclinaison"] = {"axe": "Y", "angle": float((p.get("inclinaison") or {}).get("angle") or 30.0)}
+            elif valeur in ("debout", "paroi", "sous_face"):
+                p["pose"] = valeur
+                p.pop("inclinaison", None)
+            else:
+                raise _Refus(f"Pose inconnue : « {valeur} »")
+            return None
+        if chemin[1:] == ["angle"]:
+            p["inclinaison"] = {"axe": "Y", "angle": _nombre(valeur, -90.0, maxi=90.0)}
+            return None
+    if t == "position" and chemin[1:] == ["z"]:
+        p["zR"] = _nombre(valeur, 0.0, unite="mm")
+        return None
+    if t == "soudure" and nom == "tube":
+        if valeur == "tout":
+            d["arcs"], d["opposes"] = None, False
+        elif valeur == "arc":
+            a0 = (d.get("arcs") or [{"centre": 90.0, "longueur": 40.0}])[0]
+            d["arcs"], d["opposes"] = [dict(a0)], False
+        elif valeur == "deux":
+            a0 = (d.get("arcs") or [{"centre": 90.0, "longueur": 40.0}])[0]
+            d["arcs"], d["opposes"] = [dict(a0)], True
+        else:
+            raise _Refus(f"Soudure : « {valeur} » inconnue")
+        _regenerer(cas)
+        return None
+    if t == "arcs" and nom == "tube":
+        arcs = d.get("arcs") or []
+        rec = CAT.par_nom().get(str(d.get("profil")))
+        r = (rec or {}).get("d", 100.0) / 2.0
+        if chemin[1:] == ["+"]:
+            try:
+                deb, fin = float(valeur["debut"]), float(valeur["fin"])
+            except (TypeError, ValueError, KeyError):
+                raise _Refus("Arc illisible") from None
+            if fin <= deb:
+                raise _Refus("Arc trop court")
+            arcs = [] if not d.get("arcs") else arcs
+            arcs.append({"centre": (((deb + fin) / 2.0) % 360.0 + 360.0) % 360.0, "longueur": round(math.radians(fin - deb) * r, 1)})
+            d["arcs"], d["opposes"] = arcs, False
+            _regenerer(cas)
+            return None
+        i = int(chemin[1])
+        if not 0 <= i < len(arcs):
+            raise _Refus("Arc inconnu")
+        a = arcs[i]
+        k = chemin[2]
+        if k == "longueur":
+            a["longueur"] = _nombre(valeur, 1.0, unite="mm")
+            a.pop("balayage", None)
+        elif k == "centre":
+            a["centre"] = ((_nombre(valeur) % 360.0) + 360.0) % 360.0
+        elif k in ("debut", "fin"):
+            L = float(a.get("longueur") or math.radians(float(a.get("balayage") or 0)) * r)
+            demi = math.degrees(L / r) / 2.0
+            c0 = float(a.get("centre", 0.0))
+            autre = c0 + demi if k == "debut" else c0 - demi
+            v = _nombre(valeur)
+            bal = ((autre - v) if k == "debut" else (v - autre)) % 360.0
+            if bal < 1.0:
+                raise _Refus("Arc trop court")
+            a["longueur"] = round(math.radians(bal) * r, 1)
+            a["centre"] = (((v + bal / 2.0) if k == "debut" else (autre + bal / 2.0)) % 360.0 + 360.0) % 360.0
+        elif k == "a":
+            a["a"] = _nombre(valeur, 3.0, unite="mm")
+        elif k == "retirer":
+            del arcs[i]
+            if not arcs:
+                d["arcs"], d["opposes"] = None, False
+        else:
+            raise _Refus(f"Champ d'arc inconnu : {k}")
+        _regenerer(cas)
+        return None
+    raise _Refus(f"Champ inconnu pour un tube : {'/'.join(str(c) for c in chemin)}")
+
+
+def _corriger_doublon(cas: Dict, i: int, quoi: str) -> None:
+    """« Garder un », « Fusionner », « Oui, deux faces » : la proposition que le MOTEUR a calculée, appliquée."""
+    res = ET.verifier(cas)
+    ds = [x for x in res.get("doublons") or []]
+    if not 0 <= i < len(ds):
+        raise _Refus("Doublon inconnu")
+    d = ds[i]
+    els = cas["params"]["elements"]
+    if quoi == "garder":
+        j = (d.get("garder_un") or {}).get("retire", d["elements"][1])
+        del els[j]
+    elif quoi == "fusionner":
+        fu = d.get("fusion") or {}
+        if not fu.get("possible"):
+            raise _Refus(f"Fusion impossible : {fu.get('raison') or 'non proposée'}")
+        a, b = d["elements"]
+        els[a] = copy.deepcopy(fu["element"])
+        del els[b]
+    elif quoi == "deux_faces":
+        df = d.get("deux_faces") or {}
+        if not df:
+            raise _Refus("Deux faces : la question n'est pas posée")
+        a, b = d["elements"]
+        els[a]["paire"] = els[b]["paire"] = df["paire"]
+    else:
+        raise _Refus(f"Correction inconnue : {quoi}")
+
+
+# ------------------------------------------------------------------ les fragments de l'écran d'avant (gabarits, cordons libres)
+def _champs_gabarit(etat: Dict, cas: Dict, res: Optional[Dict]) -> Dict:
+    """Les champs de l'écran Streamlit, à leurs chemins (la parité des champs) : le type, la géométrie, la soudure, les
+    efforts (et leur traduction dans le repère du joint), la méthode, les aciers, les cordons libres."""
+    cfg, m, p = cas["config"], cas["methode"], cas["params"]
+    L = C.ligne
+    out = {"type": L("Type", C.choix(["config"], cfg, [(c, f"{c} · {d['libelle']}") for c, d in CF.CONFIGS.items()]), full=True,
+                     aide=CF.CONFIGS[cfg]["description"])}
+    if cfg != "C8":
+        geo, _, so, _ = _geometrie_et_soudure(cas)
+        out["geo"], out["so"] = geo, so
+    else:
+        out["elements"] = _elements_html(cas, res)
+    ef = ""
+    for cle, lib, unite, aide in CF.EFFORTS[cfg]:
+        ef += L(EFFORTS_COURTS[cfg].get(cle, cle), C.num(["efforts", cle], cas["efforts"].get(cle), unite), C.symb_math(lib.split(" (")[0]), aide)
+    e = (res or {}).get("efforts")
+    if e is not None:
+        ef += C.aide(f"Au point de référence ({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm, dans le plan "
+                     f"de joint : V<sub>x</sub> = {_fr(e.Vx / 1e3)} kN, V<sub>y</sub> = {_fr(e.Vy / 1e3)} kN, N = {_fr(e.N / 1e3)} kN, "
+                     f"M<sub>x</sub> = {_fr(e.Mx / 1e6, 2)} kN·m, M<sub>y</sub> = {_fr(e.My / 1e6, 2)} kN·m, M<sub>z</sub> = {_fr(e.Mz / 1e6, 2)} kN·m."
+                     + phrase_axes(cfg))
+    out["efforts"] = ef
+    ac, pourquoi = acier_du_cas(cas)
+    nz = list(ET.nuances())
+    out["aciers"] = (C.ligne2(("Pièce A", C.choix(["params", "nuance_A"], p.get("nuance_A", "S235"), [(n, n) for n in nz]),
+                               "Nuance de la pièce A (support). f_u et β_w de référence : la pièce la plus faible (Tab. 4.1)"),
+                              ("Pièce B", C.choix(["params", "nuance_B"], p.get("nuance_B", "S235"), [(n, n) for n in nz]), "Nuance de la pièce B (rapportée)"))
+                     + C.aide(texte_aciers(ac, pourquoi)))
+    if ac is not None:
+        kq = K.k_equivalent_eurocode(ac["fu"], ac["bw"], m["gamma_M2"], m["gamma_F"], m["g"])
+        k_eq = C.fr(kq["k_kg_mm_cm"], 0)
+    else:
+        k_eq = "—"
+    # (ce que change la méthode : au survol de ⓘ, comme l'écran d'avant)
+    out["methode"] = (_grp("Coefficients de la méthode", _texte(phrase_methode(cas)))
+                      + L("cordons", C.num(["methode", "gamma_M2"], m["gamma_M2"], "", mini=1), "γ<sub>M2</sub>", "Coefficient partiel des cordons ; 1,25 : NBN EN 1993-1-8 ANB")
+                      + L("kg/(mm·cm)", C.num(["methode", "k"], m["k"], "", mini=1), "k", "Règle du bureau : k kg par mm de gorge et par cm de cordon")
+                      + L("Gravité", C.choix(["methode", "g"], float(m["g"]), list(G_OPTIONS.items())), full=True, aide="N par kg")
+                      + L("ELU / ELS", C.num(["methode", "gamma_F"], m["gamma_F"], "", mini=1), "γ<sub>F</sub>", "Rapport ELU / ELS, pour l'équivalent Eurocode de la règle du bureau.")
+                      + C.case(["methode", "plafond_compression"], bool(m.get("plafond_compression")),
+                               "plafond σ⊥ aussi en compression (convention interne, plus sévère que l'EC3)")
+                      + '<div class="sdr-ajouts">'
+                      f'<button type="button" class="addrow" data-chemin="methode/k_eurocode" data-valeur="1">{C.icon("check")}k Eurocode ({k_eq})</button>'
+                      f'<button type="button" class="addrow" data-chemin="methode/k_bureau" data-valeur="1">{C.icon("history")}Revenir à {C.nb(K.K_BUREAU)}</button></div>')
+    return out
+
+
+def _fragments_carte(cas: Dict, res: Dict) -> Dict:
+    """Ce que la carte reprend de l'écran d'avant, replié dans ses volets : les quatre lectures, les tableaux des cordons et
+    des points, les messages (et leur gravité), le critère et le calcul du point gouvernant écrit comme à la main."""
+    f: Dict = {"ecrire": lambda t: _texte_indices(texte_fr(t))}     # (les textes du moteur : décimales françaises, indices)
+    msgs = list(res.get("messages") or [])
+    if res["statut"] == ET.REFUS:
+        raison = next((x for x in msgs if x.startswith("Refus")), msgs[0] if msgs else "données manquantes")
+        f["raison"] = _texte_indices(texte_fr(raison))
+        if raison in msgs:
+            msgs.remove(raison)
+    try:                                         # (les hypothèses : l'acier de référence retenu, la méthode, les efforts)
+        f["hypotheses"] = "".join(f'<p class="sdr-hyp">{x}</p>' for x in _hypotheses(res))
+    except (KeyError, TypeError, AttributeError):
+        pass
+    rs = [c for c in CT.reserves(res.get("controles", [])) if c["famille"] not in (CT.RESISTANCE, CT.PIECE)]
+    msgs = [x for x in msgs if not any(x in c["texte"] for c in rs)]
+    f["messages"] = "".join(C.message(_texte_indices(texte_fr(x)), message_grave(x)) for x in msgs)
+    if cas.get("config") in GROUPES_PROFIL:
+        # le profilé (le tube) n'est PAS vérifié ici (``controles.portee``) : sa ligne ouvre son sélecteur (la même que
+        # l'écran d'avant), sans lui prêter le taux des cordons
+        f["profil"] = C.ligne_verif("Profilé soudé" if cas["config"] == "C5" else "Tube soudé",
+                                    f"sur la platine · t<sub>p</sub> = {C.nb(cas['params'].get('tp'))} mm", None, "c", pk="profil",
+                                    piece=C.esc(cas["params"].get("profil", "")), etat_txt="hors de ce calcul")
+    g = res.get("gouvernant")
+    if not g or res["statut"] == ET.REFUS:
+        if res.get("chaines") or res.get("cordons_saisis"):
+            f["cordons"] = _tableau_cordons(res) if res.get("chaines") else ""
+        return f
+    comp = comparaison(res)
+    if comp:
+        f["lectures"] = "".join(_ligne(c["libelle"], "méthode choisie ◀" if c["choisie"] else "à titre indicatif", c["taux"], C.niveau(c["taux"]), calcul="")
+                                for c in comp)
+    f["cordons"] = _tableau_cordons(res)
+    f["points"] = _tableau_points(res)
+    try:
+        f["critere"] = _verdict_comparaison(res, g)
+        f["detail"] = (f'<div class="ck-g"><div class="ck-t">Efforts au point de référence</div>{_efforts_fx(res)}</div>'
+                       f'<div class="ck-g"><div class="ck-t">Groupe de cordons</div>{_groupe_fx(res)}</div>'
+                       f'<div class="ck-g"><div class="ck-t">Au point gouvernant · {C.esc(g["position"])}</div>{_fx([_ligne_fx(s) for s in FO.point(res, g)])}</div>'
+                       f'<div class="ck-g"><div class="ck-t">{C.esc(FO.TITRES[FO.methode_du_point(res, g)])}</div>{_fx([_ligne_fx(s) for s in FO.critere(res, g)])}</div>')
+    except (KeyError, ValueError, ZeroDivisionError, TypeError):      # pragma: no cover — une formule impossible n'arrête pas l'écran
+        pass
+    return f
+
+
+def _toile(etat: Dict) -> Optional[Dict]:
+    """La taille de la toile que l'écran envoie avec l'état (js/etabli.js, la couture de la disposition « phrase ») : lue
+    puis RETIRÉE de l'état (elle n'est pas une donnée de la note)."""
+    t = etat.pop("toile", None)
+    if not isinstance(t, dict):
+        return None
+    try:
+        w, h = float(t.get("largeur")), float(t.get("hauteur"))
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(w) and math.isfinite(h)) or w <= 0 or h <= 0:
+        return None
+    return {"largeur": min(w, TOILE_MAX), "hauteur": min(h, TOILE_MAX)}
+
+
+def _resume_phrase(etat: Dict, resultats: List[Optional[Dict]]) -> Dict:
+    """Le résumé de la note (son cas le plus grave) : celui de l'écran d'avant, et la PHRASE du cas ouvert (le .stab)."""
+    vals = [r for r in resultats if r is not None]
+    out = resume_note(etat, vals) if vals else {"taux": None, "niveau": "c", "statut": "Pièce à choisir", "gouvernant": ""}
+    cas = _cas(etat)
+    r = resultats[etat["actif"]]
+    if SP.charge_absente(cas) and r is not None and len(vals) == 1:
+        out = {"taux": None, "niveau": "c", "statut": "Charge à poser", "gouvernant": ""}
+    out["phrase"] = SP.texte(cas, r, cas.get("nom") or "")
+    return out
+
+
 # ------------------------------------------------------------------ le parcours : ce que le parcours commun n'atteint pas seul
 def _etat_demo(cfg: str, **params) -> Dict:
-    e = nouvel_etat()
+    e = ET.nouvel_etat()
+    e["cas"][0]["nom"] = NOM_DEFAUT
     ET.changer_config(e["cas"][0], cfg)
     e["cas"][0]["params"].update(params)
     return normaliser(e)
+
+
+def etat_bureau(**dims) -> Dict:
+    """Le C du bureau (cahier § 6) posé par l'écran : tuile « C ouvert à gauche », 150 / 200 / 150, a 10, Vy −32,5 kN à
+    260 du plat — le cas de la recette, joué par les mêmes chemins que l'écran."""
+    e = nouvel_etat()
+    for ch, v in ((["prereglage"], "c_gauche"), (["dims", "l_haut"], "150"), (["dims", "h"], "200"), (["dims", "l_bas"], "150"), (["a"], "10"),
+                  (["efforts", "Vy"], "-32,5"), (["position", "e"], "260")):
+        msg = modifier(e, ch, v)
+        if msg and not isinstance(msg, C.Info):
+            raise ValueError(f"{ch} : {msg}")
+    for k, v in dims.items():
+        msg = modifier(e, k.split("/"), v)
+        if msg and not isinstance(msg, C.Info):
+            raise ValueError(f"{k} : {msg}")
+    return e
+
+
+def etat_montant(**saisies) -> Dict:
+    """Le montant de garde-corps (cahier § 1, scénario 3) : CHS 88,9 × 4 debout sur platine, a 4, Fx +1 kN à 1 000 mm."""
+    e = nouvel_etat()
+    for ch, v in ((["prereglage"], "cercle"), (["profil"], "CHS 88.9x4"), (["a"], "4"), (["efforts", "FX"], "1"), (["position", "z"], "1000")):
+        msg = modifier(e, ch, v)
+        if msg and not isinstance(msg, C.Info):
+            raise ValueError(f"{ch} : {msg}")
+    for k, v in saisies.items():
+        msg = modifier(e, k.split("/"), v)
+        if msg and not isinstance(msg, C.Info):
+            raise ValueError(f"{k} : {msg}")
+    return e
+
+
+def _etat_doublon() -> Dict:
+    e = nouvel_etat()
+    modifier(e, ["prereglage"], "perso")
+    p = _cas(e)["params"]
+    p["elements"] = [dict(CF.ELEMENT_SEGMENT, nom="c1", x1=0.0, y1=-100.0, x2=0.0, y2=100.0, a=5.0, cote=1),
+                     dict(CF.ELEMENT_SEGMENT, nom="c2", x1=0.0, y1=-100.0, x2=0.0, y2=100.0, a=5.0, cote=1)]
+    modifier(e, ["efforts", "Vy"], "-250")
+    return e
 
 
 PARCOURS = [
@@ -2020,4 +2476,123 @@ PARCOURS = [
     {"action": "modifier", "chemin": ["params", "poteau_famille"], "valeur": "HEA", "etat": _etat_demo("C4")},
     {"action": "modifier", "chemin": ["params", "profil_famille"], "valeur": "RHS-F", "etat": _etat_demo("C6")},
     {"action": "modifier", "chemin": ["import"], "valeur": {"nom": "soudures_cas.json", "texte": ET.vers_json(_etat_demo("C1"))}},
+    # (04/12/2026, l'écran « phrase ») les tuiles, les bords, les passes, deux plats, le montant posé, les arcs, les doublons
+    {"action": "modifier", "chemin": ["prereglage"], "valeur": "c_gauche"},
+    {"action": "modifier", "chemin": ["prereglage"], "valeur": "cercle"},
+    {"action": "modifier", "chemin": ["prereglage"], "valeur": "profile"},
+    {"action": "modifier", "chemin": ["prereglage"], "valeur": "perso"},
+    {"action": "modifier", "chemin": ["prereglage"], "valeur": "rectangle"},
+    {"action": "modifier", "chemin": ["config"], "valeur": "C3"},
+    {"action": "modifier", "chemin": ["bords", "droite", "actif"], "valeur": "0", "etat": etat_bureau()},
+    {"action": "modifier", "chemin": ["passes"], "valeur": "continue", "etat": etat_bureau()},
+    {"action": "modifier", "chemin": ["angles", "haut-droite"], "valeur": "1", "etat": etat_bureau()},
+    {"action": "modifier", "chemin": ["bords", "bas", "longueur"], "valeur": "40", "etat": etat_bureau()},
+    {"action": "modifier", "chemin": ["R"], "valeur": [10, 5], "etat": etat_bureau()},
+    {"action": "modifier", "chemin": ["R"], "valeur": [40, -20], "etat": _etat_doublon()},
+    {"action": "modifier", "chemin": ["deux_plats", "mode"], "valeur": "symetrie", "etat": etat_bureau()},
+    {"action": "modifier", "chemin": ["deux_plats", "mode"], "valeur": "par_plat", "etat": etat_bureau(**{"efforts/N": "5"})},
+    {"action": "modifier", "chemin": ["efforts", "N"], "valeur": "5", "etat": etat_bureau(**{"deux_plats/mode": "symetrie"})},
+    {"action": "modifier", "chemin": ["vue", "piece"], "valeur": "1", "etat": etat_bureau()},
+    {"action": "modifier", "chemin": ["methode", "mode"], "valeur": K.ELS, "etat": etat_bureau()},
+    {"action": "selecteur", "role": "gorges:12", "etat": etat_bureau()},
+    {"action": "modifier", "chemin": ["soudure"], "valeur": "arc", "etat": etat_montant()},
+    {"action": "modifier", "chemin": ["soudure"], "valeur": "deux", "etat": etat_montant(soudure="arc")},
+    {"action": "modifier", "chemin": ["arcs", "0", "centre"], "valeur": "180", "etat": etat_montant(soudure="arc")},
+    {"action": "modifier", "chemin": ["arcs", "+"], "valeur": {"debut": 0, "fin": 45}, "etat": etat_montant(soudure="arc")},
+    {"action": "modifier", "chemin": ["pose"], "valeur": "incline", "etat": etat_montant()},
+    {"action": "modifier", "chemin": ["pose"], "valeur": "paroi", "etat": etat_montant()},
+    {"action": "modifier", "chemin": ["charge", "enG"], "valeur": "1", "etat": etat_montant()},
+    {"action": "modifier", "chemin": ["profil"], "valeur": "SHS 100x100x5", "etat": etat_montant()},
+    {"action": "modifier", "chemin": ["doublons", "0", "garder"], "valeur": "1", "etat": _etat_doublon()},
+    {"action": "modifier", "chemin": ["doublons", "0", "fusionner"], "valeur": "1", "etat": _etat_doublon()},
 ]
+
+
+# ------------------------------------------------------------------ le résultat : la phrase, le dessin, la carte
+def gorges_proposees(cas: Dict, jusque: str) -> str:
+    """Les gorges proposées (le mot gorge, spécification § 4.4) : chacune RECALCULÉE en entier par le moteur (nouvelles
+    longueurs efficaces, nouveaux G et J), son taux en couleur, ★ la plus petite qui tient ; au-delà de 0,7·t_min (les
+    épaisseurs saisies), grisée, avec le texte nommé du moteur (``controles.BORNE_GORGE``). Un gabarit : le sélecteur de
+    l'écran d'avant (``candidats_gorge``) sur le paramètre de ses cordons."""
+    try:
+        lim = float(str(jusque).replace(",", "."))
+    except ValueError:
+        raise ValueError(f"gorges : étape illisible « {jusque} »") from None
+    s = SP.sorte(cas)
+    vals = [float(a) for a in SP.GORGES_PROPOSEES if float(a) <= lim + 1e-9]
+    p = cas.get("params") or {}
+    t_min = min((float(p[k]) for k in ("tA", "tB") if p.get(k)), default=None) if s != "gabarit" else None
+    amax = CT.gorge_max(t_min) if t_min else None
+    rows = []
+    if s == "gabarit":
+        res = ET.verifier(cas)
+        info = next((x for x in (_param_gorge(cas, ch) for ch in res.get("chaines", [])) if x), None)
+        if info is None:
+            return '<p class="sdr-note">gorge : sans objet (pleine pénétration)</p>'
+        full = _info_role(cas, res, info["role"]) or info
+        for c in candidats_gorge(cas, full):
+            if c["valeur"] in vals or abs(c["valeur"] - float(full["valeur"])) < 1e-9:
+                rows.append((c["valeur"], c["taux"], c.get("au_dela"), "/".join(str(x) for x in full["chemin"])))
+        cur = float(full["valeur"])
+    else:
+        soudes = [el for el in p.get("elements") or [] if LB.est_actif(el)]
+        cur = float(soudes[0]["a"]) if soudes else 0.0
+        for a in vals:
+            c = copy.deepcopy(cas)
+            e = {"cas": [c], "actif": 0}
+            try:
+                _ecrire_phrase(e, ["a"], str(a))
+                r = ET.verifier(e["cas"][0])
+                t = r.get("taux_max")
+            except (_Refus, ValueError, KeyError):
+                t = None
+            rows.append((a, t, amax is not None and a > amax + 1e-9, "a"))
+    pp = next((a for a, t, hors, _ in rows if t is not None and t <= 1.0 and not hors), None)
+    h = []
+    for a, t, hors, chemin in rows:
+        bande = "r" if t is not None and t > 1 else ("f" if t is not None and t >= 0.95 else "p")
+        attrs = (f' data-plus-petite=""' if a == pp else "") + (' class="on"' if abs(a - cur) < 1e-9 else "")
+        if hors:
+            attrs += f' disabled title="au-delà de 0,7·t_min = {SP.fr(amax, 1)} mm ({C.esc(CT.BORNE_GORGE)})"'
+        h.append(f'<button type="button" data-sd-gorge="{SP.nb(a)}" data-chemin="{chemin}" data-valeur="{SP.val(a)}"{attrs}>'
+                 f'a {SP.nb(a)}{" ★" if a == pp else ""} <span class="sdr-taux" data-bande="{bande}">{C.esc(taux_texte(t)) if t is not None else "—"}</span></button>')
+    return "".join(h)
+
+
+def _vues_gabarit(res: Dict, vs: List[Dict]) -> List[Dict]:
+    """Un gabarit (C1 … C7) garde le dessin du kit pour la vue « Assemblage » (spécification § 8.4)."""
+    try:
+        dessins = SC.vues(res)
+    except (ValueError, KeyError, IndexError, TypeError, ZeroDivisionError):     # pragma: no cover — un dessin impossible n'arrête pas le calcul
+        dessins = []
+    if dessins:
+        k, titre, d = dessins[0]
+        svg = indices_svg(SC.svg(d, f"sdr_{k}")).replace("<svg ", '<svg data-sd-vue="assemblage" ', 1)
+        vs[0] = dict(vs[0], svg=svg)
+    return vs
+
+
+def resultat(etat: Dict) -> Dict:
+    """La réponse de l'écran « phrase » : la phrase et ses éditeurs (``donnees``), la carte (``resultat``), les deux vues
+    du dessin (``vues``), le résumé de la note (son cas le plus grave ; la phrase du cas ouvert, pour le .stab)."""
+    toile = _toile(etat)
+    cas = _cas(etat)
+    resultats = [None if SP.sorte(c) == "neuf" else ET.verifier(c) for c in etat["cas"]]
+    res = resultats[etat["actif"]]
+    s = SP.sorte(cas)
+    nom = cas.get("nom") or f"S{etat['actif'] + 1}"
+    g = _champs_gabarit(etat, cas, res) if s != "neuf" else {}
+    donnees = SP.phrase_html(cas, res, nom) + SP.editeurs(etat, cas, res, g)
+    f = _fragments_carte(cas, res) if res is not None else {}
+    carte = SCT.carte(etat, cas, res, f, niveau_cas(res) if res is not None else "c")
+    sc = None
+    if res is not None:
+        try:
+            sc = SCN.scene(cas, res, SD.options_vue(cas))
+        except (ValueError, KeyError, TypeError, ZeroDivisionError):    # pragma: no cover — une scène impossible n'arrête pas le calcul
+            sc = None
+    vs = SD.vues(cas, res, sc, toile)
+    if s == "gabarit" and res is not None:
+        vs = _vues_gabarit(res, vs)
+    return {"resultat": carte, "volets": "", "vues": vs, "phrase": "", "statut_html": "", "resume": _resume_phrase(etat, resultats),
+            "donnees": donnees, "elements": ""}

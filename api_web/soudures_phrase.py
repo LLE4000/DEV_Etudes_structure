@@ -1,0 +1,792 @@
+# -*- coding: utf-8 -*-
+"""LA PHRASE des soudures (disposition « phrase », spécification de l'écran § 3, § 4 ; 04/12/2026) : le cas dit en une
+phrase dont chaque MOT se touche et ouvre son éditeur, et ces éditeurs, tous rendus ici (cachés tant que leur mot est
+fermé), chacun avec ses champs ``data-chemin`` — ce que lit ``site/web/js/soudures.js``.
+
+La phrase est composée À UN SEUL ENDROIT (R2) : ``mots(cas, res)`` rend la liste des mots ; ``phrase_html`` les pose
+dans la page, ``texte`` les écrit en une ligne (le titre de la note PDF, le résumé du .stab). Les nombres sont ceux du
+cas et du moteur ; rien n'est calculé ici (R3) : on choisit, on compose, on formate.
+
+Les gabarits C1 … C7 (et les cordons libres d'une note d'avant) gardent LEURS champs, aux mêmes chemins que l'écran
+Streamlit (``api_web/soudures.py`` : la parité des champs est gardée) : leurs éditeurs reprennent ces champs tels quels.
+"""
+import html
+import json
+import math
+import re
+from typing import Dict, List, Optional, Sequence, Tuple
+
+from acier.profiles import catalogue as CAT
+from acier.soudures import configurations as CF
+from acier.soudures import criteres as K
+from acier.soudures import libres as LB
+from acier.soudures import prereglages as PR
+from acier.soudures import referentiel as RF
+
+from . import commun as C
+
+FINE = " "
+MOINS = "−"
+# les tuiles de « Où sont les cordons » (spécification § 3.1, § 8.1) : clé de l'écran → préréglage du moteur
+TUILES = (("ligne", "une ligne"), ("paralleles", "deux parallèles"), ("c_gauche", "C ouvert à gauche"), ("c_droit", "C ouvert à droite"),
+          ("rectangle", "rectangle"), ("cercle", "cercle et arcs"), ("profile", "contour de profilé"), ("perso", "Personnaliser"))
+TUILE_MOTEUR = {"ligne": "ligne", "paralleles": "paralleles", "c_gauche": "c_gauche", "c_droit": "c_droit", "rectangle": "rectangle",
+                "cercle": "tube", "profile": "profil"}
+GABARITS = ("C1", "C2", "C3", "C5", "C7")
+METHODES = {"dir": ("EC3 directionnelle", "EC3 dir."), "simpl": ("EC3 simplifiée", "EC3 simpl."), "bureau": ("Bureau k {k} (service)", "Bureau k {k}")}
+POSES = (("debout", "debout sur platine"), ("paroi", "contre paroi"), ("sous_face", "sous une platine"), ("incline", "incliné"))
+NOMS_BORDS = {"haut": "haut", "droite": "droit", "bas": "bas", "gauche": "gauche"}
+GORGES_PROPOSEES = ("3", "4", "5", "6", "7", "8", "10", "12")
+FAMILLES_TUBE = ("CHS", "RHS", "SHS")
+FAMILLES_PROFIL = ("IPE", "HEA", "HEB")
+SENS = {
+    "V": {"glyphes": ("↓", "↑"), "noms": ("vers le bas", "vers le haut"), "defaut": "-"},
+    "H": {"glyphes": ("←", "→"), "noms": ("vers la gauche", "vers la droite"), "defaut": "+"},
+    "M": {"glyphes": ("↻", "↺"), "noms": ("horaire", "antihoraire"), "defaut": "+"},
+    "N": {"glyphes": ("⊗", "⊙"), "noms": ("entre", "sort"), "defaut": "+"},
+}
+
+
+# ------------------------------------------------------------------ l'écriture des nombres (celle de la phrase)
+def nb(v, nd: int = 3) -> str:
+    """Un nombre saisi : virgule, au plus ``nd`` décimales sans zéros de fin, espace fine des milliers, vrai signe moins."""
+    if v is None:
+        return "—"
+    x = float(v)
+    if not math.isfinite(x):
+        return "—"
+    s = f"{x:.{nd}f}".rstrip("0").rstrip(".") if nd else f"{x:.0f}"
+    if s in ("-0", ""):
+        s = "0"
+    neg = s.startswith("-")
+    ent, _, dec = s.lstrip("-").partition(".")
+    if len(ent) > 3:
+        ent = f"{int(ent):,}".replace(",", FINE)
+    return (MOINS if neg else "") + ent + ("," + dec if dec else "")
+
+
+def nbs(v, nd: int = 3) -> str:
+    """Un effort non nul porte toujours son signe (« +1 », « −32,5 »)."""
+    t = nb(v, nd)
+    return "+" + t if v is not None and float(v) > 0 and any(ch in "123456789" for ch in t) else t
+
+
+def fr(v, nd: int) -> str:
+    """Un résultat à ``nd`` décimales fixes (« 365,68 »), vrai signe moins, espace fine des milliers."""
+    if v is None or not math.isfinite(float(v)):
+        return "—"
+    x = float(v)
+    if abs(x) < 0.5 * 10 ** -nd:
+        x = 0.0
+    s = f"{abs(x):.{nd}f}"
+    ent, _, dec = s.partition(".")
+    if len(ent) > 3:
+        ent = f"{int(ent):,}".replace(",", FINE)
+    return (MOINS if x < 0 else "") + ent + ("," + dec if dec else "")
+
+
+def frs(v, nd: int) -> str:
+    t = fr(v, nd)
+    return "+" + t if v is not None and float(v) > 0 and any(ch in "123456789" for ch in t) else t
+
+
+def val(v) -> str:
+    """La valeur d'un champ, telle que ``commun.valeurSaisie`` la lit (virgule, trait d'union, sans espace)."""
+    if v is None:
+        return ""
+    x = round(float(v), 4)
+    s = f"{x:.4f}".rstrip("0").rstrip(".")
+    return ("0" if s in ("-0", "") else s).replace(".", ",")
+
+
+def esc(s) -> str:
+    return C.esc(s)
+
+
+def attr(o) -> str:
+    return C.esc(json.dumps(o, ensure_ascii=False, separators=(",", ":")))
+
+
+def nom_profil(nom: str) -> str:
+    """« CHS 88.9x4 » s'écrit « CHS 88,9×4 »."""
+    return re.sub(r"(\d)\.(\d)", r"\1,\2", str(nom)).replace("x", "×")
+
+
+# ------------------------------------------------------------------ le cas, vu par l'écran
+def sorte(cas: Dict) -> str:
+    """« neuf » (la feuille des préréglages), « plat » (un plat sur âme ; deux plats compris), « tube », « profil »,
+    « libre » (cordons libres) ou « gabarit » (C1 … C7)."""
+    if (cas.get("ecran") or {}).get("neuf"):
+        return "neuf"
+    if cas.get("config") != "C8":
+        return "gabarit"
+    nom = ((cas.get("params") or {}).get("prereglage") or {}).get("nom")
+    if nom in PR.PLATS:
+        return "plat"
+    if nom == "tube":
+        return "tube"
+    if nom == "profil":
+        return "profil"
+    return "libre"
+
+
+def tuile_de(cas: Dict) -> str:
+    nom = ((cas.get("params") or {}).get("prereglage") or {}).get("nom")
+    inv = {v: k for k, v in TUILE_MOTEUR.items()}
+    return inv.get(nom, "perso" if cas.get("config") == "C8" and not (cas.get("ecran") or {}).get("neuf") else "")
+
+
+def methode_cle(cas: Dict) -> str:
+    m = cas.get("methode") or {}
+    if m.get("mode") == K.ELS:
+        return "bureau"
+    return "simpl" if m.get("ec") == K.SIMPLIFIEE else "dir"
+
+
+def deux_plats(cas: Dict) -> Optional[str]:
+    dp = (cas.get("params") or {}).get("deux_plats")
+    return dp.get("mode") if isinstance(dp, dict) else None
+
+
+def elements(cas: Dict) -> List[Dict]:
+    return LB.elements_c8(cas.get("params") or {})
+
+
+def bords_par_id(cas: Dict) -> Dict[str, Dict]:
+    return {str(el.get("id")): el for el in elements(cas) if el.get("id")}
+
+
+def charge_absente(cas: Dict) -> bool:
+    return bool((cas.get("ecran") or {}).get("charge_absente"))
+
+
+def chantier(cas: Dict) -> bool:
+    return (cas.get("params") or {}).get("repere") == "chantier"
+
+
+# ------------------------------------------------------------------ les mots (une seule composition, R2)
+def _mot(k: str, texte: str, etat: str = "ok", court: Optional[str] = None, sous: Optional[str] = None, bascule: Optional[Dict] = None,
+         avant: str = "") -> Dict:
+    return {"mot": k, "texte": texte, "etat": etat, "court": court, "sous": sous, "bascule": bascule, "avant": avant}
+
+
+def nom_forme_plat(cas: Dict) -> str:
+    """La forme des bords soudés d'un plat, en mots : « en C », « dessus et dessous », « verticale seule », « tout autour »…"""
+    pr = ((cas.get("params") or {}).get("prereglage") or {}).get("nom")
+    b = bords_par_id(cas)
+    soudes = [i for i in ("haut", "droite", "bas", "gauche") if i in b and LB.est_actif(b[i])]
+    ferme = {"c_gauche": "droite", "c_droit": "gauche"}.get(pr)
+    portions = [i for i in soudes if b[i].get("portion")]
+    if len(soudes) == 1 and portions:
+        i = soudes[0]
+        return f"{nb(b[i]['portion'].get('longueur'))} mm sur le bord {NOMS_BORDS[i]}"
+    s = set(soudes)
+    if not s:
+        return "aucun bord"
+    if s == {"haut", "droite", "bas", "gauche"}:
+        return "tout autour"
+    if s == {"haut", "bas"}:
+        return "dessus et dessous"
+    if ferme and s == {"haut", "bas", ferme}:
+        return "en C"
+    if ferme and s == {ferme}:
+        return "verticale seule"
+    if s == {"haut"}:
+        return "dessus"
+    if s == {"bas"}:
+        return "dessous"
+    noms = {"haut": "dessus", "bas": "dessous", "droite": "à droite", "gauche": "à gauche"}
+    return " et ".join(noms[i] for i in ("haut", "droite", "bas", "gauche") if i in s)
+
+
+def _axe_global(cas: Dict, res: Optional[Dict], ang: float) -> str:
+    """Le nom GLOBAL de la direction ``ang`` (degrés, dans le plan du joint u, v) : « +Y », « −X »…, sinon « à 137° »."""
+    rep = ((res or {}).get("pieces") or {}).get("repere") or {}
+    u, v = rep.get("u") or [1.0, 0.0, 0.0], rep.get("v") or [0.0, 1.0, 0.0]
+    a = math.radians(ang)
+    d = [math.cos(a) * u[i] + math.sin(a) * v[i] for i in range(3)]
+    for i, n in enumerate("XYZ"):
+        if abs(abs(d[i]) - 1.0) < 1e-6:
+            return ("+" if d[i] > 0 else MOINS) + n
+    return f"à {nb(((ang % 360) + 360) % 360, 0)}°"
+
+
+def nom_forme_tube(cas: Dict, res: Optional[Dict]) -> str:
+    d = ((cas.get("params") or {}).get("prereglage") or {}).get("dims") or {}
+    arcs = d.get("arcs") or []
+    if not arcs:
+        return "tout autour"
+    if len(arcs) == 1 and d.get("opposes"):
+        a = arcs[0]
+        n0 = _axe_global(cas, res, float(a.get("centre", 0.0) or 0.0))
+        lg = nb(a.get("longueur")) if a.get("longueur") is not None else nb(a.get("balayage")) + "°"
+        cote = f"±{n0[1:]}" if len(n0) == 2 else n0
+        return f"2 × {lg} mm opposés, sur {cote}" if a.get("longueur") is not None else f"2 × {lg} opposés"
+    if len(arcs) == 1:
+        a = arcs[0]
+        lg = f"{nb(a.get('longueur'))} mm" if a.get("longueur") is not None else f"{nb(a.get('balayage'))}°"
+        return f"{lg} sur {_axe_global(cas, res, float(a.get('centre', 0.0) or 0.0))}"
+    return f"{len(arcs)} arcs"
+
+
+def texte_charge(cas: Dict) -> Optional[str]:
+    """Les efforts saisis NON NULS, signés (« Vy −32,5 kN », « Fx +1 kN · My +2 kN·m ») ; None : la charge n'est pas posée."""
+    if charge_absente(cas):
+        return None
+    e = cas.get("efforts") or {}
+    if cas.get("config") == "C8" and chantier(cas):
+        fs = [f"F{n.lower()} {nbs(e.get('F' + n))}" for n in "XYZ" if float(e.get("F" + n, 0) or 0)]
+        ms = [f"M{n.lower()} {nbs(e.get('M' + n))}" for n in "XYZ" if float(e.get("M" + n, 0) or 0)]
+    elif cas.get("config") == "C8":
+        fs = [f"{n} {nbs(e.get(k))}" for k, n in (("Vy", "Vy"), ("Vx", "Vx"), ("N", "N")) if float(e.get(k, 0) or 0)]
+        ms = [f"{n} {nbs(e.get(k))}" for k, n in (("Mz", "Mz"), ("Mx", "Mx"), ("My", "My")) if float(e.get(k, 0) or 0)]
+    else:
+        fs, ms = [], []
+        for k, lib, unite, _ in CF.EFFORTS[cas["config"]]:
+            v = float(e.get(k, 0) or 0)
+            if v:
+                (ms if unite == "kN·m" else fs).append(f"{lib.split(' (')[0].replace('_', '')} {nbs(v)}")
+    t = " · ".join(x for x in ((" · ".join(fs) + " kN") if fs else "", (" · ".join(ms) + " kN·m") if ms else "") if x)
+    return t or "aucune charge"
+
+
+def texte_position(cas: Dict, s: str) -> str:
+    p = cas.get("params") or {}
+    if (p.get("efforts_en") or "R") == "G":
+        return "réduite en G"
+    if s == "plat":
+        d = (p.get("prereglage") or {}).get("dims") or {}
+        t = f"à {nb(d.get('e', 0))} du plat"
+        dy = float(d.get("dy") or 0.0)
+        if dy:
+            t += f", {nb(abs(dy))} plus {'haut' if dy > 0 else 'bas'}"
+        z = float(p.get("zR") or 0.0)
+        if z:
+            t += f", à z {nb(z)}"
+        return t
+    if s in ("tube", "profil"):
+        return f"à {nb(p.get('zR', 0))} du pied"
+    return f"en ({nb(p.get('xR', 0))} ; {nb(p.get('yR', 0))})" + (f", z {nb(p.get('zR'))}" if float(p.get("zR") or 0) else "")
+
+
+def texte_gorge(cas: Dict, s: str) -> str:
+    if s == "gabarit":
+        p = cas["params"]
+        for k in ("a", "a_f", "a_w"):
+            if k in p and p.get("jonction", p.get("jonction_semelles", "angle")) == "angle":
+                return f"a {nb(p[k])}" if k == "a" else f"a {nb(p.get('a_f'))} / {nb(p.get('a_w'))}"
+        return "pénétration"
+    els = [el for el in elements(cas) if LB.est_actif(el)]
+    if s == "tube":
+        d = (cas["params"].get("prereglage") or {}).get("dims") or {}
+        arcs = d.get("arcs") or []
+        gs = [float(a.get("a", d.get("a", 4)) or d.get("a", 4)) for a in arcs] or [float(d.get("a", 4))]
+        return f"a {nb(gs[0])}" if len(set(gs)) == 1 else "a " + " / ".join(nb(g) for g in gs)
+    gs = [float(el.get("a", 0) or 0) for el in els]
+    if not gs:
+        return "a —"
+    return f"a {nb(gs[0])}" if len(set(gs)) == 1 else "a " + " / ".join(nb(g) for g in gs)
+
+
+def texte_acier(cas: Dict) -> str:
+    p = cas.get("params") or {}
+    a, b = p.get("nuance_A", "S235"), p.get("nuance_B", "S235")
+    t = a if a == b else f"{b} / {a}"
+    if cas.get("config") == "C8" and (p.get("tA") or p.get("tB")):
+        t += f" · t {nb(p.get('tB')) if p.get('tB') else '—'} / {nb(p.get('tA')) if p.get('tA') else '—'}"
+    ed = (cas.get("referentiel") or {}).get("edition")
+    if ed and ed != RF.defaut().get("edition"):
+        t += " · EN 1993-1-8:2024 · à confirmer"
+    return t
+
+
+def mots(cas: Dict, res: Optional[Dict], nom_cas: str) -> Tuple[List[Dict], str, str]:
+    """(les mots, la chaîne « Suivant › », le premier mot à régler) du cas — LA composition de la phrase."""
+    s = sorte(cas)
+    m: List[Dict] = [_mot("cas", f"{nom_cas} ▾")]
+    chaine, debut = "", ""
+    if s == "neuf":
+        m.append(_mot("piece", "Où sont les cordons ?", "vide"))
+        return m, "piece", ""
+    p = cas["params"]
+    refus_dp = bool((res or {}).get("deux_plats") and (res or {}).get("deux_plats", {}).get("refus"))
+    if s == "plat":
+        dp = deux_plats(cas)
+        piece = {"symetrie": "2 plats sur âme, symétriques", "par_plat": "2 plats sur âme, efforts par plat"}.get(dp, "Plat sur âme")
+        court = {"symetrie": "2 plats symétriques", "par_plat": "2 plats, par plat"}.get(dp)
+        m.append(_mot("piece", piece, "refus" if refus_dp else "ok", court))
+        m.append(_mot("forme", nom_forme_plat(cas), avant=" soudés " if dp else " soudé "))
+        d = (p.get("prereglage") or {}).get("dims") or {}
+        nom = (p.get("prereglage") or {}).get("nom")
+        dims = f"{nb(d.get('l_haut'))} / {nb(d.get('h'))} / {nb(d.get('l_bas'))}" if nom in ("c_gauche", "c_droit") else f"{nb(d.get('b'))} × {nb(d.get('h'))}"
+        m.append(_mot("dims", dims, avant=" "))
+        passes = (res or {}).get("passes") or []
+        angles = (res or {}).get("angles") or []
+        if angles:
+            n = len(passes)
+            tous = all(a["continu"] for a in angles)
+            m.append(_mot("passes", "1 passe" if n == 1 else f"{n} passes", bascule={"chemin": "passes", "valeur": "separees" if tous else "continue"},
+                          avant="·"))
+        m.append(_mot("gorge", texte_gorge(cas, s), avant="·"))
+        tc = texte_charge(cas)
+        e = cas.get("efforts") or {}
+        if tc is None:
+            m.append(_mot("charge", "charge ?", "vide", avant="·"))
+        elif dp == "symetrie":
+            vy = float(e.get("Vy", 0) or 0)
+            m.append(_mot("charge", f"{tc} au total", sous=f"({nb(vy / 2)} par plat)" if vy and not refus_dp else None, avant="·"))
+        elif dp == "par_plat":
+            # (au téléphone, la forme courte : les efforts de chaque plat sont dans l'éditeur du mot — la longue ne tenait
+            #  pas sur la largeur de l'écran)
+            m.append(_mot("charge", _texte_par_plat(cas) or tc, court="efforts de chaque plat", avant="·"))
+        else:
+            m.append(_mot("charge", tc, avant="·"))
+        m.append(_mot("position", texte_position(cas, s), avant=" "))
+        chaine, debut = "forme dims gorge charge position", "dims"
+    elif s in ("tube", "profil"):
+        d = (p.get("prereglage") or {}).get("dims") or {}
+        rec = CAT.par_nom().get(str(d.get("profil", "")))
+        fam = rec["famille"] if rec else ""
+        nomp = nom_profil(d.get("profil", ""))
+        m.append(_mot("piece", f"Tube {nomp}" if fam.startswith(("CHS", "SHS", "RHS")) else nomp))
+        m.append(_mot("pose", _texte_pose(cas), avant=" "))
+        m.append(_mot("forme", nom_forme_tube(cas, res) if s == "tube" else "tout autour", avant=" · soudé "))
+        m.append(_mot("gorge", texte_gorge(cas, s), avant="·"))
+        tc = texte_charge(cas)
+        m.append(_mot("charge", "charge ?" if tc is None else tc, "vide" if tc is None else "ok", avant="·"))
+        m.append(_mot("position", texte_position(cas, s), avant=" "))
+        # (la pose et la forme ont leur valeur — debout, tout autour — : on les touche pour les changer, la chaîne
+        #  « Suivant › » va du profilé à la gorge, la charge, la hauteur : P6 en 8 gestes)
+        chaine, debut = "piece gorge charge position", "piece"
+    elif s == "libre":
+        n = sum(1 for el in elements(cas) if LB.est_actif(el))
+        m.append(_mot("piece", "Cordons libres"))
+        m.append(_mot("forme", f"{n} cordon{'s' if n > 1 else ''}", avant="·"))
+        m.append(_mot("gorge", texte_gorge(cas, s), avant="·"))
+        tc = texte_charge(cas)
+        m.append(_mot("charge", "charge ?" if tc is None else tc, "vide" if tc is None else "ok", avant="·"))
+        m.append(_mot("position", texte_position(cas, s), avant=" "))
+        chaine, debut = "forme gorge charge position", "forme"
+    else:
+        cfg = cas["config"]
+        m.append(_mot("piece", f"{CF.CONFIGS[cfg]['libelle']} {cfg}"))
+        m.append(_mot("dims", _texte_geometrie(cas), avant="·"))
+        m.append(_mot("forme", _texte_soudure(cas), avant="·"))
+        tc = texte_charge(cas)
+        m.append(_mot("charge", "charge ?" if tc is None else tc, "vide" if tc is None else "ok", avant="·"))
+        chaine, debut = "dims forme charge", "dims"
+    k = methode_cle(cas)
+    mt = METHODES[k]
+    km = nb((cas.get("methode") or {}).get("k", K.K_BUREAU))
+    m.append(_mot("methode", mt[0].format(k=km), court=mt[1].format(k=km), avant="·"))
+    m.append(_mot("acier", texte_acier(cas), avant="·"))
+    return m, chaine, debut
+
+
+def _texte_par_plat(cas: Dict) -> Optional[str]:
+    dp = (cas.get("params") or {}).get("deux_plats") or {}
+    plats = dp.get("plats") or []
+    out = []
+    for pl in plats:
+        e = pl.get("efforts") or {}
+        fs = [f"{n} {nbs(e.get(k))}" for k, n in (("Vy", "Vy"), ("Vx", "Vx"), ("N", "N")) if float(e.get(k, 0) or 0)]
+        ms = [f"{n} {nbs(e.get(k))}" for k, n in (("Mz", "Mz"), ("Mx", "Mx"), ("My", "My")) if float(e.get(k, 0) or 0)]
+        t = " · ".join(x for x in ((" · ".join(fs) + " kN") if fs else "", (" · ".join(ms) + " kN·m") if ms else "") if x) or "aucune charge"
+        out.append(f"{t} {pl.get('nom', '')}".strip())
+    return " ; ".join(out) or None
+
+
+def _texte_pose(cas: Dict) -> str:
+    p = cas.get("params") or {}
+    pose = p.get("pose", "debout") or "debout"
+    inc = p.get("inclinaison") or {}
+    if inc and float(inc.get("angle") or 0):
+        return f"incliné {nb(inc['angle'])}° autour de {inc.get('axe', 'Y')}"
+    return dict(POSES).get(pose, "orientation libre")
+
+
+def _texte_geometrie(cas: Dict) -> str:
+    p, cfg = cas["params"], cas["config"]
+    if cfg == "C1":
+        return f"b {nb(p['b'])} · L {nb(p['L_rec'])} · t {nb(p['tB'])} / {nb(p['tA'])}"
+    if cfg == "C2":
+        return f"l {nb(p['l'])} · t {nb(p['tB'])} / {nb(p['tA'])}"
+    if cfg == "C3":
+        return f"plat {nb(p['h'])} × {nb(p['t'])} sur {p.get('poteau') or 'plat'} · e {nb(p['e'])}"
+    if cfg == "C4":
+        return f"{nb(p['bx'])} × {nb(p['by'])} × {nb(p['t'])}"
+    if cfg in ("C5", "C6"):
+        return f"{nom_profil(p.get('profil', ''))} · platine {nb(p['tp'])}"
+    if cfg == "C7":
+        return f"b {nb(p['b'])} × t {nb(p['t'])}"
+    return ""
+
+
+def _texte_soudure(cas: Dict) -> str:
+    p, cfg = cas["params"], cas["config"]
+    def jon(cle, ca, cp, cr):
+        j = p.get(cle, "angle")
+        if j == "angle":
+            return f"a {nb(p.get(ca))}"
+        if j == "partielle":
+            return f"p {nb(p.get(cp))}" + (f" + a {nb(p.get(cr))}" if float(p.get(cr) or 0) else "")
+        return "pleine pénétration"
+    if cfg == "C1":
+        return f"a {nb(p['a'])} · frontaux {int(p.get('frontaux', 1))}"
+    if cfg in ("C2", "C3"):
+        return jon("jonction", "a", "p", "renfort") + (" · deux faces" if p.get("deux_cordons", True) else " · une face")
+    if cfg == "C4":
+        return f"a {nb(p['a'])} · " + (", ".join(c for c in p.get("cotes", [])) or "aucun côté")
+    if cfg == "C5":
+        return "semelles " + jon("jonction_semelles", "a_f", "p_f", "renfort_f") + (" · âme " + jon("jonction_ame", "a_w", "p_w", "renfort_w") if p.get("ame", True) else "")
+    if cfg == "C6":
+        return "pourtour " + jon("jonction", "a", "p", "renfort")
+    if cfg == "C7":
+        return "pleine pénétration" if p.get("penetration", "pleine") == "pleine" else f"partielle p {nb(p.get('p'))}"
+    return ""
+
+
+def texte(cas: Dict, res: Optional[Dict], nom_cas: str = "", court: bool = False) -> str:
+    """La phrase en UNE ligne de texte (le titre de la note PDF, le résumé du .stab) : les mêmes mots que l'écran."""
+    ms, _, _ = mots(cas, res, nom_cas or "")
+    out = ""
+    for w in ms[1:]:
+        t = (w["court"] if court and w["court"] else w["texte"]) + (f" {w['sous']}" if w.get("sous") else "")
+        av = w.get("avant") or ""
+        out += (" · " if av == "·" else av) + t if out else t
+    return re.sub(r"\s+", " ", out).strip()
+
+
+def phrase_html(cas: Dict, res: Optional[Dict], nom_cas: str) -> str:
+    """La phrase posée dans la page : des <button class="sdr-mot" data-sd-mot> et leurs liants."""
+    ms, chaine, debut = mots(cas, res, nom_cas)
+    h = []
+    for w in ms:
+        av = w.get("avant") or ""
+        if av == "·":
+            h.append('<span class="sdr-sep" aria-hidden="true">·</span>')
+        elif av:
+            h.append(f'<span class="sdr-lien">{esc(av)}</span>')
+        b = w.get("bascule")
+        attrs = (f' data-sd-bascule="{attr(b)}" aria-label="{esc(w["texte"])} : basculer"' if b else ' aria-expanded="false"')
+        corps = (f'<span class="sdr-long">{esc(w["texte"])}</span><span class="sdr-court">{esc(w["court"])}</span>' if w.get("court") else esc(w["texte"]))
+        if w.get("sous"):
+            corps += f'<span class="sdr-sous">{esc(w["sous"])}</span>'
+        if b:
+            corps += '<span class="sdr-sous" aria-hidden="true">⇄</span>'
+        h.append(f'<button type="button" class="sdr-mot" data-sd-mot="{w["mot"]}" data-etat="{w["etat"]}"{attrs}>{corps}</button>')
+    neuf = ' data-sd-neuf=""' if sorte(cas) == "neuf" else ""
+    return (f'<div id="sdr-phrase" class="sdr-phrase" role="group" aria-label="Le cas en une phrase" data-sd-chaine="{chaine}" '
+            f'data-sd-debut="{debut}"{neuf}>{"".join(h)}</div>')
+
+
+# ------------------------------------------------------------------ les briques des éditeurs
+def section(k: str, titre: str, contenu: str, pied: bool = True) -> str:
+    return (f'<section class="sdr-ed" data-sd-ed="{k}" aria-label="{esc(titre)}" tabindex="-1">'
+            f'<header class="sdr-ed-h"><b>{esc(titre)}</b><button type="button" class="sdr-x" data-sd-act="fermer" aria-label="Fermer" title="Fermer (Échap)">✕</button></header>'
+            f'<div class="sdr-ed-c">{contenu}</div>'
+            + ('<footer class="sdr-ed-p"><button type="button" class="btn" data-sd-act="suivant">Suivant ›</button>'
+               '<button type="button" class="btn primary" data-sd-act="ok">OK</button></footer>' if pied else "")
+            + "</section>")
+
+
+def champ(chemin: str, k: str, nom: str, unite: str, valeur, mini=None, sens: Optional[Dict] = None, vide: bool = False,
+          facultatif: bool = False, indication: str = "entière") -> str:
+    """Un champ numérique : son nom, le nombre (virgule), l'unité ; ``sens`` : deux boutons liés au même nombre."""
+    v = "" if valeur is None else val(valeur)
+    bornes = f' data-min="{mini}"' if mini is not None else ""
+    sorte_ = ' data-sorte="texte" data-vide=""' if vide else ' data-sorte="nombre"'
+    h = (f'<label class="sdr-ch"><span>{esc(nom)}</span><span class="field"><input data-chemin="{esc(chemin)}" data-sd-champ="{esc(k)}"{sorte_}{bornes}'
+         f'{" data-sd-facultatif" if facultatif else ""} inputmode="decimal" autocomplete="off" value="{v}"'
+         f'{f" placeholder={chr(34)}{esc(indication)}{chr(34)}" if vide else ""} aria-label="{esc(nom)}{f" ({unite})" if unite else ""}">'
+         f'<span class="u">{esc(unite)}</span></span>')
+    if sens:
+        x = float(valeur or 0.0)
+        neg = x < 0 or (x == 0 and sens["defaut"] == "-")
+        h += (f'<span class="sdr-sens">'
+              f'<button type="button" data-sd-sens="-" data-sd-pour="{esc(k)}" aria-pressed="{str(neg).lower()}" aria-label="{esc(sens["noms"][0])}" tabindex="-1">{sens["glyphes"][0]}</button>'
+              f'<button type="button" data-sd-sens="+" data-sd-pour="{esc(k)}" aria-pressed="{str(not neg).lower()}" aria-label="{esc(sens["noms"][1])}" tabindex="-1">{sens["glyphes"][1]}</button></span>')
+    return h + "</label>"
+
+
+def choix(chemin: str, liste: Sequence[Tuple[str, str]], courant, extra: str = "") -> str:
+    out = []
+    for v, t in liste:
+        on = str(v) == str(courant)
+        # (data-sorte « choix » : la sorte du champ, comme les segments des autres écrans — l'établi et les tests la lisent)
+        out.append(f'<button type="button" data-chemin="{esc(chemin)}" data-sorte="choix" data-valeur="{esc(v)}"{" class=" + chr(34) + "on" + chr(34) + " aria-pressed=" + chr(34) + "true" + chr(34) if on else " aria-pressed=" + chr(34) + "false" + chr(34)}{extra}>{t}</button>')
+    return f'<div class="sdr-choix" role="group">{"".join(out)}</div>'
+
+
+def _ic(corps: str) -> str:
+    return f'<svg viewBox="0 0 46 34" aria-hidden="true">{corps}</svg>'
+
+
+_PL = '<rect x="13" y="7" width="20" height="20" fill="#D2DAE2" stroke="#33415C" stroke-width="1"/>'
+
+
+def _c(x, y, w, h) -> str:
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#D98A00"/>'
+
+
+ICONES = {
+    "ligne": _ic(_PL + _c(13, 27, 20, 3)),
+    "paralleles": _ic(_PL + _c(13, 4, 20, 3) + _c(13, 27, 20, 3)),
+    "c_gauche": _ic(_PL + _c(13, 4, 20, 3) + _c(33, 7, 3, 20) + _c(13, 27, 20, 3)),
+    "c_droit": _ic(_PL + _c(13, 4, 20, 3) + _c(10, 7, 3, 20) + _c(13, 27, 20, 3)),
+    "rectangle": _ic(_PL + _c(13, 4, 20, 3) + _c(33, 7, 3, 20) + _c(13, 27, 20, 3) + _c(10, 7, 3, 20)),
+    "cercle": _ic('<circle cx="23" cy="17" r="11" fill="none" stroke="#D98A00" stroke-width="3.2"/><circle cx="23" cy="17" r="8.5" fill="#D2DAE2" '
+                  'stroke="#33415C"/><circle cx="23" cy="17" r="6" fill="#fff" stroke="#33415C"/>'),
+    "profile": _ic('<path d="M14 6h18v4h-7v14h7v4H14v-4h7V10h-7z" fill="#D2DAE2" stroke="#D98A00" stroke-width="2"/>'),
+    "perso": _ic('<path d="M9 26 L18 10 L30 16 L38 8" fill="none" stroke="#D98A00" stroke-width="2.6"/><circle cx="9" cy="26" r="2.6" fill="#fff" '
+                 'stroke="#2B4BCF"/><circle cx="18" cy="10" r="2.6" fill="#fff" stroke="#2B4BCF"/><circle cx="30" cy="16" r="2.6" fill="#fff" '
+                 'stroke="#2B4BCF"/><circle cx="38" cy="8" r="2.6" fill="#fff" stroke="#2B4BCF"/>'),
+}
+
+
+def tuiles(cas: Dict) -> str:
+    cur = tuile_de(cas)
+    t = "".join(f'<button type="button" data-sd-tuile="{k}" data-chemin="prereglage" data-valeur="{k}"{" class=" + chr(34) + "on" + chr(34) if k == cur else ""}>'
+                f'{ICONES[k]}<span>{esc(n)}</span></button>' for k, n in TUILES)
+    g = "".join(f'<button type="button" data-sd-tuile="{c}" data-chemin="config" data-valeur="{c}"'
+                f'{" class=" + chr(34) + "on" + chr(34) if cas.get("config") == c and sorte(cas) == "gabarit" else ""} title="{esc(CF.CONFIGS[c]["libelle"])}">{c}</button>'
+                for c in GABARITS)
+    return (f'<div class="sdr-tuiles" role="group" aria-label="Où sont les cordons">{t}</div>'
+            f'<div class="sdr-gabarits"><span>Gabarits</span>{g}</div>')
+
+
+def propositions() -> str:
+    suite = {"role": "gorges", "etapes": list(GORGES_PROPOSEES), "sortie": "#sdr-gorges"}
+    return (f'<div class="sdr-propositions" data-suite-hote><button type="button" class="sdr-bouton" data-suite="{attr(suite)}" hidden>gorges</button>'
+            '<div class="sdr-gorges" id="sdr-gorges" role="group" aria-label="Gorges proposées"></div></div>')
+
+
+# ------------------------------------------------------------------ les éditeurs
+def editeurs(etat: Dict, cas: Dict, res: Optional[Dict], champs_gabarit: Optional[Dict] = None) -> str:
+    """Les éditeurs de tous les mots (rendus tous, la page montre celui du mot ouvert). ``champs_gabarit`` : les champs de
+    l'écran d'avant pour un gabarit (``api_web/soudures._champs_gabarit``), aux chemins de l'écran Streamlit."""
+    s = sorte(cas)
+    out = [section("cas", "Les cas de la note", _editeur_cas(etat), pied=False)]
+    if s in ("neuf", "plat", "libre", "gabarit"):
+        c = tuiles(cas)
+        if s == "plat":
+            dp = deux_plats(cas) or "un"
+            c += choix("deux_plats/mode", (("un", "1 plat"), ("symetrie", "2 plats symétriques"), ("par_plat", "2 plats, efforts par plat")), dp)
+        if s == "gabarit" and champs_gabarit:
+            c += champs_gabarit.get("type", "")
+        out.append(section("piece", "Où sont les cordons", c, pied=False))
+    if s == "plat":
+        out += _editeurs_plat(cas, res)
+    elif s in ("tube", "profil"):
+        out += _editeurs_tube(cas, res, s)
+    elif s == "libre":
+        out += _editeurs_libre(cas, res, champs_gabarit or {})
+    elif s == "gabarit":
+        g = champs_gabarit or {}
+        out.append(section("dims", "La géométrie", g.get("geo", "")))
+        out.append(section("forme", "La soudure", g.get("so", "")))
+        out.append(section("charge", "La charge", g.get("efforts", "")))
+    if s != "neuf":
+        out.append(section("methode", "La méthode", _editeur_methode(cas, champs_gabarit or {})))
+        out.append(section("acier", "L'acier", _editeur_acier(cas, s, champs_gabarit or {})))
+    return f'<div id="sdr-editeur" class="sdr-editeur" aria-live="off">{"".join(out)}</div>'
+
+
+def _editeur_cas(etat: Dict) -> str:
+    cas = etat["cas"]
+    lignes = "".join(f'<button type="button" data-activer="{i}"{" class=" + chr(34) + "on" + chr(34) + " aria-pressed=" + chr(34) + "true" + chr(34) if i == etat["actif"] else ""}>'
+                     f'{esc(c.get("nom") or f"S{i + 1}")}</button>' for i, c in enumerate(cas))
+    actions = ('<button type="button" class="sdr-bouton" data-ajouter>+ Cas</button><button type="button" class="sdr-bouton" data-dupliquer>Copier</button>'
+               + (f'<button type="button" class="sdr-bouton" data-supprimer="{etat["actif"]}" data-confirmer="Supprimer ce cas de la note ?">Supprimer</button>' if len(cas) > 1 else ""))
+    nom = ET_nom(etat)
+    return (f'<div class="sdr-choix sdr-cas" role="group" aria-label="Les cas">{lignes}</div><div class="sdr-choix">{actions}</div>'
+            f'<label class="sdr-ch sdr-nom"><span>nom du cas</span><span class="field text"><input data-chemin="nom" data-sorte="texte" value="{esc(nom)}" '
+            'autocomplete="off" aria-label="Nom du cas"></span></label>'
+            + C.fichier(["import"], "Importer un fichier JSON de Streamlit", ".json"))
+
+
+def ET_nom(etat: Dict) -> str:
+    c = etat["cas"][etat["actif"]]
+    return c.get("nom") or f"S{etat['actif'] + 1}"
+
+
+def _editeurs_plat(cas: Dict, res: Optional[Dict]) -> List[str]:
+    p = cas["params"]
+    d = (p.get("prereglage") or {}).get("dims") or {}
+    nom = (p.get("prereglage") or {}).get("nom")
+    b = bords_par_id(cas)
+    ids = [i for i in ("haut", "droite", "bas", "gauche") if i in b]
+    out = []
+    lignes = "".join(f'<div class="sdr-bord"><b>{NOMS_BORDS[i]}</b>{choix(f"bords/{i}/actif", (("1", "soudé"), ("0", "libre")), "1" if LB.est_actif(b[i]) else "0")}</div>'
+                     for i in ids)
+    tr = "".join(champ(f"bords/{i}/longueur", f"L_{i}", f"soudé sur {NOMS_BORDS[i]}", "mm", (b[i].get("portion") or {}).get("longueur"), vide=True)
+                 for i in ids if LB.est_actif(b[i]))
+    out.append(section("forme", "Les bords soudés", f'<div class="sdr-bords">{lignes}</div>'
+                       f'<details data-sd-pli="troncons"><summary>une partie du bord</summary><div class="sdr-champs">{tr}</div></details>'))
+    if nom in ("c_gauche", "c_droit"):
+        dims = (champ("dims/l_haut", "l_haut", "haut", "mm", d.get("l_haut"), mini=20) + champ("dims/h", "h", "hauteur", "mm", d.get("h"), mini=20)
+                + champ("dims/l_bas", "l_bas", "bas", "mm", d.get("l_bas"), mini=20))
+    else:
+        dims = champ("dims/b", "b", "longueur", "mm", d.get("b"), mini=20) + champ("dims/h", "h", "hauteur", "mm", d.get("h"), mini=20)
+    out.append(section("dims", "Le plat", f'<div class="sdr-champs">{dims}</div>'))
+    angles = (res or {}).get("angles") or []
+    tous = bool(angles) and all(a["continu"] for a in angles)
+    out.append(section("passes", "Les passes", choix("passes", (("separees", "une par bord"), ("continue", "une passe autour des angles")),
+                                                     "continue" if tous else "separees")))
+    soudes = [i for i in ids if LB.est_actif(b[i])]
+    unique = len({float(b[i].get("a", 0)) for i in soudes}) <= 1
+    a0 = float(b[soudes[0]].get("a", 0)) if soudes else float(d.get("a_haut", d.get("a", 5)) or 5)
+    g = f'<div class="sdr-champs">{champ("a", "a", "a", "mm", a0, mini=3)}</div>' if unique else ""
+    if not unique:
+        g += '<div class="sdr-champs">' + "".join(champ(f"bords/{i}/a", f"a_{i}", f"a {NOMS_BORDS[i]}", "mm", b[i].get("a"), mini=3) for i in soudes) + "</div>"
+    g += choix("gorge/mode", (("unique", "même gorge"), ("par_cordon", "par cordon")), "unique" if unique else "par_cordon") + propositions()
+    out.append(section("gorge", "La gorge", g))
+    out.append(section("charge", "La charge", _charge_plan(cas)))
+    out.append(section("position", "Le point de charge", '<div class="sdr-champs">'
+                       + champ("position/e", "e", "distance au plat", "mm", d.get("e", 0))
+                       + champ("position/dy", "dy", "plus haut que le milieu", "mm", d.get("dy", 0), facultatif=True)
+                       + champ("position/z", "z", "hauteur hors du plan z", "mm", p.get("zR", 0), facultatif=True) + "</div>"))
+    return out
+
+
+def _bloc_plan(pfx: str, e: Dict, k: str = "") -> str:
+    """Les efforts dans le plan : Vy (et son sens ↓ ↑), puis Vx et Mz, facultatifs (la chaîne « Suivant › » passe à côté) ;
+    ``k`` : le préfixe des clés de champ (celles que l'écho du dessin suit : « V », « H », « M »)."""
+    return ('<div class="sdr-champs">' + champ(f"{pfx}/Vy", f"{k}V", "Vy", "kN", e.get("Vy", 0), sens=SENS["V"])
+            + champ(f"{pfx}/Vx", f"{k}H", "Vx", "kN", e.get("Vx", 0), sens=SENS["H"], facultatif=True)
+            + champ(f"{pfx}/Mz", f"{k}M", "Mz", "kN·m", e.get("Mz", 0), sens=SENS["M"], facultatif=True) + "</div>")
+
+
+def _bloc_hors(pfx: str, e: Dict, pli: str, k: str = "") -> str:
+    return (f'<details data-sd-pli="{pli}"><summary>hors plan</summary><div class="sdr-champs">'
+            + champ(f"{pfx}/N", f"{k}N", "N", "kN", e.get("N", 0), sens=SENS["N"])
+            + champ(f"{pfx}/Mx", f"{k}Mx", "Mx", "kN·m", e.get("Mx", 0)) + champ(f"{pfx}/My", f"{k}My", "My", "kN·m", e.get("My", 0))
+            + "</div></details>")
+
+
+def _charge_plan(cas: Dict) -> str:
+    """La charge dans le plan (Vy, Vx, Mz ; replié : N, Mx, My) ; deux plats « par plat » : un bloc par plat."""
+    e = cas.get("efforts") or {}
+    dp = deux_plats(cas)
+    if dp == "par_plat":
+        plats = ((cas["params"].get("deux_plats") or {}).get("plats") or [])
+        h = ""
+        for i, pl in enumerate(plats[:2]):
+            h += (f'<b class="sdr-sous-t">{esc(pl.get("nom", ""))}</b>' + _bloc_plan(f"plats/{i}", pl.get("efforts") or {}, f"p{i}")
+                  + _bloc_hors(f"plats/{i}", pl.get("efforts") or {}, f"horsplan{i}", f"p{i}"))
+    else:
+        h = _bloc_plan("efforts", e) + _bloc_hors("efforts", e, "horsplan")
+    en_g = (cas["params"].get("efforts_en") or "R") == "G"
+    return h + choix("charge/enG", (("0", "charge en un point"), ("1", "torseur réduit en G")), "1" if en_g else "0")
+
+
+def _lignes_catalogue(familles: Sequence[str], cur: str) -> Tuple[str, str]:
+    fams = [f for f in familles]
+    lignes = []
+    for n, r in CAT.par_nom().items():
+        if r["famille"] not in fams:
+            continue
+        if r["famille"] == "CHS":
+            info = f"Ø {fr(r['d'], 1)} · racine r {fr(r['d'] / 2, 2)}"
+        elif r.get("tw") is not None and r.get("h"):
+            info = f"h {nb(r['h'])} · b {nb(r['b'])}"
+        else:
+            info = f"{nb(r.get('b'))} × {nb(r.get('h'))} × {nb(r.get('t'))}"
+        on = ' class="on"' if n == cur else ""
+        lignes.append(f'<button type="button" data-sd-ligne="{esc(nom_profil(n))}" data-sd-famille="{esc(r["famille"])}" data-chemin="profil" '
+                      f'data-valeur="{esc(n)}" data-sd-suite{on}><span>{esc(nom_profil(n))}</span><small>{info}</small></button>')
+    filtres = "".join(f'<button type="button" data-sd-famille="{f}" aria-pressed="false">{f}</button>' for f in fams)
+    return filtres, "".join(lignes)
+
+
+def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
+    p = cas["params"]
+    d = (p.get("prereglage") or {}).get("dims") or {}
+    out = []
+    filtres, lignes = _lignes_catalogue(FAMILLES_TUBE if s == "tube" else FAMILLES_PROFIL, str(d.get("profil", "")))
+    out.append(section("piece", "La pièce soudée", tuiles(cas)
+                       + f'<div class="sdr-cherche"><span class="field"><input data-sd-cherche inputmode="decimal" autocomplete="off" placeholder="88, 114…" '
+                         f'aria-label="Chercher un profil"></span>{filtres}</div><div class="sdr-lignes" role="group" aria-label="Catalogue">{lignes}</div>',
+                       pied=False))
+    pose = p.get("pose", "debout") or "debout"
+    inc = p.get("inclinaison") or {}
+    cle_pose = "incline" if inc and float(inc.get("angle") or 0) else pose
+    c = choix("pose", POSES, cle_pose)
+    if cle_pose == "incline":
+        c += '<div class="sdr-champs">' + champ("pose/angle", "incl", "angle α", "°", inc.get("angle", 30)) + "</div>"
+    out.append(section("pose", "La pose", c))
+    if s == "tube":
+        arcs = d.get("arcs") or []
+        forme = "tout" if not arcs else ("deux" if d.get("opposes") else ("arc" if len(arcs) == 1 else "arcs"))
+        c = choix("soudure", (("tout", "tout autour"), ("arc", "un arc"), ("deux", "× 2 opposés")), forme)
+        if arcs:
+            rec = CAT.par_nom().get(str(d.get("profil", "")))
+            c += '<div class="sdr-champs">'
+            for i, a in enumerate(arcs):
+                suf = f" {i + 1}" if len(arcs) > 1 else ""
+                c += (champ(f"arcs/{i}/longueur", f"L{i}", f"longueur{suf}", "mm", a.get("longueur"))
+                      + champ(f"arcs/{i}/centre", f"ang{i}", f"centré à{suf}", "°", a.get("centre", 0), facultatif=True))
+            c += "</div>"
+            if rec and rec.get("d"):
+                c += f'<p class="sdr-note">Ø {fr(rec["d"], 1)} · racine r {fr(rec["d"] / 2, 2)} · périmètre {fr(math.pi * rec["d"], 1)} mm</p>'
+        out.append(section("forme", "Où est la soudure", c))
+    else:
+        out.append(section("forme", "Où est la soudure", '<p class="sdr-note">tout autour, une passe fermée</p>'))
+    out.append(section("gorge", "La gorge", f'<div class="sdr-champs">{champ("a", "a", "a", "mm", d.get("a", 4), mini=3)}</div>' + propositions()))
+    e = cas.get("efforts") or {}
+    ax = (res or {}).get("noms_axes") or ["X", "Y", "Z"]
+    c = ('<div class="sdr-champs">' + champ("efforts/FX", "Fx", "Fx", "kN", e.get("FX", 0), sens=SENS["H"])
+         + champ("efforts/FY", "Fy", "Fy", "kN", e.get("FY", 0), sens=SENS["H"], facultatif=True)
+         + champ("efforts/FZ", "Fz", "Fz", "kN", e.get("FZ", 0), sens=SENS["V"], facultatif=True) + "</div>"
+         + '<details data-sd-pli="moments"><summary>moments</summary><div class="sdr-champs">'
+         + "".join(champ(f"efforts/M{n}", f"M{n.lower()}", f"M{n.lower()}", "kN·m", e.get(f"M{n}", 0), sens=SENS["M"]) for n in "XYZ") + "</div></details>"
+         + choix("charge/enG", (("0", "charge en un point"), ("1", "torseur réduit en G")), "1" if (p.get("efforts_en") or "R") == "G" else "0"))
+    del ax
+    out.append(section("charge", "La charge (axes X, Y, Z)", c))
+    out.append(section("position", "Le point de charge", '<div class="sdr-champs">' + champ("position/z", "z", "hauteur", "mm", p.get("zR", 0), mini=0) + "</div>"))
+    return out
+
+
+def _editeurs_libre(cas: Dict, res: Optional[Dict], g: Dict) -> List[str]:
+    out = [section("forme", "Les cordons", g.get("elements", ""))]
+    els = [el for el in elements(cas) if LB.est_actif(el)]
+    a0 = float(els[0].get("a", 5)) if els else 5.0
+    out.append(section("gorge", "La gorge", f'<div class="sdr-champs">{champ("a", "a", "a", "mm", a0, mini=3)}</div>' + propositions()))
+    out.append(section("charge", "La charge", g.get("efforts", "") or _charge_plan(cas)))
+    p = cas["params"]
+    out.append(section("position", "Le point de charge", '<div class="sdr-champs">'
+                       + champ("params/xR", "xR", "x de R", "mm", p.get("xR", 0)) + champ("params/yR", "yR", "y de R", "mm", p.get("yR", 0))
+                       + champ("params/zR", "zR", "z de R", "mm", p.get("zR", 0), facultatif=True) + "</div>"))
+    return out
+
+
+def _editeur_methode(cas: Dict, g: Dict) -> str:
+    """La méthode : trois choix (EC3 directionnelle, EC3 simplifiée, Bureau) — les deux réglages de l'écran Streamlit
+    (``methode/mode``, ``methode/ec``) ; replié, leurs coefficients et l'option du plafond en compression."""
+    m = cas["methode"]
+    c = choix("methode/mode", ((K.EUROCODE, "EC3 (ELU)"), (K.ELS, "Bureau (service)")), m["mode"])
+    c += choix("methode/ec", ((K.DIRECTIONNELLE, "directionnelle"), (K.SIMPLIFIEE, "simplifiée")), m["ec"])
+    c += f'<details data-sd-pli="reglages"><summary>coefficients</summary>{g.get("methode", "")}</details>'
+    return c
+
+
+def _editeur_acier(cas: Dict, s: str, g: Dict) -> str:
+    c = g.get("aciers", "")
+    if s in ("plat", "libre", "tube", "profil"):
+        p = cas["params"]
+        c += ('<div class="sdr-champs">' + champ("params/tB", "tB", "épaisseur de la pièce soudée", "mm", p.get("tB"), vide=True, facultatif=True, indication="—")
+              + champ("params/tA", "tA", "épaisseur du support", "mm", p.get("tA"), vide=True, facultatif=True, indication="—") + "</div>")
+    ref = cas.get("referentiel") or RF.defaut()
+    c += f'<details data-sd-pli="referentiel"><summary>référentiel</summary>{choix("referentiel/edition", _editions(), ref.get("edition"))}</details>'
+    return c
+
+
+def _editions() -> List[Tuple[str, str]]:
+    try:
+        return [(k, v) for k, v in RF.EDITIONS.items()]
+    except AttributeError:
+        return [(RF.defaut()["edition"], "2005 + AC:2009")]
+
+
+def texte_brut(h: str) -> str:
+    return html.unescape(re.sub(r"<[^>]+>", "", h))

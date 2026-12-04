@@ -367,11 +367,19 @@ chk("le bloc « Justifications » des fiches (fiches.bloc) garde son style : cha
     and re.search(r"\.et-fiches\s*>\s*\." + _tete.group(1) + r"\s*\{[^}]*display:\s*flex[^}]*text-transform:\s*uppercase", _css_et) is not None
     and re.search(r"\.et-fiches\s*>\s*\." + _tete.group(1) + r"\s+\.n\s*\{[^}]*background:", _css_et) is not None,
     {"classes": _cls_bloc, "sans_regle": _sans_regle, "tete": _tete and _tete.group(1)})
-_src = {cle: inspect.getsource(importlib.import_module(f"api_web.{cle}").arbre) for cle in CO.ETABLI_COMPACT}
+# (04/12/2026, RS5 partie 1/3 — le test SUIT la disposition « phrase », constantes_site.DISPOSITION_PHRASE : les soudures
+#  n'ont plus de colonne d'éléments ; leurs cas sont nommés par le mot « cas » de la phrase, dont l'éditeur les liste,
+#  « ＋ Cas », copier, supprimer — aux trois formats, puisque la phrase est la même)
+_src = {cle: inspect.getsource(importlib.import_module(f"api_web.{cle}").arbre) for cle in CO.ETABLI_COMPACT if cle not in CO.DISPOSITION_PHRASE}
 chk("chaque établi compact (construire.ETABLI_COMPACT) rend sa colonne compacte, en dur — et charge seul css/etabli.css ; "
     "la page de l'ancien module Prédalles redirige",
     set(CO.ETABLI_COMPACT) <= set(CO.ARBRE_COMPACT) and all("compact=True" in s_ for s_ in _src.values())
     and "predalle" in CO.REDIRECTIONS and "predalle" not in CO.ETABLI_COMPACT, _src)
+for _cle in CO.DISPOSITION_PHRASE:
+    _m = importlib.import_module(f"api_web.{_cle}")
+    _d = _m.resultat(_m.nouvel_etat())["donnees"]
+    chk(f"{_cle} (disposition « phrase ») : la liste des cas est dans la phrase — le mot « cas », son éditeur (les cas, « ＋ Cas », copier)",
+        'data-sd-mot="cas"' in _d and 'data-sd-ed="cas"' in _d and "data-ajouter" in _d and "data-dupliquer" in _d and 'data-activer="0"' in _d, _d[:300])
 
 print("\n=== 7. Les mutations (en mémoire : le dépôt n'est pas touché) ===")
 

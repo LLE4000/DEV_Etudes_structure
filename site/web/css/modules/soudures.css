@@ -343,6 +343,8 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-alerte { margin: 0;
 body[data-module="soudures"][data-disposition="phrase"] .sdr-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-actions .btn { height: 36px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-actions .btn:disabled { opacity: .5; }
+/* (04/12/2026) les propositions calculées d'un verdict interrompu, sous les actions : ce que chacune donnera */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-propos { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
 /* les volets : repliés ; un appui en ouvre un (js/plan.js le garde ouvert d'un calcul à l'autre) */
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volets { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-top: 2px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details { border-bottom: 1px solid var(--line); }

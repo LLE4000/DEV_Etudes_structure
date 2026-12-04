@@ -23,6 +23,9 @@ d'éléments C8, une pièce posée et ses BORDS candidats (un élément chacun, 
   feraient tomber à tort les demi-semelles sous la longueur minimale.
 - ``regenerer`` : changer une dimension refait les bords et GARDE l'état de chacun (soudé, gorge, tronçons…), par ``id``.
 - ``appliquer`` : la tuile remplace la forme d'un cas et GARDE sa charge (le torseur du joint, au même point) et sa méthode.
+- (04/12/2026, l'écran « phrase ») un plat se POSE par sa distance au point de charge ``e`` et son décalage ``dy``
+  (``placer`` : R reste à l'origine, le plat bouge) ; un bord peut n'être soudé que sur une PARTIE de son arête
+  (``portion`` : sa longueur, et son début, centré sinon — ``porter`` garde l'arête entière, pour le dessin).
 Bibliothèque standard seule. Unités : mm, degrés.
 """
 import copy
@@ -49,8 +52,14 @@ DIMS = {
 }
 SOUDES = {"ligne": ("bas",), "paralleles": ("haut", "bas"), "rectangle": ("haut", "droite", "bas", "gauche"),
           "c_gauche": ("haut", "droite", "bas"), "c_droit": ("haut", "gauche", "bas")}
+# (04/12/2026, l'écran « phrase », spécification § 4.2) le PLACEMENT d'un plat par rapport au point de charge R = (0 ; 0),
+# l'origine du repère du joint : « e », la distance horizontale de R au bord du plat le plus proche (R est du côté OUVERT
+# d'un C, à gauche d'un plat), et « dy », la hauteur de R au-dessus du milieu du plat. Donnés, ils fixent x_v et y_c (le C)
+# ou xc et yc (un plat) ; absents, ces clés valent telles quelles. Le C du bureau : l 150, h 200, e 260 → x_v 410.
+PLATS = ("ligne", "paralleles", "rectangle", "c_gauche", "c_droit")
+E_DEFAUT = 100.0                 # mm : la distance par défaut de R au plat, quand une tuile pose un plat neuf
 # l'état d'un bord que « regenerer » garde quand les dimensions changent
-ETAT_BORD = ("actif", "a", "troncons", "retours", "soudure", "t", "piece", "face", "paire", "passe")
+ETAT_BORD = ("actif", "a", "troncons", "retours", "soudure", "t", "piece", "face", "paire", "passe", "portion")
 
 
 def _seg(id_: str, nom: str, p1, p2, a: float, cote: int, actif: bool = True, **kw) -> Dict:
@@ -176,6 +185,21 @@ def _profil(d: Dict) -> Tuple[List[Dict], Dict]:
     return out, {"tB": float(t), "produit_B": prod}
 
 
+def placer(nom: str, d: Dict) -> Dict:
+    """Les dimensions ``d`` d'un plat, PLACÉES par « e » et « dy » s'ils y sont (voir ``E_DEFAUT``) : x_v, y_c (le C) ou xc,
+    yc (un plat) en sont déduits ; une autre tuile, ou des dimensions sans « e », sont rendues telles quelles."""
+    if nom not in PLATS or d.get("e") is None:
+        return d
+    e, dy = float(d["e"]), float(d.get("dy") or 0.0)
+    if nom in ("c_gauche", "c_droit"):
+        lmax = max(float(d["l_haut"]), float(d["l_bas"]))
+        d["x_v"] = e + lmax if nom == "c_gauche" else -(e + lmax)
+        d["y_c"] = -dy
+    else:
+        d["xc"], d["yc"] = e + float(d["b"]) / 2.0, -dy
+    return d
+
+
 # ------------------------------------------------------------------ l'entrée
 def prereglage(nom: str, dims: Optional[Dict] = None, etat: Optional[List[Dict]] = None) -> Dict:
     """Les paramètres C8 d'une tuile : {"elements", "prereglage": {"nom", "dims"}} (+ l'épaisseur et le produit de la pièce
@@ -183,7 +207,7 @@ def prereglage(nom: str, dims: Optional[Dict] = None, etat: Optional[List[Dict]]
     ``id`` est gardé (``regenerer``). Une tuile inconnue ou un profilé inconnu : ValueError."""
     if nom not in TUILES:
         raise ValueError(f"préréglage inconnu « {nom} » ({', '.join(TUILES)})")
-    d = dict(DIMS[nom], **(dims or {}))
+    d = placer(nom, dict(DIMS[nom], **(dims or {})))
     extra: Dict = {}
     if nom in ("ligne", "paralleles", "rectangle"):
         els = _plat(d, SOUDES[nom])
@@ -199,7 +223,29 @@ def prereglage(nom: str, dims: Optional[Dict] = None, etat: Optional[List[Dict]]
             vieux = avant.get(el["id"])
             if vieux:
                 el.update({k: copy.deepcopy(vieux[k]) for k in ETAT_BORD if k in vieux})
+    for el in els:
+        if el.get("portion") and el.get("type") == "segment":
+            porter(el)
     return dict({"elements": els, "prereglage": {"nom": nom, "dims": d}}, **extra)
+
+
+def porter(el: Dict) -> None:
+    """(04/12/2026, l'écran « phrase » : « une arête de 100 mm dont 40 sont soudés ») un bord soudé sur une PARTIE seulement :
+    ``portion`` = {"longueur" (mm), "debut" (mm depuis le premier bout de l'arête ; absent : centrée)} — l'élément devient
+    la partie soudée (le calcul ne voit qu'elle), l'arête entière est gardée (``arete``) pour le dessin."""
+    po = el["portion"]
+    a = el.get("arete") or {k: el[k] for k in ("x1", "y1", "x2", "y2")}
+    dx, dy = a["x2"] - a["x1"], a["y2"] - a["y1"]
+    Lb = math.hypot(dx, dy)
+    if Lb <= 0:
+        return
+    L = min(max(float(po.get("longueur") or Lb), 0.0), Lb)
+    s0 = po.get("debut")
+    s0 = (Lb - L) / 2.0 if s0 is None else min(max(float(s0), 0.0), Lb - L)
+    ux, uy = dx / Lb, dy / Lb
+    el["arete"] = dict(a)
+    el.update({"x1": a["x1"] + ux * s0, "y1": a["y1"] + uy * s0, "x2": a["x1"] + ux * (s0 + L), "y2": a["y1"] + uy * (s0 + L)})
+    po["debut_effectif"] = s0
 
 
 def regenerer(params: Dict, dims: Dict) -> Dict:

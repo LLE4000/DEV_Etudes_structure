@@ -26,6 +26,7 @@ import copy
 import json
 import math
 import os
+import re
 import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,6 +37,7 @@ from acier.soudures import doublons as DBL  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import schemas as SC  # noqa: E402
 from api_web import soudures as S  # noqa: E402
+from api_web import soudures_dessin as SD  # noqa: E402
 
 OK, KO = [], []
 FU, BW, GM2 = 360.0, 0.8, 1.25
@@ -211,20 +213,24 @@ e["cas"][0] = cas([SEG, dict(SEG)], {"Vy": -250})
 e = S.normaliser(e)
 rr = S.resultat(e)
 h = rr["resultat"]
-chk("l'écran : « À corriger », la portion commune, les propositions calculées ; aucun taux (ni pastille η, ni ligne de cordon)",
-    "<b>À corriger</b>Deux cordons sur la même face : 200 mm en commun" in h and "Propositions : garder cordon 1 seul : Non conforme 126,6 %" in h
-    and "fusionner : Non conforme 126,6 %" in h and "chip xl" not in h and 'class="el vc' not in h, h[:600])
+# (04/12/2026, RS5 partie 1/3 — le test SUIT l'écran « phrase » : la carte unique et la vue « Assemblage » remplacent le
+#  verdict et la vue « Plan de joint » d'avant ; ce qu'ils garantissent reste le même)
+chk("l'écran : « À corriger », la portion commune, les propositions calculées ; aucun taux (la tête de la carte écrit « — », aucune ligne de cordon)",
+    'data-statut="a_corriger"' in h and '<span class="sdr-statut">À corriger</span>' in h and "Deux cordons sur la même face : 200,0 mm en commun" in h
+    and "Propositions : garder cordon 1 seul : Non conforme 126,6 %" in h and "fusionner : Non conforme 126,6 %" in h
+    and re.search(r'<span class="sdr-taux"[^>]*>—</span>', h) is not None and 'data-pli="cordons"' not in h, h[:600])
 chk("le résumé de la note : « À corriger », niveau « c », sans taux",
     rr["resume"]["statut"] == "À corriger" and rr["resume"]["niveau"] == "c" and rr["resume"]["taux"] is None, rr["resume"])
-vue = next((v for v in rr["vues"] if v["cle"] == "joint"), None)
-chk("le dessin du plan de joint garde les cordons SAISIS (leurs étiquettes « cordon 1 · a 5 », « cordon 2 · a 5 »)",
-    vue is not None and "cordon 1 · a 5" in vue["svg"] and "cordon 2 · a 5" in vue["svg"], vue["svg"][:200] if vue else None)
+vue = next((v for v in rr["vues"] if v["cle"] == "assemblage"), None)
+chk("le dessin (vue Assemblage) garde les cordons SAISIS (« cordon 1 », « cordon 2 », touchables) et hachure leur portion commune",
+    vue is not None and 'data-sd-cordon="cordon 1"' in vue["svg"] and 'data-sd-cordon="cordon 2"' in vue["svg"] and "data-sd-doublon" in vue["svg"],
+    vue["svg"][:200] if vue else None)
 # (04/12/2026, vu à l'écran : les étiquettes y étaient, la soudure non — une présence n'est pas un dessin) les BANDES des
 # cordons saisis se dessinent comme celles de deux cordons calculés : la même paire déclarée sur deux pièces (admise)
 e_adm = S.nouvel_etat()
 e_adm["cas"][0] = cas([dict(SEG, piece="plat 1"), dict(SEG, piece="plat 2")], {"Vy": -250})
-vue_adm = next((v for v in S.resultat(S.normaliser(e_adm))["vues"] if v["cle"] == "joint"), None)
-n_int, n_adm = (v["svg"].count('class="wb"') if v else -1 for v in (vue, vue_adm))
+vue_adm = next((v for v in S.resultat(S.normaliser(e_adm))["vues"] if v["cle"] == "assemblage"), None)
+n_int, n_adm = (v["svg"].count(f'fill="{SD.ORANGE}"') if v else -1 for v in (vue, vue_adm))
 chk("le dessin d'un verdict interrompu garde les BANDES des deux cordons saisis : autant que la même paire calculée (2 = 2 ; avant : 0)",
     n_int == n_adm == 2, (n_int, n_adm))
 from acier.soudures import note as NT  # noqa: E402
