@@ -27,6 +27,10 @@ RÉPÉTITIONS LIÉES (``repeter``) : « polaire » {n, centre, pas (degrés)}, �
 se lisent dans le MÊME repère que le placement de l'objet : la section, ou le repère du tube hôte pour une entaille —
 « la même, trois fois autour du centre du tube » s'écrit centre [0, 0], et le motif suit son tube.
 
+LIENS (``lien``, rdm/section_liens.py) : {"type": "mediatrice", "a": [objet, copie], "b": [objet, copie], "hauteur",
+"decalage"} — la pièce est posée sur la médiatrice de deux centres et les suit. ``lire`` les résout : le ``pos`` d'une
+pièce liée est la PROJECTION de son lien (poser_sur_mediatrice), un lien rompu est retiré et signalé.
+
 Longueurs en mm, quelle que soit ``unite`` (elle ne change que la saisie et l'affichage) ; rho en kg/m³ ; g en m/s².
 """
 import copy
@@ -80,7 +84,8 @@ def _point(v) -> Optional[GP.Point]:
 
 # ================================================================================================ lire
 def lire(document: Dict) -> Tuple[Dict, List[Dict]]:
-    """Le document contrôlé (une COPIE, valeurs par défaut posées) et les signalements des objets écartés."""
+    """Le document contrôlé (une COPIE, valeurs par défaut posées, LIENS RÉSOLUS : c'est le document normalisé que
+    l'éditeur reprend) et les signalements des objets écartés et des liens rompus."""
     if not isinstance(document, dict):
         raise ErreurDocument("document attendu (dictionnaire)")
     if document.get("version", VERSION) != VERSION:
@@ -107,6 +112,10 @@ def lire(document: Dict) -> Tuple[Dict, List[Dict]]:
             continue
         vus.add(o["id"])
         doc["objets"].append(o)
+    # les LIENS (rdm/section_liens.py) sont résolus ici, avant tout calcul : la place d'une pièce liée est la projection
+    # de son lien (import ici : section_liens s'appuie sur ce module)
+    from . import section_liens
+    sig.extend(section_liens.resoudre(doc))
     return doc, sig
 
 
@@ -258,21 +267,65 @@ def _net(x: float) -> float:
     return float(f"{x:.12g}") + 0.0
 
 
+def _lu(document: Dict) -> Optional[Dict]:
+    """Le document LU (liens résolus : la place d'une pièce liée est la projection de son lien), ou None s'il est
+    illisible."""
+    try:
+        return lire(document)[0]
+    except ErreurDocument:
+        return None
+
+
+def appliquer_liens(document: Dict) -> Dict:
+    """Le document (le même objet, modifié) où chaque pièce liée est ÉCRITE à la place que lui donne son lien, et où un
+    lien rompu est retiré — les autres champs restent tels quels. Toute opération de l'éditeur rend un document ainsi
+    tenu : si une référence disparaît ensuite (pièce supprimée), la pièce liée garde sa dernière place, au lieu de
+    revenir à un ``pos`` périmé."""
+    objets = document.get("objets") if isinstance(document, dict) else None
+    if not objets or not any(isinstance(o, dict) and "lien" in o for o in objets):
+        return document
+    lu = _lu(document)
+    if lu is None:
+        return document
+    par_lu = {x["id"]: x for x in lu["objets"]}
+    for o in objets:
+        if not (isinstance(o, dict) and "lien" in o and o.get("id") in par_lu):
+            continue
+        x = par_lu[o["id"]]
+        if x.get("lien"):
+            o["pos"] = list(x["pos"])
+        else:
+            o.pop("lien")
+    return document
+
+
+def _source(doc: Dict, lu: Optional[Dict], ident: int) -> Tuple[Dict, Dict[int, Dict]]:
+    """L'objet ``ident`` tel que le calcul le place (celui du document lu, quand il y est lisible), et les objets dans
+    lesquels chercher son hôte : un ``pos`` brut d'une pièce liée peut être périmé, celui du document lu ne l'est pas."""
+    par_lu = {x["id"]: x for x in lu["objets"]} if lu is not None else {}
+    if ident in par_lu:
+        return par_lu[ident], par_lu
+    return _objet(doc, ident), {x["id"]: x for x in doc["objets"]}
+
+
 def detacher(document: Dict, ident: int) -> Dict:
     """Un nouveau document où les copies de l'objet ``ident`` sont des objets INDÉPENDANTS (nouveaux identifiants, juste
-    après l'original) ; les cibles qui nommaient l'original nomment aussi les nouveaux objets."""
+    après l'original) ; les cibles qui nommaient l'original nomment aussi les nouveaux objets, et les LIENS qui visaient
+    une copie visent le nouvel objet (rdm/section_liens.py). Une copie détachée ne garde pas le lien de l'original :
+    elle reste à sa place."""
     doc = copy.deepcopy(document)
     o = _objet(doc, ident)
     rep = o.pop("repeter", None)
     if not rep:
         return doc
-    par_id = {x["id"]: x for x in doc["objets"]}
-    base = _base(o, par_id)
-    propre = placement_local(o)
+    src, par_id = _source(doc, _lu(document), ident)
+    base = _base(src, par_id)
+    propre = placement_local(src)
     neuf = max(x["id"] for x in doc["objets"]) + 1
     copies = []
     for m in mouvements(rep)[1:]:
         c = copy.deepcopy(o)
+        c.pop("lien", None)
         c["id"] = neuf
         neuf += 1
         _reposer(c, base.apres(m.apres(propre)), base)          # la règle de ``instances`` : base ∘ mouvement ∘ propre
@@ -282,15 +335,24 @@ def detacher(document: Dict, ident: int) -> Dict:
     for x in doc["objets"]:
         if x.get("cibles") and ident in x["cibles"]:
             x["cibles"] = list(x["cibles"]) + [c["id"] for c in copies]
-    return doc
+    from . import section_liens
+    section_liens.renommer_copies(doc, ident, [c["id"] for c in copies])
+    return appliquer_liens(doc)
 
 
 def _transformer_objet(document: Dict, ident: int, t: GP.Placement) -> Dict:
+    """Un nouveau document où l'objet ``ident`` (et son motif répété) a subi le déplacement rigide ``t``. Une pièce
+    LIÉE garde son lien, réglé sur sa nouvelle place (rdm/section_liens.recaler) : elle reste où on l'a mise et suit
+    toujours ses références."""
     doc = copy.deepcopy(document)
     o = _objet(doc, ident)
-    par_id = {x["id"]: x for x in doc["objets"]}
-    base = _base(o, par_id)
-    _reposer(o, t.apres(base.apres(placement_local(o))), base)
+    lu = _lu(document)
+    src, par_id = _source(doc, lu, ident)
+    base = _base(src, par_id)
+    _reposer(o, t.apres(base.apres(placement_local(src))), base)
+    if o.get("lien") and src.get("lien") and lu is not None:
+        from . import section_liens
+        section_liens.recaler(o, lu, base.apres(placement_local(o)).point((0.0, 0.0)))
     rep = o.get("repeter")
     if rep:                                               # le motif entier suit : centre, pas, axe
         t = base.inverse().apres(t.apres(base))           # le mouvement lu dans le repère de la répétition (``instances``)
@@ -305,7 +367,7 @@ def _transformer_objet(document: Dict, ident: int, t: GP.Placement) -> Dict:
             a = math.radians(float(axe.get("angle", 0.0)))
             axe["point"] = list(t.point(_point(axe.get("point", (0.0, 0.0)))))
             axe["angle"] = math.degrees(t.angle_polaire(a))
-    return doc
+    return appliquer_liens(doc)
 
 
 def tourner_autour(document: Dict, ident: int, centre: Sequence[float], angle: float) -> Dict:
@@ -411,13 +473,14 @@ def cote_mediatrice(document: Dict, ident: Reference, a: Reference, b: Reference
     return {"hauteur": -u[1] * v[0] + u[0] * v[1], "decalage": u[0] * v[0] + u[1] * v[1], "milieu": list(m), "direction": list(u)}
 
 
-def poser_sur_mediatrice(document: Dict, ident: int, a: Reference, b: Reference, hauteur: float) -> Dict:
+def poser_sur_mediatrice(document: Dict, ident: int, a: Reference, b: Reference, hauteur: float, decalage: float = 0.0) -> Dict:
     """Un nouveau document où le centre de l'objet ``ident`` (et son motif) est SUR la médiatrice des centres de a et
-    b, à ``hauteur`` (mm) de leur ligne des centres (voir ``cote_mediatrice`` pour le signe) : la pièce s'accroche sans
-    que ses coordonnées soient calculées à la main."""
+    b, à ``hauteur`` (mm) de leur ligne des centres, puis décalé de ``decalage`` (mm) le long de a → b (voir
+    ``cote_mediatrice`` pour les signes) : la pièce s'accroche sans que ses coordonnées soient calculées à la main.
+    C'est aussi la règle qui résout un LIEN « médiatrice » (rdm/section_liens.py) : une seule source."""
     c = cote_mediatrice(document, ident, a, b)
     u = c["direction"]
     n = (-u[1], u[0])
-    cible = (c["milieu"][0] + hauteur * n[0], c["milieu"][1] + hauteur * n[1])
+    cible = (c["milieu"][0] + hauteur * n[0] + decalage * u[0], c["milieu"][1] + hauteur * n[1] + decalage * u[1])
     p = centre(document, ident)
     return _deplacer(document, ident, cible[0] - p[0], cible[1] - p[1])

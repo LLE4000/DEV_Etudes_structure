@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "82cae14b1d980a4971ace9c5ba6ceba4a88f40ddbbbc5b30c100c9eeff76dd69",
+ "sha256": "52805126402312d2bf3f81d9587557501090e5ea7fbc31798195809066f97070",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -400,14 +400,20 @@
   "rdm/poutres.py",
   "rdm/section_caracteristiques.py",
   "rdm/section_controle.py",
+  "rdm/section_cotes.py",
   "rdm/section_document.py",
+  "rdm/section_exemples.py",
+  "rdm/section_fibres.py",
   "rdm/section_formes.py",
   "rdm/section_formes_fermees.py",
   "rdm/section_libre.py",
+  "rdm/section_liens.py",
   "rdm/section_migration.py",
   "rdm/section_operations.py",
   "rdm/section_plastique.py",
   "rdm/section_profils.py",
+  "rdm/section_scene.py",
+  "rdm/section_suggestions.py",
   "rdm/section_torsion.py",
   "rdm/sections.py",
   "saf/__init__.py",
@@ -497,5 +503,5 @@
   "soudures": "cac3aacd17be093e",
   "taux": "954eb1da293405ef"
  },
- "version": "9f21b69e5d739a5c"
+ "version": "ffcfa5bc993aff2e"
 }

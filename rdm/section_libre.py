@@ -24,16 +24,26 @@ LE RÉSULTAT (longueurs en mm, aires mm², inerties mm⁴, modules mm³ ; voir r
   operations [une ligne par objet de l'historique : effet RÉEL, aire signée, centre, inerties propres, transferts, et
   ses copies] et somme_operations (rdm/section_operations.py) ; torsion {cas, domaine, It, Iw, centre_cisaillement,
   Av_y, Av_z, phrase, pieces} (rdm/section_torsion.py).
+  Pour l'éditeur et la note : chaque fibre porte aussi ``origine`` {point, points, v, W, ecart} et ``enlevee_par``
+  [{objet, copie}] (rdm/section_fibres.py : « avant : 550 · enlevée par ② ») ; ``liens`` : les liens résolus
+  (rdm/section_liens.py) ; ``controle`` : le contrôle indépendant (rdm/section_controle.py), SEULEMENT si on le demande
+  (``calculer(document, controle=True)``, pour la note) — jamais à chaque calcul de l'éditeur (79 à 127 ms par cas).
 Une arête : {"type": "segment", "de", "a"} ou {"type": "arc", "de", "a", "centre", "rayon", "debut", "balayage" (degrés,
 signé), "bulge"}.
+
+``calculer_modele(document)`` rend (résultat, modèle) : le modèle (``Modele``, sa géométrie arrangée, son document lu —
+liens résolus, c'est le document normalisé de l'éditeur) sert aux cotes, aux accroches, aux propositions et à la scène
+(rdm/section_cotes.py, section_suggestions.py, section_scene.py) sans rien recalculer.
 """
-from typing import Callable, Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from . import geometrie_frontiere as GF
 from . import geometrie_plane as GP
 from . import section_caracteristiques as SC
 from . import section_document as SD
+from . import section_fibres as SFI
 from . import section_formes as SF
+from . import section_liens as SLI
 from . import section_operations as SO
 from . import section_plastique as SPL
 from . import section_torsion as ST
@@ -44,7 +54,8 @@ from . import section_torsion as ST
 # que le calcul a fait (une zone commune comptée une fois)
 NIVEAUX = {"section_vide": "bloquant", "forme_invalide": "bloquant", "objet_illisible": "bloquant", "frontiere_ouverte": "bloquant",
            "donnee_invalide": "attention", "cible_absente": "attention", "outil_sans_effet": "attention",
-           "piece_sans_effet": "attention", "recouvrement": "information"}
+           "piece_sans_effet": "attention", "lien_rompu": "attention", "lien_indefini": "attention",
+           "recouvrement": "information"}
 
 
 def _signal(code: str, message: str, objet=None, zone=None) -> Dict:
@@ -162,15 +173,29 @@ def _instance_vers_dict(i: Dict) -> Dict:
             "info": info}
 
 
-def calculer(document: Dict) -> Dict:
-    """Les caractéristiques de la matière réellement présente (voir l'en-tête pour les clés et les unités)."""
+def calculer(document: Dict, controle: bool = False) -> Dict:
+    """Les caractéristiques de la matière réellement présente (voir l'en-tête pour les clés et les unités).
+    ``controle`` : ajoute le contrôle indépendant (``controle``, rdm/section_controle.py) — pour la note seulement."""
+    out, _ = calculer_modele(document)
+    if controle and out["ok"]:
+        from . import section_controle as SCO              # (import ici : section_controle s'appuie sur ce module)
+        out["controle"] = SCO.controler(document, out)
+    return out
+
+
+def calculer_modele(document: Dict) -> Tuple[Dict, Modele]:
+    """(résultat de ``calculer``, sans contrôle indépendant ; le modèle : document lu, instances placées, arrangement)."""
     m = Modele(document)
+    return _calculer(m), m
+
+
+def _calculer(m: Modele) -> Dict:
     f = m.frontiere()
     arr = m.arrangement
     out = {"ok": False, "signalements": m.signalements, "unite": m.document["unite"],
            "tolerance": {"relative": GF.TOLERANCE_RELATIVE, "longueur": arr.tol},
            "frontiere": {"boucles": [_boucle_vers_dict(b) for b in f["boucles"]], "composantes": f["composantes"]},
-           "instances": [_instance_vers_dict(i) for i in m.instances]}
+           "instances": [_instance_vers_dict(i) for i in m.instances], "liens": SLI.liens(m.document)}
     aire = GP.integrales(f["morceaux"], (0.5 * (arr.boite_modele[0] + arr.boite_modele[1]),
                                           0.5 * (arr.boite_modele[2] + arr.boite_modele[3])))[0] if f["morceaux"] else 0.0
     if not aire > (arr.tol ** 2):
@@ -192,6 +217,7 @@ def calculer(document: Dict) -> Dict:
     if any(b["ouverte"] for b in f["boucles"]):
         out["signalements"].append(_signal("frontiere_ouverte", "une boucle de la frontière ne se referme pas (tolérance dépassée ?)"))
     car = SC.caracteristiques(f["morceaux"], m.document["rho"], m.document["g"], arr.tol)
+    SFI.origines(m, car, arr.tol)
     out.update(car)
     out.update(SPL.modules_plastiques(f["morceaux"]))
     tab = SO.tableau(m, car)

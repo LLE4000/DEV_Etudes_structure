@@ -829,8 +829,10 @@ chk(f"les {len(MODULES)} modules du moteur (rdm/geometrie_*, rdm/section_*) se c
     f"aboutissent ; aucun module numpy ni scipy chargé ({time.perf_counter() - t0:.1f} s)",
     p.returncode == 0 and sortie.get("ok") is True and sortie.get("controle") and sortie.get("v2") == 2 and "35,60" in (sortie.get("message") or "")
     and sortie.get("numpy") == [], (p.stdout[-300:], p.stderr[-500:]))
-chk("la liste des modules du moteur est complète (14 fichiers : géométrie, formes, profilés, document, caractéristiques, plastique, "
-    "opérations, torsion, contrôle, formes fermées, migration, calcul)", len(MODULES) == 14 and "section_libre" in MODULES and "geometrie_plane" in MODULES, MODULES)
+chk("la liste des modules du moteur est complète (20 fichiers : géométrie, formes, profilés, document, caractéristiques, plastique, "
+    "opérations, torsion, contrôle, formes fermées, migration, calcul ; et, pour l'éditeur et la note, liens, fibres d'origine, cotes et "
+    "accroches, propositions, scène, exemples)", len(MODULES) == 20 and "section_libre" in MODULES and "geometrie_plane" in MODULES
+    and {"section_liens", "section_fibres", "section_cotes", "section_suggestions", "section_scene", "section_exemples"} <= set(MODULES), MODULES)
 
 # ================================================================================================ bilan
 print(f"\nPire écart moteur / oracle sur tous les documents confrontés : {PIRE['ecart']:.1e} ({PIRE['cas']})")
