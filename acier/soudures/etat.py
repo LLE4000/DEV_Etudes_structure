@@ -404,6 +404,9 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
     n_non_pleins = sum(1 for c in cordons if not c.pleine)
     out["controles"] = (CT.gorge_et_longueur(exclus, n_utiles, n_non_pleins) + ctl_disc + CT.efforts_nuls(built["efforts"])
                         + RF.controles(ref))
+    if cas["config"] == "C8" and "recouvrement" not in cas["params"] and not cas["params"].get("gabarit"):
+        # un cordon libre plus long que 150·a : recouvrement ou non ? (§4.11 ; un gabarit personnalisé sait ce qu'il est)
+        out["controles"] += CT.joint_long((built.get("pieces") or {}).get("longs") or [])
     pleins_saisis = [c for c in cordons if c.pleine and c.utile]
     if pleins_saisis and acier["fy_min"] is None:
         # (04/12/2026) une pleine pénétration vaut la pièce la plus faible (§4.7.1) : sa limite est f_y, qui dépend de

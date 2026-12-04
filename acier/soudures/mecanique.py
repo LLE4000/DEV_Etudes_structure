@@ -298,6 +298,23 @@ def resultantes_chaines(chaines: List[Dict], cordons_out: List[Dict]) -> None:
         ch["q_max"] = max((r["q_max"] for r in rows), default=0.0)
 
 
+def l_eff_soudure(rows: List[Dict]) -> float:
+    """La longueur efficace d'une soudure faite de lignes de calcul (mm), chaque soudure comptée UNE fois — la règle des
+    chaînes (``etat._chaines``) : une pénétration partielle sans renfort est la bande de trois lignes de Simpson (face,
+    milieu, racine), comptée par sa ligne de face ; une pleine pénétration (trois lignes), par la longueur de sa chaîne.
+    Avant (relecture du 04/12/2026), ``elements[].l_eff`` additionnait les trois lignes : 600 mm pour une soudure de 200."""
+    tot, vues = 0.0, set()
+    for r in rows:
+        if r.get("pleine"):
+            if r.get("chaine") in vues:
+                continue
+            vues.add(r.get("chaine"))
+            tot += float(r.get("l_chaine") or r["l_eff"])
+        elif not r.get("bande") or r.get("ligne_bande") == "face":
+            tot += float(r["l_eff"])
+    return tot
+
+
 def resume_elements(elements: List[Dict], cordons_out: List[Dict]) -> List[Dict]:
     """(cordons libres) Une ligne par ÉLÉMENT saisi, actif ou non : sa géométrie déposée et, s'il est soudé, ce que ses
     cordons de calcul donnent (longueur efficace, taux, flux maximal, résultantes intégrées)."""
@@ -322,7 +339,7 @@ def resume_elements(elements: List[Dict], cordons_out: List[Dict]) -> List[Dict]
             except (KeyError, TypeError, ValueError):
                 pass
         if rows:
-            d.update({"l_eff": sum(r["l_eff"] for r in rows), "taux": max(r["taux"] for r in rows),
+            d.update({"l_eff": l_eff_soudure(rows), "taux": max(r["taux"] for r in rows),
                       "q_max": max(r.get("q_max", 0.0) for r in rows),
                       "F_integre": [sum(r["F_integre"][k] for r in rows) for k in range(3)],
                       "M_G_integre": [sum(r["M_G_integre"][k] for r in rows) for k in range(3)]})

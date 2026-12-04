@@ -186,6 +186,22 @@ def ambiance(discontinus: List[Dict]) -> List[Dict]:
                      court="soudure discontinue : ambiance non corrosive à confirmer (§4.3.2.2(1))")]
 
 
+def joint_long(longs: List[Dict]) -> List[Dict]:
+    """Un cordon d'angle ouvert plus long que 150·a dans des cordons libres qui ne disent pas s'ils forment un assemblage
+    par RECOUVREMENT (``params["recouvrement"]`` absent) : la réduction βLw,1 (§4.11) s'appliquerait ou non selon le détail —
+    la donnée MANQUE (« manquant » : à vérifier, jamais une conclusion verte). Le recouvrement déclaré ({L_j, a}) applique
+    βLw ; déclaré absent (False), la question tombe. Avant (relecture du 04/12/2026), le moteur se taisait : deux cordons de
+    1 200 mm, a 5, V_x 300 kN rendaient 12,13 % « conforme » ; en recouvrement, βLw,1 = 0,88 donne 13,78 % (et
+    βLw,1 = 0,4 pour 3 m : le taux × 2,5)."""
+    out = []
+    for d in longs:
+        out.append(controle(DONNEES, f"recouvrement:{d['nom']}",
+                            f"{d['nom']} : l = {d['L']:.0f} mm > 150·a = {150.0 * d['a']:.0f} mm — en recouvrement, la résistance serait "
+                            f"réduite par βLw,1 = {d['beta']:.2f} (§4.11) : déclarer le recouvrement, ou qu'il n'y en a pas",
+                            MANQUANT, "EN 1993-1-8 §4.11", court=f"{d['nom']} : cordon long, recouvrement ? (§4.11)"))
+    return out
+
+
 def efforts_nuls(efforts) -> List[Dict]:
     """Aucun effort saisi : le calcul tourne, mais ne vérifie rien — la donnée manque."""
     vals = (efforts.N, efforts.Vx, efforts.Vy, efforts.Mx, efforts.My, efforts.Mz)
