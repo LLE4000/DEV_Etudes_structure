@@ -106,6 +106,16 @@ def _courtes(reserves: List[Dict]) -> List[str]:
     return out + [c["court"] for c in reserves if not c["cle"].startswith(("gorge:", "longueur:"))]
 
 
+def _raison(res: Dict) -> str:
+    """Pourquoi la note ne conclut pas sur un taux : le refus du moteur (son premier message), ou ce qui interrompt le
+    verdict (« à corriger » : le contrôle « donnees » dépassé — un doublon, deux faces à déclarer, un partage refusé)."""
+    if res["statut"] != ET.REFUS:
+        c = next((c for c in res.get("controles", []) if c["famille"] == CT.DONNEES and c["etat"] == CT.DEPASSE), None)
+        if c:
+            return c["texte"]
+    return (res.get("messages") or ["Calcul impossible."])[0]
+
+
 def _tr(p: Dict, cle: str = "troncons") -> str:
     t = p.get(cle) or {}
     n = int(t.get("n", 0) or 0)
@@ -259,8 +269,9 @@ class Note:
         col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
         w = chip(d, M, y - 3.2, libelle, S.f_v, 6.6, "#FFFFFF", col)
         x = M + w + 8
-        if res["statut"] == ET.REFUS:
-            d.t(x, y, d.fit((res["messages"] or ["—"])[0], S.f_b, 8, W - M - x), S.f_b, 8, S.ink)
+        if res["statut"] == ET.REFUS or not res.get("gouvernant"):
+            # un refus, ou un verdict INTERROMPU (« à corriger » : un doublon…) — sa raison, jamais un taux
+            d.t(x, y, d.fit(_raison(res), S.f_b, 8, W - M - x), S.f_b, 8, S.ink)
         else:
             g = res["gouvernant"]
             t1 = "η max " + _pct(res["taux_max"])
@@ -468,8 +479,8 @@ class Note:
         res = C.res
         libelle, cle = STATUTS[res["statut"]]
         col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
-        if res["statut"] == ET.REFUS:
-            txt = (res["messages"] or ["Calcul impossible."])[0]
+        if res["statut"] == ET.REFUS or not res.get("gouvernant"):
+            txt = _raison(res)
         else:
             g = res["gouvernant"]
             ch = next((c["chaine"] for c in res["cordons"] if c["nom"] == g["cordon"]), g["cordon"])

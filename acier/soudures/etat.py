@@ -19,11 +19,19 @@ from acier.resistances import fu_bw_cordon
 from . import configurations as CF
 from . import controles as CT
 from . import criteres as K
+from . import deux_plats as DP
+from . import doublons as DBL
+from . import mecanique as MC
+from . import migration as MG
+from . import referentiel as RF
+from .affichage import bande, gorge_soudure, taux_texte
 from .arc import angle_degres
 from .cordon import A_MIN
 from .groupe import Groupe
 
-VERSION = 1
+# 2 (04/12/2026) : les doublons, la mécanique exposée, deux plats, le référentiel figé, les clés v2 des cordons libres ;
+# une note de la version 1 se relit, recalculée, sa convention d'origine gardée (``migration``)
+VERSION = MG.VERSION
 # Le statut d'un cas (``controles`` : la règle, les familles de contrôles). « ATTENTION » n'en est plus un (constat du
 # cahier, 03/12/2026) : la bande 95–100 % est une COULEUR, avec les seuils du site (``affichage``) ; le seuil 0,85 que le
 # moteur et la note gardaient pour elle n'existe plus.
@@ -52,7 +60,7 @@ def methode_de(m: Dict) -> K.Methode:
 def nouveau_cas(config: str = "C3", nom: Optional[str] = None) -> Dict:
     return {"nom": nom or f"{config} · {CF.CONFIGS[config]['libelle']}", "config": config,
             "params": copy.deepcopy(CF.PARAMS_DEFAUT[config]), "efforts": copy.deepcopy(CF.EFFORTS_DEFAUT[config]),
-            "methode": methode_defaut()}
+            "methode": methode_defaut(), "referentiel": RF.defaut()}
 
 
 def changer_config(cas: Dict, config: str) -> None:
@@ -80,12 +88,17 @@ def vers_json(etat: Dict) -> str:
 
 
 def depuis_json(texte: str) -> Dict:
+    """Une note relue : sa VERSION lue (``migration`` : une note de la version 1 est migrée, chaque cas garde son
+    ``origine`` ; une version plus récente que le moteur est refusée), puis les clés manquantes complétées. Aucune clé de
+    la note n'est ôtée (la vieille clé « cordons » des cordons libres devient « elements »)."""
     d = json.loads(texte)
     if not isinstance(d, dict) or "cas" not in d or not d["cas"]:
         raise ValueError("fichier de soudures sans cas")
+    MG.migrer(d)
     for c in d["cas"]:
         if c.get("config") not in CF.CONFIGS:
             raise ValueError(f"configuration inconnue : {c.get('config')!r}")
+        c.setdefault("referentiel", RF.defaut())
         c.setdefault("methode", methode_defaut())
         for k, v in methode_defaut().items():
             c["methode"].setdefault(k, v)
@@ -269,12 +282,12 @@ def _chaines(cordons: List[Dict]) -> List[Dict]:
         if c["taux"] > ch["taux"]:
             ch["taux"], ch["position"], ch["f_max"] = c["taux"], c["position"], c["f_max"]
         if c["pleine"]:
-            ch["a"] = c["t_piece"] or ch["a"]
+            ch["a"] = gorge_soudure(c)
             if not c["continu"]:                      # lignes de gorge d'une même soudure : une longueur, une gorge t
                 ch["l"], ch["l_eff"], ch["segments"] = c["l_chaine"] or c["l"], c["l_chaine"] or c["l"], 1
                 continue
         if c.get("bande"):
-            ch["a"] = c["bande"]                      # la gorge p de la soudure, pas le poids p/6 ou 2p/3 de la ligne
+            ch["a"] = gorge_soudure(c)
             if c.get("ligne_bande") != "face":        # les trois lignes de la bande : une soudure, une longueur
                 continue
         ch["l"] += c["l"]
@@ -296,28 +309,55 @@ def _geometrie_arc(c) -> Dict:
             "milieu": [float(v) for v in c.milieu()]}
 
 
-def _torseur(g: Groupe, e, pr: Dict) -> Dict:
-    """Le torseur transporté UNE fois au centre des gorges (repère du joint ; N, N·mm) : R, G, F, M_R, (R − G) × F et
-    M_G = M_R + (R − G) × F — M_G est celui que le calcul a employé (``Groupe.moment_G``)."""
-    G = [float(pr["xG"]), float(pr["yG"]), 0.0]
-    R = [float(v) for v in e.reference]
-    F = [float(v) for v in e.F()]
-    d = [R[0] - G[0], R[1] - G[1], R[2] - G[2]]
-    bras = [d[1] * F[2] - d[2] * F[1], d[2] * F[0] - d[0] * F[2], d[0] * F[1] - d[1] * F[0]]
-    return {"R": R, "G": G, "F": F, "M_R": [float(v) for v in e.M()], "transport": bras, "M_G": [float(v) for v in g.moment_G(e)]}
+def _ligne_cordon(c, pire: Optional[Dict] = None) -> Dict:
+    """La ligne d'un cordon de calcul dans le résultat — UNE source pour les deux usages : calculé (``cordons``), sa
+    géométrie et son taux au point le plus chargé (``pire``) ; saisi d'un verdict interrompu (``cordons_saisis``), la
+    même géométrie sans taux — le dessin y lit les mêmes bandes (gorge, bande, pleine, chaîne, aile, arc)."""
+    out = {"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.a, "l": c.longueur, "l_eff": c.l_eff,
+           "retours": c.retours, "continu": c.continu, "ferme": c.ferme, "l_chaine": c.l_chaine,
+           "bout_a_bout": c.bout_a_bout, "pleine": c.pleine, "t_piece": c.t_piece,
+           "bande": c.bande, "ligne_bande": c.ligne_bande,
+           "p1": [float(v) for v in c.P1], "p2": [float(v) for v in c.P2], "u_A": [float(v) for v in c.u_A]}
+    if pire is not None:
+        out.update({"taux": pire["taux"], "position": pire["position"], "f_max": pire["f"]})
+    out.update({"passe": c.passe, "element": int(getattr(c, "element", -1))}, **_geometrie_arc(c))
+    return out
 
 
-def verifier(cas: Dict) -> Dict:
+def interrompre(out: Dict, controles: List[Dict]) -> Dict:
+    """Le verdict INTERROMPU (« à corriger ») : des données se contredisent (un doublon, une question sur deux faces, un
+    partage refusé entre deux plats) — ``controles`` (famille « donnees », état « depasse ») passent en tête, et AUCUN
+    taux n'est présenté : ni taux maximal, ni point gouvernant, ni lignes par cordon (le dessin garde les cordons)."""
+    out["controles"] = list(controles) + [c for c in out.get("controles", []) if c not in controles]
+    out["statut"] = CT.statut(out["controles"], True)
+    for k, v in (("taux_max", None), ("gouvernant", None), ("points", []), ("chaines", []), ("comparaison", {}), ("critiques", []),
+                 ("stations", []), ("taux_texte", None), ("bande", None)):
+        out[k] = v
+    out["libelle"] = CT.LIBELLES[out["statut"]]
+    return out
+
+
+def verifier(cas: Dict, propositions: bool = True) -> Dict:
     """Vérification complète d'un cas : propriétés du groupe, force et
     composantes de gorge en chaque point, taux selon la méthode choisie et
-    selon les autres (comparaison), point et cordon gouvernants, messages."""
+    selon les autres (comparaison), point et cordon gouvernants, messages ;
+    la mécanique exposée (``mecanique`` : transport, flux, stations, points
+    critiques ex æquo, bilans) ; les doublons des cordons libres (``doublons`` :
+    verdict interrompu, ``propositions`` calculées si demandé) ; deux plats
+    (``deux_plats``) ; le référentiel figé (``referentiel``)."""
+    if DP.reglage(cas):
+        return DP.verifier(cas, lambda c: verifier(c, propositions))
     meth = methode_de(cas["methode"])
     out = {"config": cas["config"], "methode": meth, "acier": None, "messages": [], "points": [], "cordons": [], "chaines": [],
            "cordons_exclus": [], "statut": IMPOSSIBLE, "controles": [], "portee": CT.portee(cas["config"]), "taux_max": None,
-           "gouvernant": None, "comparaison": {}, "pleine": False, "n_pleine": 0}
+           "gouvernant": None, "comparaison": {}, "pleine": False, "n_pleine": 0, "libelle": CT.LIBELLES[IMPOSSIBLE],
+           "taux_texte": None, "bande": None, "doublons": [], "deux_plats": None, "origine": copy.deepcopy(cas.get("origine")),
+           "referentiel": None, "critiques": [], "stations": []}
     try:
         # f_y et f_u de chaque pièce à son épaisseur ; au-delà des tableaux de l'ANB (MA.HorsTable), refus nommé
+        ref = RF.du_cas(cas)
         acier = out["acier"] = acier_cordon(cas["params"], cas["config"])
+        out["referentiel"] = RF.bloc(cas, acier, meth)
         built = CF.construire(cas["config"], cas["params"], cas["efforts"])
     except (ValueError, KeyError) as e:
         out["messages"].append(f"Refus : {mm_fr(e)}")              # « 260,5 mm » (lot B, brief v12 § 19.2)
@@ -362,7 +402,35 @@ def verifier(cas: Dict) -> Dict:
     n_utiles = sum(1 for c in cordons if c.utile)
     # les contrôles qui ne demandent pas le calcul du groupe : ils sont dits même si le calcul ne peut pas aboutir
     n_non_pleins = sum(1 for c in cordons if not c.pleine)
-    out["controles"] = CT.gorge_et_longueur(exclus, n_utiles, n_non_pleins) + ctl_disc + CT.efforts_nuls(built["efforts"])
+    out["controles"] = (CT.gorge_et_longueur(exclus, n_utiles, n_non_pleins) + ctl_disc + CT.efforts_nuls(built["efforts"])
+                        + RF.controles(ref))
+    pleins_saisis = [c for c in cordons if c.pleine and c.utile]
+    if pleins_saisis and acier["fy_min"] is None:
+        # (04/12/2026) une pleine pénétration vaut la pièce la plus faible (§4.7.1) : sa limite est f_y, qui dépend de
+        # l'épaisseur. Des cordons libres sans l'épaisseur des pièces n'ont pas de f_y, et le critère d'un cordon d'angle
+        # n'a pas de sens pour elle : refus nommé (avant : une exception de formatage, aucun verdict lisible)
+        noms = ", ".join(dict.fromkeys(c.chaine or c.nom for c in pleins_saisis))
+        out["messages"].append(f"Refus : pleine pénétration ({noms}) sans l'épaisseur des pièces : la soudure vaut la pièce la plus "
+                               "faible (EN 1993-1-8 §4.7.1), dont f_y dépend de l'épaisseur — donner l'épaisseur des pièces A et B")
+        return out
+    if cas["config"] == "C8":
+        # (constat 1 du cahier) deux cordons sur la même face, ou au même endroit de deux côtés sans identité déclarée : le
+        # verdict est INTERROMPU, avant tout calcul du groupe (un doublon double A_w, I et J : 63,31 % au lieu de 126,61 %)
+        try:
+            out["doublons"] = DBL.detecter(built["pieces"]["elements"], cas["params"].get("passes"))
+        except (ValueError, KeyError) as e:
+            out["messages"].append(f"Refus : {mm_fr(e)}")
+            return out
+        bloquants = [d for d in out["doublons"] if d["nature"] != DBL.ADMIS]
+        if bloquants:
+            if propositions:
+                for d in bloquants:
+                    DBL.propositions(cas, d, lambda c: verifier(c, False))
+            ctls = [CT.controle(CT.DONNEES, f"{d['nature']}:{d['elements'][0]}:{d['elements'][1]}", DBL.texte(d), CT.DEPASSE, "",
+                                court=(f"{d['noms'][0]} et {d['noms'][1]} : " + ("doublon" if d["nature"] == DBL.DOUBLON else "deux faces ?")))
+                    for d in bloquants]
+            out["cordons_saisis"] = [_ligne_cordon(c) for c in cordons if c.utile]
+            return interrompre(out, ctls)
     if built["beta_Lw"] < 1.0:
         if built["beta_Lw"] <= 1e-9:
             # βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 dès L_j ≥ 900·a : la résistance des cordons est nulle. Avant (audit du
@@ -377,7 +445,8 @@ def verifier(cas: Dict) -> Dict:
     try:
         g = Groupe(cordons, built["beta_Lw"])
         pr = g.proprietes()
-        if built["efforts"].au_centre:
+        en_G = bool(built["efforts"].au_centre)
+        if en_G:
             # le torseur saisi est DÉJÀ réduit en G : R = G, aucun transport (une saisie distincte d'une charge en un point)
             built["efforts"] = out["efforts"] = replace(built["efforts"], reference=(pr["xG"], pr["yG"], 0.0), au_centre=False)
         pts = g.forces(built["efforts"])
@@ -417,21 +486,24 @@ def verifier(cas: Dict) -> Dict:
     for c in g.utiles:
         mine = [p for p in out["points"] if p["cordon"] == c.nom]
         pire = max(mine, key=lambda p: p["taux"])
-        out["cordons"].append({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.a, "l": c.longueur, "l_eff": c.l_eff,
-                               "retours": c.retours, "continu": c.continu, "ferme": c.ferme, "l_chaine": c.l_chaine,
-                               "bout_a_bout": c.bout_a_bout, "pleine": c.pleine, "t_piece": c.t_piece,
-                               "bande": c.bande, "ligne_bande": c.ligne_bande,
-                               "p1": [float(v) for v in c.P1], "p2": [float(v) for v in c.P2],
-                               "u_A": [float(v) for v in c.u_A], "taux": pire["taux"], "position": pire["position"], "f_max": pire["f"],
-                               "passe": c.passe, **_geometrie_arc(c)})
+        out["cordons"].append(_ligne_cordon(c, pire))
     out["chaines"] = _chaines(out["cordons"])
-    out["torseur_G"] = _torseur(g, built["efforts"], pr)
+    # la mécanique exposée : le torseur transporté UNE fois (``torseur`` ; ``torseur_G``, le même objet, pour les appelants
+    # d'avant), la ligne de charge, le hors-plan, les stations, les points critiques ex æquo, les bilans, les résultantes
+    MC.exposer(g, built["efforts"], out, out["cordons"], en_G=en_G)
+    out["torseur_G"] = out["torseur"]
+    MC.resultantes_chaines(out["chaines"], out["cordons"])
+    out["noms_axes"] = MC.noms_axes(out.get("pieces"))
+    if cas["config"] == "C8":
+        out["elements"] = MC.resume_elements(built["pieces"]["elements"], out["cordons"])
     out["comparaison"] = lim
     out["gouvernant"] = gouv
     out["taux_max"] = gouv["taux"]
     # le statut : tous les contrôles, sur les valeurs BRUTES (controles.statut) — jamais le seul taux, jamais son arrondi
     out["controles"] = CT.resistance(out["points"], {c["nom"]: c["chaine"] for c in out["cordons"]}) + out["controles"]
     out["statut"] = CT.statut(out["controles"], True)
+    out["libelle"] = CT.LIBELLES[out["statut"]]
+    out["taux_texte"], out["bande"] = taux_texte(out["taux_max"]), bande(out["taux_max"])
     out["portee"] = CT.portee(cas["config"], bool(pleins))
     d = K.directionnelle(0, 0, 0, acier["fu"], acier["bw"], meth.gamma_M2)
     s = K.simplifiee(0, 1.0, acier["fu"], acier["bw"], meth.gamma_M2)

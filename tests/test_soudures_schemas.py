@@ -149,6 +149,16 @@ s = SC.svg(v[0][2])
 chk("C8 cercle par tronçons + segment : trois arcs nommés « arc 1 · tronçon k · a 4 », M_z en arc, N en ⊙, tout dans la boîte",
     all(f"arc 1 · tronçon {k} · a 4" in " ".join(textes(s)) for k in (1, 2, 3)) and "M_z = 3,00 kN·m" in " ".join(textes(s))
     and "⊙" in " ".join(textes(s)) and dans_la_boite(v[0][2])[0], dans_la_boite(v[0][2])[1])
+SEG8 = {"type": "segment", "x1": 0, "y1": -100, "x2": 0, "y2": 100, "a": 6, "cote": 1}
+r = verif("C8", {"elements": [dict(SEG8, soudure="partielle", t=10)]}, {"Vy": -60})
+t8p = " ".join(textes(SC.svg(SC.vues(r)[0][2])))
+chk("C8 pénétration partielle p = 6 (04/12/2026) : l'étiquette dit la gorge de la SOUDURE « cordon 1 · a 6 », comme la chaîne du "
+    "résultat — pas le poids 2p/3 = 4 de la ligne du milieu (avant : « a 4 »)",
+    "cordon 1 · a 6" in t8p and "· a 4" not in t8p and [(c["nom"], c["a"]) for c in r["chaines"]] == [("cordon 1", 6.0)], (t8p, r["chaines"]))
+r = verif("C8", {"elements": [dict(SEG8, soudure="pleine", t=10)], "tA": 10, "tB": 10}, {"Vy": -60})
+t8p = " ".join(textes(SC.svg(SC.vues(r)[0][2])))
+chk("C8 pleine pénétration t = 10 : l'étiquette dit « cordon 1 · a 10 » (l'épaisseur), pas le poids d'une ligne de gorge",
+    "cordon 1 · a 10" in t8p and [(c["nom"], c["a"]) for c in r["chaines"]] == [("cordon 1", 10.0)], (t8p, r["chaines"]))
 r = verif("C1", {}, {"N": -80})
 s = SC.svg(SC.vues(r)[0][2])
 chk("C1 en compression (N < 0) : la flèche vient sur le bout du plat (pointe au bout), étiquette SIGNÉE N = −80,0 kN (avant : « 80,0 »)",

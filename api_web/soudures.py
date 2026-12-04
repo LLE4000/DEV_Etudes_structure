@@ -55,8 +55,12 @@ from acier import formats as AF
 from acier.profiles import catalogue as CAT
 from acier.profiles import familles as FA
 from acier.profiles import geometrie as _GEO  # noqa: F401 — chargé à la demande par le moteur (pourtour d'un tube) : dans le paquet du site
+from acier import materiaux as MA
 from acier.soudures import configurations as CF
 from acier.soudures import controles as CT
+from acier.soudures import deux_plats as DP
+from acier.soudures import libres as LB
+from acier.soudures import referentiel as RF
 from acier.soudures import criteres as K
 from acier.soudures import dessin as DS
 from acier.soudures import etat as ET
@@ -259,6 +263,50 @@ def controler_cas(cas: Dict) -> None:
             tr = el.get("troncons") or {}
             if not isinstance(tr, dict) or not troncons_lisibles(tr):
                 refus(f"cordon « {nom} » : tronçons {tr} (n entier de 0 à {N_TRONCONS_MAX}, l ≥ 1 mm)")
+            controler_v2(el, refus, nom)
+        for lab, reg in (p.get("passes") or {}).items():
+            tr = (reg or {}).get("troncons") or {}
+            if not isinstance(reg, dict) or not isinstance(tr, dict) or not troncons_lisibles(tr):
+                refus(f"passe « {lab} » : tronçons {tr} (n entier de 0 à {N_TRONCONS_MAX}, l ≥ 1 mm)")
+        for k in ("tA", "tB", "t_min"):
+            if p.get(k) is not None and not (_est_nombre(p[k]) and p[k] >= 0):
+                refus(f"{k} = {p[k]!r} : une épaisseur positive (mm) attendue")
+        for k in ("produit_A", "produit_B"):
+            if p.get(k) is not None and p[k] not in MA.PRODUITS:
+                refus(f"{k} : « {p[k]} » ({', '.join(MA.PRODUITS)})")
+        rec = p.get("recouvrement")
+        if rec is not None and not (isinstance(rec, dict) and all(_est_nombre(rec.get(k)) and rec[k] > 0 for k in ("L_j", "a"))):
+            refus(f"recouvrement {rec!r} : L_j et a positifs (mm) attendus")
+    dp = p.get("deux_plats")
+    if dp is not None:
+        if not isinstance(dp, dict) or dp.get("mode") not in DP.MODES:
+            refus(f"deux plats : {dp!r} (mode {' ou '.join(DP.MODES)})")
+        if not isinstance(dp.get("symetrie_etablie", False), bool):
+            refus("deux plats : symétrie établie oui ou non")
+        for pl in dp.get("plats") or []:
+            if not isinstance(pl, dict) or not isinstance(pl.get("efforts"), dict) or not all(_est_nombre(v) for v in pl["efforts"].values()):
+                refus(f"deux plats : efforts d'un plat illisibles ({pl!r})")
+    try:
+        RF.du_cas(cas)
+    except ValueError as x:
+        refus(str(x))
+
+
+def controler_v2(el: Dict, refus, nom: str) -> None:
+    """Les clés de la version 2 d'un élément des cordons libres (``libres.CLES_V2``) : des valeurs que l'écran saurait
+    écrire — une case (actif, retours), une étiquette courte (passe, pièce, face, paire, id), un type de soudure connu, des
+    nombres (t, longueur, balayage)."""
+    for k in ("actif", "retours"):
+        if k in el and not isinstance(el[k], bool):
+            refus(f"cordon « {nom} » : {k} = {el[k]!r} (oui ou non)")
+    for k in LB.TEXTES_V2:
+        if el.get(k) is not None and not (isinstance(el[k], str) and len(el[k]) <= 80):
+            refus(f"cordon « {nom} » : {k} = {el[k]!r} (un texte court)")
+    if el.get("soudure") is not None and el["soudure"] not in LB.SOUDURES:
+        refus(f"cordon « {nom} » : soudure « {el['soudure']} » ({', '.join(LB.SOUDURES)})")
+    for k in ("t", "longueur", "balayage"):
+        if el.get(k) is not None and not _est_nombre(el[k]):
+            refus(f"cordon « {nom} » : {k} = {el[k]!r} n'est pas un nombre lisible")
 
 
 def _cas(etat: Dict) -> Dict:
@@ -339,12 +387,22 @@ def element_depuis_ligne(row: Dict) -> Dict:
     return el
 
 
+def garder_v2(source: Dict, el: Dict) -> Dict:
+    """L'élément relu (``element_depuis_ligne``, les colonnes du tableau Streamlit) complété par les clés de la version 2
+    de la note que l'élément d'origine porte (``libres.CLES_V2`` : actif, passe, pièce, face, paire, longueur développée,
+    balayage, type de soudure, t, id, retours) — avant le 04/12/2026, la relecture les jetait."""
+    for k in LB.CLES_V2:
+        if k in source:
+            el[k] = copy.deepcopy(source[k])
+    return el
+
+
 def _normaliser_c8(cas: Dict) -> None:
-    """Le tableau relu comme l'écran Streamlit le relit à chaque affichage (C8 seulement)."""
+    """Le tableau relu comme l'écran Streamlit le relit à chaque affichage (C8 seulement), les clés v2 gardées."""
     if cas.get("config") != "C8":
         return
     p = cas["params"]
-    p["elements"] = [element_depuis_ligne(r) for r in lignes_c8(p)]
+    p["elements"] = [garder_v2(src, element_depuis_ligne(r)) for src, r in zip(CF.elements_c8(p), lignes_c8(p))]
     p.pop("cordons", None)
 
 
@@ -557,25 +615,32 @@ def _params(cas: Dict, ch: List, valeur) -> None:
 
 
 def _elements(p: Dict, ch: List, valeur) -> None:
-    """Les cordons libres : une ligne du tableau de l'écran Streamlit à la fois."""
+    """Les cordons libres : une ligne du tableau de l'écran Streamlit à la fois ; les clés de la version 2 de chaque ligne
+    (``libres.CLES_V2``) la suivent, et se saisissent aussi (actif, passe, pièce, face, paire, type de soudure, t)."""
     lignes = lignes_c8(p)
+    extras = [{k: copy.deepcopy(el[k]) for k in LB.CLES_V2 if k in el} for el in CF.elements_c8(p)]
     if ch == ["+"]:
         lignes.append({"type": valeur if valeur in ("segment", "arc") else "segment"})   # une ligne neuve, cellules vides
+        extras.append({})
     elif len(ch) == 2 and ch[1] == "-":
         if len(lignes) <= 1:
             raise _Refus("Il faut au moins un cordon")
         if not isinstance(ch[0], int) or not 0 <= ch[0] < len(lignes):      # « -1 » retirerait le dernier en silence
             raise _Refus("Cordon inconnu")
         del lignes[ch[0]]
+        del extras[ch[0]]
     elif len(ch) >= 2 and isinstance(ch[0], int):
         if not 0 <= ch[0] < len(lignes):
             raise _Refus("Cordon inconnu")
         row = lignes[ch[0]]
         k = ch[1] if len(ch) == 2 else "/".join(ch[1:])
+        ex = extras[ch[0]]
         if k == "type":
             if valeur not in ("segment", "arc"):
                 raise _Refus(f"Type inconnu : « {valeur} »")
             if valeur != row["type"]:
+                ex.pop("longueur", None)
+                ex.pop("balayage", None)
                 row["type"] = valeur
                 # amélioration du site : le nouveau type prend ses valeurs par défaut quand celles de la ligne le rendraient
                 # dégénéré (un segment devenu arc a r = 0 dans l'écran Streamlit, qui le refuse ensuite)
@@ -601,13 +666,34 @@ def _elements(p: Dict, ch: List, valeur) -> None:
                              maxi=N_TRONCONS_MAX if c == "n" else None)
         elif k in COORDS_SEGMENT + COORDS_ARC:
             row[k] = _nombre(valeur)
+            if k in ("ang1", "ang2"):                       # des angles saisis : ils décident du balayage
+                ex.pop("longueur", None)
+                ex.pop("balayage", None)
+        elif k in ("actif", "retours"):
+            ex[k] = bool(valeur)
+        elif k in LB.TEXTES_V2:
+            v = str(valeur or "").strip()[:80]
+            if v:
+                ex[k] = v
+            else:
+                ex.pop(k, None)
+        elif k == "soudure":
+            if valeur not in LB.SOUDURES:
+                raise _Refus(f"Type de soudure inconnu : « {valeur} »")
+            ex[k] = valeur
+        elif k in ("t", "longueur", "balayage"):
+            if valeur in (None, ""):
+                ex.pop(k, None)
+            else:
+                ex[k] = _nombre(valeur, 0.0 if k == "t" else None, unite="mm" if k != "balayage" else "")
         else:
             raise _Refus(f"Champ de cordon inconnu : {k}")
     else:
         raise _Refus("Saisie de cordon illisible")
-    p["elements"] = [element_depuis_ligne(r) for r in lignes]
+    p["elements"] = [dict(element_depuis_ligne(r), **ex) for r, ex in zip(lignes, extras)]
     p.pop("cordons", None)
-    p["elements"] = [element_depuis_ligne(r) for r in lignes_c8(p)]          # les noms complétés, comme au rendu suivant
+    # les noms complétés, comme au rendu suivant (les clés v2 gardées)
+    p["elements"] = [garder_v2(src, element_depuis_ligne(r)) for src, r in zip(CF.elements_c8(p), lignes_c8(p))]
 
 
 def _importer(etat: Dict, valeur) -> None:
@@ -1614,11 +1700,14 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     nom saisi du cas et de son cordon), comme le résumé de tous les modules : il s'échappe là où il s'affiche (audit du
     28/11/2026, SDR-19). ``taux`` : le taux tel que la règle du module l'écrit (``affichage.taux_nombre``, en %) ;
     aucun sur un verdict interrompu (« à corriger »)."""
-    vals = [(i, r) for i, r in enumerate(resultats) if _taux(r) is not None]
+    vals = [(i, r) for i, r in enumerate(resultats) if _taux(r) is not None or (r.get("statut") == CT.A_CORRIGER and not r.get("gouvernant"))]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
-    i, r = max(vals, key=lambda x: (-CT.GRAVITE.index(x[1]["statut"]), x[1]["taux_max"]))
+    i, r = max(vals, key=lambda x: (-CT.GRAVITE.index(x[1]["statut"]), x[1]["taux_max"] if x[1]["taux_max"] is not None else -math.inf))
     g = r["gouvernant"]
+    if not g:                                     # le cas le plus grave a son verdict interrompu (« à corriger »)
+        return {"taux": None, "niveau": niveau_cas(r), "statut": CT.LIBELLES[r["statut"]],
+                "gouvernant": f"{etat['cas'][i].get('nom') or f'Cas {i + 1}'}"}
     nom_ch = _chaine_de(r).get(g["cordon"], g["cordon"])
     return {"taux": None if r["statut"] == CT.A_CORRIGER else AFF.taux_nombre(r["taux_max"]), "niveau": niveau_cas(r),
             "statut": CT.LIBELLES[r["statut"]], "gouvernant": f"{etat['cas'][i].get('nom') or f'Cas {i + 1}'} · {nom_ch}, {g['position']}"}
@@ -1663,6 +1752,33 @@ def _entete(cas: Dict, res: Dict, v: Dict) -> str:
                     "" if v.get("legende") == lib else v.get("legende", ""))
 
 
+def raison_interrompue(res: Dict) -> Tuple[str, str]:
+    """(raison, propositions) d'un verdict interrompu : ce qui l'interrompt (le premier contrôle « donnees » dépassé) et
+    les propositions CALCULÉES par le moteur (garder un seul, fusionner, deux faces : leur statut et leur taux) — l'écran
+    compose la phrase, le moteur a tout calculé."""
+    raison = next((c["texte"] for c in res.get("controles", []) if c["famille"] == CT.DONNEES and c["etat"] == CT.DEPASSE), "")
+    morceaux = []
+    for d in res.get("doublons") or []:
+        if d["nature"] == "admis":
+            continue
+        g1 = d.get("garder_un")
+        if g1:
+            morceaux.append(f"garder {d['noms'][0]} seul : {_statut_taux(g1)}")
+        fu = d.get("fusion")
+        if fu:
+            morceaux.append(f"fusionner : {_statut_taux(fu)}" if fu.get("possible") else f"fusion impossible ({fu.get('raison')})")
+        df = d.get("deux_faces")
+        if df:
+            morceaux.append(f"deux faces d'un même plat : {_statut_taux(df)}")
+        break
+    return raison, ("Propositions : " + " ; ".join(morceaux) + ".") if morceaux else ""
+
+
+def _statut_taux(p: Dict) -> str:
+    st = p.get("statut")
+    return CT.LIBELLES.get(st, "—") + (f" {AFF.taux_texte(p['taux'])}" if p.get("taux") is not None else "")
+
+
 def resultat(etat: Dict) -> Dict:
     """Le calcul et sa mise en forme : la tête (le nom du cas ; la configuration, la méthode), le verdict, le bloc
     « Cordons » (une ligne par cordon : sa gorge, qui se choisit ; ce qu'il compare à son point le plus chargé ; sa
@@ -1685,6 +1801,13 @@ def resultat(etat: Dict) -> Dict:
         if raison in msgs:
             msgs.remove(raison)
         verdict = f'<div class="verdict"><div class="gov"><b>Calcul impossible</b>{_texte_indices(texte_fr(raison))}</div></div>'
+    elif not g:
+        # le verdict INTERROMPU (« à corriger », sans taux : un doublon, deux faces à déclarer, un partage entre deux plats
+        # refusé) : la raison et les propositions calculées du moteur, aucun taux présenté comme verdict
+        niv = "c"
+        raison, props = raison_interrompue(res)
+        verdict = (f'<div class="verdict"><div class="gov"><b>{CT.LIBELLES[res["statut"]]}</b>{_texte_indices(texte_fr(raison))}</div>'
+                   + (f'<div class="gov">{C.esc(texte_fr(props))}</div>' if props else "") + '</div>')
     else:
         t = res["taux_max"]
         niv = niveau_cas(res)                 # la couleur du STATUT (tous les contrôles), pas du seul taux
@@ -1736,6 +1859,8 @@ def resultat(etat: Dict) -> Dict:
     # les RÉSERVES d'abord (les contrôles qui ne sont pas « ok », hors résistance : le verdict la dit), en avertissement ;
     # puis les messages du moteur qu'elles ne disent pas déjà ; enfin la PORTÉE (une phrase, pas une réserve)
     rs = [c for c in CT.reserves(res.get("controles", [])) if c["famille"] not in (CT.RESISTANCE, CT.PIECE)]
+    if res["statut"] != ET.REFUS and not g:
+        rs = rs[1:]                                       # la raison du verdict interrompu est déjà dite par le verdict
     msgs = [m for m in msgs if not any(m in c["texte"] for c in rs)]
     messages = ("".join(C.message(_texte_indices(texte_fr(c["texte"])), True) for c in rs)
                 + "".join(C.message(_texte_indices(texte_fr(msg)), message_grave(msg)) for msg in msgs)

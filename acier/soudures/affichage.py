@@ -16,9 +16,11 @@ Le statut ne se décide JAMAIS sur ce texte : il se décide sur la valeur brute 
 Les seuils de couleur sont ceux du site, en source unique (``acier/garde_corps/membres``, tranchés par le bureau le
 06/11/2026 : rouge au-dessus de 100 %, vert foncé de 95 à 100 %, vert pâle en dessous) — ceux de ``api_web.commun.niveau``.
 La bande 95–100 % est une couleur, pas un statut : le mot « ATTENTION » n'est plus un verdict.
+
+Et la gorge qu'affiche une ligne de calcul (``gorge_soudure``) : celle de la soudure, pas le poids de la ligne.
 """
 import math
-from typing import Optional
+from typing import Dict, Optional
 
 from acier.formats import F
 from acier.garde_corps import membres as ME
@@ -100,3 +102,13 @@ def taux_texte(t: Optional[float], nbsp: bool = False) -> str:
         return f"{_texte(t * 100.0, nd)}{esp}%"
     # deux décimales cachent encore le franchissement de 100 % : le côté du seuil, écrit (100,004 % → « > 100,00 % »)
     return f"{'>' if t > SEUIL_NOK else '<'}{esp}{_texte(SEUIL_NOK * 100.0, 2)}{esp}%"
+
+
+def gorge_soudure(c: Dict) -> float:
+    """La gorge qu'AFFICHE une ligne de calcul du résultat (``etat.verifier`` : ``cordons``, ``cordons_saisis``) : celle de
+    la SOUDURE — t pour une pleine pénétration (l'épaisseur de la pièce), p pour une ligne de la bande d'une pénétration
+    partielle —, jamais le poids p/6 ou 2p/3 de la ligne ; a sinon. Les chaînes du résultat et l'étiquette des dessins la
+    lisent ici (04/12/2026 : l'étiquette d'une pénétration partielle p = 6 écrivait « a 4 », le poids de la ligne du milieu)."""
+    if c.get("pleine"):
+        return c.get("t_piece") or c["a"]
+    return c.get("bande") or c["a"]

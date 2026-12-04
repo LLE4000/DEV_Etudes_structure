@@ -13,7 +13,13 @@ assemblages, formules dans la note). Page « Soudures » (tuile Acier), moteur
 | `acier/soudures/groupe.py` | le groupe de cordons : A_w, G, I_x, I_y, I_xy, J des gorges ; répartition élastique des six composantes d'effort |
 | `acier/soudures/criteres.py` | les critères : Eurocode directionnelle (§4.5.3.2) et simplifiée (§4.5.3.3), méthode ELS du bureau, **métal de base** (pleine pénétration : √(σ² + 3τ²) ≤ fy/γM0, fy/γ_F en service), gorge de pleine résistance (a ≥ 0,46·t en S235 jusqu'à 16 mm), k équivalent Eurocode |
 | `acier/soudures/configurations.py` | huit configurations C1 … C8 : dimensions → groupe de cordons, efforts au bon point et dans le bon sens, pièces du dessin ; **type de jonction** d'une pièce en T (angle / pénétration partielle ± renfort / pleine) ; support = aile d'un poteau du catalogue ou plat |
-| `acier/soudures/etat.py` | les cas, les défauts, le JSON, la vérification complète (points, cordons, chaînes, comparaison des méthodes, messages) |
+| `acier/soudures/etat.py` | les cas, les défauts, le JSON (version 2, ``migration``), la vérification complète (points, cordons, chaînes, comparaison des méthodes, messages, contrôles et statut, mécanique exposée) — le contrat de ``verifier`` : § 11 |
+| `acier/soudures/libres.py` | les cordons libres C8 (04/12/2026, sortis de `configurations.py`) : éléments, passes, types de soudure (angle, pénétrations, bout à bout), tronçons d'une passe entière, recouvrement long, clés v2 (`actif`, `passe`, `piece`, `face`, `paire`, `id`…) |
+| `acier/soudures/doublons.py` | les doublons des cordons libres (constat 1) : recouvrements sur la même face, l'identité physique, les propositions calculées |
+| `acier/soudures/mecanique.py` | la mécanique exposée : transport, ligne de charge, hors-plan, flux direct / moment, stations, points critiques ex æquo, bilans exacts, résultantes par cordon |
+| `acier/soudures/deux_plats.py`, `referentiel.py` | deux plats (symétrie établie ou efforts de chaque plat) ; le référentiel figé dans le cas |
+| `acier/soudures/prereglages.py`, `personnaliser.py` | les sept tuiles (générateurs d'éléments C8, bords candidats) ; « Personnaliser » C1 … C7 → C8 exact |
+| `acier/soudures/migration.py` | les notes de la version 1 relues, recalculées, leur convention d'origine gardée |
 | `acier/soudures/schemas.py` | les **schémas techniques** sur le kit de dessin des assemblages : deux ou trois vues par configuration, profilés réels, hachures, ruptures, bandes de cordon a·√2, symboles EN 22553, cotes, efforts, point gouvernant ; peints en vectoriel dans la note |
 | `acier/soudures/dessin.py` | l'encart « la gorge » (section du cordon gouvernant, σ⊥ / τ⊥ / τ∥) et la carte des taux |
 | `acier/soudures/formules.py` | les **formules de la méthode choisie**, écrites comme à la main (substitutions numériques testées contre le moteur) : groupe, point gouvernant, critère |
@@ -151,7 +157,7 @@ sont dans l'étude, §8.
 | C5 | Platine d'about de profilé I/H du catalogue : semelles (une ou deux faces), âme, épaisseur de platine | semelles et âme chacune : angle / partielle / pleine | vue de face (section coupée, les six efforts) · élévation (platine, semelles, M_y, V_z, N) | semelles, âme |
 | C6 | Tube CHS / SHS / RHS du catalogue sur platine | angle / partielle / pleine (pourtour) | vue de face (couronne hachurée) · élévation | pourtour |
 | C7 | Bout à bout coplanaire : pleine ou partielle (p par face) | — | vue en plan · coupe A-A (chanfrein en X, ou les deux pénétrations et le talon) | — |
-| C8 | Cordons libres : segments et arcs, continus ou par tronçons, six composantes au point R | angle | vue du plan de joint (chaînes nommées avec leur gorge, R, G) | par élément |
+| C8 | Cordons libres : segments et arcs, continus ou par tronçons, passes, six composantes au point R ou en G (§ 11 : doublons, préréglages, deux plats) | angle ; les types des gabarits (partielle, pleine, bout à bout) que « Personnaliser » reprend | vue du plan de joint (chaînes nommées avec leur gorge, R, G) | par élément, ou sur une passe entière |
 
 ## 5 · Les schémas (le kit de dessin des assemblages)
 
@@ -279,7 +285,7 @@ tient dans un plan.
 | Couvert | Comment |
 |---|---|
 | cordons d'angle, continus ou par tronçons, retours d'angle | toutes les configurations |
-| recouvrements longs (βLw, §4.11) | C1 seulement ; le gousset C4 et les cordons libres C8 gardent βLw = 1 (choix à trancher, § 10, SDR-16) |
+| recouvrements longs (βLw, §4.11) | C1, et les cordons libres C8 qui le déclarent (`recouvrement` = {L_j, a} : « Personnaliser » d'un C1, 04/12/2026) ; le gousset C4 garde βLw = 1 (choix à trancher, § 10, SDR-16) |
 | pénétration partielle, avec ou sans cordon de renfort, règle du T (§4.7.3) | jonction « partielle » (C2, C3, C5, C6), C7 |
 | **pleine pénétration** : la soudure vaut la pièce, métal de base (§4.7.1) | jonction « pleine » (C2, C3, C5, C6), C7 |
 | mélange dans un même groupe (semelles pleines + âme d'angle) | C5, chaque point selon son critère |
@@ -390,3 +396,78 @@ Rien de ce qui suit n'est codé ; chaque point porte son effet mesuré sur le mo
   sans pastille) ou le faire en tâche de fond.
 
 Incertains et réfutés : aucun dans le lot de l'audit.
+
+## 11 · Doublons, mécanique exposée, deux plats, référentiel, préréglages, migration (04/12/2026)
+
+*Chantier RS4, part 3. Preuves : `tests/test_soudures_doublons.py` (40), `tests/test_soudures_mecanique.py` (55, un oracle de
+Simpson écrit dans le test), `tests/test_soudures_migration.py` (37, sur de vraies notes v1 faites avec le code d'avant :
+`tests/donnees/soudures_v1/`, et leur fabrique `fabriquer_v1.py`).*
+
+**Doublons (constat 1).** Deux copies du segment (0 ; −100) → (0 ; +100), a 5, V_y −250 kN donnaient 63,31 % « conforme »
+au lieu de 126,61 %. Les cordons libres sont comparés sur leur géométrie VRAIE et leurs portions DÉPOSÉES (tronçons
+compris) : segments sur la même droite, arcs sur le même cercle (à travers 0°/360°, dans les deux sens), une longueur
+commune > 0,001 mm ; une jonction par un bout n'est pas un doublon. Même face → verdict INTERROMPU (« à corriger », aucun
+taux), la portion commune et deux propositions calculées (garder un seul ; fusionner, refusée si les gorges diffèrent).
+Côtés opposés → « deux faces d'un même plat ? », sauf `paire` déclarée ; deux `piece` ou deux `face` distinctes → admis.
+Une copie reprend les étiquettes de son modèle : elle reste un doublon.
+
+**Mécanique exposée** (`mecanique.py`, tirée du calcul, sans second calcul de résistance) : le transport une fois, la
+ligne de charge et son bras, le hors-plan (axe neutre, côté tendu), q direct + q moment aux points critiques — TOUS les ex
+æquo (le C du bureau : ses deux pointes libres, quel que soit l'ordre de saisie) —, des stations par cordon, les bilans
+∫q = F et ∫(P − G) × q = M_G en formes fermées (résidus normalisés ≤ 10⁻⁹ ; un couple pur a une échelle de forces M/ρ),
+les résultantes F_x, F_y, F_z de chaque cordon et de chaque chaîne, et leur moment en G.
+
+**Deux plats.** `params["deux_plats"]` : « symetrie » (déclarée : `symetrie_etablie`) — chaque plat sous ½ F_x, ½ F_y,
+½ M_z, admis seulement si F_z = M_x,G = M_y,G = 0 (au centre des gorges) ; sinon « à corriger » et la proposition des
+efforts de chaque plat (½ dans le plan, le hors plan à l'utilisateur) ; « par_plat » — chaque plat sous ses actions, le
+plus grave gouverne. Le résultat dit la charge totale ET la charge par plat. Sans réglage, aucun ÷ 2.
+
+**Référentiel figé.** Chaque cas garde `referentiel` = {édition, annexe} (2005 + AC:2009 et l'ANB par défaut ; une note
+v1 reçoit l'édition 2005). L'édition 2024 se choisit, « applicabilité à confirmer : ANB et transition » : une réserve
+ouverte, le calcul de 2005. Le résultat dit nuance, épaisseur et produit des deux pièces, f_u, β_w, γM2, ce qui reste
+« à confirmer » (le plafond σ⊥ sur l'ANB, l'édition 2024, k et k·g/10 du bureau), la lecture indicative f_vw,d/γF
+DISTINCTE, et le hors domaine (groupe non coplanaire, fatigue, pièces flexibles).
+
+**Préréglages et « Personnaliser ».** Sept tuiles C8 (une ligne, deux parallèles, C ouvert à gauche ou à droite,
+rectangle, tube du catalogue — pourtour, arcs par centre ou départ et longueur ou balayage, « × 2 opposés », faces et
+coins —, contour de profilé I/H en une passe fermée) ; chaque bord candidat est un élément (`id`, `actif`) ; régénérer
+garde l'état de chaque bord ; une tuile garde la charge (le torseur du joint, au même point) et la méthode.
+`personnaliser(cas)` : C1 … C7 → C8, mêmes G, J et quatre lectures à 10⁻⁹ près (28 gabarits et variantes testés ;
+refus nommé : la pleine pénétration d'un tube carré). Les cordons libres savent pour cela les types de soudure des
+gabarits (`soudure` : angle, partielle, pleine, bout, bout_pleine ; `t`), les tronçons d'une passe entière
+(`params["passes"]`), le recouvrement long (`recouvrement` = {L_j, a} : βLw, le reste de SDR-16), `t_min`, les produits
+des pièces (`produit_A`, `produit_B`) et le gabarit d'origine (`gabarit`, pour le dessin). Une pleine pénétration de
+cordons libres sans l'épaisseur des pièces (`tA`, `tB`) est REFUSÉE en le nommant : sa limite f_y dépend de l'épaisseur
+(avant ce refus, une exception sans verdict). L'étiquette d'une chaîne dit la gorge de la SOUDURE
+(`affichage.gorge_soudure` : t, p ou a — une pénétration partielle p = 6 écrivait « a 4 », le poids de sa ligne du milieu).
+
+**Migration .stab.** `etat.VERSION = 2`. Une note v1 se lit, chaque cas reçoit `origine` = {version 1, conventions} — les
+conventions de la v1 qui le touchent : plafond |σ⊥|, statut lu sur le seul taux, taux à l'entier (toujours) ; arcs en cordes
+de 15°, tube rond en 24 cordes ou coins en 4 cordes, pleine pénétration du tube en une ligne, espacement « dépassé »,
+doublons non détectés, hors-plan d'un groupe en ligne oblique (selon le cas). Aucune clé n'est ôtée ; une version plus
+récente que le moteur est refusée. L'écran garde les clés v2 des cordons libres (avant, sa relecture les jetait).
+
+**Le contrat de `etat.verifier(cas)`** (N, mm, N·mm, N/mm, N/mm² ; repère du joint direct ; traction positive) — en plus des
+clés d'avant (`points`, `cordons`, `chaines`, `proprietes`, `comparaison`, `gouvernant`, `taux_max`, `messages`, `acier`,
+`resistances`, `pieces`, `efforts`) :
+
+| clé | contenu |
+|---|---|
+| `statut`, `libelle`, `controles`, `portee` | le statut (`controles.STATUTS`), son libellé, les contrôles par famille, la phrase de portée |
+| `taux_texte`, `bande` | l'écriture unique du taux et sa bande de couleur (`affichage`) ; None sur un verdict interrompu |
+| `torseur` (= `torseur_G`) | `R`, `G`, `F`, `M_R`, `R_moins_G`, `transport` = (R − G) × F, `M_G`, `en_G` |
+| `ligne_charge` | None, ou `point`, `direction`, `pied`, `bras` (mm, signé : bras × \|F\| = part du transport dans M_z,G), `force` |
+| `hors_plan` | None, ou `s0` = F_z/A, `b`, `c` (s = s0 + b·X + c·Y, N/mm² par mm de gorge), `axe_neutre` [P1, P2], `vers_traction` |
+| `critiques` | TOUS les points ex æquo du plus grand taux : `id` (indice dans `points`), `cordon`, `chaine`, `s`, `position`, `nom`, `bout_libre`, `point`, `q_direct`, `q_moment`, `q`, `q_n`, σ⊥, τ⊥, τ∥, `taux` {choisie, directionnelle, simplifiee, bureau, bureau_equiv}, `beta_Lw` |
+| `stations` | par cordon de calcul : `cordon`, `chaine`, `element`, `s`, `point`, `q_direct`, `q_moment`, `q`, `q_n` (3 par segment, 5 par arc) |
+| `echelle_q` | l'échelle commune des flèches (1, 2 ou 5 × 10ⁿ N/mm) |
+| `bilans` | `F`, `M_G`, `F_integre`, `M_G_integre`, `force`, `moment` (résidus normalisés), `echelle_force`, `echelle_moment`, `ok`, `beta_Lw` |
+| `cordons[i]`, `chaines[i]` | + `F_integre`, `M_G_integre`, `q_max` ; un cordon + `element` (l'élément saisi d'origine) |
+| `elements` (C8) | une ligne par élément saisi, actif ou non : `index`, `nom`, `type`, `actif`, `passe`, `a`, `soudure`, `piece`, `face`, `paire`, `id`, `l_depose`, `corde`, `balayage`, `l_eff`, `taux`, `q_max`, `F_integre`, `M_G_integre`, `cordons` |
+| `doublons` (C8) | `elements` [i, j], `noms`, `nature` (doublon, question, admis), `raison`, `type`, `portions` [{debut, fin, longueur, arc}], `longueur`, `debut`, `fin`, `garder_un` {retire, garde, statut, taux}, `fusion` {possible, raison, element, statut, taux}, `deux_faces` {paire, statut, taux} |
+| `cordons_saisis` | sur un verdict interrompu par un doublon : les cordons de calcul utiles, la MÊME ligne que `cordons` sans `taux`, `position`, `f_max` (`etat._ligne_cordon`) — le dessin y trace les mêmes bandes |
+| `deux_plats` | None, ou `mode`, `libelle`, `refus`, `total` {efforts}, `par_plat` [{nom, efforts, statut, taux_max}], `gouverne`, `proposition` |
+| `referentiel` | `edition`, `texte_edition`, `annexe`, `texte_annexe`, `applicabilite`, `fu`, `bw`, `gamma_M2`, `nuance_ref`, `piece_fu`, `pieces` {A, B : nuance, t, produit, fu, fy}, `methode`, `a_confirmer`, `hors_domaine`, `bureau`, `lecture_indicative` |
+| `noms_axes` | les noms des axes du joint (x, y, z ; X, Y, Z ; u, v, n selon la pose) |
+| `origine` | None, ou {`version` : 1, `conventions`} (une note migrée) |
+

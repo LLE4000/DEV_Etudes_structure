@@ -80,6 +80,7 @@ class Cordon:
     passe: str = ""                       # la passe (cordons libres) dont ce cordon est un morceau ; "" : sa propre passe
     l_passe: float = 0.0                  # la longueur déposée de cette passe
     note: str = ""
+    element: int = -1                     # l'élément saisi (cordons libres) dont il vient ; −1 : un gabarit
     _cache: Dict = field(default_factory=dict, repr=False)
 
     est_arc = False                       # un segment ; l'arc de cordon est ``arc.CordonArc``

@@ -39,9 +39,13 @@ import numpy as np
 
 from acier import materiaux as MA
 
-from .cordon import L_MIN_ABS, Cordon, beta_Lw, cordon_angle, cordon_bout_a_bout, cordon_bout_a_bout_T, lignes_bande, lignes_pleine_penetration
+from .cordon import Cordon, beta_Lw, cordon_angle, cordon_bout_a_bout, cordon_bout_a_bout_T, lignes_bande, lignes_pleine_penetration
 from .groupe import Efforts
 from . import trace as TR
+# les cordons libres (C8) vivent dans ``libres.py`` depuis le 04/12/2026 : leurs noms restent lisibles ici (CF.CONTINU,
+# CF.ELEMENT_SEGMENT, CF.elements_c8… : l'écran, le garde-corps et les tests les lisent par ce module)
+from .libres import (CONTINU, ELEMENT_ARC, ELEMENT_SEGMENT, _kn, _knm, _tr, balayage_element, c8, elements_c8, face_partielle,  # noqa: F401
+                     morceau_element, point_haut as _point_haut)
 
 CONFIGS: Dict[str, Dict] = {
     "C1": {"libelle": "Recouvrement", "vue": "plan",
@@ -98,7 +102,6 @@ EFFORTS: Dict[str, List[Tuple[str, str, str, str]]] = {
            ("Mz", "M_z (kN·m)", "kN·m", "Torsion autour de la normale.")],
 }
 
-CONTINU = {"n": 0, "l": 60.0}
 POTEAU_DEFAUT = "HEB 200"
 
 PARAMS_DEFAUT: Dict[str, Dict] = {
@@ -128,26 +131,6 @@ EFFORTS_DEFAUT: Dict[str, Dict[str, float]] = {
     "C6": {"N": 50.0, "Vz": 20.0, "Vy": 0.0, "My": 5.0, "Mz": 0.0, "T": 0.0}, "C7": {"N": 200.0, "V": 0.0, "M": 0.0},
     "C8": {"N": 0.0, "Vx": 0.0, "Vy": -60.0, "Mx": 9.0, "My": 0.0, "Mz": 0.0},
 }
-
-ELEMENT_SEGMENT = {"type": "segment", "x1": 0.0, "y1": 0.0, "x2": 100.0, "y2": 0.0, "a": 5.0, "cote": 1, "retours": False,
-                   "troncons": dict(CONTINU)}
-ELEMENT_ARC = {"type": "arc", "xc": 0.0, "yc": 0.0, "r": 50.0, "ang1": 0.0, "ang2": 360.0, "a": 5.0, "cote": 1,
-               "troncons": dict(CONTINU)}
-
-
-def _kn(v):
-    return float(v) * 1e3
-
-
-def _knm(v):
-    return float(v) * 1e6
-
-
-def _tr(p: Dict, cle: str = "troncons") -> Dict:
-    """Le paramètre de tronçons normalisé : {"n": entier ≥ 0, "l": mm}."""
-    t = p.get(cle) or {}
-    return {"n": int(t.get("n", 0) or 0), "l": float(t.get("l", CONTINU["l"]) or CONTINU["l"])}
-
 
 def _droit(nom, p1, p2, a, cote, retours, tr, constructeur=cordon_angle, **kw) -> List[Cordon]:
     return TR.cordons_droits_ou_troncons(nom, p1, p2, a, cote, retours, tr, constructeur=constructeur, **kw)
@@ -183,17 +166,6 @@ def note_traversante(nom: str, p: float, t: float) -> str:
     """La note d'une pénétration d'une face qui traverse la pièce (p = t) : c'est une pleine pénétration (§4.7.1)."""
     return (f"{nom} : pénétration p = {float(p):g} mm = épaisseur t = {float(t):g} mm d'une seule face → la soudure traverse la pièce : "
             "pleine pénétration, la pièce gouverne (EN 1993-1-8 §4.7.1)")
-
-
-def face_partielle(nom: str, q1, q2, cote: int, p: float, renfort: float, retours: bool, tr: Dict) -> List[Cordon]:
-    """Une face soudée à pénétration partielle, le long de la ligne q1 → q2 de la FACE de la pièce rapportée (la pièce
-    du côté ``cote`` de ``cordon_angle``) : avec un cordon de renfort a_r, cordon d'angle à pénétration profonde de gorge
-    p + a_r posé à la face (§4.5.2(3) — la place de sa gorge est un choix du bureau, docs/acier/SOUDURES.md § 10) ; sans
-    renfort, la bande de pénétration [face − p ; face] DANS la pièce, en trois lignes de Simpson (``lignes_bande``)."""
-    if float(renfort) > 0:                                  # pénétration profonde : gorge p + a_r à 45°
-        return _droit(nom, tuple(q1[:2]), tuple(q2[:2]), float(p) + float(renfort), cote, retours, tr)
-    face = _droit(nom, tuple(q1[:2]), tuple(q2[:2]), float(p), cote, True, tr, constructeur=cordon_bout_a_bout_T)
-    return lignes_bande(face, float(p))
 
 
 def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, renfort: float, deux_faces: bool,
@@ -444,19 +416,6 @@ def lignes_pleine_tube(rec: Dict, t: float) -> List:
     return out
 
 
-def _point_haut(ms: List[Dict]) -> Tuple[float, float]:
-    """Le point le plus haut du pourtour, au milieu en x (l'origine des tronçons : le premier y est centré) : le plus haut
-    des bouts des morceaux et des sommets d'arc (θ = 90° dans l'arc : c_y + r)."""
-    ys: List[float] = []
-    for m in ms:
-        ys += [float(TR.debut(m)[1]), float(TR.fin(m)[1])]
-        if m["type"] == "arc":
-            lo, hi = sorted((m["t0"], m["t0"] + m["dt"]))
-            if 0.5 * math.pi + 2.0 * math.pi * math.ceil((lo - 0.5 * math.pi) / (2.0 * math.pi)) <= hi:
-                ys.append(m["c"][1] + m["r"])
-    return (0.0, max(ys))
-
-
 # La POSE du tube (le joint dans l'espace) : la base (u, v, n) du repère du joint, exprimée dans le repère du CHANTIER
 # (X, Y, Z ; Z vers le haut). n est la normale au plan de joint, de la platine vers le tube (l'axe du tube) ; u et v sont
 # dans le plan de joint (le x et le y des dessins de face). La base est orthonormée DIRECTE (u × v = n).
@@ -647,162 +606,7 @@ def c7(p: Dict, e: Dict) -> Dict:
     return {"cordons": cs, "efforts": eff, "beta_Lw": 1.0, "pieces": pieces, "discontinu": [], "notes": notes}
 
 
-# ------------------------------------------------------------------ C8 libre
-def elements_c8(p: Dict) -> List[Dict]:
-    """Les éléments saisis, normalisés (l'ancienne clé ``cordons`` — segments seuls — reste lue)."""
-    src = p.get("elements")
-    if src is None:
-        src = p.get("cordons", [])
-    out = []
-    for i, c in enumerate(src, 1):
-        typ = c.get("type", "segment")
-        base = dict(ELEMENT_ARC if typ == "arc" else ELEMENT_SEGMENT)
-        base.update(c)
-        base["type"] = typ
-        base.setdefault("nom", "")
-        base["nom"] = base.get("nom") or (f"arc {i}" if typ == "arc" else f"cordon {i}")
-        out.append(base)
-    return out
-
-
-def balayage_element(el: Dict) -> float:
-    """Le balayage SIGNÉ (degrés) d'un arc saisi : sa ``longueur`` développée (mm, signée : < 0 dans le sens horaire), ou
-    son ``balayage`` signé, ou ses angles ang1 → ang2 dans le sens trigonométrique (``trace.balayage_degres`` : à cheval
-    sur 0°/360° admis, 350 → 10 vaut 20°) ; un tour au plus."""
-    r = float(el["r"])
-    lg, bal = el.get("longueur"), el.get("balayage")
-    if isinstance(lg, (int, float)) and not isinstance(lg, bool) and lg != 0:
-        return max(-360.0, min(360.0, math.degrees(float(lg) / r)))
-    if isinstance(bal, (int, float)) and not isinstance(bal, bool) and bal != 0:
-        return max(-360.0, min(360.0, float(bal)))
-    return TR.balayage_degres(float(el["ang1"]), float(el["ang2"]))
-
-
-def morceau_element(el: Dict) -> Dict:
-    """Le morceau EXACT d'un élément des cordons libres : un segment, ou un arc (centre, rayon, départ, balayage signé)."""
-    if el["type"] == "arc":
-        r = float(el["r"])
-        if not r > 0:                                        # (SDR-14) un rayon nul ou négatif est refusé, en nommant l'arc
-            raise ValueError(f"{el['nom']} : rayon r = {r:g} mm — un arc a un rayon positif")
-        try:
-            dt = balayage_element(el)
-        except ValueError as e:
-            raise ValueError(f"{el['nom']} : {e}") from None
-        return TR.morceau_arc((float(el["xc"]), float(el["yc"])), r, math.radians(float(el["ang1"])), math.radians(dt))
-    return TR.segment((float(el["x1"]), float(el["y1"])), (float(el["x2"]), float(el["y2"])))
-
-
-def _proche(p, q) -> bool:
-    return math.hypot(float(p[0]) - float(q[0]), float(p[1]) - float(q[1])) <= TR.TOL_JONCTION
-
-
-def _passes(elements: List[Dict]) -> List[List[Tuple[Dict, Dict, int]]]:
-    """Les PASSES des cordons libres, chacune une liste de (élément, morceau, côté) dans le sens du soudage. Un élément
-    sans ``passe`` est sa propre passe (le défaut : chaque élément raccourci de a à ses deux bouts). Les éléments d'une
-    même ``passe`` (une étiquette), dans l'ordre de la liste, se suivent bout à bout : un élément saisi à l'envers est
-    retourné (sa pièce gardée du même côté) ; une interruption (un élément manquant ou désactivé) ouvre une passe neuve."""
-    out: List[List[Tuple[Dict, Dict, int]]] = []
-    vues = set()
-    for el in elements:
-        lab = str(el.get("passe") or "")
-        if not lab:
-            out.append([(el, morceau_element(el), int(el.get("cote", 1)))])
-            continue
-        if lab in vues:
-            continue
-        vues.add(lab)
-        run: List[Tuple[Dict, Dict, int]] = []
-        for x in (y for y in elements if str(y.get("passe") or "") == lab):
-            m, cote = morceau_element(x), int(x.get("cote", 1))
-            if not run:
-                run.append((x, m, cote))
-                continue
-            bout = TR.fin(run[-1][1])
-            if _proche(TR.debut(m), bout):
-                run.append((x, m, cote))
-            elif _proche(TR.fin(m), bout):
-                run.append((x, TR.inverser(m), -cote))
-            elif len(run) == 1 and _proche(TR.debut(m), TR.debut(run[0][1])):
-                e0, m0, c0 = run[0]
-                run = [(e0, TR.inverser(m0), -c0), (x, m, cote)]
-            elif len(run) == 1 and _proche(TR.fin(m), TR.debut(run[0][1])):
-                e0, m0, c0 = run[0]
-                run = [(e0, TR.inverser(m0), -c0), (x, TR.inverser(m), -cote)]
-            else:
-                out.append(run)
-                run = [(x, m, cote)]
-        out.append(run)
-    return out
-
-
-def _passe_continue(lab: str, run: List[Tuple[Dict, Dict, int]], notes: List[str]) -> List:
-    """Les cordons d'une passe de plusieurs éléments soudés d'un trait (§4.5.1) : raccourcie de a à ses deux bouts
-    LIBRES seulement (rien aux jonctions ; une passe fermée, nulle part) ; exclue si l − 2a < max(30 mm ; 6a) (a : la
-    plus grande gorge de la passe). Chaque élément garde son nom, sa gorge et son côté (une ligne du tableau)."""
-    if any(_tr(el)["n"] >= 1 for el, _, _ in run):
-        raise ValueError(f"passe « {lab} » : des tronçons sur une passe de plusieurs éléments — une soudure discontinue est "
-                         "faite de passes séparées (retirer l'étiquette de passe, ou souder en continu)")
-    ms = [m for _, m, _ in run]
-    longs = [TR.longueur(m) for m in ms]
-    L = sum(longs)
-    ferme = _proche(TR.fin(ms[-1]), TR.debut(ms[0]))
-    el0, el1 = run[0][0], run[-1][0]
-    a0 = 0.0 if (ferme or el0.get("retours")) else float(el0["a"])
-    a1 = 0.0 if (ferme or el1.get("retours")) else float(el1["a"])
-    s0, s1 = a0, L - a1
-    a_ref = max(float(el["a"]) for el, _, _ in run)
-    exclu = (s1 - s0) < max(L_MIN_ABS, 6.0 * a_ref) - 1e-9
-    noms = " + ".join(el["nom"] for el, _, _ in run)
-    notes.append(f"passe « {lab} » : {noms} soudés d'un trait (§4.5.1) — "
-                 + (f"passe fermée, longueur entière l = {_txt(L)} mm" if ferme else
-                    f"raccourcie de a à ses deux bouts libres seulement : l = {_txt(L)} mm, l_eff = {_txt(s1 - s0)} mm"))
-    cs: List = []
-    acc = 0.0
-    for (el, m, cote), d in zip(run, longs):
-        u0, u1 = max(s0 - acc, 0.0), min(s1 - acc, d)
-        acc += d
-        if u1 - u0 <= 1e-9:
-            continue                                            # tout l'élément tombe dans le raccourcissement d'un bout
-        cs.append(TR._cordon(TR.sous_morceau(m, u0, u1), cordon_angle, el["nom"], float(el["a"]), cote, continu=True,
-                             chaine=el["nom"], ferme=ferme, l_chaine=d, exclu=exclu, passe=lab, l_passe=L))
-    return cs
-
-
-def _txt(x: float) -> str:
-    s = f"{x:.2f}".rstrip("0").rstrip(".")
-    return "0" if s in ("-0", "") else s
-
-
-def c8(p: Dict, e: Dict) -> Dict:
-    cs: List = []
-    disc = []
-    notes: List[str] = []
-    elements = elements_c8(p)
-    actifs = [el for el in elements if el.get("actif", True) is not False]     # décocher garde les données (``actif``)
-    for run in _passes(actifs):
-        if len(run) > 1:
-            cs += _passe_continue(str(run[0][0].get("passe")), run, notes)
-            continue
-        el, m, cote = run[0]
-        tr = _tr(el)
-        if m["type"] == "arc":
-            ferme = TR.est_tour(math.degrees(m["dt"]))
-            s0 = TR.abscisse_pres([m], True, (m["c"][0], m["c"][1] + m["r"])) if ferme else 0.0
-            cs += TR.chaine_ou_troncons(el["nom"], [m], float(el["a"]), cote, ferme, tr, s_origine=s0)
-            L = TR.longueur(m)
-        else:
-            p1, p2 = (float(el["x1"]), float(el["y1"])), (float(el["x2"]), float(el["y2"]))
-            cs += _droit(el["nom"], p1, p2, float(el["a"]), cote, bool(el.get("retours", False)), tr)
-            L, ferme = math.dist(p1, p2), False
-        if tr["n"] >= 1:
-            disc.append({"nom": el["nom"], "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, ferme, tr["n"], tr["l"]),
-                         "ferme": ferme, "L": L})
-    eff = Efforts(N=_kn(e.get("N", 0)), Vx=_kn(e.get("Vx", 0)), Vy=_kn(e.get("Vy", 0)), Mx=_knm(e.get("Mx", 0)),
-                  My=_knm(e.get("My", 0)), Mz=_knm(e.get("Mz", 0)),
-                  reference=(float(p.get("xR", 0)), float(p.get("yR", 0)), float(p.get("zR", 0))),
-                  au_centre=(p.get("efforts_en", "R") or "R") == "G")
-    pieces = {"vue": "plan", "elements": elements, "t_min": None}
-    return {"cordons": cs, "efforts": eff, "beta_Lw": 1.0, "pieces": pieces, "discontinu": disc, "notes": notes}
+# ------------------------------------------------------------------ C8 libre : ``libres.c8`` (importé en tête)
 
 
 CONSTRUCTEURS = {"C1": c1, "C2": c2, "C3": c3, "C4": c4, "C5": c5, "C6": c6, "C7": c7, "C8": c8}
@@ -820,6 +624,9 @@ def _paroi_profil(nom: str) -> Tuple[float, str]:
 
 def _mm(t: float) -> str:
     return f"{t:g}".replace(".", ",")
+
+
+PRODUITS = MA.PRODUITS                 # les produits de ``acier/materiaux.py`` (f_y, f_u selon le produit), sans copie
 
 
 def epaisseurs(config: Optional[str], p: Dict) -> Dict:
@@ -868,8 +675,21 @@ def epaisseurs(config: Optional[str], p: Dict) -> Dict:
     if config == "C7":
         return {"A": lam(p["t"]), "B": lam(p["t"])}
     if config == "C8":
-        # cordons libres : la SEULE configuration où une épaisseur absente (ou 0) reste « inconnue »
-        return {"A": lam(p["tA"]) if p.get("tA") else None, "B": lam(p["tB"]) if p.get("tB") else None}
+        # cordons libres : la SEULE configuration où une épaisseur absente (ou 0) reste « inconnue ». Le produit de chaque
+        # pièce (``produit_A``, ``produit_B`` : « lamine » par défaut, « creux_chaud », « creux_froid ») et l'hypothèse sur
+        # une épaisseur (``hypothese_epaisseur``) viennent de « Personnaliser » : un tube formé à froid garde SES f_y, f_u
+        def piece(cle):
+            if not p.get("t" + cle):
+                return None
+            t, _ = lam(p["t" + cle])
+            prod = p.get("produit_" + cle) or "lamine"
+            if prod not in PRODUITS:
+                raise MA.HorsTable(f"pièce {cle} : produit inconnu « {prod} » ({', '.join(PRODUITS)})")
+            return (t, prod)
+        out = {"A": piece("A"), "B": piece("B")}
+        if p.get("hypothese_epaisseur"):
+            out["hypothese"] = str(p["hypothese_epaisseur"])
+        return out
     raise ValueError(f"configuration inconnue : {config}")
 
 

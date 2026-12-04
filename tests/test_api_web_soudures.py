@@ -388,7 +388,8 @@ def lecture_site(r: dict) -> dict:
                 re.findall(r'<b>([^<]*)</b><span class="pct (\w)"(?: title="([^"]*)")?>([^<]+)</span></div><div class="l2">'
                            r'<span class="cmp">(méthode choisie ◀|à titre indicatif)</span>', h)]
     msgs = [(bool(g), html.unescape(re.sub(r"<sub>(.*?)</sub>", r"_\1", t))) for g, t in re.findall(r'<div class="msg( grave)?">(.*?)</div>', h)]
-    raison = re.search(r"<b>Calcul impossible</b>(.*?)</div>", re.sub(r"<sub>(.*?)</sub>", r"_\1", h))
+    # (04/12/2026) un verdict interrompu (« À corriger » : un doublon des cordons libres) dit sa raison comme un refus
+    raison = re.search(r"<b>(?:Calcul impossible|À corriger)</b>(.*?)</div>", re.sub(r"<sub>(.*?)</sub>", r"_\1", h))
     vues = {x["cle"]: x["svg"] for x in r["vues"]}
     cordons = re.findall(r'<tr class="(?:gov)?"><td class="nm">(.*?)<span>(.*?) · le plus chargé : (.*?)</span></td><td class="n">(.*?)</td>'
                          r'<td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n"><span class="chip (\w)"(?: title="[^"]*")?>(.*?)</span></td></tr>',
@@ -479,9 +480,11 @@ def parite_cas(etat: dict) -> list:
     r = S.resultat(e_site)
     rw = lecture_site(r)
     t = res_site.get("taux_max")
-    if res_site["statut"] == ET.REFUS:
+    # (04/12/2026, constat 1) un verdict INTERROMPU (« à corriger », sans point gouvernant : un doublon) n'affiche aucun
+    # taux, comme un refus
+    if res_site["statut"] == ET.REFUS or not res_site.get("gouvernant"):
         if rw["eta"] is not None or rs["eta"] is not None:
-            out.append("calcul impossible : un taux est affiché")
+            out.append("calcul impossible ou interrompu : un taux est affiché")
     else:
         if rs["eta"] != int(f"{t * 100:.0f}"):
             out.append(f"η Streamlit {rs['eta']} ≠ {t * 100:.2f}")
@@ -899,6 +902,12 @@ for cfg in CF.CONFIGS:
         if res["statut"] == ET.REFUS:
             if r["resume"]["niveau"] != "x" or "Calcul impossible" not in r["resultat"]:
                 ecarts.append((cfg, "refus mal dit"))
+            continue
+        if not res.get("gouvernant"):
+            # (04/12/2026, constat 1) le verdict interrompu d'un doublon : « À corriger », sans taux, ni ligne par cordon
+            if r["resume"]["niveau"] != "c" or r["resume"]["taux"] is not None or "<b>À corriger</b>" not in r["resultat"] \
+                    or 'class="el vc' in r["resultat"]:
+                ecarts.append((cfg, "verdict interrompu mal dit"))
             continue
         # (03/12/2026) le résumé : le taux écrit par la règle du module, en nombre (affichage.taux_nombre), la couleur du STATUT
         if r["resume"]["taux"] != AF.taux_nombre(res["taux_max"]) or r["resume"]["niveau"] != S.niveau_cas(res):

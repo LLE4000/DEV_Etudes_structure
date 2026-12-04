@@ -334,9 +334,12 @@ def _carte_resultat(cas: Dict, res: Dict):
             ET.A_CORRIGER: ("att", "● À corriger"), ET.REFUS: ("ref", "● Calcul impossible")}[stat]
     m = res["methode"]
     g = res.get("gouvernant")
-    if stat == ET.REFUS:
+    if stat == ET.REFUS or not g:
+        # (04/12/2026) un verdict INTERROMPU (« à corriger » : un doublon de cordons libres…) n'a pas de taux : sa raison —
+        # seconde retouche de cet écran, imposée par la même parité (ses cordons libres tirés au hasard contiennent des doublons)
         eta = "—"
-        phrase = (res["messages"] or ["Données manquantes"])[0]
+        phrase = next((c["texte"] for c in res.get("controles", []) if c["famille"] == "donnees" and c["etat"] == "depasse"), None) \
+            or (res["messages"] or ["Données manquantes"])[0]
     else:
         t = res["taux_max"]
         col = "#b91c1c" if t > 1 else ("#c2410c" if t > 0.85 else "#15803d")

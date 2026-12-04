@@ -38,13 +38,19 @@ from acier.formats import F, f0
 
 from . import configurations as CF
 from . import trace as TR
-from .affichage import taux_texte
+from .affichage import gorge_soudure, taux_texte
 
 S2 = math.sqrt(2.0)
 # Le PAS du dessin d'un arc (degrés) : un arc de cordon, un pourtour de tube s'échantillonnent ICI, pour le trait seulement.
 # Le calcul intègre l'arc exact (``arc.py``) : ce pas ne touche aucun résultat (avant le 03/12/2026, le dessin joignait
 # les cordes du calcul — affiner le dessin aurait changé les taux).
 PAS_DESSIN_DEG = 3.0
+
+
+def _lignes(res: Dict) -> List[Dict]:
+    """Les lignes de calcul à dessiner : celles du résultat ; un verdict INTERROMPU (``etat.interrompre`` : un doublon)
+    n'en a pas, ses cordons SAISIS (même géométrie, ``etat._ligne_cordon``) se dessinent à leur place — bandes comprises."""
+    return res.get("cordons") or res.get("cordons_saisis") or []
 
 
 def _cordons_dessin(cordons: List[Dict]) -> List[Dict]:
@@ -399,8 +405,9 @@ def _bande_chaine(segs: List[Dict], X, Y, k=1.0) -> List[Tuple[float, float]]:
 def _bandes(s, res, X, Y):
     """Les bandes de tous les cordons dans une vue du plan de joint : cordons d'angle à a·√2 hors de la
     pièce, soudures bout à bout centrées sur la ligne de joint (largeur = pénétration), pleine
-    pénétration en T : liseré de chaque côté (la pièce est soudée sur toute son épaisseur) ; exclus en interrompu."""
-    for segs in _chaines_ordonnees(_cordons_dessin(res.get("cordons", []))):
+    pénétration en T : liseré de chaque côté (la pièce est soudée sur toute son épaisseur) ; exclus en interrompu.
+    Un verdict interrompu (un doublon) n'a pas de cordons calculés : ses cordons SAISIS ont les mêmes bandes."""
+    for segs in _chaines_ordonnees(_cordons_dessin(_lignes(res))):
         c0 = segs[0]
         if c0.get("bande"):
             # pénétration partielle sans renfort : la bande [face − p ; face] DANS la pièce, dessinée une fois depuis la
@@ -1076,7 +1083,8 @@ def c7_coupe(res, opt):
 # ====================================================================== C8 cordons libres
 def c8_joint(res, opt):
     X, Y = _proj_plan()
-    cs = _cordons_dessin(res.get("cordons", []) + res.get("cordons_exclus", []))
+    calcules = _lignes(res)
+    cs = _cordons_dessin(calcules + res.get("cordons_exclus", []))
     e = res["efforts"]
     xs = [X(c["p1"]) for c in cs] + [X(c["p2"]) for c in cs] + [X(e.reference)]
     ys = [Y(c["p1"]) for c in cs] + [Y(c["p2"]) for c in cs] + [Y(e.reference)]
@@ -1088,11 +1096,11 @@ def c8_joint(res, opt):
     s = []
     s.append(_rect(["bg"], bb0["x1"], bb0["y1"], bb0["x2"] - bb0["x1"], bb0["y2"] - bb0["y1"]))
     _bandes(s, res, X, Y)
-    for segs in _chaines_ordonnees(_cordons_dessin(res.get("cordons", []))):   # le nom de chaque chaîne, hors de la pièce (côté u_A)
+    for segs in _chaines_ordonnees(_cordons_dessin(calcules)):   # le nom de chaque chaîne, hors de la pièce (côté u_A)
         c = segs[len(segs) // 2]
         mx_, my_ = (X(c["p1"]) + X(c["p2"])) / 2, (Y(c["p1"]) + Y(c["p2"])) / 2
         nx, ny = _normale_vue(c, X, Y)
-        txt = (c.get("chaine") or c["nom"]) + " · a " + f0(c["a"])
+        txt = (c.get("chaine") or c["nom"]) + " · a " + f0(gorge_soudure(c))
         d = c["a"] * S2 + 0.9 * fs
         s.append(_text(["txw"], mx_ + nx * d + nx * _tw(txt, 0.9 * fs) / 2, my_ + ny * d + ny * 0.5 * fs + 0.34 * fs, txt, 0.9 * fs))
     items = _efforts_joint(s, e, X, Y, fs, 4.0 * fs)

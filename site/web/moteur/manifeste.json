@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "8a0be567451965067e5a41aae085c4e1e343202c033f63759c3b7a302a94c83c",
+ "sha256": "76c40f526f5cc4ee490c57d966c9b860b0dcf4e89339dc862d945dfbb8a5b861",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -171,10 +171,16 @@
   "acier/soudures/cordon.py",
   "acier/soudures/criteres.py",
   "acier/soudures/dessin.py",
+  "acier/soudures/deux_plats.py",
+  "acier/soudures/doublons.py",
   "acier/soudures/etat.py",
   "acier/soudures/formules.py",
   "acier/soudures/groupe.py",
+  "acier/soudures/libres.py",
+  "acier/soudures/mecanique.py",
   "acier/soudures/methode.py",
+  "acier/soudures/migration.py",
+  "acier/soudures/referentiel.py",
   "acier/soudures/schemas.py",
   "acier/soudures/trace.py",
   "acier/tiges.py",
@@ -437,8 +443,8 @@
   "soudures"
  ],
  "note": {
-  "sha256": "8aa665f82df33ee3482daafd06b236b9604095118a2054a2ec961f0fa6654fcf",
-  "octets": 2260726,
+  "sha256": "5751f8461b6135c93e5756c5b14f938bb1042a67c127bcd4b28edafb98daa252",
+  "octets": 2260951,
   "reportlab": "5.1.0",
   "fichiers": 109,
   "modules": [
@@ -483,8 +489,8 @@
   "profil": "dc71459996e1622e",
   "saf": "9c4d44d1962b112f",
   "sol": "50355c638494a24d",
-  "soudures": "8ba4b7c995e38635",
+  "soudures": "c84acdf12a365e09",
   "taux": "954eb1da293405ef"
  },
- "version": "32a05079a650d86d"
+ "version": "ab586943fa41fe64"
 }

@@ -1,0 +1,142 @@
+# -*- coding: utf-8 -*-
+"""La MIGRATION des notes de soudures : version 1 → version 2 (04/12/2026).
+
+Une note (un fichier .stab, une note gardée par le navigateur, un JSON de l'écran Streamlit) porte ``version``. La version
+2 change des résultats publiés (le constat de chaque part du chantier RS4) : une note de la version 1 reste LISIBLE, elle
+est RECALCULÉE selon la version 2, et chaque cas garde sa CONVENTION D'ORIGINE identifiable —
+``cas["origine"] = {"version": 1, "conventions": [...]}`` — pour que l'écran et la note puissent dire « recalculée selon
+la version 2 » et pourquoi un ancien résultat a pu changer. Seules les conventions qui TOUCHENT ce cas sont nommées (un
+arc, un tube rond, des tronçons, un doublon, un groupe en ligne oblique), plus les trois qui touchent tout cas.
+
+La migration n'ôte AUCUNE clé (elle ajoute ``origine`` et ``referentiel``) ; la seule conversion est celle, plus ancienne,
+de la clé « cordons » des cordons libres (des segments) en « elements », que ``etat.depuis_json`` faisait déjà.
+Une note d'une version plus récente que le moteur est refusée (elle pourrait porter des clés qu'il ne comprend pas).
+Bibliothèque standard seule.
+"""
+import math
+from typing import Dict, List
+
+from . import configurations as CF
+from . import doublons as DB
+from . import libres as LB
+from . import referentiel as RF
+
+VERSION = 2
+
+# les conventions de la version 1 (texte court : l'écran et la note les citent)
+PLAFOND = "plafond |σ⊥| ≤ 0,9·fu/γM2 appliqué aussi en compression"
+STATUT = "statut lu sur le seul taux (« attention » dès 85 %)"
+ARRONDI = "taux écrit à l'entier"
+ARCS = "arcs en cordes de 15°"
+ZERO_360 = "arc à cheval sur 0°/360° refusé"
+CERCLE = "tube rond en 24 cordes"
+COINS = "coins arrondis du tube en 4 cordes chacun"
+PLEINE_TUBE = "pleine pénétration du tube : une seule ligne moyenne"
+ESPACEMENT = "espacement des tronçons au-delà de la fig. 4.1 : « dépassé »"
+DOUBLONS = "doublons non détectés : deux cordons sur la même face comptés deux fois"
+LIGNE_OBLIQUE = "hors-plan d'un groupe en ligne oblique : M_x·Y/I_x − M_y·X/I_y"
+CORDONS = "cordons libres : ancienne clé « cordons » (des segments)"
+TOUJOURS = (PLAFOND, STATUT, ARRONDI)
+
+
+def _troncons(p: Dict) -> bool:
+    for k in ("troncons", "troncons_semelles", "troncons_ame"):
+        t = p.get(k)
+        if isinstance(t, dict) and int(t.get("n", 0) or 0) >= 1:
+            return True
+    return False
+
+
+def _ligne_oblique(els: List[Dict]) -> bool:
+    """Les éléments soudés sont des segments sur UNE droite oblique (ni parallèle à x, ni à y) : le cas que l'ancienne
+    formule du hors-plan traitait mal (priorité 0 du chantier)."""
+    segs = [el for el in els if LB.est_actif(el)]
+    if not segs or any(el.get("type", "segment") != "segment" for el in segs):
+        return False
+    try:
+        p = [(float(el["x1"]), float(el["y1"]), float(el["x2"]), float(el["y2"])) for el in segs]
+    except (KeyError, TypeError, ValueError):
+        return False
+    x1, y1, x2, y2 = p[0]
+    L = math.hypot(x2 - x1, y2 - y1)
+    if L <= 0.0:
+        return False
+    dx, dy = (x2 - x1) / L, (y2 - y1) / L
+    if abs(dx) <= 1e-9 or abs(dy) <= 1e-9:
+        return False
+    return all(abs(dx * (y - y1) - dy * (x - x1)) <= DB.TOL_POSITION for a, b, c, d in p for x, y in ((a, b), (c, d)))
+
+
+def conventions(cas: Dict) -> List[str]:
+    """Les conventions de la version 1 qui touchent ce cas (lues sur ses données, avant tout défaut)."""
+    out = list(TOUJOURS)
+    cfg, p = cas.get("config"), cas.get("params") or {}
+    if _troncons(p):
+        out.append(ESPACEMENT)
+    if cfg == "C6":
+        prof = str(p.get("profil", ""))
+        out.append(CERCLE if prof.startswith("CHS") or prof.startswith("TUBE") else COINS)
+        jon = p.get("jonction", "angle")
+        if jon == "pleine" or (jon == "partielle" and _p_traverse(p)):
+            out.append(PLEINE_TUBE)
+    if cfg == "C8":
+        brut = p.get("elements")
+        if brut is None and "cordons" in p:
+            out.append(CORDONS)
+            brut = p.get("cordons") or []
+        els = LB.elements_c8({"elements": brut or []})
+        if any(el["type"] == "arc" and LB.est_actif(el) for el in els):
+            out.append(ARCS)
+        if any(el["type"] == "arc" and _franchit_zero(el) for el in els):
+            out.append(ZERO_360)
+        if any(LB.est_actif(el) and el.get("troncons", {}).get("n", 0) for el in els) and ESPACEMENT not in out:
+            out.append(ESPACEMENT)
+        try:
+            if any(d["nature"] != DB.ADMIS for d in DB.detecter(els)):
+                out.append(DOUBLONS)
+        except (ValueError, KeyError, TypeError):
+            pass                                            # une géométrie illisible : le calcul le refusera, en le nommant
+        if _ligne_oblique(els):
+            out.append(LIGNE_OBLIQUE)
+    return out
+
+
+def _p_traverse(p: Dict) -> bool:
+    """Une pénétration partielle qui traverse la paroi du tube (p ≥ t) : une pleine pénétration (§4.7.1)."""
+    try:
+        t = float(CF._profil(p["profil"]).get("t", 0.0) or 0.0)
+    except (ValueError, KeyError, TypeError):
+        return False
+    return t > 0 and float(p.get("p", 0.0)) >= t - 1e-9
+
+
+def _franchit_zero(el: Dict) -> bool:
+    try:
+        a1, a2 = float(el.get("ang1", 0.0)), float(el.get("ang2", 360.0))
+    except (TypeError, ValueError):
+        return False
+    return a2 < a1 and not el.get("balayage") and not el.get("longueur")
+
+
+def version_de(d: Dict) -> int:
+    """La version d'une note (1 si elle ne le dit pas) ; illisible : refus."""
+    v = d.get("version", 1)
+    if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+        raise ValueError(f"version de la note illisible : {v!r}")
+    if v > VERSION:
+        raise ValueError(f"note de soudures de version {v}, plus récente que ce moteur (version {VERSION}) : ouvrir la note avec "
+                         "la version du site qui l'a écrite")
+    return v
+
+
+def migrer(d: Dict) -> Dict:
+    """La note ``d`` (un dictionnaire, modifié en place et rendu) portée à la version courante : chaque cas d'une version
+    plus ancienne reçoit son ``origine`` (version, conventions) et son référentiel d'alors (l'édition 2005)."""
+    v = version_de(d)
+    if v < VERSION:
+        for c in d.get("cas") or []:
+            if isinstance(c, dict):
+                c.setdefault("origine", {"version": v, "conventions": conventions(c)})
+                c.setdefault("referentiel", RF.defaut())
+    d["version"] = VERSION
+    return d
