@@ -11,6 +11,10 @@
 //     conteneur      l'élément de l'écran où le pavé s'ajoute (au téléphone : une feuille montante).
 //     champ()        rend le champ courant (un HTMLInputElement). Lu au montage, après chaque « Suivant › », et quand le
 //                    champ attaché a quitté la page (l'écran l'a redessiné). Facultatif : attacher() suffit.
+//                    Au montage, ce champ est attaché tout de suite, mais focalisé juste APRÈS le retour de monterPave
+//                    (une microtâche) : le « focusin » qui suit trouve « pave = monterPave(…) » déjà affecté, et l'écran
+//                    n'en monte pas un second (sans await entre les deux). Le pavé ne se rattache jamais sur son
+//                    propre focus ; il ne focalise pas un champ qui n'est plus l'attaché (l'écran en a attaché un autre).
 //     surSuivant(champ), surValider(champ), surAnnuler(champ)
 //                    appelés APRÈS l'effet de la touche sur le champ (« Suivant › », « OK », « Annuler »).
 //     suivant        true | false | (champ) => booléen : la touche « Suivant › » se montre. Relu à chaque attache (le
@@ -30,9 +34,22 @@
 //     champ natif : rien de tapé, rien d'envoyé) ;
 //   « keydown » Backspace sur le champ, quand « ⌫ » le trouve vide (comme le clavier : un champ « vide = automatique »
 //     se vide exprès, commun.viderAuFocus) ;
-//   « pave:taille » (bubbles, detail.hauteur en px) sur le conteneur, quand la hauteur du pavé change (0 à la fermeture) ;
-//   --pave-hauteur sur :root (la hauteur en px), retirée quand plus aucun pavé n'est monté : l'écran recadre son
-//     dessin AU-DESSUS (la cote éditée n'est jamais couverte).
+//   « pave:taille » (bubbles, detail.hauteur en px) sur le conteneur, et --pave-hauteur sur :root : la hauteur VUE du
+//     pavé — getBoundingClientRect() de div.pave, ses bordures et ses marges internes comprises, au pixel supérieur —,
+//     redite à chaque changement de sa boîte entière (bordure comprise) ; 0 à la fermeture ; la variable est retirée
+//     quand plus aucun pavé n'est monté.
+//     C'est le pavé SEUL. L'écran y AJOUTE ce que porte sa propre feuille : les marges internes et la bordure de son
+//     conteneur, la tête et les champs de la feuille, la zone sûre du bas (env(safe-area-inset-bottom)). Ou il mesure
+//     sa feuille entière. Puis il recadre son dessin AU-DESSUS : la cote éditée n'est jamais couverte.
+//
+// Les touches
+//   Une touche joue au CLIC d'un appui (pointerdown) commencé SUR elle, par le même pointeur (même pointerId). Un clic
+//   sans cet appui est ignoré : c'est le clic de compatibilité qui suit le toucher qui a OUVERT le pavé (son appui a
+//   commencé ailleurs, sur le dessin ; le pavé est venu sous le doigt). Un moteur dont le clic ne porte pas l'identifiant
+//   de l'appui : le dernier appui, lâché il y a moins de CLIC_APRES_MS, et sur cette touche. Le clic sans pointeur
+//   (detail 0 : Entrée ou Espace sur une touche focalisée par un lecteur d'écran, element.click()) joue toujours.
+//   Hauteur d'une touche : --pave-touche, variable PUBLIQUE documentée en tête de css/pave.css ; au doigt (pointer:
+//   coarse), jamais moins de 44 px.
 //
 // Les attributs (stables, pour le harnais)
 //   div.pave[role=group][aria-label="Pavé numérique"][data-suivant="oui|non"] > div.pave-grille > seize touches ;
@@ -76,6 +93,7 @@ const ATTENTE_FEUILLE_MS = 1500;   // la feuille tarde ou manque : le pavé se m
 const APPUI_MS = 90;               // une touche brève reste appuyée à l'œil au moins ce temps
 const REPETE_APRES_MS = 450;       // « ⌫ » tenu : il efface après ce temps…
 const REPETE_MS = 70;              // … puis à ce rythme
+const CLIC_APRES_MS = 1000;        // un appui lâché depuis plus longtemps n'attend plus son clic (au doigt : 0 à 350 ms)
 const NUMERIQUE = 'input[inputmode="decimal"], input[inputmode="numeric"]';
 
 // ------------------------------------------------------------------ le texte (fonctions PURES)
@@ -216,7 +234,9 @@ export function monterPave(conteneur, options = {}) {
   const secours = setTimeout(montrer, ATTENTE_FEUILLE_MS);
   signal.addEventListener("abort", () => clearTimeout(secours), { once: true });
 
-  // ---- la hauteur : annoncée à l'écran à chaque changement (rangées compactes, feuille cachée, fermeture)
+  // ---- la hauteur VUE : annoncée à l'écran à chaque changement de la boîte entière du pavé (rangées compactes, marge
+  // interne ou bordure posée par l'écran, feuille cachée, fermeture). getBoundingClientRect, au pixel supérieur : ce que
+  // l'œil voit, bordures et marges internes comprises (le pixel entamé est compté, la cote n'est jamais rognée)
   let derniere = -1;
   function annoncer(h) {
     if (h === derniere) return;
@@ -225,8 +245,9 @@ export function monterPave(conteneur, options = {}) {
     publierHauteur();
     conteneur.dispatchEvent(new CustomEvent("pave:taille", { bubbles: true, detail: { hauteur: h } }));
   }
-  const taille = new ResizeObserver(() => { if (!signal.aborted) annoncer(el.offsetHeight); });
-  taille.observe(el);
+  const hauteurVue = () => Math.max(0, Math.ceil(el.getBoundingClientRect().height - 0.01));
+  const taille = new ResizeObserver(() => { if (!signal.aborted) annoncer(hauteurVue()); });
+  taille.observe(el, { box: "border-box" });
   signal.addEventListener("abort", () => taille.disconnect(), { once: true });
 
   // ---- le champ attaché
@@ -338,7 +359,22 @@ export function monterPave(conteneur, options = {}) {
   }
 
   // ---- le doigt et la souris : le focus RESTE dans le champ (pointerdown empêché) ; la touche joue au clic, qui ne vient
-  // que si le doigt lâche sur elle (glisser hors d'une touche l'annule), et qui vient aussi d'un lecteur d'écran
+  // que si le doigt lâche sur elle (glisser hors d'une touche l'annule), et qui vient aussi d'un lecteur d'écran.
+  // Le clic d'un POINTEUR ne joue que s'il clôt un appui commencé sur cette touche (appuiDuClic) : le clic de
+  // compatibilité du toucher qui a ouvert le pavé (appui commencé sur le dessin, pavé venu sous le doigt) n'écrit rien.
+  const appuis = new Map();  // pointerId → { touche, lache } : l'appui commencé sur une touche, en attente de son clic
+  function appuiDuClic(ev, b) {
+    let id = ev.pointerId;
+    if (!appuis.has(id)) {
+      // un moteur dont le clic ne porte pas l'identifiant de l'appui : le dernier appui, s'il vient d'être lâché
+      id = [...appuis.keys()].pop();
+      const d = appuis.get(id);
+      if (!d || !d.lache || performance.now() - d.lache > CLIC_APRES_MS) return false;
+    }
+    const a = appuis.get(id);
+    appuis.delete(id);         // un appui ne fait qu'un clic
+    return a.touche === b;
+  }
   let appuyee = null, depuis = 0, minuterie = 0, repetee = false;
   function relacher() {
     clearTimeout(minuterie);
@@ -359,6 +395,9 @@ export function monterPave(conteneur, options = {}) {
     if (!b) return;
     ev.preventDefault();
     if (ev.button !== 0 || b.disabled) return;
+    appuis.delete(ev.pointerId);           // (rangé en dernier : le plus récent)
+    appuis.set(ev.pointerId, { touche: b, lache: 0 });
+    if (appuis.size > 8) appuis.delete(appuis.keys().next().value);
     relacher();
     repetee = false;
     appuyee = b;
@@ -367,12 +406,19 @@ export function monterPave(conteneur, options = {}) {
     if (b.dataset.touche === "⌫") repeter(REPETE_APRES_MS);
   }, { signal });
   el.addEventListener("pointerup", relacher, { signal });
+  el.addEventListener("pointerup", (ev) => { const a = appuis.get(ev.pointerId); if (a) a.lache = performance.now(); }, { signal });
   el.addEventListener("pointercancel", relacher, { signal });
+  el.addEventListener("pointercancel", (ev) => appuis.delete(ev.pointerId), { signal });
   el.addEventListener("pointerleave", relacher, { signal });
   el.addEventListener("contextmenu", (ev) => ev.preventDefault(), { signal });
+  // (le mousedown de compatibilité du toucher qui a ouvert le pavé tombe aussi sur une touche : empêché, il ne prend pas
+  //  le focus au champ ; celui d'un appui sur une touche ne vient pas, son pointerdown est empêché)
+  el.addEventListener("mousedown", (ev) => ev.preventDefault(), { signal });
   el.addEventListener("click", (ev) => {
     const b = ev.target.closest("button[data-touche]");
-    if (!b || b.disabled || b.hidden) return;
+    if (!b) return;
+    if (ev.detail !== 0 && !appuiDuClic(ev, b)) return;   // un clic de pointeur sans son appui sur cette touche
+    if (b.disabled || b.hidden) return;
     if (repetee && b.dataset.touche === "⌫") { repetee = false; return; }   // « ⌫ » tenu a déjà effacé
     jouer(b.dataset.touche);
   }, { signal });
@@ -393,7 +439,12 @@ export function monterPave(conteneur, options = {}) {
     arret.abort();
     el.remove();
   }
-  if (o.champ) attacherChamp(o.champ(), true);
+  // le champ de l'écran : attaché tout de suite (inputmode="none" avant tout focus), focalisé APRÈS le retour (voir l'API)
+  if (o.champ) {
+    const c = o.champ();
+    attacherChamp(c, false);
+    queueMicrotask(() => { if (!signal.aborted && c && c === attache && c.isConnected) donnerFocus(c); });
+  }
   return {
     attacher: (c) => attacherChamp(c, true),
     detacher: detacherChamp,

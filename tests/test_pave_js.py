@@ -13,9 +13,18 @@ le reste (le DOM, les gestes, les tailles) se mesure dans un vrai navigateur, ho
    cahier ; il ne convertit jamais le texte en nombre (le moteur Python lit le texte) ; chaque écouteur porte le signal
    du montage, l'observateur de taille se déconnecte, aucun setInterval.
 4. La feuille css/pave.css : les jetons de la charte (aucune couleur écrite en dur), le thème sombre, aucune ressource
-   externe ; touches de 50 px, 40 px dans une fenêtre de 560 px de haut ou moins.
-5. Les MUTATIONS : chaque contrôle principal sait rougir (le « −0 » permis, la seconde virgule acceptée, « ± » posé
-   au curseur, « . » non lu, un écouteur sans signal).
+   externe ; touches de 50 px, 40 px dans une fenêtre de 560 px de haut ou moins ; au doigt (pointer: coarse), jamais
+   moins de 44 px ; --pave-touche PUBLIQUE, documentée en tête, que la feuille lit sans jamais la poser.
+5. Le BANC : pave.js tel quel dans un faux document (propagation capture et bulle, focus, feuilles, observateur de
+   taille), sans navigateur. Un écran qui monte le pavé à son « focusin » n'en monte qu'UN (le focus vient après le
+   retour de monterPave) ; ce focus différé ne vole pas le champ attaché entre-temps. Une touche ne joue qu'au clic d'un
+   appui commencé sur elle, par le même pointeur ; le clic de compatibilité (sans appui) n'écrit rien ; le clavier
+   (detail 0) joue. La hauteur annoncée est la hauteur VUE (getBoundingClientRect, au pixel supérieur), observée sur la
+   boîte entière.
+6. Les MUTATIONS : chaque contrôle principal sait rougir (le « −0 » permis, la seconde virgule acceptée, « ± » posé
+   au curseur, « . » non lu, un écouteur sans signal ; puis l'ancien code de chaque correctif du 04/12 : le focus
+   donné pendant le montage, offsetHeight et la boîte de contenu, le clic joué sans son appui, le plancher du doigt
+   retiré ; et le clavier refusé, l'identifiant du pointeur ignoré, l'appui éternel, le focus différé sans garde).
 
     python3 tests/test_pave_js.py
 """
@@ -275,15 +284,281 @@ chk("pave.css : aucune couleur écrite en dur — les jetons de css/charte.css",
 chk("pave.css : aucune ressource externe (ni url(), ni @import, ni @font-face)", not re.search(r"url\s*\(|@import|@font-face", CSS_CODE), "")
 chk("pave.css : le thème sombre a ses règles ([data-theme=\"dark\"], comme la charte)", CSS_CODE.count('[data-theme="dark"]') >= 3, "")
 _compact = re.search(r"@media \(max-height: 560px\) \{(.*)", CSS_CODE, re.S)
-chk("pave.css : touches de 50 px de haut (≥ 48), 40 px dans une fenêtre de 560 px de haut ou moins",
-    re.search(r"\.pave \{[^}]*--pave-touche: 50px;", CSS_CODE) is not None and _compact is not None
-    and re.search(r"\.pave \{[^}]*--pave-touche: 40px;", _compact.group(1)) is not None, "")
+chk("pave.css : touches de 50 px de haut (≥ 48), 40 px dans une fenêtre de 560 px de haut ou moins (le défaut de --pave-touche)",
+    re.search(r"\.pave \{[^}]*--pave-touche-defaut: 50px;", CSS_CODE) is not None and _compact is not None
+    and re.search(r"\.pave \{[^}]*--pave-touche-defaut: 40px;", _compact.group(1)) is not None, "")
+
+
+def juger_css(css):
+    """Les règles de la hauteur des touches : nom → (vrai, ce qui a été vu)."""
+    code = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    tete = css.split("*/")[0]
+    rangees = re.findall(r"grid-template-rows: ([^;]+);", code)
+    return {
+        "publique": ("--pave-touche " in tete and "PUBLIQUE" in tete and "sur .pave" in tete and "pointer: coarse" in tete and "44 px" in tete, tete[:200]),
+        "lue": (not re.search(r"--pave-touche\s*:", code)
+                and "--pave-rangee: var(--pave-touche, var(--pave-touche-defaut));" in code
+                and len(rangees) >= 2 and all(re.fullmatch(r"repeat\([24], var\(--pave-rangee\)\)", x) for x in rangees), rangees),
+        "doigt": (re.search(r"@media \(pointer: coarse\) \{\s*\.pave-grille \{ --pave-rangee: max\(44px, var\(--pave-touche, "
+                            r"var\(--pave-touche-defaut\)\)\); \}\s*\}", code) is not None, "@media (pointer: coarse)"),
+    }
+
+
+CSS_JUGE = juger_css(CSS)
+chk("pave.css : --pave-touche est PUBLIQUE et documentée en tête (l'écran la pose sur .pave ou un ancêtre ; 44 px au moins au doigt)",
+    *CSS_JUGE["publique"])
+chk("pave.css ne pose jamais --pave-touche : il la lit (var(--pave-touche, défaut)), et chaque grid-template-rows lit la rangée qui en dépend",
+    *CSS_JUGE["lue"])
+chk("pave.css : au doigt (pointer: coarse), une touche n'a jamais moins de 44 px — max(44px, --pave-touche), même en fenêtre basse",
+    *CSS_JUGE["doigt"])
 chk("pave.css : chaque touche a sa case (seize zones), et « OK » prend celle de « Suivant › » quand il est caché",
     all(re.search(r"\.pave-%s \{ grid-area: %s; \}" % (z, z), CSS_CODE) for z in
         ["c%d" % i for i in range(10)] + ["eff", "sig", "vir", "ann", "sui", "ok"])
     and '"c1 c2 c3 ok"' in CSS_CODE and '"sig c0 vir ok"' in CSS_CODE, "")
 
-# ------------------------------------------------------------------ 5. les mutations : chaque contrôle sait rougir
+# ------------------------------------------------------------------ 5. le BANC : pave.js dans un faux document
+# Ce que le pavé fait du DOM, sans navigateur : des éléments (attributs, dataset, style, innerHTML des seize touches),
+# la propagation (capture, cible, bulle ; signal et once), le focus (focusin, focusout), les feuilles de <head> (chargées
+# au tour suivant), l'observateur de taille (déclenché à la main), une horloge à la main. Le navigateur, lui, est joué
+# hors dépôt (le harnais du pavé, six formats).
+BANC = r"""
+const st0 = setTimeout;
+const tour = () => new Promise((ok) => st0(ok, 5));
+let horloge = 1000;
+performance.now = () => horloge;
+const kebab = (k) => "data-" + String(k).replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+let actif = null;
+class Ev {
+  constructor(type, o = {}) { Object.assign(this, { bubbles: false, detail: 0 }, o); this.type = type; this.defaultPrevented = false; this.arrete = false; this.isTrusted = false; }
+  preventDefault() { this.defaultPrevented = true; }
+  stopPropagation() { this.arrete = true; }
+}
+globalThis.Event = Ev;
+globalThis.CustomEvent = class extends Ev {};
+globalThis.KeyboardEvent = class extends Ev {};
+// un sélecteur simple : balise, .classe, [attr], [attr="v"], [attr~="v"] ; une liste à virgules
+function correspond(n, s) {
+  const m = /^([a-z]*)((?:\.[\w-]+)*)((?:\[[^\]]+\])*)$/i.exec(s);
+  if (!m) throw new Error("sélecteur inconnu du banc : " + s);
+  if (m[1] && n.tagName !== m[1].toUpperCase()) return false;
+  for (const c of m[2].match(/\.[\w-]+/g) || []) if (!n.className.split(/\s+/).includes(c.slice(1))) return false;
+  for (const a of m[3].matchAll(/\[([\w-]+)(?:(~?=)"([^"]*)")?\]/g)) {
+    const v = n.getAttribute(a[1]);
+    if (v === null || (a[2] === "=" && v !== a[3]) || (a[2] === "~=" && !v.split(/\s+/).includes(a[3]))) return false;
+  }
+  return true;
+}
+class N {
+  constructor(tag, attrs = {}) {
+    this.tagName = tag.toUpperCase(); this.a = new Map(); this.enfants = []; this.parent = null; this.ec = [];
+    this.hidden = false; this.disabled = false; this.readOnly = false; this.vu = 0; this.offset = 0; this.poses = 0;
+    this.selectionStart = null; this.selectionEnd = null;
+    for (const [k, v] of Object.entries(attrs)) this.a.set(k, String(v));
+    this.value = this.defaultValue = attrs.value ?? "";
+    const st = new Map();
+    this.style = { get display() { return st.get("display") || ""; }, set display(v) { st.set("display", v); },
+      setProperty: (k, v) => st.set(k, v), removeProperty: (k) => st.delete(k), getPropertyValue: (k) => st.get(k) || "" };
+    this.dataset = new Proxy({}, { get: (_, k) => this.a.get(kebab(k)), set: (_, k, v) => { this.a.set(kebab(k), String(v)); return true; },
+      deleteProperty: (_, k) => { this.a.delete(kebab(k)); return true; } });
+  }
+  setAttribute(n, v) { if (n === "inputmode") this.poses += 1; this.a.set(n, String(v)); }
+  getAttribute(n) { return this.a.has(n) ? this.a.get(n) : null; }
+  removeAttribute(n) { this.a.delete(n); }
+  get className() { return this.a.get("class") || ""; }
+  set className(v) { this.a.set("class", String(v)); }
+  append(...xs) { for (const x of xs) { if (x.parent) x.remove(); x.parent = this; this.enfants.push(x); } }
+  remove() { if (this.parent) { this.parent.enfants = this.parent.enfants.filter((x) => x !== this); this.parent = null; } }
+  contains(x) { for (let n = x; n; n = n.parent) if (n === this) return true; return false; }
+  get isConnected() { let n = this; while (n.parent) n = n.parent; return n === DOC; }
+  matches(sel) { return sel.split(",").some((s) => correspond(this, s.trim())); }
+  closest(sel) { for (let n = this; n && n !== DOC; n = n.parent) if (n.matches(sel)) return n; return null; }
+  querySelectorAll(sel) { const out = []; const voir = (n) => { for (const e of n.enfants) { if (e.matches(sel)) out.push(e); voir(e); } }; voir(this); return out; }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+  set innerHTML(html) {
+    this.enfants = [];
+    const pile = [this];
+    for (const t of html.matchAll(/<(\/?)([a-zA-Z]+)([^>]*?)(\/?)>/g)) {
+      if (t[1]) { pile.pop(); continue; }
+      const e = new N(t[2]);
+      for (const a of t[3].matchAll(/([\w:-]+)="([^"]*)"/g)) e.a.set(a[1], a[2]);
+      pile[pile.length - 1].append(e);
+      if (!t[4]) pile.push(e);
+    }
+  }
+  addEventListener(type, f, o = {}) {
+    const opts = typeof o === "boolean" ? { capture: o } : o || {};
+    if (opts.signal && opts.signal.aborted) return;
+    const e = { type, f, capture: !!opts.capture, once: !!opts.once };
+    this.ec.push(e);
+    if (opts.signal) opts.signal.addEventListener("abort", () => { this.ec = this.ec.filter((x) => x !== e); }, { once: true });
+  }
+  dispatchEvent(ev) {
+    ev.target = this;
+    const chemin = [];
+    for (let n = this; n; n = n.parent) chemin.push(n);
+    const appeler = (n, phase) => {
+      for (const e of n.ec.slice()) {
+        if (e.type !== ev.type || ev.arrete || (phase === "capture" && !e.capture) || (phase === "bulle" && e.capture)) continue;
+        if (e.once) n.ec = n.ec.filter((x) => x !== e);
+        e.f.call(n, ev);
+      }
+    };
+    for (let i = chemin.length - 1; i > 0; i--) appeler(chemin[i], "capture");
+    appeler(this, "cible");
+    if (ev.bubbles) for (let i = 1; i < chemin.length; i++) appeler(chemin[i], "bulle");
+    return !ev.defaultPrevented;
+  }
+  focus() {
+    if (actif === this) return;
+    const avant = actif;
+    actif = this;
+    if (avant) avant.dispatchEvent(new Ev("focusout", { bubbles: true }));
+    this.dispatchEvent(new Ev("focusin", { bubbles: true }));
+  }
+  blur() { if (actif === this) { actif = null; this.dispatchEvent(new Ev("focusout", { bubbles: true })); } }
+  getBoundingClientRect() { return { top: 0, left: 0, right: 0, width: 0, height: this.vu, bottom: this.vu }; }
+  get offsetHeight() { return this.offset; }
+  setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; }
+}
+const DOC = new N("#document"), HTML = new N("html"), HEAD = new N("head"), BODY = new N("body");
+DOC.append(HTML);
+HTML.append(HEAD, BODY);
+function lien() {
+  const l = new N("link");
+  l.sheet = null;
+  const reflet = (nom, poser) => Object.defineProperty(l, nom, { get: () => l.getAttribute(nom) || "", set: (v) => { l.setAttribute(nom, v); if (poser) poser(); } });
+  reflet("rel");
+  reflet("media");
+  reflet("href", () => st0(() => { l.sheet = { disabled: false }; l.dispatchEvent(new Ev("load")); }, 0));
+  return l;
+}
+globalThis.document = { documentElement: HTML, head: HEAD, body: BODY, get activeElement() { return actif || BODY; },
+  createElement: (t) => (t === "link" ? lien() : new N(t)), querySelectorAll: (s) => DOC.querySelectorAll(s), querySelector: (s) => DOC.querySelector(s) };
+const observateurs = [];
+globalThis.ResizeObserver = class { constructor(f) { this.f = f; this.cibles = []; observateurs.push(this); } observe(el, o) { this.cibles.push({ el, o: o || null }); } disconnect() { this.cibles = []; } };
+const m = await import(process.argv[1]);
+const R = {};
+const feuilleDe = (...xs) => { const f = new N("section"); BODY.append(f); f.append(...xs); return f; };
+
+// 1. le double montage : l'écran monte le pavé à son « focusin » s'il n'en a pas (les Soudures, sans leur drapeau)
+{
+  const champ = new N("input", { inputmode: "decimal", value: "150" }), zone = new N("div"), f = feuilleDe(champ, zone);
+  let pave = null, montages = 0;
+  const monter = () => { montages += 1; return m.monterPave(zone, { champ: () => champ }); };
+  f.addEventListener("focusin", (ev) => { if (ev.target === champ && !pave) pave = monter(); });
+  pave = monter();
+  const retour = { actif: actif === champ, mode: champ.getAttribute("inputmode") };
+  await tour();
+  R.focus = { montages, paves: zone.enfants.filter((x) => x.className === "pave").length, poses: champ.poses, retour,
+              actif: actif === champ, mode: champ.getAttribute("inputmode") };
+  pave.fermer(); champ.blur(); f.remove();
+}
+// 1 bis. le focus différé ne vole pas le champ que l'écran a attaché entre-temps ; un pavé fermé aussitôt ne focalise rien
+{
+  const a = new N("input", { inputmode: "decimal" }), b = new N("input", { inputmode: "decimal" }), zone = new N("div"), f = feuilleDe(a, b, zone);
+  const p = m.monterPave(zone, { champ: () => a });
+  p.attacher(b);
+  await tour();
+  const vole = { actif: actif === b ? "b" : actif === a ? "a" : null, modes: [a.getAttribute("inputmode"), b.getAttribute("inputmode")] };
+  p.fermer(); b.blur();
+  const q = m.monterPave(zone, { champ: () => a });
+  q.fermer();
+  await tour();
+  R.focusDiffere = { vole, ferme: { actif: actif === a, mode: a.getAttribute("inputmode") } };
+  f.remove();
+}
+// 3. le clic fantôme : une touche ne joue qu'au clic d'un appui commencé sur elle, par le même pointeur
+{
+  const champ = new N("input", { inputmode: "decimal" }), zone = new N("div"), f = feuilleDe(champ, zone);
+  const p = m.monterPave(zone, { champ: () => champ });
+  await tour();
+  const k = (t) => p.element.querySelector(`[data-touche="${t}"]`);
+  const ev = (b, type, o) => b.dispatchEvent(new Ev(type, { bubbles: true, button: 0, ...o }));
+  const toucher = (b, id) => { ev(b, "pointerdown", { pointerId: id }); horloge += 40; ev(b, "pointerup", { pointerId: id }); horloge += 10; };
+  const vus = [];
+  const lire = () => vus.push(champ.value);
+  toucher(k("8"), 3); ev(k("8"), "click", { pointerId: 3, detail: 1 }); lire();         // un vrai toucher : « 8 »
+  ev(k("5"), "click", { pointerId: 4, detail: 1 }); lire();                             // le clic de compatibilité, sans appui : rien
+  toucher(k("7"), 5); ev(k("9"), "click", { pointerId: 5, detail: 1 }); lire();         // appui sur « 7 », clic sur « 9 » : rien
+  ev(k("2"), "click", { pointerId: -1, detail: 0 }); lire();                            // Entrée sur « 2 » focalisée : « 82 »
+  toucher(k("4"), 6); ev(k("4"), "click", { detail: 1 }); lire();                       // un clic sans identifiant, juste après son appui
+  ev(k("4"), "click", { pointerId: 6, detail: 1 }); lire();                             // le même appui ne joue pas deux fois
+  ev(k("6"), "click", { detail: 1 }); lire();                                           // un clic sans identifiant ni appui : rien
+  ev(k("1"), "pointerdown", { pointerId: 7 }); ev(k("2"), "pointerdown", { pointerId: 8 });  // deux doigts, chacun sa touche
+  ev(k("1"), "pointerup", { pointerId: 7 }); ev(k("1"), "click", { pointerId: 7, detail: 1 });
+  ev(k("2"), "pointerup", { pointerId: 8 }); ev(k("2"), "click", { pointerId: 8, detail: 1 }); lire();
+  ev(k("3"), "pointerdown", { pointerId: 9 }); ev(k("3"), "pointercancel", { pointerId: 9 }); ev(k("3"), "click", { pointerId: 9, detail: 1 }); lire();
+  toucher(k("5"), 10); horloge += 1500; ev(k("5"), "click", { detail: 1 }); lire();     // un appui lâché il y a 1,5 s n'attend plus son clic
+  R.clic = vus;
+  // le mousedown de compatibilité du même toucher tombe aussi sur la touche : empêché (il ne prend pas le focus au champ)
+  R.mousedown = !k("8").dispatchEvent(new Ev("mousedown", { bubbles: true, button: 0, detail: 1 }));
+  p.fermer(); champ.blur(); f.remove();
+}
+// 2. la hauteur VUE : getBoundingClientRect au pixel supérieur, observée sur la boîte entière
+{
+  const zone = new N("div"), f = feuilleDe(zone);
+  const tailles = [];
+  zone.addEventListener("pave:taille", (e) => tailles.push(e.detail.hauteur));
+  const p = m.monterPave(zone, {});
+  const o = observateurs[observateurs.length - 1];
+  await tour();
+  const boite = o.cibles.length && o.cibles[0].o ? o.cibles[0].o.box : null;
+  p.element.vu = 226.4; p.element.offset = 226;     // la boîte vue (bordures, marges internes) ; offsetHeight l'arrondit
+  o.f([{ target: p.element }]);
+  const v1 = HTML.style.getPropertyValue("--pave-hauteur");
+  p.element.vu = 218; p.element.offset = 218;
+  o.f([{ target: p.element }]);
+  const v2 = HTML.style.getPropertyValue("--pave-hauteur");
+  p.fermer();
+  R.hauteur = { boite, v1, v2, tailles, fin: HTML.style.getPropertyValue("--pave-hauteur") };
+  f.remove();
+}
+console.log(JSON.stringify(R));
+"""
+
+
+def jouer_banc(chemin):
+    """Le banc joué par node sur le module ``chemin`` (le vrai, ou un mutant) ; le JSON rendu (ou l'erreur)."""
+    s = None
+    try:
+        s = subprocess.run(["node", "--input-type=module", "-e", BANC, "file://" + chemin], capture_output=True, text=True, timeout=120)
+        return json.loads(s.stdout.strip().split("\n")[-1])
+    except Exception as e:  # noqa: BLE001
+        return {"erreur": f"{e} | {(s.stderr if s else '')[-400:]}"}
+
+
+def juger_banc(res):
+    """Chaque contrôle du banc : nom → (vrai, ce qui a été vu)."""
+    f, d, h = res.get("focus") or {}, res.get("focusDiffere") or {}, res.get("hauteur") or {}
+    return {
+        "double montage": (f.get("montages") == 1 and f.get("paves") == 1 and f.get("poses") == 1 and f.get("actif") is True
+                           and f.get("mode") == "none" and f.get("retour") == {"actif": False, "mode": "none"}, res.get("erreur") or f),
+        "focus différé": (d.get("vole") == {"actif": "b", "modes": ["decimal", "none"]} and d.get("ferme") == {"actif": False, "mode": "decimal"},
+                          res.get("erreur") or d),
+        "clic fantôme": (res.get("clic") == ["8", "8", "8", "82", "824", "824", "824", "82412", "82412", "82412"], res.get("erreur") or res.get("clic")),
+        "mousedown": (res.get("mousedown") is True, res.get("erreur") or res.get("mousedown")),
+        "hauteur vue": (h.get("boite") == "border-box" and h.get("v1") == "227px" and h.get("v2") == "218px" and h.get("tailles") == [227, 218, 0]
+                        and h.get("fin") == "", res.get("erreur") or h),
+    }
+
+
+BANC_RES = jouer_banc(PAVE_JS)
+BANC_JUGE = juger_banc(BANC_RES)
+LIBELLES_BANC = {
+    "double montage": "banc · un écran qui monte le pavé à son « focusin » (les Soudures sans drapeau) n'en monte qu'UN : au retour de monterPave le "
+                      "champ est attaché (inputmode none) mais pas focalisé ; le focus vient ensuite (une microtâche), le pavé ne se rattache pas",
+    "focus différé": "banc · ce focus différé ne vole pas le champ que l'écran a attaché entre-temps (attacher(b)) ; un pavé fermé aussitôt ne focalise rien",
+    "clic fantôme": "banc · une touche ne joue qu'au clic d'un appui commencé sur elle, par le même pointeur : le clic sans appui (compatibilité), "
+                    "l'appui sur « 7 » cliqué sur « 9 », l'appui annulé, l'appui vieux de 1,5 s n'écrivent rien ; le clavier (detail 0), deux doigts, "
+                    "un moteur au clic sans identifiant (juste après son appui) écrivent",
+    "mousedown": "banc · le mousedown de compatibilité de ce toucher, tombé sur une touche, est empêché : il ne prend pas le focus au champ",
+    "hauteur vue": "banc · la hauteur annoncée est la hauteur VUE (getBoundingClientRect 226,4 → 227 px, pas offsetHeight 226), observée sur la boîte "
+                   "entière (border-box) ; « pave:taille » 227, 218 puis 0 ; --pave-hauteur retirée à la fermeture",
+}
+for cle, libelle in LIBELLES_BANC.items():
+    chk(libelle, *BANC_JUGE[cle])
+
+# ------------------------------------------------------------------ 6. les mutations : chaque contrôle sait rougir
 MUTATIONS = [
     ("le « −0 » permis", "jamais −0", '  if (t === "-0") { t = "-"; x = Math.min(x, 1); y = Math.min(y, 1); }\n', ""),
     ("la seconde virgule acceptée", "virgule", '    if ((t.slice(0, x) + t.slice(y)).includes(",")) return rien;\n', ""),
@@ -303,6 +578,39 @@ with tempfile.TemporaryDirectory() as d:
         chk(f"mutation « {nom} » : le contrôle « {cible} » rougit", not juger(jouer(f))[cible][0], cible)
 _mutant = SOURCE_JS.replace('  el.addEventListener("pointerup", relacher, { signal });', '  el.addEventListener("pointerup", relacher);')
 chk("mutation « un écouteur sans signal » : le contrôle des écouteurs rougit", _mutant != SOURCE_JS and not juger_source(_mutant)["signal"][0], "")
+
+# les correctifs du 04/12 : l'ANCIEN code remis (le contrôle du correctif rougit), puis ce qui garde chacun
+FOCUS_DIFFERE = ("  if (o.champ) {\n    const c = o.champ();\n    attacherChamp(c, false);\n"
+                 "    queueMicrotask(() => { if (!signal.aborted && c && c === attache && c.isConnected) donnerFocus(c); });\n  }\n")
+MUTATIONS_BANC = [
+    ("correctif 1 : le focus donné PENDANT le montage (l'ancien code)", "double montage", FOCUS_DIFFERE, "  if (o.champ) attacherChamp(o.champ(), true);\n"),
+    ("correctif 2 : la hauteur lue par offsetHeight (l'ancien code)", "hauteur vue", "annoncer(hauteurVue())", "annoncer(el.offsetHeight)"),
+    ("correctif 2 : l'observateur sur la seule boîte de contenu (l'ancien code)", "hauteur vue", 'taille.observe(el, { box: "border-box" });',
+     "taille.observe(el);"),
+    ("correctif 3 : le clic joué sans son appui (l'ancien code)", "clic fantôme",
+     "    if (ev.detail !== 0 && !appuiDuClic(ev, b)) return;   // un clic de pointeur sans son appui sur cette touche\n", ""),
+    ("le clic sans pointeur (le clavier) refusé", "clic fantôme", "if (ev.detail !== 0 && !appuiDuClic(ev, b)) return;",
+     "if (!appuiDuClic(ev, b)) return;"),
+    ("l'identifiant du pointeur ignoré (le dernier appui seul)", "clic fantôme", "    let id = ev.pointerId;\n", "    let id;\n"),
+    ("l'appui qui attend son clic sans limite", "clic fantôme", " || performance.now() - d.lache > CLIC_APRES_MS", ""),
+    ("le mousedown de compatibilité laissé faire", "mousedown", '  el.addEventListener("mousedown", (ev) => ev.preventDefault(), { signal });\n', ""),
+    ("le focus différé sans garde (il volerait le champ attaché entre-temps)", "focus différé", "c && c === attache && c.isConnected", "c && c.isConnected"),
+]
+with tempfile.TemporaryDirectory() as d:
+    for nom, cible, avant, apres in MUTATIONS_BANC:
+        if SOURCE_JS.count(avant) != 1:
+            chk(f"mutation « {nom} » : le texte à muter est dans pave.js, une fois", False, avant)
+            continue
+        f = os.path.join(d, "pave.js")
+        with open(f, "w", encoding="utf-8") as h:
+            h.write(SOURCE_JS.replace(avant, apres))
+        rendu = juger_banc(jouer_banc(f))
+        chk(f"mutation « {nom} » : le contrôle « {cible} » du banc rougit", not rendu[cible][0], rendu[cible][1])
+_COARSE = "@media (pointer: coarse) {\n  .pave-grille { --pave-rangee: max(44px, var(--pave-touche, var(--pave-touche-defaut))); }\n}\n"
+chk("mutation « correctif 4 : le plancher de 44 px au doigt retiré (l'ancien code) » : le contrôle du doigt rougit",
+    CSS.count(_COARSE) == 1 and not juger_css(CSS.replace(_COARSE, ""))["doigt"][0], "")
+chk("mutation « --pave-touche posée par la feuille (l'ancien code : 50 px sur .pave) » : le contrôle « lue » rougit",
+    not juger_css(CSS.replace("--pave-touche-defaut: 50px;", "--pave-touche: 50px;"))["lue"][0], "")
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

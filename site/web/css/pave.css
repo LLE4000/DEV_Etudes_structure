@@ -2,16 +2,24 @@
    partagée par les Soudures et la Section quelconque. Les jetons de css/charte.css, thèmes clair et sombre ; aucune
    police distante.
 
+   LA VARIABLE PUBLIQUE
+   --pave-touche   la hauteur d'une touche. Cette feuille ne la pose jamais : elle lit var(--pave-touche, défaut), le
+                   défaut valant 50 px, et 40 px dans une fenêtre de 560 px de haut ou moins. L'écran la pose sur .pave
+                   ou sur un de ses ancêtres (sa feuille) ; elle vaut alors dans toutes les fenêtres.
+                   Au doigt (pointer: coarse), une touche n'a JAMAIS moins de 44 px, quelle que soit la valeur posée.
+   Les autres variables (--pave-touche-defaut, --pave-rangee, --pave-ecart) sont internes : l'écran ne les pose pas.
+
    .pave (le conteneur des requêtes « pave ») > .pave-grille (la grille) > seize button.pave-t. Les cases :
    c0 à c9 les chiffres, eff « ⌫ », sig « ± », vir « , », ann « Annuler », sui « Suivant › », ok « OK ».
    - partout : quatre colonnes, touches de 50 px de haut (au téléphone 390 px : 86 × 50) ; 440 px de large au plus ;
-   - fenêtre de 560 px de haut ou moins : touches de 40 px ; et si le pavé a 600 px de large, deux rangées ;
+   - fenêtre de 560 px de haut ou moins : touches de 40 px (44 px au doigt) ; si le pavé a 600 px de large, deux rangées ;
    - sans « Suivant › » (data-suivant="non") : « OK » prend la place, sur deux cases.
    Le pavé n'a pas de marge extérieure : la feuille de l'écran porte la sienne, et la zone sûre du bas
-   (env(safe-area-inset-bottom)). */
+   (env(safe-area-inset-bottom)). La hauteur que js/pave.js annonce (--pave-hauteur, « pave:taille ») est celle du pavé
+   SEUL, vue à l'écran : l'écran y ajoute sa propre feuille. */
 
 .pave {
-  --pave-touche: 50px;
+  --pave-touche-defaut: 50px;
   --pave-ecart: 6px;
   container: pave / inline-size;
   width: 100%;
@@ -22,9 +30,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 .pave-grille {
+  --pave-rangee: var(--pave-touche, var(--pave-touche-defaut));
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(4, var(--pave-touche));
+  grid-template-rows: repeat(4, var(--pave-rangee));
   grid-template-areas:
     "c7 c8 c9 eff"
     "c4 c5 c6 ann"
@@ -40,6 +49,10 @@
     "c4 c5 c6 ann"
     "c1 c2 c3 ok"
     "sig c0 vir ok";
+}
+/* au doigt : jamais moins de 44 px, quoi que demandent la fenêtre basse ou l'écran */
+@media (pointer: coarse) {
+  .pave-grille { --pave-rangee: max(44px, var(--pave-touche, var(--pave-touche-defaut))); }
 }
 
 /* ---------------------------------------------------------------- les touches */
@@ -99,9 +112,9 @@
 .pave-vir { grid-area: vir; } .pave-ann { grid-area: ann; } .pave-sui { grid-area: sui; } .pave-ok { grid-area: ok; }
 
 /* ---------------------------------------------------------------- la fenêtre basse (560 px ou moins : paysage, clavier
-   physique, fenêtre partagée) : touches de 40 px ; un pavé large passe sur deux rangées */
+   physique, fenêtre partagée) : touches de 40 px (44 px au doigt) ; un pavé large passe sur deux rangées */
 @media (max-height: 560px) {
-  .pave { --pave-touche: 40px; --pave-ecart: 4px; }
+  .pave { --pave-touche-defaut: 40px; --pave-ecart: 4px; }
   .pave-t { font-size: 19px; }
   .pave-vir { font-size: 24px; padding-bottom: 8px; }
   .pave-sig { font-size: 22px; }
@@ -112,7 +125,7 @@
     .pave-grille {
       max-width: 760px;
       grid-template-columns: repeat(8, minmax(0, 1fr));
-      grid-template-rows: repeat(2, var(--pave-touche));
+      grid-template-rows: repeat(2, var(--pave-rangee));
       grid-template-areas:
         "c1 c2 c3 c4 c5 sig vir eff"
         "c6 c7 c8 c9 c0 ann sui ok";
