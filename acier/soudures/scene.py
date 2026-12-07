@@ -23,6 +23,7 @@ Rien n'est calculé ici (R3) : la géométrie est celle des éléments saisis et
 du moteur. Unités : mm, N, N·mm ; y vers le haut ; angles en degrés.
 """
 import math
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from . import configurations as CF
@@ -445,7 +446,9 @@ class Placeur:
         self.prises.append(d)
         return d
 
-    def poser(self, cle: str, sorte: str, texte: str, essais: Sequence[Tuple[float, float]], dans=None, **extra) -> Dict:
+    def poser(self, cle: str, sorte: str, texte: str, essais: Sequence[Tuple[float, float]], dans=None, force: bool = True, **extra) -> Optional[Dict]:
+        """``force`` faux (07/12/2026) : sans place libre, rien n'est posé (None) — pour une étiquette secondaire, qui se tait
+        plutôt que de couvrir une autre."""
         corps = CORPS.get(sorte, 12.0)
         w, h = largeur_texte(texte, corps) * self.k, hauteur_texte(corps) * self.k
         choix = None
@@ -461,6 +464,7 @@ class Placeur:
             if dans:
                 x0, y0 = dans(x0, y0, w, h)
             choix = (x0, y0)
+            libre = False
             for n in range(1, 40):
                 for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
                     x, y = x0 + dx * n * h * 0.6, y0 + dy * n * h * 0.6
@@ -468,10 +472,13 @@ class Placeur:
                         x, y = dans(x, y, w, h)
                     if self.libre(x, y, w, h):
                         choix = (x, y)
+                        libre = True
                         break
                 else:
                     continue
                 break
+            if not libre and not force:
+                return None
         return self.retenir(dict({"cle": cle, "sorte": sorte, "texte": texte, "x": choix[0], "y": choix[1], "w": w, "h": h, "corps": corps}, **extra))
 
 
@@ -548,6 +555,24 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
     G = sc["G"]
     if G is not None:
         P.retenir({"cle": "g:marque", "sorte": "marque", "texte": "", "x": G[0], "y": G[1], "w": 30 * k, "h": 30 * k, "corps": 0})
+        if not (eff or note):
+            # (07/12/2026, harnais) le nom « G » que le peintre écrit à gauche sous la marque : une pastille ne s'y pose pas
+            # (la verticale seule : « a 10 » couvrait « G », tablette portrait)
+            wg = largeur_texte("G", 12.0) * k
+            P.retenir({"cle": "g:nom", "sorte": "marque", "texte": "", "x": G[0] - 13 * k - wg / 2, "y": G[1] + 14 * k, "w": wg,
+                       "h": hauteur_texte(12.0) * k, "corps": 0})
+    # (07/12/2026, harnais) le repère dessiné (x →, y ↑, z ⊙) : au point de charge pour une pièce plane, au coin du dessin
+    # sinon (le peintre, ``_axes``) — les étiquettes l'évitent (« + » couvrait « x » en 390 × 500)
+    if not eff and not note:
+        if sc["sorte"] in ("plat", "libre"):
+            o = (0.0, 0.0)
+        elif cadre:
+            o = (cadre[0] + 40 * k, cadre[1] + 46 * k)
+        else:
+            o = None
+        if o is not None:
+            # (la boîte couvre les flèches de 30 px, « x » à leur bout, « y » au-dessus, « z ⊙ » à droite sous l'origine)
+            P.retenir({"cle": "axes:marque", "sorte": "marque", "texte": "", "x": o[0] + 30 * k, "y": o[1] + 10 * k, "w": 76 * k, "h": 84 * k, "corps": 0})
     ch = sc["charge"]
     out: List[Dict] = []
     if ch and sc["sorte"] in ("plat", "libre", "gabarit"):
@@ -557,10 +582,17 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
         # flèche — les points critiques, les cotes et les pastilles les évitent. Avant, dessinés à part, « Vy −32,5 kN
         # (plat avant) » passait sur l'étiquette « 23,6 % » au téléphone (deux plats, par plat)
         out += _etiquettes_charge(P, sc, k, dans)
-    # 2 · les points critiques (les plus importants : leur place d'abord)
+    # 2 · les points critiques (les plus importants : leur place d'abord). (07/12/2026, harnais) Dans la vue Efforts, les ex
+    # æquo se placent APRÈS G, le bras et le moment en G, et seulement là où la place est libre : sur une petite toile
+    # (390 × 330, la verticale seule), le repli posait Mz,G sur le taux d'un bout — le point ex æquo reste marqué ◉, et son
+    # taux est celui du premier
+    differes = []
     for c in sc["critiques"]:
         txt = textes.get(f"critique:{c['i']}") or (f"{c['q_n']:.0f} N/mm · {texte_taux(c['taux'])}".replace(".", ",") if eff else texte_taux(c["taux"]))
         essais = _essais_critique(c, txt, k, sc)
+        if eff and c["i"] > 0:
+            differes.append((c, txt, essais))
+            continue
         lab = P.poser(f"critique:{c['i']}", "critique", txt, essais, dans, point=c["point"])
         # (deux ex æquo à la même place : le second ne s'écrit pas, son point reste marqué)
         out.append(lab)
@@ -643,9 +675,34 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
         if G is not None and MG and abs(MG[2]) > 1.0:
             txt = textes.get("mg") or f"M{sc['noms_axes'][2].lower()},G {_frs(MG[2] / 1e6, 3)} kN·m"
             lm = largeur_texte(txt, CORPS["mg"])
-            essais = [(G[0] + dx * k, G[1] + dy * k) for dx, dy in ((0, 50), (0, -50), (-(lm / 2 + 40), 0), (lm / 2 + 40, 0), (0, 76), (0, -76), (0, 102), (0, -102))]
-            out.append(P.poser("mg", "mg", txt, essais, dans))
+            # (07/12/2026) plus de places essayées — en diagonale, plus loin — avant le repli : en 390 × 330, la verticale seule
+            # posait Mz,G sur le taux d'un bout de la verticale
+            essais = [(G[0] + dx * k, G[1] + dy * k) for dx, dy in ((0, 50), (0, -50), (-(lm / 2 + 40), 0), (lm / 2 + 40, 0), (0, 76), (0, -76), (0, 102), (0, -102),
+                                                                     (-(lm / 2 + 30), 40), (-(lm / 2 + 30), -40), (lm / 2 + 30, 40), (lm / 2 + 30, -40),
+                                                                     (-(lm / 2 + 60), 0), (lm / 2 + 60, 0), (0, 128), (0, -128))]
+            if b:                                       # (puis le long du bras, là où le dessin est vide : entre R et la pièce)
+                for f_ in (0.35, 0.65, 0.2, 0.8):
+                    for off in (36.0, -36.0, 62.0, -62.0):
+                        essais.append((Gp[0] + (Hh[0] - Gp[0]) * f_ + vv[0] * off * k, Gp[1] + (Hh[1] - Gp[1]) * f_ + vv[1] * off * k))
+            # (sans place libre — une toile de 390 × 330 —, Mz,G se tait sur le dessin plutôt que de couvrir le taux : la carte
+            #  le dit, « G · Mz,G · bras »)
+            lab = P.poser("mg", "mg", txt, essais, dans, force=False)
+            if lab:
+                out.append(lab)
     hp = sc.get("hors_plan") or {}
+    if eff and hp.get("axe_neutre"):
+        # (07/12/2026, harnais) le nom de l'axe neutre, PLACÉ près d'un bout de l'axe (peint à part, il passait sous le taux
+        # d'un arc ou sous « G (0,00 ; 43,50) »)
+        a1, a2 = hp["axe_neutre"]
+        ux, uy = a2[0] - a1[0], a2[1] - a1[1]
+        ln = math.hypot(ux, uy) or 1.0
+        ux, uy = ux / ln, uy / ln
+        essais = []
+        for bout, sgn in ((a2, -1.0), (a1, 1.0)):
+            for d in (40.0, 70.0, 100.0):
+                for off in (0.0, 14.0, -14.0):
+                    essais.append((bout[0] + sgn * ux * d * k - uy * off * k, bout[1] + sgn * uy * d * k + ux * off * k))
+        out.append(P.poser("axe:neutre", "face", "axe neutre", essais, dans))
     if eff and G is not None and hp.get("vers_traction") and hp.get("axe_neutre"):
         # (07/12/2026, relecture) les noms des faces d'une flexion hors plan sont PLACÉS comme les autres étiquettes : peints
         # à part, « face comprimée ⊗ » passait sous le point critique (« 161 N/mm · 15,6 % », le montant au PC)
@@ -658,7 +715,16 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
                 for rot in (0.0, 0.4, -0.4):
                     tx, ty = t[0] * math.cos(rot) - t[1] * math.sin(rot), t[0] * math.sin(rot) + t[1] * math.cos(rot)
                     essais.append((G[0] + sg_ * tx * (R0 + d * k), G[1] + sg_ * ty * (R0 + d * k)))
-            out.append(P.poser(cle, "face", txt, essais, dans))
+            differes.insert(0, ({"i": None, "cle": cle, "point": None}, txt, essais))     # (les faces avant les ex æquo)
+    for c, txt, essais in sorted(differes, key=lambda x: x[0]["i"] is not None):
+        # (les noms des faces, puis les ex æquo : seulement à une place LIBRE — sinon ils se taisent, les points ◉ et les
+        #  symboles ⊙/⊗ restent ; jamais un texte sur un autre)
+        if c["i"] is None:
+            lab = P.poser(c["cle"], "face", txt, essais, dans, force=False)
+        else:
+            lab = P.poser(f"critique:{c['i']}", "critique", txt, essais, dans, force=False, point=c["point"])
+        if lab:
+            out.append(lab)
     return out
 
 
@@ -841,7 +907,7 @@ def _decalage_cote(sc: Dict, c: Dict, k: float, dehors) -> float:
 
 def _nb(v: float) -> str:
     """Un nombre saisi, écrit comme la phrase l'écrit (virgule, au plus trois décimales, sans zéros de fin)."""
-    s = f"{float(v):.3f}".rstrip("0").rstrip(".")
+    s = _arrondi(float(v), 3).rstrip("0").rstrip(".")
     if s in ("-0", ""):
         s = "0"
     ent, _, dec = s.partition(".")
@@ -852,8 +918,18 @@ def _nb(v: float) -> str:
     return ("−" if neg else "") + ent + ("," + dec if dec else "")
 
 
+def _arrondi(x: float, nd: int) -> str:
+    """``x`` à ``nd`` décimales, le demi arrondi vers le haut sur l'écriture DÉCIMALE du nombre — la même règle que la phrase
+    et la carte (``api_web/soudures_phrase._arrondi``, une copie nommée : la scène, du moteur, ne lit pas l'écran ; le test
+    tests/test_soudures_scene.py § 8 les lie). 10,8875 kN·m s'écrit +10,888 sur le dessin comme sur la carte (07/12/2026 :
+    le dessin écrivait +10,887, la carte +10,888)."""
+    if abs(x) >= 1e15:
+        return f"{x:.{nd}f}"
+    return str(Decimal(repr(float(x))).quantize(Decimal(1).scaleb(-nd), rounding=ROUND_HALF_UP))
+
+
 def _fr(v: float, nd: int) -> str:
-    s = f"{float(v):.{nd}f}"
+    s = _arrondi(float(v), nd)
     if s.startswith("-") and float(s) == 0.0:
         s = s[1:]
     ent, _, dec = s.partition(".")

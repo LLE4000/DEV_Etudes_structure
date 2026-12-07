@@ -664,7 +664,9 @@ def _efforts(out: List[str], pe: Peintre, sc: Dict, cas: Dict, par: Dict, k: flo
     if hp and hp.get("axe_neutre"):
         p1, p2 = hp["axe_neutre"]
         out.append(pe.ligne(p1, p2, 'stroke="#5B4A8A" stroke-width="1.2" stroke-dasharray="10 4 2 4" vector-effect="non-scaling-stroke"'))
-        out.append(pe.texte(p2, "axe neutre", 11.5, 'fill="#5B4A8A" font-weight="650"', "end"))
+        lab = par.get("axe:neutre")                    # (placé par la scène, comme les noms des faces)
+        if lab:
+            out.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), 11.5, 'fill="#5B4A8A" font-weight="650"'))
         # les noms des faces : placés par la scène (``scene.etiquettes``, dans la toile, sans recouvrir une autre étiquette)
         for cle, col in (("face:tendue", ROUGE), ("face:comprimee", TEAL)):
             lab = par.get(cle)

@@ -447,10 +447,14 @@ def textes_chevauches(svg: str, largeur: float, tol_px: float = 2.0):
             if (min(a[3], b[3]) - max(a[1], b[1])) * s_ > tol_px and (min(a[4], b[4]) - max(a[2], b[2])) * s_ > tol_px]
 
 
+TOILES8 = dict(TOILES, **{"390 × 500 (toile 390 × 330)": (390, 330)})
+
+
 def tous_textes():
     out = {}
-    for nom in ("C du bureau", "2 plats symétriques", "montant CHS"):
-        for tn, toile in TOILES.items():
+    for nom in ("C du bureau", "dessus et dessous", "verticale seule", "tout autour", "2 plats symétriques", "montant CHS", "un arc",
+                "deux arcs opposés"):
+        for tn, toile in TOILES8.items():
             for v in rendre(CAS[nom], toile)["vues"]:
                 c = textes_chevauches(v["svg"], toile[0])
                 if c:
@@ -459,8 +463,17 @@ def tous_textes():
 
 
 TT = tous_textes()
-chk("le C du bureau, deux plats, le montant (deux vues, trois toiles) : aucun texte n'en couvre un autre — « plat » n'est plus sous "
-    "« a 10 », « face comprimée ⊗ » plus sous « 161 N/mm · 15,6 % »", not TT, TT)
+chk("huit cas (le C et ses variantes, deux plats, le montant, un et deux arcs), deux vues, quatre toiles (dont 390 × 330) : aucun "
+    "texte n'en couvre un autre — « plat » n'est plus sous « a 10 », « face comprimée ⊗ » sous le taux, « + » sur « x », « a 10 » sur "
+    "« G », Mz,G sur le taux (une étiquette secondaire se tait plutôt)", not TT, TT)
+# (la scène et la carte écrivent les nombres de la même façon : le demi vers le haut sur l'écriture décimale — deux copies
+#  nommées, ``scene._arrondi`` et ``soudures_phrase._arrondi``, liées ici)
+from api_web import soudures_phrase as SP8  # noqa: E402
+r_dd = rendre(CAS["dessus et dessous"], TOILES["PC"])
+chk("« dessus et dessous » : le dessin et la carte écrivent Mz,G +10,888 kN·m (10,8875 ; avant, le dessin +10,887)",
+    "Mz,G +10,888 kN·m" in texte(r_dd["vues"][1]["svg"]) and "Mz,G +10,888" in texte(r_dd["resultat"])
+    and all(SCN._arrondi(x, n) == SP8._arrondi(x, n) for x in (10.8875, -10.8875, 0.125, 1857.385, 365.68181818, 2.5, 1e16) for n in (0, 2, 3)),
+    re.findall(r"Mz,G [^<·]*", texte(r_dd["vues"][1]["svg"]))[:1])
 _, labs_m = labels_tel(CAS["montant CHS"], "efforts")
 chk("le montant, vue Efforts : les noms des faces sont placés par la scène (« face tendue ⊙ », « face comprimée ⊗ »)",
     {l["cle"] for l in labs_m} >= {"face:tendue", "face:comprimee"} and not SCN.chevauchements(labs_m), [l["cle"] for l in labs_m])
@@ -577,6 +590,13 @@ try:
     chk("mutation : « plat » et « face comprimée » à leur place d'avant → le contrôle 8 le voit", bool(tous_textes()))
 finally:
     SCN.etiquettes = vraies_etiq
+vrai_arrondi_sc = SCN._arrondi
+SCN._arrondi = lambda x, nd: f"{x:.{nd}f}"                    # l'arrondi binaire d'avant, sur le dessin seulement
+try:
+    chk("mutation : le dessin arrondi à l'écriture binaire → le contrôle 8 le voit (+10,887 sur le dessin)",
+        "Mz,G +10,888 kN·m" not in texte(rendre(CAS["dessus et dessous"], TOILES["PC"])["vues"][1]["svg"]))
+finally:
+    SCN._arrondi = vrai_arrondi_sc
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:

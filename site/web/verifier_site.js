@@ -6463,10 +6463,12 @@ const principal = async () => {
         // l'étiquette « 23,6 % » au téléphone sans que ce contrôle le voie
         etq.push(...[...document.querySelectorAll('#stage .view.on svg[data-sd-vue] [data-sd-charge] > text')].filter(vis)
           .map((e) => ({ e: { parentNode: { textContent: e.textContent } }, q: r(e) })).filter((o) => o.q.width > 2 && !sousPanneau(o.q)));
-        // (07/12/2026, relecture) et TOUS les autres textes du dessin (noms des pièces, faces, axe neutre…), les encarts à part :
-        // « plat » sous la pastille « a 10 », « face comprimée ⊗ » sous le point critique passaient sans être vus
+        // (07/12/2026, relecture) et TOUS les autres textes du dessin de la scène (noms des pièces, faces, axe neutre, repère…),
+        // les encarts à part : « plat » sous la pastille « a 10 », « face comprimée ⊗ » sous le point critique passaient sans
+        // être vus. (Le dessin du KIT d'un gabarit C1 … C7, svg sans data-plan, garde la seule mesure des étiquettes à fond : ses
+        // textes sont ceux de schemas.py, partagés avec la note et la cornière — SOUDURES_SITE.md § 5, 15.)
         const dejaVus = new Set(etq.map((o) => o.e));
-        etq.push(...[...document.querySelectorAll('#stage .view.on svg[data-sd-vue] text')].filter((t) => vis(t) && !t.closest('svg[data-sd-encart]')
+        etq.push(...[...document.querySelectorAll('#stage .view.on svg[data-sd-vue][data-plan] text')].filter((t) => vis(t) && !t.closest('svg[data-sd-encart]')
           && !t.closest('[data-sd-charge]') && !(t.parentNode.children.length === 2 && t.parentNode.children[0].tagName === 'rect' && dejaVus.has(t.parentNode.children[0])))
           .map((e) => ({ e: { parentNode: { textContent: e.textContent } }, q: r(e) })).filter((o) => o.q.width > 2 && !sousPanneau(o.q)));
         const chev = [];

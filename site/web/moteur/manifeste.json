@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "37c81bf3352b42ecd032cf329117951e60caad2e33e0948f900f9b0a13ae615c",
+ "sha256": "a57cd9de19cf1cf64b17096f8d670d916326d5317cef321f4e67d3b1cda6e3bc",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -499,5 +499,5 @@
   "soudures": "bbbef60e82fcd5e4",
   "taux": "954eb1da293405ef"
  },
- "version": "271ae33afd477d12"
+ "version": "078852f0a33eb135"
 }
