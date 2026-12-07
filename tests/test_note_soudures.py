@@ -203,7 +203,10 @@ e = ETATS["trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NO
 # de l'écran (« 0 » par défaut) passait devant : le PDF disait « indice 0 » sous une note « B » (relecture du 09/11).
 # (07/12/2026, RS5 — le test SUIT la feuille « à la main » : l'identification en tête, « Usine Nord · Assemblages soudés · Note de
 #  calcul · date · indice », le nom du cas devant la phrase du titre ; avant, « … · cas S1 » à droite du titre)
-attendu = lambda i, c: ["Usine Nord · Assemblages soudés · Note de calcul · 01/02/2026 · indice B", f"{c['nom']} — "]  # noqa: E731
+# (07/12/2026, RS5 — le test SUIT : l'en-tête de chaque page dit aussi le cas, « … · cas S1 · Note de calcul · … » sur la feuille,
+#  « … · cas S1 · annexes · … » sur les annexes — tests/test_note_identification.py retrouve la première page d'un cas ainsi)
+attendu = lambda i, c: [f"Usine Nord · Assemblages soudés · cas {c['nom']} · Note de calcul · 01/02/2026 · indice B",  # noqa: E731
+                        f"Usine Nord · Assemblages soudés · cas {c['nom']} · annexes · 01/02/2026 · indice B", f"{c['nom']} — "]
 nb_p = lambda nom, e: [b - a for a, b in zip(OFFSETS[nom], OFFSETS[nom][1:] + [len(O.pages(NOTES[nom]))])]  # noqa: E731
 ecarts = O.controle_infos(NOTES["trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NON CONFORMES"], e, attendu,
                           nb_p("trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NON CONFORMES", e))

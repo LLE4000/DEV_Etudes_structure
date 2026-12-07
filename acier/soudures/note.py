@@ -86,14 +86,19 @@ class Page:
         self.s = 8.0 * k                  # le corps des lignes
         self.lead = 1.34
 
-    def entete(self, d) -> float:
+    def entete(self, d, annexes: bool = False) -> float:
+        """L'identification de la note du site (jamais celle de l'état), et le cas : « chantier · nom · cas S1 · Note de calcul
+        · date · indice » sur la feuille, « … · annexes · date · indice » sur les annexes (la première page d'un cas est
+        la seule qui dit « Note de calcul » : tests/test_note_identification.py la retrouve ainsi)."""
         S, doc = self.S, self.doc
         W, H = d.W, d.H
         y = H - M - 2
         d.t(M, y, doc.get("bureau", ""), S.f_v, 7.6, S.acc, track=1.4)
-        ident = " · ".join(dict.fromkeys(str(x) for x in (doc.get("projet"), doc.get("partie")) if x))   # (la partie qui répète le projet : une fois)
-        droite = (ident + " · " if ident else "") + f"Note de calcul · {doc.get('date', '')} · indice {doc.get('indice', '')}"
-        d.t(W - M, y, d.fit(droite, S.f_b, 7.2, W / 2), S.f_b, 7.2, S.mut, "right")
+        ident = [str(x) for x in (doc.get("projet"), doc.get("partie")) if x]
+        ident = list(dict.fromkeys(ident)) + ([f"cas {self.C.cas['nom']}"] if self.C.cas.get("nom") else [])   # (la partie qui répète le projet : une fois)
+        quoi = "annexes" if annexes else "Note de calcul"
+        droite = " · ".join(ident + [quoi, str(doc.get("date", "")), f"indice {doc.get('indice', '')}"])
+        d.t(W - M, y, d.fit(droite, S.f_b, 7.2, W * 0.6), S.f_b, 7.2, S.mut, "right")
         return y
 
     def titre_bloc(self, d, fr, txt: str, num: str = "") -> None:
@@ -290,8 +295,8 @@ class Feuille(Page):
     def pied(self, d, autres: bool) -> None:
         S, C = self.S, self.C
         ech = f"croquis à l'échelle 1:{CQ.SC._nb(self.echelle)} · " if (self.echelle and C.sc.get("cordons")) else ""
-        t = (f"CAS {C.cas.get('nom', '')} · {ech}annexes : A1 tous les points · A2 méthode, clauses, sources · "
-             f"A3 quatre lectures" + (" · A4 autres cas" if autres else ""))
+        t = (f"{ech}annexes : A1 tous les points · A2 méthode, clauses, sources · A3 quatre lectures"      # (le cas : l'en-tête)
+             + (" · A4 autres cas" if autres else ""))
         d.t(M, 16, d.fit(t, S.f_b, 6.0, d.W - 2 * M), S.f_b, 6.0, S.mut)
 
     def construire(self, d) -> List[str]:
@@ -347,7 +352,7 @@ class Annexes(Page):
         S, C = self.S, self.C
         SP, _ = NC.site()
         W = d.W
-        y = self.entete(d) - 16
+        y = self.entete(d, annexes=True) - 16
         suite = self.depart > 0
         d.t(M, y, f"{C.cas.get('nom', '')} — annexes" + (" (suite)" if suite else ""), S.f_h, 11.0, S.ink)
         y -= 6

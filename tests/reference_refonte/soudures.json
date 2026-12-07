@@ -260,7 +260,7 @@
       "titre": "Efforts dans les cordons",
       "court": "Efforts",
       "legende": null,
-      "nombres": "(42,58 0,00) 258 258 258 258 258 258 258 258 258 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6"
+      "nombres": "(42,58 +80 0,00) 258 258 258 258 258 258 258 258 258 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6"
      }
     ],
     "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C1", "params": {"b": 100.0, "tB": 10.0, "tA": 10.0, "L_rec": 120.0, "lateraux": true, "frontaux": 1, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 80.0, "V": 0.0}, "methode": {"mode": "els", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
@@ -299,7 +299,7 @@
      ["I y", "4,75", "·"],
      ["I xy", "0,00", "·"],
      ["J", "576,33 cm⁴"],
-     ["Transport M x,G = M x,R + ((R − G) × F) x =", "0", "+", "−", "(150,00 mm)", "×", "(−97,00 kN)", "=", "+14,550 kN·m"],
+     ["Transport M x,G = M x,R + ((R − G) × F) x =", "0", "−", "(150,00 mm)", "×", "(−97,00 kN)", "=", "+14,550 kN·m"],
      ["Au point", "(5,0", ";", "95,0)", ":"],
      ["q direct", "(0,00", ";", "−255,26)", "+"],
      ["q moment", "(0,00", ";", "0,00", ";", "1 209,14)", "="],
@@ -438,7 +438,7 @@
       "titre": "Efforts dans les cordons",
       "court": "Efforts",
       "legende": null,
-      "nombres": "(0,00 0,00) 1236 1236 1236 1236 98,1 98,1 98,1 98,1"
+      "nombres": "(0,00 +97 0,00) 1236 1236 1236 1236 98,1 98,1 98,1 98,1"
      }
     ],
     "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 97.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
@@ -472,7 +472,7 @@
      ["I y", "1,67", "·"],
      ["I xy", "0,00", "·"],
      ["J", "668,33 cm⁴"],
-     ["Transport M x,G = M x,R + ((R − G) × F) x =", "0", "+", "−", "(150,00 mm)", "×", "(−60,00 kN)", "=", "+9,000 kN·m"],
+     ["Transport M x,G = M x,R + ((R − G) × F) x =", "0", "−", "(150,00 mm)", "×", "(−60,00 kN)", "=", "+9,000 kN·m"],
      ["Au point", "(5,0", ";", "100,0)", ":"],
      ["q direct", "(0,00", ";", "−50,00)", "+"],
      ["q moment", "(0,00", ";", "0,00", ";", "225,00)", "="],
@@ -614,7 +614,7 @@
       "titre": "Efforts dans les cordons",
       "court": "Efforts",
       "legende": null,
-      "nombres": "(0,00 0,00) 230 230 230 230 61,6 61,6 61,6 61,6 61,6 61,6 922 922"
+      "nombres": "(0,00 +60 0,00) 230 230 230 230 61,6 61,6 61,6 61,6 61,6 61,6 922 922"
      }
     ],
     "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "partielle", "p": 6.0, "renfort": 0.0, "poteau": "HEA 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
@@ -653,7 +653,7 @@
      ["I y", "4,75", "·"],
      ["I xy", "0,00", "·"],
      ["J", "576,33 cm⁴"],
-     ["Transport M x,G = M x,R + ((R − G) × F) x =", "0", "+", "−", "(150,00 mm)", "×", "(−60,00 kN)", "=", "+9,000 kN·m"],
+     ["Transport M x,G = M x,R + ((R − G) × F) x =", "0", "−", "(150,00 mm)", "×", "(−60,00 kN)", "=", "+9,000 kN·m"],
      ["Au point", "(5,0", ";", "95,0)", ":"],
      ["q direct", "(0,00", ";", "−157,89)", "+"],
      ["q moment", "(0,00", ";", "0,00", ";", "747,92)", "="],
@@ -792,7 +792,7 @@
       "titre": "Efforts dans les cordons",
       "court": "Efforts",
       "legende": null,
-      "nombres": "(0,00 0,00) 60,7 60,7 60,7 60,7 764 764 764 764"
+      "nombres": "(0,00 +60 0,00) 60,7 60,7 60,7 60,7 764 764 764 764"
      }
     ],
     "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
@@ -1108,7 +1108,7 @@
      ["I y", "1,25", "·"],
      ["I xy", "0,00", "·"],
      ["J", "11,67 cm⁴"],
-     ["Transport M x,G = M x,R + ((R − G) × F) x =", "0", "+", "−", "(150,00 mm)", "×", "(−60,00 kN)", "=", "+9,000 kN·m"],
+     ["Transport M x,G = M x,R + ((R − G) × F) x =", "0", "−", "(150,00 mm)", "×", "(−60,00 kN)", "=", "+9,000 kN·m"],
      ["Au point", "(5,0", ";", "25,0)", ":"],
      ["q direct", "(0,00", ";", "−600,00)", "+"],
      ["q moment", "(0,00", ";", "0,00", ";", "10 800,00)", "="],
@@ -1256,7 +1256,7 @@
       "titre": "Efforts dans les cordons",
       "court": "Efforts",
       "legende": null,
-      "nombres": "(0,00 0,00) 10817 10817 10817 10817 850,5 850,5 850,5 850,5"
+      "nombres": "(0,00 +60 0,00) 10817 10817 10817 10817 850,5 850,5 850,5 850,5"
      }
     ],
     "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 1, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
@@ -1465,7 +1465,7 @@
       "titre": "Efforts dans les cordons",
       "court": "Efforts",
       "legende": null,
-      "nombres": "(0,00 0,00) 67,8 67,8 67,8 67,8 67,8 67,8 814 814 814 814 814 814"
+      "nombres": "(0,00 +30 +60 0,00) 67,8 67,8 67,8 67,8 67,8 67,8 814 814 814 814 814 814"
      }
     ],
     "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C8", "params": {"elements": [], "xR": 0.0, "yR": 0.0, "zR": 0.0, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 0.0, "Vx": 0.0, "Vy": 0.0, "Mx": 0.0, "My": 0.0, "Mz": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"neuf": true, "charge_absente": true}}, {"nom": "S2", "config": "C5", "params": {"profil": "IPE 200", "a_f": 5.0, "a_w": 4.0, "semelles": "deux faces", "ame": true, "retours": true, "jonction_semelles": "angle", "p_f": 6.0, "renfort_f": 0.0, "jonction_ame": "angle", "p_w": 4.0, "renfort_w": 0.0, "troncons_semelles": {"n": 0, "l": 60.0}, "troncons_ame": {"n": 0, "l": 60.0}, "tp": 15.0, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 0.0, "Vz": 60.0, "Vy": 0.0, "My": 30.0, "Mz": 0.0, "T": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 1, "identification": {"projet": "", "partie": "", "indice": "0"}},
