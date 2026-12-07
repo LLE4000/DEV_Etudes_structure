@@ -36,7 +36,7 @@ FRACTION_Q = 0.15                # la plus grande flèche de flux : 15 % de l'é
 # les corps des étiquettes (px à l'écran, pt dans la note) et la place d'une étiquette : son texte + 12 de haut, ses
 # caractères × 0,58 corps + 12 de large (une estimation sans police : la même pour le placement et le contrôle)
 CORPS = {"critique": 12.5, "cote": 12.5, "pastille": 11.5, "g": 12.0, "bras": 12.5, "mg": 13.0, "charge": 12.5, "nom": 11.5,
-         "doublon": 12.5, "profil": 12.5, "r": 12.0}
+         "doublon": 12.5, "profil": 12.5, "r": 12.0, "face": 12.0}
 
 
 def largeur_texte(texte: str, corps: float) -> float:
@@ -573,6 +573,18 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
     if not eff:
         pastilles = [] if note else _pastilles(sc, k, P)
         out += pastilles
+        if not note:
+            # (07/12/2026, relecture) le nom du plat est PLACÉ (après les pastilles, qui sont contre leur bord) : peint à part en
+            # haut au milieu, « plat » passait sous la pastille « a 10 » du bord haut (aux trois formats)
+            pl = next((pc for pc in sc["pieces"] if pc["cle"] == "plat" and pc.get("points")), None)
+            if pl:
+                bx = boite(pl["points"])
+                essais = [(bx[0] + fx * (bx[2] - bx[0]), bx[1] + fy * (bx[3] - bx[1])) for fy in (0.5, 0.3, 0.7) for fx in (0.5, 0.3, 0.7, 0.15, 0.85)]
+                lab = P.poser("nom:plat", "nom", pl["nom"], essais, dans)
+                if bx[0] <= lab["x"] <= bx[2] and bx[1] <= lab["y"] <= bx[3]:
+                    out.append(lab)
+                else:                                   # (aucune place dans le plat : le nom se tait, il ne déborde pas)
+                    P.prises.remove(lab)
         dehors = {x["bord"] for x in pastilles if x.get("dehors")}
         for c in sc["cotes"]:
             txt = textes.get(f"cote:{c['cle']}") or _nb(c["valeur"])
@@ -633,6 +645,20 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
             lm = largeur_texte(txt, CORPS["mg"])
             essais = [(G[0] + dx * k, G[1] + dy * k) for dx, dy in ((0, 50), (0, -50), (-(lm / 2 + 40), 0), (lm / 2 + 40, 0), (0, 76), (0, -76), (0, 102), (0, -102))]
             out.append(P.poser("mg", "mg", txt, essais, dans))
+    hp = sc.get("hors_plan") or {}
+    if eff and G is not None and hp.get("vers_traction") and hp.get("axe_neutre"):
+        # (07/12/2026, relecture) les noms des faces d'une flexion hors plan sont PLACÉS comme les autres étiquettes : peints
+        # à part, « face comprimée ⊗ » passait sous le point critique (« 161 N/mm · 15,6 % », le montant au PC)
+        t = hp["vers_traction"]
+        e = sc.get("etendue") or [-100.0, -100.0, 100.0, 100.0]
+        R0 = max(e[2] - e[0], e[3] - e[1]) / 2 + 40 * k
+        for sg_, cle, txt in ((1.0, "face:tendue", "face tendue ⊙"), (-1.0, "face:comprimee", "face comprimée ⊗")):
+            essais = []
+            for d in (0.0, 30.0, 60.0, 90.0):
+                for rot in (0.0, 0.4, -0.4):
+                    tx, ty = t[0] * math.cos(rot) - t[1] * math.sin(rot), t[0] * math.sin(rot) + t[1] * math.cos(rot)
+                    essais.append((G[0] + sg_ * tx * (R0 + d * k), G[1] + sg_ * ty * (R0 + d * k)))
+            out.append(P.poser(cle, "face", txt, essais, dans))
     return out
 
 

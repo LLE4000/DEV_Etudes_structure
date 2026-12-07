@@ -137,6 +137,8 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne { display: fl
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne > details[open] { flex-basis: 100%; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne > .sdr-choix { margin-left: auto; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-par-plat { margin: -4px 0 0; font-size: 12px; color: var(--ink-3); }
+/* (07/12/2026) la flèche de l'échelle des flux, dans la légende : à l'échelle du dessin */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-legende .sdr-echelle { vertical-align: middle; margin-right: 2px; }
 /* les champs : nom au-dessus, nombre et unité dans la boîte ; une rangée (trois au plus au doigt) */
 body[data-module="soudures"][data-disposition="phrase"] .sdr-champs { display: flex; flex-wrap: wrap; gap: 8px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ch { flex: 1 1 96px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }

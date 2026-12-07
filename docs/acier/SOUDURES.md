@@ -573,3 +573,12 @@ dans la note ; tous les ex æquo sont nommés ; « aucun cordon utile » dit ce 
 signe moins typographique (« 0 − … ») ; la note du garde-corps écrit le taux de sa soudure par `affichage.taux_texte`,
 comme la carte (`tests/test_garde_corps_note.py`, section RS5).
 
+**Fermées le 07/12/2026 (RS5, partie 4 : la relecture de l'écran)** — un défaut NON CONSERVATIF : la gorge saisie d'un
+tube ou d'un profilé (préréglages « cercle et arcs », « contour de profilé ») était écrite dans la phrase et ignorée par le
+calcul — `prereglages.regenerer` reprenait la gorge de l'ancien élément. CHS 88,9×4, Fx 1 kN à 1 000 mm, a 3 : 15,6 %
+publiés (a 4 calculé, A_w 1 117 mm²) au lieu de 20,9 % (A_w 837,9 mm²) ; les gorges proposées affichaient toutes le même
+taux. La gorge d'un tube ou d'un profilé est une DIMENSION (« a », « a » de chaque arc ; `prereglages.ETAT_BORD_TUBE`) ;
+un plat garde la gorge de chaque bord. Preuve : `tests/test_soudures_phrase.py` § 9 (rougit si l'on remet l'ancienne
+reprise). S'y ajoute `configurations.base_depuis_axe` : l'orientation libre d'un joint donnée par son axe (la base directe
+u, v, n ; les poses nommées en sont des cas, au bit près).
+

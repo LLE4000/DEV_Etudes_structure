@@ -130,7 +130,15 @@ def vues(cas: Dict, res: Optional[Dict], sc: Optional[Dict], toile: Optional[Dic
     out = [{"cle": "assemblage", "court": "Assemblage", "titre": "Assemblage", "entete": "<span></span>",
             "svg": peindre(cas, res, sc, W, H2, "assemblage", tel, textes)}]
     if res and res.get("stations") and not SP.charge_absente(cas):
-        out.append({"cle": "efforts", "court": "Efforts", "titre": "Efforts dans les cordons", "entete": entete_efforts(cas, res, sc),
+        # (07/12/2026, relecture) la légende porte une flèche de l'échelle commune, à l'échelle du dessin (px = N/mm × mm
+        # de dessin par N/mm × px par mm) — un glyphe « ─› » ne permettait de lire aucune intensité
+        px = None
+        try:
+            cad = SC.cadre(sc, W, H2, _marges(sc, tel, True))
+            px = float(sc.get("longueur_q") or 0.0) * float(sc.get("echelle_q") or 0.0) * float(cad["s"])
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):     # pragma: no cover — une légende sans flèche
+            px = None
+        out.append({"cle": "efforts", "court": "Efforts", "titre": "Efforts dans les cordons", "entete": entete_efforts(cas, res, sc, px),
                     "svg": peindre(cas, res, sc, W, H2, "efforts", tel, textes)})
     return out
 
@@ -141,7 +149,17 @@ def options_vue(cas: Dict) -> Dict:
             "charge_absente": SP.charge_absente(cas)}
 
 
-def entete_efforts(cas: Dict, res: Dict, sc: Dict) -> str:
+def fleche_legende(px: Optional[float]) -> str:
+    """La flèche de l'échelle des flux, à la longueur ``px`` du dessin (bornée à 8 … 160 px) : le chevron ouvert des flux."""
+    if not px or px != px:
+        return "─›"
+    L = max(8.0, min(160.0, px))
+    return (f'<svg class="sdr-echelle" width="{L + 2:.0f}" height="10" viewBox="0 0 {L + 2:.1f} 10" aria-hidden="true" data-sd-echelle-px="{L:.1f}">'
+            f'<line x1="1" y1="5" x2="{L:.1f}" y2="5" stroke="{TEAL}" stroke-width="1.9"/>'
+            f'<polyline points="{L - 6:.1f},1.5 {L:.1f},5 {L - 6:.1f},8.5" fill="none" stroke="{TEAL}" stroke-width="1.6"/></svg>')
+
+
+def entete_efforts(cas: Dict, res: Dict, sc: Dict, px: Optional[float] = None) -> str:
     """La barre de réglages de la vue Efforts (q direct, q moment, la pièce désignée, l'observateur) et sa légende (l'échelle
     commune en N/mm, ce que les flèches représentent, le hors plan)."""
     v = options_vue(cas)
@@ -155,7 +173,7 @@ def entete_efforts(cas: Dict, res: Dict, sc: Dict) -> str:
     return (f'<div class="sdr-reglages" role="group" aria-label="Réglages des efforts">{b("direct", v["direct"], "– – direct", "data-sd-comp=" + chr(34) + "direct" + chr(34))}'
             f'{b("moment", v["moment"], "···· moment", "data-sd-comp=" + chr(34) + "moment" + chr(34))}'
             f'{b("piece", False, f"{piece} ⇄", "data-sd-piece")}{b("observateur", False, "vu depuis " + v["observateur"] + " ⇄", "data-sd-observateur")}</div>'
-            f'<div class="sdr-legende"><span>─› <b>{SP.nb(ech)}</b> N/mm</span><span>q transmis {piece.replace("sur ", "à ")} (Σ q = {"F" if v["piece"] == "ame" else "−F"})</span>'
+            f'<div class="sdr-legende"><span>{fleche_legende(px)} <b>{SP.nb(ech)}</b> N/mm</span><span>q transmis {piece.replace("sur ", "à ")} (Σ q = {"F" if v["piece"] == "ame" else "−F"})</span>'
             + (f'<span>⊙ sort · ⊗ entre · max <b>{SP.fr(zmax, 0)}</b> N/mm</span>' if zmax > 1e-6 else "") + "<span>▶ charges</span></div>")
 
 
@@ -172,7 +190,7 @@ def peindre(cas: Dict, res: Optional[Dict], sc: Dict, W: float, H: float, vue: s
     par = {lab["cle"]: lab for lab in labs}
     out: List[str] = []
     s = sc["sorte"]
-    _pieces(out, pe, sc, cad, eff)
+    _pieces(out, pe, sc, cad, eff, par)
     _cordons(out, pe, sc, cas, eff, k)
     if not eff:
         _pastilles(out, pe, sc, par)
@@ -210,7 +228,7 @@ def peindre(cas: Dict, res: Optional[Dict], sc: Dict, W: float, H: float, vue: s
 
 
 # ------------------------------------------------------------------ les pièces
-def _pieces(out: List[str], pe: Peintre, sc: Dict, cad: Dict, eff: bool) -> None:
+def _pieces(out: List[str], pe: Peintre, sc: Dict, cad: Dict, eff: bool, par: Optional[Dict] = None) -> None:
     k = pe.k
     for pc in sc["pieces"]:
         if pc["sorte"] == "fond":
@@ -233,9 +251,9 @@ def _pieces(out: List[str], pe: Peintre, sc: Dict, cad: Dict, eff: bool) -> None
         elif pc["sorte"] == "polygone" and pc["points"]:
             out.append(pe.poly(pc["points"], f'fill="{"#E1E7EC" if eff else "#D2DAE2"}" stroke="{"#8B95A7" if eff else "#15181F"}" stroke-width="1.3" '
                                              'vector-effect="non-scaling-stroke"'))
-            if pc["cle"] == "plat" and not eff:        # (vue Efforts : les flèches de flux passent là, le nom se tait)
-                bx = SC.boite(pc["points"])
-                out.append(pe.texte(((bx[0] + bx[2]) / 2, bx[3] - 16 * k), C.esc(pc["nom"]), 11.5, 'fill="#8B95A7" font-weight="600"'))
+            lab = (par or {}).get("nom:plat") if pc["cle"] == "plat" and not eff else None   # (vue Efforts : les flux passent là, le nom se tait)
+            if lab:                                    # (placé par la scène : il ne passe plus sous une pastille)
+                out.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], 'fill="#8B95A7" font-weight="600"'))
         elif pc["sorte"] == "anneau":
             r, ri = pc["r_ext"], pc["r_int"]
             out.append(f'<g data-sd-paroi data-sd-nom="paroi du tube" aria-hidden="true">'
@@ -634,17 +652,11 @@ def _efforts(out: List[str], pe: Peintre, sc: Dict, cas: Dict, par: Dict, k: flo
         p1, p2 = hp["axe_neutre"]
         out.append(pe.ligne(p1, p2, 'stroke="#5B4A8A" stroke-width="1.2" stroke-dasharray="10 4 2 4" vector-effect="non-scaling-stroke"'))
         out.append(pe.texte(p2, "axe neutre", 11.5, 'fill="#5B4A8A" font-weight="650"', "end"))
-        if hp.get("vers_traction") and G:
-            t = hp["vers_traction"]
-            R0 = max(e[2] - e[0], e[3] - e[1]) / 2 + 40 * k
-            # (chaque nom de face reste DANS la toile : au téléphone, le dessin serre le tube et le nom sortait du cadre)
-            for sg_, txt, col in ((1.0, "face tendue ⊙", ROUGE), (-1.0, "face comprimée ⊗", TEAL)):
-                x, y = G[0] + sg_ * t[0] * R0, G[1] + sg_ * t[1] * R0
-                if cad:
-                    w2, h2 = SC.largeur_texte(txt, 12) * k / 2 + 4 * k, SC.hauteur_texte(12) * k / 2 + 4 * k
-                    x = min(max(x, cad["x1"] + w2), cad["x2"] - w2)
-                    y = min(max(y, cad["y1"] + h2 + 34 * k), cad["y2"] - h2 - 64 * k)
-                out.append(pe.texte((x, y), txt, 12, f'fill="{col}" font-weight="700"'))
+        # les noms des faces : placés par la scène (``scene.etiquettes``, dans la toile, sans recouvrir une autre étiquette)
+        for cle, col in (("face:tendue", ROUGE), ("face:comprimee", TEAL)):
+            lab = par.get(cle)
+            if lab:
+                out.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], f'fill="{col}" font-weight="700"'))
 
 
 # ------------------------------------------------------------------ les encarts

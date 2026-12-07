@@ -2267,14 +2267,36 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
             if valeur == "incline":
                 p["pose"] = "debout"
                 p["inclinaison"] = {"axe": "Y", "angle": float((p.get("inclinaison") or {}).get("angle") or 30.0)}
+                p.pop("base", None)
             elif valeur in ("debout", "paroi", "sous_face"):
                 p["pose"] = valeur
+                p.pop("inclinaison", None)
+                p.pop("base", None)
+            elif valeur == "perso":
+                # (07/12/2026, cahier § 3) l'orientation libre : on part de l'axe de la pose d'avant ; la base est celle que
+                # le moteur construit sur l'axe (``configurations.base_depuis_axe``) — l'axe saisi est gardé pour l'écran
+                try:
+                    axe = [round(x, 6) + 0.0 for x in CF.base_joint(p)["n"]]
+                except ValueError:
+                    axe = [0.0, 0.0, 1.0]
+                p["pose"] = "perso"
+                p["base"] = dict(CF.base_depuis_axe(axe), axe=axe)
                 p.pop("inclinaison", None)
             else:
                 raise _Refus(f"Pose inconnue : « {valeur} »")
             return None
         if chemin[1:] == ["angle"]:
             p["inclinaison"] = {"axe": "Y", "angle": _nombre(valeur, -90.0, maxi=90.0)}
+            return None
+        if len(chemin) == 3 and chemin[1] == "axe" and chemin[2] in ("X", "Y", "Z"):
+            if p.get("pose") != "perso":
+                raise _Refus("L'axe se règle en orientation libre")
+            axe = [float(x) for x in ((p.get("base") or {}).get("axe") or (p.get("base") or {}).get("n") or [0.0, 0.0, 1.0])]
+            axe["XYZ".index(chemin[2])] = 0.0 if valeur in (None, "") else _nombre(valeur)
+            try:
+                p["base"] = dict(CF.base_depuis_axe(axe), axe=axe)
+            except ValueError as e:
+                raise _Refus(str(e)) from None
             return None
     if t == "position" and chemin[1:] == ["z"]:
         p["zR"] = _nombre(valeur, 0.0, unite="mm")

@@ -509,6 +509,25 @@ chk("« Pourquoi » : la règle de la main droite, repliée (cahier § 3)", 'dat
     and "Pouce selon +z" in plat(r_bur["resultat"]))
 chk("« Pourquoi » d'un préréglage : plus de repli « le calcul écrit comme à la main » (il redisait les lignes, autrement arrondies)",
     'data-sd-pli="detail"' not in r_bur["resultat"])
+# (j) l'orientation libre (cahier § 3) : l'axe du joint en X, Y, Z ; le moteur en fait la base — les poses nommées en sont des cas
+
+
+def libre(axe):
+    e = mod(S.etat_montant(), "pose", "perso")
+    for n, v in zip("XYZ", axe):
+        mod(e, f"pose/axe/{n}", str(v))
+    return e
+
+
+OL = {k: calc(libre(v))[1]["taux_max"] for k, v in (("debout", (0, 0, 1)), ("paroi", (1, 0, 0)), ("sous_face", (0, 0, -1)))}
+ON = {k: calc(mod(S.etat_montant(), "pose", k))[1]["taux_max"] for k in ("debout", "paroi", "sous_face")}
+e_ol = libre((1, 0, 1))
+chk("orientation libre : axe Z, X, −Z → les mêmes taux que debout, contre paroi, sous une platine (au bit près)",
+    all(OL[k] == ON[k] for k in OL), (OL, ON))
+chk("orientation libre : la phrase dit l'axe (« orientation libre, axe (1 ; 0 ; 1) »), l'éditeur ses trois composantes ; un axe nul est refusé",
+    "orientation libre, axe (1 ; 0 ; 1)" in phrase_ecran(rendu(e_ol)["donnees"])
+    and [c for c, _k, _v in champs(editeurs(rendu(e_ol)["donnees"])["pose"])] == ["pose/axe/X", "pose/axe/Y", "pose/axe/Z"]
+    and "nul" in str(S.modifier(libre((0, 0, 1)), ["pose", "axe", "Z"], "0")), phrase_ecran(rendu(e_ol)["donnees"]))
 
 # ====================================================================== mutations
 print("\nMUTATIONS (chaque garantie rougit quand on casse ce qu'elle surveille)")
@@ -665,6 +684,13 @@ try:
     chk("mutation : la fiche sans le moment du cordon en G → le contrôle 9 (i) le voit", "M en G" not in rendu(CAS["C du bureau"])["resultat"])
 finally:
     ET.verifier = vrai_verifier9
+from acier.soudures import configurations as CF9  # noqa: E402
+vraie_base = CF9.base_depuis_axe
+CF9.base_depuis_axe = lambda axe: {"u": [1.0, 0.0, 0.0], "v": [0.0, 1.0, 0.0], "n": [0.0, 0.0, 1.0]}     # l'axe ignoré
+try:
+    chk("mutation : l'axe saisi ignoré (toujours « debout ») → le contrôle 9 (j) le voit", calc(libre((1, 0, 0)))[1]["taux_max"] != ON["paroi"])
+finally:
+    CF9.base_depuis_axe = vraie_base
 vraie_main = SCT.main_droite
 SCT.main_droite = lambda res: ""
 try:

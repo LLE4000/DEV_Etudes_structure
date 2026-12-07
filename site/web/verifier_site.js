@@ -6462,6 +6462,12 @@ const principal = async () => {
         // l'étiquette « 23,6 % » au téléphone sans que ce contrôle le voie
         etq.push(...[...document.querySelectorAll('#stage .view.on svg[data-sd-vue] [data-sd-charge] > text')].filter(vis)
           .map((e) => ({ e: { parentNode: { textContent: e.textContent } }, q: r(e) })).filter((o) => o.q.width > 2 && !sousPanneau(o.q)));
+        // (07/12/2026, relecture) et TOUS les autres textes du dessin (noms des pièces, faces, axe neutre…), les encarts à part :
+        // « plat » sous la pastille « a 10 », « face comprimée ⊗ » sous le point critique passaient sans être vus
+        const dejaVus = new Set(etq.map((o) => o.e));
+        etq.push(...[...document.querySelectorAll('#stage .view.on svg[data-sd-vue] text')].filter((t) => vis(t) && !t.closest('svg[data-sd-encart]')
+          && !t.closest('[data-sd-charge]') && !(t.parentNode.children.length === 2 && t.parentNode.children[0].tagName === 'rect' && dejaVus.has(t.parentNode.children[0])))
+          .map((e) => ({ e: { parentNode: { textContent: e.textContent } }, q: r(e) })).filter((o) => o.q.width > 2 && !sousPanneau(o.q)));
         const chev = [];
         for (let i = 0; i < etq.length; i++) for (let j = i + 1; j < etq.length; j++) {
           const a = etq[i].q, b = etq[j].q;
@@ -6649,6 +6655,18 @@ const principal = async () => {
         if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
         c = await lireCarte(p, f, o, '.sdr-carte');
         A('37 → refus nommé (aucun cordon utile : longueur efficace < 30 mm)', /impossible/i.test(c) && /longueur efficace/.test(c), c.slice(0, 200));
+        // (07/12/2026, relecture) un arc à l'angle choisi : forme, « un arc » (le mot se rouvre sur « centré à »), 45 — trois
+        // gestes (avant : cinq, le champ « centré à » n'avait pas le focus)
+        const g45 = o.gestes();
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur [data-chemin="soudure"][data-valeur="arc"]');
+        await p.waitForSelector('.bench[data-sd-ouvert="forme"][data-sd-champ="ang0"]', { timeout: 10000 }).catch(() => null);
+        const champ45 = await p.evaluate(() => document.querySelector('.bench').dataset.sdChamp);
+        await o.valeur('45', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        const ph45 = await texte(p, '#sdr-phrase');
+        A('un arc à 45° en 3 gestes (forme, un arc, 45 : le mot se rouvre sur « centré à »)', champ45 === 'ang0' && o.gestes() - g45 <= 3 && /mm à 45°/.test(ph45),
+          `${o.gestes() - g45} gestes · champ ${champ45} · ${(ph45 || '').slice(0, 90)}`);
       },
       // P8 — une arête de 100 mm dont 40 soudés
       async P8(p, f, o, A, cap) {
@@ -6707,6 +6725,26 @@ const principal = async () => {
         A('dessin d\'au moins 120 px au-dessus de la feuille', m.dessin >= 120, `${m.dessin} px`);
         A('cote active visible, au-dessus de la feuille', !!m.cote && m.cote.bas <= m.cote.feuille && m.cote.haut >= 0, JSON.stringify(m.cote));
         await cap('P10_mot_ouvert');
+        // (07/12/2026, relecture) chaque mot de la chaîne, pas seulement les dimensions : le DESSIN (le svg, ce que l'œil
+        // voit) garde au moins 120 px au-dessus de la feuille en 390 × 500, 200 px en 390 × 844 — avant, le mot charge ne
+        // laissait que 55 et 76 px
+        for (const mot of ['gorge', 'charge', 'position']) {
+          const ouv = await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert);
+          if (ouv) await o.fermer(ouv);
+          await o.toucher(`.sdr-mot[data-sd-mot="${mot}"]`, { compter: false });
+          await p.waitForSelector(`.bench[data-sd-ouvert="${mot}"]`, { timeout: 10000 }).catch(() => null);
+          await o.calme();
+          const h = await p.evaluate((mot) => {
+            const s = document.querySelector('#stage .view.on .draw > svg[data-sd-vue]');
+            const ed = document.querySelector(`.sdr-ed[data-sd-ed="${mot}"]`);
+            if (!s || !ed) return -1;
+            const rs = s.getBoundingClientRect(), re = ed.getBoundingClientRect();
+            return Math.round(Math.min(rs.bottom, re.top) - Math.max(rs.top, 0));
+          }, mot);
+          const mini = f.h <= 560 ? 120 : 200;
+          A(`mot ${mot} ouvert : le dessin garde au moins ${mini} px au-dessus de la feuille`, h >= mini, `${h} px`);
+          if (mot === 'charge') await cap('P10_charge_ouverte');
+        }
         // (07/12/2026) les deux autres gestes du § 16 : « Lequel ? » entre les deux faces de l'âme d'un IPE 200 (6 px à
         // l'écran), puis la loupe d'un appui long sur la paroi d'un tube — à 90 px au-dessus du doigt. (« Lequel ? » au
         // téléphone haut seulement : en 390 × 500, l'IPE entier fait 30 px, son point de charge couvre l'âme — la petite
@@ -6880,6 +6918,10 @@ const principal = async () => {
         // (07/12/2026) le choix ouvre lui-même le mot charge : on tape le total (le § 0.2 vise trois gestes)
         await p.waitForSelector('.bench[data-sd-ouvert="charge"]', { timeout: 10000 }).catch(() => null);
         if (await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert !== 'charge')) await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+        // (07/12/2026, relecture) le champ dit qu'on saisit la charge du GROUPE (avant : « Vy » seul, la charge d'un plat
+        // relue comme totale sans le dire)
+        const lib = await p.evaluate(() => { const i = document.querySelector('.sdr-ed[data-sd-ed="charge"] input[data-sd-champ="V"]'); return i ? i.getAttribute('aria-label') : ''; });
+        A('le champ de la charge dit « Vy au total »', /^Vy au total/.test(lib), lib);
         await o.valeur('65', 'ok');
         A('deux plats symétriques en 3 gestes (mot pièce, « 2 plats symétriques », le total)', o.gestes() - g0 <= 3, `${o.gestes() - g0} gestes`);
         let c = await lireCarte(p, f, o, '.sdr-carte');
@@ -6941,6 +6983,18 @@ const principal = async () => {
         const c3 = await texte(p, '.sdr-carte .sdr-tete');
         A('contre paroi → 0,4 %', /0,4/.test(c3), c3);
         await cap('P6_paroi');
+        // (07/12/2026, relecture : le BLOQUANT) une gorge autre que 4 : la phrase, la carte et le calcul disent la même —
+        // a 3 → 20,9 % (A_w 837,9 mm²) ; avant, le calcul gardait a 4 (15,6 %) sous une phrase « a 3 »
+        await o.toucher('.sdr-mot[data-sd-mot="pose"]', { compter: false });
+        await o.toucher('#sdr-editeur [data-chemin="pose"][data-valeur="debout"]', { compter: false });
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('pose');
+        await o.toucher('.sdr-mot[data-sd-mot="gorge"]', { compter: false });
+        await o.valeur('3', 'ok');
+        if (!f.doigt && await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) { await p.keyboard.press('Escape'); await o.calme(); }
+        const c4 = await texte(p, '.sdr-carte .sdr-tete');
+        const ph4 = await texte(p, '#sdr-phrase');
+        A('gorge a 3 : la phrase « a 3 » et la carte 20,9 % (le moteur calcule la gorge saisie)', / a 3 /.test(` ${ph4} `.replace(/·/g, ' ')) && /20,9/.test(c4), `${(ph4 || '').slice(0, 90)} | ${c4}`);
+        await cap('P6_gorge_3');
       },
       // P13 — la note PDF (spécification § 17), par le bouton « Note PDF » du site (la fonction du moteur embarqué, celle des
       // tests) : le C du bureau, puis deux plats symétriques (−65 kN au total), puis le montant CHS 88,9×4. Page 1 : le titre

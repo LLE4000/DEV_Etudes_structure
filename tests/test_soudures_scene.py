@@ -417,6 +417,54 @@ chk("C du bureau : le croquis porte G (365,68 ; 0,00), bras 365,68, Mz,G +11,885
     vues_c["note"].get("g") == "G (365,68 ; 0,00)" and vues_c["note"].get("bras") == "bras 365,68"
     and vues_c["note"].get("mg") == "Mz,G +11,885 kN·m" and "19,8 %" in vues_c["note"].values(), vues_c.get("note"))
 
+
+# ====================================================================== 8 · TOUS les textes du dessin (07/12/2026, relecture)
+print("\n8 · tous les <text> du dessin (pas seulement les étiquettes à fond) : aucun n'en couvre un autre")
+
+
+def textes_svg(svg: str):
+    """Chaque <text> du dessin (les encarts à part : ils ont leur propre boîte), sa boîte estimée en unités du dessin."""
+    svg = re.sub(r'<svg [^>]*data-sd-encart[^>]*>.*?</svg>', "", svg, flags=re.S)
+    vb = [float(x) for x in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]
+    out = []
+    for m in re.finditer(r"<text ([^>]*)>(.*?)</text>", svg, re.S):
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(1)))
+        t = html.unescape(re.sub(r"<[^>]+>", "", m.group(2))).strip()
+        if not t or "x" not in a:
+            continue
+        x, y, fs = float(a["x"]), float(a["y"]), float(a.get("font-size", 12))
+        w = len(t) * fs * 0.55
+        anc = a.get("text-anchor", "start")
+        x1 = x - w / 2 if anc == "middle" else (x - w if anc == "end" else x)
+        out.append((t, x1, y - fs / 2, x1 + w, y + fs / 2))
+    return out, vb
+
+
+def textes_chevauches(svg: str, largeur: float, tol_px: float = 2.0):
+    bs, vb = textes_svg(svg)
+    s_ = largeur / vb[2]
+    return [f"{a[0]} × {b[0]}" for i, a in enumerate(bs) for b in bs[i + 1:]
+            if (min(a[3], b[3]) - max(a[1], b[1])) * s_ > tol_px and (min(a[4], b[4]) - max(a[2], b[2])) * s_ > tol_px]
+
+
+def tous_textes():
+    out = {}
+    for nom in ("C du bureau", "2 plats symétriques", "montant CHS"):
+        for tn, toile in TOILES.items():
+            for v in rendre(CAS[nom], toile)["vues"]:
+                c = textes_chevauches(v["svg"], toile[0])
+                if c:
+                    out[f"{nom} · {tn} · {v['cle']}"] = c
+    return out
+
+
+TT = tous_textes()
+chk("le C du bureau, deux plats, le montant (deux vues, trois toiles) : aucun texte n'en couvre un autre — « plat » n'est plus sous "
+    "« a 10 », « face comprimée ⊗ » plus sous « 161 N/mm · 15,6 % »", not TT, TT)
+_, labs_m = labels_tel(CAS["montant CHS"], "efforts")
+chk("le montant, vue Efforts : les noms des faces sont placés par la scène (« face tendue ⊙ », « face comprimée ⊗ »)",
+    {l["cle"] for l in labs_m} >= {"face:tendue", "face:comprimee"} and not SCN.chevauchements(labs_m), [l["cle"] for l in labs_m])
+
 # ====================================================================== mutations
 print("\nMUTATIONS (chaque garantie rougit quand on casse ce qu'elle surveille)")
 svg_bon = rendre(CAS["C du bureau"], TOILES["PC"])["vues"][0]["svg"]
@@ -508,6 +556,27 @@ try:
     chk("mutation : un G du croquis PDF calculé à part → le contrôle 7 le voit", bool(ecarts_dessins(v_m, p_m)), v_m.get("note", {}).get("g"))
 finally:
     NT.Calcul.__init__ = vrai_calcul
+
+
+vraies_etiq = SCN.etiquettes
+
+
+def _a_l_ancienne(sc, vue, k, *a, **kw):        # le nom du plat et les faces peints comme avant : à leur place fixe
+    labs = vraies_etiq(sc, vue, k, *a, **kw)
+    par = {l["cle"]: l for l in labs}
+    for l in labs:
+        if l["cle"] == "nom:plat" and "pastille:haut" in par:
+            l["x"], l["y"] = par["pastille:haut"]["x"], par["pastille:haut"]["y"]
+        if l["cle"] == "face:comprimee" and "critique:0" in par:
+            l["x"], l["y"] = par["critique:0"]["x"], par["critique:0"]["y"]
+    return labs
+
+
+SCN.etiquettes = _a_l_ancienne
+try:
+    chk("mutation : « plat » et « face comprimée » à leur place d'avant → le contrôle 8 le voit", bool(tous_textes()))
+finally:
+    SCN.etiquettes = vraies_etiq
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:

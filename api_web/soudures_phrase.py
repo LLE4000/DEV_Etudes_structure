@@ -457,6 +457,9 @@ def _texte_par_plat(cas: Dict) -> Optional[str]:
 def _texte_pose(cas: Dict) -> str:
     p = cas.get("params") or {}
     pose = p.get("pose", "debout") or "debout"
+    if pose == "perso":
+        axe = (p.get("base") or {}).get("axe") or (p.get("base") or {}).get("n") or [0, 0, 1]
+        return f"orientation libre, axe ({' ; '.join(nb(x) for x in axe)})"
     inc = p.get("inclinaison") or {}
     if inc and float(inc.get("angle") or 0):
         return f"incliné {nb(inc['angle'])}° autour de {inc.get('axe', 'Y')}"
@@ -802,9 +805,14 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
     pose = p.get("pose", "debout") or "debout"
     inc = p.get("inclinaison") or {}
     cle_pose = "incline" if inc and float(inc.get("angle") or 0) else pose
-    c = choix("pose", POSES, cle_pose)
+    c = choix("pose", POSES + (("perso", "orientation libre"),), cle_pose)
     if cle_pose == "incline":
         c += '<div class="sdr-champs">' + champ("pose/angle", "incl", "angle α", "°", inc.get("angle", 30)) + "</div>"
+    elif cle_pose == "perso":
+        # (07/12/2026, cahier § 3) l'orientation libre : l'axe du joint (la normale, celle du tube) en X, Y, Z du chantier ;
+        # le moteur en fait une base directe (u, v, n)
+        axe = (p.get("base") or {}).get("axe") or (p.get("base") or {}).get("n") or [0, 0, 1]
+        c += '<div class="sdr-champs">' + "".join(champ(f"pose/axe/{n}", f"axe{n}", f"axe {n}", "", axe[i]) for i, n in enumerate("XYZ")) + "</div>"
     out.append(section("pose", "La pose", c))
     arcs = (d.get("arcs") or []) if s == "tube" else []
     if s == "tube":

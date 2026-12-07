@@ -470,6 +470,25 @@ def _tourner(axe: str, angle_deg: float, x: Vec3) -> Vec3:
     raise ValueError(f"inclinaison : axe « {axe} » inconnu (X, Y ou Z)")
 
 
+def base_depuis_axe(axe) -> Dict:
+    """(07/12/2026, l'écran « phrase » : l'orientation libre, cahier § 3) La base (u, v, n) DIRECTE d'un joint dont on donne
+    l'AXE n (la normale au plan de joint, de la platine vers le tube), dans le repère du chantier : n normé ; u la direction
+    de X projetée sur le plan de joint (celle de Y si n est presque selon X) ; v = n × u. Les poses nommées en sont des cas :
+    n = Z donne « debout », X « contre paroi », −Z « sous une platine ». Un axe nul est refusé."""
+    n = _vec(axe, "l'axe")
+    k = _norme(n)
+    if k < 1e-9:
+        raise ValueError("orientation libre : l'axe du joint est nul — trois composantes, au moins une non nulle")
+    n = (n[0] / k, n[1] / k, n[2] / k)
+    ref = (1.0, 0.0, 0.0) if abs(n[0]) < 0.9 else (0.0, 1.0, 0.0)
+    d = _scal(ref, n)
+    u = (ref[0] - d * n[0], ref[1] - d * n[1], ref[2] - d * n[2])
+    ku = _norme(u)
+    u = (u[0] / ku, u[1] / ku, u[2] / ku)
+    v = _vect(n, u)
+    return {"u": [float(x) for x in u], "v": [float(x) for x in v], "n": [float(x) for x in n]}
+
+
 def base_joint(p: Dict) -> Dict:
     """La base (u, v, n) du joint dans le repère du chantier : la pose (``POSES``, ou « perso » et sa base saisie
     ``p["base"]`` = {"u", "v", "n"}), puis l'``inclinaison`` éventuelle {"axe": X|Y|Z, "angle": degrés} — la pose tournée
