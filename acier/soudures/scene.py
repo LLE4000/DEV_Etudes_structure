@@ -25,6 +25,7 @@ du moteur. Unités : mm, N, N·mm ; y vers le haut ; angles en degrés.
 import math
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+from . import configurations as CF
 from . import topologie as TP
 from .affichage import taux_texte
 
@@ -251,6 +252,7 @@ def scene(cas: Dict, res: Dict, options: Optional[Dict] = None) -> Dict:
                 portions.append({"type": "segment", "p1": list(po["debut"]), "p2": list(po["fin"])})
         sc["doublons"].append({"i": i, "nature": d.get("nature"), "portions": portions, "longueur": float(d.get("longueur") or 0.0),
                                "noms": list(d.get("noms") or [])})
+    sc["morceaux"] = _morceaux(sc, res)
     dp = res.get("deux_plats")
     if dp or (p.get("deux_plats") or {}).get("mode"):
         sc["encarts"]["coupe"] = {"mode": (dp or {}).get("mode") or (p.get("deux_plats") or {}).get("mode"), "refus": (dp or {}).get("refus"),
@@ -261,6 +263,27 @@ def scene(cas: Dict, res: Dict, options: Optional[Dict] = None) -> Dict:
     if sc["echelle_q"] and e:
         sc["longueur_q"] = FRACTION_Q * max(e[2] - e[0], e[3] - e[1], 1.0) / float(sc["echelle_q"])
     return sc
+
+
+def _morceaux(sc: Dict, res: Dict) -> List[Dict]:
+    """Les MORCEAUX non contigus d'une passe (un élément décoché, un trou : chacun soudé d'un trait, raccourci à ses deux bouts,
+    §4.5.1 — le moteur le dit dans ses messages, ``libres.c8``) : chaque morceau nommé sur le dessin, « passe haut · 1/2 »,
+    près de son premier cordon. Les passes sont celles du moteur (``res["passes"]`` : une par morceau, même étiquette)."""
+    par_id: Dict[str, List[Dict]] = {}
+    for pa in res.get("passes") or []:
+        par_id.setdefault(str(pa.get("id")), []).append(pa)
+    out = []
+    for ident, morceaux in par_id.items():
+        if len(morceaux) < 2:
+            continue
+        for k, pa in enumerate(morceaux, 1):
+            el = (pa.get("elements") or [None])[0]
+            c = next((x for x in sc["cordons"] if x.get("index") == el), None)
+            if c is None:
+                continue
+            out.append({"passe": ident, "k": k, "n": len(morceaux), "texte": f"passe {ident} · {k}/{len(morceaux)}", "geo": c["geo"],
+                        "cote": c["cote"], "a": c["a"]})
+    return out
 
 
 def _cote_de(row: Dict) -> int:
@@ -357,8 +380,16 @@ def _charge(cas: Dict, res: Dict, sorte: str) -> Dict:
                 out["composantes"].append({"cle": k, "nom": n, "valeur": v, "unite": u})
         out["plan"] = [float(e.get("Vx", 0.0) or 0.0) * 1e3, float(e.get("Vy", 0.0) or 0.0) * 1e3]
     else:
+        # un gabarit (C1 … C7) : ses efforts saisis, sous leurs noms (« V +60 kN ») ; la force dans le plan du joint en flèche,
+        # sa composante normale en ⊙/⊗ (07/12/2026 : avant, aucune composante — le dessin écrivait « aucune charge » sous
+        # une console chargée de 60 kN)
         F = t.get("F") or [0.0, 0.0, 0.0]
         out["plan"] = [float(F[0]), float(F[1])]
+        out["hors"] = float(F[2])
+        for cle, lib, unite, _aide in CF.EFFORTS.get(cas.get("config"), ()):
+            v = float(e.get(cle, 0.0) or 0.0)
+            if v:
+                out["composantes"].append({"cle": cle, "nom": lib.split(" (")[0], "valeur": v, "unite": unite})
         tr = res.get("efforts")
         if tr is not None:
             R = [float(tr.reference[0]), float(tr.reference[1])]
@@ -553,6 +584,14 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
             lab = P.poser(f"cote:{c['cle']}", "cote", txt, essais, dans, cote=c["cle"])
             lab["decalage"] = math.hypot(lab["x"] - (c["p1"][0] + c["p2"][0]) / 2, lab["y"] - (c["p1"][1] + c["p2"][1]) / 2)
             out.append(lab)
+        for m in sc.get("morceaux") or []:
+            g = m["geo"]
+            mid = echantillons(g)[len(echantillons(g)) // 2] if g["type"] == "arc" else ((g["p1"][0] + g["p2"][0]) / 2, (g["p1"][1] + g["p2"][1]) / 2)
+            u = exterieur(g, 0.5, m["cote"])
+            wb = max(m["a"] * RACINE2 / k, 5.0)
+            essais = [(mid[0] + u[0] * (wb + d_) * k, mid[1] + u[1] * (wb + d_) * k) for d_ in (16.0, 34.0, 52.0)]
+            essais += [(mid[0] - u[0] * (16.0 + d_) * k, mid[1] - u[1] * (16.0 + d_) * k) for d_ in (0.0, 18.0)]
+            out.append(P.poser(f"morceau:{m['passe']}:{m['k']}", "nom", m["texte"], essais, dans))
         for d in sc["doublons"]:
             po = d["portions"][0] if d["portions"] else None
             if po is None:

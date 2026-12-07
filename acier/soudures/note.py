@@ -280,8 +280,8 @@ class Feuille(Page):
 
     def pied(self, d, autres: bool) -> None:
         S, C = self.S, self.C
-        ech = f"échelle 1:{CQ.SC._nb(self.echelle)}" if self.echelle else "sans échelle"
-        t = (f"CAS {C.cas.get('nom', '')} · croquis à l'{ech} · annexes : A1 tous les points · A2 méthode, clauses, sources · "
+        ech = f"croquis à l'échelle 1:{CQ.SC._nb(self.echelle)} · " if (self.echelle and C.sc.get("cordons")) else ""
+        t = (f"CAS {C.cas.get('nom', '')} · {ech}annexes : A1 tous les points · A2 méthode, clauses, sources · "
              f"A3 quatre lectures" + (" · A4 autres cas" if autres else ""))
         d.t(M, 16, d.fit(t, S.f_b, 6.0, d.W - 2 * M), S.f_b, 6.0, S.mut)
 
@@ -304,18 +304,22 @@ class Feuille(Page):
         # colonnes 2 et 3 : le calcul à la main, de haut en bas puis de gauche à droite ; la conclusion le suit
         res = C.res
         self.bloc(d, f2, "3", "LE GROUPE", NC.groupe(C.cas, res))
-        tr = NC.transport(C.cas, res)
-        dp = res.get("deux_plats") or {}
-        self.bloc(d, f2, "4", "TRANSPORT EN G" + (" (un plat)" if dp.get("mode") == "symetrie" and not dp.get("refus") else ""), tr)
-        if NC.calcule(res):
+        if NC.charge_posee(C.cas):
+            tr = NC.transport(C.cas, res)
+            dp = res.get("deux_plats") or {}
+            self.bloc(d, f2, "4", "TRANSPORT EN G" + (" (un plat)" if dp.get("mode") == "symetrie" and not dp.get("refus") else ""), tr)
+        if NC.calcule(res) and NC.charge_posee(C.cas):
             self.bloc(d, f2, "5", "AU POINT CRITIQUE", NC.au_point(C.cas, res))
             t6, l6 = NC.projection(res)
             self.bloc(d, f3, "6", t6, l6)
             t7, l7 = NC.verification(C.cas, res)
             self.bloc(d, f3, "7", t7, l7)
-        f3.down(6)
-        hc = self.conclusion(d, x3, w3, BAS, haut=f3.y)
-        f3.down(hc)
+            f3.down(6)
+            f3.down(self.conclusion(d, x3, w3, BAS, haut=f3.y))
+        else:
+            # rien à vérifier (un verdict interrompu, un refus, pas de charge) : la conclusion se lit à la suite du croquis
+            f2.down(6)
+            f2.down(self.conclusion(d, x2, w2, BAS, haut=f2.y))
         self.pied(d, bool(C.autres()))
         self.verifier_debordements((f1, f2, f3), 1)
         return self.warnings

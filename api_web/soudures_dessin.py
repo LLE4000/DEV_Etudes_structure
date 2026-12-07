@@ -178,6 +178,10 @@ def peindre(cas: Dict, res: Optional[Dict], sc: Dict, W: float, H: float, vue: s
         _pastilles(out, pe, sc, par)
         _angles(out, pe, sc)
         _cotes(out, pe, sc, par, k)
+        # (07/12/2026) les morceaux non contigus d'une passe, nommés (« passe haut · 1/2 ») : chacun est soudé d'un trait
+        for lab in labs:
+            if lab["cle"].startswith("morceau:"):
+                out.append(pe.etiquette(lab, fond="#fff", bord="#C7CED8", encre="#4A5568", attrs='data-sd-morceau'))
         if s == "tube":
             _pourtour(out, pe, sc, cas)
         if "profil" in par:

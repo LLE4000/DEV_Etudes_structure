@@ -45,6 +45,7 @@ class Ligne(NamedTuple):
 STATUTS = {CT.CONFORME: ("CONFORME", "ok"), CT.NON_CONFORME: ("NON CONFORME", "ko"), CT.A_VERIFIER: ("À VÉRIFIER", "att"),
            CT.A_CORRIGER: ("À CORRIGER", "att"), CT.IMPOSSIBLE: ("CALCUL IMPOSSIBLE", "mut")}
 SANS_CHARGE = ("CHARGE À POSER", "mut")
+PIECE_A_CHOISIR = ("PIÈCE À CHOISIR", "mut")
 LECTURES = (("directionnelle", "EC3 directionnelle"), ("simplifiee", "EC3 simplifiée"), ("bureau", "Bureau k {k} (service)"),
             ("bureau_equiv", "fvw,d/γF (indicatif)"))
 
@@ -70,14 +71,30 @@ def calcule(res: Dict) -> bool:
 
 # ------------------------------------------------------------------ le bandeau
 def titre(cas: Dict, res: Dict) -> str:
-    """Le titre de la feuille : « S1 — <la phrase> » — la phrase de l'écran, composée à un seul endroit (R2)."""
+    """Le titre de la feuille : « S1 — <la phrase> » — la phrase de l'écran, composée à un seul endroit (R2). Un cas qui
+    porte le nom par défaut de son gabarit (« C3 · Console fléchie », une note de l'écran Streamlit) : la phrase seule,
+    qui le dit déjà (« Console fléchie C3 · … »)."""
+    from . import configurations as CF
     SP, _ = site()
-    return f"{cas.get('nom') or 'S1'} — {SP.texte(cas, res, cas.get('nom') or '')}"
+    nom = str(cas.get("nom") or "")
+    phrase = SP.texte(cas, res, nom)
+    cfg = cas.get("config")
+    if not nom or (cfg in CF.CONFIGS and nom == f"{cfg} · {CF.CONFIGS[cfg]['libelle']}"):
+        return phrase
+    return f"{nom} — {phrase}"
+
+
+def charge_posee(cas: Dict) -> bool:
+    """Une charge est posée (une charge nulle aussi) ; « charge ? » de l'écran : pas encore — aucun taux n'est écrit."""
+    SP, _ = site()
+    return SP.sorte(cas) != "neuf" and not SP.charge_absente(cas)
 
 
 def statut(cas: Dict, res: Dict) -> Tuple[str, Optional[str], str]:
     """(le mot du statut, le taux écrit ou None, sa couleur) : la pastille ET la conclusion — un seul ``statut``."""
     SP, _ = site()
+    if SP.sorte(cas) == "neuf":
+        return PIECE_A_CHOISIR[0], None, PIECE_A_CHOISIR[1]
     if SP.charge_absente(cas) and res.get("statut") not in (CT.IMPOSSIBLE, CT.A_CORRIGER):
         return SANS_CHARGE[0], None, SANS_CHARGE[1]
     mot, coul = STATUTS.get(res.get("statut"), ("CALCUL IMPOSSIBLE", "mut"))
@@ -130,6 +147,7 @@ def cordons(cas: Dict, res: Dict) -> Tuple[List[Tuple], Optional[Tuple]]:
     la note écrivait « aucun cordon utile »)."""
     SP, _ = site()
     rows: List[Tuple] = []
+    sans_taux = not charge_posee(cas)              # (« charge ? » : la géométrie, aucun taux)
     passes = res.get("passes") or []
     num = {}
     for k, p in enumerate(passes):
@@ -142,10 +160,10 @@ def cordons(cas: Dict, res: Dict) -> Tuple[List[Tuple], Optional[Tuple]]:
             if not el.get("actif", True) or not el.get("cordons"):
                 continue
             rows.append((el.get("nom") or f"cordon {el['index'] + 1}", el.get("l_depose"), el.get("l_eff"), el.get("a"),
-                         num.get(el["index"]), el.get("taux"), "doublon" if el["index"] in doubles else ""))
+                         num.get(el["index"]), None if sans_taux else el.get("taux"), "doublon" if el["index"] in doubles else ""))
     elif res.get("chaines"):
         for ch in res["chaines"]:
-            rows.append((ch["nom"], ch.get("l"), ch.get("l_eff"), ch.get("a"), None, ch.get("taux"), ""))
+            rows.append((ch["nom"], ch.get("l"), ch.get("l_eff"), ch.get("a"), None, None if sans_taux else ch.get("taux"), ""))
     else:
         vus: Dict[str, List] = {}
         for r in res.get("cordons_saisis") or []:
@@ -365,8 +383,11 @@ def conclusion(cas: Dict, res: Dict) -> List[Ligne]:
     mot, taux, _coul = statut(cas, res)
     out: List[Ligne] = []
     meth = SP.METHODES[SP.methode_cle(cas)][0].format(k=SP.nb((cas.get("methode") or {}).get("k", K.K_BUREAU)))
+    if mot == PIECE_A_CHOISIR[0]:
+        out.append(Ligne("Pièce à choisir : la note n'a encore ni cordon ni charge.", "r"))
+        return out
     if mot == SANS_CHARGE[0]:
-        out.append(Ligne("Charge à poser : aucun effort saisi.", "r"))
+        out.append(Ligne("Charge à poser : aucun effort saisi, aucun taux.", "r"))
         return out
     if taux is None:
         out.append(Ligne(f"{CT.LIBELLES.get(res.get('statut'), 'Calcul impossible')} : {raison(res)}", "r"))

@@ -583,7 +583,11 @@ def editeurs(etat: Dict, cas: Dict, res: Optional[Dict], champs_gabarit: Optiona
         c = tuiles(cas)
         if s == "plat":
             dp = deux_plats(cas) or "un"
-            c += choix("deux_plats/mode", (("un", "1 plat"), ("symetrie", "2 plats symétriques"), ("par_plat", "2 plats, efforts par plat")), dp)
+            # (07/12/2026) deux plats : le choix ouvre aussitôt le mot charge (``data-sd-suite``), on tape le total — trois gestes,
+            # le visé du § 0.2 (avant : quatre, le mot charge se touchait à la main)
+            c += choix("deux_plats/mode", (("un", "1 plat"), ("symetrie", "2 plats symétriques"), ("par_plat", "2 plats, efforts par plat")), dp).replace(
+                'data-valeur="symetrie"', 'data-valeur="symetrie" data-sd-suite="charge"').replace(
+                'data-valeur="par_plat"', 'data-valeur="par_plat" data-sd-suite="charge"')
         if s == "gabarit" and champs_gabarit:
             c += champs_gabarit.get("type", "")
         out.append(section("piece", "Où sont les cordons", c, pied=False))

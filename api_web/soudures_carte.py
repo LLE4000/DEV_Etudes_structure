@@ -161,6 +161,11 @@ def carte(etat: Dict, cas: Dict, res: Optional[Dict], fragments: Optional[Dict] 
             h += f'<p class="sdr-reserve">{ecrire(c.get("court") or c["texte"])}</p>'
         if len(echecs + res_) > 2:
             h += f'<p class="sdr-reserve">+{len(echecs + res_) - 2}</p>'
+        # (07/12/2026) une passe coupée en morceaux non contigus (le moteur le dit, ``libres.c8``) : dit sur la carte, chaque
+        # morceau nommé sur le dessin — avant, la phrase n'était que dans le volet replié des contrôles
+        for m in res.get("messages") or []:
+            if "morceaux non contigus" in m:
+                h += f'<p class="sdr-avis" data-sd-morceaux>{C.esc(m[:1].upper() + m[1:])}</p>'
         # (07/12/2026, D8 de la relecture) un cordon libre plus long que 150·a : le moteur demande s'il y a recouvrement
         # (§4.11, ``controles.joint_long``) — la réponse se donne ici, comme « deux faces ? » ; le moteur la lit
         if any(str(c.get("cle", "")).startswith("recouvrement:") and c["etat"] == CT.MANQUANT for c in res.get("controles") or []):

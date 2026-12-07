@@ -426,9 +426,10 @@ class Note:
         fr.down(8)
         KIT.table(d, fr, cols, lignes, self.S, self.s_tab, self.lead, S_TAB_H, ms=self.ms, note=note, barre=self.barre)
 
-    def formules(self, d, fr, groupes, indent=4):
+    def formules(self, d, fr, groupes, indent=4, ecrire_taux=None):
         """Les formules par groupe : l'étiquette du groupe, puis chaque substitution « nom = littéral =
-        numérique » avec son résultat calé à droite (les taux η en vert ou en rouge)."""
+        numérique » avec son résultat calé à droite (les taux η en vert ou en rouge). ``ecrire_taux`` : l'écriture d'un
+        taux quand ce n'est pas celle du kit (la soudure : ``affichage.taux_texte`` du module Soudures, comme sa carte)."""
         S = self.S
         size = self.s_txt
         ms = self.ms(S.ink, op=S.mut)
@@ -439,6 +440,8 @@ class Note:
                 self.etiquette(d, fr, lib)
             for sub in subs:
                 parts, res = FO.morceaux(sub)
+                if ecrire_taux is not None and sub.nd == -1 and sub.res is not None and math.isfinite(sub.res):
+                    res = ecrire_taux(sub.res)
                 col_res = None
                 if sub.nom.startswith("η") and sub.res is not None and math.isfinite(sub.res):
                     col_res = S.ok if sub.res <= 1.0 else S.ko
@@ -841,7 +844,10 @@ class Methode:
             peindre_scene(d, dv, fr.x + 0.1 * fr.w, fr.y, fr.w * 0.8, h)
         fo = C.fo["soudure"]
         self.note1.s_txt = self.s * 0.97
-        self.note1.formules(d, fr, [("Groupe de cordons", fo["groupe"]), ("Point gouvernant", fo["point"]), ("Critère", fo["critere"])])
+        # (07/12/2026) le taux de la soudure s'écrit comme la carte des soudures : une décimale, deux si l'arrondi cachait le
+        # passage de 100 % (relecture du moteur du 04/12 : « 100,0 % » à 99,96 % conforme comme à 100,04 % non conforme)
+        self.note1.formules(d, fr, [("Groupe de cordons", fo["groupe"]), ("Point gouvernant", fo["point"]), ("Critère", fo["critere"])],
+                            ecrire_taux=FOS.taux_texte)
         fr.down(3)
 
     def section_et_bibliotheque(self, d, fr):

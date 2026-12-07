@@ -216,6 +216,8 @@ def peindre(d, sc: Dict, x: float, y: float, w: float, h: float) -> Dict:
             T.etiquette(lab, MUT, fond=None)
         elif lab["cle"].startswith("doublon:"):
             T.etiquette(lab, DOUBLON, True)
+        elif lab["cle"].startswith("morceau:"):
+            T.etiquette(lab, MUT, bord="#C7CED8")
     _axes(T, sc, x, y)
     T.c.restoreState()
     return {"echelle": n, "etiquettes": labs, "s": s, "legende": legende(sc, calcule)}
@@ -398,9 +400,12 @@ def _hors_plan(T: Toile, sc: Dict, cadre) -> None:
     a = (p1[0] - dx / ln * ext * 0.2, p1[1] - dy / ln * ext * 0.2)
     b = (p2[0] + dx / ln * ext * 0.2, p2[1] + dy / ln * ext * 0.2)
     T.ligne(a, b, VIOLET, 0.5, (6, 2, 1.2, 2))
-    haut = a if a[1] >= b[1] else b
-    x, y = T.P(haut)
-    T.texte((x + 3.0, y - 2.0), "axe neutre", 6.0, VIOLET, align="left", mm=False)
+    if abs(dx) >= abs(dy):                  # un axe couché : son nom au-dessus de son bout droit, dans le dessin
+        x, y = T.P(a if a[0] >= b[0] else b)
+        T.texte((x - 2.0, y + 5.0), "axe neutre", 6.0, VIOLET, align="right", mm=False)
+    else:                                   # un axe debout : à droite de son bout haut
+        x, y = T.P(a if a[1] >= b[1] else b)
+        T.texte((x + 3.0, y - 2.0), "axe neutre", 6.0, VIOLET, align="left", mm=False)
 
 
 def _g(T: Toile, sc: Dict, par: Dict) -> None:
@@ -457,15 +462,21 @@ def _charge(T: Toile, sc: Dict, par: Dict) -> None:
     lg = SC.LONGUEUR_CHARGE * F_ETIQ / T.s
     comps = {c["cle"]: c for c in ch["composantes"]}
     if not ch["vide"]:
-        if comps.get("Vy"):
-            s_ = 1.0 if comps["Vy"]["valeur"] > 0 else -1.0
-            T.fleche(R, (R[0], R[1] + s_ * lg), ROUGE, 1.3, 5.2)
-        if comps.get("Vx"):
-            s_ = 1.0 if comps["Vx"]["valeur"] > 0 else -1.0
-            T.fleche(R, (R[0] + s_ * lg, R[1]), ROUGE, 1.3, 5.2)
-        if comps.get("N"):
+        plan = ch.get("plan") or [0.0, 0.0]
+        if comps.get("Vy") or comps.get("Vx"):
+            if comps.get("Vy"):
+                s_ = 1.0 if comps["Vy"]["valeur"] > 0 else -1.0
+                T.fleche(R, (R[0], R[1] + s_ * lg), ROUGE, 1.3, 5.2)
+            if comps.get("Vx"):
+                s_ = 1.0 if comps["Vx"]["valeur"] > 0 else -1.0
+                T.fleche(R, (R[0] + s_ * lg, R[1]), ROUGE, 1.3, 5.2)
+        elif math.hypot(plan[0], plan[1]) > 1e-9:            # un gabarit : la force dans le plan du joint
+            nF = math.hypot(plan[0], plan[1])
+            T.fleche(R, (R[0] + plan[0] / nF * lg, R[1] + plan[1] / nF * lg), ROUGE, 1.3, 5.2)
+        hors = comps["N"]["valeur"] if comps.get("N") and sc["sorte"] != "gabarit" else (ch.get("hors") or 0.0)
+        if abs(hors) > 1e-9:
             T.cercle(R, 3.6, fond="#FFFFFF", col=ROUGE, lw=0.9)
-            if comps["N"]["valeur"] > 0:
+            if hors > 0:
                 T.cercle(R, 1.1, fond=ROUGE)
             else:
                 x, y = T.P(R)

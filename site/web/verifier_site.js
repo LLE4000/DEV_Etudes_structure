@@ -6874,11 +6874,14 @@ const principal = async () => {
       },
       async P5(p, f, o, A, cap) {
         await leC(p, f, o);
+        const g0 = o.gestes();
         await o.toucher('.sdr-mot[data-sd-mot="piece"]');
         await o.toucher('#sdr-editeur [data-chemin="deux_plats/mode"][data-valeur="symetrie"]');
-        if (await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === 'piece')) await o.fermer('piece');
-        await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+        // (07/12/2026) le choix ouvre lui-même le mot charge : on tape le total (le § 0.2 vise trois gestes)
+        await p.waitForSelector('.bench[data-sd-ouvert="charge"]', { timeout: 10000 }).catch(() => null);
+        if (await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert !== 'charge')) await o.toucher('.sdr-mot[data-sd-mot="charge"]');
         await o.valeur('65', 'ok');
+        A('deux plats symétriques en 3 gestes (mot pièce, « 2 plats symétriques », le total)', o.gestes() - g0 <= 3, `${o.gestes() - g0} gestes`);
         let c = await lireCarte(p, f, o, '.sdr-carte');
         A('« par plat » 19,8 %, total et par plat', /19,8/.test(c) && /par plat/.test(c) && /Charge totale Vy −65/.test(c) && /par plat Vy −32,5/.test(c), c.slice(0, 160));
         await cap('P5_symetrie');
