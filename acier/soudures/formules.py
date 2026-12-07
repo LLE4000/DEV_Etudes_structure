@@ -53,12 +53,13 @@ def max_en_pourcentage(s: Sub, parts: List[str]) -> List[str]:
 UNE_DECIMALE = ("σ⊥", "τ⊥", "τ∥", "σ", "I_x", "I_y")
 
 
-def morceaux(s: Sub) -> Tuple[List[str], str]:
+def morceaux(s: Sub, reprises: int = 1) -> Tuple[List[str], str]:
     """Les membres d'une substitution tels que la NOTE les écrit (``morceaux`` du kit, puis ``parentheses`` et
-    ``max_en_pourcentage``, et les grandeurs de ``UNE_DECIMALE`` à une décimale). Les substitutions elles-mêmes ne
-    changent pas : l'écran du site et l'écran Streamlit (parité des nombres, tests/test_api_web_soudures.py section B),
-    comme l'écran du garde-corps (ses photos), écrivent les leurs."""
-    vals = {k: (v[0], v[1], 1) if len(v) == 2 and v[0] in UNE_DECIMALE else v for k, v in s.vals.items()}
+    ``max_en_pourcentage``, et les grandeurs de ``UNE_DECIMALE`` à ``reprises`` décimales — une, ou deux dans la note
+    « à la main » du 07/12/2026, qui imprime σ⊥, τ⊥, τ∥ à deux décimales dans sa projection sur la gorge, comme la carte).
+    Les substitutions elles-mêmes ne changent pas : l'écran du site et l'écran Streamlit (parité des nombres,
+    tests/test_api_web_soudures.py section B), comme l'écran du garde-corps (ses photos), écrivent les leurs."""
+    vals = {k: (v[0], v[1], reprises) if len(v) == 2 and v[0] in UNE_DECIMALE else v for k, v in s.vals.items()}
     s1 = replace(s, vals=vals)
     parts, r = _morceaux_kit(s1)
     if s.nd == -1:
@@ -70,9 +71,9 @@ def morceaux(s: Sub) -> Tuple[List[str], str]:
     return max_en_pourcentage(s1, parts[:1] + [parentheses(p) for p in parts[1:]]), r
 
 
-def ecrire(s: Sub) -> str:
+def ecrire(s: Sub, reprises: int = 1) -> str:
     """La ligne « grandeur = formule = valeurs = résultat » de la note (``rendre`` du kit, écrit par ``morceaux``)."""
-    parts, r = morceaux(s)
+    parts, r = morceaux(s, reprises)
     return " = ".join(parts + [r])
 
 # le critère de chaque méthode, en typographie mathématique (mini-LaTeX de ndc_pdf/mathx)

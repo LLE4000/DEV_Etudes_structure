@@ -93,10 +93,20 @@ def bande(geo: Dict, cote: int, largeur: float) -> List[Tuple[float, float]]:
 
 
 def geo_cordon(row: Dict) -> Dict:
-    """La géométrie d'un cordon de CALCUL (``etat._ligne_cordon``) : son segment efficace, ou son arc efficace."""
+    """La géométrie d'un cordon de CALCUL (``etat._ligne_cordon``) : son segment efficace (``efficace``, ses bouts nommés par
+    le moteur ; à défaut, la ligne entière), ou son arc efficace."""
     if row.get("arc"):
         a = row["arc"]
         return {"type": "arc", "c": [a["xc"], a["yc"]], "r": a["r"], "ang1": a["ang1"], "balayage": a["balayage"]}
+    if row.get("efficace"):
+        return {"type": "segment", "p1": list(row["efficace"][0][:2]), "p2": list(row["efficace"][1][:2])}
+    return {"type": "segment", "p1": list(row["p1"][:2]), "p2": list(row["p2"][:2])}
+
+
+def geo_depose(row: Dict) -> Dict:
+    """La géométrie DÉPOSÉE d'un cordon de calcul : la ligne entière d'un segment ; un arc, son arc (efficace)."""
+    if row.get("arc"):
+        return geo_cordon(row)
     return {"type": "segment", "p1": list(row["p1"][:2]), "p2": list(row["p2"][:2])}
 
 
@@ -167,7 +177,7 @@ def scene(cas: Dict, res: Dict, options: Optional[Dict] = None) -> Dict:
         # un gabarit : ses cordons de calcul (efficaces), dessinés à leur place dans le plan de joint
         for i, r in enumerate(rows):
             g = geo_cordon(r)
-            sc["cordons"].append({"id": f"c{i}", "index": i, "nom": r.get("chaine") or r["nom"], "geo": g, "cote": int(round(_cote_de(r))),
+            sc["cordons"].append({"id": f"c{i}", "index": i, "nom": r.get("chaine") or r["nom"], "geo": geo_depose(r), "cote": int(round(_cote_de(r))),
                                   "a": float(r.get("a") or 0.0), "efficaces": [g], "l_depose": r.get("l"), "l_eff": r.get("l_eff"),
                                   "taux": r.get("taux"), "q_max": r.get("q_max"), "F_integre": r.get("F_integre"),
                                   "M_G_integre": r.get("M_G_integre"), "arc": g["type"] == "arc", "passe": r.get("passe") or ""})
@@ -460,6 +470,24 @@ def obstacles_cordons(sc: Dict, k: float) -> List[Tuple[float, float, float, flo
     return out
 
 
+def obstacles_flux(sc: Dict, k: float) -> List[Tuple[float, float, float, float]]:
+    """Les flèches de flux q (le croquis de la note les dessine avec l'assemblage) : des boîtes le long de chaque flèche, par
+    morceaux courts — une étiquette ne les couvre pas."""
+    out = []
+    lq = sc.get("longueur_q") or 0.0
+    for st in sc["stations"]:
+        P, q = st["point"], st["q"]
+        x2, y2 = P[0] + q[0] * lq, P[1] + q[1] * lq
+        L = math.hypot(x2 - P[0], y2 - P[1])
+        n = max(1, int(L / (8.0 * k)))
+        for j in range(n):
+            a0, a1 = j / n, (j + 1) / n
+            xa, ya = P[0] + (x2 - P[0]) * a0, P[1] + (y2 - P[1]) * a0
+            xb, yb = P[0] + (x2 - P[0]) * a1, P[1] + (y2 - P[1]) * a1
+            out.append((min(xa, xb) - 2 * k, min(ya, yb) - 2 * k, max(xa, xb) + 2 * k, max(ya, yb) + 2 * k))
+    return out
+
+
 def texte_taux(v: Optional[float]) -> str:
     return taux_texte(v) if v is not None else "—"
 
@@ -472,7 +500,7 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
     réglages et la légende posés sur le dessin). ``textes`` : les textes que l'écran compose (charge, G, bras, moment en
     G), sinon ceux d'ici."""
     textes = textes or {}
-    P = Placeur(k, obstacles_cordons(sc, k))
+    P = Placeur(k, obstacles_cordons(sc, k) + (obstacles_flux(sc, k) if vue == "note" else []))
 
     def dans(x, y, w, h):
         if not cadre:

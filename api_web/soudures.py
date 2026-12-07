@@ -1732,11 +1732,12 @@ def _entete(cas: Dict, res: Dict, v: Dict) -> str:
 
 
 # ------------------------------------------------------------------ la note PDF
-# le générateur VALIDÉ de l'écran Streamlit (acier/soudures/note.py), deux pages par cas (api_web/note_cas.py) ; sa
-# page 2 reçoit l'échelle et le nombre de points montrés en page 1 ; l'identification imprimée est celle de la note du
-# site (celle de l'état, « identification », venue de Streamlit, ne s'imprime pas et ne se montre plus)
-NOTE = NC.Generateur("acier.soudures.note", "Soudures", lambda n1: (n1.echelle, n1.points_montres),
-                     ("acier/soudures/note.py",) + NC.PEINTRE_SCENES)
+# (07/12/2026) la note « à la main » (acier/soudures/note.py, spécification de l'écran § 17) : une feuille par cas et ses
+# annexes, posées par le générateur lui-même (``mise_en_page``, ``poser`` : api_web/note_cas.py) ; son croquis est la scène
+# de l'écran peinte à l'échelle (croquis.py), ses lignes celles du moteur (note_calcul.py). L'identification imprimée est
+# celle de la note du site (celle de l'état, « identification », venue de Streamlit, ne s'imprime pas et ne se montre plus)
+NOTE = NC.Generateur("acier.soudures.note", "Soudures", None,
+                     ("acier/soudures/note.py", "acier/soudures/note_calcul.py", "acier/soudures/croquis.py"))
 
 
 def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional[Dict]:

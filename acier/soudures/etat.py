@@ -322,6 +322,12 @@ def _ligne_cordon(c, pire: Optional[Dict] = None) -> Dict:
     if pire is not None:
         out.update({"taux": pire["taux"], "position": pire["position"], "f_max": pire["f"]})
     out.update({"passe": c.passe, "element": int(getattr(c, "element", -1))}, **_geometrie_arc(c))
+    if not getattr(c, "est_arc", False):
+        # (07/12/2026) le segment EFFICACE (ses bouts, ``mecanique.points_segment`` : ceux des points vérifiés et des flèches) :
+        # le dessin et la note hachurent ce qui est déposé sans compter — avant, la bande pleine couvrait toute la longueur
+        # déposée, les bouts non efficaces (a à chaque bout libre, §4.5.1) ne se voyaient pas
+        q = MC.points_segment(c)
+        out["efficace"] = [[float(q[0][0]), float(q[0][1])], [float(q[2][0]), float(q[2][1])]]
     return out
 
 
