@@ -19,9 +19,9 @@ from dataclasses import replace
 from typing import Dict, List, Tuple
 
 from acier.assemblages.poutre_poutre.doubles_cornieres.formules import Sub, fmt, morceaux as _morceaux_kit, rendre, verifier  # noqa: F401 (ré-exportés)
-from acier.formats import pct
 
 from . import criteres as K
+from .affichage import taux_texte
 
 # ------------------------------------------------------------------ l'écriture (jamais le calcul), commune à l'écran et à la note
 _PUISSANCE_NEGATIVE = re.compile(r"(?<![\w,)])(−\d[\d  ]*(?:,\d+)?)([²³])")
@@ -45,7 +45,7 @@ def max_en_pourcentage(s: Sub, parts: List[str]) -> List[str]:
     if s.nd != -1 or not _MAX_DE_TAUX.fullmatch(s.template) or len(parts) < 3:
         return parts
     termes = [s.vals[k][1] for k in _IDENT.findall(s.template) if k in s.vals]
-    return parts[:-1] + ["max(" + " ; ".join(pct(v, 1) for v in termes) + ")"]
+    return parts[:-1] + ["max(" + " ; ".join(taux_texte(v) for v in termes) + ")"]
 
 
 # les grandeurs qu'une ligne de la note a déjà imprimées à une décimale (σ⊥, τ⊥, τ∥ au point gouvernant ; I_x, I_y du
@@ -61,6 +61,12 @@ def morceaux(s: Sub) -> Tuple[List[str], str]:
     vals = {k: (v[0], v[1], 1) if len(v) == 2 and v[0] in UNE_DECIMALE else v for k, v in s.vals.items()}
     s1 = replace(s, vals=vals)
     parts, r = _morceaux_kit(s1)
+    if s.nd == -1:
+        # un TAUX s'écrit par la règle unique du module (``affichage.taux_texte`` : deux décimales si une seule cachait le
+        # franchissement de 100 %), comme la carte, le ◉ et l'écran. Avant (relecture du 04/12/2026), le kit l'écrivait à une
+        # décimale : CHS en torsion à 99,96 % « conforme » et à 100,04 % « non conforme », la formule de la note disait
+        # « η = |f|/F_w,Rd = 831,1/831,4 = 100,0 % » dans les deux cas
+        r = taux_texte(s.res)
     return max_en_pourcentage(s1, parts[:1] + [parentheses(p) for p in parts[1:]]), r
 
 

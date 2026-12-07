@@ -68,7 +68,11 @@ def portions_deposees(elements: List[Dict], reglages: Optional[Dict] = None) -> 
             s0 = TR.abscisse_pres(ms, True, LB.point_haut(ms)) if ferme else 0.0
             for d in TR.abscisses_troncons(L, ferme, tr_passe["n"], tr_passe["l"], s0):
                 for m in TR.sous_chemin(ms, ferme, d, d + tr_passe["l"]):
-                    out.append({"element": run[0][0]["_index"], "morceau": m, "cote": run[0][2]})
+                    # la portion à l'élément qui la porte (avant le 04/12/2026 : au premier de la passe — deux éléments d'une
+                    # même passe qui se recouvrent n'étaient alors jamais comparés)
+                    u = 0.5 * TR.longueur(m)
+                    k = LB.element_porteur(run, TR.point_morceau(m, u), LB.tangente(m, u))
+                    out.append({"element": k, "morceau": m, "cote": next(c for el, _, c in run if el["_index"] == k)})
             continue
         for el, m, cote in run:
             tr = LB._tr(el)

@@ -144,25 +144,94 @@ def proche(p, q) -> bool:
     return math.hypot(float(p[0]) - float(q[0]), float(p[1]) - float(q[1])) <= TR.TOL_JONCTION
 
 
+TOL_HAUT = 1e-6                # mm : deux points du chemin à cette hauteur près sont tous deux « en haut »
+
+
 def point_haut(ms: List[Dict]) -> Tuple[float, float]:
-    """Le point le plus haut d'un chemin, au milieu en x (l'origine des tronçons d'un chemin fermé : le premier y est
-    centré) : le plus haut des bouts des morceaux et des sommets d'arc (θ = 90° dans l'arc : c_y + r)."""
-    ys: List[float] = []
+    """Le point le plus haut d'un chemin, au milieu en x de son sommet (l'origine des tronçons d'un chemin fermé : le
+    premier y est centré) : parmi les bouts des morceaux et les sommets d'arc (θ = 90° dans l'arc : (c_x ; c_y + r)), les
+    plus hauts — un côté horizontal en haut : son milieu ; un sommet d'arc : lui-même. L'abscisse est arrondie au
+    nanomètre (le bruit de cos 90° = 6·10⁻¹⁷ : un contour centré garde x = 0, au bit près).
+    Avant (relecture du 04/12/2026), x valait TOUJOURS 0 : un contour fermé posé loin de l'origine centrait son premier
+    tronçon au point du contour le plus proche de (0 ; y_max), pas en haut — le résultat dépendait de la position du
+    dessin (un carré de 200 mm soudé d'une passe par 4 tronçons de 60 mm, V_x 20 kN, M_z 3 kN·m : 22,02 % centré sur
+    l'origine, 17,66 % le même carré translaté de (+137 ; 0) — côté non sûr)."""
+    pts: List[Tuple[float, float]] = []
     for m in ms:
-        ys += [float(TR.debut(m)[1]), float(TR.fin(m)[1])]
+        pts += [(float(TR.debut(m)[0]), float(TR.debut(m)[1])), (float(TR.fin(m)[0]), float(TR.fin(m)[1]))]
         if m["type"] == "arc":
             lo, hi = sorted((m["t0"], m["t0"] + m["dt"]))
             if 0.5 * math.pi + 2.0 * math.pi * math.ceil((lo - 0.5 * math.pi) / (2.0 * math.pi)) <= hi:
-                ys.append(m["c"][1] + m["r"])
-    return (0.0, max(ys))
+                pts.append((float(m["c"][0]), m["c"][1] + m["r"]))
+    y_max = max(y for _, y in pts)
+    xs = [x for x, y in pts if y >= y_max - TOL_HAUT]
+    return (round(0.5 * (min(xs) + max(xs)), 9) + 0.0, y_max)
 
 
 # ------------------------------------------------------------------ passes
+def tangente(m: Dict, u: float) -> Tuple[float, float]:
+    """La direction unitaire de parcours du morceau m à l'abscisse u (mm)."""
+    if m["type"] == "arc":
+        sg = 1.0 if m["dt"] >= 0 else -1.0
+        t = m["t0"] + sg * u / m["r"]
+        return (-sg * math.sin(t), sg * math.cos(t))
+    dx, dy = float(m["p2"][0]) - float(m["p1"][0]), float(m["p2"][1]) - float(m["p1"][1])
+    n = math.hypot(dx, dy) or 1.0
+    return (dx / n, dy / n)
+
+
+def element_porteur(run: List[Tuple[Dict, Dict, int]], P, T=None) -> int:
+    """L'indice (dans la liste saisie, ``_index``) de l'élément de la passe ``run`` qui porte le point P de son chemin, parcouru
+    dans la direction T : celui dont le morceau passe le plus près de P (au micron) ; à égalité (deux éléments l'un sur
+    l'autre, une passe qui revient sur ses pas), celui qui va dans le sens T ; puis le premier (une jonction)."""
+    def cle(i: int):
+        m = run[i][1]
+        u = TR.abscisse_pres([m], False, P)
+        Q = TR.point_morceau(m, u)
+        d = round(math.hypot(float(Q[0]) - float(P[0]), float(Q[1]) - float(P[1])), 6)
+        if T is None:
+            return (d, 0.0)
+        t = tangente(m, u)
+        return (d, -(t[0] * float(T[0]) + t[1] * float(T[1])))
+    k = min(range(len(run)), key=cle)
+    return int(run[k][0].get("_index", -1))
+
+
+def _accrocher(run: List[Tuple[Dict, Dict, int]], x: Dict, m: Dict, cote: int) -> bool:
+    """Accroche l'élément x (morceau m, côté) à la passe ``run`` s'il en touche un bout ; vrai s'il y est accroché. Au bout
+    FINAL d'abord (la règle d'avant, dans l'ordre de la liste : les mêmes passes, au bit près, quand la liste suit le
+    soudage), un élément saisi à l'envers retourné (sa pièce gardée du même côté) ; puis, pour une passe d'un seul
+    élément, la règle d'avant aussi (le premier retourné) ; enfin au bout INITIAL (``run`` complété par devant)."""
+    bout = TR.fin(run[-1][1])
+    if proche(TR.debut(m), bout):
+        run.append((x, m, cote))
+    elif proche(TR.fin(m), bout):
+        run.append((x, TR.inverser(m), -cote))
+    elif len(run) == 1 and proche(TR.debut(m), TR.debut(run[0][1])):
+        e0, m0, c0 = run[0]
+        run[:] = [(e0, TR.inverser(m0), -c0), (x, m, cote)]
+    elif len(run) == 1 and proche(TR.fin(m), TR.debut(run[0][1])):
+        e0, m0, c0 = run[0]
+        run[:] = [(e0, TR.inverser(m0), -c0), (x, TR.inverser(m), -cote)]
+    elif proche(TR.fin(m), TR.debut(run[0][1])):
+        run.insert(0, (x, m, cote))
+    elif proche(TR.debut(m), TR.debut(run[0][1])):
+        run.insert(0, (x, TR.inverser(m), -cote))
+    else:
+        return False
+    return True
+
+
 def passes(elements: List[Dict]) -> List[List[Tuple[Dict, Dict, int]]]:
     """Les PASSES des cordons libres, chacune une liste de (élément, morceau, côté) dans le sens du soudage. Un élément
     sans ``passe`` est sa propre passe (le défaut : chaque élément raccourci de a à ses deux bouts). Les éléments d'une
-    même ``passe`` (une étiquette), dans l'ordre de la liste, se suivent bout à bout : un élément saisi à l'envers est
-    retourné (sa pièce gardée du même côté) ; une interruption (un élément manquant ou désactivé) ouvre une passe neuve."""
+    même ``passe`` (une étiquette) se suivent bout à bout, QUEL QUE SOIT leur ordre dans la liste : chacun s'accroche à un
+    bout de la passe (``_accrocher`` ; un élément saisi à l'envers est retourné, sa pièce gardée du même côté) ; un
+    élément qui ne touche encore aucun bout attend qu'un autre l'y relie. Ce qui reste séparé (un élément manquant ou
+    désactivé, des morceaux non contigus) ouvre une passe neuve — ``c8`` le dit.
+    Avant (relecture du 04/12/2026), seul l'ordre de la liste comptait : le C du bureau étiqueté d'un trait, saisi haut,
+    bas, verticale, devenait deux passes en silence (« haut » seul, « bas + verticale ») — L_eff 460 mm et 21,69 % au lieu
+    de 480 mm et 20,51 %."""
     out: List[List[Tuple[Dict, Dict, int]]] = []
     vues = set()
     for el in elements:
@@ -173,27 +242,25 @@ def passes(elements: List[Dict]) -> List[List[Tuple[Dict, Dict, int]]]:
         if lab in vues:
             continue
         vues.add(lab)
-        run: List[Tuple[Dict, Dict, int]] = []
-        for x in (y for y in elements if str(y.get("passe") or "") == lab):
-            m, cote = morceau_element(x), int(x.get("cote", 1))
-            if not run:
-                run.append((x, m, cote))
-                continue
-            bout = TR.fin(run[-1][1])
-            if proche(TR.debut(m), bout):
-                run.append((x, m, cote))
-            elif proche(TR.fin(m), bout):
-                run.append((x, TR.inverser(m), -cote))
-            elif len(run) == 1 and proche(TR.debut(m), TR.debut(run[0][1])):
-                e0, m0, c0 = run[0]
-                run = [(e0, TR.inverser(m0), -c0), (x, m, cote)]
-            elif len(run) == 1 and proche(TR.fin(m), TR.debut(run[0][1])):
-                e0, m0, c0 = run[0]
-                run = [(e0, TR.inverser(m0), -c0), (x, TR.inverser(m), -cote)]
-            else:
-                out.append(run)
-                run = [(x, m, cote)]
-        out.append(run)
+        restants = [(x, morceau_element(x), int(x.get("cote", 1))) for x in elements if str(x.get("passe") or "") == lab]
+        while restants:
+            run = [restants.pop(0)]
+            attente: List[Tuple[Dict, Dict, int]] = []
+            for x, m, cote in restants:
+                if not _accrocher(run, x, m, cote):
+                    attente.append((x, m, cote))
+                    continue
+                # une pièce accrochée peut relier celles qui attendaient
+                encore = True
+                while encore:
+                    encore = False
+                    for k, (xa, ma, ca) in enumerate(attente):
+                        if _accrocher(run, xa, ma, ca):
+                            del attente[k]
+                            encore = True
+                            break
+            out.append(run)
+            restants = attente
     return out
 
 
@@ -255,12 +322,14 @@ def _passe_uniforme(lab: str, run: List[Tuple[Dict, Dict, int]], reglage: Dict, 
     ferme = proche(TR.fin(ms[-1]), TR.debut(ms[0]))
     L = sum(TR.longueur(m) for m in ms)
     s0 = TR.abscisse_pres(ms, True, point_haut(ms)) if ferme else 0.0
-    if sd == "partielle":
-        cs = lignes_bande(TR.chaine_ou_troncons(lab, ms, a, cote, ferme, tr, s_origine=s0, constructeur=cordon_bout_a_bout_T), a)
-    else:
-        cs = TR.chaine_ou_troncons(lab, ms, a, cote, ferme, tr, s_origine=s0)
-    for c in cs:
-        c.element = int(run[0][0].get("_index", -1))
+    face = TR.chaine_ou_troncons(lab, ms, a, cote, ferme, tr, s_origine=s0,
+                                 **({"constructeur": cordon_bout_a_bout_T} if sd == "partielle" else {}))
+    for c in face:
+        # chaque cordon de calcul à l'élément saisi qui le porte (les lignes de la bande, ci-dessous, le gardent). Avant
+        # (relecture du 04/12/2026), tous allaient au PREMIER élément de la passe : ``elements[]`` donnait tous les
+        # tronçons d'un carré au premier côté, et rien aux trois autres
+        c.element = element_porteur(run, c.milieu(), c.e_a)
+    cs = lignes_bande(face, a) if sd == "partielle" else face
     noms = " + ".join(el["nom"] for el, _, _ in run)
     notes.append(f"passe « {lab} » : {noms} soudés d'un trait (§4.5.1)"
                  + (f" par {tr['n']} tronçon{'s' if tr['n'] > 1 else ''} de {tr['l']:g} mm" if tr["n"] >= 1 else "")
@@ -314,6 +383,11 @@ def cordons_element(el: Dict, m: Dict, cote: int) -> List:
         ferme = TR.est_tour(math.degrees(m["dt"]))
         s0 = TR.abscisse_pres([m], True, (m["c"][0], m["c"][1] + m["r"])) if ferme else 0.0
         if sd == "angle":
+            if el.get("retours") and tr["n"] < 1 and not ferme:
+                # retours d'angle exécutés (§4.5.1) : l'arc entier compte, comme un cordon droit à retours. Avant (relecture
+                # du 04/12/2026), un arc ouvert était raccourci de a à ses bouts même avec ses retours (côté sûr, mais la
+                # donnée saisie était ignorée en silence : 38 mm d'arc, a 4, retours → l_eff 30 au lieu de 38)
+                return [TR._cordon(m, cordon_angle, nom, a, cote, retours=True)]
             return TR.chaine_ou_troncons(nom, [m], a, cote, ferme, tr, s_origine=s0)
         if sd == "partielle":
             return lignes_bande(TR.chaine_ou_troncons(nom, [m], a, cote, ferme, tr, s_origine=s0, constructeur=cordon_bout_a_bout_T), a)
@@ -331,6 +405,28 @@ def cordons_element(el: Dict, m: Dict, cote: int) -> List:
         return [cordon_bout_a_bout(nom, p1, p2, a, cote=cote, retours=True)]
     t = _epaisseur(el)
     return [cordon_bout_a_bout(nom, p1, p2, t, cote=cote, retours=True, pleine=True, t_piece=t)]
+
+
+# ------------------------------------------------------------------ les cordons longs (§4.11)
+def cordons_longs(runs: List[List[Tuple[Dict, Dict, int]]]) -> List[Dict]:
+    """Les cordons d'angle OUVERTS (un élément, ou une passe) plus longs que 150·a : dans un assemblage par recouvrement,
+    leur résistance est réduite par βLw,1 = 1,2 − 0,2·L_j/(150·a) (EN 1993-1-8 §4.11) — que des cordons libres ne savent
+    pas appliquer seuls (la nature du joint n'est pas dans le dessin). [{nom, L (la longueur déposée du chemin, mm), a (la
+    plus grande gorge), beta}] ; un chemin fermé (un contour) n'est pas un recouvrement."""
+    out = []
+    for run in runs:
+        if any(soudure_de(el) != "angle" for el, _, _ in run):
+            continue
+        ms = [m for _, m, _ in run]
+        if (len(ms) == 1 and ms[0]["type"] == "arc" and TR.est_tour(math.degrees(ms[0]["dt"]))) or \
+                (len(ms) > 1 and proche(TR.fin(ms[-1]), TR.debut(ms[0]))):
+            continue
+        L = sum(TR.longueur(m) for m in ms)
+        a = max(float(el["a"]) for el, _, _ in run)
+        if L > 150.0 * a + 1e-9:
+            nom = str(run[0][0].get("passe") or "") or run[0][0]["nom"]
+            out.append({"nom": nom, "L": L, "a": a, "beta": beta_Lw(L, a)})
+    return out
 
 
 # ------------------------------------------------------------------ la pose (un tube, un profilé posé dans l'espace)
@@ -365,7 +461,14 @@ def c8(p: Dict, e: Dict) -> Dict:
         el["_index"] = i                                     # l'élément d'origine de chaque cordon (``Cordon.element``)
     actifs = [el for el in elements if est_actif(el)]       # décocher garde les données (``actif``)
     reglages = p.get("passes") or {}
-    for run in passes(actifs):
+    runs = passes(actifs)
+    # une passe étiquetée faite de morceaux qui ne se touchent pas (un élément décoché, un trou) : chaque morceau est une
+    # passe à lui seul — dit, jamais en silence
+    for lab in dict.fromkeys(str(r[0][0].get("passe") or "") for r in runs):
+        n = sum(1 for r in runs if str(r[0][0].get("passe") or "") == lab)
+        if lab and n > 1:
+            notes.append(f"passe « {lab} » : {n} morceaux non contigus, soudés chacun d'un trait (§4.5.1)")
+    for run in runs:
         lab = str(run[0][0].get("passe") or "")
         if len(run) > 1 or (lab and lab in reglages):
             reg = reglages.get(lab) or {}
@@ -385,6 +488,7 @@ def c8(p: Dict, e: Dict) -> Dict:
             L = TR.longueur(m)
             disc.append({"nom": el["nom"], "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, ferme, tr["n"], tr["l"]),
                          "ferme": ferme, "L": L})
+    longs = cordons_longs(runs)
     for el in elements:
         del el["_index"]
     t_min = p.get("t_min")
@@ -398,6 +502,7 @@ def c8(p: Dict, e: Dict) -> Dict:
                       au_centre=(p.get("efforts_en", "R") or "R") == "G")
     if p.get("gabarit"):
         pieces["gabarit"] = p["gabarit"]
+    pieces["longs"] = longs
     blw = 1.0
     rec = p.get("recouvrement")
     if rec:

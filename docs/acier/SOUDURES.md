@@ -66,9 +66,11 @@ admis. Le pas du DESSIN (`schemas.PAS_DESSIN_DEG`) ne touche aucun résultat.
 
 **Longueurs.** l_eff = l − 2a sans retours d'angle (§4.5.1) ; un cordon ne compte que si
 l_eff ≥ max(30 mm ; 6a) et a ≥ 3 mm (§4.5.2). Un arc, un pourtour ou une PASSE (cordons
-libres contigus portant la même étiquette `passe`, soudés d'un trait) est une CHAÎNE :
-raccourcie de a à ses deux bouts libres si elle est ouverte, entière si elle est fermée ;
-une subdivision (un sommet, la couture d'un cercle) ne crée pas de bout. Le C du bureau en
+libres contigus portant la même étiquette `passe`, soudés d'un trait, quel que soit leur ordre
+dans la liste) est une CHAÎNE : raccourcie de a à ses deux bouts libres si elle est ouverte,
+entière si elle est fermée ; une subdivision (un sommet, la couture d'un cercle) ne crée pas
+de bout ; des morceaux non contigus de la même étiquette sont dits (« 2 morceaux non
+contigus »). Les retours d'angle d'un arc comptent comme ceux d'un cordon droit. Le C du bureau en
 trois passes : l_eff = 130 + 180 + 130 = 440 mm (le défaut, comme la note du bureau) ; en
 une passe continue autour des angles : 480 mm. Recouvrement long : βLw,1 (§4.11).
 
@@ -267,6 +269,8 @@ du dessin). La comparaison des quatre lectures n'est plus imprimée : elle reste
   par constat, l'ancien et le nouveau résultat dans l'intitulé de chaque contrôle (§ 10).
 - `tests/test_soudures_recette.py` (273) : la recette chiffrée du cahier, ligne par ligne, contre un oracle écrit dans le
   test ; le tableau « cas / attendu / obtenu / écart / statut » est imprimé (§ 12).
+- `tests/test_soudures_relecture.py` (712) : la relecture adverse — un SECOND oracle (quadrature, recherche ternaire),
+  dix familles de cas, 40 tirages et leurs invariances, les huit défauts qu'elle a trouvés (§ 13).
 
 ![Écran PC](images/soudures_pc.png)
 
@@ -506,3 +510,44 @@ une décimale (6), pièce vue du mauvais côté (σ⊥ et τ⊥ échangés : 26)
   impossible → le premier message « Refus : … » dit pourquoi, ni `proprietes`, ni `torseur`, ni `bilans`.
 - Formes : `points[].point` a trois composantes (z = 0), `critiques[].point` et `stations[].point` deux ; `efforts` et
   `methode` sont des objets Python, pas du JSON : l'écran et la note lisent le torseur (`torseur`) et la méthode du cas.
+
+## 13 · La relecture adverse (04/12/2026)
+
+*Chantier RS4, part 5. `tests/test_soudures_relecture.py` : un SECOND oracle, indépendant du moteur et de celui de la
+recette — les propriétés par quadrature de Gauss-Legendre (pas de formes fermées), le maximum de chaque lecture par un
+échantillonnage dense puis une recherche ternaire (le moteur : formes trigonométriques et section d'or), la géométrie des
+gabarits écrite d'après leur description.*
+
+**Ce qui a été comparé, sans écart du moteur** (taux ≤ 1,2·10⁻¹¹ relatif — les maximums d'arc —, propriétés ≤ 3·10⁻¹⁵, bilans normalisés ≤ 2·10⁻¹⁴) : un arc ouvert à cheval
+sur 0° sous V_x + M_z et ses cinq saisies équivalentes ; un groupe asymétrique à gorges 8/5/6/4 en flexion biaxiale (ordre,
+sens, torseur en G) ; les doublons (segment à l'envers, arcs horaires à travers 0°, fusion, cercle + arc, tronçons, passe) ;
+la compression signée en directionnelle (77,78 % ; 108,03 % tendue), simplifiée (134,72 % dans les deux sens) et le plafond
+qui gouverne du côté tendu d'une flexion ; un CHS 168,3 incliné sous charges du chantier, trois poses, trois bases
+quelconques, les tronçons ; un RHS 200 × 100 × 8 à coins arrondis en torsion (|q|max = a·T·(|C| + r_o)/J) et un SHS formé
+à froid ; deux plats symétriques ; le seuil de 100 % ; les gabarits C3 et C5 ; 40 tirages au hasard et leurs invariances
+(hors du dépôt : 400 tirages, 6 790 lignes).
+
+**Huit défauts trouvés, corrigés** (chacun rougit la suite quand on retire sa correction) :
+
+| | défaut | avant | après |
+|---|---|---|---|
+| D1 | le premier tronçon d'une passe FERMÉE centré au point du contour le plus proche de (0 ; y_max) : le résultat dépendait de la position du dessin (`libres.point_haut`) | carré de 200, 4 × 60 mm, V_x 20, M_z 3 : 22,02 % à l'origine, 17,66 % translaté (côté non sûr) | 22,02 % partout, = l'oracle |
+| D2 | une passe étiquetée ne se suivait que dans l'ordre de la liste (`libres.passes`) | le C du bureau d'un trait saisi haut, bas, verticale : deux passes en silence, 460 mm, 21,69 % | 480 mm, 20,51 % dans tout ordre et tout sens ; des morceaux non contigus sont dits |
+| D3 | `elements[].l_eff` d'une pénétration partielle ou pleine additionnait les trois lignes de Simpson | 600 mm pour 200 | 200 mm (`mecanique.l_eff_soudure`) |
+| D4 | les retours d'angle d'un arc ignorés | 38 mm d'arc, a 4, retours : l_eff 30 | 38 |
+| D5 | la formule η de la note PDF à une décimale (`formules.morceaux`) | CHS à 99,96 % conforme et à 100,04 % non conforme : « … = 100,0 % » | « 99,96 % », « 100,04 % » (`taux_texte`) |
+| D6 | les tronçons d'une passe donnés à son PREMIER élément | carré : 4 tronçons sur le premier côté, rien sur les autres | un tronçon par côté (`libres.element_porteur`) |
+| D7 | la même cause dans les doublons : deux éléments d'une passe soudée par tronçons jamais comparés | passe aller-retour de l'autre côté, 160 mm superposés : « à vérifier » 10,48 % | « à corriger », la question « deux faces ? » |
+| D8 | un cordon libre plus long que 150·a : rien sur le §4.11 (la réduction βLw d'un recouvrement, que le dessin ne dit pas) | deux cordons de 1 200 mm, a 5, V_x 300 kN : « conforme » 12,13 % ; en recouvrement βLw,1 = 0,88 → 13,78 % (0,4 pour 3 m : × 2,5) | « à vérifier », la question posée (`controles.joint_long`) ; recouvrement déclaré : βLw ; déclaré absent (`recouvrement: false`, que le moteur lit — l'écran neuf l'écrira et `api_web.soudures.controler_cas` l'acceptera) : la question tombe ; un contour fermé ou un gabarit personnalisé n'en a pas |
+
+**Soupçons infirmés** : aucun non-conservatisme du calcul lui-même (transport, hors-plan, I_xy, repère tournant des arcs,
+plafond signé, bilans) ; aucune dépendance à l'ordre ni au sens de saisie des éléments sans passe ; le pas du dessin
+n'agit sur rien ; les clés v2 traversent l'écran et le JSON sans perte ; aucun texte ne dit encore « |σ⊥| » ou « cordes
+de 15° » hors des rappels historiques.
+
+**Limites ouvertes** : `q_max` d'une soudure à pénétration (partielle, pleine) est celui de sa ligne la plus chargée, pas
+le flux de la soudure entière (les flèches de RS5) ; un arc ouvert à pénétration partielle est raccourci de p à ses bouts,
+un segment ne l'est pas (côté sûr ; convention à trancher) ; deux tracés parallèles à plus d'un micron l'un de l'autre ne
+sont pas un doublon (tolérance de saisie, pas de « presque doublon ») ; la note du garde-corps écrit encore le taux de sa
+soudure à une décimale (son kit de formules).
+
