@@ -1595,8 +1595,12 @@ const principal = async () => {
           JSON.stringify(verrou || String(fr.stderr).slice(0, 200)));
         // télécharger un fichier propre au module : le moteur rend { fichier: { nom, type, texte } } ; ici la réponse
         // est simulée (le routeur de l'autre équipe la rendra) — le nom arrive piégé et repart nettoyé
-        await g.evaluate(() => {
-          document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="essai" style="position:fixed;left:12px;bottom:12px;z-index:2147483647">Télécharger</button>');
+        // (07/12/2026) le bouton d'essai n'est posé HORS du flux (position fixe) que pour la disposition « phrase » (voir
+        // plus bas) ; ailleurs il reste en tête des données, comme avant — posé fixe pour tous, son clic n'aboutissait plus
+        // sur la page poutre (fumée « formats:poutre » : 20 s sans téléchargement ; la cause exacte n'a pas été mesurée)
+        const fixeG = phraseG ? ' style=\"position:fixed;left:12px;bottom:12px;z-index:2147483647\"' : '';
+        await g.evaluate((fixe) => {
+          document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="essai"' + fixe + '>Télécharger</button>');
           window.__vu = null;
           window.__simuler = (q) => {
             if (q.action !== 'telecharger') return null;
@@ -1604,7 +1608,7 @@ const principal = async () => {
             return q.quoi === 'essai' ? { ok: true, fichier: { nom: '../../dossier/essai..json', type: 'application/json', texte: '{"écran": "Streamlit", "a": 1}' } }
               : { ok: false, erreur: 'pas de fichier pour cette note' };
           };
-        });
+        }, fixeG);
         // (07/12/2026, la disposition « phrase » : le harnais SUIT) la colonne de la phrase est un contexte d'empilement : le
         // bouton d'essai, posé en bas à gauche, y passe sous le rail de navigation — on le clique par le DOM (c'est le circuit
         // du téléchargement qu'on éprouve ici, pas la place du bouton)
@@ -1619,15 +1623,15 @@ const principal = async () => {
         //  posé en tête des données, il décalait la toile de la page « phrase », qui relance le calcul à sa nouvelle taille —
         //  la phrase repeinte, le bouton disparaissait. Il est reposé s'il manque encore)
         await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
-        await g.evaluate(() => {
+        await g.evaluate((fixe) => {
           const b = document.querySelector('[data-telecharger="essai"]');
           if (b) b.dataset.telecharger = 'refuse';
-          else document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="refuse" style="position:fixed;left:12px;bottom:12px;z-index:2147483647">Télécharger</button>');
-        });
+          else document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="refuse"' + fixe + '>Télécharger</button>');
+        }, fixeG);
         await g.waitForTimeout(300);
         await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
         if (!(await g.$('#donnees [data-telecharger="refuse"]'))) {
-          await g.evaluate(() => document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="refuse" style="position:fixed;left:12px;bottom:12px;z-index:2147483647">Télécharger</button>'));
+          await g.evaluate((fixe) => document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="refuse"' + fixe + '>Télécharger</button>'), fixeG);
         }
         if (phraseG) await g.evaluate(() => document.querySelector('#donnees [data-telecharger="refuse"]').click()); else await g.click('#donnees [data-telecharger="refuse"]');
         await g.waitForTimeout(400);
