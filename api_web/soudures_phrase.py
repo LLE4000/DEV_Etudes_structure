@@ -498,11 +498,19 @@ def champ(chemin: str, k: str, nom: str, unite: str, valeur, mini=None, sens: Op
     """Un champ numérique : son nom, le nombre (virgule), l'unité ; ``sens`` : deux boutons liés au même nombre."""
     v = "" if valeur is None else val(valeur)
     bornes = f' data-min="{mini}"' if mini is not None else ""
-    sorte_ = ' data-sorte="texte" data-vide=""' if vide else ' data-sorte="nombre"'
-    h = (f'<label class="sdr-ch"><span>{esc(nom)}</span><span class="field"><input data-chemin="{esc(chemin)}" data-sd-champ="{esc(k)}"{sorte_}{bornes}'
-         f'{" data-sd-facultatif" if facultatif else ""} inputmode="decimal" autocomplete="off" value="{v}"'
-         f'{f" placeholder={chr(34)}{esc(indication)}{chr(34)}" if vide else ""} aria-label="{esc(nom)}{f" ({unite})" if unite else ""}">'
-         f'<span class="u">{esc(unite)}</span></span>')
+    if vide:
+        # (07/12/2026) un champ « vide = automatique » (la longueur soudée d'un bord, une épaisseur inconnue) : son
+        # <input> est celui de ``commun.num`` (auto), la seule source de ce comportement (tests/test_note_garde_corps.py) —
+        # l'écran y ajoute son nom de champ (data-sd-champ), rien d'autre
+        m = re.search(r"<input [^>]*>", C.num(chemin.split("/"), valeur, mini=mini, auto=indication))
+        entree = m.group(0)[:-1] + (f' data-sd-champ="{esc(k)}"{" data-sd-facultatif" if facultatif else ""} autocomplete="off" '
+                                    f'aria-label="{esc(nom)}{f" ({unite})" if unite else ""}">')
+    else:
+        entree = (f'<input data-chemin="{esc(chemin)}" data-sorte="nombre" data-sd-champ="{esc(k)}"{bornes}'
+                  f'{" data-sd-facultatif" if facultatif else ""} inputmode="decimal" autocomplete="off" value="{v}"'
+                  f' aria-label="{esc(nom)}{f" ({unite})" if unite else ""}">')
+    h = f'<label class="sdr-ch"><span>{esc(nom)}</span><span class="field">{entree}<span class="u">{esc(unite)}</span></span>'
+
     if sens:
         x = float(valeur or 0.0)
         neg = x < 0 or (x == 0 and sens["defaut"] == "-")
@@ -517,7 +525,8 @@ def choix(chemin: str, liste: Sequence[Tuple[str, str]], courant, extra: str = "
     for v, t in liste:
         on = str(v) == str(courant)
         # (data-sorte « choix » : la sorte du champ, comme les segments des autres écrans — l'établi et les tests la lisent)
-        out.append(f'<button type="button" data-chemin="{esc(chemin)}" data-sorte="choix" data-valeur="{esc(v)}"{" class=" + chr(34) + "on" + chr(34) + " aria-pressed=" + chr(34) + "true" + chr(34) if on else " aria-pressed=" + chr(34) + "false" + chr(34)}{extra}>{t}</button>')
+        out.append(f'<button type="button"{" class=" + chr(34) + "on" + chr(34) if on else ""} data-chemin="{esc(chemin)}" data-sorte="choix" data-valeur="{esc(v)}" '
+                   f'aria-pressed="{"true" if on else "false"}"{extra}>{t}</button>')
     return f'<div class="sdr-choix" role="group">{"".join(out)}</div>'
 
 
@@ -565,11 +574,11 @@ def propositions() -> str:
 
 
 # ------------------------------------------------------------------ les éditeurs
-def editeurs(etat: Dict, cas: Dict, res: Optional[Dict], champs_gabarit: Optional[Dict] = None) -> str:
+def editeurs(etat: Dict, cas: Dict, res: Optional[Dict], champs_gabarit: Optional[Dict] = None, niveaux: Optional[List[str]] = None) -> str:
     """Les éditeurs de tous les mots (rendus tous, la page montre celui du mot ouvert). ``champs_gabarit`` : les champs de
     l'écran d'avant pour un gabarit (``api_web/soudures._champs_gabarit``), aux chemins de l'écran Streamlit."""
     s = sorte(cas)
-    out = [section("cas", "Les cas de la note", _editeur_cas(etat), pied=False)]
+    out = [section("cas", "Les cas de la note", _editeur_cas(etat, niveaux), pied=False)]
     if s in ("neuf", "plat", "libre", "gabarit"):
         c = tuiles(cas)
         if s == "plat":
@@ -595,9 +604,13 @@ def editeurs(etat: Dict, cas: Dict, res: Optional[Dict], champs_gabarit: Optiona
     return f'<div id="sdr-editeur" class="sdr-editeur" aria-live="off">{"".join(out)}</div>'
 
 
-def _editeur_cas(etat: Dict) -> str:
+def _editeur_cas(etat: Dict, niveaux: Optional[List[str]] = None) -> str:
+    """La liste des cas, chacun à la couleur de son verdict (spécification § 4.1 ; ``niveaux`` : ``soudures.niveau_cas`` de
+    chaque cas, celui que le moteur décide), « + Cas », copier, supprimer, le nom du cas ouvert."""
     cas = etat["cas"]
-    lignes = "".join(f'<button type="button" data-activer="{i}"{" class=" + chr(34) + "on" + chr(34) + " aria-pressed=" + chr(34) + "true" + chr(34) if i == etat["actif"] else ""}>'
+    nv = list(niveaux or [])
+    lignes = "".join(f'<button type="button" data-activer="{i}"{" class=" + chr(34) + "on" + chr(34) + " aria-pressed=" + chr(34) + "true" + chr(34) if i == etat["actif"] else ""}'
+                     f'{f" data-niveau={chr(34)}{esc(nv[i])}{chr(34)}" if i < len(nv) and nv[i] else ""}>'
                      f'{esc(c.get("nom") or f"S{i + 1}")}</button>' for i, c in enumerate(cas))
     actions = ('<button type="button" class="sdr-bouton" data-ajouter>+ Cas</button><button type="button" class="sdr-bouton" data-dupliquer>Copier</button>'
                + (f'<button type="button" class="sdr-bouton" data-supprimer="{etat["actif"]}" data-confirmer="Supprimer ce cas de la note ?">Supprimer</button>' if len(cas) > 1 else ""))
@@ -655,21 +668,22 @@ def _editeurs_plat(cas: Dict, res: Optional[Dict]) -> List[str]:
 def _bloc_plan(pfx: str, e: Dict, k: str = "") -> str:
     """Les efforts dans le plan : Vy (et son sens ↓ ↑), puis Vx et Mz, facultatifs (la chaîne « Suivant › » passe à côté) ;
     ``k`` : le préfixe des clés de champ (celles que l'écho du dessin suit : « V », « H », « M »)."""
-    return ('<div class="sdr-champs">' + champ(f"{pfx}/Vy", f"{k}V", "Vy", "kN", e.get("Vy", 0), sens=SENS["V"])
-            + champ(f"{pfx}/Vx", f"{k}H", "Vx", "kN", e.get("Vx", 0), sens=SENS["H"], facultatif=True)
-            + champ(f"{pfx}/Mz", f"{k}M", "Mz", "kN·m", e.get("Mz", 0), sens=SENS["M"], facultatif=True) + "</div>")
+    return ('<div class="sdr-champs">' + champ(f"{pfx}/Vy", f"{k}V", "Vy", "kN", e.get("Vy"), sens=SENS["V"])
+            + champ(f"{pfx}/Vx", f"{k}H", "Vx", "kN", e.get("Vx"), sens=SENS["H"], facultatif=True)
+            + champ(f"{pfx}/Mz", f"{k}M", "Mz", "kN·m", e.get("Mz"), sens=SENS["M"], facultatif=True) + "</div>")
 
 
 def _bloc_hors(pfx: str, e: Dict, pli: str, k: str = "") -> str:
     return (f'<details data-sd-pli="{pli}"><summary>hors plan</summary><div class="sdr-champs">'
-            + champ(f"{pfx}/N", f"{k}N", "N", "kN", e.get("N", 0), sens=SENS["N"])
-            + champ(f"{pfx}/Mx", f"{k}Mx", "Mx", "kN·m", e.get("Mx", 0)) + champ(f"{pfx}/My", f"{k}My", "My", "kN·m", e.get("My", 0))
+            + champ(f"{pfx}/N", f"{k}N", "N", "kN", e.get("N"), sens=SENS["N"])
+            + champ(f"{pfx}/Mx", f"{k}Mx", "Mx", "kN·m", e.get("Mx")) + champ(f"{pfx}/My", f"{k}My", "My", "kN·m", e.get("My"))
             + "</div></details>")
 
 
 def _charge_plan(cas: Dict) -> str:
     """La charge dans le plan (Vy, Vx, Mz ; replié : N, Mx, My) ; deux plats « par plat » : un bloc par plat."""
-    e = cas.get("efforts") or {}
+    # (07/12/2026) une charge pas encore posée : des champs vides, pas « 0 » (« charge ? » : rien n'est saisi)
+    e = {} if charge_absente(cas) else (cas.get("efforts") or {})
     dp = deux_plats(cas)
     if dp == "par_plat":
         plats = ((cas["params"].get("deux_plats") or {}).get("plats") or [])
@@ -736,13 +750,13 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
     else:
         out.append(section("forme", "Où est la soudure", '<p class="sdr-note">tout autour, une passe fermée</p>'))
     out.append(section("gorge", "La gorge", f'<div class="sdr-champs">{champ("a", "a", "a", "mm", d.get("a", 4), mini=3)}</div>' + propositions()))
-    e = cas.get("efforts") or {}
+    e = {} if charge_absente(cas) else (cas.get("efforts") or {})
     ax = (res or {}).get("noms_axes") or ["X", "Y", "Z"]
-    c = ('<div class="sdr-champs">' + champ("efforts/FX", "Fx", "Fx", "kN", e.get("FX", 0), sens=SENS["H"])
-         + champ("efforts/FY", "Fy", "Fy", "kN", e.get("FY", 0), sens=SENS["H"], facultatif=True)
-         + champ("efforts/FZ", "Fz", "Fz", "kN", e.get("FZ", 0), sens=SENS["V"], facultatif=True) + "</div>"
+    c = ('<div class="sdr-champs">' + champ("efforts/FX", "Fx", "Fx", "kN", e.get("FX"), sens=SENS["H"])
+         + champ("efforts/FY", "Fy", "Fy", "kN", e.get("FY"), sens=SENS["H"], facultatif=True)
+         + champ("efforts/FZ", "Fz", "Fz", "kN", e.get("FZ"), sens=SENS["V"], facultatif=True) + "</div>"
          + '<details data-sd-pli="moments"><summary>moments</summary><div class="sdr-champs">'
-         + "".join(champ(f"efforts/M{n}", f"M{n.lower()}", f"M{n.lower()}", "kN·m", e.get(f"M{n}", 0), sens=SENS["M"]) for n in "XYZ") + "</div></details>"
+         + "".join(champ(f"efforts/M{n}", f"M{n.lower()}", f"M{n.lower()}", "kN·m", e.get(f"M{n}"), sens=SENS["M"]) for n in "XYZ") + "</div></details>"
          + choix("charge/enG", (("0", "charge en un point"), ("1", "torseur réduit en G")), "1" if (p.get("efforts_en") or "R") == "G" else "0"))
     del ax
     out.append(section("charge", "La charge (axes X, Y, Z)", c))

@@ -179,6 +179,7 @@ def normaliser(etat: Dict) -> Dict:
             cas["nom"] = str(cas.get("nom") or "")
             controler_cas(cas)
             controler_ecran(cas)
+            _ecran_coherent(cas)
             _normaliser_c8(cas)
     except (ValueError, TypeError, AttributeError, KeyError) as e:
         raise ValueError(f"note de soudures abîmée : {e}") from None
@@ -450,6 +451,12 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     avant = copy.deepcopy(etat)
     try:
         info = _ecrire(etat, chemin, valeur)
+        if chemin and chemin[0] in NOUVEAUX_CHEMINS:
+            # (07/12/2026) l'état rendu par une saisie de l'écran « phrase » est déjà RELU (le tableau des cordons libres,
+            # comme ``normaliser``) : sa relecture suivante ne le change plus. Avant, une tuile posée rendait des éléments
+            # sans les colonnes d'arc que la relecture ajoute — réécrire un champ tel qu'il est affiché changeait la note
+            # (tests/test_api_web_modules.py, le contrôle commun des établis)
+            _normaliser_c8(_cas(etat))
     except _Refus as e:
         etat.clear()
         etat.update(avant)
@@ -499,7 +506,11 @@ def _ecrire(etat: Dict, chemin: List, valeur):
             cles = list(EFFORTS_CHANTIER)          # (un montant posé : les efforts dans les axes du chantier)
         if chemin[1] not in cles:
             raise _Refus(f"Effort inconnu pour {cas['config']} : {chemin[1]}")
-        # (l'écran « phrase ») un champ vidé vaut 0 ; la charge est posée dès qu'une composante est saisie
+        # (l'écran « phrase ») un champ vidé vaut 0 ; la charge est posée dès qu'une composante est saisie. (07/12/2026) Un
+        # champ VIDE d'une charge pas encore posée la laisse absente : il n'a rien saisi (réécrire un champ tel qu'il est
+        # affiché ne change rien — le contrôle commun des établis, tests/test_api_web_modules.py)
+        if valeur in (None, "") and cas.get("ecran") is not None and cas["ecran"].get("charge_absente"):
+            return
         cas["efforts"][chemin[1]] = 0.0 if valeur in (None, "") and cas.get("ecran") is not None else _nombre(valeur)
         if cas.get("ecran") is not None:
             cas["ecran"]["charge_absente"] = False
@@ -534,6 +545,13 @@ def _methode(cas: Dict, k: str, valeur) -> None:
         m["k"] = round(kq["k_kg_mm_cm"], 1)
     elif k == "k_bureau":                        # le bouton « Revenir à 100 »
         m["k"] = K.K_BUREAU
+    elif k == "plafond_compression":
+        # (07/12/2026) la case « plafond σ⊥ aussi en compression (convention interne) » du mot méthode : elle était rendue,
+        # mais sa saisie refusée — une case morte (trouvée par le contrôle commun des établis, tests/test_api_web_modules.py)
+        on = C.lire_bool(valeur)
+        if on is None:
+            raise _Refus("Plafond σ⊥ en compression : oui ou non")
+        m["plafond_compression"] = bool(on)
     else:
         raise _Refus(f"Champ de méthode inconnu : {k}")
 
@@ -1658,7 +1676,10 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     nom saisi du cas et de son cordon), comme le résumé de tous les modules : il s'échappe là où il s'affiche (audit du
     28/11/2026, SDR-19). ``taux`` : le taux tel que la règle du module l'écrit (``affichage.taux_nombre``, en %) ;
     aucun sur un verdict interrompu (« à corriger »)."""
-    vals = [(i, r) for i, r in enumerate(resultats) if _taux(r) is not None or (r.get("statut") == CT.A_CORRIGER and not r.get("gouvernant"))]
+    # (07/12/2026) un cas IMPOSSIBLE compte aussi : il est le plus grave (``GRAVITE``). Avant, il était écarté — une note
+    # dont le cas ouvert est sain et un autre impossible se résumait « Conforme » ; l'écran d'avant le corrigeait par son
+    # bandeau de statut, la disposition « phrase » n'a que ce résumé (tests/test_audit_soudures.py, SDR-02)
+    vals = [(i, r) for i, r in enumerate(resultats) if _taux(r) is not None or (r.get("statut") in (CT.A_CORRIGER, CT.IMPOSSIBLE) and not r.get("gouvernant"))]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     i, r = max(vals, key=lambda x: (-CT.GRAVITE.index(x[1]["statut"]), x[1]["taux_max"] if x[1]["taux_max"] is not None else -math.inf))
@@ -1885,6 +1906,22 @@ def controler_ecran(cas: Dict) -> None:
         raise ValueError(f"{cas.get('nom')} : réglages de la vue des efforts illisibles")
 
 
+def _ecran_coherent(cas: Dict) -> None:
+    """(07/12/2026) Les réglages de l'écran rendus cohérents avec le cas : « neuf » ne vaut que pour un cas C8 sans aucun
+    cordon (la feuille des préréglages) ; « charge à poser » ne vaut que si toutes les composantes sont nulles. Une note
+    venue d'un autre chemin que l'écran (un gabarit posé par le moteur, un fichier retouché) ne reste pas « neuve » avec
+    ses cordons, ni « sans charge » avec ses efforts — l'écran disait alors « Pièce à choisir » sur une console calculable."""
+    ec = cas.get("ecran")
+    if not isinstance(ec, dict):
+        return
+    if ec.get("neuf") and (cas.get("config") != "C8" or (cas.get("params") or {}).get("elements")):
+        ec.pop("neuf")
+    if ec.get("charge_absente"):
+        efforts = [cas.get("efforts") or {}] + [pl.get("efforts") or {} for pl in ((cas.get("params") or {}).get("deux_plats") or {}).get("plats") or []]
+        if any(isinstance(v, (int, float)) and not isinstance(v, bool) and v != 0 for e in efforts for v in e.values()):
+            ec["charge_absente"] = False
+
+
 def _regenerer(cas: Dict, dims: Optional[Dict] = None) -> None:
     """Les bords du préréglage refaits (les dimensions ``dims`` changées), l'état de chacun gardé (``prereglages``)."""
     p = cas["params"]
@@ -2056,7 +2093,10 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
         on = C.lire_bool(valeur)
         if on is None:
             raise _Refus("Charge en un point ou réduite en G")
-        p["efforts_en"] = "G" if on else "R"
+        if on:
+            p["efforts_en"] = "G"
+        elif p.get("efforts_en") == "G":
+            p["efforts_en"] = "R"                  # (absent ou « R » : la charge en un point, le défaut — rien ne change)
         return None
     if t == "a" and len(chemin) == 1:
         a = _nombre(valeur, 3.0, unite="mm")
@@ -2610,7 +2650,8 @@ def resultat(etat: Dict) -> Dict:
     s = SP.sorte(cas)
     nom = cas.get("nom") or f"S{etat['actif'] + 1}"
     g = _champs_gabarit(etat, cas, res) if s != "neuf" else {}
-    donnees = SP.phrase_html(cas, res, nom) + SP.editeurs(etat, cas, res, g)
+    niveaux = ["c" if r is None else niveau_cas(r) for r in resultats]
+    donnees = SP.phrase_html(cas, res, nom) + SP.editeurs(etat, cas, res, g, niveaux)
     f = _fragments_carte(cas, res) if res is not None else {}
     carte = SCT.carte(etat, cas, res, f, niveau_cas(res) if res is not None else "c")
     sc = None

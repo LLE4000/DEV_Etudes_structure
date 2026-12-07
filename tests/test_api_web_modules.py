@@ -98,6 +98,14 @@ def un_module(cle):
     e2 = mod.normaliser(json.loads(json.dumps(etat)))
     chk(f"{cle} : l'état survit à un aller-retour JSON (.stab) et sa relecture est stable",
         e2 == etat and mod.normaliser(copy.deepcopy(e2)) == e2)
+    # (07/12/2026, RS5 — le test SUIT la décision § 18.2 de l'écran « phrase » des soudures : la note neuve n'a plus de cas
+    #  par défaut, sa feuille des préréglages ne porte qu'un champ, le nom du cas ; les champs se lisent sur le premier
+    #  préréglage posé, par le chemin de l'écran)
+    tuile = re.search(r'data-chemin="prereglage" data-valeur="([^"]+)"', r["donnees"]) if "data-sd-neuf" in r["donnees"] else None
+    if tuile:
+        r = req(module=cle, action="modifier", etat=etat, chemin=["prereglage"], valeur=tuile.group(1))
+        chk(f"{cle} : la note neuve sans cas par défaut : le premier préréglage se pose ({tuile.group(1)})", r.get("ok") and not r.get("message"), r.get("message"))
+        etat = r["etat"]
     # chaque champ pointe l'état
     champs = [(c, s, v) for c, s, v in CHAMPS.findall(r["donnees"])]
     champs += [(c, "choix", v) for c, v in MENUS.findall(r["donnees"])]

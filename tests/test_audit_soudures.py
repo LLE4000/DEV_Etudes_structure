@@ -151,7 +151,9 @@ e2["cas"][1]["params"]["L_rec"] = 4500.0
 e2["actif"] = 0
 try:
     out2 = S.resultat(S.normaliser(e2))
-    statut2 = re.sub(r"<[^>]+>", "", out2["statut_html"])
+    # (07/12/2026, RS5 — le test SUIT la disposition « phrase » : plus de bandeau de statut ; le statut de la NOTE, celui
+    #  de son cas le plus grave, est celui du résumé, que l'établi montre sur la note)
+    statut2 = re.sub(r"<[^>]+>", "", out2["statut_html"]) + " " + str(out2["resume"].get("statut"))
 except Exception as x:                       # noqa: BLE001
     statut2 = repr(x)
 chk("SDR-02 · une note de deux cas (le sain ouvert, le trop long à côté) — avant : statut de la note « Conforme » ; après : « Calcul impossible »",
@@ -353,7 +355,7 @@ chk("SDR-10 · C3 en « S355 (fu 490) » : f_u = 470, comme S355 (la décision �
 
 # ====================================================================== SDR-19 — un NaN brut dans la requête
 print("\n=== SDR-19 — un NaN brut dans la requête est refusé, nommé ===")
-e19 = S.nouvel_etat()
+e19 = S._etat_demo("C3")        # (07/12/2026, RS5 : la note neuve n'a plus de cas par défaut — la console C3 d'avant, posée)
 brut = '{"module": "soudures", "action": "modifier", "etat": ' + json.dumps(e19) + ', "chemin": ["efforts", "V"], "valeur": NaN}'
 o19 = json.loads(RT.traiter(brut))
 chk("SDR-19 · « valeur »: NaN (JSON brut) — avant : {ok: false, « ValueError : invalid literal for int() … '—' »} ; après : refusé, « Nombre illisible », "

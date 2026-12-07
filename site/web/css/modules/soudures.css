@@ -326,6 +326,14 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-taux {
 body[data-module="soudures"][data-disposition="phrase"] .sdr-taux[data-bande="p"] { background: var(--ok-bg); color: var(--ok-ink); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-taux[data-bande="f"] { background: var(--att); color: #fff; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-taux[data-bande="r"] { background: var(--nok); color: #fff; }
+/* (07/12/2026) la liste des cas du mot « cas » : chaque nom à la couleur de son verdict (le niveau du moteur) */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau]::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--argent-soft); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="p"]::before { background: var(--ok-bar); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="f"]::before { background: var(--att); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="r"]::before,
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="x"]::before { background: var(--nok); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="v"]::before,
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="c"]::before { background: var(--or); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-statut { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-carte[data-statut="non_conforme"] .sdr-statut,
 body[data-module="soudures"][data-disposition="phrase"] .sdr-carte[data-statut="impossible"] .sdr-statut { color: var(--nok); }

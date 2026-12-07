@@ -30,6 +30,7 @@ Python ordinaire.
 """
 import base64
 import copy
+import html
 import json
 import os
 import re
@@ -72,7 +73,9 @@ def faire(*saisies, base=None):
 
 
 ETATS = {
-    "neuve (console C3, Eurocode)": faire(),
+    # (07/12/2026, RS5 — le test SUIT la note neuve sans cas par défaut, décision § 18.2 : la console C3 d'avant, posée par
+    #  le chemin de l'écran)
+    "neuve (console C3, Eurocode)": faire((["config"], "C3")),
     "trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NON CONFORMES": faire(
         (["nom"], "Poteau P1"), (["config"], "C5"), (["params", "profil"], "IPE 300"), (["methode", "mode"], K.ELS),
         (["efforts", "My"], 40), (["efforts", "Vz"], 80), ("+", None), (["nom"], "Gousset"), (["config"], "C8"), (["efforts", "Vy"], 30),
@@ -125,6 +128,11 @@ for nom, e in ETATS.items():
         p1, p12 = O.norm(tx[2 * i]), O.norm(tx[2 * i] + " " + tx[2 * i + 1])
         # le verdict, le statut, le point gouvernant
         v = O.verdict(r["resultat"])
+        if v is None and 'class="sdr-carte"' in r["resultat"]:
+            # (07/12/2026, RS5 — le test SUIT la carte de la disposition « phrase » : son niveau et son taux, à la place de la
+            #  grande pastille d'avant ; la note PDF elle-même est refaite à la partie suivante)
+            m_ = re.search(r'<article class="sdr-carte" data-statut="[^"]*" data-niveau="(\w+)">.*?<span class="sdr-taux"[^>]*>([^<]+)</span>', r["resultat"], re.S)
+            v = (m_.group(1), O.norm(html.unescape(m_.group(2)))) if m_ else None
         g = site["gouvernant"]
         ch_de = S._chaine_de(site)
         if (v is None or v[0] != S.niveau_cas(site) or v[1] != O.norm(TX(site["taux_max"]))
@@ -171,14 +179,19 @@ for nom, e in ETATS.items():
         # (audit du 28/11/2026, SDR-12 — le harnais suit : la note écrit « Vx », « My » sans souligné dans son texte courant)
         ef = re.search(r"Vx (\S+) kN, Vy (\S+) kN, N (\S+) kN, Mx (\S+), My (\S+), Mz (\S+) kN·m", b1)
         gi = next(k for k, ch in enumerate(site["chaines"]) if ch["nom"] == ch_de.get(g["cordon"]))
-        fen = r["volets"].split(f'id="ck-c{gi}"')[1].split('<div class="flyout')[0]
+        # (07/12/2026, RS5 — le test SUIT la disposition « phrase » : la fenêtre du cordon d'avant est devenue, dans la carte,
+        #  le volet « Pourquoi » et son détail « le calcul écrit comme à la main » — les mêmes lignes de formules)
+        if f'id="ck-c{gi}"' in r["volets"]:
+            fen = r["volets"].split(f'id="ck-c{gi}"')[1].split('<div class="flyout')[0]
+        else:
+            fen = r["resultat"].split('data-sd-pli="detail"')[1].split("</details>")[0]
         vals = dict((fx.split("|")[1].strip(), res) for fx, res in O.resultats_fenetres(fen))
         for j, sym in enumerate(("Vx", "Vy", "N", "Mx", "My", "Mz")):
             n_ef += 1
             if not ef or sym not in vals or abs(nombre(vals[sym].split()[0]) - nombre(ef.group(j + 1))) > (0.05 if j < 3 else 0.005) + 1e-9:
                 ecarts.append((nom, i, "effort réduit", sym, vals.get(sym), ef and ef.group(j + 1)))
         # les formules du point gouvernant (la fenêtre du cordon gouvernant, après les efforts et le groupe)
-        point = fen.split("Au point le plus chargé")[1]
+        point = re.split("Au point le plus chargé|Au point gouvernant", fen)[1]       # (la fenêtre d'avant | le détail de la carte)
         for fx, res in O.resultats_fenetres(point):
             n_fx += 1
             if not O.present(res, p12):
@@ -214,9 +227,12 @@ chk("infos_du_cas : la note du site seule, avec la correspondance de la poutre",
 donnees = S.resultat(copy.deepcopy(e6))["donnees"]
 with open(os.path.join(RACINE, "docs", "site", "MODULES_SITE.md"), encoding="utf-8") as fh:
     modules_site = " ".join(fh.read().split())
-chk("l'écran ne montre plus de champ d'identification (un seul composant, les trois formats) : il dit d'où vient celle "
-    "de la note PDF ; l'écrit suit (MODULES_SITE.md)",
-    'data-chemin="identification/' not in donnees and f'title="{C.esc(NC.AIDE_IDENTIFICATION)}"' in donnees         # (au survol de ⓘ)
+# (07/12/2026, RS5 — le test SUIT la disposition « phrase » : sa rubrique « Note PDF et reprise » a disparu avec les autres
+#  (spécification de l'écran § 2.5), et son ⓘ avec elle ; où le dire est l'affaire de la note PDF, partie suivante)
+phrase_ = 'id="sdr-phrase"' in donnees
+chk("l'écran ne montre plus de champ d'identification (un seul composant, les trois formats)" + ("" if phrase_ else " : il dit d'où vient celle "
+    "de la note PDF") + " ; l'écrit suit (MODULES_SITE.md)",
+    'data-chemin="identification/' not in donnees and (phrase_ or f'title="{C.esc(NC.AIDE_IDENTIFICATION)}"' in donnees)         # (au survol de ⓘ)
     and "L'INDICE a une seule source" in modules_site, donnees.count("identification"))
 
 # 4. le routeur, les refus

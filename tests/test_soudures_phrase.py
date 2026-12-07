@@ -67,11 +67,16 @@ def editeurs(d: str) -> dict:
 
 
 def champs(h: str) -> list:
-    return re.findall(r'<input data-chemin="([^"]+)" data-sd-champ="([^"]+)"[^>]*value="([^"]*)"', h)
+    out = []
+    for m in re.finditer(r"<input [^>]*>", h):
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(0)))
+        if "data-chemin" in a and "data-sd-champ" in a:
+            out.append((a["data-chemin"], a["data-sd-champ"], a.get("value", "")))
+    return out
 
 
 def choix(h: str) -> list:
-    return [(c, v) for c, v, reste in re.findall(r'<button type="button" data-chemin="([^"]+)"(?: data-sorte="choix")? data-valeur="([^"]*)"([^>]*)>', h)
+    return [(c, v) for c, v, reste in re.findall(r'<button type="button"(?: class="on")? data-chemin="([^"]+)"(?: data-sorte="choix")? data-valeur="([^"]*)"([^>]*)>', h)
             if "disabled" not in reste]
 
 
