@@ -236,6 +236,10 @@ def _traits(c: Dict, geo: Dict) -> Tuple[List[Dict], List[Dict], List[Dict], Tup
         lo, hi = min(a0, a1), max(a0, a1)
         dm = (math.cos(math.radians(0.5 * (lo + hi))), math.sin(math.radians(0.5 * (lo + hi))))
         return [_arc(C, rm, lo, hi)], [], [], _plus(C, dm, rm), dm
+    if s == "rayon_arete":                                  # « R 50 » d'une arête de contour cintrée : au-delà de sa poignée
+        m = c.get("milieu_corde") or pts[0]
+        u = _unitaire((pts[0][0] - m[0], pts[0][1] - m[1]))
+        return [], [], [], _plus(pts[0], u, 1.9 * h), u
     if len(pts) < 2 or s in ("designation", "dimension", "pas"):
         return [], [], [], tuple(pts[0]) if pts else geo["centre"], None
     p0, p1 = pts[0], pts[1]

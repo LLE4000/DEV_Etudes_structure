@@ -7,7 +7,7 @@ ce que la réponse « editeur » portera quand la page demande « note_pdf »), 
 2. La PAGE 1 porte les nombres du MOTEUR arrondis comme à l'écran — l'oracle est le cahier, écrit ici : CHS A 303,74 cm²,
    fibre haute 544,894 mm, W haut 8 276,31 cm³, les trois autres 8 199,48 ; membrures A 12,35 cm², G (0,00 ; 70,61),
    Iy 1 594,47, Iz 2 023,91 cm⁴, W 79,97 / 166,77 / 115,65 cm³, 9,692 kg/m ; plat percé W droite 76,98 cm³, fibre à 78,
-   « avant 100, enlevée par ② » ; la substitution « W = I / v = 450 971,49 / 54,4894 » ; Huygens-Steiner ; trois anneaux.
+   « avant 100, enlevée par ② » ; la substitution « W = I / v = 450 971,49 cm⁴ / 54,4894 cm » ; Huygens-Steiner ; trois anneaux.
 3. R2 : le TITRE de la planche = les phrases (biblio_sections_phrases.titre) ; chaque OPÉRATION est titrée de sa phrase ;
    le tableau des zones ne compte rien deux fois (un trou « déjà vide » n'y est pas) ; les résultats sont ceux de l'écran ;
    une saisie en cm donne la même note, en mm (une seule unité dans la note, celle de ses hypothèses).
@@ -102,20 +102,31 @@ chk("A4 paysage, la page 1 puis les annexes (2 pages pour le CHS)",
 
 print("\n=== 2 · La page 1 porte les nombres du moteur, arrondis comme à l'écran (l'oracle : le cahier)")
 p1 = PAGES["chs"][0]
-for t in ("303,74 cm²", "544,894", "8 276,31 cm³", "450 971,49 / 54,4894 = 8 276,31", "450 971,49 / 55,0000 = 8 199,48",
+for t in ("303,74 cm²", "544,894", "8 276,31 cm³", "450 971,49 cm⁴ / 54,4894 cm = 8 276,31", "450 971,49 cm⁴ / 55,0000 cm = 8 199,48",
           "901 942,98", "238,44 kg/m", "10 439,51", "10 632,07", "avant 550, enlevée par ② (recul 5,106)", "349,2182", "−15,1581", "543,229"):
     chk(f"CHS, page 1 : « {t} »", t in p1)
 chk("CHS : les trois autres modules valent 8 199,48 cm³ (bas, droite, gauche : trois fois dans les modules)", p1.count("8 199,48 cm³") >= 3, p1.count("8 199,48 cm³"))
+# torsion, centre et aires de cisaillement (cahier § 4 ; relecture du 07/12/2026) : les lignes de l'écran, une raison dite une fois
+chk("CHS, bloc 6 : « It, Iw, centre et aires de cisaillement : non calculés — tube entaillé : … » (une ligne)",
+    "It, Iw, centre et aires de cisaillement : non calculés — tube entaillé : la paroi est coupée" in p1 and p1.count("non calcul") == 1,
+    p1[p1.find("6 Torsion"):p1.find("6 Torsion") + 200])
 p1 = PAGES["membrures"][0]
 for t in ("12,35 cm²", "0,00 ; 70,61 mm", "1 594,47 cm⁴", "2 023,91 cm⁴", "79,97 cm³", "166,77 cm³", "115,65 cm³", "9,692 kg/m",
           "3 618,38", "61,14", "3,4872 · 250,000 / 12,3465 = 70,611 mm", "24,562 + 24,562 + 12,013 = 61,14"):
     chk(f"membrures, page 1 : « {t} »", t in p1)
+chk("membrures, bloc 6 : I_w, centre et aires « non calculés — pièces séparées : dépend des liaisons », la phrase du treillis dite UNE fois",
+    "Iw, centre et aires de cisaillement : non calculés — pièces séparées : dépend des liaisons" in p1
+    and p1.count("diagonales et des liaisons") == 1, p1[p1.find("6 Torsion"):p1.find("6 Torsion") + 400])
+TUBE1 = {"version": 2, "objets": [{"id": 1, "role": "plein", "forme": {"type": "tube", "d": 50.0, "t": 3.0}, "pos": [0.0, 0.0]}]}
+pt_ = normal(" ".join(O.pages(NO.pdf(TUBE1, INFOS), brut=True)[:1]))
+chk("tube Ø 50 × 3 seul, bloc 6 : centre de cisaillement (0,00 ; 0,00) mm et A_v,y ; A_v,z = 2,82 ; 2,82 cm² (2A/π), avec leur méthode",
+    "Centre de cisaillement = (0,00 ; 0,00) mm" in pt_ and "2,82 ; 2,82 cm²" in pt_ and "6.2.6(3)(g)" in pt_, pt_[pt_.find("6 Torsion"):pt_.find("6 Torsion") + 300])
 chk("membrures : les TROIS ANNEAUX, chacun ses aire, centre, inertie propre et transfert (①, ①′, ②)",
     all(x in p1 for x in ("① 4,4296 −150,000 0,000", "①′ 4,4296 150,000 0,000", "② 3,4872 0,000 250,000", "① 12,28 220,86 233,14",
                           "② 6,01 1 122,19 1 128,20")), p1[:3000])
 p1 = PAGES["plat89"][0]
 # (les parenthèses d'une formule sont DESSINÉES par le kit, pas écrites : le texte lu dit « 78,000 − −19,603 »)
-for t in ("31,20 cm²", "76,98 cm³", "93,46 cm³", "yf − yG = 78,000 − −19,603 = 97,603 mm", "751,37 / 9,7603 = 76,98", "avant 100, enlevée par ② (recul 22)"):
+for t in ("31,20 cm²", "76,98 cm³", "93,46 cm³", "yf − yG = 78,000 − −19,603 = 97,603 mm", "751,37 cm⁴ / 9,7603 cm = 76,98", "avant 100, enlevée par ② (recul 22)"):
     chk(f"plat percé (+89), page 1 : « {t} »", t in p1)
 
 print("\n=== 3 · R2 : le titre et les opérations sont les phrases ; rien n'est compté deux fois")
@@ -335,11 +346,11 @@ deborde = [t for t, b in lignes_page(pg) if b[2] > pg.rect.width - 20 or b[0] < 
 chk("un titre long (le caisson, quatre plats) tient sur sa ligne : rien ne sort de la page", not deborde, deborde)
 
 print("\n=== 8 · Mutations")
-with muter(NO, "_fibres", "f\"{PH.inertie(r['Iy' if flexion == 'y' else 'Iz'])} / {_cm(f['v'])}\"",
-           "f\"{PH.inertie(r['Iy' if flexion == 'y' else 'Iz'])} / {PH.nombre(f['v'], 3)}\""):
+with muter(NO, "_fibres", "f\"{PH.inertie(r['Iy' if flexion == 'y' else 'Iz'])}{_u('cm⁴')} / {_cm(f['v'])}{_u('cm')}\"",
+           "f\"{PH.inertie(r['Iy' if flexion == 'y' else 'Iz'])}{_u('cm⁴')} / {PH.nombre(f['v'], 3)}{_u('cm')}\""):
     p1m = normal(" ".join(O.pages(NO.pdf(CAS["chs"], INFOS), brut=True)[:1]))
-chk("mutation « v substitué en mm dans W = I / v » : « 450 971,49 / 54,4894 » disparaît, le contrôle rougit",
-    "450 971,49 / 54,4894 = 8 276,31" not in p1m)
+chk("mutation « v substitué en mm dans W = I / v » : « 450 971,49 cm⁴ / 54,4894 cm » disparaît, le contrôle rougit",
+    "450 971,49 cm⁴ / 54,4894 cm = 8 276,31" not in p1m)
 with muter(NO, "croquis", "            cx, cy = toile.p(e[\"centre\"])", "            cx, cy = toile.p(e[\"ancre\"])"):
     octm, prepm = NO.rendre(CAS["chs"], INFOS)
     pagem = pymupdf.open(stream=octm, filetype="pdf")[0]
@@ -369,7 +380,7 @@ with muter(NO, "preparer", "    doc = dict(m.document, unite=\"mm\")", "    doc 
     p1m = page1_cm()
 chk("mutation « la note composée dans l'unité de la saisie » (cm) : « Ø 110 × 1,02 » côtoie « longueurs en mm », le contrôle rougit",
     "Ø 110 × 1,02" in p1m)
-chk("le générateur est rétabli après les mutations", "450 971,49 / 54,4894 = 8 276,31" in normal(" ".join(O.pages(NO.pdf(CAS["chs"], INFOS), brut=True)[:1])))
+chk("le générateur est rétabli après les mutations", "450 971,49 cm⁴ / 54,4894 cm = 8 276,31" in normal(" ".join(O.pages(NO.pdf(CAS["chs"], INFOS), brut=True)[:1])))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 sys.exit(1 if KO else 0)

@@ -23,6 +23,7 @@ _dessin, _resultats, _commande ; spec RS2 § 12 à § 15).
 import base64
 import json
 import os
+import math
 import re
 import subprocess
 import sys
@@ -115,8 +116,9 @@ chk("CHS : le minimum de la rose est marqué (8 199,48, data-min), pas W haut",
     re.search(r'data-sq-w="bas"[^>]*data-min', e1["resultats"]) is not None and re.search(r'data-sq-w="haut"[^>]*data-min', e1["resultats"]) is None)
 tpl = dict(re.findall(r'<template data-sq-formule="([^"]+)">(.*?)</template>', e1["resultats"]))
 txt = lambda h: re.sub(r"<[^>]+>", "", h).replace(PH.FINE, " ")  # noqa: E731
-chk("ligne de formule de W haut : « = I_y / v = 450 971,49 / 54,4894 = 8 276,31 cm³ »", "Iy / v = 450 971,49 / 54,4894 = 8 276,31 cm³" in txt(tpl.get("W:haut", "")),
-    txt(tpl.get("W:haut", "")))
+# (relecture du 07/12/2026 : les chiffres remplacés portent leur unité — v en cm, à côté de « v haut = 544,894 » en mm ; suit)
+chk("ligne de formule de W haut : « = I_y / v = 450 971,49 cm⁴ / 54,4894 cm = 8 276,31 cm³ »",
+    "Iy / v = 450 971,49 cm⁴ / 54,4894 cm = 8 276,31 cm³" in txt(tpl.get("W:haut", "")).replace(PH.NBSP, " "), txt(tpl.get("W:haut", "")))
 chk("ligne de formule de A : « A = 349,22 − 3 × 15,16 = 303,74 cm² »", txt(tpl.get("A", "")) == "A = 349,22 − 3 × 15,16 = 303,74 cm²", txt(tpl.get("A", "")))
 lab = re.findall(r"<text[^>]*>([^<]*)</text>", re.search(r'data-sq-expl="W:haut".*?</g></g>|data-sq-expl="W:haut".*?<circle class="sq-pg"', e1["scene"]).group(0))
 chk("le dessin de W haut : « v haut = 544,894 », « avant : 550 · enlevée par ② », l'écart « 5,106 »",
@@ -130,6 +132,39 @@ tm = dict(re.findall(r'<template data-sq-formule="([^"]+)">(.*?)</template>', em
 chk("membrures : I_y = 2 × (12,281 + 220,856) + (6,007 + 1 122,189) = 1 594,47 cm⁴ (les trois anneaux)",
     "= 2 × (12,281 + 220,856) + (6,007 + 1 122,189) = 1 594,47 cm⁴" in txt(tm.get("Iy", "")), txt(tm.get("Iy", "")))
 chk("membrures : It 61,14 cm⁴ (somme des pièces disjointes) dans Détails", "61,14" in em["resultats"].replace(PH.FINE, " ") and "somme des I" in em["resultats"])
+# torsion, centre et aires de cisaillement (cahier § 4 ; relecture du 07/12/2026) : chaque valeur avec sa méthode, ou « non
+# calculés » UNE fois pour les grandeurs de même raison — les lignes de la note (biblio_sections_phrases.torsion)
+det = lambda e: txt(re.search(r'<details data-sq-pli="details">.*?</details>', e["resultats"], re.S).group(0)).replace(PH.NBSP, " ")  # noqa: E731
+dm_ = det(em)
+chk("membrures, Détails : « I_w, centre et aires de cisaillement : non calculés — pièces séparées : dépend des liaisons … » (une ligne)",
+    "Iw, centre et aires de cisaillement : non calculés — pièces séparées : dépend des liaisons" in dm_ and dm_.count("non calcul") == 1, dm_[-400:])
+dc_ = det(e1)
+chk("CHS entaillé, Détails : la raison dite UNE fois pour It, Iw, centre et aires (« tube entaillé : la paroi est coupée … »), sans la "
+    "méthode qu'il faudrait ; les sources sans « (tout cours de RDM) »", "It, Iw, centre et aires de cisaillement : non calculés — tube entaillé : la paroi est coupée"
+    in dc_ and dc_.count("non calcul") == 1 and "Prandtl" not in dc_ and "tout cours" not in dc_, dc_[-500:])
+tube1 = {"version": 2, "objets": [{"id": 1, "role": "plein", "forme": {"type": "tube", "d": 50.0, "t": 3.0}, "pos": [0.0, 0.0]}]}
+dt_ = det(ed({"d": BS.encoder(tube1), "suite": 1}))
+Av = 2.0 * math.pi * (25.0 ** 2 - 22.0 ** 2) / math.pi / 100.0          # A_v = 2A/π, en cm² (A = π(R² − r²))
+chk(f"tube Ø 50 × 3 seul, Détails : centre de cisaillement (0,00 ; 0,00) mm et A_v,y ; A_v,z = 2A/π = {Av:.2f} cm² avec leur méthode (EN 1993-1-1 § 6.2.6(3)(g))",
+    "centre de cisaillement (0,00 ; 0,00) mm" in dt_ and f"Av,y ; Av,z {Av:.2f} ; {Av:.2f} cm²".replace(".", ",") in dt_ and "6.2.6(3)(g)" in dt_, dt_[-400:])
+with muter(PH, "torsion", '    for cle in TORSION:', '    for cle in TORSION[:2]:'):
+    chk("MUTATION : centre et aires de cisaillement oubliés → le contrôle rougit", "cisaillement" not in det(ed({"d": BS.encoder(tube1), "suite": 1})))
+with muter(PH, "torsion", '        if valeur is None and out and out[-1]["valeur"] is None and out[-1]["raison"] == raison:', '        if False:'):
+    chk("MUTATION : la même raison redite à chaque grandeur → le contrôle rougit", det(ed({"d": d_chs, "suite": 1})).count("non calcul") > 1)
+# Détacher une copie symétrique : sa pose est nette (ni « 360° », ni miroir sur un tube) et sa phrase aussi
+mem2 = EX.exemple("trois_membrures")
+dd2, _, _ = BS.agir(mem2, {"type": "detacher", "objet": 1})
+copie_ = [o for o in dd2["objets"] if o["id"] not in (1, 2)][0]
+ph2 = [li["texte"] for li in BS.preparer(dd2)["lignes"]]
+chk("Détacher la copie symétrique d'un tube : rot 0 (pas 360), pas de miroir ; sa phrase ne dit ni « tourné de 360° » ni « retourné »",
+    copie_.get("rot") == 0.0 and not copie_.get("miroir") and not any("360" in t or "retourné" in t for t in ph2), (copie_, ph2))
+from rdm import section_document as SDOC  # noqa: E402
+with muter(SDOC, "detacher", "        _pose_nette(c)\n", ""):
+    chk("MUTATION : la pose de la copie détachée laissée brute (rot 360, miroir) → le contrôle rougit",
+        [o for o in SDOC.detacher(mem2, 1)["objets"] if o["id"] not in (1, 2)][0].get("rot") == 360.0)
+tube_rot = {"version": 2, "objets": [{"id": 1, "role": "plein", "forme": {"type": "tube", "d": 50.0, "t": 3.0}, "pos": [10.0, 0.0], "rot": 360.0, "miroir": True}]}
+chk("une phrase ne dit pas « tourné de 360° », ni « retourné » pour un tube", "360" not in BS.preparer(tube_rot)["lignes"][0]["texte"]
+    and "retourné" not in BS.preparer(tube_rot)["lignes"][0]["texte"], BS.preparer(tube_rot)["lignes"][0]["texte"])
 cm = {c["cle"]: c for c in em["cotes"]}
 chk("membrures : cotes « entraxe 300 » et « 250 au-dessus des centres », au repos", cm["1:entraxe"]["texte"] == "entraxe 300" and cm["1:entraxe"]["repos"]
     and cm["2:hauteur"]["texte"] == "250 au-dessus des centres" and cm["2:hauteur"]["repos"])
@@ -222,8 +257,12 @@ print("=== 6 · Les anciennes adresses")
 DEFAUT = {"n": "2", "k1": "profil", "f1": "HEA", "p1": "HEA 200", "y1": "0", "z1": "0", "k2": "plat", "b2": "220", "h2": "12", "y2": "0", "z2": "101"}
 ra = consulter(DEFAUT)
 v = valeurs(ra["editeur"]["resultats"])
-chk("l'adresse par défaut d'hier (HEA 200 + plat 220 × 12) : Iy = 5 502,24 cm⁴ à la frontière exacte (5 502,47 avant, congés en segments), sans "
-    "ligne d'écart (−4,3·10⁻⁵ : non significatif)", v.get("Iy") == "5 502,24" and ra["editeur"]["migration"] is None, (v.get("Iy"), ra["editeur"]["migration"]))
+# (relecture du 07/12/2026 : l'écart, −4,3·10⁻⁵, est sous le seuil du moteur mais il SE VOIT à l'écran — cahier § 6 « signale
+#  tout écart » : la ligne brève le dit ; avant, elle se taisait — le contrôle SUIT ce changement voulu)
+mg_def = (ra["editeur"]["migration"] or "").replace(PH.FINE, " ").replace(PH.NBSP, " ")
+chk("l'adresse par défaut d'hier (HEA 200 + plat 220 × 12) : Iy = 5 502,24 cm⁴ à la frontière exacte (5 502,47 avant, congés en segments), et "
+    "la ligne brève DIT l'écart qui se voit : « Iy 5 502,47 → 5 502,24 cm⁴ … — arcs exacts »", v.get("Iy") == "5 502,24"
+    and mg_def.startswith("Section relue : Iy 5 502,47 → 5 502,24 cm⁴") and "arcs exacts" in mg_def, (v.get("Iy"), mg_def))
 chk("l'ancienne adresse ouvre l'éditeur et l'adresse porte désormais d", ra["params"]["vue"] == "calculer" and ra["params"]["d"] and "n" not in ra["params"], ra["params"])
 PP = {"n": "3", "k1": "plat", "b1": "200", "h1": "20", "y1": "0", "z1": "0", "k2": "plat", "b2": "22", "h2": "20", "y2": "89", "z2": "0", "v2": "1",
       "k3": "plat", "b3": "22", "h3": "20", "y3": "50", "z3": "0", "v3": "1"}
@@ -231,8 +270,11 @@ mg = ed(PP)["migration"] or ""
 chk("ancien Plat percé, évidement 2 à +89 : « W droite 62,82 → 76,98 cm³ » dit une fois", "W droite 62,82 → 76,98 cm³" in mg, mg)
 mg = ed(dict(PP, y2="50"))["migration"] or ""
 chk("ancien Plat percé, évidements confondus : « A 31,20 → 35,60 cm² »", "A 31,20 → 35,60 cm²" in mg, mg)
-with muter(BS, "_message_migration", '    sig = [x for x in e.get("ecarts") or () if x.get("significatif")]', '    sig = []'):
+with muter(BS, "_message_migration", '    if not vus:', '    vus = []\n    if not vus:'):
     chk("MUTATION : l'écart d'une ancienne adresse tu → le contrôle rougit", "W droite" not in (ed(PP)["migration"] or ""))
+with muter(BS, "_message_migration", '           or PH.nombre(x["ancien"], _decimales(x)) != PH.nombre(x["nouveau"], _decimales(x))]', '           ]'):
+    chk("MUTATION : seuls les écarts significatifs dits (l'écart de 4,3·10⁻⁵ qui se voit tu) → le contrôle rougit",
+        consulter(DEFAUT)["editeur"]["migration"] is None)
 
 # ================================================================================================ 7 · la note PDF
 print("=== 7 · La note PDF")

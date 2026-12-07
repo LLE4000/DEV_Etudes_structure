@@ -9750,14 +9750,61 @@ const principal = async () => {
       verif(`${F} · au repos : cibles de 44 px au doigt, aucune pastille chevauchée ni posée sur la matière, rien ne dépasse (${w} px)`,
         !m4.petites.length && !m4.chev.length && !m4.surMatiere.length && m4.page <= w + 1, JSON.stringify(m4));
       if (w < 900) verif(`${F} · au téléphone, le dessin garde ${m4.dessin} px (60 % de ${h} au moins ; 345 en fenêtre basse)`, m4.dessin >= (h < 600 ? 300 : 0.6 * h), String(m4.dessin));
+      // ---- les résultats détaillés (G, Wpl, Iyz, Ip, torsion, cisaillement, Opérations) : au téléphone, la POIGNÉE ouvre la
+      //      feuille des résultats (85 % de la hauteur), « Détails » s'y voit et s'y touche, la poignée la referme ; aux autres
+      //      formats, « Détails » est dans la colonne (relecture du 07/12/2026 : la feuille faisait 1 px, et la poignée était
+      //      cachée en fenêtre basse — le harnais ne la touchait jamais)
+      const sqDetails = () => g.evaluate(() => {
+        const res = document.querySelector('#sq-resultats'), ed = document.querySelector('[data-sq-editeur]').getBoundingClientRect(), r = res.getBoundingClientRect();
+        const s = document.querySelector('details[data-sq-pli="details"] > summary');
+        s.scrollIntoView({ block: 'nearest' });
+        const q = s.getBoundingClientRect(), x = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+        return { ouverte: res.hasAttribute('data-sq-feuille'), h: Math.round(r.height), H: Math.round(ed.height), vu: s.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && q.height > 0,
+          atteint: !!x && s.contains(x), texte: document.querySelector('details[data-sq-pli="details"]').textContent.replace(/[  ]/g, ' ') };
+      });
+      const sqPoignee = () => g.evaluate(() => { const e = document.querySelector('#sq-resultats [data-sq-act="feuille"]'); if (!e) return null; const r = e.getBoundingClientRect();
+        return e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && r.width > 0 ? [r.left + r.width / 2, r.top + r.height / 2, Math.round(r.width), Math.round(r.height)] : null; });
+      let det;
+      if (w < 900) {
+        const p0 = await sqPoignee();
+        verif(`${F} : la poignée des résultats se voit et se touche (44 px au moins)`, !!p0 && p0[2] >= 44 && p0[3] >= 44, JSON.stringify(p0));
+        if (p0) await sqToucher(g, doigt, p0[0], p0[1]);
+        await g.waitForTimeout(350);
+        det = await sqDetails();
+        verif(`${F} : poignée touchée → la feuille des résultats (${det.h} px sur ${det.H} : 80 % au moins), « Détails » vu et atteint`,
+          det.ouverte && det.h >= 0.8 * det.H && det.vu && det.atteint, JSON.stringify({ ...det, texte: undefined }));
+        if (nomF === 'tel') await g.screenshot({ path: path.join(OUT, `site_sq_feuille_${nomF}.png`) });
+        const p1 = await sqPoignee();
+        if (p1) await sqToucher(g, doigt, p1[0], p1[1]);
+        await g.waitForTimeout(350);
+        const ferme = await g.evaluate(() => { const r = document.querySelector('#sq-resultats'); return !r.hasAttribute('data-sq-feuille') && r.getBoundingClientRect().height <= 110; });
+        verif(`${F} : la poignée, en haut de la feuille, la referme (la bande revient)`, !!p1 && ferme, JSON.stringify(p1));
+        if (nomF === 'tel') {                    // glisser la bande vers le haut l'ouvre aussi (les vrais événements tactiles)
+          const rb = await g.evaluate(() => { const r = document.querySelector('#sq-resultats').getBoundingClientRect(); return [r.left + 60, r.top + 40]; });
+          await sqGlisser(g, doigt, rb, [rb[0], rb[1] - 160]);
+          await g.waitForTimeout(350);
+          const ouv = await g.evaluate(() => document.querySelector('#sq-resultats').hasAttribute('data-sq-feuille'));
+          const p2 = await sqPoignee();
+          if (p2) await sqToucher(g, doigt, p2[0], p2[1]);
+          await g.waitForTimeout(300);
+          verif(`${F} : glisser la bande vers le haut ouvre la feuille des résultats`, ouv, String(ouv));
+        }
+      } else {
+        det = await sqDetails();
+        verif(`${F} : « Détails » vu et atteint dans la colonne des résultats`, det.vu && det.atteint, JSON.stringify({ ...det, texte: undefined }));
+      }
+      verif(`${F} : Détails dit le centre et les aires de cisaillement, « non calculés », la raison UNE fois`,
+        /It, Iw, centre et aires de cisaillement : non calculés — tube entaillé/.test(det.texte) && (det.texte.match(/non calcul/g) || []).length === 1, det.texte.slice(-260));
       // ---- W haut (P9) : un toucher montre la fibre, G, v, la fibre d'origine enlevée et la ligne de formule chiffrée
       await sqSel(g, doigt, '#sq-resultats [data-sq-w="haut"]');
       await sqCalme(g, 250);
       const lab = await g.$$eval('[data-sq-expl="W:haut"] text', (xs) => xs.map((x) => x.textContent.replace(/[  ]/g, ' ')));
       const formule = norm(await g.evaluate(() => (document.querySelector('#sq-explication .sq-formule') || {}).textContent));
-      verif(`${F} · W haut (1 geste) : la fibre, G, « v haut = 544,894 », « avant : 550 · enlevée par ② » et la formule « … 450 971,49 / 54,4894 = 8 276,31 cm³ »`,
+      const encartT = norm(await g.evaluate(() => (document.querySelector('[data-sq-encart-vue] .sq-encart-g') || {}).textContent));
+      verif(`${F} · W haut (1 geste) : la fibre, G, « v haut = 544,894 », « avant : 550 · enlevée par ② », l'encart qui porte l'écart « 5,106 » et la formule « … 450 971,49 cm⁴ / 54,4894 cm = 8 276,31 cm³ »`,
         await sqVisible(g, '[data-sq-fibre="haut"]') && await sqVisible(g, '[data-sq-fibre-origine="haut"]') && lab.includes('v haut = 544,894')
-        && lab.includes('avant : 550 · enlevée par ②') && formule.includes('450 971,49 / 54,4894 = 8 276,31 cm³'), `${lab.join(' | ')} || ${formule}`);
+        && lab.includes('avant : 550 · enlevée par ②') && formule.includes('450 971,49 cm⁴ / 54,4894 cm = 8 276,31 cm³') && /^5,106 · ×\d+$/.test(encartT),
+        `${lab.join(' | ')} || ${formule} || encart « ${encartT} »`);
       await g.screenshot({ path: path.join(OUT, `site_sq_w_haut_${nomF}.png`) });
       // ---- annuler, rétablir, vue entière : toujours au même endroit
       await sqSel(g, doigt, '[data-sq-act="annuler"]');
@@ -9766,6 +9813,17 @@ const principal = async () => {
       await sqSel(g, doigt, '[data-sq-act="retablir"]');
       await sqCalme(g, 300);
       verif(`${F} · annuler (1 geste) : la troisième entaille partie (A 334,06) ; rétablir : 303,74`, norm(annule) === '334,06' && norm((await sqValeurs(g)).A) === '303,74', `${annule}`);
+      if (nomF === 'tel500' || nomF === 'tel') {
+        // P11 : un doigt DANS l'entaille ②, contre le flanc (la paroi du tube à 2 px) → « Lequel ? » nomme l'entaille et le tube
+        // (relecture du 07/12/2026 : ② était choisie d'office)
+        const a11 = (90 + 7.0) * Math.PI / 180;
+        await sqToucher(g, doigt, ...(await sqEcran(g, 545 * Math.cos(a11), 545 * Math.sin(a11))));
+        await g.waitForTimeout(300);
+        const lq = await g.$$eval('#sq-lequel:not([hidden]) button[data-sq-cible]', (xs) => xs.map((x) => x.textContent.replace(/[  ]/g, ' ')));
+        verif(`${F} · P11 : un doigt dans l'entaille contre la paroi → « Lequel ? » nomme l'entaille et le tube`,
+          lq.length >= 2 && lq.some((t) => /Entaille/.test(t)) && lq.some((t) => /Tube/.test(t)), lq.join(' | '));
+        if (lq.length) await sqSel(g, doigt, '#sq-lequel button[data-sq-cible]');
+      }
       // ---- trois membrures (P7) : Tube 50 × 3, Répéter, Symétrique, « 300 », Ajouter, Tube « 40 », la médiatrice, « 250 »
       await sqOuvrir(g);
       n = 0;
@@ -9800,6 +9858,51 @@ const principal = async () => {
       verif(`${F} · membrures : « entraxe 300 » et « 250 au-dessus des centres » écrits sur le dessin ; ${n} gestes (11, + 1 pincement en fenêtre basse)`,
         cotes.includes('entraxe 300') && cotes.includes('250 au-dessus des centres') && (n === 11 || (h < 600 && n === 12)), `${n} · ${cotes.join(' | ')}`);
       await g.screenshot({ path: path.join(OUT, `site_sq_membrures_${nomF}.png`) });
+      if (nomF === 'tel' || nomF === 'pc') {
+        // ---- le contour libre (P13) : Contour, quatre sommets, Fermer, « Sommets », l'arête du haut « R 50 » (relecture du
+        //      07/12/2026 : ni arc, ni table) ; au PC, la poignée de l'arc ramenée sur la corde la redresse
+        await sqOuvrir(g);
+        await sqSel(g, doigt, '[data-sq-forme="contour"]');
+        for (const [y, z] of [[-50, 0], [50, 0], [50, 50], [-50, 50]]) { await sqToucher(g, doigt, ...(await sqEcran(g, y, z))); await g.waitForTimeout(150); }
+        await sqSel(g, doigt, '#sq-minibarre [data-sq-act="fermer"]');
+        await sqCalme(g, 400);
+        await sqSel(g, doigt, '#sq-minibarre [data-sq-act="sommets"]');
+        const so = await g.$$eval('#sq-sommets:not([hidden]) .sq-so-l', (xs) => xs.map((x) => x.textContent.replace(/[  ]/g, ' ')));
+        verif(`${F} · contour : quatre sommets posés, la table « Sommets » (y, z, R de chaque arête)`, so.length === 4 && so[0].includes('y = −50') && so[0].includes('z = 0')
+          && so[2].includes('y = 50') && so[2].includes('z = 50') && so[2].includes('segment'), so.join(' | '));
+        await sqSel(g, doigt, '#sq-sommets [data-sq-mot$=":R2"]');
+        await sqTaper(g, doigt, '50');
+        await sqCalme(g, 400);
+        v = await sqValeurs(g);
+        const ops13 = norm(await g.evaluate(() => (document.querySelector('[data-sq-pli="operations"]') || {}).textContent));
+        verif(`${F} · P13 : l'arête du haut en R 50 → A 89,27 cm², G (0,00 ; 45,33), Iy 642,66, Iz 662,10 cm⁴ ; « 1 arc » dans sa phrase`,
+          norm(v.A) === '89,27' && norm(v.G) === '0,00 ; 45,33' && norm(v.Iy) === '642,66' && norm(v.Iz) === '662,10' && /1 arc/.test(ops13), `${JSON.stringify(v)} · ${ops13.slice(0, 80)}`);
+        await g.screenshot({ path: path.join(OUT, `site_sq_contour_${nomF}.png`) });
+        if (!doigt) {
+          const pg = await g.evaluate(() => { const e = document.querySelector('.sq-a-cintre[data-sq-cintre$=":R2"]'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+          if (pg) await sqGlisser(g, doigt, pg, await sqEcran(g, 0.5, 50.3));
+          await sqCalme(g, 400);
+          verif(`${F} · contour : la poignée de l'arc tirée sur la corde la redresse (A 50,00 cm²)`, !!pg && norm((await sqValeurs(g)).A) === '50,00', JSON.stringify(pg));
+        }
+      }
+      if (nomF === 'tel') {
+        // ---- une forme impossible : Tube Ø 100, t 60 → refusée dans le pavé même, avec la raison du moteur ; t 3 → posé
+        await sqOuvrir(g);
+        await sqSel(g, doigt, '[data-sq-forme="tube"]');
+        await sqTaper(g, doigt, '100', 'suivant');
+        await sqTaper(g, doigt, '60');
+        await sqCalme(g, 600);
+        await g.waitForTimeout(300);
+        const r5 = await g.evaluate(() => ({ cle: (document.querySelector('#sq-saisie:not([hidden])') || { dataset: {} }).dataset.sqCle,
+          borne: (document.querySelector('#sq-saisie .sq-s-borne:not([hidden])') || {}).textContent || '', ok: !!(document.querySelector('.pave [data-touche="ok"]') || {}).disabled,
+          objets: document.querySelectorAll('g[data-sq-objet]').length }));
+        verif(`${F} : un tube Ø 100 × 60 n'est pas posé : le pavé se rouvre sur t avec la raison du moteur (« t = 60 mm ≥ d/2 = 50 mm »), « 60 » refusé`,
+          r5.cle === 'forme:t' && /t = 60 mm ≥ d\/2 = 50 mm/.test(norm(r5.borne)) && r5.ok && r5.objets === 0, JSON.stringify(r5));
+        await sqTaper(g, doigt, '3');
+        await sqCalme(g, 400);
+        const a5 = (Math.PI * (50 * 50 - 47 * 47) / 100).toFixed(2).replace('.', ',');
+        verif(`${F} : … puis « 3 » : le tube Ø 100 × 3 est posé (A ${a5} cm²)`, norm((await sqValeurs(g)).A) === a5, norm((await sqValeurs(g)).A));
+      }
       // ---- Plat percé (P10) : ⋯, Plat percé, le trou ②, sa cote, « 89 », W droite
       await sqOuvrir(g);
       n = 0;

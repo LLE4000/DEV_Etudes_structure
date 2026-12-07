@@ -30,6 +30,8 @@ tests/test_api_web_biblio_sections_phrases.py vérifie que chaque caractère com
 """
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from rdm.section_document import SYMETRIQUES
+
 from . import commun as C
 
 MOINS = "−"            # le moins typographique
@@ -185,7 +187,9 @@ def _designation(o: Dict, cotes: Dict[str, Dict], unite: str, par_id: Dict[int, 
         return mots
     if t == "contour":
         n = len(f.get("sommets") or [])
-        return [(("Trou contour" if trou else "Contour") + " ", None), _mot(str(n), k("sommets"), cotes), (" sommets", None)]
+        arcs = sum(1 for b in (f.get("bulges") or [])[:n] if b)
+        return ([(("Trou contour" if trou else "Contour") + " ", None), _mot(str(n), k("sommets"), cotes), (" sommets", None)]
+                + ([(f", {arcs} arc{'s' if arcs > 1 else ''}", None)] if arcs else []))
     if t == "entaille":
         mesure = str(f.get("mesure", "arc"))
         rayon = f.get("rayon", "ext")
@@ -233,10 +237,12 @@ def _position(o: Dict, cotes: Dict[str, Dict], unite: str) -> List[Mot]:
             parts.append((ax, c))
     for j, (ax, c) in enumerate(parts):
         mots += [(" à " if j == 0 else ", ", None), (f"{ax} = ", None), (longueur(c["valeur"], unite), c["cle"])]
+    # (un tour entier ne se dit pas — « tourné de 360° » —, ni le miroir d'une forme qu'il ne change pas : un tube)
     rot = float(o.get("rot") or 0.0)
-    if abs(rot) > 0.0:
-        mots.append((f", tourné de {angle(rot)}", None))
-    if o.get("miroir"):
+    reduit = rot % 360.0
+    if min(reduit, 360.0 - reduit) > 1e-9:
+        mots.append((f", tourné de {angle(rot if abs(rot) < 360.0 else reduit)}", None))
+    if o.get("miroir") and t not in SYMETRIQUES:
         mots.append((", retourné", None))
     return mots
 
@@ -459,6 +465,10 @@ def texte_cote(c: Dict, doc: Dict) -> str:
         return f"{nom} = {L(v)}"
     if s == "rayon":
         return f"R {L(v)}"
+    if s == "sommet":                                       # (la table « Sommets » d'un contour)
+        return f"{c.get('axe', nom[:1])} = {L(v)}"
+    if s == "rayon_arete":
+        return f"R {L(v)}" if v else "segment"
     if s == "dimension":
         if nom == "d":
             return f"Ø {L(v)}"
@@ -483,6 +493,10 @@ def titre_cote(c: Dict, doc: Dict) -> str:
     o = _objet(doc, c["objet"])
     nom = c["cle"].split(":", 1)[1] if ":" in c["cle"] else c["cle"]
     base = nom_objet(o).rsplit(" ", 1)[0] if o else "Objet"
+    if c.get("sorte") == "sommet":
+        return f"{base} · sommet {int(c.get('sommet', 0)) + 1} · {c.get('axe', nom[:1])}"
+    if c.get("sorte") == "rayon_arete":
+        return f"{base} · arête {int(c.get('arete', 0)) + 1} · R"
     return f"{base} · {NOMS_COTES.get(nom, nom)}"
 
 
@@ -589,6 +603,75 @@ def textes_scene(doc: Dict, resultat: Dict, cotes: Sequence[Dict]) -> Dict[str, 
                 out[f"origine:{k}"] = avant
                 out[f"ecart:{k}"] = ecart
     return out
+
+
+# ================================================================================================ la torsion
+# les grandeurs de rdm/section_torsion, dans l'ordre où on les dit (Av : A_v,y et A_v,z ensemble). Le SYMBOLE de chacune
+# est posé par celui qui écrit (HTML à l'écran, mini-LaTeX dans la note) ; ici : les valeurs, la méthode, la raison.
+TORSION = ("It", "Iw", "centre_cisaillement", "Av")
+
+
+def raison_courte(raison: Optional[str]) -> str:
+    """La raison d'une grandeur non calculée : sa première proposition (le pourquoi, sans la méthode qu'il faudrait)."""
+    return (raison or "hors du domaine de la méthode").split(";")[0].strip()
+
+
+def torsion(r: Dict, unite: str = "mm") -> List[Dict]:
+    """Ce que la section dit de la torsion, du gauchissement, du centre et des aires de cisaillement (cahier § 4 : chaque
+    valeur avec sa méthode, ou « non calculé » avec la raison) — UNE liste pour le volet Détails et pour le bloc
+    « Torsion » de la note : [{"cles": ["It"], "valeur": "61,14 cm⁴", "methode": …, "raison": None}, {"cles": ["Iw",
+    "centre_cisaillement", "Av"], "valeur": None, "methode": None, "raison": "pièces séparées : …"}]. Les grandeurs non
+    calculées pour la MÊME raison sont dites ensemble, une fois."""
+    t = r.get("torsion") or {}
+    f = UNITES.get(unite, UNITES["mm"])[0]
+    out: List[Dict] = []
+
+    def dire(cle: str, valeur: Optional[str], methode: Optional[str], raison: Optional[str]) -> None:
+        if valeur is None and out and out[-1]["valeur"] is None and out[-1]["raison"] == raison:
+            out[-1]["cles"].append(cle)
+            return
+        out.append({"cles": [cle], "valeur": valeur, "methode": methode, "raison": raison})
+
+    for cle in TORSION:
+        if cle == "Av":
+            ay, az = t.get("Av_y") or {}, t.get("Av_z") or {}
+            if ay.get("valeur") is not None and az.get("valeur") is not None:
+                dire(cle, f"{aire(ay['valeur'])} ; {aire(az['valeur'])}{NBSP}cm²", ay.get("methode") or az.get("methode"), None)
+            else:
+                dire(cle, None, None, raison_courte(ay.get("raison") or az.get("raison")))
+            continue
+        x = t.get(cle) or {}
+        v = x.get("valeur")
+        if v is None:
+            dire(cle, None, None, raison_courte(x.get("raison")))
+        elif cle == "It":
+            dire(cle, f"{inertie(v)}{NBSP}cm⁴", x.get("methode"), None)
+        elif cle == "Iw":
+            dire(cle, f"{nombre(v / 1e6)}{NBSP}cm⁶", x.get("methode"), None)
+        else:
+            nd = {"mm": 2, "cm": 3, "m": 5}.get(unite, 2)
+            dire(cle, f"({nombre(v[0] / f, nd)} ; {nombre(v[1] / f, nd)}){NBSP}{unite}", x.get("methode"), None)
+    return out
+
+
+def nom_torsion(cles: Sequence[str], symboles: Dict[str, str], valeur: bool = True) -> str:
+    """Le nom d'une ligne de ``torsion`` : « I_t », « I_w, centre et aires de cisaillement » ; ``symboles`` : le symbole de
+    It, Iw et Av chez celui qui écrit (« I<sub>t</sub> », « $I_t$ »…)."""
+    noms = [symboles[k] for k in cles if k in ("It", "Iw")]
+    if "centre_cisaillement" in cles and "Av" in cles:
+        noms.append("centre et aires de cisaillement")
+    elif "centre_cisaillement" in cles:
+        noms.append("centre de cisaillement")
+    elif "Av" in cles:
+        noms.append(symboles["Av"] if valeur else "aires de cisaillement")
+    return ", ".join(noms)
+
+
+def non_calcule(cles: Sequence[str]) -> str:
+    """« non calculé », accordé : « non calculés » (plusieurs), « non calculées » (les aires seules)."""
+    if list(cles) == ["Av"]:
+        return "non calculées"
+    return "non calculés" if len(cles) > 1 else "non calculé"
 
 
 # ================================================================================================ les résultats

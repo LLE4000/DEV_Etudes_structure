@@ -90,19 +90,27 @@ def decoder(d: str) -> Dict:
     return doc
 
 
+def _decimales(x: Dict) -> int:
+    return int(x.get("decimales") if x.get("decimales") is not None else 2)
+
+
 def _message_migration(e: Dict) -> Optional[str]:
-    """La ligne brève d'une ancienne adresse relue : les écarts qui comptent (deux au plus) et leur cause."""
-    sig = [x for x in e.get("ecarts") or () if x.get("significatif")]
-    if not sig:
+    """La ligne brève d'une ancienne adresse relue : les écarts qui se VOIENT — significatifs (au-delà des seuils du
+    moteur), puis tout nombre affiché qui change à ses décimales (cahier § 6 : « signale tout écart » ; HEA 200 + plat :
+    I_y 5 502,47 → 5 502,24, −4,3·10⁻⁵) —, deux au plus, et leur cause."""
+    vus = [x for x in e.get("ecarts") or () if x.get("significatif")
+           or PH.nombre(x["ancien"], _decimales(x)) != PH.nombre(x["nouveau"], _decimales(x))]
+    if not vus:
         return None
+    vus.sort(key=lambda x: not x.get("significatif"))          # (tri stable : l'ordre du moteur, A, G, I, W, Wpl)
     morceaux = []
-    for x in sig[:2]:
-        nd = int(x.get("decimales") if x.get("decimales") is not None else 2)
+    for x in vus[:2]:
+        nd = _decimales(x)
         u = x.get("unite") or ""
         morceaux.append(f"{NOMS_ECARTS.get(x['grandeur'], x.get('nom') or x['grandeur'])} {PH.nombre(x['ancien'], nd)} → "
                         f"{PH.nombre(x['nouveau'], nd)}{(' ' + u) if u else ''}")
     causes = "; ".join(c["texte"] for c in e.get("causes") or () if c.get("texte"))
-    return "Section relue : " + " · ".join(morceaux) + (f" ({causes})" if causes else "")
+    return "Section relue : " + " · ".join(morceaux) + (f" — {causes}" if causes else "")
 
 
 def lire(params: Optional[Dict]) -> Tuple[Dict, Optional[str], Optional[str]]:
@@ -177,6 +185,8 @@ def _cotes(prep: Dict) -> List[Dict]:
              "ancre": ancre, "titre": PH.titre_cote(c, doc), "repos": bool(c.get("repos")), "suivante": c.get("suivante"),
              "choix": PH.options(c), "borne": PH.borne(c, doc), "cache": bool(c.get("cache")), "entier": bool(c.get("entier")),
              "editable": c.get("editable", True)}
+        if c["sorte"] == "rayon_arete":                   # (la poignée de cintrage et l'arête, en mm : l'aperçu du glisser)
+            x["arc"] = {"a": c["points"][1], "b": c["points"][2], "milieu": c["poignee"], "arete": c["arete"]}
         x.update(_convertir(c, f, unite))
         out.append(x)
     return out
@@ -316,6 +326,9 @@ def agir(doc: Dict, a: Dict) -> Tuple[Dict, Optional[str], Optional[str]]:
         return _repeter(doc, o, a.get("mode"))
     if t == "detacher":
         return SD.detacher(doc, i), None, None
+    if t == "cintrer":
+        return SC.cintrer(doc, i, int(_valeur(a.get("arete"))), [_valeur(x) for x in (a.get("point") or [])[:2]],
+                          _valeur(a.get("tolerance", 0))), None, None
     if t == "tourner":
         c = a.get("centre") or list(SD.centre(doc, i))
         return SD.tourner_autour(doc, i, [_valeur(c[0]), _valeur(c[1])], _valeur(a.get("angle", 0))), None, None
@@ -430,6 +443,7 @@ def coque(doc: Dict) -> str:
   <div id="sq-minibarre" class="sq-minibarre" hidden role="toolbar" aria-label="Actions de la sélection"></div>
   <div id="sq-suggestion" class="sq-suggestion" hidden role="group" aria-label="Proposition"></div>
   <div id="sq-lequel" class="sq-lequel" hidden role="group" aria-label="Lequel ?"></div>
+  <div id="sq-sommets" class="sq-sommets" hidden role="group" aria-label="Sommets du contour"></div>
   <div id="sq-loupe" class="sq-loupe" hidden aria-hidden="true"><svg class="sq-svg" preserveAspectRatio="xMidYMid slice"></svg><span class="sq-loupe-n"></span></div>
   <div id="sq-invite" class="sq-invite" hidden role="status"></div>
   <div id="sq-commande" class="sq-commande" hidden><input type="text" autocomplete="off" spellcheck="false" aria-label="Commande" placeholder=""><ul data-sq-completion role="listbox"></ul></div>

@@ -183,6 +183,29 @@ export function creerApercu({ svg, calque, vue, loupe, zone }) {
     vue.ajusterFixes(g);
   }
 
+  // ---------------------------------------------------------------- cintrer une arête de contour
+  // arcs : [{ cle, a, b, milieu }] (mm, nommés par le moteur : rdm/section_cotes, « <id>:R<j> ») — une poignée au milieu de
+  // chaque arête (le cercle visible, et un disque transparent de 22 px pour le doigt)
+  function cintres(arcs) {
+    vider("cintre");
+    if (!arcs || !arcs.length) return;
+    const g = couche("cintre");
+    for (const x of arcs) {
+      const m = x.milieu, anc = `${f(m[0])} ${f(-m[1])}`;
+      el("circle", { class: "sq-a-cintre-prise", "data-sq-cintre": x.cle, "data-sq-fixe": "", "data-sq-ancre": anc, "data-sq-px": 22, cx: f(m[0]), cy: f(-m[1]), r: 22 }, g);
+      el("circle", { class: "sq-a-cintre", "data-sq-cintre": x.cle, "data-sq-fixe": "", "data-sq-ancre": anc, "data-sq-px": 7, cx: f(m[0]), cy: f(-m[1]), r: 7 }, g);
+    }
+    vue.ajusterFixes(g);
+  }
+  // l'arête tirée : une courbe qui passe par le point tiré en son milieu (projection d'affichage : le moteur tracera
+  // l'arc exact au relâcher)
+  function cintre(a, p, b) {
+    vider("cintrage");
+    if (!a) return;
+    const q = [2 * p[0] - (a[0] + b[0]) / 2, 2 * p[1] - (a[1] + b[1]) / 2];
+    el("path", { class: "sq-a-cintrage", d: `M${f(a[0])} ${f(-a[1])}Q${f(q[0])} ${f(-q[1])} ${f(b[0])} ${f(-b[1])}` }, couche("cintrage"));
+  }
+
   // ---------------------------------------------------------------- la loupe (doigt)
   const loupeSvg = loupe.querySelector("svg"), loupeNom = loupe.querySelector(".sq-loupe-n");
   let loupeCopie = false;
@@ -237,7 +260,7 @@ export function creerApercu({ svg, calque, vue, loupe, zone }) {
 
   return {
     vider: (nom) => { if (nom) vider(nom); else { for (const n of Object.keys(couches)) vider(n); pose = null; } },
-    trait, chute, hachures, fantomes, transformer, remettre, poser, finPose, accroche, rectangle, contour, pivot,
+    trait, chute, hachures, fantomes, transformer, remettre, poser, finPose, accroche, rectangle, contour, pivot, cintres, cintre,
     montrerLoupe, cacherLoupe, loupeOuverte: () => !loupe.hidden, encart,
     // la vue a changé : les traits « infinis » et les repères se refont au prochain geste ; les hachures, tout de suite
     surVue: () => { hachures(); vue.ajusterFixes(calque); },

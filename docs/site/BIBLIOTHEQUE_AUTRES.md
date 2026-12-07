@@ -209,7 +209,12 @@ ce qu'elle mesure (« ◠ 150 · R ext 550 » en arc, « ⌐ 150 » en corde, «
 bas ») ; on la touche, on tape (le pavé du site au doigt, un champ sur place à la souris). Le logiciel propose (« ✓ ×3
 autour du centre », « Symétrique ») sur le dessin. Toucher un résultat l'explique sur le dessin (W haut : la fibre, G, v,
 l'ancienne fibre « enlevée par ② », la ligne de formule chiffrée). Résultats : la bande (téléphone) ou la colonne (PC),
-la rose des W, puis Détails et Opérations repliés. La note PDF part de la même scène. L'adresse porte le document
+la rose des W, puis Détails et Opérations repliés ; au téléphone, la poignée de la bande (ou un glisser vers le haut)
+ouvre la feuille des résultats, la poignée la referme. Détails et la note disent la torsion, le gauchissement, le centre et
+les aires de cisaillement avec leur méthode, ou « non calculés » et la raison, une fois. Un contour libre se cintre en
+tirant la poignée du milieu d'une arête ; sa table « Sommets » (mini-barre) donne y, z et le rayon R de chaque arête, au
+pavé ou au clavier. Une forme impossible (t ≥ d/2) n'est pas posée : sa saisie se rouvre avec la raison du moteur. La
+note PDF part de la même scène. L'adresse porte le document
 (`d`, base64url) ; une ancienne adresse est relue et l'écart avec l'ancien calcul est dit une fois. Au PC, une lettre
 tapée ouvre la ligne de commande (« tube 1100 10,2 », « entaille 150 x3 »). Disposition et gestes : la spécification
 RS2 (§ 2 à § 11) ; la page reste celle des bibliothèques (`js/biblio.js` monte l'éditeur quand la réponse porte

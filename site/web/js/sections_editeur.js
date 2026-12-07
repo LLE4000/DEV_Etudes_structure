@@ -25,7 +25,8 @@
 //
 // AGIR : { type: "cote", cle, valeur } · { type: "choix", cle, groupe, valeur } · { type: "repeter", objet, mode:
 //   "miroir" | "polaire" | "lineaire" } · { type: "detacher", objet } · { type: "tourner", objet, centre, angle } ·
-//   { type: "miroir", objet } · { type: "supprimer", objet } · { type: "exemple", cle } · { type: "vider" } ·
+//   { type: "miroir", objet } · { type: "supprimer", objet } · { type: "cintrer", objet, arete, point, tolerance } ·
+//   { type: "exemple", cle } · { type: "vider" } ·
 //   { type: "unite" } · { type: "rho", valeur } · { type: "commande", texte } · { type: "completer", texte }.
 //
 // Le DOM n'est lu que par les sélecteurs data-sq-* et les identifiants #sq-* de la coque (spec § 14).
@@ -67,13 +68,14 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
   const barre = $("[data-sq-barre]"), resultats = $("#sq-resultats"), formes = $("#sq-formes"), mini = $("#sq-minibarre");
   const bulle = $("#sq-suggestion"), lequel = $("#sq-lequel"), invite = $("#sq-invite"), cmd = $("#sq-commande"), feuille = $("#sq-saisie");
   const menu = $("[data-sq-menu]"), boutonMenu = $('[data-sq-act="menu"]'), boutonPdf = $('[data-sq-act="note_pdf"]');
+  const table = $("#sq-sommets");
   // les bulles ne sont pas le dessin : les gestes du dessin les laissent à leurs clics
-  for (const x of [formes, mini, bulle, lequel, cmd, invite]) if (x) x.classList.add("sq-ui");
+  for (const x of [formes, mini, bulle, lequel, cmd, invite, table]) if (x) x.classList.add("sq-ui");
 
   const E = {
     doc: { version: 2, objets: [] }, d: "", ed: null, aff: null, provisoire: false,
     pile: [], ip: -1, outil: "aucun", etat: "vide", sel: null, selCopie: 0, brouillon: null, saisie: null, sugg: null,
-    refusees: new Set(), expl: null, active: null, type: "mouse", vueFaite: false, migrationDite: false,
+    refusees: new Set(), expl: null, active: null, type: "mouse", vueFaite: false, migrationDite: false, sommets: null,
     dernieres: { tube: { d: "", t: "" }, plat: { b: "", h: "" }, rond: { d: "" }, famille: "HEA", entaille: "" },
     souris: null,
   };
@@ -160,6 +162,8 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     else vue.poserBoite(ed.vue.boite);
     resultats.innerHTML = ed.resultats || "";
     resultats.toggleAttribute("data-sq-provisoire", provisoire);
+    const poignee = resultats.querySelector('[data-sq-act="feuille"]');
+    if (poignee) poignee.setAttribute("aria-expanded", String(resultats.hasAttribute("data-sq-feuille")));
     rouvrirVolets();
     if (!provisoire) {
       const sigs = ed.signalements || [];
@@ -276,7 +280,35 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     vue.pastilles(cotes.filter((c) => !c.cache && (c.repos || c.objet === sel || c.cle === sai || (E.brouillon && E.brouillon.id === c.objet)))
       .map((c) => ({ ...c, actif: c.cle === sai, active: c.cle === E.active && !sai, sel: sel !== null && c.objet === sel })));
     if (E.expl) degager();
+    // un contour choisi : une poignée au milieu de chaque arête (la tirer la cintre ; spec § 6.6), et sa table si ouverte
+    const contour = sel !== null && (infoObjet(sel) || {}).forme === "contour" && !E.brouillon && E.outil === "aucun";
+    apercu.cintres(contour ? cotes.filter((c) => c.objet === sel && c.arc).map((c) => ({ cle: c.cle, ...c.arc })) : []);
+    rendreSommets();
   }
+  // la table « Sommets » d'un contour (le seul tableau de saisie de l'éditeur, spec § 6.6) : une ligne par sommet, y et z
+  // dans le repère de la section, puis le rayon de l'arête suivante ; chaque valeur ouvre la saisie de sa cote, et
+  // « Suivant » parcourt la table (y → z → R → sommet suivant). Les textes sont ceux du moteur (cotes « sommet », « R »).
+  function rendreSommets() {
+    if (!table) return;
+    const id = E.sommets;
+    const voir = id !== null && id === E.sel && !E.saisie && (infoObjet(id) || {}).forme === "contour";
+    if (!voir) { table.hidden = true; return; }
+    const cs = ((E.aff && E.aff.cotes) || []).filter((c) => c.objet === id && (c.sorte === "sommet" || c.sorte === "rayon_arete"));
+    const lignes = [];
+    for (const c of cs) {
+      const j = +c.cle.split(":")[1].slice(1);
+      (lignes[j] = lignes[j] || []).push(`<button type="button" class="sq-mot sq-so-v" data-sq-mot="${esc(c.cle)}">${esc(c.texte)}</button>`);
+    }
+    table.dataset.sqPour = String(id);
+    table.innerHTML = `<div class="sq-so-t"><b>Sommets</b><button type="button" class="sq-mb" data-sq-act="fermer_sommets" aria-label="Fermer">✕</button></div>`
+      + lignes.map((l, j) => `<div class="sq-so-l"><span class="sq-so-n">${j + 1}</span>${l.join("")}</div>`).join("");
+    table.hidden = false;
+  }
+  table && table.addEventListener("click", (ev) => {
+    const m = ev.target.closest("[data-sq-mot]");
+    if (m) { ouvrirSaisie(m.dataset.sqMot, ev.detail === 0 ? "clavier" : E.type); return; }
+    if (ev.target.closest('[data-sq-act="fermer_sommets"]')) { E.sommets = null; rendreSommets(); placerBulles(); }
+  }, { signal: sig });
   const cote = (cle) => ((E.aff && E.aff.cotes) || []).find((c) => c.cle === cle) || null;
 
   // ================================================================ la mini-barre, la proposition, « Lequel ? »
@@ -297,6 +329,7 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
       : o.role === "trou" ? [["repeter", "Répéter"], ["copier", "Copier"], ["supprimer", "Supprimer"]]
         : [["repeter", "Répéter"], ["miroir", "Miroir"], ["tourner", "Tourner"], ["copier", "Copier"], ["supprimer", "Supprimer"]];
     if (o.repete || o.lie) l.splice(l.length - 1, 0, ["detacher", "Détacher"]);
+    if (o.forme === "contour") l.splice(l.length - 1, 0, ["sommets", "Sommets"]);
     mini.innerHTML = boutons(l);
     return true;
   }
@@ -410,6 +443,7 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     else if (act === "miroir") agir({ type: "miroir", objet: id }, `Miroir ${nom}`);
     else if (act === "repeter") { E.brouillon = { sorte: "repeter", objet: id }; placerBulles(); }
     else if (act === "tourner") commencerTour(id);
+    else if (act === "sommets") { E.sommets = E.sommets === id ? null : id; rendreSommets(); }
     else if (act === "copier") commencerCopie(id);
     else if (act === "inverser") {
       const d = copie(E.doc), o = objetDoc(id, d);
@@ -593,7 +627,8 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     const champ = feuille.querySelector("[data-sq-champ]");
     const v = lireNombre(champ.value);
     const c = s.c;
-    const horsBornes = v !== null && ((c.min !== null && c.min !== undefined && v <= c.min) || (c.max !== null && c.max !== undefined && v >= c.max));
+    const horsBornes = v !== null && ((c.min !== null && c.min !== undefined && v <= c.min) || (c.max !== null && c.max !== undefined && v >= c.max)
+      || (c.refus !== null && c.refus !== undefined && v === c.refus));
     const borne = feuille.querySelector(".sq-s-borne");
     borne.hidden = !horsBornes;
     borne.textContent = horsBornes ? (c.borne || "hors domaine") : "";
@@ -697,10 +732,13 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
   }, { signal: sig });
   // les cotes d'une forme neuve, l'une après l'autre (« Suivant › ») ; « OK » garde les dernières valeurs des suivantes
   // (le second tube : « 40 », OK — t = 3 est gardé)
-  function saisirForme(k, chaine, i, valeurs, type) {
+  // (refus : la valeur que le moteur vient de refuser pour cette forme et sa raison — « épaisseur impossible : t = 60 mm
+  //  ≥ d/2 = 50 mm » — la même valeur est refusée dans le pavé même, sans recopier la règle ici : R3)
+  function saisirForme(k, chaine, i, valeurs, type, refus = null) {
     const [cle, titre] = chaine[i];
     const der = E.dernieres[k] || {};
     const libre = { cle: `forme:${cle}`, titre, unite: "mm", saisie: der[cle] || "", suivante: i + 1 < chaine.length ? `forme:${chaine[i + 1][0]}` : null };
+    if (refus) { libre.refus = refus.valeur; libre.borne = refus.message; }
     ouvrirSaisie(libre.cle, type, { libre, surValider: null });
     E.saisie.surValider = (texte) => {
       valeurs[cle] = texte;
@@ -712,8 +750,22 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
       const forme = { type: k };
       for (const [c] of chaine) forme[c] = lireNombre(valeurs[c] ?? E.dernieres[k][c]);
       if (Object.values(forme).some((v) => v === null)) return;
-      nouvellePiece(forme, `${{ tube: "Tube", plat: "Plat", rond: "Rond" }[k]}`);
+      // une forme que le moteur refuse (t ≥ d/2) n'entre pas dans la section : la saisie se rouvre sur sa dernière cote
+      const der_ = chaine[chaine.length - 1][0];
+      nouvellePiece(forme, `${{ tube: "Tube", plat: "Plat", rond: "Rond" }[k]}`,
+        (message) => saisirForme(k, chaine, chaine.length - 1, valeurs, type, { valeur: forme[der_], message }));
     };
+  }
+  // la réponse signale la forme de la pièce neuve comme impossible : elle sort de l'historique (le document d'avant est
+  // rendu) et sa saisie se rouvre avec la raison du moteur ; rend vrai dans ce cas
+  function refuserForme(ed, id, reprendre) {
+    const s = reprendre && ed && (ed.signalements || []).find((x) => x.code === "forme_invalide" && x.objet === id);
+    if (!s) return false;
+    E.pile.pop();
+    E.ip = E.pile.length - 1;
+    const d = E.ip >= 0 ? E.pile[E.ip].d : "";
+    envoyer(() => ({ d }), { sorte: "pile", apres: () => { etatBarre(); reprendre(s.message); } });
+    return true;
   }
   function choisirProfil(texte) {
     const fam = E.dernieres.famille;
@@ -729,7 +781,7 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
   }
   function abandonnerForme() { montrerFamilles(false); if (E.outil === "ajouter" && E.doc.objets.length) armer("aucun"); }
   // la pièce neuve : à l'origine dans une section vide ; sinon elle suit le doigt jusqu'au toucher qui la pose
-  function nouvellePiece(forme, libelle) {
+  function nouvellePiece(forme, libelle, reprendre = null) {
     montrerFamilles(false);
     if (forme.type === "profil") E.dernieres.famille = forme.famille;
     const id = nouvelId();
@@ -738,7 +790,7 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
       const d = copie(E.doc);
       d.objets.push(o);
       armer("aucun");
-      valider(d, libelle, {}, () => { E.vueFaite = false; vue.vueEntiere(); selectionner(id); });
+      valider(d, libelle, {}, (ed) => { if (refuserForme(ed, id, reprendre)) return; E.vueFaite = false; vue.vueEntiere(); selectionner(id); });
       return;
     }
     // la pose : le moteur dessine la pièce une fois (aperçu), son groupe suit ensuite le pointeur (transformation) ; la vue
@@ -752,10 +804,15 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     E.outil = "ajouter";
     coque.dataset.sqOutil = "ajouter";
     formes.hidden = true;
-    E.brouillon = { sorte: "pose", id, objet: o, p0, doc: d, libelle, sources: null };
+    E.brouillon = { sorte: "pose", id, objet: o, p0, doc: d, libelle, sources: null, reprendre };
     entrer("outil");
     inviter("Touchez pour poser");
-    previsualiser(d, {}, () => { if (E.brouillon && E.brouillon.id === id) E.brouillon.sources = groupes(id); });
+    previsualiser(d, {}, (ed) => {
+      if (!(E.brouillon && E.brouillon.id === id)) return;
+      const mauvais = reprendre && (ed.signalements || []).find((x) => x.code === "forme_invalide" && x.objet === id);
+      if (mauvais) { abandonnerBrouillon(true); reprendre(mauvais.message); return; }
+      E.brouillon.sources = groupes(id);
+    });
   }
   // (une accroche qui nomme l'objet lui-même — son centre, une médiatrice tirée de lui — ne l'accroche pas)
   const deLui = (id) => (a) => a.objet === id || (a.a && a.a[0] === id) || (a.b && a.b[0] === id);
@@ -795,7 +852,8 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     inviter("");
     armer("aucun");
     const type = info ? info.type : E.type;
-    valider(d, b.libelle, {}, () => {
+    valider(d, b.libelle, {}, (ed) => {
+      if (refuserForme(ed, o.id, b.reprendre)) return;
       if (E.refaireVue) { E.refaireVue = false; vue.vueEntiere(); etatBarre(); }
       selectionner(o.id);
       if (ouvrir) ouvrirSaisie(ouvrir, type);
@@ -1118,6 +1176,17 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
             annuler: () => { apercu.rectangle(null); E.rect = null; },
           };
         }
+        // tirer la poignée du milieu d'une arête de contour la cintre (le moteur règle l'arc au relâcher : « cintrer »)
+        const ci = info.cible && info.cible.closest && info.cible.closest("[data-sq-cintre]");
+        const ca = ci && E.sel !== null && !b && !E.saisie ? cote(ci.dataset.sqCintre) : null;
+        if (ca && ca.arc) {
+          const id = E.sel;
+          return {
+            glisser: (i) => apercu.cintre(ca.arc.a, i.modele, ca.arc.b),
+            fin: (i) => { apercu.cintre(null); agir({ type: "cintrer", objet: id, arete: ca.arc.arete, point: i.modele, tolerance: 8 / vue.pxParMm() }, "Cintrer une arête"); },
+            annuler: () => apercu.cintre(null),
+          };
+        }
         // glisser un objet le déplace (il s'accroche ; le calcul part au relâcher)
         const g = info.cible && info.cible.closest && info.cible.closest("g[data-sq-objet]");
         if (g && E.outil === "aucun" && !b && !E.saisie) {
@@ -1262,10 +1331,10 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     const sous = objetsSous(zone, info.x, info.y, info.type === "mouse" ? 2 : PROCHES_PX);
     // (une entrée par objet : son instance la plus proche du doigt — objetsSous les rend triées)
     const distincts = sous.filter((s, k) => sous.findIndex((x) => x.objet === s.objet) === k);
-    // (un doigt posé DANS un trou vise le trou : la pièce qui le porte est dessous, la question ne se pose pas — elle reste
-    //  pour deux bords proches)
+    // (un doigt posé DANS un trou vise le trou : la pièce qui le porte est dessous, la question ne se pose pas — sauf si la
+    //  matière qui reste est à moins de PROCHES_PX du doigt : le flanc d'une entaille, la paroi du tube à côté ; spec § 7.4)
     const dansUnOutil = distincts.length && distincts[0].distance === 0 && distincts[0].role !== "plein";
-    if (distincts.length >= 2 && info.type !== "mouse" && !dansUnOutil) {
+    if (distincts.length >= 2 && info.type !== "mouse" && (!dansUnOutil || matiereProche(info.x, info.y, PROCHES_PX))) {
       demanderLequel(distincts.slice(0, 4), info.x, info.y, (c) => { const [o, k] = c.split(":").map(Number); selectionner(o, k || 0); });
       return;
     }
@@ -1278,6 +1347,18 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     if (E.sugg) { E.refusees.add(E.sugg.s.cle); cacherProposition(); }
     if (E.etat === "explication") { fermerExplication(); return; }
     selectionner(null);
+  }
+  // la matière DESSINÉE (le chemin du moteur) à moins de r px du point écran (x, y) : huit essais sur le cercle (un test
+  // d'affichage, rien n'est calculé de la section)
+  function matiereProche(x, y, r) {
+    const mat = scene.querySelector("path[data-sq-matiere]");
+    const m = mat && mat.getScreenCTM ? mat.getScreenCTM() : null;
+    if (!m) return false;
+    const inv = m.inverse();
+    for (let i = 0; i < 8; i++) {
+      if (mat.isPointInFill(new DOMPoint(x + r * Math.cos(i * Math.PI / 4), y + r * Math.sin(i * Math.PI / 4)).matrixTransform(inv))) return true;
+    }
+    return false;
   }
   // la pastille visée : au doigt, la pastille VUE la plus proche (deux cibles de 44 px peuvent se recouvrir) ; à la
   // souris, celle sous le pointeur
@@ -1363,7 +1444,9 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     }
     const c = g.dataset.sqCentre.split(" ").map(Number), a = g.dataset.sqAutre.split(" ").map(Number);
     const n = apercu.encart(boite, c, a);
-    boite.querySelector(".sq-encart-g").textContent = `×${n}`;
+    // l'écart COTÉ dans l'encart (spec § 10.3 : « 5,106 », le texte du moteur), avec le grossissement
+    const et = g.querySelector(".sq-et-ecart");
+    boite.querySelector(".sq-encart-g").textContent = `${et && et.textContent ? et.textContent + " · " : ""}×${n}`;
     placerEncart(boite);
   }
   // la place VIDE : celle où l'encart cache le moins l'explication (ses étiquettes d'abord, ses traits, G), puis les bulles
@@ -1404,19 +1487,28 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     if (vue.estEntiere()) vue.vueEntiere();             // (sans la boîte de plus de l'explication)
     if (E.etat === "explication") entrer(E.sel !== null ? "selection" : E.doc.objets.length ? "repos" : "vide");
   }
+  // la feuille des résultats (téléphone) : ouverte ou refermée — par la poignée, un glisser, ou un geste qui renvoie au
+  // dessin (expliquer un résultat, choisir une opération, toucher un mot : on doit voir ce qu'on a touché)
+  function feuilleOuverte(o) {
+    resultats.toggleAttribute("data-sq-feuille", o);
+    const p = resultats.querySelector('[data-sq-act="feuille"]');
+    if (p) p.setAttribute("aria-expanded", String(o));
+    if (!o) resultats.scrollTop = 0;
+  }
   resultats.addEventListener("click", (ev) => {
     const f = ev.target.closest('[data-sq-act="feuille"]');
-    if (f) { const o = !resultats.hasAttribute("data-sq-feuille"); resultats.toggleAttribute("data-sq-feuille", o); f.setAttribute("aria-expanded", String(o)); return; }
-    const m = ev.target.closest("[data-sq-mot]");
+    if (f) { feuilleOuverte(!resultats.hasAttribute("data-sq-feuille")); return; }
+    const m = ev.target.closest("[data-sq-mot]"), op = ev.target.closest("[data-sq-op]"), r = ev.target.closest("[data-sq-res], [data-sq-w]");
+    if ((m || op || r) && resultats.hasAttribute("data-sq-feuille")) feuilleOuverte(false);
     if (m) { ouvrirSaisie(m.dataset.sqMot, ev.detail === 0 ? "clavier" : E.type); return; }
-    const op = ev.target.closest("[data-sq-op]");
     if (op) { selectionner(+op.dataset.sqObjet); return; }
-    const r = ev.target.closest("[data-sq-res], [data-sq-w]");
     if (r && !resultats.querySelector("[data-sq-vide]")) expliquer(cleResultat(r));
   }, { signal: sig });
-  // au téléphone : glisser la bande vers le haut ouvre la feuille des résultats, vers le bas la referme
+  // au téléphone : glisser la bande vers le haut ouvre la feuille des résultats, vers le bas la referme (la bande porte
+  // touch-action: pan-x ; un glisser que le navigateur reprend quand même finit en pointercancel : il est oublié)
   let tire = null;
   resultats.addEventListener("pointerdown", (ev) => { if (ev.pointerType !== "mouse") tire = { y: ev.clientY, id: ev.pointerId }; }, { signal: sig });
+  resultats.addEventListener("pointercancel", () => { tire = null; }, { signal: sig });
   resultats.addEventListener("pointerup", (ev) => {
     if (!tire || ev.pointerId !== tire.id) return;
     const dy = ev.clientY - tire.y;
@@ -1425,9 +1517,7 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     const ouvrir = dy < 0;
     if (ouvrir === resultats.hasAttribute("data-sq-feuille")) return;
     if (!ouvrir && resultats.scrollTop > 0) return;
-    resultats.toggleAttribute("data-sq-feuille", ouvrir);
-    const p = resultats.querySelector('[data-sq-act="feuille"]');
-    if (p) p.setAttribute("aria-expanded", String(ouvrir));
+    feuilleOuverte(ouvrir);
   }, { signal: sig });
 
   // ================================================================ la barre d'outils, l'en-tête, le menu

@@ -26,6 +26,15 @@ from rdm import section_libre as SL  # noqa: E402
 OK, KO = [], []
 
 
+def _refus(f, texte: str) -> bool:
+    """Vrai si ``f()`` est refusé par le moteur, et sa raison contient ``texte``."""
+    try:
+        f()
+    except ValueError as e:
+        return texte in str(e)
+    return False
+
+
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("OK   " if cond else "KO   ") + nom + ("" if cond else f"  | {str(info)[:400]}"))
@@ -298,6 +307,57 @@ chk("mutation « 120 du bas » posé depuis l'axe au lieu du bord bas : la coupe
 with muter(SCT, "_dedoublonner", "        if g.proche(p):\n            continue\n", ""):
     vu = not accroches_justes()
 chk("mutation « deux accroches confondues gardées » : les accroches rougissent", vu)
+
+# ================================================================================================ le contour libre (P13)
+# spec § 6.6, parcours P13 (relecture du 07/12/2026 : le contour ne se traçait qu'en segments) — un contour de 4 sommets
+# (−50 ; 0), (50 ; 0), (50 ; 50), (−50 ; 50), l'arête du haut cintrée en R = 50 : 100 × 50 + un demi-disque de rayon 50 —
+# forme fermée (Huygens-Steiner à la main) : A = 5 000 + π·50²/2 ; z_G = (5 000·25 + 3 927·(50 + 4·50/3π)) / A ;
+# I_y = Σ (I propre + A·d²) ; I_z = 100³·50/12 + π·50⁴/8.
+CARRE = {"version": 2, "objets": [{"id": 1, "role": "plein", "forme": {"type": "contour", "sommets": [[-50, 0], [50, 0], [50, 50], [-50, 50]],
+                                                                       "bulges": [0, 0, 0, 0]}, "pos": [0, 0]}]}
+Ar, Ad = 5000.0, math.pi * 50.0 ** 2 / 2.0
+zd = 50.0 + 4.0 * 50.0 / (3.0 * math.pi)
+A13 = Ar + Ad
+zG13 = (Ar * 25.0 + Ad * zd) / A13
+Iy13 = 100.0 * 50.0 ** 3 / 12.0 + Ar * (25.0 - zG13) ** 2 + (math.pi / 8.0 - 8.0 / (9.0 * math.pi)) * 50.0 ** 4 + Ad * (zd - zG13) ** 2
+Iz13 = 50.0 * 100.0 ** 3 / 12.0 + math.pi * 50.0 ** 4 / 8.0
+
+
+def p13(doc) -> bool:
+    r = SL.calculer(doc)
+    return (r["ok"] and abs(r["A"] / A13 - 1) < 1e-12 and abs(r["yG"]) < 1e-9 and abs(r["zG"] - zG13) < 1e-9
+            and abs(r["Iy"] / Iy13 - 1) < 1e-12 and abs(r["Iz"] / Iz13 - 1) < 1e-12)
+
+
+d13 = SCT.regler(CARRE, "1:R2", 50)
+r13 = SL.calculer(d13)
+chk(f"P13 : l'arête du haut tapée « R 50 » → A {A13 / 100:.2f} cm², G (0,00 ; {zG13:.2f}), I_y {Iy13 / 1e4:.2f}, I_z {Iz13 / 1e4:.2f} cm⁴ "
+    "(la forme fermée, 10⁻¹²) — arc vers l'extérieur, bulge 1", p13(d13) and d13["objets"][0]["forme"]["bulges"][2] == 1.0,
+    (r13["A"], r13["zG"], r13["Iy"], r13["Iz"], d13["objets"][0]["forme"]["bulges"]))
+chk("P13 : la poignée du milieu de l'arête tirée à (0 ; 100) donne le même arc (bulge = 2 · flèche / corde)", p13(SCT.cintrer(CARRE, 1, 2, [0, 100], 1.0)))
+chk("P13 : ramenée à moins de la tolérance de la corde, l'arête redevient droite", SCT.cintrer(d13, 1, 2, [0.3, 50.6], 1.0)["objets"][0]["forme"]["bulges"][2] == 0.0)
+chk("P13 : « R 0 » redresse l'arête ; R < corde/2 est refusé avec la borne (« R ≥ 50 mm »)",
+    SCT.regler(d13, "1:R2", 0)["objets"][0]["forme"]["bulges"][2] == 0.0 and _refus(lambda: SCT.regler(CARRE, "1:R2", 20), "R ≥ 50"))
+dd13 = SCT.regler(SCT.regler(CARRE, "1:y0", -60), "1:z0", -5)
+chk("la table « Sommets » : y et z d'un sommet se tapent (repère de la section)", dd13["objets"][0]["forme"]["sommets"][0] == [-60.0, -5.0], dd13["objets"][0]["forme"]["sommets"])
+dt13 = dict(CARRE, objets=[dict(CARRE["objets"][0], pos=[100, 20], rot=90.0)])
+g0 = SCT.regler(dt13, "1:y0", 75.0)
+gy = [c for c in SCT.cotes(SL.calculer_modele(g0)[1]) if c["cle"] == "1:y0"][0]["valeur"]
+chk("contour déplacé et tourné de 90° : la table parle dans le repère de la SECTION (« y0 = 75 » relu 75)", abs(gy - 75.0) < 1e-9, gy)
+cc13 = {c["cle"]: c for c in SCT.cotes(SL.calculer_modele(d13)[1])}
+chk("les cotes du contour : y, z de chaque sommet, R de chaque arête (« R 50 » sur l'arc, sans pastille sur un segment), chaînées y → z → R",
+    cc13["1:R2"]["valeur"] == 50.0 and not cc13["1:R2"]["cache"] and cc13["1:R0"]["valeur"] is None and cc13["1:R0"]["cache"]
+    and cc13["1:y0"]["suivante"] == "1:z0" and cc13["1:z0"]["suivante"] == "1:R0" and cc13["1:R0"]["suivante"] == "1:y1"
+    and cc13["1:R2"]["poignee"] == [0.0, 100.0], {k: (v["valeur"], v["cache"]) for k, v in cc13.items() if k[2:3] in "yzR"})
+with muter(SCT, "_regler_contour", "                signe = 1 if aire2 > 0.0 else -1", "                signe = -1 if aire2 > 0.0 else 1"):
+    vu = not p13(SCT.regler(CARRE, "1:R2", 50))
+chk("mutation « l'arc tapé vers l'intérieur » : P13 rougit", vu)
+with muter(SCT, "_regler_contour", "math.tan(math.asin(min(1.0, c / (2.0 * v))) / 2.0)", "math.tan(math.asin(min(1.0, c / (2.0 * v))))"):
+    vu = not p13(SCT.regler(CARRE, "1:R2", 50))
+chk("mutation « bulge = tan(θ/2) au lieu de tan(θ/4) » : P13 rougit", vu)
+with muter(SCT, "cintrer", "2.0 * fl / c", "fl / c"):
+    vu = not p13(SCT.cintrer(CARRE, 1, 2, [0, 100], 1.0))
+chk("mutation « bulge = flèche / corde » : la poignée rougit", vu)
 chk("le moteur est rétabli après les mutations", arc_juste() and entraxe_juste() and coupe_juste() and accroches_justes() and entraxe_regle())
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

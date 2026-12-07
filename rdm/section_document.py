@@ -261,6 +261,19 @@ def _reposer(o: Dict, q: GP.Placement, base: GP.Placement) -> None:
     o["miroir"] = loc.miroir
 
 
+# les formes symétriques par rapport à leur axe vertical LOCAL : le miroir (y → −y local) ne les change pas
+SYMETRIQUES = ("tube", "rond", "plat", "rect", "tube_rect")
+
+
+def _pose_nette(o: Dict) -> None:
+    """La pose d'une copie détachée, écrite nette : la rotation ramenée dans [0 ; 360[ (le miroir d'une paire symétrique
+    donnait « 360° ») et pas de miroir sur une forme qui n'en change pas (un tube « retourné » est le même tube) — même
+    géométrie, à 10⁻¹² près."""
+    o["rot"] = _net(float(o.get("rot") or 0.0) % 360.0) % 360.0
+    if o.get("miroir") and (o.get("forme") or {}).get("type") in SYMETRIQUES:
+        o["miroir"] = False
+
+
 def _net(x: float) -> float:
     """Un nombre écrit dans le document, à 12 chiffres significatifs (119,99999999999999° → 120°) : l'écart, 10⁻¹²
     relatif, est très au-dessous de la tolérance géométrique."""
@@ -329,6 +342,7 @@ def detacher(document: Dict, ident: int) -> Dict:
         c["id"] = neuf
         neuf += 1
         _reposer(c, base.apres(m.apres(propre)), base)          # la règle de ``instances`` : base ∘ mouvement ∘ propre
+        _pose_nette(c)
         copies.append(c)
     k = doc["objets"].index(o)
     doc["objets"][k + 1:k + 1] = copies

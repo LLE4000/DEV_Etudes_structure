@@ -65,6 +65,7 @@ CAS_FERMES = {"tube_entaille": "anneau moins secteurs de couronne (intégrales p
               "profil_entier": "valeurs du catalogue (congés en segments)"}
 GRIS = "#D4D7DD"                          # la matière
 FIN = 0.35                                # pt : les traits fins (rappels, axes)
+SYMBOLES_TORSION = {"It": "$I_t$", "Iw": "$I_w$", "Av": "$A_{v,y}$ ; $A_{v,z}$"}     # (l'écran : biblio_sections_resultats)
 
 
 class Planche(Encre):
@@ -524,16 +525,17 @@ def _fibres(prep: Dict) -> List[Tuple]:
         items.append(_e(label, [f"v_{{{NOMS_FIBRES[k]}}}", (f"{coord}_f − {coord}_G" if pos >= g else f"{coord}_G − {coord}_f"),
                                 dif], PH.nombre(f["v"], 3) + _u("mm")))
         I = "I_y" if flexion == "y" else "I_z"
-        items.append(_e(None, [f"W_{{el,{flexion},{NOMS_FIBRES[k]}}}", f"{I} / v", f"{PH.inertie(r['Iy' if flexion == 'y' else 'Iz'])} / {_cm(f['v'])}"],
-                        v[f"W:{k}"] + _u("cm³")))
+        # (les chiffres remplacés portent leur unité : v en cm, à côté de v_haut en mm)
+        items.append(_e(None, [f"W_{{el,{flexion},{NOMS_FIBRES[k]}}}", f"{I} / v",
+                               f"{PH.inertie(r['Iy' if flexion == 'y' else 'Iz'])}{_u('cm⁴')} / {_cm(f['v'])}{_u('cm')}"], v[f"W:{k}"] + _u("cm³")))
     if _couplee(r):
         for k in ("1+", "1-", "2+", "2-"):
             f = r["fibres"].get(k)
             if not f or f["W"] is None:
                 continue
             I = "I_1" if k.startswith("1") else "I_2"
-            items.append(_e(None, [f"W_{{{NOMS_FIBRES[k]}}}", f"{I} / v", f"{PH.inertie(r['I1' if k.startswith('1') else 'I2'])} / {_cm(f['v'])}"],
-                            v[f"W:{k}"] + _u("cm³")))
+            items.append(_e(None, [f"W_{{{NOMS_FIBRES[k]}}}", f"{I} / v",
+                                   f"{PH.inertie(r['I1' if k.startswith('1') else 'I2'])}{_u('cm⁴')} / {_cm(f['v'])}{_u('cm')}"], v[f"W:{k}"] + _u("cm³")))
     for ax, cle, axe in (("y", "plastique_y", "z"), ("z", "plastique_z", "y")):
         p = r.get(cle)
         if not p:
@@ -545,24 +547,30 @@ def _fibres(prep: Dict) -> List[Tuple]:
 
 
 def _torsion(prep: Dict) -> List[Tuple]:
-    """I_t avec sa méthode (la somme des pièces disjointes), ou « non calculés » avec la raison du moteur (sa première
-    proposition : le pourquoi, sans le détail de la méthode qu'il faudrait)."""
-    t = prep["resultat"].get("torsion") or {}
-    it = t.get("It") or {}
-    if it.get("valeur") is not None:
+    """Torsion, gauchissement, centre et aires de cisaillement : les lignes du volet Détails (biblio_sections_phrases
+    .torsion, une source) — chaque valeur avec sa méthode, ou « non calculés » UNE fois pour les grandeurs de même raison
+    (sa première proposition : le pourquoi) ; l'I_t d'un treillis : la somme des pièces disjointes, écrite."""
+    r = prep["resultat"]
+    t = r.get("torsion") or {}
+    items: List[Tuple] = []
+    dite = ""                                   # (la phrase du treillis, une fois : après la somme des I_t, pas dans la raison)
+    for li in PH.torsion(r, "mm"):
+        nom = PH.nom_torsion(li["cles"], SYMBOLES_TORSION, li["valeur"] is not None)
+        nom = nom if nom.startswith("$") else nom[:1].upper() + nom[1:]
+        if li["valeur"] is None:
+            raison = li["raison"].replace(f" ({dite})", "") if dite else li["raison"]
+            items.append(("pr", f"{nom} : {PH.non_calcule(li['cles'])} — {raison}."))
+            continue
         pieces = [p for p in t.get("pieces") or () if (p.get("It") or {}).get("valeur") is not None]
-        items: List[Tuple] = []
-        if len(pieces) > 1:
+        if li["cles"] == ["It"] and len(pieces) > 1:
             termes = " + ".join(PH.inertie(p["It"]["valeur"], 3) for p in pieces)
-            items.append(_e(None, ["I_t", r"\sum I_{t,i}", termes], PH.inertie(it["valeur"]) + _u("cm⁴")))
+            items.append(_e(None, ["I_t", r"\sum I_{t,i}", termes], PH.inertie(t["It"]["valeur"]) + _u("cm⁴")))
             meth = (pieces[0]["It"].get("methode") or "").split(":")[-1].strip()
-            phr = t.get("phrase") or ""
+            phr = dite = t.get("phrase") or ""
             items.append(("pr", " ; ".join(x for x in (f"Pièces disjointes, chacune {RI.auto(meth)}" if meth else "", phr) if x) + "."))
-        else:
-            items.append(("pr", f"$I_t$ = {PH.inertie(it['valeur'])} cm⁴ — {it.get('methode') or ''}."))
-        return items
-    raison = (it.get("raison") or "").split(";")[0].strip()
-    return [("pr", f"$I_t$, $I_w$ : non calculés — {raison}.")]
+            continue
+        items.append(("pr", f"{nom} = {li['valeur']} — {RI.auto(li['methode'] or '')}."))
+    return items
 
 
 

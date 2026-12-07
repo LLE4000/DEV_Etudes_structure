@@ -22,7 +22,8 @@ COTES_W = (("haut", "↑", "haut"), ("gauche", "←", "gauche"), ("droite", "→
 NOMS_W = {"haut": "haut", "bas": "bas", "droite": "droite", "gauche": "gauche", "1+": "1+", "1-": "1−", "2+": "2+", "2-": "2−"}
 INERTIES = {"Iy": "I<sub>y</sub>", "Iz": "I<sub>z</sub>", "I1": "I<sub>1</sub>", "I2": "I<sub>2</sub>"}
 DECIMALES_G = {"mm": 2, "cm": 3, "m": 5}
-SOURCES = "Intégrales de Green exactes sur les segments et les arcs ; Huygens-Steiner ; axes principaux (tout cours de RDM)."
+SOURCES = "Intégrales de Green exactes sur les segments et les arcs ; Huygens-Steiner ; axes principaux."
+SYMBOLES_TORSION = {"It": "I<sub>t</sub>", "Iw": "I<sub>w</sub>", "Av": "A<sub>v,y</sub> ; A<sub>v,z</sub>"}
 
 
 def couplee(r: Dict) -> bool:
@@ -86,8 +87,9 @@ def formules(r: Dict, unite: str = "mm") -> Dict[str, str]:
             continue
         nom = NOMS_W.get(k, k)
         lab = f"W<sub>el</sub> {nom}" if k in ("haut", "bas", "droite", "gauche") else f"W<sub>{nom}</sub>"
-        out[f"W:{k}"] = (f"{lab} = {INERTIES.get(fb['inertie'], fb['inertie'])} / v = {PH.inertie(r[fb['inertie']])} / "
-                         f"{PH.nombre(fb['v'] / 10.0, 4)} = <b>{PH.module(fb['W'])}</b> cm³")
+        # (les chiffres remplacés portent leur unité : v est écrit en cm, à côté de « v haut = 544,894 » en mm)
+        out[f"W:{k}"] = (f"{lab} = {INERTIES.get(fb['inertie'], fb['inertie'])} / v = {PH.inertie(r[fb['inertie']])}{PH.NBSP}cm⁴ / "
+                         f"{PH.nombre(fb['v'] / 10.0, 4)}{PH.NBSP}cm = <b>{PH.module(fb['W'])}</b> cm³")
     gA = _groupes(r, lambda c: PH.aire(abs(c["A"])))
     out["A"] = (f"A = {_somme(gA)} = <b>{PH.aire(r['A'])}</b> cm²" if 1 < len(gA) <= TERMES_MAX
                 else f"A = Σ A<sub>i</sub> = <b>{PH.aire(r['A'])}</b> cm²")
@@ -178,14 +180,6 @@ def html(prep: Dict) -> str:
             f'<p id="sq-explication" hidden><span class="sq-formule"></span></p>{wpl}{tpl}{details(prep)}{operations(prep)}</div>')
 
 
-def _valeur_ou_raison(x: Optional[Dict], conv: float, u: str, nd: int = 2) -> str:
-    x = x or {}
-    if x.get("valeur") is None:
-        return f"non calculé : {escape(str(x.get('raison') or 'hors du domaine de la méthode'))}"
-    meth = f' <small>{escape(str(x["methode"]))}</small>' if x.get("methode") else ""
-    return f"{PH.nombre(x['valeur'] / conv, nd)} {u}{meth}"
-
-
 def details(prep: Dict) -> str:
     """Le volet replié Détails : axes principaux et conventions, giration, Ip, poids, Wpl et leurs axes, torsion et
     gauchissement (méthode ou raison du moteur), frontière exacte, sources."""
@@ -200,13 +194,22 @@ def details(prep: Dict) -> str:
               ("poids", f'{v["poids"]} kN/m · ρ {v["rho"]} kg/m³')]
     if r.get("Wpl_y") is not None:
         lignes.append(("W<sub>pl</sub>", f'{v["Wpl_y"]} cm³ (axe z = {PH.longueur(r["z_pl"], u)}) ; {v["Wpl_z"]} cm³ (axe y = {PH.longueur(r["y_pl"], u)})'))
-    lignes.append(("I<sub>t</sub>", _valeur_ou_raison(t.get("It"), 1e4, "cm⁴")))
-    lignes.append(("I<sub>w</sub>", _valeur_ou_raison(t.get("Iw"), 1e6, "cm⁶")))
+    # torsion, gauchissement, centre et aires de cisaillement : les lignes de la note (une source, biblio_sections_phrases
+    # .torsion) — une valeur avec sa méthode, ou « non calculés » UNE fois pour toutes les grandeurs de même raison
+    larges = []
+    for li in PH.torsion(r, u):
+        nom = PH.nom_torsion(li["cles"], SYMBOLES_TORSION, li["valeur"] is not None)
+        if li["valeur"] is None:
+            larges.append(f'<b>{nom}</b> : {PH.non_calcule(li["cles"])} — {escape(li["raison"])}')
+        elif li["cles"] in (["It"], ["Iw"]):
+            lignes.append((nom, f'{li["valeur"]} <small>{escape(str(li["methode"] or ""))}</small>'))
+        else:
+            larges.append(f'<b>{nom}</b> {li["valeur"]} <small>{escape(str(li["methode"] or ""))}</small>')
     if t.get("domaine"):
         lignes.append(("torsion", f'<small>{escape(str(t["domaine"]))}</small>'))
-    lignes.append(("frontière", "exacte (segments et arcs)"))
-    lignes.append(("sources", f"<small>{SOURCES}</small>"))
-    dl = "".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in lignes)
+    fin = [("frontière", "exacte (segments et arcs)"), ("sources", f"<small>{SOURCES}</small>")]
+    dl = ("".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in lignes) + "".join(f'<dd class="sq-det-l">{x}</dd>' for x in larges)
+          + "".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in fin))
     return f'<details data-sq-pli="details"><summary>Détails</summary><dl class="sq-det">{dl}</dl></details>'
 
 

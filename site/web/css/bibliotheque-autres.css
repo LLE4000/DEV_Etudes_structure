@@ -661,6 +661,10 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
 .sq-svg .sq-a-bras { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3; }
 .sq-svg .sq-a-pivot { fill: var(--panel); stroke: var(--sq-g); stroke-width: 2.4; cursor: move; }
 .sq-svg .sq-a-poignee { fill: var(--accent); stroke: var(--panel); stroke-width: 2; cursor: grab; }
+/* cintrer une arête de contour : la poignée au milieu de l'arête (un disque transparent de 22 px la rend sûre au doigt) */
+.sq-svg .sq-a-cintre { fill: var(--panel); stroke: var(--accent); stroke-width: 2.2; cursor: grab; }
+.sq-svg .sq-a-cintre-prise { fill: transparent; stroke: none; pointer-events: all; cursor: grab; }
+.sq-svg .sq-a-cintrage { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
 [data-sq-editeur][data-sq-outil="couper"] .sq-zone, [data-sq-editeur][data-sq-outil="enlever"] .sq-zone,
 [data-sq-editeur][data-sq-outil="ajouter"] .sq-zone { cursor: crosshair; }
 
@@ -698,6 +702,17 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
 .sq-suggestion .sq-mb:hover { background: var(--accent-soft); }
 .sq-suggestion .sq-mb-prim:hover { background: var(--accent-hover); }
 .sq-lequel-t { padding: 0 8px 0 10px; font-size: 12.5px; font-weight: 650; opacity: .75; }
+/* la table « Sommets » d'un contour (spec § 6.6 : le seul tableau de saisie) : y, z, R de chaque sommet ; chaque valeur
+   ouvre la saisie de sa cote ; rangée pendant la saisie */
+.sq-sommets { position: absolute; right: 8px; top: 8px; z-index: 8; width: 300px; max-height: calc(100% - 16px); overflow: auto; padding: 2px 6px 6px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-pop); font-variant-numeric: tabular-nums; }
+.sq-so-t { display: flex; align-items: center; justify-content: space-between; padding-left: 6px; font-size: 13px; }
+.sq-so-t .sq-mb { min-width: 44px; min-height: 44px; color: var(--ink-2) !important; }
+.sq-so-l { display: grid; grid-template-columns: 22px repeat(3, minmax(0, 1fr)); align-items: center; column-gap: 4px; border-top: 1px solid var(--line); }
+.sq-so-n { color: var(--ink-3); font-size: 12px; text-align: center; }
+.sq-sommets .sq-so-v { display: flex; align-items: center; min-height: 44px; border-bottom: 0; text-decoration: underline dotted var(--accent);
+  text-underline-offset: 3px; white-space: nowrap; font-size: 13px; }
+[data-sq-editeur][data-sq-etat="saisie"] .sq-sommets { display: none; }
 .sq-autre { position: absolute; left: 0; top: 0; z-index: 8; background: var(--ink); box-shadow: var(--shadow-pop); }
 .sq-invite { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 7; max-width: calc(100% - 24px); padding: 7px 14px;
   border-radius: 999px; background: var(--ink); color: var(--panel); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden;
@@ -712,7 +727,8 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
 .sq-encart { position: absolute; left: 10px; bottom: 10px; z-index: 4; width: 170px; height: 126px; border-radius: var(--r); overflow: hidden;
   background: var(--panel); border: 1.5px solid var(--sq-fibre); box-shadow: var(--shadow-2); pointer-events: none; }
 .sq-encart .sq-svg { position: absolute; inset: 0; }
-.sq-encart-g { position: absolute; right: 6px; bottom: 4px; font-size: 11.5px; font-weight: 750; color: var(--sq-fibre); }
+.sq-encart-g { position: absolute; right: 4px; bottom: 3px; padding: 0 4px; border-radius: 4px; font-size: 11.5px; font-weight: 750; color: var(--sq-fibre);
+  background: color-mix(in srgb, var(--panel) 85%, transparent); }
 
 /* ---------------------------------------------------------------- le choix de forme (section vide : au centre ; Ajouter : près de la barre) */
 .sq-formes { position: absolute; z-index: 8; display: flex; flex-direction: column; gap: 8px; padding: 10px; max-width: calc(100% - 20px);
@@ -810,6 +826,7 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
 .sq-det dt { font-weight: 700; color: var(--ink); white-space: nowrap; }
 .sq-det dd { margin: 0; color: var(--ink-2); }
 .sq-det small { display: block; color: var(--ink-3); font-size: 11.5px; }
+.sq-det .sq-det-l { grid-column: 1 / -1; }
 .sq-ops { margin: 0; padding: 0 0 6px; list-style: none; }
 .sq-ops li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 7px 6px; border-bottom: 1px solid var(--line);
   font-size: 13px; cursor: pointer; }
@@ -900,8 +917,13 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
   /* l'explication remplace la première ligne de la bande */
   [data-sq-editeur][data-sq-etat="explication"] .sq-res:not([data-sq-feuille]) .sq-val { display: none; }
   #sq-explication { order: 0; margin: 6px 0 2px; padding: 4px 8px; font-size: 12px; line-height: 1.35; min-height: 40px; }
-  .sq-res[data-sq-feuille] { position: absolute; left: 0; right: 0; bottom: 0; height: 85%; overflow: auto; z-index: 12; border-radius: 16px 16px 0 0;
-    box-shadow: var(--shadow-pop); }
+  /* (la bande prend les glissers verticaux : le navigateur ne les vole plus pour défiler — sans quoi « glisser vers le
+     haut » finissait en pointercancel et la feuille ne s'ouvrait jamais, vu le 07/12/2026) */
+  .sq-res:not([data-sq-feuille]) { touch-action: pan-x; }
+  /* la feuille ouverte couvre TOUTE la grille (grid-area : sans elle, son bloc conteneur restait la rangée « auto » de la
+     bande, effondrée à 0 dès qu'elle sort du flux : la feuille faisait 1 px, mesuré le 07/12/2026) */
+  .sq-res[data-sq-feuille] { grid-area: 1 / 1 / -1 / -1; position: absolute; left: 0; right: 0; bottom: 0; height: 85%; overflow: auto; z-index: 12;
+    border-radius: 16px 16px 0 0; box-shadow: var(--shadow-pop); }
   .sq-res[data-sq-feuille] .sq-poignee { position: sticky; top: 0; transform: none; margin: 0 auto -44px; }
   .sq-res[data-sq-feuille] .sq-val { grid-template-columns: minmax(0, 1fr); }
   .sq-res[data-sq-feuille] .sq-r { grid-template-columns: minmax(0, auto) 1fr auto; grid-template-areas: "l v u"; border-bottom: 1px solid var(--line); }
@@ -922,6 +944,7 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
   .sq-formes-l { justify-content: center; }
   .sq-forme { flex: 1 1 30%; min-width: 0; padding: 0 6px; }
   .sq-commande { width: calc(100% - 16px); }
+  .sq-sommets { left: 6px; right: 6px; width: auto; max-height: 60%; }
 }
 /* la fenêtre basse (390 × 500, paysage, clavier physique) : un en-tête de 44 px, une bande d'une ligne qui défile de côté */
 @media (max-height: 560px) {
@@ -942,7 +965,11 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
     padding: 4px 6px; scrollbar-width: none; }
   .sq-res:not([data-sq-feuille]) .sq-res-c .sq-val, .sq-res:not([data-sq-feuille]) .sq-res-c .sq-rose { display: flex; flex-direction: row; gap: 4px; margin: 0; flex: none; }
   .sq-res:not([data-sq-feuille]) .sq-res-c .sq-r, .sq-res:not([data-sq-feuille]) .sq-res-c .sq-w { flex: none; min-width: 74px; }
-  .sq-res-c .sq-poignee { display: none; }
+  /* la poignée, en tête de la bande d'une ligne (collée à gauche quand la bande défile) : la feuille s'ouvre aussi ici */
+  .sq-res:not([data-sq-feuille]) .sq-res-c .sq-poignee { position: sticky; left: 0; top: auto; transform: none; flex: none; order: -1; width: 44px; height: 44px;
+    margin: 0 -4px 0 -6px; background: var(--panel); }
+  .sq-res:not([data-sq-feuille]) .sq-res-c .sq-poignee::before { top: 50%; width: 10px; height: 10px; border-radius: 0; background: none;
+    border-left: 2px solid var(--ink-3); border-top: 2px solid var(--ink-3); transform: translate(-50%, -25%) rotate(45deg); }
   .sq-res:not([data-sq-feuille]) #sq-explication { flex: none; max-width: 300px; margin: 0; }
   .sq-b { height: 50px; }
   .sq-s-titre { font-size: 13px; }

@@ -61,7 +61,7 @@ CAUSES = {
     "recouvrement_pieces": "les pièces qui se recouvrent comptent maintenant une fois",
     "evidement_hors_matiere": "un évidement qui sort de la matière n'enlève plus que la matière",
     "fibre_enlevee": "la fibre extrême enlevée par un évidement n'est plus gardée",
-    "arcs_exacts": "les arcs sont maintenant exacts (ronds, tubes et congés étaient des polygones)",
+    "arcs_exacts": "arcs exacts (ronds, tubes et congés étaient des polygones)",
     "ancien_refus": "l'ancien calcul refusait cette section",
     "nouveau_refus": "le nouveau calcul refuse cette section",
 }

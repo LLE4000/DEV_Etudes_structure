@@ -33,6 +33,12 @@ puis ses cotes de position (la première cote non cachée qui n'est pas une dés
   plus, selon la sorte : corde et arc (les deux mesures au rayon de mesure, mm), R (rayon extérieur du tube hôte),
             n et pas (répétition), cible et boite (la pièce entière d'une coupe).
 
+LE CONTOUR LIBRE (spec § 6.6) : pour chaque sommet j (0, 1, …), « <id>:y<j> » et « <id>:z<j> » (sorte « sommet », dans le
+repère de la SECTION), et pour chaque arête j (du sommet j au suivant) « <id>:R<j> » (sorte « rayon_arete » : le rayon de
+l'arc, None pour un segment ; « poignee » : le milieu de l'arc, où l'on tire pour cintrer ; « corde »). Elles sont
+chaînées par « suivante » (y0 → z0 → R0 → y1 …) : la table « Sommets » de l'éditeur. ``cintrer`` règle une arête par un
+point tiré ; ``regler`` règle un sommet ou un rayon (R = 0 : l'arête redevient droite).
+
 LES ACCROCHES (``accroches``) : {"points": [{type, point, objet, copie, …}], "droites": [{type, point, direction, …}],
 "pieces": [{objet, copie, boite}]}. Points, par priorité : centre (pièce, outil, arc), extremite (un vrai coin d'un
 contour d'origine), milieu (d'un segment, d'un arc entre deux coins), quadrant (angle 0|90|180|270, cercle ext|int),
@@ -126,6 +132,8 @@ def cotes(modele) -> List[Dict]:
     out: List[Dict] = []
     for k, o in enumerate(doc["objets"]):
         if (o["id"], 0) not in insts and o["role"] != "coupe":
+            if o["forme"].get("type") == "contour":        # (un contour qui se recoupe se corrige par sa table)
+                out.extend(_cotes_contour(o, k, SD.placement_local(o)))
             continue                                       # un objet écarté (forme impossible) n'a pas de cote
         if o["role"] == "plein":
             out.extend(_cotes_piece(modele, o, k, insts, liens))
@@ -170,8 +178,50 @@ def _cotes_forme(o: Dict, k: int, inst: Dict, repos: bool) -> List[Dict]:
         return [_cote(f"{i}:r_ext", o, sorte, float(f["r_ext"]), "mm", ch + ["r_ext"], points=[_p(c0)], repos=repos, min=0.0)]
     if t == "contour":
         return [_cote(f"{i}:sommets", o, sorte, len(f.get("sommets") or []), "", ch + ["sommets"], points=[_p(c0)],
-                      repos=repos and o["role"] == "plein", editable=False, entier=True, cache=o["role"] != "plein")]
+                      repos=repos and o["role"] == "plein", editable=False, entier=True, cache=o["role"] != "plein")] + _cotes_contour(o, k, pl)
     return []
+
+
+# une arête cintrée au-delà de ce bulge (tan θ/4) ferait presque un cercle entier : la poignée s'arrête là
+BULGE_MAX = 4.0
+
+
+def _sommets_bulges(f: Dict) -> Tuple[List[Tuple[float, float]], List[float]]:
+    S = [SD._point(x) or (0.0, 0.0) for x in f.get("sommets") or ()]
+    B = [float(b or 0.0) for b in (f.get("bulges") or [])][:len(S)]
+    return S, B + [0.0] * (len(S) - len(B))
+
+
+def _arete_contour(a: Sequence[float], b: Sequence[float]) -> Tuple[Tuple[float, float], Tuple[float, float], float]:
+    """(milieu de la corde, normale à DROITE du parcours a → b, corde) : un bulge positif cintre l'arête à droite
+    (polyligne DXF : arc dans le sens trigonométrique de a à b)."""
+    dy, dz = b[0] - a[0], b[1] - a[1]
+    c = math.hypot(dy, dz)
+    return ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0), ((dz / c, -dy / c) if c > 0.0 else (0.0, 0.0)), c
+
+
+def _cotes_contour(o: Dict, k: int, pl: GP.Placement) -> List[Dict]:
+    """La table d'un contour (voir l'en-tête) : y et z de chaque sommet dans le repère de la section, le rayon de chaque
+    arête (pastille « R 50 » sur un arc, en sélection ; sans pastille pour un segment) et la poignée au milieu de l'arc."""
+    i, ch = o["id"], ["objets", k, "forme"]
+    S, B = _sommets_bulges(o["forme"])
+    n = len(S)
+    out: List[Dict] = []
+    for j in range(n):
+        a, b = S[j], S[(j + 1) % n]
+        g = pl.point(a)
+        m, nr, c = _arete_contour(a, b)
+        fl = c / 2.0 * B[j]                                  # la flèche : la corde / 2 × tan(θ/4)
+        mil = pl.point((m[0] + fl * nr[0], m[1] + fl * nr[1]))
+        R = c / (2.0 * math.sin(2.0 * math.atan(abs(B[j])))) if B[j] and c > 0.0 else None     # θ = 4·atan|b|, R = c / 2 sin(θ/2)
+        out.append(_cote(f"{i}:y{j}", o, "sommet", float(g[0]) + 0.0, "mm", ch + ["sommets", j, 0], points=[_p(g)], cache=True,
+                         suivante=f"{i}:z{j}", sommet=j, axe="y"))
+        out.append(_cote(f"{i}:z{j}", o, "sommet", float(g[1]) + 0.0, "mm", ch + ["sommets", j, 1], points=[_p(g)], cache=True,
+                         suivante=f"{i}:R{j}", sommet=j, axe="z"))
+        out.append(_cote(f"{i}:R{j}", o, "rayon_arete", R, "mm", ch + ["bulges", j], points=[_p(mil), _p(pl.point(a)), _p(pl.point(b))],
+                         cache=R is None, suivante=f"{i}:y{j + 1}" if j + 1 < n else None, arete=j, corde=c, poignee=_p(mil),
+                         milieu_corde=_p(pl.point(m))))
+    return out
 
 
 def _cotes_position(o: Dict, k: int, c0: Sequence[float], tol: float, suivante_fin: Optional[str] = None) -> List[Dict]:
@@ -596,6 +646,9 @@ def regler(document: Dict, cle: str, valeur) -> Dict:
         f["nom"], f["famille"] = fiche["nom"], fiche["famille"]
         return SD.appliquer_liens(doc)
     v = _nombre(valeur)
+    if f.get("type") == "contour" and len(nom) > 1 and nom[0] in "yzR" and nom[1:].isdigit():
+        _regler_contour(o, nom[0], int(nom[1:]), v)
+        return SD.appliquer_liens(doc)
     if nom in DIMENSIONS:
         f[nom] = v
     elif nom in ("hauteur", "decalage"):
@@ -614,6 +667,61 @@ def regler(document: Dict, cle: str, valeur) -> Dict:
         _regler_coupe(document, o, nom, v)
     else:
         raise SD.ErreurDocument(f"cote inconnue : {cle!r}")
+    return SD.appliquer_liens(doc)
+
+
+def _regler_contour(o: Dict, quoi: str, j: int, v: float) -> None:
+    """Un sommet (y ou z, repère de la section) ou le rayon d'une arête d'un contour : R ≥ corde/2 donne l'arc le plus court
+    de ce rayon, du côté où l'arête est déjà cintrée (vers l'extérieur pour un segment) ; R = 0 la redresse."""
+    f = o["forme"]
+    S, B = _sommets_bulges(f)
+    if not 0 <= j < len(S):
+        raise SD.ErreurDocument(f"le contour n'a pas de sommet {j + 1}")
+    pl = SD.placement_local(o)
+    if quoi in "yz":
+        g = list(pl.point(S[j]))
+        g[0 if quoi == "y" else 1] = v
+        q = pl.inverse().point(g)
+        S[j] = (SD._net(q[0]), SD._net(q[1]))
+    else:
+        _, _, c = _arete_contour(S[j], S[(j + 1) % len(S)])
+        if v == 0.0:
+            B[j] = 0.0
+        elif v < c / 2.0 * (1.0 - 1e-12):
+            raise SD.ErreurDocument(f"R ≥ {c / 2.0:g} mm (la demi-corde), ou 0 : un segment")
+        else:
+            signe = (B[j] > 0.0) - (B[j] < 0.0)
+            if not signe:                                  # un segment : l'arc vers l'extérieur du contour
+                aire2 = sum(S[i][0] * S[(i + 1) % len(S)][1] - S[(i + 1) % len(S)][0] * S[i][1] for i in range(len(S)))
+                signe = 1 if aire2 > 0.0 else -1           # (parcours trigonométrique : l'extérieur est à droite)
+            B[j] = SD._net(signe * math.tan(math.asin(min(1.0, c / (2.0 * v))) / 2.0))     # θ/4 = asin(c/2R)/2
+    f["sommets"] = [list(x) for x in S]
+    f["bulges"] = B
+
+
+def cintrer(document: Dict, ident: int, arete: int, point: Sequence[float], tolerance: float = 0.0) -> Dict:
+    """Le nouveau document où l'arête ``arete`` du contour ``ident`` passe, en son milieu, par ``point`` (mm, repère de la
+    section) : la flèche est la distance signée du point à la corde, mesurée sur sa normale ; bulge = 2 · flèche / corde
+    (borné à BULGE_MAX). À moins de ``tolerance`` (mm) de la corde, l'arête redevient droite."""
+    doc = copy.deepcopy(document)
+    o = SD._objet(doc, ident)
+    if o is None or o["forme"].get("type") != "contour":
+        raise SD.ErreurDocument(f"l'objet {ident} n'est pas un contour")
+    f = o["forme"]
+    S, B = _sommets_bulges(f)
+    if len(S) < 3:
+        raise SD.ErreurDocument("un contour a trois sommets au moins")
+    j = int(arete) % len(S)
+    m, nr, c = _arete_contour(S[j], S[(j + 1) % len(S)])
+    if c <= 0.0:
+        raise SD.ErreurDocument("arête de longueur nulle")
+    q = SD.placement_local(o).inverse().point((float(point[0]), float(point[1])))
+    fl = (q[0] - m[0]) * nr[0] + (q[1] - m[1]) * nr[1]
+    if abs(fl) <= max(0.0, float(tolerance)):
+        fl = 0.0
+    B[j] = SD._net(max(-BULGE_MAX, min(BULGE_MAX, 2.0 * fl / c)))
+    f["sommets"] = [list(x) for x in S]
+    f["bulges"] = B
     return SD.appliquer_liens(doc)
 
 
