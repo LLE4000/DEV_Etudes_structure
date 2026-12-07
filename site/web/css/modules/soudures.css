@@ -137,6 +137,10 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne { display: fl
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne > details[open] { flex-basis: 100%; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne > .sdr-choix { margin-left: auto; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-par-plat { margin: -4px 0 0; font-size: 12px; color: var(--ink-3); }
+/* (07/12/2026) le bouton qui lance le calcul des gorges proposées (plan.js, data-suite) reste caché : l'écran le joue à
+   l'ouverture du mot (js/soudures.js, lancerSuite) ; plan.js le rend visible à la fin de la suite (« relancer », utile aux
+   autres écrans) — ici il prenait une ligne de la feuille au téléphone (« gorges »), le dessin perdait 40 px */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-propositions > button[data-suite] { display: none !important; }
 /* (07/12/2026) la flèche de l'échelle des flux, dans la légende : à l'échelle du dessin */
 body[data-module="soudures"][data-disposition="phrase"] .sdr-legende .sdr-echelle { vertical-align: middle; margin-right: 2px; }
 /* les champs : nom au-dessus, nombre et unité dans la boîte ; une rangée (trois au plus au doigt) */
@@ -539,7 +543,13 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: no
   body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-sens { gap: 2px; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-sens button { flex: none; width: 44px; height: 44px; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-ligne > .sdr-choix > button { padding: 0 10px; }
-  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-pave="oui"] #sdr-editeur .sdr-ed[data-sd-ed="charge"] .sdr-ed-h { display: none; }
+  /* avec le pavé, l'en-tête de la feuille se retire (le mot ouvert est allumé dans la phrase ; « Annuler » et « OK » du
+     pavé ferment) ; la gorge : le champ et « même gorge · par cordon » sur une ligne, les gorges proposées dessous */
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-pave="oui"] #sdr-editeur .sdr-ed:not([data-sd-ed="piece"]) .sdr-ed-h { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="gorge"] .sdr-ed-c { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="gorge"] .sdr-ed-c > .sdr-champs { flex: 1 1 120px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="gorge"] .sdr-ed-c > .sdr-choix { flex: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="gorge"] .sdr-ed-c > :is(.sdr-propositions, .sdr-note) { flex-basis: 100%; }
 }
 /* fenêtre basse (clavier physique, paysage, 500 px) : la phrase tient sur UNE ligne qui défile, le mot ouvert au milieu ;
    la feuille se tasse (champs sur une ligne, pavé en touches de 40 px) */
@@ -565,7 +575,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: no
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] #sdr-editeur .sdr-ed { max-height: 150px; }
   /* (07/12/2026) le mot charge, en fenêtre basse : la rangée des composantes seule à la vue (le reste défile dans la
      feuille) — le dessin garde au moins 120 px au-dessus (P10) */
-  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"][data-sd-pave="oui"] #sdr-editeur .sdr-ed[data-sd-ed="charge"] { max-height: 78px; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"][data-sd-pave="oui"] #sdr-editeur .sdr-ed:is([data-sd-ed="charge"], [data-sd-ed="gorge"]) { max-height: 78px; }
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] > .sdr-pave { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-ouvert]:not([data-sd-ouvert=""]) .sheet .draw { padding-top: 0; }
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-ouvert]:not([data-sd-ouvert=""]) .ctool { display: none; }

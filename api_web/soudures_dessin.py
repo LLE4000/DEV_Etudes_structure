@@ -228,6 +228,19 @@ def peindre(cas: Dict, res: Optional[Dict], sc: Dict, W: float, H: float, vue: s
 
 
 # ------------------------------------------------------------------ les pièces
+def _nom_au_coin(pe: "Peintre", nom: str, haut, bas, par: Optional[Dict]) -> str:
+    """Le nom d'une pièce de fond (« âme », « platine », « paroi ») dans un coin de sa partie vue : en haut à gauche, sinon
+    en bas à gauche, sinon rien — jamais sous une étiquette placée par la scène (07/12/2026 : « platine » passait sous le
+    taux d'un arc au téléphone, vu par le harnais qui compte désormais tous les textes)."""
+    k = pe.k
+    w, h = SC.largeur_texte(nom, 11.5) * k, SC.hauteur_texte(11.5) * k
+    for (x, y) in (haut, bas):
+        if all(not (x < q["x"] + q["w"] / 2 and x + w > q["x"] - q["w"] / 2 and abs(y - q["y"]) < (h + q["h"]) / 2) for q in (par or {}).values()
+               if q.get("w")):
+            return pe.texte((x, y), C.esc(nom), 11.5, 'fill="#8B95A7" font-weight="600"', "start")
+    return ""
+
+
 def _pieces(out: List[str], pe: Peintre, sc: Dict, cad: Dict, eff: bool, par: Optional[Dict] = None) -> None:
     k = pe.k
     for pc in sc["pieces"]:
@@ -239,7 +252,7 @@ def _pieces(out: List[str], pe: Peintre, sc: Dict, cad: Dict, eff: bool, par: Op
             x1, x2 = max(bx[0] - 60 * k, cad["x1"] + 4 * k), min(bx[2] + 70 * k, cad["x2"] - 4 * k)
             y1, y2 = max(bx[1] - 70 * k, cad["y1"] + 4 * k), min(bx[3] + 70 * k, cad["y2"] - 4 * k)
             out.append(f'<rect x="{_n(min(pe.X(x1), pe.X(x2)))}" y="{_n(-y2)}" width="{_n(x2 - x1)}" height="{_n(y2 - y1)}" rx="{_n(10 * k)}" fill="#E9EEF2"/>')
-            out.append(pe.texte((x1 + 12 * k, y2 - 14 * k), C.esc(pc["nom"]), 11.5, 'fill="#8B95A7" font-weight="600"', "start"))
+            out.append(_nom_au_coin(pe, pc["nom"], (x1 + 12 * k, y2 - 14 * k), (x1 + 12 * k, y1 + 14 * k), par))
         elif pc["sorte"] == "carre":
             # (la platine, la paroi : plus grande que le cadre quand le dessin serre le tube — on en dessine la partie vue,
             #  et son nom dans le coin VISIBLE, pas hors de la toile)
@@ -247,7 +260,7 @@ def _pieces(out: List[str], pe: Peintre, sc: Dict, cad: Dict, eff: bool, par: Op
             x1, x2 = max(x1, cad["x1"] + 4 * k), min(x2, cad["x2"] - 4 * k)
             y1, y2 = max(y1, cad["y1"] + 4 * k), min(y2, cad["y2"] - 4 * k)
             out.append(f'<rect x="{_n(min(pe.X(x1), pe.X(x2)))}" y="{_n(-y2)}" width="{_n(x2 - x1)}" height="{_n(y2 - y1)}" rx="{_n(4 * k)}" fill="#E9EEF2"/>')
-            out.append(pe.texte((x1 + 10 * k, y2 - 14 * k), C.esc(pc["nom"]), 11.5, 'fill="#8B95A7" font-weight="600"', "start"))
+            out.append(_nom_au_coin(pe, pc["nom"], (x1 + 10 * k, y2 - 14 * k), (x1 + 10 * k, y1 + 14 * k), par))
         elif pc["sorte"] == "polygone" and pc["points"]:
             out.append(pe.poly(pc["points"], f'fill="{"#E1E7EC" if eff else "#D2DAE2"}" stroke="{"#8B95A7" if eff else "#15181F"}" stroke-width="1.3" '
                                              'vector-effect="non-scaling-stroke"'))

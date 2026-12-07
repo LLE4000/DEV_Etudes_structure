@@ -6734,16 +6734,19 @@ const principal = async () => {
           await o.toucher(`.sdr-mot[data-sd-mot="${mot}"]`, { compter: false });
           await p.waitForSelector(`.bench[data-sd-ouvert="${mot}"]`, { timeout: 10000 }).catch(() => null);
           await o.calme();
-          const h = await p.evaluate((mot) => {
+          const [h, info] = await p.evaluate((mot) => {
             const s = document.querySelector('#stage .view.on .draw > svg[data-sd-vue]');
             const ed = document.querySelector(`.sdr-ed[data-sd-ed="${mot}"]`);
-            if (!s || !ed) return -1;
+            if (!s || !ed) return [-1, ''];
             const rs = s.getBoundingClientRect(), re = ed.getBoundingClientRect();
-            return Math.round(Math.min(rs.bottom, re.top) - Math.max(rs.top, 0));
+            const pv = document.querySelector('.sdr-pave, .pave');
+            const ph = document.querySelector('#sdr-phrase');
+            return [Math.round(Math.min(rs.bottom, re.top) - Math.max(rs.top, 0)),
+              `feuille ${Math.round(re.height)} · pavé ${pv ? Math.round(pv.getBoundingClientRect().height) : 0} · phrase ${ph ? Math.round(ph.getBoundingClientRect().height) : 0}`];
           }, mot);
           const mini = f.h <= 560 ? 120 : 200;
-          A(`mot ${mot} ouvert : le dessin garde au moins ${mini} px au-dessus de la feuille`, h >= mini, `${h} px`);
-          if (mot === 'charge') await cap('P10_charge_ouverte');
+          A(`mot ${mot} ouvert : le dessin garde au moins ${mini} px au-dessus de la feuille`, h >= mini, `${h} px (${info})`);
+          if (mot !== 'position') await cap(`P10_${mot}_ouvert`);
         }
         // (07/12/2026) les deux autres gestes du § 16 : « Lequel ? » entre les deux faces de l'âme d'un IPE 200 (6 px à
         // l'écran), puis la loupe d'un appui long sur la paroi d'un tube — à 90 px au-dessus du doigt. (« Lequel ? » au
@@ -6926,6 +6929,13 @@ const principal = async () => {
         A('deux plats symétriques en 3 gestes (mot pièce, « 2 plats symétriques », le total)', o.gestes() - g0 <= 3, `${o.gestes() - g0} gestes`);
         let c = await lireCarte(p, f, o, '.sdr-carte');
         A('« par plat » 19,8 %, total et par plat', /19,8/.test(c) && /par plat/.test(c) && /Charge totale Vy −65/.test(c) && /par plat Vy −32,5/.test(c), c.slice(0, 160));
+        if (f.w < 701) {
+          // (07/12/2026, relecture) au repos, la phrase des deux plats tient dans 140 px (spécification § 16) : formes courtes
+          // « 2 plats sym. », « Vy −65 kN (−32,5/plat) » — avant, 184 px sur cinq lignes
+          if (await p.evaluate(() => document.querySelector('.bench').dataset.sdCarte === 'ouverte')) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+          const hp = await p.evaluate(() => { const e = document.querySelector('#sdr-phrase'); return [Math.round(e.getBoundingClientRect().height), e.scrollHeight]; });
+          A('deux plats, au repos : la phrase se lit sans défiler (quatre lignes au plus ; 140 px visés)', hp[1] <= 184 && hp[1] <= hp[0] + 1, `${hp[0]} px vus, ${hp[1]} px de contenu`);
+        }
         await cap('P5_symetrie');
         await o.toucher('.sdr-mot[data-sd-mot="charge"]');
         await o.toucher('#sdr-editeur .sdr-ed[data-sd-ed="charge"] details[data-sd-pli="horsplan"] > summary', { compter: false });
