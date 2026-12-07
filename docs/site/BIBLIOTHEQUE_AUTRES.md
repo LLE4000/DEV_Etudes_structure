@@ -167,35 +167,22 @@ Valeurs publiées (Timoshenko, tableaux 8 et 35 : plaque carrée appuyée α = 0
 (5/384 = 0,01302, 1/8 ; 1/384 = 0,00260, −1/12, 1/24) ; accord des deux méthodes là où elles se recouvrent (Navier,
 Lévy, superposition) ; symétries ; convergence (doubler le nombre de termes ne change pas la 4ᵉ décimale).
 
-## 5 · Caractéristiques d'une section quelconque (`rdm/sections.py`)
+## 5 · Section quelconque : le moteur exact (`rdm/section_*.py`)
 
-### 5.1 Méthode
-
-Une section est une liste d'ÉLÉMENTS ; chaque élément est un ou plusieurs contours polygonaux (les arcs — congés,
-cercles — discrétisés finement : 36 segments par congé, 180 par cercle, comme le catalogue). Sur chaque contour, les
-**intégrales de Green** donnent exactement, pour le polygone : A, les moments statiques S_y, S_z, les moments
-d'inertie et le produit d'inertie. Puis, comme à la main :
-
-- centre de gravité : y_G = Σ A_i·y_i / Σ A_i ; z_G = Σ A_i·z_i / Σ A_i ;
-- **Huygens-Steiner** : I_y = Σ (I_y,i + A_i·(z_i − z_G)²) ; I_z = Σ (I_z,i + A_i·(y_i − y_G)²) ;
-  I_yz = Σ (I_yz,i + A_i·(y_i − y_G)·(z_i − z_G)) ;
-- axes principaux : tan 2α = −2·I_yz/(I_y − I_z) ; I_1,2 = (I_y + I_z)/2 ± √(((I_y − I_z)/2)² + I_yz²) ;
-- rayons de giration i = √(I/A) ; modules élastiques W = I/v pour chaque fibre extrême ; modules plastiques (axe
-  d'égales aires, par dichotomie et découpage — section d'un seul matériau).
-
-Un profilé du catalogue non coupé retrouve ses valeurs du catalogue (c'est la même méthode) : contrôle systématique.
-Un élément peut être déplacé, tourné, retourné (miroir), COUPÉ par une droite (un demi-HEA : coupe à mi-hauteur) ou
-déclaré ÉVIDEMENT (sa matière est retirée).
-
-### 5.2 Ce qui n'est pas calculé, et pourquoi
-
-- **Centre de cisaillement, inertie de torsion, inertie de gauchissement** : ils demandent la fonction de
-  gauchissement de la section entière (ou la théorie des parois minces sur sa ligne moyenne), qui n'est pas définie
-  pour un assemblage quelconque d'éléments pleins, de tubes et de pièces coupées. Ils sont affichés « non calculé ».
-  Seule exception écrite : une section à deux axes de symétrie a son centre de cisaillement au centre de gravité.
-- **Matière comptée deux fois** : deux éléments qui se recouvrent comptent leur partie commune deux fois. Le moteur
-  détecte le recouvrement et l'écran le signale.
-- Sections de plusieurs matériaux (acier + bois, béton) : pas d'homogénéisation dans cette version.
+Refonte de décembre 2026 (parties 1 à 7/8). La section est un **document v2** : une liste d'objets dans l'ordre de
+l'historique — pièces pleines (profilé du catalogue, plat, rond, tube, tube rectangulaire, contour à arcs), trous,
+entailles d'un tube, coupes par une droite —, chacun placé (pos, rot, miroir), visant des cibles, répété (polaire,
+linéaire, miroir) ou lié (le tube posé sur la médiatrice de deux autres). Le moteur forme la frontière EXACTE (segments
+et ARCS vrais, union, soustraction, coupe : une zone commune compte une fois, un outil qui déborde n'enlève que son
+intersection) et y intègre Green : A, G, Iy, Iz, Iyz (convention écrite), axes principaux, giration, Ip,G, masse et poids,
+fibres extrêmes cherchées sur les arcs (aussi selon les axes principaux), W des quatre côtés, Wpl et leurs axes
+d'égales aires. La torsion, le gauchissement et le cisaillement viennent avec leur méthode et leur domaine (catalogue
+pour un profilé entier, anneau, plat, Bredt, pièces disjointes) ou « non calculé » et la raison. Chaque objet a sa ligne
+dans le tableau par opération (aire réellement ajoutée ou enlevée, centre, inerties propres, transferts ; « déjà vide »,
+« hors matière ») : la somme redonne les totaux. Un contrôle indépendant (polygone fin, Richardson, forme fermée quand le
+cas est reconnu) sert la note. Le moteur NOMME aussi ce que l'éditeur montre : cotes, accroches, propositions, liens,
+fibre d'origine et « enlevée par », et la SCÈNE commune à l'écran et à la note (étiquettes placées sans chevauchement).
+Contrat complet : `rdm/section_libre.py`, `rdm/section_scene.py` (en-têtes).
 
 ## 6 · L'écran
 
@@ -211,12 +198,40 @@ tablette en deux colonnes, téléphone en une colonne.
   formule évaluée en cette section).
 - Plaques : le plan de la plaque avec le symbole de chaque bord (un clic sur un bord change sa condition), les
   lignes de niveau de la flèche, les points où les moments sont donnés.
-- Sections : le dessin à l'échelle (axes de référence, G, axes principaux), la liste des éléments ; un élément se
-  glisse, se tourne, se règle au clavier ; « Dupliquer », « Supprimer », « Couper », « Évidement ».
+- Sections : l'ÉDITEUR aux gestes (§ 6.1).
+
+### 6.1 L'éditeur de section (`api_web/biblio_sections*.py`, `js/sections_*.js`)
+
+Une adresse vide ouvre une section vide, le choix de la première pièce ouvert (Profilé, Tube, Plat, Rond, Contour,
+Exemples). Quatre verbes toujours visibles — Ajouter, Couper, Enlever, Répéter — et Annuler, Rétablir, Vue entière : à
+gauche au PC, sous le pouce au téléphone. On trace, puis on chiffre : chaque cote est écrite sur le dessin sous la forme de
+ce qu'elle mesure (« ◠ 150 · R ext 550 » en arc, « ⌐ 150 » en corde, « entraxe 300 », « 250 au-dessus des centres », « 95 du
+bas ») ; on la touche, on tape (le pavé du site au doigt, un champ sur place à la souris). Le logiciel propose (« ✓ ×3
+autour du centre », « Symétrique ») sur le dessin. Toucher un résultat l'explique sur le dessin (W haut : la fibre, G, v,
+l'ancienne fibre « enlevée par ② », la ligne de formule chiffrée). Résultats : la bande (téléphone) ou la colonne (PC),
+la rose des W, puis Détails et Opérations repliés ; au téléphone, la poignée de la bande (ou un glisser vers le haut)
+ouvre la feuille des résultats, la poignée la referme. Détails et la note disent la torsion, le gauchissement, le centre et
+les aires de cisaillement avec leur méthode, ou « non calculés » et la raison, une fois. Un contour libre se cintre en
+tirant la poignée du milieu d'une arête ; sa table « Sommets » (mini-barre) donne y, z et le rayon R de chaque arête, au
+pavé ou au clavier. Un point accroché sur un axe ou une médiatrice suit aussi la grille le long de cette droite. Un
+doigt posé dans un outil, contre la matière, demande « Lequel ? ». Quand la place manque à côté de la matière, la cote v
+d'une explication vient le long de son étiquette. Un aperçu (la chute d'une coupe) garde la vue telle quelle, et une
+pièce qui suit le pointeur ne change les résultats qu'à son dépôt. Une forme impossible (t ≥ d/2) n'est pas posée : sa saisie se rouvre
+avec la raison du moteur. La
+note PDF part de la même scène. L'adresse porte le document
+(`d`, base64url) ; une ancienne adresse est relue et l'écart avec l'ancien calcul est dit une fois. Au PC, une lettre
+tapée ouvre la ligne de commande (« tube 1100 10,2 », « entaille 150 x3 »). Disposition et gestes : la spécification
+RS2 (§ 2 à § 11) ; la page reste celle des bibliothèques (`js/biblio.js` monte l'éditeur quand la réponse porte
+« editeur »).
 
 ## 7 · Les contrôles
 
-- `tests/test_rdm_poutres.py`, `tests/test_rdm_plaques.py`, `tests/test_rdm_sections.py` : chaque cas d'école contre
+- Sections : `tests/test_rdm_section_*.py` (le moteur exact contre deux oracles indépendants, les preuves du cahier à
+  10⁻¹⁴), `tests/test_api_web_biblio_sections_{phrases,note,editeur}.py` (les mots, la note, la réponse « editeur »,
+  l'adresse, les anciennes adresses, la ligne de commande), `tests/test_sections_editeur_js.py` (aucun calcul en JS,
+  les copies nommées de `js/plan.js`) ; `verifier_site.js`, bloc « Section quelconque » : les parcours du cahier aux cinq
+  formats sur le vrai moteur, gestes comptés.
+- `tests/test_rdm_poutres.py`, `tests/test_rdm_plaques.py` : chaque cas d'école contre
   sa formule écrite dans le test (copie nommée), les valeurs publiées, l'équilibre (Σ R = Σ charges, Σ moments = 0),
   la continuité, les symétries, le catalogue ; des mutations rejouées.
 - `tests/test_api_web_bibliotheque_autres.py` : le contrat des bibliothèques, ce que l'écran affiche = le moteur,
@@ -267,13 +282,11 @@ et le moment maximal de la travée suivante étaient perdus (non conservatif ; t
 
 ### 8.4 Sections
 
-Jusqu'à dix éléments : profilé du catalogue, plat, rond, polygone saisi sommet par sommet (ou glissé sommet par
-sommet). Chaque élément se place (y, z), se tourne (angle libre, raccourcis 0/90/180/270°), se retourne, se COUPE
-(garder le haut, le bas, la gauche ou la droite d'une droite à la cote choisie) et peut être un ÉVIDEMENT. « Poser
-contre » accole un élément à un autre (dessus, dessous, à gauche, à droite, centré). Six exemples chargent une section
-type. Le tableau de Huygens-Steiner est affiché élément par élément, puis les formules en cm. Les recouvrements
-(matière comptée deux fois, évidement hors matière) sont détectés et signalés. Non calculés et dits : centre de
-cisaillement, inertie de torsion, inertie de gauchissement (§ 5.2).
+Remplacé en décembre 2026 par l'éditeur (§ 5 et § 6.1). L'ancien constructeur (dix éléments polygonaux, arcs
+discrétisés, recouvrements comptés deux fois et seulement signalés) n'existe plus ; sa lecture des adresses est gardée
+figée dans `tests/ancien_biblio_sections.py`, l'oracle de `rdm/section_migration`. Écarts mesurés au recalcul :
+l'adresse par défaut d'hier (HEA 200 + plat 220 × 12) donne Iy = 5 502,24 cm⁴ à la frontière exacte, contre 5 502,47
+avec les congés en segments (−4,3·10⁻⁵, non signalé) ; le Plat percé à +89 : W droite 62,82 → 76,98 cm³ (signalé).
 
 ### 8.5 L'écran, quatre formats
 
@@ -317,6 +330,9 @@ Figé par `tests/test_audit_petits_beton_a.py` (chaque correction retirée rougi
   « Section refusée ». Gardes : 400 polygones étoilés tirés au hasard acceptés, les six exemples inchangés, les sommets
   ajoutés par le bouton « Sommet » acceptés ; sur 1 500 polygones aléatoires, ceux qui passent ont une aire de Green
   égale à l'aire pair-impair (à 0,04 % près, le pas du balayage).
+  *Depuis l'éditeur (décembre 2026, § 5)* : le moteur exact fait la vraie différence des contours. L'évidement posé à
+  z = 1 000 n'enlève rien et le dit (`outil_sans_effet`, en rouge pointillé) : la section reste celle du plat,
+  A = 10,00 cm². Le contour qui se recoupe est signalé et bloque la note.
 - **PBA-02 — la flèche d'une console.** Le rapport est calculé sur 2 × la portée (la convention des limites de flèche,
   celle du module Acier) mais s'écrivait « L/… » sous le champ « Portée L » : une console L = 2 m, f = 12,70 mm, lisait
   « L/315 » alors que L/f vaut 157. Il s'écrit maintenant « 2L/315 » (ligne des résultats et bande), et l'avertissement

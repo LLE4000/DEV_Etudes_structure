@@ -123,7 +123,7 @@ chk("Poutres sans paramètre : le FORMULAIRE, la fiche « Deux appuis · charge 
 op = A.consulter("plaques", {})
 chk("Plaques sans paramètre : le Formulaire, la fiche des quatre appuis", op["params"] == {"vue": "formulaire", "fiche": "AAAA"}, op["params"])
 os_ = A.consulter("sections", {})
-chk("Sections sans paramètre : le CONSTRUCTEUR (Calculer), comme avant", os_["params"]["vue"] == "calculer" and "rdm-elements" in os_["tableau"], os_["params"].get("vue"))
+chk("Sections sans paramètre : l'ÉDITEUR (Calculer) — refonte 7/8, le harnais suit", os_["params"]["vue"] == "calculer" and "data-sq-editeur" in os_["tableau"], os_["params"].get("vue"))
 on = re.search(r'<div class="seg rdm-vues" data-param="vue"[^>]*>(.*?)</div>', o["barre"], re.S)
 chk("les deux onglets « Formulaire » et « Calculer » sont en tête de la barre, l'onglet ouvert allumé (aria-pressed)",
     on is not None and texte(on.group(1)).split() == ["Formulaire", "Calculer"] and 'class="on" data-valeur="formulaire" aria-pressed="true"' in on.group(1)
@@ -262,9 +262,11 @@ fc = [(b, next((d.get("fiche") for d in sels(A.consulter("plaques", dict(b, vue=
 chk("plaques : « Formules de ce cas » → la fiche du préréglage (4 encastrés, 3 appuis + 1 libre, 2 encastrés adjacents) ; un cas refusé, ou d'autres bords "
     "→ la méthode générale et les cas non calculables", [f for _b, f in fc] == ["EEEE", "AAAL", "EAEA", "generale", "generale"], fc)
 osf = A.consulter("sections", {"vue": "formulaire"})
-osc = A.consulter("sections", suivre(osf, next(d for d in sels(osf) if d.get("vue") == "calculer" and d.get("k2") == "plat")))
-chk("sections : la fiche « Formules de section » ouvre l'exemple de référence dans le constructeur — I_y = 5 502,47 cm⁴ ; le constructeur a son bouton "
-    "« Formules de section »", valeur(osc) == ("5502,47", "cm⁴") and any(d == {"vue": "formulaire", "fiche": "formules"} for d in sels(os_)), valeur(osc))
+osc = A.consulter("sections", suivre(osf, next(d for d in sels(osf) if d.get("vue") == "calculer" and d.get("d"))))
+iy_sc = re.search(r'data-sq-res="Iy"[^>]*><span class="sq-l">.*?</span><span class="sq-v">([^<]*)</span>', osc["editeur"]["resultats"])
+chk("sections : la fiche « Formules de section » ouvre l'exemple de référence dans l'ÉDITEUR (son document v2 dans l'adresse) — I_y = 5 502,24 cm⁴ "
+    "(frontière exacte ; 5 502,47 avec les congés en segments de l'ancien constructeur) ; l'éditeur porte « Formules de section » dans son menu ⋯",
+    iy_sc is not None and texte(iy_sc.group(1)) == "5502,24" and "vue=formulaire&amp;fiche=formules" in os_["tableau"], iy_sc and iy_sc.group(1))
 
 # ================================================================================================ 5 · plaques et sections
 print("\n=== 5 · Les fiches des plaques et la fiche « Formules de section »")
@@ -297,23 +299,22 @@ chk("fiche « Autres bords » : Lévy 17, superposition 9, NON CALCULABLES 55 su
     "17 combinaisons" in tgp and "9 combinaisons" in tgp and "55 combinaisons" in tgp and "sans valeur approchée" in tgp and "Petites flèches" in tgp)
 osf_t = texte(osf["tableau"])
 chk("fiche « Formules de section » : Green, aire et centre de gravité, Huygens-Steiner, axes principaux, modules ; formes simples contre le moteur ; "
-    "propriétés NON calculées et pourquoi ; l'exemple HEA 200 + plat 220 × 12 — A = 80,23 cm², I_y = 5 502,47 cm⁴",
-    all(k in osf_t for k in ("Green", "Σ A_i·y_i / Σ A_i", "I_y,i + A_i·(z_i − z_G)²", "√(((I_y − I_z)/2)² + I_yz²)", "b·h³/12", "Centre de cisaillement",
-                             "non calculé", "Saint-Venant")) and lig(osf, "A")[3] == "80,23" and lig(osf, "Iy")[3] == "5502,47"
-    and valeur(osf) == ("5502,47", "cm⁴"), (lig(osf, "A"), lig(osf, "Iy")))
+    "la torsion dite (méthode ou « non calculé » et sa raison) ; l'exemple HEA 200 + plat 220 × 12 en document v2, au moteur exact — A = 80,23 cm², "
+    "I_y = 5 502,24 cm⁴ (5 502,47 avant : congés en segments)",
+    all(k in osf_t for k in ("Green", "Σ A_i·y_i / Σ A_i", "I_y,i + A_i·(z_i − z_G)²", "√(((I_y − I_z)/2)² + I_yz²)", "b·h³/12", "centre de cisaillement",
+                             "non calculé", "Saint-Venant")) and lig(osf, "A")[3] == "80,23" and lig(osf, "Iy")[3] == "5502,24"
+    and valeur(osf) == ("5502,24", "cm⁴"), (lig(osf, "A"), lig(osf, "Iy")))
 chk("les intégrales de Green écrivent l'indice composé en indice — z<sub>k+1</sub> —, jamais « z_{k+1} » brut (vu sur une capture, 01/12/2026)",
     "z<sub>k+1</sub>" in osf["tableau"] and "y<sub>k+1</sub>" in osf["tableau"] and "_{" not in osf["tableau"],
     re.findall(r".{20}_\{.{8}", osf["tableau"])[:2])
-ex6 = [d for d in sels(osf) if d.get("vue") == "calculer"]
-evid = next(d for d in ex6 if d.get("v2") == 1)
-ov = A.consulter("sections", suivre(osf, evid))
-chk("les six exemples du constructeur s'ouvrent depuis la fiche ; l'exemple d'évidement (plat percé) s'ouvre dans Calculer, sans avertissement",
-    len(ex6) == 7 and ov["params"]["vue"] == "calculer" and ov["params"]["v2"] is True and "bib-av" not in ov["bande"], (len(ex6), ov["params"].get("v2")))
-cn = A.consulter("sections", {"vue": "calculer", "n": 2, "sel": 2})
-chk("le constructeur : la pièce choisie (sur le dessin ou par sa ligne) est la seule dépliée, « Modifier l'élément choisi · n° 2 » ; « Ajouter un élément » à "
-    "part ; un clic sur une pièce du dessin la choisit ET montre son panneau (data-voir)",
-    cn["tableau"].count('class="rdm-el-f"') == 1 and "Modifier l'élément choisi · n° 2" in texte(cn["tableau"]) and "Ajouter un élément" in texte(cn["tableau"])
-    and cn["tableau"].count('data-voir=".rdm-el.on"') == 2)
+ex8 = {d["d"] for d in sels(osf) if d.get("vue") == "calculer" and d.get("d")}
+from api_web import biblio_sections as BS_  # noqa: E402
+from rdm import section_exemples as EX_  # noqa: E402
+evid = BS_.encoder(EX_.exemple("plat_perce"))
+ov = A.consulter("sections", {"vue": "calculer", "d": evid})
+chk("les huit exemples de l'éditeur s'ouvrent depuis la fiche (leur document v2) ; le plat percé s'ouvre dans l'éditeur, sans signalement",
+    {BS_.encoder(EX_.exemple(k)) for k in EX_.CLES} <= ex8 and ov["params"]["vue"] == "calculer"
+    and not [x for x in ov["editeur"]["signalements"] if x["niveau"] != "information"], len(ex8))
 chk("les dessins des fiches ne se cliquent pas (rien ne changerait la saisie gardée) : aucun data-glisser, aucun bord cliquable",
     all("data-glisser" not in A.consulter(r_, {"vue": "formulaire"})["tableau"] for r_ in A.CLES)
     and 'role="button"' not in A.consulter("plaques", {"fiche": "EEEE"})["tableau"])

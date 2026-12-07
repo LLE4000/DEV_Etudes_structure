@@ -1,0 +1,480 @@
+# -*- coding: utf-8 -*-
+"""La section quelconque, partie 2 : le TABLEAU PAR OPÉRATION (rdm/section_operations.py), les SIGNALEMENTS et leurs
+zones, la TORSION dite avec son domaine (rdm/section_torsion.py), le CONTRÔLE INDÉPENDANT (rdm/section_controle.py), les
+utilitaires de l'éditeur (entraxe, médiatrice : rdm/section_document.py) et le temps de calcul.
+
+    /usr/bin/python3.12 tests/test_rdm_section_operations.py
+
+Chaque ORACLE est écrit ICI, sans le moteur : anneaux, secteurs de couronne et rectangles en formes fermées, intervalles
+à la main, série du rectangle (et celle du catalogue), formule de Bredt du catalogue. Puis les mutations : une zone
+« ajoutée » prise pour la pièce entière, un outil qui enlève sa forme entière, une zone commune de deux trous enlevée
+deux fois, un arc discrétisé dans le calcul exact — chacune doit faire rougir un contrôle.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+
+RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, RACINE)
+
+from rdm import geometrie_frontiere as GF  # noqa: E402
+from rdm import geometrie_plane as GP  # noqa: E402
+from rdm import section_controle as SCO  # noqa: E402
+from rdm import section_document as SD  # noqa: E402
+from rdm import section_libre as SL  # noqa: E402
+from rdm import section_operations as SO  # noqa: E402
+from rdm import section_profils as PR  # noqa: E402
+from rdm import section_torsion as ST  # noqa: E402
+
+OK, KO = [], []
+
+
+def chk(nom, cond, info=""):
+    (OK if cond else KO).append((nom, info))
+    print(("OK   " if cond else "KO   ") + nom + ("" if cond else f"  | {str(info)[:400]}"))
+
+
+def pres(a, b, rel=1e-9, absolu=0.0):
+    return a is not None and b is not None and abs(a - b) <= max(rel * max(abs(a), abs(b)), absolu)
+
+
+def doc(*objets, **cles):
+    d = {"version": 2, "rho": 7850, "g": 9.81, "unite": "mm", "objets": list(objets)}
+    d.update(cles)
+    return d
+
+
+def plein(i, forme, **k):
+    return dict({"id": i, "role": "plein", "forme": forme}, **k)
+
+
+def trou(i, forme, **k):
+    return dict({"id": i, "role": "trou", "forme": forme}, **k)
+
+
+def coupe(i, point, angle, enleve, **k):
+    return dict({"id": i, "role": "coupe", "forme": {"type": "demi_plan", "point": point, "angle": angle, "enleve": enleve}}, **k)
+
+
+def dans_rect(p, y0, y1, z0, z1):
+    return p is not None and y0 < p[0] < y1 and z0 < p[1] < z1
+
+
+def codes(r):
+    return [s["code"] for s in r["signalements"]]
+
+
+# ------------------------------------------------------------------ oracles écrits ici
+def anneau(R, r):
+    """(A, I propre) d'un anneau."""
+    return math.pi * (R * R - r * r), math.pi * (R ** 4 - r ** 4) / 4
+
+
+def secteur_couronne(ri, re, p1, p2):
+    """A, centre (y, z) et inerties propres (I_y, I_z, I_yz) du secteur de couronne ri..re, p1..p2 (centre du cercle à
+    l'origine), par les intégrales polaires."""
+    d2, d3, d4 = (re ** 2 - ri ** 2) / 2, (re ** 3 - ri ** 3) / 3, (re ** 4 - ri ** 4) / 4
+    A = d2 * (p2 - p1)
+    qy, qz = d3 * (math.sin(p2) - math.sin(p1)), d3 * (math.cos(p1) - math.cos(p2))
+    jyy = d4 * ((p2 - p1) / 2 + (math.sin(2 * p2) - math.sin(2 * p1)) / 4)
+    jzz = d4 * ((p2 - p1) / 2 - (math.sin(2 * p2) - math.sin(2 * p1)) / 4)
+    jyz = d4 * (math.sin(p2) ** 2 - math.sin(p1) ** 2) / 2
+    y, z = qy / A, qz / A
+    return A, y, z, jzz - A * z * z, jyy - A * y * y, jyz - A * y * z
+
+
+T3 = ((50.0, 3.0, -150.0, 0.0), (50.0, 3.0, 150.0, 0.0), (40.0, 3.0, 0.0, 250.0))
+DOC_MEMB = doc(*[plein(k + 1, {"type": "tube", "d": D, "t": t}, pos=[y, z]) for k, (D, t, y, z) in enumerate(T3)])
+DOC_CHS = doc(plein(1, {"type": "tube", "d": 1100, "t": 10.2}),
+              trou(2, {"type": "entaille", "hote": 1, "angle": 90, "largeur": 150, "mesure": "arc", "rayon": "ext", "flancs": "radiaux"},
+                   cibles=[1], repeter={"type": "polaire", "n": 3, "centre": [0, 0], "pas": 120}))
+DOC_PLAT = {y2: doc(plein(1, {"type": "plat", "b": 200, "h": 20}), trou(2, {"type": "rect", "b": 22, "h": 20}, pos=[y2, 0]),
+                    trou(3, {"type": "rect", "b": 22, "h": 20}, pos=[50, 0])) for y2 in (100.0, 50.0, 89.0)}
+
+# ================================================================================================ 1 · le tableau par opération
+print("=== 1 · Une ligne par opération : l'effet RÉEL, et la somme qui redonne les totaux")
+r = SL.calculer(DOC_MEMB)
+ops = r["operations"]
+A_ = [anneau(D / 2, D / 2 - t) for D, t, _, _ in T3]
+Atot = sum(a for a, _ in A_)
+zG = sum(a * z for (a, _), (_, _, _, z) in zip(A_, T3)) / Atot
+ok = len(ops) == 3 and all(op["effet"] == "ajoute" and op["n_copies"] == 1 for op in ops)
+for op, (a, i), (_, _, y, z) in zip(ops, A_, T3):
+    ok &= (pres(op["A"], a, 1e-12) and abs(op["y"] - y) < 1e-9 and abs(op["z"] - z) < 1e-9 and pres(op["Iy"], i, 1e-11) and pres(op["Iz"], i, 1e-11)
+           and abs(op["Iyz"]) < 1e-12 * i and pres(op["Iy_transfert"], a * (z - zG) ** 2, 1e-10, 1e-6) and pres(op["Iz_transfert"], a * y * y, 1e-10, 1e-6))
+chk("trois membrures : TROIS ANNEAUX — aire π(R² − r²), centre, inerties propres π(R⁴ − r⁴)/4, transferts A·(z − z_G)² et A·y² "
+    "(carte : 442,9646 mm², 122 811,93 mm⁴, 2 208 563,3 et 9 966 702,7 mm⁴)", ok,
+    [(op["A"], op["Iy"], op.get("Iy_transfert"), op.get("Iz_transfert")) for op in ops])
+chk("trois membrures : valeurs de la carte (anneau 50 × 3 : A 442,9646 ; I 122 811,93 ; A·(z − z_G)² 2 208 563,3 ; A·y² 9 966 702,7)",
+    abs(ops[0]["A"] - 442.9646) < 1e-4 and abs(ops[0]["Iy"] - 122811.93) < 1e-2 and abs(ops[0]["Iy_transfert"] - 2208563.3) < 0.1
+    and abs(ops[0]["Iz_transfert"] - 9966702.7) < 0.1 and abs(ops[2]["Iy_transfert"] - 11221889.4) < 0.1)
+s = r["somme_operations"]
+chk("la SOMME des lignes redonne les totaux : Σ A_i = A, Σ A_i·y_i / A = y_G, Σ (I_i + transferts) = I_y, I_z, I_yz (écart ≤ 10⁻¹²)",
+    s["ecart_relatif"] < 1e-12 and pres(s["A"], r["A"], 1e-13) and pres(s["Iy"], r["Iy"], 1e-12) and pres(s["Iz"], r["Iz"], 1e-12), s)
+
+r = SL.calculer(DOC_CHS)
+R, ri, th = 550.0, 539.8, 150.0 / 550.0
+ops = r["operations"]
+ok = len(ops) == 2 and ops[0]["effet"] == "ajoute" and pres(ops[0]["A"], anneau(R, ri)[0], 1e-12) and pres(ops[0]["Iy"], anneau(R, ri)[1], 1e-12)
+ok &= ops[1]["effet"] == "enleve" and ops[1]["n_copies"] == 3 and len(ops[1]["copies"]) == 3
+for k, li in enumerate(ops[1]["copies"]):
+    c = math.radians(90 + 120 * k)
+    a, y, z, iy, iz, iyz = secteur_couronne(ri, R, c - th / 2, c + th / 2)
+    ok &= (li["effet"] == "enleve" and pres(li["A"], -a, 1e-12) and abs(li["y"] - y) < 1e-9 and abs(li["z"] - z) < 1e-9
+           and pres(li["Iy"], -iy, 1e-9) and pres(li["Iz"], -iz, 1e-9) and abs(li["Iyz"] + iyz) < 1e-9 * abs(iy) and li["deborde"] == 0.0)
+chk("CHS entaillé : le TUBE (anneau exact) puis l'entaille et ses TROIS COPIES, chacune un secteur de couronne retiré — aire −θ/2·(R² − r²), "
+    "centre et inerties propres = intégrales polaires (10⁻⁹) ; rien ne déborde", ok,
+    [(li["A"], li["y"], li["z"], li["Iy"]) for li in ops[1]["copies"]] if len(ops) > 1 else ops)
+chk("CHS entaillé : la somme des lignes redonne A, I_y, I_z, I_yz (écart ≤ 10⁻¹²) ; G par les lignes à 10⁻⁹ mm de 0",
+    r["somme_operations"]["ecart_relatif"] < 1e-12 and abs(r["somme_operations"]["yG_lignes"]) < 1e-9 and abs(r["somme_operations"]["zG_lignes"]) < 1e-9,
+    r["somme_operations"])
+chk("CHS entaillé : chaque secteur retiré a son REPÈRE (point intérieur, pour son numéro sur le dessin) entre r et R, dans son angle",
+    all(ri < math.hypot(*li["repere"]) < R and abs((math.atan2(li["repere"][1], li["repere"][0]) - math.radians(90 + 120 * k) + math.pi) % (2 * math.pi) - math.pi) < th / 2
+        for k, li in enumerate(ops[1]["copies"])), [li["repere"] for li in ops[1]["copies"]])
+chk("une ligne porte la FRONTIÈRE de sa zone (arêtes exactes, pour la hachurer) : quatre arêtes par secteur, deux arcs",
+    all(len(li["boucles"]) == 1 and len(li["boucles"][0]) == 4 and sum(e["type"] == "arc" for e in li["boucles"][0]) == 2 for li in ops[1]["copies"]))
+
+r = SL.calculer(DOC_PLAT[100.0])
+ops = r["operations"]
+chk("Plat percé, 2ᵉ évidement à y = +100 : il n'enlève QUE la matière — 220 mm² (20 × 11), centre à y = 94,5 ; la ligne dit le débord (220 mm²)",
+    pres(ops[1]["A"], -220.0, 1e-12) and abs(ops[1]["y"] - 94.5) < 1e-9 and pres(ops[1]["deborde"], 220.0, 1e-12) and ops[1]["deja_vide"] == 0.0
+    and pres(ops[1]["A_propre"], 440.0, 1e-12) and "outil_sans_effet" not in codes(r), ops[1])
+r = SL.calculer(DOC_PLAT[50.0])
+ops = r["operations"]
+sig = [x for x in r["signalements"] if x["code"] == "outil_sans_effet"]
+chk("Plat percé, évidements CONFONDUS (y = +50) : le second n'enlève rien — ligne « sans effet », « déjà vide » 440 mm², signalé (attention) "
+    "avec la zone à marquer DANS l'évidement",
+    ops[2]["effet"] == "sans_effet" and ops[2]["A"] == 0.0 and pres(ops[2]["deja_vide"], 440.0, 1e-12) and len(sig) == 1 and sig[0]["objet"] == 3
+    and sig[0]["niveau"] == "attention" and "déjà vide" in sig[0]["message"] and dans_rect(sig[0]["zone"], 39, 61, -10, 10), (ops[2], sig))
+r = SL.calculer(DOC_PLAT[89.0])
+chk("Plat percé à y = +89 : les deux évidements enlèvent chacun 440 mm² (A = 4 000 − 880)",
+    [op["A"] for op in r["operations"]] == [4000.0, -440.0, -440.0] or all(pres(a, b, 1e-12) for a, b in zip([op["A"] for op in r["operations"]], [4000, -440, -440])))
+
+r = SL.calculer(doc(plein(1, {"type": "plat", "b": 100, "h": 100}), plein(2, {"type": "plat", "b": 100, "h": 100}, pos=[50, 50])))
+sig = [x for x in r["signalements"] if x["code"] == "recouvrement"]
+chk("deux pleins qui se recouvrent : la seconde ligne n'AJOUTE que 7 500 mm², le recouvrement (2 500) est dit — signalement « information », "
+    "zone dans le carré commun [0 ; 50]²",
+    pres(r["operations"][1]["A"], 7500.0, 1e-12) and pres(r["operations"][1]["recouvrement"], 2500.0, 1e-12) and len(sig) == 1
+    and sig[0]["niveau"] == "information" and sig[0]["objet"] == 2 and pres(sig[0]["aire"], 2500.0, 1e-12) and dans_rect(sig[0]["zone"], 0, 50, 0, 50)
+    and r["note_possible"], (r["operations"][1], sig))
+r = SL.calculer(doc(plein(1, {"type": "plat", "b": 200, "h": 100}), trou(2, {"type": "rect", "b": 40, "h": 40}),
+                    trou(3, {"type": "rect", "b": 40, "h": 40}, pos=[20, 0])))
+sig = [x for x in r["signalements"] if x["code"] == "recouvrement"]
+chk("deux trous qui se recouvrent : le second n'enlève que 800 mm² ; la zone déjà vide (800 mm², [0 ; 20] × [−20 ; 20]) est dite et marquée",
+    pres(r["operations"][2]["A"], -800.0, 1e-12) and pres(r["operations"][2]["deja_vide"], 800.0, 1e-12) and len(sig) == 1 and sig[0]["objet"] == 3
+    and dans_rect(sig[0]["zone"], 0, 20, -20, 20), (r["operations"][2], sig))
+r = SL.calculer(doc(plein(1, {"type": "plat", "b": 100, "h": 100}), plein(2, {"type": "rond", "d": 20})))
+sig = [x for x in r["signalements"] if x["code"] == "piece_sans_effet"]
+chk("une pièce ENTIÈREMENT dans la matière déjà posée : ligne « sans effet », signalée (attention), zone dans la pièce",
+    r["operations"][1]["effet"] == "sans_effet" and len(sig) == 1 and dans_rect(sig[0]["zone"], -10, 10, -10, 10), sig)
+r = SL.calculer(doc(plein(1, {"type": "plat", "b": 100, "h": 100}), coupe(2, [0, 80], 0, "gauche")))
+sig = [x for x in r["signalements"] if x["code"] == "outil_sans_effet"]
+chk("une coupe qui ne touche pas la matière : « n'enlève rien », zone = le point de sa droite (0 ; 80)",
+    r["operations"][1]["effet"] == "sans_effet" and len(sig) == 1 and sig[0]["zone"] == [0.0, 80.0] and "coupe" in sig[0]["message"], sig)
+r = SL.calculer(doc(plein(1, {"type": "plat", "b": 100, "h": 100}), trou(2, {"type": "rond", "d": 10}, pos=[20, 30], cibles=[7])))
+sig = [x for x in r["signalements"] if x["code"] == "cible_absente"]
+chk("cible absente : signalée (attention) AVEC sa zone (le point de référence de l'outil, (20 ; 30))",
+    len(sig) == 1 and sig[0]["zone"] == [20.0, 30.0] and sig[0]["niveau"] == "attention", sig)
+r = SL.calculer(doc(plein(1, {"type": "tube", "d": 100, "t": 10}), plein(2, {"type": "rond", "d": 40})))
+chk("un îlot dans le vide d'un tube : aucun recouvrement, aucun signalement, deux lignes « ajoute »",
+    not r["signalements"] and [op["effet"] for op in r["operations"]] == ["ajoute", "ajoute"] and r["operations"][1]["recouvrement"] == 0.0)
+r = SL.calculer(doc(plein(1, {"type": "plat", "b": 100, "h": 100}), trou(2, {"type": "rect", "b": 300, "h": 300})))
+sv = [x for x in r["signalements"] if x["code"] == "section_vide"]
+chk("suppression totale : la section vide est BLOQUANTE (note impossible), MARQUÉE sur l'outil qui a tout enlevé (objet 2, zone dans sa forme) ; "
+    "le tableau le chiffre (−10 000 mm²)",
+    r["ok"] is False and r["note_possible"] is False and len(sv) == 1 and sv[0]["niveau"] == "bloquant" and sv[0]["objet"] == 2
+    and dans_rect(sv[0]["zone"], -150, 150, -150, 150) and pres(r["operations"][1]["A"], -10000.0, 1e-12), (r["signalements"], r.get("operations")))
+for nom, d, code in (("tube d'épaisseur impossible (t ≥ d/2)", doc(plein(1, {"type": "tube", "d": 100, "t": 60})), "forme_invalide"),
+                     ("entaille plus large que le tube (corde ≥ diamètre)", doc(plein(1, {"type": "tube", "d": 100, "t": 5}), plein(3, {"type": "plat", "b": 10, "h": 10}, pos=[200, 0]),
+                                                                              trou(2, {"type": "entaille", "hote": 1, "largeur": 120, "mesure": "corde"}, cibles=[1])), "forme_invalide"),
+                     ("contour qui se recoupe", doc(plein(1, {"type": "contour", "sommets": [[0, 0], [100, 0], [0, 100], [100, 100]]})), "forme_invalide")):
+    r = SL.calculer(d)
+    s_ = [x for x in r["signalements"] if x["code"] == code]
+    chk(f"{nom} : signalé BLOQUANT avec l'objet et la zone à marquer (note impossible)",
+        s_ and s_[0]["niveau"] == "bloquant" and s_[0]["zone"] is not None and s_[0]["objet"] is not None and r.get("note_possible") is False, r["signalements"])
+chk("chaque signalement a un niveau (bloquant, attention, information) — la table des niveaux couvre tous les codes émis",
+    set(SL.NIVEAUX.values()) == {"bloquant", "attention", "information"}
+    and {"section_vide", "forme_invalide", "cible_absente", "outil_sans_effet", "piece_sans_effet", "recouvrement"} <= set(SL.NIVEAUX))
+r = SL.calculer(DOC_CHS)
+chk("le tableau et la torsion se sérialisent en JSON (le contrat de l'éditeur et de la note)",
+    json.loads(json.dumps({"o": r["operations"], "t": r["torsion"], "s": r["somme_operations"]}))["o"][1]["copies"][2]["copie"] == 2)
+
+# ================================================================================================ 2 · torsion, gauchissement, cisaillement
+print("\n=== 2 · Torsion, gauchissement, centre et aires de cisaillement : méthode et domaine")
+r = SL.calculer(doc(plein(1, {"type": "profil", "famille": "HEA", "nom": "HEA 200"})))
+t = r["torsion"]
+fi = PR.fiche("HEA 200")
+chk("HEA 200 ENTIER : I_t, I_w, A_v,z, A_v,y du catalogue (cm → mm), méthode du catalogue dite, centre de cisaillement en G",
+    t["cas"] == "profil_catalogue" and pres(t["It"]["valeur"], fi["It"] * 1e4) and pres(t["Iw"]["valeur"], fi["Iw"] * 1e6)
+    and pres(t["Av_z"]["valeur"], fi["Avz"] * 100) and pres(t["Av_y"]["valeur"], fi["Avy"] * 100) and "Saint-Venant" in t["It"]["methode"]
+    and abs(t["centre_cisaillement"]["valeur"][0] - r["yG"]) < 1e-9 and abs(t["centre_cisaillement"]["valeur"][1] - r["zG"]) < 1e-9, t)
+r = SL.calculer(doc(plein(1, {"type": "profil", "nom": "UPN 200"}, rot=90, pos=[10, 20])))
+t = r["torsion"]
+fi = PR.fiche("UPN 200")
+chk("UPN 200 tourné de 90° et déplacé : centre de cisaillement = G + R(90°)·(y_s ; z_s) du catalogue (hors de l'âme, côté dos) ; A_v,y et A_v,z ÉCHANGÉES",
+    t["cas"] == "profil_catalogue" and abs(t["centre_cisaillement"]["valeur"][0] - (r["yG"] - fi["z_s"])) < 1e-9
+    and abs(t["centre_cisaillement"]["valeur"][1] - (r["zG"] + fi["y_s"])) < 1e-9 and pres(t["Av_z"]["valeur"], fi["Avy"] * 100) and pres(t["Av_y"]["valeur"], fi["Avz"] * 100), t)
+r = SL.calculer(doc(plein(1, {"type": "profil", "nom": "HEA 200"}, rot=30)))
+chk("profil tourné de 30° : I_t et I_w gardés (invariants), A_v non donnée avec la raison (elle suit l'âme et les ailes)",
+    r["torsion"]["It"]["valeur"] is not None and r["torsion"]["Av_z"]["valeur"] is None and "tournée" in r["torsion"]["Av_z"]["raison"])
+r = SL.calculer(doc(plein(1, {"type": "profil", "nom": "L 100x100x10"}, pos=[5, 7])))
+t = r["torsion"]
+chk("cornière L 100 × 100 × 10 : centre de cisaillement à l'intersection des lignes moyennes des ailes (talon + t/2), I_w non donnée (le catalogue non plus)",
+    pres(t["centre_cisaillement"]["valeur"][0], 5 - 50 + 5, 1e-12) and pres(t["centre_cisaillement"]["valeur"][1], 7 - 50 + 5, 1e-12)
+    and t["Iw"]["valeur"] is None and t["Av_z"]["valeur"] is None, t)
+r = SL.calculer(doc(plein(1, {"type": "tube", "d": 200, "t": 8}, pos=[30, -40])))
+t = r["torsion"]
+A = math.pi * (100 ** 2 - 92 ** 2)
+chk("tube rond ENTIER : I_t = π(R⁴ − r⁴)/2 (exact), I_w = 0, centre au centre du tube, A_v = 2A/π (EN 1993-1-1 § 6.2.6(3)(g))",
+    t["cas"] == "anneau" and pres(t["It"]["valeur"], math.pi * (100 ** 4 - 92 ** 4) / 2) and t["Iw"]["valeur"] == 0.0
+    and t["centre_cisaillement"]["valeur"] == [30.0, -40.0] and pres(t["Av_z"]["valeur"], 2 * A / math.pi) and "6.2.6(3)(g)" in t["Av_z"]["methode"], t)
+chk("tube rond : même I_t que le catalogue pour CHS 508 × 10 (« exact (tube rond) »)",
+    pres(ST.it_anneau(254.0, 244.0), PR.fiche("CHS 508x10")["It"] * 1e4, 1e-5))
+r = SL.calculer(doc(plein(1, {"type": "rond", "d": 60})))
+chk("rond plein : I_t = πR⁴/2, A_v non donnée avec sa raison", pres(r["torsion"]["It"]["valeur"], math.pi * 30 ** 4 / 2)
+    and r["torsion"]["Av_z"]["valeur"] is None and "rond plein" in r["torsion"]["Av_z"]["raison"])
+from acier.profiles import familles as FA  # noqa: E402  (l'oracle du catalogue : numpy, le test seulement)
+from acier.profiles import geometrie as GE  # noqa: E402
+
+beta = {1.0: 0.1406, 2.0: 0.2287, 3.0: 0.2633, 5.0: 0.2913, 10.0: 0.3123}       # Timoshenko et Goodier, tableau du § 109
+chk("plat : la série exacte du rectangle = celle du catalogue (acier/profiles/familles, 30 termes) à 10⁻⁷, et les β de Timoshenko "
+    "(b/t = 1, 2, 3, 5, 10) à 10⁻⁴",
+    all(pres(ST.it_rectangle(b * 10, 10), FA._torsion_rectangle(b * 10, 10), 1e-7) and abs(ST.it_rectangle(b * 10, 10) / (b * 10 * 1000) - be) < 1e-4
+        for b, be in beta.items()), [ST.it_rectangle(b * 10, 10) / (b * 10000) for b in beta])
+r = SL.calculer(doc(plein(1, {"type": "plat", "b": 200, "h": 20}, rot=90)))
+chk("plat 200 × 20 tourné : I_t (série) invariant, I_w = 0 dit par la théorie de Vlasov",
+    pres(r["torsion"]["It"]["valeur"], FA._torsion_rectangle(200, 20), 1e-7) and r["torsion"]["Iw"]["valeur"] == 0.0 and "Vlasov" in r["torsion"]["Iw"]["methode"])
+re_, ri_ = PR.rayons_creux(8.0, "EN 10210")
+r = SL.calculer(doc(plein(1, {"type": "tube_rect", "b": 100, "h": 200, "t": 8, "r_ext": re_, "r_int": ri_})))
+t = r["torsion"]
+fi = PR.fiche("RHS 200x100x8")
+chk("tube rectangulaire 100 × 200 × 8 (coins EN 10210) : I_t de Bredt = la formule du catalogue (10⁻¹²) et sa valeur (RHS 200×100×8, 10⁻⁵) ; "
+    "A_v = A·h/(b + h) et A·b/(b + h)",
+    t["cas"] == "creux_rect" and pres(t["It"]["valeur"], GE.torsion_creux_rect(100, 200, 8, re_, ri_)[0], 1e-12) and pres(t["It"]["valeur"], fi["It"] * 1e4, 1e-5)
+    and pres(t["Av_z"]["valeur"], r["A"] * 200 / 300, 1e-12) and pres(t["Av_y"]["valeur"], r["A"] * 100 / 300, 1e-12), (t["It"], fi["It"]))
+r = SL.calculer(DOC_MEMB)
+t = r["torsion"]
+chk("trois membrures (pièces disjointes) : I_t = Σ π(R⁴ − r⁴)/2, la phrase « la rigidité d'ensemble du treillis dépend des diagonales et des liaisons », "
+    "I_w, centre et A_v d'ensemble non calculés",
+    t["cas"] == "pieces_disjointes" and pres(t["It"]["valeur"], 2 * math.pi * (25 ** 4 - 22 ** 4) / 2 + math.pi * (20 ** 4 - 17 ** 4) / 2)
+    and t["phrase"] == "la rigidité d'ensemble du treillis dépend des diagonales et des liaisons" and t["Iw"]["valeur"] is None
+    and t["centre_cisaillement"]["valeur"] is None and len(t["pieces"]) == 3, t)
+for nom, d, mot in (("CHS entaillé (section ouverte)", DOC_CHS, "ouverte"),
+                    ("HEA coupé", doc(plein(1, {"type": "profil", "nom": "HEA 200"}), coupe(2, [0, 20], 0, "gauche")), "catalogue"),
+                    ("deux plats qui se touchent", doc(plein(1, {"type": "plat", "b": 100, "h": 10}), plein(2, {"type": "plat", "b": 10, "h": 100}, pos=[0, 55])), "touchent"),
+                    ("deux plats qui se recouvrent", doc(plein(1, {"type": "plat", "b": 100, "h": 100}), plein(2, {"type": "plat", "b": 100, "h": 100}, pos=[50, 50])), "recouvrent"),
+                    ("forme libre", doc(plein(1, {"type": "contour", "sommets": [[0, 0], [60, 0], [0, 90]]})), "forme libre")):
+    t = SL.calculer(d)["torsion"]
+    chk(f"{nom} : « non calculé », avec la raison ({mot})", t["cas"] == "non_calcule" and t["It"]["valeur"] is None and mot in t["It"]["raison"]
+        and all(t[k]["valeur"] is None for k in ("Iw", "centre_cisaillement", "Av_y", "Av_z")), t["It"])
+
+# ================================================================================================ 3 · contrôle indépendant
+print("\n=== 3 · Contrôle indépendant (polygone fin et convergence ; forme fermée reconnue)")
+CTRL = {}
+for nom, d, cas, seuil in (("Plat percé y = +89", DOC_PLAT[89.0], "rectangles_alignes", 1e-12), ("CHS entaillé", DOC_CHS, "tube_entaille", 1e-12),
+                           ("trois membrures", DOC_MEMB, "pieces_simples", 1e-12)):
+    t0 = time.perf_counter()
+    c = SCO.controler(d)
+    CTRL[nom] = (c, time.perf_counter() - t0)
+    p = c["polygone"]
+    ea = [li["ecarts"]["A"] for li in p["lignes"]]
+    chk(f"{nom} : polygone fin (64, 256, 1 024 côtés par tour) — l'écart à A, I, W DÉCROÎT et tombe sous 10⁻⁴ ; forme fermée « {cas} » à {seuil:.0e}",
+        p["converge"] and p["ecart_max"] <= 1e-4 and all(b <= a * 1.0001 + 1e-15 for a, b in zip(ea, ea[1:])) and c["forme_fermee"]["cas"] == cas
+        and c["forme_fermee"]["ecart_max"] <= seuil and c["tenu"], (p["ecart_max"], ea, c["forme_fermee"] and (c["forme_fermee"]["cas"], c["forme_fermee"]["ecart_max"])))
+c = CTRL["CHS entaillé"][0]["polygone"]
+chk("CHS entaillé : la convergence est en 1/n² (écart sur A divisé par plus de 10 de 256 à 1 024 côtés par tour) ; Richardson s'approche à 10⁻⁵",
+    c["lignes"][1]["ecarts"]["A"] / max(c["lignes"][2]["ecarts"]["A"], 1e-300) > 10 and c["richardson"]["ecarts"]["A"] < 1e-5
+    and c["richardson"]["ecarts"]["Wel_y_haut"] < 1e-5, [li["ecarts"] for li in c["lignes"]])
+c = CTRL["trois membrures"][0]["polygone"]
+chk("trois membrures : polygone à 1 024 côtés à 6,3·10⁻⁶ (1 − sin(2π/n)/(2π/n)) ; Richardson à 10⁻⁹",
+    abs(c["lignes"][2]["ecarts"]["A"] - (1 - math.sin(2 * math.pi / 1024) / (2 * math.pi / 1024))) < 1e-9 and c["richardson"]["ecarts"]["A"] < 1e-9, c["lignes"][2]["ecarts"])
+c = SCO.controler(doc(plein(1, {"type": "profil", "nom": "HEA 200"})))
+chk("HEA 200 entier : forme fermée « profilé entier » (valeurs du catalogue, congés en 36 segments) à 5·10⁻⁴ ; polygone fin convergent",
+    c["forme_fermee"]["cas"] == "profil_entier" and c["forme_fermee"]["ecart_max"] < 5e-4 and c["polygone"]["converge"] and c["tenu"], c["forme_fermee"])
+c = SCO.controler(doc(plein(1, {"type": "profil", "nom": "HEA 200"}), coupe(2, [12, 20], 30, "gauche")))
+chk("HEA 200 coupé à 30° (aucune forme fermée) : le polygone fin seul, convergent à 10⁻⁴", c["forme_fermee"] is None and c["polygone"]["converge"], c["polygone"]["ecart_max"])
+c = SCO.controler(doc(plein(1, {"type": "tube", "d": 1100, "t": 10.2}),
+                      trou(2, {"type": "entaille", "hote": 1, "angle": 90, "largeur": 150, "flancs": "paralleles"}, cibles=[1],
+                           repeter={"type": "polaire", "n": 3, "centre": [0, 0], "pas": 120})))
+chk("entaille à flancs PARALLÈLES (pas de forme fermée) : le polygone fin converge à 10⁻⁴", c["polygone"]["converge"], c["polygone"]["ecart_max"])
+
+
+def entailles(angle, n, pas):
+    """Le tube Ø 1 100 × 10,2 et n entailles de 60 (arc ext., flancs radiaux) tous les ``pas`` degrés depuis ``angle``."""
+    return doc(plein(1, {"type": "tube", "d": 1100, "t": 10.2}),
+               trou(2, {"type": "entaille", "hote": 1, "angle": angle, "largeur": 60, "mesure": "arc", "rayon": "ext", "flancs": "radiaux"},
+                    cibles=[1], repeter={"type": "polaire", "n": n, "centre": [0, 0], "pas": pas}))
+
+
+for angle_, n_, pas_ in ((90, 4, 90), (-90, 4, 90), (90, 12, 30)):
+    c = SCO.controler(entailles(angle_, n_, pas_))
+    chk(f"entailles ×{n_} tous les {pas_}° depuis {angle_}° (un arc au-delà de 2π ou sous 0) : le bord de l'entaille et celui du tube "
+        "ont les MÊMES sommets — pas de copeau qui déplace la fibre de droite ; le polygone converge à 10⁻⁴, le contrôle tient",
+        c["polygone"]["converge"] and c["tenu"] and c["polygone"]["lignes"][-1]["ecarts"]["Wel_z_droite"] < 1e-4,
+        (c["polygone"]["ecart_max"], c["polygone"]["lignes"][-1]["ecarts"]))
+vrai = GF.Arrangement.matiere
+
+
+def interdit(self, *a, **k):
+    raise RuntimeError("l'arrangement est interdit au contrôle")
+
+
+GF.Arrangement.matiere = interdit
+try:
+    m = SL.Modele(DOC_CHS)
+    v = SCO.polygone_fin(m, 256)
+    independant = v["A"] > 0
+except RuntimeError:
+    independant = False
+finally:
+    GF.Arrangement.matiere = vrai
+chk("le polygone fin n'emprunte PAS l'arrangement du calcul exact (il tourne quand l'arrangement est interdit)", independant)
+
+# ================================================================================================ 4 · mutations
+print("\n=== 4 · Mutations : chacune doit être vue")
+
+
+def controles():
+    a = SL.calculer(DOC_PLAT[100.0])
+    b = SL.calculer(doc(plein(1, {"type": "plat", "b": 200, "h": 100}), trou(2, {"type": "rect", "b": 40, "h": 40}),
+                        trou(3, {"type": "rect", "b": 40, "h": 40}, pos=[20, 0])))
+    c = SL.calculer(DOC_MEMB)
+    return (a["somme_operations"]["ecart_relatif"] < 1e-12 and pres(a["operations"][1]["A"], -220.0) and pres(b["operations"][2]["A"], -800.0)
+            and b["somme_operations"]["ecart_relatif"] < 1e-12 and c["somme_operations"]["ecart_relatif"] < 1e-12)
+
+
+chk("les contrôles des mutations passent sur le moteur intact", controles())
+vraie_ligne = SO.Historique.ligne
+
+
+def mut_outil_entier(self, j):
+    """Mutation : un outil enlève sa forme ENTIÈRE (l'ancien calcul), pas son effet réel."""
+    li = vraie_ligne(self, j)
+    if li["role"] == "trou" and li["A_propre"]:
+        li["A"] = -li["A_propre"]
+    return li
+
+
+def mut_deja_vide(self, j):
+    """Mutation : un trou enlève toute sa part sur ses cibles, même celle qu'un trou d'avant a déjà enlevée."""
+    li = vraie_ligne(self, j)
+    if li["role"] == "trou" and li["A_propre"] and li.get("deja_vide"):
+        li["A"] -= li["deja_vide"]
+    return li
+
+
+for nom, attr, mutant in (("un outil enlève sa forme entière", "ligne", mut_outil_entier),
+                          ("la zone commune de deux trous enlevée deux fois", "ligne", mut_deja_vide)):
+    vrai_ = getattr(SO.Historique, attr)
+    setattr(SO.Historique, attr, mutant)
+    try:
+        vu = not controles()
+    except Exception:
+        vu = True
+    finally:
+        setattr(SO.Historique, attr, vrai_)
+    chk(f"mutation « {nom} » : vue", vu)
+vrai_arc = GP.Arc.integrales
+
+
+def mut_arc(self, oy=0.0, oz=0.0):
+    pts = [self.point(k / 36) for k in range(37)]
+    tot = [0.0] * 6
+    for p1, p2 in zip(pts, pts[1:]):
+        for k, v in enumerate(GP.Segment(p1, p2).integrales(oy, oz)):
+            tot[k] += v
+    return tuple(tot)
+
+
+GP.Arc.integrales = mut_arc
+try:
+    c = SCO.controler(DOC_CHS)
+    vu = not c["tenu"]
+finally:
+    GP.Arc.integrales = vrai_arc
+chk("mutation « arc discrétisé dans le calcul exact » : le contrôle indépendant ne tient plus (forme fermée et polygone le voient)", vu)
+vrai_anneau = SCO._anneau
+
+
+def mut_anneau(contour, n_tour, o):
+    """Mutation : les sommets d'un arc aux angles k·2π/n NON ramenés dans le tour (le contrôle d'avant le 04/12/2026)."""
+    pas = 2.0 * math.pi / n_tour
+    pts = []
+    for e in contour:
+        pts.append((e.a[0] - o[0], e.a[1] - o[1]))
+        if not e.est_arc:
+            continue
+        lo, hi = min(e.t0, e.t0 + e.dt), max(e.t0, e.t0 + e.dt)
+        angles = [k * pas for k in range(int(math.floor(lo / pas)) + 1, int(math.ceil(hi / pas))) if lo + 1e-9 * pas < k * pas < hi - 1e-9 * pas]
+        if e.dt < 0.0:
+            angles.reverse()
+        pts.extend((e.c[0] + e.r * math.cos(t) - o[0], e.c[1] + e.r * math.sin(t) - o[1]) for t in angles)
+    return pts
+
+
+SCO._anneau = mut_anneau
+try:
+    vu = not SCO.controler(entailles(90, 4, 90))["tenu"]
+finally:
+    SCO._anneau = vrai_anneau
+chk("mutation « les sommets d'un arc pris hors du tour » : un copeau de 10⁻¹³ mm déplace la fibre de droite, le contrôle ne tient plus", vu)
+chk("le moteur est rétabli après les mutations", controles() and SCO.controler(DOC_CHS)["tenu"] and SCO.controler(entailles(90, 4, 90))["tenu"])
+
+# ================================================================================================ 5 · utilitaires de l'éditeur
+print("\n=== 5 · Entraxe, médiatrice, symétrie rompue")
+d = doc(plein(1, {"type": "tube", "d": 50, "t": 3}, pos=[-150, 0], repeter={"type": "lineaire", "n": 2, "pas": [300, 0]}),
+        plein(3, {"type": "tube", "d": 40, "t": 3}, pos=[37, 99]))
+chk("entraxe des deux tubes bas (copies d'une répétition linéaire) : 300 mm", pres(SD.entraxe(d, [1, 0], [1, 1]), 300.0, 1e-12))
+d2 = SD.poser_sur_mediatrice(d, 3, [1, 0], [1, 1], 250)
+cm = SD.cote_mediatrice(d2, 3, [1, 0], [1, 1])
+r2 = SL.calculer(d2)
+chk("le tube haut ACCROCHÉ sur la médiatrice à 250 mm de la ligne des centres : (0 ; 250), sans coordonnée calculée à la main ; même A et z_G que le cahier",
+    d2["objets"][1]["pos"] == [0.0, 250.0] and abs(cm["decalage"]) < 1e-12 and pres(cm["hauteur"], 250.0, 1e-12)
+    and abs(r2["A"] / 100 - 12.34646) < 5e-6 and abs(r2["zG"] - 70.61069) < 5e-6, (d2["objets"][1]["pos"], cm))
+d3 = SD.regler_entraxe(d2, [1, 0], [1, 1], 400, fixe="milieu")
+chk("régler l'entraxe à 400 mm, milieu fixe : le PAS de la répétition devient 400, l'original passe à −200 ; le tube haut reste sur la médiatrice",
+    d3["objets"][0]["repeter"]["pas"] == [400.0, 0.0] and d3["objets"][0]["pos"] == [-200.0, 0.0] and abs(SD.cote_mediatrice(d3, 3, [1, 0], [1, 1])["decalage"]) < 1e-12)
+d4 = SD.regler_entraxe(d2, [1, 0], 3, 100, fixe="a")
+chk("régler l'entraxe de deux objets (a fixe) : b glisse sur la droite qui les joint jusqu'à 100 mm", pres(SD.entraxe(d4, [1, 0], 3), 100.0, 1e-9))
+try:
+    SD.regler_entraxe(d2, [1, 1], 3, 100, fixe="b")
+    refus = False
+except SD.ErreurDocument as ex:
+    refus = "détacher" in str(ex)
+chk("une copie ne se déplace pas seule : refus qui dit « la détacher d'abord »", refus)
+d5 = SD.detacher(d2, 1)
+d5 = SD.regler_entraxe(d5, 1, 3, SD.entraxe(d5, 1, 3) + 20, fixe="b")
+r5 = SL.calculer(d5)
+chk("symétrie ROMPUE : détacher la copie, éloigner le tube gauche de 20 mm — y_G quitte l'axe, I_yz apparaît, la torsion reste « pièces disjointes »",
+    abs(r5["yG"]) > 1.0 and abs(r5["Iyz"]) > 1.0 and r5["torsion"]["cas"] == "pieces_disjointes", (r5["yG"], r5["Iyz"]))
+
+# ================================================================================================ 6 · temps, chemin sans numpy
+print("\n=== 6 · Temps de calcul (CPython) et chemin sans numpy")
+temps = {}
+for nom, dd in (("Plat percé", DOC_PLAT[89.0]), ("CHS entaillé", DOC_CHS), ("trois membrures", DOC_MEMB)):
+    meilleur = math.inf
+    for _ in range(3):
+        t0 = time.perf_counter()
+        SL.calculer(dd)
+        meilleur = min(meilleur, time.perf_counter() - t0)
+    temps[nom] = round(meilleur * 1000, 1)
+chk(f"les trois cas du § 6, tableau par opération et torsion compris, en moins de 300 ms chacun (ms : {temps})", max(temps.values()) < 300.0, temps)
+tc = {k: round(v[1] * 1000) for k, v in CTRL.items()}
+chk(f"le contrôle indépendant (trois finesses de polygone et la forme fermée) en moins de 1 s par cas (ms : {tc})", max(tc.values()) < 1000, tc)
+sonde = ("import sys\nclass R:\n    def find_spec(self, n, p=None, t=None):\n"
+         "        if n.split('.')[0] in ('numpy','scipy','streamlit','matplotlib','reportlab','pandas'):\n"
+         "            raise ImportError(n)\nsys.meta_path.insert(0, R())\n"
+         f"sys.path.insert(0, {RACINE!r})\nfrom rdm import section_libre as SL, section_controle as SC\n"
+         "d = {'version': 2, 'objets': [{'id': 1, 'forme': {'type': 'profil', 'nom': 'HEA 200'}}, {'id': 2, 'forme': {'type': 'tube', 'd': 1100, 't': 10.2}, 'pos': [2000, 0]},"
+         " {'id': 3, 'role': 'trou', 'forme': {'type': 'entaille', 'hote': 2, 'angle': 90, 'largeur': 150}, 'cibles': [2]}]}\n"
+         "r = SL.calculer(d)\nc = SC.controler(d, r, (64, 256))\n"
+         "print(r['ok'], 'numpy' in sys.modules, len(r['operations']), r['torsion']['cas'], c['polygone']['converge'])")
+rr_ = subprocess.run([sys.executable, "-c", sonde], capture_output=True, text=True)
+chk("tableau, torsion et contrôle indépendant tournent SANS numpy ni scipy (sous-processus qui les refuse)",
+    rr_.returncode == 0 and rr_.stdout.split()[:2] == ["True", "False"], (rr_.stdout, rr_.stderr[-400:]))
+
+print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
+sys.exit(1 if KO else 0)

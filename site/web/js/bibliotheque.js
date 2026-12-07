@@ -33,7 +33,8 @@ export function ouvrirBibliotheque(hote, ctx) {
     racine: document,
     signal,
     rubrique: q.get("rubrique"),
-    demander: (rubrique, params) => client.demander({ action: "consulter", bibliotheque: BIB, rubrique, params }),
+    // (o : { note } — l'éditeur de section demande sa note PDF ; le travailleur charge alors le paquet de la note)
+    demander: (rubrique, params, o) => client.demander({ action: "consulter", bibliotheque: BIB, rubrique, params }, o),
     apres: (r) => {
       // l'adresse suit : la rubrique, puis chaque paramètre ; le titre de l'onglet aussi
       const u = new URLSearchParams();

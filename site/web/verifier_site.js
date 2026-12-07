@@ -9421,7 +9421,8 @@ const principal = async () => {
       g.on('console', (m) => { if (m.type() === 'error') g.erreurs.push(m.text().slice(0, 300)); });
       await g.goto(`${BASE}/bibliotheque-autres`);
       await attendreAutres(g);
-      for (const [r, unite] of OUTILS) {
+      // (Sections : l'éditeur de section a son propre bloc, plus bas — refonte 7/8 ; le harnais SUIT)
+      for (const [r, unite] of OUTILS.filter(([r_]) => r_ !== 'sections')) {
         await g.click(`.bib-m[data-rubrique="${r}"]`);
         await calmeAutres(g);
         // la vue de départ : le Formulaire pour Poutres et Plaques, le constructeur pour Sections (le harnais SUIT : avant le
@@ -9451,17 +9452,6 @@ const principal = async () => {
             m.prises >= 1 && m.prisesLibres === 0, JSON.stringify({ prises: m.prises, libres: m.prisesLibres }));
         }
         await g.screenshot({ path: path.join(OUT, `site_bib_autres_${r}_${nomF}.png`) });
-        if (r === 'sections') {
-          // la fiche « Formules de section », puis le retour au constructeur : la section n'a pas bougé
-          const avant = await adresse(g);
-          await cliquerVue(g, 'formulaire');
-          await verifFiche(g, r, nomF, w, h, doigt, TITRES_FICHE[r]);
-          await cliquerVue(g, 'calculer');
-          const apres = await adresse(g);
-          verif(`bibliothèque autres ${nomF} · sections : constructeur → « Formules de section » → constructeur, la section est la même (n, éléments, positions)`,
-            ['n', 'k1', 'p1', 'k2', 'b2', 'h2', 'y2', 'z2', 'sel'].every((k) => avant[k] === apres[k]) && /5\s?502,47/.test(await g.locator('.bib-val').textContent()),
-            JSON.stringify({ avant, apres }));
-        }
       }
       if (nomF === 'pc') {
         // AU CLAVIER : Tab jusqu'à un choix, Entrée ; Maj+Tab, Espace ; « Ouvrir ce cas dans le calculateur » par Entrée — la
@@ -9566,73 +9556,9 @@ const principal = async () => {
         && imp.fiche && imp.formules >= 15 && imp.lignes >= 5 && /P·L\/4/.test(imp.texte) && /Lien direct/.test(imp.texte), JSON.stringify({ ...imp, texte: undefined }));
       verif(`bibliothèque autres ${nomF} · impression d'une fiche : le domaine, la convention et la légende, repliés à l'écran, s'impriment en entier (${imp.legende} lignes de légende)`,
         imp.repliFerme && imp.repli && imp.legende >= 4 && /Domaine de validité/.test(imp.texte) && /Convention de signes/.test(imp.texte), JSON.stringify({ repli: imp.repli, ferme: imp.repliFerme, legende: imp.legende }));
-      // la SÉLECTION d'une pièce par le dessin (Sections) : elle est choisie, seul son panneau est déplié, et il se voit
-      await g.goto(`${BASE}/bibliotheque-autres?rubrique=sections&vue=calculer`);
-      await attendreAutres(g);
-      const piece = g.locator('.rdm-svg g.elt[data-element="2"] > path');
-      const bp = await piece.boundingBox();
-      if (doigt) await g.touchscreen.tap(bp.x + bp.width * 0.8, bp.y + bp.height / 2); else await g.mouse.click(bp.x + bp.width * 0.8, bp.y + bp.height / 2);
-      await calmeAutres(g);
-      await g.waitForTimeout(250);
-      const choisi = await g.evaluate((haut) => {
-        const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-        const on = document.querySelector('#bib-tableau .rdm-el.on');
-        const r = on ? on.getBoundingClientRect() : null;
-        // à l'écran : le panneau entier au-dessus de la barre du bas (80 px), ou, s'il est plus haut que l'écran, son haut près
-        // du haut — sans le défilement de data-voir, au téléphone, il commençait à 597 px et finissait sous la barre (mesuré)
-        return { sel: new URLSearchParams(location.search).get('sel'), element: on ? on.dataset.element : null, ouverts: document.querySelectorAll('#bib-tableau .rdm-el-f').length,
-          panneau: vis(on && on.querySelector('.rdm-el-f')), titre: on ? (on.querySelector('.rdm-el-h') || {}).textContent : '', haut: r ? Math.round(r.top) : null,
-          bas: r ? Math.round(r.bottom) : null, dansEcran: !!r && r.top >= 0 && (r.bottom <= haut - 80 || r.top <= 140),
-          // la barre du bas (téléphone) : là où l'œil la voit — elle passait SUR le panneau, à 453 px (01/12/2026)
-          nav: vis(document.querySelector('.mnav')) ? [Math.round(document.querySelector('.mnav').getBoundingClientRect().top), Math.round(document.querySelector('.mnav').getBoundingClientRect().bottom)] : null,
-          defile: Math.round(scrollY) };
-      }, h);
-      verif(`bibliothèque autres ${nomF} · sections : ${doigt ? 'toucher' : 'cliquer'} la pièce 2 sur le dessin la choisit ; seul SON panneau est déplié (« ${(choisi.titre || '').trim()} ») et il est à l'écran`,
-        choisi.sel === '2' && choisi.element === '2' && choisi.ouverts === 1 && choisi.panneau && /Modifier l'élément choisi · n° 2/.test(choisi.titre || '') && choisi.dansEcran,
-        JSON.stringify(choisi));
-      if (choisi.nav) verif(`bibliothèque autres ${nomF} · sections : la page descendue de ${choisi.defile} px vers le panneau, la barre du bas reste au bas de l'écran (${choisi.nav.join('–')} px pour ${h}) et ne le couvre pas`,
-        Math.abs(choisi.nav[1] - h) <= 1, JSON.stringify(choisi.nav));
-      await g.screenshot({ path: path.join(OUT, `site_bib_autres_sections_piece_${nomF}.png`) });
       if (nomF === 'pc') {
-        await g.goto(`${BASE}/bibliotheque-autres?rubrique=sections&vue=calculer`);
-        await attendreAutres(g);
-        // ---- sections : glisser l'élément 2 (le plat posé sur le HEA 200), un clic choisit, ajouter, retirer, un exemple
         const pasEcran = (sel) => g.evaluate((sel) => JSON.parse(document.querySelector(sel).dataset.glisser).ech * document.querySelector('.rdm-svg').getScreenCTM().a, sel);
-        let bb = await g.locator('.rdm-svg g.elt[data-element="2"] > path').boundingBox();
-        let ech = await pasEcran('.rdm-svg g.elt[data-element="2"]');
-        await g.mouse.move(bb.x + bb.width / 2 + 40, bb.y + bb.height / 2);
-        await g.mouse.down();
-        await g.mouse.move(bb.x + bb.width / 2 + 40 + 30 * ech, bb.y + bb.height / 2 - 20 * ech, { steps: 8 });
-        const pendant = await g.evaluate(() => ({ t: (document.querySelector('.rdm-svg text.glis-t') || {}).textContent || '',
-          suit: document.querySelector('.rdm-svg g.elt[data-element="2"]').classList.contains('glisse') }));
-        await g.mouse.up();
-        await calmeAutres(g);
-        let q = await adresse(g);
-        verif('bibliothèque autres pc · sections : glisser le plat de (+30 ; +20) mm → y2 = 30, z2 = 121, il devient l\'élément choisi ; pendant le geste il suit et une étiquette dit sa position',
-          q.y2 === '30' && q.z2 === '121' && q.sel === '2' && pendant.suit && /30/.test(pendant.t) && /121/.test(pendant.t), JSON.stringify({ q, pendant }));
-        bb = await g.locator('.rdm-svg g.elt[data-element="1"] > path').boundingBox();
-        await g.mouse.click(bb.x + bb.width / 2, bb.y + bb.height - 6);
-        await calmeAutres(g);
-        q = await adresse(g);
-        verif('bibliothèque autres pc · sections : un clic choisit le profilé sans le déplacer', q.sel === '1' && (q.y1 || '0') === '0' && (q.z1 || '0') === '0', JSON.stringify(q));
-        await g.locator('.rdm-elements .rdm-plus button', { hasText: 'Plat' }).first().click();
-        await calmeAutres(g);
-        q = await adresse(g);
-        const pose = q.n === '3' && q.sel === '3';
-        await g.locator('.rdm-el.on button[aria-label^="Retirer"]').click();
-        await calmeAutres(g);
-        q = await adresse(g);
-        verif('bibliothèque autres pc · sections : « + Plat » ajoute un troisième élément, choisi ; « Retirer » le retire et l\'adresse n\'en garde rien',
-          pose && q.n === '2' && !Object.keys(q).some((k) => /^[a-z]+3(_\d+)?$/.test(k)), JSON.stringify(q));
-        await g.locator('.rdm-ex button', { hasText: 'Demi-HEA' }).click();
-        await calmeAutres(g);
-        q = await adresse(g);
-        verif('bibliothèque autres pc · sections : l\'exemple « Demi-HEA » remplace la section (un HEA 300 coupé à mi-hauteur, seul)', q.n === '1' && q.p1 === 'HEA 300' && q.c1 === 'haut' && !('k2' in q), JSON.stringify(q));
-        await g.locator('.rdm-el-f input[data-param="y1"]').fill('25');
-        await g.keyboard.press('Tab');
-        await calmeAutres(g);
-        const foyer = await g.evaluate(() => document.activeElement && document.activeElement.dataset.param);
-        verif('bibliothèque autres pc · sections : saisir y1 = 25 puis Tab → la valeur est prise et le champ suivant (z1) garde le foyer', (await adresse(g)).y1 === '25' && foyer === 'z1', String(foyer));
+        let bb, ech, q;
         // ---- poutres : glisser la charge ponctuelle, la borne, la ligne « flèche »
         await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&n=2&t2=P&a2=2`);
         await attendreAutres(g);
@@ -9684,6 +9610,384 @@ const principal = async () => {
           imp.menu === 'none' && imp.barre === 'none' && imp.entete !== 'none' && imp.entete !== 'absent' && /rdm-imp/.test(imp.premier) && imp.feuille >= 8, JSON.stringify(imp));
       }
       verif(`bibliothèque autres ${nomF} : aucune erreur JavaScript`, !g.erreurs.length, g.erreurs.join(' | ').slice(0, 300));
+      await c.close();
+    }
+  }
+
+  // ---------------------------------------------- « Section quelconque » : l'ÉDITEUR aux gestes (refonte 7/8 ; spec RS2 § 14, § 15)
+  // Sur le VRAI moteur (Pyodide), aux cinq formats (téléphone 390×844 et 390×500, tablettes, PC) : les parcours du cahier joués
+  // geste par geste et COMPTÉS contre les cibles du § 0.3 (CHS ×3 : 7 gestes dont 3 valeurs ; membrures : 11 ; Plat percé : 6 ;
+  // demi-HEA depuis le vide : 6 ; W haut : 1), les chiffres lus à l'écran contre ceux du moteur (cahier § 6), ce que l'œil voit
+  // (cibles de 44 px au doigt, pastilles sans chevauchement, dessin de 60 % de la hauteur au téléphone), une ancienne adresse,
+  // la fiche « Formules de section » et retour, la note PDF. Les contrôles de l'ancien constructeur (« 5 502,47 » par défaut,
+  // glisser de (+30 ; +20), « + Plat », Demi-HEA par ses paramètres, Tab de y₁ à z₁) sont remplacés : le harnais SUIT l'écran.
+  if (!FILTRE || ['bibliotheque', 'bibliotheque_autres'].includes(FILTRE)) {
+    const SQ = `${BASE}/bibliotheque-autres?rubrique=sections`;
+    const FORMATS_SQ = [['tel', 390, 844, true], ['tel500', 390, 500, true], ['tablette', 1180, 820, true], ['portrait', 820, 1180, true], ['pc', 1440, 900, false]];
+    const norm = (t) => String(t ?? '').replace(/[  ]/g, ' ').trim();
+    const sqCalme = async (g, ms = 300) => {
+      await g.waitForFunction(() => { const c = document.querySelector('[data-sq-editeur]'); return c && !c.hasAttribute('aria-busy'); }, null, { timeout: 60000 });
+      await g.waitForTimeout(ms);
+    };
+    const sqOuvrir = async (g, suite = '') => {
+      await g.goto(SQ + suite);
+      await pretEcran(g);
+      await g.waitForSelector('[data-sq-editeur] #sq-resultats .sq-res-c', { timeout: 240000 });
+      await sqCalme(g, 500);
+    };
+    // le point écran d'un point du modèle [y, z] (mm)
+    const sqEcran = (g, y, z) => g.evaluate(([y, z]) => {
+      const svg = document.querySelector('svg[data-sq-dessin]'), zone = document.querySelector('[data-sq-zone]');
+      const [vx, vy, vw] = svg.getAttribute('viewBox').split(' ').map(Number);
+      const r = zone.getBoundingClientRect();
+      const s = r.width / vw;
+      return [r.left + (y - vx) * s, r.top + (-z - vy) * s];
+    }, [y, z]);
+    const sqToucher = (g, doigt, x, y) => (doigt ? g.touchscreen.tap(Math.round(x), Math.round(y)) : g.mouse.click(Math.round(x), Math.round(y)));
+    const sqSel = async (g, doigt, sel) => {
+      const el = g.locator(sel).first();
+      await el.waitFor({ state: 'visible', timeout: 8000 });
+      if (doigt) await el.tap({ timeout: 8000 }); else await el.click({ timeout: 8000 });
+    };
+    // une valeur tapée : au doigt sur le pavé du site (sa première touche remplace la valeur), au clavier sur le champ
+    const sqTaper = async (g, doigt, texte, fin = 'ok') => {
+      if (doigt) {
+        await g.locator('.pave').first().waitFor({ state: 'visible', timeout: 8000 });
+        for (const ch of texte) await sqSel(g, doigt, `.pave button[data-touche="${ch === '-' ? '±' : ch}"]`);
+        await sqSel(g, doigt, `.pave button[data-touche="${fin}"]`);
+      } else {
+        const c = g.locator('#sq-saisie [data-sq-champ]');
+        await c.waitFor({ state: 'visible', timeout: 8000 });
+        await c.fill(texte);
+        await c.press(fin === 'ok' ? 'Enter' : 'Tab');
+      }
+    };
+    // un trait (glisser) : au doigt par le protocole DevTools (les vrais événements tactiles), à la souris par la souris
+    const sqGlisser = async (g, doigt, a, z_) => {
+      if (!doigt) { await g.mouse.move(a[0], a[1]); await g.mouse.down(); await g.mouse.move(z_[0], z_[1], { steps: 12 }); await g.mouse.up(); return; }
+      const cdp = g._cdp || (g._cdp = await g.context().newCDPSession(g));
+      const pt = (x, y) => [{ x: Math.round(x), y: Math.round(y), id: 1, radiusX: 4, radiusY: 4, force: 1 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(...a) });
+      for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(a[0] + (z_[0] - a[0]) * i / 12, a[1] + (z_[1] - a[1]) * i / 12) }); await g.waitForTimeout(16); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const sqPincer = async (g, c0, f) => {
+      const cdp = g._cdp || (g._cdp = await g.context().newCDPSession(g));
+      const pts = (d) => [{ x: Math.round(c0[0] - d), y: Math.round(c0[1]), id: 1 }, { x: Math.round(c0[0] + d), y: Math.round(c0[1]), id: 2 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(40) });
+      for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(40 + (40 * f - 40) * i / 8) }); await g.waitForTimeout(16); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const sqValeurs = (g) => g.evaluate(() => {
+      const o = {};
+      for (const x of document.querySelectorAll('#sq-resultats [data-sq-res]')) o[x.dataset.sqRes] = (x.querySelector('.sq-v') || {}).textContent;
+      for (const x of document.querySelectorAll('#sq-resultats [data-sq-w]')) o[`W:${x.dataset.sqW}`] = (x.querySelector('.sq-v') || {}).textContent;
+      return o;
+    });
+    const sqCotes = (g) => g.$$eval('.sq-pastille', (xs) => xs.filter((x) => !x.hidden).map((x) => x.textContent.replace(/[  ]/g, ' ')));
+    const sqVisible = (g, sel) => g.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && (r.width > 0 || r.height > 0); }, sel);
+    const sqEgal = (nom, vu, att) => verif(`${nom} = ${att}`, norm(vu) === att, `vu « ${norm(vu)} »`);
+    // ce que l'œil voit : cibles ≥ 44 px au doigt, pastilles sans chevauchement ni posées sur la matière, la hauteur du dessin
+    const sqMesurer = (g, doigt) => g.evaluate((doigt) => {
+      const vis = (el) => el && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && el.getBoundingClientRect().width > 0;
+      const coque = document.querySelector('[data-sq-editeur]');
+      const cibles = [...coque.querySelectorAll('button, [role=button], a[href], summary')].filter(vis);
+      const petites = doigt ? cibles.filter((x) => { const r = x.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5; })
+        .map((x) => `${(x.dataset.sqAct || x.dataset.sqOutil || x.dataset.sqCote || x.dataset.sqW || x.dataset.sqRes || x.textContent).slice(0, 20)} ${Math.round(x.getBoundingClientRect().width)}×${Math.round(x.getBoundingClientRect().height)}`) : [];
+      const pas = [...coque.querySelectorAll('.sq-pastille')].filter(vis).map((x) => ({ cle: x.dataset.sqCote, r: (x.querySelector('.sq-p') || x).getBoundingClientRect() }));
+      const chev = [];
+      for (let i = 0; i < pas.length; i++) for (let j = i + 1; j < pas.length; j++) {
+        const a = pas[i].r, z = pas[j].r;
+        if (a.left < z.right - 1 && z.left < a.right - 1 && a.top < z.bottom - 1 && z.top < a.bottom - 1) chev.push(`${pas[i].cle} × ${pas[j].cle}`);
+      }
+      const mat = coque.querySelector('path[data-sq-matiere]');
+      const surMatiere = [];
+      if (mat) {
+        const m = mat.getScreenCTM().inverse();
+        for (const x of pas) if (mat.isPointInFill(new DOMPoint((x.r.left + x.r.right) / 2, (x.r.top + x.r.bottom) / 2).matrixTransform(m))) surMatiere.push(x.cle);
+      }
+      const zone = coque.querySelector('[data-sq-zone]').getBoundingClientRect();
+      return { petites, chev, surMatiere, dessin: Math.round(zone.height), hauteur: innerHeight, page: document.documentElement.scrollWidth };
+    }, doigt);
+    for (const [nomF, w, h, doigt] of FORMATS_SQ) {
+      const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: doigt && w < 900, hasTouch: doigt });
+      const g = await c.newPage();
+      g.erreurs = [];
+      g.on('pageerror', (e) => g.erreurs.push(e.message));
+      g.on('console', (m) => { if (m.type() === 'error') g.erreurs.push(m.text().slice(0, 300)); });
+      const F = `section quelconque ${nomF}`;
+      // ---- vide : une adresse vide ouvre une section vide, le choix de la première pièce ouvert, Note PDF grisée, plein écran
+      await sqOuvrir(g);
+      const v0 = await g.evaluate(() => ({ etat: document.querySelector('[data-sq-editeur]').dataset.sqEtat, plein: document.body.hasAttribute('data-sq-plein'),
+        formes: !document.querySelector('#sq-formes').hidden, pdf: document.querySelector('[data-sq-act="note_pdf"]').getAttribute('aria-disabled') }));
+      verif(`${F} : une adresse vide ouvre une section VIDE, le choix de la première pièce ouvert, « Note PDF » grisée, l'éditeur en plein écran`,
+        v0.etat === 'vide' && v0.plein && v0.formes && v0.pdf === 'true', JSON.stringify(v0));
+      // ---- CHS Ø 1 100 × 10,2, trois entailles (P4) : Tube, « 1100 », « 10,2 », Enlever, toucher la paroi, « 150 », ✓ ×3
+      let n = 0;
+      await sqSel(g, doigt, '[data-sq-forme="tube"]'); n++;
+      await sqTaper(g, doigt, '1100', doigt ? 'suivant' : 'tab'); n++;
+      await sqTaper(g, doigt, '10,2'); n++;
+      await sqCalme(g);
+      await sqSel(g, doigt, '[data-sq-barre] [data-sq-outil="enlever"]'); n++;
+      await sqToucher(g, doigt, ...(await sqEcran(g, 0, 545))); n++;
+      await sqCalme(g, 250);
+      await sqTaper(g, doigt, '150'); n++;
+      await sqCalme(g, 400);
+      const prop = await g.evaluate(() => ({ pilule: (document.querySelector('#sq-suggestion') || {}).textContent || '',
+        fantomes: [...document.querySelectorAll('[data-sq-fantome]')].filter((x) => x.getBoundingClientRect().width > 0).length }));
+      verif(`${F} · CHS : « ✓ ×3 autour du centre » proposé SUR le dessin, les deux sœurs en fantôme`, /×3 autour du centre/.test(prop.pilule) && prop.fantomes === 2, JSON.stringify(prop));
+      if (nomF === 'tel' || nomF === 'pc') await g.screenshot({ path: path.join(OUT, `site_sq_chs_propose_${nomF}.png`) });
+      await sqSel(g, doigt, '#sq-suggestion [data-sq-act="accepter"]'); n++;
+      await sqCalme(g, 400);
+      let v = await sqValeurs(g);
+      for (const [k, att] of [['A', '303,74'], ['Iy', '450 971,49'], ['Iz', '450 971,49'], ['W:haut', '8 276,31'], ['W:bas', '8 199,48'], ['W:droite', '8 199,48'],
+        ['W:gauche', '8 199,48'], ['masse', '238,44']]) sqEgal(`${F} · CHS ×3 : ${k}`, v[k], att);
+      let cotes = await sqCotes(g);
+      verif(`${F} · CHS : la cote de l'entaille a la forme de ce qu'elle mesure (« ◠ 150 · R ext 550 », en arc) et « ×3 · 120° »`,
+        cotes.includes('◠ 150 · R ext 550') && cotes.includes('×3 · 120°') && await sqVisible(g, '[data-sq-cote-trait="2:largeur"] path.sq-cl'), cotes.join(' | '));
+      verif(`${F} · CHS : 7 gestes dont 3 valeurs tapées (spec § 0.3)`, n === 7, String(n));
+      const m4 = await sqMesurer(g, doigt);
+      verif(`${F} · au repos : cibles de 44 px au doigt, aucune pastille chevauchée ni posée sur la matière, rien ne dépasse (${w} px)`,
+        !m4.petites.length && !m4.chev.length && !m4.surMatiere.length && m4.page <= w + 1, JSON.stringify(m4));
+      if (w < 900) verif(`${F} · au téléphone, le dessin garde ${m4.dessin} px (60 % de ${h} au moins ; 345 en fenêtre basse)`, m4.dessin >= (h < 600 ? 300 : 0.6 * h), String(m4.dessin));
+      // ---- les résultats détaillés (G, Wpl, Iyz, Ip, torsion, cisaillement, Opérations) : au téléphone, la POIGNÉE ouvre la
+      //      feuille des résultats (85 % de la hauteur), « Détails » s'y voit et s'y touche, la poignée la referme ; aux autres
+      //      formats, « Détails » est dans la colonne (relecture du 07/12/2026 : la feuille faisait 1 px, et la poignée était
+      //      cachée en fenêtre basse — le harnais ne la touchait jamais)
+      const sqDetails = () => g.evaluate(() => {
+        const res = document.querySelector('#sq-resultats'), ed = document.querySelector('[data-sq-editeur]').getBoundingClientRect(), r = res.getBoundingClientRect();
+        const s = document.querySelector('details[data-sq-pli="details"] > summary');
+        s.scrollIntoView({ block: 'nearest' });
+        const q = s.getBoundingClientRect(), x = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+        return { ouverte: res.hasAttribute('data-sq-feuille'), h: Math.round(r.height), H: Math.round(ed.height), vu: s.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && q.height > 0,
+          atteint: !!x && s.contains(x), texte: document.querySelector('details[data-sq-pli="details"]').textContent.replace(/[  ]/g, ' ') };
+      });
+      const sqPoignee = () => g.evaluate(() => { const e = document.querySelector('#sq-resultats [data-sq-act="feuille"]'); if (!e) return null; const r = e.getBoundingClientRect();
+        return e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && r.width > 0 ? [r.left + r.width / 2, r.top + r.height / 2, Math.round(r.width), Math.round(r.height)] : null; });
+      let det;
+      // (la feuille est celle du TÉLÉPHONE, < 700 px de large ; la tablette portrait pose ses résultats sous le dessin,
+      //  spec § 2.3 : « Détails » y est vu et atteint dans la colonne — le contrôle à 820 px demandait une poignée qui n'y est pas)
+      if (w < 700) {
+        const p0 = await sqPoignee();
+        verif(`${F} : la poignée des résultats se voit et se touche (44 px au moins)`, !!p0 && p0[2] >= 44 && p0[3] >= 44, JSON.stringify(p0));
+        if (p0) await sqToucher(g, doigt, p0[0], p0[1]);
+        await g.waitForTimeout(350);
+        det = await sqDetails();
+        verif(`${F} : poignée touchée → la feuille des résultats (${det.h} px sur ${det.H} : 80 % au moins), « Détails » vu et atteint`,
+          det.ouverte && det.h >= 0.8 * det.H && det.vu && det.atteint, JSON.stringify({ ...det, texte: undefined }));
+        if (nomF === 'tel') await g.screenshot({ path: path.join(OUT, `site_sq_feuille_${nomF}.png`) });
+        const p1 = await sqPoignee();
+        if (p1) await sqToucher(g, doigt, p1[0], p1[1]);
+        await g.waitForTimeout(350);
+        const ferme = await g.evaluate(() => { const r = document.querySelector('#sq-resultats'); return !r.hasAttribute('data-sq-feuille') && r.getBoundingClientRect().height <= 110; });
+        verif(`${F} : la poignée, en haut de la feuille, la referme (la bande revient)`, !!p1 && ferme, JSON.stringify(p1));
+        if (nomF === 'tel') {                    // glisser la bande vers le haut l'ouvre aussi (les vrais événements tactiles)
+          const rb = await g.evaluate(() => { const r = document.querySelector('#sq-resultats').getBoundingClientRect(); return [r.left + 60, r.top + 40]; });
+          await sqGlisser(g, doigt, rb, [rb[0], rb[1] - 160]);
+          await g.waitForTimeout(350);
+          const ouv = await g.evaluate(() => document.querySelector('#sq-resultats').hasAttribute('data-sq-feuille'));
+          const p2 = await sqPoignee();
+          if (p2) await sqToucher(g, doigt, p2[0], p2[1]);
+          await g.waitForTimeout(300);
+          verif(`${F} : glisser la bande vers le haut ouvre la feuille des résultats`, ouv, String(ouv));
+        }
+      } else {
+        det = await sqDetails();
+        verif(`${F} : « Détails » vu et atteint dans la colonne des résultats`, det.vu && det.atteint, JSON.stringify({ ...det, texte: undefined }));
+      }
+      verif(`${F} : Détails dit le centre et les aires de cisaillement, « non calculés », la raison UNE fois`,
+        /It, Iw, centre et aires de cisaillement : non calculés — tube entaillé/.test(det.texte) && (det.texte.match(/non calcul/g) || []).length === 1, det.texte.slice(-260));
+      // ---- W haut (P9) : un toucher montre la fibre, G, v, la fibre d'origine enlevée et la ligne de formule chiffrée
+      await sqSel(g, doigt, '#sq-resultats [data-sq-w="haut"]');
+      await sqCalme(g, 250);
+      const lab = await g.$$eval('[data-sq-expl="W:haut"] text', (xs) => xs.map((x) => x.textContent.replace(/[  ]/g, ' ')));
+      const formule = norm(await g.evaluate(() => (document.querySelector('#sq-explication .sq-formule') || {}).textContent));
+      const encartT = norm(await g.evaluate(() => (document.querySelector('[data-sq-encart-vue] .sq-encart-g') || {}).textContent));
+      verif(`${F} · W haut (1 geste) : la fibre, G, « v haut = 544,894 », « avant : 550 · enlevée par ② », l'encart qui porte l'écart « 5,106 » et la formule « … 450 971,49 cm⁴ / 54,4894 cm = 8 276,31 cm³ »`,
+        await sqVisible(g, '[data-sq-fibre="haut"]') && await sqVisible(g, '[data-sq-fibre-origine="haut"]') && lab.includes('v haut = 544,894')
+        && lab.includes('avant : 550 · enlevée par ②') && formule.includes('450 971,49 cm⁴ / 54,4894 cm = 8 276,31 cm³') && /^5,106 · ×\d+$/.test(encartT),
+        `${lab.join(' | ')} || ${formule} || encart « ${encartT} »`);
+      await g.screenshot({ path: path.join(OUT, `site_sq_w_haut_${nomF}.png`) });
+      // ---- annuler, rétablir, vue entière : toujours au même endroit
+      await sqSel(g, doigt, '[data-sq-act="annuler"]');
+      await sqCalme(g, 300);
+      const annule = (await sqValeurs(g)).A;
+      await sqSel(g, doigt, '[data-sq-act="retablir"]');
+      await sqCalme(g, 300);
+      verif(`${F} · annuler (1 geste) : la troisième entaille partie (A 334,06) ; rétablir : 303,74`, norm(annule) === '334,06' && norm((await sqValeurs(g)).A) === '303,74', `${annule}`);
+      if (nomF === 'tel500' || nomF === 'tel') {
+        // P11 : un doigt DANS l'entaille ②, contre le flanc (la paroi du tube à 2 px) → « Lequel ? » nomme l'entaille et le tube
+        // (relecture du 07/12/2026 : ② était choisie d'office)
+        const a11 = (90 + 7.0) * Math.PI / 180;
+        await sqToucher(g, doigt, ...(await sqEcran(g, 545 * Math.cos(a11), 545 * Math.sin(a11))));
+        await g.waitForTimeout(300);
+        const lq = await g.$$eval('#sq-lequel:not([hidden]) button[data-sq-cible]', (xs) => xs.map((x) => x.textContent.replace(/[  ]/g, ' ')));
+        verif(`${F} · P11 : un doigt dans l'entaille contre la paroi → « Lequel ? » nomme l'entaille et le tube`,
+          lq.length >= 2 && lq.some((t) => /Entaille/.test(t)) && lq.some((t) => /Tube/.test(t)), lq.join(' | '));
+        if (lq.length) await sqSel(g, doigt, '#sq-lequel button[data-sq-cible]');
+      }
+      // ---- trois membrures (P7) : Tube 50 × 3, Répéter, Symétrique, « 300 », Ajouter, Tube « 40 », la médiatrice, « 250 »
+      await sqOuvrir(g);
+      n = 0;
+      await sqSel(g, doigt, '[data-sq-forme="tube"]'); n++;
+      await sqTaper(g, doigt, '50', doigt ? 'suivant' : 'tab'); n++;
+      await sqTaper(g, doigt, '3'); n++;
+      await sqCalme(g);
+      await sqSel(g, doigt, '[data-sq-barre] [data-sq-outil="repeter"]'); n++;
+      await sqSel(g, doigt, '#sq-minibarre [data-sq-act="sym"]'); n++;
+      await sqCalme(g, 400);
+      await sqTaper(g, doigt, '300'); n++;
+      await sqCalme(g, 400);
+      await sqSel(g, doigt, '[data-sq-barre] [data-sq-outil="ajouter"]'); n++;
+      await sqSel(g, doigt, '[data-sq-forme="tube"]'); n++;
+      await sqTaper(g, doigt, '40'); n++;
+      await sqCalme(g, 400);
+      // (pendant la pose, le tube qui suit le pointeur ne change pas les résultats : ils restent ceux des deux tubes,
+      //  8,86 cm², jusqu'au dépôt — l'aperçu de sa place de départ s'y affichait, G et axes 1/2 compris, vu le 07/12/2026)
+      const rPose = await g.evaluate(() => ({ A: (document.querySelector('#sq-resultats [data-sq-res="A"] .sq-v') || {}).textContent,
+        prov: document.querySelector('#sq-resultats').hasAttribute('data-sq-provisoire') }));
+      verif(`${F} · membrures : pendant la pose du tube haut, les résultats restent ceux des deux tubes (A 8,86 cm²), rien de provisoire`,
+        norm(rPose.A) === '8,86' && !rPose.prov, JSON.stringify(rPose));
+      for (let i = 0; i < 3 && doigt; i++) {                 // (fenêtre basse : la vue s'élargit d'un pincement, un geste de plus)
+        const [, vy] = await sqEcran(g, 0, 240);
+        const zr = await g.evaluate(() => { const r = document.querySelector('[data-sq-zone]').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+        if (vy > zr[1] + 30 && vy < zr[3] - 30) break;
+        await sqPincer(g, [(zr[0] + zr[2]) / 2, (zr[1] + zr[3]) / 2], 0.55); n++;
+        await sqCalme(g, 150);
+      }
+      await sqToucher(g, doigt, ...(await sqEcran(g, doigt ? 4 : 2, 240))); n++;
+      await sqCalme(g, 400);
+      await sqTaper(g, doigt, '250'); n++;
+      await sqCalme(g, 400);
+      v = await sqValeurs(g);
+      for (const [k, att] of [['A', '12,35'], ['G', '0,00 ; 70,61'], ['Iy', '1 594,47'], ['Iz', '2 023,91'], ['W:haut', '79,97'], ['W:bas', '166,77'],
+        ['W:droite', '115,65'], ['W:gauche', '115,65'], ['masse', '9,692']]) sqEgal(`${F} · membrures : ${k}`, v[k], att);
+      cotes = await sqCotes(g);
+      verif(`${F} · membrures : « entraxe 300 » et « 250 au-dessus des centres » écrits sur le dessin ; ${n} gestes (11, + 1 pincement en fenêtre basse)`,
+        cotes.includes('entraxe 300') && cotes.includes('250 au-dessus des centres') && (n === 11 || (h < 600 && n === 12)), `${n} · ${cotes.join(' | ')}`);
+      await g.screenshot({ path: path.join(OUT, `site_sq_membrures_${nomF}.png`) });
+      if (nomF === 'tel' || nomF === 'pc') {
+        // ---- le contour libre (P13) : Contour, quatre sommets, Fermer, « Sommets », l'arête du haut « R 50 » (relecture du
+        //      07/12/2026 : ni arc, ni table) ; au PC, la poignée de l'arc ramenée sur la corde la redresse
+        await sqOuvrir(g);
+        await sqSel(g, doigt, '[data-sq-forme="contour"]');
+        for (const [y, z] of [[-50, 0], [50, 0], [50, 50], [-50, 50]]) { await sqToucher(g, doigt, ...(await sqEcran(g, y, z))); await g.waitForTimeout(150); }
+        await sqSel(g, doigt, '#sq-minibarre [data-sq-act="fermer"]');
+        await sqCalme(g, 400);
+        await sqSel(g, doigt, '#sq-minibarre [data-sq-act="sommets"]');
+        const so = await g.$$eval('#sq-sommets:not([hidden]) .sq-so-l', (xs) => xs.map((x) => x.textContent.replace(/[  ]/g, ' ')));
+        verif(`${F} · contour : quatre sommets posés, la table « Sommets » (y, z, R de chaque arête)`, so.length === 4 && so[0].includes('y = −50') && so[0].includes('z = 0')
+          && so[2].includes('y = 50') && so[2].includes('z = 50') && so[2].includes('segment'), so.join(' | '));
+        await sqSel(g, doigt, '#sq-sommets [data-sq-mot$=":R2"]');
+        await sqTaper(g, doigt, '50');
+        await sqCalme(g, 400);
+        v = await sqValeurs(g);
+        const ops13 = norm(await g.evaluate(() => (document.querySelector('[data-sq-pli="operations"]') || {}).textContent));
+        verif(`${F} · P13 : l'arête du haut en R 50 → A 89,27 cm², G (0,00 ; 45,33), Iy 642,66, Iz 662,10 cm⁴ ; « 1 arc » dans sa phrase`,
+          norm(v.A) === '89,27' && norm(v.G) === '0,00 ; 45,33' && norm(v.Iy) === '642,66' && norm(v.Iz) === '662,10' && /1 arc/.test(ops13), `${JSON.stringify(v)} · ${ops13.slice(0, 80)}`);
+        await g.screenshot({ path: path.join(OUT, `site_sq_contour_${nomF}.png`) });
+        if (!doigt) {
+          const pg = await g.evaluate(() => { const e = document.querySelector('.sq-a-cintre[data-sq-cintre$=":R2"]'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+          if (pg) await sqGlisser(g, doigt, pg, await sqEcran(g, 0.5, 50.3));
+          await sqCalme(g, 400);
+          verif(`${F} · contour : la poignée de l'arc tirée sur la corde la redresse (A 50,00 cm²)`, !!pg && norm((await sqValeurs(g)).A) === '50,00', JSON.stringify(pg));
+        }
+      }
+      if (nomF === 'tel') {
+        // ---- une forme impossible : Tube Ø 100, t 60 → refusée dans le pavé même, avec la raison du moteur ; t 3 → posé
+        await sqOuvrir(g);
+        await sqSel(g, doigt, '[data-sq-forme="tube"]');
+        await sqTaper(g, doigt, '100', 'suivant');
+        await sqTaper(g, doigt, '60');
+        await sqCalme(g, 600);
+        await g.waitForTimeout(300);
+        const r5 = await g.evaluate(() => ({ cle: (document.querySelector('#sq-saisie:not([hidden])') || { dataset: {} }).dataset.sqCle,
+          borne: (document.querySelector('#sq-saisie .sq-s-borne:not([hidden])') || {}).textContent || '', ok: !!(document.querySelector('.pave [data-touche="ok"]') || {}).disabled,
+          objets: document.querySelectorAll('g[data-sq-objet]').length }));
+        verif(`${F} : un tube Ø 100 × 60 n'est pas posé : le pavé se rouvre sur t avec la raison du moteur (« t = 60 mm ≥ d/2 = 50 mm »), « 60 » refusé`,
+          r5.cle === 'forme:t' && /t = 60 mm ≥ d\/2 = 50 mm/.test(norm(r5.borne)) && r5.ok && r5.objets === 0, JSON.stringify(r5));
+        await sqTaper(g, doigt, '3');
+        await sqCalme(g, 400);
+        const a5 = (Math.PI * (50 * 50 - 47 * 47) / 100).toFixed(2).replace('.', ',');
+        verif(`${F} : … puis « 3 » : le tube Ø 100 × 3 est posé (A ${a5} cm²)`, norm((await sqValeurs(g)).A) === a5, norm((await sqValeurs(g)).A));
+      }
+      // ---- Plat percé (P10) : ⋯, Plat percé, le trou ②, sa cote, « 89 », W droite
+      await sqOuvrir(g);
+      n = 0;
+      await sqSel(g, doigt, '[data-sq-act="menu"]'); n++;
+      await sqSel(g, doigt, '[data-sq-exemple="plat_perce"]'); n++;
+      await sqCalme(g, 400);
+      await sqToucher(g, doigt, ...(await sqEcran(g, -50, 0))); n++;
+      await sqCalme(g, 250);
+      await sqSel(g, doigt, '.sq-pastille[data-sq-cote="2:y"]'); n++;
+      await sqTaper(g, doigt, '89'); n++;
+      await sqCalme(g, 400);
+      await sqSel(g, doigt, '#sq-resultats [data-sq-w="droite"]'); n++;
+      await sqCalme(g, 250);
+      v = await sqValeurs(g);
+      const labD = await g.$$eval('[data-sq-expl="W:droite"] text', (xs) => xs.map((x) => x.textContent.replace(/[  ]/g, ' ')));
+      verif(`${F} · Plat percé, ② à +89 : A 31,20 cm², W droite 76,98 cm³ (le site audité : 62,8), la fibre au bord à 78 « avant : 100 · enlevée par ② » ; ${n} gestes (6)`,
+        norm(v.A) === '31,20' && norm(v['W:droite']) === '76,98' && labD.includes('avant : 100 · enlevée par ②') && n === 6, `${n} · ${JSON.stringify(v)} · ${labD.join(' | ')}`);
+      // ---- demi-HEA 200 depuis le vide (P1) : Profilé, « 200 », Couper, le trait sur l'axe y, toucher le haut, ✓
+      await sqOuvrir(g);
+      n = 0;
+      await sqSel(g, doigt, '[data-sq-forme="profil"]'); n++;
+      await sqTaper(g, doigt, '200'); n++;
+      await sqCalme(g, 400);
+      await sqSel(g, doigt, '[data-sq-barre] [data-sq-outil="couper"]'); n++;
+      const zr = await g.evaluate(() => { const r = document.querySelector('[data-sq-zone]').getBoundingClientRect(); return [r.left, r.right]; });
+      const y0 = (await sqEcran(g, 0, 0))[1];
+      await sqGlisser(g, doigt, [zr[0] + 14, y0 + 2], [zr[1] - 14, y0 + 3]); n++;
+      await sqCalme(g, 350);
+      await sqToucher(g, doigt, ...(await sqEcran(g, 0, 55))); n++;
+      await sqCalme(g, 350);
+      // (la chute ENTIÈRE dans le dessin avant ✓ : au PC, l'aperçu recadrait la vue sur ce qui reste et l'aile haute
+      //  hachurée sortait du dessin — vu le 07/12/2026 sur la capture, le harnais ne regardait que sa présence)
+      // (la chute est le demi-plan découpé par la pièce visée : ce que l'œil voit tient dans l'intersection de leurs deux
+      //  boîtes — la boîte du demi-plan seul déborde toujours)
+      const chute = await sqVisible(g, '[data-sq-chute]') && await g.evaluate(() => {
+        const c = document.querySelector('[data-sq-chute]').getBoundingClientRect(), p = document.querySelector('g[data-sq-objet="1"]').getBoundingClientRect();
+        const z = document.querySelector('[data-sq-zone]').getBoundingClientRect();
+        const r = { left: Math.max(c.left, p.left), right: Math.min(c.right, p.right), top: Math.max(c.top, p.top), bottom: Math.min(c.bottom, p.bottom) };
+        // (et les textes de la scène gardent leur taille d'écran : sans recadrage, l'aperçu n'ajustait plus les textes « fixes »
+        //  de la scène neuve — ② et G de 29 à 69 px de haut, vu le 07/12/2026)
+        const hmax = Math.max(0, ...[...document.querySelectorAll('[data-sq-scene] text')].filter((t) => t.checkVisibility()).map((t) => t.getBoundingClientRect().height));
+        return r.right > r.left && r.bottom > r.top && r.top >= z.top - 1 && r.bottom <= z.bottom + 1 && r.left >= z.left - 1 && r.right <= z.right + 1 && hmax <= 24;
+      });
+      const prov = await g.evaluate(() => document.querySelector('#sq-resultats').hasAttribute('data-sq-provisoire'));
+      if (nomF === 'tel' || nomF === 'pc') await g.screenshot({ path: path.join(OUT, `site_sq_hea_chute_${nomF}.png`) });
+      await sqSel(g, doigt, '#sq-minibarre [data-sq-act="valider"]'); n++;
+      await sqCalme(g, 400);
+      v = await sqValeurs(g);
+      verif(`${F} · demi-HEA 200 : la chute hachurée, ENTIÈRE dans le dessin (textes à leur taille), et les résultats provisoires AVANT ✓ ; après : A 26,92, W haut 16,64, W bas 87,26 cm³, « 95 du bas » ; ${n} gestes (6)`,
+        chute && prov && norm(v.A) === '26,92' && norm(v['W:haut']) === '16,64' && norm(v['W:bas']) === '87,26' && (await sqCotes(g)).includes('95 du bas') && n === 6,
+        `${n} · chute ${chute} · prov ${prov} · ${JSON.stringify(v)}`);
+      if (nomF === 'tel' || nomF === 'pc') {
+        // ---- une ANCIENNE adresse : l'ancien Plat percé (② à +89) relu, l'écart dit une fois ; l'adresse porte désormais d=
+        await sqOuvrir(g, '&n=3&k1=plat&b1=200&h1=20&y1=0&z1=0&k2=plat&b2=22&h2=20&y2=89&z2=0&v2=1&k3=plat&b3=22&h3=20&y3=50&z3=0&v3=1');
+        const toast = norm(await g.evaluate(() => (document.querySelector('#toast') || {}).textContent));
+        verif(`${F} : une ancienne adresse se relit (W droite 76,98) et dit l'écart avec l'ancien calcul (« W droite 62,82 → 76,98 cm³ ») ; l'adresse porte d=`,
+          /W droite 62,82 → 76,98 cm³/.test(toast) && norm((await sqValeurs(g))['W:droite']) === '76,98' && /[?&]d=/.test(g.url()), toast);
+        // ---- la fiche « Formules de section » par le menu ⋯, puis retour : la même section
+        const avant = new URL(g.url()).searchParams.get('d');
+        await sqSel(g, doigt, '[data-sq-act="menu"]');
+        await sqSel(g, doigt, '[data-sq-act="formules"]');
+        await g.waitForSelector('.fo-fiche[data-fiche="formules"]', { timeout: 60000 });
+        await g.waitForTimeout(300);
+        await g.locator('.bib-barre .rdm-vues button[data-valeur="calculer"]').click();
+        await g.waitForSelector('[data-sq-editeur] #sq-resultats .sq-res-c', { timeout: 60000 });
+        await sqCalme(g, 400);
+        verif(`${F} : éditeur → « Formules de section » (menu ⋯) → éditeur : la même section (d), les mêmes résultats`,
+          new URL(g.url()).searchParams.get('d') === avant && norm((await sqValeurs(g))['W:droite']) === '76,98', new URL(g.url()).search.slice(0, 80));
+        // ---- la note PDF, faite dans le navigateur (le paquet de la note chargé à la demande)
+        const t0 = Date.now();
+        const [dl] = await Promise.all([g.waitForEvent('download', { timeout: 180000 }), sqSel(g, doigt, '[data-sq-act="note_pdf"]')]);
+        const fichier = path.join(OUT, `site_sq_note_${nomF}.pdf`);
+        await dl.saveAs(fichier);
+        const octets = require('fs').statSync(fichier).size;
+        verif(`${F} : « Note PDF » télécharge la note (${octets} octets, ${Date.now() - t0} ms)`, octets > 20000 && /\.pdf$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+      }
+      verif(`${F} : aucune erreur JavaScript`, !g.erreurs.length, g.erreurs.join(' | ').slice(0, 300));
       await c.close();
     }
   }
