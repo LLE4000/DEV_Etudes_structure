@@ -104,7 +104,8 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
       if (!p) return null;
       occuper(1);
       try {
-        const r = await demander({ vue: "calculer", suite: 1, ...p });
+        // (la note PDF : le travailleur charge d'abord le paquet de la note — js/travailleur.js, « note »)
+        const r = await demander({ vue: "calculer", suite: 1, cadre: cadreDessin(), ...p }, sorte === "note" ? { note: true } : undefined);
         if (sig.aborted) return null;
         if (!r || !r.ok || !r.editeur) {
           toast(`Le moteur a refusé : ${r && r.erreur ? r.erreur : "pas de réponse"}`, true);
@@ -124,6 +125,11 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     file = tache.catch(() => null);
     return tache;
   }
+  // la place du dessin (px) et la taille du texte : la scène du moteur y pose ses étiquettes sans chevauchement
+  function cadreDessin() {
+    const z = zone.getBoundingClientRect();
+    return [Math.round(z.width) || 390, Math.round(z.height) || 627, E.type === "mouse" || E.type === "clavier" ? 13 : 16];
+  }
   const valider = (doc, libelle, extra = {}, apres = null) => envoyer(() => ({ d: encoder(doc), ...extra }), { libelle, apres });
   const agir = (a, libelle, apres = null) => envoyer(() => ({ d: E.d, agir: a }), { libelle, apres });
   const previsualiser = (doc, extra = {}, apres = null) => envoyer(() => ({ d: encoder(doc), apercu: E.d, ...extra }), { sorte: "apercu", apres });
@@ -132,6 +138,9 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     if (sorte === "apercu") { afficher(ed, true); return; }
     E.doc = ed.document;
     E.d = ed.d;
+    // (la fiche « Formules de section » emporte la section : son onglet « Calculer » la rouvre telle quelle)
+    const lienFiche = $('[data-sq-act="formules"]');
+    if (lienFiche) lienFiche.setAttribute("href", `bibliotheque-autres?rubrique=sections&vue=formulaire&fiche=formules${E.doc.objets.length ? `&d=${E.d}` : ""}`);
     E.ed = ed;
     if (sorte === "valide") {
       E.pile = E.pile.slice(0, E.ip + 1);
@@ -173,7 +182,7 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     if (ed.migration && !E.migrationDite) { E.migrationDite = true; toast(ed.migration, false, 6000); }
     // un signalement se dit une fois, en ligne brève (une section vide à l'ouverture n'en est pas un)
     for (const s of ed.signalements || []) {
-      if (provisoire || s.niveau === "info" || !s.message || (s.code === "section_vide" && vide)) continue;
+      if (provisoire || s.niveau === "information" || s.niveau === "info" || !s.message || (s.code === "section_vide" && vide)) continue;
       if (["section_vide", "forme_invalide", "contour_recoupe", "cible_absente", "lien_rompu"].includes(s.code)) { toast(s.message, true); break; }
     }
   }
@@ -469,7 +478,8 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
   function docPropose() {
     const { s, n } = E.sugg, d = copie(E.doc), o = objetDoc(s.objet, d);
     if (!o) return null;
-    o.repeter = s.type === "polaire" ? { type: "polaire", n, centre: s.centre, pas: (s.tour || 360) / n } : { type: "miroir", axe: s.axe };
+    o.repeter = s.type === "polaire" ? { ...(s.repeter || { type: "polaire", centre: s.centre }), n, pas: (s.tour || 360) / n }
+      : (s.repeter || { type: "miroir", axe: s.axe });
     return d;
   }
   function accepterProposition() {
@@ -1230,8 +1240,10 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
       return;
     }
     if (b && b.sorte === "coupe") {
+      // (seules les cotes de la coupe en aperçu prennent le doigt : une autre pastille posée sur le côté à enlever — la
+      //  désignation du profilé — ne doit pas ouvrir sa saisie à la place du choix du côté)
       const p = laPastille(info);
-      if (p) { ouvrirSaisie(p.dataset.sqCote, info.type); return; }
+      if (p && (cote(p.dataset.sqCote) || {}).objet === b.id) { ouvrirSaisie(p.dataset.sqCote, info.type); return; }
       choisirCote(info.modele);
       return;
     }
@@ -1250,7 +1262,10 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     const sous = objetsSous(zone, info.x, info.y, info.type === "mouse" ? 2 : PROCHES_PX);
     // (une entrée par objet : son instance la plus proche du doigt — objetsSous les rend triées)
     const distincts = sous.filter((s, k) => sous.findIndex((x) => x.objet === s.objet) === k);
-    if (distincts.length >= 2 && info.type !== "mouse") {
+    // (un doigt posé DANS un trou vise le trou : la pièce qui le porte est dessous, la question ne se pose pas — elle reste
+    //  pour deux bords proches)
+    const dansUnOutil = distincts.length && distincts[0].distance === 0 && distincts[0].role !== "plein";
+    if (distincts.length >= 2 && info.type !== "mouse" && !dansUnOutil) {
       demanderLequel(distincts.slice(0, 4), info.x, info.y, (c) => { const [o, k] = c.split(":").map(Number); selectionner(o, k || 0); });
       return;
     }
@@ -1578,6 +1593,8 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
   }
   if (reponse) appliquer(reponse);
   else envoyer(() => ({ d: "" }), { libelle: "" });
+  // (la première réponse ne connaissait pas la place du dessin : ses étiquettes sont reposées pour elle, sans pas d'historique)
+  if (reponse && reponse.editeur && ((reponse.editeur.document || {}).objets || []).length) envoyer(() => ({ d: E.d }), { sorte: "cadre" });
 
   return {
     appliquer,

@@ -19,7 +19,8 @@ RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, RACINE)
 
 from api_web import biblio_beton as BB  # noqa: E402  (l'oracle : l'ancien écran)
-from api_web import biblio_sections as BS  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ancien_biblio_sections as BS  # noqa: E402
 from rdm import section_libre as SL  # noqa: E402
 from rdm import section_migration as SM  # noqa: E402
 

@@ -30,7 +30,8 @@ sys.path.insert(0, RACINE)
 from api_web import armatures as AR  # noqa: E402
 from api_web import biblio_autres as A  # noqa: E402
 from api_web import biblio_beton as B  # noqa: E402
-from api_web import biblio_sections as BS  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ancien_biblio_sections as BS  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import fiches as FI  # noqa: E402
 from api_web import note_poutre as NP  # noqa: E402
@@ -87,9 +88,17 @@ res, ex = essai(S.polygone, [(-50, -40), (50, 100), (50, 40), (-50, 40)])
 chk("PBA-01 polygone (-50,-40),(50,100),(50,40),(-50,40) : avant A = 10 cm² avec I_y = −584 cm⁴ ; après refusé « se recoupe »",
     isinstance(ex, S.ErreurDonnees) and "se recoupe" in str(ex), ex or res)
 res, ex = essai(A.consulter, "sections", {"n": 2, "k1": "plat", "k2": "poly", "pz2_2": "100"})
+# (refonte 7/8 : la rubrique est l'éditeur au moteur exact — l'ancienne adresse y est relue ; le contrôle SUIT : le refus et la
+#  valeur se lisent dans ses signalements et ses résultats, plus dans une bande)
+def _a_sq(r_):
+    m_ = re.search(r'data-sq-res="A"[^>]*><span class="sq-l">.*?</span><span class="sq-v">([^<]*)</span>', r_["editeur"]["resultats"])
+    return texte(m_.group(1)) if m_ else None
+
+
 chk("PBA-01 écran, polygone par défaut dont le sommet 2 monte à z = 100 : avant « ValueError : math domain error » ; après rendu, "
-    "l'élément 2 écarté « se recoupe », la section du plat seul (A = 10,00 cm²)",
-    ex is None and "se recoupe" in texte(res["bande"]) and "A = 10,00 cm²" in texte(res["bande"]), ex or texte((res or {}).get("bande"))[:300])
+    "le contour 2 signalé « se recoupe » (bloquant : pas de note), la section du plat seul (A = 10,00 cm²)",
+    ex is None and any("se recoupe" in (s_.get("message") or "") and s_["niveau"] == "bloquant" for s_ in res["editeur"]["signalements"])
+    and _a_sq(res) == "10,00" and not res["editeur"]["note_possible"], ex or (res or {}).get("editeur", {}).get("signalements"))
 rr = req(action="consulter", bibliotheque="autres", rubrique="sections", params={"n": 2, "k1": "plat", "k2": "poly", "pz2_2": "100"})
 chk("PBA-01 routeur, même cas : avant ok = false (« ValueError : math domain error ») ; après ok = true", rr.get("ok") is True, rr.get("erreur"))
 plat = S.element(S.rectangle(100, 10), "plat")
@@ -98,8 +107,10 @@ res, ex = essai(S.caracteristiques, [plat, trou])
 chk("PBA-01 plat 100×10 et évidement 10×10 posé à z = 1 000 : avant ValueError « math domain error » (I_y < 0) ; après ErreurDonnees "
     "« inertie nulle ou négative »", isinstance(ex, S.ErreurDonnees) and "négative" in str(ex), ex or res)
 res, ex = essai(A.consulter, "sections", {"n": 2, "k1": "plat", "k2": "plat", "v2": "1", "b2": "10", "h2": "10", "y2": "0", "z2": "1000"})
-chk("PBA-01 le même cas à l'écran : avant une exception ; après « Section refusée », sans valeur",
-    ex is None and "Section refusée" in texte(res["tableau"]) and "section refusée" in texte(res["bande"]), ex or texte((res or {}).get("bande"))[:200])
+chk("PBA-01 le même cas à l'écran : avant une exception ; après (moteur exact) l'évidement hors de la matière n'enlève RIEN et le dit, "
+    "la section du plat seul (A = 10,00 cm²)",
+    ex is None and any(s_["code"] == "outil_sans_effet" for s_ in res["editeur"]["signalements"]) and _a_sq(res) == "10,00",
+    ex or (res or {}).get("editeur", {}).get("signalements"))
 # les gardes contre un faux refus : les contours simples passent, les exemples et le défaut sont inchangés
 random.seed(28112026)
 faux = 0

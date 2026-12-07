@@ -1,517 +1,474 @@
 # -*- coding: utf-8 -*-
-"""La rubrique « SECTIONS » de la bibliothèque « Autres » : les caractéristiques d'une SECTION QUELCONQUE, composée à
-l'écran (docs/site/BIBLIOTHEQUE_AUTRES.md § 5). Le moteur est rdm/sections.py ; ce fichier LIT les paramètres, COMPOSE
-l'éditeur — le dessin à l'échelle, où un élément se clique et se GLISSE ; la liste des éléments et la fiche de celui qui
-est choisi ; les résultats ; la feuille de calcul (le tableau de Huygens-Steiner) — et FORMATE.
+"""La rubrique « SECTIONS » de la bibliothèque « Autres » : l'ÉDITEUR de section quelconque (docs/site/
+BIBLIOTHEQUE_AUTRES.md § 5 à 8 ; spec RS2 « crayon et cotes vivantes »). L'écran (js/sections_*.js) trace et touche ;
+le moteur exact (rdm/section_*.py) calcule et nomme ; ce fichier LIT l'adresse, rend la COQUE de l'éditeur et la
+RÉPONSE « editeur » (spec § 12.3), et applique les éditions que seul le moteur sait faire (« agir »).
 
-Paramètres plats (une adresse se partage) : n, sel, puis pour chaque élément i : k{i} (profil, plat, rond, poly), ses
-dimensions (f{i} p{i} | b{i} h{i} | d{i} | pn{i} py{i}_{j} pz{i}_{j}), sa position y{i} z{i} (mm), sa rotation r{i} (°),
-m{i} (miroir), c{i} cc{i} (coupe : le côté gardé et la position de la coupe), v{i} (évidement). g : la grandeur de la
-bande.
+L'ADRESSE porte le document v2 : ``d`` = le JSON compact du document, en base64url (une adresse se partage : on commence
+au téléphone, on reprend au bureau). Une adresse VIDE ouvre une section vide (le choix de la première pièce est
+ouvert). Une ANCIENNE adresse (paramètres plats n, k1, f1…) est relue par rdm/section_migration ; l'écart avec l'ancien
+calcul est dit une fois (« Section relue : W droite 62,82 → 76,98 cm³ … »), puis l'adresse porte ``d``.
 
-La POSITION d'un élément est celle du centre de son rectangle enveloppe, avant coupe (un polygone : son origine locale).
-Un élément ajouté sans position se pose de lui-même SUR la section déjà dessinée.
+LA REQUÊTE (l'action « consulter » des bibliothèques, sans toucher au routeur) :
+    {vue: "calculer", d, suite?: 1, apercu?: <d validé>, agir?: {type, …}, quoi?: "note_pdf", cadre?: [l, h, px]}
+- ``suite`` : la coque n'est rendue qu'à la première réponse ; ``apercu`` : ``d`` est un BROUILLON, la réponse est
+  provisoire et l'adresse garde le document validé ; ``cadre`` : la place du dessin à l'écran (px) et la taille du
+  texte, pour que la scène place ses étiquettes sans chevauchement (rdm/section_scene) ;
+- ``agir`` : exemple {cle}, vider, cote {cle, valeur}, choix {cle, groupe, valeur}, repeter {objet, mode}, detacher
+  {objet}, tourner {objet, centre, angle}, miroir {objet}, supprimer {objet}, unite, rho {valeur}, commande {texte},
+  completer {texte} ;
+- ``quoi = note_pdf`` : la note (api_web/biblio_sections_note.fichier).
+
+LA RÉPONSE : le contrat des bibliothèques (titre, tableau = la coque, params = {vue, d}, barre, bande et sources vides)
+et ``editeur`` : {document, d, apercu, scene (SVG), vue {boite}, resultats (HTML), cotes, accroches, suggestions, liens,
+signalements, note_possible, migration, objets, ouvrir, message[, fichier][, completions]}.
+
+Rien n'est calculé ici (R3) : chaque nombre vient du moteur ; les mots de api_web/biblio_sections_phrases.py (R2).
 """
+import base64
+import binascii
+import copy
 import json
 import math
 import re
+from html import escape
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from acier.profiles import catalogue as KA
-from api_web import biblio_autres as A
-from api_web import biblio_beton as B
-from api_web import commun as C
-from rdm import sections as S
+from rdm import section_cotes as SC
+from rdm import section_document as SD
+from rdm import section_exemples as EX
+from rdm import section_libre as SL
+from rdm import section_migration as SM
+from rdm import section_profils as PR
+from rdm import section_scene as SS
+from rdm import section_suggestions as SG
 
-n, r, m = A.n, A.r, A.m
-N_MAX = 10
-SOMMETS_MAX = 10
-SORTES = (("profil", "Profilé"), ("plat", "Plat"), ("rond", "Rond"), ("poly", "Polygone"))
-COUPES = (("non", "entier"), ("haut", "garder le haut"), ("bas", "garder le bas"), ("gauche", "garder la gauche"), ("droite", "garder la droite"))
-ROTATIONS = ((0, "0°"), (90, "90°"), (180, "180°"), (270, "270°"))
-GRANDEURS = ("Iy", "Iz", "A", "W")
-FAMILLES = [f for f, _ in KA.familles_presentes()]
-RHO_ACIER = 7850.0
-CLES_ELEMENT = ("k", "f", "p", "b", "h", "d", "y", "z", "r", "m", "c", "cc", "v", "pn")
-# les paramètres du CALCUL (le constructeur) : une adresse qui en porte un ouvre « Calculer » (api_web/biblio_formulaire)
-CLES_CALCUL = re.compile(r"^(n|sel|g|(k|f|p|b|h|d|y|z|r|m|c|cc|v|pn)\d{1,2}|p[yz]\d{1,2}_\d{1,2})$")
+from . import biblio_sections_commande as CMD
+from . import biblio_sections_dessin as DS
+from . import biblio_sections_phrases as PH
+from . import biblio_sections_resultats as RS
+from . import commun as C
+
+TITRE = "Section quelconque"
+# une ANCIENNE adresse (l'écran d'avant, paramètres plats : n, sel, g, k1, f1, p1, b1…) — rdm/section_migration la relit
+ANCIENNES = re.compile(r"^(n|sel|g|(k|f|p|b|h|d|y|z|r|m|c|cc|v|pn)\d{1,2}|p[yz]\d{1,2}_\d{1,2})$")
+D_MAX = 60000                      # caractères : une adresse plus longue est refusée (le menu ⋯ propose « Copier le document »)
+CADRE_DEFAUT = (390.0, 627.0, 16.0)  # le dessin du téléphone (spec § 2.4) quand la requête ne dit pas le sien
+FAMILLES = ("HEA", "HEB", "HEM", "IPE", "UPN", "UPE", "L", "CHS", "SHS", "RHS", "IPN", "HEAA", "HL", "HD", "HP",
+            "IPE A", "IPE O", "LI", "CHS-F", "SHS-F", "RHS-F")
+# les huit exemples (rdm/section_exemples) et leur nom au menu
+EXEMPLES = (("hea_plat", "HEA 200 + plat"), ("demi_hea", "Demi-HEA"), ("caisson", "Caisson de plats"), ("prs", "PRS en I"),
+            ("2upn", "2 UPN dos à dos"), ("plat_perce", "Plat percé"), ("chs_entaille", "CHS entaillé"), ("trois_membrures", "Trois membrures"))
+UNITES_SUIVANTES = {"mm": "cm", "cm": "m", "m": "mm"}
+# les grandeurs d'un écart de relecture, comme l'écran les nomme
+NOMS_ECARTS = {"A": "A", "yG": "yG", "zG": "zG", "Iy": "Iy", "Iz": "Iz", "Iyz": "Iyz", "Wel_y_haut": "W haut",
+               "Wel_y_bas": "W bas", "Wel_z_droite": "W droite", "Wel_z_gauche": "W gauche", "Wpl_y": "Wpl,y", "Wpl_z": "Wpl,z"}
 
 
 def est_calcul(cle: str) -> bool:
-    return bool(CLES_CALCUL.match(cle))
-POLY_DEFAUT = ((-50.0, -40.0), (50.0, -40.0), (50.0, 40.0), (-50.0, 40.0))
-SOURCES = ("Intégrales de Green sur les contours polygonaux, théorème de Huygens-Steiner, axes principaux d'inertie : tout cours de résistance des matériaux "
-           "(Timoshenko, <i>Résistance des matériaux</i>, t. 1, annexe ; <i>Techniques de l'ingénieur</i> C 2 060).",
-           "Profilés : contours et valeurs du catalogue de la Bibliothèque Acier (congés et pentes compris ; arcs discrétisés, 36 segments par congé, "
-           "180 par cercle).",
-           "Module plastique : axe d'égales aires, section d'un seul matériau (EN 1993-1-1 §6.2.5 pour son emploi).")
-VOLET = [
-    ("Méthode", ["Chaque élément est un contour polygonal ; les intégrales de Green donnent exactement son aire, son centre de gravité et ses inerties propres.",
-                 "Centre de gravité : y<sub>G</sub> = Σ A<sub>i</sub>·y<sub>i</sub> / Σ A<sub>i</sub> (de même pour z).",
-                 "Huygens-Steiner : I<sub>y</sub> = Σ (I<sub>y,i</sub> + A<sub>i</sub>·(z<sub>i</sub> − z<sub>G</sub>)²), et de même I<sub>z</sub> et I<sub>yz</sub>.",
-                 "Axes principaux : tan 2α = −2·I<sub>yz</sub>/(I<sub>y</sub> − I<sub>z</sub>) ; I<sub>1,2</sub> = (I<sub>y</sub> + I<sub>z</sub>)/2 ± √(((I<sub>y</sub> − I<sub>z</sub>)/2)² + I<sub>yz</sub>²).",
-                 "Un profilé du catalogue non coupé retrouve ses valeurs du catalogue : c'est la méthode même qui l'a calculé."]),
-    ("Conventions", ["y horizontal (vers la droite), z vertical (vers le haut). I<sub>y</sub> = ∫z² dA : la flexion autour de l'axe horizontal.",
-                     "La position d'un élément est celle du centre de son rectangle enveloppe, avant coupe ; la rotation tourne autour de ce point, "
-                     "dans le sens trigonométrique.",
-                     "α est l'angle de l'axe principal 1 (inertie maximale) par rapport à y, positif dans le sens trigonométrique."]),
-    ("Ce qui n'est pas calculé", list(S.NON_CALCULES.values())),
-    ("Limites", ["Un seul matériau : pas d'homogénéisation (acier + bois, béton armé).",
-                 "Deux éléments qui se recouvrent comptent leur partie commune deux fois : le recouvrement est détecté et signalé, pas corrigé.",
-                 "Les arcs sont discrétisés : un rond est un polygone inscrit de 180 côtés (aire à 2·10⁻⁴ près).",
-                 "Aucune classification de section, aucun voilement local : ce sont des caractéristiques géométriques."]),
-]
-EXEMPLES = (
-    ("HEA + plat", [{"k": "profil", "f": "HEA", "p": "HEA 200", "y": 0, "z": 0}, {"k": "plat", "b": 220, "h": 12, "y": 0, "z": 101}]),
-    ("Demi-HEA", [{"k": "profil", "f": "HEA", "p": "HEA 300", "y": 0, "z": 0, "c": "haut", "cc": 0}]),
-    ("Caisson de plats", [{"k": "plat", "b": 300, "h": 10, "y": 0, "z": 95}, {"k": "plat", "b": 300, "h": 10, "y": 0, "z": -95},
-                          {"k": "plat", "b": 10, "h": 180, "y": 145, "z": 0}, {"k": "plat", "b": 10, "h": 180, "y": -145, "z": 0}]),
-    ("PRS en I", [{"k": "plat", "b": 200, "h": 15, "y": 0, "z": 157.5}, {"k": "plat", "b": 10, "h": 300, "y": 0, "z": 0},
-                  {"k": "plat", "b": 200, "h": 15, "y": 0, "z": -157.5}]),
-    ("2 UPN dos à dos", [{"k": "profil", "f": "UPN", "p": "UPN 200", "y": 42.5, "z": 0}, {"k": "profil", "f": "UPN", "p": "UPN 200", "y": -42.5, "z": 0, "m": 1}]),
-    # (un trou de boulon traverse l'épaisseur : dans la COUPE il retire un rectangle d0 × t, pas un disque — l'exemple portait
-    #  deux ronds Ø 22 dans un plat de 20, qui sortaient de la matière et s'ouvraient sur deux avertissements : 11/11/2026)
-    ("Plat percé", [{"k": "plat", "b": 200, "h": 20, "y": 0, "z": 0}, {"k": "plat", "b": 22, "h": 20, "y": -50, "z": 0, "v": 1},
-                    {"k": "plat", "b": 22, "h": 20, "y": 50, "z": 0, "v": 1}]),
-)
+    """Un paramètre de l'éditeur (``d``) ou d'une ancienne adresse : l'adresse ouvre la vue « Calculer »."""
+    return cle == "d" or bool(ANCIENNES.match(str(cle)))
 
 
-# ================================================================================================ lecture
-def _cles_element(i: int, pn: int = SOMMETS_MAX) -> List[str]:
-    return [f"{c}{i}" for c in CLES_ELEMENT] + [f"p{a}{i}_{j}" for j in range(1, pn + 1) for a in ("y", "z")]
+# ================================================================================================ l'adresse
+def encoder(doc: Dict) -> str:
+    """Le document en JSON compact, base64url sans « = » (l'adresse)."""
+    return base64.urlsafe_b64encode(json.dumps(doc, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).decode("ascii").rstrip("=")
 
 
-def _jeu(elements: Sequence[Dict], sel: int = 1) -> Dict:
-    """Les paramètres COMPLETS d'une liste d'éléments (les clés absentes valent None : rien ne traîne d'un état précédent)."""
-    d: Dict = {"n": len(elements), "sel": sel}
-    for i, e in enumerate(elements, 1):
-        for k in _cles_element(i):
-            d[k] = None
-        for k, v in e.items():
-            d[f"{k}{i}"] = v
-    return d
+def decoder(d: str) -> Dict:
+    """Le document d'une adresse ; ValueError si ``d`` n'en est pas un."""
+    s = str(d or "").strip()
+    if len(s) > D_MAX:
+        raise ValueError("adresse trop longue")
+    try:
+        doc = json.loads(base64.urlsafe_b64decode(s + "=" * (-len(s) % 4)).decode("utf-8"))
+    except (binascii.Error, UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise ValueError("document illisible") from e
+    if not isinstance(doc, dict):
+        raise ValueError("document illisible")
+    return doc
 
 
-def _local(e: Dict) -> List:
-    """Les contours de l'élément dans son repère (centre du rectangle enveloppe ; origine locale pour un polygone)."""
-    if e["k"] == "profil":
-        return S.profil(e["p"])[0]
-    if e["k"] == "plat":
-        return S.rectangle(e["b"], e["h"])
-    if e["k"] == "rond":
-        return S.rond(e["d"])
-    return S.polygone(e["pts"])
+def _message_migration(e: Dict) -> Optional[str]:
+    """La ligne brève d'une ancienne adresse relue : les écarts qui comptent (deux au plus) et leur cause."""
+    sig = [x for x in e.get("ecarts") or () if x.get("significatif")]
+    if not sig:
+        return None
+    morceaux = []
+    for x in sig[:2]:
+        nd = int(x.get("decimales") if x.get("decimales") is not None else 2)
+        u = x.get("unite") or ""
+        morceaux.append(f"{NOMS_ECARTS.get(x['grandeur'], x.get('nom') or x['grandeur'])} {PH.nombre(x['ancien'], nd)} → "
+                        f"{PH.nombre(x['nouveau'], nd)}{(' ' + u) if u else ''}")
+    causes = "; ".join(c["texte"] for c in e.get("causes") or () if c.get("texte"))
+    return "Section relue : " + " · ".join(morceaux) + (f" ({causes})" if causes else "")
 
 
-def lire(params: Optional[Dict]) -> Tuple[B.Lecture, Dict]:
-    L = B.Lecture(params)
-    vide = not L.brut or not any(k in L.brut for k in ("n", "k1"))
-    nb = L.nombre("n", 2 if vide else 1, 1, N_MAX, entier=True)
-    els: List[Dict] = []
-    boite_tot = None
-    for i in range(1, nb + 1):
-        e: Dict = {"i": i}
-        e["k"] = L.choix(f"k{i}", [k for k, _ in SORTES], "profil" if i == 1 else "plat")
-        if e["k"] == "profil":
-            e["f"] = L.choix(f"f{i}", FAMILLES, "HEA")
-            noms = [p["nom"] for p in KA.profils() if p["famille"] == e["f"]]
-            if L.brut.get(f"p{i}") not in noms:
-                L.brut.pop(f"p{i}", None)
-            e["p"] = L.choix(f"p{i}", noms, "HEA 200" if "HEA 200" in noms else noms[len(noms) // 2])
-            e["noms"] = noms
-        elif e["k"] == "plat":
-            e["b"] = L.nombre(f"b{i}", 220.0 if i == 2 and vide else 100.0, 0.1, 5000.0)
-            e["h"] = L.nombre(f"h{i}", 12.0 if i == 2 and vide else 10.0, 0.1, 5000.0)
-        elif e["k"] == "rond":
-            e["d"] = L.nombre(f"d{i}", 30.0, 0.1, 5000.0)
-        else:
-            pn = L.nombre(f"pn{i}", 4, 3, SOMMETS_MAX, entier=True)
-            e["pts"] = []
-            for j in range(1, pn + 1):
-                dy, dz = POLY_DEFAUT[(j - 1) % 4] if j <= 4 else (0.0, 60.0 + 10.0 * j)
-                e["pts"].append((L.nombre(f"py{i}_{j}", dy, -5000.0, 5000.0), L.nombre(f"pz{i}_{j}", dz, -5000.0, 5000.0)))
-        e["r"] = L.nombre(f"r{i}", 0.0, -360.0, 360.0)
-        e["m"] = L.case(f"m{i}")
-        e["v"] = L.case(f"v{i}")
-        e["c"] = L.choix(f"c{i}", [k for k, _ in COUPES], "non")
-        e["erreur"] = None
+def lire(params: Optional[Dict]) -> Tuple[Dict, Optional[str], Optional[str]]:
+    """(document, ligne de migration, message) de l'adresse : ``d`` ; sinon une ancienne adresse (relue, l'écart dit) ;
+    sinon une section VIDE."""
+    p = params if isinstance(params, dict) else {}
+    if p.get("d") not in (None, ""):
         try:
-            loc = _local(e)
-            y0, y1, z0, z1 = S.boite(loc)
-            if e["c"] != "non":
-                lo, hi = (z0, z1) if e["c"] in ("haut", "bas") else (y0, y1)
-                marge = min(0.5, (hi - lo) / 100.0)
-                e["cc"] = L.nombre(f"cc{i}", (lo + hi) / 2.0, lo + marge, hi - marge)
-                loc = S.couper(loc, e["c"], e["cc"])
-            # un élément sans position se pose sur ce qui est déjà dessiné (centré, bord à bord)
-            tourne = S.transformer(loc, e["r"], e["m"], 0.0, 0.0)
-            ty0, ty1, tz0, tz1 = S.boite(tourne)
-            if boite_tot is None:
-                auto_y, auto_z = 0.0, 0.0
-            else:
-                auto_y = (boite_tot[0] + boite_tot[1]) / 2.0 - (ty0 + ty1) / 2.0
-                auto_z = boite_tot[3] - tz0
-                if e["v"]:                                      # un évidement se pose AU CENTRE de la matière
-                    auto_z = (boite_tot[2] + boite_tot[3]) / 2.0 - (tz0 + tz1) / 2.0
-            e["y"] = L.nombre(f"y{i}", round(auto_y, 3), -20000.0, 20000.0)
-            e["z"] = L.nombre(f"z{i}", round(auto_z, 3), -20000.0, 20000.0)
-            contours = S.transformer(loc, e["r"], e["m"], e["y"], e["z"])
-            e["el"] = S.element(contours, _nom(e), e["v"])
-            bt = e["el"]["boite"]
-            if not e["v"]:
-                boite_tot = bt if boite_tot is None else (min(boite_tot[0], bt[0]), max(boite_tot[1], bt[1]), min(boite_tot[2], bt[2]), max(boite_tot[3], bt[3]))
-        except S.ErreurDonnees as ex:
-            e["erreur"] = str(ex)
-            e.setdefault("y", L.nombre(f"y{i}", 0.0, -20000.0, 20000.0))
-            e.setdefault("z", L.nombre(f"z{i}", 0.0, -20000.0, 20000.0))
-        els.append(e)
-    sel = L.nombre("sel", 1, 1, nb, entier=True)
-    g = L.choix("g", GRANDEURS, "Iy")
-    return L, {"els": els, "sel": sel, "g": g}
+            return decoder(p["d"]), None, None
+        except ValueError as e:
+            return SD.document_vide(), None, f"Adresse illisible ({e}) : section vide."
+    anciens = {k: v for k, v in p.items() if ANCIENNES.match(str(k))}
+    if anciens.get("n") not in (None, "") or any(str(k).startswith("k") for k in anciens):
+        try:
+            e = SM.ecarts(anciens)
+        except Exception as x:                        # (une adresse que l'ancien écran lui-même refusait)
+            return SD.document_vide(), None, f"Ancienne adresse illisible ({x}) : section vide."
+        return e["document"], _message_migration(e), None
+    return SD.document_vide(), None, None
 
 
-def _nom(e: Dict) -> str:
-    if e["k"] == "profil":
-        base = e["p"]
-    elif e["k"] == "plat":
-        base = f"Plat {C.nb(e['b'], 1)} × {C.nb(e['h'], 1)}"
-    elif e["k"] == "rond":
-        base = f"Rond Ø {C.nb(e['d'], 1)}"
+# ================================================================================================ le calcul (une fois)
+def _cadre(p) -> Tuple[float, float, float]:
+    try:
+        l, h, px = (float(x) for x in p[:3])
+        if 120.0 <= l <= 4000.0 and 120.0 <= h <= 4000.0 and 8.0 <= px <= 24.0:
+            return l, h, px
+    except (TypeError, ValueError):
+        pass
+    return CADRE_DEFAUT
+
+
+def preparer(document: Dict, cadre: Sequence[float] = CADRE_DEFAUT) -> Dict:
+    """Le calcul du document et tout ce que l'éditeur en montre : le résultat (moteur exact), le document normalisé,
+    les cotes et accroches nommées, la proposition, les phrases, les nombres formatés, la scène placée pour ce cadre."""
+    r, m = SL.calculer_modele(document)
+    doc = m.document
+    cotes = SC.cotes(m)
+    textes = PH.textes_scene(doc, r, cotes)
+    l, h, px = _cadre(cadre)
+    sc = SS.scene(m, r, cotes, textes=textes, cadre=(l, h), px=px)
+    return {"document": doc, "resultat": r, "modele": m, "cotes": cotes, "textes": textes, "scene": sc,
+            "lignes": PH.lignes(doc, r, cotes), "valeurs": PH.resultats(r)}
+
+
+def _convertir(c: Dict, f: float, unite: str) -> Dict:
+    """Une cote du moteur (mm) dans l'unité de l'affichage : sa valeur, sa saisie, ses bornes, l'aperçu par unité."""
+    longueur = c.get("unite") == "mm"
+    k = f if longueur else 1.0
+
+    def u(x):
+        return None if x is None else (x / k if isinstance(x, (int, float)) and not isinstance(x, bool) else x)
+    valeur = c.get("valeur")
+    if isinstance(valeur, (int, float)) and not isinstance(valeur, bool):
+        saisie = (PH.longueur(valeur, unite) if longueur else (str(int(valeur)) if c.get("entier") else C.nb(float(valeur), 3)))
+        saisie = saisie.replace(PH.FINE, "").replace(" ", "").replace(PH.MOINS, "-")
     else:
-        base = f"Polygone ({len(e['pts'])} sommets)"
-    if e.get("c", "non") != "non":
-        base += " coupé"
-    return ("Évidement · " if e.get("v") else "") + base
+        saisie = str(valeur or "")
+    return {"valeur": u(valeur), "saisie": saisie, "unite": unite if longueur else (c.get("unite") or ""), "min": u(c.get("min")),
+            "max": u(c.get("max")), "apercu": {"deplacer": [dict(x, vecteur=[x["vecteur"][0] * k, x["vecteur"][1] * k]) for x in c.get("deplace") or ()]}}
 
 
-# ================================================================================================ le dessin
-W, H_MAX, MARGE = 640.0, 470.0, 46.0
-
-
-def _chemin(contours: Sequence, X, Y) -> str:
-    return "".join("M" + "L".join(f"{X(y):.1f} {Y(z):.1f}" for y, z in ring) + "Z" for ring in contours if ring)
-
-
-def dessin(o: Dict, car: Optional[Dict], recouv: Sequence[Dict], interactif: bool = True) -> str:
-    """Le dessin à l'échelle : les éléments (un clic choisit, un glisser déplace — pas dans une fiche, ``interactif``
-    faux), les sommets du polygone choisi, G, les axes principaux, l'encombrement."""
-    els = [e for e in o["els"] if e.get("el")]
-    if not els:
-        return f'<svg class="rdm-svg rdm-svg-section" viewBox="0 0 {W:.0f} 200"></svg>'
-    bs = [e["el"]["boite"] for e in els]
-    y0, y1 = min(b[0] for b in bs + [(0, 0, 0, 0)]), max(b[1] for b in bs + [(0, 0, 0, 0)])
-    z0, z1 = min(b[2] for b in bs + [(0, 0, 0, 0)]), max(b[3] for b in bs + [(0, 0, 0, 0)])
-    lw, lh = max(y1 - y0, 1.0), max(z1 - z0, 1.0)
-    ech = min((W - 2 * MARGE - 60) / lw, (H_MAX - 2 * MARGE) / lh)
-    H = lh * ech + 2 * MARGE + 26
-    ox = (W - lw * ech) / 2 + 16
-    X = lambda y: ox + (y - y0) * ech                                  # noqa: E731
-    Y = lambda z: MARGE + (z1 - z) * ech                               # noqa: E731
-    s = ""
-    # les axes du repère (par l'origine)
-    s += (f'<g class="repere"><path d="M{X(y0) - 22:.1f} {Y(0):.1f}H{X(y1) + 22:.1f}M{X(0):.1f} {Y(z1) - 22:.1f}V{Y(z0) + 22:.1f}"/>'
-          f'<text x="{X(y1) + 14:.1f}" y="{Y(0) + 15:.1f}">y</text><text x="{X(0) - 10:.1f}" y="{Y(z1) - 14:.1f}" text-anchor="middle">z</text></g>')
-    doubles = {x for rc in recouv for x in (rc["i"], rc.get("j", rc["i"]))}
-    pas = 1.0 if lw + lh < 4000 else 5.0
-    for idx, e in enumerate(o["els"]):
-        if not e.get("el"):
-            continue
-        i = e["i"]
-        el = e["el"]
-        cls = "elt" + (" ev" if e["v"] else "") + (" on" if i == o["sel"] and interactif else "") + (" double" if idx in doubles else "") + ("" if interactif else " fige")
-        gl = {"x": {f"y{i}": e["y"]}, "y": {f"z{i}": e["z"]}, "ech": round(ech, 5), "pas": pas, "sy": -1, "unite": "mm", "sel": {"sel": i}}
-        # un clic sur une pièce la CHOISIT et montre son panneau (data-voir : la page défile jusqu'à lui au téléphone)
-        geste = (f'{A.sel({"sel": i})} data-voir=".rdm-el.on" data-glisser="{C.esc(json.dumps(gl, ensure_ascii=False))}"' if interactif else "")
-        s += (f'<g class="{cls}" data-element="{i}"{geste}>'
-              f'<title>{C.esc(el["nom"])}{" — cliquer pour choisir, glisser pour déplacer" if interactif else ""}</title>'
-              f'<path fill-rule="evenodd" d="{_chemin(el["contours"], X, Y)}"/>'
-              f'<g class="num"><circle cx="{X(el["y"]):.1f}" cy="{Y(el["z"]):.1f}" r="8.5"/><text x="{X(el["y"]):.1f}" y="{Y(el["z"]) + 4:.1f}" text-anchor="middle">{i}</text></g></g>')
-    # les sommets du polygone choisi se glissent un à un (s'il n'est ni tourné ni retourné)
-    cho = next((e for e in o["els"] if e["i"] == o["sel"]), None)
-    if interactif and cho and cho["k"] == "poly" and cho.get("el") and not cho["m"] and abs(cho["r"]) < 1e-9 and cho["c"] == "non":
-        for j, (py, pz) in enumerate(cho["pts"], 1):
-            gl = {"x": {f"py{cho['i']}_{j}": py}, "y": {f"pz{cho['i']}_{j}": pz}, "ech": round(ech, 5), "pas": pas, "sy": -1, "unite": "mm"}
-            s += (f'<circle class="sommet glis" data-sommet="{j}" cx="{X(cho["y"] + py):.1f}" cy="{Y(cho["z"] + pz):.1f}" r="6.5" '
-                  f'data-glisser="{C.esc(json.dumps(gl, ensure_ascii=False))}"><title>Sommet {j} — glisser</title></circle>')
-    if car:
-        gx, gy = X(car["yG"]), Y(car["zG"])
-        # les axes principaux par G
-        if not car["isotrope"]:
-            ca, sa = math.cos(car["alpha"]), math.sin(car["alpha"])
-
-            def portee(dx, dy):
-                """La demi-longueur d'un axe depuis G, sans sortir du dessin (ni dépasser la section de plus de 26)."""
-                lim = 0.5 * math.hypot(lw, lh) * ech + 26
-                for d_, lo_, hi_, g_ in ((dx, 16.0, W - 16.0, gx), (dy, 16.0, H - 16.0, gy)):
-                    if abs(d_) > 1e-9:
-                        lim = min(lim, (hi_ - g_) / abs(d_), (g_ - lo_) / abs(d_))
-                return max(lim, 12.0)
-            l1, l2 = portee(ca, sa), portee(sa, ca)
-            # le nom d'un axe se pose à son bout du HAUT quand l'axe est plutôt vertical, jamais à celui du bas : il y tombait
-            # sur la cote de largeur (un plat à plat : l'axe 1 est vertical, α = −90°)
-            b1_, b2_ = (-1 if abs(sa) > abs(ca) and sa < 0 else 1), (-1 if abs(sa) > abs(ca) and sa > 0 else 1)
-            v1x, v1y = (l1 - 2) * ca + 9 * sa, -(l1 - 2) * sa + 9 * ca
-            v2x, v2y = -(l2 - 2) * sa + 9 * ca, -(l2 - 2) * ca - 9 * sa
-            s += (f'<g class="principaux"><path d="M{gx - l1 * ca:.1f} {gy + l1 * sa:.1f}L{gx + l1 * ca:.1f} {gy - l1 * sa:.1f}"/>'
-                  f'<path d="M{gx + l2 * sa:.1f} {gy + l2 * ca:.1f}L{gx - l2 * sa:.1f} {gy - l2 * ca:.1f}"/>'
-                  f'<text class="ax1" x="{gx + b1_ * v1x:.1f}" y="{gy + b1_ * v1y + 4:.1f}" text-anchor="middle">1</text>'
-                  f'<text class="ax2" x="{gx + b2_ * v2x:.1f}" y="{gy + b2_ * v2y + 4:.1f}" text-anchor="middle">2</text></g>')
-        s += (f'<g class="cdg"><path d="M{gx - 12:.1f} {gy:.1f}h24M{gx:.1f} {gy - 12:.1f}v24"/><circle cx="{gx:.1f}" cy="{gy:.1f}" r="4.2"/>'
-              f'<text x="{gx + 9:.1f}" y="{gy - 8:.1f}">G</text></g>')
-        # l'encombrement
-        b0, b1, b2, b3 = car["boite"]
-        yc_ = Y(b2) + 30
-        s += (f'<g class="cotes"><path d="M{X(b0):.1f} {yc_:.1f}H{X(b1):.1f}M{X(b0):.1f} {yc_ - 5:.1f}v10M{X(b1):.1f} {yc_ - 5:.1f}v10"/>'
-              f'<text x="{(X(b0) + X(b1)) / 2:.1f}" y="{yc_ - 5:.1f}" text-anchor="middle">{r(b1 - b0, 1)} mm</text>'
-              f'<path d="M{X(b0) - 30:.1f} {Y(b3):.1f}V{Y(b2):.1f}M{X(b0) - 35:.1f} {Y(b3):.1f}h10M{X(b0) - 35:.1f} {Y(b2):.1f}h10"/>'
-              f'<text x="{X(b0) - 35:.1f}" y="{(Y(b2) + Y(b3)) / 2:.1f}" text-anchor="middle" transform="rotate(-90 {X(b0) - 35:.1f} {(Y(b2) + Y(b3)) / 2:.1f})">{r(b3 - b2, 1)} mm</text></g>')
-    return (f'<svg class="rdm-svg rdm-svg-section" viewBox="0 0 {W:.0f} {H:.0f}" role="img" aria-label="Dessin de la section à l\'échelle : éléments, '
-            f'centre de gravité, axes principaux">{s}</svg>')
-
-
-# ================================================================================================ l'éditeur
-def _params_sans(p: Dict, i: int, nb: int) -> Dict:
-    """Les paramètres après le RETRAIT de l'élément i : les suivants remontent d'un rang (toutes leurs clés)."""
-    d: Dict = {"n": nb - 1, "sel": max(1, min(i, nb - 1))}
-    for j in range(i, nb + 1):
-        for k in _cles_element(j):
-            src = re.sub(r"^([a-z]+)(\d+)", lambda mm: f"{mm.group(1)}{j + 1}", k)
-            d[k] = p.get(src) if j < nb else None
-    return d
-
-
-def _params_copie(p: Dict, i: int, nb: int, boite: Tuple) -> Dict:
-    """Les paramètres d'une COPIE de l'élément i, posée à côté (à droite de son rectangle enveloppe)."""
-    k = nb + 1
-    d: Dict = {"n": k, "sel": k}
-    for cle in _cles_element(i):
-        d[re.sub(r"^([a-z]+)(\d+)", lambda mm: f"{mm.group(1)}{k}", cle)] = p.get(cle)
-    d[f"y{k}"] = round((p.get(f"y{i}") or 0.0) + (boite[1] - boite[0]) + 10.0, 3)
-    return d
-
-
-def _accoler(e: Dict, ref: Dict) -> str:
-    """Quatre boutons : poser l'élément choisi contre le rectangle enveloppe d'un autre (centré sur l'autre axe)."""
-    b, a = e["el"]["boite"], ref["el"]["boite"]
-    i = e["i"]
-    cy = (a[0] + a[1]) / 2 - (b[0] + b[1]) / 2
-    cz = (a[2] + a[3]) / 2 - (b[2] + b[3]) / 2
-    cas = (("dessus", {f"y{i}": e["y"] + cy, f"z{i}": e["z"] + a[3] - b[2]}, "arrow-up"), ("dessous", {f"y{i}": e["y"] + cy, f"z{i}": e["z"] + a[2] - b[3]}, "arrow-down"),
-           ("à gauche", {f"y{i}": e["y"] + a[0] - b[1], f"z{i}": e["z"] + cz}, "arrow-left"), ("à droite", {f"y{i}": e["y"] + a[1] - b[0], f"z{i}": e["z"] + cz}, "chevron-right"),
-           ("centré", {f"y{i}": e["y"] + cy, f"z{i}": e["z"] + cz}, "scan"))
-    return "".join(A.bouton(nom, {k: round(v, 3) for k, v in d.items()}, ic, "btn sm") for nom, d, ic in cas)
-
-
-def _fiche_element(e: Dict, o: Dict, params: Dict) -> str:
-    i = e["i"]
-    lignes = [A.menu_champ(f"k{i}", e["k"], SORTES, "Sorte")]
-    if e["k"] == "profil":
-        lignes[0] += A.menu_champ(f"f{i}", e["f"], [(f, f) for f in FAMILLES], "Famille") + A.menu_champ(f"p{i}", e["p"], [(x, x) for x in e["noms"]], "Profilé")
-    elif e["k"] == "plat":
-        lignes[0] += A.champ(f"b{i}", e["b"], "mm", "b (selon y)") + A.champ(f"h{i}", e["h"], "mm", "h (selon z)")
-    elif e["k"] == "rond":
-        lignes[0] += A.champ(f"d{i}", e["d"], "mm", "Ø")
-    else:
-        som = "".join(f'<div class="rdm-som"><span>{j}</span>{A.champ(f"py{i}_{j}", py, "", "y")}{A.champ(f"pz{i}_{j}", pz, "mm", "z")}</div>' for j, (py, pz) in enumerate(e["pts"], 1))
-        nbp = len(e["pts"])
-        plus = A.bouton("Sommet", {f"pn{i}": nbp + 1, f"py{i}_{nbp + 1}": round((e["pts"][-1][0] + e["pts"][0][0]) / 2, 1),
-                                   f"pz{i}_{nbp + 1}": round((e["pts"][-1][1] + e["pts"][0][1]) / 2 + 20.0, 1)}, "plus", "btn sm") if nbp < SOMMETS_MAX else ""
-        moins = A.bouton("Dernier sommet", {f"pn{i}": nbp - 1}, "minus", "btn sm") if nbp > 3 else ""
-        lignes.append(f'<div class="rdm-soms">{som}</div><div class="rdm-plus">{plus}{moins}</div>'
-                      '<p class="rdm-aide">Sommets dans le repère de l\'élément (mm) ; ils se glissent aussi sur le dessin.</p>')
-    lignes.append(A.champ(f"y{i}", e["y"], "mm", "Position y") + A.champ(f"z{i}", e["z"], "mm", "z")
-                  + A.champ(f"r{i}", e["r"], "°", "Rotation"))
-    rot = "".join(A.bouton(t, {f"r{i}": v}, "", "btn sm" + (" on" if abs((e["r"] % 360) - v) < 1e-9 else "")) for v, t in ROTATIONS)
-    lignes.append(f'<div class="rdm-plus">{rot}{A.bouton("Miroir", {f"m{i}": "0" if e["m"] else "1"}, "", "btn sm" + (" on" if e["m"] else ""))}'
-                  f'{A.bouton("Évidement", {f"v{i}": "0" if e["v"] else "1"}, "", "btn sm" + (" on" if e["v"] else ""), "La matière de cet élément est retirée")}</div>')
-    coupe = A.menu_champ(f"c{i}", e["c"], COUPES, "Coupe")
-    if e["c"] != "non":
-        coupe += A.champ(f"cc{i}", e["cc"], "mm", "à " + ("z =" if e["c"] in ("haut", "bas") else "y ="))
-    lignes.append(coupe)
-    autres = [x for x in o["els"] if x["i"] != i and x.get("el")]
-    if autres and e.get("el"):
-        ref = next((x for x in autres if x["i"] == i - 1), autres[0])
-        lignes.append(f'<div class="rdm-acc"><span class="rdm-cl">Poser contre l\'élément {ref["i"]} :</span><div class="rdm-plus">{_accoler(e, ref)}</div></div>')
-    if e["erreur"]:
-        lignes.append(A.refus("Élément refusé", C.esc(e["erreur"])))
-    # le panneau ne montre que la pièce choisie (sur le dessin ou par sa ligne) : son titre le dit
-    tete = f'<p class="rdm-el-h">Modifier l\'élément choisi · n° {i}</p>'
-    return tete + "".join(f'<div class="rdm-fl">{x}</div>' for x in lignes)
-
-
-def _elements(o: Dict, params: Dict) -> str:
-    nb = len(o["els"])
-    corps = ""
-    for e in o["els"]:
-        i = e["i"]
-        on = i == o["sel"]
-        aire = f'{r(abs(e["el"]["A"]) / 100.0)} cm²' if e.get("el") else "—"
-        outils = ""
-        if on:
-            if nb < N_MAX and e.get("el"):
-                outils += A.bouton("", _params_copie(params, i, nb, e["el"]["boite"]), "copy", "btn icon ghost sm", f"Dupliquer l'élément {i}")
-            if nb > 1:
-                outils += A.bouton("", _params_sans(params, i, nb), "trash-2", "btn icon ghost sm", f"Retirer l'élément {i}")
-        corps += (f'<div class="rdm-el{" on" if on else ""}{" ko" if e["erreur"] else ""}" data-element="{i}">'
-                  f'<button type="button" class="rdm-el-t"{A.sel({"sel": i})} aria-pressed="{"true" if on else "false"}"><span class="rdm-el-n">{i}</span>'
-                  f'<span class="rdm-el-d">{C.esc(_nom(e))}</span><span class="rdm-el-a">{aire}</span></button>{outils}'
-                  f'{("<div class=" + chr(34) + "rdm-el-f" + chr(34) + ">" + _fiche_element(e, o, params) + "</div>") if on else ""}</div>')
-    ajout = ""
-    if nb < N_MAX:
-        k = nb + 1
-        ajout = "".join(A.bouton(t, dict({c: None for c in _cles_element(k)}, **{"n": k, "sel": k, f"k{k}": s_}), "plus", "btn sm") for s_, t in SORTES)
-    ex = "".join(A.bouton(nom, _jeu(els), "", "btn sm ghost") for nom, els in EXEMPLES)
-    ajout = f'<span class="rdm-cl">Ajouter un élément :</span>{ajout}' if ajout else ""
-    return A.bloc("Éléments", f'{corps}<div class="rdm-plus rdm-ajout">{ajout}</div><div class="rdm-ex"><span class="rdm-cl">Exemples :</span>{ex}</div>'
-                  '<p class="rdm-aide">Sur le dessin : un clic choisit un élément, un glisser le déplace (pas de 1 mm). Un élément ajouté se pose sur la section.</p>',
-                  "rdm-elements")
-
-
-# ================================================================================================ résultats, feuille
-def _resultats(car: Dict, o: Dict) -> str:
-    def lig(g, sym, nom, val, unite, extra=""):
-        on = g and o["g"] == g
-        sel = A.sel({"g": g}) if g else ""
-        return (f'<tr{sel} class="rdm-r{" on" if on else ""}{"" if g else " fixe"}"{" tabindex=" + chr(34) + "0" + chr(34) if g else ""}><th>{m(sym)}</th>'
-                f'<td class="nm">{nom}</td><td class="v"><b>{val}</b> {unite}</td><td class="p">{extra}</td></tr>')
-    f = car["fibres"]
-    corps = lig("A", "A", "aire", r(car["A"] / 100), "cm²", f"{r(car['A'] * RHO_ACIER / 1e6, 1)} kg/m en acier")
-    corps += lig(None, "y_G ; z_G", "centre de gravité", f"{r(car['yG'], 1)} ; {r(car['zG'], 1)}", "mm")
-    corps += lig("Iy", "I_y", "inertie, axe horizontal", r(car["Iy"] / 1e4), "cm⁴", f"i = {r(car['iy'], 1)} mm")
-    corps += lig("Iz", "I_z", "inertie, axe vertical", r(car["Iz"] / 1e4), "cm⁴", f"i = {r(car['iz'], 1)} mm")
-    corps += lig(None, "I_yz", "produit d'inertie", r(car["Iyz"] / 1e4), "cm⁴")
-    if car["isotrope"]:
-        corps += lig(None, "I_1 = I_2", "axes principaux", r(car["I1"] / 1e4), "cm⁴", "toute direction")
-    else:
-        corps += lig(None, "I_1 ; I_2", "inerties principales", f"{r(car['I1'] / 1e4)} ; {r(car['I2'] / 1e4)}", "cm⁴", f"α = {r(car['alpha_deg'], 2)}°")
-    corps += lig("W", "W_el,y", "module élastique (sup. ; inf.)", f"{r(car['Wel_y_sup'] / 1e3, 1)} ; {r(car['Wel_y_inf'] / 1e3, 1)}", "cm³",
-                 f"v = {r(f['z_sup'], 1)} ; {r(f['z_inf'], 1)} mm")
-    corps += lig(None, "W_el,z", "module élastique (droite ; gauche)", f"{r(car['Wel_z_droite'] / 1e3, 1)} ; {r(car['Wel_z_gauche'] / 1e3, 1)}", "cm³",
-                 f"v = {r(f['y_droite'], 1)} ; {r(f['y_gauche'], 1)} mm")
-    corps += lig(None, "W_pl,y ; W_pl,z", "modules plastiques", f"{r(car['Wpl_y'] / 1e3, 1)} ; {r(car['Wpl_z'] / 1e3, 1)}", "cm³")
-    corps += ('<tr class="rdm-r fixe nc"><th>y<sub>C</sub>, I<sub>t</sub>, I<sub>w</sub></th><td class="nm" colspan="3">centre de cisaillement, torsion, gauchissement : '
-              '<b>non calculés</b> — voir « Formules de section »</td></tr>')
-    formules = A.bouton("Formules de section", {"vue": "formulaire", "fiche": "formules"}, "book-open", "btn sm fo-cas",
-                        "Formules de section : aire, centre de gravité, Huygens-Steiner, axes principaux (la section reste dans l'adresse)")
-    return A.bloc("Résultats", f'<table class="rdm-res"><tbody>{corps}</tbody></table>', "rdm-resultats", formules)
-
-
-def _tableau_steiner(car: Dict) -> str:
-    """Le tableau de Huygens-Steiner : une ligne par élément (centimètres)."""
-    tete = ("<tr><th>n°</th><th>élément</th><th>A<sub>i</sub><span>cm²</span></th><th>y<sub>i</sub><span>cm</span></th><th>z<sub>i</sub><span>cm</span></th>"
-            "<th>I<sub>y,i</sub><span>cm⁴</span></th><th>I<sub>z,i</sub><span>cm⁴</span></th><th>I<sub>yz,i</sub><span>cm⁴</span></th>"
-            "<th>A<sub>i</sub>·(z<sub>i</sub> − z<sub>G</sub>)²<span>cm⁴</span></th><th>A<sub>i</sub>·(y<sub>i</sub> − y<sub>G</sub>)²<span>cm⁴</span></th></tr>")
-    corps = ""
-    for k, li in enumerate(car["lignes"], 1):
-        corps += (f'<tr{" class=" + chr(34) + "ev" + chr(34) if li["signe"] < 0 else ""}><td>{k}</td><td class="nm">{C.esc(li["nom"])}</td><td>{r(li["A"] / 100)}</td>'
-                  f'<td>{r(li["y"] / 10, 3)}</td><td>{r(li["z"] / 10, 3)}</td><td>{r(li["Iy"] / 1e4)}</td><td>{r(li["Iz"] / 1e4)}</td><td>{r(li["Iyz"] / 1e4)}</td>'
-                  f'<td>{r(li["A"] * li["dz"] ** 2 / 1e4)}</td><td>{r(li["A"] * li["dy"] ** 2 / 1e4)}</td></tr>')
-    pied = (f'<tr class="tot"><td></td><td class="nm">Section</td><td>{r(car["A"] / 100)}</td><td>{r(car["yG"] / 10, 3)}</td><td>{r(car["zG"] / 10, 3)}</td>'
-            f'<td colspan="2">I<sub>y</sub> = {r(car["Iy"] / 1e4)}</td><td></td><td colspan="2">I<sub>z</sub> = {r(car["Iz"] / 1e4)}</td></tr>')
-    return f'<div class="rdm-st-c"><table class="rdm-st"><thead>{tete}</thead><tbody>{corps}{pied}</tbody></table></div>'
-
-
-def _feuille(car: Dict, o: Dict) -> List:
-    li = car["lignes"]
-    A_ = car["A"] / 100.0
-    g = o["g"]
-    cm = lambda x, d=4: n(x, d)                                                                          # noqa: E731
-    centre = [A.ligne("A", "aire", "Σ A_i", " + ".join(cm(x["A"] / 100) for x in li), r(A_), "cm²", "", g == "A", "A"),
-              A.ligne("y_G", "centre de gravité", "Σ A_i·y_i / Σ A_i", "(" + " + ".join(f"{cm(x['A'] / 100)} × {cm(x['y'] / 10)}" for x in li) + f") / {cm(A_)}",
-                      r(car["yG"] / 10, 3), "cm", "", False, "yG"),
-              A.ligne("z_G", "", "Σ A_i·z_i / Σ A_i", "(" + " + ".join(f"{cm(x['A'] / 100)} × {cm(x['z'] / 10)}" for x in li) + f") / {cm(A_)}",
-                      r(car["zG"] / 10, 3), "cm", "", False, "zG")]
-    yG, zG = car["yG"] / 10.0, car["zG"] / 10.0
-    inert = [A.ligne("I_y", "Huygens-Steiner", "Σ (I_y,i + A_i·(z_i − z_G)²)",
-                     " + ".join(f"{cm(x['Iy'] / 1e4, 3)} + {cm(x['A'] / 100)} × ({cm(x['z'] / 10)} − {cm(zG)})²" for x in li), r(car["Iy"] / 1e4), "cm⁴", "Steiner", g == "Iy", "Iy"),
-             A.ligne("I_z", "", "Σ (I_z,i + A_i·(y_i − y_G)²)",
-                     " + ".join(f"{cm(x['Iz'] / 1e4, 3)} + {cm(x['A'] / 100)} × ({cm(x['y'] / 10)} − {cm(yG)})²" for x in li), r(car["Iz"] / 1e4), "cm⁴", "Steiner", g == "Iz", "Iz"),
-             A.ligne("I_yz", "produit d'inertie", "Σ (I_yz,i + A_i·(y_i − y_G)·(z_i − z_G))",
-                     " + ".join(f"{cm(x['Iyz'] / 1e4, 3)} + {cm(x['A'] / 100)} × ({cm(x['y'] / 10)} − {cm(yG)}) × ({cm(x['z'] / 10)} − {cm(zG)})" for x in li),
-                     r(car["Iyz"] / 1e4), "cm⁴", "Steiner", False, "Iyz")]
-    Iy, Iz, Iyz = car["Iy"] / 1e4, car["Iz"] / 1e4, car["Iyz"] / 1e4
-    if car["isotrope"]:
-        princ = [A.ligne("I_1 = I_2", "I_y = I_z et I_yz = 0 : toutes les directions sont principales", "", "", r(car["I1"] / 1e4), "cm⁴", "", False, "I1")]
-    else:
-        rac = f"√((({cm(Iy, 3)} − {cm(Iz, 3)}) / 2)² + {cm(Iyz, 3)}²)"
-        princ = [A.ligne("I_1", "inertie principale maximale", "(I_y + I_z)/2 + √(((I_y − I_z)/2)² + I_yz²)", f"({cm(Iy, 3)} + {cm(Iz, 3)}) / 2 + {rac}",
-                         r(car["I1"] / 1e4), "cm⁴", "", False, "I1"),
-                 A.ligne("I_2", "inertie principale minimale", "(I_y + I_z)/2 − √(((I_y − I_z)/2)² + I_yz²)", f"({cm(Iy, 3)} + {cm(Iz, 3)}) / 2 − {rac}",
-                         r(car["I2"] / 1e4), "cm⁴", "", False, "I2"),
-                 A.ligne("α", "angle de l'axe 1 avec y (sens trigonométrique)", "½·atan2(−2·I_yz ; I_y − I_z)", "", r(car["alpha_deg"], 2), "°",
-                         "tan 2α = −2·I_yz/(I_y − I_z)", False, "alpha")]
-    f = car["fibres"]
-    mod = [A.ligne("W_el,y,sup", "fibre supérieure", "I_y / v_sup", f"{cm(Iy, 3)} / {cm(f['z_sup'] / 10)}", r(car["Wel_y_sup"] / 1e3, 1), "cm³", "", g == "W" and car["Wel_y_sup"] <= car["Wel_y_inf"], "Wys"),
-           A.ligne("W_el,y,inf", "fibre inférieure", "I_y / v_inf", f"{cm(Iy, 3)} / {cm(f['z_inf'] / 10)}", r(car["Wel_y_inf"] / 1e3, 1), "cm³", "", g == "W" and car["Wel_y_inf"] < car["Wel_y_sup"], "Wyi"),
-           A.ligne("W_el,z,droite", "fibre de droite", "I_z / v_droite", f"{cm(Iz, 3)} / {cm(f['y_droite'] / 10)}", r(car["Wel_z_droite"] / 1e3, 1), "cm³", "", False, "Wzd"),
-           A.ligne("W_el,z,gauche", "fibre de gauche", "I_z / v_gauche", f"{cm(Iz, 3)} / {cm(f['y_gauche'] / 10)}", r(car["Wel_z_gauche"] / 1e3, 1), "cm³", "", False, "Wzg"),
-           A.ligne("i_y", "rayon de giration", "√(I_y / A)", f"√({cm(Iy, 3)} / {cm(A_)})", r(car["iy"] / 10, 3), "cm", "", False, "iy"),
-           A.ligne("i_z", "rayon de giration", "√(I_z / A)", f"√({cm(Iz, 3)} / {cm(A_)})", r(car["iz"] / 10, 3), "cm", "", False, "iz"),
-           A.ligne("W_pl,y", f"axe d'égales aires à z = {r(car['z_pl'], 1)} mm", "∫ |z − z_pl| dA", "", r(car["Wpl_y"] / 1e3, 1), "cm³", "un seul matériau", False, "Wply"),
-           A.ligne("W_pl,z", f"axe d'égales aires à y = {r(car['y_pl'], 1)} mm", "∫ |y − y_pl| dA", "", r(car["Wpl_z"] / 1e3, 1), "cm³", "un seul matériau", False, "Wplz")]
-    nc = [A.ligne("y_C ; z_C", "centre de cisaillement", "", "", "non calculé", "", "", False, "nc_c"),
-          A.ligne("I_t", "inertie de torsion", "", "", "non calculé", "", "", False, "nc_t"),
-          A.ligne("I_w", "inertie de gauchissement", "", "", "non calculé", "", "", False, "nc_w")]
-    return [("Aire et centre de gravité", "unités de la feuille : cm, cm², cm⁴ (positions du tableau en cm)", centre), ("Inerties par rapport au centre de gravité", "", inert),
-            ("Axes principaux", "", princ), ("Modules et rayons de giration", "", mod),
-            ("Non calculé", "ils demandent la fonction de gauchissement de la section entière — détail dans « Hypothèses et conventions »", nc)]
-
-
-def _controles_catalogue(o: Dict) -> List[str]:
-    """Pour chaque profilé du catalogue NON coupé : son inertie propre recalculée face à la valeur du catalogue."""
+def _cotes(prep: Dict) -> List[Dict]:
+    doc = prep["document"]
+    unite = doc.get("unite", "mm")
+    f = PH.UNITES.get(unite, PH.UNITES["mm"])[0]
+    ancres = DS.ancres(prep["scene"])
     out = []
-    for e in o["els"]:
-        if e["k"] == "profil" and e["c"] == "non" and e.get("el"):
-            p = KA.par_nom()[e["p"]]
-            a0 = e["r"] % 180
-            if abs(a0) < 1e-9 or abs(a0 - 90) < 1e-9:
-                Iy_cat = p["Iy"] if abs(a0) < 1e-9 else p["Iz"]
-                ecart = abs(abs(e["el"]["Iy"]) / 1e4 / Iy_cat - 1)
-                out.append(f"Élément {e['i']} — {C.esc(e['p'])} : I<sub>y</sub> propre recalculé {r(abs(e['el']['Iy']) / 1e4)} cm⁴, catalogue {r(Iy_cat)} cm⁴ "
-                           f"(écart {r(ecart * 100, 4)} %).")
+    for c in prep["cotes"]:
+        ancre = ancres.get(c["cle"]) or (list(c["centre"]) if c.get("centre") is not None else (list(c["points"][0]) if c.get("points") else [0.0, 0.0]))
+        x = {"cle": c["cle"], "objet": c["objet"], "copie": c.get("copie", 0), "sorte": c["sorte"], "texte": PH.texte_cote(c, doc),
+             "ancre": ancre, "titre": PH.titre_cote(c, doc), "repos": bool(c.get("repos")), "suivante": c.get("suivante"),
+             "choix": PH.options(c), "borne": PH.borne(c, doc), "cache": bool(c.get("cache")), "entier": bool(c.get("entier")),
+             "editable": c.get("editable", True)}
+        x.update(_convertir(c, f, unite))
+        out.append(x)
     return out
 
 
-def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
-    L, o = lire(params)
-    titre = "Section quelconque"
-    base = {"titre": titre, "barre": "", "pourquoi": A.volet(titre, "caractéristiques géométriques", VOLET, SOURCES), "sources": A.sources(*SOURCES),
-            "params": L.out, "message": L.message()}
-    bons = [e["el"] for e in o["els"] if e.get("el")]
+def _accroches(prep: Dict) -> Dict:
+    a = SC.accroches(prep["modele"], prep["resultat"])
+    for x in a.get("points") or ():
+        x["nom"] = PH.nom_accroche(x)
+    for x in a.get("droites") or ():
+        x["nom"] = PH.nom_accroche(x)
+    return {"points": a.get("points") or [], "droites": a.get("droites") or []}
+
+
+def _suggestions(prep: Dict) -> List[Dict]:
+    out = []
+    for s in SG.suggestions(prep["modele"], prep["resultat"]):
+        x = dict(s, texte="autour du centre" if s["type"] == "polaire" else PH.proposition(s), tour=360.0)
+        if s["type"] == "polaire":
+            # (le fantôme tourne autour du centre DANS LA SECTION ; le document écrit celui du repère du tube)
+            x["centre"] = s.get("centre_section") or s.get("centre")
+        out.append(x)
+    return out
+
+
+def _signalements(prep: Dict) -> List[Dict]:
+    doc = prep["document"]
+    out = []
+    for s in prep["resultat"].get("signalements") or ():
+        info = s.get("niveau") == "information"
+        out.append({"code": s.get("code"), "niveau": s.get("niveau"), "message": PH.message(s, doc), "objet": s.get("objet"),
+                    "copie": s.get("copie"), "zone": None if info else s.get("zone")})
+    return out
+
+
+def _objets(prep: Dict) -> List[Dict]:
+    doc = prep["document"]
+    desig = {c["objet"]: PH.texte_cote(c, doc) for c in prep["cotes"] if c["sorte"] == "designation"}
+    return [{"objet": o["id"], "nom": PH.nom_objet(o), "designation": desig.get(o["id"]) or PH.texte(PH.phrase(o, doc)), "role": o["role"],
+             "forme": o["forme"].get("type"), "repete": bool(o.get("repeter")), "lie": bool(o.get("lien")), "numero": PH.numero(o["id"])}
+            for o in doc.get("objets") or ()]
+
+
+def _boite(prep: Dict) -> List[float]:
+    """La vue entière : la matière (ou les pièces), les outils fermés et les étiquettes posées au repos — pas celles des
+    axes, qui se posent au bord de la vue (l'éditeur ajoute sa marge)."""
+    sc, r = prep["scene"], prep["resultat"]
+    if not prep["document"].get("objets"):
+        return [-100.0, 100.0, -100.0, 100.0]
+    boites = [r["boite"]] if r.get("ok") else []
+    boites += [list(e["boite"]) for e in sc.get("etiquettes") or () if e.get("place") and e.get("groupe") == "repos"
+               and not str(e["cle"]).startswith("axe:") and e["cle"] != "O"]
+    if not boites:
+        return [round(x, 4) for x in sc.get("boite") or (-100.0, 100.0, -100.0, 100.0)]
+    return [round(min(b[0] for b in boites), 4), round(max(b[1] for b in boites), 4), round(min(b[2] for b in boites), 4),
+            round(max(b[3] for b in boites), 4)]
+
+
+def editeur(prep: Dict, apercu: bool = False) -> Dict:
+    """La réponse « editeur » d'un document calculé."""
+    doc, r = prep["document"], prep["resultat"]
+    return {"document": doc, "d": encoder(doc), "apercu": bool(apercu), "scene": DS.peindre(prep["scene"], r, prep["textes"]),
+            "vue": {"boite": _boite(prep)}, "resultats": RS.html(prep), "cotes": _cotes(prep), "accroches": _accroches(prep),
+            "suggestions": [] if apercu else _suggestions(prep), "liens": r.get("liens") or [], "signalements": _signalements(prep),
+            "note_possible": bool(r.get("ok") and r.get("note_possible")), "migration": None, "objets": _objets(prep),
+            "ouvrir": None, "message": None}
+
+
+# ================================================================================================ agir
+def _objet(doc: Dict, ident) -> Optional[Dict]:
     try:
-        car = S.caracteristiques(bons)
-        recouv = S.recouvrements(bons)
-    except S.ErreurDonnees as ex:
-        tableau = (f'<div class="rdm rdm-sections"><div class="rdm-g"><figure class="rdm-dessin">{dessin(o, None, [])}</figure></div>'
-                   f'<div class="rdm-d">{_elements(o, L.out)}{A.refus("Section refusée", C.esc(str(ex)[0].upper() + str(ex)[1:]) + ".")}</div></div>')
-        return dict(base, tableau=tableau, bande=A.bande("—", "", "I_y", "section refusée", C.esc(str(ex))))
-    av = []
-    idx = [e["i"] for e in o["els"] if e.get("el")]
-    for rc in recouv:
-        if rc["sorte"] == "double":
-            av.append(f"Les éléments {idx[rc['i']]} et {idx[rc['j']]} se recouvrent sur environ {r(rc['aire'] / 100, 2)} cm² : cette matière est comptée deux fois.")
-        else:
-            av.append(f"L'évidement {idx[rc['i']]} sort de la matière sur environ {r(rc['aire'] / 100, 2)} cm² : cette partie est retirée à tort.")
-    for e in o["els"]:
-        if e["erreur"]:
-            av.append(f"Élément {e['i']} écarté du calcul : {C.esc(e['erreur'])}.")
-    hyp = [f"Section de {len(bons)} élément{'s' if len(bons) > 1 else ''} : " + " ; ".join(C.esc(e["nom"]) for e in bons) + ".",
-           "Repère : y horizontal (vers la droite), z vertical (vers le haut) ; I<sub>y</sub> = ∫z² dA. Un seul matériau.",
-           "Intégrales de Green sur les contours (arcs discrétisés), Huygens-Steiner, axes principaux."] + _controles_catalogue(o)
-    entete = A.entete_impression(titre, f"{len(bons)} élément(s)", hyp)
-    feuille = (A.bloc("Feuille de calcul", f'<ul class="rdm-hyp">{"".join(f"<li>{h}</li>" for h in hyp)}</ul>{_tableau_steiner(car)}{A.feuille(_feuille(car, o))}', "rdm-feuille"))
-    tableau = (f'<div class="rdm rdm-sections">{entete}<div class="rdm-g"><figure class="rdm-dessin">{dessin(o, car, recouv)}</figure>'
-               '<p class="rdm-aide">G : centre de gravité · 1, 2 : axes principaux d\'inertie · cotes : encombrement de la section.</p></div>'
-               f'<div class="rdm-d">{_elements(o, L.out)}{_resultats(car, o)}</div><div class="rdm-f">{feuille}</div></div>')
-    g = o["g"]
-    if g == "A":
-        bande = A.bande(r(car["A"] / 100), "cm²", "A", "aire de la section", f"{r(car['A'] * RHO_ACIER / 1e6, 1)} kg/m si elle est en acier", av)
-    elif g == "Iz":
-        bande = A.bande(r(car["Iz"] / 1e4), "cm⁴", "I_z", "inertie par rapport à l'axe vertical passant par G", f"i_z = {r(car['iz'], 1)} mm", av)
-    elif g == "W":
-        bande = A.bande(r(car["Wel_y"] / 1e3, 1), "cm³", "W_el,y", "module élastique minimal, flexion autour de y",
-                        f"fibre {'supérieure' if car['Wel_y_sup'] <= car['Wel_y_inf'] else 'inférieure'} · W<sub>pl,y</sub> = {r(car['Wpl_y'] / 1e3, 1)} cm³", av)
-    else:
-        bande = A.bande(r(car["Iy"] / 1e4), "cm⁴", "I_y", "inertie par rapport à l'axe horizontal passant par G",
-                        f"G à y = {r(car['yG'], 1)} mm, z = {r(car['zG'], 1)} mm · A = {r(car['A'] / 100)} cm²", av)
-    return dict(base, tableau=tableau, bande=bande)
+        i = int(ident)
+    except (TypeError, ValueError):
+        return None
+    return next((o for o in doc.get("objets") or () if o["id"] == i), None)
+
+
+def _valeur(v) -> float:
+    x = C.lire_nombre(str(v).replace(PH.MOINS, "-") if isinstance(v, str) else v)
+    if x is None or not math.isfinite(x):
+        raise ValueError(f"« {str(v)[:20]} » n'est pas un nombre")
+    return x
+
+
+def _demi_largeur(doc: Dict, o: Dict) -> float:
+    """La demi-largeur d'une pièce (selon y) : son Ø ou sa largeur, sinon la boîte de son contour placé (moteur)."""
+    f = o["forme"]
+    for k in ("d", "b"):
+        if isinstance(f.get(k), (int, float)):
+            return float(f[k]) / 2.0
+    try:
+        from rdm import geometrie_plane as GP
+        _, m = SL.calculer_modele(doc)
+        i = next(x for x in m.instances if x["objet"] == o["id"] and x["copie"] == 0 and x["contours"])
+        y0, y1, _, _ = GP.boite([e for c in i["contours"] for e in c])
+        return (y1 - y0) / 2.0
+    except (StopIteration, ValueError, KeyError):
+        return 50.0
+
+
+def agir(doc: Dict, a: Dict) -> Tuple[Dict, Optional[str], Optional[str]]:
+    """(document, cote à ouvrir ensuite, message) après l'action ``a`` (les éditions que seul le moteur sait faire ;
+    les autres — poser, déplacer, copier, tracer une coupe, une entaille, un trou — partent par ``d``)."""
+    t = a.get("type")
+    if t == "exemple":
+        if a.get("cle") not in EX.CLES:
+            return doc, None, "Exemple inconnu."
+        return EX.exemple(a["cle"]), None, None
+    if t == "vider":
+        return dict(SD.document_vide(), unite=doc.get("unite", "mm"), rho=doc.get("rho", SD.RHO_DEFAUT)), None, None
+    if t == "unite":
+        return dict(doc, unite=UNITES_SUIVANTES.get(doc.get("unite", "mm"), "mm")), None, None
+    if t == "rho":
+        v = _valeur(a.get("valeur"))
+        if v <= 0.0:
+            return doc, None, "ρ > 0"
+        return dict(doc, rho=v), None, None
+    if t == "commande":
+        return CMD.executer(doc, a.get("texte", ""))
+    if t == "cote":
+        cle = str(a.get("cle") or "")
+        v = _valeur(a.get("valeur"))
+        f = PH.UNITES.get(doc.get("unite", "mm"), PH.UNITES["mm"])[0]
+        if f != 1.0:
+            _, m = SL.calculer_modele(doc)
+            c = next((x for x in SC.cotes(m) if x["cle"] == cle), None)
+            if c is not None and c.get("unite") == "mm":
+                v *= f
+        return SC.regler(doc, cle, v), None, None
+    if t == "choix":
+        return SC.choisir(doc, str(a.get("cle") or ""), str(a.get("groupe") or ""), a.get("valeur")), None, None
+    o = _objet(doc, a.get("objet"))
+    if o is None:
+        return doc, None, "Objet introuvable."
+    i = o["id"]
+    if t == "repeter":
+        return _repeter(doc, o, a.get("mode"))
+    if t == "detacher":
+        return SD.detacher(doc, i), None, None
+    if t == "tourner":
+        c = a.get("centre") or list(SD.centre(doc, i))
+        return SD.tourner_autour(doc, i, [_valeur(c[0]), _valeur(c[1])], _valeur(a.get("angle", 0))), None, None
+    if t == "miroir":
+        return SD.retourner_autour(doc, i, list(SD.centre(doc, i)), 90.0), None, None
+    if t == "supprimer":
+        doc = copy.deepcopy(doc)
+        partis = {i} | {x["id"] for x in doc["objets"] if x["forme"].get("type") == "entaille" and x["forme"].get("hote") == i}
+        doc["objets"] = [x for x in doc["objets"] if x["id"] not in partis]
+        for x in doc["objets"]:
+            if isinstance(x.get("cibles"), list):
+                x["cibles"] = [k for k in x["cibles"] if k not in partis]
+            li = x.get("lien")
+            if isinstance(li, dict) and any(isinstance(li.get(k), list) and li[k] and li[k][0] in partis for k in ("a", "b")):
+                x.pop("lien")                          # (la pièce garde sa place : le document la porte déjà)
+        return doc, None, None
+    return doc, None, f"Action inconnue : {t}"
+
+
+def _repeter(doc: Dict, o: Dict, mode) -> Tuple[Dict, Optional[str], Optional[str]]:
+    """Répéter › Symétrique, Autour d'un centre, En ligne : le motif est écrit ; sa cote s'ouvre aussitôt."""
+    doc = copy.deepcopy(doc)
+    o = _objet(doc, o["id"])
+    i = o["id"]
+    if mode == "miroir":
+        pos = list(o.get("pos") or [0.0, 0.0])
+        if abs(float(pos[0])) < 1e-9:
+            # une pièce posée SUR l'axe : la paire naît à cheval sur l'axe, l'entraxe s'ouvre (spec § 6.4.4)
+            pos[0] = -2.0 * _demi_largeur(doc, o)
+        o["pos"] = pos
+        o["repeter"] = {"type": "miroir", "axe": {"point": [0.0, 0.0], "angle": 90.0}}
+        return doc, f"{i}:entraxe", None
+    if mode == "polaire":
+        # autour de l'origine de la section ; une entaille : autour du centre de son tube (son repère, rdm/section_document)
+        o["repeter"] = {"type": "polaire", "n": 3, "centre": [0.0, 0.0], "pas": 120.0}
+        return doc, f"{i}:n", None
+    if mode == "lineaire":
+        w = 2.0 * _demi_largeur(doc, o)
+        o["repeter"] = {"type": "lineaire", "n": 2, "pas": [round(1.5 * w, 3), 0.0]}
+        return doc, f"{i}:n", None
+    return doc, None, "Répétition inconnue."
+
+
+# ================================================================================================ la coque
+ICONES = {
+    "ajouter": '<path d="M12 5v14M5 12h14"/>',
+    "couper": '<path d="M4 19 20 5" class="sq-i-rouge"/><circle cx="6.5" cy="6.5" r="2.4"/><circle cx="6.5" cy="17.5" r="2.4"/><path d="M8.5 8 13 12M8.5 16l2.2-1.9"/>',
+    "enlever": '<circle cx="12" cy="12" r="7.5"/><path d="M8.5 12h7"/>',
+    "repeter": '<path d="M18.5 9A7.2 7.2 0 1 0 19 14.5"/><path d="M19.2 4.6v4.9h-4.9"/>',
+    "annuler": '<path d="M9 6 5 10l4 4"/><path d="M5.5 10H14a4.5 4.5 0 0 1 0 9h-3"/>',
+    "retablir": '<path d="M15 6l4 4-4 4"/><path d="M18.5 10H10a4.5 4.5 0 0 0 0 9h3"/>',
+    "vue": '<path d="M4.5 9V4.5H9M19.5 9V4.5H15M4.5 15v4.5H9M19.5 15v4.5H15"/>',
+    "menu": '<circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/>',
+    "retour": '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+}
+
+
+def _icone(k: str) -> str:
+    return f'<svg class="sq-i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{ICONES[k]}</svg>'
+
+
+def coque(doc: Dict) -> str:
+    """La coque de l'éditeur (spec § 3, § 14) : en-tête, barre des quatre verbes et des trois commandes, la zone du
+    dessin (le SVG vide, le calque des pastilles, le choix de forme, les bulles, la loupe, l'invite, la ligne de
+    commande), la saisie, les résultats. L'éditeur pose ensuite la scène et les résultats de chaque réponse."""
+    vide = not doc.get("objets")
+    barre = "".join(f'<button type="button" class="sq-b" data-sq-outil="{k}" aria-pressed="false">{_icone(k)}<span>{l}</span></button>'
+                    for k, l in (("ajouter", "Ajouter"), ("couper", "Couper"), ("enlever", "Enlever"), ("repeter", "Répéter")))
+    barre += '<i class="sq-sep" aria-hidden="true"></i>'
+    barre += "".join(f'<button type="button" class="sq-b" data-sq-act="{k}" aria-disabled="true">{_icone(k)}<span>{l}</span></button>'
+                     for k, l in (("annuler", "Annuler"), ("retablir", "Rétablir"), ("vue", "Vue entière")))
+    formes = "".join(f'<button type="button" class="sq-forme" data-sq-forme="{k}">{l}</button>'
+                     for k, l in (("profil", "Profilé"), ("tube", "Tube"), ("plat", "Plat"), ("rond", "Rond"), ("contour", "Contour")))
+    cat = PR._catalogue()
+    familles, tailles = [], []
+    for fam in FAMILLES:
+        noms = [n for n, p in cat.items() if p.get("famille") == fam]
+        if not noms:
+            continue
+        familles.append(f'<button type="button" class="sq-puce" data-sq-famille="{escape(fam)}">{escape(fam)}</button>')
+        btn = "".join(f'<button type="button" class="sq-puce" data-sq-profil="{escape(n)}">{escape(n[len(fam):].strip())}</button>' for n in noms)
+        tailles.append(f'<div class="sq-tailles" data-sq-tailles="{escape(fam)}" hidden>{btn}</div>')
+    exemples = "".join(f'<button type="button" class="sq-mi" data-sq-exemple="{k}">{l}</button>' for k, l in EXEMPLES)
+    unite = doc.get("unite", "mm")
+    rho = PH.nombre(float(doc.get("rho") or SD.RHO_DEFAUT), 0)
+    return f'''<div class="sq" data-sq-editeur data-sq-etat="{"vide" if vide else "repos"}" data-sq-outil="aucun">
+<header class="sq-entete" data-sq-entete>
+ <a class="sq-retour" href="bibliotheque-autres" data-sq-act="retour" aria-label="Retour à la Bibliothèque Autres">{_icone("retour")}</a>
+ <nav class="sq-fil" aria-label="Fil d'Ariane"><span>Bibliothèque</span><i>›</i><span>Autres</span><i>›</i><b>{TITRE}</b></nav>
+ <b class="sq-titre">Section</b>
+ <span class="sq-esp"></span>
+ <button type="button" class="sq-hb sq-hb-ex" data-sq-act="exemples">Exemples</button>
+ <button type="button" class="sq-hb sq-hb-pdf" data-sq-act="note_pdf" aria-disabled="{"true" if vide else "false"}">Note PDF</button>
+ <button type="button" class="sq-hb sq-hb-menu" data-sq-act="menu" aria-haspopup="true" aria-expanded="false" aria-label="Plus">{_icone("menu")}</button>
+ <div class="sq-menu" data-sq-menu hidden role="menu">
+  <div class="sq-menu-t">Exemples</div>{exemples}
+  <div class="sq-menu-t">Section</div>
+  <button type="button" class="sq-mi" data-sq-act="unite">Unité · {unite}</button>
+  <button type="button" class="sq-mi" data-sq-act="rho">ρ · {rho} kg/m³</button>
+  <a class="sq-mi" href="bibliotheque-autres?rubrique=sections&amp;vue=formulaire&amp;fiche=formules" data-sq-act="formules">Formules de section</a>
+  <button type="button" class="sq-mi" data-sq-act="copier_document">Copier le document</button>
+  <button type="button" class="sq-mi sq-mi-rouge" data-sq-act="vider">Vider la section</button>
+ </div>
+</header>
+<nav class="sq-barre" data-sq-barre aria-label="Outils">{barre}</nav>
+<div class="sq-centre">
+ <div class="sq-zone" data-sq-zone>
+  <svg class="sq-svg" data-sq-dessin data-sq-vue='{{"boite":[-100,100,-100,100]}}' viewBox="-100 -100 200 200" preserveAspectRatio="none" tabindex="0" aria-label="Dessin de la section"><defs><pattern id="sq-hachures" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><line class="sq-hach" x1="0" y1="0" x2="0" y2="8"/></pattern></defs><g data-sq-scene></g><g data-sq-apercu></g></svg>
+  <div class="sq-pastilles" data-sq-pastilles></div>
+  <div id="sq-formes" class="sq-formes" hidden><div class="sq-formes-l">{formes}<button type="button" class="sq-forme sq-forme-ex" data-sq-act="exemples">Exemples</button></div>
+   <div class="sq-familles" data-sq-familles hidden>{"".join(familles)}</div>{"".join(tailles)}</div>
+  <div id="sq-minibarre" class="sq-minibarre" hidden role="toolbar" aria-label="Actions de la sélection"></div>
+  <div id="sq-suggestion" class="sq-suggestion" hidden role="group" aria-label="Proposition"></div>
+  <div id="sq-lequel" class="sq-lequel" hidden role="group" aria-label="Lequel ?"></div>
+  <div id="sq-loupe" class="sq-loupe" hidden aria-hidden="true"><svg class="sq-svg" preserveAspectRatio="xMidYMid slice"></svg><span class="sq-loupe-n"></span></div>
+  <div id="sq-invite" class="sq-invite" hidden role="status"></div>
+  <div id="sq-commande" class="sq-commande" hidden><input type="text" autocomplete="off" spellcheck="false" aria-label="Commande" placeholder=""><ul data-sq-completion role="listbox"></ul></div>
+ </div>
+ <div id="sq-saisie" class="sq-saisie" hidden></div>
+</div>
+<aside id="sq-resultats" class="sq-res" aria-label="Résultats"></aside>
+</div>'''
+
+
+# ================================================================================================ la réponse
+def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
+    """La réponse de la vue « Calculer » : la coque (première réponse) et ``editeur``."""
+    p = params if isinstance(params, dict) else {}
+    doc, migration, message = lire(p)
+    out = {"titre": TITRE, "barre": "", "bande": "", "sources": "", "pourquoi": "", "message": None}
+    a = p.get("agir") if isinstance(p.get("agir"), dict) else None
+    ouvrir = None
+    if a and a.get("type") == "completer":
+        out.update({"tableau": "", "params": {"vue": "calculer", "d": p.get("d") or ""},
+                    "editeur": {"completions": CMD.completer(a.get("texte", ""), doc), "seul": "completions"}})
+        return out
+    if a:
+        try:
+            doc, ouvrir, message = agir(doc, a)
+        except (ValueError, KeyError, TypeError) as e:
+            message = f"Refusé : {e}"
+    prep = preparer(doc, p.get("cadre") or CADRE_DEFAUT)
+    apercu = p.get("apercu") not in (None, "")
+    ed = editeur(prep, apercu)
+    ed.update({"migration": migration, "ouvrir": ouvrir, "message": message})
+    if p.get("quoi") == "note_pdf" and not apercu:
+        from . import biblio_sections_note as NOTE
+        try:
+            ed["fichier"] = NOTE.fichier(prep["document"])
+        except ValueError as e:
+            ed["fichier"], ed["message"] = None, str(e)
+    out.update({"tableau": "" if p.get("suite") else coque(prep["document"]),
+                "params": {"vue": "calculer", "d": str(p["apercu"]) if apercu else ed["d"]}, "editeur": ed})
+    if not prep["document"].get("objets") and not apercu:
+        out["params"]["d"] = ""
+    return out

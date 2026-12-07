@@ -213,8 +213,9 @@ export function cablerGestes({ zone, racine = zone, vue, signal, rappels }) {
   zone.addEventListener("pointercancel", (ev) => finir(ev, true), { signal });
   zone.addEventListener("lostpointercapture", (ev) => { if (appui && ev.pointerId === appui.id && !pointeurs.has(ev.pointerId)) appui = null; }, { signal });
   // le clic de compatibilité qui suit un toucher pris par le dessin n'atteint pas ce qui est venu sous le doigt (la
-  // mini-barre, une bulle, le PAVÉ ouvert par une cote touchée en bas du dessin : il y tapait une touche) — mais un vrai
-  // toucher (son propre appui, sur ce qu'il clique) passe, si vite qu'il vienne. Écouté sur toute la coque (racine).
+  // mini-barre, une bulle « Lequel ? », la pilule) — mais un vrai toucher (son propre appui, sur ce qu'il clique) passe,
+  // si vite qu'il vienne. Écouté sur toute la coque (racine). Le pavé se garde lui-même depuis 55889ca (une touche ne
+  // joue qu'au clic d'un appui commencé sur elle) : cet avaleur ne sert plus qu'à la mini-barre et aux bulles.
   let dernierAppui = null;
   racine.addEventListener("pointerdown", (ev) => { dernierAppui = ev.target; }, { capture: true, signal });
   racine.addEventListener("click", (ev) => {

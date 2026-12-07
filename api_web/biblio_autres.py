@@ -9,7 +9,7 @@ section quelconque. Même contrat que les autres bibliothèques (api_web/biblio_
 Ici « tableau » est le CADRE de l'outil : le dessin, les données, les résultats et la feuille de calcul (formule
 générale → valeurs → résultat). Les calculs viennent des moteurs ``rdm/`` ; ce fichier porte la porte d'entrée, le
 menu et les BRIQUES d'écran communes aux trois outils (feuille de calcul, bloc, bande, volet). Chaque outil a son
-fichier : api_web/biblio_poutres.py, biblio_plaques.py, biblio_sections.py.
+fichier : api_web/biblio_poutres.py, biblio_plaques.py, biblio_sections.py (l'éditeur de section).
 """
 import json
 from typing import Dict, List, Optional, Sequence
@@ -182,10 +182,24 @@ def _r_plaques(params: Dict, hote: str) -> Dict:
 
 
 def _r_sections(params: Dict, hote: str) -> Dict:
+    """L'ÉDITEUR de section (api_web/biblio_sections.py) : ni onglets, ni bande, ni sources — la fiche « Formules de
+    section » reste, par le menu ⋯ de l'éditeur (vue « formulaire », avec ses onglets pour revenir à la section)."""
     from api_web import biblio_formulaire as FO
     from api_web import biblio_sections, biblio_sections_fiche
-    return FO.deux_vues(params, hote, biblio_sections.est_calcul, biblio_sections.rendre, biblio_sections_fiche.rendre, "calculer",
-                        lambda f: f == "formules")
+    brut = params if isinstance(params, dict) else {}
+    vue, msg = FO.vue_lue(brut, biblio_sections.est_calcul, "calculer")
+    if vue == "calculer":
+        out = biblio_sections.rendre({k: v for k, v in brut.items() if k not in FO.CLES_VUE}, hote)
+        if msg:
+            out["message"] = " ; ".join(x for x in (msg, out.get("message")) if x)
+        return out
+    out = FO.deux_vues(params, hote, biblio_sections.est_calcul, biblio_sections.rendre, biblio_sections_fiche.rendre, "calculer",
+                       lambda f: f == "formules")
+    # (la section en cours traverse la fiche ENTIÈRE : son onglet « Calculer » la rouvre — garder() borne une valeur à 80
+    #  caractères, un document en fait des centaines)
+    if isinstance(brut.get("d"), str) and 0 < len(brut["d"]) <= biblio_sections.D_MAX:
+        out["params"]["d"] = brut["d"]
+    return out
 
 
 RENDUS = {"poutres": _r_poutres, "plaques": _r_plaques, "sections": _r_sections}

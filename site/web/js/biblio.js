@@ -2,7 +2,7 @@
 // (js/bibliotheque.js, hôte « page ») et le panneau « Bibliothèque » d'une note (js/etabli.js, hôte « note »). Tout le
 // HTML vient du moteur (api_web/biblio_<famille>.consulter, par le routeur) : ce fichier pose les fragments, relit les
 // paramètres, allume la rubrique du menu et tient le volet « Pourquoi ? ». Il ne calcule rien et n'écrit aucune note.
-import { toast } from "./commun.js";
+import { toast, telecharger } from "./commun.js";
 
 // racine : l'élément qui contient le gabarit (document pour la page, le panneau pour une note) ; demander(rubrique,
 // params) rend la réponse du moteur ; apres(r) : ce que l'hôte fait de la réponse (l'adresse et le titre de la page,
@@ -20,6 +20,9 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
   let affichee = null;      // la rubrique dont le tableau est à l'écran
   let vueAffichee = null;   // … et sa vue (Formulaire, Calculer) et sa fiche : quand elles changent, on repart du haut
   const repliOuverts = new Set();   // les blocs repliables d'une fiche (data-repli) que l'on a ouverts : ils le restent
+  // (Section quelconque) l'éditeur monté (js/sections_editeur.js, importé seulement quand une réponse porte « editeur ») :
+  // il garde son état d'un calcul à l'autre — le cadre n'est plus refait pour lui
+  let editeur = null;
   let enCours = 0;
 
   function occupe(plus) {
@@ -47,6 +50,8 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
   }
 
   function appliquer(r) {
+    if (r.editeur && editeur && editeur.vivant()) { courante = affichee = r.rubrique; params[courante] = r.params; derniere = r; editeur.appliquer(r); return; }
+    if (editeur) { editeur.fermer(); editeur = null; }
     // dans la même rubrique, le tableau garde son défilement (un grand tableau — les profilés — ne remonte pas en haut
     // à chaque clic) ; la case allumée est ensuite ramenée à l'écran si elle en est sortie
     const cadre = $("#bib-tableau");
@@ -161,6 +166,19 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     // la case allumée se voit (le tableau défile dans son cadre au téléphone)
     const cur = $("#bib-tableau .cur");
     if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (r.editeur) monterEditeur(r);
+  }
+  async function monterEditeur(r) {
+    const coque = $("#bib-tableau [data-sq-editeur]");
+    if (!coque) return;
+    let m;
+    try { m = await import("./sections_editeur.js"); } catch (e) { toast("L'éditeur de section ne se charge pas", true); return; }
+    if ((signal && signal.aborted) || !coque.isConnected || editeur) return;
+    editeur = m.monterEditeur({ coque, reponse: r, toast, telecharger, signal, plein: page,
+      demander: (p, o) => demander(courante, p, o).then((x) => {
+        if (x && x.ok && !(signal && signal.aborted)) { params[courante] = x.params; derniere = x; apres(x); }
+        return x;
+      }) });
   }
 
   // ------------------------------------------------------------------ la sélection dans un tableau

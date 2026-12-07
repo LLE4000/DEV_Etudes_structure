@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "d214763b90a0b8dff0021a31824f3909446108ad8ab8dc92a3dae881ab7e2c8b",
+ "sha256": "22196a648f29aac4268687d7c5ec4844755503f6005f062ea0b8a9f07174d52c",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -199,9 +199,12 @@
   "api_web/biblio_poutres_fiches.py",
   "api_web/biblio_profils.py",
   "api_web/biblio_sections.py",
+  "api_web/biblio_sections_commande.py",
+  "api_web/biblio_sections_dessin.py",
   "api_web/biblio_sections_fiche.py",
   "api_web/biblio_sections_note.py",
   "api_web/biblio_sections_phrases.py",
+  "api_web/biblio_sections_resultats.py",
   "api_web/bois.py",
   "api_web/catalogue.py",
   "api_web/commun.py",
@@ -505,5 +508,5 @@
   "soudures": "cac3aacd17be093e",
   "taux": "954eb1da293405ef"
  },
- "version": "bf5c1d5078dc95f9"
+ "version": "cd087164ec2e77dd"
 }
