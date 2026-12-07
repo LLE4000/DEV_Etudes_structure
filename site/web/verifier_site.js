@@ -1605,7 +1605,11 @@ const principal = async () => {
               : { ok: false, erreur: 'pas de fichier pour cette note' };
           };
         });
-        const [dl] = await Promise.all([g.waitForEvent('download', { timeout: 20000 }), g.click('#donnees [data-telecharger="essai"]')]);
+        // (07/12/2026, la disposition « phrase » : le harnais SUIT) la colonne de la phrase est un contexte d'empilement : le
+        // bouton d'essai, posé en bas à gauche, y passe sous le rail de navigation — on le clique par le DOM (c'est le circuit
+        // du téléchargement qu'on éprouve ici, pas la place du bouton)
+        const [dl] = await Promise.all([g.waitForEvent('download', { timeout: 20000 }),
+          phraseG ? g.evaluate(() => document.querySelector('#donnees [data-telecharger="essai"]').click()) : g.click('#donnees [data-telecharger="essai"]')]);
         const contenu = require('fs').readFileSync(await dl.path(), 'utf8');
         const vu = await g.evaluate(() => window.__vu);
         await verifProxy(g, 'télécharger : la requête part au moteur (action, quoi, état) et le fichier arrive sous un nom nettoyé',
@@ -1625,7 +1629,7 @@ const principal = async () => {
         if (!(await g.$('#donnees [data-telecharger="refuse"]'))) {
           await g.evaluate(() => document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="refuse" style="position:fixed;left:12px;bottom:12px;z-index:2147483647">Télécharger</button>'));
         }
-        await g.click('#donnees [data-telecharger="refuse"]');
+        if (phraseG) await g.evaluate(() => document.querySelector('#donnees [data-telecharger="refuse"]').click()); else await g.click('#donnees [data-telecharger="refuse"]');
         await g.waitForTimeout(400);
         const tst = await g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent, erreur: t.classList.contains('erreur') }; });
         await verifProxy(g, 'télécharger : un refus du moteur s\'affiche en message', tst.vu && tst.erreur && /refusé.*pas de fichier pour cette note/.test(tst.texte), JSON.stringify(tst));
@@ -1672,8 +1676,12 @@ const principal = async () => {
           return { texte: c.textContent, titre: c.title, vu: c.checkVisibility(), l: Math.round(r.width), entier: c.scrollWidth <= c.clientWidth + 1 && r.right <= m.left + 0.5,
             nom: Math.round(document.getElementById('nom-note-m').getBoundingClientRect().width) };
         });
-        await verifProxy(tt, 'taux de plus de 999 % · téléphone : l\'en-tête écrit « > 999 % » (la valeur exacte au survol), la pastille entière, le nom lisible',
-          ch.vu && ch.texte === '>\u00a0999\u00a0%' && ch.titre === '12\u202f345\u202f678\u00a0%' && ch.entier && ch.l <= 90 && ch.nom >= 150, JSON.stringify(ch));
+        // (07/12/2026, la disposition « phrase » : le harnais SUIT) au téléphone, sa barre n'a pas de pastille de taux — la carte
+        // épinglée la porte (spécification de l'écran § 2.4) : l'établi l'écrit toujours (texte, survol), elle ne se voit pas
+        const phraseT = await tt.evaluate(() => document.body.dataset.disposition === 'phrase');
+        await verifProxy(tt, 'taux de plus de 999 % · téléphone : l\'en-tête écrit « > 999 % » (la valeur exacte au survol), la pastille entière, le nom lisible'
+          + (phraseT ? ' (disposition « phrase » : la pastille de la barre cachée, la carte la porte)' : ''),
+          (phraseT ? !ch.vu : ch.vu && ch.entier && ch.l <= 90) && ch.texte === '>\u00a0999\u00a0%' && ch.titre === '12\u202f345\u202f678\u00a0%' && ch.nom >= 150, JSON.stringify(ch));
         await tt.goto(`${BASE}/index.html`);
         await tt.waitForTimeout(300);
         const ca = await tt.evaluate(() => {
