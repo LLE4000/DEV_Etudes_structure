@@ -191,7 +191,7 @@ def peindre(cas: Dict, res: Optional[Dict], sc: Dict, W: float, H: float, vue: s
         out.append(_marque_g(pe, sc["G"], eff, par.get("g")))
         _critiques(out, pe, sc, par, res)
     if s in ("plat", "libre", "gabarit"):
-        _charge(out, pe, sc, cas, eff, k)
+        _charge(out, pe, sc, cas, eff, k, par)
     elif s in ("tube", "profil") and not eff:
         _charge_tube(out, pe, sc, cas, k, par.get("charge"))
     if not eff:
@@ -450,44 +450,43 @@ def _critiques(out: List[str], pe: Peintre, sc: Dict, par: Dict, res: Dict) -> N
                    + ("" if (cache or not lab) else pe.etiquette(lab, fond="#fff", bord="#B7BFCB", encre="#0D1525", gras=750)) + "</g>")
 
 
-def _charge(out: List[str], pe: Peintre, sc: Dict, cas: Dict, eff: bool, k: float) -> None:
+def _charge(out: List[str], pe: Peintre, sc: Dict, cas: Dict, eff: bool, k: float, par: Optional[Dict] = None) -> None:
+    """La charge d'une pièce plane : le point R, ses flèches signées ; leurs textes aux places que la scène leur a données
+    (``scene.etiquettes``, clés « charge:… » : posées avant les autres, rien ne les couvre)."""
     ch = sc["charge"]
     R = ch["R"]
-    lg = 62
+    lg = SC.LONGUEUR_CHARGE
+    par = par or {}
     h = []
+    modeles = {"Vy": "V", "Vx": "H", "Mz": "M"}          # (l'écho de la frappe : la cote du champ que la feuille règle)
 
-    def echo(cle, modele):
-        return f'data-sd-echo="{cle}" data-sd-modele="{C.esc(modele)}"'
-    sym = SP.deux_plats(cas) == "symetrie"
-    # (deux plats « par plat » : la charge du plat qui gouverne, nommée — la scène l'a choisie)
-    suffixe = " (total)" if sym else (f" ({ch['plat']})" if ch.get("plat") else "")
+    def ecrit(cle, encre=ROUGE, gras="700", attrs=""):
+        lab = par.get(cle)
+        if lab:
+            h.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], f'fill="{encre}" font-weight="{gras}" {attrs}'.rstrip()))
     if ch["vide"]:
         h.append(pe.cercle(R, 9, f'fill="#fff" stroke="{ROUGE}" stroke-width="1.6" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"'))
-        # (sous R : à droite, la flèche de l'axe x ; au-dessus, celle de y ; en bas à gauche, « R »)
-        h.append(pe.texte((R[0], R[1] - 34 * k), "charge ?", 13, f'fill="{ROUGE}" font-weight="700"', "middle"))
+        ecrit("charge:vide")
     else:
         comps = {c["cle"]: c for c in ch["composantes"]}
+        txt = SC.textes_charge(sc)
         vy, vx = comps.get("Vy"), comps.get("Vx")
         if vy:
             s_ = 1 if vy["valeur"] > 0 else -1
             h.append(pe.fleche(R, (R[0], R[1] + s_ * lg * k), ROUGE, 12, epais=2.6))
-            h.append(pe.texte((R[0] + 10 * k, R[1] + s_ * (lg + 4) * k), C.esc(f"Vy {SP.nbs(vy['valeur'])} kN" + suffixe), 12.5,
-                              f'fill="{ROUGE}" font-weight="700" {echo("V", "Vy {} kN" + suffixe)}', "start"))
         if vx:
             s_ = 1 if vx["valeur"] > 0 else -1
             h.append(pe.fleche(R, (R[0] + s_ * lg * k, R[1]), ROUGE, 12, epais=2.6))
-            h.append(pe.texte((R[0] + s_ * (lg + 6) * k, R[1] + 12 * k), C.esc(f"Vx {SP.nbs(vx['valeur'])} kN"), 12.5,
-                              f'fill="{ROUGE}" font-weight="700" {echo("H", "Vx {} kN")}', "start" if s_ > 0 else "end"))
         if comps.get("N"):
             h.append(pe.cercle(R, 9, f'fill="#fff" stroke="{ROUGE}" stroke-width="2.2" vector-effect="non-scaling-stroke"'))
-            h.append(pe.texte((R[0] + 14 * k, R[1] + 22 * k), C.esc(f"N {SP.nbs(comps['N']['valeur'])} kN"), 12.5, f'fill="{ROUGE}" font-weight="700"', "start"))
-        if comps.get("Mz"):
-            h.append(pe.texte((R[0] - 30 * k, R[1] + 28 * k), C.esc(f"Mz {SP.nbs(comps['Mz']['valeur'])} kN·m"), 12.5,
-                              f'fill="{ROUGE}" font-weight="700" {echo("M", "Mz {} kN·m")}', "end"))
+        for cle in txt:
+            m = modeles.get(cle)
+            modele = txt[cle].replace(SP.nbs(comps[cle]["valeur"]), "{}", 1) if m else ""
+            ecrit(f"charge:{cle}", attrs=f'data-sd-echo="{m}" data-sd-modele="{C.esc(modele)}"' if m else "")
         if not ch["composantes"]:
-            h.append(pe.texte((R[0] + 14 * k, R[1] - 2 * k), "aucune charge", 12, 'fill="#8B95A7"', "start"))
+            ecrit("charge:aucune", encre="#8B95A7", gras="600")
         h.append(pe.cercle(R, 5.5, f'fill="#fff" stroke="{ROUGE}" stroke-width="2.2" vector-effect="non-scaling-stroke"'))
-    h.append(pe.texte((R[0] - 12 * k, R[1] - 12 * k), "en G" if ch["en_G"] else "R", 12, f'fill="{ROUGE}" font-weight="700"', "end"))
+    ecrit("charge:R")
     h.append(pe.cercle(R, 16, 'fill="transparent"'))
     glisser = ""
     if not eff and not ch["en_G"] and sc["sorte"] in ("plat", "libre"):

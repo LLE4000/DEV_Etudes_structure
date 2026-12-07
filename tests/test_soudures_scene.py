@@ -333,6 +333,11 @@ svg_pp = texte(rendre(CAS["2 plats par plat"], TOILES["PC"])["vues"][0]["svg"])
 chk("2 plats par plat : la charge dessinée est celle du plat qui gouverne (Vy −32,5 · N +5, « plat avant »), pas le total −65",
     sc_pp["charge"].get("plat") == "plat avant" and {c["cle"]: c["valeur"] for c in sc_pp["charge"]["composantes"]} == {"Vy": -32.5, "N": 5.0}
     and "Vy −32,5 kN (plat avant)" in svg_pp and "−65" not in svg_pp, (sc_pp["charge"], svg_pp[:200]))
+for nom in ("C du bureau", "2 plats symétriques", "2 plats par plat"):
+    _, labs = labels_tel(CAS[nom])
+    ch_ = [lab["texte"] for lab in labs if lab["cle"].startswith("charge:")]
+    chk(f"{nom} : au téléphone, les textes de la charge ({' · '.join(ch_)}) sont placés par la scène, aucun ne couvre une étiquette",
+        any(t.startswith("Vy") for t in ch_) and not [x for x in SCN.chevauchements(labs) if "charge:" in x[0] or "charge:" in x[1]], SCN.chevauchements(labs))
 for nom in ("montant CHS", "un arc", "deux arcs opposés", "montant contre paroi"):
     sc_m, labs = labels_tel(CAS[nom])
     ch_ = [lab for lab in labs if lab["cle"] == "charge"]
@@ -404,6 +409,14 @@ def charge_au_bout(P, sc, k, dans):          # (avant le 07/12/2026) le texte au
                       "w": w * k, "h": h * k, "corps": SCN.CORPS["charge"]})
 
 
+vraie_ec = SCN._etiquettes_charge
+SCN._etiquettes_charge = lambda P, sc, k, dans: vraie_ec(SCN.Placeur(k), sc, k, dans)   # (avant) écrits à part : personne ne les évite
+try:
+    _, labs = labels_tel(CAS["2 plats par plat"])
+    chk("mutation : les textes de la charge écrits à part → « Vy −32,5 kN (plat avant) » couvre « 23,6 % » (le contrôle 6 rougit)",
+        bool([x for x in SCN.chevauchements(labs) if "charge:" in x[0] or "charge:" in x[1]]), SCN.chevauchements(labs))
+finally:
+    SCN._etiquettes_charge = vraie_ec
 SCN._etiquette_charge_tube = charge_au_bout
 try:
     _, labs = labels_tel(CAS["deux arcs opposés"])

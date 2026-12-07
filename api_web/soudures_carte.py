@@ -313,7 +313,7 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
                 continue
             n = ax[i].lower()
             corps = (f"M<sub>{n},G</sub> saisi en G = <b>{SP.frs(mg / 1e6, 3)} kN·m</b>" if t.get("en_G") else
-                     f"M<sub>{n},G</sub> = M<sub>{n},R</sub> + ((R − G) × F)<sub>{n}</sub> = {SP.frs(mr / 1e6, 3)} + {SP.frs(t['transport'][i] / 1e6, 3)} "
+                     f"M<sub>{n},G</sub> = M<sub>{n},R</sub> + ((R − G) × F)<sub>{n}</sub> = {_m_r(mr)} + {_produit(t, i)} "
                      f"= <b>{SP.frs(mg / 1e6, 3)} kN·m</b>")
             h += _ligne("Transport" if prem else "", corps, "transport" if prem else "")
             prem = False
@@ -331,6 +331,29 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
     if f.get("detail"):
         h += f'<details class="sdr-detail" data-sd-pli="detail"><summary>le calcul écrit comme à la main</summary>{f["detail"]}</details>'
     return h
+
+
+def _m_r(mr: float) -> str:
+    """Le moment saisi en R (N·mm), écrit en kN·m ; nul : « 0 »."""
+    return "0" if abs(mr) < 0.5 else SP.frs(mr / 1e6, 3)
+
+
+def _produit(t: Dict, i: int) -> str:
+    """La composante ``i`` de (R − G) × F écrite avec les nombres du moteur (``R_moins_G`` en mm, ``F`` en kN) : « (−365,68 mm)
+    × (−32,50 kN) » — une écriture ; la valeur est celle du moteur (``transport``), composée à côté. (07/12/2026 : avant,
+    « 0,000 + +11,885 » ne disait pas d'où venait le moment.)"""
+    r, F = t["R_moins_G"], t["F"]
+    j, k = (i + 1) % 3, (i + 2) % 3
+    termes = []
+    for a, b, signe in ((j, k, 1), (k, j, -1)):
+        if abs(r[a]) > 0.005 and abs(F[b]) > 0.5:
+            termes.append((signe, f"({SP.fr(r[a], 2)} mm) × ({SP.fr(F[b] / 1e3, 2)} kN)"))
+    if not termes:
+        return SP.frs(t["transport"][i] / 1e6, 3)
+    out = ("" if termes[0][0] > 0 else "− ") + termes[0][1]
+    for s_, x in termes[1:]:
+        out += (" + " if s_ > 0 else " − ") + x
+    return out
 
 
 def referentiel(cas: Dict, res: Dict) -> str:

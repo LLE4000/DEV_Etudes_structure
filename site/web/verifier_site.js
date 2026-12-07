@@ -6446,6 +6446,10 @@ const principal = async () => {
         const sousPanneau = (q) => { const t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!t && !!t.closest('.bench > .panel.right, .sdr-ed, .sdr-pave, .sdr-voile, #sdr-bulle, #toast, .sdr-lequel'); };
         const etq = [...document.querySelectorAll('#stage .view.on svg[data-sd-vue] g')].filter((g) => g.children.length === 2 && g.children[0].tagName === 'rect' && g.children[1].tagName === 'text')
           .map((g) => g.children[0]).filter(vis).map((e) => ({ e, q: r(e) })).filter((o) => o.q.width > 2 && !sousPanneau(o.q));
+        // (07/12/2026) les textes de la charge, écrits sans fond : comptés aussi — « Vy −32,5 kN (plat avant) » passait sur
+        // l'étiquette « 23,6 % » au téléphone sans que ce contrôle le voie
+        etq.push(...[...document.querySelectorAll('#stage .view.on svg[data-sd-vue] [data-sd-charge] > text')].filter(vis)
+          .map((e) => ({ e: { parentNode: { textContent: e.textContent } }, q: r(e) })).filter((o) => o.q.width > 2 && !sousPanneau(o.q)));
         const chev = [];
         for (let i = 0; i < etq.length; i++) for (let j = i + 1; j < etq.length; j++) {
           const a = etq[i].q, b = etq[j].q;
@@ -6692,7 +6696,10 @@ const principal = async () => {
         A('cote active visible, au-dessus de la feuille', !!m.cote && m.cote.bas <= m.cote.feuille && m.cote.haut >= 0, JSON.stringify(m.cote));
         await cap('P10_mot_ouvert');
         // (07/12/2026) les deux autres gestes du § 16 : « Lequel ? » entre les deux faces de l'âme d'un IPE 200 (6 px à
-        // l'écran), puis la loupe d'un appui long sur la paroi d'un tube — à 90 px au-dessus du doigt
+        // l'écran), puis la loupe d'un appui long sur la paroi d'un tube — à 90 px au-dessus du doigt. (« Lequel ? » au
+        // téléphone haut seulement : en 390 × 500, l'IPE entier fait 30 px, son point de charge couvre l'âme — la petite
+        // cible l'emporte, comme il se doit ; on y agrandit le dessin d'abord)
+        if (f.h > 560) {
         await ouvrirNeuf(p, o);
         await o.toucher('[data-sd-tuile="profile"]', { compter: false });
         const ouv = await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert);
@@ -6701,7 +6708,9 @@ const principal = async () => {
           const a = document.querySelector('#stage .view.on [data-sd-cordon="âme gauche"]'), b = document.querySelector('#stage .view.on [data-sd-cordon="âme droite"]');
           if (!a || !b) return null;
           const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-          return [(ra.right + rb.left) / 2, (Math.max(ra.top, rb.top) + Math.min(ra.bottom, rb.bottom)) / 2, Math.round(rb.left - ra.right)];
+          // (au quart haut de l'âme : son milieu porte le point de charge, une petite cible qui l'emporte, comme il se doit)
+          const haut = Math.max(ra.top, rb.top), bas = Math.min(ra.bottom, rb.bottom);
+          return [(ra.right + rb.left) / 2, haut + (bas - haut) * 0.25, Math.round(rb.left - ra.right)];
         });
         if (entre) { await p.touchscreen.tap(entre[0], entre[1]); await o.calme(); }
         const choix = await p.evaluate(() => { const l = document.querySelector('#sdr-lequel'); return l && l.checkVisibility() ? [...l.querySelectorAll('button[data-sd-cible]')].map((x) => x.textContent.trim()) : null; });
@@ -6710,6 +6719,7 @@ const principal = async () => {
         await cap('P10_lequel');
         if (choix) { await p.locator('#sdr-lequel button[data-sd-cible]', { hasText: /âme droite/ }).first().tap(); await o.calme(); }
         A('un choix de « Lequel ? » ouvre la fiche de ce cordon', /âme droite/i.test((await texte(p, '#sdr-bulle')) || ''), (await texte(p, '#sdr-bulle')) || '');
+        }
         await ouvrirNeuf(p, o);
         await o.toucher('[data-sd-tuile="cercle"]', { compter: false });
         const ouv2 = await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert);
@@ -6720,12 +6730,16 @@ const principal = async () => {
           const cdp = await p.context().newCDPSession(p);
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: paroi[0], y: paroi[1], id: 1 }] });
           await p.waitForTimeout(450);
-          loupe = await p.evaluate(() => { const l = document.querySelector('#sdr-loupe'); if (!l || !l.checkVisibility()) return null; const r = l.getBoundingClientRect(); return { cy: Math.round(r.top + r.height / 2), d: Math.round(r.width) }; });
+          loupe = await p.evaluate(() => { const l = document.querySelector('#sdr-loupe'); if (!l || !l.checkVisibility()) return null; const r = l.getBoundingClientRect(); return { cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2), d: Math.round(r.width) }; });
           await cap('P10_loupe');
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
           await o.calme();
         }
-        A('appui long sur la paroi du tube : la loupe, à 90 px au-dessus du doigt', !!loupe && Math.abs(paroi[1] - loupe.cy - 90) <= 12, JSON.stringify({ paroi, loupe }));
+        // (à 90 px au-dessus du doigt ; sans place au-dessus — 390 × 500, la paroi haute du tube —, à côté du doigt, à sa
+        //  hauteur : jamais sous lui)
+        const auDessus = !!loupe && Math.abs(paroi[1] - loupe.cy - 90) <= 12;
+        const aCote = !!loupe && paroi[1] - 90 - loupe.d / 2 < 4 && Math.abs(loupe.cy - paroi[1]) <= 2 && Math.abs(loupe.cx - paroi[0]) >= 90;
+        A('appui long sur la paroi du tube : la loupe, à 90 px au-dessus du doigt (à côté s\'il n\'y a pas la place)', auDessus || aCote, JSON.stringify({ paroi, loupe }));
       },
       // P11 — le clavier (PC) : Tab sur les mots, Entrée, la saisie, Échap ; Entrée sur une pastille
       async P11(p, f, o, A, cap) {

@@ -324,6 +324,7 @@ def _charge(cas: Dict, res: Dict, sorte: str) -> Dict:
         R = [float(t["G"][0]), float(t["G"][1])]
     out = {"R": R, "z": float(p.get("zR", 0.0) or 0.0), "vide": bool(ecran.get("charge_absente")), "en_G": en_G, "composantes": []}
     dp = res.get("deux_plats") or {}
+    out["total"] = (p.get("deux_plats") or {}).get("mode") == "symetrie"
     if dp.get("mode") == "par_plat" and dp.get("gouverne"):
         # (07/12/2026) deux plats, efforts de chaque plat : le dessin montre UN plat, celui qui gouverne — sa charge, nommée
         # (avant : la charge totale du cas, « Vy −65 kN · N +5 kN », sur le plat qui porte −32,5 et dont le taux est dit)
@@ -486,10 +487,14 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
     if G is not None:
         P.retenir({"cle": "g:marque", "sorte": "marque", "texte": "", "x": G[0], "y": G[1], "w": 30 * k, "h": 30 * k, "corps": 0})
     ch = sc["charge"]
+    out: List[Dict] = []
     if ch and sc["sorte"] in ("plat", "libre", "gabarit"):
         R = ch["R"]
         P.retenir({"cle": "r:marque", "sorte": "marque", "texte": "", "x": R[0], "y": R[1], "w": 32 * k, "h": 32 * k, "corps": 0})
-    out: List[Dict] = []
+        # (07/12/2026) les textes de la charge (Vy, Vx, N, Mz, « R ») : posés AVANT les autres, à leur place près de la
+        # flèche — les points critiques, les cotes et les pastilles les évitent. Avant, dessinés à part, « Vy −32,5 kN
+        # (plat avant) » passait sur l'étiquette « 23,6 % » au téléphone (deux plats, par plat)
+        out += _etiquettes_charge(P, sc, k, dans)
     # 2 · les points critiques (les plus importants : leur place d'abord)
     for c in sc["critiques"]:
         txt = textes.get(f"critique:{c['i']}") or (f"{c['q_n']:.0f} N/mm · {texte_taux(c['taux'])}".replace(".", ",") if eff else texte_taux(c["taux"]))
@@ -570,6 +575,61 @@ def _nbs(v: float) -> str:
 def texte_charge_tube(sc: Dict) -> str:
     """Le texte de la charge d'un montant : ses forces saisies dans les axes du chantier (« Fx +1 kN »)."""
     return " · ".join(f"{c['nom']} {_nbs(c['valeur'])} {c['unite']}" for c in sc["charge"]["composantes"] if c["unite"] == "kN")
+
+
+LONGUEUR_CHARGE = 62.0            # px : la flèche d'une charge dans le plan (le peintre la trace de cette longueur)
+
+
+def textes_charge(sc: Dict) -> Dict[str, str]:
+    """Les textes de la charge d'une pièce plane, signés (« Vy −32,5 kN (plat avant) », « Mz +5 kN·m ») : la scène les
+    place, les peintres les écrivent. Deux plats : « (total) » sous la symétrie, le nom du plat qui gouverne par plat."""
+    ch = sc["charge"]
+    suffixe = " (total)" if ch.get("total") else (f" ({ch['plat']})" if ch.get("plat") else "")
+    out = {}
+    for c in ch["composantes"]:
+        out[c["cle"]] = f"{c['nom']} {_nbs(c['valeur'])} {c['unite']}" + (suffixe if c["cle"] == "Vy" else "")
+    return out
+
+
+def _etiquettes_charge(P: "Placeur", sc: Dict, k: float, dans) -> List[Dict]:
+    """Les étiquettes de la charge d'une pièce plane, chacune à sa place naturelle (à côté de sa flèche), sinon à une autre
+    près d'elle : « charge:Vy », « charge:Vx », « charge:N », « charge:Mz », « charge:R » (le nom du point)."""
+    ch = sc["charge"]
+    R = ch["R"]
+    out = []
+    corps = CORPS["charge"]
+    h = hauteur_texte(corps)
+    lg = LONGUEUR_CHARGE
+    if ch["vide"]:
+        w = largeur_texte("charge ?", corps)
+        out.append(P.poser("charge:vide", "charge", "charge ?", [(R[0], R[1] - 34 * k), (R[0], R[1] + 34 * k), (R[0] + (20 + w / 2) * k, R[1])], dans))
+    else:
+        txt = textes_charge(sc)
+        comps = {c["cle"]: c for c in ch["composantes"]}
+        for cle, t in txt.items():
+            w = largeur_texte(t, corps)
+            v = comps[cle]["valeur"]
+            s_ = 1.0 if v > 0 else -1.0
+            if cle == "Vy":
+                y0 = R[1] + s_ * (lg + 4) * k
+                essais = [(R[0] + (4 + w / 2) * k, y0), (R[0] - (4 + w / 2) * k, y0), (R[0] + (4 + w / 2) * k, y0 + s_ * (h + 2) * k),
+                          (R[0] - (4 + w / 2) * k, y0 + s_ * (h + 2) * k)]
+            elif cle == "Vx":
+                x0 = R[0] + s_ * (lg + 6 + w / 2) * k
+                essais = [(x0, R[1] + 12 * k), (x0, R[1] - 12 * k), (x0, R[1] + (12 + h) * k), (x0, R[1] - (12 + h) * k)]
+            elif cle == "N":
+                essais = [(R[0] + (14 + w / 2) * k, R[1] + 22 * k), (R[0] - (14 + w / 2) * k, R[1] + 22 * k), (R[0] + (14 + w / 2) * k, R[1] - 22 * k)]
+            else:                                   # Mz, Mx, My : à gauche du point, plus bas
+                essais = [(R[0] - (30 + w / 2) * k, R[1] + 28 * k), (R[0] - (30 + w / 2) * k, R[1] - 28 * k), (R[0] + (30 + w / 2) * k, R[1] + 28 * k)]
+            out.append(P.poser(f"charge:{cle}", "charge", t, essais, dans))
+        if not txt:
+            w = largeur_texte("aucune charge", corps)
+            out.append(P.poser("charge:aucune", "charge", "aucune charge", [(R[0] + (14 + w / 2) * k, R[1]), (R[0] - (14 + w / 2) * k, R[1])], dans))
+    nom = "en G" if ch["en_G"] else "R"
+    w = largeur_texte(nom, CORPS["r"])
+    out.append(P.poser("charge:R", "r", nom, [(R[0] - (8 + w / 2) * k, R[1] - 12 * k), (R[0] - (8 + w / 2) * k, R[1] + 12 * k),
+                                              (R[0] + (8 + w / 2) * k, R[1] + 12 * k)], dans))
+    return out
 
 
 def _etiquette_charge_tube(P: "Placeur", sc: Dict, k: float, dans) -> Optional[Dict]:

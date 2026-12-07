@@ -8,7 +8,7 @@
 > (§ 4), notes abîmées refusées en français, indices et signe « − » des dessins et tableaux, arrondi des limites aligné
 > sur les formules du moteur, correspondance des repères d'efforts (§ 3), défauts 11 à 15 ci-dessous.
 
-> **L'écran « phrase » (04/12/2026, RS5 partie 1/3)** — l'établi des soudures devient « une phrase, un dessin, une
+> **L'écran « phrase » (04/12/2026 et 07/12/2026, RS5 partie 1/4)** — l'établi des soudures devient « une phrase, un dessin, une
 > carte » (cahier de l'écran ; disposition `phrase`, `site/web/constantes_site.DISPOSITION_PHRASE`). La phrase et les
 > éditeurs de ses mots : `api_web/soudures_phrase.py` (tous les éditeurs rendus cachés, **aux chemins de l'écran
 > Streamlit** : la parité des champs de la § 2 tient, les champs ajoutés sont nommés dans `AJOUTS_VOULUS`) ; la carte
@@ -17,7 +17,8 @@
 > sans cas par défaut. La couche d'interaction (`site/web/js/soudures*.js`) n'est chargée que pour cette page
 > (`js/etabli.js`). Preuves : `tests/test_soudures_phrase.py`, `tests/test_soudures_scene.py`, la section « soudures »
 > de `site/web/verifier_site.js` (P1 à P12 et P14 aux cinq formats, sur le vrai moteur). Les § 3 et 6 ci-dessous
-> décrivent l'établi d'avant ; la note PDF (P13) est la partie suivante.
+> décrivent l'établi d'avant ; la note PDF (P13) est la partie suivante. La question du moteur sur un cordon libre long
+> (« recouvrement ? », §4.11) se répond dans la carte (`recouvrement` : {L_j, a} ou False, que la relecture accepte).
 
 Le module `soudures` du site (`api_web/soudures.py`, établi `soudures`) reprend l'écran Streamlit `modules/soudures.py`
 (le secours, inchangé). Le **calcul** est celui du moteur `acier/soudures` (sans Streamlit, décrit dans
