@@ -335,6 +335,36 @@ rr_ = subprocess.run([sys.executable, "-c", sonde], capture_output=True, text=Tr
 chk("cotes, accroches, propositions, liens, fibres d'origine et scène tournent SANS numpy ni scipy (sous-processus qui les refuse, 8 exemples)",
     rr_.returncode == 0 and rr_.stdout.split() == ["True", "False", "True"], (rr_.stdout, rr_.stderr[-400:]))
 
+# la cote v le long de son étiquette (relecture du 07/12/2026 : au téléphone, « v haut = 544,894 » se posait à 69 px de sa
+# ligne) — pour chaque fibre : la ligne de cote passe contre l'étiquette (à un écart g près) et va toujours de l'axe de G à
+# la fibre
+def v_colle(doc, cadre=(390, 627), px=16):
+    s_, r_, _ = scene(doc, cadre, px)
+    mal = []
+    g_ = SSC.ECART * px * s_["echelle"]
+    for e in s_["etiquettes"]:
+        if e["sorte"] != "v":
+            continue
+        k = e["cle"].split(":", 1)[1]
+        f = s_["fibres"][k]
+        u = f["direction"]
+        p = (u[1], -u[0])
+        de, a = f["cote_v"]["de"], f["cote_v"]["a"]
+        sl = de[0] * p[0] + de[1] * p[1]
+        ps = [y * p[0] + z * p[1] for y in e["boite"][:2] for z in e["boite"][2:]]
+        gu, fu = (r_["yG"] * u[0] + r_["zG"] * u[1]), (f["point"][0] * u[0] + f["point"][1] * u[1])
+        if not (min(ps) - 1.01 * g_ <= sl <= max(ps) + 1.01 * g_ and pres(de[0] * u[0] + de[1] * u[1], gu) and pres(a[0] * u[0] + a[1] * u[1], fu)):
+            mal.append((k, round(sl, 1), round(min(ps), 1), round(max(ps), 1)))
+    return mal
+
+
+mal_v = {nom: v_colle(d) for nom, d in (("CHS", CHS), ("membrures", MEMB), ("plat percé", PLAT89))}
+chk("au téléphone, chaque cote v passe le long de son étiquette (« v haut = 544,894 » contre sa ligne), de l'axe de G à la fibre",
+    not any(mal_v.values()), mal_v)
+with muter(SSC, "_poser", "    _rapprocher_v(sc, geo[\"g\"])\n", ""):
+    vu = bool(v_colle(CHS))
+chk("mutation « la ligne de cote reste à sa place quand son étiquette n'y tient pas » : le contrôle rougit (CHS, v haut)", vu)
+
 # ================================================================================================ 5 · le temps
 print("\n=== 5 · Le temps du calcul complet de l'éditeur (CPython ; le navigateur est 3 à 10 fois plus lent, budget 150 ms)")
 temps = {}

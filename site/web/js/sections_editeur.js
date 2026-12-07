@@ -1348,15 +1348,19 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     if (E.etat === "explication") { fermerExplication(); return; }
     selectionner(null);
   }
-  // la matière DESSINÉE (le chemin du moteur) à moins de r px du point écran (x, y) : huit essais sur le cercle (un test
-  // d'affichage, rien n'est calculé de la section)
+  // la matière DESSINÉE (le chemin du moteur) à moins de r px du point écran (x, y) : huit directions, sur quatre cercles
+  // (r/4 … r) — une paroi de 3 px entre deux essais d'un seul cercle passait inaperçue (P11, vu le 07/12/2026) ; un test
+  // d'affichage, rien n'est calculé de la section
   function matiereProche(x, y, r) {
     const mat = scene.querySelector("path[data-sq-matiere]");
     const m = mat && mat.getScreenCTM ? mat.getScreenCTM() : null;
     if (!m) return false;
     const inv = m.inverse();
-    for (let i = 0; i < 8; i++) {
-      if (mat.isPointInFill(new DOMPoint(x + r * Math.cos(i * Math.PI / 4), y + r * Math.sin(i * Math.PI / 4)).matrixTransform(inv))) return true;
+    for (let k = 1; k <= 4; k++) {
+      for (let i = 0; i < 8; i++) {
+        const q = new DOMPoint(x + k * r / 4 * Math.cos(i * Math.PI / 4), y + k * r / 4 * Math.sin(i * Math.PI / 4));
+        if (mat.isPointInFill(q.matrixTransform(inv))) return true;
+      }
     }
     return false;
   }

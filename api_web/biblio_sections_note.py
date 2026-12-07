@@ -621,11 +621,16 @@ def verifs(prep: Dict) -> List[Dict]:
 
 
 def _ajuster(texte: str, police: str, taille: float, largeur: float) -> str:
+    """Le titre écourté pour tenir dans ``largeur`` : coupé à un MOT entier, jamais en plein mot (relecture du 07/12/2026 :
+    « 250 au-dessus des centre… »), puis « … » ; les phrases entières sont au bloc 2."""
     if string_width(texte, police, taille) <= largeur:
         return texte
+    entier = texte
     while texte and string_width(texte + "…", police, taille) > largeur:
         texte = texte[:-1]
-    return texte.rstrip(" ·;,") + "…"
+    if texte and entier[len(texte):len(texte) + 1] not in ("", " ") and " " in texte:
+        texte = texte[:texte.rindex(" ")]                   # (le mot coupé part en entier)
+    return texte.rstrip(" ·;,—") + "…"
 
 
 def section(prep: Dict) -> Dict:

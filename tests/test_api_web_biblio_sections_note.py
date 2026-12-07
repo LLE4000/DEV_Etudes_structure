@@ -344,6 +344,16 @@ octets, prep_c = NO.rendre(long_, INFOS)
 pg = pymupdf.open(stream=octets, filetype="pdf")[0]
 deborde = [t for t, b in lignes_page(pg) if b[2] > pg.rect.width - 20 or b[0] < 20]
 chk("un titre long (le caisson, quatre plats) tient sur sa ligne : rien ne sort de la page", not deborde, deborde)
+# un titre écourté l'est à un MOT entier (relecture du 07/12/2026 : « … 250 au-dessus des centre… », coupé en plein mot)
+NO.register_all()
+T_ = "③ Tube Ø 50 × 3 à y = 160 ; tube Ø 40 × 3 · 250 au-dessus des centres"
+L_ = NO.string_width(T_[:-2] + "…", NO.S0.f_h, NO.TITRE_MIN)          # (la place de « … des centr… »)
+aj_ = NO._ajuster(T_, NO.S0.f_h, NO.TITRE_MIN, L_)
+chk("un titre écourté l'est à un mot entier, jamais en plein mot : « … 250 au-dessus des… »",
+    aj_ == "③ Tube Ø 50 × 3 à y = 160 ; tube Ø 40 × 3 · 250 au-dessus des…", aj_)
+with muter(NO, "_ajuster", "        texte = texte[:texte.rindex(\" \")]", "        pass"):
+    chk("mutation « le titre coupé en plein mot » : « centr… » revient, le contrôle rougit",
+        NO._ajuster(T_, NO.S0.f_h, NO.TITRE_MIN, L_).endswith("centr…"))
 
 print("\n=== 8 · Mutations")
 with muter(NO, "_fibres", "f\"{PH.inertie(r['Iy' if flexion == 'y' else 'Iz'])}{_u('cm⁴')} / {_cm(f['v'])}{_u('cm')}\"",

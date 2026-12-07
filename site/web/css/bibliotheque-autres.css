@@ -977,4 +977,10 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
   .sq-saisie { padding-top: 6px; padding-bottom: 6px; gap: 5px; }
 }
 @media (max-height: 560px) and (pointer: coarse) { .sq-hb { height: 44px; } .sq-retour, .sq-hb-menu { width: 44px; height: 44px; } }
+/* les téléphones de 360 px : la mini-barre de six boutons tient encore sur UNE ligne (12 px, 3 px de marge ; ses boutons
+   gardent leurs 44 px au doigt) */
+@media (max-width: 379px) {
+  .sq-mb { padding: 0 3px; }
+  .sq-minibarre { font-size: 12px; }
+}
 @media (prefers-reduced-motion: reduce) { .sq-res-c > details > summary::after { transition: none; } }

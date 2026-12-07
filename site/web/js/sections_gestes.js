@@ -57,6 +57,10 @@ export function accrocherPoint(brut, accroches, { tolMm = 1, pas = 0, sans = fal
     const t = ((brut[0] - px) * dx + (brut[1] - pz) * dz) / (n * n);
     const q = [px + t * dx, pz + t * dz];
     const d = Math.hypot(q[0] - brut[0], q[1] - brut[1]);
+    // le long d'une droite parallèle à un axe (les axes y et z, une médiatrice), la coordonnée libre suit la grille : un
+    // sommet posé « sur l'axe y, vers −50 » tombe à (−50 ; 0), pas à (−49,969 ; 0) (vu le 07/12/2026, P13)
+    if (pas && Math.abs(dz) < 1e-12 * n) q[0] = accrocher(q[0], { pas });
+    else if (pas && Math.abs(dx) < 1e-12 * n) q[1] = accrocher(q[1], { pas });
     if (d <= tolMm) candidats.push({ ...l, point: q, distance: d, droite: l });
   }
   // l'intersection de deux droites à portée (l'axe et la médiatrice) l'emporte sur chacune

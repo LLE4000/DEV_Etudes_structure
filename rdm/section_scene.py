@@ -460,7 +460,29 @@ def _poser(modele, r: Dict, cotes: Sequence[Dict], textes, vue, s: float, px: fl
                          "priorite": 5, "filet": False})
     sc["fibres"] = _fibres(r, mat, geo, demandes, couplee, note) if ok else {}
     sc["etiquettes"] = _placer(demandes, textes, px, s, vue, grille, modele, note)
+    _rapprocher_v(sc, geo["g"])
     return sc
+
+
+def _rapprocher_v(sc: Dict, g: float) -> None:
+    """La cote v suit son étiquette (relecture du 07/12/2026 : au téléphone, « v haut = 544,894 » se posait à 69 px de sa
+    ligne, faute de place à côté de la matière). Quand l'étiquette n'a pu se poser contre sa ligne, la ligne vient contre
+    elle, du côté où elle était : v est l'écart de deux droites parallèles (la fibre et l'axe de G), il se cote n'importe
+    où le long d'elles. Rien d'autre ne bouge."""
+    for e in sc["etiquettes"]:
+        f = sc["fibres"].get(e["cle"].split(":", 1)[1]) if e["sorte"] == "v" and e["place"] else None
+        if not f:
+            continue
+        u = f["direction"]
+        p = (u[1], -u[0])                                  # le long de la fibre
+        de, a = f["cote_v"]["de"], f["cote_v"]["a"]
+        sl = de[0] * p[0] + de[1] * p[1]
+        b = e["boite"]
+        ps = [y * p[0] + z * p[1] for y in b[:2] for z in b[2:]]
+        if min(ps) - g <= sl <= max(ps) + g:
+            continue
+        q = max(ps) + 0.5 * g if sl > max(ps) else min(ps) - 0.5 * g
+        f["cote_v"] = _seg(_plus(de, p, q - sl), _plus(a, p, q - sl))
 
 
 def _fibres(r: Dict, mat, geo: Dict, demandes: List[Dict], couplee: bool, note: bool = False) -> Dict:

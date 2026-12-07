@@ -9765,7 +9765,9 @@ const principal = async () => {
       const sqPoignee = () => g.evaluate(() => { const e = document.querySelector('#sq-resultats [data-sq-act="feuille"]'); if (!e) return null; const r = e.getBoundingClientRect();
         return e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && r.width > 0 ? [r.left + r.width / 2, r.top + r.height / 2, Math.round(r.width), Math.round(r.height)] : null; });
       let det;
-      if (w < 900) {
+      // (la feuille est celle du TÉLÉPHONE, < 700 px de large ; la tablette portrait pose ses résultats sous le dessin,
+      //  spec § 2.3 : « Détails » y est vu et atteint dans la colonne — le contrôle à 820 px demandait une poignée qui n'y est pas)
+      if (w < 700) {
         const p0 = await sqPoignee();
         verif(`${F} : la poignée des résultats se voit et se touche (44 px au moins)`, !!p0 && p0[2] >= 44 && p0[3] >= 44, JSON.stringify(p0));
         if (p0) await sqToucher(g, doigt, p0[0], p0[1]);

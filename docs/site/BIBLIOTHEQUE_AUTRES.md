@@ -213,7 +213,10 @@ la rose des W, puis Détails et Opérations repliés ; au téléphone, la poign�
 ouvre la feuille des résultats, la poignée la referme. Détails et la note disent la torsion, le gauchissement, le centre et
 les aires de cisaillement avec leur méthode, ou « non calculés » et la raison, une fois. Un contour libre se cintre en
 tirant la poignée du milieu d'une arête ; sa table « Sommets » (mini-barre) donne y, z et le rayon R de chaque arête, au
-pavé ou au clavier. Une forme impossible (t ≥ d/2) n'est pas posée : sa saisie se rouvre avec la raison du moteur. La
+pavé ou au clavier. Un point accroché sur un axe ou une médiatrice suit aussi la grille le long de cette droite. Un
+doigt posé dans un outil, contre la matière, demande « Lequel ? ». Quand la place manque à côté de la matière, la cote v
+d'une explication vient le long de son étiquette. Une forme impossible (t ≥ d/2) n'est pas posée : sa saisie se rouvre
+avec la raison du moteur. La
 note PDF part de la même scène. L'adresse porte le document
 (`d`, base64url) ; une ancienne adresse est relue et l'écart avec l'ancien calcul est dit une fois. Au PC, une lettre
 tapée ouvre la ligne de commande (« tube 1100 10,2 », « entaille 150 x3 »). Disposition et gestes : la spécification
