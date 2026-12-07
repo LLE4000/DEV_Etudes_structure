@@ -215,7 +215,8 @@ les aires de cisaillement avec leur méthode, ou « non calculés » et la raiso
 tirant la poignée du milieu d'une arête ; sa table « Sommets » (mini-barre) donne y, z et le rayon R de chaque arête, au
 pavé ou au clavier. Un point accroché sur un axe ou une médiatrice suit aussi la grille le long de cette droite. Un
 doigt posé dans un outil, contre la matière, demande « Lequel ? ». Quand la place manque à côté de la matière, la cote v
-d'une explication vient le long de son étiquette. Une forme impossible (t ≥ d/2) n'est pas posée : sa saisie se rouvre
+d'une explication vient le long de son étiquette. Un aperçu (la chute d'une coupe) garde la vue telle quelle, et une
+pièce qui suit le pointeur ne change les résultats qu'à son dépôt. Une forme impossible (t ≥ d/2) n'est pas posée : sa saisie se rouvre
 avec la raison du moteur. La
 note PDF part de la même scène. L'adresse porte le document
 (`d`, base64url) ; une ancienne adresse est relue et l'écart avec l'ancien calcul est dit une fois. Au PC, une lettre
