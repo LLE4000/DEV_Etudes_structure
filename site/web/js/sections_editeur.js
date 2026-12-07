@@ -1364,6 +1364,32 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     const c = g.dataset.sqCentre.split(" ").map(Number), a = g.dataset.sqAutre.split(" ").map(Number);
     const n = apercu.encart(boite, c, a);
     boite.querySelector(".sq-encart-g").textContent = `×${n}`;
+    placerEncart(boite);
+  }
+  // la place VIDE : celle où l'encart cache le moins l'explication (ses étiquettes d'abord, ses traits, G), puis les bulles
+  // et les cotes — une étiquette à moitié cachée est aussi illisible qu'une cachée —, puis la matière ; à égalité, en bas
+  // à gauche (vu en 390 × 500 le 07/12/2026 : posé d'office en bas à gauche, il cachait « avant : » de la fibre d'origine)
+  function placerEncart(boite) {
+    const z = zone.getBoundingClientRect(), w = boite.offsetWidth, h = boite.offsetHeight, m = 10;
+    const g = E.expl && scene.querySelector(`[data-sq-expl="${CSS.escape(E.expl)}"]`);
+    const rects = (els, cout, plancher = 0) => els.map((e) => ({ r: e.getBoundingClientRect(), cout, plancher })).filter((x) => x.r.width > 0 && x.r.height > 0);
+    const genes = [...rects(g ? [...g.querySelectorAll("text")] : [], 30, 0.5), ...rects(g ? [...g.querySelectorAll("line, path, circle")] : [], 6),
+      ...rects([...zone.querySelectorAll("[data-sq-g]")], 15, 0.5),
+      ...rects([...zone.querySelectorAll(".sq-ui:not([hidden]):not(.sq-encart), .sq-pastille:not([hidden]):not([data-sq-efface]) .sq-p")], 10, 0.5),
+      ...rects([...scene.querySelectorAll("g[data-sq-objet]:not([data-sq-role=\"coupe\"])")], 2)];
+    const milieu = (z.height - h) / 2;
+    let mieux = null;
+    [[m, z.height - h - m], [z.width - w - m, z.height - h - m], [m, m], [z.width - w - m, m], [m, milieu], [z.width - w - m, milieu]].forEach(([x, y], rang) => {
+      let note = rang * 0.01;
+      for (const { r, cout, plancher } of genes) {
+        const l = Math.max(r.left, z.left + x), d = Math.min(r.right, z.left + x + w), t = Math.max(r.top, z.top + y), b = Math.min(r.bottom, z.top + y + h);
+        if (d > l && b > t) note += cout * Math.max(plancher, ((d - l) * (b - t)) / Math.max(1, r.width * r.height));
+      }
+      if (!mieux || note < mieux.note) mieux = { x, y, note };
+    });
+    boite.style.left = `${Math.round(mieux.x)}px`;
+    boite.style.top = `${Math.round(mieux.y)}px`;
+    boite.style.bottom = "auto";
   }
   function fermerExplication() {
     if (!E.expl) return;

@@ -321,6 +321,9 @@ Figé par `tests/test_audit_petits_beton_a.py` (chaque correction retirée rougi
   « Section refusée ». Gardes : 400 polygones étoilés tirés au hasard acceptés, les six exemples inchangés, les sommets
   ajoutés par le bouton « Sommet » acceptés ; sur 1 500 polygones aléatoires, ceux qui passent ont une aire de Green
   égale à l'aire pair-impair (à 0,04 % près, le pas du balayage).
+  *Depuis l'éditeur (décembre 2026, § 5)* : le moteur exact fait la vraie différence des contours. L'évidement posé à
+  z = 1 000 n'enlève rien et le dit (`outil_sans_effet`, en rouge pointillé) : la section reste celle du plat,
+  A = 10,00 cm². Le contour qui se recoupe est signalé et bloque la note.
 - **PBA-02 — la flèche d'une console.** Le rapport est calculé sur 2 × la portée (la convention des limites de flèche,
   celle du module Acier) mais s'écrivait « L/… » sous le champ « Portée L » : une console L = 2 m, f = 12,70 mm, lisait
   « L/315 » alors que L/f vaut 157. Il s'écrit maintenant « 2L/315 » (ligne des résultats et bande), et l'avertissement

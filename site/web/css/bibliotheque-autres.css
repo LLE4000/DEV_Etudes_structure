@@ -876,7 +876,11 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
   /* la bande : deux lignes de 44 px (A, kg/m, Iy, Iz ; puis les quatre W, le minimum cerné) ; un toucher sur la poignée, ou un
      glisser vers le haut, ouvre la feuille des résultats (85 % de la hauteur) */
   .sq-res { border-left: 0; border-top: 1px solid var(--line); height: 100px; overflow: visible; position: relative; }
-  .sq-mb { padding: 0 8px; font-size: 13px; }
+  /* (la mini-barre tient sur UNE ligne : six boutons, 371 px à 390 de large ; en 14 px / 8 px, plus de 405 px — sur deux
+     lignes, elle cachait en fenêtre basse la cote suivante de l'objet choisi, vu le 07/12/2026. La taille se pose sur la
+     barre : ses boutons en héritent, « [data-sq-editeur] button { font: inherit } ») */
+  .sq-mb { padding: 0 6px; }
+  .sq-minibarre { font-size: 12.5px; }
   .sq-res-c { padding: 2px 6px 6px; }
   /* la poignée : une cible de 88 × 44 px à cheval sur le bord haut de la bande (sa barre visible est sur le bord) */
   .sq-poignee { display: block; position: absolute; left: 50%; top: -22px; transform: translateX(-50%); width: 88px; height: 44px; z-index: 2; }
@@ -923,6 +927,9 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
 @media (max-height: 560px) {
   [data-sq-editeur] { --sq-entete: 44px; }
   .sq-hb { height: 36px; }
+  /* (l'encart grossi d'une fibre, plus petit : 170 × 126 couvrait toujours une étiquette de l'explication dans un dessin de
+     340 px de haut, vu le 07/12/2026) */
+  .sq-encart { width: 124px; height: 92px; }
   /* les puces de la cote prennent la place du titre, sur la ligne du champ (au doigt, le pavé garde lui-même ses touches
      de 44 px depuis 55889ca : le contournement qui forçait --pave-touche ici est retiré) */
   .sq-saisie:has(.sq-s-choix) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
