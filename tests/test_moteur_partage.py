@@ -27,12 +27,15 @@ P2 · le VRAI travailleur, démarré SANS module : préchauffage puis « nouveau
      panneau d'une note), dans le MÊME interpréteur, après tous les établis : ordre direct puis inverse, chacune = CPython
      dans un processus neuf, à l'octet (aucune exception). La mutation m_biblio_fuite (un établi qui retouche à son
      import une table partagée de beton/, le coefficient d'adhérence des ancrages) la fait rougir.
-     Deux exceptions NOMMÉES, et elles seules (la liste rougit si elle grandit OU rétrécit) :
-       - soudures numérote ses hachures par un compteur de processus (acier/soudures/dessin.py) : égale à l'octet au
-         premier dessin, égale après normalisation de ``(id="|url(#|href="#)s<n>_`` aux suivants ;
+     Une exception NOMMÉE, et elle seule (la liste rougit si elle grandit OU rétrécit) :
        - garde_corps : Pyodide et CPython diffèrent au DERNIER chiffre de coordonnées SVG des vues « coupe »,
          « platine », « section » (13.81774801564556 contre 13.817748015645558) : ces nombres-là à 1e-9 relatif, tout
          le reste à l'identique.
+     (07/12/2026, RS8 — la liste a RÉTRÉCI, et ce contrôle l'a dit : l'exception des soudures est retirée. Leur écran
+      « phrase » (RS5) ne dessine plus l'encart de la gorge d'acier/soudures/dessin.py, qui numérotait ses hachures
+      par un compteur de processus : « nouveau » rend les mêmes octets aux deux passes, sans aucun identifiant
+      ``s<n>_``. La normalisation reste dans ``comparer`` : si le compteur revenait dans la réponse, l'exception
+      employée ferait GRANDIR la liste, et rougir ce contrôle.)
      Sans la sonde, le travailleur n'émet que etape, pret, reponse (C14 : aucun message de plus).
 P3 · la NOTE PDF des modules NOTE_PDF, demandée APRÈS tous les autres modules (numpy chargé par un autre), = CPython
      (processus neuf), à la normalisation NOMMÉE près : /CreationDate, /ModDate, /ID (l'identifiant change à chaque
@@ -111,7 +114,8 @@ ORDRE_P2 = ["garde_corps", "poutre", "soudures", "age", "dalle", "bois", "assemb
 SOUDURES_ID = re.compile(r'(id=\\?"|url\(#|href=\\?"#)s\d+_')          # (les guillemets sont échappés dans le JSON)
 VUES_ULP = {"garde_corps": ("coupe", "platine", "section")}
 TOLERANCE_ULP = 1e-9
-EXCEPTIONS_P2 = {("soudures", 2): "compteur s<n>_", ("garde_corps", 1): "ulp", ("garde_corps", 2): "ulp"}
+# (07/12/2026, RS8) sans (« soudures », 2) : l'écran « phrase » ne porte plus le compteur s<n>_ (voir l'en-tête, P2)
+EXCEPTIONS_P2 = {("garde_corps", 1): "ulp", ("garde_corps", 2): "ulp"}
 # la note PDF : ce qui change à chaque note, même dans un seul processus
 NORMALISATIONS_PDF = [(rb"/(CreationDate|ModDate) \(D:[^)]*\)", rb"/\1 (D:)"),
                       (rb"/ID\s*\[\s*<[0-9a-fA-F]+>\s*<[0-9a-fA-F]+>\s*\]", rb"/ID [<><>]")]
