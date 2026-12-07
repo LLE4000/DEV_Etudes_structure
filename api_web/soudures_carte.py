@@ -318,7 +318,7 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
                 continue
             n = ax[i].lower()
             corps = (f"M<sub>{n},G</sub> saisi en G = <b>{SP.frs(mg / 1e6, 3)} kN·m</b>" if t.get("en_G") else
-                     f"M<sub>{n},G</sub> = M<sub>{n},R</sub> + ((R − G) × F)<sub>{n}</sub> = {_m_r(mr)} + {_produit(t, i)} "
+                     f"M<sub>{n},G</sub> = M<sub>{n},R</sub> + ((R − G) × F)<sub>{n}</sub> = {somme_transport(t, i)} "
                      f"= <b>{SP.frs(mg / 1e6, 3)} kN·m</b>")
             h += _ligne("Transport" if prem else "", corps, "transport" if prem else "")
             prem = False
@@ -338,6 +338,14 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
     if f.get("detail"):
         h += f'<details class="sdr-detail" data-sd-pli="detail"><summary>le calcul écrit comme à la main</summary>{f["detail"]}</details>'
     return h
+
+
+def somme_transport(t: Dict, i: int) -> str:
+    """« 0 + (−365,68 mm) × (−32,50 kN) », « 0 − (150,00 mm) × (−60,00 kN) » : M_R et le produit (R − G) × F de la composante
+    ``i``, écrits comme on les additionne à la main — l'écriture UNIQUE de la carte et de la note PDF (R2). (07/12/2026 :
+    avant, « 0 + − (150,00 mm) × … » quand le produit commençait par un signe moins.)"""
+    p = _produit(t, i)
+    return f"{_m_r(t['M_R'][i])} − {p[2:]}" if p.startswith("− ") else f"{_m_r(t['M_R'][i])} + {p}"
 
 
 def _m_r(mr: float) -> str:

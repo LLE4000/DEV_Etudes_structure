@@ -569,7 +569,9 @@ constater(L3, "points critiques ex æquo : les deux pointes gauches", [(-45.0, -
           sorted((c["point"][0], c["point"][1]) for c in r3["critiques"]))
 pdf3, ecr3 = texte_pdf(c3), html_ecran(c3)
 constater(L3, "PDF : le taux publié", texte_publie(eta3), texte_publie(eta3) if publie(pdf3, texte_publie(eta3)) else "absent")
-constater(L3, "PDF : V_y signé (−50,0 kN)", "signé", "signé" if re.search(r"V_y = [−-]50,0", pdf3) else "sans signe")
+# (07/12/2026, RS5 — suit la note « à la main » : les efforts s'écrivent une fois, dans la phrase qui la titre — « Vy −50 », le vrai
+#  signe moins ; avant, « V_y = −50,0 kN » dans une ligne d'efforts)
+constater(L3, "PDF : V_y signé (−50 kN, dans la phrase du titre)", "signé", "signé" if re.search(r"Vy −50\b", pdf3) else "sans signe")
 constater(L3, "écran : le taux publié", texte_publie(eta3), texte_publie(eta3) if publie(ecr3, texte_publie(eta3)) else "absent")
 constater(L3, "écran : V_y signé", "signé", "signé" if re.search(r"[−-]50,0", ecr3) else "sans signe")
 
@@ -720,7 +722,8 @@ for quoi, sgn, cah_eta, st, crit in (("compression", 1.0, (77.8, 1), ET.CONFORME
     pdf = texte_pdf(c)
     constater(L5b, f"{quoi} : le PDF publie le taux et σ⊥ signé", (texte_publie(eta_o), "signé"),
               (texte_publie(eta_o) if publie(pdf, texte_publie(eta_o)) else "absent",
-               "signé" if re.search(r"σ⊥ = " + ("[−-]" if sgn > 0 else "") + r"280,0", pdf) else "sans signe"))
+               # (07/12/2026, RS5 — suit la note « à la main » : « σ⊥ = q·n_t/a = −1 400,07/5 = −280,01 MPa », le signe dit)
+               "signé" if re.search(r"σ⊥ = q·n_t/a = [^=]*= " + ("−" if sgn > 0 else r"\+") + r"280,0\d MPa", pdf) else "sans signe"))
     if sgn > 0:
         rp = ET.verifier(cas8(L2L, {"N": -376.2, "Vx": 376.2}, ec="directionnelle", plafond=True))
         comparer(L5b, "compression, option « plafond aussi en compression » (convention interne) : η (%)",

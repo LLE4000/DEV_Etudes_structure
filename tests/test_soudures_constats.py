@@ -418,10 +418,13 @@ e_sur["cas"][0] = chs_T(1.0004)
 e_sur["cas"][0]["nom"] = "S1"
 rep_sur = S.resultat(e_sur)
 pdf_sur = texte_pdf(NT.generer_note(e_sur, e_sur["cas"][0]))
-chk("C5 · la MÊME écriture à l'écran (pastille, bloc, résumé 100,04) et dans la note (bandeau « η max 100,04 % ») — avant : écran « 101 % », "
-    "note « 100 % NON CONFORME »",
-    "100,04" in rep_sur["resultat"] and rep_sur["resume"]["taux"] == 100.04 and "η max 100,04 %" in pdf_sur and "NON CONFORME" in pdf_sur,
-    (rep_sur["resume"], [l for l in pdf_sur.splitlines() if "η max" in l]))
+# (07/12/2026, RS5 — suit la note « à la main » : la pastille « NON CONFORME 100,04 % » et la conclusion « Non conforme · 100,04 % »,
+#  à la place du bandeau « η max … »)
+chk("C5 · la MÊME écriture à l'écran (pastille, bloc, résumé 100,04) et dans la note (pastille et conclusion « 100,04 % ») — avant : "
+    "écran « 101 % », note « 100 % NON CONFORME »",
+    "100,04" in rep_sur["resultat"] and rep_sur["resume"]["taux"] == 100.04 and "NON CONFORME 100,04 %" in " ".join(pdf_sur.split())
+    and "Non conforme · 100,04 %" in " ".join(pdf_sur.split()),
+    (rep_sur["resume"], [l for l in pdf_sur.splitlines() if "100,0" in l][:3]))
 r_sig = ET.verifier(c8([segment("bas", -50, -100, 50, -100), segment("verticale", 50, -100, 50, 100), segment("haut", 50, 100, -50, 100)],
                        Vy=-50, Mz=5))
 svg_sig = " ".join(SC.svg(d, "t") for _, _, d in SC.vues(r_sig))

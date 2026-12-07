@@ -20,6 +20,7 @@ from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from . import controles as CT
 from . import criteres as K
+from . import etat as ET
 from . import formules as FO
 from . import methode as ME
 from .affichage import taux_texte
@@ -240,7 +241,7 @@ def transport(cas: Dict, res: Dict) -> List[Ligne]:
         if t.get("en_G"):
             out.append(Ligne(f"M{n},G = {SP.frs(mg / 1e6, 3)} kN·m", "r"))
         else:
-            out.append(Ligne(f"M{n},G = M{n},R + ((R − G) × F){n} = {CA._m_r(mr)} + {CA._produit(t, i)} = {SP.frs(mg / 1e6, 3)} kN·m", "r"))
+            out.append(Ligne(f"M{n},G = M{n},R + ((R − G) × F){n} = {CA.somme_transport(t, i)} = {SP.frs(mg / 1e6, 3)} kN·m", "r"))
     lc = res.get("ligne_charge")
     if lc and not t.get("en_G") and abs(lc.get("bras") or 0.0) > 0.5 and SP.sorte(cas) not in ("tube", "profil"):
         out.append(Ligne(f"bras = {SP.fr(abs(lc['bras']), 2)} mm (de G à la ligne de charge)"))
@@ -290,8 +291,13 @@ def au_point(cas: Dict, res: Dict) -> List[Ligne]:
         morceaux_n.append(f"{SP.nb(a, 3)} × ({SP.nb(hp['b'], 4)} × {SP.fr(X, 2)} + {SP.nb(hp['c'], 4)} × {SP.fr(Y, 2)})·n")
     if morceaux_l:
         out.append(Ligne(f"q moment = {' + '.join(morceaux_l)} = {' + '.join(morceaux_n)} = {vecteur(g['q_moment'], 2, z)} N/mm"))
+    else:
+        out.append(Ligne(f"q moment = {vecteur(g['q_moment'], 2, z)} N/mm (aucun moment en G)"))
     out.append(Ligne(f"q = q direct + q moment = {vecteur(g['q'], 2, z)} N/mm"))
-    out.append(Ligne(f"|q| = {SP.fr(g['q_n'], 2)} N/mm", "r"))
+    # |q| substitué (le carré d'un négatif entre parenthèses, ``formules.parentheses``) ; le résultat est celui du moteur
+    comps = [(f"q{n}", float(v)) for n, v in zip(("x", "y", "z"), g["q"][:3] if z else g["q"][:2])]
+    out.append(Ligne(f"|q| = √({' + '.join(n + '²' for n, _ in comps)}) = "
+                     + FO.parentheses(f"√({' + '.join(SP.fr(v, 2) + '²' for _, v in comps)})") + f" = {SP.fr(g['q_n'], 2)} N/mm", "r"))
     if hp and (abs(hp.get("b") or 0.0) > 1e-12 or abs(hp.get("c") or 0.0) > 1e-12):
         out.append(Ligne(f"b, c : I{ax[1]}·b + I{ax[0]}{ax[1]}·c = −M{ax[1].lower()},G ; I{ax[0]}{ax[1]}·b + I{ax[0]}·c = M{ax[0].lower()},G "
                          f"→ b = {SP.nb(hp['b'], 4)} · c = {SP.nb(hp['c'], 4)} N/mm³", "n"))
@@ -391,9 +397,6 @@ def conclusion(cas: Dict, res: Dict) -> List[Ligne]:
         return out
     if taux is None:
         out.append(Ligne(f"{CT.LIBELLES.get(res.get('statut'), 'Calcul impossible')} : {raison(res)}", "r"))
-        dp = res.get("deux_plats") or {}
-        if dp.get("refus"):
-            out.append(Ligne("Proposition : donner les efforts de chaque plat (½ dans le plan, le hors-plan de chaque plat).", "t"))
         p = CA.propositions(res)
         if p:
             out.append(Ligne(p, "t"))
@@ -454,12 +457,19 @@ def a2_methode(cas: Dict, res: Dict) -> List[Ligne]:
                          + " · EC3 simplifiée (§4.5.3.3) : |q| ≤ fvw,d·a, fvw,d = fu/(√3·βw·γM2).", "t"))
     out.append(Ligne("Dispositions : Leff = L − 2a par passe (§4.5.1) ; a ≥ 3 mm (§4.5.2(2)) ; Leff ≥ max(30 mm ; 6a) ; "
                      "joint long βLw (§4.11) ; soudures discontinues (§4.3.2.2) ; excentricité locale, secteur unique (§4.12).", "t"))
+    ac = res.get("acier")
+    if ac:
+        # d'où vient la f_u de référence (la pièce, son épaisseur, la bande, le tableau) et l'épaisseur supposée — le texte du moteur
+        hyp = ET.texte_hypothese(ac)
+        out.append(Ligne(f"Acier de référence {ac['nuance_ref']} (la pièce la plus faible) : fu = {SP.nb(ac['fu'])} N/mm² ({ET.texte_fu(ac)}), "
+                         f"βw = {SP.nb(ac['bw'], 2)}" + (f" ; {hyp}" if hyp else "") + ".", "t"))
     if rf:
         out.append(Ligne(f"Référentiel : {rf.get('texte_edition', '')} · {rf.get('texte_annexe', '')}" + (f" · {rf['applicabilite']}" if rf.get("applicabilite") else ""), "t"))
         for a in rf.get("a_confirmer") or []:
-            out.append(Ligne(f"à confirmer : {a}", "n"))
+            out.append(Ligne(_INDICE.sub("", f"à confirmer : {a}"), "n"))
         if rf.get("lecture_indicative"):
-            out.append(Ligne(str(rf["lecture_indicative"])[:1].upper() + str(rf["lecture_indicative"])[1:], "n"))
+            li = _INDICE.sub("", str(rf["lecture_indicative"]))
+            out.append(Ligne(li[:1].upper() + li[1:], "n"))
         if rf.get("hors_domaine"):
             out.append(Ligne("hors domaine : " + " ; ".join(rf["hors_domaine"]), "n"))
     o = res.get("origine") or cas.get("origine")
@@ -493,7 +503,6 @@ def a4_autres(etat: Optional[Dict], cas: Dict) -> List[Tuple[str, str, str, Opti
     """A4 · les autres cas de la note : (nom, phrase, statut, taux) — chacun recalculé par le moteur, comme à l'écran."""
     if not etat:
         return []
-    from . import etat as ET
     SP, _ = site()
     out = []
     for c in etat.get("cas") or []:

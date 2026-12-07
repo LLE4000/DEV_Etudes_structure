@@ -257,35 +257,45 @@ NT.generer_note(ET.nouvel_etat(), e11["cas"][0], {})
 chk("SDR-11 · C6 SHS 100 × 100 × 5 par 4 tronçons de 40 — avant : refusée, « ne tient pas dans sa mise en page (page 1, colonne 576 : 7 pt) » ; "
     "après : produite, en taille normale, sans débordement", ok11 is True and NT.derniere_variante == "normale" and not NT.derniers_avertissements,
     (ok11, NT.derniere_variante, NT.derniers_avertissements))
-t11 = " ".join(texte_pdf(note_de(e11["cas"][0])).split())
-chk("SDR-11 · page 1 : le pire point de chaque tronçon (douze points sur deux lignes chacun ne tenaient pas), le détail en page 2",
-    "le pire point de chaque cordon" in t11, t11[:200])
+t11 = [" ".join(texte_pdf(note_de(e11["cas"][0]), k).split()) for k in range(len(pymupdf.open(stream=note_de(e11["cas"][0]), filetype="pdf")))]
+n11 = len(ET.verifier(e11["cas"][0])["points"])
+# (07/12/2026, RS5 — suit la note « à la main » : la feuille n'a plus de tableau des points ; l'annexe A1 les donne TOUS, poursuivie
+#  sur une page de suite s'il le faut — avant : le pire point de chaque tronçon en page 1, le détail en page 2)
+chk(f"SDR-11 · la feuille tient ; l'annexe A1 donne les {n11} points (douze points sur deux lignes ne tenaient pas en page 1, avant)",
+    "A1 TOUS LES POINTS VÉRIFIÉS" in " ".join(t11[1:]) and sum(t.count("pourtour") for t in t11[1:]) >= n11, (n11, t11[1][:200]))
 
 # ====================================================================== SDR-12 — l'écriture de la note
-print("\n=== SDR-12 — l'écriture de la note PDF : carrés de négatifs, décimales, taux, titres, cartouche ===")
+print("\n=== SDR-12 — l'écriture de la note PDF : carrés de négatifs, décimales, taux, titres, en-tête ===")
+# (07/12/2026, RS5 — suit la note « à la main » : les mêmes règles d'écriture, la note neuve les tient — le carré d'un négatif entre
+#  parenthèses, une grandeur reprise dans une formule avec les décimales de sa ligne (deux, comme la carte), le max des taux en
+#  pourcentage, des titres entiers, les indices sans souligné ; le cartouche d'avant est devenu le bandeau (la phrase entière)
+#  et l'annexe A2 (l'acier de référence entier))
 p3 = note_de(cas("C3"))
-t1, t2 = " ".join(texte_pdf(p3, 0).split()), texte_pdf(p3, 1)
-chk("SDR-12 · note C3 : « |f| = √(0² + (−157,9)² + 747,9²) » — avant : « −157,9² » (se lit −(157,9²)), comme l'écran du site",
-    "√(0² + (−157,9)² + 747,9²) = 764 N/mm" in t1 and "+ −157,9²" not in t1)
-chk("SDR-12 · σ_c reprend τ∥ à une décimale, comme sa ligne « τ∥ = 31,6 » — avant : « 31,58² » ; après : « √(105,8² + 3 × (105,8² + 31,6²)) »",
-    "√(105,8² + 3 × (105,8² + 31,6²)) = 218,5 N/mm²" in t1 and "31,58" not in t1)
-chk("SDR-12 · J reprend I_y à une décimale — avant : « J = I_x + I_y = 571,6 + 4,75 » ; après : « 571,6 + 4,8 »", "571,6 + 4,8 = 576,3" in t1)
+t1, t2 = " ".join(texte_pdf(p3, 0).replace("\u202f", " ").split()), " ".join(texte_pdf(p3, 1).split())
+chk("SDR-12 · note C3 : « |q| = √(0,00² + (−157,89)² + 747,92²) » — avant : « −157,9² » (se lit −(157,9²)), comme l'écran du site",
+    "√(0,00² + (−157,89)² + 747,92²) = 764,41 N/mm" in t1 and "+ −157,89²" not in t1)
+chk("SDR-12 · σc reprend τ∥ avec les décimales de sa ligne « τ∥ = … = +31,58 MPa » : « √(105,77² + 3 × (105,77² + 31,58²)) »",
+    "τ∥ = q·e_a/a = +157,89/5 = +31,58 MPa" in t1 and "√(105,77² + 3 × (105,77² + 31,58²)) = 218,5 MPa" in t1)
+chk("SDR-12 · J reprend Ix et Iy avec les décimales de leur ligne : « Ix = 571,58 · Iy = 4,75 », « J = Ix + Iy = 571,58 + 4,75 = 576,33 »",
+    "Ix = 571,58 · Iy = 4,75" in t1 and "J = Ix + Iy = 571,58 + 4,75 = 576,33 cm⁴" in t1)
 chk("SDR-12 · η du max en pourcentage — avant : « max(0,6069, 0,4081) = 60,7 % » ; après : « max(60,7 % ; 40,8 %) = 60,7 % »",
-    "η = max(η_c, η⊥) = max(60,7 % ; 40,8 %) = 60,7 %" in t1 and "0,6069" not in t1)
-titres = ("CORDONS—gorge,longueur,force,taux", "EFFORTS—calcul(ELU),sensdudessin", "VÉRIFICATIONSPARPOINT—N/mm,N/mm²,taux",
-          "VÉRIFICATIONAUPOINTGOUVERNANT—directionnelle", "DESSINS—Élévation·Coupehorizontale·Vuedeface")
-chk("SDR-12 · titres entiers — avant : « CORDONS — gorge, longueur efficace, forc… », « … — Eurocod… », « … N/mm et N/mm², t… », « coupe horizontale » en minuscules",
-    all(x in serre(t1) for x in titres), [x for x in titres if x not in serre(t1)])
-chk("SDR-12 · le texte courant écrit « Aw », « fvw,d », « γF » sans souligné — avant : « A_w 1 900 mm² », « f_vw,d », « γ_F »",
-    "Aw 1 900 mm²" in t1 and "A_w 1 900" not in t1 and "fvw,d = 207,8" in t1 and "γF 1,5" in " ".join(t2.split()))
+    "η = max(ηc ; η⊥) = max(60,7 % ; 40,8 %) = 60,7 %" in t1 and "0,6069" not in t1)
+titres = ("1CROQUIS·vudepuis+z", "2CORDONS", "3LEGROUPE", "4TRANSPORTENG", "5AUPOINTCRITIQUE", "6PROJECTIONSURLAGORGE(a=5mm)",
+          "7VÉRIFICATIONEC3—directionnelle(§4.5.3.2)")
+chk("SDR-12 · titres entiers (avant : « CORDONS — gorge, longueur efficace, forc… », « … — Eurocod… »)",
+    all(x in serre(t1) for x in titres) and "…" not in t1, [x for x in titres if x not in serre(t1)])
+chk("SDR-12 · le texte écrit « fvw,d », « γF », « Fw,Rd » sans souligné — avant : « f_vw,d », « γ_F »",
+    "fvw,d/γF (γF = 1,5)" in t2 and "Fw,Rd" in t1 and "f_vw" not in t1 + t2 and "γ_F" not in t1 + t2)
 p5, p7 = note_de(cas("C5")), note_de(cas("C7"))
-c5, c7 = serre(texte_pdf(p5, 1)), serre(texte_pdf(p7, 1))
-chk("SDR-12 · cartouche C5 : la configuration entière (« … âme cordons d'angle a 4 continu · retours d'angle exécutés ») — avant : « â… »",
-    "a4continu·retoursd'angleexécutés" in c5 and "â…" not in c5, c5[-400:])
-chk("SDR-12 · cartouche C7 : les nuances A et B entières, dans la case ACIER — avant : « acier A S235 / B S2… »",
-    "AS235/BS235·fu360·βw0,8" in c7 and "S2…" not in c7, c7[-300:])
-chk("SDR-12 · note C7 : « VÉRIFICATION AU POINT GOUVERNANT — la pièce », titre entier — avant : « … — Pleine pénétra… » coupé",
-    "VÉRIFICATIONAUPOINTGOUVERNANT—lapièce" in serre(texte_pdf(p7, 0)))
+c5, a7 = " ".join(texte_pdf(p5, 0).split()), " ".join(texte_pdf(p7, 1).split())
+chk("SDR-12 · bandeau C5 : la phrase entière (« … · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kN·m · … ») — avant, le cartouche : « â… »",
+    "Platine d'about de profilé C5 · IPE 200 · platine 15 · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kN·m · EC3 directionnelle · S235" in c5
+    and "…" not in c5, c5[:300])
+chk("SDR-12 · annexe A2 C7 : l'acier de référence entier (nuance, pièce, épaisseur, tableau) — avant, le cartouche : « acier A S235 / B S2… »",
+    "Acier de référence S235 (la pièce la plus faible) : fu = 360 N/mm² (pièce B, S235 de 12 mm : 3 ≤ t ≤ 100 mm, tableau 3.3 ANB)" in a7
+    and "S2…" not in a7, a7[:300])
+chk("SDR-12 · note C7 : « 7 VÉRIFICATION — la pièce (pleine pénétration, §4.7.1) », titre entier — avant : « … — Pleine pénétra… » coupé",
+    "7VÉRIFICATION—lapièce(pleinepénétration,§4.7.1)" in serre(texte_pdf(p7, 0)))
 
 # ====================================================================== SDR-14 — messages et aides
 print("\n=== SDR-14 — messages et aides : le cordon nommé, l'excentricité dite, βLw écrit, le sens de V ===")
