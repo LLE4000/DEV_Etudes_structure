@@ -6378,7 +6378,8 @@ const principal = async () => {
     };
     const JOUES = {
       pc: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P11', 'P12', 'P13'],
-      tel: ['P1', 'P2', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10'],
+      // (07/12/2026) P4 aussi au téléphone : la vue « Efforts dans les cordons » au doigt (réglages, bulle d'un point)
+      tel: ['P1', 'P2', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10'],
       tel500: ['P1', 'P10'],
       // (04/12/2026) P8 aux deux tablettes : en paysage, la toile qui change de taille relance le calcul — la relecture
       // perdait la portion soudée (tests/test_soudures_phrase.py § 7) ; le parcours le rejoue là où il a été trouvé

@@ -722,8 +722,8 @@ for quoi, sgn, cah_eta, st, crit in (("compression", 1.0, (77.8, 1), ET.CONFORME
     pdf = texte_pdf(c)
     constater(L5b, f"{quoi} : le PDF publie le taux et σ⊥ signé", (texte_publie(eta_o), "signé"),
               (texte_publie(eta_o) if publie(pdf, texte_publie(eta_o)) else "absent",
-               # (07/12/2026, RS5 — suit la note « à la main » : « σ⊥ = q·n_t/a = −1 400,07/5 = −280,01 MPa », le signe dit)
-               "signé" if re.search(r"σ⊥ = q·n_t/a = [^=]*= " + ("−" if sgn > 0 else r"\+") + r"280,0\d MPa", pdf) else "sans signe"))
+               # (07/12/2026, RS5 — suit la note « à la main » : « σ⊥ = (q·n)/a = −1 400,07/5 = −280,01 MPa », le signe dit)
+               "signé" if re.search(r"σ⊥ = \(q·n\)/a = [^=]*= " + ("−" if sgn > 0 else r"\+") + r"280,0\d MPa", pdf) else "sans signe"))
     if sgn > 0:
         rp = ET.verifier(cas8(L2L, {"N": -376.2, "Vx": 376.2}, ec="directionnelle", plafond=True))
         comparer(L5b, "compression, option « plafond aussi en compression » (convention interne) : η (%)",

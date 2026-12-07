@@ -321,7 +321,7 @@ def projection(res: Dict) -> Tuple[str, List[Ligne]]:
         out.append(Ligne(f"f = q/βLw = {SP.fr(g['q_n'], 2)}/{SP.fr(blw, 3)} = {SP.fr(g['f'], 2)} N/mm (joint long, §4.11)"))
     # (07/12/2026, relecture) les trois directions dites une fois, en mots — « q·n_t/a », « q·e_a/a » nommaient des vecteurs
     # définis nulle part, tirets bas compris
-    out.append(Ligne("n ⟂ plan de gorge · t dans ce plan, ⟂ cordon · e le long du cordon (fig. 4.5)", "n"))
+    out.append(Ligne("n ⊥ plan de gorge · t dans ce plan, ⊥ cordon · e le long du cordon (fig. 4.5)", "n"))
     for sym, cle, proj in (("σ⊥", "sigma_perp", "n"), ("τ⊥", "tau_perp", "t"), ("τ∥", "tau_par", "e")):
         x = float(g[cle])
         out.append(Ligne(f"{sym} = ({v}·{proj})/a = {SP.frs(x * a, 2)}/{SP.nb(a, 3)} = {SP.frs(x, 2)} MPa"))

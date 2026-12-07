@@ -489,7 +489,7 @@ verif = [x.texte for x in NC.verification(c_b, r_b)[1]]
 c_av, r_av = calc(mod(S.etat_montant(soudure="deux"), "arcs/0/centre", "0"))
 concl = [x.texte for x in NC.conclusion(c_av, r_av)]
 chk("note, bloc 6 : « σ⊥ = (q·n)/a … » et n, t, e dits une fois en mots — plus de « n_t », « e_a »",
-    any(x.startswith("σ⊥ = (q·n)/a = ") for x in proj) and not any("_" in x for x in proj) and proj[0].startswith("n ⟂ plan de gorge"), proj)
+    any(x.startswith("σ⊥ = (q·n)/a = ") for x in proj) and not any("_" in x for x in proj) and proj[0].startswith("n ⊥ plan de gorge"), proj)
 chk("note, bloc 7 : « simplifiée au même point : |q| = 460,26 … » (le nom de la carte ; avant |f|)",
     any(x.startswith("simplifiée au même point : |q| = 460,26") for x in verif), verif)
 chk("note, conclusion d'un cas « à vérifier » : la réserve une fois, sa référence une fois",
