@@ -158,10 +158,13 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     E.aff = ed;
     E.provisoire = provisoire;
     scene.innerHTML = ed.scene || "";
-    if (!E.vueFaite || !E.doc.objets.length) { vue.poserBoite(ed.vue.boite, true); E.vueFaite = E.doc.objets.length > 0; }
     // (un aperçu ne recadre pas la vue : la boîte de la section coupée ne compte pas la chute, et la vue entière se
-    //  resserrait sur ce qui reste — au PC, l'aile haute du HEA hachurée sortait du dessin avant ✓, vu le 07/12/2026)
-    else if (!provisoire) vue.poserBoite(ed.vue.boite);
+    //  resserrait sur ce qui reste — au PC, l'aile haute du HEA hachurée sortait du dessin avant ✓, vu le 07/12/2026 ;
+    //  le recadrage demandé après une pièce neuve attend la réponse validée suivante)
+    if (!provisoire) {
+      if (!E.vueFaite || !E.doc.objets.length) { vue.poserBoite(ed.vue.boite, true); E.vueFaite = E.doc.objets.length > 0; }
+      else vue.poserBoite(ed.vue.boite);
+    }
     // (une pièce qui suit le pointeur avant son dépôt : l'aperçu ne sert qu'à la dessiner — ses chiffres seraient ceux de
     //  sa place de départ, pas de celle qu'on vise ; les résultats ne bougent qu'au dépôt, vu le 07/12/2026)
     const pose = provisoire && E.brouillon && (E.brouillon.sorte === "pose" || E.brouillon.sorte === "copie");

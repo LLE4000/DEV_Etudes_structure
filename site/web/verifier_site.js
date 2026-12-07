@@ -9943,9 +9943,13 @@ const principal = async () => {
       await sqCalme(g, 350);
       // (la chute ENTIÈRE dans le dessin avant ✓ : au PC, l'aperçu recadrait la vue sur ce qui reste et l'aile haute
       //  hachurée sortait du dessin — vu le 07/12/2026 sur la capture, le harnais ne regardait que sa présence)
+      // (la chute est le demi-plan découpé par la pièce visée : ce que l'œil voit tient dans l'intersection de leurs deux
+      //  boîtes — la boîte du demi-plan seul déborde toujours)
       const chute = await sqVisible(g, '[data-sq-chute]') && await g.evaluate(() => {
-        const r = document.querySelector('[data-sq-chute]').getBoundingClientRect(), z = document.querySelector('[data-sq-zone]').getBoundingClientRect();
-        return r.top >= z.top - 1 && r.bottom <= z.bottom + 1 && r.left >= z.left - 1 && r.right <= z.right + 1;
+        const c = document.querySelector('[data-sq-chute]').getBoundingClientRect(), p = document.querySelector('g[data-sq-objet="1"]').getBoundingClientRect();
+        const z = document.querySelector('[data-sq-zone]').getBoundingClientRect();
+        const r = { left: Math.max(c.left, p.left), right: Math.min(c.right, p.right), top: Math.max(c.top, p.top), bottom: Math.min(c.bottom, p.bottom) };
+        return r.right > r.left && r.bottom > r.top && r.top >= z.top - 1 && r.bottom <= z.bottom + 1 && r.left >= z.left - 1 && r.right <= z.right + 1;
       });
       const prov = await g.evaluate(() => document.querySelector('#sq-resultats').hasAttribute('data-sq-provisoire'));
       if (nomF === 'tel' || nomF === 'pc') await g.screenshot({ path: path.join(OUT, `site_sq_hea_chute_${nomF}.png`) });
