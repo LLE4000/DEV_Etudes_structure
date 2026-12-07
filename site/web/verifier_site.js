@@ -9949,14 +9949,17 @@ const principal = async () => {
         const c = document.querySelector('[data-sq-chute]').getBoundingClientRect(), p = document.querySelector('g[data-sq-objet="1"]').getBoundingClientRect();
         const z = document.querySelector('[data-sq-zone]').getBoundingClientRect();
         const r = { left: Math.max(c.left, p.left), right: Math.min(c.right, p.right), top: Math.max(c.top, p.top), bottom: Math.min(c.bottom, p.bottom) };
-        return r.right > r.left && r.bottom > r.top && r.top >= z.top - 1 && r.bottom <= z.bottom + 1 && r.left >= z.left - 1 && r.right <= z.right + 1;
+        // (et les textes de la scène gardent leur taille d'écran : sans recadrage, l'aperçu n'ajustait plus les textes « fixes »
+        //  de la scène neuve — ② et G de 29 à 69 px de haut, vu le 07/12/2026)
+        const hmax = Math.max(0, ...[...document.querySelectorAll('[data-sq-scene] text')].filter((t) => t.checkVisibility()).map((t) => t.getBoundingClientRect().height));
+        return r.right > r.left && r.bottom > r.top && r.top >= z.top - 1 && r.bottom <= z.bottom + 1 && r.left >= z.left - 1 && r.right <= z.right + 1 && hmax <= 24;
       });
       const prov = await g.evaluate(() => document.querySelector('#sq-resultats').hasAttribute('data-sq-provisoire'));
       if (nomF === 'tel' || nomF === 'pc') await g.screenshot({ path: path.join(OUT, `site_sq_hea_chute_${nomF}.png`) });
       await sqSel(g, doigt, '#sq-minibarre [data-sq-act="valider"]'); n++;
       await sqCalme(g, 400);
       v = await sqValeurs(g);
-      verif(`${F} · demi-HEA 200 : la chute hachurée, ENTIÈRE dans le dessin, et les résultats provisoires AVANT ✓ ; après : A 26,92, W haut 16,64, W bas 87,26 cm³, « 95 du bas » ; ${n} gestes (6)`,
+      verif(`${F} · demi-HEA 200 : la chute hachurée, ENTIÈRE dans le dessin (textes à leur taille), et les résultats provisoires AVANT ✓ ; après : A 26,92, W haut 16,64, W bas 87,26 cm³, « 95 du bas » ; ${n} gestes (6)`,
         chute && prov && norm(v.A) === '26,92' && norm(v['W:haut']) === '16,64' && norm(v['W:bas']) === '87,26' && (await sqCotes(g)).includes('95 du bas') && n === 6,
         `${n} · chute ${chute} · prov ${prov} · ${JSON.stringify(v)}`);
       if (nomF === 'tel' || nomF === 'pc') {

@@ -164,7 +164,7 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     if (!provisoire) {
       if (!E.vueFaite || !E.doc.objets.length) { vue.poserBoite(ed.vue.boite, true); E.vueFaite = E.doc.objets.length > 0; }
       else vue.poserBoite(ed.vue.boite);
-    }
+    } else vue.appliquer();                 // (la même vue : les textes et repères à taille d'écran de la scène neuve s'y ajustent)
     // (une pièce qui suit le pointeur avant son dépôt : l'aperçu ne sert qu'à la dessiner — ses chiffres seraient ceux de
     //  sa place de départ, pas de celle qu'on vise ; les résultats ne bougent qu'au dépôt, vu le 07/12/2026)
     const pose = provisoire && E.brouillon && (E.brouillon.sorte === "pose" || E.brouillon.sorte === "copie");
