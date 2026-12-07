@@ -1,0 +1,203 @@
+{
+ "format": "stab",
+ "version": 1,
+ "note": {
+  "id": "gabarits.sta",
+  "module": "soudures",
+  "nom": "Gabarits",
+  "chantier": "",
+  "dossier": "",
+  "indice": "A",
+  "cree": 1764806400000,
+  "modifie": 1764806400000,
+  "etat": {
+   "version": 1,
+   "cas": [
+    {
+     "nom": "S1",
+     "config": "C3",
+     "params": {
+      "h": 200.0,
+      "t": 10.0,
+      "e": 150.0,
+      "deux_cordons": true,
+      "a": 5.0,
+      "retours": false,
+      "troncons": {
+       "n": 0,
+       "l": 60.0
+      },
+      "jonction": "angle",
+      "p": 6.0,
+      "renfort": 0.0,
+      "poteau": "HEB 200",
+      "nuance_A": "S235",
+      "nuance_B": "S235"
+     },
+     "efforts": {
+      "V": 60.0,
+      "N": 0.0
+     },
+     "methode": {
+      "mode": "eurocode",
+      "ec": "directionnelle",
+      "gamma_M2": 1.25,
+      "k": 100.0,
+      "g": 9.81,
+      "gamma_F": 1.5
+     }
+    },
+    {
+     "nom": "S2",
+     "config": "C5",
+     "params": {
+      "profil": "IPE 200",
+      "a_f": 5.0,
+      "a_w": 4.0,
+      "semelles": "deux faces",
+      "ame": true,
+      "retours": true,
+      "jonction_semelles": "angle",
+      "p_f": 6.0,
+      "renfort_f": 0.0,
+      "jonction_ame": "angle",
+      "p_w": 4.0,
+      "renfort_w": 0.0,
+      "troncons_semelles": {
+       "n": 2,
+       "l": 30.0
+      },
+      "troncons_ame": {
+       "n": 0,
+       "l": 60.0
+      },
+      "tp": 15.0,
+      "nuance_A": "S235",
+      "nuance_B": "S235"
+     },
+     "efforts": {
+      "N": 0.0,
+      "Vz": 60.0,
+      "Vy": 0.0,
+      "My": 30.0,
+      "Mz": 0.0,
+      "T": 0.0
+     },
+     "methode": {
+      "mode": "els",
+      "ec": "directionnelle",
+      "gamma_M2": 1.25,
+      "k": 100.0,
+      "g": 10.0,
+      "gamma_F": 1.5
+     }
+    },
+    {
+     "nom": "S3",
+     "config": "C6",
+     "params": {
+      "profil": "SHS 100x100x5",
+      "a": 4.0,
+      "troncons": {
+       "n": 0,
+       "l": 60.0
+      },
+      "jonction": "pleine",
+      "p": 4.0,
+      "renfort": 0.0,
+      "tp": 15.0,
+      "nuance_A": "S235",
+      "nuance_B": "S235"
+     },
+     "efforts": {
+      "N": 50.0,
+      "Vz": 20.0,
+      "Vy": 0.0,
+      "My": 5.0,
+      "Mz": 0.0,
+      "T": 0.0
+     },
+     "methode": {
+      "mode": "els",
+      "ec": "directionnelle",
+      "gamma_M2": 1.25,
+      "k": 100.0,
+      "g": 10.0,
+      "gamma_F": 1.5
+     }
+    },
+    {
+     "nom": "S4",
+     "config": "C1",
+     "params": {
+      "b": 100.0,
+      "tB": 10.0,
+      "tA": 10.0,
+      "L_rec": 1200.0,
+      "lateraux": true,
+      "frontaux": 2,
+      "a": 4.0,
+      "retours": false,
+      "troncons": {
+       "n": 0,
+       "l": 60.0
+      },
+      "nuance_A": "S235",
+      "nuance_B": "S235"
+     },
+     "efforts": {
+      "N": 80.0,
+      "V": 0.0
+     },
+     "methode": {
+      "mode": "els",
+      "ec": "directionnelle",
+      "gamma_M2": 1.25,
+      "k": 100.0,
+      "g": 10.0,
+      "gamma_F": 1.5
+     }
+    },
+    {
+     "nom": "S5",
+     "config": "C7",
+     "params": {
+      "b": 150.0,
+      "t": 12.0,
+      "penetration": "partielle",
+      "p": 4.0,
+      "deux_faces": true,
+      "nuance_A": "S235",
+      "nuance_B": "S235"
+     },
+     "efforts": {
+      "N": 200.0,
+      "V": 0.0,
+      "M": 0.0
+     },
+     "methode": {
+      "mode": "els",
+      "ec": "directionnelle",
+      "gamma_M2": 1.25,
+      "k": 100.0,
+      "g": 10.0,
+      "gamma_F": 1.5
+     }
+    }
+   ],
+   "actif": 0,
+   "identification": {
+    "projet": "",
+    "partie": "",
+    "indice": "0"
+   }
+  },
+  "resume": {
+   "taux": 891,
+   "niveau": "r",
+   "statut": "Non conforme",
+   "gouvernant": "S2 · âme droite, bas"
+  },
+  "vignette": ""
+ }
+}

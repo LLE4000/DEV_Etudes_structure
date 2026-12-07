@@ -9,9 +9,10 @@ Python ordinaire.
   point gouvernant et le taux de chaque cordon du moteur de l'écran ; le verdict, le taux de chaque cordon, la gorge,
   le profilé soudé, les efforts saisis, les efforts réduits au point de référence (même valeur, une décimale de moins
   dans la note) et les formules du point gouvernant (fenêtre du cordon gouvernant) s'écrivent dans les pages du cas.
-  Seul écart de VERDICT, mesuré et rapporté : entre 85 et 95 %, l'écran dit « Conforme » (le code couleur du bureau, écart
-  voulu de l'écran : docs/acier/SOUDURES_SITE.md), la note « CONFORME · ATTENTION » (le seuil du moteur des soudures,
-  ``etat.SEUIL_ATTENTION`` = 0,85, celui de l'écran Streamlit). Ce que l'écran montre EN PLUS, par construction de la note validée (« sans la comparaison des méthodes ») : les
+  Plus AUCUN écart de verdict (03/12/2026, constats 4 et 5 du cahier) : l'écran et la note écrivent le même taux
+  (``affichage.taux_texte``) et le même statut (celui du moteur, ``controles``) — avant, entre 85 et 95 %, l'écran disait
+  « Conforme » et la note « CONFORME · ATTENTION » (le seuil 0,85 du moteur, retiré). Ce que l'écran montre EN PLUS, par
+  construction de la note validée (« sans la comparaison des méthodes ») : les
   quatre lectures indicatives (EC3 simplifiée, ELS bureau, k Eurocode) et les formules au point le plus chargé des
   cordons qui ne gouvernent pas ;
 - l'identification : TOUJOURS celle de la note du site (nom, chantier, indice, date), avec la correspondance de la note
@@ -29,6 +30,7 @@ Python ordinaire.
 """
 import base64
 import copy
+import html
 import json
 import os
 import re
@@ -39,10 +41,15 @@ sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.join(RACINE, "tests"))
 
 import note_cas_outils as O  # noqa: E402
+from acier.soudures import affichage as AF  # noqa: E402
 from acier.soudures import configurations as CF  # noqa: E402
+from acier.soudures import controles as CT  # noqa: E402
 from acier.soudures import criteres as K  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import note as NT  # noqa: E402
+from acier.soudures import note_calcul as LN  # noqa: E402
+from api_web import soudures_carte as CA  # noqa: E402
+from api_web import soudures_phrase as SP  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import note_cas as NC  # noqa: E402
 from api_web import routeur as R  # noqa: E402
@@ -69,7 +76,9 @@ def faire(*saisies, base=None):
 
 
 ETATS = {
-    "neuve (console C3, Eurocode)": faire(),
+    # (07/12/2026, RS5 — le test SUIT la note neuve sans cas par défaut, décision § 18.2 : la console C3 d'avant, posée par
+    #  le chemin de l'écran)
+    "neuve (console C3, Eurocode)": faire((["config"], "C3")),
     "trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NON CONFORMES": faire(
         (["nom"], "Poteau P1"), (["config"], "C5"), (["params", "profil"], "IPE 300"), (["methode", "mode"], K.ELS),
         (["efforts", "My"], 40), (["efforts", "Vz"], 80), ("+", None), (["nom"], "Gousset"), (["config"], "C8"), (["efforts", "Vy"], 30),
@@ -82,22 +91,26 @@ ETATS = {
         (["efforts", "N"], 200), ("+", None), (["config"], "C4"), (["efforts", "V"], 50)),
 }
 INFOS = {"nom": "Assemblages soudés", "chantier": "Usine Nord", "indice": "B", "date": "01/02/2026"}
-STATUT_ECRAN = {ET.OK: "p", ET.ATTENTION: "f", ET.NOK: "r"}
+TX = AF.taux_texte          # le taux écrit : la règle UNIQUE du module, à l'écran comme dans la note (avant : O.pct_note, « :.0f »)
 
 
 def nombre(t: str) -> float:
     return float(t.replace("−", "-").replace(" ", "").replace(" ", "").replace(" ", "").replace(",", "."))
 
 
-# 1. la note de toute la note : un PDF, deux pages par cas, chaque page = celle du cas seul
-NOTES = {}
+# 1. la note de toute la note : un PDF, les pages de chaque cas (sa feuille, ses annexes), chacune celle du cas seul
+NOTES, OFFSETS = {}, {}
 for nom, e in ETATS.items():
     f, octets, ks = O.note_et_tailles(S, e, INFOS)
     NOTES[nom] = octets
     n = len(e["cas"])
-    chk(f"{nom} : un PDF de {2 * n} pages ({n} cas), nommé d'après la note",
-        octets[:5] == b"%PDF-" and len(O.pages(octets)) == 2 * n and f["nom"] == "Note de calcul - Assemblages soudés.pdf",
-        (octets[:8], len(O.pages(octets)), f["nom"]))
+    # (07/12/2026, RS5 — le test SUIT la note « à la main » : une feuille par cas et ses annexes, une page de suite quand le
+    #  tableau A1 de tous les points ne tient pas — avant, deux pages par cas)
+    par_cas = [len(O.pages(NT.generer_note(e, c, NC.infos_du_cas(S.NOTE, e, c, INFOS)))) for c in e["cas"]]
+    OFFSETS[nom] = [sum(par_cas[:i]) for i in range(n)]
+    chk(f"{nom} : un PDF de {sum(par_cas)} pages ({n} cas, {' + '.join(map(str, par_cas))}), nommé d'après la note",
+        octets[:5] == b"%PDF-" and len(O.pages(octets)) == sum(par_cas) and all(k >= 2 for k in par_cas)
+        and f["nom"] == "Note de calcul - Assemblages soudés.pdf", (octets[:8], len(O.pages(octets)), f["nom"]))
     ecarts = O.controle_identite(S, e, INFOS, octets, ks)
     chk(f"{nom} : chaque page est celle du cas fait seul par le générateur, dans sa taille", not ecarts, ecarts[:3])
 nok = [(nom, c["nom"]) for nom, e in ETATS.items() for c in e["cas"] if ET.verifier(c)["statut"] == ET.NOK]
@@ -105,7 +118,12 @@ chk(f"les états d'essai comptent des cas NON CONFORMES ({len(nok)}) et huit con
     len(nok) >= 2 and len({c["config"] for e in ETATS.values() for c in e["cas"]}) >= 7, nok)
 
 # 2. la parité avec l'écran du site
-ecarts, statuts, comparaisons, n_cas, n_fx, n_ef = [], [], 0, 0, 0, 0
+# (07/12/2026, RS5 — le test SUIT la note « à la main » : la même PHRASE titre l'écran et la feuille (R2) ; le verdict de la
+#  carte (son taux, son statut, le point et TOUS ses ex æquo) est celui de la pastille de la feuille ; chaque cordon y a la
+#  gorge et le taux de l'écran ; le transport en G s'écrit mot pour mot comme dans « Pourquoi » ; les nombres du point qui
+#  gouverne — q direct, q moment, q, |q|, σ⊥, τ⊥, τ∥ — sont ceux de « Pourquoi ». Avant : les lignes « Efforts — … » et
+#  « au point de référence … » d'une note qui n'existe plus)
+ecarts, comparaisons, n_cas, n_tr, n_pt = [], 0, 0, 0, 0
 for nom, e in ETATS.items():
     tx, brut = O.pages(NOTES[nom]), O.pages(NOTES[nom], brut=True)
     for i, c in enumerate(e["cas"]):
@@ -113,97 +131,92 @@ for nom, e in ETATS.items():
         ei = copy.deepcopy(e)
         ei["actif"] = i
         r = S.resultat(ei)
-        site = ET.verifier(ei["cas"][i])
-        note = NT.Calcul(ei, ei["cas"][i]).res
+        cas_i = ei["cas"][i]
+        site = ET.verifier(cas_i)
+        note = NT.Calcul(ei, cas_i).res
         cle = lambda x: (x["statut"], x["taux_max"], (x.get("gouvernant") or {}).get("cordon"),  # noqa: E731
                          (x.get("gouvernant") or {}).get("position"), [(ch["nom"], ch["taux"]) for ch in x.get("chaines", [])])
         if cle(site) != cle(note):
             ecarts.append((nom, i, "calcul", cle(site)[:4], cle(note)[:4]))
-        p1, p12 = O.norm(tx[2 * i]), O.norm(tx[2 * i] + " " + tx[2 * i + 1])
-        # le verdict, le statut, le point gouvernant
-        v = O.verdict(r["resultat"])
-        g = site["gouvernant"]
-        ch_de = S._chaine_de(site)
-        if (v is None or v[0] != C.niveau(site["taux_max"]) or v[1] != O.pct_note(site["taux_max"])
-                or f"η max {O.pct_note(site['taux_max'])}" not in p1 or NT.STATUTS[site["statut"]][0] not in p1
-                or f"gouverne : {ch_de.get(g['cordon'], g['cordon'])}, {g['position']}" not in p1):
-            ecarts.append((nom, i, "verdict", v, O.pct_note(site["taux_max"]), g))
-        elif v[0] != STATUT_ECRAN[site["statut"]]:
-            # le code couleur du bureau (écran : attention dès 95 %) contre le seuil du moteur des soudures (la note :
-            # « CONFORME · ATTENTION » dès 85 %, etat.SEUIL_ATTENTION) — écart voulu de l'écran, docs/acier/SOUDURES_SITE.md
-            statuts.append((nom, c.get("nom"), site["taux_max"], v[0], NT.STATUTS[site["statut"]][0]))
-        # chaque cordon : son taux, sa gorge ; puis le profilé soudé ; les quatre lectures ne sont pas dans la note
+        p1, b1 = O.norm(tx[OFFSETS[nom][i]]), O.norm(brut[OFFSETS[nom][i]])
+        # la phrase de l'écran titre la feuille (le texte « brut », dans l'ordre du dessin : une ligne repliée y reste d'un
+        # tenant ; « -layout » entrelace les colonnes)
+        if O.norm(SP.texte(cas_i, site, cas_i.get("nom") or "")) not in b1:
+            ecarts.append((nom, i, "phrase", SP.texte(cas_i, site, cas_i.get("nom") or "")[:80]))
+        # le verdict : la carte (son niveau, son taux) = la pastille de la feuille (son statut, son taux) ; le point et ses ex æquo
+        m_ = re.search(r'<article class="sdr-carte" data-statut="[^"]*" data-niveau="(\w+)">.*?<span class="sdr-taux"[^>]*>([^<]+)</span>', r["resultat"], re.S)
+        v = (m_.group(1), O.norm(html.unescape(m_.group(2)))) if m_ else None
+        if site.get("taux_max") is not None:
+            if (v is None or v[0] != S.niveau_cas(site) or v[1] != O.norm(TX(site["taux_max"]))
+                    or O.norm(f"{NT.STATUTS[site['statut']][0]} {TX(site['taux_max'])}") not in b1
+                    or O.norm(CA.texte_point(cas_i, site)) not in b1):
+                ecarts.append((nom, i, "verdict", v, TX(site["taux_max"]), CA.texte_point(cas_i, site)[:60]))
+        elif NT.STATUTS[site["statut"]][0] not in p1:
+            ecarts.append((nom, i, "statut", site["statut"]))
+        # chaque cordon : sa gorge et son taux, ceux de l'écran (le tableau 2 de la feuille : cordon, L déposée, Leff, a, passe, η)
         lignes = O.lignes_resultat(r["resultat"])
         par_nom = {S._maj(ch["nom"]): ch for ch in site["chaines"]}
-        lectures = {x["libelle"] for x in S.comparaison(site)}       # les quatre lectures, nommées par le site (établi compact)
+        lectures = {x["libelle"] for x in S.comparaison(site)}
         for nom_l, piece, niv, txt in lignes:
             ch = par_nom.get(nom_l)
             if ch is not None:
-                # la ligne du cordon dans le tableau CORDONS de la note (texte brut : un nom coupé y reste d'un tenant) :
-                # « semelle sup. int. droite 5,0 56 432 88 % gauche » — sa gorge (t en pleine pénétration : « cordon (pleine
-                # pén.) 10,0 ») et son taux sont ceux de l'écran
                 gorge = re.search(r"= (\d+(?:,\d+)?) mm", piece)
-                m = re.search(re.escape(ch["nom"]) + r"(?: \(pleine pén\.\))? (\d+,\d) [\d ,]*? (\d+ %)", O.norm(brut[2 * i]))
-                if (txt != O.pct_note(ch["taux"]) or not m or m.group(2) != txt
+                m = re.search(re.escape(ch["nom"]) + r" [\d ,]+ [\d ,]+ (\d+(?:,\d+)?) (?:\d+|—) (\d+(?:,\d+)? %)", b1)
+                if (txt != O.norm(TX(ch["taux"])) or not m or m.group(2) != txt
                         or (gorge and abs(nombre(m.group(1)) - nombre(gorge.group(1))) > 1e-9)):
                     ecarts.append((nom, i, nom_l, piece, txt, m and m.groups()))
             elif nom_l in ("Profilé soudé", "Tube soudé"):          # (établi compact : la ligne du profilé, sur la platine)
-                if piece not in p12:
+                if O.norm(piece.split(" · ")[0]).replace("x", "×") not in O.norm(b1):
                     ecarts.append((nom, i, "profilé", piece))
             elif nom_l in lectures:
                 comparaisons += 1
             else:
                 ecarts.append((nom, i, "ligne inconnue", nom_l, piece))
-        # les efforts SAISIS (champs de l'écran) = la ligne « Efforts — » de la note
-        cfg = ei["cas"][i]["config"]
-        champs = dict(re.findall(r'<input data-chemin="efforts/(\w+)"[^>]*value="([^"]*)"', r["donnees"]))
-        b1 = O.norm(brut[2 * i])
-        ligne = re.search(r"Efforts — (.*?) — efforts de", b1)
-        for k, lib, unite, _ in CF.EFFORTS[cfg]:
-            n_ef += 1
-            sym = lib.split(" (")[0]
-            m = re.search(re.escape(sym) + r" = (-?[\d ]+,\d) " + re.escape(unite), ligne.group(1) if ligne else "")
-            if not m or abs(nombre(m.group(1)) - nombre(champs.get(k) or "0")) > 0.05 + 1e-9:
-                ecarts.append((nom, i, "effort saisi", k, champs.get(k), m and m.group(1)))
-        # les efforts RÉDUITS au point de référence : la fenêtre du cordon (deux décimales) = la note (une décimale)
-        # (audit du 28/11/2026, SDR-12 — le harnais suit : la note écrit « Vx », « My » sans souligné dans son texte courant)
-        ef = re.search(r"Vx (\S+) kN, Vy (\S+) kN, N (\S+) kN, Mx (\S+), My (\S+), Mz (\S+) kN·m", b1)
-        gi = next(k for k, ch in enumerate(site["chaines"]) if ch["nom"] == ch_de.get(g["cordon"]))
-        fen = r["volets"].split(f'id="ck-c{gi}"')[1].split('<div class="flyout')[0]
-        vals = dict((fx.split("|")[1].strip(), res) for fx, res in O.resultats_fenetres(fen))
-        for j, sym in enumerate(("Vx", "Vy", "N", "Mx", "My", "Mz")):
-            n_ef += 1
-            if not ef or sym not in vals or abs(nombre(vals[sym].split()[0]) - nombre(ef.group(j + 1))) > (0.05 if j < 3 else 0.005) + 1e-9:
-                ecarts.append((nom, i, "effort réduit", sym, vals.get(sym), ef and ef.group(j + 1)))
-        # les formules du point gouvernant (la fenêtre du cordon gouvernant, après les efforts et le groupe)
-        point = fen.split("Au point le plus chargé")[1]
-        for fx, res in O.resultats_fenetres(point):
-            n_fx += 1
-            if not O.present(res, p12):
-                ecarts.append((nom, i, "formule", res, fx[:80]))
-chk(f"parité : {n_cas} cas, {n_ef} efforts (saisis et réduits), {n_fx} résultats des formules du point gouvernant — la note écrit "
-    "le verdict, les taux des cordons, les gorges, le profilé, les efforts et les formules de l'écran", not ecarts and n_cas >= 8 and n_fx >= 60,
+        # le transport en G : la ligne de « Pourquoi », mot pour mot (une seule écriture, soudures_carte._produit)
+        plat = O.norm(html.unescape(re.sub(r"<[^>]+>", "", r["resultat"])))
+        for L in LN.transport(cas_i, site):
+            if L.texte.startswith("M") and ",G = " in L.texte and " saisi" not in L.texte:
+                n_tr += 1
+                if O.norm(L.texte) not in b1 or O.norm(L.texte) not in plat:
+                    ecarts.append((nom, i, "transport", L.texte[:80]))
+        # au point qui gouverne : les nombres de « Pourquoi » (q direct, q moment, q, |q| ; σ⊥, τ⊥, τ∥)
+        au = re.search(r'<b>Au point</b><div>(.*?)</div>', r["resultat"], re.S)
+        go = re.search(r'<b>Gorge</b><div>(.*?)</div>', r["resultat"], re.S)
+        if site.get("taux_max") is not None and au and go:
+            nombres = re.findall(r"\([^()]*;[^()]*\)", O.norm(html.unescape(re.sub(r"<[^>]+>", "", au.group(1)))))[1:]
+            nombres += re.findall(r"[+−]?\d[\d ]*,\d+", O.norm(html.unescape(re.sub(r"<[^>]+>", "", go.group(1)))))
+            for x in nombres:
+                n_pt += 1
+                # (la carte écrit un vecteur à deux composantes quand la troisième est nulle ; la feuille écrit les trois du bloc
+                #  dès qu'une d'elles compte — « (0,00 ; −157,89 ; 0,00) » : les deux premières, les mêmes)
+                if not (O.present(x, b1) or (x.endswith(")") and O.norm(x[:-1]) + " ; " in b1)):
+                    ecarts.append((nom, i, "au point", x))
+chk(f"parité : {n_cas} cas, {n_tr} lignes du transport, {n_pt} nombres du point qui gouverne — la feuille écrit la phrase, le verdict, "
+    "le point et ses ex æquo, les gorges et les taux des cordons, le transport et les nombres de l'écran", not ecarts and n_cas >= 8 and n_pt >= 40,
     ecarts[:4])
-chk("le seul écart de verdict mesuré : entre 85 et 95 %, l'écran dit « Conforme » (code du bureau), la note « CONFORME · ATTENTION » "
-    "(seuil du moteur des soudures)", len(statuts) >= 1 and all(ET.SEUIL_ATTENTION < x[2] < 0.95 and x[3] == "p" and x[4] == "CONFORME · ATTENTION"
-                                                               for x in statuts), statuts)
-for x in statuts:
-    print(f"--   écart de verdict rapporté : {x[1]} à {x[2] * 100:.2f} % — écran « Conforme », note « {x[4]} »")
-chk(f"ce que l'écran montre en plus, par construction de la note : les lectures indicatives des autres méthodes ({comparaisons})",
+chk(f"ce que la carte montre en plus de la feuille : les lectures des autres méthodes ({comparaisons}) — l'annexe A3 de la note les donne",
     comparaisons >= 3 * n_cas - 3, comparaisons)
 
 # 3. l'identification
 e = ETATS["trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NON CONFORMES"]
 # (09/11/2026) l'indice — et le projet, la partie, la date — ont UNE source : la note du site. Avant, le champ « Indice »
 # de l'écran (« 0 » par défaut) passait devant : le PDF disait « indice 0 » sous une note « B » (relecture du 09/11).
-attendu = lambda i, c: ["Note de calcul · 01/02/2026 · indice B", f"Usine Nord · Assemblages soudés · cas {c['nom']}"]  # noqa: E731
-ecarts = O.controle_infos(NOTES["trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NON CONFORMES"], e, attendu)
+# (07/12/2026, RS5 — le test SUIT la feuille « à la main » : l'identification en tête, « Usine Nord · Assemblages soudés · Note de
+#  calcul · date · indice », le nom du cas devant la phrase du titre ; avant, « … · cas S1 » à droite du titre)
+# (07/12/2026, RS5 — le test SUIT : l'en-tête de chaque page dit aussi le cas, « … · cas S1 · Note de calcul · … » sur la feuille,
+#  « … · cas S1 · annexes · … » sur les annexes — tests/test_note_identification.py retrouve la première page d'un cas ainsi)
+attendu = lambda i, c: [f"Usine Nord · Assemblages soudés · cas {c['nom']} · Note de calcul · 01/02/2026 · indice B",  # noqa: E731
+                        f"Usine Nord · Assemblages soudés · cas {c['nom']} · annexes · 01/02/2026 · indice B", f"{c['nom']} — "]
+nb_p = lambda nom, e: [b - a for a, b in zip(OFFSETS[nom], OFFSETS[nom][1:] + [len(O.pages(NOTES[nom]))])]  # noqa: E731
+ecarts = O.controle_infos(NOTES["trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NON CONFORMES"], e, attendu,
+                          nb_p("trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NON CONFORMES", e))
 chk("le chantier, le nom, l'indice et la date de la note du site sont dans l'en-tête de chaque cas (l'identification de "
     "l'état, « 0 » par défaut, n'y est pas)", not ecarts and "indice 0" not in O.norm(" ".join(O.pages(NOTES[
         "trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NON CONFORMES"]))), ecarts)
 e6 = ETATS["tube C6 en pénétration partielle, identification saisie"]
 t6 = O.norm(" ".join(O.pages(NOTES["tube C6 en pénétration partielle, identification saisie"])))
-ecarts = O.controle_infos(NOTES["tube C6 en pénétration partielle, identification saisie"], e6, attendu)
+ecarts = O.controle_infos(NOTES["tube C6 en pénétration partielle, identification saisie"], e6, attendu,
+                          nb_p("tube C6 en pénétration partielle, identification saisie", e6))
 chk("l'identification que porte l'état (un fichier Streamlit : « Hall B », « Portiques », indice C) ne s'imprime pas : "
     "celle de la note du site", not ecarts and "Hall B" not in t6 and "Portiques" not in t6 and "indice C" not in t6, ecarts)
 chk("infos_du_cas : la note du site seule, avec la correspondance de la poutre",
@@ -213,9 +226,12 @@ chk("infos_du_cas : la note du site seule, avec la correspondance de la poutre",
 donnees = S.resultat(copy.deepcopy(e6))["donnees"]
 with open(os.path.join(RACINE, "docs", "site", "MODULES_SITE.md"), encoding="utf-8") as fh:
     modules_site = " ".join(fh.read().split())
-chk("l'écran ne montre plus de champ d'identification (un seul composant, les trois formats) : il dit d'où vient celle "
-    "de la note PDF ; l'écrit suit (MODULES_SITE.md)",
-    'data-chemin="identification/' not in donnees and f'title="{C.esc(NC.AIDE_IDENTIFICATION)}"' in donnees         # (au survol de ⓘ)
+# (07/12/2026, RS5 — le test SUIT la disposition « phrase » : sa rubrique « Note PDF et reprise » a disparu avec les autres
+#  (spécification de l'écran § 2.5), et son ⓘ avec elle ; où le dire est l'affaire de la note PDF, partie suivante)
+phrase_ = 'id="sdr-phrase"' in donnees
+chk("l'écran ne montre plus de champ d'identification (un seul composant, les trois formats)" + ("" if phrase_ else " : il dit d'où vient celle "
+    "de la note PDF") + " ; l'écrit suit (MODULES_SITE.md)",
+    'data-chemin="identification/' not in donnees and (phrase_ or f'title="{C.esc(NC.AIDE_IDENTIFICATION)}"' in donnees)         # (au survol de ⓘ)
     and "L'INDICE a une seule source" in modules_site, donnees.count("identification"))
 
 # 4. le routeur, les refus
@@ -268,29 +284,38 @@ try:
     mut = NC.pdf(S.NOTE, copy.deepcopy(e), INFOS)
 finally:
     NC.infos_du_cas = vrai_infos
-chk("mutation « infos mal transmises » : le contrôle de l'identification rougit", O.controle_infos(mut, e, attendu) != [])
-vrai_note = S.NOTE
-S.NOTE = S.NOTE._replace(suite=lambda n1: (n1.echelle,))
+chk("mutation « infos mal transmises » : le contrôle de l'identification rougit",
+    O.controle_infos(mut, e, attendu, nb_p("trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NON CONFORMES", e)) != [])
+# (07/12/2026, RS5 — le test SUIT : le générateur pose lui-même les pages d'un cas (``mise_en_page``, ``poser``) — note_cas ne
+#  copie plus sa boucle des tailles ni le corps de ``_essai`` ; les deux mutations de ces copies (« page 2 sans les points de
+#  la page 1 », « toujours la taille serrée ») n'ont plus d'objet. À la place : une feuille posée sans ses annexes, et la
+#  taille de la note entière qui ne serait pas celle du générateur)
+vrai_poser = NT.poser
+compte_p = []
+
+
+def sans_annexes(d, calc, doc_meta, k, reports=()):
+    compte_p.append(1)
+    if len(compte_p) == 2:
+        d.new_page(NT.A4L)
+        return list(NT.Feuille(calc, doc_meta, k).construire(d))
+    return vrai_poser(d, calc, doc_meta, k, reports)
+
+
+NT.poser = sans_annexes
 try:
     mut = NC.pdf(S.NOTE, copy.deepcopy(e), INFOS)
 finally:
-    S.NOTE = vrai_note
-chk("mutation « page 2 sans les points montrés en page 1 » : le contrôle d'identité rougit", O.controle_identite(S, e, INFOS, mut) != [])
-vrai_var = NC.variante
-for k, nom_k in NT.VARIANTES:
-    NC.variante = lambda NT_, calc, doc_meta, brouillon, k=k: (k, [])
-    try:
-        _, mut, ks = O.note_et_tailles(S, e, INFOS)
-        rouge = O.controle_identite(S, e, INFOS, mut, ks) != []
-    except AssertionError as err:
-        rouge, ks = "ne tient pas" in str(err), str(err)[:80]
-    finally:
-        NC.variante = vrai_var
-    if k == NT.VARIANTES[0][0]:
-        # les cas d'essai tiennent tous en taille normale : l'imposer ne change rien — la copie n'y est pas mise à l'épreuve
-        chk(f"taille imposée « {nom_k} » : les cas d'essai la prennent déjà (rien ne rougit, attendu)", not rouge, ks)
-    else:
-        chk(f"mutation « toujours la taille {nom_k} » : le contrôle des tailles rougit", rouge, ks)
+    NT.poser = vrai_poser
+chk("mutation « une feuille posée sans ses annexes » : le contrôle d'identité rougit", O.controle_identite(S, e, INFOS, mut) != [])
+vrai_mep = NT.mise_en_page
+NT.mise_en_page = lambda calc, doc_meta, chemin: (NT.VARIANTES[-1][0], NT.VARIANTES[-1][1], (), [])
+try:
+    _, mut, ks = O.note_et_tailles(S, e, INFOS)
+finally:
+    NT.mise_en_page = vrai_mep
+chk("la taille de chaque cas de la note entière est celle que le générateur choisit (``mise_en_page``, une seule source) : imposée "
+    "« serrée », le relevé la voit", ks == [NT.VARIANTES[-1][0]] * len(e["cas"]), ks)
 
 # 6. comme dans le navigateur
 e_nav = list(ETATS.values())

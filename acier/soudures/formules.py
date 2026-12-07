@@ -19,9 +19,9 @@ from dataclasses import replace
 from typing import Dict, List, Tuple
 
 from acier.assemblages.poutre_poutre.doubles_cornieres.formules import Sub, fmt, morceaux as _morceaux_kit, rendre, verifier  # noqa: F401 (ré-exportés)
-from acier.formats import pct
 
 from . import criteres as K
+from .affichage import taux_texte
 
 # ------------------------------------------------------------------ l'écriture (jamais le calcul), commune à l'écran et à la note
 _PUISSANCE_NEGATIVE = re.compile(r"(?<![\w,)])(−\d[\d  ]*(?:,\d+)?)([²³])")
@@ -35,13 +35,17 @@ def parentheses(texte: str) -> str:
     return _PUISSANCE_NEGATIVE.sub(r"(\1)\2", texte)
 
 
+_MAX_DE_TAUX = re.compile(r"max\([A-Za-z_]\w*(?:, [A-Za-z_]\w*)+\)")
+
+
 def max_en_pourcentage(s: Sub, parts: List[str]) -> List[str]:
     """Un taux « η = max(η_c, η⊥) » écrit ses deux termes en pourcentage, comme son résultat : « max(60,7 % ; 40,8 %) =
-    60,7 % » et non « max(0,6069, 0,4081) = 60,7 % » (SDR-12). Les autres substitutions passent telles quelles."""
-    if s.nd != -1 or not s.template.startswith("max(") or len(parts) < 3:
+    60,7 % » et non « max(0,6069, 0,4081) = 60,7 % » (SDR-12). Seul un max de TAUX nommés (``_MAX_DE_TAUX``) : le
+    plafond signé « η⊥ = max(σ⊥, 0)/lim_⊥ » garde ses contraintes. Les autres substitutions passent telles quelles."""
+    if s.nd != -1 or not _MAX_DE_TAUX.fullmatch(s.template) or len(parts) < 3:
         return parts
     termes = [s.vals[k][1] for k in _IDENT.findall(s.template) if k in s.vals]
-    return parts[:-1] + ["max(" + " ; ".join(pct(v, 1) for v in termes) + ")"]
+    return parts[:-1] + ["max(" + " ; ".join(taux_texte(v) for v in termes) + ")"]
 
 
 # les grandeurs qu'une ligne de la note a déjà imprimées à une décimale (σ⊥, τ⊥, τ∥ au point gouvernant ; I_x, I_y du
@@ -49,25 +53,34 @@ def max_en_pourcentage(s: Sub, parts: List[str]) -> List[str]:
 UNE_DECIMALE = ("σ⊥", "τ⊥", "τ∥", "σ", "I_x", "I_y")
 
 
-def morceaux(s: Sub) -> Tuple[List[str], str]:
+def morceaux(s: Sub, reprises: int = 1) -> Tuple[List[str], str]:
     """Les membres d'une substitution tels que la NOTE les écrit (``morceaux`` du kit, puis ``parentheses`` et
-    ``max_en_pourcentage``, et les grandeurs de ``UNE_DECIMALE`` à une décimale). Les substitutions elles-mêmes ne
-    changent pas : l'écran du site et l'écran Streamlit (parité des nombres, tests/test_api_web_soudures.py section B),
-    comme l'écran du garde-corps (ses photos), écrivent les leurs."""
-    vals = {k: (v[0], v[1], 1) if len(v) == 2 and v[0] in UNE_DECIMALE else v for k, v in s.vals.items()}
+    ``max_en_pourcentage``, et les grandeurs de ``UNE_DECIMALE`` à ``reprises`` décimales — une, ou deux dans la note
+    « à la main » du 07/12/2026, qui imprime σ⊥, τ⊥, τ∥ à deux décimales dans sa projection sur la gorge, comme la carte).
+    Les substitutions elles-mêmes ne changent pas : l'écran du site et l'écran Streamlit (parité des nombres,
+    tests/test_api_web_soudures.py section B), comme l'écran du garde-corps (ses photos), écrivent les leurs."""
+    vals = {k: (v[0], v[1], reprises) if len(v) == 2 and v[0] in UNE_DECIMALE else v for k, v in s.vals.items()}
     s1 = replace(s, vals=vals)
     parts, r = _morceaux_kit(s1)
+    if s.nd == -1:
+        # un TAUX s'écrit par la règle unique du module (``affichage.taux_texte`` : deux décimales si une seule cachait le
+        # franchissement de 100 %), comme la carte, le ◉ et l'écran. Avant (relecture du 04/12/2026), le kit l'écrivait à une
+        # décimale : CHS en torsion à 99,96 % « conforme » et à 100,04 % « non conforme », la formule de la note disait
+        # « η = |f|/F_w,Rd = 831,1/831,4 = 100,0 % » dans les deux cas
+        r = taux_texte(s.res)
     return max_en_pourcentage(s1, parts[:1] + [parentheses(p) for p in parts[1:]]), r
 
 
-def ecrire(s: Sub) -> str:
+def ecrire(s: Sub, reprises: int = 1) -> str:
     """La ligne « grandeur = formule = valeurs = résultat » de la note (``rendre`` du kit, écrit par ``morceaux``)."""
-    parts, r = morceaux(s)
+    parts, r = morceaux(s, reprises)
     return " = ".join(parts + [r])
 
 # le critère de chaque méthode, en typographie mathématique (mini-LaTeX de ndc_pdf/mathx)
 CRITERES_MATH = {
-    "directionnelle": r"\sqrt{σ_⊥^2 + 3(τ_⊥^2 + τ_∥^2)} \le \frac{f_u}{β_w \cdot γ_{M2}} \t{  et  } σ_⊥ \le \frac{0,9 \cdot f_u}{γ_{M2}}",
+    # le plafond est SIGNÉ (σ⊥ > 0 : traction) — criteres.directionnelle ; la convention interne |σ⊥| a sa propre clé
+    "directionnelle": r"\sqrt{σ_⊥^2 + 3(τ_⊥^2 + τ_∥^2)} \le \frac{f_u}{β_w \cdot γ_{M2}} \t{  et, en traction,  } σ_⊥ \le \frac{0,9 \cdot f_u}{γ_{M2}}",
+    "directionnelle_abs": r"\sqrt{σ_⊥^2 + 3(τ_⊥^2 + τ_∥^2)} \le \frac{f_u}{β_w \cdot γ_{M2}} \t{  et  } |σ_⊥| \le \frac{0,9 \cdot f_u}{γ_{M2}} \t{ (convention interne)}",
     "simplifiee": r"|f| \le F_{w,Rd} = f_{vw,d} \cdot a = \frac{f_u}{\sqrt{3} \cdot β_w \cdot γ_{M2}} \cdot a",
     "els": r"|f| \le F_{adm} = τ_{adm} \cdot a = \frac{k \cdot g}{10} \cdot a",
     "pleine": r"\sqrt{σ^2 + 3 τ^2} \le \frac{f_y}{γ_{M0}}",
@@ -148,12 +161,14 @@ def critere(res: Dict, g: Dict) -> List[Sub]:
         out.append(Sub("η", "sc/lim", {"sc": ("σ_c", d["sigma_c"]), "lim": ("lim", d["lim_c"])}, d["taux"], "", -1))
         return out
     if cle == "directionnelle":
-        d = K.directionnelle(sp, tp, tpar, ac["fu"], ac["bw"], m.gamma_M2)
+        d = K.directionnelle(sp, tp, tpar, ac["fu"], ac["bw"], m.gamma_M2, m.plafond_compression)
         out.append(Sub("σ_c", "sqrt(sp**2 + 3*(tp**2 + tpar**2))", {"sp": ("σ⊥", sp), "tp": ("τ⊥", tp), "tpar": ("τ∥", tpar)}, d["sigma_c"], "N/mm²", 1))
         out.append(Sub("lim_c", "fu/(bw*gM2)", {"fu": ("f_u", ac["fu"]), "bw": ("β_w", ac["bw"]), "gM2": ("γ_M2", m.gamma_M2)}, d["lim_c"], "N/mm²", 1))
         out.append(Sub("η_c", "sc/lim", {"sc": ("σ_c", d["sigma_c"]), "lim": ("lim_c", d["lim_c"])}, d["taux_c"], "", -1))
         out.append(Sub("lim_⊥", "0.9*fu/gM2", {"fu": ("f_u", ac["fu"]), "gM2": ("γ_M2", m.gamma_M2)}, d["lim_perp"], "N/mm²", 1))
-        out.append(Sub("η⊥", "abs(sp)/lim", {"sp": ("σ⊥", sp), "lim": ("lim_⊥", d["lim_perp"])}, d["taux_perp"], "", -1))
+        # le plafond SIGNÉ (EC3) : seule la traction compte, « max(σ⊥, 0) » ; la convention interne, « |σ⊥| »
+        gab = "abs(sp)/lim" if m.plafond_compression else "max(sp, 0)/lim"
+        out.append(Sub("η⊥", gab, {"sp": ("σ⊥", sp), "lim": ("lim_⊥", d["lim_perp"])}, d["taux_perp"], "", -1))
         out.append(Sub("η", "max(ec, ep)", {"ec": ("η_c", d["taux_c"]), "ep": ("η⊥", d["taux_perp"])}, d["taux"], "", -1))
         return out
     if cle == "simplifiee":

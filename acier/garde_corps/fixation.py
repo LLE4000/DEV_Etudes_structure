@@ -43,6 +43,7 @@ from acier import materiaux as MA
 from acier.bibliotheques import DB
 from acier.resistances import Ft_Rd, Fv_Rd
 from acier.soudures import configurations as CF
+from acier.soudures import controles as SCT
 from acier.soudures import etat as SET
 
 from . import bibliotheque as BI
@@ -174,11 +175,16 @@ def largeur_contact(sec: Dict) -> float:
 
 
 def verifier_soudure(cas: Dict) -> Dict:
-    """Le résultat du moteur des soudures, et son résumé (taux, statut, cordon gouvernant)."""
+    """Le résultat du moteur des soudures, et son résumé (taux, statut, cordon gouvernant). ``reserves`` : les textes des
+    contrôles de la soudure qui ne sont pas « ok » (hors résistance, que le taux dit) — une disposition à vérifier, une
+    donnée qui manque (``acier.soudures.controles``) ; ``regle_violee`` : une règle APPLICABLE de la soudure est violée
+    (une gorge < 3 mm, un tronçon seul centré…) alors que son taux peut passer — la fixation n'est pas conforme."""
     res = SET.verifier(cas)
     g = res.get("gouvernant") or {}
+    rs = [c for c in SCT.reserves(res.get("controles", [])) if c["famille"] not in (SCT.RESISTANCE, SCT.PIECE)]
     return {"res": res, "taux": res.get("taux_max"), "statut": res["statut"], "critere": g.get("critere", ""),
-            "position": g.get("position", ""), "messages": list(res.get("messages", [])), "cas": cas}
+            "position": g.get("position", ""), "messages": list(res.get("messages", [])), "cas": cas,
+            "reserves": [c["texte"] for c in rs], "regle_violee": any(c["etat"] == SCT.DEPASSE for c in rs)}
 
 
 # ------------------------------------------------------------------ boulons, chevilles, platine

@@ -37,8 +37,43 @@ from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit 
 from acier.formats import F, f0
 
 from . import configurations as CF
+from . import trace as TR
+from .affichage import gorge_soudure, taux_texte
 
 S2 = math.sqrt(2.0)
+# Le PAS du dessin d'un arc (degrés) : un arc de cordon, un pourtour de tube s'échantillonnent ICI, pour le trait seulement.
+# Le calcul intègre l'arc exact (``arc.py``) : ce pas ne touche aucun résultat (avant le 03/12/2026, le dessin joignait
+# les cordes du calcul — affiner le dessin aurait changé les taux).
+PAS_DESSIN_DEG = 3.0
+
+
+def _lignes(res: Dict) -> List[Dict]:
+    """Les lignes de calcul à dessiner : celles du résultat ; un verdict INTERROMPU (``etat.interrompre`` : un doublon)
+    n'en a pas, ses cordons SAISIS (même géométrie, ``etat._ligne_cordon``) se dessinent à leur place — bandes comprises."""
+    return res.get("cordons") or res.get("cordons_saisis") or []
+
+
+def _cordons_dessin(cordons: List[Dict]) -> List[Dict]:
+    """Les cordons à dessiner : un segment tel quel ; un ARC (sa clé « arc », ``etat._geometrie_arc``) en cordes au pas du
+    dessin, chacune avec son aile u_A tournée (même chaîne, même nom : la bande reste d'un seul tenant)."""
+    out: List[Dict] = []
+    for c in cordons:
+        ar = c.get("arc")
+        if not ar:
+            out.append(c)
+            continue
+        t0, dt = math.radians(ar["ang1"]), math.radians(ar["balayage"])
+        xc, yc, r = ar["xc"], ar["yc"], ar["r"]
+        tm = t0 + dt / 2.0
+        ua = c.get("u_A") or (0.0, 0.0, 0.0)
+        radial = ua[0] * math.cos(tm) + ua[1] * math.sin(tm)          # ± la part de u_A dans le plan (n = ŝ·e_r)
+        n = max(2, int(math.ceil(abs(math.degrees(dt)) / PAS_DESSIN_DEG)))
+        for k in range(n):
+            ta, tb = t0 + dt * k / n, t0 + dt * (k + 1) / n
+            tc = (ta + tb) / 2.0
+            out.append(dict(c, p1=[xc + r * math.cos(ta), yc + r * math.sin(ta), 0.0], p2=[xc + r * math.cos(tb), yc + r * math.sin(tb), 0.0],
+                            u_A=[radial * math.cos(tc), radial * math.sin(tc), ua[2] if len(ua) > 2 else 0.0]))
+    return out
 
 
 def options_schemas(lvl: int = 2) -> Options:
@@ -52,12 +87,22 @@ def _fs(w: float) -> float:
     return max((w + 260.0) / 34.0, 9.0)
 
 
+def _signe(t: str) -> str:
+    """Le signe moins typographique « − » d'un nombre écrit par ``F`` ; jamais « −0 »."""
+    if t.startswith("-") and not t.strip("-0,"):
+        t = t[1:]
+    return t.replace("-", "−")
+
+
+# Les légendes des efforts sont SIGNÉES (constat du cahier, 03/12/2026) : la valeur dans la convention du symbole qu'elle
+# suit, le sens de la flèche donnant la direction. Avant, la valeur absolue : en C8, V_y = −50 kN s'imprimait
+# « V_y = 50,0 kN » sous la flèche, quand le tableau et l'en-tête de la note écrivaient « −50,0 ».
 def _kn(v: float) -> str:
-    return F(abs(v) / 1e3, 2 if abs(v) < 10e3 else 1) + " kN"      # deux décimales sous 10 kN (0,45 kN, pas 0,5)
+    return _signe(F(v / 1e3, 2 if abs(v) < 10e3 else 1)) + " kN"      # deux décimales sous 10 kN (0,45 kN, pas 0,5)
 
 
 def _knm(v: float) -> str:
-    return F(abs(v) / 1e6, 2) + " kN·m"
+    return _signe(F(v / 1e6, 2)) + " kN·m"
 
 
 def _tw(txt, fs) -> float:
@@ -224,7 +269,7 @@ def _gouvernant(s, res, X, Y, fs, loin=None):
     dx, dy = x - gx, y - gy
     L = math.hypot(dx, dy) or 1.0
     dx, dy = dx / L, dy / L
-    txt = f"◉ {g['taux'] * 100:.0f} %"
+    txt = "◉ " + taux_texte(g["taux"])                       # l'écriture unique du taux (affichage.taux_texte)
     w = _tw(txt, fs)
     e = res.get("efforts")
     r_ref = (X(e.reference), Y(e.reference)) if e is not None else None
@@ -360,8 +405,9 @@ def _bande_chaine(segs: List[Dict], X, Y, k=1.0) -> List[Tuple[float, float]]:
 def _bandes(s, res, X, Y):
     """Les bandes de tous les cordons dans une vue du plan de joint : cordons d'angle à a·√2 hors de la
     pièce, soudures bout à bout centrées sur la ligne de joint (largeur = pénétration), pleine
-    pénétration en T : liseré de chaque côté (la pièce est soudée sur toute son épaisseur) ; exclus en interrompu."""
-    for segs in _chaines_ordonnees(res.get("cordons", [])):
+    pénétration en T : liseré de chaque côté (la pièce est soudée sur toute son épaisseur) ; exclus en interrompu.
+    Un verdict interrompu (un doublon) n'a pas de cordons calculés : ses cordons SAISIS ont les mêmes bandes."""
+    for segs in _chaines_ordonnees(_cordons_dessin(_lignes(res))):
         c0 = segs[0]
         if c0.get("bande"):
             # pénétration partielle sans renfort : la bande [face − p ; face] DANS la pièce, dessinée une fois depuis la
@@ -377,6 +423,12 @@ def _bandes(s, res, X, Y):
                 nx, ny = _normale_vue(c, X, Y)
                 w = c["bande"]
                 s.append(_poly(["wb"], [(x1, y1), (x2, y2), (x2 - nx * w, y2 - ny * w), (x1 - nx * w, y1 - ny * w)]))
+            continue
+        if c0.get("pleine") and c0.get("ferme") and any("(bord 2" in c["nom"] for c in segs):
+            # un pourtour de tube soudé à pleine pénétration : l'anneau de la paroi, de sa face intérieure (la ligne
+            # « bord 2 ») à sa face extérieure — une bande fermée d'épaisseur t
+            interieur = [dict(c, a=c.get("t_piece") or c["a"]) for c in segs if "(bord 2" in c["nom"]]
+            s.append(_poly(["wb"], _bande_chaine(interieur, X, Y, k=1.0 / S2)))
             continue
         if c0.get("pleine") and "bord" in c0["nom"]:
             for c in segs:
@@ -397,7 +449,7 @@ def _bandes(s, res, X, Y):
             continue
         k = 1.0 / S2 if (c0.get("pleine") or c0.get("bout_a_bout")) else 1.0
         s.append(_poly(["wb"], _bande_chaine(segs, X, Y, k=k)))
-    for c in res.get("cordons_exclus", []):
+    for c in _cordons_dessin(res.get("cordons_exclus", [])):
         s.append(_path(["wbx"], [[(X(c["p1"]), Y(c["p1"])), (X(c["p2"]), Y(c["p2"]))]]))
 
 
@@ -651,14 +703,15 @@ def c3_elevation(res, opt):
     if abs(e.Vy) > 0:
         sg = -1 if e.Vy < 0 else 1                                   # V saisi vers le bas → Vy < 0 : flèche qui descend sur le plat
         y0 = -h / 2 - 0.3 * fs if sg < 0 else h / 2 + 0.3 * fs
-        _fleche(s, (ex, y0 + sg * 4.5 * fs), (ex, y0), "V = " + _kn(e.Vy), fs, cote=+1)
+        # V saisi (> 0 vers le bas) est −V_y du joint : la légende dit la valeur SAISIE, signée
+        _fleche(s, (ex, y0 + sg * 4.5 * fs), (ex, y0), "V = " + _kn(-e.Vy), fs, cote=+1)
         s.append(_path(["ax"], [[(ex, -h / 2 - 5.5 * fs), (ex, h / 2 + 1.0 * fs)]]))
     if abs(e.N) > 0:
         _fleche_axe(s, (Lc, 0), (1, 0), e.N > 0, "N = " + _kn(e.N), fs)
     g = res.get("gouvernant")
     if g and "point" in g:
         s.append(_circle(["gv"], z / 2, -g["point"][1], 0.5 * fs)); s.append(_circle(["gvd"], z / 2, -g["point"][1], 0.2 * fs))
-        _label(s, z / 2 + 3.4 * fs, -g["point"][1] - 0.9 * fs, f"◉ {g['taux'] * 100:.0f} %", fs)
+        _label(s, z / 2 + 3.4 * fs, -g["point"][1] - 0.9 * fs, "◉ " + taux_texte(g["taux"]), fs)
     S = Feuille(_bb(bb0, s, fs), fs, opt)
     _symbole(S, s, z, h / 2 * 0.75, fs, jon, vers=(+1, +1))
     S.dim(dict(id="h", side="L", a=-h / 2, b=h / 2, o1=0, o2=0, sym="h", val=h, lvl=1))
@@ -893,10 +946,10 @@ def c6_face(res, opt):
     s = []
     s.append(_rect(["pp"], bb0["x1"], bb0["y1"], bb0["x2"] - bb0["x1"], bb0["y2"] - bb0["y1"]))
     t = float(rec.get("t", 0) or 0)
-    ext = [(x, -y) for x, y in pc["contour"]]
+    ext = [(x, -y) for x, y in TR.points_chemin(pc["contour"], True, PAS_DESSIN_DEG)]
     s.append(_poly(["ps"], ext))
     if t > 0:
-        inn = [(x, -y) for x, y in CF.contour_tube(rec, t)]
+        inn = [(x, -y) for x, y in TR.points_chemin(CF.contour_tube(rec, t), True, PAS_DESSIN_DEG)]
         s.append(_poly(["pp"], inn))
         s.append(_path(["ht"], [l for l in _hachures(ext) if not _dans(inn, ((l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2))]))
     _bandes(s, res, X, Y)
@@ -1030,7 +1083,8 @@ def c7_coupe(res, opt):
 # ====================================================================== C8 cordons libres
 def c8_joint(res, opt):
     X, Y = _proj_plan()
-    cs = res.get("cordons", []) + res.get("cordons_exclus", [])
+    calcules = _lignes(res)
+    cs = _cordons_dessin(calcules + res.get("cordons_exclus", []))
     e = res["efforts"]
     xs = [X(c["p1"]) for c in cs] + [X(c["p2"]) for c in cs] + [X(e.reference)]
     ys = [Y(c["p1"]) for c in cs] + [Y(c["p2"]) for c in cs] + [Y(e.reference)]
@@ -1042,11 +1096,11 @@ def c8_joint(res, opt):
     s = []
     s.append(_rect(["bg"], bb0["x1"], bb0["y1"], bb0["x2"] - bb0["x1"], bb0["y2"] - bb0["y1"]))
     _bandes(s, res, X, Y)
-    for segs in _chaines_ordonnees(res.get("cordons", [])):         # le nom de chaque chaîne, hors de la pièce (côté u_A)
+    for segs in _chaines_ordonnees(_cordons_dessin(calcules)):   # le nom de chaque chaîne, hors de la pièce (côté u_A)
         c = segs[len(segs) // 2]
         mx_, my_ = (X(c["p1"]) + X(c["p2"])) / 2, (Y(c["p1"]) + Y(c["p2"])) / 2
         nx, ny = _normale_vue(c, X, Y)
-        txt = (c.get("chaine") or c["nom"]) + " · a " + f0(c["a"])
+        txt = (c.get("chaine") or c["nom"]) + " · a " + f0(gorge_soudure(c))
         d = c["a"] * S2 + 0.9 * fs
         s.append(_text(["txw"], mx_ + nx * d + nx * _tw(txt, 0.9 * fs) / 2, my_ + ny * d + ny * 0.5 * fs + 0.34 * fs, txt, 0.9 * fs))
     items = _efforts_joint(s, e, X, Y, fs, 4.0 * fs)

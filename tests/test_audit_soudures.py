@@ -25,6 +25,7 @@ import numpy as np  # noqa: E402
 import pymupdf  # noqa: E402
 
 from acier.soudures import configurations as CF  # noqa: E402
+from acier.soudures import controles as CT  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import formules as FO  # noqa: E402
 from acier.soudures import note as NT  # noqa: E402
@@ -132,8 +133,10 @@ for L, a in ((4500, 5), (2700, 3)):
         and any(m.startswith("Refus") and "trop long" in m and "§4.11" in m for m in r["messages"]), r["messages"])
 r = verif("C1", {"L_rec": 4499, "a": 5})
 chk("SDR-02 · C1 L_rec 4 499 : βLw = 2,7·10⁻⁴, NOK à 3 183 % — avant comme après", r["statut"] == ET.NOK and pres(r["taux_max"], 31.8345, 1e-4), r["taux_max"])
-chk("SDR-02 · un taux NaN n'est jamais « ok » : _statut(NaN) — avant : « ok » ; après : « nok »",
-    ET._statut(float("nan")) == ET.NOK and ET._statut(float("inf")) == ET.NOK, ET._statut(float("nan")))
+# (03/12/2026) le statut se lit sur les contrôles (acier/soudures/controles.py) : un taux non fini y DÉPASSE toujours
+chk("SDR-02 · un taux NaN n'est jamais « ok » : controles.depasse(NaN) — avant (etat._statut) : « ok » ; après : dépassé, « non conforme »",
+    CT.depasse(float("nan")) and CT.depasse(float("inf")) and CT.statut(CT.resistance([{"cordon": "c", "position": "haut", "taux": float("nan"),
+                                                                                       "critere": "σ_c", "pleine": False}], {}), True) == ET.NOK)
 try:
     out = S.resultat(etat("C1", {"L_rec": 4500}))
     ecran = ("Calcul impossible" in out["resultat"] and "trop long" in out["resultat"], out["resume"]["niveau"])
@@ -148,7 +151,9 @@ e2["cas"][1]["params"]["L_rec"] = 4500.0
 e2["actif"] = 0
 try:
     out2 = S.resultat(S.normaliser(e2))
-    statut2 = re.sub(r"<[^>]+>", "", out2["statut_html"])
+    # (07/12/2026, RS5 — le test SUIT la disposition « phrase » : plus de bandeau de statut ; le statut de la NOTE, celui
+    #  de son cas le plus grave, est celui du résumé, que l'établi montre sur la note)
+    statut2 = re.sub(r"<[^>]+>", "", out2["statut_html"]) + " " + str(out2["resume"].get("statut"))
 except Exception as x:                       # noqa: BLE001
     statut2 = repr(x)
 chk("SDR-02 · une note de deux cas (le sain ouvert, le trop long à côté) — avant : statut de la note « Conforme » ; après : « Calcul impossible »",
@@ -174,9 +179,12 @@ chk("SDR-03 · C7 une face, p 12 = t, N 200 — avant : 42,9 % (critère du cord
     and any("traverse la pièce" in m and "§4.7.1" in m for m in r["messages"]), (r["taux_max"], r["messages"][:1]))
 ef6 = {"N": 200, "Vz": 0, "Vy": 0, "My": 0, "Mz": 0, "T": 0}
 r, rp = verif("C6", {"jonction": "partielle", "p": 5}, ef6), verif("C6", {"jonction": "pleine"}, ef6)
-chk("SDR-03 · C6 SHS 100 × 100 × 5, p 5 = t, N 200 — avant : 39,9 % ; après : 45,9 % = la pleine pénétration ; p 8 > t : REFUS (avant 16,6 % à p 12)",
-    pres(r["taux_max"], rp["taux_max"], 1e-12) and pres(r["taux_max"], 0.45853, 1e-4) and verif("C6", {"jonction": "partielle", "p": 8}, ef6)["statut"] == ET.REFUS,
-    (r["taux_max"], rp["taux_max"]))
+# (03/12/2026, constat 3 du cahier — le harnais suit : 45,853 % avec les coins en 4 cordes et une ligne moyenne ; les coins
+# exacts et la paroi en trois anneaux de Simpson : N/(t·[4·(b − 2r_e) + 2π·(r_e − t/2)])/f_y, r_e = 7,5 mm → 45,828 %)
+taux_shs = 200e3 / (5 * (4 * (100 - 2 * 7.5) + 2 * math.pi * (7.5 - 2.5))) / 235
+chk("SDR-03 · C6 SHS 100 × 100 × 5, p 5 = t, N 200 — avant : 39,9 % ; après : 45,8 % = la pleine pénétration (coins exacts) ; p 8 > t : REFUS (avant 16,6 % à p 12)",
+    pres(r["taux_max"], rp["taux_max"], 1e-12) and pres(r["taux_max"], taux_shs, 1e-12) and verif("C6", {"jonction": "partielle", "p": 8}, ef6)["statut"] == ET.REFUS,
+    (r["taux_max"], rp["taux_max"], taux_shs))
 r, rp = verif("C3", {"jonction": "partielle", "p": 10, "deux_cordons": False}, {"V": 60}), verif("C3", {"jonction": "pleine"}, {"V": 60})
 chk("SDR-03 · C3 une face, p 10 = t, V 60 — avant : 52,1 % ; après : 61,6 % = la pleine pénétration",
     pres(r["taux_max"], rp["taux_max"], 1e-12) and pres(r["taux_max"], 0.61555, 1e-4), (r["taux_max"], rp["taux_max"]))
@@ -208,21 +216,26 @@ chk("SDR-04 · avec renfort (p_f 3 + a_r 3, gorge 6) : les segments intérieurs 
     any("int." in m and "ne compte pas" in m for m in r["messages"]) and pres(r["taux_max"], 0.8028, 1e-3), (r["taux_max"], r["messages"][:2]))
 
 # ====================================================================== SDR-07 — espacement : 12 t en compression ou cisaillement
-print("\n=== SDR-07 — espacement des tronçons : « DÉPASSÉ » dès 12 t en compression ou cisaillement ===")
+# (03/12/2026, constat 4 du cahier) les limites de la fig. 4.1 visent les éléments composés : au-delà, un CONTRÔLE « détail à vérifier »
+# (le statut le dit : « à vérifier »), plus un « DÉPASSÉ » dans un message que le statut ignorait
+print("\n=== SDR-07 — espacement des tronçons : les deux limites (12 t en compression ou cisaillement, 16 t en traction), « détail à vérifier » ===")
 r = verif("C2", {"l": 250, "troncons": {"n": 2, "l": 50}}, {"N": 0, "Va": 50, "Vp": 0, "M": 0})
 m7 = next(m for m in r["messages"] if "discontinue" in m)
-chk("SDR-07 · C2 l 250, 2 tronçons de 50 (espacement 150 mm, t = 10) — avant : aucun « DÉPASSÉ » (seul 16 t = 160 comptait) ; après : "
-    "« DÉPASSÉ en compression ou en cisaillement », message en avertissement, « 12 t = 120 en compression ou cisaillement »",
-    "DÉPASSÉ en compression ou en cisaillement" in m7 and "12 t = 120 en compression ou cisaillement" in m7 and S.message_grave(m7), m7)
+c7 = next(c for c in r["controles"] if c["cle"].startswith("espacement"))
+chk("SDR-07 · C2 l 250, 2 tronçons de 50 (espacement 150 mm, t = 10) — avant (28/11) : « DÉPASSÉ en compression ou en cisaillement » ; après "
+    "(03/12) : le message dit « 12 t = 120 en compression ou cisaillement », le contrôle « au-delà de 120 mm … admis en traction seule », à vérifier",
+    "12 t = 120 en compression ou cisaillement" in m7 and "DÉPASSÉ" not in m7 and c7["etat"] == "a_verifier"
+    and "au-delà de 120 mm (compression ou cisaillement), admis en traction seule" in c7["texte"] and r["statut"] == ET.A_VERIFIER, (m7, c7))
 r = verif("C2", {"l": 270, "troncons": {"n": 2, "l": 50}}, {"N": 50, "Va": 0, "Vp": 0, "M": 0})
-m7b = next(m for m in r["messages"] if "discontinue" in m)
+c7b = next(c for c in r["controles"] if c["cle"].startswith("espacement"))
 r = verif("C2", {"l": 200, "troncons": {"n": 2, "l": 50}}, {"N": 50, "Va": 0, "Vp": 0, "M": 0})
-m7c = next(m for m in r["messages"] if "discontinue" in m)
-chk("SDR-07 · espacement 170 > 16 t = 160 : « — DÉPASSÉ » (avant comme après) ; espacement 100 ≤ 12 t : rien",
-    m7b.endswith(" — DÉPASSÉ") and "DÉPASSÉ" not in m7c, (m7b[-40:], m7c[-40:]))
+c7c = next(c for c in r["controles"] if c["cle"].startswith("espacement"))
+chk("SDR-07 · espacement 170 > 16 t = 160 : « au-delà de 160 mm (traction) comme de 120 mm » (avant : « — DÉPASSÉ ») ; espacement 100 ≤ 12 t : « ok »",
+    c7b["etat"] == "a_verifier" and "au-delà de 160 mm (traction) comme de 120 mm" in c7b["texte"] and c7c["etat"] == "ok", (c7b["texte"][-90:], c7c["etat"]))
 t7 = " ".join(texte_pdf(note_de(cas("C2", {"l": 250, "troncons": {"n": 2, "l": 50}}, {"N": 0, "Va": 50, "Vp": 0, "M": 0}))).split())
-chk("SDR-07 · la conclusion de la note (espacement 150) — avant : « Les cordons portent les efforts saisis. » seulement ; après : « … §4.3.2.2 : à revoir. »",
-    "§4.3.2.2 : à revoir" in t7, t7[-300:])
+chk("SDR-07 · la conclusion de la note (espacement 150) — avant : « … §4.3.2.2 : à revoir. » sous une pastille CONFORME ; après : pastille "
+    "« À VÉRIFIER », « À vérifier : … au-delà de la fig. 4.1, détail à vérifier »",
+    "À vérifier :" in t7 and "fig. 4.1, détail à vérifier" in t7 and "À VÉRIFIER" in t7 and "à revoir" not in t7, t7[-300:])
 
 # ====================================================================== SDR-09 — C7 : le sens de M
 print("\n=== SDR-09 — C7 : l'aide du moment dit le bord que le moteur tend ===")
@@ -244,35 +257,45 @@ NT.generer_note(ET.nouvel_etat(), e11["cas"][0], {})
 chk("SDR-11 · C6 SHS 100 × 100 × 5 par 4 tronçons de 40 — avant : refusée, « ne tient pas dans sa mise en page (page 1, colonne 576 : 7 pt) » ; "
     "après : produite, en taille normale, sans débordement", ok11 is True and NT.derniere_variante == "normale" and not NT.derniers_avertissements,
     (ok11, NT.derniere_variante, NT.derniers_avertissements))
-t11 = " ".join(texte_pdf(note_de(e11["cas"][0])).split())
-chk("SDR-11 · page 1 : le pire point de chaque tronçon (douze points sur deux lignes chacun ne tenaient pas), le détail en page 2",
-    "le pire point de chaque cordon" in t11, t11[:200])
+t11 = [" ".join(texte_pdf(note_de(e11["cas"][0]), k).split()) for k in range(len(pymupdf.open(stream=note_de(e11["cas"][0]), filetype="pdf")))]
+n11 = len(ET.verifier(e11["cas"][0])["points"])
+# (07/12/2026, RS5 — suit la note « à la main » : la feuille n'a plus de tableau des points ; l'annexe A1 les donne TOUS, poursuivie
+#  sur une page de suite s'il le faut — avant : le pire point de chaque tronçon en page 1, le détail en page 2)
+chk(f"SDR-11 · la feuille tient ; l'annexe A1 donne les {n11} points (douze points sur deux lignes ne tenaient pas en page 1, avant)",
+    "A1 TOUS LES POINTS VÉRIFIÉS" in " ".join(t11[1:]) and sum(t.count("pourtour") for t in t11[1:]) >= n11, (n11, t11[1][:200]))
 
 # ====================================================================== SDR-12 — l'écriture de la note
-print("\n=== SDR-12 — l'écriture de la note PDF : carrés de négatifs, décimales, taux, titres, cartouche ===")
+print("\n=== SDR-12 — l'écriture de la note PDF : carrés de négatifs, décimales, taux, titres, en-tête ===")
+# (07/12/2026, RS5 — suit la note « à la main » : les mêmes règles d'écriture, la note neuve les tient — le carré d'un négatif entre
+#  parenthèses, une grandeur reprise dans une formule avec les décimales de sa ligne (deux, comme la carte), le max des taux en
+#  pourcentage, des titres entiers, les indices sans souligné ; le cartouche d'avant est devenu le bandeau (la phrase entière)
+#  et l'annexe A2 (l'acier de référence entier))
 p3 = note_de(cas("C3"))
-t1, t2 = " ".join(texte_pdf(p3, 0).split()), texte_pdf(p3, 1)
-chk("SDR-12 · note C3 : « |f| = √(0² + (−157,9)² + 747,9²) » — avant : « −157,9² » (se lit −(157,9²)), comme l'écran du site",
-    "√(0² + (−157,9)² + 747,9²) = 764 N/mm" in t1 and "+ −157,9²" not in t1)
-chk("SDR-12 · σ_c reprend τ∥ à une décimale, comme sa ligne « τ∥ = 31,6 » — avant : « 31,58² » ; après : « √(105,8² + 3 × (105,8² + 31,6²)) »",
-    "√(105,8² + 3 × (105,8² + 31,6²)) = 218,5 N/mm²" in t1 and "31,58" not in t1)
-chk("SDR-12 · J reprend I_y à une décimale — avant : « J = I_x + I_y = 571,6 + 4,75 » ; après : « 571,6 + 4,8 »", "571,6 + 4,8 = 576,3" in t1)
+t1, t2 = " ".join(texte_pdf(p3, 0).replace("\u202f", " ").split()), " ".join(texte_pdf(p3, 1).split())
+chk("SDR-12 · note C3 : « |q| = √(0,00² + (−157,89)² + 747,92²) » — avant : « −157,9² » (se lit −(157,9²)), comme l'écran du site",
+    "√(0,00² + (−157,89)² + 747,92²) = 764,41 N/mm" in t1 and "+ −157,89²" not in t1)
+chk("SDR-12 · σc reprend τ∥ avec les décimales de sa ligne « τ∥ = … = +31,58 MPa » : « √(105,77² + 3 × (105,77² + 31,58²)) »",
+    "τ∥ = (q·e)/a = +157,89/5 = +31,58 MPa" in t1 and "√(105,77² + 3 × (105,77² + 31,58²)) = 218,5 MPa" in t1)
+chk("SDR-12 · J reprend Ix et Iy avec les décimales de leur ligne : « Ix = 571,58 · Iy = 4,75 », « J = Ix + Iy = 571,58 + 4,75 = 576,33 »",
+    "Ix = 571,58 · Iy = 4,75" in t1 and "J = Ix + Iy = 571,58 + 4,75 = 576,33 cm⁴" in t1)
 chk("SDR-12 · η du max en pourcentage — avant : « max(0,6069, 0,4081) = 60,7 % » ; après : « max(60,7 % ; 40,8 %) = 60,7 % »",
-    "η = max(η_c, η⊥) = max(60,7 % ; 40,8 %) = 60,7 %" in t1 and "0,6069" not in t1)
-titres = ("CORDONS—gorge,longueur,force,taux", "EFFORTS—calcul(ELU),sensdudessin", "VÉRIFICATIONSPARPOINT—N/mm,N/mm²,taux",
-          "VÉRIFICATIONAUPOINTGOUVERNANT—directionnelle", "DESSINS—Élévation·Coupehorizontale·Vuedeface")
-chk("SDR-12 · titres entiers — avant : « CORDONS — gorge, longueur efficace, forc… », « … — Eurocod… », « … N/mm et N/mm², t… », « coupe horizontale » en minuscules",
-    all(x in serre(t1) for x in titres), [x for x in titres if x not in serre(t1)])
-chk("SDR-12 · le texte courant écrit « Aw », « fvw,d », « γF » sans souligné — avant : « A_w 1 900 mm² », « f_vw,d », « γ_F »",
-    "Aw 1 900 mm²" in t1 and "A_w 1 900" not in t1 and "fvw,d = 207,8" in t1 and "γF 1,5" in " ".join(t2.split()))
+    "η = max(ηc ; η⊥) = max(60,7 % ; 40,8 %) = 60,7 %" in t1 and "0,6069" not in t1)
+titres = ("1CROQUIS·vudepuis+z", "2CORDONS", "3LEGROUPE", "4TRANSPORTENG", "5AUPOINTCRITIQUE", "6PROJECTIONSURLAGORGE(a=5mm)",
+          "7VÉRIFICATIONEC3—directionnelle(§4.5.3.2)")
+chk("SDR-12 · titres entiers (avant : « CORDONS — gorge, longueur efficace, forc… », « … — Eurocod… »)",
+    all(x in serre(t1) for x in titres) and "…" not in t1, [x for x in titres if x not in serre(t1)])
+chk("SDR-12 · le texte écrit « fvw,d », « γF », « Fw,Rd » sans souligné — avant : « f_vw,d », « γ_F »",
+    "fvw,d/γF (γF = 1,5)" in t2 and "Fw,Rd" in t1 and "f_vw" not in t1 + t2 and "γ_F" not in t1 + t2)
 p5, p7 = note_de(cas("C5")), note_de(cas("C7"))
-c5, c7 = serre(texte_pdf(p5, 1)), serre(texte_pdf(p7, 1))
-chk("SDR-12 · cartouche C5 : la configuration entière (« … âme cordons d'angle a 4 continu · retours d'angle exécutés ») — avant : « â… »",
-    "a4continu·retoursd'angleexécutés" in c5 and "â…" not in c5, c5[-400:])
-chk("SDR-12 · cartouche C7 : les nuances A et B entières, dans la case ACIER — avant : « acier A S235 / B S2… »",
-    "AS235/BS235·fu360·βw0,8" in c7 and "S2…" not in c7, c7[-300:])
-chk("SDR-12 · note C7 : « VÉRIFICATION AU POINT GOUVERNANT — la pièce », titre entier — avant : « … — Pleine pénétra… » coupé",
-    "VÉRIFICATIONAUPOINTGOUVERNANT—lapièce" in serre(texte_pdf(p7, 0)))
+c5, a7 = " ".join(texte_pdf(p5, 0).split()), " ".join(texte_pdf(p7, 1).split())
+chk("SDR-12 · bandeau C5 : la phrase entière (« … · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kN·m · … ») — avant, le cartouche : « â… »",
+    "Platine d'about de profilé C5 · IPE 200 · platine 15 · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kN·m · EC3 directionnelle · S235" in c5
+    and "…" not in c5, c5[:300])
+chk("SDR-12 · annexe A2 C7 : l'acier de référence entier (nuance, pièce, épaisseur, tableau) — avant, le cartouche : « acier A S235 / B S2… »",
+    "Acier de référence S235 (la pièce la plus faible) : fu = 360 N/mm² (pièce B, S235 de 12 mm : 3 ≤ t ≤ 100 mm, tableau 3.3 ANB)" in a7
+    and "S2…" not in a7, a7[:300])
+chk("SDR-12 · note C7 : « 7 VÉRIFICATION — la pièce (pleine pénétration, §4.7.1) », titre entier — avant : « … — Pleine pénétra… » coupé",
+    "7VÉRIFICATION—lapièce(pleinepénétration,§4.7.1)" in serre(texte_pdf(p7, 0)))
 
 # ====================================================================== SDR-14 — messages et aides
 print("\n=== SDR-14 — messages et aides : le cordon nommé, l'excentricité dite, βLw écrit, le sens de V ===")
@@ -307,7 +330,9 @@ chk("SDR-15 · SOUDURES_ETUDE §2.1 — avant : « n_t = (u_A − u_B)/√2 » ;
 
 # ====================================================================== SDR-18 — le sélecteur de tube
 print("\n=== SDR-18 — le sélecteur de tube de C6 : la géométrie d'un cordon et les propriétés d'un groupe calculées une fois ===")
-c = CF.construire("C6", copy.deepcopy(CF.PARAMS_DEFAUT["C6"]), CF.EFFORTS_DEFAUT["C6"])["cordons"][0]
+# (03/12/2026 — le harnais suit : le premier cordon d'un SHS est un coin, un ARC exact dont le repère tourne ; un côté droit
+# est un segment, qui garde ses vecteurs)
+c = next(c for c in CF.construire("C6", copy.deepcopy(CF.PARAMS_DEFAUT["C6"]), CF.EFFORTS_DEFAUT["C6"])["cordons"] if not c.est_arc)
 chk("SDR-18 · un cordon garde ses vecteurs (e_a, n_t, t_⊥, longueur) — avant : recalculés à chaque lecture (186 tubes × 300 lignes de gorge)",
     c.e_a is c.e_a and c.n_t is c.n_t and c.t_perp is c.t_perp and not c.e_a.flags.writeable)
 g = Groupe(CF.construire("C6", copy.deepcopy(CF.PARAMS_DEFAUT["C6"]), CF.EFFORTS_DEFAUT["C6"])["cordons"])
@@ -340,7 +365,7 @@ chk("SDR-10 · C3 en « S355 (fu 490) » : f_u = 470, comme S355 (la décision �
 
 # ====================================================================== SDR-19 — un NaN brut dans la requête
 print("\n=== SDR-19 — un NaN brut dans la requête est refusé, nommé ===")
-e19 = S.nouvel_etat()
+e19 = S._etat_demo("C3")        # (07/12/2026, RS5 : la note neuve n'a plus de cas par défaut — la console C3 d'avant, posée)
 brut = '{"module": "soudures", "action": "modifier", "etat": ' + json.dumps(e19) + ', "chemin": ["efforts", "V"], "valeur": NaN}'
 o19 = json.loads(RT.traiter(brut))
 chk("SDR-19 · « valeur »: NaN (JSON brut) — avant : {ok: false, « ValueError : invalid literal for int() … '—' »} ; après : refusé, « Nombre illisible », "

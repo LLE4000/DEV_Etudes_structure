@@ -6,6 +6,7 @@ Une seule source : ``st.session_state["sdr"]`` à l'écran est ce dictionnaire.
 import copy
 import json
 import math
+from dataclasses import replace
 from typing import Dict, List, Optional
 
 import numpy as np
@@ -16,24 +17,51 @@ from acier.bibliotheques import DB
 from acier.resistances import fu_bw_cordon
 
 from . import configurations as CF
+from . import controles as CT
 from . import criteres as K
+from . import deux_plats as DP
+from . import doublons as DBL
+from . import mecanique as MC
+from . import migration as MG
+from . import referentiel as RF
+from . import topologie as TP
+from .affichage import bande, gorge_soudure, taux_texte
+from .arc import angle_degres
 from .cordon import A_MIN
 from .groupe import Groupe
 
-VERSION = 1
-SEUIL_ATTENTION, SEUIL_NOK = 0.85, 1.0
-OK, ATTENTION, NOK, REFUS = "ok", "attention", "nok", "refus"
+# 2 (04/12/2026) : les doublons, la mécanique exposée, deux plats, le référentiel figé, les clés v2 des cordons libres ;
+# une note de la version 1 se relit, recalculée, sa convention d'origine gardée (``migration``)
+VERSION = MG.VERSION
+# Le statut d'un cas (``controles`` : la règle, les familles de contrôles). « ATTENTION » n'en est plus un (constat du
+# cahier, 03/12/2026) : la bande 95–100 % est une COULEUR, avec les seuils du site (``affichage``) ; le seuil 0,85 que le
+# moteur et la note gardaient pour elle n'existe plus.
+CONFORME, NON_CONFORME, A_VERIFIER, A_CORRIGER, IMPOSSIBLE = CT.CONFORME, CT.NON_CONFORME, CT.A_VERIFIER, CT.A_CORRIGER, CT.IMPOSSIBLE
+# les noms d'avant, gardés pour les appelants (l'écran Streamlit, la note, les tests) : les mêmes statuts
+OK, NOK, REFUS = CONFORME, NON_CONFORME, IMPOSSIBLE
 
 
 # ------------------------------------------------------------------ cas et état
 def methode_defaut() -> Dict:
-    return {"mode": K.EUROCODE, "ec": K.DIRECTIONNELLE, "gamma_M2": K.GAMMA_M2, "k": K.K_BUREAU, "g": K.G_KG, "gamma_F": K.GAMMA_F_EQUIV}
+    # « plafond_compression » : la convention interne |σ⊥| (criteres.PLAFOND_COMPRESSION), désactivée par défaut — une
+    # note d'avant n'a pas la clé : depuis_json la complète par ce défaut, c'est-à-dire par l'EC3 (plafond signé)
+    return {"mode": K.EUROCODE, "ec": K.DIRECTIONNELLE, "gamma_M2": K.GAMMA_M2, "k": K.K_BUREAU, "g": K.G_KG, "gamma_F": K.GAMMA_F_EQUIV,
+            "plafond_compression": False}
+
+
+CLES_METHODE = ("mode", "ec", "gamma_M2", "k", "g", "gamma_F", "plafond_compression")
+
+
+def methode_de(m: Dict) -> K.Methode:
+    """L'objet ``criteres.Methode`` d'un cas (ses clés lues une à une ; une clé absente prend son défaut)."""
+    d = methode_defaut()
+    return K.Methode(**{k: (m[k] if k in m else d[k]) for k in CLES_METHODE})
 
 
 def nouveau_cas(config: str = "C3", nom: Optional[str] = None) -> Dict:
     return {"nom": nom or f"{config} · {CF.CONFIGS[config]['libelle']}", "config": config,
             "params": copy.deepcopy(CF.PARAMS_DEFAUT[config]), "efforts": copy.deepcopy(CF.EFFORTS_DEFAUT[config]),
-            "methode": methode_defaut()}
+            "methode": methode_defaut(), "referentiel": RF.defaut()}
 
 
 def changer_config(cas: Dict, config: str) -> None:
@@ -61,12 +89,17 @@ def vers_json(etat: Dict) -> str:
 
 
 def depuis_json(texte: str) -> Dict:
+    """Une note relue : sa VERSION lue (``migration`` : une note de la version 1 est migrée, chaque cas garde son
+    ``origine`` ; une version plus récente que le moteur est refusée), puis les clés manquantes complétées. Aucune clé de
+    la note n'est ôtée (la vieille clé « cordons » des cordons libres devient « elements »)."""
     d = json.loads(texte)
     if not isinstance(d, dict) or "cas" not in d or not d["cas"]:
         raise ValueError("fichier de soudures sans cas")
+    MG.migrer(d)
     for c in d["cas"]:
         if c.get("config") not in CF.CONFIGS:
             raise ValueError(f"configuration inconnue : {c.get('config')!r}")
+        c.setdefault("referentiel", RF.defaut())
         c.setdefault("methode", methode_defaut())
         for k, v in methode_defaut().items():
             c["methode"].setdefault(k, v)
@@ -192,7 +225,13 @@ def texte_hypothese(ac: Optional[Dict]) -> Optional[str]:
 
 
 # ------------------------------------------------------------------ vérification
-def _position(cordon, s: float) -> str:
+def _position(cordon, s: float, theta: Optional[float] = None) -> str:
+    """Où est un point vérifié : « haut », « bas », « gauche », « droite », « milieu » sur un segment (selon son axe) ; sur
+    un arc, son ANGLE autour du centre (« θ = 110,6° », virgule décimale) — avant le 03/12/2026, un point de cercle se
+    nommait d'après sa corde (« pourtour (1), bas » pour le point de droite)."""
+    if getattr(cordon, "est_arc", False):
+        t = cordon.theta(s) if theta is None else theta
+        return "θ = " + f"{angle_degres(t):.1f}".replace(".", ",") + "°"
     ea = cordon.e_a
     if abs(ea[1]) > 0.7:
         return ("bas" if ea[1] > 0 else "haut") if s == 0.0 else ("haut" if ea[1] > 0 else "bas") if s == 1.0 else "milieu"
@@ -201,12 +240,27 @@ def _position(cordon, s: float) -> str:
     return "début" if s == 0.0 else "fin" if s == 1.0 else "milieu"
 
 
-def _statut(taux: float) -> str:
-    """Le statut d'un taux ; un taux non fini (NaN, ∞) n'est JAMAIS « ok » : les comparaisons avec NaN sont fausses et
-    rendaient OK (audit du 28/11/2026, SDR-02)."""
-    if not math.isfinite(taux):
-        return NOK
-    return NOK if taux > SEUIL_NOK else ATTENTION if taux > SEUIL_ATTENTION else OK
+def _mm(x: float) -> str:
+    """Une longueur d'un message, sans arrondi trompeur : deux décimales au plus (37,93 mm ne s'écrit plus « 38 mm » à
+    côté d'un minimum de 38) ; le point décimal, que l'écran écrit à la française (``api_web.soudures.texte_fr``)."""
+    s = f"{x:.2f}".rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "") else s
+
+
+def _message_discontinu(d: Dict, t_min: Optional[float]) -> str:
+    """Ce que dit une soudure posée par tronçons (les FAITS ; le verdict est son contrôle, ``controles.discontinu``)."""
+    n, l, esp = int(d["n"]), float(d["l"]), d.get("espacement")
+    if n == 1 and d.get("ferme"):
+        return f"Soudure discontinue ({d['nom']}) : 1 tronçon de {l:g} mm sur un pourtour de {float(d.get('L') or 0):.0f} mm"
+    if esp is None:
+        return f"Soudure discontinue ({d['nom']}) : {n} tronçon de {l:g} mm"
+    # §4.3.2.2 (fig. 4.1) : espace libre ≤ min(200 mm ; 12 t) pour une pièce comprimée OU cisaillée, ≤ min(200 mm ; 16 t)
+    # tendue (audit du 28/11/2026, SDR-07 : les deux limites sont dites). Le verdict n'est plus « DÉPASSÉ » : la figure
+    # vise les éléments composés, son applicabilité dépend du détail (03/12/2026, ``controles.discontinu``).
+    lim = (f" ≤ min(200 mm ; 12 t = {12 * t_min:.0f} en compression ou cisaillement ; 16 t = {16 * t_min:.0f} en traction) pour t = {t_min:g} mm"
+           if t_min else " ≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en traction)")
+    return (f"Soudure discontinue ({d['nom']}) : {n} tronçon{'s' if n > 1 else ''} de {l:g} mm, espacement {esp:.0f} mm ; "
+            f"EN 1993-1-8 §4.3.2.2 : espacement{lim}")
 
 
 def _chaines(cordons: List[Dict]) -> List[Dict]:
@@ -229,12 +283,12 @@ def _chaines(cordons: List[Dict]) -> List[Dict]:
         if c["taux"] > ch["taux"]:
             ch["taux"], ch["position"], ch["f_max"] = c["taux"], c["position"], c["f_max"]
         if c["pleine"]:
-            ch["a"] = c["t_piece"] or ch["a"]
+            ch["a"] = gorge_soudure(c)
             if not c["continu"]:                      # lignes de gorge d'une même soudure : une longueur, une gorge t
                 ch["l"], ch["l_eff"], ch["segments"] = c["l_chaine"] or c["l"], c["l_chaine"] or c["l"], 1
                 continue
         if c.get("bande"):
-            ch["a"] = c["bande"]                      # la gorge p de la soudure, pas le poids p/6 ou 2p/3 de la ligne
+            ch["a"] = gorge_soudure(c)
             if c.get("ligne_bande") != "face":        # les trois lignes de la bande : une soudure, une longueur
                 continue
         ch["l"] += c["l"]
@@ -245,16 +299,81 @@ def _chaines(cordons: List[Dict]) -> List[Dict]:
     return out
 
 
-def verifier(cas: Dict) -> Dict:
+def _geometrie_arc(c) -> Dict:
+    """Ce qu'un arc ajoute à la description d'un cordon (pour le dessin, qui l'échantillonne à SON pas) : l'arc EFFICACE
+    {x_c, y_c, r, ang1 (degrés), balayage (degrés, signé)} et son milieu ; rien pour un segment."""
+    if not getattr(c, "est_arc", False):
+        return {}
+    t1, t2 = c.angles()
+    return {"arc": {"xc": float(c.centre[0]), "yc": float(c.centre[1]), "r": float(c.r), "ang1": math.degrees(t1),
+                    "balayage": math.degrees(t2 - t1)},
+            "milieu": [float(v) for v in c.milieu()]}
+
+
+def _ligne_cordon(c, pire: Optional[Dict] = None) -> Dict:
+    """La ligne d'un cordon de calcul dans le résultat — UNE source pour les deux usages : calculé (``cordons``), sa
+    géométrie et son taux au point le plus chargé (``pire``) ; saisi d'un verdict interrompu (``cordons_saisis``), la
+    même géométrie sans taux — le dessin y lit les mêmes bandes (gorge, bande, pleine, chaîne, aile, arc)."""
+    out = {"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.a, "l": c.longueur, "l_eff": c.l_eff,
+           "retours": c.retours, "continu": c.continu, "ferme": c.ferme, "l_chaine": c.l_chaine,
+           "bout_a_bout": c.bout_a_bout, "pleine": c.pleine, "t_piece": c.t_piece,
+           "bande": c.bande, "ligne_bande": c.ligne_bande,
+           "p1": [float(v) for v in c.P1], "p2": [float(v) for v in c.P2], "u_A": [float(v) for v in c.u_A]}
+    if pire is not None:
+        out.update({"taux": pire["taux"], "position": pire["position"], "f_max": pire["f"]})
+    out.update({"passe": c.passe, "element": int(getattr(c, "element", -1))}, **_geometrie_arc(c))
+    if not getattr(c, "est_arc", False):
+        # (07/12/2026) le segment EFFICACE (ses bouts, ``mecanique.points_segment`` : ceux des points vérifiés et des flèches) :
+        # le dessin et la note hachurent ce qui est déposé sans compter — avant, la bande pleine couvrait toute la longueur
+        # déposée, les bouts non efficaces (a à chaque bout libre, §4.5.1) ne se voyaient pas
+        q = MC.points_segment(c)
+        out["efficace"] = [[float(q[0][0]), float(q[0][1])], [float(q[2][0]), float(q[2][1])]]
+    return out
+
+
+def _topologie(out: Dict, cas: Dict, cordons: List[Dict]) -> None:
+    """(04/12/2026, l'écran « phrase », spécification § 13) les BORDS candidats d'un préréglage, les PASSES soudées et les
+    ANGLES entre deux bords soudés des cordons libres (``topologie``)."""
+    p = cas["params"]
+    out["bords"] = TP.bords(p, cordons) if p.get("prereglage") else []
+    out["passes"] = TP.passes(p, cordons)
+    out["angles"] = TP.angles(p)
+
+
+def interrompre(out: Dict, controles: List[Dict]) -> Dict:
+    """Le verdict INTERROMPU (« à corriger ») : des données se contredisent (un doublon, une question sur deux faces, un
+    partage refusé entre deux plats) — ``controles`` (famille « donnees », état « depasse ») passent en tête, et AUCUN
+    taux n'est présenté : ni taux maximal, ni point gouvernant, ni lignes par cordon (le dessin garde les cordons)."""
+    out["controles"] = list(controles) + [c for c in out.get("controles", []) if c not in controles]
+    out["statut"] = CT.statut(out["controles"], True)
+    for k, v in (("taux_max", None), ("gouvernant", None), ("points", []), ("chaines", []), ("comparaison", {}), ("critiques", []),
+                 ("stations", []), ("taux_texte", None), ("bande", None)):
+        out[k] = v
+    out["libelle"] = CT.LIBELLES[out["statut"]]
+    return out
+
+
+def verifier(cas: Dict, propositions: bool = True) -> Dict:
     """Vérification complète d'un cas : propriétés du groupe, force et
     composantes de gorge en chaque point, taux selon la méthode choisie et
-    selon les autres (comparaison), point et cordon gouvernants, messages."""
-    meth = K.Methode(**{k: cas["methode"][k] for k in ("mode", "ec", "gamma_M2", "k", "g", "gamma_F")})
+    selon les autres (comparaison), point et cordon gouvernants, messages ;
+    la mécanique exposée (``mecanique`` : transport, flux, stations, points
+    critiques ex æquo, bilans) ; les doublons des cordons libres (``doublons`` :
+    verdict interrompu, ``propositions`` calculées si demandé) ; deux plats
+    (``deux_plats``) ; le référentiel figé (``referentiel``)."""
+    if DP.reglage(cas):
+        return DP.verifier(cas, lambda c: verifier(c, propositions))
+    meth = methode_de(cas["methode"])
     out = {"config": cas["config"], "methode": meth, "acier": None, "messages": [], "points": [], "cordons": [], "chaines": [],
-           "cordons_exclus": [], "statut": REFUS, "taux_max": None, "gouvernant": None, "comparaison": {}, "pleine": False, "n_pleine": 0}
+           "cordons_exclus": [], "statut": IMPOSSIBLE, "controles": [], "portee": CT.portee(cas["config"]), "taux_max": None,
+           "gouvernant": None, "comparaison": {}, "pleine": False, "n_pleine": 0, "libelle": CT.LIBELLES[IMPOSSIBLE],
+           "taux_texte": None, "bande": None, "doublons": [], "deux_plats": None, "origine": copy.deepcopy(cas.get("origine")),
+           "referentiel": None, "critiques": [], "stations": []}
     try:
         # f_y et f_u de chaque pièce à son épaisseur ; au-delà des tableaux de l'ANB (MA.HorsTable), refus nommé
+        ref = RF.du_cas(cas)
         acier = out["acier"] = acier_cordon(cas["params"], cas["config"])
+        out["referentiel"] = RF.bloc(cas, acier, meth)
         built = CF.construire(cas["config"], cas["params"], cas["efforts"])
     except (ValueError, KeyError) as e:
         out["messages"].append(f"Refus : {mm_fr(e)}")              # « 260,5 mm » (lot B, brief v12 § 19.2)
@@ -263,38 +382,83 @@ def verifier(cas: Dict) -> Dict:
     out["messages"].extend(built.get("notes", []))
     cordons = built["cordons"]
     out["cordons_exclus"] = []
+    exclus: List[Dict] = []                  # une entrée par chaîne qui ne compte pas : ses contrôles (§4.5.1(2), §4.5.2(2))
     vus = set()
     for c in cordons:
         if not c.utile:
-            out["cordons_exclus"].append({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.gorge, "p1": [float(v) for v in c.P1],
-                                          "p2": [float(v) for v in c.P2]})
-            nom = c.chaine or c.nom
+            out["cordons_exclus"].append(dict({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.gorge, "p1": [float(v) for v in c.P1],
+                                               "p2": [float(v) for v in c.P2]}, **_geometrie_arc(c)))
+            nom = (f"passe « {c.passe} »" if c.passe else "") or c.chaine or c.nom
             if nom in vus:
                 continue
             vus.add(nom)
             if c.chaine:
-                out["messages"].append(f"{nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
-                                       f"a = {c.gorge:g}, l = {c.l_chaine:.0f} mm)")
+                # la longueur EXACTE de la chaîne (un arc mesure r·Δ : 38 mm développés ne s'écrivent plus d'après une corde
+                # de 37,93 mm) et sa longueur efficace, comparée au minimum
+                L = c.l_passe if c.passe else c.l_chaine
+                ferme = c.ferme
+                le = L if ferme else max(0.0, L - 2.0 * c.gorge)
+                msg = (f"{nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
+                       f"a = {c.gorge:g}, l = {_mm(L)} mm, l − 2a = {_mm(le)} mm < {_mm(max(30.0, 6.0 * c.gorge))} mm)"
+                       if c.gorge >= A_MIN - 1e-9 else
+                       f"{nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
+                       f"a = {c.gorge:g}, l = {_mm(L)} mm)")
             else:
-                out["messages"].append(f"{c.nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l_eff ≥ max(30 mm ; 6a) exigés ; "
-                                       f"a = {c.gorge:g}, l_eff = {c.l_eff:g} mm)")
+                msg = (f"{c.nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l_eff ≥ max(30 mm ; 6a) exigés ; "
+                       f"a = {c.gorge:g}, l_eff = {_mm(c.l_eff)} mm)")
+            out["messages"].append(msg)
+            exclus.append({"nom": nom, "a": c.gorge, "pleine": c.pleine, "message": msg})
+    t_min = (built.get("pieces") or {}).get("t_min")
+    ctl_disc: List[Dict] = []
     for d in built.get("discontinu", []):
-        t_min = (built.get("pieces") or {}).get("t_min")
-        esp = d.get("espacement")
-        if esp is None:
-            out["messages"].append(f"Soudure discontinue ({d['nom']}) : {d['n']} tronçon de {d['l']:g} mm")
-            continue
-        # §4.3.2.2 (fig. 4.1) : espace libre ≤ min(200 mm ; 12 t) pour une pièce comprimée OU cisaillée, ≤ min(200 mm ; 16 t)
-        # tendue. Avant (audit du 28/11/2026, SDR-07), seule la limite la plus large (16 t) marquait « DÉPASSÉ » : entre
-        # 12 t et 16 t, un cordon cisaillé hors limite restait une simple note.
-        lim = (f" ≤ min(200 mm ; 12 t = {12 * t_min:.0f} en compression ou cisaillement ; 16 t = {16 * t_min:.0f} en traction) pour t = {t_min:g} mm"
-               if t_min else " ≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en traction)")
-        lim_t = min(200.0, 16.0 * t_min) if t_min else 200.0
-        lim_c = min(200.0, 12.0 * t_min) if t_min else 200.0
-        trop = (" — DÉPASSÉ" if esp > lim_t + 1e-9 else
-                f" — DÉPASSÉ en compression ou en cisaillement (au-delà de {lim_c:.0f} mm ; admis en traction seule)" if esp > lim_c + 1e-9 else "")
-        out["messages"].append(f"Soudure discontinue ({d['nom']}) : {d['n']} tronçons de {d['l']:g} mm, espacement {esp:.0f} mm ; "
-                               f"EN 1993-1-8 §4.3.2.2 : espacement{lim}" + trop)
+        msg = _message_discontinu(d, t_min)
+        out["messages"].append(msg)
+        ctl_disc += CT.discontinu(dict(d, message=msg), t_min)
+    ctl_disc += CT.ambiance(built.get("discontinu", []))
+    n_utiles = sum(1 for c in cordons if c.utile)
+    # les contrôles qui ne demandent pas le calcul du groupe : ils sont dits même si le calcul ne peut pas aboutir
+    n_non_pleins = sum(1 for c in cordons if not c.pleine)
+    out["controles"] = (CT.gorge_et_longueur(exclus, n_utiles, n_non_pleins) + ctl_disc + CT.efforts_nuls(built["efforts"])
+                        + RF.controles(ref) + (CT.arcs_sur_tube(cas["params"]) if cas["config"] == "C8" else []))
+    if cas["config"] == "C8" and "recouvrement" not in cas["params"] and not cas["params"].get("gabarit"):
+        # un cordon libre plus long que 150·a : recouvrement ou non ? (§4.11 ; un gabarit personnalisé sait ce qu'il est)
+        out["controles"] += CT.joint_long((built.get("pieces") or {}).get("longs") or [])
+    pleins_saisis = [c for c in cordons if c.pleine and c.utile]
+    if pleins_saisis and acier["fy_min"] is None:
+        # (04/12/2026) une pleine pénétration vaut la pièce la plus faible (§4.7.1) : sa limite est f_y, qui dépend de
+        # l'épaisseur. Des cordons libres sans l'épaisseur des pièces n'ont pas de f_y, et le critère d'un cordon d'angle
+        # n'a pas de sens pour elle : refus nommé (avant : une exception de formatage, aucun verdict lisible)
+        noms = ", ".join(dict.fromkeys(c.chaine or c.nom for c in pleins_saisis))
+        out["messages"].append(f"Refus : pleine pénétration ({noms}) sans l'épaisseur des pièces : la soudure vaut la pièce la plus "
+                               "faible (EN 1993-1-8 §4.7.1), dont f_y dépend de l'épaisseur — donner l'épaisseur des pièces A et B")
+        return out
+    if cas["config"] == "C8":
+        # (constat 1 du cahier) deux cordons sur la même face, ou au même endroit de deux côtés sans identité déclarée : le
+        # verdict est INTERROMPU, avant tout calcul du groupe (un doublon double A_w, I et J : 63,31 % au lieu de 126,61 %)
+        try:
+            out["doublons"] = DBL.detecter(built["pieces"]["elements"], cas["params"].get("passes"))
+        except (ValueError, KeyError) as e:
+            out["messages"].append(f"Refus : {mm_fr(e)}")
+            return out
+        bloquants = [d for d in out["doublons"] if d["nature"] != DBL.ADMIS]
+        if bloquants:
+            if propositions:
+                for d in bloquants:
+                    DBL.propositions(cas, d, lambda c: verifier(c, False))
+            ctls = [CT.controle(CT.DONNEES, f"{d['nature']}:{d['elements'][0]}:{d['elements'][1]}", DBL.texte(d), CT.DEPASSE, "",
+                                court=(f"{d['noms'][0]} et {d['noms'][1]} : " + ("doublon" if d["nature"] == DBL.DOUBLON else "deux faces ?")))
+                    for d in bloquants]
+            out["cordons_saisis"] = [_ligne_cordon(c) for c in cordons if c.utile]
+            # (04/12/2026, l'écran « phrase ») ce que l'écran dessine d'un verdict interrompu : chaque élément saisi (sa
+            # géométrie déposée, sa longueur efficace — sans taux), les bords, les passes et les angles
+            els = MC.resume_elements(built["pieces"]["elements"], [])
+            for d in els:
+                rows = [c for c in out["cordons_saisis"] if c.get("element") == d["index"] and (not c.get("ligne_bande") or c["ligne_bande"] == "face")]
+                d["cordons"] = [c["nom"] for c in rows]
+                d["l_eff"] = sum(c["l_eff"] for c in rows) if rows else None
+            out["elements"] = els
+            _topologie(out, cas, out["cordons_saisis"])
+            return interrompre(out, ctls)
     if built["beta_Lw"] < 1.0:
         if built["beta_Lw"] <= 1e-9:
             # βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 dès L_j ≥ 900·a : la résistance des cordons est nulle. Avant (audit du
@@ -309,6 +473,10 @@ def verifier(cas: Dict) -> Dict:
     try:
         g = Groupe(cordons, built["beta_Lw"])
         pr = g.proprietes()
+        en_G = bool(built["efforts"].au_centre)
+        if en_G:
+            # le torseur saisi est DÉJÀ réduit en G : R = G, aucun transport (une saisie distincte d'une charge en un point)
+            built["efforts"] = out["efforts"] = replace(built["efforts"], reference=(pr["xG"], pr["yG"], 0.0), au_centre=False)
         pts = g.forces(built["efforts"])
     except ValueError as e:
         quoi = str(e)
@@ -330,7 +498,7 @@ def verifier(cas: Dict) -> Dict:
         ev = K.evaluer(p, meth, acier["fu"], acier["bw"], fy=acier["fy_min"])
         # une ligne de pleine pénétration n'a pas de « k équivalent » : sa lecture de service est fy/γ_F
         equiv = ev["bureau"] if p["cordon"].pleine else K.els_bureau(p["f"], p["cordon"].a, kq["k_kg_mm_cm"], meth.g)
-        rec = {"cordon": p["cordon"].nom, "a": p["cordon"].a, "s": p["s"], "position": _position(p["cordon"], p["s"]),
+        rec = {"cordon": p["cordon"].nom, "a": p["cordon"].a, "s": p["s"], "position": _position(p["cordon"], p["s"], p.get("theta")),
                "point": [float(v) for v in p["point"]], "f_vec": [float(v) for v in p["f_vec"]], "f": p["f"],
                "sigma_perp": p["sigma_perp"], "tau_perp": p["tau_perp"], "tau_par": p["tau_par"],
                "sigma_c": ev["directionnelle"]["sigma_c"], "taux": ev["taux"], "critere": ev["critere"], "pleine": p["cordon"].pleine,
@@ -346,17 +514,26 @@ def verifier(cas: Dict) -> Dict:
     for c in g.utiles:
         mine = [p for p in out["points"] if p["cordon"] == c.nom]
         pire = max(mine, key=lambda p: p["taux"])
-        out["cordons"].append({"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.a, "l": c.longueur, "l_eff": c.l_eff,
-                               "retours": c.retours, "continu": c.continu, "ferme": c.ferme, "l_chaine": c.l_chaine,
-                               "bout_a_bout": c.bout_a_bout, "pleine": c.pleine, "t_piece": c.t_piece,
-                               "bande": c.bande, "ligne_bande": c.ligne_bande,
-                               "p1": [float(v) for v in c.P1], "p2": [float(v) for v in c.P2],
-                               "u_A": [float(v) for v in c.u_A], "taux": pire["taux"], "position": pire["position"], "f_max": pire["f"]})
+        out["cordons"].append(_ligne_cordon(c, pire))
     out["chaines"] = _chaines(out["cordons"])
+    # la mécanique exposée : le torseur transporté UNE fois (``torseur`` ; ``torseur_G``, le même objet, pour les appelants
+    # d'avant), la ligne de charge, le hors-plan, les stations, les points critiques ex æquo, les bilans, les résultantes
+    MC.exposer(g, built["efforts"], out, out["cordons"], en_G=en_G)
+    out["torseur_G"] = out["torseur"]
+    MC.resultantes_chaines(out["chaines"], out["cordons"])
+    out["noms_axes"] = MC.noms_axes(out.get("pieces"))
+    if cas["config"] == "C8":
+        out["elements"] = MC.resume_elements(built["pieces"]["elements"], out["cordons"])
+        _topologie(out, cas, out["cordons"])
     out["comparaison"] = lim
     out["gouvernant"] = gouv
     out["taux_max"] = gouv["taux"]
-    out["statut"] = _statut(gouv["taux"])
+    # le statut : tous les contrôles, sur les valeurs BRUTES (controles.statut) — jamais le seul taux, jamais son arrondi
+    out["controles"] = CT.resistance(out["points"], {c["nom"]: c["chaine"] for c in out["cordons"]}) + out["controles"]
+    out["statut"] = CT.statut(out["controles"], True)
+    out["libelle"] = CT.LIBELLES[out["statut"]]
+    out["taux_texte"], out["bande"] = taux_texte(out["taux_max"]), bande(out["taux_max"])
+    out["portee"] = CT.portee(cas["config"], bool(pleins))
     d = K.directionnelle(0, 0, 0, acier["fu"], acier["bw"], meth.gamma_M2)
     s = K.simplifiee(0, 1.0, acier["fu"], acier["bw"], meth.gamma_M2)
     out["resistances"] = {"lim_c": d["lim_c"], "lim_perp": d["lim_perp"], "f_vw_d": s["f_vw_d"],

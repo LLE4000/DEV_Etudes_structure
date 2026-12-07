@@ -1,0 +1,272 @@
+# -*- coding: utf-8 -*-
+"""Les CONTRÔLES d'un cas de soudure et son STATUT (constat 4 du cahier, 03/12/2026).
+
+Avant, le statut ne lisait que le plus grand taux : un tube soudé par UN tronçon de 40 mm affichait « Conforme 4 % »
+à côté d'un message « espacement 238 mm […] DÉPASSÉ », et la note encadrait « à revoir » en vert. Désormais chaque
+vérification est un CONTRÔLE nommé, rangé dans sa famille, et le statut se lit sur l'ensemble :
+
+  contrôle = {"famille", "texte", "etat", "ref"} (+ « cle », stable, et « taux » pour une résistance)
+  famille  : « resistance »  la gorge des cordons (EN 1993-1-8 §4.5.3, ou la règle ELS du bureau) ;
+             « constructif » les dispositions (§4.3.2.2, §4.5.1(2), §4.5.2(2), §4.12) ;
+             « donnees »     une donnée manque, ou se contredit ;
+             « piece »       une pièce que le module vérifie lui-même (la section soudée à pleine pénétration, §4.7.1).
+  etat     : « ok » ; « depasse » (une règle APPLICABLE est violée) ; « a_verifier » (une règle dont l'applicabilité
+             dépend du détail : « détail à vérifier ») ; « manquant » (une donnée manque pour conclure).
+
+  statut   : « impossible »   le calcul n'a pas abouti (refus nommé : aucun cordon utile, moment sans inertie…) ;
+             « a_corriger »   une donnée se contredit (famille « donnees », état « depasse ») : verdict INTERROMPU ;
+             « non_conforme » une règle applicable est violée (un taux > 100 %, une gorge < 3 mm…) ;
+             « a_verifier »   une réserve reste ouverte : JAMAIS de conclusion verte avec une réserve ;
+             « conforme »     tout est vérifié.
+
+Le statut se décide sur les valeurs BRUTES (le taux du moteur, jamais son écriture arrondie). La bande 95–100 % est une
+couleur (``affichage.bande``) : « ATTENTION » n'est plus un statut. Le composant vérifié est dit par ``portee`` : une
+phrase, pas une réserve (le tube, la platine, les ancrages et leur support sont hors de ce calcul).
+"""
+import math
+from typing import Dict, Iterable, List, Optional
+
+from acier.garde_corps import membres as ME
+
+from .affichage import taux_texte
+from .cordon import A_MIN, L_MIN_ABS
+
+# familles
+RESISTANCE, CONSTRUCTIF, DONNEES, PIECE = "resistance", "constructif", "donnees", "piece"
+FAMILLES = (RESISTANCE, CONSTRUCTIF, DONNEES, PIECE)
+# états d'un contrôle
+OK, DEPASSE, A_VERIFIER_DETAIL, MANQUANT = "ok", "depasse", "a_verifier", "manquant"
+ETATS = (OK, DEPASSE, A_VERIFIER_DETAIL, MANQUANT)
+# statuts d'un cas
+CONFORME, NON_CONFORME, A_VERIFIER, A_CORRIGER, IMPOSSIBLE = "conforme", "non_conforme", "a_verifier", "a_corriger", "impossible"
+STATUTS = (CONFORME, NON_CONFORME, A_VERIFIER, A_CORRIGER, IMPOSSIBLE)
+LIBELLES = {CONFORME: "Conforme", NON_CONFORME: "Non conforme", A_VERIFIER: "À vérifier", A_CORRIGER: "À corriger",
+            IMPOSSIBLE: "Calcul impossible"}
+# l'ordre de gravité (le statut d'une note de plusieurs cas : le plus grave)
+GRAVITE = (IMPOSSIBLE, A_CORRIGER, NON_CONFORME, A_VERIFIER, CONFORME)
+
+# La borne de BONNE PRATIQUE de la gorge d'un cordon d'angle : a ≤ 0,7·t_min (t_min : la plus mince des deux pièces que
+# le cordon assemble). Ce n'est PAS une clause de l'EN 1993-1-8 : elle sert à ne jamais PROPOSER une gorge irréalisable
+# sur les épaisseurs saisies (le sélecteur de gorge), et elle est nommée comme telle partout où elle s'écrit.
+K_GORGE_MAX = 0.7
+BORNE_GORGE = "borne de bonne pratique a ≤ 0,7·t_min, pas une clause de l'EC3"
+
+
+def controle(famille: str, cle: str, texte: str, etat: str, ref: str = "", court: str = "", **extra) -> Dict:
+    """Un contrôle (``famille`` et ``etat`` pris dans leurs listes ; ``cle`` stable, pour l'écran et les tests ;
+    ``court`` : sa forme brève, celle d'une réserve dans la conclusion de la note — le texte entier à défaut)."""
+    assert famille in FAMILLES and etat in ETATS, (famille, etat)
+    return {"famille": famille, "cle": cle, "texte": texte, "etat": etat, "ref": ref, "court": court or texte, **extra}
+
+
+def statut(controles: Iterable[Dict], calcule: bool) -> str:
+    """Le statut d'un cas, lu sur ses contrôles (règle écrite en tête du fichier) ; ``calcule`` : le calcul a abouti."""
+    cs = list(controles)
+    if not calcule:
+        return IMPOSSIBLE
+    if any(c["famille"] == DONNEES and c["etat"] == DEPASSE for c in cs):
+        return A_CORRIGER
+    if any(c["etat"] == DEPASSE for c in cs):
+        return NON_CONFORME
+    if any(c["etat"] in (A_VERIFIER_DETAIL, MANQUANT) for c in cs):
+        return A_VERIFIER
+    return CONFORME
+
+
+def le_plus_grave(statuts: Iterable[str]) -> str:
+    """Le statut d'une note de plusieurs cas : le plus grave des siens (``GRAVITE``)."""
+    ss = set(statuts)
+    return next((s for s in GRAVITE if s in ss), CONFORME)
+
+
+def reserves(controles: Iterable[Dict]) -> List[Dict]:
+    """Les contrôles qui ne sont pas « ok » : ce que le verdict doit dire en plus du taux."""
+    return [c for c in controles if c["etat"] != OK]
+
+
+def depasse(taux: Optional[float]) -> bool:
+    """Un taux qui ne passe pas, sur la valeur BRUTE : au-dessus du seuil du site (100 %), ou non fini (NaN, ∞)."""
+    return taux is None or not math.isfinite(taux) or taux > ME.SEUIL_NOK
+
+
+# ------------------------------------------------------------------ résistance
+def resistance(points: List[Dict], chaine_de: Dict[str, str]) -> List[Dict]:
+    """Un contrôle par famille vérifiée : la gorge des cordons (« resistance ») et, s'il y en a, la section soudée à pleine
+    pénétration (« piece », §4.7.1) — chacun à son point le plus chargé (le premier maximum, ``etat.verifier``)."""
+    out = []
+    for famille, pleine in ((RESISTANCE, False), (PIECE, True)):
+        pts = [p for p in points if bool(p.get("pleine")) == pleine]
+        if not pts:
+            continue
+        g = pts[0]
+        for p in pts[1:]:
+            if p["taux"] > g["taux"]:
+                g = p
+        quoi = "section soudée à pleine pénétration (§4.7.1)" if pleine else "gorge des cordons"
+        ou = f"{chaine_de.get(g['cordon'], g['cordon'])}, {g['position']}"
+        out.append(controle(famille, "piece" if pleine else "gorge",
+                            f"{quoi} : {taux_texte(g['taux'])} au point le plus chargé ({ou}) — {g['critere']}",
+                            DEPASSE if depasse(g["taux"]) else OK, "EN 1993-1-8 §4.7.1" if pleine else _ref_critere(g["critere"]),
+                            court=f"{quoi} : {taux_texte(g['taux'])}", taux=g["taux"]))
+    return out
+
+
+def _ref_critere(critere: str) -> str:
+    if "k·a" in critere:
+        return "règle ELS du bureau"
+    if "f_vw,d" in critere:
+        return "EN 1993-1-8 §4.5.3.3"
+    return "EN 1993-1-8 §4.5.3.2"
+
+
+# ------------------------------------------------------------------ gorge et longueur (§4.5.2(2), §4.5.1(2))
+def gorge_et_longueur(exclus: List[Dict], n_utiles: int, n_non_pleins: int = 1) -> List[Dict]:
+    """Les règles de gorge et de longueur, chaîne par chaîne. ``exclus`` : les chaînes qui ne comptent pas, chacune
+    {nom, a, l, l_eff, pleine, message} (``etat.verifier``) ; ``n_utiles`` : les cordons qui restent.
+    - a < 3 mm (§4.5.2(2), règle applicable à tout cordon d'angle) : « depasse » ;
+    - l_eff < max(30 mm ; 6a) (§4.5.1(2)) : le cordon « ne doit pas être compté pour porter » — le calcul l'ignore ;
+      « a_verifier » tant que d'autres cordons portent (le dessin n'est pas celui qui est vérifié), « depasse » quand plus
+      rien ne porte. Toutes satisfaites : un contrôle « ok » par règle. ``n_non_pleins`` : les cordons qui ne sont pas à
+      pleine pénétration — aucun (C7 en pleine pénétration) : ces deux règles sont sans objet."""
+    out = []
+    if not n_non_pleins:
+        return out
+    gorges = [e for e in exclus if not e.get("pleine") and e["a"] < A_MIN - 1e-9]
+    courts = [e for e in exclus if e not in gorges]
+    for e in gorges:
+        out.append(controle(CONSTRUCTIF, f"gorge:{e['nom']}", e["message"], DEPASSE, "EN 1993-1-8 §4.5.2(2)",
+                            court=f"{e['nom']} : gorge {e['a']:g} mm < {A_MIN:g} mm (§4.5.2(2))"))
+    if not gorges:
+        out.append(controle(CONSTRUCTIF, "gorge", f"gorges ≥ {A_MIN:g} mm", OK, "EN 1993-1-8 §4.5.2(2)"))
+    for e in courts:
+        out.append(controle(CONSTRUCTIF, f"longueur:{e['nom']}", e["message"], A_VERIFIER_DETAIL if n_utiles else DEPASSE,
+                            "EN 1993-1-8 §4.5.1(2)", court=f"{e['nom']} ne compte pas : l_eff < max(30 mm ; 6a) (§4.5.1(2))"))
+    if not courts:
+        out.append(controle(CONSTRUCTIF, "longueur", f"longueurs efficaces ≥ max({L_MIN_ABS:g} mm ; 6a)", OK, "EN 1993-1-8 §4.5.1(2)"))
+    return out
+
+
+# ------------------------------------------------------------------ soudure discontinue (§4.3.2.2, §4.12)
+def discontinu(d: Dict, t_min: Optional[float]) -> List[Dict]:
+    """Les contrôles d'une soudure posée par tronçons ``d`` = {nom, n, l, espacement, ferme, message} :
+    - un pourtour FERMÉ (un tube) : la fig. 4.1 vise les éléments composés — au-delà de ses limites, « a_verifier » (jamais
+      « DÉPASSÉ ») ; un secteur UNIQUE demande sa propre justification (§4.12(2) : la dispense du §4.12(3) ne vaut que
+      pour un cordon sur tout le pourtour) ;
+    - un chemin OUVERT : un tronçon seul, centré, laisse les deux bouts de la pièce sans soudure (§4.3.2.2(4), règle
+      applicable : « depasse ») ; au-delà des limites de la fig. 4.1, « a_verifier » (élément composé ou non)."""
+    nom, n, esp = d["nom"], int(d["n"]), d.get("espacement")
+    msg = d["message"]
+    lim_c = min(200.0, 12.0 * t_min) if t_min else 200.0
+    lim_t = min(200.0, 16.0 * t_min) if t_min else 200.0
+    if d.get("ferme") and n == 1:
+        return [controle(CONSTRUCTIF, f"secteur:{nom}", msg + " — un seul secteur sur le pourtour : excentricité locale à justifier "
+                         "(§4.12(2) ; la dispense du §4.12(3) vaut pour un cordon sur tout le pourtour)", A_VERIFIER_DETAIL,
+                         "EN 1993-1-8 §4.12", court=f"{nom} : un seul secteur, excentricité locale à justifier (§4.12)")]
+    if not d.get("ferme") and n == 1:
+        return [controle(CONSTRUCTIF, f"bouts:{nom}", msg + " — un seul tronçon, centré : un tronçon est exigé à chaque bout de la pièce",
+                         DEPASSE, "EN 1993-1-8 §4.3.2.2(4)", court=f"{nom} : un seul tronçon, centré — un tronçon à chaque bout exigé (§4.3.2.2(4))")]
+    if esp is None or esp <= lim_c + 1e-9:
+        return [controle(CONSTRUCTIF, f"espacement:{nom}", msg, OK, "EN 1993-1-8 §4.3.2.2, fig. 4.1")]
+    au_dela = (f"au-delà de {lim_t:.0f} mm (traction) comme de {lim_c:.0f} mm (compression ou cisaillement)" if esp > lim_t + 1e-9
+               else f"au-delà de {lim_c:.0f} mm (compression ou cisaillement), admis en traction seule")
+    vise = "un pourtour de tube n'est pas un élément composé" if d.get("ferme") else "élément composé ou non"
+    return [controle(CONSTRUCTIF, f"espacement:{nom}", msg + f" — {au_dela} : la fig. 4.1 vise les éléments composés ({vise}), "
+                     "détail à vérifier", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.3.2.2(2), fig. 4.1",
+                     court=f"{nom} : espacement {esp:.0f} mm au-delà de la fig. 4.1, détail à vérifier")]
+
+
+def arcs_sur_tube(params: Dict) -> List[Dict]:
+    """(04/12/2026, l'écran « phrase ») des ARCS soudés sur le pourtour d'un tube rond (préréglage « tube » des cordons
+    libres) sans en faire le tour : la règle de C6 par tronçons (``discontinu``) — une soudure partielle sur un tube est un
+    détail à vérifier (la fig. 4.1 vise les éléments composés, §4.3.2.2 ; §4.12), et un secteur UNIQUE demande sa propre
+    justification (§4.12(2)). Rien pour un tube soudé tout autour."""
+    pr = params.get("prereglage") or {}
+    if pr.get("nom") != "tube":
+        return []
+    arcs = [el for el in params.get("elements") or [] if el.get("type") == "arc" and el.get("actif", True) is not False]
+    if not arcs or any(str(el.get("id", "")) == "pourtour" for el in arcs):
+        return []
+    n = len(arcs)
+    out = [controle(CONSTRUCTIF, "tube_partiel", f"soudure partielle sur tube ({n} arc{'s' if n > 1 else ''}) : détail à vérifier — la fig. 4.1 "
+                    "vise les éléments composés, un pourtour de tube n'en est pas un", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.3.2.2, §4.12",
+                    court="soudure partielle sur tube : détail à vérifier (§4.3.2.2, §4.12)")]
+    if n == 1:
+        out.append(controle(CONSTRUCTIF, "secteur", "un seul secteur sur le pourtour : excentricité locale à justifier (§4.12(2) ; la "
+                            "dispense du §4.12(3) vaut pour un cordon sur tout le pourtour)", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.12",
+                            court="secteur unique sur tube : justification propre (§4.12)"))
+    return out
+
+
+def ambiance(discontinus: List[Dict]) -> List[Dict]:
+    """Une soudure discontinue est exclue en ambiance corrosive (§4.3.2.2(1)) : l'ambiance n'est pas saisie, la donnée
+    MANQUE (« manquant ») tant qu'un tronçon existe."""
+    if not discontinus:
+        return []
+    noms = ", ".join(d["nom"] for d in discontinus)
+    return [controle(DONNEES, "ambiance", f"soudure discontinue ({noms}) : ambiance non corrosive à confirmer — pas de soudure "
+                     "discontinue en ambiance corrosive", MANQUANT, "EN 1993-1-8 §4.3.2.2(1)",
+                     court="soudure discontinue : ambiance non corrosive à confirmer (§4.3.2.2(1))")]
+
+
+def joint_long(longs: List[Dict]) -> List[Dict]:
+    """Un cordon d'angle ouvert plus long que 150·a dans des cordons libres qui ne disent pas s'ils forment un assemblage
+    par RECOUVREMENT (``params["recouvrement"]`` absent) : la réduction βLw,1 (§4.11) s'appliquerait ou non selon le détail —
+    la donnée MANQUE (« manquant » : à vérifier, jamais une conclusion verte). Le recouvrement déclaré ({L_j, a}) applique
+    βLw ; déclaré absent (False), la question tombe. Avant (relecture du 04/12/2026), le moteur se taisait : deux cordons de
+    1 200 mm, a 5, V_x 300 kN rendaient 12,13 % « conforme » ; en recouvrement, βLw,1 = 0,88 donne 13,78 % (et
+    βLw,1 = 0,4 pour 3 m : le taux × 2,5)."""
+    out = []
+    for d in longs:
+        out.append(controle(DONNEES, f"recouvrement:{d['nom']}",
+                            f"{d['nom']} : l = {d['L']:.0f} mm > 150·a = {150.0 * d['a']:.0f} mm — en recouvrement, la résistance serait "
+                            f"réduite par βLw,1 = {d['beta']:.2f} (§4.11) : déclarer le recouvrement, ou qu'il n'y en a pas",
+                            MANQUANT, "EN 1993-1-8 §4.11", court=f"{d['nom']} : cordon long, recouvrement ? (§4.11)"))
+    return out
+
+
+def efforts_nuls(efforts) -> List[Dict]:
+    """Aucun effort saisi : le calcul tourne, mais ne vérifie rien — la donnée manque."""
+    vals = (efforts.N, efforts.Vx, efforts.Vy, efforts.Mx, efforts.My, efforts.Mz)
+    if any(abs(v) > 0.0 for v in vals):
+        return []
+    return [controle(DONNEES, "efforts", "aucun effort saisi : rien n'est vérifié", MANQUANT)]
+
+
+# ------------------------------------------------------------------ portée
+_HORS = {"C1": "les plats assemblés", "C2": "la pièce debout et son support", "C3": "la console et son support",
+         "C4": "le gousset et son support", "C5": "le profilé, la platine, ses ancrages et leur support",
+         "C6": "le tube, la platine, les ancrages et leur support", "C7": "les plats, hors de la section soudée",
+         "C8": "les pièces assemblées et leur support"}
+
+
+def portee(config: str, pleine: bool = False) -> str:
+    """La phrase de PORTÉE : le composant vérifié, ce qui est hors de ce calcul (une phrase, pas une réserve)."""
+    quoi = "les cordons et la section soudée à pleine pénétration" if pleine else "les cordons (leur gorge)"
+    return f"Vérifié ici : {quoi}. Hors de ce calcul : {_HORS.get(config, 'les pièces assemblées et leur support')}."
+
+
+# ------------------------------------------------------------------ la borne de bonne pratique de la gorge
+def epaisseur_jointe(config: str, params: Dict, pieces: Dict, chaine: str, profil: Optional[Dict] = None) -> Optional[float]:
+    """La plus mince des deux pièces que la chaîne ``chaine`` assemble (mm) ; None quand une épaisseur manque (cordons
+    libres sans t_A ni t_B) ou pour une soudure bout à bout (C7). Un profilé sur platine (C5) : la semelle t_f pour les
+    cordons de semelle, l'âme t_w pour ceux de l'âme (``profil`` : sa fiche du catalogue)."""
+    pieces = pieces or {}
+    if config == "C7":
+        return None
+    if config == "C5" and profil:
+        tp = float(params.get("tp", 15.0))
+        t = profil.get("tf") if chaine.startswith("semelle") else profil.get("tw")
+        return min(float(t), tp) if t else None
+    if config == "C6":
+        t, tp = pieces.get("t_min"), pieces.get("tp")
+        return min(float(t), float(tp)) if t and tp else (float(t) if t else None)
+    if config == "C8":
+        ts = [float(params[k]) for k in ("tA", "tB") if isinstance(params.get(k), (int, float)) and params[k] > 0]
+        return min(ts) if len(ts) == 2 else None
+    t = pieces.get("t_min")
+    return float(t) if t else None
+
+
+def gorge_max(t: Optional[float]) -> Optional[float]:
+    """La gorge la plus grande que le sélecteur PROPOSE sur une pièce d'épaisseur t (``BORNE_GORGE``) ; None sans t."""
+    return None if not t else K_GORGE_MAX * float(t)

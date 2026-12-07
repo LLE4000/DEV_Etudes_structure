@@ -703,6 +703,15 @@ from api_web import routeur as _RT  # noqa: E402
 
 for k in SW.ETABLI_COMPACT:
     _out = json.loads(_RT.traiter(json.dumps({"module": k, "action": "nouveau"})))
+    if k in SW.DISPOSITION_PHRASE:
+        # (07/12/2026, RS5 — le test SUIT la disposition « phrase » des soudures : ni colonne d'éléments, ni ligne .et-elsel ;
+        #  les cas sont dans le mot « cas » de la phrase, le nom en champ dans son éditeur ; la carte, sans champ)
+        chk(f"{k} : disposition « phrase » — le moteur rend la phrase (le mot « cas », le nom en champ dans son éditeur), pas de colonne "
+            "d'éléments ; la carte sans champ",
+            _out.get("ok") and 'id="sdr-phrase"' in _out["donnees"] and 'data-sd-mot="cas"' in _out["donnees"] and '<input data-chemin="nom"' in _out["donnees"]
+            and "et-arbre" not in _out["donnees"] and "et-elsel" not in _out["donnees"] and 'class="sdr-carte"' in _out["resultat"]
+            and "data-chemin" not in _out["resultat"], _out.get("erreur"))
+        continue
     _compact = k in SW.ARBRE_COMPACT
     chk(f"{k} : le moteur rend {'la colonne compacte (et-arbre-c ; la ligne .et-elsel, le nom en champ) et la tête des résultats sans champ' if _compact else 'l arbre d avant (en-tête de liste, ligne d élément) et la tête des résultats sans champ'}"
         " — comme ARBRE_COMPACT le dit",

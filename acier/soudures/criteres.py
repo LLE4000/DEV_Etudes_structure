@@ -30,6 +30,17 @@ class Methode:
     k: float = K_BUREAU              # kg/(mm·cm)
     g: float = G_KG                  # N/kg
     gamma_F: float = GAMMA_F_EQUIV
+    # le plafond σ⊥ ≤ 0,9·fu/γM2 appliqué AUSSI à la compression (|σ⊥|) : convention interne, plus sévère que l'EC3,
+    # jamais par défaut (``PLAFOND_COMPRESSION``) ; l'EC3 ne borne que la traction (``directionnelle``)
+    plafond_compression: bool = False
+
+
+# Le nom de la convention interne, écrit partout où elle s'applique (écran, note, critère) : jamais confondue avec l'EC3.
+PLAFOND_COMPRESSION = "plafond aussi en compression (convention interne, plus sévère que l'EC3)"
+# D'où vient le plafond signé, et ce qui n'a pas pu être relu (constat du cahier, 03/12/2026) : la clause n'est pas un
+# paramètre national (l'ANB belge fixe γM2 = 1,25) ; ni le texte de l'ANB ni l'édition 2024 n'ont été consultés.
+SOURCE_PLAFOND = ("EN 1993-1-8:2005 §4.5.3.2(6), éq. (4.1), σ⊥ > 0 en traction : σ⊥ ≤ 0,9·fu/γM2 ne borne que la traction "
+                  "(ANB : à confirmer sur le texte ; édition 2024 non vérifiée)")
 
 
 def tau_adm_bureau(k: float, g: float = G_KG) -> float:
@@ -48,15 +59,23 @@ def k_equivalent_eurocode(fu: float, bw: float, gamma_M2: float = GAMMA_M2, gamm
 
 # ------------------------------------------------------------------ Eurocode
 def directionnelle(sigma_perp: float, tau_perp: float, tau_par: float, fu: float, bw: float,
-                   gamma_M2: float = GAMMA_M2) -> Dict[str, float]:
-    """§4.5.3.2 : √(σ⊥² + 3·(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et σ⊥ ≤ 0,9·fu/γM2."""
+                   gamma_M2: float = GAMMA_M2, plafond_compression: bool = False) -> Dict[str, float]:
+    """§4.5.3.2(6), éq. (4.1) : √(σ⊥² + 3·(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et σ⊥ ≤ 0,9·fu/γM2, σ⊥ > 0 en TRACTION
+    (``cordon`` : la pièce rapportée s'arrache). Le plafond est SIGNÉ : il ne borne que la traction ; en compression
+    le critère combiné seul s'applique. Avant (constat du cahier, 03/12/2026), le moteur prenait |σ⊥| : deux lignes
+    sous N −376,2 et V_x +376,2 kN (gorge comprimée, σ⊥ = −280,01 N/mm²) rendaient 108,03 % au lieu de 77,78 %.
+    ``plafond_compression`` : la convention interne ``PLAFOND_COMPRESSION`` (|σ⊥|), plus sévère, jamais par défaut.
+    ``sigma_plafond`` : la contrainte comparée au plafond (σ⊥ tendue, 0 en compression ; |σ⊥| avec l'option)."""
     sc = math.sqrt(sigma_perp ** 2 + 3.0 * (tau_perp ** 2 + tau_par ** 2))
     lim1 = fu / (bw * gamma_M2)
     lim2 = 0.9 * fu / gamma_M2
     t1 = sc / lim1
-    t2 = abs(sigma_perp) / lim2
+    s_plafond = abs(sigma_perp) if plafond_compression else max(sigma_perp, 0.0)
+    t2 = s_plafond / lim2
+    crit_perp = "|σ⊥| ≤ 0,9·fu/γM2 (convention interne)" if plafond_compression else "σ⊥ ≤ 0,9·fu/γM2"
     return {"sigma_c": sc, "lim_c": lim1, "taux_c": t1, "lim_perp": lim2, "taux_perp": t2, "taux": max(t1, t2),
-            "critere": "σ_c ≤ fu/(βw·γM2)" if t1 >= t2 else "σ⊥ ≤ 0,9·fu/γM2"}
+            "sigma_plafond": s_plafond, "plafond_compression": bool(plafond_compression),
+            "critere": "σ_c ≤ fu/(βw·γM2)" if t1 >= t2 else crit_perp}
 
 
 def simplifiee(f: float, a: float, fu: float, bw: float, gamma_M2: float = GAMMA_M2) -> Dict[str, float]:
@@ -127,7 +146,8 @@ def evaluer(point: Dict, methode: Methode, fu: float, bw: float, fy: Optional[fl
         e = metal_base(point["sigma_perp"], point["tau_perp"], point["tau_par"], fy, methode.gamma_F, service=True)
         e = dict(e, tau_adm=fy / methode.gamma_F, F_adm=fy / methode.gamma_F * a)
     else:
-        d = directionnelle(point["sigma_perp"], point["tau_perp"], point["tau_par"], fu, bw, methode.gamma_M2)
+        d = directionnelle(point["sigma_perp"], point["tau_perp"], point["tau_par"], fu, bw, methode.gamma_M2,
+                           methode.plafond_compression)
         s = simplifiee(point["f"], a, fu, bw, methode.gamma_M2)
         e = els_bureau(point["f"], a, methode.k, methode.g)
     if methode.mode == ELS:

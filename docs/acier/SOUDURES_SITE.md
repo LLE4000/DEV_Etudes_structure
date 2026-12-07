@@ -8,6 +8,19 @@
 > (§ 4), notes abîmées refusées en français, indices et signe « − » des dessins et tableaux, arrondi des limites aligné
 > sur les formules du moteur, correspondance des repères d'efforts (§ 3), défauts 11 à 15 ci-dessous.
 
+> **L'écran « phrase » (04/12/2026 et 07/12/2026, RS5 partie 1/4)** — l'établi des soudures devient « une phrase, un dessin, une
+> carte » (cahier de l'écran ; disposition `phrase`, `site/web/constantes_site.DISPOSITION_PHRASE`). La phrase et les
+> éditeurs de ses mots : `api_web/soudures_phrase.py` (tous les éditeurs rendus cachés, **aux chemins de l'écran
+> Streamlit** : la parité des champs de la § 2 tient, les champs ajoutés sont nommés dans `AJOUTS_VOULUS`) ; la carte
+> unique : `api_web/soudures_carte.py` ; le dessin (vues Assemblage et Efforts) : `api_web/soudures_dessin.py`, à partir
+> de la scène commune à l'écran et à la note (`acier/soudures/scene.py`). La note neuve est la feuille des préréglages,
+> sans cas par défaut. La couche d'interaction (`site/web/js/soudures*.js`) n'est chargée que pour cette page
+> (`js/etabli.js`). Preuves : `tests/test_soudures_phrase.py`, `tests/test_soudures_scene.py`, la section « soudures »
+> de `site/web/verifier_site.js` (P1 à P14 aux cinq formats, sur le vrai moteur ; P13, la note PDF, au PC). Les § 3 et 6
+> ci-dessous décrivent l'écran « phrase » (l'établi d'avant : un court historique en fin de § 3). La note PDF (07/12/2026, RS5 partie 2) : une feuille « à la main » par
+> cas — le titre est la phrase de l'écran, le croquis est la scène commune — et ses annexes (`SOUDURES.md` § 7). La question du moteur sur un cordon libre long
+> (« recouvrement ? », §4.11) se répond dans la carte (`recouvrement` : {L_j, a} ou False, que la relecture accepte).
+
 Le module `soudures` du site (`api_web/soudures.py`, établi `soudures`) reprend l'écran Streamlit `modules/soudures.py`
 (le secours, inchangé). Le **calcul** est celui du moteur `acier/soudures` (sans Streamlit, décrit dans
 [SOUDURES.md](SOUDURES.md)) : les deux écrans appellent la même fonction, `acier.soudures.etat.verifier(cas)`. Il n'y
@@ -24,9 +37,10 @@ Streamlit, et qu'il **affiche les mêmes chiffres**.
 Moteur importé, sans ses fichiers d'écran : `configurations`, `criteres`, `dessin` (encart de la gorge), `etat`,
 `formules`, `methode`, `schemas` (dessins de dessinateur) ; `acier/profiles` (catalogue). Le relevé du paquet du moteur
 (`site/web/construire.py`) le vérifie : bibliothèque standard et numpy seulement. La **note PDF** est faite sur le site,
-dans le navigateur, par le générateur validé de l'écran Streamlit (`acier/soudures/note.py`, reportlab) que charge le
-paquet de la note (`api_web/note_cas.py`, `NOTE` de `api_web/soudures.py`) : deux pages par cas, toute la note en un
-document (audit du 28/11/2026, SDR-15 : ce paragraphe disait « jamais `note.py` », périmé depuis le 09/11/2026).
+dans le navigateur, par le générateur du module (`acier/soudures/note.py`, reportlab ; ses lignes `note_calcul.py`, son
+croquis `croquis.py`) que charge le paquet de la note (`api_web/note_cas.py`, `NOTE` de `api_web/soudures.py`) : par cas,
+la feuille et ses annexes, toute la note en un document (audit du 28/11/2026, SDR-15 : ce paragraphe disait « jamais
+`note.py` », périmé depuis le 09/11/2026).
 
 ## 1. Ce que le site reprend de l'écran Streamlit — et seulement cela
 
@@ -79,48 +93,52 @@ clé, son chemin dans l'état, son minimum, ses options, son rappel), chaque tex
 Lancement : `python3.12 tests/test_api_web_soudures.py` (environ 20 s). Le contrat commun :
 `python3.12 tests/test_api_web_modules.py soudures` (17 contrôles).
 
-## 3. L'écran du site
+## 3. L'écran du site : une phrase, un dessin, une carte (07/12/2026)
 
-- **Données** (sections repliables numérotées) : 1 Assemblage (nom, configuration C1…C8 en tête avec sa description, le
-  switch Eurocode / ELS et la phrase qui dit ce qu'il change) · 2 Géométrie (ou « Cordons libres » en C8 : une carte par
-  segment ou arc, ajouter / retirer, point de référence R) · 3 Soudure (jonction angle / partielle ± renfort / pleine
-  avec la gorge de pleine résistance équivalente, retours, deux faces, tronçons) · Efforts (avec leur réduction au point
-  de référence) · Aciers (nuances A et B, acier de référence) · Méthode (critère, γ_M2, k, g, γ_F, les deux boutons,
-  identification de la note, ouverture d'un fichier JSON de l'écran Streamlit).
-- **Résultat** : verdict (η, cordon et point gouvernants, « valeur ≤ limite ») ; une ligne par cordon (gorge, jauge,
-  taux), qui ouvre sa fenêtre de calcul, et son **sélecteur de gorge** (ou de pénétration) : chaque gorge recalculée,
-  triée, ✓ retenue, ★ la plus petite qui tient ; en C5/C6 la ligne du **profilé** et son sélecteur (triés par masse,
-  ★ le plus léger qui tient, mêmes cordons) ; les **quatre lectures** de la même soudure (EC3 directionnelle,
-  simplifiée, ELS bureau k, ELS k Eurocode) et leur fenêtre ; les messages du moteur ; le pied (méthode, γ_M2 ou τ_adm).
-- **Aciers, la valeur retenue et d'où elle vient** (lot A, option a de l'ANB belge, NBN EN 1993-1-1 ANB:2018 3.2.1(1)) :
-  f_y et f_u se lisent dans la table unique du site (`acier/materiaux.py`) à l'épaisseur de CHAQUE pièce, donnée par
-  `acier/soudures/configurations.epaisseurs(config, params)` — A le support, B la pièce rapportée : un plat ou une
-  platine à son épaisseur ; un profilé à sa paroi la plus épaisse max(t_f, t_w) et un tube à sa paroi, avec son
-  produit (fini à chaud, formé à froid), par LA règle du site (`acier/flambement/section.epaisseur` et `FABRICATION`) ;
-  un support « plat » de C3 et C4, dont l'épaisseur ne se saisit pas, prend celle du plat soudé t — hypothèse DITE
-  (« pièce A (plat support) : épaisseur non saisie, prise égale à t = 10 mm ») dans l'aide des aciers, les hypothèses
-  de la fenêtre de calcul et la note ; seuls les cordons libres C8 sans t_A ni t_B restent sans épaisseur (f_u de 3 à
-  100 mm, pas de f_y) ; une épaisseur nulle ou négative est refusée (« épaisseur invalide »), une épaisseur au-delà du
-  tableau aussi. La valeur RETENUE — f_u et β_w de la pièce la plus faible (EN 1993-1-8 §4.5.3.2(6)), f_y la plus
-  faible des deux pour la pleine pénétration (§4.7.1) — s'affiche avec sa provenance (`etat.texte_fu`, `texte_fy` :
-  la pièce, sa nuance, son épaisseur, la bande et le tableau de l'ANB), à l'écran et dans la note. La gorge de pleine
-  résistance équivalente, elle, prend la f_y de LA paroi rapportée à SON épaisseur (`etat.gorge_pleine`), jamais la
-  plus faible des deux pièces (exigence de sur-résistance : plus basse, elle serait trop petite).
-- **Repères des efforts** : le cadre Efforts nomme les efforts dans le repère de la pièce (C5 : V_z le long de l'âme,
-  M_y d'axe fort), la vue du plan de joint, les efforts réduits et les formules dans celui du joint (V_y, M_x). Le site
-  écrit la correspondance sous les efforts réduits (« V_z devient V_y, M_y devient M_x… ; C3 : V devient −V_y »), LUE
-  au moteur effort par effort (`correspondance_axes`), jamais recopiée.
-- **Écriture** : les symboles des dessins du moteur (h_p, V_y, b_pl, t_p, σ_c, f_u, β_w, γ_M2) prennent leur indice
-  (`indices_svg` : seuls les textes changent, un nom saisi « plat_A » n'est pas touché) ; les messages du moteur aussi
-  (M_x, f_vw,d, l_eff) ; signe moins « − » dans les tableaux et les efforts ; dans la fenêtre de calcul et le verdict,
-  les valeurs et limites sont arrondies comme les formules du moteur les impriment (`_fr_moteur`, demi vers
-  l'extérieur : F_adm = 98,1 × 5 = 490,5 N/mm s'écrit « 491 » partout, et non « 490 » à côté d'une formule à « 491 »).
-- **Fenêtres de calcul** : hypothèses, tableau vérification / formule / valeur / limite / taux, puis les formules de la
-  méthode choisie substituées (`acier/soudures/formules.py`) : efforts au point de référence, groupe de cordons, point le
-  plus chargé, critère ; au pied, les trois autres lectures au même point.
-- **Toile** : les vues du moteur (`schemas.vues`, deux ou trois par configuration : sections réelles du catalogue,
-  hachures, bandes de cordon a·√2, symboles EN 22553, chaînes de cotes) ; l'encart de la gorge (fig. 4.5) à la taille
-  de la feuille ; le tableau des cordons ; le détail par point ; la méthode et ses sources (textes de la note).
+**La phrase** (`api_web/soudures_phrase.py`, composée à un seul endroit ; elle titre aussi la note PDF et le résumé du
+`.stab`) dit tout le cas : « Plat sur âme · soudé en C 150 / 200 / 150 · 3 passes · a 10 · Vy −32,5 kN à 260 du plat ·
+EC3 directionnelle · S235 ». Chaque MOT se touche et ouvre son éditeur (une bulle au PC, une feuille avec le pavé du site
+au doigt) :
+
+| mot | ce qu'il règle |
+|---|---|
+| pièce | les 8 tuiles (une ligne, deux parallèles, C à gauche ou à droite, rectangle, cercle et arcs, contour de profilé, Personnaliser) et les gabarits C1, C2, C3, C5, C7 ; un plat : 1 plat · 2 plats symétriques · 2 plats, efforts par plat ; un tube ou un profilé : le catalogue (« 88 » → CHS 88,9×…) |
+| pose | debout sur platine · contre paroi · sous une platine · incliné α · orientation libre (l'axe du joint en X, Y, Z ; le moteur en fait la base directe) |
+| forme | les bords soudés (et « une partie du bord ») ; un tube : tout autour · un arc · × 2 opposés · n répartis, chaque arc par sa longueur et « centré à » (replié : départ et balayage), « + arc » |
+| dims · passes | les longueurs du plat ; une passe par bord ou une passe autour des angles |
+| gorge | a ; « même gorge · par cordon » (un champ par bord, ou par arc) ; les gorges proposées, chacune recalculée |
+| charge | Vy, Vx, Mz (et leurs boutons de sens), replié « hors plan » N, Mx, My ; « en un point · torseur en G » ; deux plats symétriques : « au total », et dessous la charge d'un plat que le moteur nomme |
+| position | la distance de R au plat, son décalage, sa hauteur ; un tube : la hauteur au-dessus du pied |
+| méthode · acier | EC3 directionnelle, simplifiée, Bureau k ; les nuances, les épaisseurs, le référentiel |
+
+La chaîne « Suivant › » enchaîne les mots à régler (pièce plane : dimensions → gorge → charge → position). Un calcul part
+à chaque valeur validée, jamais à chaque frappe.
+
+**Le dessin** (`api_web/soudures_dessin.py`, sur la scène commune `acier/soudures/scene.py`, celle du croquis de la note)
+a deux vues, « Assemblage » et « Efforts dans les cordons ». On soude ou désoude en touchant un bord (sa pastille), on
+glisse la charge et les poignées d'un arc, on touche une cote pour l'éditer, un cordon ou une flèche pour sa fiche
+(déposé, efficace, gorge, |q| max, ∫q ds, son moment en G). La vue Efforts montre R, G, la ligne de charge, le bras coté,
+Mz,G, les flux q aux stations du moteur (q direct, q moment sur demande), les faces tendue et comprimée d'une flexion hors
+plan, et une légende dont la flèche est à l'échelle du dessin. Toutes les étiquettes sont placées par la scène : aucune
+n'en recouvre une autre.
+
+**La carte** (`api_web/soudures_carte.py`) : le taux (écrit par `affichage.taux_texte`), le statut, la méthode, le point
+qui gouverne et ses ex æquo, puis G, Mz,G et le bras. Repliés : Pourquoi (Leff, A, G, inerties, transport, q direct + q
+moment = q, gorge, critère, bilans ; la règle de la main droite), les quatre lectures, cordons, points, contrôles,
+référentiel. Au téléphone, elle est épinglée en bas (72 px au plus) et s'ouvre au toucher.
+
+**Les formats** : PC et tablette paysage, la carte à droite ; tablette portrait, sous le dessin ; téléphone, la phrase en
+haut, le dessin, la carte épinglée ; en 390 × 500 la phrase tient sur une ligne qui défile. Au doigt, chaque cible fait
+44 px ; la feuille d'un mot et le pavé laissent au dessin au moins 120 px en 390 × 500 (200 px en 390 × 844), le mot
+charge compris.
+
+**Gestes mesurés** (harnais, § 6) : le C du bureau en 8 au plus, ses variantes en 1, 2, 1, deux plats symétriques en 3, le
+montant CHS en 8 au plus, 40 mm à 45° en 3 (forme, un arc, 45).
+
+*L'établi d'avant (jusqu'au 03/12/2026)* : des rubriques repliables (Assemblage, Géométrie, Soudure, Efforts, Aciers,
+Méthode), une ligne par cordon avec sa fenêtre de calcul et son sélecteur de gorge, les quatre lectures au premier
+écran, les dessins du kit (`schemas.vues`). Ses champs restent rendus (cachés) aux chemins de l'écran Streamlit : la
+parité de la § 2 tient ; les gabarits C1 … C7 gardent leurs dessins et leurs fenêtres de calcul.
 
 ## 4. Ce qui est couvert, ce qui ne l'est pas
 
@@ -204,8 +222,32 @@ Pas couvert :
 
 ## 6. Vérification dans le navigateur
 
-`python3.12 site/web/construire.py --dossier /tmp/site_soudures --modules soudures`, serveur local, puis
-`node site/web/verifier_site.js http://127.0.0.1:8816 /tmp/captures_soudures_revue module:soudures` : 19 contrôles, 0 échec
-(moteur démarré dans Chromium, résultat, dessin à sa taille, rien de coupé ni de débordant, fenêtre de calcul,
-sélecteur, saisie recalculée et gardée au rechargement, aucune erreur JavaScript). En plus, chaque configuration a été
-parcourue toutes sections ouvertes à 1 440 px et 1 180 px (tablette) : aucun libellé coupé, aucun débordement.
+Le harnais du module : `python3 site/web/outils/serveur_local.py <port>` puis
+`python3 outils/parcours_parallele.py http://127.0.0.1:<port> <dossier> --module soudures` (la section « soudures » de
+`site/web/verifier_site.js`, sur le vrai moteur dans Chromium, aux formats 390 × 844 tactile, 390 × 500, 820 × 1180,
+1180 × 820 et 1440 × 900). Les parcours :
+
+| # | ce qui est joué | ce qui est contrôlé |
+|---|---|---|
+| P1 | le C du bureau, note neuve | 8 gestes au plus ; 19,8 %, G, Mz,G, bras, la phrase ; Pourquoi (J, q) |
+| P2 | les variantes au dessin | 22,7 / 97,3 / 11,2 / 18,3 %, données gardées |
+| P3 | méthodes et seuils | 99,8 / 100,2 / 46,9 % ; carte = ◉ = PDF |
+| P4 | vue Efforts | bras, Mz,G, échelle, tirets et pointillés, Σ q = −F, bulle du point |
+| P5 | deux plats | « Vy au total » ; 19,8 % par plat, total et par plat ; refus du ½ ; plat avant 23,6 % |
+| P6 | montant CHS 88,9×4 | 15,6 %, ±X, My,G ; axe neutre et faces ; contre paroi 0,4 % ; une gorge a 3 → 20,9 % |
+| P7 à P9 | arcs, arête de 100 dont 40, doublons | fiche de l'arc, Leff 30 ou refus, « Garder un » |
+| P10 | au doigt | loupe, « Lequel ? », phrase sur une ligne, le dessin ≥ 120 px (390 × 500) ou 200 px pour les mots gorge, charge, position |
+| P11 | au clavier | toute la saisie de P1 sans souris |
+| P12 | migration | une note v1 et un C6 recalculés |
+| P13 | note PDF | titre = phrase, η = carte, la ligne des actions, trois cas |
+| P14 | rechargement | phrase, dessin, carte et volets identiques |
+
+Chaque vue est mesurée comme l'œil la voit : aucune étiquette ni aucun texte du dessin n'en recouvre un autre, rien ne
+sort de la toile, aucune erreur de console. Tous les textes du dessin de la SCÈNE sont comptés (07/12/2026 : noms des
+pièces, faces, axe neutre, repère) ; sans place libre, une étiquette secondaire (un ex æquo, le nom d'une face, Mz,G sur
+une toile de 390 × 330) se tait plutôt que d'en couvrir une autre — la carte dit le même nombre. Le dessin du KIT d'un
+gabarit C1 … C7 (`schemas.py`, partagé avec la note et la cornière) ne compte que ses étiquettes à fond (§ 5, 15).
+
+Dernier passage (07/12/2026, RS5 partie 4) : `--module soudures` 600 contrôles, dont 549 pour les parcours P1 à P14 aux
+cinq formats, sans échec ; le seul rouge est le morceau `note_pdf` sous un `python3` 3.11, qui ne lit pas
+`site/web/construire.py` (hérité ; vert sous 3.12).

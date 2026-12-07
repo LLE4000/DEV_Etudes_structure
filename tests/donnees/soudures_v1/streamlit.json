@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "cas": [
+  {
+   "nom": "C3 · Console fléchie",
+   "config": "C3",
+   "params": {
+    "h": 200.0,
+    "t": 10.0,
+    "e": 150.0,
+    "deux_cordons": true,
+    "a": 5.0,
+    "retours": false,
+    "troncons": {
+     "n": 0,
+     "l": 60.0
+    },
+    "jonction": "angle",
+    "p": 6.0,
+    "renfort": 0.0,
+    "poteau": "HEB 200",
+    "nuance_A": "S235",
+    "nuance_B": "S235"
+   },
+   "efforts": {
+    "V": 60.0,
+    "N": 0.0
+   },
+   "methode": {
+    "mode": "eurocode",
+    "ec": "directionnelle",
+    "gamma_M2": 1.25,
+    "k": 100.0,
+    "g": 9.81,
+    "gamma_F": 1.5
+   }
+  },
+  {
+   "nom": "C4 · Gousset en torsion",
+   "config": "C4",
+   "params": {
+    "bx": 200.0,
+    "by": 150.0,
+    "t": 10.0,
+    "cotes": [
+     "gauche",
+     "haut",
+     "bas"
+    ],
+    "a": 5.0,
+    "retours": false,
+    "troncons": {
+     "n": 0,
+     "l": 60.0
+    },
+    "xV": 250.0,
+    "yV": 75.0,
+    "poteau": "HEB 200",
+    "nuance_A": "S235",
+    "nuance_B": "S235"
+   },
+   "efforts": {
+    "V": 40.0,
+    "H": 0.0,
+    "N": 0.0
+   },
+   "methode": {
+    "mode": "eurocode",
+    "ec": "directionnelle",
+    "gamma_M2": 1.25,
+    "k": 100.0,
+    "g": 9.81,
+    "gamma_F": 1.5
+   }
+  }
+ ],
+ "actif": 0,
+ "identification": {
+  "projet": "",
+  "partie": "",
+  "indice": "0"
+ }
+}

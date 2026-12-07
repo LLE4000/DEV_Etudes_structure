@@ -72,6 +72,7 @@ def _constantes():
 CST = _constantes()
 REDIRECTIONS = CST.REDIRECTIONS
 ETABLI_COMPACT, ARBRE_COMPACT, OUTILS_AU_DESSIN = CST.ETABLI_COMPACT, CST.ARBRE_COMPACT, CST.OUTILS_AU_DESSIN
+DISPOSITION_PHRASE = CST.DISPOSITION_PHRASE
 NOTE_PDF, NOTES_RELEVE, PAQUETS_ENTIERS = CST.NOTE_PDF, CST.NOTES_RELEVE, CST.PAQUETS_ENTIERS
 NOTE_SOURCES, NOTE_POLICES, NOTE_REFUS = CST.NOTE_SOURCES, CST.NOTE_POLICES, CST.NOTE_REFUS
 MODULES_GABARIT = CST.MODULES_GABARIT
@@ -911,6 +912,11 @@ def page_module(cle: str, titre: str) -> str:
     biblio = _bibliotheque_du_module(cle) if cle in ETABLI_COMPACT else None
     if cle in ETABLI_COMPACT:
         corps = compact(corps, biblio, cle in ARBRE_COMPACT, cle in OUTILS_AU_DESSIN)
+    # (04/12/2026) la disposition « phrase » (constantes_site.DISPOSITION_PHRASE) : un attribut du <body>, que la feuille du
+    # module lit et qui fait charger à l'établi la couche d'interaction du module (js/etabli.js, gaté) — rien d'autre
+    if cle in DISPOSITION_PHRASE:
+        assert cle in ETABLI_COMPACT and corps.count(f'data-module="{cle}"') == 1
+        corps = corps.replace(f'data-module="{cle}"', f'data-module="{cle}" data-disposition="phrase"', 1)
     # un module qui a un CARNET (api_web/registre.carnets : ce qui sert d'une note à l'autre) : l'écran le joint à ses requêtes
     if cle in REG.carnets():
         assert corps.count(f'data-module="{cle}"') == 1

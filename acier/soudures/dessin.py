@@ -9,13 +9,15 @@ Les vues des configurations (plan de joint, coupes, élévations) vivent dans
 ``schemas.py``, sur le kit de dessin des assemblages. Ici reste un petit
 canevas SVG en pixels (hachures, flèches, textes à halo) pour l'encart.
 Palette : pièces #F1F5F9 / #E2E8F0, trait #111827, hachures #6B7280, cordon
-#D98A00, efforts #9C3341, taux vert / ocre / rouge.
+#D98A00, efforts #9C3341, taux vert / vert foncé / rouge (les seuils du site : affichage.bande).
 """
 import itertools
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
+
+from .affichage import bande, taux_texte
 
 ENCRE, TRAIT, PIECE_A, PIECE_B, CORDON, EFFORT = "#111827", "#111827", "#E2E8F0", "#F1F5F9", "#D98A00", "#9C3341"
 HACH, COTE, MUT, FOND = "#6B7280", "#374151", "#6B7280", "#FFFFFF"
@@ -25,7 +27,12 @@ _compteur = itertools.count(1)
 
 
 def _fmt(v: float, n: int = 1) -> str:
-    return f"{v:,.{n}f}".replace(",", " ").replace(".", ",")
+    """Un nombre de l'encart : milliers séparés, virgule, signe moins typographique « − », jamais « −0,0 » (un zéro
+    signé du calcul, τ⊥ = −6·10⁻¹⁵, s'écrivait « -0,0 »)."""
+    t = f"{v:,.{n}f}".replace(",", " ").replace(".", ",")
+    if t.startswith("-") and not t.strip("-0, "):
+        t = t[1:]
+    return t.replace("-", "−")
 
 
 def _larg(t: str, taille: float) -> float:
@@ -33,17 +40,15 @@ def _larg(t: str, taille: float) -> float:
     return 0.56 * taille * len(t) + 2
 
 
+# la bande 95–100 % : le vert foncé du site (charte.css, --att), comme la pastille de l'écran
+VERT_FONCE = "#15803D"
+
+
 def couleur_taux(t: Optional[float]) -> str:
-    """Vert jusqu'à 70 %, dégradé vers l'ocre à 100 %, rouge au-delà."""
-    if t is None:
-        return MUT
-    if t >= 1.0:
-        return NOK
-    if t <= 0.7:
-        return OK
-    u = (t - 0.7) / 0.3
-    c1, c2 = (0x2E, 0x7D, 0x46), (0xD9, 0x8A, 0x00)
-    return "#%02X%02X%02X" % tuple(int(round(a + (b - a) * u)) for a, b in zip(c1, c2))
+    """La couleur d'un taux, sur le SEUL jeu de seuils du module, celui du site (``affichage.bande`` : vert en dessous de
+    95 %, vert foncé de 95 à 100 %, rouge au-delà). Avant (constat du 03/12/2026) : vert jusqu'à 70 %, un dégradé vers
+    l'ocre, rouge dès 100 % pile — un troisième jeu de seuils, et un 100,0 % admis peint en rouge."""
+    return {"c": MUT, "p": OK, "f": VERT_FONCE, "r": NOK}[bande(t)]
 
 
 class Canevas:
@@ -337,7 +342,7 @@ def encart_gorge(res: Dict, W: int = 320, H: int = 330) -> str:
         cv.texte(39, 62, "τ∥", 10.5, EFFORT, "middle", True, boite=True)
         cv.texte(98, 90, nom_ch, 9.5, ENCRE, "end", True)
         cv.texte(98, 84, g["position"], 9.5, MUT, "end")
-        cv.texte(98, 76, f"η = {g['taux'] * 100:.0f} %", 11, couleur_taux(g["taux"]), "end", True)
+        cv.texte(98, 76, "η = " + taux_texte(g["taux"]), 11, couleur_taux(g["taux"]), "end", True)
         cv.texte(98, 68, "pleine pénétration", 9, MUT, "end")
         cv.texte(98, 62, "la soudure vaut la pièce", 9, MUT, "end")
     elif bout:
@@ -383,7 +388,7 @@ def encart_gorge(res: Dict, W: int = 320, H: int = 330) -> str:
         cv.texte(39, 74, "τ∥", 10.5, EFFORT, "middle", True, boite=True)
         cv.texte(98, 90, nom_ch, 9.5, ENCRE, "end", True)
         cv.texte(98, 84, g["position"], 9.5, MUT, "end")
-        cv.texte(98, 76, f"η = {g['taux'] * 100:.0f} %", 11, couleur_taux(g["taux"]), "end", True)
+        cv.texte(98, 76, "η = " + taux_texte(g["taux"]), 11, couleur_taux(g["taux"]), "end", True)
     # les valeurs
     lignes = [(f"σ⊥ = {_fmt(sp)}   τ⊥ = {_fmt(tp)}   τ∥ = {_fmt(tpar)} N/mm²", 9.5, ENCRE),
               (f"{'traction' if sp >= 0 else 'compression'} sur la gorge · τ∥ {'⊙ vers soi' if tpar >= 0 else '⊗ vers le fond'} · |f| = {_fmt(g['f'], 0)} N/mm", 8.8, MUT),
@@ -393,7 +398,7 @@ def encart_gorge(res: Dict, W: int = 320, H: int = 330) -> str:
         lignes.append((crit[:72], 9.0, ENCRE))
     a_droite = coplanaire or (bout and not pleine)                    # pas d'étiquettes à droite du dessin : une ligne de plus
     if a_droite:
-        lignes.append((f"{nom_ch} · {g['position']} · η = {g['taux'] * 100:.0f} %", 10, couleur_taux(g["taux"])))
+        lignes.append((f"{nom_ch} · {g['position']} · η = {taux_texte(g['taux'])}", 10, couleur_taux(g["taux"])))
     for i, (t, taille, coul) in enumerate(lignes):
         cv.texte(50, 24 - i * 6.3, t, taille, coul, "middle", gras=(i == len(lignes) - 1 and a_droite))
     return cv.svg()
@@ -413,7 +418,7 @@ def carte_taux(res: Dict) -> str:
                    f'{_fmt(c["l_eff"], 0)} mm eff.</span></td>'
                    f'<td style="width:45%;padding:3px 4px"><div style="height:7px;background:#f1f3f5;border-radius:3px;overflow:hidden">'
                    f'<div style="height:100%;width:{min(t, 1) * 100:.0f}%;background:{col}"></div></div></td>'
-                   f'<td style="padding:3px 4px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:{col};font-weight:600">{t * 100:.0f} %</td></tr>')
+                   f'<td style="padding:3px 4px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:{col};font-weight:600">{taux_texte(t)}</td></tr>')
     out.append("</table>")
     return "".join(out)
 

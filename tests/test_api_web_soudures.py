@@ -39,13 +39,16 @@ os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
 from acier.profiles import catalogue as CAT  # noqa: E402
+from acier.soudures import affichage as AF  # noqa: E402
 from acier.soudures import configurations as CF  # noqa: E402
+from acier.soudures import controles as CT  # noqa: E402
 from acier.soudures import criteres as K  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import formules as FO  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import routeur as RT  # noqa: E402
 from api_web import soudures as S  # noqa: E402
+from api_web import soudures_carte as SCT  # noqa: E402
 
 import modules.liaison as LI  # noqa: E402
 import modules.soudures as MS  # noqa: E402
@@ -378,29 +381,65 @@ def contenu_chip(h: str) -> str:
 
 
 def lecture_site(r: dict) -> dict:
-    """Ce que le site affiche : son verdict, ses lignes, ses messages, ses tableaux, ses fenêtres de calcul."""
+    """Ce que le site affiche : son verdict, ses lignes, ses messages, ses tableaux, ses formules.
+
+    (04/12/2026, l'écran « phrase » : le harnais SUIT) Tout est dans la CARTE unique (``r["resultat"]``) : le taux de sa
+    pastille (``.sdr-taux``, la valeur exacte au survol au-delà de 999 %) et la couleur du verdict (``data-niveau``) ; ses
+    volets repliés : les quatre lectures, les tableaux des cordons et des points (avant : deux vues du centre), les
+    contrôles (avant : les réserves en avertissements — elles y sont, une ligne chacune, avec leur état), les messages, la
+    portée ; la raison d'un calcul impossible ou interrompu (``.sdr-alerte``)."""
     h = r["resultat"]
-    v = re.search(r'<span class="chip xl (\w)"(?: title="([^"]*)")?><small>η</small>([^<]+)</span>', h)
-    # (établi compact, 12/11/2026 : le taux est sur la première ligne, « méthode choisie ◀ / à titre indicatif » sur la seconde)
+    carte = re.search(r'<article class="sdr-carte" data-statut="(\w+)"(?: data-niveau="(\w*)")?', h)
+    st = carte.group(1) if carte else ""
+    v = re.search(r'<span class="sdr-taux" data-bande="\w"(?: title="([^"]*)")?>([^<]+)</span>', h)
+    calcule = st in ("conforme", "non_conforme", "a_verifier")
     lectures = [(nom, sel, niv, taux_lu(ti, tx)) for nom, niv, ti, tx, sel in
                 re.findall(r'<b>([^<]*)</b><span class="pct (\w)"(?: title="([^"]*)")?>([^<]+)</span></div><div class="l2">'
                            r'<span class="cmp">(méthode choisie ◀|à titre indicatif)</span>', h)]
-    msgs = [(bool(g), html.unescape(re.sub(r"<sub>(.*?)</sub>", r"_\1", t))) for g, t in re.findall(r'<div class="msg( grave)?">(.*?)</div>', h)]
-    raison = re.search(r"<b>Calcul impossible</b>(.*?)</div>", re.sub(r"<sub>(.*?)</sub>", r"_\1", h))
-    vues = {x["cle"]: x["svg"] for x in r["vues"]}
+    sans_sub = lambda t: html.unescape(re.sub(r"<sub>(.*?)</sub>", r"_\1", t))  # noqa: E731
+    msgs = [(bool(g), sans_sub(t)) for g, t in re.findall(r'<div class="msg( grave)?">(.*?)</div>', h)]
+    # les réserves du moteur : les lignes des contrôles qui ne sont pas « ok », hors résistance et pièces (graves)
+    ctl = re.search(r'<details data-plan-volet="sdr-controles".*?</details>', h, re.S)
+    if ctl:
+        fam = ""
+        for m in re.finditer(r'<div class="sdr-fam">([^<]*)</div>|<div class="sdr-l" data-etat="(\w+)"><b>[^<]*</b><div>(.*?)(?: · <small>.*?</small>)?</div></div>', ctl.group(0)):
+            if m.group(1) is not None:
+                fam = m.group(1)
+            elif m.group(2) != "ok" and fam not in ("Résistance", "Pièces"):
+                msgs.append((True, sans_sub(m.group(3))))
+        por = re.search(r'<p class="sdr-portee-p">(.*?)</p>', ctl.group(0))
+        if por:
+            msgs.append((False, html.unescape(por.group(1))))
+    # (un calcul impossible dit sa raison ; un verdict interrompu, « à corriger », la dit dans ses messages et compose sa
+    #  question — « Deux cordons sur la même face : … » —, que le moteur ne nomme pas comme un message)
+    raison = re.search(r'<p class="sdr-alerte">(.*?)</p>', h) if st == "impossible" else None
+    volet = lambda cle: (re.search(rf'<details data-plan-volet="sdr-{cle}".*?</details>', h, re.S) or re.search("$", "")).group(0)  # noqa: E731
     cordons = re.findall(r'<tr class="(?:gov)?"><td class="nm">(.*?)<span>(.*?) · le plus chargé : (.*?)</span></td><td class="n">(.*?)</td>'
-                         r'<td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n"><span class="chip (\w)"(?: title="[^"]*")?>(.*?)</span></td></tr>',
-                         vues.get("cordons", ""))
+                         r'<td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n"><span class="chip (\w)"(?: title="[^"]*")?>(.*?)</span></td></tr>', volet("cordons"))
     points = re.findall(r'<tr class="(?:gov)?"><td class="nm">(.*?)<span>(.*?)</span></td>' + r'<td class="n">(.*?)</td>' * 5
-                        + r'<td class="n"><span class="chip \w"(?: title="[^"]*")?>(.*?)</span></td>' * 4 + "</tr>", vues.get("points", ""))
-    return {"eta": taux_lu(v.group(2), v.group(3)) if v else None, "niveau": v.group(1) if v else None, "lectures": lectures, "messages": msgs,
-            "raison": html.unescape(raison.group(1)) if raison else None, "cordons": cordons, "points": points}
+                        + r'<td class="n"><span class="chip \w"(?: title="[^"]*")?>(.*?)</span></td>' * 4 + "</tr>", volet("points"))
+    return {"eta": taux_lu(v.group(1) or "", v.group(2)) if v and calcule else None, "niveau": carte.group(2) if carte else None,
+            "lectures": lectures, "messages": msgs, "raison": sans_sub(raison.group(1)) if raison else None, "cordons": cordons, "points": points}
 
 
 def fr_msg(m: str) -> str:
     """L'oracle du test pour l'écriture française des messages du moteur : « 98.1 » → « 98,1 » (les renvois §x.y.z,
-    « Tab. 4.1 » et « tableau 3.3 ANB » intacts) — écrit ici indépendamment de api_web/soudures.texte_fr."""
-    return re.sub(r"(?<![§\d.,])(?<!Tab\. )(?<!tableau )(\d+)\.(\d+)(?![\d.])", r"\1,\2", m)
+    « Tab. 4.1 », « tableau 3.3 ANB » et « fig. 4.1 » intacts — la figure, citée par les réserves de l'espacement depuis le
+    03/12/2026) — écrit ici indépendamment de api_web/soudures.texte_fr."""
+    return re.sub(r"(?<![§\d.,])(?<!Tab\. )(?<!tableau )(?<!fig\. )(\d+)\.(\d+)(?![\d.])", r"\1,\2", m)
+
+
+def eta_ecrit(t: float) -> str:
+    """Le taux qu'un œil lit sur le site (03/12/2026, constat 5 : la règle unique du module, ``affichage.taux_texte``) ;
+    au-delà de 999 %, la valeur exacte au survol, celle que la brique met dans son attribut title (``taux_lu``)."""
+    titre_ = re.search(r'title="([^"]*)"', C._taux_txt(C.pct(t))[1])
+    return taux_lu(titre_.group(1) if titre_ else "", html.escape(AF.taux_texte(t)))
+
+
+def reserves_oracle(res: dict) -> list:
+    """Les réserves que l'écran doit dire, relues ICI sur les contrôles du moteur (indépendamment de controles.reserves) :
+    tout contrôle qui n'est pas « ok », hors résistance (le verdict la dit)."""
+    return [c for c in res.get("controles", []) if c["etat"] != "ok" and c["famille"] not in ("resistance", "piece")]
 
 
 def fx_nombres(h: str):
@@ -463,14 +502,19 @@ def parite_cas(etat: dict) -> list:
     r = S.resultat(e_site)
     rw = lecture_site(r)
     t = res_site.get("taux_max")
-    if res_site["statut"] == ET.REFUS:
+    # (04/12/2026, constat 1) un verdict INTERROMPU (« à corriger », sans point gouvernant : un doublon) n'affiche aucun
+    # taux, comme un refus
+    if res_site["statut"] == ET.REFUS or not res_site.get("gouvernant"):
         if rw["eta"] is not None or rs["eta"] is not None:
-            out.append("calcul impossible : un taux est affiché")
+            out.append("calcul impossible ou interrompu : un taux est affiché")
     else:
         if rs["eta"] != int(f"{t * 100:.0f}"):
             out.append(f"η Streamlit {rs['eta']} ≠ {t * 100:.2f}")
-        if rw["eta"] != C.pc(C.pct(t)) or rw["niveau"] != C.niveau(t):
-            out.append(f"η site {rw['eta']} ≠ {C.pc(C.pct(t))}")
+        # (03/12/2026, constats 4 et 5) le site écrit le taux par la règle UNIQUE du module (affichage.taux_texte : une
+        # décimale) et colore le verdict par le STATUT du moteur ; l'écran Streamlit garde l'entier (écart voulu, nommé :
+        # le taux lu des deux côtés reste à moins d'un point)
+        if rw["eta"] != eta_ecrit(t) or rw["niveau"] != S.niveau_cas(res_site):
+            out.append(f"η site {rw['eta']} ≠ {AF.taux_texte(t)} ({rw['niveau']} ≠ {S.niveau_cas(res_site)})")
         if abs(float(rw["eta"].replace(",", ".")) - rs["eta"]) > 1:
             out.append(f"η site {rw['eta']} et Streamlit {rs['eta']} s'écartent")
     # les quatre lectures
@@ -486,7 +530,14 @@ def parite_cas(etat: dict) -> list:
     site = {m: g for g, m in rw["messages"]}
     if rw["raison"] is not None:
         site[rw["raison"]] = True
-    attendu = {fr_msg(m): (m in rs["warnings"]) for m in res_st.get("messages", [])}
+    # (03/12/2026, constat 4) le site dit en avertissement les RÉSERVES du moteur (ses contrôles qui ne sont pas « ok », hors
+    # résistance) ; un message qu'une réserve reprend n'est pas répété ; la PORTÉE se dit à la fin (écart voulu : l'écran
+    # Streamlit ne montre que les messages)
+    rs_ = reserves_oracle(res_site)
+    attendu = {fr_msg(c["texte"]): True for c in rs_}
+    attendu.update({fr_msg(m): (m in rs["warnings"]) for m in res_st.get("messages", []) if not any(m in c["texte"] for c in rs_)})
+    if res_site.get("portee") and res_site["statut"] != ET.REFUS:
+        attendu[res_site["portee"]] = False
     if res_st["statut"] == ET.REFUS and not res_st.get("messages"):
         attendu["données manquantes"] = True
     if set(site) != set(attendu):
@@ -500,7 +551,7 @@ def parite_cas(etat: dict) -> list:
         nom, a_, l_, le, nat, f, eta, pos = cs
         if (html.unescape(cw[0]), html.unescape(cw[1]), html.unescape(cw[2])) != (html.unescape(nom), nat, pos) \
                 or not memes_nombres((a_, l_, le, f), cw[3:7], [ch[k] for k in ("a", "l", "l_eff", "f_max")]) \
-                or int(eta) != int(f"{ch['taux'] * 100:.0f}") or sans_blanc(cw[8]) != sans_blanc(contenu_chip(C.chip(C.pct(ch["taux"]), "p"))):
+                or int(eta) != int(f"{ch['taux'] * 100:.0f}") or sans_blanc(cw[8]) != sans_blanc(AF.taux_texte(ch["taux"])):
             out.append(f"cordon {nom} : {cs} ≠ {cw}")
     # le détail par point
     if len(rs["points"]) != len(rw["points"]):
@@ -509,7 +560,7 @@ def parite_cas(etat: dict) -> list:
         if (html.unescape(ps[0]), ps[1]) != (html.unescape(pw[0]), pw[1]) or not memes_nombres(ps[2:7], pw[2:7], [pt[k] for k in ("f", "sigma_perp", "tau_perp", "tau_par", "sigma_c")]):
             out.append(f"point {ps[:3]} ≠ {pw[:3]}")
         for k, cle in enumerate(("taux_directionnelle", "taux_simplifiee", "taux_bureau", "taux")):
-            if int(ps[7 + k]) != int(f"{pt[cle] * 100:.0f}") or sans_blanc(pw[7 + k]) != sans_blanc(contenu_chip(C.chip(C.pct(pt[cle]), "p"))):
+            if int(ps[7 + k]) != int(f"{pt[cle] * 100:.0f}") or sans_blanc(pw[7 + k]) != sans_blanc(AF.taux_texte(pt[cle])):
                 out.append(f"point {ps[:2]} : {cle}")
     # les efforts réduits au point de référence (cadre Efforts)
     if rs["efforts"] is not None:
@@ -520,8 +571,10 @@ def parite_cas(etat: dict) -> list:
     g = res_site.get("gouvernant")
     if g and rs["formules"]:
         i_g = next(i for i, c in enumerate(res_site["chaines"]) if c["nom"] == S._chaine_de(res_site).get(g["cordon"]))
-        fen = re.search(rf'<div class="flyout calcul" id="ck-c{i_g}">.*?(?=<div class="flyout calcul"|$)', r["volets"], re.S)
-        lignes_site = set(fx_nombres(fen.group(0))) if fen else set()
+        # (04/12/2026, l'écran « phrase ») les formules du point gouvernant sont dans la carte, volet « Pourquoi » (« le calcul
+        # écrit comme à la main ») : avant, la fenêtre de calcul du cordon gouvernant (le harnais SUIT)
+        del i_g
+        lignes_site = set(fx_nombres(r["resultat"]))
         for li in rs["formules"]:
             n = tuple(nombres(li.split(" = ", 1)[1])[:-1]) if " = " in li else ()
             if n and n not in lignes_site:
@@ -607,6 +660,15 @@ CACHES_VOULUS = {("C7", "pleine"): {"params/p", "params/deux_faces"}}
 # les champs de Streamlit que le site ne montre PAS, voulu (09/11/2026, R2) : l'identification de la note PDF est celle
 # de la note du site (nom, chantier, indice, date — api_web/note_cas.py) ; l'état la garde pour l'aller-retour Streamlit
 RETIRES_DU_SITE = {"identification/projet", "identification/partie", "identification/indice"}
+# les champs du site que l'écran Streamlit n'a PAS, voulus (04/12/2026, l'écran « phrase », cahier de l'écran) : la feuille
+# des préréglages (« Où sont les cordons », § 4.2 — ses tuiles posent des cordons libres) ; l'édition du référentiel figée
+# dans la note (RS4 : une note garde l'édition de la norme avec laquelle elle a été calculée) ; le plafond σ⊥ aussi en
+# compression (RS4 : une convention interne, plus sévère que l'EC3, éteinte par défaut). Aucun champ de Streamlit n'est retiré.
+AJOUTS_VOULUS = {"prereglage", "referentiel/edition", "methode/plafond_compression",
+                 # (cordons libres) la gorge UNIQUE (« même gorge » : une valeur pour tous les cordons, cahier § 4.4 — la gorge
+                 # de chaque cordon reste à son chemin) ; les épaisseurs des pièces (la borne de bonne pratique 0,7·t_min des
+                 # gorges proposées, f_y d'une pleine pénétration)
+                 "a", "params/tA", "params/tB"}
 
 
 def variantes(cfg: str):
@@ -650,7 +712,7 @@ for cfg in CF.CONFIGS:
         site = champs_site(S.resultat(S.normaliser(copy.deepcopy(e)))["donnees"])
         site_ch = {depuis_site(c) for c in site if c not in BOUTONS_SITE and not c.endswith("/+") and not c.endswith("/-")}
         manque = set(st_ch) - site_ch - CACHES_VOULUS.get((cfg, nom_v), set()) - RETIRES_DU_SITE
-        invente = site_ch - set(st_ch) - {"nom"} - ({"params/elements"} if cfg == "C8" else set())
+        invente = site_ch - set(st_ch) - {"nom"} - ({"params/elements"} if cfg == "C8" else set()) - AJOUTS_VOULUS
         if "nom" not in st_ch:
             invente.discard("nom")
         chk(f"{cfg} · {nom_v} : chaque champ de l'écran Streamlit est sur le site, et rien d'autre", not manque and not invente,
@@ -761,10 +823,18 @@ for bouton, action in ((P + "btn_new", ("ajouter", None)), (P + "btn_copy", ("du
     a = json.loads(json.dumps(etat_st()))
     if bouton.endswith("btn_new"):
         # « ＋ Cas » : le site nomme le cas COURT (« S2 » : il tient dans la ligne de l'élément d'une tablette), l'écran
-        # « Cas 2 · Console fléchie » ; tout le reste — la console C3, la méthode du cas ouvert — est le même
+        # « Cas 2 · Console fléchie »
         chk("« ＋ Cas » : le site nomme le cas court (« S2 »), l'écran Streamlit « Cas 2 · Console fléchie »",
             a["cas"][-1]["nom"] == "Cas 2 · Console fléchie" and e_site["cas"][-1]["nom"] == "S2", (a["cas"][-1]["nom"], e_site["cas"][-1]["nom"]))
-        a["cas"][-1]["nom"] = e_site["cas"][-1]["nom"]
+        # (04/12/2026, l'écran « phrase », décision § 18.2 : ÉCART VOULU) le cas ajouté par le site est NEUF — la feuille des
+        # préréglages, sans pièce ni cordon ni charge, la méthode du cas ouvert gardée ; l'écran Streamlit ajoute la console
+        # C3 et ses efforts par défaut. La note est comparée hors du cas ajouté ; le cas neuf, à ce qu'il doit être.
+        neuf = e_site["cas"][-1]
+        chk("« ＋ Cas » (écart voulu) : le site ajoute un cas NEUF — aucun cordon, aucune charge, « Où sont les cordons ? », la méthode gardée",
+            neuf["config"] == "C8" and not neuf["params"]["elements"] and not any(neuf["efforts"].values()) and (neuf.get("ecran") or {}).get("neuf")
+            and neuf["methode"] == e_site["cas"][0]["methode"], json.dumps(neuf, ensure_ascii=False)[:200])
+        a["cas"], e_site["cas"] = a["cas"][:-1], e_site["cas"][:-1]
+        a["actif"] = e_site["actif"] = 0
     chk(f"bouton {bouton[len(P):]} : même note dans les deux écrans", a["cas"] == e_site["cas"] and a["actif"] == e_site["actif"],
         json.dumps(a["cas"][-1], ensure_ascii=False)[:200])
 e2 = copy.deepcopy(e0)
@@ -874,38 +944,49 @@ for cfg in CF.CONFIGS:
             if r["resume"]["niveau"] != "x" or "Calcul impossible" not in r["resultat"]:
                 ecarts.append((cfg, "refus mal dit"))
             continue
-        if r["resume"]["taux"] != C.pct(res["taux_max"]) or r["resume"]["niveau"] != C.niveau(res["taux_max"]):
+        if not res.get("gouvernant"):
+            # (04/12/2026, constat 1) le verdict interrompu d'un doublon : « À corriger », sans taux, ni ligne par cordon
+            # (l'écran « phrase » : le statut de la carte, sa pastille « — » ; le harnais SUIT)
+            if r["resume"]["niveau"] != "c" or r["resume"]["taux"] is not None or '<span class="sdr-statut">À corriger' not in r["resultat"] \
+                    or re.search(r'<span class="sdr-taux"[^>]*>[^<—]*%', r["resultat"]):
+                ecarts.append((cfg, "verdict interrompu mal dit"))
+            continue
+        # (03/12/2026) le résumé : le taux écrit par la règle du module, en nombre (affichage.taux_nombre), la couleur du STATUT
+        if r["resume"]["taux"] != AF.taux_nombre(res["taux_max"]) or r["resume"]["niveau"] != S.niveau_cas(res):
             ecarts.append((cfg, "résumé"))
+        # (04/12/2026, l'écran « phrase » : le harnais SUIT) une ligne par cordon dans le volet « Cordons » de la carte (avant :
+        # une ligne du résultat et sa fenêtre de calcul) ; le calcul du point gouvernant, écrit comme à la main, dans la carte
+        volet_c = re.search(r'<details data-plan-volet="sdr-cordons".*?</details>', r["resultat"], re.S)
+        volet_c = volet_c.group(0) if volet_c else ""
         for i, ch in enumerate(res["chaines"]):
-            ligne = re.search(rf'<div class="el[^"]*" data-calcul="c{i}".*?<span class="pct (\w)"(?: title="([^"]*)")?>([^<]+)', r["resultat"])
-            if not ligne or taux_lu(ligne.group(2), ligne.group(3)) != C.pc(C.pct(ch["taux"])) or ligne.group(1) != C.niveau(ch["taux"]):
+            ligne = re.search(rf'<td class="nm">{re.escape(C.esc(ch["nom"]))}<span>.*?<span class="chip (\w)"(?: title="([^"]*)")?>([^<]+)</span></td></tr>', volet_c)
+            if not ligne or taux_lu(ligne.group(2) or "", ligne.group(3)) != eta_ecrit(ch["taux"]) or ligne.group(1) != C.niveau(ch["taux"]):
                 ecarts.append((cfg, f"ligne {ch['nom']}"))
-            if f'id="ck-c{i}"' not in r["volets"]:
-                ecarts.append((cfg, f"fenêtre {ch['nom']}"))
-        gov = re.findall(r'<div class="el vc gov"', r["resultat"])
-        if len(gov) != 1:
+        gov = re.findall(r'<tr class="gov">', volet_c)
+        if len(gov) != 1 or '<div class="fx">' not in r["resultat"]:
             ecarts.append((cfg, f"{len(gov)} lignes gouvernantes"))
-chk("8 configurations × 4 cas : résumé, une ligne par cordon (taux et couleur du moteur), une fenêtre par ligne, une seule gouvernante",
+chk("8 configurations × 4 cas : résumé, une ligne par cordon dans la carte (taux et couleur du moteur), une seule gouvernante, le calcul écrit",
     not ecarts, ecarts[:4])
 
-e = S.nouvel_etat()
+# (04/12/2026) la note neuve n'a plus de cas par défaut (décision § 18.2) : la console C3 d'avant, par son gabarit
+e = S._etat_demo("C3")
 r = S.resultat(e)
 res = ET.verifier(ET.cas_actif(e))
 g = res["gouvernant"]
 subs = {s.nom: s for s in FO.critere(res, g)}
 chk("le verdict écrit la vérification gouvernante, valeur ≤ limite (σ_c = 218,5 ≤ 360,0 N/mm²)",
     f"σ<sub>c</sub> = {C.fr(subs['σ_c'].res, 1)} ≤ {C.fr(subs['lim_c'].res, 1)} N/mm²" in r["resultat"])
-fen = re.search(r'<div class="flyout calcul" id="ck-c0">.*?(?=<div class="flyout calcul"|$)', r["volets"], re.S).group(0)
-chk("la fenêtre de calcul porte les formules substituées du moteur (σ_c, lim_c, η_c, |f|, σ⊥, A_w)",
+# (l'écran « phrase » : les formules du point gouvernant sont dans la carte, volet « Pourquoi » — le harnais SUIT)
+fen = r["resultat"]
+chk("la carte porte les formules substituées du moteur (σ_c, lim_c, η_c, |f|, σ⊥, A_w)",
     all(x in fen for x in ("√(105,8² + 3 × (105,8² + 31,58²))", "360/(0,8 × 1,25)", "218,5/360", "2 × 5 × 190")))
 chk("un nombre négatif au carré s'écrit entre parenthèses : √(0² + (−157,9)² + 747,9²)", "√(0² + (−157,9)² + 747,9²)" in fen and "+ −157,9²" not in fen)
-chk("les quatre lectures ont leur fenêtre (directionnelle, simplifiée, ELS k = 100, ELS k Eurocode)", 'id="ck-m"' in r["volets"]
-    and all(x in r["volets"] for x in ("EC3 directionnelle", "EC3 simplifiée", "ELS bureau k = 100", "ELS k Eurocode = 141")))
-chk("les vues : élévation, coupe, face, gorge, cordons, points, méthode", [v["cle"] for v in r["vues"]] == ["elevation", "plan", "face", "gorge", "cordons", "points", "methode"]
-    or len(r["vues"]) == 7, [v["cle"] for v in r["vues"]])
-chk("l'encart de la gorge prend la place du dessin (sa borne de 320 px, faite pour la colonne Streamlit, est levée)",
-    "max-width:320px" not in next(v["svg"] for v in r["vues"] if v["cle"] == "gorge"))
-chk("les dessins sont ceux du moteur (schemas.vues), à l'échelle", all(v["svg"].startswith("<svg") for v in r["vues"][:3]))
+chk("les quatre lectures sont dans la carte (directionnelle, simplifiée, ELS k = 100, ELS k Eurocode)", 'data-plan-volet="sdr-lectures"' in r["resultat"]
+    and all(x in r["resultat"] for x in ("EC3 directionnelle", "EC3 simplifiée", "ELS bureau k = 100", "ELS k Eurocode = 141")))
+# (04/12/2026, l'écran « phrase », cahier § 8.4 : ÉCART VOULU) deux vues — Assemblage (le dessin du moteur pour un gabarit,
+# schemas.vues) et Efforts ; les tableaux des cordons et des points sont passés dans la carte, la vue « gorge » n'est plus
+chk("les vues : Assemblage (le dessin du moteur, schemas.vues) et Efforts", [v["cle"] for v in r["vues"]] == ["assemblage", "efforts"]
+    and r["vues"][0]["svg"].startswith("<svg") and 'data-sd-vue="assemblage"' in r["vues"][0]["svg"], [v["cle"] for v in r["vues"]])
 
 # le sélecteur de gorge : trié, ✓ retenu, ★ la plus petite qui tient — chaque ligne recalculée par le moteur
 h = S.selecteur(e, "gorge-a")
@@ -946,8 +1027,14 @@ chk("★ du profilé = le plus léger qui tient (aucun plus léger ne tient)", r
 S.choisir_section(e5, "profil", best)
 chk("choisir le profilé ★ : la note le prend", ET.cas_actif(e5)["params"]["profil"] == best)
 
+def console() -> dict:
+    """(04/12/2026) La console C3 d'avant, que la note neuve ouvrait : la note neuve n'a plus de cas par défaut (décision
+    § 18.2, la feuille des préréglages) ; les contrôles qui suivent partent de la console, par son gabarit."""
+    return S._etat_demo("C3")
+
+
 titre("D · Les refus : ce que l'écran Streamlit n'accepte pas, ou ramène en silence à autre chose")
-e = S.nouvel_etat()
+e = console()
 avant = json.dumps(e, sort_keys=True)
 cas_refus = [(["params", "a"], "0,5", "Au moins 1 mm"), (["params", "h"], "5", "Au moins 10 mm"), (["params", "e"], "-10", "Au moins 0 mm"),
              (["params", "a"], "abc", "Nombre illisible"), (["methode", "gamma_M2"], "0,9", "Au moins 1"), (["methode", "g"], "9,8", "9,81 ou 10"),
@@ -964,7 +1051,7 @@ for quoi, mut in (("g = 9,8 N/kg (l'écran affiche 9,81 et calcule 9,8)", lambda
                   ("une nuance inconnue (le moteur prendrait S235)", lambda c: c["params"].__setitem__("nuance_A", "S999")),
                   ("une jonction inconnue", lambda c: c["params"].__setitem__("jonction", "x")),
                   ("une méthode inconnue", lambda c: c["methode"].__setitem__("mode", "x"))):
-    n = S.nouvel_etat()
+    n = console()
     if mut is None:
         ET.changer_config(n["cas"][0], "C8")
         n["cas"][0]["params"]["elements"][0]["cote"] = 2
@@ -974,7 +1061,7 @@ for quoi, mut in (("g = 9,8 N/kg (l'écran affiche 9,81 et calcule 9,8)", lambda
     chk(f"note venue d'un fichier avec {quoi} : refusée, et le site dit pourquoi", not rep["ok"] and "abîmée" in rep["erreur"], rep.get("erreur"))
 
 titre("D · Les effets de saisie de l'écran, et l'écriture")
-e = S.nouvel_etat()
+e = console()
 S.modifier(e, ["params", "troncons", "on"], True)
 chk("cocher « par tronçons » : n = 1 (comme l'écran : max(1, n))", ET.cas_actif(e)["params"]["troncons"]["n"] == 1)
 S.modifier(e, ["params", "troncons", "n"], "4")
@@ -986,26 +1073,29 @@ chk("« Prendre la valeur Eurocode » : k = round(k équivalent, 1) = 141,2", ET
 S.modifier(e, ["methode", "k_bureau"], 1)
 chk("« Revenir à 100 »", ET.cas_actif(e)["methode"]["k"] == K.K_BUREAU)
 S.gerer_elements(e, "ajouter")
-chk("« ＋ Cas » : une console C3 qui garde la méthode du cas ouvert", ET.cas_actif(e)["config"] == "C3" and len(e["cas"]) == 2)
+# (04/12/2026, décision § 18.2 : ÉCART VOULU) « ＋ Cas » ajoute un cas NEUF (la feuille des préréglages), la méthode gardée
+chk("« ＋ Cas » : un cas neuf (« Où sont les cordons ? ») qui garde la méthode du cas ouvert", ET.cas_actif(e)["config"] == "C8" and len(e["cas"]) == 2
+    and (ET.cas_actif(e).get("ecran") or {}).get("neuf") and ET.cas_actif(e)["methode"] == e["cas"][0]["methode"])
 S.gerer_elements(e, "supprimer", 1)
 S.gerer_elements(e, "supprimer", 0)
 chk("le dernier cas ne se supprime pas", len(e["cas"]) == 1)
 chk("message du moteur à la française : « 98.1 N/mm² » → « 98,1 N/mm² », les renvois §4.5.3.2 intacts",
     S.texte_fr("k = 98.1 N/mm² (EN 1993-1-8 §4.5.3.2, Tab. 4.1) ; 12.5 mm") == "k = 98,1 N/mm² (EN 1993-1-8 §4.5.3.2, Tab. 4.1) ; 12,5 mm")
-e = S.nouvel_etat()
+e = console()
 ET.cas_actif(e)["methode"]["mode"] = K.ELS
 r = S.resultat(e)
 chk("ELS : le message du moteur s'écrit 98,1 et 138,6 N/mm² sur le site (98.1 dans l'écran Streamlit)", "98,1 N/mm²" in r["resultat"] and "98.1" not in r["resultat"])
-e = S.nouvel_etat()
+e = console()
 ET.changer_config(ET.cas_actif(e), "C6")
 S.modifier(e, ["params", "troncons", "on"], True)
 r = S.resultat(e)
-chk("calcul impossible : le verdict dit la RAISON (le refus du moteur), pas la première note venue",
-    re.search(r"<b>Calcul impossible</b>Refus", r["resultat"]) is not None and r["resultat"].count("Refus :") == 1)
+chk("calcul impossible : la carte dit la RAISON (le refus du moteur), une fois, pas la première note venue",
+    re.search(r'<span class="sdr-statut">Calcul impossible</span>.*?<p class="sdr-alerte">Refus', r["resultat"], re.S) is not None
+    and r["resultat"].count("Refus :") == 1, r["resultat"].count("Refus :"))
 
 titre("D · Échappement : un nom saisi ne devient jamais du code")
 piege = '<img src=x onerror="alert(1)">&<script>'
-e = S.nouvel_etat()
+e = console()
 S.modifier(e, ["nom"], piege)
 ET.changer_config(ET.cas_actif(e), "C8")
 ET.cas_actif(e)["nom"] = piege
@@ -1021,12 +1111,13 @@ titre("D · Lot A : l'acier de référence dit la valeur RETENUE et son domaine 
 
 def ecran_acier(config, params, efforts=None):
     """La note d'un cas : (colonne de gauche, résultat, fenêtres de calcul)."""
-    e_ = S.nouvel_etat()
+    e_ = console()
     ET.changer_config(ET.cas_actif(e_), config)
     ET.cas_actif(e_)["params"].update(params)
     ET.cas_actif(e_)["efforts"].update(efforts or {})
     r_ = S.resultat(e_)
-    return r_["donnees"], r_["resultat"], r_["volets"]
+    # (l'écran « phrase » : les hypothèses des fenêtres de calcul sont dans la carte, volet « Référentiel » — le harnais SUIT)
+    return r_["donnees"], r_["resultat"], r_["resultat"]
 
 
 def ctl_aciers_affiches() -> list:
@@ -1055,7 +1146,7 @@ chk("rubrique Aciers, pleine pénétration et hypothèses : la valeur retenue (S
 don, res_h, _ = ecran_acier("C1", {"tA": 300.0})
 chk("une épaisseur au-delà du tableau (S235 de 300 mm) : l'écran ne s'arrête pas, le verdict dit le refus du moteur (tableau 3.3 ANB)",
     "Calcul impossible" in res_h and "tableau 3.3 ANB" in res_h and "Acier de référence impossible" in don)
-e = S.nouvel_etat()
+e = console()
 ET.cas_actif(e)["params"]["tA"] = 300.0
 ET.changer_config(ET.cas_actif(e), "C1")
 ET.cas_actif(e)["params"]["tA"] = 300.0
@@ -1106,15 +1197,20 @@ def cas_fixe(cfg, methode=None, **params):
 
 CAS_MESSAGES = [cas_fixe("C5", a_w=2.5), cas_fixe("C1", a=2.5), cas_fixe("C3", {"mode": K.ELS}), cas_fixe("C3", troncons={"n": 2, "l": 40.0})]
 chk("les cas à messages (cordons qui ne comptent pas, refus, ELS, espacement) : parité sans mutation", sum(len(parite_cas(x)) for x in CAS_MESSAGES) == 0)
-with mutant(S, "message_grave", lambda m: False):
-    chk("mutation : plus aucun avertissement en couleur → la gravité des messages rougit", sum(len(parite_cas(x)) for x in CAS_MESSAGES) > 0)
+# (03/12/2026, constat 4) les avertissements en couleur sont les RÉSERVES du moteur (ses contrôles qui ne sont pas « ok ») : un
+# message qu'une réserve reprend n'est plus répété ; la mutation porte sur elles (avant : ``message_grave``, qui ne colore plus que
+# les messages restants)
+# (04/12/2026, l'écran « phrase ») les réserves se disent dans le volet « Contrôles » de la carte, une ligne par contrôle : la
+# mutation les retire (la carte ne garde que la famille « Résistance »)
+with mutant(SCT, "FAMILLES", ((CT.RESISTANCE, "Résistance"),)):
+    chk("mutation : plus aucune réserve dite (la carte ne liste plus les contrôles) → la parité des messages rougit", sum(len(parite_cas(x)) for x in CAS_MESSAGES) > 0)
 with mutant(S, "texte_fr", lambda m: m):
     chk("mutation : les messages laissés à l'anglaise (98.1) → la parité des messages rougit", sum(len(parite_cas(x)) for x in CAS_MESSAGES) > 0)
 with mutant(S, "_normaliser_c8", lambda cas: None):
     chk("mutation : le site ne relit plus le tableau C8 comme l'écran → l'état diverge", parite_globale(3, ["C8"]) > 0)
 mins = dict(S.MINIMUMS)
 S.MINIMUMS[("params", "a")] = 0.5
-e = S.nouvel_etat()
+e = console()
 chk("mutation : minimum de la gorge à 0,5 → a = 0,7 mm passe alors que l'écran le refuse (le contrôle des minimums le voit)",
     S.modifier(e, ["params", "a"], "0,7") is None and S.MINIMUMS[("params", "a")] != 1.0)
 S.MINIMUMS.clear()
@@ -1134,7 +1230,7 @@ with mutant(S, "gerer_elements", gerer_mute):
     e_site = S.normaliser(copy.deepcopy(e0))
     S.gerer_elements(e_site, "ajouter")
     chk("mutation : « ＋ Cas » ne garde plus la méthode → la comparaison au bouton de l'écran rougit (la méthode du cas ajouté diffère)",
-        etat_st()["cas"][-1]["methode"] != e_site["cas"][-1]["methode"] and etat_st()["cas"][-1]["params"] == e_site["cas"][-1]["params"])
+        etat_st()["cas"][-1]["methode"] != e_site["cas"][-1]["methode"])
 vrai_methode = S._methode
 
 
@@ -1149,7 +1245,7 @@ with mutant(S, "_methode", methode_mutee):
     S.modifier(e_site, ["methode", "k_eurocode"], 1)
     chk("mutation : k Eurocode arrondi à l'unité → la comparaison au bouton de l'écran rougit", etat_st()["cas"] != e_site["cas"])
 with mutant(S, "_parentheses", lambda t: t):
-    fen = S.resultat(S.nouvel_etat())["volets"]
+    fen = S.resultat(console())["resultat"]
     chk("mutation : sans les parenthèses, « + −157,9² » revient (le contrôle de l'écriture le voit)", "+ −157,9²" in fen)
 
 
@@ -1167,8 +1263,8 @@ def huge_refuse() -> bool:
         avant = copy.deepcopy(e_)
         msg = S.modifier(e_, ch, "1e300")
         ok &= bool(msg) and "portée" in msg and e_ == avant
-    rr = json.loads(RT.traiter(json.dumps({"module": "soudures", "action": "modifier", "etat": S.nouvel_etat(), "chemin": ["efforts", "V"], "valeur": "1e300"})))
-    return ok and rr["ok"] and rr["message"] and rr["resume"]["taux"] == 61
+    rr = json.loads(RT.traiter(json.dumps({"module": "soudures", "action": "modifier", "etat": console(), "chemin": ["efforts", "V"], "valeur": "1e300"})))
+    return ok and rr["ok"] and rr["message"] and rr["resume"]["taux"] == 60.7       # (03/12/2026 : la règle unique du taux ; avant : 61)
 
 
 chk("une saisie hors de portée (1e300 : gorge, effort, coordonnée C8) est refusée avec un message, la note intacte", huge_refuse())
@@ -1187,14 +1283,14 @@ except ValueError as x:
     lu = str(x)
 chk("une note .stab qui porte 1e300 est refusée en français (« un nombre entre −1 000 000 et 1 000 000 »)", "un nombre entre" in lu, lu)
 
-e_ = S.nouvel_etat()
+e_ = console()
 m_n = S.modifier(e_, ["params", "troncons", "n"], str(S.N_TRONCONS_MAX + 1))
 m_ok = S.modifier(e_, ["params", "troncons", "n"], str(S.N_TRONCONS_MAX))
 chk(f"tronçons : n ≤ {S.N_TRONCONS_MAX} (au-delà, une ligne et une fenêtre par tronçon rendent l'écran illisible), écrit en data-max",
     bool(m_n) and m_ok is None and f'data-chemin="params/troncons/n" data-sorte="entier" inputmode="decimal" value="{S.N_TRONCONS_MAX}" data-min="1" data-max="{S.N_TRONCONS_MAX}"'
     in S.resultat(e_)["donnees"], (m_n, m_ok))
 
-abimees = {"un cas illisible": {"version": 1, "cas": [None]}, "cas ouvert illisible": dict(S.nouvel_etat(), actif="a"),
+abimees = {"un cas illisible": {"version": 1, "cas": [None]}, "cas ouvert illisible": dict(console(), actif="a"),
            "params illisible": {"cas": [dict(ET.nouveau_cas("C3"), params=[1])]},
            "n'est pas un nombre lisible": cas_fixe("C8", elements=[dict(CF.ELEMENT_SEGMENT, x1="abc", troncons={"n": 0, "l": 60.0})])}
 lus = {}
@@ -1204,12 +1300,12 @@ for attendu, note in abimees.items():
 chk("note abîmée : le refus est écrit en français (cas illisible, cas ouvert, params, coordonnée C8), jamais un message Python",
     all(k in v and "object has no attribute" not in v and "invalid literal" not in v for k, v in lus.items()), lus)
 try:
-    S.gerer_elements(S.nouvel_etat(), "activer", "a")
+    S.gerer_elements(console(), "activer", "a")
     g_ = "accepté"
 except ValueError as x:
     g_ = str(x)
 chk("ouvrir le cas « a » : refus clair (« cas inconnu »)", g_.startswith("cas inconnu"), g_)
-e2 = S.nouvel_etat()
+e2 = console()
 S.gerer_elements(e2, "ajouter")
 sup = []
 for idx in (99, -3):
@@ -1219,7 +1315,7 @@ for idx in (99, -3):
     except ValueError as x:
         sup.append(str(x))
 chk("supprimer le cas 99 ou −3 : refusé (ramené dans la liste, il supprimait un autre cas)", len(e2["cas"]) == 2 and all(x.startswith("cas inconnu") for x in sup), sup)
-e_ = S.nouvel_etat()
+e_ = console()
 try:
     S.choisir_section(e_, "gorge-a", "a = 1e300 mm")
     c_ = "accepté"
@@ -1255,23 +1351,27 @@ for cfg in CF.CONFIGS:
 chk("dessins : les symboles du moteur (h_p, V_y, b_pl, t_p…) s'écrivent avec leur indice ; rien d'autre ne change (texte, traits, cotes)",
     not ecarts_svg and avec_indice >= 8, (ecarts_svg, avec_indice))
 chk("dessins : un nom saisi (« plat_A ») n'est pas pris pour un symbole", S.indices_svg('<text font-size="10">plat_A · h_p</text>').startswith('<text font-size="10">plat_A · h<tspan'))
-enc = next(v["svg"] for v in S.resultat(S.nouvel_etat())["vues"] if v["cle"] == "gorge")
+# (04/12/2026, l'écran « phrase », cahier § 8.4 : ÉCART VOULU) l'encart de la gorge n'est plus une vue du site ; le moteur le
+# dessine toujours (schemas.vues, l'écran Streamlit) — son écriture des indices est contrôlée sur le SVG que S.vues en rend
+enc = next(v["svg"] for v in S.vues(ET.verifier(console()["cas"][0])) if v["cle"] == "gorge")
 chk("encart de la gorge : σ_c ≤ fu/(βw·γM2) écrit σ<sub>c</sub> ≤ f<sub>u</sub>/(β<sub>w</sub>·γ<sub>M2</sub>) (tspans)",
     "fu/" not in enc and ">u</tspan>" in enc and ">w</tspan>" in enc and ">M2</tspan>" in enc)
 with mutant(S, "indices_svg", lambda s: s):
     brut = S.resultat(cas_fixe("C3"))["vues"][0]["svg"]
     chk("mutation : sans indices, « h_p = 200 » revient dans le dessin (le contrôle le voit)", re.search(r">[^<]*\bh_p", brut) is not None)
 
-r_ = S.resultat(S.nouvel_etat())
-pts = next(v["svg"] for v in r_["vues"] if v["cle"] == "points")
+r_ = S.resultat(console())
+# (l'écran « phrase » : le détail par point et le calcul écrit sont dans la carte — le harnais SUIT)
+pts = re.search(r'<details data-plan-volet="sdr-points".*?</details>', r_["resultat"], re.S).group(0)
 eff = re.search(r"Au point de référence.*?</div>", r_["donnees"]).group(0)
-chk("signe moins typographique « − » dans le détail par point, les efforts réduits et la fenêtre de calcul (−105,8 ; −60,0 kN)",
-    "−105,8" in pts and not re.search(r">-\d", pts) and "−60,0 kN" in eff and "−60,00 kN" in r_["volets"] and not re.search(r"[ >(]-\d", eff))
+chk("signe moins typographique « − » dans le détail par point, les efforts réduits et le calcul écrit (−105,8 ; −60,0 kN)",
+    "−105,8" in pts and not re.search(r">-\d", pts) and "−60,0 kN" in eff and "−60,00 kN" in r_["resultat"] and not re.search(r"[ >(]-\d", eff))
 
 e_ = cas_fixe("C3", {"mode": K.ELS})
 r_ = S.resultat(e_)
-fen = re.search(r'<div class="flyout calcul" id="ck-c0">.*?(?=<div class="flyout calcul"|$)', r_["volets"], re.S).group(0)
-lim_tab = re.search(r'<td class="n">([^<]*N/mm)</td><td class="n"><span class="chip', fen).group(1)
+fen = r_["resultat"]                    # (l'écran « phrase » : le tableau et le calcul écrit sont dans la carte)
+# (l'écran « phrase » : plus de tableau de la fenêtre de calcul ; la limite se lit dans le verdict écrit de la carte)
+lim_tab = re.search(r"F<sub>adm</sub> = ([^<]*N/mm)", fen).group(1)
 lim_fx = re.search(r"F<sub>adm</sub></span>.*?<span class=\"r\">([^<]*)</span>", fen).group(1)
 chk("ELS : la limite du tableau et du verdict s'écrit comme la formule du moteur (F_adm = 98,1 × 5 = 490,5 → « 491 N/mm » partout)",
     lim_tab == lim_fx == "491 N/mm" and "F<sub>adm</sub> = 491 N/mm" in r_["resultat"], (lim_tab, lim_fx))
@@ -1302,7 +1402,7 @@ chk("la pastille η du verdict ne se comprime pas sous une comparaison longue (p
 
 # ====================================================================== G. l'établi compact
 titre("G · L'établi compact (la mise en forme des poutres, 12/11/2026)")
-e = S.nouvel_etat()
+e = console()
 r = S.resultat(e)
 d, h = r["donnees"], r["resultat"]
 SEC2 = ' data-secondaire="1"'
@@ -1319,74 +1419,64 @@ def sans_nom(c):
 chk("un cas neuf s'appelle « S1 » (court : il tient dans la ligne de l'élément) ; le moteur le nomme « C3 · Console fléchie » ; tout le reste "
     "de la note neuve est celle du moteur", e["cas"][0]["nom"] == S.NOM_DEFAUT == "S1" and ET.nouvel_etat()["cas"][0]["nom"] == "C3 · Console fléchie"
     and sans_nom(e["cas"][0]) == sans_nom(ET.nouvel_etat()["cas"][0]) and sans_nom(e) == sans_nom(ET.nouvel_etat()) | {"cas": e["cas"]}, e["cas"][0]["nom"])
-chk("la colonne de gauche est celle de l'établi compact : la ligne du cas ouvert (la configuration se lit dans la liste), puis ses rubriques",
-    'class="et-arbre et-arbre-c" data-cassoudure="0"' in d and d.count('data-chemin="nom"') == 1
-    and '<span class="nom">S1</span><span class="dim">· C3 · Console fléchie</span>' in d and ">Nom<" not in d.split('data-sec="as"')[1].split("</div></div>")[0])
-chk("sept rubriques — l'assemblage (seule ouverte), la géométrie, la soudure, les efforts, les aciers, puis deux secondaires (hypothèses ; "
-    "note PDF et reprise)", rubriques(d) == [(" open", "as", ""), ("", "geo", ""), ("", "so", ""), ("", "ef", ""), ("", "ac", ""), ("", "me", SEC2),
-                                              ("", "fi", SEC2)], rubriques(d))
+# (04/12/2026, l'écran « phrase » : le harnais SUIT) l'établi compact des soudures (la ligne du cas, ses rubriques, une ligne de
+# résultat par cordon et sa fenêtre, l'en-tête technique des vues) devient la disposition « phrase » — la phrase et ses mots,
+# leurs éditeurs rendus cachés (les MÊMES champs, aux mêmes chemins : la parité de C ci-dessus), le dessin, une seule carte.
+# Les garanties de ce bloc sont gardées là où elles ont encore un sens ; tests/test_soudures_phrase.py porte la phrase.
+EDS = {m.group(1): m.group(2) for m in re.finditer(r'<section class="sdr-ed[^"]*" data-sd-ed="(\w+)"[^>]*>(.*?)</section>', d, re.S)}
+chk("la phrase : le mot du cas (« S1 ▾ ») et la pièce (« Console fléchie C3 ») ; chaque champ de l'écran Streamlit dans l'éditeur de son mot "
+    "(dimensions, soudure, charge, méthode, aciers)",
+    re.search(r'data-sd-mot="cas"[^>]*>S1 ▾</button>', d) is not None and re.search(r'data-sd-mot="piece"[^>]*>[^<]*C3</button>', d) is not None
+    and 'data-chemin="params/h"' in EDS.get("dims", "") and 'data-chemin="params/a"' in EDS.get("forme", "")
+    and 'data-chemin="efforts/V"' in EDS.get("charge", "") and 'data-chemin="methode/gamma_M2"' in EDS.get("methode", "")
+    and 'data-chemin="params/nuance_A"' in EDS.get("acier", ""), sorted(EDS))
 d8 = S.resultat(cas_fixe("C8"))["donnees"]
-chk("cordons libres (C8) : une rubrique « Cordons libres » à la place de la géométrie et de la soudure",
-    [k for _, k, _ in rubriques(d8)] == ["as", "c8", "ef", "ac", "me", "fi"], rubriques(d8))
-e_t = S.nouvel_etat()
+chk("cordons libres (C8) : le tableau des cordons libres dans l'éditeur du mot « forme »",
+    re.search(r'data-sd-ed="forme"[^>]*>.*?data-chemin="params/elements/0/x1"', d8, re.S) is not None, "")
+e_t = console()
 S.modifier(e_t, ["params", "troncons", "on"], True)
 d_t = S.resultat(e_t)["donnees"]
 chk("les explications longues sont au survol de ⓘ, plus en paragraphes : ce que fait l'assemblage, ce que change la méthode, les tronçons, "
-    "les cordons libres, l'identification de la note",
+    "les cordons libres",
     f'title="{C.esc(CF.CONFIGS["C3"]["description"])}"' in d and 'title="Efforts de calcul (ELU) : EN 1993-1-8 §4.5.3' in d
     and f'title="{C.esc(S.TRONCONS_AIDE)}"' in d_t and 'class="hint">' + C.esc(S.TRONCONS_AIDE) not in d_t
-    and '<div class="grp">Segments et arcs<span class="aide" title="Chaque ligne est un segment (P1 → P2)' in d8
-    and '<div class="grp">Identification de la note PDF<span class="aide" title="' in d, "")
-chk("la tête du résultat : le nom du cas, puis la configuration et la méthode ; plus de phrase sous le titre de la page",
-    '<div class="et-rp"><b>S1</b><span>C3 · Console fléchie · Eurocode directionnelle</span></div>' in h and r["phrase"] == "", h[:200])
+    and '<div class="grp">Segments et arcs<span class="aide" title="Chaque ligne est un segment (P1 → P2)' in d8, "")
+chk("la tête de la carte : le taux, le statut, la méthode et la portée ; plus de phrase sous le titre de la page",
+    '<span class="sdr-portee">EC3 directionnelle · les cordons</span>' in h and r["phrase"] == "", h[:200])
 res_g = ET.verifier(ET.cas_actif(e))
-B = re.findall(r'<section class="et-bloc (\w+)" data-theme="(\d)">.*?<span class="n">([^<]+)</span><span class="e">([^<]+)</span>.*?'
-               r'class="et-tout" data-calcul="(\w+)"', h, re.S)
-chk("deux blocs : « Cordons » (son état, son taux ; « tout le calcul » ouvre la fenêtre du cordon gouvernant) et « Les quatre lectures » "
-    "(la fenêtre des quatre méthodes)",
-    B == [("ok", "0", "Cordons", f"Conforme · {C.pc(C.pct(res_g['taux_max']))}{C.NBSP}%", "c0"), ("inc", "1", "Les quatre lectures", "mêmes efforts", "m")], B)
-chk("le bloc « Cordons » dit les efforts saisis et leur nature (ELU ou service)", '<div class="et-bloc-ef">Efforts de calcul (ELU) : V = 60' in h, "")
 g_ = res_g["gouvernant"]
 subs_ = {x.nom: x for x in FO.critere(res_g, g_)}
-cmp_att = f"σ<sub>c</sub> = {C.fr(subs_['σ_c'].res, 1)} ≤ {C.fr(subs_['lim_c'].res, 1)} N/mm² · {g_['position']}"
-L_ = re.findall(r'<div class="el vc( gov)?" data-calcul="(c\d)"[^>]*><div class="l1"><b>([^<]+)</b><button class="prof" data-pk="([^"]+)"[^>]*>.*?'
-                r'<span>([^<]+)</span>.*?<span class="pct (\w)">([^<]+)</span></div><div class="l2"><span class="cmp">(.*?)</span>', h)
-chk("une ligne par cordon : sa gorge (un bouton, elle se choisit), son taux, ce qu'il compare à son point le plus chargé et où ; "
-    "une seule gouvernante ; chacune ouvre sa fenêtre",
-    [(x[1], x[2], x[4]) for x in L_] == [("c0", "Cordon droit", "a = 5 mm"), ("c1", "Cordon gauche", "a = 5 mm")]
-    and [bool(x[0]) for x in L_].count(True) == 1 and all(x[7] == cmp_att for x in L_), (L_, cmp_att))
-chk("le verdict ouvre la fenêtre du cordon gouvernant ; trois fenêtres (deux cordons, les quatre lectures)",
-    '<div class="verdict" data-calcul="c0"' in h and re.findall(r'id="ck-(\w+)"', r["volets"]) == ["c0", "c1", "m"])
-chk("chaque vue porte son en-tête technique : le titre, la configuration, la méthode et son coefficient ; à droite les efforts saisis",
-    all('class="et-ent"' in v.get("entete", "") and "<span>· C3 · Console fléchie</span>" in v["entete"]
-        and '<div class="l2">Eurocode directionnelle · S235 · γM2 = 1,25</div>' in v["entete"].replace(C.NBSP, " ")
-        and v["entete"].count('<div class="et-eff"><span><i>V</i><b>60,0</b><small>kN</small></span></div>') == 1 for v in r["vues"])
-    and [re.search(r"<b>([^<]+)</b>", v["entete"]).group(1) for v in r["vues"]][:3] == ["ÉLÉVATION", "COUPE HORIZONTALE", "VUE DE FACE"],
-    r["vues"][0].get("entete"))
+cmp_att = f"σ<sub>c</sub> = {C.fr(subs_['σ_c'].res, 1)} ≤ {C.fr(subs_['lim_c'].res, 1)} N/mm²"
+VC = re.search(r'<details data-plan-volet="sdr-cordons".*?</details>', h, re.S)
+L_ = re.findall(r'<tr class="(gov)?"><td class="nm">([^<]+)<span>', VC.group(0) if VC else "")
+chk("une ligne par cordon dans la carte (volet « Cordons »), une seule gouvernante ; la carte écrit la vérification gouvernante",
+    [x[1] for x in L_] == ["cordon droit", "cordon gauche"] and [bool(x[0]) for x in L_].count(True) == 1 and cmp_att in h, (L_, cmp_att))
+chk("les quatre lectures dans la carte (volet « Les quatre lectures »), mêmes efforts", 'data-plan-volet="sdr-lectures"' in h)
 r5 = S.resultat(cas_fixe("C5"))
-chk("C5 : la ligne « Profilé soudé » porte le profilé (il se choisit) ; l'en-tête des vues porte les efforts saisis avec leur indice",
+chk("C5 : la ligne « Profilé soudé » de la carte porte le profilé (il se choisit) ; la phrase dit les efforts saisis",
     re.search(r'<b>Profilé soudé</b><button class="prof" data-pk="profil"', r5["resultat"]) is not None
-    and "sur la platine · t<sub>p</sub> = " in r5["resultat"] and re.search(r'<i>[VMN]</i><sub>[yz]</sub><b>', r5["vues"][0]["entete"]) is not None,
-    r5["vues"][0]["entete"][-300:])
-chk("plus de cadre « Dans cette note » ; un cas seul : pas de statut de note (le verdict le dit)", r["elements"] == "" and r["statut_html"] == "")
-e2_ = S.nouvel_etat()
+    and "sur la platine · t<sub>p</sub> = " in r5["resultat"] and re.search(r'data-sd-mot="charge"[^>]*>[^<]*kN', r5["donnees"]) is not None,
+    re.search(r'data-sd-mot="charge"[^>]*>[^<]*', r5["donnees"]))
+chk("plus de cadre « Dans cette note » ; pas de statut de note (la carte et le mot du cas le disent)", r["elements"] == "" and r["statut_html"] == "")
+e2_ = console()
 S.gerer_elements(e2_, "ajouter")
-chk("ajouter un cas : « S2 », ouvert ; la note dit alors son statut", [c["nom"] for c in e2_["cas"]] == ["S1", "S2"] and e2_["actif"] == 1
-    and S.resultat(e2_)["statut_html"] != "", [c["nom"] for c in e2_["cas"]])
+d2_ = S.resultat(e2_)["donnees"]
+chk("ajouter un cas : « S2 », ouvert ; le mot du cas les liste (S1, S2)", [c["nom"] for c in e2_["cas"]] == ["S1", "S2"] and e2_["actif"] == 1
+    and 'data-activer="0"' in d2_ and 'data-activer="1"' in d2_, [c["nom"] for c in e2_["cas"]])
 S.gerer_elements(e2_, "dupliquer", 0)
 chk("copier S1 (par son rang) : la copie s'insère juste après lui, et s'ouvre", [c["nom"] for c in e2_["cas"]] == ["S1", "S1 (copie)", "S2"]
     and e2_["actif"] == 1, [c["nom"] for c in e2_["cas"]])
 S.gerer_elements(e2_, "ajouter")
 chk("le cas ajouté prend le premier nom libre : « S4 » (trois cas dans la note)", e2_["cas"][-1]["nom"] == "S4", e2_["cas"][-1]["nom"])
-e_c = S.nouvel_etat()
+e_c = console()
 ET.changer_config(ET.cas_actif(e_c), "C1")
-chk("un nom court ne suit plus la configuration (« S1 » reste « S1 » en C1) : la liste et la tête des résultats la disent",
-    e_c["cas"][0]["nom"] == "S1" and '<span class="dim">· C1 · Recouvrement</span>' in S.resultat(e_c)["donnees"]
-    and "<span>C1 · Recouvrement · " in S.resultat(e_c)["resultat"])
-e_x = S.nouvel_etat()
+chk("un nom court ne suit plus la configuration (« S1 » reste « S1 » en C1) : le mot du cas et celui de la pièce le disent",
+    e_c["cas"][0]["nom"] == "S1" and re.search(r'data-sd-mot="piece"[^>]*>Recouvrement C1</button>', S.resultat(e_c)["donnees"]) is not None,
+    re.search(r'data-sd-mot="piece"[^>]*>[^<]*', S.resultat(e_c)["donnees"]))
+e_x = console()
 S.modifier(e_x, ["efforts", "V"], "600")
-CMPX = re.findall(r'<span class="cmp">(.*?)</span>', S.resultat(e_x)["resultat"])[:2]
-chk("un cordon dépassé s'écrit « > », jamais « ≤ »", all("&gt;" in x and "≤" not in x for x in CMPX) and len(CMPX) == 2, CMPX)
+CMPX = re.findall(r'<b>Critère</b><div>(.*?)</div>', S.resultat(e_x)["resultat"])
+chk("un cordon dépassé s'écrit « > », jamais « ≤ »", CMPX and all("&gt;" in x and "≤" not in x for x in CMPX), CMPX)
 
 # ---- lot A, deuxième passe : la vue Méthode = le calcul (S1), l'hypothèse d'épaisseur (S3), la gorge de pleine résistance (S9)
 from acier import materiaux as MA  # noqa: E402
