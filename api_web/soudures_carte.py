@@ -40,8 +40,8 @@ def _pt(P, nd: int = 0) -> str:
     return f"({SP.fr(P[0], nd)} ; {SP.fr(P[1], nd)})"
 
 
-def _q(v) -> str:
-    return f"({SP.fr(v[0], 1)} ; {SP.fr(v[1], 1)}" + (f" ; {SP.fr(v[2], 1)}" if len(v) > 2 and abs(v[2]) > 0.05 else "") + ")"
+def _q(v, nd: int = 1) -> str:
+    return f"({SP.fr(v[0], nd)} ; {SP.fr(v[1], nd)}" + (f" ; {SP.fr(v[2], nd)}" if len(v) > 2 and abs(v[2]) > 0.05 else "") + ")"
 
 
 def nom_point(cas: Dict, res: Dict, c: Dict) -> Dict:
@@ -319,10 +319,12 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
             prem = False
     crit = (res.get("critiques") or [None])[0]
     if crit:
-        h += _ligne("Au point", f"{_pt(crit['point'], 1)} : q direct {_q(crit['q_direct'])} + q moment {_q(crit['q_moment'])} = "
-                                f"<b>q {_q(crit['q'])} N/mm</b> · |q| {SP.fr(crit['q_n'], 1)}")
-        h += _ligne("Gorge", f"σ<sub>⊥</sub> {SP.frs(crit['sigma_perp'], 1)} · τ<sub>⊥</sub> {SP.frs(crit['tau_perp'], 1)} · "
-                             f"τ<sub>∥</sub> {SP.frs(crit['tau_par'], 1)} MPa")
+        # (07/12/2026) le détail à deux décimales, comme la recette et la note : q (−293,41 ; −354,61), |q| 460,26 — la
+        # bulle d'un point, elle, garde une décimale (spécification § 5.3)
+        h += _ligne("Au point", f"{_pt(crit['point'], 1)} : q direct {_q(crit['q_direct'], 2)} + q moment {_q(crit['q_moment'], 2)} = "
+                                f"<b>q {_q(crit['q'], 2)} N/mm</b> · |q| {SP.fr(crit['q_n'], 2)}")
+        h += _ligne("Gorge", f"σ<sub>⊥</sub> {SP.frs(crit['sigma_perp'], 2)} · τ<sub>⊥</sub> {SP.frs(crit['tau_perp'], 2)} · "
+                             f"τ<sub>∥</sub> {SP.frs(crit['tau_par'], 2)} MPa")
     if f.get("critere"):
         h += _ligne("Critère", f["critere"])
     b = res.get("bilans")

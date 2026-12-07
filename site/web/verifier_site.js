@@ -6815,6 +6815,11 @@ const principal = async () => {
         A('« EC3 directionnelle · les cordons »', /EC3 directionnelle · les cordons/.test(c2), c2.slice(0, 120));
         A('G (365,68 ; 0,00) · Mz,G +11,885 · bras 365,68', /G \(365,68 ; 0,00\)/.test(c2) && /\+11,885/.test(c2) && /bras 365,68/.test(c2), c2.slice(0, 200));
         A('phrase « soudé en C 150 / 200 / 150 · 3 passes · a 10 · Vy −32,5 kN à 260 du plat »', /soudé\s*en C\s*150 \/ 200 \/ 150\s*·\s*3 passes\s*⇄?\s*·\s*a 10\s*·\s*Vy −32,5 kN\s*à 260 du plat/.test(phrase), phrase);
+        // (07/12/2026) le volet « Pourquoi » de la recette (§ 16) : Leff 440, A 4 400, J 4 050,46 cm⁴, le transport et q au point
+        const pq = await lirePourquoi(p, f, o);
+        A('Pourquoi : Leff 130 + 180 + 130 = 440 · A 4 400 · J 4 050,46 cm⁴ · Mz,G = 0 + (−365,68 mm) × (−32,50 kN) · q (−293,41 ; −354,61) · |q| 460,26',
+          /130 \+ 180 \+ 130 = 440/.test(pq) && /A 4\s?400/.test(pq) && /J 4\s?050,46/.test(pq) && /\(−365,68 mm\) × \(−32,50 kN\) = \+11,885/.test(pq)
+          && /q \(−293,41 ; −354,61\)/.test(pq) && /460,26/.test(pq), pq.slice(0, 400));
         await cap('P1_c');
       },
       async P2(p, f, o, A, cap) {
