@@ -13,7 +13,7 @@ s'écrivent « (270 ; ±100) » ; une composante nulle ne s'écrit pas. Rien n'e
 from typing import Dict, Optional
 
 from acier.soudures import controles as CT
-from acier.soudures.affichage import taux_texte
+from acier.soudures.affichage import bande, taux_texte
 
 from . import commun as C
 from . import soudures_phrase as SP
@@ -76,8 +76,12 @@ def texte_point(cas: Dict, res: Dict) -> str:
             cordons = n0["cordon"] if n0["cordon"] == n1["cordon"] else f"{n0['cordon']} et {n1['cordon']}"
             ou = "bouts libres" if n0["ou"] == "bout libre" else n0["ou"]
             return f"{cordons} · {ou} ({SP.fr(p0[0], 0)} ; ±{SP.fr(abs(p0[1]), 0)})"
-        if n0["cordon"] == n1["cordon"] and len(n0["ou"]) == 2 and len(n1["ou"]) == 2 and n0["ou"][1] == n1["ou"][1] and n0["ou"][0] != n1["ou"][0]:
-            return f"{n0['cordon']} · ±{n0['ou'][1]}"
+        if len(n0["ou"]) == 2 and len(n1["ou"]) == 2 and n0["ou"][1] == n1["ou"][1] and n0["ou"][0] != n1["ou"][0]:
+            # (deux points opposés sur un axe global : un seul cordon, ou un arc et son opposé — 07/12/2026)
+            if n0["cordon"] == n1["cordon"]:
+                return f"{n0['cordon']} · ±{n0['ou'][1]}"
+            a, b = sorted((n0["cordon"], n1["cordon"]), key=len)
+            return f"{a} et {'son opposé' if b == a + ' opposé' else b} · ±{n0['ou'][1]}"
     t = f"{ns[0]['cordon']}, {ns[0]['ou']} {_pt(crit[0]['point'])}"
     for n, c in zip(ns[1:], crit[1:]):
         t += f" · ex æquo : {n['cordon']}, {n['ou']} {_pt(c['point'])}"
@@ -157,6 +161,11 @@ def carte(etat: Dict, cas: Dict, res: Optional[Dict], fragments: Optional[Dict] 
             h += f'<p class="sdr-reserve">{ecrire(c.get("court") or c["texte"])}</p>'
         if len(echecs + res_) > 2:
             h += f'<p class="sdr-reserve">+{len(echecs + res_) - 2}</p>'
+        # (07/12/2026, D8 de la relecture) un cordon libre plus long que 150·a : le moteur demande s'il y a recouvrement
+        # (§4.11, ``controles.joint_long``) — la réponse se donne ici, comme « deux faces ? » ; le moteur la lit
+        if any(str(c.get("cle", "")).startswith("recouvrement:") and c["etat"] == CT.MANQUANT for c in res.get("controles") or []):
+            h += ('<div class="sdr-actions"><button type="button" class="btn" data-agir data-chemin="recouvrement" data-valeur="1">Recouvrement (βLw)</button>'
+                  '<button type="button" class="btn" data-agir data-chemin="recouvrement" data-valeur="0">Pas de recouvrement</button></div>')
     if dp and dp.get("mode") == "symetrie" and calcule:
         tot = (dp.get("total") or {}).get("efforts") or {}
         pp = ((dp.get("par_plat") or [{}])[0]).get("efforts") or {}
@@ -351,13 +360,19 @@ def fiches(cas: Dict, res: Dict, st: str) -> str:
     out = []
     s = SP.sorte(cas)
     calcule = st in ("conforme", "non_conforme", "a_verifier")
+
+    def bd(t: Optional[float]) -> str:
+        # (07/12/2026) la pastille d'une fiche suit la carte : un verdict « à vérifier » n'a jamais de pastille verte
+        # (spécification § 12) — avant, l'arc d'un secteur unique s'écrivait en vert sous une carte « À vérifier »
+        b = bande(t)
+        return "n" if st == "a_verifier" and b in ("p", "f") else b
     for el in res.get("elements") or []:
         if not el.get("actif") or el.get("l_depose") is None:
             continue
         arc = el.get("type") == "arc"
         ident = el.get("id") or el.get("nom") or str(el["index"])
         t = el.get("taux")
-        tt = (f'<span class="sdr-taux" data-bande="{"r" if t and t > 1 else "f" if t and t >= 0.95 else "p"}">{C.esc(taux_texte(t))}</span>'
+        tt = (f'<span class="sdr-taux" data-bande="{bd(t)}">{C.esc(taux_texte(t))}</span>'
               if calcule and t is not None else "")
         titre = (el["nom"][:1].upper() + el["nom"][1:]) if arc else f"Cordon {SP.NOMS_BORDS.get(ident, el['nom'])}"
         kv = ""
@@ -393,7 +408,7 @@ def fiches(cas: Dict, res: Dict, st: str) -> str:
         sg = -1.0 if ((cas.get("ecran") or {}).get("vue") or {}).get("piece") == "plat" else 1.0
         for i, c in enumerate(res.get("critiques") or []):
             n = nom_point(cas, res, c)
-            out.append(_fiche_point(f"point:{i}", f"{n['cordon']}, {n['ou']} {_pt(c['point'], 1)}", c["taux"]["choisie"], c, sg))
+            out.append(_fiche_point(f"point:{i}", f"{n['cordon']}, {n['ou']} {_pt(c['point'], 1)}", c["taux"]["choisie"], c, sg, bd(c["taux"]["choisie"])))
         for k, s_ in enumerate(res.get("stations") or []):
             out.append(_fiche_point(f"station:{k}", f"{s_.get('chaine') or s_['cordon']} {_pt(s_['point'], 1)}", None, s_, sg))
         pr, t = res.get("proprietes") or {}, res.get("torseur") or {}
@@ -407,9 +422,9 @@ def fiches(cas: Dict, res: Dict, st: str) -> str:
     return f'<div class="sdr-fiches" hidden>{"".join(out)}</div>'
 
 
-def _fiche_point(cle: str, titre: str, taux: Optional[float], p: Dict, sg: float) -> str:
+def _fiche_point(cle: str, titre: str, taux: Optional[float], p: Dict, sg: float, couleur: str = "") -> str:
     q = lambda v: [sg * x for x in v]  # noqa: E731 — la pièce désignée : l'action ou la réaction (Σ q = ±F)
-    tt = (f'<span class="sdr-taux" data-bande="{"r" if taux > 1 else "f" if taux >= 0.95 else "p"}">{C.esc(taux_texte(taux))}</span>'
+    tt = (f'<span class="sdr-taux" data-bande="{couleur or bande(taux)}">{C.esc(taux_texte(taux))}</span>'
           if taux is not None else "")
     kv = (f"<span>q direct</span><b>{_q(q(p['q_direct']))}</b><span>+ q moment</span><b>{_q(q(p['q_moment']))}</b>"
           f"<span>= q</span><b>{_q(q(p['q']))} N/mm</b><span>|q|</span><b>{SP.fr(p.get('q_n', 0), 1)}</b>")

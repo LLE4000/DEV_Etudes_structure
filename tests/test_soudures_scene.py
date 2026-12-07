@@ -13,6 +13,10 @@ cas de la RECETTE du cahier (§ 6, § 16) : ce que l'œil lit.
      suivante la lira de même) — les textes dessinés sont ceux que la scène a placés.
   4. UNE CHARGE PAS ENCORE POSÉE (« charge ? ») ne dessine ni point critique ni flèche de flux (tous les points seraient
      ex æquo à 0 %).
+  5. L'ENCART DE LA COUPE (deux plats) : aucun texte sur le point de charge, aucun hors de l'encart.
+  6. CE QUE LE DESSIN MONTRE D'UN CAS (07/12/2026) : deux plats « par plat », la charge du plat qui gouverne (pas le
+     total) ; le montant, le texte de sa charge placé par la scène (au téléphone, il ne couvre plus l'étiquette d'un arc ;
+     contre paroi, la force le long de l'axe en ⊙/⊗) ; deux copies d'un cordon ne font pas un angle.
 
 Chaque garantie rougit si on la retire (mutations à la fin).
 
@@ -20,6 +24,7 @@ Lancement : python3 tests/test_soudures_scene.py (depuis la racine du dépôt).
 """
 import copy
 import html
+import math
 import os
 import re
 import sys
@@ -32,6 +37,7 @@ sys.path.insert(0, RACINE)
 from acier.soudures import affichage as AFF  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import scene as SCN  # noqa: E402
+from acier.soudures import topologie as TP  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import soudures as S  # noqa: E402
 from api_web import soudures_dessin as SD  # noqa: E402
@@ -309,6 +315,42 @@ for nom in ("2 plats symétriques", "2 plats, N refusé", "2 plats par plat"):
     d = defauts_coupe(svg)
     chk(f"{nom} : l'encart de la coupe est lisible ({len(re.findall('<text', svg.split('data-sd-encart')[-1]))} textes)", not d, d)
 
+# ====================================================================== 6 · ce que le dessin montre d'un cas (07/12/2026)
+print("\n6 · deux plats par plat : la charge du plat qui gouverne ; le montant : sa charge placée ; un doublon n'est pas un angle")
+TEL = (390, 560)               # la toile du téléphone au repos (390 × 844 : la phrase, la barre, la carte repliée)
+
+
+def labels_tel(e, vue="assemblage"):
+    cas = e["cas"][e["actif"]]
+    res = ET.verifier(cas)
+    sc = SCN.scene(cas, res, SD.options_vue(cas))
+    cad = SCN.cadre(sc, TEL[0], TEL[1] - 50, SD._marges(sc, True, vue == "efforts"))
+    return sc, SCN.etiquettes(sc, vue, 1.0 / cad["s"], [cad["x1"], cad["y1"], cad["x2"], cad["y2"]])
+
+
+sc_pp, _ = labels_tel(CAS["2 plats par plat"])
+svg_pp = texte(rendre(CAS["2 plats par plat"], TOILES["PC"])["vues"][0]["svg"])
+chk("2 plats par plat : la charge dessinée est celle du plat qui gouverne (Vy −32,5 · N +5, « plat avant »), pas le total −65",
+    sc_pp["charge"].get("plat") == "plat avant" and {c["cle"]: c["valeur"] for c in sc_pp["charge"]["composantes"]} == {"Vy": -32.5, "N": 5.0}
+    and "Vy −32,5 kN (plat avant)" in svg_pp and "−65" not in svg_pp, (sc_pp["charge"], svg_pp[:200]))
+for nom in ("montant CHS", "un arc", "deux arcs opposés", "montant contre paroi"):
+    sc_m, labs = labels_tel(CAS[nom])
+    ch_ = [lab for lab in labs if lab["cle"] == "charge"]
+    chk(f"{nom} : au téléphone, le texte de la charge est une étiquette de la scène, posée sans couvrir un point critique",
+        len(ch_) == 1 and ch_[0]["texte"] == "Fx +1 kN" and not [x for x in SCN.chevauchements(labs) if "charge" in x], (ch_, SCN.chevauchements(labs)))
+svg_m = rendre(CAS["deux arcs opposés"], TOILES["PC"])["vues"][0]["svg"]
+chk("deux arcs opposés : le texte de la charge est dessiné à la place que la scène lui a donnée", "Fx +1 kN" in texte(svg_m), texte(svg_m)[:160])
+E_DBL = S._etat_doublon()
+d_dbl = TP.angles(E_DBL["cas"][0]["params"])
+chk("deux copies d'un même cordon : aucune marque d'angle entre elles (elles se recouvrent : un doublon)", not d_dbl, d_dbl)
+e_cop = copy.deepcopy(CAS["C du bureau"])
+mod(e_cop, "prereglage", "perso")
+els = e_cop["cas"][0]["params"]["elements"]
+els.append(copy.deepcopy(els[0]))
+ang = TP.angles(e_cop["cas"][0]["params"])
+chk("le C personnalisé et son haut dupliqué : les deux angles du C, aucun entre le haut et sa copie",
+    not [a for a in ang if sorted(a["elements"]) == [0, len(els) - 1]] and len(ang) >= 2, [a["id"] for a in ang])
+
 # ====================================================================== mutations
 print("\nMUTATIONS (chaque garantie rougit quand on casse ce qu'elle surveille)")
 svg_bon = rendre(CAS["C du bureau"], TOILES["PC"])["vues"][0]["svg"]
@@ -349,6 +391,33 @@ try:
     chk("mutation : le bas de la coupe sur une ligne → le texte sur le point de charge (le contrôle 5 rougit)", any("point de charge" in x for x in d), d)
 finally:
     SD.LARGEUR_BAS_COUPE = vieille_largeur
+
+vraie_ch = SCN._etiquette_charge_tube
+
+
+def charge_au_bout(P, sc, k, dans):          # (avant le 07/12/2026) le texte au bout de la flèche, sans regarder la place
+    F = sc["charge"]["plan"]
+    n = math.hypot(F[0], F[1])
+    txt = SCN.texte_charge_tube(sc)
+    w, h = SCN.largeur_texte(txt, SCN.CORPS["charge"]), SCN.hauteur_texte(SCN.CORPS["charge"])
+    return P.retenir({"cle": "charge", "sorte": "charge", "texte": txt, "x": F[0] / n * (36 + w / 2) * k, "y": F[1] / n * 36 * k + 13 * k,
+                      "w": w * k, "h": h * k, "corps": SCN.CORPS["charge"]})
+
+
+SCN._etiquette_charge_tube = charge_au_bout
+try:
+    _, labs = labels_tel(CAS["deux arcs opposés"])
+    chk("mutation : la charge du montant posée sans le placeur → elle couvre l'étiquette d'un arc (le contrôle 6 rougit)",
+        bool([x for x in SCN.chevauchements(labs) if "charge" in x]), SCN.chevauchements(labs))
+finally:
+    SCN._etiquette_charge_tube = vraie_ch
+vraie_charge = SCN._charge
+SCN._charge = lambda cas, res, sorte: vraie_charge(cas, dict(res, deux_plats=None), sorte)      # le total, comme avant
+try:
+    sc_m2, _ = labels_tel(CAS["2 plats par plat"])
+    chk("mutation : la charge totale dessinée sur le plat par plat → le contrôle 6 rougit", sc_m2["charge"].get("plat") != "plat avant")
+finally:
+    SCN._charge = vraie_charge
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:

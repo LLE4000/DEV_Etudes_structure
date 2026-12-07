@@ -278,9 +278,11 @@ def controler_cas(cas: Dict) -> None:
         for k in ("produit_A", "produit_B"):
             if p.get(k) is not None and p[k] not in MA.PRODUITS:
                 refus(f"{k} : « {p[k]} » ({', '.join(MA.PRODUITS)})")
+        # (07/12/2026, D8 de la relecture) « recouvrement » : {L_j, a} (déclaré : βLw, §4.11) ou False (déclaré absent : la
+        # question du moteur tombe) — la réponse que la carte écrit ; avant, False était refusé
         rec = p.get("recouvrement")
-        if rec is not None and not (isinstance(rec, dict) and all(_est_nombre(rec.get(k)) and rec[k] > 0 for k in ("L_j", "a"))):
-            refus(f"recouvrement {rec!r} : L_j et a positifs (mm) attendus")
+        if rec is not None and rec is not False and not (isinstance(rec, dict) and all(_est_nombre(rec.get(k)) and rec[k] > 0 for k in ("L_j", "a"))):
+            refus(f"recouvrement {rec!r} : L_j et a positifs (mm) attendus, ou non")
     dp = p.get("deux_plats")
     if dp is not None:
         if not isinstance(dp, dict) or dp.get("mode") not in DP.MODES:
@@ -1846,7 +1848,7 @@ from . import soudures_dessin as SD  # noqa: E402
 from . import soudures_phrase as SP  # noqa: E402
 
 NOUVEAUX_CHEMINS = ("prereglage", "deux_plats", "bords", "dims", "passes", "angles", "a", "gorge", "plats", "position", "R", "profil",
-                    "pose", "soudure", "arcs", "vue", "doublons", "referentiel", "charge")
+                    "pose", "soudure", "arcs", "vue", "doublons", "referentiel", "charge", "recouvrement")
 EFFORTS_CHANTIER = ("FX", "FY", "FZ", "MX", "MY", "MZ")
 EFFORTS_ZERO = {"N": 0.0, "Vx": 0.0, "Vy": 0.0, "Mx": 0.0, "My": 0.0, "Mz": 0.0}
 DIM_MIN = 20.0                   # mm : la plus petite dimension d'un plat de préréglage
@@ -1997,7 +1999,18 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
     cas = _cas(etat)
     t = chemin[0]
     if t == "prereglage":
+        avant = None
+        if str(valeur) == "perso" and SP.sorte(cas) not in ("neuf", "libre") and not SP.charge_absente(cas):
+            avant = ET.verifier(cas).get("taux_texte")
         _poser_tuile(etat, cas, str(valeur))
+        if avant:
+            # (spécification § 8.5) la notice de « Personnaliser » : les cordons repris et le taux, celui du moteur avant et
+            # après — « identique » se lit sur les deux textes, rien n'est recalculé ici
+            neuf = _cas(etat)
+            n = sum(1 for el in neuf["params"].get("elements") or [] if LB.est_actif(el))
+            apres = ET.verifier(neuf).get("taux_texte")
+            return C.Info(f"Personnalisé : {n} cordon{'s' if n > 1 else ''} repris, taux {apres or '—'}"
+                          + (" (identique)" if apres == avant else f" (avant {avant})"))
         return None
     s = SP.sorte(cas)
     p = cas["params"]
@@ -2021,6 +2034,21 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
         return None
     if t == "doublons" and len(chemin) == 3:
         _corriger_doublon(cas, int(chemin[1]), chemin[2])
+        return None
+    if t == "recouvrement" and len(chemin) == 1:
+        # (D8) la réponse à la question du moteur sur un cordon long (``controles.joint_long``) : « oui » déclare le joint
+        # long du plus long chemin que le moteur a nommé (``pieces.longs`` : L, a) — βLw s'applique ; « non » : False
+        on = C.lire_bool(valeur)
+        if on is None or cas.get("config") != "C8" or s == "neuf":
+            raise _Refus("Recouvrement : oui ou non (cordons libres)")
+        if not on:
+            p["recouvrement"] = False
+            return None
+        longs = (ET.verifier(cas).get("pieces") or {}).get("longs") or []
+        if not longs:
+            raise _Refus("Aucun cordon plus long que 150·a : la question du recouvrement ne se pose pas")
+        d = max(longs, key=lambda x: x["L"])
+        p["recouvrement"] = {"L_j": float(d["L"]), "a": float(d["a"])}
         return None
     if t == "charge" and chemin[1:] == ["enG"]:
         if s == "neuf":
@@ -2550,12 +2578,12 @@ def gorges_proposees(cas: Dict, jusque: str) -> str:
     pp = next((a for a, t, hors, _ in rows if t is not None and t <= 1.0 and not hors), None)
     h = []
     for a, t, hors, chemin in rows:
-        bande = "r" if t is not None and t > 1 else ("f" if t is not None and t >= 0.95 else "p")
+        bd = AFF.bande(t) if t is not None else "p"
         attrs = (f' data-plus-petite=""' if a == pp else "") + (' class="on"' if abs(a - cur) < 1e-9 else "")
         if hors:
             attrs += f' disabled title="au-delà de 0,7·t_min = {SP.fr(amax, 1)} mm ({C.esc(CT.BORNE_GORGE)})"'
         h.append(f'<button type="button" data-sd-gorge="{SP.nb(a)}" data-chemin="{chemin}" data-valeur="{SP.val(a)}"{attrs}>'
-                 f'a {SP.nb(a)}{" ★" if a == pp else ""} <span class="sdr-taux" data-bande="{bande}">{C.esc(taux_texte(t)) if t is not None else "—"}</span></button>')
+                 f'a {SP.nb(a)}{" ★" if a == pp else ""} <span class="sdr-taux" data-bande="{bd}">{C.esc(taux_texte(t)) if t is not None else "—"}</span></button>')
     return "".join(h)
 
 

@@ -323,6 +323,14 @@ def _charge(cas: Dict, res: Dict, sorte: str) -> Dict:
     if en_G and t.get("G"):
         R = [float(t["G"][0]), float(t["G"][1])]
     out = {"R": R, "z": float(p.get("zR", 0.0) or 0.0), "vide": bool(ecran.get("charge_absente")), "en_G": en_G, "composantes": []}
+    dp = res.get("deux_plats") or {}
+    if dp.get("mode") == "par_plat" and dp.get("gouverne"):
+        # (07/12/2026) deux plats, efforts de chaque plat : le dessin montre UN plat, celui qui gouverne — sa charge, nommée
+        # (avant : la charge totale du cas, « Vy −65 kN · N +5 kN », sur le plat qui porte −32,5 et dont le taux est dit)
+        pl = next((x for x in dp.get("par_plat") or [] if x.get("nom") == dp["gouverne"]), None)
+        if pl and isinstance(pl.get("efforts"), dict):
+            e = pl["efforts"]
+            out["plat"] = str(pl["nom"])
     if cas.get("config") == "C8" and (p.get("repere") or "") == "chantier":
         for k, n, u in (("FX", "Fx", "kN"), ("FY", "Fy", "kN"), ("FZ", "Fz", "kN"), ("MX", "Mx", "kN·m"), ("MY", "My", "kN·m"), ("MZ", "Mz", "kN·m")):
             v = float(e.get(k, 0.0) or 0.0)
@@ -330,6 +338,7 @@ def _charge(cas: Dict, res: Dict, sorte: str) -> Dict:
                 out["composantes"].append({"cle": k, "nom": n, "valeur": v, "unite": u})
         F = t.get("F") or [0.0, 0.0, 0.0]
         out["plan"] = [float(F[0]), float(F[1])]
+        out["hors"] = float(F[2])            # (la force le long de n : ⊙ vers l'observateur, ⊗ s'en éloignant)
     elif cas.get("config") == "C8":
         for k, n, u in (("Vy", "Vy", "kN"), ("Vx", "Vx", "kN"), ("N", "N", "kN"), ("Mz", "Mz", "kN·m"), ("Mx", "Mx", "kN·m"), ("My", "My", "kN·m")):
             v = float(e.get(k, 0.0) or 0.0)
@@ -488,7 +497,12 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
         lab = P.poser(f"critique:{c['i']}", "critique", txt, essais, dans, point=c["point"])
         # (deux ex æquo à la même place : le second ne s'écrit pas, son point reste marqué)
         out.append(lab)
-    # 3 · l'assemblage : les cotes saisies, les pastilles des bords, le profilé ; les doublons
+    # 3 · l'assemblage : la charge d'un montant (sa flèche au centre, vue de dessus), les cotes saisies, les pastilles des
+    # bords, le profilé ; les doublons
+    if not eff and sc["sorte"] in ("tube", "profil") and ch and not ch["vide"]:
+        lab = _etiquette_charge_tube(P, sc, k, dans)
+        if lab:
+            out.append(lab)
     if not eff:
         pastilles = _pastilles(sc, k, P)
         out += pastilles
@@ -545,6 +559,43 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
             essais = [(G[0] + dx * k, G[1] + dy * k) for dx, dy in ((0, 50), (0, -50), (-(lm / 2 + 40), 0), (lm / 2 + 40, 0), (0, 76), (0, -76), (0, 102), (0, -102))]
             out.append(P.poser("mg", "mg", txt, essais, dans))
     return out
+
+
+def _nbs(v: float) -> str:
+    """Un effort saisi, signé (« +1 », « −32,5 ») : l'écriture de la phrase."""
+    t = _nb(v)
+    return ("+" + t) if v > 0 and any(ch in "123456789" for ch in t) else t
+
+
+def texte_charge_tube(sc: Dict) -> str:
+    """Le texte de la charge d'un montant : ses forces saisies dans les axes du chantier (« Fx +1 kN »)."""
+    return " · ".join(f"{c['nom']} {_nbs(c['valeur'])} {c['unite']}" for c in sc["charge"]["composantes"] if c["unite"] == "kN")
+
+
+def _etiquette_charge_tube(P: "Placeur", sc: Dict, k: float, dans) -> Optional[Dict]:
+    """L'étiquette de la charge d'un montant : au bout de sa flèche (60 px, centrée sur l'axe), sinon au-dessus, au-dessous,
+    à l'autre bout — la première place libre (les points critiques, déjà posés, et les cordons sont évités)."""
+    F = sc["charge"].get("plan") or [0.0, 0.0]
+    nF = math.hypot(F[0], F[1])
+    txt = texte_charge_tube(sc)
+    if not txt:
+        return None
+    w, h = largeur_texte(txt, CORPS["charge"]), hauteur_texte(CORPS["charge"])
+    if nF < 1e-9:
+        # (07/12/2026) une force le long de l'axe du joint (contre paroi, Fx global) : le symbole ⊙/⊗ au centre, son texte
+        # à côté — avant, rien ne se dessinait et la charge de la phrase manquait au dessin
+        if abs(sc["charge"].get("hors") or 0.0) < 1e-9:
+            return None
+        essais = [((22 + w / 2) * k, 0.0), (0.0, (14 + h / 2 + 4) * k), (0.0, -(14 + h / 2 + 4) * k), (-(22 + w / 2) * k, 0.0)]
+        return P.poser("charge", "charge", txt, essais, dans)
+    d = (F[0] / nF, F[1] / nF)
+    bout = 30.0 + 8.0 + abs(d[0]) * w / 2 + abs(d[1]) * h / 2            # px : la demi-flèche, un jeu, la demi-étiquette
+    n = (-d[1], d[0])
+    essais = [(d[0] * bout * k, d[1] * bout * k)]
+    for s in (1.0, -1.0):
+        essais.append((d[0] * 30 * k + n[0] * s * (h / 2 + 8) * k, d[1] * 30 * k + n[1] * s * (h / 2 + 8) * k))
+    essais.append((-d[0] * bout * k, -d[1] * bout * k))
+    return P.poser("charge", "charge", txt, essais, dans)
 
 
 def _essais_critique(c: Dict, txt: str, k: float, sc: Dict) -> List[Tuple[float, float]]:

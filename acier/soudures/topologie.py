@@ -118,6 +118,10 @@ def angles(params: Dict) -> List[Dict]:
             commun = next((p for p in pts_i for q in pts_j if _proche(p, q)), None)
             if commun is None or (gi["type"] == "arc" and _proche(*pts_i)) or (gj["type"] == "arc" and _proche(*pts_j)):
                 continue
+            # (07/12/2026) deux bords aux MÊMES bouts (une copie, un doublon) ne font pas un angle : ils se recouvrent — le
+            # moteur le dit (doublons) ; avant, une marque d'angle ⊘ se dessinait au bout d'un cordon dupliqué
+            if all(any(_proche(p, q) for q in pts_j) for p in pts_i) and gi["type"] == gj["type"]:
+                continue
             cle = (round(commun[0], 6), round(commun[1], 6), i, j)
             if cle in vus:
                 continue

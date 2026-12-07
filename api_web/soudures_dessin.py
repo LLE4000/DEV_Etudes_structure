@@ -14,6 +14,7 @@ import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.soudures import scene as SC
+from acier.soudures.affichage import bande
 
 from . import commun as C
 from . import soudures_phrase as SP
@@ -192,7 +193,7 @@ def peindre(cas: Dict, res: Optional[Dict], sc: Dict, W: float, H: float, vue: s
     if s in ("plat", "libre", "gabarit"):
         _charge(out, pe, sc, cas, eff, k)
     elif s in ("tube", "profil") and not eff:
-        _charge_tube(out, pe, sc, cas, k)
+        _charge_tube(out, pe, sc, cas, k, par.get("charge"))
     if not eff:
         _axes(out, pe, sc, cad, k)
     svg = _svg(cad, vue, "".join(out))
@@ -426,7 +427,8 @@ def _marque_g(pe: Peintre, G, eff: bool, lab: Optional[Dict]) -> str:
 
 
 def _couleur_taux(t: Optional[float]) -> str:
-    return "#DC2626" if t is not None and t > 1 else ("#15803D" if t is not None and t >= 0.95 else BLEU)
+    # (la bande du moteur, ``affichage.bande`` : l'écran ne compare aucun seuil lui-même)
+    return {"r": "#DC2626", "f": "#15803D"}.get(bande(t), BLEU)
 
 
 def _critiques(out: List[str], pe: Peintre, sc: Dict, par: Dict, res: Dict) -> None:
@@ -457,6 +459,8 @@ def _charge(out: List[str], pe: Peintre, sc: Dict, cas: Dict, eff: bool, k: floa
     def echo(cle, modele):
         return f'data-sd-echo="{cle}" data-sd-modele="{C.esc(modele)}"'
     sym = SP.deux_plats(cas) == "symetrie"
+    # (deux plats « par plat » : la charge du plat qui gouverne, nommée — la scène l'a choisie)
+    suffixe = " (total)" if sym else (f" ({ch['plat']})" if ch.get("plat") else "")
     if ch["vide"]:
         h.append(pe.cercle(R, 9, f'fill="#fff" stroke="{ROUGE}" stroke-width="1.6" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"'))
         # (sous R : à droite, la flèche de l'axe x ; au-dessus, celle de y ; en bas à gauche, « R »)
@@ -467,8 +471,8 @@ def _charge(out: List[str], pe: Peintre, sc: Dict, cas: Dict, eff: bool, k: floa
         if vy:
             s_ = 1 if vy["valeur"] > 0 else -1
             h.append(pe.fleche(R, (R[0], R[1] + s_ * lg * k), ROUGE, 12, epais=2.6))
-            h.append(pe.texte((R[0] + 10 * k, R[1] + s_ * (lg + 4) * k), C.esc(f"Vy {SP.nbs(vy['valeur'])} kN" + (" (total)" if sym else "")), 12.5,
-                              f'fill="{ROUGE}" font-weight="700" {echo("V", "Vy {} kN" + (" (total)" if sym else ""))}', "start"))
+            h.append(pe.texte((R[0] + 10 * k, R[1] + s_ * (lg + 4) * k), C.esc(f"Vy {SP.nbs(vy['valeur'])} kN" + suffixe), 12.5,
+                              f'fill="{ROUGE}" font-weight="700" {echo("V", "Vy {} kN" + suffixe)}', "start"))
         if vx:
             s_ = 1 if vx["valeur"] > 0 else -1
             h.append(pe.fleche(R, (R[0] + s_ * lg * k, R[1]), ROUGE, 12, epais=2.6))
@@ -500,8 +504,10 @@ def _charge(out: List[str], pe: Peintre, sc: Dict, cas: Dict, eff: bool, k: floa
                f'aria-label="La charge (glisser pour la déplacer)">{"".join(h)}</g>')
 
 
-def _charge_tube(out: List[str], pe: Peintre, sc: Dict, cas: Dict, k: float) -> None:
-    """La charge d'un montant, vue de dessus : la force dans le plan du joint, en tirets (elle est à sa hauteur)."""
+def _charge_tube(out: List[str], pe: Peintre, sc: Dict, cas: Dict, k: float, lab: Optional[Dict] = None) -> None:
+    """La charge d'un montant, vue de dessus : la force dans le plan du joint, en tirets (elle est à sa hauteur) ; son texte
+    à la place que la scène lui a trouvée (``scene.etiquettes``, clé « charge » : il ne couvre ni un point critique ni un
+    cordon — avant le 07/12/2026, posé au bout de la flèche, il touchait l'étiquette d'un arc ex æquo au téléphone)."""
     ch = sc["charge"]
     F = ch.get("plan") or [0.0, 0.0]
     nF = math.hypot(F[0], F[1])
@@ -511,16 +517,30 @@ def _charge_tube(out: List[str], pe: Peintre, sc: Dict, cas: Dict, k: float) -> 
                    f'{pe.texte((20 * k, -18 * k), "charge ?", 13, f"fill={chr(34)}{ROUGE}{chr(34)} font-weight={chr(34)}700{chr(34)}", "start")}</g>')
         return
     if nF < 1e-9:
+        hors = ch.get("hors") or 0.0
+        if abs(hors) < 1e-9:
+            return
+        # la force le long de l'axe du joint : ⊙ (vers l'observateur) ou ⊗, au centre, et son texte placé par la scène
+        sym = pe.cercle((0, 0), 9, f'fill="#fff" stroke="{ROUGE}" stroke-width="2" vector-effect="non-scaling-stroke"')
+        if hors > 0:
+            sym += pe.cercle((0, 0), 3, f'fill="{ROUGE}"')
+        else:
+            q = 5 * k
+            sym += (pe.ligne((-q, -q), (q, q), f'stroke="{ROUGE}" stroke-width="2" vector-effect="non-scaling-stroke"')
+                    + pe.ligne((-q, q), (q, -q), f'stroke="{ROUGE}" stroke-width="2" vector-effect="non-scaling-stroke"'))
+        texte = (pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], f'fill="{ROUGE}" font-weight="700"') if lab else "")
+        out.append(f'<g data-sd-charge data-sd-mot="charge" data-sd-mots="charge" data-sd-nom="charge" role="button" tabindex="0" aria-label="La charge">'
+                   f'{pe.cercle((0, 0), 18, "fill=" + chr(34) + "transparent" + chr(34))}{sym}{texte}</g>')
         return
     d = (F[0] / nF, F[1] / nF)
     lg = 60
     a, b = (-d[0] * lg / 2 * k, -d[1] * lg / 2 * k), (d[0] * lg / 2 * k, d[1] * lg / 2 * k)
-    txt = " · ".join(f"{c['nom']} {SP.nbs(c['valeur'])} {c['unite']}" for c in ch["composantes"] if c["unite"] == "kN")
+    texte = ""
+    if lab:
+        texte = pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], f'fill="{ROUGE}" font-weight="700" data-sd-echo="Fx" data-sd-modele="Fx {{}} kN"')
     out.append(f'<g data-sd-charge data-sd-mot="charge" data-sd-mots="charge" data-sd-nom="charge" role="button" tabindex="0" aria-label="La charge">'
                f'{pe.ligne(a, b, f"stroke={chr(34)}transparent{chr(34)} stroke-width={chr(34)}{_n(26 * k)}{chr(34)}")}'
-               + pe.fleche(a, b, ROUGE, 11, epais=2.4, tirets="7 4")
-               + pe.texte((b[0] + d[0] * 6 * k, b[1] + d[1] * 6 * k + 13 * k), C.esc(txt), 12.5,
-                          f'fill="{ROUGE}" font-weight="700" data-sd-echo="Fx" data-sd-modele="Fx {{}} kN"', "start" if d[0] >= -1e-9 else "end") + "</g>")
+               + pe.fleche(a, b, ROUGE, 11, epais=2.4, tirets="7 4") + texte + "</g>")
 
 
 def _axes(out: List[str], pe: Peintre, sc: Dict, cad: Dict, k: float) -> None:

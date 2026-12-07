@@ -16,6 +16,9 @@
   7. LA RELECTURE GARDE LA PORTION SOUDÉE : un état passé par le routeur (le calcul que le navigateur relance quand la
      toile change de taille, une note rouverte, un .stab relu) garde la portion d'un bord soudé en partie — la phrase, le
      dessin, et la longueur soudée après une nouvelle dimension.
+  8. LA CARTE DIT CE QUE LE MOTEUR DEMANDE ET NOMME (07/12/2026) : la question du recouvrement d'un cordon long (§4.11,
+     D8 de la relecture du moteur) et sa réponse, relue ; une fiche « à vérifier » jamais verte ; deux arcs opposés
+     composés « arc 1 et son opposé · ±X » ; la notice de « Personnaliser ».
 
 Chaque garantie rougit si on la retire (mutations à la fin).
 
@@ -133,15 +136,15 @@ PHRASES = {
                          "· EC3 directionnelle · S235",
     "2 plats par plat": "2 plats sur âme, efforts par plat soudés en C 150 / 200 / 150 · 3 passes · a 10 · Vy −32,5 · N +5 kN plat avant ; "
                         "Vy −32,5 kN plat arrière à 260 du plat · EC3 directionnelle · S235",
-    "montant CHS": "Tube CHS 88,9×4 debout sur platine · soudé tout autour · a 4 · Fx +1 kN à 1 000 du pied · EC3 directionnelle · S235 · t 4 / —",
+    "montant CHS": "Tube CHS 88,9×4 debout sur platine · soudé tout autour · a 4 · Fx +1 kN à 1 000 du pied · EC3 directionnelle · S235",
     "montant, torseur en G": "Tube CHS 88,9×4 debout sur platine · soudé tout autour · a 4 · Fx +1 kN · My +1 kN·m réduite en G · EC3 directionnelle "
-                             "· S235 · t 4 / —",
+                             "· S235",
     "montant incliné 30°": "Tube CHS 88,9×4 incliné 30° autour de Y · soudé tout autour · a 4 · Fx +1 kN à 1 000 du pied · EC3 directionnelle "
-                           "· S235 · t 4 / —",
-    "montant contre paroi": "Tube CHS 88,9×4 contre paroi · soudé tout autour · a 4 · Fx +1 kN à 1 000 du pied · EC3 directionnelle · S235 · t 4 / —",
-    "un arc": "Tube CHS 88,9×4 debout sur platine · soudé 40 mm sur +Y · a 4 · Fx +1 kN à 1 000 du pied · EC3 directionnelle · S235 · t 4 / —",
+                           "· S235",
+    "montant contre paroi": "Tube CHS 88,9×4 contre paroi · soudé tout autour · a 4 · Fx +1 kN à 1 000 du pied · EC3 directionnelle · S235",
+    "un arc": "Tube CHS 88,9×4 debout sur platine · soudé 40 mm sur +Y · a 4 · Fx +1 kN à 1 000 du pied · EC3 directionnelle · S235",
     "deux arcs opposés": "Tube CHS 88,9×4 debout sur platine · soudé 2 × 40 mm opposés, sur ±X · a 4 · Fx +1 kN à 1 000 du pied "
-                         "· EC3 directionnelle · S235 · t 4 / —",
+                         "· EC3 directionnelle · S235",
     "méthode simplifiée": "Plat sur âme soudé en C 150 / 200 / 150 · 3 passes · a 10 · Vy −32,5 kN à 260 du plat · EC3 simplifiée · S235",
     "règle du bureau": "Plat sur âme soudé en C 150 / 200 / 150 · 3 passes · a 10 · Vy −32,5 kN à 260 du plat · Bureau k 100 (service) · S235",
 }
@@ -292,6 +295,49 @@ bord_bas(abime)["portion"] = {"longueur": -5}
 chk("une portion illisible dans un fichier est refusée, avec son nom", not relue(abime).get("ok") and "portion" in str(relue(abime).get("erreur")),
     relue(abime).get("erreur"))
 
+# ====================================================================== 8 · la carte : ce que le moteur demande, ce qu'il nomme (07/12/2026)
+print("\n8 · la carte : la question du recouvrement (§4.11), les fiches « à vérifier », deux arcs opposés, « Personnaliser »")
+
+
+def carte_de(e) -> str:
+    return rendu(e)["resultat"]
+
+
+# (a) un cordon libre plus long que 150·a : le moteur demande « recouvrement ? » (D8 de la relecture) ; la carte pose la
+#     question, sa réponse s'écrit, le moteur la lit — « non » : la question tombe ; « oui » : βLw du plus long chemin
+E_LONG = mod(S.nouvel_etat(), "prereglage", "perso")
+S._cas(E_LONG)["params"]["elements"] = [dict(LB.ELEMENT_SEGMENT, nom=n, x1=0.0, y1=y, x2=1200.0, y2=y, a=5.0, cote=c)
+                                        for n, y, c in (("c1", 100.0, 1), ("c2", -100.0, -1))]
+mod(E_LONG, "efforts/Vx", "300")
+c_long = carte_de(E_LONG)
+chk("cordons de 1 200 mm, a 5 : la carte pose la question (« Recouvrement » / « Pas de recouvrement »), le verdict n'est pas vert",
+    'data-chemin="recouvrement" data-valeur="1"' in c_long and 'data-chemin="recouvrement" data-valeur="0"' in c_long
+    and 'data-statut="a_verifier"' in c_long, plat(c_long)[:200])
+e_non = mod(copy.deepcopy(E_LONG), "recouvrement", "0")
+chk("« Pas de recouvrement » : False s'écrit, la note se relit (controler_cas l'accepte), la question tombe",
+    S._cas(e_non)["params"]["recouvrement"] is False and S.normaliser(copy.deepcopy(e_non)) is not None
+    and 'data-chemin="recouvrement"' not in carte_de(e_non), S._cas(e_non)["params"].get("recouvrement"))
+e_oui = mod(copy.deepcopy(E_LONG), "recouvrement", "1")
+r_oui = ET.verifier(S._cas(e_oui))
+chk("« Recouvrement » : le joint long du plus long chemin nommé par le moteur (L_j 1 200, a 5) — βLw,1 = 0,88 appliqué",
+    S._cas(e_oui)["params"]["recouvrement"] == {"L_j": 1200.0, "a": 5.0} and abs(r_oui["beta_Lw"] - 0.88) < 1e-12, (S._cas(e_oui)["params"].get("recouvrement"), r_oui.get("beta_Lw")))
+e_illisible = copy.deepcopy(e_non)
+S._cas(e_illisible)["params"]["recouvrement"] = "peut-être"
+chk("une note qui dit « recouvrement : non » se relit ; une valeur illisible est refusée avec son nom",
+    relue(e_non).get("ok") and relue(e_non)["etat"]["cas"][0]["params"]["recouvrement"] is False
+    and not relue(e_illisible).get("ok") and "recouvrement" in str(relue(e_illisible).get("erreur")), relue(e_illisible).get("erreur"))
+# (b) les fiches d'un verdict « à vérifier » : jamais de pastille verte (spécification § 12)
+c_deux = carte_de(CAS["deux arcs opposés"])
+fiches_bandes = re.findall(r'<template data-sd-fiche="(?:arc|point):[^"]*"><div class="sdr-fiche-t">[^<]*<span class="sdr-taux" data-bande="(\w)"', c_deux)
+chk("deux arcs opposés (« À vérifier ») : les fiches des arcs et des points ont une pastille neutre, jamais verte",
+    'data-statut="a_verifier"' in c_deux and fiches_bandes and set(fiches_bandes) == {"n"}, fiches_bandes)
+# (c) deux points opposés sur un axe global, un arc et son opposé : composés « arc 1 et son opposé · ±X »
+chk("deux arcs opposés : le point composé « arc 1 et son opposé · ±X »", "arc 1 et son opposé · ±X" in plat(c_deux), plat(c_deux)[:160])
+# (d) « Personnaliser » : la notice dit les cordons repris et le taux, identique
+e_p = copy.deepcopy(CAS["C du bureau"])
+info = S.modifier(e_p, ["prereglage"], "perso")
+chk("« Personnaliser » : « Personnalisé : 3 cordons repris, taux 19,8 % (identique) »", isinstance(info, C.Info) and str(info) == "Personnalisé : 3 cordons repris, taux 19,8 % (identique)", info)
+
 # ====================================================================== mutations
 print("\nMUTATIONS (chaque garantie rougit quand on casse ce qu'elle surveille)")
 vrai_champ = SP.champ
@@ -333,6 +379,34 @@ try:
         and abs(math.hypot(b["x2"] - b["x1"], b["y2"] - b["y1"]) - 100.0) < 1e-9)
 finally:
     LB.CLES_V2 = vraies_cles
+from api_web import soudures_carte as SCT  # noqa: E402
+vrai_ctl = S.controler_cas
+
+
+def ctl_ancien(cas):                 # (avant le 07/12/2026) « recouvrement : False » refusé à la relecture
+    if (cas.get("params") or {}).get("recouvrement") is False:
+        raise ValueError(f"{cas.get('nom')} : recouvrement False : L_j et a positifs (mm) attendus")
+    return vrai_ctl(cas)
+
+
+S.controler_cas = ctl_ancien
+try:
+    chk("mutation : « recouvrement : non » refusé à la relecture → le contrôle 8 (a) le voit", not relue(e_non).get("ok"), relue(e_non).get("erreur"))
+finally:
+    S.controler_cas = vrai_ctl
+vraies_fiches = SCT.fiches
+SCT.fiches = lambda cas, res, st: vraies_fiches(cas, res, "conforme" if st == "a_verifier" else st)     # la pastille d'avant
+try:
+    b_ = set(re.findall(r'<template data-sd-fiche="(?:arc|point):[^"]*"><div class="sdr-fiche-t">[^<]*<span class="sdr-taux" data-bande="(\w)"', carte_de(CAS["deux arcs opposés"])))
+    chk("mutation : une fiche verte sous une carte « à vérifier » → le contrôle 8 (b) le voit", b_ != {"n"}, b_)
+finally:
+    SCT.fiches = vraies_fiches
+vrai_nom = SCT.nom_point
+SCT.nom_point = lambda cas, res, c: dict(vrai_nom(cas, res, c), ou="θ")          # deux points opposés que l'écran ne reconnaît plus
+try:
+    chk("mutation : deux arcs opposés non composés → le contrôle 8 (c) le voit", "arc 1 et son opposé · ±X" not in plat(carte_de(CAS["deux arcs opposés"])))
+finally:
+    SCT.nom_point = vrai_nom
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:

@@ -60,6 +60,8 @@
 /* ---------------------------------------------------------------- ce qui disparaît : onglets, barre du bas, en-têtes des cadres */
 body[data-module="soudures"][data-disposition="phrase"] .mtabs,
 body[data-module="soudures"][data-disposition="phrase"] .mbar,
+/* (07/12/2026) la pastille du taux de la barre du téléphone : la carte épinglée la porte déjà (spécification § 2.4) */
+body[data-module="soudures"][data-disposition="phrase"] .mtop #chip-m,
 body[data-module="soudures"][data-disposition="phrase"] .bench > .panel > .phead,
 body[data-module="soudures"][data-disposition="phrase"] .ctool .et-replier,
 body[data-module="soudures"][data-disposition="phrase"] .bench > .et-poignee[data-poignee="g"],
@@ -432,7 +434,9 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: no
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"][data-sd-ouvert]:not([data-sd-ouvert=""]) { padding-bottom: var(--sdr-feuille-h, 0px); }
   body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.left {
     display: block !important; order: -1; flex: none; position: relative; inset: auto; z-index: 6; background: var(--panel); border-bottom: 1px solid var(--line);
-    max-height: 140px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    /* (07/12/2026) quatre lignes de mots de 44 px (la cible au doigt) : la phrase la plus longue (deux plats, par plat ; un
+       torseur en G) tient sans rien cacher — à 140 px, sa quatrième ligne (« EC3 dir. · S235 ») passait sous le bord */
+    max-height: 184px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
   }
   body[data-module="soudures"][data-disposition="phrase"] #sdr-phrase { font-size: 15px; line-height: 20px; padding: 4px 8px; column-gap: 0; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-mot { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 5px; }

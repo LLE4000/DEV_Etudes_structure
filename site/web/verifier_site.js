@@ -6691,6 +6691,41 @@ const principal = async () => {
         A('dessin d\'au moins 120 px au-dessus de la feuille', m.dessin >= 120, `${m.dessin} px`);
         A('cote active visible, au-dessus de la feuille', !!m.cote && m.cote.bas <= m.cote.feuille && m.cote.haut >= 0, JSON.stringify(m.cote));
         await cap('P10_mot_ouvert');
+        // (07/12/2026) les deux autres gestes du § 16 : « Lequel ? » entre les deux faces de l'âme d'un IPE 200 (6 px à
+        // l'écran), puis la loupe d'un appui long sur la paroi d'un tube — à 90 px au-dessus du doigt
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="profile"]', { compter: false });
+        const ouv = await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert);
+        if (ouv) await o.fermer(ouv);
+        const entre = await p.evaluate(() => {
+          const a = document.querySelector('#stage .view.on [data-sd-cordon="âme gauche"]'), b = document.querySelector('#stage .view.on [data-sd-cordon="âme droite"]');
+          if (!a || !b) return null;
+          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+          return [(ra.right + rb.left) / 2, (Math.max(ra.top, rb.top) + Math.min(ra.bottom, rb.bottom)) / 2, Math.round(rb.left - ra.right)];
+        });
+        if (entre) { await p.touchscreen.tap(entre[0], entre[1]); await o.calme(); }
+        const choix = await p.evaluate(() => { const l = document.querySelector('#sdr-lequel'); return l && l.checkVisibility() ? [...l.querySelectorAll('button[data-sd-cible]')].map((x) => x.textContent.trim()) : null; });
+        A('« Lequel ? » entre les deux faces de l\'âme : deux choix nommés', !!choix && choix.length >= 2 && choix.some((t) => /âme gauche/.test(t)) && choix.some((t) => /âme droite/.test(t)),
+          JSON.stringify({ entre, choix }));
+        await cap('P10_lequel');
+        if (choix) { await p.locator('#sdr-lequel button[data-sd-cible]', { hasText: /âme droite/ }).first().tap(); await o.calme(); }
+        A('un choix de « Lequel ? » ouvre la fiche de ce cordon', /âme droite/i.test((await texte(p, '#sdr-bulle')) || ''), (await texte(p, '#sdr-bulle')) || '');
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="cercle"]', { compter: false });
+        const ouv2 = await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert);
+        if (ouv2) await o.fermer(ouv2);
+        const paroi = await p.evaluate(() => { const e = document.querySelector('#stage .view.on [data-sd-paroi]'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + 6]; });
+        let loupe = null;
+        if (paroi) {
+          const cdp = await p.context().newCDPSession(p);
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: paroi[0], y: paroi[1], id: 1 }] });
+          await p.waitForTimeout(450);
+          loupe = await p.evaluate(() => { const l = document.querySelector('#sdr-loupe'); if (!l || !l.checkVisibility()) return null; const r = l.getBoundingClientRect(); return { cy: Math.round(r.top + r.height / 2), d: Math.round(r.width) }; });
+          await cap('P10_loupe');
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await o.calme();
+        }
+        A('appui long sur la paroi du tube : la loupe, à 90 px au-dessus du doigt', !!loupe && Math.abs(paroi[1] - loupe.cy - 90) <= 12, JSON.stringify({ paroi, loupe }));
       },
       // P11 — le clavier (PC) : Tab sur les mots, Entrée, la saisie, Échap ; Entrée sur une pastille
       async P11(p, f, o, A, cap) {
@@ -11344,10 +11379,10 @@ const principal = async () => {
   await p.goto(`${BASE}/index.html`);
   await p.waitForTimeout(300);
   const n = await p.$$eval('#recentes .rcard', (e) => e.length);
-  // (les formats, « télécharger », « météo », la sonde, l'enregistrement, le pilote, l'envoi, les plaques, la bibliothèque, les assemblages (lot B) et le sol travaillent dans leurs propres navigateurs : leurs notes ne sont pas ici)
+  // (les formats, « télécharger », « météo », la sonde, l'enregistrement, le pilote, l'envoi, les plaques, la bibliothèque, les assemblages (lot B) et le sol travaillent dans leurs propres navigateurs : leurs notes ne sont pas ici ; les soudures aussi, un navigateur par parcours et par format, 07/12/2026)
   // (« piege » seul n'en crée aucune : ses deux .stab s'ouvrent sans être écrits — un calcul ouvert n'écrit rien tant
   //  qu'on ne le modifie pas, décision D1 du 10/11/2026 — le contrôle rougissait sur ce filtre seul, avant le lot S4 déjà)
-  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_acier', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'sol', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
+  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_acier', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'sol', 'soudures', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
   // une vignette est un dessin : un tableau (vue HTML d'un module de consultation) y serait coupé et illisible
   const vignettes = await p.$$eval('#recentes .rcard', (cs) => cs.map((c) => ({ page: c.getAttribute('href').split('?')[0],
     v: c.querySelector('.thumb').firstElementChild ? c.querySelector('.thumb').firstElementChild.tagName.toLowerCase() : '' })));

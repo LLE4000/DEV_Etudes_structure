@@ -292,7 +292,10 @@ def texte_acier(cas: Dict) -> str:
     p = cas.get("params") or {}
     a, b = p.get("nuance_A", "S235"), p.get("nuance_B", "S235")
     t = a if a == b else f"{b} / {a}"
-    if cas.get("config") == "C8" and (p.get("tA") or p.get("tB")):
+    # les épaisseurs (pièce soudée / support) dès qu'une est SAISIE. (07/12/2026) Celle d'un tube ou d'un profilé vient du
+    # catalogue, pas de la saisie : seule, elle ne s'écrit pas — « t 4 / — » au repos ne disait rien d'utile
+    saisie = p.get("tA") or (p.get("tB") and sorte(cas) not in ("tube", "profil"))
+    if cas.get("config") == "C8" and saisie:
         t += f" · t {nb(p.get('tB')) if p.get('tB') else '—'} / {nb(p.get('tA')) if p.get('tA') else '—'}"
     ed = (cas.get("referentiel") or {}).get("edition")
     if ed and ed != RF.defaut().get("edition"):
