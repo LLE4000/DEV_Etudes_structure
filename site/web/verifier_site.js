@@ -9842,6 +9842,12 @@ const principal = async () => {
       await sqSel(g, doigt, '[data-sq-forme="tube"]'); n++;
       await sqTaper(g, doigt, '40'); n++;
       await sqCalme(g, 400);
+      // (pendant la pose, le tube qui suit le pointeur ne change pas les résultats : ils restent ceux des deux tubes,
+      //  8,86 cm², jusqu'au dépôt — l'aperçu de sa place de départ s'y affichait, G et axes 1/2 compris, vu le 07/12/2026)
+      const rPose = await g.evaluate(() => ({ A: (document.querySelector('#sq-resultats [data-sq-res="A"] .sq-v') || {}).textContent,
+        prov: document.querySelector('#sq-resultats').hasAttribute('data-sq-provisoire') }));
+      verif(`${F} · membrures : pendant la pose du tube haut, les résultats restent ceux des deux tubes (A 8,86 cm²), rien de provisoire`,
+        norm(rPose.A) === '8,86' && !rPose.prov, JSON.stringify(rPose));
       for (let i = 0; i < 3 && doigt; i++) {                 // (fenêtre basse : la vue s'élargit d'un pincement, un geste de plus)
         const [, vy] = await sqEcran(g, 0, 240);
         const zr = await g.evaluate(() => { const r = document.querySelector('[data-sq-zone]').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
@@ -9935,13 +9941,18 @@ const principal = async () => {
       await sqCalme(g, 350);
       await sqToucher(g, doigt, ...(await sqEcran(g, 0, 55))); n++;
       await sqCalme(g, 350);
-      const chute = await sqVisible(g, '[data-sq-chute]');
+      // (la chute ENTIÈRE dans le dessin avant ✓ : au PC, l'aperçu recadrait la vue sur ce qui reste et l'aile haute
+      //  hachurée sortait du dessin — vu le 07/12/2026 sur la capture, le harnais ne regardait que sa présence)
+      const chute = await sqVisible(g, '[data-sq-chute]') && await g.evaluate(() => {
+        const r = document.querySelector('[data-sq-chute]').getBoundingClientRect(), z = document.querySelector('[data-sq-zone]').getBoundingClientRect();
+        return r.top >= z.top - 1 && r.bottom <= z.bottom + 1 && r.left >= z.left - 1 && r.right <= z.right + 1;
+      });
       const prov = await g.evaluate(() => document.querySelector('#sq-resultats').hasAttribute('data-sq-provisoire'));
       if (nomF === 'tel' || nomF === 'pc') await g.screenshot({ path: path.join(OUT, `site_sq_hea_chute_${nomF}.png`) });
       await sqSel(g, doigt, '#sq-minibarre [data-sq-act="valider"]'); n++;
       await sqCalme(g, 400);
       v = await sqValeurs(g);
-      verif(`${F} · demi-HEA 200 : la chute hachurée et les résultats provisoires AVANT ✓ ; après : A 26,92, W haut 16,64, W bas 87,26 cm³, « 95 du bas » ; ${n} gestes (6)`,
+      verif(`${F} · demi-HEA 200 : la chute hachurée, ENTIÈRE dans le dessin, et les résultats provisoires AVANT ✓ ; après : A 26,92, W haut 16,64, W bas 87,26 cm³, « 95 du bas » ; ${n} gestes (6)`,
         chute && prov && norm(v.A) === '26,92' && norm(v['W:haut']) === '16,64' && norm(v['W:bas']) === '87,26' && (await sqCotes(g)).includes('95 du bas') && n === 6,
         `${n} · chute ${chute} · prov ${prov} · ${JSON.stringify(v)}`);
       if (nomF === 'tel' || nomF === 'pc') {
