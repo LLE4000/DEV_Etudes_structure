@@ -466,7 +466,7 @@ def texte_taux(v: Optional[float]) -> str:
 
 def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = None, textes: Optional[Dict] = None,
                reserve_haut: float = 0.0, reserve_bas: float = 0.0) -> List[Dict]:
-    """Les étiquettes de la vue ``vue`` (« assemblage » ou « efforts »), placées pour ``k`` mm par pixel : chacune
+    """Les étiquettes de la vue ``vue`` (« assemblage », « efforts » ou « note », le croquis de la note PDF), placées pour ``k`` mm par pixel : chacune
     {"cle", "sorte", "texte", "x", "y" (centre, mm), "w", "h" (mm), "corps"} et ce qui la relie à son objet. ``cadre`` :
     [x1, y1, x2, y2] du dessin (mm) — une étiquette n'en sort pas (moins ``reserve_haut`` et ``reserve_bas`` px, les
     réglages et la légende posés sur le dessin). ``textes`` : les textes que l'écran compose (charge, G, bras, moment en
@@ -482,6 +482,9 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
         y1 = y1 + reserve_bas * k
         return min(max(x, x1 + w / 2 + 2 * k), x2 - w / 2 - 2 * k), min(max(y, y1 + h / 2 + 2 * k), y2 - h / 2 - 2 * k)
     eff = vue == "efforts"
+    # (07/12/2026) « note » : le croquis de la note PDF — l'assemblage (cotes saisies, doublons, profilé ; pas de pastille,
+    # qui est un geste de l'écran) ET les efforts (G, bras, moment en G), sur un seul dessin ; un point critique y porte son taux
+    note = vue == "note"
     # 1 · ce qui est FIXE d'abord (retenu : les autres l'évitent) — G, la charge, les noms des pièces
     G = sc["G"]
     if G is not None:
@@ -509,7 +512,7 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
         if lab:
             out.append(lab)
     if not eff:
-        pastilles = _pastilles(sc, k, P)
+        pastilles = [] if note else _pastilles(sc, k, P)
         out += pastilles
         dehors = {x["bord"] for x in pastilles if x.get("dehors")}
         for c in sc["cotes"]:
@@ -536,7 +539,7 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
             r = tube.get("r_ext") or (max(abs(v) for v in boite(tube["points"])) if tube.get("points") else 50.0)
             txt = textes.get("profil") or tube["nom"].replace("x", "×").replace(".", ",")
             out.append(P.poser("profil", "profil", txt, [(0.0, -r - 36 * k), (0.0, r + 36 * k), (0.0, -r - 64 * k)], dans))
-    else:
+    if eff or note:
         # 4 · les efforts : l'étiquette de G, le bras, le moment en G
         if G is not None:
             txt = textes.get("g") or f"G ({_fr(G[0], 2)} ; {_fr(G[1], 2)})"

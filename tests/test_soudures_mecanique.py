@@ -477,6 +477,59 @@ except ValueError as x:
     refus = str(x)
 chk("une note dont « actif » n'est pas une case est refusée (nommée)", refus is not None and "actif" in refus, refus)
 
+# ====================================================================== 8. le flux d'une soudure à pénétration (RS5, 07/12/2026)
+print("\n=== 8. le flux d'une soudure à PÉNÉTRATION : la soudure entière, pas sa ligne la plus chargée ===")
+# (point ouvert de la relecture du 04/12/2026) une partielle p 6 de 200 mm et un cordon a 5, V_y −50 kN : ses trois lignes de
+# Simpson (face p/6, milieu 2p/3, racine p/6) portent 1/6, 2/3, 1/6 du flux — la soudure entière, × 1,5 sa ligne du milieu
+cp = cas8([{"type": "segment", "nom": "p", "x1": 0.0, "y1": -100.0, "x2": 0.0, "y2": 100.0, "a": 6.0, "cote": 1, "soudure": "partielle"},
+           {"type": "segment", "nom": "q", "x1": 80.0, "y1": -100.0, "x2": 80.0, "y2": 100.0, "a": 5.0, "cote": -1}], {"Vy": -50})
+rp = ET.verifier(cp)
+
+
+def _flux_soudure(r, nom):
+    """L'oracle d'ici : la somme des flux des trois lignes à la même station, recalculée par le champ du moteur aux points
+    des lignes (``Champ.q`` est déjà comparé à l'oracle du § 1)."""
+    lignes = [c for c in r["cordons"] if c.get("chaine") == nom]
+    G =(r["proprietes"]["xG"], r["proprietes"]["yG"])
+    A, J = r["proprietes"]["A_w"], r["proprietes"]["J"]
+    F, MG = r["torseur"]["F"], r["torseur"]["M_G"]
+    out = []
+    for f in (0.0, 0.5, 1.0):
+        q = [0.0, 0.0, 0.0]
+        for c in lignes:
+            x = c["p1"][0] + f * (c["p2"][0] - c["p1"][0])
+            y = c["p1"][1] + f * (c["p2"][1] - c["p1"][1])
+            X, Y = x - G[0], y - G[1]
+            q[0] += c["a"] * (F[0] / A - MG[2] / J * Y)
+            q[1] += c["a"] * (F[1] / A + MG[2] / J * X)
+        out.append(math.hypot(q[0], q[1]))
+    return out
+
+
+attendu = _flux_soudure(rp, "p")
+chp = next(c for c in rp["chaines"] if c["nom"] == "p")
+elp = next(e for e in rp["elements"] if e["nom"] == "p")
+stp = [s for s in rp["stations"] if s["chaine"] == "p"]
+chk(f"la sollicitation de la soudure p : q_max {chp['q_max']:.2f} N/mm = la somme de ses trois lignes ({max(attendu):.2f}) — avant 132,96, "
+    "sa ligne du milieu (× 1,5 manquait)", pres(chp["q_max"], max(attendu)) and pres(elp["q_max"], max(attendu)) and pres(chp["q_max"], 199.44197496616124, 1e-9),
+    (chp["q_max"], elp.get("q_max"), attendu))
+chk("ses flèches : trois stations (pas neuf traits d'un tiers à deux tiers du flux), à la face, le flux de la soudure entière",
+    len(stp) == 3 and all(s["cordon"] == "p (face)" for s in stp) and vpres([s["q_n"] for s in stp], attendu, 1e-9),
+    [(s["cordon"], s["q_n"]) for s in stp])
+chk("les taux n'en dépendent pas (chaque ligne vérifiée avec sa gorge) ; le cordon d'angle voisin est inchangé",
+    rp["taux_texte"] == "16,2 %" and len([s for s in rp["stations"] if s["chaine"] == "q"]) == 3, rp["taux_texte"])
+chk("chaque point vérifié porte la décomposition de son flux (q direct + q moment = q), celle de ses points critiques",
+    all(vpres([p["q_direct"][i] + p["q_moment"][i] for i in range(3)], p["q"], 1e-12, 1e-9) for p in rp["points"])
+    and all(vpres(rp["points"][c["id"]]["q"], c["q"], 1e-12) for c in rp["critiques"]), rp["points"][0].keys())
+vrai_se = MC.soudures_entieres
+MC.soudures_entieres = lambda sts, rows: sts
+try:
+    rmut = ET.verifier(cp)
+finally:
+    MC.soudures_entieres = vrai_se
+chk("mutation « le flux de la ligne la plus chargée » (avant) : le contrôle rougit",
+    not pres(next(c for c in rmut["chaines"] if c["nom"] == "p")["q_max"], max(attendu)), next(c for c in rmut["chaines"] if c["nom"] == "p")["q_max"])
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:
     print("   -", n, "|", str(i)[:600])

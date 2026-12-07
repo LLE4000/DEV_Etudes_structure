@@ -19,6 +19,7 @@ Le flux des flèches et des bilans est le flux PHYSIQUE (le modèle élastique) 
 Bibliothèque standard seule. Unités : N, mm, N·mm, N/mm, N/mm².
 """
 import math
+import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import libres as LB
@@ -248,7 +249,7 @@ def exposer(g, e, out: Dict, cordons_out: List[Dict], en_G: bool = False) -> Non
             Mt[k] += Mi[k]
         for s in st:
             etendue = max(etendue, math.hypot(s["point"][0] - ch.G[0], s["point"][1] - ch.G[1]))
-    out["stations"] = sts
+    out["stations"] = soudures_entieres(sts, cordons_out)
     out["hors_plan"] = hors_plan(ch, etendue)
     # les bilans : résidus normalisés séparément (un couple pur : échelle des forces M/ρ)
     rho = math.sqrt(ch.J / ch.A) if ch.A > 0 and ch.J > 0 else max(etendue, 1.0)
@@ -284,8 +285,74 @@ def exposer(g, e, out: Dict, cordons_out: List[Dict], en_G: bool = False) -> Non
                                        "bureau_equiv": p["taux_bureau_equiv"]}, "beta_Lw": ch.beta},
                              **ch.q(float(p["a"]), x, y)))
     out["critiques"] = crit
-    qmax = max([s["q_n"] for s in sts] + [c["q_n"] for c in crit] + [0.0])
+    # (07/12/2026, la note PDF : l'annexe « tous les points ») chaque point vérifié porte aussi la décomposition de son flux
+    # physique — q direct, q moment, q, |q| —, la même que celle d'un point critique (``Champ.q``) : la note la lit, elle ne
+    # la refait pas (R3)
+    for p in pts_:
+        p.update(ch.q(float(p["a"]), float(p["point"][0]), float(p["point"][1])))
+    qmax = max([s["q_n"] for s in out["stations"]] + [c["q_n"] for c in crit] + [0.0])
     out["echelle_q"] = echelle(qmax)
+
+
+# le nom d'une ligne de calcul d'une soudure à pénétration : « p (face) », « p (milieu) », « p (racine) » (une partielle sans
+# renfort, ``cordon.lignes_bande``) ; « p (bord 1) », « p (milieu) », « p (bord 2) » (une pleine, ``lignes_pleine_penetration``)
+_LIGNE = re.compile(r" \((face|milieu|racine|bord 1|bord 2)\)$")
+
+
+def soudure_de_ligne(row: Dict) -> Optional[str]:
+    """Le nom de la SOUDURE dont la ligne de calcul ``row`` est une des trois lignes (« p (face) » → « p ») ; None pour un
+    cordon d'angle, qui est sa propre soudure."""
+    if not (row.get("bande") or row.get("pleine")):
+        return None
+    m = _LIGNE.search(str(row.get("nom", "")))
+    return str(row["nom"])[:m.start()] if m else None
+
+
+def soudures_entieres(sts: List[Dict], cordons_out: List[Dict]) -> List[Dict]:
+    """Les stations d'une soudure à PÉNÉTRATION (partielle sans renfort, pleine) : le flux de la soudure ENTIÈRE, la somme de
+    ses trois lignes de calcul à la même station, posée au point de sa ligne de face (de son plan moyen pour une pleine) ; et
+    le ``q_max`` de chacune de ses lignes devient celui de la soudure (celui de sa chaîne et de son élément le suivent).
+
+    Point ouvert de la relecture du 04/12/2026 : le flux affiché était celui de la ligne la plus chargée — une partielle
+    p 6 sur 200 mm sous V_y −50 kN montrait 132,96 N/mm pour 199,44 (× 1,5 : les poids de Simpson 1/6, 2/3, 1/6), et ses
+    flèches trois traits de un tiers à deux tiers du flux. Les taux n'en dépendaient pas (chaque ligne est vérifiée avec sa
+    gorge), seules les flèches et la « sollicitation » de la fiche. Un cordon d'angle est inchangé."""
+    groupes: Dict[Tuple, List[Dict]] = {}
+    for row in cordons_out:
+        s = soudure_de_ligne(row)
+        if s is not None:
+            groupes.setdefault((row.get("chaine"), row.get("element", -1), s), []).append(row)
+    if not groupes:
+        return sts
+    par_ligne: Dict[str, List[Dict]] = {}
+    for st in sts:
+        par_ligne.setdefault(st["cordon"], []).append(st)
+    remplace: Dict[str, List[Dict]] = {}
+    retirees = set()
+    for rows in groupes.values():
+        lignes = [par_ligne.get(r["nom"], []) for r in rows]
+        n = min(len(x) for x in lignes)
+        rep = (next((r for r in rows if r.get("ligne_bande") == "face"), None)
+               or next((r for r in rows if str(r["nom"]).endswith("(milieu)")), None) or rows[0])
+        base = par_ligne.get(rep["nom"], [])
+        tot = []
+        for k in range(n):
+            q = [sum(x[k]["q"][i] for x in lignes) for i in range(3)]
+            qd = [sum(x[k]["q_direct"][i] for x in lignes) for i in range(3)]
+            qm = [sum(x[k]["q_moment"][i] for x in lignes) for i in range(3)]
+            tot.append(dict(base[k], q=q, q_direct=qd, q_moment=qm, q_n=_norme(q)))
+        qmax = max((s["q_n"] for s in tot), default=0.0)
+        for r in rows:
+            r["q_max"] = qmax
+            retirees.add(r["nom"])
+        remplace[rep["nom"]] = tot
+    out: List[Dict] = []
+    for nom, liste in par_ligne.items():
+        if nom in remplace:
+            out += remplace[nom]
+        elif nom not in retirees:
+            out += liste
+    return out
 
 
 def resultantes_chaines(chaines: List[Dict], cordons_out: List[Dict]) -> None:
