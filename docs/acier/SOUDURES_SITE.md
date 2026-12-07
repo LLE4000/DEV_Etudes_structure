@@ -243,4 +243,11 @@ Le harnais du module : `python3 site/web/outils/serveur_local.py <port>` puis
 | P14 | rechargement | phrase, dessin, carte et volets identiques |
 
 Chaque vue est mesurée comme l'œil la voit : aucune étiquette ni aucun texte du dessin n'en recouvre un autre, rien ne
-sort de la toile, aucune erreur de console.
+sort de la toile, aucune erreur de console. Tous les textes du dessin de la SCÈNE sont comptés (07/12/2026 : noms des
+pièces, faces, axe neutre, repère) ; sans place libre, une étiquette secondaire (un ex æquo, le nom d'une face, Mz,G sur
+une toile de 390 × 330) se tait plutôt que d'en couvrir une autre — la carte dit le même nombre. Le dessin du KIT d'un
+gabarit C1 … C7 (`schemas.py`, partagé avec la note et la cornière) ne compte que ses étiquettes à fond (§ 5, 15).
+
+Dernier passage (07/12/2026, RS5 partie 4) : `--module soudures` 600 contrôles, dont 549 pour les parcours P1 à P14 aux
+cinq formats, sans échec ; le seul rouge est le morceau `note_pdf` sous un `python3` 3.11, qui ne lit pas
+`site/web/construire.py` (hérité ; vert sous 3.12).
