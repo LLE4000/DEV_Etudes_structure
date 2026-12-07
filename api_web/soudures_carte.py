@@ -335,9 +335,25 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
     b = res.get("bilans")
     if b:
         h += _ligne("Bilans", f"∫q ds = F et ∫(P − G) × q ds = M<sub>G</sub> · résidus {_puissance(b['force'])} · {_puissance(b['moment'])}")
-    if f.get("detail"):
+    if t and any(abs(v) > 1.0 for v in t.get("M_G") or []):
+        # (07/12/2026, cahier § 3) la règle de la main droite, repliée : le sens d'un moment se lit sans calcul
+        h += (f'<details class="sdr-detail" data-sd-pli="main_droite"><summary>sens d\'un moment : la main droite</summary>'
+              f'<p class="sdr-note">{C.esc(main_droite(res))}</p></details>')
+    if f.get("detail") and SP.sorte(cas) in ("gabarit", "libre"):
+        # (07/12/2026, relecture) un préréglage (plat, tube, profilé) n'a plus ce repli : il redisait les lignes du dessus,
+        # autrement arrondies (365,7 contre 365,68) et avec l'ancien vocabulaire (|f|) — la note PDF écrit le calcul à la
+        # main. Un gabarit (C1 … C7) et des cordons libres le gardent : ce sont les formules substituées de l'écran
+        # Streamlit, que la parité vérifie (tests/test_api_web_soudures.py, B et D)
         h += f'<details class="sdr-detail" data-sd-pli="detail"><summary>le calcul écrit comme à la main</summary>{f["detail"]}</details>'
     return h
+
+
+def main_droite(res: Dict) -> str:
+    """La règle de la main droite, dite avec les axes du cas (``noms_axes`` du moteur) : une phrase, pas de cours."""
+    ax = res.get("noms_axes") or ["x", "y", "z"]
+    return (f"Pouce selon +{ax[2]} (vers vous) : les doigts repliés tournent dans le sens d'un M{ax[2].lower()} positif, "
+            f"antihoraire vu depuis +{ax[2]}. Même règle pour M{ax[0].lower()} (pouce selon +{ax[0]}) et M{ax[1].lower()} "
+            f"(pouce selon +{ax[1]}). Vu depuis −{ax[2]}, le sens apparent s'inverse, pas le signe.")
 
 
 def somme_transport(t: Dict, i: int) -> str:
@@ -430,6 +446,12 @@ def fiches(cas: Dict, res: Dict, st: str) -> str:
             kv += f"<span>|q| max</span><b>{SP.fr(el['q_max'], 0)} N/mm</b>"
         if calcule and el.get("F_integre"):
             kv += f"<span>∫q ds</span><b>{_q([v / 1e3 for v in el['F_integre']])} kN</b>"
+        if calcule and el.get("M_G_integre"):
+            # (07/12/2026, cahier § 3) le moment de ce cordon rapporté à G, celui que le moteur intègre (∫(P − G) × q ds) ;
+            # ses composantes non nulles, nommées par les axes du cas — leur somme sur les cordons est M_G
+            ax = res.get("noms_axes") or ["x", "y", "z"]
+            mg = " · ".join(f"M<sub>{ax[i].lower()}</sub> {SP.frs(v / 1e6, 3)}" for i, v in enumerate(el["M_G_integre"]) if abs(v) >= 0.5)
+            kv += f"<span>M en G</span><b>{mg or '0'} kN·m</b>"
         act = ""
         if s == "plat":
             act += f'<button type="button" class="btn" data-agir data-chemin="bords/{C.esc(ident)}/actif" data-valeur="0">Décocher</button>'
@@ -445,8 +467,13 @@ def fiches(cas: Dict, res: Dict, st: str) -> str:
     if calcule:
         sg = -1.0 if ((cas.get("ecran") or {}).get("vue") or {}).get("piece") == "plat" else 1.0
         for i, c in enumerate(res.get("critiques") or []):
+            # (07/12/2026, relecture) le point se nomme comme le moteur le nomme (« haut, gauche, bout libre ») — la note PDF
+            # et le résumé de la note disent la même chose ; un point d'arc sur un axe global ajoute cet axe (« · +X »)
             n = nom_point(cas, res, c)
-            out.append(_fiche_point(f"point:{i}", f"{n['cordon']}, {n['ou']} {_pt(c['point'], 1)}", c["taux"]["choisie"], c, sg, bd(c["taux"]["choisie"])))
+            nom = c.get("nom") or f"{n['cordon']}, {n['ou']}"
+            if n["ou"][:1] in "+±" + SP.MOINS and n["ou"] not in nom:
+                nom += f" · {n['ou']}"
+            out.append(_fiche_point(f"point:{i}", f"{nom} {_pt(c['point'], 1)}", c["taux"]["choisie"], c, sg, bd(c["taux"]["choisie"])))
         for k, s_ in enumerate(res.get("stations") or []):
             out.append(_fiche_point(f"station:{k}", f"{s_.get('chaine') or s_['cordon']} {_pt(s_['point'], 1)}", None, s_, sg))
         pr, t = res.get("proprietes") or {}, res.get("torseur") or {}

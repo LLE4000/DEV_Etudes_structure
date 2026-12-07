@@ -435,9 +435,10 @@ export function monterPhrase(ctx) {
       envoyer({ chemin: choix.dataset.chemin, valeur: choix.dataset.valeur }).then((r) => {
         if (!r || fini()) return;
         const p = phrase();
-        // (un choix peut nommer le mot qui suit : « 2 plats symétriques » ouvre le mot charge, on tape le total)
-        const vers = tuile ? (p && p.dataset.sdDebut) || chaine()[0] : (choix.dataset.sdSuite || motSuivant(depuis));
-        if (vers && motEl(vers)) ouvrirMot(vers);
+        // (un choix peut nommer le mot qui suit : « 2 plats symétriques » ouvre le mot charge, on tape le total ; et le
+        // champ : « un arc » rouvre le mot forme sur « centré à », data-sd-suite="forme:ang0")
+        const [vers, champ] = String(tuile ? (p && p.dataset.sdDebut) || chaine()[0] : (choix.dataset.sdSuite || motSuivant(depuis) || "")).split(":");
+        if (vers && motEl(vers)) ouvrirMot(vers, champ || null);
         else fermerMot({ valider: true });
       });
       return;

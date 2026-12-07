@@ -190,10 +190,10 @@ def ctl_c_du_bureau(pdf: bytes) -> dict:
                "q direct = a·F/A = 10 × (0 ; −32 500)/4 400 = (0,00 ; −73,86) N/mm",
                "q moment = a·Mz,G/J·(−Y ; X) = 10 × 11 884 659/40 504 621 × (−100,00 ; −95,68) = (−293,41 ; −280,74) N/mm",
                "q = q direct + q moment = (−293,41 ; −354,61) N/mm", "|q| = √(qx² + qy²) = √((−293,41)² + (−354,61)²) = 460,26 N/mm",
-               "σ⊥ = q·n_t/a = +250,75/10 = +25,07 MPa", "τ⊥ = q·t⊥/a = −250,75/10 = −25,07 MPa", "τ∥ = q·e_a/a = −293,41/10 = −29,34 MPa",
+               "σ⊥ = (q·n)/a = +250,75/10 = +25,07 MPa", "τ⊥ = (q·t)/a = −250,75/10 = −25,07 MPa", "τ∥ = (q·e)/a = −293,41/10 = −29,34 MPa",
                "σc = √(σ⊥² + 3·(τ⊥² + τ∥²)) = √(25,07² + 3 × ((−25,07)² + (−29,34)²)) = 71,4 MPa",
                "lim c = fu/(βw·γM2) = 360/(0,8 × 1,25) = 360 MPa", "η⊥ = max(σ⊥ ; 0)/lim ⊥ = max(25,07 ; 0)/259,2 = 9,7 %",
-               "η = max(ηc ; η⊥) = max(19,8 % ; 9,7 %) = 19,8 %", "simplifiée au même point : |f| = 460,26 ≤ Fw,Rd = 2 078,5 N/mm → 22,1 %"]
+               "η = max(ηc ; η⊥) = max(19,8 % ; 9,7 %) = 19,8 %", "simplifiée au même point : |q| = 460,26 ≤ Fw,Rd = 2 078,5 N/mm → 22,1 %"]
     titres = ["1CROQUIS·vudepuis+z", "2CORDONS", "3LEGROUPE", "4TRANSPORTENG", "5AUPOINTCRITIQUE", "6PROJECTIONSURLAGORGE(a=10mm)",
               "7VÉRIFICATIONEC3—directionnelle(§4.5.3.2)", "CONCLUSION"]
     return {

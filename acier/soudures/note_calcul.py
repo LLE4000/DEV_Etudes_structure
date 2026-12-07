@@ -319,9 +319,12 @@ def projection(res: Dict) -> Tuple[str, List[Ligne]]:
     if blw < 1.0:
         v = "f"
         out.append(Ligne(f"f = q/βLw = {SP.fr(g['q_n'], 2)}/{SP.fr(blw, 3)} = {SP.fr(g['f'], 2)} N/mm (joint long, §4.11)"))
-    for sym, cle, proj in (("σ⊥", "sigma_perp", "n_t"), ("τ⊥", "tau_perp", "t⊥"), ("τ∥", "tau_par", "e_a")):
+    # (07/12/2026, relecture) les trois directions dites une fois, en mots — « q·n_t/a », « q·e_a/a » nommaient des vecteurs
+    # définis nulle part, tirets bas compris
+    out.append(Ligne("n ⟂ plan de gorge · t dans ce plan, ⟂ cordon · e le long du cordon (fig. 4.5)", "n"))
+    for sym, cle, proj in (("σ⊥", "sigma_perp", "n"), ("τ⊥", "tau_perp", "t"), ("τ∥", "tau_par", "e")):
         x = float(g[cle])
-        out.append(Ligne(f"{sym} = {v}·{proj}/a = {SP.frs(x * a, 2)}/{SP.nb(a, 3)} = {SP.frs(x, 2)} MPa"))
+        out.append(Ligne(f"{sym} = ({v}·{proj})/a = {SP.frs(x * a, 2)}/{SP.nb(a, 3)} = {SP.frs(x, 2)} MPa"))
     pleine = bool(g.get("pleine"))
     titre_ = (f"CONTRAINTES DANS LA PIÈCE (pleine pénétration, ligne de poids {SP.nb(a, 3)} mm)" if pleine
               else f"PROJECTION SUR LA GORGE (a = {SP.nb(a, 3)} mm)")
@@ -346,7 +349,9 @@ def verification(cas: Dict, res: Dict) -> Tuple[str, List[Ligne]]:
     ac = res.get("acier") or {}
     if cle == "directionnelle":
         s = K.simplifiee(float(g["f"]), float(g["a"]), ac["fu"], ac["bw"], m.gamma_M2)
-        out.append(Ligne(f"simplifiée au même point : |f| = {SP.fr(g['f'], 2)} ≤ Fw,Rd = {SP.fr(s['F_w_Rd'], 1)} N/mm → {taux_texte(s['taux'], True)}", "n"))
+        # (07/12/2026) |q| comme la carte et les blocs 5 et 6 ; un joint long (βLw < 1) écrit f = q/βLw au bloc 6 : |f|
+        v = "f" if float(res.get("beta_Lw", 1.0) or 1.0) < 1.0 else "q"
+        out.append(Ligne(f"simplifiée au même point : |{v}| = {SP.fr(g['f'], 2)} ≤ Fw,Rd = {SP.fr(s['F_w_Rd'], 1)} N/mm → {taux_texte(s['taux'], True)}", "n"))
     elif cle == "simplifiee":
         dd = K.directionnelle(g["sigma_perp"], g["tau_perp"], g["tau_par"], ac["fu"], ac["bw"], m.gamma_M2, m.plafond_compression)
         out.append(Ligne(f"directionnelle au même point : σc = {SP.fr(dd['sigma_c'], 2)} ≤ {SP.fr(dd['lim_c'], 1)} MPa → {taux_texte(dd['taux'], True)}", "n"))
@@ -382,6 +387,18 @@ def raison(res: Dict) -> str:
     return (res.get("messages") or ["Calcul impossible."])[0]
 
 
+def ligne_reserve(c: Dict) -> str:
+    """Une réserve ouverte en une ligne : son texte court, puis sa référence UNE fois. (07/12/2026, relecture : « À vérifier :
+    soudure partielle sur tube : détail à vérifier (§4.3.2.2, §4.12) (EN 1993-1-8 §4.3.2.2, §4.12) » — l'état dit deux fois,
+    la référence deux fois.)"""
+    txt = c.get("court") or c["texte"]
+    if c.get("ref"):
+        txt = re.sub(r"\s*\((?:§|EN )[^()]*\)\s*$", "", txt)
+    pre = "Non conforme" if c["etat"] == CT.DEPASSE else "À vérifier"
+    ligne = txt[:1].upper() + txt[1:] if pre.lower() in txt.lower() else f"{pre} : {txt}"
+    return ligne + (f" ({c['ref']})" if c.get("ref") else "")
+
+
 def conclusion(cas: Dict, res: Dict) -> List[Ligne]:
     """Le verdict (le même ``statut`` que la pastille, le taux une seconde et dernière fois), chaque réserve ouverte avec sa
     référence, ce qui est vérifié (la portée du moteur). Un verdict interrompu : sa raison et les propositions calculées."""
@@ -409,8 +426,7 @@ def conclusion(cas: Dict, res: Dict) -> List[Ligne]:
     rs = [c for c in CT.reserves(res.get("controles", [])) if c["famille"] != CT.RESISTANCE]
     if rs:
         for c in rs:
-            out.append(Ligne(f"{'Non conforme' if c['etat'] == CT.DEPASSE else 'À vérifier'} : {c.get('court') or c['texte']}"
-                             + (f" ({c['ref']})" if c.get("ref") else ""), "t"))
+            out.append(Ligne(ligne_reserve(c), "t"))
     else:
         out.append(Ligne("Réserves : aucune", "t"))
     for msg in res.get("messages") or []:
@@ -447,8 +463,8 @@ def a2_methode(cas: Dict, res: Dict) -> List[Ligne]:
     rf = res.get("referentiel") or {}
     out = [Ligne("Modèle : répartition élastique du torseur sur les gorges actives (lignes d'aire a·ds), pièces rigides ; "
                  "MG = MR + (R − G) × F, une fois ; q = a·[F/A + (b·X + c·Y)·n + (Mz,G/J)·(−Y ; X)].", "t"),
-           Ligne("Gorge (EN 1993-1-8 fig. 4.5) : σ⊥ = q·n_t/a, τ⊥ = q·t⊥/a, τ∥ = q·e_a/a — n_t normale au plan de gorge, "
-                 "t⊥ et e_a dans ce plan, e_a le long du cordon.", "t")]
+           Ligne("Gorge (EN 1993-1-8 fig. 4.5) : σ⊥ = (q·n)/a, τ⊥ = (q·t)/a, τ∥ = (q·e)/a — n normale au plan de gorge, "
+                 "t dans ce plan perpendiculaire au cordon, e le long du cordon.", "t")]
     if m is not None and m.mode == K.ELS:
         out.append(Ligne(f"Règle du bureau : |q| ≤ k·g/10·a, efforts de service (k {SP.nb(m.k)} kg/(mm·cm), g {SP.nb(m.g, 2)}).", "t"))
     else:

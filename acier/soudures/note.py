@@ -233,7 +233,7 @@ class Feuille(Page):
             mm = sc["echelle_q"] * sc["longueur_q"] * r["s"] / CQ.PT_PAR_MM
             mots.append(f"› flux q : {SP.nb(sc['echelle_q'])} N/mm = {SP.fr(mm, 0)} mm")
         if "horsplan" in lg:
-            mots.append("⊙ vers soi · ⊗ vers le fond")
+            mots.append("⊙ sort · ⊗ entre")                 # (07/12/2026) les mots de la légende de l'écran
         if "cotes" in lg:
             mots.append("cotes en mm")
         lignes = d.wrap(" · ".join(mots), S.f_b, 5.9, fr.w)

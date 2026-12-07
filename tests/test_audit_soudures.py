@@ -275,7 +275,7 @@ t1, t2 = " ".join(texte_pdf(p3, 0).replace("\u202f", " ").split()), " ".join(tex
 chk("SDR-12 · note C3 : « |q| = √(0,00² + (−157,89)² + 747,92²) » — avant : « −157,9² » (se lit −(157,9²)), comme l'écran du site",
     "√(0,00² + (−157,89)² + 747,92²) = 764,41 N/mm" in t1 and "+ −157,89²" not in t1)
 chk("SDR-12 · σc reprend τ∥ avec les décimales de sa ligne « τ∥ = … = +31,58 MPa » : « √(105,77² + 3 × (105,77² + 31,58²)) »",
-    "τ∥ = q·e_a/a = +157,89/5 = +31,58 MPa" in t1 and "√(105,77² + 3 × (105,77² + 31,58²)) = 218,5 MPa" in t1)
+    "τ∥ = (q·e)/a = +157,89/5 = +31,58 MPa" in t1 and "√(105,77² + 3 × (105,77² + 31,58²)) = 218,5 MPa" in t1)
 chk("SDR-12 · J reprend Ix et Iy avec les décimales de leur ligne : « Ix = 571,58 · Iy = 4,75 », « J = Ix + Iy = 571,58 + 4,75 = 576,33 »",
     "Ix = 571,58 · Iy = 4,75" in t1 and "J = Ix + Iy = 571,58 + 4,75 = 576,33 cm⁴" in t1)
 chk("SDR-12 · η du max en pourcentage — avant : « max(0,6069, 0,4081) = 60,7 % » ; après : « max(60,7 % ; 40,8 %) = 60,7 % »",

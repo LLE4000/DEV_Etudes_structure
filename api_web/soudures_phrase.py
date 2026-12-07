@@ -14,6 +14,7 @@ import html
 import json
 import math
 import re
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.profiles import catalogue as CAT
@@ -48,6 +49,14 @@ SENS = {
 
 
 # ------------------------------------------------------------------ l'écriture des nombres (celle de la phrase)
+def _arrondi(x: float, nd: int) -> str:
+    """``x`` à ``nd`` décimales, le demi ARRONDI VERS LE HAUT sur l'écriture décimale du nombre (07/12/2026, relecture) :
+    10,8875 s'écrit 10,888 comme dans le cahier — le format binaire donnait 10,887 (10,8875 est 10,88749999… en double)."""
+    if abs(x) >= 1e15:                             # (au-delà, la précision décimale ne suffit pas : l'écriture binaire)
+        return f"{x:.{nd}f}"
+    return str(Decimal(repr(float(x))).quantize(Decimal(1).scaleb(-nd), rounding=ROUND_HALF_UP))
+
+
 def nb(v, nd: int = 3) -> str:
     """Un nombre saisi : virgule, au plus ``nd`` décimales sans zéros de fin, espace fine des milliers, vrai signe moins."""
     if v is None:
@@ -55,7 +64,7 @@ def nb(v, nd: int = 3) -> str:
     x = float(v)
     if not math.isfinite(x):
         return "—"
-    s = f"{x:.{nd}f}".rstrip("0").rstrip(".") if nd else f"{x:.0f}"
+    s = _arrondi(x, nd).rstrip("0").rstrip(".") if nd else _arrondi(x, 0)
     if s in ("-0", ""):
         s = "0"
     neg = s.startswith("-")
@@ -78,7 +87,7 @@ def fr(v, nd: int) -> str:
     x = float(v)
     if abs(x) < 0.5 * 10 ** -nd:
         x = 0.0
-    s = f"{abs(x):.{nd}f}"
+    s = _arrondi(abs(x), nd)
     ent, _, dec = s.partition(".")
     if len(ent) > 3:
         ent = f"{int(ent):,}".replace(",", FINE)
@@ -211,6 +220,28 @@ def _axe_global(cas: Dict, res: Optional[Dict], ang: float) -> str:
     return f"à {nb(((ang % 360) + 360) % 360, 0)}°"
 
 
+def _ou_arc(cas: Dict, res: Optional[Dict], ang: float) -> str:
+    """Où est un arc, en mots : « sur +Y » quand son centre tombe sur un axe global, sinon « à 45° » (07/12/2026,
+    relecture : « sur à 45° » s'écrivait)."""
+    n = _axe_global(cas, res, ang)
+    return n if n.startswith("à ") else f"sur {n}"
+
+
+def _longueur_arc(a: Dict) -> str:
+    return f"{nb(a.get('longueur'))} mm" if a.get("longueur") is not None else f"{nb(a.get('balayage'))}°"
+
+
+def arcs_repartis(arcs: List[Dict]) -> bool:
+    """Des arcs de même longueur, à 360/n degrés l'un de l'autre : « n × 40 mm répartis » (une lecture de la saisie)."""
+    if len(arcs) < 2:
+        return False
+    lg = {(a.get("longueur"), a.get("balayage")) for a in arcs}
+    cs = sorted(((float(a.get("centre", 0.0) or 0.0)) % 360.0) for a in arcs)
+    pas = 360.0 / len(arcs)
+    ecarts = [((cs[(k + 1) % len(cs)] - cs[k]) % 360.0) for k in range(len(cs))]
+    return len(lg) == 1 and all(abs(e - pas) < 1e-6 for e in ecarts)
+
+
 def nom_forme_tube(cas: Dict, res: Optional[Dict]) -> str:
     d = ((cas.get("params") or {}).get("prereglage") or {}).get("dims") or {}
     arcs = d.get("arcs") or []
@@ -218,15 +249,18 @@ def nom_forme_tube(cas: Dict, res: Optional[Dict]) -> str:
         return "tout autour"
     if len(arcs) == 1 and d.get("opposes"):
         a = arcs[0]
-        n0 = _axe_global(cas, res, float(a.get("centre", 0.0) or 0.0))
-        lg = nb(a.get("longueur")) if a.get("longueur") is not None else nb(a.get("balayage")) + "°"
-        cote = f"±{n0[1:]}" if len(n0) == 2 else n0
-        return f"2 × {lg} mm opposés, sur {cote}" if a.get("longueur") is not None else f"2 × {lg} opposés"
+        c = float(a.get("centre", 0.0) or 0.0)
+        n0 = _axe_global(cas, res, c)
+        lg = _longueur_arc(a)
+        # (07/12/2026) deux arcs opposés hors d'un axe : leurs deux angles (« à 45° et 225° ») — « sur à 45° » taisait le second
+        ou = f"sur ±{n0[1:]}" if not n0.startswith("à ") else f"à {nb(c % 360.0, 0)}° et {nb((c + 180.0) % 360.0, 0)}°"
+        return f"2 × {lg} opposés, {ou}"
     if len(arcs) == 1:
         a = arcs[0]
-        lg = f"{nb(a.get('longueur'))} mm" if a.get("longueur") is not None else f"{nb(a.get('balayage'))}°"
-        return f"{lg} sur {_axe_global(cas, res, float(a.get('centre', 0.0) or 0.0))}"
-    return f"{len(arcs)} arcs"
+        return f"{_longueur_arc(a)} {_ou_arc(cas, res, float(a.get('centre', 0.0) or 0.0))}"
+    if arcs_repartis(arcs) and not d.get("opposes"):
+        return f"{len(arcs)} × {_longueur_arc(arcs[0])} répartis"
+    return f"{len(arcs) * (2 if d.get('opposes') else 1)} arcs"
 
 
 def texte_charge(cas: Dict) -> Optional[str]:
@@ -256,7 +290,10 @@ def texte_position(cas: Dict, s: str) -> str:
         return "réduite en G"
     if s == "plat":
         d = (p.get("prereglage") or {}).get("dims") or {}
-        t = f"à {nb(d.get('e', 0))} du plat"
+        e = float(d.get("e", 0) or 0.0)
+        # (07/12/2026, relecture) R DANS le plat (e < 0 : le C synthétique, R à 50 du bord ouvert, côté pièce) : « à 50 dans
+        # le plat » — « à −50 du plat » ne se lisait pas
+        t = f"à {nb(e)} du plat" if e >= 0 else f"à {nb(-e)} dans le plat"
         dy = float(d.get("dy") or 0.0)
         if dy:
             t += f", {nb(abs(dy))} plus {'haut' if dy > 0 else 'bas'}"
@@ -265,7 +302,11 @@ def texte_position(cas: Dict, s: str) -> str:
             t += f", à z {nb(z)}"
         return t
     if s in ("tube", "profil"):
-        return f"à {nb(p.get('zR', 0))} du pied"
+        # (07/12/2026) pas de charge : pas de hauteur à dire (« charge ? à 0 du pied » s'écrivait) ; une charge au pied : « au pied »
+        if charge_absente(cas):
+            return "hauteur ?"
+        z = float(p.get("zR", 0) or 0.0)
+        return f"à {nb(z)} du pied" if z else "au pied"
     return f"en ({nb(p.get('xR', 0))} ; {nb(p.get('yR', 0))})" + (f", z {nb(p.get('zR'))}" if float(p.get("zR") or 0) else "")
 
 
@@ -316,7 +357,9 @@ def mots(cas: Dict, res: Optional[Dict], nom_cas: str) -> Tuple[List[Dict], str,
     if s == "plat":
         dp = deux_plats(cas)
         piece = {"symetrie": "2 plats sur âme, symétriques", "par_plat": "2 plats sur âme, efforts par plat"}.get(dp, "Plat sur âme")
-        court = {"symetrie": "2 plats symétriques", "par_plat": "2 plats, par plat"}.get(dp)
+        # (07/12/2026) au téléphone : « 2 plats » (par plat) — « 2 plats, par plat soudés en C » se lisait mal ; le mot
+        # charge dit « efforts de chaque plat »
+        court = {"symetrie": "2 plats sym.", "par_plat": "2 plats"}.get(dp)
         m.append(_mot("piece", piece, "refus" if refus_dp else "ok", court))
         m.append(_mot("forme", nom_forme_plat(cas), avant=" soudés " if dp else " soudé "))
         d = (p.get("prereglage") or {}).get("dims") or {}
@@ -336,8 +379,9 @@ def mots(cas: Dict, res: Optional[Dict], nom_cas: str) -> Tuple[List[Dict], str,
         if tc is None:
             m.append(_mot("charge", "charge ?", "vide", avant="·"))
         elif dp == "symetrie":
-            vy = float(e.get("Vy", 0) or 0)
-            m.append(_mot("charge", f"{tc} au total", sous=f"({nb(vy / 2)} par plat)" if vy and not refus_dp else None, avant="·"))
+            vy = par_plat(res, "Vy")
+            m.append(_mot("charge", f"{tc} au total", sous=f"({nb(vy)} par plat)" if vy and not refus_dp else None,
+                          court=f"{tc} ({nb(vy)}/plat)" if vy and not refus_dp else None, avant="·"))
         elif dp == "par_plat":
             # (au téléphone, la forme courte : les efforts de chaque plat sont dans l'éditeur du mot — la longue ne tenait
             #  pas sur la largeur de l'écran)
@@ -357,7 +401,7 @@ def mots(cas: Dict, res: Optional[Dict], nom_cas: str) -> Tuple[List[Dict], str,
         m.append(_mot("gorge", texte_gorge(cas, s), avant="·"))
         tc = texte_charge(cas)
         m.append(_mot("charge", "charge ?" if tc is None else tc, "vide" if tc is None else "ok", avant="·"))
-        m.append(_mot("position", texte_position(cas, s), avant=" "))
+        m.append(_mot("position", texte_position(cas, s), "vide" if charge_absente(cas) else "ok", avant=" "))
         # (la pose et la forme ont leur valeur — debout, tout autour — : on les touche pour les changer, la chaîne
         #  « Suivant › » va du profilé à la gorge, la charge, la hauteur : P6 en 8 gestes)
         chaine, debut = "piece gorge charge position", "piece"
@@ -384,6 +428,17 @@ def mots(cas: Dict, res: Optional[Dict], nom_cas: str) -> Tuple[List[Dict], str,
     m.append(_mot("methode", mt[0].format(k=km), court=mt[1].format(k=km), avant="·"))
     m.append(_mot("acier", texte_acier(cas), avant="·"))
     return m, chaine, debut
+
+
+def par_plat(res: Optional[Dict], k: str) -> Optional[float]:
+    """L'effort ``k`` d'UN plat que le moteur a nommé (``deux_plats.par_plat`` : ½ du total, symétrie établie) ; None
+    sans deux plats symétriques ou sur un partage refusé."""
+    dp = (res or {}).get("deux_plats") or {}
+    pp = dp.get("par_plat") or []
+    if dp.get("mode") != "symetrie" or dp.get("refus") or not pp:
+        return None
+    v = (pp[0].get("efforts") or {}).get(k)
+    return float(v) if v else None
 
 
 def _texte_par_plat(cas: Dict) -> Optional[str]:
@@ -454,7 +509,7 @@ def texte(cas: Dict, res: Optional[Dict], nom_cas: str = "", court: bool = False
     ms, _, _ = mots(cas, res, nom_cas or "")
     out = ""
     for w in ms[1:]:
-        t = (w["court"] if court and w["court"] else w["texte"]) + (f" {w['sous']}" if w.get("sous") else "")
+        t = w["court"] if court and w["court"] else w["texte"] + (f" {w['sous']}" if w.get("sous") else "")
         av = w.get("avant") or ""
         out += (" · " if av == "·" else av) + t if out else t
     return re.sub(r"\s+", " ", out).strip()
@@ -472,9 +527,10 @@ def phrase_html(cas: Dict, res: Optional[Dict], nom_cas: str) -> str:
             h.append(f'<span class="sdr-lien">{esc(av)}</span>')
         b = w.get("bascule")
         attrs = (f' data-sd-bascule="{attr(b)}" aria-label="{esc(w["texte"])} : basculer"' if b else ' aria-expanded="false"')
-        corps = (f'<span class="sdr-long">{esc(w["texte"])}</span><span class="sdr-court">{esc(w["court"])}</span>' if w.get("court") else esc(w["texte"]))
-        if w.get("sous"):
-            corps += f'<span class="sdr-sous">{esc(w["sous"])}</span>'
+        sous = f'<span class="sdr-sous">{esc(w["sous"])}</span>' if w.get("sous") else ""
+        # (07/12/2026) une forme courte dit tout ce qu'elle a à dire (« Vy −65 kN (−32,5/plat) ») : le « sous » ne suit que la longue
+        corps = (f'<span class="sdr-long">{esc(w["texte"])}{sous}</span><span class="sdr-court">{esc(w["court"])}</span>' if w.get("court")
+                 else esc(w["texte"]) + sous)
         if b:
             corps += '<span class="sdr-sous" aria-hidden="true">⇄</span>'
         h.append(f'<button type="button" class="sdr-mot" data-sd-mot="{w["mot"]}" data-etat="{w["etat"]}"{attrs}>{corps}</button>')
@@ -654,14 +710,16 @@ def _editeurs_plat(cas: Dict, res: Optional[Dict]) -> List[str]:
     out.append(section("passes", "Les passes", choix("passes", (("separees", "une par bord"), ("continue", "une passe autour des angles")),
                                                      "continue" if tous else "separees")))
     soudes = [i for i in ids if LB.est_actif(b[i])]
-    unique = len({float(b[i].get("a", 0)) for i in soudes}) <= 1
+    # (07/12/2026, relecture) « par cordon » choisi : un champ par bord soudé, même si les gorges sont encore égales —
+    # avant, le choix ne changeait rien (un seul champ « a », « même gorge » rallumé)
+    unique = (cas.get("ecran") or {}).get("gorge") != "par_cordon" and len({float(b[i].get("a", 0)) for i in soudes}) <= 1
     a0 = float(b[soudes[0]].get("a", 0)) if soudes else float(d.get("a_haut", d.get("a", 5)) or 5)
     g = f'<div class="sdr-champs">{champ("a", "a", "a", "mm", a0, mini=3)}</div>' if unique else ""
     if not unique:
         g += '<div class="sdr-champs">' + "".join(champ(f"bords/{i}/a", f"a_{i}", f"a {NOMS_BORDS[i]}", "mm", b[i].get("a"), mini=3) for i in soudes) + "</div>"
     g += choix("gorge/mode", (("unique", "même gorge"), ("par_cordon", "par cordon")), "unique" if unique else "par_cordon") + propositions()
     out.append(section("gorge", "La gorge", g))
-    out.append(section("charge", "La charge", _charge_plan(cas)))
+    out.append(section("charge", "La charge", _charge_plan(cas, res)))
     out.append(section("position", "Le point de charge", '<div class="sdr-champs">'
                        + champ("position/e", "e", "distance au plat", "mm", d.get("e", 0))
                        + champ("position/dy", "dy", "plus haut que le milieu", "mm", d.get("dy", 0), facultatif=True)
@@ -669,12 +727,14 @@ def _editeurs_plat(cas: Dict, res: Optional[Dict]) -> List[str]:
     return out
 
 
-def _bloc_plan(pfx: str, e: Dict, k: str = "") -> str:
+def _bloc_plan(pfx: str, e: Dict, k: str = "", total: bool = False) -> str:
     """Les efforts dans le plan : Vy (et son sens ↓ ↑), puis Vx et Mz, facultatifs (la chaîne « Suivant › » passe à côté) ;
-    ``k`` : le préfixe des clés de champ (celles que l'écho du dessin suit : « V », « H », « M »)."""
-    return ('<div class="sdr-champs">' + champ(f"{pfx}/Vy", f"{k}V", "Vy", "kN", e.get("Vy"), sens=SENS["V"])
-            + champ(f"{pfx}/Vx", f"{k}H", "Vx", "kN", e.get("Vx"), sens=SENS["H"], facultatif=True)
-            + champ(f"{pfx}/Mz", f"{k}M", "Mz", "kN·m", e.get("Mz"), sens=SENS["M"], facultatif=True) + "</div>")
+    ``k`` : le préfixe des clés de champ (celles que l'écho du dessin suit : « V », « H », « M ») ; ``total`` : deux plats
+    symétriques, on saisit la charge du GROUPE (« Vy au total » — 07/12/2026, relecture : le champ disait « Vy » seul)."""
+    t = " au total" if total else ""
+    return ('<div class="sdr-champs">' + champ(f"{pfx}/Vy", f"{k}V", f"Vy{t}", "kN", e.get("Vy"), sens=SENS["V"])
+            + champ(f"{pfx}/Vx", f"{k}H", f"Vx{t}", "kN", e.get("Vx"), sens=SENS["H"], facultatif=True)
+            + champ(f"{pfx}/Mz", f"{k}M", f"Mz{t}", "kN·m", e.get("Mz"), sens=SENS["M"], facultatif=True) + "</div>")
 
 
 def _bloc_hors(pfx: str, e: Dict, pli: str, k: str = "") -> str:
@@ -684,21 +744,31 @@ def _bloc_hors(pfx: str, e: Dict, pli: str, k: str = "") -> str:
             + "</div></details>")
 
 
-def _charge_plan(cas: Dict) -> str:
-    """La charge dans le plan (Vy, Vx, Mz ; replié : N, Mx, My) ; deux plats « par plat » : un bloc par plat."""
+def _charge_plan(cas: Dict, res: Optional[Dict] = None) -> str:
+    """La charge dans le plan (Vy, Vx, Mz ; replié : N, Mx, My) ; deux plats « par plat » : un bloc par plat ; deux plats
+    symétriques : la charge du groupe (« au total ») et, dessous, celle d'UN plat, que le moteur nomme."""
     # (07/12/2026) une charge pas encore posée : des champs vides, pas « 0 » (« charge ? » : rien n'est saisi)
     e = {} if charge_absente(cas) else (cas.get("efforts") or {})
     dp = deux_plats(cas)
-    if dp == "par_plat":
+    en_g = (cas["params"].get("efforts_en") or "R") == "G"
+    # (07/12/2026, relecture) « hors plan » et la bascule « en un point · torseur en G » sur UNE ligne : au doigt, la feuille
+    # du mot charge laissait 76 px au dessin (55 px en 390 × 500)
+    bascule = choix("charge/enG", (("0", "en un point"), ("1", "torseur en G")), "1" if en_g else "0")
+    if dp == "symetrie":
+        pp = [f"{n} {nbs(v)} {u}" for n, u in (("Vy", "kN"), ("Vx", "kN"), ("Mz", "kN·m")) if (v := par_plat(res, n))]
+        h = (_bloc_plan("efforts", e, total=True)
+             + (f'<p class="sdr-note sdr-par-plat" data-sd-par-plat>par plat (½) : {esc(" · ".join(pp))}</p>' if pp else "")
+             + f'<div class="sdr-ligne">{_bloc_hors("efforts", e, "horsplan")}{bascule}</div>')
+    elif dp == "par_plat":
         plats = ((cas["params"].get("deux_plats") or {}).get("plats") or [])
         h = ""
         for i, pl in enumerate(plats[:2]):
             h += (f'<b class="sdr-sous-t">{esc(pl.get("nom", ""))}</b>' + _bloc_plan(f"plats/{i}", pl.get("efforts") or {}, f"p{i}")
                   + _bloc_hors(f"plats/{i}", pl.get("efforts") or {}, f"horsplan{i}", f"p{i}"))
+        h += f'<div class="sdr-ligne">{bascule}</div>'
     else:
-        h = _bloc_plan("efforts", e) + _bloc_hors("efforts", e, "horsplan")
-    en_g = (cas["params"].get("efforts_en") or "R") == "G"
-    return h + choix("charge/enG", (("0", "charge en un point"), ("1", "torseur réduit en G")), "1" if en_g else "0")
+        h = _bloc_plan("efforts", e) + f'<div class="sdr-ligne">{_bloc_hors("efforts", e, "horsplan")}{bascule}</div>'
+    return h
 
 
 def _lignes_catalogue(familles: Sequence[str], cur: str) -> Tuple[str, str]:
@@ -736,32 +806,60 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
     if cle_pose == "incline":
         c += '<div class="sdr-champs">' + champ("pose/angle", "incl", "angle α", "°", inc.get("angle", 30)) + "</div>"
     out.append(section("pose", "La pose", c))
+    arcs = (d.get("arcs") or []) if s == "tube" else []
     if s == "tube":
-        arcs = d.get("arcs") or []
-        forme = "tout" if not arcs else ("deux" if d.get("opposes") else ("arc" if len(arcs) == 1 else "arcs"))
-        c = choix("soudure", (("tout", "tout autour"), ("arc", "un arc"), ("deux", "× 2 opposés")), forme)
+        rep = arcs_repartis(arcs) and not d.get("opposes")
+        forme = "tout" if not arcs else ("deux" if d.get("opposes") else ("arc" if len(arcs) == 1 else ("repartis" if rep else "arcs")))
+        # (07/12/2026, relecture) « un arc » et « × 2 opposés » rouvrent le mot sur « centré à » (la longueur, 40 mm, est
+        # déjà là) : 40 mm à 45° en trois gestes ; « n répartis » : n arcs comme le premier, à 360/n degrés
+        c = choix("soudure", (("tout", "tout autour"), ("arc", "un arc"), ("deux", "× 2 opposés"), ("repartis", "n répartis")), forme).replace(
+            'data-valeur="arc"', 'data-valeur="arc" data-sd-suite="forme:ang0"').replace(
+            'data-valeur="deux"', 'data-valeur="deux" data-sd-suite="forme:ang0"').replace(
+            'data-valeur="repartis"', 'data-valeur="repartis" data-sd-suite="forme:n"')
         if arcs:
             rec = CAT.par_nom().get(str(d.get("profil", "")))
             c += '<div class="sdr-champs">'
-            for i, a in enumerate(arcs):
-                suf = f" {i + 1}" if len(arcs) > 1 else ""
-                c += (champ(f"arcs/{i}/longueur", f"L{i}", f"longueur{suf}", "mm", a.get("longueur"))
-                      + champ(f"arcs/{i}/centre", f"ang{i}", f"centré à{suf}", "°", a.get("centre", 0), facultatif=True))
+            if rep:
+                c += champ("arcs/n", "n", "nombre", "", len(arcs), mini=1)
+            for i, a in enumerate(arcs[:1] if rep else arcs):
+                suf = f" {i + 1}" if len(arcs) > 1 and not rep else ""
+                lg = (champ(f"arcs/{i}/longueur", f"L{i}", f"longueur{suf}", "mm", a.get("longueur")) if a.get("balayage") is None
+                      else champ(f"arcs/{i}/balayage", f"L{i}", f"balayage{suf}", "°", a.get("balayage")))
+                c += lg + champ(f"arcs/{i}/centre", f"ang{i}", f"centré à{suf}", "°", a.get("centre", 0), facultatif=True)
             c += "</div>"
+            # replié : l'arc par son départ et son balayage (les mêmes arcs, une autre façon de les dire)
+            dep = ""
+            for i, a in enumerate(arcs[:1] if rep else arcs):
+                r0 = (rec or {}).get("d", 100.0) / 2.0
+                bal = float(a["balayage"]) if a.get("balayage") is not None else math.degrees(float(a.get("longueur") or 0.0) / r0)
+                suf = f" {i + 1}" if len(arcs) > 1 and not rep else ""
+                dep += (champ(f"arcs/{i}/depart", f"dep{i}", f"départ{suf}", "°", round((float(a.get("centre", 0) or 0) - bal / 2.0) % 360.0, 1), facultatif=True)
+                        + champ(f"arcs/{i}/balayage", f"bal{i}", f"balayage{suf}", "°", round(bal, 1), facultatif=True))
+            c += f'<details data-sd-pli="depart"><summary>départ · balayage</summary><div class="sdr-champs">{dep}</div></details>'
+            c += '<div class="sdr-choix"><button type="button" class="sdr-bouton" data-chemin="arcs/+" data-valeur="1" data-sd-suite="forme">+ arc</button></div>'
             if rec and rec.get("d"):
                 c += f'<p class="sdr-note">Ø {fr(rec["d"], 1)} · racine r {fr(rec["d"] / 2, 2)} · périmètre {fr(math.pi * rec["d"], 1)} mm</p>'
         out.append(section("forme", "Où est la soudure", c))
     else:
         out.append(section("forme", "Où est la soudure", '<p class="sdr-note">tout autour, une passe fermée</p>'))
-    out.append(section("gorge", "La gorge", f'<div class="sdr-champs">{champ("a", "a", "a", "mm", d.get("a", 4), mini=3)}</div>' + propositions()))
+    # la gorge : une pour tous ; ou, s'il y a plusieurs arcs, « par arc » (cahier, scénario 3 : des gorges différentes)
+    par_arc = len(arcs) > 1 and ((cas.get("ecran") or {}).get("gorge") == "par_cordon" or len({float(a.get("a", d.get("a", 4)) or 4) for a in arcs}) > 1)
+    if par_arc:
+        g = '<div class="sdr-champs">' + "".join(champ(f"arcs/{i}/a", f"a{i}", f"a arc {i + 1}", "mm", a.get("a", d.get("a", 4)), mini=3)
+                                              for i, a in enumerate(arcs)) + "</div>"
+    else:
+        g = f'<div class="sdr-champs">{champ("a", "a", "a", "mm", d.get("a", 4), mini=3)}</div>'
+    if len(arcs) > 1:
+        g += choix("gorge/mode", (("unique", "même gorge"), ("par_cordon", "par arc")), "par_cordon" if par_arc else "unique")
+    out.append(section("gorge", "La gorge", g + propositions()))
     e = {} if charge_absente(cas) else (cas.get("efforts") or {})
     ax = (res or {}).get("noms_axes") or ["X", "Y", "Z"]
     c = ('<div class="sdr-champs">' + champ("efforts/FX", "Fx", "Fx", "kN", e.get("FX"), sens=SENS["H"])
          + champ("efforts/FY", "Fy", "Fy", "kN", e.get("FY"), sens=SENS["H"], facultatif=True)
          + champ("efforts/FZ", "Fz", "Fz", "kN", e.get("FZ"), sens=SENS["V"], facultatif=True) + "</div>"
-         + '<details data-sd-pli="moments"><summary>moments</summary><div class="sdr-champs">'
+         + '<div class="sdr-ligne"><details data-sd-pli="moments"><summary>moments</summary><div class="sdr-champs">'
          + "".join(champ(f"efforts/M{n}", f"M{n.lower()}", f"M{n.lower()}", "kN·m", e.get(f"M{n}"), sens=SENS["M"]) for n in "XYZ") + "</div></details>"
-         + choix("charge/enG", (("0", "charge en un point"), ("1", "torseur réduit en G")), "1" if (p.get("efforts_en") or "R") == "G" else "0"))
+         + choix("charge/enG", (("0", "en un point"), ("1", "torseur en G")), "1" if (p.get("efforts_en") or "R") == "G" else "0") + "</div>")
     del ax
     out.append(section("charge", "La charge (axes X, Y, Z)", c))
     out.append(section("position", "Le point de charge", '<div class="sdr-champs">' + champ("position/z", "z", "hauteur", "mm", p.get("zR", 0), mini=0) + "</div>"))

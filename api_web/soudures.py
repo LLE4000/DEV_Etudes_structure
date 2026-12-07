@@ -1687,9 +1687,12 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     if not g:                                     # le cas le plus grave a son verdict interrompu (« à corriger »)
         return {"taux": None, "niveau": niveau_cas(r), "statut": CT.LIBELLES[r["statut"]],
                 "gouvernant": f"{etat['cas'][i].get('nom') or f'Cas {i + 1}'}"}
-    nom_ch = _chaine_de(r).get(g["cordon"], g["cordon"])
+    # (07/12/2026, relecture) le point se nomme comme le moteur le nomme (``critiques[0].nom`` : « haut, gauche, bout
+    # libre ») — la bulle, la note PDF et ce résumé (.stab, accueil) disaient chacun autre chose
+    crit = (r.get("critiques") or [{}])[0].get("nom")
+    nom_pt = crit or f"{_chaine_de(r).get(g['cordon'], g['cordon'])}, {g['position']}"
     return {"taux": None if r["statut"] == CT.A_CORRIGER else AFF.taux_nombre(r["taux_max"]), "niveau": niveau_cas(r),
-            "statut": CT.LIBELLES[r["statut"]], "gouvernant": f"{etat['cas'][i].get('nom') or f'Cas {i + 1}'} · {nom_ch}, {g['position']}"}
+            "statut": CT.LIBELLES[r["statut"]], "gouvernant": f"{etat['cas'][i].get('nom') or f'Cas {i + 1}'} · {nom_pt}"}
 
 
 def _pastille_note(resultats: List[Dict]) -> str:
@@ -2129,8 +2132,16 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
             soudes = [el for el in p.get("elements") or [] if LB.est_actif(el)]
             if soudes:
                 a = float(soudes[0]["a"])
-                for el in p["elements"]:
-                    el["a"] = a
+                if s in ("tube", "profil"):
+                    # (07/12/2026) la gorge d'un tube ou d'un profilé est une DIMENSION (``prereglages.ETAT_BORD_TUBE``)
+                    d = p["prereglage"]["dims"]
+                    d["a"] = a
+                    for ar in d.get("arcs") or []:
+                        ar["a"] = a
+                    _regenerer(cas)
+                else:
+                    for el in p["elements"]:
+                        el["a"] = a
         return None
     if s == "plat":
         return _ecrire_plat(cas, chemin, valeur)
@@ -2277,6 +2288,10 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
         elif valeur == "deux":
             a0 = (d.get("arcs") or [{"centre": 90.0, "longueur": 40.0}])[0]
             d["arcs"], d["opposes"] = [dict(a0)], True
+        elif valeur == "repartis":
+            # (07/12/2026, cahier § 3 : « n arcs répartis ») trois arcs comme le premier, à 120° ; le nombre se règle ensuite
+            a0 = (d.get("arcs") or [{"centre": 90.0, "longueur": 40.0}])[0]
+            d["arcs"], d["opposes"] = _repartis(a0, max(3, len(d.get("arcs") or []))), False
         else:
             raise _Refus(f"Soudure : « {valeur} » inconnue")
         _regenerer(cas)
@@ -2286,15 +2301,29 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
         rec = CAT.par_nom().get(str(d.get("profil")))
         r = (rec or {}).get("d", 100.0) / 2.0
         if chemin[1:] == ["+"]:
-            try:
-                deb, fin = float(valeur["debut"]), float(valeur["fin"])
-            except (TypeError, ValueError, KeyError):
-                raise _Refus("Arc illisible") from None
-            if fin <= deb:
-                raise _Refus("Arc trop court")
-            arcs = [] if not d.get("arcs") else arcs
-            arcs.append({"centre": (((deb + fin) / 2.0) % 360.0 + 360.0) % 360.0, "longueur": round(math.radians(fin - deb) * r, 1)})
+            # un arc posé au dessin ({debut, fin} en degrés : l'appui long sur le pourtour) ; ou, au clavier (« + arc »),
+            # un arc comme le dernier, au milieu de la plus grande partie libre du pourtour
+            if isinstance(valeur, dict):
+                try:
+                    deb, fin = float(valeur["debut"]), float(valeur["fin"])
+                except (TypeError, ValueError, KeyError):
+                    raise _Refus("Arc illisible") from None
+                if fin <= deb:
+                    raise _Refus("Arc trop court")
+                neuf = {"centre": (((deb + fin) / 2.0) % 360.0 + 360.0) % 360.0, "longueur": round(math.radians(fin - deb) * r, 1)}
+            else:
+                modele = dict(arcs[-1]) if arcs else {"longueur": 40.0}
+                neuf = {k: v for k, v in modele.items() if k in ("longueur", "balayage", "a")}
+                neuf["centre"] = _centre_libre(_arcs_poses(d), r) if arcs else 90.0
+            arcs = _arcs_poses(d)                     # (l'opposé d'un arc « × 2 » devient un arc à lui : il reste soudé)
+            arcs.append(neuf)
             d["arcs"], d["opposes"] = arcs, False
+            _regenerer(cas)
+            return None
+        if chemin[1:] == ["n"]:
+            n = int(_nombre(valeur, 1.0, entier=True, maxi=float(N_ARCS_MAX)))
+            a0 = arcs[0] if arcs else {"centre": 90.0, "longueur": 40.0}
+            d["arcs"], d["opposes"] = _repartis(a0, n), False
             _regenerer(cas)
             return None
         i = int(chemin[1])
@@ -2305,6 +2334,20 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
         if k == "longueur":
             a["longueur"] = _nombre(valeur, 1.0, unite="mm")
             a.pop("balayage", None)
+        elif k in ("balayage", "depart"):
+            # (07/12/2026) l'arc dit par son départ et son balayage (le repli de l'éditeur, à 0,1° près) : la valeur
+            # affichée, reprise telle quelle, ne change rien — l'arc n'est pas déplacé d'un arrondi
+            bal = float(a["balayage"]) if a.get("balayage") is not None else math.degrees(float(a.get("longueur") or 0.0) / r)
+            dep = (float(a.get("centre", 0.0) or 0.0) - bal / 2.0) % 360.0
+            v = _nombre(valeur, 1.0 if k == "balayage" else None, maxi=360.0 if k == "balayage" else None, unite="°")
+            if abs(v - round(bal if k == "balayage" else dep, 1)) < 1e-9:
+                return None
+            if k == "balayage":
+                a["balayage"] = v
+                a.pop("longueur", None)
+                a["centre"] = ((dep + v / 2.0) % 360.0 + 360.0) % 360.0      # (le départ reste où il est)
+            else:
+                a["centre"] = ((v + bal / 2.0) % 360.0 + 360.0) % 360.0
         elif k == "centre":
             a["centre"] = ((_nombre(valeur) % 360.0) + 360.0) % 360.0
         elif k in ("debut", "fin"):
@@ -2329,6 +2372,42 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
         _regenerer(cas)
         return None
     raise _Refus(f"Champ inconnu pour un tube : {'/'.join(str(c) for c in chemin)}")
+
+
+N_ARCS_MAX = 12                  # arcs répartis : au plus (au-delà, « tout autour » ou des tronçons)
+
+
+def _repartis(a0: Dict, n: int) -> List[Dict]:
+    """n arcs comme ``a0`` (sa longueur ou son balayage, sa gorge), répartis à 360/n degrés à partir de son centre."""
+    base = {k: v for k, v in a0.items() if k in ("longueur", "balayage", "a")}
+    c0 = float(a0.get("centre", 90.0) or 0.0)
+    return [dict(base, centre=round((c0 + k * 360.0 / n) % 360.0, 6)) for k in range(n)]
+
+
+def _arcs_poses(d: Dict) -> List[Dict]:
+    """Les arcs d'un tube tels qu'ils sont soudés : « × 2 opposés » donne à chaque arc son opposé, explicite."""
+    arcs = [dict(a) for a in d.get("arcs") or []]
+    if d.get("opposes"):
+        arcs += [dict(a, centre=(float(a.get("centre", 0.0) or 0.0) + 180.0) % 360.0) for a in arcs]
+    return arcs
+
+
+def _centre_libre(arcs: List[Dict], r: float) -> float:
+    """Le milieu (degrés) de la plus grande partie LIBRE du pourtour, entre les arcs posés : où poser un arc de plus."""
+    bornes = []
+    for a in arcs:
+        bal = float(a["balayage"]) if a.get("balayage") is not None else math.degrees(float(a.get("longueur") or 0.0) / r)
+        c = float(a.get("centre", 0.0) or 0.0)
+        bornes.append(((c - bal / 2.0) % 360.0, bal))
+    bornes.sort()
+    meilleur, centre = -1.0, 90.0
+    for k, (deb, bal) in enumerate(bornes):
+        fin = deb + bal
+        suivant = bornes[(k + 1) % len(bornes)][0] + (360.0 if k == len(bornes) - 1 else 0.0)
+        libre = suivant - fin
+        if libre > meilleur:
+            meilleur, centre = libre, (fin + libre / 2.0) % 360.0
+    return round(centre, 1)
 
 
 def _corriger_doublon(cas: Dict, i: int, quoi: str) -> None:

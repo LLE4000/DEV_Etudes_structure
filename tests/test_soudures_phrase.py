@@ -19,6 +19,11 @@
   8. LA CARTE DIT CE QUE LE MOTEUR DEMANDE ET NOMME (07/12/2026) : la question du recouvrement d'un cordon long (§4.11,
      D8 de la relecture du moteur) et sa réponse, relue ; une fiche « à vérifier » jamais verte ; deux arcs opposés
      composés « arc 1 et son opposé · ±X » ; la notice de « Personnaliser ».
+  9. LA RELECTURE DE L'ÉCRAN, CORRIGÉE (07/12/2026, RS5 partie 4) : la gorge saisie d'un tube ou d'un profilé est celle
+     que le moteur calcule (le BLOQUANT : a 3 écrit, a 4 calculé) ; « par cordon » donne un champ par bord ; deux plats
+     symétriques : « au total » et la charge d'un plat nommée par le moteur ; les arcs d'un tube (+ arc, n répartis, une
+     gorge par arc, l'opposé gardé) ; les tournures de la phrase ; le demi arrondi vers le haut ; la note PDF (projection,
+     |q|, réserves) ; le point nommé comme le moteur le nomme ; le moment de chaque cordon en G ; la main droite.
 
 Chaque garantie rougit si on la retire (mutations à la fin).
 
@@ -383,6 +388,128 @@ suites_dp = {re.search(r'data-valeur="(\w+)"', b).group(1): (re.search(r'data-sd
 chk("deux plats : « 2 plats symétriques » et « par plat » ouvrent le mot charge ; « 1 plat » suit la chaîne",
     suites_dp == {"un": None, "symetrie": "charge", "par_plat": "charge"}, suites_dp)
 
+
+# ====================================================================== 9 · la relecture de l'écran, corrigée (07/12/2026)
+print("\n9 · la relecture de l'écran (RS5, partie 4) : chaque constat corrigé")
+from acier.soudures import note_calcul as NC  # noqa: E402
+from acier.soudures import prereglages as PR  # noqa: E402
+
+
+def calc(e):
+    c = S._cas(e)
+    return c, ET.verifier(c)
+
+
+def bloquant():
+    """(le constat bloquant) la gorge saisie d'un tube, d'un arc et d'un profilé : celle que le moteur calcule."""
+    c3, r3 = calc(S.etat_montant(a="3"))
+    arc = mod(S.etat_montant(soudure="arc"), "arcs/0/a", "6")
+    pf = S.nouvel_etat()
+    for ch, v in (("prereglage", "profile"), ("a", "7"), ("efforts/FX", "1")):
+        mod(pf, ch, v)
+    gp = [float(x.replace(",", ".")) for x in re.findall(r'data-sd-gorge="[^"]*"[^>]*>a [^<]*<span[^>]*>([\d,]+) %', S.gorges_proposees(S._cas(S.etat_montant()), "12"))]
+    return {"a_elements": sorted({el["a"] for el in c3["params"]["elements"]}), "A_w": r3["proprietes"]["A_w"], "taux": r3["taux_texte"],
+            "titre6": NC.projection(r3)[0], "phrase": SP.texte(c3, r3, "S1"),
+            "arc": [el["a"] for el in S._cas(arc)["params"]["elements"]], "profil": sorted({el["a"] for el in S._cas(pf)["params"]["elements"]}),
+            "gorges": gp}
+
+
+B = bloquant()
+chk("BLOQUANT · CHS 88,9×4, a 3 : le moteur calcule a 3 (A_w = 3 × 279,29 = 837,9 mm², 20,9 % ; avant : a 4, 1 117 mm², 15,6 %)",
+    B["a_elements"] == [3.0] and abs(B["A_w"] - 837.87) < 0.05 and B["taux"] == "20,9 %", B)
+chk("BLOQUANT · la note PDF écrit la gorge calculée (« PROJECTION SUR LA GORGE (a = 3 mm) »), la phrase « a 3 »",
+    B["titre6"] == "PROJECTION SUR LA GORGE (a = 3 mm)" and " · a 3 · " in B["phrase"], (B["titre6"], B["phrase"]))
+chk("BLOQUANT · la gorge d'un arc (arcs/0/a = 6) et celle d'un profilé (a 7) : celles du calcul", B["arc"] == [6.0] and B["profil"] == [7.0],
+    (B["arc"], B["profil"]))
+chk("BLOQUANT · les gorges proposées d'un tube, chacune recalculée : le taux décroît strictement de a 3 à a 12 (avant : 15,6 % partout)",
+    len(B["gorges"]) == 8 and all(x > y for x, y in zip(B["gorges"], B["gorges"][1:])), B["gorges"])
+# (b) « par cordon » : un champ par bord soudé ; une gorge différente se calcule
+e_pc = mod(S.etat_bureau(), "gorge/mode", "par_cordon")
+ed_pc = editeurs(rendu(e_pc)["donnees"])["gorge"]
+e_pc8 = mod(copy.deepcopy(e_pc), "bords/droite/a", "8")
+c8_, r8_ = calc(e_pc8)
+chk("« par cordon » : trois champs a haut / a droit / a bas, « par cordon » allumé ; a droit 8 → « a 10 / 8 / 10 », 20,2 %",
+    [c for c, _k, _v in champs(ed_pc) if c.startswith("bords/")] == ["bords/haut/a", "bords/droite/a", "bords/bas/a"]
+    and 'class="on" data-chemin="gorge/mode" data-sorte="choix" data-valeur="par_cordon"' in ed_pc
+    and mot(rendu(e_pc8)["donnees"], "gorge") == "a 10 / 8 / 10" and r8_["taux_texte"] == "20,2 %",
+    (champs(ed_pc), mot(rendu(e_pc8)["donnees"], "gorge"), r8_["taux_texte"]))
+# (c) deux plats symétriques : la charge du groupe, « au total » ; celle d'un plat, nommée par le moteur
+e_dp = mod(S.etat_bureau(), "deux_plats/mode", "symetrie")
+ed_dp = editeurs(rendu(e_dp)["donnees"])["charge"]
+chk("deux plats symétriques : le champ dit « Vy au total » et, dessous, « par plat (½) : Vy −16,25 kN » (le ½ du moteur)",
+    'aria-label="Vy au total (kN)"' in ed_dp and "par plat (½) : Vy −16,25 kN" in plat(ed_dp), plat(ed_dp)[:200])
+# (d) les arcs d'un tube : + arc (au clavier), n répartis, une gorge par arc, l'opposé gardé, le focus sur « centré à »
+e_plus = mod(S.etat_montant(soudure="arc"), "arcs/+", "1")
+d_plus = S._cas(e_plus)["params"]["prereglage"]["dims"]["arcs"]
+e_rep = mod(S.etat_montant(soudure="arc"), "soudure", "repartis")
+e_rep4 = mod(copy.deepcopy(e_rep), "arcs/n", "4")
+e_ga = mod(mod(copy.deepcopy(e_plus), "gorge/mode", "par_cordon"), "arcs/1/a", "6")
+ed_ga = editeurs(rendu(e_ga)["donnees"])["gorge"]
+e_op = mod(S.etat_montant(soudure="deux"), "arcs/+", "1")
+ed_forme = editeurs(rendu(S.etat_montant(soudure="arc"))["donnees"])["forme"]
+chk("« + arc » : un arc comme le premier, au milieu de la plus grande partie libre (270°, en face de l'arc de 90°)",
+    len(d_plus) == 2 and d_plus[1]["centre"] == 270.0 and d_plus[1]["longueur"] == 40.0, d_plus)
+chk("« n répartis » : « 3 × 40 mm répartis » ; nombre 4 → « 4 × 40 mm répartis », à 90°",
+    mot(rendu(e_rep)["donnees"], "forme") == "3 × 40 mm répartis" and mot(rendu(e_rep4)["donnees"], "forme") == "4 × 40 mm répartis"
+    and [a["centre"] for a in S._cas(e_rep4)["params"]["prereglage"]["dims"]["arcs"]] == [90.0, 180.0, 270.0, 0.0],
+    (mot(rendu(e_rep)["donnees"], "forme"), mot(rendu(e_rep4)["donnees"], "forme")))
+chk("une gorge par arc : deux champs « a arc 1 / a arc 2 », « a 4 / 6 » dans la phrase, a 4 et a 6 calculés",
+    [c for c, _k, _v in champs(ed_ga)] == ["arcs/0/a", "arcs/1/a"] and mot(rendu(e_ga)["donnees"], "gorge") == "a 4 / 6"
+    and [el["a"] for el in S._cas(e_ga)["params"]["elements"]] == [4.0, 6.0], (champs(ed_ga), mot(rendu(e_ga)["donnees"], "gorge")))
+chk("« × 2 opposés » puis « + arc » : l'opposé reste soudé (trois arcs ; avant, il disparaissait)",
+    len([el for el in S._cas(e_op)["params"]["elements"] if LB.est_actif(el)]) == 3, S._cas(e_op)["params"]["prereglage"]["dims"])
+chk("« un arc », « × 2 opposés » rouvrent le mot forme sur « centré à » (40 mm à 45° : forme, un arc, 45 — trois gestes)",
+    'data-valeur="arc" data-sd-suite="forme:ang0"' in ed_forme and 'data-valeur="deux" data-sd-suite="forme:ang0"' in ed_forme)
+# (e) les tournures de la phrase (elle titre aussi la note PDF)
+ph = {
+    "arc à 45°": SP.texte(*calc(mod(S.etat_montant(soudure="arc"), "arcs/0/centre", "45"))[::-1][::-1], "S1"),
+    "deux à 45°": SP.texte(*calc(mod(S.etat_montant(soudure="deux"), "arcs/0/centre", "45")), "S1"),
+}
+e_tn = mod(S.nouvel_etat(), "prereglage", "cercle")
+ph["tube sans charge"] = phrase_ecran(rendu(e_tn)["donnees"])
+e_cs = S.nouvel_etat()
+for ch, v in (("prereglage", "c_gauche"), ("efforts/Vy", "-50"), ("efforts/Mz", "5"), ("position/e", "-50")):
+    mod(e_cs, ch, v)
+ph["R dans le plat"] = SP.texte(*calc(e_cs), "S1")
+ph["par plat, court"] = SP.texte(*calc(CAS["2 plats par plat"]), "S1", court=True)
+chk("phrase : « 40 mm à 45° » (avant « sur à 45° »)", "soudé 40 mm à 45° · a 4" in ph["arc à 45°"], ph["arc à 45°"])
+chk("phrase : deux arcs opposés hors axe « à 45° et 225° » (avant « sur à 45° », le second tu)", "2 × 40 mm opposés, à 45° et 225°" in ph["deux à 45°"], ph["deux à 45°"])
+chk("phrase : un tube sans charge dit « charge ? hauteur ? » (avant « à 0 du pied »)", "charge ? hauteur ?" in ph["tube sans charge"], ph["tube sans charge"])
+chk("phrase : R dans le plat (le C synthétique) « à 50 dans le plat » (avant « à −50 du plat »)", "à 50 dans le plat" in ph["R dans le plat"], ph["R dans le plat"])
+chk("phrase courte : deux plats « par plat » s'écrit « 2 plats soudés en C » (avant « 2 plats, par plat soudés »)",
+    ph["par plat, court"].startswith("2 plats soudés en C"), ph["par plat, court"])
+# (f) le demi arrondi vers le haut : Mz,G = 32,5 × 0,335 = 10,8875 kN·m s'écrit +10,888 (comme le cahier)
+carte_dd = plat(rendu(CAS["dessus et dessous"])["resultat"])
+chk("« dessus et dessous » : Mz,G +10,888 kN·m (10,8875 arrondi vers le haut ; avant +10,887)", "Mz,G +10,888 kN·m" in carte_dd,
+    re.findall(r"Mz,G[^·]{0,20}", carte_dd)[:2])
+# (g) la note PDF : projection en mots, |q|, une réserve dite une fois
+c_b, r_b = calc(CAS["C du bureau"])
+proj = [x.texte for x in NC.projection(r_b)[1]]
+verif = [x.texte for x in NC.verification(c_b, r_b)[1]]
+c_av, r_av = calc(mod(S.etat_montant(soudure="deux"), "arcs/0/centre", "0"))
+concl = [x.texte for x in NC.conclusion(c_av, r_av)]
+chk("note, bloc 6 : « σ⊥ = (q·n)/a … » et n, t, e dits une fois en mots — plus de « n_t », « e_a »",
+    any(x.startswith("σ⊥ = (q·n)/a = ") for x in proj) and not any("_" in x for x in proj) and proj[0].startswith("n ⟂ plan de gorge"), proj)
+chk("note, bloc 7 : « simplifiée au même point : |q| = 460,26 … » (le nom de la carte ; avant |f|)",
+    any(x.startswith("simplifiée au même point : |q| = 460,26") for x in verif), verif)
+chk("note, conclusion d'un cas « à vérifier » : la réserve une fois, sa référence une fois",
+    any(x.startswith("Soudure partielle sur tube : détail à vérifier (EN 1993-1-8") for x in concl)
+    and not any(x.count("§4.3.2.2") > 1 or x.lower().count("à vérifier") > 1 for x in concl), concl)
+# (h) le point gouvernant nommé comme le moteur le nomme : la bulle, la note, le résumé du .stab
+r_bur = rendu(CAS["C du bureau"])
+chk("le résumé (.stab, accueil) et la bulle du point nomment « haut, gauche, bout libre » (critiques[].nom du moteur)",
+    r_bur["resume"]["gouvernant"] == "S1 · haut, gauche, bout libre"
+    and re.search(r'data-sd-fiche="point:0"><div class="sdr-fiche-t">haut, gauche, bout libre \(270,0 ; 100,0\)', r_bur["resultat"]),
+    r_bur["resume"]["gouvernant"])
+# (i) le moment de chaque cordon en G (cahier § 3) et la main droite repliée
+mg = re.findall(r"M en G</span><b>(.*?)</b>", r_bur["resultat"])
+chk("la fiche de chaque cordon donne son moment en G : haut +5,005, verticale +1,874, bas +5,005 (somme 11,885 = Mz,G)",
+    [re.sub(r"<[^>]+>", "", x) for x in mg] == ["Mz +5,005 kN·m", "Mz +1,874 kN·m", "Mz +5,005 kN·m"], mg)
+chk("« Pourquoi » : la règle de la main droite, repliée (cahier § 3)", 'data-sd-pli="main_droite"' in r_bur["resultat"]
+    and "Pouce selon +z" in plat(r_bur["resultat"]))
+chk("« Pourquoi » d'un préréglage : plus de repli « le calcul écrit comme à la main » (il redisait les lignes, autrement arrondies)",
+    'data-sd-pli="detail"' not in r_bur["resultat"])
+
 # ====================================================================== mutations
 print("\nMUTATIONS (chaque garantie rougit quand on casse ce qu'elle surveille)")
 vrai_champ = SP.champ
@@ -475,6 +602,75 @@ try:
     chk("mutation : le choix des deux plats sans suite → le contrôle 8 (f) le voit", 'data-sd-suite="charge"' not in "".join(ed.values()))
 finally:
     SP.editeurs = vrais_editeurs
+
+
+# (9) la relecture de l'écran : chaque correction retirée, son contrôle rougit
+vrai_etat_tube = PR.ETAT_BORD_TUBE
+PR.ETAT_BORD_TUBE = PR.ETAT_BORD                              # la gorge reprise de l'ancien élément (le bloquant)
+try:
+    Bm = bloquant()
+    chk("mutation : la gorge du tube reprise de l'ancien élément → le contrôle 9 (bloquant) le voit (a 4 calculé, gorges toutes égales)",
+        Bm["a_elements"] != [3.0] and len(set(Bm["gorges"])) == 1, Bm)
+finally:
+    PR.ETAT_BORD_TUBE = vrai_etat_tube
+vrais_eds_plat = SP._editeurs_plat
+SP._editeurs_plat = lambda cas, res: vrais_eds_plat(dict(cas, ecran={k: v for k, v in (cas.get("ecran") or {}).items() if k != "gorge"}), res)
+try:
+    chk("mutation : « par cordon » sans effet (l'unicité lue sur les seules gorges) → le contrôle 9 (b) le voit",
+        "bords/droite/a" not in editeurs(rendu(e_pc)["donnees"])["gorge"])
+finally:
+    SP._editeurs_plat = vrais_eds_plat
+vrai_bloc = SP._bloc_plan
+SP._bloc_plan = lambda pfx, e, k="", total=False: vrai_bloc(pfx, e, k)
+try:
+    chk("mutation : le champ des deux plats sans « au total » → le contrôle 9 (c) le voit", 'aria-label="Vy au total (kN)"' not in editeurs(rendu(e_dp)["donnees"])["charge"])
+finally:
+    SP._bloc_plan = vrai_bloc
+vrais_poses = S._arcs_poses
+S._arcs_poses = lambda d: [dict(a) for a in d.get("arcs") or []]          # (avant : l'opposé jeté)
+try:
+    e_m = mod(S.etat_montant(soudure="deux"), "arcs/+", "1")
+    chk("mutation : « + arc » qui jette l'opposé → le contrôle 9 (d) le voit", len([el for el in S._cas(e_m)["params"]["elements"] if LB.est_actif(el)]) == 2)
+finally:
+    S._arcs_poses = vrais_poses
+vrai_ou = SP._ou_arc
+SP._ou_arc = lambda cas, res, ang: "sur " + SP._axe_global(cas, res, ang)
+try:
+    chk("mutation : « sur » devant un angle → le contrôle 9 (e) le voit",
+        "sur à 45°" in SP.texte(*calc(mod(S.etat_montant(soudure="arc"), "arcs/0/centre", "45")), "S1"))
+finally:
+    SP._ou_arc = vrai_ou
+vrai_arrondi = SP._arrondi
+SP._arrondi = lambda x, nd: f"{x:.{nd}f}"                     # l'arrondi de l'écriture binaire
+try:
+    chk("mutation : l'arrondi binaire → le contrôle 9 (f) le voit (+10,887)", "Mz,G +10,887 kN·m" in plat(rendu(CAS["dessus et dessous"])["resultat"]))
+finally:
+    SP._arrondi = vrai_arrondi
+vraie_reserve = NC.ligne_reserve
+NC.ligne_reserve = lambda c: f"{'Non conforme' if c['etat'] == 'depasse' else 'À vérifier'} : {c.get('court') or c['texte']}" + (f" ({c['ref']})" if c.get("ref") else "")
+try:
+    cm = [x.texte for x in NC.conclusion(c_av, r_av)]
+    chk("mutation : la réserve écrite comme avant (deux fois « à vérifier », deux fois la référence) → le contrôle 9 (g) le voit",
+        any(x.count("§4.3.2.2") > 1 for x in cm), cm)
+finally:
+    NC.ligne_reserve = vraie_reserve
+vrai_verifier9 = ET.verifier
+ET.verifier = lambda cas, *a, **k: (lambda r: dict(r, critiques=[dict(c, nom=None) for c in r.get("critiques") or []]))(vrai_verifier9(cas, *a, **k))
+try:
+    chk("mutation : le point sans le nom du moteur → le contrôle 9 (h) le voit", rendu(CAS["C du bureau"])["resume"]["gouvernant"] != "S1 · haut, gauche, bout libre")
+finally:
+    ET.verifier = vrai_verifier9
+ET.verifier = lambda cas, *a, **k: (lambda r: dict(r, elements=[{kk: vv for kk, vv in el.items() if kk != "M_G_integre"} for el in r.get("elements") or []]))(vrai_verifier9(cas, *a, **k))
+try:
+    chk("mutation : la fiche sans le moment du cordon en G → le contrôle 9 (i) le voit", "M en G" not in rendu(CAS["C du bureau"])["resultat"])
+finally:
+    ET.verifier = vrai_verifier9
+vraie_main = SCT.main_droite
+SCT.main_droite = lambda res: ""
+try:
+    chk("mutation : la main droite retirée → le contrôle 9 (i) le voit", "Pouce selon +z" not in plat(rendu(CAS["C du bureau"])["resultat"]))
+finally:
+    SCT.main_droite = vraie_main
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:

@@ -131,6 +131,12 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-p .btn { min-wid
 /* au doigt, le pavé porte « Suivant › » et « OK » : la ligne d'actions de l'éditeur se retire */
 body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-pave="oui"] #sdr-editeur .sdr-ed-p { display: none; }
 
+/* (07/12/2026) une ligne de replis et de bascules (« hors plan » · « en un point | torseur en G ») ; un repli ouvert prend
+   toute la largeur, ses champs dessous */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne > details[open] { flex-basis: 100%; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne > .sdr-choix { margin-left: auto; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-par-plat { margin: -4px 0 0; font-size: 12px; color: var(--ink-3); }
 /* les champs : nom au-dessus, nombre et unité dans la boîte ; une rangée (trois au plus au doigt) */
 body[data-module="soudures"][data-disposition="phrase"] .sdr-champs { display: flex; flex-wrap: wrap; gap: 8px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ch { flex: 1 1 96px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -518,6 +524,20 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: no
   body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges > button { flex: none; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle { font-size: 13px; }
+  /* (07/12/2026, relecture) la feuille du mot charge, au doigt : les composantes sur UNE rangée ; les boutons de sens du
+     SEUL champ actif, à côté de son nombre ; « hors plan » et la bascule sur une ligne — la feuille et le pavé font
+     environ 330 px (spécification § 2.4), le dessin garde sa place (avant : 76 px en 390 × 844) */
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-champs { flex-wrap: nowrap; gap: 6px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-ch {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 4px; row-gap: 3px; flex: 1 1 0;
+  }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-ch > span:first-child { grid-column: 1 / -1; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-ch:focus-within { flex: 2.6 1 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-ch:not(:focus-within) .sdr-sens { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-sens { gap: 2px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-sens button { flex: none; width: 44px; height: 44px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-ligne > .sdr-choix > button { padding: 0 10px; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-pave="oui"] #sdr-editeur .sdr-ed[data-sd-ed="charge"] .sdr-ed-h { display: none; }
 }
 /* fenêtre basse (clavier physique, paysage, 500 px) : la phrase tient sur UNE ligne qui défile, le mot ouvert au milieu ;
    la feuille se tasse (champs sur une ligne, pavé en touches de 40 px) */
@@ -541,6 +561,9 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: no
      ferme — le dessin garde ses 120 px */
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-pave="oui"] #sdr-editeur .sdr-ed-h { display: none; }
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] #sdr-editeur .sdr-ed { max-height: 150px; }
+  /* (07/12/2026) le mot charge, en fenêtre basse : la rangée des composantes seule à la vue (le reste défile dans la
+     feuille) — le dessin garde au moins 120 px au-dessus (P10) */
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"][data-sd-pave="oui"] #sdr-editeur .sdr-ed[data-sd-ed="charge"] { max-height: 78px; }
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] > .sdr-pave { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-ouvert]:not([data-sd-ouvert=""]) .sheet .draw { padding-top: 0; }
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-ouvert]:not([data-sd-ouvert=""]) .ctool { display: none; }

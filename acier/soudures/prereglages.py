@@ -22,6 +22,9 @@ d'éléments C8, une pièce posée et ses BORDS candidats (un élément chacun, 
 - Un profilé I/H : son contour exact (semelles, bouts, congés de raccordement, âme), UNE passe fermée — huit passes séparées
   feraient tomber à tort les demi-semelles sous la longueur minimale.
 - ``regenerer`` : changer une dimension refait les bords et GARDE l'état de chacun (soudé, gorge, tronçons…), par ``id``.
+  (07/12/2026, relecture de l'écran) La gorge d'un TUBE ou d'un PROFILÉ vit dans ses dimensions (« a », et « a » de chaque
+  arc) : elle n'est pas reprise de l'ancien élément — sinon la gorge saisie était écrite dans la phrase et ignorée par le
+  calcul (a 3 écrit, a 4 calculé : du côté non sûr).
 - ``appliquer`` : la tuile remplace la forme d'un cas et GARDE sa charge (le torseur du joint, au même point) et sa méthode.
 - (04/12/2026, l'écran « phrase ») un plat se POSE par sa distance au point de charge ``e`` et son décalage ``dy``
   (``placer`` : R reste à l'origine, le plat bouge) ; un bord peut n'être soudé que sur une PARTIE de son arête
@@ -60,6 +63,8 @@ PLATS = ("ligne", "paralleles", "rectangle", "c_gauche", "c_droit")
 E_DEFAUT = 100.0                 # mm : la distance par défaut de R au plat, quand une tuile pose un plat neuf
 # l'état d'un bord que « regenerer » garde quand les dimensions changent
 ETAT_BORD = ("actif", "a", "troncons", "retours", "soudure", "t", "piece", "face", "paire", "passe", "portion")
+# (07/12/2026) un tube, un profilé : leur gorge est une DIMENSION (« a », « a » d'un arc) — la seule source, jamais l'élément
+ETAT_BORD_TUBE = tuple(k for k in ETAT_BORD if k != "a")
 
 
 def _seg(id_: str, nom: str, p1, p2, a: float, cote: int, actif: bool = True, **kw) -> Dict:
@@ -219,10 +224,11 @@ def prereglage(nom: str, dims: Optional[Dict] = None, etat: Optional[List[Dict]]
         els, extra = _profil(d)
     if etat:
         avant = {el.get("id"): el for el in etat if el.get("id")}
+        garder = ETAT_BORD if nom in PLATS else ETAT_BORD_TUBE
         for el in els:
             vieux = avant.get(el["id"])
             if vieux:
-                el.update({k: copy.deepcopy(vieux[k]) for k in ETAT_BORD if k in vieux})
+                el.update({k: copy.deepcopy(vieux[k]) for k in garder if k in vieux})
     for el in els:
         if el.get("portion") and el.get("type") == "segment":
             porter(el)
