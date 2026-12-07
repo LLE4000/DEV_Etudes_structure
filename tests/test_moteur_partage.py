@@ -1279,8 +1279,10 @@ def p4_juger(B, out, refs, cles):
         # le contrôle POSITIF : sans lui, un compteur muet (jamais posé, ou contourné) rendrait le précédent vide de sens
         temoins = [(k, out["isolement"][k].get("traiter"), out["isolement"][k]["traiter_apres"]) for k in cles
                    if "traiter_apres" in (out["isolement"].get(k) or {})]
-        B.chk("P4 · le compteur de routeur.traiter compte : une vraie requête après le préchauffage = 1 appel (contrôle positif)",
-              len(temoins) == 1 and temoins[0][1] == 0 and temoins[0][2] == 1, temoins)
+        # (≥ 1 et non = 1 : sous la sonde, la PREMIÈRE requête de la session y ajoute ses 10 « calculer » de mesure, par la
+        #  poignée que js/travailleur.js a prise — ils sont comptés aussi : 11 mesurés en RS8)
+        B.chk("P4 · le compteur de routeur.traiter compte : une vraie requête après le préchauffage est comptée (contrôle positif)",
+              len(temoins) == 1 and temoins[0][1] == 0 and isinstance(temoins[0][2], int) and temoins[0][2] >= 1, temoins)
     if "guet_requete" in out:
         g = out["guet_requete"]
         egal, exc, det = comparer("garde_corps", refs["nouveau"]["garde_corps"], g["json"], 1)
