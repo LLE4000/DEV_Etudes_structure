@@ -342,6 +342,46 @@ chk("deux arcs opposés : le point composé « arc 1 et son opposé · ±X »", 
 e_p = copy.deepcopy(CAS["C du bureau"])
 info = S.modifier(e_p, ["prereglage"], "perso")
 chk("« Personnaliser » : « Personnalisé : 3 cordons repris, taux 19,8 % (identique) »", isinstance(info, C.Info) and str(info) == "Personnalisé : 3 cordons repris, taux 19,8 % (identique)", info)
+# (e) une passe coupée en morceaux non contigus (un élément décoché au milieu d'une passe « continue ») : le moteur le dit
+#     (``libres.c8``) ; la CARTE le dit (avant : seulement dans le volet replié des contrôles), le DESSIN nomme chaque morceau
+#     (« passe … · 1/2 », « · 2/2 »), la NOTE le dit dans sa conclusion — et son croquis nomme les morceaux comme l'écran
+from acier.soudures import note as NT  # noqa: E402
+
+
+def passe_coupee():
+    e = mod(mod(S.etat_bureau(), "passes", "continue"), "prereglage", "perso")
+    m = S.modifier(e, ["params", "elements", "1", "actif"], False)
+    if m and not isinstance(m, C.Info):
+        raise AssertionError(m)
+    return e
+
+
+def texte_note(e) -> str:
+    import pymupdf
+    with pymupdf.open(stream=NT.generer_note(e, S._cas(e), {}), filetype="pdf") as doc:
+        return " ".join(doc[0].get_text().split())
+
+
+E_COUPEE = passe_coupee()
+r_coupee = rendu(E_COUPEE)
+msg_c = [m for m in ET.verifier(S._cas(E_COUPEE)).get("messages") or [] if "morceaux non contigus" in m]
+svg_c = plat(r_coupee["vues"][0]["svg"])
+noms_c = re.findall(r"passe [^·<]+ · \d/\d", svg_c)
+chk("passe coupée (la verticale du C décochée) : le moteur le dit, la CARTE le dit (data-sd-morceaux), le DESSIN nomme les deux morceaux",
+    len(msg_c) == 1 and "data-sd-morceaux" in r_coupee["resultat"] and "2 morceaux non contigus" in plat(r_coupee["resultat"])
+    and "data-sd-morceau" in r_coupee["vues"][0]["svg"] and len(noms_c) == 2 and {x[-3:] for x in noms_c} == {"1/2", "2/2"}, (msg_c, noms_c))
+t_coupee = texte_note(E_COUPEE)
+chk("passe coupée : la NOTE le dit (conclusion) et son croquis nomme les morceaux comme l'écran",
+    "2 morceaux non contigus" in t_coupee and all(x in t_coupee for x in noms_c), t_coupee[-400:])
+chk("le C du bureau (passes séparées, rien de décoché) : ni avis ni nom de morceau — rien en trop",
+    "data-sd-morceaux" not in carte_de(CAS["C du bureau"]) and "data-sd-morceau" not in rendu(CAS["C du bureau"])["vues"][0]["svg"])
+# (f) deux plats : choisir « 2 plats symétriques » ou « par plat » ouvre aussitôt le mot charge (data-sd-suite="charge") — trois
+#     gestes, le visé du § 0.2 (le harnais P5 compte les gestes dans le navigateur ; ici, le fil qui les fait)
+ed_plat = editeurs(rendu(CAS["C du bureau"])["donnees"])
+btn_dp = re.findall(r'<button[^>]*data-chemin="deux_plats/mode"[^>]*>', "".join(ed_plat.values()))
+suites_dp = {re.search(r'data-valeur="(\w+)"', b).group(1): (re.search(r'data-sd-suite="(\w*)"', b) or [None, None])[1] for b in btn_dp}
+chk("deux plats : « 2 plats symétriques » et « par plat » ouvrent le mot charge ; « 1 plat » suit la chaîne",
+    suites_dp == {"un": None, "symetrie": "charge", "par_plat": "charge"}, suites_dp)
 
 # ====================================================================== mutations
 print("\nMUTATIONS (chaque garantie rougit quand on casse ce qu'elle surveille)")
@@ -412,6 +452,29 @@ try:
     chk("mutation : deux arcs opposés non composés → le contrôle 8 (c) le voit", "arc 1 et son opposé · ±X" not in plat(carte_de(CAS["deux arcs opposés"])))
 finally:
     SCT.nom_point = vrai_nom
+
+vrai_verifier = ET.verifier
+ET.verifier = lambda cas, *a, **k: (lambda r: dict(r, messages=[m for m in r.get("messages") or [] if "morceaux" not in m]))(vrai_verifier(cas, *a, **k))
+try:
+    chk("mutation : l'avis des morceaux absent de la carte (comme avant : seulement dans le volet replié) → le contrôle 8 (e) le voit",
+        "data-sd-morceaux" not in rendu(E_COUPEE)["resultat"])
+finally:
+    ET.verifier = vrai_verifier
+from acier.soudures import scene as SCN  # noqa: E402
+vrais_morceaux = SCN._morceaux
+SCN._morceaux = lambda sc, res: []                                       # le dessin d'avant : les morceaux sans nom
+try:
+    chk("mutation : les morceaux non nommés sur le dessin → le contrôle 8 (e) le voit",
+        not re.findall(r"passe [^·<]+ · \d/\d", plat(rendu(E_COUPEE)["vues"][0]["svg"])) and not all(x in texte_note(E_COUPEE) for x in noms_c))
+finally:
+    SCN._morceaux = vrais_morceaux
+vrais_editeurs = SP.editeurs
+SP.editeurs = lambda *a, **k: re.sub(r' data-sd-suite="charge"', "", vrais_editeurs(*a, **k))     # quatre gestes, comme avant
+try:
+    ed = editeurs(rendu(CAS["C du bureau"])["donnees"])
+    chk("mutation : le choix des deux plats sans suite → le contrôle 8 (f) le voit", 'data-sd-suite="charge"' not in "".join(ed.values()))
+finally:
+    SP.editeurs = vrais_editeurs
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:

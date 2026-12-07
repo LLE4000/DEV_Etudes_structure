@@ -1741,8 +1741,8 @@ NOTE = NC.Generateur("acier.soudures.note", "Soudures", None,
 
 
 def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional[Dict]:
-    """« note_pdf » : la note de calcul PDF de TOUTE la note (chaque cas, deux pages), faite par le générateur validé de
-    l'écran Streamlit ; ``infos`` : le nom, le chantier, l'indice et la date de la note du site."""
+    """« note_pdf » : la note de calcul PDF de TOUTE la note (chaque cas : sa feuille et ses annexes), faite par le
+    générateur du module (``NOTE``) ; ``infos`` : le nom, le chantier, l'indice et la date de la note du site."""
     if quoi != "note_pdf":
         return None
     return NC.fichier(NOTE, etat, infos)

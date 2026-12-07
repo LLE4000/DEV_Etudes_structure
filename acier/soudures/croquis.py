@@ -213,7 +213,9 @@ def peindre(d, sc: Dict, x: float, y: float, w: float, h: float) -> Dict:
         _critiques(T, sc, par)
     for lab in labs:
         if lab["cle"] == "profil":
-            T.etiquette(lab, MUT, fond=None)
+            # (07/12/2026) sur le fond de la platine, la couleur de la platine sous le nom : l'axe neutre ne le barre plus
+            # (« CHS 8|8,9×4 » sur la première épreuve du montant)
+            T.etiquette(lab, MUT, fond=GRIS_F if _sur_support(sc, lab) else "#FFFFFF")
         elif lab["cle"].startswith("doublon:"):
             T.etiquette(lab, DOUBLON, True)
         elif lab["cle"].startswith("morceau:"):
@@ -221,6 +223,16 @@ def peindre(d, sc: Dict, x: float, y: float, w: float, h: float) -> Dict:
     _axes(T, sc, x, y)
     T.c.restoreState()
     return {"echelle": n, "etiquettes": labs, "s": s, "legende": legende(sc, calcule)}
+
+
+def _sur_support(sc: Dict, lab: Dict) -> bool:
+    """L'étiquette est-elle posée sur la platine (ou la paroi) dessinée en fond ?"""
+    for pc in sc["pieces"]:
+        if pc["sorte"] == "carre":
+            x1, y1, x2, y2 = pc["boite"]
+            if x1 <= lab["x"] <= x2 and y1 <= lab["y"] <= y2:
+                return True
+    return False
 
 
 def legende(sc: Dict, calcule: bool) -> set:

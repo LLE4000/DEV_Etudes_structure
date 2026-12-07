@@ -6377,7 +6377,7 @@ const principal = async () => {
       tabl: { w: 1180, h: 820, doigt: true },
     };
     const JOUES = {
-      pc: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P11', 'P12'],
+      pc: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P11', 'P12', 'P13'],
       tel: ['P1', 'P2', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10'],
       tel500: ['P1', 'P10'],
       // (04/12/2026) P8 aux deux tablettes : en paysage, la toile qui change de taille relance le calcul — la relecture
@@ -6942,8 +6942,63 @@ const principal = async () => {
         A('contre paroi → 0,4 %', /0,4/.test(c3), c3);
         await cap('P6_paroi');
       },
+      // P13 — la note PDF (spécification § 17), par le bouton « Note PDF » du site (la fonction du moteur embarqué, celle des
+      // tests) : le C du bureau, puis deux plats symétriques (−65 kN au total), puis le montant CHS 88,9×4. Page 1 : le titre
+      // est LA PHRASE de l'écran (R2), le taux de la pastille est celui de la carte, la ligne des actions dit « actions de
+      // calcul du groupe entier » ou « ½ par plat (symétrie établie) · charge totale … · par plat … » ; deux pages (la feuille,
+      // les annexes) ; l'annexe A1 donne tous les points.
+      async P13(p, f, o, A, cap) {
+        const cp = require('child_process');
+        const note = async (nom) => {
+          const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 180000 }), p.click('.top [data-action="pdf"]')]);
+          const fpdf = path.join(OUT, `site_soudures_P13_${nom}.pdf`);
+          await dl.saveAs(fpdf);
+          const brut = String(cp.spawnSync('pdftotext', ['-raw', fpdf, '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout || '');
+          const pages = brut.split('\f').filter((x) => x.trim());
+          const net = (t) => (t || '').replace(/\s+/g, ' ').trim();
+          return { p1: net(pages[0]), p2: net(pages.slice(1).join(' ')), pages: pages.length, tete: fs.readFileSync(fpdf).subarray(0, 5).toString(), fichier: dl.suggestedFilename() };
+        };
+        // la phrase telle que l'écran la montre (sans le mot du cas, les formes courtes, la bascule ⇄) : celle du résumé
+        const phrase = () => p.evaluate(() => {
+          const h = document.querySelector('#sdr-phrase').cloneNode(true);
+          h.querySelectorAll('[data-sd-mot="cas"], .sdr-court').forEach((e) => e.remove());
+          h.querySelectorAll('.sdr-sous').forEach((e) => { if (e.textContent.trim() === '⇄') e.remove(); else e.textContent = ` ${e.textContent}`; });
+          h.querySelectorAll('.sdr-sep').forEach((e) => { e.textContent = ' · '; });
+          return h.textContent.replace(/\s+/g, ' ').trim();
+        });
+        const tauxCarte = async () => ((await texte(p, '.sdr-carte .sdr-taux')) || '').replace(/\s+/g, ' ');
+        const controler = async (nom, actions) => {
+          const ph = await phrase();
+          const t = await tauxCarte();
+          const n = await note(nom);
+          A(`${nom} : un vrai PDF (${n.fichier}), deux pages`, n.tete === '%PDF-' && /\.pdf$/.test(n.fichier) && n.pages === 2, `${n.tete} · ${n.pages} pages`);
+          A(`${nom} : le titre de la page 1 est la phrase de l'écran « S1 — ${ph.slice(0, 60)}… »`, ph.length > 30 && n.p1.includes(`S1 — ${ph}`), `${ph} ‖ ${n.p1.slice(0, 260)}`);
+          A(`${nom} : le taux de la note est celui de la carte (${t}), dans la pastille et la conclusion`, /\d %$/.test(t) && n.p1.includes(`${t} S1 — `) && n.p1.includes(`· ${t} (`),
+            `${t} ‖ ${n.p1.slice(0, 200)}`);
+          A(`${nom} : la ligne des actions « ${actions.source.replace(/\\/g, '')} »`, actions.test(n.p1), n.p1.slice(0, 400));
+          A(`${nom} : les annexes (A1 tous les points, A2 méthode, A3 quatre lectures)`, /A1 TOUS LES POINTS/.test(n.p2) && /A2 /.test(n.p2) && /A3 /.test(n.p2), n.p2.slice(0, 200));
+          return n;
+        };
+        await leC(p, f, o);
+        await controler('C du bureau', /actions de calcul du groupe entier/);
+        await o.toucher('.sdr-mot[data-sd-mot="piece"]', { compter: false });
+        await o.toucher('#sdr-editeur [data-chemin="deux_plats/mode"][data-valeur="symetrie"]', { compter: false });
+        await p.waitForSelector('.bench[data-sd-ouvert="charge"]', { timeout: 10000 });
+        await o.valeur('65', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('charge');
+        await controler('deux plats symétriques', /½ par plat \(symétrie établie\) · charge totale Vy −65 kN · par plat Vy −32,5 kN/);
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="cercle"]');
+        await p.locator('#sdr-editeur input[data-sd-cherche]').click();
+        await o.taper('88'); await p.waitForTimeout(150);
+        await o.toucher('[data-sd-ligne="CHS 88,9×4"]');
+        await o.valeur('4'); await o.valeur('1'); await o.valeur('1000', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('charge');
+        const m = await controler('montant CHS 88,9×4', /actions de calcul du groupe entier/);
+        A('montant : 15,6 %, My,G = +1,000 kN·m écrit avec ses nombres', /15,6 %/.test(m.p1) && /\(1 000,00 mm\) × \(1,00 kN\) = \+1,000 kN·m/.test(m.p1), m.p1.slice(0, 300));
+        await cap('P13_note');
+      },
     };
-    console.log('     (P13 · la note PDF des soudures : partie suivante — non contrôlée ici)');
     const seulsP = (process.env.SOUDURES_P || '').split(',').filter(Boolean);
     const seulsF = (process.env.SOUDURES_F || '').split(',').filter(Boolean);
     for (const nf of Object.keys(FORMATS).filter((x) => !seulsF.length || seulsF.includes(x))) {

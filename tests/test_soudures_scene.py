@@ -17,6 +17,9 @@ cas de la RECETTE du cahier (§ 6, § 16) : ce que l'œil lit.
   6. CE QUE LE DESSIN MONTRE D'UN CAS (07/12/2026) : deux plats « par plat », la charge du plat qui gouverne (pas le
      total) ; le montant, le texte de sa charge placé par la scène (au téléphone, il ne couvre plus l'étiquette d'un arc ;
      contre paroi, la force le long de l'axe en ⊙/⊗) ; deux copies d'un cordon ne font pas un angle.
+  7. UNE SCÈNE, DEUX DESSINS (07/12/2026, RS5 partie 2) : le croquis de la note PDF (``croquis.py``) et le dessin de l'écran
+     (``soudures_dessin.py``) placent leurs étiquettes par la même ``scene.etiquettes`` ; G, le bras, Mz,G et les taux
+     critiques du croquis sont, mot pour mot, ceux de l'écran, et le PDF les écrit (R2).
 
 Chaque garantie rougit si on la retire (mutations à la fin).
 
@@ -356,6 +359,64 @@ ang = TP.angles(e_cop["cas"][0]["params"])
 chk("le C personnalisé et son haut dupliqué : les deux angles du C, aucun entre le haut et sa copie",
     not [a for a in ang if sorted(a["elements"]) == [0, len(els) - 1]] and len(ang) >= 2, [a["id"] for a in ang])
 
+# ====================================================================== 7 · une scène, deux dessins : l'écran (SVG) et la note (PDF)
+print("\n7 · une scène, deux dessins : le croquis de la note (PDF) écrit les nombres du dessin de l'écran (SVG)")
+from acier.soudures import note as NT  # noqa: E402
+CLES_EFFORTS = ("g", "bras", "mg")
+
+
+def _net(t: str) -> str:
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", t))).strip()
+
+
+def deux_dessins(e):
+    """Les étiquettes que la scène a placées pour l'écran (vues assemblage et efforts) et pour la note (vue note), et le texte
+    de la page 1 du PDF — par un espion sur ``scene.etiquettes``, la seule porte des deux dessins."""
+    vues = {}
+    vraie = SCN.etiquettes
+
+    def espion(sc, vue, *a, **k):
+        labs = vraie(sc, vue, *a, **k)
+        vues[vue] = {lab["cle"]: _net(lab["texte"]) for lab in labs if lab.get("texte")}
+        return labs
+
+    SCN.etiquettes = espion
+    try:
+        rendre(e, TOILES["PC"])
+        import pymupdf
+        with pymupdf.open(stream=NT.generer_note(e, e["cas"][e["actif"]], {}), filetype="pdf") as doc:
+            p1 = " ".join(doc[0].get_text().split())
+    finally:
+        SCN.etiquettes = vraie
+    return vues, p1
+
+
+def ecarts_dessins(vues, p1):
+    out = []
+    note, eff, ass = vues.get("note", {}), vues.get("efforts", {}), vues.get("assemblage", {})
+    for cle in CLES_EFFORTS:
+        if cle in eff and note.get(cle) != eff[cle]:
+            out.append(f"{cle} : écran « {eff[cle]} » ≠ note « {note.get(cle)} »")
+    for cle, t in ass.items():
+        if cle.startswith("critique:") and note.get(cle) != t:
+            out.append(f"{cle} : écran « {t} » ≠ note « {note.get(cle)} »")
+    for cle, t in note.items():
+        if not cle.startswith(("pastille:", "cote:")) and " ".join(t.split()) not in p1:
+            out.append(f"{cle} : « {t} » absent de la page 1 du PDF")
+    return out
+
+
+for nom in ("C du bureau", "2 plats symétriques", "montant CHS"):
+    vues, p1 = deux_dessins(CAS[nom])
+    lus = [vues.get("note", {}).get(c) for c in CLES_EFFORTS + tuple(k for k in vues.get("note", {}) if k.startswith("critique:"))]
+    chk(f"{nom} : G, bras, Mz,G et taux critiques du croquis PDF = ceux du dessin de l'écran, et écrits dans le PDF ({' · '.join(x for x in lus if x)})",
+        "note" in vues and "efforts" in vues and any(k.startswith("critique:") for k in vues["note"]) and not ecarts_dessins(vues, p1),
+        ecarts_dessins(vues, p1)[:4])
+vues_c, _ = deux_dessins(CAS["C du bureau"])
+chk("C du bureau : le croquis porte G (365,68 ; 0,00), bras 365,68, Mz,G +11,885 kN·m (32,5 × 0,36568) et 19,8 % — les nombres de l'écran",
+    vues_c["note"].get("g") == "G (365,68 ; 0,00)" and vues_c["note"].get("bras") == "bras 365,68"
+    and vues_c["note"].get("mg") == "Mz,G +11,885 kN·m" and "19,8 %" in vues_c["note"].values(), vues_c.get("note"))
+
 # ====================================================================== mutations
 print("\nMUTATIONS (chaque garantie rougit quand on casse ce qu'elle surveille)")
 svg_bon = rendre(CAS["C du bureau"], TOILES["PC"])["vues"][0]["svg"]
@@ -431,6 +492,22 @@ try:
     chk("mutation : la charge totale dessinée sur le plat par plat → le contrôle 6 rougit", sc_m2["charge"].get("plat") != "plat avant")
 finally:
     SCN._charge = vraie_charge
+
+vrai_calcul = NT.Calcul.__init__
+
+
+def calcul_a_part(self, *a, **k):            # une note qui recalcule son G à part (arrondi au mm, comme une main pressée)
+    vrai_calcul(self, *a, **k)
+    if self.sc.get("G") is not None:
+        self.sc["G"] = [round(self.sc["G"][0]), round(self.sc["G"][1])]
+
+
+NT.Calcul.__init__ = calcul_a_part
+try:
+    v_m, p_m = deux_dessins(CAS["C du bureau"])
+    chk("mutation : un G du croquis PDF calculé à part → le contrôle 7 le voit", bool(ecarts_dessins(v_m, p_m)), v_m.get("note", {}).get("g"))
+finally:
+    NT.Calcul.__init__ = vrai_calcul
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:

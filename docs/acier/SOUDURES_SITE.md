@@ -16,8 +16,9 @@
 > de la scène commune à l'écran et à la note (`acier/soudures/scene.py`). La note neuve est la feuille des préréglages,
 > sans cas par défaut. La couche d'interaction (`site/web/js/soudures*.js`) n'est chargée que pour cette page
 > (`js/etabli.js`). Preuves : `tests/test_soudures_phrase.py`, `tests/test_soudures_scene.py`, la section « soudures »
-> de `site/web/verifier_site.js` (P1 à P12 et P14 aux cinq formats, sur le vrai moteur). Les § 3 et 6 ci-dessous
-> décrivent l'établi d'avant ; la note PDF (P13) est la partie suivante. La question du moteur sur un cordon libre long
+> de `site/web/verifier_site.js` (P1 à P12 et P14 aux cinq formats, sur le vrai moteur ; P13, la note PDF, au PC). Les
+> § 3 et 6 ci-dessous décrivent l'établi d'avant. La note PDF (07/12/2026, RS5 partie 2) : une feuille « à la main » par
+> cas — le titre est la phrase de l'écran, le croquis est la scène commune — et ses annexes (`SOUDURES.md` § 7). La question du moteur sur un cordon libre long
 > (« recouvrement ? », §4.11) se répond dans la carte (`recouvrement` : {L_j, a} ou False, que la relecture accepte).
 
 Le module `soudures` du site (`api_web/soudures.py`, établi `soudures`) reprend l'écran Streamlit `modules/soudures.py`
@@ -36,9 +37,10 @@ Streamlit, et qu'il **affiche les mêmes chiffres**.
 Moteur importé, sans ses fichiers d'écran : `configurations`, `criteres`, `dessin` (encart de la gorge), `etat`,
 `formules`, `methode`, `schemas` (dessins de dessinateur) ; `acier/profiles` (catalogue). Le relevé du paquet du moteur
 (`site/web/construire.py`) le vérifie : bibliothèque standard et numpy seulement. La **note PDF** est faite sur le site,
-dans le navigateur, par le générateur validé de l'écran Streamlit (`acier/soudures/note.py`, reportlab) que charge le
-paquet de la note (`api_web/note_cas.py`, `NOTE` de `api_web/soudures.py`) : deux pages par cas, toute la note en un
-document (audit du 28/11/2026, SDR-15 : ce paragraphe disait « jamais `note.py` », périmé depuis le 09/11/2026).
+dans le navigateur, par le générateur du module (`acier/soudures/note.py`, reportlab ; ses lignes `note_calcul.py`, son
+croquis `croquis.py`) que charge le paquet de la note (`api_web/note_cas.py`, `NOTE` de `api_web/soudures.py`) : par cas,
+la feuille et ses annexes, toute la note en un document (audit du 28/11/2026, SDR-15 : ce paragraphe disait « jamais
+`note.py` », périmé depuis le 09/11/2026).
 
 ## 1. Ce que le site reprend de l'écran Streamlit — et seulement cela
 

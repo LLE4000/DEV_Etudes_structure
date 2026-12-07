@@ -222,23 +222,37 @@ de `tools/captures_soudures.js` (état « tube ») qui le garde.
 
 ## 7 · La note
 
-Deux pages A4 paysage (`acier/soudures/note.py`, kit `ndc_pdf`), **la méthode choisie
-seulement**. Page 1 CALCUL : bandeau (statut, η max, cordon et point gouvernants, critère,
-la méthode), configuration, efforts, méthode ; les schémas peints en vectoriel (vue
-principale, puis les autres côte à côte) et l'encart de la gorge, hypothèses (messages du
-moteur) ; tableaux des cordons, des efforts (avec le sens), des propriétés du groupe, des
-vérifications par point (le pire point de chaque cordon quand ils ne tiennent pas tous) ;
-la VÉRIFICATION AU POINT GOUVERNANT écrite comme à la main — le critère de la méthode en
-typographie mathématique, puis les substitutions numériques de `formules.py` (A_w = Σ a·l_eff
-= 2 × 5 × 190 = 1 900 mm², |f| = √(f_x² + f_y² + f_z²) = … = 764 N/mm, σ⊥ = f·n_t/a, …,
-σ_c = √(105,8² + 3 × (105,8² + 31,6²)) = 218,5 N/mm², lim_c = 360/(0,8 × 1,25) = 360,
-η = max(η_c, η⊥) = 60,7 %), chacune ré-évaluée par `tests/test_soudures_formules.py` avec
-ses nombres tels qu'imprimés ; la conclusion. Page 2 MÉTHODE ET DÉTAIL : les textes de
-`methode.py` de la méthode choisie (Eurocode OU règle du bureau), la carte des taux, le
-détail complet, le cartouche (cas, configuration, méthode, acier, date · indice, échelle
-du dessin). La comparaison des quatre lectures n'est plus imprimée : elle reste à l'écran.
+*Refaite le 07/12/2026 (RS5, partie 2) : une note qui se lit comme une note faite à la main.* `acier/soudures/note.py`
+(la mise en page, kit `ndc_pdf`), `note_calcul.py` (les lignes : chaque formule avec ses nombres substitués, son résultat
+et son unité), `croquis.py` (le peintre PDF de la SCÈNE commune, `scene.py`). Par cas, A4 paysage :
 
-![Page 1 de la note : console en méthode directionnelle](images/soudures_note_p1.png)
+- **la feuille** — le bandeau : le titre est **LA PHRASE de l'écran** (`api_web/soudures_phrase.py`, une composition :
+  elle titre aussi le résumé du .stab — R2), la pastille (statut et taux du même `statut` que la carte), la ligne du
+  référentiel figé (édition, ANB, fu, βw, γM2) et des actions : « actions de calcul du groupe entier », ou
+  « ½ par plat (symétrie établie) · charge totale … · par plat … », ou « efforts de chaque plat » ; puis **1 croquis**
+  (la scène, à l'échelle normalisée, « vu depuis +z » ; l'élévation d'une pièce posée, la coupe des deux plats ; la
+  légende ne nomme que les symboles dessinés), **2 cordons** (L déposée, Leff, a, passe, η), **3 le groupe**
+  (A = Σ a·Leff, G, Ix, Iy, Ixy, J — chacun avec ses nombres), **4 transport en G** (MG = MR + (R − G) × F, le bras,
+  les bilans), **5 au point critique** (q direct + q moment = q, |q|, et b, c du hors-plan), **6 projection sur la
+  gorge** (σ⊥, τ⊥, τ∥), **7 vérification EC3** (le critère de la méthode, puis la simplifiée au même point en
+  rappel), la **conclusion** (libellé et taux — le taux s'écrit deux fois : la pastille et la conclusion —, les
+  réserves ouvertes avec leur référence, ce qui est vérifié ici et ce qui ne l'est pas). La règle du bureau écrit
+  son bloc 7 en « efforts de service » ; une hypothèse sans source s'écrit « à confirmer ». Aucune redondance : la
+  méthode et l'acier une fois, les efforts une fois.
+- **les annexes** — A1 TOUS les points vérifiés (les stations, poursuivies sur une page de suite s'il le faut — avant :
+  le pire point de chaque cordon), A2 méthode, clauses, édition, ANB, sources (et l'acier de référence entier), A3 les
+  quatre lectures, A4 les autres cas de la note.
+
+Les nombres du croquis (G, bras, Mz,G, taux des points critiques) sont ceux du dessin de l'écran, mot pour mot :
+`tests/test_soudures_scene.py` § 7 le prouve par un espion sur `scene.etiquettes`, la seule porte des deux dessins ;
+`tests/test_soudures_note.py` garde les nombres du C du bureau, le titre = la phrase, η PDF = η carte ; le harnais
+(P13) les relit dans le PDF que le bouton « Note PDF » du site télécharge. L'identification (ⓘ) du PDF est celle de la
+note du site, comme dans tous les modules : la note des soudures n'en ajoute pas.
+
+Les notes des trois cas du livrable (le C du bureau, deux plats symétriques à −65 kN au total, le montant CHS 88,9×4
+sous Fx 1 kN à 1 000 mm) se refont par `S.telecharger(etat, "note_pdf", infos)` — le chemin du bouton.
+
+![Page 1 de la note : le C du bureau](images/soudures_note_p1.png)
 
 ## 8 · Les preuves
 
@@ -545,9 +559,17 @@ plafond signé, bilans) ; aucune dépendance à l'ordre ni au sens de saisie des
 n'agit sur rien ; les clés v2 traversent l'écran et le JSON sans perte ; aucun texte ne dit encore « |σ⊥| » ou « cordes
 de 15° » hors des rappels historiques.
 
-**Limites ouvertes** : `q_max` d'une soudure à pénétration (partielle, pleine) est celui de sa ligne la plus chargée, pas
-le flux de la soudure entière (les flèches de RS5) ; un arc ouvert à pénétration partielle est raccourci de p à ses bouts,
-un segment ne l'est pas (côté sûr ; convention à trancher) ; deux tracés parallèles à plus d'un micron l'un de l'autre ne
-sont pas un doublon (tolérance de saisie, pas de « presque doublon ») ; la note du garde-corps écrit encore le taux de sa
-soudure à une décimale (son kit de formules).
+**Limites ouvertes** : un arc ouvert à pénétration partielle est raccourci de p à ses bouts, un segment ne l'est pas
+(côté sûr ; convention à trancher) ; deux tracés parallèles à plus d'un micron l'un de l'autre ne sont pas un doublon
+(tolérance de saisie, pas de « presque doublon » ; à trancher).
+
+**Fermées le 07/12/2026 (RS5, partie 2)** : le flux d'une soudure à pénétration est celui de la soudure ENTIÈRE —
+`q_max`, les stations et les flèches somment ses trois lignes de calcul (`mecanique.soudures_entieres` : 199,44 N/mm au
+lieu de 132,96 sur le cas de `tests/test_soudures_mecanique.py` § 8) ; le point critique et ses contraintes restent ceux
+de la ligne de calcul qui gouverne (σ⊥, τ⊥, τ∥ par ligne : la vérification ne change pas) ; chaque point porte q direct +
+q moment = q ; la bande « efficace » d'un cordon est le segment que le moteur nomme (`efficace`), les bouts non efficaces
+se voient ; une passe coupée en morceaux non contigus est dite sur la carte, nommée sur le dessin (« passe … · 1/2 ») et
+dans la note ; tous les ex æquo sont nommés ; « aucun cordon utile » dit ce qui manque ; le transport s'écrit avec le
+signe moins typographique (« 0 − … ») ; la note du garde-corps écrit le taux de sa soudure par `affichage.taux_texte`,
+comme la carte (`tests/test_garde_corps_note.py`, section RS5).
 

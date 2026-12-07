@@ -176,6 +176,15 @@ class Feuille(Page):
         while len(lignes) > 2 and taille > 8.4:
             taille -= 0.4
             lignes = d.wrap(titre, S.f_h, taille, larg)
+        # (07/12/2026) pas de mot seul en dernière ligne (« S235 » orphelin, première épreuve du montant) : la coupe se
+        # resserre tant que le nombre de lignes ne change pas
+        for f in (0.92, 0.84, 0.76, 0.68):
+            if len(lignes) < 2 or d.w(lignes[-1], S.f_h, taille) >= 0.25 * larg:
+                break
+            essai = d.wrap(titre, S.f_h, taille, larg * f)
+            if len(essai) != len(lignes):
+                break
+            lignes = essai
         yt = y - 9 - taille
         for l in lignes[:3]:
             d.t(M, yt, l, S.f_h, taille, S.ink)
