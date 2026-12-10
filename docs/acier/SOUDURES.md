@@ -13,7 +13,13 @@ assemblages, formules dans la note). Page « Soudures » (tuile Acier), moteur
 | `acier/soudures/groupe.py` | le groupe de cordons : A_w, G, I_x, I_y, I_xy, J des gorges ; répartition élastique des six composantes d'effort |
 | `acier/soudures/criteres.py` | les critères : Eurocode directionnelle (§4.5.3.2) et simplifiée (§4.5.3.3), méthode ELS du bureau, **métal de base** (pleine pénétration : √(σ² + 3τ²) ≤ fy/γM0, fy/γ_F en service), gorge de pleine résistance (a ≥ 0,46·t en S235 jusqu'à 16 mm), k équivalent Eurocode |
 | `acier/soudures/configurations.py` | huit configurations C1 … C8 : dimensions → groupe de cordons, efforts au bon point et dans le bon sens, pièces du dessin ; **type de jonction** d'une pièce en T (angle / pénétration partielle ± renfort / pleine) ; support = aile d'un poteau du catalogue ou plat |
-| `acier/soudures/etat.py` | les cas, les défauts, le JSON, la vérification complète (points, cordons, chaînes, comparaison des méthodes, messages) |
+| `acier/soudures/etat.py` | les cas, les défauts, le JSON (version 2, ``migration``), la vérification complète (points, cordons, chaînes, comparaison des méthodes, messages, contrôles et statut, mécanique exposée) — le contrat de ``verifier`` : § 11 |
+| `acier/soudures/libres.py` | les cordons libres C8 (04/12/2026, sortis de `configurations.py`) : éléments, passes, types de soudure (angle, pénétrations, bout à bout), tronçons d'une passe entière, recouvrement long, clés v2 (`actif`, `passe`, `piece`, `face`, `paire`, `id`…) |
+| `acier/soudures/doublons.py` | les doublons des cordons libres (constat 1) : recouvrements sur la même face, l'identité physique, les propositions calculées |
+| `acier/soudures/mecanique.py` | la mécanique exposée : transport, ligne de charge, hors-plan, flux direct / moment, stations, points critiques ex æquo, bilans exacts, résultantes par cordon |
+| `acier/soudures/deux_plats.py`, `referentiel.py` | deux plats (symétrie établie ou efforts de chaque plat) ; le référentiel figé dans le cas |
+| `acier/soudures/prereglages.py`, `personnaliser.py` | les sept tuiles (générateurs d'éléments C8, bords candidats) ; « Personnaliser » C1 … C7 → C8 exact |
+| `acier/soudures/migration.py` | les notes de la version 1 relues, recalculées, leur convention d'origine gardée |
 | `acier/soudures/schemas.py` | les **schémas techniques** sur le kit de dessin des assemblages : deux ou trois vues par configuration, profilés réels, hachures, ruptures, bandes de cordon a·√2, symboles EN 22553, cotes, efforts, point gouvernant ; peints en vectoriel dans la note |
 | `acier/soudures/dessin.py` | l'encart « la gorge » (section du cordon gouvernant, σ⊥ / τ⊥ / τ∥) et la carte des taux |
 | `acier/soudures/formules.py` | les **formules de la méthode choisie**, écrites comme à la main (substitutions numériques testées contre le moteur) : groupe, point gouvernant, critère |
@@ -29,8 +35,10 @@ assemblages, formules dans la note). Page « Soudures » (tuile Acier), moteur
 perpendiculaires. Il porte l'axe e_a et les directions u_A, u_B de ses deux ailes (de la
 racine vers chaque face). Le plan de gorge passe par la racine et coupe l'angle droit en
 deux : sa normale est n_t = (u_B − u_A)/√2, orientée vers la pièce rapportée qui
-s'arrache (σ⊥ > 0 : traction sur la gorge, σ⊥ < 0 : la pièce comprime le cordon — les
-critères n'utilisent que σ⊥², le signe sert à l'encart), la direction en travers dans la
+s'arrache (σ⊥ > 0 : traction sur la gorge, σ⊥ < 0 : la pièce comprime le cordon — le
+signe COMPTE : le plafond σ⊥ ≤ 0,9·fu/γM2 ne borne que la traction, EN 1993-1-8
+§4.5.3.2(6), éq. (4.1) ; ANB : à confirmer sur le texte, édition 2024 non vérifiée ; avant
+le 03/12/2026, le moteur prenait |σ⊥|), la direction en travers dans la
 gorge est t_⊥ = (u_A + u_B)/√2. Une force f (N/mm) sur le cordon donne **σ⊥ = f·n_t/a,
 τ⊥ = f·t_⊥/a, τ∥ = f·e_a/a** — c'est la figure 4.5 appliquée sans règle de pouce : un
 effort en travers dans le plan de joint et un arrachement donnent tous deux
@@ -39,13 +47,32 @@ effort en travers dans le plan de joint et un arrachement donnent tous deux
 **Le groupe** traite les cordons comme des lignes d'aire a·dl : A_w, centre G,
 I_x, I_y, I_xy, J. Les six composantes données au point de référence sont transportées en
 G ; f = a·[F/A_w + σ_flexion·e_z + (M_z/J)·e_z × GP], σ_flexion linéaire (axes
-quelconques, I_xy compris). f est évaluée au début, au milieu et à la fin de la longueur
-efficace de chaque cordon ; le point le plus chargé gouverne.
+quelconques, I_xy compris). Sur un segment, f est évaluée au début, au milieu et à la fin
+de la longueur efficace (f affine, repère fixe : les critères sont convexes, leur maximum
+est à un bout). Sur un ARC, le repère de gorge tourne : les bouts, le milieu et le maximum
+intérieur de chaque critère sont vérifiés (σ⊥ est de degré 1 en cos θ, sin θ : son extremum
+se lit ; σ_c² et |f|² sont de degré 2 : grille d'un degré puis section d'or ; précision
+démontrée ≤ 10⁻⁴, mesurée 10⁻¹¹, `tests/test_soudures_arcs.py`). Le point le plus chargé
+gouverne.
+
+**Arcs exacts (03/12/2026, constat 3 du cahier).** Un cordon est un segment OU un arc
+(centre, rayon, angle de départ, balayage signé ; ou longueur développée), `arc.py` : L,
+A, G, I_x, I_y, I_xy et J en formes fermées. Un tube rond est UN arc fermé (A = 2πra,
+J = 2πar³ à la racine), un tube carré ou rectangulaire quatre côtés et quatre quarts de
+cercle. Avant : des cordes de 15° (C8) et 24 cordes (C6) — CHS 88,9 × 8, a 4, T 10,25 kN·m :
+J 217,6 cm⁴ au lieu de 220,73, η 100,74 % au lieu de 99,31 % ; un tronçon de 40 mm : y_G
+43,25 mm au lieu de 43,50 (côté non sûr). Un arc saisi à cheval sur 0°/360° (350 → 10) est
+admis. Le pas du DESSIN (`schemas.PAS_DESSIN_DEG`) ne touche aucun résultat.
 
 **Longueurs.** l_eff = l − 2a sans retours d'angle (§4.5.1) ; un cordon ne compte que si
-l_eff ≥ max(30 mm ; 6a) et a ≥ 3 mm (§4.5.2). Un arc ou un pourtour est une CHAÎNE :
-découpée en segments de calcul (cordes de 15°), raccourcie de a à chaque bout si elle est
-ouverte, entière si elle est fermée. Recouvrement long : βLw,1 (§4.11).
+l_eff ≥ max(30 mm ; 6a) et a ≥ 3 mm (§4.5.2). Un arc, un pourtour ou une PASSE (cordons
+libres contigus portant la même étiquette `passe`, soudés d'un trait, quel que soit leur ordre
+dans la liste) est une CHAÎNE : raccourcie de a à ses deux bouts libres si elle est ouverte,
+entière si elle est fermée ; une subdivision (un sommet, la couture d'un cercle) ne crée pas
+de bout ; des morceaux non contigus de la même étiquette sont dits (« 2 morceaux non
+contigus »). Les retours d'angle d'un arc comptent comme ceux d'un cordon droit. Le C du bureau en
+trois passes : l_eff = 130 + 180 + 130 = 440 mm (le défaut, comme la note du bureau) ; en
+une passe continue autour des angles : 480 mm. Recouvrement long : βLw,1 (§4.11).
 
 **Soudure discontinue (par tronçons).** Toute configuration accepte « n tronçons de l mm » :
 aux deux bouts et régulièrement entre sur un cordon droit, régulièrement à partir du haut
@@ -55,6 +82,23 @@ cisaillement ; 16 t en traction)) et marqué « DÉPASSÉ » au-delà de 16 t, �
 compression ou en cisaillement » entre 12 t et 16 t (audit du 28/11/2026, SDR-07). On n'est
 donc pas obligé de souder partout — un CHS sur platine par quatre tronçons se calcule comme
 le reste.
+
+**Tube : charge au point réel, poses, repères (C6, 03/12/2026).** Les efforts s'appliquent au
+point R = (x_R, y_R, z_R) du repère du JOINT (u, v, n : u et v dans le plan de joint, x et y
+des dessins de face ; n l'axe du tube, de la platine vers le tube) — z_R est la hauteur réelle
+de la charge ; ou bien le torseur se saisit déjà réduit en G (`efforts_en` = « G », sans
+transport ; aussi en C8) : deux saisies distinctes. Les composantes se donnent dans le repère
+du PROFILÉ (le défaut, les notes d'avant : N, V_y, V_z, M_y, M_z, T suivent le tube) ou du
+CHANTIER (`repere` = « chantier » : F_X, F_Y, F_Z, M_X, M_Y, M_Z fixes, Z vers le haut), que le
+moteur projette sur la base (u, v, n) de la POSE : « tube debout sur platine » (n = Z),
+« tube contre paroi » (n = X, v = Z), « sous-face » (n = −Z), ou une base personnalisée
+contrôlée (unitaire, orthogonale et DIRECTE à 10⁻³, puis rendue exacte), plus une
+`inclinaison` autour de X, Y ou Z. Changer la pose sous des charges du chantier fixes change
+le résultat (montant de 1 000 mm incliné de 30° : F du joint (866,03 ; 0 ; +500) N, M_y,G =
+0,8660 kN·m) ; tourner la caméra ne change rien (le dessin n'est pas une donnée). `verifier`
+rend le torseur transporté (`torseur_G` : R, G, F, M_R, (R − G) × F, M_G) et la base
+(`pieces["repere"]`). Pleine pénétration d'un tube : la paroi en trois anneaux exacts de
+Simpson (avant : une ligne moyenne, −6,8 % non conservatif sur la fibre extrême en flexion).
 
 **Types de jonction (C2, C3, C5, C6 ; C7 pour le bout à bout coplanaire).** Une pièce
 posée en T sur une face se soude de trois façons, choisies à l'écran :
@@ -91,7 +135,7 @@ complète, la pièce gouverne.
 | | Eurocode (ELU) | Méthode ELS du bureau |
 |---|---|---|
 | efforts | de calcul (γG·G + γQ·Q) | de service, sans coefficient |
-| critère | directionnelle : √(σ⊥² + 3(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et σ⊥ ≤ 0,9·fu/γM2 ; simplifiée en option : \|f\| ≤ f_vw,d·a | résultante \|f\| ≤ k·a avec k = 100 kg par mm de gorge et par cm de cordon (98,1 N/mm² à 9,81 N/kg) |
+| critère | directionnelle : √(σ⊥² + 3(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et, en traction, σ⊥ ≤ 0,9·fu/γM2 (option nommée, désactivée par défaut : « plafond aussi en compression (convention interne, plus sévère que l'EC3) ») ; simplifiée en option : \|f\| ≤ f_vw,d·a | résultante \|f\| ≤ k·a avec k = 100 kg par mm de gorge et par cm de cordon (98,1 N/mm² à 9,81 N/kg) |
 | acier | fu et βw de la pièce la plus faible (Tab. 4.1), γM2 = 1,25 (ANB) | — |
 | équivalent affiché | le taux selon le bureau avec les mêmes efforts | f_vw,d/γ_F avec γ_F = 1,5 : 138,6 N/mm² = 141 kg/(mm·cm) pour le S235, et un bouton pour prendre cette valeur |
 
@@ -115,7 +159,7 @@ sont dans l'étude, §8.
 | C5 | Platine d'about de profilé I/H du catalogue : semelles (une ou deux faces), âme, épaisseur de platine | semelles et âme chacune : angle / partielle / pleine | vue de face (section coupée, les six efforts) · élévation (platine, semelles, M_y, V_z, N) | semelles, âme |
 | C6 | Tube CHS / SHS / RHS du catalogue sur platine | angle / partielle / pleine (pourtour) | vue de face (couronne hachurée) · élévation | pourtour |
 | C7 | Bout à bout coplanaire : pleine ou partielle (p par face) | — | vue en plan · coupe A-A (chanfrein en X, ou les deux pénétrations et le talon) | — |
-| C8 | Cordons libres : segments et arcs, continus ou par tronçons, six composantes au point R | angle | vue du plan de joint (chaînes nommées avec leur gorge, R, G) | par élément |
+| C8 | Cordons libres : segments et arcs, continus ou par tronçons, passes, six composantes au point R ou en G (§ 11 : doublons, préréglages, deux plats) | angle ; les types des gabarits (partielle, pleine, bout à bout) que « Personnaliser » reprend | vue du plan de joint (chaînes nommées avec leur gorge, R, G) | par élément, ou sur une passe entière |
 
 ## 5 · Les schémas (le kit de dessin des assemblages)
 
@@ -178,23 +222,37 @@ de `tools/captures_soudures.js` (état « tube ») qui le garde.
 
 ## 7 · La note
 
-Deux pages A4 paysage (`acier/soudures/note.py`, kit `ndc_pdf`), **la méthode choisie
-seulement**. Page 1 CALCUL : bandeau (statut, η max, cordon et point gouvernants, critère,
-la méthode), configuration, efforts, méthode ; les schémas peints en vectoriel (vue
-principale, puis les autres côte à côte) et l'encart de la gorge, hypothèses (messages du
-moteur) ; tableaux des cordons, des efforts (avec le sens), des propriétés du groupe, des
-vérifications par point (le pire point de chaque cordon quand ils ne tiennent pas tous) ;
-la VÉRIFICATION AU POINT GOUVERNANT écrite comme à la main — le critère de la méthode en
-typographie mathématique, puis les substitutions numériques de `formules.py` (A_w = Σ a·l_eff
-= 2 × 5 × 190 = 1 900 mm², |f| = √(f_x² + f_y² + f_z²) = … = 764 N/mm, σ⊥ = f·n_t/a, …,
-σ_c = √(105,8² + 3 × (105,8² + 31,6²)) = 218,5 N/mm², lim_c = 360/(0,8 × 1,25) = 360,
-η = max(η_c, η⊥) = 60,7 %), chacune ré-évaluée par `tests/test_soudures_formules.py` avec
-ses nombres tels qu'imprimés ; la conclusion. Page 2 MÉTHODE ET DÉTAIL : les textes de
-`methode.py` de la méthode choisie (Eurocode OU règle du bureau), la carte des taux, le
-détail complet, le cartouche (cas, configuration, méthode, acier, date · indice, échelle
-du dessin). La comparaison des quatre lectures n'est plus imprimée : elle reste à l'écran.
+*Refaite le 07/12/2026 (RS5, partie 2) : une note qui se lit comme une note faite à la main.* `acier/soudures/note.py`
+(la mise en page, kit `ndc_pdf`), `note_calcul.py` (les lignes : chaque formule avec ses nombres substitués, son résultat
+et son unité), `croquis.py` (le peintre PDF de la SCÈNE commune, `scene.py`). Par cas, A4 paysage :
 
-![Page 1 de la note : console en méthode directionnelle](images/soudures_note_p1.png)
+- **la feuille** — le bandeau : le titre est **LA PHRASE de l'écran** (`api_web/soudures_phrase.py`, une composition :
+  elle titre aussi le résumé du .stab — R2), la pastille (statut et taux du même `statut` que la carte), la ligne du
+  référentiel figé (édition, ANB, fu, βw, γM2) et des actions : « actions de calcul du groupe entier », ou
+  « ½ par plat (symétrie établie) · charge totale … · par plat … », ou « efforts de chaque plat » ; puis **1 croquis**
+  (la scène, à l'échelle normalisée, « vu depuis +z » ; l'élévation d'une pièce posée, la coupe des deux plats ; la
+  légende ne nomme que les symboles dessinés), **2 cordons** (L déposée, Leff, a, passe, η), **3 le groupe**
+  (A = Σ a·Leff, G, Ix, Iy, Ixy, J — chacun avec ses nombres), **4 transport en G** (MG = MR + (R − G) × F, le bras,
+  les bilans), **5 au point critique** (q direct + q moment = q, |q|, et b, c du hors-plan), **6 projection sur la
+  gorge** (σ⊥, τ⊥, τ∥), **7 vérification EC3** (le critère de la méthode, puis la simplifiée au même point en
+  rappel), la **conclusion** (libellé et taux — le taux s'écrit deux fois : la pastille et la conclusion —, les
+  réserves ouvertes avec leur référence, ce qui est vérifié ici et ce qui ne l'est pas). La règle du bureau écrit
+  son bloc 7 en « efforts de service » ; une hypothèse sans source s'écrit « à confirmer ». Aucune redondance : la
+  méthode et l'acier une fois, les efforts une fois.
+- **les annexes** — A1 TOUS les points vérifiés (les stations, poursuivies sur une page de suite s'il le faut — avant :
+  le pire point de chaque cordon), A2 méthode, clauses, édition, ANB, sources (et l'acier de référence entier), A3 les
+  quatre lectures, A4 les autres cas de la note.
+
+Les nombres du croquis (G, bras, Mz,G, taux des points critiques) sont ceux du dessin de l'écran, mot pour mot :
+`tests/test_soudures_scene.py` § 7 le prouve par un espion sur `scene.etiquettes`, la seule porte des deux dessins ;
+`tests/test_soudures_note.py` garde les nombres du C du bureau, le titre = la phrase, η PDF = η carte ; le harnais
+(P13) les relit dans le PDF que le bouton « Note PDF » du site télécharge. L'identification (ⓘ) du PDF est celle de la
+note du site, comme dans tous les modules : la note des soudures n'en ajoute pas.
+
+Les notes des trois cas du livrable (le C du bureau, deux plats symétriques à −65 kN au total, le montant CHS 88,9×4
+sous Fx 1 kN à 1 000 mm) se refont par `S.telecharger(etat, "note_pdf", infos)` — le chemin du bouton.
+
+![Page 1 de la note : le C du bureau](images/soudures_note_p1.png)
 
 ## 8 · Les preuves
 
@@ -223,6 +281,10 @@ du dessin). La comparaison des quatre lectures n'est plus imprimée : elle reste
   débordement, dessin et encart visibles, pastilles attendues, gorge qui suit l'état.
 - `tests/test_audit_soudures.py` (52) : les corrections de l'audit du 28/11/2026, une section
   par constat, l'ancien et le nouveau résultat dans l'intitulé de chaque contrôle (§ 10).
+- `tests/test_soudures_recette.py` (273) : la recette chiffrée du cahier, ligne par ligne, contre un oracle écrit dans le
+  test ; le tableau « cas / attendu / obtenu / écart / statut » est imprimé (§ 12).
+- `tests/test_soudures_relecture.py` (712) : la relecture adverse — un SECOND oracle (quadrature, recherche ternaire),
+  dix familles de cas, 40 tirages et leurs invariances, les huit défauts qu'elle a trouvés (§ 13).
 
 ![Écran PC](images/soudures_pc.png)
 
@@ -243,7 +305,7 @@ tient dans un plan.
 | Couvert | Comment |
 |---|---|
 | cordons d'angle, continus ou par tronçons, retours d'angle | toutes les configurations |
-| recouvrements longs (βLw, §4.11) | C1 seulement ; le gousset C4 et les cordons libres C8 gardent βLw = 1 (choix à trancher, § 10, SDR-16) |
+| recouvrements longs (βLw, §4.11) | C1, et les cordons libres C8 qui le déclarent (`recouvrement` = {L_j, a} : « Personnaliser » d'un C1, 04/12/2026) ; le gousset C4 garde βLw = 1 (choix à trancher, § 10, SDR-16) |
 | pénétration partielle, avec ou sans cordon de renfort, règle du T (§4.7.3) | jonction « partielle » (C2, C3, C5, C6), C7 |
 | **pleine pénétration** : la soudure vaut la pièce, métal de base (§4.7.1) | jonction « pleine » (C2, C3, C5, C6), C7 |
 | mélange dans un même groupe (semelles pleines + âme d'angle) | C5, chaque point selon son critère |
@@ -354,3 +416,169 @@ Rien de ce qui suit n'est codé ; chaque point porte son effet mesuré sur le mo
   sans pastille) ou le faire en tâche de fond.
 
 Incertains et réfutés : aucun dans le lot de l'audit.
+
+## 11 · Doublons, mécanique exposée, deux plats, référentiel, préréglages, migration (04/12/2026)
+
+*Chantier RS4, part 3. Preuves : `tests/test_soudures_doublons.py` (40), `tests/test_soudures_mecanique.py` (55, un oracle de
+Simpson écrit dans le test), `tests/test_soudures_migration.py` (37, sur de vraies notes v1 faites avec le code d'avant :
+`tests/donnees/soudures_v1/`, et leur fabrique `fabriquer_v1.py`).*
+
+**Doublons (constat 1).** Deux copies du segment (0 ; −100) → (0 ; +100), a 5, V_y −250 kN donnaient 63,31 % « conforme »
+au lieu de 126,61 %. Les cordons libres sont comparés sur leur géométrie VRAIE et leurs portions DÉPOSÉES (tronçons
+compris) : segments sur la même droite, arcs sur le même cercle (à travers 0°/360°, dans les deux sens), une longueur
+commune > 0,001 mm ; une jonction par un bout n'est pas un doublon. Même face → verdict INTERROMPU (« à corriger », aucun
+taux), la portion commune et deux propositions calculées (garder un seul ; fusionner, refusée si les gorges diffèrent).
+Côtés opposés → « deux faces d'un même plat ? », sauf `paire` déclarée ; deux `piece` ou deux `face` distinctes → admis.
+Une copie reprend les étiquettes de son modèle : elle reste un doublon.
+
+**Mécanique exposée** (`mecanique.py`, tirée du calcul, sans second calcul de résistance) : le transport une fois, la
+ligne de charge et son bras, le hors-plan (axe neutre, côté tendu), q direct + q moment aux points critiques — TOUS les ex
+æquo (le C du bureau : ses deux pointes libres, quel que soit l'ordre de saisie) —, des stations par cordon, les bilans
+∫q = F et ∫(P − G) × q = M_G en formes fermées (résidus normalisés ≤ 10⁻⁹ ; un couple pur a une échelle de forces M/ρ),
+les résultantes F_x, F_y, F_z de chaque cordon et de chaque chaîne, et leur moment en G.
+
+**Deux plats.** `params["deux_plats"]` : « symetrie » (déclarée : `symetrie_etablie`) — chaque plat sous ½ F_x, ½ F_y,
+½ M_z, admis seulement si F_z = M_x,G = M_y,G = 0 (au centre des gorges) ; sinon « à corriger » et la proposition des
+efforts de chaque plat (½ dans le plan, le hors plan à l'utilisateur) ; « par_plat » — chaque plat sous ses actions, le
+plus grave gouverne. Le résultat dit la charge totale ET la charge par plat. Sans réglage, aucun ÷ 2.
+
+**Référentiel figé.** Chaque cas garde `referentiel` = {édition, annexe} (2005 + AC:2009 et l'ANB par défaut ; une note
+v1 reçoit l'édition 2005). L'édition 2024 se choisit, « applicabilité à confirmer : ANB et transition » : une réserve
+ouverte, le calcul de 2005. Le résultat dit nuance, épaisseur et produit des deux pièces, f_u, β_w, γM2, ce qui reste
+« à confirmer » (le plafond σ⊥ sur l'ANB, l'édition 2024, k et k·g/10 du bureau), la lecture indicative f_vw,d/γF
+DISTINCTE, et le hors domaine (groupe non coplanaire, fatigue, pièces flexibles).
+
+**Préréglages et « Personnaliser ».** Sept tuiles C8 (une ligne, deux parallèles, C ouvert à gauche ou à droite,
+rectangle, tube du catalogue — pourtour, arcs par centre ou départ et longueur ou balayage, « × 2 opposés », faces et
+coins —, contour de profilé I/H en une passe fermée) ; chaque bord candidat est un élément (`id`, `actif`) ; régénérer
+garde l'état de chaque bord ; une tuile garde la charge (le torseur du joint, au même point) et la méthode.
+`personnaliser(cas)` : C1 … C7 → C8, mêmes G, J et quatre lectures à 10⁻⁹ près (28 gabarits et variantes testés ;
+refus nommé : la pleine pénétration d'un tube carré). Les cordons libres savent pour cela les types de soudure des
+gabarits (`soudure` : angle, partielle, pleine, bout, bout_pleine ; `t`), les tronçons d'une passe entière
+(`params["passes"]`), le recouvrement long (`recouvrement` = {L_j, a} : βLw, le reste de SDR-16), `t_min`, les produits
+des pièces (`produit_A`, `produit_B`) et le gabarit d'origine (`gabarit`, pour le dessin). Une pleine pénétration de
+cordons libres sans l'épaisseur des pièces (`tA`, `tB`) est REFUSÉE en le nommant : sa limite f_y dépend de l'épaisseur
+(avant ce refus, une exception sans verdict). L'étiquette d'une chaîne dit la gorge de la SOUDURE
+(`affichage.gorge_soudure` : t, p ou a — une pénétration partielle p = 6 écrivait « a 4 », le poids de sa ligne du milieu).
+
+**Migration .stab.** `etat.VERSION = 2`. Une note v1 se lit, chaque cas reçoit `origine` = {version 1, conventions} — les
+conventions de la v1 qui le touchent : plafond |σ⊥|, statut lu sur le seul taux, taux à l'entier (toujours) ; arcs en cordes
+de 15°, tube rond en 24 cordes ou coins en 4 cordes, pleine pénétration du tube en une ligne, espacement « dépassé »,
+doublons non détectés, hors-plan d'un groupe en ligne oblique (selon le cas). Aucune clé n'est ôtée ; une version plus
+récente que le moteur est refusée. L'écran garde les clés v2 des cordons libres (avant, sa relecture les jetait).
+
+**Le contrat de `etat.verifier(cas)`** (N, mm, N·mm, N/mm, N/mm² ; repère du joint direct ; traction positive) — en plus des
+clés d'avant (`points`, `cordons`, `chaines`, `proprietes`, `comparaison`, `gouvernant`, `taux_max`, `messages`, `acier`,
+`resistances`, `pieces`, `efforts`) :
+
+| clé | contenu |
+|---|---|
+| `statut`, `libelle`, `controles`, `portee` | le statut (`controles.STATUTS`), son libellé, les contrôles par famille, la phrase de portée |
+| `taux_texte`, `bande` | l'écriture unique du taux et sa bande de couleur (`affichage`) ; None sur un verdict interrompu |
+| `torseur` (= `torseur_G`) | `R`, `G`, `F`, `M_R`, `R_moins_G`, `transport` = (R − G) × F, `M_G`, `en_G` |
+| `ligne_charge` | None, ou `point`, `direction`, `pied`, `bras` (mm, signé : bras × \|F\| = part du transport dans M_z,G), `force` |
+| `hors_plan` | None, ou `s0` = F_z/A, `b`, `c` (s = s0 + b·X + c·Y, N/mm² par mm de gorge), `axe_neutre` [P1, P2], `vers_traction` |
+| `critiques` | TOUS les points ex æquo du plus grand taux : `id` (indice dans `points`), `cordon`, `chaine`, `s`, `position`, `nom`, `bout_libre`, `point`, `q_direct`, `q_moment`, `q`, `q_n`, σ⊥, τ⊥, τ∥, `taux` {choisie, directionnelle, simplifiee, bureau, bureau_equiv}, `beta_Lw` |
+| `stations` | par cordon de calcul : `cordon`, `chaine`, `element`, `s`, `point`, `q_direct`, `q_moment`, `q`, `q_n` (3 par segment, 5 par arc) |
+| `echelle_q` | l'échelle commune des flèches (1, 2 ou 5 × 10ⁿ N/mm) |
+| `bilans` | `F`, `M_G`, `F_integre`, `M_G_integre`, `force`, `moment` (résidus normalisés), `echelle_force`, `echelle_moment`, `ok`, `beta_Lw` |
+| `cordons[i]`, `chaines[i]` | + `F_integre`, `M_G_integre`, `q_max` ; un cordon + `element` (l'élément saisi d'origine) |
+| `elements` (C8) | une ligne par élément saisi, actif ou non : `index`, `nom`, `type`, `actif`, `passe`, `a`, `soudure`, `piece`, `face`, `paire`, `id`, `l_depose`, `corde`, `balayage`, `l_eff`, `taux`, `q_max`, `F_integre`, `M_G_integre`, `cordons` |
+| `doublons` (C8) | `elements` [i, j], `noms`, `nature` (doublon, question, admis), `raison`, `type`, `portions` [{debut, fin, longueur, arc}], `longueur`, `debut`, `fin`, `garder_un` {retire, garde, statut, taux}, `fusion` {possible, raison, element, statut, taux}, `deux_faces` {paire, statut, taux} |
+| `cordons_saisis` | sur un verdict interrompu par un doublon : les cordons de calcul utiles, la MÊME ligne que `cordons` sans `taux`, `position`, `f_max` (`etat._ligne_cordon`) — le dessin y trace les mêmes bandes |
+| `deux_plats` | None, ou `mode`, `libelle`, `refus`, `total` {efforts}, `par_plat` [{nom, efforts, statut, taux_max}], `gouverne`, `proposition` |
+| `referentiel` | `edition`, `texte_edition`, `annexe`, `texte_annexe`, `applicabilite`, `fu`, `bw`, `gamma_M2`, `nuance_ref`, `piece_fu`, `pieces` {A, B : nuance, t, produit, fu, fy}, `methode`, `a_confirmer`, `hors_domaine`, `bureau`, `lecture_indicative` |
+| `noms_axes` | les noms des axes du joint (x, y, z ; X, Y, Z ; u, v, n selon la pose) |
+| `origine` | None, ou {`version` : 1, `conventions`} (une note migrée) |
+
+## 12 · La recette § 6 du cahier (04/12/2026)
+
+*Chantier RS4, part 4. `tests/test_soudures_recette.py` : chaque ligne du tableau § 6 contre un ORACLE INDÉPENDANT écrit
+dans le test — formes fermées des segments et des arcs, maximum cherché sur l'arc (2 001 points puis section d'or), bilans
+par Gauss-Legendre, écriture publiée du taux. Aucun attendu n'est tiré du moteur ; la géométrie est une donnée écrite une
+fois, que le moteur reçoit telle quelle et que l'oracle traduit.*
+
+**Résultat.** 273 lignes, aucun écart du moteur. Tolérances du cahier : segments 10⁻⁶ (mesuré ≤ 5·10⁻¹⁵), arcs et maxima
+10⁻⁴ (mesuré ≤ 6·10⁻¹³), bilans normalisés 10⁻⁹ (mesuré ≤ 1,4·10⁻¹⁴). Chaque valeur publiée par le cahier (arrondie à 4 à
+6 chiffres) est retrouvée par l'oracle à son dernier chiffre. S'y ajoutent 51 groupes et 30 passes tirés au hasard (graine
+fixe, segments, arcs trigonométriques, horaires et fermés). La recette rougit quand on remet un défaut d'avant : plafond
+|σ⊥| (6 rouges), transport doublé (90), inerties d'arc fausses de 0,1 % (33), doublons non détectés (20), taux toujours à
+une décimale (6), pièce vue du mauvais côté (σ⊥ et τ⊥ échangés : 26).
+
+**Ce qu'elle fixe en plus du tableau** : le même C par le gabarit C4 ; le torseur saisi en G (C8 et C6) ; la décision à
+99,96 % et 100,04 % et son écriture à deux décimales dans le résultat, à l'écran et dans le PDF ; le PDF d'un doublon
+(« À CORRIGER », aucun taux) ; σ⊥ signé dans le PDF, en compression et en traction ; un arc parcouru dans le sens horaire
+(côté −1) ; deux cordons en croix (pas un doublon) ; un rectangle d'une passe fermée ; le miroir d'un groupe qui a un arc
+(la lecture depuis l'autre face) ; la note sauvée puis rouverte ; une note v1 recalculée.
+
+**Le contrat de `verifier`, en complément du § 11.**
+- Unités : mm, N, N·mm, N/mm, N/mm² ; un taux est une fraction (1,0 = 100 %), écrit par `taux_texte` seulement ; les angles
+  en degrés (`arc`, `position` « θ = 110,6° »).
+- Signes : repère du joint direct (C6 : u, v, n de la pose, nommés par `noms_axes`) ; F = (V_x, V_y, N), N > 0 arrache la
+  pièce ; M_x > 0 tend Y > 0, M_y > 0 comprime X > 0, M_z > 0 tourne dans le sens trigonométrique vu de +z ; q est la force
+  que la pièce rapportée transmet au cordon (∫q ds = +F ; vue de l'autre pièce, −q) ; σ⊥ > 0 en traction ;
+  `ligne_charge.bras` > 0 quand la force tourne dans le sens trigonométrique autour de G.
+- Présence selon le statut : calculé (conforme, non conforme, à vérifier) → toutes les clés ; interrompu (à corriger) →
+  `taux_max`, `taux_texte`, `bande`, `gouvernant` à None, `points`, `cordons`, `chaines`, `critiques`, `stations` vides,
+  `cordons_saisis` et `doublons` ou `deux_plats` à la place, ni `torseur`, ni `bilans`, ni `proprietes`, ni `elements` ;
+  impossible → le premier message « Refus : … » dit pourquoi, ni `proprietes`, ni `torseur`, ni `bilans`.
+- Formes : `points[].point` a trois composantes (z = 0), `critiques[].point` et `stations[].point` deux ; `efforts` et
+  `methode` sont des objets Python, pas du JSON : l'écran et la note lisent le torseur (`torseur`) et la méthode du cas.
+
+## 13 · La relecture adverse (04/12/2026)
+
+*Chantier RS4, part 5. `tests/test_soudures_relecture.py` : un SECOND oracle, indépendant du moteur et de celui de la
+recette — les propriétés par quadrature de Gauss-Legendre (pas de formes fermées), le maximum de chaque lecture par un
+échantillonnage dense puis une recherche ternaire (le moteur : formes trigonométriques et section d'or), la géométrie des
+gabarits écrite d'après leur description.*
+
+**Ce qui a été comparé, sans écart du moteur** (taux ≤ 1,2·10⁻¹¹ relatif — les maximums d'arc —, propriétés ≤ 3·10⁻¹⁵, bilans normalisés ≤ 2·10⁻¹⁴) : un arc ouvert à cheval
+sur 0° sous V_x + M_z et ses cinq saisies équivalentes ; un groupe asymétrique à gorges 8/5/6/4 en flexion biaxiale (ordre,
+sens, torseur en G) ; les doublons (segment à l'envers, arcs horaires à travers 0°, fusion, cercle + arc, tronçons, passe) ;
+la compression signée en directionnelle (77,78 % ; 108,03 % tendue), simplifiée (134,72 % dans les deux sens) et le plafond
+qui gouverne du côté tendu d'une flexion ; un CHS 168,3 incliné sous charges du chantier, trois poses, trois bases
+quelconques, les tronçons ; un RHS 200 × 100 × 8 à coins arrondis en torsion (|q|max = a·T·(|C| + r_o)/J) et un SHS formé
+à froid ; deux plats symétriques ; le seuil de 100 % ; les gabarits C3 et C5 ; 40 tirages au hasard et leurs invariances
+(hors du dépôt : 400 tirages, 6 790 lignes).
+
+**Huit défauts trouvés, corrigés** (chacun rougit la suite quand on retire sa correction) :
+
+| | défaut | avant | après |
+|---|---|---|---|
+| D1 | le premier tronçon d'une passe FERMÉE centré au point du contour le plus proche de (0 ; y_max) : le résultat dépendait de la position du dessin (`libres.point_haut`) | carré de 200, 4 × 60 mm, V_x 20, M_z 3 : 22,02 % à l'origine, 17,66 % translaté (côté non sûr) | 22,02 % partout, = l'oracle |
+| D2 | une passe étiquetée ne se suivait que dans l'ordre de la liste (`libres.passes`) | le C du bureau d'un trait saisi haut, bas, verticale : deux passes en silence, 460 mm, 21,69 % | 480 mm, 20,51 % dans tout ordre et tout sens ; des morceaux non contigus sont dits |
+| D3 | `elements[].l_eff` d'une pénétration partielle ou pleine additionnait les trois lignes de Simpson | 600 mm pour 200 | 200 mm (`mecanique.l_eff_soudure`) |
+| D4 | les retours d'angle d'un arc ignorés | 38 mm d'arc, a 4, retours : l_eff 30 | 38 |
+| D5 | la formule η de la note PDF à une décimale (`formules.morceaux`) | CHS à 99,96 % conforme et à 100,04 % non conforme : « … = 100,0 % » | « 99,96 % », « 100,04 % » (`taux_texte`) |
+| D6 | les tronçons d'une passe donnés à son PREMIER élément | carré : 4 tronçons sur le premier côté, rien sur les autres | un tronçon par côté (`libres.element_porteur`) |
+| D7 | la même cause dans les doublons : deux éléments d'une passe soudée par tronçons jamais comparés | passe aller-retour de l'autre côté, 160 mm superposés : « à vérifier » 10,48 % | « à corriger », la question « deux faces ? » |
+| D8 | un cordon libre plus long que 150·a : rien sur le §4.11 (la réduction βLw d'un recouvrement, que le dessin ne dit pas) | deux cordons de 1 200 mm, a 5, V_x 300 kN : « conforme » 12,13 % ; en recouvrement βLw,1 = 0,88 → 13,78 % (0,4 pour 3 m : × 2,5) | « à vérifier », la question posée (`controles.joint_long`) ; recouvrement déclaré : βLw ; déclaré absent (`recouvrement: false`, que le moteur lit — l'écran « phrase » l'écrit depuis la carte et `api_web.soudures.controler_cas` l'accepte, 07/12/2026) : la question tombe ; un contour fermé ou un gabarit personnalisé n'en a pas |
+
+**Soupçons infirmés** : aucun non-conservatisme du calcul lui-même (transport, hors-plan, I_xy, repère tournant des arcs,
+plafond signé, bilans) ; aucune dépendance à l'ordre ni au sens de saisie des éléments sans passe ; le pas du dessin
+n'agit sur rien ; les clés v2 traversent l'écran et le JSON sans perte ; aucun texte ne dit encore « |σ⊥| » ou « cordes
+de 15° » hors des rappels historiques.
+
+**Limites ouvertes** : un arc ouvert à pénétration partielle est raccourci de p à ses bouts, un segment ne l'est pas
+(côté sûr ; convention à trancher) ; deux tracés parallèles à plus d'un micron l'un de l'autre ne sont pas un doublon
+(tolérance de saisie, pas de « presque doublon » ; à trancher).
+
+**Fermées le 07/12/2026 (RS5, partie 2)** : le flux d'une soudure à pénétration est celui de la soudure ENTIÈRE —
+`q_max`, les stations et les flèches somment ses trois lignes de calcul (`mecanique.soudures_entieres` : 199,44 N/mm au
+lieu de 132,96 sur le cas de `tests/test_soudures_mecanique.py` § 8) ; le point critique et ses contraintes restent ceux
+de la ligne de calcul qui gouverne (σ⊥, τ⊥, τ∥ par ligne : la vérification ne change pas) ; chaque point porte q direct +
+q moment = q ; la bande « efficace » d'un cordon est le segment que le moteur nomme (`efficace`), les bouts non efficaces
+se voient ; une passe coupée en morceaux non contigus est dite sur la carte, nommée sur le dessin (« passe … · 1/2 ») et
+dans la note ; tous les ex æquo sont nommés ; « aucun cordon utile » dit ce qui manque ; le transport s'écrit avec le
+signe moins typographique (« 0 − … ») ; la note du garde-corps écrit le taux de sa soudure par `affichage.taux_texte`,
+comme la carte (`tests/test_garde_corps_note.py`, section RS5).
+
+**Fermées le 07/12/2026 (RS5, partie 4 : la relecture de l'écran)** — un défaut NON CONSERVATIF : la gorge saisie d'un
+tube ou d'un profilé (préréglages « cercle et arcs », « contour de profilé ») était écrite dans la phrase et ignorée par le
+calcul — `prereglages.regenerer` reprenait la gorge de l'ancien élément. CHS 88,9×4, Fx 1 kN à 1 000 mm, a 3 : 15,6 %
+publiés (a 4 calculé, A_w 1 117 mm²) au lieu de 20,9 % (A_w 837,9 mm²) ; les gorges proposées affichaient toutes le même
+taux. La gorge d'un tube ou d'un profilé est une DIMENSION (« a », « a » de chaque arc ; `prereglages.ETAT_BORD_TUBE`) ;
+un plat garde la gorge de chaque bord. Preuve : `tests/test_soudures_phrase.py` § 9 (rougit si l'on remet l'ancienne
+reprise). S'y ajoute `configurations.base_depuis_axe` : l'orientation libre d'un joint donnée par son axe (la base directe
+u, v, n ; les poses nommées en sont des cas, au bit près).
+

@@ -38,6 +38,12 @@ Ce que le site change, pour que la note dise les chiffres de l'écran (décision
   (``etat["note_taux"]``, rubrique « Options » de l'écran) passe à chaque générateur et au récapitulatif
   (``acier/assemblages/note_kit.py`` : ``SANS_TAUX``). Cochée — le défaut —, la note est celle d'avant, à l'octet près.
 
+Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : une note dont TOUS les
+assemblages sont d'un type converti (``a3_de`` : la règle ``note_a3.en_a3``) est ENTIÈRE en A3 paysage — garde,
+sommaire, récapitulatif (``rapport_projet.papier``) et la note A3 de chaque assemblage (``module_note(clé, a3)`` : la
+règle ``note_a3.generateur``, celle de ``rapport_projet._note_de``) ; une note qui en contient un autre reste ENTIÈRE
+l'ancienne (garde et récapitulatif A4 portrait, notes A4 paysage), à l'octet : un document ne mélange pas les formats.
+
 Les informations de la page de garde : celles de la note du site (``infos`` : nom, chantier, indice, date) deviennent
 celles du projet Streamlit (``projet_ui.infos``) — ``nom_projet`` = le chantier, ou à défaut le nom de la note ;
 ``partie`` = le nom de la note quand un chantier est donné ; ``indice`` ; ``date`` (la date du jour à défaut) ; puis
@@ -66,15 +72,23 @@ AUTEUR = "Bureau d'Études Valens"
 TITRE = "Assemblages"
 
 
-def module_note(cle: str):
+def module_note(cle: str, a3: bool = False):
     """Le générateur de la note d'une configuration : le ``note.py`` voisin de son écran Streamlit (la règle de
     ``rapport_projet._note_de``), importé SANS l'écran — ou, pour un assemblage du site seul, celui de son paquet
-    (``registre.Assemblage.dossier``)."""
+    (``registre.Assemblage.dossier``) ; dans une note en A3 (``a3``, voir ``a3_de``), son ``note_a3.py`` (la règle
+    ``note_a3.generateur``)."""
     from acier import registre as RG
+    from acier.assemblages.note_a3 import generateur
     a = RG.trouver(cle)
     if not a:
         raise ValueError(f"configuration inconnue : {cle}")
-    return importlib.import_module(a[1].dossier + ".note")
+    return importlib.import_module(generateur(a[1].dossier, cle, a3))
+
+
+def a3_de(etat: Dict) -> bool:
+    """La note de cet état est-elle en A3 ? (tous ses assemblages d'un type converti : ``note_a3.en_a3``)"""
+    from acier.assemblages.note_a3 import en_a3
+    return en_a3(el["type"] for el in etat["assemblages"])
 
 
 def infos_projet(infos: Optional[Dict]) -> Dict:
@@ -103,11 +117,18 @@ def _motif(cfg, b: Dict) -> Optional[str]:
     return None
 
 
-def info_recap(R) -> Dict:
+def info_recap(R, T=None) -> Dict:
     """La ligne de l'assemblage dans le récapitulatif : l'état de ``rapport_projet.etat_de``, le TAUX AFFICHÉ par
-    l'écran et la vérification dimensionnante — la géométrie quand c'est elle qui gouverne la tête du résultat."""
+    l'écran et la vérification dimensionnante — la géométrie quand c'est elle qui gouverne la tête du résultat. Dans
+    un document en A3 (``T`` : le type de la note A3, ``note_a3.Type``), le taux s'écrit comme dans les notes, à UNE
+    décimale (« taux » : ``note_a3.taux_recap``, la même règle d'écran) et la dimensionnante sous le titre de son
+    bloc (``synthese.court``) — décision du 10/12/2026 : une décimale dans tout le document."""
     from acier import rapport_projet as RP
     eta = A.eta_R(R)
+    taux_a3 = None
+    if T is not None:
+        from acier.assemblages.note_a3 import taux_recap
+        taux_a3 = taux_recap(eta)
     # le taux de la tête du résultat (commun.pct, sans décimale) ; hors échelle (aucune épaisseur ne suffit : η infini),
     # « > 999 % » comme la note de l'assemblage — l'écran l'écrit « 999 % », plafonné
     if isinstance(eta, (int, float)) and math.isfinite(eta) and eta <= 9.99:
@@ -117,9 +138,14 @@ def info_recap(R) -> Dict:
     cause = A._cause_geometrie(R)
     if cause is not None:
         gov = html.unescape(cause[0])
+    elif T is not None:
+        gov = T.synthese.court(R.gov) if R.gov else ""
     else:
         gov = R.gov.label if R.gov else ""
-    return {"etat": RP.etat_de(R), "eta": eta, "gov": gov}
+    info = {"etat": RP.etat_de(R), "eta": eta, "gov": gov}
+    if taux_a3 is not None:
+        info["taux"] = taux_a3
+    return info
 
 
 def sans_taux(etat: Dict) -> bool:
@@ -144,10 +170,12 @@ def elements(etat: Dict, infos: Dict) -> List:
         raise ValueError("La note PDF n'est pas préparée : " + " ; ".join(refus)
                          + ". Corriger ces données dans le cadre Données de l'assemblage.")
     out = []
+    a3 = a3_de(etat)
     for el, cfg, b in calc:
         e = {"type": el["type"], "values": el["values"], "visserie": el.get("visserie", "")}
-        pdf = module_note(cfg.cle).generer_note(b["R"], dict(RP.infos_note(infos, e), **{SANS_TAUX: sans_taux(etat)}))
-        out.append((e, info_recap(b["R"]), pdf, PR.nombre_de_pages(pdf)))
+        mod = module_note(cfg.cle, a3)
+        pdf = mod.generer_note(b["R"], dict(RP.infos_note(infos, e), **{SANS_TAUX: sans_taux(etat)}))
+        out.append((e, info_recap(b["R"], getattr(mod, "TYPE", None) if a3 else None), pdf, PR.nombre_de_pages(pdf)))
     return out
 
 
@@ -172,9 +200,10 @@ def document(etat: Dict, infos: Dict) -> bytes:
     doc_meta[SANS_TAUX] = sans                    # le récapitulatif sans sa colonne « η max » (rapport_projet._recap)
     fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="garde_assemblages_")
     os.close(fd)
+    page = RP.papier(a3_de(etat))
     try:
-        d = Doc(chemin, RP.A4P, title=f"Note de calcul — {RP.TITRE}")
-        d.new_page(RP.A4P)
+        d = Doc(chemin, page, title=f"Note de calcul — {RP.TITRE}")
+        d.new_page(page)
         n_garde = S.garde_lignes(d, doc_meta, lignes, legende=RP.LEGENDE, avant=avant)
         n_recap_dessine = RP._recap(S, d, doc_meta, elems)
         d.save()
@@ -206,6 +235,16 @@ def etat_releve() -> Dict:
     A.gerer_elements(etat, "ajouter")                         # un pied de poteau de plus (la configuration ouverte)…
     A.modifier(etat, ["exemple"], "VAL-A")                    # … en vérification complète
     return etat
+
+
+def etat_releve_a3() -> Dict:
+    """Une note ENTIÈRE en A3 (``a3_de``) qui passe par les quatre générateurs A3 : chaque configuration convertie, une
+    fois. La construction du site la rejoue AVANT ``etat_releve`` (``site/web/constantes_site.NOTES_RELEVE``) : le
+    paquet de la note porte ainsi les deux chemins (une note neuve du site est en A3 : sa première configuration est
+    convertie) ; ``tests/test_note_assemblages.py`` la joue aux conditions du navigateur."""
+    from acier.assemblages.note_a3 import TYPES
+    lst = [A.nouvel_assemblage(cle, f"A{i + 1}") for i, cle in enumerate(k for k in A.ordre() if k in TYPES)]
+    return {"version": 1, "assemblages": lst, "actif": len(lst) - 1}
 
 
 def fichier(etat: Dict, infos: Optional[Dict] = None) -> Dict:

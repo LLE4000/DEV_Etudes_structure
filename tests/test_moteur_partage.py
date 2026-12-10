@@ -27,12 +27,15 @@ P2 · le VRAI travailleur, démarré SANS module : préchauffage puis « nouveau
      panneau d'une note), dans le MÊME interpréteur, après tous les établis : ordre direct puis inverse, chacune = CPython
      dans un processus neuf, à l'octet (aucune exception). La mutation m_biblio_fuite (un établi qui retouche à son
      import une table partagée de beton/, le coefficient d'adhérence des ancrages) la fait rougir.
-     Deux exceptions NOMMÉES, et elles seules (la liste rougit si elle grandit OU rétrécit) :
-       - soudures numérote ses hachures par un compteur de processus (acier/soudures/dessin.py) : égale à l'octet au
-         premier dessin, égale après normalisation de ``(id="|url(#|href="#)s<n>_`` aux suivants ;
+     Une exception NOMMÉE, et elle seule (la liste rougit si elle grandit OU rétrécit) :
        - garde_corps : Pyodide et CPython diffèrent au DERNIER chiffre de coordonnées SVG des vues « coupe »,
          « platine », « section » (13.81774801564556 contre 13.817748015645558) : ces nombres-là à 1e-9 relatif, tout
          le reste à l'identique.
+     (07/12/2026, RS8 — la liste a RÉTRÉCI, et ce contrôle l'a dit : l'exception des soudures est retirée. Leur écran
+      « phrase » (RS5) ne dessine plus l'encart de la gorge d'acier/soudures/dessin.py, qui numérotait ses hachures
+      par un compteur de processus : « nouveau » rend les mêmes octets aux deux passes, sans aucun identifiant
+      ``s<n>_``. La normalisation reste dans ``comparer`` : si le compteur revenait dans la réponse, l'exception
+      employée ferait GRANDIR la liste, et rougir ce contrôle.)
      Sans la sonde, le travailleur n'émet que etape, pret, reponse (C14 : aucun message de plus).
 P3 · la NOTE PDF des modules NOTE_PDF, demandée APRÈS tous les autres modules (numpy chargé par un autre), = CPython
      (processus neuf), à la normalisation NOMMÉE près : /CreationDate, /ModDate, /ID (l'identifiant change à chaque
@@ -42,7 +45,8 @@ P3 · la NOTE PDF des modules NOTE_PDF, demandée APRÈS tous les autres modules
 P4 · le préchauffage ISOLÉ (un travailleur neuf par clé, ?sonde=1) : {api_web.<clé> des modules et bibliothèques} ∩
      sys.modules = ce que CPython importe pour ``import api_web.<clé>`` ; numpy chargé ⇔ la clé est dans avec_numpy
      (pour une clé que le relevé du paquet ne couvre pas — une bibliothèque, tant que construire.py ne la relève pas —
-     le guet charge numpy si l'import le demande). Le GUET (manifeste « avec_numpy » vide) : la requête de garde_corps
+     le guet charge numpy si l'import le demande) ; le préchauffage ne CALCULE rien (l'essai compte les appels à
+     api_web.routeur.traiter : nul après le préchauffage, 1 après une vraie requête — le contrôle positif). Le GUET (manifeste « avec_numpy » vide) : la requête de garde_corps
      est rejouée, sa réponse = CPython, guet.demande remis à faux, la requête suivante (poutre) n'est pas rejouée ; un
      préchauffage par le guet importe bien son module. Un préchauffage n'est jamais traité DEVANT une vraie requête
      arrivée derrière lui (il est sauté) ; tous les messages passent par UNE chaîne (une note qui attend son paquet ne
@@ -111,7 +115,8 @@ ORDRE_P2 = ["garde_corps", "poutre", "soudures", "age", "dalle", "bois", "assemb
 SOUDURES_ID = re.compile(r'(id=\\?"|url\(#|href=\\?"#)s\d+_')          # (les guillemets sont échappés dans le JSON)
 VUES_ULP = {"garde_corps": ("coupe", "platine", "section")}
 TOLERANCE_ULP = 1e-9
-EXCEPTIONS_P2 = {("soudures", 2): "compteur s<n>_", ("garde_corps", 1): "ulp", ("garde_corps", 2): "ulp"}
+# (07/12/2026, RS8) sans (« soudures », 2) : l'écran « phrase » ne porte plus le compteur s<n>_ (voir l'en-tête, P2)
+EXCEPTIONS_P2 = {("garde_corps", 1): "ulp", ("garde_corps", 2): "ulp"}
 # la note PDF : ce qui change à chaque note, même dans un seul processus
 NORMALISATIONS_PDF = [(rb"/(CreationDate|ModDate) \(D:[^)]*\)", rb"/\1 (D:)"),
                       (rb"/ID\s*\[\s*<[0-9a-fA-F]+>\s*<[0-9a-fA-F]+>\s*\]", rb"/ID [<><>]")]
@@ -176,10 +181,37 @@ PYO = r"""
 import { loadPyodide as vrai } from %(pyodide)s;
 import { fileURLToPath } from "node:url";
 import { workerData } from "node:worker_threads";
+// (workerData.compter : l'essai COMPTE les appels à api_web.routeur.traiter — un chercheur de sys.meta_path enveloppe la
+//  fonction dès l'import du routeur, avant que js/travailleur.js n'en prenne la poignée ; P4 : un préchauffage ne calcule
+//  rien, la cale lit le compte. Le travailleur lui-même n'est pas touché.)
+const COMPTER = `
+import sys, importlib.machinery
+class CompteTraiter:
+    n = 0
+    def find_spec(self, nom, chemin=None, cible=None):
+        if nom != "api_web.routeur":
+            return None
+        spec = importlib.machinery.PathFinder.find_spec(nom, chemin)
+        if spec is None or spec.loader is None:
+            return spec
+        executer = spec.loader.exec_module
+        def exec_module(module):
+            executer(module)
+            vrai = module.traiter
+            def traiter(*a, **k):
+                CompteTraiter.n += 1
+                return vrai(*a, **k)
+            module.traiter = traiter
+        spec.loader.exec_module = exec_module
+        return spec
+sys.meta_path.insert(0, CompteTraiter())
+sys.essai_compte_traiter = CompteTraiter
+`;
 export async function loadPyodide(o = {}) {
   const indexURL = o.indexURL && o.indexURL.startsWith("file:") ? fileURLToPath(o.indexURL) : o.indexURL;
   const py = await vrai({ ...o, indexURL });
   globalThis.__py = py;
+  if (workerData && workerData.compter) py.runPython(COMPTER);
   const N = (workerData && workerData.numpy) || null;
   if (N) {
     const orig = py.loadPackage.bind(py);
@@ -227,6 +259,13 @@ parentPort.on("message", (data) => {
     if (data.__cale === "fatal") { try { globalThis.__py._api.fatal_error(new Error("erreur fatale provoquée par l'essai")); } catch (e) { /* levée par Pyodide */ } }
     else if (data.__cale === "sortir") process.exit(7);
     else if (data.__cale === "manifeste") retouches = data.retouches;
+    else if (data.__cale === "compteur") {
+      // le compte des appels à api_web.routeur.traiter (posé par l'enveloppe, workerData.compter) ; -1 : pas de compteur
+      let n = null;
+      try { n = globalThis.__py.runPython("import sys\nc = getattr(sys, 'essai_compte_traiter', None)\n-1 if c is None else c.n"); }
+      catch (e) { n = "erreur : " + String(e && e.message || e); }
+      parentPort.postMessage({ type: "__compteur", n });
+    }
     return;
   }
   if (charge && !enAttente.length) livrer(data); else enAttente.push(data);
@@ -250,9 +289,11 @@ export class TravailleurNode {
     this.types = []; this.postes = []; this.reponses = new Map(); this.ordre = []; this.dernier = null; this.recus = [];
     travailleurs.push(this);
     this.nw = new FilNode(CALE, { workerData: { href: this.url, script: this.url, crochets: CROCHETS, manifeste: globalThis.__manifeste || null,
-      numpy: globalThis.__numpy || null }, stderr: true, stdout: true });
+      numpy: globalThis.__numpy || null, compter: globalThis.__compter || null }, stderr: true, stdout: true });
     this.nw.stderr.on("data", () => {}); this.nw.stdout.on("data", () => {});
     this.nw.on("message", (d) => {
+      // un message de la cale de l'essai (« __… ») : gardé pour l'essai, jamais vu par la page ni compté dans ses types
+      if (d && typeof d.type === "string" && d.type.startsWith("__")) { this.recus.push(d); return; }
       this.types.push(d && d.type); this.recus.push(d);
       if (d && d.type === "reponse") { this.reponses.set(d.id, d.json); this.ordre.push(d.id); this.dernier = d.json; }
       if (this._f) this._f({ data: d });
@@ -378,8 +419,18 @@ const marques = (s) => (s ? Object.fromEntries(s.marques) : {});
 const N = (k) => () => ({ module: k, action: "nouveau" });
 const parties = new Set(A.parties);
 
+// le compte des appels à api_web.routeur.traiter, lu par la cale (posé par l'enveloppe quand globalThis.__compter)
+const compteur = async (w) => {
+  const lus = () => w.recus.filter((d) => d.type === "__compteur");
+  const avant = lus().length;
+  w.cale("compteur");
+  await attendreQue(() => lus().length > avant, 20000);
+  return lus().length > avant ? lus()[lus().length - 1].n : null;
+};
 if (parties.has("isolement")) {
   const file = [...A.cles];
+  const temoin = file[0];   // le contrôle POSITIF du compteur : une vraie requête de cette clé, après son préchauffage
+  globalThis.__compter = true;
   const un = async (k) => {
     const m = neuf();
     const w = travailleurDe(m);
@@ -389,11 +440,16 @@ if (parties.has("isolement")) {
     //  sys.modules ; « le harnais suit » : il lisait aussitôt, quand numpy se chargeait dans la chaîne)
     await attendreQue(() => w.recus.some((d) => d.type === "prechauffe"), 60000);
     const sm = await m.sondeModules();
-    out.isolement[k] = { ...sm, prechauffe: w.recus.filter((d) => d.type === "prechauffe"), postes: w.postes };
+    out.isolement[k] = { ...sm, prechauffe: w.recus.filter((d) => d.type === "prechauffe"), postes: w.postes, traiter: await compteur(w) };
+    if (k === temoin) {
+      await m.client().demander(N(k));
+      out.isolement[k].traiter_apres = await compteur(w);
+    }
     w.terminate();
   };
   const fils = Array.from({ length: A.parallele }, async () => { while (file.length) await un(file.shift()); });
   await Promise.all(fils);
+  globalThis.__compter = null;
 }
 if (parties.has("guet_requete")) {
   const m = neuf({ avec_numpy: [] }); const c = m.client(); const w = travailleurDe(m);
@@ -1211,6 +1267,8 @@ def p4_juger(B, out, refs, cles):
             pre = lu.get("prechauffe") or [{}]
             B.chk(f"P4 · {k} · préchauffé seul : les modules d'écran importés = ceux de CPython pour « import {cible} » ({', '.join(m[8:] for m in attendu)})",
                   vu == attendu and cible in vu and pre[0].get("saute") is False, {"vu": vu, "attendu": attendu, "prechauffe": pre})
+            B.chk(f"P4 · {k} · le préchauffage ne calcule rien : api_web.routeur.traiter n'est pas appelé (compté par l'essai)",
+                  lu.get("traiter") == 0, {"appels": lu.get("traiter")})
             if k in releves:
                 B.chk(f"P4 · {k} · numpy chargé ⇔ la clé est dans avec_numpy ({'oui' if k in man['avec_numpy'] else 'non'})",
                       lu.get("charge") is (k in man["avec_numpy"]) and lu.get("guet") is False, {"charge": lu.get("charge"), "guet": lu.get("guet")})
@@ -1218,6 +1276,13 @@ def p4_juger(B, out, refs, cles):
                 attendu_np = k in man["avec_numpy"] or refs["import"][k]["numpy"]
                 B.chk(f"P4 · {k} · clé hors du relevé : numpy chargé ⇔ {'avec_numpy' if k in man['avec_numpy'] else 'son import le demande (le guet)'} ({'oui' if attendu_np else 'non'})",
                       lu.get("charge") is attendu_np and lu.get("guet") is False, {"charge": lu.get("charge"), "guet": lu.get("guet")})
+        # le contrôle POSITIF : sans lui, un compteur muet (jamais posé, ou contourné) rendrait le précédent vide de sens
+        temoins = [(k, out["isolement"][k].get("traiter"), out["isolement"][k]["traiter_apres"]) for k in cles
+                   if "traiter_apres" in (out["isolement"].get(k) or {})]
+        # (≥ 1 et non = 1 : sous la sonde, la PREMIÈRE requête de la session y ajoute ses 10 « calculer » de mesure, par la
+        #  poignée que js/travailleur.js a prise — ils sont comptés aussi : 11 mesurés en RS8)
+        B.chk("P4 · le compteur de routeur.traiter compte : une vraie requête après le préchauffage est comptée (contrôle positif)",
+              len(temoins) == 1 and temoins[0][1] == 0 and isinstance(temoins[0][2], int) and temoins[0][2] >= 1, temoins)
     if "guet_requete" in out:
         g = out["guet_requete"]
         egal, exc, det = comparer("garde_corps", refs["nouveau"]["garde_corps"], g["json"], 1)
@@ -1466,7 +1531,10 @@ MUTATIONS = [
      {"sonde": ["par_cle"]}, ["P4 · la sonde date la première requête de CHAQUE clé"]),
     ("m_prech_calcule", "js/travailleur.js", "        registre.module(cle)\n",
      "        registre.module(cle); routeur.traiter('{\"module\": \"%s\", \"action\": \"nouveau\"}' % cle)\n",
-     {"partage": True}, ["P2 · soudures · 1ʳᵉ passe", "P2 · les exceptions employées"]),
+     # (RS8 : on la voyait par le compteur s<n>_ du dessin des soudures, que l'écran « phrase » n'emploie plus ; elle est
+     #  désormais regardée EN FACE : le compte des appels au routeur pendant un préchauffage, attendu nul)
+     {"sonde": ["isolement"]}, ["P4 · dalle · le préchauffage ne calcule rien", "P4 · garde_corps · le préchauffage ne calcule rien",
+                                "P4 · poutre · le préchauffage ne calcule rien"]),
     ("m_prech_devant", "js/moteur.js", "    this.attente = cle;\n    this._prevoir();", "    this.attente = cle;\n    this.w.postMessage({ type: \"prechauffer\", cle });",
      {"client": True}, ["préchauffage · jamais posté"]),
     ("m_fermer_modifie", "js/moteur.js", "if (r.client === client && !r.modifie) {", "if (r.client === client) {",

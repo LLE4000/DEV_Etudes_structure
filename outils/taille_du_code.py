@@ -111,7 +111,9 @@ REGLES = (
     ("assemblages", _R(r"^(acier/assemblages/|acier/rapport_projet\.py$|api_web/(assemblages|assemblages_pied|assemblages_poteau|"
                        r"assemblages_poutre|assemblages_continuite|assemblages_corriger|dessin_assemblages|note_assemblages)\.py$|"
                        r"site/web/css/modules/assemblages\.css$)")),
-    ("soudures", _R(r"^(acier/soudures/|api_web/soudures\.py$|site/web/css/modules/soudures\.css$)")),
+    # (04/12/2026, l'écran « phrase ») la phrase, la carte et le dessin de l'écran (api_web/soudures_*.py), sa couche
+    # d'interaction (js/soudures*.js, que l'établi ne charge que pour cette page)
+    ("soudures", _R(r"^(acier/soudures/|api_web/soudures\w*\.py$|site/web/css/modules/soudures\.css$|site/web/js/soudures\w*\.js$)")),
     ("garde_corps", _R(r"^(acier/garde_corps/|api_web/garde_corps\.py$|site/web/css/modules/garde_corps\.css$)")),
     ("bois", _R(r"^(bois/|api_web/(bois|dessin_bois|note_bois)\.py$|site/web/css/modules/bois\.css$)")),
     ("sol", _R(r"^(sol/|api_web/(sol|dessin_sol)\.py$|site/web/css/modules/sol\.css$)")),

@@ -6,7 +6,8 @@ from typing import Dict, List
 from acier import materiaux as MA
 from acier.bibliotheques import DB, find
 
-from .criteres import G_KG, GAMMA_F_EQUIV, GAMMA_M2, K_BUREAU, k_equivalent_eurocode, tau_adm_bureau
+from .criteres import (G_KG, GAMMA_F_EQUIV, GAMMA_M2, K_BUREAU, PLAFOND_COMPRESSION, SOURCE_PLAFOND, k_equivalent_eurocode,
+                       tau_adm_bureau)
 
 # L'équivalent Eurocode de la règle du bureau, CALCULÉ (jamais écrit en dur) : f_vw,d/γ_F avec la f_u de la table unique
 # du site (acier/materiaux.py, NBN EN 1993-1-1 ANB:2018 3.2.1(1), option a ; tableau 3.3 ANB : f_u constante de 3 à
@@ -47,10 +48,14 @@ SECTIONS: List[Dict] = [
          "ne dépasse pas l'épaisseur (p ≤ t), et p = t d'une seule face est une pleine pénétration.",
          "Soudure discontinue : un cordon droit, un arc ou un pourtour peut être posé par tronçons (n tronçons de l mm, aux deux "
          "bouts et régulièrement entre ; sur un pourtour, régulièrement à partir du haut) — on n'est pas obligé de souder partout. "
-         "Chaque tronçon est raccourci de a à chaque bout et doit respecter l − 2a ≥ max(30 mm ; 6a) ; l'espacement entre tronçons "
-         "est rappelé avec la limite de l'EN 1993-1-8 §4.3.2.2 (≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en "
-         "traction)), et marqué « dépassé » au-delà de 12 t (compression ou cisaillement) comme au-delà de 16 t. Un arc ou "
-         "un pourtour est découpé en segments de calcul (cordes de 15°).",
+         "Chaque tronçon est raccourci de a à chaque bout et doit respecter l − 2a ≥ max(30 mm ; 6a) ; un tronçon est exigé à "
+         "chaque bout de la pièce (§4.3.2.2(4)) ; pas de soudure discontinue en ambiance corrosive (§4.3.2.2(1)), ambiance à "
+         "confirmer. Les limites d'espacement de la fig. 4.1 (≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en "
+         "traction)) visent les éléments composés : au-delà, le détail est « à vérifier », pas « dépassé ». Un secteur unique sur "
+         "le pourtour d'un tube demande sa propre justification (excentricité locale, §4.12(2) ; la dispense du §4.12(3) vaut "
+         "pour un cordon sur tout le pourtour). Un arc est intégré exactement (longueur r·Δ, centre et inertie en formes fermées) "
+         "et son repère de gorge tourne avec lui ; le pourtour d'un tube est fait d'arcs et de côtés droits exacts. Une passe "
+         "(cordons contigus soudés d'un trait) n'est raccourcie qu'à ses deux bouts libres (§4.5.1).",
      ]},
     {"titre": "Le groupe de cordons",
      "paragraphes": [
@@ -58,15 +63,19 @@ SECTIONS: List[Dict] = [
          "I_x, I_y, I_xy et inertie polaire J des gorges. Les six composantes d'effort données au point de référence sont "
          "transportées en G ; la force par unité de longueur en un point d'un cordon de gorge a vaut "
          "f = a·[F/A_w + σ_flexion·e_z + (M_z/J)·e_z × GP], avec σ_flexion linéaire (axes quelconques, I_xy compris) et la "
-         "torsion proportionnelle au rayon. f varie linéairement le long d'un cordon : elle est évaluée aux deux extrémités "
-         "efficaces et au milieu ; le point le plus chargé gouverne. Des gorges différentes prennent des forces proportionnelles "
-         "à leur gorge, à contrainte égale.",
+         "torsion proportionnelle au rayon. Sur un segment, f varie linéairement : ses deux extrémités efficaces et son milieu "
+         "suffisent ; sur un arc, le repère de gorge tourne : ses bouts, son milieu et le maximum intérieur de chaque critère "
+         "sont cherchés. Le point le plus chargé gouverne. Des gorges différentes prennent des forces proportionnelles à leur "
+         "gorge, à contrainte égale.",
      ]},
     {"titre": "Eurocode : EN 1993-1-8 §4.5.3",
      "paragraphes": [
-         f"Méthode directionnelle (§4.5.3.2) : √(σ⊥² + 3·(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et σ⊥ ≤ 0,9·fu/γM2, avec fu et βw de "
-         "l'acier de référence du cordon — la pièce la plus faible (Tab. 4.1 : βw = 0,8 pour S235, 0,85 pour S275, 0,9 pour "
+         f"Méthode directionnelle (§4.5.3.2) : √(σ⊥² + 3·(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et, en traction, σ⊥ ≤ 0,9·fu/γM2, avec fu "
+         "et βw de l'acier de référence du cordon — la pièce la plus faible (Tab. 4.1 : βw = 0,8 pour S235, 0,85 pour S275, 0,9 pour "
          f"S355, 1,0 pour S420 et S460) — et γM2 = {_fr(GAMMA_M2, 2)} (ANB belge). Les efforts sont des efforts de calcul (ELU).",
+         "Le plafond σ⊥ ≤ 0,9·fu/γM2 est signé : " + SOURCE_PLAFOND + ". En compression, le critère combiné seul s'applique ; "
+         "le contact réel entre les pièces relève de l'hypothèse de transfert. Option nommée, désactivée par défaut : "
+         + PLAFOND_COMPRESSION + ".",
          "Méthode simplifiée (§4.5.3.3) : |f| ≤ F_w,Rd = f_vw,d·a avec f_vw,d = fu/(√3·βw·γM2), quelle que soit la direction de "
          "f. Toujours du côté sûr par rapport à la directionnelle ; proposée en option.",
          "Pleine pénétration (§4.7.1) : la soudure vaut la pièce la plus faible ; l'outil vérifie la pièce élastiquement "
@@ -88,11 +97,12 @@ SECTIONS: List[Dict] = [
      ]},
     {"titre": "Ce que l'outil ne fait pas (V1)",
      "paragraphes": [
-         "Pas de fatigue, pas d'aciers au-delà du S460 ni d'inoxydable, pas de répartition plastique entre cordons, pas de "
-         "vérification des pièces assemblées hors du bout à bout à pleine pénétration (la pièce est à vérifier dans son propre "
-         "module), pas de vérification de l'espacement des tronçons au-delà du rappel de la limite (§4.3.2.2), ni de la borne "
-         "0,25·b et de la longueur d'au moins 0,75·b des tronçons d'extrémité d'un élément composé (fig. 4.1). L'excentricité "
-         "des plats d'un recouvrement simple n'est pas prise en compte (pratique usuelle).",
+         "Le composant vérifié est la gorge des cordons. Pas de fatigue, pas d'aciers au-delà du S460 ni d'inoxydable, pas de "
+         "répartition plastique entre cordons, pas de vérification des pièces assemblées hors du bout à bout à pleine pénétration "
+         "(la pièce, la platine, les ancrages et leur support sont à vérifier dans leur propre module), pas de groupe non coplanaire, "
+         "pas de pièce flexible. Ni la borne 0,25·b ni la longueur d'au moins 0,75·b des tronçons d'extrémité d'un élément composé "
+         "(fig. 4.1) ne sont contrôlées. L'excentricité des plats d'un recouvrement simple n'est pas prise en compte (pratique "
+         "usuelle). Les gorges proposées restent sous la borne de bonne pratique a ≤ 0,7·t_min (ce n'est pas une clause de l'EC3).",
      ]},
 ]
 

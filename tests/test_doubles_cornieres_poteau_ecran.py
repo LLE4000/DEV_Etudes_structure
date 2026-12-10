@@ -485,10 +485,26 @@ chk("« Appliquer » : VÉRIFICATION + cornière, boulons et gA recopiés",
     at.session_state["dcc_mode_calc"] == "VÉRIFICATION"
     and float(at.session_state["dcc_gA_u"]) > 0)
 at.button(key="dcc_btn_reset").click(); run(at)
+
+# (NA2, relecture du 10/12/2026 — le harnais SUIT : le bouton d'un type CONVERTI imprime la note du site, en A3 paysage
+#  — acier/assemblages/note_a3.note_seule : ses pages sont celles du générateur A3 pour le même calcul, plan compris)
+def _note_a3_seule(dossier, cle, pdf):
+    import importlib as _il
+    from acier.assemblages.note_a3 import note_seule as _ns
+    if not pdf:
+        return False
+    d_app = pymupdf.open(stream=pdf, filetype="pdf")
+    R_ = _il.import_module(dossier + ".moteur").compute()
+    d_a3 = pymupdf.open(stream=_ns(dossier, cle).generer_note(R_, {}), filetype="pdf")
+    return (d_app.page_count == d_a3.page_count >= 2
+            and all(abs(p.rect.width - 1190.55) < 1 and abs(p.rect.height - 841.89) < 1 for p in d_app)
+            and "PLAN DE PRINCIPE" in d_app[d_app.page_count - 1].get_text()
+            and "A3 paysage" in d_app[d_app.page_count - 1].get_text())
+
 at.button(key="dcc_btn_pdf").click(); run(at)
-chk("« 📄 PDF » depuis l'application : 2 pages",
-    bool(at.session_state.get("dcc_pdf_bytes"))
-    and pymupdf.open(stream=at.session_state["dcc_pdf_bytes"], filetype="pdf").page_count == 2)
+chk("« 📄 PDF » depuis l'application : la note A3 paysage du site (pages du générateur A3, plan de principe)",
+    _note_a3_seule("acier.assemblages.poutre_poteau.doubles_cornieres_poteau", "doubles_cornieres_poteau",
+                   at.session_state.get("dcc_pdf_bytes")))
 at.session_state["dcc_ui_onglet"] = "Note"; run(at)
 code = "\n".join(str(c.value) for c in at.code)
 chk("onglet Note : export texte avec statut, appui, gauge et références",
@@ -551,16 +567,24 @@ modele.ajouter(_p, "doubles_cornieres_poteau",
                _defauts("doubles_cornieres_poteau", appui=entrees.APPUI_AME,
                         corn_u="L90x90x9", id_rep="P4/S9"))
 _el = rp.notes(_p, {"nom_projet": "Halle A", "partie": "Hall", "date": "02/11/2026", "indice": "0"})
-chk("rapport de projet MIXTE (un asm_ + deux dcc_) : trois notes de 2 pages, états lisibles",
-    [n for (_e, _i, _pdf, n) in _el] == [2, 2, 2]
-    and all(i["etat"] in ("ok", "att") for (_e, i, _pdf, _n) in _el),
-    str([(i["etat"], round(i["eta"], 3)) for (_e, i, _pdf, _n) in _el]))
+# (10/12/2026, le harnais SUIT) les trois assemblages sont d'un type CONVERTI : le rapport est ENTIER en A3 paysage
+# (acier/assemblages/note_a3.py) ; chaque note y est celle du générateur A3 — ses pages de calcul, puis le plan de
+# principe sur sa page, ou à côté de la suite quand elle tient dans une colonne (2 ou 3 pages ici)
+from acier.assemblages.note_a3 import A3L as _A3L  # noqa: E402
+_n = [n for (_e, _i, _pdf, n) in _el]
+_a3 = [all(abs(pg.rect.width - _A3L[0]) < 1 and abs(pg.rect.height - _A3L[1]) < 1
+           for pg in pymupdf.open(stream=_pdf, filetype="pdf")) for (_e, _i, _pdf, _n_) in _el]
+chk("rapport de projet MIXTE (un asm_ + deux dcc_) : un rapport en A3 (types convertis) — trois notes A3 paysage, de 2 ou 3 "
+    "pages, états lisibles",
+    rp.en_a3(_p) and all(_a3) and all(n in (2, 3) for n in _n)
+    and all(i["etat"] in ("ok", "att") for (_e, i, _pdf, _n_) in _el),
+    str([(i["etat"], round(i["eta"], 3)) for (_e, i, _pdf, _n_) in _el]) + str(_n))
 _doc = pymupdf.open(stream=rp.generer_rapport(_p, {"nom_projet": "Halle A", "partie": "Hall",
                                                    "date": "02/11/2026", "indice": "0"}),
                     filetype="pdf")
 _txt = " ".join(" ".join(_doc[i].get_text().split()) for i in range(2))
 chk("le récapitulatif nomme le type et les deux repères du module neuf",
-    _doc.page_count == 2 + 6 and "P3/S9" in _txt and "P4/S9" in _txt
+    _doc.page_count == 2 + sum(_n) and "P3/S9" in _txt and "P4/S9" in _txt
     and "Doubles cornières d'âme sur poteau" in _txt, f"{_doc.page_count} pages")
 
 # ================================================================

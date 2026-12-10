@@ -117,14 +117,20 @@ for i in range(14):
 pdf2 = rp.generer_rapport(p2, INFOS)
 doc2 = pymupdf.open(stream=pdf2, filetype="pdf")
 g1, g2 = doc2[0].get_text(), doc2[1].get_text()
-chk("deux pages de garde portrait, « SOMMAIRE (suite) » sur la seconde",
-    doc2[0].rect.height > doc2[0].rect.width and doc2[1].rect.height > doc2[1].rect.width
+# (10/12/2026, le harnais SUIT) quatorze plats d'âme, un type converti : le rapport est ENTIER en A3 paysage
+# (acier/assemblages/note_a3.py) — la garde et sa suite aussi ; les onze lignes du sommaire par page tiennent à la
+# HAUTEUR de la page, celle de l'A4 portrait ; la note A3 du plat d'âme par défaut a trois pages (calcul, suite, plan)
+toc2 = doc2.get_toc()
+n_pa = toc2[2][2] - toc2[1][2]
+chk("deux pages de garde (A3 paysage : le rapport n'a que des plats d'âme), « SOMMAIRE (suite) » sur la seconde",
+    all(abs(doc2[i].rect.width - 1190.55) < 1 and abs(doc2[i].rect.height - 841.89) < 1 for i in range(doc2.page_count))
     and "SOMMAIRE(suite)" in compact(g2) and "SOMMAIRE(suite)" not in compact(g1))
 chk("récapitulatif + 10 entrées sur la première page, 4 sur la suite", "10\n" in g1 and "11\n" in g2
     and "11\n" not in g1 and "A11" in g2 and "A14" in g2)
-chk("récapitulatif page 3, première note page 4, numéros et signets cohérents", "page 3" in g1 and "page 4" in g1
-    and "page 30" in g2 and doc2.page_count == 3 + 14 * 2 and doc2.get_toc()[0] == [1, "Récapitulatif", 3]
-    and doc2.get_toc()[1][2] == 4 and doc2.get_toc()[-1][2] == 30)
+chk("récapitulatif page 3, première note page 4, numéros et signets cohérents (3 pages par note A3)", "page 3" in g1
+    and "page 4" in g1 and n_pa == 3 and f"page {4 + 13 * n_pa}" in g2 and doc2.page_count == 3 + 14 * n_pa
+    and toc2[0] == [1, "Récapitulatif", 3] and toc2[1][2] == 4 and toc2[-1][2] == 4 + 13 * n_pa
+    and all(toc2[i + 1][2] - toc2[i][2] == n_pa for i in range(1, 14)), (n_pa, toc2[-1], doc2.page_count))
 chk("le récapitulatif est bien page 3", "Récapitulatifdesassemblages" in compact(doc2[2].get_text()))
 
 # ================================================================

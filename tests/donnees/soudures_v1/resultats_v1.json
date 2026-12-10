@@ -1,0 +1,118 @@
+{
+ "revision": "8fdd7c2",
+ "moteur": "acier/soudures (version 1 des notes)",
+ "fichiers": {
+  "doublon.stab": [
+   {
+    "nom": "S1",
+    "statut": "ok",
+    "taux_max": 0.633059505690379,
+    "messages": []
+   }
+  ],
+  "compression.stab": [
+   {
+    "nom": "S1",
+    "statut": "nok",
+    "taux_max": 1.080302026812781,
+    "messages": []
+   }
+  ],
+  "tube.stab": [
+   {
+    "nom": "S1",
+    "statut": "nok",
+    "taux_max": 1.0073967210252257,
+    "messages": []
+   },
+   {
+    "nom": "S2",
+    "statut": "ok",
+    "taux_max": 0.037587908150366264,
+    "messages": [
+     "Soudure discontinue (pourtour) : 1 tronçons de 40 mm, espacement 238 mm ; EN 1993-1-8 §4.3.2.2 : espacement ≤ min(200 mm ; 12 t = 96 en compression ou cisaillement ; 16 t = 128 en traction) pour t = 8 mm — DÉPASSÉ"
+    ]
+   }
+  ],
+  "arcs.stab": [
+   {
+    "nom": "S1",
+    "statut": "ok",
+    "taux_max": 0.3975104704317349,
+    "messages": [
+     "Soudure discontinue (cercle) : 4 tronçons de 40 mm, espacement 38 mm ; EN 1993-1-8 §4.3.2.2 : espacement ≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en traction)"
+    ]
+   },
+   {
+    "nom": "S2",
+    "statut": "ok",
+    "taux_max": 0.7719814188108446,
+    "messages": []
+   }
+  ],
+  "gabarits.stab": [
+   {
+    "nom": "S1",
+    "statut": "ok",
+    "taux_max": 0.6069474801137276,
+    "messages": []
+   },
+   {
+    "nom": "S2",
+    "statut": "nok",
+    "taux_max": 8.912455634324674,
+    "messages": [
+     "semelle sup. ext. · tronçon 1 : ne compte pas (gorge ≥ 3 mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = 5, l = 30 mm)",
+     "semelle sup. ext. · tronçon 2 : ne compte pas (gorge ≥ 3 mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = 5, l = 30 mm)",
+     "semelle inf. ext. · tronçon 1 : ne compte pas (gorge ≥ 3 mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = 5, l = 30 mm)",
+     "semelle inf. ext. · tronçon 2 : ne compte pas (gorge ≥ 3 mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = 5, l = 30 mm)",
+     "semelle sup. int. droite · tronçon 1 : ne compte pas (gorge ≥ 3 mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = 5, l = 30 mm)",
+     "semelle sup. int. gauche · tronçon 1 : ne compte pas (gorge ≥ 3 mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = 5, l = 30 mm)",
+     "semelle inf. int. droite · tronçon 1 : ne compte pas (gorge ≥ 3 mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = 5, l = 30 mm)",
+     "semelle inf. int. gauche · tronçon 1 : ne compte pas (gorge ≥ 3 mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = 5, l = 30 mm)",
+     "Soudure discontinue (semelles) : 2 tronçons de 30 mm, espacement 40 mm ; EN 1993-1-8 §4.3.2.2 : espacement ≤ min(200 mm ; 12 t = 67 en compression ou cisaillement ; 16 t = 90 en traction) pour t = 5.6 mm",
+     "Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = 100 kg/(mm·cm) = 100.0 N/mm² ; l'Eurocode donnerait f_vw,d/1.5 = 138.6 N/mm² (139 kg/(mm·cm)) pour le S235"
+    ]
+   },
+   {
+    "nom": "S3",
+    "statut": "ok",
+    "taux_max": 0.7319502283849146,
+    "messages": [
+     "Pleine pénétration (pourtour) : la soudure vaut la pièce la plus faible (EN 1993-1-8 §4.7.1) — sa section t × l est vérifiée élastiquement, √(σ² + 3τ²) ≤ fy/γM0 = 235/1 N/mm² (fy = 235 N/mm², la plus faible des deux pièces : pièce B, S235 de 5 mm : t ≤ 16 mm, tableau 3.8 ANB) ; en méthode ELS, efforts de service : ≤ fy/γ_F = 156.7 N/mm²"
+    ]
+   },
+   {
+    "nom": "S4",
+    "statut": "ok",
+    "taux_max": 0.09735202492211839,
+    "messages": [
+     "Assemblage long par recouvrement (§4.11) : βLw = 0.800 appliqué",
+     "Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = 100 kg/(mm·cm) = 100.0 N/mm² ; l'Eurocode donnerait f_vw,d/1.5 = 138.6 N/mm² (139 kg/(mm·cm)) pour le S235"
+    ]
+   },
+   {
+    "nom": "S5",
+    "statut": "nok",
+    "taux_max": 1.6666666666666665,
+    "messages": [
+     "Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = 100 kg/(mm·cm) = 100.0 N/mm² ; l'Eurocode donnerait f_vw,d/1.5 = 138.6 N/mm² (139 kg/(mm·cm)) pour le S235"
+    ]
+   }
+  ],
+  "streamlit.json": [
+   {
+    "nom": "C3 · Console fléchie",
+    "statut": "ok",
+    "taux_max": 0.6069474801137276,
+    "messages": []
+   },
+   {
+    "nom": "C4 · Gousset en torsion",
+    "statut": "ok",
+    "taux_max": 0.23832839685617435,
+    "messages": []
+   }
+  ]
+ }
+}

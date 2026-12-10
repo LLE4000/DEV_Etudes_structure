@@ -93,8 +93,9 @@ deux fois plus épais prend deux fois plus de force, à contrainte égale.
 
 ### 2.3 Les critères
 
-**Eurocode, méthode directionnelle (§4.5.3.2)** : √(σ⊥² + 3·(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et
-σ⊥ ≤ 0,9·fu/γM2, avec fu et βw de l'acier de référence du cordon (la pièce la plus faible,
+**Eurocode, méthode directionnelle (§4.5.3.2)** : √(σ⊥² + 3·(τ⊥² + τ∥²)) ≤ fu/(βw·γM2) et,
+en traction (σ⊥ > 0), σ⊥ ≤ 0,9·fu/γM2 — le plafond est signé (§4.5.3.2(6), éq. (4.1)), il ne
+borne pas la compression (03/12/2026 ; avant : |σ⊥|), avec fu et βw de l'acier de référence du cordon (la pièce la plus faible,
 Tab. 4.1 : 0,8 / 0,85 / 0,9 / 1,0 / 1,0 pour S235 / S275 / S355 / S420 / S460), γM2 = 1,25
 (ANB belge).
 
@@ -149,9 +150,9 @@ c'est exactement ce que le switch doit rendre visible.
 | C3 | Console fléchie | hauteur du plat, épaisseur, excentricité, jonction (angle / partielle / pleine), support (aile d'un poteau du catalogue ou plat) | 2 cordons verticaux (ou la section du plat en pleine pénétration) | V à l'excentricité e → M = V·e + V |
 | C4 | Gousset en torsion | plat posé à plat, cordons sur 1 à 4 côtés, a | périmètre choisi | V dans le plan à l'excentricité → torsion + cisaillement |
 | C5 | Platine d'about de profilé | profilé du catalogue (IPE, HE…), épaisseur de platine, jonction des semelles et de l'âme (angle a / partielle p ± renfort / pleine), semelles une ou deux faces | semelles (4 cordons, ou leurs lignes de pleine pénétration) + âme (2) — un groupe peut mélanger | N, V_z, M_y (+ V_y, M_z) |
-| C6 | Tube sur platine | tube du catalogue (CHS, SHS, RHS), épaisseur de platine, jonction (angle a / partielle / pleine), pourtour continu ou par n tronçons de l mm | périmètre (cercle discrétisé, rectangle à coins) ou ses tronçons (le premier centré en haut) ; pleine : la paroi t sur la ligne moyenne | N, V, M, T |
+| C6 | Tube sur platine | tube du catalogue (CHS, SHS, RHS), épaisseur de platine, jonction (angle a / partielle / pleine), pourtour continu ou par n tronçons de l mm | pourtour exact (un cercle ; quatre côtés et quatre quarts de cercle) ou ses tronçons (le premier centré en haut) ; pleine : la paroi en trois anneaux de Simpson (03/12/2026 ; avant : 24 cordes et une ligne moyenne) | N, V, M, T (repère du profilé ou du chantier, pose, point d'application) |
 | C7 | Bout à bout | largeur, épaisseur, pénétration (pleine / partielle p par face) | pleine : une soudure de gorge t vérifiée au métal de base ; partielle : une soudure de gorge p par face ; p₁ + p₂ ≥ t → complète | N, V, M |
-| C8 | Cordons libres | liste d'éléments : segments (x₁, y₁, x₂, y₂) ou arcs (centre, rayon, angles — 0 → 360 : cercle), gorge, côté de la pièce rapportée, continus ou par tronçons | tel quel (arcs en cordes de 15°) | les six composantes au point de référence |
+| C8 | Cordons libres | liste d'éléments : segments (x₁, y₁, x₂, y₂) ou arcs (centre, rayon, angles — 0 → 360 : cercle), gorge, côté de la pièce rapportée, continus ou par tronçons | tel quel (arcs exacts : `arc.py`, depuis le 03/12/2026) | les six composantes au point de référence |
 
 **Soudure discontinue (04/11/2026).** Toutes les configurations acceptent « n tronçons de
 l mm » sur leurs cordons droits et leurs pourtours : aux deux bouts et régulièrement entre

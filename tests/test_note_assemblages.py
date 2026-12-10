@@ -31,6 +31,13 @@ vérifiée en Python ordinaire. Chaque contrôle rougit si l'on retire ce qu'il 
      R_d, les verdicts (« OK » / « NON OK ») et l'état restent ; un SEUIL (« au-delà de 100 % ») n'est pas un taux ;
      la note par défaut est inchangée, à l'octet ; mutations.
 
+  (10/12/2026, le harnais SUIT la note A3 — acier/assemblages/note_a3.py, tests/test_note_a3.py) : une note dont
+  tous les assemblages sont convertis (doubles cornières, plat d'âme, poutre–poutre et poutre–poteau) est ENTIÈRE en A3
+  paysage ; ses pages sont celles du générateur A3 seul (``module_note(clé, a3)``), ses taux par élément ont une
+  décimale (comparés à l'écran, sans décimale, à l'arrondi près), sans les taux elle nomme les mêmes E_d / R_d et
+  garde les mêmes verdicts (OK / NON OK y sont toujours écrits) ; le navigateur fait aussi la note A3 du relevé
+  (``etat_releve_a3``). Une note qui contient un autre type reste l'ancienne, à l'octet.
+
     /usr/bin/python3.12 tests/test_note_assemblages.py        (pdftotext, pymupdf et streamlit requis)
 """
 import ast
@@ -61,6 +68,7 @@ from api_web import assemblages as A  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import note_assemblages as NA  # noqa: E402
 from api_web import pdf_reunion as PR  # noqa: E402
+from acier.assemblages import note_a3 as NA3  # noqa: E402
 
 OK, KO = [], []
 TMP = tempfile.mkdtemp(prefix="note_assemblages_")
@@ -198,7 +206,7 @@ SITE_SEUL = ("eclisses",)          # les configurations que Streamlit ne propose
 EFFORTS = (("V_Ed", "VEd", "kN"), ("N_Ed", "NEd", "kN"), ("M_Ed", "MEd", "kNm"), ("Mx_Ed", "Mx,Ed", "kNm"),
            ("My_Ed", "My,Ed", "kNm"), ("Vx_Ed", "Vx,Ed", "kN"), ("Vy_Ed", "Vy,Ed", "kN"))
 _ETA_PDF = re.compile(r"η max (> 999|[\d  ]+,\d) %")
-_PIECES_PDF = re.compile(r"([A-ZÉÈ][\wéèêàç']+) (> 999|\d+) %")
+_PIECES_PDF = re.compile(r"([A-ZÉÈ][\wéèêàç']+) (> 999|\d+(?:,\d)?) %")      # (la note A3 : une décimale)
 # le joint par éclisses nomme ses pièces en deux mots, avec un point ou un trait d'union (« Boul. semelle 24 % »,
 # « Couvre-joints 13 % », « Âme 48 % ») : ses taux se lisent sur la LIGNE des pièces, un par pièce
 _TAUX_PDF = re.compile(r"(> 999|\d+) %")
@@ -293,6 +301,7 @@ def pourcent(t):
 
 
 PAGES = {}                          # nom du cas → pages de sa note seule (rempli par controle_cas)
+PAGES_A3 = {}                       # nom du cas → pages de sa note A3 : calcul + plan, sur sa page ou partagée
 
 
 def controle_cas(liste):
@@ -308,7 +317,12 @@ def controle_cas(liste):
         n_cas += 1
         b = A._bilan(A._cfg(el), el)
         R, u = b["R"], el["values"]
-        seule = NA.module_note(el["type"]).generer_note(R, RP.infos_note(NA.infos_projet(INFOS), el))
+        # (10/12/2026, le harnais SUIT) une note d'un seul assemblage converti est en A3 : son générateur est le note_a3
+        a3 = NA.a3_de({"assemblages": [el]})
+        gen = NA.module_note(el["type"], a3)
+        seule = gen.generer_note(R, RP.infos_note(NA.infos_projet(INFOS), el))
+        if a3:                                   # ses pages : celles du calcul, le plan sur la sienne ou partagée
+            PAGES_A3[nom] = gen.dernier_rendu.note.pages + (0 if gen.dernier_rendu.note.zone_libre else 1)
         p1 = texte(pdf, 3, 3)
         e = chiffres_ecran(r)
         # 2a. les pages de l'assemblage sont celles de son générateur seul (après la garde et le récapitulatif) — leur
@@ -338,7 +352,12 @@ def controle_cas(liste):
             ecr_pieces = sorted(pourcent(t) for _n, t in e["pieces"])
             reste = list(ecr_pieces)
             manque = [x for x in pdf_pieces if not (x in reste and not reste.remove(x))]
-            if not pdf_pieces or manque or (el["type"] != "platine_beton" and pdf_pieces != ecr_pieces):
+            if a3:                               # une décimale dans la note A3, aucune à l'écran : à l'arrondi près
+                proches = len(pdf_pieces) == len(ecr_pieces) and all(
+                    x == y or abs(x - y) <= 0.55 for x, y in zip(pdf_pieces, ecr_pieces))
+                if not pdf_pieces or not proches:
+                    ecarts.append((nom, "pièces", pdf_pieces, e["pieces"]))
+            elif not pdf_pieces or manque or (el["type"] != "platine_beton" and pdf_pieces != ecr_pieces):
                 ecarts.append((nom, "pièces", pdf_pieces, e["pieces"]))
         # 2d. les efforts saisis (les champs de l'écran), les profilés et les boulons
         for k, lab, unite in EFFORTS:
@@ -358,7 +377,12 @@ def controle_cas(liste):
         # 2e. le récapitulatif : la ligne de l'assemblage porte le taux de la tête de l'écran et l'état du moteur
         recap = [ln for ln in texte(pdf, 2, 2, layout=True).splitlines() if re.match(r"\s*01\s", ln)]
         attendu = "> 999 %" if eta_ecran >= 999 else e["taux"]          # hors échelle : comme la note de l'assemblage
-        if not recap or attendu not in recap[0].replace(" ", " ") or RP.ETATS[RP.etat_de(R)].upper() not in recap[0]:
+        # (NA2, 10/12/2026 — le harnais SUIT : une note dont tous les assemblages sont convertis est en A3 et son
+        #  récapitulatif écrit le taux de la tête à UNE décimale, par la même règle d'écran : « 80 % » → « 80,3 % »)
+        m_r = re.search(r"(?:> )?\d+(?:,\d)? %", recap[0].replace(" ", " ")) if recap else None
+        if (not recap or m_r is None or abs(pourcent(m_r.group(0)) - pourcent(attendu)) > 0.5
+                or (NA.a3_de({"assemblages": [el]}) != bool(re.search(r"\d,\d %", m_r.group(0))) and eta_ecran < 999)
+                or RP.ETATS[RP.etat_de(R)].upper() not in recap[0]):
             ecarts.append((nom, "récapitulatif", recap[:1], attendu))
     return ecarts, n_cas
 
@@ -372,8 +396,12 @@ PAGES_CAS = dict(PAGES)
 _p_ecl = [PAGES_CAS.get(n_) for n_, el in CAS if el["type"] == "eclisses"]
 chk("la note d'un assemblage tient en 2 pages (calcul, plan de principe) ; celle du joint par éclisses en 3 (calcul · "
     "efforts dans les boulons et formules · plan de principe), 4 quand des vérifications non satisfaites ajoutent leurs "
-    "formules", all(PAGES_CAS.get(n_) == 2 for n_, el in CAS if el["type"] != "eclisses") and _p_ecl == [3, 4],
-    {k: v for k, v in PAGES_CAS.items() if v != 2})
+    "formules ; (10/12/2026, le harnais SUIT) la note A3 d'un type converti : ses pages de calcul, puis le plan de "
+    "principe sur sa page — ou à côté de la suite quand elle tient dans une colonne",
+    all(PAGES_CAS.get(n_) == 2 for n_, el in CAS if el["type"] not in ("eclisses",) + NA3.TYPES) and _p_ecl == [3, 4]
+    and all(PAGES_CAS.get(n_) == PAGES_A3.get(n_) for n_, el in CAS if el["type"] in NA3.TYPES)
+    and sum(1 for n_, el in CAS if el["type"] in NA3.TYPES) == 8,
+    ({k: v for k, v in PAGES_CAS.items() if v != 2}, PAGES_A3))
 chk("au moins deux états par configuration, dont un non conforme",
     all(sum(1 for _n, el in CAS if el["type"] == cle) >= 2 for cle in A.ordre())
     and all(any(ecran(el)["statut_html"].count("Non conforme") for _n, el in CAS if el["type"] == cle) for cle in A.ordre()))
@@ -399,8 +427,11 @@ def controle_geometrie(el):
     _rep, pdf = note(el)
     ligne = [ln for ln in texte(pdf, 2, 2, layout=True).splitlines() if re.match(r"\s*01\s", ln)]
     suite = texte(pdf, 2, 2)
-    return (pdf is not None and ligne and e["taux"] in ligne[0].replace(" ", " ") and "Géométrie" in suite
-            and e["niveau"] == "r" and "NON VÉRIFIÉ" in ligne[0]), (e["taux"], ligne[:1], R.eta_max)
+    # (NA2, relecture du 10/12/2026 — le harnais SUIT : une note dont tous les assemblages sont convertis est en A3,
+    #  et son récapitulatif écrit le taux de la tête à UNE décimale, par la même règle d'écran : « 110 % » → « 110,0 % »)
+    m = re.search(r"(\d+(?:,\d)?) %", ligne[0]) if ligne else None
+    return (pdf is not None and ligne and m is not None and abs(pourcent(m.group(0)) - pourcent(e["taux"])) <= 0.5
+            and "Géométrie" in suite and e["niveau"] == "r" and "NON VÉRIFIÉ" in ligne[0]), (e["taux"], ligne[:1], R.eta_max)
 
 
 if chk("un état où la géométrie gouverne la tête de l'écran (pince non conforme au-delà du η du moteur)", GEO is not None):
@@ -547,6 +578,7 @@ avant = {{os.path.abspath(m.__file__) for m in list(sys.modules.values()) if get
 lus.clear()
 from api_web import note_assemblages as NA, pdf_reunion as PR
 import base64
+o3 = base64.b64decode(NA.fichier(NA.etat_releve_a3(), {{"nom": "relevé A3"}})["base64"])
 f = NA.fichier(NA.etat_releve(), {{"nom": "relevé"}})
 o = base64.b64decode(f["base64"])
 mods = {{os.path.abspath(m.__file__) for m in list(sys.modules.values()) if getattr(m, "__file__", None)}}
@@ -554,6 +586,7 @@ racine = {racine!r} + os.sep
 depot = sorted(os.path.relpath(x, {racine!r}) for x in (mods - avant) | lus if x.startswith(racine) and not x.endswith(".pyc"))
 import PIL
 print(json.dumps({{"pdf": o[:5].decode(), "pages": PR.nombre_de_pages(o), "depot": depot,
+                  "pdf3": o3[:5].decode(), "pages3": PR.nombre_de_pages(o3),
                   "polices": sorted(os.path.basename(x) for x in lus if x.endswith(".ttf")),
                   "pil": PIL.__file__, "numpy": "numpy" in sys.modules, "pymupdf": "pymupdf" in sys.modules,
                   "fonttools": "fontTools" in sys.modules}}))
@@ -581,11 +614,22 @@ chk(f"navigateur : sans fontTools, streamlit, numpy, pymupdf…, avec le Pillow 
     S_.get("pdf") == "%PDF-" and S_.get("pages") == n_attendu == 2 * len(_releve) + 3 and len(_releve) == len(A.ordre()) + 1
     and S_.get("pil", "").startswith(stub)
     and S_.get("numpy") is False and S_.get("pymupdf") is False and S_.get("fonttools") is False, S_)
+# (10/12/2026, le harnais SUIT) la note A3 du relevé : les quatre configurations converties, ENTIÈRE en A3
+_releve3 = NA.etat_releve_a3()["assemblages"]
+n_attendu3 = 1 + 1 + sum(PR.nombre_de_pages(NA.module_note(el["type"], True).generer_note(
+    A._bilan(A._cfg(el), el)["R"], RP.infos_note(NA.infos_projet({"nom": "relevé A3"}), el))) for el in _releve3)
+chk(f"navigateur : la note A3 de etat_releve_a3 ({len(_releve3)} assemblages convertis, les quatre générateurs A3) se fait "
+    f"aux mêmes conditions ({n_attendu3} pages)",
+    S_.get("pdf3") == "%PDF-" and S_.get("pages3") == n_attendu3 and sorted(el["type"] for el in _releve3) == sorted(NA3.TYPES),
+    (S_.get("pages3"), n_attendu3))
 chk("navigateur : les polices lues sont celles du paquet de la note (construire.NOTE_POLICES)",
     S_.get("polices") and set(S_["polices"]) <= set(K.NOTE_POLICES), S_.get("polices"))
 NOTES = sorted(os.path.relpath(os.path.join(d_, f_), RACINE) for d_, _s, fs in os.walk(os.path.join(RACINE, "acier", "assemblages"))
                for f_ in fs if f_ == "note.py")
-chk(f"navigateur : la note charge les {len(NOTES)} générateurs, leur kit, le rapport de projet et la réunion (à mettre dans le paquet de la note)",
+# (10/12/2026) … et les générateurs A3 : le document, ses textes, sa mise en page, les développements que le moteur écrit
+NOTES += sorted(os.path.relpath(os.path.join(d_, f_), RACINE) for d_, _s, fs in os.walk(os.path.join(RACINE, "acier", "assemblages"))
+                if "__pycache__" not in d_ for f_ in fs if f_.startswith(("note_a3", "developpement")) and f_.endswith(".py"))
+chk(f"navigateur : la note charge les {len(NOTES)} générateurs (A4 et A3, et les développements), leur kit, le rapport de projet et la réunion (à mettre dans le paquet de la note)",
     set(NOTES + ["acier/assemblages/note_kit.py", "acier/rapport_projet.py", "acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py",
                  "api_web/note_assemblages.py", "api_web/pdf_reunion.py"]) <= set(S_.get("depot") or []),
     sorted(set(NOTES) - set(S_.get("depot") or [])))
@@ -619,7 +663,8 @@ finally:
     PR._renumeroter = garde_rn
 if GEO is not None:
     garde_ir = NA.info_recap
-    NA.info_recap = lambda R: {"etat": RP.etat_de(R), "eta": float(R.eta_max or 0.0), "gov": R.gov.label if R.gov else ""}
+    # (NA2 : info_recap reçoit aussi le type de la note A3 — le harnais SUIT la signature)
+    NA.info_recap = lambda R, T=None: {"etat": RP.etat_de(R), "eta": float(R.eta_max or 0.0), "gov": R.gov.label if R.gov else ""}
     try:
         chk("mutation : le récapitulatif de Streamlit (η du moteur seul) au lieu du taux de l'écran rougit le contrôle de la géométrie",
             not controle_geometrie(GEO)[0])
@@ -705,8 +750,13 @@ def fautes_sans_taux(liste):
             fautes.append((nom, "un pourcentage reste", len(reste), _SEUIL.sub("", ts)[max(0, i - 60):i + 12]))
         if "η max" in ts or "η MAX" in ts or "Taux de travail" in ts or NA.SOUS_TITRE_RECAP_SANS_TAUX not in ts:
             fautes.append((nom, "bandeau ou récapitulatif"))
-        if sorted(_GRANDEUR.findall(ta)) != sorted(_GRANDEUR.findall(ts)):
-            fautes.append((nom, "E_d / R_d", sorted(set(_GRANDEUR.findall(ta)) ^ set(_GRANDEUR.findall(ts)))[:4]))
+        # (10/12/2026, le harnais SUIT) la note A3 : sa dernière ligne « η = FEd/FRd = 66,7/188,2 = 35,4 % » devient
+        # « sollicitant : FEd = 66,7 kN · résistant : FRd = 188,2 kN » — les MÊMES grandeurs, plus souvent écrites avec
+        # leur unité : l'ensemble est comparé, pas le nombre d'occurrences
+        a3 = NA.a3_de({"assemblages": [el]})
+        ga, gs = _GRANDEUR.findall(ta), _GRANDEUR.findall(ts)
+        if (set(ga) != set(gs)) if a3 else (sorted(ga) != sorted(gs)):
+            fautes.append((nom, "E_d / R_d", sorted(set(ga) ^ set(gs))[:4]))
         va, vs = _VERDICT.findall(ta), _VERDICT.findall(ts)
         if not va or va != vs:
             fautes.append((nom, "verdict", va[:3], vs[:3]))
@@ -714,7 +764,10 @@ def fautes_sans_taux(liste):
         # ces mots que dans son tableau des pinces, qui reste) : des verdicts en PLUS, et un « NON OK » sous « NON VÉRIFIÉ »
         d_mots = len(re.findall(r"\bOK\b", ts)) - len(re.findall(r"\bOK\b", ta))           # (« NON OK » compris)
         d_non = len(re.findall(r"\bNON OK\b", ts)) - len(re.findall(r"\bNON OK\b", ta))
-        if d_mots < 4 or (va and va[0] == "NON VÉRIFIÉ" and d_non < 1) or (va and va[0] == "VÉRIFIÉ" and d_non != 0):
+        if a3:                                   # la note A3 écrit OK / NON OK à droite de CHAQUE titre, avec ou sans les taux
+            if d_mots != 0 or d_non != 0 or not re.search(r"\bOK\b", ts):
+                fautes.append((nom, "verdicts A3", d_mots, d_non, va[:1]))
+        elif d_mots < 4 or (va and va[0] == "NON VÉRIFIÉ" and d_non < 1) or (va and va[0] == "VÉRIFIÉ" and d_non != 0):
             fautes.append((nom, "colonne des verdicts", d_mots, d_non, va[:1]))
         if PR.nombre_de_pages(sans) != PR.nombre_de_pages(avec):
             fautes.append((nom, "pages", PR.nombre_de_pages(sans), PR.nombre_de_pages(avec)))
@@ -749,6 +802,12 @@ _MODS9 = [NA.module_note(k) for k in ("plat_ame", "doubles_cornieres")] + [
 _garde9 = [m.masquer_taux for m in _MODS9]
 for m in _MODS9:
     m.masquer_taux = lambda t: t
+# (10/12/2026, le harnais SUIT) les notes A3 (doubles cornières, plat d'âme) taisent les taux par leur COMPOSITION
+# (acier/assemblages/note_a3_textes.py : taux vide, dernière ligne « sollicitant / résistant ») : leur masque est l'option
+# lue par les textes A3 — la retirer y ramène les pourcentages
+import acier.assemblages.note_a3_textes as _TX9  # noqa: E402
+_garde9_tx = (_TX9.masquer_taux, _TX9.sans_taux)
+_TX9.masquer_taux, _TX9.sans_taux = (lambda t: t), (lambda doc: False)
 try:
     fm, _n = fautes_sans_taux([CAS[0], CAS[2], CAS[12], CAS[16]])
     chk("mutation : sans le masque des textes (« = 80,3 % », « → 47 % »), des pourcentages restent dans les quatre notes "
@@ -759,6 +818,7 @@ try:
 finally:
     for m, f in zip(_MODS9, _garde9):
         m.masquer_taux = f
+    _TX9.masquer_taux, _TX9.sans_taux = _garde9_tx
 _garde_st = NA.sans_taux
 NA.sans_taux = lambda etat: False
 try:

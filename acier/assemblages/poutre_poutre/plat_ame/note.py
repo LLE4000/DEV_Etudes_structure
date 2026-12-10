@@ -159,6 +159,19 @@ class Note:
     COL2 = ("boulons", "plat", "soudure")
     COL3 = ("portee", "porteuse")
     NORME = "(γM1 : ANB belge)"
+    # les décimales des taux PAR ÉLÉMENT du bandeau : aucune dans la note A4 ; une dans la note A3 (décision du
+    # propriétaire du 10/12/2026 : les taux gardent une décimale — acier/assemblages/note_a3_textes.py)
+    DECIMALES_ELEMENTS = 0
+
+    def taux(self, eta, nd, ok=True):
+        """Un taux du bandeau : ``pct`` dans la note A4 ; la note A3 met le sien (la règle de l'écran du site,
+        acier/assemblages/note_a3_textes.py)."""
+        return pct(eta, nd)
+
+    def texte_libre(self, txt):
+        """Une ligne libre du bandeau (verdict, alerte), telle quelle dans la note A4 ; la note A3 SANS les taux y écrit
+        un seuil en fraction (« HEd > 0,1·VEd », acier/assemblages/note_a3_textes.py)."""
+        return txt
     LEGENDE = LEGENDE_REFERENCES
     NOTATIONS = NOTATIONS_COURTES
     # la référence courte d'une vérification (bandeau, formules) : un autre
@@ -284,7 +297,7 @@ class Note:
                  "#FFFFFF", col)
         x = M + w + 8
         if not self.sans_taux:
-            t1 = "η max " + pct(R.eta_max, 1)
+            t1 = "η max " + self.taux(R.eta_max, 1, bool(R.gov.ok) if R.gov else bool(R.verified))
             d.t(x, y, t1, "Carlito-Bold", 8.6, col)
             x += d.w(t1, "Carlito-Bold", 8.6) + 5
         t2 = (("" if self.sans_taux else "— ") + "dimensionnant : " + self.SYN.court(R.gov) + " (" + self.ref(R.gov.ref) + ")") if R.gov else ""
@@ -298,9 +311,10 @@ class Note:
             t2 += " · sous réserve des points signalés"
         if self.sans_taux:
             t2 = masquer_taux(t2)
+        t2 = self.texte_libre(t2)
         pieces = []
         for nom, eta, ok, _ in ([] if self.sans_taux else self.SYN.taux_par_element(R)):
-            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((pct(eta, 0), "Carlito-Bold", S.ok if ok else S.ko))
+            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((self.taux(eta, self.DECIMALES_ELEMENTS, ok), "Carlito-Bold", S.ok if ok else S.ko))
             pieces.append(("   ", S.f_b, S.ink))
         wt = sum(d.w(t, f, 8) for t, f, _ in pieces)
         xr = W - M - wt
@@ -327,7 +341,7 @@ class Note:
             col = S.ko if a.block else S.att
             d.box(M + 1, y - 0.5, 4.2, 4.2, fill=col)
             txt = titre + (" : " + det if det else "")
-            txt = masquer_taux(txt) if self.sans_taux else txt
+            txt = self.texte_libre(masquer_taux(txt) if self.sans_taux else txt)
             l1, l2 = _deux_lignes(d, txt, S.f_b, 6.8, W - 2 * M - 12)
             d.t(M + 9, y, l1, S.f_b, 6.8, S.ink)
             if l2:                      # un avis trop long passe à la ligne, il n'est plus coupé (« …mai 20… »)
@@ -577,7 +591,7 @@ class PlanPrincipeFP(PlanPrincipe):
                   "zc " + F(N(u.z_C), 0) + " mm", 0.165),
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
-                 ("ÉCHELLE", _fmt_echelle(dnm), "A4 paysage", 0.115)]
+                 ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
         x = x0
         for i, (lab, l1, l2, part) in enumerate(cases):
             cw = w * part

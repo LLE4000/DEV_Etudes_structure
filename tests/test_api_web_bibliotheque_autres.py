@@ -28,6 +28,10 @@ from api_web import biblio_autres as A  # noqa: E402
 from api_web import biblio_plaques as BPL  # noqa: E402
 from api_web import biblio_poutres as BPO  # noqa: E402
 from api_web import biblio_sections as BS  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ancien_biblio_sections as BSA  # noqa: E402  (l'ancien écran : ses adresses)
+from rdm import section_exemples as EX  # noqa: E402
+from rdm import section_libre as SL  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 from rdm import plaques as PL  # noqa: E402
 from rdm import poutres as P  # noqa: E402
@@ -122,9 +126,16 @@ chk("la bibliothèque se déclare : clé « autres », page « bibliotheque-autr
 CLES = {"rubrique", "bibliotheque", "titre", "barre", "tableau", "bande", "pourquoi", "sources", "fiche", "params", "message"}
 for rub in A.CLES:
     o = A.consulter(rub, None)
-    chk(f"{rub} : les onze clés du contrat, des fragments HTML non vides, aucun message par défaut, la rubrique nommée",
-        set(o) == CLES and o["rubrique"] == rub and o["bibliotheque"] == "autres" and o["message"] is None and len(o["tableau"]) > 2000
-        and "bib-val" in o["bande"] and "bib-src" in o["sources"] and "bib-pq-h" in o["pourquoi"] and o["fiche"] is None, set(o) ^ CLES)
+    if rub == "sections":
+        # (l'éditeur de section, refonte 7/8 : le contrat plus « editeur » ; ni bande, ni sources, ni « Pourquoi ? » — la note
+        #  PDF et le volet Détails les portent ; spec RS2 § 12.3 — le contrôle SUIT ce changement voulu)
+        chk("sections : les onze clés du contrat et « editeur », la coque de l'éditeur, barre, bande et sources vides, aucun message",
+            set(o) == CLES | {"editeur"} and o["rubrique"] == rub and o["bibliotheque"] == "autres" and o["message"] is None and "data-sq-editeur" in o["tableau"]
+            and o["barre"] == o["bande"] == o["sources"] == "" and o["fiche"] is None, set(o) ^ (CLES | {"editeur"}))
+    else:
+        chk(f"{rub} : les onze clés du contrat, des fragments HTML non vides, aucun message par défaut, la rubrique nommée",
+            set(o) == CLES and o["rubrique"] == rub and o["bibliotheque"] == "autres" and o["message"] is None and len(o["tableau"]) > 2000
+            and "bib-val" in o["bande"] and "bib-src" in o["sources"] and "bib-pq-h" in o["pourquoi"] and o["fiche"] is None, set(o) ^ CLES)
     rr = req(action="consulter", bibliotheque="autres", rubrique=rub, params=o["params"])
     chk(f"{rub} : le routeur rend la même rubrique, relisible en JSON, et les paramètres relus redonnent le même écran",
         rr["ok"] and rr["rubrique"] == rub and rr["tableau"] == o["tableau"] and rr["bande"] == o["bande"] and json.dumps(rr))
@@ -271,88 +282,63 @@ chk("le volet dit les hypothèses (Kirchhoff, petites flèches, coins maintenus)
     all(k in texte(o["pourquoi"]) for k in ("Kirchhoff", "coins MAINTENUS", "Lévy", "superposition", "Non pris en charge", "éléments finis") if k != "éléments finis"))
 
 # ================================================================================================ 4 · sections
-print("\n=== 4 · Sections")
-CAS_SECTIONS = [{}] + [BS._jeu(els) for _nom, els in BS.EXEMPLES] + [
+# (refonte, partie 7/8 : la rubrique est l'ÉDITEUR de section — api_web/biblio_sections.py, le moteur exact rdm/section_* ;
+#  ses contrôles détaillés sont dans tests/test_api_web_biblio_sections_editeur.py. Ici : la porte de la bibliothèque, les
+#  anciennes adresses et ce que l'ancien écran disait, rendu par l'éditeur — le harnais SUIT l'écran, voir le commit.)
+print("\n=== 4 · Sections (l'éditeur)")
+
+
+def res_sq(o):
+    """{clé : texte} des résultats de l'éditeur (data-sq-res, rose data-sq-w)."""
+    h = o["editeur"]["resultats"]
+    out = {k: texte(v) for k, v in re.findall(r'data-sq-res="([^"]+)"[^>]*><span class="sq-l">.*?</span><span class="sq-v">([^<]*)</span>', h)}
+    out.update({f"W:{k}": texte(v) for k, v in re.findall(r'data-sq-w="([^"]+)"[^>]*><span class="sq-l">.*?</span><span class="sq-v">([^<]*)</span>', h)})
+    return out
+
+
+CAS_SECTIONS = [{}] + [BSA._jeu(els) for _nom, els in BSA.EXEMPLES] + [
     {"n": 3, "k3": "poly", "sel": 3}, {"n": 3, "k3": "rond", "v3": "1", "sel": 3}, {"n": 2, "y2": 0, "z2": 50},
     {"n": 1, "k1": "profil", "f1": "L", "p1": "L 150x90x10", "r1": 30}, {"n": 1, "k1": "profil", "f1": "UPN", "p1": "UPN 200", "m1": "1", "r1": 90},
     {"n": 2, "k1": "plat", "b1": 300, "h1": 20, "k2": "profil", "f2": "IPE", "p2": "IPE 200", "c2": "bas", "cc2": 0}]
-total, pb = 0, []
+pb = []
 for p in CAS_SECTIONS:
     o = A.consulter("sections", p)
-    faux, vues = formules_fausses(o)
-    total += vues
-    if faux or o["message"]:
-        pb.append((str(p)[:80], faux[:2], o["message"]))
-chk(f"{len(CAS_SECTIONS)} sections (profilés, plats, ronds, polygones, coupes, miroirs, rotations, évidements) : les {total} expressions de leurs feuilles "
-    "redonnent le résultat écrit", not pb and total > 150, pb[:2])
+    if not o.get("editeur") or (p and not o["editeur"]["document"]["objets"]) or (o["message"] and "illisible" in o["message"]):
+        pb.append((str(p)[:80], o["message"]))
+chk(f"{len(CAS_SECTIONS)} sections, anciennes adresses comprises (profilés, plats, ronds, polygones, coupes, miroirs, rotations, évidements) : "
+    "chacune s'ouvre dans l'éditeur, relue", not pb, pb[:2])
 o = A.consulter("sections", {})
+chk("adresse VIDE : une section vide, l'éditeur ouvert sur le choix de la première pièce (voulu : cahier, spec § 2.6 — l'ancien écran chargeait "
+    "HEA 200 + plat)", not o["editeur"]["document"]["objets"] and 'data-sq-etat="vide"' in o["tableau"] and o["params"] == {"vue": "calculer", "d": ""}, o["params"])
+DEFAUT = BSA._jeu(BSA.EXEMPLES[0][1])
+od_ = A.consulter("sections", DEFAUT)
 A1, I1, A2, I2 = 53.8345, 3692.36, 26.4, 22.0 * 1.2 ** 3 / 12
 zG = A2 * 10.1 / (A1 + A2)
 Iy_main = I1 + A1 * zG ** 2 + I2 + A2 * (10.1 - zG) ** 2
-chk(f"par défaut : HEA 200 + plat 220 × 12 posé dessus — I_y = {Iy_main:.2f} cm⁴ recalculé ici à la main (Steiner, A et I du HEA lus au catalogue) ; la bande le dit",
-    abs(nombre(valeur(o)[0]) - Iy_main) < 0.05 and valeur(o)[1] == "cm⁴" and o["params"]["z2"] == 101.0, (valeur(o), Iy_main))
-tx = texte(o["tableau"])
-chk("par défaut : le tableau de Huygens-Steiner (une ligne par élément, A_i, y_i, z_i, I propres, A·d²) et le contrôle au catalogue du profilé non coupé",
-    "rdm-st" in o["tableau"] and "A_i·(z_i − z_G)²" in tx and "catalogue 3692,36 cm⁴" in tx
-    and nombre(re.search(r"écart ([\d,]+) %", tx).group(1)) < 0.001, tx[tx.find("catalogue") - 40:tx.find("catalogue") + 50])
-chk("ce qui n'est pas calculé est DIT, avec sa raison : centre de cisaillement, torsion, gauchissement",
-    tx.count("non calculé") >= 3 and "non calculés" in tx and "fonction de gauchissement" in texte(o["pourquoi"]) and "deux axes de symétrie" in texte(o["pourquoi"]))
-gl = [json.loads(html.unescape(x)) for x in re.findall(r'data-glisser="([^"]+)"', o["tableau"])]
-chk("chaque élément se GLISSE : le dessin dit y{i} et z{i}, l'axe z vers le haut (sy = −1), le pas de 1 mm, et choisit l'élément au lâcher",
-    [(sorted(g["x"]), sorted(g["y"]), g["sy"], g["pas"], g["sel"]) for g in gl] == [(["y1"], ["z1"], -1, 1.0, {"sel": 1}), (["y2"], ["z2"], -1, 1.0, {"sel": 2})], gl)
-o3 = A.consulter("sections", dict(o["params"], n=3, sel=3, k3="plat"))
-chk("« + Plat » : l'élément ajouté sans position se pose SUR la section, centré (z = 107 + 5 = 112)", o3["params"]["z3"] == 112.0 and o3["params"]["y3"] == 0.0, o3["params"])
-ret = next(d for d in sels(o3) if d.get("n") == 2 and d.get("k1") is None)
-apres = A.consulter("sections", dict(o3["params"], **ret))
-chk("« Retirer l'élément 3 » : deux éléments, les mêmes qu'au départ", apres["params"]["n"] == 2 and nombre(valeur(apres)[0]) == nombre(valeur(o)[0]), apres["params"])
-ret1 = next(d for d in sels(A.consulter("sections", dict(o["params"], sel=1))) if d.get("n") == 1)
-ap1 = A.consulter("sections", dict(o["params"], **ret1))
-chk("« Retirer l'élément 1 » : le plat reste seul, à sa place (z = 101), I_y = b·h³/12 = 3,17 cm⁴",
-    ap1["params"]["n"] == 1 and ap1["params"]["k1"] == "plat" and ap1["params"]["z1"] == 101.0 and abs(nombre(valeur(ap1)[0]) - 3.168) < 0.006, (ap1["params"], valeur(ap1)))
-cop = next(d for d in sels(A.consulter("sections", dict(o["params"], sel=2))) if d.get("n") == 3 and d.get("k3") == "plat")
-chk("« Dupliquer » : une copie de l'élément 2, posée à côté (décalée de sa largeur + 10 mm), choisie", cop["b3"] == 220.0 and cop["y3"] == 230.0 and cop["sel"] == 3, cop)
-acc = [d for d in sels(A.consulter("sections", dict(o["params"], sel=2, y2=40, z2=160))) if set(d) == {"y2", "z2"}]
-chk("« Poser contre l'élément 1 » : dessus (z = 101), dessous (z = −101), à gauche (y = −210), à droite (y = 210), centré (0 ; 0)",
-    [(d["y2"], d["z2"]) for d in acc] == [(0.0, 101.0), (0.0, -101.0), (-210.0, 0.0), (210.0, 0.0), (0.0, 0.0)], acc)
+iy = nombre(res_sq(od_).get("Iy", "nan"))
+chk(f"l'ancienne adresse par défaut (HEA 200 + plat 220 × 12) : I_y = {iy:.2f} cm⁴ à la frontière EXACTE ; recalculé ici à la main avec les A et I "
+    f"du catalogue (congés en 36 segments) : {Iy_main:.2f} — écart {abs(iy - Iy_main) / Iy_main:.1e} ≤ 10⁻⁴ (l'ancien écran disait 5 502,47)",
+    abs(iy - Iy_main) / Iy_main < 1e-4 and abs(iy - 5502.24) < 0.006, (iy, Iy_main))
+ops = texte(od_["editeur"]["resultats"])
+chk("le volet Opérations dit chaque pièce et son effet réel (le tableau de Huygens-Steiner de la note)", "HEA 200" in ops and "Plat 220 × 12" in ops and "+53,83" in ops, ops[:200])
+chk("ce qui n'est pas calculé est DIT, avec sa raison (I_t, I_w des pièces qui se touchent)", "non calculé" in ops, ops[ops.find("I_t"):ops.find("I_t") + 120])
 ov = A.consulter("sections", {"n": 2, "y2": 0, "z2": 50})
-chk("deux éléments qui se recouvrent : l'écran avertit que la matière est comptée deux fois, et les marque sur le dessin",
-    "se recouvrent" in texte(ov["bande"]) and "comptée deux fois" in texte(ov["bande"]) and 'class="elt double' in ov["tableau"].replace("elt on double", "elt double"))
+chk("deux éléments qui se recouvrent : la zone commune compte UNE fois (« déjà comptés » sur la ligne de l'opération)",
+    "déjà comptés" in texte(ov["editeur"]["resultats"]), texte(ov["editeur"]["resultats"])[:300])
 oh = A.consulter("sections", {"n": 2, "k1": "plat", "b1": 100, "h1": 100, "k2": "rond", "d2": 40, "v2": "1", "y2": 50, "z2": 0})
-chk("un évidement à cheval sur le bord : l'écran dit la partie retirée à tort", "sort de la matière" in texte(oh["bande"]))
-od = A.consulter("sections", BS._jeu(BS.EXEMPLES[1][1]))
-hea300 = S.caracteristiques([S.element(S.couper(S.profil("HEA 300")[0], "haut", 0.0))])
-chk("demi-HEA 300 : l'écran dit l'inertie du moteur ; l'aire est la moitié de celle du catalogue (112,5 / 2 cm²)",
-    abs(nombre(valeur(od)[0]) - hea300["Iy"] / 1e4) < 0.006 and "56,26" in texte(od["tableau"]) or "56,27" in texte(od["tableau"]), valeur(od))
-op = A.consulter("sections", {"n": 1, "k1": "poly", "pn1": 3, "py1_1": 0, "pz1_1": 0, "py1_2": 60, "pz1_2": 0, "py1_3": 0, "pz1_3": 90})
-som = [json.loads(html.unescape(x)) for x in re.findall(r'class="sommet glis"[^>]*data-glisser="([^"]+)"', op["tableau"])]
-chk("polygone libre : triangle 60 × 90 — I_y = b·h³/36 = 121,50 cm⁴ ; ses trois sommets se glissent un à un (py1_j, pz1_j) et se saisissent",
-    abs(nombre(valeur(op)[0]) - 60 * 90 ** 3 / 36 / 1e4) < 0.006 and [sorted(g["x"]) + sorted(g["y"]) for g in som] == [[f"py1_{j}", f"pz1_{j}"] for j in (1, 2, 3)]
-    and 'data-param="pz1_3"' in op["tableau"], (valeur(op), som))
-chk("un polygone tourné ne montre plus ses poignées de sommets (le glisser écrirait dans le mauvais repère)",
-    'class="sommet glis"' not in A.consulter("sections", dict(op["params"], r1=30))["tableau"])
-oc_ = A.consulter("sections", {"n": 1, "k1": "plat", "b1": 100, "h1": 100, "c1": "haut", "cc1": 500})
-chk("une coupe hors de l'élément est ramenée dans l'élément, et le message le dit (jamais d'élément vide)", "cc1" in (oc_["message"] or "") and oc_["params"]["cc1"] < 50)
-# un exemple est ce que l'ingénieur ouvre en premier : il ne s'ouvre jamais sur un avertissement
-avertis = {nom: [m_ for m_ in ("se recouvrent", "sort de la matière") if m_ in texte(A.consulter("sections", BS._jeu(els))["bande"])] for nom, els in BS.EXEMPLES}
-chk("aucun des six exemples ne s'ouvre sur un avertissement (ni matière comptée deux fois, ni évidement hors de la matière)",
-    not any(avertis.values()), {k: v for k, v in avertis.items() if v})
-opp = A.consulter("sections", BS._jeu(dict(BS.EXEMPLES)["Plat percé"]))
-lpp = {c: nombre(v) for c, _f, _v, v, _u in lignes(opp) if v and c in ("A", "Iy", "Iz")}
-chk("plat percé 200 × 20, deux trous de 22 vus en COUPE (rectangles 22 × 20) : section nette à la main — A = (200 − 44)·20 = 31,20 cm², "
-    "I_y = 156·20³/12 = 10,40 cm⁴, I_z = 20·200³/12 − 2·(20·22³/12 + 440·50²) = 1 109,78 cm⁴",
-    abs(nombre(valeur(opp)[0]) - 156 * 20 ** 3 / 12 / 1e4) < 0.006 and abs(lpp.get("A", 0) - 31.20) < 0.006
-    and abs(lpp.get("Iz", 0) - (20 * 200 ** 3 / 12 - 2 * (20 * 22 ** 3 / 12 + 440 * 50 ** 2)) / 1e4) < 0.006, (valeur(opp), lpp))
-# le nom d'un axe principal plutôt vertical est à son bout du haut (un plat à plat : l'axe 1 est vertical, la cote est dessous)
-opl = A.consulter("sections", {"n": 1, "k1": "plat", "b1": 200, "h1": 20})
-ax1 = re.search(r'<text class="ax1" x="([\d.]+)" y="([\d.]+)"', opl["tableau"])
-cdg = re.search(r'<g class="cdg"><path d="M([\d.]+) ([\d.]+)h24', opl["tableau"])
-chk("plat à plat (axe 1 vertical) : le « 1 » est AU-DESSUS de G, pas sur la cote de largeur", ax1 is not None and cdg is not None and float(ax1.group(2)) < float(cdg.group(2)) - 10,
-    (ax1 and ax1.groups(), cdg and cdg.groups()))
-chk("six exemples (HEA + plat, demi-HEA, caisson de plats, PRS en I, deux UPN dos à dos, plat percé), chacun remplace toute la section",
-    len(BS.EXEMPLES) == 6 and all(d.get("k3") is None or True for d in sels(o)) and len([d for d in sels(o) if "k1" in d and "n" in d and "f1" in d]) >= 6)
+chk("un évidement à cheval sur le bord n'enlève que son intersection, et le dit (« hors matière »)", "hors matière" in texte(oh["editeur"]["resultats"]))
+opp = A.consulter("sections", BSA._jeu(dict(BSA.EXEMPLES)["Plat percé"]))
+v = res_sq(opp)
+chk("plat percé 200 × 20, deux trous de 22 en COUPE : A = (200 − 44)·20 = 31,20 cm², I_y = 156·20³/12 = 10,40 cm⁴, "
+    "I_z = 20·200³/12 − 2·(20·22³/12 + 440·50²) = 1 109,78 cm⁴",
+    abs(nombre(v["A"]) - 31.20) < 0.006 and abs(nombre(v["Iy"]) - 156 * 20 ** 3 / 12 / 1e4) < 0.006
+    and abs(nombre(v["Iz"]) - (20 * 200 ** 3 / 12 - 2 * (20 * 22 ** 3 / 12 + 440 * 50 ** 2)) / 1e4) < 0.006, v)
+avertis = {k: [s_["code"] for s_ in A.consulter("sections", {"d": BS.encoder(EX.exemple(k))})["editeur"]["signalements"] if s_["niveau"] != "information"]
+           for k in EX.CLES}
+chk("aucun des huit exemples ne s'ouvre sur un signalement", not any(avertis.values()), {k: v for k, v in avertis.items() if v})
 ox = A.consulter("sections", {"n": "trois", "k1": "<img>", "p1": "<script>", "y1": "ici", "sel": 99})
-chk("paramètres piégés ou illisibles : défauts repris, message dit, rien de brut dans la page",
-    "<script>" not in ox["tableau"] + ox["bande"] and "<img>" not in ox["tableau"] and ox["params"]["k1"] == "profil" and ox["params"]["sel"] == 1 and "k1" in ox["message"])
+tout = ox["tableau"] + json.dumps(ox["editeur"], ensure_ascii=False)
+chk("paramètres piégés ou illisibles : rien de brut dans la page", "<script>" not in tout and "<img>" not in tout)
 
 # ================================================================================================ 5 · tout se relit
 print("\n=== 5 · Les gestes se relisent, le HTML tient")
@@ -394,11 +380,11 @@ for rub, cas in (("poutres", CAS_POUTRES), ("plaques", CAS_PLAQUES + [{"bx0": "E
             g = json.loads(html.unescape(x))
             n_gl += g["ech"] > 0 and g["pas"] > 0 and ("x" in g or "y" in g)
 chk(f"sur tous les cas : chaque fragment est du HTML bien formé (balises appariées), les {n_sel} data-sel et les {n_gl} data-glisser sont du JSON lisible",
-    not mal and n_sel > 500 and n_gl > 60, mal[:3])
+    not mal and n_sel > 400 and n_gl > 30, mal[:3])      # (Sections : l'éditeur n'a ni data-sel ni data-glisser — ses gestes sont les siens)
 chk("aucun champ du cadre ne porte la classe « cur » (js/biblio.js y ramènerait le défilement du cadre)", all('class="cur' not in A.consulter(r_, None)["tableau"] for r_ in A.CLES))
-chk("chaque outil porte « Imprimer la feuille », l'en-tête d'impression (titre, moteur daté) et ses hypothèses",
+chk("Poutres et Plaques portent « Imprimer la feuille », l'en-tête d'impression (titre, moteur daté) et leurs hypothèses (Sections : sa note PDF)",
     all("data-imprimer" in A.consulter(r_, CALC)["bande"] and "rdm-imp" in A.consulter(r_, CALC)["tableau"] and A.VERSION in A.consulter(r_, CALC)["tableau"]
-        and "rdm-hyp" in A.consulter(r_, CALC)["tableau"] for r_ in A.CLES))
+        and "rdm-hyp" in A.consulter(r_, CALC)["tableau"] for r_ in ("poutres", "plaques")))
 
 # ================================================================================================ 6 · mutations
 print("\n=== 6 · Mutations")
@@ -427,15 +413,18 @@ try:
         "ν = 0,00" in texte(A.consulter("plaques", CALC)["tableau"]) and valeur(A.consulter("plaques", CALC))[0] != "8,73")
 finally:
     BPL.MAT["acier"] = memo_m
-orig_c = S.caracteristiques
+orig_c = SL.calculer_modele
 try:
-    S.caracteristiques = lambda els, plastique=True: dict(orig_c(els, plastique), Iy=orig_c(els, plastique)["Iy"] * 2)
-    faux, _ = formules_fausses(A.consulter("sections", {}))
-    chk("mutation « le moteur double I_y » : la formule de Steiner écrite ne redonne plus le résultat — la relecture le voit", any(f[0] == "Iy" for f in faux), faux[:2])
+    def double_iy(doc, *a_, **k_):
+        r_, m_ = orig_c(doc, *a_, **k_)
+        return dict(r_, Iy=r_["Iy"] * 2) if r_.get("ok") else r_, m_
+    SL.calculer_modele = double_iy
+    chk("mutation « le moteur double I_y » : l'éditeur montre ce que le moteur rend (il ne recalcule rien)", res_sq(A.consulter("sections", DEFAUT)).get("Iy") == "11004,48",
+        res_sq(A.consulter("sections", DEFAUT)).get("Iy"))
 finally:
-    S.caracteristiques = orig_c
-chk("après les mutations, tout est revenu (45,00 kN·m ; 8,73 mm ; 5 502,47 cm⁴)",
-    valeur(A.consulter("poutres", CALC))[0] == "45,00" and valeur(A.consulter("plaques", CALC))[0] == "8,73" and valeur(A.consulter("sections", {}))[0] == "5502,47")
+    SL.calculer_modele = orig_c
+chk("après les mutations, tout est revenu (45,00 kN·m ; 8,73 mm ; 5 502,24 cm⁴)",
+    valeur(A.consulter("poutres", CALC))[0] == "45,00" and valeur(A.consulter("plaques", CALC))[0] == "8,73" and res_sq(A.consulter("sections", DEFAUT)).get("Iy") == "5502,24")
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 sys.exit(1 if KO else 0)

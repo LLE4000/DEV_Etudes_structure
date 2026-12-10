@@ -1,0 +1,100 @@
+{
+ "format": "stab",
+ "version": 1,
+ "note": {
+  "id": "tube.stab",
+  "module": "soudures",
+  "nom": "Tube",
+  "chantier": "",
+  "dossier": "",
+  "indice": "A",
+  "cree": 1764806400000,
+  "modifie": 1764806400000,
+  "etat": {
+   "version": 1,
+   "cas": [
+    {
+     "nom": "S1",
+     "config": "C6",
+     "params": {
+      "profil": "CHS 88.9x8",
+      "a": 4.0,
+      "troncons": {
+       "n": 0,
+       "l": 60.0
+      },
+      "jonction": "angle",
+      "p": 4.0,
+      "renfort": 0.0,
+      "tp": 15.0,
+      "nuance_A": "S235",
+      "nuance_B": "S235"
+     },
+     "efforts": {
+      "N": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "T": 10.25
+     },
+     "methode": {
+      "mode": "eurocode",
+      "ec": "simplifiee",
+      "gamma_M2": 1.25,
+      "k": 100.0,
+      "g": 9.81,
+      "gamma_F": 1.5
+     }
+    },
+    {
+     "nom": "S2",
+     "config": "C6",
+     "params": {
+      "profil": "CHS 88.9x8",
+      "a": 4.0,
+      "troncons": {
+       "n": 1,
+       "l": 40.0
+      },
+      "jonction": "angle",
+      "p": 4.0,
+      "renfort": 0.0,
+      "tp": 15.0,
+      "nuance_A": "S235",
+      "nuance_B": "S235"
+     },
+     "efforts": {
+      "N": 0.0,
+      "Vz": 1.0,
+      "Vy": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "T": 0.0
+     },
+     "methode": {
+      "mode": "eurocode",
+      "ec": "simplifiee",
+      "gamma_M2": 1.25,
+      "k": 100.0,
+      "g": 9.81,
+      "gamma_F": 1.5
+     }
+    }
+   ],
+   "actif": 1,
+   "identification": {
+    "projet": "",
+    "partie": "",
+    "indice": "0"
+   }
+  },
+  "resume": {
+   "taux": 101,
+   "niveau": "r",
+   "statut": "Non conforme",
+   "gouvernant": "S1 · pourtour, bas"
+  },
+  "vignette": ""
+ }
+}

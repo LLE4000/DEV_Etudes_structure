@@ -185,7 +185,7 @@ class PlanPrincipePP(PlanPrincipe):
                   + (" · recoupe " + F(N(u.rec_S), 0) + " mm" if R.ame and N(u.rec_S) > 0 else ""), 0.155),
                  ("FIXATIONS", fix, vis, 0.245),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.095),
-                 ("ÉCHELLE", _fmt_echelle(dnm), "A4 paysage", 0.115)]
+                 ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
         x = x0
         for i, (lab, l1, l2, part) in enumerate(cases):
             cw = w * part

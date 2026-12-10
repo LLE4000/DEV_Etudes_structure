@@ -778,6 +778,16 @@ const principal = async () => {
           u.pathname.endsWith(`/${MODULES[vers].page}`) && !!u.searchParams.get('note') && (await p.inputValue('#nom-note')) === `Essai ${nom}`
           && (await p.evaluate(() => document.body.dataset.module)) === vers, `${u.pathname}${u.search}`);
       }
+      // (04/12/2026) la disposition « PHRASE » (les soudures : la phrase, le dessin, une seule carte) n'a ni rubriques, ni
+      // lignes de résultat, ni champ visible avant qu'un mot soit touché : ses contrôles sont ceux de la section « soudures »
+      // (§ 16 du cahier). Le contrôle commun garde ce qui vaut pour elle — le harnais SUIT l'écran.
+      if (await p.evaluate(() => document.body.dataset.disposition === 'phrase')) {
+        const ph = await p.evaluate(() => ({ phrase: !!document.querySelector('#donnees #sdr-phrase'), carte: !!document.querySelector('#resultat .sdr-carte'),
+          editeurs: document.querySelectorAll('#donnees #sdr-editeur > section.sdr-ed[data-sd-ed]').length, deborde: document.documentElement.scrollWidth > innerWidth }));
+        verif(`${cle} : disposition « phrase » — la phrase, ses éditeurs (rendus cachés), une carte ; rien ne déborde`, ph.phrase && ph.carte && ph.editeurs > 0 && !ph.deborde, JSON.stringify(ph));
+        await capture(cle);
+        continue;
+      }
       // les vues : un dessin porte l'échelle, un tableau jamais ; le module a-t-il un dessin (pour sa vignette) ?
       const vuesLues = await p.$$eval('#stage .view', (vs) => vs.map((v) => ({ svg: !!v.querySelector('.draw > svg'), echelle: !!v.querySelector('.scale') })));
       if (vuesLues.some((v) => v.svg)) avecDessin.add(MODULES[cle].page);
@@ -1080,6 +1090,8 @@ const principal = async () => {
       }
     };
     // une note neuve, par l'accueil (la fenêtre « Nouvelle note » à ce format)
+    // la disposition d'un module, lue dans sa page publiée (body[data-disposition]) : « phrase » ou rien
+    const disposition = async (cle) => { try { const r = await fetch(`${BASE}/${MODS[cle].page}`); const h = await r.text(); const m = /<body[^>]*data-disposition="(\w+)"/.exec(h); return m ? m[1] : ''; } catch (e) { return ''; } };
     const neuve = async (pg, cle, fmt) => {
       await pg.goto(`${BASE}/index.html`);
       await pg.click('#ouvrir-nouvelle');
@@ -1173,6 +1185,27 @@ const principal = async () => {
     }
 
     for (const cle of choisis.filter((k) => MODS[k])) {
+      // (04/12/2026) la disposition « PHRASE » (les soudures) n'a pas d'onglets au téléphone (la phrase, le dessin, la carte
+      // repliée en bas : une page) : ses formats sont joués par la section « soudures » (P1 à P10 aux cinq formats) ; ici,
+      // à chaque format, la page s'ouvre, la phrase et la carte se voient, rien ne déborde, aucune erreur — le harnais SUIT
+      if (await disposition(cle) === 'phrase') {
+        for (const [fmt, w, h, tel] of [['téléphone', 390, 844, true], ['tablette portrait', 820, 1180, true], ['tablette paysage', 1180, 820, true]]) {
+          const pg = await contexte(w, h, tel);
+          await pg.goto(`${BASE}/${MODS[cle].page}`);
+          await pretEcran(pg, { exigerPret: true });
+          await pg.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+          // (la note neuve ouvre la feuille des préréglages ; au doigt, elle couvre la carte repliée : on la referme)
+          const x = pg.locator('#sdr-editeur .sdr-ed .sdr-x:visible');
+          if (await x.count()) { await x.first().tap(); await pg.waitForTimeout(200); }
+          const v = await pg.evaluate(() => { const vu = (s) => { const e = document.querySelector(s); return !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }); };
+            return { phrase: vu('#sdr-phrase'), carte: vu('#resultat .sdr-carte'), dessin: vu('#stage .view.on .draw'), deborde: document.documentElement.scrollWidth > innerWidth }; });
+          verif(`${cle} · ${fmt} : disposition « phrase » — la phrase, le dessin et la carte se voient, rien ne déborde, aucune erreur`,
+            v.phrase && v.carte && v.dessin && !v.deborde && !pg.erreurs.length, JSON.stringify({ ...v, erreurs: pg.erreurs.slice(0, 2) }));
+          await pg.screenshot({ path: path.join(OUT, `site_${cle}_${fmt.replace(/ /g, '_')}_phrase.png`) });
+          await pg.context().close();
+        }
+        continue;
+      }
       // ------------------------------------------------ le téléphone
       const t = await contexte(390, 844, true);
       if (PARTIES.includes('tel') && await neuve(t, cle, 'téléphone')) {
@@ -1465,12 +1498,20 @@ const principal = async () => {
     // l'entrée « Ajouter … » de la liste des éléments, un menu de la ligne de l'élément en tête des données (l'ouvrir
     // d'abord) ; le nombre d'éléments de la note : la liste, ou cette ligne (data-elements)
     const ajouterElement = async (pg) => {
+      // (04/12/2026 — le harnais SUIT la disposition « phrase » : les soudures ajoutent un CAS dans l'éditeur du mot « cas »,
+      //  rendu caché tant que le mot est fermé — le geste ouvre le mot, puis touche « ＋ Cas »)
+      if (await pg.evaluate(() => document.body.dataset.disposition === 'phrase')) {
+        if (!(await pg.evaluate(() => (document.querySelector('.bench') || { dataset: {} }).dataset.sdOuvert === 'cas'))) await pg.click('#sdr-phrase .sdr-mot[data-sd-mot="cas"]');
+        await pg.click('#sdr-editeur .sdr-ed[data-sd-ed="cas"] [data-ajouter]');
+        return;
+      }
       if (await pg.$(`${LISTE_ELT} [data-ajouter]`)) {
         await pg.click(`${LISTE_ELT} [data-menu]`);
         await pg.click(`${LISTE_ELT} .et-mn-l [data-ajouter]`);
       } else await pg.click('#donnees [data-ajouter], #liste [data-ajouter]');
     };
     const nElements = (pg) => pg.evaluate(() => { const l = document.querySelector('.panel.left .phead .et-elt .et-elsel[data-elements]');
+      if (document.body.dataset.disposition === 'phrase') return document.querySelectorAll('#sdr-editeur .sdr-ed[data-sd-ed="cas"] [data-activer]').length;
       return l ? +l.dataset.elements : document.querySelectorAll('.elements .ni').length; });
     // ------------------------------------------------ les gestes communs, une fois (tablette portrait)
     if (PARTIES.includes('communs') && (choisis.includes('soudures') || choisis.includes('poutre'))) {
@@ -1486,8 +1527,28 @@ const principal = async () => {
       if (await neuve(g, cle, 'gestes communs')) {
         // les lettres grecques d'un en-tête en capitales gardent leur casse : l'œil (innerText applique la casse) doit
         // lire η, σ, τ là où le texte porte η, σ, τ
-        const grec = await g.evaluate(async () => {
+        // (04/12/2026, la disposition « phrase » : le harnais SUIT) la note neuve des soudures n'a pas de tableau — le gabarit
+        // C3 de la feuille des préréglages, puis les tableaux des cordons et des points, dans les volets de la carte
+        const phraseG = await g.evaluate(() => document.body.dataset.disposition === 'phrase');
+        if (phraseG) {
+          await g.click('#sdr-editeur [data-chemin="config"][data-valeur="C3"]');
+          await g.waitForTimeout(150);
+          await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+          await g.keyboard.press('Escape');
+          await g.evaluate(() => document.querySelectorAll('#resultat details[data-pli="cordons"], #resultat details[data-pli="points"]').forEach((d) => { d.open = true; }));
+          await g.waitForTimeout(100);
+        }
+        const grec = await g.evaluate(async (phrase) => {
           const out = { vus: 0, fautes: [] };
+          if (phrase) {
+            for (const th of document.querySelectorAll('#resultat .vtab th')) {
+              if (!/[Ͱ-Ͽ]/.test(th.textContent)) continue;
+              out.vus++;
+              const lu = th.innerText;
+              if (/[ΗΣΤΓ]/.test(lu) && !/[ΗΣΤΓ]/.test(th.textContent)) out.fautes.push(`${th.textContent} → ${lu}`);
+            }
+            return out;
+          }
           for (const b of [...document.querySelectorAll('#vues [data-vue]')]) {
             b.click();
             await new Promise((r) => requestAnimationFrame(r));
@@ -1500,7 +1561,7 @@ const principal = async () => {
           }
           document.querySelector('#vues [data-vue]').click();
           return out;
-        });
+        }, phraseG);
         if (cle === 'soudures') verif('en-têtes en capitales : η reste η, σ reste σ (jamais « H », « Σ »)', grec.vus > 0 && !grec.fautes.length, JSON.stringify(grec));
         // l'état VERROUILLÉ des briques (C.segments, C.texte, C.case avec desactive=True) se VOIT : les fragments rendus
         // par les briques elles-mêmes (Python), posés dans le cadre Données à côté des mêmes briques actives, et comparés
@@ -1534,8 +1595,12 @@ const principal = async () => {
           JSON.stringify(verrou || String(fr.stderr).slice(0, 200)));
         // télécharger un fichier propre au module : le moteur rend { fichier: { nom, type, texte } } ; ici la réponse
         // est simulée (le routeur de l'autre équipe la rendra) — le nom arrive piégé et repart nettoyé
-        await g.evaluate(() => {
-          document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="essai">Télécharger</button>');
+        // (07/12/2026) le bouton d'essai n'est posé HORS du flux (position fixe) que pour la disposition « phrase » (voir
+        // plus bas) ; ailleurs il reste en tête des données, comme avant — posé fixe pour tous, son clic n'aboutissait plus
+        // sur la page poutre (fumée « formats:poutre » : 20 s sans téléchargement ; la cause exacte n'a pas été mesurée)
+        const fixeG = phraseG ? ' style=\"position:fixed;left:12px;bottom:12px;z-index:2147483647\"' : '';
+        await g.evaluate((fixe) => {
+          document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="essai"' + fixe + '>Télécharger</button>');
           window.__vu = null;
           window.__simuler = (q) => {
             if (q.action !== 'telecharger') return null;
@@ -1543,15 +1608,32 @@ const principal = async () => {
             return q.quoi === 'essai' ? { ok: true, fichier: { nom: '../../dossier/essai..json', type: 'application/json', texte: '{"écran": "Streamlit", "a": 1}' } }
               : { ok: false, erreur: 'pas de fichier pour cette note' };
           };
-        });
-        const [dl] = await Promise.all([g.waitForEvent('download', { timeout: 20000 }), g.click('#donnees [data-telecharger="essai"]')]);
+        }, fixeG);
+        // (07/12/2026, la disposition « phrase » : le harnais SUIT) la colonne de la phrase est un contexte d'empilement : le
+        // bouton d'essai, posé en bas à gauche, y passe sous le rail de navigation — on le clique par le DOM (c'est le circuit
+        // du téléchargement qu'on éprouve ici, pas la place du bouton)
+        const [dl] = await Promise.all([g.waitForEvent('download', { timeout: 20000 }),
+          phraseG ? g.evaluate(() => document.querySelector('#donnees [data-telecharger="essai"]').click()) : g.click('#donnees [data-telecharger="essai"]')]);
         const contenu = require('fs').readFileSync(await dl.path(), 'utf8');
         const vu = await g.evaluate(() => window.__vu);
         await verifProxy(g, 'télécharger : la requête part au moteur (action, quoi, état) et le fichier arrive sous un nom nettoyé',
           vu && vu.action === 'telecharger' && vu.quoi === 'essai' && vu.etat && dl.suggestedFilename() === 'essai.json' && contenu === '{"écran": "Streamlit", "a": 1}',
           JSON.stringify({ nom: dl.suggestedFilename(), contenu, action: vu && vu.action, quoi: vu && vu.quoi }));
-        await g.evaluate(() => { document.querySelector('[data-telecharger="essai"]').dataset.telecharger = 'refuse'; });
-        await g.click('#donnees [data-telecharger="refuse"]');
+        // (04/12/2026 — le harnais SUIT la disposition « phrase » : le bouton d'essai est posé HORS du flux, en position fixe ;
+        //  posé en tête des données, il décalait la toile de la page « phrase », qui relance le calcul à sa nouvelle taille —
+        //  la phrase repeinte, le bouton disparaissait. Il est reposé s'il manque encore)
+        await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+        await g.evaluate((fixe) => {
+          const b = document.querySelector('[data-telecharger="essai"]');
+          if (b) b.dataset.telecharger = 'refuse';
+          else document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="refuse"' + fixe + '>Télécharger</button>');
+        }, fixeG);
+        await g.waitForTimeout(300);
+        await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+        if (!(await g.$('#donnees [data-telecharger="refuse"]'))) {
+          await g.evaluate((fixe) => document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="refuse"' + fixe + '>Télécharger</button>'), fixeG);
+        }
+        if (phraseG) await g.evaluate(() => document.querySelector('#donnees [data-telecharger="refuse"]').click()); else await g.click('#donnees [data-telecharger="refuse"]');
         await g.waitForTimeout(400);
         const tst = await g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent, erreur: t.classList.contains('erreur') }; });
         await verifProxy(g, 'télécharger : un refus du moteur s\'affiche en message', tst.vu && tst.erreur && /refusé.*pas de fichier pour cette note/.test(tst.texte), JSON.stringify(tst));
@@ -1598,8 +1680,12 @@ const principal = async () => {
           return { texte: c.textContent, titre: c.title, vu: c.checkVisibility(), l: Math.round(r.width), entier: c.scrollWidth <= c.clientWidth + 1 && r.right <= m.left + 0.5,
             nom: Math.round(document.getElementById('nom-note-m').getBoundingClientRect().width) };
         });
-        await verifProxy(tt, 'taux de plus de 999 % · téléphone : l\'en-tête écrit « > 999 % » (la valeur exacte au survol), la pastille entière, le nom lisible',
-          ch.vu && ch.texte === '>\u00a0999\u00a0%' && ch.titre === '12\u202f345\u202f678\u00a0%' && ch.entier && ch.l <= 90 && ch.nom >= 150, JSON.stringify(ch));
+        // (07/12/2026, la disposition « phrase » : le harnais SUIT) au téléphone, sa barre n'a pas de pastille de taux — la carte
+        // épinglée la porte (spécification de l'écran § 2.4) : l'établi l'écrit toujours (texte, survol), elle ne se voit pas
+        const phraseT = await tt.evaluate(() => document.body.dataset.disposition === 'phrase');
+        await verifProxy(tt, 'taux de plus de 999 % · téléphone : l\'en-tête écrit « > 999 % » (la valeur exacte au survol), la pastille entière, le nom lisible'
+          + (phraseT ? ' (disposition « phrase » : la pastille de la barre cachée, la carte la porte)' : ''),
+          (phraseT ? !ch.vu : ch.vu && ch.entier && ch.l <= 90) && ch.texte === '>\u00a0999\u00a0%' && ch.titre === '12\u202f345\u202f678\u00a0%' && ch.nom >= 150, JSON.stringify(ch));
         await tt.goto(`${BASE}/index.html`);
         await tt.waitForTimeout(300);
         const ca = await tt.evaluate(() => {
@@ -6271,6 +6357,749 @@ const principal = async () => {
     }
   }
 
+  // ---------------------------------------------------------------- les SOUDURES, disposition « phrase » (04/12/2026)
+  // L'écran « une phrase, un dessin, une carte » (cahier de l'écran, docs/acier/SOUDURES_SITE.md ; § 16 : les parcours) :
+  // chaque parcours joué au geste près sur la vraie page et le vrai moteur, aux formats où il a un sens — P1, P2 (et P14,
+  // le rechargement), P5 à P9 au PC, au téléphone (390 × 844) et aux deux tablettes ; P3, P4, P11, P12 au PC (la souris, le
+  // clavier) ; P10 au doigt (390 × 844 et 390 × 500). P13, la note PDF, est celle de la PARTIE SUIVANTE (rien n'est contrôlé
+  // ici : elle n'est pas encore faite). Chaque attendu porte le chiffre de la recette (§ 6, § 16) ; chaque capture est
+  // mesurée comme l'œil la voit (aucune étiquette chevauchée, aucun texte du dessin hors de la toile au repos, pas de
+  // défilement de côté) ; aucune erreur de console.
+  //   filtre « soudures » ; « module:soudures » le joue après le contrôle commun. SOUDURES_P=P1,P2 et
+  //   SOUDURES_F=pc,tel (variables d'environnement) n'en jouent qu'une partie.
+  if (!FILTRE || FILTRE === 'soudures' || FILTRE === 'module:soudures') {
+    const fs = require('fs');
+    const FORMATS = {
+      pc: { w: 1440, h: 900, doigt: false },
+      tel: { w: 390, h: 844, doigt: true, mobile: true },
+      tel500: { w: 390, h: 500, doigt: true, mobile: true },
+      tabp: { w: 820, h: 1180, doigt: true },
+      tabl: { w: 1180, h: 820, doigt: true },
+    };
+    const JOUES = {
+      pc: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P11', 'P12', 'P13'],
+      // (07/12/2026) P4 aussi au téléphone : la vue « Efforts dans les cordons » au doigt (réglages, bulle d'un point)
+      tel: ['P1', 'P2', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10'],
+      tel500: ['P1', 'P10'],
+      // (04/12/2026) P8 aux deux tablettes : en paysage, la toile qui change de taille relance le calcul — la relecture
+      // perdait la portion soudée (tests/test_soudures_phrase.py § 7) ; le parcours le rejoue là où il a été trouvé
+      tabp: ['P1', 'P2', 'P5', 'P6', 'P8', 'P9'],
+      tabl: ['P1', 'P2', 'P5', 'P6', 'P8', 'P9'],
+    };
+    function outils(p, f) {
+      let gestes = 0;
+      const geste = (n = 1) => { gestes += n; };
+      const calme = async () => {
+        await p.waitForTimeout(60);
+        await p.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+        await p.waitForTimeout(150);
+      };
+      async function toucher(sel, { compter = true } = {}) {
+        const el = p.locator(sel).first();
+        try {
+          await el.waitFor({ state: 'visible', timeout: 8000 });
+          if (f.doigt) await el.tap({ timeout: 8000 }); else await el.click({ timeout: 8000 });
+        } catch (e) {
+          const dessus = await p.evaluate((s) => { const e = document.querySelector(s); if (!e) return 'absent'; const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)} sous ${t ? t.outerHTML.slice(0, 90) : 'rien'}`; }, sel).catch(() => '?');
+          throw new Error(`« ${sel} » : ${e.message.split('\n')[0]} — ${dessus}`);
+        }
+        if (compter) geste();
+        await calme();
+      }
+      async function taper(texte) {
+        if (f.doigt) {
+          for (const ch of texte) {
+            const k = ch === '-' ? '±' : ch;
+            await p.locator(`.pave button[data-touche="${k}"]`).first().tap();
+          }
+        } else await p.keyboard.type(texte);
+      }
+      async function suivant() {
+        if (f.doigt) await p.locator('.pave button[data-touche="suivant"]').first().tap(); else await p.keyboard.press('Enter');
+        await calme();
+      }
+      async function ok() {
+        if (f.doigt) await p.locator('.pave button[data-touche="ok"]').first().tap();
+        else {
+          const b = p.locator('#sdr-editeur .sdr-ed [data-sd-act="ok"]:visible').first();
+          if (await b.count()) await b.click(); else await p.keyboard.press('Enter');
+        }
+        await calme();
+      }
+      async function valeur(texte, fin = 'suivant') {
+        await taper(texte);
+        geste();
+        if (fin === 'suivant') await suivant(); else if (fin === 'ok') await ok();
+      }
+      async function fermer(mot) {
+        if (!f.doigt) { await p.keyboard.press('Escape'); await calme(); return; }
+        const x = p.locator(`#sdr-editeur .sdr-ed[data-sd-ed="${mot}"] .sdr-x`);
+        if (await x.isVisible()) await x.tap(); else await p.locator('.pave button[data-touche="ok"]').first().tap();
+        await calme();
+      }
+      return { toucher, taper, suivant, ok, valeur, calme, geste, gestes: () => gestes, fermer };
+    }
+
+    async function mesurer(p, f) {
+      return p.evaluate(({ doigt, h }) => {
+        const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        const r = (e) => e.getBoundingClientRect();
+        const out = {};
+        const phrase = document.querySelector('#sdr-phrase');
+        out.phrase = phrase && vis(phrase) ? Math.round(r(phrase).height) : 0;
+        out.phraseLignes = phrase ? new Set([...phrase.querySelectorAll('.sdr-mot')].filter(vis).map((m) => Math.round(r(m).top))).size : 0;
+        const draw = document.querySelector('#stage .view.on .draw');
+        const dr = draw ? r(draw) : { height: 0, top: 0, bottom: 0 };
+        let bas = Math.min(dr.bottom, innerHeight);
+        ['.sdr-ed', '.sdr-pave', '.bench > .panel.right'].forEach((s) => document.querySelectorAll(s).forEach((e) => { if (vis(e) && getComputedStyle(e).position === 'fixed') { const q = r(e); if (q.top < bas && q.bottom > dr.top + 10) bas = Math.min(bas, q.top); } }));
+        out.dessin = Math.max(0, Math.round(bas - Math.max(dr.top, 0)));
+        out.dessinPct = Math.round(100 * out.dessin / h);
+        const carte = document.querySelector('.bench > .panel.right');
+        out.carte = carte && vis(carte) ? Math.round(r(carte).height) : 0;
+        const sousPanneau = (q) => { const t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!t && !!t.closest('.bench > .panel.right, .sdr-ed, .sdr-pave, .sdr-voile, #sdr-bulle, #toast, .sdr-lequel'); };
+        const etq = [...document.querySelectorAll('#stage .view.on svg[data-sd-vue] g')].filter((g) => g.children.length === 2 && g.children[0].tagName === 'rect' && g.children[1].tagName === 'text')
+          .map((g) => g.children[0]).filter(vis).map((e) => ({ e, q: r(e) })).filter((o) => o.q.width > 2 && !sousPanneau(o.q));
+        // (07/12/2026) les textes de la charge, écrits sans fond : comptés aussi — « Vy −32,5 kN (plat avant) » passait sur
+        // l'étiquette « 23,6 % » au téléphone sans que ce contrôle le voie
+        etq.push(...[...document.querySelectorAll('#stage .view.on svg[data-sd-vue] [data-sd-charge] > text')].filter(vis)
+          .map((e) => ({ e: { parentNode: { textContent: e.textContent } }, q: r(e) })).filter((o) => o.q.width > 2 && !sousPanneau(o.q)));
+        // (07/12/2026, relecture) et TOUS les autres textes du dessin de la scène (noms des pièces, faces, axe neutre, repère…),
+        // les encarts à part : « plat » sous la pastille « a 10 », « face comprimée ⊗ » sous le point critique passaient sans
+        // être vus. (Le dessin du KIT d'un gabarit C1 … C7, svg sans data-plan, garde la seule mesure des étiquettes à fond : ses
+        // textes sont ceux de schemas.py, partagés avec la note et la cornière — SOUDURES_SITE.md § 5, 15.)
+        const dejaVus = new Set(etq.map((o) => o.e));
+        etq.push(...[...document.querySelectorAll('#stage .view.on svg[data-sd-vue][data-plan] text')].filter((t) => vis(t) && !t.closest('svg[data-sd-encart]')
+          && !t.closest('[data-sd-charge]') && !(t.parentNode.children.length === 2 && t.parentNode.children[0].tagName === 'rect' && dejaVus.has(t.parentNode.children[0])))
+          .map((e) => ({ e: { parentNode: { textContent: e.textContent } }, q: r(e) })).filter((o) => o.q.width > 2 && !sousPanneau(o.q)));
+        const chev = [];
+        for (let i = 0; i < etq.length; i++) for (let j = i + 1; j < etq.length; j++) {
+          const a = etq[i].q, b = etq[j].q;
+          const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left), iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (ix > 1.5 && iy > 1.5) chev.push(`${etq[i].e.parentNode.textContent.trim().slice(0, 14)} × ${etq[j].e.parentNode.textContent.trim().slice(0, 14)}`);
+        }
+        out.etiquettes = etq.length;
+        out.chevauchements = chev;
+        // (les textes du dessin hors de la toile visible : coupés)
+        const st = document.querySelector('#stage .view.on .draw');
+        const sr = st ? r(st) : null;
+        out.textesCoupes = sr ? [...document.querySelectorAll('#stage .view.on svg[data-sd-vue] text')].filter(vis).filter((t) => { const q = r(t); return q.width > 0 && (q.left < sr.left - 1 || q.right > sr.right + 1 || q.top < sr.top - 1 || q.bottom > sr.bottom + 1); }).map((t) => t.textContent.slice(0, 16)) : [];
+        out.horsEcran = document.documentElement.scrollWidth > innerWidth + 1;
+        out.ouvert = document.querySelector('.bench').dataset.sdOuvert || '';
+        return out;
+      }, { doigt: f.doigt, h: f.h });
+    }
+    const texte = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? ((e.checkVisibility() && e.innerText ? e.innerText : e.textContent) || '').replace(/\s+/g, ' ').trim() : null; }, sel);
+    const visible = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }); }, sel);
+    async function lireCarte(p, f, o, sel) {
+      const tel = f.w < 701;
+      if (tel) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+      const t = await texte(p, sel);
+      if (tel) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+      return t || '';
+    }
+    // le volet « Pourquoi » ouvert, lu, refermé (au téléphone, dans la carte ouverte)
+    async function lirePourquoi(p, f, o) {
+      const tel = f.w < 701;
+      if (tel) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+      const ouvert = await p.evaluate(() => { const d = document.querySelector('.sdr-carte details[data-pli="pourquoi"]'); return !d || d.open; });
+      if (!ouvert) await o.toucher('.sdr-carte details[data-pli="pourquoi"] > summary', { compter: false });
+      const t = await texte(p, '.sdr-carte');
+      if (!ouvert) await o.toucher('.sdr-carte details[data-pli="pourquoi"] > summary', { compter: false });
+      if (tel) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+      return t || '';
+    }
+    async function ouvrirNeuf(p, o) {
+      await p.goto(`${BASE}/soudures.html`);
+      await p.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 180000 });
+      await o.calme();
+    }
+    // le C du bureau (les gestes de P1), pour partir de lui
+    async function leC(p, f, o) {
+      await ouvrirNeuf(p, o);
+      await p.waitForSelector('.bench[data-sd-ouvert="piece"]', { timeout: 10000 });
+      await o.toucher('[data-sd-tuile="c_gauche"]');
+      await p.waitForSelector('.bench[data-sd-ouvert="dims"]', { timeout: 10000 });
+      await o.valeur('150'); await o.valeur('200'); await o.valeur('150');
+      await o.valeur('10');
+      await o.valeur('32,5');
+      await o.valeur('260', 'ok');
+      await o.calme();
+    }
+
+    const PARCOURS = {
+      // P3 — seuils et méthodes (PC) : EC3 simplifiée ; Vy −146,5 puis −147 ; la règle du bureau
+      async P3(p, f, o, A, cap) {
+        await leC(p, f, o);
+        await o.toucher('.sdr-mot[data-sd-mot="methode"]');
+        await o.toucher('#sdr-editeur [data-chemin="methode/ec"][data-valeur="simplifiee"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('methode');
+        const charge = async (v) => {
+          await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+          if (f.doigt) { await p.locator('.pave button[data-touche="effacer"], .pave button[data-touche="⌫"]').first().tap().catch(() => {}); }
+          else { await p.keyboard.press('Control+A'); }
+          await o.valeur(v, 'ok');
+          if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('charge');
+        };
+        await charge('146,5');
+        let c = await texte(p, '.sdr-carte .sdr-tete');
+        A('EC3 simplifiée, Vy −146,5 : 99,8 % Conforme', /99,8\s%/.test(c) && /Conforme/.test(c) && !/Non conforme/.test(c), c);
+        await charge('147');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('Vy −147 : 100,2 % Non conforme', /100,2\s%/.test(c) && /Non conforme/.test(c), c);
+        await cap('P3_seuil');
+        await charge('32,5');
+        await o.toucher('.sdr-mot[data-sd-mot="methode"]');
+        await o.toucher('#sdr-editeur [data-chemin="methode/mode"][data-valeur="els"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('methode');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('règle du bureau : 46,9 % (service)', /46,9\s%/.test(c) && /Bureau/.test(c + await texte(p, '#sdr-phrase')), c);
+        const pt = await texte(p, '#stage .view.on svg[data-sd-vue]');
+        A('une décimale partout : la carte = le ◉ du dessin', /46,9 %/.test(pt), (pt || '').slice(0, 120));
+      },
+      // P4 — la vue Efforts : bras coté, Mz,G, l'échelle ; direct, moment ; la pièce ⇄ ; un ◉ touché
+      async P4(p, f, o, A, cap) {
+        await leC(p, f, o);
+        await o.toucher('#vues [data-vue="efforts"]', { compter: false });
+        A('bras coté', await visible(p, '#stage .view.on [data-sd-bras]'));
+        const vue = await texte(p, '#stage .view.on svg[data-sd-vue="efforts"]');
+        A('Mz,G +11,885 dessiné', /Mz,G \+11,885/.test(vue), (vue || '').slice(0, 160));
+        const leg = await texte(p, '#stage .view.on .sdr-legende');
+        A('échelle en N/mm', /N\/mm/.test(leg || ''), leg);
+        await o.toucher('#stage .view.on [data-sd-comp="direct"]', { compter: false });
+        await o.toucher('#stage .view.on [data-sd-comp="moment"]', { compter: false });
+        const traits = await p.evaluate(() => [...document.querySelectorAll('#stage .view.on [data-sd-station] [stroke-dasharray]')].map((e) => e.getAttribute('stroke-dasharray')));
+        A('tirets et pointillés visibles', traits.length >= 2 && new Set(traits).size >= 2, traits.slice(0, 4).join(' | '));
+        await cap('P4_efforts');
+        await o.toucher('#stage .view.on [data-sd-piece]', { compter: false });
+        A('« Σ q = −F »', /Σ q = −F/.test(await texte(p, '#stage .view.on .sdr-legende') || ''), await texte(p, '#stage .view.on .sdr-legende'));
+        await o.toucher('#stage .view.on [data-sd-critique="0"]', { compter: false });
+        if (await visible(p, '#sdr-lequel')) { await p.locator('#sdr-lequel button[data-sd-cible]').first().click(); await o.calme(); }
+        const b = await texte(p, '#sdr-bulle');
+        A('bulle : q direct + q moment = q (73,9)', /q direct/.test(b || '') && /q moment/.test(b || '') && /73,9/.test(b || ''), (b || '').slice(0, 120));
+        await cap('P4_bulle');
+      },
+      // P7 — les arcs : un arc de 40 mm ; le milieu glissé de 90° à 180° ; × 2 opposés ; 38 et 37 mm
+      async P7(p, f, o, A, cap) {
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="cercle"]');
+        if (!f.doigt) await p.locator('#sdr-editeur input[data-sd-cherche]').click();
+        await o.taper('88'); await p.waitForTimeout(150);
+        await o.toucher('[data-sd-ligne="CHS 88,9×4"]');
+        await o.valeur('4'); await o.valeur('1'); await o.valeur('1000', 'ok');
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur [data-chemin="soudure"][data-valeur="arc"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        let c = await lirePourquoi(p, f, o);
+        A('un arc : Leff 32, A 128, yG 43,50 ; réserve « secteur unique » visible même en non conforme', /Non conforme/.test(c) && /secteur unique/i.test(c) && /L\s?eff 32/.test(c) && /A 128/.test(c) && /43,50/.test(c), c.slice(0, 200));
+        await cap('P7_arc');
+        // le milieu de l'arc, glissé autour du centre de 90° à 180°
+        const pos = await p.evaluate(() => {
+          const h = document.querySelector('#stage .view.on [data-sd-poignee="0:centre"]');
+          const svg = h.ownerSVGElement, m = svg.getScreenCTM(), q = svg.createSVGPoint();
+          const ecran = (x, y) => { q.x = x; q.y = y; const r = q.matrixTransform(m); return [r.x, r.y]; };
+          const d = JSON.parse(h.dataset.planTourner);
+          const c0 = [d.cx, d.cy];
+          const b = h.getBBox(); const R = Math.hypot(b.x + b.width / 2 - c0[0], b.y + b.height / 2 - c0[1]);
+          const pts = [];
+          for (let a = 90; a <= 180; a += 10) pts.push(ecran(c0[0] + R * Math.cos(a * Math.PI / 180), c0[1] - R * Math.sin(a * Math.PI / 180)));
+          return pts;
+        });
+        if (f.doigt) {
+          const cdp = await p.context().newCDPSession(p);
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pos[0][0], y: pos[0][1], id: 1 }] });
+          for (const [x, y] of pos.slice(1)) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y, id: 1 }] }); await p.waitForTimeout(16); }
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } else {
+          await p.mouse.move(...pos[0]); await p.mouse.down();
+          for (const pt of pos.slice(1)) await p.mouse.move(...pt, { steps: 2 });
+          await p.mouse.up();
+        }
+        await o.calme();
+        A('le milieu glissé à 180° : l\'arc est sur −X', /sur −X/.test(await texte(p, '#sdr-phrase')), await texte(p, '.sdr-mot[data-sd-mot="forme"]'));
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur [data-chemin="soudure"][data-valeur="deux"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        c = await lireCarte(p, f, o, '.sdr-carte');
+        A('× 2 opposés : 35,3 % « À vérifier » avec sa réserve', /35,3/.test(c) && /À vérifier/.test(c) && /partielle sur tube/.test(c), c.slice(0, 160));
+        await cap('P7_deux');
+        // l'arc touché : sa fiche (là où c'est lui que le doigt atteint ; sinon sa poignée du milieu, qui porte sa fiche)
+        const surArc = await p.evaluate(() => {
+          const a = document.querySelector('#stage .view.on [data-sd-cordon="arc 1"]');
+          if (a) {
+            const q = a.getBoundingClientRect();
+            for (let i = 1; i < 20; i++) for (const fx of [0.5, 0.3, 0.7]) { const x = q.left + q.width * fx, y = q.top + q.height * i / 20; const t = document.elementFromPoint(x, y); if (t && t.closest('[data-sd-nom]') === a) return [x, y]; }
+          }
+          const h = document.querySelector('#stage .view.on [data-sd-poignee="0:centre"] circle');
+          if (!h) return null;
+          const r = h.getBoundingClientRect();
+          return [r.left + r.width / 2, r.top + r.height / 2];
+        });
+        if (surArc) {
+          if (f.doigt) await p.touchscreen.tap(...surArc); else await p.mouse.click(...surArc);
+          await o.calme();
+          if (await visible(p, '#sdr-lequel')) { const bq = p.locator('#sdr-lequel button[data-sd-cible]', { hasText: /^arc 1$/ }).first(); if (await bq.count()) { if (f.doigt) await bq.tap(); else await bq.click(); await o.calme(); } }
+        }
+        const fiche = (await texte(p, '#sdr-bulle')) || '';
+        A('l\'arc touché : sa fiche (centré à 180°, déposé 40,0 mm, corde 38,7 · 51,6°, efficace 32,0, a 4, |q| max)',
+          /centré à 180°/.test(fiche) && /40,0 mm \(corde 38,7 · 51,6°\)/.test(fiche) && /32,0 mm/.test(fiche) && /a 4/.test(fiche) && /\|q\| max/.test(fiche), fiche.slice(0, 160));
+        await cap('P7_fiche');
+        if (await visible(p, '#sdr-bulle')) { if (f.doigt) await p.touchscreen.tap(5, Math.round(f.h / 2)); else await p.keyboard.press('Escape'); await o.calme(); }
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur input[data-sd-champ="L0"]', { compter: false });
+        if (f.doigt) await p.locator('.pave button[data-touche="effacer"], .pave button[data-touche="⌫"]').first().tap().catch(() => {}); else await p.keyboard.press('Control+A');
+        await o.valeur('38', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('38 mm → Leff 30 admis', /38 mm/.test(await texte(p, '#sdr-phrase')) && /%/.test(c) && !/impossible/i.test(c), c);
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur input[data-sd-champ="L0"]', { compter: false });
+        if (f.doigt) await p.locator('.pave button[data-touche="effacer"], .pave button[data-touche="⌫"]').first().tap().catch(() => {}); else await p.keyboard.press('Control+A');
+        await o.valeur('37', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        c = await lireCarte(p, f, o, '.sdr-carte');
+        A('37 → refus nommé (aucun cordon utile : longueur efficace < 30 mm)', /impossible/i.test(c) && /longueur efficace/.test(c), c.slice(0, 200));
+        // (07/12/2026, relecture) un arc à l'angle choisi : forme, « un arc » (le mot se rouvre sur « centré à »), 45 — trois
+        // gestes (avant : cinq, le champ « centré à » n'avait pas le focus)
+        const g45 = o.gestes();
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur [data-chemin="soudure"][data-valeur="arc"]');
+        await p.waitForSelector('.bench[data-sd-ouvert="forme"][data-sd-champ="ang0"]', { timeout: 10000 }).catch(() => null);
+        const champ45 = await p.evaluate(() => document.querySelector('.bench').dataset.sdChamp);
+        await o.valeur('45', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        const ph45 = await texte(p, '#sdr-phrase');
+        A('un arc à 45° en 3 gestes (forme, un arc, 45 : le mot se rouvre sur « centré à »)', champ45 === 'ang0' && o.gestes() - g45 <= 3 && /mm à 45°/.test(ph45),
+          `${o.gestes() - g45} gestes · champ ${champ45} · ${(ph45 || '').slice(0, 90)}`);
+      },
+      // P8 — une arête de 100 mm dont 40 soudés
+      async P8(p, f, o, A, cap) {
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="ligne"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer(await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert));
+        await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+        await o.valeur('10', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('charge');
+        await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        const pli = p.locator('#sdr-editeur .sdr-ed[data-sd-ed="forme"] details[data-sd-pli]:not([open]) > summary');
+        if (await pli.count()) await o.toucher('#sdr-editeur .sdr-ed[data-sd-ed="forme"] details[data-sd-pli] > summary', { compter: false });
+        await o.toucher('#sdr-editeur input[data-sd-champ="L_bas"]', { compter: false });
+        await o.valeur('40', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        const c = await lirePourquoi(p, f, o);
+        A('Leff 30', /L\s?eff 30/.test(c), c.slice(0, 200));
+        A('« 40 mm sur le bord bas »', /40 mm sur le bord bas/.test(await texte(p, '#sdr-phrase')), await texte(p, '#sdr-phrase'));
+        A('l\'arête entière en tirets', await p.evaluate(() => !![...document.querySelectorAll('#stage .view.on [stroke-dasharray="5 4"]')].length));
+        await cap('P8_portion');
+      },
+      // P9 — doublons : Personnaliser, « haut » dupliqué, « Garder un »
+      async P9(p, f, o, A, cap) {
+        await leC(p, f, o);
+        await o.toucher('.sdr-mot[data-sd-mot="piece"]');
+        await o.toucher('[data-sd-tuile="perso"]');
+        A('Personnaliser : même taux 19,8 %', /19,8/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+        if (!(await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === 'forme'))) await o.toucher('.sdr-mot[data-sd-mot="forme"]');
+        await o.toucher('#sdr-editeur [data-sd-dupliquer="haut"]');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('forme');
+        const c = await lireCarte(p, f, o, '.sdr-carte');
+        A('« À corriger · 150,0 mm en commun »', /À corriger/.test(c) && /150,0 mm en commun/.test(c), c.slice(0, 120));
+        A('portion hachurée visible', await p.evaluate(() => { const e = document.querySelector('#stage .view.on [data-sd-doublon]'); return !!e && e.checkVisibility(); }));
+        A('pas de taux présenté comme verdict', (await texte(p, '.sdr-taux')) === '—', await texte(p, '.sdr-taux'));
+        await cap('P9_doublon');
+        if (f.w < 701) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+        await o.toucher('.sdr-carte [data-agir][data-chemin="doublons/0/garder"]');
+        A('« Garder un » : retour à 19,8 %', /19,8/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+      },
+      // P10 — au doigt : un mot ouvert en fenêtre basse (phrase sur une ligne, dessin ≥ 120 px, la cote active visible)
+      async P10(p, f, o, A, cap) {
+        if (!f.doigt) { A('(parcours au doigt)', true); return; }
+        await leC(p, f, o);
+        await o.toucher('.sdr-mot[data-sd-mot="dims"]');
+        const m = await p.evaluate(() => {
+          const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+          const ph = document.querySelector('#sdr-phrase');
+          const lignes = new Set([...ph.querySelectorAll('.sdr-mot')].filter(vis).map((x) => Math.round(x.getBoundingClientRect().top))).size;
+          const d = document.querySelector('#stage .view.on .draw').getBoundingClientRect();
+          const ed = document.querySelector('.sdr-ed[data-sd-ed="dims"]').getBoundingClientRect();
+          const cote = [...document.querySelectorAll('#stage .view.on [data-sd-cote].sdr-actif, #stage .view.on [data-sd-cote][data-actif]')].find(vis);
+          const rc = cote ? cote.getBoundingClientRect() : null;
+          return { lignes, dessin: Math.round(Math.min(d.bottom, ed.top) - Math.max(d.top, 0)), cote: rc ? { haut: Math.round(rc.top), bas: Math.round(rc.bottom), feuille: Math.round(ed.top) } : null };
+        });
+        A(`mot ouvert : phrase sur ${f.h <= 560 ? 'une ligne' : '3 lignes au plus'}`, f.h <= 560 ? m.lignes === 1 : m.lignes <= 3, JSON.stringify(m));
+        A('dessin d\'au moins 120 px au-dessus de la feuille', m.dessin >= 120, `${m.dessin} px`);
+        A('cote active visible, au-dessus de la feuille', !!m.cote && m.cote.bas <= m.cote.feuille && m.cote.haut >= 0, JSON.stringify(m.cote));
+        await cap('P10_mot_ouvert');
+        // (07/12/2026, relecture) chaque mot de la chaîne, pas seulement les dimensions : le DESSIN (le svg, ce que l'œil
+        // voit) garde au moins 120 px au-dessus de la feuille en 390 × 500, 200 px en 390 × 844 — avant, le mot charge ne
+        // laissait que 55 et 76 px
+        for (const mot of ['gorge', 'charge', 'position']) {
+          const ouv = await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert);
+          if (ouv) await o.fermer(ouv);
+          await o.toucher(`.sdr-mot[data-sd-mot="${mot}"]`, { compter: false });
+          await p.waitForSelector(`.bench[data-sd-ouvert="${mot}"]`, { timeout: 10000 }).catch(() => null);
+          await o.calme();
+          const [h, info] = await p.evaluate((mot) => {
+            const s = document.querySelector('#stage .view.on .draw > svg[data-sd-vue]');
+            const ed = document.querySelector(`.sdr-ed[data-sd-ed="${mot}"]`);
+            if (!s || !ed) return [-1, ''];
+            const rs = s.getBoundingClientRect(), re = ed.getBoundingClientRect();
+            const pv = document.querySelector('.sdr-pave, .pave');
+            const ph = document.querySelector('#sdr-phrase');
+            return [Math.round(Math.min(rs.bottom, re.top) - Math.max(rs.top, 0)),
+              `feuille ${Math.round(re.height)} · pavé ${pv ? Math.round(pv.getBoundingClientRect().height) : 0} · phrase ${ph ? Math.round(ph.getBoundingClientRect().height) : 0}`];
+          }, mot);
+          const mini = f.h <= 560 ? 120 : 200;
+          A(`mot ${mot} ouvert : le dessin garde au moins ${mini} px au-dessus de la feuille`, h >= mini, `${h} px (${info})`);
+          if (mot !== 'position') await cap(`P10_${mot}_ouvert`);
+        }
+        // (07/12/2026) les deux autres gestes du § 16 : « Lequel ? » entre les deux faces de l'âme d'un IPE 200 (6 px à
+        // l'écran), puis la loupe d'un appui long sur la paroi d'un tube — à 90 px au-dessus du doigt. (« Lequel ? » au
+        // téléphone haut seulement : en 390 × 500, l'IPE entier fait 30 px, son point de charge couvre l'âme — la petite
+        // cible l'emporte, comme il se doit ; on y agrandit le dessin d'abord)
+        if (f.h > 560) {
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="profile"]', { compter: false });
+        const ouv = await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert);
+        if (ouv) await o.fermer(ouv);
+        const entre = await p.evaluate(() => {
+          const a = document.querySelector('#stage .view.on [data-sd-cordon="âme gauche"]'), b = document.querySelector('#stage .view.on [data-sd-cordon="âme droite"]');
+          if (!a || !b) return null;
+          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+          // (au quart haut de l'âme : son milieu porte le point de charge, une petite cible qui l'emporte, comme il se doit)
+          const haut = Math.max(ra.top, rb.top), bas = Math.min(ra.bottom, rb.bottom);
+          return [(ra.right + rb.left) / 2, haut + (bas - haut) * 0.25, Math.round(rb.left - ra.right)];
+        });
+        if (entre) { await p.touchscreen.tap(entre[0], entre[1]); await o.calme(); }
+        const choix = await p.evaluate(() => { const l = document.querySelector('#sdr-lequel'); return l && l.checkVisibility() ? [...l.querySelectorAll('button[data-sd-cible]')].map((x) => x.textContent.trim()) : null; });
+        A('« Lequel ? » entre les deux faces de l\'âme : deux choix nommés', !!choix && choix.length >= 2 && choix.some((t) => /âme gauche/.test(t)) && choix.some((t) => /âme droite/.test(t)),
+          JSON.stringify({ entre, choix }));
+        await cap('P10_lequel');
+        if (choix) { await p.locator('#sdr-lequel button[data-sd-cible]', { hasText: /âme droite/ }).first().tap(); await o.calme(); }
+        A('un choix de « Lequel ? » ouvre la fiche de ce cordon', /âme droite/i.test((await texte(p, '#sdr-bulle')) || ''), (await texte(p, '#sdr-bulle')) || '');
+        }
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="cercle"]', { compter: false });
+        const ouv2 = await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert);
+        if (ouv2) await o.fermer(ouv2);
+        const paroi = await p.evaluate(() => { const e = document.querySelector('#stage .view.on [data-sd-paroi]'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + 6]; });
+        let loupe = null;
+        if (paroi) {
+          const cdp = await p.context().newCDPSession(p);
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: paroi[0], y: paroi[1], id: 1 }] });
+          await p.waitForTimeout(450);
+          loupe = await p.evaluate(() => { const l = document.querySelector('#sdr-loupe'); if (!l || !l.checkVisibility()) return null; const r = l.getBoundingClientRect(); return { cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2), d: Math.round(r.width) }; });
+          await cap('P10_loupe');
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await o.calme();
+        }
+        // (à 90 px au-dessus du doigt ; sans place au-dessus — 390 × 500, la paroi haute du tube —, à côté du doigt, à sa
+        //  hauteur : jamais sous lui)
+        const auDessus = !!loupe && Math.abs(paroi[1] - loupe.cy - 90) <= 12;
+        const aCote = !!loupe && paroi[1] - 90 - loupe.d / 2 < 4 && Math.abs(loupe.cy - paroi[1]) <= 2 && Math.abs(loupe.cx - paroi[0]) >= 90;
+        A('appui long sur la paroi du tube : la loupe, à 90 px au-dessus du doigt (à côté s\'il n\'y a pas la place)', auDessus || aCote, JSON.stringify({ paroi, loupe }));
+      },
+      // P11 — le clavier (PC) : Tab sur les mots, Entrée, la saisie, Échap ; Entrée sur une pastille
+      async P11(p, f, o, A, cap) {
+        if (f.doigt) { A('(parcours au clavier)', true); return; }
+        await ouvrirNeuf(p, o);
+        await p.locator('[data-sd-tuile="c_gauche"]').focus();
+        await p.keyboard.press('Enter');
+        await o.calme();
+        await p.waitForSelector('.bench[data-sd-ouvert="dims"]', { timeout: 10000 });
+        A('Entrée sur une tuile : la chaîne s\'ouvre sur « dims », curseur dans le premier champ', await p.evaluate(() => document.activeElement && document.activeElement.dataset.sdChamp === 'l_haut'),
+          await p.evaluate(() => document.activeElement && document.activeElement.dataset.sdChamp));
+        for (const v of ['150', '200', '150', '10', '32,5']) { await p.keyboard.type(v); await p.keyboard.press('Enter'); await o.calme(); }
+        A('la chaîne mène au point de charge', await p.evaluate(() => document.activeElement.dataset.sdChamp === 'e'), await p.evaluate(() => document.activeElement.dataset.sdChamp));
+        await p.keyboard.type('260');
+        await p.keyboard.press('Enter');
+        await o.calme();
+        await p.keyboard.press('Escape');
+        await o.calme();
+        A('Échap ferme, le focus revient au mot', await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === '' || !document.querySelector('.bench').dataset.sdOuvert),
+          await p.evaluate(() => `${document.querySelector('.bench').dataset.sdOuvert} · ${document.activeElement.dataset.sdMot}`));
+        A('toute la saisie de P1 sans souris : 19,8 %', /19,8/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+        await p.locator('#stage .view.on [data-sd-pastille="droite"]').focus();
+        await p.keyboard.press('Enter');
+        await o.calme();
+        A('Entrée sur la pastille la bascule : 22,7 %', /dessus et dessous/.test(await texte(p, '#sdr-phrase')) && /22,7/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+      },
+      // P12 — une note de la version 1 (le tube de l'ancien écran) : relue, recalculée selon la version 2
+      async P12(p, f, o, A, cap) {
+        await p.goto(`${BASE}/`);
+        await p.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 180000 }).catch(() => {});
+        const contenu = fs.readFileSync(path.join(__dirname, '..', '..', 'tests', 'donnees', 'soudures_v1', 'tube.stab'));
+        await p.goto(`${BASE}/soudures.html`);
+        await p.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 180000 });
+        await p.setInputFiles('#ouvrir', { name: 'tube.stab', mimeType: 'application/json', buffer: contenu });
+        await p.waitForURL(/note=/, { timeout: 30000 });
+        await p.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 180000 });
+        await o.calme();
+        // (la note rouverte ouvre son cas actif ; le tube d'épaisseur 8 est « S1 » : le mot du cas le choisit)
+        if (!/^S1/.test(await texte(p, '.sdr-mot[data-sd-mot="cas"]') || '')) {
+          await o.toucher('.sdr-mot[data-sd-mot="cas"]', { compter: false });
+          await o.toucher('#sdr-editeur [data-activer="0"]', { compter: false });
+          if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer(await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert));
+        }
+        const c = await lireCarte(p, f, o, '.sdr-carte');
+        A('avis « Recalculée selon la version 2 »', /Recalculée selon la version 2/.test(c), c.slice(0, 160));
+        A('CHS 88,9×8 : 99,3 % (au lieu de 100,7 %)', /99,3/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+        await cap('P12_migration');
+      },
+
+      async P1(p, f, o, A, cap) {
+        await ouvrirNeuf(p, o);
+        A('note neuve : la feuille des pièces s\'ouvre seule', await visible(p, '#sdr-editeur .sdr-ed[data-sd-ed="piece"]'));
+        A('note neuve : pas de cas par défaut (aucun taux)', !/%/.test(await texte(p, '.sdr-carte .sdr-tete') || ''), await texte(p, '.sdr-carte .sdr-tete'));
+        await cap('P1_neuf');
+        await o.toucher('[data-sd-tuile="c_gauche"]');
+        await p.waitForSelector('.bench[data-sd-ouvert="dims"]', { timeout: 10000 });
+        A('chaîne ouverte sur « dims »', true);
+        await o.valeur('150'); await o.valeur('200'); await o.valeur('150');
+        A('chaîne passée à « gorge »', await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === 'gorge'), await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert));
+        await cap('P1_gorge');
+        await o.valeur('10');
+        A('chaîne passée à « charge »', await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === 'charge'), await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert));
+        await o.valeur('32,5');
+        A('chaîne passée à « position »', await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert === 'position'), await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert));
+        await o.valeur('260', 'ok');
+        await o.calme();
+        const carte = await texte(p, '.sdr-carte .sdr-tete');
+        const phrase = await texte(p, '#sdr-phrase');
+        A('8 gestes au plus', o.gestes() <= 8, `${o.gestes()} gestes`);
+        A('carte 19,8 % Conforme', /19,8\s%/.test(carte) && /Conforme/.test(carte), carte);
+        A('(270 ; ±100)', /\(270 ; ±100\)/.test(carte), carte);
+        const c2 = await lireCarte(p, f, o, '.sdr-carte');
+        A('« EC3 directionnelle · les cordons »', /EC3 directionnelle · les cordons/.test(c2), c2.slice(0, 120));
+        A('G (365,68 ; 0,00) · Mz,G +11,885 · bras 365,68', /G \(365,68 ; 0,00\)/.test(c2) && /\+11,885/.test(c2) && /bras 365,68/.test(c2), c2.slice(0, 200));
+        A('phrase « soudé en C 150 / 200 / 150 · 3 passes · a 10 · Vy −32,5 kN à 260 du plat »', /soudé\s*en C\s*150 \/ 200 \/ 150\s*·\s*3 passes\s*⇄?\s*·\s*a 10\s*·\s*Vy −32,5 kN\s*à 260 du plat/.test(phrase), phrase);
+        // (07/12/2026) le volet « Pourquoi » de la recette (§ 16) : Leff 440, A 4 400, J 4 050,46 cm⁴, le transport et q au point
+        const pq = await lirePourquoi(p, f, o);
+        A('Pourquoi : Leff 130 + 180 + 130 = 440 · A 4 400 · J 4 050,46 cm⁴ · Mz,G = 0 + (−365,68 mm) × (−32,50 kN) · q (−293,41 ; −354,61) · |q| 460,26',
+          /130 \+ 180 \+ 130 = 440/.test(pq) && /A 4\s?400/.test(pq) && /J 4\s?050,46/.test(pq) && /\(−365,68 mm\) × \(−32,50 kN\) = \+11,885/.test(pq)
+          && /q \(−293,41 ; −354,61\)/.test(pq) && /460,26/.test(pq), pq.slice(0, 400));
+        await cap('P1_c');
+      },
+      async P2(p, f, o, A, cap) {
+        await leC(p, f, o);
+        await o.toucher('#stage .view.on [data-sd-pastille="droite"]');
+        let c = await texte(p, '.sdr-carte .sdr-tete');
+        const ph = await texte(p, '#sdr-phrase');
+        A('22,7 % « dessus et dessous »', /22,7/.test(c) && /dessus et dessous/.test(ph), `${c} | ${ph}`);
+        const g1 = await lireCarte(p, f, o, '.sdr-carte');
+        A('G 335', /G \(335,00/.test(g1), g1.slice(0, 160));
+        await cap('P2_dessus_dessous');
+        await o.toucher('#stage .view.on [data-sd-pastille="haut"]');
+        await o.toucher('#stage .view.on [data-sd-pastille="bas"]');
+        await o.toucher('#stage .view.on [data-sd-pastille="droite"]');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        const bande = await p.evaluate(() => document.querySelector('.sdr-taux').dataset.bande);
+        A('97,3 % en vert foncé « verticale seule »', /97,3/.test(c) && bande === 'f' && /verticale seule/.test(await texte(p, '#sdr-phrase')), `${c} [${bande}]`);
+        const g2 = await lireCarte(p, f, o, '.sdr-carte');
+        A('G 410, Mz,G +13,325', /G \(410,00/.test(g2) && /\+13,325/.test(g2), g2.slice(0, 160));
+        await cap('P2_verticale');
+        await o.toucher('#stage .view.on [data-sd-pastille="haut"]');
+        await o.toucher('#stage .view.on [data-sd-pastille="bas"]');
+        await o.toucher('#stage .view.on [data-sd-pastille="gauche"]');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('11,2 % « tout autour »', /11,2/.test(c) && /tout autour/.test(await texte(p, '#sdr-phrase')), c);
+        await cap('P2_tout_autour');
+        await o.toucher('#stage .view.on [data-sd-pastille="gauche"]');
+        A('retour au C : 19,8 %', /19,8/.test(await texte(p, '.sdr-carte .sdr-tete')), await texte(p, '.sdr-carte .sdr-tete'));
+        await o.toucher('.sdr-mot[data-sd-mot="passes"]');
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('18,3 % « 1 passe »', /18,3/.test(c) && /1 passe/.test(await texte(p, '#sdr-phrase')), c);
+        await cap('P2_une_passe');
+        // P14 : recharger garde la phrase, le dessin, la carte
+        const avant = [await texte(p, '#sdr-phrase'), await texte(p, '.sdr-carte .sdr-tete')];
+        await p.reload();
+        await p.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 180000 });
+        await o.calme();
+        const apres = [await texte(p, '#sdr-phrase'), await texte(p, '.sdr-carte .sdr-tete')];
+        A('P14 rechargée : phrase et carte identiques', avant[0] === apres[0] && avant[1] === apres[1], `${avant.join(' | ')} → ${apres.join(' | ')}`);
+      },
+      async P5(p, f, o, A, cap) {
+        await leC(p, f, o);
+        const g0 = o.gestes();
+        await o.toucher('.sdr-mot[data-sd-mot="piece"]');
+        await o.toucher('#sdr-editeur [data-chemin="deux_plats/mode"][data-valeur="symetrie"]');
+        // (07/12/2026) le choix ouvre lui-même le mot charge : on tape le total (le § 0.2 vise trois gestes)
+        await p.waitForSelector('.bench[data-sd-ouvert="charge"]', { timeout: 10000 }).catch(() => null);
+        if (await p.evaluate(() => document.querySelector('.bench').dataset.sdOuvert !== 'charge')) await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+        // (07/12/2026, relecture) le champ dit qu'on saisit la charge du GROUPE (avant : « Vy » seul, la charge d'un plat
+        // relue comme totale sans le dire)
+        const lib = await p.evaluate(() => { const i = document.querySelector('.sdr-ed[data-sd-ed="charge"] input[data-sd-champ="V"]'); return i ? i.getAttribute('aria-label') : ''; });
+        A('le champ de la charge dit « Vy au total »', /^Vy au total/.test(lib), lib);
+        await o.valeur('65', 'ok');
+        A('deux plats symétriques en 3 gestes (mot pièce, « 2 plats symétriques », le total)', o.gestes() - g0 <= 3, `${o.gestes() - g0} gestes`);
+        let c = await lireCarte(p, f, o, '.sdr-carte');
+        A('« par plat » 19,8 %, total et par plat', /19,8/.test(c) && /par plat/.test(c) && /Charge totale Vy −65/.test(c) && /par plat Vy −32,5/.test(c), c.slice(0, 160));
+        if (f.w < 701) {
+          // (07/12/2026, relecture) au repos, la phrase des deux plats tient dans 140 px (spécification § 16) : formes courtes
+          // « 2 plats sym. », « Vy −65 kN (−32,5/plat) » — avant, 184 px sur cinq lignes
+          if (await p.evaluate(() => document.querySelector('.bench').dataset.sdCarte === 'ouverte')) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+          const hp = await p.evaluate(() => { const e = document.querySelector('#sdr-phrase'); return [Math.round(e.getBoundingClientRect().height), e.scrollHeight]; });
+          A('deux plats, au repos : la phrase se lit sans défiler (quatre lignes au plus ; 140 px visés)', hp[1] <= 184 && hp[1] <= hp[0] + 1, `${hp[0]} px vus, ${hp[1]} px de contenu`);
+        }
+        await cap('P5_symetrie');
+        await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+        await o.toucher('#sdr-editeur .sdr-ed[data-sd-ed="charge"] details[data-sd-pli="horsplan"] > summary', { compter: false });
+        await o.toucher('#sdr-editeur .sdr-ed[data-sd-ed="charge"] input[data-sd-champ="N"]', { compter: false });
+        await o.valeur('5', 'ok');
+        if (!f.doigt && await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) { await p.keyboard.press('Escape'); await o.calme(); }
+        c = await lireCarte(p, f, o, '.sdr-carte');
+        const etatMot = await p.evaluate(() => document.querySelector('.sdr-mot[data-sd-mot="piece"]').dataset.etat);
+        A('À corriger, « symétriques » en rouge', /À corriger/.test(c) && etatMot === 'refus', `${c.slice(0, 80)} [${etatMot}]`);
+        await cap('P5_refus');
+        if (f.w < 701) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+        await o.toucher('.sdr-carte [data-agir][data-chemin="deux_plats/mode"][data-valeur="par_plat"]');
+        // (au téléphone, la carte ouverte couvre la phrase : on la replie pour toucher le mot charge)
+        if (await p.evaluate(() => document.querySelector('.bench').dataset.sdCarte === 'ouverte')) await o.toucher('.sdr-carte [data-sd-carte="basculer"]', { compter: false });
+        // l'utilisateur donne le hors-plan du plat avant (le moteur a proposé le ½ dans le plan)
+        await o.toucher('.sdr-mot[data-sd-mot="charge"]');
+        const plis = await p.$$('#sdr-editeur .sdr-ed[data-sd-ed="charge"] details[data-sd-pli="horsplan0"]:not([open]) > summary');
+        if (plis.length) await o.toucher('#sdr-editeur .sdr-ed[data-sd-ed="charge"] details[data-sd-pli="horsplan0"] > summary', { compter: false });
+        await o.toucher('#sdr-editeur .sdr-ed[data-sd-ed="charge"] input[data-sd-champ="p0N"]', { compter: false });
+        await o.valeur('5', 'ok');
+        if (!f.doigt && await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) { await p.keyboard.press('Escape'); await o.calme(); }
+        c = await texte(p, '.sdr-carte .sdr-tete');
+        A('« plat avant gouverne » 23,6 %', /plat avant gouverne/.test(c) && /23,6/.test(c), c);
+        await cap('P5_par_plat');
+      },
+      async P6(p, f, o, A, cap) {
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="cercle"]');
+        await p.waitForSelector('.bench[data-sd-ouvert="piece"]', { timeout: 10000 });
+        if (!f.doigt) await p.locator('#sdr-editeur input[data-sd-cherche]').click();
+        await o.taper('88');
+        o.geste();
+        await p.waitForTimeout(150);
+        const lignes = await p.evaluate(() => [...document.querySelectorAll('.sdr-ed[data-sd-ed="piece"] [data-sd-ligne]')].filter((l) => l.checkVisibility()).map((l) => l.dataset.sdLigne));
+        A('« 88 » → les CHS 88,9', lignes.length >= 1 && lignes.every((l) => l.includes('88,9')), lignes.join(' · '));
+        await o.toucher('[data-sd-ligne="CHS 88,9×4"]');
+        await p.waitForSelector('.bench[data-sd-ouvert="gorge"]', { timeout: 10000 });
+        A('la chaîne passe à la gorge', true);
+        await o.valeur('4');
+        await o.valeur('1');
+        await o.valeur('1000', 'ok');
+        const c = await texte(p, '.sdr-carte .sdr-tete');
+        const g = await lireCarte(p, f, o, '.sdr-carte');
+        A('15,6 %, ex æquo ±X, My,G +1,000', /15,6/.test(c) && /±X/.test(c) && /My,G \+1,000/.test(g), `${c} | ${g.slice(0, 120)}`);
+        A('8 gestes au plus', o.gestes() <= 8, `${o.gestes()} gestes`);
+        await cap('P6_montant');
+        await o.toucher('#vues [data-vue="efforts"]', { compter: false });
+        const eff = await texte(p, '#stage .view.on');
+        A('Efforts : axe neutre, faces, ⊙/⊗', /axe neutre/.test(eff) && /tendue/.test(eff), (eff || '').slice(0, 120));
+        await cap('P6_efforts');
+        await o.toucher('#vues [data-vue="assemblage"]', { compter: false });
+        await o.toucher('.sdr-mot[data-sd-mot="pose"]', { compter: false });
+        await o.toucher('#sdr-editeur [data-chemin="pose"][data-valeur="paroi"]', { compter: false });
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('pose');
+        const c3 = await texte(p, '.sdr-carte .sdr-tete');
+        A('contre paroi → 0,4 %', /0,4/.test(c3), c3);
+        await cap('P6_paroi');
+        // (07/12/2026, relecture : le BLOQUANT) une gorge autre que 4 : la phrase, la carte et le calcul disent la même —
+        // a 3 → 20,9 % (A_w 837,9 mm²) ; avant, le calcul gardait a 4 (15,6 %) sous une phrase « a 3 »
+        await o.toucher('.sdr-mot[data-sd-mot="pose"]', { compter: false });
+        await o.toucher('#sdr-editeur [data-chemin="pose"][data-valeur="debout"]', { compter: false });
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('pose');
+        await o.toucher('.sdr-mot[data-sd-mot="gorge"]', { compter: false });
+        await o.valeur('3', 'ok');
+        if (!f.doigt && await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) { await p.keyboard.press('Escape'); await o.calme(); }
+        const c4 = await texte(p, '.sdr-carte .sdr-tete');
+        const ph4 = await texte(p, '#sdr-phrase');
+        A('gorge a 3 : la phrase « a 3 » et la carte 20,9 % (le moteur calcule la gorge saisie)', / a 3 /.test(` ${ph4} `.replace(/·/g, ' ')) && /20,9/.test(c4), `${(ph4 || '').slice(0, 90)} | ${c4}`);
+        await cap('P6_gorge_3');
+      },
+      // P13 — la note PDF (spécification § 17), par le bouton « Note PDF » du site (la fonction du moteur embarqué, celle des
+      // tests) : le C du bureau, puis deux plats symétriques (−65 kN au total), puis le montant CHS 88,9×4. Page 1 : le titre
+      // est LA PHRASE de l'écran (R2), le taux de la pastille est celui de la carte, la ligne des actions dit « actions de
+      // calcul du groupe entier » ou « ½ par plat (symétrie établie) · charge totale … · par plat … » ; deux pages (la feuille,
+      // les annexes) ; l'annexe A1 donne tous les points.
+      async P13(p, f, o, A, cap) {
+        const cp = require('child_process');
+        const note = async (nom) => {
+          const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 180000 }), p.click('.top [data-action="pdf"]')]);
+          const fpdf = path.join(OUT, `site_soudures_P13_${nom}.pdf`);
+          await dl.saveAs(fpdf);
+          const brut = String(cp.spawnSync('pdftotext', ['-raw', fpdf, '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout || '');
+          const pages = brut.split('\f').filter((x) => x.trim());
+          const net = (t) => (t || '').replace(/\s+/g, ' ').trim();
+          return { p1: net(pages[0]), p2: net(pages.slice(1).join(' ')), pages: pages.length, tete: fs.readFileSync(fpdf).subarray(0, 5).toString(), fichier: dl.suggestedFilename() };
+        };
+        // la phrase telle que l'écran la montre (sans le mot du cas, les formes courtes, la bascule ⇄) : celle du résumé
+        const phrase = () => p.evaluate(() => {
+          const h = document.querySelector('#sdr-phrase').cloneNode(true);
+          h.querySelectorAll('[data-sd-mot="cas"], .sdr-court').forEach((e) => e.remove());
+          h.querySelectorAll('.sdr-sous').forEach((e) => { if (e.textContent.trim() === '⇄') e.remove(); else e.textContent = ` ${e.textContent}`; });
+          h.querySelectorAll('.sdr-sep').forEach((e) => { e.textContent = ' · '; });
+          return h.textContent.replace(/\s+/g, ' ').trim();
+        });
+        const tauxCarte = async () => ((await texte(p, '.sdr-carte .sdr-taux')) || '').replace(/\s+/g, ' ');
+        const controler = async (nom, actions) => {
+          const ph = await phrase();
+          const t = await tauxCarte();
+          const n = await note(nom);
+          A(`${nom} : un vrai PDF (${n.fichier}), deux pages`, n.tete === '%PDF-' && /\.pdf$/.test(n.fichier) && n.pages === 2, `${n.tete} · ${n.pages} pages`);
+          A(`${nom} : le titre de la page 1 est la phrase de l'écran « S1 — ${ph.slice(0, 60)}… »`, ph.length > 30 && n.p1.includes(`S1 — ${ph}`), `${ph} ‖ ${n.p1.slice(0, 260)}`);
+          A(`${nom} : le taux de la note est celui de la carte (${t}), dans la pastille et la conclusion`, /\d %$/.test(t) && n.p1.includes(`${t} S1 — `) && n.p1.includes(`· ${t} (`),
+            `${t} ‖ ${n.p1.slice(0, 200)}`);
+          A(`${nom} : la ligne des actions « ${actions.source.replace(/\\/g, '')} »`, actions.test(n.p1), n.p1.slice(0, 400));
+          A(`${nom} : les annexes (A1 tous les points, A2 méthode, A3 quatre lectures)`, /A1 TOUS LES POINTS/.test(n.p2) && /A2 /.test(n.p2) && /A3 /.test(n.p2), n.p2.slice(0, 200));
+          return n;
+        };
+        await leC(p, f, o);
+        await controler('C du bureau', /actions de calcul du groupe entier/);
+        await o.toucher('.sdr-mot[data-sd-mot="piece"]', { compter: false });
+        await o.toucher('#sdr-editeur [data-chemin="deux_plats/mode"][data-valeur="symetrie"]', { compter: false });
+        await p.waitForSelector('.bench[data-sd-ouvert="charge"]', { timeout: 10000 });
+        await o.valeur('65', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('charge');
+        await controler('deux plats symétriques', /½ par plat \(symétrie établie\) · charge totale Vy −65 kN · par plat Vy −32,5 kN/);
+        await ouvrirNeuf(p, o);
+        await o.toucher('[data-sd-tuile="cercle"]');
+        await p.locator('#sdr-editeur input[data-sd-cherche]').click();
+        await o.taper('88'); await p.waitForTimeout(150);
+        await o.toucher('[data-sd-ligne="CHS 88,9×4"]');
+        await o.valeur('4'); await o.valeur('1'); await o.valeur('1000', 'ok');
+        if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('charge');
+        const m = await controler('montant CHS 88,9×4', /actions de calcul du groupe entier/);
+        A('montant : 15,6 %, My,G = +1,000 kN·m écrit avec ses nombres', /15,6 %/.test(m.p1) && /\(1 000,00 mm\) × \(1,00 kN\) = \+1,000 kN·m/.test(m.p1), m.p1.slice(0, 300));
+        await cap('P13_note');
+      },
+    };
+    const seulsP = (process.env.SOUDURES_P || '').split(',').filter(Boolean);
+    const seulsF = (process.env.SOUDURES_F || '').split(',').filter(Boolean);
+    for (const nf of Object.keys(FORMATS).filter((x) => !seulsF.length || seulsF.includes(x))) {
+      const f = { ...FORMATS[nf], nom: nf };
+      for (const np of JOUES[nf].filter((x) => !seulsP.length || seulsP.includes(x))) {
+        const c = await b.newContext({ viewport: { width: f.w, height: f.h }, deviceScaleFactor: 1, hasTouch: f.doigt, isMobile: !!f.mobile });
+        const pg = await c.newPage();
+        const erreursS = [];
+        pg.on('console', (m) => { if (m.type() === 'error') erreursS.push(m.text().slice(0, 300)); });
+        pg.on('pageerror', (e) => erreursS.push(`pageerror: ${e.message}`));
+        const A = (nom, ok, vu = '') => verif(`soudures · ${np} · ${nf} : ${nom}`, !!ok, ok ? '' : String(vu ?? '').slice(0, 400));
+        const o = outils(pg, f);
+        const mesures = {};
+        const cap = async (nom) => {
+          await pg.waitForTimeout(200);
+          await pg.screenshot({ path: path.join(OUT, `site_soudures_${nom}_${nf}.png`) });
+          mesures[nom] = await mesurer(pg, f);
+        };
+        try {
+          await PARCOURS[np](pg, f, o, A, cap);
+        } catch (e) { A('le parcours va au bout', false, String(e.message).split('\n')[0]); }
+        await pg.screenshot({ path: path.join(OUT, `site_soudures_${np}_fin_${nf}.png`) }).catch(() => {});
+        A('aucune erreur de console', !erreursS.length, erreursS.join(' | '));
+        for (const [k, m] of Object.entries(mesures)) {
+          A(`${k} : aucune étiquette du dessin n'en couvre une autre (${m.etiquettes} vues)`, !m.chevauchements.length, m.chevauchements.slice(0, 4).join(' ; '));
+          if (!m.ouvert) A(`${k} : au repos, aucun texte du dessin hors de la toile`, !m.textesCoupes.length, m.textesCoupes.slice(0, 5).join(' ; '));
+          A(`${k} : pas de défilement de côté`, !m.horsEcran);
+        }
+        await c.close();
+      }
+    }
+  }
+
+
   // Le module « Rigidité du sol » (docs/sol/RIGIDITE_SOL_MOTEUR.md § 9) : le parcours de l'ingénieur qui tient un essai au
   // cône MÉCANIQUE (qc seul : le tableau du laboratoire). La fondation, la rubrique du sondage, le tableau COLLÉ (il part
   // dès le collage — on ne quitte pas la zone à la main), l'aperçu (un tableau : aucune valeur coupée, l'assise marquée),
@@ -9421,7 +10250,8 @@ const principal = async () => {
       g.on('console', (m) => { if (m.type() === 'error') g.erreurs.push(m.text().slice(0, 300)); });
       await g.goto(`${BASE}/bibliotheque-autres`);
       await attendreAutres(g);
-      for (const [r, unite] of OUTILS) {
+      // (Sections : l'éditeur de section a son propre bloc, plus bas — refonte 7/8 ; le harnais SUIT)
+      for (const [r, unite] of OUTILS.filter(([r_]) => r_ !== 'sections')) {
         await g.click(`.bib-m[data-rubrique="${r}"]`);
         await calmeAutres(g);
         // la vue de départ : le Formulaire pour Poutres et Plaques, le constructeur pour Sections (le harnais SUIT : avant le
@@ -9451,17 +10281,6 @@ const principal = async () => {
             m.prises >= 1 && m.prisesLibres === 0, JSON.stringify({ prises: m.prises, libres: m.prisesLibres }));
         }
         await g.screenshot({ path: path.join(OUT, `site_bib_autres_${r}_${nomF}.png`) });
-        if (r === 'sections') {
-          // la fiche « Formules de section », puis le retour au constructeur : la section n'a pas bougé
-          const avant = await adresse(g);
-          await cliquerVue(g, 'formulaire');
-          await verifFiche(g, r, nomF, w, h, doigt, TITRES_FICHE[r]);
-          await cliquerVue(g, 'calculer');
-          const apres = await adresse(g);
-          verif(`bibliothèque autres ${nomF} · sections : constructeur → « Formules de section » → constructeur, la section est la même (n, éléments, positions)`,
-            ['n', 'k1', 'p1', 'k2', 'b2', 'h2', 'y2', 'z2', 'sel'].every((k) => avant[k] === apres[k]) && /5\s?502,47/.test(await g.locator('.bib-val').textContent()),
-            JSON.stringify({ avant, apres }));
-        }
       }
       if (nomF === 'pc') {
         // AU CLAVIER : Tab jusqu'à un choix, Entrée ; Maj+Tab, Espace ; « Ouvrir ce cas dans le calculateur » par Entrée — la
@@ -9566,73 +10385,9 @@ const principal = async () => {
         && imp.fiche && imp.formules >= 15 && imp.lignes >= 5 && /P·L\/4/.test(imp.texte) && /Lien direct/.test(imp.texte), JSON.stringify({ ...imp, texte: undefined }));
       verif(`bibliothèque autres ${nomF} · impression d'une fiche : le domaine, la convention et la légende, repliés à l'écran, s'impriment en entier (${imp.legende} lignes de légende)`,
         imp.repliFerme && imp.repli && imp.legende >= 4 && /Domaine de validité/.test(imp.texte) && /Convention de signes/.test(imp.texte), JSON.stringify({ repli: imp.repli, ferme: imp.repliFerme, legende: imp.legende }));
-      // la SÉLECTION d'une pièce par le dessin (Sections) : elle est choisie, seul son panneau est déplié, et il se voit
-      await g.goto(`${BASE}/bibliotheque-autres?rubrique=sections&vue=calculer`);
-      await attendreAutres(g);
-      const piece = g.locator('.rdm-svg g.elt[data-element="2"] > path');
-      const bp = await piece.boundingBox();
-      if (doigt) await g.touchscreen.tap(bp.x + bp.width * 0.8, bp.y + bp.height / 2); else await g.mouse.click(bp.x + bp.width * 0.8, bp.y + bp.height / 2);
-      await calmeAutres(g);
-      await g.waitForTimeout(250);
-      const choisi = await g.evaluate((haut) => {
-        const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-        const on = document.querySelector('#bib-tableau .rdm-el.on');
-        const r = on ? on.getBoundingClientRect() : null;
-        // à l'écran : le panneau entier au-dessus de la barre du bas (80 px), ou, s'il est plus haut que l'écran, son haut près
-        // du haut — sans le défilement de data-voir, au téléphone, il commençait à 597 px et finissait sous la barre (mesuré)
-        return { sel: new URLSearchParams(location.search).get('sel'), element: on ? on.dataset.element : null, ouverts: document.querySelectorAll('#bib-tableau .rdm-el-f').length,
-          panneau: vis(on && on.querySelector('.rdm-el-f')), titre: on ? (on.querySelector('.rdm-el-h') || {}).textContent : '', haut: r ? Math.round(r.top) : null,
-          bas: r ? Math.round(r.bottom) : null, dansEcran: !!r && r.top >= 0 && (r.bottom <= haut - 80 || r.top <= 140),
-          // la barre du bas (téléphone) : là où l'œil la voit — elle passait SUR le panneau, à 453 px (01/12/2026)
-          nav: vis(document.querySelector('.mnav')) ? [Math.round(document.querySelector('.mnav').getBoundingClientRect().top), Math.round(document.querySelector('.mnav').getBoundingClientRect().bottom)] : null,
-          defile: Math.round(scrollY) };
-      }, h);
-      verif(`bibliothèque autres ${nomF} · sections : ${doigt ? 'toucher' : 'cliquer'} la pièce 2 sur le dessin la choisit ; seul SON panneau est déplié (« ${(choisi.titre || '').trim()} ») et il est à l'écran`,
-        choisi.sel === '2' && choisi.element === '2' && choisi.ouverts === 1 && choisi.panneau && /Modifier l'élément choisi · n° 2/.test(choisi.titre || '') && choisi.dansEcran,
-        JSON.stringify(choisi));
-      if (choisi.nav) verif(`bibliothèque autres ${nomF} · sections : la page descendue de ${choisi.defile} px vers le panneau, la barre du bas reste au bas de l'écran (${choisi.nav.join('–')} px pour ${h}) et ne le couvre pas`,
-        Math.abs(choisi.nav[1] - h) <= 1, JSON.stringify(choisi.nav));
-      await g.screenshot({ path: path.join(OUT, `site_bib_autres_sections_piece_${nomF}.png`) });
       if (nomF === 'pc') {
-        await g.goto(`${BASE}/bibliotheque-autres?rubrique=sections&vue=calculer`);
-        await attendreAutres(g);
-        // ---- sections : glisser l'élément 2 (le plat posé sur le HEA 200), un clic choisit, ajouter, retirer, un exemple
         const pasEcran = (sel) => g.evaluate((sel) => JSON.parse(document.querySelector(sel).dataset.glisser).ech * document.querySelector('.rdm-svg').getScreenCTM().a, sel);
-        let bb = await g.locator('.rdm-svg g.elt[data-element="2"] > path').boundingBox();
-        let ech = await pasEcran('.rdm-svg g.elt[data-element="2"]');
-        await g.mouse.move(bb.x + bb.width / 2 + 40, bb.y + bb.height / 2);
-        await g.mouse.down();
-        await g.mouse.move(bb.x + bb.width / 2 + 40 + 30 * ech, bb.y + bb.height / 2 - 20 * ech, { steps: 8 });
-        const pendant = await g.evaluate(() => ({ t: (document.querySelector('.rdm-svg text.glis-t') || {}).textContent || '',
-          suit: document.querySelector('.rdm-svg g.elt[data-element="2"]').classList.contains('glisse') }));
-        await g.mouse.up();
-        await calmeAutres(g);
-        let q = await adresse(g);
-        verif('bibliothèque autres pc · sections : glisser le plat de (+30 ; +20) mm → y2 = 30, z2 = 121, il devient l\'élément choisi ; pendant le geste il suit et une étiquette dit sa position',
-          q.y2 === '30' && q.z2 === '121' && q.sel === '2' && pendant.suit && /30/.test(pendant.t) && /121/.test(pendant.t), JSON.stringify({ q, pendant }));
-        bb = await g.locator('.rdm-svg g.elt[data-element="1"] > path').boundingBox();
-        await g.mouse.click(bb.x + bb.width / 2, bb.y + bb.height - 6);
-        await calmeAutres(g);
-        q = await adresse(g);
-        verif('bibliothèque autres pc · sections : un clic choisit le profilé sans le déplacer', q.sel === '1' && (q.y1 || '0') === '0' && (q.z1 || '0') === '0', JSON.stringify(q));
-        await g.locator('.rdm-elements .rdm-plus button', { hasText: 'Plat' }).first().click();
-        await calmeAutres(g);
-        q = await adresse(g);
-        const pose = q.n === '3' && q.sel === '3';
-        await g.locator('.rdm-el.on button[aria-label^="Retirer"]').click();
-        await calmeAutres(g);
-        q = await adresse(g);
-        verif('bibliothèque autres pc · sections : « + Plat » ajoute un troisième élément, choisi ; « Retirer » le retire et l\'adresse n\'en garde rien',
-          pose && q.n === '2' && !Object.keys(q).some((k) => /^[a-z]+3(_\d+)?$/.test(k)), JSON.stringify(q));
-        await g.locator('.rdm-ex button', { hasText: 'Demi-HEA' }).click();
-        await calmeAutres(g);
-        q = await adresse(g);
-        verif('bibliothèque autres pc · sections : l\'exemple « Demi-HEA » remplace la section (un HEA 300 coupé à mi-hauteur, seul)', q.n === '1' && q.p1 === 'HEA 300' && q.c1 === 'haut' && !('k2' in q), JSON.stringify(q));
-        await g.locator('.rdm-el-f input[data-param="y1"]').fill('25');
-        await g.keyboard.press('Tab');
-        await calmeAutres(g);
-        const foyer = await g.evaluate(() => document.activeElement && document.activeElement.dataset.param);
-        verif('bibliothèque autres pc · sections : saisir y1 = 25 puis Tab → la valeur est prise et le champ suivant (z1) garde le foyer', (await adresse(g)).y1 === '25' && foyer === 'z1', String(foyer));
+        let bb, ech, q;
         // ---- poutres : glisser la charge ponctuelle, la borne, la ligne « flèche »
         await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&n=2&t2=P&a2=2`);
         await attendreAutres(g);
@@ -9684,6 +10439,384 @@ const principal = async () => {
           imp.menu === 'none' && imp.barre === 'none' && imp.entete !== 'none' && imp.entete !== 'absent' && /rdm-imp/.test(imp.premier) && imp.feuille >= 8, JSON.stringify(imp));
       }
       verif(`bibliothèque autres ${nomF} : aucune erreur JavaScript`, !g.erreurs.length, g.erreurs.join(' | ').slice(0, 300));
+      await c.close();
+    }
+  }
+
+  // ---------------------------------------------- « Section quelconque » : l'ÉDITEUR aux gestes (refonte 7/8 ; spec RS2 § 14, § 15)
+  // Sur le VRAI moteur (Pyodide), aux cinq formats (téléphone 390×844 et 390×500, tablettes, PC) : les parcours du cahier joués
+  // geste par geste et COMPTÉS contre les cibles du § 0.3 (CHS ×3 : 7 gestes dont 3 valeurs ; membrures : 11 ; Plat percé : 6 ;
+  // demi-HEA depuis le vide : 6 ; W haut : 1), les chiffres lus à l'écran contre ceux du moteur (cahier § 6), ce que l'œil voit
+  // (cibles de 44 px au doigt, pastilles sans chevauchement, dessin de 60 % de la hauteur au téléphone), une ancienne adresse,
+  // la fiche « Formules de section » et retour, la note PDF. Les contrôles de l'ancien constructeur (« 5 502,47 » par défaut,
+  // glisser de (+30 ; +20), « + Plat », Demi-HEA par ses paramètres, Tab de y₁ à z₁) sont remplacés : le harnais SUIT l'écran.
+  if (!FILTRE || ['bibliotheque', 'bibliotheque_autres'].includes(FILTRE)) {
+    const SQ = `${BASE}/bibliotheque-autres?rubrique=sections`;
+    const FORMATS_SQ = [['tel', 390, 844, true], ['tel500', 390, 500, true], ['tablette', 1180, 820, true], ['portrait', 820, 1180, true], ['pc', 1440, 900, false]];
+    const norm = (t) => String(t ?? '').replace(/[  ]/g, ' ').trim();
+    const sqCalme = async (g, ms = 300) => {
+      await g.waitForFunction(() => { const c = document.querySelector('[data-sq-editeur]'); return c && !c.hasAttribute('aria-busy'); }, null, { timeout: 60000 });
+      await g.waitForTimeout(ms);
+    };
+    const sqOuvrir = async (g, suite = '') => {
+      await g.goto(SQ + suite);
+      await pretEcran(g);
+      await g.waitForSelector('[data-sq-editeur] #sq-resultats .sq-res-c', { timeout: 240000 });
+      await sqCalme(g, 500);
+    };
+    // le point écran d'un point du modèle [y, z] (mm)
+    const sqEcran = (g, y, z) => g.evaluate(([y, z]) => {
+      const svg = document.querySelector('svg[data-sq-dessin]'), zone = document.querySelector('[data-sq-zone]');
+      const [vx, vy, vw] = svg.getAttribute('viewBox').split(' ').map(Number);
+      const r = zone.getBoundingClientRect();
+      const s = r.width / vw;
+      return [r.left + (y - vx) * s, r.top + (-z - vy) * s];
+    }, [y, z]);
+    const sqToucher = (g, doigt, x, y) => (doigt ? g.touchscreen.tap(Math.round(x), Math.round(y)) : g.mouse.click(Math.round(x), Math.round(y)));
+    const sqSel = async (g, doigt, sel) => {
+      const el = g.locator(sel).first();
+      await el.waitFor({ state: 'visible', timeout: 8000 });
+      if (doigt) await el.tap({ timeout: 8000 }); else await el.click({ timeout: 8000 });
+    };
+    // une valeur tapée : au doigt sur le pavé du site (sa première touche remplace la valeur), au clavier sur le champ
+    const sqTaper = async (g, doigt, texte, fin = 'ok') => {
+      if (doigt) {
+        await g.locator('.pave').first().waitFor({ state: 'visible', timeout: 8000 });
+        for (const ch of texte) await sqSel(g, doigt, `.pave button[data-touche="${ch === '-' ? '±' : ch}"]`);
+        await sqSel(g, doigt, `.pave button[data-touche="${fin}"]`);
+      } else {
+        const c = g.locator('#sq-saisie [data-sq-champ]');
+        await c.waitFor({ state: 'visible', timeout: 8000 });
+        await c.fill(texte);
+        await c.press(fin === 'ok' ? 'Enter' : 'Tab');
+      }
+    };
+    // un trait (glisser) : au doigt par le protocole DevTools (les vrais événements tactiles), à la souris par la souris
+    const sqGlisser = async (g, doigt, a, z_) => {
+      if (!doigt) { await g.mouse.move(a[0], a[1]); await g.mouse.down(); await g.mouse.move(z_[0], z_[1], { steps: 12 }); await g.mouse.up(); return; }
+      const cdp = g._cdp || (g._cdp = await g.context().newCDPSession(g));
+      const pt = (x, y) => [{ x: Math.round(x), y: Math.round(y), id: 1, radiusX: 4, radiusY: 4, force: 1 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(...a) });
+      for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(a[0] + (z_[0] - a[0]) * i / 12, a[1] + (z_[1] - a[1]) * i / 12) }); await g.waitForTimeout(16); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const sqPincer = async (g, c0, f) => {
+      const cdp = g._cdp || (g._cdp = await g.context().newCDPSession(g));
+      const pts = (d) => [{ x: Math.round(c0[0] - d), y: Math.round(c0[1]), id: 1 }, { x: Math.round(c0[0] + d), y: Math.round(c0[1]), id: 2 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(40) });
+      for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(40 + (40 * f - 40) * i / 8) }); await g.waitForTimeout(16); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const sqValeurs = (g) => g.evaluate(() => {
+      const o = {};
+      for (const x of document.querySelectorAll('#sq-resultats [data-sq-res]')) o[x.dataset.sqRes] = (x.querySelector('.sq-v') || {}).textContent;
+      for (const x of document.querySelectorAll('#sq-resultats [data-sq-w]')) o[`W:${x.dataset.sqW}`] = (x.querySelector('.sq-v') || {}).textContent;
+      return o;
+    });
+    const sqCotes = (g) => g.$$eval('.sq-pastille', (xs) => xs.filter((x) => !x.hidden).map((x) => x.textContent.replace(/[  ]/g, ' ')));
+    const sqVisible = (g, sel) => g.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && (r.width > 0 || r.height > 0); }, sel);
+    const sqEgal = (nom, vu, att) => verif(`${nom} = ${att}`, norm(vu) === att, `vu « ${norm(vu)} »`);
+    // ce que l'œil voit : cibles ≥ 44 px au doigt, pastilles sans chevauchement ni posées sur la matière, la hauteur du dessin
+    const sqMesurer = (g, doigt) => g.evaluate((doigt) => {
+      const vis = (el) => el && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && el.getBoundingClientRect().width > 0;
+      const coque = document.querySelector('[data-sq-editeur]');
+      const cibles = [...coque.querySelectorAll('button, [role=button], a[href], summary')].filter(vis);
+      const petites = doigt ? cibles.filter((x) => { const r = x.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5; })
+        .map((x) => `${(x.dataset.sqAct || x.dataset.sqOutil || x.dataset.sqCote || x.dataset.sqW || x.dataset.sqRes || x.textContent).slice(0, 20)} ${Math.round(x.getBoundingClientRect().width)}×${Math.round(x.getBoundingClientRect().height)}`) : [];
+      const pas = [...coque.querySelectorAll('.sq-pastille')].filter(vis).map((x) => ({ cle: x.dataset.sqCote, r: (x.querySelector('.sq-p') || x).getBoundingClientRect() }));
+      const chev = [];
+      for (let i = 0; i < pas.length; i++) for (let j = i + 1; j < pas.length; j++) {
+        const a = pas[i].r, z = pas[j].r;
+        if (a.left < z.right - 1 && z.left < a.right - 1 && a.top < z.bottom - 1 && z.top < a.bottom - 1) chev.push(`${pas[i].cle} × ${pas[j].cle}`);
+      }
+      const mat = coque.querySelector('path[data-sq-matiere]');
+      const surMatiere = [];
+      if (mat) {
+        const m = mat.getScreenCTM().inverse();
+        for (const x of pas) if (mat.isPointInFill(new DOMPoint((x.r.left + x.r.right) / 2, (x.r.top + x.r.bottom) / 2).matrixTransform(m))) surMatiere.push(x.cle);
+      }
+      const zone = coque.querySelector('[data-sq-zone]').getBoundingClientRect();
+      return { petites, chev, surMatiere, dessin: Math.round(zone.height), hauteur: innerHeight, page: document.documentElement.scrollWidth };
+    }, doigt);
+    for (const [nomF, w, h, doigt] of FORMATS_SQ) {
+      const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: doigt && w < 900, hasTouch: doigt });
+      const g = await c.newPage();
+      g.erreurs = [];
+      g.on('pageerror', (e) => g.erreurs.push(e.message));
+      g.on('console', (m) => { if (m.type() === 'error') g.erreurs.push(m.text().slice(0, 300)); });
+      const F = `section quelconque ${nomF}`;
+      // ---- vide : une adresse vide ouvre une section vide, le choix de la première pièce ouvert, Note PDF grisée, plein écran
+      await sqOuvrir(g);
+      const v0 = await g.evaluate(() => ({ etat: document.querySelector('[data-sq-editeur]').dataset.sqEtat, plein: document.body.hasAttribute('data-sq-plein'),
+        formes: !document.querySelector('#sq-formes').hidden, pdf: document.querySelector('[data-sq-act="note_pdf"]').getAttribute('aria-disabled') }));
+      verif(`${F} : une adresse vide ouvre une section VIDE, le choix de la première pièce ouvert, « Note PDF » grisée, l'éditeur en plein écran`,
+        v0.etat === 'vide' && v0.plein && v0.formes && v0.pdf === 'true', JSON.stringify(v0));
+      // ---- CHS Ø 1 100 × 10,2, trois entailles (P4) : Tube, « 1100 », « 10,2 », Enlever, toucher la paroi, « 150 », ✓ ×3
+      let n = 0;
+      await sqSel(g, doigt, '[data-sq-forme="tube"]'); n++;
+      await sqTaper(g, doigt, '1100', doigt ? 'suivant' : 'tab'); n++;
+      await sqTaper(g, doigt, '10,2'); n++;
+      await sqCalme(g);
+      await sqSel(g, doigt, '[data-sq-barre] [data-sq-outil="enlever"]'); n++;
+      await sqToucher(g, doigt, ...(await sqEcran(g, 0, 545))); n++;
+      await sqCalme(g, 250);
+      await sqTaper(g, doigt, '150'); n++;
+      await sqCalme(g, 400);
+      const prop = await g.evaluate(() => ({ pilule: (document.querySelector('#sq-suggestion') || {}).textContent || '',
+        fantomes: [...document.querySelectorAll('[data-sq-fantome]')].filter((x) => x.getBoundingClientRect().width > 0).length }));
+      verif(`${F} · CHS : « ✓ ×3 autour du centre » proposé SUR le dessin, les deux sœurs en fantôme`, /×3 autour du centre/.test(prop.pilule) && prop.fantomes === 2, JSON.stringify(prop));
+      if (nomF === 'tel' || nomF === 'pc') await g.screenshot({ path: path.join(OUT, `site_sq_chs_propose_${nomF}.png`) });
+      await sqSel(g, doigt, '#sq-suggestion [data-sq-act="accepter"]'); n++;
+      await sqCalme(g, 400);
+      let v = await sqValeurs(g);
+      for (const [k, att] of [['A', '303,74'], ['Iy', '450 971,49'], ['Iz', '450 971,49'], ['W:haut', '8 276,31'], ['W:bas', '8 199,48'], ['W:droite', '8 199,48'],
+        ['W:gauche', '8 199,48'], ['masse', '238,44']]) sqEgal(`${F} · CHS ×3 : ${k}`, v[k], att);
+      let cotes = await sqCotes(g);
+      verif(`${F} · CHS : la cote de l'entaille a la forme de ce qu'elle mesure (« ◠ 150 · R ext 550 », en arc) et « ×3 · 120° »`,
+        cotes.includes('◠ 150 · R ext 550') && cotes.includes('×3 · 120°') && await sqVisible(g, '[data-sq-cote-trait="2:largeur"] path.sq-cl'), cotes.join(' | '));
+      verif(`${F} · CHS : 7 gestes dont 3 valeurs tapées (spec § 0.3)`, n === 7, String(n));
+      const m4 = await sqMesurer(g, doigt);
+      verif(`${F} · au repos : cibles de 44 px au doigt, aucune pastille chevauchée ni posée sur la matière, rien ne dépasse (${w} px)`,
+        !m4.petites.length && !m4.chev.length && !m4.surMatiere.length && m4.page <= w + 1, JSON.stringify(m4));
+      if (w < 900) verif(`${F} · au téléphone, le dessin garde ${m4.dessin} px (60 % de ${h} au moins ; 345 en fenêtre basse)`, m4.dessin >= (h < 600 ? 300 : 0.6 * h), String(m4.dessin));
+      // ---- les résultats détaillés (G, Wpl, Iyz, Ip, torsion, cisaillement, Opérations) : au téléphone, la POIGNÉE ouvre la
+      //      feuille des résultats (85 % de la hauteur), « Détails » s'y voit et s'y touche, la poignée la referme ; aux autres
+      //      formats, « Détails » est dans la colonne (relecture du 07/12/2026 : la feuille faisait 1 px, et la poignée était
+      //      cachée en fenêtre basse — le harnais ne la touchait jamais)
+      const sqDetails = () => g.evaluate(() => {
+        const res = document.querySelector('#sq-resultats'), ed = document.querySelector('[data-sq-editeur]').getBoundingClientRect(), r = res.getBoundingClientRect();
+        const s = document.querySelector('details[data-sq-pli="details"] > summary');
+        s.scrollIntoView({ block: 'nearest' });
+        const q = s.getBoundingClientRect(), x = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+        return { ouverte: res.hasAttribute('data-sq-feuille'), h: Math.round(r.height), H: Math.round(ed.height), vu: s.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && q.height > 0,
+          atteint: !!x && s.contains(x), texte: document.querySelector('details[data-sq-pli="details"]').textContent.replace(/[  ]/g, ' ') };
+      });
+      const sqPoignee = () => g.evaluate(() => { const e = document.querySelector('#sq-resultats [data-sq-act="feuille"]'); if (!e) return null; const r = e.getBoundingClientRect();
+        return e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && r.width > 0 ? [r.left + r.width / 2, r.top + r.height / 2, Math.round(r.width), Math.round(r.height)] : null; });
+      let det;
+      // (la feuille est celle du TÉLÉPHONE, < 700 px de large ; la tablette portrait pose ses résultats sous le dessin,
+      //  spec § 2.3 : « Détails » y est vu et atteint dans la colonne — le contrôle à 820 px demandait une poignée qui n'y est pas)
+      if (w < 700) {
+        const p0 = await sqPoignee();
+        verif(`${F} : la poignée des résultats se voit et se touche (44 px au moins)`, !!p0 && p0[2] >= 44 && p0[3] >= 44, JSON.stringify(p0));
+        if (p0) await sqToucher(g, doigt, p0[0], p0[1]);
+        await g.waitForTimeout(350);
+        det = await sqDetails();
+        verif(`${F} : poignée touchée → la feuille des résultats (${det.h} px sur ${det.H} : 80 % au moins), « Détails » vu et atteint`,
+          det.ouverte && det.h >= 0.8 * det.H && det.vu && det.atteint, JSON.stringify({ ...det, texte: undefined }));
+        if (nomF === 'tel') await g.screenshot({ path: path.join(OUT, `site_sq_feuille_${nomF}.png`) });
+        const p1 = await sqPoignee();
+        if (p1) await sqToucher(g, doigt, p1[0], p1[1]);
+        await g.waitForTimeout(350);
+        const ferme = await g.evaluate(() => { const r = document.querySelector('#sq-resultats'); return !r.hasAttribute('data-sq-feuille') && r.getBoundingClientRect().height <= 110; });
+        verif(`${F} : la poignée, en haut de la feuille, la referme (la bande revient)`, !!p1 && ferme, JSON.stringify(p1));
+        if (nomF === 'tel') {                    // glisser la bande vers le haut l'ouvre aussi (les vrais événements tactiles)
+          const rb = await g.evaluate(() => { const r = document.querySelector('#sq-resultats').getBoundingClientRect(); return [r.left + 60, r.top + 40]; });
+          await sqGlisser(g, doigt, rb, [rb[0], rb[1] - 160]);
+          await g.waitForTimeout(350);
+          const ouv = await g.evaluate(() => document.querySelector('#sq-resultats').hasAttribute('data-sq-feuille'));
+          const p2 = await sqPoignee();
+          if (p2) await sqToucher(g, doigt, p2[0], p2[1]);
+          await g.waitForTimeout(300);
+          verif(`${F} : glisser la bande vers le haut ouvre la feuille des résultats`, ouv, String(ouv));
+        }
+      } else {
+        det = await sqDetails();
+        verif(`${F} : « Détails » vu et atteint dans la colonne des résultats`, det.vu && det.atteint, JSON.stringify({ ...det, texte: undefined }));
+      }
+      verif(`${F} : Détails dit le centre et les aires de cisaillement, « non calculés », la raison UNE fois`,
+        /It, Iw, centre et aires de cisaillement : non calculés — tube entaillé/.test(det.texte) && (det.texte.match(/non calcul/g) || []).length === 1, det.texte.slice(-260));
+      // ---- W haut (P9) : un toucher montre la fibre, G, v, la fibre d'origine enlevée et la ligne de formule chiffrée
+      await sqSel(g, doigt, '#sq-resultats [data-sq-w="haut"]');
+      await sqCalme(g, 250);
+      const lab = await g.$$eval('[data-sq-expl="W:haut"] text', (xs) => xs.map((x) => x.textContent.replace(/[  ]/g, ' ')));
+      const formule = norm(await g.evaluate(() => (document.querySelector('#sq-explication .sq-formule') || {}).textContent));
+      const encartT = norm(await g.evaluate(() => (document.querySelector('[data-sq-encart-vue] .sq-encart-g') || {}).textContent));
+      verif(`${F} · W haut (1 geste) : la fibre, G, « v haut = 544,894 », « avant : 550 · enlevée par ② », l'encart qui porte l'écart « 5,106 » et la formule « … 450 971,49 cm⁴ / 54,4894 cm = 8 276,31 cm³ »`,
+        await sqVisible(g, '[data-sq-fibre="haut"]') && await sqVisible(g, '[data-sq-fibre-origine="haut"]') && lab.includes('v haut = 544,894')
+        && lab.includes('avant : 550 · enlevée par ②') && formule.includes('450 971,49 cm⁴ / 54,4894 cm = 8 276,31 cm³') && /^5,106 · ×\d+$/.test(encartT),
+        `${lab.join(' | ')} || ${formule} || encart « ${encartT} »`);
+      await g.screenshot({ path: path.join(OUT, `site_sq_w_haut_${nomF}.png`) });
+      // ---- annuler, rétablir, vue entière : toujours au même endroit
+      await sqSel(g, doigt, '[data-sq-act="annuler"]');
+      await sqCalme(g, 300);
+      const annule = (await sqValeurs(g)).A;
+      await sqSel(g, doigt, '[data-sq-act="retablir"]');
+      await sqCalme(g, 300);
+      verif(`${F} · annuler (1 geste) : la troisième entaille partie (A 334,06) ; rétablir : 303,74`, norm(annule) === '334,06' && norm((await sqValeurs(g)).A) === '303,74', `${annule}`);
+      if (nomF === 'tel500' || nomF === 'tel') {
+        // P11 : un doigt DANS l'entaille ②, contre le flanc (la paroi du tube à 2 px) → « Lequel ? » nomme l'entaille et le tube
+        // (relecture du 07/12/2026 : ② était choisie d'office)
+        const a11 = (90 + 7.0) * Math.PI / 180;
+        await sqToucher(g, doigt, ...(await sqEcran(g, 545 * Math.cos(a11), 545 * Math.sin(a11))));
+        await g.waitForTimeout(300);
+        const lq = await g.$$eval('#sq-lequel:not([hidden]) button[data-sq-cible]', (xs) => xs.map((x) => x.textContent.replace(/[  ]/g, ' ')));
+        verif(`${F} · P11 : un doigt dans l'entaille contre la paroi → « Lequel ? » nomme l'entaille et le tube`,
+          lq.length >= 2 && lq.some((t) => /Entaille/.test(t)) && lq.some((t) => /Tube/.test(t)), lq.join(' | '));
+        if (lq.length) await sqSel(g, doigt, '#sq-lequel button[data-sq-cible]');
+      }
+      // ---- trois membrures (P7) : Tube 50 × 3, Répéter, Symétrique, « 300 », Ajouter, Tube « 40 », la médiatrice, « 250 »
+      await sqOuvrir(g);
+      n = 0;
+      await sqSel(g, doigt, '[data-sq-forme="tube"]'); n++;
+      await sqTaper(g, doigt, '50', doigt ? 'suivant' : 'tab'); n++;
+      await sqTaper(g, doigt, '3'); n++;
+      await sqCalme(g);
+      await sqSel(g, doigt, '[data-sq-barre] [data-sq-outil="repeter"]'); n++;
+      await sqSel(g, doigt, '#sq-minibarre [data-sq-act="sym"]'); n++;
+      await sqCalme(g, 400);
+      await sqTaper(g, doigt, '300'); n++;
+      await sqCalme(g, 400);
+      await sqSel(g, doigt, '[data-sq-barre] [data-sq-outil="ajouter"]'); n++;
+      await sqSel(g, doigt, '[data-sq-forme="tube"]'); n++;
+      await sqTaper(g, doigt, '40'); n++;
+      await sqCalme(g, 400);
+      // (pendant la pose, le tube qui suit le pointeur ne change pas les résultats : ils restent ceux des deux tubes,
+      //  8,86 cm², jusqu'au dépôt — l'aperçu de sa place de départ s'y affichait, G et axes 1/2 compris, vu le 07/12/2026)
+      const rPose = await g.evaluate(() => ({ A: (document.querySelector('#sq-resultats [data-sq-res="A"] .sq-v') || {}).textContent,
+        prov: document.querySelector('#sq-resultats').hasAttribute('data-sq-provisoire') }));
+      verif(`${F} · membrures : pendant la pose du tube haut, les résultats restent ceux des deux tubes (A 8,86 cm²), rien de provisoire`,
+        norm(rPose.A) === '8,86' && !rPose.prov, JSON.stringify(rPose));
+      for (let i = 0; i < 3 && doigt; i++) {                 // (fenêtre basse : la vue s'élargit d'un pincement, un geste de plus)
+        const [, vy] = await sqEcran(g, 0, 240);
+        const zr = await g.evaluate(() => { const r = document.querySelector('[data-sq-zone]').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+        if (vy > zr[1] + 30 && vy < zr[3] - 30) break;
+        await sqPincer(g, [(zr[0] + zr[2]) / 2, (zr[1] + zr[3]) / 2], 0.55); n++;
+        await sqCalme(g, 150);
+      }
+      await sqToucher(g, doigt, ...(await sqEcran(g, doigt ? 4 : 2, 240))); n++;
+      await sqCalme(g, 400);
+      await sqTaper(g, doigt, '250'); n++;
+      await sqCalme(g, 400);
+      v = await sqValeurs(g);
+      for (const [k, att] of [['A', '12,35'], ['G', '0,00 ; 70,61'], ['Iy', '1 594,47'], ['Iz', '2 023,91'], ['W:haut', '79,97'], ['W:bas', '166,77'],
+        ['W:droite', '115,65'], ['W:gauche', '115,65'], ['masse', '9,692']]) sqEgal(`${F} · membrures : ${k}`, v[k], att);
+      cotes = await sqCotes(g);
+      verif(`${F} · membrures : « entraxe 300 » et « 250 au-dessus des centres » écrits sur le dessin ; ${n} gestes (11, + 1 pincement en fenêtre basse)`,
+        cotes.includes('entraxe 300') && cotes.includes('250 au-dessus des centres') && (n === 11 || (h < 600 && n === 12)), `${n} · ${cotes.join(' | ')}`);
+      await g.screenshot({ path: path.join(OUT, `site_sq_membrures_${nomF}.png`) });
+      if (nomF === 'tel' || nomF === 'pc') {
+        // ---- le contour libre (P13) : Contour, quatre sommets, Fermer, « Sommets », l'arête du haut « R 50 » (relecture du
+        //      07/12/2026 : ni arc, ni table) ; au PC, la poignée de l'arc ramenée sur la corde la redresse
+        await sqOuvrir(g);
+        await sqSel(g, doigt, '[data-sq-forme="contour"]');
+        for (const [y, z] of [[-50, 0], [50, 0], [50, 50], [-50, 50]]) { await sqToucher(g, doigt, ...(await sqEcran(g, y, z))); await g.waitForTimeout(150); }
+        await sqSel(g, doigt, '#sq-minibarre [data-sq-act="fermer"]');
+        await sqCalme(g, 400);
+        await sqSel(g, doigt, '#sq-minibarre [data-sq-act="sommets"]');
+        const so = await g.$$eval('#sq-sommets:not([hidden]) .sq-so-l', (xs) => xs.map((x) => x.textContent.replace(/[  ]/g, ' ')));
+        verif(`${F} · contour : quatre sommets posés, la table « Sommets » (y, z, R de chaque arête)`, so.length === 4 && so[0].includes('y = −50') && so[0].includes('z = 0')
+          && so[2].includes('y = 50') && so[2].includes('z = 50') && so[2].includes('segment'), so.join(' | '));
+        await sqSel(g, doigt, '#sq-sommets [data-sq-mot$=":R2"]');
+        await sqTaper(g, doigt, '50');
+        await sqCalme(g, 400);
+        v = await sqValeurs(g);
+        const ops13 = norm(await g.evaluate(() => (document.querySelector('[data-sq-pli="operations"]') || {}).textContent));
+        verif(`${F} · P13 : l'arête du haut en R 50 → A 89,27 cm², G (0,00 ; 45,33), Iy 642,66, Iz 662,10 cm⁴ ; « 1 arc » dans sa phrase`,
+          norm(v.A) === '89,27' && norm(v.G) === '0,00 ; 45,33' && norm(v.Iy) === '642,66' && norm(v.Iz) === '662,10' && /1 arc/.test(ops13), `${JSON.stringify(v)} · ${ops13.slice(0, 80)}`);
+        await g.screenshot({ path: path.join(OUT, `site_sq_contour_${nomF}.png`) });
+        if (!doigt) {
+          const pg = await g.evaluate(() => { const e = document.querySelector('.sq-a-cintre[data-sq-cintre$=":R2"]'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+          if (pg) await sqGlisser(g, doigt, pg, await sqEcran(g, 0.5, 50.3));
+          await sqCalme(g, 400);
+          verif(`${F} · contour : la poignée de l'arc tirée sur la corde la redresse (A 50,00 cm²)`, !!pg && norm((await sqValeurs(g)).A) === '50,00', JSON.stringify(pg));
+        }
+      }
+      if (nomF === 'tel') {
+        // ---- une forme impossible : Tube Ø 100, t 60 → refusée dans le pavé même, avec la raison du moteur ; t 3 → posé
+        await sqOuvrir(g);
+        await sqSel(g, doigt, '[data-sq-forme="tube"]');
+        await sqTaper(g, doigt, '100', 'suivant');
+        await sqTaper(g, doigt, '60');
+        await sqCalme(g, 600);
+        await g.waitForTimeout(300);
+        const r5 = await g.evaluate(() => ({ cle: (document.querySelector('#sq-saisie:not([hidden])') || { dataset: {} }).dataset.sqCle,
+          borne: (document.querySelector('#sq-saisie .sq-s-borne:not([hidden])') || {}).textContent || '', ok: !!(document.querySelector('.pave [data-touche="ok"]') || {}).disabled,
+          objets: document.querySelectorAll('g[data-sq-objet]').length }));
+        verif(`${F} : un tube Ø 100 × 60 n'est pas posé : le pavé se rouvre sur t avec la raison du moteur (« t = 60 mm ≥ d/2 = 50 mm »), « 60 » refusé`,
+          r5.cle === 'forme:t' && /t = 60 mm ≥ d\/2 = 50 mm/.test(norm(r5.borne)) && r5.ok && r5.objets === 0, JSON.stringify(r5));
+        await sqTaper(g, doigt, '3');
+        await sqCalme(g, 400);
+        const a5 = (Math.PI * (50 * 50 - 47 * 47) / 100).toFixed(2).replace('.', ',');
+        verif(`${F} : … puis « 3 » : le tube Ø 100 × 3 est posé (A ${a5} cm²)`, norm((await sqValeurs(g)).A) === a5, norm((await sqValeurs(g)).A));
+      }
+      // ---- Plat percé (P10) : ⋯, Plat percé, le trou ②, sa cote, « 89 », W droite
+      await sqOuvrir(g);
+      n = 0;
+      await sqSel(g, doigt, '[data-sq-act="menu"]'); n++;
+      await sqSel(g, doigt, '[data-sq-exemple="plat_perce"]'); n++;
+      await sqCalme(g, 400);
+      await sqToucher(g, doigt, ...(await sqEcran(g, -50, 0))); n++;
+      await sqCalme(g, 250);
+      await sqSel(g, doigt, '.sq-pastille[data-sq-cote="2:y"]'); n++;
+      await sqTaper(g, doigt, '89'); n++;
+      await sqCalme(g, 400);
+      await sqSel(g, doigt, '#sq-resultats [data-sq-w="droite"]'); n++;
+      await sqCalme(g, 250);
+      v = await sqValeurs(g);
+      const labD = await g.$$eval('[data-sq-expl="W:droite"] text', (xs) => xs.map((x) => x.textContent.replace(/[  ]/g, ' ')));
+      verif(`${F} · Plat percé, ② à +89 : A 31,20 cm², W droite 76,98 cm³ (le site audité : 62,8), la fibre au bord à 78 « avant : 100 · enlevée par ② » ; ${n} gestes (6)`,
+        norm(v.A) === '31,20' && norm(v['W:droite']) === '76,98' && labD.includes('avant : 100 · enlevée par ②') && n === 6, `${n} · ${JSON.stringify(v)} · ${labD.join(' | ')}`);
+      // ---- demi-HEA 200 depuis le vide (P1) : Profilé, « 200 », Couper, le trait sur l'axe y, toucher le haut, ✓
+      await sqOuvrir(g);
+      n = 0;
+      await sqSel(g, doigt, '[data-sq-forme="profil"]'); n++;
+      await sqTaper(g, doigt, '200'); n++;
+      await sqCalme(g, 400);
+      await sqSel(g, doigt, '[data-sq-barre] [data-sq-outil="couper"]'); n++;
+      const zr = await g.evaluate(() => { const r = document.querySelector('[data-sq-zone]').getBoundingClientRect(); return [r.left, r.right]; });
+      const y0 = (await sqEcran(g, 0, 0))[1];
+      await sqGlisser(g, doigt, [zr[0] + 14, y0 + 2], [zr[1] - 14, y0 + 3]); n++;
+      await sqCalme(g, 350);
+      await sqToucher(g, doigt, ...(await sqEcran(g, 0, 55))); n++;
+      await sqCalme(g, 350);
+      // (la chute ENTIÈRE dans le dessin avant ✓ : au PC, l'aperçu recadrait la vue sur ce qui reste et l'aile haute
+      //  hachurée sortait du dessin — vu le 07/12/2026 sur la capture, le harnais ne regardait que sa présence)
+      // (la chute est le demi-plan découpé par la pièce visée : ce que l'œil voit tient dans l'intersection de leurs deux
+      //  boîtes — la boîte du demi-plan seul déborde toujours)
+      const chute = await sqVisible(g, '[data-sq-chute]') && await g.evaluate(() => {
+        const c = document.querySelector('[data-sq-chute]').getBoundingClientRect(), p = document.querySelector('g[data-sq-objet="1"]').getBoundingClientRect();
+        const z = document.querySelector('[data-sq-zone]').getBoundingClientRect();
+        const r = { left: Math.max(c.left, p.left), right: Math.min(c.right, p.right), top: Math.max(c.top, p.top), bottom: Math.min(c.bottom, p.bottom) };
+        // (et les textes de la scène gardent leur taille d'écran : sans recadrage, l'aperçu n'ajustait plus les textes « fixes »
+        //  de la scène neuve — ② et G de 29 à 69 px de haut, vu le 07/12/2026)
+        const hmax = Math.max(0, ...[...document.querySelectorAll('[data-sq-scene] text')].filter((t) => t.checkVisibility()).map((t) => t.getBoundingClientRect().height));
+        return r.right > r.left && r.bottom > r.top && r.top >= z.top - 1 && r.bottom <= z.bottom + 1 && r.left >= z.left - 1 && r.right <= z.right + 1 && hmax <= 24;
+      });
+      const prov = await g.evaluate(() => document.querySelector('#sq-resultats').hasAttribute('data-sq-provisoire'));
+      if (nomF === 'tel' || nomF === 'pc') await g.screenshot({ path: path.join(OUT, `site_sq_hea_chute_${nomF}.png`) });
+      await sqSel(g, doigt, '#sq-minibarre [data-sq-act="valider"]'); n++;
+      await sqCalme(g, 400);
+      v = await sqValeurs(g);
+      verif(`${F} · demi-HEA 200 : la chute hachurée, ENTIÈRE dans le dessin (textes à leur taille), et les résultats provisoires AVANT ✓ ; après : A 26,92, W haut 16,64, W bas 87,26 cm³, « 95 du bas » ; ${n} gestes (6)`,
+        chute && prov && norm(v.A) === '26,92' && norm(v['W:haut']) === '16,64' && norm(v['W:bas']) === '87,26' && (await sqCotes(g)).includes('95 du bas') && n === 6,
+        `${n} · chute ${chute} · prov ${prov} · ${JSON.stringify(v)}`);
+      if (nomF === 'tel' || nomF === 'pc') {
+        // ---- une ANCIENNE adresse : l'ancien Plat percé (② à +89) relu, l'écart dit une fois ; l'adresse porte désormais d=
+        await sqOuvrir(g, '&n=3&k1=plat&b1=200&h1=20&y1=0&z1=0&k2=plat&b2=22&h2=20&y2=89&z2=0&v2=1&k3=plat&b3=22&h3=20&y3=50&z3=0&v3=1');
+        const toast = norm(await g.evaluate(() => (document.querySelector('#toast') || {}).textContent));
+        verif(`${F} : une ancienne adresse se relit (W droite 76,98) et dit l'écart avec l'ancien calcul (« W droite 62,82 → 76,98 cm³ ») ; l'adresse porte d=`,
+          /W droite 62,82 → 76,98 cm³/.test(toast) && norm((await sqValeurs(g))['W:droite']) === '76,98' && /[?&]d=/.test(g.url()), toast);
+        // ---- la fiche « Formules de section » par le menu ⋯, puis retour : la même section
+        const avant = new URL(g.url()).searchParams.get('d');
+        await sqSel(g, doigt, '[data-sq-act="menu"]');
+        await sqSel(g, doigt, '[data-sq-act="formules"]');
+        await g.waitForSelector('.fo-fiche[data-fiche="formules"]', { timeout: 60000 });
+        await g.waitForTimeout(300);
+        await g.locator('.bib-barre .rdm-vues button[data-valeur="calculer"]').click();
+        await g.waitForSelector('[data-sq-editeur] #sq-resultats .sq-res-c', { timeout: 60000 });
+        await sqCalme(g, 400);
+        verif(`${F} : éditeur → « Formules de section » (menu ⋯) → éditeur : la même section (d), les mêmes résultats`,
+          new URL(g.url()).searchParams.get('d') === avant && norm((await sqValeurs(g))['W:droite']) === '76,98', new URL(g.url()).search.slice(0, 80));
+        // ---- la note PDF, faite dans le navigateur (le paquet de la note chargé à la demande)
+        const t0 = Date.now();
+        const [dl] = await Promise.all([g.waitForEvent('download', { timeout: 180000 }), sqSel(g, doigt, '[data-sq-act="note_pdf"]')]);
+        const fichier = path.join(OUT, `site_sq_note_${nomF}.pdf`);
+        await dl.saveAs(fichier);
+        const octets = require('fs').statSync(fichier).size;
+        verif(`${F} : « Note PDF » télécharge la note (${octets} octets, ${Date.now() - t0} ms)`, octets > 20000 && /\.pdf$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+      }
+      verif(`${F} : aucune erreur JavaScript`, !g.erreurs.length, g.erreurs.join(' | ').slice(0, 300));
       await c.close();
     }
   }
@@ -9745,7 +10878,9 @@ const principal = async () => {
       // (DAL8, 13/11/2026 : la dalle détaille « hmin = 12,6 + 3,5 = 16,1 cm » — on lit la somme, le dernier membre)
       ['h min', /hmin\s*=\s*(?:[\d,]+\s*\+\s*[\d,]+\s*=\s*)?(\d+(?:,\d+)?)\s*cm/, (v) => `${v} cm`], ['A s,requis', /As,requis\s*=\s*(\d+)/, (v) => `= ${v} mm`],
       ['A s,posé', /As,posé\s*=\s*(\d+)\s*mm²/, (v) => `${v} mm²`], ['A s,néc', /As,néc\s*=\s*(\d+)/, (v) => `= ${v} mm`],
-      ['A s', /As\s*=\s*(\d+)\s*mm²/, (v) => `${v} mm²`], ['η', /η\s*(\d+)\s*%/, (v) => `${v} %`],
+      // (03/12/2026) η lu À LA DÉCIMALE quand la pastille l'écrit ainsi : les soudures écrivent leur taux par une règle unique
+      // (acier/soudures/affichage.taux_texte : « 60,7 % », « 100,04 % ») — la note imprime le même texte
+      ['A s', /As\s*=\s*(\d+)\s*mm²/, (v) => `${v} mm²`], ['η', /η\s*(\d+(?:,\d+)?)\s*%/, (v) => `${v} %`],
       // (les barres en acier : le taux de chaque MÉTHODE se lit sur sa carte — ``tauxCartes``, plus bas ; la note écrit le même
       // taux sous le nom de la barre : « 88 % ELS · 58 % Eurocode 3 »)
       // (le Générateur SAF, 14/11/2026 : la contrainte de contact — « σ 1,12 kg/cm² » dans la pastille, « 110,2 kPa » dans la
@@ -9817,13 +10952,18 @@ const principal = async () => {
         }, [id, k, riches.etats[k], (riches.carnets || {})[k] || null]);
         await pretEcran(g, { apres: await ouvrir(g, `${BASE}/${MODS[k].page}?note=${id}`) });
         await g.waitForFunction(() => { const r = document.getElementById('resultat'); return r && !r.querySelector('.attente') && r.textContent.trim().length > 20; }, null, { timeout: 60000 }).catch(() => {});
-        if (tel) { await g.click('.mtabs [data-onglet="resultat"]'); await g.waitForTimeout(300); }
+        // (04/12/2026 — le harnais SUIT la disposition « phrase » des soudures : pas d'onglets au téléphone, la carte est dans le
+        //  flux ; les cas sont nommés par le mot « cas » de la phrase — son éditeur les liste — ; le taux est en tête de la carte,
+        //  sans « η »)
+        const phraseNote = await g.evaluate(() => document.body.dataset.disposition === 'phrase');
+        if (tel && !phraseNote) { await g.click('.mtabs [data-onglet="resultat"]'); await g.waitForTimeout(300); }
         // ce que l'écran montre : les noms des éléments (la liste de l'établi compact, ou celle « Dans cette note »), le taux
         // de chaque élément de la liste, et le texte VISIBLE du cadre Résultat
         const ecran = await g.evaluate(() => {
           const premier = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
           const noms = [...document.querySelectorAll('.et-elt-liste .et-elt-i .nom')].map((e) => e.textContent.trim())
-            .concat([...document.querySelectorAll('#donnees .elements .ni .t')].map((e) => (e.querySelector('.nom') ? e.querySelector('.nom').textContent.trim() : premier(e))));
+            .concat([...document.querySelectorAll('#donnees .elements .ni .t')].map((e) => (e.querySelector('.nom') ? e.querySelector('.nom').textContent.trim() : premier(e))))
+            .concat([...document.querySelectorAll('#sdr-editeur [data-sd-ed="cas"] [data-activer]')].map((e) => e.textContent.trim()));
           const pcts = [...document.querySelectorAll('#donnees .elements .ni .pct')].map((e) => e.textContent.trim());
           const r = document.getElementById('resultat');
           const vu = r.checkVisibility({ visibilityProperty: true, opacityProperty: true });
@@ -9832,6 +10972,12 @@ const principal = async () => {
         const tEcran = norm(ecran.texte);
         const chiffres = [];
         for (const [nom, re, forme] of CHIFFRES) { const m = tEcran.match(re); if (m) chiffres.push([nom, forme(m[1])]); }
+        if (phraseNote) {
+          const tx = await g.evaluate(() => { const e = document.querySelector('#resultat .sdr-carte .sdr-tete .sdr-taux');
+            return e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ? e.textContent.trim() : ''; });
+          const m = tx.match(/(\d+(?:,\d+)?)\s*%/);
+          if (m) chiffres.push(['η', `${m[1]} %`]);
+        }
         // (26/11/2026 — le harnais SUIT la revue de l'écran des assemblages : plus de gros « η N % » en tête du résultat ; le
         //  taux de l'assemblage ouvert se lit dans l'en-tête du bloc « Vérifications » — « À vérifier · 56 % » —, et la note
         //  l'écrit « η max 56,3 % » : comparé comme le « η » d'avant, à l'arrondi près)
@@ -9876,13 +11022,21 @@ const principal = async () => {
           await g.keyboard.press('Escape');
           await g.waitForTimeout(150);
         }
-        verif(`note PDF · ${k} · ${fmt} : le bouton « Note PDF » est visible, dans l'écran, à sa taille, actif${tel ? ' (barre du bas, et dans le menu ⋯)' : ''}`,
-          bouton && bouton.l >= 30 && bouton.h >= 28 && !bouton.grise && bouton.dedans && (!tel || (menu && menu.vu && !menu.grise)),
+        // (04/12/2026 — le harnais SUIT la disposition « phrase » : au téléphone, le bas de l'écran est la carte, sans barre
+        //  du bas ; la note PDF s'y prend dans le menu ⋯, et le clic se fait là)
+        const parMenu = tel && phraseNote;
+        verif(`note PDF · ${k} · ${fmt} : le bouton « Note PDF » est visible, dans l'écran, à sa taille, actif${tel ? (parMenu ? ' (dans le menu ⋯ : la page « phrase » n\'a pas de barre du bas)' : ' (barre du bas, et dans le menu ⋯)') : ''}`,
+          parMenu ? !!(menu && menu.vu && !menu.grise)
+            : bouton && bouton.l >= 30 && bouton.h >= 28 && !bouton.grise && bouton.dedans && (!tel || (menu && menu.vu && !menu.grise)),
           JSON.stringify({ bouton, menu }));
         // le téléchargement, ou le refus du moteur (un message rouge) : le premier des deux — un refus n'attend pas trois minutes
         const t0 = Date.now();
         const attendu = g.waitForEvent('download', { timeout: 180000 }).catch(() => null);
-        await g.click(sel);
+        if (parMenu) {
+          await g.click('#menu-m');
+          await g.waitForTimeout(200);
+          await g.click('#mmenu [data-action="pdf"]');
+        } else await g.click(sel);
         const refus = g.waitForFunction(() => { const e = document.getElementById('toast'); return e && e.classList.contains('erreur') && e.checkVisibility(); },
           null, { timeout: 180000 }).then(() => 'refus', () => null);
         const premier = await Promise.race([attendu, refus]);
@@ -10685,10 +11839,10 @@ const principal = async () => {
   await p.goto(`${BASE}/index.html`);
   await p.waitForTimeout(300);
   const n = await p.$$eval('#recentes .rcard', (e) => e.length);
-  // (les formats, « télécharger », « météo », la sonde, l'enregistrement, le pilote, l'envoi, les plaques, la bibliothèque, les assemblages (lot B) et le sol travaillent dans leurs propres navigateurs : leurs notes ne sont pas ici)
+  // (les formats, « télécharger », « météo », la sonde, l'enregistrement, le pilote, l'envoi, les plaques, la bibliothèque, les assemblages (lot B) et le sol travaillent dans leurs propres navigateurs : leurs notes ne sont pas ici ; les soudures aussi, un navigateur par parcours et par format, 07/12/2026)
   // (« piege » seul n'en crée aucune : ses deux .stab s'ouvrent sans être écrits — un calcul ouvert n'écrit rien tant
   //  qu'on ne le modifie pas, décision D1 du 10/11/2026 — le contrôle rougissait sur ce filtre seul, avant le lot S4 déjà)
-  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_acier', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'sol', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
+  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_acier', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'sol', 'soudures', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
   // une vignette est un dessin : un tableau (vue HTML d'un module de consultation) y serait coupé et illisible
   const vignettes = await p.$$eval('#recentes .rcard', (cs) => cs.map((c) => ({ page: c.getAttribute('href').split('?')[0],
     v: c.querySelector('.thumb').firstElementChild ? c.querySelector('.thumb').firstElementChild.tagName.toLowerCase() : '' })));

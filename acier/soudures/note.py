@@ -1,680 +1,482 @@
 # -*- coding: utf-8 -*-
-"""Note de calcul « Soudures » — DEUX pages A4 paysage, sur le kit ``ndc_pdf``
-des notes de l'application (palette Encre, mêmes marges et mêmes polices que
-les notes d'assemblage et de plancher).
+"""Note de calcul « Soudures » « à la main » (spécification de l'écran § 17 ; cahier § 5) : UNE feuille A4 paysage par cas
+(le format validé du kit ``ndc_pdf``, palette Encre, mêmes polices que les autres notes), qui se lit de gauche à droite, du
+croquis au verdict, puis ses annexes.
 
-Page 1 · CALCUL : bandeau (statut, η max, cordon et point gouvernants,
-critère, la méthode CHOISIE, la configuration, les efforts et la méthode en
-deux lignes), puis trois colonnes — les SCHÉMAS TECHNIQUES tels qu'à l'écran
-(les scènes de ``schemas.py`` peintes en vectoriel par le peintre du kit des
-assemblages, source unique) avec l'encart LA GORGE et les HYPOTHÈSES ; le
-tableau des CORDONS et celui des EFFORTS avec les propriétés du groupe ; le
-tableau des VÉRIFICATIONS par point, la VÉRIFICATION AU POINT GOUVERNANT
-écrite comme à la main (le critère de la méthode choisie en typographie
-mathématique, puis les substitutions numériques de ``formules.py`` : groupe,
-point, critère — testées contre le moteur) et la CONCLUSION. La note
-n'imprime QUE la méthode choisie ; la comparaison des quatre lectures reste
-à l'écran (carte RÉSULTAT, onglet Détail).
+La feuille d'un cas :
 
-Page 2 · MÉTHODE ET DÉTAIL : les sections de ``methode.py`` de la méthode
-choisie (mêmes textes que l'onglet Méthode), la CARTE DES TAUX de tous les
-cordons, le détail complet par point s'il ne tenait pas en page 1, les
-références, et un cartouche (cas, configuration, méthode, acier, date ·
-indice, échelle du dessin).
+- le BANDEAU : le titre est LA PHRASE de l'écran (« S1 — Plat sur âme · soudé en C 150 / 200 / 150 · … », R2) ; la pastille
+  porte le statut du moteur et le taux (``affichage.taux_texte``) ; une ligne fige le référentiel de la note (édition,
+  annexe, fu, βw, γM2) et dit d'où viennent les efforts (« actions de calcul du groupe entier », « ½ par plat (symétrie
+  établie) · charge totale … · par plat … », « actions de chaque plat ») ;
+- 1 CROQUIS : la SCÈNE commune à l'écran (``scene.py``) peinte à l'échelle (``croquis.py``), vu depuis +z — l'élévation d'une
+  pièce posée, la coupe de deux plats à côté ; 2 CORDONS : le tableau des longueurs, gorges, passes et taux ;
+- 3 LE GROUPE, 4 LE TRANSPORT EN G, 5 AU POINT CRITIQUE (q direct + q moment = q), 6 LA PROJECTION SUR LA GORGE,
+  7 LA VÉRIFICATION de la méthode choisie : chaque formule avec ses nombres substitués, le résultat et l'unité
+  (``note_calcul.py`` écrit les lignes, chacune tirée du moteur) ; la CONCLUSION : le même statut que la pastille, le taux
+  une seconde et dernière fois, chaque réserve ouverte avec sa référence, ce qui est vérifié.
 
-``derniers_avertissements`` : débordements de colonne (vide si tout tient) ;
-la note est d'abord composée en taille normale, puis en taille réduite si une
-colonne déborde (variante « serrée »), comme les autres notes.
+Les ANNEXES du cas (page suivante) : A1 tous les points vérifiés (q direct, q moment, q, σ⊥, τ⊥, τ∥, η), A2 la méthode et
+ses clauses, l'édition, l'ANB, les sources (et la convention d'origine d'une note v1 migrée), A3 les quatre lectures
+chacune à son point, A4 les autres cas de la note. Un tableau A1 trop long se poursuit sur une page de suite.
+
+Aucune redondance : la méthode et l'acier s'écrivent une fois (le bandeau et la phrase), les efforts une fois (la phrase,
+puis transportés en G), le taux deux fois (pastille et conclusion).
+
+Le site pose les pages de chaque cas de sa note dans un seul document (``api_web/note_cas.py`` : ``mise_en_page``,
+``poser``) ; ``generer_note`` fait la note d'un cas seul, par les mêmes fonctions. ``derniers_avertissements`` : les
+débordements (vide si tout tient) — la note est composée en taille normale, puis serrée si une colonne déborde.
 """
-import math
 import os
 import tempfile
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from reportlab.lib.pagesizes import A4, landscape
 
 from ndc_pdf import data as ndc_data
 from ndc_pdf import kit as KIT
-from ndc_pdf.kit import Doc, Frame, chip, formula, mix
+from ndc_pdf.kit import Doc, Frame, mix
 from ndc_pdf.styles import Encre
-from ndc_pdf.svg import peindre_svg
-from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre as peindre_scene   # peintre des scènes du kit
 
-from . import configurations as CF
-from . import criteres as K
-from . import dessin as DS
+from . import croquis as CQ
 from . import etat as ET
-from . import formules as FO
-from . import methode as ME
-from . import schemas as SC
+from . import note_calcul as NC
+from . import scene as SCN
+from .affichage import taux_texte
 
 A4L = landscape(A4)
-M, BAS, GAP = 22, 40, 12
-LARG = (318, 212)                     # colonnes 1 et 2 de la page 1 ; la 3e prend le reste
-S_TAB_H, S_DATA = 5.6, 7.0
-LEAD_TAB = 8.8
-TITRE = "Soudures — cordons d'angle et bout à bout"
-STATUTS = {ET.OK: ("CONFORME", "ok"), ET.ATTENTION: ("CONFORME · ATTENTION", "att"), ET.NOK: ("NON CONFORME", "ko"),
-           ET.REFUS: ("CALCUL IMPOSSIBLE", "mut")}
-MODES = {K.EUROCODE: "Eurocode (ELU)", K.ELS: "Méthode ELS du bureau"}
-MODES_PHRASE = {K.EUROCODE: "l'Eurocode (efforts de calcul, ELU)", K.ELS: "la méthode ELS du bureau (efforts de service)"}
-LEGENDE = ("Dessins : pièces au trait fort, sections hachurées, cordons en bande ocre à leur taille a·√2 (symbole EN 22553), "
-           "◉ point gouvernant et son taux, flèches rouges dans le sens des efforts saisis (⊙ vers soi, ⊗ vers le fond, ⇒ vecteur moment), cotes en mm. "
-           "Répartition élastique des six composantes sur les gorges ; f évaluée au début, au milieu et à la fin de la longueur efficace de chaque cordon.")
-NOTATIONS = ("f : force par unité de longueur sur le cordon (N/mm) · a : gorge · l_eff : longueur efficace (l − 2a sans retours d'angle) · "
-             "σ⊥, τ⊥, τ∥ : composantes sur la gorge (EN 1993-1-8 fig. 4.5) · σ_c = √(σ⊥² + 3(τ⊥² + τ∥²)) · η : taux · "
-             "k : kg par mm de gorge et par cm de cordon (méthode ELS du bureau).")
+M, GAP, BAS = 22, 12, 30
+LARG = (340, 214)                        # colonnes 1 et 2 de la feuille ; la 3e prend le reste
 VARIANTES = ((1.0, "normale"), (0.92, "serrée"))
-N_POINTS_P1 = 14
-# la méthode du point gouvernant dans le titre de la vérification : courte, le titre tient dans sa colonne (SDR-12)
-TITRES_COURTS = {"directionnelle": "directionnelle", "simplifiee": "simplifiée", "els": "ELS du bureau",
-                 "pleine": "la pièce", "pleine_els": "la pièce, ELS"}
-
-
-def _fmt(x, nd=1) -> str:
-    if x is None:
-        return "—"
-    if isinstance(x, float) and (math.isinf(x) or math.isnan(x)):
-        return "∞"
-    return f"{x:,.{nd}f}".replace(",", " ").replace(".", ",")
-
-
-def _g(v) -> str:
-    """Un nombre « tel quel » (sans zéros inutiles), virgule décimale."""
-    return f"{float(v):g}".replace(".", ",")
-
-
-def _pct(t) -> str:
-    if t is None:
-        return "—"
-    return f"{t * 100:.0f} %"
-
-
-def _tr(p: Dict, cle: str = "troncons") -> str:
-    t = p.get(cle) or {}
-    n = int(t.get("n", 0) or 0)
-    return f"par {n} tronçon{'s' if n > 1 else ''} de {_g(float(t.get('l', 0)))} mm" if n >= 1 else "continu"
-
-
-def _jonction(p: Dict, cle: str = "jonction", cle_a: str = "a", cle_p: str = "p", cle_r: str = "renfort", cle_tr: str = "troncons") -> str:
-    """Le type de jonction en clair : « cordons d'angle a 5 continu », « pénétration partielle p 6 + renfort a_r 3 … »,
-    « pleine pénétration (la soudure vaut la pièce) »."""
-    jon = p.get(cle, "angle")
-    if jon == "pleine":
-        return "pleine pénétration (la soudure vaut la pièce)"
-    if jon == "partielle":
-        r = float(p.get(cle_r, 0) or 0)
-        return f"pénétration partielle p {_g(p.get(cle_p, 0))}" + (f" + renfort a_r {_g(r)} (gorge {_g(float(p.get(cle_p, 0)) + r)})" if r > 0 else "") + f" {_tr(p, cle_tr)}"
-    return f"cordons d'angle a {_g(p[cle_a])} {_tr(p, cle_tr)}"
+STATUTS = NC.STATUTS
+_raison = NC.raison
 
 
 class Calcul:
-    """Tout ce que la note imprime, calculé une fois : moteur, dessins, textes."""
+    """Tout ce que la note imprime d'un cas, calculé une fois : le résultat du moteur, la scène."""
 
     def __init__(self, etat: Dict, cas: Dict):
         self.etat, self.cas = etat, cas
         self.res = ET.verifier(cas)
-        self.vues = SC.vues(self.res, SC.options_schemas(lvl=1))      # les scènes du kit, cotations principales
-        self.svg_gorge = DS.encart_gorge(self.res)
-        self.acier = self.res["acier"]
-        self.meth = self.res["methode"]
+        SP, _ = NC.site()
+        self.sc = SCN.scene(cas, self.res, {"charge_absente": SP.charge_absente(cas)})
+        self._autres = None
 
-    # --- lignes de données de l'en-tête
-    def ligne_configuration(self) -> str:
-        """La configuration et l'acier, la ligne du bandeau."""
-        p = self.cas["params"]
-        s = self.configuration()
-        if self.acier is None:        # le moteur a refusé l'acier (épaisseur au-delà des tableaux de l'ANB) : le refus est dans les messages
-            return s + f" · acier A {p.get('nuance_A', 'S235')} / B {p.get('nuance_B', 'S235')} → référence —"
-        return (s + f" · acier A {p.get('nuance_A', 'S235')} / B {p.get('nuance_B', 'S235')} → référence {self.acier['nuance_ref']} "
-                f"(fu {_g(self.acier['fu'])}, βw {_g(self.acier['bw'])})")
-
-    def configuration(self) -> str:
-        """La configuration seule (sans l'acier) : le bandeau la complète, le cartouche la montre dans sa case."""
-        p, cfg = self.cas["params"], self.cas["config"]
-        lib = CF.CONFIGS[cfg]["libelle"]
-        if cfg == "C1":
-            nf = int(p.get("frontaux", 1))
-            s = (f"{lib} : plat B {_g(p['b'])} × {_g(p['tB'])} sur plat A t {_g(p['tA'])}, recouvrement {_g(p['L_rec'])} mm, "
-                 f"{'cordons latéraux ' + _tr(p) if p.get('lateraux', True) else 'sans cordons latéraux'}"
-                 f"{', ' + str(nf) + ' frontal' + ('s' if nf > 1 else '') if nf else ''}, a {_g(p['a'])}")
-        elif cfg == "C2":
-            s = (f"{lib} : pièce debout t {_g(p['tB'])} sur support t {_g(p['tA'])}, jonction l {_g(p['l'])} mm, "
-                 f"{'deux faces' if p.get('deux_cordons', True) else 'une face'}, {_jonction(p)}")
-        elif cfg == "C3":
-            pot = p.get("poteau") or "plat"
-            support = "un plat" if pot == "plat" else f"l'aile d'un {pot}"
-            s = (f"{lib} : plat {_g(p['h'])} × {_g(p['t'])} sur {support}, V à e {_g(p['e'])} mm de la face, "
-                 f"{'deux faces' if p.get('deux_cordons', True) else 'une face'}, {_jonction(p)}")
-        elif cfg == "C4":
-            s = (f"{lib} : plat {_g(p['bx'])} × {_g(p['by'])} × {_g(p['t'])}, côtés soudés {', '.join(p.get('cotes', []))}, a {_g(p['a'])} {_tr(p)}, "
-                 f"effort en ({_g(p.get('xV', 0))} ; {_g(p.get('yV', 0))})")
-        elif cfg == "C5":
-            s = (f"{lib} : {p['profil']} sur platine t {_g(p.get('tp', 15))}, semelles {p.get('semelles', 'deux faces')} "
-                 f"{_jonction(p, 'jonction_semelles', 'a_f', 'p_f', 'renfort_f', 'troncons_semelles')}, "
-                 f"âme {_jonction(p, 'jonction_ame', 'a_w', 'p_w', 'renfort_w', 'troncons_ame') if p.get('ame', True) else 'non soudée'}")
-        elif cfg == "C6":
-            s = f"{lib} : {p['profil']} sur platine t {_g(p.get('tp', 15))}, pourtour {_jonction(p)}"
-        elif cfg == "C7":
-            s = (f"{lib} : plats {_g(p['b'])} × {_g(p['t'])}, " + ("pleine pénétration" if p.get("penetration", "pleine") == "pleine"
-                 else f"pénétration partielle p {_g(p['p'])} {'des deux faces' if p.get('deux_faces', True) else 'd une face'}"))
-        else:
-            els = CF.elements_c8(p)
-            n_s = sum(1 for e in els if e["type"] == "segment")
-            s = (f"{lib} : {len(els)} élément(s) ({n_s} segment(s), {len(els) - n_s} arc(s)), "
-                 f"référence R ({_g(p.get('xR', 0))} ; {_g(p.get('yR', 0))} ; {_g(p.get('zR', 0))})")
-        ret = " · retours d'angle exécutés" if p.get("retours") and cfg not in ("C6", "C7", "C8") else ""
-        return s + ret
-
-    def ligne_efforts(self) -> str:
-        e = self.cas["efforts"]
-        morceaux = [f"{lib.split(' (')[0]} = {_fmt(float(e.get(cle, 0) or 0), 1)} {unite}" for cle, lib, unite, _ in CF.EFFORTS[self.cas["config"]]]
-        nature = "efforts de service (sans coefficient)" if self.meth.mode == K.ELS else "efforts de calcul (ELU)"
-        return "Efforts — " + ", ".join(morceaux) + f" — {nature}, dans le sens du dessin"
-
-    def ligne_methode(self) -> str:
-        m, r = self.meth, self.res.get("resistances") or {}
-        if m.mode == K.ELS:
-            kq = self.res.get("k_equivalent") or {}
-            return (f"Méthode ELS du bureau : résultante |f| ≤ k·a avec k = {_g(m.k)} kg/(mm·cm) = {_fmt(K.tau_adm_bureau(m.k, m.g))} N/mm² sur la gorge "
-                    f"(g = {_g(m.g)} N/kg) · équivalent Eurocode au même niveau de service fvw,d/γF = {_fmt(kq.get('tau_N_mm2', 0))} N/mm² = "
-                    f"{kq.get('k_kg_mm_cm', 0):.0f} kg/(mm·cm) (γF = {_g(m.gamma_F)})")
-        crit = "directionnelle (§4.5.3.2)" if m.ec == K.DIRECTIONNELLE else "simplifiée (§4.5.3.3)"
-        return (f"Eurocode EN 1993-1-8 §4.5.3, méthode {crit}, γM2 = {_g(m.gamma_M2)} : fu/(βw·γM2) = {_fmt(r.get('lim_c', 0))}, "
-                f"0,9·fu/γM2 = {_fmt(r.get('lim_perp', 0))}, fvw,d = {_fmt(r.get('f_vw_d', 0))} N/mm²" if r else
-                f"Eurocode EN 1993-1-8 §4.5.3, méthode {crit}, γM2 = {_g(m.gamma_M2)}")
-
-    def formules(self) -> Dict:
-        """Les substitutions de la méthode CHOISIE au point gouvernant (``formules.py``) : groupe, point, critère."""
-        return FO.toutes(self.res)
-
-    def methode_point(self) -> str:
-        g = self.res.get("gouvernant") or {}
-        return FO.methode_du_point(self.res, g) if g else ("els" if self.meth.mode == K.ELS else self.meth.ec)
+    def autres(self) -> List[Tuple]:
+        if self._autres is None:
+            self._autres = NC.a4_autres(self.etat, self.cas)
+        return self._autres
 
 
-class Note:
-    """Page 1 · CALCUL."""
+class _Palette(Encre):
+    """La palette Encre ; une note « à vérifier » n'écrit aucun taux en vert (spécification § 17)."""
+    pass
+
+
+class Page:
+    """Les briques communes aux pages d'un cas : en-tête, titres de blocs, lignes de formules."""
 
     def __init__(self, calc: Calcul, doc_meta: Dict, k: float = 1.0):
         self.C, self.doc, self.k = calc, doc_meta, k
-        self.S = Encre()
+        self.S = _Palette()
+        if calc.res.get("statut") == "a_verifier":
+            self.S.ok = self.S.ink
         self.warnings: List[str] = []
-        self.s_tab = 6.4 * k
-        self.s_hyp = 6.1 * k
-        self.lead = LEAD_TAB * k
-        self.echelle = None
-        self.points_montres = 0
+        self.s = 8.0 * k                  # le corps des lignes
+        self.lead = 1.34
 
-    # --- briques
-    def titre(self, d, fr, txt):
+    def entete(self, d, annexes: bool = False) -> float:
+        """L'identification de la note du site (jamais celle de l'état), et le cas : « chantier · nom · cas S1 · Note de calcul
+        · date · indice » sur la feuille, « … · annexes · date · indice » sur les annexes (la première page d'un cas est
+        la seule qui dit « Note de calcul » : tests/test_note_identification.py la retrouve ainsi)."""
+        S, doc = self.S, self.doc
+        W, H = d.W, d.H
+        y = H - M - 2
+        d.t(M, y, doc.get("bureau", ""), S.f_v, 7.6, S.acc, track=1.4)
+        ident = [str(x) for x in (doc.get("projet"), doc.get("partie")) if x]
+        ident = list(dict.fromkeys(ident)) + ([f"cas {self.C.cas['nom']}"] if self.C.cas.get("nom") else [])   # (la partie qui répète le projet : une fois)
+        quoi = "annexes" if annexes else "Note de calcul"
+        droite = " · ".join(ident + [quoi, str(doc.get("date", "")), f"indice {doc.get('indice', '')}"])
+        d.t(W - M, y, d.fit(droite, S.f_b, 7.2, W * 0.6), S.f_b, 7.2, S.mut, "right")
+        return y
+
+    def titre_bloc(self, d, fr, txt: str, num: str = "") -> None:
         S = self.S
-        fr.down(10)
-        d.t(fr.x, fr.y, d.fit(txt, S.f_v, 6.2, fr.w - 1.3 * len(txt)), S.f_v, 6.2, S.acc, track=1.3)
+        fr.down(12 * self.k)
+        x = fr.x
+        if num:
+            d.t(x, fr.y, num, S.f_v, 7.0 * self.k, S.acc)
+            x += d.w(num, S.f_v, 7.0 * self.k) + 4
+        d.t(x, fr.y, d.fit(txt, S.f_v, 6.6 * self.k, fr.x1 - x), S.f_v, 6.6 * self.k, S.acc, track=0.9)
         fr.down(3)
         d.line(fr.x, fr.y, fr.x1, fr.y, mix(S.rule, S.ink, 0.12), 0.5)
+        fr.down(1.5)
 
-    def table(self, d, fr, titre, cols, lignes, note=None):
-        """``cols`` : (entête, largeur, alignement) ; ``lignes`` : cellules (style, texte[, ok[, gras]]) —
-        styles lab (retour à la ligne), ref (petit, gris), num (droite), eta (droite, coloré selon ok). Le corps est
-        la brique partagée ``ndc_pdf.kit.table`` (texte brut), le titre reste celui de la note."""
-        self.titre(d, fr, titre)
-        fr.down(8)
-        KIT.table(d, fr, cols, lignes, self.S, self.s_tab, self.lead, S_TAB_H, note=note)
-
-    # --- bandeau
-    def bandeau(self, d):
-        S, C, doc = self.S, self.C, self.doc
-        res, cas = C.res, C.cas
-        W, H = d.W, d.H
-        y = H - M - 4
-        d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W - M, y, "Note de calcul · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b, 8, S.mut, "right")
-        y -= 15
-        d.t(M, y, f"{TITRE} — {cas['config']} · {CF.CONFIGS[cas['config']]['libelle']}", S.f_h, 12.5, S.ink)
-        ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie"), "cas " + cas["nom"]) if x)
-        d.t(W - M, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")
-        y -= 8
-        d.line(M, y, W - M, y, S.ink, 1.0)
-        y -= 15
-        libelle, cle = STATUTS[res["statut"]]
-        col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
-        w = chip(d, M, y - 3.2, libelle, S.f_v, 6.6, "#FFFFFF", col)
-        x = M + w + 8
-        if res["statut"] == ET.REFUS:
-            d.t(x, y, d.fit((res["messages"] or ["—"])[0], S.f_b, 8, W - M - x), S.f_b, 8, S.ink)
-        else:
-            g = res["gouvernant"]
-            t1 = "η max " + _pct(res["taux_max"])
-            d.t(x, y, t1, "Carlito-Bold", 8.6, col)
-            x += d.w(t1, "Carlito-Bold", 8.6) + 5
-            ch = next((c["chaine"] for c in res["cordons"] if c["nom"] == g["cordon"]), g["cordon"])
-            t2 = f"— gouverne : {ch}, {g['position']} · {g['critere']}"
-            t3 = FO.TITRES[C.methode_point()]
-            wt = d.w(t3, "Carlito-Bold", 7.6)
-            xr = W - M - wt
-            d.t(x, y, d.fit(t2, S.f_b, 8, xr - x - 6), S.f_b, 8, S.ink)
-            d.t(xr, y, t3, "Carlito-Bold", 7.6, S.acc)
-        y -= 12
-        d.t(M, y, d.fit(C.ligne_configuration(), S.f_b, S_DATA, W - 2 * M), S.f_b, S_DATA, S.ink)
-        y -= S_DATA * 1.4
-        d.t(M, y, d.fit(C.ligne_efforts(), S.f_b, S_DATA, W - 2 * M), S.f_b, S_DATA, S.ink)
-        y -= S_DATA * 1.4
-        d.t(M, y, d.fit(C.ligne_methode(), S.f_b, S_DATA, W - 2 * M), S.f_b, S_DATA, S.ink)
-        y -= 6
-        d.line(M, y, W - M, y, mix(S.rule, S.ink, 0.3), 0.6)
-        return y - 4
-
-    # --- colonne 1 : dessin, gorge, hypothèses
-    def colonne_dessin(self, d, fr):
-        S, C = self.S, self.C
-        lignes = []
-        textes = [m for m in C.res.get("messages", []) if not m.startswith("Refus")]
-        if C.acier:     # d'où vient la f_u de référence (la pièce, son épaisseur, la bande, le tableau) — comme à l'écran
-            ac = C.acier
-            hyp = ET.texte_hypothese(ac)
-            textes.insert(0, f"Acier de référence {ac['nuance_ref']} (la pièce la plus faible) : fu = {_g(ac['fu'])} N/mm² ({ET.texte_fu(ac)}), "
-                             f"βw = {_g(ac['bw'])}" + (f" ; {hyp}" if hyp else "") + ".")
-        textes.append("Longueur efficace l_eff = l − 2a sans retours d'angle (§4.5.1) ; un cordon ne compte que si l_eff ≥ max(30 mm ; 6a) et a ≥ 3 mm (§4.5.2).")
-        if C.res.get("beta_Lw", 1.0) >= 1.0 and C.cas["config"] == "C1":
-            textes.append("Assemblage par recouvrement : βLw = 1 (L_j ≤ 150·a).")
-        for h in textes:
-            lignes.extend(d.wrap("• " + h, S.f_b, self.s_hyp, fr.w))
-        h_hyp = 13 + len(lignes) * self.s_hyp * 1.3 + 4
-        h_gorge = 132
-        dispo = fr.room() - h_hyp - 13 - 13 - 6
-        vues = C.vues
-        # les titres des vues gardent leur casse (SDR-12 : « coupe a-a » pour la coupe A-A)
-        self.titre(d, fr, "DESSINS — " + (" · ".join(t for _, t, _ in vues) if vues else "calcul impossible"))
-        if vues:
-            # la vue principale sur la largeur, les autres côte à côte dessous ; hauteurs au prorata des viewBox, bornées
-            _, _, d0 = vues[0]
-            h0 = min(max(90.0, fr.w * d0.viewbox[3] / d0.viewbox[2]), 0.62 * (dispo - h_gorge))
-            fr.down(h0)
-            self.echelle = peindre_scene(d, d0, fr.x, fr.y, fr.w, h0 - 2)
-            if len(vues) > 1:
-                n = len(vues) - 1
-                wv = (fr.w - 4 * (n - 1)) / n
-                h1 = min(max(60.0, max(wv * dv.viewbox[3] / dv.viewbox[2] for _, _, dv in vues[1:])), dispo - h_gorge - h0 - 6)
-                fr.down(h1 + 3)
-                for i, (_, _, dv) in enumerate(vues[1:]):
-                    peindre_scene(d, dv, fr.x + i * (wv + 4), fr.y, wv, h1 - 2)
-        else:
-            fr.down(20)
-            d.t(fr.x, fr.y + 6, (C.res.get("messages") or ["Calcul impossible"])[0][:90], S.f_b, self.s_hyp, S.ko)
-        self.titre(d, fr, "LA GORGE AU POINT GOUVERNANT — EN 1993-1-8 fig. 4.5")
-        fr.down(h_gorge)
-        peindre_svg(d.c, C.svg_gorge, fr.x + (fr.w - h_gorge * 320.0 / 330.0) / 2, fr.y, h_gorge * 320.0 / 330.0, h_gorge - 2)
-        self.titre(d, fr, "HYPOTHÈSES")
-        fr.down(3)
-        for l in lignes:
-            fr.down(self.s_hyp * 1.3)
-            d.t(fr.x, fr.y, l, S.f_b, self.s_hyp, S.mut)
-
-    # --- colonne 2 : cordons, efforts, groupe
-    def table_cordons(self, d, fr):
-        C = self.C
-        res = C.res
-        rows = []
-        g = res.get("gouvernant") or {}
-        g_ch = next((c["chaine"] for c in res.get("cordons", []) if c["nom"] == g.get("cordon")), None)
-        chaines = sorted(res.get("chaines", []), key=lambda c: -c["taux"])
-        montres = chaines[:16]
-        for c in montres:
-            gouv = c["nom"] == g_ch
-            rows.append([("lab", c["nom"] + (" (pleine pén.)" if c.get("pleine") else ""), gouv), ("num", _fmt(c["a"], 1)),
-                         ("num", _fmt(c["l_eff"], 0)), ("num", _fmt(c["f_max"], 0)), ("eta", _pct(c["taux"]), c["taux"] <= 1.0, gouv), ("ref", c["position"])])
-        for c in res.get("cordons_exclus", [])[:4]:
-            rows.append([("ref", c["chaine"]), ("num", _fmt(c["a"], 1)), ("num", "—"), ("num", "—"), ("ref", "exclu"), ("ref", "ne compte pas")])
-        if not rows:
-            rows = [[("ref", "aucun cordon utile"), ("ref", ""), ("ref", ""), ("ref", ""), ("ref", ""), ("ref", "")]]
-        note = None
-        if len(chaines) > 16:
-            reste = chaines[16:]
-            note = f"+ {len(reste)} cordon(s) non montrés, tous ≤ {_pct(max(c['taux'] for c in reste))} (carte complète en page 2)"
-        w = fr.w
-        cols = [("CORDON", w - 26 - 30 - 36 - 28 - 34, "left"), ("a", 26, "right"), ("l_eff", 30, "right"), ("|f| N/mm", 36, "right"),
-                ("η", 28, "right"), ("POINT", 34, "left")]
-        self.table(d, fr, "CORDONS — gorge, longueur, force, taux", cols, rows, note)
-
-    def table_efforts(self, d, fr):
-        C = self.C
-        e = C.cas["efforts"]
-        rows = []
-        for cle, lib, unite, aide in CF.EFFORTS[C.cas["config"]]:
-            v = float(e.get(cle, 0) or 0)
-            rows.append([("lab", lib.split(" (")[0], abs(v) > 0), ("num", _fmt(v, 1) + " " + unite), ("ref", aide)])
-        w = fr.w
-        cols = [("EFFORT", 34, "left"), ("VALEUR", 46, "right"), ("SENS", w - 80, "left")]
-        nature = "service" if C.meth.mode == K.ELS else "calcul (ELU)"
-        self.table(d, fr, f"EFFORTS — {nature}, sens du dessin", cols, rows)
-        pr = C.res.get("proprietes") or {}
-        if pr:
-            ef = C.res.get("efforts")
-            # (SDR-12) les symboles du texte courant s'écrivent sans souligné, comme « γM2 », « fu », « βw » de la note
-            txt = (f"Groupe : Aw {_fmt(pr.get('A_w', 0), 0)} mm², G ({_fmt(pr.get('xG', 0), 1)} ; {_fmt(pr.get('yG', 0), 1)}), "
-                   f"Ix {_fmt(pr.get('Ix', 0) / 1e4, 1)}, Iy {_fmt(pr.get('Iy', 0) / 1e4, 1)}, Ixy {_fmt(pr.get('Ixy', 0) / 1e4, 1)}, "
-                   f"J {_fmt(pr.get('J', 0) / 1e4, 1)} cm⁴ · βLw {_fmt(C.res.get('beta_Lw', 1.0), 3)}")
-            if ef is not None:
-                txt += (f" · au point de référence ({_fmt(ef.reference[0], 0)} ; {_fmt(ef.reference[1], 0)} ; {_fmt(ef.reference[2], 0)}) : "
-                        f"Vx {_fmt(ef.Vx / 1e3)} kN, Vy {_fmt(ef.Vy / 1e3)} kN, N {_fmt(ef.N / 1e3)} kN, Mx {_fmt(ef.Mx / 1e6, 2)}, "
-                        f"My {_fmt(ef.My / 1e6, 2)}, Mz {_fmt(ef.Mz / 1e6, 2)} kN·m")
-            for l in d.wrap(txt, self.S.f_b, self.s_hyp, fr.w):
-                fr.down(self.s_hyp * 1.3)
-                d.t(fr.x, fr.y, l, self.S.f_b, self.s_hyp, self.S.mut)
-
-    # --- colonne 3 : vérifications par point, comparaison, conclusion
-    def lignes_points(self, tous: bool = False, hauteur=None):
-        """Les points à imprimer : tous s'ils tiennent (≤ 14 en page 1, ≤ 36 en page 2), sinon le
-        pire point de chaque cordon (un pourtour ou un tronçon courbe est découpé en segments de
-        calcul : trois points par segment n'apprennent rien de plus que le pire du cordon).
-        ``hauteur(p)`` : le nombre de lignes de la rangée du point (son nom replié dans sa colonne) —
-        « tenir » se compte en LIGNES, pas en rangées (audit du 28/11/2026, SDR-11 : douze points d'un
-        SHS par quatre tronçons, « pourtour · tronçon 1 » sur deux lignes, débordaient de 7 pt)."""
-        res = self.C.res
-        pts = sorted(res.get("points", []), key=lambda p: -p["taux"])
-        chaines = {c["nom"]: c["chaine"] for c in res.get("cordons", [])}
-        limite = 36 if tous else N_POINTS_P1
-        if len(pts) <= limite and sum(hauteur(p) if hauteur else 1 for p in pts) <= limite:
-            return pts, chaines, ""
-        pires, vus = [], set()
-        for p in pts:
-            ch = chaines.get(p["cordon"], p["cordon"])
-            if ch not in vus:
-                vus.add(ch)
-                pires.append(p)
-        if tous:
-            return pires[:40], chaines, f"le pire point de chacun des {len(pires)} cordons ({len(pts)} points calculés)"
-        if len(pires) <= limite:
-            return pires, chaines, f"le pire point de chaque cordon ({len(pts)} points calculés) — détail en page 2"
-        return pires[:limite], chaines, f"les {limite} cordons les plus chargés sur {len(pires)} ({len(pts)} points calculés) — suite en page 2"
-
-    def table_points(self, d, fr, tous: bool = False):
-        C, S = self.C, self.S
-        res = C.res
-        if not res.get("points"):
-            return
-        g = res["gouvernant"]
-        w = fr.w
-        w_nom = w - 30 - 30 - 26 - 26 - 26 - 30 - 28
-        noms = {c["nom"]: c["chaine"] for c in res.get("cordons", [])}
-
-        def hauteur(p):                     # les lignes de la rangée : le nom du cordon replié dans sa colonne (kit.table)
-            return len(d.wrap(noms.get(p["cordon"], p["cordon"]), S.f_b, self.s_tab, w_nom - 4))
-        montres, chaines, note = self.lignes_points(tous, hauteur)
-        self.points_montres = len(montres)
-        rows = []
-        for p in montres:
-            gouv = p is g
-            rows.append([("lab", chaines.get(p["cordon"], p["cordon"]), gouv), ("ref", p["position"]), ("num", _fmt(p["f"], 0)),
-                         ("num", _fmt(p["sigma_perp"], 0)), ("num", _fmt(p["tau_perp"], 0)), ("num", _fmt(p["tau_par"], 0)),
-                         ("num", _fmt(p["sigma_c"], 0)), ("eta", _pct(p["taux"]), p["taux"] <= 1.0, gouv)])
-        cols = [("CORDON", w_nom, "left"), ("POINT", 30, "left"), ("|f|", 30, "right"), ("σ⊥", 26, "right"),
-                ("τ⊥", 26, "right"), ("τ∥", 26, "right"), ("σ_c", 30, "right"), ("η", 28, "right")]
-        # (SDR-12) des titres de bloc qui TIENNENT dans leur colonne : avant, « … N/mm et N/mm², t… » se coupait
-        self.table(d, fr, "VÉRIFICATIONS PAR POINT — N/mm, N/mm², taux", cols, rows, note or None)
-
-    def verification(self, d, fr):
-        """La vérification au point gouvernant, écrite comme à la main : le critère de la
-        méthode choisie en typographie mathématique, puis les substitutions numériques
-        (groupe, point, critère) — chacune testée contre le moteur (``formules.py``)."""
-        C, S = self.C, self.S
-        fo = C.formules()
-        if not fo["critere"]:
-            return
-        cle = C.methode_point()
-        # un titre qui tient (SDR-12 : « … — Eurocod… ») ; la méthode est dans le bandeau et dans le critère qui suit
-        self.titre(d, fr, "VÉRIFICATION AU POINT GOUVERNANT — " + TITRES_COURTS[cle])
-        fr.down(2)
-        formula(d, fr, "", FO.CRITERES_MATH[cle], S.ms(), 7.6 * self.k, S.mut, S.f_b, 5.8, lead=1.0, min_size=5.5)
-        for titre, cles in (("Groupe", "groupe"), ("Point gouvernant", "point"), ("Critère", "critere")):
-            subs = fo[cles]
-            if not subs:
-                continue
-            fr.down(self.s_hyp * 1.5)
-            d.t(fr.x, fr.y, titre.upper(), S.f_v, 5.4, S.mut, track=1.1)
-            for sub in subs:
-                # l'écriture de la note (formules.ecrire, SDR-12) : « (−157,9)² » comme l'écran, les composantes reprises
-                # à une décimale comme leurs lignes, les taux d'un max en pourcentage
-                for l in d.wrap(FO.ecrire(sub), S.f_b, self.s_hyp, fr.w - 4):
-                    fr.down(self.s_hyp * 1.3)
-                    d.t(fr.x + 4, fr.y, l, S.f_b, self.s_hyp, S.ink)
-        fr.down(2)
-
-    def conclusion(self, d, x, w):
-        S, C = self.S, self.C
-        res = C.res
-        libelle, cle = STATUTS[res["statut"]]
-        col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
-        if res["statut"] == ET.REFUS:
-            txt = (res["messages"] or ["Calcul impossible."])[0]
-        else:
-            g = res["gouvernant"]
-            ch = next((c["chaine"] for c in res["cordons"] if c["nom"] == g["cordon"]), g["cordon"])
-            ou = f"{ch}, {g['position']}" + (" (pleine pénétration : la pièce gouverne)" if g.get("pleine") else "")
-            if g.get("pleine"):
-                porte = ("La soudure vaut la pièce : sa section porte les efforts saisis." if res["statut"] != ET.NOK else
-                         "La section de la pièce ne porte pas les efforts saisis : épaisseur, longueur ou réduction d'effort à étudier.")
+    def couper(self, d, texte: str, police: str, taille: float, largeur: float) -> List[str]:
+        """Une formule repliée sur ses « = » (la suite commence par « = »), sinon sur ses espaces."""
+        if d.w(texte, police, taille) <= largeur:
+            return [texte]
+        morceaux = texte.split(" = ")
+        lignes, cur = [], morceaux[0]
+        for m in morceaux[1:]:
+            essai = cur + " = " + m
+            if d.w(essai, police, taille) <= largeur:
+                cur = essai
             else:
-                porte = ("Les cordons portent les efforts saisis." if res["statut"] != ET.NOK else
-                         "Les cordons ne portent pas les efforts saisis en l'état : gorge, longueur, cordons supplémentaires ou réduction d'effort à étudier.")
-            txt = f"Taux maximal {_pct(res['taux_max'])} sur {ou}, selon {MODES_PHRASE[C.meth.mode]}. " + porte
-            if any("DÉPASSÉ" in m for m in res.get("messages", [])):
-                txt += " L'espacement des tronçons dépasse la limite de l'EN 1993-1-8 §4.3.2.2 : à revoir."
-        lignes = d.wrap(txt, S.f_b, 6.6, w - 16)
-        h = 13 + 9 + len(lignes) * 6.6 * 1.3 + 8
-        y0 = BAS
+                lignes.append(cur)
+                cur = "= " + m
+        lignes.append(cur)
+        out = []
+        for i, l in enumerate(lignes):
+            out += d.wrap(l, police, taille, largeur - (8 if i or out else 0)) if d.w(l, police, taille) > largeur - (8 if i else 0) else [l]
+        return out
+
+    def lignes(self, d, fr, lignes: List[NC.Ligne], taille: Optional[float] = None) -> None:
+        S = self.S
+        t = taille or self.s
+        for L in lignes:
+            police = "Carlito-Bold" if L.sorte == "r" else S.f_b
+            col = S.mut if L.sorte == "n" else S.ink
+            tl = t * (0.92 if L.sorte == "n" else 1.0)
+            segs = self.couper(d, L.texte, police, tl, fr.w) if L.sorte in ("f", "r") else d.wrap(L.texte, police, tl, fr.w)
+            for i, seg in enumerate(segs):
+                fr.down(tl * self.lead)
+                d.t(fr.x + (8 if i else 0), fr.y, seg, police, tl, col)
+        fr.down(1.5)
+
+    def verifier_debordements(self, frames, page: int) -> None:
+        for f in frames:
+            if f.overflow() > 1.0:
+                self.warnings.append(f"page {page}, colonne {f.x:.0f} : {f.overflow():.0f} pt")
+
+
+class Feuille(Page):
+    """La feuille d'un cas (voir l'en-tête du fichier)."""
+
+    def __init__(self, calc: Calcul, doc_meta: Dict, k: float = 1.0):
+        super().__init__(calc, doc_meta, k)
+        self.echelle: Optional[int] = None
+
+    # --- le bandeau : la phrase, la pastille, le référentiel
+    def bandeau(self, d) -> float:
+        S, C = self.S, self.C
+        W = d.W
+        y = self.entete(d)
+        mot, taux, coul = NC.statut(C.cas, C.res)
+        col = {"ok": S.ok if C.res.get("statut") != "a_verifier" else S.att, "att": S.att, "ko": S.ko, "mut": S.mut}[coul]
+        # la pastille : le statut et le taux du même « statut » du moteur
+        wp = 150.0
+        hp = 30.0
+        xp, yp = W - M - wp, y - 9 - hp
+        d.box(xp, yp, wp, hp, fill=mix(col, "#FFFFFF", 0.9), stroke=col, lw=1.0, r=3)
+        d.t(xp + 9, yp + hp / 2 - 3.4, mot, S.f_v, 8.6, col)
+        if taux:
+            d.t(xp + wp - 9, yp + hp / 2 - 5.2, taux, "Carlito-Bold", 15.5, col, "right")
+        # le titre : LA PHRASE de l'écran
+        larg = W - 2 * M - wp - 14
+        titre = NC.titre(C.cas, C.res)
+        taille = 11.2
+        lignes = d.wrap(titre, S.f_h, taille, larg)
+        while len(lignes) > 2 and taille > 8.4:
+            taille -= 0.4
+            lignes = d.wrap(titre, S.f_h, taille, larg)
+        # (07/12/2026) pas de mot seul en dernière ligne (« S235 » orphelin, première épreuve du montant) : la coupe se
+        # resserre tant que le nombre de lignes ne change pas
+        for f in (0.92, 0.84, 0.76, 0.68):
+            if len(lignes) < 2 or d.w(lignes[-1], S.f_h, taille) >= 0.25 * larg:
+                break
+            essai = d.wrap(titre, S.f_h, taille, larg * f)
+            if len(essai) != len(lignes):
+                break
+            lignes = essai
+        yt = y - 9 - taille
+        for l in lignes[:3]:
+            d.t(M, yt, l, S.f_h, taille, S.ink)
+            yt -= taille * 1.28
+        yr = min(yt - 2, yp - 4)
+        d.t(M, yr, d.fit(NC.referentiel(C.cas, C.res), S.f_b, 7.2, W - 2 * M), S.f_b, 7.2, S.ink)
+        yr -= 6
+        d.line(M, yr, W - M, yr, S.ink, 0.9)
+        return yr - 2
+
+    # --- colonne 1 : le croquis, les cordons
+    def croquis(self, d, fr, h_dispo: float) -> None:
+        S, C = self.S, self.C
+        sc = C.sc
+        ax = sc.get("noms_axes") or ["x", "y", "z"]
+        sorte = sc["sorte"]
+        titre = f"CROQUIS · vu depuis +{ax[2]}"
+        if sorte in ("tube", "profil"):
+            titre += " · charges en axes X, Y, Z" + ("" if ax == ["X", "Y", "Z"] else f" ; joint ({', '.join(ax)})")
+        self.titre_bloc(d, fr, titre, "1")
+        enc = sc.get("encarts") or {}
+        h_enc = 96.0 if ("elevation" in enc or "coupe" in enc) else 0.0
+        h = CQ.hauteur(sc, fr.w, max(120.0, h_dispo - h_enc), 110.0)
+        fr.down(h)
+        r = CQ.peindre(d, sc, fr.x, fr.y, fr.w, h)
+        self.echelle = r["echelle"]
+        # l'élévation d'une pièce posée, la coupe de deux plats : sous le croquis (le croquis garde toute la largeur, son échelle)
+        if "elevation" in enc:
+            fr.down(h_enc)
+            CQ.peindre_elevation(d, enc["elevation"], sc, SCN.texte_charge_tube(sc), fr.x + 4, fr.y, 150.0, h_enc - 4)
+        elif "coupe" in enc:
+            fr.down(h_enc)
+            CQ.peindre_coupe(d, enc["coupe"], fr.x + 4, fr.y, 170.0, h_enc - 4)
+        # la légende, monochrome : les seuls symboles dessinés
+        SP, _ = NC.site()
+        lg = r["legende"]
+        mots = [t for cle, t in (("efficace", "▬ cordon efficace"), ("bout", "▨ bout non efficace"), ("arret", "⊘ passe arrêtée"),
+                                 ("continu", "● d'un trait"), ("critique", "◉ point critique"), ("doublon", "▨ doublon (rouge)"),
+                                 ("charge", "▶ charge, signée")) if cle in lg]
+        if "flux" in lg and sc.get("echelle_q") and sc.get("longueur_q") and r["s"]:
+            mm = sc["echelle_q"] * sc["longueur_q"] * r["s"] / CQ.PT_PAR_MM
+            mots.append(f"› flux q : {SP.nb(sc['echelle_q'])} N/mm = {SP.fr(mm, 0)} mm")
+        if "horsplan" in lg:
+            mots.append("⊙ sort · ⊗ entre")                 # (07/12/2026) les mots de la légende de l'écran
+        if "cotes" in lg:
+            mots.append("cotes en mm")
+        lignes = d.wrap(" · ".join(mots), S.f_b, 5.9, fr.w)
+        for l in lignes[:2]:
+            fr.down(6.2 * self.lead)
+            d.t(fr.x, fr.y, l, S.f_b, 5.9, S.mut)
+
+    def table_cordons(self, d, fr) -> None:
+        S, C = self.S, self.C
+        SP, _ = NC.site()
+        rows, tot = NC.cordons(C.cas, C.res)
+        self.titre_bloc(d, fr, "CORDONS", "2")
+        if not rows:
+            self.lignes(d, fr, [NC.Ligne("aucun cordon soudé", "n")])
+            return
+        g, _c = NC.point_gouvernant(C.res)
+        lignes = []
+        for nom, l, leff, a, passe, taux, mot in rows:
+            gouv = taux is not None and C.res.get("taux_max") is not None and abs(taux - C.res["taux_max"]) <= 1e-9 * max(1.0, C.res["taux_max"])
+            eta = ("eta", taux_texte(taux), taux <= 1.0, gouv) if taux is not None else ("ref", mot or "—")
+            lignes.append([("lab", nom, gouv), ("num", SP.nb(l, 1) if l else "—"), ("num", SP.nb(leff, 1) if leff is not None else "—"),
+                           ("num", SP.nb(a, 2) if a is not None else "—"), ("num", str(passe) if passe else "—"), eta])
+        if tot and len(rows) > 1:
+            lignes.append([("lab", "Σ", True), ("num", SP.nb(tot[1], 1), True), ("num", SP.nb(tot[2], 1), True), ("ref", ""), ("ref", ""), ("ref", "")])
+        w = fr.w
+        cols = [("CORDON", w - 36 - 34 - 24 - 26 - 38, "left"), ("L dép.", 36, "right"), ("Leff", 34, "right"), ("a", 24, "right"),
+                ("passe", 26, "right"), ("η", 38, "right")]
+        fr.down(8 * self.k)
+        KIT.table(d, fr, cols, lignes, S, 6.6 * self.k, 8.6 * self.k, 5.8 * self.k)
+
+    # --- colonnes 2 et 3 : le calcul à la main, la conclusion
+    def bloc(self, d, fr, num: str, titre: str, lignes: List[NC.Ligne]) -> None:
+        if not lignes:
+            return
+        self.titre_bloc(d, fr, titre, num)
+        self.lignes(d, fr, lignes)
+
+    def conclusion(self, d, x: float, w: float, bas: float, haut: Optional[float] = None) -> float:
+        S, C = self.S, self.C
+        mot, taux, coul = NC.statut(C.cas, C.res)
+        col = {"ok": S.ok if C.res.get("statut") != "a_verifier" else S.att, "att": S.att, "ko": S.ko, "mut": S.mut}[coul]
+        lignes = NC.conclusion(C.cas, C.res)
+        rendus = []
+        for L in lignes:
+            police = "Carlito-Bold" if L.sorte == "r" else S.f_b
+            t = self.s * (1.08 if L.sorte == "r" else (0.9 if L.sorte == "n" else 1.0))
+            for seg in d.wrap(L.texte, police, t, w - 16):
+                rendus.append((seg, police, t, S.mut if L.sorte == "n" else (col if L.sorte == "r" else S.ink)))
+        h = 13 + sum(r[2] * self.lead for r in rendus) + 8
+        y0 = bas if haut is None else haut - h
         d.box(x, y0, w, h, fill=mix(S.panel, "#FFFFFF", 0.3), stroke=col, lw=0.8, r=3)
-        d.t(x + 8, y0 + h - 11, "CONCLUSION", S.f_v, 6.2, col, track=1.3)
-        yy = y0 + h - 11 - 9
-        for l in lignes:
-            d.t(x + 8, yy, l, S.f_b, 6.6, S.ink)
-            yy -= 6.6 * 1.3
+        d.t(x + 8, y0 + h - 10, "CONCLUSION", S.f_v, 6.2, col, track=1.3)
+        yy = y0 + h - 12
+        for seg, police, t, c in rendus:
+            yy -= t * self.lead
+            d.t(x + 8, yy, seg, police, t, c)
         return h
 
-    def construire(self, d):
-        S = self.S
+    def pied(self, d, autres: bool) -> None:
+        S, C = self.S, self.C
+        ech = f"croquis à l'échelle 1:{CQ.SC._nb(self.echelle)} · " if (self.echelle and C.sc.get("cordons")) else ""
+        t = (f"{ech}annexes : A1 tous les points · A2 méthode, clauses, sources · A3 quatre lectures"      # (le cas : l'en-tête)
+             + (" · A4 autres cas" if autres else ""))
+        d.t(M, 16, d.fit(t, S.f_b, 6.0, d.W - 2 * M), S.f_b, 6.0, S.mut)
+
+    def construire(self, d) -> List[str]:
+        S, C = self.S, self.C
         W = d.W
         top = self.bandeau(d)
         w1, w2 = LARG
         w3 = W - 2 * M - w1 - w2 - 2 * GAP
         x1, x2, x3 = M, M + w1 + GAP, M + w1 + GAP + w2 + GAP
         for x in (x2, x3):
-            d.line(x - GAP / 2, top, x - GAP / 2, BAS, S.rule, 0.45)
+            d.line(x - GAP / 2, top - 4, x - GAP / 2, BAS, S.rule, 0.45)
         f1, f2, f3 = Frame(x1, top, w1, BAS), Frame(x2, top, w2, BAS), Frame(x3, top, w3, BAS)
-        self.colonne_dessin(d, f1)
-        self.table_cordons(d, f2)
-        self.table_efforts(d, f2)
-        hc = self.conclusion(d, x3, w3)
-        f3.bottom = BAS + hc + 6
-        self.table_points(d, f3)
-        self.verification(d, f3)
-        d.t(M, 24, d.fit(LEGENDE, S.f_b, 5.6, W - 2 * M), S.f_b, 5.6, S.mut)
-        d.t(M, 16.5, d.fit(NOTATIONS, S.f_b, 5.6, W - 2 * M), S.f_b, 5.6, S.mut)
-        for f in (f1, f2, f3):
-            if f.overflow() > 1.0:
-                self.warnings.append(f"page 1, colonne {f.x:.0f} : {f.overflow():.0f} pt")
+        # colonne 1 : le croquis prend ce que le tableau des cordons laisse
+        rows, _tot = NC.cordons(C.cas, C.res)
+        h_tab = 11 * self.k + 6 + 8 * self.k + (len(rows) + (1 if len(rows) > 1 else 0) + 0.5) * 8.6 * self.k + 6
+        h_leg = 2 * 6.2 * self.lead + 4
+        self.croquis(d, f1, f1.room() - 15 * self.k - h_leg - h_tab - 4)
+        self.table_cordons(d, f1)
+        # colonnes 2 et 3 : le calcul à la main, de haut en bas puis de gauche à droite ; la conclusion le suit
+        res = C.res
+        self.bloc(d, f2, "3", "LE GROUPE", NC.groupe(C.cas, res))
+        if NC.charge_posee(C.cas):
+            tr = NC.transport(C.cas, res)
+            dp = res.get("deux_plats") or {}
+            self.bloc(d, f2, "4", "TRANSPORT EN G" + (" (un plat)" if dp.get("mode") == "symetrie" and not dp.get("refus") else ""), tr)
+        if NC.calcule(res) and NC.charge_posee(C.cas):
+            self.bloc(d, f2, "5", "AU POINT CRITIQUE", NC.au_point(C.cas, res))
+            t6, l6 = NC.projection(res)
+            self.bloc(d, f3, "6", t6, l6)
+            t7, l7 = NC.verification(C.cas, res)
+            self.bloc(d, f3, "7", t7, l7)
+            f3.down(6)
+            f3.down(self.conclusion(d, x3, w3, BAS, haut=f3.y))
+        else:
+            # rien à vérifier (un verdict interrompu, un refus, pas de charge) : la conclusion se lit à la suite du croquis
+            f2.down(6)
+            f2.down(self.conclusion(d, x2, w2, BAS, haut=f2.y))
+        self.pied(d, bool(C.autres()))
+        self.verifier_debordements((f1, f2, f3), 1)
         return self.warnings
 
 
-CART_H = 40
+class Annexes(Page):
+    """Les annexes d'un cas : A1 tous les points, A2 la méthode, A3 les quatre lectures, A4 les autres cas. ``depart`` : la
+    première ligne de A1 de cette page (une page de suite reprend A1 où la précédente l'a laissé)."""
 
+    def __init__(self, calc: Calcul, doc_meta: Dict, k: float = 1.0, depart: int = 0):
+        super().__init__(calc, doc_meta, k)
+        self.depart = depart
+        self.fin = depart                 # la ligne de A1 où cette page s'arrête
 
-class Methode:
-    """Page 2 · MÉTHODE ET DÉTAIL."""
-
-    def __init__(self, calc: Calcul, doc_meta: Dict, k: float = 1.0, echelle: Optional[float] = None, points_p1: int = 0):
-        self.C, self.doc, self.k = calc, doc_meta, k
-        self.S = Encre()
-        self.warnings: List[str] = []
-        self.s = 6.3 * k
-        self.echelle = echelle
-        self.points_p1 = points_p1
-        self.note1 = Note(calc, doc_meta, k)
-
-    def titre(self, d, fr, txt):
-        S = self.S
-        fr.down(11)
-        d.t(fr.x, fr.y, d.fit(txt, S.f_v, 6.2, fr.w - 1.3 * len(txt)), S.f_v, 6.2, S.acc, track=1.3)
-        fr.down(3)
-        d.line(fr.x, fr.y, fr.x1, fr.y, mix(S.rule, S.ink, 0.12), 0.5)
-        fr.down(2)
-
-    def paragraphe(self, d, fr, txt, col=None, gras=False):
-        S = self.S
-        for l in d.wrap(txt, "Carlito-Bold" if gras else S.f_b, self.s, fr.w):
-            fr.down(self.s * 1.32)
-            d.t(fr.x, fr.y, l, "Carlito-Bold" if gras else S.f_b, self.s, col or S.ink)
-        fr.down(self.s * 0.5)
-
-    def section(self, d, fr, sec):
-        self.titre(d, fr, sec["titre"].upper())
-        for p in sec["paragraphes"]:
-            self.paragraphe(d, fr, p)
-
-    def carte_taux(self, d, fr):
-        C, S = self.C, self.S
-        ch = sorted(C.res.get("chaines", []), key=lambda c: -c["taux"])
-        if not ch:
-            return
-        self.titre(d, fr, "CARTE DES TAUX — tous les cordons")
-        larg = fr.w
-        for c in ch:
-            fr.down(self.s * 1.45)
-            col = S.ok if c["taux"] <= 0.7 else (S.att if c["taux"] <= 1.0 else S.ko)
-            d.t(fr.x, fr.y, d.fit(f"{c['nom']} · a{_g(c['a'])} · {_fmt(c['l_eff'], 0)} mm", S.f_b, self.s * 0.95, larg * 0.52), S.f_b, self.s * 0.95, S.ink)
-            x0 = fr.x + larg * 0.55
-            wb = larg * 0.33
-            d.box(x0, fr.y - 0.5, wb, 3.6, fill=mix(S.rule, "#FFFFFF", 0.4))
-            d.box(x0, fr.y - 0.5, wb * min(1.0, c["taux"]), 3.6, fill=col)
-            d.t(fr.x + larg, fr.y, _pct(c["taux"]), "Carlito-Bold", self.s * 0.95, col, "right")
-        fr.down(3)
-
-    def cartouche(self, d):
-        S, C, doc = self.S, self.C, self.doc
+    def construire(self, d) -> List[str]:
+        S, C = self.S, self.C
+        SP, _ = NC.site()
         W = d.W
-        x0, y0, w, h = M, M, W - 2 * M, CART_H
-        d.box(x0, y0, w, h, stroke=S.ink, lw=0.9)
-        cas = C.cas
-        ech = "—"
-        if self.echelle:
-            ech = "1:" + f"{2.8346 / self.echelle:.0f}"
-        ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
-        m = C.meth
-        meth = MODES[m.mode] + (f" · k = {_g(m.k)} kg/(mm·cm)" if m.mode == K.ELS else (" · directionnelle" if m.ec == K.DIRECTIONNELLE else " · simplifiée"))
-        p = cas["params"]
-        nuances = f"A {p.get('nuance_A', 'S235')} / B {p.get('nuance_B', 'S235')}"
-        # (SDR-12) la configuration SANS l'acier (il a sa case, nuances comprises) ; une case qui ne tient pas sur ses deux
-        # lignes se replie sur trois, plus petite — jamais coupée (avant : « acier A S235 / B S2… », « â… »)
-        cases = [("CAS", cas["nom"], ident or "—", 0.14),
-                 ("CONFIGURATION", f"{cas['config']} · {CF.CONFIGS[cas['config']]['libelle']}", C.configuration().split(" : ", 1)[-1], 0.32),
-                 ("MÉTHODE", meth, f"γM2 {_g(m.gamma_M2)} · g {_g(m.g)} · γF {_g(m.gamma_F)}", 0.18),
-                 ("ACIER", f"référence {C.acier['nuance_ref']}", f"{nuances} · fu {_g(C.acier['fu'])} · βw {_g(C.acier['bw'])}", 0.14) if C.acier
-                 else ("ACIER", "référence —", nuances, 0.14),
-                 ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.11),
-                 ("ÉCHELLE DU DESSIN", ech, "A4 paysage", 0.11)]
-        x = x0
-        for i, (lab, l1, l2, part) in enumerate(cases):
-            cw = w * part
-            if i:
-                d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-            d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            self.cellule(d, x + 6, y0, h, cw - 12, str(l1), str(l2 or ""))
-            x += cw
-
-    def cellule(self, d, x, y0, h, larg, l1, l2):
-        """Les deux lignes d'une case du cartouche : l1 en gras, l2 dessous, chacune sur une ligne quand elle tient ;
-        sinon l1 et l2 repliées sur trois lignes au plus, la taille réduite s'il le faut (SDR-12 : rien n'est coupé)."""
-        S = self.S
-        if d.w(l1, "Carlito-Bold", 6.6) <= larg and (not l2 or d.w(l2, S.f_b, 6.2) <= larg):
-            d.t(x, y0 + h - 21, l1, "Carlito-Bold", 6.6, S.ink)
-            if l2:
-                d.t(x, y0 + h - 32, l2, S.f_b, 6.2, S.ink)
-            return
-        for k in (1.0, 0.92, 0.85, 0.78):
-            s1, s2 = 6.6 * k, 6.2 * k
-            lignes = [(t, "Carlito-Bold", s1) for t in d.wrap(l1, "Carlito-Bold", s1, larg)]
-            lignes += [(t, S.f_b, s2) for t in (d.wrap(l2, S.f_b, s2, larg) if l2 else [])]
-            if len(lignes) <= 3:
-                break
-        y = y0 + h - 19.5
-        for t, f, s in lignes[:3]:
-            d.t(x, y, t if len(lignes) <= 3 else d.fit(t, f, s, larg), f, s, S.ink)
-            y -= 7.2
-
-    def construire(self, d):
-        S = self.S
-        W, H = d.W, d.H
-        y = H - M - 4
-        d.t(M, y, self.doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W - M, y, TITRE + " · cas " + self.C.cas["nom"], S.f_b, 7.6, S.mut, "right")
-        y -= 16
-        d.t(M, y, "MÉTHODE ET DÉTAIL", S.f_h, 13.5, S.ink)
-        d.t(W - M, y, d.fit("Références : " + " · ".join(ME.REFERENCES), S.f_b, 6.2, W - 2 * M - 150), S.f_b, 6.2, S.mut, "right")
-        y -= 7
-        d.line(M, y, W - M, y, S.ink, 1.0)
-        top = y - 6
-        bas = M + CART_H + 10
-        wc = (W - 2 * M - 2 * GAP) / 3.0
-        frames = [Frame(M + i * (wc + GAP), top, wc, bas) for i in range(3)]
-        for i in (1, 2):
-            d.line(frames[i].x - GAP / 2, top, frames[i].x - GAP / 2, bas, S.rule, 0.45)
-        # la méthode CHOISIE seulement : le texte de l'autre méthode n'est pas imprimé
-        els = self.C.meth.mode == K.ELS
-        secs = [s for s in ME.SECTIONS if not (s["titre"].startswith("Eurocode") and els) and not (s["titre"].startswith("Méthode ELS") and not els)]
-        for sec in secs[:2]:
-            self.section(d, frames[0], sec)
-        for sec in secs[2:3]:
-            self.section(d, frames[1], sec)
-        for sec in secs[3:]:
-            self.section(d, frames[2], sec)
-        self.carte_taux(d, frames[2])
-        pts = self.C.res.get("points") or []
-        if len(pts) > self.points_p1:
-            self.note1.s_tab, self.note1.lead = 5.6 * self.k, 7.6 * self.k
-            self.note1.table_points(d, frames[2], tous=True)
-        self.cartouche(d)
-        for f in frames:
-            if f.overflow() > 1.0:
-                self.warnings.append(f"page 2, colonne {f.x:.0f} : {f.overflow():.0f} pt")
+        y = self.entete(d, annexes=True) - 16
+        suite = self.depart > 0
+        d.t(M, y, f"{C.cas.get('nom', '')} — annexes" + (" (suite)" if suite else ""), S.f_h, 11.0, S.ink)
+        y -= 6
+        d.line(M, y, W - M, y, S.ink, 0.9)
+        top = y - 2
+        pts = NC.a1_points(C.res)
+        f = Frame(M, top, W - 2 * M, BAS)
+        # A1 : tous les points, sur la largeur ; ce qui ne tient pas passe sur une page de suite
+        if pts and self.depart < len(pts):
+            self.titre_bloc(d, f, "TOUS LES POINTS VÉRIFIÉS" + (" (suite)" if suite else "") + " — q en N/mm, contraintes en MPa", "A1")
+            w = f.w
+            cols = [("CORDON", 118, "left"), ("POINT", 70, "left"), ("P (mm)", 74, "right"), ("q direct", 104, "right"), ("q moment", 104, "right"),
+                    ("q", 104, "right"), ("σ⊥", 50, "right"), ("τ⊥", 50, "right"), ("τ∥", 50, "right"), ("η", w - 724, "right")]
+            lead = 8.4 * self.k
+            reste = 0 if suite else 240.0             # la place de A2, A3, A4 sous A1 (première page des annexes)
+            n_max = max(1, int((f.room() - reste - 30) / lead))
+            lignes = []
+            for row in pts[self.depart:self.depart + n_max]:
+                cordon, ou, P, qd, qm, q, sp, tp, tpar, eta, crit = row
+                lignes.append([("lab", cordon, crit), ("ref", ou), ("num", P), ("num", qd), ("num", qm), ("num", q, crit),
+                               ("num", SP.frs(sp, 2)), ("num", SP.frs(tp, 2)), ("num", SP.frs(tpar, 2)), ("eta", taux_texte(eta), eta <= 1.0, crit)])
+            self.fin = self.depart + len(lignes)
+            note = None
+            if self.fin < len(pts):
+                note = f"suite des points ({len(pts) - self.fin}) sur la page suivante"
+            fr_y = f.y
+            f.down(8 * self.k)
+            KIT.table(d, f, cols, lignes, S, 6.4 * self.k, lead, 5.6 * self.k, note=note)
+            del fr_y
+        elif not pts:
+            self.titre_bloc(d, f, "TOUS LES POINTS VÉRIFIÉS", "A1")
+            self.lignes(d, f, [NC.Ligne("aucun point vérifié : " + NC.raison(C.res), "n")])
+        if self.fin < len(pts) and pts:
+            self.verifier_debordements((f,), 2)
+            return self.warnings
+        if suite:
+            return self.warnings
+        # A2 à gauche, A3 et A4 à droite
+        haut = f.y - 4
+        wg = (W - 2 * M - GAP) * 0.6
+        fg = Frame(M, haut, wg, BAS)
+        fd = Frame(M + wg + GAP, haut, W - 2 * M - GAP - wg, BAS)
+        d.line(fd.x - GAP / 2, haut - 4, fd.x - GAP / 2, BAS, S.rule, 0.45)
+        self.titre_bloc(d, fg, "MÉTHODE, CLAUSES, ÉDITION, SOURCES", "A2")
+        self.lignes(d, fg, NC.a2_methode(C.cas, C.res), self.s * 0.94)
+        lect = NC.a3_lectures(C.cas, C.res)
+        if lect:
+            self.titre_bloc(d, fd, "LES QUATRE LECTURES — mêmes efforts, chacune à son point", "A3")
+            fd.down(8 * self.k)
+            lignes = [[("lab", lib + (" ◀" if ch else ""), ch), ("eta", taux_texte(t), t <= 1.0, ch), ("ref", ou)] for lib, t, ou, ch in lect]
+            KIT.table(d, fd, [("LECTURE", 92, "left"), ("η", 40, "right"), ("POINT", fd.w - 132, "left")], lignes, S, 6.6 * self.k, 8.6 * self.k,
+                      5.8 * self.k, note="◀ la méthode choisie ; les autres à titre de comparaison")
+        autres = C.autres()
+        if autres:
+            self.titre_bloc(d, fd, "LES AUTRES CAS DE LA NOTE", "A4")
+            fd.down(8 * self.k)
+            lignes = [[("lab", nom, False), ("ref", phrase), ("ref", mot + (f" · {t}" if t else ""))] for nom, phrase, mot, t in autres]
+            KIT.table(d, fd, [("CAS", 34, "left"), ("PHRASE", fd.w - 34 - 80, "left"), ("VERDICT", 80, "left")], lignes, S, 6.4 * self.k,
+                      8.2 * self.k, 5.8 * self.k)
+        self.verifier_debordements((f, fg, fd), 2)
         return self.warnings
 
 
-def _essai(calc, doc_meta, k, chemin):
+# ------------------------------------------------------------------ le générateur (le protocole de api_web/note_cas.py)
+def poser(d, calc: Calcul, doc_meta: Dict, k: float, reports: Tuple = ()) -> List[str]:
+    """Les pages d'UN cas posées dans le document ``d`` (sans l'ouvrir ni l'enregistrer) : la feuille, puis les annexes —
+    et une page de suite tant que le tableau A1 n'est pas fini. Rend les débordements."""
+    d.new_page(A4L)
+    w = list(Feuille(calc, doc_meta, k).construire(d))
+    depart = 0
+    for _ in range(20):
+        d.new_page(A4L)
+        a = Annexes(calc, doc_meta, k, depart)
+        w += a.construire(d)
+        n = len(NC.a1_points(calc.res))
+        if a.fin >= n or a.fin == depart:
+            break
+        depart = a.fin
+    return w
+
+
+def _essai(calc: Calcul, doc_meta: Dict, k: float, chemin: str, reports: Tuple = ()) -> List[str]:
     d = Doc(chemin, A4L, title=doc_meta.get("titre", "Note de calcul"))
-    d.new_page(A4L)
-    n1 = Note(calc, doc_meta, k)
-    w = list(n1.construire(d))
-    d.new_page(A4L)
-    n2 = Methode(calc, doc_meta, k, n1.echelle, n1.points_montres)
-    w += n2.construire(d)
+    w = poser(d, calc, doc_meta, k, reports)
     d.save()
     return w
 
 
+def mise_en_page(calc: Calcul, doc_meta: Dict, chemin: str) -> Tuple[float, str, Tuple, List[str]]:
+    """(k, nom de la taille, reports, débordements) : la taille normale, puis la serrée si une colonne déborde (la dernière à
+    défaut, ses débordements dits). Le fichier ``chemin`` garde la note retenue."""
+    k, nom = VARIANTES[-1]
+    warn: List[str] = []
+    for k, nom in VARIANTES:
+        warn = _essai(calc, doc_meta, k, chemin)
+        if not warn:
+            break
+    return k, nom, (), warn
+
+
 def generer_note(etat: Dict, cas: Optional[Dict] = None, infos: Optional[Dict] = None, chemin: Optional[str] = None) -> bytes:
-    """La note (bytes PDF) : page 1 de calcul, page 2 de méthode et détail.
-    ``infos`` : nom_projet, partie, date, indice."""
+    """La note (bytes PDF) d'UN cas : sa feuille et ses annexes. ``infos`` : nom_projet, partie, date, indice."""
     global derniers_avertissements, derniere_variante
     cas = cas or ET.cas_actif(etat)
     infos = infos or {}
     doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
     doc_meta["titre"] = "Note de calcul — soudures"
     calc = Calcul(etat, cas)
-    if chemin is None:
+    propre = chemin is None
+    if propre:
         fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_soudures_")
         os.close(fd)
-    warn, retenue = [], VARIANTES[-1][1]
-    for k, nom in VARIANTES:
-        warn = _essai(calc, doc_meta, k, chemin)
-        retenue = nom
-        if not warn:
-            break
-    derniers_avertissements = warn
-    derniere_variante = retenue
-    with open(chemin, "rb") as fh:
-        return fh.read()
+    try:
+        _k, retenue, _reports, warn = mise_en_page(calc, doc_meta, chemin)
+        derniers_avertissements = warn
+        derniere_variante = retenue
+        with open(chemin, "rb") as fh:
+            return fh.read()
+    finally:
+        if propre:
+            try:
+                os.remove(chemin)
+            except OSError:
+                pass
 
 
 derniers_avertissements: List[str] = []

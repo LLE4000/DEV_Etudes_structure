@@ -94,8 +94,10 @@ chk("GC-01 · la même L en fixation latérale, catégorie A : ancrages 26,6 % (
 print("\n=== GC-02 / GC-E04 · la charge Q de la main courante jusqu'aux appuis (non conservatif, critique) ===")
 r02 = ET.verifier(cas(charges={"Q": 1.0}))
 m02 = r02["montant"]["verif"]
-chk("GC-02 · défaut + Q = 1 kN (« somme ») : montant P₁ = 450 → 1450 N, η 63,7 % → 205,3 %, soudure 59,4 → 191,5 %, ancrages 55,0 → 236,9 %, « ok » → « nok »",
-    pres(m02["P1"], 1450.0) and pres(m02["taux_max"], 2.0534) and pres(taux(r02, "soudure"), 1.9147) and pres(taux(r02, "ancrage"), 2.3689)
+# (03/12/2026, constat 3 du cahier — le harnais suit : la soudure du tube a ses coins EXACTS, quatre quarts de cercle au lieu
+# de seize cordes ; −0,28 % sur le taux de la soudure : 191,47 → 190,93 %, 92,39 → 92,13 %)
+chk("GC-02 · défaut + Q = 1 kN (« somme ») : montant P₁ = 450 → 1450 N, η 63,7 % → 205,3 %, soudure 59,3 → 190,9 %, ancrages 55,0 → 236,9 %, « ok » → « nok »",
+    pres(m02["P1"], 1450.0) and pres(m02["taux_max"], 2.0534) and pres(taux(r02, "soudure"), 1.9093) and pres(taux(r02, "ancrage"), 2.3689)
     and r02["statut"] == "nok", (m02["P1"], m02["taux_max"], taux(r02, "soudure"), taux(r02, "ancrage")))
 r02m = ET.verifier(cas(charges={"Q": 1.0}, methode={"comb": "max"}))
 chk("GC-02 · Q = 1 kN en « max » (Q seule, cas à part) : montant P₁ = 450 → 1000 N, η 63,7 % → 141,6 %",
@@ -152,8 +154,8 @@ chk("GC-E12 · Plat 60x12, P₁ = 0,225, P₂ = 0,2 kN, L = 1100 : 52,6 % → 13
 print("\n=== GC-05 · la pression q_r du remplissage jusqu'aux montants et à la fixation (non conservatif, majeur) ===")
 r05 = ET.verifier(cas(charges={"qr": 1.5}))
 m05 = r05["montant"]["verif"]
-chk("GC-05 · barreaudage, q_r = 1,5 kN/m² : montant sans cas 4 (63,7 %) → cas 4 à 91,9 % (R = 641 N à 1100 et à 100 mm, M = 0,770 kN·m), soudure 59,4 → 92,4 %, ancrages 55,0 → 85,5 %",
-    pres(m05["cas_taux"].get("4"), 0.9190) and m05["cas_charge"] == "4" and pres(m05["M1"], 769500.0) and pres(taux(r05, "soudure"), 0.9239)
+chk("GC-05 · barreaudage, q_r = 1,5 kN/m² : montant sans cas 4 (63,7 %) → cas 4 à 91,9 % (R = 641 N à 1100 et à 100 mm, M = 0,770 kN·m), soudure 59,3 → 92,1 % (coins exacts), ancrages 55,0 → 85,5 %",
+    pres(m05["cas_taux"].get("4"), 0.9190) and m05["cas_charge"] == "4" and pres(m05["M1"], 769500.0) and pres(taux(r05, "soudure"), 0.9213)
     and pres(taux(r05, "ancrage"), 0.8550), (m05["cas_taux"], m05["M1"], taux(r05, "soudure"), taux(r05, "ancrage")))
 li05 = r05["lisse"]["verif"]
 chk("GC-05 · la main courante reprend sa part q₄ = q_r·L_b/2 = 0,7125 N/mm (cas 4) : absente → présente", pres(li05["q4"], 0.7125) and "4" in li05["cas_taux"], li05.get("q4"))

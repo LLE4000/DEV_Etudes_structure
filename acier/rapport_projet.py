@@ -14,6 +14,12 @@ deuxième page de garde au-delà de onze lignes.
 
 Une entrée dont le calcul ou la note échoue ne fait pas échouer le rapport :
 elle y figure par une page d'erreur et une pastille « calcul impossible ».
+
+Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : un rapport dont TOUS les
+assemblages sont d'un type converti (``note_a3.en_a3``) est ENTIER en A3 paysage — garde, sommaire, récapitulatif
+(``papier``), la note A3 de chaque assemblage (``_note_de`` : la règle ``note_a3.generateur``), une page d'erreur ;
+un rapport qui en contient un autre reste ENTIER dans l'ancien format (garde et récapitulatif A4 portrait, notes A4
+paysage), inchangé : un document ne mélange pas les formats.
 """
 import importlib
 import os
@@ -47,8 +53,25 @@ def _module(type_id):
     return registre.charger(t[1])
 
 
-def _note_de(m):
-    return importlib.import_module(m.__name__.rsplit(".", 1)[0] + ".note")
+def _note_de(m, cle=None, a3=False):
+    """Le générateur de la note de l'assemblage dont ``m`` est l'écran (``cle`` : sa configuration) : son ``note.py``,
+    ou son ``note_a3.py`` dans un rapport en A3 (``a3`` ; la règle : ``note_a3.generateur``)."""
+    from acier.assemblages.note_a3 import generateur
+    return importlib.import_module(generateur(m.__name__.rsplit(".", 1)[0], cle, a3))
+
+
+def en_a3(projet) -> bool:
+    """Le rapport de ce projet est-il en A3 ? (tous ses assemblages d'un type converti : ``note_a3.en_a3``)"""
+    from acier.assemblages.note_a3 import en_a3 as regle
+    return regle(e.get("type") for e in modele.entrees(projet))
+
+
+def papier(a3):
+    """Le papier de la garde, du sommaire et du récapitulatif : A3 paysage dans un rapport en A3, A4 portrait sinon."""
+    if a3:
+        from acier.assemblages.note_a3 import A3L
+        return A3L
+    return A4P
 
 
 def titre_de(type_id):
@@ -80,13 +103,13 @@ def etat_de(R):
     return "ko"
 
 
-def _page_erreur(e, message):
-    """Une page A4 paysage qui dit pourquoi la note manque."""
+def _page_erreur(e, message, page=A4L):
+    """Une page qui dit pourquoi la note manque : A4 paysage, ou ``page`` (A3 paysage dans un rapport en A3)."""
     fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="erreur_assemblage_")
     os.close(fd)
     S = Encre()
-    d = Doc(chemin, A4L, title="Note de calcul")
-    d.new_page(A4L)
+    d = Doc(chemin, page, title="Note de calcul")
+    d.new_page(page)
     d.t(S.margin, d.H - 48, f"{modele.repere(e) or '—'} — {titre_de(e['type'])}", S.f_h, 14, S.ink)
     d.t(S.margin, d.H - 72, "CALCUL IMPOSSIBLE", S.f_v, 8, S.ko, track=1.6)
     d.t(S.margin, d.H - 92, d.fit(message, S.f_b, 9, d.W - 2 * S.margin), S.f_b, 9, S.mut)
@@ -106,17 +129,24 @@ def notes(projet, infos):
     # (lignes_sommaire, _recap…) servent aussi la note du site, dans un navigateur
     # qui n'a pas pymupdf (api_web/note_assemblages.py) — sans effet sur le rapport
     import pymupdf
+    a3 = en_a3(projet)
     out = []
     for e in modele.entrees(projet):
         try:
             m = _module(e["type"])
             u = {k: m.ecran_saisie.valeur_widget(k, (e.get("values") or {}).get(k)) for k in m.CLES}
             R = m.compute(u)
-            pdf = _note_de(m).generer_note(R, infos_note(infos, e))
+            mod = _note_de(m, e["type"], a3)
+            pdf = mod.generer_note(R, infos_note(infos, e))
             info = {"etat": etat_de(R), "eta": float(R.eta_max or 0.0), "gov": R.gov.label if R.gov else ""}
+            if a3 and hasattr(mod, "TYPE"):         # un rapport en A3 : taux et dimensionnante comme dans la note
+                from acier.assemblages.note_a3 import ligne_recap
+                info.update(ligne_recap(mod.TYPE, R))
         except Exception as exc:  # noqa: BLE001 — le rapport doit sortir, l'erreur s'y lit
             message = f"{type(exc).__name__}: {exc}"
-            pdf, info = _page_erreur(e, message), {"etat": "err", "eta": None, "gov": message}
+            # (la page d'erreur prend le papier des notes : A3 paysage dans un rapport en A3, A4 paysage sinon)
+            pdf = _page_erreur(e, message, papier(True)) if a3 else _page_erreur(e, message)
+            info = {"etat": "err", "eta": None, "gov": message}
         n = pymupdf.open(stream=pdf, filetype="pdf").page_count
         out.append((e, info, pdf, n))
     return out
@@ -178,7 +208,8 @@ def _recap(S, d, doc, elems):
             y -= 21
             etat = info["etat"]
             u = e.get("values") or {}
-            eta = ("—" if info.get("eta") is None
+            # (un rapport en A3 : « taux » est écrit à une décimale, comme dans les notes — note_a3.ligne_recap)
+            eta = (info["taux"] if info.get("taux") else "—" if info.get("eta") is None
                    else "> 999 %" if info["eta"] > 9.99 else f"{info['eta'] * 100:.0f} %")
             d.t(m, y, f"{i + 1:02d}", S.f_h, 8.0, mix(S.acc, "#FFFFFF", 0.55))
             d.t(x_rep, y, modele.repere(e) or "—", S.f_h, 8.4, S.ink)
@@ -211,8 +242,9 @@ def generer_rapport(projet, infos):
 
     fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="garde_assemblages_")
     os.close(fd)
-    d = Doc(chemin, A4P, title=f"Note de calcul — {TITRE}")
-    d.new_page(A4P)
+    page = papier(en_a3(projet))
+    d = Doc(chemin, page, title=f"Note de calcul — {TITRE}")
+    d.new_page(page)
     n_garde = S.garde_lignes(d, doc_meta, lignes, legende=LEGENDE, avant=avant)
     n_recap_dessine = _recap(S, d, doc_meta, elems)
     d.save()

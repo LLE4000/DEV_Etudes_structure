@@ -1,0 +1,150 @@
+{
+ "format": "stab",
+ "version": 1,
+ "note": {
+  "id": "arcs.stab",
+  "module": "soudures",
+  "nom": "Arcs",
+  "chantier": "",
+  "dossier": "",
+  "indice": "A",
+  "cree": 1764806400000,
+  "modifie": 1764806400000,
+  "etat": {
+   "version": 1,
+   "cas": [
+    {
+     "nom": "S1",
+     "config": "C8",
+     "params": {
+      "elements": [
+       {
+        "type": "arc",
+        "nom": "arc",
+        "x1": -50.0,
+        "y1": -100.0,
+        "x2": -50.0,
+        "y2": 100.0,
+        "xc": 0.0,
+        "yc": 0.0,
+        "r": 44.45,
+        "ang1": 64.21,
+        "ang2": 115.79,
+        "a": 4.0,
+        "cote": 1,
+        "retours": false,
+        "troncons": {
+         "n": 0,
+         "l": 60.0
+        }
+       },
+       {
+        "type": "arc",
+        "nom": "cercle",
+        "x1": 50.0,
+        "y1": -100.0,
+        "x2": 50.0,
+        "y2": 100.0,
+        "xc": 200.0,
+        "yc": 0.0,
+        "r": 50.0,
+        "ang1": 0.0,
+        "ang2": 360.0,
+        "a": 5.0,
+        "cote": 1,
+        "retours": false,
+        "troncons": {
+         "n": 4,
+         "l": 40.0
+        }
+       }
+      ],
+      "xR": 0.0,
+      "yR": 0.0,
+      "zR": 0.0,
+      "nuance_A": "S235",
+      "nuance_B": "S235"
+     },
+     "efforts": {
+      "N": 0.0,
+      "Vx": 0.0,
+      "Vy": -10.0,
+      "Mx": 0.0,
+      "My": 0.0,
+      "Mz": 1.0
+     },
+     "methode": {
+      "mode": "eurocode",
+      "ec": "directionnelle",
+      "gamma_M2": 1.25,
+      "k": 100.0,
+      "g": 9.81,
+      "gamma_F": 1.5
+     }
+    },
+    {
+     "nom": "S2",
+     "config": "C8",
+     "params": {
+      "elements": [
+       {
+        "type": "segment",
+        "nom": "oblique",
+        "x1": 0.0,
+        "y1": 0.0,
+        "x2": 100.0,
+        "y2": 100.0,
+        "xc": 0.0,
+        "yc": 0.0,
+        "r": 0.0,
+        "ang1": 0.0,
+        "ang2": 0.0,
+        "a": 5.0,
+        "cote": 1,
+        "retours": false,
+        "troncons": {
+         "n": 0,
+         "l": 60.0
+        }
+       }
+      ],
+      "xR": 0.0,
+      "yR": 0.0,
+      "zR": 0.0,
+      "nuance_A": "S235",
+      "nuance_B": "S235"
+     },
+     "efforts": {
+      "N": 0.0,
+      "Vx": 0.0,
+      "Vy": 0.0,
+      "Mx": 1.0,
+      "My": -1.0,
+      "Mz": 0.0
+     },
+     "methode": {
+      "mode": "eurocode",
+      "ec": "directionnelle",
+      "gamma_M2": 1.25,
+      "k": 100.0,
+      "g": 9.81,
+      "gamma_F": 1.5
+     }
+    }
+   ],
+   "actif": 1,
+   "identification": {
+    "projet": "",
+    "partie": "",
+    "indice": "0"
+   }
+  },
+  "resume": {
+   "taux": 77,
+   "niveau": "p",
+   "statut": "Conforme",
+   "gouvernant": "S2 · oblique, bas"
+  },
+  "vignette": ""
+ }
+}

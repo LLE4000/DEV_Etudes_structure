@@ -584,3 +584,39 @@ qui garde les données de base.
 ## Lot de clôture du 27/11/2026
 
 Nouveau module partagé `acier/assemblages/sci.py` : les règles du SCI P358 reprises par le lot (groupe de boulons, platine courte, âme porteuse, `Σleff` en chaînage, âme du poteau en chaînage, plat long, section ABCD, poinçonnement, cordons) et `poser_statut`, qui écrit le verdict à trois états — VÉRIFIÉ, À VÉRIFIER (raisons), NON VÉRIFIÉ. `R.a_verifier` (raisons d'un assemblage vérifié) et `R.justifier` (la liste) sont lus par l'écran, la note PDF et les propositions. Liste des corrections : `ECARTS_ET_CORRECTIONS.md` §8.
+
+## Lot du 10/12/2026 : notes de calcul en A3 (doubles cornières, plat d'âme)
+
+Décisions du bureau (10/12/2026), prises sur le modèle de ses notes manuelles :
+
+- **Papier** : A3 paysage, charte du site conservée (colonne grise à gauche, deux colonnes encadrées à droite,
+  regroupées par élément : boulons, pièce d'attache, poutre portée, poutre porteuse, soudure).
+- **Chaque vérification** : un titre numéroté et sa référence, le taux et OK / NON OK à droite du titre, puis trois
+  colonnes — formule, valeurs remplacées, résultat avec son unité. La pression diamétrale a son petit tableau des
+  deux directions. Aucune formule n'est retirée faute de place : la note continue sur une page de plus.
+- **Limites** : tableau « Limite | calcul | N/mm² » en tête de la colonne grise, écrit « fy/γM0 = 355/1,00 » puis
+  « 355,0 ».
+- **Taux** : une décimale dans tout le document A3 (titres, bandeau, récapitulatif de la note et du document), par la
+  règle de l'écran du site, qui ne quitte pas la bande de couleur (un taux de 100,02 % s'écrit 100,1 % NON OK). La
+  note A4 garde ses taux entiers.
+- **Note sans taux** : aucun pourcentage nulle part, seuils compris (« HEd > 0,1·VEd »).
+- **Ligne « Sans objet dans ce cas »** : retirée.
+- **Un document ne mélange pas les formats** : il est en A3 de bout en bout (garde, récapitulatif, calcul, plan de
+  principe) s'il ne contient que des types convertis ; dès qu'il contient une platine d'about, des éclisses ou un pied
+  de poteau, toute sa note reste l'ancienne A4, identique à l'octet.
+- **Une source** : les valeurs remplacées sont écrites côté moteur (`developpement.py` de chaque type) et imprimées
+  telles quelles ; la note ne les recompose pas. Les quelques intermédiaires que `R` ne garde pas (Φ, ρ, Av,net, …)
+  sont des copies nommées dans `developpement_briques.py`, tenues par le test : la ligne suivante redonne le `Rd` du
+  moteur.
+- **Même note partout** : le site, le rapport de projet Streamlit et le bouton « Note PDF » d'un assemblage seul
+  appellent le même générateur.
+- **Dessins** : les vignettes de la colonne grise ne portent que le nom des profilés (6 pt au moins) ; les cotes sont
+  sur le plan de principe ; une cote nulle n'est pas dessinée ; aucun texte ne se chevauche.
+
+*Où elles s'appliquent* : `acier/assemblages/note_a3*.py`, `acier/assemblages/developpement*.py`, le `note_a3.py` et
+le `developpement.py` des quatre variantes converties, `api_web/note_assemblages.py`, `acier/rapport_projet.py`, les
+`interface.py` des quatre variantes. Preuves : `tests/test_note_a3.py` (chaque ligne écrite par le moteur est
+imprimée, papier, taux, document mixte, parité site / Streamlit, non-chevauchement) et
+`tests/test_note_a3_substitutions.py` (chaque valeur remplacée réévaluée hors moteur redonne le résultat imprimé).
+
+Reste à convertir : les platines d'about (poutre–poutre et poutre–poteau), les éclisses, le pied de poteau.

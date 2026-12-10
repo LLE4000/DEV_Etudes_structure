@@ -1,0 +1,114 @@
+# -*- coding: utf-8 -*-
+"""L'écriture d'un TAUX et sa COULEUR, une seule fois pour tout le module des soudures : l'écran du site
+(api_web/soudures.py), le marqueur ◉ des dessins (schemas.py), l'encart de la gorge (dessin.py) et la note PDF (note.py)
+la lisent ici (constat 5 du cahier, 03/12/2026).
+
+Avant : quatre écritures (entier « demi vers l'extérieur » puis maintenu dans sa bande à l'écran, entier « au pair » du
+◉ et du PDF, une décimale dans les formules) et trois jeux de seuils de couleur (0,85 au moteur et au PDF, 0,95 à
+l'écran, 0,70 dans l'encart). À 100,04 %, la note imprimait « 100 % NON CONFORME » ; à 94,75 %, l'écran disait 94 % et
+le ◉ 95 %.
+
+Règle : UNE décimale, arrondie demi vers l'extérieur (``acier.formats.F``, la règle des moteurs du site) ; DEUX quand
+l'arrondi à une décimale cacherait le franchissement d'un seuil de couleur (99,96 → « 99,96 % », 100,04 → « 100,04 % ») ;
+si deux ne suffisent pas, le côté du seuil est écrit (« > 100,00 % », « < 100,00 % »). Au-delà de 999 % : « > 999 % ».
+Le statut ne se décide JAMAIS sur ce texte : il se décide sur la valeur brute (``controles``).
+
+Les seuils de couleur sont ceux du site, en source unique (``acier/garde_corps/membres``, tranchés par le bureau le
+06/11/2026 : rouge au-dessus de 100 %, vert foncé de 95 à 100 %, vert pâle en dessous) — ceux de ``api_web.commun.niveau``.
+La bande 95–100 % est une couleur, pas un statut : le mot « ATTENTION » n'est plus un verdict.
+
+Et la gorge qu'affiche une ligne de calcul (``gorge_soudure``) : celle de la soudure, pas le poids de la ligne.
+"""
+import math
+from typing import Dict, Optional
+
+from acier.formats import F
+from acier.garde_corps import membres as ME
+
+SEUIL_ATTENTION, SEUIL_NOK = ME.SEUIL_ATTENTION, ME.SEUIL_NOK
+PLAFOND = 999.0                       # % : au-delà, « > 999 % » (comme acier.formats.pct et la pastille du site)
+NBSP = " "
+
+
+def bande(t: Optional[float]) -> str:
+    """La couleur d'un taux, codée comme celle du site (``api_web.commun.niveau``) : « r » au-dessus de 100 %, « f » de 95 à
+    100 % (95 inclus), « p » en dessous ; « c » sans taux. Un taux non fini (NaN, ∞) est rouge : jamais admis."""
+    if t is None:
+        return "c"
+    if not math.isfinite(t) or t > SEUIL_NOK:
+        return "r"
+    return "f" if t >= SEUIL_ATTENTION else "p"
+
+
+def _texte(x: float, nd: int) -> str:
+    """``x`` (en %) à ``nd`` décimales, virgule, signe « − » (jamais « −0 »)."""
+    s = F(x, nd)
+    if s.startswith("-") and not s.strip("-0,"):
+        s = s[1:]
+    return s.replace("-", "−")
+
+
+def taux_nombre(t: Optional[float]) -> Optional[float]:
+    """Le taux tel que ``taux_texte`` l'écrit, en nombre (en %) : 61,2 ; 99,96 ; 100,04 — ce que le résumé d'une note
+    (.stab) garde, pour que l'accueil et la liste écrivent le même chiffre. Quand deux décimales ne suffisent pas, les
+    décimales qui départagent (100,004). None sans taux ; ∞ au-delà de tout."""
+    if t is None:
+        return None
+    if not math.isfinite(t):
+        return math.inf if (math.isinf(t) and t > 0) else None
+    x = t * 100.0
+    nd = _decimales(t)
+    if nd is None:
+        nd = next((k for k in range(3, 7) if not _cache_seuil(t, _arrondi(x, k) / 100.0, SEUIL_NOK)), 6)
+    return _arrondi(x, nd)
+
+
+def _arrondi(x: float, nd: int) -> float:
+    """``x`` arrondi à ``nd`` décimales comme il s'écrit (demi vers l'extérieur, ``acier.formats.F``)."""
+    return float(F(x, nd).replace(",", "."))
+
+
+def _decimales(t: float) -> Optional[int]:
+    """1 ; 2 quand l'écriture à une décimale tomberait SUR un seuil de couleur que la valeur brute ne touche pas (ou le
+    passerait) ; None quand deux décimales cachent encore le franchissement de 100 % (le côté du seuil s'écrit alors).
+    Au seuil de 95 %, une COULEUR et non un verdict, deux décimales suffisent toujours."""
+    x = t * 100.0
+    if not any(_cache_seuil(t, _arrondi(x, 1) / 100.0, s) for s in (SEUIL_ATTENTION, SEUIL_NOK)):
+        return 1
+    return None if _cache_seuil(t, _arrondi(x, 2) / 100.0, SEUIL_NOK) else 2
+
+
+def _cache_seuil(brut: float, ecrit: float, seuil: float) -> bool:
+    """Vrai si la valeur écrite ne dit pas de quel côté du seuil est la valeur brute : écrite égale au seuil alors que
+    la brute ne l'est pas, ou écrite de l'autre côté. (Le seuil d'attention est inclusif : 95 % est vert foncé ; celui
+    de non-conformité exclusif : 100 % est admis.)"""
+    if seuil == SEUIL_NOK:
+        cote_brut, cote_ecrit = brut > seuil, ecrit > seuil
+    else:
+        cote_brut, cote_ecrit = brut >= seuil, ecrit >= seuil
+    return cote_brut != cote_ecrit or (abs(ecrit - seuil) < 1e-12 and brut != seuil)
+
+
+def taux_texte(t: Optional[float], nbsp: bool = False) -> str:
+    """LE taux écrit : « 61,2 % », « 99,96 % », « 100,04 % » ; « — » sans taux ; « > 999 % » au-delà. ``nbsp`` : l'espace
+    avant « % » insécable (l'écran du site)."""
+    esp = NBSP if nbsp else " "
+    if t is None or (isinstance(t, float) and math.isnan(t)):
+        return "—"
+    if math.isinf(t) or t * 100.0 > PLAFOND:
+        return f">{esp}{PLAFOND:.0f}{esp}%"
+    nd = _decimales(t)
+    if nd is not None:
+        return f"{_texte(t * 100.0, nd)}{esp}%"
+    # deux décimales cachent encore le franchissement de 100 % : le côté du seuil, écrit (100,004 % → « > 100,00 % »)
+    return f"{'>' if t > SEUIL_NOK else '<'}{esp}{_texte(SEUIL_NOK * 100.0, 2)}{esp}%"
+
+
+def gorge_soudure(c: Dict) -> float:
+    """La gorge qu'AFFICHE une ligne de calcul du résultat (``etat.verifier`` : ``cordons``, ``cordons_saisis``) : celle de
+    la SOUDURE — t pour une pleine pénétration (l'épaisseur de la pièce), p pour une ligne de la bande d'une pénétration
+    partielle —, jamais le poids p/6 ou 2p/3 de la ligne ; a sinon. Les chaînes du résultat et l'étiquette des dessins la
+    lisent ici (04/12/2026 : l'étiquette d'une pénétration partielle p = 6 écrivait « a 4 », le poids de la ligne du milieu)."""
+    if c.get("pleine"):
+        return c.get("t_piece") or c["a"]
+    return c.get("bande") or c["a"]

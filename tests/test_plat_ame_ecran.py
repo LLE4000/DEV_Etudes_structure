@@ -238,10 +238,25 @@ at.button(key="fpl_btn_bm_0").click(); run(at)
 chk("« Charger ces données » : l'exemple publié dans l'outil (VEd = 350, hp = 360)",
     float(at.session_state["fpl_V_Ed"]) == 350.0 and float(at.session_state["fpl_hp_u"]) == 360.0)
 at.button(key="fpl_btn_reset").click(); run(at)
+
+# (NA2, relecture du 10/12/2026 — le harnais SUIT : le bouton d'un type CONVERTI imprime la note du site, en A3 paysage
+#  — acier/assemblages/note_a3.note_seule : ses pages sont celles du générateur A3 pour le même calcul, plan compris)
+def _note_a3_seule(dossier, cle, pdf):
+    import importlib as _il
+    from acier.assemblages.note_a3 import note_seule as _ns
+    if not pdf:
+        return False
+    d_app = pymupdf.open(stream=pdf, filetype="pdf")
+    R_ = _il.import_module(dossier + ".moteur").compute()
+    d_a3 = pymupdf.open(stream=_ns(dossier, cle).generer_note(R_, {}), filetype="pdf")
+    return (d_app.page_count == d_a3.page_count >= 2
+            and all(abs(p.rect.width - 1190.55) < 1 and abs(p.rect.height - 841.89) < 1 for p in d_app)
+            and "PLAN DE PRINCIPE" in d_app[d_app.page_count - 1].get_text()
+            and "A3 paysage" in d_app[d_app.page_count - 1].get_text())
+
 at.button(key="fpl_btn_pdf").click(); run(at)
-chk("« Générer PDF » depuis l'application : 2 pages",
-    bool(at.session_state.get("fpl_pdf_bytes"))
-    and pymupdf.open(stream=at.session_state["fpl_pdf_bytes"], filetype="pdf").page_count == 2)
+chk("« Générer PDF » depuis l'application : la note A3 paysage du site (pages du générateur A3, plan de principe)",
+    _note_a3_seule("acier.assemblages.poutre_poutre.plat_ame", "plat_ame", at.session_state.get("fpl_pdf_bytes")))
 at.session_state["fpl_ui_onglet"] = "Note"; run(at)
 code = "\n".join(str(c.value) for c in at.code)
 chk("onglet Note : export texte avec statut et références",

@@ -37,7 +37,7 @@ from acier.formats import F, pct
 from acier.js import N
 from acier.bibliotheques import PERSO
 from acier.js import js_str, mx
-from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, sans_taux, verdict, masquer_taux, segment_maintien
+from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, sans_taux, verdict, masquer_taux, segment_maintien, fmt_echelle
 from . import schemas, synthese, formules
 from .entrees import VISSERIE_DEFAUT
 from .notation import ec, ligne_alerte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
@@ -165,6 +165,19 @@ def _obligatoires(R):
 # ------------------------------------------------------------- dessin
 class Note:
     """Compose la page ; ``warnings`` = débordements (vide si tout tient)."""
+    # les décimales des taux PAR ÉLÉMENT du bandeau : aucune dans la note A4 ; une dans la note A3 (décision du
+    # propriétaire du 10/12/2026 : les taux gardent une décimale — acier/assemblages/note_a3_textes.py)
+    DECIMALES_ELEMENTS = 0
+
+    def taux(self, eta, nd, ok=True):
+        """Un taux du bandeau : ``pct`` dans la note A4 ; la note A3 met le sien (la règle de l'écran du site,
+        acier/assemblages/note_a3_textes.py)."""
+        return pct(eta, nd)
+
+    def texte_libre(self, txt):
+        """Une alerte du bandeau, telle quelle dans la note A4 ; la note A3 SANS les taux y écrit un seuil en
+        fraction (« HEd > 0,1·VEd », acier/assemblages/note_a3_textes.py)."""
+        return txt
 
     def __init__(self, R, doc_meta, variante):
         self.R = R; self.doc = doc_meta; self.mode_lignes = variante
@@ -265,7 +278,7 @@ class Note:
                  "#FFFFFF", col_etat)
         x = M + w + 8
         if not self.sans_taux:
-            t1 = "η max " + pct(R.eta_max, 1)
+            t1 = "η max " + self.taux(R.eta_max, 1, bool(R.gov.ok) if R.gov else bool(R.verified))
             d.t(x, y, t1, "Carlito-Bold", 8.6, col_etat)
             x += d.w(t1, "Carlito-Bold", 8.6) + 5
         t2 = (("" if self.sans_taux else "— ") + "dimensionnant : " + synthese.court(R.gov) + " (" + synthese.lignes_ref(R.gov) + ")") if R.gov else ""
@@ -279,11 +292,11 @@ class Note:
             t2 += " · sous réserve des points signalés"
         pieces = []
         for nom, eta, ok, _ in ([] if self.sans_taux else synthese.taux_par_element(R)):
-            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((pct(eta, 0), "Carlito-Bold", S.ok if ok else S.ko))
+            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((self.taux(eta, self.DECIMALES_ELEMENTS, ok), "Carlito-Bold", S.ok if ok else S.ko))
             pieces.append(("   ", S.f_b, S.ink))
         wt = sum(d.w(t, f, 8) for t, f, _ in pieces)
         xr = W - M - wt
-        d.t(x, y, d.fit(t2, S.f_b, 8, xr - x - 6), S.f_b, 8, S.ink)
+        d.t(x, y, d.fit(self.texte_libre(t2), S.f_b, 8, xr - x - 6), S.f_b, 8, S.ink)
         for t, f, col in pieces:
             d.t(xr, y, t, f, 8, col)
             xr += d.w(t, f, 8)
@@ -294,7 +307,7 @@ class Note:
             titre, det = ligne_alerte(a, R)
             col = S.ko if a.block else S.att
             d.box(M + 1, y - 0.5, 4.2, 4.2, fill=col)
-            txt = titre + (" : " + det if det else "")
+            txt = self.texte_libre(titre + (" : " + det if det else ""))
             d.t(M + 9, y, d.fit(txt, S.f_b, 6.8, W - 2 * M - 12), S.f_b, 6.8, S.ink)
         if len(al) > 3:
             y -= 9
@@ -554,8 +567,8 @@ TEXTE_MM = 2.4                # hauteur du texte des cotes SUR LE PAPIER —
 #                               candidate avec fs = TEXTE_MM × dénominateur
 
 
-def _fmt_echelle(dnm):
-    return "1:" + (js_str(int(dnm)) if dnm == int(dnm) else F(dnm, 1))
+# (l'échelle : ``note_kit.fmt_echelle``, commune au plan A4 et au plan A3 ; ce nom reste pour les notes qui l'importent)
+_fmt_echelle = fmt_echelle
 
 
 class PlanPrincipe:
@@ -563,6 +576,8 @@ class PlanPrincipe:
     droite, toutes à la MÊME échelle normalisée, choisie automatiquement
     comme la plus grande qui fait tenir les trois vues cotées ; la
     disposition est choisie parmi plusieurs pour remplir la feuille."""
+    # le papier que dit le cartouche (la note A3 des types convertis met le sien : acier/assemblages/note_a3.py)
+    papier = "A4 paysage"
 
     def __init__(self, R, doc_meta):
         self.R = R; self.doc = doc_meta; self.S = Encre(); self.warnings = []
@@ -650,14 +665,22 @@ class PlanPrincipe:
         dnm, s, nom, slots, t = choix
         self.echelle = dnm; self.disposition = nom
         d.t(W - M, y + 9, "Échelle " + _fmt_echelle(dnm), S.f_h, 10.5, S.acc, "right")
+        self.poser_vues(d, M, zone_y1, zone_h, choix)
+        self._cartouche(d, dnm)
+        return self.warnings
+
+    def poser_vues(self, d, x_zone, zone_y1, zone_h, choix):
+        """Les trois vues de ``choix`` (``choisir``) dans la zone d'origine ``x_zone``, de bas ``zone_y1`` et de
+        hauteur ``zone_h`` — la page entière ici ; une partie de page dans la note A3 (acier/assemblages/note_a3.py),
+        quand le plan partage la dernière page de calcul."""
+        S = self.S
+        _dnm, s, _nom, slots, t = choix
         for i, x, yy in slots:
             titre, vue = self.vues[i]
-            x0 = M + x
+            x0 = x_zone + x
             y_top = zone_y1 + zone_h - yy       # haut du bloc (canevas : origine en bas)
             d.t(x0 + t[i][0] / 2, y_top - 8, titre, S.f_v, 6.4, S.acc, "center", track=1.3)
             peindre_echelle(d, vue, x0, y_top - t[i][1], t[i][0], t[i][1] - TITRE_VUE, s)
-        self._cartouche(d, dnm)
-        return self.warnings
 
     def _cartouche(self, d, dnm):
         """Cartouche compact : assemblage, poutres, cornières, boulons ou
@@ -685,7 +708,7 @@ class PlanPrincipe:
                  ("CORNIÈRES", "2 × " + R.corn_txt + " " + u.nu_C, "hc " + F(R.L_C, 0) + " · zc " + F(N(u.z_C), 0) + " mm", 0.165),
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
-                 ("ÉCHELLE", _fmt_echelle(dnm), "A4 paysage", 0.115)]
+                 ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
         self._peindre_cartouche(d, cases)
 
     def _peindre_cartouche(self, d, cases):

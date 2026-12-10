@@ -49,3 +49,543 @@
 /* ---------------------------------------------------------------- le verdict : la pastille η garde sa largeur
    (une comparaison longue — pleine pénétration — la comprimait et coupait « η » ; besoin commun signalé) */
 .verdict .chip.xl { flex-shrink: 0; }
+
+/* ================================================================ LA DISPOSITION « PHRASE » (js/soudures.js)
+   Une phrase en tête, le dessin, une seule carte. Tout est scopé par body[data-module="soudures"][data-disposition="phrase"]
+   (les règles du haut de ce fichier servent l'écran d'avant). Les états d'affichage sont portés par .bench (js/soudures.js) :
+   data-sd-mode (bulle | feuille), data-sd-ouvert (le mot ouvert), data-sd-pave (oui | non), data-sd-carte (ouverte),
+   data-sd-calcul ; --sdr-ed-x, --sdr-ed-y, --sdr-ed-hmax (la bulle d'un mot), --sdr-feuille-h, --sdr-zone-h (la feuille).
+   Les couleurs : les jetons de css/charte.css, thèmes clair et sombre. La toile reste claire (couleurs fixes du dessin). */
+
+/* ---------------------------------------------------------------- ce qui disparaît : onglets, barre du bas, en-têtes des cadres */
+body[data-module="soudures"][data-disposition="phrase"] .mtabs,
+body[data-module="soudures"][data-disposition="phrase"] .mbar,
+/* (07/12/2026) la pastille du taux de la barre du téléphone : la carte épinglée la porte déjà (spécification § 2.4) */
+body[data-module="soudures"][data-disposition="phrase"] .mtop #chip-m,
+body[data-module="soudures"][data-disposition="phrase"] .bench > .panel > .phead,
+body[data-module="soudures"][data-disposition="phrase"] .ctool .et-replier,
+body[data-module="soudures"][data-disposition="phrase"] .bench > .et-poignee[data-poignee="g"],
+body[data-module="soudures"][data-disposition="phrase"] .sheet > .stitle:not(.et-stitle),
+body[data-module="soudures"][data-disposition="phrase"] .sheet > .cart { display: none !important; }
+body[data-module="soudures"][data-disposition="phrase"] .bench > .panel { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; transform: none; filter: none; }
+body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.left > .pbody, body[data-module="soudures"][data-disposition="phrase"] #donnees { overflow: visible; padding: 0; }
+
+/* ---------------------------------------------------------------- la PHRASE : chaque mot se touche */
+body[data-module="soudures"][data-disposition="phrase"] #sdr-phrase {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: 1px; row-gap: 0;
+  padding: 10px 24px 12px; font-size: 20px; line-height: 28px; letter-spacing: -.01em; color: var(--ink-3);
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot {
+  appearance: none; display: inline-flex; align-items: center; min-height: 34px; padding: 0 6px; margin: 0;
+  border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-weight: 620;
+  white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: inset 0 -2px 0 var(--accent-line);
+  transition: background-color .12s ease, color .12s ease; -webkit-tap-highlight-color: transparent;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot:hover { background: var(--accent-soft); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[data-etat="vide"] { color: var(--nok); font-weight: 650; box-shadow: inset 0 -2px 0 var(--nok); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[data-etat="refus"] { color: var(--nok); box-shadow: inset 0 -2px 0 var(--nok); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[aria-expanded="true"][data-etat] { color: var(--on-accent); }
+/* un objet du dessin touché allume son mot ; une bulle ouverte garde le sien éclairé */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot.sdr-lie { background: var(--or-soft); box-shadow: inset 0 -2px 0 var(--or-vif); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot.sdr-flash { animation: sdr-flash 1.3s ease-out; }
+@keyframes sdr-flash { 0%, 35% { background: var(--or-soft); box-shadow: inset 0 -2px 0 var(--or-vif), 0 0 0 3px color-mix(in srgb, var(--or-vif) 30%, transparent); } 100% { background: transparent; } }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot .sdr-sous { font-size: .72em; font-weight: 600; color: var(--ink-3); margin-left: 5px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[aria-expanded="true"] .sdr-sous { color: inherit; opacity: .85; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[data-sd-mot="cas"] {
+  font-size: 13px; font-weight: 700; color: var(--ink-2); background: var(--bg-sunken); box-shadow: none; margin-right: 8px; letter-spacing: 0;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[data-sd-mot="cas"][aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lien { font-weight: 500; color: var(--ink-3); white-space: pre; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-sep { color: var(--ink-4); margin: 0 3px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-court { display: none; }
+
+/* ---------------------------------------------------------------- l'ÉDITEUR d'un mot : bulle (PC) ou feuille (doigt) */
+body[data-module="soudures"][data-disposition="phrase"] #sdr-editeur { display: contents; }
+body[data-module="soudures"][data-disposition="phrase"] #sdr-editeur .sdr-ed {
+  display: none; flex-direction: column; gap: 10px; position: fixed; z-index: 40; box-sizing: border-box;
+  background: var(--panel); border: 1px solid var(--line); color: var(--ink); font-size: 13px; line-height: 1.35;
+}
+/* (la règle qui MONTRE la section du mot ouvert est posée par js/soudures.js : #sdr-style-ouvert) */
+body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="bulle"] #sdr-editeur .sdr-ed {
+  left: var(--sdr-ed-x, 24px); top: var(--sdr-ed-y, 110px); width: max-content; min-width: 340px; max-width: min(560px, calc(100vw - 16px));
+  max-height: var(--sdr-ed-hmax, 70vh); overflow: auto; padding: 12px 14px 14px; border-radius: 14px; box-shadow: var(--shadow-pop);
+}
+body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] #sdr-editeur .sdr-ed {
+  left: 0; right: 0; bottom: var(--sdr-zone-h, 0px); max-height: calc(100dvh - var(--sdr-zone-h, 0px) - 160px); overflow: auto;
+  padding: 10px 12px 10px; border-radius: 16px 16px 0 0; border-bottom: 0; box-shadow: 0 -12px 32px -18px rgba(13, 21, 37, .45);
+}
+body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"][data-sd-pave="non"] #sdr-editeur .sdr-ed { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-h { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-h b { font-size: 13px; font-weight: 700; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-h .sdr-x { margin-left: auto; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-x {
+  width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--ink-3);
+  font-size: 15px; cursor: pointer; flex: none;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-x:hover { background: var(--bg); color: var(--ink); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-c { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-p { display: flex; justify-content: flex-end; gap: 8px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-p .btn { min-width: 76px; justify-content: center; }
+/* au doigt, le pavé porte « Suivant › » et « OK » : la ligne d'actions de l'éditeur se retire */
+body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-pave="oui"] #sdr-editeur .sdr-ed-p { display: none; }
+
+/* (07/12/2026) une ligne de replis et de bascules (« hors plan » · « en un point | torseur en G ») ; un repli ouvert prend
+   toute la largeur, ses champs dessous */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne > details[open] { flex-basis: 100%; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ligne > .sdr-choix { margin-left: auto; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-par-plat { margin: -4px 0 0; font-size: 12px; color: var(--ink-3); }
+/* (07/12/2026) le bouton qui lance le calcul des gorges proposées (plan.js, data-suite) reste caché : l'écran le joue à
+   l'ouverture du mot (js/soudures.js, lancerSuite) ; plan.js le rend visible à la fin de la suite (« relancer », utile aux
+   autres écrans) — ici il prenait une ligne de la feuille au téléphone (« gorges »), le dessin perdait 40 px */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-propositions > button[data-suite] { display: none !important; }
+/* (07/12/2026) la flèche de l'échelle des flux, dans la légende : à l'échelle du dessin */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-legende .sdr-echelle { vertical-align: middle; margin-right: 2px; }
+/* les champs : nom au-dessus, nombre et unité dans la boîte ; une rangée (trois au plus au doigt) */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-champs { display: flex; flex-wrap: wrap; gap: 8px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ch { flex: 1 1 96px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ch > span:first-child { font-size: 11.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ch .field { height: 40px; border-radius: 9px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ch .field input { font-size: 16px; font-weight: 650; }
+/* (le nombre occupe toute la boîte : c'est elle, et non la ligne de texte, que le doigt touche) */
+body[data-module="soudures"][data-disposition="phrase"] :is(.sdr-ch, .sdr-cherche) .field input { align-self: stretch; height: 100%; min-height: 0; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ch .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ch input::placeholder { color: var(--ink-4); }
+/* le sens d'une composante : deux boutons liés au même nombre (↓ ↑) */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-sens { display: flex; gap: 4px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-sens button {
+  flex: 1; height: 30px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink-2); font-size: 15px; cursor: pointer;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-sens button[aria-pressed="true"] { border-color: #B4293A; color: #B4293A; background: color-mix(in srgb, #B4293A 9%, var(--panel)); font-weight: 700; }
+[data-theme="dark"] body[data-module="soudures"][data-disposition="phrase"] .sdr-sens button[aria-pressed="true"] { border-color: #F28B96; color: #F28B96; }
+/* les choix (segments, tuiles, lignes du catalogue) ; le choix retenu porte .on */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-choix { display: flex; flex-wrap: wrap; gap: 6px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-choix > button, body[data-module="soudures"][data-disposition="phrase"] .sdr-ed .sdr-bouton {
+  min-height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink-2);
+  font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-choix > button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); box-shadow: 0 0 0 1px var(--accent); }
+[data-theme="dark"] body[data-module="soudures"][data-disposition="phrase"] .sdr-choix > button.on { color: var(--accent); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-tuiles > button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 74px; padding: 8px 4px 7px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--ink-2); font: inherit; font-size: 11.5px;
+  font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-tuiles > button svg { width: 44px; height: 32px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-tuiles > button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); box-shadow: 0 0 0 1px var(--accent); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-gabarits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-3); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-gabarits > button { min-height: 30px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); font: inherit; font-weight: 650; cursor: pointer; }
+/* le catalogue : la recherche (« 88 »), les familles, les lignes */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche .field { flex: 1 1 140px; height: 40px; border-radius: 9px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche .field input { text-align: left; font-size: 16px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche button[data-sd-famille] { min-height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche button[data-sd-famille][aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes { display: flex; flex-direction: column; max-height: 230px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 38px; padding: 0 12px; border: 0;
+  border-bottom: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button:last-child { border-bottom: 0; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button small { color: var(--ink-3); font-weight: 550; font-size: 11.5px; white-space: nowrap; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button.on { background: var(--accent-soft); color: var(--accent-hover); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button:hover { background: var(--panel-2); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-trouve="0"] .sdr-lignes::after { content: "aucun"; padding: 10px 12px; color: var(--ink-3); }
+/* les gorges proposées : chacune son taux, ★ la plus petite qui tient */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges > button {
+  height: 34px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: inherit;
+  font-size: 12.5px; font-weight: 650; display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges > button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges > button:disabled { opacity: .45; cursor: default; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges > button[data-plus-petite]::before { content: "★"; color: var(--or-vif); }
+/* le taux d'une gorge proposée, d'une lecture : une petite pastille */
+body[data-module="soudures"][data-disposition="phrase"] :is(.sdr-gorges, .sdr-volet-c) .sdr-taux {
+  height: 20px; min-width: 0; padding: 0 5px; border-radius: 5px; font-family: var(--font); font-size: 11.5px; letter-spacing: 0;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed .sf-prog { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-3); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed .sf-prog-b { flex: 1; height: 4px; border-radius: 4px; background: var(--bg-sunken); overflow: hidden; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed .sf-prog-b i { display: block; height: 100%; background: var(--accent); transition: width .15s; }
+/* un repli de l'éditeur (« hors plan », « Référentiel ») */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed details[data-sd-pli] > summary {
+  list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--line); font-size: 12px; font-weight: 650; color: var(--ink-2); cursor: pointer;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed details[data-sd-pli] > summary::-webkit-details-marker { display: none; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed details[data-sd-pli] > summary::after { content: "›"; transition: transform .15s; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed details[data-sd-pli][open] > summary::after { transform: rotate(90deg); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ed details[data-sd-pli][open] > summary { margin-bottom: 8px; }
+/* un tableau de cordons libres (Personnaliser) : une ligne par cordon */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-table { display: flex; flex-direction: column; gap: 6px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-table-l { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-table-l > b { flex: 0 0 100%; font-size: 12px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-table-l .sdr-ch { flex: 1 1 62px; }
+
+/* ---------------------------------------------------------------- le PAVÉ du site, sous la feuille */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-pave {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; box-sizing: border-box; background: var(--panel);
+  padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+}
+body[data-module="soudures"][data-disposition="phrase"] .bench:not([data-sd-pave="oui"]) > .sdr-pave { display: none; }
+
+/* ---------------------------------------------------------------- la TOILE : la barre (↶ ↷, la bascule des vues, le zoom) */
+body[data-module="soudures"][data-disposition="phrase"] .canvas { background: var(--paper); }
+body[data-module="soudures"][data-disposition="phrase"] .ctool { position: relative; z-index: 5; }
+body[data-module="soudures"][data-disposition="phrase"] .ctool .et-outils { display: flex; gap: 2px; align-items: center; }
+body[data-module="soudures"][data-disposition="phrase"] .sheet { border: 0; border-radius: 0; box-shadow: none; background: var(--paper); }
+body[data-module="soudures"][data-disposition="phrase"] .sheet .draw { position: relative; padding: 0; }
+/* l'en-tête de la vue Efforts : ses réglages en haut à gauche du dessin, sa légende en bas (posés sur la feuille) */
+body[data-module="soudures"][data-disposition="phrase"] .sheet > .stitle.et-stitle {
+  position: absolute; inset: 0; z-index: 3; padding: 0; display: block; pointer-events: none; white-space: normal;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages {
+  position: absolute; left: 10px; top: 8px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; max-width: calc(100% - 20px);
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages button {
+  min-height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid #D3D8E0; background: rgba(255, 255, 255, .94); color: #4A5568;
+  font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages button[aria-pressed="true"] { border-color: #1D7A70; color: #155E57; background: #E7F4F2; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-legende {
+  position: absolute; left: 10px; bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; max-width: calc(100% - 20px);
+  padding: 5px 10px; border: 1px solid #E5E8ED; border-radius: 8px; background: rgba(255, 255, 255, .94); font-size: 11.5px; color: #4A5568;
+  pointer-events: auto; font-variant-numeric: tabular-nums;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-legende b { color: #0D1525; font-size: inherit; letter-spacing: 0; text-transform: none; }
+/* (la charte cache les <span> d'un en-tête de vue au téléphone : la légende des efforts, elle, se lit à tous les formats) */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-legende > span { display: inline; overflow: visible; font-size: inherit; color: inherit; }
+/* les encarts (élévation d'un tube posé, coupe des deux plats) : en haut à droite du dessin, jamais sur un objet */
+body[data-module="soudures"][data-disposition="phrase"] .sheet .draw > svg[data-sd-encart] {
+  position: absolute; right: 10px; top: 10px; z-index: 2; width: 190px !important; height: 290px !important; max-height: none;
+  background: rgba(255, 255, 255, .94); border: 1px solid #E5E8ED; border-radius: 10px;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sheet .draw > svg[data-sd-encart="coupe"] { width: 230px !important; height: 150px !important; }
+
+/* ---------------------------------------------------------------- le DESSIN : cibles, mot ouvert, champ actif, écho */
+body[data-module="soudures"][data-disposition="phrase"] #stage [data-sd-nom] { cursor: pointer; }
+body[data-module="soudures"][data-disposition="phrase"] #stage [data-sd-nom]:focus { outline: none; }
+body[data-module="soudures"][data-disposition="phrase"] #stage [data-sd-nom]:focus-visible > rect,
+body[data-module="soudures"][data-disposition="phrase"] #stage [data-sd-nom]:focus-visible > circle { stroke: #2B4BCF; stroke-width: 2.5px; }
+body[data-module="soudures"][data-disposition="phrase"] #stage .sdr-allume > rect { fill: #DDE4FF; stroke: #2B4BCF; stroke-width: 1.6px; }
+body[data-module="soudures"][data-disposition="phrase"] #stage .sdr-allume > text { fill: #2340B4; }
+body[data-module="soudures"][data-disposition="phrase"] #stage .sdr-actif > rect { fill: #2B4BCF; stroke: #2B4BCF; }
+body[data-module="soudures"][data-disposition="phrase"] #stage .sdr-actif > text { fill: #fff; }
+body[data-module="soudures"][data-disposition="phrase"] #stage .sdr-allume[data-sd-cordon] { filter: drop-shadow(0 0 2px rgba(43, 75, 207, .65)); }
+body[data-module="soudures"][data-disposition="phrase"] #stage text.sdr-echo { font-style: italic; }
+body[data-module="soudures"][data-disposition="phrase"] #stage .sdr-apercu-arc {
+  fill: none; stroke: #D98A00; stroke-opacity: .7; stroke-width: 9px; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none;
+}
+/* le calcul est en cours : l'ancien résultat se grise (au-delà de 0,2 s seulement) */
+body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-calcul] .sdr-carte { opacity: .55; transition: opacity .2s ease .2s; }
+
+/* ---------------------------------------------------------------- la BULLE d'un objet, la LOUPE, « LEQUEL ? » */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle {
+  position: fixed; z-index: 38; box-sizing: border-box; width: 300px; max-width: calc(100vw - 16px); padding: 10px 12px 12px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-pop);
+  font-size: 12.5px; line-height: 1.4; display: flex; flex-direction: column; gap: 6px;
+}
+body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] .sdr-bulle { left: 8px !important; right: 8px; width: auto; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle > .sdr-x { position: absolute; right: 6px; top: 6px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-fiche-t { display: flex; align-items: center; gap: 8px; padding-right: 34px; font-size: 13.5px; font-weight: 700; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-fiche-t .sdr-taux { margin-left: auto; height: 24px; min-width: 0; padding: 0 7px; font-size: 12.5px; border-radius: 6px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; font-variant-numeric: tabular-nums; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-kv > span { color: var(--ink-3); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-kv > b { font-weight: 600; text-align: right; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-fiche-a { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-fiche-a .btn { height: 34px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle details > summary { cursor: pointer; font-weight: 650; color: var(--accent-hover); list-style: none; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle details > summary::-webkit-details-marker { display: none; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle details svg { display: block; width: 100%; height: auto; margin-top: 6px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-loupe {
+  position: fixed; z-index: 60; width: 112px; height: 112px; border-radius: 50%; overflow: hidden; pointer-events: none;
+  background: #fff; border: 3px solid #fff; box-shadow: 0 0 0 1px #B7BFCB, 0 10px 28px -8px rgba(13, 21, 37, .45);
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-loupe-svg { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-loupe::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  border: 1.5px solid #2B4BCF; box-shadow: 0 0 0 1px #fff;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-loupe-v {
+  position: absolute; left: 6px; right: 6px; bottom: 9px; text-align: center; font-size: 11px; font-weight: 700; color: #0D1525;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-loupe-v[hidden] { display: none; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lequel {
+  position: fixed; z-index: 55; min-width: 200px; max-width: calc(100vw - 16px); padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-pop);
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lequel-t { font-size: 13px; padding: 0 2px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lequel-l { display: flex; flex-direction: column; gap: 6px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lequel-l button {
+  min-height: 44px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--panel-2); color: var(--ink);
+  font: inherit; font-size: 14px; font-weight: 650; text-align: left; cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- la CARTE : taux, statut, méthode, point ; puis G ; les volets */
+body[data-module="soudures"][data-disposition="phrase"] #resultat .pbody { padding: 0; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-carte { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 18px; font-size: 12.5px; color: var(--ink); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-poignee { display: none; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-tete { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; align-items: center; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-taux {
+  grid-row: 1 / span 2; display: inline-flex; align-items: center; justify-content: center; min-width: 92px; height: 46px; padding: 0 12px;
+  border-radius: 11px; font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap;
+  font-variant-numeric: tabular-nums; background: var(--argent-soft); color: var(--ink-2);
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-taux[data-bande="p"] { background: var(--ok-bg); color: var(--ok-ink); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-taux[data-bande="f"] { background: var(--att); color: #fff; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-taux[data-bande="r"] { background: var(--nok); color: #fff; }
+/* (07/12/2026) la liste des cas du mot « cas » : chaque nom à la couleur de son verdict (le niveau du moteur) */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau]::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--argent-soft); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="p"]::before { background: var(--ok-bar); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="f"]::before { background: var(--att); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="r"]::before,
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="x"]::before { background: var(--nok); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="v"]::before,
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cas [data-niveau="c"]::before { background: var(--or); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-statut { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-carte[data-statut="non_conforme"] .sdr-statut,
+body[data-module="soudures"][data-disposition="phrase"] .sdr-carte[data-statut="impossible"] .sdr-statut { color: var(--nok); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-carte[data-statut="a_verifier"] .sdr-statut,
+body[data-module="soudures"][data-disposition="phrase"] .sdr-carte[data-statut="a_corriger"] .sdr-statut,
+body[data-module="soudures"][data-disposition="phrase"] .sdr-carte[data-statut="sans_charge"] .sdr-statut { color: var(--or); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-portee { font-size: 12px; color: var(--ink-3); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-point { grid-column: 1 / -1; margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--ink); font-variant-numeric: tabular-nums; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-g { margin: 0; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; line-height: 1.5; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-g b { color: var(--ink); font-weight: 650; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-g .sdr-mg { color: #B4293A; }
+[data-theme="dark"] body[data-module="soudures"][data-disposition="phrase"] .sdr-g .sdr-mg { color: #F28B96; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-reserve { margin: 0; padding: 7px 10px; border-radius: 8px; background: var(--or-soft); color: var(--or); font-size: 12.5px; line-height: 1.4; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-plats { margin: 0; padding: 7px 10px; border-radius: 8px; background: var(--bg-sunken); color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-plats b { color: var(--ink); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-alerte { margin: 0; padding: 9px 11px; border-radius: 9px; background: color-mix(in srgb, var(--nok) 8%, var(--panel)); color: var(--ink); border: 1px solid color-mix(in srgb, var(--nok) 30%, var(--panel)); font-size: 13px; line-height: 1.45; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-actions .btn { height: 36px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-actions .btn:disabled { opacity: .5; }
+/* (04/12/2026) les propositions calculées d'un verdict interrompu, sous les actions : ce que chacune donnera */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-propos { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+/* les volets : repliés ; un appui en ouvre un (js/plan.js le garde ouvert d'un calcul à l'autre) */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volets { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-top: 2px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details { border-bottom: 1px solid var(--line); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details > summary {
+  list-style: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 2px; cursor: pointer; font-size: 13px; font-weight: 650;
+}
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details > summary::-webkit-details-marker { display: none; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details > summary::before { content: "›"; width: 12px; color: var(--ink-3); transition: transform .15s; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details[open] > summary::before { transform: rotate(90deg); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details > summary > span { margin-left: auto; color: var(--ink-3); font-weight: 600; font-size: 12px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c { padding: 0 2px 12px 20px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-l { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-l > b { color: var(--ink-3); font-weight: 650; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c table { width: 100%; border-collapse: collapse; font-size: 12px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c th, body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c td { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c th:first-child, body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c td:first-child { text-align: left; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c th { color: var(--ink-3); font-weight: 650; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-vise { background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); border-radius: 4px; transition: background .4s; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: none; }
+
+/* ================================================================ PC et tablette en paysage : la phrase en tête, le dessin, la carte à droite */
+@media (min-width: 701px) {
+  body[data-module="soudures"][data-disposition="phrase"] .main > .bench {
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--pr, 360px); grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "phrase phrase" "toile carte"; gap: 0; padding: 0; height: calc(100vh - var(--top-h));
+  }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.left {
+    grid-area: phrase; position: relative; inset: auto; width: auto; height: auto; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+    background: var(--panel); overflow: visible; z-index: 6;
+  }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .canvas { grid-area: toile; position: relative; inset: auto; padding: 0; min-height: 0; border: 0; border-radius: 0; overflow: hidden; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.right {
+    grid-area: carte; position: relative; inset: auto; width: auto; height: auto; min-height: 0; border: 0; border-left: 1px solid var(--line);
+    border-radius: 0; background: var(--panel); overflow: hidden;
+  }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.right > #resultat { flex: 1; min-height: 0; overflow: auto; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .et-poignee[data-poignee="d"] { grid-area: carte; position: absolute; left: -5px; right: auto; top: 0; bottom: 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool { display: flex; align-items: center; gap: 8px; height: 44px; padding: 6px 10px 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool > .seg { flex: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool > .zoom { margin-left: auto; }
+  body[data-module="soudures"][data-disposition="phrase"] .stage { padding: 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .sheet { height: 100%; }
+  /* la feuille d'un mot, au doigt sur une tablette : sous le dessin, centrée, pas plus large qu'un pavé confortable */
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] #sdr-editeur .sdr-ed,
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] > .sdr-pave {
+    left: 50%; right: auto; width: min(600px, calc(100vw - 24px)); transform: translateX(-50%);
+  }
+  /* la feuille ouverte : le dessin se range au-dessus */
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"][data-sd-ouvert]:not([data-sd-ouvert=""]) { padding-bottom: var(--sdr-feuille-h, 0px); }
+}
+/* tablette (701 à 1 199 px) : la phrase en 18 px ; la carte de 300 px en paysage */
+@media (min-width: 701px) and (max-width: 1199px) {
+  body[data-module="soudures"][data-disposition="phrase"] .main > .bench { --pr: 300px; }
+  body[data-module="soudures"][data-disposition="phrase"] #sdr-phrase { font-size: 18px; padding: 4px 14px 6px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-mot { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 5px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-sep { margin: 0 2px; }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool { height: 52px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages button, body[data-module="soudures"][data-disposition="phrase"] .sdr-x,
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-sens button, body[data-module="soudures"][data-disposition="phrase"] .sdr-choix > button,
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges > button, body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button,
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-gabarits > button, body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche button[data-sd-famille],
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed details[data-sd-pli] > summary, body[data-module="soudures"][data-disposition="phrase"] .sdr-actions .btn,
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-fiche-a .btn, body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-p .btn,
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details > summary { min-height: 44px; min-width: 44px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ch .field { height: 44px; }
+}
+/* tablette en portrait : la phrase, le dessin (56 % de la hauteur), la carte dessous (non épinglée, ses volets s'y déplient) */
+@media (min-width: 701px) and (max-width: 1199px) and (orientation: portrait) {
+  body[data-module="soudures"][data-disposition="phrase"] .main > .bench {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 56fr) minmax(0, 44fr); grid-template-areas: "phrase" "toile" "carte";
+  }
+  /* la feuille d'un mot ouverte : le dessin prend toute la place au-dessus d'elle (la carte attend dessous) */
+  body[data-module="soudures"][data-disposition="phrase"] .main > .bench[data-sd-mode="feuille"][data-sd-ouvert]:not([data-sd-ouvert=""]) { grid-template-rows: auto minmax(0, 1fr) 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .main > .bench[data-sd-mode="feuille"][data-sd-ouvert]:not([data-sd-ouvert=""]) > .panel.right { visibility: hidden; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.right { border-left: 0; border-top: 1px solid var(--line); }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .et-poignee { display: none; }
+}
+
+/* ================================================================ TÉLÉPHONE : la phrase, le dessin, la carte épinglée en bas */
+@media (max-width: 700px) {
+  body[data-module="soudures"][data-disposition="phrase"] .bench {
+    display: flex; flex-direction: column; flex: none; overflow: hidden; height: calc(100dvh - 54px);
+    padding-bottom: var(--sdr-carte-h, 66px); box-sizing: border-box;
+  }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"][data-sd-ouvert]:not([data-sd-ouvert=""]) { padding-bottom: var(--sdr-feuille-h, 0px); }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.left {
+    display: block !important; order: -1; flex: none; position: relative; inset: auto; z-index: 6; background: var(--panel); border-bottom: 1px solid var(--line);
+    /* (07/12/2026) quatre lignes de mots de 44 px (la cible au doigt) : la phrase la plus longue (deux plats, par plat ; un
+       torseur en G) tient sans rien cacher — à 140 px, sa quatrième ligne (« EC3 dir. · S235 ») passait sous le bord */
+    max-height: 184px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  }
+  body[data-module="soudures"][data-disposition="phrase"] #sdr-phrase { font-size: 15px; line-height: 20px; padding: 4px 8px; column-gap: 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-mot { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 5px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[data-sd-mot="cas"] { font-size: 12px; margin-right: 4px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-sep { margin: 0 1px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-long { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-court { display: inline; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .canvas { display: flex !important; flex: 1 1 auto; min-height: 0; position: relative; padding: 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool {
+    position: absolute; left: 0; right: 0; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 6px 8px 0; pointer-events: none;
+  }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool > * { pointer-events: auto; }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool .et-outils { display: flex !important; background: rgba(255, 255, 255, .92); border-radius: 10px; }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool .et-outils .et-hist { width: 44px; height: 44px; }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool > .seg { flex: none; background: rgba(238, 240, 243, .94); }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool > .seg button { height: 44px; min-width: 44px; padding: 0 12px; font-size: 13px; }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool > .zoom { margin-left: auto; opacity: 1; background: rgba(255, 255, 255, .92); border: 1px solid var(--line); }
+  body[data-module="soudures"][data-disposition="phrase"] .ctool > .zoom [data-zoom] { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .stage { flex: 1 1 auto; min-height: 0; padding: 0; display: grid; }
+  body[data-module="soudures"][data-disposition="phrase"] .sheet { height: 100%; min-height: 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .sheet .draw { padding: 50px 0 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .sheet .draw > svg[data-sd-encart] { top: auto; bottom: 8px; right: 8px; width: 116px !important; height: 176px !important; }
+  body[data-module="soudures"][data-disposition="phrase"] .sheet .draw > svg[data-sd-encart="coupe"] { width: 150px !important; height: 100px !important; top: 52px; bottom: auto; }
+  /* (une seule rangée qui défile : deux rangées couvraient le haut du dessin en fenêtre basse) */
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages { top: 54px; left: 8px; max-width: calc(100% - 16px); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages::-webkit-scrollbar { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages button { flex: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages button { min-height: 36px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-legende { font-size: 11px; gap: 2px 10px; padding: 4px 8px; }
+  /* la carte épinglée : repliée, 72 px au plus ; un toucher ou un glisser vers le haut l'ouvre en feuille (85 %) */
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.right {
+    display: flex !important; position: fixed; left: 0; right: 0; top: auto; bottom: 0; width: auto !important; z-index: 30; max-height: 72px; overflow: hidden;
+    border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; background: var(--panel); box-shadow: 0 -8px 22px -14px rgba(13, 21, 37, .35);
+    transition: max-height .22s ease;
+  }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.right > #resultat { flex: 1; min-height: 0; overflow: hidden; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-carte="ouverte"] > .panel.right { max-height: 85dvh; height: 85dvh; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-carte="ouverte"] > .panel.right > #resultat { overflow: auto; overscroll-behavior: contain; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-ouvert]:not([data-sd-ouvert=""]) > .panel.right { display: none !important; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-carte { padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); gap: 8px; }
+  /* repliée, la carte ne montre que sa tête : la pastille, le statut, le point */
+  body[data-module="soudures"][data-disposition="phrase"] .bench:not([data-sd-carte="ouverte"]) .sdr-carte > :not(.sdr-tete):not(.sdr-poignee) { display: none; }
+  /* la poignée : une bande de 44 px sur toute la largeur du haut de la carte (le trait se voit, la bande se touche) */
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-poignee {
+    display: block; position: absolute; left: 0; right: 0; top: 0; z-index: 1; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-poignee::after { content: ""; position: absolute; left: 50%; width: 36px; margin-left: -18px; top: 5px; height: 4px; border-radius: 4px; background: var(--line-strong); }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-poignee:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px 14px 0 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-tete { grid-template-rows: auto auto; cursor: pointer; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-taux { height: 44px; min-width: 88px; font-size: 22px; padding: 0 10px; border-radius: 10px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-statut { font-size: 15px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-portee { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-point { grid-column: 2; margin-top: 1px; font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-carte="ouverte"] .sdr-portee { display: block; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-carte="ouverte"] .sdr-point { grid-column: 1 / -1; margin-top: 8px; font-size: 13px; color: var(--ink); white-space: normal; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details > summary { min-height: 46px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-actions .btn, body[data-module="soudures"][data-disposition="phrase"] .sdr-fiche-a .btn { min-height: 44px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: block; position: fixed; inset: 0; z-index: 29; background: rgba(13, 21, 37, .32); }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-voile[hidden] { display: none; }
+  /* les cibles de l'éditeur, au doigt : 44 px */
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-x { width: 44px; height: 44px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ch .field { height: 44px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-sens button, body[data-module="soudures"][data-disposition="phrase"] .sdr-choix > button,
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges > button, body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button,
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-gabarits > button, body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche button[data-sd-famille],
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed details[data-sd-pli] > summary, body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-p .btn,
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages button { min-height: 44px; min-width: 44px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-tuiles > button { min-height: 70px; font-size: 11px; padding: 6px 2px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges > button { flex: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle { font-size: 13px; }
+  /* (07/12/2026, relecture) la feuille du mot charge, au doigt : les composantes sur UNE rangée ; les boutons de sens du
+     SEUL champ actif, à côté de son nombre ; « hors plan » et la bascule sur une ligne — la feuille et le pavé font
+     environ 330 px (spécification § 2.4), le dessin garde sa place (avant : 76 px en 390 × 844) */
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-champs { flex-wrap: nowrap; gap: 6px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-ch {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 4px; row-gap: 3px; flex: 1 1 0;
+  }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-ch > span:first-child { grid-column: 1 / -1; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-ch:focus-within { flex: 2.6 1 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-ch:not(:focus-within) .sdr-sens { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-sens { gap: 2px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-sens button { flex: none; width: 44px; height: 44px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="charge"] .sdr-ligne > .sdr-choix > button { padding: 0 10px; }
+  /* avec le pavé, l'en-tête de la feuille se retire (le mot ouvert est allumé dans la phrase ; « Annuler » et « OK » du
+     pavé ferment) ; la gorge : le champ et « même gorge · par cordon » sur une ligne, les gorges proposées dessous */
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-pave="oui"] #sdr-editeur .sdr-ed:not([data-sd-ed="piece"]) .sdr-ed-h { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="gorge"] .sdr-ed-c { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="gorge"] .sdr-ed-c > .sdr-champs { flex: 1 1 120px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="gorge"] .sdr-ed-c > .sdr-choix { flex: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-ed="gorge"] .sdr-ed-c > :is(.sdr-propositions, .sdr-note) { flex-basis: 100%; }
+}
+/* fenêtre basse (clavier physique, paysage, 500 px) : la phrase tient sur UNE ligne qui défile, le mot ouvert au milieu ;
+   la feuille se tasse (champs sur une ligne, pavé en touches de 40 px) */
+@media (max-width: 700px) and (max-height: 560px) {
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.left { max-height: none; overflow: hidden; }
+  body[data-module="soudures"][data-disposition="phrase"] #sdr-phrase { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 0 6px; white-space: nowrap; }
+  body[data-module="soudures"][data-disposition="phrase"] #sdr-phrase::-webkit-scrollbar { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-mot { flex: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] #sdr-editeur .sdr-ed { gap: 6px; padding: 6px 10px 6px; max-height: calc(100dvh - var(--sdr-zone-h, 0px) - 140px); }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-h { min-height: 24px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-h .sdr-x { width: 44px; height: 40px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-champs { flex-wrap: nowrap; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ch > span:first-child { font-size: 11px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-ch .field { height: 40px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sheet .draw > svg[data-sd-encart] { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.right { max-height: 64px; }
+  /* une saisie en cours : la phrase (une ligne) sert d'en-tête ; l'éditeur garde 150 px (le reste défile dedans) et le
+     dessin garde au moins 120 px au-dessus de la feuille */
+  /* (la barre du haut reste : l'état d'enregistrement se lit à tous les formats, saisie en cours comprise). Avec le
+     pavé, l'en-tête de la feuille se retire : le mot ouvert, allumé dans la phrase, la nomme, et « Annuler » du pavé la
+     ferme — le dessin garde ses 120 px */
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-pave="oui"] #sdr-editeur .sdr-ed-h { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] #sdr-editeur .sdr-ed { max-height: 150px; }
+  /* (07/12/2026) le mot charge, en fenêtre basse : la rangée des composantes seule à la vue (le reste défile dans la
+     feuille) — le dessin garde au moins 120 px au-dessus (P10) */
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"][data-sd-pave="oui"] #sdr-editeur .sdr-ed:is([data-sd-ed="charge"], [data-sd-ed="gorge"]) { max-height: 78px; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] > .sdr-pave { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-ouvert]:not([data-sd-ouvert=""]) .sheet .draw { padding-top: 0; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-ouvert]:not([data-sd-ouvert=""]) .ctool { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-mot.sdr-flash { animation: none; background: var(--or-soft); }
+  body[data-module="soudures"][data-disposition="phrase"] .bench > .panel.right { transition: none; }
+}
+@media print {
+  body[data-module="soudures"][data-disposition="phrase"] #sdr-editeur, body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle,
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-pave, body[data-module="soudures"][data-disposition="phrase"] .sdr-loupe,
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-lequel, body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: none !important; }
+}

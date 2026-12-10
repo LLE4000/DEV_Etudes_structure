@@ -59,6 +59,8 @@ const estDessin = (v) => /^\s*<svg/.test(v.svg || "");
 // et défilables (aria-busy) ; ni les onglets du téléphone, ni les vues du dessin, ni la navigation
 const ZONES_LECTURE = ["#donnees", "#volets", ".top", ".mtop", ".mbar", "#mmenu", ".panel.left .phead .et-elt"];
 const PANNEAUX_OCCUPES = ["#donnees", "#resultat", "#stage"];
+// les couches de la disposition « phrase » (constantes_site.DISPOSITION_PHRASE), chargées à la demande par leur page seule
+const COUCHES_PHRASE = { soudures: () => import("./soudures.js") };
 // la mention de l'APERÇU, en tête du résultat (aux trois formats : revue S4, ecrans-apercu-mention — au PC et à la
 // tablette, la barre du haut n'a pas la place de la suite du bandeau)
 export const MENTION_APERCU = "Aperçu du calcul par défaut, en lecture seule tant que le moteur démarre";
@@ -126,6 +128,12 @@ export function ouvrirEtabli(hote, ctx) {
     // le module a un CARNET (api_web/registre.carnets : ce qui sert d'une note à l'autre — les grues enregistrées du
     // « Générateur SAF ») : il part avec chaque requête et la réponse le rend (js/carnet.js le garde, dans ce navigateur)
     const CARNET = hote.dataset.carnet === "1";
+    // la disposition « PHRASE » (constantes_site.DISPOSITION_PHRASE → body[data-disposition="phrase"] : les soudures, une
+    // phrase en tête, le dessin, une seule carte). La couche d'interaction du module (js/soudures.js, monterPhrase) se charge
+    // ICI et pour elle SEULE ; chaque requête porte la taille de la toile au repos (« toile » : le moteur dessine à ces px, et
+    // la retire de l'état avant de le rendre — elle n'entre jamais dans la note). Rien d'autre ne change pour les autres.
+    const PHRASE = document.body.dataset.disposition === "phrase" ? COUCHES_PHRASE[MODULE] : null;
+    let phrase = null;
 
     // -------------------------------------------------------------- la note
     note = demandee && N.lire(demandee);
@@ -289,7 +297,11 @@ export function ouvrirEtabli(hote, ctx) {
       let avant = null, r;
       try {
         marquerUneFois("requete1_envoyee");
-        r = await client.demander(() => { avant = note.etat; return { module: MODULE, action, etat: note.etat, ...(CARNET ? { carnet: CN.lire(MODULE) } : {}), ...extra }; }, { modifie });
+        r = await client.demander(() => {
+          avant = note.etat;
+          const etat = phrase && note.etat && typeof note.etat === "object" ? { ...note.etat, toile: phrase.toile() } : note.etat;
+          return { module: MODULE, action, etat, ...(CARNET ? { carnet: CN.lire(MODULE) } : {}), ...extra };
+        }, { modifie });
       } catch (e) {
         if (e && e.name === "EcranFerme") return null;
         throw e;
@@ -437,6 +449,15 @@ export function ouvrirEtabli(hote, ctx) {
       // champ des données ; le plein écran se quitte d'abord — la fenêtre et la colonne sont SOUS la toile agrandie
       ouvrirSelecteur: (role, ancre) => { toile.quitterPleinEcran(); return ouvrirSelecteur(role, ancre); },
       allerAuChamp: (chemin, souris) => allerAuChamp(chemin, souris) });
+    // la disposition « phrase » (voir PHRASE) : la couche montée sur les trois cadres, qui survivent aux réponses ; elle
+    // n'envoie que des « modifier » et, la toile changée de taille, un « calculer » (relire). Chargée avant le premier calcul
+    // (le démarrage l'attend : le premier dessin est rendu à la taille de la toile).
+    const phrasePrete = PHRASE ? PHRASE().then((m) => {
+      if (fini()) return;
+      phrase = m.monterPhrase({ donnees: $("#donnees"), stage: $("#stage"), resultat: $("#resultat"), toast, signal,
+        envoyer: ({ chemin, valeur }) => envoyer("modifier", { chemin: Array.isArray(chemin) ? chemin : String(chemin).split("/"), valeur }),
+        relire: () => (hote.dataset.ecran === "pret" ? envoyer("calculer", {}, { sansHistorique: true }) : Promise.resolve(null)) });
+    }).catch((e) => { console.error(e); if (!fini()) toast("La phrase des soudures n'a pas pu se charger : les données restent modifiables par le dessin.", true); }) : null;
 
     function appliquer(r, action, date = false) {
       note.etat = r.etat;
@@ -1375,6 +1396,7 @@ export function ouvrirEtabli(hote, ctx) {
     (async () => {
       try {
         await ctx.moteur.pret;
+        if (phrasePrete) await phrasePrete;
         if (fini()) return;
         const r = await envoyer(premiere, gabarit ? { gabarit } : {});
         if (fini()) return;

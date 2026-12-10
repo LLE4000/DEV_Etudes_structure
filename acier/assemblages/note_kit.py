@@ -20,6 +20,7 @@ import itertools
 import re
 
 from acier.formats import F
+from acier.js import js_str
 
 _MINUSCULES = "abcdefghijklmnopqrstuvwxyzàâäéèêëîïôöùûüç"
 
@@ -29,6 +30,11 @@ _MINUSCULES = "abcdefghijklmnopqrstuvwxyzàâäéèêëîïôöùûüç"
 MSB = "MSB P5 "
 
 # ------------------------------------------------------------------ la note SANS les taux
+def fmt_echelle(dnm):
+    """L'échelle d'un plan de principe : « 1:10 », « 1:7,5 » (le cartouche et le titre du plan, A4 comme A3)."""
+    return "1:" + (js_str(int(dnm)) if dnm == int(dnm) else F(dnm, 1))
+
+
 SANS_TAUX = "sans_taux"                     # la clé de ``infos`` (l'écran du site) et de ``doc_meta`` (les notes)
 
 

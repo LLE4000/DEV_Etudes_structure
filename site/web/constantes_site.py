@@ -41,6 +41,11 @@ ARBRE_COMPACT = ("dalle", "poutre", "corniere", "bois", "age", "taux", "fondatio
 # cadenas, copier, supprimer. Au téléphone, le dessin est un onglet à part : les trois restent dans l'en-tête des données
 # (css/etabli.css choisit, selon le format).
 OUTILS_AU_DESSIN = ("dalle", "poutre")
+# … et parmi eux, ceux dont l'écran est la disposition « PHRASE » (une phrase en tête, le dessin, une seule carte : le
+# cahier de l'écran des soudures, docs/acier/SOUDURES_SITE.md, 04/12/2026) : le <body> porte data-disposition="phrase",
+# que la feuille du module lit (css/modules/<clé>.css) et qui fait charger à l'établi, ET À LUI SEUL, la couche
+# d'interaction du module (js/<clé>.js, monterPhrase) — rien d'autre ne change pour les autres modules.
+DISPOSITION_PHRASE = ("soudures",)
 
 # … et parmi eux, ceux dont le site fait la NOTE PDF (le module rend « telecharger note_pdf », docs/site/MODULES_SITE.md
 # § 4 quinquies — décision de l'ingénieur du 09/11/2026 : les notes PDF de Streamlit passent sur le site) : leur bouton
@@ -98,10 +103,13 @@ G.gerer_elements(etat, "ajouter")
 for ch, v in ((["geometrie", "forme"], "U"), (["charges", "cumul"], True)):
     assert G.modifier(etat, ch, v) is None, ch
 """,
-    # le cas C3 de départ, puis une C5 sur IPE 300 à l'ELS
+    # la console C3 (Eurocode), puis une C5 sur IPE 300 à l'ELS. (04/12/2026, l'écran « phrase ») La note neuve n'a plus de
+    # cas par défaut (décision § 18.2 : la feuille des préréglages) : la C3 d'avant y est POSÉE, par le même chemin que
+    # l'écran — sinon la recette relevait un cas vide et ne passait plus par la méthode Eurocode.
     "soudures": """
 from api_web import soudures as S
 etat = S.nouvel_etat()
+assert S.modifier(etat, ["config"], "C3") is None
 S.gerer_elements(etat, "ajouter")
 for ch, v in ((["config"], "C5"), (["params", "profil"], "IPE 300"), (["methode", "mode"], "els")):
     assert S.modifier(etat, ch, v) is None, ch
@@ -115,9 +123,16 @@ etat["cas"] += copy.deepcopy(d["cas"])
 for k in ("engins", "repartiteurs", "hourdis"):
     etat["fiches"][k] += [f for f in d["fiches"][k] if f not in etat["fiches"][k]]
 """,
-    # les sept configurations et le pied de poteau dans ses deux modes (tous les générateurs)
+    # les sept configurations et le pied de poteau dans ses deux modes (tous les générateurs) — et D'ABORD, par le routeur
+    # comme le navigateur, une note ENTIÈRE en A3 (10/12/2026, acier/assemblages/note_a3.py : les quatre générateurs A3) ;
+    # un document ne mélange pas les formats, il faut donc deux notes pour passer par les deux chemins
     "assemblages": """
-from api_web import note_assemblages as NA
+import json
+from api_web import note_assemblages as NA, routeur as _RA
+_ra = json.loads(_RA.traiter(json.dumps({"module": "assemblages", "action": "telecharger", "etat": NA.etat_releve_a3(),
+                                         "quoi": "note_pdf", "infos": {"nom": "relevé A3"}})))
+if not _ra.get("ok"):
+    raise SystemExit("la note A3 du relevé est refusée : " + str(_ra.get("erreur")))
 etat = NA.etat_releve()
 """,
     # deux cornières d'appui (intégration du 10/11/2026, docs/acier/CORNIERE_MOTEUR.md § 12) : la première en configuration
