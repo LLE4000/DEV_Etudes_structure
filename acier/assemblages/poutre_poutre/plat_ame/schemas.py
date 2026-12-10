@@ -194,7 +194,13 @@ def elevation(R, opt):
         S.dim(dict(id="c", side="T", a=x0, b=x0 + ln, o1=yt + dnt, o2=yt, sym="c", val=ln, key="l_n", lvl=1))
     elif dnb > 0:
         S.dim(dict(id="c", side="B", a=x0, b=x0 + ln, o1=yb - dnb, o2=yb, sym="c", val=ln, key="l_n", lvl=1))
-    S.dim(dict(id="bp", side="B", a=xf, b=xt, o1=yc + R.h_p, o2=yc + R.h_p, sym="bp", val=R.b_p, key="bp_u", lvl=1))
+    # bp sous le plat ; au-dessus quand le symbole de soudure (coude et triangles sous le plat, 2,9·fs) descendrait dans
+    # la première rangée de cotes du bas — un plat qui descend près du bas de la poutre portée : « a 6 » passait sous
+    # « bp = 100 » (relecture NA2, plat M30 10.9 tp 20, hp 340)
+    if opt.realiste and yc + R.h_p + 2.9 * fs > bb["y2"]:
+        S.dim(dict(id="bp", side="T", a=xf, b=xt, o1=yc, o2=yc, sym="bp", val=R.b_p, key="bp_u", lvl=1))
+    else:
+        S.dim(dict(id="bp", side="B", a=xf, b=xt, o1=yc + R.h_p, o2=yc + R.h_p, sym="bp", val=R.b_p, key="bp_u", lvl=1))
     S.dim(dict(id="e1", side="R", a=yc, b=yb1, o1=xt, o2=xcl, sym="e1", val=R.e_1, key="e1_u", lvl=1, out="lo"))
     for i in range(1, R.n_1):
         S.dim(dict(id="p1", side="R", a=yb1 + (i - 1) * R.p_1, b=yb1 + i * R.p_1, o1=xcl, o2=xcl, sym="p1", val=R.p_1, key="p1_u", lvl=1))
