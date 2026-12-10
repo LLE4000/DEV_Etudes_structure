@@ -123,9 +123,16 @@ etat["cas"] += copy.deepcopy(d["cas"])
 for k in ("engins", "repartiteurs", "hourdis"):
     etat["fiches"][k] += [f for f in d["fiches"][k] if f not in etat["fiches"][k]]
 """,
-    # les sept configurations et le pied de poteau dans ses deux modes (tous les générateurs)
+    # les sept configurations et le pied de poteau dans ses deux modes (tous les générateurs) — et D'ABORD, par le routeur
+    # comme le navigateur, une note ENTIÈRE en A3 (10/12/2026, acier/assemblages/note_a3.py : les quatre générateurs A3) ;
+    # un document ne mélange pas les formats, il faut donc deux notes pour passer par les deux chemins
     "assemblages": """
-from api_web import note_assemblages as NA
+import json
+from api_web import note_assemblages as NA, routeur as _RA
+_ra = json.loads(_RA.traiter(json.dumps({"module": "assemblages", "action": "telecharger", "etat": NA.etat_releve_a3(),
+                                         "quoi": "note_pdf", "infos": {"nom": "relevé A3"}})))
+if not _ra.get("ok"):
+    raise SystemExit("la note A3 du relevé est refusée : " + str(_ra.get("erreur")))
 etat = NA.etat_releve()
 """,
     # deux cornières d'appui (intégration du 10/11/2026, docs/acier/CORNIERE_MOTEUR.md § 12) : la première en configuration

@@ -43,6 +43,14 @@ def en_a3(types) -> bool:
     return bool(types) and all(t in TYPES for t in types)
 
 
+def generateur(dossier: str, cle: str, a3: bool) -> str:
+    """Le MODULE qui fait la note de la configuration ``cle`` (son paquet : ``dossier``) dans un document en A3
+    (``a3``, la règle ``en_a3``) ou non : son ``note_a3`` quand le document est en A3, son ``note`` sinon. Les deux
+    assembleurs du document l'importent par cette seule règle (``rapport_projet._note_de``,
+    ``api_web/note_assemblages.module_note``)."""
+    return dossier + (".note_a3" if a3 and cle in TYPES else ".note")
+
+
 @dataclass
 class Type:
     """Ce que la note A3 lit d'un type : son titre, sa note A4 (``note(R, doc_meta, variante)`` : le bandeau et la

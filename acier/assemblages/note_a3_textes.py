@@ -24,6 +24,10 @@ from acier.assemblages.developpement import Directions, Sub, Texte
 from acier.assemblages.note_kit import masquer_taux, sans_taux, verdict
 from acier.assemblages import note_a3_page as P
 
+# les décimales d'un taux, partout dans la note A3 : blocs, récapitulatif, taux par élément du bandeau (décision du
+# propriétaire du 10/12/2026 : « les taux gardent UNE décimale », le formateur du site ``acier.formats.pct``)
+DECIMALES = 1
+
 
 def masquer(texte, sans):
     """Un texte libre de la note SANS les taux : ses pourcentages retirés (``note_kit.masquer_taux``)."""
@@ -81,7 +85,7 @@ def bloc(T, R, c, sans):
     un = (" " + un) if un else ""
     ref = T.ref(c.ref) + ("" if getattr(c, "nat", "EC") == "EC" else "  [" + c.nat + "]")
     return P.Bloc(cle=c.key, titre=T.synthese.court(c), ref=ref, eta=c.eta, ok=bool(c.ok),
-                  taux="" if sans else pct(c.eta, 1), ed=ed + un, rd=rd + un, ou=masquer(_majuscule(dev.ou), sans),
+                  taux="" if sans else pct(c.eta, DECIMALES), ed=ed + un, rd=rd + un, ou=masquer(_majuscule(dev.ou), sans),
                   lignes=lignes(dev, sans), fin=fin(dev.fin, sans), gouverne=c is R.gov)
 
 
@@ -153,7 +157,7 @@ def recap_fin(T, R, sans):
     if not R.geo_ok:
         out.append(("Géométrie de l'assemblage", False))
     if R.gov:
-        out.append((("Dimensionnant : " if sans else "Taux maximal " + pct(R.eta_max, 1) + " — dimensionnant : ")
+        out.append((("Dimensionnant : " if sans else "Taux maximal " + pct(R.eta_max, DECIMALES) + " — dimensionnant : ")
                     + T.synthese.court(R.gov), bool(R.verified)))
     return out
 
@@ -161,7 +165,8 @@ def recap_fin(T, R, sans):
 def page(T, R, doc_meta):
     """La ``Page`` A3 d'un assemblage du type ``T``."""
     sans = sans_taux(doc_meta)
-    a4 = T.note(R, doc_meta, "toutes")                 # le bandeau et la conclusion de la note A4, réemployés
+    a4 = T.note(R, doc_meta, "toutes")                 # le bandeau et la conclusion de la note A4, réemployés…
+    a4.DECIMALES_ELEMENTS = DECIMALES                  # … ses taux par élément à une décimale, comme ceux des blocs
     gr, n_recap = groupes(T, R, sans)
     opt = T.schemas.options_rapport()
     return P.Page(

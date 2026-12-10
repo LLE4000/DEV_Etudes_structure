@@ -159,6 +159,9 @@ class Note:
     COL2 = ("boulons", "plat", "soudure")
     COL3 = ("portee", "porteuse")
     NORME = "(γM1 : ANB belge)"
+    # les décimales des taux PAR ÉLÉMENT du bandeau : aucune dans la note A4 ; une dans la note A3 (décision du
+    # propriétaire du 10/12/2026 : les taux gardent une décimale — acier/assemblages/note_a3_textes.py)
+    DECIMALES_ELEMENTS = 0
     LEGENDE = LEGENDE_REFERENCES
     NOTATIONS = NOTATIONS_COURTES
     # la référence courte d'une vérification (bandeau, formules) : un autre
@@ -300,7 +303,7 @@ class Note:
             t2 = masquer_taux(t2)
         pieces = []
         for nom, eta, ok, _ in ([] if self.sans_taux else self.SYN.taux_par_element(R)):
-            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((pct(eta, 0), "Carlito-Bold", S.ok if ok else S.ko))
+            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((pct(eta, self.DECIMALES_ELEMENTS), "Carlito-Bold", S.ok if ok else S.ko))
             pieces.append(("   ", S.f_b, S.ink))
         wt = sum(d.w(t, f, 8) for t, f, _ in pieces)
         xr = W - M - wt
