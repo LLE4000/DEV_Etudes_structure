@@ -286,9 +286,16 @@ at.button(key="asm_btn_pdf").click(); at.run()
 chk("« Générer PDF » produit la note", not at.exception and bool(at.session_state.get("asm_pdf_bytes")), str(at.exception))
 if at.session_state.get("asm_pdf_bytes"):
     da = pymupdf.open(stream=at.session_state["asm_pdf_bytes"], filetype="pdf")
-    chk("note de l'application : 2 pages, statut du moteur, plan de principe avec la visserie de l'écran",
-        da.page_count == 2 and "VÉRIFIÉ" in da[0].get_text()
-        and "par boulon : 1 rondelle + 1 écrou" in da[1].get_text())
+    # (NA2, relecture du 10/12/2026 — le harnais SUIT : le bouton d'un type converti imprime la note du site, en A3
+    #  paysage, note_a3.note_seule ; le plan de principe est sa dernière page, ou partage la dernière page de calcul)
+    from acier.assemblages.note_a3 import note_seule as _ns
+    d_a3 = pymupdf.open(stream=_ns("acier.assemblages.poutre_poutre.doubles_cornieres", "doubles_cornieres")
+                        .generer_note(moteur.compute(dict()), {}), filetype="pdf")
+    chk("note de l'application : la note A3 du site (pages du générateur A3), statut du moteur, plan de principe avec "
+        "la visserie de l'écran",
+        da.page_count == d_a3.page_count >= 2 and "VÉRIFIÉ" in da[0].get_text()
+        and all(abs(p.rect.width - 1190.55) < 1 for p in da)
+        and "par boulon : 1 rondelle + 1 écrou" in da[da.page_count - 1].get_text())
 at.session_state["asm_ui_onglet"] = "Note"; at.run()
 at.button(key="asm_btn_pdf_detail").click(); at.run()
 chk("onglet Note : le rapport détaillé (3 pages) reste disponible",
