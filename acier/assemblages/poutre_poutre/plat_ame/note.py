@@ -577,7 +577,7 @@ class PlanPrincipeFP(PlanPrincipe):
                   "zc " + F(N(u.z_C), 0) + " mm", 0.165),
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
-                 ("ÉCHELLE", _fmt_echelle(dnm), "A4 paysage", 0.115)]
+                 ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
         x = x0
         for i, (lab, l1, l2, part) in enumerate(cases):
             cw = w * part

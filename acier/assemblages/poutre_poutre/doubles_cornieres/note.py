@@ -563,6 +563,8 @@ class PlanPrincipe:
     droite, toutes à la MÊME échelle normalisée, choisie automatiquement
     comme la plus grande qui fait tenir les trois vues cotées ; la
     disposition est choisie parmi plusieurs pour remplir la feuille."""
+    # le papier que dit le cartouche (la note A3 des types convertis met le sien : acier/assemblages/note_a3.py)
+    papier = "A4 paysage"
 
     def __init__(self, R, doc_meta):
         self.R = R; self.doc = doc_meta; self.S = Encre(); self.warnings = []
@@ -650,14 +652,22 @@ class PlanPrincipe:
         dnm, s, nom, slots, t = choix
         self.echelle = dnm; self.disposition = nom
         d.t(W - M, y + 9, "Échelle " + _fmt_echelle(dnm), S.f_h, 10.5, S.acc, "right")
+        self.poser_vues(d, M, zone_y1, zone_h, choix)
+        self._cartouche(d, dnm)
+        return self.warnings
+
+    def poser_vues(self, d, x_zone, zone_y1, zone_h, choix):
+        """Les trois vues de ``choix`` (``choisir``) dans la zone d'origine ``x_zone``, de bas ``zone_y1`` et de
+        hauteur ``zone_h`` — la page entière ici ; une partie de page dans la note A3 (acier/assemblages/note_a3.py),
+        quand le plan partage la dernière page de calcul."""
+        S = self.S
+        _dnm, s, _nom, slots, t = choix
         for i, x, yy in slots:
             titre, vue = self.vues[i]
-            x0 = M + x
+            x0 = x_zone + x
             y_top = zone_y1 + zone_h - yy       # haut du bloc (canevas : origine en bas)
             d.t(x0 + t[i][0] / 2, y_top - 8, titre, S.f_v, 6.4, S.acc, "center", track=1.3)
             peindre_echelle(d, vue, x0, y_top - t[i][1], t[i][0], t[i][1] - TITRE_VUE, s)
-        self._cartouche(d, dnm)
-        return self.warnings
 
     def _cartouche(self, d, dnm):
         """Cartouche compact : assemblage, poutres, cornières, boulons ou
@@ -685,7 +695,7 @@ class PlanPrincipe:
                  ("CORNIÈRES", "2 × " + R.corn_txt + " " + u.nu_C, "hc " + F(R.L_C, 0) + " · zc " + F(N(u.z_C), 0) + " mm", 0.165),
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
-                 ("ÉCHELLE", _fmt_echelle(dnm), "A4 paysage", 0.115)]
+                 ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
         self._peindre_cartouche(d, cases)
 
     def _peindre_cartouche(self, d, cases):
