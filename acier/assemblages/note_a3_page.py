@@ -46,6 +46,8 @@ S_REF = 6.5                  # la référence, les notes
 S_GROUPE = 8.2               # le titre d'un groupe (élément physique)
 S_TAB, LEAD_TAB = 7.3, 9.6   # les petits tableaux
 S_SECTION = 7.0              # les titres de section de la colonne grise (ÉLÉVATION…)
+T_VIGNETTE = 6.0             # la plus petite cote d'un dessin de la colonne grise, IMPRIMÉE (pt) : lisible sur papier
+MARGE_DESSIN = 3             # la marge de ``peindre`` autour d'un dessin (doubles_cornieres/rapport.peindre)
 X_MILIEU = 0.43              # le début de la colonne « = valeurs remplacées », en fraction de la largeur
 W_UNITE = 30                 # la colonne des unités, à droite du résultat
 G_SENS = 46                  # la colonne « sens » du tableau des deux directions
@@ -138,7 +140,7 @@ class Page:
     bandeau: Callable                                    # bandeau(d) → y : le bas du bandeau (note A4 du type)
     conclusion: Optional[Callable]                       # conclusion(d, x, w) → hauteur (au bas, x et w donnés)
     limites: Limites
-    dessins: Sequence[Tuple[str, object]]                # (titre, dessin peignable par ``peindre``)
+    dessins: Sequence[Tuple[str, Callable]]              # (titre, fabrique(fs) → dessin peignable par ``peindre``)
     peindre: Callable                                    # peindre(d, dessin, x, y, w, h)
     pinces: Optional[Tableau]
     hypotheses: Sequence[str]
@@ -486,14 +488,8 @@ class NoteA3:
             for h in P.hypotheses:
                 self._texte(muet, essai, h, S.f_b, 6.9, S.ink, False, lead=8.9)
         reste = fr.room() - (0 - essai.y) - len(P.dessins) * (S_SECTION + 9) - 4
-        hauteurs = []
-        for _titre, dessin in P.dessins:
-            _vx, _vy, vw, vh = dessin.viewbox
-            hauteurs.append(fr.w * vh / vw)
-        total = sum(hauteurs)
-        k = min(1.0, reste / total) if total > 0 else 0
-        for (titre, dessin), h in zip(P.dessins, hauteurs):
-            h *= k
+        dessins, hauteurs = self._vignettes(fr.w, reste)
+        for (titre, _f), dessin, h in zip(P.dessins, dessins, hauteurs):
             self._titre_section(d, fr, titre)
             fr.down(h)
             P.peindre(d, dessin, fr.x, fr.y, fr.w, h - 2)
@@ -506,6 +502,28 @@ class NoteA3:
                 self._texte(d, fr, h, S.f_b, 6.9, S.ink, lead=8.9, ou="hypothèses")
         if fr.overflow() > 1.0:
             self.warnings.append(f"colonne grise : {fr.overflow():.0f} pt")
+
+    def _vignettes(self, w, reste):
+        """Les dessins de la colonne grise et leurs hauteurs : la largeur ``w`` de la colonne, la hauteur ``reste``
+        partagée au prorata. Chaque dessin est REFAIT (sa fabrique, ``fs`` : la taille de texte de la scène) jusqu'à
+        ce que son plus petit texte s'imprime à T_VIGNETTE au moins — une cote de 3 pt ne se lit pas (relecture
+        NA2) ; la taille imprimée de chacun est gardée (``tailles_vignettes``)."""
+        fabriques = [f for _t, f in self.P.dessins]
+        dessins = [f(0.0) for f in fabriques]
+        for _essai in range(12):
+            hauteurs = [w * dz.viewbox[3] / dz.viewbox[2] for dz in dessins]
+            total = sum(hauteurs)
+            k = min(1.0, reste / total) if total > 0 else 0
+            hauteurs = [h * k for h in hauteurs]
+            tailles = [_plus_petit_texte(dz) * _echelle(dz, w, h - 2) for dz, h in zip(dessins, hauteurs)]
+            if all(t >= T_VIGNETTE - 0.02 for t in tailles):
+                break
+            dessins = [f(dz.fs * T_VIGNETTE * 1.06 / t) if t < T_VIGNETTE - 0.02 else dz
+                       for f, dz, t in zip(fabriques, dessins, tailles)]
+        else:
+            self.warnings.append(f"colonne grise : cotes à {min(tailles):.1f} pt")
+        self.tailles_vignettes = tailles
+        return dessins, hauteurs
 
     # ------------------------------------------------------------ pages
     def _bandeau_suite(self, d, suite=" — suite", dessiner=True):
@@ -628,6 +646,26 @@ class NoteA3:
                 self.warnings.append(f"cadre {i + 1}, page {self.pages} : {fr.overflow():.0f} pt")
             k += 1
         return self.warnings
+
+
+def _echelle(dessin, w, h):
+    """L'échelle à laquelle ``peindre`` pose ``dessin`` dans un rectangle ``w`` × ``h`` (sa marge comprise)."""
+    _vx, _vy, vw, vh = dessin.viewbox
+    return min((w - 2 * MARGE_DESSIN) / vw, (h - 2 * MARGE_DESSIN) / vh)
+
+
+def _plus_petit_texte(dessin):
+    """La plus petite taille de texte d'un dessin (mm de la scène) : ses cotes, ses étiquettes, ses noms."""
+    tailles = []
+
+    def voir(el):
+        if el.get("t") == "text" and el.get("size"):
+            tailles.append(el["size"])
+        for e in el.get("enfants") or ():
+            voir(e)
+    for el in list(dessin.corps) + list(dessin.cotes) + list(dessin.cartouche):
+        voir(el)
+    return min(tailles) if tailles else dessin.fs
 
 
 class _Muet:

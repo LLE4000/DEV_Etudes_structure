@@ -368,9 +368,9 @@ def limites(R, sup="Poutre principale"):
     """« Limites » : chaque pièce (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons (αv·fub/γM2, et 0,9·fub/γM2 si le groupe
     P est boulonné), les cordons (fvw,d) s'il y en a."""
     u = R.u
-    out = (B.limites_acier("Cornières " + str(u.corn_u) + " " + str(u.nu_C), R.fy_C, R.fu_C, u)
-           + B.limites_acier("Poutre portée " + str(u.prof_S) + " " + str(u.nu_S), R.fy_S, R.fu_S, u)
-           + B.limites_acier(sup + " " + str(u.prof_P) + " " + str(u.nu_P), R.fy_P, R.fu_P, u))
+    out = (B.limites_acier(B.designation("Cornières", R.corn_txt, u.nu_C, R.fy_C, R.fu_C), R.fy_C, R.fu_C, u)
+           + B.limites_acier(B.designation("Poutre portée", u.prof_S, u.nu_S, R.fy_S, R.fu_S), R.fy_S, R.fu_S, u)
+           + B.limites_acier(B.designation(sup, u.prof_P, u.nu_P, R.fy_P, R.fu_P), R.fy_P, R.fu_P, u))
     if R.bolt_S or R.bolt_P:
         out += B.limite_boulons(R, "Boulons " + str(R.boulon) + " " + str(u.classe), traction=R.bolt_P)
     for X, lab in (("S", "Cordons S"), ("P", "Cordons P")):

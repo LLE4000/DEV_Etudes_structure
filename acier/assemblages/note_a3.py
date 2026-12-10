@@ -19,7 +19,11 @@ les trois vues), même cartouche, qui dit « A3 paysage » :
 - sur sa propre page A3 quand le calcul tient sur la page 1, ou quand sa suite remplit plus d'une colonne ;
 - à côté de la suite, sur la même page, quand ce qui reste après la page 1 tient dans UNE colonne (le
   récapitulatif seul, le plus souvent) : le plan prend les deux tiers de droite, son cartouche le bas de la page —
-  une page de moins, sans rien retirer."""
+  une page de moins, sans rien retirer (``note_a3_plan`` : les dessins de la note et le plan sur l'A3).
+
+Un assemblage SEUL (le bouton « Note PDF » de l'écran Streamlit de son type) est un document d'un assemblage : la
+même règle (``note_seule``) — le site et Streamlit impriment la même note."""
+import importlib
 import io
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -30,11 +34,10 @@ from ndc_pdf import data as ndc_data
 from acier.assemblages.note_kit import SANS_TAUX
 from acier.assemblages.note_a3_page import A3L, NoteA3
 from acier.assemblages import note_a3_textes as TX
-from acier.assemblages.poutre_poutre.doubles_cornieres.note import CART_H, M as M_PLAN, _fmt_echelle
+from acier.assemblages.note_a3_plan import BAS_PARTAGE, plan_a3, plan_dans
 
 # les types dont la note est en A3 (clés du registre) — les autres gardent la note A4
 TYPES = ("doubles_cornieres", "plat_ame", "plat_ame_poteau", "doubles_cornieres_poteau")
-PAPIER = "A3 paysage"
 
 
 def en_a3(types) -> bool:
@@ -49,6 +52,28 @@ def generateur(dossier: str, cle: str, a3: bool) -> str:
     assembleurs du document l'importent par cette seule règle (``rapport_projet._note_de``,
     ``api_web/note_assemblages.module_note``)."""
     return dossier + (".note_a3" if a3 and cle in TYPES else ".note")
+
+
+def note_seule(dossier: str, cle: str):
+    """Le générateur de la note d'un assemblage SEUL — le bouton « Note PDF » de l'écran Streamlit de la configuration
+    ``cle`` (son paquet : ``dossier``) : un document de cet assemblage, donc la règle ``en_a3([cle])``, celle du site
+    pour la même note (``api_web/note_assemblages.module_note``)."""
+    return importlib.import_module(generateur(dossier, cle, en_a3([cle])))
+
+
+def taux_recap(eta_affiche) -> str:
+    """Le taux d'un assemblage dans le récapitulatif d'un document en A3, quand l'écran l'a déjà borné (le site :
+    ``assemblages.eta_R``) : à une décimale, par la règle de l'écran (``developpement.pct_vu``, sans le borner deux
+    fois)."""
+    return TX.D.pct_vu(eta_affiche, False)
+
+
+def ligne_recap(T, R) -> dict:
+    """Ce qu'un assemblage écrit dans le récapitulatif d'un document en A3 (le rapport de projet de Streamlit ; le
+    site : ``api_web/note_assemblages.info_recap``, la même règle sur le taux de son écran) : son taux maximal comme
+    sa note l'écrit, à une décimale (``note_a3_textes.taux_max``), et la vérification dimensionnante sous le titre de
+    son bloc (``synthese.court``)."""
+    return {"taux": TX.taux_max(R), "gov": T.synthese.court(R.gov) if R.gov else ""}
 
 
 @dataclass
@@ -70,37 +95,6 @@ class Type:
     notations: str
     peindre: Callable
     pinces: dict = field(default_factory=dict)
-
-
-def _plan_a3(plan):
-    """Le plan de principe du type, sur une A3 : son cartouche dit le papier."""
-    return type(plan.__name__ + "A3", (plan,), {"papier": PAPIER})
-
-
-# le bas de la colonne de calcul qui partage sa page avec le plan : au-dessus du cartouche du plan (sa zone des vues)
-BAS_PARTAGE = M_PLAN + CART_H + 8
-
-
-def plan_dans(pp, d, x, haut, w):
-    """Le plan de principe ``pp`` dans la zone de la page ouverte qui commence en ``x``, de largeur ``w``, sous
-    ``haut`` : son titre, son échelle, ses vues (``poser_vues``, comme sur sa propre page) ; son cartouche au bas de
-    la page."""
-    S = pp.S
-    y = haut - 14
-    d.t(x, y, "PLAN DE PRINCIPE", S.f_h, 12.5, S.ink)
-    y -= 6
-    d.line(x, y, x + w, y, S.ink, 1.0)
-    zone_h = y - 8 - BAS_PARTAGE
-    choix = pp.choisir(w, zone_h)
-    if choix is None:                           # ne devrait pas arriver (1:50)
-        pp.warnings.append("plan de principe : aucune échelle normalisée ne tient")
-        return pp.warnings
-    dnm = choix[0]
-    pp.echelle, pp.disposition = dnm, choix[2]
-    d.t(x + w, y + 8, "Échelle " + _fmt_echelle(dnm), S.f_h, 10.5, S.acc, "right")
-    pp.poser_vues(d, x, BAS_PARTAGE, zone_h, choix)
-    pp._cartouche(d, dnm)
-    return pp.warnings
 
 
 @dataclass
@@ -125,7 +119,7 @@ def generer(T, R, infos=None, chemin=None):
     d.new_page(A3L)
     n = NoteA3(TX.page(T, R, doc_meta), bas_partage=BAS_PARTAGE)
     warn = list(n.construire(d))
-    pp = _plan_a3(T.plan)(R, doc_meta)
+    pp = plan_a3(T.plan)(R, doc_meta)
     if n.zone_libre:
         warn += plan_dans(pp, d, *n.zone_libre)
     else:

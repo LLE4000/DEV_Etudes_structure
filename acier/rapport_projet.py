@@ -136,8 +136,12 @@ def notes(projet, infos):
             m = _module(e["type"])
             u = {k: m.ecran_saisie.valeur_widget(k, (e.get("values") or {}).get(k)) for k in m.CLES}
             R = m.compute(u)
-            pdf = _note_de(m, e["type"], a3).generer_note(R, infos_note(infos, e))
+            mod = _note_de(m, e["type"], a3)
+            pdf = mod.generer_note(R, infos_note(infos, e))
             info = {"etat": etat_de(R), "eta": float(R.eta_max or 0.0), "gov": R.gov.label if R.gov else ""}
+            if a3 and hasattr(mod, "TYPE"):         # un rapport en A3 : taux et dimensionnante comme dans la note
+                from acier.assemblages.note_a3 import ligne_recap
+                info.update(ligne_recap(mod.TYPE, R))
         except Exception as exc:  # noqa: BLE001 — le rapport doit sortir, l'erreur s'y lit
             message = f"{type(exc).__name__}: {exc}"
             # (la page d'erreur prend le papier des notes : A3 paysage dans un rapport en A3, A4 paysage sinon)
@@ -204,7 +208,8 @@ def _recap(S, d, doc, elems):
             y -= 21
             etat = info["etat"]
             u = e.get("values") or {}
-            eta = ("—" if info.get("eta") is None
+            # (un rapport en A3 : « taux » est écrit à une décimale, comme dans les notes — note_a3.ligne_recap)
+            eta = (info["taux"] if info.get("taux") else "—" if info.get("eta") is None
                    else "> 999 %" if info["eta"] > 9.99 else f"{info['eta'] * 100:.0f} %")
             d.t(m, y, f"{i + 1:02d}", S.f_h, 8.0, mix(S.acc, "#FFFFFF", 0.55))
             d.t(x_rep, y, modele.repere(e) or "—", S.f_h, 8.4, S.ink)

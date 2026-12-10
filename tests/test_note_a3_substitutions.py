@@ -139,8 +139,9 @@ def unite_affichee(s):
 
 def tolerance(s, e):
     """L'arrondi d'affichage : l'effet de l'arrondi de chaque nombre imprimé (×1,5 pour la non-linéarité) et un
-    demi-chiffre du résultat affiché."""
-    return 1.5 * sum(e.sensibilites()) + 0.5 * unite_affichee(s) + 1e-9 * abs(s.res)
+    demi-chiffre du résultat affiché ; d'un TAUX, un chiffre de plus — le décalage que la bande de couleur impose
+    (``developpement.taux_vu``, la règle de l'écran du site : 100,02 % NON OK s'écrit 100,1 %)."""
+    return 1.5 * sum(e.sensibilites()) + (1.5 if s.nd == -1 else 0.5) * unite_affichee(s) + 1e-9 * abs(s.res)
 
 
 def mesurable(s):

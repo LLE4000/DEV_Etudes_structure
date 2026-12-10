@@ -6,44 +6,73 @@ le contrat).
 Chaque fonction reçoit les grandeurs du moteur et rend des ``Sub`` dont le RÉSULTAT est la grandeur que le moteur a
 calculée (``R…``, ``c.Ed``, ``c.Rd``) : le gabarit écrit la formule du moteur, terme pour terme, et le test l'évalue
 avec les nombres imprimés. Un terme que le moteur ajoute à zéro (le moment d'un groupe à une file, le pas d'une seule
-rangée) n'est pas écrit : la valeur est la même, la ligne plus courte."""
+rangée) n'est pas écrit : la valeur est la même, la ligne plus courte.
+
+COPIES NOMMÉES — les intermédiaires que ``R`` ne garde pas, recalculés ici ou dans le ``developpement.py`` d'un type
+avec la formule du moteur, terme pour terme. Chacune est TENUE par la ligne qui l'emploie : le test des substitutions
+évalue cette ligne et y retrouve le résultat du moteur (``c.Rd``, ``R…``) ; une copie qui divergerait la ferait rougir.
+Le jour où l'empreinte de calcul peut bouger, elles se versent dans ``R`` :
+
+- plat d'âme (``poutre_poutre/plat_ame/developpement.py``) : Φ de l'expression (6.56) du déversement du plat,
+  Av,net de l'âme de la poutre portée, ρ de la réduction de ``moteur.Mc_2`` (et ρ de la section BC), Anet du plat,
+  s = a/0,7, β1 et η1 du poinçonnement, Mpl de l'âme porteuse ;
+- plat d'âme sur poteau (``poutre_poteau/plat_ame_poteau/developpement.py``) : fy/γM0 et fy/(√3·γM0) des limites
+  de la famille, relus pour l'âme du poteau ;
+- doubles cornières sur poteau (``poutre_poteau/doubles_cornieres_poteau/developpement.py``) : Mpl,2 de l'aile du
+  poteau (``mecanique.troncon_T``), fvw,u des cordons ;
+- ici : les limites (fy/γM0, fy/(√3·γM0), fu/γM2, αv·fub/γM2, 0,9·fub/γM2, fvw,d), écrites pour la tête de la note."""
 import math
 
-from acier.assemblages.developpement import Directions, Limite, Sub, Texte, fmt, gamma_net, valeur
+from acier.assemblages.developpement import Directions, Limite, Sub, SubFixe, Texte, fmt, gamma_net, valeur
+from acier.bibliotheques import PERSO
 
 S3 = math.sqrt(3)
 
 
 # --- limites ------------------------------------------------------------------------------------------------------
+# la forme des notes du bureau : « fy/γM0 = 355/1,00 = 355,0 » — le coefficient partiel à deux décimales, la limite à
+# une (``SubFixe`` : les zéros restent)
+_G = 2
+
+
+def designation(objet, profil, nuance, fy, fu):
+    """« Poutre portée IPE 400 S355 » — une pièce PERSONNALISÉE s'écrit par ce que le moteur en lit : sa nuance par
+    « fy 275 / fu 430 », son profil omis (« Personnalisé Personnalisé » ne dit rien)."""
+    nu = ("fy " + fmt(fy) + " / fu " + fmt(fu)) if str(nuance) == PERSO else str(nuance)
+    return " ".join(x for x in (objet, "" if str(profil) == PERSO else str(profil), nu) if x)
+
+
 def limites_acier(piece, fy, fu, u):
     """Les trois limites d'une pièce d'acier : fy/γM0 (flexion, traction brute), fy/(√3·γM0) (cisaillement),
     fu/γM2 (section nette, bloc)."""
-    g0 = ("γM0", u.g_M0)
-    gn = gamma_net(u)
-    return [Limite(piece, "flexion, traction", Sub("fy/γM0", "fy/gM0", dict(fy=("fy", fy), gM0=g0), fy / u.g_M0,
-                                                   "N/mm²", 1)),
-            Limite(piece, "cisaillement", Sub("fy/(√3·γM0)", "fy/(sqrt(3)*gM0)", dict(fy=("fy", fy), gM0=g0),
-                                              fy / (S3 * u.g_M0), "N/mm²", 1)),
-            Limite(piece, "section nette, bloc", Sub("fu/" + gn[0], "fu/gM2n", dict(fu=("fu", fu), gM2n=gn),
-                                                     fu / u.g_M2n, "N/mm²", 1))]
+    g0 = ("γM0", u.g_M0, _G)
+    gn = gamma_net(u) + (_G,)
+    return [Limite(piece, "flexion, traction", SubFixe("fy/γM0", "fy/gM0", dict(fy=("fy", fy), gM0=g0), fy / u.g_M0,
+                                                       "N/mm²", 1)),
+            Limite(piece, "cisaillement", SubFixe("fy/(√3·γM0)", "fy/(sqrt(3)*gM0)", dict(fy=("fy", fy), gM0=g0),
+                                                  fy / (S3 * u.g_M0), "N/mm²", 1)),
+            Limite(piece, "section nette, bloc", SubFixe("fu/" + gn[0], "fu/gM2n", dict(fu=("fu", fu), gM2n=gn),
+                                                         fu / u.g_M2n, "N/mm²", 1))]
 
 
 def limite_boulons(R, piece, traction=False):
     """Les boulons : αv·fub/γM2 (cisaillement, par plan) et, s'ils sont tendus, 0,9·fub/γM2."""
     u = R.u
-    out = [Limite(piece, "cisaillement, par plan", Sub("αv·fub/γM2", "av*fub/gM2",
-                                                        dict(av=("αv", R.a_v), fub=("fub", R.f_ub), gM2=("γM2", u.g_M2)),
-                                                        R.a_v * R.f_ub / u.g_M2, "N/mm²", 1))]
+    g2 = ("γM2", u.g_M2, _G)
+    out = [Limite(piece, "cisaillement, par plan", SubFixe("αv·fub/γM2", "av*fub/gM2",
+                                                            dict(av=("αv", R.a_v), fub=("fub", R.f_ub), gM2=g2),
+                                                            R.a_v * R.f_ub / u.g_M2, "N/mm²", 1))]
     if traction:
-        out.append(Limite(piece, "traction", Sub("0,9·fub/γM2", "0.9*fub/gM2", dict(fub=("fub", R.f_ub), gM2=("γM2", u.g_M2)),
-                                                 0.9 * R.f_ub / u.g_M2, "N/mm²", 1)))
+        out.append(Limite(piece, "traction", SubFixe("0,9·fub/γM2", "0.9*fub/gM2", dict(fub=("fub", R.f_ub), gM2=g2),
+                                                     0.9 * R.f_ub / u.g_M2, "N/mm²", 1)))
     return out
 
 
 def limite_cordons(piece, fu, bw, g, fvw):
     """La résistance des cordons d'angle (méthode simplifiée) : fvw,d = fu/(√3·βw·γM2) — ``fvw`` : celle du moteur."""
-    return Limite(piece, "cordons d'angle", Sub("fvw,d", "fu/(sqrt(3)*bw*gM2)", dict(fu=("fu", fu), bw=("βw", bw), gM2=("γM2", g)),
-                                                fvw, "N/mm²", 1))
+    return Limite(piece, "cordons d'angle", SubFixe("fvw,d", "fu/(sqrt(3)*bw*gM2)",
+                                                    dict(fu=("fu", fu), bw=("βw", bw, _G), gM2=("γM2", g, _G)),
+                                                    fvw, "N/mm²", 1))
 
 
 # --- boulons ------------------------------------------------------------------------------------------------------
@@ -93,7 +122,7 @@ def inertie_groupe(n, n1, n2, p1, p2, Ip):
 
 
 def efforts_boulon(V, N, n, n1, n2, p1, p2, MS, Ip, xm, ym, Fz, Fx, F, N_sym="|NEd|"):
-    """xmax, ymax, Fz, Fx et F,Ed du boulon le plus sollicité (répartition élastique sur Ip)."""
+    """xmax, ymax, Fz, Fx et FEd du boulon le plus sollicité (répartition élastique sur Ip)."""
     out = []
     mz = Ip > 0 and MS != 0 and xm != 0
     mx_ = Ip > 0 and MS != 0 and ym != 0
@@ -113,7 +142,7 @@ def efforts_boulon(V, N, n, n1, n2, p1, p2, MS, Ip, xm, ym, Fz, Fx, F, N_sym="|N
         out.append(Sub("Fx", "MS*1000*ym/Ip", dict(MS=("MS", MS), ym=("ymax", ym), Ip=("Ip", Ip)), Fx, "kN"))
     else:
         out.append(Sub("Fx", "N/n", vx, Fx, "kN"))
-    out.append(Sub("F,Ed", "sqrt(Fz**2 + Fx**2)", dict(Fz=("Fz", Fz), Fx=("Fx", Fx)), F, "kN"))
+    out.append(Sub("FEd", "sqrt(Fz**2 + Fx**2)", dict(Fz=("Fz", Fz), Fx=("Fx", Fx)), F, "kN"))
     return out
 
 
@@ -167,7 +196,13 @@ def portance(R, K, t_sym, t, fu, e1, p1, n1, e2, p2, n2, p3=None, fu_sym="fu", e
 
 def portance_equivalente(c, F_sym, Fz, Fx, Fbv, Fbh, ipd, div=1):
     """La résistance équivalente de l'interaction √[(Fz/Fb,ver,Rd)² + (Fx/Fb,hor,Rd)²] (MSB P5 §3.2) : le moteur
-    prend Rd = F,Ed/η, et Fb,ver,Rd quand le boulon n'est pas chargé."""
+    prend Rd = FEd/η, et Fb,ver,Rd quand le boulon n'est pas chargé. Une résistance de direction nulle ou négative
+    (une pince sous le minimum du Tableau 3.3 : k1 ou αb ≤ 0 — une géométrie que le moteur bloque) n'a pas de
+    combinaison à écrire : une phrase la dit, avec les valeurs du moteur, au lieu d'une division par zéro."""
+    if Fbv <= 0 or (ipd > 0 and Fbh <= 0):
+        return Texte("Fb,ver,Rd = " + fmt(Fbv) + " kN, Fb,hor,Rd = " + fmt(Fbh) + " kN : une pince est sous le minimum "
+                     "du Tableau 3.3 (k1 ou αb ≤ 0), la pression diamétrale n'est pas calculable — Fb,Rd = "
+                     + fmt(c.Rd) + " kN")
     if ipd <= 0:
         return Sub("Fb,Rd", "Fbv", dict(Fbv=("Fb,ver,Rd", Fbv)), c.Rd, "kN")
     d = "/2" if div == 2 else ""
@@ -195,9 +230,9 @@ def aire_cisaillement_poutre(R, k_double):
                 Sub("Av", "max(A - 2*b*tf + (tw + 2*r)*tf, (h - 2*tf)*tw)", dict(pr, A=("A", R.Asec_S)), R.Av_S, "mm²", 0)]
     out = [Sub("hT", "h - dnt - dnb", dict(h=("h", R.h_S), dnt=("dc,sup", u.d_nt), dnb=("dc,inf", u.d_nb)), R.h_T, "mm")]
     if R.cas_g == 1:
-        out.append(Sub("A,T", "b*tf + tw*(hT - tf)", dict(b=pr["b"], tf=pr["tf"], tw=pr["tw"], hT=("hT", R.h_T)), R.A_Tee,
+        out.append(Sub("AT", "b*tf + tw*(hT - tf)", dict(b=pr["b"], tf=pr["tf"], tw=pr["tw"], hT=("hT", R.h_T)), R.A_Tee,
                        "mm²", 0))
-        out.append(Sub("Av", "AT - b*tf + (tw + 2*r)*tf/2", dict(AT=("A,T", R.A_Tee), b=pr["b"], tf=pr["tf"], tw=pr["tw"],
+        out.append(Sub("Av", "AT - b*tf + (tw + 2*r)*tf/2", dict(AT=("AT", R.A_Tee), b=pr["b"], tf=pr["tf"], tw=pr["tw"],
                                                                 r=pr["r"]), R.Av_S, "mm²", 0))
     elif k_double != 1:
         out.append(Sub("Av", "k*tw*hT", dict(k=("0,9", k_double), tw=pr["tw"], hT=("hT", R.h_T)), R.Av_S, "mm²", 0))
@@ -214,9 +249,9 @@ def module_te(R):
                 Sub("Wel,N", "tw*hT**2/6", dict(tw=("tw", R.tw_S), hT=("hT", R.h_T)), R.W_N, "mm³", 0)]
     b, tf, tw = ("b", R.b_S), ("tf", R.tf_S), ("tw", R.tw_S)
     return [Sub("hT", "h - dnt - dnb", dict(h=("h", R.h_S), dnt=("dc,sup", u.d_nt), dnb=("dc,inf", u.d_nb)), R.h_T, "mm"),
-            Sub("A,T", "b*tf + tw*(hT - tf)", dict(b=b, tf=tf, tw=tw, hT=("hT", R.h_T)), R.A_Tee, "mm²", 0),
+            Sub("AT", "b*tf + tw*(hT - tf)", dict(b=b, tf=tf, tw=tw, hT=("hT", R.h_T)), R.A_Tee, "mm²", 0),
             Sub("hw", "hT - tf", dict(hT=("hT", R.h_T), tf=tf), R.hw_T, "mm"),
-            Sub("zb", "(b*tf**2/2 + tw*hw*(tf + hw/2))/AT", dict(b=b, tf=tf, tw=tw, hw=("hw", R.hw_T), AT=("A,T", R.A_Tee)),
+            Sub("zb", "(b*tf**2/2 + tw*hw*(tf + hw/2))/AT", dict(b=b, tf=tf, tw=tw, hw=("hw", R.hw_T), AT=("AT", R.A_Tee)),
                 R.zb_T, "mm"),
             Sub("I", "b*tf**3/12 + b*tf*(zb - tf/2)**2 + tw*hw**3/12 + tw*hw*(tf + hw/2 - zb)**2",
                 dict(b=b, tf=tf, tw=tw, hw=("hw", R.hw_T), zb=("zb", R.zb_T)), R.I_N, "mm⁴", 0),

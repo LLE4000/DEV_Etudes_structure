@@ -37,7 +37,7 @@ from acier.formats import F, pct
 from acier.js import N
 from acier.bibliotheques import PERSO
 from acier.js import js_str, mx
-from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, sans_taux, verdict, masquer_taux, segment_maintien
+from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, sans_taux, verdict, masquer_taux, segment_maintien, fmt_echelle
 from . import schemas, synthese, formules
 from .entrees import VISSERIE_DEFAUT
 from .notation import ec, ligne_alerte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
@@ -169,6 +169,16 @@ class Note:
     # propriétaire du 10/12/2026 : les taux gardent une décimale — acier/assemblages/note_a3_textes.py)
     DECIMALES_ELEMENTS = 0
 
+    def taux(self, eta, nd, ok=True):
+        """Un taux du bandeau : ``pct`` dans la note A4 ; la note A3 met le sien (la règle de l'écran du site,
+        acier/assemblages/note_a3_textes.py)."""
+        return pct(eta, nd)
+
+    def texte_libre(self, txt):
+        """Une alerte du bandeau, telle quelle dans la note A4 ; la note A3 SANS les taux y écrit un seuil en
+        fraction (« HEd > 0,1·VEd », acier/assemblages/note_a3_textes.py)."""
+        return txt
+
     def __init__(self, R, doc_meta, variante):
         self.R = R; self.doc = doc_meta; self.mode_lignes = variante
         self.S = Encre(); self.warnings = []; self.formules_imprimees = []
@@ -268,7 +278,7 @@ class Note:
                  "#FFFFFF", col_etat)
         x = M + w + 8
         if not self.sans_taux:
-            t1 = "η max " + pct(R.eta_max, 1)
+            t1 = "η max " + self.taux(R.eta_max, 1, bool(R.gov.ok) if R.gov else bool(R.verified))
             d.t(x, y, t1, "Carlito-Bold", 8.6, col_etat)
             x += d.w(t1, "Carlito-Bold", 8.6) + 5
         t2 = (("" if self.sans_taux else "— ") + "dimensionnant : " + synthese.court(R.gov) + " (" + synthese.lignes_ref(R.gov) + ")") if R.gov else ""
@@ -282,11 +292,11 @@ class Note:
             t2 += " · sous réserve des points signalés"
         pieces = []
         for nom, eta, ok, _ in ([] if self.sans_taux else synthese.taux_par_element(R)):
-            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((pct(eta, self.DECIMALES_ELEMENTS), "Carlito-Bold", S.ok if ok else S.ko))
+            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((self.taux(eta, self.DECIMALES_ELEMENTS, ok), "Carlito-Bold", S.ok if ok else S.ko))
             pieces.append(("   ", S.f_b, S.ink))
         wt = sum(d.w(t, f, 8) for t, f, _ in pieces)
         xr = W - M - wt
-        d.t(x, y, d.fit(t2, S.f_b, 8, xr - x - 6), S.f_b, 8, S.ink)
+        d.t(x, y, d.fit(self.texte_libre(t2), S.f_b, 8, xr - x - 6), S.f_b, 8, S.ink)
         for t, f, col in pieces:
             d.t(xr, y, t, f, 8, col)
             xr += d.w(t, f, 8)
@@ -297,7 +307,7 @@ class Note:
             titre, det = ligne_alerte(a, R)
             col = S.ko if a.block else S.att
             d.box(M + 1, y - 0.5, 4.2, 4.2, fill=col)
-            txt = titre + (" : " + det if det else "")
+            txt = self.texte_libre(titre + (" : " + det if det else ""))
             d.t(M + 9, y, d.fit(txt, S.f_b, 6.8, W - 2 * M - 12), S.f_b, 6.8, S.ink)
         if len(al) > 3:
             y -= 9
@@ -557,8 +567,8 @@ TEXTE_MM = 2.4                # hauteur du texte des cotes SUR LE PAPIER —
 #                               candidate avec fs = TEXTE_MM × dénominateur
 
 
-def _fmt_echelle(dnm):
-    return "1:" + (js_str(int(dnm)) if dnm == int(dnm) else F(dnm, 1))
+# (l'échelle : ``note_kit.fmt_echelle``, commune au plan A4 et au plan A3 ; ce nom reste pour les notes qui l'importent)
+_fmt_echelle = fmt_echelle
 
 
 class PlanPrincipe:

@@ -59,7 +59,7 @@ def _bv(R, c):
     ou = ("Groupe de n1 × n2 = " + str(R.n_1) + " × " + str(R.n_2) + " boulons " + str(R.boulon) + " " + str(u.classe)
           + ", 1 plan de cisaillement, centre à z = " + fmt(R.z_p) + " mm de la face d'appui"
           + (" · le plus sollicité : " + b if b else ""))
-    return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus sollicité", "F,Ed", "FRd"))
+    return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus sollicité", "FEd", "FRd"))
 
 
 def _gl(R, c):
@@ -69,9 +69,9 @@ def _gl(R, c):
     lignes = [Sub("Fp,C", "0.7*fub*As/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b)), R.Fp_C, "kN"),
               Sub("Fs,Rd", "ks*mu*FpC/gM3", dict(ks=("ks", u.k_s), mu=("μ", u.mu_s), FpC=("Fp,C", R.Fp_C), gM3=g3), c.Rd, "kN")]
     if catB:
-        lignes.append(Sub("Fs,Ed", "FEd*kser", dict(FEd=("F,Ed", R.F_b), kser=("kser", u.k_ser)), c.Ed, "kN"))
+        lignes.append(Sub("Fs,Ed", "FEd*kser", dict(FEd=("FEd", R.F_b), kser=("kser", u.k_ser)), c.Ed, "kN"))
     else:
-        lignes.append(Sub("Fs,Ed", "FEd", dict(FEd=("F,Ed", R.F_b)), c.Ed, "kN"))
+        lignes.append(Sub("Fs,Ed", "FEd", dict(FEd=("FEd", R.F_b)), c.Ed, "kN"))
     ou = ("Catégorie " + str(u.cat) + (" : glissement à l'ELS (effort ELU × kser)" if catB else " : glissement à l'ELU")
           + " · 1 surface de frottement, n = 1")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus sollicité", "Fs,Ed", "Fs,Rd"))
@@ -81,10 +81,10 @@ def _gl(R, c):
 def _pd(R, c, K, piece, t_sym, t, fu, e1, e2, e1_sym, e2_sym):
     u = R.u
     tab = B.portance(R, K, t_sym, t, fu, e1, R.p_1, R.n_1, e2, u.p2_u, R.n_2, e1_sym=e1_sym, e2_sym=e2_sym)
-    lignes = [Sub("F,Ed", "sqrt(Fz**2 + Fx**2)", dict(Fz=("Fz", R.Fz_b), Fx=("Fx", R.Fx_b)), R.F_b, "kN"), tab,
-              B.portance_equivalente(c, "F,Ed", R.Fz_b, R.Fx_b, R["Fbv_" + K], R["Fbh_" + K], R["ipd_" + K])]
+    lignes = [Sub("FEd", "sqrt(Fz**2 + Fx**2)", dict(Fz=("Fz", R.Fz_b), Fx=("Fx", R.Fx_b)), R.F_b, "kN"), tab,
+              B.portance_equivalente(c, "FEd", R.Fz_b, R.Fx_b, R["Fbv_" + K], R["Fbh_" + K], R["ipd_" + K])]
     ou = piece + ", " + t_sym + " = " + fmt(t) + " mm · " + _charge_boulon(R)
-    return D.Developpement(c.key, ou, lignes, D.fin(c, "Pression diamétrale", "F,Ed", "Fb,Rd"))
+    return D.Developpement(c.key, ou, lignes, D.fin(c, "Pression diamétrale", "FEd", "Fb,Rd"))
 
 
 def _pdL(R, c):
@@ -376,8 +376,9 @@ def limites(R):
     """« Limites » : chaque pièce (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons (αv·fub/γM2), les cordons (fvw,d)."""
     u = R.u
     sup = "Poteau" if "ame" in R else "Poutre principale"
-    return (B.limites_acier("Plat d'âme " + str(u.nu_pl) + ", tp = " + fmt(R.t_p) + " mm", R.fy_L, R.fu_L, u)
-            + B.limites_acier("Poutre portée " + str(u.prof_S) + " " + str(u.nu_S), R.fy_S, R.fu_S, u)
-            + B.limites_acier(sup + " " + str(u.prof_P) + " " + str(u.nu_P), R.fy_P, R.fu_P, u)
+    return (B.limites_acier(B.designation("Plat d'âme", "", u.nu_pl, R.fy_L, R.fu_L) + ", tp = " + fmt(R.t_p) + " mm",
+                            R.fy_L, R.fu_L, u)
+            + B.limites_acier(B.designation("Poutre portée", u.prof_S, u.nu_S, R.fy_S, R.fu_S), R.fy_S, R.fu_S, u)
+            + B.limites_acier(B.designation(sup, u.prof_P, u.nu_P, R.fy_P, R.fu_P), R.fy_P, R.fu_P, u)
             + B.limite_boulons(R, "Boulons " + str(R.boulon) + " " + str(u.classe))
             + [B.limite_cordons("Cordons plat / support (βw = " + F(R.bww, 2) + ")", R.fuw, R.bww, u.g_M2, R.fvw)])

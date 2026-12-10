@@ -377,7 +377,12 @@ def controle_cas(liste):
         # 2e. le récapitulatif : la ligne de l'assemblage porte le taux de la tête de l'écran et l'état du moteur
         recap = [ln for ln in texte(pdf, 2, 2, layout=True).splitlines() if re.match(r"\s*01\s", ln)]
         attendu = "> 999 %" if eta_ecran >= 999 else e["taux"]          # hors échelle : comme la note de l'assemblage
-        if not recap or attendu not in recap[0].replace(" ", " ") or RP.ETATS[RP.etat_de(R)].upper() not in recap[0]:
+        # (NA2, 10/12/2026 — le harnais SUIT : une note dont tous les assemblages sont convertis est en A3 et son
+        #  récapitulatif écrit le taux de la tête à UNE décimale, par la même règle d'écran : « 80 % » → « 80,3 % »)
+        m_r = re.search(r"(?:> )?\d+(?:,\d)? %", recap[0].replace(" ", " ")) if recap else None
+        if (not recap or m_r is None or abs(pourcent(m_r.group(0)) - pourcent(attendu)) > 0.5
+                or (NA.a3_de({"assemblages": [el]}) != bool(re.search(r"\d,\d %", m_r.group(0))) and eta_ecran < 999)
+                or RP.ETATS[RP.etat_de(R)].upper() not in recap[0]):
             ecarts.append((nom, "récapitulatif", recap[:1], attendu))
     return ecarts, n_cas
 
@@ -422,8 +427,11 @@ def controle_geometrie(el):
     _rep, pdf = note(el)
     ligne = [ln for ln in texte(pdf, 2, 2, layout=True).splitlines() if re.match(r"\s*01\s", ln)]
     suite = texte(pdf, 2, 2)
-    return (pdf is not None and ligne and e["taux"] in ligne[0].replace(" ", " ") and "Géométrie" in suite
-            and e["niveau"] == "r" and "NON VÉRIFIÉ" in ligne[0]), (e["taux"], ligne[:1], R.eta_max)
+    # (NA2, relecture du 10/12/2026 — le harnais SUIT : une note dont tous les assemblages sont convertis est en A3,
+    #  et son récapitulatif écrit le taux de la tête à UNE décimale, par la même règle d'écran : « 110 % » → « 110,0 % »)
+    m = re.search(r"(\d+(?:,\d)?) %", ligne[0]) if ligne else None
+    return (pdf is not None and ligne and m is not None and abs(pourcent(m.group(0)) - pourcent(e["taux"])) <= 0.5
+            and "Géométrie" in suite and e["niveau"] == "r" and "NON VÉRIFIÉ" in ligne[0]), (e["taux"], ligne[:1], R.eta_max)
 
 
 if chk("un état où la géométrie gouverne la tête de l'écran (pince non conforme au-delà du η du moteur)", GEO is not None):
@@ -655,7 +663,8 @@ finally:
     PR._renumeroter = garde_rn
 if GEO is not None:
     garde_ir = NA.info_recap
-    NA.info_recap = lambda R: {"etat": RP.etat_de(R), "eta": float(R.eta_max or 0.0), "gov": R.gov.label if R.gov else ""}
+    # (NA2 : info_recap reçoit aussi le type de la note A3 — le harnais SUIT la signature)
+    NA.info_recap = lambda R, T=None: {"etat": RP.etat_de(R), "eta": float(R.eta_max or 0.0), "gov": R.gov.label if R.gov else ""}
     try:
         chk("mutation : le récapitulatif de Streamlit (η du moteur seul) au lieu du taux de l'écran rougit le contrôle de la géométrie",
             not controle_geometrie(GEO)[0])

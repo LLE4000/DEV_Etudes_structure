@@ -117,11 +117,18 @@ def _motif(cfg, b: Dict) -> Optional[str]:
     return None
 
 
-def info_recap(R) -> Dict:
+def info_recap(R, T=None) -> Dict:
     """La ligne de l'assemblage dans le récapitulatif : l'état de ``rapport_projet.etat_de``, le TAUX AFFICHÉ par
-    l'écran et la vérification dimensionnante — la géométrie quand c'est elle qui gouverne la tête du résultat."""
+    l'écran et la vérification dimensionnante — la géométrie quand c'est elle qui gouverne la tête du résultat. Dans
+    un document en A3 (``T`` : le type de la note A3, ``note_a3.Type``), le taux s'écrit comme dans les notes, à UNE
+    décimale (« taux » : ``note_a3.taux_recap``, la même règle d'écran) et la dimensionnante sous le titre de son
+    bloc (``synthese.court``) — décision du 10/12/2026 : une décimale dans tout le document."""
     from acier import rapport_projet as RP
     eta = A.eta_R(R)
+    taux_a3 = None
+    if T is not None:
+        from acier.assemblages.note_a3 import taux_recap
+        taux_a3 = taux_recap(eta)
     # le taux de la tête du résultat (commun.pct, sans décimale) ; hors échelle (aucune épaisseur ne suffit : η infini),
     # « > 999 % » comme la note de l'assemblage — l'écran l'écrit « 999 % », plafonné
     if isinstance(eta, (int, float)) and math.isfinite(eta) and eta <= 9.99:
@@ -131,9 +138,14 @@ def info_recap(R) -> Dict:
     cause = A._cause_geometrie(R)
     if cause is not None:
         gov = html.unescape(cause[0])
+    elif T is not None:
+        gov = T.synthese.court(R.gov) if R.gov else ""
     else:
         gov = R.gov.label if R.gov else ""
-    return {"etat": RP.etat_de(R), "eta": eta, "gov": gov}
+    info = {"etat": RP.etat_de(R), "eta": eta, "gov": gov}
+    if taux_a3 is not None:
+        info["taux"] = taux_a3
+    return info
 
 
 def sans_taux(etat: Dict) -> bool:
@@ -161,8 +173,9 @@ def elements(etat: Dict, infos: Dict) -> List:
     a3 = a3_de(etat)
     for el, cfg, b in calc:
         e = {"type": el["type"], "values": el["values"], "visserie": el.get("visserie", "")}
-        pdf = module_note(cfg.cle, a3).generer_note(b["R"], dict(RP.infos_note(infos, e), **{SANS_TAUX: sans_taux(etat)}))
-        out.append((e, info_recap(b["R"]), pdf, PR.nombre_de_pages(pdf)))
+        mod = module_note(cfg.cle, a3)
+        pdf = mod.generer_note(b["R"], dict(RP.infos_note(infos, e), **{SANS_TAUX: sans_taux(etat)}))
+        out.append((e, info_recap(b["R"], getattr(mod, "TYPE", None) if a3 else None), pdf, PR.nombre_de_pages(pdf)))
     return out
 
 
