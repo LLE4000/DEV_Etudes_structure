@@ -236,7 +236,7 @@ def _wt(R, c):
     u = R.u
     X = c.key[-1]
     fvwu = R["fuw_" + X] / (S3 * R["bww_" + X] * u.g_Mu)                  # ``resistances.fvw_d`` avec γMu
-    lignes = [valeur("ΣL", R["Lw_" + X], "mm"),
+    lignes = [FAMILLE.groupe_cordons(R, X)[0],
               Sub("qt", "N*1000/(2*Lw)", dict(N=("NEd", R.N_ty), Lw=("ΣL", R["Lw_" + X])), c.Ed, "N/mm"),
               Sub("fvw,u", "fu/(sqrt(3)*bw*gMu)", dict(fu=("fu", R["fuw_" + X]), bw=("βw", R["bww_" + X]), gMu=("γMu", u.g_Mu)),
                   fvwu, "N/mm²", 1),

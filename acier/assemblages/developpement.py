@@ -79,11 +79,13 @@ def valeur(nom, res, unit="", nd=None):
 
 
 def fin(c, quoi, ed, rd):
-    """La dernière ligne d'une vérification : ``ed`` et ``rd`` sont les symboles de ``c.Ed`` et ``c.Rd``."""
+    """La dernière ligne d'une vérification : ``ed`` et ``rd`` sont les symboles de ``c.Ed`` et ``c.Rd``. Une
+    résistance nulle n'a pas de division à écrire : le taux est alors celui que le moteur pose (∞, ou 0)."""
     un = "" if c.unit == "-" else c.unit
     nd = 3 if c.unit == "-" else None
-    return Fin(quoi, valeur(ed, c.Ed, un, nd), valeur(rd, c.Rd, un, nd),
-               Sub("η", "Ed/Rd", dict(Ed=(ed, c.Ed), Rd=(rd, c.Rd)), c.eta, "", -1))
+    eta = (Sub("η", "Ed/Rd", dict(Ed=(ed, c.Ed), Rd=(rd, c.Rd)), c.eta, "", -1) if c.Rd > 0
+           else valeur("η", c.eta, "", -1))
+    return Fin(quoi, valeur(ed, c.Ed, un, nd), valeur(rd, c.Rd, un, nd), eta)
 
 
 def gamma_net(u):

@@ -56,6 +56,32 @@ def _dev(c, ou, lignes, quoi, ed, rd):
     return D.Developpement(c.key, ou, lignes, D.fin(c, quoi, ed, rd))
 
 
+def moment_P(R):
+    """MP, le moment du groupe P : VEd/2 au bras eP (boulons : du talon au centre des files) ou ew (cordon de bout
+    d'aile) — nul quand le moteur ne compte pas cette excentricité (``moteur.M_P``)."""
+    u = R.u
+    if R.M_P == 0:
+        return [valeur("MP", 0, "kNm"), Texte("L'excentricité du groupe P n'est pas comptée")]
+    if R.bolt_P:
+        if R.n2_P > 1:
+            e = Sub("eP", "gA + (n2 - 1)*p2/2", dict(gA=("gA", R.g_A), n2=("n2", R.n2_P), p2=("p2", u.p2_P)), R.e_P, "mm")
+        else:
+            e = Sub("eP", "gA", dict(gA=("gA", R.g_A)), R.e_P, "mm")
+    else:
+        e = Sub("ew", "bA - xg", dict(bA=("bA", R.b_A), xg=("xg", R.xg_P)), R.ew_P, "mm")
+    return [e, Sub("MP", "V/2*e/1000", dict(V=("VEd", u.V_Ed), e=(e.nom, e.res)), R.M_P, "kNm")]
+
+
+def groupe_cordons(R, X):
+    """ΣL, xg et Ip du groupe de cordons en C d'une cornière (longueurs nominales, ``moteur`` : Lw, xg, Iw)."""
+    lh, L = R.u["lh_" + X], R.L_C
+    Lw, xg = R["Lw_" + X], R["xg_" + X]
+    return [Sub("ΣL", "hc + 2*lh", dict(hc=("hc", L), lh=("ℓh", lh)), Lw, "mm"),
+            Sub("xg", "lh**2/Lw", dict(lh=("ℓh", lh), Lw=("ΣL", Lw)), xg, "mm"),
+            Sub("Ip", "hc**3/12 + 2*lh*(hc/2)**2 + hc*xg**2 + 2*(lh**3/12 + lh*(lh/2 - xg)**2)",
+                dict(hc=("hc", L), lh=("ℓh", lh), xg=("xg", xg)), R["Iw_" + X], "mm³")]
+
+
 # --- boulons ----------------------------------------------------------------------------------------------------------
 def _bv(R, c):
     u = R.u
@@ -63,11 +89,7 @@ def _bv(R, c):
     fv, frd, fz, fx, f = subs_ecran(R, c)
     n, n1, n2, p1, p2 = R["n_" + X], R["n1_" + X], R["n2_" + X], R["p1_" + X], u["p2_" + X]
     Ip, xm, ym = R["Ip_" + X], R["xm_" + X], R["ym_" + X]
-    lignes = []
-    if X == "S":
-        lignes.append(B.moment_groupe(u.V_Ed, R.zeff, abs(u.M_Ed), R.M_S))
-    else:
-        lignes.append(valeur("MP", R.M_P, "kNm"))
+    lignes = [B.moment_groupe(u.V_Ed, R.zeff, abs(u.M_Ed), R.M_S)] if X == "S" else moment_P(R)
     lignes.append(B.inertie_groupe(n, n1, n2, p1, p2, Ip))
     if Ip > 0:
         lignes += [Sub("xmax", "(n2 - 1)*p2/2", dict(n2=("n2", n2), p2=("p2", p2)), xm, "mm"),
@@ -303,9 +325,16 @@ def _vP(R, c):
 # --- soudures -----------------------------------------------------------------------------------------------------------
 def _w(R, c):
     X = c.key[-1]
+    u = R.u
     fv, fw, qz, qx, qn, qw = subs_ecran(R, c)
-    lignes = [valeur("ΣL", R["Lw_" + X], "mm"), valeur("Ip", R["Iw_" + X], "mm³"), valeur("xg", R["xg_" + X], "mm"),
-              qz, qx, qn, qw, fv, fw]
+    fv = replace(fv, unit="N/mm²")                         # (l'écran écrit « MPa » ; la note, comme ses limites)
+    if X == "S":
+        mom = [Sub("zw", "bB - xg", dict(bB=("bB", R.b_B), xg=("xg", R.xg_S)), R.zw_S, "mm"),
+               B.moment_groupe(u.V_Ed, R.zeff, abs(u.M_Ed), R.M_S, z_sym="zw"),
+               Sub("M", "MS/2", dict(MS=("MS", R.M_S)), R.M_S / 2, "kNm")]
+    else:
+        mom = moment_P(R) + [Sub("M", "MP", dict(MP=("MP", R.M_P)), R.M_P, "kNm")]
+    lignes = groupe_cordons(R, X) + mom + [qz, qx, qn, qw, fv, fw]
     ou = ("Cordons " + ("ailes B / âme de la poutre portée" if X == "S" else "ailes A / " + support(R)[2:])
           + " : gorge a = " + fmt(R.u["a_" + X]) + " mm, groupe de cordons en répartition élastique (point critique)")
     return _dev(c, ou, lignes, "Cordons", "Fw,Ed", "Fw,Rd")
