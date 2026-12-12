@@ -3,8 +3,9 @@
 schémas du type, et le plan de principe sur l'A3).
 
 Les dessins sont ceux de l'écran (``<type>/schemas.py``) et le plan de principe celui de la note A4 du type, mêmes
-vues, mêmes échelles normalisées, même cartouche — qui dit « A3 paysage » (``plan_a3``). Sur le papier, deux choses
-changent (``dessin_note``) :
+vues, mêmes échelles normalisées, même cartouche — qui dit « A3 paysage » (``plan_a3``). La colonne grise du gabarit
+(``acier/note_a3/dessins.py``) les lit par ``DessinateurSchemas`` : leur boîte, leur taille de texte, leur plus petit
+texte, et ``rapport.peindre``. Sur le papier, deux choses changent (``dessin_note``) :
 
 - une étiquette de valeur NULLE (« dc,sup 0 », « dc,inf 0 », « Δz 0 », « rc 0 ») n'est pas posée : à l'écran c'est
   une poignée qu'on clique pour saisir la profondeur ; imprimée, elle ne dit rien et recouvrait le nombre de boulons
@@ -15,6 +16,7 @@ changent (``dessin_note``) :
 ``note_a3.generer``)."""
 from dataclasses import replace
 
+from acier.note_a3.dessins import Dessinateur
 from acier.assemblages.note_kit import fmt_echelle
 from acier.assemblages.poutre_poutre.doubles_cornieres.note import CART_H, M as M_PLAN
 
@@ -23,6 +25,7 @@ PAPIER = "A3 paysage"
 NOTATION = {"e_col": "ecol"}
 # le bas de la colonne de calcul qui partage sa page avec le plan : au-dessus du cartouche du plan (sa zone des vues)
 BAS_PARTAGE = M_PLAN + CART_H + 8
+MARGE_DESSIN = 3             # la marge de ``peindre`` autour d'un dessin (doubles_cornieres/rapport.peindre)
 
 
 def notations(texte):
@@ -105,3 +108,38 @@ def plan_dans(pp, d, x, haut, w):
     pp.poser_vues(d, x, BAS_PARTAGE, zone_h, choix)
     pp._cartouche(d, dnm)
     return pp.warnings
+
+
+def plus_petit_texte(dessin):
+    """La plus petite taille de texte d'un dessin (mm de la scène) : ses cotes, ses étiquettes, ses noms."""
+    tailles = []
+
+    def voir(el):
+        if el.get("t") == "text" and el.get("size"):
+            tailles.append(el["size"])
+        for e in el.get("enfants") or ():
+            voir(e)
+    for el in list(dessin.corps) + list(dessin.cotes) + list(dessin.cartouche):
+        voir(el)
+    return min(tailles) if tailles else dessin.fs
+
+
+class DessinateurSchemas(Dessinateur):
+    """Les dessins des schémas des assemblages (``doubles_cornieres/schemas.Dessin`` : boîte de vue, taille de texte
+    ``fs`` en mm de la scène) pour la colonne du dessin du gabarit A3 ; ``peindre`` : ``rapport.peindre`` du type."""
+    marge = MARGE_DESSIN
+
+    def __init__(self, peindre):
+        self._peindre = peindre
+
+    def boite(self, dessin):
+        return dessin.viewbox[2], dessin.viewbox[3]
+
+    def fs(self, dessin):
+        return dessin.fs
+
+    def plus_petit_texte(self, dessin):
+        return plus_petit_texte(dessin)
+
+    def peindre(self, d, dessin, x, y, w, h):
+        self._peindre(d, dessin, x, y, w, h, marge=self.marge)

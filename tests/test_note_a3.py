@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
-"""La note de calcul A3 PAYSAGE des assemblages (décisions du propriétaire du 10/12/2026) — les doubles cornières et le
-plat d'âme, poutre–poutre et poutre–poteau : ``acier/assemblages/note_a3.py`` (le document), ``note_a3_textes.py``
-(les textes), ``note_a3_page.py`` (la mise en page), le ``note_a3.py`` de chaque variante, et leur branchement au site
+"""La note de calcul A3 PAYSAGE des assemblages (décisions du propriétaire du 10/12/2026 et du 12/12/2026) — les
+doubles cornières et le plat d'âme, poutre–poutre et poutre–poteau, au GABARIT PARTAGÉ des notes acier
+(``acier/note_a3`` : la feuille, la mise en page, la composition, le contrat du développement) dont les assemblages
+sont un client : ``acier/assemblages/note_a3.py`` (le document), ``note_a3_textes.py`` (les textes),
+``note_a3_plan.py`` (les dessins), le ``note_a3.py`` de chaque variante, et leur branchement au site
 (``api_web/note_assemblages.py``) et au rapport de projet de Streamlit (``acier/rapport_projet.py``).
 
 Chaque garantie rougit si on la retire :
@@ -30,6 +32,14 @@ Chaque garantie rougit si on la retire :
      chevauche ni de cote illisible (cas gelés), aucun « % » sans les taux, le récapitulatif aux nombres des blocs, une
      notation (FEd, AT, ecol, la nuance d'une pièce personnalisée), une géométrie impossible dite par une phrase, « >
      999 % » sans « = », et le découpage des fichiers.
+  7. LE GABARIT DU 12/12/2026 (« le dessin est trop petit parce que tu as mis les limites en 1 ») : la colonne grise
+     est celle du DESSIN — les vues, grandes (plus de la moitié de la colonne) et COTÉES (au moins trois cotes par
+     vue, la plus petite imprimée à 6 pt au moins, aucun texte qui en chevauche un autre), aucune limite, aucune pince
+     dans la colonne grise ; « 1 Limites » est le chapitre 1 en tête de la DEUXIÈME colonne, « 2 Pinces et entraxes »
+     le suivant, les vérifications numérotées ensuite, le récapitulatif en dernier ; chaque limite que le moteur écrit
+     est imprimée telle quelle. Le kit ne dépend d'aucun module client et ce qui a été déplacé n'existe plus qu'à un
+     endroit. Trois dispositions cassées exprès (les limites rendues à la colonne grise, des vues sans cotes, les
+     pinces rendues à la colonne grise) rougissent leur contrôle.
 
 Lancement : /usr/bin/python3.12 tests/test_note_a3.py
 """
@@ -51,9 +61,9 @@ import pymupdf  # noqa: E402
 
 from acier.formats import pct  # noqa: E402
 from acier import registre as RG, rapport_projet as RP  # noqa: E402
-from acier.assemblages import developpement as D, note_a3 as A3, note_a3_textes as TX  # noqa: E402
-from acier.assemblages.developpement import Directions, Sub, Texte  # noqa: E402
-from acier.assemblages.note_kit import masquer_taux  # noqa: E402
+from acier.assemblages import note_a3 as A3, note_a3_textes as TX  # noqa: E402
+from acier.note_a3 import composer as CO, developpement as D, sans_taux as ST, taux as TA  # noqa: E402
+from acier.note_a3.developpement import Directions, Sub, Texte  # noqa: E402
 from api_web import registre as REG_SITE  # noqa: E402
 REG_SITE.module("assemblages")
 from api_web import assemblages as A, note_assemblages as NA, pdf_reunion as PR, routeur as RT  # noqa: E402
@@ -150,7 +160,7 @@ def attendu(T, R, c, sans):
             if not (sans and x.nd == -1):
                 out.append(D.colonnes(x))
         elif isinstance(x, Texte):
-            out.append((TX.masquer(x.texte, sans), "", ""))
+            out.append((ST.masquer(x.texte, sans), "", ""))
         elif isinstance(x, Directions):
             for i in range(len(x.titres)):
                 out += [D.colonnes(cases[i]) for _s, *cases in x.lignes]
@@ -182,6 +192,7 @@ for k in CONVERTIS:
         CAS.append((k, i, asm(k, "A1", i)))
 fautes = {"blocs": [], "lignes": [], "avert": [], "format": [], "titres": [], "taux": [], "pourcent": [], "sans_objet": [],
           "bandeau": [], "limites": []}
+PDFS = []                    # (tag, pdf, rendu, R, T) : le § 7 les relit
 n_blocs = n_lignes = 0
 tmp = tempfile.mkdtemp(prefix="note_a3_")
 for k, nom, el in CAS:
@@ -193,6 +204,11 @@ for k, nom, el in CAS:
         pdf = m.generer_note(R, {"nom_projet": "Essai", "partie": "A1", "sans_taux": sans})
         rendu = m.dernier_rendu
         n3 = rendu.note
+        PDFS.append((tag, pdf, rendu, R, T))
+        # chaque limite que le moteur écrit est imprimée TELLE QUELLE (pièce, usage, calcul, valeur), dans l'ordre
+        lim_att = [(p_, u_, cal_, v_) for p_, us_ in CO.limites(T.developpement.limites(R)).pieces for u_, cal_, v_ in us_]
+        if n3.limites_imprimees != lim_att:
+            fautes["limites"].append((tag, "imprimées", [x for x in lim_att if x not in n3.limites_imprimees][:2]))
         if n3.blocs_imprimes != ordre_attendu(T, R):
             fautes["blocs"].append((tag, n3.blocs_imprimes, ordre_attendu(T, R)))
         par = {}
@@ -225,12 +241,12 @@ for k, nom, el in CAS:
             if "%" in t:
                 fautes["pourcent"].append((tag, re.findall(r".{30}%", t)[:2]))
         else:
-            taux = [D.pct_vu(c.eta, c.ok, 1) for c in R.checks if c.active]
+            taux = [TA.pct_vu(c.eta, c.ok, 1) for c in R.checks if c.active]
             if not all(x in t for x in taux) or not all(re.search(r"\d,\d %$", x) or x.startswith(">") or x == "—"
                                                        for x in taux):
                 fautes["taux"].append((tag, [x for x in taux if x not in t][:3]))
             # le bandeau : chaque taux par élément à une décimale (« Boulons 35,4 % »)
-            el_taux = [(nom_e, D.pct_vu(eta, ok_e, 1)) for nom_e, eta, ok_e, _x in T.synthese.taux_par_element(R)]
+            el_taux = [(nom_e, TA.pct_vu(eta, ok_e, 1)) for nom_e, eta, ok_e, _x in T.synthese.taux_par_element(R)]
             if not el_taux or not all(f"{n_e} {x}" in t for n_e, x in el_taux):
                 fautes["bandeau"].append((tag, el_taux, re.findall(r"[A-ZÉ][\wéèàç']+ \d+(?:,\d)? %", t)[:6]))
 
@@ -242,7 +258,8 @@ chk("… aucun débordement (mot trop long, colonne pleine)", not fautes["avert"
 chk("… chaque page est une A3 paysage (calcul, suite, plan de principe)", not fautes["format"], fautes["format"][:2])
 chk("… chaque titre de vérification est dans le PDF", not fautes["titres"], fautes["titres"][:2])
 chk("… la ligne « Sans objet » n'existe plus", not fautes["sans_objet"], fautes["sans_objet"][:3])
-chk("… les limites que le moteur nomme sont imprimées (« fy/γM0 » | « = 355/1,00 »)", not fautes["limites"], fautes["limites"][:2])
+chk("… les limites que le moteur nomme sont imprimées telles quelles, toutes, dans l'ordre (« fy/γM0 » | « = 355/1,00 »)",
+    not fautes["limites"], fautes["limites"][:2])
 chk("avec les taux : chaque taux à UNE décimale, écrit", not fautes["taux"], fautes["taux"][:2])
 chk("avec les taux : le bandeau écrit chaque taux par élément à une décimale (« Boulons 35,4 % »)", not fautes["bandeau"],
     fautes["bandeau"][:2])
@@ -299,8 +316,8 @@ chk("une page d'erreur prend le papier des notes (A3 paysage dans un rapport en 
 
 # ===================================================================== 4. mutations
 print("— 4. Mutations")
-_garde_l = TX.lignes
-TX.lignes = lambda dev, sans: _garde_l(dev, sans)[:-1]           # la dernière ligne de calcul de chaque bloc retirée
+_garde_l = CO.lignes
+CO.lignes = lambda dev, sans: _garde_l(dev, sans)[:-1]           # la dernière ligne de calcul de chaque bloc retirée
 try:
     m = NA.module_note("plat_ame", True)
     R = A._bilan(A._cfg(PA), PA)["R"]
@@ -311,7 +328,7 @@ try:
     rougit = any(attendu(m.TYPE, R, c, False) != par.get(c.key, []) for c in R.checks if c.active)
     chk("mutation : une ligne de calcul retirée de chaque bloc — le contrôle « aucune formule retirée » rougit", rougit)
 finally:
-    TX.lignes = _garde_l
+    CO.lignes = _garde_l
 _garde_r = A3.en_a3
 A3.en_a3 = lambda types: bool(list(types))                       # la règle qui mélangerait les formats
 try:
@@ -320,13 +337,13 @@ try:
         not all(est(x, A4_PT) for x in fm2[:2]), fm2[:3])
 finally:
     A3.en_a3 = _garde_r
-_garde_s = TX.sans_taux
-TX.sans_taux = lambda doc: False                                 # l'option qui n'atteint plus la note A3
+_garde_s = ST.sans_taux
+ST.sans_taux = lambda doc: False                                 # l'option qui n'atteint plus la note A3
 try:
     chk("mutation : l'option « sans taux » qui n'atteint plus la note A3 — des pourcentages reviennent (le contrôle rougit)",
         "%" in plat(textes(note_site(DC, taux=False), 3)))
 finally:
-    TX.sans_taux = _garde_s
+    ST.sans_taux = _garde_s
 chk("… et sans les mutations, tout est rétabli", "%" not in plat(textes(note_site(DC, taux=False), 3))
     and all(est(x, A4_PT) for x in formats(note_site(DC, PAB))[:2]))
 
@@ -342,15 +359,15 @@ from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import moteur as M
 VARIANTES = {"plat_ame": (M_PA, DV_PA, "tests/ref_plat_ame.json"), "plat_ame_poteau": (M_PAP, DV_PAP, "tests/ref_fpc.json"),
              "doubles_cornieres": (M_DC, DV_DC, "tests/ref_doubles_cornieres.json"),
              "doubles_cornieres_poteau": (M_DCP, DV_DCP, "tests/ref_dcc.json")}
-taux_vu = getattr(D, "taux_vu", None)
-pct_vu = getattr(D, "pct_vu", None)
+taux_vu = getattr(TA, "taux_vu", None)
+pct_vu = getattr(TA, "pct_vu", None)
 
 # C1 — le taux de la note est celui de l'écran du site, aux bords des bandes de couleur
 GRILLE = [0.0, 0.5, 0.9499, 0.94994, 0.94995, 0.949951, 0.95, 0.95004, 0.95005, 0.99949, 0.99951, 0.99995, 1.0,
           1.0000000005, 1.000001, 1.00004, 1.00005, 1.0002, 1.2345, 9.989, 9.99, 9.995, 12.0, float("inf")]
 ecarts = [(e, ok, nd) for e in GRILLE for ok in (True, False) for nd in (0, 1)
           if taux_vu is None or taux_vu(e, ok, nd) != A.taux(A.eta_vu(e, ok), nd)]
-chk("C1 · la règle du taux écrit (developpement.taux_vu, copie nommée) est celle de l'écran (assemblages.taux_c), "
+chk("C1 · la règle du taux écrit (acier/note_a3/taux.taux_vu, copie nommée) est celle de l'écran (assemblages.taux_c), "
     f"sur {len(GRILLE)} taux aux bords des bandes, vérifiés ou non", not ecarts, ecarts[:4])
 e0 = M_PA.compute().ck["bv"].eta
 bords = []
@@ -460,7 +477,8 @@ for k, nom_, R in GELES:
             f9.append((k, nom_, "limites", L.piece))
 chk(f"C5 · {len(GELES)} cas gelés (et le plat d'âme M30 10.9 tp 20) : aucun texte n'en chevauche un autre (« dc,sup 0 » "
     "sur « 6×Ø22 », « a 6 » sur « bp = 100 »)", not f5, f5[:3])
-chk("C6 · … aucun texte sous 6 pt hors du cartouche (les dessins de la colonne grise : sans cotes, des noms lisibles)", not f6, f6[:3])
+chk("C6 · … aucun texte sous 6 pt hors du cartouche (12/12/2026 : les dessins de la colonne grise sont COTÉS, leur texte"
+    "imprimé à 7 pt)", not f6, f6[:3])
 chk("C9 · … une seule notation : FEd (jamais « F,Ed »), AT (jamais « A,T »), ecol (jamais « e_col »), et une pièce "
     "personnalisée nommée par fy / fu (jamais « Personnalisé »)", not f9, f9[:4])
 
@@ -520,6 +538,196 @@ chk("C12 · note_a3.py (le document) n'importe aucun nom privé et ne pose plus 
     not re.search(r"^\s*from\s+\S+\s+import\s+.*(?<![\w.])_\w", src_doc, re.M) and "def plan_dans" not in src_doc
     and importlib.util.find_spec("acier.assemblages.note_a3_plan") is not None
     and all(x in (BR.__doc__ or "") for x in ("COPIES NOMMÉES", "Φ", "ρ", "β1", "η1", "Mpl,2", "fvw,u")))
+
+# ===================================================================== 7. le gabarit du 12/12/2026
+print("— 7. Le gabarit du 12/12/2026 : le dessin coté prend la colonne grise ; « 1 Limites » est le chapitre 1 de la 2e "
+      "colonne, les pinces le chapitre 2")
+import ast  # noqa: E402
+from dataclasses import replace as replace_  # noqa: E402
+from ndc_pdf.kit import Frame  # noqa: E402
+from acier.assemblages import note_a3_plan as PL_  # noqa: E402
+from acier.note_a3 import feuille as FE, mise_en_page as MP  # noqa: E402
+
+PART_DESSIN = 0.55           # la part de la colonne grise que les vues occupent, au moins (b58c506 : 36 % à 41 %)
+COTES_MIN = 3                # les cotes (textes chiffrés) d'une vue, au moins
+
+
+def spans(page, rect=None):
+    return [(pymupdf.Rect(x["bbox"]), x["text"].strip(), x["size"]) for b in page.get_text("dict", clip=rect)["blocks"]
+            for ln in b.get("lines", []) for x in ln["spans"] if x["text"].strip()]
+
+
+def haut_bas(rect_bas, H):
+    """Un rectangle du dessin (origine en bas à gauche : x, y, w, h) dans le repère de pymupdf (origine en haut)."""
+    x, y, w, h = rect_bas
+    return pymupdf.Rect(x, H - (y + h), x + w, H - y)
+
+
+def disposition(pdf, rendu, R):
+    """Les fautes de disposition (lues dans le PDF, ce que l'œil voit, et dans le relevé de la mise en page) ; rend
+    aussi les mesures de la colonne grise : (part des vues, plus petite cote, cotes par vue)."""
+    n3 = rendu.note
+    f = []
+    with pymupdf.open(stream=pdf, filetype="pdf") as dd:
+        pg = dd[0]
+        H, W = pg.rect.height, pg.rect.width
+        xs, w_c = FE.colonnes_calcul(W)
+        gris = haut_bas(n3.colonne_grise, H)
+        sp_gris = [x for x in spans(pg, gris) if gris.contains(x[0])]
+        # (un titre de section est espacé lettre à lettre : « É L É V A T I O N » — on le lit sans les blancs)
+        t_gris = re.sub(r"\s+", "", " ".join(x[1] for x in sp_gris)).upper()
+        for mot in ("LIMITE", "FY/", "PINCES", "DISTANCE", "ENTRAXE"):
+            if mot in t_gris:
+                f.append(("colonne grise", mot))
+        for v in ("ÉLÉVATION", "VUEENPLAN"):
+            if v not in t_gris:
+                f.append(("colonne grise sans", v))
+        titres = [x for x in spans(pg) if x[1] in ("Limites", "Pinces et entraxes") and abs(x[2] - MP.S_TITRE) < 0.3]
+        lim = [x for x in titres if x[1] == "Limites"]
+        if not lim or not all(xs[0] <= x[0].x0 < xs[0] + w_c for x in lim):
+            f.append(("« Limites » hors de la 2e colonne", [round(x[0].x0) for x in lim]))
+        if R.dist and not [x for x in titres if x[1] == "Pinces et entraxes" and x[0].x0 >= xs[0]]:
+            f.append(("« Pinces et entraxes » hors des colonnes de calcul",))
+        # les vues : grandes, cotées, lisibles
+        h_vues = sum(v["hauteur"] for v in n3.dessins_poses)
+        part = h_vues / n3.colonne_grise[3]
+        tailles, cotes = [], []
+        for v in n3.dessins_poses:
+            r = haut_bas((v["x"], v["y"], v["w"], v["h"]), H)
+            sp = [x for x in spans(pg, r) if r.contains(x[0])]
+            tailles += [x[2] for x in sp]
+            cotes.append(sum(1 for x in sp if re.search(r"\d", x[1])))
+        if part < PART_DESSIN:
+            f.append(("vues trop petites", round(part, 2)))
+        if not tailles or min(tailles) < 5.95:
+            f.append(("texte de dessin sous 6 pt", min(tailles) if tailles else None))
+        if not cotes or min(cotes) < COTES_MIN:
+            f.append(("vue sans cotes", cotes))
+        for pg_ in dd:
+            if chevauchements(pg_):
+                f.append(("chevauchement", pg_.number + 1, chevauchements(pg_)[:2]))
+    # l'ordre des chapitres : 1 Limites (2e colonne de la page 1), 2 Pinces, puis les vérifications, le récapitulatif
+    ch = n3.chapitres_imprimes
+    if not ch or ch[0] != (1, "limites", 1, 1):
+        f.append(("chapitre 1", ch[:1]))
+    if R.dist and (len(ch) < 2 or ch[1][:2] != (2, "pinces")):
+        f.append(("chapitre 2", ch[1:2]))
+    if [c[0] for c in ch] != list(range(1, len(ch) + 1)) or ch[-1][1] != "recapitulatif":
+        f.append(("numérotation", [c[:2] for c in ch]))
+    return f, (part, min(tailles) if tailles else 0.0, cotes)
+
+
+f7, mesures = [], []
+for tag, pdf, rendu, R, _T in PDFS:
+    fd, m7 = disposition(pdf, rendu, R)
+    mesures.append((tag, m7))
+    if fd:
+        f7.append((tag, fd[:3]))
+parts = [m[1][0] for m in mesures]
+tailles7 = [m[1][1] for m in mesures]
+print(f"     colonne grise : les vues y occupent {min(parts):.0%} à {max(parts):.0%} ; plus petite cote imprimée "
+      f"{min(tailles7):.2f} pt ; cotes par vue {min(min(m[1][2]) for m in mesures)} au moins")
+chk(f"{len(PDFS)} notes : la colonne grise est celle du DESSIN — ses vues en prennent plus de {PART_DESSIN:.0%}, cotées "
+    f"({COTES_MIN} cotes par vue au moins), la plus petite imprimée à 6 pt au moins ; aucune limite ni pince n'y est ; "
+    "« 1 Limites » est le chapitre 1 en tête de la 2e colonne, « 2 Pinces et entraxes » le suivant, les vérifications "
+    "numérotées ensuite, le récapitulatif en dernier ; aucun texte n'en chevauche un autre", not f7, f7[:3])
+hyp = [(tag, rendu.note.hypotheses_en_colonne) for tag, _p, rendu, _R, _T in PDFS]
+chk("… les hypothèses : au bas de la colonne grise quand il reste leur place sous les vues, sinon dans les colonnes de "
+    "calcul (jamais perdues)", all("HYPOTHÈSES" in re.sub(r"\s+", "", plat(textes(pdf))) for _t, pdf, _r, _R, _T in PDFS)
+    and any(h for _t, h in hyp) and any(not h for _t, h in hyp), hyp[:4])
+
+# les dispositions CASSÉES exprès : chacune rougit le contrôle
+PA_ = asm("plat_ame_poteau", "A1")
+R_PA_ = A._bilan(A._cfg(PA_), PA_)["R"]
+m_pa_ = NA.module_note("plat_ame_poteau", True)
+
+
+def faute_sous(mutation, defaire):
+    try:
+        mutation()
+        pdf_ = m_pa_.generer_note(R_PA_, {"nom_projet": "Essai"})
+        return disposition(pdf_, m_pa_.dernier_rendu, R_PA_)[0]
+    finally:
+        defaire()
+
+
+_cg = MP.NoteA3._colonne_grise
+
+
+def _limites_en_gris(self, d, x, top, w):
+    """L'ancienne disposition : « 1 Limites » en tête de la colonne grise, les vues dessous."""
+    lim, self.P.chapitres = self.P.chapitres[0], list(self.P.chapitres[1:])
+    fr = Frame(x + FE.PAD, top - 2, w - 2 * FE.PAD, FE.BAS + 4)
+    d.box(x, FE.BAS, w, top - FE.BAS, fill=self.S.panel)
+    self._bloc(d, fr, lim)
+    _cg(self, d, x, fr.y, w)
+
+
+def _pinces_en_gris(self, d, x, top, w):
+    """Les pinces rendues à la colonne grise, sous les vues."""
+    pin = [b for b in self.P.chapitres if b.cle == "pinces"][0]
+    self.P.chapitres = [b for b in self.P.chapitres if b.cle != "pinces"]
+    _cg(self, d, x, top, w)
+    self._bloc(d, Frame(x + FE.PAD, FE.BAS + 140, w - 2 * FE.PAD, FE.BAS + 4), pin)
+
+
+def _remettre():
+    MP.NoteA3._colonne_grise = _cg
+
+
+def _sans_cotes():
+    """Les vues du 10/12 : sans cotes (``lvl`` 0)."""
+    TX._vue = lambda fabrique, R, opt: (lambda fs: PL_.dessin_note(fabrique(R, replace_(opt, lvl=0, fs_force=fs))))
+
+
+_vue = TX._vue
+_tailler = MP.tailler
+for titre, mut, defaire, vise in (
+        ("« 1 Limites » rendu à la colonne grise", lambda: setattr(MP.NoteA3, "_colonne_grise", _limites_en_gris), _remettre,
+         ("colonne grise", "« Limites » hors de la 2e colonne", "chapitre 1")),
+        ("les pinces rendues à la colonne grise", lambda: setattr(MP.NoteA3, "_colonne_grise", _pinces_en_gris), _remettre,
+         ("colonne grise", "« Pinces et entraxes » hors des colonnes de calcul", "chapitre 2")),
+        ("des vues sans cotes (celles du 10/12)", _sans_cotes, lambda: setattr(TX, "_vue", _vue), ("vue sans cotes",)),
+        ("des vues réduites de moitié", lambda: setattr(MP, "tailler", lambda v, dz, w, h: _tailler(v, dz, w * 0.5, h * 0.5)),
+         lambda: setattr(MP, "tailler", _tailler), ("vues trop petites",))):
+    fautes_ = faute_sous(mut, defaire)
+    vues_ = {x[0] for x in fautes_}
+    chk(f"disposition cassée exprès — {titre} : le contrôle rougit ({', '.join(sorted(vues_))})",
+        bool(vues_ & set(vise)), fautes_[:3])
+chk("… et sans les mutations, la note du plat d'âme sur poteau est propre", not faute_sous(lambda: None, lambda: None))
+
+# le kit : il ne dépend d'aucun module client ; ce qui a été déplacé n'existe plus qu'à un endroit
+CLIENTS = ("acier.assemblages", "acier.corniere", "acier.choix_profil", "acier.soudures", "acier.flambement", "api_web",
+           "modules", "streamlit")
+dep = []
+KIT = os.path.join(RACINE, "acier", "note_a3")
+for f_ in sorted(os.listdir(KIT)):
+    if f_.endswith(".py"):
+        arbre_ = ast.parse(open(os.path.join(KIT, f_), encoding="utf-8").read())
+        for n_ in ast.walk(arbre_):
+            mods = ([a.name for a in n_.names] if isinstance(n_, ast.Import)
+                    else [n_.module or ""] if isinstance(n_, ast.ImportFrom) else [])
+            dep += [(f_, x) for x in mods if x.startswith(CLIENTS)]
+chk("le kit (acier/note_a3) n'importe aucun module client (assemblages, cornières, choix de profilé, soudures, "
+    "flambement, api_web, Streamlit)", not dep and len([f_ for f_ in os.listdir(KIT) if f_.endswith(".py")]) >= 10, dep)
+definitions = {}
+for d_, _s, fs in os.walk(os.path.join(RACINE, "acier")):
+    for f_ in fs:
+        if f_.endswith(".py") and "__pycache__" not in d_:
+            for n_ in ast.walk(ast.parse(open(os.path.join(d_, f_), encoding="utf-8").read())):
+                if isinstance(n_, (ast.FunctionDef, ast.ClassDef)) and n_.col_offset == 0:
+                    definitions.setdefault(n_.name, []).append(os.path.relpath(os.path.join(d_, f_), RACINE))
+UNIQUES = ("NoteA3", "Sub", "SubFixe", "Developpement", "Limite", "colonnes", "resultat_a3", "taux_vu", "pct_vu", "masquer_taux",
+           "masquer", "peindre_cartouche", "bandeau_suite", "tailler", "chapitre_limites", "numeroter", "litteral", "numerique")
+doubles = {k: definitions.get(k) for k in UNIQUES if len(definitions.get(k, [])) != 1}
+evaluateurs = [f_ for f_ in os.listdir(os.path.join(RACINE, "tests")) if f_.endswith(".py")
+               and re.search(r"^def en_python\(", open(os.path.join(RACINE, "tests", f_), encoding="utf-8").read(), re.M)]
+chk("pas de copie : chaque pièce du kit n'est définie qu'à un endroit (NoteA3, Sub, colonnes, taux_vu, le cartouche…), "
+    "les anciens fichiers n'existent plus (note_a3_page.py, assemblages/developpement.py), l'évaluateur indépendant est "
+    "dans un outil de test partagé (tests/note_a3_evaluateur.py)",
+    not doubles and not os.path.exists(os.path.join(RACINE, "acier", "assemblages", "note_a3_page.py"))
+    and not os.path.exists(os.path.join(RACINE, "acier", "assemblages", "developpement.py"))
+    and evaluateurs == ["note_a3_evaluateur.py"], (doubles, evaluateurs))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

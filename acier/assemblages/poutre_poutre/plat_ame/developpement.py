@@ -9,11 +9,12 @@ la grandeur que le moteur a calculée. Les trois intermédiaires que ``R`` ne ga
 déversement, ρ de la 2e file) sont nommés ici avec la formule du moteur, et la ligne qui les emploie redonne le
 résultat du moteur (le test le prouve)."""
 from acier.formats import F
-from acier.assemblages import developpement as D
+from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
 from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
-from acier.assemblages.developpement import Sub, Texte, fmt, gamma_net
+from acier.note_a3.developpement import Sub, Texte, fmt
+from acier.assemblages.developpement_briques import gamma_net
 from acier.js import mn, mx
 
 

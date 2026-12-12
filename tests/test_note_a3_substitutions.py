@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Les VALEURS REMPLACÉES et les LIMITES des notes A3 des assemblages — écrites par le moteur de chaque type
-(``<type>/developpement.py``, contrat : ``acier/assemblages/developpement.py``), prouvées ici.
+(``<type>/developpement.py``, contrat : ``acier/note_a3/developpement.py``, le gabarit partagé des notes acier),
+prouvées ici par l'évaluateur INDÉPENDANT partagé (``tests/note_a3_evaluateur.py`` : les autres modules du gabarit
+l'appellent sur leurs cas).
 
 Quatre variantes : doubles cornières poutre–poutre et sur poteau, plat d'âme poutre–poutre et sur poteau. Pour
 chacune : le cas par défaut, les exemples publiés et les calculs à la main des bancs (``benchmark.BENCH`` et
@@ -25,12 +27,12 @@ Chaque garantie rougit si on la retire :
      de chaque ligne, puis le premier chiffre (±4) de chaque résultat ; aucune ne passe. Un gabarit faussé (un
      facteur d'unité) et une valeur faussée (une aire) rougissent aussi.
   6. NE RIEN CHANGER : les fichiers du développement ne sont lus ni par l'écran ni par la note A4 (l'empreinte de
-     calcul des modules du site et la référence gelée n'en dépendent pas).
+     calcul des modules du site et la référence gelée n'en dépendent pas) — le gabarit partagé (``acier/note_a3``),
+     qui ne sert que les notes, les lit.
 
 Lancement : /usr/bin/python3.12 tests/test_note_a3_substitutions.py (depuis la racine).
 """
 import json
-import math
 import os
 import re
 import sys
@@ -39,8 +41,9 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-from acier.assemblages import developpement as D  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres.formules import terme as FO_terme  # noqa: E402
+sys.path.insert(0, os.path.join(RACINE, "tests"))
+from acier.note_a3 import developpement as D  # noqa: E402
+import note_a3_evaluateur as EV  # noqa: E402
 from acier.assemblages import materiau as MT  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import (moteur as M_DC, benchmark as B_DC,  # noqa: E402
                                                                developpement as DV_DC)
@@ -57,116 +60,6 @@ OK, KO = [], []
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{info}]" if info and not cond else ""))
-
-
-# ======================================================================== l'évaluateur INDÉPENDANT d'une chaîne imprimée
-_NOMBRE = re.compile(r"(?<![\w,.])(\d+(?:,\d+)?)")
-_ENV = dict(sqrt=math.sqrt, min=min, max=max, abs=abs, pi=math.pi)
-
-
-def en_python(texte):
-    """« = 0,6 × 800 × 245/1,25/10³ » → « 0.6 * 800 * 245/1.25/(1000) » ; chaque nombre IMPRIMÉ devient une variable
-    ``x0, x1…`` (rend l'expression et la liste des nombres)."""
-    t = texte.strip()
-    if t.startswith("= "):
-        t = t[2:]
-    t = re.sub(r"(?<![\d,])10³", "(K3)", t)
-    t = re.sub(r"(?<![\d,])10⁶", "(K6)", t)
-    t = t.replace("√3", "sqrt(R3)").replace("√(", "sqrt(")
-    t = re.sub(r"\|([^|]*)\|", r"abs(\1)", t)
-    t = t.replace("π", "pi").replace("^", "**")
-    nombres = []
-
-    def var(m):
-        nombres.append(m.group(1))
-        return "x" + str(len(nombres) - 1)
-    t = _NOMBRE.sub(var, t)
-    t = (t.replace("²", "**2").replace("³", "**3").replace("⁴", "**4").replace("×", "*").replace("·", "*")
-         .replace("−", "-").replace(" ; ", ", "))
-    return t, nombres
-
-
-def _valeur_imprimee(s):
-    return float(s.replace(",", "."))
-
-
-def _delta(s):
-    """Le demi-chiffre de l'impression d'un nombre : quatre chiffres significatifs (``formules.decimales`` : un entier
-    imprimé sans décimale a pu perdre les siennes au-delà de 1 000 ; en deçà, ses zéros ont été ôtés)."""
-    x = _valeur_imprimee(s)
-    if x == 0:
-        return 0.5e-4
-    return 0.5 * 10 ** (-max(0, min(4, 3 - int(math.floor(math.log10(abs(x)))))))
-
-
-class Expression:
-    """Une colonne « valeurs remplacées », compilée une fois : sa valeur, et sa sensibilité à l'arrondi des nombres."""
-
-    def __init__(self, texte):
-        self.texte = texte
-        self.py, self.nombres = en_python(texte)
-        self.vars = ["x" + str(i) for i in range(len(self.nombres))]
-        self.code = compile("lambda " + ", ".join(self.vars + ["K3=1000", "K6=1000000", "R3=3"]) + ": " + self.py,
-                            "<substitution>", "eval")
-        self.f = eval(self.code, dict(_ENV, __builtins__={}))              # noqa: S307 — chaînes du moteur
-        self.x = [_valeur_imprimee(n) for n in self.nombres]
-
-    def valeur(self, x=None):
-        return self.f(*(self.x if x is None else x))
-
-    def sensibilites(self):
-        v0 = self.valeur()
-        out = []
-        for i, n in enumerate(self.nombres):
-            x = list(self.x)
-            x[i] += _delta(n)
-            try:
-                out.append(abs(self.valeur(x) - v0))
-            except (ZeroDivisionError, ValueError):
-                out.append(float("inf"))
-        return out
-
-
-def unite_affichee(s):
-    """Un chiffre du résultat tel qu'il est imprimé (``developpement.resultat_a3``) : quatre chiffres significatifs (un
-    entier imprimé « 2 » est « 2,000 » sans ses zéros) ; taux : 0,1 %."""
-    if s.nd == -1:
-        return 1e-3
-    if not s.res:
-        return 1e-4
-    return 10 ** (-max(0, min(4, 3 - int(math.floor(math.log10(abs(s.res)))))))
-
-
-def tolerance(s, e):
-    """L'arrondi d'affichage : l'effet de l'arrondi de chaque nombre imprimé (×1,5 pour la non-linéarité) et un
-    demi-chiffre du résultat affiché ; d'un TAUX, un chiffre de plus — le décalage que la bande de couleur impose
-    (``developpement.taux_vu``, la règle de l'écran du site : 100,02 % NON OK s'écrit 100,1 %)."""
-    return 1.5 * sum(e.sensibilites()) + (1.5 if s.nd == -1 else 0.5) * unite_affichee(s) + 1e-9 * abs(s.res)
-
-
-def mesurable(s):
-    return s.template and s.res is not None and math.isfinite(s.res) and abs(s.res) < 1e8
-
-
-def _muter(n):
-    """Le nombre imprimé ``n`` faussé d'un chiffre : son premier chiffre significatif + 1 (9 → 8)."""
-    for i, ch in enumerate(n):
-        if ch.isdigit() and ch != "0":
-            nouveau = str(int(ch) + 1) if ch != "9" else "8"
-            return n[:i] + nouveau + n[i + 1:]
-    i = next(i for i, ch in enumerate(n) if ch.isdigit())        # un zéro (« 0,0 ») : son premier chiffre devient 1
-    return n[:i] + "1" + n[i + 1:]
-
-
-def _muter_fort(n):
-    """Le résultat imprimé ``n`` faussé de son premier chiffre significatif ±4 (1 → 5, 6 → 2) : un résultat d'un seul
-    chiffre (« −6 mm² ») faussé de ±1 ne sort pas de son propre arrondi."""
-    for i, ch in enumerate(n):
-        if ch.isdigit() and ch != "0":
-            d = int(ch)
-            return n[:i] + str(d + 4 if d <= 5 else d - 4) + n[i + 1:]
-    i = next(i for i, ch in enumerate(n) if ch.isdigit())
-    return n[:i] + "5" + n[i + 1:]
 
 
 # ======================================================================== les cas
@@ -258,159 +151,29 @@ BILAN = {}
 ECHANTILLON = []        # (variante, cas, clé, Sub, Expression) — pour les mutations
 
 
-def verifier_variante(nom, DV, cas):
-    print(f"\n=== {nom} : {len(cas)} cas ===")
-    n_dev = n_lignes = n_subs = 0
-    cles = set()
-    ecarts, vides, fins, incoherents, erreurs, sans_ou = [], [], [], [], [], []
-    for nc, R in cas:
-        for c in R.checks:
-            if not c.active:
-                continue
-            cles.add(c.key)
-            try:
-                dev = DV.developpement(R, c)
-            except Exception as e:                            # noqa: BLE001 — une erreur est un constat
-                erreurs.append(f"{nc}/{c.key} : {type(e).__name__} {e}")
-                continue
-            n_dev += 1
-            if not dev.ou.strip():
-                sans_ou.append(f"{nc}/{c.key}")
-            n_lignes += len(dev.lignes)
-            f = dev.fin
-            if not (f.ed.res == c.Ed and f.rd.res == c.Rd and (f.eta.res == c.eta or (math.isnan(f.eta.res)
-                                                                                        and math.isnan(c.eta)))):
-                fins.append(f"{nc}/{c.key}")
-            subs = list(D.substitutions(dev))
-            par_nom = {}
-            for s in subs:
-                if s.nom not in par_nom:
-                    par_nom[s.nom] = s
-            prouvees = 0
-            for s in subs:
-                if not mesurable(s):
-                    continue
-                g, m, r = D.colonnes(s)
-                if not m:
-                    continue
-                try:
-                    e = Expression(m)
-                    v = e.valeur()
-                    tol = tolerance(s, e)
-                except Exception as ex:                       # noqa: BLE001
-                    erreurs.append(f"{nc}/{c.key}/{s.nom} : « {m} » {type(ex).__name__} {ex}")
-                    continue
-                prouvees += 1
-                if abs(v - s.res) > tol:
-                    ecarts.append(f"{nc}/{c.key} : {g} {m} → {v:.6g} ≠ {s.res:.6g} (tol {tol:.3g})")
-                else:
-                    ECHANTILLON.append((nom, nc, c.key, s, e, tol))
-                # cohérence : un symbole repris dans une substitution s'y imprime comme le résultat de sa propre ligne
-                for ident, val in s.vals.items():
-                    autre = par_nom.get(val[0])
-                    if autre is None or autre is s or autre.nd == -1:
-                        continue
-                    imprime = D.resultat_a3(autre)[:-len(autre.unit) - 1] if autre.unit else D.resultat_a3(autre)
-                    if FO_terme(val) != imprime:
-                        incoherents.append(f"{nc}/{c.key} : {val[0]} = {FO_terme(val)} dans « {s.nom} », {imprime} sur sa ligne")
-            n_subs += prouvees
-            if prouvees <= 1 and c.key not in SANS_FORMULE:      # (la ligne du taux compte pour une)
-                vides.append(f"{nc}/{c.key}")
-    chk(f"{nom} : chaque vérification active a son développement, sans erreur ({n_dev})", not erreurs, "; ".join(erreurs[:4]))
-    chk(f"{nom} : chaque développement a sa ligne « où / quoi »", not sans_ou, ", ".join(sans_ou[:6]))
-    chk(f"{nom} : la dernière ligne porte Ed, Rd et η du moteur, à l'identique", not fins, ", ".join(fins[:6]))
-    chk(f"{nom} : chaque vérification a au moins une substitution (hors critères sans formule)", not vides,
-        ", ".join(vides[:8]))
-    chk(f"{nom} : chaque valeur remplacée, évaluée, redonne le résultat du moteur ({n_subs} substitutions)",
-        not ecarts, " | ".join(ecarts[:5]))
-    chk(f"{nom} : un symbole porte la valeur de sa propre ligne", not incoherents, " | ".join(incoherents[:4]))
-    BILAN[nom] = dict(cles=len(cles), developpements=n_dev, lignes=n_lignes, substitutions=n_subs)
-
-
-def verifier_limites(nom, DV, cas):
-    n, faux = 0, []
-    for nc, R in cas:
-        for L in DV.limites(R):
-            g, m, r = D.colonnes(L.sub)
-            e = Expression(m)
-            n += 1
-            if abs(e.valeur() - L.sub.res) > tolerance(L.sub, e):
-                faux.append(f"{nc} : {L.piece} {g} {m} {r}")
-            if not (L.piece and L.usage):
-                faux.append(f"{nc} : limite sans pièce ou sans usage")
-    chk(f"{nom} : chaque limite évaluée redonne la sienne ({n})", not faux, " | ".join(faux[:4]))
-
-
 TOUS = {}
 for nom, DV, charger in VARIANTES:
     cas = charger() + _couverture(nom)
     TOUS[nom] = cas
-    verifier_variante(nom, DV, cas)
-    verifier_limites(nom, DV, cas)
+    print(f"\n=== {nom} : {len(cas)} cas ===")
+    BILAN[nom] = EV.verifier_developpements(nom, DV.developpement, cas, chk, SANS_FORMULE, ECHANTILLON)
+    EV.verifier_limites(nom, DV.limites, cas, chk)
     toutes = {c.key for c in cas[0][1].checks}
     jamais = sorted(toutes - {c.key for _n, R in cas for c in R.checks if c.active})
     chk(f"{nom} : chaque vérification du moteur est développée au moins une fois ({len(toutes)})", not jamais, str(jamais))
 
 print("\n=== 4. Évaluateur : il lit ce que le lecteur lit ===")
-chk("« 0,6 × 800 × 245/1,25/10³ » = 94,08", abs(Expression("= 0,6 × 800 × 245/1,25/10³").valeur() - 94.08) < 1e-9)
-chk("« √(41,67² + 56,82²) » et « min(1 ; 2,5) » et « |−3| » et « (4 − π) × 24² »",
-    abs(Expression("√(41,67² + 56,82²)").valeur() - math.hypot(41.67, 56.82)) < 1e-9
-    and Expression("min(1 ; 2,5)").valeur() == 1 and Expression("|−3|").valeur() == 3
-    and abs(Expression("(4 − π) × 24²").valeur() - (4 - math.pi) * 576) < 1e-9)
-chk("« 190 × 10 × 355/(1,27 × √3 × 1)/10³ » et « 6,25 × 10⁶/170² »",
-    abs(Expression("190 × 10 × 355/(1,27 × √3 × 1)/10³").valeur() - 190 * 10 * 355 / (1.27 * math.sqrt(3)) / 1000) < 1e-9
-    and abs(Expression("6,25 × 10⁶/170²").valeur() - 6.25e6 / 170 ** 2) < 1e-9)
+EV.lire(chk)
 
 print("\n=== 5. Mutations : une substitution faussée d'un chiffre rougit ===")
-n_mut = n_vu = 0
-silencieuses = []
-nulles = 0
-for nom, nc, cle, s, e, tol in ECHANTILLON:
-    sens = e.sensibilites()
-    if not s.res:                       # un résultat nul (rien ne charge la pièce : 0/1248) — son premier chiffre
-        nulles += 1                     # faussé déplace le résultat d'un chiffre affiché au plus ; le §5 suivant le voit
-        continue
-    if not sens or max(sens) <= 0:
-        continue
-    i = max(range(len(sens)), key=lambda j: sens[j])
-    x = list(e.x)
-    x[i] = _valeur_imprimee(_muter(e.nombres[i]))
-    n_mut += 1
-    try:
-        v = e.valeur(x)
-        vu = abs(v - s.res) > tol
-    except (ZeroDivisionError, ValueError, OverflowError):
-        vu = True
-    n_vu += vu
-    if not vu:
-        silencieuses.append(f"{nc}/{cle} : {D.colonnes(s)[1]} ({e.nombres[i]} → {_muter(e.nombres[i])})")
-chk(f"chaque substitution faussée d'un chiffre (le premier du nombre le plus influent) rougit ({n_vu}/{n_mut}, "
-    f"{nulles} résultats nuls à part)",
-    n_mut > 1000 and not silencieuses, " | ".join(silencieuses[:5]))
-n_res = 0
-faux_res = []
-for nom, nc, cle, s, e, tol in ECHANTILLON:
-    r = D.colonnes(s)[2]
-    m = re.search(r"[−-]?\d+(?:,\d+)?", r)
-    if not m:
-        continue
-    faux = _valeur_imprimee(_muter_fort(m.group(0)).replace("−", "-"))
-    if s.nd == -1:
-        faux /= 100
-    n_res += 1
-    if abs(e.valeur() - faux) <= tol:
-        faux_res.append(f"{nc}/{cle} : {r}")
-chk(f"chaque résultat faussé de son premier chiffre (±4) rougit ({n_res})", n_res > 1000 and not faux_res, " | ".join(faux_res[:5]))
+EV.mutations(ECHANTILLON, chk)
 # un gabarit faussé, une valeur faussée : la preuve les voit
 R0 = M_PA.compute()
 c0 = R0.ck["bv"]
 s0 = next(s for s in D.substitutions(DV_PA.developpement(R0, c0)) if s.nom == "Fv,Rd")
 faux_gabarit = D.Sub(s0.nom, "av*fub*A/g/100", s0.vals, s0.res, s0.unit)
 faux_val = D.Sub(s0.nom, s0.template, dict(s0.vals, A=("A", 254)), s0.res, s0.unit)
-rouges = []
-for s in (faux_gabarit, faux_val):
-    e = Expression(D.colonnes(s)[1])
-    rouges.append(abs(e.valeur() - s.res) > tolerance(s, e))
+rouges = [EV.rougit(s) for s in (faux_gabarit, faux_val)]
 chk("un facteur d'unité oublié (/10² au lieu de /10³) et une aire faussée (254 au lieu de 245) rougissent", all(rouges),
     str(rouges))
 
@@ -419,6 +182,8 @@ lecteurs = []
 for racine in ("acier", "api_web", "modules", "site"):
     for d, _, fs in os.walk(racine):
         if "__pycache__" in d or os.sep + "moteur" in d.replace("site" + os.sep + "web" + os.sep + "moteur", os.sep + "moteur"):
+            continue
+        if os.path.normpath(d) == os.path.join("acier", "note_a3"):          # le gabarit partagé des notes
             continue
         for f in fs:
             if not f.endswith(".py") or f in ("developpement.py", "developpement_briques.py") or f.startswith("note_a3"):

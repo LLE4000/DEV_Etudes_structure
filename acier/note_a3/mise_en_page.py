@@ -1,173 +1,76 @@
 # -*- coding: utf-8 -*-
-"""La note de calcul A3 PAYSAGE des assemblages — la MISE EN PAGE partagée (une responsabilité : ranger et dessiner).
+"""Le gabarit A3 des notes acier — la MISE EN PAGE (une responsabilité : ranger et dessiner une ``Page``).
 
-Ce module ne connaît AUCUN assemblage ni aucun moteur. Il dessine une ``Page`` — la description que
-``note_a3_textes`` compose depuis le résultat du moteur — sur un ``ndc_pdf.kit.Doc`` dont la page ouverte est une A3
-paysage. Il ne calcule rien et n'écrit aucun nombre : chaque texte arrive composé ; il le place, le replie dans SA
-colonne et le dessine.
+Ce module ne connaît AUCUN module client ni aucun moteur. Il dessine une ``Page`` (``acier/note_a3/page.py``) sur un
+``ndc_pdf.kit.Doc`` dont la page ouverte est une A3 paysage. Il ne calcule rien et n'écrit aucun nombre : chaque texte
+arrive composé ; il le place, le replie dans SA colonne et le dessine.
 
-La page (décisions du propriétaire du 10/12/2026 : des notes aussi claires que celles du bureau, en A3 paysage, avec la
-charte du site) :
+La page 1 (décisions du propriétaire du 10/12/2026 et du 12/12/2026) :
 
-- en tête, le BANDEAU des notes du site (celui de la note A4 du type, réemployé tel quel) ;
-- à gauche, une colonne sur FOND GRIS CLAIR : « 1 Limites » (pièce, usage, calcul, valeur), l'élévation et la vue en
-  plan, les pinces (Tab. 3.3), les hypothèses ;
-- à droite, deux colonnes ENCADRÉES : les vérifications groupées par ÉLÉMENT PHYSIQUE, chacune un BLOC numéroté — titre
-  en couleur, référence en petit, à droite le taux (une décimale) puis OK / NON OK (sans les taux : OK / NON OK seul) ;
-  une ligne « où / quoi » ; les lignes de calcul en QUATRE colonnes alignées (« symbole = formule » | « = valeurs
-  remplacées » | « = résultat » en gras, aligné à droite | unité) ; le petit tableau des deux directions ; la dernière
-  ligne nette (« η = Ed/Rd = … = … % » ou, sans les taux, « sollicitant : … · résistant : … ») ;
+- en tête, le BANDEAU du client ;
+- à GAUCHE, la colonne GRISE est celle du DESSIN : les vues, aussi grandes que la colonne le permet, cotées
+  (``acier/note_a3/dessins.py`` : texte imprimé à 7 pt, jamais sous 6), puis les hypothèses s'il reste de la place —
+  sinon elles passent dans les colonnes de calcul, juste après les premiers chapitres. On regarde à gauche, on vérifie
+  à droite ;
+- au milieu et à droite, deux colonnes ENCADRÉES : « 1 Limites » en tête de la deuxième colonne (« fy/γM0 = 355/1,00 »
+  | « 355,0 »), puis les pinces et entraxes, puis les vérifications groupées par ÉLÉMENT PHYSIQUE, chacune un CHAPITRE
+  numéroté — titre en couleur, référence en petit, à droite le taux (une décimale) puis OK / NON OK (sans les taux :
+  OK / NON OK seul) ; une ligne « où / quoi » ; les lignes de calcul en QUATRE colonnes alignées (« symbole =
+  formule » | « = valeurs remplacées » | « = résultat » en gras, aligné à droite | unité) ; le petit tableau des deux
+  directions ; la dernière ligne nette (« η = Ed/Rd = … = … % » ou, sans les taux, « sollicitant : … · résistant :
+  … ») ;
 - le RÉCAPITULATIF en fin de développement, la conclusion au bas de la dernière colonne de la page 1.
 
-AUCUNE vérification n'est retirée faute de place : un bloc qui ne tient plus passe à la colonne suivante, puis à une
-page de SUITE (même charte, trois colonnes encadrées). Rien n'est tronqué : un texte trop long se replie dans sa
-colonne ; un mot qui ne tiendrait pas dans la sienne est relevé (``warnings``), comme un débordement vertical.
-Ce qui a été imprimé est relevé (``blocs_imprimes``, ``lignes_imprimees``) : tests/test_note_a3.py le compare au
-développement que le moteur écrit.
+AUCUNE vérification n'est retirée faute de place : un chapitre qui ne tient plus passe à la colonne suivante, puis à
+une page de SUITE (même charte, trois colonnes de calcul encadrées ; la numérotation continue). Rien n'est tronqué : un
+texte trop long se replie dans sa colonne ; un mot qui ne tiendrait pas dans la sienne est relevé (``warnings``), comme
+un débordement vertical ou un texte de dessin sous 6 pt.
+
+Ce qui a été imprimé est relevé, pour les tests : ``blocs_imprimes`` (les vérifications), ``chapitres_imprimes``
+(numéro, clé, page, colonne — la colonne 0 de la page 1 est la colonne grise), ``lignes_imprimees``,
+``limites_imprimees``, ``dessins_poses`` et ``colonne_grise``.
 """
-from dataclasses import dataclass, field
-from typing import Callable, List, Optional, Sequence, Tuple, Union
-
-from reportlab.lib.pagesizes import A3, landscape
-
 from ndc_pdf.kit import Frame, mix
 from ndc_pdf.styles import Encre
-from acier.assemblages.note_kit import verdict
+from acier.note_a3.cartouche import bandeau_suite
+from acier.note_a3.dessins import T_MIN, tailler
+from acier.note_a3.feuille import A3L, BAS, M, L_GAUCHE, PAD, colonnes_calcul, colonnes_suite
+from acier.note_a3.page import FinSansTaux, Limites, Sens, Tableau
+from acier.note_a3.sans_taux import verdict
 
-A3L = landscape(A3)
-M = 22                       # la marge de la charte (celle du bandeau des notes A4)
-BAS = 40                     # le bas du corps ; au-dessous, les deux lignes du pied
-GAP = 14                     # entre deux colonnes
-L_GAUCHE = 318               # la colonne grise
-PAD = 9                      # le retrait du contenu dans un cadre
 S_CORPS, LEAD = 7.6, 9.9     # les lignes de calcul
-S_TITRE = 10.0               # le titre d'un bloc (et son verdict)
+S_TITRE = 10.0               # le titre d'un chapitre (et son verdict)
 S_REF = 6.5                  # la référence, les notes
 S_GROUPE = 8.2               # le titre d'un groupe (élément physique)
 S_TAB, LEAD_TAB = 7.3, 9.6   # les petits tableaux
 S_SECTION = 7.0              # les titres de section de la colonne grise (ÉLÉVATION…)
-T_VIGNETTE = 6.0             # la plus petite cote d'un dessin de la colonne grise, IMPRIMÉE (pt) : lisible sur papier
-MARGE_DESSIN = 3             # la marge de ``peindre`` autour d'un dessin (doubles_cornieres/rapport.peindre)
+S_HYP, LEAD_HYP = 6.9, 8.9   # les hypothèses
 X_MILIEU = 0.43              # le début de la colonne « = valeurs remplacées », en fraction de la largeur
 W_UNITE = 30                 # la colonne des unités, à droite du résultat
 G_SENS = 46                  # la colonne « sens » du tableau des deux directions
-ESPACE_BLOC = 7              # entre deux blocs
+ESPACE_BLOC = 7              # entre deux chapitres
 BOLD = "Carlito-Bold"
+TITRE_HYPOTHESES = "Hypothèses"
 
 
-# ====================================================================== la description d'une page
-@dataclass
-class Ligne:
-    """Une ligne de calcul : ``gauche`` (« Fv,Rd = αv·fub·A/γM2 »), ``milieu`` (« = 0,6 × 800 × 245/1,25/10³ »),
-    ``resultat`` (« = 94,08 », gras, aligné à droite) et son ``unite`` (« kN », dans sa colonne). ``pleine`` : un texte
-    sur toute la largeur (une donnée composée, un critère « a ≥ 3 mm ») ; ``note`` : un commentaire, en petit ;
-    ``gras`` : la dernière ligne."""
-    gauche: str
-    milieu: str = ""
-    resultat: str = ""
-    unite: str = ""
-    gras: bool = False
-    pleine: bool = False
-    note: bool = False
-
-
-@dataclass
-class Sens:
-    """Le petit tableau des deux directions : ``titres`` (« vertical », « horizontal ») ; ``lignes`` :
-    ``[(symbole, (Ligne de la 1re direction, Ligne de la 2e))]`` — chaque case est une ligne de calcul entière."""
-    titres: Sequence[str]
-    lignes: Sequence[Tuple[str, Sequence[Ligne]]]
-
-
-@dataclass
-class FinSansTaux:
-    """La dernière ligne SANS les taux : ``quoi`` (« Boulon le plus sollicité »), ``sollicitant`` (« FEd = 66,7 kN »),
-    ``resistant`` (« FRd = 188,2 kN »)."""
-    quoi: str
-    sollicitant: str
-    resistant: str
-
-
-@dataclass
-class Tableau:
-    """Un petit tableau : ``entetes``, ``lignes`` (listes de chaînes) ; ``droite`` : les colonnes alignées à droite ;
-    ``etat`` : par ligne, None ou le verdict (True / False) d'une dernière colonne « OK / NON OK »."""
-    entetes: Sequence[str]
-    lignes: Sequence[Sequence[str]]
-    droite: Sequence[int] = ()
-    largeurs: Optional[Sequence[float]] = None      # en fraction de la largeur (None : la première plus large)
-    etat: Optional[Sequence[Optional[bool]]] = None
-
-
-@dataclass
-class Limites:
-    """Le tableau « Limites » : ``pieces`` = ``[(pièce, [(usage, calcul, valeur), …]), …]`` ; ``unite`` : celle de
-    la colonne des valeurs (son en-tête) quand toutes la partagent, sinon "" (chaque valeur porte alors la sienne)."""
-    pieces: Sequence[Tuple[str, Sequence[Tuple[str, str, str]]]]
-    unite: str = ""
-
-
-@dataclass
-class Bloc:
-    """Une vérification. ``eta`` / ``ok`` : ceux du moteur ; ``taux`` : le taux formaté (une décimale), vide sans les
-    taux ; ``ed`` / ``rd`` : ses Ed et Rd formatés (récapitulatif)."""
-    cle: str
-    titre: str
-    ref: str
-    eta: Optional[float]
-    ok: Optional[bool]
-    taux: str = ""
-    ed: str = ""
-    rd: str = ""
-    ou: str = ""
-    lignes: List[Union[Ligne, Sens]] = field(default_factory=list)
-    fin: Optional[Union[Ligne, FinSansTaux]] = None
-    gouverne: bool = False
-    numero: int = 0
-
-
-@dataclass
-class Groupe:
-    """Les vérifications d'un élément physique (« Boulons », « Plat d'âme »…)."""
-    titre: str
-    blocs: List[Bloc]
-
-
-@dataclass
-class Page:
-    """Ce que ``note_a3_textes`` compose pour la mise en page."""
-    titre: str                                           # pour l'en-tête d'une page de suite
-    bandeau: Callable                                    # bandeau(d) → y : le bas du bandeau (note A4 du type)
-    conclusion: Optional[Callable]                       # conclusion(d, x, w) → hauteur (au bas, x et w donnés)
-    limites: Limites
-    dessins: Sequence[Tuple[str, Callable]]              # (titre, fabrique(fs) → dessin peignable par ``peindre``)
-    peindre: Callable                                    # peindre(d, dessin, x, y, w, h)
-    pinces: Optional[Tableau]
-    hypotheses: Sequence[str]
-    groupes: Sequence[Groupe]
-    recap: Tableau                                       # le récapitulatif (une ligne par bloc, dans l'ordre)
-    recap_fin: Sequence[Tuple[str, Optional[bool]]]      # lignes de fin du récapitulatif : (texte, verdict ou None)
-    pied: Sequence[str]
-    num_recap: int = 0                                   # le numéro du récapitulatif (les blocs sont numérotés avant)
-    doc: dict = field(default_factory=dict)              # bureau, date, indice, projet, partie (page de suite)
-
-
-# ====================================================================== la mise en page
 class NoteA3:
     """Compose les pages A3 d'une ``Page`` sur un ``ndc_pdf.kit.Doc`` dont la première page est ouverte (A3 paysage).
-    Après ``construire`` : ``warnings`` (débordements, mots trop longs pour leur colonne : vide si tout tient),
-    ``blocs_imprimes`` (les clés, dans l'ordre), ``lignes_imprimees`` (``[(clé, Ligne ou FinSansTaux)]``, chaque case
-    du tableau des directions comprise), ``pages``."""
+    Après ``construire`` : ``warnings`` (débordements, mots trop longs pour leur colonne, texte de dessin sous 6 pt :
+    vide si tout tient), les relevés de ce qui a été imprimé (voir l'en-tête), ``pages``."""
 
-    def __init__(self, page: Page, style=None, bas_partage=None):
+    def __init__(self, page, style=None, bas_partage=None):
         self.P = page
         self.S = style or Encre()
         self.warnings, self.blocs_imprimes, self.lignes_imprimees = [], [], []
+        self.chapitres_imprimes, self.limites_imprimees, self.dessins_poses = [], [], []
+        self.colonne_grise = None
+        self.hypotheses_en_colonne = False
         self.pages = 1
         self._cle = None
+        self._colonne = 0
         # le PARTAGE de la dernière page : quand ce qui reste après la page 1 tient dans UNE colonne dont le bas est
         # relevé à ``bas_partage`` (au-dessus du cartouche du plan), la page de suite n'a que cette colonne et
-        # ``zone_libre`` = (x, haut, largeur) : la place du plan de principe (None : pas de partage)
+        # ``zone_libre`` = (x, haut, largeur) : la place que le client donne à sa planche (None : pas de partage)
         self.bas_partage = bas_partage
         self.zone_libre = None
 
@@ -272,6 +175,7 @@ class NoteA3:
                     for j, ln in enumerate(c):
                         d.t(x_c, fr.y - j * LEAD_TAB, ln, S.f_b, S_TAB, S.ink)
                     d.t(fr.x1 - 3, fr.y - (n - 1) * LEAD_TAB, valeur, BOLD, S_TAB, S.ink, "right")
+                    self.limites_imprimees.append((piece, usage, calcul, valeur))
                 fr.down((n - 1) * LEAD_TAB)
             fr.down(2.4)
             if dessiner:
@@ -366,15 +270,16 @@ class NoteA3:
                 d.line(fr.x, fr.y + 0.6, fr.x1, fr.y + 0.6, mix(S.rule, S.ink, 0.08), 0.4)
         fr.down(1.5)
 
-    # ------------------------------------------------------------ un bloc
+    # ------------------------------------------------------------ un chapitre
     def _bloc(self, d, fr, b, dessiner=True):
-        """Dessine (ou mesure, ``dessiner=False``) le bloc ``b`` dans la colonne ``fr`` ; rend sa hauteur."""
+        """Dessine (ou mesure, ``dessiner=False``) le chapitre ``b`` dans la colonne ``fr`` ; rend sa hauteur. Un
+        chapitre sans verdict (``ok`` None : les limites) n'a rien à droite de son titre."""
         S = self.S
         y0 = fr.y
         self._cle = b.cle
         col = S.ok if b.ok else S.ko
-        vtxt = verdict(b.ok)
-        w_v = d.w(vtxt, BOLD, S_TITRE)
+        vtxt = "" if b.ok is None else verdict(b.ok)
+        w_v = d.w(vtxt, BOLD, S_TITRE) if vtxt else 0.0
         w_t = d.w(b.taux, BOLD, S_TITRE) + 12 if b.taux else 0
         w_g = d.w("dimensionnant", S.f_b, S_REF) + 10 if b.gouverne else 0
         x_titre = fr.x + 19
@@ -387,15 +292,17 @@ class NoteA3:
             d.t(fr.x, fr.y, str(b.numero), S.f_h, S_TITRE, S.acc)
             for i, ln in enumerate(titres):
                 d.t(x_titre, fr.y - i * (S_TITRE + 2), ln, S.f_h, S_TITRE, S.acc)
-            if ref_meme_ligne:
+            if b.ref and ref_meme_ligne:
                 d.t(x_titre + w_ti + 7, fr.y - (len(titres) - 1) * (S_TITRE + 2) + 0.6, b.ref, S.f_b, S_REF, S.mut)
-            d.t(fr.x1, fr.y, vtxt, BOLD, S_TITRE, col, "right")
+            if vtxt:
+                d.t(fr.x1, fr.y, vtxt, BOLD, S_TITRE, col, "right")
             if b.taux:
                 d.t(fr.x1 - w_v - 12, fr.y, b.taux, BOLD, S_TITRE, col, "right")
             if b.gouverne:
                 d.t(fr.x1 - w_v - w_t - 8, fr.y + 0.6, "dimensionnant", S.f_b, S_REF, S.acc, "right")
+            self.chapitres_imprimes.append((b.numero, b.cle, self.pages, self._colonne))
         fr.down((len(titres) - 1) * (S_TITRE + 2))
-        if not ref_meme_ligne:
+        if b.ref and not ref_meme_ligne:
             for ln in self._replier(d, b.ref, S.f_b, S_REF, fr.x1 - x_titre, "référence"):
                 fr.down(S_REF + 2.5)
                 if dessiner:
@@ -409,6 +316,10 @@ class NoteA3:
         for x in b.lignes:
             if isinstance(x, Sens):
                 self._sens(d, fr, x, dessiner)
+            elif isinstance(x, Limites):
+                self._limites(d, fr, x, dessiner)
+            elif isinstance(x, Tableau):
+                self._tableau(d, fr, x, dessiner)
             else:
                 self._ligne(d, fr, x, dessiner)
         if b.fin is not None:
@@ -424,6 +335,14 @@ class NoteA3:
         self._cle = None
         return y0 - fr.y
 
+    def _hypotheses(self, d, fr, dessiner=True):
+        """Les hypothèses : un titre de section, puis chacune, en petit."""
+        y0 = fr.y
+        self._titre_section(d, fr, TITRE_HYPOTHESES, dessiner)
+        for h in self.P.hypotheses:
+            self._texte(d, fr, h, self.S.f_b, S_HYP, self.S.ink, dessiner, lead=LEAD_HYP, ou="hypothèses")
+        return y0 - fr.y
+
     def _hauteur(self, d, fr, quoi):
         essai = Frame(fr.x, fr.y, fr.w, -10000)
         muet = _Muet(d)
@@ -432,6 +351,8 @@ class NoteA3:
             h = self._groupe(muet, essai, quoi[1], dessiner=False)
         elif quoi[0] == "bloc":
             h = self._bloc(muet, essai, quoi[1], dessiner=False)
+        elif quoi[0] == "hypotheses":
+            h = self._hypotheses(muet, essai, dessiner=False) + ESPACE_BLOC
         else:
             h = self._recap(muet, essai, dessiner=False)
         del self.warnings[avant:]                        # (une mesure ne relève rien : le dessin relèvera)
@@ -451,17 +372,24 @@ class NoteA3:
         S = self.S
         y0 = fr.y
         self._titre_numerote(d, fr, self._num_recap, "Récapitulatif", dessiner)
+        if dessiner:
+            self.chapitres_imprimes.append((self._num_recap, "recapitulatif", self.pages, self._colonne))
         self._tableau(d, fr, self.P.recap, dessiner)
-        # les lignes de fin (pinces, géométrie, taux maximal et dimensionnant) : le verdict à droite
+        # les lignes de fin (pinces, géométrie, taux maximal et dimensionnant) : le verdict à droite ; un chapitre
+        # numéroté (les pinces) porte son numéro dans la colonne des numéros
         larg = self.P.recap.largeurs or [0.07]
         x_v = fr.x + fr.w * larg[0]
-        for txt, ok in self.P.recap_fin:
+        for fin in self.P.recap_fin:
+            txt, ok = fin[0], fin[1]
+            num = str(fin[2]) if len(fin) > 2 and fin[2] else ""
             vt = "" if ok is None else verdict(ok)
             ls = d.wrap(txt, BOLD, S_TAB, fr.x1 - x_v - d.w(vt, BOLD, S_TAB) - 10)
             for j, ln in enumerate(ls):
                 fr.down(LEAD_TAB)
                 if dessiner:
                     d.t(x_v, fr.y, ln, BOLD, S_TAB, S.ink)
+                    if j == 0 and num:
+                        d.t(x_v - 3, fr.y, num, S.f_b, S_TAB, S.ink, "right")
                     if vt and j == 0:
                         d.t(fr.x1 - 3, fr.y, vt, BOLD, S_TAB, S.ok if ok else S.ko, "right")
             fr.down(2.2)
@@ -470,90 +398,47 @@ class NoteA3:
         fr.down(ESPACE_BLOC)
         return y0 - fr.y
 
-    # ------------------------------------------------------------ la colonne grise
+    # ------------------------------------------------------------ la colonne grise : le dessin
     def _colonne_grise(self, d, x, top, w):
+        """Les vues, l'une sous l'autre, aussi grandes que la colonne le permet ; les hypothèses au bas de la colonne
+        s'il reste leur place sous les vues (sinon elles passent dans les colonnes de calcul)."""
         S, P = self.S, self.P
         d.box(x, BAS, w, top - BAS, fill=S.panel)
+        self.colonne_grise = (x, BAS, w, top - BAS)
         fr = Frame(x + PAD, top - 2, w - 2 * PAD, BAS + 4)
-        self._titre_numerote(d, fr, 1, "Limites")
-        self._limites(d, fr, P.limites)
-        # les dessins prennent la place que laissent pinces et hypothèses (mesurées d'abord)
-        essai = Frame(fr.x, 0, fr.w, -10000)
-        muet = _Muet(d)
-        if P.pinces:
-            self._titre_section(muet, essai, "x", dessiner=False)
-            self._tableau(muet, essai, P.pinces, dessiner=False)
-        if P.hypotheses:
-            self._titre_section(muet, essai, "x", dessiner=False)
-            for h in P.hypotheses:
-                self._texte(muet, essai, h, S.f_b, 6.9, S.ink, False, lead=8.9)
-        reste = fr.room() - (0 - essai.y) - len(P.dessins) * (S_SECTION + 9) - 4
-        dessins, hauteurs = self._vignettes(fr.w, reste)
-        for (titre, _f), dessin, h in zip(P.dessins, dessins, hauteurs):
-            self._titre_section(d, fr, titre)
+        h_hyp = self._hauteur_hypotheses(d, fr) if P.hypotheses else 0.0
+        h_titres = len(P.vues) * (S_SECTION + 9)
+        h_vues = fr.room() - h_titres
+        t = tailler(P.vues, P.dessinateur, fr.w, h_vues)
+        self.hypotheses_en_colonne = bool(P.hypotheses) and h_vues - sum(t.hauteurs) >= h_hyp
+        for v, dz, h, txt, lw in zip(P.vues, t.dessins, t.hauteurs, t.textes, t.largeurs):
+            self._titre_section(d, fr, v.titre)
             fr.down(h)
-            P.peindre(d, dessin, fr.x, fr.y, fr.w, h - 2)
-        if P.pinces:
-            self._titre_section(d, fr, "Pinces et entraxes — EN 1993-1-8 Tab. 3.3 (mm)")
-            self._tableau(d, fr, P.pinces)
-        if P.hypotheses:
-            self._titre_section(d, fr, "Hypothèses")
-            for h in P.hypotheses:
-                self._texte(d, fr, h, S.f_b, 6.9, S.ink, lead=8.9, ou="hypothèses")
+            P.dessinateur.peindre(d, dz, fr.x, fr.y, fr.w, h)
+            self.dessins_poses.append(dict(titre=v.titre, x=fr.x, y=fr.y, w=fr.w, h=h, largeur=lw,
+                                           hauteur=h - 2 * P.dessinateur.marge, texte=txt))
+            if txt < T_MIN - 0.02:
+                self.warnings.append(f"colonne grise : « {v.titre} », texte du dessin à {txt:.1f} pt")
+        if self.hypotheses_en_colonne:
+            fr.y = BAS + 4 + h_hyp                       # au bas de la colonne
+            self._hypotheses(d, fr)
         if fr.overflow() > 1.0:
             self.warnings.append(f"colonne grise : {fr.overflow():.0f} pt")
 
-    def _vignettes(self, w, reste):
-        """Les dessins de la colonne grise et leurs hauteurs : la largeur ``w`` de la colonne, la hauteur ``reste``
-        partagée au prorata. Chaque dessin est REFAIT (sa fabrique, ``fs`` : la taille de texte de la scène) jusqu'à
-        ce que son plus petit texte s'imprime à T_VIGNETTE au moins — une cote de 3 pt ne se lit pas (relecture
-        NA2) ; la taille imprimée de chacun est gardée (``tailles_vignettes``)."""
-        fabriques = [f for _t, f in self.P.dessins]
-        dessins = [f(0.0) for f in fabriques]
-        for _essai in range(12):
-            hauteurs = [w * dz.viewbox[3] / dz.viewbox[2] for dz in dessins]
-            total = sum(hauteurs)
-            k = min(1.0, reste / total) if total > 0 else 0
-            hauteurs = [h * k for h in hauteurs]
-            tailles = [_plus_petit_texte(dz) * _echelle(dz, w, h - 2) for dz, h in zip(dessins, hauteurs)]
-            if all(t >= T_VIGNETTE - 0.02 for t in tailles):
-                break
-            dessins = [f(dz.fs * T_VIGNETTE * 1.06 / t) if t < T_VIGNETTE - 0.02 else dz
-                       for f, dz, t in zip(fabriques, dessins, tailles)]
-        else:
-            self.warnings.append(f"colonne grise : cotes à {min(tailles):.1f} pt")
-        self.tailles_vignettes = tailles
-        return dessins, hauteurs
+    def _hauteur_hypotheses(self, d, fr):
+        essai = Frame(fr.x, 0, fr.w, -10000)
+        return self._hypotheses(_Muet(d), essai, dessiner=False)
 
     # ------------------------------------------------------------ pages
-    def _bandeau_suite(self, d, suite=" — suite", dessiner=True):
-        S, doc = self.S, self.P.doc
-        W, H = d.W, d.H
-        y = H - M - 4
-        if dessiner:
-            d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-            d.t(W - M, y, "Note de calcul · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b,
-                8, S.mut, "right")
-        y -= 15
-        ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
-        if dessiner:
-            d.t(M, y, self.P.titre + suite, S.f_h, 12.5, S.ink)
-            if ident:
-                d.t(W - M, y, ident, S.f_b, 8, S.ink, "right")
-        y -= 8
-        if dessiner:
-            d.line(M, y, W - M, y, S.ink, 1.0)
-        return y - 6
-
-    def _tient_en_une(self, d, reste, groupe_courant, top, w):
+    def _tient_en_une(self, d, reste, top, w):
         """Ce qui reste du flux (``reste``) tient-il dans UNE colonne de largeur ``w`` dont le bas est relevé à
         ``bas_partage`` ? (le titre « (suite) » du groupe interrompu compris)"""
         if self.bas_partage is None:
             return False
         fr = Frame(M + PAD, top - 3, w - 2 * PAD, self.bas_partage + 4)
         h = 0.0
-        if reste and reste[0][0] == "bloc" and groupe_courant:
-            h += self._hauteur(d, fr, ("groupe", groupe_courant + " (suite)"))
+        if reste and reste[0][0] == "bloc" and reste[0][2]:
+            h += self._hauteur(d, fr, ("groupe", reste[0][2] + " (suite)"))
         for quoi in reste:
             h += self._hauteur(d, fr, quoi)
         return h <= fr.room()
@@ -590,82 +475,69 @@ class NoteA3:
         self._num_recap = P.num_recap
         top = P.bandeau(d) - 4
         self._colonne_grise(d, M, top, L_GAUCHE)
-        w_c = (W - 2 * M - L_GAUCHE - 2 * GAP) / 2
-        xs = [M + L_GAUCHE + GAP, M + L_GAUCHE + GAP + w_c + GAP]
+        xs, w_c = colonnes_calcul(W)
         h_concl = 0.0
         if P.conclusion:
             h_concl = P.conclusion(d, xs[-1], w_c)
         frames = self._cadres(top, xs, w_c, BAS + (h_concl + 6 if h_concl else 0))
         self._pied(d)
-        # le flux : groupes, blocs, récapitulatif — un bloc n'est jamais coupé, jamais retiré
-        flux = []
+        # le flux : les premiers chapitres (limites, pinces), les hypothèses que la colonne grise n'a pas gardées,
+        # puis les groupes et leurs vérifications, le récapitulatif — un chapitre n'est jamais coupé, jamais retiré
+        flux = [("bloc", b, None) for b in P.chapitres]
+        if P.hypotheses and not self.hypotheses_en_colonne:
+            flux.append(("hypotheses",))
         for g in P.groupes:
             flux.append(("groupe", g.titre))
             flux += [("bloc", b, g.titre) for b in g.blocs]
         flux.append(("recap",))
-        i, groupe_courant = 0, None
+        i = 0
         fr = frames[0]
+        self._colonne = 1
         k = 0
         while k < len(flux):
             quoi = flux[k]
             h = self._hauteur(d, fr, quoi)
             if quoi[0] == "groupe" and k + 1 < len(flux):
-                h += self._hauteur(d, fr, flux[k + 1])      # un titre de groupe reste avec son premier bloc
+                h += self._hauteur(d, fr, flux[k + 1])      # un titre de groupe reste avec son premier chapitre
             if not fr.fits(h) and fr.y < fr.top - 8:
                 i += 1
                 if i >= len(frames):                         # une page de SUITE : trois colonnes encadrées
                     d.new_page(A3L)
                     self.pages += 1
-                    w3 = (W - 2 * M - 2 * GAP) / 3
-                    top = self._bandeau_suite(d, dessiner=False) - 4
-                    if self._tient_en_une(d, flux[k:], groupe_courant, top, w3):
-                        # … ou UNE colonne, et le plan de principe à côté (son cartouche occupe le bas de la page)
-                        self._bandeau_suite(d, " — suite et plan de principe")
+                    xs3, w3 = colonnes_suite(W)
+                    top = bandeau_suite(d, self.S, P.doc, P.titre, dessiner=False) - 4
+                    if self._tient_en_une(d, flux[k:], top, w3):
+                        # … ou UNE colonne, et la planche du client à côté (son cartouche occupe le bas de la page)
+                        bandeau_suite(d, self.S, P.doc, P.titre, " — suite et plan de principe")
                         frames = self._cadres(top, [M], w3, self.bas_partage)
-                        self.zone_libre = (M + w3 + GAP, top, W - M - (M + w3 + GAP))
+                        self.zone_libre = (xs3[1], top, W - M - xs3[1])
                     else:
-                        self._bandeau_suite(d)
-                        frames = self._cadres(top, [M + j * (w3 + GAP) for j in range(3)], w3)
+                        bandeau_suite(d, self.S, P.doc, P.titre)
+                        frames = self._cadres(top, xs3, w3)
                         self._pied(d)
                     i = 0
                 fr = frames[i]
-                if quoi[0] == "bloc" and groupe_courant:
+                self._colonne = i + (1 if self.pages == 1 else 0)
+                if quoi[0] == "bloc" and quoi[2]:
                     self._tracer(d, fr)
-                    self._groupe(d, fr, groupe_courant + " (suite)")
+                    self._groupe(d, fr, quoi[2] + " (suite)")
                 continue
             self._tracer(d, fr)
             if quoi[0] == "groupe":
-                groupe_courant = quoi[1]
                 self._groupe(d, fr, quoi[1])
             elif quoi[0] == "bloc":
                 self._bloc(d, fr, quoi[1])
-                self.blocs_imprimes.append(quoi[1].cle)
+                if quoi[2] is not None:
+                    self.blocs_imprimes.append(quoi[1].cle)
+            elif quoi[0] == "hypotheses":
+                self._hypotheses(d, fr)
+                fr.down(ESPACE_BLOC)
             else:
                 self._recap(d, fr)
             if fr.overflow() > 1.0:
                 self.warnings.append(f"cadre {i + 1}, page {self.pages} : {fr.overflow():.0f} pt")
             k += 1
         return self.warnings
-
-
-def _echelle(dessin, w, h):
-    """L'échelle à laquelle ``peindre`` pose ``dessin`` dans un rectangle ``w`` × ``h`` (sa marge comprise)."""
-    _vx, _vy, vw, vh = dessin.viewbox
-    return min((w - 2 * MARGE_DESSIN) / vw, (h - 2 * MARGE_DESSIN) / vh)
-
-
-def _plus_petit_texte(dessin):
-    """La plus petite taille de texte d'un dessin (mm de la scène) : ses cotes, ses étiquettes, ses noms."""
-    tailles = []
-
-    def voir(el):
-        if el.get("t") == "text" and el.get("size"):
-            tailles.append(el["size"])
-        for e in el.get("enfants") or ():
-            voir(e)
-    for el in list(dessin.corps) + list(dessin.cotes) + list(dessin.cartouche):
-        voir(el)
-    return min(tailles) if tailles else dessin.fs
 
 
 class _Muet:

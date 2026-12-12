@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "ff5bd952fdc199a3b7f7d32150f2777a022d296ddee0f2166da44eae188633ef",
+ "sha256": "c93a35a0a00705452aedf9d603556977a60be251a5397830c5789acb8b1db057",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -187,6 +187,7 @@
   "acier/soudures/schemas.py",
   "acier/soudures/topologie.py",
   "acier/soudures/trace.py",
+  "acier/substitution.py",
   "acier/tiges.py",
   "api_web/__init__.py",
   "api_web/age.py",
@@ -475,10 +476,10 @@
   "soudures"
  ],
  "note": {
-  "sha256": "a950afa9e9adcce478f701adaca359d51dac5f19455342de1dad2a809acd977d",
-  "octets": 2332998,
+  "sha256": "fcac0863e93845d478656e95087058f35d6b49f5b285da8e4d3519319ae8d848",
+  "octets": 2343883,
   "reportlab": "5.1.0",
-  "fichiers": 125,
+  "fichiers": 134,
   "modules": [
    "assemblages",
    "bois",
@@ -524,5 +525,5 @@
   "soudures": "bbbef60e82fcd5e4",
   "taux": "954eb1da293405ef"
  },
- "version": "154eb2914590a0a7"
+ "version": "27d180d9bab9b65f"
 }

@@ -629,6 +629,9 @@ NOTES = sorted(os.path.relpath(os.path.join(d_, f_), RACINE) for d_, _s, fs in o
 # (10/12/2026) … et les générateurs A3 : le document, ses textes, sa mise en page, les développements que le moteur écrit
 NOTES += sorted(os.path.relpath(os.path.join(d_, f_), RACINE) for d_, _s, fs in os.walk(os.path.join(RACINE, "acier", "assemblages"))
                 if "__pycache__" not in d_ for f_ in fs if f_.startswith(("note_a3", "developpement")) and f_.endswith(".py"))
+# (12/12/2026, le harnais SUIT) … et le gabarit A3 partagé des notes acier, dont les assemblages sont un client
+NOTES += sorted(os.path.relpath(os.path.join(RACINE, "acier", "note_a3", f_), RACINE)
+                for f_ in os.listdir(os.path.join(RACINE, "acier", "note_a3")) if f_.endswith(".py"))
 chk(f"navigateur : la note charge les {len(NOTES)} générateurs (A4 et A3, et les développements), leur kit, le rapport de projet et la réunion (à mettre dans le paquet de la note)",
     set(NOTES + ["acier/assemblages/note_kit.py", "acier/rapport_projet.py", "acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py",
                  "api_web/note_assemblages.py", "api_web/pdf_reunion.py"]) <= set(S_.get("depot") or []),
@@ -803,9 +806,9 @@ _garde9 = [m.masquer_taux for m in _MODS9]
 for m in _MODS9:
     m.masquer_taux = lambda t: t
 # (10/12/2026, le harnais SUIT) les notes A3 (doubles cornières, plat d'âme) taisent les taux par leur COMPOSITION
-# (acier/assemblages/note_a3_textes.py : taux vide, dernière ligne « sollicitant / résistant ») : leur masque est l'option
-# lue par les textes A3 — la retirer y ramène les pourcentages
-import acier.assemblages.note_a3_textes as _TX9  # noqa: E402
+# (taux vide, dernière ligne « sollicitant / résistant ») : leur masque est l'option lue par le gabarit A3 partagé
+# (12/12/2026 : acier/note_a3/sans_taux.py) — la retirer y ramène les pourcentages
+import acier.note_a3.sans_taux as _TX9  # noqa: E402
 _garde9_tx = (_TX9.masquer_taux, _TX9.sans_taux)
 _TX9.masquer_taux, _TX9.sans_taux = (lambda t: t), (lambda doc: False)
 try:

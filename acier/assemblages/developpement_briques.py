@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Les substitutions des COMPOSANTS communs aux assemblages — boulons, pression diamétrale, bloc, sections brute et
-nette, poutre grugée, cordons, limites — que les ``developpement.py`` des types assemblent (``developpement.py`` dit
-le contrat).
+nette, poutre grugée, cordons, limites — que les ``developpement.py`` des types assemblent (le contrat : ``acier/note_a3/developpement.py``,
+le gabarit partagé des notes acier).
 
 Chaque fonction reçoit les grandeurs du moteur et rend des ``Sub`` dont le RÉSULTAT est la grandeur que le moteur a
 calculée (``R…``, ``c.Ed``, ``c.Rd``) : le gabarit écrit la formule du moteur, terme pour terme, et le test l'évalue
@@ -20,13 +20,20 @@ Le jour où l'empreinte de calcul peut bouger, elles se versent dans ``R`` :
   de la famille, relus pour l'âme du poteau ;
 - doubles cornières sur poteau (``poutre_poteau/doubles_cornieres_poteau/developpement.py``) : Mpl,2 de l'aile du
   poteau (``mecanique.troncon_T``), fvw,u des cordons ;
-- ici : les limites (fy/γM0, fy/(√3·γM0), fu/γM2, αv·fub/γM2, 0,9·fub/γM2, fvw,d), écrites pour la tête de la note."""
+- ici : les limites (fy/γM0, fy/(√3·γM0), fu/γM2, αv·fub/γM2, 0,9·fub/γM2, fvw,d), écrites pour le chapitre 1 de
+  la note (« Limites »)."""
 import math
 
-from acier.assemblages.developpement import Directions, Limite, Sub, SubFixe, Texte, fmt, gamma_net, valeur
+from acier.note_a3.developpement import Directions, Limite, Sub, SubFixe, Texte, fmt, valeur
 from acier.bibliotheques import PERSO
 
 S3 = math.sqrt(3)
+
+
+def gamma_net(u):
+    """Le symbole du coefficient des sections nettes : « γM2 » quand il vaut γM2 (cas courant), « γM2,net » sinon
+    (exemple britannique : 1,1 pour les sections nettes, 1,25 pour les boulons)."""
+    return ("γM2" if abs(u.g_M2n - u.g_M2) < 1e-12 else "γM2,net", u.g_M2n)
 
 
 # --- limites ------------------------------------------------------------------------------------------------------

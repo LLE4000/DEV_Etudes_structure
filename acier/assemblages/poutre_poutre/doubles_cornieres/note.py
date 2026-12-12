@@ -38,6 +38,7 @@ from acier.js import N
 from acier.bibliotheques import PERSO
 from acier.js import js_str, mx
 from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, sans_taux, verdict, masquer_taux, segment_maintien, fmt_echelle
+from acier.note_a3.cartouche import peindre_cartouche
 from . import schemas, synthese, formules
 from .entrees import VISSERIE_DEFAUT
 from .notation import ec, ligne_alerte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
@@ -712,23 +713,9 @@ class PlanPrincipe:
         self._peindre_cartouche(d, cases)
 
     def _peindre_cartouche(self, d, cases):
-        """Le cadre du cartouche et ses cases ``(titre, ligne 1, ligne 2, part de la largeur)`` — un assemblage qui
-        ne compose que ses cases (le joint par éclisses) les peint par ici."""
-        S = self.S
-        x0, y0, w, h = M, M, d.W - 2 * M, CART_H
-        d.box(x0, y0, w, h, stroke=S.ink, lw=0.9)
-        x = x0
-        for i, (lab, l1, l2, part) in enumerate(cases):
-            cw = w * part
-            if i:
-                d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-            d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            gras = S.f_h if lab == "ÉCHELLE" else "Carlito-Bold"
-            d.t(x + 6, y0 + h - 21, d.fit(str(l1), gras, 7.2 if lab == "ÉCHELLE" else 6.6, cw - 12),
-                gras, 7.2 if lab == "ÉCHELLE" else 6.6, S.ink)
-            if l2:
-                d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12), S.f_b, 6.2, S.ink)
-            x += cw
+        """Le cadre du cartouche et ses cases ``(titre, ligne 1, ligne 2, part de la largeur)`` — chaque assemblage
+        compose ses cases et les peint par ici (le cartouche du gabarit des notes acier : ``acier/note_a3/cartouche``)."""
+        peindre_cartouche(d, self.S, cases, M, M, d.W - 2 * M, CART_H)
 
 
 def _essai(R, doc_meta, variante, chemin):

@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """Le développement de chaque vérification du PLAT D'ÂME SUR POTEAU pour la note A3 (contrat :
-``acier/assemblages/developpement.py``) : la brique de la famille (``poutre_poutre/plat_ame/developpement.py``) pour
+``acier/note_a3/developpement.py``) : la brique de la famille (``poutre_poutre/plat_ame/developpement.py``) pour
 les vérifications communes, et ici les siennes — le chaînage (boulons, bloc en traction, cordons) et la flexion hors
 plan de l'âme du poteau. Les grandeurs sont celles du moteur (``moteur.py`` : ``R.FbT_L``, ``R.Nt1_p``,
 ``R.FRd_ame``…) ; les intermédiaires du Check 14 que ``R`` ne garde pas (s, β1, η1, Mpl) sont nommés ici avec la
 formule de ``sci.ame_poteau_plat``."""
 from acier.formats import F
-from acier.assemblages import developpement as D
+from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
-from acier.assemblages.developpement import Sub, Texte, fmt, valeur
+from acier.note_a3.developpement import Sub, Texte, fmt, valeur
 from acier.assemblages.poutre_poutre.plat_ame import developpement as FAMILLE
 from acier.js import mn
 

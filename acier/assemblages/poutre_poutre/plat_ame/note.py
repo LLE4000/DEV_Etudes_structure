@@ -575,12 +575,9 @@ class PlanPrincipeFP(PlanPrincipe):
                 ("VUE DE DROITE", schemas.vue_droite(R, schemas.options_fabrication(schemas.EXCLURE_DROITE, f)))]
 
     def _cartouche(self, d, dnm):
-        from ..doubles_cornieres.note import _fmt_echelle, CART_H
-        S, R, doc = self.S, self.R, self.doc
+        from ..doubles_cornieres.note import _fmt_echelle
+        R, doc = self.R, self.doc
         u = R.u
-        W = d.W
-        x0, y0, w, h = M, M, W - 2 * M, CART_H
-        d.box(x0, y0, w, h, stroke=S.ink, lw=0.9)
         fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + F(R.d_0, 0)
                + " – " + js_str(R.n_1) + " × " + js_str(R.n_2) + " · soudure double a " + F(R.a_w, 0))
         vis = "par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
@@ -592,18 +589,7 @@ class PlanPrincipeFP(PlanPrincipe):
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
-        x = x0
-        for i, (lab, l1, l2, part) in enumerate(cases):
-            cw = w * part
-            if i:
-                d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-            d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            gras = S.f_h if lab == "ÉCHELLE" else "Carlito-Bold"
-            d.t(x + 6, y0 + h - 21, d.fit(str(l1), gras, 7.2 if lab == "ÉCHELLE" else 6.6, cw - 12),
-                gras, 7.2 if lab == "ÉCHELLE" else 6.6, S.ink)
-            if l2:
-                d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12), S.f_b, 6.2, S.ink)
-            x += cw
+        self._peindre_cartouche(d, cases)      # (le cartouche du gabarit : acier/note_a3/cartouche.py)
 
 
 def _essai(R, doc_meta, variante, chemin):

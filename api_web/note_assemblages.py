@@ -121,13 +121,13 @@ def info_recap(R, T=None) -> Dict:
     """La ligne de l'assemblage dans le récapitulatif : l'état de ``rapport_projet.etat_de``, le TAUX AFFICHÉ par
     l'écran et la vérification dimensionnante — la géométrie quand c'est elle qui gouverne la tête du résultat. Dans
     un document en A3 (``T`` : le type de la note A3, ``note_a3.Type``), le taux s'écrit comme dans les notes, à UNE
-    décimale (« taux » : ``note_a3.taux_recap``, la même règle d'écran) et la dimensionnante sous le titre de son
+    décimale (« taux » : ``acier/note_a3/document.taux_recap``, la même règle d'écran) et la dimensionnante sous le titre de son
     bloc (``synthese.court``) — décision du 10/12/2026 : une décimale dans tout le document."""
     from acier import rapport_projet as RP
     eta = A.eta_R(R)
     taux_a3 = None
     if T is not None:
-        from acier.assemblages.note_a3 import taux_recap
+        from acier.note_a3.document import taux_recap
         taux_a3 = taux_recap(eta)
     # le taux de la tête du résultat (commun.pct, sans décimale) ; hors échelle (aucune épaisseur ne suffit : η infini),
     # « > 999 % » comme la note de l'assemblage — l'écran l'écrit « 999 % », plafonné

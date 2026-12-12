@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Le kit des notes PDF des assemblages : le bloc HYPOTHÈSES empaqueté, et la note SANS les taux.
+"""Le kit des notes PDF des assemblages : le bloc HYPOTHÈSES empaqueté, et la note SANS les taux (dont la règle
+vit dans le gabarit partagé des notes acier, ``acier/note_a3/sans_taux.py``, 12/12/2026).
 
 Règle (charte du 31/10/2026, §11) : au plus ``n_max`` lignes de ``larg``
 caractères, composées de SEGMENTS écrits par le module — jamais coupés ;
@@ -17,7 +18,6 @@ l'assemblage, la vérification dimensionnante — et n'écrit plus aucun pourcen
 """
 
 import itertools
-import re
 
 from acier.formats import F
 from acier.js import js_str
@@ -35,36 +35,9 @@ def fmt_echelle(dnm):
     return "1:" + (js_str(int(dnm)) if dnm == int(dnm) else F(dnm, 1))
 
 
-SANS_TAUX = "sans_taux"                     # la clé de ``infos`` (l'écran du site) et de ``doc_meta`` (les notes)
-
-
-def sans_taux(doc):
-    """La note s'écrit-elle SANS les taux ? (``doc`` : le ``doc_meta`` d'une note, ou les ``infos`` qu'elle reçoit.)"""
-    return bool((doc or {}).get(SANS_TAUX))
-
-
-def verdict(ok):
-    """Ce que la colonne η d'un tableau dit à la place d'un taux."""
-    return "OK" if ok else "NON OK"
-
-
-# « η = 66,70 kN / 83,07 kN = 80,3 % ≤ 100 % » : la ligne qui finit une vérification, dans les six moteurs
-_ETA_COMPAREE = re.compile(r"η = (?P<ed>[^=;]+?) / (?P<rd>[^=;]+?) = (?:>\s*)?[-−]?\d+(?:[.,]\d+)?\s*%\s*(?P<op>≤|>)\s*100\s*%")
-# « … = 27,0 % », « → 85 % », « (85 %) » : un taux en fin d'égalité ou entre parenthèses (les lignes substituées des doubles
-# cornières, les tableaux « calcul à la main » du pied de poteau)
-_TAUX_FINAL = re.compile(r"\s*(?:=|→)\s*(?:>\s*)?[-−]?\d+(?:[.,]\d+)?\s*%|\s*\((?:>\s*)?[-−]?\d+(?:[.,]\d+)?\s*%\)")
-
-
-# « béton d'ancrage à 107,7 %, hors périmètre » : un taux dit dans une phrase (le motif « à vérifier » du pied de poteau)
-_TAUX_DIT = re.compile(r"\s+à\s+(?:>\s*)?[-−]?\d+(?:[.,]\d+)?\s*%")
-
-
-def masquer_taux(texte):
-    """Un texte de la note SANS ses taux : « η = 66,70 kN / 83,07 kN = 80,3 % ≤ 100 % » devient « 66,70 kN ≤ 83,07 kN »
-    (la comparaison reste, le pourcentage part) ; ailleurs, le « = 27,0 % », le « → 85 % », le « (85 %) » ou le
-    « à 107,7 % » est retiré. Un SEUIL (« au-delà de 100 % ») n'est pas un taux : il reste."""
-    t = _ETA_COMPAREE.sub(lambda m: m.group("ed").strip() + " " + m.group("op") + " " + m.group("rd").strip(), texte)
-    return _TAUX_DIT.sub("", _TAUX_FINAL.sub("", t))
+# la note SANS les taux — sa clé, son verdict, son masque — est une règle de TOUTES les notes acier : elle vit dans le
+# gabarit partagé (``acier/note_a3/sans_taux.py``, 12/12/2026) ; ses noms restent lisibles d'ici pour les notes A4
+from acier.note_a3.sans_taux import SANS_TAUX, masquer_taux, sans_taux, verdict  # noqa: E402,F401 (ré-exportés)
 
 
 def coefficients(tete, g_M2, g_M2n, tete_net=None):

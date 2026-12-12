@@ -12,8 +12,10 @@ deux assembleurs du document — le rapport de projet de Streamlit (``acier/rapp
 (``api_web/note_assemblages.py``) —, qui appellent le MÊME générateur : le ``note_a3.py`` voisin du ``note.py`` du
 type (``generer_note(R, infos, chemin)``, la signature de la note A4).
 
-La note A3 d'un assemblage (``generer``) : la ou les pages de calcul (``note_a3_textes`` compose, ``note_a3_page``
-dessine), puis le PLAN DE PRINCIPE du type — mêmes vues, mêmes échelles normalisées (la plus grande qui fait tenir
+La note A3 d'un assemblage (``generer``) suit le GABARIT A3 des notes acier (``acier/note_a3`` : le kit partagé,
+dont les assemblages sont un client — décision du 12/12/2026 : le dessin coté prend la colonne grise, « 1 Limites »
+est le chapitre 1 de la deuxième colonne) : la ou les pages de calcul (``note_a3_textes`` compose, le kit dessine),
+puis le PLAN DE PRINCIPE du type — mêmes vues, mêmes échelles normalisées (la plus grande qui fait tenir
 les trois vues), même cartouche, qui dit « A3 paysage » :
 
 - sur sa propre page A3 quand le calcul tient sur la page 1, ou quand sa suite remplit plus d'une colonne ;
@@ -24,15 +26,12 @@ les trois vues), même cartouche, qui dit « A3 paysage » :
 Un assemblage SEUL (le bouton « Note PDF » de l'écran Streamlit de son type) est un document d'un assemblage : la
 même règle (``note_seule``) — le site et Streamlit impriment la même note."""
 import importlib
-import io
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import Callable
 
-from ndc_pdf.kit import Doc
-from ndc_pdf import data as ndc_data
-from acier.assemblages.note_kit import SANS_TAUX
-from acier.assemblages.note_a3_page import A3L, NoteA3
+from acier.note_a3 import document as DOC
+from acier.note_a3.feuille import A3L
+from acier.note_a3.mise_en_page import NoteA3
 from acier.assemblages import note_a3_textes as TX
 from acier.assemblages.note_a3_plan import BAS_PARTAGE, plan_a3, plan_dans
 
@@ -61,13 +60,6 @@ def note_seule(dossier: str, cle: str):
     return importlib.import_module(generateur(dossier, cle, en_a3([cle])))
 
 
-def taux_recap(eta_affiche) -> str:
-    """Le taux d'un assemblage dans le récapitulatif d'un document en A3, quand l'écran l'a déjà borné (le site :
-    ``assemblages.eta_R``) : à une décimale, par la règle de l'écran (``developpement.pct_vu``, sans le borner deux
-    fois)."""
-    return TX.D.pct_vu(eta_affiche, False)
-
-
 def ligne_recap(T, R) -> dict:
     """Ce qu'un assemblage écrit dans le récapitulatif d'un document en A3 (le rapport de projet de Streamlit ; le
     site : ``api_web/note_assemblages.info_recap``, la même règle sur le taux de son écran) : son taux maximal comme
@@ -80,8 +72,9 @@ def ligne_recap(T, R) -> dict:
 class Type:
     """Ce que la note A3 lit d'un type : son titre, sa note A4 (``note(R, doc_meta, variante)`` : le bandeau et la
     conclusion), son plan de principe (``plan(R, doc_meta)``), son développement (``developpement(R, c)``,
-    ``limites(R)``), sa synthèse (``court``, ``ed_rd``, ``ELEMENTS``), ses schémas, sa notation (``ref``, la légende et
-    les notations du pied), ses hypothèses et les libellés courts de ses pinces."""
+    ``limites(R)``), sa synthèse (``court``, ``ed_rd``, ``ELEMENTS``), ses schémas (``elevation``, ``plan``,
+    ``options_rapport``), sa notation (``ref``, la légende et les notations du pied), ses hypothèses, son peintre
+    (``peindre`` : ``rapport.peindre``) et les libellés courts de ses pinces."""
     cle: str
     titre: str
     note: type
@@ -110,23 +103,17 @@ def generer(T, R, infos=None, chemin=None):
     """La note A3 d'un assemblage du type ``T`` : ``(octets, Rendu)``. ``infos`` : celles de la note A4
     (``nom_projet``, ``partie``, ``date``, ``indice``, ``visserie``, ``sans_taux``)."""
     infos = infos or {}
-    doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
-    doc_meta["titre"] = "Note de calcul"
+    doc_meta = DOC.doc_meta(infos)
     doc_meta["visserie"] = infos.get("visserie", "")
-    doc_meta[SANS_TAUX] = bool(infos.get(SANS_TAUX))
-    tampon = io.BytesIO()
-    d = Doc(tampon, A3L, title=doc_meta.get("titre", "Note de calcul"))
-    d.new_page(A3L)
-    n = NoteA3(TX.page(T, R, doc_meta), bas_partage=BAS_PARTAGE)
-    warn = list(n.construire(d))
     pp = plan_a3(T.plan)(R, doc_meta)
-    if n.zone_libre:
-        warn += plan_dans(pp, d, *n.zone_libre)
-    else:
+
+    def plan(d, n):
+        """Le plan de principe : à côté de la suite quand elle le laisse (``zone_libre``), sur sa page sinon."""
+        if n.zone_libre:
+            return plan_dans(pp, d, *n.zone_libre)
         d.new_page(A3L)
-        warn += pp.construire(d)
-    d.save()
-    octets = tampon.getvalue()
+        return pp.construire(d)
+    octets, n, warn = DOC.ecrire(TX.page(T, R, doc_meta), plan, bas_partage=BAS_PARTAGE, titre=doc_meta["titre"])
     if chemin:
         with open(chemin, "wb") as fh:
             fh.write(octets)

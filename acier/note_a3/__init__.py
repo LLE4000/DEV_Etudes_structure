@@ -1,0 +1,53 @@
+# -*- coding: utf-8 -*-
+"""Le GABARIT A3 des notes de calcul du module acier — un kit partagé, une source unique (décisions du propriétaire
+du 10/12/2026 et du 12/12/2026).
+
+Le gabarit : A3 paysage pour tout le document (garde, récapitulatif, calcul, planche) ; trois colonnes — à GAUCHE la
+colonne grise du DESSIN (les vues du type, aussi grandes que la colonne le permet, cotées, texte imprimé à 7 pt, puis
+les hypothèses s'il reste de la place), puis deux colonnes de calcul : « 1 Limites » en tête de la deuxième colonne,
+les pinces et entraxes ensuite, puis les vérifications numérotées — titre, référence, taux à une décimale et OK / NON
+OK à droite ; ligne « où / quoi » ; trois colonnes formule | valeurs remplacées | résultat + unité ; tableau des deux
+directions ; aucune formule retirée faute de place (la note continue sur une page de plus) ; le récapitulatif ;
+l'option « sans taux » sans aucun pourcentage. On regarde à gauche, on vérifie à droite.
+
+Le kit ne dépend d'AUCUN module client (``tests/test_note_a3.py`` le vérifie). Ses fichiers, une responsabilité
+chacun :
+
+- ``feuille.py`` : le papier (A3 paysage), les marges, les trois colonnes ;
+- ``page.py`` : la description d'une page (``Page``, ``Bloc`` — un chapitre —, ``Ligne``, ``Sens``, ``Tableau``,
+  ``Limites``, ``Groupe``, ``Vue``) ;
+- ``mise_en_page.py`` : ``NoteA3``, qui range et dessine une ``Page`` ;
+- ``dessins.py`` : la colonne du dessin (la taille des vues et de leur texte) et le contrat ``Dessinateur`` ;
+- ``composer.py`` : du développement écrit par le moteur aux chapitres (lignes, dernière ligne, limites, tableau
+  qui vérifie, numérotation, récapitulatif) ;
+- ``developpement.py`` : le CONTRAT que le moteur du client remplit (``Developpement``, ``Fin``, ``Limite``,
+  ``SubFixe``, ``Taux``, ``Texte``, ``Directions``, ``colonnes``) ; la substitution elle-même (``Sub``) est le moteur
+  des substitutions du module acier, ``acier/substitution.py`` (les écrans s'en servent aussi) ;
+- ``taux.py`` : le taux écrit (la règle de l'écran du site, une décimale) ; ``sans_taux.py`` : la note sans les taux ;
+- ``cartouche.py`` : le cartouche des planches et l'en-tête des pages de suite ;
+- ``document.py`` : le papier du document, la tête de la note (``doc_meta``) et l'écriture (``ecrire``).
+
+MODE D'EMPLOI — ce qu'un module client fournit (les assemblages le font : ``acier/assemblages/note_a3*.py``) :
+
+1. Son MOTEUR écrit, pour chaque vérification active, un ``developpement.Developpement`` (« où / quoi », lignes,
+   dernière ligne avec Ed, Rd et η du moteur) et ses ``developpement.Limite`` (pièce, usage, ``SubFixe`` « fy/γM0 =
+   355/1,00 = 355,0 ») — dans un ``developpement.py`` à lui, que seule la note lit. Un intermédiaire que le moteur ne
+   garde pas y est une COPIE NOMMÉE, listée, tenue par la ligne qui l'emploie.
+2. Ses cas passent l'évaluateur INDÉPENDANT des tests (``tests/note_a3_evaluateur.py`` : ``verifier_developpements``,
+   ``verifier_limites``, ``mutations``) : chaque « valeurs remplacées » évaluée redonne le résultat du moteur.
+3. Sa NOTE compose une ``page.Page`` :
+   - ``bandeau(d) → y`` (sa tête de page 1) et ``conclusion(d, x, w) → hauteur`` (ou None) ;
+   - ``vues`` : des ``page.Vue(titre, fabrique)`` — ``fabrique(fs)`` refait la vue, COTÉE, avec un texte de taille
+     ``fs`` (ses unités ; 0 : sa taille par défaut) — et un ``dessinateur`` (``dessins.Dessinateur`` : ``boite``,
+     ``fs``, ``plus_petit_texte``, ``marge``, ``peindre``) ;
+   - ``hypotheses`` : quelques phrases courtes ;
+   - ``chapitres`` : ``composer.chapitre_limites(limites)`` puis, s'il en a, ses tableaux qui vérifient
+     (``composer.chapitre_tableau`` : les pinces et entraxes) ;
+   - ``groupes`` : ses vérifications par élément (``page.Groupe``), chacune ``composer.bloc(dev, clé, titre, réf,
+     eta, ok, sans)`` ; ``composer.numeroter(chapitres, groupes)`` donne le numéro du récapitulatif ;
+   - ``recap`` (``composer.recap``) et ``recap_fin`` (ses lignes de fin : verdicts d'ensemble), ``pied`` (deux
+     lignes : références, notations), ``doc`` (``document.doc_meta(infos)``) ;
+   puis ``document.ecrire(page, apres)`` rend les octets ; ``apres(d, note)`` pose sa planche, s'il en a une.
+4. Sans les taux (``sans_taux.sans_taux(doc)``), ses textes libres passent par ``sans_taux.masquer``.
+5. Son générateur garde la signature de sa note (``generer_note(R, infos, chemin)``) : le site, le rapport de
+   projet et le bouton « Note PDF » de son écran l'appellent tous."""

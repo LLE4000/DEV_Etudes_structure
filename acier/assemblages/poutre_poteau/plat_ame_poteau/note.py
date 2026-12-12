@@ -29,8 +29,8 @@ from . import schemas, synthese
 from .entrees import VISSERIE_DEFAUT
 from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, segment_maintien
 from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
-from ...poutre_poutre.plat_ame.note import Note as NoteFamille, _prof, M
-from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, CART_H, _fmt_echelle
+from ...poutre_poutre.plat_ame.note import Note as NoteFamille, _prof
+from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
 
 A4L = landscape(A4)
 
@@ -167,11 +167,8 @@ class PlanPrincipePP(PlanPrincipe):
                 ("COUPE A-A", schemas.coupe_aa(R, schemas.options_fabrication(schemas.EXCLURE_COUPE, f)))]
 
     def _cartouche(self, d, dnm):
-        S, R, doc = self.S, self.R, self.doc
+        R, doc = self.R, self.doc
         u = R.u
-        W = d.W
-        x0, y0, w, h = M, M, W - 2 * M, CART_H
-        d.box(x0, y0, w, h, stroke=S.ink, lw=0.9)
         fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + F(R.d_0, 0)
                + " – " + js_str(R.n_1) + " × " + js_str(R.n_2) + " · soudure double a " + F(R.a_w, 0))
         vis = "par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
@@ -186,18 +183,7 @@ class PlanPrincipePP(PlanPrincipe):
                  ("FIXATIONS", fix, vis, 0.245),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.095),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
-        x = x0
-        for i, (lab, l1, l2, part) in enumerate(cases):
-            cw = w * part
-            if i:
-                d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-            d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            gras = S.f_h if lab == "ÉCHELLE" else "Carlito-Bold"
-            d.t(x + 6, y0 + h - 21, d.fit(str(l1), gras, 7.2 if lab == "ÉCHELLE" else 6.6, cw - 12),
-                gras, 7.2 if lab == "ÉCHELLE" else 6.6, S.ink)
-            if l2:
-                d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12), S.f_b, 6.2, S.ink)
-            x += cw
+        self._peindre_cartouche(d, cases)      # (le cartouche du gabarit : acier/note_a3/cartouche.py)
 
 
 def _essai(R, doc_meta, variante, chemin):

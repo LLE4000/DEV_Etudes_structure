@@ -13,10 +13,11 @@ from dataclasses import replace
 
 from acier.formats import F
 from acier.js import mn
-from acier.assemblages import developpement as D
+from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
 from acier.assemblages import materiau as MT
-from acier.assemblages.developpement import Sub, Texte, fmt, gamma_net, valeur
+from acier.note_a3.developpement import Sub, Texte, fmt, valeur
+from acier.assemblages.developpement_briques import gamma_net
 from . import formules as FO
 
 

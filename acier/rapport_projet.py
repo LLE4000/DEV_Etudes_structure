@@ -67,10 +67,11 @@ def en_a3(projet) -> bool:
 
 
 def papier(a3):
-    """Le papier de la garde, du sommaire et du récapitulatif : A3 paysage dans un rapport en A3, A4 portrait sinon."""
+    """Le papier de la garde, du sommaire et du récapitulatif : A3 paysage dans un rapport en A3 (le papier du
+    gabarit des notes acier, ``acier/note_a3/document.PAPIER``), A4 portrait sinon."""
     if a3:
-        from acier.assemblages.note_a3 import A3L
-        return A3L
+        from acier.note_a3.document import PAPIER
+        return PAPIER
     return A4P
 
 

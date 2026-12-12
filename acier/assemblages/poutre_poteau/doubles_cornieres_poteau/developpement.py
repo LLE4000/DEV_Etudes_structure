@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Le développement de chaque vérification des DOUBLES CORNIÈRES SUR POTEAU pour la note A3 (contrat :
-``acier/assemblages/developpement.py``).
+``acier/note_a3/developpement.py``).
 
 La brique de la famille (``poutre_poutre/doubles_cornieres/developpement.py``) écrit les vérifications communes, sur
 une VUE de ``R`` qui porte le drapeau des corrections C1–C7 (ce moteur les applique toujours : bloc de l'aile A,
@@ -14,8 +14,9 @@ import math
 
 from acier.formats import F
 from acier.js import AttrDict, mn
-from acier.assemblages import developpement as D
-from acier.assemblages.developpement import Sub, Texte, fmt, gamma_net, valeur
+from acier.note_a3 import developpement as D
+from acier.note_a3.developpement import Sub, Texte, fmt, valeur
+from acier.assemblages.developpement_briques import gamma_net
 from acier.assemblages.poutre_poutre.doubles_cornieres import developpement as FAMILLE
 
 S3 = math.sqrt(3)

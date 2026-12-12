@@ -594,8 +594,8 @@ Décisions du bureau (10/12/2026), prises sur le modèle de ses notes manuelles 
 - **Chaque vérification** : un titre numéroté et sa référence, le taux et OK / NON OK à droite du titre, puis trois
   colonnes — formule, valeurs remplacées, résultat avec son unité. La pression diamétrale a son petit tableau des
   deux directions. Aucune formule n'est retirée faute de place : la note continue sur une page de plus.
-- **Limites** : tableau « Limite | calcul | N/mm² » en tête de la colonne grise, écrit « fy/γM0 = 355/1,00 » puis
-  « 355,0 ».
+- **Limites** : tableau « Limite | calcul | N/mm² », écrit « fy/γM0 = 355/1,00 » puis « 355,0 » (le 12/12/2026, il
+  quitte la colonne grise : c'est le chapitre 1 de la deuxième colonne — voir le lot suivant).
 - **Taux** : une décimale dans tout le document A3 (titres, bandeau, récapitulatif de la note et du document), par la
   règle de l'écran du site, qui ne quitte pas la bande de couleur (un taux de 100,02 % s'écrit 100,1 % NON OK). La
   note A4 garde ses taux entiers.
@@ -620,3 +620,31 @@ imprimée, papier, taux, document mixte, parité site / Streamlit, non-chevauche
 `tests/test_note_a3_substitutions.py` (chaque valeur remplacée réévaluée hors moteur redonne le résultat imprimé).
 
 Reste à convertir : les platines d'about (poutre–poutre et poutre–poteau), les éclisses, le pied de poteau.
+
+## Lot du 12/12/2026 : le gabarit A3 PARTAGÉ des notes acier ; le dessin prend la colonne grise
+
+Décision du propriétaire (12/12/2026) : « le dessin est trop petit parce que tu as mis les limites en 1 ». Pour TOUTES
+les notes du module acier :
+
+- **La colonne grise est celle du DESSIN** : les vues du type (élévation, vue en plan), aussi grandes que la colonne le
+  permet, de nouveau COTÉES (les cotations principales de l'écran ; texte imprimé à 7 pt, jamais sous 6 ; aucun texte
+  qui en chevauche un autre), puis les hypothèses s'il reste de la place (sinon elles passent dans les colonnes de
+  calcul). On regarde à gauche, on vérifie à droite. La vue de droite (ou la coupe) reste au plan de principe.
+- **« 1 Limites »** est le chapitre 1, en tête de la deuxième colonne, sous la même forme ; **« 2 Pinces et entraxes »**
+  (EN 1993-1-8 Tab. 3.3, une vérification avec son verdict) le suivant ; les vérifications sont numérotées ensuite, le
+  récapitulatif ferme la liste (il donne aux pinces leur numéro).
+- Le reste du style du 10/12 ne bouge pas.
+
+**Un kit, une source** : `acier/note_a3/` (la feuille, la description d'une page, la mise en page, la colonne du
+dessin, la composition, le contrat du développement, le taux, la note sans taux, le cartouche, le document — son
+`__init__.py` porte le MODE D'EMPLOI d'un module client). Il ne dépend d'aucun module client ; les assemblages en sont
+le premier client (`acier/assemblages/note_a3*.py`), les cornières, le choix de profilé et les soudures suivront. Le
+moteur des substitutions (`Sub`) a quitté le fichier des doubles cornières pour `acier/substitution.py` (les écrans des
+cornières, des soudures, du garde-corps, des éclisses et des fondations de grues s'en servent aussi : leurs empreintes
+de calcul changent, leurs calculs non). L'évaluateur indépendant des valeurs remplacées est un outil de test partagé :
+`tests/note_a3_evaluateur.py`.
+
+*Où elles s'appliquent* : `acier/note_a3/`, `acier/substitution.py`, `acier/assemblages/note_a3*.py`. Preuves :
+`tests/test_note_a3.py` § 7 (la colonne grise est le dessin, coté, ≥ 6 pt ; les limites et les pinces sont des
+chapitres des colonnes de calcul ; le kit n'importe aucun client ; pas de copie ; quatre dispositions cassées exprès
+rougissent) et `tests/test_note_a3_substitutions.py` (inchangé dans ses comptes : 13 176 valeurs remplacées prouvées).
