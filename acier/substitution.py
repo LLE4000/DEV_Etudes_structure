@@ -80,10 +80,11 @@ _MOINS_UNAIRE = re.compile(r"(^|[(,]\s*)-(?=\S)")    # un moins en tête, après
 
 
 def _habiller(expr, numerique):
-    """Opérateurs et constantes en typographie : ** → exposant, sqrt → √,
-    abs → | |, * → · (littéral) ou × (numérique), point décimal → virgule,
-    facteurs d'unités → 10³ / 10⁶."""
+    """Opérateurs et constantes en typographie : ** → exposant (², ³, ⁴, ^1,5 ; tout autre exposant « ^ » :
+    « d^α », « (d/c1)^0,2 », que l'évaluateur des notes relit), sqrt → √, abs → | |, * → · (littéral) ou ×
+    (numérique), point décimal → virgule, facteurs d'unités → 10³ / 10⁶."""
     expr = expr.replace("**1.5", "^1,5").replace("**2", "²").replace("**3", "³").replace("**4", "⁴")
+    expr = expr.replace("**", "^")
     expr = re.sub(r"sqrt\(3\)", "√3", expr)
     expr = expr.replace("sqrt(", "√(")
     expr = re.sub(r"abs\(([^()]*)\)", r"|\1|", expr)
@@ -111,14 +112,19 @@ def litteral(s):
 
 
 def numerique(s):
-    """La forme numérique (valeurs imprimées)."""
+    """La forme numérique (valeurs imprimées). Un terme NÉGATIF élevé à une puissance s'écrit entre parenthèses :
+    « (−244,2)² » — « −244,2² » se lit −(244,2²) (NA3 4/7 : la contrainte de l'âme d'un joint par éclisses dont la
+    section nette n'existe pas)."""
     t = re.sub(r"(?<=[*/])1000(?![0-9.])", _KILO, s.template)
 
     def rep(m):
         ident = m.group(1)
         if ident in _FONCTIONS:
             return ident
-        return terme(s.vals[ident]) if ident in s.vals else ident
+        if ident not in s.vals:
+            return ident
+        txt = terme(s.vals[ident])
+        return "(" + txt + ")" if txt.startswith("−") and m.string.startswith("**", m.end()) else txt
     return _habiller(_IDENT.sub(rep, t), True)
 
 
