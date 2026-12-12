@@ -13,15 +13,13 @@ deux assembleurs du document — le rapport de projet de Streamlit (``acier/rapp
 type (``generer_note(R, infos, chemin)``, la signature de la note A4).
 
 La note A3 d'un assemblage (``generer``) suit le GABARIT A3 des notes acier (``acier/note_a3`` : le kit partagé,
-dont les assemblages sont un client — décision du 12/12/2026 : le dessin coté prend la colonne grise, « 1 Limites »
-est le chapitre 1 de la deuxième colonne) : la ou les pages de calcul (``note_a3_textes`` compose, le kit dessine),
-puis le PLAN DE PRINCIPE du type — mêmes vues, mêmes échelles normalisées (la plus grande qui fait tenir
-les trois vues), même cartouche, qui dit « A3 paysage » :
-
-- sur sa propre page A3 quand le calcul tient sur la page 1, ou quand sa suite remplit plus d'une colonne ;
-- à côté de la suite, sur la même page, quand ce qui reste après la page 1 tient dans UNE colonne (le
-  récapitulatif seul, le plus souvent) : le plan prend les deux tiers de droite, son cartouche le bas de la page —
-  une page de moins, sans rien retirer (``note_a3_plan`` : les dessins de la note et le plan sur l'A3).
+dont les assemblages sont un client — décisions du 12/12/2026 : le dessin coté prend la colonne grise de la page 1,
+« 1 Limites » est le chapitre 1 de la deuxième colonne, une page de calcul quand c'est possible) : la ou les pages de
+calcul (``note_a3_textes`` compose, le kit dessine), puis le PLAN DE PRINCIPE du type — le plan de production : mêmes
+vues, mêmes échelles normalisées (la plus grande qui fait tenir les trois vues), même cartouche, qui dit « A3
+paysage » — TOUJOURS sur sa propre page, après le calcul, sans aucun calcul dessus (« il y a évidemment une deuxième
+page avec le plan de production. Il ne faut pas tout contracter en un. » ; ``note_a3_plan`` : les dessins de la note
+et le plan sur l'A3).
 
 Un assemblage SEUL (le bouton « Note PDF » de l'écran Streamlit de son type) est un document d'un assemblage : la
 même règle (``note_seule``) — le site et Streamlit impriment la même note."""
@@ -30,10 +28,9 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from acier.note_a3 import document as DOC
-from acier.note_a3.feuille import A3L
 from acier.note_a3.mise_en_page import NoteA3
 from acier.assemblages import note_a3_textes as TX
-from acier.assemblages.note_a3_plan import BAS_PARTAGE, plan_a3, plan_dans
+from acier.assemblages.note_a3_plan import plan_a3
 
 # les types dont la note est en A3 (clés du registre) — les autres gardent la note A4
 TYPES = ("doubles_cornieres", "plat_ame", "plat_ame_poteau", "doubles_cornieres_poteau")
@@ -106,14 +103,7 @@ def generer(T, R, infos=None, chemin=None):
     doc_meta = DOC.doc_meta(infos)
     doc_meta["visserie"] = infos.get("visserie", "")
     pp = plan_a3(T.plan)(R, doc_meta)
-
-    def plan(d, n):
-        """Le plan de principe : à côté de la suite quand elle le laisse (``zone_libre``), sur sa page sinon."""
-        if n.zone_libre:
-            return plan_dans(pp, d, *n.zone_libre)
-        d.new_page(A3L)
-        return pp.construire(d)
-    octets, n, warn = DOC.ecrire(TX.page(T, R, doc_meta), plan, bas_partage=BAS_PARTAGE, titre=doc_meta["titre"])
+    octets, n, warn = DOC.ecrire(TX.page(T, R, doc_meta), lambda d, _n: pp.construire(d), titre=doc_meta["titre"])
     if chemin:
         with open(chemin, "wb") as fh:
             fh.write(octets)

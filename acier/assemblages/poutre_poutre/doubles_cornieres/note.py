@@ -672,8 +672,7 @@ class PlanPrincipe:
 
     def poser_vues(self, d, x_zone, zone_y1, zone_h, choix):
         """Les trois vues de ``choix`` (``choisir``) dans la zone d'origine ``x_zone``, de bas ``zone_y1`` et de
-        hauteur ``zone_h`` — la page entière ici ; une partie de page dans la note A3 (acier/assemblages/note_a3.py),
-        quand le plan partage la dernière page de calcul."""
+        hauteur ``zone_h`` (la page entière, sous son titre et au-dessus de son cartouche)."""
         S = self.S
         _dnm, s, _nom, slots, t = choix
         for i, x, yy in slots:

@@ -79,9 +79,14 @@ def bloc(dev, cle, titre, ref, eta, ok, sans, gouverne=False):
                 lignes=lignes(dev, sans), fin=fin(dev.fin, sans), gouverne=gouverne)
 
 
+SEP_PIECES = " · "            # deux pièces aux mêmes limites partagent leurs lignes : « Cornières … · Poutre portée … »
+
+
 def limites(lims):
     """« Limites » : les limites que le moteur calcule et nomme, rangées par pièce — (usage, « fy/γM0 = 355/1,00 »,
-    « 355,0 ») ; l'unité dans l'en-tête quand toutes la partagent."""
+    « 355,0 ») ; l'unité dans l'en-tête quand toutes la partagent. Deux pièces dont les lignes sont IDENTIQUES
+    (même usage, même calcul, même valeur : deux pièces de la même nuance et de la même classe d'épaisseur) n'en
+    impriment qu'une fois, sous leurs deux noms (``SEP_PIECES``) — une information à un seul endroit."""
     pieces, unites = [], set()
     for L in lims:
         g, m, r = D.colonnes(L.sub)
@@ -91,8 +96,16 @@ def limites(lims):
             pieces.append((L.piece, []))
         pieces[-1][1].append((L.usage, g + (" " + m if m else ""), num, un))
     commune = unites.pop() if len(unites) == 1 else ""
-    return Limites([(p, [(u, cal, (num[2:] if num.startswith("= ") else num) + ("" if commune else " " + un))
-                         for u, cal, num, un in us]) for p, us in pieces], commune)
+    reunies = []
+    for p, us in pieces:
+        meme = next((r for r in reunies if r[1] == us), None)
+        if meme:
+            meme[0].append(p)
+        else:
+            reunies.append(([p], us))
+    return Limites([(SEP_PIECES.join(ps), [(u, cal, (num[2:] if num.startswith("= ") else num)
+                                            + ("" if commune else " " + un)) for u, cal, num, un in us])
+                    for ps, us in reunies], commune)
 
 
 def chapitre_limites(lims):

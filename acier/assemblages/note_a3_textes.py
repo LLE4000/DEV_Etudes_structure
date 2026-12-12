@@ -13,9 +13,10 @@ l'assemblage montre ; la forme est celle du kit (``composer``) :
 - les chapitres : « 1 Limites » (``developpement.limites``), « 2 Pinces et entraxes » (EN 1993-1-8 Tab. 3.3, ``R.dist``,
   avec son verdict), puis les vérifications ACTIVES groupées par élément physique (``c.grp``, dans l'ordre de
   ``synthese.ELEMENTS``), dans l'ordre du moteur ; titres courts : ceux de la synthèse de l'écran (``synthese.court``) ;
-- le récapitulatif : une ligne par vérification, puis les pinces (avec leur numéro de chapitre), la géométrie quand
-  elle ne va pas, le taux maximal (aucun sans les taux) et la vérification dimensionnante ;
-- le bandeau, les hypothèses et la conclusion : ceux de la note A4 du type, réemployés.
+- le récapitulatif : une ligne par vérification, puis les pinces (avec leur numéro de chapitre) et la géométrie quand
+  elle ne va pas ; le taux maximal et la vérification dimensionnante sont dans le bandeau, et nulle part ailleurs ;
+- le bandeau, les hypothèses et la conclusion (posée par le kit sous le récapitulatif) : ceux de la note A4 du type,
+  réemployés.
 
 ``T`` est la description d'un type (``note_a3.Type``) : sa note A4, son plan de principe, son développement, sa
 synthèse, ses schémas, sa notation."""
@@ -73,17 +74,15 @@ def chapitres(T, R):
     return out
 
 
-def recap_fin(T, R, sans, num_pinces=None):
-    """Les lignes qui ferment le récapitulatif : les pinces (leur numéro de chapitre), la géométrie quand elle ne va
-    pas, le taux maximal (aucun sans les taux) et la vérification dimensionnante, avec le verdict de l'assemblage."""
+def recap_fin(R, num_pinces=None):
+    """Les lignes qui ferment le récapitulatif : les pinces (leur numéro de chapitre) et la géométrie quand elle ne
+    va pas. Le taux maximal et la vérification dimensionnante n'y sont pas : le bandeau les donne déjà (une information
+    à un seul endroit, 12/12/2026), et la conclusion qui suit dit le verdict."""
     out = []
     if R.dist:
-        out.append(("Pinces et entraxes (EN 1993-1-8 Tab. 3.3)", bool(R.dist_ok), num_pinces or ""))
+        out.append((TITRE_PINCES + " (" + REF_PINCES.replace(" (mm)", "") + ")", bool(R.dist_ok), num_pinces or ""))
     if not R.geo_ok:
         out.append(("Géométrie de l'assemblage", False))
-    if R.gov:
-        out.append((("Dimensionnant : " if sans else "Taux maximal " + taux_max(R) + " — dimensionnant : ")
-                    + T.synthese.court(R.gov), bool(R.verified)))
     return out
 
 
@@ -116,5 +115,5 @@ def page(T, R, doc_meta):
         dessinateur=PL.DessinateurSchemas(T.peindre),
         hypotheses=[ST.masquer(h, sans) for h in T.hypotheses(R)],
         chapitres=ch, groupes=gr, recap=CO.recap(gr, sans),
-        recap_fin=recap_fin(T, R, sans, ch[-1].numero if R.dist else None),
+        recap_fin=recap_fin(R, ch[-1].numero if R.dist else None),
         pied=[T.legende, PL.notations(T.notations)], num_recap=n_recap, doc=doc_meta)

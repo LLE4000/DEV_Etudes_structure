@@ -157,11 +157,21 @@ def _couleur(style, etat):
     return {"ok": style.ok, "att": style.att, "av": style.att, "ko": style.ko}.get(etat, style.mut)
 
 
-def lignes_sommaire(elems, style):
+def lignes_sommaire(elems, style, a3=False):
+    """Les lignes du sommaire de la garde, une par note. Dans un document en A3 (``a3``), le titre et la page
+    seulement : la description, le taux et l'état de chaque assemblage sont au récapitulatif qui suit (une information
+    à un seul endroit, décision du 12/12/2026) ; l'A4 garde son sommaire, à l'octet."""
+    if a3:
+        return [dict(titre=f"{modele.repere(e) or '—'} — {titre_de(e['type'])}", pages=n) for (e, _i, _p, n) in elems]
     return [dict(titre=f"{modele.repere(e) or '—'} — {titre_de(e['type'])}",
                  sous=modele.description(e.get("values")), etat=ETATS[info["etat"]],
                  couleur=_couleur(style, info["etat"]), pages=n)
             for (e, info, _pdf, n) in elems]
+
+
+def ligne_recap_sommaire(n_recap, sous, a3=False):
+    """La ligne « Récapitulatif des assemblages » du sommaire ; en A3, sans le sous-titre qui dit ce qu'il contient."""
+    return [dict(titre=TITRE_RECAP, pages=n_recap)] if a3 else [dict(titre=TITRE_RECAP, sous=sous, pages=n_recap)]
 
 
 def pages_recap(n_elems):
@@ -234,16 +244,16 @@ def generer_rapport(projet, infos):
     infos = infos or {}
     elems = notes(projet, infos)
     S = Encre()
-    lignes = lignes_sommaire(elems, S)
+    a3 = en_a3(projet)
+    lignes = lignes_sommaire(elems, S, a3)
     n_recap = pages_recap(len(elems))
-    avant = [dict(titre=TITRE_RECAP, sous="Taux de travail et vérification dimensionnante de chaque assemblage",
-                  pages=n_recap)]
+    avant = ligne_recap_sommaire(n_recap, "Taux de travail et vérification dimensionnante de chaque assemblage", a3)
     doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
     doc_meta["bureau"], doc_meta["titre"] = BUREAU, TITRE
 
     fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="garde_assemblages_")
     os.close(fd)
-    page = papier(en_a3(projet))
+    page = papier(a3)
     d = Doc(chemin, page, title=f"Note de calcul — {TITRE}")
     d.new_page(page)
     n_garde = S.garde_lignes(d, doc_meta, lignes, legende=LEGENDE, avant=avant)

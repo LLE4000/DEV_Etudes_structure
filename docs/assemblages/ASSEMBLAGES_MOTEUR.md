@@ -648,3 +648,35 @@ de calcul changent, leurs calculs non). L'évaluateur indépendant des valeurs r
 `tests/test_note_a3.py` § 7 (la colonne grise est le dessin, coté, ≥ 6 pt ; les limites et les pinces sont des
 chapitres des colonnes de calcul ; le kit n'importe aucun client ; pas de copie ; quatre dispositions cassées exprès
 rougissent) et `tests/test_note_a3_substitutions.py` (inchangé dans ses comptes : 13 176 valeurs remplacées prouvées).
+
+## Lot du 12/12/2026 (suite) : les pages des notes acier, le plan de production sur sa page, des textes sobres
+
+Décisions du propriétaire (12/12/2026, deuxième et troisième messages), pour TOUTES les notes du module acier :
+
+- **La colonne grise n'est que sur la page 1.** Une page de suite a trois colonnes de calcul sur toute la largeur.
+- **Une page de calcul quand c'est possible, deux au plus** (« pour les assemblages métalliques, une page c'est bien,
+  si c'est possible »). Cela se gagne par la place et par la sobriété, jamais en retirant une formule, une valeur
+  remplacée ou une vérification : interligne des lignes de calcul 9,4 pt (celui des notes du bureau) ; le
+  récapitulatif continue dans la colonne suivante au lieu de laisser un blanc ; deux pièces aux mêmes limites (même
+  nuance, même classe d'épaisseur) ne les impriment qu'une fois ; la conclusion suit le récapitulatif, sur la
+  dernière page de calcul.
+- **Le plan de production (le plan de principe) a toujours sa propre page**, après le calcul, sans aucun calcul
+  dessus : « il y a évidemment une deuxième page avec le plan de production. Il ne faut pas tout contracter en un. »
+  Le partage « suite du calcul + plan » sur une même page n'existe plus.
+- **Pas de blabla** : une information à un seul endroit. Les lignes « où / quoi » ne répètent plus la désignation des
+  pièces (profil, nuance, dimensions : dans le bandeau, les limites et les formules) ni les références (sur la ligne du
+  titre) ; le récapitulatif de la note ne répète plus le taux maximal ni la dimensionnante (dans le bandeau) ; le
+  sommaire de la garde d'un document A3 ne donne que le titre et la page de chaque note (la description, le taux et
+  l'état sont au récapitulatif du document).
+
+Les cas par défaut des quatre types convertis tiennent sur deux pages de calcul ; aucun ne tient sur une : après la
+page 1, il leur reste de 0,5 colonne (plat d'âme sur poteau, 11 vérifications) à 2,5 colonnes (doubles cornières,
+22 vérifications) — le chapitre des limites, les pressions diamétrales et leur tableau des deux directions, le
+récapitulatif. Les cas les plus lourds (doubles cornières à 26 et 27 vérifications) en prennent trois.
+
+*Où elles s'appliquent* : `acier/note_a3/` (mise en page, composition, document), `acier/assemblages/note_a3*.py`, les
+`developpement.py` des quatre variantes (lignes « où / quoi »), `acier/rapport_projet.py` et
+`api_web/note_assemblages.py` (le sommaire de la garde en A3). Preuves : `tests/test_note_a3.py` § 8 (aucun fond gris
+après la page 1, lu dans le PDF ; pages de suite en pleine largeur ; le plan sur sa page, sans calcul ; récapitulatif
+puis conclusion sur la dernière page de calcul ; pages de calcul des cas par défaut figées ; trois dispositions
+cassées exprès rougissent).

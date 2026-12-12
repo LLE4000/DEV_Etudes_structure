@@ -113,7 +113,8 @@ class Page:
     """Ce que le client compose pour la mise en page."""
     titre: str                                           # pour l'en-tête d'une page de suite
     bandeau: Callable                                    # bandeau(d) → y : le bas du bandeau de la page 1
-    conclusion: Optional[Callable]                       # conclusion(d, x, w) → hauteur (au bas, x et w donnés)
+    conclusion: Optional[Callable]                       # conclusion(d, x, w) → hauteur, dessinée au bas de la page
+                                                         # (``BAS``) : le kit la pose sous le récapitulatif
     vues: Sequence[Vue]                                  # la colonne du dessin, dans l'ordre
     dessinateur: object                                  # le dessinateur du client (``dessins.Dessinateur``)
     hypotheses: Sequence[str]

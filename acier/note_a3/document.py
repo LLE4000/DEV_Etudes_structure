@@ -7,8 +7,9 @@ calcul, la planche (le plan de principe d'un assemblage). Un taux du récapitula
 notes, à une décimale (``taux_recap``).
 
 ``ecrire`` fait la note A3 d'une ``Page`` composée par le client : les pages de calcul (``mise_en_page.NoteA3``), puis
-ce que le client y ajoute (``apres(d, note)`` : sa planche, sur la place que la dernière page de calcul laisse libre —
-``note.zone_libre`` — ou sur sa propre page)."""
+sa planche (``apres(d, note)`` : le plan de production d'un assemblage), TOUJOURS sur sa propre page, après le calcul —
+aucun calcul n'est rangé sur la page de la planche (décision du propriétaire du 12/12/2026 : « il y a évidemment une
+deuxième page avec le plan de production. Il ne faut pas tout contracter en un. »)."""
 import io
 from datetime import datetime
 
@@ -33,16 +34,16 @@ def doc_meta(infos=None):
     return meta
 
 
-def ecrire(page, apres=None, bas_partage=None, titre=TITRE):
-    """``(octets, note, avertissements)`` : la note A3 de ``page`` ; ``apres(d, note)`` (le client) pose ce qui suit
-    le calcul et rend ses avertissements ; ``bas_partage`` : le bas de la colonne de calcul qui partagerait sa page
-    avec la planche du client (None : jamais de partage)."""
+def ecrire(page, apres=None, titre=TITRE):
+    """``(octets, note, avertissements)`` : la note A3 de ``page`` ; ``apres(d, note)`` (le client) dessine sa planche
+    sur la page neuve que le kit lui ouvre après la dernière page de calcul, et rend ses avertissements."""
     tampon = io.BytesIO()
     d = Doc(tampon, A3L, title=titre)
     d.new_page(A3L)
-    n = NoteA3(page, bas_partage=bas_partage)
+    n = NoteA3(page)
     warn = list(n.construire(d))
     if apres is not None:
+        d.new_page(A3L)
         warn += list(apres(d, n))
     d.save()
     return tampon.getvalue(), n, warn

@@ -19,16 +19,20 @@ La page 1 (décisions du propriétaire du 10/12/2026 et du 12/12/2026) :
   formule » | « = valeurs remplacées » | « = résultat » en gras, aligné à droite | unité) ; le petit tableau des deux
   directions ; la dernière ligne nette (« η = Ed/Rd = … = … % » ou, sans les taux, « sollicitant : … · résistant :
   … ») ;
-- le RÉCAPITULATIF en fin de développement, la conclusion au bas de la dernière colonne de la page 1.
+- le RÉCAPITULATIF ferme le calcul, la CONCLUSION du client le suit (sur la dernière page de calcul).
 
 AUCUNE vérification n'est retirée faute de place : un chapitre qui ne tient plus passe à la colonne suivante, puis à
-une page de SUITE (même charte, trois colonnes de calcul encadrées ; la numérotation continue). Rien n'est tronqué : un
-texte trop long se replie dans sa colonne ; un mot qui ne tiendrait pas dans la sienne est relevé (``warnings``), comme
-un débordement vertical ou un texte de dessin sous 6 pt.
+une page de SUITE — SANS colonne grise (décision du 12/12/2026 : « sur la première page il y a toujours le cadre gris,
+mais on n'est pas obligé de l'avoir sur les pages 2, 3, 4 »), trois colonnes de calcul encadrées sur toute la largeur,
+la numérotation continue. Un chapitre n'est jamais coupé ; le récapitulatif, un tableau, CONTINUE dans la colonne
+suivante (« Récapitulatif (suite) ») plutôt que de laisser un blanc. La planche du client a sa propre page
+(``document.ecrire``). Rien n'est tronqué : un texte trop long se replie dans sa colonne ; un mot qui ne tiendrait pas
+dans la sienne est relevé (``warnings``), comme un débordement vertical ou un texte de dessin sous 6 pt.
 
 Ce qui a été imprimé est relevé, pour les tests : ``blocs_imprimes`` (les vérifications), ``chapitres_imprimes``
 (numéro, clé, page, colonne — la colonne 0 de la page 1 est la colonne grise), ``lignes_imprimees``,
-``limites_imprimees``, ``dessins_poses`` et ``colonne_grise``.
+``limites_imprimees``, ``dessins_poses``, ``colonne_grise``, ``disposition`` (par page : la colonne grise, les cadres
+de calcul) et ``conclusion_posee`` (page, colonne).
 """
 from ndc_pdf.kit import Frame, mix
 from ndc_pdf.styles import Encre
@@ -38,7 +42,7 @@ from acier.note_a3.feuille import A3L, BAS, M, L_GAUCHE, PAD, colonnes_calcul, c
 from acier.note_a3.page import FinSansTaux, Limites, Sens, Tableau
 from acier.note_a3.sans_taux import verdict
 
-S_CORPS, LEAD = 7.6, 9.9     # les lignes de calcul
+S_CORPS, LEAD = 7.6, 9.4     # les lignes de calcul (l'interligne des notes du bureau : une page quand c'est possible)
 S_TITRE = 10.0               # le titre d'un chapitre (et son verdict)
 S_REF = 6.5                  # la référence, les notes
 S_GROUPE = 8.2               # le titre d'un groupe (élément physique)
@@ -48,9 +52,11 @@ S_HYP, LEAD_HYP = 6.9, 8.9   # les hypothèses
 X_MILIEU = 0.43              # le début de la colonne « = valeurs remplacées », en fraction de la largeur
 W_UNITE = 30                 # la colonne des unités, à droite du résultat
 G_SENS = 46                  # la colonne « sens » du tableau des deux directions
-ESPACE_BLOC = 7              # entre deux chapitres
+ESPACE_BLOC = 6              # entre deux chapitres
 BOLD = "Carlito-Bold"
 TITRE_HYPOTHESES = "Hypothèses"
+TITRE_RECAP = "Récapitulatif"
+RECAP_MIN = 3                # un récapitulatif coupé garde au moins trois lignes de chaque côté
 
 
 class NoteA3:
@@ -58,21 +64,20 @@ class NoteA3:
     Après ``construire`` : ``warnings`` (débordements, mots trop longs pour leur colonne, texte de dessin sous 6 pt :
     vide si tout tient), les relevés de ce qui a été imprimé (voir l'en-tête), ``pages``."""
 
-    def __init__(self, page, style=None, bas_partage=None):
+    def __init__(self, page, style=None):
         self.P = page
         self.S = style or Encre()
         self.warnings, self.blocs_imprimes, self.lignes_imprimees = [], [], []
         self.chapitres_imprimes, self.limites_imprimees, self.dessins_poses = [], [], []
         self.colonne_grise = None
+        self.conclusion_posee = None                   # (page, colonne) de la conclusion, sous le récapitulatif
         self.hypotheses_en_colonne = False
         self.pages = 1
+        # par page de calcul : ``page``, ``grise`` (la colonne grise : page 1 seulement) et ``cadres``, les cadres
+        # (``Frame``) de ses colonnes de calcul — leur ``y`` final dit jusqu'où chacun est rempli
+        self.disposition = []
         self._cle = None
         self._colonne = 0
-        # le PARTAGE de la dernière page : quand ce qui reste après la page 1 tient dans UNE colonne dont le bas est
-        # relevé à ``bas_partage`` (au-dessus du cartouche du plan), la page de suite n'a que cette colonne et
-        # ``zone_libre`` = (x, haut, largeur) : la place que le client donne à sa planche (None : pas de partage)
-        self.bas_partage = bas_partage
-        self.zone_libre = None
 
     # ------------------------------------------------------------ petits outils
     def _replier(self, d, txt, police, taille, largeur, ou):
@@ -354,7 +359,7 @@ class NoteA3:
         elif quoi[0] == "hypotheses":
             h = self._hypotheses(muet, essai, dessiner=False) + ESPACE_BLOC
         else:
-            h = self._recap(muet, essai, dessiner=False)
+            h = self._recap(muet, essai, False, *quoi[1:])
         del self.warnings[avant:]                        # (une mesure ne relève rien : le dessin relèvera)
         return h
 
@@ -367,17 +372,26 @@ class NoteA3:
         fr.down(4)
         return y0 - fr.y
 
-    # ------------------------------------------------------------ le récapitulatif
-    def _recap(self, d, fr, dessiner=True):
-        S = self.S
+    # ------------------------------------------------------------ le récapitulatif et la conclusion
+    def _recap(self, d, fr, dessiner=True, a=0, b=None):
+        """Le récapitulatif, ses lignes ``a`` à ``b`` (toutes par défaut) : il CONTINUE dans la colonne suivante
+        (« Récapitulatif (suite) ») plutôt que de laisser un blanc. Sa dernière partie porte les lignes de fin et la
+        CONCLUSION : la note finit par son verdict, sur sa dernière page."""
+        S, tab = self.S, self.P.recap
+        n = len(tab.lignes)
+        b = n if b is None else b
         y0 = fr.y
-        self._titre_numerote(d, fr, self._num_recap, "Récapitulatif", dessiner)
-        if dessiner:
+        self._titre_numerote(d, fr, self._num_recap, TITRE_RECAP + (" (suite)" if a else ""), dessiner)
+        if dessiner and not a:
             self.chapitres_imprimes.append((self._num_recap, "recapitulatif", self.pages, self._colonne))
-        self._tableau(d, fr, self.P.recap, dessiner)
-        # les lignes de fin (pinces, géométrie, taux maximal et dimensionnant) : le verdict à droite ; un chapitre
-        # numéroté (les pinces) porte son numéro dans la colonne des numéros
-        larg = self.P.recap.largeurs or [0.07]
+        self._tableau(d, fr, Tableau(tab.entetes, tab.lignes[a:b], tab.droite, tab.largeurs,
+                                     tab.etat[a:b] if tab.etat else None), dessiner)
+        if b < n:
+            fr.down(ESPACE_BLOC)
+            return y0 - fr.y
+        # les lignes de fin (pinces, géométrie) : le verdict à droite ; un chapitre numéroté (les pinces) porte son
+        # numéro dans la colonne des numéros
+        larg = tab.largeurs or [0.07]
         x_v = fr.x + fr.w * larg[0]
         for fin in self.P.recap_fin:
             txt, ok = fin[0], fin[1]
@@ -395,8 +409,27 @@ class NoteA3:
             fr.down(2.2)
             if dessiner:
                 d.line(fr.x, fr.y + 0.6, fr.x1, fr.y + 0.6, mix(S.rule, S.ink, 0.05), 0.35)
+        if self.P.conclusion:
+            fr.down(ESPACE_BLOC)
+            x, w = fr.x, fr.w
+            h = self.P.conclusion(_Muet(d), x, w)
+            fr.down(h)
+            if dessiner:
+                # la conclusion du client se dessine au bas de la page (``BAS``) : le kit la pose sous le récapitulatif
+                self.P.conclusion(_Decale(d, fr.y - BAS), x, w)
+                self.conclusion_posee = (self.pages, self._colonne)
         fr.down(ESPACE_BLOC)
         return y0 - fr.y
+
+    def _recap_coupe(self, d, fr, a):
+        """Le dernier ``b`` tel que les lignes ``a`` à ``b`` du récapitulatif tiennent dans ce qui reste de la colonne
+        ``fr`` (au moins ``RECAP_MIN`` lignes, et au moins autant après) — None : le récapitulatif passe entier à la
+        colonne suivante."""
+        n = len(self.P.recap.lignes)
+        for b in range(n - RECAP_MIN, a + RECAP_MIN - 1, -1):
+            if fr.fits(self._hauteur(d, fr, ("recap", a, b))):
+                return b
+        return None
 
     # ------------------------------------------------------------ la colonne grise : le dessin
     def _colonne_grise(self, d, x, top, w):
@@ -430,19 +463,6 @@ class NoteA3:
         return self._hypotheses(_Muet(d), essai, dessiner=False)
 
     # ------------------------------------------------------------ pages
-    def _tient_en_une(self, d, reste, top, w):
-        """Ce qui reste du flux (``reste``) tient-il dans UNE colonne de largeur ``w`` dont le bas est relevé à
-        ``bas_partage`` ? (le titre « (suite) » du groupe interrompu compris)"""
-        if self.bas_partage is None:
-            return False
-        fr = Frame(M + PAD, top - 3, w - 2 * PAD, self.bas_partage + 4)
-        h = 0.0
-        if reste and reste[0][0] == "bloc" and reste[0][2]:
-            h += self._hauteur(d, fr, ("groupe", reste[0][2] + " (suite)"))
-        for quoi in reste:
-            h += self._hauteur(d, fr, quoi)
-        return h <= fr.room()
-
     def _pied(self, d):
         """Les références et les notations, une ligne chacune ; une ligne qui ne tiendrait pas est relevée."""
         S = self.S
@@ -452,15 +472,16 @@ class NoteA3:
                 self.warnings.append(f"pied : « {txt[:40]}… » tient sur {len(lignes)} lignes")
             d.t(M, 26 - i * 8, lignes[0], S.f_b, 6.0, S.mut)
 
-    def _cadres(self, top, xs, w, bas_dernier=BAS):
+    def _cadres(self, top, xs, w):
         """Les colonnes encadrées ; chaque cadre est tracé quand il reçoit son premier élément (``_tracer``) : une
-        page de suite ne montre pas de cadre vide."""
+        page de suite ne montre pas de cadre vide. La page est relevée dans ``disposition``."""
         frames = []
-        for i, x in enumerate(xs):
-            bas = bas_dernier if i == len(xs) - 1 else BAS
-            fr = Frame(x + PAD, top - 3, w - 2 * PAD, bas + 4)
-            fr.boite = (x, bas, w, top - bas)
+        for x in xs:
+            fr = Frame(x + PAD, top - 3, w - 2 * PAD, BAS + 4)
+            fr.boite = (x, BAS, w, top - BAS)
             frames.append(fr)
+        self.disposition.append(dict(page=self.pages, grise=self.pages == 1 and self.colonne_grise is not None,
+                                     cadres=frames))
         return frames
 
     def _tracer(self, d, fr):
@@ -476,10 +497,7 @@ class NoteA3:
         top = P.bandeau(d) - 4
         self._colonne_grise(d, M, top, L_GAUCHE)
         xs, w_c = colonnes_calcul(W)
-        h_concl = 0.0
-        if P.conclusion:
-            h_concl = P.conclusion(d, xs[-1], w_c)
-        frames = self._cadres(top, xs, w_c, BAS + (h_concl + 6 if h_concl else 0))
+        frames = self._cadres(top, xs, w_c)
         self._pied(d)
         # le flux : les premiers chapitres (limites, pinces), les hypothèses que la colonne grise n'a pas gardées,
         # puis les groupes et leurs vérifications, le récapitulatif — un chapitre n'est jamais coupé, jamais retiré
@@ -489,7 +507,7 @@ class NoteA3:
         for g in P.groupes:
             flux.append(("groupe", g.titre))
             flux += [("bloc", b, g.titre) for b in g.blocs]
-        flux.append(("recap",))
+        flux.append(("recap", 0))
         i = 0
         fr = frames[0]
         self._colonne = 1
@@ -500,21 +518,20 @@ class NoteA3:
             if quoi[0] == "groupe" and k + 1 < len(flux):
                 h += self._hauteur(d, fr, flux[k + 1])      # un titre de groupe reste avec son premier chapitre
             if not fr.fits(h) and fr.y < fr.top - 8:
+                b = self._recap_coupe(d, fr, quoi[1]) if quoi[0] == "recap" else None
+                if b is not None:                            # le récapitulatif continue dans la colonne suivante
+                    self._tracer(d, fr)
+                    self._recap(d, fr, True, quoi[1], b)
+                    flux[k] = ("recap", b)
                 i += 1
-                if i >= len(frames):                         # une page de SUITE : trois colonnes encadrées
+                if i >= len(frames):
+                    # une page de SUITE : sans colonne grise, trois colonnes de calcul sur toute la largeur
                     d.new_page(A3L)
                     self.pages += 1
                     xs3, w3 = colonnes_suite(W)
-                    top = bandeau_suite(d, self.S, P.doc, P.titre, dessiner=False) - 4
-                    if self._tient_en_une(d, flux[k:], top, w3):
-                        # … ou UNE colonne, et la planche du client à côté (son cartouche occupe le bas de la page)
-                        bandeau_suite(d, self.S, P.doc, P.titre, " — suite et plan de principe")
-                        frames = self._cadres(top, [M], w3, self.bas_partage)
-                        self.zone_libre = (xs3[1], top, W - M - xs3[1])
-                    else:
-                        bandeau_suite(d, self.S, P.doc, P.titre)
-                        frames = self._cadres(top, xs3, w3)
-                        self._pied(d)
+                    top = bandeau_suite(d, self.S, P.doc, P.titre) - 4
+                    frames = self._cadres(top, xs3, w3)
+                    self._pied(d)
                     i = 0
                 fr = frames[i]
                 self._colonne = i + (1 if self.pages == 1 else 0)
@@ -533,11 +550,31 @@ class NoteA3:
                 self._hypotheses(d, fr)
                 fr.down(ESPACE_BLOC)
             else:
-                self._recap(d, fr)
+                self._recap(d, fr, True, quoi[1])
             if fr.overflow() > 1.0:
                 self.warnings.append(f"cadre {i + 1}, page {self.pages} : {fr.overflow():.0f} pt")
             k += 1
         return self.warnings
+
+
+class _Decale:
+    """Un ``Doc`` qui dessine décalé de ``dy`` (la conclusion du client, qui se dessine au bas de la page, posée sous
+    le récapitulatif)."""
+
+    def __init__(self, d, dy):
+        self._d, self._dy = d, dy
+
+    def t(self, x, y, *a, **k):
+        return self._d.t(x, y + self._dy, *a, **k)
+
+    def box(self, x, y, w, h, *a, **k):
+        return self._d.box(x, y + self._dy, w, h, *a, **k)
+
+    def line(self, x1, y1, x2, y2, *a, **k):
+        return self._d.line(x1, y1 + self._dy, x2, y2 + self._dy, *a, **k)
+
+    def __getattr__(self, nom):
+        return getattr(self._d, nom)
 
 
 class _Muet:

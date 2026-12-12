@@ -570,7 +570,7 @@ _el = rp.notes(_p, {"nom_projet": "Halle A", "partie": "Hall", "date": "02/11/20
 # (10/12/2026, le harnais SUIT) les trois assemblages sont d'un type CONVERTI : le rapport est ENTIER en A3 paysage
 # (acier/assemblages/note_a3.py) ; chaque note y est celle du générateur A3 — ses pages de calcul, puis le plan de
 # principe sur sa page, ou à côté de la suite quand elle tient dans une colonne (2 ou 3 pages ici)
-from acier.assemblages.note_a3 import A3L as _A3L  # noqa: E402
+from acier.note_a3.feuille import A3L as _A3L  # noqa: E402   (le papier : la feuille du gabarit partagé)
 _n = [n for (_e, _i, _pdf, n) in _el]
 _a3 = [all(abs(pg.rect.width - _A3L[0]) < 1 and abs(pg.rect.height - _A3L[1]) < 1
            for pg in pymupdf.open(stream=_pdf, filetype="pdf")) for (_e, _i, _pdf, _n_) in _el]

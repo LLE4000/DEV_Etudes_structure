@@ -61,9 +61,8 @@ def _bt_P(R, c):
     else:
         fted = FAMILLE.subs_ecran(vue(R), c)[2]
     frd = Sub("FRd", "min(FtRd, BpRd)", dict(FtRd=("Ft,Rd", R.Ft_Rd_g), BpRd=("Bp,Rd", R.Bp_Rd)), c.Rd, "kN")
-    ou = ("Groupe P : traction des boulons" + (" — chaînage, la force NEd seule (γMu)" if R.tying
-                                                else " (NEd, MEd et HEd·z), le plus tendu")
-          + " · poinçonnement de l'aile A sous la tête ou l'écrou (le poteau : ligne « poinçonnement »)")
+    ou = ("Boulon le plus tendu" + (" — chaînage, la force NEd seule (γMu)" if R.tying else " sous NEd, MEd et HEd·z")
+          + " · poinçonnement de l'aile A sous la tête ou l'écrou (celui du poteau : chapitre « Poinçonnement »)")
     return D.Developpement(c.key, ou, [fted, ft, bp, frd], D.fin(c, "Boulon le plus tendu", "Ft,Ed", "FRd"))
 
 

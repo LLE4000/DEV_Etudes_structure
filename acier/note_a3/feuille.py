@@ -2,8 +2,9 @@
 """Le gabarit A3 des notes acier — la FEUILLE (une responsabilité : le papier, ses marges, ses trois colonnes).
 
 Décisions du propriétaire du 10/12/2026 (A3 paysage pour tout le document : garde, récapitulatif, calcul, plan de
-principe) et du 12/12/2026 (« dans la note de calcul, il y a trois colonnes ») : à gauche la colonne GRISE du
-dessin, puis deux colonnes de calcul encadrées ; une page de suite a trois colonnes de calcul."""
+principe) et du 12/12/2026 (« dans la note de calcul, il y a trois colonnes ») : sur la page 1, à gauche la colonne
+GRISE du dessin, puis deux colonnes de calcul encadrées ; une page de suite n'a pas de colonne grise : trois colonnes
+de calcul sur toute la largeur."""
 from reportlab.lib.pagesizes import A3, landscape
 
 A3L = landscape(A3)          # le papier de TOUT le document A3 (garde, récapitulatif, notes, plans)

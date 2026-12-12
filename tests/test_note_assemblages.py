@@ -321,8 +321,8 @@ def controle_cas(liste):
         a3 = NA.a3_de({"assemblages": [el]})
         gen = NA.module_note(el["type"], a3)
         seule = gen.generer_note(R, RP.infos_note(NA.infos_projet(INFOS), el))
-        if a3:                                   # ses pages : celles du calcul, le plan sur la sienne ou partagée
-            PAGES_A3[nom] = gen.dernier_rendu.note.pages + (0 if gen.dernier_rendu.note.zone_libre else 1)
+        if a3:                                   # ses pages : celles du calcul, puis le plan sur la sienne
+            PAGES_A3[nom] = gen.dernier_rendu.note.pages + 1        # les pages de calcul, puis le plan (sa page)
         p1 = texte(pdf, 3, 3)
         e = chiffres_ecran(r)
         # 2a. les pages de l'assemblage sont celles de son générateur seul (après la garde et le récapitulatif) — leur
@@ -751,12 +751,14 @@ def fautes_sans_taux(liste):
         if reste:
             i = _POURCENT.search(_SEUIL.sub("", ts)).start()
             fautes.append((nom, "un pourcentage reste", len(reste), _SEUIL.sub("", ts)[max(0, i - 60):i + 12]))
-        if "η max" in ts or "η MAX" in ts or "Taux de travail" in ts or NA.SOUS_TITRE_RECAP_SANS_TAUX not in ts:
+        # (12/12/2026, le harnais SUIT) le sommaire de la garde d'un document A3 ne donne que le titre et la page :
+        # le sous-titre de la ligne « Récapitulatif » n'y est plus (une information à un seul endroit) ; l'A4 le garde
+        a3 = NA.a3_de({"assemblages": [el]})
+        if "η max" in ts or "η MAX" in ts or "Taux de travail" in ts or (NA.SOUS_TITRE_RECAP_SANS_TAUX in ts) != (not a3):
             fautes.append((nom, "bandeau ou récapitulatif"))
         # (10/12/2026, le harnais SUIT) la note A3 : sa dernière ligne « η = FEd/FRd = 66,7/188,2 = 35,4 % » devient
         # « sollicitant : FEd = 66,7 kN · résistant : FRd = 188,2 kN » — les MÊMES grandeurs, plus souvent écrites avec
         # leur unité : l'ensemble est comparé, pas le nombre d'occurrences
-        a3 = NA.a3_de({"assemblages": [el]})
         ga, gs = _GRANDEUR.findall(ta), _GRANDEUR.findall(ts)
         if (set(ga) != set(gs)) if a3 else (sorted(ga) != sorted(gs)):
             fautes.append((nom, "E_d / R_d", sorted(set(ga) ^ set(gs))[:4]))

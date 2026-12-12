@@ -40,6 +40,15 @@ Chaque garantie rougit si on la retire :
      est imprimée telle quelle. Le kit ne dépend d'aucun module client et ce qui a été déplacé n'existe plus qu'à un
      endroit. Trois dispositions cassées exprès (les limites rendues à la colonne grise, des vues sans cotes, les
      pinces rendues à la colonne grise) rougissent leur contrôle.
+  8. LES PAGES (12/12/2026 : « sur la première page il y a toujours le cadre gris, mais on n'est pas obligé de l'avoir
+     sur les pages 2, 3, 4 » ; « une page c'est bien, si c'est possible » ; « il y a évidemment une deuxième page avec
+     le plan de production ») : la colonne grise n'est que sur la page 1 — une page de suite a trois colonnes de
+     calcul sur toute la largeur, sans fond gris (lu dans le PDF) ; le plan de principe a TOUJOURS sa page, la
+     dernière, sans aucun calcul dessus ; le récapitulatif ferme le calcul (il continue dans la colonne suivante
+     plutôt que de laisser un blanc) et la conclusion le suit, sur la dernière page de calcul ; deux pièces aux mêmes
+     limites ne les impriment qu'une fois ; le nombre de pages de calcul des cas par défaut est FIGÉ. Trois
+     dispositions cassées exprès (la colonne grise gardée en page 2, le plan rangé sur la dernière page de calcul,
+     une mise en page lâche) rougissent leur contrôle.
 
 Lancement : /usr/bin/python3.12 tests/test_note_a3.py
 """
@@ -445,12 +454,16 @@ def chevauchements(page):
     return out
 
 
+from acier.assemblages.poutre_poutre.doubles_cornieres.note import CART_H, M as M_PLAN  # noqa: E402
+BAS_CARTOUCHE = M_PLAN + CART_H + 8          # le haut du cartouche du plan de principe (son texte est en petit)
+
+
 def petits(page):
     """Les textes sous 5,95 pt hors du cartouche du plan de principe (bas de page)."""
     H = page.rect.height
     return [(round(x["size"], 1), x["text"].strip()[:16]) for b in page.get_text("dict")["blocks"]
             for ln in b.get("lines", []) for x in ln["spans"]
-            if x["text"].strip() and x["size"] < 5.95 and x["bbox"][1] < H - A3.BAS_PARTAGE]
+            if x["text"].strip() and x["size"] < 5.95 and x["bbox"][1] < H - BAS_CARTOUCHE]
 
 
 GELES = []
@@ -728,6 +741,168 @@ chk("pas de copie : chaque pièce du kit n'est définie qu'à un endroit (NoteA3
     not doubles and not os.path.exists(os.path.join(RACINE, "acier", "assemblages", "note_a3_page.py"))
     and not os.path.exists(os.path.join(RACINE, "acier", "assemblages", "developpement.py"))
     and evaluateurs == ["note_a3_evaluateur.py"], (doubles, evaluateurs))
+
+# ===================================================================== 8. les pages
+print("— 8. Les pages : la colonne grise en page 1 seulement, le plan de principe sur sa page, une page de calcul quand "
+      "c'est possible")
+from acier.note_a3 import document as DOC_, composer as CO_  # noqa: E402
+from ndc_pdf.styles import Encre as Encre_  # noqa: E402
+
+PANNEAU = tuple(int(Encre_().panel[i:i + 2], 16) / 255 for i in (1, 3, 5))
+# les pages de CALCUL des cas par défaut, figées (avec et sans les taux) — décision du 12/12/2026 : « on essaie de
+# limiter une note de calcul à une page quand c'est possible, ou alors à deux pages » ; aucune des quatre ne tient sur
+# une page sans retirer de formule (voir le rapport de la partie NA3 2/7)
+PAGES_DEFAUT = {"doubles_cornieres": 2, "plat_ame": 2, "plat_ame_poteau": 2, "doubles_cornieres_poteau": 2}
+
+
+def fonds_gris(page):
+    """Les grands fonds gris d'une page (la couleur de la colonne grise, plus de 300 pt de haut), lus dans le PDF."""
+    return [d_["rect"] for d_ in page.get_drawings() if d_.get("fill") and d_["rect"].height > 300
+            and all(abs(a_ - b_) < 0.006 for a_, b_ in zip(d_["fill"], PANNEAU))]
+
+
+def pages_fautes(pdf, rendu):
+    """Les fautes de pagination d'une note A3 (lues dans le PDF et dans le relevé de la mise en page)."""
+    n3 = rendu.note
+    f = []
+    with pymupdf.open(stream=pdf, filetype="pdf") as dd:
+        W = dd[0].rect.width
+        if dd.page_count != n3.pages + 1:
+            f.append(("pages", dd.page_count, "calcul", n3.pages))
+        # la colonne grise : page 1 seulement ; une page de suite a trois colonnes sur toute la largeur
+        for i, pg in enumerate(dd):
+            gris = fonds_gris(pg)
+            if i == 0 and len(gris) != 1:
+                f.append(("page 1 sans colonne grise", len(gris)))
+            if i > 0 and gris:
+                f.append(("colonne grise en page", i + 1))
+        for dp in n3.disposition:
+            cad = dp["cadres"]
+            if dp["page"] == 1:
+                if not dp["grise"] or len(cad) != 2:
+                    f.append(("page 1", dp["grise"], len(cad)))
+            elif dp["grise"] or len(cad) != 3 or abs(cad[0].x - FE.PAD - FE.M) > 0.5 \
+                    or abs(cad[-1].x + cad[-1].w + FE.PAD - (W - FE.M)) > 0.5:
+                f.append(("page de suite pas en pleine largeur", dp["page"], len(cad), round(cad[0].x)))
+        for i in range(1, n3.pages):
+            titres_ = [x for x in spans(dd[i]) if abs(x[2] - MP.S_TITRE) < 0.3 and re.match(r"\d+$", x[1])]
+            if not any(x[0].x0 < FE.M + FE.L_GAUCHE for x in titres_):
+                f.append(("rien dans l'ancienne colonne grise de la page", i + 1))
+        # le plan : la DERNIÈRE page, la sienne, sans aucun calcul
+        der = plat(dd[-1].get_text())
+        if "PLAN DE PRINCIPE" not in der or "Échelle" not in der:
+            f.append(("dernière page sans le plan", der[:60]))
+        if any(x in der for x in ("Récapitulatif", "Limites", "η =", "Pinces et entraxes", "sollicitant")):
+            f.append(("du calcul sur la page du plan", [x for x in ("Récapitulatif", "Limites", "η =") if x in der]))
+        if any("PLAN DE PRINCIPE" in plat(dd[i].get_text()) for i in range(n3.pages)):
+            f.append(("le plan sur une page de calcul",))
+    ch = n3.chapitres_imprimes
+    if not ch or max(c[2] for c in ch) > n3.pages:
+        f.append(("chapitre hors des pages de calcul", ch[-1:] if ch else None))
+    # le récapitulatif ferme le calcul, la conclusion le suit (dernière page de calcul)
+    if rendu.note.P.conclusion and (n3.conclusion_posee is None or n3.conclusion_posee[0] != n3.pages):
+        f.append(("conclusion", n3.conclusion_posee, n3.pages))
+    if ch and ch[-1][1] != "recapitulatif":
+        f.append(("le récapitulatif n'est pas le dernier", ch[-1]))
+    return f
+
+
+f8, pages_ = [], {}
+for tag, pdf, rendu, R, T in PDFS:
+    fp = pages_fautes(pdf, rendu)
+    if fp:
+        f8.append((tag, fp[:3]))
+    pages_[tag] = rendu.note.pages
+print("     pages de calcul : " + " ; ".join(f"{t.split(' · ')[0]}/{t.split(' · ')[1]} {n}" for t, n in pages_.items()
+                                           if t.endswith("avec taux")))
+chk(f"{len(PDFS)} notes : la colonne grise n'est que sur la PAGE 1 (aucun fond gris ensuite, lu dans le PDF) ; une page "
+    "de suite a trois colonnes de calcul sur toute la largeur ; le plan de principe a sa propre page, la dernière, sans "
+    "aucun calcul ; le récapitulatif ferme le calcul et la conclusion le suit, sur la dernière page de calcul",
+    not f8, f8[:3])
+fig = {t: n for t, n in pages_.items() if t.split(" · ")[1] == "défaut"}
+chk("le nombre de pages de CALCUL des cas par défaut est figé (" + ", ".join(f"{k} {v}" for k, v in PAGES_DEFAUT.items())
+    + " ; avec et sans les taux)", all(n == PAGES_DEFAUT[t.split(" · ")[0]] for t, n in fig.items())
+    and len(fig) == 2 * len(PAGES_DEFAUT), fig)
+coupes = [t for t, _p, rendu, _R, _T in PDFS if any(c[1] == "recapitulatif" for c in rendu.note.chapitres_imprimes)
+          and "Récapitulatif (suite)" in plat(textes(_p))]
+chk("… un récapitulatif qui ne tient plus dans sa colonne CONTINUE dans la suivante (« Récapitulatif (suite) ») au lieu "
+    "de laisser un blanc — au moins un cas lourd le montre", bool(coupes), coupes[:2])
+# deux pièces aux mêmes limites (même nuance, même classe d'épaisseur) : une seule fois, sous leurs deux noms
+lims_ = CO_.limites([D.Limite("Cornières S355", "flexion", Sub("fy/γM0", "fy/gM0", dict(fy=("fy", 355), gM0=("γM0", 1.0)),
+                                                                 355.0, "N/mm²", 1)),
+                     D.Limite("Poutre portée S355", "flexion", Sub("fy/γM0", "fy/gM0",
+                                                                   dict(fy=("fy", 355), gM0=("γM0", 1.0)), 355.0, "N/mm²", 1)),
+                     D.Limite("Poteau S355", "flexion", Sub("fy/γM0", "fy/gM0", dict(fy=("fy", 345), gM0=("γM0", 1.0)),
+                                                            345.0, "N/mm²", 1))])
+chk("… deux pièces aux limites identiques ne les impriment qu'une fois, sous leurs deux noms ; une pièce aux limites "
+    "différentes garde les siennes", [p_ for p_, _u in lims_.pieces] == ["Cornières S355" + CO_.SEP_PIECES
+                                                                       + "Poutre portée S355", "Poteau S355"],
+    lims_.pieces)
+
+# les dispositions CASSÉES exprès : chacune rougit son contrôle (le plat d'âme sur poteau et les doubles cornières)
+DC_ = asm("doubles_cornieres", "A1")
+R_DC_ = A._bilan(A._cfg(DC_), DC_)["R"]
+m_dc_ = NA.module_note("doubles_cornieres", True)
+
+
+def fautes_pages(mutation, defaire):
+    try:
+        mutation()
+        pdf_ = m_dc_.generer_note(R_DC_, {"nom_projet": "Essai"})
+        return pages_fautes(pdf_, m_dc_.dernier_rendu), m_dc_.dernier_rendu.note.pages
+    finally:
+        defaire()
+
+
+_cs, _pied_, _ecrire, _esp = MP.colonnes_suite, MP.NoteA3._pied, DOC_.ecrire, MP.ESPACE_BLOC
+
+
+def _gris_partout():
+    """L'ancienne page de suite : la colonne grise gardée (son fond peint, deux colonnes de calcul à sa droite)."""
+    MP.colonnes_suite = lambda W: FE.colonnes_calcul(W)
+
+    def pied(self, d):
+        if self.pages > 1:
+            d.box(FE.M, FE.BAS, FE.L_GAUCHE, d.H - 120 - FE.BAS, fill=self.S.panel)
+        _pied_(self, d)
+    MP.NoteA3._pied = pied
+
+
+def _plan_partage():
+    """L'ancien partage : le plan posé sur la dernière page de calcul (aucune page ouverte pour lui)."""
+    def ecrire(page, apres=None, titre=DOC_.TITRE):
+        import io as io_
+        from ndc_pdf.kit import Doc as Doc_
+        tampon = io_.BytesIO()
+        d = Doc_(tampon, FE.A3L, title=titre)
+        d.new_page(FE.A3L)
+        n = MP.NoteA3(page)
+        warn = list(n.construire(d)) + (list(apres(d, n)) if apres else [])
+        d.save()
+        return tampon.getvalue(), n, warn
+    DOC_.ecrire = ecrire
+
+
+def _defaire():
+    MP.colonnes_suite, MP.NoteA3._pied, DOC_.ecrire, MP.ESPACE_BLOC = _cs, _pied_, _ecrire, _esp
+
+
+for titre, mut, vise in (
+        ("la colonne grise gardée en page 2", _gris_partout,
+         ("colonne grise en page", "page de suite pas en pleine largeur", "rien dans l'ancienne colonne grise de la page")),
+        ("le plan rangé sur la dernière page de calcul", _plan_partage,
+         ("pages", "du calcul sur la page du plan", "le plan sur une page de calcul"))):
+    fautes_, _n = fautes_pages(mut, _defaire)
+    vues_ = {x[0] for x in fautes_}
+    chk(f"disposition cassée exprès — {titre} : le contrôle rougit ({', '.join(sorted(vues_))})",
+        bool(vues_ & set(vise)), fautes_[:3])
+_f, n_lache = fautes_pages(lambda: setattr(MP, "ESPACE_BLOC", 40), _defaire)
+chk(f"disposition cassée exprès — une mise en page lâche (40 pt entre deux chapitres) : les doubles cornières par "
+    f"défaut passent à {n_lache} pages de calcul, le contrôle des pages figées rougirait", n_lache != PAGES_DEFAUT[
+        "doubles_cornieres"], n_lache)
+_f, n_ok = fautes_pages(lambda: None, _defaire)
+chk("… et sans les mutations, la note des doubles cornières est propre et garde ses pages", not _f
+    and n_ok == PAGES_DEFAUT["doubles_cornieres"], (_f[:2], n_ok))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

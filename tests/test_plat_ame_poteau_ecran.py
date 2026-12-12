@@ -445,9 +445,21 @@ chk("« Appliquer » : VÉRIFICATION + plat et boulons recopiés",
         {k: at.session_state.get("fpc_" + k) for k in interface.CLES}).d_b + 1e-9)
 at.button(key="fpc_btn_reset").click(); run(at)
 at.button(key="fpc_btn_pdf").click(); run(at)
-chk("« 📄 PDF » depuis l'application : 2 pages",
-    bool(at.session_state.get("fpc_pdf_bytes"))
-    and pymupdf.open(stream=at.session_state["fpc_pdf_bytes"], filetype="pdf").page_count == 2)
+# (12/12/2026, le harnais SUIT) la note A3 : ses pages de calcul, puis le plan de principe TOUJOURS sur sa page (le
+# partage « suite + plan » n'existe plus) — ses pages sont celles du générateur A3 pour le même calcul
+def _pages_a3(pdf):
+    from acier.assemblages.note_a3 import note_seule as _ns
+    if not pdf:
+        return False
+    d_app = pymupdf.open(stream=pdf, filetype="pdf")
+    gen = _ns("acier.assemblages.poutre_poteau.plat_ame_poteau", "plat_ame_poteau")
+    d_a3 = pymupdf.open(stream=gen.generer_note(moteur.compute(), {}), filetype="pdf")
+    return (d_app.page_count == d_a3.page_count == gen.dernier_rendu.note.pages + 1 >= 2
+            and "PLAN DE PRINCIPE" in d_app[d_app.page_count - 1].get_text())
+
+
+chk("« 📄 PDF » depuis l'application : la note A3 du générateur (pages de calcul, puis le plan sur sa page)",
+    _pages_a3(at.session_state.get("fpc_pdf_bytes")))
 at.session_state["fpc_ui_onglet"] = "Note"; run(at)
 code = "\n".join(str(c.value) for c in at.code)
 chk("onglet Note : export texte avec statut, appui et références",
@@ -504,8 +516,8 @@ modele.ajouter(_p, "plat_ame_poteau", _defauts("plat_ame_poteau", appui=entrees.
 _el = rp.notes(_p, {"nom_projet": "Halle A", "partie": "Hall", "date": "01/11/2026", "indice": "0"})
 # (10/12/2026, le harnais SUIT) les trois assemblages sont d'un type CONVERTI : le rapport est ENTIER en A3 paysage
 # (acier/assemblages/note_a3.py) ; chaque note y est celle du générateur A3 — ses pages de calcul, puis le plan de
-# principe sur sa page, ou à côté de la suite quand elle tient dans une colonne (2 ou 3 pages ici)
-from acier.assemblages.note_a3 import A3L as _A3L  # noqa: E402
+# principe sur sa page (2 ou 3 pages ici)
+from acier.note_a3.feuille import A3L as _A3L  # noqa: E402   (le papier : la feuille du gabarit partagé)
 _n = [n for (_e, _i, _pdf, n) in _el]
 _a3 = [all(abs(pg.rect.width - _A3L[0]) < 1 and abs(pg.rect.height - _A3L[1]) < 1
            for pg in pymupdf.open(stream=_pdf, filetype="pdf")) for (_e, _i, _pdf, _n_) in _el]

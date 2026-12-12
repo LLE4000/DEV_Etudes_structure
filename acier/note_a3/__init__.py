@@ -2,13 +2,22 @@
 """Le GABARIT A3 des notes de calcul du module acier — un kit partagé, une source unique (décisions du propriétaire
 du 10/12/2026 et du 12/12/2026).
 
-Le gabarit : A3 paysage pour tout le document (garde, récapitulatif, calcul, planche) ; trois colonnes — à GAUCHE la
-colonne grise du DESSIN (les vues du type, aussi grandes que la colonne le permet, cotées, texte imprimé à 7 pt, puis
-les hypothèses s'il reste de la place), puis deux colonnes de calcul : « 1 Limites » en tête de la deuxième colonne,
-les pinces et entraxes ensuite, puis les vérifications numérotées — titre, référence, taux à une décimale et OK / NON
-OK à droite ; ligne « où / quoi » ; trois colonnes formule | valeurs remplacées | résultat + unité ; tableau des deux
-directions ; aucune formule retirée faute de place (la note continue sur une page de plus) ; le récapitulatif ;
-l'option « sans taux » sans aucun pourcentage. On regarde à gauche, on vérifie à droite.
+Le gabarit : A3 paysage pour tout le document (garde, récapitulatif, calcul, planche) ; sur la PAGE 1, trois colonnes —
+à GAUCHE la colonne grise du DESSIN (les vues du type, aussi grandes que la colonne le permet, cotées, texte imprimé à
+7 pt, puis les hypothèses s'il reste de la place), puis deux colonnes de calcul : « 1 Limites » en tête de la deuxième
+colonne, les pinces et entraxes ensuite, puis les vérifications numérotées — titre, référence, taux à une décimale et
+OK / NON OK à droite ; ligne « où / quoi » ; trois colonnes formule | valeurs remplacées | résultat + unité ; tableau
+des deux directions ; aucune formule retirée faute de place (la note continue sur une page de plus) ; le récapitulatif
+puis la conclusion (le verdict et les réserves ouvertes) ; l'option « sans taux » sans aucun pourcentage. On regarde à
+gauche, on vérifie à droite.
+
+Les PAGES (12/12/2026) — la même règle dans toutes les notes : la colonne grise n'est que sur la page 1 ; une page de
+SUITE a trois colonnes de calcul sur toute la largeur ; une note tient sur UNE page de calcul quand c'est possible,
+deux au plus, et cela se gagne par la place (pas de colonne grise après la page 1 ; le récapitulatif continue dans la
+colonne suivante plutôt que de laisser un blanc ; deux pièces aux mêmes limites ne les impriment qu'une fois) et par
+la sobriété du texte (une information à un seul endroit), jamais en retirant une formule, une valeur remplacée ou une
+vérification ; la PLANCHE du client (le plan de production d'un assemblage) a TOUJOURS sa propre page, après le
+calcul, sans aucun calcul dessus.
 
 Le kit ne dépend d'AUCUN module client (``tests/test_note_a3.py`` le vérifie). Ses fichiers, une responsabilité
 chacun :
@@ -36,7 +45,9 @@ MODE D'EMPLOI — ce qu'un module client fournit (les assemblages le font : ``ac
 2. Ses cas passent l'évaluateur INDÉPENDANT des tests (``tests/note_a3_evaluateur.py`` : ``verifier_developpements``,
    ``verifier_limites``, ``mutations``) : chaque « valeurs remplacées » évaluée redonne le résultat du moteur.
 3. Sa NOTE compose une ``page.Page`` :
-   - ``bandeau(d) → y`` (sa tête de page 1) et ``conclusion(d, x, w) → hauteur`` (ou None) ;
+   - ``bandeau(d) → y`` (sa tête de page 1) et ``conclusion(d, x, w) → hauteur`` (ou None) : le verdict et les
+     réserves ouvertes, rien d'autre ; elle se dessine au bas de la page (``feuille.BAS``), le kit la POSE sous le
+     récapitulatif, sur la dernière page de calcul ;
    - ``vues`` : des ``page.Vue(titre, fabrique)`` — ``fabrique(fs)`` refait la vue, COTÉE, avec un texte de taille
      ``fs`` (ses unités ; 0 : sa taille par défaut) — et un ``dessinateur`` (``dessins.Dessinateur`` : ``boite``,
      ``fs``, ``plus_petit_texte``, ``marge``, ``peindre``) ;
@@ -45,9 +56,14 @@ MODE D'EMPLOI — ce qu'un module client fournit (les assemblages le font : ``ac
      (``composer.chapitre_tableau`` : les pinces et entraxes) ;
    - ``groupes`` : ses vérifications par élément (``page.Groupe``), chacune ``composer.bloc(dev, clé, titre, réf,
      eta, ok, sans)`` ; ``composer.numeroter(chapitres, groupes)`` donne le numéro du récapitulatif ;
-   - ``recap`` (``composer.recap``) et ``recap_fin`` (ses lignes de fin : verdicts d'ensemble), ``pied`` (deux
-     lignes : références, notations), ``doc`` (``document.doc_meta(infos)``) ;
-   puis ``document.ecrire(page, apres)`` rend les octets ; ``apres(d, note)`` pose sa planche, s'il en a une.
+   - ``recap`` (``composer.recap``) et ``recap_fin`` (ses lignes de fin : les verdicts que le tableau ne porte pas —
+     pas le taux maximal, que le bandeau donne déjà), ``pied`` (deux lignes : références, notations), ``doc``
+     (``document.doc_meta(infos)``) ;
+   puis ``document.ecrire(page, apres)`` rend les octets ; ``apres(d, note)`` dessine sa planche, s'il en a une, sur
+   la page neuve que le kit lui ouvre après le calcul.
+   Ses textes FIXES (titres, lignes « où / quoi », hypothèses, pieds) sont courts et techniques : une ligne « où /
+   quoi » ne répète ni le titre, ni la référence, ni la désignation d'une pièce que le bandeau, les limites ou les
+   formules donnent déjà ; pas de phrase d'introduction ou de conclusion qui ne dit rien.
 4. Sans les taux (``sans_taux.sans_taux(doc)``), ses textes libres passent par ``sans_taux.masquer``.
 5. Son générateur garde la signature de sa note (``generer_note(R, infos, chemin)``) : le site, le rapport de
    projet et le bouton « Note PDF » de son écran l'appellent tous."""

@@ -191,16 +191,17 @@ def document(etat: Dict, infos: Dict) -> bytes:
     infos = infos or {}
     elems = elements(etat, infos)
     S = Encre()
-    lignes = RP.lignes_sommaire(elems, S)
+    a3 = a3_de(etat)
+    lignes = RP.lignes_sommaire(elems, S, a3)
     n_recap = RP.pages_recap(len(elems))
     sans = sans_taux(etat)
-    avant = [dict(titre=RP.TITRE_RECAP, sous=SOUS_TITRE_RECAP_SANS_TAUX if sans else SOUS_TITRE_RECAP, pages=n_recap)]
+    avant = RP.ligne_recap_sommaire(n_recap, SOUS_TITRE_RECAP_SANS_TAUX if sans else SOUS_TITRE_RECAP, a3)
     doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
     doc_meta["bureau"], doc_meta["titre"] = RP.BUREAU, RP.TITRE
     doc_meta[SANS_TAUX] = sans                    # le récapitulatif sans sa colonne « η max » (rapport_projet._recap)
     fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="garde_assemblages_")
     os.close(fd)
-    page = RP.papier(a3_de(etat))
+    page = RP.papier(a3)
     try:
         d = Doc(chemin, page, title=f"Note de calcul — {RP.TITRE}")
         d.new_page(page)
