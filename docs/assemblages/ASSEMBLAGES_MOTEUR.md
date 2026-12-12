@@ -680,3 +680,37 @@ récapitulatif. Les cas les plus lourds (doubles cornières à 26 et 27 vérific
 après la page 1, lu dans le PDF ; pages de suite en pleine largeur ; le plan sur sa page, sans calcul ; récapitulatif
 puis conclusion sur la dernière page de calcul ; pages de calcul des cas par défaut figées ; trois dispositions
 cassées exprès rougissent).
+
+## Lot du 12/12/2026 (suite) : les platines d'about au gabarit A3, préparées
+
+Les deux platines d'about (poutre–poutre et poutre–poteau) ont leur note A3 au gabarit des notes acier ; le document
+ne la lit pas encore (`acier/assemblages/note_a3.TYPES` est inchangé : un document qui contient une platine reste
+l'ancienne A4, identique à l'octet).
+
+- **Valeurs remplacées écrites côté moteur** : `poutre_poutre/platine_about/developpement.py` est la brique de la
+  famille (les vérifications communes, l'élément porteur en paramètre : `Porteur`) ; `poutre_poteau/
+  platine_about_poteau/developpement.py` donne le poteau (pression diamétrale sans pince verticale, poinçonnement de
+  l'aile ou de l'âme, longueurs cisaillées `et = 5d`, `eb = min(p3/2 ; 5d)`) et ajoute l'aile du poteau en flexion,
+  l'âme en traction transversale et l'âme fléchie hors de son plan en chaînage. Une grandeur déjà écrite plus haut
+  (Fv,Rd, Fb,P,Rd, Ft,Ed, Ft,Rd, ℓw, hT, AT, la pince e du Tableau 3.3) est reprise comme un terme, pas réécrite.
+- **Copies nommées** (ce que `R` ne garde pas, avec la formule du moteur, tenues par la ligne qui les emploie) : les
+  seuils 0,8·Fv,Rd et 1,36·p3 ; les quatre mécanismes de Σleff de la platine (cercles et non-cercles, rangées en
+  groupe et isolées) ; e1A, e1A', p1A du plafond du chaînage ; Mpl,1 et Mpl,2 ; ΣFt,Rd et Ft,Rd,u (poutre–poutre) ;
+  fvw,u (poutre–poutre) ; Mpl,2 de l'aile du poteau ; η1, β1, γ1 et Mpl de l'âme du poteau en chaînage.
+- **Sans formule à remplacer** : la gorge minimale (un critère) ; un tronçon en T sans bras de levier (`m ≤ 0`, les
+  boulons sur le cordon ou le congé — le moteur borne m et n à 10⁻⁶ mm) écrit Σleff, Mpl, FT,1 et FT,2 par leur
+  valeur ; l'âme du poteau dont la parenthèse de FRd,u est négative (le moteur la borne à 0) est dite par une phrase.
+- **Pages** : platine poutre–poutre par défaut, deux pages de calcul ; platine sur poteau par défaut (huit
+  vérifications), une ; les exemples les plus lourds, deux ; le plan de principe sur sa page, son cartouche celui du
+  kit (« A3 paysage »).
+- **Correction trouvée en chemin** (commit séparé) : le poinçonnement de la platine d'about sur poteau prenait γM2n
+  à l'ELU ; il prend γM2 (EN 1993-1-8 Tableau 3.4), comme la platine poutre–poutre (`ECARTS_ET_CORRECTIONS.md` § 9).
+
+*Où elles s'appliquent* : les `developpement.py` et `note_a3.py` des deux platines, le `_cartouche` de leurs plans de
+principe (`note.py` : le cartouche du kit, la note A4 identique à l'octet). Preuves :
+`tests/test_note_a3_substitutions.py` (six variantes ; 1 962 et 2 137 valeurs remplacées prouvées pour les platines,
+cas par défaut, exemples publiés, cas gelés `ref_platine_about.json` et `ref_pac.json`, vingt cas de couverture —
+une rangée, deux rangées, chaînage, glissement sous traction, la pression diamétrale qui décide, les trois modes du
+tronçon en T et sa méthode 1, bras nuls, platine qui sort de la poutre porteuse, âme du poteau sans résistance) et
+`tests/test_note_a3.py` (les platines y sont des types PRÉPARÉS : leur générateur est appelé directement, et chaque
+garantie des §§ 2, 7 et 8 vaut pour elles).

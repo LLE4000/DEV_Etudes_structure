@@ -9,10 +9,11 @@ sont un client : ``acier/assemblages/note_a3.py`` (le document), ``note_a3_texte
 Chaque garantie rougit si on la retire :
   1. LA RÈGLE DU DOCUMENT (une source : ``note_a3.TYPES``) : un document est en A3 si et seulement si TOUS ses
      assemblages sont d'un type converti ; le générateur d'une configuration est son ``note_a3`` dans un document en A3,
-     son ``note`` sinon ; chaque type converti a son ``note_a3.py`` (``generer_note``, la signature de la note A4) et
+     son ``note`` sinon ; chaque type converti a son ``note_a3.py`` (``generer_note``, la signature de la note A4) ;
+     un type PRÉPARÉ (``PREPARES`` : les platines d'about, NA3 3/7) a le sien, que le document ne lit pas encore ;
      aucun autre type n'en a.
   2. AUCUNE VÉRIFICATION, AUCUNE FORMULE RETIRÉE, sur le cas par défaut et sur CHAQUE exemple publié des quatre
-     variantes, avec et sans les taux : chaque vérification active du moteur a son bloc (et aucune inactive), groupé par
+     variantes et des types préparés (leur générateur A3 appelé directement), avec et sans les taux : chaque vérification active du moteur a son bloc (et aucune inactive), groupé par
      élément ; chaque ligne que le moteur écrit (``developpement.colonnes`` : « symbole = formule » | « = valeurs
      remplacées » | « = résultat unité ») est imprimée telle quelle, dans l'ordre — les cases du tableau des deux
      directions comprises — et la dernière ligne aussi ; aucun débordement ; chaque page est une A3 paysage.
@@ -128,6 +129,9 @@ def note_site(*els, taux=True):
 # ===================================================================== 1. la règle du document
 print("— 1. La règle du document : A3 si et seulement si tous les assemblages sont convertis")
 CONVERTIS = ("doubles_cornieres", "plat_ame", "plat_ame_poteau", "doubles_cornieres_poteau")
+# les types PRÉPARÉS : leur note A3 existe (developpement.py, note_a3.py), le document ne la lit pas encore (NA3 3/7 —
+# il la lira quand ils entreront dans note_a3.TYPES)
+PREPARES = ("platine_about", "platine_about_poteau")
 TOUS = A.ordre()
 chk("les types convertis à cette étape : les doubles cornières et le plat d'âme, poutre–poutre et poutre–poteau",
     sorted(A3.TYPES) == sorted(CONVERTIS) and set(A3.TYPES) <= set(TOUS), A3.TYPES)
@@ -141,14 +145,15 @@ chk("generateur : « note_a3 » dans un document en A3, « note » sinon ; un ty
 sans_a3, mal = [], []
 for k in TOUS:
     chemin = os.path.join(RACINE, *RG.trouver(k)[1].dossier.split(".")) + os.sep + "note_a3.py"
-    if (k in CONVERTIS) != os.path.exists(chemin):
+    if (k in CONVERTIS or k in PREPARES) != os.path.exists(chemin):
         sans_a3.append(k)
-    if k in CONVERTIS:
+    if k in CONVERTIS or k in PREPARES:
         m = importlib.import_module(RG.trouver(k)[1].dossier + ".note_a3")
         if not (callable(getattr(m, "generer_note", None)) and m.TYPE.cle == k):
             mal.append(k)
-chk("chaque type converti a son note_a3.py (generer_note, son TYPE nommé par sa clé) ; aucun autre type n'en a",
-    not sans_a3 and not mal, (sans_a3, mal))
+chk("chaque type converti a son note_a3.py (generer_note, son TYPE nommé par sa clé) ; un type préparé (les platines "
+    "d'about) a le sien, que le document ne lit pas (generateur → « note ») ; aucun autre type n'en a",
+    not sans_a3 and not mal and not set(PREPARES) & set(A3.TYPES), (sans_a3, mal))
 chk("le site et Streamlit tirent le générateur de la MÊME règle (module_note, rapport_projet._note_de)",
     NA.module_note("plat_ame", True).__name__ == d_pa + ".note_a3" and NA.module_note("plat_ame").__name__ == d_pa + ".note"
     and RP._note_de(RG.charger(RG.trouver("plat_ame")[1]), "plat_ame", True).__name__ == d_pa + ".note_a3"
@@ -195,7 +200,7 @@ def ordre_attendu(T, R):
 
 
 CAS = []
-for k in CONVERTIS:
+for k in CONVERTIS + PREPARES:
     CAS.append((k, "défaut", asm(k, "A1")))
     for i, _lab, _d in A.exemples(A.CONFIGS[k]):
         CAS.append((k, i, asm(k, "A1", i)))
@@ -206,7 +211,8 @@ n_blocs = n_lignes = 0
 tmp = tempfile.mkdtemp(prefix="note_a3_")
 for k, nom, el in CAS:
     R = A._bilan(A._cfg(el), el)["R"]
-    m = NA.module_note(k, True)
+    # le générateur que le document lit (types convertis) ; d'un type préparé, son note_a3 appelé directement
+    m = NA.module_note(k, True) if k in CONVERTIS else importlib.import_module(RG.trouver(k)[1].dossier + ".note_a3")
     T = m.TYPE
     for sans in (False, True):
         tag = f"{k} · {nom} · {'sans' if sans else 'avec'} taux"
@@ -750,9 +756,11 @@ from ndc_pdf.styles import Encre as Encre_  # noqa: E402
 
 PANNEAU = tuple(int(Encre_().panel[i:i + 2], 16) / 255 for i in (1, 3, 5))
 # les pages de CALCUL des cas par défaut, figées (avec et sans les taux) — décision du 12/12/2026 : « on essaie de
-# limiter une note de calcul à une page quand c'est possible, ou alors à deux pages » ; aucune des quatre ne tient sur
-# une page sans retirer de formule (voir le rapport de la partie NA3 2/7)
-PAGES_DEFAUT = {"doubles_cornieres": 2, "plat_ame": 2, "plat_ame_poteau": 2, "doubles_cornieres_poteau": 2}
+# limiter une note de calcul à une page quand c'est possible, ou alors à deux pages » ; aucune des quatre premières ne
+# tient sur une page sans retirer de formule (voir le rapport de la partie NA3 2/7) ; la platine d'about sur poteau
+# (huit vérifications) tient sur une (NA3 3/7)
+PAGES_DEFAUT = {"doubles_cornieres": 2, "plat_ame": 2, "plat_ame_poteau": 2, "doubles_cornieres_poteau": 2,
+                "platine_about": 2, "platine_about_poteau": 1}
 
 
 def fonds_gris(page):

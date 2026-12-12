@@ -626,9 +626,14 @@ chk("navigateur : les polices lues sont celles du paquet de la note (construire.
     S_.get("polices") and set(S_["polices"]) <= set(K.NOTE_POLICES), S_.get("polices"))
 NOTES = sorted(os.path.relpath(os.path.join(d_, f_), RACINE) for d_, _s, fs in os.walk(os.path.join(RACINE, "acier", "assemblages"))
                for f_ in fs if f_ == "note.py")
-# (10/12/2026) … et les générateurs A3 : le document, ses textes, sa mise en page, les développements que le moteur écrit
+# (10/12/2026) … et les générateurs A3 : le document, ses textes, sa mise en page, les développements que le moteur écrit —
+# (12/12/2026, NA3 3/7, le harnais SUIT) sauf ceux d'un type PRÉPARÉ, hors de note_a3.TYPES (les platines d'about) : le
+# document ne les lit pas encore, la note du navigateur non plus
+from acier import registre as RG_  # noqa: E402
+_PREPARES = [os.path.join(RACINE, *RG_.trouver(k_)[1].dossier.split(".")) for k_ in A.ordre() if k_ not in NA3.TYPES]
 NOTES += sorted(os.path.relpath(os.path.join(d_, f_), RACINE) for d_, _s, fs in os.walk(os.path.join(RACINE, "acier", "assemblages"))
-                if "__pycache__" not in d_ for f_ in fs if f_.startswith(("note_a3", "developpement")) and f_.endswith(".py"))
+                if "__pycache__" not in d_ and not any(d_ == p_ or d_.startswith(p_ + os.sep) for p_ in _PREPARES)
+                for f_ in fs if f_.startswith(("note_a3", "developpement")) and f_.endswith(".py"))
 # (12/12/2026, le harnais SUIT) … et le gabarit A3 partagé des notes acier, dont les assemblages sont un client
 NOTES += sorted(os.path.relpath(os.path.join(RACINE, "acier", "note_a3", f_), RACINE)
                 for f_ in os.listdir(os.path.join(RACINE, "acier", "note_a3")) if f_.endswith(".py"))

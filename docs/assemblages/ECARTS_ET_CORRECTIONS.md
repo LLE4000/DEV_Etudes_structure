@@ -370,3 +370,17 @@ le cordon). **Aucun exemple ne devient plus favorable.**
 | tiges du pied : acier de l'EN 1992-4 | `NRd,s = As·fuk/1,5` borne la tige (−7,3 % sur le SCI P398 E.1 : 105,2 % au lieu de 98,4 %) | plus sévère que l'exemple publié, du côté sûr |
 | platine du pied : épaisseur retenue | `tc` (pression de la platine réelle) dépasse le critère d'aire des guides de 1 à 4 % | du côté sûr |
 | tiges du pied au cisaillement | avec un mortier de plus de `d/2`, bras de levier de l'EN 1992-4 sans frottement | les exemples publiés comptent sur le frottement ; le moteur est plus sévère |
+
+## 9. Correction du 12/12/2026 — poinçonnement de la platine d'about sur poteau
+
+Trouvée en écrivant les valeurs remplacées de la note A3 (lot NA3) : sous une traction ELU, le moteur de la platine
+d'about sur poteau calculait `Bp,Rd = 0,6·π·dm·t·fu/γ` avec γ = γM2n, le coefficient des SECTIONS NETTES (1,10 dans
+l'annexe britannique). Le poinçonnement est une résistance de boulon (EN 1993-1-8 Tableau 3.4, γM2 du Tableau 2.1) :
+la platine poutre–poutre et les doubles cornières sur poteau prennent γM2. Il prend désormais γM2 (γMu en chaînage,
+inchangé).
+
+| Où | Avant | Après | Effet mesuré |
+|---|---|---|---|
+| platine d'about sur poteau, `pp` (et les valeurs `Bp_pl`, `Bp_P` affichées) | γM2n à l'ELU | γM2 | aucun avec les coefficients belges (γM2n = γM2 = 1,25) ; γM2n = 1,10 et NEd = 80 kN : 277,9 → 244,6 kN. Les taux de 159 cas (défauts, exemples, cas gelés, couverture) sont identiques au bit |
+
+Test : `tests/test_platine_about_poteau_moteur.py` § 5 (rouge sans la correction).

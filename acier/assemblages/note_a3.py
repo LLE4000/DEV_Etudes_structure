@@ -4,7 +4,8 @@
 Décisions du propriétaire (10/12/2026) : des notes d'assemblage aussi claires que celles du bureau, en A3 paysage,
 avec la charte du site ; TOUT le document en A3 paysage (page de garde, récapitulatif, pages de calcul, plan de
 principe). Les types convertis à cette étape : les doubles cornières et le plat d'âme, poutre–poutre et poutre–poteau
-(``TYPES``) ; les platines d'about, les éclisses et le pied de poteau viendront plus tard.
+(``TYPES``) ; les platines d'about ont leur ``note_a3.py`` (préparé, lot NA3), que ``TYPES`` ne lit pas encore ; les
+éclisses et le pied de poteau viendront plus tard.
 
 Un document ne MÉLANGE pas les formats (``en_a3``) : tant qu'il contient un type pas encore converti, toute sa note
 reste l'ancienne A4, inchangée ; s'il ne contient que des types convertis, tout est en A3. La règle est lue par les

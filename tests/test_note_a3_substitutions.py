@@ -4,13 +4,16 @@
 prouvées ici par l'évaluateur INDÉPENDANT partagé (``tests/note_a3_evaluateur.py`` : les autres modules du gabarit
 l'appellent sur leurs cas).
 
-Quatre variantes : doubles cornières poutre–poutre et sur poteau, plat d'âme poutre–poutre et sur poteau. Pour
-chacune : le cas par défaut, les exemples publiés et les calculs à la main des bancs (``benchmark.BENCH`` et
-``VALID``), et les cas gelés des suites du moteur (tests/ref_plat_ame.json, ref_fpc.json, ref_dcc.json,
-ref_doubles_cornieres.json, et les 31 cas du corrigé acier/reference/reference_double_corniere.json, sur SON
-matériau) ; et des CAS DE COUVERTURE pour les chemins que ceux-là n'ouvrent pas (assemblage long, section ABCD
-réduite, deux files et grugeage court, cornières soudées en chaînage) — chacun contrôle qu'il ouvre le sien, et chaque
-vérification de chaque moteur est développée au moins une fois.
+Six variantes : doubles cornières poutre–poutre et sur poteau, plat d'âme poutre–poutre et sur poteau, platine d'about
+poutre–poutre et sur poteau. Pour chacune : le cas par défaut, les exemples publiés et les calculs à la main des bancs
+(``benchmark.BENCH`` et ``VALID``), et les cas gelés des suites du moteur (tests/ref_plat_ame.json, ref_fpc.json,
+ref_dcc.json, ref_doubles_cornieres.json, ref_platine_about.json, ref_pac.json, et les 31 cas du corrigé
+acier/reference/reference_double_corniere.json, sur SON matériau) ; et des CAS DE COUVERTURE pour les chemins que
+ceux-là n'ouvrent pas (assemblage long, section ABCD réduite, deux files et grugeage court, cornières soudées en
+chaînage ; pour les platines : une rangée à l'ELU et en chaînage, deux rangées, glissement sous traction, la pression
+diamétrale qui décide, les trois modes du tronçon en T et sa méthode 1, un bras de levier nul, une platine qui sort de
+la poutre porteuse, l'âme du poteau sans résistance en chaînage) — chacun contrôle qu'il ouvre le sien (``CHEMINS``),
+et chaque vérification de chaque moteur est développée au moins une fois.
 
 Chaque garantie rougit si on la retire :
   1. SUBSTITUTIONS : la colonne « valeurs remplacées » de chaque ligne (``developpement.colonnes(s)[1]``), relue
@@ -53,6 +56,10 @@ from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import (moteur as 
                                                                       developpement as DV_DCP)
 from acier.assemblages.poutre_poteau.plat_ame_poteau import (moteur as M_PAP, benchmark as B_PAP,  # noqa: E402
                                                              developpement as DV_PAP)
+from acier.assemblages.poutre_poutre.platine_about import (moteur as M_PL, benchmark as B_PL,  # noqa: E402
+                                                          developpement as DV_PL)
+from acier.assemblages.poutre_poteau.platine_about_poteau import (moteur as M_PLP, benchmark as B_PLP,  # noqa: E402
+                                                                 developpement as DV_PLP, entrees as E_PLP)
 
 OK, KO = [], []
 
@@ -109,22 +116,80 @@ COUVERTURE = {
         ("cornières soudées en chaînage", M_DCP, dict(fix_S=E_DCP.SOUDEE, fix_P=E_DCP.SOUDEE, nat_N=E_DCP.NAT_TYING, N_Ed=200),
          "wtS wtP"),
         ("assemblage long (βLf < 1)", M_DCP, dict(_LONG, n1S_u=7, p1S_u=60, n1P_u=7, p1P_u=60, LC_u=440), "βLf")],
+    "platine d'about poutre–poutre": [
+        ("assemblage long (βLf < 1)", M_PL, dict(_LONG, prof_P="HEB 650", n1_u=7, p1_u=60, hp_u=440, e1_u=40, d_nt=0, l_n=0,
+                                                  V_Ed=500), "βLf"),
+        ("une rangée, traction ELU, catégorie B", M_PL, dict(n1_u=1, hp_u=100, e1_u=50, N_Ed=60, cat="B"),
+         "une-rangée glissement-tendu bvt ptT"),
+        ("une rangée en chaînage", M_PL, dict(n1_u=1, hp_u=100, e1_u=50, N_Ed=150, nat_N=E_PLP.NAT_TYING),
+         "une-rangée chaînage ptT wT"),
+        ("deux rangées, platine mince, âme élancée", M_PL, dict(prof_S="IPE 600", prof_P="HEB 650", n1_u=2, p1_u=70,
+                                                               hp_u=150, e1_u=40, tp_u=6, N_Ed=40),
+         "deux-rangées pression-décide âme-élancée"),
+        ("p3 = 35 mm : méthode 1 du tronçon en T", M_PL, dict(p3_u=35, N_Ed=60), "méthode-1 mode-2"),
+        ("p3 = 18 mm : boulons sur le cordon", M_PL, dict(p3_u=18, N_Ed=60), "bras-nul"),
+        ("bp = p3 : pince latérale nulle", M_PL, dict(bp_u=90, N_Ed=60), "n-nul"),
+        ("platine de 30 mm : mode 3", M_PL, dict(tp_u=30, p3_u=60, N_Ed=60), "mode-3"),
+        ("platine qui sort de la poutre porteuse", M_PL, dict(prof_P="HEA 200"), "débordante vlP")],
+    "platine d'about sur poteau": [
+        ("assemblage long (βLf < 1)", M_PLP, dict(_LONG, n1_u=7, p1_u=60, hp_u=440, e1_u=40, V_Ed=500), "βLf"),
+        ("une rangée, traction ELU, catégorie C", M_PLP, dict(n1_u=1, hp_u=100, e1_u=50, N_Ed=60, cat="C", classe="10.9"),
+         "une-rangée glissement-tendu bvt tfP"),
+        ("une rangée en chaînage", M_PLP, dict(n1_u=1, hp_u=100, e1_u=50, N_Ed=150, nat_N=E_PLP.NAT_TYING),
+         "une-rangée chaînage tfP wT"),
+        ("deux rangées, grugée, VEd fort", M_PLP, dict(prof_S="IPE 300", d_nt=60, l_n=160, n1_u=2, p1_u=70, hp_u=150, e1_u=40,
+                                                       z_C=70, p3_u=90, bp_u=150, tp_u=6, V_Ed=300, N_Ed=40),
+         "deux-rangées pression-décide réduction vgS"),
+        ("IPE 600 grugée : âme élancée", M_PLP, dict(prof_S="IPE 600", d_nt=50, l_n=160, z_C=60), "âme-élancée"),
+        ("p3 = 60 mm : méthode 1 de l'aile", M_PLP, dict(p3_u=60, N_Ed=60), "aile-méthode-1"),
+        ("p3 = 15 mm : bras nuls", M_PLP, dict(p3_u=15, N_Ed=60), "bras-nul aile-bras-nul"),
+        ("bp = p3 : pince latérale nulle", M_PLP, dict(bp_u=140, N_Ed=60), "n-nul"),
+        ("platine de 30 mm : mode 3", M_PLP, dict(tp_u=30, p3_u=60, N_Ed=60), "mode-3"),
+        ("âme du poteau en chaînage, p3 ≈ d2", M_PLP, dict(appui=E_PLP.APPUI_AME, n1_u=1, hp_u=100, e1_u=50, p3_u=207.9,
+                                                         bp_u=290, N_Ed=150, nat_N=E_PLP.NAT_TYING), "âme-nulle"),
+        ("âme du poteau en chaînage, p3 > d2", M_PLP, dict(appui=E_PLP.APPUI_AME, p3_u=210, bp_u=290, N_Ed=150,
+                                                          nat_N=E_PLP.NAT_TYING), "âme-hors")],
+}
+
+
+def _actif(R, cle):
+    c = R.ck.get(cle) if "ck" in R else None
+    return bool(c is not None and c.active)
+
+
+def _deux_m_n(m, n, ew):
+    return 2 * m * n - ew * (m + n)
+
+
+# les chemins qu'un cas de couverture dit ouvrir (un mot de ``quoi`` qui n'est pas une clé de vérification)
+CHEMINS = {
+    "βLf": lambda R: min(R.get(k, 1) for k in ("bLf", "bLf_S", "bLf_P")) < 1,
+    "fort": lambda R: bool(R.get("abcd") and R.abcd.fort and _actif(R, "abS")),
+    "court": lambda R: bool(R.get("court_N")),
+    "une-rangée": lambda R: R.n_1 == 1,
+    "deux-rangées": lambda R: R.n_1 == 2,
+    "chaînage": lambda R: bool(R.tying),
+    "glissement-tendu": lambda R: _actif(R, "gl") and R.Ft_Ed > 0,
+    "pression-décide": lambda R: R.branche_g.startswith("n·"),
+    "âme-élancée": lambda R: _actif(R, "stN") and R.el_N > R.lim_N,
+    "réduction": lambda R: _actif(R, "mN") and R.rho_N < 1,
+    "méthode-1": lambda R: _actif(R, "ptT") and R.m_T > 1e-6 and _deux_m_n(R.m_T, R.nT, R.ew_T) <= 0,
+    "bras-nul": lambda R: _actif(R, "ptT") and R.m_T <= 1e-6,
+    "n-nul": lambda R: _actif(R, "ptT") and R.nT <= 1e-6,
+    "mode-2": lambda R: _actif(R, "ptT") and R.FT_Rd == R.FT2,
+    "mode-3": lambda R: _actif(R, "ptT") and R.FT_Rd == R.FT3,
+    "débordante": lambda R: R.e1b_P < 0,
+    "aile-méthode-1": lambda R: _actif(R, "tfP") and R.m_fP > 1e-6 and _deux_m_n(R.m_fP, R.n_fP, R.ew_fP) <= 0,
+    "aile-bras-nul": lambda R: _actif(R, "tfP") and R.m_fP <= 1e-6,
+    "âme-nulle": lambda R: _actif(R, "ahP") and R.FRd_ame <= 0 and R.p_3 < R.libre_droit,
+    "âme-hors": lambda R: _actif(R, "ahP") and R.p_3 >= R.libre_droit,
 }
 
 
 def _ouvre(R, quoi):
-    """Ce que le cas de couverture doit ouvrir est-il ouvert ?"""
+    """Ce que le cas de couverture doit ouvrir est-il ouvert ? (une clé de vérification active, ou un chemin nommé)"""
     a = {c.key for c in R.checks if c.active}
-    for q in quoi.split():
-        if q == "βLf" and not min(R.get(k, 1) for k in ("bLf", "bLf_S", "bLf_P")) < 1:
-            return False
-        if q == "fort" and not (R.get("abcd") and R.abcd.fort and "abS" in a):
-            return False
-        if q == "court" and not R.get("court_N"):
-            return False
-        if q not in ("βLf", "fort", "court") and q not in a:
-            return False
-    return True
+    return all(CHEMINS[q](R) if q in CHEMINS else q in a for q in quoi.split())
 
 
 def _couverture(nom):
@@ -142,6 +207,8 @@ VARIANTES = [
     ("doubles cornières poutre–poutre", DV_DC, lambda: (_bancs(M_DC, B_DC) + _corrige()
                                                         + _gele("tests/ref_doubles_cornieres.json", M_DC.compute))),
     ("doubles cornières sur poteau", DV_DCP, lambda: _bancs(M_DCP, B_DCP) + _gele("tests/ref_dcc.json", M_DCP.compute)),
+    ("platine d'about poutre–poutre", DV_PL, lambda: _bancs(M_PL, B_PL) + _gele("tests/ref_platine_about.json", M_PL.compute)),
+    ("platine d'about sur poteau", DV_PLP, lambda: _bancs(M_PLP, B_PLP) + _gele("tests/ref_pac.json", M_PLP.compute)),
 ]
 
 # les vérifications dont la règle n'a pas de formule à remplacer (un critère : la gorge d'au moins 3 mm)
