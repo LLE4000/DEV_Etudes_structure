@@ -309,11 +309,23 @@ chk("cas (b) en tying : le tronçon en T de l'aile et l'âme en traction transve
     and pres(Rtb.Bp_P, 0.6 * math.pi * dm * 11 * 510 / 1.1 / 1000, 1e-12)
     and pres(Rtb.Bp_P, 305.702, 1e-4), str(Rtb.Bp_P))
 Re = calcul_main(dict(N_Ed=80))
-chk("ELU fondamental : NEd reste combiné à VEd (γM2n pour les ultimes), bvt actif, wT inactif, "
+chk("ELU fondamental : NEd reste combiné à VEd (γM2 pour le poinçonnement), bvt actif, wT inactif, "
     "les deux tronçons en T avec fy/γM0",
     not Re.tying and Re.N_elu == 80 and Re.g_T == 1.25 and Re.ck["bvt"].active
     and not Re.ck["wT"].active and Re.ck["ptT"].active and Re.ck["tfP"].active
     and pres(Re.Mpl1_T, 0.25 * 290 * 100 * 355 / 1.0, 1e-9), str(Re.Mpl1_T))
+# le poinçonnement (Bp,Rd, Tableau 3.4) est une résistance de BOULON : γM2 (Tableau 2.1), jamais le γM2n des sections
+# nettes (1,10 dans l'annexe britannique) — correction du 12/12/2026 ; la platine poutre–poutre le prenait déjà
+from acier.assemblages.poutre_poutre.platine_about import moteur as M_PA  # noqa: E402
+Rn = calcul_main(dict(N_Ed=80, g_M2n=1.1))
+Rpa = M_PA.compute(dict(N_Ed=80, g_M2n=1.1), LA.TABLEAU_3_1)
+bp_ = 0.6 * math.pi * Rn.d_m * min(Rn.t_p * Rn.fu_L, Rn.t_appui * Rn.fu_P) / 1.25 / 1000
+chk("poinçonnement sous une traction ELU avec γM2n = 1,10 (sections nettes) et γM2 = 1,25 : Bp,Rd = 0,6·π·dm·t·fu/γM2 "
+    "— platine, aile du poteau et vérification ; la même règle que la platine poutre–poutre",
+    pres(Rn.ck["pp"].Rd, bp_, 1e-12) and pres(Rn.Bp_pl, 0.6 * math.pi * Rn.d_m * Rn.t_p * Rn.fu_L / 1.25 / 1000, 1e-12)
+    and pres(Rn.Bp_P, 0.6 * math.pi * Rn.d_m * Rn.t_appui * Rn.fu_P / 1.25 / 1000, 1e-12)
+    and pres(Rpa.ck["pp"].Rd, 0.6 * math.pi * Rpa.d_m * min(Rpa.t_p * Rpa.fu_L, Rpa.tw_P * Rpa.fu_P) / 1.25 / 1000, 1e-12),
+    f"{Rn.ck['pp'].Rd} ≠ {bp_} ; platine poutre–poutre {Rpa.ck['pp'].Rd}")
 chk("une compression (NEd < 0) n'a pas de nature : nat_N invisible, aucune vérification de traction",
     not E.traction(dict(N_Ed=-60)) and not calcul_main(dict(N_Ed=-60)).ck["ptT"].active
     and not calcul_main(dict(N_Ed=-60)).ck["tfP"].active)
