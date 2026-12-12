@@ -14,8 +14,9 @@ soudures au lot suivant) :
 
 - ``verifier_developpements(nom, developper, cas, chk)`` : sur chaque cas ``(nom, R)``, chaque vérification active a
   son développement (« où / quoi », dernière ligne aux Ed, Rd et η du moteur à l'identique, au moins une substitution
-  hors la ligne du taux et hors ``sans_formule``), chaque valeur remplacée évaluée redonne le résultat, un symbole
-  repris porte la valeur imprimée par sa propre ligne ;
+  hors la ligne du taux et hors ``sans_formule`` — et hors un sollicitant INFINI : une épaisseur requise qu'aucune
+  épaisseur ne satisfait n'a pas de nombre à remplacer), chaque valeur remplacée évaluée redonne le résultat, un
+  symbole repris porte la valeur imprimée par sa propre ligne ;
 - ``verifier_limites(nom, limites, cas, chk)`` : chaque limite évaluée redonne la sienne ;
 - ``lire(chk)`` : l'évaluateur lit ce que le lecteur lit (quelques écritures connues) ;
 - ``mutations(echantillon, chk)`` : une substitution faussée d'un chiffre — le premier du nombre le plus influent —
@@ -205,7 +206,7 @@ def verifier_developpements(nom, developper, cas, chk, sans_formule=frozenset(),
             # au moins une substitution HORS la ligne du taux — qui n'en est une que si la résistance est positive (une
             # résistance nulle n'a pas de division à écrire : ``developpement.fin``)
             taux_prouve = 1 if (mesurable(f.eta) and D.colonnes(f.eta)[1]) else 0
-            if prouvees - taux_prouve < 1 and c.key not in sans_formule:
+            if prouvees - taux_prouve < 1 and c.key not in sans_formule and math.isfinite(c.Ed):
                 vides.append(f"{nc}/{c.key}")
     chk(f"{nom} : chaque vérification active a son développement, sans erreur ({n_dev})", not erreurs, "; ".join(erreurs[:4]))
     chk(f"{nom} : chaque développement a sa ligne « où / quoi »", not sans_ou, ", ".join(sans_ou[:6]))

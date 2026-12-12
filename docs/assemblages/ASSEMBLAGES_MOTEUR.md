@@ -714,3 +714,56 @@ une rangée, deux rangées, chaînage, glissement sous traction, la pression dia
 tronçon en T et sa méthode 1, bras nuls, platine qui sort de la poutre porteuse, âme du poteau sans résistance) et
 `tests/test_note_a3.py` (les platines y sont des types PRÉPARÉS : leur générateur est appelé directement, et chaque
 garantie des §§ 2, 7 et 8 vaut pour elles).
+
+## Lot du 12/12/2026 (suite) : le joint par éclisses et le pied de poteau au gabarit A3, préparés
+
+Le joint par éclisses et le pied de poteau — ses deux modes, la vérification complète et le calcul manuel de la
+platine — ont leur note A3 au gabarit des notes acier ; le document ne la lit pas encore (`acier/assemblages/
+note_a3.TYPES` est inchangé).
+
+- **Joint par éclisses** (`poutre_poutre/eclisses/developpement.py`) : le moteur écrit déjà ses lignes (`verifs.py`,
+  `R.subs`, la combinaison qui gouverne chaque vérification) ; le développement les porte au contrat du gabarit —
+  termes à quatre chiffres, γM2 des sections nettes nommé γM2,net quand il diffère, l'interaction d'une pression
+  diamétrale d'âme écrite en résistance équivalente (Fb,Rd = Fv,Ed/√[…]), celle d'une vérification sans unité en
+  « Σ », Nt,Rd = min(Npl,Rd ; Nu,Rd[ ; Nnet,Rd]) — et ne réécrit pas une ligne identique à celle du cisaillement des
+  boulons de la même semelle ou du groupe d'âme (une ligne de texte en donne les valeurs). Les combinaisons font un
+  chapitre de données, après les pinces, quand il y en a plusieurs.
+- **Pied de poteau, vérification complète** (`pied_poteau/platine_beton/developpement.py`, les tiges et le béton
+  d'ancrage EN 1992-4 : `developpement_tiges.py`) et **calcul manuel** (`manuel/developpement.py`) : limites de la
+  platine, du poteau, des tiges (0,9·fub/γM2, αb·fub/γM2, fuk/γMs,N, fbd d'une crosse, τRk/γMc de l'ETA), des cordons,
+  du béton (fcd, fjd = βj·fcd·k) et du mortier (fg,min, tg,max) ; niveau 1 de la Table 6.7 écrit par branche (tiges à
+  leur résistance, une paroi, deux parois) ; tronçon en T de la rangée qui gouverne, ses longueurs tige par tige et la
+  charnière droite 0,5·b ; cône, arrachement ou adhérence, bord, pry-out et leurs facteurs ψ ; cordons au point retenu.
+  Écrits par leur VALEUR, avec ce qui les produit : la répartition élastique (efforts des tiges, pmax, mEd du débord,
+  effort de la paroi comprimée), l'aire efficace, le domaine exact du niveau 2, les épaisseurs requises du balayage
+  (∞ : une phrase), la distance m d'une tige à son appui. Le béton d'ancrage hors du périmètre EN 1993-1-8 est titré
+  « information, hors verdict ».
+- **Copies nommées**, listées en tête des fichiers et tenues par la ligne qui les emploie : la part des tiges du
+  niveau 1 (ΣFt, zt, λ) ; les Σleff tige par tige ; le point et les aires des cordons ; Wpl du poteau ; le bras de levier
+  du cisaillement d'une tige (ds, Wel, MRk,s, l) ; eN,x et eN,y ; les distances c2 du bord retenu, α et β ; le cône du
+  groupe entier du pry-out ; fctd de la crosse ; au calcul manuel, la largeur de plaque de la face, ΣT·m d'une section.
+- **Le gabarit** : `Type.vues` (le pied : vue en plan et coupe A-A dans la colonne du dessin), `Type.donnees` (un
+  chapitre de données), `Type.titre_groupe` ; un sollicitant infini n'a pas de division à écrire (`developpement.fin`)
+  ni de nombre à remplacer (`tests/note_a3_evaluateur.py`) ; sans les taux, « au-delà de 100 % » s'écrit « au-delà de
+  la résistance » (`sans_taux.masquer`). Les cartouches des plans des deux types passent par le kit (« A3 paysage »).
+- **Pages** : le pied par défaut (calcul manuel), une page de calcul ; la vérification complète, deux ; le joint par
+  éclisses (dix-huit vérifications, deux combinaisons), deux ; un joint à semelles différentes, service vérifié (39
+  vérifications), trois. Le plan de principe sur sa page.
+- **Défauts trouvés en chemin** : un terme négatif élevé à une puissance s'imprimait « −244,2² » (`acier/substitution`,
+  commit séparé c770ac5). Les étiquettes chiffrées de la vue en plan du pied se couvraient, déjà à l'écran et dans la
+  note A4 (b58c506) : « T = 25 kN » de deux boulons voisins (VAL-M2), les quatre « T = 166 kN » de BM2 (le cadre de
+  l'une masquait le « kN » de l'autre) et « C = 1015 kN » sous deux tiges ; à l'écran, l'étiquette des efforts sur les
+  « T = » des tiges du haut (VAL-M1, VAL-M2, une rangée tendue serrée) ; « m = 61 » au bord des rondelles (VAL-M2).
+  Les deux vues en plan posent désormais leurs étiquettes au premier emplacement libre (`schemas._place`, partagé ;
+  un cran = la hauteur du cadre et un jeu) et l'étiquette des efforts monte d'un cran quand elle couvrirait une
+  étiquette (`schemas.poser_efforts`) ; une étiquette qui ne gêne rien ne bouge pas (les cas par défaut sont
+  inchangés à l'écran et dans la note A4).
+
+*Où elles s'appliquent* : les `developpement*.py` et `note_a3.py` des deux types, `acier/assemblages/note_a3.py` et
+`note_a3_textes.py` (les trois champs du `Type`), `pied_poteau/platine_beton/schemas.py` et `manuel/schemas.py` (les
+étiquettes C, T, m et celle des efforts ; preuve : `tests/test_pied_poteau_etiquettes.py`, qui mesure le CADRE de
+chaque étiquette chiffrée contre les autres et contre les rondelles, à l'écran, dans la note A4 et sur la vue que la
+note A3 imprime, avec deux mutations). Preuves des notes :
+`tests/test_note_a3_substitutions.py` (neuf variantes ; éclisses 1 591, pied complet 1 990, calcul manuel 380 valeurs
+remplacées prouvées sur le cas par défaut, les bancs — le cas du bureau HEA 280, `VAL-A` —, les cas de la référence
+gelée du site et 26 cas de couverture nommés par `CHEMINS`) et `tests/test_note_a3.py` (types PRÉPARÉS).

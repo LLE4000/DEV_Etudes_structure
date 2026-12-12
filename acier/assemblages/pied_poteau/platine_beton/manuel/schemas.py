@@ -27,7 +27,8 @@ from acier.formats import F, f0
 from ....poutre_poutre.doubles_cornieres.schemas import (           # kit partagé
     Options, Feuille, Dessin,
     _rect, _poly, _path, _circle, _text, _group, _hachures, _rect_rompu)
-from ..schemas import _etiquette, _contour_union, _segment_droite, visserie, englober_efforts, etiquette_efforts
+from ..schemas import (_etiquette, _place, _contour_union, _segment_droite, visserie, englober_efforts,
+                       poser_efforts)
 from ..geometrie import clip as GE_clip
 from ..entrees import TYPE_CROSSE, TYPE_ETA, TYPE_I, TYPE_CHS, TYPE_ROND
 from . import elements as EL
@@ -65,33 +66,6 @@ def options_fabrication(R, exclure=frozenset(), fs_force=0.0):
     calc = {f"px{i}" for i in range(len(xs) + 1)} | {f"py{j}" for j in range(len(ys) + 1)} | {"ex", "ey"}
     return Options(lvl=1, interactive=False, cartouche=False, fabrication=True,
                    exclure=frozenset(exclure), fs_force=fs_force, notation={}, fabrication_calc=frozenset(calc))
-
-
-def _place(S, candidats, txt, taille, cercles, segments, poses):
-    """Le premier candidat (x, ligne de base y) dont le cadre d'étiquette évite
-    les cercles (cx, cy, r), les segments et les étiquettes déjà posées ; à
-    défaut le premier. Le cadre retenu rejoint ``poses``."""
-    demi = len(str(txt)) * taille * 0.56 / 2 + 0.3 * taille
-
-    def cadre(x, y):
-        return (x - demi, y - 1.05 * taille, x + demi, y + 0.37 * taille)
-
-    def libre(c):
-        x1, y1, x2, y2 = c
-        for cx, cy, r in cercles:
-            if x1 - r < cx < x2 + r and y1 - r < cy < y2 + r:
-                return False
-        for (ax, ay), (bx, by) in segments:
-            n = max(2, int(math.hypot(bx - ax, by - ay) / (0.4 * taille)))
-            if any(x1 < ax + (bx - ax) * i / n < x2 and y1 < ay + (by - ay) * i / n < y2 for i in range(n + 1)):
-                return False
-        return not any(x1 < q[2] and q[0] < x2 and y1 < q[3] and q[1] < y2 for q in poses)
-    for x, y in candidats:
-        if libre(cadre(x, y)):
-            poses.append(cadre(x, y))
-            return x, y
-    poses.append(cadre(*candidats[0]))
-    return candidats[0]
 
 
 # ----------------------------------------------------------------------- plan
@@ -240,6 +214,7 @@ def plan(R, opt):
                  for c in (1, -1) for f in (0.45, 0.75, 0.25)]
         x, y = _place(S, cands, "mEd", 0.8 * fs, obstacles, segments, poses)
         s.append(_etiquette(S, x, y, "mEd", ("dl", "calc"), 0.8 * fs))
+    rondelles = [(t["x"], -t["y"], rw) for t in R.tiges]
     # boulons numérotés, déplaçables ; effort et bras de levier des boulons tendus
     for t in R.tiges:
         X, Y = t["x"], -t["y"]
@@ -256,8 +231,13 @@ def plan(R, opt):
             yl = Y - rw - 0.6 * fs if t["y"] >= 0 else Y + rw + 1.3 * fs
             txtT = "T = " + (F(t["T"], 1) if t["T"] < 10 else F(t["T"], 0)) + " kN"
             # l'étiquette part du boulon vers l'intérieur de la platine : centrée, elle couvrait le numéro du
-            # boulon, posé du côté extérieur (relecture du 01/11/2026)
-            xl = X - sx * max(0.0, len(txtT) * 0.9 * fs * 0.56 / 2 - rw)
+            # boulon, posé du côté extérieur (relecture du 01/11/2026). Deux boulons proches (une rangée serrée, ou le
+            # texte de 7 pt de la note A3) : la seconde étiquette ne couvre pas la première — elle s'écarte d'un cran
+            # du boulon, puis passe du côté extérieur (NA3 4/7) ; seule, elle reste où elle était
+            dec = max(0.0, len(txtT) * 0.9 * fs * 0.56 / 2 - rw)
+            xl, dyl = X - sx * dec, 1.5 * 0.9 * fs * (1 if t["y"] < 0 else -1)      # un cran : le cadre et un jeu
+            xl, yl = _place(S, [(xl, yl), (xl, yl + dyl), (X + sx * dec, yl), (X + sx * dec, yl + dyl)], txtT, 0.9 * fs,
+                            [], [], poses)
             s.append(_etiquette(S, xl, yl, txtT, ("dl", "calc"), 0.9 * fs))
             a = t["appui"]
             if a["d"] > 1e-6:
@@ -265,15 +245,19 @@ def plan(R, opt):
                 xm, ym = 0.5 * (X + a["px"]), 0.5 * (Y - a["py"])
                 dx, dy = a["px"] - X, -a["py"] - Y
                 nd = math.hypot(dx, dy) or 1.0
-                # l'étiquette décalée perpendiculairement au bras, du côté opposé au centre de la platine
+                # l'étiquette décalée perpendiculairement au bras, du côté opposé au centre de la platine ; sur une
+                # rondelle (VAL-M2 : bras court, « m = 61 » au bord de la rondelle), glissée le long du bras vers
+                # l'appui, puis plus loin du bras, puis de l'autre côté (NA3 4/7)
                 px_, py_ = -dy / nd, dx / nd
                 if px_ * xm + py_ * ym < 0:
                     px_, py_ = -px_, -py_
-                s.append(_etiquette(S, xm + 1.1 * fs * px_, ym + 1.1 * fs * py_ + 0.35 * fs, "m = " + F(t["m"], 0),
-                                    ("dl", "calc"), 0.8 * fs))
+                xm_, ym_ = _place(S, [(xm + f * dx + c * fs * px_, ym + f * dy + c * fs * py_ + 0.35 * fs)
+                                      for f, c in ((0, 1.1), (0.25, 1.1), (0, 2.2), (0.25, 2.2), (0, -1.1), (0.25, -1.1))],
+                                  "m = " + F(t["m"], 0), 0.8 * fs, rondelles, [], poses)
+                s.append(_etiquette(S, xm_, ym_, "m = " + F(t["m"], 0), ("dl", "calc"), 0.8 * fs))
     # étiquette des efforts (panneau au clic), au point d'application
     if inter:
-        s.append(etiquette_efforts(S, u, fs, 0, -hl_ - 0.9 * fs))
+        s.append(poser_efforts(S, u, fs, -hl_ - 0.9 * fs, poses, bb["y1"]))
         if abs(R.xN) + abs(R.yN) > 1e-9:
             s.append(_circle(["pt"], R.xN, -R.yN, 0.25 * fs))
     # --- cotes

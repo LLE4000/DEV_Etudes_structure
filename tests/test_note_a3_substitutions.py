@@ -4,16 +4,23 @@
 prouvées ici par l'évaluateur INDÉPENDANT partagé (``tests/note_a3_evaluateur.py`` : les autres modules du gabarit
 l'appellent sur leurs cas).
 
-Six variantes : doubles cornières poutre–poutre et sur poteau, plat d'âme poutre–poutre et sur poteau, platine d'about
-poutre–poutre et sur poteau. Pour chacune : le cas par défaut, les exemples publiés et les calculs à la main des bancs
-(``benchmark.BENCH`` et ``VALID``), et les cas gelés des suites du moteur (tests/ref_plat_ame.json, ref_fpc.json,
-ref_dcc.json, ref_doubles_cornieres.json, ref_platine_about.json, ref_pac.json, et les 31 cas du corrigé
-acier/reference/reference_double_corniere.json, sur SON matériau) ; et des CAS DE COUVERTURE pour les chemins que
-ceux-là n'ouvrent pas (assemblage long, section ABCD réduite, deux files et grugeage court, cornières soudées en
-chaînage ; pour les platines : une rangée à l'ELU et en chaînage, deux rangées, glissement sous traction, la pression
-diamétrale qui décide, les trois modes du tronçon en T et sa méthode 1, un bras de levier nul, une platine qui sort de
-la poutre porteuse, l'âme du poteau sans résistance en chaînage) — chacun contrôle qu'il ouvre le sien (``CHEMINS``),
-et chaque vérification de chaque moteur est développée au moins une fois.
+Neuf variantes : doubles cornières poutre–poutre et sur poteau, plat d'âme poutre–poutre et sur poteau, platine
+d'about poutre–poutre et sur poteau, joint par éclisses, pied de poteau en vérification complète et en calcul manuel.
+Pour chacune : le cas par défaut, les exemples publiés et les calculs à la main des bancs (``benchmark.BENCH`` et
+``VALID`` ; le cas du bureau HEA 280 des éclisses, ``VAL-A`` ; ``CAS`` du calcul manuel), et les cas gelés des suites du
+moteur (tests/ref_plat_ame.json, ref_fpc.json, ref_dcc.json, ref_doubles_cornieres.json, ref_platine_about.json,
+ref_pac.json, et les 31 cas du corrigé acier/reference/reference_double_corniere.json, sur SON matériau ; pour les
+éclisses et le pied de poteau, les cas de la référence gelée du site — tests/reference_refonte/cas.py —, leurs saisies
+données au moteur, ``GELES``) ; et des CAS DE COUVERTURE pour les chemins que ceux-là n'ouvrent pas (assemblage long,
+section ABCD réduite, deux files et grugeage court, cornières soudées en chaînage ; pour les platines : une rangée à
+l'ELU et en chaînage, deux rangées, glissement sous traction, la pression diamétrale qui décide, les trois modes du
+tronçon en T et sa méthode 1, un bras de levier nul, une platine qui sort de la poutre porteuse, l'âme du poteau sans
+résistance en chaînage ; pour les éclisses : demi-plats intérieurs, catégories B et C, service, fourrure, une semelle
+en compression ou en traction ; pour le pied de poteau : tige à crosse, tige scellée de l'ETA, profil creux, traction
+ou compression seules, torsion, appui direct, rangées multiples, deux parois comprimées, une épaisseur requise
+infinie, le bras de levier du cisaillement, la charnière droite 0,5·b ; pour le calcul manuel : le critère plastique,
+l'appui sur toute la platine, une disposition libre, un tube rond, la pression diamétrale, les raidisseurs) — chacun
+contrôle qu'il ouvre le sien (``CHEMINS``), et chaque vérification de chaque moteur est développée au moins une fois.
 
 Chaque garantie rougit si on la retire :
   1. SUBSTITUTIONS : la colonne « valeurs remplacées » de chaque ligne (``developpement.colonnes(s)[1]``), relue
@@ -36,6 +43,7 @@ Chaque garantie rougit si on la retire :
 Lancement : /usr/bin/python3.12 tests/test_note_a3_substitutions.py (depuis la racine).
 """
 import json
+import math
 import os
 import re
 import sys
@@ -60,6 +68,12 @@ from acier.assemblages.poutre_poutre.platine_about import (moteur as M_PL, bench
                                                           developpement as DV_PL)
 from acier.assemblages.poutre_poteau.platine_about_poteau import (moteur as M_PLP, benchmark as B_PLP,  # noqa: E402
                                                                  developpement as DV_PLP, entrees as E_PLP)
+from acier.assemblages.poutre_poutre.eclisses import (moteur as M_EC, benchmark as B_EC,  # noqa: E402
+                                                      developpement as DV_EC, entrees as E_EC)
+from acier.assemblages.pied_poteau.platine_beton import (moteur as M_PB, benchmark as B_PB,  # noqa: E402
+                                                         developpement as DV_PB, entrees as E_PB)
+from acier.assemblages.pied_poteau.platine_beton.manuel import (moteur as M_PM, benchmark as B_PM,  # noqa: E402
+                                                                developpement as DV_PM)
 
 OK, KO = [], []
 
@@ -152,6 +166,97 @@ COUVERTURE = {
 }
 
 
+# les cas GELÉS du joint par éclisses et du pied de poteau : ceux de la référence gelée du site
+# (tests/reference_refonte/cas.py), leurs saisies données au moteur
+_D1 = E_EC.combinaisons_defaut()
+_MS = "EN 1993-1-8 : tronçon en T plastique (Mpl), console élastique"
+GELES = {
+    "joint par éclisses": [
+        ("chargé près de 100 % (M = 95 kN·m)", dict(combis=[dict(_D1[0], M=95), _D1[1]])),
+        ("semelles différentes, catégorie C, service vérifié", dict(sym="Non", dis_i=E_EC.DEUX, w_i=140, cat="C",
+                                                                    classe="10.9", els="Oui")),
+        ("traction N = 300 kN et compression N = −300 kN", dict(combis=[dict(_D1[0], N=300), dict(_D1[1], N=-300)])),
+        ("pince trop courte (e1 = 20 mm)", dict(e1_s=20)),
+        ("M = 400 kN·m, V = 300 kN", dict(combis=[dict(_D1[0], M=400, V=300), _D1[1]])),
+        ("IPE 80", dict(prof_P="IPE 80"))],
+    "pied de poteau (vérification complète)": [
+        ("chargé près de 100 % (N = 1 610 kN)", dict(N_Ed=1610)),
+        ("traction N = −100 kN", dict(N_Ed=-100))],
+    "pied de poteau (calcul manuel)": [
+        ("chargé près de 100 % (N = 1 770 kN)", dict(N_Ed=1770)),
+        ("tige retirée", dict(tiges=E_PB.disposition_defaut()["tiges"][:3]))],
+}
+
+
+def _geles(nom, moteur):
+    return [("gelé " + n, moteur.compute(u)) for n, u in GELES[nom]]
+
+
+def _pied(moteur, banc, listes):
+    """Le cas par défaut, et les exemples publiés du banc (``listes`` : ses listes), chacun sur son matériau."""
+    out = [("défaut", moteur.compute())]
+    for liste in listes:
+        out += [(b["id"], moteur.compute(b["inp"], b.get("mat"))) for b in getattr(banc, liste)]
+    return out
+
+
+_ECL_DEUX = dict(sym="Non", dis_i=E_EC.DEUX, w_i=140, cat="C", classe="10.9", els="Oui")
+COUVERTURE.update({
+    "joint par éclisses": [
+        ("demi-plats intérieurs, catégorie C, service", M_EC, _ECL_DEUX, "pdi_i cti_i cbi_i els_cj_s els_se_i els_ec els_am"),
+        ("traction et compression", M_EC, dict(combis=[dict(nom="ELU 1", N=300, V=88, M=22.88),
+                                                       dict(nom="ELU 2", N=-300, V=-35, M=-12)]), "cce_f cte_f abl"),
+        ("catégorie B, fourrure, intérieur et extérieur", M_EC, dict(cat="B", classe="10.9", els="Oui", dis_s=E_EC.DEUX,
+                                                                     t_fo=10), "catégorie-B fourrure gl_f gl_w cci_f"),
+        ("demi-plats intérieurs seuls, une combinaison", M_EC, dict(dis_s=E_EC.INT, combis=[dict(nom="ELU", N=250, V=60, M=30)]),
+         "pdi_f cti_f"),
+        ("semelles différentes, rangées et colonnes nombreuses", M_EC,
+         dict(sym="Non", dis_s=E_EC.INT, dis_i=E_EC.DEUX, nr_s=6, p1_s=60, nr_w=4, nc_w=3, hp_w=200, p1_w=50,
+              combis=[dict(nom="ELU", N=-200, V=150, M=60)]), "cci_s cti_i")],
+    "pied de poteau (vérification complète)": [
+        ("épaisseur requise infinie", M_PB, dict(tp_u=90, N_Ed=1200, Mx_Ed=200), "tp-infini"),
+        ("tige à crosse", M_PB, dict(typ_a=E_PB.TYPE_CROSSE, classe="4.6"), "crosse"),
+        ("tige scellée (ETA), périmètre complet", M_PB, dict(typ_a=E_PB.TYPE_ETA, eta_tau=12, eta_k1=8.5,
+                                                             perim=E_PB.PERIM_TOUT), "eta"),
+        ("tige scellée (ETA), NRk,s et VRk,s de l'ETA", M_PB, dict(typ_a=E_PB.TYPE_ETA, eta_tau=12, eta_nrks=150,
+                                                                  eta_vrks=80), "eta"),
+        ("profil creux", M_PB, dict(forme=E_PB.FORME_RHS, prof_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450,
+                                    lp_u=450, tp_u=20, w_x=350, w_y=350), "profil-creux"),
+        ("traction seule", M_PB, dict(N_Ed=-200, Mx_Ed=0, My_Ed=0, Vy_Ed=0), "traction-seule"),
+        ("compression seule", M_PB, dict(Mx_Ed=0, My_Ed=0, N_Ed=2000), "compression-seule"),
+        ("torsion", M_PB, dict(T_Ed=5, Vx_Ed=20, Vy_Ed=30), "torsion"),
+        ("appui direct", M_PB, dict(contact="Oui"), "appui-direct"),
+        ("quatre rangées", M_PB, dict(n_ay=4, w_y=430, lp_u=600, N_Ed=100, Mx_Ed=150, My_Ed=0), "rangées-réparties"),
+        ("deux parois comprimées", M_PB, dict(N_Ed=1800, Mx_Ed=60, My_Ed=10), "deux-parois"),
+        ("tiges entre les ailes", M_PB, dict(w_x=120, w_y=180), "entre-ailes"),
+        ("platine étroite, tiges loin de l'aile : charnière droite 0,5·b", M_PB, dict(bp_u=400, lp_u=700, w_x=200, w_y=600,
+                                                                                     N_Ed=100, Mx_Ed=120), "charnière-droite pt"),
+        ("mortier mince : cisaillement sans bras de levier", M_PB, dict(ancr="M30", Vy_Ed=120, t_g=10, f_g=40),
+         "sans-bras-de-levier")],
+    "pied de poteau (calcul manuel)": [
+        ("critère plastique", M_PM, dict(crit=_MS), "plastique"),
+        ("appui sur toute la platine", M_PM, dict(appui="Toute la platine (platine rigide, comme les logiciels d'ancrage)"),
+         "appui-plein"),
+        ("disposition libre, deux éléments, raidisseur, torsion", M_PM,
+         dict(tiges=[dict(x=-215, y=-180), dict(x=210, y=-200), dict(x=-200, y=190), dict(x=180, y=210), dict(x=0, y=-215),
+                     dict(x=40, y=205)],
+              elems=[dict(E_PB.element_defaut(), x=-40, y=20), dict(E_PB.element_defaut(E_PB.TYPE_PLAT), b=150, t=12, x=160,
+                                                                     y=-60, rot=90)],
+              raid=[dict(x=110, y=165, dir="+y", L=60, t=10)], N_Ed=250, Mx_Ed=70, My_Ed=-45, Vx_Ed=30, Vy_Ed=20, T_Ed=5,
+              xN=-40, yN=20), "raidisseurs torsion-groupe pb"),
+        ("tube rond en traction", M_PM, dict(elems=[dict(E_PB.element_defaut(E_PB.TYPE_CHS), d=273, t=10)], N_Ed=-150,
+                                              Mx_Ed=40, My_Ed=0, Vy_Ed=20), "tube-rond"),
+        ("profil creux, critère plastique", M_PM, dict(elems=[dict(E_PB.element_defaut(E_PB.TYPE_RHS), h=250, b=250, t=10)],
+                                                       N_Ed=100, Mx_Ed=80, My_Ed=20, Vy_Ed=60, crit=_MS), "plastique"),
+        ("cisaillement seul : pression diamétrale", M_PM, dict(N_Ed=0, Mx_Ed=0, My_Ed=0, Vx_Ed=120, Vy_Ed=200, C_f=0), "pb"),
+        ("raidisseurs le long des boulons", M_PM,
+         dict(N_Ed=-100, Mx_Ed=0, My_Ed=0, Vy_Ed=0, crit=_MS,
+              raid=[dict(x=130, y=145, dir="+y", L=100, t=10), dict(x=-130, y=145, dir="+y", L=100, t=10),
+                    dict(x=130, y=-145, dir="−y", L=100, t=10), dict(x=-130, y=-145, dir="−y", L=100, t=10)]),
+         "raidisseurs plastique")],
+})
+
+
 def _actif(R, cle):
     c = R.ck.get(cle) if "ck" in R else None
     return bool(c is not None and c.active)
@@ -183,6 +288,29 @@ CHEMINS = {
     "aile-bras-nul": lambda R: _actif(R, "tfP") and R.m_fP <= 1e-6,
     "âme-nulle": lambda R: _actif(R, "ahP") and R.FRd_ame <= 0 and R.p_3 < R.libre_droit,
     "âme-hors": lambda R: _actif(R, "ahP") and R.p_3 >= R.libre_droit,
+    # le joint par éclisses
+    "catégorie-B": lambda R: str(R.u.cat) == "B",
+    "fourrure": lambda R: any(g.bp < 1 for g in R.grp.values()),
+    # le pied de poteau, vérification complète
+    "tp-infini": lambda R: not math.isfinite(R.plaque["t_req"]),
+    "crosse": lambda R: R.u.typ_a == E_PB.TYPE_CROSSE and _actif(R, "pull"),
+    "eta": lambda R: bool(R.get("eta")) and _actif(R, "pull") and _actif(R, "cone"),
+    "profil-creux": lambda R: R.forme == "RHS" and _actif(R, "w") and _actif(R, "cfc"),
+    "traction-seule": lambda R: R.u.N_Ed < 0 and not (R.u.Mx_Ed or R.u.My_Ed) and _actif(R, "fc1"),
+    "compression-seule": lambda R: R.u.N_Ed > 0 and not (R.u.Mx_Ed or R.u.My_Ed) and _actif(R, "fc1"),
+    "torsion": lambda R: abs(R.u.T_Ed) > 0 and _actif(R, "tv"),
+    "appui-direct": lambda R: bool(R.get("appui_direct")) and _actif(R, "w"),
+    "rangées-réparties": lambda R: _actif(R, "fc1") and len({round(t["y"], 3) for t in R.tiges if t["y"] < 0}) > 1,
+    "deux-parois": lambda R: "béton comprimé (deux parois)" in R.branche1.values(),
+    "entre-ailes": lambda R: any(r["classe"] == "int" for r in R.rangees),
+    "charnière-droite": lambda R: any(r["droite"] for r in R.rangees),
+    "sans-bras-de-levier": lambda R: _actif(R, "tv") and not R.levier_v,
+    # le pied de poteau, calcul manuel
+    "plastique": lambda R: not R.elastique and _actif(R, "ptl") and _actif(R, "pts"),
+    "appui-plein": lambda R: bool(R.plein),
+    "raidisseurs": lambda R: bool(R.raid),
+    "torsion-groupe": lambda R: abs(R.T_G) > 0,
+    "tube-rond": lambda R: any(s.get("n") is None for s in R.sections),
 }
 
 
@@ -209,6 +337,11 @@ VARIANTES = [
     ("doubles cornières sur poteau", DV_DCP, lambda: _bancs(M_DCP, B_DCP) + _gele("tests/ref_dcc.json", M_DCP.compute)),
     ("platine d'about poutre–poutre", DV_PL, lambda: _bancs(M_PL, B_PL) + _gele("tests/ref_platine_about.json", M_PL.compute)),
     ("platine d'about sur poteau", DV_PLP, lambda: _bancs(M_PLP, B_PLP) + _gele("tests/ref_pac.json", M_PLP.compute)),
+    ("joint par éclisses", DV_EC, lambda: _pied(M_EC, B_EC, ("BENCH", "VALID")) + _geles("joint par éclisses", M_EC)),
+    ("pied de poteau (vérification complète)", DV_PB, lambda: (_pied(M_PB, B_PB, ("BENCH", "VALID"))
+                                                               + _geles("pied de poteau (vérification complète)", M_PB))),
+    ("pied de poteau (calcul manuel)", DV_PM, lambda: (_pied(M_PM, B_PM, ("CAS",))
+                                                       + _geles("pied de poteau (calcul manuel)", M_PM))),
 ]
 
 # les vérifications dont la règle n'a pas de formule à remplacer (un critère : la gorge d'au moins 3 mm)
@@ -253,7 +386,7 @@ for racine in ("acier", "api_web", "modules", "site"):
         if os.path.normpath(d) == os.path.join("acier", "note_a3"):          # le gabarit partagé des notes
             continue
         for f in fs:
-            if not f.endswith(".py") or f in ("developpement.py", "developpement_briques.py") or f.startswith("note_a3"):
+            if not f.endswith(".py") or f.startswith(("developpement", "note_a3")):
                 continue
             p = os.path.join(d, f)
             with open(p, encoding="utf-8") as fh:

@@ -4,8 +4,8 @@
 Décisions du propriétaire (10/12/2026) : des notes d'assemblage aussi claires que celles du bureau, en A3 paysage,
 avec la charte du site ; TOUT le document en A3 paysage (page de garde, récapitulatif, pages de calcul, plan de
 principe). Les types convertis à cette étape : les doubles cornières et le plat d'âme, poutre–poutre et poutre–poteau
-(``TYPES``) ; les platines d'about ont leur ``note_a3.py`` (préparé, lot NA3), que ``TYPES`` ne lit pas encore ; les
-éclisses et le pied de poteau viendront plus tard.
+(``TYPES``) ; les platines d'about, le joint par éclisses et le pied de poteau (ses deux modes) ont leur ``note_a3.py``
+(préparé, lot NA3), que ``TYPES`` ne lit pas encore.
 
 Un document ne MÉLANGE pas les formats (``en_a3``) : tant qu'il contient un type pas encore converti, toute sa note
 reste l'ancienne A4, inchangée ; s'il ne contient que des types convertis, tout est en A3. La règle est lue par les
@@ -72,7 +72,11 @@ class Type:
     conclusion), son plan de principe (``plan(R, doc_meta)``), son développement (``developpement(R, c)``,
     ``limites(R)``), sa synthèse (``court``, ``ed_rd``, ``ELEMENTS``), ses schémas (``elevation``, ``plan``,
     ``options_rapport``), sa notation (``ref``, la légende et les notations du pied), ses hypothèses, son peintre
-    (``peindre`` : ``rapport.peindre``) et les libellés courts de ses pinces."""
+    (``peindre`` : ``rapport.peindre``) et les libellés courts de ses pinces ; facultatifs : les deux VUES de la colonne
+    du dessin (``vues`` : ``(titre, fonction des schémas)`` ; par défaut l'élévation et la vue en plan,
+    ``note_a3_textes.VUES``), ses chapitres de DONNÉES (``donnees(R, sans)`` → ``[Bloc]``, après les pinces : les
+    combinaisons du joint par éclisses) et le titre d'un groupe (``titre_groupe(R, g)`` : le béton d'ancrage du pied
+    de poteau, « information, hors verdict », comme le tableau de sa note A4)."""
     cle: str
     titre: str
     note: type
@@ -86,6 +90,9 @@ class Type:
     notations: str
     peindre: Callable
     pinces: dict = field(default_factory=dict)
+    vues: tuple = None
+    donnees: Callable = None
+    titre_groupe: Callable = None
 
 
 @dataclass

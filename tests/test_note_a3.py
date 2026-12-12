@@ -10,8 +10,8 @@ Chaque garantie rougit si on la retire :
   1. LA RÈGLE DU DOCUMENT (une source : ``note_a3.TYPES``) : un document est en A3 si et seulement si TOUS ses
      assemblages sont d'un type converti ; le générateur d'une configuration est son ``note_a3`` dans un document en A3,
      son ``note`` sinon ; chaque type converti a son ``note_a3.py`` (``generer_note``, la signature de la note A4) ;
-     un type PRÉPARÉ (``PREPARES`` : les platines d'about, NA3 3/7) a le sien, que le document ne lit pas encore ;
-     aucun autre type n'en a.
+     un type PRÉPARÉ (``PREPARES`` : les platines d'about, NA3 3/7 ; le joint par éclisses et le pied de poteau, ses
+     deux modes, NA3 4/7) a le sien, que le document ne lit pas encore ; aucun autre type n'en a.
   2. AUCUNE VÉRIFICATION, AUCUNE FORMULE RETIRÉE, sur le cas par défaut et sur CHAQUE exemple publié des quatre
      variantes et des types préparés (leur générateur A3 appelé directement), avec et sans les taux : chaque vérification active du moteur a son bloc (et aucune inactive), groupé par
      élément ; chaque ligne que le moteur écrit (``developpement.colonnes`` : « symbole = formule » | « = valeurs
@@ -131,7 +131,7 @@ print("— 1. La règle du document : A3 si et seulement si tous les assemblages
 CONVERTIS = ("doubles_cornieres", "plat_ame", "plat_ame_poteau", "doubles_cornieres_poteau")
 # les types PRÉPARÉS : leur note A3 existe (developpement.py, note_a3.py), le document ne la lit pas encore (NA3 3/7 —
 # il la lira quand ils entreront dans note_a3.TYPES)
-PREPARES = ("platine_about", "platine_about_poteau")
+PREPARES = ("platine_about", "platine_about_poteau", "eclisses", "platine_beton")
 TOUS = A.ordre()
 chk("les types convertis à cette étape : les doubles cornières et le plat d'âme, poutre–poutre et poutre–poteau",
     sorted(A3.TYPES) == sorted(CONVERTIS) and set(A3.TYPES) <= set(TOUS), A3.TYPES)
@@ -152,7 +152,8 @@ for k in TOUS:
         if not (callable(getattr(m, "generer_note", None)) and m.TYPE.cle == k):
             mal.append(k)
 chk("chaque type converti a son note_a3.py (generer_note, son TYPE nommé par sa clé) ; un type préparé (les platines "
-    "d'about) a le sien, que le document ne lit pas (generateur → « note ») ; aucun autre type n'en a",
+    "d'about, le joint par éclisses, le pied de poteau) a le sien, que le document ne lit pas (generateur → « note ») ; "
+    "aucun autre type n'en a",
     not sans_a3 and not mal and not set(PREPARES) & set(A3.TYPES), (sans_a3, mal))
 chk("le site et Streamlit tirent le générateur de la MÊME règle (module_note, rapport_projet._note_de)",
     NA.module_note("plat_ame", True).__name__ == d_pa + ".note_a3" and NA.module_note("plat_ame").__name__ == d_pa + ".note"
@@ -213,7 +214,7 @@ for k, nom, el in CAS:
     R = A._bilan(A._cfg(el), el)["R"]
     # le générateur que le document lit (types convertis) ; d'un type préparé, son note_a3 appelé directement
     m = NA.module_note(k, True) if k in CONVERTIS else importlib.import_module(RG.trouver(k)[1].dossier + ".note_a3")
-    T = m.TYPE
+    T = m.type_de(R) if hasattr(m, "type_de") else m.TYPE         # (le pied de poteau : le type de son mode)
     for sans in (False, True):
         tag = f"{k} · {nom} · {'sans' if sans else 'avec'} taux"
         pdf = m.generer_note(R, {"nom_projet": "Essai", "partie": "A1", "sans_taux": sans})
@@ -582,9 +583,10 @@ def haut_bas(rect_bas, H):
     return pymupdf.Rect(x, H - (y + h), x + w, H - y)
 
 
-def disposition(pdf, rendu, R):
+def disposition(pdf, rendu, R, T=None):
     """Les fautes de disposition (lues dans le PDF, ce que l'œil voit, et dans le relevé de la mise en page) ; rend
-    aussi les mesures de la colonne grise : (part des vues, plus petite cote, cotes par vue)."""
+    aussi les mesures de la colonne grise : (part des vues, plus petite cote, cotes par vue). ``T`` : le type (ses
+    vues : l'élévation et la vue en plan par défaut ; le pied de poteau, sa vue en plan et sa coupe A-A)."""
     n3 = rendu.note
     f = []
     with pymupdf.open(stream=pdf, filetype="pdf") as dd:
@@ -593,12 +595,15 @@ def disposition(pdf, rendu, R):
         xs, w_c = FE.colonnes_calcul(W)
         gris = haut_bas(n3.colonne_grise, H)
         sp_gris = [x for x in spans(pg, gris) if gris.contains(x[0])]
-        # (un titre de section est espacé lettre à lettre : « É L É V A T I O N » — on le lit sans les blancs)
-        t_gris = re.sub(r"\s+", "", " ".join(x[1] for x in sp_gris)).upper()
+        # (un titre de section est espacé lettre à lettre : « É L É V A T I O N » — on le lit sans les blancs ; le
+        # bloc des HYPOTHÈSES, au bas de la colonne, peut nommer une limite — « Von Mises ≤ fy/γM0 », le calcul manuel
+        # du pied de poteau, NA3 4/7 : la recherche s'arrête à son titre)
+        h_ = [x[0].y0 for x in sp_gris if re.sub(r"\s+", "", x[1]).upper() == "HYPOTHÈSES"]
+        t_gris = re.sub(r"\s+", "", " ".join(x[1] for x in sp_gris if not h_ or x[0].y0 < h_[0])).upper()
         for mot in ("LIMITE", "FY/", "PINCES", "DISTANCE", "ENTRAXE"):
             if mot in t_gris:
                 f.append(("colonne grise", mot))
-        for v in ("ÉLÉVATION", "VUEENPLAN"):
+        for v in [re.sub(r"\s+", "", ti).upper() for ti, _f in ((T.vues if T else None) or TX.VUES)]:
             if v not in t_gris:
                 f.append(("colonne grise sans", v))
         titres = [x for x in spans(pg) if x[1] in ("Limites", "Pinces et entraxes") and abs(x[2] - MP.S_TITRE) < 0.3]
@@ -637,8 +642,8 @@ def disposition(pdf, rendu, R):
 
 
 f7, mesures = [], []
-for tag, pdf, rendu, R, _T in PDFS:
-    fd, m7 = disposition(pdf, rendu, R)
+for tag, pdf, rendu, R, T_ in PDFS:
+    fd, m7 = disposition(pdf, rendu, R, T_)
     mesures.append((tag, m7))
     if fd:
         f7.append((tag, fd[:3]))
@@ -758,9 +763,10 @@ PANNEAU = tuple(int(Encre_().panel[i:i + 2], 16) / 255 for i in (1, 3, 5))
 # les pages de CALCUL des cas par défaut, figées (avec et sans les taux) — décision du 12/12/2026 : « on essaie de
 # limiter une note de calcul à une page quand c'est possible, ou alors à deux pages » ; aucune des quatre premières ne
 # tient sur une page sans retirer de formule (voir le rapport de la partie NA3 2/7) ; la platine d'about sur poteau
-# (huit vérifications) tient sur une (NA3 3/7)
+# (huit vérifications) tient sur une (NA3 3/7) ; le joint par éclisses (dix-huit vérifications, deux combinaisons) sur
+# deux, le pied de poteau — son cas neuf est le calcul manuel de la platine — sur une (NA3 4/7)
 PAGES_DEFAUT = {"doubles_cornieres": 2, "plat_ame": 2, "plat_ame_poteau": 2, "doubles_cornieres_poteau": 2,
-                "platine_about": 2, "platine_about_poteau": 1}
+                "platine_about": 2, "platine_about_poteau": 1, "eclisses": 2, "platine_beton": 1}
 
 
 def fonds_gris(page):

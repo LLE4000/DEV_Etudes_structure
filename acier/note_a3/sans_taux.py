@@ -37,6 +37,9 @@ _TAUX_FINAL = re.compile(r"\s*(?:=|→)\s*(?:>\s*)?[-−]?\d+(?:[.,]\d+)?\s*%|\s
 _TAUX_DIT = re.compile(r"\s+à\s+(?:>\s*)?[-−]?\d+(?:[.,]\d+)?\s*%")
 # un seuil écrit en pourcentage d'une grandeur (« 10 % de VEd ») : sans les taux, il s'écrit en fraction (« 0,1·VEd »)
 _SEUIL = re.compile(r"(\d+(?:,\d+)?)\s*%\s+de\s+")
+# le seuil du taux lui-même (« au-delà de 100 % », l'avis du béton d'ancrage du pied de poteau) : sans les taux, la
+# résistance
+_SEUIL_100 = re.compile(r"(au-delà|au-dessus) de 100\s*%")
 
 
 def masquer_taux(texte):
@@ -49,8 +52,10 @@ def masquer_taux(texte):
 
 def masquer(texte, sans):
     """Un texte libre d'une note A3 SANS les taux : ses pourcentages retirés (``masquer_taux``) et un seuil en
-    pourcentage d'une grandeur écrit en fraction (« HEd > 10 % de VEd » → « HEd > 0,1·VEd ») — la note sans les taux
-    n'écrit plus un seul « % » (décision du 10/12/2026). Avec les taux (``sans`` faux) : le texte tel quel."""
+    pourcentage d'une grandeur écrit en fraction (« HEd > 10 % de VEd » → « HEd > 0,1·VEd »), le seuil du taux en mots
+    (« au-delà de 100 % » → « au-delà de la résistance ») — la note sans les taux n'écrit plus un seul « % » (décision
+    du 10/12/2026). Avec les taux (``sans`` faux) : le texte tel quel."""
     if not sans:
         return texte
-    return _SEUIL.sub(lambda m: fmt(float(m.group(1).replace(",", ".")) / 100) + "·", masquer_taux(texte))
+    t = _SEUIL_100.sub(lambda m: m.group(1) + " de la résistance", masquer_taux(texte))
+    return _SEUIL.sub(lambda m: fmt(float(m.group(1).replace(",", ".")) / 100) + "·", t)

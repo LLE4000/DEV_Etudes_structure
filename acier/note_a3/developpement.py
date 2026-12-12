@@ -25,6 +25,7 @@ prouvée par la ligne qui l'emploie) — une COPIE NOMMÉE, listée par le clien
 
 Un taux s'écrit par la règle de l'écran du site (``acier/note_a3/taux.py``). Ces fichiers ne sont lus que par les
 notes : l'écran garde ses propres textes, et l'empreinte de calcul des modules du site n'en dépend pas."""
+import math
 import re
 from dataclasses import dataclass, field, replace
 
@@ -99,12 +100,13 @@ def valeur(nom, res, unit="", nd=None):
 def fin(c, quoi, ed, rd):
     """La dernière ligne d'une vérification ``c`` du moteur (ce qu'elle porte : ``Ed``, ``Rd``, ``eta``, ``ok``,
     ``unit``) : ``ed`` et ``rd`` sont les symboles de ``c.Ed`` et ``c.Rd``. Une
-    résistance nulle n'a pas de division à écrire : le taux est alors celui que le moteur pose (∞, ou 0). Le taux
-    garde le verdict du moteur (``Taux.ok``) pour s'écrire comme l'écran du site (``taux_vu``)."""
+    résistance nulle, ou un sollicitant infini (aucune épaisseur ne suffit), n'a pas de division à écrire : le taux est
+    alors celui que le moteur pose (∞, ou 0). Le taux garde le verdict du moteur (``Taux.ok``) pour s'écrire comme
+    l'écran du site (``taux_vu``)."""
     un = "" if c.unit == "-" else c.unit
     nd = 3 if c.unit == "-" else None
     ok = bool(c.ok)
-    eta = (Taux("η", "Ed/Rd", dict(Ed=(ed, c.Ed), Rd=(rd, c.Rd)), c.eta, "", -1, ok) if c.Rd > 0
+    eta = (Taux("η", "Ed/Rd", dict(Ed=(ed, c.Ed), Rd=(rd, c.Rd)), c.eta, "", -1, ok) if c.Rd > 0 and math.isfinite(c.Ed)
            else Taux("η", None, {}, c.eta, "", -1, ok))
     return Fin(quoi, valeur(ed, c.Ed, un, nd), valeur(rd, c.Rd, un, nd), eta)
 

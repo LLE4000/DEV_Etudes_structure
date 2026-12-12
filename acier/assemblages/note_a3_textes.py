@@ -7,11 +7,13 @@ Depuis le résultat du moteur ``R`` et le DÉVELOPPEMENT que le moteur de chaque
 contrat : ``acier/note_a3/developpement.py``), ce module compose la ``Page`` du gabarit. Il CHOISIT ce que
 l'assemblage montre ; la forme est celle du kit (``composer``) :
 
-- le dessin : la colonne de gauche montre l'élévation et la vue en plan de l'écran, COTÉES (« cotations
-  principales », ``lvl`` 1), refaites à la taille de texte que le gabarit demande (``fs_force`` : 7 pt imprimés) — la
-  vue de droite (ou la coupe) reste au plan de principe, où les trois vues sont cotées pour la fabrication ;
-- les chapitres : « 1 Limites » (``developpement.limites``), « 2 Pinces et entraxes » (EN 1993-1-8 Tab. 3.3, ``R.dist``,
-  avec son verdict), puis les vérifications ACTIVES groupées par élément physique (``c.grp``, dans l'ordre de
+- le dessin : la colonne de gauche montre deux vues de l'écran (``T.vues`` : l'élévation et la vue en plan ; le pied
+  de poteau, sa vue en plan et sa coupe A-A), COTÉES (« cotations principales », ``lvl`` 1), refaites à la taille de
+  texte que le gabarit demande (``fs_force`` : 7 pt imprimés) — la troisième vue reste au plan de principe, où les
+  trois vues sont cotées pour la fabrication ;
+- les chapitres : « 1 Limites » (``developpement.limites``), « 2 Pinces et entraxes » (EN 1993-1-8 Tab. 3.3,
+  ``R.dist``, avec son verdict), les DONNÉES propres au type quand il en a (``T.donnees`` : les combinaisons du joint
+  par éclisses), puis les vérifications ACTIVES groupées par élément physique (``c.grp``, dans l'ordre de
   ``synthese.ELEMENTS``), dans l'ordre du moteur ; titres courts : ceux de la synthèse de l'écran (``synthese.court``) ;
 - le récapitulatif : une ligne par vérification, puis les pinces (avec leur numéro de chapitre) et la géométrie quand
   elle ne va pas ; le taux maximal et la vérification dimensionnante sont dans le bandeau, et nulle part ailleurs ;
@@ -51,7 +53,7 @@ def groupes(T, R, sans):
         if c.active:
             par.setdefault(c.grp, []).append(bloc(T, R, c, sans))
     noms = [g for g in ordre if g in par] + [g for g in par if g not in ordre]
-    return [Groupe(g, par[g]) for g in noms]
+    return [Groupe(T.titre_groupe(R, g) if T.titre_groupe else g, par[g]) for g in noms]
 
 
 def pinces(R, libelles=None):
@@ -65,12 +67,14 @@ def pinces(R, libelles=None):
                    droite=(1, 2, 3, 4), largeurs=[0.52, 0.12, 0.12, 0.12, 0.12], etat=[x.ok for x in R.dist])
 
 
-def chapitres(T, R):
-    """Les premiers chapitres : « Limites » (chapitre 1), puis « Pinces et entraxes », la vérification géométrique du
-    Tableau 3.3, quand le moteur en contrôle."""
+def chapitres(T, R, sans=False):
+    """Les premiers chapitres : « Limites » (chapitre 1), « Pinces et entraxes », la vérification géométrique du
+    Tableau 3.3, quand le moteur en contrôle, puis les données propres au type (``T.donnees``)."""
     out = [CO.chapitre_limites(T.developpement.limites(R))]
     if R.dist:
         out.append(CO.chapitre_tableau("pinces", TITRE_PINCES, REF_PINCES, pinces(R, T.pinces), R.dist_ok))
+    if T.donnees:
+        out += T.donnees(R, sans)
     return out
 
 
@@ -106,14 +110,14 @@ def page(T, R, doc_meta):
     a4.taux = lambda eta, nd, ok=True: pct_vu(eta, ok, nd)
     a4.texte_libre = lambda txt: ST.masquer(txt, sans)    # … et, sans les taux, ses seuils en fraction
     gr = groupes(T, R, sans)
-    ch = chapitres(T, R)
+    ch = chapitres(T, R, sans)
     n_recap = CO.numeroter(ch, gr)
     opt = T.schemas.options_rapport()
     return Page(
         titre=T.titre, bandeau=a4.bandeau, conclusion=a4.conclusion,
-        vues=[Vue(titre, _vue(getattr(T.schemas, f), R, opt)) for titre, f in VUES],
+        vues=[Vue(titre, _vue(getattr(T.schemas, f), R, opt)) for titre, f in (T.vues or VUES)],
         dessinateur=PL.DessinateurSchemas(T.peindre),
         hypotheses=[ST.masquer(h, sans) for h in T.hypotheses(R)],
         chapitres=ch, groupes=gr, recap=CO.recap(gr, sans),
-        recap_fin=recap_fin(R, ch[-1].numero if R.dist else None),
+        recap_fin=recap_fin(R, next((b.numero for b in ch if b.cle == "pinces"), None)),
         pied=[T.legende, PL.notations(T.notations)], num_recap=n_recap, doc=doc_meta)

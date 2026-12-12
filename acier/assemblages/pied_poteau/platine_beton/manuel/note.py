@@ -30,7 +30,7 @@ from . import moteur as MO
 from ..entrees import VISSERIE_DEFAUT, ancrage_txt
 from ..notation import LEGENDE_REFERENCES, ligne_alerte, ref_courte, NOTATIONS_MANUEL as NOTATIONS_COURTES
 from ....poutre_poutre.plat_ame import note as _np
-from ....poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle, CART_H
+from ....poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
 from ....poutre_poutre.doubles_cornieres.rapport import peindre
 
 A4L = landscape(A4)
@@ -305,11 +305,8 @@ class PlanPrincipeMan(PlanPrincipe):
                 ("COUPE B-B", schemas.coupe_bb(R, schemas.options_fabrication(R, schemas.EXCLURE_BB, f)))]
 
     def _cartouche(self, d, dnm):
-        S, R, doc = self.S, self.R, self.doc
+        R, doc = self.R, self.doc
         u = R.u
-        W = d.W
-        x0, y0, w, h = M, M, W - 2 * M, CART_H
-        d.box(x0, y0, w, h, stroke=S.ink, lw=0.9)
         # La 1re ligne mesurait 273 pt pour 168 : coupée d'un « … », elle perdait l'ancrage et hef (relecture des
         # notes finales du 01/11/2026). L'ancrage et hef restent en 1re ligne ; « perçages cotés depuis les bords »,
         # que la vue en plan montre déjà, passe APRÈS la visserie (saisie) : si la 2e ligne est trop longue, c'est
@@ -331,19 +328,8 @@ class PlanPrincipeMan(PlanPrincipe):
                   + " · mortier " + F(u.t_g, 0) + " · a " + F(u.a_w, 1).replace(",0", ""), 0.19),
                  ("BOULONS", fix, vis, 0.225),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
-                 ("ÉCHELLE", _fmt_echelle(dnm), "A4 paysage", 0.115)]
-        x = x0
-        for i, (lab, l1, l2, part) in enumerate(cases):
-            cw = w * part
-            if i:
-                d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-            d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            gras = S.f_h if lab == "ÉCHELLE" else "Carlito-Bold"
-            d.t(x + 6, y0 + h - 21, d.fit(str(l1), gras, 7.2 if lab == "ÉCHELLE" else 6.6, cw - 12),
-                gras, 7.2 if lab == "ÉCHELLE" else 6.6, S.ink)
-            if l2:
-                d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12), S.f_b, 6.2, S.ink)
-            x += cw
+                 ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
+        self._peindre_cartouche(d, cases)      # (le cartouche du gabarit : acier/note_a3/cartouche.py)
 
 
 def _essai(R, doc_meta, variante, chemin):
