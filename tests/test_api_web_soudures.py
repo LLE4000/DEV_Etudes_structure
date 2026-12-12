@@ -1244,7 +1244,14 @@ with mutant(S, "_methode", methode_mutee):
     e_site = S.normaliser(copy.deepcopy(e0))
     S.modifier(e_site, ["methode", "k_eurocode"], 1)
     chk("mutation : k Eurocode arrondi à l'unité → la comparaison au bouton de l'écran rougit", etat_st()["cas"] != e_site["cas"])
-with mutant(S, "_parentheses", lambda t: t):
+# les parenthèses ont deux sources depuis c770ac5 (12/12/2026) : le moteur partagé les écrit à la substitution
+# (acier/substitution.numerique), l'écran les remet sur ce qu'il compose (formules.parentheses) — la mutation ôte les deux
+sys.path.insert(0, os.path.join(RACINE, "tests"))
+from mutation_source import muter  # noqa: E402
+from acier import substitution as SUB  # noqa: E402
+with mutant(S, "_parentheses", lambda t: t), muter(
+        SUB, "numerique", 'return "(" + txt + ")" if txt.startswith("−") and m.string.startswith("**", m.end()) else txt',
+        "return txt"):
     fen = S.resultat(console())["resultat"]
     chk("mutation : sans les parenthèses, « + −157,9² » revient (le contrôle de l'écriture le voit)", "+ −157,9²" in fen)
 

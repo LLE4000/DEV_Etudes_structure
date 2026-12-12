@@ -9,7 +9,9 @@ saisies de l'écran du site, api_web/garde_corps.modifier). C'est celle de la re
 LA RÉFÉRENCE FIGÉE (``tests/ref_note_garde_corps_grille.json``) : pour chaque état, la note du générateur tel qu'il
 était le 09/11/2026 (commit e4c173c), son nombre de pages, l'empreinte SHA-256 du texte de chaque page (pdftotext
 -layout) et les débordements qu'il relevait. Un texte changé VOLONTAIREMENT depuis est un ÉCART NOMMÉ (``ECARTS_NOMMES``,
-avec sa raison) : (a) refait la note avec l'ancien morceau remis et retrouve l'empreinte d'avant. Elle s'écrit UNE fois,
+avec sa raison) : (a) refait la note avec l'ancien morceau remis et retrouve l'empreinte d'avant ; une écriture des
+formules changée VOLONTAIREMENT dans le moteur partagé (``acier/substitution.py``) est une ÉCRITURE NOMMÉE
+(``ECRITURES_NOMMEES``), son ancienne phrase remise de même (``tests/mutation_source.muter``). Elle s'écrit UNE fois,
 avec le générateur d'avant :
 
     python3 tests/test_note_garde_corps_grille.py --geler
@@ -56,7 +58,10 @@ from datetime import datetime
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from mutation_source import muter  # noqa: E402
+from acier import substitution as SUB  # noqa: E402
 from acier.garde_corps import methode as MT  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
 from api_web import garde_corps as G  # noqa: E402
@@ -90,6 +95,17 @@ ECARTS_NOMMES = [
      "Charges × γ_Q = 1,5 ;",
      "Charges × γ_Q = 1.5 ;",
      "lot B (brief v12 § 19.2) : γ_Q écrit avec la virgule décimale — tests/test_note_garde_corps_grille.py (mutations)"),
+]
+# ÉCRITURES NOMMÉES : les changements VOLONTAIRES de l'écriture PARTAGÉE des formules (acier/substitution.py) depuis la
+# référence — (fonction, phrase d'aujourd'hui, phrase d'avant, raison). Comme un écart nommé, (a) refait la note avec
+# l'ancienne phrase remise (tests/mutation_source.muter : présente UNE fois, sinon l'écart n'est pas étroit) et
+# l'empreinte d'avant doit revenir au bit près.
+ECRITURES_NOMMEES = [
+    ("numerique",
+     'return "(" + txt + ")" if txt.startswith("−") and m.string.startswith("**", m.end()) else txt',
+     "return txt",
+     "c770ac5 (12/12/2026) : un terme négatif élevé à une puissance s'écrit entre parenthèses — la soudure C8 de la "
+     "platine latérale écrivait « √(0² + −2,377² + 125,4²) », qui se lit −(2,377²)"),
 ]
 
 
@@ -126,7 +142,13 @@ def anciens_textes(ecarts=None):
         sec["paragraphes"] = [p.replace(neuf, ancien) for p in sec["paragraphes"]]
     MT.SECTIONS = sections
     try:
-        yield
+        with contextlib.ExitStack() as pile:
+            for nom, neuf, ancien, _ in ECRITURES_NOMMEES:
+                try:
+                    pile.enter_context(muter(SUB, nom, neuf, ancien))
+                except AssertionError as x:
+                    raise EcartIntrouvable(str(x))
+            yield
     finally:
         MT.SECTIONS = vrai
 
@@ -396,7 +418,7 @@ def main():
             k = dict((nom, kk) for kk, nom in NT.VARIANTES)[NT.derniere_variante]
             ecarts_b += [(cle,) + x for x in complet(calc, doc_meta, k, reports, octets)]
     print(f"--   {240} notes faites en {time.time() - t0:.0f} s ; {nommes} états qui tenaient ne diffèrent de la référence que par les "
-          f"écarts nommés ({' ; '.join(x[3] for x in ECARTS_NOMMES)})")
+          f"écarts nommés ({' ; '.join(x[3] for x in ECARTS_NOMMES + ECRITURES_NOMMEES)})")
     chk(f"(a) les {len(tenaient)} états qui tenaient donnent EXACTEMENT la note d'avant (pages, texte de chaque page), aux seuls écarts "
         "NOMMÉS près (l'ancien texte remis, l'empreinte d'avant revient)",
         # (audit du 28/11/2026 — le harnais suit) 154 → 147 : le bloc ancrage s'allonge (une ligne par pièce, la soudure

@@ -24401,7 +24401,7 @@
      ["σ = M(x)·I w /I·(h w /2)/I w,net =", "32,12", "×", "0,1332", "×", "10⁶", "×", "(69,6/2)/−609770", "=", "−244,2 MPa"],
      ["τ = |V Ed |/((h w − n·d", "0"],
      [")·t w ) =", "88", "×", "10³/((69,6", "−", "3", "×", "22)", "×", "3,8)", "=", "6432,7 MPa"],
-     ["σ VM = √(σ² + 3·τ²) = √(−244,2² +", "3", "×", "6432,7²)", "=", "11144,5 MPa"],
+     ["σ VM = √(σ² + 3·τ²) = √((−244,2)² +", "3", "×", "6432,7²)", "=", "11144,5 MPa"],
      ["f y /γ M0 = 235/1 =", "235 MPa"],
      ["η = E d /R d = 11144,52/0 =", "999 %"],
      ["Références : EC3 = EN 1993-1-8 sauf indication (§, Tab.) ; EC3-1-1 = EN 1993-1-1 ; P398 = SCI P398 (joints de continuité, §4) ; MSB P5 ; « usage du bureau » : règle de la note du bureau, côté sûr ; [COMP] : modèle d'un guide ; [INT] : interprétation. Non revérifiés ici : résistance et stabilité des poutres elles-mêmes (flexion, déversement, cisaillement de la section brute) ; efforts hors du plan de l'âme (moment d'axe faible, torsion) ; effets du second ordre d'un joint placé hors d'un point de maintien (flambement, déversement) ; raideur du joint dans l'analyse de la structure (glissement des boulons non précontraints) ; fatigue. Sans objet dans cette configuration : Glissement ; Pression diamétrale – demi-plats int. ; Intérieurs – traction ; Intérieurs – compression ; Intérieurs – rupture de bloc ; Rupture de bloc ; Couvre-joints ; Semelle ; Glissement ; Rupture de bloc (traction) ; Éclisses – Von Mises ; Âme – Von Mises. Géométrie · pinces et entraxes Tableau 3.3 : NON conformes · paramètres retenus Aciers · poutres f y =", "235", "·"],
