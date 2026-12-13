@@ -39,8 +39,9 @@ TYPES = ("doubles_cornieres", "plat_ame", "platine_about", "eclisses", "plat_ame
          "platine_about_poteau", "platine_beton")
 
 
-# ce que l'écran Streamlit d'un type dit de sa note (l'aide du bouton « 📄 PDF », l'onglet « Note ») : une source
-AIDE_PDF = "Note de calcul A3 paysage : pages de calcul (valeurs remplacées sous chaque formule) + plan de principe."
+# ce que l'écran Streamlit d'un type dit de sa note (l'aide du bouton « 📄 PDF », l'onglet « Note ») : la phrase du
+# gabarit, avec le plan de principe (une source pour toutes les notes acier : ``acier/note_a3/document.aide_pdf``)
+AIDE_PDF = DOC.aide_pdf(plan=True)
 
 
 def en_a3(types) -> bool:

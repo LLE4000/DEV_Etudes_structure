@@ -23,6 +23,14 @@ from acier.note_a3.taux import pct_vu
 
 PAPIER = A3L
 TITRE = "Note de calcul"
+# ce que l'aide du bouton « PDF » d'un écran dit de sa note A3 : UNE phrase pour toutes les notes acier (NA4 5/7 ; les
+# écrans Streamlit des assemblages et des soudures la lisent, ``aide_pdf``) — le plan de principe quand la note en a un
+AIDE = "Note de calcul A3 paysage : pages de calcul (valeurs remplacées sous chaque formule)"
+
+
+def aide_pdf(plan: bool) -> str:
+    """La phrase de l'aide du bouton « PDF » : la note A3, suivie de son plan de principe quand elle en a un (``plan``)."""
+    return AIDE + (" + plan de principe." if plan else ".")
 
 
 def garde(S, d, meta, lignes, avant=None):

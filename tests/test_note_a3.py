@@ -57,6 +57,14 @@ Chaque garantie rougit si on la retire :
      resserre (les espaces seulement) quand cela retire la page, sinon le récapitulatif passe entier sur la dernière
      page (l'exemple BM4 de la platine sur poteau et l'exemple BM2 des doubles cornières tiennent désormais sur une page
      de moins). Chacun a sa version cassée exprès, qui rougit.
+  10 à 12. LES CORNIÈRES, LE CHOIX DE PROFILÉ, LES SOUDURES (lot NA4) au même gabarit : chaque ligne du moteur imprimée,
+     la colonne grise du dessin, les pages.
+  13. LEUR BRANCHEMENT (NA4 5/7) : la note du site est ENTIÈRE en A3 paysage et, page à page, celle du générateur A3
+     seul ; le bouton « 📄 Note » de l'écran Streamlit des soudures fait la même note que le site, page à page ; les
+     écrans Streamlit des cornières et du choix de profilé n'ont pas de bouton PDF, l'ancienne note A4 des cornières
+     n'est plus chargée ; l'aide du bouton est UNE phrase du gabarit ; la construction du site relève les fichiers de
+     chaque note A3 et son paquet les porte. Trois mutations (les cornières rebranchées sur l'A4, un bouton Streamlit qui
+     ferait une autre note, l'aide d'avant) rougissent.
 
 Lancement : /usr/bin/python3.12 tests/test_note_a3.py
 """
@@ -1612,6 +1620,163 @@ finally:
 r_ = N3_SO.derniers_rendus[0]
 chk("mutation — les limites tues : le contrôle du chapitre 1 rougit",
     [c_[1] for c_ in r_.note.chapitres_imprimes][:1] != ["limites"])
+
+
+# ===================================================================== 13. le branchement des trois modules (NA4 5/7)
+print("— 13. Les cornières, le choix de profilé et les soudures branchés : le site, Streamlit, l'aide du bouton et le "
+      "paquet de la note disent la même note A3")
+sys.path.insert(0, os.path.join(RACINE, "site", "web"))
+try:
+    import construire as K_SITE  # noqa: E402
+finally:
+    sys.path.pop(0)
+from acier.corniere import note as A4_CO  # noqa: E402  (l'ancienne note A4 des cornières : du code mort, la mutation)
+from api_web import corniere as S_CO, note_cas as NCAS, note_corniere as NC_CO, note_profil as NP_PR  # noqa: E402
+
+MODULES13 = {"corniere": S_CO, "profil": P_PR, "soudures": S_SO}
+
+
+def site_(cle, etat, infos=INFOS):
+    """La note du site d'un module : demandée au routeur, comme la page la demande."""
+    r = json.loads(RT.traiter(json.dumps({"module": cle, "action": "telecharger", "etat": copy.deepcopy(etat),
+                                          "quoi": "note_pdf", "infos": infos})))
+    assert r.get("ok"), (cle, r.get("erreur"))
+    return base64.b64decode(r["fichier"]["base64"])
+
+
+def seul_(cle, etat):
+    """Le générateur A3 du module, seul, sur l'état que le routeur lui passe (normalisé) et les « infos » que le site
+    en tire (``infos_doc`` des cornières et des barres, ``note_cas.infos_du_cas`` des soudures)."""
+    e_ = MODULES13[cle].normaliser(copy.deepcopy(etat))
+    if cle == "corniere":
+        e_ = {k_: v_ for k_, v_ in e_.items() if k_ != S_CO.CLE_AVIS}
+        return N3_CO.generer_note(e_, NC_CO.infos_doc(e_, INFOS))
+    if cle == "profil":
+        return N3_PR.generer_note(e_, NP_PR.infos_doc(e_, INFOS))
+    return N3_SO.generer_document(e_, NCAS.infos_du_cas(S_SO.NOTE, e_, e_["cas"][0], INFOS))
+
+
+RICHES13 = {}
+for cle_ in MODULES13:
+    ns_ = {}
+    exec(K_SITE.NOTES_RELEVE[cle_], ns_)
+    RICHES13[cle_] = ns_["etat"]
+CAS13 = [("corniere", "la note riche du relevé (trois cornières)", RICHES13["corniere"]), ("corniere", "le défaut", S_CO.nouvel_etat()),
+         ("profil", "la note riche du relevé (trois barres)", RICHES13["profil"]), ("profil", "le défaut", dict(CAS_PR)["défaut"]),
+         ("soudures", "la note riche du relevé (deux cas)", RICHES13["soudures"]), ("soudures", "le C du bureau", dict(CAS_SO)["défaut"])]
+
+
+def fautes_site(cas13):
+    """Ce que le site imprime : chaque page en A3 paysage, et le texte page à page du générateur A3 seul."""
+    f_ = []
+    for cle_, nom_, e_ in cas13:
+        doc_ = site_(cle_, e_)
+        if not all(est(x, A3_PT) for x in formats(doc_)):
+            f_.append((cle_, nom_, "pas tout en A3 paysage", formats(doc_)[:3]))
+        elif textes(doc_) != textes(seul_(cle_, e_)):
+            f_.append((cle_, nom_, "pages ≠ celles du générateur A3 seul"))
+    return f_
+
+
+f13 = fautes_site(CAS13)
+chk(f"le site ({len(CAS13)} notes : la note riche du relevé et le défaut de chaque module) : la note des cornières, du "
+    "choix de profilé et des soudures est ENTIÈRE en A3 paysage, page à page celle du générateur A3 seul", not f13, f13)
+_vrai_gn = N3_CO.generer_note
+N3_CO.generer_note = A4_CO.generer_note                          # le site rebranché sur l'ancienne note A4
+try:
+    f13m = fautes_site(CAS13[1:2])
+finally:
+    N3_CO.generer_note = _vrai_gn
+chk("mutation — les cornières rebranchées sur leur ancienne note A4 : le contrôle « tout en A3 » rougit",
+    f13m and "A3" in f13m[0][2], f13m)
+
+# Streamlit : le bouton « 📄 Note » des soudures fait la note du cas actif par le même générateur (son appel, lu dans
+# modules/soudures.py, est rejoué ici tel quel) ; même texte que le site, page à page (la date que Streamlit ne passe pas
+# exceptée) — les cas d'un seul cas : le C du bureau, deux plats symétriques, le montant CHS
+SRC_ST = {k_: open(os.path.join(RACINE, "modules", f_), encoding="utf-8").read()
+          for k_, f_ in (("soudures", "soudures.py"), ("corniere", "corniere.py"), ("profil", "choix_profile.py"))}
+APPEL_ST = ('NT.generer_note(etat, cas, {"nom_projet": ident.get("projet", ""), "partie": ident.get("partie", ""), '
+            '"indice": ident.get("indice", "0")})')
+DATE13 = re.compile(r"\b\d\d/\d\d/\d{4}\b")
+
+
+def bouton_st(etat):
+    """Le bouton « 📄 Note » de l'écran Streamlit des soudures, son appel tel quel (``APPEL_ST``)."""
+    cas, ident = etat["cas"][etat.get("actif", 0)], etat.get("identification") or {}
+    return eval(APPEL_ST, {"NT": N3_SO, "etat": etat, "cas": cas, "ident": ident})
+
+
+def ecarts_st(cas_st):
+    out_ = []
+    for nom_, e_ in cas_st:
+        e_ = S_SO.normaliser(copy.deepcopy(e_))
+        e_["identification"] = {"projet": INFOS["chantier"], "partie": INFOS["nom"], "indice": INFOS["indice"]}
+        st_ = [DATE13.sub("date", x) for x in textes(bouton_st(copy.deepcopy(e_)))]
+        si_ = [DATE13.sub("date", x) for x in textes(site_("soudures", e_))]
+        if st_ != si_:
+            out_.append((nom_, len(st_), len(si_)))
+    return out_
+
+
+CAS_ST = [(n_, dict(CAS_SO)[n_]) for n_ in ("défaut", "deux plats", "montant CHS")]
+e_st = ecarts_st(CAS_ST)
+appel = re.sub(r"\s+", " ", SRC_ST["soudures"]).replace("( ", "(")
+chk("Streamlit — soudures : le bouton « 📄 Note » appelle le générateur A3 (acier/soudures/note.py) ; sa note est celle "
+    "du site, même texte page à page (le C du bureau, deux plats symétriques, le montant CHS)",
+    "from acier.soudures import note as NT" in SRC_ST["soudures"] and APPEL_ST in appel and not e_st, e_st)
+_vrai_gn_so = N3_SO.generer_note
+N3_SO.generer_note = lambda etat, cas=None, infos=None, chemin=None: _vrai_gn_so(etat, cas, dict(infos or {}, sans_taux=True), chemin)
+try:
+    e_st_m = ecarts_st(CAS_ST[:1])
+finally:
+    N3_SO.generer_note = _vrai_gn_so
+chk("mutation — le bouton Streamlit qui ferait une autre note (sans les taux) : la parité rougit", bool(e_st_m), e_st_m)
+# ce que chaque note charge, relevé comme la construction du site le relève (un sous-processus par module, comme dans
+# le navigateur : site/web/construire.releve_note)
+rel13 = K_SITE.releve_note(list(MODULES13))["par_module"]
+chk("Streamlit — cornières et choix de profilé : leur écran n'a pas de bouton PDF (aucun chemin vers une note, A4 ou "
+    "A3) ; l'ancienne note A4 des cornières n'est plus appelée hors des tests (code mort, gardé jusqu'à la validation "
+    "en ligne)",
+    all("download_button" not in SRC_ST[k_] and "generer_note" not in SRC_ST[k_] and "pdf" not in SRC_ST[k_].lower()
+        for k_ in ("corniere", "profil"))
+    and not [f_ for f_ in rel13["corniere"]["depot"] if f_ in ("acier/corniere/note.py", "acier/corniere/methode.py")])
+
+
+# l'aide du bouton : UNE phrase pour toutes les notes acier (acier/note_a3/document.aide_pdf), lue par les écrans
+# Streamlit des assemblages (avec le plan de principe) et des soudures (sans plan) ; aucun texte n'annonce l'ancienne note
+def fautes_aide(src):
+    f_ = [] if "help=NT.AIDE_PDF" in src else ["l'aide du bouton « 📄 Note » n'est pas NT.AIDE_PDF"]
+    return f_ + [f"« {m_} »" for m_ in ("A4", "deux pages", "2 pages", "méthode et détail") if m_ in src]
+
+
+fa_ = fautes_aide(SRC_ST["soudures"])
+chk("l'aide du bouton PDF est UNE phrase du gabarit (« " + DOC_G.aide_pdf(False) + " ») : les assemblages la lisent avec "
+    "le plan de principe, les soudures sans ; l'écran Streamlit des soudures n'annonce plus « deux pages »",
+    A3.AIDE_PDF == DOC_G.aide_pdf(True) and N3_SO.AIDE_PDF == DOC_G.aide_pdf(False)
+    and A3.AIDE_PDF.startswith(DOC_G.AIDE) and "A3 paysage" in DOC_G.AIDE and not fa_, fa_)
+fa_m = fautes_aide(SRC_ST["soudures"].replace("help=NT.AIDE_PDF", 'help="Note de calcul PDF en deux pages : calcul, '
+                                                                  'méthode et détail"'))
+chk("mutation — l'aide d'avant (« deux pages … méthode et détail ») : le contrôle rougit", len(fa_m) >= 2, fa_m)
+
+# le paquet de la note (site/web/construire.py) : la construction RELÈVE ce que chaque note A3 charge — le développement
+# du moteur, les fichiers de la note, le kit — et le paquet construit (note.zip, à côté de moteur.zip) les porte
+ATTENDUS13 = {"corniere": ("acier/corniere/developpement.py", "acier/corniere/note_a3.py", "acier/corniere/note_a3_plan.py",
+                           "acier/corniere/note_a3_textes.py"),
+              "profil": ("acier/barre/developpement.py", "api_web/note_profil_a3.py", "api_web/note_profil_page.py",
+                         "api_web/note_profil_vues.py"),
+              "soudures": ("acier/soudures/developpement.py", "acier/soudures/note.py", "acier/soudures/note_a3_textes.py",
+                           "acier/soudures/note_a3_vues.py")}
+KIT13 = tuple(f_ for f_ in NCAS.KIT_A3)
+import zipfile  # noqa: E402
+with zipfile.ZipFile(os.path.join(RACINE, "site", "web", "moteur", "note.zip")) as z_:
+    dans_note = set(z_.namelist())
+with zipfile.ZipFile(os.path.join(RACINE, "site", "web", "moteur", "moteur.zip")) as z_:
+    dans_moteur = set(z_.namelist())
+manque_rel = {k_: [f_ for f_ in ATTENDUS13[k_] + KIT13 if f_ not in rel13[k_]["depot"]] for k_ in MODULES13}
+manque_zip = sorted({f_ for k_ in MODULES13 for f_ in rel13[k_]["depot"]} - dans_note - dans_moteur)
+chk("le paquet de la note : le relevé de la construction trouve, pour chaque module, son développement, sa note A3 et le "
+    "kit ; le paquet construit (note.zip, et moteur.zip pour api_web) porte tout ce que ces notes chargent",
+    not any(manque_rel.values()) and not manque_zip and all(f_ in dans_note for f_ in KIT13), (manque_rel, manque_zip))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

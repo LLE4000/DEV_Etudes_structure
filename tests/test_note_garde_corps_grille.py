@@ -100,12 +100,14 @@ ECARTS_NOMMES = [
 # référence — (fonction, phrase d'aujourd'hui, phrase d'avant, raison). Comme un écart nommé, (a) refait la note avec
 # l'ancienne phrase remise (tests/mutation_source.muter : présente UNE fois, sinon l'écart n'est pas étroit) et
 # l'empreinte d'avant doit revenir au bit près.
+# (NA4 5/7, 13/12/2026 — le harnais SUIT NA4 4/7 : la règle n'a plus qu'UNE écriture, ``substitution.parentheses``,
+#  que ``numerique`` applique à toute sa forme ; l'écriture d'avant c770ac5 est ``numerique`` sans elle)
 ECRITURES_NOMMEES = [
     ("numerique",
-     'return "(" + txt + ")" if txt.startswith("−") and m.string.startswith("**", m.end()) else txt',
-     "return txt",
+     "return parentheses(_habiller(_IDENT.sub(rep, t), True))",
+     "return _habiller(_IDENT.sub(rep, t), True)",
      "c770ac5 (12/12/2026) : un terme négatif élevé à une puissance s'écrit entre parenthèses — la soudure C8 de la "
-     "platine latérale écrivait « √(0² + −2,377² + 125,4²) », qui se lit −(2,377²)"),
+     "platine latérale écrivait « √(0² + −2,377² + 125,4²) », qui se lit −(2,377²) ; une écriture depuis NA4 4/7"),
 ]
 
 

@@ -71,6 +71,25 @@ forme numérique de chaque substitution et les chaînes écrites à la main (l'�
    relecture (`tests/test_note_a3_relecture.py` : un taux partout, aucune formule à opérateur sans valeurs, chaque
    alerte nommée, N/mm², vocabulaire). Aucun taux ne change : rejouer les suites du module et sa référence gelée.
 
+## Le branchement (NA4 5/7)
+
+- **Un générateur par module, appelé partout** : le bouton « Note PDF » du site (le routeur : `api_web/note_corniere.pdf`,
+  `api_web/note_profil.pdf`, `api_web/note_cas.pdf` → `generer_document` des soudures), le rapport de projet de
+  Streamlit (les assemblages) et le bouton « 📄 Note » de l'écran Streamlit des soudures (`generer_note`, le cas actif).
+  Les écrans Streamlit des cornières et du choix de profilé n'ont pas de bouton PDF. Preuve : `tests/test_note_a3.py`
+  § 4 (les huit types) et § 13 (les trois modules : tout en A3, page à page le générateur A3 seul, la note Streamlit des
+  soudures identique à celle du site).
+- **L'aide du bouton** : une phrase, `document.aide_pdf(plan)` (`document.AIDE`), que lisent
+  `acier/assemblages/note_a3.AIDE_PDF` (avec le plan de principe) et `acier/soudures/note.AIDE_PDF` (sans plan).
+- **Le paquet de la note du site** (`site/web/construire.paquet_note`, `moteur/note.zip`) relève ce que chaque note
+  charge en la faisant, sur la note riche de chaque module (`site/web/constantes_site.NOTES_RELEVE`) : rien à déclarer
+  pour une note A3 nouvelle. Les cornières et les soudures déclarent en plus leur liste (`note_corniere.FICHIERS`,
+  `soudures.NOTE.fichiers`), prouvée par leur sonde « comme dans le navigateur ».
+- **Code mort, laissé en place jusqu'à la validation en ligne** : `acier/corniere/note.py` (l'ancienne note A4) et
+  `acier/corniere/methode.py` (hors des tests, elle seule l'importe ; `tests/test_audit_corniere.py` l'importe encore) ; `api_web/dessin_profil.
+  volets_du_bloc` et `api_web/profil_mots.resume_ame` (que seule l'ancienne planche A4 des barres appelait). Depuis
+  NA3 : la note A4 des huit types d'assemblages (`<type>/note.py`) et la branche A4 du rapport de projet.
+
 ## Points propres au lot suivant
 
 Toutes les notes acier sont au gabarit (le flambement n'a pas de note).
