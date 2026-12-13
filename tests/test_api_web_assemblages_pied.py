@@ -1265,8 +1265,10 @@ for nom, mut in [("le moteur complet ne nomme plus la raison (bandeau vert « Co
 # elle CHANGE le résultat (un seul des deux au-delà de 100 %), la note PDF la dit en UNE ligne « À VÉRIFIER » (règle 7 du
 # lot B ; contre-vérification 2 : elle n'était que dans le code et la doc). L'avis « pression > fjd » (fjd_info) y est
 # rangé avec ses chiffres : le bandeau ne dit pas trois fois l'appui (contre-vérification de la finition).
+# (13/12/2026, relecture NA3 — le harnais SUIT : la note A3 range cette ligne dans sa conclusion, parmi les réserves
+# ouvertes, et écrit les contraintes en N/mm²)
 LIGNE_HYP_1770 = ("À VÉRIFIER — hypothèse prudente : l'appui fjd compte la pression maximale (107,4 %) et N ≤ fjd·Aeff "
-                  "(67,1 %) ; p max = 21,9 MPa > fjd = 20,4 MPa.")
+                  "(67,1 %) ; p max = 21,9 N/mm² > fjd = 20,4 N/mm².")
 AVIS_FJD = "Pression sous la platine supérieure à fjd"
 MANUEL_APPUI_DEUX = dict(beton="C20/25", tp_u=60, N_Ed=4000)            # pression maximale 145,9 %, N ≤ fjd·Aeff 117,6 %
 
@@ -1286,7 +1288,7 @@ def controles_hypothese_appui():
     out.append(("calcul manuel, N = 1 770 kN (« Conforme » sans l'hypothèse) : la note dit l'hypothèse prudente en une ligne "
                 "« À VÉRIFIER » (pression maximale 107,4 %, N ≤ fjd·Aeff 67,1 %), l'avis « pression > fjd » rangé dedans avec "
                 "ses chiffres (l'appui dit deux fois : le verdict, cette ligne)", t.count(LIGNE_HYP_1770) == 1
-                and t.count("hypothèse prudente") == 1 and AVIS_FJD not in t and t.count("p max = 21,9 MPa") == 1,
+                and t.count("hypothèse prudente") == 1 and AVIS_FJD not in t and t.count("p max = 21,9 N/mm²") == 1,
                 re.findall(r".{0,40}(?:hypothèse prudente|" + AVIS_FJD + r").{0,160}", t)))
     t2 = _note_manuelle(**MANUEL_APPUI_DEUX)
     out.append(("calcul manuel, C20/25, N = 4 000 kN (les deux contrôles d'appui au-delà de 100 % : « À vérifier » de toute "

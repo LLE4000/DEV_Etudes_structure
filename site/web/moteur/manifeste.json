@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "1bc171611b6f1acd99bafb4a901f653fb751f24d69a2868f1beec85e08297cfc",
+ "sha256": "5b5dead7a4abae8b0fd26db343dcc851a6b9b111b6bbfbbaa02a8b69cbf3b66e",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -99,6 +99,7 @@
   "acier/assemblages/poutre_poutre/platine_about/synthese.py",
   "acier/assemblages/propositions.py",
   "acier/assemblages/sci.py",
+  "acier/assemblages/taux_assemblage.py",
   "acier/barre/__init__.py",
   "acier/barre/ame.py",
   "acier/barre/combinaisons.py",
@@ -476,10 +477,10 @@
   "soudures"
  ],
  "note": {
-  "sha256": "16fb7503e8ca1a2b9f1d414e66910bb4e707e927ebd7d763fdba934c5f4f4f97",
-  "octets": 2387821,
+  "sha256": "8a06ff27d16146d63282ac97e41b1a50503581c389f86acd7a1a33cb614c0f32",
+  "octets": 2399989,
   "reportlab": "5.1.0",
-  "fichiers": 144,
+  "fichiers": 147,
   "modules": [
    "assemblages",
    "bois",
@@ -525,5 +526,5 @@
   "soudures": "bbbef60e82fcd5e4",
   "taux": "954eb1da293405ef"
  },
- "version": "b49092ad911d9080"
+ "version": "4f1c61a802707987"
 }
