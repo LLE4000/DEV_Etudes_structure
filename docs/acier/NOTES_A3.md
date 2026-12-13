@@ -42,6 +42,7 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 | `conclusion.py` | la conclusion : `Conclusion(verdict, etat, reserves)` et son dessin |
 | `taux.py`, `sans_taux.py` | le taux écrit (une décimale, règle de l'écran ; seuils : copie nommée liée par test) ; la note sans les taux |
 | `cartouche.py`, `document.py` | le cartouche des planches et l'en-tête des pages de suite ; le papier, `doc_meta`, `ecrire`, la garde d'un document A3 (`garde`, sans légende) |
+| `recapitulatif.py` | le récapitulatif d'un document (NA4 7/7) : une ligne par élément (ses colonnes, son taux, la pastille de son état), le détail et « dimensionnant : » dessous ; une source pour les assemblages et les barres |
 
 Le moteur des substitutions est `acier/substitution.py` (`Sub` : grandeur = formule = valeurs = résultat). La règle
 « un terme négatif élevé à une puissance s'écrit entre parenthèses » y a UNE écriture, `substitution.parentheses` : la
@@ -90,6 +91,90 @@ forme numérique de chaque substitution et les chaînes écrites à la main (l'�
   volets_du_bloc` et `api_web/profil_mots.resume_ame` (que seule l'ancienne planche A4 des barres appelait). Depuis
   NA3 : la note A4 des huit types d'assemblages (`<type>/note.py`) et la branche A4 du rapport de projet.
 
+## Lot du 13/12/2026 (NA4) : trois modules convertis, les retouches de clarté, la relecture du lot
+
+Les décisions du propriétaire du 12/12/2026 (`docs/assemblages/ASSEMBLAGES_MOTEUR.md`, « Lot du 12/12/2026 ») valent
+pour toutes les notes du module acier ; ce lot les porte sur trois modules de plus et corrige ce que sa relecture a
+trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit près à ddb8d7a, donc à b58c506.
+
+1. **Trois modules convertis** au gabarit : les cornières d'appui (NA4 2/7, `docs/acier/CORNIERE_MOTEUR.md` § 16), le
+   choix de profilé (3/7, `docs/acier/BARRES_ACIER.md` § 9.5) et les soudures (4/7, `docs/acier/SOUDURES.md` § 7),
+   branchés au site et à Streamlit (5/7, « Le branchement » ci-dessus). *Où* : `acier/corniere/developpement.py`,
+   `note_a3*.py` ; `acier/barre/developpement.py`, `api_web/note_profil*.py` ; `acier/soudures/developpement.py`,
+   `note_a3_*.py`, `note.py`. *Preuves* : `tests/test_note_a3.py` § 13, `tests/test_note_corniere.py`,
+   `tests/test_note_profil.py`, `tests/test_note_soudures.py`, `tests/test_soudures_note.py`,
+   `tests/test_note_a3_substitutions.py` (l'évaluateur indépendant sur les quatre modules).
+2. **Les retouches de clarté des assemblages** (1/7) : `ASSEMBLAGES_MOTEUR.md` § 7 — la règle « aucune valeur nue »
+   (ci-dessus, « Ce que la note est »), « un symbole, un nombre » (J = Σx² + Σy²), la garde d'un document A3 sans la
+   légende des couleurs (`document.garde`). *Preuves* : `tests/test_note_a3_relecture.py` § 13,
+   `tests/test_api_web_eclisses.py` § 4, `tests/test_note_a3.py` § 3.
+3. **La relecture du lot (7/7)** : vingt constats, dix majeurs ; aucun n'est une erreur de calcul. Les règles qui en
+   sortent valent pour toutes les notes acier :
+   - **Une valeur remplacée ne porte jamais le résultat de sa ligne.** Les contraintes dans le plan de gorge des
+     soudures s'écrivent depuis q (le chapitre de la force par mm) et le repère (n, t, e) du cordon que le moteur
+     donne (`developpement.repere` : `cordon.Cordon.n_t`, `t_perp`, `e_a`, l'arc à l'angle du point), une ligne nomme
+     ce repère : « σ⊥ = (qx·nx + qy·ny + qz·nz)/a = (−293,4 × 0 − 354,6 × (−0,7071) + 0 × 0,7071)/10 = 25,07 N/mm² ».
+     Avant : « (q·n)/a = 250,7/10 », où 250,7 était σ⊥·a. La copie nommée « f·n, f·t, f·e » a disparu.
+   - **Ce que le moteur dit de la construction est dit** : un bout à bout « partielle p 6 » vérifié en pleine
+     pénétration porte, au chapitre des cordons, la phrase du moteur (« p1 + p2 = 12 ≥ t = 12 mm : la pénétration est
+     complète → … (§4.7.1) ») ; des efforts saisis dans les axes d'un profilé ont, en tête du transport en G, leur
+     correspondance avec le repère du joint (« Fx = Vy = 10 kN · … · Mz,R = T = 2 kN·m » ; copie nommée
+     `EFFORTS_PROFIL`, liée au moteur).
+   - **Une réserve ou une hypothèse, jamais entre les deux.** Un point « À VÉRIFIER » du CAS est une réserve : la
+     conclusion le nomme, les hypothèses ne le portent pas (la borne d'un lieu bloqué : ses chapitres et la conclusion).
+     Un point du MODULE (une lecture du texte, du côté sûr) est une hypothèse écrite comme telle (« γG,sup ou γG,inf par
+     cas permanent, chacun une source (côté sûr) »), ou n'est pas répété quand un chapitre le dit (« σ⊥ ≤ 0,9·fu/γM2,
+     la traction seule ») ; l'édition de la norme est au bandeau, et l'édition 2024 choisie ouvre la réserve du moteur.
+   - **Les hypothèses ne disent que ce que la note ne dit pas ailleurs**, sans mot du code ni renvoi interne : ni
+     « (lot 8) », ni « décision n° », ni « (auto) », ni « DEVERSEMENTCAD » (« le classeur du déversement »), ni « sans
+     objet » (une condition satisfaite s'écrit sans ce mot) ; le signe moins « − » ; un article cité avec sa norme
+     (« EN 1993-1-5 § 8 ») — « (§ n) » est réservé aux renvois de la note, et un titre ne redit pas l'article de sa
+     référence (« critère élastique à la jonction », un numéro d'équation reste : « (6.61) », « (6.62) »). Les γ des
+     combinaisons ne sont plus une hypothèse : chaque vérification nomme la sienne.
+   - **Un chapitre bloqué dit ce qui manque** : chaque vérification de l'âme bloquée faute d'une donnée commence par
+     la ligne du moteur (« Décision impossible : ss à saisir. Non saisis : ss = 0, c = 0 (borne prudente). »), et la
+     conclusion le nomme dans les mêmes mots. Sous Mcr, la ligne qui dit d'où vient λcr (« solveur de déversement du
+     module … ; formule (E.1) de l'annexe E ANB hors domaine ») remplace « Formule hors domaine : solveur. ».
+   - **Une ligne du récapitulatif est développée dans la note** : le taux de l'AUTRE mode d'une cornière en
+     configuration A n'y est plus (il n'était développé nulle part et portait un autre nom que les chapitres) ; la garde
+     « équilibre P1 » dépassée reste une réserve rouge.
+   - **Un symbole par grandeur** : le jeu d'une cornière s'écrit Δx, Δy dans toutes les formules (± dx, ± dy de la
+     saisie) ; un moment qui n'entre que par sa valeur absolue s'écrit sans signe, comme la ligne qui le calcule.
+   - **Mêmes mots, même allure** : « dimensionnant : » s'écrit avec la capitale, puis « · » devant le lieu, dans les
+     quatre modules ; le récapitulatif d'un document a UN dessin (`acier/note_a3/recapitulatif.py`, les assemblages et
+     les barres ; « TAUX », « dimensionnant : ») ; FEd du tableau des lieux de l'âme s'écrit comme les chapitres.
+   - **La colonne grise remplie** : sous le croquis des soudures, le plan de gorge au point qui gouverne (la fig. 4.5,
+     la gorge cotée, σ⊥, τ⊥ et τ∥ du chapitre des contraintes : `note_a3_vues.DessinGorge`) ; une barre en efforts
+     imposés a la barre et ses efforts de calcul au-dessus de la section (`note_profil_vues.svg_efforts`).
+   - **La note sans les taux des cornières** passe par le site comme les autres (`note_corniere.infos_doc`).
+
+   *Où elles s'appliquent* : `acier/soudures/developpement.py`, `note_a3_textes.py`, `note_a3_vues.py` ;
+   `acier/barre/developpement.py`, `api_web/note_profil_page.py`, `note_profil_vues.py`, `note_profil_a3.py` ;
+   `acier/corniere/developpement.py`, `note_a3_textes.py`, `api_web/note_corniere.py` ; `acier/note_a3/recapitulatif.py`,
+   `acier/rapport_projet.py` ; le harnais (`site/web/verifier_site.js` : la note des barres égale le taux de l'écran à
+   ± 0,5 point, l'arrondi de l'écran, au lieu d'« à moins d'un point »).
+   *Preuves* : `tests/test_note_a3_relecture.py` § 17 (chaque correction, chacune avec sa mutation qui rougit) ;
+   `tests/test_note_a3_substitutions.py` (les nouvelles lignes évaluées) ; aucun taux ne change.
+4. **À trancher par le propriétaire** (rien n'est changé) :
+   - les contraintes dans la section (mise à jour 1 des barres) : dessinées par la note A4 sous « ELS · déversement »
+     et « ELS · contrainte équivalente », elles ne sont pas dans la note A3 (elles restent à l'écran) — les remettre,
+     dans leur chapitre ou en page de suite, ou non ;
+   - la page de récapitulatif d'un document : présente pour les assemblages et les barres (même pour un seul élément,
+     où elle redit le bandeau), absente pour les cornières et les soudures ;
+   - l'unité des moments : « kNm » dans les notes des assemblages (celle des notes du bureau), « kN·m » ailleurs ; le
+     taux des soudures près de 100 % (deux décimales, la règle de leur écran) ;
+   - les termes sous 0,1 écrits à trois chiffres significatifs (« 0,0761 ») : juste à l'arrondi d'affichage près (la
+     règle), un écart de 0,03 à 0,15 % à la calculette — quatre chiffres changeraient toutes les notes acier, les huit
+     types d'assemblages compris ;
+   - les étiquettes des dessins de l'écran (le croquis des soudures, les diagrammes M et V des barres) gardent
+     l'arrondi de l'écran, les chapitres quatre chiffres significatifs ;
+   - (vu sur les pages, 7/7) le taux maximal d'une barre quand le contrôle hérité du classeur (la contrainte
+     équivalente, méthode ELS) est le plus fort : il ne décide jamais seul (`profil_resultat.tete`), la note écrit
+     donc, comme la carte de l'écran, « Taux maximal 83,7 % — dimensionnant : … flexion composée », la flexion
+     composée étant à 83,1 % — nommer le contrôle hérité à côté du taux, ou garder.
+5. **Code mort** (gardé jusqu'à la validation en ligne) : celui listé au « Branchement » ; ce lot n'en ajoute pas et
+   retire un import que plus rien n'utilisait (`Sub` dans `acier/soudures/developpement.py`).
+
 ## Points propres au lot suivant
 
 Toutes les notes acier sont au gabarit (le flambement n'a pas de note).
@@ -115,5 +200,7 @@ Toutes les notes acier sont au gabarit (le flambement n'a pas de note).
   puis l'élévation d'une pièce posée ou la coupe de deux plats ; pas de plan. Un document : la garde, puis une note par
   cas (`note.generer_document`, que `api_web/note_cas.pdf` demande tel quel). Les taux par la règle de l'écran des
   soudures (le crochet `ecrire()` du kit). Grandeurs d'algorithme nommées : les inerties d'un groupe à arcs, un groupe
-  en ligne (`groupe.flexion`), le torseur saisi en G. Une disposition vérifiée va au récapitulatif avec son verdict ; une
+  en ligne (`groupe.flexion`), le torseur saisi en G, le repère (n, t, e) du cordon au point, la correspondance des
+  efforts d'un profilé avec le repère du joint (NA4 7/7 : « Lot du 13/12/2026 » ci-dessus). Sous le croquis, le plan de
+  gorge au point qui gouverne. Une disposition vérifiée va au récapitulatif avec son verdict ; une
   réserve ouverte à la conclusion seule ; « Taux maximal » ne dit pas « NON OK » pour des cordons « à vérifier ».

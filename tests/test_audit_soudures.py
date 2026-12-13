@@ -282,8 +282,10 @@ p3 = note_de(cas("C3"))
 t1 = " ".join(texte_pdf(p3, 1).replace("\u202f", " ").split())
 chk("SDR-12 · note C3 : « |q| = √(qx² + qy² + qz²) = √(0² + (−157,9)² + 747,9²) » — avant : « −157,9² » (se lit −(157,9²)), comme l'écran du site",
     "√(0² + (−157,9)² + 747,9²)" in t1 and "+ −157,9²" not in t1, t1[t1.find("|q|"):t1.find("|q|") + 160])
-tau_ = re.search(r"τ∥ = \(q·e\)/a = [−\d,]+/5 = ([−\d,]+) N/mm²", t1)
-chk("SDR-12 · σc reprend τ∥ comme sa ligne l'imprime : « τ∥ = (q·e)/a = 157,9/5 = 31,58 N/mm² », « √(105,8² + 3 × (105,8² + 31,58²)) »",
+# (NA4 7/7, suit la note : la projection écrite depuis q et le repère du cordon, « τ∥ = (qx·ex + qy·ey + qz·ez)/a »)
+tau_ = re.search(r"τ∥ = \(qx·ex \+ qy·ey \+ qz·ez\)/a = \([^=]*\)/5 = ([−\d,]+) N/mm²", t1)
+chk("SDR-12 · σc reprend τ∥ comme sa ligne l'imprime : « τ∥ = (qx·ex + qy·ey + qz·ez)/a = (…)/5 = 31,58 N/mm² », « √(105,8² + 3 × "
+    "(105,8² + 31,58²)) »",
     tau_ is not None and f"3 × (105,8² + {tau_.group(1)}²)) = 218,5 N/mm²" in t1, (tau_.group(0) if tau_ else None))
 ix_, iy_ = (re.search(nom_ + r" = Σ [^=]*= [^=]*= ([\d,]+) cm⁴", t1) for nom_ in ("Ix", "Iy"))
 chk("SDR-12 · J reprend Ix et Iy comme leurs lignes les impriment : « J = Ix + Iy = 571,6 + 4,75 = 576,3 cm⁴ »",

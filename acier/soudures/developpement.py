@@ -27,7 +27,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
-from acier.note_a3.developpement import Developpement, Fin, Limite, Sub, SubFixe, SubLit, Taux, Texte, fmt, renvoi, valeur
+from acier.note_a3.developpement import Developpement, Fin, Limite, SubFixe, SubLit, Taux, Texte, fmt, renvoi, valeur
 from acier.substitution import terme
 
 from . import criteres as K
@@ -40,7 +40,6 @@ COPIES = {
               "arc.CordonArc.moments)",
     "X1, Y1, X2, Y2": "les bouts efficaces d'un segment depuis G (groupe._proprietes)",
     "X, Y": "le point qui gouverne depuis G : x − xG, y − yG",
-    "f·n, f·t, f·e": "la force projetée sur le plan de gorge : σ⊥·a, τ⊥·a, τ∥·a (cordon.composantes)",
     "max(σ⊥ ; 0)": "le σ⊥ que retient le plafond (EC3 : la traction ; |σ⊥| en convention interne, criteres.directionnelle)",
 }
 PHRASE_ARCS = "intégrales exactes des lignes de gorge (segments et arcs) autour de G"
@@ -304,8 +303,32 @@ def ou_transport(R: Resultat) -> str:
             f"G = ({_nb(float(t['G'][0]))} ; {_nb(float(t['G'][1]))}) mm")
 
 
+# (NA4 7/7) COPIE NOMMÉE de la correspondance des efforts d'un PROFILÉ (ou d'un tube) saisis dans ses axes avec le repère
+# du joint (``configurations`` : ``Efforts(N=N, Vy=Vz, Vx=Vy, Mx=My, My=Mz, Mz=T)``, le gabarit du profilé et une pièce
+# posée en « repère profil » ; tests/test_note_a3_relecture.py § 17 la lie au moteur) : (composante du joint, effort saisi)
+EFFORTS_PROFIL = (("F", 0, "Vy"), ("F", 1, "Vz"), ("F", 2, "N"), ("M", 0, "My"), ("M", 1, "Mz"), ("M", 2, "T"))
+
+
+def correspondance(R: Resultat) -> Optional[str]:
+    """La ligne qui écrit les efforts saisis dans les axes du PROFILÉ (N, Vy, Vz, My, Mz, T) dans le repère du joint, en
+    tête du transport en G : « Repère du joint (x, y dans le plan, z normale) : Fx = Vy = 10 kN · … · Mz,R = T = 2 kN·m »
+    — sans elle, « Mz » du croquis (saisi) et « Mz,R » du transport nomment deux moments différents ; None sinon."""
+    t, e = R.res.get("torseur"), R.cas.get("efforts") or {}
+    if not t or t.get("en_G") or not {"Vy", "Vz", "T"} <= set(e) or (R.cas.get("params") or {}).get("repere", "profil") != "profil":
+        return None
+    ax = _axes(R.res)
+    morceaux = []
+    for g, i, saisi in EFFORTS_PROFIL:
+        if g == "F":
+            morceaux.append(f"F{ax[i]} = {saisi} = {_nb(float(t['F'][i]) / 1e3)} kN")
+        else:
+            morceaux.append(f"M{ax[i]},R = {saisi} = {_nb(float(t['M_R'][i]) / 1e6)} kN·m")
+    return f"Repère du joint ({ax[0]}, {ax[1]} dans le plan, {ax[2]} normale) : " + " · ".join(morceaux)
+
+
 def lignes_transport(R: Resultat) -> List:
-    """MG = MR + (R − G) × F, une ligne par composante non nulle (|M| > 1 N·mm, en kN·m)."""
+    """MG = MR + (R − G) × F, une ligne par composante non nulle (|M| > 1 N·mm, en kN·m) ; en tête, la correspondance
+    des efforts d'un profilé avec le repère du joint (``correspondance``)."""
     t = R.res.get("torseur")
     if not t:
         return []
@@ -314,7 +337,8 @@ def lignes_transport(R: Resultat) -> List:
     MR = [float(v) / 1e6 for v in t["M_R"]]
     MG = [float(v) / 1e6 for v in t["M_G"]]
     ax = _axes(R.res)
-    out = []
+    cor = correspondance(R)
+    out = [Texte(cor)] if cor else []
     # (R − G) × F = (dy·Fz − dz·Fy ; dz·Fx − dx·Fz ; dx·Fy − dy·Fx)
     paires = ((1, 2, 2, 1), (2, 0, 0, 2), (0, 1, 1, 0))
     for i, (p, q, r_, s_) in enumerate(paires):
@@ -417,6 +441,30 @@ def _flexion(R: Resultat, b: float, c: float) -> List:
             sub("c", "k·dy", "k*dy", {"k": ("k", k), "dy": ("dy", d[1])}, c, "N/mm³")]
 
 
+# ------------------------------------------------------------------ la construction des cordons
+_INDICES = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+CONCLUSION_SEULE = "morceaux non contigus"      # une note de construction que la conclusion porte (une réserve)
+
+
+def notes_construction(R: Resultat) -> List[str]:
+    """Ce que le moteur dit de la CONSTRUCTION des cordons (``configurations.construire``, ses ``notes`` : « pénétration
+    des deux faces avec p₁ + p₂ = 12 ≥ t = 12 mm : la pénétration est complète → soudure bout à bout à pleine
+    pénétration, la pièce gouverne (§4.7.1) », une passe soudée d'un trait), ses mots, l'indice en ligne — écrit au
+    chapitre des cordons (NA4 7/7 : un bout à bout « partielle p 6 » vérifié en pleine pénétration dit pourquoi) ;
+    sans celle que la conclusion porte."""
+    from . import configurations as CF
+    try:
+        built = CF.construire(R.cas["config"], R.cas["params"], R.cas["efforts"])
+    except (ValueError, KeyError):
+        return []
+    out = []
+    for n in built.get("notes") or []:
+        t = str(n).translate(_INDICES)
+        if CONCLUSION_SEULE not in t:
+            out.append(t[:1].upper() + t[1:] + ("" if t.endswith(".") else "."))
+    return out
+
+
 # ------------------------------------------------------------------ les contraintes dans le plan de gorge
 def ou_gorge(R: Resultat) -> str:
     if R.g.get("pleine"):
@@ -424,15 +472,67 @@ def ou_gorge(R: Resultat) -> str:
     return "n ⊥ plan de gorge, t dans ce plan ⊥ au cordon, e le long du cordon (fig. 4.5)"
 
 
+def repere(R: Resultat) -> Optional[Tuple[tuple, tuple, tuple]]:
+    """(n, t, e) du cordon qui gouverne au point qui gouverne : la normale au plan de gorge, la perpendiculaire au cordon
+    dans ce plan, la direction du cordon (fig. 4.5) — LUS sur l'objet du moteur (``configurations.construire`` :
+    ``cordon.Cordon.n_t``, ``t_perp``, ``e_a`` ; un arc : ``arc.CordonArc.n_t_en``, ``t_perp_en``, ``e_a_en`` à l'angle
+    du point). None quand le cordon n'est pas retrouvé ou que ses projections ne redonnent pas, à 10⁻⁹ près, les σ⊥,
+    τ⊥, τ∥ du moteur (la note écrit alors la projection par sa valeur, ``lignes_gorge``)."""
+    from . import configurations as CF
+    g = R.g
+    if g is None or g.get("pleine") or "f_vec" not in g:
+        return None
+    try:
+        built = CF.construire(R.cas["config"], R.cas["params"], R.cas["efforts"])
+    except (ValueError, KeyError):
+        return None
+    c = next((c for c in built["cordons"] if c.nom == g["cordon"] and c.utile), None)
+    if c is None:
+        return None
+    if getattr(c, "est_arc", False):
+        t = c.theta(float(g["s"]))
+        n, tp, e = c.n_t_en(t), c.t_perp_en(t), c.e_a_en(t)
+    else:
+        n, tp, e = c.n_t, c.t_perp, c.e_a
+    n, tp, e = (tuple(float(v) for v in x) for x in (n, tp, e))
+    f, a = [float(v) for v in g["f_vec"]], float(g["a"])
+    for u, cle in ((n, "sigma_perp"), (tp, "tau_perp"), (e, "tau_par")):
+        if abs(sum(fi * ui for fi, ui in zip(f, u)) / a - float(g[cle])) > 1e-9 * max(1.0, abs(float(g[cle]))):
+            return None
+    return n, tp, e
+
+
+def _vecteur(u: tuple) -> str:
+    return "(" + " ; ".join(fmt(v if abs(v) > 1e-12 else 0.0) for v in u) + ")"
+
+
 def lignes_gorge(R: Resultat) -> List:
-    """σ⊥ = (f·n)/a, τ⊥ = (f·t)/a, τ∥ = (f·e)/a au point qui gouverne (σ d'une pièce à pleine pénétration)."""
+    """σ⊥ = (f·n)/a, τ⊥ = (f·t)/a, τ∥ = (f·e)/a au point qui gouverne (σ d'une pièce à pleine pénétration). NA4 7/7 :
+    la projection est écrite composante par composante, depuis q du chapitre du flux et le repère (n, t, e) du cordon que
+    le moteur donne (``repere``, une ligne le nomme) : « σ⊥ = (qx·nx + qy·ny + qz·nz)/a » — avant, « (q·n)/a = 250,7/10 »
+    remplaçait q·n par σ⊥·a, le résultat même de la ligne."""
     g = R.g
     if g is None or "sigma_perp" not in g:
         return []
     a = float(g["a"])
     v = "f" if float(R.res.get("beta_Lw", 1.0) or 1.0) < 1.0 else "q"
     sym_s = "σ" if g.get("pleine") else "σ⊥"
+    rep = repere(R)
     out = []
+    if rep is not None:
+        ax = _axes(R.res)
+        f = [float(x) for x in g["f_vec"]]
+        out.append(Texte(f"Repère du cordon « {g['cordon']} » au point : n = {_vecteur(rep[0])} · t = {_vecteur(rep[1])} · "
+                         f"e = {_vecteur(rep[2])}"))
+        for (sym, cle, proj), u in zip(((sym_s, "sigma_perp", "n"), ("τ⊥", "tau_perp", "t"), ("τ∥", "tau_par", "e")), rep):
+            lit = "(" + " + ".join(f"{v}{ax[i]}·{proj}{ax[i]}" for i in range(3)) + ")/a"
+            vals = {}
+            for i in range(3):
+                vals[f"f{i}"] = (f"{v}{ax[i]}", f[i])
+                vals[f"u{i}"] = (f"{proj}{ax[i]}", u[i] if abs(u[i]) > 1e-12 else 0.0)
+            vals["a"] = ("a", a)
+            out.append(sub(sym, lit, "(f0*u0 + f1*u1 + f2*u2)/a", vals, float(g[cle]), "N/mm²"))
+        return out
     for sym, cle, proj in ((sym_s, "sigma_perp", "n"), ("τ⊥", "tau_perp", "t"), ("τ∥", "tau_par", "e")):
         x = float(g[cle])
         out.append(sub(sym, f"({v}·{proj})/a", "p/a", {"p": (f"{v}·{proj}", x * a), "a": ("a", a)}, x, "N/mm²"))

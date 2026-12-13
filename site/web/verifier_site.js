@@ -11151,8 +11151,10 @@ const principal = async () => {
             const etas = [...brut.matchAll(/η max (\d+(?:,\d+)?) %/g)].map((m) => parseFloat(m[1].replace(',', '.')));
             const etaActive = etas[(riches.etats[k] || {}).actif || 0];
             const ecranI = Math.max(...[imp !== 'ec3' ? ecrI.els : null, imp !== 'historique' ? ecrI.ec3 : null].filter((x) => x !== null && x !== undefined));
-            verif(`note PDF · profil · pc · option « ${imp} » : le résumé de la barre active dit le taux de l'écran — « η max » à moins d'un point de ${ecranI} % (le plus fort des méthodes imprimées ; ELS : sa pastille, ou le contrôle hérité écrit dessous quand il la dépasse)`,
-              dlI && lusI && Number.isFinite(etaActive) && Math.abs(etaActive - ecranI) < 1, JSON.stringify({ ecrI, etas, ecran: vuI.slice(0, 260) }));
+            // (NA4 7/7, la relecture) l'écran arrondit le taux à l'unité : la note (une décimale) lui est égale à ± 0,5 point —
+            // « à moins d'un point » laissait passer un écart de 0,9
+            verif(`note PDF · profil · pc · option « ${imp} » : le résumé de la barre active dit le taux de l'écran — « η max » à l'arrondi de l'écran (± 0,5 point) de ${ecranI} % (le plus fort des méthodes imprimées ; ELS : sa pastille, ou le contrôle hérité écrit dessous quand il la dépasse)`,
+              dlI && lusI && Number.isFinite(etaActive) && Math.abs(etaActive - ecranI) <= 0.5 + 1e-9, JSON.stringify({ ecrI, etas, ecran: vuI.slice(0, 260) }));
             verif(`note PDF · profil · pc · option « ${imp} » : la note sort, les groupes de ses méthodes y sont et les autres non, « Torsion non couverte », un « η max » par barre`,
               dlI && !manquent.length && !deTrop.length && brut.includes('Torsion non couverte') && etas.length === ecran.noms.length,
               JSON.stringify({ manquent, deTrop, etas, debut: brut.slice(0, 300) }));

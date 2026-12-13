@@ -245,9 +245,10 @@ chk("récapitulatif : une seule page, les sept repères et les sept taux",
     and recapm.count("%") >= 7, recapm[:200])
 chk("récapitulatif : chaque assemblage tient sur DEUX lignes — profilés, efforts ET "
     "dimensionnante, sans « … » sur les six attaches de poutre",
-    recapm.count("dimensionnante :") == 7
-    and recapm.count("IPE 400 sur HEB 300 (sur l'aile) · V = 200 kN · dimensionnante :") == 3
-    and recapm.count("HEA 300 sur HEA 400 · V = 125 kN · dimensionnante :") == 3,
+    # (NA4 7/7, suit le kit : un seul dessin du récapitulatif, « dimensionnant : » — acier/note_a3/recapitulatif)
+    recapm.count("dimensionnant :") == 7
+    and recapm.count("IPE 400 sur HEB 300 (sur l'aile) · V = 200 kN · dimensionnant :") == 3
+    and recapm.count("HEA 300 sur HEA 400 · V = 125 kN · dimensionnant :") == 3,
     recapm[:400])
 chk("récapitulatif : le titre long du type n'est plus coupé",
     "Platine d'about (hauteur partielle) sur poteau" in recapm

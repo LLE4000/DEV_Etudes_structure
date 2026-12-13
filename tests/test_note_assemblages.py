@@ -792,10 +792,12 @@ _e9 = CAS[0][1]
 chk("sans les taux : l'option cochée (« note_taux » vrai) ou absente (une note d'avant l'option) rend la MÊME note, à "
     "l'octet — la note par défaut est inchangée", note(_e9)[1] == note(_e9, taux=True)[1] != note(_e9, taux=False)[1])
 _t9 = _plat(texte(note(*[c[1] for c in CAS[:3]], taux=False)[1], 2, 2))
+# (NA4 7/7, suit le kit : le récapitulatif des assemblages et celui des barres ont un seul dessin, ses mots ceux des
+# décisions — « TAUX », « dimensionnant : » — acier/note_a3/recapitulatif)
 chk("sans les taux : le récapitulatif garde l'état et la vérification dimensionnante de chaque assemblage, sans la colonne "
-    "« η MAX » (la page de garde l'annonce : « État et vérification dimensionnante de chaque assemblage »)",
-    "η" not in _t9 and not _POURCENT.search(_t9) and "NON VÉRIFIÉ" in _t9 and "VÉRIFIÉ" in _t9.replace("NON VÉRIFIÉ", "")
-    and _t9.count("dimensionnante : ") == 3 and "ÉTAT" in _t9, _t9[:300])
+    "« TAUX » (la page de garde l'annonce : « État et vérification dimensionnante de chaque assemblage »)",
+    "η" not in _t9 and "TAUX" not in _t9 and not _POURCENT.search(_t9) and "NON VÉRIFIÉ" in _t9
+    and "VÉRIFIÉ" in _t9.replace("NON VÉRIFIÉ", "") and _t9.count("dimensionnant : ") == 3 and "ÉTAT" in _t9, _t9[:300])
 chk("sans les taux : la comparaison reste lisible — « η = 66,70 kN / 83,07 kN = 80,3 % ≤ 100 % » devient « 66,70 kN ≤ "
     "83,07 kN » ; un taux au-delà de 100 % garde son sens (« > ») ; « → 47 % », « (79 %) », « à 107,7 % » partent ; un "
     "seuil reste",

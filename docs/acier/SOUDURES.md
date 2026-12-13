@@ -244,6 +244,13 @@ tableau A1 de tous les points (chaque cordon garde son taux dans le tableau des 
 croquis) et « bilans » (des résidus d'équilibre, prouvés par les tests du moteur) ; A2 est devenue les hypothèses et le
 pied de page, A3 la ligne « En information, les autres lectures », A4 le sommaire de la garde.
 
+**Relecture du lot (NA4 7/7)** — « Lot du 13/12/2026 » de `docs/acier/NOTES_A3.md` : σ⊥, τ⊥, τ∥ s'écrivent depuis q et le repère (n, t, e) du cordon
+que le moteur donne (avant, « (q·n)/a = 250,7/10 » portait σ⊥·a) ; le chapitre des cordons porte ce que le moteur dit de
+leur construction (un bout à bout « partielle » vérifié en pleine pénétration) ; un profilé a la correspondance de ses
+efforts avec le repère du joint en tête du transport ; les hypothèses n'ont plus de « À confirmer » du module ; le plan
+de gorge au point qui gouverne sous le croquis ; « dimensionnant : Contrainte de comparaison · haut, … ». Preuve :
+`tests/test_note_a3_relecture.py` § 17.
+
 *Avant — refaite le 07/12/2026 (RS5, partie 2) : une note qui se lit comme une note faite à la main.* `acier/soudures/note.py`
 (la mise en page, kit `ndc_pdf`), `note_calcul.py` (les lignes : chaque formule avec ses nombres substitués, son résultat
 et son unité), `croquis.py` (le peintre PDF de la SCÈNE commune, `scene.py`). Par cas, A4 paysage :

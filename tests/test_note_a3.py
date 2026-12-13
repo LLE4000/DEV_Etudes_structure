@@ -601,10 +601,11 @@ c9 = []
 for el in (DC, PAP):
     R = A._bilan(A._cfg(el), el)["R"]
     titre_ = NA.module_note(el["type"], True).TYPE.synthese.court(R.gov)
-    if "dimensionnante : " + titre_ not in recap9 or (R.gov.label != titre_ and R.gov.label in recap9):
+    # (NA4 7/7, suit le kit : « dimensionnant : », le mot des décisions — acier/note_a3/recapitulatif)
+    if "dimensionnant : " + titre_ not in recap9 or (R.gov.label != titre_ and R.gov.label in recap9):
         c9.append((el["type"], titre_))
 chk("C9 · le récapitulatif du document nomme la vérification dimensionnante comme le titre de son bloc", not c9,
-    (c9, re.findall(r"dimensionnante : [^·]{0,60}", recap9)[:2]))
+    (c9, re.findall(r"dimensionnant : [^·]{0,60}", recap9)[:2]))
 
 # C10, C11 — une géométrie impossible (pince e2 = 0, k1 < 0) : une phrase, pas une division par zéro ; « > 999 % »
 R10 = M_PA.compute({"boulon_u": "M27", "classe": "4.6", "V_Ed": 250, "N_Ed": 120, "n1_u": 3, "p1_u": 75, "e1_u": 90,
@@ -1415,7 +1416,8 @@ for nom_b, e_b in CAS_PR:
             if r.note.limites_imprimees != lim_att:
                 f11["limites"].append((tag, r.note.limites_imprimees[:2], lim_att[:2]))
             t_ = plat(textes(pdf_))
-            manque = [c.v["titre"] for c in R_.checks if plat(c.v["titre"]) not in t_]
+            # (NA4 7/7, suit la note : le titre de l'écran sans l'article que sa référence donne — note_profil_page.titre)
+            manque = [PG_PR.titre(c.v) for c in R_.checks if plat(PG_PR.titre(c.v)) not in t_]
             if manque:
                 f11["titres"].append((tag, manque))
             if sans and "%" in t_:

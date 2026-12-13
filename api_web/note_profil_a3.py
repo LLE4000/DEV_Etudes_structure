@@ -24,10 +24,11 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 from acier.note_a3 import document as DOC
+from acier.note_a3 import recapitulatif as RC
 from acier.note_a3 import sans_taux as SX
 from acier.note_a3.feuille import A3L
 from acier.note_a3.mise_en_page import NoteA3, ranger
-from ndc_pdf.kit import Doc, chip, mix
+from ndc_pdf.kit import Doc
 from ndc_pdf.styles import Encre
 
 from . import note_profil_page as PG
@@ -37,7 +38,7 @@ TITRE_GARDE = "Barres en acier"
 TITRE_NOTE = "Note de calcul — " + TITRE_GARDE
 TITRE_RECAP = "Récapitulatif des barres"
 SUFFIXE_BUREAU = " · Note de calcul"            # la garde d'un document A3 (celle des assemblages, des cornières)
-PAR_PAGE = 22                                   # barres par page du récapitulatif
+PAR_PAGE = RC.PAR_PAGE                          # barres par page du récapitulatif (le kit)
 
 
 @dataclass
@@ -77,47 +78,17 @@ def ligne_recap(el: Dict, r: Dict, impression: str, sans: bool) -> Dict:
                 dim=PG.nom_dimensionnant(rv), etat=PG.mot_etat(rv), couleur=PG.COULEURS.get(niv, "att"))
 
 
+# les colonnes du récapitulatif des barres (le kit : ``acier/note_a3/recapitulatif``, une source avec les assemblages)
+COLONNES = (RC.Colonne("BARRE", 30), RC.Colonne("PROFILÉ RETENU", 190), RC.Colonne("MODÈLE", 400, gras=False))
+
+
 def recapitulatif(S, d, meta: Dict, lignes: List[Dict]) -> int:
     """Le RÉCAPITULATIF du document : une ligne par barre (N°, barre, profilé retenu, modèle, taux, état), la
-    dimensionnante dessous ; ``PAR_PAGE`` barres par page. Rend le nombre de pages dessinées."""
-    W, H = d.W, d.H
-    m = 52
-    sans = SX.sans_taux(meta)
-    x_nom, x_prof, x_mod = m + 30, m + 190, m + 400
-    l_etat, l_taux = 90, 70
-    x_taux = W - m - l_etat - 12
-    n = 0
-    for debut in range(0, max(1, len(lignes)), PAR_PAGE):
-        if n:
-            d.new_page(A3L)
-        n += 1
-        d.box(0, H - 96, W, 96, fill=S.panel)
-        d.t(m, H - 44, meta.get("bureau", ""), S.f_v, 8.6, S.acc, track=1.6)
-        d.t(m, H - 72, TITRE_RECAP + (" (suite)" if debut else ""), S.f_h, 18, S.ink)
-        d.line(m, H - 96, W - m, H - 96, S.acc, 1.2)
-        y = H - 122
-        for lab, x, align in (("N°", m, "left"), ("BARRE", x_nom, "left"), ("PROFILÉ RETENU", x_prof, "left"),
-                              ("MODÈLE", x_mod, "left"), ("TAUX", x_taux, "right"), ("ÉTAT", W - m, "right")):
-            if sans and lab == "TAUX":
-                continue
-            d.t(x, y, lab, S.f_v, 6.6, S.mut, align, track=1.1)
-        y -= 6
-        d.line(m, y, W - m, y, S.acc, 0.8)
-        for i, lg in enumerate(lignes[debut:debut + PAR_PAGE], start=debut):
-            y -= 21
-            col = {"ok": S.ok, "att": S.att, "ko": S.ko}[lg["couleur"]]
-            d.t(m, y, f"{i + 1:02d}", S.f_h, 8.0, mix(S.acc, "#FFFFFF", 0.55))
-            d.t(x_nom, y, d.fit(lg["nom"], S.f_h, 8.4, x_prof - x_nom - 8), S.f_h, 8.4, S.ink)
-            d.t(x_prof, y, d.fit(lg["profil"], S.f_h, 8.4, x_mod - x_prof - 8), S.f_h, 8.4, S.ink)
-            d.t(x_mod, y, d.fit(lg["modele"], S.f_b, 8.0, x_taux - l_taux - x_mod), S.f_b, 8.0, S.ink)
-            if not sans and lg["taux"]:
-                d.t(x_taux, y, lg["taux"], S.f_v, 8.0, col, "right")
-            chip(d, W - m, y - 2, lg["etat"].upper(), S.f_v, 6.4, "#FFFFFF", col, align="right")
-            if lg["dim"]:
-                d.t(x_nom, y - 11, d.fit("dimensionnant : " + lg["dim"], S.f_b, 7.4, W - m - l_etat - x_nom), S.f_b, 7.4, S.mut)
-            d.line(m, y - 17, W - m, y - 17, mix(S.rule, S.ink, 0.06), 0.5)
-            y -= 11
-    return n
+    dimensionnante dessous — le dessin du kit (``recapitulatif.dessiner``, NA4 7/7), sur la page courante puis sur des
+    pages neuves. Rend le nombre de pages dessinées."""
+    elements = [RC.Element([lg["nom"], lg["profil"], lg["modele"]], lg["taux"], lg["etat"], lg["couleur"], "", lg["dim"])
+                for lg in lignes]
+    return RC.dessiner(S, d, meta, TITRE_RECAP, COLONNES, elements, SX.sans_taux(meta), premiere_neuve=False, format_page=A3L)
 
 
 def generer_note(etat: Dict, infos: Optional[Dict] = None, chemin: Optional[str] = None) -> bytes:

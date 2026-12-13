@@ -23,7 +23,7 @@ from ndc_pdf.styles import Encre
 from acier.note_a3 import composer as CO
 from acier.note_a3 import sans_taux as ST
 from acier.note_a3.conclusion import Conclusion, dessin as dessin_conclusion
-from acier.note_a3.developpement import fmt
+from acier.note_a3.developpement import Texte, fmt
 from acier.note_a3.feuille import M
 from acier.note_a3.page import Bloc, Groupe, Page, Tableau
 
@@ -69,12 +69,14 @@ def referentiel(res: Dict) -> str:
 
 
 def dimensionnant(R: DV.Resultat) -> str:
-    """La vérification qui gouverne et son point (« contrainte de comparaison, haut, gauche, bout libre »)."""
+    """La vérification qui gouverne et son point, écrits comme les autres notes acier (NA4 7/7 : la capitale, puis « · »
+    devant le lieu — « Contrainte de comparaison · haut, gauche, bout libre », comme « Section 3 · aile verticale, pied
+    du congé » des cornières)."""
     if not R.checks:
         return ""
     c = max(R.checks, key=lambda v: v.eta)
     lieu = (R.critique or {}).get("nom") or f"{R.g['cordon']}, {R.g['position']}"
-    return f"{c.titre[:1].lower() + c.titre[1:]}, {lieu}"
+    return f"{c.titre} · {lieu}"
 
 
 def bandeau(R: DV.Resultat, doc: Dict, sans: bool):
@@ -130,6 +132,9 @@ def bandeau(R: DV.Resultat, doc: Dict, sans: bool):
 
 
 # ------------------------------------------------------------------ les hypothèses
+INDICATIF = dict(NC.LECTURES)["bureau_equiv"]  # la lecture du récapitulatif que la « lecture indicative » explique
+
+
 def hypotheses(R: DV.Resultat) -> List[str]:
     """Les hypothèses courtes (l'annexe A2 de la note A4, sans ce que les limites, le calcul ou le bandeau disent) : le
     modèle, la portée, l'acier de référence, ce qui reste à confirmer, le hors domaine, une note d'avant."""
@@ -143,9 +148,11 @@ def hypotheses(R: DV.Resultat) -> List[str]:
         hyp = ET.texte_hypothese(ac)
         out.append(f"Acier de référence {ac['nuance_ref']}, la pièce la plus faible ({ET.texte_fu(ac)})" + (f" ; {hyp}" if hyp else "") + ".")
     rf = res.get("referentiel") or {}
-    for a in rf.get("a_confirmer") or []:
-        out.append(NC._INDICE.sub("", f"À confirmer : {a}."))
-    if rf.get("lecture_indicative"):
+    # (NA4 7/7) les points « à confirmer » du référentiel sont du MODULE, pas du cas : le plafond de σ⊥ ne borne que la
+    # traction — la ligne « où » de son chapitre le dit (« la traction seule »), sans ce chapitre il ne s'applique pas ;
+    # l'édition 2024 — le bandeau nomme l'édition du calcul, et choisie, la réserve du moteur va à la conclusion
+    # (``referentiel.controles``). La lecture indicative de service : seulement quand le récapitulatif l'imprime.
+    if rf.get("lecture_indicative") and INDICATIF in lectures(R):
         li = NC._INDICE.sub("", str(rf["lecture_indicative"]))
         out.append(li[:1].upper() + li[1:] + ("" if li.endswith(".") else "."))
     if rf.get("hors_domaine"):
@@ -195,7 +202,8 @@ def chapitres(R: DV.Resultat, sans: bool) -> List[Bloc]:
     rows, _tot = NC.cordons(R.cas, R.res)
     if rows:
         t, ref = TITRES_CHAPITRES["cordons"]
-        out.append(Bloc(cle="cordons", titre=t, ref=ref, eta=None, ok=None, lignes=[tableau_cordons(R, sans)]))
+        notes = CO.lignes(SimpleNamespace(lignes=[Texte(n) for n in DV.notes_construction(R)]), sans)
+        out.append(Bloc(cle="cordons", titre=t, ref=ref, eta=None, ok=None, lignes=[tableau_cordons(R, sans)] + notes))
     groupe = DV.lignes_groupe(R) if (R.checks or NC.charge_posee(R.cas) is False) and DV.calcule(R.res) else []
     if groupe:
         out.append(_sans_verdict(DV.CLE_GROUPE, DV.ou_groupe(R), groupe, sans))
@@ -317,6 +325,6 @@ def page(cas: Dict, res: Dict, sc: Dict, doc_meta: Dict) -> Page:
     nom = str(cas.get("nom") or "")
     return Page(
         titre=f"{TITRE} — {nom}" if nom else TITRE, bandeau=bandeau(R, doc_meta, sans), conclusion=conclusion(R, sans),
-        vues=VU.vues(sc, not sans), dessinateur=VU.dessinateur(), hypotheses=[ST.masquer(h, sans) for h in hypotheses(R)], chapitres=ch,
+        vues=VU.vues(sc, not sans, R), dessinateur=VU.dessinateur(), hypotheses=[ST.masquer(h, sans) for h in hypotheses(R)], chapitres=ch,
         groupes=gr, recap=CO.recap(gr, sans), recap_fin=recap_fin(R, sans), pied=[REFERENCES, NOTATIONS], num_recap=n_recap,
         doc=doc_meta)

@@ -17,12 +17,15 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
+from acier.barre import ec3_deversement as DVR
 from acier.note_a3.dessins import Dessinateur
 from acier.note_a3.page import Vue
 from ndc_pdf.svg import peindre_svg
 
 from . import dessin_barre as DB
+from . import dessin_profil as DP
 from . import profil as P
+from . import profil_mots as M
 
 LARGEUR_BARRE = 400.0            # la scène de la barre (celle de la note A4 : ses textes y font 9 à 11,5 unités)
 MARGE = 2.0                      # la marge du peintre autour d'un dessin (pt)
@@ -84,12 +87,67 @@ def _section(el) -> str:
     return P.vue_section(el, "note_section", fiche=False)
 
 
+# (NA4 7/7) la barre en EFFORTS IMPOSÉS : la section seule laissait vide la moitié de la colonne grise
+TITRE_EFFORTS = "Barre et efforts de calcul (ELU)"
+W_EFF, H_EFF, FS_EFF = 300.0, 330.0, 11.0
+
+
+def _ligne(x1, y1, x2, y2, couleur, lw=1.0, extra="") -> str:
+    return (f'<line x1="{DP._f(x1)}" y1="{DP._f(y1)}" x2="{DP._f(x2)}" y2="{DP._f(y2)}" stroke="{couleur}" '
+            f'stroke-width="{DP._f(lw)}"{extra}/>')
+
+
+def svg_efforts(el) -> str:
+    """La barre en efforts imposés, debout entre deux articulations : l'effort normal en tête (une flèche, vers la barre
+    en compression), la forme du diagramme du moment autour de l'axe fort le long de la barre (constant, linéaire de
+    rapport ψ ; une autre forme : son nom), et les efforts de CALCUL (ELU) saisis — ceux du chapitre « Efforts imposés »,
+    les nuls tus. Un schéma : la barre n'est pas à l'échelle (ses longueurs de flambement sont au bandeau)."""
+    e = (el.get("efforts") or {}).get("elu") or {}
+    xb, yh, yb = 90.0, 70.0, 300.0
+    out = [f'<rect x="{xb - 5}" y="{yh}" width="10" height="{yb - yh}" fill="{DP.ACIER}" stroke="{DP.ENCRE}" stroke-width="0.8"/>']
+    for y in (yh, yb):
+        out.append(f'<circle cx="{xb}" cy="{y}" r="4" fill="#FFFFFF" stroke="{DP.ENCRE}" stroke-width="1"/>')
+    out.append(_ligne(xb - 14, yb + 12, xb + 14, yb + 12, DP.ENCRE, 1.2))
+    out.append(_ligne(xb, yb + 4, xb, yb + 12, DP.ENCRE, 1.0))
+    N = float(e.get("N") or 0.0)
+    if abs(N) > 1e-9:
+        y1, y2 = (yh - 50.0, yh - 6.0) if N > 0 else (yh - 6.0, yh - 50.0)
+        out.append(DB._fleche(xb, y1, y2, DP.EFFORT, 1.4))
+    # la forme du diagramme de My le long de la barre (à gauche) : M en tête, ψ·M en pied
+    d = (el.get("diagramme") or {}).get("y") or {}
+    forme, psi = d.get("forme"), float(d.get("psi", 1.0) if d.get("psi") is not None else 1.0)
+    noms = dict(M.DIAGRAMMES)
+    if abs(float(e.get("My") or 0.0)) > 1e-9 and forme in (DVR.CONSTANT, DVR.LINEAIRE):
+        k = 30.0
+        bas = k * (1.0 if forme == DVR.CONSTANT else psi)
+        pts = f"{xb - 8},{yh} {xb - 8 - k},{yh} {xb - 8 - bas},{yb} {xb - 8},{yb}"
+        out.append(f'<polygon points="{pts}" fill="{DP.ACCENT}" fill-opacity="0.12" stroke="{DP.ACCENT}" stroke-width="0.8"/>')
+    # les efforts de calcul, à droite de la barre
+    y = yh - 34.0
+    for cle, sym, unite, _aide in M.EFFORTS:
+        v = float(e.get(cle) or 0.0)
+        if abs(v) <= 1e-9:
+            continue
+        couleur = DP.EFFORT if cle == "N" else DP.ENCRE
+        out.append(DP._txt(xb + 22, y, f"{sym} = {DB._nb(v, 1)} {unite}", FS_EFF, ancre="start", couleur=couleur))
+        y += 18.0
+    if forme:
+        texte = noms.get(forme, forme).lower().replace(" (ψ)", f", ψ = {DB._nb(psi, 2)}")
+        out.append(DP._txt(xb + 22, max(y + 10.0, yh + 120.0), f"My : {texte}", FS_EFF, ancre="start", couleur=DP.ACCENT))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {DP._f(W_EFF)} {DP._f(H_EFF)}" width="100%" role="img" '
+            f'aria-label="{TITRE_EFFORTS}">' + "".join(out) + "</svg>")
+
+
 def vues(el, r):
-    """Les vues de la colonne grise (``page.Vue``) : la barre chargée puis la section ; en efforts imposés, la section."""
+    """Les vues de la colonne grise (``page.Vue``) : la barre chargée puis la section ; en efforts imposés, la barre et
+    ses efforts de calcul (``svg_efforts``, NA4 7/7), puis la section."""
     out = []
     if el["mode"] == "chargee":
         svg_barre = DB.barre("note_barre", el, r, largeur=LARGEUR_BARRE, legende=False)
         out.append(Vue(TITRE_BARRE, lambda fs, s=svg_barre: dessin(s, fs)))
+    else:
+        svg_eff = svg_efforts(el)
+        out.append(Vue(TITRE_EFFORTS, lambda fs, s=svg_eff: dessin(s, fs)))
     svg_section = _section(el)
     out.append(Vue(TITRE_SECTION, lambda fs, s=svg_section: dessin(s, fs)))
     return out

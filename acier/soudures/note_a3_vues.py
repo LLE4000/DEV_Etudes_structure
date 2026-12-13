@@ -129,6 +129,71 @@ def encart(sorte: str, enc: Dict, sc: Dict, fs: float = 0.0) -> DessinEncart:
     return DessinEncart(sorte, enc, sc, kt, LARGEUR, LARGEUR * (H_ELEVATION if sorte == "elevation" else H_COUPE))
 
 
+# (NA4 7/7) le PLAN DE GORGE au point qui gouverne : la fig. 4.5 et les trois contraintes du chapitre des contraintes
+H_GORGE = 0.74                                   # la hauteur de la vue, en fraction de sa largeur
+TITRE_GORGE = "Plan de gorge au point qui gouverne"
+_R2 = 0.7071067811865476
+
+
+@dataclass
+class DessinGorge:
+    """Le PLAN DE GORGE du cordon d'angle qui gouverne, au point qui gouverne (EN 1993-1-8 fig. 4.5) : la pièce rapportée
+    debout sur la pièce support, le cordon et sa gorge a (cotée) ; au milieu de la gorge, n (normale au plan de gorge),
+    t (dans ce plan, perpendiculaire au cordon) et e (le long du cordon, ⊙ : vers le lecteur) ; σ⊥, τ⊥ et τ∥ au point —
+    les nombres du chapitre des contraintes (``valeurs`` : ((symbole, texte), …), écrits par ``developpement.fmt``). Un
+    schéma : la gorge est cotée, la coupe n'est pas à l'échelle."""
+    a: str
+    valeurs: tuple
+    kt: float
+    largeur: float = LARGEUR
+    hauteur: float = 0.0
+
+    def peindre(self, d, x: float, y: float, w: float, h: float, e: float) -> None:
+        kt = self.kt * e
+        T = CQ.Toile(d, 1.0, 0.0, 0.0, 0.0, 0.0, kt)
+        t_ = CQ.PETIT * kt                                   # le corps des textes de la vue
+        # la coupe en haut de la vue, les trois contraintes au point dessous (deux lignes)
+        L = min(0.62 * w, (h - 4.6 * t_) / 1.02)
+        ep = 0.14 * L
+        x0, y0 = x + 0.34 * L, y + 4.2 * t_ + ep             # l'angle des deux pièces : la racine du cordon
+        T.poly([(x0 - 0.32 * L, y0 - ep), (x0 + 1.0 * L, y0 - ep), (x0 + 1.0 * L, y0), (x0 - 0.32 * L, y0)], fond=CQ.GRIS_F,
+               col=CQ.MUT, lw=0.5, mm=False)
+        T.poly([(x0 - ep, y0), (x0, y0), (x0, y0 + 0.86 * L), (x0 - ep, y0 + 0.86 * L)], fond=CQ.GRIS_F, col=CQ.MUT, lw=0.5,
+               mm=False)
+        z = 0.5 * L                                          # le côté du cordon (schéma)
+        T.poly([(x0, y0), (x0 + z, y0), (x0, y0 + z)], fond=CQ.CORDON_C, col=CQ.CORDON, lw=0.8, mm=False)
+        g = (x0 + z / 2, y0 + z / 2)                         # la gorge : de la racine au milieu de la face du cordon
+        T.ligne((x0, y0), g, CQ.INK, 0.6, tirets=(2, 1.5), mm=False)
+        T.texte((g[0] + 0.18 * L, g[1] - 0.14 * L), "a = " + self.a, CQ.PETIT, CQ.INK, False, "left", mm=False)
+        m, u = (x0 + z / 4, y0 + z / 4), 0.42 * L            # le repère au milieu de la gorge
+        T.fleche(m, (m[0] - u * _R2, m[1] + u * _R2), CQ.ROUGE, 1.0, 4.2, mm=False)
+        T.fleche(m, (m[0] + u * _R2, m[1] + u * _R2), CQ.TEAL, 1.0, 4.2, mm=False)
+        T.cercle(m, 2.6, fond="#FFFFFF", col=CQ.VIOLET, lw=0.8, mm=False)
+        T.cercle(m, 0.8, fond=CQ.VIOLET, col=CQ.VIOLET, lw=0.4, mm=False)
+        T.texte((m[0] - u * _R2 - 2, m[1] + u * _R2 + t_ * 0.5), "n", CQ.PETIT, CQ.ROUGE, True, "right", mm=False)
+        T.texte((m[0] + u * _R2 + 2, m[1] + u * _R2 + t_ * 0.5), "t", CQ.PETIT, CQ.TEAL, True, "left", mm=False)
+        T.texte((m[0] + 4, m[1] - t_ * 0.9), "e", CQ.PETIT, CQ.VIOLET, True, "left", mm=False)
+        T.texte((x, y + 2.3 * t_), " · ".join(f"{sym} = {val} N/mm²" for sym, val in self.valeurs), CQ.PETIT, CQ.INK, False, "left",
+                mm=False)
+        T.texte((x, y + 0.8 * t_), "σ⊥ selon n, τ⊥ selon t, τ∥ selon e — EN 1993-1-8 fig. 4.5", CQ.PETIT, CQ.MUT, False, "left",
+                mm=False)
+
+
+def gorge(R, fs: float = 0.0) -> DessinGorge:
+    """La vue du plan de gorge au point qui gouverne (``R`` : le ``Resultat`` du développement), dont le plus petit texte
+    vaut ``fs`` (pt à l'échelle 1)."""
+    from acier.note_a3.developpement import fmt
+    kt = fs / CQ.PETIT if fs else 1.0
+    g = R.g
+    vals = (("σ⊥", fmt(float(g["sigma_perp"]))), ("τ⊥", fmt(float(g["tau_perp"]))), ("τ∥", fmt(float(g["tau_par"]))))
+    return DessinGorge(fmt(float(g["a"])) + " mm", vals, kt, LARGEUR, LARGEUR * H_GORGE)
+
+
+def a_une_gorge(R) -> bool:
+    """Le cas a-t-il un point qui gouverne sur un cordon d'angle (pas une pleine pénétration) ?"""
+    return R is not None and bool(R.checks) and R.g is not None and not R.g.get("pleine") and "sigma_perp" in R.g
+
+
 class DessinateurSoudure(Dessinateur):
     """Le dessinateur des vues de la note (le contrat de ``acier/note_a3/dessins.Dessinateur``)."""
     marge = MARGE
@@ -147,15 +212,19 @@ class DessinateurSoudure(Dessinateur):
         dz.peindre(d, x + self.marge, y + self.marge, w - 2 * self.marge, h - 2 * self.marge, e)
 
 
-def vues(sc: Dict, taux: bool = True) -> List[Vue]:
-    """Les vues de la colonne grise : le croquis, puis l'élévation d'une pièce posée ou la coupe de deux plats ; ``taux``
-    faux : la note sans les taux."""
+def vues(sc: Dict, taux: bool = True, R=None) -> List[Vue]:
+    """Les vues de la colonne grise : le croquis, puis l'élévation d'une pièce posée ou la coupe de deux plats, puis —
+    un cordon d'angle qui gouverne (``R`` : le ``Resultat`` du développement) — le plan de gorge au point qui gouverne
+    (NA4 7/7 : le croquis, limité par la largeur, laissait vide la moitié de la colonne) ; ``taux`` faux : la note sans
+    les taux."""
     out = [Vue(titre_croquis(sc), lambda fs, s=sc: croquis(s, fs, taux))]
     enc = sc.get("encarts") or {}
     if "elevation" in enc:
         out.append(Vue("Élévation", lambda fs, s=sc, e=enc["elevation"]: encart("elevation", e, s, fs)))
     elif "coupe" in enc:
         out.append(Vue("Coupe, vue de dessus", lambda fs, s=sc, e=enc["coupe"]: encart("coupe", e, s, fs)))
+    if a_une_gorge(R):
+        out.append(Vue(TITRE_GORGE, lambda fs, r=R: gorge(r, fs)))
     return out
 
 

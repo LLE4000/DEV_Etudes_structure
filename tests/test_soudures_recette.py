@@ -727,7 +727,9 @@ for quoi, sgn, cah_eta, st, crit in (("compression", 1.0, (77.8, 1), ET.CONFORME
               (texte_publie(eta_o) if publie(pdf, texte_publie(eta_o)) else "absent",
                # (NA4 4/7, suit la note A3 : « σ⊥ = (q·n)/a | = −1400/5 | = −280 N/mm² », le signe dit ; avant, la note « à la
                #  main » : « σ⊥ = (q·n)/a = −1 400,07/5 = −280,01 MPa »)
-               "signé" if re.search(r"σ⊥ = \(q·n\)/a = [^=]*= " + ("−" if sgn > 0 else "") + r"280(?:,\d+)? N/mm²", pdf) else "sans signe"))
+               # (NA4 7/7, suit la note : la projection écrite depuis q et le repère du cordon, « σ⊥ = (qx·nx + qy·ny + qz·nz)/a »)
+               "signé" if re.search(r"σ⊥ = \(\S+·n\S+ \+ \S+·n\S+ \+ \S+·n\S+\)/a = [^=]*= " + ("−" if sgn > 0 else "")
+                                    + r"280(?:,\d+)? N/mm²", pdf) else "sans signe"))
     if sgn > 0:
         rp = ET.verifier(cas8(L2L, {"N": -376.2, "Vx": 376.2}, ec="directionnelle", plafond=True))
         comparer(L5b, "compression, option « plafond aussi en compression » (convention interne) : η (%)",

@@ -34,7 +34,15 @@ ROUGIT quand on lui remet le défaut (une mutation, défaite ensuite).
 14.–16. NA4 2/7 à 4/7 : les mêmes règles sur les notes A3 des cornières d'appui, du choix de profilé et des soudures
     (aucune formule sans valeurs, aucune valeur nue, N/mm², le signe moins, les renvois numérotés, des hypothèses qui
     ne répètent pas les limites) ; les soudures : chaque réserve ouverte nommée dans la conclusion, aucun « % » sans les
-    taux — croquis compris."""
+    taux — croquis compris.
+17. NA4 7/7 (la relecture du lot) : σ⊥, τ⊥, τ∥ écrits depuis q et le repère (n, t, e) du cordon (jamais « q·n = σ⊥·a ») ;
+    la pleine pénétration d'un bout à bout « partielle » dite ; la correspondance des efforts d'un profilé avec le repère
+    du joint ; un point « À VÉRIFIER » est une réserve de la conclusion, pas une hypothèse ; aucun mot du code (« (lot 8) »,
+    « décision n° », « sans objet », « DEVERSEMENTCAD », « (auto) »), un article cité avec sa norme, un titre sans
+    l'article de sa référence ; sous Mcr, d'où vient λcr ; chaque chapitre bloqué de l'âme dit ce qui manque ; la
+    cornière sans le taux de l'autre mode, un seul symbole du jeu, |M| sans signe ; la note sans taux des cornières par
+    le site ; « dimensionnant : » écrit pareil ; FEd des lieux écrit comme les chapitres ; la colonne grise des soudures
+    (le plan de gorge) et d'une barre en efforts imposés (la barre et ses efforts) ; un seul récapitulatif de document."""
 import importlib
 import copy
 import os
@@ -913,7 +921,11 @@ CAS_SO = [
 EXCEPTIONS_SO = {DV_SO.PHRASE_ARCS: ("cercle et segment", "les inerties d'un groupe qui porte un arc : les intégrales exactes "
                                      "du moteur"),
                  "torseur saisi en G": ("torseur saisi en G", "le moment en G est celui qui est saisi : aucun transport"),
-                 "(groupe.flexion)": ("groupe en ligne", "un groupe en ligne : sa direction et I0, de groupe.flexion")}
+                 "(groupe.flexion)": ("groupe en ligne", "un groupe en ligne : sa direction et I0, de groupe.flexion"),
+                 # (NA4 7/7) le repère du cordon au point qui gouverne : les vecteurs unitaires du moteur (cordon.Cordon) que la
+                 # projection sur le plan de gorge emploie ; la correspondance des efforts d'un profilé avec le repère du joint
+                 "Repère du cordon": ("C du bureau", "le repère (n, t, e) du cordon au point : les vecteurs du moteur"),
+                 "Repère du joint": ("profilé, six efforts", "les efforts saisis d'un profilé dans le repère du joint")}
 
 
 def _so_resultat(e_):
@@ -1053,10 +1065,298 @@ with Muter(TX_SO, "recap_fin", lambda R_, sans_: (lambda l_: l_[:-1] + [(l_[-1][
 chk("mutation — le taux maximal d'une soudure « à vérifier » marqué NON OK (le récapitulatif d'avant) : le contrôle rougit",
     any(x[1].startswith("« NON OK »") for x in f16m5), f16m5[:2])
 _vraies_vues_so = TX_SO.VU.vues
-with Muter(TX_SO.VU, "vues", lambda sc, taux=True: _vraies_vues_so(sc, True)):
+with Muter(TX_SO.VU, "vues", lambda sc, taux=True, R=None: _vraies_vues_so(sc, True, R)):   # (NA4 7/7 : le plan de gorge)
     f16m2, _n = fautes_pdf_so(CAS_SO[:1], sans=True)
 chk("mutation — le croquis d'une note sans les taux écrit le taux de ses points critiques : le contrôle rougit",
     any(x[1] == "un % sans les taux" for x in f16m2), f16m2[:2])
+
+# ===================================================================== 17. la relecture de NA4 (13/12/2026)
+print("— 17. La relecture de NA4 : la projection sur le plan de gorge écrite, la pleine pénétration dite, le repère du joint, "
+      "les points « À VÉRIFIER » en réserves, les hypothèses sans mots du code ni redites, la ligne de Mcr, les chapitres "
+      "bloqués, la comparaison des modes de la cornière, le jeu, la note sans taux des cornières, « dimensionnant »")
+from acier.barre import ame as AM_PR  # noqa: E402
+from acier.corniere import developpement as DV_CO, moteur as MO_CO, note_a3 as N3_CO, note_a3_textes as TX_CO  # noqa: E402
+from acier.soudures import configurations as CF_SO  # noqa: E402
+from api_web import corniere as S_CO, note_corniere as NCO  # noqa: E402
+
+
+def circulaires(subs):
+    """Les lignes de DEUX valeurs dont l'une est le résultat de la ligne multiplié ou divisé par l'autre : « σ⊥ = (q·n)/a =
+    250,7/10 » où 250,7 = σ⊥·a — rien n'y est prouvé (une ligne de plus de deux valeurs, « (qx·ex + qy·ey + qz·ez)/a » avec
+    e = (1 ; 0 ; 0), peut tomber sur ce rapport sans le porter)."""
+    out = []
+    for s_ in subs:
+        vs_ = [float(v[1]) for v in s_.vals.values() if isinstance(v[1], (int, float))]
+        if len(vs_) != 2:
+            continue
+        r_ = float(s_.res)
+        for i, a_ in enumerate(vs_):
+            for j, b_ in enumerate(vs_):
+                if i != j and b_ and abs(r_) > 1e-12 and (abs(a_ - r_ * b_) <= 1e-9 * max(1.0, abs(a_))
+                                                         or abs(a_ - r_ / b_) <= 1e-9 * max(1.0, abs(a_))):
+                    out.append((s_.nom, D.colonnes(s_)[1]))
+    return out
+
+
+def gorges(cas):
+    """(lignes circulaires, cas sans la ligne du repère) des contraintes dans le plan de gorge des cas calculés."""
+    circ_, sans_rep_, n_ = [], [], 0
+    for nom_, e_ in cas:
+        R = _so_resultat(e_)
+        if not R.checks or R.g is None or R.g.get("pleine"):
+            continue
+        n_ += 1
+        lg_ = DV_SO.lignes_gorge(R)
+        circ_ += [(nom_,) + x for x in circulaires([x for x in lg_ if isinstance(x, SubD)])]
+        if not any(isinstance(x, TexteD) and x.texte.startswith("Repère du cordon") for x in lg_):
+            sans_rep_.append(nom_)
+    return circ_, sans_rep_, n_
+
+
+circ17, sans_rep17, n_g17 = gorges(CAS_SO)
+chk(f"soudures ({n_g17} cas d'angle calculés) : σ⊥, τ⊥, τ∥ écrits depuis q (§ de la force par mm) et le repère (n, t, e) du "
+    "cordon que le moteur donne — aucune valeur remplacée n'est le résultat de sa ligne multiplié ou divisé par un terme",
+    n_g17 >= 8 and not circ17 and not sans_rep17, (circ17[:3], sans_rep17))
+with Muter(DV_SO, "repere", lambda R_: None):
+    circ17m, _s, _n = gorges(CAS_SO[:2])
+chk(f"mutation — la projection d'avant, « (q·n)/a = 250,7/10 » (q·n = σ⊥·a) : {len(circ17m)} ligne(s) circulaire(s), le "
+    "contrôle rougit", len(circ17m) >= 6, circ17m[:2])
+
+# la pleine pénétration d'un bout à bout « partielle » dite au chapitre des cordons ; le repère du joint d'un profilé
+_R7 = _so_resultat(dict(CAS_SO)["pleine pénétration"])
+_notes7 = DV_SO.notes_construction(_R7)
+chk("bout à bout C7 « partielle p 6 » : le chapitre des cordons dit pourquoi il est vérifié en pleine pénétration — « p1 + p2 "
+    "= 12 ≥ t = 12 mm : la pénétration est complète → … (§4.7.1) », les mots du moteur",
+    any("p1 + p2 = 12 ≥ t = 12 mm" in n_ for n_ in _notes7) and "p1 + p2 = 12 ≥ t = 12 mm" in pdf_so(dict(CAS_SO)["pleine pénétration"]),
+    _notes7)
+with Muter(DV_SO, "notes_construction", lambda R_: []):
+    _t7m = pdf_so(dict(CAS_SO)["pleine pénétration"])
+chk("mutation — la note d'avant, sans la phrase du moteur : « partielle p 6 » au titre et rien qui dise la pleine pénétration, le "
+    "contrôle rougit", "p1 + p2" not in _t7m and "partielle p 6" in _t7m)
+_R5 = _so_resultat(dict(CAS_SO)["profilé, six efforts"])
+_tr5 = DV_SO.lignes_transport(_R5)
+_cor5 = ("Repère du joint (x, y dans le plan, z normale) : Fx = Vy = 10 kN · Fy = Vz = 60 kN · Fz = N = −40 kN · Mx,R = My = −25 "
+         "kN·m · My,R = Mz = 3 kN·m · Mz,R = T = 2 kN·m")
+_eff5 = CF_SO.construire("C5", dict(ET_SO.nouveau_cas("C5")["params"], profil="HEA 200"),
+                         {"N": 1, "Vy": 2, "Vz": 3, "My": 4, "Mz": 5, "T": 6})["efforts"]
+_lu5 = {("F", 0): _eff5.Vx / 1e3, ("F", 1): _eff5.Vy / 1e3, ("F", 2): _eff5.N / 1e3, ("M", 0): _eff5.Mx / 1e6,
+        ("M", 1): _eff5.My / 1e6, ("M", 2): _eff5.Mz / 1e6}
+_saisi5 = {"N": 1, "Vy": 2, "Vz": 3, "My": 4, "Mz": 5, "T": 6}
+chk("profilé à six efforts : le transport en G commence par la correspondance des efforts saisis avec le repère du joint "
+    "(« Mz » du croquis n'est pas « Mz,R ») ; la copie NOMMÉE EFFORTS_PROFIL est celle du moteur (configurations)",
+    isinstance(_tr5[0], TexteD) and _tr5[0].texte == _cor5
+    and all(abs(_lu5[(g_, i_)] - _saisi5[s_]) < 1e-12 for g_, i_, s_ in DV_SO.EFFORTS_PROFIL), (_tr5[:1], _lu5))
+with Muter(DV_SO, "EFFORTS_PROFIL", (("F", 0, "Vz"), ("F", 1, "Vy")) + DV_SO.EFFORTS_PROFIL[2:]):
+    _faux5 = [s_ for g_, i_, s_ in DV_SO.EFFORTS_PROFIL if abs(_lu5[(g_, i_)] - _saisi5[s_]) > 1e-12]
+chk("mutation — la correspondance avec Vy et Vz échangés : la liaison au moteur rougit", len(_faux5) == 2, _faux5)
+
+# les points « À VÉRIFIER » / « À confirmer » : des réserves, dans la conclusion ; les hypothèses n'en portent pas
+CAS_PR17 = CAS_PR + [("PRS monosymétrique", P_PR.etat_de([dict(P_PR.barre_neuve("PRS-C"), profil="PRS", nuance="S235", travees=[28.0],
+                                                                 prs={"b1": 300.0, "t1": 30.0, "hw": 1420.0, "tw": 25.0, "b2": 500.0,
+                                                                      "t2": 50.0, "a": None, "bords": "oxycoupes", "nom": None},
+                                                                 maintiens=[{"x": 28.0 * i / 9, "genre": "haut", "neglige": False}
+                                                                            for i in range(1, 9)])]))]
+MOTS_CODE = re.compile(r"\(lot \d+\)|[Dd]écision n° \d|sans objet|DEVERSEMENTCAD|\(auto\)")
+
+
+def hypotheses_pr(cas):
+    """(fautes, nombre de points À VÉRIFIER passés en réserves) des notes du choix de profilé : une hypothèse qui porte
+    « À VÉRIFIER », un mot du code, un tiret pour un moins, un article sans sa norme (« (§ 8) »), le γ des combinaisons ;
+    un point À VÉRIFIER absent de la conclusion ; un titre qui redit l'article de sa référence."""
+    f_, n_ = [], 0
+    for nom_, e_ in cas:
+        e_ = P_PR.normaliser(copy.deepcopy(e_))
+        for el_ in e_["elements"]:
+            r_ = P_PR.calculer(el_)
+            rv_ = P_PR.vue(r_, e_["impression"])
+            hyp_, av_ = PG_PR.tri(el_, rv_)
+            for h_ in hyp_:
+                if "À VÉRIFIER" in h_ or "À confirmer" in h_ or MOTS_CODE.search(h_) or re.search(r"(?<![\w)])-\d", h_) \
+                        or re.search(r"(?<!EN 1993-1-\d )(?<!EN 1993-1-\d)§ ?\d", h_) or h_.startswith("γG,sup = "):
+                    f_.append((nom_, "hypothèse", h_[:70]))
+            res_ = [t_ for t_, _r in PG_PR.reserves(el_, r_, rv_, False)]
+            n_ += len(av_)
+            for a_ in av_:
+                if a_ not in res_:
+                    f_.append((nom_, "À VÉRIFIER hors de la conclusion", a_[:70]))
+            R_ = PG_PR.resultat_note(el_, r_, e_["impression"])
+            for c_ in R_.checks:
+                if re.search(r"\(\d+(?:\.\d+)*\(\d+\)\)$", PG_PR.titre(c_.v)):
+                    f_.append((nom_, "titre qui redit son article", c_.v["titre"]))
+    return f_, n_
+
+
+f17h, n_av17 = hypotheses_pr(CAS_PR17)
+chk(f"choix de profilé ({len(CAS_PR17)} notes, dont un PRS monosymétrique) : aucune hypothèse ne porte « À VÉRIFIER », un mot "
+    f"du code (« (lot 8) », « décision n° », « sans objet », « DEVERSEMENTCAD »), un tiret pour un moins, un article sans sa "
+    f"norme ni le γ des combinaisons ; chaque point « À VÉRIFIER » ({n_av17}) est une réserve de la conclusion ; aucun titre ne "
+    "redit l'article de sa référence", not f17h and n_av17 >= 1, f17h[:4])
+with Muter(PG_PR, "propre", lambda h, norme="": h, PG_PR, "A_VERIFIER", "§§§", PG_PR, "_TITRE_ARTICLE", re.compile(r"$^")):
+    f17hm, _n = hypotheses_pr(CAS_PR17)
+_genres17 = {x[2][:12] for x in f17hm}
+chk(f"mutation — les hypothèses d'avant (mots du code, articles sans norme, À VÉRIFIER parmi les hypothèses, titres avec leur "
+    f"article) : {len(f17hm)} faute(s), le contrôle rougit", len(f17hm) >= 5 and any("titre" in x[1] for x in f17hm), f17hm[:3])
+
+
+def textes_pr(e_, sans=False):
+    pdf_ = N3_PR.generer_note(copy.deepcopy(e_), {"nom_projet": "Essai", "sans_taux": sans})
+    with pymupdf.open(stream=pdf_, filetype="pdf") as dd:
+        return re.sub(r"\s+", " ", " ".join(pg.get_text() for pg in dd))
+
+
+_t17 = textes_pr(CAS_PR[0][1])
+_mcr17 = DV_PR.LIGNE_SOLVEUR
+_bl17 = "Décision impossible : ss à saisir. Non saisis : ss = 0, c = 0 (borne prudente)."
+_rv17 = P_PR.vue(P_PR.calculer(P_PR.normaliser(copy.deepcopy(CAS_PR[0][1]))["elements"][0]), "deux")
+chk("barre par défaut : sous Mcr, la ligne qui dit d'où vient λcr (le solveur, la formule (E.1) hors domaine) au lieu de "
+    "« Formule hors domaine : solveur. » ; le message du moteur est celui que la copie nomme ; chaque chapitre bloqué de l'âme "
+    "(4) dit ce qui manque et la borne ; la conclusion le nomme avec les mêmes mots",
+    re.sub(r"\s+", " ", _mcr17) in _t17 and "Formule hors domaine" not in _t17
+    and any(DV_PR.MOT_HORS_DOMAINE in (v_.get("messages") or ()) for v_ in _rv17["methodes"]["ec3"]["verifications"])
+    and _t17.count(_bl17) == 4 and "décision impossible : ss à saisir" in _t17[_t17.rfind("Réserves"):],
+    (_t17.count(_bl17), _mcr17 in _t17))
+with Muter(DV_PR, "blocage", lambda R_, c_: None, DV_PR, "MOT_HORS_DOMAINE", "§§§"):
+    _t17m = textes_pr(CAS_PR[0][1])
+chk("mutation — les chapitres bloqués d'avant (le seul chapitre « âme sous la réaction » dit ce qui manque) et le message "
+    "« Formule hors domaine : solveur. » : le contrôle rougit", _t17m.count(_bl17) < 4 and "Formule hors domaine" in _t17m,
+    _t17m.count(_bl17))
+
+# la cornière : le taux de l'AUTRE mode n'est plus au récapitulatif ; le jeu a un seul symbole ; |M| sans signe ; (auto)
+CAS_CO17 = CAS_CO + [("équilibre, ancrage bas", _co(mode="equilibre", Y=50))]
+
+
+def fautes_co17(cas):
+    f_ = []
+    for nom_, c_ in cas:
+        res_ = MO_CO.verifier(c_)
+        R_ = DV_CO.resultat(res_)
+        taux_ = {KT.pct_vu(v_["taux"], v_["ok"]) for v_ in res_["verifications"] if v_.get("taux") is not None}
+        for t_, _v in TX_CO.recap_fin(res_, False):
+            for p_ in re.findall(r"[\d ,]+ %", t_):
+                if p_.strip() not in taux_:
+                    f_.append((nom_, "un taux du récapitulatif qu'aucun chapitre ne calcule", t_[:60]))
+        for k_, ls_ in DV_CO._chapitres(R_):
+            for s_ in ls_:
+                g_, m_, _r = D.colonnes(s_[1])
+                if re.search(r"\b[XY]j\b", g_ + m_) or m_.startswith("= |−"):
+                    f_.append((nom_, "jeu Xj/Yj ou |−M|", g_[:30], m_[:30]))
+        if any("(auto)" in TX_CO.texte(a_["message"]) for a_ in res_["avertissements"]):
+            f_.append((nom_, "(auto)"))
+    return f_
+
+
+f17c = fautes_co17(CAS_CO17)
+chk(f"cornières ({len(CAS_CO17)} cas) : chaque taux du récapitulatif est celui d'un chapitre (le taux de l'autre mode n'y est "
+    "plus) ; un seul symbole pour le jeu (Δx, Δy) ; |M| sans signe dans σ ; « (par défaut) », pas « (auto) »", not f17c, f17c[:3])
+_vrai_fin_co = TX_CO.recap_fin
+
+
+def _fin_avant(res_, sans_):
+    cp_ = res_.get("comparaison")
+    avant_ = [] if cp_ is None or sans_ else [(f"Équilibre, en information : taux maximal {KT.pct_vu(cp_['taux_max'], True)} — "
+                                               f"{cp_['gouvernant']['nom']}", None)]
+    return avant_ + _vrai_fin_co(res_, sans_)
+
+
+with Muter(TX_CO, "recap_fin", _fin_avant, DV_CO, "JEUX", {}):
+    f17cm = fautes_co17(CAS_CO17)
+chk(f"mutation — le récapitulatif d'avant (le taux de l'autre mode) et les jeux Xj, Yj : {len(f17cm)} faute(s), le contrôle "
+    "rougit", any("récapitulatif" in x[1] for x in f17cm) and any("jeu" in x[1] for x in f17cm), f17cm[:3])
+
+
+def corniere_site_sans_taux():
+    r_ = NCO.fichier(S_CO.nouvel_etat(), {"nom": "Essai", "sans_taux": True})
+    import base64
+    with pymupdf.open(stream=base64.b64decode(r_["base64"]), filetype="pdf") as dd:
+        return " ".join(pg.get_text() for pg in dd)
+
+
+chk("cornière : la note du site sans les taux n'a aucun « % » (le routeur transmet l'option, comme les barres et les soudures)",
+    "%" not in corniere_site_sans_taux())
+_vraie_infos = NCO.infos_doc
+with Muter(NCO, "infos_doc", lambda e_, i_: {k_: v_ for k_, v_ in _vraie_infos(e_, i_).items() if k_ != "sans_taux"}):
+    _t17s = corniere_site_sans_taux()
+chk("mutation — le routeur d'avant, qui perdait l'option : des « % » dans la note « sans les taux », le contrôle rougit", "%" in _t17s)
+
+# « dimensionnant » : la capitale, puis « · » devant le lieu, dans les quatre modules
+_dim17 = TX_SO.recap_fin(_so_resultat(CAS_SO[0][1]), False)[-1][0]
+chk("soudures : « Taux maximal … — dimensionnant : Contrainte de comparaison · haut, gauche, bout libre » (la capitale et « · », "
+    "comme les cornières et les barres)", re.search(r"dimensionnant : [A-ZÉ][^,·]+ · ", _dim17) is not None, _dim17)
+with Muter(TX_SO, "dimensionnant", lambda R_: "contrainte de comparaison, haut, gauche, bout libre"):
+    _dim17m = TX_SO.recap_fin(_so_resultat(CAS_SO[0][1]), False)[-1][0]
+chk("mutation — l'écriture d'avant (minuscule, virgules) : le contrôle rougit", re.search(r"dimensionnant : [A-ZÉ][^,·]+ · ", _dim17m) is None)
+
+# le tableau des lieux de l'âme écrit FEd comme les chapitres (quatre chiffres significatifs)
+_lieux17 = PG_PR.chapitre_lieux(_rv17["ame"], False).lignes[0].lignes
+chk("barre par défaut : le tableau des lieux écrit FEd = 44,46 kN, comme les chapitres de l'âme (et non 44,5)",
+    all(l_[1] == D.fmt(L_["F_Ed"]) + " kN" for l_, L_ in zip(_lieux17, _rv17["ame"]["lieux"])) and _lieux17[0][1] == "44,46 kN",
+    [l_[1] for l_ in _lieux17])
+
+
+# la colonne grise : le plan de gorge sous le croquis des soudures ; la barre et ses efforts au-dessus de la section d'une
+# barre en efforts imposés — la part de la colonne que les dessins occupent
+from acier.note_a3 import recapitulatif as RC_  # noqa: E402
+from acier.soudures import note_a3_vues as VU_SO  # noqa: E402
+from api_web import note_profil_vues as VU_PR  # noqa: E402
+
+
+def part_grise(rendus):
+    """[(titres des vues, part de la colonne grise que les dessins occupent)] des notes d'un document."""
+    out = []
+    for rd in rendus:
+        n_ = rd.note
+        out.append(([p_["titre"] for p_ in n_.dessins_poses], sum(p_["h"] for p_ in n_.dessins_poses) / n_.colonne_grise[3]))
+    return out
+
+
+def parts17():
+    so_ = {}
+    for nom_ in ("C du bureau", "profilé, six efforts", "montant CHS", "cercle et segment"):
+        N3_SO.generer_note(copy.deepcopy(dict(CAS_SO)[nom_]), None, {"nom_projet": "Essai"})
+        so_[nom_] = part_grise(N3_SO.derniers_rendus)[0]
+    N3_PR.generer_note(copy.deepcopy(dict(CAS_PR)["poteau"]), {"nom_projet": "Essai"})
+    return so_, part_grise(N3_PR.derniers_rendus)[0]
+
+
+so17, pr17 = parts17()
+chk("colonne grise des soudures : le plan de gorge au point qui gouverne sous le croquis (σ⊥, τ⊥, τ∥ et la gorge a), les "
+    f"dessins à 60 % de la colonne au moins ({', '.join(f'{k} {v[1]:.2f}' for k, v in so17.items())}) ; la barre en efforts "
+    f"imposés : la barre et ses efforts au-dessus de la section ({pr17[1]:.2f}) — avant, le croquis seul, la section seule "
+    "(la mutation ci-dessous)",
+    all(VU_SO.TITRE_GORGE in v[0] and v[1] >= 0.6 for v in so17.values())
+    and pr17[0] == [VU_PR.TITRE_EFFORTS, VU_PR.TITRE_SECTION] and pr17[1] >= 0.75, (so17, pr17))
+_vraies_vues_pr = VU_PR.vues
+with Muter(VU_SO, "a_une_gorge", lambda R_: False, VU_PR, "vues", lambda el, r: _vraies_vues_pr(el, r)[-1:]):
+    so17m, pr17m = parts17()
+chk(f"mutation — la colonne grise d'avant (le croquis seul, la section seule) : {so17m['C du bureau'][1]:.2f} et "
+    f"{pr17m[1]:.2f} de la colonne, le contrôle rougit", so17m["C du bureau"][1] < 0.6 and pr17m[1] < 0.75, (so17m, pr17m))
+
+# le récapitulatif d'un document : UN dessin (le kit), les mêmes mots pour les assemblages et les barres
+
+
+def recaps17():
+    import base64
+    a_ = NA.fichier({"version": 1, "assemblages": [asm("plat_ame"), asm("doubles_cornieres")], "actif": 0}, {"nom": "Essai"})
+    with pymupdf.open(stream=base64.b64decode(a_["base64"]), filetype="pdf") as dd:
+        ta_ = dd[1].get_text()
+    with pymupdf.open(stream=N3_PR.generer_note(copy.deepcopy(CAS_PR[0][1]), {"nom_projet": "Essai"}), filetype="pdf") as dd:
+        tb_ = dd[1].get_text()
+    return re.sub(r"\s+", " ", ta_), re.sub(r"\s+", " ", tb_)
+
+
+def mots17(t_):
+    return [m_ for m_ in ("T A U X", "É T A T", "N °") if m_ in t_] + (["dimensionnant :"] if "dimensionnant :" in t_ else [])
+
+
+ra17, rb17 = recaps17()
+chk("récapitulatif des documents : un seul dessin (acier/note_a3/recapitulatif) — les assemblages et les barres ont les mêmes "
+    "en-têtes (N°, TAUX, ÉTAT) et « dimensionnant : », plus « η MAX » ni « dimensionnante : »",
+    mots17(ra17) == mots17(rb17) == ["T A U X", "É T A T", "N °", "dimensionnant :"]
+    and "η MAX" not in ra17 + rb17 and "dimensionnante :" not in ra17 + rb17, (ra17[:200], rb17[:200]))
+with Muter(RC_, "TAUX", "TAUX DE TRAVAIL"):
+    ra17m, rb17m = recaps17()
+chk("mutation — l'en-tête du kit changé : les deux récapitulatifs changent ensemble (une source), le contrôle d'en-tête rougit",
+    "T A U X D E T R A V A I L" in ra17m and "T A U X D E T R A V A I L" in rb17m)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

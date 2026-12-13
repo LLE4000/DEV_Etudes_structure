@@ -412,7 +412,8 @@ def bloquant():
         mod(pf, ch, v)
     gp = [float(x.replace(",", ".")) for x in re.findall(r'data-sd-gorge="[^"]*"[^>]*>a [^<]*<span[^>]*>([\d,]+) %', S.gorges_proposees(S._cas(S.etat_montant()), "12"))]
     return {"a_elements": sorted({el["a"] for el in c3["params"]["elements"]}), "A_w": r3["proprietes"]["A_w"], "taux": r3["taux_texte"],
-            "gorge": DA.colonnes(DV.lignes_gorge(DV.resultat(c3, r3))[0]), "phrase": SP.texte(c3, r3, "S1"),
+            "gorge": DA.colonnes(next(x for x in DV.lignes_gorge(DV.resultat(c3, r3)) if hasattr(x, "template"))),
+            "phrase": SP.texte(c3, r3, "S1"),
             "arc": [el["a"] for el in S._cas(arc)["params"]["elements"]], "profil": sorted({el["a"] for el in S._cas(pf)["params"]["elements"]}),
             "gorges": gp}
 
@@ -420,9 +421,11 @@ def bloquant():
 B = bloquant()
 chk("BLOQUANT · CHS 88,9×4, a 3 : le moteur calcule a 3 (A_w = 3 × 279,29 = 837,9 mm², 20,9 % ; avant : a 4, 1 117 mm², 15,6 %)",
     B["a_elements"] == [3.0] and abs(B["A_w"] - 837.87) < 0.05 and B["taux"] == "20,9 %", B)
-# (NA4 4/7 : la note est au gabarit A3 — sa gorge se lit sous σ⊥ = (q·n)/a, « … /3 », au chapitre des contraintes)
-chk("BLOQUANT · la note PDF écrit la gorge calculée (« σ⊥ = (q·n)/a = … /3 »), la phrase « a 3 »",
-    B["gorge"][0] == "σ⊥ = (q·n)/a" and B["gorge"][1].endswith("/3") and " · a 3 · " in B["phrase"], (B["gorge"], B["phrase"]))
+# (NA4 4/7 : la note est au gabarit A3 — sa gorge se lit sous σ⊥, « … /3 », au chapitre des contraintes ; NA4 7/7, suit la
+# note : la projection est écrite depuis q et le repère du cordon, « σ⊥ = (qX·nX + qY·nY + qZ·nZ)/a »)
+chk("BLOQUANT · la note PDF écrit la gorge calculée (« σ⊥ = (qX·nX + qY·nY + qZ·nZ)/a = (…)/3 »), la phrase « a 3 »",
+    B["gorge"][0].startswith("σ⊥ = (q") and B["gorge"][0].endswith(")/a") and B["gorge"][1].endswith("/3")
+    and " · a 3 · " in B["phrase"], (B["gorge"], B["phrase"]))
 chk("BLOQUANT · la gorge d'un arc (arcs/0/a = 6) et celle d'un profilé (a 7) : celles du calcul", B["arc"] == [6.0] and B["profil"] == [7.0],
     (B["arc"], B["profil"]))
 chk("BLOQUANT · les gorges proposées d'un tube, chacune recalculée : le taux décroît strictement de a 3 à a 12 (avant : 15,6 % partout)",
@@ -491,14 +494,16 @@ chk("« dessus et dessous » : Mz,G +10,888 kN·m (10,8875 arrondi vers le haut 
 # note_a3_textes.conclusion_donnees)
 c_b, r_b = calc(CAS["C du bureau"])
 R_b = DV.resultat(c_b, r_b)
-proj = [DA.colonnes(x) for x in DV.lignes_gorge(R_b)]
+proj = [DA.colonnes(x) for x in DV.lignes_gorge(R_b) if hasattr(x, "template")]     # (NA4 7/7 : la ligne du repère est un texte)
 flux = [DA.colonnes(x) for x in DV.lignes_flux(R_b)]
 c_av, r_av = calc(mod(S.etat_montant(soudure="deux"), "arcs/0/centre", "0"))
 R_av = DV.resultat(c_av, r_av, NC.charge_posee(c_av))
 concl = [t for t, _r in TXA.conclusion_donnees(R_av, False).reserves]
-chk("note, contraintes dans le plan de gorge : « σ⊥ = (q·n)/a … » et n, t, e dits une fois en mots — plus de « n_t », « e_a »",
-    proj[0][0] == "σ⊥ = (q·n)/a" and not any("_" in g for g, _m, _r in proj) and DV.ou_gorge(R_b).startswith("n ⊥ plan de gorge"),
-    (DV.ou_gorge(R_b), proj))
+# (NA4 7/7, suit la note : la projection écrite depuis q et le repère du cordon, « σ⊥ = (qx·nx + qy·ny + qz·nz)/a »)
+chk("note, contraintes dans le plan de gorge : « σ⊥ = (qx·nx + qy·ny + qz·nz)/a … » et n, t, e dits une fois en mots — plus de « n_t », "
+    "« e_a »",
+    proj[0][0] == "σ⊥ = (qx·nx + qy·ny + qz·nz)/a" and not any("_" in g for g, _m, _r in proj)
+    and DV.ou_gorge(R_b).startswith("n ⊥ plan de gorge"), (DV.ou_gorge(R_b), proj))
 chk("note, force par mm : « |q| = √(qx² + qy²) = … = 460,3 N/mm » (le nom de la carte ; avant |f|) — |f| seulement d'un joint long",
     any(g.startswith("|q| = √(") and r == "= 460,3 N/mm" for g, _m, r in flux) and not any(g.startswith("|f|") for g, _m, _r in flux), flux[-2:])
 chk("note, conclusion d'un cas « à vérifier » : la réserve une fois, sa référence une fois",

@@ -918,6 +918,9 @@ Vu par le chef de lot sur les pages de NA3 ; aucun taux ne change (au bit près 
   reporté) : `acier/note_a3/document.garde`, par `rapport_projet.garde` (le site et Streamlit). `ndc_pdf/styles.py` ne
   change pas.
 - **Pages** : aucune note ne gagne de page ; BM3 des doubles cornières passe de trois à deux pages de calcul.
+- **Le récapitulatif du document** (relecture du lot, NA4 7/7 — « Lot du 13/12/2026 » de `docs/acier/NOTES_A3.md`) : son dessin est celui du kit
+  (`acier/note_a3/recapitulatif.py`), commun avec le choix de profilé ; ses mots sont ceux des décisions : l'en-tête
+  « TAUX » (et non plus « η MAX »), « dimensionnant : » (et non plus « dimensionnante : »).
 
 *Preuves* : `tests/test_note_a3_relecture.py` § 13 (aucune valeur nue sur les défauts, les exemples publiés et les cas
 gelés, exceptions nommées ; une mutation qui rend les lignes de NA3 rougit), `tests/test_api_web_eclisses.py` § 4 (un

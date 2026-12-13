@@ -55,7 +55,7 @@ REFERENCES = ("Références : classeur de calcul du bureau, feuille P8 (cornièr
               "§ 6.2.1(5) (critère de von Mises) · EN 1993-1-8 Tab. 3.3 (s ≥ 2,4·d0, e1 ≥ 1,2·d0) · EN 1992-4 (chevilles, "
               "Hilti PROFIS).")
 NOTATIONS = ("Notations : s : distance au dos de l'autre aile ; t, b : épaisseur et largeur de la coupe (b = L, Leff ou "
-             "bnet) ; X, Y : charge et axe d'ancrage, Xj, Yj (Δx, Δy) les jeux de la combinaison, X′, Y′ leurs positions ; "
+             "bnet) ; X, Y : charge et axe d'ancrage, Δx, Δy les jeux de la combinaison (± dx, ± dy), X′, Y′ leurs positions ; "
              "H : traction totale des ancrages = C, compression du mur ; M > 0 : face du congé tendue ; coupe : sections "
              "1 à 4 en orange, R la réaction (X ± dx en tirets).")
 BOLD = "Carlito-Bold"
@@ -75,8 +75,9 @@ _DEUX_TAUX = re.compile(r"\s*:\s*[−-]?\d+(?:,\d+)?\s*%\s*contre\s*[−-]?\d+(?
 
 def texte(t):
     """Un texte du moteur tel que la note l'imprime : l'indice en ligne (« R_ELU » → « RELU ») ; ses nombres sont déjà
-    écrits à la virgule (``entree._f``), ses références gardent leur point (« tableau 3.3 ANB »)."""
-    return DV.notation(str(t))
+    écrits à la virgule (``entree._f``), ses références gardent leur point (« tableau 3.3 ANB ») ; le mot du code
+    « (auto) » s'écrit « (par défaut) » (NA4 7/7 : aucun mot interne dans la note)."""
+    return DV.notation(str(t)).replace(" (auto)", " (par défaut)")
 
 
 def sans_pourcentage(t, sans):
@@ -220,14 +221,11 @@ def groupes(R, sans):
 
 
 def recap_fin(res, sans):
-    """Les lignes qui ferment le récapitulatif : la comparaison des modes (configuration A, en information ; aucune sans
-    les taux), puis « Taux maximal … — dimensionnant : … » avec le verdict de la cornière."""
+    """La ligne qui ferme le récapitulatif : « Taux maximal … — dimensionnant : … » avec le verdict de la cornière. Le
+    taux de l'AUTRE mode de la configuration A (``res["comparaison"]``, que l'écran montre pour voir l'écart) n'est pas
+    imprimé (NA4 7/7) : la note ne développe pas ce calcul, ce serait une valeur nue, nommée autrement que les chapitres ;
+    la garde « équilibre P1 » dépassée reste une réserve rouge (``moteur`` : ``equilibre_plus_severe``)."""
     out = []
-    cp = res.get("comparaison")
-    if cp is not None and not sans:
-        mode = E.LIBELLES_MODE[cp["mode"]]
-        out.append((f"{mode[0].upper() + mode[1:]}, en information : taux maximal {pct_vu(cp['taux_max'], cp['taux_max'] <= 1)}"
-                    f" — {cp['gouvernant']['nom']}", None))
     gv = res["gouvernant"]
     v_gov = next(v for v in res["verifications"] if v["cle"] == gv["cle"])
     out.append((("Dimensionnant : " if sans else "Taux maximal " + pct_vu(res["taux_max"], v_gov["ok"]) + " — dimensionnant : ")

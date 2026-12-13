@@ -28,6 +28,7 @@ import re
 from types import SimpleNamespace
 from typing import Dict, List, Optional
 
+from acier.barre import ame as AM
 from acier.barre import combinaisons as CO_
 from acier.barre import developpement as DV
 from acier.barre import ec3_deversement as DVR
@@ -39,7 +40,7 @@ from acier.formats import F
 from acier.note_a3 import composer as CO
 from acier.note_a3 import sans_taux as SX
 from acier.note_a3.conclusion import Conclusion, dessin as dessin_conclusion
-from acier.note_a3.developpement import Texte
+from acier.note_a3.developpement import Texte, fmt
 from acier.note_a3.feuille import M as MARGE
 from acier.note_a3.page import Bloc, Groupe, Ligne, Page, Tableau
 from acier.note_a3.taux import pct_vu
@@ -63,7 +64,7 @@ REFERENCES = ("Références : NBN B 51-001 et NBN B 51-002 (méthode ELS, classe
               "NBN EN 1993-1-5 (âme et raidisseurs) · NBN EN 1990 ANB:2021 (combinaisons, classe CC2) · EN 10365 (profilés).")
 NOTATIONS = ("Notations : x : abscisse depuis le bout gauche de la barre ; Ed, Rd : sollicitation et résistance (le "
              "récapitulatif) ; Σ : somme d'une interaction, comparée à sa limite ; un indice s'écrit en ligne (fy, γM0, "
-             "Nb,z,Rd, λ̄LT) ; (§ n) : la valeur reprise du chapitre n.")
+             "Nb,z,Rd, λ̄LT) ; (§ n) : la valeur reprise du chapitre n ; doc p. n : la page de la documentation des classeurs.")
 
 
 def notation(t: str) -> str:
@@ -103,7 +104,7 @@ def nom_dimensionnant(rv: Dict) -> str:
     if v is None:
         return ""
     quoi = M.METHODES[k] if k in M.METHODES else M.TITRE_AME
-    return " · ".join(t for t in (quoi, M.minuscule(v["titre"]), v.get("combinaison") or "") if t)
+    return " · ".join(t for t in (quoi, M.minuscule(titre(v)), v.get("combinaison") or "") if t)
 
 
 # ------------------------------------------------------------------ le bandeau
@@ -196,16 +197,46 @@ def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
 
 # ------------------------------------------------------------------ les hypothèses
 # les hypothèses du moteur que la note dit AILLEURS : le poids propre (le chapitre des charges), γ et fy (les limites ;
-# leur source reste : « fy selon l'épaisseur »), σadm (les limites)
+# leur source reste : « fy selon l'épaisseur »), σadm (les limites) ; (NA4 7/7) les γ des combinaisons (chaque
+# vérification nomme la sienne, « 1,35·G + 1,5·Q »), l'appui posé et ce qui en est saisi (le bandeau ; ce qui manque :
+# le chapitre bloqué et la conclusion)
 DITES_AILLEURS = (MO.MOT_POIDS_PROPRE, MO.MOT_POIDS_PROPRE_IMPOSES)
+APPUI_SAISI = "Barre posée sur ses appuis : longueur d'appui "
+A_VERIFIER = "(À VÉRIFIER)"
 
 
 def _ailleurs(h: str) -> bool:
-    return (h in DITES_AILLEURS or h.startswith(("σ_adm = f_y", "Efforts de calcul (ELU) ; γ_M0", "Acier ")))
+    return (h in DITES_AILLEURS or h.startswith(("σ_adm = f_y", "Efforts de calcul (ELU) ; γ_M0", "Acier ", "γ_G,sup = ",
+                                                 APPUI_SAISI)))
 
 
-# la source de Mcr, selon ce que le moteur a RETENU (décision n° 12 ; audit du 28/11/2026, BSF-02 des formules de stabilité)
-MOT_MCR_FORMULE = "Mcr : formule (E.1) de l'annexe E ANB, tronçon par tronçon (décision n° 12) ; solveur affiché."
+# (NA4 7/7) un point du MODULE, du côté sûr, que le moteur marque « À VÉRIFIER » (``combinaisons``, le texte de l'EN 1990
+# non relu) : une hypothèse écrite comme telle, pas une réserve du cas
+SOURCES_MOTEUR, SOURCES_NOTE = ("γ_G,sup ou γ_G,inf par source permanente (À VÉRIFIER)",
+                                "γ_G,sup ou γ_G,inf par cas permanent, chacun une source (côté sûr)")
+# les mots du code et les renvois internes que la note n'imprime pas (NA4 7/7) : « (lot 8) », « (décision n° 12) »,
+# « ; décision n° 11 », « — sans objet » (une condition satisfaite s'écrit sans ce mot) ; le moins d'un nombre « − »
+_LOT = re.compile(r"\s*\(lot \d+\)")
+_DECISION = re.compile(r"\s*\(décision n° \d+\)|\s*;\s*décision n° \d+")
+_SANS_OBJET = re.compile(r"\s*[—–-]\s*sans objet")
+_MOINS = re.compile(r"(?<![\w)])-(?=\d)")
+# un article cité sans sa norme (« (§ 8) ») se lirait comme un renvoi à un chapitre de la note : sa norme devant
+_ARTICLE = re.compile(r"(?<![\d)] )§ ?(?=\d)")
+NORMES = {"ec3": "EN 1993-1-1", DV.AME: "EN 1993-1-5"}
+
+
+def propre(h: str, norme: str = "") -> str:
+    """Une hypothèse ou un message du moteur tel que la note l'imprime : sans mot du code ni renvoi interne, le moins
+    « − », un article précédé de sa norme (``norme``)."""
+    h = _SANS_OBJET.sub("", _DECISION.sub("", _LOT.sub("", h)))
+    if norme:
+        h = _ARTICLE.sub(norme + " § ", h)
+    return _MOINS.sub("−", h)
+
+
+# la source de Mcr, selon ce que le moteur a RETENU (audit du 28/11/2026, BSF-02 des formules de stabilité) ; le
+# solveur, quand la formule (E.1) est hors domaine : la ligne sous Mcr de son chapitre (``developpement.LIGNE_SOLVEUR``)
+MOT_MCR_FORMULE = "Mcr : formule (E.1) de l'annexe E ANB, tronçon par tronçon."
 MOT_MCR_SOLVEUR = "Mcr : solveur du module (moments réels, hauteur des charges, maintiens)."
 
 
@@ -238,31 +269,57 @@ def _prefixe(nom: str, h: str) -> str:
     return h if h.startswith(nom + " ") or h.startswith(nom + ":") else f"{nom} — {h}"
 
 
-def hypotheses(el: Dict, rv: Dict) -> List[str]:
-    """Les hypothèses : communes (les combinaisons, le type d'ouvrage, la torsion), puis celles de chaque méthode
-    imprimée et de l'âme, chacune précédée de son nom ; la flèche (une information) ; ce que la note ne vérifie pas."""
+def _solveur_dit(rv: Dict) -> bool:
+    """Le chapitre du déversement dit déjà d'où vient Mcr (la formule (E.1) hors domaine : ``developpement.LIGNE_SOLVEUR``)."""
+    return any(DV.MOT_HORS_DOMAINE in (v.get("messages") or ()) for x in rv["methodes"].values() for v in x["verifications"])
+
+
+def _blocage_dit(rv: Dict) -> bool:
+    """Un lieu de l'âme est bloqué faute d'une donnée : ses chapitres et la conclusion disent ce qui manque et la borne."""
+    return any(L.get("manque") for L in rv["ame"].get("lieux") or ())
+
+
+def tri(el: Dict, rv: Dict) -> tuple:
+    """(les hypothèses, les points « À VÉRIFIER » du cas) : les hypothèses communes (les combinaisons, le type d'ouvrage,
+    la torsion), puis celles de chaque méthode imprimée et de l'âme, chacune précédée de son nom et ses articles de leur
+    norme ; la flèche (une information) ; ce que la note ne vérifie pas. NA4 7/7 : rien de ce que la note dit ailleurs ;
+    aucun mot du code (``propre``) ; un point « À VÉRIFIER » du cas est une RÉSERVE — la conclusion le nomme
+    (``reserves``), les hypothèses ne le portent pas (la borne d'un lieu bloqué : ses chapitres et la conclusion)."""
     out: List[str] = []
     if el["mode"] == "chargee":
-        out += CO_.hypotheses(el["combinaisons"], ST.cas_complets(el, MO.section_de(el)), PA.jeu(el["parametres"]))
+        out += [SOURCES_NOTE + h[len(SOURCES_MOTEUR):] if h.startswith(SOURCES_MOTEUR) else h
+                for h in CO_.hypotheses(el["combinaisons"], ST.cas_complets(el, MO.section_de(el)), PA.jeu(el["parametres"]))
+                if not _ailleurs(h)]
     out.append(f"Type d'ouvrage : {'bâtiment' if el.get('ouvrage') == 'batiment' else 'autre qu’un bâtiment'}.")
-    out.append(M.HYPOTHESE_TORSION)
+    out.append(propre(M.HYPOTHESE_TORSION))
+    solveur = _solveur_dit(rv)
     for k, x in rv["methodes"].items():
         propres = [h for h in x["hypotheses"] if not _ailleurs(h)]
         if k == "historique" and (el.get("historique") or {}).get("tolerance_retiree"):
             propres.append("Tolérance de 5 % retirée (13.2 point 5).")
         if k == "ec3":
-            propres += propres_ec3(el, x)
-        out += [_prefixe(COURT[k], h) for h in propres]
+            propres += [h for h in propres_ec3(el, x) if not (solveur and h == MOT_MCR_SOLVEUR)]
+        out += [_prefixe(COURT[k], propre(h, NORMES.get(k, ""))) for h in propres]
     a = rv["ame"]
     if a["verifications"] or a["lieux"]:
-        out += [_prefixe(COURT[DV.AME], h) for h in a["hypotheses"] if not _ailleurs(h)]
+        borne = _blocage_dit(rv)
+        out += [_prefixe(COURT[DV.AME], propre(h, NORMES[DV.AME])) for h in a["hypotheses"]
+                if not _ailleurs(h) and not (borne and h == AM.BORNE_HYPOTHESE)]
     fl = (rv.get("statique") or {}).get("fleche")
     if fl and fl.get("valeur"):
         rapport = f" (L/{F(fl['rapport'], 0)})" if fl.get("rapport") else ""
         out.append(f"Flèche de service, en information : {F(abs(fl['valeur']), 1)} mm{rapport} sous {fl['combinaison']}, "
                    f"x = {F(fl['x'], 2)} m.")
     out.append("Non vérifiés : " + " ; ".join(t for t in M.limites(bool(el.get("prs"))) if M.TORSION not in t) + ".")
-    return [notation(h) for h in out]
+    hyp, a_verifier = [], []
+    for h in out:
+        (a_verifier if A_VERIFIER in h else hyp).append(notation(h))
+    return hyp, a_verifier
+
+
+def hypotheses(el: Dict, rv: Dict) -> List[str]:
+    """Les hypothèses imprimées (``tri``)."""
+    return tri(el, rv)[0]
 
 
 # ------------------------------------------------------------------ les chapitres de données
@@ -338,6 +395,18 @@ def titre_groupe(k: str, rv: Dict) -> str:
     return M.TITRE_AME_SEUL if list(rv["methodes"]) == ["historique"] else f"{M.TITRE_AME} ({rv['ame']['norme']})"
 
 
+# (NA4 7/7) un titre de l'écran qui finit par son ARTICLE (« … à la jonction (6.2.1(5)) ») que sa référence donne déjà : la
+# référence est sur la ligne du titre, l'article n'y est pas écrit deux fois. Un numéro d'ÉQUATION (« (6.61) », « (6.62) »)
+# reste : il distingue deux vérifications
+_TITRE_ARTICLE = re.compile(r"\s*\((\d+(?:\.\d+)+\(\d+\))\)$")
+
+
+def titre(v: Dict) -> str:
+    """Le titre d'une vérification dans la note : celui de l'écran, sans l'article que sa référence donne."""
+    m = _TITRE_ARTICLE.search(v["titre"])
+    return v["titre"][:m.start()] if m and m.group(1) in (v.get("reference") or "") else v["titre"]
+
+
 def _mot(v: Dict) -> str:
     """Le mot de l'écran d'une vérification montrée pour information (« bloqué », « non couvert », « hors domaine »)."""
     return M.MOT_STATUT[v["statut"]].lower()
@@ -350,10 +419,10 @@ def bloc(R_: DV.Resultat, c: DV.Verification, sans: bool, gouverne: bool) -> Blo
     juge = v["statut"] in (RE.OK, RE.NOK)
     if not c.active:
         dev = SimpleNamespace(lignes=[Texte(notation(t)) for t in (v.get("messages") or ())] or [Texte(notation(v.get("critere") or ""))])
-        return Bloc(cle=c.key, titre=v["titre"], ref=v["reference"], eta=None, ok=False, ou=SX.masquer(CO.majuscule(DV.ou(R_, c)), sans),
+        return Bloc(cle=c.key, titre=titre(v), ref=v["reference"], eta=None, ok=False, ou=SX.masquer(CO.majuscule(DV.ou(R_, c)), sans),
                     lignes=CO.lignes(dev, sans), verdict=False, mot=_mot(v))
     dev = DV.developpement(R_, c)
-    b = CO.bloc(dev, c.key, v["titre"], v["reference"], c.eta, c.ok, sans, gouverne=gouverne, en_verdict=juge,
+    b = CO.bloc(dev, c.key, titre(v), v["reference"], c.eta, c.ok, sans, gouverne=gouverne, en_verdict=juge,
                 mot="" if juge else _mot(v))
     if sans:                                         # un écart relatif dit dans un message (« (+16 %) ») : sans les taux, retiré
         for L in b.lignes:
@@ -383,11 +452,12 @@ def _f(x) -> str:
 
 
 def chapitre_lieux(a: Dict, sans: bool) -> Optional[Bloc]:
-    """Les lieux sous force concentrée de l'âme (un appui, une charge ponctuelle) : la force, la décision du moteur (sans
-    raidisseur, la paire de plats, ou ce qui manque) et le taux du lieu."""
+    """Les lieux sous force concentrée de l'âme (un appui, une charge ponctuelle) : la force (écrite comme dans les
+    chapitres, quatre chiffres significatifs : NA4 7/7), la décision du moteur (sans raidisseur, la paire de plats, ou ce
+    qui manque) et le taux du lieu."""
     if not a["lieux"]:
         return None
-    lignes = [[L["nom"], _f(L["F_Ed"]) + " kN", notation(M.decision_lieu(L))]
+    lignes = [[L["nom"], (fmt(L["F_Ed"]) if L.get("F_Ed") is not None else "—") + " kN", notation(M.decision_lieu(L))]
               + ([] if sans else [pct_vu(L["taux"], L.get("statut") == RE.OK) if L.get("taux") is not None else "—"])
               for L in a["lieux"]]
     ent = ["Lieu", "FEd", "Décision"] + ([] if sans else ["taux"])
@@ -459,29 +529,28 @@ def recap(gr: List[Groupe], R_: DV.Resultat, sans: bool) -> Tableau:
 
 def _decisions(el: Dict, rv: Dict, sans: bool) -> List[str]:
     """Ce que les décisions du bureau donnent pour l'AUTRE variante, quand le moteur le calcule (n° 1 η1 plastique,
-    n° 3 Av,y, n° 4 et n° 10 le déversement) — en information ; aucune sans les taux."""
-    if sans:
-        return []
+    n° 3 Av,y, n° 4 et n° 10 le déversement) — en information, sans le numéro de la décision (NA4 7/7 : un renvoi
+    interne) ; sans les taux, la seule résistance Mb,Rd."""
     out = []
     jeu = PA.jeu(el.get("parametres"))
     a = rv["ame"]
     lieux = [L for L in a.get("lieux") or [] if (L.get("sans") or {}).get("interaction_plastique") is not None]
-    if lieux and jeu["eta1_ame"] != "plastique":
+    if lieux and jeu["eta1_ame"] != "plastique" and not sans:
         L = max(lieux, key=lambda L: L["sans"]["interaction_plastique"])
-        out.append(f"Décision n° 1, η1 de (7.2) plastique, en information : {pct_vu(L['sans']['interaction_plastique'], True)} "
+        out.append(f"η1 de (7.2) plastique (EN 1993-1-5), en information : {pct_vu(L['sans']['interaction_plastique'], True)} "
                    f"({M.minuscule(L['nom'])})")
     e = rv["methodes"].get("ec3")
     if e:
         G = e.get("grandeurs") or {}
         av = G.get("A_v_variante")
-        if av:
-            out.append(f"Décision n° 3, Av,y = A − hw·tw, en information : {pct_vu(av['taux'], av['taux'] <= 1)}")
+        if av and not sans:
+            out.append(f"Av,y = A − hw·tw, en information : {pct_vu(av['taux'], av['taux'] <= 1)}")
         D_ = G.get("deversement") or {}
         info = D_.get("information")
         if D_.get("cas") == "calcule" and info:
-            n_ = "n° 10" if el.get("prs") else "n° 4"
-            out.append(f"Décision {n_}, déversement {info['methode']}, en information : Mb,Rd = {F(info['M_b_Rd'] / 1e6, 1)} kN·m, "
-                       f"{pct_vu(info.get('taux'), (info.get('taux') or 0) <= 1)}")
+            taux = "" if sans else f", {pct_vu(info.get('taux'), (info.get('taux') or 0) <= 1)}"
+            out.append(f"Déversement {propre(info['methode'], NORMES['ec3'])}, en information : "
+                       f"Mb,Rd = {F(info['M_b_Rd'] / 1e6, 1)} kN·m{taux}")
     return out
 
 
@@ -495,7 +564,7 @@ def recap_fin(el: Dict, rv: Dict, sans: bool) -> List[tuple]:
             if x.get("taux_max") is None or g is None:
                 continue
             out.append((f"{M.METHODES[k] if k == 'historique' else M.METHODES[k]} : taux maximal "
-                        f"{pct_vu(x['taux_max'], x['statut'] == RE.OK)} — {M.minuscule(g['titre'])}", None))
+                        f"{pct_vu(x['taux_max'], x['statut'] == RE.OK)} — {M.minuscule(titre(g))}", None))
     out += [(t, None) for t in _decisions(el, rv, sans)]
     dim = nom_dimensionnant(rv)
     t = taux_barre(rv)
@@ -513,7 +582,7 @@ def reserves(el: Dict, r: Dict, rv: Dict, sans: bool) -> List[tuple]:
     vus = set()
 
     def ajouter(t, rouge):
-        t = SX.masquer(notation(t), sans)
+        t = SX.masquer(notation(propre(t)), sans)
         t = sans_pourcentage(t) if sans else t
         if t not in vus:
             vus.add(t)
@@ -523,6 +592,8 @@ def reserves(el: Dict, r: Dict, rv: Dict, sans: bool) -> List[tuple]:
             ajouter(a["message"], a.get("niveau") in ("bloquant", "erreur", "nok", "rouge"))
         for p in x.get("a_confirmer") or ():
             ajouter(f"{p['nom']} : {R.valeur_param(p['valeur'])}, à confirmer ({p['source']}).", False)
+    for t in tri(el, rv)[1]:                         # (NA4 7/7) un point « À VÉRIFIER » des hypothèses : une réserve
+        ajouter(t, False)
     autre = autre_methode(r, rv, sans)
     if autre:
         ajouter(autre, True)

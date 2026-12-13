@@ -1372,9 +1372,9 @@ l'ordre de l'écran.
   par son résultat et son renvoi (« kF = 2 · Fcr = 485,6 kN (§ 10) ») ; un message du moteur ne s'imprime qu'une fois.
   « bloqué », « non couvert », « hors domaine » s'écrivent par le mot de l'écran (`Bloc.mot`), jamais OK / NON OK.
   Copies nommées : fy/γM0 et fy/γM1 (les limites de l'Eurocode 3), liste en tête du fichier.
-- **Ce qui ne s'écrit pas en formule** : les messages du moteur (une fois, en texte), le Mcr du solveur (« Formule hors
-  domaine : solveur. »), les hypothèses, le tableau des lieux sous force concentrée et celui « sans et avec le
-  raidisseur proposé » (des taux que les vérifications développent).
+- **Ce qui ne s'écrit pas en formule** : les messages du moteur (une fois, en texte), le Mcr du solveur (sous Mcr, la
+  ligne qui dit d'où vient λcr : relecture du lot, ci-dessous), les hypothèses, le tableau des lieux sous force
+  concentrée et celui « sans et avec le raidisseur proposé » (des taux que les vérifications développent).
 - **Ce que la planche A4 avait, rangé autrement** : la synthèse par sujet devient le taux maximal de chaque méthode
   imprimée, sous le récapitulatif ; les écarts avec les classeurs sont les messages de correction du moteur, dans leur
   vérification ; les décisions du bureau (n° 1, 3, 4 et 10), une ligne d'information sous le récapitulatif ; ce que la
@@ -1389,6 +1389,14 @@ l'ordre de l'écran.
   « choix de profilé » de `tests/test_note_a3_substitutions.py` (76 cas : 626 développements, 3 082 substitutions
   prouvées par l'évaluateur indépendant, 191 limites), `tests/test_note_a3_relecture.py` § 15. Aucun taux ne change :
   229 barres, 3 488 lignes identiques au bit à ddb8d7a ; l'écran et ses empreintes ne changent pas.
+- **Relecture du lot (NA4 7/7)** — « Lot du 13/12/2026 » de `docs/acier/NOTES_A3.md` : les hypothèses sans ce que la note dit ailleurs (les γ des
+  combinaisons, l'appui saisi), sans mot du code (« (lot 8) », « décision n° », « sans objet », « DEVERSEMENTCAD »), un
+  article avec sa norme ; un point « À VÉRIFIER » est une réserve de la conclusion ; chaque chapitre bloqué de l'âme
+  dit ce qui manque (« Décision impossible : ss à saisir. Non saisis : ss = 0, c = 0 (borne prudente). ») ; sous Mcr,
+  d'où vient λcr ; un titre sans l'article de sa référence ; FEd des lieux à quatre chiffres ; en efforts imposés, la
+  barre et ses efforts dans la colonne grise ; le récapitulatif du document est celui du kit
+  (`acier/note_a3/recapitulatif.py`). Les contraintes dans la section (mise à jour 1) restent hors de la note : une
+  décision du propriétaire, à prendre. Preuve : `tests/test_note_a3_relecture.py` § 17.
 
 ## 10. À confirmer par le bureau
 

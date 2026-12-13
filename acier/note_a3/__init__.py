@@ -37,7 +37,9 @@ chacun :
 - ``conclusion.py`` : la conclusion — le verdict et TOUTES les réserves ouvertes, dessinés de la même façon dans toutes
   les notes ;
 - ``cartouche.py`` : le cartouche des planches et l'en-tête des pages de suite ;
-- ``document.py`` : le papier du document, la tête de la note (``doc_meta``) et l'écriture (``ecrire``).
+- ``document.py`` : le papier du document, la tête de la note (``doc_meta``) et l'écriture (``ecrire``) ;
+- ``recapitulatif.py`` : le récapitulatif d'un document, une ligne par élément (NA4 7/7 : une source pour les
+  assemblages et le choix de profilé).
 
 MODE D'EMPLOI — ce qu'un module client fournit (les assemblages le font : ``acier/assemblages/note_a3*.py``) :
 

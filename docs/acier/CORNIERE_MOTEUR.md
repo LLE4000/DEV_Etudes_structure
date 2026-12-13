@@ -852,5 +852,10 @@ garde compte les pages ; une note qui ne tiendrait pas dans sa mise en page est 
 `test_note_a3.py` § 10, `test_note_a3_substitutions.py` (137 cas nommés et tirés au sort), `test_note_a3_relecture.py`
 § 14.
 
-**Reste.** L'écran n'a pas d'option « sans taux » (le générateur la prend : `infos["sans_taux"]`) ; le module
-Streamlit n'a pas de bouton PDF.
+**Reste.** L'écran n'a pas d'option « sans taux » (le générateur la prend : `infos["sans_taux"]`, et le site la
+transmet depuis la relecture du lot) ; le module Streamlit n'a pas de bouton PDF.
+
+**Relecture du lot (NA4 7/7)** — « Lot du 13/12/2026 » de `docs/acier/NOTES_A3.md` : le récapitulatif n'imprime plus le taux de l'autre mode de la
+configuration A (aucun chapitre ne le développe ; la garde « équilibre P1 » dépassée reste une réserve rouge) ; le jeu
+s'écrit Δx, Δy dans toutes les formules ; |M| sans signe dans σ ; « (par défaut) » au lieu de « (auto) » ; la note du
+site sans les taux. Preuve : `tests/test_note_a3_relecture.py` § 17.

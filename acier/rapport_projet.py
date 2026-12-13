@@ -31,8 +31,9 @@ from reportlab.lib.pagesizes import A4, landscape
 
 from acier import registre
 from acier import projet as modele
+from acier.note_a3 import recapitulatif as RC
 from ndc_pdf import data as ndc_data
-from ndc_pdf.kit import Doc, chip, mix
+from ndc_pdf.kit import Doc
 from ndc_pdf.styles import Encre
 
 A4P, A4L = A4, landscape(A4)
@@ -42,8 +43,7 @@ LEGENDE = ("Vert : vérifié   ·   Ocre : vérifié sous réserve des alertes, 
            "Rouge : non vérifié ou calcul impossible")
 # « av » : à vérifier — un contrôle hors périmètre au-delà de 100 % (pied de poteau, brief v12 § 19.1 point 4)
 ETATS = {"ok": "Vérifié", "att": "Sous réserve", "av": "À vérifier", "ko": "Non vérifié", "err": "Calcul impossible"}
-CAP_RECAP = 20                     # assemblages par page du récapitulatif (deux lignes
-                                   # chacun, pas de 32 pt ; 654 pt utiles sous l'en-tête)
+CAP_RECAP = RC.PAR_PAGE            # assemblages par page du récapitulatif (le kit : deux lignes chacun)
 TITRE_RECAP = "Récapitulatif des assemblages"
 
 
@@ -200,64 +200,26 @@ def pages_recap(n_elems):
     return max(1, -(-n_elems // CAP_RECAP))
 
 
-def _recap(S, d, doc, elems):
-    """Le récapitulatif : un tableau, CAP_RECAP lignes par page (portrait,
-    même bandeau que la garde). Retourne le nombre de pages dessinées.
+# les colonnes du récapitulatif des assemblages (le kit : ``acier/note_a3/recapitulatif``, une source avec le choix de
+# profilé, NA4 7/7) : le repère, le type ; le détail (les profilés, les efforts) et la dimensionnante dessous
+COLONNES_RECAP = (RC.Colonne("REPÈRE", 24), RC.Colonne("ASSEMBLAGE", 70))
 
-    Chaque assemblage tient sur DEUX lignes (consolidation du 02/11/2026) :
-    la première porte le repère, le type, le taux et la pastille d'état ; la
-    seconde, en retrait et plus discrète, les profilés et les efforts puis la
-    vérification dimensionnante. Six colonnes de texte et une pastille ne
-    tiennent pas sur la largeur d'une A4 portrait : le type, les profilés et
-    la dimensionnante sortaient tous les trois coupés d'un « … », et un
-    récapitulatif qui perd l'effort repris ne récapitule plus rien. Les deux
-    lignes rendent au texte long la LARGEUR de la page."""
-    W, H = d.W, d.H
-    m = 52
-    x_rep = m + 24                              # repère
-    x_tit = x_rep + 46                          # type (et, en dessous, le détail)
-    l_eta = 46                                  # largeur de la colonne du taux
-    l_etat = 68                                 # réserve de la pastille d'état
-    x_eta = W - m - l_etat - l_eta
+
+def _recap(S, d, doc, elems):
+    """Le récapitulatif : CAP_RECAP assemblages par page, chacun sur DEUX lignes (consolidation du 02/11/2026) — le
+    repère, le type, le taux et la pastille d'état ; puis, en retrait et plus discrètes, les profilés et les efforts, et
+    la vérification dimensionnante (six colonnes de texte et une pastille ne tenaient pas sur une ligne : un récapitulatif
+    qui perd l'effort repris ne récapitule plus rien). Le dessin est celui du kit (``recapitulatif.dessiner``, NA4 7/7 :
+    les mots communs, « TAUX » et « dimensionnant : »). Retourne le nombre de pages dessinées."""
     sans = bool(doc.get("sans_taux"))           # la note SANS les taux (acier/assemblages/note_kit.py)
-    n_pages = 0
-    for debut in range(0, max(1, len(elems)), CAP_RECAP):
-        d.new_page((W, H))
-        n_pages += 1
-        d.box(0, H - 96, W, 96, fill=S.panel)
-        d.t(m, H - 44, doc.get("bureau", ""), S.f_v, 8.6, S.acc, track=1.6)
-        d.t(m, H - 72, TITRE_RECAP + (" (suite)" if debut else ""), S.f_h, 18, S.ink)
-        d.line(m, H - 96, W - m, H - 96, S.acc, 1.2)
-        y = H - 122
-        # en-têtes déjà en capitales : « η » passé en majuscule deviendrait « Η »
-        for lab, x in (("N°", m), ("REPÈRE", x_rep), ("ASSEMBLAGE", x_tit),
-                       ("η MAX", x_eta), ("ÉTAT", W - m - l_etat)):
-            if sans and lab == "η MAX":             # (la note SANS les taux : l'état suffit — note_kit.sans_taux)
-                continue
-            d.t(x, y, lab, S.f_v, 6.6, S.mut, track=1.1)
-        y -= 6
-        d.line(m, y, W - m, y, S.acc, 0.8)
-        for i, (e, info, _pdf, _n) in enumerate(elems[debut:debut + CAP_RECAP], start=debut):
-            y -= 21
-            etat = info["etat"]
-            u = e.get("values") or {}
-            # (un rapport en A3 : « taux » est écrit à une décimale, comme dans les notes — note_a3.ligne_recap)
-            eta = (info["taux"] if info.get("taux") else "—" if info.get("eta") is None
-                   else "> 999 %" if info["eta"] > 9.99 else f"{info['eta'] * 100:.0f} %")
-            d.t(m, y, f"{i + 1:02d}", S.f_h, 8.0, mix(S.acc, "#FFFFFF", 0.55))
-            d.t(x_rep, y, modele.repere(e) or "—", S.f_h, 8.4, S.ink)
-            d.t(x_tit, y, d.fit(titre_de(e["type"]), S.f_h, 8.4, x_eta - x_tit - 8), S.f_h, 8.4, S.ink)
-            if not sans:
-                d.t(x_eta, y, eta, S.f_v, 8.0, _couleur(S, etat))
-            chip(d, W - m, y - 2, ETATS[etat].upper(), S.f_v, 6.4, "#FFFFFF",
-                 _couleur(S, etat), align="right")
-            gov = info.get("gov") or ""
-            detail = modele.description(u) + (" · dimensionnante : " + gov if gov else "")
-            d.t(x_tit, y - 11, d.fit(detail, S.f_b, 7.4, W - m - x_tit), S.f_b, 7.4, S.mut)
-            d.line(m, y - 17, W - m, y - 17, mix(S.rule, S.ink, 0.06), 0.5)
-            y -= 11
-        d.t(m, 46, LEGENDE, S.f_b, 7.4, S.mut)
-    return n_pages
+    elements = []
+    for e, info, _pdf, _n in elems:
+        # (un rapport en A3 : « taux » est écrit à une décimale, comme dans les notes — note_a3.ligne_recap)
+        eta = (info["taux"] if info.get("taux") else "—" if info.get("eta") is None
+               else "> 999 %" if info["eta"] > 9.99 else f"{info['eta'] * 100:.0f} %")
+        elements.append(RC.Element([modele.repere(e) or "—", titre_de(e["type"])], eta, ETATS[info["etat"]], info["etat"],
+                                   modele.description(e.get("values") or {}), info.get("gov") or ""))
+    return RC.dessiner(S, d, doc, TITRE_RECAP, COLONNES_RECAP, elements, sans, legende=LEGENDE, par_page=CAP_RECAP)
 
 
 def generer_rapport(projet, infos):

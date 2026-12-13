@@ -40,7 +40,7 @@ from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Developpement, Fin, Limite, Sub, SubFixe, Taux, Texte, renvoi
 from . import formules as FO
 from . import parametres as PA
-from .resultat import OK
+from .resultat import BLOQUE, OK
 
 AME = "ame"                       # le bloc de l'âme (EN 1993-1-5), rendu avec les méthodes
 TAUX = "taux"                     # le gabarit du taux d'une vérification : la dernière ligne le remplace
@@ -269,10 +269,35 @@ def _reprise(reprises: List) -> str:
                       for src, subs in par.items())
 
 
+# (NA4 7/7) COPIE NOMMÉE du message du moteur quand la formule (E.1) est hors domaine (``ec3_deversement.lignes_mcr`` ;
+# tests/test_note_a3_relecture.py § 16 la lie au moteur) : la note dit, SOUS Mcr, d'où vient λcr — une ligne au lieu du
+# message et de l'hypothèse « Mcr : solveur du module »
+MOT_HORS_DOMAINE = "Formule hors domaine : solveur."
+LIGNE_SOLVEUR = ("λcr : solveur de déversement du module (moments réels, hauteur des charges, maintiens) ; formule (E.1) de "
+                 "l'annexe E ANB hors domaine.")
+NON_SAISIS = "Non saisis"         # le début du message du moteur qui donne la borne prudente d'un lieu bloqué (``ame``)
+
+
+def blocage(R: Resultat, c: Verification) -> Optional[str]:
+    """Une vérification de l'âme BLOQUÉE faute d'une donnée (son lieu nomme ce qui ``manque``) : la raison et la borne
+    prudente du calcul, en une ligne, les mots du moteur (« Décision impossible : s_s à saisir. Non saisis : s_s = 0,
+    c = 0 (borne prudente). ») — écrite dans CHAQUE chapitre bloqué du lieu (NA4 7/7) ; None sinon."""
+    if c.methode != AME or c.v.get("statut") != BLOQUE:
+        return None
+    L = next((L for L in R.r["ame"].get("lieux") or () if c.key in (L.get("verifications") or ())), None)
+    if not L or not L.get("manque"):
+        return None
+    du_lieu = [m for v in R.r["ame"]["verifications"] if v["id"] in L["verifications"] for m in v.get("messages") or ()]
+    borne = next((m for m in du_lieu if m.startswith(NON_SAISIS)), None)
+    return L["manque"] + (" " + borne if borne else "")
+
+
 def lignes(R: Resultat, c: Verification) -> list:
-    """Les lignes du chapitre de ``c`` : ses formules ; une formule déjà écrite par un chapitre précédent (ou une
-    limite du chapitre 1) remplacée par la ligne de ses reprises, en tête — sauf la dernière, la résistance ; puis ses
-    messages qu'aucun chapitre précédent n'a écrits."""
+    """Les lignes du chapitre de ``c`` : une vérification bloquée faute d'une donnée dit d'abord laquelle et la borne du
+    calcul (``blocage``) ; ses formules ; une formule déjà écrite par un chapitre précédent (ou une limite du
+    chapitre 1) remplacée par la ligne de ses reprises, en tête — sauf la dernière, la résistance ; puis ses messages
+    qu'aucun chapitre précédent n'a écrits. « Formule hors domaine : solveur. » devient la ligne qui dit, sous Mcr,
+    d'où vient λcr (``LIGNE_SOLVEUR``)."""
     vues, lims, msgs = _vues(R, c.key)
     subs = _subs(c)
     out, reprises = [], []
@@ -282,11 +307,33 @@ def lignes(R: Resultat, c: Verification) -> list:
             reprises.append((src, s))
         else:
             out.append(s)
+    bl = blocage(R, c)
     textes = []
     for m in c.v.get("messages") or ():
-        if m not in msgs and m not in textes:
+        if m == MOT_HORS_DOMAINE:
+            if m not in msgs:
+                k = next((i for i, s in enumerate(out) if s.nom == "Mcr"), None)
+                if k is None:
+                    textes.append(LIGNE_SOLVEUR)
+                else:
+                    out.insert(k + 1, Texte(LIGNE_SOLVEUR))
+            continue
+        if m not in msgs and m not in textes and not (bl and m in bl):
             textes.append(m)
-    return ([Texte(_reprise(reprises))] if reprises else []) + out + [Texte(notation(m)) for m in textes]
+    return (([Texte(notation(bl))] if bl else []) + ([Texte(_reprise(reprises))] if reprises else []) + out
+            + [Texte(message(m)) for m in textes])
+
+
+# (NA4 7/7) le nom d'un fichier du classeur dans un message du moteur : ses mots dans la note
+CLASSEURS = {"DEVERSEMENTCAD": "le classeur du déversement"}
+
+
+def message(m: str) -> str:
+    """Un message du moteur tel que la note l'imprime : l'indice en ligne, un fichier du classeur nommé en clair."""
+    t = notation(m)
+    for k, v in CLASSEURS.items():
+        t = t.replace(k, v)
+    return t
 
 
 def developpement(R: Resultat, c: Verification) -> Developpement:

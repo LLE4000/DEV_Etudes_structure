@@ -188,8 +188,9 @@ def ctl_c_du_bureau(pdf: bytes) -> dict:
                "Mz,G = Mz,R + (xR − xG)·Fy − (yR − yG)·Fx = 0 + (−365,7 × (−32,5) − 0 × 0)/10³ = 11,88 kN·m",
                "X = x − xG = 270 − 365,7 = −95,68 mm", "qy,F = a·Fy/A = 10 × (−32,5)/4400 × 10³ = −73,86 N/mm",
                "qx,M = −a·Mz,G·Y/J = −10 × 11,88 × 100/4050 × 10² = −293,4 N/mm", "qy = qy,F + qy,M = −73,86 − 280,7 = −354,6 N/mm",
-               "|q| = √(qx² + qy²) = √((−293,4)² + (−354,6)²) = 460,3 N/mm", "σ⊥ = (q·n)/a = 250,7/10 = 25,07 N/mm²",
-               "τ∥ = (q·e)/a = −293,4/10 = −29,34 N/mm²",
+               "|q| = √(qx² + qy²) = √((−293,4)² + (−354,6)²) = 460,3 N/mm", "σ⊥ = (qx·nx + qy·ny + qz·nz)/a = (−293,4 × 0 − 354,6 × (−0,7071) + 0 × 0,7071)/10 = 25,07 N/mm²",
+               "τ∥ = (qx·ex + qy·ey + qz·ez)/a = (−293,4 × 1 − 354,6 × 0 + 0 × 0)/10 = −29,34 N/mm²",
+               "n = (0 ; −0,7071 ; 0,7071) · t = (0 ; 0,7071 ; 0,7071) · e = (1 ; 0 ; 0)",
                "σc = √(σ⊥² + 3·(τ⊥² + τ∥²)) = √(25,07² + 3 × ((−25,07)² + (−29,34)²)) = 71,4 N/mm²",
                "fu/(βw·γM2) = 360/(0,80 × 1,25) 360,0", "0,9·fu/γM2 = 0,9 × 360/1,25 259,2",
                "η = σc/(fu/(βw·γM2)) = 71,4/360 = 19,8 %", "η = max(σ⊥ ; 0)/(0,9·fu/γM2) = 25,07/259,2 = 9,7 %"]
@@ -211,8 +212,11 @@ def ctl_c_du_bureau(pdf: bytes) -> dict:
         "les autres lectures, chacune à son point": all(x in p1 for x in ("EC3 simplifiée 22,1 %", "Bureau k 100 (service) 46,9 %",
                                                                           "fvw,d/γF (indicatif) 33,2 %")),
         "les dispositions et leurs références": "Gorges ≥ 3 mm (EN 1993-1-8 §4.5.2(2))" in p1,
-        "les hypothèses : le modèle, la portée, l'acier, ce qui reste à confirmer": all(
-            x in p1 for x in ("Répartition élastique du torseur", "Vérifié ici", "Acier de référence S235, la pièce la plus faible", "À confirmer")),
+        # (NA4 7/7, suit la relecture : les points « à confirmer » du référentiel sont du module — le plafond de σ⊥ est dit par
+        # la ligne « où » de son chapitre, l'édition par le bandeau — ; la note n'en fait plus des hypothèses « À confirmer »)
+        "les hypothèses : le modèle, la portée, l'acier ; aucun « À confirmer » du module": all(
+            x in p1 for x in ("Répartition élastique du torseur", "Vérifié ici", "Acier de référence S235, la pièce la plus faible"))
+            and "À confirmer" not in p1 and "la traction seule" in p1,
     }
 
 
@@ -239,9 +243,9 @@ chk("montant CHS 88,9×4 : 15,6 %, ±X, MY,G transporté depuis la hauteur, l'é
     and "MY,G = MY,R + (zR − zG)·FX − (xR − xG)·FZ = 0 + (1000 × 1 − 0 × 0)/10³ = 1 kN·m" in t[1]
     and "ÉLÉVATION" in serre(t[1]) and "z 1 000" in t[1] and "CHARGESENAXESX,Y,Z" in serre(t[1]) and "axe neutre" in t[1], t[1][:300])
 t = pages(PDFS["règle du bureau"])
-chk("méthode du bureau : efforts de service (bandeau, vérification), 46,9 %, ses hypothèses « à confirmer »",
+chk("méthode du bureau : efforts de service (bandeau, vérification), 46,9 % (NA4 7/7 : sans les « À confirmer » du module)",
     "efforts de service du groupe entier" in t[1] and "GORGE—RÈGLEDUBUREAU,EFFORTSDESERVICE" in serre(t[1])
-    and "Bureau k 100 (service)" in t[1] and "46,9 %" in t[1] and "À confirmer" in t[1] and "Fadm = τadm·a" in t[1], t[1][:300])
+    and "Bureau k 100 (service)" in t[1] and "46,9 %" in t[1] and "À confirmer" not in t[1] and "Fadm = τadm·a" in t[1], t[1][:300])
 t = pages(PDFS["doublon (Personnaliser, haut dupliqué)"])
 chk("doublon : À CORRIGER, la raison (150 mm en commun), les propositions calculées, « doublon » aux deux cordons — jamais « aucun cordon utile »",
     "À CORRIGER" in t[1] and "Deux cordons sur la même face : 150 mm en commun" in t[1] and "Propositions : garder haut seul" in t[1]

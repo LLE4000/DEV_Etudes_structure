@@ -274,8 +274,9 @@ def ecarts(etat, octets, pages, rendus, infos=INFOS, sans=False):
             if c.key not in cles:
                 out.append(f"{nom} : la vérification {c.key} ({v['titre']}) non imprimée")
                 continue
-            if not dans(v["titre"], txt):
-                out.append(f"{nom} : le titre « {v['titre']} » absent")
+            # (NA4 7/7, suit la note : le titre de l'écran sans l'article que sa référence donne — PG.titre)
+            if not dans(PG.titre(v), txt):
+                out.append(f"{nom} : le titre « {PG.titre(v)} » absent")
             if c.active and not sans:
                 t_ = pct_vu(c.eta, c.ok if v["statut"] in (RE.OK, RE.NOK) else False)
                 if t_ not in txt or blocs[c.key].taux != t_:

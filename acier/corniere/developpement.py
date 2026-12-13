@@ -135,10 +135,18 @@ def _signes(s: Sub) -> Sub:
     return SubLit(s.nom, t, vals, s.res, s.unit, s.nd, litteral(s))
 
 
+# (NA4 7/7) un symbole pour le jeu de la combinaison : les formules du classeur le nomment Xj, Yj (C14, C17), celles de
+# l'équilibre Δx, Δy ; la note écrit Δx, Δy partout (la saisie et le dessin : ± dx, ± dy)
+JEUX = {"Xj": "Δx", "Yj": "Δy"}
+
+
 def _sub(s: Sub, nom: str = None) -> Sub:
-    """La substitution ``s`` aux symboles de la note (``notation``), renommée ``nom`` s'il est donné, un terme négatif
-    écrit par le signe de son opération (``_signes``)."""
-    vals = {k: (notation(v[0]),) + tuple(v[1:]) for k, v in s.vals.items()}
+    """La substitution ``s`` aux symboles de la note (``notation``, le jeu ``JEUX``), renommée ``nom`` s'il est donné,
+    un terme négatif écrit par le signe de son opération (``_signes``) ; un moment qui n'entre que par sa valeur absolue
+    (« |M|/W ») s'écrit sans signe, comme la ligne qui le calcule (NA4 7/7 : « M1 = R·Xe = 1,995 », puis « |1,995| »)."""
+    vals = {k: (JEUX.get(notation(v[0]), notation(v[0])),) + tuple(v[1:]) for k, v in s.vals.items()}
+    if "abs(M)" in s.template and "M" in vals and isinstance(vals["M"][1], (int, float)):
+        vals["M"] = (vals["M"][0], abs(vals["M"][1])) + tuple(vals["M"][2:])
     return _signes(Sub(nom or notation(s.nom), s.template, vals, s.res, s.unit, s.nd))
 
 

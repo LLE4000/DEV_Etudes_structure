@@ -54,13 +54,15 @@ def nom_note(etat: Dict, infos: Optional[Dict]) -> str:
 
 
 def infos_doc(etat: Dict, infos: Optional[Dict]) -> Dict:
-    """Les « infos » du générateur ({"nom_projet", "partie", "indice", "date"}) depuis celles de la note du site : la
-    correspondance de la note de la poutre (voir l'en-tête)."""
+    """Les « infos » du générateur ({"nom_projet", "partie", "indice", "date"[, "sans_taux"]}) depuis celles de la note du
+    site : la correspondance de la note de la poutre (voir l'en-tête)."""
     infos = infos or {}
     nom, chantier = nom_note(etat, infos), _texte(infos.get("chantier"))
     out = {"nom_projet": chantier or nom, "partie": nom if chantier else TITRE, "indice": _texte(infos.get("indice")) or "A"}
     if _texte(infos.get("date")):
         out["date"] = _texte(infos.get("date"))
+    if infos.get("sans_taux"):
+        out["sans_taux"] = True
     return out
 
 
