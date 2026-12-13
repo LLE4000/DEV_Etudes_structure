@@ -10,7 +10,7 @@ from dataclasses import replace
 from acier.formats import F
 from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
-from acier.note_a3.developpement import Sub, Texte, fmt, valeur
+from acier.note_a3.developpement import Sub, Texte, fmt
 from acier.assemblages.poutre_poutre.plat_ame import developpement as FAMILLE
 from acier.js import mn
 
@@ -23,10 +23,10 @@ def _bvT(R, c):
     u = R.u
     g = (R.u.g_M2, R.u.g_Mu)
     lignes = [B.fv_rd(R, g=u.g_Mu, g_sym="γMu", nom="Fv,Rd,u", res=R.Fv_Rd_u),
-              valeur("Fb,hor,Rd (plat)", R.Fbh_L, "kN"),
+              B.reprise("Fb,hor,Rd (plat)", R.Fbh_L, "kN", "pdL"),
               Sub("Fb,hor,u (plat)", "Fbh*gM2/gMu", dict(Fbh=("Fb,hor,Rd", R.Fbh_L), gM2=("γM2", g[0]), gMu=("γMu", g[1])),
                   R.FbT_L, "kN"),
-              valeur("Fb,hor,Rd (âme)", R.Fbh_S, "kN"),
+              B.reprise("Fb,hor,Rd (âme)", R.Fbh_S, "kN", "pdS"),
               Sub("Fb,hor,u (âme)", "Fbh*gM2/gMu", dict(Fbh=("Fb,hor,Rd", R.Fbh_S), gM2=("γM2", g[0]), gMu=("γMu", g[1])),
                   R.FbT_S, "kN"),
               Sub("FRd,u", "min(Fv, FbL, FbS)", dict(Fv=("Fv,Rd,u", R.Fv_Rd_u), FbL=("Fb,hor,u (plat)", R.FbT_L),

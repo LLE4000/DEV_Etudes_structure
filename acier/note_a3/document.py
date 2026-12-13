@@ -10,6 +10,7 @@ notes, à une décimale (``taux_recap``).
 sa planche (``apres(d, note)`` : le plan de production d'un assemblage), TOUJOURS sur sa propre page, après le calcul —
 aucun calcul n'est rangé sur la page de la planche (décision du propriétaire du 12/12/2026 : « il y a évidemment une
 deuxième page avec le plan de production. Il ne faut pas tout contracter en un. »)."""
+import copy
 import io
 from datetime import datetime
 
@@ -22,6 +23,17 @@ from acier.note_a3.taux import pct_vu
 
 PAPIER = A3L
 TITRE = "Note de calcul"
+
+
+def garde(S, d, meta, lignes, avant=None):
+    """La garde d'un document A3 du module acier : celle des notes (``ndc_pdf.styles.Style.garde_lignes`` : bandeau,
+    cartouche, sommaire, ses pages de suite), SANS la légende des couleurs — le sommaire d'un document A3 n'a pas de
+    pastille à légender (relecture NA3, constat 10). La légende est lue sur le style : une COPIE du style ``S`` la porte
+    vide, ``S`` et le fichier commun ne changent pas (le rendu et l'empreinte des notes béton et bois non plus). Rend
+    le nombre de pages de garde."""
+    sans_legende = copy.copy(S)
+    sans_legende.LEGENDE_GARDE = ""
+    return sans_legende.garde_lignes(d, meta, lignes, legende="", avant=avant)
 
 
 def doc_meta(infos=None):

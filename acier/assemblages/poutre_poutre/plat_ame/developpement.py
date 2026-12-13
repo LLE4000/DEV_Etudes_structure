@@ -13,7 +13,7 @@ from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
 from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
-from acier.note_a3.developpement import Sub, Texte, fmt
+from acier.note_a3.developpement import Sub, SubLit, Texte, fmt, renvoi
 from acier.assemblages.developpement_briques import gamma_net
 from acier.js import mn, mx
 
@@ -68,7 +68,7 @@ def _gl(R, c):
     if catB:
         lignes.append(Sub("Fs,Ed", "FEd*kser", dict(FEd=("FEd", R.F_b), kser=("kser", u.k_ser)), c.Ed, "kN"))
     else:
-        lignes.append(Sub("Fs,Ed", "FEd", dict(FEd=("FEd", R.F_b)), c.Ed, "kN"))
+        lignes.append(SubLit("Fs,Ed", "FEd", dict(FEd=("FEd", R.F_b)), c.Ed, "kN", lit="FEd (" + renvoi("bv") + ")"))
     ou = ("Catégorie " + str(u.cat) + (" : glissement à l'ELS (effort ELU × kser)" if catB else " : glissement à l'ELU")
           + " · 1 surface de frottement, n = 1")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus sollicité", "Fs,Ed", "Fs,Rd"))
@@ -230,7 +230,7 @@ def _mN(R, c):
         rd = "Mc,N,Rd"
     else:
         lignes += [_moment_grugeage(R, c, "(gh + cn)", gc),
-                   Sub("Vpl,N,Rd", "VRdg", dict(VRdg=("VRd,g", R.VRd_gS)), R.VRd_gS, "kN"),
+                   B.reprise_vrdg(R.VRd_gS),
                    *B.reduction(V, "Vpl,N,Rd", R.VRd_gS, R.rho_N),
                    Sub("Mv,N,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0),
                                                             rho=("ρ", R.rho_N)), c.Rd, "kNm")]

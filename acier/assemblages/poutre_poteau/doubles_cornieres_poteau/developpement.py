@@ -16,7 +16,8 @@ from dataclasses import replace
 from acier.formats import F
 from acier.js import AttrDict, mn
 from acier.note_a3 import developpement as D
-from acier.note_a3.developpement import Sub, Texte, fmt, valeur
+from acier.note_a3.developpement import Sub, Texte, fmt
+from acier.assemblages import developpement_briques as B
 from acier.assemblages.developpement_briques import gamma_net
 from acier.assemblages.poutre_poutre.doubles_cornieres import developpement as FAMILLE
 
@@ -162,9 +163,9 @@ def _bvT_S(R, c):
     gm = dict(gM2=("γM2", u.g_M2), gMu=("γMu", u.g_Mu))
     lignes = [Sub("2·Fv,Rd,u", "2*av*fub*A/gMu/1000", dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis),
                                                             gMu=("γMu", u.g_Mu)), 2 * R.Fv_Rd_u, "kN"),
-              valeur("Fb,hor,Rd (âme)", R.Fbh_S, "kN"),
+              B.reprise("Fb,hor,Rd (âme)", R.Fbh_S, "kN", "pdS"),
               Sub("Fb,hor,u (âme)", "Fbh*gM2/gMu", dict(gm, Fbh=("Fb,hor,Rd", R.Fbh_S)), R.FbT_S, "kN"),
-              valeur("Fb,hor,Rd (aile B)", R.Fbh_B, "kN"),
+              B.reprise("Fb,hor,Rd (aile B)", R.Fbh_B, "kN", "pdB"),
               Sub("2·Fb,hor,u (ailes B)", "2*Fbh*gM2/gMu", dict(gm, Fbh=("Fb,hor,Rd", R.Fbh_B)), R.FbT_B, "kN"),
               Sub("FRd,u", "min(Fv, FbS, FbB)", dict(Fv=("2·Fv,Rd,u", 2 * R.Fv_Rd_u), FbS=("Fb,hor,u (âme)", R.FbT_S),
                                                      FbB=("2·Fb,hor,u (ailes B)", R.FbT_B)), c.Rd, "kN"),

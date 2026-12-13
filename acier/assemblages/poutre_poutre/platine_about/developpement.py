@@ -413,7 +413,7 @@ def _mN(R, c):
                Sub("Mv,N,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0),
                                                          rho=("ρ", R.rho_N)), c.Rd, "kNm"),
                Sub("MEd", "V*(tp + cn)/1000", dict(V=("VEd", V), tp=("tp", R.t_p), cn=("c", u.l_n)), c.Ed, "kNm")]
-    ou = "Extrémité du grugeage, bras tp + c depuis la face d'appui ; Vpl,N,Rd = VRd,g"
+    ou = "Extrémité du grugeage, bras tp + c depuis la face d'appui ; Vpl,N,Rd = VRd,g (" + D.renvoi("vgS") + ")"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Section grugée", "MEd", "Mv,N,Rd"))
 
 

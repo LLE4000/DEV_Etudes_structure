@@ -21,6 +21,13 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
   réserves ouvertes, nommées. Sans les taux : aucun pourcentage.
 - Pas de blabla : aucune phrase qui ne dit rien, aucune information écrite deux fois (une hypothèse ne répète pas un
   coefficient des limites ni une valeur du calcul), contraintes en N/mm², signe moins « − », un renvoi par numéro.
+- Aucune valeur nue (NA4, 13/12/2026) : une ligne qui imprime une valeur a sa formule et ses valeurs remplacées, sa
+  source (« h/tw,lim (P358, S355) = 48 »), la condition qui la donne (« VEd = 125 kN ≤ 0,5·Vpl,N,Rd : ρ = 1 ») ou le
+  renvoi au chapitre qui la calcule (« Vpl,N,Rd = VRd,g (§ 9) » : ``developpement.renvoi`` vaut aussi dans la formule
+  d'une substitution) ; une ligne qui ne dit rien que le verdict ne dise disparaît (« Domaine : Valide »). Seules les
+  grandeurs d'un ALGORITHME s'écrivent par leur valeur, avec leur phrase dans le même chapitre. Une somme terme à terme
+  ne nomme pas deux nombres du même symbole : le moteur écrit sa forme littérale (« J = Σx² + Σy² », « d0·Σy² »), que
+  l'écran et la note impriment. Preuve : `tests/test_note_a3_relecture.py` § 13 (les exceptions y sont nommées).
 
 ## Le kit (`acier/note_a3/`), une responsabilité par fichier
 
@@ -34,7 +41,7 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 | `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes`, `unite` |
 | `conclusion.py` | la conclusion : `Conclusion(verdict, etat, reserves)` et son dessin |
 | `taux.py`, `sans_taux.py` | le taux écrit (une décimale, règle de l'écran ; seuils : copie nommée liée par test) ; la note sans les taux |
-| `cartouche.py`, `document.py` | le cartouche des planches et l'en-tête des pages de suite ; le papier, `doc_meta`, `ecrire` |
+| `cartouche.py`, `document.py` | le cartouche des planches et l'en-tête des pages de suite ; le papier, `doc_meta`, `ecrire`, la garde d'un document A3 (`garde`, sans légende) |
 
 Le moteur des substitutions est `acier/substitution.py` (`Sub` : grandeur = formule = valeurs = résultat).
 
@@ -68,9 +75,10 @@ Les notes à convertir aujourd'hui : cornières (`acier/corniere/note.py`, A4, g
 par barre ; ses formules écrites par `acier/barre/ecriture`, celles de l'écran), soudures (`acier/soudures/note.py`,
 `note_calcul.py`).
 
-- **Cornières** : sa garde utilise `ndc_pdf.styles.garde_lignes` avec une légende des couleurs — la retirer d'une garde
-  A3 sans pastilles touche `ndc_pdf/styles.py` (86 suites le lisent) : le faire une fois, pour les cornières et les
-  assemblages ensemble.
+- **Cornières** : sa garde A3 est celle du kit, `document.garde(S, d, meta, lignes, avant)` — la garde des notes
+  (`ndc_pdf.styles.Style.garde_lignes`) sans la légende des couleurs, le sommaire A3 n'ayant pas de pastille (NA4 ; les
+  assemblages la prennent par `rapport_projet.garde`). Le fichier commun `ndc_pdf/styles.py` ne change pas : le rendu
+  et l'empreinte des notes béton et bois non plus.
 - **Choix de profilé** : ses lignes sont déjà écrites par le moteur (`acier/barre/ecriture`) : son `developpement.py`
   les porte au contrat du kit, comme le joint par éclisses porte ses `R.subs` (`poutre_poutre/eclisses/
   developpement.py`) ; pas de pinces, mais un chapitre de données par cas de charge (`Type.donnees` chez les

@@ -206,7 +206,7 @@ def document(etat: Dict, infos: Dict) -> bytes:
     try:
         d = Doc(chemin, page, title=f"Note de calcul — {RP.TITRE}")
         d.new_page(page)
-        n_garde = S.garde_lignes(d, doc_meta, lignes, legende=RP.LEGENDE, avant=avant)
+        n_garde = RP.garde(S, d, doc_meta, lignes, avant, a3)
         n_recap_dessine = RP._recap(S, d, doc_meta, elems)
         d.save()
         with open(chemin, "rb") as fh:

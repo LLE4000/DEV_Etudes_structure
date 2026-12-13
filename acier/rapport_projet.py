@@ -9,7 +9,8 @@ tout assemblé en un seul PDF avec un signet par partie. Sans Streamlit :
 La garde est celle des notes Poutre / Dalle (``ndc_pdf.styles.Style.garde_lignes``) :
 même bandeau, même cartouche, même sommaire ; les numéros de page sont
 calculés sur les notes réellement produites (c'est le PDF qui fait foi), et le sommaire continue sur une
-deuxième page de garde au-delà de onze lignes.
+deuxième page de garde au-delà de onze lignes. En A3, sans la légende des couleurs : son sommaire n'a pas de
+pastille (``garde`` : celle du gabarit des notes acier, ``acier/note_a3/document.garde``).
 
 Une entrée dont le calcul ou la note échoue ne fait pas échouer le rapport :
 elle y figure par une page d'erreur et une pastille « calcul impossible ».
@@ -73,6 +74,16 @@ def papier(a3):
         from acier.note_a3.document import PAPIER
         return PAPIER
     return A4P
+
+
+def garde(S, d, doc_meta, lignes, avant, a3):
+    """La garde et le sommaire du document (le nombre de pages de garde) : en A3, celle du gabarit des notes acier
+    (``acier/note_a3/document.garde`` : sans la légende des couleurs, le sommaire A3 n'a pas de pastille) ; en A4,
+    celle des notes Poutre / Dalle, avec sa légende (``LEGENDE``)."""
+    if a3:
+        from acier.note_a3.document import garde as garde_a3
+        return garde_a3(S, d, doc_meta, lignes, avant=avant)
+    return S.garde_lignes(d, doc_meta, lignes, legende=LEGENDE, avant=avant)
 
 
 def mode_de(e):
@@ -267,7 +278,7 @@ def generer_rapport(projet, infos):
     page = papier(a3)
     d = Doc(chemin, page, title=f"Note de calcul — {TITRE}")
     d.new_page(page)
-    n_garde = S.garde_lignes(d, doc_meta, lignes, legende=LEGENDE, avant=avant)
+    n_garde = garde(S, d, doc_meta, lignes, avant, a3)
     n_recap_dessine = _recap(S, d, doc_meta, elems)
     d.save()
     with open(chemin, "rb") as fh:

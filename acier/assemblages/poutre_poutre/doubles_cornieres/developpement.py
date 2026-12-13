@@ -16,7 +16,7 @@ from acier.js import mn
 from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
 from acier.assemblages import materiau as MT
-from acier.note_a3.developpement import Sub, Texte, fmt, valeur
+from acier.note_a3.developpement import Sub, Texte, fmt
 from acier.assemblages.developpement_briques import gamma_net
 from . import formules as FO
 
@@ -61,10 +61,14 @@ def _dev(c, ou, lignes, quoi, ed, rd):
 
 def moment_P(R):
     """MP, le moment du groupe P : VEd/2 au bras eP (boulons : du talon au centre des files) ou ew (cordon de bout
-    d'aile) — nul quand le moteur ne compte pas cette excentricité (``moteur.M_P``)."""
+    d'aile) — nul quand le moteur ne compte pas cette excentricité (``moteur.M_P`` : l'option « excentricité gA » sur
+    Non, la pratique ECCS n°126 / MSB P5 ; ou un cordon calculé par les formules du corrigé), joint à la condition qui
+    le donne (NA4)."""
     u = R.u
     if R.M_P == 0:
-        return [valeur("MP", 0, "kNm"), Texte("L'excentricité du groupe P n'est pas comptée")]
+        if R.bolt_P:
+            return [Texte("Excentricité gA non reprise par le groupe P (ECCS n°126, MSB P5) : MP = 0")]
+        return [Texte("Excentricité du cordon non comptée (formules du corrigé) : MP = 0")]
     if R.bolt_P:
         if R.n2_P > 1:
             e = Sub("eP", "gA + (n2 - 1)*p2/2", dict(gA=("gA", R.g_A), n2=("n2", R.n2_P), p2=("p2", u.p2_P)), R.e_P, "mm")
@@ -284,7 +288,7 @@ def _mN(R, c):
                                    med] + _mc2(R, c)
         return _dev(c, ou, lignes, "Section du grugeage", "MEd", "Mc,2,Rd")
     med, mrd = s[0], s[-1]
-    lignes = B.module_te(R) + [med, Sub("Vpl,N,Rd", "VRdg", dict(VRdg=("VRd,g", R.VRd_gS)), R.VRd_gS, "kN"),
+    lignes = B.module_te(R) + [med, B.reprise_vrdg(R.VRd_gS),
                                *B.reduction(u.V_Ed, "Vpl,N,Rd", R.VRd_gS, R.rho_N), mrd]
     return _dev(c, ou, lignes, "Section du grugeage", "MEd", "Mv,N,Rd")
 

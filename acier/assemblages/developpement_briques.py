@@ -24,7 +24,8 @@ Le jour où l'empreinte de calcul peut bouger, elles se versent dans ``R`` :
   la note (« Limites »)."""
 import math
 
-from acier.note_a3.developpement import Directions, Limite, Sub, SubFixe, Texte, fmt, valeur
+from acier.note_a3.developpement import (Directions, Limite, Sub, SubFixe, SubLit, Texte, colonnes, fmt, renvoi,
+                                         valeur)
 from acier.bibliotheques import PERSO
 
 S3 = math.sqrt(3)
@@ -99,11 +100,20 @@ def fv_rd(R, g=None, g_sym="γM2", nom="Fv,Rd", res=None):
 
 
 def beta_lf(n1, p1, Lj, bLf, d):
-    """Lj et βLf (§3.8) : la réduction n'est écrite que si le moteur l'applique."""
+    """Lj et βLf (§3.8) : la réduction n'est écrite que si le moteur l'applique ; sinon βLf = 1 est joint à la
+    condition qui le donne (``acier.resistances.beta_Lf`` : une rangée, Lj ≤ 15·d, ou l'option « βLf » sur Non) —
+    jamais une valeur seule sur sa ligne (NA4)."""
+    if n1 <= 1:
+        return [Texte("Une rangée (Lj = 0) : βLf = 1")]
     lj = Sub("Lj", "(n1 - 1)*p1", dict(n1=("n1", n1), p1=("p1", p1)), Lj, "mm")
     if bLf < 1:
         return [lj, Sub("βLf", "max(0.75, 1 - (Lj - 15*d)/(200*d))", dict(Lj=("Lj", Lj), d=("d", d)), bLf, "", 3)]
-    return [valeur("βLf", bLf, "", 0)]
+    # une ligne, comme celle qu'elle remplace : Lj écrit par ses colonnes (formule, valeurs, résultat), la condition et
+    # βLf — l'option « βLf » sur Non (Lj > 15·d) est aussi une réserve de la conclusion (l'alerte du moteur)
+    lit = " ".join(x for x in colonnes(lj) if x)
+    if Lj <= 15 * d:
+        return [Texte(lit + " ≤ 15·d = " + fmt(15 * d) + " mm : βLf = 1")]
+    return [Texte(lit + " > 15·d = " + fmt(15 * d) + " mm : βLf = 1 (option)")]
 
 
 def moment_groupe(V, z, Mabs, MS, z_sym="z", nom="MS"):
@@ -123,7 +133,7 @@ def inertie_groupe(n, n1, n2, p1, p2, Ip):
         termes.append("p2**2*(n2**2 - 1)")
         vals.update(p2=("p2", p2), n2=("n2", n2))
     if not termes:
-        return valeur("Ip", Ip, "mm²")
+        return Texte("Un seul boulon : Ip = 0")
     t = termes[0] if len(termes) == 1 else "(" + " + ".join(termes) + ")"
     return Sub("Ip", "n*" + t + "/12", vals, Ip, "mm²")
 
@@ -266,26 +276,48 @@ def module_te(R):
 
 
 def reduction(V, vpl_sym, vpl, rho, nom="ρ"):
-    """La réduction du moment résistant par le cisaillement (MSB P5 §4.2.4) : 1 si VEd ≤ 0,5·Vpl, sinon
-    1 − (2·VEd/Vpl − 1)² (borné à 0)."""
+    """La réduction du moment résistant par le cisaillement (MSB P5 §4.2.4) : 1 si VEd ≤ 0,5·Vpl — joint à la
+    condition qui le donne, « VEd = 125 kN ≤ 0,5·Vpl,N,Rd : ρ = 1 » (NA4) —, sinon 1 − (2·VEd/Vpl − 1)² (borné à 0)."""
     if V <= 0.5 * vpl:
         return [Sub("0,5·" + vpl_sym, "0.5*Vpl", dict(Vpl=(vpl_sym, vpl)), 0.5 * vpl, "kN"),
-                Texte("VEd = " + fmt(V) + " kN ≤ 0,5·" + vpl_sym + " : pas de réduction"), valeur(nom, rho, "", 0)]
+                Texte("VEd = " + fmt(V) + " kN ≤ 0,5·" + vpl_sym + " : " + nom + " = " + fmt(rho))]
     return [Sub(nom, "max(0, 1 - (2*V/Vpl - 1)**2)", dict(V=("VEd", V), Vpl=(vpl_sym, vpl)), rho, "", 4)]
 
 
+# le domaine de la règle de la stabilité du grugeage quand il est satisfait (``mecanique`` : nuance ≤ S355, poutre
+# maintenue au déversement) : la ligne ne dirait rien que la limite (sa nuance) et les hypothèses ne disent (NA4)
+DOMAINE_VALIDE = "Valide"
+
+
+def reprise(nom, v, unit, cle):
+    """Une grandeur REPRISE du chapitre ``cle`` qui la calcule : sa valeur et le numéro de ce chapitre,
+    « Fb,hor,Rd (plat) = 124,2 kN (§ 4) » — une valeur n'est jamais imprimée seule, sans formule ni source (NA4)."""
+    return Texte(nom + " = " + fmt(v) + (" " + unit if unit else "") + " (" + renvoi(cle) + ")")
+
+
+def reprise_vrdg(vrdg, cle="vgS"):
+    """Vpl,N,Rd = VRd,g : la section brute de l'âme de la poutre portée, REPRISE de son chapitre, qui la nomme
+    (« VRd,g (§ 9) » : la pièce d'attache a souvent son propre VRd,g, NA4)."""
+    return SubLit("Vpl,N,Rd", "VRdg", dict(VRdg=("VRd,g", vrdg)), vrdg, "kN", lit="VRd,g (" + renvoi(cle) + ")")
+
+
 def stabilite_longueur(R, c, fyn):
-    """La stabilité locale du grugeage en longueur (MSB P5 §4.2.5) : h/tw, la limite de la nuance, c,max."""
+    """La stabilité locale du grugeage en longueur (MSB P5 §4.2.5) : h/tw, la limite de la nuance avec sa source
+    (« h/tw,lim (P358, S355) = 48 » : SCI P358 Check 6, 54,3 jusqu'à S275, 48 au-delà), c,max ; le domaine de la
+    règle seulement quand il n'est pas satisfait (une nuance hors des tables, une poutre non maintenue)."""
     el = Sub("h/tw", "h/tw", dict(h=("h", R.h_S), tw=("tw", R.tw_S)), R.el_N, "", 1)
-    lim = valeur("limite", R.lim_N, "", 1)
+    lim = valeur("h/tw,lim (P358, " + ("S275" if fyn <= 275 else "S355") + ")", R.lim_N, "", 1)
     if R.el_N <= R.lim_N:
         cmax = Sub("c,max", "h", dict(h=("h", R.h_S)), c.Rd, "mm", 0)
-        crit = Texte("h/tw ≤ limite : c ≤ h")
+        crit = Texte("h/tw ≤ h/tw,lim : c ≤ h")
     else:
         K = 160000 if fyn <= 275 else 110000
         cmax = Sub("c,max", "K*h/(h/tw)**3", dict(K=("K", K), h=("h", R.h_S), tw=("tw", R.tw_S)), c.Rd, "mm", 0)
-        crit = Texte("h/tw > limite : c ≤ K·h/(h/tw)³ avec K = " + str(K) + (" (S275 et moins)" if fyn <= 275 else " (S355)"))
-    return [el, lim, crit, cmax, Texte("Domaine : " + R.val_N)]
+        crit = Texte("h/tw > h/tw,lim : c ≤ K·h/(h/tw)³ avec K = " + str(K) + (" (S275 et moins)" if fyn <= 275 else " (S355)"))
+    lignes = [el, lim, crit, cmax]
+    if R.val_N != DOMAINE_VALIDE:
+        lignes.append(Texte("Domaine : " + R.val_N))
+    return lignes
 
 
 def stabilite_profondeur(R, c):

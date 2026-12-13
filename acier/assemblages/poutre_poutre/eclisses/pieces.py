@@ -33,23 +33,30 @@ def portance_axiale(t, fu, fub, d, d0, e_bout, p1, nr, e2s, p2s, gM2):
     return dict(ab=ab, k1=k1, Fb=dv(k1 * ab * fu * d * t, gM2) / 1000)
 
 
+def phi_flambement(lam, alpha=ALPHA_PLAT):
+    """Φ de l'EN 1993-1-1 §6.3.1.2 pour l'élancement réduit ``lam`` : 0,5·[1 + α·(λ̄ − 0,2) + λ̄²]."""
+    return 0.5 * (1 + alpha * (lam - 0.2) + lam * lam)
+
+
 def chi_flambement(lam, alpha=ALPHA_PLAT):
     """χ de l'EN 1993-1-1 §6.3.1.2 pour l'élancement réduit ``lam`` : 1 jusqu'à 0,2."""
     if lam <= 0.2:
         return 1.0
-    phi = 0.5 * (1 + alpha * (lam - 0.2) + lam * lam)
+    phi = phi_flambement(lam, alpha)
     return min(1.0, 1 / (phi + math.sqrt(max(phi * phi - lam * lam, 0.0))))
 
 
 def flambement_plat(p, t, fy):
     """Un plat comprimé entre deux rangées de boulons distantes de ``p`` : faut-il le vérifier au flambement, et avec
-    quel χ ? {requis, p_t, limite, Lcr, lam, chi} — L_cr = 0,6·p, i = t/√12, λ1 = π·√(E/f_y), courbe c."""
+    quel χ ? {requis, p_t, limite, Lcr, lam, phi, chi} — L_cr = 0,6·p, i = t/√12, λ1 = π·√(E/f_y), courbe c (Φ : la
+    ligne qui écrit χ)."""
     eps = epsilon(fy)
     p_t, limite = dv(p, t), K_ELANCEMENT_PLAT * eps
     Lcr = K_LONGUEUR_PLAT * p
     lam = dv(Lcr, t / math.sqrt(12)) / (math.pi * math.sqrt(dv(E_ACIER, fy))) if fy and t else 0.0
     requis = bool(p_t > limite)
-    return dict(requis=requis, p_t=p_t, limite=limite, Lcr=Lcr, lam=lam, chi=chi_flambement(lam) if requis else 1.0)
+    return dict(requis=requis, p_t=p_t, limite=limite, Lcr=Lcr, lam=lam, phi=phi_flambement(lam),
+                chi=chi_flambement(lam) if requis else 1.0)
 
 
 def veff(Ant, Anv, fu, fy, gM2n, gM0, k=1.0):

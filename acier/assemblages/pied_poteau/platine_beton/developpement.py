@@ -17,7 +17,7 @@ COPIES NOMMÉES (ce que ``R`` ne garde pas, avec la formule du moteur, tenues pa
 - le tronçon en T de la rangée qui gouverne (``composants.tstub_rangee``) : les sommes Σleff circulaire et non
   circulaire tige par tige — tenues par Σleff,1, Mpl,1 et FT,Rd ;
 - les cordons (``composants.cordons``) : les coordonnées du point retenu, les aires des cordons horizontaux et
-  verticaux — tenues par σn et τ∥ ;
+  verticaux — tenues par σn et τ∥ ; Σℓ, leur longueur (``longueur_cordons``) — tenue par Aw = a·Σℓ ;
 - Wpl du poteau (``composants.inertie_wpl``) — tenu par Fc,fc,Rd."""
 import math
 
@@ -71,9 +71,12 @@ def _niveau1(R, k, a):
             lignes.append(valeur(st[0], st[1], "kN"))
         if une_rangee:
             zt = -proj[tendues[0]]
-            lignes.append(valeur("zt," + a, zt, "mm"))
+            w = ("wy", u.w_y) if a == "x" else ("wx", u.w_x)        # la rangée tendue : celle du bord de la grille
+            lignes.append(Sub("zt," + a, "w/2", dict(w=w), zt, "mm"))
             lignes.append(Sub(mt[0], "S*z/1000", dict(S=st, z=("zt," + a, zt)), mt[1], "kNm"))
         else:
+            if egales:                     # (sinon la phrase de la répartition linéaire est déjà écrite)
+                lignes.append(Texte("Tiges tendues sur plusieurs rangées, chacune à sa résistance : ΣFt·zt = Σ Ft,Rd·zt"))
             lignes.append(valeur(mt[0], mt[1], "kNm"))
     fc, zc = ("FC,Rd," + a, kn(FC)), ("zC," + a, zC)
     if br == "tiges à leur résistance":
@@ -116,7 +119,7 @@ def _fc1(R, c):
         if len({round(f, 6) for f in R.FtRd}) == 1:
             lignes.append(Sub("ΣFt,Rd", "n*F", dict(n=("n", R.n_t), F=("Ft,Rd", kn(R.FtRd[0]))), kn(S), "kN"))
         else:
-            lignes.append(valeur("ΣFt,Rd", kn(S), "kN"))
+            lignes.append(Texte("ΣFt,Rd = " + D.fmt(kn(S)) + " kN (somme des Ft,Rd des tiges, inégales)"))
         lignes.append(Sub("Σ", "abs(N)/S", dict(N=("NEd", u.N_Ed), S=("ΣFt,Rd", kn(S))), c.Ed, "", 3))
         ou = "Traction seule, reprise par toutes les tiges"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Pied", "Σ", "limite"))
@@ -144,7 +147,7 @@ def _ncp(R, c):
 
 
 def _bet(R, c):
-    lignes = [valeur("Ecm", R.E_cm, "N/mm²"),
+    lignes = [Sub("Ecm", "22000*((fck + 8)/10)**0.3", dict(fck=("fck", R.fck)), R.E_cm, "N/mm²"),
               Sub("kc", "E/(1.275*sqrt(A))", dict(E=("Ecm", R.E_cm), A=("At", R.A_tstub)), R.k_c, "N/mm³")]
     ou = ("En information : platine rigide sur un lit kc sans traction ; C = " + D.fmt(R.C) + " kN en ("
           + D.fmt(R.xC) + " ; " + D.fmt(R.yC) + ") mm")
@@ -179,7 +182,8 @@ def longueurs(rg, quoi=""):
     liste = rg["liste"]
     cap = rg["cap"]
     q = quoi
-    lignes = [valeur("m" + q, m, "mm"), valeur("ex" + q, ex, "mm")]
+    lignes = [Texte("m" + q + " = " + D.fmt(m) + " mm (de la tige à l'appui, cordon déduit) ; ex" + q + " = " + D.fmt(ex)
+                    + " mm (pince au-delà de la tige)")]
     egales = len({(round(t["e_lat"], 6), round(min(t["s_min"], 1e12), 6)) for t in liste}) == 1
     v = dict(m=("m" + q, m), ex=("ex" + q, ex))
     cp_t, nc_t = [], []
@@ -313,6 +317,12 @@ def _cfc(R, c):
                            D.fin(c, "Poteau", "Fc,Ed", "Fc,fc,Rd"))
 
 
+def longueur_cordons(R):
+    """Σℓ, la longueur des cordons (``composants.cordons`` : la somme des segments de ``segments_cordons``) — une
+    COPIE NOMMÉE, tenue par la ligne Aw = a·Σℓ."""
+    return sum(math.hypot(x2 - x1, y2 - y1) for (x1, y1, x2, y2) in segments_cordons(R.forme, R.dims))
+
+
 def _cordons(R):
     """Le point retenu des cordons (``composants.cordons``) : (x, y, vertical), et les aires des cordons horizontaux
     et verticaux."""
@@ -361,7 +371,9 @@ def _w(R, c):
     if w["point"] == "—":
         return _sans_cordons(R, c, "Cordons", "σeq", "(fu/(βw·γM2))")
     sn, (x, y, vertical), A_h, A_v = _sig_n(R)
-    lignes = [valeur("Aw", w["A"], "mm²"), valeur("Iw,x", w["Ix"], "mm⁴"), valeur("Iw,y", w["Iy"], "mm⁴"), sn]
+    lignes = [Sub("Aw", "a*L", dict(a=("a", u.a_w), L=("Σℓ", longueur_cordons(R))), w["A"], "mm²"),
+              Texte("Iw,x = " + D.fmt(w["Ix"]) + " mm⁴ ; Iw,y = " + D.fmt(w["Iy"]) + " mm⁴ (Σ a·ℓ·d² des cordons, et a·ℓ³/12 "
+                    "de ceux parallèles à l'axe)"), sn]
     if vertical:
         vt = dict(V=("Vy,Ed", abs(u.Vy_Ed)), A=("Aw,v", A_v))
         g = "V*1000/A"
@@ -371,7 +383,7 @@ def _w(R, c):
     if abs(u.T_Ed) > 1e-12:
         vt.update(T=("TEd", abs(u.T_Ed)), Ip=("Iw,p", w["Ip"]), r=("x" if vertical else "y", x if vertical else y))
         g += " + T*1e6*r/Ip"
-        lignes.insert(3, valeur("Iw,p", w["Ip"], "mm⁴"))
+        lignes.insert(2, Sub("Iw,p", "Ix + Iy", dict(Ix=("Iw,x", w["Ix"]), Iy=("Iw,y", w["Iy"])), w["Ip"], "mm⁴"))
     lignes.append(Sub("τ∥", g, vt, w["tau_par"], "N/mm²"))
     lignes.append(Sub("σeq", "sqrt(2*s**2 + 3*t**2)", dict(s=("σn", w["sig_n"]), t=("τ∥", w["tau_par"])), w["s_eq"], "N/mm²"))
     ou = ("Cordons d'angle a = " + D.fmt(u.a_w) + " mm en ligne, point le plus sollicité : " + w["point"] + " (x = "

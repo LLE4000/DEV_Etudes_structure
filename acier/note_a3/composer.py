@@ -93,14 +93,15 @@ def resoudre(texte, numeros):
 
 
 def renvoyer(chapitres, groupes):
-    """Remplace, après la numérotation (``numeroter``), les renvois des lignes « où / quoi » et des lignes de texte de
-    chaque chapitre par le numéro du chapitre visé."""
+    """Remplace, après la numérotation (``numeroter``), les renvois des lignes « où / quoi » et de chaque ligne de
+    chaque chapitre — une ligne de texte, ou la formule d'une substitution qui reprend une grandeur d'un autre
+    chapitre (« Vpl,N,Rd = VRd,g (§ 9) », NA4) — par le numéro du chapitre visé."""
     blocs = list(chapitres) + [b for g in groupes for b in g.blocs]
     numeros = {b.cle: b.numero for b in blocs}
     for b in blocs:
         b.ou = resoudre(b.ou, numeros)
         for L in b.lignes:
-            if isinstance(L, Ligne) and L.pleine:
+            if isinstance(L, Ligne):
                 L.gauche = resoudre(L.gauche, numeros)
     return numeros
 

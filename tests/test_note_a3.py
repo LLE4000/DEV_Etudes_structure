@@ -23,7 +23,8 @@ Chaque garantie rougit si on la retire :
   4. LE DOCUMENT ENTIER : une note du site est ENTIÈRE en A3 paysage (garde, récapitulatif, notes, plans) — celle des
      huit types (et du pied de poteau dans ses deux modes) comme celle de deux assemblages —, ses pages d'assemblage
      sont celles du générateur A3 seul ; le rapport de projet de Streamlit suit la même règle (mêmes formats, même
-     texte page à page que le site).
+     texte page à page que le site). Sa garde n'a pas de légende des couleurs (son sommaire n'a pas de pastille, NA4),
+     le fichier commun des gardes (``ndc_pdf/styles.py`` : notes béton et bois) gardant la sienne.
   5. MUTATIONS : une ligne de calcul retirée, une règle du document qui laisserait un type en A4 (le document
      retomberait entier dans l'ancien format), l'option « sans taux » qui n'atteindrait plus la note A3 — chacune
      rougit son contrôle.
@@ -61,6 +62,7 @@ Lancement : /usr/bin/python3.12 tests/test_note_a3.py
 """
 import base64
 import copy
+import io
 import importlib
 import importlib.util
 import json
@@ -168,13 +170,14 @@ print("— 2. Aucune vérification, aucune formule retirée (défaut et chaque e
 def attendu(T, R, c, sans, numeros=None):
     """Les lignes que le moteur écrit pour ``c``, dans l'ordre d'impression : (gauche, milieu, résultat et unité). Un
     renvoi à un chapitre (« §⟨clé⟩ ») se lit par le numéro imprimé de ce chapitre (``numeros`` ; 13/12/2026 : le
-    contrôle SUIT ``composer.renvoyer``)."""
+    contrôle SUIT ``composer.renvoyer`` — depuis NA4, dans la formule d'une substitution aussi, « VRd,g (§ 9) »)."""
     dev = T.developpement.developpement(R, c)
     out = []
     for x in dev.lignes:
         if isinstance(x, Sub):
             if not (sans and x.nd == -1):
-                out.append(D.colonnes(x))
+                g_, m_, r_ = D.colonnes(x)
+                out.append((CO.resoudre(g_, numeros or {}), m_, r_))
         elif isinstance(x, Texte):
             out.append((CO.resoudre(ST.masquer(x.texte, sans), numeros or {}), "", ""))
         elif isinstance(x, Directions):
@@ -338,6 +341,46 @@ for els, nom_ in (((DC, PA), "de deux assemblages"), (ST_, f"des {len(ST_)} asse
 chk("une page d'erreur prend le papier des notes (A3 paysage dans un rapport en A3, A4 paysage sinon)",
     est(formats(RP._page_erreur({"type": "plat_ame", "values": {}}, "x", RP.papier(True)))[0], A3_PT)
     and est(formats(RP._page_erreur({"type": "plat_ame", "values": {}}, "x"))[0], (A4_PT[1], A4_PT[0])))
+# la garde d'un document A3 : sans la légende des couleurs, son sommaire n'a pas de pastille (relecture NA3, constat 10 ;
+# NA4) — le site et Streamlit ; le récapitulatif garde la sienne (ses pastilles) ; le fichier commun des gardes
+# (ndc_pdf/styles.py, lu par les notes béton et bois) ne change pas : la garde A4 et le style gardent la leur
+from acier.note_a3 import document as DOC_G  # noqa: E402
+from ndc_pdf.kit import Doc as Doc_G  # noqa: E402
+from ndc_pdf.styles import Encre as Encre_G, Style as Style_G  # noqa: E402
+LEGENDE_A3 = "Vert : vérifié"
+
+
+def legende_garde(doc):
+    """(la garde porte la légende, le récapitulatif la porte) — lus dans le PDF du document."""
+    with pymupdf.open(stream=doc, filetype="pdf") as d_:
+        return LEGENDE_A3 in d_[0].get_text(), LEGENDE_A3 in d_[1].get_text()
+
+
+def garde_ndc(legende=None):
+    """Le texte d'une garde du fichier commun (``Style.garde_lignes``), dessinée seule."""
+    t_ = io.BytesIO()
+    d_ = Doc_G(t_, A4_PT, title="garde")
+    d_.new_page(A4_PT)
+    Encre_G().garde_lignes(d_, {"titre": "Essai"}, [dict(titre="Une section", pages=1)], legende=legende)
+    d_.save()
+    with pymupdf.open(stream=t_.getvalue(), filetype="pdf") as d2_:
+        return d2_[0].get_text()
+
+
+g_site, g_st = legende_garde(doc8), legende_garde(st_)          # (st_ : le rapport de Streamlit ci-dessus)
+chk("la garde d'un document A3 n'a pas de légende des couleurs (son sommaire n'a pas de pastille) — site et Streamlit ; "
+    "le récapitulatif garde la sienne", g_site == g_st == (False, True), (g_site, g_st))
+chk("… le fichier commun des gardes ne change pas : la garde des notes béton et bois garde sa légende, le style aussi "
+    "(la garde A3 en dessine une COPIE sans légende : acier/note_a3/document.garde)",
+    Style_G.LEGENDE_GARDE.startswith(LEGENDE_A3) and Encre_G().LEGENDE_GARDE == Style_G.LEGENDE_GARDE
+    and LEGENDE_A3 in garde_ndc() and "Ocre" in garde_ndc(RP.LEGENDE))
+_garde_doc = DOC_G.garde
+DOC_G.garde = lambda S_, d_, meta_, lignes_, avant=None: S_.garde_lignes(d_, meta_, lignes_, legende=RP.LEGENDE, avant=avant)
+try:
+    g_mut = legende_garde(note_site(*HUIT))
+finally:
+    DOC_G.garde = _garde_doc
+chk("mutation — la garde A3 dessinée avec la légende (avant NA4) : le contrôle rougit", g_mut[0], g_mut)
 
 
 # ===================================================================== 4. mutations
@@ -351,7 +394,8 @@ try:
     par = {}
     for cle, L in m.dernier_rendu.note.lignes_imprimees:
         par.setdefault(cle, []).append(imprime(L))
-    rougit = any(attendu(m.TYPE, R, c, False) != par.get(c.key, []) for c in R.checks if c.active)
+    num_m = {cle_: num_ for num_, cle_, *_x in m.dernier_rendu.note.chapitres_imprimes}
+    rougit = any(attendu(m.TYPE, R, c, False, num_m) != par.get(c.key, []) for c in R.checks if c.active)
     chk("mutation : une ligne de calcul retirée de chaque bloc — le contrôle « aucune formule retirée » rougit", rougit)
 finally:
     CO.lignes = _garde_l

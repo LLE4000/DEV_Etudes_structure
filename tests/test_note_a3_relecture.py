@@ -26,7 +26,10 @@ ROUGIT quand on lui remet le défaut (une mutation, défaite ensuite).
     d'about » ; le sommaire de la garde nomme le mode du pied de poteau.
 11. Le kit ne dépend d'aucun module client : ses seuils de couleur sont une copie NOMMÉE de ceux du site, liée ici.
 12. La règle « un terme négatif élevé à une puissance s'écrit entre parenthèses » : le moteur des substitutions et
-    les soudures écrivent la même chose (deux écritures liées par ce test)."""
+    les soudures écrivent la même chose (deux écritures liées par ce test).
+13. NA4 (13/12/2026) : aucune ligne imprimée ne porte une valeur nue, sans formule, sans valeurs remplacées ni source
+    (« limite = 48 », « ρ = 1 » seul, « Domaine : Valide », « βLf = 1 ») — sauf les grandeurs d'algorithme NOMMÉES,
+    chacune avec sa phrase dans son chapitre ; défauts, exemples publiés et cas gelés des neuf variantes."""
 import importlib
 import os
 import random
@@ -168,6 +171,7 @@ print("— 2. Chaque formule à opérateur a ses valeurs remplacées")
 # les exceptions NOMMÉES : une ligne qui ne fait que REPRENDRE une grandeur déjà substituée plus haut
 SANS_VALEURS = {"FT,3 = ΣFt,Rd": "la somme des Ft,Rd de la ligne qui précède (platines d'about, tronçon en T mode 3)"}
 OPERATEUR = re.compile(r"[+\-−×·/()²³√Σ]")
+RENVOI = re.compile(r"\s*\(§⟨[^⟩]+⟩\)")
 VARIANTES = {"doubles_cornieres": "acier.assemblages.poutre_poutre.doubles_cornieres",
              "plat_ame": "acier.assemblages.poutre_poutre.plat_ame",
              "platine_about": "acier.assemblages.poutre_poutre.platine_about",
@@ -197,6 +201,7 @@ def vides(variantes=VARIANTES):
             for c, dev in D.developpements(R, DV.developpement):
                 for s in D.substitutions(dev):
                     g, m, _r = D.colonnes(s)
+                    g = RENVOI.sub("", g)                   # un renvoi « (§ 9) » n'est pas un opérateur (NA4)
                     if not m and " = " in g and OPERATEUR.search(g.split(" = ", 1)[1]) and g not in SANS_VALEURS:
                         out.append((v, c.key, g))
     return out
@@ -503,6 +508,134 @@ chk("acier/substitution.numerique et soudures/formules.parentheses écrivent « 
     + " ; ".join(a for a, _b in m12), all(a == b for a, b in m12), m12)
 m12m = memes(lambda t: t)
 chk("mutation — les soudures sans leur règle : « −2,377² » revient, le contrôle rougit", any(a != b for a, b in m12m))
+
+# ===================================================================== 13. aucune valeur nue (NA4, 13/12/2026)
+print("— 13. Aucune ligne imprimée ne porte une valeur nue, sans formule, sans valeurs remplacées ni source")
+# NA4 : « limite = 48 », « ρ » seul sur sa ligne avec « = 1 », « Domaine : Valide », « βLf = 1 » — chacune a pris sa
+# source (« h/tw,lim (P358, S355) »), la condition qui la donne (« VEd = 125 kN ≤ 0,5·Vpl,N,Rd : ρ = 1 »), un renvoi
+# au chapitre qui la calcule (« (§ 9) »), sa formule (Ecm, zt, Aw, Iw,p, Iw,net, Φ et χ), ou a disparu. Les EXCEPTIONS
+# NOMMÉES : les grandeurs sorties d'un ALGORITHME (NA3), chacune avec sa phrase, imprimée dans le même chapitre — la
+# ligne « où / quoi » ou une ligne de texte — et que ce contrôle exige.
+from acier.assemblages import developpement_briques as BR  # noqa: E402
+from acier.note_a3.developpement import Sub as SubD, Texte as TexteD  # noqa: E402
+EXCEPTIONS = {
+    r"FC,Rd,[xy]|zC,[xy]": ("au centre de la bande de la paroi comprimée (FC,Rd = fjd·Ac)",),
+    r"ΣFt,[xy]|ΣFt·zt,[xy]": ("Tiges réparties linéairement depuis zC", "Tiges tendues sur plusieurs rangées"),
+    r"Aeff": ("Aeff : parois élargies de c, découpées par la platine",),
+    r"Σleff,[12]|Mpl,[12]|FT,[12]": ("m ≤ 0 : les boulons sont sur le cordon ou le congé",),
+    r"treq": ("∞ : aucune épaisseur ne suffit",),
+}
+# une valeur nommée qui dit d'où elle vient : une source normative ou un renvoi, ou la condition qui la donne
+SOURCE = re.compile(r"\((?:[^()]*(?:P358|P398|MSB|ECCS|SCI|EN |ETA|ANB|§|Tab\.|Tableau|≤|≥|<|>)[^()]*)\)")
+STATUT = re.compile(r"^[^:=<>≤≥()§\d]+ : [^\s:=<>≤≥()§\d]+$")      # « Domaine : Valide »
+VALEUR_SEULE = re.compile(r"^\S+ = [−\d\s,∞]+(?: \S+)?$")         # « treq = ∞ », « βLf = 1 »
+FICHIERS_GELES = {"plat_ame": "tests/ref_plat_ame.json", "plat_ame_poteau": "tests/ref_fpc.json",
+                  "doubles_cornieres": "tests/ref_doubles_cornieres.json", "doubles_cornieres_poteau": "tests/ref_dcc.json",
+                  "platine_about": "tests/ref_platine_about.json", "platine_about_poteau": "tests/ref_pac.json"}
+
+
+def cas_imprimes(variantes=VARIANTES):
+    """(variante, cas, R) : le défaut et chaque exemple publié des neuf variantes, et les cas gelés des suites du
+    moteur (tests/ref_*.json)."""
+    import json as _json
+    for v, p in variantes.items():
+        M = importlib.import_module(p + ".moteur")
+        cle = v.replace("_manuel", "")
+        saisies = [("défaut", None)]
+        if not v.endswith("_manuel"):
+            saisies += [(i, {**dict(d)}) for i, _l, d in A.exemples(A.CONFIGS[cle])]
+        if v in FICHIERS_GELES:
+            with open(FICHIERS_GELES[v], encoding="utf-8") as fh:
+                saisies += [("gelé " + n, c["inp"]) for n, c in _json.load(fh).items()]
+        for nom, u in saisies:
+            try:
+                R = M.compute(u)
+            except Exception:                               # noqa: BLE001 (un exemple d'un autre mode)
+                continue
+            yield v, nom, R
+
+
+def valeurs_nues(variantes=VARIANTES):
+    """Les lignes de calcul imprimées qui portent une valeur nue (voir l'en-tête du §), hors exceptions nommées."""
+    out, n = [], 0
+    for v, nom, R in cas_imprimes(variantes):
+        DV = importlib.import_module(variantes[v] + ".developpement")
+        for c, dev in D.developpements(R, DV.developpement):
+            textes = [dev.ou] + [x.texte for x in dev.lignes if isinstance(x, TexteD)]
+            for x in dev.lignes:
+                n += 1
+                if isinstance(x, SubD) and not x.template:
+                    sym = x.nom
+                    if SOURCE.search(sym):
+                        continue
+                elif isinstance(x, TexteD) and (STATUT.match(x.texte) or VALEUR_SEULE.match(x.texte)):
+                    sym = x.texte.split(" ", 1)[0]
+                else:
+                    continue
+                phrases = next((ph for rx, ph in EXCEPTIONS.items() if re.fullmatch(rx, sym)), ())
+                if any(ph in t for ph in phrases for t in textes):
+                    continue
+                out.append((v, nom, c.key, D.colonnes(x)[0] if isinstance(x, SubD) else x.texte))
+    return out, n
+
+
+nues, n13 = valeurs_nues()
+chk(f"{n13} lignes de calcul (défauts, exemples publiés, cas gelés des neuf variantes) : aucune valeur nue — chacune a sa "
+    f"formule, sa source, sa condition ou son renvoi ; exceptions nommées : {len(EXCEPTIONS)} familles de grandeurs "
+    "d'algorithme, chacune avec sa phrase dans son chapitre", not nues, sorted(set(nues))[:6])
+TXT13 = " | ".join(x.texte for v, _n, R in cas_imprimes({"plat_ame": VARIANTES["plat_ame"]}) if _n == "défaut"
+                   for _c, dev in D.developpements(R, importlib.import_module(VARIANTES["plat_ame"] + ".developpement")
+                                                    .developpement) for x in dev.lignes if isinstance(x, TexteD))
+chk("plat d'âme par défaut : « VEd = 125 kN ≤ 0,5·Vpl,N,Rd : ρ = 1 », « Lj = (n1 − 1)·p1 = (3 − 1) × 55 = 110 mm ≤ "
+    "15·d = 300 mm : βLf = 1 », « h/tw ≤ h/tw,lim : c ≤ h » ; plus de « Domaine : Valide »",
+    all(x in TXT13 for x in ("VEd = 125 kN ≤ 0,5·Vpl,N,Rd : ρ = 1", "Lj = (n1 − 1)·p1 = (3 − 1) × 55 = 110 mm ≤ 15·d = 300 mm : "
+                                                                      "βLf = 1", "h/tw ≤ h/tw,lim : c ≤ h"))
+    and "Domaine" not in TXT13, TXT13[:300])
+# la ligne de Lj écrite dans une ligne de texte (une ligne, comme celle qu'elle remplace) : ses valeurs remplacées,
+# évaluées par l'évaluateur indépendant des tests, redonnent la longueur imprimée
+sys.path.insert(0, os.path.join(RACINE, "tests"))
+import note_a3_evaluateur as EV13  # noqa: E402
+LJ = re.compile(r"^Lj = \(n1 − 1\)·p1 = (.+?) = ([\d ,]+) mm [≤>] 15·d = ([\d ,]+) mm : βLf = 1")
+lj_faux, lj_n = [], 0
+for v, nom, R in cas_imprimes({k: VARIANTES[k] for k in ("plat_ame", "doubles_cornieres", "doubles_cornieres_poteau",
+                                                         "plat_ame_poteau", "platine_about", "platine_about_poteau")}):
+    DV = importlib.import_module(VARIANTES[v] + ".developpement")
+    for c, dev in D.developpements(R, DV.developpement):
+        for x in dev.lignes:
+            m = LJ.match(x.texte) if isinstance(x, TexteD) else None
+            if m:
+                lj_n += 1
+                if abs(EV13.Expression("= " + m.group(1)).valeur() - float(m.group(2).replace(" ", "").replace(",", "."))) > 0.5:
+                    lj_faux.append((v, nom, x.texte))
+chk(f"les {lj_n} lignes « Lj = (n1 − 1)·p1 = … : βLf = 1 » : leurs valeurs remplacées redonnent Lj", lj_n > 0 and not lj_faux,
+    lj_faux[:2])
+
+
+STABILITE, REDUCTION = BR.stabilite_longueur, BR.reduction
+
+
+def stabilite_na3(R, c, fyn):
+    """La stabilité du grugeage telle que NA3 l'écrivait : « limite = 48 », « Domaine : Valide »."""
+    out = STABILITE(R, c, fyn)
+    out[1] = BR.valeur("limite", R.lim_N, "", 1)
+    return out + ([TexteD("Domaine : " + R.val_N)] if R.val_N == BR.DOMAINE_VALIDE else [])
+
+
+def reduction_na3(V, vpl_sym, vpl, rho, nom="ρ"):
+    """La réduction telle que NA3 l'écrivait : « ρ » seul sur sa ligne avec « = 1 »."""
+    out = REDUCTION(V, vpl_sym, vpl, rho, nom)
+    if len(out) == 2:
+        out[1] = TexteD(out[1].texte.split(" : ")[0] + " : pas de réduction")
+        out.append(BR.valeur(nom, rho, "", 0))
+    return out
+
+
+with Muter(BR, "stabilite_longueur", stabilite_na3, BR, "reduction", reduction_na3):
+    nues_m, _n = valeurs_nues({"plat_ame": VARIANTES["plat_ame"]})
+formes_m = sorted({x[3] for x in nues_m})
+chk(f"mutation — les lignes de NA3 rendues (« limite = 48 », « ρ = 1 » seul, « Domaine : Valide ») : {len(nues_m)} "
+    f"valeurs nues ({', '.join(formes_m)}), le contrôle rougit",
+    {"limite", "ρ", "Domaine : Valide"} <= set(formes_m), formes_m)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

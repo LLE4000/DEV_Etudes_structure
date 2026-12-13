@@ -888,8 +888,7 @@ qui rougit quand on lui remet le défaut.
 10. Un vocabulaire : la poutre portée et la poutre porteuse (titres de groupe, limites, en-tête, lignes « où / quoi »,
     dessins, réserves : `note_a3_mots.vocabulaire`), le groupe « Platine d'about » ; le sommaire de la garde nomme le
     mode du pied de poteau. Reportée : la légende des couleurs de la garde d'un document A3 (la retirer touche
-    `ndc_pdf/styles.py`, que lisent 86 suites de tous les modules) — avec le lot suivant, dont les gardes passent aussi
-    en A3.
+    `ndc_pdf/styles.py`, que lisent 86 suites de tous les modules) — faite en NA4 sans toucher ce fichier (§ 7).
 11. Le kit n'importe plus le paquet du garde-corps : ses seuils de couleur sont une copie NOMMÉE de
     `acier/garde_corps/membres` (déplacer la source changerait l'empreinte de calcul de chaque module), liée par test.
 12. La règle des parenthèses d'un terme négatif élevé à une puissance vit dans `acier/substitution.py` et dans
@@ -899,3 +898,28 @@ qui rougit quand on lui remet le défaut.
 Effet sur les pages : aucun cas par défaut ne change de nombre de pages ; BM2 des doubles cornières et BM1' des
 doubles cornières sur poteau passent à deux pages de calcul (mise en page resserrée à 0,2 au lieu de 0,4, les espaces
 seulement) ; BM3 des doubles cornières reste à trois.
+
+### 7. Retouches de clarté (NA4, 13/12/2026)
+
+Vu par le chef de lot sur les pages de NA3 ; aucun taux ne change (au bit près contre ddb8d7a).
+
+- **Aucune valeur nue** : chaque ligne qui imprime une valeur a sa formule et ses valeurs remplacées, sa source, la
+  condition qui la donne ou le renvoi au chapitre qui la calcule — « h/tw,lim (P358, S355) = 48 » (« limite = 48 »),
+  « VEd = 125 kN ≤ 0,5·Vpl,N,Rd : ρ = 1 » (« ρ » seul), « Lj = (n1 − 1)·p1 = (3 − 1) × 55 = 110 mm ≤ 15·d = 300 mm :
+  βLf = 1 » (« βLf = 1 » seul), « Excentricité gA non reprise par le groupe P (ECCS n°126, MSB P5) : MP = 0 », « Un
+  seul boulon : Ip = 0 », « Vpl,N,Rd = VRd,g (§ 9) », « Fs,Ed = FEd (§ 3) », « Fb,hor,Rd (plat) = 124,2 kN (§ 5) » ;
+  formules écrites : Ecm, zt = wy/2, Aw = a·Σℓ, Iw,p = Iw,x + Iw,y (pied de poteau), Φ et χ, Iw,net (éclisses) ; une
+  phrase pour les aires projetées du béton d'ancrage, Iw,x et Iw,y, m et ex ; « Domaine : Valide » retiré (le domaine
+  reste écrit quand il n'est pas satisfait). Les grandeurs d'algorithme gardent leur phrase (NA3).
+- **Un symbole, un nombre** : « J = n·x² + n·y² » et « d0·(n·y²) − n·d0³/12 » nommaient deux nombres d'un même n ; le
+  moteur des éclisses écrit « J = Σx² + Σy² » et « d0·Σy² » (`verifs`, la clé `lit`), que l'écran (`formules`) et la
+  note A3 impriment ; la photo gelée des assemblages est regelée (seules ces lignes et celles de χ changent).
+- **La garde d'un document A3** n'a plus la légende des couleurs (son sommaire n'a pas de pastille ; constat 10 de NA3,
+  reporté) : `acier/note_a3/document.garde`, par `rapport_projet.garde` (le site et Streamlit). `ndc_pdf/styles.py` ne
+  change pas.
+- **Pages** : aucune note ne gagne de page ; BM3 des doubles cornières passe de trois à deux pages de calcul.
+
+*Preuves* : `tests/test_note_a3_relecture.py` § 13 (aucune valeur nue sur les défauts, les exemples publiés et les cas
+gelés, exceptions nommées ; une mutation qui rend les lignes de NA3 rougit), `tests/test_api_web_eclisses.py` § 4 (un
+symbole, un nombre, à l'écran et dans la note ; une mutation), `tests/test_note_a3.py` § 3 (la garde A3 sans légende,
+le fichier commun inchangé ; une mutation), `tests/test_note_a3_substitutions.py` (les nouvelles formules évaluées).
