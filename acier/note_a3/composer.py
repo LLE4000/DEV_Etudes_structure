@@ -13,6 +13,8 @@ chapitres de la page). Il CHOISIT, COMPOSE et FORMATE ; il ne recalcule rien :
   les Ed et Rd de la dernière ligne de chaque chapitre, tels quels ;
 - les chapitres sont NUMÉROTÉS dans l'ordre : les premiers (les limites, les pinces), puis les vérifications ; le
   récapitulatif ferme la liste (``numeroter``)."""
+import re
+
 from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Directions, Sub, Texte
 from acier.note_a3.page import Bloc, FinSansTaux, Ligne, Limites, Sens, Tableau
@@ -24,7 +26,7 @@ TITRE_LIMITES = "Limites"
 
 def _scinder(s, res):
     """« = 94,08 kN » → (« = 94,08 », « kN ») : l'unité de ``s`` (ou « % » d'un taux) dans sa propre colonne."""
-    un = "%" if s.nd == -1 else (s.unit or "")
+    un = "%" if s.nd == -1 else D.unite(s.unit or "")
     if un and res.endswith(" " + un):
         return res[:-len(un) - 1], un
     return res, ""
@@ -61,8 +63,51 @@ def fin(f, sans):
     return L
 
 
+# un MOT ordinaire en tête de la ligne « où / quoi » (minuscules du français) — un SYMBOLE garde sa casse : « mEd »,
+# « βN », « hp < 1,36·p3 », « e1 » (relecture NA3 du 13/12/2026 : « mEd = ∫p·t dt » devenait « MEd », « βN » « ΒN »)
+_MOT = re.compile(r"[a-zàâäçéèêëîïôöùûüÿœæ'’-]+")
+_SUIT_UN_SYMBOLE = re.compile(r"\s*[=:<>≤≥≈≠·/×+−-]")
+
+
 def majuscule(t):
-    return t[:1].upper() + t[1:]
+    """La ligne ``t`` avec sa première lettre en capitale quand elle commence par un MOT (« trou de la semelle » →
+    « Trou de la semelle ») ; un symbole (« mEd », « βN », « hp < … », « a ≥ … », « e1 ») reste tel que le moteur
+    l'écrit."""
+    mot = t.split(" ", 1)[0]
+    if (mot == "à" or (len(mot) > 1 and _MOT.fullmatch(mot))) and not _SUIT_UN_SYMBOLE.match(t[len(mot):]):
+        return t[:1].upper() + t[1:]
+    return t
+
+
+# un RENVOI à un autre chapitre, écrit par le moteur avec la CLÉ de la vérification (``developpement.renvoi``) : la
+# composition le remplace par son numéro, « § 4 » (relecture NA3 du 13/12/2026 : « chapitre « Cisaillement » »
+# désignait plusieurs chapitres)
+_RENVOI = re.compile(r"§⟨([^⟩]+)⟩")
+
+
+def resoudre(texte, numeros):
+    """``texte`` avec chaque renvoi « §⟨clé⟩ » remplacé par « § n » (``numeros`` : clé → numéro du chapitre) ; un
+    chapitre absent : son renvoi est retiré, avec la parenthèse qui le porte."""
+    t = _RENVOI.sub(lambda m: "§ " + str(numeros[m.group(1)]) if m.group(1) in numeros else "§?", texte)
+    return t.replace(" (§?)", "").replace("§?", "")
+
+
+def renvoyer(chapitres, groupes):
+    """Remplace, après la numérotation (``numeroter``), les renvois des lignes « où / quoi » et des lignes de texte de
+    chaque chapitre par le numéro du chapitre visé."""
+    blocs = list(chapitres) + [b for g in groupes for b in g.blocs]
+    numeros = {b.cle: b.numero for b in blocs}
+    for b in blocs:
+        b.ou = resoudre(b.ou, numeros)
+        for L in b.lignes:
+            if isinstance(L, Ligne) and L.pleine:
+                L.gauche = resoudre(L.gauche, numeros)
+    return numeros
+
+
+def signe(t):
+    """Un nombre écrit par ``acier.formats.F`` avec le signe moins typographique (« -89,0 » → « −89,0 »)."""
+    return re.sub(r"(?<![\w,])-(?=\d)", "−", t)
 
 
 def taux(eta, ok):

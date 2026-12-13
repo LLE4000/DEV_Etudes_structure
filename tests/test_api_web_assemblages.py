@@ -1052,12 +1052,15 @@ v = re.search(r'<section class="et-bloc (\w+)" data-theme="0">.*?<span class="e"
 chk("η = 1 + 7·10⁻¹⁰, que le moteur déclare vérifié : le bloc écrit « Conforme, attention · 100 % » (orange), jamais 101 %",
     R.eta_max > 1 and R.verified and v.groups() == ("warn", f"Conforme, attention · 100{C.NBSP}%") and "Conforme, attention" in r["statut_html"]
     and "101" not in r["resultat"] and "101" not in r["volets"].split('id="ck-geometrie"')[0], (R.eta_max, v.groups()))
-ev0 = A.eta_vu
-A.eta_vu = lambda eta, ok=True: eta
+# (13/12/2026, le harnais SUIT : la règle du taux d'un assemblage vit dans acier/assemblages/taux_assemblage.py, la
+# source unique de l'écran, du document et de la note A3 — la mutation l'atteint là, et dans le nom de l'écran)
+from acier.assemblages import taux_assemblage as TA_
+ev0, ev1 = A.eta_vu, TA_.eta_vu
+A.eta_vu = TA_.eta_vu = lambda eta, ok=True: eta
 try:
     rouge = "101" in A.resultat(e)["resultat"]
 finally:
-    A.eta_vu = ev0
+    A.eta_vu, TA_.eta_vu = ev0, ev1
 chk("mutation « sans la tolérance du moteur » : le verdict repasse à 101 % rouge", rouge)
 A._actif(e)["values"]["V_Ed"] = 134.4995846                        # η = 1,0000000037 : non vérifié
 chk("η = 1 + 4·10⁻⁹ (non vérifié pour le moteur) : 101 % rouge, « Non conforme »",

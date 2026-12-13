@@ -5,6 +5,8 @@ les vérifications communes, et ici les siennes — le chaînage (boulons, bloc 
 plan de l'âme du poteau. Les grandeurs sont celles du moteur (``moteur.py`` : ``R.FbT_L``, ``R.Nt1_p``,
 ``R.FRd_ame``…) ; les intermédiaires du Check 14 que ``R`` ne garde pas (s, β1, η1, Mpl) sont nommés ici avec la
 formule de ``sci.ame_poteau_plat``."""
+from dataclasses import replace
+
 from acier.formats import F
 from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
@@ -50,11 +52,10 @@ def _bloc_traction(R, c, piece, t_sym, t, fu, fy, Ah_sym, Ah, e2_sym, e2, e1_sym
         lignes += [Sub("Neff,1,Rd (cas 2)", "(fu*t*(e1 + (n1 - 1)*p1 - (n1 - 0.5)*d0)/g + fy*t*Ah/(sqrt(3)*gM0))/1000",
                        dict(v, e1=(e1_sym, e1)), N2, "kN"),
                    Sub("Neff,1,Rd", "min(N1, N2)", dict(N1=("cas 1", N1), N2=("cas 2", N2)), c.Rd, "kN")]
-    else:
-        lignes += [Texte("Cas 2 sans objet (poutre non grugée)"),
-                   Sub("Neff,1,Rd", "N1", dict(N1=("cas 1", N1)), c.Rd, "kN")]
-    ou = piece + " : bloc arraché par la traction" + (" de chaînage" if R.tying else "") + " — cas 1 entre les rangées, " \
-        "cas 2 vers le bord libre"
+    else:                                 # poutre non grugée : le cas 1 seul, sans ligne « sans objet »
+        lignes[-1] = replace(lignes[-1], nom="Neff,1,Rd")
+    ou = piece + " : bloc arraché par la traction" + (" de chaînage" if R.tying else "") + \
+        (" — cas 1 entre les rangées, cas 2 vers le bord libre" if cas2 else " entre les rangées")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Rupture de bloc en traction", "NEd", "Neff,1,Rd"))
 
 

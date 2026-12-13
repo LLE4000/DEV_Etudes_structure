@@ -15,10 +15,14 @@ l'assemblage montre ; la forme est celle du kit (``composer``) :
   ``R.dist``, avec son verdict), les DONNÉES propres au type quand il en a (``T.donnees`` : les combinaisons du joint
   par éclisses), puis les vérifications ACTIVES groupées par élément physique (``c.grp``, dans l'ordre de
   ``synthese.ELEMENTS``), dans l'ordre du moteur ; titres courts : ceux de la synthèse de l'écran (``synthese.court``) ;
-- le récapitulatif : une ligne par vérification, puis les pinces (avec leur numéro de chapitre) et la géométrie quand
-  elle ne va pas ; le taux maximal et la vérification dimensionnante sont dans le bandeau, et nulle part ailleurs ;
-- le bandeau, les hypothèses et la conclusion (posée par le kit sous le récapitulatif) : ceux de la note A4 du type,
-  réemployés.
+- le récapitulatif : une ligne par vérification, puis les pinces (avec leur numéro de chapitre), la géométrie quand
+  elle ne va pas, et « Taux maximal … — dimensionnant : … » (``note_a3_verdict.recap_fin``) ;
+- le bandeau de la note A4 du type, réemployé : son taux et sa dimensionnante sont ceux de l'ASSEMBLAGE
+  (``note_a3_verdict`` : la règle de l'écran du site), ses alertes passent dans la conclusion ;
+- les hypothèses sobres (``note_a3_mots.hypotheses``, nommées par chaque type) et la CONCLUSION — le verdict et les
+  réserves ouvertes (``note_a3_verdict.conclusion``), posée par le kit sous le récapitulatif ;
+- le vocabulaire de la note : la poutre portée et la poutre porteuse (``note_a3_mots.vocabulaire``) ; un renvoi à un
+  autre chapitre se lit par son numéro (« § 4 », ``composer.renvoyer``).
 
 ``T`` est la description d'un type (``note_a3.Type``) : sa note A4, son plan de principe, son développement, sa
 synthèse, ses schémas, sa notation."""
@@ -30,6 +34,8 @@ from acier.note_a3 import sans_taux as ST
 from acier.note_a3.page import Groupe, Page, Tableau, Vue
 from acier.note_a3.taux import DECIMALES, pct_vu
 from acier.assemblages import note_a3_plan as PL
+from acier.assemblages import note_a3_verdict as VD
+from acier.assemblages.note_a3_mots import groupe, vocabulaire
 
 TITRE_PINCES = "Pinces et entraxes"
 REF_PINCES = "EN 1993-1-8 Tab. 3.3 (mm)"
@@ -41,7 +47,7 @@ def bloc(T, R, c, sans):
     quand la règle n'est pas de l'EN seule), taux par la règle de l'écran du site, développement du moteur."""
     dev = T.developpement.developpement(R, c)
     ref = T.ref(c.ref) + ("" if getattr(c, "nat", "EC") == "EC" else "  [" + c.nat + "]")
-    return CO.bloc(dev, c.key, T.synthese.court(c), ref, c.eta, c.ok, sans, gouverne=c is R.gov)
+    return CO.bloc(dev, c.key, vocabulaire(T.synthese.court(c)), ref, c.eta, c.ok, sans, gouverne=c is R.gov)
 
 
 def groupes(T, R, sans):
@@ -53,7 +59,7 @@ def groupes(T, R, sans):
         if c.active:
             par.setdefault(c.grp, []).append(bloc(T, R, c, sans))
     noms = [g for g in ordre if g in par] + [g for g in par if g not in ordre]
-    return [Groupe(T.titre_groupe(R, g) if T.titre_groupe else g, par[g]) for g in noms]
+    return [Groupe(groupe(T.titre_groupe(R, g) if T.titre_groupe else g), par[g]) for g in noms]
 
 
 def pinces(R, libelles=None):
@@ -62,7 +68,7 @@ def pinces(R, libelles=None):
         return None
     lib = libelles or {}
     return Tableau(["Distance", "valeur", "min", "max", ""],
-                   [[lib.get(x.id, x.lab), F(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0),
+                   [[vocabulaire(lib.get(x.id, x.lab)), F(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0),
                      ST.verdict(x.ok)] for x in R.dist],
                    droite=(1, 2, 3, 4), largeurs=[0.52, 0.12, 0.12, 0.12, 0.12], etat=[x.ok for x in R.dist])
 
@@ -78,22 +84,9 @@ def chapitres(T, R, sans=False):
     return out
 
 
-def recap_fin(R, num_pinces=None):
-    """Les lignes qui ferment le récapitulatif : les pinces (leur numéro de chapitre) et la géométrie quand elle ne
-    va pas. Le taux maximal et la vérification dimensionnante n'y sont pas : le bandeau les donne déjà (une information
-    à un seul endroit, 12/12/2026), et la conclusion qui suit dit le verdict."""
-    out = []
-    if R.dist:
-        out.append((TITRE_PINCES + " (" + REF_PINCES.replace(" (mm)", "") + ")", bool(R.dist_ok), num_pinces or ""))
-    if not R.geo_ok:
-        out.append(("Géométrie de l'assemblage", False))
-    return out
-
-
-def taux_max(R):
-    """Le taux maximal de l'assemblage, écrit comme ses chapitres (``pct_vu`` : le verdict de la vérification qui
-    gouverne)."""
-    return pct_vu(R.eta_max, bool(R.gov.ok) if R.gov else bool(R.verified), DECIMALES)
+# le taux de l'assemblage et la fin du récapitulatif : ``note_a3_verdict`` (noms gardés pour les lecteurs)
+taux_max = VD.taux_max
+recap_fin = VD.recap_fin
 
 
 def _vue(fabrique, R, opt):
@@ -105,19 +98,28 @@ def _vue(fabrique, R, opt):
 def page(T, R, doc_meta):
     """La ``Page`` A3 d'un assemblage du type ``T``."""
     sans = ST.sans_taux(doc_meta)
-    a4 = T.note(R, doc_meta, "toutes")                 # le bandeau et la conclusion de la note A4, réemployés…
+    a4 = T.note(R, doc_meta, "toutes")                 # le bandeau de la note A4, réemployé…
+    conclusion = VD.conclusion(T, a4, R, sans)         # (ses alertes, lues avant que le bandeau ne les rende)
     a4.DECIMALES_ELEMENTS = DECIMALES                  # … ses taux à une décimale, par la règle des chapitres…
     a4.taux = lambda eta, nd, ok=True: pct_vu(eta, ok, nd)
-    a4.texte_libre = lambda txt: ST.masquer(txt, sans)    # … et, sans les taux, ses seuils en fraction
+    a4.taux_assemblage = lambda: VD.taux_max(R)        # … le taux et la dimensionnante de l'ASSEMBLAGE…
+    dim_a4 = a4.dimensionnant
+    a4.dimensionnant = lambda: VD.dimensionnant_bandeau(T, R, dim_a4())
+    a4.alertes_bandeau = lambda R_: []                 # … ses alertes dans la conclusion, nommées une fois…
+    a4.lignes_a_verifier = lambda R_: []
+    entete = a4.entete
+    a4.entete = lambda R_: tuple(vocabulaire(x) for x in entete(R_))
+    a4.texte_libre = lambda txt: VD.bandeau_libre(T, R, txt, sans)   # … et, sans les taux, ses seuils en fraction
     gr = groupes(T, R, sans)
     ch = chapitres(T, R, sans)
     n_recap = CO.numeroter(ch, gr)
+    CO.renvoyer(ch, gr)
     opt = T.schemas.options_rapport()
     return Page(
-        titre=T.titre, bandeau=a4.bandeau, conclusion=a4.conclusion,
+        titre=T.titre, bandeau=a4.bandeau, conclusion=conclusion,
         vues=[Vue(titre, _vue(getattr(T.schemas, f), R, opt)) for titre, f in (T.vues or VUES)],
         dessinateur=PL.DessinateurSchemas(T.peindre),
         hypotheses=[ST.masquer(h, sans) for h in T.hypotheses(R)],
         chapitres=ch, groupes=gr, recap=CO.recap(gr, sans),
-        recap_fin=recap_fin(R, next((b.numero for b in ch if b.cle == "pinces"), None)),
+        recap_fin=VD.recap_fin(T, R, sans, next((b.numero for b in ch if b.cle == "pinces"), None)),
         pied=[T.legende, PL.notations(T.notations)], num_recap=n_recap, doc=doc_meta)

@@ -75,6 +75,13 @@ def _etiquette(S, x, y, txt, cls=("dl", "calc"), size=None):
     return _group(list(cls), [hit, _text([], None, None, txt, fs)], x=x, y=y, rot=0)
 
 
+def compression_etiquetee(R):
+    """La résultante comprimée a-t-elle son étiquette « C = … kN » ? Non quand elle s'écrit « 0 kN » : sous un
+    soulèvement, la platine ne s'appuie pas — l'étiquette couvrait le numéro d'une tige (relecture NA3 du 13/12/2026).
+    Partagé par les deux vues en plan."""
+    return R.C > 1e-6 and F(R.C, 0) not in ("0", "−0", "-0")
+
+
 def _place(S, candidats, txt, taille, cercles, segments, poses):
     """Le premier candidat (x, ligne de base y) dont le cadre d'étiquette (celui d'``_etiquette``) évite les cercles
     (cx, cy, r), les segments et les étiquettes déjà posées ; à défaut le premier. Le cadre retenu rejoint ``poses``.
@@ -285,7 +292,7 @@ def plan(R, opt):
     # résultante comprimée — son étiquette ne passe pas sous une tige (BM2, 4 files à 150 mm : « C = 1015 kN »
     # couvert par deux tiges, vu sur la note A3, NA3 4/7) : le premier emplacement libre, à défaut celui d'origine
     poses = []
-    if R.eq_ok and R.C > 1e-6:
+    if R.eq_ok and compression_etiquetee(R):
         s.append(_circle(["pt"], R.xC, -R.yC, 0.3 * fs))
         txtC = "C = " + F(R.C, 0) + " kN"
         wC = S.tw(txtC) / 2 + 0.6 * fs

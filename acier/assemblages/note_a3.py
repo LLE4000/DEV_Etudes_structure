@@ -31,6 +31,7 @@ from typing import Callable
 from acier.note_a3 import document as DOC
 from acier.note_a3.mise_en_page import NoteA3
 from acier.assemblages import note_a3_textes as TX
+from acier.assemblages import note_a3_verdict as VD
 from acier.assemblages.note_a3_plan import plan_a3
 
 # les types dont la note est en A3 (clés du registre) : les huit, depuis le lot NA3 (12/12/2026)
@@ -64,24 +65,28 @@ def note_seule(dossier: str, cle: str):
 
 
 def ligne_recap(T, R) -> dict:
-    """Ce qu'un assemblage écrit dans le récapitulatif d'un document en A3 (le rapport de projet de Streamlit ; le
-    site : ``api_web/note_assemblages.info_recap``, la même règle sur le taux de son écran) : son taux maximal comme
-    sa note l'écrit, à une décimale (``note_a3_textes.taux_max``), et la vérification dimensionnante sous le titre de
-    son bloc (``synthese.court``)."""
-    return {"taux": TX.taux_max(R), "gov": T.synthese.court(R.gov) if R.gov else ""}
+    """Ce qu'un assemblage écrit dans le récapitulatif d'un document en A3 — le rapport de projet de Streamlit ET le
+    document du site (``api_web/note_assemblages.info_recap``) l'appellent : son TAUX, celui de l'écran du site, à une
+    décimale (``note_a3_verdict.taux_max`` : une pince non conforme le porte à son rapport), et ce qui le gouverne
+    (``note_a3_verdict.dimensionnant`` : la pince, la géométrie, ou le titre du chapitre de la vérification) — les
+    mêmes que le bandeau et la dernière ligne du récapitulatif de sa note (relecture NA3 du 13/12/2026 : le site
+    écrivait 107,1 %, Streamlit et le bandeau 39,7 %)."""
+    return {"taux": VD.taux_max(R), "gov": VD.dimensionnant(T, R)}
 
 
 @dataclass
 class Type:
-    """Ce que la note A3 lit d'un type : son titre, sa note A4 (``note(R, doc_meta, variante)`` : le bandeau et la
-    conclusion), son plan de principe (``plan(R, doc_meta)``), son développement (``developpement(R, c)``,
+    """Ce que la note A3 lit d'un type : son titre, sa note A4 (``note(R, doc_meta, variante)`` : le bandeau, ses
+    alertes, la phrase de fin du joint par éclisses), son plan de principe (``plan(R, doc_meta)``), son développement (``developpement(R, c)``,
     ``limites(R)``), sa synthèse (``court``, ``ed_rd``, ``ELEMENTS``), ses schémas (``elevation``, ``plan``,
-    ``options_rapport``), sa notation (``ref``, la légende et les notations du pied), ses hypothèses, son peintre
+    ``options_rapport``), sa notation (``ref``, la légende et les notations du pied), ses hypothèses
+    (``note_a3_mots.hypotheses`` : celles de l'A4, sans répéter le calcul), son peintre
     (``peindre`` : ``rapport.peindre``) et les libellés courts de ses pinces ; facultatifs : les deux VUES de la colonne
     du dessin (``vues`` : ``(titre, fonction des schémas)`` ; par défaut l'élévation et la vue en plan,
     ``note_a3_textes.VUES``), ses chapitres de DONNÉES (``donnees(R, sans)`` → ``[Bloc]``, après les pinces : les
-    combinaisons du joint par éclisses) et le titre d'un groupe (``titre_groupe(R, g)`` : le béton d'ancrage du pied
-    de poteau, « information, hors verdict », comme le tableau de sa note A4)."""
+    combinaisons du joint par éclisses), le titre d'un groupe (``titre_groupe(R, g)`` : le béton d'ancrage du pied
+    de poteau, « information, hors verdict », comme le tableau de sa note A4) et son VERDICT quand il n'est pas celui
+    d'une attache (``verdict(R)`` → (phrase, réserves de plus) : le pied de poteau ; ``note_a3_verdict``)."""
     cle: str
     titre: str
     note: type
@@ -98,6 +103,7 @@ class Type:
     vues: tuple = None
     donnees: Callable = None
     titre_groupe: Callable = None
+    verdict: Callable = None
 
 
 @dataclass

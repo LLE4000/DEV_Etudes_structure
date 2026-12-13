@@ -40,7 +40,7 @@ def _soutien(R):
     """La pièce qui porte : l'âme de la poutre principale, ou l'aile / l'âme du poteau."""
     if "ame" in R:
         return "l'âme du poteau" if R.ame else "l'aile du poteau"
-    return "l'âme de la poutre principale"
+    return "l'âme de la poutre porteuse"
 
 
 # --- boulons ----------------------------------------------------------------------------------------------------------
@@ -371,7 +371,7 @@ def developpement(R, c, propres=None):
 def limites(R):
     """« Limites » : chaque pièce (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons (αv·fub/γM2), les cordons (fvw,d)."""
     u = R.u
-    sup = "Poteau" if "ame" in R else "Poutre principale"
+    sup = "Poteau" if "ame" in R else "Poutre porteuse"
     return (B.limites_acier(B.designation("Plat d'âme", "", u.nu_pl, R.fy_L, R.fu_L) + ", tp = " + fmt(R.t_p) + " mm",
                             R.fy_L, R.fu_L, u)
             + B.limites_acier(B.designation("Poutre portée", u.prof_S, u.nu_S, R.fy_S, R.fu_S), R.fy_S, R.fu_S, u)

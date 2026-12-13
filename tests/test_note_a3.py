@@ -77,7 +77,7 @@ import pymupdf  # noqa: E402
 
 from acier.formats import pct  # noqa: E402
 from acier import registre as RG, rapport_projet as RP  # noqa: E402
-from acier.assemblages import note_a3 as A3, note_a3_textes as TX  # noqa: E402
+from acier.assemblages import note_a3 as A3, note_a3_mots as MOTS, note_a3_textes as TX  # noqa: E402
 from acier.note_a3 import composer as CO, developpement as D, sans_taux as ST, taux as TA  # noqa: E402
 from acier.note_a3.developpement import Directions, Sub, Texte  # noqa: E402
 from api_web import registre as REG_SITE  # noqa: E402
@@ -165,8 +165,10 @@ chk("le site et Streamlit tirent le générateur de la MÊME règle (module_note
 print("— 2. Aucune vérification, aucune formule retirée (défaut et chaque exemple publié, avec et sans les taux)")
 
 
-def attendu(T, R, c, sans):
-    """Les lignes que le moteur écrit pour ``c``, dans l'ordre d'impression : (gauche, milieu, résultat et unité)."""
+def attendu(T, R, c, sans, numeros=None):
+    """Les lignes que le moteur écrit pour ``c``, dans l'ordre d'impression : (gauche, milieu, résultat et unité). Un
+    renvoi à un chapitre (« §⟨clé⟩ ») se lit par le numéro imprimé de ce chapitre (``numeros`` ; 13/12/2026 : le
+    contrôle SUIT ``composer.renvoyer``)."""
     dev = T.developpement.developpement(R, c)
     out = []
     for x in dev.lignes:
@@ -174,7 +176,7 @@ def attendu(T, R, c, sans):
             if not (sans and x.nd == -1):
                 out.append(D.colonnes(x))
         elif isinstance(x, Texte):
-            out.append((ST.masquer(x.texte, sans), "", ""))
+            out.append((CO.resoudre(ST.masquer(x.texte, sans), numeros or {}), "", ""))
         elif isinstance(x, Directions):
             for i in range(len(x.titres)):
                 out += [D.colonnes(cases[i]) for _s, *cases in x.lignes]
@@ -228,9 +230,11 @@ for k, nom, el in CAS:
         par = {}
         for cle, L in n3.lignes_imprimees:
             par.setdefault(cle, []).append(imprime(L))
+        numeros = {num_: cle_ for num_, cle_, *_x in n3.chapitres_imprimes}
+        numeros = {cle_: num_ for num_, cle_ in numeros.items()}
         for c in R.checks:
             if c.active:
-                a, p = attendu(T, R, c, sans), par.get(c.key, [])
+                a, p = attendu(T, R, c, sans, numeros), par.get(c.key, [])
                 n_lignes += len(a)
                 if a != p:
                     fautes["lignes"].append((tag, c.key, [x for x in a if x not in p][:2], [x for x in p if x not in a][:2]))
@@ -242,7 +246,8 @@ for k, nom, el in CAS:
         if not all(est(f, A3_PT) for f in formats(pdf)):
             fautes["format"].append((tag, formats(pdf)))
         t = plat(textes(pdf))
-        manque = [T.synthese.court(c) for c in R.checks if c.active and T.synthese.court(c) not in t]
+        manque = [MOTS.vocabulaire(T.synthese.court(c)) for c in R.checks
+                  if c.active and MOTS.vocabulaire(T.synthese.court(c)) not in t]
         if manque:
             fautes["titres"].append((tag, manque))
         if "Sans objet" in t or "sans objet dans ce cas" in t.lower():
@@ -732,8 +737,10 @@ for titre, mut, defaire, vise in (
 chk("… et sans les mutations, la note du plat d'âme sur poteau est propre", not faute_sous(lambda: None, lambda: None))
 
 # le kit : il ne dépend d'aucun module client ; ce qui a été déplacé n'existe plus qu'à un endroit
-CLIENTS = ("acier.assemblages", "acier.corniere", "acier.choix_profil", "acier.soudures", "acier.flambement", "api_web",
-           "modules", "streamlit")
+# (13/12/2026, relecture NA3 : acier.garde_corps y entre — le kit importait ses seuils de couleur sans que ce contrôle
+# le voie ; ils sont désormais une copie nommée du kit, liée par tests/test_note_a3_relecture.py)
+CLIENTS = ("acier.assemblages", "acier.corniere", "acier.choix_profil", "acier.soudures", "acier.flambement",
+           "acier.garde_corps", "api_web", "modules", "streamlit")
 dep = []
 KIT = os.path.join(RACINE, "acier", "note_a3")
 for f_ in sorted(os.listdir(KIT)):

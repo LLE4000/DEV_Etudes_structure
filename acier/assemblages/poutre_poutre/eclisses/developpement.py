@@ -12,15 +12,17 @@ pour l'écran et la note A4). Ce fichier les porte au contrat du gabarit A3, san
 - le taux d'une interaction (nd = −1 dans ``verifs.py``) n'est pas imprimé deux fois : la pression diamétrale d'un
   boulon d'âme (√[(Fz/Fb,ver,Rd)² + (Fx/Fb,hor,Rd)²], MSB P5) devient la résistance équivalente
   Fb,Rd = Fv,Ed/√[…] (``developpement_briques.portance_equivalente`` ; le moteur prend Rd = Fv,Ed/η) ; une vérification
-  sans unité (le bloc des éclisses sous V et Nw, la flexion + N des éclisses) écrit son interaction « Σ = … » et la
-  dernière ligne « η = Σ/limite » ;
+  sans unité (le bloc des éclisses sous V et Nw, la flexion + N des éclisses, Rd = 1) écrit son interaction dans sa
+  dernière ligne, « η = |VEd|/Veff,Rd = … % » (le récapitulatif garde Σ et la limite 1) ;
+- la limite fy/γM0 d'une contrainte de Von Mises n'est pas réécrite : le chapitre 1 la donne ;
 - la résistance d'une pièce tendue, le plus petit des modes que le moteur écrit (Npl,Rd, Nu,Rd et, en catégorie C,
   Nnet,Rd), a sa ligne « Nt,Rd = min(…) » ;
 - la ligne « où / quoi » nomme la combinaison qui gouverne et la pièce, quand le moteur les nomme (``c.vals``) ;
 - une information à un seul endroit : une ligne identique à une ligne du chapitre de RÉFÉRENCE (le cisaillement des
   boulons de la même semelle — l'effort F de la semelle, Fv,Ed = |F|/n — ou celui du groupe d'âme — Mw, e, Mg, J, Fz,
   Fx, Fv,Ed —, toujours actif et imprimé avant) n'est pas réécrite : la même combinaison, la même pièce, les mêmes
-  nombres ; une ligne de texte en donne les valeurs reprises et le chapitre qui les calcule (``_reprises``).
+  nombres ; une ligne de texte en donne les valeurs reprises et le NUMÉRO du chapitre qui les calcule (« (§ 4) »,
+  ``developpement.renvoi`` : par son titre, « chapitre « Cisaillement » » en désignait plusieurs) (``_reprises``).
 
 Aucune COPIE NOMMÉE : chaque résultat imprimé est une grandeur que le moteur a écrite dans ``R.subs`` ou porte sur sa
 vérification (``c.Ed``, ``c.Rd``, ``c.eta``)."""
@@ -111,6 +113,8 @@ def _sub(d, u):
         if net and sym == "γM2" and x == u.g_M2n:
             sym = "γM2,net"
         vals[k] = (sym, x)
+    if d.get("lit"):                    # une somme terme à terme : la forme littérale du moteur (« Σx² + Σy² »)
+        return D.SubLit(d["nom"], d["template"], vals, d["res"], d["unit"], lit=d["lit"])
     return Sub(d["nom"], d["template"], vals, d["res"], d["unit"])
 
 
@@ -206,7 +210,7 @@ def _reprises(R, c, lignes):
     lus = {v[0] for s in gardees if isinstance(s, Sub) for v in s.vals.values()} | {FIN.get(_base(c.key), ("", "", ""))[1]}
     citees = [s for s in reprises if s.nom in lus] or reprises[-1:]
     txt = " ; ".join(s.nom + " = " + D.resultat_a3(s) for s in citees)
-    return [Texte(txt + " — chapitre « " + synthese.court(R.ck[ref]) + " »")] + gardees
+    return [Texte(txt + " (" + D.renvoi(ref) + ")")] + gardees
 
 
 def developpement(R, c):
@@ -228,9 +232,18 @@ def developpement(R, c):
     if base in ("gl", "gl_w"):
         ed = "Fv,Ed,ser" if str(R.u.cat) == "B" else "Fv,Ed"
         quoi, rd = ("Boulon de semelle" if base == "gl" else "Boulon d'âme"), "Fs,Rd"
+    if base in ("evm", "avm"):                        # la limite fy/γM0 : au chapitre 1, pas réécrite ici
+        lignes = [s for s in lignes if not (isinstance(s, Sub) and s.nom == "fy/γM0")]
     ou = OU.get(base, c.label)
     if c.vals:
         ou = c.vals + " : " + ou
+    sig = _par_nom(lignes, "Σ") if c.unit == "-" else None
+    if sig is not None and c.Rd == 1:
+        # une interaction sans unité (Rd = 1) : la dernière ligne EST son taux, « η = |VEd|/Veff,Rd = 88/361,6 =
+        # 24,3 % » — plus de « Σ = 0,2434 » suivi de « η = Σ/limite = 0,2434/1 » (relecture NA3 du 13/12/2026)
+        f = D.fin(c, quoi, ed, rd)
+        eta = D.Taux("η", sig.template, sig.vals, c.eta, "", -1, bool(c.ok))
+        return D.Developpement(c.key, ou, [s for s in lignes if s is not sig], D.Fin(f.quoi, f.ed, f.rd, eta))
     return D.Developpement(c.key, ou, lignes, D.fin(c, quoi, ed, rd))
 
 

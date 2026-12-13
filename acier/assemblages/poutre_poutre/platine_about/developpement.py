@@ -531,7 +531,7 @@ def _longueurs_poutre(R):
                      dict(e1b=("e1,b", R.e1b_P), p3=("p3", R.p_3), d=d), R.eb_P, "mm")]
 
 
-POUTRE = Porteur(nom=lambda R: "l'âme porteuse", piece=lambda R: "âme de la poutre principale",
+POUTRE = Porteur(nom=lambda R: "l'âme porteuse", piece=lambda R: "âme de la poutre porteuse",
                  bord=lambda R: "sans bord libre", bearing=_bearing_poutre, fb=lambda R: R.Fbi_P, t=lambda R: ("tw,P", R.tw_P), longueurs=_longueurs_poutre)
 
 
@@ -553,7 +553,7 @@ def developpement(R, c):
     return DEVELOPPEMENTS[c.key](R, c)
 
 
-def limites(R, portee="Poutre secondaire", porteur="Poutre principale"):
+def limites(R, portee="Poutre portée", porteur="Poutre porteuse"):
     """« Limites » : la platine, la poutre portée, l'élément porteur (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons
     (αv·fub/γM2 et, sous une traction ELU, 0,9·fub/γM2), les cordons (fvw,d)."""
     u = R.u

@@ -16,6 +16,7 @@ Le plan de principe (le plan de production) a toujours sa propre page, après le
 from dataclasses import replace
 
 from acier.note_a3.dessins import Dessinateur
+from acier.assemblages.note_a3_mots import vocabulaire
 
 PAPIER = "A3 paysage"
 # les symboles des dessins et des notations écrits comme les formules de la note (indice en ligne, comme hT ou zp)
@@ -52,12 +53,14 @@ def _valeur_nulle(el):
 
 
 def _renommer(el):
-    """``el`` avec les symboles de la note (``NOTATION``), sur son texte et ses enfants."""
+    """``el`` avec les symboles de la note (``NOTATION``) et son vocabulaire (« Poutre portée » : ``note_a3_mots``),
+    sur son texte et ses enfants."""
     if el.get("t") == "text" and el.get("txt"):
         txt = el["txt"]
         for a, b in NOTATION.items():
             if txt.startswith(a):
                 txt = b + txt[len(a):]
+        txt = vocabulaire(txt)
         return dict(el, txt=txt) if txt != el["txt"] else el
     if el.get("t") == "g" and el.get("enfants"):
         return dict(el, enfants=[_renommer(e) for e in el["enfants"]])
@@ -65,19 +68,41 @@ def _renommer(el):
 
 
 def dessin_note(dessin):
-    """Le dessin tel que la note A3 l'imprime : sans étiquette de valeur nulle, avec les symboles de la note."""
-    return replace(dessin, cotes=[_renommer(el) for el in dessin.cotes if not _valeur_nulle(el)])
+    """Le dessin tel que la note A3 l'imprime : sans étiquette de valeur nulle, avec les symboles et le vocabulaire de
+    la note (le nom d'un profilé personnalisé : « Poutre portée », pas « Poutre secondaire »)."""
+    return replace(dessin, corps=[_renommer(el) for el in dessin.corps],
+                   cotes=[_renommer(el) for el in dessin.cotes if not _valeur_nulle(el)])
+
+
+# le plus petit texte IMPRIMÉ d'une vue du plan (pt) : les cotes s'impriment à TEXTE_MM (2,4 mm, 6,8 pt) ; les
+# libellés que les schémas écrivent plus petits (0,8·fs : numéros des tiges, « AN », « mEd » du pied de poteau, 5,4 pt)
+# sont portés à 6 pt au moins sur le plan (relecture NA3 du 13/12/2026 : « cotes ≥ 6 pt imprimées »)
+TEXTE_MIN_PT = 6.1
+PT_PAR_MM = 72 / 25.4
+
+
+def texte_minimal(dessin, fmin):
+    """``dessin`` dont aucun texte n'est plus petit que ``fmin`` (mm de la scène)."""
+    def grandir(el):
+        if el.get("t") == "text" and el.get("size") and el["size"] < fmin:
+            el = dict(el, size=fmin)
+        if el.get("t") == "g" and el.get("enfants"):
+            el = dict(el, enfants=[grandir(e) for e in el["enfants"]])
+        return el
+    return replace(dessin, corps=[grandir(e) for e in dessin.corps], cotes=[grandir(e) for e in dessin.cotes])
 
 
 def plan_a3(plan):
     """Le plan de principe du type (``plan`` : sa classe de la note A4), sur une A3 : son cartouche dit le papier, ses
-    vues sont celles de la note (``dessin_note``)."""
+    vues sont celles de la note (``dessin_note``), aucun texte sous 6 pt imprimés (``texte_minimal`` : à l'échelle
+    1:``dnm``, un texte de ``f`` mm de la scène s'imprime à ``f/dnm`` mm)."""
 
     class PlanA3(plan):
         papier = PAPIER
 
         def _vues(self, dnm):
-            return [(titre, dessin_note(vue)) for titre, vue in super()._vues(dnm)]
+            fmin = TEXTE_MIN_PT / PT_PAR_MM * dnm
+            return [(titre, dessin_note(texte_minimal(vue, fmin))) for titre, vue in super()._vues(dnm)]
 
     PlanA3.__name__ = PlanA3.__qualname__ = plan.__name__ + "A3"
     return PlanA3

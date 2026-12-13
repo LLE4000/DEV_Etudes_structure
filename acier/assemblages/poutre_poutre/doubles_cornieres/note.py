@@ -253,6 +253,28 @@ class Note:
             d.line(fr.x, fr.y + 1.5, fr.x1, fr.y + 1.5, mix(S.rule, S.ink, 0.06), 0.4)
         fr.down(2)
 
+    # --- crochets du bandeau (la note A3 les remplace : le taux et la dimensionnante de l'ASSEMBLAGE, règle de
+    # l'écran du site, et les alertes rangées dans sa conclusion — acier/assemblages/note_a3_textes.page)
+    def taux_assemblage(self):
+        R = self.R
+        return self.taux(R.eta_max, 1, bool(R.gov.ok) if R.gov else bool(R.verified))
+
+    def dimensionnant(self):
+        R = self.R
+        return synthese.court(R.gov) + " (" + synthese.lignes_ref(R.gov) + ")"
+
+    def alertes_bandeau(self, R):
+        return list(R.alerts)
+
+    def alerte(self, a, R):
+        return ligne_alerte(a, R)
+
+    def lignes_a_verifier(self, R):
+        return []
+
+    def entete(self, R):
+        return lignes_entete(R)
+
     # --- bandeau
     def bandeau(self, d):
         S, R, doc = self.S, self.R, self.doc
@@ -279,10 +301,10 @@ class Note:
                  "#FFFFFF", col_etat)
         x = M + w + 8
         if not self.sans_taux:
-            t1 = "η max " + self.taux(R.eta_max, 1, bool(R.gov.ok) if R.gov else bool(R.verified))
+            t1 = "η max " + self.taux_assemblage()
             d.t(x, y, t1, "Carlito-Bold", 8.6, col_etat)
             x += d.w(t1, "Carlito-Bold", 8.6) + 5
-        t2 = (("" if self.sans_taux else "— ") + "dimensionnant : " + synthese.court(R.gov) + " (" + synthese.lignes_ref(R.gov) + ")") if R.gov else ""
+        t2 = (("" if self.sans_taux else "— ") + "dimensionnant : " + self.dimensionnant()) if R.gov else ""
         if not R.geo_ok:
             t2 += " · géométrie non valide"
         if not R.dist_ok:
@@ -302,10 +324,10 @@ class Note:
             d.t(xr, y, t, f, 8, col)
             xr += d.w(t, f, 8)
         # alertes (trois au plus)
-        al = list(R.alerts)
+        al = self.alertes_bandeau(R)
         for a in al[:3]:
             y -= 10
-            titre, det = ligne_alerte(a, R)
+            titre, det = self.alerte(a, R)
             col = S.ko if a.block else S.att
             d.box(M + 1, y - 0.5, 4.2, 4.2, fill=col)
             txt = self.texte_libre(titre + (" : " + det if det else ""))
@@ -315,7 +337,7 @@ class Note:
             d.t(M + 9, y, "+ " + str(len(al) - 3) + " autre(s) point(s) signalé(s) — voir le rapport détaillé.", S.f_b, 6.4, S.mut)
         # en-tête compact : deux lignes d'objets, puis la ligne des efforts
         y -= 12
-        l1, l2, l3 = lignes_entete(R)
+        l1, l2, l3 = self.entete(R)
         d.t(M, y, d.fit(l1, S.f_b, S_DATA, W - 2 * M), S.f_b, S_DATA, S.ink)
         y -= S_DATA * 1.35
         d.t(M, y, d.fit(l2, S.f_b, S_DATA, W - 2 * M), S.f_b, S_DATA, S.ink)

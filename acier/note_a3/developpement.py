@@ -33,14 +33,22 @@ from acier.formats import F
 from acier.substitution import Sub, fmt, litteral, numerique
 from acier.note_a3.taux import pct_vu
 
-__all__ = ["Sub", "SubFixe", "Taux", "Texte", "Directions", "Fin", "Developpement", "Limite", "valeur", "fin",
-           "colonnes", "resultat_a3", "substitutions", "developpements", "fmt"]
+__all__ = ["Sub", "SubFixe", "SubLit", "Taux", "Texte", "Directions", "Fin", "Developpement", "Limite", "valeur", "fin",
+           "renvoi", "colonnes", "resultat_a3", "unite", "substitutions", "developpements", "fmt"]
 
 
 @dataclass
 class SubFixe(Sub):
     """Une substitution écrite à décimales FIXES, zéros gardés : chaque terme donné avec ses décimales
     (``(symbole, valeur, décimales)``) et le résultat à ``nd`` décimales — « fy/γM0 = 355/1,00 = 355,0 » (les limites)."""
+
+
+@dataclass
+class SubLit(Sub):
+    """Une substitution dont la forme LITTÉRALE est écrite par le moteur (``lit``) quand le gabarit ne la dit pas : une
+    somme terme à terme, « J = Σx² + Σy² » | « = 6 × 45² + 4 × 60² » (le gabarit nomme chaque terme : « n·x² + n·y² »).
+    La colonne du milieu reste la forme numérique du gabarit, celle que l'évaluateur des tests évalue."""
+    lit: str = ""
 
 
 @dataclass
@@ -92,6 +100,12 @@ class Limite:
     sub: Sub
 
 
+def renvoi(cle):
+    """Un RENVOI au chapitre de la vérification ``cle`` (« … (§ 4) ») : la composition le numérote
+    (``composer.renvoyer``) ; écrit par titre, il désignait plusieurs chapitres (relecture NA3 du 13/12/2026)."""
+    return "§⟨" + cle + "⟩"
+
+
 def valeur(nom, res, unit="", nd=None):
     """Une grandeur nommée, sans gabarit (« βLf = 1 », « a = 6 mm »)."""
     return Sub(nom, None, {}, res, unit, nd)
@@ -119,15 +133,33 @@ def _sep(t):
     return _SEPARATEUR.sub(" ; ", t)
 
 
+# les unités telles que l'A3 les écrit : les contraintes en N/mm², partout (NA2 ; relecture NA3 du 13/12/2026 : le
+# joint par éclisses et le pied de poteau écrivaient « MPa » sous un chapitre des limites en N/mm²) — 1 MPa = 1 N/mm²,
+# seul le mot change
+UNITES_A3 = {"MPa": "N/mm²"}
+
+
+def unite(u):
+    """L'unité ``u`` telle que l'A3 l'écrit (``UNITES_A3``)."""
+    return UNITES_A3.get(u, u)
+
+
+def _zero(t):
+    """« −0 » (un zéro signé, « |−0| ») s'écrit « 0 »."""
+    return re.sub(r"−0(,0+)?(?![\d,])", lambda m: "0" + (m.group(1) or ""), t)
+
+
 def resultat_a3(s):
     """Le résultat d'une ligne, imprimé comme un terme (quatre chiffres significatifs, ``substitution.fmt``) : la valeur
     qu'une ligne suivante reprend est celle-là, au chiffre près ; une ``SubFixe`` : ses ``nd`` décimales, zéros
-    gardés (« 355,0 ») ; un taux : une décimale, par la règle de l'écran du site (``pct_vu``)."""
+    gardés (« 355,0 ») ; un taux : une décimale, par la règle de l'écran du site (``pct_vu``). L'unité : celle de l'A3
+    (``unite`` : N/mm², jamais MPa)."""
+    un = unite(s.unit)
     if s.nd == -1:
         return pct_vu(s.res, getattr(s, "ok", True))
     if isinstance(s, SubFixe) and s.nd is not None:
-        return F(s.res, s.nd) + (" " + s.unit if s.unit else "")
-    return fmt(s.res) + (" " + s.unit if s.unit else "")
+        return _zero(F(s.res, s.nd)) + (" " + un if un else "")
+    return _zero(fmt(s.res)) + (" " + un if un else "")
 
 
 # un entier que rien n'imprime : la place d'un terme à décimales fixes, le temps que ``numerique`` écrive les autres
@@ -160,8 +192,8 @@ def colonnes(s):
     res = r if r.startswith(">") else "= " + r
     if not s.template:
         return s.nom, "", res
-    lit = _sep(litteral(s))
-    num = _sep(_numerique(s))
+    lit = _sep(getattr(s, "lit", "") or litteral(s))
+    num = _zero(_sep(_numerique(s)))
     gauche = s.nom if lit == s.nom else s.nom + " = " + lit
     milieu = "" if (num == lit or num == fmt(s.res)) else "= " + num
     return gauche, milieu, res

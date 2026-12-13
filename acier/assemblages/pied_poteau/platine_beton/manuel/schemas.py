@@ -29,6 +29,7 @@ from ....poutre_poutre.doubles_cornieres.schemas import (           # kit partag
     _rect, _poly, _path, _circle, _text, _group, _hachures, _rect_rompu)
 from ..schemas import (_etiquette, _place, _contour_union, _segment_droite, visserie, englober_efforts,
                        poser_efforts)
+from .. import schemas as SC
 from ..geometrie import clip as GE_clip
 from ..entrees import TYPE_CROSSE, TYPE_ETA, TYPE_I, TYPE_CHS, TYPE_ROND
 from . import elements as EL
@@ -85,6 +86,15 @@ def _prims_element(e, hc):
         out.append(_poly(["pp"] + hc, pts))
         out.append(_path(["ht"], _hachures(pts)))
     return out
+
+
+def _numero(t, rw, fs):
+    """(x, y) du centre du numéro de la tige ``t`` (taille 0,8·fs, du côté extérieur de sa rondelle de rayon ``rw``)
+    et la ligne de base de son texte — un obstacle pour les étiquettes (``_place``)."""
+    X, Y = t["x"], -t["y"]
+    sx, sy = (1 if t["x"] >= 0 else -1), (1 if t["y"] >= 0 else -1)
+    base = Y - sy * (rw + 0.15 * fs) + (0.75 * fs if sy < 0 else 0.0)
+    return X + sx * (rw + 0.35 * fs + 0.25 * fs), base - 0.3 * fs, base
 
 
 def plan(R, opt):
@@ -189,6 +199,9 @@ def plan(R, opt):
     # trait de la bande, ni l'une sur l'autre (cas par défaut, relecture du 01/11/2026 : « mEd » couvrait le
     # boulon 4 et « C = 339 kN » le trait de la bande) ; à défaut, l'emplacement d'origine.
     obstacles = [(t["x"], -t["y"], rw + 0.25 * fs) for t in R.tiges]
+    # … ni sur le NUMÉRO d'une tige, posé du côté extérieur de sa rondelle (relecture NA3 du 13/12/2026 : sous un
+    # soulèvement, « C = 0 kN » couvrait le numéro « 4 ») — la place que ``_numero`` lui donne plus bas
+    obstacles += [_numero(t, rw, fs)[:2] + (0.5 * fs,) for t in R.tiges]
     cs = R.console
     bande = (not opt.fabrication and R.eq_ok and cs.get("L", 0) > 0 and cs.get("m_Ed", 0) > 1e-9)
     segments = []
@@ -196,7 +209,7 @@ def plan(R, opt):
         ox, oy, nx, ny, L = cs["ox"], cs["oy"], cs["nx"], cs["ny"], cs["L"]
         segments.append(((ox, -oy), (ox + L * nx, -(oy + L * ny))))
     poses = []
-    if not opt.fabrication and R.eq_ok and R.C > 1e-6:
+    if not opt.fabrication and R.eq_ok and SC.compression_etiquetee(R):
         s.append(_circle(["pt"], R.xC, -R.yC, 0.3 * fs))
         txtC = "C = " + F(R.C, 0) + " kN"
         wC = S.tw(txtC) / 2 + 0.6 * fs
@@ -224,9 +237,9 @@ def plan(R, opt):
                                              [(X, Y - rw - 0.4 * fs), (X, Y + rw + 0.4 * fs)]])]
         piece(f"bolt{t['i']}", an, drag=ku, dsym=SYM_XG, drag2=kv, dsym2=SYM_YH)
         # le numéro du côté extérieur du boulon (vers le coin de la platine le plus proche)
-        sx, sy = (1 if t["x"] >= 0 else -1), (1 if t["y"] >= 0 else -1)
-        s.append(_text(["tx"], X + sx * (rw + 0.35 * fs), Y - sy * (rw + 0.15 * fs) + (0.75 * fs if sy < 0 else 0.0),
-                       js_str(t["i"] + 1), 0.8 * fs, "start" if sx > 0 else "end"))
+        sx = 1 if t["x"] >= 0 else -1
+        s.append(_text(["tx"], X + sx * (rw + 0.35 * fs), _numero(t, rw, fs)[2], js_str(t["i"] + 1), 0.8 * fs,
+                       "start" if sx > 0 else "end"))
         if not opt.fabrication and t.get("T", 0) > T_MIN_ETIQ:
             yl = Y - rw - 0.6 * fs if t["y"] >= 0 else Y + rw + 1.3 * fs
             txtT = "T = " + (F(t["T"], 1) if t["T"] < 10 else F(t["T"], 0)) + " kN"

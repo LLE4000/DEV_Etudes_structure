@@ -11,6 +11,7 @@ tronçon en T des ailes A et de l'aile du poteau, âme du poteau en traction, se
 (γM2,net ou γMu), boulons et cordons en chaînage. Les grandeurs sont celles du moteur ; les deux intermédiaires
 qu'il ne garde pas (Mpl,2 de l'aile du poteau, fvw,u des cordons) sont nommés ici avec sa formule."""
 import math
+from dataclasses import replace
 
 from acier.formats import F
 from acier.js import AttrDict, mn
@@ -62,7 +63,8 @@ def _bt_P(R, c):
         fted = FAMILLE.subs_ecran(vue(R), c)[2]
     frd = Sub("FRd", "min(FtRd, BpRd)", dict(FtRd=("Ft,Rd", R.Ft_Rd_g), BpRd=("Bp,Rd", R.Bp_Rd)), c.Rd, "kN")
     ou = ("Boulon le plus tendu" + (" — chaînage, la force NEd seule (γMu)" if R.tying else " sous NEd, MEd et HEd·z")
-          + " · poinçonnement de l'aile A sous la tête ou l'écrou (celui du poteau : chapitre « Poinçonnement »)")
+          + " · poinçonnement de l'aile A sous la tête ou l'écrou"
+          + (" (celui du poteau : " + D.renvoi("ppP") + ")" if R.ck.get("ppP") is not None and R.ck["ppP"].active else ""))
     return D.Developpement(c.key, ou, [fted, ft, bp, frd], D.fin(c, "Boulon le plus tendu", "Ft,Ed", "FRd"))
 
 
@@ -147,11 +149,11 @@ def _tb(R, c):
         lignes += [Sub("Veff,1,Rd (cas 2)", "(fu*" + m + "t*(e1 + (n1 - 1)*p1 - (n1 - 0.5)*d0)/g + fy*" + ("2*" if k == 2 else "")
                        + "t*Ah/(sqrt(3)*gM0))/1000", dict(v, e1=(e1_sym, e1)), N2, "kN"),
                    Sub("Veff,1,Rd", "min(V1, V2)", dict(V1=("cas 1", N1), V2=("cas 2", N2)), c.Rd, "kN")]
-    else:
-        lignes += [Texte("Cas 2 sans objet (poutre non grugée)"), Sub("Veff,1,Rd", "V1", dict(V1=("cas 1", N1)), c.Rd, "kN")]
+    else:                                 # poutre non grugée : le cas 1 seul, sans ligne « sans objet »
+        lignes[-1] = replace(lignes[-1], nom="Veff,1,Rd")
     piece = "Ailes B des cornières (× 2)" if aileB else "Âme de la poutre portée"
     ou = (piece + " : bloc arraché par la traction" + (" de chaînage (γMu)" if R.tying else "")
-          + " — cas 1 entre les rangées, cas 2 vers le bord libre")
+          + (" — cas 1 entre les rangées, cas 2 vers le bord libre" if cas2 else " entre les rangées"))
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Rupture de bloc en traction", "NEd", "Veff,1,Rd"))
 
 

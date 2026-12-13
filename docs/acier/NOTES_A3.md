@@ -1,0 +1,80 @@
+# Notes de calcul A3 du module acier — le gabarit partagé et son mode d'emploi
+
+Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'importe aucun module client,
+`tests/test_note_a3.py` § 7 le vérifie). Les assemblages en sont le premier client, les huit types
+(`acier/assemblages/note_a3*.py`). Le lot suivant y convertit les **cornières**, le **choix de profilé** et les
+**soudures** (le flambement n'a pas encore de note). Les décisions sont celles du 10/12/2026 et du 12/12/2026
+(`docs/assemblages/ASSEMBLAGES_MOTEUR.md`, « Lot du 12/12/2026 ») ; ce document dit comment s'en servir.
+
+## Ce que la note est (et ne négocie pas)
+
+- A3 paysage pour tout le document. **Page 1** : à gauche la colonne grise du DESSIN — les vues du type, cotées, aussi
+  grandes que la colonne le permet (texte imprimé à 7 pt, jamais sous 6), puis les hypothèses courtes ; deux colonnes
+  de calcul : « 1 Limites », les tableaux qui vérifient (les pinces), puis les vérifications numérotées. **Pages de
+  suite** : trois colonnes de calcul, sans colonne grise. **Le plan** (« PLAN DE PRINCIPE », titre gardé) a sa propre
+  page, après le calcul.
+- Chaque vérification : titre numéroté, référence, taux à une décimale (la règle de l'écran du site) et OK / NON OK ;
+  ligne « où / quoi » ; lignes formule | valeurs remplacées | résultat et unité ; dernière ligne η = Ed/Rd. Aucune
+  formule retirée faute de place : la note prend une page de plus (deux au plus quand c'est possible) ; le texte garde
+  sa taille ; seuls les espaces se resserrent pour ne pas laisser une page de quelques lignes.
+- Le récapitulatif finit par « Taux maximal … — dimensionnant : … » ; la conclusion est le verdict et TOUTES les
+  réserves ouvertes, nommées. Sans les taux : aucun pourcentage.
+- Pas de blabla : aucune phrase qui ne dit rien, aucune information écrite deux fois (une hypothèse ne répète pas un
+  coefficient des limites ni une valeur du calcul), contraintes en N/mm², signe moins « − », un renvoi par numéro.
+
+## Le kit (`acier/note_a3/`), une responsabilité par fichier
+
+| Fichier | Responsabilité |
+|---|---|
+| `feuille.py` | le papier, les marges, les colonnes |
+| `page.py` | la description d'une page : `Page`, `Bloc` (un chapitre), `Ligne`, `Sens`, `Tableau`, `Limites`, `Groupe`, `Vue` |
+| `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) |
+| `dessins.py` | la colonne du dessin (taille des vues, texte à 7 pt) et le contrat `Dessinateur` |
+| `composer.py` | lignes, limites, tableaux, numérotation, renvois, récapitulatif, casse d'un symbole, signe moins |
+| `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes`, `unite` |
+| `conclusion.py` | la conclusion : `Conclusion(verdict, etat, reserves)` et son dessin |
+| `taux.py`, `sans_taux.py` | le taux écrit (une décimale, règle de l'écran ; seuils : copie nommée liée par test) ; la note sans les taux |
+| `cartouche.py`, `document.py` | le cartouche des planches et l'en-tête des pages de suite ; le papier, `doc_meta`, `ecrire` |
+
+Le moteur des substitutions est `acier/substitution.py` (`Sub` : grandeur = formule = valeurs = résultat).
+
+## Convertir un module : les étapes
+
+1. **Le moteur écrit son développement** — un `developpement.py` à côté du moteur, que seule la note lit : pour
+   chaque vérification active, un `Developpement(cle, ou, lignes, fin)` ; ses `Limite` (« fy/γM0 = 355/1,00 |
+   355,0 »). Chaque résultat imprimé est une grandeur du moteur ; un intermédiaire que le moteur ne garde pas est une
+   **copie NOMMÉE**, listée en tête du fichier et prouvée par la ligne qui l'emploie. Une somme terme à terme écrit sa
+   forme littérale (`SubLit`, « J = Σx² + Σy² ») ; un renvoi à un autre chapitre s'écrit `renvoi(clé)`.
+2. **Ses cas passent l'évaluateur indépendant** (`tests/note_a3_evaluateur.py` : `verifier_developpements`,
+   `verifier_limites`, `mutations`) : chaque « valeurs remplacées », évaluée telle qu'imprimée, redonne le résultat
+   imprimé et celui du moteur. Ajouter le module à `tests/test_note_a3_substitutions.py`.
+3. **La note compose une `Page`** (le modèle : `acier/assemblages/note_a3_textes.page`) : `bandeau`, `vues` et
+   `dessinateur`, `hypotheses`, `chapitres` (`composer.chapitre_limites`, `composer.chapitre_tableau`), `groupes`
+   (`composer.bloc`), puis `composer.numeroter` et `composer.renvoyer` ; `recap` (`composer.recap`) et `recap_fin`
+   (la ligne « Taux maximal … — dimensionnant : … ») ; `conclusion` (`conclusion.dessin(Conclusion(...))` : le
+   verdict, puis chaque alerte du moteur que la note ne lève pas). `document.ecrire(page, apres)` rend les octets ;
+   `apres` dessine la planche (le plan), que le kit pose sur sa page.
+4. **Un seul générateur** : il garde la signature de la note existante (`generer_note(R, infos, chemin)`) ; le site,
+   le rapport de projet et le bouton « Note PDF » de l'écran l'appellent tous. Rien dans `modules/`.
+5. **Les preuves** : étendre `tests/test_note_a3.py` (chaque ligne imprimée telle quelle, colonne grise, pages, taille
+   du texte, plan seul sur sa page, aucun chevauchement au caractère, ≥ 6 pt dans les dessins) et les contrôles de la
+   relecture (`tests/test_note_a3_relecture.py` : un taux partout, aucune formule à opérateur sans valeurs, chaque
+   alerte nommée, N/mm², vocabulaire). Aucun taux ne change : rejouer les suites du module et sa référence gelée.
+
+## Points propres au lot suivant
+
+Les notes à convertir aujourd'hui : cornières (`acier/corniere/note.py`, A4, garde comprise ; le site :
+`api_web/note_corniere.py`), choix de profilé (`api_web/note_profil.py` : la planche des notes Poutre et Dalle, une
+par barre ; ses formules écrites par `acier/barre/ecriture`, celles de l'écran), soudures (`acier/soudures/note.py`,
+`note_calcul.py`).
+
+- **Cornières** : sa garde utilise `ndc_pdf.styles.garde_lignes` avec une légende des couleurs — la retirer d'une garde
+  A3 sans pastilles touche `ndc_pdf/styles.py` (86 suites le lisent) : le faire une fois, pour les cornières et les
+  assemblages ensemble.
+- **Choix de profilé** : ses lignes sont déjà écrites par le moteur (`acier/barre/ecriture`) : son `developpement.py`
+  les porte au contrat du kit, comme le joint par éclisses porte ses `R.subs` (`poutre_poutre/eclisses/
+  developpement.py`) ; pas de pinces, mais un chapitre de données par cas de charge (`Type.donnees` chez les
+  assemblages).
+- **Soudures** : la règle « un terme négatif élevé à une puissance s'écrit entre parenthèses » vit aussi dans
+  `acier/soudures/formules.parentheses` (ses chaînes écrites à la main) ; les deux écritures sont liées par test —
+  les fondre en convertissant la note.

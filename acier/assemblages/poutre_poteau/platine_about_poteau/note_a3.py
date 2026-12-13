@@ -7,14 +7,16 @@ Ce fichier ne fait que NOMMER ce que la note A3 lit de ce type : son développem
 par le moteur), sa synthèse, ses schémas, sa notation, de sa note A4 le bandeau, la conclusion, les hypothèses et le
 plan de principe, et les libellés de ses pinces (ceux de la famille : ``platine_about/note_a3.PINCES``)."""
 from acier.assemblages import note_a3 as A3
+from acier.assemblages import note_a3_mots as MOTS
+from acier.assemblages.note_kit import MSB
 from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre
 from acier.assemblages.poutre_poutre.platine_about.note_a3 import PINCES
 from . import developpement, schemas, synthese
-from .note import Note, PlanPrincipePP, TITRE, lignes_hypotheses
+from .note import Note, PlanPrincipePP, TITRE, segments_hypotheses
 from .notation import ref_courte, LEGENDE_REFERENCES, NOTATIONS
 
 TYPE = A3.Type(cle="platine_about_poteau", titre=TITRE, note=Note, plan=PlanPrincipePP, developpement=developpement,
-               synthese=synthese, schemas=schemas, ref=ref_courte, hypotheses=lignes_hypotheses,
+               synthese=synthese, schemas=schemas, ref=ref_courte, hypotheses=MOTS.hypotheses(segments_hypotheses, MSB),
                legende=LEGENDE_REFERENCES, notations=NOTATIONS, peindre=peindre, pinces=PINCES)
 
 

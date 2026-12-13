@@ -200,6 +200,17 @@ class Note:
     def alerte(self, a, R):
         return ligne_alerte(a, R)
 
+    def taux_assemblage(self):
+        """Le taux maximal du bandeau (la note A3 écrit celui de l'ASSEMBLAGE, règle de l'écran du site :
+        ``note_a3_textes.taux_max``)."""
+        R = self.R
+        return self.taux(R.eta_max, 1, bool(R.gov.ok) if R.gov else bool(R.verified))
+
+    def dimensionnant(self):
+        """La vérification dimensionnante du bandeau (la note A3 nomme la pince qui gouverne : ``note_a3_textes``)."""
+        R = self.R
+        return self.SYN.court(R.gov) + " (" + self.ref(R.gov.ref) + ")"
+
     def lignes_a_verifier(self, R):
         """Les lignes « À VÉRIFIER » d'une hypothèse prudente qui change le résultat (aucune par défaut)."""
         return []
@@ -297,10 +308,10 @@ class Note:
                  "#FFFFFF", col)
         x = M + w + 8
         if not self.sans_taux:
-            t1 = "η max " + self.taux(R.eta_max, 1, bool(R.gov.ok) if R.gov else bool(R.verified))
+            t1 = "η max " + self.taux_assemblage()
             d.t(x, y, t1, "Carlito-Bold", 8.6, col)
             x += d.w(t1, "Carlito-Bold", 8.6) + 5
-        t2 = (("" if self.sans_taux else "— ") + "dimensionnant : " + self.SYN.court(R.gov) + " (" + self.ref(R.gov.ref) + ")") if R.gov else ""
+        t2 = (("" if self.sans_taux else "— ") + "dimensionnant : " + self.dimensionnant()) if R.gov else ""
         if not R.geo_ok:
             t2 += " · géométrie non valide"
         if not R.dist_ok:

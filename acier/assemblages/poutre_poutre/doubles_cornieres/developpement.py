@@ -40,7 +40,7 @@ def support(R):
     """La pièce qui porte les ailes A : l'âme de la poutre principale, ou l'aile / l'âme du poteau."""
     if "aile" in R:
         return "l'aile du poteau" if R.aile else "l'âme du poteau"
-    return "l'âme de la poutre principale"
+    return "l'âme de la poutre porteuse"
 
 
 def _cornieres(R):
@@ -365,7 +365,7 @@ def developpement(R, c, propres=None):
     return f(R, c)
 
 
-def limites(R, sup="Poutre principale"):
+def limites(R, sup="Poutre porteuse"):
     """« Limites » : chaque pièce (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons (αv·fub/γM2, et 0,9·fub/γM2 si le groupe
     P est boulonné), les cordons (fvw,d) s'il y en a."""
     u = R.u

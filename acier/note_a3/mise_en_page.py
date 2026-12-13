@@ -63,7 +63,7 @@ RECAP_MIN = 3                # un récapitulatif coupé garde au moins trois lig
 # titre d'un groupe — jamais la taille du texte, son interligne, ni l'écart d'un texte à son filet. 1 : la mise en page
 # ordinaire ; AIR_SERRE : la mise en page RESSERRÉE, gardée seulement quand elle retire à la note une dernière page de
 # calcul presque vide (``ranger``)
-AIR, AIR_SERRE = 1.0, 0.4
+AIR, AIR_SERRE = 1.0, 0.2
 LEGERE = 0.5                 # une dernière page de calcul « légère » : elle porte moins d'une demi-colonne
 
 

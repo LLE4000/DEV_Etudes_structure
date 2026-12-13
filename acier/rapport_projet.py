@@ -75,6 +75,16 @@ def papier(a3):
     return A4P
 
 
+def mode_de(e):
+    """Le MODE d'un assemblage qui en a deux, pour le sommaire d'un document en A3 : le pied de poteau, son calcul
+    manuel ou sa vérification complète — deux lignes du sommaire portaient le même titre (relecture NA3 du
+    13/12/2026) ; "" pour les autres."""
+    if e.get("type") != "platine_beton":
+        return ""
+    from acier.assemblages.pied_poteau.platine_beton import entrees as EP
+    return " · calcul manuel" if EP.est_manuel(e.get("values") or {}) else " · vérification complète"
+
+
 def titre_de(type_id):
     t = registre.trouver(type_id)
     return t[1].titre if t else str(type_id)
@@ -162,7 +172,8 @@ def lignes_sommaire(elems, style, a3=False):
     seulement : la description, le taux et l'état de chaque assemblage sont au récapitulatif qui suit (une information
     à un seul endroit, décision du 12/12/2026) ; l'A4 garde son sommaire, à l'octet."""
     if a3:
-        return [dict(titre=f"{modele.repere(e) or '—'} — {titre_de(e['type'])}", pages=n) for (e, _i, _p, n) in elems]
+        return [dict(titre=f"{modele.repere(e) or '—'} — {titre_de(e['type'])}{mode_de(e)}", pages=n)
+                for (e, _i, _p, n) in elems]
     return [dict(titre=f"{modele.repere(e) or '—'} — {titre_de(e['type'])}",
                  sous=modele.description(e.get("values")), etat=ETATS[info["etat"]],
                  couleur=_couleur(style, info["etat"]), pages=n)

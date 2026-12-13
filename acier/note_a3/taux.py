@@ -9,7 +9,24 @@ l'A3 (blocs, récapitulatif, taux par élément du bandeau, récapitulatif du do
 import math
 
 from acier.formats import F, fixe
-from acier.garde_corps import membres as ME
+
+# les SEUILS des couleurs d'un taux — COPIE NOMMÉE de la source unique du site (``acier/garde_corps/membres.py`` :
+# ``SEUIL_ATTENTION``, ``SEUIL_NOK``, ``statut``, qu'importent l'écran et ses modules). Le kit n'importe aucun module
+# client (relecture NA3 du 13/12/2026 : il importait le paquet du garde-corps, que le contrôle d'indépendance ne voyait
+# pas) ; déplacer la source changerait l'empreinte de calcul de chaque module du site. tests/test_note_a3_relecture.py
+# lie les deux (mêmes seuils, même bande pour chaque taux).
+SEUIL_ATTENTION, SEUIL_NOK = 0.95, 1.0
+OK, ATTENTION, NOK = "ok", "attention", "nok"
+
+
+def statut(eta):
+    """La bande d'un taux : « ok » sous ``SEUIL_ATTENTION``, « attention » jusqu'à ``SEUIL_NOK``, « nok » au-delà —
+    la règle de ``acier/garde_corps/membres.statut`` (copie nommée)."""
+    if eta > SEUIL_NOK:
+        return NOK
+    if eta >= SEUIL_ATTENTION:
+        return ATTENTION
+    return OK
 
 # les décimales d'un taux, partout dans une note A3 (décision du propriétaire du 10/12/2026 : « les taux gardent UNE
 # décimale », le formateur du site)
@@ -23,7 +40,7 @@ def taux_vu(eta, ok=True, nd=DECIMALES):
     ``api_web.assemblages.taux_c`` (``eta_vu`` puis ``taux`` : ``commun.pct``, plafonné à 999 %) ; la note ne lit pas
     l'écran (le paquet de la note et le moteur n'importent pas api_web) — tests/test_note_a3.py § 6 les lie, aux bords
     des bandes. Un taux déclaré vérifié (``ok``) ne passe pas 100 % ; l'arrondi (demi vers l'extérieur, ``fixe``) ne
-    quitte pas la bande de la couleur (les seuils : ``membres.statut``, la source du site). None : None."""
+    quitte pas la bande de la couleur (les seuils : ``statut``, copie nommée de ``membres.statut``, la source du site). None : None."""
     if eta is None or not isinstance(eta, (int, float)) or math.isnan(eta):
         return None
     if ok and math.isfinite(eta) and eta > 1:
@@ -32,10 +49,10 @@ def taux_vu(eta, ok=True, nd=DECIMALES):
         eta = PLAFOND
     k = 10 ** nd
     v = float(fixe(eta * 100, nd))
-    st = ME.statut(eta)
-    if st == ME.NOK:
+    st = statut(eta)
+    if st == NOK:
         v = max(v, 100 + 1 / k)
-    elif st == ME.ATTENTION:
+    elif st == ATTENTION:
         v = min(max(v, 95.0), 100.0)
     else:
         v = min(v, 95 - 1 / k)

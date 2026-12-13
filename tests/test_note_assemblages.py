@@ -241,7 +241,7 @@ def ligne_combinaison(pdf, page, nom):
 
 def nombre(t):
     """« -12,00 » → -12.0"""
-    return float(t.replace(",", "."))
+    return float(t.replace(",", ".").replace("−", "-"))      # (13/12/2026 : le tableau écrit le signe moins « − »)
 
 
 def controle_eclisses(nom, el, r, pdf, p1, e):
@@ -449,19 +449,19 @@ if chk("un état où la géométrie gouverne la tête de l'écran (pince non con
     ok_geo, info_geo = controle_geometrie(GEO)
     chk("géométrie : le récapitulatif dit le taux de la tête de l'écran (pas le η du moteur seul) et nomme la géométrie",
         ok_geo, info_geo)
-    # (relecture du 09/11/2026) la PAGE de l'assemblage reste celle du générateur validé : quand la géométrie gouverne,
-    # elle écrit le η max du MOTEUR et « NON VÉRIFIÉ », pas le taux de pince de l'écran. L'écart est MESURÉ ici et ÉCRIT
-    # (MODULES_SITE.md § 4 quinquies, qui disait que chaque page d'assemblage porte le η de l'écran) : ce contrôle lie
-    # l'écrit à la mesure
+    # (relecture du 09/11/2026) la page de l'assemblage gardait le η max du MOTEUR quand la géométrie gouverne, le
+    # récapitulatif le taux de l'écran. (13/12/2026, relecture NA3 — le harnais SUIT : une seule règle, celle de
+    # l'écran, pour le bandeau de la note, la fin de son récapitulatif, le récapitulatif du site et celui de Streamlit
+    # — acier/assemblages/taux_assemblage.py ; l'écrit, MODULES_SITE.md, le dit, et ce contrôle le lie à la mesure)
     p_geo = texte(note(GEO)[1], 3, 3)
     m_geo = _ETA_PDF.search(p_geo)
     eta_page, eta_tete = (pourcent(m_geo.group(1)) if m_geo else None), pourcent(chiffres_ecran(ecran(GEO))["taux"])
     with open(os.path.join(RACINE, "docs", "site", "MODULES_SITE.md"), encoding="utf-8") as fh:
         doc_site = fh.read()
-    chk("géométrie : la page de l'assemblage garde le η max du moteur (pas le taux de l'écran) avec « NON VÉRIFIÉ » — "
-        "écart écrit dans MODULES_SITE.md",
-        eta_page is not None and abs(eta_page - eta_tete) >= 1.0 and "NON VÉRIFIÉ" in p_geo
-        and "sauf quand la GÉOMÉTRIE gouverne" in doc_site, (eta_page, eta_tete))
+    chk("géométrie : la page de l'assemblage écrit le taux de l'écran (la pince qui gouverne) avec « NON VÉRIFIÉ » — "
+        "règle écrite dans MODULES_SITE.md",
+        eta_page is not None and abs(eta_page - eta_tete) <= 0.5 and "NON VÉRIFIÉ" in p_geo
+        and "même quand la GÉOMÉTRIE gouverne" in doc_site, (eta_page, eta_tete))
 
 # ===================================================================== 4. la parité avec le rapport de projet Streamlit
 print("— 4. parité avec le rapport de projet de l'écran Streamlit")
@@ -491,8 +491,10 @@ if GEO is not None:
     pr = {"assemblages": [{"id": 1, "type": GEO["type"], "values": GEO["values"], "visserie": GEO["visserie"]}], "suivant": 2}
     st_ = texte(RP.generer_rapport(pr, NA.infos_projet(INFOS)), 2, 2)
     si_ = texte(note(GEO)[1], 2, 2)
-    chk("géométrie : seule la ligne du récapitulatif diffère de Streamlit (le taux et la cause de l'écran)",
-        st_ != si_ and "Géométrie" in si_ and "Géométrie" not in st_)
+    # (13/12/2026, relecture NA3 — le harnais SUIT : le rapport de Streamlit écrit la même ligne que le site,
+    # note_a3.ligne_recap ; seule différait la ligne du récapitulatif, le taux et la cause de l'écran)
+    chk("géométrie : le récapitulatif de Streamlit est celui du site, ligne pour ligne (le taux et la cause de l'écran)",
+        st_ == si_ and "Géométrie" in si_)
 
 # ===================================================================== 5. les refus
 print("— 5. les refus")

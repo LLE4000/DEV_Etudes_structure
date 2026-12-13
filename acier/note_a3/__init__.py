@@ -30,9 +30,12 @@ chacun :
 - ``composer.py`` : du développement écrit par le moteur aux chapitres (lignes, dernière ligne, limites, tableau
   qui vérifie, numérotation, récapitulatif) ;
 - ``developpement.py`` : le CONTRAT que le moteur du client remplit (``Developpement``, ``Fin``, ``Limite``,
-  ``SubFixe``, ``Taux``, ``Texte``, ``Directions``, ``colonnes``) ; la substitution elle-même (``Sub``) est le moteur
+  ``SubFixe``, ``SubLit``, ``Taux``, ``Texte``, ``Directions``, ``renvoi``, ``colonnes``, ``unite``) ; la substitution elle-même (``Sub``) est le moteur
   des substitutions du module acier, ``acier/substitution.py`` (les écrans s'en servent aussi) ;
-- ``taux.py`` : le taux écrit (la règle de l'écran du site, une décimale) ; ``sans_taux.py`` : la note sans les taux ;
+- ``taux.py`` : le taux écrit (la règle de l'écran du site, une décimale ; ses seuils de couleur, copie NOMMÉE de ceux
+  du site, liée par tests/test_note_a3_relecture.py) ; ``sans_taux.py`` : la note sans les taux ;
+- ``conclusion.py`` : la conclusion — le verdict et TOUTES les réserves ouvertes, dessinés de la même façon dans toutes
+  les notes ;
 - ``cartouche.py`` : le cartouche des planches et l'en-tête des pages de suite ;
 - ``document.py`` : le papier du document, la tête de la note (``doc_meta``) et l'écriture (``ecrire``).
 
@@ -46,8 +49,10 @@ MODE D'EMPLOI — ce qu'un module client fournit (les assemblages le font : ``ac
    ``verifier_limites``, ``mutations``) : chaque « valeurs remplacées » évaluée redonne le résultat du moteur.
 3. Sa NOTE compose une ``page.Page`` :
    - ``bandeau(d) → y`` (sa tête de page 1) et ``conclusion(d, x, w) → hauteur`` (ou None) : le verdict et les
-     réserves ouvertes, rien d'autre ; elle se dessine au bas de la page (``feuille.BAS``), le kit la POSE sous le
-     récapitulatif, sur la dernière page de calcul ;
+     réserves ouvertes, rien d'autre — ``conclusion.dessin(conclusion.Conclusion(verdict, etat, reserves))`` : la
+     phrase du statut et de la norme, puis CHAQUE réserve ouverte (chaque alerte du moteur que la note ne lève pas),
+     nommée ; jamais « + n autre(s) point(s) », jamais une hypothèse ; elle se dessine au bas de la page
+     (``feuille.BAS``), le kit la POSE sous le récapitulatif, sur la dernière page de calcul ;
    - ``vues`` : des ``page.Vue(titre, fabrique)`` — ``fabrique(fs)`` refait la vue, COTÉE, avec un texte de taille
      ``fs`` (ses unités ; 0 : sa taille par défaut) — et un ``dessinateur`` (``dessins.Dessinateur`` : ``boite``,
      ``fs``, ``plus_petit_texte``, ``marge``, ``peindre``) ;
@@ -56,14 +61,19 @@ MODE D'EMPLOI — ce qu'un module client fournit (les assemblages le font : ``ac
      (``composer.chapitre_tableau`` : les pinces et entraxes) ;
    - ``groupes`` : ses vérifications par élément (``page.Groupe``), chacune ``composer.bloc(dev, clé, titre, réf,
      eta, ok, sans)`` ; ``composer.numeroter(chapitres, groupes)`` donne le numéro du récapitulatif ;
-   - ``recap`` (``composer.recap``) et ``recap_fin`` (ses lignes de fin : les verdicts que le tableau ne porte pas —
-     pas le taux maximal, que le bandeau donne déjà), ``pied`` (deux lignes : références, notations), ``doc``
-     (``document.doc_meta(infos)``) ;
+   - ``recap`` (``composer.recap``) et ``recap_fin`` (ses lignes de fin : les verdicts que le tableau ne porte pas,
+     puis « Taux maximal … — dimensionnant : … », « Dimensionnant : … » sans les taux — le style du 10/12/2026, celui
+     des notes du bureau), ``pied`` (deux lignes : références, notations), ``doc`` (``document.doc_meta(infos)``) ;
+   - un RENVOI à un autre chapitre s'écrit ``developpement.renvoi(clé)`` dans une ligne « où / quoi » ou un ``Texte`` :
+     ``composer.renvoyer`` le numérote (« (§ 4) ») après ``numeroter`` ;
    puis ``document.ecrire(page, apres)`` rend les octets ; ``apres(d, note)`` dessine sa planche, s'il en a une, sur
    la page neuve que le kit lui ouvre après le calcul.
    Ses textes FIXES (titres, lignes « où / quoi », hypothèses, pieds) sont courts et techniques : une ligne « où /
    quoi » ne répète ni le titre, ni la référence, ni la désignation d'une pièce que le bandeau, les limites ou les
-   formules donnent déjà ; pas de phrase d'introduction ou de conclusion qui ne dit rien.
+   formules donnent déjà ; une hypothèse ne répète ni un coefficient des limites ni une valeur que le calcul imprime ;
+   pas de phrase d'introduction ou de conclusion qui ne dit rien. Les contraintes s'écrivent en N/mm²
+   (``developpement.unite``), un nombre négatif avec le signe moins (« −89,0 »), une ligne « où / quoi » garde la casse
+   d'un symbole (« mEd », « βN » : ``composer.majuscule``).
 4. Sans les taux (``sans_taux.sans_taux(doc)``), ses textes libres passent par ``sans_taux.masquer``.
 5. Son générateur garde la signature de sa note (``generer_note(R, infos, chemin)``) : le site, le rapport de
    projet et le bouton « Note PDF » de son écran l'appellent tous."""

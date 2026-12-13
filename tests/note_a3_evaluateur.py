@@ -199,7 +199,9 @@ def verifier_developpements(nom, developper, cas, chk, sans_formule=frozenset(),
                     autre = par_nom.get(val[0])
                     if autre is None or autre is s or autre.nd == -1:
                         continue
-                    imprime = D.resultat_a3(autre)[:-len(autre.unit) - 1] if autre.unit else D.resultat_a3(autre)
+                    # (l'unité telle que l'A3 l'écrit : D.unite — « MPa » du moteur s'imprime « N/mm² », 13/12/2026)
+                    un = D.unite(autre.unit)
+                    imprime = D.resultat_a3(autre)[:-len(un) - 1] if un else D.resultat_a3(autre)
                     if terme(val) != imprime:
                         incoherents.append(f"{nc}/{c.key} : {val[0]} = {terme(val)} dans « {s.nom} », {imprime} sur sa ligne")
             n_subs += prouvees
