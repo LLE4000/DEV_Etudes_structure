@@ -14,8 +14,14 @@ coupe de deux plats se posent à côté, dans leur encart.
 Monochrome lisible : la charge a une pointe pleine, un flux un chevron ouvert ; un bout non efficace est hachuré ; ⊙/⊗
 sont des symboles ; le texte dit le reste. Rien n'est calculé ici (R3) : les nombres sont ceux du moteur, placés par la
 scène. Unités : la scène en mm (y vers le haut), la toile en points (pt).
+
+La note A3 (NA4 4/7, gabarit des notes acier) le peint dans sa colonne grise, aussi grand que la colonne le permet :
+``libre`` (l'échelle qui remplit le cadre, pas une échelle normalisée) et ``kt``, le facteur de TOUS ses textes (les
+étiquettes de la scène, placées à cette taille, les noms, le repère, les marges des cotes), que la mise en page règle pour
+que le plus petit (``PETIT`` × kt) s'imprime à 7 pt. Par défaut (kt = 1, échelle normalisée) le croquis est celui d'avant.
 """
 import math
+import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from ndc_pdf.kit import hx
@@ -27,6 +33,10 @@ PT_PAR_MM = 72.0 / 25.4
 ECHELLES = (1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 500)
 TAILLE = 7.0                          # pt : le corps des étiquettes du croquis
 F_ETIQ = TAILLE / SC.CORPS["critique"]  # une étiquette de la scène (corps de l'écran, px) → la note (pt)
+# le plus petit texte du croquis : celui des étiquettes les plus petites de la scène (un nom, une pastille) — les noms des
+# pièces, le repère, « axe neutre », les textes des encarts s'écrivent à cette taille (NA4 4/7 : 5,8 et 6 pt avant)
+PETIT = F_ETIQ * SC.CORPS["nom"]
+_INDICE = re.compile(r"(?<=[^\W\d_])_(?=[^\W_])")      # l'indice d'un symbole de la scène (« M_z ») : écrit en ligne
 INK, MUT, GRIS_F = "#15181F", "#6E7480", "#EEF0F4"
 CORDON, CORDON_C = "#B07A1E", "#FBF3E2"     # ocre : le cordon efficace (plein) ; ses bouts non efficaces (hachés)
 ROUGE, TEAL, VIOLET, DOUBLON = "#9C3341", "#1D6F66", "#5B4A8A", "#B4293A"
@@ -36,8 +46,8 @@ POLICE, POLICE_G = "Carlito", "Carlito-Bold"
 class Toile:
     """La transformation scène (mm) → page (pt) d'un croquis, et ses primitives."""
 
-    def __init__(self, d, s: float, cx_mm: float, cy_mm: float, cx: float, cy: float):
-        self.d, self.c, self.s = d, d.c, s
+    def __init__(self, d, s: float, cx_mm: float, cy_mm: float, cx: float, cy: float, kt: float = 1.0):
+        self.d, self.c, self.s, self.kt = d, d.c, s, kt                 # kt : le facteur de tous les textes
         self.cx_mm, self.cy_mm, self.cx, self.cy = cx_mm, cy_mm, cx, cy
 
     def P(self, p: Sequence[float]) -> Tuple[float, float]:
@@ -131,14 +141,20 @@ class Toile:
             self.c.line(dr[0], dr[1], x2, y2)
 
     def texte(self, p, txt: str, taille: float, col: str = INK, gras: bool = False, align: str = "center", mm: bool = True) -> None:
+        """Un texte de ``taille`` pt (× ``kt``) ; une étiquette de la scène passe par ``etiquette``, déjà à sa taille."""
         x, y = self.P(p) if mm else p
+        self._texte(x, y, txt, taille * self.kt, col, gras, align)
+
+    def _texte(self, x: float, y: float, txt: str, taille: float, col: str, gras: bool, align: str) -> None:
         self.d.t(x, y - taille * 0.34, txt, POLICE_G if gras else POLICE, taille, col, align)
 
     def etiquette(self, lab: Dict, col: str = INK, gras: bool = False, fond: Optional[str] = "#FFFFFF", bord: Optional[str] = None) -> None:
-        """Une étiquette placée par la scène : son fond (blanc, sous le texte : lisible sur une hachure), son texte."""
-        taille = lab["corps"] * F_ETIQ
+        """Une étiquette placée par la scène : son fond (blanc, sous le texte : lisible sur une hachure), son texte — un
+        indice de la scène écrit en ligne (« M_z » → « Mz », comme les formules de la note ; l'écran le met en indice)."""
+        taille = lab["corps"] * F_ETIQ * self.kt
         x, y = self.P((lab["x"], lab["y"]))
-        w = self.d.w(lab["texte"], POLICE_G if gras else POLICE, taille) + 3.0
+        texte = _INDICE.sub("", lab["texte"])
+        w = self.d.w(texte, POLICE_G if gras else POLICE, taille) + 3.0
         h = taille + 2.4
         if fond or bord:
             if fond:
@@ -146,7 +162,7 @@ class Toile:
             if bord:
                 self.trait(bord, 0.4)
             self.c.roundRect(x - w / 2, y - h / 2, w, h, 1.2, stroke=1 if bord else 0, fill=1 if fond else 0)
-        self.texte((x, y), lab["texte"], taille, col, gras, mm=False)
+        self._texte(x, y, texte, taille, col, gras, "center")
 
 
 def echelle(e: Sequence[float], w: float, h: float, marges: Dict[str, float]) -> Tuple[float, int]:
@@ -165,6 +181,22 @@ def echelle(e: Sequence[float], w: float, h: float, marges: Dict[str, float]) ->
 MARGES = {"l": 26.0, "r": 30.0, "t": 34.0, "b": 34.0}      # pt : la place des cotes et des étiquettes autour de l'étendue
 
 
+def marges(kt: float = 1.0) -> Dict[str, float]:
+    """La place des cotes et des étiquettes autour de l'étendue, pour des textes au facteur ``kt``."""
+    return {k: v * kt for k, v in MARGES.items()}
+
+
+def hauteur_libre(sc: Dict, w: float, kt: float = 1.0) -> float:
+    """La hauteur (pt) du croquis de largeur ``w`` peint à l'échelle LIBRE (celle qui remplit la largeur) et aux textes
+    ``kt`` : l'étendue à cette échelle, marges comprises (la note A3)."""
+    e = sc.get("etendue")
+    if not e:
+        return 110.0 * kt
+    m = marges(kt)
+    s = (w - m["l"] - m["r"]) / max(e[2] - e[0], 1.0)
+    return max(e[3] - e[1], 1.0) * s + m["t"] + m["b"]
+
+
 def hauteur(sc: Dict, w: float, h_max: float, h_min: float = 110.0) -> float:
     """La hauteur (pt) qu'il faut au croquis de largeur ``w`` : celle de l'étendue à son échelle, marges comprises — le
     croquis ne prend pas plus de place qu'il n'en a besoin (la place qu'il laisse va au tableau des cordons)."""
@@ -175,19 +207,25 @@ def hauteur(sc: Dict, w: float, h_max: float, h_min: float = 110.0) -> float:
     return min(h_max, max(h_min, (e[3] - e[1]) * s + MARGES["t"] + MARGES["b"]))
 
 
-def peindre(d, sc: Dict, x: float, y: float, w: float, h: float) -> Dict:
-    """Peint le croquis de la scène ``sc`` dans le rectangle (x, y, w, h) de la page (pt, origine en bas à gauche).
-    Rend {"echelle": n (1:n), "etiquettes": celles de la scène, "s": pt par mm, "legende": les symboles dessinés}."""
+def peindre(d, sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0, libre: bool = False, taux: bool = True) -> Dict:
+    """Peint le croquis de la scène ``sc`` dans le rectangle (x, y, w, h) de la page (pt, origine en bas à gauche) ; ``kt``
+    : le facteur de tous les textes ; ``libre`` : l'échelle qui remplit le cadre (la note A3), sinon la plus grande échelle
+    normalisée qui tient ; ``taux`` faux (la note sans les taux) : les points critiques restent marqués ◉, sans leur taux.
+    Rend {"echelle": n (1:n, None à l'échelle libre), "etiquettes": celles de la scène, "s": pt par mm, "legende": les
+    symboles dessinés}."""
     e = sc.get("etendue")
     if not e:
         return {"echelle": None, "etiquettes": [], "s": None, "legende": set()}
-    marges = MARGES
-    s, n = echelle(e, w, h, marges)
-    T = Toile(d, s, (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, x + (w + marges["l"] - marges["r"]) / 2, y + (h + marges["b"] - marges["t"]) / 2)
+    mg = marges(kt)
+    if libre:
+        s, n = min((w - mg["l"] - mg["r"]) / max(e[2] - e[0], 1.0), (h - mg["t"] - mg["b"]) / max(e[3] - e[1], 1.0)), None
+    else:
+        s, n = echelle(e, w, h, mg)
+    T = Toile(d, s, (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, x + (w + mg["l"] - mg["r"]) / 2, y + (h + mg["b"] - mg["t"]) / 2, kt)
     k = 1.0 / s                                             # mm par pt
     cadre = [T.cx_mm - (T.cx - x - 2) * k, T.cy_mm - (T.cy - y - 2) * k, T.cx_mm + (x + w - T.cx - 2) * k, T.cy_mm + (y + h - T.cy - 2) * k]
-    labs = SC.etiquettes(sc, "note", k * F_ETIQ, cadre)
-    par = {lab["cle"]: lab for lab in labs}
+    labs = SC.etiquettes(sc, "note", k * F_ETIQ * kt, cadre)
+    par = {lab["cle"]: lab for lab in labs if taux or not lab["cle"].startswith("critique:")}
     T.c.saveState()
     pp = T.c.beginPath()
     pp.rect(x, y, w, h)
@@ -282,17 +320,17 @@ def _pieces(T: Toile, sc: Dict, cadre) -> None:
             x1, y1 = max(bx[0] - m, cadre[0]), max(bx[1] - m, cadre[1])
             x2, y2 = min(bx[2] + m, cadre[2]), min(bx[3] + m, cadre[3])
             T.poly([(x1, y1), (x2, y1), (x2, y2), (x1, y2)], fond=GRIS_F)
-            T.texte((x1 + 3.0 / T.s, y2 - 6.0 / T.s), pc["nom"], 5.8, MUT, align="left")
+            T.texte((x1 + 3.0 / T.s, y2 - 6.0 * T.kt / T.s), pc["nom"], PETIT, MUT, align="left")
         elif pc["sorte"] == "carre":
             x1, y1, x2, y2 = pc["boite"]
             x1, y1, x2, y2 = max(x1, cadre[0]), max(y1, cadre[1]), min(x2, cadre[2]), min(y2, cadre[3])
             T.poly([(x1, y1), (x2, y1), (x2, y2), (x1, y2)], fond=GRIS_F)
-            T.texte((x1 + 3.0 / T.s, y2 - 6.0 / T.s), pc["nom"], 5.8, MUT, align="left")
+            T.texte((x1 + 3.0 / T.s, y2 - 6.0 * T.kt / T.s), pc["nom"], PETIT, MUT, align="left")
         elif pc["sorte"] == "polygone" and pc.get("points"):
             T.poly(pc["points"], fond="#FFFFFF", col=INK, lw=0.8)
             if pc["cle"] == "plat" and pc.get("nom") != "plat":          # (« plat ×2 » : deux plats, nommés ; un plat : la phrase le dit)
                 bx = SC.boite(pc["points"])
-                T.texte(((bx[0] + bx[2]) / 2, bx[3] - 7.0 / T.s), pc["nom"], 5.8, MUT)
+                T.texte(((bx[0] + bx[2]) / 2, bx[3] - 7.0 * T.kt / T.s), pc["nom"], PETIT, MUT)
         elif pc["sorte"] == "anneau":
             r, ri = pc["r_ext"], pc["r_int"]
             T.cercle(pc["c"], r * T.s, fond="#D9DDE4", col=INK, lw=0.8)
@@ -414,10 +452,10 @@ def _hors_plan(T: Toile, sc: Dict, cadre) -> None:
     T.ligne(a, b, VIOLET, 0.5, (6, 2, 1.2, 2))
     if abs(dx) >= abs(dy):                  # un axe couché : son nom au-dessus de son bout droit, dans le dessin
         x, y = T.P(a if a[0] >= b[0] else b)
-        T.texte((x - 2.0, y + 5.0), "axe neutre", 6.0, VIOLET, align="right", mm=False)
+        T.texte((x - 2.0, y + 5.0 * T.kt), "axe neutre", PETIT, VIOLET, align="right", mm=False)
     else:                                   # un axe debout : à droite de son bout haut
         x, y = T.P(a if a[1] >= b[1] else b)
-        T.texte((x + 3.0, y - 2.0), "axe neutre", 6.0, VIOLET, align="left", mm=False)
+        T.texte((x + 3.0, y - 2.0 * T.kt), "axe neutre", PETIT, VIOLET, align="left", mm=False)
 
 
 def _g(T: Toile, sc: Dict, par: Dict) -> None:
@@ -453,7 +491,7 @@ def _renvoi(T: Toile, ancre, lab: Dict, r0: float, col: str = INK) -> None:
     (``r0`` pt autour de l'ancre) au bord le plus proche de l'étiquette."""
     ax, ay = T.P(ancre)
     lx, ly = T.P((lab["x"], lab["y"]))
-    taille = lab["corps"] * F_ETIQ
+    taille = lab["corps"] * F_ETIQ * T.kt
     w = T.d.w(lab["texte"], POLICE_G, taille) / 2 + 2.0
     h = taille / 2 + 1.5
     bx, by = min(max(ax, lx - w), lx + w), min(max(ay, ly - h), ly + h)
@@ -471,7 +509,7 @@ def _charge(T: Toile, sc: Dict, par: Dict) -> None:
     if not ch:
         return
     R = ch["R"]
-    lg = SC.LONGUEUR_CHARGE * F_ETIQ / T.s
+    lg = SC.LONGUEUR_CHARGE * F_ETIQ * T.kt / T.s
     comps = {c["cle"]: c for c in ch["composantes"]}
     if not ch["vide"]:
         plan = ch.get("plan") or [0.0, 0.0]
@@ -550,25 +588,29 @@ def _critiques(T: Toile, sc: Dict, par: Dict) -> None:
 def _axes(T: Toile, sc: Dict, x: float, y: float) -> None:
     """Le repère, en bas à gauche : x →, y ↑, z ⊙ (vers l'observateur) — les noms du moteur (``noms_axes``)."""
     n = sc.get("noms_axes") or ["x", "y", "z"]
-    o = (x + 8.0, y + 8.0)
-    L = 13.0
+    k = T.kt                                # (le repère suit ses textes)
+    o = (x + 8.0 * k, y + 8.0 * k)
+    L = 13.0 * k
     T.fleche(o, (o[0] + L, o[1]), MUT, 0.6, 3.0, mm=False)
     T.fleche(o, (o[0], o[1] + L), MUT, 0.6, 3.0, mm=False)
-    T.texte((o[0] + L + 3.2, o[1]), n[0], 6.0, MUT, True, mm=False)
-    T.texte((o[0], o[1] + L + 3.6), n[1], 6.0, MUT, True, mm=False)
-    T.cercle((o[0] + L + 4.0, o[1] + 8.0), 2.0, fond="#FFFFFF", col=MUT, lw=0.5, mm=False)
-    T.cercle((o[0] + L + 4.0, o[1] + 8.0), 0.6, fond=MUT, mm=False)
-    T.texte((o[0] + L + 7.6, o[1] + 8.0), n[2], 6.0, MUT, True, align="left", mm=False)
+    T.texte((o[0] + L + 3.2 * k, o[1]), n[0], PETIT, MUT, True, mm=False)
+    T.texte((o[0], o[1] + L + 3.6 * k), n[1], PETIT, MUT, True, mm=False)
+    T.cercle((o[0] + L + 4.0 * k, o[1] + 8.0 * k), 2.0 * k, fond="#FFFFFF", col=MUT, lw=0.5, mm=False)
+    T.cercle((o[0] + L + 4.0 * k, o[1] + 8.0 * k), 0.6 * k, fond=MUT, mm=False)
+    T.texte((o[0] + L + 7.6 * k, o[1] + 8.0 * k), n[2], PETIT, MUT, True, align="left", mm=False)
 
 
 # ------------------------------------------------------------------ les encarts : l'élévation d'une pièce posée, la coupe de deux plats
-def peindre_elevation(d, enc: Dict, sc: Dict, texte_charge: str, x: float, y: float, w: float, h: float) -> None:
+def peindre_elevation(d, enc: Dict, sc: Dict, texte_charge: str, x: float, y: float, w: float, h: float, kt: float = 1.0,
+                      titre: bool = True) -> None:
     """L'élévation d'un montant (une pose) : le support, la pièce le long de son axe, la cote de hauteur z (saisie), la force
-    globale à sa hauteur (pointe pleine, son texte signé). Un schéma, pas une échelle : la hauteur est cotée."""
-    T = Toile(d, 1.0, 0.0, 0.0, 0.0, 0.0)
+    globale à sa hauteur (pointe pleine, son texte signé). Un schéma, pas une échelle : la hauteur est cotée. ``kt`` : le
+    facteur des textes ; ``titre`` faux : la note A3 pose le titre au-dessus de la vue."""
+    T = Toile(d, 1.0, 0.0, 0.0, 0.0, 0.0, kt)
     c = d.c
     pose = enc.get("pose", "debout")
-    d.t(x, y + h - 6.5, "élévation", POLICE, 6.0, MUT)
+    if titre:
+        d.t(x, y + h - 6.5, "élévation", POLICE, PETIT * kt, MUT)
     # le pied, la direction de l'axe (dans le plan d'élévation X horizontal, Z vertical)
     ax = {"debout": (0.0, 1.0), "paroi": (1.0, 0.0), "sous_face": (0.0, -1.0)}.get(pose)
     if ax is None:
@@ -605,21 +647,23 @@ def peindre_elevation(d, enc: Dict, sc: Dict, texte_charge: str, x: float, y: fl
                 INK, 0.7, mm=False)
     m = ((a_[0] + b_[0]) / 2 + nrm[0] * 6 * cote_s, (a_[1] + b_[1]) / 2 + nrm[1] * 6 * cote_s)
     z = float(enc.get("z") or 0.0)
-    T.texte(m, "z " + SC._nb(z), 6.0, INK, True, mm=False)
+    T.texte(m, "z " + SC._nb(z), PETIT, INK, True, mm=False)
     nF = math.hypot(fx, fz)
     if nF > 1e-9 and not enc.get("en_G"):
         u = (fx / nF, fz / nF)
         T.fleche((tete[0] - u[0] * 20, tete[1] - u[1] * 20), tete, ROUGE, 1.1, 4.4, mm=False)
-        T.texte((tete[0] - u[0] * 20 + (2 if u[0] >= 0 else -2), tete[1] - u[1] * 20 + 6.5), texte_charge, 6.0, ROUGE, True,
+        T.texte((tete[0] - u[0] * 20 + (2 if u[0] >= 0 else -2), tete[1] - u[1] * 20 + 6.5 * kt), texte_charge, PETIT, ROUGE, True,
                 align="left" if u[0] < 0 else "right", mm=False)
     T.cercle(tete, 1.6, fond="#FFFFFF", col=ROUGE, lw=0.8, mm=False)
 
 
-def peindre_coupe(d, enc: Dict, x: float, y: float, w: float, h: float) -> None:
+def peindre_coupe(d, enc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0, titre: bool = True) -> None:
     """La coupe de deux plats, vue de dessus : l'âme entre ses deux plats (avant, arrière), nommés ; dessous, le partage
-    « ½ chacun », son refus (« N +5 kN : partage ✕ ») ou « efforts de chaque plat »."""
-    T = Toile(d, 1.0, 0.0, 0.0, 0.0, 0.0)
-    d.t(x, y + h - 6.5, "coupe · vue de dessus", POLICE, 6.0, MUT)
+    « ½ chacun », son refus (« N +5 kN : partage ✕ ») ou « efforts de chaque plat ». ``kt`` : le facteur des textes ;
+    ``titre`` faux : la note A3 pose le titre au-dessus de la vue."""
+    T = Toile(d, 1.0, 0.0, 0.0, 0.0, 0.0, kt)
+    if titre:
+        d.t(x, y + h - 6.5, "coupe · vue de dessus", POLICE, PETIT * kt, MUT)
     cx = x + w / 2
     y1, y2 = y + 22.0, y + h - 16.0
     ep, tp = 7.0, 4.0
@@ -628,8 +672,8 @@ def peindre_coupe(d, enc: Dict, x: float, y: float, w: float, h: float) -> None:
         xa = cx + s_ * ep / 2
         xb = xa + s_ * tp
         T.poly([(min(xa, xb), y1 + 8), (max(xa, xb), y1 + 8), (max(xa, xb), y2 - 8), (min(xa, xb), y2 - 8)], fond="#FFFFFF", col=INK, lw=0.7, mm=False)
-        d.t(xb + s_ * 4, (y1 + y2) / 2 - 2, "plat " + nom, POLICE, 6.0, INK, "left" if s_ > 0 else "right")
-    d.t(cx, y2 + 9, "âme", POLICE, 6.0, MUT, "center")
+        d.t(xb + s_ * 4, (y1 + y2) / 2 - 2, "plat " + nom, POLICE, PETIT * kt, INK, "left" if s_ > 0 else "right")
+    d.t(cx, y2 + 3 + 6 * kt, "âme", POLICE, PETIT * kt, MUT, "center")
     refus = enc.get("refus_court")
     if enc.get("mode") == "par_plat":
         txt, col = "efforts de chaque plat", INK
@@ -637,4 +681,4 @@ def peindre_coupe(d, enc: Dict, x: float, y: float, w: float, h: float) -> None:
         txt, col = f"{refus} : partage ✕", ROUGE
     else:
         txt, col = "½ chacun", INK
-    d.t(cx, y + 2, txt, POLICE_G, 6.6, col, "center")
+    d.t(cx, y + 2, txt, POLICE_G, 6.6 * kt, col, "center")

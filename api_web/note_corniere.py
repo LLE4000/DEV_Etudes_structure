@@ -23,7 +23,7 @@ import base64
 import copy
 from typing import Dict, Optional, Tuple
 
-from .note_cas import PEINTRE_SCENES
+from .note_cas import KIT_A3, PEINTRE_SCENES
 
 TITRE = "Cornières d'appui"
 # les fichiers du dépôt que la NOTE charge en plus de l'écran du module et du paquet de la note de la poutre (ndc_pdf, le
@@ -31,9 +31,6 @@ TITRE = "Cornières d'appui"
 # est PROUVÉE complète par la sonde « comme dans le navigateur » de tests/test_note_corniere.py.
 # Le gabarit A3 des notes acier (acier/note_a3, son kit) et les briques de dessin des assemblages qu'il réemploie (le
 # dessinateur des schémas, les échelles normalisées du plan de principe) en font partie depuis le lot NA4.
-KIT_A3: Tuple[str, ...] = tuple("acier/note_a3/" + f for f in (
-    "__init__.py", "cartouche.py", "composer.py", "conclusion.py", "dessins.py", "developpement.py", "document.py",
-    "feuille.py", "mise_en_page.py", "page.py", "sans_taux.py", "taux.py"))
 FICHIERS: Tuple[str, ...] = (("acier/corniere/note_a3.py", "acier/corniere/note_a3_textes.py", "acier/corniere/note_a3_plan.py",
                               "acier/corniere/developpement.py", "acier/corniere/formules.py", "acier/assemblages/note_a3_plan.py",
                               "acier/assemblages/note_a3_mots.py", "acier/assemblages/note_kit.py",

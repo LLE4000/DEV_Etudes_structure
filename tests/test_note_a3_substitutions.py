@@ -543,6 +543,123 @@ interactions = [(nc, c.key) for nc, R in CAS_PR for c in R.checks if c.active an
                 and not any(isinstance(x, D.Texte) and DV_PR.SOMME + " = " in x.texte for x in DV_PR.developpement(R, c).lignes)]
 chk("choix de profilé : une interaction sans unité (≤ 1) écrit sa somme Σ, puis η (la somme, en pourcentage)", not interactions, interactions[:3])
 
+# --- les SOUDURES (NA4 4/7) : le développement que le moteur des soudures écrit pour la note A3 (acier/soudures/developpement
+# .py) — le C du bureau et ses variantes de l'écran (les exemples publiés : deux plats, le montant CHS, la règle du bureau, la
+# méthode simplifiée), les gabarits C1 à C8, des chemins nommés qui ouvrent chaque écriture (joint long βLw < 1, torseur saisi
+# en G, groupe en ligne, hors-plan, arcs, pleine pénétration, plafond de σ⊥ en convention interne, σ⊥ comprimé) et des
+# tirages à graine fixe par les chemins de l'écran
+from acier.soudures import developpement as DV_SO, etat as ET_SO  # noqa: E402
+from api_web import commun as C_SO, soudures as S_SO  # noqa: E402
+
+
+def _so_ecran(*saisies, base=None):
+    e_ = base() if base else S_SO.etat_bureau()
+    for ch_, v_ in saisies:
+        m_ = S_SO.modifier(e_, ch_.split("/"), v_)
+        assert not m_ or isinstance(m_, C_SO.Info), (ch_, v_, m_)
+    return ET_SO.cas_actif(e_)
+
+
+def _so_gabarit(cfg, params=None, efforts=None, methode=None):
+    c_ = ET_SO.nouveau_cas(cfg)
+    c_["params"].update(params or {})
+    c_["efforts"].update(efforts or {})
+    c_["methode"].update(methode or {})
+    return c_
+
+
+def _so(nc, cas_):
+    return nc, DV_SO.resultat(cas_, ET_SO.verifier(copy.deepcopy(cas_)))
+
+
+CAS_SO = [_so(n_, c_) for n_, c_ in (
+    ("C du bureau", _so_ecran()), ("deux plats symétriques", _so_ecran(("deux_plats/mode", "symetrie"), ("efforts/Vy", "-65"))),
+    ("montant CHS", _so_ecran(base=S_SO.etat_montant)), ("règle du bureau", _so_ecran(("methode/mode", "els"))),
+    ("méthode simplifiée", _so_ecran(("methode/ec", "simplifiee"))), ("une passe", _so_ecran(("passes", "continue"))),
+    ("montant incliné 30°", _so_ecran(("pose", "incline"), ("pose/angle", "30"), base=S_SO.etat_montant)),
+    ("joint long (βLw = 0,8)", _so_gabarit("C1", {"L_rec": 1200.0, "a": 4.0, "frontaux": 0}, {"N": 600})),
+    ("torseur saisi en G", _so_gabarit("C6", {"efforts_en": "G"}, {"N": 30, "Vz": 10, "T": 1})),
+    ("groupe en ligne", _so_gabarit("C8", {"elements": _so_gabarit("C8")["params"]["elements"][:1]}, {"Vy": -20, "Mx": 3, "My": 0})),
+    ("cercle et segment", _so_gabarit("C8", {"elements": [{"type": "arc", "xc": 0, "yc": 0, "r": 60, "ang1": 0, "ang2": 360, "a": 4, "cote": 1,
+                                                           "troncons": {"n": 3, "l": 50}},
+                                                          {"type": "segment", "x1": -120, "y1": -80, "x2": 120, "y2": -80, "a": 5, "cote": 1}]},
+                                    {"N": 20, "Vx": 10, "Vy": -30, "Mx": 2, "Mz": 1})),
+    ("profilé, six efforts", _so_gabarit("C5", {"profil": "HEA 200"}, {"N": -40, "Vz": 60, "Vy": 10, "My": -25, "Mz": 3, "T": 2})),
+    ("pleine pénétration", _so_gabarit("C7", {"penetration": "partielle", "p": 6})),
+    ("pleine pénétration, service", _so_gabarit("C7", None, None, {"mode": "els"})),
+    ("plafond de σ⊥ en compression (convention interne)", _so_gabarit("C3", None, {"V": 60}, {"plafond_compression": True})),
+    ("C3 ELS", _so_gabarit("C3", None, {"V": 40}, {"mode": "els"}))) + tuple((f"gabarit {g_}", _so_gabarit(g_)) for g_ in
+                                                                              ("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"))]
+_rnd_so = random.Random(20261213)
+_k_so = 0
+while _k_so < 60:
+    e_ = S_SO.nouvel_etat()
+    pre_ = _rnd_so.choice(["c_gauche", "c_droit", "ligne", "paralleles", "rectangle", "cercle"])
+    s_ = [("prereglage", pre_), ("a", str(_rnd_so.choice([3, 4, 5, 6, 8, 10, 12])))]
+    if pre_ == "cercle":
+        s_ += [("profil", _rnd_so.choice(["CHS 88.9x4", "CHS 114.3x5", "CHS 168.3x6.3"])), ("efforts/FX", str(_rnd_so.choice([-3, 1, 2.5, 8]))),
+               ("position/z", str(_rnd_so.choice([200, 500, 1000])))]
+    else:
+        s_ += [("efforts/Vy", str(_rnd_so.choice([-80, -32.5, -10, 5, 40]))), ("position/e", str(_rnd_so.choice([0, 50, 120, 260])))]
+        if _rnd_so.random() < 0.4:
+            s_.append(("efforts/Vx", str(_rnd_so.choice([-20, 10, 30]))))
+        if _rnd_so.random() < 0.3:
+            s_.append(("efforts/N", str(_rnd_so.choice([-15, 10, 25]))))
+    if _rnd_so.random() < 0.25:
+        s_.append(("methode/ec", "simplifiee"))
+    if _rnd_so.random() < 0.2:
+        s_.append(("methode/mode", "els"))
+    try:
+        for ch_, v_ in s_:
+            m_ = S_SO.modifier(e_, ch_.split("/"), v_)
+            if m_ and not isinstance(m_, C_SO.Info):
+                raise ValueError(m_)
+    except ValueError:
+        continue
+    CAS_SO.append(_so(f"tirage {_k_so}", ET_SO.cas_actif(e_)))
+    _k_so += 1
+print(f"\n=== soudures : {len(CAS_SO)} cas ===")
+TOUS["soudures"] = CAS_SO
+_n_ech = len(ECHANTILLON)
+BILAN["soudures"] = EV.verifier_developpements("soudures", DV_SO.developpement, CAS_SO, chk, (), ECHANTILLON)
+# (un taux sous 1 % — la contrainte σ⊥ presque nulle d'un tirage, « 0,6533/259,2 = 0,3 % » — ne montre pas, à une décimale, une
+#  limite faussée d'un chiffre ; un résultat NUL de symétrie — Ixy d'un groupe symétrique, une somme de termes qui s'annulent —
+#  ne se distingue pas, à l'arrondi de ses termes, d'un premier chiffre faussé : prouvés, ils ne font pas partie de
+#  l'échantillon des mutations)
+_hors = [x for x in ECHANTILLON[_n_ech:] if (x[3].nd == -1 and abs(x[3].res) < 0.01) or x[3].res == 0]
+ECHANTILLON[_n_ech:] = [x for x in ECHANTILLON[_n_ech:] if not ((x[3].nd == -1 and abs(x[3].res) < 0.01) or x[3].res == 0)]
+print(f"     soudures : {len(_hors)} taux sous 1 % ou résultats nuls prouvés, hors de l'échantillon des mutations")
+EV.verifier_limites("soudures", DV_SO.limites, CAS_SO, chk)
+cles_so = {c.key for _n, R in CAS_SO for c in R.checks}
+chk("soudures : chaque vérification est développée au moins une fois (comparaison, σ⊥, simplifiée, bureau, pièce)",
+    cles_so == {"comparaison", "normale", "simplifiee", "els", "piece"}, sorted(cles_so))
+faux_so, n_so, chemins_so = [], 0, set()
+for nc, R in CAS_SO:
+    if not R.checks:
+        continue
+    for nom_f, f_ in (("groupe", DV_SO.lignes_groupe), ("transport", DV_SO.lignes_transport), ("flux", DV_SO.lignes_flux),
+                      ("gorge", DV_SO.lignes_gorge)):
+        for s_ in f_(R):
+            if not isinstance(s_, D.Sub) or not s_.template:
+                continue
+            chemins_so.add(s_.nom.split(",")[0] if nom_f != "groupe" else s_.nom)
+            g_, m_, r_ = D.colonnes(s_)
+            e_ = EV.Expression(m_)
+            n_so += 1
+            if abs(e_.valeur() - s_.res) > EV.tolerance(s_, e_):
+                faux_so.append(f"{nc} : {g_} {m_} {r_}")
+            elif s_.res != 0:                       # (un résultat nul de symétrie : voir plus haut)
+                ECHANTILLON.append(("soudures", nc, nom_f, s_, e_, EV.tolerance(s_, e_)))
+chk(f"soudures : chaque valeur remplacée des chapitres sans verdict (le groupe, le transport en G, la force par mm, les contraintes "
+    f"dans la gorge), évaluée, redonne le résultat du moteur ({n_so} substitutions)", not faux_so and n_so > 1500, faux_so[:4])
+attendus_so = {"A", "xG", "yG", "Ix", "Iy", "Ixy", "J", "X", "Y", "b", "c", "k", "|q|", "|f|", "σ⊥", "τ⊥", "τ∥", "σ"}
+chk("soudures : chaque écriture est imprimée par au moins un cas — A, G, Ix, Iy, Ixy, J ; X, Y ; b et c du hors-plan (et k d'un "
+    "groupe en ligne) ; |q|, |f| d'un joint long ; σ⊥ (σ de la pièce), τ⊥, τ∥", attendus_so <= chemins_so, sorted(attendus_so - chemins_so))
+negatifs_so = [nc for nc, R in CAS_SO for c in R.checks for s_ in D.substitutions(DV_SO.developpement(R, c))
+               if s_.template and re.search(r"[+−] −\d|× −\d", D.colonnes(s_)[1])]
+chk("soudures : un terme négatif s'écrit par le signe de son opération (« 0 − 293,4 », jamais « 0 + −293,4 »), un facteur négatif "
+    "entre parenthèses (« 90 × (−90) »)", not negatifs_so, negatifs_so[:3])
+
 print("\n=== 4. Évaluateur : il lit ce que le lecteur lit ===")
 EV.lire(chk)
 chk("« π² × 210000 × 8357/6000²/10⁵ » et « 2,5 × 10³/557,1 × 10 » (les facteurs d'unités du choix de profilé, NA4 3/7)",

@@ -234,9 +234,11 @@ n_int, n_adm = (v["svg"].count(f'fill="{SD.ORANGE}"') if v else -1 for v in (vue
 chk("le dessin d'un verdict interrompu garde les BANDES des deux cordons saisis : autant que la même paire calculée (2 = 2 ; avant : 0)",
     n_int == n_adm == 2, (n_int, n_adm))
 from acier.soudures import note as NT  # noqa: E402
+from acier.soudures import note_calcul as NC_  # noqa: E402
 calc = NT.Calcul(e, ET.cas_actif(e))
-chk("la note PDF : sa raison (le contrôle), jamais un taux", NT._raison(calc.res).startswith("Deux cordons sur la même face") and calc.res["taux_max"] is None,
-    NT._raison(calc.res))
+# (NA4 4/7, suit la note A3 : la raison est celle de note_calcul.raison, que la conclusion écrit — avant, NT._raison)
+chk("la note PDF : sa raison (le contrôle), jamais un taux", NC_.raison(calc.res).startswith("Deux cordons sur la même face") and calc.res["taux_max"] is None,
+    NC_.raison(calc.res))
 from acier.garde_corps import fixation as FX  # noqa: E402
 sec = {"forme": "plein_rect", "h": 60.0, "b": 12.0, "standard": False, "famille": "plat", "nom": "plat 60 x 12", "t": 12.0}
 c_gc = FX.cas_soudure(sec, 0.5, 1.0, 1.0, 1000.0, {"a": 4.0}, 15.0, {"mode": "els"}, "S235")

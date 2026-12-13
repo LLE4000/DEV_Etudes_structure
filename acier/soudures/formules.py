@@ -24,15 +24,10 @@ from . import criteres as K
 from .affichage import taux_texte
 
 # ------------------------------------------------------------------ l'écriture (jamais le calcul), commune à l'écran et à la note
-_PUISSANCE_NEGATIVE = re.compile(r"(?<![\w,)])(−\d[\d  ]*(?:,\d+)?)([²³])")
+# (un terme négatif élevé à une puissance s'écrit entre parenthèses : la règle a UNE écriture, ``acier.substitution
+# .parentheses``, que la forme numérique de chaque substitution suit — sa copie d'ici, « parentheses », y est fondue
+# depuis le lot NA4 4/7, constat 12 de la relecture NA3)
 _IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-
-
-def parentheses(texte: str) -> str:
-    """« √(0² + −157,9² + 747,9²) » → « √(0² + (−157,9)² + 747,9²) » : le carré porte sur le nombre négatif, comme le
-    moteur le calcule (``evaluer`` élève la valeur signée) ; seule l'écriture change. Source unique de l'écran du site
-    (``api_web/soudures._parentheses``) et de la note (audit du 28/11/2026, SDR-12 : la note écrivait « −157,9² »)."""
-    return _PUISSANCE_NEGATIVE.sub(r"(\1)\2", texte)
 
 
 _MAX_DE_TAUX = re.compile(r"max\([A-Za-z_]\w*(?:, [A-Za-z_]\w*)+\)")
@@ -54,9 +49,10 @@ UNE_DECIMALE = ("σ⊥", "τ⊥", "τ∥", "σ", "I_x", "I_y")
 
 
 def morceaux(s: Sub, reprises: int = 1) -> Tuple[List[str], str]:
-    """Les membres d'une substitution tels que la NOTE les écrit (``morceaux`` du kit, puis ``parentheses`` et
-    ``max_en_pourcentage``, et les grandeurs de ``UNE_DECIMALE`` à ``reprises`` décimales — une, ou deux dans la note
-    « à la main » du 07/12/2026, qui imprime σ⊥, τ⊥, τ∥ à deux décimales dans sa projection sur la gorge, comme la carte).
+    """Les membres d'une substitution tels que la NOTE les écrit (``morceaux`` du kit — les termes négatifs élevés à une
+    puissance y sont déjà entre parenthèses —, puis ``max_en_pourcentage``, et les grandeurs de ``UNE_DECIMALE`` à
+    ``reprises`` décimales — une, ou deux dans la note « à la main » du 07/12/2026, qui imprime σ⊥, τ⊥, τ∥ à deux
+    décimales dans sa projection sur la gorge, comme la carte).
     Les substitutions elles-mêmes ne changent pas : l'écran du site et l'écran Streamlit (parité des nombres,
     tests/test_api_web_soudures.py section B), comme l'écran du garde-corps (ses photos), écrivent les leurs."""
     vals = {k: (v[0], v[1], reprises) if len(v) == 2 and v[0] in UNE_DECIMALE else v for k, v in s.vals.items()}
@@ -68,7 +64,7 @@ def morceaux(s: Sub, reprises: int = 1) -> Tuple[List[str], str]:
         # décimale : CHS en torsion à 99,96 % « conforme » et à 100,04 % « non conforme », la formule de la note disait
         # « η = |f|/F_w,Rd = 831,1/831,4 = 100,0 % » dans les deux cas
         r = taux_texte(s.res)
-    return max_en_pourcentage(s1, parts[:1] + [parentheses(p) for p in parts[1:]]), r
+    return max_en_pourcentage(s1, parts), r
 
 
 def ecrire(s: Sub, reprises: int = 1) -> str:

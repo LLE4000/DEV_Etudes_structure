@@ -19,8 +19,9 @@ aussi (« Projet du fichier », indice « Z »). pdftotext doit retrouver, EXACT
 - poutre, dalle, assemblages, cornières, fondations de grues, barres en acier, Générateur SAF : la page de garde — PROJET = le chantier, PARTIE = le nom, DATE, INDICE C ; puis l'en-tête
   de chaque planche ou note (« 03/04/2026 · indice C ») ; pour les assemblages, l'en-tête de chaque note d'assemblage
   porte « chantier · nom · repère » ;
-- garde-corps, soudures, plancher : la première page de chaque cas — « Note de calcul · 03/04/2026 · indice C » et
-  « chantier · nom · cas … » — puis le cartouche (« indice C », la date) ;
+- garde-corps, plancher : la première page de chaque cas — « Note de calcul · 03/04/2026 · indice C » et
+  « chantier · nom · cas … » — puis le cartouche (« indice C », la date) ; les soudures (NA4 4/7) : la garde, puis le
+  bandeau de chaque page (« 03/04/2026 · indice C ») ;
 - prix des grues (le rapport d'une grue) : l'en-tête de CHAQUE page — « chantier · nom · 03/04/2026 · indice C » ; sa base
   des prix est son CARNET (la recette de NOTES_RELEVE le déclare ; il est joint à la requête, comme l'écran le fait) ;
 - nulle part « indice 0 », « indice A », « indice Z », ni l'identification de l'état.
@@ -128,7 +129,9 @@ def ecarts(module: str, octets: bytes, etat: dict) -> list:
         return out
     # la même garde (ndc_pdf : garde_lignes) — les poutres bois aussi (leur note date du 24/11/2026 ; ce contrôle ne la
     # connaissait pas et s'arrêtait sur « etat["cas"] » : le harnais SUIT, corrigé le 26/11/2026)
-    if module in ("poutre", "dalle", "assemblages", "corniere", "fondation_grue", "profil", "saf", "bois"):
+    # (NA4 4/7, 13/12/2026, le harnais SUIT : la note des soudures au gabarit A3 des notes acier a sa garde, puis la page de
+    # chaque cas — son bandeau « Note de calcul · date · indice »)
+    if module in ("poutre", "dalle", "assemblages", "corniere", "fondation_grue", "profil", "saf", "bois", "soudures"):
         g = plat(tx[0])
         for lab, val in (("PROJET", CHANTIER), ("PARTIE", NOM), ("DATE", "03/04/2026"), ("INDICE", "C")):
             if plat(lab + val) not in g:

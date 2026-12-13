@@ -700,12 +700,39 @@ def disposition(pdf, rendu, R, T=None):
     return f, (part, min(tailles) if tailles else 0.0, cotes)
 
 
-f7, mesures = [], []
+def hors_cadre(pdf):
+    """Les textes qui commencent dans un cadre de calcul (ou la colonne grise) et en passent le trait — ce que l'œil voit
+    (NA4 4/7 : l'unité « kg/(mm·cm) » de la règle du bureau des soudures dépassait le cadre de 0,9 pt, « N·mm/mm » des
+    platines mordait de 6 pt sur sa marge) ; les pages de plan ne sont pas lues (leurs dessins ne sont pas des cadres)."""
+    out = []
+    with pymupdf.open(stream=pdf, filetype="pdf") as dd:
+        for pg in dd:
+            if "PLAN DE PRINCIPE" in pg.get_text():
+                continue
+            # (un cadre : un RECTANGLE seul, tracé ou rempli — une hachure coupée par son contour n'en est pas un)
+            cadres = [dr["rect"] for dr in pg.get_drawings() if dr["rect"].width > 250 and dr["rect"].height > 500
+                      and len(dr["items"]) == 1 and dr["items"][0][0] == "re"]
+            for b in pg.get_text("dict")["blocks"]:
+                for ln in b.get("lines", []):
+                    for sp in ln["spans"]:
+                        x0, y0, x1, y1 = sp["bbox"]
+                        if sp["text"].strip() and any(c.x0 <= x0 < c.x1 and c.y0 <= (y0 + y1) / 2 <= c.y1 and x1 > c.x1 - PAD_CADRE
+                                                      for c in cadres):
+                            out.append((pg.number + 1, sp["text"].strip()[:30], round(x1, 1)))
+    return out
+
+
+PAD_CADRE = 2.0              # (pt) l'air que garde un texte avant le trait de son cadre, au moins
+
+
+f7, mesures, f7h = [], [], []
 for tag, pdf, rendu, R, T_ in PDFS:
     fd, m7 = disposition(pdf, rendu, R, T_)
     mesures.append((tag, m7))
     if fd:
         f7.append((tag, fd[:3]))
+    if hors_cadre(pdf):
+        f7h.append((tag, hors_cadre(pdf)[:3]))
 parts = [m[1][0] for m in mesures]
 tailles7 = [m[1][1] for m in mesures]
 print(f"     colonne grise : les vues y occupent {min(parts):.0%} à {max(parts):.0%} ; plus petite cote imprimée "
@@ -714,6 +741,8 @@ chk(f"{len(PDFS)} notes : la colonne grise est celle du DESSIN — ses vues en p
     f"({COTES_MIN} cotes par vue au moins), la plus petite imprimée à 6 pt au moins ; aucune limite ni pince n'y est ; "
     "« 1 Limites » est le chapitre 1 en tête de la 2e colonne, « 2 Pinces et entraxes » le suivant, les vérifications "
     "numérotées ensuite, le récapitulatif en dernier ; aucun texte n'en chevauche un autre", not f7, f7[:3])
+chk(f"{len(PDFS)} notes : aucun texte ne passe le trait de son cadre (une unité plus large que sa colonne pousse le résultat "
+    "à gauche)", not f7h, f7h[:3])
 hyp = [(tag, rendu.note.hypotheses_en_colonne) for tag, _p, rendu, _R, _T in PDFS]
 chk("… les hypothèses : au bas de la colonne grise quand il reste leur place sous les vues, sinon dans les colonnes de "
     "calcul (jamais perdues)", all("HYPOTHÈSES" in re.sub(r"\s+", "", plat(textes(pdf))) for _t, pdf, _r, _R, _T in PDFS)
@@ -1410,6 +1439,179 @@ g_k, m_k, _r = D.colonnes(s_k)
 chk("le kit : un facteur d'unités en puissance de dix (« /1e5 », « *1e3 », « *1e1 ») s'écrit « 10⁵ », « 10³ », « 10 » dans "
     "la forme numérique et quitte la forme littérale ; π² s'écrit « π² »",
     g_k == "x = π²·E·Iy/L² + M/W" and m_k == "= π² × 210000 × 8357/6000²/10⁵ + 2,5 × 10³/557,1 × 10", (g_k, m_k))
+
+# ===================================================================== 12. les soudures (NA4 4/7)
+print("— 12. Les soudures au gabarit A3 : le croquis coté en colonne grise, « 1 Limites » au chapitre 1, les cordons et leur "
+      "groupe, chaque ligne du moteur imprimée, une page de calcul (deux au plus), pas de page de plan")
+from acier.soudures import developpement as DV_SO, etat as ET_SO, note as N3_SO, note_calcul as LN_SO  # noqa: E402
+from acier.soudures.affichage import taux_texte as TX_SO  # noqa: E402
+from api_web import commun as C_SO, soudures as S_SO  # noqa: E402
+
+
+def soudure_(*saisies, base=None):
+    e_ = base() if base else S_SO.etat_bureau()
+    for ch_, v_ in saisies:
+        m_ = S_SO.modifier(e_, ch_.split("/"), v_)
+        assert not m_ or isinstance(m_, C_SO.Info), (ch_, v_, m_)
+    return e_
+
+
+def gabarit_(cfg, params=None, efforts=None, methode=None):
+    e_ = ET_SO.nouvel_etat()
+    c_ = ET_SO.nouveau_cas(cfg)
+    c_["params"].update(params or {})
+    c_["efforts"].update(efforts or {})
+    c_["methode"].update(methode or {})
+    e_["cas"] = [c_]
+    return e_
+
+
+# le C du bureau (le défaut de l'écran, cas de la recette), les exemples publiés (deux plats, le montant CHS), la règle du
+# bureau, la méthode simplifiée, la pièce à pleine pénétration, un profilé sous six efforts, un cercle et un segment (arcs et
+# hors-plan), un verdict interrompu (le doublon) et une note sans charge
+e_dbl = soudure_(("prereglage", "perso"))
+ET_SO.cas_actif(e_dbl)["params"]["elements"].append(copy.deepcopy(ET_SO.cas_actif(e_dbl)["params"]["elements"][0]))
+CAS_SO = [("défaut", soudure_()), ("deux plats", soudure_(("deux_plats/mode", "symetrie"), ("efforts/Vy", "-65"))),
+          ("montant CHS", soudure_(base=S_SO.etat_montant)), ("règle du bureau", soudure_(("methode/mode", "els"))),
+          ("simplifiée", soudure_(("methode/ec", "simplifiee"))), ("pleine pénétration", gabarit_("C7", {"penetration": "partielle", "p": 6})),
+          ("profilé, six efforts", gabarit_("C5", {"profil": "HEA 200"}, {"N": -40, "Vz": 60, "Vy": 10, "My": -25, "Mz": 3, "T": 2})),
+          ("cercle et segment", gabarit_("C8", {"elements": [{"type": "arc", "xc": 0, "yc": 0, "r": 60, "ang1": 0, "ang2": 360, "a": 4,
+                                                              "cote": 1, "troncons": {"n": 3, "l": 50}},
+                                                             {"type": "segment", "x1": -120, "y1": -80, "x2": 120, "y2": -80, "a": 5,
+                                                              "cote": 1}]}, {"N": 20, "Vx": 10, "Vy": -30, "Mx": 2, "Mz": 1})),
+          ("doublon", S_SO.normaliser(e_dbl)), ("sans charge", soudure_(("prereglage", "c_gauche"), base=S_SO.nouvel_etat))]
+PAGES_DEFAUT_SO = 1          # les pages de CALCUL du C du bureau (avec et sans les taux) : une
+
+
+def fautes_pages_so(pdf, n3):
+    """La pagination d'une note de soudure : la colonne grise en page 1 seulement, une page de suite en pleine largeur,
+    une ou deux pages de calcul, aucune page de plan, la conclusion sur la dernière."""
+    f = []
+    with pymupdf.open(stream=pdf, filetype="pdf") as dd:
+        if dd.page_count != n3.pages:
+            f.append(("pages", dd.page_count, n3.pages))
+        for i, pg in enumerate(dd):
+            if (i == 0) != bool(fonds_gris(pg)):
+                f.append(("colonne grise", i + 1))
+            if "PLAN DE PRINCIPE" in pg.get_text():
+                f.append(("une page de plan", i + 1))
+    for dp in n3.disposition:
+        if (dp["page"] == 1) != dp["grise"] or len(dp["cadres"]) != (2 if dp["page"] == 1 else 3):
+            f.append(("disposition", dp["page"], dp["grise"], len(dp["cadres"])))
+    if not 1 <= n3.pages <= 2:
+        f.append(("pages de calcul", n3.pages))
+    if n3.conclusion_posee is None or n3.conclusion_posee[0] != n3.pages:
+        f.append(("conclusion", n3.conclusion_posee))
+    return f
+
+
+f12 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
+       "chevauchement": [], "limites": [], "chapitres": [], "garde": [], "cadre": []}
+pages12, n12 = {}, 0
+for nom_s, e_s in CAS_SO:
+    for sans in (False, True):
+        tag = f"soudure · {nom_s} · {'sans' if sans else 'avec'} taux"
+        doc_ = N3_SO.generer_note(copy.deepcopy(e_s), None, {"nom_projet": "Essai", "sans_taux": sans})
+        with pymupdf.open(stream=doc_, filetype="pdf") as dd:
+            for pg in dd:
+                if chevauchements(pg):
+                    f12["chevauchement"].append((tag, pg.number + 1, chevauchements(pg)[:2]))
+            if "Vert :" in dd[0].get_text() or fonds_gris(dd[0]):
+                f12["garde"].append(tag)
+        if hors_cadre(doc_):
+            f12["cadre"].append((tag, hors_cadre(doc_)[:2]))
+        r = N3_SO.derniers_rendus[0]
+        pdf_ = pages_de(doc_, r.debut, r.note.pages)
+        rendu_ = SimpleNamespace(note=r.note)
+        R_ = DV_SO.resultat(r.calc.cas, r.calc.res, LN_SO.charge_posee(r.calc.cas))
+        fd_, _m = disposition(pdf_, rendu_, SimpleNamespace(dist=None), SimpleNamespace(vues=[(v.titre, None) for v in r.page.vues]))
+        # (un croquis limité par la LARGEUR de la colonne — une étendue couchée — en remplit la largeur, pas la hauteur : la part
+        # des vues ne se juge pas ; l'élévation d'une pièce posée et la coupe de deux plats sont des schémas (une cote de
+        # hauteur, aucune) sous le croquis coté ; une note sans limite — un verdict interrompu, une note sans charge — commence
+        # par les cordons)
+        if all(v["largeur"] >= 0.97 * (v["w"] - 2 * r.page.dessinateur.marge) for v in r.note.dessins_poses):
+            fd_ = [x for x in fd_ if x[0] != "vues trop petites"]
+        if len(r.page.vues) > 1 and _m[2] and _m[2][0] >= COTES_MIN:     # (le croquis coté ; l'encart : un schéma)
+            fd_ = [x for x in fd_ if x[0] != "vue sans cotes"]
+        if not R_.checks:
+            fd_ = [x for x in fd_ if x[0] not in ("chapitre 1", "« Limites » hors de la 2e colonne")]
+        if fd_:
+            f12["disposition"].append((tag, fd_[:3]))
+        fp_ = fautes_pages_so(pdf_, r.note)
+        if fp_:
+            f12["pages"].append((tag, fp_[:3]))
+        ft_ = fautes_tailles(pdf_, rendu_)
+        if ft_:
+            f12["tailles"].append((tag, ft_[:2]))
+        if pages_maigres(rendu_):
+            f12["maigres"].append((tag, pages_maigres(rendu_)))
+        pages12[tag] = r.note.pages
+        ch_ = [c_[1] for c_ in r.note.chapitres_imprimes]
+        attendu_ch = (["limites", "cordons", DV_SO.CLE_GROUPE] if R_.checks else ["cordons"])
+        if ch_[:len(attendu_ch)] != attendu_ch or ch_[-1] != "recapitulatif":
+            f12["chapitres"].append((tag, ch_[:4], ch_[-1:]))
+        # chaque ligne écrite par le moteur (acier/soudures/developpement.py), imprimée TELLE QUELLE, dans l'ordre : les
+        # vérifications (et leur dernière ligne), le groupe, le transport en G, la force par mm, les contraintes ; chaque limite
+        par = {}
+        for cle_, L_ in r.note.lignes_imprimees:
+            par.setdefault(cle_, []).append(imprime(L_))
+        numeros = {cle_: num_ for num_, cle_, *_x in r.note.chapitres_imprimes}
+        blocs_ = [(c.key, DV_SO.developpement(R_, c).lignes, DV_SO.developpement(R_, c).fin) for c in R_.checks]
+        if R_.checks:
+            blocs_ += [(DV_SO.CLE_GROUPE, DV_SO.lignes_groupe(R_), None), (DV_SO.CLE_TRANSPORT, DV_SO.lignes_transport(R_), None),
+                       (DV_SO.CLE_FLUX, DV_SO.lignes_flux(R_), None), (DV_SO.CLE_GORGE, DV_SO.lignes_gorge(R_), None)]
+        for cle_, lignes_, fin_ in blocs_:
+            a_ = attendu_co(R_, cle_, lignes_, fin_, sans, numeros)
+            n12 += len(a_)
+            if [x for x in a_ if x[0] != "fin"] != [x for x in par.get(cle_, []) if x[0] != "fin"] or (fin_ is not None and a_[-1] not in par.get(cle_, [])):
+                f12["lignes"].append((tag, cle_, [x for x in a_ if x not in par.get(cle_, [])][:2]))
+        lim_att = [(p_, u_, cal_, v_) for p_, us_ in CO.limites(DV_SO.limites(R_)).pieces for u_, cal_, v_ in us_] if R_.checks else []
+        if r.note.limites_imprimees != lim_att:
+            f12["limites"].append((tag, r.note.limites_imprimees[:2], lim_att[:2]))
+        t_ = plat(textes(pdf_))
+        manque = [c.titre for c in R_.checks if plat(c.titre) not in t_]
+        if manque:
+            f12["titres"].append((tag, manque))
+        if sans and "%" in t_:
+            f12["pourcent"].append((tag, re.findall(r".{30}%", t_)[:2]))
+        if not sans and not all(plat(TX_SO(c.eta)) in t_ for c in R_.checks):
+            f12["taux"].append(tag)
+chk(f"{len(CAS_SO)} notes de soudures × 2 : la colonne grise est le DESSIN — le croquis de l'écran, coté, imprimé à 6 pt au "
+    "moins (et l'élévation d'une pièce posée ou la coupe de deux plats) ; « 1 Limites » au chapitre 1 de la 2e colonne, les "
+    "cordons et leur groupe ensuite, les vérifications numérotées, le récapitulatif en dernier ; la garde sans légende",
+    not f12["disposition"] and not f12["chapitres"] and not f12["garde"], (f12["disposition"][:2], f12["chapitres"][:2], f12["garde"][:2]))
+chk("… la colonne grise en page 1 seulement, les pages de suite en pleine largeur ; une ou deux pages de calcul, aucune page "
+    "de plan (pas de planche à l'échelle) ; la conclusion sur la dernière page ; aucune page réduite à quelques lignes",
+    not f12["pages"] and not f12["maigres"], (f12["pages"][:2], f12["maigres"][:2]))
+chk("… le texte de calcul à la taille du kit (lu dans le PDF)", not f12["tailles"], f12["tailles"][:2])
+chk(f"… chaque ligne que le moteur écrit (acier/soudures/developpement.py : les vérifications, le groupe, le transport, la force "
+    f"par mm, les contraintes) est imprimée TELLE QUELLE, dans l'ordre — et la dernière ligne ({n12} lignes) ; chaque limite",
+    not f12["lignes"] and not f12["limites"], (f12["lignes"][:2], f12["limites"][:1]))
+chk("… chaque titre de vérification est dans le PDF ; avec les taux, chacun par la règle de l'écran des soudures (une "
+    "décimale, deux près de 100 %) ; sans les taux, plus un seul pourcentage", not f12["titres"] and not f12["taux"] and not f12["pourcent"],
+    (f12["titres"][:2], f12["taux"][:2], f12["pourcent"][:2]))
+chk("… aucun texte n'en chevauche un autre (garde, calcul, dessins) ; aucun ne passe le trait de son cadre (« kg/(mm·cm) » "
+    "de la règle du bureau)", not f12["chevauchement"] and not f12["cadre"], (f12["chevauchement"][:2], f12["cadre"][:2]))
+_vrai_xr = MP.NoteA3._x_resultats
+MP.NoteA3._x_resultats = lambda self, d, x0, w, L: x0 + w - (MP.W_UNITE if L.unite or L.resultat else 0)
+try:
+    hc_ = hors_cadre(N3_SO.generer_note(copy.deepcopy(dict(CAS_SO)["règle du bureau"]), None, {"nom_projet": "Essai"}))
+finally:
+    MP.NoteA3._x_resultats = _vrai_xr
+chk(f"mutation — la colonne des unités à largeur fixe (le kit d'avant) : « kg/(mm·cm) » passe le trait, le contrôle rougit",
+    any("kg/(mm·cm)" in x[1] for x in hc_), hc_[:2])
+fig12 = {t: n for t, n in pages12.items() if " · défaut · " in t}
+chk(f"le nombre de pages de CALCUL du C du bureau est figé : {PAGES_DEFAUT_SO} (avec et sans les taux)",
+    all(n == PAGES_DEFAUT_SO for n in fig12.values()) and len(fig12) == 2, fig12)
+vrai_lim = DV_SO.limites
+DV_SO.limites = lambda R: []
+try:
+    doc_ = N3_SO.generer_note(copy.deepcopy(CAS_SO[0][1]), None, {"nom_projet": "Essai"})
+finally:
+    DV_SO.limites = vrai_lim
+r_ = N3_SO.derniers_rendus[0]
+chk("mutation — les limites tues : le contrôle du chapitre 1 rougit",
+    [c_[1] for c_ in r_.note.chapitres_imprimes][:1] != ["limites"])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

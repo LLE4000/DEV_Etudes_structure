@@ -2,7 +2,7 @@
 
 Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'importe aucun module client,
 `tests/test_note_a3.py` § 7 le vérifie). Les assemblages en sont le premier client, les huit types
-(`acier/assemblages/note_a3*.py`). Le lot suivant y convertit les **cornières**, le **choix de profilé** et les
+(`acier/assemblages/note_a3*.py`). Le lot NA4 y a converti les **cornières**, le **choix de profilé** et les
 **soudures** (le flambement n'a pas encore de note). Les décisions sont celles du 10/12/2026 et du 12/12/2026
 (`docs/assemblages/ASSEMBLAGES_MOTEUR.md`, « Lot du 12/12/2026 ») ; ce document dit comment s'en servir.
 
@@ -35,15 +35,18 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 |---|---|
 | `feuille.py` | le papier, les marges, les colonnes |
 | `page.py` | la description d'une page : `Page`, `Bloc` (un chapitre ; `verdict` faux : une vérification que le moteur donne en information, son taux en gris et « hors verdict » à la place de OK / NON OK — ou `mot`, le mot de l'écran : « bloqué », « non couvert », « hors domaine »), `Ligne`, `Sens`, `Tableau`, `Limites`, `Groupe`, `Vue` |
-| `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) |
+| `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) ; une unité plus large que sa colonne (« kg/(mm·cm) », « N·mm/mm ») pousse le résultat à gauche, rien ne sort de la colonne (`_x_resultats`, NA4 4/7) |
 | `dessins.py` | la colonne du dessin (taille des vues, texte à 7 pt ; une vue qui n'atteint pas 7 pt garde son plus grand dessin lisible à `T_LISIBLE` = 6,2 pt) et le contrat `Dessinateur` |
 | `composer.py` | lignes, limites, tableaux, numérotation, renvois, récapitulatif, casse d'un symbole, signe moins |
-| `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes` (un facteur d'unités « /1e5 », « *1e3 » d'un gabarit quitte la forme littérale et s'écrit « 10⁵ », « 10³ » dans les valeurs ; « pi**2 » s'écrit « π² »), `unite` |
+| `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes` (un facteur d'unités « /1e5 », « *1e3 » d'un gabarit quitte la forme littérale et s'écrit « 10⁵ », « 10³ » dans les valeurs ; « pi**2 » s'écrit « π² »), `unite` ; un `Taux` qui porte `ecrire()` s'écrit par la règle de SON écran (les soudures : `affichage.taux_texte`, deux décimales près de 100 %) |
 | `conclusion.py` | la conclusion : `Conclusion(verdict, etat, reserves)` et son dessin |
 | `taux.py`, `sans_taux.py` | le taux écrit (une décimale, règle de l'écran ; seuils : copie nommée liée par test) ; la note sans les taux |
 | `cartouche.py`, `document.py` | le cartouche des planches et l'en-tête des pages de suite ; le papier, `doc_meta`, `ecrire`, la garde d'un document A3 (`garde`, sans légende) |
 
-Le moteur des substitutions est `acier/substitution.py` (`Sub` : grandeur = formule = valeurs = résultat).
+Le moteur des substitutions est `acier/substitution.py` (`Sub` : grandeur = formule = valeurs = résultat). La règle
+« un terme négatif élevé à une puissance s'écrit entre parenthèses » y a UNE écriture, `substitution.parentheses` : la
+forme numérique de chaque substitution et les chaînes écrites à la main (l'écran des soudures) la suivent
+(`tests/test_note_a3_relecture.py` § 12 ; NA4 4/7 : la copie des soudures, `formules.parentheses`, y est fondue).
 
 ## Convertir un module : les étapes
 
@@ -70,7 +73,7 @@ Le moteur des substitutions est `acier/substitution.py` (`Sub` : grandeur = form
 
 ## Points propres au lot suivant
 
-La note à convertir aujourd'hui : soudures (`acier/soudures/note.py`, `note_calcul.py`).
+Toutes les notes acier sont au gabarit (le flambement n'a pas de note).
 
 - **Cornières** (convertie, NA4 2/7 : `docs/acier/CORNIERE_MOTEUR.md` § 16) : sa garde A3 est celle du kit,
   `document.garde(S, d, meta, lignes, avant)` — la garde des notes (`ndc_pdf.styles.Style.garde_lignes`) sans la
@@ -87,6 +90,11 @@ La note à convertir aujourd'hui : soudures (`acier/soudures/note.py`, `note_cal
   finit par « η = Σ » (la somme est le taux) ; une ligne identique déjà développée plus haut est reprise par son
   résultat et son renvoi. L'évaluateur indépendant lit 10⁵, 10⁷, 10⁸ et 10⁹ comme des constantes, comme 10³ et
   10⁶ (10² et 10⁴ restent le nombre 10 élevé à une puissance, comme avant).
-- **Soudures** : la règle « un terme négatif élevé à une puissance s'écrit entre parenthèses » vit aussi dans
-  `acier/soudures/formules.parentheses` (ses chaînes écrites à la main) ; les deux écritures sont liées par test —
-  les fondre en convertissant la note.
+- **Soudures** (converties, NA4 4/7 : `docs/acier/SOUDURES.md` § 7) : `acier/soudures/developpement.py` écrit le
+  développement (le groupe, le transport en G, la force par mm, les contraintes dans le plan de gorge, chaque
+  vérification) ; la colonne grise est le croquis de l'écran (la scène commune, `croquis.peindre` à l'échelle libre),
+  puis l'élévation d'une pièce posée ou la coupe de deux plats ; pas de plan. Un document : la garde, puis une note par
+  cas (`note.generer_document`, que `api_web/note_cas.pdf` demande tel quel). Les taux par la règle de l'écran des
+  soudures (le crochet `ecrire()` du kit). Grandeurs d'algorithme nommées : les inerties d'un groupe à arcs, un groupe
+  en ligne (`groupe.flexion`), le torseur saisi en G. Une disposition vérifiée va au récapitulatif avec son verdict ; une
+  réserve ouverte à la conclusion seule ; « Taux maximal » ne dit pas « NON OK » pour des cordons « à vérifier ».

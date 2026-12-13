@@ -25,11 +25,16 @@ ROUGIT quand on lui remet le défaut (une mutation, défaite ensuite).
 10. Un vocabulaire : la poutre portée, la poutre porteuse (aucune « secondaire » ni « principale »), le groupe « Platine
     d'about » ; le sommaire de la garde nomme le mode du pied de poteau.
 11. Le kit ne dépend d'aucun module client : ses seuils de couleur sont une copie NOMMÉE de ceux du site, liée ici.
-12. La règle « un terme négatif élevé à une puissance s'écrit entre parenthèses » : le moteur des substitutions et
-    les soudures écrivent la même chose (deux écritures liées par ce test).
+12. La règle « un terme négatif élevé à une puissance s'écrit entre parenthèses » a UNE écriture
+    (``acier.substitution.parentheses``, NA4 4/7 : la copie des soudures y est fondue) : la forme numérique de chaque
+    substitution et les chaînes écrites à la main la suivent ; une version cassée exprès rougit.
 13. NA4 (13/12/2026) : aucune ligne imprimée ne porte une valeur nue, sans formule, sans valeurs remplacées ni source
     (« limite = 48 », « ρ = 1 » seul, « Domaine : Valide », « βLf = 1 ») — sauf les grandeurs d'algorithme NOMMÉES,
-    chacune avec sa phrase dans son chapitre ; défauts, exemples publiés et cas gelés des neuf variantes."""
+    chacune avec sa phrase dans son chapitre ; défauts, exemples publiés et cas gelés des neuf variantes.
+14.–16. NA4 2/7 à 4/7 : les mêmes règles sur les notes A3 des cornières d'appui, du choix de profilé et des soudures
+    (aucune formule sans valeurs, aucune valeur nue, N/mm², le signe moins, les renvois numérotés, des hypothèses qui
+    ne répètent pas les limites) ; les soudures : chaque réserve ouverte nommée dans la conclusion, aucun « % » sans les
+    taux — croquis compris."""
 import importlib
 import copy
 import os
@@ -489,28 +494,54 @@ with Muter(KT, "SEUIL_ATTENTION", 0.9):
     lie = all(KT.statut(x) == ME.statut(x) for x in grille)
 chk("mutation — un seuil de la copie qui dérive (0,90) : le contrôle rougit", not lie)
 
-# ===================================================================== 12. la règle des parenthèses, deux écritures liées
-print("— 12. Un terme négatif élevé à une puissance : la même écriture dans le moteur et dans les soudures")
+# ===================================================================== 12. la règle des parenthèses, UNE écriture
+print("— 12. Un terme négatif élevé à une puissance : une écriture de la règle (acier.substitution.parentheses)")
 from acier import substitution as SUB  # noqa: E402
 from acier.soudures import formules as FS  # noqa: E402
-ECHANTILLON = [(-2.377, 125.4, "**2"), (-157.9, 747.9, "**2"), (-12.5, 3.0, "**3"), (0.0, -4.25, "**2")]
+ECHANTILLON = [(-2.377, 125.4, "**2"), (-157.9, 747.9, "**2"), (-12.5, 3.0, "**3"), (0.0, -4.25, "**2"), (-3.5, 2.0, "**1.5"),
+               (-2.0, 1.0, "**4")]
+EXPOSANT = {"**2": "²", "**3": "³", "**4": "⁴", "**1.5": "^1,5"}
 
 
-def memes(fs=FS.parentheses):
+def ecritures():
+    """(forme numérique d'une substitution, la même somme écrite à la main puis passée par la règle) ; et une chaîne de
+    l'écran des soudures, ses milliers séparés par une espace fine."""
     out = []
     for a, b, p in ECHANTILLON:
-        s = SUB.Sub("x", "a" + p + " + b" + p, dict(a=("a", a), b=("b", b)), 0.0)
-        exp = "²" if p == "**2" else "³"
-        brut = SUB.fmt(a) + exp + " + " + SUB.fmt(b) + exp
-        out.append((SUB.numerique(s), fs(brut)))
+        s_ = SUB.Sub("x", "a" + p + " + b" + p, dict(a=("a", a), b=("b", b)), 0.0)
+        main = SUB.parentheses(SUB.fmt(a) + EXPOSANT[p] + " + " + SUB.fmt(b) + EXPOSANT[p])
+        out.append((SUB.numerique(s_), main))
     return out
 
 
-m12 = memes()
-chk("acier/substitution.numerique et soudures/formules.parentheses écrivent « (−2,377)² + 125,4² » de la même façon — "
-    + " ; ".join(a for a, _b in m12), all(a == b for a, b in m12), m12)
-m12m = memes(lambda t: t)
-chk("mutation — les soudures sans leur règle : « −2,377² » revient, le contrôle rougit", any(a != b for a, b in m12m))
+e12 = ecritures()
+attendu12 = ["(−2,377)² + 125,4²", "(−157,9)² + 747,9²", "(−12,5)³ + 3³", "0² + (−4,25)²", "(−3,5)^1,5 + 2^1,5", "(−2)⁴ + 1⁴"]
+chk("la forme numérique d'une substitution et une chaîne écrite à la main suivent la même règle : "
+    + " ; ".join(a for a, _b in e12), [a for a, _b in e12] == attendu12 and all(a == b for a, b in e12), e12)
+chk("une chaîne de l'écran, milliers à l'espace fine : « √((−1\u202f234,56)² + 747,9²) »",
+    SUB.parentheses("√(−1\u202f234,56² + 747,9²)") == "√((−1\u202f234,56)² + 747,9²)",
+    SUB.parentheses("√(−1\u202f234,56² + 747,9²)"))
+chk("une soustraction n'est pas un terme négatif : « 75 − 10² », « x−3² », « (a)−3² » restent tels quels",
+    all(SUB.parentheses(t) == t for t in ("75 − 10²", "x−3²", "(a)−3²", "2,−3²")))
+copies = []
+for racine in ("acier", "api_web"):
+    for d, _, fs in os.walk(racine):
+        for f in fs:
+            p = os.path.join(d, f)
+            if f.endswith(".py") and "__pycache__" not in d and p != os.path.join("acier", "substitution.py"):
+                with open(p, encoding="utf-8") as fh:
+                    if re.search(r"re\.compile\([^\n]*−[^\n]*\[²³", fh.read()):
+                        copies.append(p)
+chk("la règle n'a pas de copie : ni « formules.parentheses » des soudures, ni une autre expression des puissances "
+    "négatives dans acier/ et api_web/", not hasattr(FS, "parentheses") and not copies, copies)
+with Muter(SUB, "parentheses", lambda t: t):
+    e12m = ecritures()
+chk("mutation — la règle cassée (sans parenthèses) : « −2,377² » revient dans les substitutions ET dans les chaînes "
+    "écrites à la main, le contrôle rougit", [a for a, _b in e12m] != attendu12 and "−2,377² + 125,4²" in e12m[0], e12m[:2])
+with Muter(SUB, "_PUISSANCE_NEGATIVE", re.compile(r"(?<![\w,)])(−\d[\d]*(?:,\d+)?)(?=[²³])")):
+    e12m2 = ecritures()
+chk("mutation — la copie des soudures d'avant le lot (² et ³ seulement) : « (−3,5)^1,5 » et « (−2)⁴ » perdent leurs "
+    "parenthèses, le contrôle rougit", [a for a, _b in e12m2] != attendu12, e12m2[-2:])
 
 # ===================================================================== 13. aucune valeur nue (NA4, 13/12/2026)
 print("— 13. Aucune ligne imprimée ne porte une valeur nue, sans formule, sans valeurs remplacées ni source")
@@ -830,6 +861,202 @@ for nom_, e_ in CAS_PR:
 chk(f"choix de profilé ({len(CAS_PR)} notes) : contraintes en N/mm² (jamais MPa), le signe moins « − », jamais « −0 », chaque "
     "renvoi numéroté (« § 3 ») ; chaque alerte du moteur nommée dans la conclusion ; les hypothèses ne répètent ni σadm ni γM0 "
     "(le chapitre 1)", not f15, f15[:3])
+
+# ===================================================================== 16. les soudures (NA4 4/7)
+print("— 16. Les soudures : les règles de la relecture sur leur note A3 (aucune formule sans valeurs, aucune valeur nue, "
+      "N/mm², le signe moins, les renvois numérotés, chaque réserve nommée, aucun « % » sans les taux, des hypothèses qui ne "
+      "répètent pas les limites)")
+from acier.soudures import controles as CT_SO, developpement as DV_SO, etat as ET_SO, note as N3_SO  # noqa: E402
+from acier.soudures import note_calcul as NC_SO, note_a3_textes as TX_SO  # noqa: E402
+from api_web import commun as C_SO, soudures as S_SO  # noqa: E402
+
+
+def _so_ecran(*saisies, base=None):
+    e_ = base() if base else S_SO.etat_bureau()
+    for ch_, v_ in saisies:
+        m_ = S_SO.modifier(e_, ch_.split("/"), v_)
+        assert not m_ or isinstance(m_, C_SO.Info), (ch_, v_, m_)
+    return e_
+
+
+def _so_gabarit(cfg, params=None, efforts=None, methode=None):
+    e_ = ET_SO.nouvel_etat()
+    c_ = ET_SO.nouveau_cas(cfg)
+    c_["params"].update(params or {})
+    c_["efforts"].update(efforts or {})
+    c_["methode"].update(methode or {})
+    e_["cas"] = [c_]
+    return e_
+
+
+_e_dbl = _so_ecran(("prereglage", "perso"))
+ET_SO.cas_actif(_e_dbl)["params"]["elements"].append(copy.deepcopy(ET_SO.cas_actif(_e_dbl)["params"]["elements"][0]))
+CAS_SO = [
+    ("C du bureau", _so_ecran()), ("deux plats", _so_ecran(("deux_plats/mode", "symetrie"), ("efforts/Vy", "-65"))),
+    ("montant CHS", _so_ecran(base=S_SO.etat_montant)), ("règle du bureau", _so_ecran(("methode/mode", "els"))),
+    ("méthode simplifiée", _so_ecran(("methode/ec", "simplifiee"))),
+    ("joint long", _so_gabarit("C1", {"L_rec": 1200.0, "a": 4.0, "frontaux": 0}, {"N": 600})),
+    ("torseur saisi en G", _so_gabarit("C6", {"efforts_en": "G"}, {"N": 30, "Vz": 10, "T": 1})),
+    ("groupe en ligne", _so_gabarit("C8", {"elements": ET_SO.nouveau_cas("C8")["params"]["elements"][:1]},
+                                    {"Vy": -20, "Mx": 3, "My": 0})),
+    ("cercle et segment", _so_gabarit("C8", {"elements": [{"type": "arc", "xc": 0, "yc": 0, "r": 60, "ang1": 0, "ang2": 360, "a": 4,
+                                                           "cote": 1, "troncons": {"n": 3, "l": 50}},
+                                                          {"type": "segment", "x1": -120, "y1": -80, "x2": 120, "y2": -80, "a": 5,
+                                                           "cote": 1}]}, {"N": 20, "Vx": 10, "Vy": -30, "Mx": 2, "Mz": 1})),
+    ("profilé, six efforts", _so_gabarit("C5", {"profil": "HEA 200"}, {"N": -40, "Vz": 60, "Vy": 10, "My": -25, "Mz": 3, "T": 2})),
+    ("pleine pénétration", _so_gabarit("C7", {"penetration": "partielle", "p": 6})),
+    ("σ⊥ plafonné en compression", _so_gabarit("C3", None, {"V": 60}, {"plafond_compression": True})),
+    ("doublon", S_SO.normaliser(_e_dbl)), ("sans charge", _so_ecran(("prereglage", "c_gauche"), base=S_SO.nouvel_etat))]
+
+# les EXCEPTIONS NOMMÉES des soudures : une grandeur sortie d'un ALGORITHME du moteur, imprimée par sa valeur AVEC sa phrase,
+# dans son chapitre — et que ce contrôle exige dans la note du cas qui l'ouvre
+EXCEPTIONS_SO = {DV_SO.PHRASE_ARCS: ("cercle et segment", "les inerties d'un groupe qui porte un arc : les intégrales exactes "
+                                     "du moteur"),
+                 "torseur saisi en G": ("torseur saisi en G", "le moment en G est celui qui est saisi : aucun transport"),
+                 "(groupe.flexion)": ("groupe en ligne", "un groupe en ligne : sa direction et I0, de groupe.flexion")}
+
+
+def _so_resultat(e_):
+    cas_ = ET_SO.cas_actif(e_)
+    return DV_SO.resultat(cas_, ET_SO.verifier(copy.deepcopy(cas_)), NC_SO.charge_posee(cas_))
+
+
+def chapitres_so(R):
+    """[(clé, lignes, développement)] : les vérifications, puis le groupe, le transport, la force par mm, les contraintes."""
+    if not R.checks:
+        return [(DV_SO.CLE_GROUPE, DV_SO.lignes_groupe(R), None)]
+    out = [(c.key, DV_SO.developpement(R, c).lignes, DV_SO.developpement(R, c)) for c in R.checks]
+    return out + [(DV_SO.CLE_GROUPE, DV_SO.lignes_groupe(R), None), (DV_SO.CLE_TRANSPORT, DV_SO.lignes_transport(R), None),
+                  (DV_SO.CLE_FLUX, DV_SO.lignes_flux(R), None), (DV_SO.CLE_GORGE, DV_SO.lignes_gorge(R), None)]
+
+
+def fautes_so(cas):
+    """(lignes à opérateur sans valeurs, valeurs nues — une ligne de texte chiffrée sans sa phrase nommée comprise) des
+    développements des soudures (voir les §§ 2 et 13)."""
+    vides_, nues_, n_ = [], [], 0
+    for nom_, e_ in cas:
+        R = _so_resultat(e_)
+        for cle_, lignes_, dev_ in chapitres_so(R):
+            for s_ in [x for x in lignes_ if isinstance(x, SubD)] + ([dev_.fin.eta] if dev_ else []):
+                g_, m_, _r = D.colonnes(s_)
+                g_ = RENVOI.sub("", g_)
+                if not m_ and " = " in g_ and OPERATEUR.search(g_.split(" = ", 1)[1]):
+                    vides_.append((nom_, cle_, g_))
+            for x in lignes_:
+                n_ += 1
+                if isinstance(x, SubD) and not x.template and not SOURCE.search(x.nom):
+                    nues_.append((nom_, cle_, D.colonnes(x)[0]))
+                elif isinstance(x, TexteD) and (STATUT.match(x.texte) or VALEUR_SEULE.match(x.texte) or (
+                        re.search(r" = [−\d]", x.texte) and not any(p_ in x.texte for p_ in EXCEPTIONS_SO))):
+                    nues_.append((nom_, cle_, x.texte[:60]))
+    return vides_, nues_, n_
+
+
+vides_so, nues_so, n16 = fautes_so(CAS_SO)
+chk(f"soudures ({len(CAS_SO)} cas, {n16} lignes) : aucune ligne à opérateur sans valeurs remplacées ; aucune valeur nue — "
+    "exceptions nommées (une grandeur d'algorithme, sa valeur et sa phrase) : " + " ; ".join(v[1] for v in EXCEPTIONS_SO.values()),
+    not vides_so and not nues_so, (vides_so[:3], nues_so[:3]))
+_vrai_sub_so = DV_SO.sub
+DV_SO.sub = lambda nom, lit, t, v, res, unit="", nd=None: (DV_SO.SubLit(nom, None, {}, float(res), unit, nd, "") if nom == "J"
+                                                          else _vrai_sub_so(nom, lit, t, v, res, unit, nd))
+try:
+    _v, nues_m, _n = fautes_so(CAS_SO[:1])
+finally:
+    DV_SO.sub = _vrai_sub_so
+chk(f"mutation — J écrit par sa seule valeur : {len(nues_m)} valeur(s) nue(s), le contrôle rougit",
+    len(nues_m) >= 1 and all(x[2] == "J" for x in nues_m), nues_m[:3])
+with Muter(DV_SO, "PHRASE_ARCS", "inerties"):
+    _v, nues_m2, _n = fautes_so([c_ for c_ in CAS_SO if c_[0] == "cercle et segment"])
+chk(f"mutation — les inerties d'un groupe à arcs sans leur phrase : {len(nues_m2)} valeur(s) nue(s), le contrôle rougit",
+    len(nues_m2) == 1 and nues_m2[0][2].startswith("Ix = "), nues_m2)
+
+
+def pdf_so(e_, sans=False):
+    pdf_ = N3_SO.generer_note(copy.deepcopy(e_), None, {"nom_projet": "Essai", "sans_taux": sans})
+    with pymupdf.open(stream=pdf_, filetype="pdf") as dd:
+        return re.sub(r"\s+", " ", " ".join(pg.get_text() for pg in dd))
+
+
+def fautes_pdf_so(cas, sans=False):
+    """Les fautes des PDF : MPa, le tiret pour un moins, « −0 », un renvoi sans numéro, un « % » sans les taux, une réserve
+    ouverte du moteur (un contrôle qui n'est pas « ok », hors résistance) absente de la CONCLUSION (ce qui suit la dernière
+    ligne du récapitulatif), une exception nommée sans sa phrase, une hypothèse qui redit une limite (sa valeur, ou un γ ou
+    un β que la limite écrit déjà)."""
+    f_, n_res = [], 0
+    for nom_, e_ in cas:
+        t_ = pdf_so(e_, sans)
+        i_ = max(t_.rfind("Taux maximal"), t_.rfind("Dimensionnant :"))
+        concl_ = t_[i_:] if i_ >= 0 else t_
+        if "MPa" in t_ or re.search(r"(?<![\w,])-\d", t_) or re.search(r"−0(?![\d,])|−0,0+(?!\d)", t_) or "§?" in t_ or "§⟨" in t_:
+            f_.append((nom_, re.findall(r".{20}(?:MPa|§\?|§⟨|−0(?![\d,])|(?<![\w,])-\d).{10}", t_)[:3]))
+        if sans and "%" in t_:
+            f_.append((nom_, "un % sans les taux", re.findall(r".{25}%", t_)[:2]))
+        # une référence suivie d'une autre : « … à confirmer (§4.3.2.2(1)) (EN 1993-1-8 §4.3.2.2(1)) »
+        ref2_ = r"\((?:§|EN )(?:[^()]|\([^()]*\))*\)\s*\((?:§|EN )"
+        if re.search(ref2_, t_):
+            f_.append((nom_, "deux références à la suite", re.findall(".{30}" + ref2_ + ".{20}", t_)[:2]))
+        res_ = ET_SO.verifier(copy.deepcopy(ET_SO.cas_actif(e_)))
+        R = _so_resultat(e_)
+        for c_ in res_.get("controles") or []:
+            if c_["etat"] == "ok" or c_["famille"] == CT_SO.RESISTANCE or (c_["famille"] == CT_SO.PIECE and R.checks):
+                continue
+            n_res += 1
+            # une disposition NON OK : au récapitulatif, avec son verdict ; une réserve ouverte : à la conclusion ; chacune
+            # UNE fois, sa référence une fois
+            zone_ = t_ if c_["famille"] == CT_SO.CONSTRUCTIF and c_["etat"] == "depasse" else concl_
+            dits_ = [c_.get("court") or c_["texte"], c_["texte"]]       # (sa ligne courte, ou son texte : le verdict interrompu)
+            if c_.get("ref"):
+                dits_ = [re.sub(r"\s*\((?:§|EN )(?:[^()]|\([^()]*\))*\)\s*$", "", x_) for x_ in dits_]
+            vus_ = [sans_espaces(t_).lower().count(sans_espaces(x_).lower()) for x_ in dits_]
+            if not sans and not any(sans_espaces(x_).lower() in sans_espaces(zone_).lower() for x_ in dits_):
+                f_.append((nom_, "réserve non nommée", dits_[0][:60]))
+            elif not sans and max(vus_) > 1:
+                f_.append((nom_, "réserve écrite deux fois", dits_[0][:60], vus_))
+        if not sans and res_.get("statut") != CT_SO.NON_CONFORME and "NON OK" in concl_:
+            f_.append((nom_, "« NON OK » au taux maximal de cordons qui ne sont pas non conformes", res_.get("statut")))
+        for phrase_, (cas_, _p) in EXCEPTIONS_SO.items():
+            if cas_ == nom_ and sans_espaces(phrase_) not in sans_espaces(t_):
+                f_.append((nom_, "exception sans sa phrase", phrase_))
+        if R.checks:
+            cols_ = [D.colonnes(l_.sub) for l_ in DV_SO.limites(R)]
+            redits_ = [c_[2][2:] for c_ in cols_] + [f"{g_} =" for c_ in cols_ for g_ in re.findall(r"[γβ][A-Za-z0-9]+", c_[0])]
+            rep_ = [h for h in TX_SO.hypotheses(R) for v_ in redits_ if v_ in h]
+            if rep_:
+                f_.append((nom_, "hypothèse qui répète une limite", rep_[:2]))
+    return f_, n_res
+
+
+f16, n_res16 = fautes_pdf_so(CAS_SO)
+f16s, _n = fautes_pdf_so(CAS_SO[:3] + CAS_SO[-2:], sans=True)
+chk(f"soudures ({len(CAS_SO)} notes, et {len(CAS_SO[:3] + CAS_SO[-2:])} sans les taux) : N/mm² (jamais MPa), le signe moins "
+    f"« − », jamais « −0 », chaque renvoi numéroté ; chaque réserve ouverte du moteur nommée dans la note ({n_res16} réserves) ; "
+    "chaque exception nommée avec sa phrase ; les hypothèses ne répètent pas les limites ; sans les taux, aucun « % » — le croquis "
+    "compris (ses points critiques restent marqués ◉)", not f16 and not f16s and n_res16 >= 3, (f16[:4], f16s[:3], n_res16))
+with Muter(CT_SO, "reserves", lambda cs: []):
+    f16m, _n = fautes_pdf_so([c_ for c_ in CAS_SO if c_[0] == "cercle et segment"])
+chk(f"mutation — les réserves tues dans la conclusion : {len(f16m)} réserve(s) non nommée(s), le contrôle rougit",
+    len(f16m) >= 1 and all(x[1] == "réserve non nommée" for x in f16m), f16m[:2])
+with Muter(NC_SO, "_REF_FIN", re.compile(r"\s*\((?:§|EN )[^()]*\)\s*$")):
+    f16m3, _n = fautes_pdf_so([c_ for c_ in CAS_SO if c_[0] == "cercle et segment"])
+chk("mutation — l'expression d'avant pour la référence finale (sans parenthèse imbriquée) : « (§4.3.2.2(1)) (EN 1993-1-8 "
+    "§4.3.2.2(1)) », le contrôle rougit", any(x[1] == "deux références à la suite" for x in f16m3), f16m3[:2])
+_vrai_recap_so = TX_SO.recap_fin
+with Muter(TX_SO, "recap_fin", lambda R_, sans_: [(NC_SO.avec_ref(c_), None) for c_ in CT_SO.reserves(R_.res.get("controles") or [])
+                                                  if c_["etat"] != "depasse" and c_["famille"] == CT_SO.DONNEES]
+           + _vrai_recap_so(R_, sans_)):
+    f16m4, _n = fautes_pdf_so([c_ for c_ in CAS_SO if c_[0] == "cercle et segment"])
+chk("mutation — la réserve ouverte aussi au récapitulatif (le récapitulatif d'avant) : écrite deux fois, le contrôle rougit",
+    any(x[1] == "réserve écrite deux fois" for x in f16m4), f16m4[:2])
+with Muter(TX_SO, "recap_fin", lambda R_, sans_: (lambda l_: l_[:-1] + [(l_[-1][0], R_.res.get("statut") == CT_SO.CONFORME)])(
+        _vrai_recap_so(R_, sans_))):
+    f16m5, _n = fautes_pdf_so([c_ for c_ in CAS_SO if c_[0] == "cercle et segment"])
+chk("mutation — le taux maximal d'une soudure « à vérifier » marqué NON OK (le récapitulatif d'avant) : le contrôle rougit",
+    any(x[1].startswith("« NON OK »") for x in f16m5), f16m5[:2])
+_vraies_vues_so = TX_SO.VU.vues
+with Muter(TX_SO.VU, "vues", lambda sc, taux=True: _vraies_vues_so(sc, True)):
+    f16m2, _n = fautes_pdf_so(CAS_SO[:1], sans=True)
+chk("mutation — le croquis d'une note sans les taux écrit le taux de ses points critiques : le contrôle rougit",
+    any(x[1] == "un % sans les taux" for x in f16m2), f16m2[:2])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

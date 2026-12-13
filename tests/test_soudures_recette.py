@@ -433,9 +433,12 @@ def constater(cas, grandeur, attendu, obtenu, ok=None):
 
 
 def texte_pdf(cas):
+    """Le texte de la note d'un cas (NA4 4/7, le test SUIT la note A3 : la garde, puis les pages du cas — avant, la feuille
+    A4 était la page 1), les blancs réduits à une espace."""
     e = ET.nouvel_etat()
     e["cas"], e["actif"] = [copy.deepcopy(cas)], 0
-    return pymupdf.open(stream=NT.generer_note(e, e["cas"][0]), filetype="pdf")[0].get_text()
+    with pymupdf.open(stream=NT.generer_note(e, e["cas"][0]), filetype="pdf") as d:
+        return " ".join(" ".join(p.get_text() for p in d).split())
 
 
 def html_ecran(cas):
@@ -722,8 +725,9 @@ for quoi, sgn, cah_eta, st, crit in (("compression", 1.0, (77.8, 1), ET.CONFORME
     pdf = texte_pdf(c)
     constater(L5b, f"{quoi} : le PDF publie le taux et σ⊥ signé", (texte_publie(eta_o), "signé"),
               (texte_publie(eta_o) if publie(pdf, texte_publie(eta_o)) else "absent",
-               # (07/12/2026, RS5 — suit la note « à la main » : « σ⊥ = (q·n)/a = −1 400,07/5 = −280,01 MPa », le signe dit)
-               "signé" if re.search(r"σ⊥ = \(q·n\)/a = [^=]*= " + ("−" if sgn > 0 else r"\+") + r"280,0\d MPa", pdf) else "sans signe"))
+               # (NA4 4/7, suit la note A3 : « σ⊥ = (q·n)/a | = −1400/5 | = −280 N/mm² », le signe dit ; avant, la note « à la
+               #  main » : « σ⊥ = (q·n)/a = −1 400,07/5 = −280,01 MPa »)
+               "signé" if re.search(r"σ⊥ = \(q·n\)/a = [^=]*= " + ("−" if sgn > 0 else "") + r"280(?:,\d+)? N/mm²", pdf) else "sans signe"))
     if sgn > 0:
         rp = ET.verifier(cas8(L2L, {"N": -376.2, "Vx": 376.2}, ec="directionnelle", plafond=True))
         comparer(L5b, "compression, option « plafond aussi en compression » (convention interne) : η (%)",

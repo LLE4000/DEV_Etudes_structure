@@ -1,25 +1,24 @@
 # -*- coding: utf-8 -*-
-"""La note de calcul « Soudures » « à la main » (``acier/soudures/note.py``, spécification de l'écran § 17 ; RS5 partie 2,
-07/12/2026 — le test SUIT la note refaite : avant, deux pages de tableaux et de schémas du kit) et le peintre SVG partagé
-``ndc_pdf/svg.py``.
+"""La note de calcul « Soudures » au gabarit A3 des notes acier (``acier/soudures/note.py``, lot NA4 4/7 du 13/12/2026 — le
+test SUIT la note A3 : avant, la note « à la main » du 07/12/2026, une feuille A4 et ses annexes par cas) et le peintre SVG
+partagé ``ndc_pdf/svg.py``.
 
 Chaque garantie rougit si on la retire (section 5 : les mutations) :
-  1. FORME : la feuille d'un cas et ses annexes (deux pages ; une page de suite quand le tableau des points ne tient pas),
-     A4 paysage, aucun débordement en taille normale — les gabarits C1 … C8, leurs variantes, les cas de la recette de
-     l'écran, un refus, un verdict interrompu, une note sans charge ; moins de 2 s par note.
-  2. LE C DU BUREAU : le titre EST la phrase de l'écran (R2) ; la pastille et la conclusion portent le même statut et le
-     même taux ; le référentiel figé et « actions de calcul du groupe entier » ; les blocs 1 à 7 ; les nombres de la
-     recette, formules substituées (A, G, I, J, Mz,G, bras, q direct, q moment, q, |q|, σ⊥, τ⊥, τ∥, σc, 19,8 %, 22,1 %) ;
-     TOUS les ex æquo ; le vrai signe moins ; les annexes A1 (les neuf points), A2, A3 (les quatre lectures).
+  1. FORME : la garde, puis la page de calcul du cas (deux au plus), A3 paysage, aucun débordement — les gabarits C1 … C8,
+     leurs variantes, les cas de la recette de l'écran, un refus, un verdict interrompu, une note sans charge ; moins de 2 s.
+  2. LE C DU BUREAU : le titre EST la phrase de l'écran (R2) ; le bandeau, le récapitulatif et la conclusion portent le même
+     statut et le même taux ; le référentiel et « actions de calcul du groupe entier » ; les chapitres 1 à 9 ; les nombres de
+     la recette, formules substituées (A, G, J, Mz,G, X, q,F, q,M, q, |q|, σ⊥, τ∥, σc, les limites, 19,8 %, 9,7 %) ; TOUS
+     les ex æquo ; le vrai signe moins ; les autres lectures ; les dispositions ; les hypothèses.
   3. LES AUTRES CAS : deux plats (½ par plat, total et par plat ; le refus ; les efforts de chaque plat), le montant CHS
-     (élévation, My,G, ±X), la méthode du bureau, le doublon (sa raison et ses propositions, jamais « aucun cordon
-     utile »), quatre ex æquo, la passe coupée en morceaux, une note v1 (sa convention d'origine en A2).
-  4. LE SITE : la note du bouton « Note PDF » (le routeur) ; le η du PDF = le η de la carte ; A4, les autres cas.
+     (élévation, MY,G, ±X), la méthode du bureau, le doublon (sa raison et ses propositions, jamais « aucun cordon utile »),
+     quatre ex æquo, la passe coupée en morceaux, une note sans charge, une note v1 (sa convention d'origine).
+  4. LE SITE : la note du bouton « Note PDF » (le routeur) ; le η du PDF = le η de la carte ; la garde et ses cas.
   5. MUTATIONS : chaque garantie ci-dessus rougit quand on retire ce qui la porte.
   6. PEINTRE partagé : arcs d'un ``path`` échantillonnés, hachures d'un ``pattern``, dégradé de trait, ``dy`` ; le peintre
      du plancher reste un alias.
-  7. Lot A : la provenance de f_u (S8) et l'hypothèse d'épaisseur (S3) dans l'annexe A2 ; les équivalents ELS (S1)
-     calculés depuis la table dans le texte de la méthode (``methode.py``, l'onglet Méthode de l'écran Streamlit).
+  7. Lot A : la provenance de f_u (S8) et l'hypothèse d'épaisseur (S3) dans les hypothèses de la note ; les équivalents ELS
+     (S1) calculés depuis la table dans le texte de la méthode (``methode.py``, l'onglet Méthode de l'écran Streamlit).
 
 Lancement : python3 tests/test_soudures_note.py (depuis la racine).
 """
@@ -156,20 +155,22 @@ mod(e_, "prereglage", "c_gauche")
 ETATS["sans charge"] = e_
 
 # ================================================================
-print("\n=== 1. Forme : la feuille et ses annexes, aucun débordement ===")
-PDFS = {}
+print("\n=== 1. Forme : A3 paysage, la garde puis la page du cas, aucun débordement ===")
+# (NA4 4/7, 13/12/2026 — le test SUIT la note au gabarit A3 des notes acier : la garde, puis une page de calcul par cas — deux
+#  au plus —, sans page de plan ; avant, la note « à la main » du 07/12/2026 : une feuille A4 paysage et ses annexes)
+PDFS, RENDUS = {}, {}
 for nom, e in ETATS.items():
     t0 = time.time()
     pdf = note(e)
     dt = time.time() - t0
-    PDFS[nom] = pdf
+    PDFS[nom], RENDUS[nom] = pdf, NT.derniers_rendus[0]
     doc = pymupdf.open(stream=pdf, filetype="pdf")
-    chk(f"{nom} : {doc.page_count} pages A4 paysage (la feuille, les annexes), taille normale sans débordement, {dt:.2f} s",
-        doc.page_count >= 2 and all(abs(p.rect.width - 842) < 1 and abs(p.rect.height - 595) < 1 for p in doc)
-        and NT.derniere_variante == "normale" and not NT.derniers_avertissements and dt < 2.0,
-        f"{doc.page_count} p · {NT.derniere_variante} · {NT.derniers_avertissements} · {dt:.2f} s")
+    n_calc = RENDUS[nom].note.pages
+    chk(f"{nom} : {doc.page_count} pages A3 paysage (la garde, {n_calc} de calcul), sans débordement, {dt:.2f} s",
+        doc.page_count == 1 + n_calc and 1 <= n_calc <= 2 and all(abs(p.rect.width - 1190.55) < 1 and abs(p.rect.height - 841.89) < 1 for p in doc)
+        and not NT.derniers_avertissements and dt < 2.0, f"{doc.page_count} p · {NT.derniers_avertissements} · {dt:.2f} s")
 chk("un refus (gorge 2 mm) : la note sort quand même, « CALCUL IMPOSSIBLE » et le refus du moteur",
-    "CALCUL IMPOSSIBLE" in pages(PDFS["refus (gorge 2 mm)"])[0] and "ne compte pas" in pages(PDFS["refus (gorge 2 mm)"])[0])
+    "CALCUL IMPOSSIBLE" in pages(PDFS["refus (gorge 2 mm)"])[1] and "ne compte pas" in pages(PDFS["refus (gorge 2 mm)"])[1])
 
 
 # ================================================================
@@ -180,94 +181,95 @@ RB = ET.verifier(CB)
 
 
 def ctl_c_du_bureau(pdf: bytes) -> dict:
-    """Les garanties de la feuille du C du bureau, chacune nommée (la section 5 les mute)."""
-    p1, p2 = pages(pdf)[:2]
+    """Les garanties de la page du C du bureau, chacune nommée (la section 5 les mute)."""
+    p1 = pages(pdf)[1]
     phrase = SP.texte(CB, RB, CB["nom"])
-    nombres = ["A = Σ a·Leff = 10 × (130 + 180 + 130) = 4 400 mm²", "G = Σ a·Leff·P / A = (365,68 ; 0,00) mm",
-               "Ix = 3 086,00 · Iy = 964,46 · Ixy = 0,00 cm⁴", "J = Ix + Iy = 3 086,00 + 964,46 = 4 050,46 cm⁴",
-               "MG = MR + (R − G) × F", "R − G = (−365,68 ; 0,00) mm · F = (0,00 ; −32,50) kN",
-               "Mz,G = Mz,R + ((R − G) × F)z = 0 + (−365,68 mm) × (−32,50 kN) = +11,885 kN·m", "bras = 365,68 mm",
-               "q direct = a·F/A = 10 × (0 ; −32 500)/4 400 = (0,00 ; −73,86) N/mm",
-               "q moment = a·Mz,G/J·(−Y ; X) = 10 × 11 884 659/40 504 621 × (−100,00 ; −95,68) = (−293,41 ; −280,74) N/mm",
-               "q = q direct + q moment = (−293,41 ; −354,61) N/mm", "|q| = √(qx² + qy²) = √((−293,41)² + (−354,61)²) = 460,26 N/mm",
-               "σ⊥ = (q·n)/a = +250,75/10 = +25,07 MPa", "τ⊥ = (q·t)/a = −250,75/10 = −25,07 MPa", "τ∥ = (q·e)/a = −293,41/10 = −29,34 MPa",
-               "σc = √(σ⊥² + 3·(τ⊥² + τ∥²)) = √(25,07² + 3 × ((−25,07)² + (−29,34)²)) = 71,4 MPa",
-               "lim c = fu/(βw·γM2) = 360/(0,8 × 1,25) = 360 MPa", "η⊥ = max(σ⊥ ; 0)/lim ⊥ = max(25,07 ; 0)/259,2 = 9,7 %",
-               "η = max(ηc ; η⊥) = max(19,8 % ; 9,7 %) = 19,8 %", "simplifiée au même point : |q| = 460,26 ≤ Fw,Rd = 2 078,5 N/mm → 22,1 %"]
-    titres = ["1CROQUIS·vudepuis+z", "2CORDONS", "3LEGROUPE", "4TRANSPORTENG", "5AUPOINTCRITIQUE", "6PROJECTIONSURLAGORGE(a=10mm)",
-              "7VÉRIFICATIONEC3—directionnelle(§4.5.3.2)", "CONCLUSION"]
+    nombres = ["A = Σ a·Leff = 10 × (130 + 180 + 130) = 4400 mm²", "= 365,7 mm", "J = Ix + Iy = 3086 + 964,5 = 4050 cm⁴",
+               "Mz,G = Mz,R + (xR − xG)·Fy − (yR − yG)·Fx = 0 + (−365,7 × (−32,5) − 0 × 0)/10³ = 11,88 kN·m",
+               "X = x − xG = 270 − 365,7 = −95,68 mm", "qy,F = a·Fy/A = 10 × (−32,5)/4400 × 10³ = −73,86 N/mm",
+               "qx,M = −a·Mz,G·Y/J = −10 × 11,88 × 100/4050 × 10² = −293,4 N/mm", "qy = qy,F + qy,M = −73,86 − 280,7 = −354,6 N/mm",
+               "|q| = √(qx² + qy²) = √((−293,4)² + (−354,6)²) = 460,3 N/mm", "σ⊥ = (q·n)/a = 250,7/10 = 25,07 N/mm²",
+               "τ∥ = (q·e)/a = −293,4/10 = −29,34 N/mm²",
+               "σc = √(σ⊥² + 3·(τ⊥² + τ∥²)) = √(25,07² + 3 × ((−25,07)² + (−29,34)²)) = 71,4 N/mm²",
+               "fu/(βw·γM2) = 360/(0,80 × 1,25) 360,0", "0,9·fu/γM2 = 0,9 × 360/1,25 259,2",
+               "η = σc/(fu/(βw·γM2)) = 71,4/360 = 19,8 %", "η = max(σ⊥ ; 0)/(0,9·fu/γM2) = 25,07/259,2 = 9,7 %"]
+    titres = ["1Limites", "2Cordons", "3Groupedecordons", "4TransportenG", "5Forceparmmaupointquigouverne",
+              "6Contraintesdansleplandegorge", "7Contraintedecomparaison", "8Contraintenormaleσ⊥", "9Récapitulatif"]
     return {
         "titre = la phrase (R2)": f"S1 — {phrase}" in p1,
-        "pastille et conclusion : le même statut, le même taux": "CONFORME 19,8 %" in p1 and "Conforme · 19,8 % (EC3 directionnelle)" in p1,
-        "référentiel figé, groupe entier": "NBN EN 1993-1-8:2005 + AC:2009, ANB · fu 360 MPa · βw 0,80 · γM2 1,25 · actions de calcul du groupe entier" in p1,
-        "les blocs 1 à 7 et la conclusion, dans l'ordre": [serre(p1).find(t) for t in titres] == sorted(serre(p1).find(t) for t in titres)
-                                                           and all(t in serre(p1) for t in titres),
+        "bandeau, récapitulatif et conclusion : le même statut, le même taux": "CONFORME η max 19,8 %" in p1 and "Taux maximal 19,8 %" in p1
+                                                                             and "CORDONS CONFORMES — EC3 directionnelle." in p1,
+        "référentiel, groupe entier": "NBN EN 1993-1-8:2005 + AC:2009, ANB" in p1 and "actions de calcul du groupe entier" in p1,
+        "les chapitres 1 à 9, dans l'ordre": [serre(p1).find(t) for t in titres] == sorted(serre(p1).find(t) for t in titres)
+                                             and all(t in serre(p1) for t in titres),
         "les nombres de la recette, formules substituées": [n for n in nombres if n not in p1] == [],
-        "tous les ex æquo : haut et bas": "haut et bas · bouts libres (270 ; ±100)" in p1,
-        "le vrai signe moins": not re.search(r"(?<![\w)])-\d", p1 + p2),
+        "tous les ex æquo : haut et bas": "Haut et bas · bouts libres (270 ; ±100)" in p1,
+        "le vrai signe moins": not re.search(r"(?<![\w)])-\d", p1),
         "le cordon et ses longueurs": "haut 150 130 10 1 19,8 %" in p1 and "verticale 200 180 10 2 10,7 %" in p1 and "Σ 500 440" in p1,
-        "le croquis à l'échelle, ses cotes et ses textes": all(x in p1 for x in ("150", "200", "260", "Vy −32,5 kN", "bras 365,68", "Mz,G +11,885 kN·m",
-                                                                              "G (365,68 ; 0,00)")) and "croquis à l'échelle 1:5" in p1,
-        "A1 : les neuf points": p2.count("(0,00 ; −73,86)") == 9 and "(270,0 ; 100,0)" in p2 and "(335,0 ; −100,0)" in p2,
-        "A2 : méthode, clauses, référentiel, sources": all(x in p2 for x in ("§4.5.3.2(6)", "§4.5.1", "§4.11", "NBN EN 1993-1-8:2005 + AC:2009", "Sources :")),
-        "A3 : les quatre lectures, chacune à son point": all(x in p2 for x in ("EC3 directionnelle ◀ 19,8 %", "EC3 simplifiée 22,1 %",
-                                                                            "Bureau k 100 (service) 46,9 %", "fvw,d/γF (indicatif) 33,2 %")),
+        "le croquis, ses cotes et ses textes": all(x in p1 for x in ("150", "200", "260", "Vy −32,5 kN", "bras 365,68", "Mz,G +11,885 kN·m",
+                                                                    "G (365,68 ; 0,00)", "cotes en mm")),
+        "les autres lectures, chacune à son point": all(x in p1 for x in ("EC3 simplifiée 22,1 %", "Bureau k 100 (service) 46,9 %",
+                                                                          "fvw,d/γF (indicatif) 33,2 %")),
+        "les dispositions et leurs références": "Gorges ≥ 3 mm (EN 1993-1-8 §4.5.2(2))" in p1,
+        "les hypothèses : le modèle, la portée, l'acier, ce qui reste à confirmer": all(
+            x in p1 for x in ("Répartition élastique du torseur", "Vérifié ici", "Acier de référence S235, la pièce la plus faible", "À confirmer")),
     }
 
 
 PB = PDFS["C du bureau"]
 for k, v in ctl_c_du_bureau(PB).items():
-    chk(f"C du bureau · {k}", v, [x for x in pages(PB)[0].split(" · ")][:3] if not v else "")
+    chk(f"C du bureau · {k}", v, pages(PB)[1][:300] if not v else "")
 
 # ================================================================
 print("\n=== 3. Les autres cas ===")
 t = pages(PDFS["2 plats symétriques"])
-chk("2 plats symétriques : ½ par plat, charge totale et par plat dans le bandeau ; le transport d'UN plat ; « par plat » au verdict",
-    "½ par plat (symétrie établie) · charge totale Vy −65 kN · par plat Vy −32,5 kN" in t[0] and "4TRANSPORTENG(unplat)" in serre(t[0])
-    and "Conforme · 19,8 % (EC3 directionnelle) · par plat" in t[0] and "½ chacun" in t[0] and "plat avant" in t[0], t[0][:300])
+chk("2 plats symétriques : ½ par plat, charge totale et par plat dans le bandeau ; « par plat » au verdict ; la coupe",
+    "½ par plat (symétrie établie) · charge totale Vy −65 kN · par plat Vy −32,5 kN" in t[1]
+    and "CORDONS CONFORMES — EC3 directionnelle · par plat." in t[1] and "½ chacun" in t[1] and "plat avant" in t[1], t[1][:300])
 t = pages(PDFS["2 plats, N refusé"])
-chk("2 plats, N +5 kN : À CORRIGER, le partage refusé et la proposition (les efforts de chaque plat), aucun taux",
-    "À CORRIGER" in t[0] and "partage ½ refusé" in t[0] and "N = +5 kN : partage ✕" in t[0] and "donner les efforts de chaque plat" in t[0]
-    and "Proposition :" not in t[0], t[0][:400])
+chk("2 plats, N +5 kN : À CORRIGER, le partage refusé et la proposition (les efforts de chaque plat), aucun taux pour verdict",
+    "À CORRIGER" in t[1] and "partage ½ refusé" in t[1] and "partage ✕" in t[1] and "donner les efforts de chaque plat" in t[1]
+    and "η max" not in t[1] and "Taux maximal" not in t[1], t[1][:400])
 t = pages(PDFS["2 plats par plat"])
 chk("2 plats, efforts de chaque plat : « actions de calcul de chaque plat », le plat avant gouverne à 23,6 %",
-    "actions de calcul de chaque plat" in t[0] and "plat avant gouverne" in t[0] and "23,6 %" in t[0], t[0][:300])
+    "actions de calcul de chaque plat" in t[1] and "plat avant gouverne" in t[1] and "23,6 %" in t[1], t[1][:300])
 t = pages(PDFS["montant CHS"])
-chk("montant CHS 88,9×4 : 15,6 %, ±X, My,G transporté depuis la hauteur, l'élévation cotée, les axes X, Y, Z",
-    "CONFORME 15,6 %" in t[0] and "pourtour · ±X" in t[0] and "My,G = My,R + ((R − G) × F)y = 0 + (1 000,00 mm) × (1,00 kN) = +1,000 kN·m" in t[0]
-    and "élévation" in t[0] and "z 1 000" in t[0] and "charges en axes X, Y, Z" in t[0] and "axe neutre" in t[0], t[0][:300])
+chk("montant CHS 88,9×4 : 15,6 %, ±X, MY,G transporté depuis la hauteur, l'élévation cotée, les axes X, Y, Z",
+    "CONFORME η max 15,6 %" in t[1] and "pourtour · ±X" in t[1]
+    and "MY,G = MY,R + (zR − zG)·FX − (xR − xG)·FZ = 0 + (1000 × 1 − 0 × 0)/10³ = 1 kN·m" in t[1]
+    and "ÉLÉVATION" in serre(t[1]) and "z 1 000" in t[1] and "CHARGESENAXESX,Y,Z" in serre(t[1]) and "axe neutre" in t[1], t[1][:300])
 t = pages(PDFS["règle du bureau"])
-chk("méthode du bureau : efforts de service (bandeau, bloc 7), 46,9 %, ses hypothèses « à confirmer »",
-    "efforts de service du groupe entier" in t[0] and "VÉRIFICATIONBUREAU—k100,g9,81(effortsdeservice)" in serre(t[0])
-    and "Bureau k 100 (service)" in t[0] and "46,9 %" in t[0] and "à confirmer" in t[0], t[0][:300])
+chk("méthode du bureau : efforts de service (bandeau, vérification), 46,9 %, ses hypothèses « à confirmer »",
+    "efforts de service du groupe entier" in t[1] and "GORGE—RÈGLEDUBUREAU,EFFORTSDESERVICE" in serre(t[1])
+    and "Bureau k 100 (service)" in t[1] and "46,9 %" in t[1] and "À confirmer" in t[1] and "Fadm = τadm·a" in t[1], t[1][:300])
 t = pages(PDFS["doublon (Personnaliser, haut dupliqué)"])
 chk("doublon : À CORRIGER, la raison (150 mm en commun), les propositions calculées, « doublon » aux deux cordons — jamais « aucun cordon utile »",
-    "À CORRIGER" in t[0] and "Deux cordons sur la même face : 150 mm en commun" in t[0] and "Propositions : garder haut seul" in t[0]
-    and t[0].count("doublon") >= 3 and "aucun cordon utile" not in " ".join(t), t[0][:400])
+    "À CORRIGER" in t[1] and "Deux cordons sur la même face : 150 mm en commun" in t[1] and "Propositions : garder haut seul" in t[1]
+    and t[1].count("doublon") >= 3 and "aucun cordon utile" not in " ".join(t), t[1][:400])
 t = pages(PDFS["C3"])
-chk("quatre ex æquo (la console C3) : tous nommés", t[0].count("· ex æquo :") == 3, t[0].count("· ex æquo :"))
+chk("quatre ex æquo (la console C3) : tous nommés", t[1].count("· ex æquo :") == 3, t[1].count("· ex æquo :"))
 t = pages(PDFS["passe coupée (verticale décochée)"])
 chk("une passe coupée en deux morceaux : chaque morceau nommé au croquis, la phrase du moteur à la conclusion",
-    "passe haut · 1/2" in t[0] and "passe haut · 2/2" in t[0] and "Passe « haut » : 2 morceaux non contigus, soudés chacun d'un trait (§4.5.1)" in t[0], t[0][:300])
+    "passe haut · 1/2" in t[1] and "passe haut · 2/2" in t[1] and "Passe « haut » : 2 morceaux non contigus, soudés chacun d'un trait (§4.5.1)" in t[1], t[1][:300])
 t = pages(PDFS["sans charge"])
-chk("une note sans charge : CHARGE À POSER, le groupe (A, G, J) sans aucun taux", "CHARGE À POSER" in t[0] and "A = Σ a·Leff" in t[0]
-    and "%" not in t[0].split("CORDONS")[1].split("3 LE")[0] if "CORDONS" in t[0] else False, t[0][:300])
+chk("une note sans charge : CHARGE À POSER, les cordons et leur groupe (A, G, J), aucun taux", "CHARGE À POSER" in t[1] and "A = Σ a·Leff" in t[1]
+    and "J = Ix + Iy" in t[1] and "%" not in t[1], t[1][:300])
 with open(os.path.join(RACINE, "tests", "donnees", "soudures_v1", "gabarits.stab"), encoding="utf-8") as fh:
     v1 = S.normaliser(json.load(fh)["note"]["etat"])
 t = pages(NT.generer_note(v1, v1["cas"][0], {}))
-chk("une note v1 migrée : sa convention d'origine dite en annexe A2", "Note d'avant (version 1), recalculée selon la version 2 ; conventions d'origine :" in " ".join(t[1:]),
-    [x for x in t[1].split(" ") if x][:20])
+chk("une note v1 migrée : sa convention d'origine dite dans les hypothèses",
+    "Note d'avant (version 1), recalculée selon la version 2 ; conventions d'origine :" in " ".join(t[1:]), t[1][:200])
 
 # ================================================================
 print("\n=== 4. Le site : le bouton « Note PDF », le η de la carte, les autres cas ===")
 
 
 def ctl_site(e) -> tuple:
-    """(le taux de la carte, celui de la pastille du PDF que le routeur rend pour le bouton « Note PDF »)."""
+    """(le taux de la carte, celui du bandeau de la note que le routeur rend pour le bouton « Note PDF »)."""
     r = json.loads(R.traiter(json.dumps({"module": "soudures", "action": "telecharger", "etat": copy.deepcopy(e), "quoi": "note_pdf",
                                          "infos": {"nom": "Soudures", "indice": "A"}})))
-    p1 = pages(base64.b64decode(r["fichier"]["base64"]))[0]
-    m = re.search(r"(?:NON CONFORME|CONFORME|À VÉRIFIER) (\S+ %)", p1)
+    p1 = pages(base64.b64decode(r["fichier"]["base64"]))[1]
+    m = re.search(r"(?:NON CONFORME|CONFORME|À VÉRIFIER) η max (\S+ %)", p1)
     return carte_taux(e), (m.group(1) if m else None)
 
 
@@ -279,30 +281,33 @@ deux["cas"].append(copy.deepcopy(ET.cas_actif(ETATS["montant CHS"])))
 deux["cas"][-1]["nom"] = "S2"
 r = json.loads(R.traiter(json.dumps({"module": "soudures", "action": "telecharger", "etat": deux, "quoi": "note_pdf", "infos": {"nom": "Soudures"}})))
 tt = pages(base64.b64decode(r["fichier"]["base64"]))
-chk("une note de deux cas : quatre pages, l'annexe de chaque cas nomme l'AUTRE (A4, sa phrase, son verdict)",
-    len(tt) == 4 and "A4" in tt[1] and "Tube CHS 88,9×4" in tt[1] and "CONFORME · 15,6 %" in tt[1] and "Plat sur âme" in tt[3], [len(tt), tt[1][-300:]])
+chk("une note de deux cas : la garde (son sommaire nomme chaque cas par sa phrase et sa page), puis la page de chaque cas",
+    len(tt) == 3 and "S1 — Plat sur âme" in tt[0] and "S2 — Tube CHS 88,9×4" in tt[0] and "page 3" in tt[0]
+    and "CONFORME η max 19,8 %" in tt[1] and "CONFORME η max 15,6 %" in tt[2], [len(tt), tt[0][-300:]])
 
 # ================================================================
 print("\n=== 5. Mutations : chaque garantie rougit ===")
+from acier.soudures import note_a3_textes as TX_  # noqa: E402
+from acier import substitution as SUB_  # noqa: E402
 with mutant(NC, "titre", lambda cas, res: "S1 — Soudure en C"):
     g = ctl_c_du_bureau(note(EB))
 chk("mutation « un titre qui n'est pas la phrase » : le contrôle R2 rougit", not g["titre = la phrase (R2)"])
-vrai_statut = NC.statut
-with mutant(NC, "statut", lambda cas, res: (lambda m, t, c: (m, f"{res['taux_max'] * 100:.0f} %" if t else t, c))(*vrai_statut(cas, res))):
+with mutant(TX_, "taux_texte", lambda t, nbsp=False: f"{t * 100:.0f} %"):
     tc, tp = ctl_site(ETATS["C du bureau"])
 chk("mutation « la note arrondit le taux à l'entier » : le contrôle « η du PDF = η de la carte » rougit", tc != tp, (tc, tp))
 with mutant(CA, "texte_point", lambda cas, res: "haut, bout libre (270 ; 100)"):
     g = ctl_c_du_bureau(note(EB))
 chk("mutation « un seul point gouvernant nommé » : le contrôle des ex æquo rougit", not g["tous les ex æquo : haut et bas"])
-with mutant(NC, "vecteur", lambda v, nd=2, z=None: "(" + " ; ".join(f"{x:.{nd}f}".replace(".", ",") for x in v[:2]) + ")"):
+vrai_fmt = SUB_.fmt
+with mutant(SUB_, "fmt", lambda v, nd=None: vrai_fmt(v, nd).replace("−", "-")):
     g = ctl_c_du_bureau(note(EB))
 chk("mutation « un trait d'union pour le signe moins » : le contrôle du signe rougit", not g["le vrai signe moins"])
 with mutant(NC, "actions", lambda cas, res: "actions de calcul"):
     g = ctl_c_du_bureau(note(EB))
-chk("mutation « d'où viennent les efforts, tu » : le contrôle du groupe entier rougit", not g["référentiel figé, groupe entier"])
+chk("mutation « d'où viennent les efforts, tu » : le contrôle du groupe entier rougit", not g["référentiel, groupe entier"])
 with mutant(NC, "cordons", lambda cas, res: ([], None)):
     t = pages(note(ETATS["doublon (Personnaliser, haut dupliqué)"]))
-chk("mutation « les cordons d'un verdict interrompu, tus » : le contrôle du doublon rougit", t[0].count("doublon") < 3, t[0].count("doublon"))
+chk("mutation « les cordons d'un verdict interrompu, tus » : le contrôle du doublon rougit", t[1].count("doublon") < 3, t[1].count("doublon"))
 
 # ================================================================
 print("\n=== 6. Le peintre partagé ===")
@@ -368,18 +373,19 @@ def ctl_doc_etude() -> bool:
 
 
 def ctl_provenance_fu() -> bool:
-    """S8 : la note dit d'où vient la f_u de référence (la pièce, son épaisseur, la bande, le tableau), comme l'écran — dans son
-    annexe A2 ; S3 : sur un support « plat » sans épaisseur, l'hypothèse t_A = t est écrite."""
+    """S8 : la note dit d'où vient la f_u de référence (la pièce, son épaisseur, la bande, le tableau), comme l'écran — dans ses
+    hypothèses (NA4 4/7 : la note A3 ; avant, l'annexe A2 de la note « à la main ») ; S3 : sur un support « plat » sans
+    épaisseur, l'hypothèse t_A = t est écrite."""
     t = " ".join(pages(NT.generer_note(ET_, cas_de("C3")))[1:])
     tp = " ".join(pages(NT.generer_note(ET_, cas_de("C3", {"poteau": "plat"})))[1:])
-    return ("Acier de référence S235 (la pièce la plus faible) : fu = 360 N/mm² (pièce B, S235 de 10 mm : 3 ≤ t ≤ 100 mm, tableau 3.3 ANB)"
+    return ("Acier de référence S235, la pièce la plus faible (pièce B, S235 de 10 mm : 3 ≤ t ≤ 100 mm, tableau 3.3 ANB)"
             in t and "plat support" not in t
             and "pièce A (plat support) : épaisseur non saisie, prise égale à t = 10 mm" in tp)
 
 
 chk("S1 · le texte de la méthode du bureau : équivalents Eurocode calculés depuis la table (138,6 ; 148,5 ; 160,8 ; marges 29 % et 39 %)", ctl_methode_els())
 chk("S1 · la copie de la doc d'étude (SOUDURES_ETUDE.md) dit les mêmes nombres (copie nommée, liée par ce contrôle)", ctl_doc_etude())
-chk("S8, S3 · note, annexe A2 : provenance de f_u (pièce, épaisseur, bande, tableau 3.3 ANB) et hypothèse d'épaisseur du plat support", ctl_provenance_fu())
+chk("S8, S3 · note, hypothèses : provenance de f_u (pièce, épaisseur, bande, tableau 3.3 ANB) et hypothèse d'épaisseur du plat support", ctl_provenance_fu())
 
 
 def oracle_els() -> bool:

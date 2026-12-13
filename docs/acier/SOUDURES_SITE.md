@@ -37,10 +37,11 @@ Streamlit, et qu'il **affiche les mêmes chiffres**.
 Moteur importé, sans ses fichiers d'écran : `configurations`, `criteres`, `dessin` (encart de la gorge), `etat`,
 `formules`, `methode`, `schemas` (dessins de dessinateur) ; `acier/profiles` (catalogue). Le relevé du paquet du moteur
 (`site/web/construire.py`) le vérifie : bibliothèque standard et numpy seulement. La **note PDF** est faite sur le site,
-dans le navigateur, par le générateur du module (`acier/soudures/note.py`, reportlab ; ses lignes `note_calcul.py`, son
-croquis `croquis.py`) que charge le paquet de la note (`api_web/note_cas.py`, `NOTE` de `api_web/soudures.py`) : par cas,
-la feuille et ses annexes, toute la note en un document (audit du 28/11/2026, SDR-15 : ce paragraphe disait « jamais
-`note.py` », périmé depuis le 09/11/2026).
+dans le navigateur, par le générateur du module (`acier/soudures/note.py`, au gabarit A3 des notes acier depuis le
+13/12/2026 : son développement `developpement.py`, sa page `note_a3_textes.py`, son croquis `croquis.py`) que charge le
+paquet de la note (`api_web/note_cas.py`, `NOTE` de `api_web/soudures.py`) : la garde, puis la note de chaque cas, toute
+la note en un document (`generer_document`) ; l'option « sans les taux » de la note du site passe au générateur (audit du
+28/11/2026, SDR-15 : ce paragraphe disait « jamais `note.py` », périmé depuis le 09/11/2026).
 
 ## 1. Ce que le site reprend de l'écran Streamlit — et seulement cela
 

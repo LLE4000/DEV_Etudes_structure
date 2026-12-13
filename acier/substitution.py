@@ -111,10 +111,28 @@ def litteral(s):
     return _habiller(_IDENT.sub(rep, _sans_unites(s.template)), False)
 
 
+# ------------------------------------------------------------------ la règle des puissances négatives (UNE écriture)
+# Un terme NÉGATIF élevé à une puissance s'écrit entre parenthèses : « (−244,2)² » — « −244,2² » se lit −(244,2²)
+# (NA3 4/7 : la contrainte de l'âme d'un joint par éclisses dont la section nette n'existe pas ; les soudures depuis
+# l'audit du 28/11/2026, SDR-12 : « √(0² + −157,9² + 747,9²) »). UNE écriture de la règle, ``parentheses`` : la forme
+# numérique de chaque substitution (``numerique``) et les chaînes écrites à la main la suivent (constat 12 de la
+# relecture NA3, fondu au lot NA4 4/7 : la copie des soudures, ``acier/soudures/formules.parentheses``, a disparu ;
+# tests/test_note_a3_relecture.py § 12 en casse une version exprès). Le terme : le signe moins typographique, ses
+# chiffres (les milliers séparés par une espace fine ou insécable, l'écriture des écrans), sa virgule ; la puissance :
+# ², ³, ⁴ ou « ^ » (``_habiller``). Un « − » collé à un mot, à une virgule ou à une parenthèse fermante n'est pas le
+# signe d'un terme. Un moins qui porte sur la PUISSANCE s'écrit devant sa parenthèse : « −(x²) », jamais « −x² ».
+_PUISSANCE_NEGATIVE = re.compile(r"(?<![\w,)])(−\d[\d\u202f\u00a0]*(?:,\d+)?)(?=[²³⁴^])")
+
+
+def parentheses(texte):
+    """« √(0² + −157,9² + 747,9²) » → « √(0² + (−157,9)² + 747,9²) » : le carré porte sur le nombre négatif, comme le
+    moteur le calcule ; seule l'écriture change (voir l'en-tête de la règle)."""
+    return _PUISSANCE_NEGATIVE.sub(r"(\1)", texte)
+
+
 def numerique(s):
-    """La forme numérique (valeurs imprimées). Un terme NÉGATIF élevé à une puissance s'écrit entre parenthèses :
-    « (−244,2)² » — « −244,2² » se lit −(244,2²) (NA3 4/7 : la contrainte de l'âme d'un joint par éclisses dont la
-    section nette n'existe pas)."""
+    """La forme numérique (valeurs imprimées), un terme négatif élevé à une puissance entre parenthèses
+    (``parentheses``)."""
     t = re.sub(r"(?<=[*/])1000(?![0-9.])", _KILO, s.template)
 
     def rep(m):
@@ -123,9 +141,8 @@ def numerique(s):
             return ident
         if ident not in s.vals:
             return ident
-        txt = terme(s.vals[ident])
-        return "(" + txt + ")" if txt.startswith("−") and m.string.startswith("**", m.end()) else txt
-    return _habiller(_IDENT.sub(rep, t), True)
+        return terme(s.vals[ident])
+    return parentheses(_habiller(_IDENT.sub(rep, t), True))
 
 
 def resultat(s):

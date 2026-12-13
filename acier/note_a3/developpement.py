@@ -156,7 +156,9 @@ def resultat_a3(s):
     (``unite`` : N/mm², jamais MPa)."""
     un = unite(s.unit)
     if s.nd == -1:
-        return pct_vu(s.res, getattr(s, "ok", True))
+        # (un client dont l'écran écrit ses taux par sa propre règle — les soudures : ``affichage.taux_texte``, deux
+        # décimales quand une seule cacherait le franchissement de 100 % — la donne : ``s.ecrire()``)
+        return s.ecrire() if hasattr(s, "ecrire") else pct_vu(s.res, getattr(s, "ok", True))
     if isinstance(s, SubFixe) and s.nd is not None:
         return _zero(F(s.res, s.nd)) + (" " + un if un else "")
     return _zero(fmt(s.res)) + (" " + un if un else "")

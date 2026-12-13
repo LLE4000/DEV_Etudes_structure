@@ -87,8 +87,10 @@ def mutation(cible, nom, remplacant, controle):
         setattr(cible, nom, avant)
 
 
-def texte_pdf(pdf: bytes, page: int = 0) -> str:
-    return pymupdf.open(stream=pdf, filetype="pdf")[page].get_text()
+def texte_pdf(pdf: bytes) -> str:
+    """Le texte de la note (NA4 4/7, le test SUIT la note A3 : la garde, puis les pages du cas)."""
+    with pymupdf.open(stream=pdf, filetype="pdf") as d:
+        return "\n".join(p.get_text() for p in d)
 
 
 # ====================================================================== 0. Priorité 0 — le hors-plan d'un groupe en ligne
@@ -418,12 +420,14 @@ e_sur["cas"][0] = chs_T(1.0004)
 e_sur["cas"][0]["nom"] = "S1"
 rep_sur = S.resultat(e_sur)
 pdf_sur = texte_pdf(NT.generer_note(e_sur, e_sur["cas"][0]))
-# (07/12/2026, RS5 — suit la note « à la main » : la pastille « NON CONFORME 100,04 % » et la conclusion « Non conforme · 100,04 % »,
-#  à la place du bandeau « η max … »)
-chk("C5 · la MÊME écriture à l'écran (pastille, bloc, résumé 100,04) et dans la note (pastille et conclusion « 100,04 % ») — avant : "
-    "écran « 101 % », note « 100 % NON CONFORME »",
-    "100,04" in rep_sur["resultat"] and rep_sur["resume"]["taux"] == 100.04 and "NON CONFORME 100,04 %" in " ".join(pdf_sur.split())
-    and "Non conforme · 100,04 %" in " ".join(pdf_sur.split()),
+# (NA4 4/7, suit la note A3 : le bandeau « NON CONFORME η max 100,04 % », la dernière ligne du récapitulatif « Taux maximal
+#  100,04 % », la conclusion « CORDONS NON CONFORMES » ; avant, la note « à la main » : la pastille « NON CONFORME 100,04 % »
+#  et la conclusion « Non conforme · 100,04 % »)
+p_sur = " ".join(pdf_sur.split())
+chk("C5 · la MÊME écriture à l'écran (pastille, bloc, résumé 100,04) et dans la note (bandeau, récapitulatif « Taux maximal 100,04 % », "
+    "conclusion « CORDONS NON CONFORMES ») — avant : écran « 101 % », note « 100 % NON CONFORME »",
+    "100,04" in rep_sur["resultat"] and rep_sur["resume"]["taux"] == 100.04 and "NON CONFORME η max 100,04 %" in p_sur
+    and "Taux maximal 100,04 %" in p_sur and "CORDONS NON CONFORMES" in p_sur and "100,0 %" not in p_sur and "100,1 %" not in p_sur,
     (rep_sur["resume"], [l for l in pdf_sur.splitlines() if "100,0" in l][:3]))
 r_sig = ET.verifier(c8([segment("bas", -50, -100, 50, -100), segment("verticale", 50, -100, 50, 100), segment("haut", 50, 100, -50, 100)],
                        Vy=-50, Mz=5))

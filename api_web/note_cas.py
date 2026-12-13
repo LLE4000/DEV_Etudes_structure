@@ -11,7 +11,9 @@ l'écran affiche (taux, verdicts, efforts, profils).
 
 Le générateur fait la note d'UN cas : deux pages A4 paysage (le calcul ; les détails et la méthode) — trois pour un
 garde-corps dont une colonne ne tient pas (sa page de suite, acier/garde_corps/note.py). Le site fait celle de TOUTE la
-note — les pages de chaque cas, dans l'ordre de la liste des cas, en UN seul document — sans rien réécrire :
+note — les pages de chaque cas, dans l'ordre de la liste des cas, en UN seul document — sans rien réécrire. Un
+générateur au gabarit A3 des notes acier (les soudures, NA4 4/7 : ``generer_document``) fait lui-même le document
+entier — la garde, puis la note de chaque cas — et le site le lui demande tel quel. Sinon :
 
 - UN SEUL CAS : c'est ``generer_note`` du générateur, telle quelle ;
 - PLUSIEURS CAS : pour chaque cas, la mise en page est choisie comme ``generer_note`` la choisit, sur un brouillon
@@ -63,6 +65,10 @@ AIDE_IDENTIFICATION = ("L'en-tête et le cartouche de la note PDF portent le nom
 # fichier était chargé sans être déclaré.
 PEINTRE_SCENES: Tuple[str, ...] = ("acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py",
                                    "acier/assemblages/poutre_poutre/doubles_cornieres/texte.py")
+# le gabarit A3 des notes acier (acier/note_a3, son kit) : les notes des cornières et des soudures le chargent
+KIT_A3: Tuple[str, ...] = tuple("acier/note_a3/" + f for f in (
+    "__init__.py", "cartouche.py", "composer.py", "conclusion.py", "dessins.py", "developpement.py", "document.py",
+    "feuille.py", "mise_en_page.py", "page.py", "sans_taux.py", "taux.py"))
 
 
 class Generateur(NamedTuple):
@@ -102,6 +108,11 @@ def infos_du_cas(gen: Generateur, etat: Dict, cas: Dict, infos: Optional[Dict]) 
            "indice": _texte(infos.get("indice")) or "A"}
     if _texte(infos.get("date")):
         out["date"] = _texte(infos.get("date"))
+    if infos.get("sans_taux"):
+        # l'option « sans les taux » de la note du site passe au générateur (la correspondance de la note du choix de
+        # profilé, api_web/note_profil.py) : la note A3 des soudures l'écrit ; les notes A4 du garde-corps et du
+        # plancher ne la lisent pas (ndc_pdf.data.construire_doc ne lit que ses champs)
+        out["sans_taux"] = True
     return out
 
 
@@ -149,7 +160,8 @@ def _refus_debordement(cas: Dict, warn: List[str]) -> ValueError:
 
 
 def pdf(gen: Generateur, etat: Dict, infos: Optional[Dict] = None) -> bytes:
-    """La note PDF (octets) de toute la note : deux pages par cas, dans l'ordre des cas."""
+    """La note PDF (octets) de toute la note : deux pages par cas, dans l'ordre des cas ; ou le document entier du
+    générateur qui le fait lui-même (``generer_document``)."""
     NT = importlib.import_module(gen.module)
     from ndc_pdf import data as ndc_data
     from ndc_pdf.kit import Doc
@@ -163,6 +175,13 @@ def pdf(gen: Generateur, etat: Dict, infos: Optional[Dict] = None) -> bytes:
             os.close(fd)
             fichiers.append(ch)
         brouillon, chemin = fichiers
+        if hasattr(NT, "generer_document"):
+            # un générateur au gabarit A3 des notes acier (les soudures, NA4 4/7) fait lui-même le document entier : la
+            # garde, puis la note de chaque cas, à la suite
+            octets = NT.generer_document(etat, infos_du_cas(gen, etat, liste[0], infos), chemin=chemin)
+            if NT.derniers_avertissements:
+                raise _refus_debordement(liste[0], NT.derniers_avertissements)
+            return octets
         if len(liste) == 1:
             octets = NT.generer_note(etat, liste[0], infos_du_cas(gen, etat, liste[0], infos), chemin=chemin)
             if NT.derniers_avertissements:

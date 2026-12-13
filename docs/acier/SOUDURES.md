@@ -22,9 +22,10 @@ assemblages, formules dans la note). Page « Soudures » (tuile Acier), moteur
 | `acier/soudures/migration.py` | les notes de la version 1 relues, recalculées, leur convention d'origine gardée |
 | `acier/soudures/schemas.py` | les **schémas techniques** sur le kit de dessin des assemblages : deux ou trois vues par configuration, profilés réels, hachures, ruptures, bandes de cordon a·√2, symboles EN 22553, cotes, efforts, point gouvernant ; peints en vectoriel dans la note |
 | `acier/soudures/dessin.py` | l'encart « la gorge » (section du cordon gouvernant, σ⊥ / τ⊥ / τ∥) et la carte des taux |
-| `acier/soudures/formules.py` | les **formules de la méthode choisie**, écrites comme à la main (substitutions numériques testées contre le moteur) : groupe, point gouvernant, critère |
+| `acier/soudures/formules.py` | les **formules de la méthode choisie** de l'écran, écrites comme à la main (substitutions numériques testées contre le moteur) : groupe, point gouvernant, critère ; un terme négatif élevé à une puissance s'écrit entre parenthèses par la règle unique `acier.substitution.parentheses` (NA4 4/7) |
+| `acier/soudures/developpement.py` | le **développement de la note A3**, écrit par le moteur : les limites, le groupe, le transport en G, la force par mm, les contraintes dans le plan de gorge, chaque vérification et sa dernière ligne η — formule, valeurs remplacées, résultat ; prouvé par l'évaluateur indépendant des tests |
 | `acier/soudures/methode.py` | les textes de méthode (onglet Méthode et page 2 de la note) |
-| `acier/soudures/note.py` | la note de calcul PDF en deux pages, la méthode choisie seulement |
+| `acier/soudures/note.py`, `note_a3_textes.py`, `note_a3_vues.py`, `note_calcul.py` | la note de calcul PDF au gabarit A3 des notes acier (`acier/note_a3/`) : le document (la garde, puis une note par cas), la page d'un cas (bandeau, chapitres, récapitulatif, conclusion), la colonne grise (le croquis de l'écran, coté, et l'élévation ou la coupe), les mots que l'écran partage (la phrase, le statut, les cordons, les réserves) |
 | `ndc_pdf/svg.py` | le peintre SVG → reportlab partagé par toutes les notes (hachures, arcs, dégradés) — sert encore à l'encart de la gorge |
 | `modules/soudures.py` | l'écran ; `modules/liaison.py` : la liaison état → widgets partagée avec « Charges sur plancher » |
 | `tests/test_soudures_moteur.py`, `test_soudures_schemas.py`, `test_soudures_formules.py`, `test_soudures_ecran.py`, `test_soudures_note.py` | les tests (103 + 32 + 27 + 52 + 44) ; `tools/captures_soudures.js` : captures et mesures aux trois formats |
@@ -222,7 +223,28 @@ de `tools/captures_soudures.js` (état « tube ») qui le garde.
 
 ## 7 · La note
 
-*Refaite le 07/12/2026 (RS5, partie 2) : une note qui se lit comme une note faite à la main.* `acier/soudures/note.py`
+**Au gabarit A3 des notes acier depuis le 13/12/2026 (NA4 4/7)** — le gabarit partagé `acier/note_a3/`, ses règles :
+`docs/acier/NOTES_A3.md`. Le document : la garde (sans légende, le sommaire des cas), puis une note par cas, l'une après
+l'autre ; A3 paysage. Page 1 d'un cas : à gauche la colonne grise du DESSIN — le croquis de l'écran (la scène,
+`croquis.peindre` à l'échelle qui remplit la colonne, textes à 7 pt), puis l'élévation d'une pièce posée ou la coupe de
+deux plats, et les hypothèses courtes ; deux colonnes de calcul : **1 Limites** (fu/(βw·γM2), 0,9·fu/γM2 ; fvw,d ; τadm ;
+fy/γM0), **2 Cordons** (L déposée, Leff, a, passe, η de chaque cordon), **3 Groupe de cordons** (A, xG, yG, Ix, Iy, Ixy,
+J — chacun avec ses valeurs ; les inerties d'un groupe à arcs par leur valeur et leur phrase, « intégrales exactes… »),
+**4 Transport en G**, **5 Force par mm au point qui gouverne** (X, Y, b et c du hors-plan, q,F, q,M, q, |q|, |f| d'un
+joint long), **6 Contraintes dans le plan de gorge** (σ⊥, τ⊥, τ∥), puis les vérifications numérotées de la méthode
+(contrainte de comparaison et contrainte normale σ⊥ ; résistance du cordon ; force admissible du cordon ; pièce soudée),
+chacune finie par η = Ed/Rd ; le **récapitulatif** (les vérifications, les dispositions vérifiées avec leur verdict, les
+autres lectures en information, « Taux maximal … — dimensionnant : … ») et la **conclusion** (le verdict et chaque réserve
+ouverte, nommée une fois, sa référence une fois). Chaque ligne est écrite par le moteur (`developpement.py`) et prouvée
+par l'évaluateur indépendant (`tests/test_note_a3_substitutions.py`) ; les taux s'écrivent par la règle de l'écran des
+soudures (`affichage.taux_texte` : deux décimales près de 100 %). Une page de calcul par cas aujourd'hui (deux au plus),
+aucune page de plan (pas de planche à l'échelle). Sans les taux (`infos["sans_taux"]`, que le chemin du bouton transmet) :
+aucun pourcentage, les points critiques du croquis restent marqués ◉. Ce que la note A4 avait et que l'A3 n'a plus : le
+tableau A1 de tous les points (chaque cordon garde son taux dans le tableau des cordons), les lignes « bras » (dessiné au
+croquis) et « bilans » (des résidus d'équilibre, prouvés par les tests du moteur) ; A2 est devenue les hypothèses et le
+pied de page, A3 la ligne « En information, les autres lectures », A4 le sommaire de la garde.
+
+*Avant — refaite le 07/12/2026 (RS5, partie 2) : une note qui se lit comme une note faite à la main.* `acier/soudures/note.py`
 (la mise en page, kit `ndc_pdf`), `note_calcul.py` (les lignes : chaque formule avec ses nombres substitués, son résultat
 et son unité), `croquis.py` (le peintre PDF de la SCÈNE commune, `scene.py`). Par cas, A4 paysage :
 
@@ -252,7 +274,7 @@ note du site, comme dans tous les modules : la note des soudures n'en ajoute pas
 Les notes des trois cas du livrable (le C du bureau, deux plats symétriques à −65 kN au total, le montant CHS 88,9×4
 sous Fx 1 kN à 1 000 mm) se refont par `S.telecharger(etat, "note_pdf", infos)` — le chemin du bouton.
 
-![Page 1 de la note : le C du bureau](images/soudures_note_p1.png)
+![La note A3 du C du bureau (page de calcul)](images/soudures_note_p1.png)
 
 ## 8 · Les preuves
 
@@ -290,8 +312,8 @@ sous Fx 1 kN à 1 000 mm) se refont par `S.telecharger(etat, "note_pdf", infos)`
 
 ![Tablette, tube par tronçons](images/soudures_tablette_tube.png)
 
-*Téléphone : `images/soudures_telephone_els.png` ; note page 2 : `images/soudures_note_p2.png` ;
-bout à bout à pleine pénétration : `images/soudures_note_c7.png`.*
+*Téléphone : `images/soudures_telephone_els.png` ; note A3, bout à bout (la pièce gouverne, §4.7.1) :
+`images/soudures_note_c7.png`.*
 
 ## 9 · Couverture : ce que l'outil calcule, ce qu'il ne calcule pas
 

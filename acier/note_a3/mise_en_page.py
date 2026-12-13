@@ -250,7 +250,7 @@ class NoteA3:
                 self.lignes_imprimees.append((self._cle, L))
             return
         x_m = x0 + w * X_MILIEU
-        x_r = x0 + w - (W_UNITE if L.unite or L.resultat else 0)       # le bord droit des résultats
+        x_r = self._x_resultats(d, x0, w, L)                             # le bord droit des résultats
         w_r = d.w(L.resultat, BOLD, S_CORPS) if L.resultat else 0.0
         fin_m = x_r - (w_r + 8 if L.resultat else 0)
         if L.milieu:
@@ -272,6 +272,16 @@ class NoteA3:
                 d.t(x_r + 2, fr.y - (n - 1) * LEAD, L.unite, S.f_b, S_CORPS, S.ink)
             self.lignes_imprimees.append((self._cle, L))
         fr.down((n - 1) * LEAD)
+
+    def _x_resultats(self, d, x0, w, L):
+        """Le bord droit des résultats : la colonne des unités (``W_UNITE``) à sa droite — plus large quand l'unité l'est
+        (« kg/(mm·cm) » de la règle du bureau des soudures, « N·mm/mm » des platines) : le résultat se pousse à gauche et
+        rien ne sort de la colonne (NA4 4/7 ; avant, ces unités débordaient dans la marge du cadre, la première jusqu'au
+        trait). Une unité qui tient laisse la ligne telle quelle, au point près."""
+        if not (L.unite or L.resultat):
+            return x0 + w
+        w_u = d.w(L.unite, self.S.f_b, S_CORPS) if L.unite else 0.0
+        return x0 + w - max(W_UNITE, w_u + 2)
 
     def _fin_sans_taux(self, d, fr, F, dessiner=True):
         """« quoi      sollicitant : FEd = 66,7 kN      résistant : FRd = 188,2 kN » — le résistant passe dessous

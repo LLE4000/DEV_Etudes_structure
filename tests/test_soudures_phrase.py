@@ -362,9 +362,10 @@ def passe_coupee():
 
 
 def texte_note(e) -> str:
+    """Le texte de la note d'un cas (NA4 4/7, le test SUIT la note A3 : la garde, puis la page du cas)."""
     import pymupdf
     with pymupdf.open(stream=NT.generer_note(e, S._cas(e), {}), filetype="pdf") as doc:
-        return " ".join(doc[0].get_text().split())
+        return " ".join(" ".join(p.get_text() for p in doc).split())
 
 
 E_COUPEE = passe_coupee()
@@ -392,6 +393,8 @@ chk("deux plats : « 2 plats symétriques » et « par plat » ouvrent le mot ch
 # ====================================================================== 9 · la relecture de l'écran, corrigée (07/12/2026)
 print("\n9 · la relecture de l'écran (RS5, partie 4) : chaque constat corrigé")
 from acier.soudures import note_calcul as NC  # noqa: E402
+from acier.soudures import developpement as DV, note_a3_textes as TXA  # noqa: E402
+from acier.note_a3 import developpement as DA  # noqa: E402
 from acier.soudures import prereglages as PR  # noqa: E402
 
 
@@ -409,7 +412,7 @@ def bloquant():
         mod(pf, ch, v)
     gp = [float(x.replace(",", ".")) for x in re.findall(r'data-sd-gorge="[^"]*"[^>]*>a [^<]*<span[^>]*>([\d,]+) %', S.gorges_proposees(S._cas(S.etat_montant()), "12"))]
     return {"a_elements": sorted({el["a"] for el in c3["params"]["elements"]}), "A_w": r3["proprietes"]["A_w"], "taux": r3["taux_texte"],
-            "titre6": NC.projection(r3)[0], "phrase": SP.texte(c3, r3, "S1"),
+            "gorge": DA.colonnes(DV.lignes_gorge(DV.resultat(c3, r3))[0]), "phrase": SP.texte(c3, r3, "S1"),
             "arc": [el["a"] for el in S._cas(arc)["params"]["elements"]], "profil": sorted({el["a"] for el in S._cas(pf)["params"]["elements"]}),
             "gorges": gp}
 
@@ -417,8 +420,9 @@ def bloquant():
 B = bloquant()
 chk("BLOQUANT · CHS 88,9×4, a 3 : le moteur calcule a 3 (A_w = 3 × 279,29 = 837,9 mm², 20,9 % ; avant : a 4, 1 117 mm², 15,6 %)",
     B["a_elements"] == [3.0] and abs(B["A_w"] - 837.87) < 0.05 and B["taux"] == "20,9 %", B)
-chk("BLOQUANT · la note PDF écrit la gorge calculée (« PROJECTION SUR LA GORGE (a = 3 mm) »), la phrase « a 3 »",
-    B["titre6"] == "PROJECTION SUR LA GORGE (a = 3 mm)" and " · a 3 · " in B["phrase"], (B["titre6"], B["phrase"]))
+# (NA4 4/7 : la note est au gabarit A3 — sa gorge se lit sous σ⊥ = (q·n)/a, « … /3 », au chapitre des contraintes)
+chk("BLOQUANT · la note PDF écrit la gorge calculée (« σ⊥ = (q·n)/a = … /3 »), la phrase « a 3 »",
+    B["gorge"][0] == "σ⊥ = (q·n)/a" and B["gorge"][1].endswith("/3") and " · a 3 · " in B["phrase"], (B["gorge"], B["phrase"]))
 chk("BLOQUANT · la gorge d'un arc (arcs/0/a = 6) et celle d'un profilé (a 7) : celles du calcul", B["arc"] == [6.0] and B["profil"] == [7.0],
     (B["arc"], B["profil"]))
 chk("BLOQUANT · les gorges proposées d'un tube, chacune recalculée : le taux décroît strictement de a 3 à a 12 (avant : 15,6 % partout)",
@@ -483,15 +487,20 @@ carte_dd = plat(rendu(CAS["dessus et dessous"])["resultat"])
 chk("« dessus et dessous » : Mz,G +10,888 kN·m (10,8875 arrondi vers le haut ; avant +10,887)", "Mz,G +10,888 kN·m" in carte_dd,
     re.findall(r"Mz,G[^·]{0,20}", carte_dd)[:2])
 # (g) la note PDF : projection en mots, |q|, une réserve dite une fois
+# (NA4 4/7 : la note est au gabarit A3 — ses lignes sont celles que le moteur écrit, developpement.py ; la conclusion,
+# note_a3_textes.conclusion_donnees)
 c_b, r_b = calc(CAS["C du bureau"])
-proj = [x.texte for x in NC.projection(r_b)[1]]
-verif = [x.texte for x in NC.verification(c_b, r_b)[1]]
+R_b = DV.resultat(c_b, r_b)
+proj = [DA.colonnes(x) for x in DV.lignes_gorge(R_b)]
+flux = [DA.colonnes(x) for x in DV.lignes_flux(R_b)]
 c_av, r_av = calc(mod(S.etat_montant(soudure="deux"), "arcs/0/centre", "0"))
-concl = [x.texte for x in NC.conclusion(c_av, r_av)]
-chk("note, bloc 6 : « σ⊥ = (q·n)/a … » et n, t, e dits une fois en mots — plus de « n_t », « e_a »",
-    any(x.startswith("σ⊥ = (q·n)/a = ") for x in proj) and not any("_" in x for x in proj) and proj[0].startswith("n ⊥ plan de gorge"), proj)
-chk("note, bloc 7 : « simplifiée au même point : |q| = 460,26 … » (le nom de la carte ; avant |f|)",
-    any(x.startswith("simplifiée au même point : |q| = 460,26") for x in verif), verif)
+R_av = DV.resultat(c_av, r_av, NC.charge_posee(c_av))
+concl = [t for t, _r in TXA.conclusion_donnees(R_av, False).reserves]
+chk("note, contraintes dans le plan de gorge : « σ⊥ = (q·n)/a … » et n, t, e dits une fois en mots — plus de « n_t », « e_a »",
+    proj[0][0] == "σ⊥ = (q·n)/a" and not any("_" in g for g, _m, _r in proj) and DV.ou_gorge(R_b).startswith("n ⊥ plan de gorge"),
+    (DV.ou_gorge(R_b), proj))
+chk("note, force par mm : « |q| = √(qx² + qy²) = … = 460,3 N/mm » (le nom de la carte ; avant |f|) — |f| seulement d'un joint long",
+    any(g.startswith("|q| = √(") and r == "= 460,3 N/mm" for g, _m, r in flux) and not any(g.startswith("|f|") for g, _m, _r in flux), flux[-2:])
 chk("note, conclusion d'un cas « à vérifier » : la réserve une fois, sa référence une fois",
     any(x.startswith("Soudure partielle sur tube : détail à vérifier (EN 1993-1-8") for x in concl)
     and not any(x.count("§4.3.2.2") > 1 or x.lower().count("à vérifier") > 1 for x in concl), concl)
@@ -668,7 +677,7 @@ finally:
 vraie_reserve = NC.ligne_reserve
 NC.ligne_reserve = lambda c: f"{'Non conforme' if c['etat'] == 'depasse' else 'À vérifier'} : {c.get('court') or c['texte']}" + (f" ({c['ref']})" if c.get("ref") else "")
 try:
-    cm = [x.texte for x in NC.conclusion(c_av, r_av)]
+    cm = [t for t, _r in TXA.conclusion_donnees(R_av, False).reserves]
     chk("mutation : la réserve écrite comme avant (deux fois « à vérifier », deux fois la référence) → le contrôle 9 (g) le voit",
         any(x.count("§4.3.2.2") > 1 for x in cm), cm)
 finally:
