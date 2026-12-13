@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "08c12b89bf7ef6e2bef1819e25e37520db43250b705ab589d787abb777a7df92",
+ "sha256": "1bc171611b6f1acd99bafb4a901f653fb751f24d69a2868f1beec85e08297cfc",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -476,10 +476,10 @@
   "soudures"
  ],
  "note": {
-  "sha256": "9b2b6a376317260c0bcc00ab253a30b263cb43c1d775acaf687081a30b952e70",
-  "octets": 2344422,
+  "sha256": "16fb7503e8ca1a2b9f1d414e66910bb4e707e927ebd7d763fdba934c5f4f4f97",
+  "octets": 2387821,
   "reportlab": "5.1.0",
-  "fichiers": 134,
+  "fichiers": 144,
   "modules": [
    "assemblages",
    "bois",
@@ -525,5 +525,5 @@
   "soudures": "bbbef60e82fcd5e4",
   "taux": "954eb1da293405ef"
  },
- "version": "72790270bb3b093e"
+ "version": "b49092ad911d9080"
 }

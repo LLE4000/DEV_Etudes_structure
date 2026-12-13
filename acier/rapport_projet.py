@@ -8,8 +8,7 @@ tout assemblé en un seul PDF avec un signet par partie. Sans Streamlit :
 
 La garde est celle des notes Poutre / Dalle (``ndc_pdf.styles.Style.garde_lignes``) :
 même bandeau, même cartouche, même sommaire ; les numéros de page sont
-calculés sur les notes réellement produites (deux pages par assemblage
-aujourd'hui, mais c'est le PDF qui fait foi), et le sommaire continue sur une
+calculés sur les notes réellement produites (c'est le PDF qui fait foi), et le sommaire continue sur une
 deuxième page de garde au-delà de onze lignes.
 
 Une entrée dont le calcul ou la note échoue ne fait pas échouer le rapport :
@@ -17,9 +16,10 @@ elle y figure par une page d'erreur et une pastille « calcul impossible ».
 
 Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : un rapport dont TOUS les
 assemblages sont d'un type converti (``note_a3.en_a3``) est ENTIER en A3 paysage — garde, sommaire, récapitulatif
-(``papier``), la note A3 de chaque assemblage (``_note_de`` : la règle ``note_a3.generateur``), une page d'erreur ;
-un rapport qui en contient un autre reste ENTIER dans l'ancien format (garde et récapitulatif A4 portrait, notes A4
-paysage), inchangé : un document ne mélange pas les formats.
+(``papier``), la note A3 de chaque assemblage (``_note_de`` : la règle ``note_a3.generateur``), une page d'erreur.
+Depuis le lot NA3 (12/12/2026), les huit types sont convertis : tout rapport est en A3. La branche de l'ancien format
+(garde et récapitulatif A4 portrait, notes A4 paysage) reste écrite — un document ne mélange pas les formats — mais
+aucun type ne la prend plus.
 """
 import importlib
 import os

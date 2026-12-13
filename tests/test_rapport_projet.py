@@ -15,11 +15,17 @@ Chaque garantie rougit si on la retire :
   4. PAGE PROJET : 📄 génère le rapport (pages, nom de fichier) ; le bouton de
      téléchargement disparaît dès que le projet change (pas de rapport périmé).
   5. PROJET MIXTE (lot 5) : les SEPT types du registre dans un même rapport —
-     16 pages, 8 signets aux bonnes pages, le cas d'appui dans la ligne de
-     chaque attache poutre–poteau, et un récapitulatif à DEUX lignes par
-     assemblage où ni le type, ni les profilés, ni la dimensionnante ne
-     sortent coupés.
+     8 signets aux bonnes pages, le cas d'appui dans la ligne de chaque attache
+     poutre–poteau, et un récapitulatif à DEUX lignes par assemblage où ni le
+     type, ni les profilés, ni la dimensionnante ne sortent coupés.
   La garde Poutre/Dalle reste identique : tests/test_export_pdf_ndc.py.
+
+  (12/12/2026, lot NA3, le harnais SUIT) Les huit types sont en A3 : TOUT rapport
+  est ENTIER en A3 paysage (garde, récapitulatif, notes) ; la note d'un
+  assemblage a ses pages de calcul puis son plan de principe ; le sommaire de
+  la garde ne donne que le titre et la page (la description, le taux et l'état
+  sont au récapitulatif, le taux à une décimale) — acier/assemblages/note_a3.py,
+  tests/test_note_a3.py.
 
 Lancement : python3 tests/test_rapport_projet.py (depuis la racine).
 """
@@ -66,6 +72,21 @@ def defauts(type_id, **surcharge):
 
 INFOS = {"nom_projet": "Reamenagement", "partie": "Hall", "date": "30/10/2026", "indice": "B"}
 
+
+def a3_paysage(doc):
+    """Toutes les pages en A3 paysage."""
+    return all(abs(pg.rect.width - 1190.55) < 1 and abs(pg.rect.height - 841.89) < 1 for pg in doc)
+
+
+def debuts(pages, premiere=3):
+    """Les premières pages des notes, quand la première commence à ``premiere``."""
+    out = []
+    for n in pages:
+        out.append(premiere)
+        premiere += n
+    return out
+
+
 # ================================================================
 print("=== 1. Rapport : garde + récapitulatif + notes + signets ===")
 p = modele.nouveau()
@@ -75,37 +96,34 @@ modele.ajouter(p, "doubles_cornieres", defauts("doubles_cornieres", V_Ed=400))
 elems = rp.notes(p, INFOS)
 pages = [n for (_e, _info, _pdf, n) in elems]
 infos_ = [info for (_e, info, _pdf, _n) in elems]
-chk("trois notes produites, deux pages chacune aujourd'hui, états ok / ok / ko, taux et dimensionnante",
-    pages == [2, 2, 2] and infos_[2]["etat"] == "ko" and infos_[0]["etat"] in ("ok", "att")
+chk("trois notes produites, trois pages chacune aujourd'hui (deux de calcul, le plan de principe), états ok / ok / ko, "
+    "taux et dimensionnante", pages == [3, 3, 3] and infos_[2]["etat"] == "ko" and infos_[0]["etat"] in ("ok", "att")
     and infos_[1]["etat"] in ("ok", "att") and infos_[2]["eta"] > 1 and infos_[2]["gov"], f"{pages} {infos_}")
 pdf = rp.generer_rapport(p, INFOS)
 doc = pymupdf.open(stream=pdf, filetype="pdf")
 chk("pages = 1 garde + 1 récapitulatif + Σ notes", doc.page_count == 2 + sum(pages), str(doc.page_count))
-chk("pages 1 et 2 en portrait, notes en paysage", doc[0].rect.height > doc[0].rect.width
-    and doc[1].rect.height > doc[1].rect.width
-    and all(doc[i].rect.width > doc[i].rect.height for i in range(2, doc.page_count)))
+chk("toutes les pages en A3 paysage : garde, récapitulatif, notes", a3_paysage(doc))
 garde = doc[0].get_text()
 chk("garde : bureau, titre, cartouche du projet", "Bureaud'ÉtudesValens" in compact(garde)
     and "Assemblagesmétalliques" in compact(garde) and "Reamenagement" in garde and "Hall" in garde and "30/10/2026" in garde)
-chk("sommaire : récapitulatif en tête (sans numéro), repères, types, descriptions", all(s in garde for s in (
-    "Récapitulatif des assemblages", "A1 — Platine d'about (hauteur partielle)", "A2 — Plat d'âme soudé (fin plate)",
-    "A3 — Doubles cornières d'âme", "V = 180 kN", "V = 400 kN")) and "04\n" not in garde)
-chk("sommaire : numéros de page exacts (2, 3, 5, 7)", all(f"page {n}" in garde for n in (2, 3, 5, 7))
-    and "page 4" not in garde and "page 6" not in garde)
-chk("sommaire : pastilles (VÉRIFIÉ / NON VÉRIFIÉ) et légende", "NON VÉRIFIÉ" in garde and "VÉRIFIÉ" in garde
-    and "Rouge : non vérifié" in garde)
+D1 = debuts(pages)
+chk("sommaire : récapitulatif en tête (sans numéro), repères et types — la description au récapitulatif",
+    all(s in garde for s in ("Récapitulatif des assemblages", "A1 — Platine d'about (hauteur partielle)",
+                             "A2 — Plat d'âme soudé (fin plate)", "A3 — Doubles cornières d'âme"))
+    and "04\n" not in garde and "V = 180 kN" not in garde)
+chk(f"sommaire : numéros de page exacts (2, {', '.join(map(str, D1))})", all(f"page {n}" in garde for n in [2] + D1)
+    and all(f"page {n}" not in garde for n in range(3, D1[-1]) if n not in D1))
 recap = doc[1].get_text()
 chk("récapitulatif : titre, une ligne par assemblage avec taux, dimensionnante et état",
     "Récapitulatifdesassemblages" in compact(recap) and all(s in recap for s in ("A1", "A2", "A3", "Doubles cornières d'âme"))
-    and f"{infos_[2]['eta'] * 100:.0f} %" in recap and "NON VÉRIFIÉ" in recap
+    and infos_[2]["taux"] in recap and "NON VÉRIFIÉ" in recap and "V = 180 kN" in recap
     and (infos_[2]["gov"][:20] in recap or "…" in recap), recap[:300])
 toc = doc.get_toc()
 chk("un signet par partie, sur la première page de chacune",
-    toc == [[1, "Récapitulatif", 2], [1, "A1 — Platine d'about (hauteur partielle)", 3],
-            [1, "A2 — Plat d'âme soudé (fin plate)", 5], [1, "A3 — Doubles cornières d'âme", 7]], str(toc))
-chk("chaque note porte son repère dans son cartouche (partie · repère)",
-    "Hall · A1" in doc[2].get_text() and "Hall · A2" in doc[4].get_text() and "Hall · A3" in doc[6].get_text(),
-    doc[2].get_text()[:200])
+    toc == [[1, "Récapitulatif", 2], [1, "A1 — Platine d'about (hauteur partielle)", D1[0]],
+            [1, "A2 — Plat d'âme soudé (fin plate)", D1[1]], [1, "A3 — Doubles cornières d'âme", D1[2]]], str(toc))
+chk("chaque note porte son repère dans son en-tête (partie · repère)",
+    all(f"Hall · A{i + 1}" in doc[d - 1].get_text() for i, d in enumerate(D1)), doc[2].get_text()[:200])
 chk("métadonnées du PDF", doc.metadata.get("title") == "Note de calcul — Assemblages métalliques")
 chk("infos de la note sans partie projet : le repère seul", rp.infos_note({"nom_projet": "X"}, modele.entrees(p)[0])["partie"] == "A1")
 
@@ -152,10 +170,12 @@ try:
 finally:
     m_pab.compute = _compute
 doc3 = pymupdf.open(stream=pdf3, filetype="pdf")
-chk("le rapport sort : garde + récapitulatif + note A1 (2 p.) + page d'erreur A2 (1 p.)", doc3.page_count == 5
-    and "CALCULIMPOSSIBLE" in compact(doc3[4].get_text()) and "ZeroDivisionError" in doc3[4].get_text())
-chk("sommaire et récapitulatif : pastille « CALCUL IMPOSSIBLE », page 5 pour A2",
-    "CALCUL IMPOSSIBLE" in doc3[0].get_text() and "page 5" in doc3[0].get_text() and doc3.get_toc()[2][2] == 5
+n_a1 = doc3.get_toc()[2][2] - doc3.get_toc()[1][2]
+chk(f"le rapport sort : garde + récapitulatif + note A1 ({n_a1} p.) + page d'erreur A2 (1 p., A3 paysage)",
+    doc3.page_count == 3 + n_a1 and "CALCULIMPOSSIBLE" in compact(doc3[-1].get_text())
+    and "ZeroDivisionError" in doc3[-1].get_text() and a3_paysage(doc3))
+chk(f"sommaire : page {3 + n_a1} pour A2 ; récapitulatif : « CALCUL IMPOSSIBLE »",
+    f"page {3 + n_a1}" in doc3[0].get_text() and doc3.get_toc()[2][2] == 3 + n_a1
     and "CALCUL IMPOSSIBLE" in doc3[1].get_text() and "—" in doc3[1].get_text())
 
 # ================================================================
@@ -174,8 +194,12 @@ at.session_state["indice"] = "B"; at.session_state["date"] = "30/10/2026"
 at.run()
 at.button(key="prj_btn_pdf").click(); at.run()
 octets = at.session_state.get("prj_pdf_bytes")
-chk("📄 : rapport généré, 6 pages, sans exception", not at.exception and bool(octets)
-    and pymupdf.open(stream=octets, filetype="pdf").page_count == 6, str(at.exception)[:200])
+p4 = modele.nouveau()
+modele.ajouter(p4, "platine_about", defauts("platine_about"))
+modele.ajouter(p4, "plat_ame", defauts("plat_ame"))
+n4 = 2 + sum(n for (_e, _i, _p, n) in rp.notes(p4, INFOS))
+chk(f"📄 : rapport généré, {n4} pages (garde, récapitulatif, deux notes A3), sans exception", not at.exception
+    and bool(octets) and pymupdf.open(stream=octets, filetype="pdf").page_count == n4, str(at.exception)[:200])
 chk("bouton de téléchargement présent", "prj_btn_pdf_dl" in dls(at))
 at.button(key="prj_btn_dup_1").click(); at.run()
 chk("le projet change → le rapport périmé n'est plus proposé", "prj_btn_pdf_dl" not in dls(at)
@@ -195,26 +219,25 @@ INFOS_M = {"nom_projet": "Halle logistique Valens", "partie": "Ossature niveau 1
            "date": "02/11/2026", "indice": "A"}
 elems_m = rp.notes(pm, INFOS_M)
 pages_m = [n for (_e, _i, _p, n) in elems_m]
-chk("sept notes produites, deux pages chacune, aucun calcul impossible",
-    len(elems_m) == 7 and pages_m == [2] * 7
+chk("sept notes produites — leurs pages de calcul puis le plan de principe : trois pages, deux pour la platine sur "
+    "poteau et le pied de poteau (une page de calcul) —, aucun calcul impossible",
+    len(elems_m) == 7 and pages_m == [3, 3, 3, 3, 3, 2, 2]
     and all(i["etat"] in ("ok", "att") for (_e, i, _p, _n) in elems_m), str(pages_m))
 pdfm = rp.generer_rapport(pm, INFOS_M)
 docm = pymupdf.open(stream=pdfm, filetype="pdf")
-chk("16 pages : 1 garde + 1 récapitulatif + 7 × 2, garde et récapitulatif en portrait, notes en paysage",
-    docm.page_count == 16 and docm[0].rect.height > docm[0].rect.width
-    and docm[1].rect.height > docm[1].rect.width
-    and all(docm[i].rect.width > docm[i].rect.height for i in range(2, 16)), str(docm.page_count))
+chk(f"{2 + sum(pages_m)} pages : 1 garde + 1 récapitulatif + les sept notes, toutes en A3 paysage",
+    docm.page_count == 2 + sum(pages_m) and a3_paysage(docm), str(docm.page_count))
 tocm = docm.get_toc()
-chk("huit signets : le récapitulatif puis A1 à A7, aux pages 2, 3, 5, 7, 9, 11, 13, 15",
-    [t[2] for t in tocm] == [2, 3, 5, 7, 9, 11, 13, 15] and tocm[0][1] == "Récapitulatif"
+DM = debuts(pages_m)
+chk(f"huit signets : le récapitulatif puis A1 à A7, aux pages 2, {', '.join(map(str, DM))}",
+    [t[2] for t in tocm] == [2] + DM and tocm[0][1] == "Récapitulatif"
     and [t[1].split(" — ")[0] for t in tocm[1:]] == [f"A{i}" for i in range(1, 8)], str(tocm))
 gardem = docm[0].get_text()
 chk("sommaire : les sept titres de type, dans l'ordre du registre",
     all(f"A{i + 1} — " + registre.trouver(t)[1].titre in gardem for i, t in enumerate(TYPES)),
     str([t for i, t in enumerate(TYPES) if f"A{i + 1} — " + registre.trouver(t)[1].titre not in gardem]))
-chk("sommaire : la ligne des trois types neufs porte le CAS D'APPUI et l'effort, entière",
-    gardem.count("IPE 400 sur HEB 300 (sur l'aile) · V = 200 kN") == 3
-    and "HEA 300 sur HEA 400 · V = 125 kN" in gardem)
+chk("sommaire : le titre et la page seulement — le CAS D'APPUI et l'effort sont au récapitulatif (ci-dessous)",
+    "IPE 400 sur HEB 300 (sur l'aile) · V = 200 kN" not in gardem and "HEA 300 sur HEA 400 · V = 125 kN" not in gardem)
 recapm = docm[1].get_text()
 chk("récapitulatif : une seule page, les sept repères et les sept taux",
     "Récapitulatifdesassemblages" in compact(recapm)
@@ -229,9 +252,9 @@ chk("récapitulatif : chaque assemblage tient sur DEUX lignes — profilés, eff
 chk("récapitulatif : le titre long du type n'est plus coupé",
     "Platine d'about (hauteur partielle) sur poteau" in recapm
     and "Doubles cornières d'âme sur poteau" in recapm, recapm[:400])
-chk("chaque note porte son repère dans son cartouche",
-    all(f"Ossature niveau 1 · A{i + 1}" in docm[2 + 2 * i].get_text() for i in range(7)),
-    str([i + 1 for i in range(7) if f"Ossature niveau 1 · A{i + 1}" not in docm[2 + 2 * i].get_text()]))
+chk("chaque note porte son repère dans son en-tête",
+    all(f"Ossature niveau 1 · A{i + 1}" in docm[d - 1].get_text() for i, d in enumerate(DM)),
+    str([i + 1 for i, d in enumerate(DM) if f"Ossature niveau 1 · A{i + 1}" not in docm[d - 1].get_text()]))
 chk("le rapport mixte s'enregistre et se relit (nom de fichier du projet)",
     modele.nom_fichier(INFOS_M, ".pdf") == "HAL_Assemblages Ossature niveau 1#A_02-11-2026.pdf",
     modele.nom_fichier(INFOS_M, ".pdf"))

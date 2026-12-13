@@ -35,8 +35,10 @@ vérifiée en Python ordinaire. Chaque contrôle rougit si l'on retire ce qu'il 
   tous les assemblages sont convertis (doubles cornières, plat d'âme, poutre–poutre et poutre–poteau) est ENTIÈRE en A3
   paysage ; ses pages sont celles du générateur A3 seul (``module_note(clé, a3)``), ses taux par élément ont une
   décimale (comparés à l'écran, sans décimale, à l'arrondi près), sans les taux elle nomme les mêmes E_d / R_d et
-  garde les mêmes verdicts (OK / NON OK y sont toujours écrits) ; le navigateur fait aussi la note A3 du relevé
-  (``etat_releve_a3``). Une note qui contient un autre type reste l'ancienne, à l'octet.
+  garde les mêmes verdicts (OK / NON OK y sont toujours écrits). (12/12/2026, lot NA3, le harnais SUIT) les HUIT
+  types sont convertis : toute note est en A3 — le joint par éclisses écrit ses taux à une décimale (pièces et
+  combinaisons), le pied de poteau ceux de ses éléments (l'écran en montre davantage, chacun se retrouve) ; le relevé
+  de la construction (``etat_releve``) passe par les huit générateurs A3.
 
     /usr/bin/python3.12 tests/test_note_assemblages.py        (pdftotext, pymupdf et streamlit requis)
 """
@@ -209,7 +211,7 @@ _ETA_PDF = re.compile(r"η max (> 999|[\d  ]+,\d) %")
 _PIECES_PDF = re.compile(r"([A-ZÉÈ][\wéèêàç']+) (> 999|\d+(?:,\d)?) %")      # (la note A3 : une décimale)
 # le joint par éclisses nomme ses pièces en deux mots, avec un point ou un trait d'union (« Boul. semelle 24 % »,
 # « Couvre-joints 13 % », « Âme 48 % ») : ses taux se lisent sur la LIGNE des pièces, un par pièce
-_TAUX_PDF = re.compile(r"(> 999|\d+) %")
+_TAUX_PDF = re.compile(r"(> 999|\d+(?:,\d)?) %")                 # (12/12/2026, A3 : une décimale)
 _NOMBRE_PDF = re.compile(r"^-?\d+,\d+$")
 
 
@@ -252,20 +254,24 @@ def controle_eclisses(nom, el, r, pdf, p1, e):
     lignes = [ln for ln in p1.split("η max", 1)[1].split("\n\n", 2)[1].splitlines() if _TAUX_PDF.search(ln)]
     pdf_pieces = sorted(pourcent(t + " %") for t in _TAUX_PDF.findall(lignes[-1])) if lignes else []
     ecr_pieces = sorted(pourcent(t) for n_, t in e["pieces"] if n_ not in noms)
-    if len(pdf_pieces) != 6 or pdf_pieces != ecr_pieces:
+    # (12/12/2026, le harnais SUIT : la note A3 écrit les taux à une décimale, l'écran sans — à l'arrondi près)
+    if len(pdf_pieces) != 6 or len(ecr_pieces) != 6 or not all(
+            x == y or abs(x - y) <= 0.55 for x, y in zip(pdf_pieces, ecr_pieces)):
         ecarts.append((nom, "pièces", pdf_pieces, e["pieces"]))
     ecr_combis = {n_: pourcent(t) for n_, t in e["pieces"] if n_ in noms}
     if len(combis) > 1 and sorted(ecr_combis) != sorted(noms):
         ecarts.append((nom, "combinaison", "l'écran ne donne pas une ligne par combinaison", sorted(ecr_combis)))
     for c in combis:
+        # (12/12/2026, le harnais SUIT) le chapitre « Combinaisons » de la note A3 : N, V, M, F sup., F inf. et le taux
+        # (le boulon d'âme le plus chargé est dans les chapitres de l'âme)
         ln = ligne_combinaison(pdf, 3, c["nom"])
-        if not ln or len(ln) != 8 or ln[-1] != "%":
+        if not ln or len(ln) != 7 or ln[-1] != "%":
             ecarts.append((nom, "combinaison", c["nom"], ln))
             continue
         if any(abs(nombre(ln[i]) - float(c[k])) > 0.051 for i, k in enumerate(("N", "V", "M"))):
             ecarts.append((nom, "effort", c["nom"], [c[k] for k in ("N", "V", "M")], ln[:3]))
-        if c["nom"] in ecr_combis and pourcent(ln[6] + " %") != ecr_combis[c["nom"]]:
-            ecarts.append((nom, "combinaison", c["nom"], ln[6], ecr_combis[c["nom"]]))
+        if c["nom"] in ecr_combis and abs(pourcent(ln[5] + " %") - ecr_combis[c["nom"]]) > 0.55:
+            ecarts.append((nom, "combinaison", c["nom"], ln[5], ecr_combis[c["nom"]]))
     # l'en-tête : « NEd 0,0 kN | VEd 88,0 kN | MEd 22,88 kNm | ELU 1 · gravitaire — la plus chargée de 2 combinaisons »
     tete = re.search(r"NEd (-?[\d  ]+,\d+) kN \| VEd (-?[\d  ]+,\d+) kN \| MEd (-?[\d  ]+,\d+) kNm \| (.+?)(?: — |\n)", p1)
     c = next((c for c in combis if tete and c["nom"] == tete.group(4).strip()), None)
@@ -352,7 +358,13 @@ def controle_cas(liste):
             ecr_pieces = sorted(pourcent(t) for _n, t in e["pieces"])
             reste = list(ecr_pieces)
             manque = [x for x in pdf_pieces if not (x in reste and not reste.remove(x))]
-            if a3:                               # une décimale dans la note A3, aucune à l'écran : à l'arrondi près
+            if a3 and el["type"] == "platine_beton":
+                # (12/12/2026, le harnais SUIT) l'écran du pied montre davantage (les critères de la platine, les
+                # lignes « information ») : chaque taux de la note, à une décimale, est l'un des siens à l'arrondi près
+                proches = all(any(x == y or abs(x - y) <= 0.55 for y in ecr_pieces) for x in pdf_pieces)
+                if not pdf_pieces or not proches:
+                    ecarts.append((nom, "pièces", pdf_pieces, e["pieces"]))
+            elif a3:                             # une décimale dans la note A3, aucune à l'écran : à l'arrondi près
                 proches = len(pdf_pieces) == len(ecr_pieces) and all(
                     x == y or abs(x - y) <= 0.55 for x, y in zip(pdf_pieces, ecr_pieces))
                 if not pdf_pieces or not proches:
@@ -394,14 +406,13 @@ chk(f"{n_cas} cas (huit configurations, pied de poteau dans ses deux modes, la m
     not ecarts and n_cas == len(CAS), ecarts[:4])
 PAGES_CAS = dict(PAGES)
 _p_ecl = [PAGES_CAS.get(n_) for n_, el in CAS if el["type"] == "eclisses"]
-chk("la note d'un assemblage tient en 2 pages (calcul, plan de principe) ; celle du joint par éclisses en 3 (calcul · "
-    "efforts dans les boulons et formules · plan de principe), 4 quand des vérifications non satisfaites ajoutent leurs "
-    "formules ; (10/12/2026, le harnais SUIT) la note A3 d'un type converti : ses pages de calcul, puis le plan de "
-    "principe sur sa page — ou à côté de la suite quand elle tient dans une colonne",
-    all(PAGES_CAS.get(n_) == 2 for n_, el in CAS if el["type"] not in ("eclisses",) + NA3.TYPES) and _p_ecl == [3, 4]
-    and all(PAGES_CAS.get(n_) == PAGES_A3.get(n_) for n_, el in CAS if el["type"] in NA3.TYPES)
-    and sum(1 for n_, el in CAS if el["type"] in NA3.TYPES) == 8,
-    ({k: v for k, v in PAGES_CAS.items() if v != 2}, PAGES_A3))
+# (12/12/2026, lot NA3, le harnais SUIT) les huit types sont en A3 : la note d'un assemblage, ses pages de calcul puis le
+# plan de principe sur sa page (le joint par éclisses n'a plus de page « efforts dans les boulons et formules » : ses
+# formules sont dans ses chapitres)
+chk("la note A3 d'un assemblage : ses pages de calcul, puis le plan de principe sur sa page — les huit types",
+    all(PAGES_CAS.get(n_) == PAGES_A3.get(n_) for n_, el in CAS) and len(PAGES_A3) == len(CAS)
+    and {el["type"] for _n, el in CAS} <= set(NA3.TYPES) and len(_p_ecl) == 2,
+    ({k: v for k, v in PAGES_CAS.items() if v != PAGES_A3.get(k)}, PAGES_A3))
 chk("au moins deux états par configuration, dont un non conforme",
     all(sum(1 for _n, el in CAS if el["type"] == cle) >= 2 for cle in A.ordre())
     and all(any(ecran(el)["statut_html"].count("Non conforme") for _n, el in CAS if el["type"] == cle) for cle in A.ordre()))
@@ -578,7 +589,6 @@ avant = {{os.path.abspath(m.__file__) for m in list(sys.modules.values()) if get
 lus.clear()
 from api_web import note_assemblages as NA, pdf_reunion as PR
 import base64
-o3 = base64.b64decode(NA.fichier(NA.etat_releve_a3(), {{"nom": "relevé A3"}})["base64"])
 f = NA.fichier(NA.etat_releve(), {{"nom": "relevé"}})
 o = base64.b64decode(f["base64"])
 mods = {{os.path.abspath(m.__file__) for m in list(sys.modules.values()) if getattr(m, "__file__", None)}}
@@ -586,7 +596,6 @@ racine = {racine!r} + os.sep
 depot = sorted(os.path.relpath(x, {racine!r}) for x in (mods - avant) | lus if x.startswith(racine) and not x.endswith(".pyc"))
 import PIL
 print(json.dumps({{"pdf": o[:5].decode(), "pages": PR.nombre_de_pages(o), "depot": depot,
-                  "pdf3": o3[:5].decode(), "pages3": PR.nombre_de_pages(o3),
                   "polices": sorted(os.path.basename(x) for x in lus if x.endswith(".ttf")),
                   "pil": PIL.__file__, "numpy": "numpy" in sys.modules, "pymupdf": "pymupdf" in sys.modules,
                   "fonttools": "fontTools" in sys.modules}}))
@@ -604,36 +613,25 @@ try:
     S_ = json.loads(p_.stdout.strip().splitlines()[-1])
 except Exception:  # noqa: BLE001
     S_ = {"erreur": p_.stderr[-800:]}
-# la garde, le récapitulatif, puis les pages de CHAQUE note seule (2 par assemblage, 3 pour le joint par éclisses) :
-# comptées ici par les générateurs, hors du sous-processus
+# la garde, le récapitulatif, puis les pages de CHAQUE note seule — (12/12/2026, lot NA3, le harnais SUIT) toutes en
+# A3 : les pages de calcul puis le plan de principe ; comptées ici par les générateurs A3, hors du sous-processus
 _releve = NA.etat_releve()["assemblages"]
-n_attendu = 1 + 1 + sum(PR.nombre_de_pages(NA.module_note(el["type"]).generer_note(
+n_attendu = 1 + 1 + sum(PR.nombre_de_pages(NA.module_note(el["type"], True).generer_note(
     A._bilan(A._cfg(el), el)["R"], RP.infos_note(NA.infos_projet({"nom": "relevé"}), el))) for el in _releve)
-chk(f"navigateur : sans fontTools, streamlit, numpy, pymupdf…, avec le Pillow factice et les six polices du paquet, la note de "
-    f"etat_releve ({len(_releve)} assemblages, tous les générateurs) se fait ({n_attendu} pages)",
-    S_.get("pdf") == "%PDF-" and S_.get("pages") == n_attendu == 2 * len(_releve) + 3 and len(_releve) == len(A.ordre()) + 1
-    and S_.get("pil", "").startswith(stub)
+chk(f"navigateur : sans fontTools, streamlit, numpy, pymupdf…, avec le Pillow factice et les six polices du paquet, la note A3 "
+    f"de etat_releve ({len(_releve)} assemblages, les huit générateurs A3, le pied dans ses deux modes) se fait "
+    f"({n_attendu} pages)",
+    S_.get("pdf") == "%PDF-" and S_.get("pages") == n_attendu and len(_releve) == len(A.ordre()) + 1
+    and NA.a3_de({"assemblages": _releve}) and S_.get("pil", "").startswith(stub)
     and S_.get("numpy") is False and S_.get("pymupdf") is False and S_.get("fonttools") is False, S_)
-# (10/12/2026, le harnais SUIT) la note A3 du relevé : les quatre configurations converties, ENTIÈRE en A3
-_releve3 = NA.etat_releve_a3()["assemblages"]
-n_attendu3 = 1 + 1 + sum(PR.nombre_de_pages(NA.module_note(el["type"], True).generer_note(
-    A._bilan(A._cfg(el), el)["R"], RP.infos_note(NA.infos_projet({"nom": "relevé A3"}), el))) for el in _releve3)
-chk(f"navigateur : la note A3 de etat_releve_a3 ({len(_releve3)} assemblages convertis, les quatre générateurs A3) se fait "
-    f"aux mêmes conditions ({n_attendu3} pages)",
-    S_.get("pdf3") == "%PDF-" and S_.get("pages3") == n_attendu3 and sorted(el["type"] for el in _releve3) == sorted(NA3.TYPES),
-    (S_.get("pages3"), n_attendu3))
 chk("navigateur : les polices lues sont celles du paquet de la note (construire.NOTE_POLICES)",
     S_.get("polices") and set(S_["polices"]) <= set(K.NOTE_POLICES), S_.get("polices"))
 NOTES = sorted(os.path.relpath(os.path.join(d_, f_), RACINE) for d_, _s, fs in os.walk(os.path.join(RACINE, "acier", "assemblages"))
                for f_ in fs if f_ == "note.py")
 # (10/12/2026) … et les générateurs A3 : le document, ses textes, sa mise en page, les développements que le moteur écrit —
-# (12/12/2026, NA3 3/7, le harnais SUIT) sauf ceux d'un type PRÉPARÉ, hors de note_a3.TYPES (les platines d'about) : le
-# document ne les lit pas encore, la note du navigateur non plus
-from acier import registre as RG_  # noqa: E402
-_PREPARES = [os.path.join(RACINE, *RG_.trouver(k_)[1].dossier.split(".")) for k_ in A.ordre() if k_ not in NA3.TYPES]
+# (12/12/2026, lot NA3) ceux des huit types (les classes des notes A4 restent lues par la note A3 : leur ``note.py`` aussi)
 NOTES += sorted(os.path.relpath(os.path.join(d_, f_), RACINE) for d_, _s, fs in os.walk(os.path.join(RACINE, "acier", "assemblages"))
-                if "__pycache__" not in d_ and not any(d_ == p_ or d_.startswith(p_ + os.sep) for p_ in _PREPARES)
-                for f_ in fs if f_.startswith(("note_a3", "developpement")) and f_.endswith(".py"))
+                if "__pycache__" not in d_ for f_ in fs if f_.startswith(("note_a3", "developpement")) and f_.endswith(".py"))
 # (12/12/2026, le harnais SUIT) … et le gabarit A3 partagé des notes acier, dont les assemblages sont un client
 NOTES += sorted(os.path.relpath(os.path.join(RACINE, "acier", "note_a3", f_), RACINE)
                 for f_ in os.listdir(os.path.join(RACINE, "acier", "note_a3")) if f_.endswith(".py"))

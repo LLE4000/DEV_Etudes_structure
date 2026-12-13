@@ -25,7 +25,9 @@ AUCUNE vérification n'est retirée faute de place : un chapitre qui ne tient pl
 une page de SUITE — SANS colonne grise (décision du 12/12/2026 : « sur la première page il y a toujours le cadre gris,
 mais on n'est pas obligé de l'avoir sur les pages 2, 3, 4 »), trois colonnes de calcul encadrées sur toute la largeur,
 la numérotation continue. Un chapitre n'est jamais coupé ; le récapitulatif, un tableau, CONTINUE dans la colonne
-suivante (« Récapitulatif (suite) ») plutôt que de laisser un blanc. La planche du client a sa propre page
+suivante (« Récapitulatif (suite) ») plutôt que de laisser un blanc. Aucune page de calcul n'est réduite à quelques
+lignes (``ranger`` : la mise en page se resserre — les espaces seulement — quand cela retire une dernière page presque
+vide, sinon le récapitulatif passe entier sur la dernière page). La planche du client a sa propre page
 (``document.ecrire``). Rien n'est tronqué : un texte trop long se replie dans sa colonne ; un mot qui ne tiendrait pas
 dans la sienne est relevé (``warnings``), comme un débordement vertical ou un texte de dessin sous 6 pt.
 
@@ -57,16 +59,56 @@ BOLD = "Carlito-Bold"
 TITRE_HYPOTHESES = "Hypothèses"
 TITRE_RECAP = "Récapitulatif"
 RECAP_MIN = 3                # un récapitulatif coupé garde au moins trois lignes de chaque côté
+# L'AIR de la mise en page : le facteur des espaces entre chapitres, au-dessus d'un titre, sous son filet, autour du
+# titre d'un groupe — jamais la taille du texte, son interligne, ni l'écart d'un texte à son filet. 1 : la mise en page
+# ordinaire ; AIR_SERRE : la mise en page RESSERRÉE, gardée seulement quand elle retire à la note une dernière page de
+# calcul presque vide (``ranger``)
+AIR, AIR_SERRE = 1.0, 0.4
+LEGERE = 0.5                 # une dernière page de calcul « légère » : elle porte moins d'une demi-colonne
+
+
+def ranger(page, ouvrir, style=None):
+    """La note de ``page`` rangée sur ses pages de calcul : ``(d, note)`` — ``ouvrir()`` rend un ``Doc`` neuf dont la
+    première page (A3 paysage) est ouverte ; la note y est dessinée, le client y ajoute sa planche.
+
+    Décision du propriétaire du 12/12/2026 : aucune page de calcul ne porte que quelques lignes (la fin du
+    récapitulatif et la conclusion seules), et le texte garde sa taille. La même règle pour toutes les notes :
+
+    1. la mise en page ordinaire (``AIR``) ;
+    2. si sa dernière page de calcul est LÉGÈRE (moins d'une demi-colonne), la mise en page RESSERRÉE (``AIR_SERRE`` :
+       les espaces seulement) — gardée si elle retire cette page à la note ;
+    3. si, dans la mise en page retenue, le récapitulatif passerait d'une page à la suivante (la dernière page n'en
+       porterait que la fin et la conclusion), il ne se coupe pas : il passe ENTIER sur la dernière page, avec la
+       conclusion."""
+    d = ouvrir()
+    n = NoteA3(page, style)
+    n.construire(d)
+    air = AIR
+    if n.pages > 1 and n.derniere_page() < LEGERE:
+        d2 = ouvrir()
+        n2 = NoteA3(page, style, air=AIR_SERRE)
+        n2.construire(d2)
+        if n2.pages < n.pages:
+            d, n, air = d2, n2, AIR_SERRE
+    if n.recap_entre_pages():                    # (la règle 3 vaut aussi pour la mise en page resserrée retenue)
+        d = ouvrir()
+        n = NoteA3(page, style, air=air, recap_entier=True)
+        n.construire(d)
+    return d, n
 
 
 class NoteA3:
     """Compose les pages A3 d'une ``Page`` sur un ``ndc_pdf.kit.Doc`` dont la première page est ouverte (A3 paysage).
     Après ``construire`` : ``warnings`` (débordements, mots trop longs pour leur colonne, texte de dessin sous 6 pt :
-    vide si tout tient), les relevés de ce qui a été imprimé (voir l'en-tête), ``pages``."""
+    vide si tout tient), les relevés de ce qui a été imprimé (voir l'en-tête), ``pages``. ``air`` : le facteur des
+    espaces (``AIR``, ``AIR_SERRE``) ; ``recap_entier`` : le récapitulatif ne passe pas d'une page à la suivante (il
+    peut toujours continuer dans la colonne suivante de la même page) — voir ``ranger``."""
 
-    def __init__(self, page, style=None):
+    def __init__(self, page, style=None, air=None, recap_entier=False):
         self.P = page
         self.S = style or Encre()
+        self.air = AIR if air is None else air
+        self.recap_entier = recap_entier
         self.warnings, self.blocs_imprimes, self.lignes_imprimees = [], [], []
         self.chapitres_imprimes, self.limites_imprimees, self.dessins_poses = [], [], []
         self.colonne_grise = None
@@ -100,7 +142,7 @@ class NoteA3:
 
     def _titre_numerote(self, d, fr, num, txt, dessiner=True):
         S = self.S
-        fr.down(S_TITRE + 5)
+        fr.down(S_TITRE + 5 * self.air)
         if dessiner:
             d.t(fr.x, fr.y, str(num), S.f_h, S_TITRE, S.acc)
             d.t(fr.x + 19, fr.y, txt, S.f_h, S_TITRE, S.acc)
@@ -292,7 +334,7 @@ class NoteA3:
         titres = self._replier(d, b.titre, S.f_h, S_TITRE, place, "titre")
         w_ti = d.w(titres[-1], S.f_h, S_TITRE)
         ref_meme_ligne = d.w(b.ref, S.f_b, S_REF) <= place - w_ti - 8
-        fr.down(S_TITRE + 5)
+        fr.down(S_TITRE + 5 * self.air)
         if dessiner:
             d.t(fr.x, fr.y, str(b.numero), S.f_h, S_TITRE, S.acc)
             for i, ln in enumerate(titres):
@@ -315,7 +357,7 @@ class NoteA3:
         fr.down(3.0)
         if dessiner:
             d.line(fr.x, fr.y, fr.x1, fr.y, mix(S.acc, "#FFFFFF", 0.35), 0.6)
-        fr.down(1.2)
+        fr.down(1.2 * self.air)
         if b.ou:
             self._texte(d, fr, b.ou, S.f_b, S_CORPS - 0.3, S.mut, dessiner, lead=LEAD - 0.6, ou="où / quoi")
         for x in b.lignes:
@@ -336,7 +378,7 @@ class NoteA3:
                 self._fin_sans_taux(d, fr, b.fin, dessiner)
             else:
                 self._ligne(d, fr, b.fin, dessiner)
-        fr.down(ESPACE_BLOC)
+        fr.down(ESPACE_BLOC * self.air)
         self._cle = None
         return y0 - fr.y
 
@@ -357,7 +399,7 @@ class NoteA3:
         elif quoi[0] == "bloc":
             h = self._bloc(muet, essai, quoi[1], dessiner=False)
         elif quoi[0] == "hypotheses":
-            h = self._hypotheses(muet, essai, dessiner=False) + ESPACE_BLOC
+            h = self._hypotheses(muet, essai, dessiner=False) + ESPACE_BLOC * self.air
         else:
             h = self._recap(muet, essai, False, *quoi[1:])
         del self.warnings[avant:]                        # (une mesure ne relève rien : le dessin relèvera)
@@ -366,10 +408,10 @@ class NoteA3:
     def _groupe(self, d, fr, titre, dessiner=True):
         S = self.S
         y0 = fr.y
-        fr.down(S_GROUPE + 7)
+        fr.down(S_GROUPE + 7 * self.air)
         if dessiner:
             d.t(fr.x + fr.w / 2, fr.y, titre.upper(), S.f_v, S_GROUPE, S.acc, "center", track=1.3)
-        fr.down(4)
+        fr.down(4 * self.air)
         return y0 - fr.y
 
     # ------------------------------------------------------------ le récapitulatif et la conclusion
@@ -387,7 +429,7 @@ class NoteA3:
         self._tableau(d, fr, Tableau(tab.entetes, tab.lignes[a:b], tab.droite, tab.largeurs,
                                      tab.etat[a:b] if tab.etat else None), dessiner)
         if b < n:
-            fr.down(ESPACE_BLOC)
+            fr.down(ESPACE_BLOC * self.air)
             return y0 - fr.y
         # les lignes de fin (pinces, géométrie) : le verdict à droite ; un chapitre numéroté (les pinces) porte son
         # numéro dans la colonne des numéros
@@ -410,7 +452,7 @@ class NoteA3:
             if dessiner:
                 d.line(fr.x, fr.y + 0.6, fr.x1, fr.y + 0.6, mix(S.rule, S.ink, 0.05), 0.35)
         if self.P.conclusion:
-            fr.down(ESPACE_BLOC)
+            fr.down(ESPACE_BLOC * self.air)
             x, w = fr.x, fr.w
             h = self.P.conclusion(_Muet(d), x, w)
             fr.down(h)
@@ -418,7 +460,7 @@ class NoteA3:
                 # la conclusion du client se dessine au bas de la page (``BAS``) : le kit la pose sous le récapitulatif
                 self.P.conclusion(_Decale(d, fr.y - BAS), x, w)
                 self.conclusion_posee = (self.pages, self._colonne)
-        fr.down(ESPACE_BLOC)
+        fr.down(ESPACE_BLOC * self.air)
         return y0 - fr.y
 
     def _recap_coupe(self, d, fr, a):
@@ -490,6 +532,17 @@ class NoteA3:
             d.box(x, y, w, h, stroke=mix(self.S.acc, "#FFFFFF", 0.45), lw=0.8)
             fr.boite = None
 
+    def derniere_page(self):
+        """Ce que porte la dernière page de calcul, en colonnes (la hauteur remplie de ses cadres, rapportée à celle
+        d'un cadre) — après ``construire``."""
+        cadres = self.disposition[-1]["cadres"]
+        return sum(fr.top - fr.y for fr in cadres) / (cadres[0].top - cadres[0].bottom)
+
+    def recap_entre_pages(self):
+        """Le récapitulatif commence-t-il avant la dernière page de calcul ? (alors celle-ci n'en porte que la fin et
+        la conclusion) — après ``construire``."""
+        return any(c[1] == "recapitulatif" and c[2] < self.pages for c in self.chapitres_imprimes)
+
     def construire(self, d):
         P = self.P
         W = d.W
@@ -518,7 +571,8 @@ class NoteA3:
             if quoi[0] == "groupe" and k + 1 < len(flux):
                 h += self._hauteur(d, fr, flux[k + 1])      # un titre de groupe reste avec son premier chapitre
             if not fr.fits(h) and fr.y < fr.top - 8:
-                b = self._recap_coupe(d, fr, quoi[1]) if quoi[0] == "recap" else None
+                coupable = quoi[0] == "recap" and not (self.recap_entier and i + 1 >= len(frames))
+                b = self._recap_coupe(d, fr, quoi[1]) if coupable else None
                 if b is not None:                            # le récapitulatif continue dans la colonne suivante
                     self._tracer(d, fr)
                     self._recap(d, fr, True, quoi[1], b)
@@ -548,7 +602,7 @@ class NoteA3:
                     self.blocs_imprimes.append(quoi[1].cle)
             elif quoi[0] == "hypotheses":
                 self._hypotheses(d, fr)
-                fr.down(ESPACE_BLOC)
+                fr.down(ESPACE_BLOC * self.air)
             else:
                 self._recap(d, fr, True, quoi[1])
             if fr.overflow() > 1.0:

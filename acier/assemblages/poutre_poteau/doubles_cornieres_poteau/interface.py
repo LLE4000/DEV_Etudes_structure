@@ -21,6 +21,7 @@ import streamlit as st
 
 from acier import projet_ui
 from acier.assemblages import carte as kit, ui_commun
+from acier.assemblages.note_a3 import AIDE_PDF
 from . import ecran_saisie, ecran_resultats, texte
 from .entrees import CLES, defaults, charger_json, VISSERIE_DEFAUT
 from .moteur import compute
@@ -135,7 +136,7 @@ def show():
     projet_ui.barre_outils(PREFIXE, lambda: _payload(u), lambda ext: texte.nom_fichier(u, ext),
                            charger_payload, ecrire_entrees, _reinitialiser, generer_pdf,
                            pdf_disabled=R is None or bool(vides),
-                           pdf_help="Note de calcul A3 paysage : pages de calcul (valeurs remplacées sous chaque formule) + plan de principe.")
+                           pdf_help=AIDE_PDF)
     projet_ui.bandeau_verrou(PREFIXE)
     kit.injecter_css(PREFIXE)
     if R is None:

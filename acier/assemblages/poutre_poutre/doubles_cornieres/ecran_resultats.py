@@ -405,9 +405,10 @@ def onglet_note(R, u, generer_detaille):
         st.download_button("⬇️ Exporter le texte (.txt)", data=("﻿" + t).encode("utf-8"),
                            file_name=texte.nom_fichier(u, ".txt"), mime="text/plain;charset=utf-8",
                            width="stretch", key="asm_btn_txt")
-    c3.caption("Note de calcul (2 pages, A4 paysage — synthèse + plan de principe) : bouton « 📄 PDF » de la "
-               "barre d'outils. Rapport détaillé : garde, synthèse et développement de chaque vérification. Le "
-               "texte ci-dessous se copie avec l'icône en haut à droite du cadre.")
+    # (la note : note_a3.AIDE_PDF, ce que l'aide du bouton en dit)
+    from acier.assemblages.note_a3 import AIDE_PDF
+    c3.caption(AIDE_PDF + " Bouton « 📄 PDF » de la barre d'outils. Le texte ci-dessous se copie avec l'icône en "
+               "haut à droite du cadre.")
     st.code(t, language=None)
 
 

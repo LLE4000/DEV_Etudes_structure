@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""La note de calcul A3 PAYSAGE des assemblages (décisions du propriétaire du 10/12/2026 et du 12/12/2026) — les
-doubles cornières et le plat d'âme, poutre–poutre et poutre–poteau, au GABARIT PARTAGÉ des notes acier
+"""La note de calcul A3 PAYSAGE des assemblages (décisions du propriétaire du 10/12/2026 et du 12/12/2026) — les HUIT
+types (doubles cornières, plat d'âme et platine d'about, poutre–poutre et poutre–poteau ; joint par éclisses ; pied
+de poteau, ses deux modes), au GABARIT PARTAGÉ des notes acier
 (``acier/note_a3`` : la feuille, la mise en page, la composition, le contrat du développement) dont les assemblages
 sont un client : ``acier/assemblages/note_a3.py`` (le document), ``note_a3_textes.py`` (les textes),
 ``note_a3_plan.py`` (les dessins), le ``note_a3.py`` de chaque variante, et leur branchement au site
@@ -8,25 +9,24 @@ sont un client : ``acier/assemblages/note_a3.py`` (le document), ``note_a3_texte
 
 Chaque garantie rougit si on la retire :
   1. LA RÈGLE DU DOCUMENT (une source : ``note_a3.TYPES``) : un document est en A3 si et seulement si TOUS ses
-     assemblages sont d'un type converti ; le générateur d'une configuration est son ``note_a3`` dans un document en A3,
-     son ``note`` sinon ; chaque type converti a son ``note_a3.py`` (``generer_note``, la signature de la note A4) ;
-     un type PRÉPARÉ (``PREPARES`` : les platines d'about, NA3 3/7 ; le joint par éclisses et le pied de poteau, ses
-     deux modes, NA3 4/7) a le sien, que le document ne lit pas encore ; aucun autre type n'en a.
-  2. AUCUNE VÉRIFICATION, AUCUNE FORMULE RETIRÉE, sur le cas par défaut et sur CHAQUE exemple publié des quatre
-     variantes et des types préparés (leur générateur A3 appelé directement), avec et sans les taux : chaque vérification active du moteur a son bloc (et aucune inactive), groupé par
+     assemblages sont d'un type converti — depuis le lot NA3 (12/12/2026), les HUIT le sont : tout document est en
+     A3 ; le générateur d'une configuration est son ``note_a3`` (``generer_note``, la signature de la note A4), pour le
+     site, le rapport de projet de Streamlit et le bouton « Note PDF » de chaque écran Streamlit.
+  2. AUCUNE VÉRIFICATION, AUCUNE FORMULE RETIRÉE, sur le cas par défaut et sur CHAQUE exemple publié des huit types,
+     avec et sans les taux : chaque vérification active du moteur a son bloc (et aucune inactive), groupé par
      élément ; chaque ligne que le moteur écrit (``developpement.colonnes`` : « symbole = formule » | « = valeurs
      remplacées » | « = résultat unité ») est imprimée telle quelle, dans l'ordre — les cases du tableau des deux
      directions comprises — et la dernière ligne aussi ; aucun débordement ; chaque page est une A3 paysage.
   3. LES TAUX : avec les taux, chacun à UNE décimale (blocs, récapitulatif, taux par élément du bandeau) ; SANS, plus
      un seul pourcentage nulle part (OK / NON OK à droite du titre, la dernière ligne « sollicitant / résistant ») ; la
      ligne « Sans objet » n'existe plus ; les limites (« fy/γM0 = 355/1,00 ») sont celles que le moteur nomme.
-  4. LE DOCUMENT ENTIER : une note du site dont tous les assemblages sont convertis est ENTIÈRE en A3 paysage (garde,
-     récapitulatif, notes, plans), ses pages d'assemblage sont celles du générateur A3 seul ; une note qui contient un
-     type non converti (platine d'about) reste ENTIÈRE l'ancienne A4 — garde et récapitulatif portrait, notes paysage —
-     et chaque note y est celle du générateur A4, à l'octet ; le rapport de projet de Streamlit suit la même règle
-     (même texte page à page que le site, en A3 comme en A4).
-  5. MUTATIONS : une ligne de calcul retirée, la règle du document qui mélangerait les formats, l'option « sans taux »
-     qui n'atteindrait plus la note A3 — chacune rougit son contrôle.
+  4. LE DOCUMENT ENTIER : une note du site est ENTIÈRE en A3 paysage (garde, récapitulatif, notes, plans) — celle des
+     huit types (et du pied de poteau dans ses deux modes) comme celle de deux assemblages —, ses pages d'assemblage
+     sont celles du générateur A3 seul ; le rapport de projet de Streamlit suit la même règle (mêmes formats, même
+     texte page à page que le site).
+  5. MUTATIONS : une ligne de calcul retirée, une règle du document qui laisserait un type en A4 (le document
+     retomberait entier dans l'ancien format), l'option « sans taux » qui n'atteindrait plus la note A3 — chacune
+     rougit son contrôle.
   6. LA RELECTURE NA2 (10/12/2026) : chacun des douze constats corrigés a son contrôle, qui rougit sur ad36ab4 — les
      taux écrits par la règle de l'écran du site (aux bords des bandes), une décimale dans le récapitulatif du
      document, les limites « 355/1,00 = 355,0 », la note d'un assemblage seul de Streamlit, aucun texte qui se
@@ -50,6 +50,12 @@ Chaque garantie rougit si on la retire :
      limites ne les impriment qu'une fois ; le nombre de pages de calcul des cas par défaut est FIGÉ. Trois
      dispositions cassées exprès (la colonne grise gardée en page 2, le plan rangé sur la dernière page de calcul,
      une mise en page lâche) rougissent leur contrôle.
+  9. LES RÉPONSES DU PROPRIÉTAIRE (12/12/2026 : « 2 et laisse plan de principe ») : le texte de calcul garde la taille
+     du kit (celle du 10/12, lue dans le PDF) ; le plan s'appelle « PLAN DE PRINCIPE » pour les huit types ; AUCUNE page
+     de calcul n'est réduite à quelques lignes (la fin du récapitulatif et la conclusion seules) — la mise en page se
+     resserre (les espaces seulement) quand cela retire la page, sinon le récapitulatif passe entier sur la dernière
+     page (l'exemple BM4 de la platine sur poteau et l'exemple BM2 des doubles cornières tiennent désormais sur une page
+     de moins). Chacun a sa version cassée exprès, qui rougit.
 
 Lancement : /usr/bin/python3.12 tests/test_note_a3.py
 """
@@ -127,39 +133,32 @@ def note_site(*els, taux=True):
 
 
 # ===================================================================== 1. la règle du document
-print("— 1. La règle du document : A3 si et seulement si tous les assemblages sont convertis")
-CONVERTIS = ("doubles_cornieres", "plat_ame", "plat_ame_poteau", "doubles_cornieres_poteau")
-# les types PRÉPARÉS : leur note A3 existe (developpement.py, note_a3.py), le document ne la lit pas encore (NA3 3/7 —
-# il la lira quand ils entreront dans note_a3.TYPES)
-PREPARES = ("platine_about", "platine_about_poteau", "eclisses", "platine_beton")
+print("— 1. La règle du document : A3 si et seulement si tous les assemblages sont convertis — les huit le sont")
 TOUS = A.ordre()
-chk("les types convertis à cette étape : les doubles cornières et le plat d'âme, poutre–poutre et poutre–poteau",
-    sorted(A3.TYPES) == sorted(CONVERTIS) and set(A3.TYPES) <= set(TOUS), A3.TYPES)
-chk("en_a3 : vrai pour un document de types convertis seulement ; faux pour un document vide ou qui en contient un "
-    "autre", A3.en_a3(["plat_ame"]) and A3.en_a3(CONVERTIS) and not A3.en_a3([])
-    and all(not A3.en_a3(["plat_ame", k]) for k in TOUS if k not in CONVERTIS))
-d_pa = RG.trouver("plat_ame")[1].dossier
-chk("generateur : « note_a3 » dans un document en A3, « note » sinon ; un type non converti garde « note » partout",
-    A3.generateur(d_pa, "plat_ame", True) == d_pa + ".note_a3" and A3.generateur(d_pa, "plat_ame", False) == d_pa + ".note"
-    and all(A3.generateur(RG.trouver(k)[1].dossier, k, True).endswith(".note") for k in TOUS if k not in CONVERTIS))
-sans_a3, mal = [], []
+CONVERTIS = tuple(TOUS)
+# (les écrans Streamlit : le joint par éclisses est un assemblage du site seul, sans écran ni bouton « Note PDF »)
+ECRANS_ST = tuple(k for k in TOUS if RG.trouver(k)[1].disponible)
+chk("les HUIT types sont convertis (note_a3.TYPES : toutes les configurations du registre du site)",
+    sorted(A3.TYPES) == sorted(TOUS) and len(TOUS) == 8, (A3.TYPES, TOUS))
+chk("en_a3 : vrai pour chaque type seul et pour les huit ensemble ; faux pour un document vide ou un type inconnu",
+    all(A3.en_a3([k]) for k in TOUS) and A3.en_a3(TOUS) and not A3.en_a3([]) and not A3.en_a3(["plat_ame", "inconnu"]))
+chk("generateur : « note_a3 » pour chacun des huit dans un document en A3",
+    all(A3.generateur(RG.trouver(k)[1].dossier, k, True) == RG.trouver(k)[1].dossier + ".note_a3" for k in TOUS))
+mal = []
 for k in TOUS:
     chemin = os.path.join(RACINE, *RG.trouver(k)[1].dossier.split(".")) + os.sep + "note_a3.py"
-    if (k in CONVERTIS or k in PREPARES) != os.path.exists(chemin):
-        sans_a3.append(k)
-    if k in CONVERTIS or k in PREPARES:
-        m = importlib.import_module(RG.trouver(k)[1].dossier + ".note_a3")
-        if not (callable(getattr(m, "generer_note", None)) and m.TYPE.cle == k):
-            mal.append(k)
-chk("chaque type converti a son note_a3.py (generer_note, son TYPE nommé par sa clé) ; un type préparé (les platines "
-    "d'about, le joint par éclisses, le pied de poteau) a le sien, que le document ne lit pas (generateur → « note ») ; "
-    "aucun autre type n'en a",
-    not sans_a3 and not mal and not set(PREPARES) & set(A3.TYPES), (sans_a3, mal))
-chk("le site et Streamlit tirent le générateur de la MÊME règle (module_note, rapport_projet._note_de)",
-    NA.module_note("plat_ame", True).__name__ == d_pa + ".note_a3" and NA.module_note("plat_ame").__name__ == d_pa + ".note"
-    and RP._note_de(RG.charger(RG.trouver("plat_ame")[1]), "plat_ame", True).__name__ == d_pa + ".note_a3"
-    and RP._note_de(RG.charger(RG.trouver("plat_ame")[1])).__name__ == d_pa + ".note"
-    and NA.a3_de({"assemblages": [asm("plat_ame", "A1")]}) and not NA.a3_de({"assemblages": [asm("plat_ame", "A1"), asm("platine_about", "A2")]}))
+    m = importlib.import_module(RG.trouver(k)[1].dossier + ".note_a3") if os.path.exists(chemin) else None
+    if m is None or not (callable(getattr(m, "generer_note", None)) and m.TYPE.cle == k):
+        mal.append(k)
+chk("chaque type a son note_a3.py (generer_note, son TYPE nommé par sa clé)", not mal, mal)
+d_pa = RG.trouver("plat_ame")[1].dossier
+chk("le site et Streamlit tirent le générateur de la MÊME règle (module_note, rapport_projet._note_de) — une note du "
+    "site est en A3 quel que soit le type",
+    all(NA.module_note(k, NA.a3_de({"assemblages": [asm(k, "A1")]})).__name__ == RG.trouver(k)[1].dossier + ".note_a3"
+        for k in TOUS)
+    and all(RP._note_de(RG.charger(RG.trouver(k)[1]), k, True).__name__ == RG.trouver(k)[1].dossier + ".note_a3"
+            for k in ECRANS_ST)
+    and NA.a3_de({"assemblages": [asm(k, f"A{i + 1}") for i, k in enumerate(TOUS)]}))
 
 
 # ===================================================================== 2. aucune vérification, aucune formule retirée
@@ -201,7 +200,7 @@ def ordre_attendu(T, R):
 
 
 CAS = []
-for k in CONVERTIS + PREPARES:
+for k in CONVERTIS:
     CAS.append((k, "défaut", asm(k, "A1")))
     for i, _lab, _d in A.exemples(A.CONFIGS[k]):
         CAS.append((k, i, asm(k, "A1", i)))
@@ -212,8 +211,7 @@ n_blocs = n_lignes = 0
 tmp = tempfile.mkdtemp(prefix="note_a3_")
 for k, nom, el in CAS:
     R = A._bilan(A._cfg(el), el)["R"]
-    # le générateur que le document lit (types convertis) ; d'un type préparé, son note_a3 appelé directement
-    m = NA.module_note(k, True) if k in CONVERTIS else importlib.import_module(RG.trouver(k)[1].dossier + ".note_a3")
+    m = NA.module_note(k, True)                                  # le générateur que le document lit
     T = m.type_de(R) if hasattr(m, "type_de") else m.TYPE         # (le pied de poteau : le type de son mode)
     for sans in (False, True):
         tag = f"{k} · {nom} · {'sans' if sans else 'avec'} taux"
@@ -283,8 +281,8 @@ chk("sans les taux : plus un seul pourcentage", not fautes["pourcent"], fautes["
 
 
 # ===================================================================== 3. le document entier
-print("— 3. Le document entier : A3 si tous les assemblages sont convertis, l'ancienne A4 sinon")
-DC, PA, PAB = asm("doubles_cornieres", "A1"), asm("plat_ame", "A2"), asm("platine_about", "A3")
+print("— 3. Le document entier : en A3 paysage, quels que soient ses types ; Streamlit imprime le même")
+DC, PA = asm("doubles_cornieres", "A1"), asm("plat_ame", "A2")
 for taux in (True, False):
     t_ = "avec" if taux else "sans"
     doc = note_site(DC, PA, taux=taux)
@@ -295,36 +293,43 @@ for taux in (True, False):
         infos = dict(RP.infos_note(NA.infos_projet(INFOS), el), sans_taux=not taux)
         seules.append(NA.module_note(el["type"], True).generer_note(R, infos))
     n = [PR.nombre_de_pages(s) for s in seules]
-    chk(f"deux assemblages convertis ({t_} taux) : {len(f)} pages, TOUTES en A3 paysage — garde, récapitulatif, "
+    chk(f"deux assemblages ({t_} taux) : {len(f)} pages, TOUTES en A3 paysage — garde, récapitulatif, "
         f"notes ({n[0]} + {n[1]} pages), plans", len(f) == 2 + sum(n) and all(est(x, A3_PT) for x in f), f)
     chk(f"… ses pages d'assemblage sont celles du générateur A3 seul ({t_} taux)",
         textes(doc, 3, 2 + n[0]) == textes(seules[0]) and textes(doc, 3 + n[0]) == textes(seules[1]))
     g = plat(textes(doc, 1, 2))
     chk(f"… la garde et le récapitulatif ({t_} taux) nomment chaque assemblage" + ("" if taux else ", sans un pourcentage"),
         "A1" in g and "A2" in g and "Récapitulatif des assemblages" in g and (taux or "%" not in plat(textes(doc))))
-mixte = note_site(DC, PAB)
-fm = formats(mixte)
-seules = []
-for el in (DC, PAB):
+# les huit types, le pied de poteau dans ses deux modes (le relevé de la construction du site) : un document A3 entier
+HUIT = NA.etat_releve()["assemblages"]
+doc8 = note_site(*HUIT)
+f8 = formats(doc8)
+seules8, types8 = [], []
+for el in HUIT:
     R = A._bilan(A._cfg(el), el)["R"]
-    seules.append(NA.module_note(el["type"]).generer_note(R, dict(RP.infos_note(NA.infos_projet(INFOS), el), sans_taux=False)))
-n = [PR.nombre_de_pages(s) for s in seules]
-chk(f"document MIXTE (une platine d'about) : l'ancienne A4 entière — garde et récapitulatif en portrait, les {n[0]} + {n[1]} "
-    "pages des notes en paysage, aucune A3", len(fm) == 2 + sum(n) and all(est(x, A4_PT) for x in fm[:2])
-    and all(est(x, (A4_PT[1], A4_PT[0])) for x in fm[2:]), fm)
-chk("… la note de la double cornière y est celle du générateur A4 (texte page à page) — inchangée",
-    textes(mixte, 3, 2 + n[0]) == textes(seules[0]) and "η max 80,3 %" in plat(textes(mixte, 3, 3))
-    and re.search(r"Boulons \d+ %", plat(textes(mixte, 3, 3))))
-chk("… chacune y garde ses deux pages A4 (calcul, plan de principe)", n == [2, 2], n)
-# Streamlit : le rapport de projet suit la même règle, même texte que le site page à page
-for els, nom_ in (((DC, PA), "A3"), ((DC, PAB), "A4")):
+    seules8.append(NA.module_note(el["type"], True).generer_note(R, dict(RP.infos_note(NA.infos_projet(INFOS), el),
+                                                                         sans_taux=False)))
+    types8.append(el["type"])
+n8 = [PR.nombre_de_pages(x) for x in seules8]
+debut, egales = len(f8) - sum(n8), []
+for x, n_ in zip(seules8, n8):
+    egales.append(textes(doc8, debut + 1, debut + n_) == textes(x))
+    debut += n_
+chk(f"les HUIT types (et le pied de poteau dans ses deux modes, {len(HUIT)} assemblages) : {len(f8)} pages, TOUTES en "
+    f"A3 paysage (garde, récapitulatif, {sum(n8)} pages de notes et de plans)",
+    sorted(set(types8)) == sorted(TOUS) and all(est(x, A3_PT) for x in f8) and len(f8) > sum(n8), (types8, f8[:3]))
+chk("… la note de chaque assemblage y est celle de son générateur A3 seul, page à page", all(egales), egales)
+# Streamlit : le rapport de projet suit la même règle, même texte que le site page à page (les types qui ont un
+# écran Streamlit : tous sauf le joint par éclisses, un assemblage du site seul)
+ST_ = [el for el in HUIT if el["type"] in ECRANS_ST]
+for els, nom_ in (((DC, PA), "de deux assemblages"), (ST_, f"des {len(ST_)} assemblages des écrans Streamlit")):
     pr = {"assemblages": [{"id": i + 1, "type": el["type"], "values": copy.deepcopy(el["values"]),
                            "visserie": el["visserie"]} for i, el in enumerate(els)], "suivant": len(els) + 1}
     st_ = RP.generer_rapport(pr, NA.infos_projet(INFOS))
     si_ = note_site(*els)
-    chk(f"Streamlit (rapport de projet), document {nom_} : mêmes formats et même texte que le site, page à page",
-        formats(st_) == formats(si_) and [plat(x) for x in textes(st_)] == [plat(x) for x in textes(si_)],
-        (formats(st_)[:3], formats(si_)[:3]))
+    chk(f"Streamlit (rapport de projet), document {nom_} : mêmes formats (A3 paysage) et même texte que le site, page "
+        "à page", formats(st_) == formats(si_) and all(est(x, A3_PT) for x in formats(st_))
+        and [plat(x) for x in textes(st_)] == [plat(x) for x in textes(si_)], (formats(st_)[:3], formats(si_)[:3]))
 chk("une page d'erreur prend le papier des notes (A3 paysage dans un rapport en A3, A4 paysage sinon)",
     est(formats(RP._page_erreur({"type": "plat_ame", "values": {}}, "x", RP.papier(True)))[0], A3_PT)
     and est(formats(RP._page_erreur({"type": "plat_ame", "values": {}}, "x"))[0], (A4_PT[1], A4_PT[0])))
@@ -345,14 +350,15 @@ try:
     chk("mutation : une ligne de calcul retirée de chaque bloc — le contrôle « aucune formule retirée » rougit", rougit)
 finally:
     CO.lignes = _garde_l
-_garde_r = A3.en_a3
-A3.en_a3 = lambda types: bool(list(types))                       # la règle qui mélangerait les formats
+PB_ = asm("platine_beton", "A2")
+_garde_t = A3.TYPES
+A3.TYPES = tuple(k for k in A3.TYPES if k != "platine_beton")   # une règle qui laisserait le pied de poteau en A4
 try:
-    fm2 = formats(note_site(DC, PAB))
-    chk("mutation : une règle qui passerait en A3 un document mixte — le contrôle « mixte resté A4 » rougit",
-        not all(est(x, A4_PT) for x in fm2[:2]), fm2[:3])
+    fm2 = formats(note_site(DC, PB_))
+    chk("mutation : une règle qui laisserait un type (le pied de poteau) en A4 — le document retombe ENTIER dans "
+        "l'ancien format, le contrôle « tout en A3 » rougit", not all(est(x, A3_PT) for x in fm2), fm2[:3])
 finally:
-    A3.en_a3 = _garde_r
+    A3.TYPES = _garde_t
 _garde_s = ST.sans_taux
 ST.sans_taux = lambda doc: False                                 # l'option qui n'atteint plus la note A3
 try:
@@ -361,7 +367,7 @@ try:
 finally:
     ST.sans_taux = _garde_s
 chk("… et sans les mutations, tout est rétabli", "%" not in plat(textes(note_site(DC, taux=False), 3))
-    and all(est(x, A4_PT) for x in formats(note_site(DC, PAB))[:2]))
+    and all(est(x, A3_PT) for x in formats(note_site(DC, PB_))))
 
 # ===================================================================== 6. la relecture NA2 : chaque constat a son contrôle
 print("— 6. Relecture NA2 : chaque constat corrigé a son contrôle (chacun rougit sur ad36ab4)")
@@ -406,10 +412,8 @@ attendus = []
 for el in (DC, PA):
     R = A._bilan(A._cfg(el), el)["R"]
     attendus.append(pct_vu(A.eta_R(R), False) if pct_vu else "?")
-mixte_t = plat(textes(note_site(DC, PAB), 1, 2))
 chk("C2 · document en A3 : le récapitulatif écrit chaque taux à UNE décimale, celui de la note (" + " ; ".join(attendus)
-    + ") ; le document mixte garde ses taux entiers (« 80 % »)",
-    all(x in recap_t and re.search(r"\d,\d %$", x) for x in attendus) and "80 %" in mixte_t and "80,3 %" not in mixte_t,
+    + ")", all(x in recap_t and re.search(r"\d,\d %$", x) for x in attendus),
     (attendus, re.findall(r"\d+(?:,\d)? %", recap_t)[:6]))
 
 # C3 — les limites : « fy/γM0 = 355/1,00 = 355,0 » (γ à deux décimales, la limite à une)
@@ -428,16 +432,17 @@ chk("C3 · chaque limite : le coefficient partiel à deux décimales, la limite 
 # C4 — un assemblage seul, dans Streamlit : la note du site (la même règle du document)
 note_seule = getattr(A3, "note_seule", None)
 c4 = []
-for k in CONVERTIS:
+for k in ECRANS_ST:
     dossier = RG.trouver(k)[1].dossier
     with open(os.path.join(RACINE, *dossier.split("."), "interface.py"), encoding="utf-8") as fh:
         src = fh.read()
     site = NA.module_note(k, NA.a3_de({"assemblages": [asm(k, "A1")]})).__name__
     if ("from .note import generer_note" in src or f'note_seule(__package__, "{k}")' not in src or note_seule is None
-            or note_seule(dossier, k).__name__ != site or not site.endswith(".note_a3")):
+            or note_seule(dossier, k).__name__ != site or not site.endswith(".note_a3") or "pdf_help=AIDE_PDF" not in src):
         c4.append(k)
-chk("C4 · le bouton « Note PDF » de l'écran Streamlit d'un type converti imprime la note du site (note_a3.note_seule : "
-    "A3), plus l'ancienne A4", not c4, c4)
+chk(f"C4 · le bouton « Note PDF » de chacun des {len(ECRANS_ST)} écrans Streamlit imprime la note du site "
+    "(note_a3.note_seule : A3), plus l'ancienne A4 ; l'aide du bouton dit l'A3 (note_a3.AIDE_PDF)",
+    not c4 and len(ECRANS_ST) == 7 and "A3 paysage" in A3.AIDE_PDF, c4)
 
 # C5, C6, C9 — les cas GELÉS des quatre variantes (et le plat d'âme M30 10.9 tp 20) : aucun texte ne chevauche un
 # autre, aucun texte de dessin sous 6 pt hors du cartouche, aucune notation hors de celle de la note
@@ -473,8 +478,12 @@ def petits(page):
             if x["text"].strip() and x["size"] < 5.95 and x["bbox"][1] < H - BAS_CARTOUCHE]
 
 
+from acier.assemblages.poutre_poutre.platine_about import moteur as M_PAB  # noqa: E402
+from acier.assemblages.poutre_poteau.platine_about_poteau import moteur as M_PAC  # noqa: E402
+GELES_PLATINES = {"platine_about": (M_PAB, None, "tests/ref_platine_about.json"),
+                  "platine_about_poteau": (M_PAC, None, "tests/ref_pac.json")}
 GELES = []
-for k, (M_, DV, chemin) in VARIANTES.items():
+for k, (M_, DV, chemin) in list(VARIANTES.items()) + list(GELES_PLATINES.items()):
     with open(chemin, encoding="utf-8") as fh:
         GELES += [(k, "gelé " + n, M_.compute(cas_["inp"])) for n, cas_ in json.load(fh).items()]
 GELES.append(("plat_ame", "M30 10.9 tp 20", M_PA.compute(dict(boulon_u="M30", classe="10.9", tp_u=20, p1_u=90, e1_u=55,
@@ -495,7 +504,8 @@ for k, nom_, R in GELES:
     for L in m.TYPE.developpement.limites(R):
         if "Personnalisé" in L.piece:
             f9.append((k, nom_, "limites", L.piece))
-chk(f"C5 · {len(GELES)} cas gelés (et le plat d'âme M30 10.9 tp 20) : aucun texte n'en chevauche un autre (« dc,sup 0 » "
+chk(f"C5 · {len(GELES)} cas gelés des six variantes à cas gelés (et le plat d'âme M30 10.9 tp 20) : aucun texte n'en "
+    "chevauche un autre (« dc,sup 0 » "
     "sur « 6×Ø22 », « a 6 » sur « bp = 100 »)", not f5, f5[:3])
 chk("C6 · … aucun texte sous 6 pt hors du cartouche (12/12/2026 : les dessins de la colonne grise sont COTÉS, leur texte"
     "imprimé à 7 pt)", not f6, f6[:3])
@@ -680,7 +690,8 @@ _cg = MP.NoteA3._colonne_grise
 
 def _limites_en_gris(self, d, x, top, w):
     """L'ancienne disposition : « 1 Limites » en tête de la colonne grise, les vues dessous."""
-    lim, self.P.chapitres = self.P.chapitres[0], list(self.P.chapitres[1:])
+    lim = self.P.chapitres[0]
+    self.P = replace_(self.P, chapitres=list(self.P.chapitres[1:]))     # (une copie : la page sert à chaque passe)
     fr = Frame(x + FE.PAD, top - 2, w - 2 * FE.PAD, FE.BAS + 4)
     d.box(x, FE.BAS, w, top - FE.BAS, fill=self.S.panel)
     self._bloc(d, fr, lim)
@@ -690,7 +701,7 @@ def _limites_en_gris(self, d, x, top, w):
 def _pinces_en_gris(self, d, x, top, w):
     """Les pinces rendues à la colonne grise, sous les vues."""
     pin = [b for b in self.P.chapitres if b.cle == "pinces"][0]
-    self.P.chapitres = [b for b in self.P.chapitres if b.cle != "pinces"]
+    self.P = replace_(self.P, chapitres=[b for b in self.P.chapitres if b.cle != "pinces"])
     _cg(self, d, x, top, w)
     self._bloc(d, Frame(x + FE.PAD, FE.BAS + 140, w - 2 * FE.PAD, FE.BAS + 4), pin)
 
@@ -868,7 +879,7 @@ def fautes_pages(mutation, defaire):
         defaire()
 
 
-_cs, _pied_, _ecrire, _esp = MP.colonnes_suite, MP.NoteA3._pied, DOC_.ecrire, MP.ESPACE_BLOC
+_cs, _pied_, _ecrire, _esp, _serre = MP.colonnes_suite, MP.NoteA3._pied, DOC_.ecrire, MP.ESPACE_BLOC, MP.AIR_SERRE
 
 
 def _gris_partout():
@@ -898,7 +909,12 @@ def _plan_partage():
 
 
 def _defaire():
-    MP.colonnes_suite, MP.NoteA3._pied, DOC_.ecrire, MP.ESPACE_BLOC = _cs, _pied_, _ecrire, _esp
+    MP.colonnes_suite, MP.NoteA3._pied, DOC_.ecrire, MP.ESPACE_BLOC, MP.AIR_SERRE = _cs, _pied_, _ecrire, _esp, _serre
+
+
+def _lache():
+    """40 pt entre deux chapitres, et pas de mise en page resserrée qui les ramènerait (§ 9)."""
+    MP.ESPACE_BLOC, MP.AIR_SERRE = 40, 1.0
 
 
 for titre, mut, vise in (
@@ -910,13 +926,143 @@ for titre, mut, vise in (
     vues_ = {x[0] for x in fautes_}
     chk(f"disposition cassée exprès — {titre} : le contrôle rougit ({', '.join(sorted(vues_))})",
         bool(vues_ & set(vise)), fautes_[:3])
-_f, n_lache = fautes_pages(lambda: setattr(MP, "ESPACE_BLOC", 40), _defaire)
+_f, n_lache = fautes_pages(_lache, _defaire)
 chk(f"disposition cassée exprès — une mise en page lâche (40 pt entre deux chapitres) : les doubles cornières par "
     f"défaut passent à {n_lache} pages de calcul, le contrôle des pages figées rougirait", n_lache != PAGES_DEFAUT[
         "doubles_cornieres"], n_lache)
 _f, n_ok = fautes_pages(lambda: None, _defaire)
 chk("… et sans les mutations, la note des doubles cornières est propre et garde ses pages", not _f
     and n_ok == PAGES_DEFAUT["doubles_cornieres"], (_f[:2], n_ok))
+
+# ===================================================================== 9. les réponses du propriétaire (12/12/2026)
+print("— 9. Les réponses du 12/12/2026 : le texte garde sa taille, le plan s'appelle « PLAN DE PRINCIPE », aucune page de "
+      "calcul réduite à quelques lignes")
+from acier.assemblages.poutre_poutre.doubles_cornieres.note import PlanPrincipe as PlanPrincipe_  # noqa: E402
+# (a) « 2 [pages], et on ne réduit pas le texte » : les tailles du kit validé le 10/12/2026 (b58c506), et le texte de
+# calcul imprimé à S_CORPS, lu dans le PDF
+TAILLES_10_12 = {"S_CORPS": 7.6, "S_TITRE": 10.0, "S_REF": 6.5, "S_GROUPE": 8.2, "S_TAB": 7.3, "S_HYP": 6.9}
+
+
+def tailles_calcul(pdf, rendu):
+    """Les tailles de texte imprimées dans les cadres de calcul de toutes les pages de calcul : {taille: nombre}."""
+    compte = {}
+    with pymupdf.open(stream=pdf, filetype="pdf") as dd:
+        for dp in rendu.note.disposition:
+            pg = dd[dp["page"] - 1]
+            for fr in dp["cadres"]:
+                r = haut_bas((fr.x - FE.PAD, FE.BAS, fr.w + 2 * FE.PAD, fr.top + 3 - FE.BAS), pg.rect.height)
+                for r_, _t, taille in spans(pg, r):
+                    if r.contains(r_):
+                        compte[round(taille, 1)] = compte.get(round(taille, 1), 0) + 1
+    return compte
+
+
+def fautes_tailles(pdf, rendu):
+    """Chaque ligne de calcul imprimée (``lignes_imprimees`` : formule, valeurs remplacées, résultat, dernière ligne)
+    porte au moins un texte à S_CORPS ; rien n'est sous S_REF dans les cadres de calcul."""
+    c = tailles_calcul(pdf, rendu)
+    f = []
+    n_lignes = len(rendu.note.lignes_imprimees)
+    if c.get(TAILLES_10_12["S_CORPS"], 0) < n_lignes:
+        f.append(("des lignes de calcul ne sont pas à S_CORPS", n_lignes, sorted(c.items(), key=lambda x: -x[1])[:3]))
+    if c and min(c) < TAILLES_10_12["S_REF"] - 0.05:
+        f.append(("texte sous S_REF dans les colonnes de calcul", min(c)))
+    return f
+
+
+ft = [(tag, fautes_tailles(pdf, rendu)) for tag, pdf, rendu, _R, _T in PDFS]
+ft = [x for x in ft if x[1]]
+_tailles_txt = ", ".join(f"{k} {v}" for k, v in TAILLES_10_12.items())
+chk(f"le texte garde sa taille : les constantes du kit sont celles du 10/12/2026 ({_tailles_txt}) ; dans les {len(PDFS)} "
+    f"notes, chaque ligne de calcul est imprimée à {TAILLES_10_12['S_CORPS']} pt (lu dans le PDF), rien n'est sous "
+    f"{TAILLES_10_12['S_REF']} pt dans les cadres de calcul",
+    all(abs(getattr(MP, k) - v) < 1e-9 for k, v in TAILLES_10_12.items()) and not ft, ft[:2])
+_corps = MP.S_CORPS
+MP.S_CORPS = 7.0                                                  # le texte réduit pour gagner une page
+try:
+    pdf_ = m_dc_.generer_note(R_DC_, {"nom_projet": "Essai"})
+    f_ = fautes_tailles(pdf_, m_dc_.dernier_rendu)
+finally:
+    MP.S_CORPS = _corps
+chk("version cassée exprès — le texte de calcul réduit à 7,0 pt : le contrôle rougit", bool(f_), f_)
+# (b) « laisse plan de principe » : le titre de la page du plan, pour les huit types
+TITRE_PLAN = "PLAN DE PRINCIPE"
+
+
+def titre_du_plan(pdf):
+    """Le titre de la dernière page (la page du plan) : le plus grand texte qui commence par « PLAN »."""
+    with pymupdf.open(stream=pdf, filetype="pdf") as dd:
+        t = [x for x in spans(dd[-1]) if x[1].upper().startswith("PLAN")]
+    return max(t, key=lambda x: x[2])[1] if t else None
+
+
+tp = {}
+for tag, pdf, _r, _R, _T in PDFS:
+    tp.setdefault(titre_du_plan(pdf), []).append(tag.split(" · ")[0])
+chk(f"le plan s'appelle « {TITRE_PLAN} » pour les huit types ({len(PDFS)} notes ; la classe du plan le nomme : "
+    "PlanPrincipe.titre_page)", list(tp) == [TITRE_PLAN] and sorted(set(tp[TITRE_PLAN])) == sorted(TOUS)
+    and PlanPrincipe_.titre_page == TITRE_PLAN, {k: len(v) for k, v in tp.items()})
+PlanPrincipe_.titre_page = "PLAN DE PRODUCTION"                   # le plan renommé
+try:
+    t_ = titre_du_plan(m_dc_.generer_note(R_DC_, {"nom_projet": "Essai"}))
+finally:
+    PlanPrincipe_.titre_page = TITRE_PLAN
+chk("version cassée exprès — le plan renommé « PLAN DE PRODUCTION » : le contrôle rougit", t_ != TITRE_PLAN, t_)
+# (c) aucune page de calcul réduite à quelques lignes (« la fin du récapitulatif et la conclusion seules ») : une page de
+# suite porte au moins un chapitre qui y COMMENCE et au moins un quart de colonne
+QUELQUES = 0.25
+
+
+def pages_maigres(rendu):
+    n3, out = rendu.note, []
+    for dp in n3.disposition[1:]:
+        cad = dp["cadres"]
+        rempli = sum(fr.top - fr.y for fr in cad) / (cad[0].top - cad[0].bottom)
+        commence = [c[1] for c in n3.chapitres_imprimes if c[2] == dp["page"]]
+        if not commence or rempli < QUELQUES:
+            out.append((dp["page"], round(rempli, 2), commence[:3]))
+    return out
+
+
+fm = [(tag, pages_maigres(rendu)) for tag, _p, rendu, _R, _T in PDFS]
+fm = [x for x in fm if x[1]]
+pages_bm = {tag: rendu.note.pages for tag, _p, rendu, _R, _T in PDFS
+            if tag.startswith(("doubles_cornieres · BM2 ·", "platine_about_poteau · BM4 ·"))}
+chk(f"aucune page de calcul réduite à quelques lignes ({len(PDFS)} notes : chaque page de suite porte un chapitre qui y "
+    f"commence et au moins {QUELQUES:.0%} d'une colonne) ; les deux cas vus le 12/12 tiennent sur une page de moins — "
+    "BM2 des doubles cornières sur 2 pages de calcul, BM4 de la platine sur poteau sur 1 (avec et sans les taux)",
+    not fm and len(pages_bm) == 4 and all(n == (2 if t.startswith("doubles") else 1) for t, n in pages_bm.items()),
+    (fm[:2], pages_bm))
+EL_BM2 = asm("doubles_cornieres", "A1", "BM2")
+R_BM2 = A._bilan(A._cfg(EL_BM2), EL_BM2)["R"]
+
+
+def bm2_sous(mutation):
+    """La note BM2 des doubles cornières sous ``mutation`` (défaite ensuite) : (pages maigres, pages de calcul)."""
+    gardes = (DOC_.ranger, MP.AIR_SERRE)
+    try:
+        mutation()
+        m_dc_.generer_note(R_BM2, {"nom_projet": "Essai"})
+        return pages_maigres(m_dc_.dernier_rendu), m_dc_.dernier_rendu.note.pages
+    finally:
+        DOC_.ranger, MP.AIR_SERRE = gardes
+
+
+def _ordinaire(page, ouvrir, style=None):
+    """La mise en page ordinaire seule : ni resserrée, ni récapitulatif gardé entier."""
+    d = ouvrir()
+    n = MP.NoteA3(page, style)
+    n.construire(d)
+    return d, n
+
+
+maigres_, n_ = bm2_sous(lambda: setattr(DOC_, "ranger", _ordinaire))
+chk(f"version cassée exprès — la mise en page ordinaire seule : BM2 prend {n_} pages de calcul, la dernière réduite à "
+    "quelques lignes — le contrôle rougit", bool(maigres_) and n_ == 3, (maigres_, n_))
+maigres_, n_ = bm2_sous(lambda: setattr(MP, "AIR_SERRE", MP.AIR))
+chk(f"… et quand resserrer ne retire pas la page (resserrement neutralisé), le récapitulatif passe ENTIER sur la "
+    f"dernière page : BM2 garde {n_} pages de calcul, aucune réduite à quelques lignes", not maigres_ and n_ == 3,
+    (maigres_, n_))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

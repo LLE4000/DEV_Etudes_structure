@@ -3,15 +3,15 @@
 
 Décisions du propriétaire (10/12/2026) : des notes d'assemblage aussi claires que celles du bureau, en A3 paysage,
 avec la charte du site ; TOUT le document en A3 paysage (page de garde, récapitulatif, pages de calcul, plan de
-principe). Les types convertis à cette étape : les doubles cornières et le plat d'âme, poutre–poutre et poutre–poteau
-(``TYPES``) ; les platines d'about, le joint par éclisses et le pied de poteau (ses deux modes) ont leur ``note_a3.py``
-(préparé, lot NA3), que ``TYPES`` ne lit pas encore.
+principe). Depuis le lot NA3 (12/12/2026), les HUIT types sont convertis (``TYPES``) : les doubles cornières, le plat
+d'âme et la platine d'about, poutre–poutre et poutre–poteau, le joint par éclisses et le pied de poteau (ses deux
+modes) — tout document d'assemblages sort en A3.
 
-Un document ne MÉLANGE pas les formats (``en_a3``) : tant qu'il contient un type pas encore converti, toute sa note
-reste l'ancienne A4, inchangée ; s'il ne contient que des types convertis, tout est en A3. La règle est lue par les
-deux assembleurs du document — le rapport de projet de Streamlit (``acier/rapport_projet.py``) et la note du site
-(``api_web/note_assemblages.py``) —, qui appellent le MÊME générateur : le ``note_a3.py`` voisin du ``note.py`` du
-type (``generer_note(R, infos, chemin)``, la signature de la note A4).
+Un document ne MÉLANGE pas les formats (``en_a3``) : un type qui n'aurait pas sa note A3 garderait TOUT son document
+dans l'ancienne A4 (aucun aujourd'hui). La règle est lue par les deux assembleurs du document — le rapport de projet
+de Streamlit (``acier/rapport_projet.py``) et la note du site (``api_web/note_assemblages.py``) —, qui appellent le
+MÊME générateur : le ``note_a3.py`` voisin du ``note.py`` du type (``generer_note(R, infos, chemin)``, la signature de
+la note A4).
 
 La note A3 d'un assemblage (``generer``) suit le GABARIT A3 des notes acier (``acier/note_a3`` : le kit partagé,
 dont les assemblages sont un client — décisions du 12/12/2026 : le dessin coté prend la colonne grise de la page 1,
@@ -33,8 +33,13 @@ from acier.note_a3.mise_en_page import NoteA3
 from acier.assemblages import note_a3_textes as TX
 from acier.assemblages.note_a3_plan import plan_a3
 
-# les types dont la note est en A3 (clés du registre) — les autres gardent la note A4
-TYPES = ("doubles_cornieres", "plat_ame", "plat_ame_poteau", "doubles_cornieres_poteau")
+# les types dont la note est en A3 (clés du registre) : les huit, depuis le lot NA3 (12/12/2026)
+TYPES = ("doubles_cornieres", "plat_ame", "platine_about", "eclisses", "plat_ame_poteau", "doubles_cornieres_poteau",
+         "platine_about_poteau", "platine_beton")
+
+
+# ce que l'écran Streamlit d'un type dit de sa note (l'aide du bouton « 📄 PDF », l'onglet « Note ») : une source
+AIDE_PDF = "Note de calcul A3 paysage : pages de calcul (valeurs remplacées sous chaque formule) + plan de principe."
 
 
 def en_a3(types) -> bool:

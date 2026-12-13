@@ -6,8 +6,8 @@ note de CHAQUE assemblage de la note — fait dans le navigateur (Pyodide).
 Rien n'est réécrit :
 
 - la note de chaque assemblage est celle de son générateur VALIDÉ (``acier/assemblages/<famille>/<configuration>/
-  note.py``, ``generer_note(R, infos)`` ; celle du pied de poteau aiguille elle-même vers ``manuel/note.py`` quand
-  l'assemblage est calculé « à la main »), sur le résultat ``R`` que l'écran du site affiche (``assemblages._bilan`` :
+  note_a3.py``, ``generer_note(R, infos)`` ; celle du pied de poteau prend elle-même le mode de l'assemblage, calculé
+  « à la main » ou vérifié en entier), sur le résultat ``R`` que l'écran du site affiche (``assemblages._bilan`` :
   le moteur de l'écran Streamlit, parité prouvée par tests/test_api_web_assemblages*.py) ;
 - la garde, le sommaire et le récapitulatif sont dessinés par les fonctions de ``rapport_projet`` (``lignes_sommaire``,
   ``pages_recap``, ``_recap``, ``infos_note``, ``etat_de``) et le kit ``ndc_pdf`` (``Style.garde_lignes``) ;
@@ -41,8 +41,9 @@ Ce que le site change, pour que la note dise les chiffres de l'écran (décision
 Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : une note dont TOUS les
 assemblages sont d'un type converti (``a3_de`` : la règle ``note_a3.en_a3``) est ENTIÈRE en A3 paysage — garde,
 sommaire, récapitulatif (``rapport_projet.papier``) et la note A3 de chaque assemblage (``module_note(clé, a3)`` : la
-règle ``note_a3.generateur``, celle de ``rapport_projet._note_de``) ; une note qui en contient un autre reste ENTIÈRE
-l'ancienne (garde et récapitulatif A4 portrait, notes A4 paysage), à l'octet : un document ne mélange pas les formats.
+règle ``note_a3.generateur``, celle de ``rapport_projet._note_de``). Depuis le lot NA3 (12/12/2026), les huit types
+sont convertis : toute note du site est en A3. La branche A4 (garde et récapitulatif A4 portrait, notes A4 paysage)
+reste écrite — un document ne mélange pas les formats — mais aucun type ne la prend plus.
 
 Les informations de la page de garde : celles de la note du site (``infos`` : nom, chantier, indice, date) deviennent
 celles du projet Streamlit (``projet_ui.infos``) — ``nom_projet`` = le chantier, ou à défaut le nom de la note ;
@@ -227,7 +228,7 @@ def document(etat: Dict, infos: Dict) -> bytes:
 
 
 def etat_releve() -> Dict:
-    """Une note qui passe par TOUS les générateurs : les sept configurations, le pied de poteau dans ses deux modes
+    """Une note qui passe par TOUS les générateurs A3 : les huit configurations, le pied de poteau dans ses deux modes
     (calcul à la main, vérification complète). La construction du site la rejoue pour relever ce que la note charge
     (``site/web/construire.py``, le paquet de la note) ; ``tests/test_note_assemblages.py`` la joue aux conditions du
     navigateur."""
@@ -236,16 +237,6 @@ def etat_releve() -> Dict:
     A.gerer_elements(etat, "ajouter")                         # un pied de poteau de plus (la configuration ouverte)…
     A.modifier(etat, ["exemple"], "VAL-A")                    # … en vérification complète
     return etat
-
-
-def etat_releve_a3() -> Dict:
-    """Une note ENTIÈRE en A3 (``a3_de``) qui passe par les quatre générateurs A3 : chaque configuration convertie, une
-    fois. La construction du site la rejoue AVANT ``etat_releve`` (``site/web/constantes_site.NOTES_RELEVE``) : le
-    paquet de la note porte ainsi les deux chemins (une note neuve du site est en A3 : sa première configuration est
-    convertie) ; ``tests/test_note_assemblages.py`` la joue aux conditions du navigateur."""
-    from acier.assemblages.note_a3 import TYPES
-    lst = [A.nouvel_assemblage(cle, f"A{i + 1}") for i, cle in enumerate(k for k in A.ordre() if k in TYPES)]
-    return {"version": 1, "assemblages": lst, "actif": len(lst) - 1}
 
 
 def fichier(etat: Dict, infos: Optional[Dict] = None) -> Dict:

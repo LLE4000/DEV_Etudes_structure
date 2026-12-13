@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """La note A3 paysage du JOINT PAR ÉCLISSES — le générateur de sa note au gabarit A3 des notes acier, à la signature
-de la note A4 (``generer_note(R, infos, chemin)``). Le document ne l'appelle pas encore (``acier/assemblages/
-note_a3.py`` : ``TYPES``).
+de la note A4 (``generer_note(R, infos, chemin)``) : le document l'appelle (``acier/assemblages/note_a3.py`` :
+``TYPES``, lot NA3).
 
 Ce fichier ne fait que NOMMER ce que la note A3 lit de ce type : son développement (``developpement.py``, les lignes
 que le moteur écrit), sa synthèse, ses schémas (élévation et vue en plan d'une semelle dans la colonne du dessin ; la

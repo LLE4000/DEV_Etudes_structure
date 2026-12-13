@@ -138,7 +138,9 @@ def ecarts(module: str, octets: bytes, etat: dict) -> list:
             if "03/04/2026 · indice C" not in norm(t):
                 out.append(f"page {i + 2} : « 03/04/2026 · indice C » absent de l'en-tête")
         if module == "assemblages":
-            debuts = premieres(tx, tete)
+            # (12/12/2026, lot NA3, le harnais SUIT) toute note d'assemblage est en A3 : une page de SUITE de son calcul
+            # porte aussi « Note de calcul · date · indice », sous le titre suivi de « — suite » — ce n'est pas un début
+            debuts = [i for i in premieres(tx, tete) if " — suite" not in norm(tx[i])]
             if len(debuts) != len(etat["assemblages"]):
                 out.append(f"{len(debuts)} notes d'assemblage pour {len(etat['assemblages'])} assemblages")
             for n, i in enumerate(debuts):

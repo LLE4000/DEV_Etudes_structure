@@ -359,9 +359,11 @@ chk("« Charger ces données » : l'exemple publié dans l'outil (VEd = 550, tyi
     and "ASSEMBLAGE À VÉRIFIER (âme porteuse sous la traction non vérifiée)" in md(at))
 at.button(key="pab_btn_reset").click(); run(at)
 at.button(key="pab_btn_pdf").click(); run(at)
-chk("« Générer PDF » depuis l'application : 2 pages",
+# (12/12/2026, lot NA3, le harnais SUIT : le bouton imprime la note A3 du site — deux pages de calcul, le plan de principe)
+chk("« Générer PDF » depuis l'application : la note A3 (3 pages A3 paysage : deux de calcul, le plan de principe)",
     bool(at.session_state.get("pab_pdf_bytes"))
-    and pymupdf.open(stream=at.session_state["pab_pdf_bytes"], filetype="pdf").page_count == 2)
+    and [(round(pg.rect.width), round(pg.rect.height))
+         for pg in pymupdf.open(stream=at.session_state["pab_pdf_bytes"], filetype="pdf")] == [(1191, 842)] * 3)
 at.session_state["pab_ui_onglet"] = "Note"; run(at)
 code = "\n".join(str(c.value) for c in at.code)
 chk("onglet Note : export texte avec statut, groupe et références",

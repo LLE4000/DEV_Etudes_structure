@@ -2,7 +2,7 @@
 """La note A3 paysage du PIED DE POTEAU (platine sur béton) — le générateur de sa note au gabarit A3 des notes acier,
 à la signature de la note A4 (``generer_note(R, infos, chemin)``), pour ses DEUX modes : la vérification complète
 (``moteur.py``) et le calcul manuel de la platine (``manuel/moteur.py``), choisi comme la note A4 le fait (``R.mode``).
-Le document ne l'appelle pas encore (``acier/assemblages/note_a3.py`` : ``TYPES``).
+Le document l'appelle (``acier/assemblages/note_a3.py`` : ``TYPES``, lot NA3).
 
 Ce fichier ne fait que NOMMER ce que la note A3 lit de chaque mode : son développement (``developpement.py``,
 ``manuel/developpement.py``, écrits par le moteur), sa synthèse, ses schémas (la colonne du dessin montre la vue en plan

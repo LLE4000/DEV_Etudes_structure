@@ -5663,17 +5663,20 @@ const principal = async () => {
         verif(`assemblages · éclisses · ${fmt} : un appui sur « e1 20 → 30 mm » : le champ e1 des Données vaut 30, le joint est de nouveau « Conforme · 88 % », plus de bloc « À corriger »`,
           e1J === '30' && !!js.bloc && /^Conforme · 88\s?%$/.test(js.bloc.etat) && !js.corriger, JSON.stringify({ e1J, bloc: js.bloc, corriger: js.corriger }).slice(0, 400));
         if (fmt === 'pc') {
-          // la note PDF du joint : la garde, le récapitulatif, puis SES trois pages (calcul · efforts dans les boulons et formules · plan)
+          // la note PDF du joint : la garde, le récapitulatif, puis SES pages — (12/12/2026, lot NA3, le harnais SUIT) en A3
+          // paysage : deux pages de calcul (la seconde « — suite » ; ses formules sont dans ses chapitres, plus de page
+          // « efforts dans les boulons et formules »), puis le plan de principe
           const [dlJ] = await Promise.all([pg.waitForEvent('download', { timeout: 180000 }), pg.click('.top [data-action="pdf"]')]);
           const fJ = path.join(OUT, 'site_assemblages_eclisses_note.pdf');
           await dlJ.saveAs(fJ);
           const cpJ = require('child_process');
           const tJ = netJ(cpJ.spawnSync('pdftotext', [fJ, '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout);
-          const pJ = +((cpJ.spawnSync('pdfinfo', [fJ], { encoding: 'utf8' }).stdout || '').match(/Pages:\s+(\d+)/) || [0, 0])[1];
+          const iJ = cpJ.spawnSync('pdfinfo', [fJ], { encoding: 'utf8' }).stdout || '';
+          const pJ = +(iJ.match(/Pages:\s+(\d+)/) || [0, 0])[1];
           // (« \b » de JavaScript ne connaît pas « É » : pas de frontière de mot autour de « VÉRIFIÉ »)
-          verif(`assemblages · éclisses · pc : la note PDF se télécharge — cinq pages (garde, récapitulatif, puis le joint : calcul, « EFFORTS DANS LES BOULONS · FORMULES », « PLAN DE PRINCIPE ») ; « VÉRIFIÉ », « η max » à 88 %, les 36 boulons M20, les efforts de la combinaison la plus chargée (MEd 120,00 kNm), le tableau des combinaisons et la résistance du joint`,
-            pJ === 5 && /joint de continuité par éclisses boulonnées/.test(tJ) && /EFFORTS DANS LES BOULONS · FORMULES/.test(tJ) && /PLAN DE PRINCIPE/.test(tJ) && /VÉRIFIÉ/.test(tJ) && !/NON VÉRIFIÉ/.test(tJ)
-            && /η max 88,\d\s?%/.test(tJ) && /36 boulons M20 8\.8/.test(tJ) && /MEd 120,00 kNm/.test(tJ) && /COMBINAISONS — EFFORTS À L'AXE DU JOINT/.test(tJ) && /Mj,Rd = [\d,]+ kNm/.test(tJ),
+          verif(`assemblages · éclisses · pc : la note PDF se télécharge en A3 paysage — cinq pages (garde, récapitulatif, puis le joint : deux pages de calcul, « PLAN DE PRINCIPE ») ; « VÉRIFIÉ », « η max » à 88 %, les 36 boulons M20, les efforts de la combinaison la plus chargée (MEd 120,00 kNm), le chapitre des combinaisons et la résistance du joint`,
+            pJ === 5 && /Page size:\s+1190[.\d]* x 841[.\d]*/.test(iJ) && /joint de continuité par éclisses boulonnées — suite/.test(tJ) && /PLAN DE PRINCIPE/.test(tJ) && /VÉRIFIÉ/.test(tJ) && !/NON VÉRIFIÉ/.test(tJ)
+            && /η max 88,\d\s?%/.test(tJ) && /36 boulons M20 8\.8/.test(tJ) && /MEd 120,00 kNm/.test(tJ) && /Combinaisons/.test(tJ) && /efforts à l'axe du joint/.test(tJ) && /Mj,Rd = [\d,]+ kNm/.test(tJ),
             JSON.stringify({ pages: pJ, long: tJ.length, eta: (tJ.match(/η max [\d,]+\s?%/) || [''])[0] }));
         }
         verif(`assemblages · ${fmt} : aucune erreur JavaScript`, !pg.erreurs.length, pg.erreurs.join(' | ').slice(0, 300));

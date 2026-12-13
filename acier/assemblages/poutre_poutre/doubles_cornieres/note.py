@@ -579,6 +579,9 @@ class PlanPrincipe:
     disposition est choisie parmi plusieurs pour remplir la feuille."""
     # le papier que dit le cartouche (la note A3 des types convertis met le sien : acier/assemblages/note_a3.py)
     papier = "A4 paysage"
+    # le titre de la page, pour les huit types (le propriétaire, 12/12/2026 : « laisse plan de principe » — le « plan
+    # de production » de ses messages est cette page)
+    titre_page = "PLAN DE PRINCIPE"
 
     def __init__(self, R, doc_meta):
         self.R = R; self.doc = doc_meta; self.S = Encre(); self.warnings = []
@@ -653,7 +656,7 @@ class PlanPrincipe:
         d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
         d.t(W - M, y, self.titre, S.f_b, 7.6, S.mut, "right")
         y -= 16
-        d.t(M, y, "PLAN DE PRINCIPE", S.f_h, 13.5, S.ink)
+        d.t(M, y, self.titre_page, S.f_h, 13.5, S.ink)
         y -= 7
         d.line(M, y, W - M, y, S.ink, 1.0)
         zone_y1 = M + CART_H + 8

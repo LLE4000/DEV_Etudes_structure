@@ -767,3 +767,29 @@ note A3 imprime, avec deux mutations). Preuves des notes :
 `tests/test_note_a3_substitutions.py` (neuf variantes ; éclisses 1 591, pied complet 1 990, calcul manuel 380 valeurs
 remplacées prouvées sur le cas par défaut, les bancs — le cas du bureau HEA 280, `VAL-A` —, les cas de la référence
 gelée du site et 26 cas de couverture nommés par `CHEMINS`) et `tests/test_note_a3.py` (types PRÉPARÉS).
+
+## Lot du 12/12/2026 (suite) : les huit types en A3, branchés au site et à Streamlit
+
+`acier/assemblages/note_a3.TYPES` porte les HUIT types : tout document d'assemblages sort en A3 paysage — la note du
+site (`api_web/note_assemblages.py`), le rapport de projet de Streamlit (`acier/rapport_projet.py`) et le bouton
+« 📄 PDF » de chacun des sept écrans Streamlit (`note_a3.note_seule` ; le joint par éclisses n'a pas d'écran
+Streamlit), qui appellent le même générateur (`<type>/note_a3.py`). L'aide du bouton et l'onglet « Note » disent
+l'A3 (`note_a3.AIDE_PDF`, une source). La construction du site ne rejoue plus qu'une note pour relever ce que la
+note charge (`note_assemblages.etat_releve` : les huit types, le pied dans ses deux modes, tout en A3).
+
+- **Aucune page de calcul réduite à quelques lignes** (le propriétaire, 12/12/2026) : quand la dernière page de calcul
+  porte moins d'une demi-colonne, la mise en page se RESSERRE — les espaces seulement (`mise_en_page.AIR_SERRE`,
+  0,4 : au-dessus des titres, sous leur filet, entre deux chapitres, autour des titres de groupe), jamais le texte, son
+  interligne, ni l'écart d'un texte à son filet — et garde cette version si elle retire la page ; sinon le
+  récapitulatif ne passe pas d'une page à la suivante (il commence sur la dernière page, entier). L'exemple BM4 de la
+  platine sur poteau tient désormais sur une page de calcul (deux avant), l'exemple BM2 des doubles cornières sur deux
+  (trois avant) ; aucune autre note ne change.
+- **Le texte garde sa taille** (le propriétaire : « 2 », plutôt qu'un texte plus petit) : celle du kit du 10/12/2026.
+- **Le plan garde son titre**, « PLAN DE PRINCIPE », pour les huit types (le propriétaire : « laisse plan de
+  principe ») : `PlanPrincipe.titre_page`.
+- **Code mort** (gardé à cette étape, à retirer quand l'A3 aura été validée en ligne) : dans les huit `note.py` (les
+  notes A4), `generer_note` et la mise en page A4 de la classe `Note` (`construire` et ses colonnes, ses blocs de
+  formules, la page « efforts dans les boulons et formules » du joint par éclisses) — la note A3 n'en lit que le
+  bandeau, la conclusion, `lignes_hypotheses` et le `PlanPrincipe…` ; la branche A4 de `note_a3.generateur` / `en_a3`,
+  de `rapport_projet.papier`, `lignes_sommaire`, `ligne_recap_sommaire` et `_page_erreur` (papier A4). Aucun fichier
+  ne quitte le paquet de la note : les `note.py` y restent, importés par les `note_a3.py`.

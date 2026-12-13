@@ -16,7 +16,7 @@ from datetime import datetime
 from ndc_pdf import data as ndc_data
 from ndc_pdf.kit import Doc
 from acier.note_a3.feuille import A3L
-from acier.note_a3.mise_en_page import NoteA3
+from acier.note_a3.mise_en_page import ranger
 from acier.note_a3.sans_taux import SANS_TAUX
 from acier.note_a3.taux import pct_vu
 
@@ -35,13 +35,21 @@ def doc_meta(infos=None):
 
 
 def ecrire(page, apres=None, titre=TITRE):
-    """``(octets, note, avertissements)`` : la note A3 de ``page`` ; ``apres(d, note)`` (le client) dessine sa planche
-    sur la page neuve que le kit lui ouvre après la dernière page de calcul, et rend ses avertissements."""
-    tampon = io.BytesIO()
-    d = Doc(tampon, A3L, title=titre)
-    d.new_page(A3L)
-    n = NoteA3(page)
-    warn = list(n.construire(d))
+    """``(octets, note, avertissements)`` : la note A3 de ``page`` (rangée par ``mise_en_page.ranger``) ;
+    ``apres(d, note)`` (le client) dessine sa planche sur la page neuve que le kit lui ouvre après la dernière page de
+    calcul, et rend ses avertissements."""
+    tampons = {}
+
+    def ouvrir():
+        t = io.BytesIO()
+        d_ = Doc(t, A3L, title=titre)
+        d_.new_page(A3L)
+        tampons[id(d_)] = t
+        return d_
+
+    d, n = ranger(page, ouvrir)
+    tampon = tampons[id(d)]
+    warn = list(n.warnings)
     if apres is not None:
         d.new_page(A3L)
         warn += list(apres(d, n))
