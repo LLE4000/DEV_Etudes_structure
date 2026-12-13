@@ -42,6 +42,7 @@ Chaque garantie rougit si on la retire :
 
 Lancement : /usr/bin/python3.12 tests/test_note_a3_substitutions.py (depuis la racine).
 """
+import copy
 import json
 import math
 import os
@@ -431,8 +432,122 @@ negatifs = [nc for nc, R in CAS_CO for c in R.checks for s_ in D.substitutions(D
 chk("cornières d'appui : un terme négatif s'écrit par le signe de son opération (« 75 − 10 », jamais « 75 + −10 »)",
     not negatifs, negatifs[:3])
 
+# --- le CHOIX DE PROFILÉ (NA4 3/7) : le développement que le côté moteur des barres écrit pour la note A3
+# (acier/barre/developpement.py), sur les formules que l'écran écrit (profil_resultat.formules_de) — le défaut, chaque
+# option d'impression, les efforts imposés, les tubes, les continues, la console comprimée, l'âme (un raidisseur, une
+# charge au droit d'un appui, une âme élancée), une nuance hors domaine, les barres R2 et PRS-C du lot C, et des tirages
+# à graine fixe (profilé, portée, modèle, charges, maintiens, nuance, option)
+from api_web import profil as P_PR, note_profil_page as PG_PR  # noqa: E402
+from acier.barre import developpement as DV_PR, formules as FO_PR  # noqa: E402
+
+
+def _pr(*saisies, impression="deux"):
+    e_ = P_PR.etat_de([P_PR.barre_neuve()], impression=impression)
+    for chemin_, valeur_ in saisies:
+        if chemin_ == "profil":
+            P_PR.choisir_section(e_, "profil", valeur_)
+        else:
+            assert P_PR.modifier(e_, chemin_.split("/"), valeur_) is None, (chemin_, valeur_)
+    return e_
+
+
+def _q_pr(v, a, b):
+    return {"type": "q", "v": v, "a": a, "b": b, "niveau": None}
+
+
+def _P_pr(v, a, ss=None):
+    return {"type": "P", "v": v, "a": a, "ss": ss, "niveau": None}
+
+
+def _r2():
+    b = P_PR.barre_neuve("R2")
+    b.update(poids_propre=False, maintiens=[], appuis={"mode": "poses", "ss": 100.0, "c": 0.0, "detail": None})
+    b["cas"] = [dict(b["cas"][0], nom="G", charges=[_q_pr(2.42, 0.0, 6.0), _P_pr(10.0, 3.0, 100.0)]),
+                dict(b["cas"][1], nom="Q", charges=[_P_pr(15.0, 3.0, 100.0)])]
+    return P_PR.etat_de([b])
+
+
+def _prsc():
+    b = P_PR.barre_neuve("PRS-C")
+    b.update(profil="PRS", prs={"b1": 300.0, "t1": 30.0, "hw": 1420.0, "tw": 25.0, "b2": 500.0, "t2": 50.0, "a": None, "bords": "oxycoupes",
+                                "nom": None}, nuance="S235", travees=[28.0], poids_propre=True, niveau="haut",
+             maintiens=[{"x": 28.0 * i / 9, "genre": "haut", "neglige": False} for i in range(1, 9)])
+    b["cas"] = [dict(b["cas"][0], nom="E", nature="execution", psi0=1.0, charges=[_q_pr(23.2, 0.0, 28.0), _q_pr(2.25, 12.5, 15.5)])]
+    return P_PR.etat_de([b])
+
+
+EFF_PR = (("mode", "efforts"), ("efforts/elu/N", "400"), ("efforts/elu/My", "45"), ("efforts/elu/Vz", "30"), ("efforts/service/N", "290"),
+          ("efforts/service/My", "32"), ("efforts/service/Vz", "21"))
+CHEMINS_PR = [
+    ("défaut", _pr()), ("ELS seule", _pr(impression="historique")), ("Eurocode 3 seul, une charge ponctuelle", _pr(("cas/1/charges/+", "P"), impression="ec3")),
+    ("poteau en efforts imposés", _pr(("profil", "HEB 200"), *EFF_PR)), ("γM0 ≠ γM1", _pr(("profil", "HEB 200"), *EFF_PR, ("parametres/gamma_M0", "1.05"))),
+    ("tube rectangulaire", _pr(("profil", "RHS 300x100x8"), *EFF_PR)), ("tube rond", _pr(("profil", "CHS 219.1x6.3"), *EFF_PR)),
+    ("continue", _pr(("modele", "continue"), ("travees/+", 1))), ("sans effort", _pr(("mode", "efforts"))),
+    ("console comprimée", _pr(("modele", "console"), ("travees/0", "3"), ("maintiens/0/-", "1"), ("cas/0/N", "50"))),
+    ("poutre de reprise (raidisseur)", _pr(("profil", "HEB 300"), ("travees/0", "4"), ("appuis/ss", "200"), ("appuis/c", "0"), ("cas/0/charges/0/type", "P"),
+                                          ("cas/0/charges/0/v", "300"), ("cas/1/charges/0/type", "P"), ("cas/1/charges/0/v", "180"),
+                                          ("cas/0/charges/0/ss", "0"), ("cas/1/charges/0/ss", "0"), ("maintiens/0/x", "2"))),
+    ("charge au droit d'un appui", _pr(("profil", "HEA 200"), ("modele", "continue"), ("travees/0", "5"), ("travees/1", "5"), ("appuis/ss", "80"),
+                                       ("appuis/c", "20"), ("cas/0/charges/+", "P"), ("cas/0/charges/1/a", "5"), ("cas/0/charges/1/v", "20"),
+                                       ("cas/0/charges/1/ss", "100"))),
+    ("âme élancée", _pr(("profil", "IPE 750x134"), ("nuance", "S355"), ("travees/0", "8"), ("cas/0/charges/0/v", "60"))),
+    ("S460, hors domaine de la méthode ELS", _pr(("nuance", "S460"))), ("R2", _r2()), ("PRS-C", _prsc())]
+PROFILS_PR = ["IPE 200", "IPE 300", "IPE 400", "IPE 600", "HEA 200", "HEB 240", "HEM 200", "RHS 200x100x8", "SHS 150x150x8",
+              "CHS 168.3x6.3"]
+
+
+def _resultats_pr(e_):
+    e_ = P_PR.normaliser(copy.deepcopy(e_))
+    return [PG_PR.resultat_note(el, P_PR.calculer(el), e_["impression"]) for el in e_["elements"]]
+
+
+_rnd_pr = random.Random(20261213)
+CAS_PR = [(f"{n} · {i}", R) for n, e_ in CHEMINS_PR for i, R in enumerate(_resultats_pr(e_))]
+while len(CAS_PR) < len(CHEMINS_PR) + 60:
+    saisies = [("profil", _rnd_pr.choice(PROFILS_PR)), ("nuance", _rnd_pr.choice(["S235", "S275", "S355"])),
+               ("travees/0", str(_rnd_pr.choice([3, 4.5, 6, 8, 10]))), ("cas/0/charges/0/v", str(_rnd_pr.choice([2, 5, 12, 25]))),
+               ("cas/1/charges/0/v", str(_rnd_pr.choice([0, 5, 15])))]
+    if _rnd_pr.random() < 0.3:
+        saisies.append(("maintiens/0/-", "1"))
+    if _rnd_pr.random() < 0.3:
+        saisies += [("modele", "continue"), ("travees/+", 1)]
+    elif _rnd_pr.random() < 0.2:
+        saisies.append(("modele", _rnd_pr.choice(["bi_enc", "enc_app"])))
+    if _rnd_pr.random() < 0.3:
+        saisies.append(("cas/0/N", str(_rnd_pr.choice([20, 80, 200]))))
+    if _rnd_pr.random() < 0.25:
+        saisies = saisies[:1] + [("mode", "efforts"), ("efforts/elu/N", str(_rnd_pr.choice([0, 150, 500]))),
+                                 ("efforts/elu/My", str(_rnd_pr.choice([10, 40, 90]))), ("efforts/elu/Vz", "30"),
+                                 ("efforts/service/N", "100"), ("efforts/service/My", "25"), ("efforts/service/Vz", "20")]
+    try:
+        e_ = _pr(*saisies, impression=_rnd_pr.choice(["deux", "deux", "historique", "ec3"]))
+        CAS_PR += [(f"tirage {len(CAS_PR)}", R) for R in _resultats_pr(e_)]
+    except (AssertionError, ValueError, KeyError, TypeError):      # une saisie refusée, une barre refusée : un autre tirage
+        continue
+print(f"\n=== choix de profilé : {len(CAS_PR)} cas ===")
+TOUS["choix de profilé"] = CAS_PR
+BILAN["choix de profilé"] = EV.verifier_developpements("choix de profilé", DV_PR.developpement, CAS_PR, chk, (), ECHANTILLON)
+EV.verifier_limites("choix de profilé", DV_PR.limites, CAS_PR, chk)
+genres_pr = {re.sub(r"^A-L\d\d-", "A-", c.key) for _n, R in CAS_PR for c in R.checks if c.active}
+ATTENDUS_PR = {"H-DEV", "H-EQ", "H-N-y", "H-N-z", "H-SIGMA", "E-My", "E-Vz", "E-Mb", "E-N", "E-NM", "E-Nb-y", "E-Nb-z", "E-661", "E-662",
+               "A-EL", "A-F", "A-FM", "A-R", "A-Rb"}
+chk(f"choix de profilé : chaque genre de vérification des chemins nommés est développé ({len(genres_pr)} genres)",
+    ATTENDUS_PR <= genres_pr, sorted(ATTENDUS_PR - genres_pr))
+gab_pr = {f["gabarit"] for _n, R in CAS_PR for c in R.checks if c.active for f in c.blocs}
+facteurs = sorted({m_ for g_ in gab_pr for m_ in re.findall(r"1e\d", FO_PR.GABARITS[g_][1])})
+chk(f"choix de profilé : {len(gab_pr)} gabarits du moteur imprimés et prouvés, dont des facteurs d'unités {', '.join(facteurs)} "
+    "(le kit les écrit 10, 10², 10³, 10⁴, 10⁵, 10⁶, 10⁸)", len(gab_pr) >= 80 and {"1e1", "1e2", "1e3", "1e4", "1e5"} <= set(facteurs),
+    (len(gab_pr), facteurs))
+interactions = [(nc, c.key) for nc, R in CAS_PR for c in R.checks if c.active and DV_PR.interaction(c)
+                and not any(isinstance(x, D.Sub) and x.nom == DV_PR.SOMME for x in DV_PR.developpement(R, c).lignes)
+                and not any(isinstance(x, D.Texte) and DV_PR.SOMME + " = " in x.texte for x in DV_PR.developpement(R, c).lignes)]
+chk("choix de profilé : une interaction sans unité (≤ 1) écrit sa somme Σ, puis η (la somme, en pourcentage)", not interactions, interactions[:3])
+
 print("\n=== 4. Évaluateur : il lit ce que le lecteur lit ===")
 EV.lire(chk)
+chk("« π² × 210000 × 8357/6000²/10⁵ » et « 2,5 × 10³/557,1 × 10 » (les facteurs d'unités du choix de profilé, NA4 3/7)",
+    abs(EV.Expression("π² × 210000 × 8357/6000²/10⁵").valeur() - math.pi ** 2 * 210000 * 8357 / 6000 ** 2 / 1e5) < 1e-12
+    and abs(EV.Expression("2,5 × 10³/557,1 × 10").valeur() - 2.5e3 / 557.1 * 10) < 1e-9)
 
 print("\n=== 5. Mutations : une substitution faussée d'un chiffre rougit ===")
 EV.mutations(ECHANTILLON, chk)
@@ -456,6 +571,8 @@ for racine in ("acier", "api_web", "modules", "site"):
             continue
         for f in fs:
             if not f.endswith(".py") or f.startswith(("developpement", "note_a3")):
+                continue
+            if os.path.join(d, f) == os.path.join("api_web", "note_profil_page.py"):   # la note A3 du choix de profilé (NA4 3/7)
                 continue
             p = os.path.join(d, f)
             with open(p, encoding="utf-8") as fh:

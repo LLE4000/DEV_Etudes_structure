@@ -116,14 +116,14 @@ def taux(eta, ok):
     return pct_vu(eta, ok, DECIMALES)
 
 
-def bloc(dev, cle, titre, ref, eta, ok, sans, gouverne=False, en_verdict=True):
+def bloc(dev, cle, titre, ref, eta, ok, sans, gouverne=False, en_verdict=True, mot=""):
     """Le chapitre d'une vérification active, de son développement ``dev`` (écrit par le moteur) : titre, référence,
     taux (aucun sans les taux), « où / quoi », lignes, dernière ligne ; Ed et Rd du récapitulatif : ceux de sa
     dernière ligne, tels quels. ``en_verdict`` faux : une vérification que le moteur donne en information (le taux
-    en gris, « hors verdict »)."""
+    en gris, « hors verdict » — ou ``mot``, celui de l'écran)."""
     return Bloc(cle=cle, titre=titre, ref=ref, eta=eta, ok=bool(ok), taux="" if sans else taux(eta, ok),
                 ed=D.resultat_a3(dev.fin.ed), rd=D.resultat_a3(dev.fin.rd), ou=masquer(majuscule(dev.ou), sans),
-                lignes=lignes(dev, sans), fin=fin(dev.fin, sans), gouverne=gouverne, verdict=bool(en_verdict))
+                lignes=lignes(dev, sans), fin=fin(dev.fin, sans), gouverne=gouverne, verdict=bool(en_verdict), mot=mot)
 
 
 SEP_PIECES = " · "            # deux pièces aux mêmes limites partagent leurs lignes : « Cornières … · Poutre portée … »
@@ -188,10 +188,10 @@ def recap(groupes, sans):
     k = 0.06 if info else 0.0
     if sans:
         return Tableau(["N°", "Vérification", "Ed", "Rd", ""],
-                       [[str(b.numero), b.titre, b.ed, b.rd, verdict(b.ok, b.verdict)] for b in blocs],
+                       [[str(b.numero), b.titre, b.ed, b.rd, verdict(b.ok, b.verdict, b.mot)] for b in blocs],
                        droite=(0, 2, 3) + ((4,) if info else ()), largeurs=[0.07, 0.49 - k, 0.16, 0.18, 0.10 + k],
                        etat=etat)
     return Tableau(["N°", "Vérification", "Ed", "Rd", "taux", ""],
-                   [[str(b.numero), b.titre, b.ed, b.rd, b.taux, verdict(b.ok, b.verdict)] for b in blocs],
+                   [[str(b.numero), b.titre, b.ed, b.rd, b.taux, verdict(b.ok, b.verdict, b.mot)] for b in blocs],
                    droite=(0, 2, 3, 4) + ((5,) if info else ()), largeurs=[0.07, 0.42 - k, 0.14, 0.16, 0.11, 0.10 + k],
                    etat=etat)

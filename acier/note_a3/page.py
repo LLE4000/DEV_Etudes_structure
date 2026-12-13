@@ -78,7 +78,8 @@ class Bloc:
     taux ou quand le chapitre n'en a pas ; ``ed`` / ``rd`` : ses Ed et Rd formatés (récapitulatif) ; ``lignes`` :
     lignes de calcul, tableau des deux directions, ou un ``Tableau`` / des ``Limites`` ; ``verdict`` faux : une
     vérification que le moteur donne EN INFORMATION — son taux s'écrit en gris, « hors verdict » à la place de OK /
-    NON OK (titre et récapitulatif)."""
+    NON OK (titre et récapitulatif) ; ``mot`` : le mot de l'écran qui dit pourquoi, à la place de « hors verdict »
+    (« bloqué », « non couvert », « hors domaine » du choix de profilé, NA4 3/7)."""
     cle: str
     titre: str
     ref: str
@@ -93,6 +94,7 @@ class Bloc:
     gouverne: bool = False
     numero: int = 0
     verdict: bool = True
+    mot: str = ""
 
 
 @dataclass

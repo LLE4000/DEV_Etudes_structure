@@ -24,11 +24,12 @@ def sans_taux(doc):
 HORS_VERDICT = "hors verdict"   # une vérification EN INFORMATION (le moteur la nomme hors verdict) : ni OK ni NON OK
 
 
-def verdict(ok, en_verdict=True):
+def verdict(ok, en_verdict=True, mot=""):
     """Ce que la colonne η d'un tableau dit à la place d'un taux ; « hors verdict » pour une vérification que le moteur
-    donne en information (``en_verdict`` faux : le maximum du congé d'une cornière en méthode historique)."""
+    donne en information (``en_verdict`` faux : le maximum du congé d'une cornière en méthode historique) — ou ``mot``,
+    le mot de l'écran qui dit pourquoi (« bloqué », « non couvert », « hors domaine »)."""
     if not en_verdict:
-        return HORS_VERDICT
+        return mot or HORS_VERDICT
     return "OK" if ok else "NON OK"
 
 

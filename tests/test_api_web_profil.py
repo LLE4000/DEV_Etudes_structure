@@ -889,7 +889,8 @@ chk(f"la fiche d'un profilé écrit les chiffres du catalogue ({ecrits} valeurs 
     ecrits > 12000 and not faux and pairs >= 25 and hb["I_y"] == "3\u202f831,3" and "I<sub>y</sub> = 3\u202f831,3 cm⁴" in P._proprietes("HEB 180", None),
     (faux[:3], pairs, hb.get("I_y")))
 FORMAT_PYTHON = re.compile(r"\{[^{}\n]*:,?\.(?:\d+|\{[^{}\n]*\})[feg]\}|%\.\d+[feg]|\.format\(")
-ECRAN = ("profil.py", "profil_mots.py", "profil_resultat.py", "profil_saisie.py", "note_profil.py")
+ECRAN = ("profil.py", "profil_mots.py", "profil_resultat.py", "profil_saisie.py", "note_profil.py", "note_profil_a3.py",
+         "note_profil_page.py", "note_profil_vues.py")
 restes = [(f, m_.group(0)) for f in ECRAN for m_ in FORMAT_PYTHON.finditer(open(os.path.join(RACINE, "api_web", f), encoding="utf-8").read())]
 chk("aucun fichier de l'écran et de la note des barres n'arrondit un nombre par un format de Python (« {x:.1f} », « %.1f », « .format( ») — les "
     "coordonnées d'un dessin (dessin_barre.py) ne sont pas des nombres écrits", not restes and FORMAT_PYTHON.search('f"{float(x):.{dec}f}"'), restes[:4])
@@ -1770,15 +1771,17 @@ def note_prs():
 for nom_, ok_, info_ in note_prs():
     chk(nom_, ok_, info_)
 
-from api_web import note_profil as NP  # noqa: E402
+from api_web import note_profil_vues as NPV  # noqa: E402  (la note A3 : NA4 3/7)
 MUTATIONS_PRS = (
     ("fiche_profil lit le catalogue sans garde (le KeyError d'avant)", P, "fiche_profil",
      "    rec = CAT.par_nom().get(nom)\n    if rec is None:\n        raise ValueError(refus_prs(nom))\n", "    rec = CAT.par_nom()[nom]\n"),
     ("le sélecteur ouvre la famille d'un PRS sans garde", P, "selecteur",
      "    if el.get(\"prs\") is not None:          # (lot C, C6)", "    if False:          # (lot C, C6)"),
-    # (lot C, C5) le panneau de la note lit le PRS par son NOM seul, sans sa barre : la note est refusée, comme avant C5
-    ("la note d'un PRS refusée (son panneau le cherche au catalogue)", NP, "blocs_panneau",
-     "        f = P.fiche_profil(el[\"profil\"], el)\n", "        f = P.fiche_profil(el[\"profil\"])\n"),
+    # (lot C, C5) la note lit le PRS par son NOM seul, sans sa barre : la note est refusée, comme avant C5 (NA4 3/7 : la
+    # section de la colonne grise de la note A3)
+    ("la note d'un PRS refusée (sa section cherchée au catalogue)", NPV, "_section",
+     '    return P.vue_section(el, "note_section", fiche=False)\n',
+     '    P.fiche_profil(el["profil"])\n    return P.vue_section(el, "note_section", fiche=False)\n'),
 )
 for nom_, mod_, attr_, ancien_, nouveau_ in MUTATIONS_PRS:
     vrai_ = getattr(mod_, attr_)

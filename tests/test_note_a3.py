@@ -1269,6 +1269,148 @@ chk(f"colonne grise : la coupe par défaut garde son plus grand dessin lisible �
     f"dessin {e_co / e_mut:.1f} fois plus petit pour un texte de {t_mut:.2f} pt — le contrôle rougit",
     t_co >= DS_.T_LISIBLE - 0.01 and e_co >= 0.75 and e_co > 1.5 * e_mut, (fs_, t_co, e_co, fs_mut, t_mut, e_mut))
 
+# ===================================================================== 11. le choix de profilé (NA4 3/7)
+print("— 11. Le choix de profilé au gabarit A3 : la barre et la section cotées en colonne grise, « 1 Limites » au chapitre "
+      "1, les charges, chaque ligne du moteur imprimée, une ou deux pages de calcul, pas de page de plan")
+from api_web import note_profil_a3 as N3_PR, note_profil_page as PG_PR, profil as P_PR  # noqa: E402
+from acier.barre import developpement as DV_PR  # noqa: E402
+
+
+def barre_(*saisies, impression="deux"):
+    e_ = P_PR.etat_de([P_PR.barre_neuve()], impression=impression)
+    for chemin_, valeur_ in saisies:
+        if chemin_ == "profil":
+            P_PR.choisir_section(e_, "profil", valeur_)
+        else:
+            assert P_PR.modifier(e_, chemin_.split("/"), valeur_) is None, (chemin_, valeur_)
+    return e_
+
+
+EFFORTS_PR = (("mode", "efforts"), ("efforts/elu/N", "400"), ("efforts/elu/My", "45"), ("efforts/elu/Vz", "30"),
+              ("efforts/service/N", "290"), ("efforts/service/My", "32"), ("efforts/service/Vz", "21"))
+# le défaut (les deux méthodes, l'âme bloquée faute de ss), chaque option d'impression, les efforts imposés, une continue,
+# un tube, la poutre de reprise (un raidisseur, son tableau avant / après), une console comprimée (non couvert)
+CAS_PR = [("défaut", barre_()), ("ELS seule", barre_(impression="historique")), ("Eurocode 3 seul", barre_(impression="ec3")),
+          ("poteau en efforts imposés", barre_(("nom", "PT1"), ("profil", "HEB 200"), *EFFORTS_PR)),
+          ("continue", barre_(("nom", "C1"), ("modele", "continue"), ("travees/+", 1))),
+          ("tube rond", barre_(("nom", "R1"), ("profil", "CHS 219.1x6.3"), *EFFORTS_PR)),
+          ("poutre de reprise", barre_(("nom", "PR1"), ("profil", "HEB 300"), ("travees/0", "4"), ("appuis/ss", "200"), ("appuis/c", "0"),
+                                       ("cas/0/charges/0/type", "P"), ("cas/0/charges/0/v", "300"), ("cas/1/charges/0/type", "P"),
+                                       ("cas/1/charges/0/v", "180"), ("cas/0/charges/0/ss", "0"), ("cas/1/charges/0/ss", "0"),
+                                       ("maintiens/0/x", "2"))),
+          ("console comprimée", barre_(("nom", "K1"), ("modele", "console"), ("travees/0", "3"), ("maintiens/0/-", "1"), ("cas/0/N", "50")))]
+PAGES_DEFAUT_PR = 2          # les pages de CALCUL de la barre par défaut (avec et sans les taux) : deux
+
+
+def fautes_pages_pr(pdf, n3):
+    """La pagination d'une note de barre : la colonne grise en page 1 seulement, une page de suite en pleine largeur,
+    une ou deux pages de calcul, aucune page de plan."""
+    f = []
+    with pymupdf.open(stream=pdf, filetype="pdf") as dd:
+        if dd.page_count != n3.pages:
+            f.append(("pages", dd.page_count, n3.pages))
+        for i, pg in enumerate(dd):
+            gris = fonds_gris(pg)
+            if (i == 0) != bool(gris):
+                f.append(("colonne grise", i + 1, len(gris)))
+            if "PLAN DE PRINCIPE" in pg.get_text():
+                f.append(("une page de plan", i + 1))
+    for dp in n3.disposition:
+        if (dp["page"] == 1) != dp["grise"] or len(dp["cadres"]) != (2 if dp["page"] == 1 else 3):
+            f.append(("disposition", dp["page"], dp["grise"], len(dp["cadres"])))
+    if not 1 <= n3.pages <= 2:
+        f.append(("pages de calcul", n3.pages))
+    if n3.conclusion_posee is None or n3.conclusion_posee[0] != n3.pages:
+        f.append(("conclusion", n3.conclusion_posee))
+    return f
+
+
+f11 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
+       "chevauchement": [], "limites": [], "chapitres": []}
+pages11, n11 = {}, 0
+for nom_b, e_b in CAS_PR:
+    for sans in (False, True):
+        tag = f"barre · {nom_b} · {'sans' if sans else 'avec'} taux"
+        doc_ = N3_PR.generer_note(copy.deepcopy(e_b), {"nom_projet": "Essai", "sans_taux": sans})
+        with pymupdf.open(stream=doc_, filetype="pdf") as dd:
+            for pg in dd:
+                if chevauchements(pg):
+                    f11["chevauchement"].append((tag, pg.number + 1, chevauchements(pg)[:2]))
+        for r in N3_PR.derniers_rendus:
+            pdf_ = pages_de(doc_, r.debut, r.note.pages)
+            rendu_ = SimpleNamespace(note=r.note)
+            fd_, _m = disposition(pdf_, rendu_, SimpleNamespace(dist=None), SimpleNamespace(vues=[(v.titre, None) for v in r.page.vues]))
+            # (la section seule — en efforts imposés — est limitée par la LARGEUR de la colonne : aussi grande que la colonne
+            # le permet, elle n'en remplit pas la hauteur ; la part des vues ne se juge pas)
+            if all(v["largeur"] >= 0.97 * (v["w"] - 2 * r.page.dessinateur.marge) for v in r.note.dessins_poses):
+                fd_ = [x for x in fd_ if x[0] != "vues trop petites"]
+            if fd_:
+                f11["disposition"].append((tag, fd_[:3]))
+            fp_ = fautes_pages_pr(pdf_, r.note)
+            if fp_:
+                f11["pages"].append((tag, fp_[:3]))
+            ft_ = fautes_tailles(pdf_, rendu_)
+            if ft_:
+                f11["tailles"].append((tag, ft_[:2]))
+            if pages_maigres(rendu_):
+                f11["maigres"].append((tag, pages_maigres(rendu_)))
+            pages11[tag] = r.note.pages
+            # les chapitres : 1 Limites, 2 les charges (ou les efforts imposés), puis les vérifications ; le récapitulatif
+            ch_ = [c_[1] for c_ in r.note.chapitres_imprimes]
+            if ch_[:2] not in (["limites", PG_PR.CLE_CHARGES], ["limites", PG_PR.CLE_EFFORTS]) or ch_[-1] != "recapitulatif":
+                f11["chapitres"].append((tag, ch_[:3], ch_[-1:]))
+            # chaque ligne écrite par le moteur (le développement), imprimée TELLE QUELLE, dans l'ordre ; chaque limite
+            par = {}
+            for cle_, L_ in r.note.lignes_imprimees:
+                par.setdefault(cle_, []).append(imprime(L_))
+            numeros = {cle_: num_ for num_, cle_, *_x in r.note.chapitres_imprimes}
+            R_ = PG_PR.resultat_note(r.el, r.res, e_b.get("impression", "deux"))
+            for c in R_.checks:
+                if not c.active:
+                    continue
+                dv_ = DV_PR.developpement(R_, c)
+                a_ = attendu_co(R_, c.key, dv_.lignes, dv_.fin, sans, numeros)
+                p_ = [x for x in par.get(c.key, []) if x in a_ or x[0] == "fin" or not x[1]]
+                n11 += len(a_)
+                if [x for x in a_ if x[0] != "fin" and x[1]] != [x for x in p_ if x[0] != "fin" and x[1]] or a_[-1] not in par.get(c.key, []):
+                    f11["lignes"].append((tag, c.key, [x for x in a_ if x not in par.get(c.key, [])][:2]))
+            lim_att = [(p_, u_, cal_, v_) for p_, us_ in CO.limites(DV_PR.limites(R_)).pieces for u_, cal_, v_ in us_]
+            if r.note.limites_imprimees != lim_att:
+                f11["limites"].append((tag, r.note.limites_imprimees[:2], lim_att[:2]))
+            t_ = plat(textes(pdf_))
+            manque = [c.v["titre"] for c in R_.checks if plat(c.v["titre"]) not in t_]
+            if manque:
+                f11["titres"].append((tag, manque))
+            if sans and "%" in t_:
+                f11["pourcent"].append((tag, re.findall(r".{30}%", t_)[:2]))
+            if not sans and not all(TA.pct_vu(c.eta, c.ok if c.v["statut"] in ("ok", "nok") else False, 1) in t_
+                                    for c in R_.checks if c.active):
+                f11["taux"].append(tag)
+chk(f"{len(CAS_PR)} notes de barres × 2 : la colonne grise est le DESSIN — la barre chargée et la section cotées (la section "
+    "seule en efforts imposés), imprimées à 6 pt au moins ; « 1 Limites » au chapitre 1 de la 2e colonne, les charges (ou les "
+    "efforts imposés) au chapitre 2, les vérifications numérotées ensuite, le récapitulatif en dernier",
+    not f11["disposition"] and not f11["chapitres"], (f11["disposition"][:2], f11["chapitres"][:2]))
+chk("… la colonne grise en page 1 seulement, les pages de suite en pleine largeur ; une ou deux pages de calcul, aucune page "
+    "de plan (pas de planche à l'échelle) ; la conclusion sur la dernière page ; aucune page réduite à quelques lignes",
+    not f11["pages"] and not f11["maigres"], (f11["pages"][:2], f11["maigres"][:2]))
+chk("… le texte de calcul à la taille du kit (lu dans le PDF)", not f11["tailles"], f11["tailles"][:2])
+chk(f"… chaque ligne que le moteur écrit (acier/barre/developpement.py) est imprimée TELLE QUELLE, dans l'ordre — et la "
+    f"dernière ligne ({n11} lignes) ; chaque limite", not f11["lignes"] and not f11["limites"], (f11["lignes"][:2], f11["limites"][:1]))
+chk("… chaque titre de vérification est dans le PDF ; avec les taux, chacun à une décimale (la règle de l'écran du site) ; "
+    "sans les taux, plus un seul pourcentage", not f11["titres"] and not f11["taux"] and not f11["pourcent"],
+    (f11["titres"][:2], f11["taux"][:2], f11["pourcent"][:2]))
+chk("… aucun texte n'en chevauche un autre (garde, récapitulatif, calcul)", not f11["chevauchement"], f11["chevauchement"][:2])
+fig11 = {t: n for t, n in pages11.items() if " · défaut · " in t}
+chk(f"le nombre de pages de CALCUL de la barre par défaut est figé : {PAGES_DEFAUT_PR} (avec et sans les taux)",
+    all(n == PAGES_DEFAUT_PR for n in fig11.values()) and len(fig11) == 2, fig11)
+# le kit écrit les facteurs d'unités du moteur des barres : 10¹ à 10⁸, ôtés de la forme littérale ; π devant son exposant
+s_k = D.Sub("x", "pi**2*E*I/L**2/1e5 + M*1e3/W*1e1", dict(E=("E", 210000.0), I=("Iy", 8356.5), L=("L", 6000.0), M=("M", 2.5),
+                                                       W=("W", 557.1)), 0.0, "")
+g_k, m_k, _r = D.colonnes(s_k)
+chk("le kit : un facteur d'unités en puissance de dix (« /1e5 », « *1e3 », « *1e1 ») s'écrit « 10⁵ », « 10³ », « 10 » dans "
+    "la forme numérique et quitte la forme littérale ; π² s'écrit « π² »",
+    g_k == "x = π²·E·Iy/L² + M/W" and m_k == "= π² × 210000 × 8357/6000²/10⁵ + 2,5 × 10³/557,1 × 10", (g_k, m_k))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, str(info)[:300])

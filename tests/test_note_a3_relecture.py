@@ -717,6 +717,120 @@ for nom_, c in CAS_CO:
 chk(f"cornières ({len(CAS_CO)} notes) : contraintes en N/mm² (jamais MPa), le signe moins « − », jamais « −0 », chaque renvoi "
     "numéroté (« § 3 ») ; les hypothèses ne répètent ni une limite ni le coefficient de l'état limite", not f14, f14[:3])
 
+# ===================================================================== 15. le choix de profilé (NA4 3/7)
+print("— 15. Le choix de profilé : les règles de la relecture sur sa note A3 (aucune formule sans valeurs, aucune valeur nue, "
+      "N/mm², le signe moins, les renvois numérotés, chaque alerte nommée, des hypothèses qui ne répètent pas les limites)")
+from api_web import note_profil_a3 as N3_PR, note_profil_page as PG_PR, profil as P_PR  # noqa: E402
+from acier.barre import developpement as DV_PR  # noqa: E402
+
+
+def _pr(*saisies, impression="deux"):
+    e_ = P_PR.etat_de([P_PR.barre_neuve()], impression=impression)
+    for chemin_, valeur_ in saisies:
+        if chemin_ == "profil":
+            P_PR.choisir_section(e_, "profil", valeur_)
+        else:
+            assert P_PR.modifier(e_, chemin_.split("/"), valeur_) is None, (chemin_, valeur_)
+    return e_
+
+
+EFF_PR = (("mode", "efforts"), ("efforts/elu/N", "400"), ("efforts/elu/My", "45"), ("efforts/elu/Vz", "30"), ("efforts/service/N", "290"),
+          ("efforts/service/My", "32"), ("efforts/service/Vz", "21"))
+CAS_PR = [("défaut", _pr()), ("ELS seule", _pr(impression="historique")), ("poteau", _pr(("profil", "HEB 200"), *EFF_PR)),
+          ("γM0 ≠ γM1", _pr(("profil", "HEB 200"), *EFF_PR, ("parametres/gamma_M0", "1.05"))),
+          ("continue", _pr(("modele", "continue"), ("travees/+", 1))),
+          ("charge au droit d'un appui", _pr(("profil", "HEA 200"), ("modele", "continue"), ("travees/0", "5"), ("travees/1", "5"),
+                                             ("appuis/ss", "80"), ("appuis/c", "20"), ("cas/0/charges/+", "P"), ("cas/0/charges/1/a", "5"),
+                                             ("cas/0/charges/1/v", "20"), ("cas/0/charges/1/ss", "100"))),
+          ("console comprimée", _pr(("modele", "console"), ("travees/0", "3"), ("maintiens/0/-", "1"), ("cas/0/N", "50"))),
+          ("S460", _pr(("nuance", "S460")))]
+
+
+# les EXCEPTIONS NOMMÉES du choix de profilé : un message du moteur qui dit pourquoi une grandeur vient d'où elle vient
+# (Mcr du solveur : la formule (E.1) hors de son domaine) ; une ligne de reprise dit sa valeur ET le chapitre qui la
+# calcule (« λE = 93,91 (§ 6) ») — un renvoi est une source
+MESSAGES_PR = ("Formule hors domaine : solveur.",)
+# … et la dernière ligne d'une interaction à limite 1 : « η = Σ » — η EST la somme Σ, imprimée dans le même chapitre
+# avec sa formule et ses valeurs (sans les taux, la ligne de η disparaît et Σ reste). L'exception est TENUE : la ligne Σ
+# doit y être, au résultat du sollicitant de la dernière ligne.
+SANS_VALEURS_PR = {"η = Σ": "une interaction à limite 1 : la somme Σ du même chapitre, au résultat du sollicitant"}
+
+
+def somme_tenue(dev_, s_):
+    """« η = Σ » d'une interaction : la ligne Σ est dans le chapitre, au résultat du sollicitant de la dernière ligne."""
+    return (s_ is dev_.fin.eta and D.colonnes(s_)[0] in SANS_VALEURS_PR
+            and any(isinstance(x, SubD) and x.nom == "Σ" and x.res == dev_.fin.ed.res for x in dev_.lignes))
+
+
+def fautes_pr(cas):
+    """(lignes à opérateur sans valeurs, valeurs nues) des développements du choix de profilé (voir les §§ 2 et 13)."""
+    vides_, nues_, n_ = [], [], 0
+    for nom_, e_ in cas:
+        e_ = P_PR.normaliser(copy.deepcopy(e_))
+        for el in e_["elements"]:
+            R = PG_PR.resultat_note(el, P_PR.calculer(el), e_["impression"])
+            for c in R.checks:
+                if not c.active:
+                    continue
+                dev_ = DV_PR.developpement(R, c)
+                for s_ in [x for x in dev_.lignes if isinstance(x, SubD)] + [dev_.fin.eta]:
+                    g_, m_, _r = D.colonnes(s_)
+                    g_ = RENVOI.sub("", g_)
+                    if not m_ and " = " in g_ and OPERATEUR.search(g_.split(" = ", 1)[1]) and not somme_tenue(dev_, s_):
+                        vides_.append((nom_, c.key, g_))
+                for x in dev_.lignes:
+                    n_ += 1
+                    if isinstance(x, SubD) and not x.template and not SOURCE.search(x.nom):
+                        nues_.append((nom_, c.key, D.colonnes(x)[0]))
+                    elif (isinstance(x, TexteD) and x.texte not in MESSAGES_PR and "§⟨" not in x.texte
+                          and (STATUT.match(x.texte) or VALEUR_SEULE.match(x.texte))):
+                        nues_.append((nom_, c.key, x.texte))
+    return vides_, nues_, n_
+
+
+vides_pr, nues_pr, n15 = fautes_pr(CAS_PR)
+chk(f"choix de profilé ({len(CAS_PR)} cas, {n15} lignes) : aucune ligne à opérateur sans valeurs remplacées ; aucune valeur nue "
+    "— une ligne reprise d'un autre chapitre dit sa valeur et le numéro du chapitre qui la calcule ; exception nommée et tenue : "
+    + ", ".join(f"« {k} » ({v})" for k, v in SANS_VALEURS_PR.items()), not vides_pr and not nues_pr,
+    (vides_pr[:3], nues_pr[:3]))
+_vrai_dev_pr = DV_PR.developpement
+DV_PR.developpement = lambda R_, c_: (lambda d_: D.Developpement(d_.cle, d_.ou, [x for x in d_.lignes if not (
+    isinstance(x, SubD) and x.nom == "Σ")], d_.fin))(_vrai_dev_pr(R_, c_))
+try:
+    vides_m, _n, _n2 = fautes_pr(CAS_PR[:1])
+finally:
+    DV_PR.developpement = _vrai_dev_pr
+chk(f"mutation — la ligne Σ retirée des interactions : {len(vides_m)} ligne(s) « η = Σ » sans leur somme, le contrôle rougit",
+    len(vides_m) >= 1 and all(x[2] == "η = Σ" for x in vides_m), vides_m[:3])
+_vrai_sub_pr = DV_PR.sub
+DV_PR.sub = lambda f_, nom=None: (SubD(DV_PR.notation(f_["symbole"]), None, {}, f_["resultat"], "")
+                                  if f_["gabarit"] == "lambda_E" else _vrai_sub_pr(f_, nom))
+try:
+    _v, nues_m, _n = fautes_pr(CAS_PR[:1])
+finally:
+    DV_PR.sub = _vrai_sub_pr
+chk(f"mutation — λE écrit par sa seule valeur : {len(nues_m)} valeur(s) nue(s), le contrôle rougit",
+    len(nues_m) >= 1 and all(x[2] == "λE" for x in nues_m), nues_m[:3])
+f15 = []
+for nom_, e_ in CAS_PR:
+    pdf_ = N3_PR.generer_note(copy.deepcopy(e_), {"nom_projet": "Essai"})
+    with pymupdf.open(stream=pdf_, filetype="pdf") as dd:
+        t_ = re.sub(r"\s+", " ", " ".join(pg.get_text() for pg in dd))
+    if "MPa" in t_ or re.search(r"(?<![\w,])-\d", t_) or re.search(r"−0(?![\d,])|−0,0+(?!\d)", t_) or "§?" in t_ or "§⟨" in t_:
+        f15.append((nom_, re.findall(r".{20}(?:MPa|§\?|§⟨|−0(?![\d,])|(?<![\w,])-\d).{10}", t_)[:3]))
+    for rd in N3_PR.derniers_rendus:
+        rv_ = P_PR.vue(rd.res, e_["impression"])
+        for k_, x_ in list(rv_["methodes"].items()) + [("ame", rv_["ame"])]:
+            for a_ in x_.get("alertes") or ():
+                if re.sub(r"\s+", " ", DV_PR.notation(a_["message"])) not in t_:
+                    f15.append((nom_, "alerte non nommée", a_["message"][:60]))
+        rep_ = [h for h in rd.page.hypotheses if h.startswith(("σadm = fy", "Efforts de calcul (ELU) ; γM0")) or "γM0 = 1" in h]
+        if rep_:
+            f15.append((nom_, "hypothèse qui répète une limite", rep_[:2]))
+chk(f"choix de profilé ({len(CAS_PR)} notes) : contraintes en N/mm² (jamais MPa), le signe moins « − », jamais « −0 », chaque "
+    "renvoi numéroté (« § 3 ») ; chaque alerte du moteur nommée dans la conclusion ; les hypothèses ne répètent ni σadm ni γM0 "
+    "(le chapitre 1)", not f15, f15[:3])
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, "|", str(info)[:300])

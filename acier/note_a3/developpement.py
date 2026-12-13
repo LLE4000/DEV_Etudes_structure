@@ -165,8 +165,56 @@ def resultat_a3(s):
 # un entier que rien n'imprime : la place d'un terme à décimales fixes, le temps que ``numerique`` écrive les autres
 _REPERE = 7_340_000
 
+# un FACTEUR D'UNITÉS en puissance de dix autre que 10⁶ (« *1e3 », « /1e5 », « *1e1 ») — le moteur des barres en écrit
+# de 10¹ à 10⁸ (``acier/barre/formules.py``) ; ``acier/substitution.py``, que lisent aussi les écrans, n'en connaît que
+# deux (« 1000 » et « 1e6 ») : ôté de la forme littérale, écrit « 10⁵ » (« 10 » pour 10¹) dans la forme numérique, à la
+# place d'un entier repère (NA4 3/7). Une puissance de π (« pi**2 ») s'écrit « π² » : ``substitution._habiller`` ne
+# reconnaît π que devant un caractère qui n'est pas un chiffre (« ² » en est un).
+_DIX = re.compile(r"(?<![\w.])1e([0-57-9])(?![\w.])")
+_FACTEUR_DIX = re.compile(r"\s*[*/]\s*1e[0-57-9](?![\w.])")
+_REPERE_DIX = 7_350_000
+_EXPOSANTS = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+_SEUL = re.compile(r"/\(([^()\s·×+−/*-]+)\)")            # « /(Iy) » : les parenthèses d'un facteur ôté
+_PI_PUISSANCE = re.compile(r"(?<![A-Za-z])pi(?=[²³⁴^])")
+
+
+def dix(n):
+    """Une puissance de dix écrite : « 10 » (10¹), « 10⁵ »."""
+    return "10" if n == 1 else "10" + str(n).translate(_EXPOSANTS)
+
+
+def _litteral(s):
+    """La forme littérale (``substitution.litteral``), sans les facteurs d'unités en puissance de dix ni la parenthèse
+    qu'ils laissent (« M·z/(I) » → « M·z/I ») ; π devant son exposant."""
+    t = s.template
+    if not (_DIX.search(t) or "pi**" in t):
+        return litteral(s)
+    sans = _FACTEUR_DIX.sub("", t)
+    lit = litteral(replace(s, template=sans))
+    if sans != t:
+        lit = _SEUL.sub(r"/\1", lit)
+    return _PI_PUISSANCE.sub("π", lit)
+
 
 def _numerique(s):
+    """La forme numérique (``_numerique_termes``), un facteur d'unités en puissance de dix écrit « 10ⁿ » (posé par un
+    entier repère, puis remplacé), π devant son exposant."""
+    t = s.template
+    if not (_DIX.search(t) or "pi**" in t):
+        return _numerique_termes(s)
+    ecrits = {}
+
+    def repere(m):
+        k = str(_REPERE_DIX + int(m.group(1)))
+        ecrits[k] = dix(int(m.group(1)))
+        return k
+    texte = _numerique_termes(replace(s, template=_DIX.sub(repere, t)))
+    for k, ecrit in ecrits.items():
+        texte = texte.replace(k, ecrit)
+    return _PI_PUISSANCE.sub("π", texte)
+
+
+def _numerique_termes(s):
     """La forme numérique (``substitution.numerique``) ; d'une ``SubFixe``, chaque terme à décimales données garde ses
     zéros (« 1,00 ») : il est posé par un entier repère, puis remplacé par son écriture (``F``)."""
     if not isinstance(s, SubFixe):
@@ -192,7 +240,7 @@ def colonnes(s):
     res = r if r.startswith(">") else "= " + r
     if not s.template:
         return s.nom, "", res
-    lit = _sep(getattr(s, "lit", "") or litteral(s))
+    lit = _sep(getattr(s, "lit", "") or _litteral(s))
     num = _zero(_sep(_numerique(s)))
     gauche = s.nom if lit == s.nom else s.nom + " = " + lit
     milieu = "" if (num == lit or num == fmt(s.res)) else "= " + num

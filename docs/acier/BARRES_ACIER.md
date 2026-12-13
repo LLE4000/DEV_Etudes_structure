@@ -1031,7 +1031,10 @@ nouvel écran la couvre ; le module « Flambement » reste en l'état (`AMELIORA
 | `api_web/profil_mots.py` | les mots et les nombres de l'écran — et de la note |
 | `api_web/dessin_barre.py` | la barre : ses cas de charge, ses appuis, ses maintiens, les enveloppes de M et de V ; les taux de toutes les vérifications |
 | `api_web/dessin_profil.py` | la section à l'échelle (I, H, tubes ronds, carrés, rectangulaires) ; les contraintes dans la section (mise à jour 1) |
-| `api_web/note_profil.py` | la note PDF |
+| `api_web/note_profil.py` | la note PDF : son nom, les infos du document, l'appel du générateur (signature inchangée) |
+| `api_web/note_profil_a3.py` | le document A3 (13/12/2026, § 9.5) : la garde, le récapitulatif des barres, une note par barre |
+| `api_web/note_profil_page.py` | la page A3 d'une barre : bandeau, chapitres de données, vérifications, récapitulatif, conclusion |
+| `api_web/note_profil_vues.py` | les vues de la colonne grise : la barre chargée et la section, dessinées par l'écran |
 
 - **Une barre garde ses deux modes** : passer de « barre chargée » à « efforts imposés » ne perd aucune saisie. La barre
   neuve est une IPE 300 de 6 m, tenue à mi-portée : elle tient par les deux méthodes (ELS 88,4 % depuis le lot B, le
@@ -1309,6 +1312,9 @@ ce qu'il rend (§ 9.3, 9.4).
 
 ### 9.4 La note de calcul (lot C, C5, 18/11/2026)
 
+*La planche A4 décrite ici est remplacée par la note A3 du § 9.5 (13/12/2026). Ce paragraphe en garde l'historique et
+les règles qui valent encore : les trois options, le statut imprimé, la méthode non imprimée plus défavorable.*
+
 - **Trois options d'impression** (`etat["impression"]` : « deux », le défaut ; « historique » ; « ec3 ») ; le moteur
   calcule toujours les deux méthodes. Par barre, dans l'ordre du brief § 9 : (1) la barre, ses charges et les
   hypothèses COMMUNES — combinaisons (`combinaisons.hypotheses`), type d'ouvrage, poids propre et sa position, origine
@@ -1342,6 +1348,47 @@ ce qu'il rend (§ 9.3, 9.4).
   P = 432,72 kN de service et 649,08 kN de calcul, deux données) et du PRS-C (barre chargée, 8 maintiens ; l'acier au
   centre de gravité, le béton frais, le travail et la zone en nature « exécution », ψ₀ = 1,0 : M_Ed 4 199,4 kN·m, 0,967),
   chacune dans les trois options — `tests/test_note_profil.py`, § 9.
+
+### 9.5 La note de calcul en A3 (NA4 3/7, 13/12/2026)
+
+La planche A4 du § 9.4 devient une note A3 paysage au gabarit partagé des notes acier (`acier/note_a3/`,
+`docs/acier/NOTES_A3.md`, décisions du 12/12/2026). Le document : la garde A3 sans légende, le « Récapitulatif des
+barres » (n°, barre, profilé retenu, modèle, taux, état, et la ligne « dimensionnant »), puis une note par barre, dans
+l'ordre de l'écran.
+
+- **Page 1 d'une barre** : le bandeau (la barre et son profilé, l'état, η max et le dimensionnant, les méthodes
+  imprimées, deux lignes de données) ; la colonne grise : la barre chargée (appuis, portée, cas de charge, enveloppes
+  de M et de V : `dessin_barre.barre`) et la section cotée (`profil.vue_section`), aussi grandes que la colonne le
+  permet, texte à 7 pt ; en efforts imposés, la section seule, les hypothèses sous elle. Puis « 1 Limites » (σadm = fy/s
+  de la méthode ELS ; fy/γM0 et fy/γM1 de l'Eurocode 3, la pièce nommée par son épaisseur), « 2 Charges » (valeurs
+  caractéristiques) ou « 2 Efforts imposés » (service et calcul), les hypothèses courtes (combinaisons, ouvrage,
+  torsion, celles de chaque méthode, sans répéter σadm ni γM0), puis les vérifications numérotées, groupées par méthode
+  imprimée, l'âme et ses raidisseurs en dernier (les lieux sous force concentrée en tête). Pages de suite : trois
+  colonnes, sans colonne grise. Une barre tient en une ou deux pages de calcul ; aucune formule n'est retirée.
+- **Les lignes sont celles de l'écran** : `acier/barre/developpement.py` porte au contrat du kit les blocs que l'écran
+  choisit (`profil_resultat.formules_de`) — les `formules.GABARITS` et leurs valeurs —, sans réécrire une ligne. La
+  dernière ligne est η = Ed/Rd (les deux membres du critère du moteur), η = (η2 + 0,8·η1)/1,4 quand un gabarit du
+  moteur donne le taux (a_72), η = Σ pour une interaction à limite 1. Une ligne déjà développée plus haut est reprise
+  par son résultat et son renvoi (« kF = 2 · Fcr = 485,6 kN (§ 10) ») ; un message du moteur ne s'imprime qu'une fois.
+  « bloqué », « non couvert », « hors domaine » s'écrivent par le mot de l'écran (`Bloc.mot`), jamais OK / NON OK.
+  Copies nommées : fy/γM0 et fy/γM1 (les limites de l'Eurocode 3), liste en tête du fichier.
+- **Ce qui ne s'écrit pas en formule** : les messages du moteur (une fois, en texte), le Mcr du solveur (« Formule hors
+  domaine : solveur. »), les hypothèses, le tableau des lieux sous force concentrée et celui « sans et avec le
+  raidisseur proposé » (des taux que les vérifications développent).
+- **Ce que la planche A4 avait, rangé autrement** : la synthèse par sujet devient le taux maximal de chaque méthode
+  imprimée, sous le récapitulatif ; les écarts avec les classeurs sont les messages de correction du moteur, dans leur
+  vérification ; les décisions du bureau (n° 1, 3, 4 et 10), une ligne d'information sous le récapitulatif ; ce que la
+  note ne vérifie pas, la ligne « Non vérifiés : … » des hypothèses ; la méthode non imprimée plus défavorable, une
+  réserve de la conclusion. Ne sont pas repris : f_u (aucune vérification de la barre ne le lit) et les contraintes
+  dans la section sous trois formules (mise à jour 1) : elles restent à l'écran (vue « Contraintes »).
+- **La conclusion** : « BARRE CONFORME / NON CONFORME / À VÉRIFIER — profilé nuance : méthodes », puis chaque réserve
+  ouverte : alertes du moteur, paramètres à confirmer, méthode non imprimée qui ne passe pas. Sans les taux : aucun
+  pourcentage, pas même dans un message du moteur (`note_profil_page.sans_pourcentage`).
+- **Preuves** : `tests/test_note_profil.py` (réécrit : parité écran / note sur 27 états, lignes dessinées, taux,
+  alertes, note sans les taux, refus, sonde du navigateur, 7 mutations), `tests/test_note_a3.py` § 11, la section
+  « choix de profilé » de `tests/test_note_a3_substitutions.py` (76 cas : 626 développements, 3 082 substitutions
+  prouvées par l'évaluateur indépendant, 191 limites), `tests/test_note_a3_relecture.py` § 15. Aucun taux ne change :
+  229 barres, 3 488 lignes identiques au bit à ddb8d7a ; l'écran et ses empreintes ne changent pas.
 
 ## 10. À confirmer par le bureau
 

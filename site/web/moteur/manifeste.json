@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "c2002f6014568226aa63f89449e2b9c9d443d5978f67acdbbd6818c97be2bac6",
+ "sha256": "2425d8c39f8a63daae1c37c02e4f5416f5106d1fc7ef63d1f164e228121c4fd5",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -268,6 +268,9 @@
   "api_web/note_fondation_grue.py",
   "api_web/note_poutre.py",
   "api_web/note_profil.py",
+  "api_web/note_profil_a3.py",
+  "api_web/note_profil_page.py",
+  "api_web/note_profil_vues.py",
   "api_web/note_saf.py",
   "api_web/parcours.py",
   "api_web/pdf_reunion.py",
@@ -477,10 +480,10 @@
   "soudures"
  ],
  "note": {
-  "sha256": "a5e8aac5de63c0797ae9784d9629b88b01638100c8cdad7723681499f0eb2e45",
-  "octets": 2395164,
+  "sha256": "2fdde04e7501d97ce9773fd09df1a51dc63c11bec80542bb63f0352d867fde06",
+  "octets": 2401997,
   "reportlab": "5.1.0",
-  "fichiers": 149,
+  "fichiers": 150,
   "modules": [
    "assemblages",
    "bois",
@@ -526,5 +529,5 @@
   "soudures": "bbbef60e82fcd5e4",
   "taux": "954eb1da293405ef"
  },
- "version": "80f2afba4101931a"
+ "version": "36867f1049847588"
 }

@@ -325,7 +325,7 @@ class NoteA3:
         y0 = fr.y
         self._cle = b.cle
         col = (S.ok if b.ok else S.ko) if b.verdict else S.mut
-        vtxt = "" if b.ok is None else verdict(b.ok, b.verdict)
+        vtxt = "" if b.ok is None else verdict(b.ok, b.verdict, b.mot)
         w_v = d.w(vtxt, BOLD, S_TITRE) if vtxt else 0.0
         w_t = d.w(b.taux, BOLD, S_TITRE) + 12 if b.taux else 0
         w_g = d.w("dimensionnant", S.f_b, S_REF) + 10 if b.gouverne else 0

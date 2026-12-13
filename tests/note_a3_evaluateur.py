@@ -42,6 +42,9 @@ def en_python(texte):
         t = t[2:]
     t = re.sub(r"(?<![\d,])10³", "(K3)", t)
     t = re.sub(r"(?<![\d,])10⁶", "(K6)", t)
+    # un facteur d'unités 10⁵, 10⁸ (le choix de profilé, NA4 3/7 : ``developpement.dix``) — 10² et 10⁴ se lisent
+    # « 10 » au carré, à la quatrième (comme un diamètre de 10 mm au carré : leur lecture n'a pas changé)
+    t = re.sub(r"(?<![\d,])10([⁵⁷⁸⁹])", lambda m: "(K" + str("⁰¹²³⁴⁵⁶⁷⁸⁹".index(m.group(1))) + ")", t)
     t = t.replace("√3", "sqrt(R3)").replace("√(", "sqrt(")
     t = re.sub(r"\|([^|]*)\|", r"abs(\1)", t)
     t = t.replace("π", "pi").replace("^", "**")
@@ -76,7 +79,8 @@ class Expression:
         self.texte = texte
         self.py, self.nombres = en_python(texte)
         self.vars = ["x" + str(i) for i in range(len(self.nombres))]
-        self.code = compile("lambda " + ", ".join(self.vars + ["K3=1000", "K6=1000000", "R3=3"]) + ": " + self.py,
+        self.code = compile("lambda " + ", ".join(self.vars + ["K3=1000", "K6=1000000", "R3=3", "K5=10**5", "K7=10**7",
+                                                              "K8=10**8", "K9=10**9"]) + ": " + self.py,
                             "<substitution>", "eval")
         self.f = eval(self.code, dict(_ENV, __builtins__={}))              # noqa: S307 — chaînes du moteur
         self.x = [valeur_imprimee(n) for n in self.nombres]
