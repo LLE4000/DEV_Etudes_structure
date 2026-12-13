@@ -174,6 +174,11 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
      composée étant à 83,1 % — nommer le contrôle hérité à côté du taux, ou garder.
 5. **Code mort** (gardé jusqu'à la validation en ligne) : celui listé au « Branchement » ; ce lot n'en ajoute pas et
    retire un import que plus rien n'utilisait (`Sub` dans `acier/soudures/developpement.py`).
+6. **Décision du propriétaire (13/12/2026, « Non, pas pour le moment »)** : les notes béton et bois (la planche du kit
+   `ndc_pdf` qui se poursuit sur une page de suite, `planche_suite` : poutre, dalle, poutre bois, sections, SAF) gardent
+   leur panneau gris sur les pages de suite. La règle « colonne grise en page 1 seulement » ne vaut que pour les notes
+   acier. *Où* : `ndc_pdf/styles.py`, inchangé. *Preuve* : `tests/test_note_a3.py` § 3 (le fichier commun ne change
+   pas).
 
 ## Points propres au lot suivant
 
