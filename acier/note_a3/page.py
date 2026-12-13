@@ -76,7 +76,9 @@ class Bloc:
     """Un CHAPITRE numéroté : une vérification, ou les limites, ou les pinces. ``eta`` / ``ok`` : ceux du moteur (``ok``
     None : pas de verdict à droite du titre — les limites) ; ``taux`` : le taux formaté (une décimale), vide sans les
     taux ou quand le chapitre n'en a pas ; ``ed`` / ``rd`` : ses Ed et Rd formatés (récapitulatif) ; ``lignes`` :
-    lignes de calcul, tableau des deux directions, ou un ``Tableau`` / des ``Limites``."""
+    lignes de calcul, tableau des deux directions, ou un ``Tableau`` / des ``Limites`` ; ``verdict`` faux : une
+    vérification que le moteur donne EN INFORMATION — son taux s'écrit en gris, « hors verdict » à la place de OK /
+    NON OK (titre et récapitulatif)."""
     cle: str
     titre: str
     ref: str
@@ -90,6 +92,7 @@ class Bloc:
     fin: Optional[Union[Ligne, FinSansTaux]] = None
     gouverne: bool = False
     numero: int = 0
+    verdict: bool = True
 
 
 @dataclass

@@ -1115,6 +1115,160 @@ chk(f"… et quand resserrer ne retire pas la page (resserrement neutralisé), l
     f"dernière page : BM2 garde {n_} pages de calcul, aucune réduite à quelques lignes", not maigres_ and n_ == 3,
     (maigres_, n_))
 
+# ===================================================================== 10. les cornières d'appui (NA4 2/7)
+print("— 10. Les cornières d'appui au gabarit A3 : le dessin coté en colonne grise, « 1 Limites » au chapitre 1, chaque "
+      "ligne du moteur imprimée, une page de calcul, le plan de principe sur sa page")
+from types import SimpleNamespace  # noqa: E402
+from acier.corniere import moteur as M_CO, developpement as DV_CO, note_a3 as N3_CO  # noqa: E402
+from acier.corniere import note_a3_plan as PL_CO, note_a3_textes as TX_CO  # noqa: E402
+from acier.note_a3 import dessins as DS_  # noqa: E402
+
+
+def corniere_(**kw):
+    c = M_CO.nouvelle_corniere()
+    c.update(kw)
+    return c
+
+
+# le défaut, les deux configurations, les deux modes, l'ELU, la largeur d'appui, la poutre, le pivot haut, la grosse et
+# la petite : chaque chemin du moteur, chaque chapitre sans verdict
+CAS_CO = [("défaut", [corniere_()]), ("B", [corniere_(nom="Retournée", configuration="B")]),
+          ("deux (a = 100, B)", [corniere_(nom="Appui A", a=100), corniere_(nom="Appui B", configuration="B", uV=0, yc=10, dx=0, dy=0)]),
+          ("ELU", [corniere_(nom="ELU 60", etat_limite="ELU", R=60)]),
+          ("équilibre, pivot haut", [corniere_(nom="Pivot haut", mode="equilibre", yc=40)]),
+          ("poutre B", [corniere_(nom="Poutre B", configuration="B", support="poutre", support_haut=160, support_bas=150, Y=45, dy=0)]),
+          ("grosse", [corniere_(nom="Grosse", profil="L 250x250x35", X=150, dx=30, Y=180, dy=15, d=24, R=200, L=600, n=4,
+                                mode="equilibre")]),
+          ("petite", [corniere_(nom="Petite", profil="L 40x40x4", X=25, dx=5, Y=28, dy=2, d=8, R=4, L=200, n=2)]),
+          ("inégale, 100 horizontal", [corniere_(nom="Inégale 100", profil="L 150x100x12", aile_horizontale="B", Y=115, X=60, dx=15)])]
+PAGES_DEFAUT_CO = 1          # les pages de CALCUL de la cornière par défaut (avec et sans les taux) : une
+
+
+def pages_de(pdf, debut, n):
+    """Les pages ``debut`` (1 = la première) à ``debut + n − 1`` du document : la note d'une cornière, seule."""
+    with pymupdf.open(stream=pdf, filetype="pdf") as dd, pymupdf.open() as out:
+        out.insert_pdf(dd, from_page=debut - 1, to_page=debut + n - 2)
+        return out.tobytes()
+
+
+def attendu_co(R, cle, lignes_, fin_, sans, numeros):
+    """Les lignes que le moteur des cornières écrit pour le chapitre ``cle`` (une vérification, la largeur efficace ou
+    les efforts par ancrage), dans l'ordre d'impression, les renvois lus par leur numéro."""
+    out = []
+    for x in lignes_:
+        if isinstance(x, Sub):
+            if not (sans and x.nd == -1):
+                g_, m_, r_ = D.colonnes(x)
+                out.append((CO.resoudre(g_, numeros), m_, r_))
+        elif isinstance(x, Texte):
+            out.append((CO.resoudre(ST.masquer(x.texte, sans), numeros), "", ""))
+    if fin_ is not None:
+        out.append(("fin", fin_.ed.nom + " " + D.colonnes(fin_.ed)[2], fin_.rd.nom + " " + D.colonnes(fin_.rd)[2])
+                   if sans else D.colonnes(fin_.eta))
+    return out
+
+
+f10 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
+       "plan": [], "chevauchement": [], "garde": [], "limites": []}
+pages10, n10 = {}, 0
+for nom_c, cs in CAS_CO:
+    for sans in (False, True):
+        tag = f"cornière · {nom_c} · {'sans' if sans else 'avec'} taux"
+        doc_ = N3_CO.generer_note({"version": 2, "cornieres": copy.deepcopy(cs)}, {"nom_projet": "Essai", "sans_taux": sans})
+        with pymupdf.open(stream=doc_, filetype="pdf") as dd:
+            for pg in dd:
+                if chevauchements(pg):
+                    f10["chevauchement"].append((tag, pg.number + 1, chevauchements(pg)[:2]))
+            garde_t = dd[0].get_text()
+        if "Vert :" in garde_t or "NON CONFORME" in garde_t or "%" in garde_t:
+            f10["garde"].append((tag, garde_t[-200:]))
+        for r in N3_CO.derniers_rendus:
+            pdf_ = pages_de(doc_, r.debut, r.note.pages + 1)
+            rendu_ = SimpleNamespace(note=r.note)
+            R_ = DV_CO.resultat(r.res)
+            fd_, _m = disposition(pdf_, rendu_, SimpleNamespace(dist=None), SimpleNamespace(vues=PL_CO.VUES))
+            if fd_:
+                f10["disposition"].append((tag, r.nom, fd_[:3]))
+            fp_ = pages_fautes(pdf_, rendu_)
+            if fp_:
+                f10["pages"].append((tag, r.nom, fp_[:3]))
+            ft_ = fautes_tailles(pdf_, rendu_)
+            if ft_:
+                f10["tailles"].append((tag, r.nom, ft_[:2]))
+            if pages_maigres(rendu_):
+                f10["maigres"].append((tag, r.nom, pages_maigres(rendu_)))
+            pages10[(tag, r.nom)] = r.note.pages
+            if titre_du_plan(pdf_) != TITRE_PLAN:
+                f10["plan"].append((tag, r.nom, titre_du_plan(pdf_)))
+            # chaque ligne écrite par le moteur, imprimée TELLE QUELLE, dans l'ordre (les vérifications et les deux
+            # chapitres sans verdict) ; chaque limite
+            par = {}
+            for cle_, L_ in r.note.lignes_imprimees:
+                par.setdefault(cle_, []).append(imprime(L_))
+            numeros = {cle_: num_ for num_, cle_, *_x in r.note.chapitres_imprimes}
+            chap = [(c.key, DV_CO.developpement(R_, c).lignes, DV_CO.developpement(R_, c).fin) for c in R_.checks]
+            chap += [(DV_CO.CLE_LARGEUR, DV_CO.lignes_largeur(R_), None)] if DV_CO.lignes_largeur(R_) else []
+            chap += [(DV_CO.CLE_ANCRAGES, DV_CO.lignes_ancrages(R_), None)]
+            for cle_, ls_, fin_ in chap:
+                a_, p_ = attendu_co(R_, cle_, ls_, fin_, sans, numeros), par.get(cle_, [])
+                n10 += len(a_)
+                if a_ != p_:
+                    f10["lignes"].append((tag, r.nom, cle_, [x for x in a_ if x not in p_][:2], [x for x in p_ if x not in a_][:2]))
+            lim_att = [(p_, u_, cal_, v_) for p_, us_ in CO.limites(DV_CO.limites(R_)).pieces for u_, cal_, v_ in us_]
+            if r.note.limites_imprimees != lim_att:
+                f10["limites"].append((tag, r.nom))
+            t_ = plat(textes(pdf_))
+            manque = [TX_CO.titre(c.v) for c in R_.checks if TX_CO.titre(c.v) not in t_]
+            if manque:
+                f10["titres"].append((tag, r.nom, manque))
+            if sans and "%" in t_:
+                f10["pourcent"].append((tag, r.nom, re.findall(r".{30}%", t_)[:2]))
+            if not sans and not all(TA.pct_vu(c.eta, c.ok, 1) in t_ for c in R_.checks):
+                f10["taux"].append((tag, r.nom))
+chk(f"{len(CAS_CO)} notes de cornières × 2 : la colonne grise est le DESSIN — la coupe et l'élévation de l'écran, cotées, "
+    "imprimées à 6 pt au moins, plus de la moitié de la colonne ; « 1 Limites » au chapitre 1 de la 2e colonne ; les "
+    "vérifications numérotées ensuite, le récapitulatif en dernier", not f10["disposition"], f10["disposition"][:2])
+chk("… la colonne grise en page 1 seulement, le plan de principe sur sa propre page, la dernière, sans calcul ; la "
+    "conclusion sur la dernière page de calcul ; aucune page de calcul réduite à quelques lignes",
+    not f10["pages"] and not f10["maigres"], (f10["pages"][:2], f10["maigres"][:2]))
+chk("… le texte de calcul à la taille du kit (lu dans le PDF) ; le plan s'appelle « PLAN DE PRINCIPE »",
+    not f10["tailles"] and not f10["plan"], (f10["tailles"][:2], f10["plan"][:2]))
+chk(f"… chaque ligne que le moteur des cornières écrit est imprimée TELLE QUELLE, dans l'ordre — vérifications, largeur "
+    f"efficace, efforts par ancrage, dernières lignes ({n10} lignes) ; chaque limite", not f10["lignes"] and not f10["limites"],
+    (f10["lignes"][:2], f10["limites"][:2]))
+chk("… chaque titre de vérification est dans le PDF ; avec les taux, chacun à une décimale (la règle de l'écran) ; sans "
+    "les taux, plus un seul pourcentage", not f10["titres"] and not f10["taux"] and not f10["pourcent"],
+    (f10["titres"][:2], f10["taux"][:2], f10["pourcent"][:2]))
+chk("… aucun texte n'en chevauche un autre (garde, calcul, plan) ; la garde n'a ni légende, ni pastille, ni taux",
+    not f10["chevauchement"] and not f10["garde"], (f10["chevauchement"][:2], f10["garde"][:2]))
+fig10 = {t: n for t, n in pages10.items() if " · défaut · " in t[0]}
+chk(f"le nombre de pages de CALCUL de la cornière par défaut est figé : {PAGES_DEFAUT_CO} (avec et sans les taux) ; toutes "
+    "les notes d'essai tiennent sur une page de calcul", all(n == PAGES_DEFAUT_CO for n in fig10.values()) and len(fig10) == 2
+    and all(n == 1 for n in pages10.values()), (fig10, {k: v for k, v in pages10.items() if v != 1}))
+# la coupe ne peut pas imprimer son texte à 7 pt dans la colonne grise (ses cotes en files à la taille du texte) : le
+# gabarit garde son PLUS GRAND dessin lisible (dessins.T_LISIBLE) — sans ce repli, seize essais vers un dessin minuscule
+_res_co = M_CO.verifier(corniere_())
+_w_gris = FE.L_GAUCHE - 2 * FE.PAD
+
+
+def fs_coupe():
+    """(fs, texte imprimé, échelle pt/mm) de la coupe par défaut dans la colonne grise."""
+    t_ = DS_.tailler(PL_CO.vues(_res_co)[:1], PL_CO.dessinateur(), _w_gris, 10000)
+    return t_.dessins[0].fs, t_.textes[0], (_w_gris - 2 * PL_CO.dessinateur().marge) / t_.dessins[0].viewbox[2]
+
+
+fs_, t_co, e_co = fs_coupe()
+_lisible, _fs_max = DS_.T_LISIBLE, PL_CO.FS_MAX
+DS_.T_LISIBLE, PL_CO.FS_MAX = 99.0, 99.0               # le repli neutralisé : la vue court après 7 pt
+try:
+    fs_mut, t_mut, e_mut = fs_coupe()
+finally:
+    DS_.T_LISIBLE, PL_CO.FS_MAX = _lisible, _fs_max
+chk(f"colonne grise : la coupe par défaut garde son plus grand dessin lisible — texte des cotes {t_co:.2f} pt (≥ "
+    f"{DS_.T_LISIBLE} pt), {e_co:.2f} pt par mm ; version cassée exprès (le repli neutralisé) : {e_mut:.2f} pt par mm, un "
+    f"dessin {e_co / e_mut:.1f} fois plus petit pour un texte de {t_mut:.2f} pt — le contrôle rougit",
+    t_co >= DS_.T_LISIBLE - 0.01 and e_co >= 0.75 and e_co > 1.5 * e_mut, (fs_, t_co, e_co, fs_mut, t_mut, e_mut))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, str(info)[:300])

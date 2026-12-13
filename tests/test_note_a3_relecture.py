@@ -31,6 +31,7 @@ ROUGIT quand on lui remet le défaut (une mutation, défaite ensuite).
     (« limite = 48 », « ρ = 1 » seul, « Domaine : Valide », « βLf = 1 ») — sauf les grandeurs d'algorithme NOMMÉES,
     chacune avec sa phrase dans son chapitre ; défauts, exemples publiés et cas gelés des neuf variantes."""
 import importlib
+import copy
 import os
 import random
 import re
@@ -41,6 +42,8 @@ sys.path.insert(0, RACINE)
 os.chdir(RACINE)
 
 import pymupdf  # noqa: E402
+
+from acier.formats import F  # noqa: E402
 
 from acier import registre as RG, rapport_projet as RP  # noqa: E402
 from acier.assemblages import note_a3 as A3, note_a3_mots as MOTS, note_a3_plan as PL, note_a3_verdict as VD  # noqa: E402
@@ -636,6 +639,83 @@ formes_m = sorted({x[3] for x in nues_m})
 chk(f"mutation — les lignes de NA3 rendues (« limite = 48 », « ρ = 1 » seul, « Domaine : Valide ») : {len(nues_m)} "
     f"valeurs nues ({', '.join(formes_m)}), le contrôle rougit",
     {"limite", "ρ", "Domaine : Valide"} <= set(formes_m), formes_m)
+
+# ===================================================================== 14. les cornières d'appui (NA4 2/7)
+print("— 14. Les cornières d'appui : les règles de la relecture sur leur note A3 (aucune formule sans valeurs, aucune valeur "
+      "nue, N/mm², le signe moins, les renvois numérotés, des hypothèses qui ne répètent rien)")
+from acier.corniere import moteur as M_CO, developpement as DV_CO, note_a3 as N3_CO, note_a3_textes as TX_CO  # noqa: E402
+
+
+def _co(**kw):
+    c = M_CO.nouvelle_corniere()
+    c.update(kw)
+    return c
+
+
+CAS_CO = [("défaut", _co()), ("équilibre", _co(mode="equilibre")), ("B", _co(configuration="B")),
+          ("pivot haut", _co(mode="equilibre", yc=40)), ("ELU", _co(etat_limite="ELU", R=60)), ("a = 100", _co(a=100)),
+          ("poutre B", _co(configuration="B", support="poutre", support_haut=160, support_bas=150, Y=45, dy=0)),
+          ("garde", _co(Y=40, dy=0, dx=0, R=42.76, R_ELU=68.9)),
+          ("grosse", _co(profil="L 250x250x35", X=150, dx=30, Y=180, dy=15, d=24, R=200, L=600, n=4, mode="equilibre"))]
+
+
+def chapitres_co(R):
+    """[(clé, lignes)] : les vérifications, la largeur efficace, les efforts par ancrage."""
+    out = [(c.key, DV_CO.developpement(R, c).lignes, DV_CO.developpement(R, c)) for c in R.checks]
+    return out + [(DV_CO.CLE_LARGEUR, DV_CO.lignes_largeur(R), None), (DV_CO.CLE_ANCRAGES, DV_CO.lignes_ancrages(R), None)]
+
+
+def fautes_co(cas):
+    """(lignes à opérateur sans valeurs, valeurs nues) des développements des cornières (voir les §§ 2 et 13)."""
+    vides_, nues_, n_ = [], [], 0
+    for nom_, c in cas:
+        R = DV_CO.resultat(M_CO.verifier(c))
+        for cle_, lignes_, dev_ in chapitres_co(R):
+            subs_ = [x for x in lignes_ if isinstance(x, SubD)] + ([dev_.fin.eta] if dev_ else [])
+            for s_ in subs_:
+                g_, m_, _r = D.colonnes(s_)
+                g_ = RENVOI.sub("", g_)
+                if not m_ and " = " in g_ and OPERATEUR.search(g_.split(" = ", 1)[1]):
+                    vides_.append((nom_, cle_, g_))
+            for x in lignes_:
+                n_ += 1
+                if isinstance(x, SubD) and not x.template and not SOURCE.search(x.nom):
+                    nues_.append((nom_, cle_, D.colonnes(x)[0]))
+                elif isinstance(x, TexteD) and (STATUT.match(x.texte) or VALEUR_SEULE.match(x.texte)):
+                    nues_.append((nom_, cle_, x.texte))
+    return vides_, nues_, n_
+
+
+vides_co, nues_co, n14 = fautes_co(CAS_CO)
+chk(f"cornières ({len(CAS_CO)} cas, {n14} lignes) : aucune ligne à opérateur sans valeurs remplacées ; aucune valeur nue — "
+    "une ligne reprise d'un autre chapitre dit sa valeur et le numéro du chapitre qui la calcule", not vides_co and not nues_co,
+    (vides_co[:3], nues_co[:3]))
+# mutation : le module W écrit sans sa formule (une valeur seule), comme une note qui recopierait le résultat
+_vrai_sub = DV_CO._sub
+DV_CO._sub = lambda s_, nom=None: (SubD(s_.nom, None, {}, s_.res, s_.unit, s_.nd) if s_.nom == "W" else _vrai_sub(s_, nom))
+try:
+    _v, nues_m, _n = fautes_co(CAS_CO[:1])
+finally:
+    DV_CO._sub = _vrai_sub
+chk(f"mutation — le module W écrit par sa seule valeur : {len(nues_m)} valeurs nues, le contrôle rougit",
+    len(nues_m) >= 4 and all(x[2] == "W" for x in nues_m), nues_m[:3])
+# les PDF : N/mm² (jamais MPa), le signe moins, jamais « −0 », chaque renvoi numéroté ; des hypothèses qui ne répètent ni
+# une limite ni le coefficient de l'état limite
+f14 = []
+for nom_, c in CAS_CO:
+    pdf_ = N3_CO.generer_note({"version": 2, "cornieres": [copy.deepcopy(c)]}, {"nom_projet": "Essai"})
+    with pymupdf.open(stream=pdf_, filetype="pdf") as dd:
+        t_ = " ".join(pg.get_text() for pg in dd)
+    if "MPa" in t_ or re.search(r"(?<![\w,])-\d", t_) or re.search(r"−0(?![\d,])|−0,0+(?!\d)", t_) or "§?" in t_ or "§⟨" in t_:
+        f14.append((nom_, re.findall(r".{20}(?:MPa|§\?|§⟨|−0(?![\d,])).{10}", t_)[:3]))
+    res_ = M_CO.verifier(c)
+    mat_ = res_["materiau"]
+    rep_ = [h for h in TX_CO.hypotheses(res_) for v_ in (F(mat_["sigma_adm"], 1), F(mat_["tau_adm"], 1), "fy/coef", "γM0 =")
+            if v_ in h]
+    if rep_:
+        f14.append((nom_, "hypothèse qui répète une limite", rep_[:2]))
+chk(f"cornières ({len(CAS_CO)} notes) : contraintes en N/mm² (jamais MPa), le signe moins « − », jamais « −0 », chaque renvoi "
+    "numéroté (« § 3 ») ; les hypothèses ne répètent ni une limite ni le coefficient de l'état limite", not f14, f14[:3])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

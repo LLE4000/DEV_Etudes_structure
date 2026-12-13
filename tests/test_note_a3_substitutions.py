@@ -362,6 +362,75 @@ for nom, DV, charger in VARIANTES:
     jamais = sorted(toutes - {c.key for _n, R in cas for c in R.checks if c.active})
     chk(f"{nom} : chaque vérification du moteur est développée au moins une fois ({len(toutes)})", not jamais, str(jamais))
 
+# --- les CORNIÈRES D'APPUI (NA4 2/7) : le développement que le côté moteur des cornières écrit pour la note A3
+# (acier/corniere/developpement.py) — le défaut, chaque chemin du moteur (historique, équilibre en A et en B, le pivot
+# haut, l'ELU, la largeur d'appui, la poutre, le boulon traversant, ailes inégales, petite et grosse), une R_ELU saisie, et
+# des tirages à graine fixe ; les chapitres sans verdict (largeur efficace, efforts par ancrage) évalués de même
+import random  # noqa: E402
+from acier.corniere import moteur as M_CO, developpement as DV_CO, formules as FO_CO  # noqa: E402
+
+
+def _co(**kw):
+    c = M_CO.nouvelle_corniere()
+    c.update(kw)
+    return c
+
+
+CHEMINS_CO = [("défaut (A historique)", _co()), ("A équilibre", _co(mode="equilibre")), ("B", _co(configuration="B")),
+              ("B, Y = 45, sans jeu", _co(configuration="B", Y=45, dy=0, dx=0, R=42.76)),
+              ("A équilibre, pivot haut (S3 sous le pivot)", _co(mode="equilibre", yc=40)),
+              ("ELU", _co(etat_limite="ELU", R=60)), ("ELU équilibre", _co(etat_limite="ELU", R=60, mode="equilibre")),
+              ("largeur d'appui a = 100", _co(a=100)), ("B, u_V = 0, c = 10", _co(configuration="B", uV=0, yc=10, dx=0, dy=0)),
+              ("ancrage bas, R_ELU saisie (la garde)", _co(Y=40, dy=0, dx=0, R=42.76, R_ELU=68.9)),
+              ("poutre A", _co(support="poutre", support_haut=160, support_bas=120)),
+              ("poutre B", _co(configuration="B", support="poutre", support_haut=160, support_bas=150, Y=45, dy=0)),
+              ("traversant, deux rondelles", _co(type_ancrage="traversant", rondelles=2, profondeur=200)),
+              ("inégale 150 horizontal", _co(profil="L 150x100x12", Y=65)),
+              ("inégale 100 horizontal", _co(profil="L 150x100x12", aile_horizontale="B", Y=115, X=60, dx=15)),
+              ("petite L 40×40×4", _co(profil="L 40x40x4", X=25, dx=5, Y=28, dy=2, d=8, R=4, L=200, n=2)),
+              ("grosse L 250×250×35", _co(profil="L 250x250x35", X=150, dx=30, Y=180, dy=15, d=24, R=200, L=600, n=4, mode="equilibre"))]
+_rnd = random.Random(20261213)
+CAS_CO = [(n, DV_CO.resultat(M_CO.verifier(c))) for n, c in CHEMINS_CO]
+while len(CAS_CO) < len(CHEMINS_CO) + 120:
+    c = _co(profil=_rnd.choice(["L 120x120x15", "L 150x100x12", "L 100x100x10", "L 80x80x8", "L 200x200x20"]),
+            configuration=_rnd.choice("AB"), mode=_rnd.choice(["historique", "equilibre"]), etat_limite=_rnd.choice(["ELS", "ELU"]),
+            R=_rnd.choice([10, 25, 35, 60]), dx=_rnd.choice([0, 5, 10]), dy=_rnd.choice([0, 5]), a=_rnd.choice([None, 80, 120]),
+            n=_rnd.choice([1, 2, 3, 4]), X=_rnd.choice([60, 75, 90]))
+    try:
+        CAS_CO.append((f"tirage {len(CAS_CO)}", DV_CO.resultat(M_CO.verifier(c))))
+    except ValueError:                                  # hors domaine : le moteur refuse, rien à imprimer
+        continue
+print(f"\n=== cornières d'appui : {len(CAS_CO)} cas ===")
+TOUS["cornières d'appui"] = CAS_CO
+BILAN["cornières d'appui"] = EV.verifier_developpements("cornières d'appui", DV_CO.developpement, CAS_CO, chk, (), ECHANTILLON)
+EV.verifier_limites("cornières d'appui", DV_CO.limites, CAS_CO, chk)
+jamais = sorted({"S1", "S2", "S3", "S4", "max_h", "max_v", "nette"} - {c.key for _n, R in CAS_CO for c in R.checks if c.active})
+chk("cornières d'appui : chaque vérification du moteur est développée au moins une fois (7)", not jamais, str(jamais))
+faux_co, n_co = [], 0
+for nc, R in CAS_CO:
+    for s_ in DV_CO.lignes_largeur(R) + DV_CO.lignes_ancrages(R):
+        if not isinstance(s_, D.Sub) or not s_.template:
+            continue
+        g_, m_, r_ = D.colonnes(s_)
+        e_ = EV.Expression(m_)
+        n_co += 1
+        if abs(e_.valeur() - s_.res) > EV.tolerance(s_, e_):
+            faux_co.append(f"{nc} : {g_} {m_} {r_}")
+        else:
+            ECHANTILLON.append(("cornières d'appui", nc, "sans verdict", s_, e_, EV.tolerance(s_, e_)))
+chk(f"cornières d'appui : chaque valeur remplacée des chapitres sans verdict (largeur efficace, efforts par ancrage, compression "
+    f"du mur, bords de la poutre), évaluée, redonne le résultat du moteur ({n_co} substitutions)", not faux_co and n_co > 1000,
+    faux_co[:4])
+gab = {f["cle"] for _n, R in CAS_CO for b in R.res["calcul"] for f in b["formules"]} - {"taux", "sigma_adm", "tau_adm",
+                                                                                      "sigma_lim_ELU", "tau_lim_ELU"}
+chk("cornières d'appui : chaque gabarit de formule du moteur (formules.GABARITS, hors les limites du chapitre 1 et les taux) est "
+    "imprimé par au moins un cas", gab == set(FO_CO.GABARITS) - {"taux", "sigma_adm", "tau_adm", "sigma_lim_ELU", "tau_lim_ELU"},
+    sorted(set(FO_CO.GABARITS) - gab))
+negatifs = [nc for nc, R in CAS_CO for c in R.checks for s_ in D.substitutions(DV_CO.developpement(R, c))
+            if s_.template and re.search(r"[+−] −\d", D.colonnes(s_)[1])]
+chk("cornières d'appui : un terme négatif s'écrit par le signe de son opération (« 75 − 10 », jamais « 75 + −10 »)",
+    not negatifs, negatifs[:3])
+
 print("\n=== 4. Évaluateur : il lit ce que le lecteur lit ===")
 EV.lire(chk)
 
@@ -390,7 +459,10 @@ for racine in ("acier", "api_web", "modules", "site"):
                 continue
             p = os.path.join(d, f)
             with open(p, encoding="utf-8") as fh:
-                if re.search(r"\bdeveloppement(_briques)?\b", fh.read()):
+                # un IMPORT d'un développement (« from … import developpement », « import_module(… developpement) ») —
+                # pas le mot : le paquet de la note des cornières DÉCLARE ses fichiers (api_web/note_corniere.FICHIERS, NA4)
+                if re.search(r"^\s*(from\s+\S+\s+import\s+[^\n]*\bdeveloppement(_briques)?\b|import\s+\S*\bdeveloppement\b"
+                             r"|from\s+\S*\bdeveloppement(_briques)?\s+import)|import_module\([^)]*developpement", fh.read(), re.M):
                     lecteurs.append(p)
 chk("aucun fichier de l'écran, de l'API ou de la note A4 n'importe les développements (la note A3 seule les lira)",
     not lecteurs, ", ".join(lecteurs))

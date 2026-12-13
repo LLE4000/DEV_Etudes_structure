@@ -34,9 +34,9 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 | Fichier | Responsabilité |
 |---|---|
 | `feuille.py` | le papier, les marges, les colonnes |
-| `page.py` | la description d'une page : `Page`, `Bloc` (un chapitre), `Ligne`, `Sens`, `Tableau`, `Limites`, `Groupe`, `Vue` |
+| `page.py` | la description d'une page : `Page`, `Bloc` (un chapitre ; `verdict` faux : une vérification que le moteur donne en information, son taux en gris et « hors verdict » à la place de OK / NON OK), `Ligne`, `Sens`, `Tableau`, `Limites`, `Groupe`, `Vue` |
 | `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) |
-| `dessins.py` | la colonne du dessin (taille des vues, texte à 7 pt) et le contrat `Dessinateur` |
+| `dessins.py` | la colonne du dessin (taille des vues, texte à 7 pt ; une vue qui n'atteint pas 7 pt garde son plus grand dessin lisible à `T_LISIBLE` = 6,2 pt) et le contrat `Dessinateur` |
 | `composer.py` | lignes, limites, tableaux, numérotation, renvois, récapitulatif, casse d'un symbole, signe moins |
 | `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes`, `unite` |
 | `conclusion.py` | la conclusion : `Conclusion(verdict, etat, reserves)` et son dessin |
@@ -70,15 +70,18 @@ Le moteur des substitutions est `acier/substitution.py` (`Sub` : grandeur = form
 
 ## Points propres au lot suivant
 
-Les notes à convertir aujourd'hui : cornières (`acier/corniere/note.py`, A4, garde comprise ; le site :
-`api_web/note_corniere.py`), choix de profilé (`api_web/note_profil.py` : la planche des notes Poutre et Dalle, une
+Les notes à convertir aujourd'hui : choix de profilé (`api_web/note_profil.py` : la planche des notes Poutre et Dalle, une
 par barre ; ses formules écrites par `acier/barre/ecriture`, celles de l'écran), soudures (`acier/soudures/note.py`,
 `note_calcul.py`).
 
-- **Cornières** : sa garde A3 est celle du kit, `document.garde(S, d, meta, lignes, avant)` — la garde des notes
-  (`ndc_pdf.styles.Style.garde_lignes`) sans la légende des couleurs, le sommaire A3 n'ayant pas de pastille (NA4 ; les
-  assemblages la prennent par `rapport_projet.garde`). Le fichier commun `ndc_pdf/styles.py` ne change pas : le rendu
-  et l'empreinte des notes béton et bois non plus.
+- **Cornières** (convertie, NA4 2/7 : `docs/acier/CORNIERE_MOTEUR.md` § 16) : sa garde A3 est celle du kit,
+  `document.garde(S, d, meta, lignes, avant)` — la garde des notes (`ndc_pdf.styles.Style.garde_lignes`) sans la
+  légende des couleurs, le sommaire A3 n'ayant pas de pastille (les assemblages la prennent par
+  `rapport_projet.garde`). Le fichier commun `ndc_pdf/styles.py` ne change pas : le rendu et l'empreinte des notes
+  béton et bois non plus. Plusieurs cornières dans un seul PDF : la disposition de chaque note est choisie sur un
+  brouillon (`ranger`), puis rejouée par `NoteA3(page, air=…, recap_entier=…)` sur le document commun. Un dessin
+  dont les cotes sont rangées en files à la taille du texte (la coupe) ne grandit pas avec son texte : le repli
+  `T_LISIBLE` du kit, et le client plafonne la taille de ses vues (`FS_MAX`) là où ses étiquettes se chevauchent.
 - **Choix de profilé** : ses lignes sont déjà écrites par le moteur (`acier/barre/ecriture`) : son `developpement.py`
   les porte au contrat du kit, comme le joint par éclisses porte ses `R.subs` (`poutre_poutre/eclisses/
   developpement.py`) ; pas de pinces, mais un chapitre de données par cas de charge (`Type.donnees` chez les

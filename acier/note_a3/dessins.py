@@ -17,6 +17,11 @@ T_DESSIN = 7.0        # la taille IMPRIMÉE (pt) du plus petit texte d'une vue :
 T_MIN = 6.0           # en dessous, la mise en page le relève (un texte de dessin doit se lire sur le papier)
 ESSAIS = 16           # les vues sont refaites jusqu'à ce que leur texte s'imprime à T_DESSIN (± TOLERANCE)
 TOLERANCE = 0.1
+# une vue dont le texte n'ATTEINT PAS T_DESSIN — ses cotes sont rangées en files à la taille du texte : quand le texte
+# grandit, le dessin grandit plus vite et se réduit dans la colonne (la coupe d'une cornière, cinq files de cotes à
+# gauche du mur) — garde le PLUS GRAND de ses dessins essayés dont le texte s'imprime à T_LISIBLE au moins (NA4,
+# 13/12/2026 : sans ce repli, la vue était refaite seize fois vers un dessin minuscule pour un texte de 6,4 pt)
+T_LISIBLE = 6.2
 
 
 class Dessinateur:
@@ -76,11 +81,19 @@ def tailler(vues: Sequence, dessinateur: Dessinateur, w: float, h_dispo: float) 
 
     dessins = [v.fabrique(0.0) for v in vues]
     hauteurs, textes = mesurer(dessins)
+    essais = [[(dz, t)] for dz, t in zip(dessins, textes)]
     for _essai in range(ESSAIS):
         if all(abs(t - T_DESSIN) <= TOLERANCE for t in textes):
             break
         dessins = [v.fabrique(D.fs(dz) * T_DESSIN / t) if abs(t - T_DESSIN) > TOLERANCE else dz
                    for v, dz, t in zip(vues, dessins, textes)]
+        hauteurs, textes = mesurer(dessins)
+        for e, dz, t in zip(essais, dessins, textes):
+            e.append((dz, t))
+    if any(t < T_DESSIN - TOLERANCE for t in textes):
+        # une vue qui n'a pas atteint T_DESSIN : son premier essai (le plus grand dessin) lisible à T_LISIBLE
+        dessins = [next((x for x, tx in e if tx >= T_LISIBLE), dz) if t < T_DESSIN - TOLERANCE else dz
+                   for e, dz, t in zip(essais, dessins, textes)]
         hauteurs, textes = mesurer(dessins)
     largeurs = [D.boite(dz)[0] * D.echelle(dz, w, h) for dz, h in zip(dessins, hauteurs)]
     return Taille(dessins, hauteurs, textes, largeurs)
