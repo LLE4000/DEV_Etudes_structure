@@ -25,7 +25,9 @@ moteur (``acier/barre/developpement.py``) —, vérifiée en Python ordinaire, �
   7. MUTATIONS : chacune fait rougir un contrôle.
   8. LES CONTRAINTES DANS LA SECTION (13/12/2026) : le dessin de l'écran sous les formules qu'il illustre.
   9. LA FLÈCHE DE SERVICE AU RÉCAPITULATIF (14/12/2026) : une ligne en information, lue sur le PDF, ses nombres ceux du
-     moteur écrits comme l'écran ; rien sans flèche du moteur ; la même sans les taux ; dix mutations.
+     moteur écrits comme l'écran (la valeur absolue d'une flèche négative) ; rien sans flèche du moteur (efforts imposés,
+     flèche nulle) ; la même sans les taux ; la mise en page de chaque note, celle d'avant la ligne sauf une, nommée ;
+     treize mutations.
 
 La mise en page commune (la colonne grise en page 1 seulement, les limites en chapitre 1, la taille du texte, aucun
 chevauchement) : tests/test_note_a3.py § 11 ; l'évaluateur indépendant des valeurs remplacées :
@@ -705,6 +707,9 @@ chk("mutation — le dessin à la largeur de l'écran, ses polices telles quelle
 # dans les hypothèses. Lu sur le PDF, comme l'œil la voit : entière, à sa taille, dans sa colonne, sans chevauchement.
 print("== 9. la flèche de service au récapitulatif")
 import html  # noqa: E402
+import inspect  # noqa: E402
+import textwrap  # noqa: E402
+from collections import Counter  # noqa: E402
 
 from api_web import commun as C  # noqa: E402
 from api_web import profil_resultat as PR  # noqa: E402
@@ -849,6 +854,35 @@ lr9 = attendue9(barres(NOTES["trois barres dans une note"])[2][1])
 chk("un L/… de plus de 999 s'écrit comme à l'écran, l'espace fine des milliers comprise (la troisième barre de « trois barres "
     f"dans une note » : {lr9[1][1] if lr9[1] else None})", lr9[1] is not None and lr9[1] == lr9[2]
     and len(lr9[1][1].replace(" ", "")) >= 4, lr9[1:])
+# (relecture NA6, 14/12/2026) LE SIGNE : les 20 barres chargées de la suite ont toutes une flèche POSITIVE — ni la valeur
+# absolue ni la flèche NULLE n'étaient vues (deux mutations du code de ``fleche`` restaient vertes). Deux barres de plus :
+# un débord droit de 2 m (le bout du débord remonte : −10,45 mm au moteur, « 10,5 mm » à l'écran) et une barre chargée
+# sans charge transversale ni poids propre (N = 50 kN : le moteur rend une flèche de 0,0, sans combinaison ; l'écran
+# n'affiche rien, la note non plus).
+SIGNE9 = {"un débord droit de 2 m (flèche négative)": note(("nom", "D1"), ("debords/1", "2")),
+          "une barre chargée sans charge transversale (flèche nulle)": note(("nom", "AX"), ("poids_propre", False), ("cas/0/charges/0/-", ""),
+                                                                            ("cas/1/charges/0/-", ""), ("cas/0/N", "50"))}
+DEB9, NUL9 = SIGNE9.values()
+SORTIES9 = {n_: faire(e_) for n_, e_ in SIGNE9.items()}
+res_deb9, res_nul9 = (fautes9(SIGNE9[n_], s_) for n_, s_ in SORTIES9.items())
+fl_deb9, fl_nul9 = (s_[3][0].res["statique"]["fleche"] for s_ in SORTIES9.values())
+
+
+def signe9(rd):
+    """Le signe de la flèche que le moteur rend pour une barre (``statique`` vaut None en efforts imposés)."""
+    fl = (rd.res.get("statique") or {}).get("fleche")
+    return "sans flèche" if fl is None else "positive" if fl["valeur"] > 0 else "négative" if fl["valeur"] < 0 else "nulle"
+
+
+signes9 = Counter(signe9(rd) for s_ in list(SORTIES.values()) + list(SORTIES9.values()) for rd in s_[3])
+ligne_deb9 = attendue9(barres(DEB9)[0][1])[0]
+chk(f"le signe, sur les barres de la suite et deux de plus : {signes9['positive']} flèches positives, {signes9['négative']} "
+    f"négative, {signes9['nulle']} nulle, {signes9['sans flèche']} sans flèche (efforts imposés) ; le débord droit de 2 m (le "
+    f"moteur : {C.fr(fl_deb9['valeur'], 2).replace('-', '−')} mm) : « {ligne_deb9} », la valeur absolue comme à l'écran, "
+    "juste avant la ligne finale ; la barre chargée sans charge transversale (le moteur : 0,0) : aucune ligne",
+    fl_deb9["valeur"] < 0 and ligne_deb9 == plat("Flèche de service, en information : 10,5 mm (L/574) sous G + Q, x = 8,00 m")
+    and not res_deb9[0] and res_deb9[1] == 1 and fl_nul9["valeur"] == 0 and not res_nul9[0] and res_nul9[1:3] == (0, 1)
+    and signes9["négative"] >= 1 and signes9["nulle"] >= 1, (res_deb9[:2], res_nul9[:3], fl_deb9, fl_nul9, dict(signes9)))
 
 
 def mute9(objet, nom, valeur, etat, sans=False):
@@ -863,6 +897,16 @@ def mute9(objet, nom, valeur, etat, sans=False):
     finally:
         setattr(objet, nom, vrai)
         P._RESULTATS.clear()
+
+
+def mutee9(fonction, avant, apres):
+    """``fonction`` réécrite depuis SA source, ``avant`` remplacé par ``apres`` : la mutation porte sur le code tel qu'il est
+    (si la ligne visée change, la mutation échoue au lieu de passer en silence)."""
+    src_ = textwrap.dedent(inspect.getsource(fonction))
+    assert src_.count(avant) == 1, (fonction.__name__, avant)
+    ns_ = {}
+    exec(compile(src_.replace(avant, apres), inspect.getsourcefile(fonction), "exec"), fonction.__globals__, ns_)  # noqa: S102
+    return ns_[fonction.__name__]
 
 
 vrai_fleche = PG.fleche
@@ -887,6 +931,11 @@ m9 = {
     "les lignes de fin l'une sur l'autre (interligne de 2 pt)": mute9(MP, "LEAD_TAB", 2.0, neuve),
     "les petits tableaux à 5,5 pt": mute9(MP, "S_TAB", 5.5, neuve),
     "la ligne insécable, qui sort de sa colonne": mute9(PG, "fleche", lambda rv: vrai_fleche(rv).replace(" ", C.NBSP), LONG9),
+    # (relecture NA6) le code de ``fleche`` lui-même, réécrit depuis sa source : la valeur signée ; la condition sur la valeur
+    "la valeur signée (abs() retiré du code de fleche)": mute9(PG, "fleche", mutee9(vrai_fleche, "abs(fl['valeur'])", "fl['valeur']"),
+                                                               DEB9),
+    "la condition sur la valeur retirée (« if not fl: »)":
+        mute9(PG, "fleche", mutee9(vrai_fleche, 'if not (fl and fl.get("valeur")):', "if not fl:"), NUL9),
 }
 for k_, v_ in m9.items():
     print(f"      {k_} → {v_[0] if v_ else 'rien'}")
@@ -894,6 +943,70 @@ chk(f"mutations : chacune des {len(m9)} rougit le contrôle de la flèche ({', '
     {k_: v_[:1] for k_, v_ in m9.items()})
 temoin9 = fautes9(neuve, faire(neuve))[0]
 chk("témoin : sans mutation, le contrôle de la flèche est propre", not temoin9, temoin9)
+
+# (relecture NA6) LA MISE EN PAGE — ce que l'œil voit et que le compte des pages ne voit pas : chaque note de la suite, avec
+# et sans les taux, garde celle d'avant la ligne (adf7d2e, mesurée : par barre, l'air, le récapitulatif entier ou non, la
+# page et la colonne de la conclusion), sauf « la méthode historique seule » avec les taux : la ligne la ferait passer à
+# deux pages (la seconde : 0,19 colonne) ; le kit la garde sur une page en resserrant les espaces (AIR_SERRE, règle du
+# 12/12/2026) et ses titres de chapitre se rapprochent des lignes qui les précèdent.
+MISE9 = {
+    'la barre neuve': ([(1.0, False, (2, 0))], [(1.0, False, (2, 0))]),
+    'la méthode historique seule': ([(1.0, False, (1, 2))], [(1.0, False, (1, 2))]),
+    "l'Eurocode seul": ([(1.0, False, (2, 0))], [(0.2, False, (1, 2))]),
+    'un poteau comprimé et fléchi (efforts imposés, annexe A)': ([(1.0, False, (2, 1))], [(1.0, False, (2, 1))]),
+    'un poteau dont γ_M0 ≠ γ_M1 (n_pl à confirmer)': ([(1.0, False, (2, 1))], [(1.0, False, (2, 1))]),
+    'un tube rectangulaire': ([(1.0, False, (2, 1))], [(1.0, False, (2, 1))]),
+    'un tube rond': ([(1.0, False, (2, 0))], [(1.0, False, (2, 0))]),
+    'une poutre continue qui ne tient pas': ([(1.0, False, (2, 1))], [(1.0, False, (2, 1))]),
+    'une barre sans effort': ([(1.0, False, (1, 1))], [(1.0, False, (1, 1))]),
+    'trois barres dans une note': ([(1.0, False, (2, 1)), (1.0, False, (2, 1)), (1.0, False, (2, 1))],
+                                   [(1.0, False, (2, 1)), (1.0, False, (2, 1)), (1.0, False, (2, 1))]),
+    'une console comprimée (N + M non couvert)': ([(1.0, False, (2, 0))], [(1.0, False, (2, 0))]),
+    'une note de la version 1': ([(1.0, False, (1, 2))], [(1.0, False, (1, 2))]),
+    'un nom de 40 caractères sur cinq travées': ([(1.0, False, (1, 2))], [(1.0, False, (1, 2))]),
+    'un nom de 60 caractères': ([(1.0, False, (1, 2))], [(1.0, False, (1, 2))]),
+    'une poutre de reprise et son raidisseur': ([(1.0, False, (2, 1))], [(1.0, False, (2, 1))]),
+    "une charge au droit d'un appui": ([(1.0, False, (2, 1))], [(1.0, False, (2, 1))]),
+    'une âme élancée': ([(1.0, False, (2, 1))], [(1.0, False, (2, 1))]),
+    'une nuance hors du domaine de la méthode historique (S460)': ([(1.0, False, (2, 0))], [(1.0, False, (2, 0))]),
+    'un PRS aux bords des semelles non saisis (méthode ELS bloquée)': ([(1.0, False, (2, 0))], [(1.0, False, (2, 0))]),
+    'R2 · deux': ([(1.0, False, (2, 1))], [(1.0, False, (2, 1))]),
+    'R2 · historique': ([(1.0, False, (2, 0))], [(1.0, False, (2, 0))]),
+    'R2 · ec3': ([(1.0, True, (2, 0))], [(0.2, False, (1, 2))]),
+    'HEB 200 · deux': ([(1.0, False, (1, 2))], [(1.0, False, (1, 2))]),
+    'HEB 200 · historique': ([(1.0, False, (1, 1))], [(1.0, False, (1, 1))]),
+    'HEB 200 · ec3': ([(1.0, False, (1, 1))], [(1.0, False, (1, 1))]),
+    'PRS-C · deux': ([(1.0, False, (2, 1))], [(1.0, False, (2, 0))]),
+    'PRS-C · historique': ([(0.2, False, (1, 2))], [(0.2, False, (1, 2))]),
+    'PRS-C · ec3': ([(1.0, False, (1, 2))], [(1.0, False, (1, 2))]),
+}
+MISE9["la méthode historique seule"] = ([(MP.AIR_SERRE, False, (1, 2))], [(MP.AIR, False, (1, 2))])     # (la ligne : 14/12/2026)
+
+
+def mise9(sortie):
+    """La mise en page de chaque barre d'un document : (air, récapitulatif entier, (page, colonne) de la conclusion)."""
+    return [(rd.note.air, rd.note.recap_entier, tuple(rd.note.conclusion_posee or ())) for rd in sortie[3]]
+
+
+ecarts_mise9 = {n_: ((mise9(SORTIES[n_]), mise9(SORTIES_SANS[n_])), MISE9.get(n_)) for n_ in SORTIES
+                if (mise9(SORTIES[n_]), mise9(SORTIES_SANS[n_])) != MISE9.get(n_)}
+chk(f"la mise en page des {len(SORTIES)} notes de la suite, avec et sans les taux, barre par barre (l'air, le récapitulatif "
+    "entier, la page et la colonne de la conclusion), est celle d'avant la ligne de la flèche (adf7d2e), sauf « la méthode "
+    "historique seule » avec les taux : resserrée (air 0,2) pour rester sur une page", not ecarts_mise9 and set(SORTIES) == set(MISE9),
+    ecarts_mise9)
+PG.recap_fin = lambda el, rv, sans: (lambda L: L[:-1] + [x for x in L if x[0].startswith(FLECHE9)] * 2 + L[-1:])(
+    vrai_recap_fin9(el, rv, sans))
+P._RESULTATS.clear()
+try:
+    mise_mut9 = faire(CRITERE["PRS-C · ec3"])
+finally:
+    PG.recap_fin = vrai_recap_fin9
+    P._RESULTATS.clear()
+chk("mutation — la ligne de la flèche trois fois (deux lignes de plus au récapitulatif) : « PRS-C · ec3 » passe en mise en "
+    "page resserrée sans changer de pages (le compte des pages ne le voit pas) : le contrôle de la mise en page rougit",
+    mise9(mise_mut9) != MISE9["PRS-C · ec3"][0]
+    and [rd.note.pages for rd in mise_mut9[3]] == [rd.note.pages for rd in SORTIES["PRS-C · ec3"][3]],
+    (mise9(mise_mut9), MISE9["PRS-C · ec3"][0]))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom_, info_ in KO:

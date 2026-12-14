@@ -6,6 +6,8 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 **soudures** (le flambement n'a pas encore de note). Les décisions sont celles du 10/12/2026 et du 12/12/2026
 (`docs/assemblages/ASSEMBLAGES_MOTEUR.md`, « Lot du 12/12/2026 ») ; ce document dit comment s'en servir.
 
+**En ligne** : 14/12/2026 : NA3, NA4 et NA5 en ligne (adf7d2e).
+
 ## Ce que la note est (et ne négocie pas)
 
 - A3 paysage pour tout le document. **Page 1** : à gauche la colonne grise du DESSIN — les vues du type, cotées, aussi
@@ -160,7 +162,7 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
    `tests/test_note_a3_substitutions.py` (les nouvelles lignes évaluées) ; aucun taux ne change.
 4. **À trancher par le propriétaire** (rien n'est changé ; trois points de cette liste — les contraintes dans la section,
    la page de récapitulatif, l'unité des moments — sont tranchés le 13/12/2026 et sont des DÉCISIONS : « Lot du 13/12/2026
-   (NA5) » ci-dessous) :
+   (NA5) » ci-dessous ; la flèche d'une barre est tranchée le 14/12/2026 : « Lot du 14/12/2026 (NA6) ») :
    - le taux des soudures près de 100 % : deux décimales, la règle de leur écran (« 99,96 % »), quand les autres notes en
      écrivent une ;
    - les termes sous 0,1 écrits à trois chiffres significatifs (« 0,0761 ») : juste à l'arrondi d'affichage près (la
@@ -173,9 +175,17 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
      équivalente, méthode ELS) est le plus fort : il ne décide jamais seul (`profil_resultat.tete`), la note écrit
      donc, comme la carte de l'écran, « Taux maximal 83,7 % — dimensionnant : … flexion composée », la flexion
      composée étant à 83,1 % — nommer le contrôle hérité à côté du taux, ou garder ;
-   - (NA5 4/4) la flèche d'une barre (« 10,0 mm (L/599) sous G + Q »), en information : les hypothèses ne la portent plus
-     (réponse du 13/12 : les indispensables seulement) ; la donner au récapitulatif « en information », ou à l'écran
-     seulement.
+   - (NA6) le L de « (L/…) » dans la flèche d'une barre (à l'écran et au récapitulatif de la note) : le moteur rapporte la
+     flèche à 2 × la longueur d'une console (bandeau « Console L = 3,00 m », ligne « 6,0 mm (L/998) » : 998 = 6 000/6,01)
+     et, avec un débord, à la plus grande de la travée et de 2 × chaque débord, même quand la flèche est au bout du débord
+     (6,00 m et un débord droit de 2,00 m : « 10,5 mm (L/574) … x = 8,00 m », rapporté à la travée ; 2 × le débord
+     donnerait L/383). Aucune ligne ne dit quel L. Écrire « 2L/… » comme la bibliothèque (`docs/site/BIBLIOTHEQUE_AUTRES.md`,
+     PBA-02), ou « L/… » avec sa base, que le moteur NOMME (la longueur, son origine, la zone du maximum) et que l'écran et
+     la note écrivent ensemble ; la correction part du moteur (aucun calcul ne change dans le lot NA6) ;
+   - (NA6) la mise en page resserrée (`AIR_SERRE`) que la ligne de la flèche déclenche sur trois barres imprimées
+     « méthode ELS seule », d'une page avec les taux (la barre neuve : ses titres de chapitre se rapprochent des lignes qui
+     les précèdent), et le récapitulatif coupé pour trois lignes d'une note sans les taux : garder, ou un resserrement
+     gradué dans le kit (toutes les notes acier changeraient).
 5. **Code mort** (gardé jusqu'à la validation en ligne) : celui listé au « Branchement » ; ce lot n'en ajoute pas et
    retire un import que plus rien n'utilisait (`Sub` dans `acier/soudures/developpement.py`).
 6. **Décision du propriétaire (13/12/2026, « Non, pas pour le moment »)** : les notes béton et bois (la planche du kit
@@ -260,6 +270,40 @@ colonne du choix de profilé ; (5) le dessin des contraintes du profilé à 12,6
 et la dispense du voilement par cisaillement disparues des hypothèses, « semelle haute » redit ; (7) des lignes de chaîne
 que rien ne lisait (cornières, B) ; (8) cette documentation, qui disait la `Figure` employée par les seules cornières.
 Le détail : `docs/acier/CORNIERE_MOTEUR.md` § 16 et les décisions 3 et 4 ci-dessus.
+
+## Lot du 14/12/2026 (NA6) : la flèche de service au récapitulatif du choix de profilé
+
+**La question** (14/12/2026) : « Note du choix de profilé : la flèche donnée en information (par exemple « 10,0 mm
+(L/599) sous G + Q ») a disparu avec le tri des hypothèses. On la remet ? » — **La réponse** : « Oui, au récapitulatif
+(Recommandé) » : « Une ligne en information, sans limite, comme avant le tri. »
+
+**Décision du propriétaire (14/12/2026, « Oui, au récapitulatif »)** : le récapitulatif de chaque barre porte UNE ligne
+« Flèche de service, en information : 10,0 mm (L/599) sous G + Q, x = 3,00 m », juste avant « Taux maximal … —
+dimensionnant : … », qui reste la dernière ; sans les taux, la même ligne (elle ne porte aucun %), juste avant
+« Dimensionnant : … ». Ni limite, ni verdict, ni couleur ; jamais dans les hypothèses ; aucune ligne quand le moteur ne
+donne pas de flèche (efforts imposés, flèche nulle). Ses nombres sont ceux du moteur (`statique["fleche"]` : la valeur,
+L/…, la combinaison qu'il nomme, x), écrits comme l'écran les écrit (`profil_resultat.pied`) : 0,1 mm et la valeur
+absolue (le bout d'un débord qui remonte : « 10,5 mm »), L/ entier, x au centimètre, les milliers à l'espace fine
+(« L/1 132 », « 1 283,4 mm »). Elle diffère de la ligne d'avant le tri (4bdd96d) en trois points : pas de point final,
+comme les lignes voisines ; les noms de combinaison écrits comme dans le reste de la note (« G + Q_1 + S₂ », plus
+« G + Q1 + S2 ») ; l'espace fine des milliers, comme l'écran. Un document à plusieurs barres : chaque note de barre
+porte sa ligne ; la page « Récapitulatif des barres » ne change pas. Le L de « (L/…) » d'une console ou d'un débord reste
+à trancher (liste du lot NA4, point 4).
+*Où* : `api_web/note_profil_page.py` (`FLECHE`, `DECIMALES_FLECHE` — les décimales de l'écran, copie nommée —, `fleche`,
+`recap_fin`) ; l'écran ne change pas.
+*Preuve* : `tests/test_note_profil.py` § 9 — la ligne lue sur le PDF, une par barre chargée, entière, à sa taille, dans
+sa colonne, sans chevauchement, juste avant la ligne finale ; ses nombres ceux du moteur, relus dans le HTML de l'écran ;
+une flèche négative (un débord) et une flèche nulle (une barre chargée sans charge transversale) ; la même sans les
+taux, sans « % » ; la mise en page de chaque note de la suite ; treize mutations, chacune rougit.
+
+**Ce que la ligne déplace** (158 états mesurés, 316 notes, contre adf7d2e) : aucune page de plus ; la fin du
+récapitulatif et la conclusion descendent d'une ligne (de deux quand la ligne se replie). Trois barres imprimées
+« méthode ELS seule », d'une page avec les taux (la barre neuve ; un HEA 240 de 5,00 m, G 9 et Q 4 kN/m ; un IPE 360 de
+9,00 m, G 6 et Q 2 kN/m), auraient gagné une page presque vide (la barre neuve : 0,19 colonne) : le kit les garde sur une
+page en resserrant les espaces (`AIR_SERRE`, règle du 12/12/2026). Une note sans les taux (HEB 260 S235, 5,50 m, N =
+120 kN, Eurocode 3 seul) coupe son récapitulatif : trois lignes, la fin et la conclusion passent en colonne suivante sous
+« Récapitulatif (suite) » (`RECAP_MIN`, la règle du kit). Ni le kit ni le moteur ne changent : les taux sont identiques au
+bit près à adf7d2e ; les notes des cornières, des soudures et des assemblages aussi.
 
 ## Points propres au lot suivant
 
