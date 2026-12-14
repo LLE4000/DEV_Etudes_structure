@@ -389,14 +389,21 @@ CHEMINS_CO = [("défaut (A historique)", _co()), ("A équilibre", _co(mode="equi
               ("inégale 150 horizontal", _co(profil="L 150x100x12", Y=65)),
               ("inégale 100 horizontal", _co(profil="L 150x100x12", aile_horizontale="B", Y=115, X=60, dx=15)),
               ("petite L 40×40×4", _co(profil="L 40x40x4", X=25, dx=5, Y=28, dy=2, d=8, R=4, L=200, n=2)),
-              ("grosse L 250×250×35", _co(profil="L 250x250x35", X=150, dx=30, Y=180, dy=15, d=24, R=200, L=600, n=4, mode="equilibre"))]
+              ("grosse L 250×250×35", _co(profil="L 250x250x35", X=150, dx=30, Y=180, dy=15, d=24, R=200, L=600, n=4, mode="equilibre")),
+              # (NA5 4/4, relecture : le pivot y_c et le jeu Δy mettent 3 et ◉ dans une combinaison, 4 dans une autre)
+              ("A équilibre, pivot y_c = 20, Δy = 5, u_V = 10", _co(profil="L 200x200x20", mode="equilibre", R=90, X=75, dx=5, Y=60, dy=5,
+                                                                   a=120, n=4, d=20, yc=20, uV=10, aile_horizontale="B")),
+              ("A équilibre, pivot y_c = 20, u_V = 0 (4 sous le pivot)", _co(profil="L 150x150x18", mode="equilibre", R=90, X=60, dx=5, Y=100,
+                                                                              dy=10, a=200, n=2, d=10, yc=20, uV=0, support="poutre"))]
 _rnd = random.Random(20261213)
 CAS_CO = [(n, DV_CO.resultat(M_CO.verifier(c))) for n, c in CHEMINS_CO]
 while len(CAS_CO) < len(CHEMINS_CO) + 120:
     c = _co(profil=_rnd.choice(["L 120x120x15", "L 150x100x12", "L 100x100x10", "L 80x80x8", "L 200x200x20"]),
             configuration=_rnd.choice("AB"), mode=_rnd.choice(["historique", "equilibre"]), etat_limite=_rnd.choice(["ELS", "ELU"]),
-            R=_rnd.choice([10, 25, 35, 60]), dx=_rnd.choice([0, 5, 10]), dy=_rnd.choice([0, 5]), a=_rnd.choice([None, 80, 120]),
-            n=_rnd.choice([1, 2, 3, 4]), X=_rnd.choice([60, 75, 90]))
+            R=_rnd.choice([10, 25, 35, 60]), dx=_rnd.choice([0, 5, 10]), dy=_rnd.choice([0, 5, 10]), a=_rnd.choice([None, 80, 120]),
+            n=_rnd.choice([1, 2, 3, 4]), X=_rnd.choice([60, 75, 90]),
+            # (NA5 4/4, relecture : sans eux, le pivot et la position de l'ancrage ne variaient jamais)
+            Y=_rnd.choice([45, 60, 85, 100]), yc=_rnd.choice([0, 0, 5, 20]), uV=_rnd.choice([None, None, 0, 10]))
     try:
         CAS_CO.append((f"tirage {len(CAS_CO)}", DV_CO.resultat(M_CO.verifier(c))))
     except ValueError:                                  # hors domaine : le moteur refuse, rien à imprimer
@@ -518,6 +525,43 @@ chk("cornières d'appui · tableaux, cassés exprès : un en-tête faux (W = b·
     "donnée faussée (R = 53) — chacun rougit", rouge([(t0_[0], ent_faux, t0_[2], t0_[3])]) and rouge([(t0_[0], t0_[1], lig_faux,
                                                                                                         t0_[3])])
     and rouge([(t0_[0], t0_[1], t0_[2], aut_faux)]))
+
+# (NA5 4/4, relecture) Le regroupement d'avant — les seules coupes CONSÉCUTIVES de même signature dans un tableau, une
+# ligne de chaîne « déjà écrite dans ce chapitre » jamais réécrite, même redéfinie par un tableau intermédiaire — laissait
+# le troisième tableau de l'aile verticale (◉, la combinaison de 3) sous les Y′ et H du deuxième (4, une autre
+# combinaison) : la preuve le voit sur les cas du pivot
+vrais_co = DS_CO.regrouper, DS_CO.ecrite
+
+
+def _consecutives(lignes):
+    groupes = []
+    for ln in lignes:
+        if groupes and groupes[-1].lignes[0].signature() == ln.signature():
+            groupes[-1].lignes.append(ln)
+        else:
+            groupes.append(DS_CO.Groupe([ln]))
+    return groupes
+
+
+_ecrites_co = {}
+
+
+def _deja_ecrite(courant, s):
+    """La règle d'avant : une ligne écrite UNE FOIS dans le chapitre ne se réécrit plus, même redéfinie depuis."""
+    vus_ = _ecrites_co.setdefault(id(courant), set())
+    vus_.update(courant.values())
+    return FO_CO.cle_identique(s) in vus_
+
+
+DS_CO.regrouper = _consecutives
+DS_CO.ecrite = _deja_ecrite
+try:
+    mutant_co = [x for nc, R in CAS_CO if "pivot y_c = 20" in nc for x in tableaux_co(nc, R)[0]]
+finally:
+    DS_CO.regrouper, DS_CO.ecrite = vrais_co
+chk("cornières d'appui · tableaux, cassés exprès : le regroupement d'avant (coupes consécutives, chaîne « déjà écrite » "
+    "jamais réécrite) — le tableau de ◉ lit les Y′ et H d'une autre combinaison, la preuve rougit",
+    len(mutant_co) > len([x for nc, R in CAS_CO if "pivot y_c = 20" in nc for x in tableaux_co(nc, R)[0]]) and rouge(mutant_co))
 
 # --- le CHOIX DE PROFILÉ (NA4 3/7) : le développement que le côté moteur des barres écrit pour la note A3
 # (acier/barre/developpement.py), sur les formules que l'écran écrit (profil_resultat.formules_de) — le défaut, chaque

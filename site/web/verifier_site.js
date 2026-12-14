@@ -5674,8 +5674,10 @@ const principal = async () => {
           const iJ = cpJ.spawnSync('pdfinfo', [fJ], { encoding: 'utf8' }).stdout || '';
           const pJ = +(iJ.match(/Pages:\s+(\d+)/) || [0, 0])[1];
           // (« \b » de JavaScript ne connaît pas « É » : pas de frontière de mot autour de « VÉRIFIÉ »)
-          verif(`assemblages · éclisses · pc : la note PDF se télécharge en A3 paysage — cinq pages (garde, récapitulatif, puis le joint : deux pages de calcul, « PLAN DE PRINCIPE ») ; « VÉRIFIÉ », « η max » à 88 %, les 36 boulons M20, les efforts de la combinaison la plus chargée (MEd 120,00 kNm), le chapitre des combinaisons et la résistance du joint`,
-            pJ === 5 && /Page size:\s+1190[.\d]* x 841[.\d]*/.test(iJ) && /joint de continuité par éclisses boulonnées — suite/.test(tJ) && /PLAN DE PRINCIPE/.test(tJ) && /VÉRIFIÉ/.test(tJ) && !/NON VÉRIFIÉ/.test(tJ)
+          // (NA5 4/4, le harnais SUIT la décision du 13/12/2026 : un seul assemblage n'a pas de page de récapitulatif — le
+          //  kit, acier/note_a3/recapitulatif.pages)
+          verif(`assemblages · éclisses · pc : la note PDF se télécharge en A3 paysage — quatre pages (garde, puis le joint : deux pages de calcul, « PLAN DE PRINCIPE » ; pas de récapitulatif pour un seul assemblage) ; « VÉRIFIÉ », « η max » à 88 %, les 36 boulons M20, les efforts de la combinaison la plus chargée (MEd 120,00 kNm), le chapitre des combinaisons et la résistance du joint`,
+            pJ === 4 && /Page size:\s+1190[.\d]* x 841[.\d]*/.test(iJ) && /joint de continuité par éclisses boulonnées — suite/.test(tJ) && /PLAN DE PRINCIPE/.test(tJ) && /VÉRIFIÉ/.test(tJ) && !/NON VÉRIFIÉ/.test(tJ)
             && /η max 88,\d\s?%/.test(tJ) && /36 boulons M20 8\.8/.test(tJ) && /MEd 120,00 kNm/.test(tJ) && /Combinaisons/.test(tJ) && /efforts à l'axe du joint/.test(tJ) && /Mj,Rd = [\d,]+ kNm/.test(tJ),
             JSON.stringify({ pages: pJ, long: tJ.length, eta: (tJ.match(/η max [\d,]+\s?%/) || [''])[0] }));
         }
@@ -7074,8 +7076,10 @@ const principal = async () => {
         await o.valeur('4'); await o.valeur('1'); await o.valeur('1000', 'ok');
         if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('charge');
         const m = await controler('montant CHS 88,9×4', /actions de calcul du groupe entier/);
-        A('montant : 15,6 %, le moment en G (MY,G = 1 kN·m) écrit avec sa formule et ses nombres', /15,6 %/.test(m.cas)
-          && /MY,G = MY,R \+ \(zR − zG\)·FX − \(xR − xG\)·FZ = 0 \+ \(1000 × 1 − 0 × 0\)\/10³ = 1 kN·m/.test(m.cas), m.cas.slice(0, 300));
+        // (NA5 4/4, le harnais SUIT la décision du 13/12/2026 : les moments des notes acier en « kNm », la règle du kit
+        //  acier/note_a3/developpement.UNITES_A3 ; l'écran garde « kN·m »)
+        A('montant : 15,6 %, le moment en G (MY,G = 1 kNm) écrit avec sa formule et ses nombres', /15,6 %/.test(m.cas)
+          && /MY,G = MY,R \+ \(zR − zG\)·FX − \(xR − xG\)·FZ = 0 \+ \(1000 × 1 − 0 × 0\)\/10³ = 1 kNm/.test(m.cas), m.cas.slice(0, 300));
         await cap('P13_note');
       },
     };

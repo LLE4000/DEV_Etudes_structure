@@ -515,7 +515,17 @@ from acier.note_a3.page import Figure, Ligne  # noqa: E402
 from api_web import dessin_profil as DP  # noqa: E402
 from api_web import note_profil_vues as VU  # noqa: E402
 
-ETATS8 = ("la barre neuve", "la méthode historique seule", "R2 · historique", "R2 · ec3")
+ETATS8 = ("la barre neuve", "la méthode historique seule", "R2 · historique", "R2 · ec3",
+           # (NA5 4/4, relecture : le chapitre de la flexion composée et son dessin ne tenaient plus — 205 pt de blanc)
+           "un poteau comprimé et fléchi (efforts imposés, annexe A)", "une poutre de reprise et son raidisseur",
+           "une console comprimée (N + M non couvert)")
+# (NA5 4/4, relecture) le texte du dessin dans la hiérarchie du kit : de 7 pt (l'indice) à 8 pt (la valeur) ; une colonne
+# de calcul (hors la dernière écrite de la note) ne finit pas par plus de BLANC8 pt de blanc : un chapitre qui ne tient
+# pas avec son dessin part sans lui, le dessin le suit en tête de la colonne suivante (page.Figure.flottante) ; mesuré
+# le 14/12/2026 sur les sept notes : 106 pt au plus (avant : 197 à 240 pt)
+TEXTE8 = (6.95, 8.05)
+BLANC8 = 150.0
+_TEXTES8 = re.compile(r"<text\b[^>]*>.*?</text>", re.S)
 # les pages de calcul de chaque note AVANT le dessin (4bdd96d, mesurées) : aucune ne gagne une page
 PAGES8 = {'la barre neuve': [2],
            'la méthode historique seule': [1],
@@ -602,7 +612,7 @@ def fautes8(nom_e):
                     dz = fp["dessin"]
                     larg = VU.LARGEUR_CONTRAINTES * dz.plus_petit / dz.fs           # (la largeur à laquelle il a été refait)
                     refait = unites(DP.contraintes(f"note_{k}_{v['id']}", s_, volets, larg, hs=VU.HS_PAR_LARGEUR * larg))
-                    if dz.svg != refait:
+                    if _TEXTES8.sub("", dz.svg) != _TEXTES8.sub("", refait):          # (NA5 4/4 : ses textes, ceux de la note)
                         f_.append((b.cle, "pas le dessin de l'écran"))
                     pg = d_[rd.debut - 1 + fp["page"] - 1]
                     rect = pymupdf.Rect(fp["x"], H_ - (fp["y"] + fp["h"]), fp["x"] + fp["w"], H_ - fp["y"])
@@ -611,9 +621,27 @@ def fautes8(nom_e):
                     mins_.append(min(t_) if t_ else 0)
                     if not t_ or min(t_) < T_MIN or fp["texte"] < T_MIN:
                         f_.append((b.cle, "texte", round(min(t_), 2) if t_ else None))
+                    elif min(t_) < TEXTE8[0] or max(t_) > TEXTE8[1]:
+                        f_.append((b.cle, "texte hors de la hiérarchie du kit", round(min(t_), 2), round(max(t_), 2)))
+                    # ses nombres : ceux du chapitre (quatre chiffres significatifs), jamais l'arrondi de l'écran
+                    vus_ = " ".join(x["text"].strip() for x in sp)
+                    for vo in volets:
+                        val_ = v["valeur"] if vo["genre"] == "eq" else abs(vo["sigma"] if vo["genre"] == "sigma" else vo["tau"])
+                        attendus_ = [VU.fmt(val_), "= " + VU.fmt(vo["limite"][1])]
+                        if any(a_ not in vus_ for a_ in attendus_) or (M.r1(val_) != VU.fmt(val_) and M.r1(val_) in vus_.split()):
+                            f_.append((b.cle, "nombres", attendus_, vus_[:80]))
+                    if VU.fmt(v["valeur"]) not in pg.get_text():
+                        f_.append((b.cle, "valeur absente du chapitre", VU.fmt(v["valeur"])))
                     ch_ = chevauchent8(sp)
                     if ch_:
                         f_.append((b.cle, "chevauchement", ch_[:2]))
+        # (NA5 4/4) le blanc en bas des colonnes de calcul, hors la dernière écrite de chaque note
+        for rd in rds_:
+            cad_ = [(c_["page"], fr_.y - fr_.bottom, fr_.y < fr_.top - 1) for c_ in rd.note.disposition for fr_ in c_["cadres"]]
+            der_ = max((j_ for j_, x_ in enumerate(cad_) if x_[2]), default=-1)
+            blancs_ = [round(x_[1], 1) for x_ in cad_[:der_]]
+            if blancs_ and max(blancs_) > BLANC8:
+                f_.append(("colonne", "blanc", max(blancs_)))
     return f_, n_, (round(min(mins_), 2) if mins_ else None), [rd.note.pages for rd in rds_]
 
 
@@ -636,6 +664,22 @@ try:
 finally:
     VU.figure_contraintes = vrai_fig
 chk("mutation — la note sans le dessin (avant le 13/12) : le contrôle rougit", bool(m8[0]) and m8[1] == 0, m8[:2])
+vrai_harm = VU.harmoniser
+VU.harmoniser = lambda svg, volets, valeurs: svg
+try:
+    m8h = fautes8("la barre neuve")
+finally:
+    VU.harmoniser = vrai_harm
+chk("mutation NA5 4/4 — le dessin de l'écran tel quel (ses polices : la valeur à 12,6 pt ; son arrondi : « 84,2 ») : le "
+    "contrôle rougit", any(x[1] in ("texte hors de la hiérarchie du kit", "nombres") for x in m8h[0]), m8h[0][:3])
+vrai_flot = VU.Figure
+VU.Figure = lambda *a, **k: vrai_flot(*a, **dict(k, flottante=False))
+try:
+    m8f = fautes8("un poteau comprimé et fléchi (efforts imposés, annexe A)")
+finally:
+    VU.Figure = vrai_flot
+chk("mutation NA5 4/4 — un chapitre renvoyé entier avec son dessin (le dessin ne le suit plus) : le contrôle du blanc rougit",
+    any(x[:2] == ("colonne", "blanc") for x in m8f[0]), m8f[0][:3])
 vrai_larg, vrai_dal = VU.LARGEUR_CONTRAINTES, VU.dessin_a_largeur
 VU.LARGEUR_CONTRAINTES = 450.0
 VU.dessin_a_largeur = lambda faire_, fs=0.0: vrai_dal(faire_, 0.0)

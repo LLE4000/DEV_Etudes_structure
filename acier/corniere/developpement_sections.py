@@ -22,9 +22,16 @@ Rien du moteur n'est recalculé : chaque case est une substitution que le moteur
 - sous le tableau, OÙ est chaque coupe (s et t de chaque section, la distance du maximum au pied du congé, la face du
   trou, les cellules du classeur), puis les lignes propres à une coupe : t(s) au maximum du congé, d0 et bnet.
 
-Des coupes qui ne partagent pas leur chaîne commune, leurs données ou la formule d'une colonne ne partagent pas un
-tableau : l'aile en a alors plusieurs (le pivot haut de l'équilibre : la section 3 sous le pivot n'a pas le moment de
-la section 4 ; une section nette d'une autre combinaison que les sections).
+Des coupes qui ne partagent pas la formule d'une colonne, la source de N ou de V, ou la chaîne qu'elles LISENT (une
+autre combinaison) ne partagent pas un tableau : l'aile en a alors plusieurs — le moment change de formule (le pivot
+haut de l'équilibre : M = R·(X′ − e/2) sous le pivot ; B à u_V = 0 : M = H·(sc − s) sous l'ancrage), N et V changent
+de source (B : N = −R pour 3 et 4, V = H au maximum), ou la combinaison change ce qu'une formule lit. Les coupes de même
+signature sont dans le MÊME tableau, quel que soit leur ordre (NA5 4/4 : 3 et ◉ d'une même combinaison, 4 d'une autre,
+font deux tableaux, plus trois). La chaîne d'une coupe est celle qu'elle LIT (``Ligne.lue`` : les lignes qu'emploient
+ses cases, sa dernière ligne et la source de N et V, puis, de proche en proche, celles qu'emploient ces lignes) : une
+ligne que rien ne lit ne s'imprime pas (B : Y′, ya, bras et H quand N = −R et V = 0). Dans un chapitre, une ligne de
+chaîne ne se répète que si un tableau intermédiaire a redéfini son symbole (``ecrite``), et les données ne
+s'impriment qu'une fois (un tableau suivant n'écrit que celles qui changent).
 
 COPIES NOMMÉES (une formule que le moteur écrit autrement, ou un intermédiaire qu'il ne garde pas ; chacune prouvée par
 la case qui l'emploie) :
@@ -80,16 +87,17 @@ class Ligne:
     propres: list
     donnees: Dict[str, tuple]
     fin: object
+    lue: list = field(default_factory=list)       # (NA5 4/4) la part de ``chaine`` que la coupe lit (``_lue``)
 
     @property
     def cle(self):
         return self.v["cle"]
 
     def signature(self):
-        """Ce que deux coupes d'un même tableau partagent : la formule de chaque colonne, la chaîne commune, les
-        données (hors b, qui peut devenir une colonne)."""
+        """Ce que deux coupes d'un même tableau partagent : la formule de chaque colonne, la chaîne qu'elles lisent,
+        les données (hors b, qui peut devenir une colonne)."""
         cols = tuple((k, _formule(s)) for k, s in self.cellules.items() if k not in LIEUX)
-        return (cols, tuple(FO.cle_identique(s) for _k, s in self.chaine),
+        return (cols, tuple(FO.cle_identique(s) for _k, s in self.lue),
                 tuple(sorted((k, round(float(v[0]), 9)) for k, v in self.donnees.items() if k != "b")))
 
 
@@ -199,7 +207,29 @@ def _ligne(R, v) -> Ligne:
         for val in s.vals.values():
             if val[0] not in noms and val[0] not in LIMITES and val[0] not in donnees:
                 donnees[val[0]] = (val[1], unites.get(val[0], "mm"), val)
-    return Ligne(v, cellules, chaine, propres, donnees, fin)
+    ln = Ligne(v, cellules, chaine, propres, donnees, fin)
+    ln.lue = _lue(ln, R)
+    return ln
+
+
+def _lue(ln: Ligne, R) -> list:
+    """(NA5 4/4) La chaîne que la coupe LIT : les lignes dont le symbole est employé par une de ses cases, par sa
+    dernière ligne (η) ou par la source de N et V (« V = H »), puis, de proche en proche, celles qu'emploient ces
+    lignes ; une case calculée de la coupe (M, W, σ…) se lit dans sa ligne, jamais dans la chaîne (B à u_V = 0 : le
+    maximum a son M = H·(sc − s), le moment constant des sections 3 et 4 ne le concerne pas)."""
+    lus = {val[0] for s in list(ln.cellules.values()) + [ln.fin.eta] for val in s.vals.values()}
+    for sym in ("N", "V"):
+        if sym in ln.donnees:
+            src = _source(sym, ln.donnees[sym][0], ln, R)
+            if src:
+                lus.add(src.lstrip("−"))
+    lus -= {k for k, s in ln.cellules.items() if s.template}
+    out = []
+    for k, s in reversed(ln.chaine):
+        if s.nom in lus:
+            out.append((k, s))
+            lus |= {val[0] for val in s.vals.values()}
+    return out[::-1]
 
 
 def _source(sym: str, x: float, ln: Ligne, R) -> Optional[str]:
@@ -234,7 +264,7 @@ def _donnees(g: Groupe, R) -> List[tuple]:
     ln = g.lignes[0]
     L = R.res["corniere"]["L"]
     donnees = dict(ln.donnees)
-    noms = set(g.colonnes) | {s.nom for _k, s in ln.chaine}
+    noms = set(g.colonnes) | {s.nom for _k, s in ln.lue}
     sources = {sym: _source(sym, x, ln, R) for sym, (x, _u, _v) in donnees.items() if sym in ("N", "V")}
     if any(s in ("R", "−R") for s in sources.values()) and "R" not in donnees and "R" not in noms:
         r_ = R.res["efforts"]["R"]
@@ -277,10 +307,30 @@ def _lieu(R, ln: Ligne) -> str:
     return f"{ETIQUETTES[k]} : {quoi}" + (f" ({cel})" if cel else "")
 
 
+def regrouper(lignes: List[Ligne]) -> List[Groupe]:
+    """(NA5 4/4) Les tableaux d'une aile : les coupes de même signature dans le même tableau, quel que soit leur ordre
+    (3 et ◉ d'une combinaison, 4 d'une autre : deux tableaux) ; les tableaux dans l'ordre de leur première coupe."""
+    groupes: List[Groupe] = []
+    for ln in lignes:
+        g = next((g for g in groupes if g.lignes[0].signature() == ln.signature()), None)
+        if g is None:
+            groupes.append(Groupe([ln]))
+        else:
+            g.lignes.append(ln)
+    return groupes
+
+
+def ecrite(courant: Dict, s: Sub) -> bool:
+    """(NA5 4/4) La ligne ``s`` est-elle déjà lisible au-dessus du tableau ? Oui si la DERNIÈRE ligne de son symbole
+    écrite dans le chapitre (``courant`` : symbole → clé de la ligne) est elle : un tableau intermédiaire qui l'a
+    redéfinie (une autre combinaison) la fait réécrire."""
+    return courant.get(s.nom) == FO.cle_identique(s)
+
+
 def ailes(R) -> List[Aile]:
-    """Les deux chapitres des sections (``Aile``), dans l'ordre d'impression ; chaque tableau a ses données, sa chaîne
-    commune (reprises comprises : ``vues`` est le registre des lignes déjà écrites, la largeur efficace d'abord) et la
-    ligne de ses lieux."""
+    """Les deux chapitres des sections (``Aile``), dans l'ordre d'impression ; chaque tableau a ses données (celles qui
+    changent depuis le tableau précédent du chapitre), sa chaîne commune (reprises comprises : ``vues`` est le registre
+    des lignes déjà écrites, la largeur efficace d'abord ; ``courant``, celui du chapitre) et la ligne de ses lieux."""
     par = {c.key: c for c in R.checks if c.active}
     vues: Dict = {}
     for fcle, s in (DV._lignes_bloc(R.res, DV.CLE_LARGEUR) if FO.bloc(R.res, DV.CLE_LARGEUR) else []):
@@ -289,30 +339,26 @@ def ailes(R) -> List[Aile]:
     out = []
     for aile in (HORIZONTALE, VERTICALE):
         cle = CLES[aile]
-        lignes = [_ligne(R, par[k].v) for k in ORDRE[aile] if k in par]
-        groupes: List[Groupe] = []
-        for ln in lignes:
-            if groupes and groupes[-1].lignes[0].signature() == ln.signature():
-                groupes[-1].lignes.append(ln)
-            else:
-                groupes.append(Groupe([ln]))
-        reprises_ici = set()                          # (une reprise déjà écrite dans ce chapitre ne s'y répète pas)
+        groupes = regrouper([_ligne(R, par[k].v) for k in ORDRE[aile] if k in par])
+        courant: Dict = {}                            # (symbole → la dernière ligne de ce symbole écrite ici)
+        ecrites: Dict = {}                            # (symbole → la dernière donnée écrite ici)
         for g in groupes:
             bs = {round(float(ln.cellules["b"].res), 9) for ln in g.lignes}
             g.colonnes = [k for k in COLONNES if k in g.lignes[0].cellules and (k != "b" or len(bs) > 1)]
-            g.donnees = _donnees(g, R)
+            g.donnees = [(s_, t) for s_, t in _donnees(g, R) if ecrites.get(s_) != t]
+            ecrites.update(g.donnees)
             reprises = []
-            for fcle, s in g.lignes[0].chaine:
+            for fcle, s in g.lignes[0].lue:
+                if ecrite(courant, s):
+                    continue                          # (lisible plus haut dans ce chapitre)
                 deja = vues.get(FO.cle_identique(s))
-                if deja == cle or FO.cle_identique(s) in reprises_ici:
-                    continue                          # (écrite plus haut dans ce chapitre)
-                if deja is not None:
+                if deja is not None and deja != cle:
                     reprises.append((deja, s))
-                    reprises_ici.add(FO.cle_identique(s))
                 else:
                     g.communes.append(s)
                     if fcle in FO.CHAINE:
-                        vues[FO.cle_identique(s)] = cle
+                        vues.setdefault(FO.cle_identique(s), cle)
+                courant[s.nom] = FO.cle_identique(s)
             if reprises:
                 g.communes.insert(0, Texte(DV._reprise(reprises)))
             g.lieux = " · ".join(_lieu(R, ln) for ln in g.lignes)
@@ -333,6 +379,6 @@ def chaines(R) -> List[tuple]:
         ls = []
         for g in a.groupes:
             imprimees = {id(s) for s in g.communes}
-            ls += [(fcle, s) for fcle, s in g.lignes[0].chaine if id(s) in imprimees]
+            ls += [(fcle, s) for fcle, s in g.lignes[0].lue if id(s) in imprimees]
         out.append((a.cle, ls))
     return out

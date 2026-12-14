@@ -251,6 +251,11 @@ efforts avec le repère du joint en tête du transport ; les hypothèses n'ont p
 de gorge au point qui gouverne sous le croquis ; « dimensionnant : Contrainte de comparaison · haut, … ». Preuve :
 `tests/test_note_a3_relecture.py` § 17.
 
+**Réponses du propriétaire du 13/12/2026 (lot NA5)** — « Lot du 13/12/2026 (NA5) » de `docs/acier/NOTES_A3.md`, décisions
+3, 5 et 6 : les hypothèses indispensables seulement (le domaine, l'acier de référence, le hors-domaine), un récapitulatif
+quand le document a plusieurs cas, les moments en « kNm » ; le taux près de 100 % à deux décimales reste à trancher.
+Preuves : `tests/test_soudures_note.py`, `tests/test_note_soudures.py`, `tests/test_note_a3.py` § 14.
+
 *Avant — refaite le 07/12/2026 (RS5, partie 2) : une note qui se lit comme une note faite à la main.* `acier/soudures/note.py`
 (la mise en page, kit `ndc_pdf`), `note_calcul.py` (les lignes : chaque formule avec ses nombres substitués, son résultat
 et son unité), `croquis.py` (le peintre PDF de la SCÈNE commune, `scene.py`). Par cas, A4 paysage :

@@ -120,6 +120,10 @@ ETATS = {
     # (audit du 28/11/2026, COR-E07 — le harnais suit : le moteur a une formule de plus, M_sous_pivot_A = R·(X′ − e/2) sous le
     #  pivot quand y_c > e ; « chaque gabarit sert au moins une fois » demande un état qui l'imprime)
     "A équilibre, pivot haut y_c = 40 (S3 sous le pivot)": etat(corniere(nom="Pivot haut", mode="equilibre", yc=40)),
+    # (NA5 4/4, relecture : 3 et ◉ dans une combinaison, 4 dans une autre — deux tableaux sur l'aile verticale, pas trois)
+    "A équilibre, pivot y_c = 20, Δy = 5, u_V = 10 (deux combinaisons sur l'aile verticale)": etat(corniere(
+        nom="Pivot 20", profil="L 200x200x20", mode="equilibre", R=90, X=75, dx=5, Y=60, dy=5, a=120, n=4, d=20, yc=20, uV=10,
+        aile_horizontale="B")),
 }
 NOM = "Façade « Est » & l'atelier \"Nord\""
 CHANTIER = "Résidence d'Été & Cie — « Lot 2 »"
@@ -227,8 +231,9 @@ def ecarts_parite(e, octets, rendus):
         lignes_calc = [re.sub(r"\s+", " ", x).strip() for x in "\n".join(tx[i:i + k]).splitlines()]
         rangs = [rg for _cle, tab in r.note.tableaux_imprimes for rg in tab.rangees]
         coupes = [ln for a in DS.ailes(DV.resultat(res)) for ln in a.lignes]
-        if [ln.cle for ln in coupes] != [v["cle"] for a_ in (("S1", "S2", "max_h"), ("S3", "S4", "max_v", "nette"))
-                                          for v in res["verifications"] if v["cle"] in a_] or len(rangs) != len(coupes):
+        # (NA5 4/4 : une coupe va au tableau de sa signature, quel que soit son ordre — 3, ◉ | 4 — : l'ordre de l'écran
+        #  vaut tableau par tableau, chaque vérification une fois)
+        if sorted(ln.cle for ln in coupes) != sorted(v["cle"] for v in res["verifications"]) or len(rangs) != len(coupes):
             out.append(f"« {nom} » : {len(rangs)} lignes de tableau pour {len(coupes)} vérifications")
         for rg, ln in zip(rangs, coupes):
             v = ln.v
@@ -253,12 +258,15 @@ def ecarts_parite(e, octets, rendus):
         # les résultats des formules du moteur (hors les taux partiels, bornés par η, et les lignes de la chaîne d'un
         # maximum du congé de la méthode historique que son tableau écrit par des copies nommées : DS.REECRITES) et les
         # limites
+        # (NA5 4/4, relecture : une ligne de la chaîne qu'aucune case de la coupe ne lit n'est pas imprimée — B : Y′, ya,
+        #  bras et H quand N = −R et V = 0 ; le contrôle « chaque ligne de chaîne imprimée est lue » est au § 5 bis)
+        non_lues = {ln.cle: {k_ for k_, _s in ln.chaine} - {k_ for k_, _s in ln.lue} for ln in coupes}
         for b, subs in FO.toutes(res):
             if b["cle"] == "materiau":
                 continue
             reecrites = DS.reecrites(res, b["cle"])
             for f_, s in zip(b["formules"], subs):
-                if s.nd == -1 or f_["cle"] in reecrites:
+                if s.nd == -1 or f_["cle"] in reecrites or f_["cle"] in non_lues.get(b["cle"], ()):
                     continue
                 if not O.present(nombre(s.res), calc):
                     out.append(f"« {nom} » : résultat « {FO.rendre(s)} » absent")
@@ -610,6 +618,8 @@ chk("mutation « le plan de principe absent » (sa page sans le plan) : la parit
 # tableaux, avec sa ligne de vérité (« pas un calcul par éléments finis »). Chaque contrôle a sa version cassée exprès.
 import dataclasses  # noqa: E402
 from acier.corniere import note_a3_plan as PL  # noqa: E402
+from acier.corniere import note_a3_carte as CA  # noqa: E402
+from acier.note_a3.page import TableauCalcul  # noqa: E402
 from acier.corniere import schemas as SC  # noqa: E402
 
 
@@ -618,7 +628,7 @@ AILES = DS.ailes        # (la référence des contrôles : les tableaux que le c
 
 def fautes_na5(e, octets, rendus, sans=False):
     """Les fautes NA5 d'une note : (deux tableaux, une ligne par coupe, cases du moteur, carte, ligne de vérité)."""
-    f = {k: [] for k in ("tableaux", "lignes", "cases", "carte", "verite")}
+    f = {k: [] for k in ("tableaux", "lignes", "cases", "carte", "verite", "chaine")}
     tx = pages_brutes(octets)
     for c, r in zip(e["cornieres"], rendus):
         res = MO.verifier(c)
@@ -638,7 +648,7 @@ def fautes_na5(e, octets, rendus, sans=False):
             n_ = sum(1 for x in lignes_calc if re.match(rf"^\d+ {re.escape(TX.titre(v))}( |$)", x))
             if n_ != 1:
                 f["tableaux"].append(f"« {nom} » : « {TX.titre(v)} » {n_} fois en tête de ligne (le récapitulatif seul)")
-        # une ligne par coupe : 1, 2, ◉ ; 3, 4, ◉ (et la section nette) — dans l'ordre de l'écran
+        # une ligne par coupe : 1, 2, ◉ ; 3, 4, ◉ (et la section nette) — dans l'ordre de l'écran, tableau par tableau
         par_aile = {}
         for k, tab in r.note.tableaux_imprimes:
             par_aile.setdefault(k, []).extend(rg.etiquette for rg in tab.rangees)
@@ -647,6 +657,33 @@ def fautes_na5(e, octets, rendus, sans=False):
             ver = [DS.ETIQUETTES[v["cle"]] for v in res["verifications"] if v["aile"] == a.aile]
             if par_aile.get(a.cle) != attendu_[a.cle] or sorted(par_aile.get(a.cle, [])) != sorted(ver):
                 f["lignes"].append(f"« {nom} » : {a.cle} {par_aile.get(a.cle)} au lieu de {ver}")
+        # (NA5 4/4) des tableaux d'une aile qui ont la même signature n'en font qu'un, quel que soit l'ordre des coupes ;
+        # chaque ligne de chaîne imprimée au-dessus d'un tableau est lue par un en-tête de ce tableau ou par une ligne
+        # imprimée après elle ; une donnée n'est imprimée qu'une fois par chapitre
+        for a in ailes:
+            sig = [g.lignes[0].signature() for g in a.groupes]
+            if len(set(sig)) != len(sig):
+                f["chaine"].append(f"« {nom} » : {a.cle}, deux tableaux de même signature {[[ln.cle for ln in g.lignes] for g in a.groupes]}")
+        for b_ in [b_ for g_ in r.note.P.groupes for b_ in g_.blocs if b_.cle in ("aile_h", "aile_v")]:
+            seg, donnees_ = [], []
+            for x in b_.lignes:
+                if isinstance(x, TableauCalcul):
+                    lus_ = [c_.formule for c_ in x.colonnes] + [x.taux.partition(" = ")[2]]
+                    for i_, y in enumerate(seg):
+                        if y.pleine or y.note or not y.resultat or y.gauche.split(" = ")[0] in ("t", "t(s)", "d0", "bnet"):
+                            continue
+                        sym_ = y.gauche.split(" = ")[0]
+                        apres_ = lus_ + [z.gauche.partition(" = ")[2] for z in seg[i_ + 1:]]
+                        if not any(re.search(rf"(?<![\w′]){re.escape(sym_)}(?![\w′])", z) for z in apres_):
+                            f["chaine"].append(f"« {nom} » : {b_.cle}, « {y.gauche} » imprimée, lue par aucune formule")
+                    seg = []
+                    continue
+                seg.append(x)
+                if getattr(x, "pleine", False) and " = " in x.gauche and "(§" not in x.gauche:
+                    donnees_ += x.gauche.split(" · ")
+            doubles = sorted({d_ for d_ in donnees_ if donnees_.count(d_) > 1})
+            if doubles:
+                f["chaine"].append(f"« {nom} » : {b_.cle}, données imprimées deux fois {doubles}")
         # chaque case : la grandeur du moteur, au chiffre de la note (σéq, η, W, s, t)
         rangs = [rg for _k, tab in r.note.tableaux_imprimes for rg in tab.rangees]
         cols = [[c_.symbole for c_ in tab.colonnes] for _k, tab in r.note.tableaux_imprimes for _rg in tab.rangees]
@@ -699,7 +736,7 @@ def fautes_na5(e, octets, rendus, sans=False):
     return f
 
 
-F5 = {k: [] for k in ("tableaux", "lignes", "cases", "carte", "verite")}
+F5 = {k: [] for k in ("tableaux", "lignes", "cases", "carte", "verite", "chaine")}
 for nom_e, (octets, rendus) in NOTES.items():
     for k_, v_ in fautes_na5(ETATS[nom_e], octets, rendus).items():
         F5[k_] += [f"{nom_e} : {x}" for x in v_]
@@ -709,22 +746,37 @@ for k_, v_ in fautes_na5(e_a, o_s, r_s, sans=True).items():
 chk(f"NA5 : DEUX tableaux, « Aile horizontale » et « Aile verticale » (un par combinaison commune) ; plus aucun chapitre par "
     f"section, chaque vérification nommée au seul récapitulatif ({len(NOTES)} états et le défaut sans taux)", not F5["tableaux"],
     F5["tableaux"][:3])
-chk("NA5 : une ligne par coupe, dans l'ordre de l'écran — 1, 2, ◉ ; 3, 4, ◉, section nette", not F5["lignes"], F5["lignes"][:3])
+chk("NA5 : une ligne par coupe, dans l'ordre de l'écran tableau par tableau — 1, 2, ◉ ; 3, 4, ◉, section nette", not F5["lignes"], F5["lignes"][:3])
 chk("NA5 : chaque case est la grandeur du moteur au chiffre de la note (s, t, W, σ, τ, σéq ; η par la règle de l'écran)",
     not F5["cases"], F5["cases"][:3])
 chk("NA5 : la carte de von Mises est posée, lisible (≥ 6 pt), aux mailles et aux couleurs de l'écran, ses nombres ceux des "
     "tableaux (σéq des sections, σéq et s des maxima, le haut de la barre), sans % sans les taux", not F5["carte"], F5["carte"][:3])
 chk("NA5 : la ligne de vérité sous la carte — des contraintes de poutre, « pas un calcul par éléments finis »", not F5["verite"],
     F5["verite"][:3])
+chk("NA5 4/4 : une aile n'a qu'un tableau par signature (les coupes regroupées quel que soit leur ordre) ; chaque ligne de "
+    "chaîne imprimée est lue par une formule ; une donnée n'est imprimée qu'une fois par chapitre", not F5["chaine"],
+    F5["chaine"][:3])
+NB_TABLEAUX = {nom_e: [len(a.groupes) for c_ in e_["cornieres"] for a in AILES(DV.resultat(MO.verifier(c_)))]
+               for nom_e, e_ in ETATS.items() if "Ancienne" not in str(e_)}
+chk("NA5 4/4 : deux tableaux par aile au plus, et un seul pour l'aile horizontale — un second tableau quand la formule d'une "
+    f"grandeur, la source de N ou V ou la combinaison lue changent ({sum(max(v) > 1 for v in NB_TABLEAUX.values())} états sur "
+    f"{len(NB_TABLEAUX)} en ont deux)", all(max(v) <= 2 and all(n_ == 1 for n_ in v[0::2]) for v in NB_TABLEAUX.values()),
+    {k: v for k, v in NB_TABLEAUX.items() if max(v) > 2 or any(n_ != 1 for n_ in v[0::2])})
+import inspect  # noqa: E402
+chk("NA5 4/4 : la vue « contraintes » de l'écran n'a pas de crochet pour la note (schemas.py, l'empreinte de calcul du "
+    "module, ne bouge pas quand la note change) : la note pose ses nombres sur le dessin de l'écran (note_a3_carte)",
+    list(inspect.signature(SC.contraintes).parameters) == ["res", "fs", "interactif"])
 
 
-def casse(objet, attr, valeur, quoi):
-    """La note par défaut avec ``objet.attr`` remplacé par ``valeur`` : les fautes NA5 de la clé ``quoi``."""
+def casse(objet, attr, valeur, quoi, e=None):
+    """La note par défaut (ou celle de l'état ``e``) avec ``objet.attr`` remplacé par ``valeur`` : les fautes NA5 de la
+    clé ``quoi``."""
+    e = e or e_a
     vrai = getattr(objet, attr)
     setattr(objet, attr, valeur)
     try:
-        o_, r_ = note(e_a)[:2]
-        return fautes_na5(e_a, o_, r_)[quoi]
+        o_, r_ = note(e)[:2]
+        return fautes_na5(e, o_, r_)[quoi]
     finally:
         setattr(objet, attr, vrai)
 
@@ -757,7 +809,7 @@ chk("NA5 cassée exprès : une case arrondie à trois chiffres (« 177,3 » → 
     casse(SE, "nombre", lambda s_: vrai_nombre(s_).split(",")[0] if s_.nom == "σ" else vrai_nombre(s_), "cases") != [])
 chk("NA5 cassée exprès : le maximum de la carte écrit comme l'écran (« 85,2 % · s = 26,5 ») — le contrôle de la carte rougit",
     casse(SE.EtiquettesCarte, "maximum", lambda self, aile: "85,2 % · s = 26,5", "carte") != [])
-vrai_carte = PL.carte
+vrai_carte = CA.carte
 
 
 def carte_recoloree(res, et):
@@ -772,7 +824,23 @@ def carte_recoloree(res, et):
 
 
 chk("NA5 cassée exprès : la carte de la note à une autre échelle de couleurs que l'écran — le contrôle de la carte rougit",
-    casse(PL, "carte", carte_recoloree, "carte") != [])
+    casse(CA, "carte", carte_recoloree, "carte") != [])
+def _consecutives(lignes):
+    """Le regroupement d'avant (NA5 1/3) : seules des coupes CONSÉCUTIVES de même signature partagent un tableau."""
+    groupes = []
+    for ln in lignes:
+        if groupes and groupes[-1].lignes[0].signature() == ln.signature():
+            groupes[-1].lignes.append(ln)
+        else:
+            groupes.append(DS.Groupe([ln]))
+    return groupes
+
+
+E_PIVOT = ETATS["A équilibre, pivot y_c = 20, Δy = 5, u_V = 10 (deux combinaisons sur l'aile verticale)"]
+chk("NA5 4/4 cassée exprès : le regroupement d'avant (coupes consécutives) — 3, 4 et ◉ en trois tableaux, le contrôle des "
+    "signatures rougit", casse(DS, "regrouper", _consecutives, "chaine", E_PIVOT) != [])
+chk("NA5 4/4 cassée exprès : toute la chaîne du moteur imprimée (B : Y′, ya, bras et H, que rien ne lit) — le contrôle des "
+    "lignes lues rougit", casse(DS, "_lue", lambda ln, R_: list(ln.chaine), "chaine", ETATS["B, Y = 85"]) != [])
 chk("NA5 cassée exprès : la ligne de vérité sans « pas un calcul par éléments finis » — son contrôle rougit",
     casse(SE, "VERITE", SE.VERITE.replace(" : pas un calcul par éléments finis", ""), "verite") != [])
 

@@ -1397,6 +1397,12 @@ l'ordre de l'écran.
   barre et ses efforts dans la colonne grise ; le récapitulatif du document est celui du kit
   (`acier/note_a3/recapitulatif.py`). Les contraintes dans la section (mise à jour 1) restent hors de la note : une
   décision du propriétaire, à prendre. Preuve : `tests/test_note_a3_relecture.py` § 17.
+- **Réponses du propriétaire du 13/12/2026 (lot NA5)** — « Lot du 13/12/2026 (NA5) » de `docs/acier/NOTES_A3.md`,
+  décisions 3 à 6 : huit lignes d'hypothèses au plus (la classe de la section et la dispense hw/tw y restent) ; le dessin
+  des contraintes dans la section revient sous les chapitres qu'il illustre, écrit comme la note (7 à 8 pt, quatre
+  chiffres significatifs) et qui suit son chapitre à la colonne suivante quand il ne tient pas avec lui ; pas de
+  récapitulatif pour une seule barre ; les moments en « kNm ». Preuves : `tests/test_note_profil.py` § 8,
+  `tests/test_note_a3.py` § 14.
 
 ## 10. À confirmer par le bureau
 

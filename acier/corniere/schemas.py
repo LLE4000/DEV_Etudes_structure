@@ -967,43 +967,8 @@ def moments(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> D
 
 
 # ====================================================================== les contraintes : le maillage de von Mises
-def _etiquettes_sections(s: List, places: Dict[int, Tuple[float, float]], etiquettes, fs: float):
-    """(NA5, la note) Le texte de chaque section à côté de sa pastille, du côté libre : la section 1 à droite, la 2 à
-    gauche (sous l'aile horizontale, ou au-dessus en B), les 3 et 4 à gauche de l'aile verticale, alignées sur la plus
-    éloignée des deux pastilles ; deux étiquettes trop proches s'écartent l'une de l'autre."""
-    boites = []
-    x34 = min(places[3][0], places[4][0]) - 1.0 * fs
-    for num in (1, 2, 3, 4):
-        txt = etiquettes.section(num)
-        if not txt:
-            continue
-        x, y = places[num]
-        w = _tw(txt, 0.9 * fs)
-        if num == 1:
-            x0, ancre = x + 1.0 * fs, "start"
-        elif num == 2:
-            x0, ancre = x - 1.0 * fs, "end"
-        else:
-            x0, ancre = x34, "end"
-        gauche = x0 if ancre == "start" else x0 - w
-        for (g2, y2, w2) in boites:
-            if abs(y2 - y) < 1.0 * fs and gauche < g2 + w2 and g2 < gauche + w:
-                y = y2 - 1.05 * fs if y <= y2 else y2 + 1.05 * fs
-        boites.append((gauche, y, w))
-        s.append(_text(["tx"], x0, y + 0.32 * fs, txt, 0.9 * fs, ancre))
-
-
-def contraintes(res: Dict, fs: Optional[float] = None, interactif: bool = True, etiquettes=None) -> Dessin:
-    """Le champ de von Mises de l'enveloppe, maille par maille (voir l'en-tête du module).
-
-    ``etiquettes`` (NA5, 13/12/2026 : la carte dans la note A3, à côté des tableaux des sections) : ce que la NOTE écrit
-    sur la carte, aux mêmes nombres que ses tableaux — None : l'écran, inchangé. Sinon un objet qui donne
-    ``maximum(aile)`` (le texte du maximum ◉ de l'aile), ``section(num)`` (le texte posé à côté de la pastille de la
-    section, ou None), ``haut`` (None, ou ``(taux, texte σéq, texte du taux)`` : le haut de la barre de couleur et ses
-    deux étiquettes — le plus grand maximum des tableaux, au lieu de celui du maillage), ``pourcent`` (faux : la barre
-    n'est graduée qu'en N/mm², « sans les taux ») et ``lignes`` (les rangs des trois lignes de l'écran gardées sous le
-    dessin ; None : les trois).
-    Rien d'autre ne change : les mailles, leurs couleurs, l'échelle, la déformée."""
+def contraintes(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Dessin:
+    """Le champ de von Mises de l'enveloppe, maille par maille (voir l'en-tête du module)."""
     if res.get("maillage") is None or res.get("diagrammes") is None:
         raise ValueError("pas de maillage dans ce résultat (calculer(…, diagrammes=False))")
     g, sec, cfg, mat = res["geometrie"], res["section"], res["configuration"], res["materiau"]
@@ -1084,17 +1049,15 @@ def contraintes(res: Dict, fs: Optional[float] = None, interactif: bool = True, 
     #     horizontale, 3, 4 côté support ; congé étroit : la pastille de la section au nu est décalée d'un cran
     etag = r < 1.9 * fs
     d1, d2 = 2.2 * fs, (3.9 * fs if etag else 2.2 * fs)
-    pastilles, places = [], {}
+    pastilles = []
     for num, s_, d_ in ((1, e + r, d1), (2, e, d2)):
         px, py = deplace(s_, yv(0.0))
         s.append(_path(["sl"], [[(px, py), (px, py - k * d_)]]))
         pastilles.append(_pastille(px, py - k * d_, num, fs))
-        places[num] = (px, py - k * d_)
     for num, s_, d_ in ((3, e + r, d1), (4, e, d2)):
         px, py = deplace(0.0, yv(s_))
         s.append(_path(["sl"], [[(px, py), (px - d_, py)]]))
         pastilles.append(_pastille(px - d_, py, num, fs))
-        places[num] = (px - d_, py)
     x_gauche = -d2 - 1.2 * fs                       # le bord gauche des pastilles 3 et 4
     # --- l'axe de l'ancrage et ses positions ± dy, en repères courts HORS de la pièce (à l'ancrage la déformée est nulle)
     ya = yv(Y)
@@ -1112,7 +1075,7 @@ def contraintes(res: Dict, fs: Optional[float] = None, interactif: bool = True, 
             xm, ym = mx["s"] + dx_bloc, yv(u) + k * ih(mx["s"])
         else:
             xm, ym = u + iv(mx["s"]), yv(mx["s"])
-        txt = f"{_pct(mx['taux'])} · s = {_num(mx['s'], 1)}" if etiquettes is None else etiquettes.maximum(aile)
+        txt = f"{_pct(mx['taux'])} · s = {_num(mx['s'], 1)}"
         w = _tw(txt, fs)
         if aile == HORIZONTALE:
             xl, yl = xm + 1.2 * fs + w / 2, yv(-4.9 * fs if etag else -3.9 * fs) - k * 1.5 * fs + k * ih(mx["s"])
@@ -1124,17 +1087,11 @@ def contraintes(res: Dict, fs: Optional[float] = None, interactif: bool = True, 
         s += [_circle(["gv"], xm, ym, 0.5 * fs), _circle(["gvd"], xm, ym, 0.2 * fs)]
         _label(s, xl, yl + 0.34 * fs, txt, fs)
     s += pastilles
-    if etiquettes is not None:
-        _etiquettes_sections(s, places, etiquettes, fs)
     # --- la barre de couleur : de 0 au MAXIMUM du maillage (§ 9.9 : l'échelle s'arrête là où le maillage s'arrête, et dit
     #     sa valeur) ; graduée des DEUX côtés : σéq en N/mm² à gauche (la limite écrite si l'échelle l'atteint), le taux
     #     en % à droite ; 50, 100 et 105 % quand ils sont dans l'échelle et assez loin du maximum
     s_lim = mat["sigma_adm"]
     t_haut = max(mz[HORIZONTALE]["max"]["taux"], mz[VERTICALE]["max"]["taux"], max(max(l) for l in TXc), 0.05)
-    haut_note = None if etiquettes is None else etiquettes.haut
-    pourcent = etiquettes is None or etiquettes.pourcent
-    if haut_note is not None:
-        t_haut = haut_note[0]
     xb, wb = larg + 3.8 * fs, 1.0 * fs
     y_b0, y_b1 = max(yv(0.0), yv(0.85 * haut)), min(yv(0.0), yv(0.85 * haut))
     hb = y_b0 - y_b1
@@ -1151,30 +1108,19 @@ def contraintes(res: Dict, fs: Optional[float] = None, interactif: bool = True, 
             grads.append((t_, txt))
     for t_, txt in grads:
         y = y_b0 - t_ / t_haut * hb
-        gauche = "0" if t_ == 0 else _num(t_ * s_lim, 1)
-        if haut_note is not None and t_ == t_haut:
-            gauche, txt = haut_note[1], haut_note[2]
-        s.append(_path(["axe"], [[(xb - 0.35 * fs, y), (xb, y)], [(xb + wb, y), (xb + wb + 0.35 * fs, y)]] if pourcent
-                       else [[(xb - 0.35 * fs, y), (xb, y)]]))
-        s.append(_text(["tx2"], xb - 0.55 * fs, y + 0.3 * fs, gauche, 0.85 * fs, "end"))
-        if pourcent:
-            s.append(_text(["tx2"], xb + wb + 0.55 * fs, y + 0.3 * fs, txt, 0.85 * fs, "start"))
-    if pourcent:
-        s.append(_text(["tx2"], xb + wb / 2, y_b1 - 2.1 * fs, "σéq N/mm²", 0.85 * fs))
-        s.append(_text(["tx2"], xb + wb / 2, y_b1 - 0.9 * fs, f"taux σéq / {_symbole_sigma(mat)}", 0.85 * fs))
-    else:
-        s.append(_text(["tx2"], xb + wb / 2, y_b1 - 0.9 * fs, "σéq N/mm²", 0.85 * fs))
+        s.append(_path(["axe"], [[(xb - 0.35 * fs, y), (xb, y)], [(xb + wb, y), (xb + wb + 0.35 * fs, y)]]))
+        s.append(_text(["tx2"], xb - 0.55 * fs, y + 0.3 * fs, "0" if t_ == 0 else _num(t_ * s_lim, 1), 0.85 * fs, "end"))
+        s.append(_text(["tx2"], xb + wb + 0.55 * fs, y + 0.3 * fs, txt, 0.85 * fs, "start"))
+    s.append(_text(["tx2"], xb + wb / 2, y_b1 - 2.1 * fs, "σéq N/mm²", 0.85 * fs))
+    s.append(_text(["tx2"], xb + wb / 2, y_b1 - 0.9 * fs, f"taux σéq / {_symbole_sigma(mat)}", 0.85 * fs))
     # --- ce que c'est, en trois lignes sous le dessin : des contraintes de poutre, l'enveloppe des positions, le coin
     #     prolongé, la déformée (combinaison, u max réel, amplification), pas un calcul par éléments finis
     ex = _extent(s, fs) or (0.0, 0.0, 1.0, 1.0)
     x0, y_bas = ex[0], ex[3]
-    lignes = ["σ = M·ζ/W + N/A, τ = V/A (poutre, classeur) · enveloppe des positions",
-              "coin : sections 2 et 4 prolongées · pas un calcul par éléments finis",
-              f"déformée élastique · {df['combinaison']['libelle']} · u max = {_num(df['u_max'], 2)} mm · × {_num(amp, 0)}"]
-    if etiquettes is not None and etiquettes.lignes is not None:
-        lignes = [lignes[i] for i in etiquettes.lignes]
-    for i, ligne in enumerate(lignes):
-        s.append(_text(["tx2"], x0, y_bas + (1.9, 3.2, 4.5, 5.8)[i] * fs, ligne, 0.85 * fs, "start"))
+    s.append(_text(["tx2"], x0, y_bas + 1.9 * fs, "σ = M·ζ/W + N/A, τ = V/A (poutre, classeur) · enveloppe des positions", 0.85 * fs, "start"))
+    s.append(_text(["tx2"], x0, y_bas + 3.2 * fs, "coin : sections 2 et 4 prolongées · pas un calcul par éléments finis", 0.85 * fs, "start"))
+    s.append(_text(["tx2"], x0, y_bas + 4.5 * fs, f"déformée élastique · {df['combinaison']['libelle']} · u max = {_num(df['u_max'], 2)} mm · × {_num(amp, 0)}",
+                   0.85 * fs, "start"))
     aria = (f"Contraintes de von Mises sur la cornière {sec['designation']} (configuration {cfg}) : le maillage de l'enveloppe, déformé "
             f"(déformée élastique de la combinaison gouvernante amplifiée × {_num(amp, 0)}, contour d'origine en tirets), chaque maille "
             f"colorée par son taux (du bleu à l'orange jusqu'à 100 %, orange vers rouge de 100 à 105 %, rouge au-delà), le coin maillé par les "

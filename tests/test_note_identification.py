@@ -149,7 +149,9 @@ def ecarts(module: str, octets: bytes, etat: dict) -> list:
                 if plat("DATE·INDICE") not in plat(t) or "03/04/2026 indice C" not in n_:
                     out.append(f"page {i + 2} (plan de principe) : « 03/04/2026 », « indice C » absents du cartouche")
                 continue
-            if module == "profil" and "Récapitulatif des barres" in n_ and "Note de calcul ·" not in n_:
+            # (NA5 4/4, le harnais SUIT la décision du 13/12/2026 : les cornières et les soudures ont, à plusieurs
+            #  éléments, la page de récapitulatif du kit — la même : ni date ni indice, la garde les porte)
+            if module in ("profil", "corniere", "soudures") and "Récapitulatif des " in n_ and "Note de calcul ·" not in n_:
                 continue
             if "03/04/2026 · indice C" not in n_:
                 out.append(f"page {i + 2} : « 03/04/2026 · indice C » absent de l'en-tête")

@@ -258,6 +258,19 @@ def _meme_nombre(a, b):
         return a == b
 
 
+def arrondi_de(a, x):
+    """(NA5 4/4) « a » est-il le nombre ``x`` à sa dernière décimale imprimée, au demi près ? Le même calcul fait par
+    deux chemins du moteur diffère au bruit de la virgule flottante : M = 35 × 87,5/10³ vaut 3,0625 pour une coupe et
+    3,0624999… pour une autre, imprimés « 3,063 » et « 3,062 » — la ligne écrite une fois au-dessus du tableau vaut
+    pour les deux (la tolérance d'un demi-chiffre, pas plus : un autre nombre reste une faute)."""
+    try:
+        v = valeur_imprimee(a.replace("−", "-"))
+    except ValueError:
+        return False
+    dec = len(a.split(",")[1]) if "," in a else 0
+    return abs(v - x) <= 0.5 * 10 ** -dec + 1e-9 * max(1.0, abs(x))
+
+
 def verifier_tableaux(nom, tableaux, chk, moteur=None, echantillon=None):
     """Chaque case de chaque tableau de calcul se refait à la calculette depuis la FORMULE de son en-tête et les
     valeurs de SA ligne (ou celles imprimées autour du tableau) — ``tableaux`` : ``[(étiquette, en-têtes, lignes,
@@ -286,7 +299,7 @@ def verifier_tableaux(nom, tableaux, chk, moteur=None, echantillon=None):
                         fautes["en-tête"].append(f"{tag} · {etiq} · {sym} : en-tête « {formules.get(sym)} », formule « {g} »")
                     for val in s.vals.values():
                         vu = cases.get(val[0], autour.get(val[0]))
-                        if vu is None or not _meme_nombre(vu, terme(val)):
+                        if vu is None or not (_meme_nombre(vu, terme(val)) or (isinstance(val[1], (int, float)) and arrondi_de(vu, val[1]))):
                             fautes["terme"].append(f"{tag} · {etiq} · {sym} : {val[0]} = {terme(val)} lu « {vu} »")
                     e = Expression(m)
                     tol = tolerance(s, e)

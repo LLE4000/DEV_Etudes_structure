@@ -150,14 +150,15 @@ def ligne_recap(cas: Dict, res: Dict, sans: bool) -> RC.Element:
 
 
 # ------------------------------------------------------------------ les hypothèses
+INDICATIF = dict(NC.LECTURES)["bureau_equiv"]  # la lecture du récapitulatif qui nomme γF : « fvw,d/γF (indicatif) »
 
 
 def hypotheses(R: DV.Resultat) -> List[str]:
     """Les hypothèses INDISPENSABLES (réponse du propriétaire du 13/12/2026 : « juste les hypothèses indispensables ») :
     ce que la note couvre (la portée, le hors domaine), la pièce dont l'acier fait la limite et ce qui n'en est pas
-    saisi, une note d'avant recalculée. Le reste s'en va, l'écran le garde : la répartition élastique (les références et
-    les chapitres du groupe ; « pièces rigides » : le hors domaine), la lecture indicative de service (le récapitulatif la
-    marque « indicatif », en information)."""
+    saisi, une note d'avant recalculée, la valeur de γF quand le récapitulatif imprime la lecture indicative de service
+    (« fvw,d/γF ») ; le reste s'en va, l'écran le garde : la répartition élastique (les références et les chapitres du
+    groupe ; « pièces rigides » : le hors domaine), le commentaire de la lecture indicative."""
     res, cas = R.res, R.cas
     out = []
     if res.get("portee"):
@@ -171,7 +172,12 @@ def hypotheses(R: DV.Resultat) -> List[str]:
     # traction — la ligne « où » de son chapitre le dit (« la traction seule »), sans ce chapitre il ne s'applique pas ;
     # l'édition 2024 — le bandeau nomme l'édition du calcul, et choisie, la réserve du moteur va à la conclusion
     # (``referentiel.controles``). (13/12/2026) La lecture indicative de service n'est plus une hypothèse : le
-    # récapitulatif l'imprime en information, marquée « (indicatif) ».
+    # récapitulatif l'imprime en information, marquée « (indicatif) ». (NA5 4/4, la batterie : « fvw,d/γF (indicatif) »
+    # y nomme γF sans sa valeur, que rien d'autre n'écrit — la source d'un coefficient imprimé sans elle reste : la
+    # première phrase de la lecture du moteur, « … : fvw,d/γF (γF = 1,5) », quand le récapitulatif l'imprime)
+    if rf.get("lecture_indicative") and INDICATIF in lectures(R):
+        li = NC._INDICE.sub("", str(rf["lecture_indicative"])).split(" — ")[0]
+        out.append(li[:1].upper() + li[1:] + ".")
     if rf.get("hors_domaine"):
         out.append("Hors domaine : " + " ; ".join(rf["hors_domaine"]) + ".")
     o = res.get("origine") or cas.get("origine")

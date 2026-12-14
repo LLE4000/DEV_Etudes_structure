@@ -36,6 +36,8 @@ Ce qui a été imprimé est relevé, pour les tests : ``blocs_imprimes`` (les v�
 ``limites_imprimees``, ``dessins_poses``, ``colonne_grise``, ``disposition`` (par page : la colonne grise, les cadres
 de calcul) et ``conclusion_posee`` (page, colonne).
 """
+import dataclasses
+
 from ndc_pdf.kit import Frame, mix
 from ndc_pdf.styles import Encre
 from acier.note_a3.cartouche import bandeau_suite
@@ -417,6 +419,19 @@ class NoteA3:
                 self.warnings.append(f"dessin « {f.vue.titre} » : texte à {t.textes[0]:.1f} pt")
         fr.down(2)
 
+    def _figure_suite(self, d, fr, f, b, dessiner=True):
+        """(NA5 4/4) Le dessin flottant ``f`` du chapitre ``b``, posé après lui (en tête de la colonne suivante) : sa
+        légende « <titre de la vue> (§ n) », en petit, puis le dessin ; rend sa hauteur."""
+        y0 = fr.y
+        self._cle = b.cle
+        fr.down(2)
+        self._texte(d, fr, f"{f.vue.titre} (§ {b.numero})", self.S.f_b, S_REF + 0.4, self.S.mut, dessiner, lead=LEAD - 1.4,
+                    ou="légende")
+        self._figure(d, fr, f, dessiner)
+        fr.down(ESPACE_BLOC * self.air)
+        self._cle = None
+        return y0 - fr.y
+
     def _hypotheses(self, d, fr, dessiner=True):
         """Les hypothèses : un titre de section, puis chacune, en petit."""
         y0 = fr.y
@@ -435,6 +450,8 @@ class NoteA3:
             h = self._bloc(muet, essai, quoi[1], dessiner=False)
         elif quoi[0] == "hypotheses":
             h = self._hypotheses(muet, essai, dessiner=False) + ESPACE_BLOC * self.air
+        elif quoi[0] == "figure":
+            h = self._figure_suite(muet, essai, quoi[1], quoi[3], dessiner=False)
         else:
             h = self._recap(muet, essai, False, *quoi[1:])
         del self.warnings[avant:]                        # (une mesure ne relève rien : le dessin relèvera)
@@ -606,6 +623,12 @@ class NoteA3:
             h = self._hauteur(d, fr, quoi)
             if quoi[0] == "groupe" and k + 1 < len(flux):
                 h += self._hauteur(d, fr, flux[k + 1])      # un titre de groupe reste avec son premier chapitre
+            seul = _sans_dessin(quoi[1]) if quoi[0] == "bloc" and not fr.fits(h) and fr.y < fr.top - 8 else None
+            if seul is not None and fr.fits(self._hauteur(d, fr, ("bloc", seul, quoi[2]))):
+                # (NA5 4/4) le chapitre tient sans son dessin « flottant » : posé ici, le dessin le suit (page.Figure)
+                fig = next(x for x in quoi[1].lignes if isinstance(x, Figure) and x.flottante)
+                flux[k:k + 1] = [("bloc", seul, quoi[2]), ("figure", fig, quoi[2], quoi[1])]
+                continue
             if not fr.fits(h) and fr.y < fr.top - 8:
                 coupable = quoi[0] == "recap" and not (self.recap_entier and i + 1 >= len(frames))
                 b = self._recap_coupe(d, fr, quoi[1]) if coupable else None
@@ -625,7 +648,7 @@ class NoteA3:
                     i = 0
                 fr = frames[i]
                 self._colonne = i + (1 if self.pages == 1 else 0)
-                if quoi[0] == "bloc" and quoi[2]:
+                if quoi[0] in ("bloc", "figure") and quoi[2]:
                     self._tracer(d, fr)
                     self._groupe(d, fr, quoi[2] + " (suite)")
                 continue
@@ -639,12 +662,21 @@ class NoteA3:
             elif quoi[0] == "hypotheses":
                 self._hypotheses(d, fr)
                 fr.down(ESPACE_BLOC * self.air)
+            elif quoi[0] == "figure":
+                self._figure_suite(d, fr, quoi[1], quoi[3])
             else:
                 self._recap(d, fr, True, quoi[1])
             if fr.overflow() > 1.0:
                 self.warnings.append(f"cadre {i + 1}, page {self.pages} : {fr.overflow():.0f} pt")
             k += 1
         return self.warnings
+
+
+def _sans_dessin(b):
+    """(NA5 4/4) Le chapitre ``b`` sans son dessin flottant (``page.Figure.flottante``) ; None s'il n'en a pas."""
+    if not any(isinstance(x, Figure) and x.flottante for x in b.lignes):
+        return None
+    return dataclasses.replace(b, lignes=[x for x in b.lignes if not (isinstance(x, Figure) and x.flottante)])
 
 
 class _Decale:

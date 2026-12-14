@@ -393,6 +393,9 @@ def deux_dessins(e):
     return vues, p1
 
 
+from acier.note_a3.developpement import unites as unites_a3  # noqa: E402
+
+
 def ecarts_dessins(vues, p1):
     out = []
     note, eff, ass = vues.get("note", {}), vues.get("efforts", {}), vues.get("assemblage", {})
@@ -403,7 +406,9 @@ def ecarts_dessins(vues, p1):
         if cle.startswith("critique:") and note.get(cle) != t:
             out.append(f"{cle} : écran « {t} » ≠ note « {note.get(cle)} »")
     for cle, t in note.items():
-        if not cle.startswith(("pastille:", "cote:")) and re.sub(r"(?<=[^\W\d_])_(?=[^\W_])", "", " ".join(t.split())) not in p1:
+        # (NA5 4/4, le test SUIT la décision du 13/12/2026 : la note écrit ce que peint le croquis avec les unités de
+        #  l'A3, « kNm » — ``developpement.unites``, la règle du kit ; l'écran garde « kN·m »)
+        if not cle.startswith(("pastille:", "cote:")) and unites_a3(re.sub(r"(?<=[^\W\d_])_(?=[^\W_])", "", " ".join(t.split()))) not in p1:
             out.append(f"{cle} : « {t} » absent de la page 1 du PDF")
     return out
 

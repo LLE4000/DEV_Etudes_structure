@@ -108,6 +108,10 @@ class Figure:
     dessinateur: object
     h_max: float = 300.0
     tailles: dict = field(default_factory=dict, repr=False, compare=False)   # (la mesure, faite une fois par largeur)
+    # (NA5 4/4) un dessin qui peut SUIVRE son chapitre : quand le chapitre ne tient pas dans ce qui reste de la colonne
+    # et qu'il y tiendrait sans lui, le chapitre est posé entier sans le dessin, et le dessin ouvre la colonne suivante
+    # sous sa légende « <titre de la vue> (§ n) » — au lieu d'un chapitre renvoyé entier et d'une fin de colonne vide
+    flottante: bool = False
 
 
 @dataclass

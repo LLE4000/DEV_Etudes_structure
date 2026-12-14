@@ -369,8 +369,11 @@ modele.ajouter(p, "platine_beton", e["values"], "1 rondelle + 1 écrou")
 rp = rapport_projet.generer_rapport(p, {"nom_projet": "Halle A", "partie": "Fondations", "date": "31/10/2026", "indice": "0"})
 dr = pymupdf.open(stream=rp, filetype="pdf")
 tr = "".join(pg.get_text() for pg in dr)
-chk("rapport du projet avec un pied : garde + récapitulatif + note A3 de 3 pages (deux de calcul, le plan), titre du type",
-    dr.page_count == 5 and "Platine de pied de poteau sur béton" in tr, str(dr.page_count))
+# (NA5 4/4, le test SUIT la décision du 13/12/2026 : un seul assemblage, pas de page de récapitulatif)
+from acier.note_a3 import recapitulatif as RC_  # noqa: E402
+chk("rapport du projet avec un pied : garde + note A3 de 3 pages (deux de calcul, le plan) — le récapitulatif à plusieurs "
+    "assemblages seulement —, titre du type",
+    dr.page_count == 4 + RC_.pages(1) and "Platine de pied de poteau sur béton" in tr, str(dr.page_count))
 
 # ================================================================
 print("\n=== 8. Étanchéité ===")

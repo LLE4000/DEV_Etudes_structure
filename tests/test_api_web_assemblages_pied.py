@@ -1197,8 +1197,17 @@ def controles_a_verifier():
     # la note PDF : bandeau, conclusion et récapitulatif
     doc = pymupdf.open(stream=NA.document(e, {"nom_projet": "Essai"}), filetype="pdf")
     txt = "".join(p.get_text() for p in doc).replace(" ", "").replace("\n", "")
-    out.append(("note PDF : récapitulatif « À VÉRIFIER », bandeau « À VÉRIFIER » et conclusion avec la raison",
-                txt.count("ÀVÉRIFIER") >= 3 and ("PIEDDEPOTEAUÀVÉRIFIER:" + RAISON_DEFAUT.replace(" ", "")) in txt
+    # (NA5 4/4, le test SUIT la décision du 13/12/2026 : un seul assemblage n'a pas de page de récapitulatif, son bandeau
+    #  suffit — ``recapitulatif.pages`` ; le récapitulatif se lit sur un document de DEUX pieds « à vérifier »)
+    from acier.note_a3 import recapitulatif as RC_  # noqa: E402
+    e_deux = A.normaliser({"version": 1, "assemblages": [copy.deepcopy(e["assemblages"][0]), copy.deepcopy(e["assemblages"][0])],
+                           "actif": 0})
+    doc2 = pymupdf.open(stream=NA.document(e_deux, {"nom_projet": "Essai"}), filetype="pdf")
+    txt2 = "".join(p.get_text() for p in doc2).replace(" ", "").replace("\n", "")
+    out.append(("note PDF : bandeau « À VÉRIFIER » et conclusion avec la raison ; à deux pieds, le récapitulatif dit « À "
+                "VÉRIFIER » pour chacun",
+                txt.count("ÀVÉRIFIER") >= 2 and RC_.pages(1) == 0 and RC_.pages(2) == 1
+                and txt2.count("ÀVÉRIFIER") >= 2 * 2 + 2 and ("PIEDDEPOTEAUÀVÉRIFIER:" + RAISON_DEFAUT.replace(" ", "")) in txt
                 and "PIEDDEPOTEAUVÉRIFIÉ" not in txt, txt[:300]))
     return out
 

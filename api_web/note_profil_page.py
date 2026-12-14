@@ -295,10 +295,27 @@ GARDEES = {
                    "Tolérance de 5 % retirée"),
     "ec3": ("Déversement : tronçon", "Déversement empêché", "Moment critique donné", "Variante du couple", "M_y,Ed < 0",
             "PRS bisymétrique déclaré", "Âme de classe 3", "Charges appliquées", "Appui", "L_cr,", "Flambement par torsion",
-            "Effort tranchant élevé : limite"),
+            "Effort tranchant élevé : limite", "Section de classe"),
     DV.AME: ("Efforts imposés : les appuis", "Encastrement : un assemblage", "Appuis par l'âme", "Semelle chargée tenue",
-             "Voilement par cisaillement : sans raidisseur", "Le déversement suppose des appuis en fourche"),
+             "Voilement par cisaillement : sans raidisseur", "Le déversement suppose des appuis en fourche",
+             "Âme : h_w/t_w"),
 }
+# (NA5 4/4, relecture) deux prémisses de l'Eurocode 3 que plus rien n'imprimait reviennent, chacune sur sa ligne courte :
+# la CLASSE de la section (« Section de classe 1 (semelle 1, âme 1) » : Wpl n'en laisse deviner qu'une classe 1 ou 2) et
+# la DISPENSE du voilement par cisaillement (« Âme : hw/tw = 39,2 ≤ 72·ε/η = 72,0 — pas de voilement par cisaillement à
+# vérifier ») ; « Charges appliquées sur la semelle haute » ne redit plus le bandeau (« charges sur la semelle haute »)
+CHARGES_AU_BANDEAU = "Charges appliquées "
+CLASSE = "Section de classe"
+PLUSIEURS_HAUTEURS = "Charges appliquées à plusieurs hauteurs"
+
+
+def sans_bandeau(el: Dict, h: str) -> str:
+    """L'hypothèse ``h`` de l'Eurocode 3 sans ce que le bandeau dit déjà : « Charges appliquées sur la semelle haute ;
+    appuis en fourche (…) » → « Appuis en fourche (…) » (une barre chargée, à une seule hauteur)."""
+    if el["mode"] == "chargee" and h.startswith(CHARGES_AU_BANDEAU) and not h.startswith(PLUSIEURS_HAUTEURS) and " ; " in h:
+        reste = h.split(" ; ", 1)[1]
+        return reste[:1].upper() + reste[1:]
+    return h
 COURBES = "Courbes de flambement"            # la source des α d'un flambement : gardée quand la méthode en vérifie un
 FOURCHE = "appuis en fourche"                # dit une fois : par l'Eurocode 3, sinon par l'âme
 # « Non vérifiés » : ce que la barre de la note pourrait laisser croire couvert ; les autres limites du module (ses
@@ -352,7 +369,11 @@ def tri(el: Dict, rv: Dict) -> tuple:
         propres = [h for h in x["hypotheses"] if not _ailleurs(h)]
         if k == "historique" and (el.get("historique") or {}).get("tolerance_retiree"):
             propres.append("Tolérance de 5 % retirée (13.2 point 5).")
-        out += [(_prefixe(COURT[k], propre(sans_detail(h), NORMES.get(k, ""))), indispensable(k, h, x)) for h in propres]
+        # (la classe de la section ne se redit pas quand l'âme de classe 3 d'un PRS la dit : « classe 2 efficace »)
+        classe_dite = any(h.startswith(DETAIL_AU_CHAPITRE) and indispensable(k, h, x) for h in propres)
+        out += [(_prefixe(COURT[k], propre(sans_bandeau(el, sans_detail(h)), NORMES.get(k, ""))),
+                 indispensable(k, h, x) and not (classe_dite and h.startswith(CLASSE)))
+                for h in propres]
     a = rv["ame"]
     if a["verifications"] or a["lieux"]:
         borne = _blocage_dit(rv)

@@ -32,7 +32,8 @@ TITRE = "Cornières d'appui"
 # Le gabarit A3 des notes acier (acier/note_a3, son kit) et les briques de dessin des assemblages qu'il réemploie (le
 # dessinateur des schémas, les échelles normalisées du plan de principe) en font partie depuis le lot NA4.
 FICHIERS: Tuple[str, ...] = (("acier/corniere/note_a3.py", "acier/corniere/note_a3_textes.py", "acier/corniere/note_a3_plan.py",
-                              "acier/corniere/note_a3_sections.py", "acier/corniere/developpement.py",
+                              "acier/corniere/note_a3_sections.py", "acier/corniere/note_a3_carte.py",
+                              "acier/corniere/developpement.py",
                               "acier/corniere/developpement_sections.py", "acier/corniere/formules.py", "acier/assemblages/note_a3_plan.py",
                               "acier/assemblages/note_a3_mots.py", "acier/assemblages/note_kit.py",
                               "acier/assemblages/poutre_poutre/doubles_cornieres/note.py") + KIT_A3 + PEINTRE_SCENES)

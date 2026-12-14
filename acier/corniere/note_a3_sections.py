@@ -13,8 +13,8 @@ côté moteur écrit (``developpement_sections.py``) ; il ne calcule rien :
   combinaison du classeur en ligne « où / quoi » ; puis, pour chaque tableau, ses données, sa chaîne commune, le tableau
   (``page.TableauCalcul`` : une ligne par coupe, la formule de chaque grandeur dans l'en-tête), la ligne des lieux en
   petit, les lignes propres à une coupe (t(s), d0, bnet) ;
-- la CARTE (groupe « Maillage ») : la vue « contraintes » de l'écran (``note_a3_plan.carte`` : mêmes mailles, même
-  échelle de couleurs, la déformée), à la largeur de la colonne, en tête de la dernière colonne de la page — EN FACE
+- la CARTE (groupe « Maillage ») : la vue « contraintes » de l'écran (``note_a3_carte.carte`` : mêmes mailles, même
+  échelle de couleurs, la déformée ; la note n'en change que des textes), à la largeur de la colonne, en tête de la dernière colonne de la page — EN FACE
   des deux tableaux qu'elle montre (les ancrages les suivent dans leur colonne) ; ses nombres sont ceux des tableaux
   (``EtiquettesCarte`` : la même case, le même arrondi) ; dessous, la ligne de vérité : des contraintes de poutre sur
   un maillage, pas un calcul par éléments finis ;
@@ -26,6 +26,7 @@ from acier.note_a3 import developpement as D
 from acier.note_a3 import sans_taux as ST
 from acier.note_a3.developpement import Sub
 from acier.note_a3.page import Bloc, Colonne, Figure, Groupe, Ligne, Rangee, TableauCalcul
+from . import note_a3_carte as CA
 from . import note_a3_plan as PL
 from . import developpement_sections as TB
 from .statique import HORIZONTALE, VERTICALE
@@ -86,12 +87,10 @@ def chapitre(a: TB.Aile, gouvernant: str, sans: bool) -> Bloc:
 
 
 class EtiquettesCarte:
-    """Ce que la note écrit sur la carte de von Mises (le contrat de ``schemas.contraintes(…, etiquettes)``) : les
+    """Ce que la note écrit sur la carte de von Mises (le contrat de ``note_a3_carte.etiqueter``) : les
     nombres de ses tableaux, à l'identique — σéq à côté de la pastille de chaque section, « σéq · s = … » au maximum ◉
-    de chaque aile, le haut de la barre de couleur au plus grand des deux maxima (σéq et son taux) ; sous le dessin, la
-    seule ligne de la déformée (la note écrit le reste dans sa ligne de vérité). Sans les taux, la barre n'est graduée
-    qu'en N/mm²."""
-    lignes = (2,)
+    de chaque aile, au haut de la barre de couleur le plus grand des deux maxima (σéq et son taux). Sans les taux, la
+    barre n'est graduée qu'en N/mm²."""
 
     def __init__(self, ailes, sans):
         par = {ln.cle: ln for a in ailes for ln in a.lignes}
@@ -114,10 +113,10 @@ class EtiquettesCarte:
 def chapitre_carte(res, ailes, sans):
     """Le chapitre de la carte : la vue « contraintes » de l'écran aux nombres des tableaux, puis la ligne de vérité ;
     None quand l'écran ne sait pas la dessiner."""
-    vue = PL.carte(res, EtiquettesCarte(ailes, sans))
+    vue = CA.carte(res, EtiquettesCarte(ailes, sans))
     if vue is None:
         return None
-    return Bloc(cle=CLE_CARTE, titre=PL.TITRE_CARTE, ref="", eta=None, ok=None,
+    return Bloc(cle=CLE_CARTE, titre=CA.TITRE_CARTE, ref="", eta=None, ok=None,
                 lignes=[Figure(vue, PL.dessinateur(), H_CARTE), Ligne(VERITE, note=True)])
 
 

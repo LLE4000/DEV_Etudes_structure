@@ -303,9 +303,12 @@ chk("SDR-12 · le texte écrit « fvw,d », « γF », « Fw,Rd » sans soulign�
     "fvw,d/γF (γF = 1,5)" in t1 and "Fw,Rd = fvw,d·a" in t_s and "f_vw" not in t1 + t_s and "γ_F" not in t1 + t_s)
 p5, p7 = note_de(cas("C5")), note_de(cas("C7"))
 c5, a7 = " ".join(texte_pdf(p5, 1).split()), " ".join(texte_pdf(p7, 1).split())
-chk("SDR-12 · bandeau C5 : la phrase entière (« … · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kN·m · … ») — avant, le cartouche : « â… »",
-    "Platine d'about de profilé C5 · IPE 200 · platine 15 · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kN·m · EC3 directionnelle · S235" in c5
-    and "…" not in c5, c5[:300])
+# (NA5 4/4, le test SUIT la décision du 13/12/2026 : les moments de toutes les notes acier en « kNm », la règle du kit
+#  ``developpement.unites`` ; l'écran garde « kN·m »)
+from acier.note_a3.developpement import unites as _unites_a3  # noqa: E402
+chk("SDR-12 · bandeau C5 : la phrase entière (« … · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kNm · … ») — avant, le cartouche : « â… »",
+    _unites_a3("Platine d'about de profilé C5 · IPE 200 · platine 15 · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kN·m · EC3 directionnelle · S235") in c5
+    and "…" not in c5 and "kN·m" not in c5, c5[:300])
 chk("SDR-12 · hypothèses C7 : l'acier de référence entier (nuance, pièce, épaisseur, tableau) — avant, le cartouche : « acier A S235 / B S2… »",
     "Acier de référence S235, la pièce la plus faible (pièce B, S235 de 12 mm : 3 ≤ t ≤ 100 mm, tableau 3.3 ANB)" in a7
     and "S2…" not in a7, a7[:300])

@@ -19,12 +19,14 @@ par le même facteur, la géométrie ne bouge pas (``DessinSVG``).
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from html import escape
 
 from acier.barre import ec3_deversement as DVR
 from acier.barre import moteur as MO
 from acier.note_a3.dessins import Dessinateur
 from acier.note_a3.developpement import unites
 from acier.note_a3.page import Figure, Vue
+from acier.substitution import fmt
 from ndc_pdf.svg import peindre_svg
 
 from . import dessin_barre as DB
@@ -174,10 +176,62 @@ def dessinateur():
 # Le dessin est refait à la LARGEUR que demande la taille de son texte : ses polices ne changent pas, tout le dessin
 # grandit avec elles (ses étiquettes sont rangées pour ses polices — les multiplier, comme pour les vues de la colonne
 # grise, les ferait se toucher).
+# (NA5 4/4, relecture) Le dessin de l'écran est HARMONISÉ à la note (``harmoniser``), sa géométrie inchangée : ses
+# textes ramenés à la hiérarchie du kit — de 7 pt (l'indice, le plus petit) à 8 pt (la valeur), jamais plus grands
+# qu'un titre de chapitre ; avant, l'indice de « σadm,d » imprimé à 7 pt portait la valeur à 12,6 pt et le titre à
+# 11,6 pt — ; ses nombres écrits comme les lignes du chapitre (quatre chiffres significatifs, ``substitution.fmt`` :
+# « 84,19 », « σadm,d = 95,26 », et non l'arrondi de l'écran, « 84,2 », « 95,3 ») ; la valeur de l'autre fibre, que
+# l'écran calcule et qu'aucune ligne de la note n'écrit (une valeur nue), n'est pas reprise.
 LARGEUR_CONTRAINTES = 300.0      # la largeur de référence du dessin (unités du dessin)
 HS_PAR_LARGEUR = 0.14            # la hauteur de la coupe peinte, rapportée à la largeur du dessin
 H_MAX_CONTRAINTES = 220.0        # la hauteur imprimée du dessin, au plus (pt)
 TITRE_CONTRAINTES = "Contraintes dans la section"
+# les tailles de texte du dessin harmonisé (unités du dessin) : la plus petite (l'indice de « σadm,d », 4,46 à l'écran)
+# portée à PLUS_PETIT_TEXTE, la plus grande (la valeur, en gras) à ETENDUE_TEXTE fois celle-ci, les autres entre les deux
+# dans l'ordre de l'écran — le kit imprime la plus petite à 7 pt : la valeur à 8 pt, et le dessin, rapporté à son texte,
+# plus petit d'un quart qu'à l'écran (son texte n'y grandit que de 4 % au plus, l'indice et « comprimée » mis à part)
+PLUS_PETIT_TEXTE = 6.0
+ETENDUE_TEXTE = 8.0 / 7.0
+_TEXTE = re.compile(r"(<text\b[^>]*>)(.*?)(</text>)", re.S)
+
+
+def harmoniser(svg: str, volets, valeurs) -> str:
+    """Le dessin des contraintes de l'écran ``svg`` écrit comme la note (voir plus haut) : ``volets`` (ceux du dessin,
+    dans l'ordre), ``valeurs`` [(valeur, limite)] de chacun — les grandeurs du moteur que l'écran écrit à sa règle
+    (``profil_mots.r1``) et que la note écrit à la sienne (``substitution.fmt``). Rien d'autre ne change : la géométrie,
+    les couleurs, la place de chaque texte."""
+    titres = [escape(vo["titre"]) for vo in volets]
+    i, valeur_vue = -1, False
+
+    def texte(m):
+        nonlocal i, valeur_vue
+        tete, corps, fin = m.groups()
+        if i + 1 < len(titres) and corps == titres[i + 1]:          # (le titre d'un volet : le suivant commence)
+            i, valeur_vue = i + 1, False
+            return m.group(0)
+        if i < 0 or 'font-weight="650"' not in tete:
+            return m.group(0)
+        val, lim = valeurs[i]
+        if re.fullmatch(r"[−-]?[\d\s\u202f]+(?:,\d+)?", corps):
+            # le PREMIER nombre du volet est sa valeur (``dessin_profil._habillage`` l'écrit avant la limite) ; un nombre
+            # écrit après, celui de l'autre fibre, est une valeur nue : il n'est pas repris
+            if valeur_vue:
+                return ""
+            valeur_vue = True
+            return tete + fmt(val) + fin if corps == M.r1(val) else m.group(0)
+        if corps.endswith(" = " + M.r1(lim)):
+            return tete + corps[:-len(M.r1(lim))] + fmt(lim) + fin
+        return m.group(0)
+    svg = _TEXTE.sub(texte, svg)
+    tailles = sorted({float(x) for x in _TAILLE.findall(svg)})
+    if len(tailles) < 2:
+        return svg
+    a, b = tailles[0], tailles[-1]
+
+    def taille(m):
+        f = float(m.group(1))
+        return f'font-size="{round(PLUS_PETIT_TEXTE * (1.0 + (ETENDUE_TEXTE - 1.0) * (f - a) / (b - a)), 3)}"'   # (une cote du dessin)
+    return _TAILLE.sub(taille, svg)
 
 
 @dataclass
@@ -211,7 +265,14 @@ def figure_contraintes(rv, k: str, v) -> "Figure | None":
     volets = DP.volets_du_bloc(k, v, DP.volets(k, x, s))
     if not volets:
         return None
+    # (la valeur de chaque volet : σ et τ de sa section, σeq de la vérification — l'écran le redessine, la note l'écrit)
+    valeurs = [(v["valeur"] if vo["genre"] == "eq" else abs(vo["sigma"] if vo["genre"] == "sigma" else vo["tau"]),
+                vo["limite"][1]) for vo in volets]
 
     def faire(largeur):
-        return DP.contraintes(f"note_{k}_{v['id']}", s, volets, largeur, hs=HS_PAR_LARGEUR * largeur)
-    return Figure(Vue(TITRE_CONTRAINTES, lambda fs: dessin_a_largeur(faire, fs)), DessinateurSVG(), H_MAX_CONTRAINTES)
+        return harmoniser(DP.contraintes(f"note_{k}_{v['id']}", s, volets, largeur, hs=HS_PAR_LARGEUR * largeur), volets,
+                          valeurs)
+    # (NA5 4/4, relecture : un chapitre qui ne tenait plus avec son dessin partait entier à la colonne suivante, et
+    #  laissait jusqu'à 240 pt de blanc) le dessin suit son chapitre quand celui-ci tient sans lui (``Figure.flottante``)
+    return Figure(Vue(TITRE_CONTRAINTES, lambda fs: dessin_a_largeur(faire, fs)), DessinateurSVG(), H_MAX_CONTRAINTES,
+                  flottante=True)
