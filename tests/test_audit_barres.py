@@ -43,7 +43,7 @@ from acier.barre import prs as PR  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
 from acier.barre import section as SE  # noqa: E402
 from acier.barre import statique as ST  # noqa: E402
-from api_web import note_profil as NP  # noqa: E402
+from api_web import note_profil_page as NP  # noqa: E402  (la note A3 : NA4 3/7)
 from api_web import profil as P  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 
@@ -287,9 +287,9 @@ def main() -> int:
     heb = imposes("HEB 200", 5.0, 5.0, None, {"N": 400.0, "My": 45.0, "Vz": 30.0}, {"N": 290.0, "My": 32.0, "Vz": 21.0},
                   diagramme={"y": {"forme": "lineaire", "psi": 0.0}, "z": {"forme": "constant", "psi": 1.0}})
     ec = MO.verifier(heb)["methodes"]["ec3"]
-    pro = NP.propres(heb, "ec3", ec)
+    pro = NP.propres_ec3(heb, ec)
     ec_s = MO.verifier(dict(heb, parametres={"mcr_retenu": "solveur"}))["methodes"]["ec3"]
-    pro_s = NP.propres(heb, "ec3", ec_s)
+    pro_s = NP.propres_ec3(heb, ec_s)
     chk("BSF-02 (stabilité) : HEB 200, ψ = 0, formule retenue (543,1 kN·m) — avant : la note écrit « M_cr : solveur du module » ; "
         "après : « formule (E.1) … solveur affiché » ; réglage « solveur » : la ligne du solveur",
         ec["grandeurs"]["deversement"]["mcr"]["retenu"] == "annexe_E" and NP.MOT_MCR_FORMULE in pro and NP.MOT_MCR_SOLVEUR not in pro

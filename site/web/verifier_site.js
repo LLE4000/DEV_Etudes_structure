@@ -5663,17 +5663,22 @@ const principal = async () => {
         verif(`assemblages · éclisses · ${fmt} : un appui sur « e1 20 → 30 mm » : le champ e1 des Données vaut 30, le joint est de nouveau « Conforme · 88 % », plus de bloc « À corriger »`,
           e1J === '30' && !!js.bloc && /^Conforme · 88\s?%$/.test(js.bloc.etat) && !js.corriger, JSON.stringify({ e1J, bloc: js.bloc, corriger: js.corriger }).slice(0, 400));
         if (fmt === 'pc') {
-          // la note PDF du joint : la garde, le récapitulatif, puis SES trois pages (calcul · efforts dans les boulons et formules · plan)
+          // la note PDF du joint : la garde, le récapitulatif, puis SES pages — (12/12/2026, lot NA3, le harnais SUIT) en A3
+          // paysage : deux pages de calcul (la seconde « — suite » ; ses formules sont dans ses chapitres, plus de page
+          // « efforts dans les boulons et formules »), puis le plan de principe
           const [dlJ] = await Promise.all([pg.waitForEvent('download', { timeout: 180000 }), pg.click('.top [data-action="pdf"]')]);
           const fJ = path.join(OUT, 'site_assemblages_eclisses_note.pdf');
           await dlJ.saveAs(fJ);
           const cpJ = require('child_process');
           const tJ = netJ(cpJ.spawnSync('pdftotext', [fJ, '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout);
-          const pJ = +((cpJ.spawnSync('pdfinfo', [fJ], { encoding: 'utf8' }).stdout || '').match(/Pages:\s+(\d+)/) || [0, 0])[1];
+          const iJ = cpJ.spawnSync('pdfinfo', [fJ], { encoding: 'utf8' }).stdout || '';
+          const pJ = +(iJ.match(/Pages:\s+(\d+)/) || [0, 0])[1];
           // (« \b » de JavaScript ne connaît pas « É » : pas de frontière de mot autour de « VÉRIFIÉ »)
-          verif(`assemblages · éclisses · pc : la note PDF se télécharge — cinq pages (garde, récapitulatif, puis le joint : calcul, « EFFORTS DANS LES BOULONS · FORMULES », « PLAN DE PRINCIPE ») ; « VÉRIFIÉ », « η max » à 88 %, les 36 boulons M20, les efforts de la combinaison la plus chargée (MEd 120,00 kNm), le tableau des combinaisons et la résistance du joint`,
-            pJ === 5 && /joint de continuité par éclisses boulonnées/.test(tJ) && /EFFORTS DANS LES BOULONS · FORMULES/.test(tJ) && /PLAN DE PRINCIPE/.test(tJ) && /VÉRIFIÉ/.test(tJ) && !/NON VÉRIFIÉ/.test(tJ)
-            && /η max 88,\d\s?%/.test(tJ) && /36 boulons M20 8\.8/.test(tJ) && /MEd 120,00 kNm/.test(tJ) && /COMBINAISONS — EFFORTS À L'AXE DU JOINT/.test(tJ) && /Mj,Rd = [\d,]+ kNm/.test(tJ),
+          // (NA5 4/4, le harnais SUIT la décision du 13/12/2026 : un seul assemblage n'a pas de page de récapitulatif — le
+          //  kit, acier/note_a3/recapitulatif.pages)
+          verif(`assemblages · éclisses · pc : la note PDF se télécharge en A3 paysage — quatre pages (garde, puis le joint : deux pages de calcul, « PLAN DE PRINCIPE » ; pas de récapitulatif pour un seul assemblage) ; « VÉRIFIÉ », « η max » à 88 %, les 36 boulons M20, les efforts de la combinaison la plus chargée (MEd 120,00 kNm), le chapitre des combinaisons et la résistance du joint`,
+            pJ === 4 && /Page size:\s+1190[.\d]* x 841[.\d]*/.test(iJ) && /joint de continuité par éclisses boulonnées — suite/.test(tJ) && /PLAN DE PRINCIPE/.test(tJ) && /VÉRIFIÉ/.test(tJ) && !/NON VÉRIFIÉ/.test(tJ)
+            && /η max 88,\d\s?%/.test(tJ) && /36 boulons M20 8\.8/.test(tJ) && /MEd 120,00 kNm/.test(tJ) && /Combinaisons/.test(tJ) && /efforts à l'axe du joint/.test(tJ) && /Mj,Rd = [\d,]+ kNm/.test(tJ),
             JSON.stringify({ pages: pJ, long: tJ.length, eta: (tJ.match(/η max [\d,]+\s?%/) || [''])[0] }));
         }
         verif(`assemblages · ${fmt} : aucune erreur JavaScript`, !pg.erreurs.length, pg.erreurs.join(' | ').slice(0, 300));
@@ -7010,10 +7015,12 @@ const principal = async () => {
         await cap('P6_gorge_3');
       },
       // P13 — la note PDF (spécification § 17), par le bouton « Note PDF » du site (la fonction du moteur embarqué, celle des
-      // tests) : le C du bureau, puis deux plats symétriques (−65 kN au total), puis le montant CHS 88,9×4. Page 1 : le titre
-      // est LA PHRASE de l'écran (R2), le taux de la pastille est celui de la carte, la ligne des actions dit « actions de
-      // calcul du groupe entier » ou « ½ par plat (symétrie établie) · charge totale … · par plat … » ; deux pages (la feuille,
-      // les annexes) ; l'annexe A1 donne tous les points.
+      // tests) : le C du bureau, puis deux plats symétriques (−65 kN au total), puis le montant CHS 88,9×4.
+      // (NA4 5/7, 13/12/2026 — le harnais SUIT la note au gabarit A3 des notes acier, NA4 4/7 : la garde, puis UNE page A3 par
+      //  cas ; avant, une feuille A4 et ses annexes A1 à A3.) La page du cas : son titre est LA PHRASE de l'écran (R2), « η max »
+      // et « Taux maximal … — dimensionnant » disent le taux de la carte, la ligne des actions dit « actions de calcul du
+      // groupe entier » ou « ½ par plat (symétrie établie) · charge totale … · par plat … » ; « 1 Limites », le tableau des
+      // cordons, le récapitulatif, la conclusion.
       async P13(p, f, o, A, cap) {
         const cp = require('child_process');
         const note = async (nom) => {
@@ -7023,7 +7030,9 @@ const principal = async () => {
           const brut = String(cp.spawnSync('pdftotext', ['-raw', fpdf, '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout || '');
           const pages = brut.split('\f').filter((x) => x.trim());
           const net = (t) => (t || '').replace(/\s+/g, ' ').trim();
-          return { p1: net(pages[0]), p2: net(pages.slice(1).join(' ')), pages: pages.length, tete: fs.readFileSync(fpdf).subarray(0, 5).toString(), fichier: dl.suggestedFilename() };
+          const info = String(cp.spawnSync('pdfinfo', [fpdf], { encoding: 'utf8' }).stdout || '');
+          const taille = (info.match(/Page size:\s+([\d.]+) x ([\d.]+)/) || []).slice(1).map(Number);
+          return { garde: net(pages[0]), cas: net(pages.slice(1).join(' ')), pages: pages.length, taille, tete: fs.readFileSync(fpdf).subarray(0, 5).toString(), fichier: dl.suggestedFilename() };
         };
         // la phrase telle que l'écran la montre (sans le mot du cas, les formes courtes, la bascule ⇄) : celle du résumé
         const phrase = () => p.evaluate(() => {
@@ -7038,12 +7047,17 @@ const principal = async () => {
           const ph = await phrase();
           const t = await tauxCarte();
           const n = await note(nom);
-          A(`${nom} : un vrai PDF (${n.fichier}), deux pages`, n.tete === '%PDF-' && /\.pdf$/.test(n.fichier) && n.pages === 2, `${n.tete} · ${n.pages} pages`);
-          A(`${nom} : le titre de la page 1 est la phrase de l'écran « S1 — ${ph.slice(0, 60)}… »`, ph.length > 30 && n.p1.includes(`S1 — ${ph}`), `${ph} ‖ ${n.p1.slice(0, 260)}`);
-          A(`${nom} : le taux de la note est celui de la carte (${t}), dans la pastille et la conclusion`, /\d %$/.test(t) && n.p1.includes(`${t} S1 — `) && n.p1.includes(`· ${t} (`),
-            `${t} ‖ ${n.p1.slice(0, 200)}`);
-          A(`${nom} : la ligne des actions « ${actions.source.replace(/\\/g, '')} »`, actions.test(n.p1), n.p1.slice(0, 400));
-          A(`${nom} : les annexes (A1 tous les points, A2 méthode, A3 quatre lectures)`, /A1 TOUS LES POINTS/.test(n.p2) && /A2 /.test(n.p2) && /A3 /.test(n.p2), n.p2.slice(0, 200));
+          // (A3 paysage : 1 190,55 × 841,89 pt)
+          A(`${nom} : un vrai PDF (${n.fichier}), deux pages A3 paysage — la garde et la page du cas`,
+            n.tete === '%PDF-' && /\.pdf$/.test(n.fichier) && n.pages === 2 && Math.abs(n.taille[0] - 1190.55) < 1 && Math.abs(n.taille[1] - 841.89) < 1,
+            `${n.tete} · ${n.pages} pages · ${n.taille.join(' × ')} pt`);
+          A(`${nom} : le titre de la page du cas est la phrase de l'écran « S1 — ${ph.slice(0, 60)}… »`, ph.length > 30 && n.cas.includes(`S1 — ${ph}`), `${ph} ‖ ${n.cas.slice(0, 260)}`);
+          A(`${nom} : le taux de la note est celui de la carte (${t}) — « η max » en tête, « Taux maximal … — dimensionnant » au récapitulatif`,
+            /\d %$/.test(t) && n.cas.includes(`η max ${t} — dimensionnant`) && n.cas.includes(`Taux maximal ${t} — dimensionnant`), `${t} ‖ ${n.cas.slice(0, 200)}`);
+          A(`${nom} : la ligne des actions « ${actions.source.replace(/\\/g, '')} »`, actions.test(n.cas), n.cas.slice(0, 400));
+          A(`${nom} : la note A3 — « 1 Limites », le tableau des cordons, le récapitulatif, la conclusion ; la garde nomme le cas`,
+            /\b1 Limites\b/.test(n.cas) && /\b2 Cordons\b/.test(n.cas) && /Récapitulatif/.test(n.cas) && /CORDONS CONFORMES/.test(n.cas) && n.garde.includes(`S1 — ${ph.slice(0, 30)}`),
+            `${n.garde.slice(-200)} ‖ ${n.cas.slice(-200)}`);
           return n;
         };
         await leC(p, f, o);
@@ -7062,7 +7076,10 @@ const principal = async () => {
         await o.valeur('4'); await o.valeur('1'); await o.valeur('1000', 'ok');
         if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('charge');
         const m = await controler('montant CHS 88,9×4', /actions de calcul du groupe entier/);
-        A('montant : 15,6 %, My,G = +1,000 kN·m écrit avec ses nombres', /15,6 %/.test(m.p1) && /\(1 000,00 mm\) × \(1,00 kN\) = \+1,000 kN·m/.test(m.p1), m.p1.slice(0, 300));
+        // (NA5 4/4, le harnais SUIT la décision du 13/12/2026 : les moments des notes acier en « kNm », la règle du kit
+        //  acier/note_a3/developpement.UNITES_A3 ; l'écran garde « kN·m »)
+        A('montant : 15,6 %, le moment en G (MY,G = 1 kNm) écrit avec sa formule et ses nombres', /15,6 %/.test(m.cas)
+          && /MY,G = MY,R \+ \(zR − zG\)·FX − \(xR − xG\)·FZ = 0 \+ \(1000 × 1 − 0 × 0\)\/10³ = 1 kNm/.test(m.cas), m.cas.slice(0, 300));
         await cap('P13_note');
       },
     };
@@ -10987,17 +11004,17 @@ const principal = async () => {
         // à comparer ; « η » est la pastille de la première méthode, déjà comparée par son nom. Le taux ELS de la note est le
         // plus fort de la méthode (contrôle hérité compris) : à l'écran, la pastille du verdict, ou le « (contrôle hérité) : N % »
         // écrit dessous quand il la dépasse (C4) — le plus grand des deux.
+        // (NA4 5/7, 13/12/2026 — le harnais SUIT la note A3 des barres, NA4 3/7 : le résumé « N % ELS · N % Eurocode 3 » de la
+        //  note A4 n'existe plus ; la note écrit « η max X,X % — dimensionnant : <méthode> · … » sous le titre de chaque barre,
+        //  le plus fort des méthodes qu'elle imprime : comparé comme le « η » d'avant, à l'arrondi de la carte près)
         if (k === 'profil') {
           const imp = (riches.etats[k] || {}).impression || 'deux';
           const herite = tEcran.match(/\(contrôle hérité\) : (\d+)\s*%/);
           const tc = await tauxCartes(g);
-          if (tc.els !== null && tc.els !== undefined) chiffres.push(['taux ELS', `${tc.els} % ELS`]);
-          if (tc.ec3 !== null && tc.ec3 !== undefined) chiffres.push(['taux Eurocode 3', `${tc.ec3} % Eurocode 3`]);
-          for (let i = chiffres.length - 1; i >= 0; i--) {
-            const [nom, v] = chiffres[i];
-            if (nom === 'η' || (nom === 'taux ELS' && imp === 'ec3') || (nom === 'taux Eurocode 3' && imp === 'historique')) chiffres.splice(i, 1);
-            else if (nom === 'taux ELS' && herite && +herite[1] > parseInt(v, 10)) chiffres[i] = [nom, `${herite[1]} % ELS`];
-          }
+          const els = tc.els === null || tc.els === undefined ? null : Math.max(tc.els, herite ? +herite[1] : 0);
+          const imprimes = [imp !== 'ec3' ? els : null, imp !== 'historique' ? tc.ec3 : null].filter((x) => x !== null && x !== undefined);
+          for (let i = chiffres.length - 1; i >= 0; i--) if (chiffres[i][0] === 'η') chiffres.splice(i, 1);
+          if (imprimes.length) chiffres.push(['η', `${Math.max(...imprimes)} %`]);
         }
         // le bouton : là où l'œil le trouve — la barre du haut (PC, tablette), la barre du bas (téléphone) ; et au
         // téléphone, l'entrée du menu ⋯ est active elle aussi
@@ -11078,7 +11095,9 @@ const principal = async () => {
           JSON.stringify({ chAbsents, pctAbsents, vu: ecran.vu, ecran: tEcran.slice(0, 200) }));
         // l'identification imprimée est celle de la note du site (lot PDF-fix, 09/11/2026 : les soudures et le plancher
         // écrivaient « indice 0 » sous une note B) — la note semée ici dit indice B, chantier « Essai nuit »
-        const indices = [...texte.matchAll(/\bindice\s*:?\s*([A-Z0-9])\b/gi)].map((m) => m[1]);
+        // (NA4 5/7, 13/12/2026 — le harnais SUIT la note A3 des barres : sa ligne des notations dit « un indice s'écrit en
+        //  ligne » ; l'indice de la note est une capitale ou un chiffre, jamais l'initiale d'un mot qui suit)
+        const indices = [...texte.matchAll(/\b(?:[Ii]ndice|INDICE)\s*:?\s*([A-Z0-9])\b(?!['’])/g)].map((m) => m[1]);
         verif(`note PDF · ${k} · ${fmt} : le PDF porte l'identification de la note du site — indice B (${indices.length} fois, aucun autre), chantier « Essai nuit »`,
           dl && indices.length >= 1 && indices.every((x) => x === 'B') && texte.includes('Essai nuit'), JSON.stringify({ indices: [...new Set(indices)] }));
         await g.screenshot({ path: path.join(OUT, `site_note_pdf_${k}_${fmt}.png`) });
@@ -11086,11 +11105,16 @@ const principal = async () => {
         // la même note semée avec etat.impression ; le texte dans l'ordre du dessin (pdftotext sans -layout : les blocs dans leur
         // ordre). « Les deux » : la synthèse en bloc 2 (avant le détail des méthodes), les écarts, « Torsion non couverte » ; « ELS
         // seule » : ni Eurocode 3 ni synthèse, l'âme en « Contrôles complémentaires » ; « Eurocode 3 seul » : ni ELS ni écarts.
+        // (NA4 5/7, 13/12/2026 — le harnais SUIT la note A3 des barres, NA4 3/7 : les méthodes sont des groupes de
+        //  vérifications — « Méthode ELS (NBN B 51-001) », « Eurocode 3 (NBN EN 1993-1-1) » —, l'âme le sien ; la synthèse, les
+        //  écarts et « Contrôles complémentaires » de la planche A4 n'existent plus. Le résumé de la barre active est son
+        //  « η max », le plus fort des taux que l'écran montre pour les méthodes imprimées, et « dimensionnant » nomme une
+        //  méthode imprimée.)
         if (k === 'profil' && fmt === 'pc' && dl) {
           const ATTENDU = {
-            deux: { avec: ['Synthèse des deux méthodes', 'Écarts avec les classeurs du bureau', 'Méthode ELS (NBN B 51-001)', 'Eurocode 3 — NBN EN 1993-1-1'], sans: ['Contrôles complémentaires EN 1993-1-5'] },
-            historique: { avec: ['Écarts avec les classeurs du bureau', 'Méthode ELS (NBN B 51-001)', 'Contrôles complémentaires EN 1993-1-5'], sans: ['Synthèse des deux méthodes', 'Eurocode 3 — NBN EN 1993-1-1'] },
-            ec3: { avec: ['Eurocode 3 — NBN EN 1993-1-1'], sans: ['Synthèse des deux méthodes', 'Écarts avec les classeurs du bureau', 'Méthode ELS (NBN B 51-001)'] },
+            deux: { avec: ['Méthode ELS (NBN B 51-001)', 'Eurocode 3 (NBN EN 1993-1-1)'], sans: [] },
+            historique: { avec: ['Méthode ELS (NBN B 51-001)'], sans: ['Eurocode 3 (NBN EN 1993-1-1)', 'dimensionnant : Eurocode 3'] },
+            ec3: { avec: ['Eurocode 3 (NBN EN 1993-1-1)'], sans: ['Méthode ELS (NBN B 51-001)', 'dimensionnant : Méthode ELS'] },
           };
           for (const imp of Object.keys(ATTENDU)) {
             const idI = `note-pdf-${k}-${imp}`;
@@ -11126,19 +11150,18 @@ const principal = async () => {
             const a = ATTENDU[imp];
             const manquent = a.avec.filter((t) => !brut.includes(t));
             const deTrop = a.sans.filter((t) => brut.includes(t));
-            // (lot C, intégration vague 2) le titre du bloc de la méthode ELS, pas sa suite : la planche a trois colonnes et pdftotext
-            // lit la tête de la troisième (« Méthode ELS (NBN B 51-001) (suite) ») avant la fin de la deuxième (la synthèse, bloc 2)
-            const titreEls = brut.search(/Méthode ELS \(NBN B 51-001\)(?! \(suite\))/);
-            const ordre = imp !== 'deux' || (brut.indexOf('Synthèse des deux méthodes') > 0 && brut.indexOf('Synthèse des deux méthodes') < titreEls);
-            const attenduI = { deux: `${ecrI.els} % ELS · ${ecrI.ec3} % Eurocode 3`, historique: `${ecrI.els} % ELS`, ec3: `${ecrI.ec3} % Eurocode 3` }[imp];
-            verif(`note PDF · profil · pc · option « ${imp} » : le résumé de la barre active dit les taux de l'écran — « ${attenduI} » (ELS : sa pastille, ou le contrôle hérité écrit dessous quand il la dépasse)`,
-              dlI && lusI && brut.includes(attenduI), JSON.stringify({ ecrI, ecran: vuI.slice(0, 260) }));
-            // le résumé sous le nom de la barre : « … % ELS · … % Eurocode 3 » (les deux), les seuls taux de la méthode imprimée sinon
-            const resume = { deux: /\d+ % ELS · \d+ % Eurocode 3/, historique: /\d+ % ELS/, ec3: /\d+ % Eurocode 3/ }[imp];
-            verif(`note PDF · profil · pc · option « ${imp} » : la note sort, ses blocs y sont et les autres non, « Torsion non couverte »${imp === 'deux' ? ', la synthèse en bloc 2' : ''}, le résumé des taux`,
-              dlI && !manquent.length && !deTrop.length && ordre && brut.includes('Torsion non couverte') && resume.test(brut)
-              && (imp !== 'historique' || !/% Eurocode 3/.test(brut.slice(0, 600))),
-              JSON.stringify({ manquent, deTrop, ordre, debut: brut.slice(0, 300) }));
+            // le « η max » de chaque barre, dans l'ordre de la note (le récapitulatif des barres n'en écrit pas) : celui de la
+            // barre active (riches.etats[k].actif), au dixième ; l'écran, à l'unité (la carte de chaque méthode imprimée)
+            const etas = [...brut.matchAll(/η max (\d+(?:,\d+)?) %/g)].map((m) => parseFloat(m[1].replace(',', '.')));
+            const etaActive = etas[(riches.etats[k] || {}).actif || 0];
+            const ecranI = Math.max(...[imp !== 'ec3' ? ecrI.els : null, imp !== 'historique' ? ecrI.ec3 : null].filter((x) => x !== null && x !== undefined));
+            // (NA4 7/7, la relecture) l'écran arrondit le taux à l'unité : la note (une décimale) lui est égale à ± 0,5 point —
+            // « à moins d'un point » laissait passer un écart de 0,9
+            verif(`note PDF · profil · pc · option « ${imp} » : le résumé de la barre active dit le taux de l'écran — « η max » à l'arrondi de l'écran (± 0,5 point) de ${ecranI} % (le plus fort des méthodes imprimées ; ELS : sa pastille, ou le contrôle hérité écrit dessous quand il la dépasse)`,
+              dlI && lusI && Number.isFinite(etaActive) && Math.abs(etaActive - ecranI) <= 0.5 + 1e-9, JSON.stringify({ ecrI, etas, ecran: vuI.slice(0, 260) }));
+            verif(`note PDF · profil · pc · option « ${imp} » : la note sort, les groupes de ses méthodes y sont et les autres non, « Torsion non couverte », un « η max » par barre`,
+              dlI && !manquent.length && !deTrop.length && brut.includes('Torsion non couverte') && etas.length === ecran.noms.length,
+              JSON.stringify({ manquent, deTrop, etas, debut: brut.slice(0, 300) }));
           }
         }
       }

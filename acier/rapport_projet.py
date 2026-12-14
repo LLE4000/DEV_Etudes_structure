@@ -8,18 +8,19 @@ tout assemblé en un seul PDF avec un signet par partie. Sans Streamlit :
 
 La garde est celle des notes Poutre / Dalle (``ndc_pdf.styles.Style.garde_lignes``) :
 même bandeau, même cartouche, même sommaire ; les numéros de page sont
-calculés sur les notes réellement produites (deux pages par assemblage
-aujourd'hui, mais c'est le PDF qui fait foi), et le sommaire continue sur une
-deuxième page de garde au-delà de onze lignes.
+calculés sur les notes réellement produites (c'est le PDF qui fait foi), et le sommaire continue sur une
+deuxième page de garde au-delà de onze lignes. En A3, sans la légende des couleurs : son sommaire n'a pas de
+pastille (``garde`` : celle du gabarit des notes acier, ``acier/note_a3/document.garde``).
 
 Une entrée dont le calcul ou la note échoue ne fait pas échouer le rapport :
 elle y figure par une page d'erreur et une pastille « calcul impossible ».
 
 Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : un rapport dont TOUS les
 assemblages sont d'un type converti (``note_a3.en_a3``) est ENTIER en A3 paysage — garde, sommaire, récapitulatif
-(``papier``), la note A3 de chaque assemblage (``_note_de`` : la règle ``note_a3.generateur``), une page d'erreur ;
-un rapport qui en contient un autre reste ENTIER dans l'ancien format (garde et récapitulatif A4 portrait, notes A4
-paysage), inchangé : un document ne mélange pas les formats.
+(``papier``), la note A3 de chaque assemblage (``_note_de`` : la règle ``note_a3.generateur``), une page d'erreur.
+Depuis le lot NA3 (12/12/2026), les huit types sont convertis : tout rapport est en A3. La branche de l'ancien format
+(garde et récapitulatif A4 portrait, notes A4 paysage) reste écrite — un document ne mélange pas les formats — mais
+aucun type ne la prend plus.
 """
 import importlib
 import os
@@ -30,8 +31,9 @@ from reportlab.lib.pagesizes import A4, landscape
 
 from acier import registre
 from acier import projet as modele
+from acier.note_a3 import recapitulatif as RC
 from ndc_pdf import data as ndc_data
-from ndc_pdf.kit import Doc, chip, mix
+from ndc_pdf.kit import Doc
 from ndc_pdf.styles import Encre
 
 A4P, A4L = A4, landscape(A4)
@@ -41,8 +43,7 @@ LEGENDE = ("Vert : vérifié   ·   Ocre : vérifié sous réserve des alertes, 
            "Rouge : non vérifié ou calcul impossible")
 # « av » : à vérifier — un contrôle hors périmètre au-delà de 100 % (pied de poteau, brief v12 § 19.1 point 4)
 ETATS = {"ok": "Vérifié", "att": "Sous réserve", "av": "À vérifier", "ko": "Non vérifié", "err": "Calcul impossible"}
-CAP_RECAP = 20                     # assemblages par page du récapitulatif (deux lignes
-                                   # chacun, pas de 32 pt ; 654 pt utiles sous l'en-tête)
+CAP_RECAP = RC.PAR_PAGE            # assemblages par page du récapitulatif (le kit : deux lignes chacun)
 TITRE_RECAP = "Récapitulatif des assemblages"
 
 
@@ -67,11 +68,32 @@ def en_a3(projet) -> bool:
 
 
 def papier(a3):
-    """Le papier de la garde, du sommaire et du récapitulatif : A3 paysage dans un rapport en A3, A4 portrait sinon."""
+    """Le papier de la garde, du sommaire et du récapitulatif : A3 paysage dans un rapport en A3 (le papier du
+    gabarit des notes acier, ``acier/note_a3/document.PAPIER``), A4 portrait sinon."""
     if a3:
-        from acier.assemblages.note_a3 import A3L
-        return A3L
+        from acier.note_a3.document import PAPIER
+        return PAPIER
     return A4P
+
+
+def garde(S, d, doc_meta, lignes, avant, a3):
+    """La garde et le sommaire du document (le nombre de pages de garde) : en A3, celle du gabarit des notes acier
+    (``acier/note_a3/document.garde`` : sans la légende des couleurs, le sommaire A3 n'a pas de pastille) ; en A4,
+    celle des notes Poutre / Dalle, avec sa légende (``LEGENDE``)."""
+    if a3:
+        from acier.note_a3.document import garde as garde_a3
+        return garde_a3(S, d, doc_meta, lignes, avant=avant)
+    return S.garde_lignes(d, doc_meta, lignes, legende=LEGENDE, avant=avant)
+
+
+def mode_de(e):
+    """Le MODE d'un assemblage qui en a deux, pour le sommaire d'un document en A3 : le pied de poteau, son calcul
+    manuel ou sa vérification complète — deux lignes du sommaire portaient le même titre (relecture NA3 du
+    13/12/2026) ; "" pour les autres."""
+    if e.get("type") != "platine_beton":
+        return ""
+    from acier.assemblages.pied_poteau.platine_beton import entrees as EP
+    return " · calcul manuel" if EP.est_manuel(e.get("values") or {}) else " · vérification complète"
 
 
 def titre_de(type_id):
@@ -156,75 +178,53 @@ def _couleur(style, etat):
     return {"ok": style.ok, "att": style.att, "av": style.att, "ko": style.ko}.get(etat, style.mut)
 
 
-def lignes_sommaire(elems, style):
+def lignes_sommaire(elems, style, a3=False):
+    """Les lignes du sommaire de la garde, une par note. Dans un document en A3 (``a3``), le titre et la page
+    seulement : la description, le taux et l'état de chaque assemblage sont au récapitulatif qui suit (une information
+    à un seul endroit, décision du 12/12/2026) ; l'A4 garde son sommaire, à l'octet."""
+    if a3:
+        return [dict(titre=f"{modele.repere(e) or '—'} — {titre_de(e['type'])}{mode_de(e)}", pages=n)
+                for (e, _i, _p, n) in elems]
     return [dict(titre=f"{modele.repere(e) or '—'} — {titre_de(e['type'])}",
                  sous=modele.description(e.get("values")), etat=ETATS[info["etat"]],
                  couleur=_couleur(style, info["etat"]), pages=n)
             for (e, info, _pdf, n) in elems]
 
 
+def ligne_recap_sommaire(n_recap, sous, a3=False):
+    """La ligne « Récapitulatif des assemblages » du sommaire ; en A3, sans le sous-titre qui dit ce qu'il contient ;
+    aucune quand le document n'a pas de récapitulatif (un seul assemblage : ``pages_recap``)."""
+    if not n_recap:
+        return []
+    return [dict(titre=TITRE_RECAP, pages=n_recap)] if a3 else [dict(titre=TITRE_RECAP, sous=sous, pages=n_recap)]
+
+
 def pages_recap(n_elems):
-    return max(1, -(-n_elems // CAP_RECAP))
+    """Les pages du récapitulatif : la règle du kit (``recapitulatif.pages`` — aucune pour un seul assemblage, décision
+    du propriétaire du 13/12/2026 : son bandeau suffit)."""
+    return RC.pages(n_elems, CAP_RECAP)
+
+
+# les colonnes du récapitulatif des assemblages (le kit : ``acier/note_a3/recapitulatif``, une source avec le choix de
+# profilé, NA4 7/7) : le repère, le type ; le détail (les profilés, les efforts) et la dimensionnante dessous
+COLONNES_RECAP = (RC.Colonne("REPÈRE", 24), RC.Colonne("ASSEMBLAGE", 70))
 
 
 def _recap(S, d, doc, elems):
-    """Le récapitulatif : un tableau, CAP_RECAP lignes par page (portrait,
-    même bandeau que la garde). Retourne le nombre de pages dessinées.
-
-    Chaque assemblage tient sur DEUX lignes (consolidation du 02/11/2026) :
-    la première porte le repère, le type, le taux et la pastille d'état ; la
-    seconde, en retrait et plus discrète, les profilés et les efforts puis la
-    vérification dimensionnante. Six colonnes de texte et une pastille ne
-    tiennent pas sur la largeur d'une A4 portrait : le type, les profilés et
-    la dimensionnante sortaient tous les trois coupés d'un « … », et un
-    récapitulatif qui perd l'effort repris ne récapitule plus rien. Les deux
-    lignes rendent au texte long la LARGEUR de la page."""
-    W, H = d.W, d.H
-    m = 52
-    x_rep = m + 24                              # repère
-    x_tit = x_rep + 46                          # type (et, en dessous, le détail)
-    l_eta = 46                                  # largeur de la colonne du taux
-    l_etat = 68                                 # réserve de la pastille d'état
-    x_eta = W - m - l_etat - l_eta
+    """Le récapitulatif : CAP_RECAP assemblages par page, chacun sur DEUX lignes (consolidation du 02/11/2026) — le
+    repère, le type, le taux et la pastille d'état ; puis, en retrait et plus discrètes, les profilés et les efforts, et
+    la vérification dimensionnante (six colonnes de texte et une pastille ne tenaient pas sur une ligne : un récapitulatif
+    qui perd l'effort repris ne récapitule plus rien). Le dessin est celui du kit (``recapitulatif.dessiner``, NA4 7/7 :
+    les mots communs, « TAUX » et « dimensionnant : »). Retourne le nombre de pages dessinées."""
     sans = bool(doc.get("sans_taux"))           # la note SANS les taux (acier/assemblages/note_kit.py)
-    n_pages = 0
-    for debut in range(0, max(1, len(elems)), CAP_RECAP):
-        d.new_page((W, H))
-        n_pages += 1
-        d.box(0, H - 96, W, 96, fill=S.panel)
-        d.t(m, H - 44, doc.get("bureau", ""), S.f_v, 8.6, S.acc, track=1.6)
-        d.t(m, H - 72, TITRE_RECAP + (" (suite)" if debut else ""), S.f_h, 18, S.ink)
-        d.line(m, H - 96, W - m, H - 96, S.acc, 1.2)
-        y = H - 122
-        # en-têtes déjà en capitales : « η » passé en majuscule deviendrait « Η »
-        for lab, x in (("N°", m), ("REPÈRE", x_rep), ("ASSEMBLAGE", x_tit),
-                       ("η MAX", x_eta), ("ÉTAT", W - m - l_etat)):
-            if sans and lab == "η MAX":             # (la note SANS les taux : l'état suffit — note_kit.sans_taux)
-                continue
-            d.t(x, y, lab, S.f_v, 6.6, S.mut, track=1.1)
-        y -= 6
-        d.line(m, y, W - m, y, S.acc, 0.8)
-        for i, (e, info, _pdf, _n) in enumerate(elems[debut:debut + CAP_RECAP], start=debut):
-            y -= 21
-            etat = info["etat"]
-            u = e.get("values") or {}
-            # (un rapport en A3 : « taux » est écrit à une décimale, comme dans les notes — note_a3.ligne_recap)
-            eta = (info["taux"] if info.get("taux") else "—" if info.get("eta") is None
-                   else "> 999 %" if info["eta"] > 9.99 else f"{info['eta'] * 100:.0f} %")
-            d.t(m, y, f"{i + 1:02d}", S.f_h, 8.0, mix(S.acc, "#FFFFFF", 0.55))
-            d.t(x_rep, y, modele.repere(e) or "—", S.f_h, 8.4, S.ink)
-            d.t(x_tit, y, d.fit(titre_de(e["type"]), S.f_h, 8.4, x_eta - x_tit - 8), S.f_h, 8.4, S.ink)
-            if not sans:
-                d.t(x_eta, y, eta, S.f_v, 8.0, _couleur(S, etat))
-            chip(d, W - m, y - 2, ETATS[etat].upper(), S.f_v, 6.4, "#FFFFFF",
-                 _couleur(S, etat), align="right")
-            gov = info.get("gov") or ""
-            detail = modele.description(u) + (" · dimensionnante : " + gov if gov else "")
-            d.t(x_tit, y - 11, d.fit(detail, S.f_b, 7.4, W - m - x_tit), S.f_b, 7.4, S.mut)
-            d.line(m, y - 17, W - m, y - 17, mix(S.rule, S.ink, 0.06), 0.5)
-            y -= 11
-        d.t(m, 46, LEGENDE, S.f_b, 7.4, S.mut)
-    return n_pages
+    elements = []
+    for e, info, _pdf, _n in elems:
+        # (un rapport en A3 : « taux » est écrit à une décimale, comme dans les notes — note_a3.ligne_recap)
+        eta = (info["taux"] if info.get("taux") else "—" if info.get("eta") is None
+               else "> 999 %" if info["eta"] > 9.99 else f"{info['eta'] * 100:.0f} %")
+        elements.append(RC.Element([modele.repere(e) or "—", titre_de(e["type"])], eta, ETATS[info["etat"]], info["etat"],
+                                   modele.description(e.get("values") or {}), info.get("gov") or ""))
+    return RC.dessiner(S, d, doc, TITRE_RECAP, COLONNES_RECAP, elements, sans, legende=LEGENDE, par_page=CAP_RECAP)
 
 
 def generer_rapport(projet, infos):
@@ -233,19 +233,19 @@ def generer_rapport(projet, infos):
     infos = infos or {}
     elems = notes(projet, infos)
     S = Encre()
-    lignes = lignes_sommaire(elems, S)
+    a3 = en_a3(projet)
+    lignes = lignes_sommaire(elems, S, a3)
     n_recap = pages_recap(len(elems))
-    avant = [dict(titre=TITRE_RECAP, sous="Taux de travail et vérification dimensionnante de chaque assemblage",
-                  pages=n_recap)]
+    avant = ligne_recap_sommaire(n_recap, "Taux de travail et vérification dimensionnante de chaque assemblage", a3)
     doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
     doc_meta["bureau"], doc_meta["titre"] = BUREAU, TITRE
 
     fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="garde_assemblages_")
     os.close(fd)
-    page = papier(en_a3(projet))
+    page = papier(a3)
     d = Doc(chemin, page, title=f"Note de calcul — {TITRE}")
     d.new_page(page)
-    n_garde = S.garde_lignes(d, doc_meta, lignes, legende=LEGENDE, avant=avant)
+    n_garde = garde(S, d, doc_meta, lignes, avant, a3)
     n_recap_dessine = _recap(S, d, doc_meta, elems)
     d.save()
     with open(chemin, "rb") as fh:
@@ -255,7 +255,7 @@ def generer_rapport(projet, infos):
 
     out = pymupdf.open()
     out.insert_pdf(pymupdf.open(stream=tete, filetype="pdf"))
-    toc = [[1, "Récapitulatif", n_garde + 1]]
+    toc = [[1, "Récapitulatif", n_garde + 1]] if n_recap else []
     page = n_garde + n_recap + 1
     for (e, info, pdf, n), lg in zip(elems, lignes):
         out.insert_pdf(pymupdf.open(stream=pdf, filetype="pdf"))

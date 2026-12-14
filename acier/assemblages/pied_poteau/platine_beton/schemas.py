@@ -75,6 +75,40 @@ def _etiquette(S, x, y, txt, cls=("dl", "calc"), size=None):
     return _group(list(cls), [hit, _text([], None, None, txt, fs)], x=x, y=y, rot=0)
 
 
+def compression_etiquetee(R):
+    """La résultante comprimée a-t-elle son étiquette « C = … kN » ? Non quand elle s'écrit « 0 kN » : sous un
+    soulèvement, la platine ne s'appuie pas — l'étiquette couvrait le numéro d'une tige (relecture NA3 du 13/12/2026).
+    Partagé par les deux vues en plan."""
+    return R.C > 1e-6 and F(R.C, 0) not in ("0", "−0", "-0")
+
+
+def _place(S, candidats, txt, taille, cercles, segments, poses):
+    """Le premier candidat (x, ligne de base y) dont le cadre d'étiquette (celui d'``_etiquette``) évite les cercles
+    (cx, cy, r), les segments et les étiquettes déjà posées ; à défaut le premier. Le cadre retenu rejoint ``poses``.
+    Partagé par les deux vues en plan (vérification complète et platine à la main)."""
+    demi = len(str(txt)) * taille * 0.56 / 2 + 0.3 * taille
+
+    def cadre(x, y):
+        return (x - demi, y - 1.05 * taille, x + demi, y + 0.37 * taille)
+
+    def libre(c):
+        x1, y1, x2, y2 = c
+        for cx, cy, r in cercles:
+            if x1 - r < cx < x2 + r and y1 - r < cy < y2 + r:
+                return False
+        for (ax, ay), (bx, by) in segments:
+            n = max(2, int(math.hypot(bx - ax, by - ay) / (0.4 * taille)))
+            if any(x1 < ax + (bx - ax) * i / n < x2 and y1 < ay + (by - ay) * i / n < y2 for i in range(n + 1)):
+                return False
+        return not any(x1 < q[2] and q[0] < x2 and y1 < q[3] and q[1] < y2 for q in poses)
+    for x, y in candidats:
+        if libre(cadre(x, y)):
+            poses.append(cadre(x, y))
+            return x, y
+    poses.append(cadre(*candidats[0]))
+    return candidats[0]
+
+
 def _soustraire(intervalles, lo, hi):
     out = []
     for a, b in intervalles:
@@ -170,6 +204,23 @@ def etiquette_efforts(S, u, fs, x, y):
     return _group(["ef", "ed"], [hit, _text([], None, None, txt, fs)], x=x, y=y, rot=0, grp="efforts", id="efforts")
 
 
+def poser_efforts(S, u, fs, y, poses, y_haut):
+    """L'étiquette des efforts de l'écran, au-dessus de la platine (ligne de base ``y``) : si elle couvrirait une
+    étiquette déjà posée (VAL-M1, VAL-M2 : les « T = 25 kN » des boulons du haut ; une rangée tendue serrée), elle
+    monte d'un cran à la fois sans sortir de la boîte du dessin (``y_haut``) ; à défaut, elle reste à sa place
+    (NA3 4/7)."""
+    for k in range(5):
+        ef = etiquette_efforts(S, u, fs, 0, y - 1.5 * k * fs)
+        c = ef["enfants"][0]
+        x1, y1 = ef["x"] + c["x"], ef["y"] + c["y"]
+        x2, y2 = x1 + c["w"], y1 + c["h"]
+        if k and y1 < y_haut:
+            break
+        if not any(x1 < q[2] and q[0] < x2 and y1 < q[3] and q[1] < y2 for q in poses):
+            return ef
+    return etiquette_efforts(S, u, fs, 0, y)
+
+
 # ----------------------------------------------------------------------- plan
 def plan(R, opt):
     """Vue en plan : massif, platine, section du poteau (coupée, hachurée),
@@ -238,10 +289,17 @@ def plan(R, opt):
             (xa, ya), (xb, yb) = pts
             xe, ye = (xa, ya) if abs(xa) + abs(ya) >= abs(xb) + abs(yb) else (xb, yb)
             s.append(_etiquette(S, xe * 0.9, -ye * 0.9 + 0.35 * fs, "AN", ("dl",), 0.8 * fs))
-    # résultante comprimée
-    if R.eq_ok and R.C > 1e-6:
+    # résultante comprimée — son étiquette ne passe pas sous une tige (BM2, 4 files à 150 mm : « C = 1015 kN »
+    # couvert par deux tiges, vu sur la note A3, NA3 4/7) : le premier emplacement libre, à défaut celui d'origine
+    poses = []
+    if R.eq_ok and compression_etiquetee(R):
         s.append(_circle(["pt"], R.xC, -R.yC, 0.3 * fs))
-        s.append(_etiquette(S, R.xC, -R.yC - 0.75 * fs, "C = " + F(R.C, 0) + " kN"))
+        txtC = "C = " + F(R.C, 0) + " kN"
+        wC = S.tw(txtC) / 2 + 0.6 * fs
+        x, y = _place(S, [(R.xC, -R.yC - 0.75 * fs), (R.xC, -R.yC + 1.55 * fs), (R.xC + wC, -R.yC + 0.35 * fs),
+                          (R.xC - wC, -R.yC + 0.35 * fs)], txtC, fs, [(t["x"], -t["y"], rw) for t in R.tiges], [],
+                      poses)
+        s.append(_etiquette(S, x, y, txtC))
     # tiges : rondelle, trou, traits d'axe ; effort des tiges tendues
     an = []
     for t in R.tiges:
@@ -257,10 +315,17 @@ def plan(R, opt):
         if t["T"] > 1e-6:
             X, Y = t["x"], -t["y"]
             yl = Y - rw - 0.5 * fs if t["y"] >= 0 else Y + rw + 1.25 * fs
-            s.append(_etiquette(S, X, yl, "T = " + F(t["T"], 0) + " kN"))
+            txtT = "T = " + F(t["T"], 0) + " kN"
+            # deux tiges proches (4 files à 150 mm, BM2) : l'étiquette suivante ne couvre pas la précédente — elle
+            # s'écarte d'un cran de la rangée (un cran : la hauteur de son cadre, 1,42·fs, et un jeu), puis de deux,
+            # puis passe de l'autre côté de sa tige (NA3 4/7) ; seule, elle reste où elle était
+            dyl = 1.5 * fs * (1 if t["y"] < 0 else -1)
+            autre = Y + rw + 1.25 * fs if t["y"] >= 0 else Y - rw - 0.5 * fs
+            xl, yl = _place(S, [(X, yl), (X, yl + dyl), (X, yl + 2 * dyl), (X, autre)], txtT, fs, [], [], poses)
+            s.append(_etiquette(S, xl, yl, txtT))
     # étiquette des efforts (panneau au clic)
     if opt.poignees:
-        s.append(etiquette_efforts(S, u, fs, 0, -hl_ - 0.9 * fs))
+        s.append(poser_efforts(S, u, fs, -hl_ - 0.9 * fs, poses, bb["y1"]))
     # --- cotes
     S.dim(dict(id="bp", side="T", a=-hb, b=hb, o1=-hl_, o2=-hl_, sym="bp", val=bp, key="bp_u", lvl=1))
     S.dim(dict(id="lp", side="R", a=-hl_, b=hl_, o1=hb, o2=hb, sym="lp", val=lp, key="lp_u", lvl=1))

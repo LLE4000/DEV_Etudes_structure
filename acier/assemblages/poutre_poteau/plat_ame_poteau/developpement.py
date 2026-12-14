@@ -1,14 +1,16 @@
 # -*- coding: utf-8 -*-
 """Le développement de chaque vérification du PLAT D'ÂME SUR POTEAU pour la note A3 (contrat :
-``acier/assemblages/developpement.py``) : la brique de la famille (``poutre_poutre/plat_ame/developpement.py``) pour
+``acier/note_a3/developpement.py``) : la brique de la famille (``poutre_poutre/plat_ame/developpement.py``) pour
 les vérifications communes, et ici les siennes — le chaînage (boulons, bloc en traction, cordons) et la flexion hors
 plan de l'âme du poteau. Les grandeurs sont celles du moteur (``moteur.py`` : ``R.FbT_L``, ``R.Nt1_p``,
 ``R.FRd_ame``…) ; les intermédiaires du Check 14 que ``R`` ne garde pas (s, β1, η1, Mpl) sont nommés ici avec la
 formule de ``sci.ame_poteau_plat``."""
+from dataclasses import replace
+
 from acier.formats import F
-from acier.assemblages import developpement as D
+from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
-from acier.assemblages.developpement import Sub, Texte, fmt, valeur
+from acier.note_a3.developpement import Sub, Texte, fmt
 from acier.assemblages.poutre_poutre.plat_ame import developpement as FAMILLE
 from acier.js import mn
 
@@ -21,10 +23,10 @@ def _bvT(R, c):
     u = R.u
     g = (R.u.g_M2, R.u.g_Mu)
     lignes = [B.fv_rd(R, g=u.g_Mu, g_sym="γMu", nom="Fv,Rd,u", res=R.Fv_Rd_u),
-              valeur("Fb,hor,Rd (plat)", R.Fbh_L, "kN"),
+              B.reprise("Fb,hor,Rd (plat)", R.Fbh_L, "kN", "pdL"),
               Sub("Fb,hor,u (plat)", "Fbh*gM2/gMu", dict(Fbh=("Fb,hor,Rd", R.Fbh_L), gM2=("γM2", g[0]), gMu=("γMu", g[1])),
                   R.FbT_L, "kN"),
-              valeur("Fb,hor,Rd (âme)", R.Fbh_S, "kN"),
+              B.reprise("Fb,hor,Rd (âme)", R.Fbh_S, "kN", "pdS"),
               Sub("Fb,hor,u (âme)", "Fbh*gM2/gMu", dict(Fbh=("Fb,hor,Rd", R.Fbh_S), gM2=("γM2", g[0]), gMu=("γMu", g[1])),
                   R.FbT_S, "kN"),
               Sub("FRd,u", "min(Fv, FbL, FbS)", dict(Fv=("Fv,Rd,u", R.Fv_Rd_u), FbL=("Fb,hor,u (plat)", R.FbT_L),
@@ -50,11 +52,10 @@ def _bloc_traction(R, c, piece, t_sym, t, fu, fy, Ah_sym, Ah, e2_sym, e2, e1_sym
         lignes += [Sub("Neff,1,Rd (cas 2)", "(fu*t*(e1 + (n1 - 1)*p1 - (n1 - 0.5)*d0)/g + fy*t*Ah/(sqrt(3)*gM0))/1000",
                        dict(v, e1=(e1_sym, e1)), N2, "kN"),
                    Sub("Neff,1,Rd", "min(N1, N2)", dict(N1=("cas 1", N1), N2=("cas 2", N2)), c.Rd, "kN")]
-    else:
-        lignes += [Texte("Cas 2 sans objet (poutre non grugée)"),
-                   Sub("Neff,1,Rd", "N1", dict(N1=("cas 1", N1)), c.Rd, "kN")]
-    ou = piece + " : bloc arraché par la traction" + (" de chaînage" if R.tying else "") + " — cas 1 entre les rangées, " \
-        "cas 2 vers le bord libre"
+    else:                                 # poutre non grugée : le cas 1 seul, sans ligne « sans objet »
+        lignes[-1] = replace(lignes[-1], nom="Neff,1,Rd")
+    ou = piece + " : bloc arraché par la traction" + (" de chaînage" if R.tying else "") + \
+        (" — cas 1 entre les rangées, cas 2 vers le bord libre" if cas2 else " entre les rangées")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Rupture de bloc en traction", "NEd", "Neff,1,Rd"))
 
 

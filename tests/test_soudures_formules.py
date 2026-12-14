@@ -55,7 +55,9 @@ chk(f"{n_subs} substitutions en tout (≥ 150)", n_subs >= 150, str(n_subs))
 print("\n=== 2. Ce qui s'écrit ===")
 L = FO.lignes(verif("C3"))
 chk("C3 directionnelle : A_w = 2·a·l_eff = 2 × 5 × 190 = 1900 mm²", "A_w = 2·a·l_eff = 2 × 5 × 190 = 1900 mm²" in L, str(L[:1]))
-chk("|f| = √(f_x² + f_y² + f_z²) = √(0² + −157,9² + 747,9²) = 764 N/mm", "|f| = √(f_x² + f_y² + f_z²) = √(0² + −157,9² + 747,9²) = 764 N/mm" in L, str(L[4:5]))
+# le moteur partagé écrit un terme négatif élevé à une puissance entre parenthèses (acier/substitution.numerique, c770ac5,
+# 12/12/2026) : « −157,9² » se lisait −(157,9²) ; la règle a une écriture, substitution.parentheses (NA4 4/7)
+chk("|f| = √(f_x² + f_y² + f_z²) = √(0² + (−157,9)² + 747,9²) = 764 N/mm", "|f| = √(f_x² + f_y² + f_z²) = √(0² + (−157,9)² + 747,9²) = 764 N/mm" in L, str(L[4:5]))
 chk("σ_c = √(σ⊥² + 3·(τ⊥² + τ∥²)) = √(105,8² + 3 × (105,8² + 31,58²)) = 218,5 N/mm²",
     "σ_c = √(σ⊥² + 3·(τ⊥² + τ∥²)) = √(105,8² + 3 × (105,8² + 31,58²)) = 218,5 N/mm²" in L, str(L[8:9]))
 chk("lim_c = fu/(βw·γM2) = 360/(0,8 × 1,25) = 360 N/mm² ; η_c = σ_c/lim_c = 218,5/360 = 60,7 % ; η = max(η_c, η⊥) = 60,7 %",

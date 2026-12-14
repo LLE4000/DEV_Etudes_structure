@@ -26,9 +26,9 @@ Les copies de l'écran Streamlit (textes d'aide, minimums, libellés) sont NOMM�
 Des retouches d'ÉCRITURE seulement (jamais de calcul), l'écran Streamlit et la note gardent celle du moteur (défauts
 écrits dans docs/acier/SOUDURES_SITE.md) :
 
-- un nombre négatif élevé au carré s'imprime « −157,9² » (qui se lit −(157,9²)) ; le site écrit « (−157,9)² »
-  (``_parentheses``, l'écriture du moteur ``formules.parentheses`` que la note PDF suit aussi depuis l'audit du
-  28/11/2026 ; l'écran Streamlit garde l'ancienne) ;
+- un nombre négatif élevé au carré s'imprime « −157,9² » (qui se lit −(157,9²)) ; le site écrit « (−157,9)² » (la
+  règle a UNE écriture, ``acier.substitution.parentheses``, que suit la forme numérique de chaque substitution — la
+  note PDF aussi ; l'écran Streamlit garde l'ancienne) ;
 - les symboles des dessins et des messages prennent leur indice (« h_p » → h avec p en indice : ``indices_svg``,
   ``_texte_indices``) ; le signe moins est « − » (``_fr``) ;
 - dans la fenêtre de calcul et le verdict, valeurs et limites arrondies comme la formule voisine du moteur
@@ -862,17 +862,10 @@ def _fx(lignes: List[Dict]) -> str:
     return C.lignes_fx(lignes).replace("β_w", "β<sub>w</sub>").replace("_⊥", "<sub>⊥</sub>")
 
 
-def _parentheses(texte: str) -> str:
-    """« √(0² + −157,9² + 747,9²) » → « √(0² + (−157,9)² + 747,9²) » : l'écriture du moteur (``formules.parentheses``,
-    source unique de l'écran et de la note depuis l'audit du 28/11/2026)."""
-    return FO.parentheses(texte)
-
-
 def _ligne_fx(s) -> Dict:
     # (les termes d'un « max(η_c, η⊥) » restent des fractions, comme l'écran Streamlit : la parité des nombres avec lui —
     # tests/test_api_web_soudures.py, section B — l'exige ; la note PDF les écrit en pourcentage, formules.ecrire)
     parts, r = KF.morceaux(s)
-    parts = parts[:1] + [_parentheses(p) for p in parts[1:]]
     if s.nom.startswith("η") and s.nd == -1:
         return {"parts": parts, "res": taux_texte(s.res), "niveau": C.niveau(s.res)}
     return {"parts": parts, "res": r, "niveau": ""}
@@ -1735,16 +1728,19 @@ def _entete(cas: Dict, res: Dict, v: Dict) -> str:
 
 
 # ------------------------------------------------------------------ la note PDF
-# (07/12/2026) la note « à la main » (acier/soudures/note.py, spécification de l'écran § 17) : une feuille par cas et ses
-# annexes, posées par le générateur lui-même (``mise_en_page``, ``poser`` : api_web/note_cas.py) ; son croquis est la scène
-# de l'écran peinte à l'échelle (croquis.py), ses lignes celles du moteur (note_calcul.py). L'identification imprimée est
-# celle de la note du site (celle de l'état, « identification », venue de Streamlit, ne s'imprime pas et ne se montre plus)
+# (NA4 4/7, 13/12/2026) la note au gabarit A3 des notes acier (acier/soudures/note.py) : la garde, puis la note de chaque
+# cas — son croquis est la scène de l'écran (croquis.py), ses lignes celles du moteur (developpement.py) ; le générateur
+# fait lui-même le document entier (``generer_document`` : api_web/note_cas.py). Avant : la note « à la main » du
+# 07/12/2026, une feuille A4 et ses annexes par cas. L'identification imprimée est celle de la note du site (celle de
+# l'état, « identification », venue de Streamlit, ne s'imprime pas et ne se montre plus)
 NOTE = NC.Generateur("acier.soudures.note", "Soudures", None,
-                     ("acier/soudures/note.py", "acier/soudures/note_calcul.py", "acier/soudures/croquis.py"))
+                     ("acier/soudures/note.py", "acier/soudures/note_a3_textes.py", "acier/soudures/note_a3_vues.py",
+                      "acier/soudures/developpement.py", "acier/soudures/note_calcul.py", "acier/soudures/croquis.py")
+                     + NC.KIT_A3)
 
 
 def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional[Dict]:
-    """« note_pdf » : la note de calcul PDF de TOUTE la note (chaque cas : sa feuille et ses annexes), faite par le
+    """« note_pdf » : la note de calcul PDF de TOUTE la note (la garde, puis chaque cas au gabarit A3), faite par le
     générateur du module (``NOTE``) ; ``infos`` : le nom, le chantier, l'indice et la date de la note du site."""
     if quoi != "note_pdf":
         return None

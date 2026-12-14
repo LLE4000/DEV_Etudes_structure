@@ -6,13 +6,15 @@ Ce fichier ne fait que NOMMER ce que la note A3 lit de ce type : son développem
 par le moteur), sa synthèse, ses schémas, sa notation, et de sa note A4 le bandeau, la conclusion, les hypothèses
 les libellés courts de ses pinces et le plan de principe."""
 from acier.assemblages import note_a3 as A3
+from acier.assemblages import note_a3_mots as MOTS
+from acier.assemblages.note_kit import MSB
 from . import developpement, schemas, synthese
 from .rapport import peindre
-from .note import Note, PlanPrincipe, TITRE, lignes_hypotheses, PINCES_COURT
+from .note import Note, PlanPrincipe, TITRE, PINCES_COURT, segments_hypotheses
 from .notation import ref_courte, LEGENDE_REFERENCES, NOTATIONS
 
 TYPE = A3.Type(cle="doubles_cornieres", titre=TITRE, note=Note, plan=PlanPrincipe, developpement=developpement,
-               synthese=synthese, schemas=schemas, ref=ref_courte, hypotheses=lignes_hypotheses,
+               synthese=synthese, schemas=schemas, ref=ref_courte, hypotheses=MOTS.hypotheses(segments_hypotheses, MSB),
                legende=LEGENDE_REFERENCES, notations=NOTATIONS, peindre=peindre,
                pinces=PINCES_COURT)
 

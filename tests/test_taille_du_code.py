@@ -112,7 +112,7 @@ note = T.fichiers_de_la_note(suivis)
 dans_site = set(site)
 chk(f"la NOTE PDF est du site : chacun des {len(note)} fichiers du dépôt que note.zip expédie (les générateurs des notes, "
     "leurs méthodes, ndc_pdf) est compté dans le site",
-    len(note) >= 30 and set(note) <= dans_site and {"acier/corniere/note.py", "acier/garde_corps/note.py",
+    len(note) >= 30 and set(note) <= dans_site and {"acier/corniere/note_a3.py", "acier/garde_corps/note.py",
                                                      "acier/soudures/note.py", "plancher/charges/note.py"} <= set(note),
     (len(note), sorted(set(note) - dans_site)[:5]))
 chk("chaque générateur de note est rangé avec son module : la copie du treillis (modules/treillis.py) avec les dalles, le "
@@ -120,7 +120,7 @@ chk("chaque générateur de note est rangé avec son module : la copie du treill
     "soudures avec les soudures",
     T.groupe_de("modules/treillis.py") == "dalle" and T.groupe_de("acier/rapport_projet.py") == "assemblages"
     and T.groupe_de("plancher/charges/note.py") == T.groupe_de("plancher/charges/peintre.py") == "plancher"
-    and T.groupe_de("acier/soudures/note.py") == "soudures" and T.groupe_de("acier/corniere/note.py") == "corniere"
+    and T.groupe_de("acier/soudures/note.py") == "soudures" and T.groupe_de("acier/corniere/note_a3.py") == "corniere"
     and T.groupe_de("acier/garde_corps/note.py") == "garde_corps")
 
 print("=== 3 · Le tableau")

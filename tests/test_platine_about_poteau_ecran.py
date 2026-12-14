@@ -531,8 +531,11 @@ modele.ajouter(_p, "platine_about_poteau", _defauts("platine_about_poteau", id_r
 modele.ajouter(_p, "platine_about_poteau", _defauts("platine_about_poteau", appui=entrees.APPUI_AME,
                                                     bp_u=190, p3_u=110, id_rep="P6/S2"))
 _el = rp.notes(_p, {"nom_projet": "Halle A", "partie": "Hall", "date": "02/11/2026", "indice": "0"})
-chk("rapport de projet MIXTE (un pab_ + deux pac_) : trois notes de 2 pages, états lisibles",
-    [n for (_e, _i, _pdf, n) in _el] == [2, 2, 2]
+# (12/12/2026, lot NA3, le harnais SUIT : tout rapport est en A3 — chaque note, ses pages de calcul puis son plan de
+#  principe : la platine poutre–poutre par défaut en a deux de calcul, les deux platines sur poteau une)
+_pages = [n for (_e, _i, _pdf, n) in _el]
+chk("rapport de projet MIXTE (un pab_ + deux pac_) : trois notes A3 (3, 2 et 2 pages), états lisibles",
+    _pages == [3, 2, 2]
     and all(i["etat"] in ("ok", "att") for (_e, i, _pdf, _n) in _el),
     str([(i["etat"], round(i["eta"], 3)) for (_e, i, _pdf, _n) in _el]))
 _doc = pymupdf.open(stream=rp.generer_rapport(_p, {"nom_projet": "Halle A", "partie": "Hall",
@@ -540,7 +543,7 @@ _doc = pymupdf.open(stream=rp.generer_rapport(_p, {"nom_projet": "Halle A", "par
                     filetype="pdf")
 _txt = " ".join(" ".join(_doc[i].get_text().split()) for i in range(2))
 chk("le récapitulatif nomme le type et les deux repères du module neuf",
-    _doc.page_count == 2 + 6 and "P5/S2" in _txt and "P6/S2" in _txt
+    _doc.page_count == 2 + sum(_pages) and "P5/S2" in _txt and "P6/S2" in _txt
     and "Platine d'about (hauteur partielle) sur poteau" in _txt, f"{_doc.page_count} pages")
 
 # ================================================================

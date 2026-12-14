@@ -478,7 +478,10 @@ def compute(u0=None, materiau=None):
 
     # ---- traction : les DEUX tronçons en T (platine, puis AILE DU POTEAU)
     NT = R.N_ty if R.tying else R.N_elu
-    gT = gMu if R.tying else gM2n               # γ des résistances ultimes
+    # γ du POINÇONNEMENT (Bp,Rd, EN 1993-1-8 Tableau 3.4) : celui des boulons, γM2 (Tableau 2.1) — γMu en chaînage.
+    # Correction du 12/12/2026 : γM2n (le γ des SECTIONS NETTES, 1,10 dans l'annexe britannique) était pris à l'ELU —
+    # non conservatif dès que γM2n < γM2 ; la platine poutre–poutre et les doubles cornières sur poteau prennent γM2.
+    gT = gMu if R.tying else gM2
     R.g_T = gT
     fT = R.fu_L if R.tying else R.fy_L          # platine : fu/γMu ou fy/γM0
     gTT = gMu if R.tying else gM0
@@ -695,7 +698,7 @@ def troncon_platine(R, f, gamma, Ft):
     t = MEC.troncon_T(l1, l2, R.t_p, m, n, ew, f, gamma, R.n_b * Ft)
     return dict(m_T=m, nT=n, ew_T=ew, leff_T=l1, leff2_T=l2, leff_sci=leff_sci,
                 Mpl1_T=t["Mpl1"], FT1=t["FT1"], FT2=t["FT2"], FT3=t["FT3"], FT_Rd=t["FT_Rd"],
-                Bp_pl=RS.Bp_Rd(R.d_m, R.t_p * R.fu_L, gamma if R.tying else R.u.g_M2n))
+                Bp_pl=RS.Bp_Rd(R.d_m, R.t_p * R.fu_L, gamma if R.tying else R.u.g_M2))
 
 
 # =========================================================================
@@ -723,7 +726,7 @@ def troncon_aile_poteau(R, f, gamma, Ft):
     return dict(m_fP=m, n_fP=n, e_fP=e, ew_fP=ew, leff_fP=l1, leff2_fP=l2,
                 Mpl1_fP=t["Mpl1"], FT1_P=t["FT1"], FT2_P=t["FT2"], FT3_P=t["FT3"],
                 FT_Rd_P=t["FT_Rd"],
-                Bp_P=RS.Bp_Rd(R.d_m, R.t_appui * R.fu_P, gamma if R.tying else R.u.g_M2n))
+                Bp_P=RS.Bp_Rd(R.d_m, R.t_appui * R.fu_P, gamma if R.tying else R.u.g_M2))
 
 
 # =========================================================================

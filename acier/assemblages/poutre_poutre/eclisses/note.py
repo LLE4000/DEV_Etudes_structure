@@ -501,7 +501,7 @@ class PlanPrincipeEC(PlanPrincipe):
                  ("FIXATIONS", js_str(R.n_boulons) + " boulons " + R.boulon + " " + str(u.classe) + " – trous Ø" + F(R.d_0, 0)
                   + " – cat. " + str(u.cat), vis, 0.21),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
-                 ("ÉCHELLE", _fmt_echelle(dnm), "A4 paysage", 0.115)]
+                 ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
         self._peindre_cartouche(d, cases)
 
 

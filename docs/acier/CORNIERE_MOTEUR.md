@@ -6,8 +6,8 @@
 `docs/acier/corniere_excel/ANALYSE_CORNIERE_EXCEL.md` (07/11) ; les choix sont ceux de `CORNIERE_DECISIONS.md` (10/11),
 qui font foi. Preuve : `tests/test_corniere_moteur.py` (106 contrôles, 15 s). Ce document dit ce qui est LIVRÉ : le
 moteur (lot « moteur »), les vues (`acier/corniere/schemas.py`, lot « schémas », § 10), le module du site
-(`api_web/corniere.py`, lot « écran », § 11) et la note PDF (`acier/corniere/note.py`, `api_web/note_corniere.py`,
-lot « note », § 12).*
+(`api_web/corniere.py`, lot « écran », § 11) et la note PDF — A3 au gabarit partagé des notes acier depuis le lot NA4
+(`acier/corniere/note_a3.py`, `api_web/note_corniere.py`, § 16), après la note A4 du lot « note » (§ 12).*
 
 ## 1 · Ce qui est livré
 
@@ -23,6 +23,7 @@ lot « note », § 12).*
 | `api_web/corniere.py` (lot « écran », 11/11) | le module du site sur l'établi compact : l'état, les saisies refusées avec le message du moteur, quatre rubriques, les vues, le verdict, trois blocs thématiques, cinq fenêtres de calcul, le sélecteur, la note v1, `telecharger` (§ 11) |
 | `tests/test_api_web_corniere.py` | 134 contrôles : seize états face au moteur, 23 refus, le sélecteur, le contrat de sélection, 1 768 lignes de formules réévaluées, la note v1, onze mutations |
 | `acier/corniere/note.py`, `formules.py`, `methode.py`, `api_web/note_corniere.py` (lot « note », 11/11 ; révisé le 10/11 au soir, § 9 des décisions) | la note PDF : la garde du site puis deux pages par cornière — page 1 CALCUL (hypothèses compactes, charge et ancrage en lignes séparées, ELS ou ELU), page 2 DÉTAILS ET MÉTHODE dominée par les dessins (résumé en trois lignes, trois colonnes graphiques, limites, références) —, une page de suite au besoin pour la page 1 seule ; les gabarits des formules (et `renommer` pour la limite de l'ELU) ; le résumé et les références de méthode ; la plomberie du site (§ 12) — branchée le 11/11 (`construire.NOTE_PDF`) |
+| `acier/corniere/developpement.py`, `note_a3.py`, `note_a3_textes.py`, `note_a3_plan.py` (lot NA4, 13/12/2026) | la note PDF A3 au gabarit partagé des notes acier : la garde A3, puis par cornière UNE page de calcul (le dessin coté dans la colonne grise, « 1 Limites », les vérifications développées) et son PLAN DE PRINCIPE ; la note A4 du lot « note » (`note.py`, `methode.py`) n'est plus appelée (§ 16) |
 | `tests/test_audit_corniere.py` (28/11/2026) | 50 contrôles : les corrections de l'audit, une section par constat, l'ancien et le nouveau résultat dans chaque intitulé (§ 15) |
 | `tests/test_note_corniere.py` | 90 contrôles : dix-sept états (dont ELU, poutre A et B, traversant à deux rondelles, entraxe saisi, ELS + ELU), la parité pdftotext avec `verifier` (bandeau et sommaire avec l'état limite, hypothèses compactes, charge et ancrage, page 2, mailles colorées par pymupdf), 1 551 formules ré-évaluées, l'identification piégée, la page de suite, les refus, la sonde navigateur, note.zip, dix mutations |
 
@@ -808,3 +809,122 @@ dalles, flambement, sol) l'attendent pour une note illisible ; seul le refus de 
 | **Les autres seuils introduits** | `bord_libre` et `rondelle_aile` en « attention » ; sans rondelle (0), l'écrou n'est pas contrôlé (pas de table d'écrous) ; R_ELU < R averti, jamais refusé | les niveaux, et l'écrou |
 
 **Incertains** : aucun. **Réfutés** : aucun.
+
+## 16 · La note A3 (lot NA4, 13/12/2026) — `acier/corniere/note_a3.py`
+
+Elle remplace la note A4 du § 12 sur le site (`api_web/note_corniere.pdf`) ; `note.py` et `methode.py` restent dans
+le dépôt sans appelant, à retirer quand l'A3 aura été validée en ligne. Le gabarit et ses règles :
+`docs/acier/NOTES_A3.md` et les décisions du 12/12 (`docs/assemblages/ASSEMBLAGES_MOTEUR.md`).
+
+| Fichier | Responsabilité |
+|---|---|
+| `developpement.py` | côté moteur, lu par la note seule : le `Developpement` de chaque vérification (S1 à S4, maxima du congé, section nette en B) — où / quoi, la chaîne des formules du moteur (`formules.GABARITS`) avec ses valeurs remplacées, la fin η — ; les limites du chapitre 1 ; la largeur efficace et les efforts par ancrage (chapitres sans verdict) |
+| `note_a3_textes.py` | la `Page` : bandeau, hypothèses courtes, chapitres, groupes « Sections » et « Ancrages », récapitulatif et « Taux maximal … — dimensionnant : … », conclusion (le verdict, puis chaque avertissement du moteur, nommé) |
+| `note_a3_plan.py` | la colonne grise (la coupe et l'élévation de l'écran) et le PLAN DE PRINCIPE (la coupe à la plus grande échelle normalisée qui tient sur la page, texte ≥ 6,1 pt, cartouche) |
+| `note_a3.py` | le document : la garde A3 sans légende, puis par cornière ses pages de calcul et son plan, dans un seul PDF ; la disposition de chaque note est choisie sur un brouillon (`ranger`), puis rejouée |
+
+**Copies nommées** (en tête de `developpement.py`, prouvées par l'évaluateur indépendant) : τadm = σadm/√3 (ELS) ;
+b = min(L ; a + 2·(X′ − r − e)), la largeur efficace quand a est saisie ; C = Mmax/(Y − jeu) (historique) ; dsup et
+dinf (support poutre).
+
+**Ce qui ne s'écrit pas en formule.** La position s des maxima du congé (recherche numérique : grille puis section
+dorée) et la face retenue par la section nette : la ligne « où » les nomme. Les taux partiels σ/σadm et τ/τadm ne sont
+pas imprimés : η (von Mises) les borne, comme dans la note A4. Une chaîne déjà écrite dans une section précédente est
+reprise par son renvoi (« Mmax = 2,975 kN·m · YH = 77,5 mm (§ 3) »).
+
+**Hors verdict.** En méthode historique, les maxima du congé sont donnés en information (le classeur ne les a pas) :
+comme à l'écran, leur taux s'écrit en gris avec « hors verdict » à la place de OK / NON OK, à leur titre et au
+récapitulatif (`composer.bloc(…, en_verdict=False)`) ; la ligne « où » le dit aussi. Ils n'entrent ni dans le
+« Taux maximal » ni dans la conclusion (§ 15.2, F1 et COR-E08 : à trancher par le bureau).
+
+**Les dessins.** Les cotes de la coupe sont rangées en files à la taille du texte : quand fs grandit, le dessin grandit
+plus vite et se réduit dans la colonne ; son texte plafonne vers 6,4 pt. Le kit garde alors le plus grand dessin essayé
+dont le texte s'imprime à 6,2 pt au moins (`acier/note_a3/dessins.T_LISIBLE` ; aucune vue des assemblages n'est
+concernée, mesuré). Une vue n'est jamais refaite au-delà de 1,45 × le fs de l'écran (`note_a3_plan.FS_MAX` : au-delà,
+les étiquettes de la L 40×40×4 se chevauchent) ; chaque étiquette est relevée à la taille du texte des cotes
+(`texte_minimal`).
+
+**Pages.** Défaut, B, deux cornières (a = 100 et B) et les dix-huit états de `test_note_corniere.py` : une page de
+calcul par cornière, puis son plan (avant : une garde A4 portrait, puis deux pages A4 paysage par cornière). La
+garde compte les pages ; une note qui ne tiendrait pas dans sa mise en page est refusée, jamais tronquée.
+
+**Preuves.** `test_note_corniere.py` (parité avec `verifier`, identification, refus, sonde navigateur, mutations),
+`test_note_a3.py` § 10, `test_note_a3_substitutions.py` (137 cas nommés et tirés au sort), `test_note_a3_relecture.py`
+§ 14.
+
+**Reste.** L'écran n'a pas d'option « sans taux » (le générateur la prend : `infos["sans_taux"]`, et le site la
+transmet depuis la relecture du lot) ; le module Streamlit n'a pas de bouton PDF.
+
+**Relecture du lot (NA4 7/7)** — « Lot du 13/12/2026 » de `docs/acier/NOTES_A3.md` : le récapitulatif n'imprime plus le taux de l'autre mode de la
+configuration A (aucun chapitre ne le développe ; la garde « équilibre P1 » dépassée reste une réserve rouge) ; le jeu
+s'écrit Δx, Δy dans toutes les formules ; |M| sans signe dans σ ; « (par défaut) » au lieu de « (auto) » ; la note du
+site sans les taux. Preuve : `tests/test_note_a3_relecture.py` § 17.
+
+**Les sections en deux tableaux et la carte de von Mises (NA5, 13/12–14/12/2026)** — demande du propriétaire (13/12,
+dictée) : « Pour les cornières, tu vois, on fait l'aile horizontale, l'aile verticale. Après, tu fais les sections. Ce serait
+peut-être bien d'essayer de regrouper ça […] deux tableaux distincts, aile verticale, horizontale […] section 1, 2, 3, 4
+qui se mettent correctement […] les bras de levier, les moments, les W, tout ça, mais en un seul » ; « intègre, quand on
+compare les contraintes de von Mises […] Il faut que ça paraisse de manière harmonieuse ». Aucun résultat ne change (taux
+identiques au bit près à a9c97b2 et b58c506 ; les vues de l'écran identiques à l'octet, `schemas.py` compris).
+
+| Fichier | Responsabilité |
+|---|---|
+| `developpement_sections.py` | côté moteur, lu par la note seule : les deux chapitres des ailes — par tableau, ses lignes (une par coupe : sections, maximum du congé « ◉ », section nette), ses colonnes (s, t, b quand elle varie, bras, ρ, M, W, A, σ, τ, σéq), ses données, sa chaîne commune et la ligne de ses lieux ; `regrouper` (les coupes de même signature dans un tableau, quel que soit leur ordre), `Ligne.lue` (la chaîne que la coupe LIT), `ecrite` (une ligne n'est réécrite que redéfinie) |
+| `note_a3_sections.py` | la composition : un chapitre par aile (son verdict OK / NON OK à droite du titre ; « dimensionnant »), ses tableaux (`page.TableauCalcul`), la carte (groupe « Maillage »), la ligne de vérité, le récapitulatif ; `EtiquettesCarte` : les nombres que la note écrit sur la carte, ceux des tableaux |
+| `note_a3_carte.py` | (NA5 4/4) la carte de la note : la vue `schemas.contraintes` de l'écran, INCHANGÉE, dont la note ne remplace que des textes (le maximum ◉ de chaque aile, σéq à côté de chaque pastille, le haut de la barre, la barre sans % sans les taux, la seule ligne de la déformée) |
+
+**La disposition.** Un chapitre par aile, « Aile horizontale » (1, 2, ◉) et « Aile verticale » (3, 4, ◉, section nette) ;
+dans chacun, UNE ligne par coupe, la formule de chaque grandeur dans l'en-tête de sa colonne, le taux et OK / NON OK au
+bout de la ligne ; au-dessus, les données que ses formules lisent (une fois par chapitre) et la chaîne commune (X′, Y′, H,
+le moment constant de B, la largeur b) ; dessous, en petit, où est chaque coupe et les lignes propres à une coupe (t(s)
+au maximum du congé, d0 et bnet). Le maximum du congé de la méthode historique est une ligne de son tableau, son taux en
+gris et « hors verdict ». **Un second tableau** dans une aile seulement quand la FORMULE d'une grandeur change d'une
+coupe à l'autre (le moment sous le pivot de l'équilibre, M = R·(X′ − e/2) ; sous l'ancrage de B à u_V = 0,
+M = H·(sc − s)), quand N ou V changent de source (B : N = −R et V = 0 pour 3 et 4, N = 0 et V = H au maximum) ou quand
+la combinaison change ce qu'une formule lit (H d'une autre combinaison) ; il n'imprime que les données et la chaîne
+qui changent. Mesuré le 14/12/2026 sur les 84 cornières de la relecture : 68 ont un tableau par aile, 16 un second
+tableau sur l'aile verticale (B à u_V = 0, B en équilibre, le pivot), aucune trois (avant : 4 en avaient trois).
+Une ligne de chaîne que rien ne lit ne s'imprime pas (B : Y′, ya, bras et H, quand N = −R et V = 0 ; avant, quatre
+lignes inutiles et un second H sur la page).
+
+**La carte** est posée en tête de la dernière colonne de la page, EN FACE des deux tableaux (les ancrages suivent les
+tableaux dans leur colonne) : dans la colonne grise avec la coupe et l'élévation, la coupe tombait sous 6 pt (la note
+par défaut refusée, 5,7 pt) et les trois vues à 234 pt de large au lieu de 300. Ses nombres sont les cases des tableaux
+(même source, même arrondi : `note_a3_sections.nombre`) ; dessous, la ligne de vérité : « Contraintes de poutre dans
+l'épaisseur (σ = M·ζ/W + N/A … ; τ = V/A) aux nœuds d'un maillage de l'enveloppe des combinaisons, le coin par les
+sections 2 et 4 prolongées : pas un calcul par éléments finis. » (NA5 4/4) La vue est celle de l'écran, sans crochet :
+`schemas.py` est identique à l'octet à a9c97b2 (la production b58c506), et l'empreinte de calcul du module avec lui — la
+pastille « vérifié » des cornières ne tombe pas pour un changement de la seule note. La barre garde le haut de l'écran
+(le maximum du maillage, que le maximum du moteur dépasse de moins de 0,1 %) ; son étiquette dit le maximum des tableaux.
+
+**Copies nommées** (en tête de `developpement_sections.py`, prouvées case par case) : bras = X − s (historique) ou
+X′ − s (équilibre), aile horizontale — Xe et Xe+r du moteur, et au maximum du congé, où le moteur écrit
+M(s) = R·(X′ − s), le bras et M = R·(bras + Δx) (ou R·bras) ; bras = Y − s et ρ = (bras + Δy)/(YH + Δy) (historique,
+aile verticale) — au maximum, où le moteur écrit Hs = Mmax/(YH + Δy) et M(s) = Hs·(Y′ − s) = ρ·Mmax ; N et V de
+l'équilibre écrits par leur source (« N = R », « V = H », « N = −R », « V = 0 ») ; sc = haut − c, le contact au bout libre
+de la configuration B (`statique` : s_contact), que lit M = H·(sc − s) sous l'ancrage. Les lignes X′, Y′ et Hs d'un maximum de
+la méthode historique ne sont donc pas imprimées (`developpement_sections.REECRITES`).
+
+**Ce qui change à la lecture** : 4 à 7 chapitres (sections et congé, 458 + 252 pt par défaut, 51 lignes) deviennent
+deux tableaux (285 pt, 18 lignes) ; la page de calcul reste une ; « au pied du congé » ne se dit plus d'un maximum hors
+du congé (B à u_V = 0 : « maximum de l'aile, hors du congé »).
+
+**La relecture (NA5 4/4, 14/12/2026)** a trouvé, et le lot a corrigé : (1) un tableau qui reprenait une chaîne « déjà
+écrite » alors qu'un tableau intermédiaire l'avait redéfinie (A en équilibre, pivot y_c ≥ 10 et jeu Δy : la ligne ◉ de
+l'aile verticale se refaisait avec les Y′ et H de la section 4, d'une autre combinaison ; les nombres imprimés étaient
+justes) — les coupes sont regroupées par signature quel que soit leur ordre et une ligne redéfinie est réécrite ; les
+tirages de la preuve font varier y_c, u_V et Y ; (2) trois tableaux sur une aile (18 % des tirages) — un au plus par
+signature, les données une fois ; (3) le crochet de la note dans `schemas.py` — retiré ; (4) quatre lignes de chaîne que
+rien ne lisait en B. Une autre faute, trouvée par les nouveaux tirages et présente avant le lot : un même moment calculé
+par deux chemins du moteur (3,0625 et 3,0624999…) s'imprimait « 3,063 » au-dessus d'un tableau dont une case lisait
+« 3,062 » ; l'évaluateur accepte un terme imprimé à sa dernière décimale au demi près (`note_a3_evaluateur.arrondi_de`),
+pas davantage.
+
+**Preuves.** `tests/test_note_a3_substitutions.py` (l'évaluateur indépendant, `verifier_tableaux` : chaque en-tête est la
+formule de chaque case de sa colonne, chaque terme est imprimé dans la ligne ou autour du tableau, chaque case se refait
+depuis son en-tête et sa ligne, chaque grandeur du moteur à l'identique ; les tirages font varier Y, y_c, u_V et Δy, deux
+cas fixes du pivot ; le regroupement d'avant, cassé exprès, rougit), `tests/test_note_corniere.py` § 5 bis (deux
+tableaux, une ligne par coupe, les cases du moteur, la carte aux mailles et couleurs de l'écran et aux nombres des
+tableaux, la ligne de vérité ; (NA5 4/4) un tableau par signature, chaque ligne de chaîne lue par une formule, une
+donnée une fois par chapitre, deux tableaux par aile au plus, la vue de l'écran sans crochet ; chacun avec sa version
+cassée exprès), `tests/test_note_a3.py` § 10, `tests/test_note_a3_relecture.py` § 14.

@@ -13,10 +13,11 @@ from dataclasses import replace
 
 from acier.formats import F
 from acier.js import mn
-from acier.assemblages import developpement as D
+from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
 from acier.assemblages import materiau as MT
-from acier.assemblages.developpement import Sub, Texte, fmt, gamma_net, valeur
+from acier.note_a3.developpement import Sub, Texte, fmt
+from acier.assemblages.developpement_briques import gamma_net
 from . import formules as FO
 
 
@@ -39,11 +40,13 @@ def support(R):
     """La pièce qui porte les ailes A : l'âme de la poutre principale, ou l'aile / l'âme du poteau."""
     if "aile" in R:
         return "l'aile du poteau" if R.aile else "l'âme du poteau"
-    return "l'âme de la poutre principale"
+    return "l'âme de la poutre porteuse"
 
 
 def _cornieres(R):
-    return "deux cornières hc × tc = " + fmt(R.L_C) + " × " + fmt(R.t_C) + " mm (" + str(R.u.nu_C) + ")"
+    """Les cornières, dans une ligne « où / quoi » : leur profil, leur nuance et hc sont dans le bandeau, les limites
+    et les formules (une information à un seul endroit, 12/12/2026)."""
+    return "deux cornières"
 
 
 def _charge(tab, Fz, Fx, div=1):
@@ -58,10 +61,14 @@ def _dev(c, ou, lignes, quoi, ed, rd):
 
 def moment_P(R):
     """MP, le moment du groupe P : VEd/2 au bras eP (boulons : du talon au centre des files) ou ew (cordon de bout
-    d'aile) — nul quand le moteur ne compte pas cette excentricité (``moteur.M_P``)."""
+    d'aile) — nul quand le moteur ne compte pas cette excentricité (``moteur.M_P`` : l'option « excentricité gA » sur
+    Non, la pratique ECCS n°126 / MSB P5 ; ou un cordon calculé par les formules du corrigé), joint à la condition qui
+    le donne (NA4)."""
     u = R.u
     if R.M_P == 0:
-        return [valeur("MP", 0, "kNm"), Texte("L'excentricité du groupe P n'est pas comptée")]
+        if R.bolt_P:
+            return [Texte("Excentricité gA non reprise par le groupe P (ECCS n°126, MSB P5) : MP = 0")]
+        return [Texte("Excentricité du cordon non comptée (formules du corrigé) : MP = 0")]
     if R.bolt_P:
         if R.n2_P > 1:
             e = Sub("eP", "gA + (n2 - 1)*p2/2", dict(gA=("gA", R.g_A), n2=("n2", R.n2_P), p2=("p2", u.p2_P)), R.e_P, "mm")
@@ -97,11 +104,10 @@ def _bv(R, c):
     lignes += [fz, fx, f, fv, *B.beta_lf(n1, p1, R["Lj_" + X], R["bLf_" + X], R.d_b), frd]
     b = B.boulon_le_plus_sollicite(R.get("tab" + X))
     if X == "S":
-        ou = ("Groupe S : n1 × n2 = " + str(n1) + " × " + str(n2) + " boulons " + str(R.boulon) + " " + str(u.classe)
-              + " dans l'âme de la poutre portée, 2 plans de cisaillement (les deux cornières), centre à z = "
-              + fmt(R.zeff) + " mm de la face d'appui")
+        ou = ("Boulons n1 × n2 = " + str(n1) + " × " + str(n2) + " dans l'âme de la poutre portée, 2 plans de "
+              "cisaillement, centre à z = " + fmt(R.zeff) + " mm de la face d'appui")
     else:
-        ou = ("Groupe P : n1 × n2 = " + str(n1) + " × " + str(n2) + " boulons par cornière sur " + support(R)
+        ou = ("Boulons n1 × n2 = " + str(n1) + " × " + str(n2) + " par cornière sur " + support(R)
               + ", 1 plan · k = " + F(u.k_rot, 2) + " : traction parasite due à la rotation")
     return _dev(c, ou + (" · le plus sollicité : " + b if b else ""), lignes, "Boulon le plus sollicité", "FEd", "FRd")
 
@@ -109,14 +115,14 @@ def _bv(R, c):
 def _bt_P(R, c):
     ft, bp, fted = subs_ecran(R, c)
     frd = Sub("FRd", "min(FtRd, BpRd)", dict(FtRd=(ft.nom, ft.res), BpRd=(bp.nom, bp.res)), c.Rd, "kN")
-    ou = "Groupe P : traction des boulons (NEd, MEd et HEd·z), le plus tendu · poinçonnement sous la tête ou l'écrou"
+    ou = "Boulon le plus tendu sous NEd, MEd et HEd·z · poinçonnement sous la tête ou l'écrou"
     return _dev(c, ou, [fted, ft, bp, frd], "Boulon le plus tendu", "Ft,Ed", "FRd")
 
 
 def _bi_P(R, c):
     eta = FO.lignes(R, c)[-1][-1]
     s = Sub("Σ", eta.template, eta.vals, c.Ed, "", 3)
-    ou = "Groupe P : cisaillement et traction du boulon le plus sollicité (Tableau 3.4)"
+    ou = "Boulon le plus sollicité, cisaillement et traction"
     return _dev(c, ou, [s], "Interaction cisaillement + traction", "Σ", "limite")
 
 
@@ -161,7 +167,7 @@ def _pdS(R, c):
 
 
 def _pdP(R, c):
-    return portance(R, c, "P", "P", "Âme de la poutre principale (aucun bord libre)", "twP", R.tw_P, R.fu_P, None, None,
+    return portance(R, c, "P", "P", "Aucun bord libre", "twP", R.tw_P, R.fu_P, None, None,
                     "e1", "e2", p3=R.p_3)
 
 
@@ -282,7 +288,7 @@ def _mN(R, c):
                                    med] + _mc2(R, c)
         return _dev(c, ou, lignes, "Section du grugeage", "MEd", "Mc,2,Rd")
     med, mrd = s[0], s[-1]
-    lignes = B.module_te(R) + [med, Sub("Vpl,N,Rd", "VRdg", dict(VRdg=("VRd,g", R.VRd_gS)), R.VRd_gS, "kN"),
+    lignes = B.module_te(R) + [med, B.reprise_vrdg(R.VRd_gS),
                                *B.reduction(u.V_Ed, "Vpl,N,Rd", R.VRd_gS, R.rho_N), mrd]
     return _dev(c, ou, lignes, "Section du grugeage", "MEd", "Mv,N,Rd")
 
@@ -294,7 +300,7 @@ def _m2(R, c):
 
 
 def _stN(R, c):
-    ou = "Grugeage de longueur c = " + fmt(R.u.l_n) + " mm : stabilité locale de l'âme (MSB P5 §4.2.5)"
+    ou = "Grugeage de longueur c = " + fmt(R.u.l_n) + " mm : stabilité locale de l'âme"
     return _dev(c, ou, B.stabilite_longueur(R, c, MT.nominale(R, "S")), "Longueur du grugeage", "c", "c,max")
 
 
@@ -317,8 +323,7 @@ def _bornes_ame(R):
 def _vP(R, c):
     s = ((_bornes_ame(R) if R.bolt_P else []) + subs_ecran(R, c)
          + [Sub("VEd/2", "V/2", dict(V=("VEd", R.u.V_Ed)), c.Ed, "kN")])
-    ou = ("Cisaillement local de " + support(R) + " (un seul côté chargé), section "
-          + ("brute" if c.key == "vlP" else "nette"))
+    ou = support(R)[2:] + ", un seul côté chargé"
     return _dev(c, ou, s, "Âme porteuse", "VEd/2", s[-2].nom)
 
 
@@ -364,7 +369,7 @@ def developpement(R, c, propres=None):
     return f(R, c)
 
 
-def limites(R, sup="Poutre principale"):
+def limites(R, sup="Poutre porteuse"):
     """« Limites » : chaque pièce (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons (αv·fub/γM2, et 0,9·fub/γM2 si le groupe
     P est boulonné), les cordons (fvw,d) s'il y en a."""
     u = R.u

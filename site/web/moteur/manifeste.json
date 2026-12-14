@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "ff5bd952fdc199a3b7f7d32150f2777a022d296ddee0f2166da44eae188633ef",
+ "sha256": "26c9cb3f86d0782711c443a2d1d9e543f0b2ce30f4ef862fbbfa0076341e4cfa",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -99,6 +99,7 @@
   "acier/assemblages/poutre_poutre/platine_about/synthese.py",
   "acier/assemblages/propositions.py",
   "acier/assemblages/sci.py",
+  "acier/assemblages/taux_assemblage.py",
   "acier/barre/__init__.py",
   "acier/barre/ame.py",
   "acier/barre/combinaisons.py",
@@ -187,6 +188,7 @@
   "acier/soudures/schemas.py",
   "acier/soudures/topologie.py",
   "acier/soudures/trace.py",
+  "acier/substitution.py",
   "acier/tiges.py",
   "api_web/__init__.py",
   "api_web/age.py",
@@ -266,6 +268,9 @@
   "api_web/note_fondation_grue.py",
   "api_web/note_poutre.py",
   "api_web/note_profil.py",
+  "api_web/note_profil_a3.py",
+  "api_web/note_profil_page.py",
+  "api_web/note_profil_vues.py",
   "api_web/note_saf.py",
   "api_web/parcours.py",
   "api_web/pdf_reunion.py",
@@ -475,10 +480,10 @@
   "soudures"
  ],
  "note": {
-  "sha256": "a950afa9e9adcce478f701adaca359d51dac5f19455342de1dad2a809acd977d",
-  "octets": 2332998,
+  "sha256": "8f79301c51b421722643e48e1b4998fa7a39f89e3682c661de4311b2685b10ad",
+  "octets": 2439621,
   "reportlab": "5.1.0",
-  "fichiers": 125,
+  "fichiers": 158,
   "modules": [
    "assemblages",
    "bois",
@@ -524,5 +529,5 @@
   "soudures": "bbbef60e82fcd5e4",
   "taux": "954eb1da293405ef"
  },
- "version": "154eb2914590a0a7"
+ "version": "57ffecf6e4b32965"
 }

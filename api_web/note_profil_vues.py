@@ -1,0 +1,278 @@
+# -*- coding: utf-8 -*-
+"""La note de calcul A3 du choix de profilé — les VUES de la colonne grise (une responsabilité : ce que la note dessine
+d'une barre, et comment le kit le lit).
+
+Décisions du propriétaire du 12/12/2026 (pour toutes les notes du module acier) : à gauche, la colonne grise du DESSIN,
+les vues aussi grandes que la colonne le permet, cotées, leur texte imprimé à 7 pt (jamais sous 6). Les vues sont
+celles de l'écran, peintes telles quelles :
+
+- la barre chargée (``dessin_barre.barre`` : ses cas de charge, ses appuis, ses maintiens, la portée, les enveloppes
+  de M et de V) ;
+- la section du profilé, cotée (``profil.vue_section`` ; un PRS : son croquis coté, ``dessin_profil.section_prs``).
+
+En efforts imposés, la section seule (l'écran n'a pas de schéma statique). Une vue est un SVG ; le kit la refait à la
+taille de texte qu'il demande (``Vue.fabrique(fs)``) : chaque taille de police du dessin de l'écran est multipliée
+par le même facteur, la géométrie ne bouge pas (``DessinSVG``).
+
+(13/12/2026) Le dessin des CONTRAINTES dans la section, sous les formules des chapitres qui les calculent
+(``figure_contraintes`` : une ``page.Figure`` du kit, à la largeur de la colonne, son texte à 7 pt)."""
+import re
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from html import escape
+
+from acier.barre import ec3_deversement as DVR
+from acier.barre import moteur as MO
+from acier.note_a3.dessins import Dessinateur
+from acier.note_a3.developpement import unites
+from acier.note_a3.page import Figure, Vue
+from acier.substitution import fmt
+from ndc_pdf.svg import peindre_svg
+
+from . import dessin_barre as DB
+from . import dessin_profil as DP
+from . import profil as P
+from . import profil_mots as M
+
+LARGEUR_BARRE = 400.0            # la scène de la barre (celle de la note A4 : ses textes y font 9 à 11,5 unités)
+MARGE = 2.0                      # la marge du peintre autour d'un dessin (pt)
+TITRE_BARRE, TITRE_SECTION = "Barre", "Section"
+_TAILLE = re.compile(r'font-size="([0-9.]+)"')
+
+
+@dataclass
+class DessinSVG:
+    """Un dessin de l'écran : son SVG, sa boîte (``viewBox`` : largeur, hauteur), la taille de son plus petit texte et
+    le facteur appliqué aux tailles de police de l'écran (``k`` : 1, le dessin de l'écran)."""
+    svg: str
+    largeur: float
+    hauteur: float
+    plus_petit: float
+    k: float = 1.0
+
+    @property
+    def fs(self):
+        return self.plus_petit
+
+
+def _boite(svg: str):
+    vb = [float(t) for t in ET.fromstring(svg).get("viewBox").split()]
+    return vb[2], vb[3]
+
+
+def dessin(svg: str, fs: float = 0.0) -> DessinSVG:
+    """Le dessin ``svg`` de l'écran, son plus petit texte porté à ``fs`` (unités du dessin ; 0 : tel quel) — toutes ses
+    tailles de police multipliées par le même facteur — et ses textes écrits avec les unités de l'A3 (la règle du kit,
+    ``developpement.unites`` : « kNm » ; un SVG est peint sur la toile brute, hors de ``feuille.Ecriture``)."""
+    svg = unites(svg)
+    tailles = [float(t) for t in _TAILLE.findall(svg)]
+    p = min(tailles) if tailles else 10.0
+    k = fs / p if fs else 1.0
+    if k != 1.0:
+        svg = _TAILLE.sub(lambda m: f'font-size="{round(float(m.group(1)) * k, 3)}"', svg)
+    w, h = _boite(svg)
+    return DessinSVG(svg, w, h, p * k, k)
+
+
+class DessinateurSVG(Dessinateur):
+    """Le dessinateur des vues de la note (le contrat de ``acier/note_a3/dessins.Dessinateur``) : un SVG, peint tel quel
+    (``ndc_pdf.svg.peindre_svg``)."""
+    marge = MARGE
+
+    def boite(self, d):
+        return d.largeur, d.hauteur
+
+    def fs(self, d):
+        return d.fs
+
+    def plus_petit_texte(self, d):
+        return d.plus_petit
+
+    def peindre(self, d, dz, x, y, w, h):
+        peindre_svg(d.c, dz.svg, x, y, w, h, marge=self.marge, riche=True)
+
+
+def _section(el) -> str:
+    return P.vue_section(el, "note_section", fiche=False)
+
+
+# (NA4 7/7) la barre en EFFORTS IMPOSÉS : la section seule laissait vide la moitié de la colonne grise
+TITRE_EFFORTS = "Barre et efforts de calcul (ELU)"
+W_EFF, H_EFF, FS_EFF = 300.0, 330.0, 11.0
+
+
+def _ligne(x1, y1, x2, y2, couleur, lw=1.0, extra="") -> str:
+    return (f'<line x1="{DP._f(x1)}" y1="{DP._f(y1)}" x2="{DP._f(x2)}" y2="{DP._f(y2)}" stroke="{couleur}" '
+            f'stroke-width="{DP._f(lw)}"{extra}/>')
+
+
+def svg_efforts(el) -> str:
+    """La barre en efforts imposés, debout entre deux articulations : l'effort normal en tête (une flèche, vers la barre
+    en compression), la forme du diagramme du moment autour de l'axe fort le long de la barre (constant, linéaire de
+    rapport ψ ; une autre forme : son nom), et les efforts de CALCUL (ELU) saisis — ceux du chapitre « Efforts imposés »,
+    les nuls tus. Un schéma : la barre n'est pas à l'échelle (ses longueurs de flambement sont au bandeau)."""
+    e = (el.get("efforts") or {}).get("elu") or {}
+    xb, yh, yb = 90.0, 70.0, 300.0
+    out = [f'<rect x="{xb - 5}" y="{yh}" width="10" height="{yb - yh}" fill="{DP.ACIER}" stroke="{DP.ENCRE}" stroke-width="0.8"/>']
+    for y in (yh, yb):
+        out.append(f'<circle cx="{xb}" cy="{y}" r="4" fill="#FFFFFF" stroke="{DP.ENCRE}" stroke-width="1"/>')
+    out.append(_ligne(xb - 14, yb + 12, xb + 14, yb + 12, DP.ENCRE, 1.2))
+    out.append(_ligne(xb, yb + 4, xb, yb + 12, DP.ENCRE, 1.0))
+    N = float(e.get("N") or 0.0)
+    if abs(N) > 1e-9:
+        y1, y2 = (yh - 50.0, yh - 6.0) if N > 0 else (yh - 6.0, yh - 50.0)
+        out.append(DB._fleche(xb, y1, y2, DP.EFFORT, 1.4))
+    # la forme du diagramme de My le long de la barre (à gauche) : M en tête, ψ·M en pied
+    d = (el.get("diagramme") or {}).get("y") or {}
+    forme, psi = d.get("forme"), float(d.get("psi", 1.0) if d.get("psi") is not None else 1.0)
+    noms = dict(M.DIAGRAMMES)
+    if abs(float(e.get("My") or 0.0)) > 1e-9 and forme in (DVR.CONSTANT, DVR.LINEAIRE):
+        k = 30.0
+        bas = k * (1.0 if forme == DVR.CONSTANT else psi)
+        pts = f"{xb - 8},{yh} {xb - 8 - k},{yh} {xb - 8 - bas},{yb} {xb - 8},{yb}"
+        out.append(f'<polygon points="{pts}" fill="{DP.ACCENT}" fill-opacity="0.12" stroke="{DP.ACCENT}" stroke-width="0.8"/>')
+    # les efforts de calcul, à droite de la barre
+    y = yh - 34.0
+    for cle, sym, unite, _aide in M.EFFORTS:
+        v = float(e.get(cle) or 0.0)
+        if abs(v) <= 1e-9:
+            continue
+        couleur = DP.EFFORT if cle == "N" else DP.ENCRE
+        out.append(DP._txt(xb + 22, y, f"{sym} = {DB._nb(v, 1)} {unite}", FS_EFF, ancre="start", couleur=couleur))
+        y += 18.0
+    if forme:
+        texte = noms.get(forme, forme).lower().replace(" (ψ)", f", ψ = {DB._nb(psi, 2)}")
+        out.append(DP._txt(xb + 22, max(y + 10.0, yh + 120.0), f"My : {texte}", FS_EFF, ancre="start", couleur=DP.ACCENT))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {DP._f(W_EFF)} {DP._f(H_EFF)}" width="100%" role="img" '
+            f'aria-label="{TITRE_EFFORTS}">' + "".join(out) + "</svg>")
+
+
+def vues(el, r):
+    """Les vues de la colonne grise (``page.Vue``) : la barre chargée puis la section ; en efforts imposés, la barre et
+    ses efforts de calcul (``svg_efforts``, NA4 7/7), puis la section."""
+    out = []
+    if el["mode"] == "chargee":
+        svg_barre = DB.barre("note_barre", el, r, largeur=LARGEUR_BARRE, legende=False)
+        out.append(Vue(TITRE_BARRE, lambda fs, s=svg_barre: dessin(s, fs)))
+    else:
+        svg_eff = svg_efforts(el)
+        out.append(Vue(TITRE_EFFORTS, lambda fs, s=svg_eff: dessin(s, fs)))
+    svg_section = _section(el)
+    out.append(Vue(TITRE_SECTION, lambda fs, s=svg_section: dessin(s, fs)))
+    return out
+
+
+def dessinateur():
+    return DessinateurSVG()
+
+
+# ------------------------------------------------------------------ les contraintes dans la section (13/12/2026)
+# Réponse du propriétaire (« Dessin des contraintes dans la section : l'ancienne note du choix de profilé le montrait, la
+# nouvelle non. On le remet ? » — « oui ») : le dessin de l'écran (``dessin_profil.contraintes`` : la coupe peinte, le
+# diagramme le long de la hauteur, sa plus grande valeur, sa limite) revient SOUS LES FORMULES du chapitre qu'il illustre,
+# comme dans l'ancienne note A4 (``dessin_profil.volets_du_bloc`` : la flexion sous le déversement des classeurs ou la
+# contrainte normale, le cisaillement et l'équivalente sous la contrainte équivalente, la flexion élastique de
+# l'Eurocode 3) ; chaque volet lit les grandeurs que SA vérification rend de sa section (``v["section"]`` du moteur).
+# Le dessin est refait à la LARGEUR que demande la taille de son texte : ses polices ne changent pas, tout le dessin
+# grandit avec elles (ses étiquettes sont rangées pour ses polices — les multiplier, comme pour les vues de la colonne
+# grise, les ferait se toucher).
+# (NA5 4/4, relecture) Le dessin de l'écran est HARMONISÉ à la note (``harmoniser``), sa géométrie inchangée : ses
+# textes ramenés à la hiérarchie du kit — de 7 pt (l'indice, le plus petit) à 8 pt (la valeur), jamais plus grands
+# qu'un titre de chapitre ; avant, l'indice de « σadm,d » imprimé à 7 pt portait la valeur à 12,6 pt et le titre à
+# 11,6 pt — ; ses nombres écrits comme les lignes du chapitre (quatre chiffres significatifs, ``substitution.fmt`` :
+# « 84,19 », « σadm,d = 95,26 », et non l'arrondi de l'écran, « 84,2 », « 95,3 ») ; la valeur de l'autre fibre, que
+# l'écran calcule et qu'aucune ligne de la note n'écrit (une valeur nue), n'est pas reprise.
+LARGEUR_CONTRAINTES = 300.0      # la largeur de référence du dessin (unités du dessin)
+HS_PAR_LARGEUR = 0.14            # la hauteur de la coupe peinte, rapportée à la largeur du dessin
+H_MAX_CONTRAINTES = 220.0        # la hauteur imprimée du dessin, au plus (pt)
+TITRE_CONTRAINTES = "Contraintes dans la section"
+# les tailles de texte du dessin harmonisé (unités du dessin) : la plus petite (l'indice de « σadm,d », 4,46 à l'écran)
+# portée à PLUS_PETIT_TEXTE, la plus grande (la valeur, en gras) à ETENDUE_TEXTE fois celle-ci, les autres entre les deux
+# dans l'ordre de l'écran — le kit imprime la plus petite à 7 pt : la valeur à 8 pt, et le dessin, rapporté à son texte,
+# plus petit d'un quart qu'à l'écran (son texte n'y grandit que de 4 % au plus, l'indice et « comprimée » mis à part)
+PLUS_PETIT_TEXTE = 6.0
+ETENDUE_TEXTE = 8.0 / 7.0
+_TEXTE = re.compile(r"(<text\b[^>]*>)(.*?)(</text>)", re.S)
+
+
+def harmoniser(svg: str, volets, valeurs) -> str:
+    """Le dessin des contraintes de l'écran ``svg`` écrit comme la note (voir plus haut) : ``volets`` (ceux du dessin,
+    dans l'ordre), ``valeurs`` [(valeur, limite)] de chacun — les grandeurs du moteur que l'écran écrit à sa règle
+    (``profil_mots.r1``) et que la note écrit à la sienne (``substitution.fmt``). Rien d'autre ne change : la géométrie,
+    les couleurs, la place de chaque texte."""
+    titres = [escape(vo["titre"]) for vo in volets]
+    i, valeur_vue = -1, False
+
+    def texte(m):
+        nonlocal i, valeur_vue
+        tete, corps, fin = m.groups()
+        if i + 1 < len(titres) and corps == titres[i + 1]:          # (le titre d'un volet : le suivant commence)
+            i, valeur_vue = i + 1, False
+            return m.group(0)
+        if i < 0 or 'font-weight="650"' not in tete:
+            return m.group(0)
+        val, lim = valeurs[i]
+        if re.fullmatch(r"[−-]?[\d\s\u202f]+(?:,\d+)?", corps):
+            # le PREMIER nombre du volet est sa valeur (``dessin_profil._habillage`` l'écrit avant la limite) ; un nombre
+            # écrit après, celui de l'autre fibre, est une valeur nue : il n'est pas repris
+            if valeur_vue:
+                return ""
+            valeur_vue = True
+            return tete + fmt(val) + fin if corps == M.r1(val) else m.group(0)
+        if corps.endswith(" = " + M.r1(lim)):
+            return tete + corps[:-len(M.r1(lim))] + fmt(lim) + fin
+        return m.group(0)
+    svg = _TEXTE.sub(texte, svg)
+    tailles = sorted({float(x) for x in _TAILLE.findall(svg)})
+    if len(tailles) < 2:
+        return svg
+    a, b = tailles[0], tailles[-1]
+
+    def taille(m):
+        f = float(m.group(1))
+        return f'font-size="{round(PLUS_PETIT_TEXTE * (1.0 + (ETENDUE_TEXTE - 1.0) * (f - a) / (b - a)), 3)}"'   # (une cote du dessin)
+    return _TAILLE.sub(taille, svg)
+
+
+@dataclass
+class DessinLargeur:
+    """Un dessin refait à une largeur (``largeur`` : sa boîte), ses polices fixes : ``plus_petit``, son plus petit
+    texte ; ``fs``, la taille qu'aurait ce texte à la largeur de référence (le contrat ``Vue.fabrique(fs)``)."""
+    svg: str
+    largeur: float
+    hauteur: float
+    plus_petit: float
+    fs: float
+
+
+def dessin_a_largeur(faire, fs: float = 0.0) -> DessinLargeur:
+    """Le dessin ``faire(largeur)`` dont le plus petit texte vaut ``fs`` rapporté à ``LARGEUR_CONTRAINTES`` (0 : à cette
+    largeur) ; ses textes avec les unités de l'A3 (``developpement.unites``)."""
+    p = min(float(t) for t in _TAILLE.findall(faire(LARGEUR_CONTRAINTES)))
+    largeur = LARGEUR_CONTRAINTES * p / fs if fs else LARGEUR_CONTRAINTES
+    svg = unites(faire(largeur))
+    w, h = _boite(svg)
+    return DessinLargeur(svg, w, h, p, p * LARGEUR_CONTRAINTES / largeur)
+
+
+def figure_contraintes(rv, k: str, v) -> "Figure | None":
+    """Le dessin des contraintes du chapitre de la vérification ``v`` (méthode ``k`` ; ``rv`` : le résultat imprimé),
+    une ``page.Figure`` du kit ; None quand ce chapitre n'en a pas (``dessin_profil.volets_du_bloc``)."""
+    x = (rv.get("methodes") or {}).get(k)
+    if not x or not rv.get("barre"):
+        return None
+    s = MO.section_de(rv["barre"])
+    volets = DP.volets_du_bloc(k, v, DP.volets(k, x, s))
+    if not volets:
+        return None
+    # (la valeur de chaque volet : σ et τ de sa section, σeq de la vérification — l'écran le redessine, la note l'écrit)
+    valeurs = [(v["valeur"] if vo["genre"] == "eq" else abs(vo["sigma"] if vo["genre"] == "sigma" else vo["tau"]),
+                vo["limite"][1]) for vo in volets]
+
+    def faire(largeur):
+        return harmoniser(DP.contraintes(f"note_{k}_{v['id']}", s, volets, largeur, hs=HS_PAR_LARGEUR * largeur), volets,
+                          valeurs)
+    # (NA5 4/4, relecture : un chapitre qui ne tenait plus avec son dessin partait entier à la colonne suivante, et
+    #  laissait jusqu'à 240 pt de blanc) le dessin suit son chapitre quand celui-ci tient sans lui (``Figure.flottante``)
+    return Figure(Vue(TITRE_CONTRAINTES, lambda fs: dessin_a_largeur(faire, fs)), DessinateurSVG(), H_MAX_CONTRAINTES,
+                  flottante=True)

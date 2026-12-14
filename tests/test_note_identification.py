@@ -18,9 +18,11 @@ aussi (« Projet du fichier », indice « Z »). pdftotext doit retrouver, EXACT
 
 - poutre, dalle, assemblages, cornières, fondations de grues, barres en acier, Générateur SAF : la page de garde — PROJET = le chantier, PARTIE = le nom, DATE, INDICE C ; puis l'en-tête
   de chaque planche ou note (« 03/04/2026 · indice C ») ; pour les assemblages, l'en-tête de chaque note d'assemblage
-  porte « chantier · nom · repère » ;
-- garde-corps, soudures, plancher : la première page de chaque cas — « Note de calcul · 03/04/2026 · indice C » et
-  « chantier · nom · cas … » — puis le cartouche (« indice C », la date) ;
+  porte « chantier · nom · repère » ; le plan de principe d'une cornière (A3, NA4) les porte dans la case « DATE ·
+  INDICE » de son cartouche ; le récapitulatif des barres suit la garde, comme celui des assemblages ;
+- garde-corps, plancher : la première page de chaque cas — « Note de calcul · 03/04/2026 · indice C » et
+  « chantier · nom · cas … » — puis le cartouche (« indice C », la date) ; les soudures (NA4 4/7) : la garde, puis le
+  bandeau de chaque page (« 03/04/2026 · indice C ») ;
 - prix des grues (le rapport d'une grue) : l'en-tête de CHAQUE page — « chantier · nom · 03/04/2026 · indice C » ; sa base
   des prix est son CARNET (la recette de NOTES_RELEVE le déclare ; il est joint à la requête, comme l'écran le fait) ;
 - nulle part « indice 0 », « indice A », « indice Z », ni l'identification de l'état.
@@ -128,17 +130,35 @@ def ecarts(module: str, octets: bytes, etat: dict) -> list:
         return out
     # la même garde (ndc_pdf : garde_lignes) — les poutres bois aussi (leur note date du 24/11/2026 ; ce contrôle ne la
     # connaissait pas et s'arrêtait sur « etat["cas"] » : le harnais SUIT, corrigé le 26/11/2026)
-    if module in ("poutre", "dalle", "assemblages", "corniere", "fondation_grue", "profil", "saf", "bois"):
+    # (NA4 4/7, 13/12/2026, le harnais SUIT : la note des soudures au gabarit A3 des notes acier a sa garde, puis la page de
+    # chaque cas — son bandeau « Note de calcul · date · indice »)
+    if module in ("poutre", "dalle", "assemblages", "corniere", "fondation_grue", "profil", "saf", "bois", "soudures"):
         g = plat(tx[0])
         for lab, val in (("PROJET", CHANTIER), ("PARTIE", NOM), ("DATE", "03/04/2026"), ("INDICE", "C")):
             if plat(lab + val) not in g:
                 out.append(f"garde : {lab} {val} absent")
         suivantes = tx[1:] if module != "assemblages" else [t for t in tx[1:] if "Bureau" in t]
         for i, t in enumerate(suivantes):
-            if "03/04/2026 · indice C" not in norm(t):
+            n_ = norm(t)
+            # (NA4 5/7, 13/12/2026, le harnais SUIT les notes A3 des cornières et des barres) le PLAN DE PRINCIPE d'une
+            # cornière porte la date et l'indice dans la case « DATE · INDICE » de son cartouche, comme celui d'un
+            # assemblage — pas dans un en-tête ; le RÉCAPITULATIF des barres suit la garde, comme celui des assemblages
+            # (même page : ni date ni indice, la garde qui le précède les porte — ce contrôle ne regarde pas non plus celui
+            # des assemblages)
+            if module == "corniere" and "PLAN DE PRINCIPE" in n_:
+                if plat("DATE·INDICE") not in plat(t) or "03/04/2026 indice C" not in n_:
+                    out.append(f"page {i + 2} (plan de principe) : « 03/04/2026 », « indice C » absents du cartouche")
+                continue
+            # (NA5 4/4, le harnais SUIT la décision du 13/12/2026 : les cornières et les soudures ont, à plusieurs
+            #  éléments, la page de récapitulatif du kit — la même : ni date ni indice, la garde les porte)
+            if module in ("profil", "corniere", "soudures") and "Récapitulatif des " in n_ and "Note de calcul ·" not in n_:
+                continue
+            if "03/04/2026 · indice C" not in n_:
                 out.append(f"page {i + 2} : « 03/04/2026 · indice C » absent de l'en-tête")
         if module == "assemblages":
-            debuts = premieres(tx, tete)
+            # (12/12/2026, lot NA3, le harnais SUIT) toute note d'assemblage est en A3 : une page de SUITE de son calcul
+            # porte aussi « Note de calcul · date · indice », sous le titre suivi de « — suite » — ce n'est pas un début
+            debuts = [i for i in premieres(tx, tete) if " — suite" not in norm(tx[i])]
             if len(debuts) != len(etat["assemblages"]):
                 out.append(f"{len(debuts)} notes d'assemblage pour {len(etat['assemblages'])} assemblages")
             for n, i in enumerate(debuts):
@@ -214,6 +234,15 @@ try:
     chk("mutation « indice 0 » : bois rougit", ecarts("bois", note("bois", ETATS["bois"]), ETATS["bois"]) != [])
 finally:
     NB.infos_doc = vrai_b
+# (NA4 5/7) le plan de principe d'une cornière dont le cartouche perd la date et l'indice : la cornière rougit
+from acier.corniere import note_a3_plan as CPL  # noqa: E402
+vrai_cases = CPL.Plan.cases
+CPL.Plan.cases = lambda self, dnm: [c if c[0] != "DATE · INDICE" else (c[0], "", "", c[3]) for c in vrai_cases(self, dnm)]
+try:
+    chk("mutation « le cartouche du plan sans date ni indice » : corniere rougit",
+        ecarts("corniere", note("corniere", ETATS["corniere"]), ETATS["corniere"]) != [])
+finally:
+    CPL.Plan.cases = vrai_cases
 vrai_g = NC.infos_du_cas
 NC.infos_du_cas = lambda gen, etat, cas, infos: {**vrai_g(gen, etat, cas, infos), "indice": "A"}
 try:

@@ -1244,9 +1244,12 @@ with mutant(S, "_methode", methode_mutee):
     e_site = S.normaliser(copy.deepcopy(e0))
     S.modifier(e_site, ["methode", "k_eurocode"], 1)
     chk("mutation : k Eurocode arrondi à l'unité → la comparaison au bouton de l'écran rougit", etat_st()["cas"] != e_site["cas"])
-with mutant(S, "_parentheses", lambda t: t):
+# les parenthèses ont UNE écriture depuis le lot NA4 4/7 (constat 12 de NA3) : la règle du moteur partagé
+# (acier/substitution.parentheses), que la forme numérique de chaque substitution suit — l'écran ne les remet plus
+from acier import substitution as SUB  # noqa: E402
+with mutant(SUB, "parentheses", lambda t: t):
     fen = S.resultat(console())["resultat"]
-    chk("mutation : sans les parenthèses, « + −157,9² » revient (le contrôle de l'écriture le voit)", "+ −157,9²" in fen)
+    chk("mutation : sans la règle, « + −157,9² » revient (le contrôle de l'écriture le voit)", "+ −157,9²" in fen)
 
 
 # ====================================================================== F. relecture indépendante (07/11/2026)

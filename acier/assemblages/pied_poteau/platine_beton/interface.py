@@ -22,6 +22,7 @@ import streamlit as st
 
 from acier import projet_ui
 from acier.assemblages import carte as kit, ui_commun
+from acier.assemblages.note_a3 import AIDE_PDF
 from . import ecran_saisie, ecran_resultats, texte
 from .entrees import CLES, defaults, charger_json, VISSERIE_DEFAUT, est_complet
 from .calcul import compute                                    # selon le mode : manuel ou complet
@@ -131,14 +132,15 @@ def show():
         R, erreur = None, f"{type(e).__name__}: {e}"
 
     def generer_pdf():
-        from .note import generer_note
-        return generer_note(R, _infos(u))
+        # la note d'un assemblage SEUL suit la règle du document (note_a3.note_seule) : la même que le site
+        from acier.assemblages.note_a3 import note_seule
+        return note_seule(__package__, "platine_beton").generer_note(R, _infos(u))
 
     # Barre d'outils partagée : ◀ Projet · 🏠 · 💾 (projet entier) · 📄 · [A2 ▾] · 🔄 —
     # hors projet (écran ouvert directement), 💾 et 📂 gardent l'assemblage seul.
     projet_ui.barre_outils(PREFIXE, lambda: _payload(u), lambda ext: texte.nom_fichier(u, ext), charger_payload,
                            ecrire_entrees, _reinitialiser, generer_pdf, pdf_disabled=R is None or bool(vides),
-                           pdf_help="Note de calcul de 2 pages (A4 paysage) : synthèse + plan de principe.")
+                           pdf_help=AIDE_PDF)
     projet_ui.bandeau_verrou(PREFIXE)
     manuel = not est_complet(u)
     # Le CSS du kit (colonne figée comprise) en UN élément, dans le même conteneur sans écart que le

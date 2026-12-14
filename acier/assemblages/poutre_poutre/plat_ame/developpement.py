@@ -9,11 +9,12 @@ la grandeur que le moteur a calculée. Les trois intermédiaires que ``R`` ne ga
 déversement, ρ de la 2e file) sont nommés ici avec la formule du moteur, et la ligne qui les emploie redonne le
 résultat du moteur (le test le prouve)."""
 from acier.formats import F
-from acier.assemblages import developpement as D
+from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
 from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
-from acier.assemblages.developpement import Sub, Texte, fmt, gamma_net
+from acier.note_a3.developpement import Sub, SubLit, Texte, fmt, renvoi
+from acier.assemblages.developpement_briques import gamma_net
 from acier.js import mn, mx
 
 
@@ -29,10 +30,6 @@ def _gamma_t(R):
     return (gamma_net(R.u)[0], R.get("g_T", R.u.g_M2n))
 
 
-def _plat(R):
-    return fmt(R.h_p) + " × " + fmt(R.b_p) + " × " + fmt(R.t_p) + " (" + str(R.u.nu_pl) + ")"
-
-
 def _charge_boulon(R):
     b = B.boulon_le_plus_sollicite(R.get("tab"))
     return ("boulon le plus sollicité" + (" (" + b + ")" if b else "") + " : Fz = " + F(R.Fz_b, 2) + " kN, Fx = "
@@ -43,7 +40,7 @@ def _soutien(R):
     """La pièce qui porte : l'âme de la poutre principale, ou l'aile / l'âme du poteau."""
     if "ame" in R:
         return "l'âme du poteau" if R.ame else "l'aile du poteau"
-    return "l'âme de la poutre principale"
+    return "l'âme de la poutre porteuse"
 
 
 # --- boulons ----------------------------------------------------------------------------------------------------------
@@ -56,8 +53,8 @@ def _bv(R, c):
               B.fv_rd(R), *B.beta_lf(R.n_1, R.p_1, R.Lj, R.bLf, R.d_b),
               Sub("FRd", "FvRd*bLf", dict(FvRd=("Fv,Rd", R.Fv_Rd), bLf=("βLf", R.bLf)), c.Rd, "kN")]
     b = B.boulon_le_plus_sollicite(R.get("tab"))
-    ou = ("Groupe de n1 × n2 = " + str(R.n_1) + " × " + str(R.n_2) + " boulons " + str(R.boulon) + " " + str(u.classe)
-          + ", 1 plan de cisaillement, centre à z = " + fmt(R.z_p) + " mm de la face d'appui"
+    ou = ("Boulons n1 × n2 = " + str(R.n_1) + " × " + str(R.n_2) + ", 1 plan de cisaillement, centre à z = "
+          + fmt(R.z_p) + " mm de la face d'appui"
           + (" · le plus sollicité : " + b if b else ""))
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus sollicité", "FEd", "FRd"))
 
@@ -71,7 +68,7 @@ def _gl(R, c):
     if catB:
         lignes.append(Sub("Fs,Ed", "FEd*kser", dict(FEd=("FEd", R.F_b), kser=("kser", u.k_ser)), c.Ed, "kN"))
     else:
-        lignes.append(Sub("Fs,Ed", "FEd", dict(FEd=("FEd", R.F_b)), c.Ed, "kN"))
+        lignes.append(SubLit("Fs,Ed", "FEd", dict(FEd=("FEd", R.F_b)), c.Ed, "kN", lit="FEd (" + renvoi("bv") + ")"))
     ou = ("Catégorie " + str(u.cat) + (" : glissement à l'ELS (effort ELU × kser)" if catB else " : glissement à l'ELU")
           + " · 1 surface de frottement, n = 1")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus sollicité", "Fs,Ed", "Fs,Rd"))
@@ -88,7 +85,7 @@ def _pd(R, c, K, piece, t_sym, t, fu, e1, e2, e1_sym, e2_sym):
 
 
 def _pdL(R, c):
-    return _pd(R, c, "L", "Plat d'âme " + _plat(R), "tp", R.t_p, R.fu_L, mn(R.e_1, R.e1bot), R.e2_p, "e1", "e2")
+    return _pd(R, c, "L", "Plat d'âme", "tp", R.t_p, R.fu_L, mn(R.e_1, R.e1bot), R.e2_p, "e1", "e2")
 
 
 def _pdS(R, c):
@@ -101,7 +98,7 @@ def _pcg(R, c):
     u = R.u
     lignes = [Sub("VRd,g", "hp*tp*fy/(1.27*sqrt(3)*gM0)/1000",
                   dict(hp=("hp", R.h_p), tp=("tp", R.t_p), fy=("fy", R.fy_L), gM0=("γM0", u.g_M0)), c.Rd, "kN")]
-    ou = "Plat d'âme " + _plat(R) + ", section brute hp × tp · 1,27 : interaction avec la flexion (ECCS n°126)"
+    ou = "Plat d'âme" + ", section brute hp × tp · 1,27 : interaction avec la flexion (ECCS n°126)"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Section brute", "VEd", "VRd,g"))
 
 
@@ -111,7 +108,7 @@ def _pcn(R, c):
                   R.Avn_p, "mm²", 0),
               Sub("VRd,n", "Avn*fu/(sqrt(3)*gM2n)/1000", dict(Avn=("Av,net", R.Avn_p), fu=("fu", R.fu_L), gM2n=gamma_net(u)),
                   c.Rd, "kN")]
-    ou = "Plat d'âme " + _plat(R) + ", section nette au droit des n1 = " + str(R.n_1) + " trous Ø" + fmt(R.d_0)
+    ou = "Plat d'âme" + ", section nette au droit des n1 = " + str(R.n_1) + " trous Ø" + fmt(R.d_0)
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Section nette", "VEd", "VRd,n"))
 
 
@@ -128,7 +125,7 @@ def _pcb(R, c):
     anv = Sub("Anv", "tp*(hp - e1 - (n1 - 0.5)*d0)",
               dict(tp=("tp", R.t_p), hp=("hp", R.h_p), e1=("e1", R.e_1), n1=("n1", R.n_1), d0=("d0", R.d_0)), R.Anv_p, "mm²", 0)
     lignes = [ant, anv, B.bloc("Veff,2,Rd", R.Ant_p, R.Anv_p, R.fu_L, R.fy_L, u, c.Rd)]
-    ou = "Plat d'âme " + _plat(R) + " : bloc arraché sous les boulons, traction sur e2 et cisaillement vertical"
+    ou = "Plat d'âme" + " : bloc arraché sous les boulons, traction sur e2 et cisaillement vertical"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Rupture de bloc", "VEd", "Veff,2,Rd"))
 
 
@@ -140,7 +137,7 @@ def _pfl(R, c):
               Sub("Wel", "tp*hp**2/6", dict(tp=("tp", R.t_p), hp=("hp", R.h_p)), R.Wel_p, "mm³", 0),
               Sub("MRd", "Wel*fy/gM0/1e6", dict(Wel=("Wel", R.Wel_p), fy=("fy", R.fy_L), gM0=("γM0", u.g_M0)), c.Rd, "kNm"),
               B.moment_groupe(u.V_Ed, R.z_p, abs(u.M_Ed), c.Ed, nom="MEd")]
-    ou = "Plat d'âme " + _plat(R) + ", flexion dans son plan à la face d'appui (z = " + fmt(R.z_p) + " mm)"
+    ou = "Plat d'âme" + ", flexion dans son plan à la face d'appui (z = " + fmt(R.z_p) + " mm)"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Flexion du plat", "MEd", "MRd"))
 
 
@@ -169,7 +166,7 @@ def _ptn(R, c):
     lignes = [Sub("Anet", "tp*(hp - n1*d0)", dict(tp=("tp", R.t_p), hp=("hp", R.h_p), n1=("n1", R.n_1), d0=("d0", R.d_0)),
                   R.Avn_p, "mm²", 0),
               Sub("Nu,Rd", "0.9*Anet*fu/g/1000", dict(Anet=("Anet", R.Avn_p), fu=("fu", R.fu_L), g=_gamma_t(R)), c.Rd, "kN")]
-    ou = "Plat d'âme " + _plat(R) + ", section nette en traction" + (" (chaînage)" if R.get("tying") else "")
+    ou = "Plat d'âme" + ", section nette en traction" + (" (chaînage)" if R.get("tying") else "")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Section nette", "NEd", "Nu,Rd"))
 
 
@@ -233,7 +230,7 @@ def _mN(R, c):
         rd = "Mc,N,Rd"
     else:
         lignes += [_moment_grugeage(R, c, "(gh + cn)", gc),
-                   Sub("Vpl,N,Rd", "VRdg", dict(VRdg=("VRd,g", R.VRd_gS)), R.VRd_gS, "kN"),
+                   B.reprise_vrdg(R.VRd_gS),
                    *B.reduction(V, "Vpl,N,Rd", R.VRd_gS, R.rho_N),
                    Sub("Mv,N,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0),
                                                             rho=("ρ", R.rho_N)), c.Rd, "kNm")]
@@ -259,7 +256,7 @@ def _m2(R, c):
 
 
 def _stN(R, c):
-    ou = "Grugeage de longueur c = " + fmt(R.u.l_n) + " mm : stabilité locale de l'âme (MSB P5 §4.2.5)"
+    ou = "Grugeage de longueur c = " + fmt(R.u.l_n) + " mm : stabilité locale de l'âme"
     return D.Developpement(c.key, ou, B.stabilite_longueur(R, c, MT.nominale(R, "S")),
                            D.fin(c, "Longueur du grugeage", "c", "c,max"))
 
@@ -350,8 +347,7 @@ def _w(R, c):
               Sub("Fw,Ed", "sqrt(qz**2 + qx**2)", dict(qz=("qz", R.qz_w), qx=("qx", R.qx_w)), c.Ed, "N/mm"),
               Sub("fvw,d", "fu/(sqrt(3)*bw*gM2)", dict(fu=("fu", R.fuw), bw=("βw", R.bww), gM2=("γM2", u.g_M2)), R.fvw, "N/mm²", 1),
               Sub("Fw,Rd", "fvw*a", dict(fvw=("fvw,d", R.fvw), a=("a", R.a_w)), c.Rd, "N/mm")]
-    ou = ("Deux cordons verticaux de gorge a = " + fmt(R.a_w) + " mm entre le plat et " + _soutien(R)
-          + ", longueur efficace ℓ = hp − 2a · effort au point critique")
+    ou = "Deux cordons verticaux de gorge a = " + fmt(R.a_w) + " mm entre le plat et " + _soutien(R)
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Cordons", "Fw,Ed", "Fw,Rd"))
 
 
@@ -375,7 +371,7 @@ def developpement(R, c, propres=None):
 def limites(R):
     """« Limites » : chaque pièce (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons (αv·fub/γM2), les cordons (fvw,d)."""
     u = R.u
-    sup = "Poteau" if "ame" in R else "Poutre principale"
+    sup = "Poteau" if "ame" in R else "Poutre porteuse"
     return (B.limites_acier(B.designation("Plat d'âme", "", u.nu_pl, R.fy_L, R.fu_L) + ", tp = " + fmt(R.t_p) + " mm",
                             R.fy_L, R.fu_L, u)
             + B.limites_acier(B.designation("Poutre portée", u.prof_S, u.nu_S, R.fy_S, R.fu_S), R.fy_S, R.fu_S, u)

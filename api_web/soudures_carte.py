@@ -234,29 +234,30 @@ def _doublons(res: Dict) -> str:
     return h + (f'<p class="sdr-propos">{C.esc(p)}</p>' if h and p else "")
 
 
-def propositions(res: Dict) -> str:
+def propositions(res: Dict, taux: bool = True) -> str:
     """Les propositions CALCULÉES par le moteur pour un verdict interrompu (garder un seul, fusionner, deux faces : leur
     statut et leur taux) — l'écran compose la phrase, le moteur a tout calculé. (L'écran d'avant l'écrivait sous le
-    verdict ; la carte la garde sous les actions : on sait avant de toucher ce que chacune donnera.)"""
+    verdict ; la carte la garde sous les actions : on sait avant de toucher ce que chacune donnera.) ``taux`` faux : le
+    statut seul (la note A3 sans les taux, qui reprend cette phrase)."""
     morceaux = []
     for d in res.get("doublons") or []:
         if d.get("nature") == "admis":
             continue
         g1 = d.get("garder_un")
         if g1:
-            morceaux.append(f"garder {d['noms'][0]} seul : {_statut_taux(g1)}")
+            morceaux.append(f"garder {d['noms'][0]} seul : {_statut_taux(g1, taux)}")
         fu = d.get("fusion")
         if fu:
-            morceaux.append(f"fusionner : {_statut_taux(fu)}" if fu.get("possible") else f"fusion impossible ({fu.get('raison')})")
+            morceaux.append(f"fusionner : {_statut_taux(fu, taux)}" if fu.get("possible") else f"fusion impossible ({fu.get('raison')})")
         df = d.get("deux_faces")
         if df:
-            morceaux.append(f"deux faces d'un même plat : {_statut_taux(df)}")
+            morceaux.append(f"deux faces d'un même plat : {_statut_taux(df, taux)}")
         break
     return ("Propositions : " + " ; ".join(morceaux) + ".") if morceaux else ""
 
 
-def _statut_taux(p: Dict) -> str:
-    return CT.LIBELLES.get(p.get("statut"), "—") + (f" {taux_texte(p['taux'])}" if p.get("taux") is not None else "")
+def _statut_taux(p: Dict, taux: bool = True) -> str:
+    return CT.LIBELLES.get(p.get("statut"), "—") + (f" {taux_texte(p['taux'])}" if taux and p.get("taux") is not None else "")
 
 
 # ------------------------------------------------------------------ les volets (repliés)

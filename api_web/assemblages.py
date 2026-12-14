@@ -59,6 +59,10 @@ from typing import Callable, Dict, List, Optional, Sequence
 from acier import projet as PJ
 from acier import registre as RG
 from acier.assemblages import propositions as PR
+# le TAUX d'un assemblage (son η max, porté au rapport d'une pince non conforme) : une source pour l'écran, le
+# document du site, le rapport de Streamlit et la note A3 (relecture NA3 du 13/12/2026)
+from acier.assemblages.taux_assemblage import (alerte_gouverne, eta_vu, eta_assemblage as eta_R,  # noqa: F401
+                                               pince_gouverne, pince_ko as _pince_ko, taux_distance as _taux_distance)
 from acier.bibliotheques import DB, PERSO, find
 
 from . import commun as C
@@ -802,41 +806,9 @@ def taux(eta, nd: int = 0):
     return C.pct(eta, nd)
 
 
-def eta_vu(eta, ok: bool = True):
-    """Le taux à MONTRER : celui du moteur, sauf qu'un taux que le moteur déclare vérifié ne passe pas 100 %. Le
-    moteur admet η ≤ 1 + 10⁻⁹ (``c.ok``, l'arrondi des flottants : une gorge égale à la gorge minimale, un effort
-    pile à la résistance) et l'écran Streamlit écrit alors « 100,0 % · VÉRIFIÉ » ; sans cette borne, le site écrivait
-    « 101 % » en rouge, « Non conforme », à côté de « E<sub>d</sub> ≤ R<sub>d</sub »."""
-    if ok and isinstance(eta, (int, float)) and math.isfinite(eta) and eta > 1:
-        return 1.0
-    return eta
-
-
 def taux_c(c, nd: int = 1):
     """Le taux affiché d'une vérification (``eta_vu`` puis ``taux``)."""
     return taux(eta_vu(c.eta, c.ok), nd)
-
-
-def eta_R(R):
-    """Le taux affiché d'un assemblage : son η max, borné à 100 % quand sa vérification gouvernante est vérifiée ; une
-    pince ou un entraxe NON conforme (Tableau 3.3) le porte au moins à son propre rapport. Le moteur qui trouve la
-    géométrie non valide ne calcule plus les résistances qui en dépendent : pied de poteau « à la main », une tige à
-    30 mm du bord pour 1,2·d₀ = 31,2 mm, son η max tombait à 0,03 % et la tête de la note écrivait « 0 % » à côté de
-    « Non conforme », quand la ligne « Géométrie » disait 104 %."""
-    g = R.get("gov")
-    eta = eta_vu(R.eta_max, g.ok if g is not None else bool(R.verified))
-    p = _pince_ko(R)
-    if p is not None:
-        t = _taux_distance(p)
-        if not isinstance(eta, (int, float)) or (math.isfinite(eta) and t > eta):
-            return t
-    return eta
-
-
-def _pince_ko(R):
-    """La pince ou l'entraxe non conforme le plus défavorable (Tableau 3.3), ou None."""
-    ko = [x for x in (R.get("dist") or []) if not x.ok]
-    return max(ko, key=_taux_distance) if ko else None
 
 
 def _cause_geometrie(R):
@@ -846,20 +818,17 @@ def _cause_geometrie(R):
     au lieu d'une vérification satisfaite (« Trous · pression diamétrale 0,2 kN ≤ 535,8 kN »)."""
     if R.get("dist_ok", True) and R.get("geo_ok", True):
         return None
-    g = R.get("gov")
-    eta = eta_vu(R.eta_max, g.ok if g is not None else bool(R.verified))
-    fini = isinstance(eta, (int, float)) and math.isfinite(eta)
-    p = _pince_ko(R)
-    if p is not None and fini and _taux_distance(p) >= eta:
+    # (la CAUSE est choisie par acier/assemblages/taux_assemblage.py, la règle du document et de la note A3 ; l'écran
+    # la met en forme)
+    p = pince_gouverne(R)
+    if p is not None:
         regle = f" ({C.esc(p.rule)})" if getattr(p, "rule", "") else ""
         cmp_ = f"{C.fr(p.val, 1)} mm &lt; {C.fr(p.min, 1)} mm" if p.min and p.val < p.min else \
             (f"{C.fr(p.val, 1)} mm &gt; {C.fr(p.max, 1)} mm" if p.max else "")
         return f"Géométrie · {_minuscule(p.lab)}", f"{cmp_}{regle}"
-    if p is None and fini and eta <= 1:
-        bloc = [a for a in (R.get("alerts") or []) if getattr(a, "block", False)]
-        if bloc:
-            a = bloc[0]
-            return "Géométrie non valide", C.esc(a.msg) + (f" · {C.esc(a.why)}" if getattr(a, "why", "") else "")
+    a = alerte_gouverne(R)
+    if a is not None:
+        return "Géométrie non valide", C.esc(a.msg) + (f" · {C.esc(a.why)}" if getattr(a, "why", "") else "")
     return None
 
 
@@ -1266,21 +1235,6 @@ def volets(cfg: Config, R, u: Dict, el: Dict) -> str:
         out += C.fenetre_calcul(_slug(grp), C.esc(nom), sous, hyps, lignes, detail, pied)
     out += _volet_geometrie(cfg, R, hyps)
     return out
-
-
-def _taux_distance(x) -> float:
-    """Le rapport d'une pince à sa limite (e,min / e, ou e / e,max), une PROJECTION pour la jauge et la couleur de la
-    ligne du Tableau 3.3 (l'écran Streamlit n'y montre que ✓ / ✗) ; le verdict reste celui du moteur (``x.ok``)."""
-    t = 0.0
-    if x.min and x.val:
-        t = max(t, x.min / x.val)
-    elif x.min and not x.val:
-        t = 9.99
-    if x.max:
-        t = max(t, x.val / x.max)
-    # une pince que le moteur déclare conforme (sa tolérance : val ≥ min − 0,001 mm) ne passe pas 100 % : p₁ = 48,4 mm
-    # pour 2,2·d₀ = 48,400000000000006 mm s'écrivait « 101 % » rouge, quand le Tableau 3.3 la dit conforme
-    return min(t, 1.0) if x.ok else min(t, 9.99)
 
 
 def _volet_geometrie(cfg: Config, R, hyps) -> str:

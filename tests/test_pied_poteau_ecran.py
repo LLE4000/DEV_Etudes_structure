@@ -336,9 +336,12 @@ chk("« Charger ces données » : VAL-B (massif 3 000) dans l'outil, VÉRIFIÉ",
 at.button(key="ppb_btn_reset").click(); run(at)
 at.segmented_control(key="ppb_mode").set_value(MODE_COMPLET); run(at)       # les défauts rouvrent le calcul manuel (lot D)
 at.button(key="ppb_btn_pdf").click(); run(at)
-chk("« Générer PDF » depuis l'application : 2 pages",
+# (12/12/2026, lot NA3, le harnais SUIT : le bouton imprime la note A3 du site — la vérification complète par défaut a
+#  deux pages de calcul, puis le plan de principe)
+chk("« Générer PDF » depuis l'application : la note A3 (3 pages A3 paysage : deux de calcul, le plan de principe)",
     bool(at.session_state.get("ppb_pdf_bytes"))
-    and pymupdf.open(stream=at.session_state["ppb_pdf_bytes"], filetype="pdf").page_count == 2)
+    and [(round(pg.rect.width), round(pg.rect.height))
+         for pg in pymupdf.open(stream=at.session_state["ppb_pdf_bytes"], filetype="pdf")] == [(1191, 842)] * 3)
 at.session_state["ppb_ui_onglet"] = "Note"; run(at)
 code = "\n".join(str(c.value) for c in at.code)
 chk("onglet Note : export texte avec statut, répartition, Tableau 3.3 et références EC2-4",
@@ -366,8 +369,11 @@ modele.ajouter(p, "platine_beton", e["values"], "1 rondelle + 1 écrou")
 rp = rapport_projet.generer_rapport(p, {"nom_projet": "Halle A", "partie": "Fondations", "date": "31/10/2026", "indice": "0"})
 dr = pymupdf.open(stream=rp, filetype="pdf")
 tr = "".join(pg.get_text() for pg in dr)
-chk("rapport du projet avec un pied : garde + récapitulatif + note de 2 pages, titre du type",
-    dr.page_count == 4 and "Platine de pied de poteau sur béton" in tr, str(dr.page_count))
+# (NA5 4/4, le test SUIT la décision du 13/12/2026 : un seul assemblage, pas de page de récapitulatif)
+from acier.note_a3 import recapitulatif as RC_  # noqa: E402
+chk("rapport du projet avec un pied : garde + note A3 de 3 pages (deux de calcul, le plan) — le récapitulatif à plusieurs "
+    "assemblages seulement —, titre du type",
+    dr.page_count == 4 + RC_.pages(1) and "Platine de pied de poteau sur béton" in tr, str(dr.page_count))
 
 # ================================================================
 print("\n=== 8. Étanchéité ===")

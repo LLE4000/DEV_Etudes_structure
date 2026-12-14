@@ -144,6 +144,16 @@ chk("matrice des cornières : pression diamétrale A et B, max = la plus sollici
     and m[0]["max"]["key"] == ("pdA" if R0.ck["pdA"].eta >= R0.ck["pdB"].eta else "pdB"))
 chk("refs_fusionnees sans doublon", synthese.refs_fusionnees(["Tab. 3.4 · MSB P5 §4.2.1.1", "Tab. 3.4"]) == "Tab. 3.4 · MSB P5 §4.2.1.1")
 
+# le moteur des substitutions (acier/substitution.py, NA3 4/7) : un terme NÉGATIF élevé à une puissance s'écrit entre
+# parenthèses (« −244,2² » se lit −(244,2²) : la note A3 du joint par éclisses imprimait une valeur remplacée fausse
+# pour une âme dont la section nette n'existe pas) ; un exposant quelconque s'écrit « ^ » (« d^α », « (d/c1)^0,2 »)
+_neg = formules.Sub("σVM", "sqrt(s**2 + 3*t**2)", dict(s=("σ", -244.2), t=("τ", 6433.0)), 11144.5, "MPa")
+chk("un terme négatif élevé à une puissance s'écrit entre parenthèses : « √((−244,2)² + 3 × 6433²) »",
+    "√((−244,2)² + 3 × 6433²)" in formules.rendre(_neg), formules.rendre(_neg))
+_exp = formules.Sub("V0", "k9*d**a*c1**1.5", dict(k9=("k9", 1.7), d=("d", 24), a=("α", 0.1073), c1=("c1", 250)), 0.0, "N")
+chk("un exposant quelconque s'écrit « ^ » : « V0 = k9·d^α·c1^1,5 = 1,7 × 24^0,1073 × 250^1,5 »",
+    formules.rendre(_exp).startswith("V0 = k9·d^α·c1^1,5 = 1,7 × 24^0,1073 × 250^1,5"), formules.rendre(_exp))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:400])

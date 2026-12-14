@@ -59,7 +59,8 @@ from api_web import note_assemblages as NA  # noqa: E402
 
 CLE = "eclisses"
 CFG = A.CONFIGS[CLE]
-MUTABLES = {"continuite": AC, "carte": A, "corriger": CR, "note": NO}
+from acier.assemblages.poutre_poutre.eclisses import formules as FEC_M  # noqa: E402
+MUTABLES = {"continuite": AC, "carte": A, "corriger": CR, "note": NO, "formules": FEC_M}
 
 
 def net(h):
@@ -232,6 +233,40 @@ def controles():
     c("4 · le détail d'une vérification : ses substitutions telles que le moteur les compose (« 0,6 × 800 × 245/1,25/10³ = 94,08 kN »), "
       "et la combinaison qui la gouverne en première ligne",
       "0,6 × 800 × 245/1,25/10³" in tv and "94,08 kN" in tv and "cas le plus chargé" in tv and "ELU 1 · gravitaire · semelle" in tv, tv[:300])
+    # NA4 : une somme terme à terme ne nomme pas deux nombres du même symbole (« J = n·x² + n·y² » : n valait 6 puis 4 ;
+    # « d0·(n·y²) − n·d0³/12 » : deux n) — le moteur écrit la forme littérale (« Σx² + Σy² », « d0·Σy² ») que l'écran et
+    # la note A3 impriment tous deux
+    sx = re.sub(r"\s+", "", tv)
+    vues_lit = ("J=Σx²+Σy²=6×30²+4×65²=22300mm²", "Inet=2·tp·(hp³/12−d0·Σy²−n·d0³/12)", "Iw,net=tw·(hw³/12−d0·Σy²−n·d0³/12)")
+    c("4 · un symbole, un nombre : « J = Σx² + Σy² = 6 × 30² + 4 × 65² », « Inet = 2·tp·(hp³/12 − d0·Σy² − n·d0³/12) », "
+      "« Iw,net = tw·(hw³/12 − d0·Σy² − n·d0³/12) » — plus de « n·x² + n·y² » (n = 6 puis 4) ni de « d0·(n·y²) »",
+      all(x in sx for x in vues_lit) and "n·x²" not in sx and "(n·y²)" not in sx,
+      [x for x in vues_lit if x not in sx] + re.findall(r"J=[^=]+=|Inet=[^=]+=", sx)[:2])
+    from acier.assemblages.poutre_poutre.eclisses import developpement as DVE, formules as FE_
+    from acier.note_a3 import developpement as DA3
+    note_ = {DA3.colonnes(s)[0] for _c, dev in DA3.developpements(R, DVE.developpement) for s in DA3.substitutions(dev)}
+    c("4 · … et la note A3 écrit les mêmes (une source : le moteur, ``verifs``)",
+      {"J = Σx² + Σy²", "Inet = 2·tp·(hp³/12 − d0·Σy² − n·d0³/12)", "Iw,net = tw·(hw³/12 − d0·Σy² − n·d0³/12)"} <= note_,
+      sorted(x for x in note_ if x.startswith(("J", "Inet", "Iw,net"))))
+    doubles = []
+    for ex in [None] + [i for i, _l, _d in A.exemples(CFG)]:
+        e_ = neuf()
+        if ex is not None:
+            A.modifier(e_, ["exemple"], ex)
+        R_ = R_de(e_)
+        for c_ in R_.checks:
+            for ligne in (FE_.lignes(R_, c_) if c_.active else []):
+                for s in ligne:
+                    if getattr(s, "lit", "") or not s.template:
+                        continue
+                    par = {}
+                    for v in s.vals.values():
+                        par.setdefault(v[0], set()).add(round(float(v[1]), 9))
+                    lit = FE_.morceaux(s)[0][1] if len(FE_.morceaux(s)[0]) > 1 else ""
+                    doubles += [(ex, c_.key, s.nom, sym) for sym, vs in par.items() if len(vs) > 1
+                                and re.search(r"(?<![\w,])" + re.escape(sym) + r"(?![\w])", lit)]
+    c("4 · aucune formule de l'écran (défaut et exemples publiés) ne nomme deux nombres d'un même symbole", not doubles,
+      doubles[:4])
     c("4 · la fenêtre des boulons d'âme porte le tableau SIGNÉ des efforts par boulon (12 boulons, côté · rangée / colonne, Fx, Fz, F), le plus chargé en gras : 35,16 kN",
       "Effort de chaque boulon d'âme sur les éclisses · ELU 1 · gravitaire" in tv and vol.count("à gauche · ") == 6 and vol.count("à droite · ") == 6
       and "<b>35,16</b>" in vol and abs(max(b["f"] for b in R.cas[0].tab) - 35.16) < 0.01)
@@ -603,6 +638,8 @@ def muter(nom, ancien, nouveau, jeu=None):
 
 
 MUTATIONS = [
+    ("formules", "    if lit and len(parts) > 1 and parts[1] == KIT.litteral(s):\n", "    if False:\n",
+     "l'écran sans la forme littérale du moteur (« J = n·x² + n·y² » revient)", "4 ·"),
     ("continuite", "        if len(lst) == 1:\n            return \"Il faut au moins une combinaison d'efforts.\"\n", "        if False:\n            return \"\"\n",
      "la dernière combinaison retirée", "3 ·"),
     ("continuite", "        if len(lst) >= EEC.COMBIS_MAXI:\n", "        if len(lst) >= 99:\n", "une treizième combinaison acceptée", "3 ·"),

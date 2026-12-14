@@ -594,8 +594,8 @@ Décisions du bureau (10/12/2026), prises sur le modèle de ses notes manuelles 
 - **Chaque vérification** : un titre numéroté et sa référence, le taux et OK / NON OK à droite du titre, puis trois
   colonnes — formule, valeurs remplacées, résultat avec son unité. La pression diamétrale a son petit tableau des
   deux directions. Aucune formule n'est retirée faute de place : la note continue sur une page de plus.
-- **Limites** : tableau « Limite | calcul | N/mm² » en tête de la colonne grise, écrit « fy/γM0 = 355/1,00 » puis
-  « 355,0 ».
+- **Limites** : tableau « Limite | calcul | N/mm² », écrit « fy/γM0 = 355/1,00 » puis « 355,0 » (le 12/12/2026, il
+  quitte la colonne grise : c'est le chapitre 1 de la deuxième colonne — voir le lot suivant).
 - **Taux** : une décimale dans tout le document A3 (titres, bandeau, récapitulatif de la note et du document), par la
   règle de l'écran du site, qui ne quitte pas la bande de couleur (un taux de 100,02 % s'écrit 100,1 % NON OK). La
   note A4 garde ses taux entiers.
@@ -603,7 +603,8 @@ Décisions du bureau (10/12/2026), prises sur le modèle de ses notes manuelles 
 - **Ligne « Sans objet dans ce cas »** : retirée.
 - **Un document ne mélange pas les formats** : il est en A3 de bout en bout (garde, récapitulatif, calcul, plan de
   principe) s'il ne contient que des types convertis ; dès qu'il contient une platine d'about, des éclisses ou un pied
-  de poteau, toute sa note reste l'ancienne A4, identique à l'octet.
+  de poteau, toute sa note reste l'ancienne A4, identique à l'octet (le 12/12/2026, les huit types sont en A3 : il
+  n'y a plus de document A4).
 - **Une source** : les valeurs remplacées sont écrites côté moteur (`developpement.py` de chaque type) et imprimées
   telles quelles ; la note ne les recompose pas. Les quelques intermédiaires que `R` ne garde pas (Φ, ρ, Av,net, …)
   sont des copies nommées dans `developpement_briques.py`, tenues par le test : la ligne suivante redonne le `Rd` du
@@ -611,7 +612,8 @@ Décisions du bureau (10/12/2026), prises sur le modèle de ses notes manuelles 
 - **Même note partout** : le site, le rapport de projet Streamlit et le bouton « Note PDF » d'un assemblage seul
   appellent le même générateur.
 - **Dessins** : les vignettes de la colonne grise ne portent que le nom des profilés (6 pt au moins) ; les cotes sont
-  sur le plan de principe ; une cote nulle n'est pas dessinée ; aucun texte ne se chevauche.
+  sur le plan de principe ; une cote nulle n'est pas dessinée ; aucun texte ne se chevauche (le 12/12/2026, les vues
+  de la colonne grise sont de nouveau COTÉES et prennent toute la colonne — lot suivant).
 
 *Où elles s'appliquent* : `acier/assemblages/note_a3*.py`, `acier/assemblages/developpement*.py`, le `note_a3.py` et
 le `developpement.py` des quatre variantes converties, `api_web/note_assemblages.py`, `acier/rapport_projet.py`, les
@@ -620,3 +622,307 @@ imprimée, papier, taux, document mixte, parité site / Streamlit, non-chevauche
 `tests/test_note_a3_substitutions.py` (chaque valeur remplacée réévaluée hors moteur redonne le résultat imprimé).
 
 Reste à convertir : les platines d'about (poutre–poutre et poutre–poteau), les éclisses, le pied de poteau.
+
+## Lot du 12/12/2026 : les notes acier au gabarit A3 partagé ; les huit types d'assemblages en A3
+
+Décisions du propriétaire (12/12/2026, quatre messages dictés), pour TOUTES les notes du module acier — les
+assemblages (les huit types), les cornières, le choix de profilé, les soudures (le flambement n'a pas encore de
+note) :
+
+1. **La disposition.** Trois colonnes. À GAUCHE, la colonne grise est celle du DESSIN : les vues du type, aussi grandes
+   que la colonne le permet, COTÉES (texte imprimé à 7 pt, jamais sous 6 ; aucun texte qui en chevauche un autre),
+   puis les hypothèses courtes s'il reste de la place. « 1 Limites » quitte la colonne grise : c'est le CHAPITRE 1, en
+   tête de la deuxième colonne (« fy/γM0 = 355/1,00 | 355,0 ») ; « 2 Pinces et entraxes » (EN 1993-1-8 Tab. 3.3, une
+   vérification avec son verdict) le suit ; les vérifications sont numérotées ensuite. On regarde à gauche, on vérifie
+   à droite. Le reste du style du 10/12/2026 ne bouge pas : A3 paysage pour tout le document ; titre numéroté,
+   référence, taux à une décimale, OK / NON OK ; ligne « où / quoi » ; formule | valeurs remplacées | résultat et
+   unité ; tableau des deux directions ; aucune formule retirée faute de place ; récapitulatif ; « sans taux » sans
+   aucun pourcentage ; pas de ligne « Sans objet ».
+2. **La colonne grise n'est que sur la PAGE 1.** Une page de suite a trois colonnes de calcul sur toute la largeur — la
+   même règle dans toutes les notes (« il faut une cohérence entre les notes »).
+3. **Une page de calcul quand c'est possible, deux au plus** (« pour les assemblages métalliques, une page c'est bien,
+   si c'est possible ») : cela se gagne par la place et par la sobriété du texte, jamais en retirant une formule, une
+   valeur remplacée ou une vérification. Réponse du propriétaire : « 2 » — le texte garde la taille du kit (on ne le
+   réduit pas pour gagner une page) ; une troisième page seulement si deux ne suffisent pas ; aucune page de calcul ne
+   porte que quelques lignes (la fin du récapitulatif et la conclusion seules) : la mise en page se resserre, les
+   espaces seulement.
+4. **Le plan de production a toujours sa propre page**, après les pages de calcul, sans aucun calcul dessus (« il y a
+   évidemment une deuxième page avec le plan de production. Il ne faut pas tout contracter en un. »). Réponse du
+   propriétaire : « laisse plan de principe » — la page garde son titre, « PLAN DE PRINCIPE », pour les huit types.
+5. **Pas de blabla, pas de ton « IA ».** Aucune phrase d'introduction ou de conclusion qui ne dit rien, aucune
+   répétition d'une même information, aucun adjectif décoratif ; titres et lignes « où / quoi » courts et techniques ;
+   la conclusion est le verdict et les réserves ouvertes, rien d'autre.
+6. **Un kit PARTAGÉ, une source** : le gabarit vit dans `acier/note_a3/`, pas dans `acier/assemblages` ; son mode
+   d'emploi pour le lot suivant (cornières, choix de profilé, soudures) : `docs/acier/NOTES_A3.md`.
+7. **Les huit types d'assemblages en A3** : le site, le rapport de projet de Streamlit et le bouton « Note PDF » de
+   chaque type appellent le même générateur.
+
+*Où elles s'appliquent* : `acier/note_a3/` (le kit) ; `acier/assemblages/note_a3.py` (le document), `note_a3_textes.py`
+(la page), `note_a3_verdict.py` (le taux, la dimensionnante, la conclusion), `note_a3_mots.py` (le vocabulaire, les
+hypothèses), `note_a3_plan.py` (les dessins et le plan) ; `acier/assemblages/taux_assemblage.py` (le taux d'un
+assemblage, une source pour l'écran et la note) ; le `developpement*.py` et le `note_a3.py` de chacun des huit types ;
+`api_web/note_assemblages.py`, `acier/rapport_projet.py`, les `interface.py` des sept écrans Streamlit.
+
+*Preuves* : `tests/test_note_a3.py` (§ 1 la règle du document, § 2 chaque ligne écrite par le moteur imprimée telle
+quelle, § 3 le document entier et la parité site / Streamlit page à page, § 7 la colonne grise du dessin, § 8 les
+pages, § 9 les réponses du 12/12 — chacun avec ses dispositions cassées exprès qui rougissent) ;
+`tests/test_note_a3_substitutions.py` (l'évaluateur indépendant : 21 220 valeurs remplacées prouvées sur les neuf
+variantes, mutations comprises) ; `tests/test_note_a3_relecture.py` (les douze constats de la relecture du 13/12/2026,
+chacun avec sa mutation) ; aucun taux ne change (`tests/test_reference_refonte.py assemblages` ; taux identiques au
+bit à b58c506) ; harnais `--module assemblages` (le morceau note_pdf).
+
+### 1. Le gabarit : le dessin prend la colonne grise, les limites sont le chapitre 1
+
+Décision du propriétaire (12/12/2026) : « le dessin est trop petit parce que tu as mis les limites en 1 ». Pour TOUTES
+les notes du module acier :
+
+- **La colonne grise est celle du DESSIN** : les vues du type (élévation, vue en plan), aussi grandes que la colonne le
+  permet, de nouveau COTÉES (les cotations principales de l'écran ; texte imprimé à 7 pt, jamais sous 6 ; aucun texte
+  qui en chevauche un autre), puis les hypothèses s'il reste de la place (sinon elles passent dans les colonnes de
+  calcul). On regarde à gauche, on vérifie à droite. La vue de droite (ou la coupe) reste au plan de principe.
+- **« 1 Limites »** est le chapitre 1, en tête de la deuxième colonne, sous la même forme ; **« 2 Pinces et entraxes »**
+  (EN 1993-1-8 Tab. 3.3, une vérification avec son verdict) le suivant ; les vérifications sont numérotées ensuite, le
+  récapitulatif ferme la liste (il donne aux pinces leur numéro).
+- Le reste du style du 10/12 ne bouge pas.
+
+**Un kit, une source** : `acier/note_a3/` (la feuille, la description d'une page, la mise en page, la colonne du
+dessin, la composition, le contrat du développement, le taux, la note sans taux, le cartouche, le document — son
+`__init__.py` porte le MODE D'EMPLOI d'un module client). Il ne dépend d'aucun module client ; les assemblages en sont
+le premier client (`acier/assemblages/note_a3*.py`), les cornières, le choix de profilé et les soudures suivront. Le
+moteur des substitutions (`Sub`) a quitté le fichier des doubles cornières pour `acier/substitution.py` (les écrans des
+cornières, des soudures, du garde-corps, des éclisses et des fondations de grues s'en servent aussi : leurs empreintes
+de calcul changent, leurs calculs non). L'évaluateur indépendant des valeurs remplacées est un outil de test partagé :
+`tests/note_a3_evaluateur.py`.
+
+*Où elles s'appliquent* : `acier/note_a3/`, `acier/substitution.py`, `acier/assemblages/note_a3*.py`. Preuves :
+`tests/test_note_a3.py` § 7 (la colonne grise est le dessin, coté, ≥ 6 pt ; les limites et les pinces sont des
+chapitres des colonnes de calcul ; le kit n'importe aucun client ; pas de copie ; quatre dispositions cassées exprès
+rougissent) et `tests/test_note_a3_substitutions.py` (inchangé dans ses comptes : 13 176 valeurs remplacées prouvées).
+
+### 2. Les pages : la colonne grise en page 1, le plan de production sur sa page, des textes sobres
+
+Décisions du propriétaire (12/12/2026, deuxième et troisième messages), pour TOUTES les notes du module acier :
+
+- **La colonne grise n'est que sur la page 1.** Une page de suite a trois colonnes de calcul sur toute la largeur.
+- **Une page de calcul quand c'est possible, deux au plus** (« pour les assemblages métalliques, une page c'est bien,
+  si c'est possible »). Cela se gagne par la place et par la sobriété, jamais en retirant une formule, une valeur
+  remplacée ou une vérification : interligne des lignes de calcul 9,4 pt (celui des notes du bureau) ; le
+  récapitulatif continue dans la colonne suivante au lieu de laisser un blanc ; deux pièces aux mêmes limites (même
+  nuance, même classe d'épaisseur) ne les impriment qu'une fois ; la conclusion suit le récapitulatif, sur la
+  dernière page de calcul.
+- **Le plan de production (le plan de principe) a toujours sa propre page**, après le calcul, sans aucun calcul
+  dessus : « il y a évidemment une deuxième page avec le plan de production. Il ne faut pas tout contracter en un. »
+  Le partage « suite du calcul + plan » sur une même page n'existe plus.
+- **Pas de blabla** : une information à un seul endroit. Les lignes « où / quoi » ne répètent plus la désignation des
+  pièces (profil, nuance, dimensions : dans le bandeau, les limites et les formules) ni les références (sur la ligne du
+  titre) ; le récapitulatif de la note ne répétait plus le taux maximal ni la dimensionnante (dans le bandeau) — la
+  relecture du 13/12/2026 a rétabli sa dernière ligne, « Taux maximal … — dimensionnant : … », le style validé du
+  10/12/2026 et celui des notes du bureau ; le
+  sommaire de la garde d'un document A3 ne donne que le titre et la page de chaque note (la description, le taux et
+  l'état sont au récapitulatif du document).
+
+Les cas par défaut des quatre types convertis tiennent sur deux pages de calcul ; aucun ne tient sur une : après la
+page 1, il leur reste de 0,5 colonne (plat d'âme sur poteau, 11 vérifications) à 2,5 colonnes (doubles cornières,
+22 vérifications) — le chapitre des limites, les pressions diamétrales et leur tableau des deux directions, le
+récapitulatif. Les cas les plus lourds en prenaient trois ; depuis le 13/12/2026 (mise en page resserrée à 0,2),
+BM2 des doubles cornières (26 vérifications) et BM1' des doubles cornières sur poteau (27) en prennent deux, BM3 des
+doubles cornières trois.
+
+*Où elles s'appliquent* : `acier/note_a3/` (mise en page, composition, document), `acier/assemblages/note_a3*.py`, les
+`developpement.py` des quatre variantes (lignes « où / quoi »), `acier/rapport_projet.py` et
+`api_web/note_assemblages.py` (le sommaire de la garde en A3). Preuves : `tests/test_note_a3.py` § 8 (aucun fond gris
+après la page 1, lu dans le PDF ; pages de suite en pleine largeur ; le plan sur sa page, sans calcul ; récapitulatif
+puis conclusion sur la dernière page de calcul ; pages de calcul des cas par défaut figées ; trois dispositions
+cassées exprès rougissent).
+
+### 3. Les platines d'about au gabarit A3
+
+Les deux platines d'about (poutre–poutre et poutre–poteau) ont leur note A3 au gabarit des notes acier ; le document
+ne la lit pas encore (`acier/assemblages/note_a3.TYPES` est inchangé : un document qui contient une platine reste
+l'ancienne A4, identique à l'octet).
+
+- **Valeurs remplacées écrites côté moteur** : `poutre_poutre/platine_about/developpement.py` est la brique de la
+  famille (les vérifications communes, l'élément porteur en paramètre : `Porteur`) ; `poutre_poteau/
+  platine_about_poteau/developpement.py` donne le poteau (pression diamétrale sans pince verticale, poinçonnement de
+  l'aile ou de l'âme, longueurs cisaillées `et = 5d`, `eb = min(p3/2 ; 5d)`) et ajoute l'aile du poteau en flexion,
+  l'âme en traction transversale et l'âme fléchie hors de son plan en chaînage. Une grandeur déjà écrite plus haut
+  (Fv,Rd, Fb,P,Rd, Ft,Ed, Ft,Rd, ℓw, hT, AT, la pince e du Tableau 3.3) est reprise comme un terme, pas réécrite.
+- **Copies nommées** (ce que `R` ne garde pas, avec la formule du moteur, tenues par la ligne qui les emploie) : les
+  seuils 0,8·Fv,Rd et 1,36·p3 ; les quatre mécanismes de Σleff de la platine (cercles et non-cercles, rangées en
+  groupe et isolées) ; e1A, e1A', p1A du plafond du chaînage ; Mpl,1 et Mpl,2 ; ΣFt,Rd et Ft,Rd,u (poutre–poutre) ;
+  fvw,u (poutre–poutre) ; Mpl,2 de l'aile du poteau ; η1, β1, γ1 et Mpl de l'âme du poteau en chaînage.
+- **Sans formule à remplacer** : la gorge minimale (un critère) ; un tronçon en T sans bras de levier (`m ≤ 0`, les
+  boulons sur le cordon ou le congé — le moteur borne m et n à 10⁻⁶ mm) écrit Σleff, Mpl, FT,1 et FT,2 par leur
+  valeur ; l'âme du poteau dont la parenthèse de FRd,u est négative (le moteur la borne à 0) est dite par une phrase.
+- **Pages** : platine poutre–poutre par défaut, deux pages de calcul ; platine sur poteau par défaut (huit
+  vérifications), une ; les exemples les plus lourds, deux ; le plan de principe sur sa page, son cartouche celui du
+  kit (« A3 paysage »).
+- **Correction trouvée en chemin** (commit séparé) : le poinçonnement de la platine d'about sur poteau prenait γM2n
+  à l'ELU ; il prend γM2 (EN 1993-1-8 Tableau 3.4), comme la platine poutre–poutre (`ECARTS_ET_CORRECTIONS.md` § 9).
+
+*Où elles s'appliquent* : les `developpement.py` et `note_a3.py` des deux platines, le `_cartouche` de leurs plans de
+principe (`note.py` : le cartouche du kit, la note A4 identique à l'octet). Preuves :
+`tests/test_note_a3_substitutions.py` (six variantes ; 1 962 et 2 137 valeurs remplacées prouvées pour les platines,
+cas par défaut, exemples publiés, cas gelés `ref_platine_about.json` et `ref_pac.json`, vingt cas de couverture —
+une rangée, deux rangées, chaînage, glissement sous traction, la pression diamétrale qui décide, les trois modes du
+tronçon en T et sa méthode 1, bras nuls, platine qui sort de la poutre porteuse, âme du poteau sans résistance) et
+`tests/test_note_a3.py` (les platines y sont des types PRÉPARÉS : leur générateur est appelé directement, et chaque
+garantie des §§ 2, 7 et 8 vaut pour elles).
+
+### 4. Le joint par éclisses et le pied de poteau au gabarit A3
+
+Le joint par éclisses et le pied de poteau — ses deux modes, la vérification complète et le calcul manuel de la
+platine — ont leur note A3 au gabarit des notes acier ; le document ne la lit pas encore (`acier/assemblages/
+note_a3.TYPES` est inchangé).
+
+- **Joint par éclisses** (`poutre_poutre/eclisses/developpement.py`) : le moteur écrit déjà ses lignes (`verifs.py`,
+  `R.subs`, la combinaison qui gouverne chaque vérification) ; le développement les porte au contrat du gabarit —
+  termes à quatre chiffres, γM2 des sections nettes nommé γM2,net quand il diffère, l'interaction d'une pression
+  diamétrale d'âme écrite en résistance équivalente (Fb,Rd = Fv,Ed/√[…]), celle d'une vérification sans unité en
+  « Σ », Nt,Rd = min(Npl,Rd ; Nu,Rd[ ; Nnet,Rd]) — et ne réécrit pas une ligne identique à celle du cisaillement des
+  boulons de la même semelle ou du groupe d'âme (une ligne de texte en donne les valeurs). Les combinaisons font un
+  chapitre de données, après les pinces, quand il y en a plusieurs.
+- **Pied de poteau, vérification complète** (`pied_poteau/platine_beton/developpement.py`, les tiges et le béton
+  d'ancrage EN 1992-4 : `developpement_tiges.py`) et **calcul manuel** (`manuel/developpement.py`) : limites de la
+  platine, du poteau, des tiges (0,9·fub/γM2, αb·fub/γM2, fuk/γMs,N, fbd d'une crosse, τRk/γMc de l'ETA), des cordons,
+  du béton (fcd, fjd = βj·fcd·k) et du mortier (fg,min, tg,max) ; niveau 1 de la Table 6.7 écrit par branche (tiges à
+  leur résistance, une paroi, deux parois) ; tronçon en T de la rangée qui gouverne, ses longueurs tige par tige et la
+  charnière droite 0,5·b ; cône, arrachement ou adhérence, bord, pry-out et leurs facteurs ψ ; cordons au point retenu.
+  Écrits par leur VALEUR, avec ce qui les produit : la répartition élastique (efforts des tiges, pmax, mEd du débord,
+  effort de la paroi comprimée), l'aire efficace, le domaine exact du niveau 2, les épaisseurs requises du balayage
+  (∞ : une phrase), la distance m d'une tige à son appui. Le béton d'ancrage hors du périmètre EN 1993-1-8 est titré
+  « information, hors verdict ».
+- **Copies nommées**, listées en tête des fichiers et tenues par la ligne qui les emploie : la part des tiges du
+  niveau 1 (ΣFt, zt, λ) ; les Σleff tige par tige ; le point et les aires des cordons ; Wpl du poteau ; le bras de levier
+  du cisaillement d'une tige (ds, Wel, MRk,s, l) ; eN,x et eN,y ; les distances c2 du bord retenu, α et β ; le cône du
+  groupe entier du pry-out ; fctd de la crosse ; au calcul manuel, la largeur de plaque de la face, ΣT·m d'une section.
+- **Le gabarit** : `Type.vues` (le pied : vue en plan et coupe A-A dans la colonne du dessin), `Type.donnees` (un
+  chapitre de données), `Type.titre_groupe` ; un sollicitant infini n'a pas de division à écrire (`developpement.fin`)
+  ni de nombre à remplacer (`tests/note_a3_evaluateur.py`) ; sans les taux, « au-delà de 100 % » s'écrit « au-delà de
+  la résistance » (`sans_taux.masquer`). Les cartouches des plans des deux types passent par le kit (« A3 paysage »).
+- **Pages** : le pied par défaut (calcul manuel), une page de calcul ; la vérification complète, deux ; le joint par
+  éclisses (dix-huit vérifications, deux combinaisons), deux ; un joint à semelles différentes, service vérifié (39
+  vérifications), trois. Le plan de principe sur sa page.
+- **Défauts trouvés en chemin** : un terme négatif élevé à une puissance s'imprimait « −244,2² » (`acier/substitution`,
+  commit séparé c770ac5). Les étiquettes chiffrées de la vue en plan du pied se couvraient, déjà à l'écran et dans la
+  note A4 (b58c506) : « T = 25 kN » de deux boulons voisins (VAL-M2), les quatre « T = 166 kN » de BM2 (le cadre de
+  l'une masquait le « kN » de l'autre) et « C = 1015 kN » sous deux tiges ; à l'écran, l'étiquette des efforts sur les
+  « T = » des tiges du haut (VAL-M1, VAL-M2, une rangée tendue serrée) ; « m = 61 » au bord des rondelles (VAL-M2).
+  Les deux vues en plan posent désormais leurs étiquettes au premier emplacement libre (`schemas._place`, partagé ;
+  un cran = la hauteur du cadre et un jeu) et l'étiquette des efforts monte d'un cran quand elle couvrirait une
+  étiquette (`schemas.poser_efforts`) ; une étiquette qui ne gêne rien ne bouge pas (les cas par défaut sont
+  inchangés à l'écran et dans la note A4).
+
+*Où elles s'appliquent* : les `developpement*.py` et `note_a3.py` des deux types, `acier/assemblages/note_a3.py` et
+`note_a3_textes.py` (les trois champs du `Type`), `pied_poteau/platine_beton/schemas.py` et `manuel/schemas.py` (les
+étiquettes C, T, m et celle des efforts ; preuve : `tests/test_pied_poteau_etiquettes.py`, qui mesure le CADRE de
+chaque étiquette chiffrée contre les autres et contre les rondelles, à l'écran, dans la note A4 et sur la vue que la
+note A3 imprime, avec deux mutations). Preuves des notes :
+`tests/test_note_a3_substitutions.py` (neuf variantes ; éclisses 1 591, pied complet 1 990, calcul manuel 380 valeurs
+remplacées prouvées sur le cas par défaut, les bancs — le cas du bureau HEA 280, `VAL-A` —, les cas de la référence
+gelée du site et 26 cas de couverture nommés par `CHEMINS`) et `tests/test_note_a3.py` (types PRÉPARÉS).
+
+### 5. Les huit types en A3, branchés au site et à Streamlit
+
+`acier/assemblages/note_a3.TYPES` porte les HUIT types : tout document d'assemblages sort en A3 paysage — la note du
+site (`api_web/note_assemblages.py`), le rapport de projet de Streamlit (`acier/rapport_projet.py`) et le bouton
+« 📄 PDF » de chacun des sept écrans Streamlit (`note_a3.note_seule` ; le joint par éclisses n'a pas d'écran
+Streamlit), qui appellent le même générateur (`<type>/note_a3.py`). L'aide du bouton et l'onglet « Note » disent
+l'A3 (`note_a3.AIDE_PDF`, une source). La construction du site ne rejoue plus qu'une note pour relever ce que la
+note charge (`note_assemblages.etat_releve` : les huit types, le pied dans ses deux modes, tout en A3).
+
+- **Aucune page de calcul réduite à quelques lignes** (le propriétaire, 12/12/2026) : quand la dernière page de calcul
+  porte moins d'une demi-colonne, la mise en page se RESSERRE — les espaces seulement (`mise_en_page.AIR_SERRE`,
+  0,2 depuis le 13/12/2026, 0,4 avant : au-dessus des titres, sous leur filet, entre deux chapitres, autour des titres
+  de groupe), jamais le texte, son
+  interligne, ni l'écart d'un texte à son filet — et garde cette version si elle retire la page ; sinon le
+  récapitulatif ne passe pas d'une page à la suivante (il commence sur la dernière page, entier). L'exemple BM4 de la
+  platine sur poteau tient désormais sur une page de calcul (deux avant), l'exemple BM2 des doubles cornières sur deux
+  (trois avant) ; aucune autre note ne change.
+- **Le texte garde sa taille** (le propriétaire : « 2 », plutôt qu'un texte plus petit) : celle du kit du 10/12/2026.
+- **Le plan garde son titre**, « PLAN DE PRINCIPE », pour les huit types (le propriétaire : « laisse plan de
+  principe ») : `PlanPrincipe.titre_page`.
+- **Code mort** (gardé à cette étape, à retirer quand l'A3 aura été validée en ligne) : dans les huit `note.py` (les
+  notes A4), `generer_note` et la mise en page A4 de la classe `Note` (`construire` et ses colonnes, ses blocs de
+  formules, la page « efforts dans les boulons et formules » du joint par éclisses) — la note A3 n'en lit que le
+  bandeau (et ses crochets : le taux et la dimensionnante de l'assemblage, ses alertes), `segments_hypotheses`, la
+  phrase de la résistance du joint par éclisses et le `PlanPrincipe…` ; la branche A4 de `note_a3.generateur` / `en_a3`,
+  de `rapport_projet.papier`, `lignes_sommaire`, `ligne_recap_sommaire` et `_page_erreur` (papier A4). Aucun fichier
+  ne quitte le paquet de la note : les `note.py` y restent, importés par les `note_a3.py`.
+
+### 6. Relecture du 13/12/2026 : ce qui a été corrigé
+
+Une relecture indépendante (lecture seule, 190 notes et 750 cas : défauts, bancs, cas gelés, tirages à graine fixe,
+cas limites) a trouvé trois constats majeurs et neuf mineurs ; aucun n'était une erreur de calcul (taux identiques au
+bit à b58c506, sauf la correction 766b116 déjà faite). Chacun a son contrôle dans `tests/test_note_a3_relecture.py`,
+qui rougit quand on lui remet le défaut.
+
+1. **Un seul taux par assemblage.** Une pince non conforme du Tableau 3.3 portait le taux du récapitulatif du site à son
+   rapport (107,1 % : p1 = 150 mm > 14·t), quand le bandeau de la note et le rapport de Streamlit écrivaient l'η max des
+   seules vérifications (39,7 %) — préexistant à b58c506. La règle de l'écran est désormais la source unique
+   (`acier/assemblages/taux_assemblage.py` : `eta_assemblage`, `pince_gouverne`, `alerte_gouverne`), que l'écran,
+   le bandeau, la dernière ligne du récapitulatif de la note, le document du site et le rapport de Streamlit lisent
+   (`note_a3.ligne_recap`) ; la dimensionnante est nommée de même (« Géométrie · S – p1 »).
+2. **Deux formules des éclisses sans valeurs remplacées** : J = Σx² + Σy² s'écrit terme à terme (« 6 × 30² + 4 × 65² »,
+   la note du bureau ; `verifs._ligne_J`), Wnet = Inet/(hp/2) avec Inet écrit (`verifs._lignes_inet`). L'écran du joint
+   les montre aussi (la photo gelée des assemblages a été regelée : seules ces lignes changent).
+3. **La conclusion est le verdict et les réserves ouvertes** (`acier/note_a3/conclusion.py`, commun à toutes les
+   notes) : chaque alerte du moteur y est nommée — le bandeau en montrait trois et écrivait « + 3 autre(s) point(s)
+   signalé(s) » que le PDF ne nommait nulle part (pied de poteau BM2 : fendage, rigidité Sj,ini) ; plus de « sous
+   réserve des points signalés », plus d'hypothèse (« γM1 : ANB belge », « αcc ») ; la justification de l'articulation
+   (arbitrage A1) reste au verdict. Le bandeau ne répète plus les alertes (« réserves en conclusion »).
+4. La ligne « où / quoi » garde la casse d'un symbole (« mEd », « βN », « hp < 1,36·p3 » : `composer.majuscule`).
+5. Le pied de poteau à la main sous un soulèvement n'étiquette plus une compression de « 0 kN » (elle couvrait le numéro
+   d'une tige) et le numéro d'une tige est un obstacle pour l'étiquette C (`schemas.compression_etiquetee`, partagé
+   avec l'écran). Les deux autres chevauchements relevés (une attache plus haute que la poutre) sont des géométries
+   que le moteur refuse déjà (« Configuration impossible », NON VÉRIFIÉ) : non corrigés.
+6. Le plan de principe n'imprime aucun texte de dessin sous 6 pt (`note_a3_plan.TEXTE_MIN_PT` : les numéros des
+   tiges et « AN » du pied de poteau, 5,4 pt avant).
+7. Les contraintes s'écrivent en N/mm², jamais en MPa (`acier/note_a3/developpement.unite`).
+8. La ligne « Taux maximal … — dimensionnant : … » ferme de nouveau le récapitulatif.
+9. Rien de répété : les hypothèses de l'A3 n'écrivent plus les γ des limites ni les valeurs du calcul
+   (`note_a3_mots.segments_sobres`) ; l'interaction d'une vérification sans unité des éclisses est sa dernière ligne
+   (« η = |VEd|/Veff,Rd », plus de « Σ/limite = 0,2434/1 ») et la limite fy/γM0 n'est plus réécrite ; la ligne « Cas 2
+   sans objet » a disparu ; un renvoi se fait par numéro (« (§ 4) » : `developpement.renvoi`, `composer.renvoyer`) ; le
+   signe moins partout ; jamais « −0 ».
+10. Un vocabulaire : la poutre portée et la poutre porteuse (titres de groupe, limites, en-tête, lignes « où / quoi »,
+    dessins, réserves : `note_a3_mots.vocabulaire`), le groupe « Platine d'about » ; le sommaire de la garde nomme le
+    mode du pied de poteau. Reportée : la légende des couleurs de la garde d'un document A3 (la retirer touche
+    `ndc_pdf/styles.py`, que lisent 86 suites de tous les modules) — faite en NA4 sans toucher ce fichier (§ 7).
+11. Le kit n'importe plus le paquet du garde-corps : ses seuils de couleur sont une copie NOMMÉE de
+    `acier/garde_corps/membres` (déplacer la source changerait l'empreinte de calcul de chaque module), liée par test.
+12. La règle des parenthèses d'un terme négatif élevé à une puissance vit dans `acier/substitution.py` et dans
+    `acier/soudures/formules.parentheses` (pour ses chaînes écrites à la main) : les deux écritures sont liées par test ;
+    les fondre est pour le lot des soudures.
+
+Effet sur les pages : aucun cas par défaut ne change de nombre de pages ; BM2 des doubles cornières et BM1' des
+doubles cornières sur poteau passent à deux pages de calcul (mise en page resserrée à 0,2 au lieu de 0,4, les espaces
+seulement) ; BM3 des doubles cornières reste à trois.
+
+### 7. Retouches de clarté (NA4, 13/12/2026)
+
+Vu par le chef de lot sur les pages de NA3 ; aucun taux ne change (au bit près contre ddb8d7a).
+
+- **Aucune valeur nue** : chaque ligne qui imprime une valeur a sa formule et ses valeurs remplacées, sa source, la
+  condition qui la donne ou le renvoi au chapitre qui la calcule — « h/tw,lim (P358, S355) = 48 » (« limite = 48 »),
+  « VEd = 125 kN ≤ 0,5·Vpl,N,Rd : ρ = 1 » (« ρ » seul), « Lj = (n1 − 1)·p1 = (3 − 1) × 55 = 110 mm ≤ 15·d = 300 mm :
+  βLf = 1 » (« βLf = 1 » seul), « Excentricité gA non reprise par le groupe P (ECCS n°126, MSB P5) : MP = 0 », « Un
+  seul boulon : Ip = 0 », « Vpl,N,Rd = VRd,g (§ 9) », « Fs,Ed = FEd (§ 3) », « Fb,hor,Rd (plat) = 124,2 kN (§ 5) » ;
+  formules écrites : Ecm, zt = wy/2, Aw = a·Σℓ, Iw,p = Iw,x + Iw,y (pied de poteau), Φ et χ, Iw,net (éclisses) ; une
+  phrase pour les aires projetées du béton d'ancrage, Iw,x et Iw,y, m et ex ; « Domaine : Valide » retiré (le domaine
+  reste écrit quand il n'est pas satisfait). Les grandeurs d'algorithme gardent leur phrase (NA3).
+- **Un symbole, un nombre** : « J = n·x² + n·y² » et « d0·(n·y²) − n·d0³/12 » nommaient deux nombres d'un même n ; le
+  moteur des éclisses écrit « J = Σx² + Σy² » et « d0·Σy² » (`verifs`, la clé `lit`), que l'écran (`formules`) et la
+  note A3 impriment ; la photo gelée des assemblages est regelée (seules ces lignes et celles de χ changent).
+- **La garde d'un document A3** n'a plus la légende des couleurs (son sommaire n'a pas de pastille ; constat 10 de NA3,
+  reporté) : `acier/note_a3/document.garde`, par `rapport_projet.garde` (le site et Streamlit). `ndc_pdf/styles.py` ne
+  change pas.
+- **Pages** : aucune note ne gagne de page ; BM3 des doubles cornières passe de trois à deux pages de calcul.
+- **Le récapitulatif du document** (relecture du lot, NA4 7/7 — « Lot du 13/12/2026 » de `docs/acier/NOTES_A3.md`) : son dessin est celui du kit
+  (`acier/note_a3/recapitulatif.py`), commun avec le choix de profilé ; ses mots sont ceux des décisions : l'en-tête
+  « TAUX » (et non plus « η MAX »), « dimensionnant : » (et non plus « dimensionnante : »).
+
+*Preuves* : `tests/test_note_a3_relecture.py` § 13 (aucune valeur nue sur les défauts, les exemples publiés et les cas
+gelés, exceptions nommées ; une mutation qui rend les lignes de NA3 rougit), `tests/test_api_web_eclisses.py` § 4 (un
+symbole, un nombre, à l'écran et dans la note ; une mutation), `tests/test_note_a3.py` § 3 (la garde A3 sans légende,
+le fichier commun inchangé ; une mutation), `tests/test_note_a3_substitutions.py` (les nouvelles formules évaluées).

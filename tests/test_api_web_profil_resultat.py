@@ -36,7 +36,9 @@ sys.path.insert(0, RACINE)
 from acier.barre import raidisseurs as RA  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
 from api_web import dessin_barre  # noqa: E402,F401
+from acier.barre import developpement  # noqa: E402,F401
 from api_web import note_profil  # noqa: E402,F401
+from api_web import note_profil_page  # noqa: E402,F401
 from api_web import profil  # noqa: E402,F401
 from api_web import profil_mots  # noqa: E402,F401
 from api_web import profil_resultat  # noqa: E402,F401
@@ -233,7 +235,7 @@ def controles():
       and abs(L18["sans"]["eta2"] - 1.160) <= 1e-3 and "η₂ 1,161" in t18             # (450/387,76 = 1,1605 ; le brief : 450/387,8)
       and all(s in t18 for s in ("F Rd 387,8 kN", "101,0 N/mm²", "1 002,2 kN · 0,449", "204,5 ≤ 225 N/mm² · 0,909"))
       and t18.endswith(RA.RAPPEL_TAU) and t18.count(RA.RAPPEL_TAU) == 1, t18)
-    _, eM, mM = ecran(barre(**R2M))
+    etM, eM, mM = ecran(barre(**R2M))
     LM = next(L for L in mM["ame"]["lieux"] if L["genre"] == "charge")
     c("3. … sans raidisseur proposé (R2, la charge de 36 kN tenue) : pas de tableau avant/après ni de rappel",
       LM["decision"] == "aucun" and "pf-avap" not in eM["volets"] and RA.RAPPEL_TAU not in eM["volets"], LM["decision"])
@@ -330,9 +332,15 @@ def controles():
       round(vFM["valeur"], 3) == 0.513 and vFM["limite"] == 1.4 and round(vFM["taux"], 3) == 0.366 and lieu_ is not None
       and "η₂ + 0,8·η₁ = 0,513 ≤ 1,4" in texte(lieu_.group(1)) and "37 %" in texte(lieu_.group(1))
       and "η₂ + 0,8·η₁ = 0,513 1,4" in fFM, (texte(lieu_.group(1)) if lieu_ else None, fFM[:300]))
-    vd = mod("note_profil").verification(M.AME, mM["ame"], vFM)["verdicts"][0]
-    c("5. … la note PDF écrit la même ligne (reprise) : « η₂ + 0,8·η₁ = 0,513 ≤ 1,4 », taux 36,6 % — jamais « = 0,5 ≤ 1,4 = 1,4 »",
-      vd["texte"] == "$η_{2} + 0,8·η_{1}$ = 0,513 ≤ 1,4" and vd["cale"] == "36,6 %", vd)
+    # (NA4 3/7 — suit : la note A3) le chapitre de -FM : Ed = η₂ + 0,8·η₁ = 0,513, Rd = la limite 1,4 ; sa dernière ligne est la
+    # formule du taux du moteur, « η = (η2 + 0,8·η1)/1,4 = (… + 0,8 × …)/1,4 = 36,6 % » — jamais la somme écrite comme un effort
+    PG_ = mod("note_profil_page")
+    R_ = PG_.resultat_note(etM["elements"][0], mM, "deux")
+    b_ = PG_.bloc(R_, next(c_ for c_ in R_.checks if c_.key == vFM["id"]), False, False)
+    c("5. … la note PDF (A3) : Ed = 0,513 (η₂ + 0,8·η₁), Rd = 1,4, taux 36,6 % ; la dernière ligne « η = (η2 + 0,8·η1)/1,4 » et ses "
+      "valeurs remplacées — jamais « 0,513/1,4 » écrit comme un effort",
+      abs(float(b_.ed.replace(",", ".")) - vFM["valeur"]) < 5e-5 and round(vFM["valeur"], 3) == 0.513 and b_.rd == "1,4" and b_.taux == "36,6 %" and b_.fin.gauche == "η = (η2 + 0,8·η1)/1,4"
+      and " + 0,8 × " in b_.fin.milieu, (b_.ed, b_.rd, b_.taux, b_.fin))
 
     # ---------------------------------------------------------------- 6. la comparaison, « Tout le calcul » de l'Eurocode 3
     bc = re.search(r'<section class="et-bloc inc" data-theme="4">(.*?)</section>', r2["resultat"], re.S)
@@ -447,7 +455,7 @@ def muter(nom_mod, ancien, nouveau):
     return rouges
 
 
-PRm, MOm, DBm, NPm = "api_web.profil_resultat", "api_web.profil_mots", "api_web.dessin_barre", "api_web.note_profil"
+PRm, MOm, DBm, DVm = "api_web.profil_resultat", "api_web.profil_mots", "api_web.dessin_barre", "acier.barre.developpement"
 MUTATIONS = [
     # (mise à jour 1, § 1.4 — le harnais suit : la puce du verdict est partie ; « bloqué » peint en vert reste muté juste dessous)
     (MOm, "« bloqué » peint dans la couleur de son taux (vert)", "STATUTS_A_VERIFIER = (RE.BLOQUE, RE.NON_COUVERT, RE.HORS_DOMAINE)",
@@ -484,8 +492,8 @@ MUTATIONS = [
     (PRm, "« sans raidisseur » redit sur chaque ligne de l'âme", '    return etat_ame(a).startswith("Sans raidisseur")', "    return False"),
     (MOm, "-FM : la somme écrite comme un effort (« 0,5 ≤ 1,4 »)", "    if not v[\"unite\"]:                  # (lot C, C4)", "    if False:                  # (lot C, C4)"),
     (PRm, "-FM : la fenêtre écrit la somme au dixième", '    elif not v["unite"]:                       # (lot C, C4)', "    elif False:                       # (lot C, C4)"),
-    (NPm, "-FM : la note écrit la somme comme un effort (« 0,5 ≤ 1,4 = 1,4 »)", "    if not u:                   # (lot C, C4)",
-     "    if False:                   # (lot C, C4)"),
+    (DVm, "-FM : la note écrit la somme comme un effort (« 0,513/1,4 »)",
+     "    propre = next((f for f in c.blocs if _taux_propre(c, f)), None)", "    propre = None"),
     (PRm, "la comparaison sans l'écart", '    e = li.get("ecart")\n    if e is None:', '    e = None\n    if e is None:'),
     (PRm, "la comparaison sans ce qui gouverne", "        if t and t.lower() != li[\"sujet\"].lower():", "        if False:"),
     (PRm, "« Tout le calcul » de l'Eurocode 3 sans le § 6.3.2.2 pour information", '    if info and info.get("M_b_Rd") is not None and', '    if False and'),

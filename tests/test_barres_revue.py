@@ -129,7 +129,7 @@ def controles(T):
 
 # ------------------------------------------------------------------ 4. la garde : aucun défaut de décision en dur
 FICHIERS_DECISION = sorted(set(glob.glob("acier/barre/*.py")) - {"acier/barre/parametres.py"}) + sorted(
-    glob.glob("api_web/profil*.py")) + ["api_web/note_profil.py", "api_web/dessin_barre.py"]
+    glob.glob("api_web/profil*.py")) + sorted(glob.glob("api_web/note_profil*.py")) + ["api_web/dessin_barre.py"]
 
 
 def defauts_en_dur(textes):

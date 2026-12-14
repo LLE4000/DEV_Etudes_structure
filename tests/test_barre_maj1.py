@@ -38,6 +38,7 @@ from acier.barre import formules as FO  # noqa: E402
 from acier.barre import moteur as MO  # noqa: E402
 from api_web import dessin_profil as DP  # noqa: E402
 from api_web import note_profil as NP  # noqa: E402
+from api_web import note_profil_a3 as NA3  # noqa: E402
 from api_web import profil as P  # noqa: E402
 
 OK, KO = [], []
@@ -189,78 +190,24 @@ def etape_2():
         and c["court"] == "Contraintes" and all(x in ts for x in ("Flexion", "Cisaillement", "Contrainte équivalente", "102,4", "66,3", "σadm,d = 63,1",
                                                                   "10,0", "σadm/√3 = 90,5", "17,4", "σadm = 156,7")), ts)
     print("== 8. la note ELS (§ 2.5, § 2.6)")
+    # (NA4 3/7 — suit : la note A3 du gabarit partagé) les volets des contraintes ne sont plus posés sous les formules :
+    # la colonne grise de la page 1 porte la barre et la section, cotées ; les contraintes restent à l'écran (§ 7)
     etat = P.normaliser(P.etat_de([barre()], impression="historique"))
-    el = etat["elements"][0]
-    r = P.calculer(el)
-    sec = NP.planche(el, r, NP.Planche(), "historique")
-    dessins = {b_["titre"]: [it_ for it_ in b_["items"] if it_[0] == "d"] for b_ in sec["verifs"]}
-    avec = {k_: len(v_) for k_, v_ in dessins.items() if v_}
-    blocs = {b_["titre"]: b_ for b_ in sec["verifs"]}
-    rang = {k_: [it_[0] for it_ in blocs[k_]["items"]] for k_ in avec}
-    chk("un dessin dans « ELS · déversement », un dans « ELS · contrainte équivalente », aucun ailleurs ; chacun SOUS la dernière formule, "
-        "avant les remarques et le verdict",
-        avec == {"ELS · déversement": 1, "ELS · contrainte équivalente": 1}
-        and all(r_.index("d") == max(i_ for i_, k_ in enumerate(r_) if k_ == "e") + 1 for r_ in rang.values()), (avec, rang))
-    ts_eq = textes_svg(dessins["ELS · contrainte équivalente"][0][1]) if dessins.get("ELS · contrainte équivalente") else []
-    ts_dv = textes_svg(dessins["ELS · déversement"][0][1]) if dessins.get("ELS · déversement") else []
-    chk("… dans la note, un volet n'écrit pas son abscisse (« x = … ») ; la contrainte équivalente : « Cisaillement » et « Équivalente », "
-        "côte à côte", not any(x_.startswith("x = ") for x_ in ts_eq + ts_dv) and "Cisaillement" in ts_eq and "Équivalente" in ts_eq
-        and "Flexion" in ts_dv and "102,4" in ts_dv, (ts_dv, ts_eq))
-    from importlib import util as U_
-    spec = U_.spec_from_file_location("tn_", os.path.join(RACINE, "tests", "test_note_profil.py"))
-    tn = U_.module_from_spec(spec)
-    spec.loader.exec_module(tn)
-    octets, pages, _f = tn.faire(etat)
-    vrai = DP.volets_du_bloc
-    DP.volets_du_bloc = lambda *a_, **k_: []
-    try:
-        P._RESULTATS.clear()
-        o0, p0, _f0 = tn.faire(etat)
-    finally:
-        DP.volets_du_bloc = vrai
-        P._RESULTATS.clear()
-
-    def lus(oc):
-        """Les mots de la note, hors rappels « (suite) » en tête de colonne (ils peuvent changer de place)."""
-        S_ = NP.Planche()
-        zx = S_.margin + S_.coupe_w + S_.gap
-        lignes = {}
-        for page, w, h, ws in tn.mots(oc):
-            for x0, y0, _x1, _y1, mot in ws:
-                lignes.setdefault((page, x0 >= zx - 2 and w > h, round(y0)), []).append((x0, mot))
-        out = []
-        for k_, ws in lignes.items():
-            mots = [m_ for _x, m_ in sorted(ws)]
-            if not (k_[1] and mots and mots[-1] == "(suite)"):
-                out += mots
-        return Counter(out)
-    ca, cb = lus(o0), lus(octets)
-    perdus = {w: n for w, n in ca.items() if cb[w] < n}
-
-    def ordre(ps):
-        t_ = " ".join(ps[1:])
-        vus = []
-        for m_ in re.finditer(r"(?<![\d,])(\d{1,2}) (La barre et ses|Écarts avec|Méthode ELS|ELS · [a-zé]+|Contrôles complémentaires|Appui [AB] : [a-zé]+)", t_):
-            if not vus or vus[-1] != m_.groups():
-                vus.append(m_.groups())
-        return vus
-    chk("la note ELS de PRS-C4 : la garde et 3 pages, comme sans les dessins ; aucun texte d'avant perdu (seuls les rappels « (suite) » "
-        "changent de place) ; les blocs dans le même ordre ; aucun mot ne sort de sa colonne ni de la page",
-        len(pages) == len(p0) == 4 and not perdus and ordre(pages) == ordre(p0) and len(ordre(pages)) >= 8
-        and not tn.debordements(octets) and not tn.entetes_chevauches(octets), (len(pages), len(p0), perdus, ordre(pages)[:12]))
+    octets = NP.pdf(etat, {"nom": "PRS-C4"})
+    rd = NA3.derniers_rendus[0]
+    titres_ = [v_["titre"] for v_ in rd.note.dessins_poses]
+    chk("la note ELS de PRS-C4 (A3) : la garde, le récapitulatif et une ou deux pages de calcul ; la colonne grise porte la barre et "
+        "la section, et rien d'autre n'est dessiné ; chaque vérification ELS est un chapitre",
+        octets.startswith(b"%PDF") and 1 <= rd.note.pages <= 2 and titres_ == ["Barre", "Section"]
+        and {v_["id"] for v_ in rd.res["methodes"]["historique"]["verifications"]} <= {b_.cle for g_ in rd.page.groupes for b_ in g_.blocs},
+        (rd.note.pages, titres_))
     print("== 9. l'Eurocode 3 : la flexion en élastique seulement")
     e3 = vue(barre(params={"ame_classe_3": "elastique"}), "ec3").get("contraintes")
     t3 = textes_svg(e3["svg"]) if e3 else []
     chk("variante « élastique » : le volet « Flexion » de l'Eurocode 3 écrit 150,3 et 97,3, f_y/γ_M0 = 215,0",
         e3 is not None and t3.count("Flexion") == 1 and all(x in t3 for x in ("150,3", "97,3", "fy/γM0 = 215,0")), t3)
-    chk("classe 2 efficace (le défaut) : pas de dessin de l'Eurocode 3 — ni vue, ni dessin dans la note",
-        "contraintes" not in vue(barre(), "ec3")
-        and not any(it_[0] == "d" for b_ in NP.planche(el, r, NP.Planche(), "ec3")["verifs"] for it_ in b_["items"]))
-    e3n = P.normaliser(P.etat_de([barre(params={"ame_classe_3": "elastique"})], impression="ec3"))["elements"][0]
-    s3 = NP.planche(e3n, P.calculer(e3n), NP.Planche(), "ec3")
-    chk("… et dans la note en élastique : un dessin, sous la flexion de l'Eurocode 3",
-        [b_["titre"] for b_ in s3["verifs"] if any(it_[0] == "d" for it_ in b_["items"])] == ["Eurocode 3 · flexion, axe fort"],
-        [b_["titre"] for b_ in s3["verifs"] if any(it_[0] == "d" for it_ in b_["items"])])
+    chk("classe 2 efficace (le défaut) : pas de dessin de l'Eurocode 3 à l'écran (la note A3 n'en pose aucun dans ses chapitres)",
+        "contraintes" not in vue(barre(), "ec3"))
     print("== 10. les formes")
     for prof in ("IPE 300", "RHS 200x100x8", "CHS 168.3x6.3"):
         b_ = P.barre_neuve("B1")

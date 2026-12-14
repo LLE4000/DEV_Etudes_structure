@@ -1197,8 +1197,17 @@ def controles_a_verifier():
     # la note PDF : bandeau, conclusion et récapitulatif
     doc = pymupdf.open(stream=NA.document(e, {"nom_projet": "Essai"}), filetype="pdf")
     txt = "".join(p.get_text() for p in doc).replace(" ", "").replace("\n", "")
-    out.append(("note PDF : récapitulatif « À VÉRIFIER », bandeau « À VÉRIFIER » et conclusion avec la raison",
-                txt.count("ÀVÉRIFIER") >= 3 and ("PIEDDEPOTEAUÀVÉRIFIER:" + RAISON_DEFAUT.replace(" ", "")) in txt
+    # (NA5 4/4, le test SUIT la décision du 13/12/2026 : un seul assemblage n'a pas de page de récapitulatif, son bandeau
+    #  suffit — ``recapitulatif.pages`` ; le récapitulatif se lit sur un document de DEUX pieds « à vérifier »)
+    from acier.note_a3 import recapitulatif as RC_  # noqa: E402
+    e_deux = A.normaliser({"version": 1, "assemblages": [copy.deepcopy(e["assemblages"][0]), copy.deepcopy(e["assemblages"][0])],
+                           "actif": 0})
+    doc2 = pymupdf.open(stream=NA.document(e_deux, {"nom_projet": "Essai"}), filetype="pdf")
+    txt2 = "".join(p.get_text() for p in doc2).replace(" ", "").replace("\n", "")
+    out.append(("note PDF : bandeau « À VÉRIFIER » et conclusion avec la raison ; à deux pieds, le récapitulatif dit « À "
+                "VÉRIFIER » pour chacun",
+                txt.count("ÀVÉRIFIER") >= 2 and RC_.pages(1) == 0 and RC_.pages(2) == 1
+                and txt2.count("ÀVÉRIFIER") >= 2 * 2 + 2 and ("PIEDDEPOTEAUÀVÉRIFIER:" + RAISON_DEFAUT.replace(" ", "")) in txt
                 and "PIEDDEPOTEAUVÉRIFIÉ" not in txt, txt[:300]))
     return out
 
@@ -1265,8 +1274,10 @@ for nom, mut in [("le moteur complet ne nomme plus la raison (bandeau vert « Co
 # elle CHANGE le résultat (un seul des deux au-delà de 100 %), la note PDF la dit en UNE ligne « À VÉRIFIER » (règle 7 du
 # lot B ; contre-vérification 2 : elle n'était que dans le code et la doc). L'avis « pression > fjd » (fjd_info) y est
 # rangé avec ses chiffres : le bandeau ne dit pas trois fois l'appui (contre-vérification de la finition).
+# (13/12/2026, relecture NA3 — le harnais SUIT : la note A3 range cette ligne dans sa conclusion, parmi les réserves
+# ouvertes, et écrit les contraintes en N/mm²)
 LIGNE_HYP_1770 = ("À VÉRIFIER — hypothèse prudente : l'appui fjd compte la pression maximale (107,4 %) et N ≤ fjd·Aeff "
-                  "(67,1 %) ; p max = 21,9 MPa > fjd = 20,4 MPa.")
+                  "(67,1 %) ; p max = 21,9 N/mm² > fjd = 20,4 N/mm².")
 AVIS_FJD = "Pression sous la platine supérieure à fjd"
 MANUEL_APPUI_DEUX = dict(beton="C20/25", tp_u=60, N_Ed=4000)            # pression maximale 145,9 %, N ≤ fjd·Aeff 117,6 %
 
@@ -1286,7 +1297,7 @@ def controles_hypothese_appui():
     out.append(("calcul manuel, N = 1 770 kN (« Conforme » sans l'hypothèse) : la note dit l'hypothèse prudente en une ligne "
                 "« À VÉRIFIER » (pression maximale 107,4 %, N ≤ fjd·Aeff 67,1 %), l'avis « pression > fjd » rangé dedans avec "
                 "ses chiffres (l'appui dit deux fois : le verdict, cette ligne)", t.count(LIGNE_HYP_1770) == 1
-                and t.count("hypothèse prudente") == 1 and AVIS_FJD not in t and t.count("p max = 21,9 MPa") == 1,
+                and t.count("hypothèse prudente") == 1 and AVIS_FJD not in t and t.count("p max = 21,9 N/mm²") == 1,
                 re.findall(r".{0,40}(?:hypothèse prudente|" + AVIS_FJD + r").{0,160}", t)))
     t2 = _note_manuelle(**MANUEL_APPUI_DEUX)
     out.append(("calcul manuel, C20/25, N = 4 000 kN (les deux contrôles d'appui au-delà de 100 % : « À vérifier » de toute "

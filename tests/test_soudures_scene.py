@@ -384,11 +384,16 @@ def deux_dessins(e):
     try:
         rendre(e, TOILES["PC"])
         import pymupdf
+        # (NA4 4/7, suit la note A3 : la garde, puis la page du cas — le croquis est en page 2 du document ; un indice de la
+        #  scène s'y écrit en ligne, « M_z » → « Mz », comme les formules)
         with pymupdf.open(stream=NT.generer_note(e, e["cas"][e["actif"]], {}), filetype="pdf") as doc:
-            p1 = " ".join(doc[0].get_text().split())
+            p1 = " ".join(doc[1].get_text().split())
     finally:
         SCN.etiquettes = vraie
     return vues, p1
+
+
+from acier.note_a3.developpement import unites as unites_a3  # noqa: E402
 
 
 def ecarts_dessins(vues, p1):
@@ -401,7 +406,9 @@ def ecarts_dessins(vues, p1):
         if cle.startswith("critique:") and note.get(cle) != t:
             out.append(f"{cle} : écran « {t} » ≠ note « {note.get(cle)} »")
     for cle, t in note.items():
-        if not cle.startswith(("pastille:", "cote:")) and " ".join(t.split()) not in p1:
+        # (NA5 4/4, le test SUIT la décision du 13/12/2026 : la note écrit ce que peint le croquis avec les unités de
+        #  l'A3, « kNm » — ``developpement.unites``, la règle du kit ; l'écran garde « kN·m »)
+        if not cle.startswith(("pastille:", "cote:")) and unites_a3(re.sub(r"(?<=[^\W\d_])_(?=[^\W_])", "", " ".join(t.split()))) not in p1:
             out.append(f"{cle} : « {t} » absent de la page 1 du PDF")
     return out
 

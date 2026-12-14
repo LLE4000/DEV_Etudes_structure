@@ -46,6 +46,9 @@ sys.path.insert(0, RACINE)
 import beton.fondation_grue as PAQUET  # noqa: E402
 from beton.fondation_grue import classeur, donnees, ecarts, ecriture, entree, formules, moteur, statique  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import formules as KIT  # noqa: E402
+# (12/12/2026, le harnais SUIT) le moteur des substitutions a quitté le fichier des doubles cornières, qui garde ses
+# noms lisibles : sa SOURCE — celle que les mutations réécrivent — est acier/substitution.py
+import acier.substitution as SUBST  # noqa: E402
 
 NOMS_MODULES = ("donnees", "entree", "statique", "classeur", "ecarts", "formules", "moteur")
 with open(os.path.join(RACINE, "tests", "ref_fondation_grue.json"), encoding="utf-8") as _f:
@@ -502,7 +505,7 @@ def fautes_ecriture(W) -> list:
             if not ok:
                 r.append(f"les nombres imprimés ne redonnent pas le résultat ({v} ≠ {fx['resultat']}) : {ici}")
             # 3. chaque symbole est écrit tel quel dans la forme littérale
-            ids = set(KIT._IDENT.findall(fx["gabarit"]))
+            ids = set(SUBST._IDENT.findall(fx["gabarit"]))
             for ident, symbole, _ in fx["termes"]:
                 if ident in ids and symbole not in lit:
                     r.append(f"symbole abîmé : « {symbole} » introuvable dans « {lit} » ({fx['nom']})")
@@ -704,7 +707,7 @@ def ecriture_mutante(mut_kit=(), mut_ecriture=()):
             del sys.modules[nom]
         return m
 
-    kit = charger("kit_mutant", KIT.__file__, KIT.__package__, mut_kit)
+    kit = charger("kit_mutant", SUBST.__file__, SUBST.__package__, mut_kit)
     w = charger("ecriture_mutante", ecriture.__file__, "beton.fondation_grue", mut_ecriture)
     w.KIT = kit
     return w

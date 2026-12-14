@@ -279,7 +279,7 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
                                             S("9·ε", "9*sqrt(235/fy)", fl["limite"], "", 2, fy=("fy", fy))]]
                 if fl["requis"]:
                     out += [[S("λ̄", "0.6*p/(t/sqrt(12))/(pi*sqrt(E/fy))", fl["lam"], "", 3, p=("p", g.p_max), t=("tp", t),
-                               E=("E", PI.E_ACIER), fy=("fy", fy)), S("χ", "", fl["chi"], "", 3)],
+                               E=("E", PI.E_ACIER), fy=("fy", fy))], _lignes_chi(fl),
                             [S("Nb,Rd", "chi*" + mult + "b*t*fy/gM1/1000", r["Nc"], "kN", 1, chi=("χ", fl["chi"], 3),
                                gM1=("γM1", K.gM1), **com)]]
                 else:
@@ -422,12 +422,64 @@ def definir_ame(V):
               "√(σ² + 3·τ²)/kELS ≤ fy/1,5 — section nette au droit des trous, fy nominale", ess=False)
 
 
+def _ligne_J(w, J):
+    """J = Σx² + Σy² écrit TERME À TERME : chaque distance non nulle d'une colonne (x) ou d'une rangée (y) au centre
+    du groupe, avec le nombre de boulons qui la portent — « 6 × 45² + 4 × 60² », comme la note du bureau
+    (« J = Σdx² + Σdy² = 6 × 30² + 4 × 65² »). La forme littérale de la note A3 : « Σx² + Σy² » (``lit``)."""
+    termes, vals = [], {}
+    for axe, ds, autre in (("x", MO.positions(w.nc, w.p2), w.nr), ("y", list(w.ys), w.nc)):
+        for i, a in enumerate(sorted({round(abs(v), 9) for v in ds if abs(v) > 1e-9})):
+            n = autre * sum(1 for v in ds if abs(abs(v) - a) < 1e-6)
+            k = axe + str(i)
+            termes.append("n" + k + "*" + k + "**2")
+            vals["n" + k], vals[k] = ("n", n), (axe, a)
+    d = S("J", " + ".join(termes) or "0", J, "mm²", 0, **vals)
+    d["lit"] = "Σx² + Σy²"
+    return d
+
+
+def _ligne_inertie_nette(nom, k_plats, t_sym, t, h_sym, h, ys, d0, In):
+    """L'inertie nette d'un plat vertical (``pieces.section_nette_plat`` : éclisses d'âme, âme entre les semelles)
+    percé d'une colonne de trous aux ordonnées ``ys`` : la section brute moins chaque trou (son Steiner d0·t·y² et son
+    propre d0³·t/12) — les termes y² regroupés et écrits terme à terme (« 2 × 65² »). La forme littérale (``lit``) :
+    « Σy² » — le gabarit nommerait chaque terme « n·y² », un même n pour deux nombres à côté du nombre de trous n
+    (NA4) ; l'écran et la note A3 la lisent tous deux."""
+    termes, vals = [], {}
+    for i, a in enumerate(sorted({round(abs(v), 9) for v in ys if abs(v) > 1e-9})):
+        n = sum(1 for v in ys if abs(abs(v) - a) < 1e-6)
+        termes.append("n" + str(i) + "*y" + str(i) + "**2")
+        vals["n" + str(i)], vals["y" + str(i)] = ("n", n), ("y", a)
+    sy2 = " + ".join(termes) or "0"
+    k = "2*" if k_plats == 2 else ""
+    d = S(nom, k + "t*(h**3/12 - d0*(" + sy2 + ") - k*d0**3/12)", In, "mm⁴", 0, t=(t_sym, t), h=(h_sym, h),
+          d0=("d0", d0), k=("n", len(ys)), **vals)
+    d["lit"] = ("2·" if k_plats == 2 else "") + t_sym + "·(" + h_sym + "³/12 − d0·Σy² − n·d0³/12)"
+    return d
+
+
+def _lignes_inet(w, d0):
+    """Inet et Wnet des deux éclisses au droit d'une colonne (``_ligne_inertie_nette``)."""
+    In = w.sec["In"]
+    return [_ligne_inertie_nette("Inet", 2, "tp", w.tp, "hp", w.hp, w.ys, d0, In),
+            S("Wnet", "In/(hp/2)", w.sec["Wn"], "mm³", 0, In=("Inet", In, 0), hp=("hp", w.hp))]
+
+
+def _lignes_chi(fl):
+    """Φ et χ d'un couvre-joint comprimé (EN 1993-1-1 §6.3.1.2, courbe c : ``pieces.flambement_plat``) ; jusqu'à
+    λ̄ = 0,2, χ = 1, joint à sa condition."""
+    if fl["lam"] <= 0.2:
+        return [S("χ (λ̄ ≤ 0,2)", "", fl["chi"], "", 3)]
+    return [S("Φ", "0.5*(1 + a*(lam - 0.2) + lam**2)", fl["phi"], "", 4, a=("α", PI.ALPHA_PLAT), lam=("λ̄", fl["lam"], 3)),
+            S("χ", "min(1, 1/(phi + sqrt(phi**2 - lam**2)))", fl["chi"], "", 3, phi=("Φ", fl["phi"], 4),
+              lam=("λ̄", fl["lam"], 3))]
+
+
 def _lignes_groupe(K, w, G, N_w, Vd, M_w, M):
     """Les lignes de l'effort du boulon d'âme le plus chargé."""
     l1 = [S("Mw", "M*kw", abs(M_w), "kNm", 3, M=("|MEd|", abs(M)), kw=("Iw/I", K.kM_w, 4)),
           S("e", "g/2 + e2b + (nc - 1)*p2/2", w.e, "mm", 1, g=("g", K.g), e2b=("e2,b", w.e2b), nc=("nc", w.nc), p2=("p2", w.p2))]
     l2 = [S("Mg", "Mw + V*e/1000", G["Mg"], "kNm", 3, Mw=("|Mw|", abs(M_w), 3), V=("|VEd|", abs(Vd)), e=("e", w.e, 1)),
-          S("J = Σ(x² + y²)", "", G["J"], "mm²", 0)]
+          _ligne_J(w, G["J"])]
     # (un seul boulon : J = 0, aucun terme de moment — le moteur le signale par une alerte bloquante)
     vz, gz = dict(V=("|VEd|", abs(Vd)), n=("n", G["n"])), "V/n"
     vx, gx = {}, ""
@@ -527,8 +579,8 @@ def ame(V, R, K, w, cas, N, Vd, M):
             vs.update(Nw=("|Nw|", Na, 2), An=("Anet", w.sec["An"], 0))
         return [[S("Mw", "M*kw", abs(M_w), "kNm", 3, M=("|MEd|", abs(M)), kw=("Iw/I", K.kM_w, 4)),
                  S("M1", "Mw + V*x1/1000", M1, "kNm", 3, Mw=("|Mw|", abs(M_w), 3), V=("|VEd|", Va), x1=("x1", w.x1, 1))],
-                [S("Anet", "2*(hp - n*d0)*tp", w.sec["An"], "mm²", 0, n=("n", w.nr), d0=("d0", K.d0), **com),
-                 S("Wnet = Inet/(hp/2)", "", w.sec["Wn"], "mm³", 0)],
+                [S("Anet", "2*(hp - n*d0)*tp", w.sec["An"], "mm²", 0, n=("n", w.nr), d0=("d0", K.d0), **com)],
+                _lignes_inet(w, K.d0),
                 [S("σ", gs, sig, "MPa", 1, **vs), S("τ", "V*1000/An", tau, "MPa", 1, V=("|VEd|", Va), An=("Anet", w.sec["An"], 0))],
                 [S("σVM", "sqrt(sig**2 + 3*tau**2)", vm, "MPa", 1, sig=("σ", sig, 1), tau=("τ", tau, 1)),
                  S("fy/γM0", "fy/gM0", dv(w.fy, K.gM0), "MPa", 1, fy=("fy", w.fy), gM0=("γM0", K.gM0))]]
@@ -569,7 +621,8 @@ def ame(V, R, K, w, cas, N, Vd, M):
         if N:
             gs += " + N*1000/A"
             vs.update(N=("|NEd|", abs(N)), A=("A", K.A, 0))
-        return [[S("M(x)", gm, Mx, "kNm", 3, **vm_), S("Iw,net", "", w.sec_a["In"], "mm⁴", 0)],
+        return [[S("M(x)", gm, Mx, "kNm", 3, **vm_),
+                 _ligne_inertie_nette("Iw,net", 1, "tw", K.tw, "hw", K.hw, w.ys, K.d0, w.sec_a["In"])],
                 [S("σ", gs, sig_a, "MPa", 1, **vs),
                  S("τ", "V*1000/((hw - n*d0)*tw)", tau_a, "MPa", 1, V=("|VEd|", Va), hw=("hw", K.hw), n=("n", w.nr),
                    d0=("d0", K.d0), tw=("tw", K.tw))],

@@ -259,7 +259,10 @@ chk("la liste décrit un calcul manuel : élément, platine, boulons", "calcul m
     and "4 boulons" in desc, desc)
 rp = rapport_projet.generer_rapport(at.session_state["prj_projet"], {"nom_projet": "Essai", "partie": "", "date": "31/10/2026", "indice": "0"})
 drp = pymupdf.open(stream=rp, filetype="pdf")
-chk("rapport du projet avec un calcul manuel : garde + récapitulatif + note de 2 pages", drp.page_count == 4
+# (NA5 4/4, le test SUIT la décision du 13/12/2026 : un seul assemblage, pas de page de récapitulatif)
+from acier.note_a3 import recapitulatif as RC_  # noqa: E402
+chk("rapport du projet avec un calcul manuel : garde + note de 2 pages — le récapitulatif à plusieurs assemblages "
+    "seulement", drp.page_count == 3 + RC_.pages(1)
     and "Platine de pied de poteau sur béton" in drp[0].get_text())
 
 # ================================================================
