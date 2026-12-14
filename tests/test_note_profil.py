@@ -23,6 +23,9 @@ moteur (``acier/barre/developpement.py``) —, vérifiée en Python ordinaire, �
   6. COMME DANS LE NAVIGATEUR : sans fontTools ni accélérateurs C, avec le Pillow factice et les seules polices du
      paquet, la note se fait et son texte est celui de CPython.
   7. MUTATIONS : chacune fait rougir un contrôle.
+  8. LES CONTRAINTES DANS LA SECTION (13/12/2026) : le dessin de l'écran sous les formules qu'il illustre.
+  9. LA FLÈCHE DE SERVICE AU RÉCAPITULATIF (14/12/2026) : une ligne en information, lue sur le PDF, ses nombres ceux du
+     moteur écrits comme l'écran ; rien sans flèche du moteur ; la même sans les taux ; dix mutations.
 
 La mise en page commune (la colonne grise en page 1 seulement, les limites en chapitre 1, la taille du texte, aucun
 chevauchement) : tests/test_note_a3.py § 11 ; l'évaluateur indépendant des valeurs remplacées :
@@ -391,8 +394,10 @@ chk("la barre neuve : σadm n'est écrite qu'au chapitre 1 (les vérifications d
 # ---------------------------------------------------------------- 3. sans les taux
 print("== 3. sans les taux")
 fautes_sans = {}
+SORTIES_SANS = {}                                    # (relues au § 9 : la ligne de la flèche, la même sans les taux)
 for nom_e, e in ETATS.items():
     o, ps, f, rds = faire(e, dict(INFOS, sans_taux=True))
+    SORTIES_SANS[nom_e] = (o, ps, f, rds)
     ec = ecarts(e, o, ps, rds, sans=True)
     if ec:
         fautes_sans[nom_e] = ec[:3]
@@ -689,6 +694,206 @@ finally:
     VU.LARGEUR_CONTRAINTES, VU.dessin_a_largeur = vrai_larg, vrai_dal
 chk("mutation — le dessin à la largeur de l'écran, ses polices telles quelles (texte sous 6 pt) : le contrôle rougit (le kit "
     "refuse la note)", bool(m8b[0]) and m8b[0][0][0] == "note refusée" and "texte à" in m8b[0][0][1], m8b[0][:2])
+
+# ---------------------------------------------------------------- 9. la flèche de service au récapitulatif (14/12/2026)
+# Réponse du propriétaire (« la flèche donnée en information […] a disparu avec le tri des hypothèses. On la remet ? » —
+# « Oui, au récapitulatif », une ligne en information, sans limite, comme avant le tri) : dans le récapitulatif de chaque
+# barre, UNE ligne « Flèche de service, en information : … », juste avant « Taux maximal … — dimensionnant : … », qui
+# reste la dernière ; ses nombres sont ceux du MOTEUR (``statique["fleche"]``), écrits comme l'ÉCRAN les écrit
+# (``profil_resultat.pied`` : la ligne est refaite ici, et ses nombres sont relus dans le HTML de l'écran) ; ni limite, ni
+# verdict, ni « % » ; rien quand le moteur ne donne pas de flèche (efforts imposés) ; la même ligne sans les taux ; jamais
+# dans les hypothèses. Lu sur le PDF, comme l'œil la voit : entière, à sa taille, dans sa colonne, sans chevauchement.
+print("== 9. la flèche de service au récapitulatif")
+import html  # noqa: E402
+
+from api_web import commun as C  # noqa: E402
+from api_web import profil_resultat as PR  # noqa: E402
+
+FLECHE9 = "Flèche de service, en information : "
+_ECRAN9 = re.compile(r"<b>([\d\s,]+?)\smm · L/([\d\s]+)</b>")          # la valeur et L/… de l'écran
+_BULLE9 = re.compile(r"Flèche de service la plus grande \((.+), à ([\d,]+) m\)")      # la combinaison et x, au survol
+_FIN9 = re.compile(r"(Taux maximal (?:> )?\d[\d ]*(?:,\d+)? % — dimensionnant|Dimensionnant) : ")
+
+
+def attendue9(rv):
+    """(la ligne attendue, les nombres refaits depuis le MOTEUR, ceux que l'ÉCRAN affiche) ; (None, None, None) quand le
+    moteur ne donne pas de flèche. La ligne est refaite ici : la note n'est pas son propre témoin."""
+    fl = (rv.get("statique") or {}).get("fleche")
+    if not (fl and fl.get("valeur")):
+        return None, None, None
+    nombres = (C.fr(abs(fl["valeur"]), 1), C.fr(fl["rapport"], 0), fl["combinaison"], C.fr(fl["x"], 2))
+    ecran = html.unescape(PR.pied(rv))
+    a, b = _ECRAN9.search(ecran), _BULLE9.search(ecran)
+    vus = tuple(O.norm(x) for x in (a.groups() + b.groups())) if a and b else None
+    ligne = f"{FLECHE9}{nombres[0]} mm (L/{nombres[1]}) sous {nombres[2]}, x = {nombres[3]} m"
+    return plat(ligne), tuple(O.norm(x) for x in nombres), vus
+
+
+def spans9(pg):
+    return [x for b in pg.get_text("dict")["blocks"] for ln in b.get("lines", []) for x in ln["spans"] if x["text"].strip()]
+
+
+def fautes9(etat, sortie, sans=False):
+    """Les fautes de la ligne de la flèche dans un document (``sortie`` : ce que ``faire`` rend) : ([fautes], lignes
+    lues, barres sans flèche du moteur, [lignes de base de chaque ligne lue]). Le texte et l'ordre : pdftotext (l'ordre
+    du dessin) ; la géométrie : pymupdf."""
+    o_, ps_, _f, rds_ = sortie
+    f_, n_, sans_fl, bases = [], 0, 0, []
+    with pymupdf.open(stream=o_, filetype="pdf") as d_:
+        H_ = d_[0].rect.height
+        for (el, rv, r), rd in zip(barres(etat), rds_):
+            att, nombres, vus = attendue9(rv)
+            txt = " ".join(plat(t) for t in ps_[rd.debut - 1:rd.debut - 1 + rd.note.pages])
+            vues = [(p_, s) for p_ in range(rd.debut, rd.debut + rd.note.pages) for s in spans9(d_[p_ - 1])
+                    if O.norm(s["text"]).strip().startswith("Flèche")]
+            if any(O.norm(h).startswith("Flèche") for h in rd.page.hypotheses):
+                f_.append((rd.nom, "la flèche dans les hypothèses"))
+            if att is None:
+                sans_fl += 1
+                if vues or "Flèche" in txt:
+                    f_.append((rd.nom, "une flèche imprimée sans flèche du moteur"))
+                continue
+            if nombres != vus:
+                f_.append((rd.nom, "les nombres de l'écran ne sont pas ceux du moteur ainsi écrits", nombres, vus))
+            if txt.count("Flèche") != 1 or len(vues) != 1:
+                f_.append((rd.nom, f"{txt.count('Flèche')} fois « Flèche » dans la note, {len(vues)} ligne(s) dessinée(s)"))
+                continue
+            n_ += 1
+            i_ = txt.find(att)
+            if i_ < 0:
+                k_ = txt.find("Flèche")
+                f_.append((rd.nom, "la ligne", txt[k_:k_ + len(att) + 10], att))
+                continue
+            if sans and "%" in att:
+                f_.append((rd.nom, "un « % » dans la ligne sans les taux"))
+            # juste avant la ligne finale, qui reste la dernière : rien qu'elle (repliée ou non) et son verdict (« OK »,
+            # « NON OK », dessiné après sa première ligne) avant la conclusion (« BARRE … ») ; une barre sans vérification
+            # dimensionnante n'a pas de ligne finale : la flèche est alors la dernière
+            reste = txt[i_ + len(att):].lstrip()
+            m_ = _FIN9.match(reste)
+            dim = plat(PG.nom_dimensionnant(rv))
+            k_ = reste.find(" BARRE ")
+            finale = re.sub(r"\s(?:NON )?OK(?=\s|$)", "", " " + reste[m_.end():k_]).strip() if m_ and k_ > 0 else None
+            if (not reste.startswith("BARRE ")) if not dim else finale != dim:
+                f_.append((rd.nom, "pas juste avant la ligne finale, ou celle-ci n'est plus la dernière", reste[:90]))
+            # ce que l'œil voit : la ligne entière (repliée ou non, dans sa colonne), à la taille de la ligne finale, à son
+            # abscisse et au-dessus d'elle, dans le cadre de sa colonne, sans rien qui la chevauche
+            p_, s = vues[0]
+            sp = spans9(d_[p_ - 1])
+            cadres = [fr_ for c_ in rd.note.disposition if c_["page"] == p_ - rd.debut + 1 for fr_ in c_["cadres"]
+                      if fr_.x - 0.5 <= s["bbox"][0] <= fr_.x1]
+            if not cadres:
+                f_.append((rd.nom, "hors des cadres de la page", s["bbox"]))
+                continue
+            fr9 = cadres[0]
+            col = [x for x in sp if fr9.x - 0.5 <= x["bbox"][0] <= fr9.x1]
+            base = s["origin"][1]
+            fin = sorted((x for x in col if x["origin"][1] > base + 0.3
+                          and O.norm(x["text"]).strip().startswith(("Taux maximal ", "Dimensionnant : "))),
+                         key=lambda x: x["origin"][1])
+            bas = fin[0]["origin"][1] if fin else base + 0.3
+            ligne_vue = sorted((x for x in col if base - 0.3 <= x["origin"][1] < bas - 0.3 and x["bbox"][0] >= s["bbox"][0] - 0.5),
+                               key=lambda x: (round(x["origin"][1], 1), x["bbox"][0]))
+            bases.append(len({round(x["origin"][1], 1) for x in ligne_vue}))
+            if dim and plat(" ".join(x["text"] for x in ligne_vue)) != att:
+                f_.append((rd.nom, "la ligne dessinée n'est pas entière", plat(" ".join(x["text"] for x in ligne_vue)), att))
+            if dim and not fin:
+                f_.append((rd.nom, "aucune ligne finale sous la flèche, dans sa colonne"))
+            elif dim and not (abs(s["bbox"][0] - fin[0]["bbox"][0]) < 0.5 and abs(s["size"] - fin[0]["size"]) < 0.05):
+                f_.append((rd.nom, "pas à l'abscisse ni à la taille de la ligne finale", s["bbox"], fin[0]["bbox"]))
+            if min(x["size"] for x in ligne_vue or [s]) < 6.0:
+                f_.append((rd.nom, "taille sous 6 pt", [round(x["size"], 2) for x in ligne_vue]))
+            if any(x["bbox"][2] > fr9.x1 + 0.5 or H_ - x["bbox"][3] < fr9.bottom or H_ - x["bbox"][1] > fr9.top for x in ligne_vue):
+                f_.append((rd.nom, "hors du cadre de sa colonne", [x["bbox"] for x in ligne_vue]))
+            # rien ne la touche : la boîte ENTIÈRE de chacun de ses mots ne recoupe celle d'aucun autre texte de la page
+            # (plus strict que ``chevauchent8``, qui ne compare que la moitié centrale de chaque boîte : deux lignes de
+            # 7,3 pt à 4,2 pt l'une de l'autre lui échappent)
+            propres = {id(x) for x in ligne_vue}
+            ch_ = [(O.norm(x["text"])[:16], O.norm(y["text"])[:16]) for x in ligne_vue for y in sp if id(y) not in propres
+                   for k in [pymupdf.Rect(x["bbox"]) & pymupdf.Rect(y["bbox"])] if not k.is_empty and k.width > 0.8 and k.height > 0.5]
+            if ch_:
+                f_.append((rd.nom, "chevauchement", ch_[:2]))
+    return f_, n_, sans_fl, bases
+
+
+res9 = {n_: fautes9(ETATS[n_], SORTIES[n_]) for n_ in SORTIES}
+res9s = {n_: fautes9(ETATS[n_], SORTIES_SANS[n_], sans=True) for n_ in SORTIES_SANS}
+o9, ps9, _f9, rds9 = SORTIES["la barre neuve"]
+txt9 = " ".join(ps9)
+ligne9 = attendue9(barres(NOTES["la barre neuve"])[0][1])[0]
+chk("la barre neuve : la ligne « " + str(ligne9) + " » UNE fois, au récapitulatif, juste avant « Taux maximal 88,4 % — "
+    "dimensionnant : … » (la dernière) ; ses nombres sont ceux du moteur, écrits comme l'écran les affiche",
+    ligne9 == plat("Flèche de service, en information : 10,0 mm (L/599) sous G + Q, x = 3,00 m") and txt9.count("Flèche") == 1
+    and not res9["la barre neuve"][0] and res9["la barre neuve"][1] == 1, res9["la barre neuve"][0][:3])
+chk("la barre neuve : la ligne n'est pas une hypothèse (le tri du 13/12 : les indispensables seulement)",
+    not any("Flèche" in h for rd in rds9 for h in rd.page.hypotheses), [h for rd in rds9 for h in rd.page.hypotheses])
+n9 = sum(r_[1] for r_ in res9.values())
+s9 = sum(r_[2] for r_ in res9.values())
+chk(f"les {len(res9)} notes de la suite (avec les taux) : {n9} lignes de flèche, une par barre chargée, chacune entière, à sa "
+    f"taille, dans sa colonne, sans chevauchement, juste avant la ligne finale ; aucune ligne dans les {s9} barres sans flèche "
+    "du moteur (efforts imposés)", all(not r_[0] for r_ in res9.values()) and n9 + s9 == sum(len(s_[3]) for s_ in SORTIES.values())
+    and n9 >= 20 and s9 >= 10,
+    {n_: r_[0][:2] for n_, r_ in res9.items() if r_[0]})
+chk(f"les {len(res9s)} notes sans les taux : la même ligne, sans aucun « % », au même endroit (fin du récapitulatif : "
+    "« Dimensionnant : … » reste la dernière)", all(not r_[0] for r_ in res9s.values())
+    and [r_[1:3] for r_ in res9s.values()] == [r_[1:3] for r_ in res9.values()]
+    and plat(ligne9) in " ".join(SORTIES_SANS["la barre neuve"][1]), {n_: r_[0][:2] for n_, r_ in res9s.items() if r_[0]})
+# une barre à quatre cas aux noms de 12 caractères (la borne du site) : la combinaison la plus longue ; la ligne se replie
+LONG9 = note(("nom", "LG1"), ("cas/0/nom", "Permanentes"), ("cas/1/nom", "Exploitation"), ("cas/+", 1), ("cas/2/nom", "NeigeToiture"),
+             ("cas/2/nature", "neige"), ("cas/2/charges/0/v", "4"), ("cas/+", 1), ("cas/3/nom", "VentPression"),
+             ("cas/3/nature", "vent"), ("cas/3/charges/0/v", "3"))
+long9 = fautes9(LONG9, faire(LONG9))
+chk("quatre cas aux noms de 12 caractères : la ligne, repliée sur deux lignes dans sa colonne, est lue entière, juste avant la "
+    "ligne finale", not long9[0] and long9[1] == 1 and long9[3] == [2], long9)
+lr9 = attendue9(barres(NOTES["trois barres dans une note"])[2][1])
+chk("un L/… de plus de 999 s'écrit comme à l'écran, l'espace fine des milliers comprise (la troisième barre de « trois barres "
+    f"dans une note » : {lr9[1][1] if lr9[1] else None})", lr9[1] is not None and lr9[1] == lr9[2]
+    and len(lr9[1][1].replace(" ", "")) >= 4, lr9[1:])
+
+
+def mute9(objet, nom, valeur, etat, sans=False):
+    """Les fautes du § 9 avec ``objet.nom`` remplacé par ``valeur`` (la note refaite)."""
+    vrai = getattr(objet, nom)
+    setattr(objet, nom, valeur)
+    P._RESULTATS.clear()
+    try:
+        return fautes9(etat, faire(etat, dict(INFOS, sans_taux=True) if sans else INFOS), sans)[0]
+    except AssertionError as err:                    # une note refusée est vue
+        return [("note refusée", str(err)[:160])]
+    finally:
+        setattr(objet, nom, vrai)
+        P._RESULTATS.clear()
+
+
+vrai_fleche = PG.fleche
+vrai_recap_fin9 = PG.recap_fin
+vrai_hyp9 = PG.hypotheses
+neuve = NOTES["la barre neuve"]
+m9 = {
+    "la ligne retirée": mute9(PG, "fleche", lambda rv: None, neuve),
+    "une valeur fausse (la flèche du moteur × 1,1)":
+        mute9(PG, "fleche", lambda rv: vrai_fleche(dict(rv, statique=dict(rv["statique"], fleche=dict(
+            rv["statique"]["fleche"], valeur=rv["statique"]["fleche"]["valeur"] * 1.1)))), neuve),
+    "l'arrondi de la note quitte celui de l'écran (0,01 mm)": mute9(PG, "DECIMALES_FLECHE", {"valeur": 2, "rapport": 0}, neuve),
+    "la ligne après la ligne finale": mute9(PG, "recap_fin", lambda el, rv, sans: (lambda L: [x for x in L if not x[0].startswith(
+        FLECHE9)] + [x for x in L if x[0].startswith(FLECHE9)])(vrai_recap_fin9(el, rv, sans)), neuve),
+    "la ligne remise dans les hypothèses": mute9(PG, "hypotheses", lambda el, rv: vrai_hyp9(el, rv) + [vrai_fleche(rv)], neuve),
+    "une ligne sans flèche du moteur (efforts imposés)":
+        mute9(PG, "fleche", lambda rv: vrai_fleche(rv) or FLECHE9 + "0,0 mm", NOTES["un poteau comprimé et fléchi (efforts imposés, annexe A)"]),
+    "sans les taux, la ligne retirée": mute9(PG, "recap_fin", lambda el, rv, sans: [x for x in vrai_recap_fin9(el, rv, sans)
+                                                                                   if not (sans and x[0].startswith(FLECHE9))],
+                                             neuve, sans=True),
+    # ce que l'œil voit : la géométrie seule rougit (le texte, lui, reste juste)
+    "les lignes de fin l'une sur l'autre (interligne de 2 pt)": mute9(MP, "LEAD_TAB", 2.0, neuve),
+    "les petits tableaux à 5,5 pt": mute9(MP, "S_TAB", 5.5, neuve),
+    "la ligne insécable, qui sort de sa colonne": mute9(PG, "fleche", lambda rv: vrai_fleche(rv).replace(" ", C.NBSP), LONG9),
+}
+for k_, v_ in m9.items():
+    print(f"      {k_} → {v_[0] if v_ else 'rien'}")
+chk(f"mutations : chacune des {len(m9)} rougit le contrôle de la flèche ({', '.join(m9)})", all(m9.values()),
+    {k_: v_[:1] for k_, v_ in m9.items()})
+temoin9 = fautes9(neuve, faire(neuve))[0]
+chk("témoin : sans mutation, le contrôle de la flèche est propre", not temoin9, temoin9)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom_, info_ in KO:
