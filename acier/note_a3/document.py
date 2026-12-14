@@ -16,7 +16,7 @@ from datetime import datetime
 
 from ndc_pdf import data as ndc_data
 from ndc_pdf.kit import Doc
-from acier.note_a3.feuille import A3L
+from acier.note_a3.feuille import A3L, ecriture
 from acier.note_a3.mise_en_page import ranger
 from acier.note_a3.sans_taux import SANS_TAUX
 from acier.note_a3.taux import pct_vu
@@ -41,7 +41,7 @@ def garde(S, d, meta, lignes, avant=None):
     le nombre de pages de garde."""
     sans_legende = copy.copy(S)
     sans_legende.LEGENDE_GARDE = ""
-    return sans_legende.garde_lignes(d, meta, lignes, legende="", avant=avant)
+    return sans_legende.garde_lignes(ecriture(d), meta, lignes, legende="", avant=avant)
 
 
 def doc_meta(infos=None):

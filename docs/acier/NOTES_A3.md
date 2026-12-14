@@ -33,17 +33,17 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 
 | Fichier | Responsabilité |
 |---|---|
-| `feuille.py` | le papier, les marges, les colonnes |
+| `feuille.py` | le papier, les marges, les colonnes ; (NA5 2/4) `Ecriture` : la toile sur laquelle le kit écrit, chaque texte écrit, mesuré, replié ou raccourci avec les unités de l'A3 (`developpement.unites`) — la page de calcul, la garde, le récapitulatif |
 | `page.py` | la description d'une page : `Page`, `Bloc` (un chapitre ; `verdict` faux : une vérification que le moteur donne en information, son taux en gris et « hors verdict » à la place de OK / NON OK — ou `mot`, le mot de l'écran : « bloqué », « non couvert », « hors domaine »), `Ligne`, `Sens`, `Tableau`, `Limites`, `Groupe`, `Vue` ; (NA5) `TableauCalcul` (`Colonne`, `Rangee`) et `Figure` |
 | `tableau_calcul.py` | (NA5) le TABLEAU DE CALCUL : une ligne par coupe, une colonne par grandeur, la FORMULE dans l'en-tête (trois bandes alignées : symbole, formule repliée à ses espaces si le tableau ne tiendrait pas, unité), les cases alignées à droite, le taux et le verdict de chaque ligne ; relevé `tableaux_imprimes` |
 | `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) ; une unité plus large que sa colonne (« kg/(mm·cm) », « N·mm/mm ») pousse le résultat à gauche, rien ne sort de la colonne (`_x_resultats`, NA4 4/7) ; (NA5) une `Figure` dans une colonne de calcul, à sa largeur, son texte à 7 pt (`dessins.tailler`), relevé `figures_posees` |
 | `dessins.py` | la colonne du dessin (taille des vues, texte à 7 pt ; une vue qui n'atteint pas 7 pt garde son plus grand dessin lisible à `T_LISIBLE` = 6,2 pt) et le contrat `Dessinateur` |
 | `composer.py` | lignes, limites, tableaux, numérotation, renvois, récapitulatif, casse d'un symbole, signe moins |
-| `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes` (un facteur d'unités « /1e5 », « *1e3 » d'un gabarit quitte la forme littérale et s'écrit « 10⁵ », « 10³ » dans les valeurs ; « pi**2 » s'écrit « π² »), `unite` ; un `Taux` qui porte `ecrire()` s'écrit par la règle de SON écran (les soudures : `affichage.taux_texte`, deux décimales près de 100 %) |
+| `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes` (un facteur d'unités « /1e5 », « *1e3 » d'un gabarit quitte la forme littérale et s'écrit « 10⁵ », « 10³ » dans les valeurs ; « pi**2 » s'écrit « π² »), `unite` et `unites` (LA règle des unités de l'A3, `UNITES_A3` : N/mm², et depuis le 13/12/2026 les moments en « kNm ») ; un `Taux` qui porte `ecrire()` s'écrit par la règle de SON écran (les soudures : `affichage.taux_texte`, deux décimales près de 100 %) |
 | `conclusion.py` | la conclusion : `Conclusion(verdict, etat, reserves)` et son dessin |
 | `taux.py`, `sans_taux.py` | le taux écrit (une décimale, règle de l'écran ; seuils : copie nommée liée par test) ; la note sans les taux |
 | `cartouche.py`, `document.py` | le cartouche des planches et l'en-tête des pages de suite ; le papier, `doc_meta`, `ecrire`, la garde d'un document A3 (`garde`, sans légende) |
-| `recapitulatif.py` | le récapitulatif d'un document (NA4 7/7) : une ligne par élément (ses colonnes, son taux, la pastille de son état), le détail et « dimensionnant : » dessous ; une source pour les assemblages et les barres |
+| `recapitulatif.py` | le récapitulatif d'un document (NA4 7/7) : une ligne par élément (ses colonnes, son taux, la pastille de son état), le détail et « dimensionnant : » dessous ; une source pour les quatre modules ; (NA5 2/4) la règle `pages` : aucun récapitulatif sous `MIN_ELEMENTS` = 2 éléments |
 
 Le moteur des substitutions est `acier/substitution.py` (`Sub` : grandeur = formule = valeurs = résultat). La règle
 « un terme négatif élevé à une puissance s'écrit entre parenthèses » y a UNE écriture, `substitution.parentheses` : la
@@ -88,8 +88,10 @@ forme numérique de chaque substitution et les chaînes écrites à la main (l'�
   pour une note A3 nouvelle. Les cornières et les soudures déclarent en plus leur liste (`note_corniere.FICHIERS`,
   `soudures.NOTE.fichiers`), prouvée par leur sonde « comme dans le navigateur ».
 - **Code mort, laissé en place jusqu'à la validation en ligne** : `acier/corniere/note.py` (l'ancienne note A4) et
-  `acier/corniere/methode.py` (hors des tests, elle seule l'importe ; `tests/test_audit_corniere.py` l'importe encore) ; `api_web/dessin_profil.
-  volets_du_bloc` et `api_web/profil_mots.resume_ame` (que seule l'ancienne planche A4 des barres appelait). Depuis
+  `acier/corniere/methode.py` (hors des tests, elle seule l'importe ; `tests/test_audit_corniere.py` l'importe encore) ; `api_web/profil_mots.resume_ame`
+  (que seule l'ancienne planche A4 des barres appelait ; `dessin_profil.volets_du_bloc` revit au lot NA5 2/4) ;
+  (NA5 2/4) `api_web/note_profil_page.propres_ec3` et `MOT_MCR_*` : la note n'imprime plus ces sources (les limites et le
+  chapitre du déversement les disent), `tests/test_audit_barres.py` (BSF-02) les lit encore. Depuis
   NA3 : la note A4 des huit types d'assemblages (`<type>/note.py`) et la branche A4 du rapport de projet.
 
 ## Lot du 13/12/2026 (NA4) : trois modules convertis, les retouches de clarté, la relecture du lot
@@ -156,7 +158,8 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
    ± 0,5 point, l'arrondi de l'écran, au lieu d'« à moins d'un point »).
    *Preuves* : `tests/test_note_a3_relecture.py` § 17 (chaque correction, chacune avec sa mutation qui rougit) ;
    `tests/test_note_a3_substitutions.py` (les nouvelles lignes évaluées) ; aucun taux ne change.
-4. **À trancher par le propriétaire** (rien n'est changé) :
+4. **À trancher par le propriétaire** (rien n'est changé ; les trois premiers points sont tranchés le 13/12/2026 : « Lot du
+   13/12/2026 (NA5 2/4) » ci-dessous) :
    - les contraintes dans la section (mise à jour 1 des barres) : dessinées par la note A4 sous « ELS · déversement »
      et « ELS · contrainte équivalente », elles ne sont pas dans la note A3 (elles restent à l'écran) — les remettre,
      dans leur chapitre ou en page de suite, ou non ;
@@ -191,6 +194,42 @@ Seule la note des cornières change (`docs/acier/CORNIERE_MOTEUR.md` § 16, « N
 de dessin et texte au caractère près contre a9c97b2). La règle « aucune valeur nue » vaut case par case : chaque case se
 refait depuis la formule de son en-tête et les valeurs de sa ligne ou celles imprimées autour du tableau (l'évaluateur
 indépendant, `verifier_tableaux`).
+
+## Lot du 13/12/2026 (NA5 2/4) : les réponses du propriétaire, pour toutes les notes acier
+
+Quatre questions du chef de lot, quatre réponses (13/12/2026) ; chacune est UNE règle, au kit quand elle est commune.
+Aucun résultat ne change : les taux sont identiques au bit près à a9c97b2 (cornières, barres, soudures, assemblages).
+
+1. **Les hypothèses : les indispensables seulement** (« Trop long, juste les hypothèses indispensables. »). Une hypothèse
+   reste si, sans elle, un vérificateur pourrait se tromper sur le résultat ou sur ce que la note couvre : une prémisse
+   du cas que ni le bandeau ni un chapitre ne disent, la source d'un coefficient qu'un chapitre imprime sans elle, ce que
+   la note ne couvre pas. Ce que les limites, les chapitres, le bandeau ou les références disent, et la mécanique du
+   module, s'en vont : l'écran les garde. *Où* : `api_web/note_profil_page.py` (`GARDEES`, `indispensable`,
+   `non_verifies` : 24 lignes → 6 sur la barre par défaut, 8 au plus) ; `acier/corniere/note_a3_textes.hypotheses` (5 → 1
+   ou 2) ; `acier/soudures/note_a3_textes.hypotheses` (5 → 3) ; `acier/assemblages/note_a3_mots._DITS_AUX_CHAPITRES`
+   (z, le moment du groupe, la flexion de la section grugée : leurs chapitres les écrivent). *Preuves* :
+   `tests/test_note_a3.py` § 14 (huit lignes au plus, lues sur le PDF), `tests/test_note_corniere.py` (deux au plus, le
+   budget de caractères), `tests/test_soudures_note.py`.
+2. **Les contraintes dans la section reviennent dans la note du choix de profilé** (« oui ») : le dessin de l'écran
+   (`dessin_profil.contraintes`, données du moteur) sous les formules des chapitres qu'il illustre — la règle de
+   l'ancienne note A4, `dessin_profil.volets_du_bloc` : la flexion sous le déversement des classeurs (sous la contrainte
+   normale quand N ≠ 0), le cisaillement et l'équivalente sous la contrainte équivalente, la flexion élastique de
+   l'Eurocode 3 —, une `page.Figure` du kit refaite à la largeur que demande son texte (7 pt). Aucune page de calcul de
+   plus (28 notes contre 4bdd96d ; une en moins pour le PRS-C en Eurocode 3 seul). *Où* : `api_web/note_profil_vues.
+   figure_contraintes`, `note_profil_page.bloc`. *Preuves* : `tests/test_note_profil.py` § 8.
+3. **Un récapitulatif seulement quand le document a plusieurs éléments** (« oui ») : la règle est au kit
+   (`recapitulatif.pages`, `MIN_ELEMENTS`) ; les assemblages et les barres perdent la page d'un élément seul (et sa ligne
+   au sommaire), les cornières et les soudures gagnent la leur à plusieurs éléments (le dessin du kit : leur colonne,
+   leur taux par la règle de leur écran, leur verdict, leur dimensionnante). *Où* : `acier/rapport_projet.py`,
+   `api_web/note_assemblages.py`, `api_web/note_profil_a3.py`, `acier/corniere/note_a3.py` (`ligne_recap` : 
+   `note_a3_textes`), `acier/soudures/note.py` (`note_a3_textes.ligne_recap`). *Preuves* : `tests/test_note_a3.py` § 14,
+   `tests/test_note_profil.py`, `tests/test_note_corniere.py`, `tests/test_note_soudures.py`,
+   `tests/test_note_assemblages.py`, `tests/test_note_a3_relecture.py` § 17 (un dessin pour les quatre).
+4. **Les moments en « kNm »** dans toutes les notes acier (« kNm ») : une règle, `developpement.UNITES_A3`, que le kit
+   applique à tout ce qu'il écrit (`feuille.Ecriture` : la page de calcul, la garde, le récapitulatif) et que la note
+   des barres applique à ses dessins SVG (`note_profil_vues.dessin`) ; les écrans gardent « kN·m ». *Preuves* :
+   `tests/test_note_a3.py` § 14 (aucun « kN·m » dans 22 documents des quatre modules ; la règle retirée, il revient),
+   `tests/test_note_a3_relecture.py` § 7 (la table vidée, « MPa » revient).
 
 ## Points propres au lot suivant
 

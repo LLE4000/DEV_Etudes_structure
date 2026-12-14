@@ -6,7 +6,8 @@ Décisions du propriétaire (10/12/2026 et 12/12/2026, pour toutes les notes du 
 paysage ; la garde du gabarit (``acier/note_a3/document.garde`` : sans la légende des couleurs, son sommaire donne le
 titre et la page de chaque note) ; le RÉCAPITULATIF du document (``recapitulatif`` : chaque barre, son profilé retenu,
 son taux à une décimale par la règle de l'écran du site, la vérification dimensionnante et son état — aucun taux sans
-les taux) ; puis une note par barre, à la suite, au gabarit A3 — ses pages de calcul (le kit les range :
+les taux), seulement quand le document a plusieurs barres (décision du 13/12/2026 : ``recapitulatif.pages``, la règle
+du kit) ; puis une note par barre, à la suite, au gabarit A3 — ses pages de calcul (le kit les range :
 ``mise_en_page.ranger``, une page quand c'est possible, la colonne grise en page 1 seulement). Le choix de profilé n'a
 pas de planche à l'échelle : pas de page de plan.
 
@@ -92,7 +93,8 @@ def recapitulatif(S, d, meta: Dict, lignes: List[Dict]) -> int:
 
 
 def generer_note(etat: Dict, infos: Optional[Dict] = None, chemin: Optional[str] = None) -> bytes:
-    """Le document (bytes PDF) : la garde, le récapitulatif des barres, puis la note de chaque barre."""
+    """Le document (bytes PDF) : la garde, le récapitulatif des barres (à plusieurs barres), puis la note de chaque
+    barre."""
     global derniers_rendus, derniers_avertissements
     etat = P.normaliser(copy.deepcopy(etat))
     impression = etat.get(P.IMPRESSION, P.IMPRESSIONS[0])
@@ -117,16 +119,17 @@ def generer_note(etat: Dict, infos: Optional[Dict] = None, chemin: Optional[str]
     S = Encre()
     garde_meta = dict(meta, bureau=meta["bureau"] + SUFFIXE_BUREAU, titre=TITRE_GARDE)
     recap = [dict(ligne_recap(el, r, impression, sans), nom=nom_barre(el, i)) for i, (el, r, _p, _n) in enumerate(choix)]
-    n_recap = -(-len(recap) // PAR_PAGE)
+    n_recap = RC.pages(len(recap), PAR_PAGE)        # (13/12/2026) aucune page pour une barre seule : son bandeau suffit
     lignes = [dict(titre=f"{nom_barre(el, i)} — {P.vue(r, impression)['profil']}", pages=n.pages)
               for i, (el, r, _p, n) in enumerate(choix)]
     tampon = io.BytesIO()
     d = Doc(tampon, A3L, title=TITRE_NOTE)
     d.new_page(A3L)
-    page = DOC.garde(S, d, garde_meta, lignes, avant=[dict(titre=TITRE_RECAP, pages=n_recap)]) + 1
-    d.new_page(A3L)
-    if recapitulatif(S, d, garde_meta, recap) != n_recap:
-        raise ValueError("le sommaire et le récapitulatif ne comptent pas les mêmes pages")
+    page = DOC.garde(S, d, garde_meta, lignes, avant=[dict(titre=TITRE_RECAP, pages=n_recap)] if n_recap else None) + 1
+    if n_recap:
+        d.new_page(A3L)
+        if recapitulatif(S, d, garde_meta, recap) != n_recap:
+            raise ValueError("le sommaire et le récapitulatif ne comptent pas les mêmes pages")
     page += n_recap
     rendus, warn = [], []
     for i, (el, r, p, n) in enumerate(choix):

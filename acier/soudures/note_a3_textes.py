@@ -21,6 +21,7 @@ from typing import Dict, List
 from ndc_pdf.kit import chip, mix
 from ndc_pdf.styles import Encre
 from acier.note_a3 import composer as CO
+from acier.note_a3 import recapitulatif as RC
 from acier.note_a3 import sans_taux as ST
 from acier.note_a3.conclusion import Conclusion, dessin as dessin_conclusion
 from acier.note_a3.developpement import Texte, fmt
@@ -131,16 +132,34 @@ def bandeau(R: DV.Resultat, doc: Dict, sans: bool):
     return dessiner
 
 
+# ------------------------------------------------------------------ le récapitulatif d'un document de plusieurs cas
+# (décision du 13/12/2026 : le kit, ``recapitulatif`` ; un seul cas : son bandeau suffit) — le cas, sa phrase ; sa
+# dimensionnante dessous
+COLONNES_RECAP = (RC.Colonne("CAS", 30), RC.Colonne("ASSEMBLAGE SOUDÉ", 90, gras=False))
+
+
+def ligne_recap(cas: Dict, res: Dict, sans: bool) -> RC.Element:
+    """Un cas au récapitulatif du document (``recapitulatif.Element``) : les mots de son bandeau — le statut de l'écran,
+    « η max » par la règle de l'écran des soudures (``affichage.taux_texte``), la dimensionnante."""
+    R = DV.resultat(cas, res, NC.charge_posee(cas))
+    mot, _taux, coul = NC.statut(cas, res)
+    nom = str(cas.get("nom") or "")
+    SP, _ = NC.site()
+    taux = None if sans or not R.checks else taux_texte(max(R.checks, key=lambda v: v.eta).eta)
+    return RC.Element([nom or "—", SP.texte(cas, res, nom)], taux, mot, coul, "", dimensionnant(R) if R.checks else "")
+
+
 # ------------------------------------------------------------------ les hypothèses
-INDICATIF = dict(NC.LECTURES)["bureau_equiv"]  # la lecture du récapitulatif que la « lecture indicative » explique
 
 
 def hypotheses(R: DV.Resultat) -> List[str]:
-    """Les hypothèses courtes (l'annexe A2 de la note A4, sans ce que les limites, le calcul ou le bandeau disent) : le
-    modèle, la portée, l'acier de référence, ce qui reste à confirmer, le hors domaine, une note d'avant."""
+    """Les hypothèses INDISPENSABLES (réponse du propriétaire du 13/12/2026 : « juste les hypothèses indispensables ») :
+    ce que la note couvre (la portée, le hors domaine), la pièce dont l'acier fait la limite et ce qui n'en est pas
+    saisi, une note d'avant recalculée. Le reste s'en va, l'écran le garde : la répartition élastique (les références et
+    les chapitres du groupe ; « pièces rigides » : le hors domaine), la lecture indicative de service (le récapitulatif la
+    marque « indicatif », en information)."""
     res, cas = R.res, R.cas
-    out = ["Répartition élastique du torseur sur les gorges actives (lignes d'aire a·ds), pièces rigides ; "
-           "point par point, le critère de la méthode sur la gorge."]
+    out = []
     if res.get("portee"):
         out.append(res["portee"])
     ac = res.get("acier")
@@ -151,10 +170,8 @@ def hypotheses(R: DV.Resultat) -> List[str]:
     # (NA4 7/7) les points « à confirmer » du référentiel sont du MODULE, pas du cas : le plafond de σ⊥ ne borne que la
     # traction — la ligne « où » de son chapitre le dit (« la traction seule »), sans ce chapitre il ne s'applique pas ;
     # l'édition 2024 — le bandeau nomme l'édition du calcul, et choisie, la réserve du moteur va à la conclusion
-    # (``referentiel.controles``). La lecture indicative de service : seulement quand le récapitulatif l'imprime.
-    if rf.get("lecture_indicative") and INDICATIF in lectures(R):
-        li = NC._INDICE.sub("", str(rf["lecture_indicative"]))
-        out.append(li[:1].upper() + li[1:] + ("" if li.endswith(".") else "."))
+    # (``referentiel.controles``). (13/12/2026) La lecture indicative de service n'est plus une hypothèse : le
+    # récapitulatif l'imprime en information, marquée « (indicatif) ».
     if rf.get("hors_domaine"):
         out.append("Hors domaine : " + " ; ".join(rf["hors_domaine"]) + ".")
     o = res.get("origine") or cas.get("origine")

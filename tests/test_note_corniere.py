@@ -69,6 +69,7 @@ from acier.corniere import note_a3 as NT  # noqa: E402
 from acier.corniere import note_a3_textes as TX  # noqa: E402
 from acier.corniere import developpement_sections as DS  # noqa: E402
 from acier.corniere import note_a3_sections as SE  # noqa: E402
+from acier.note_a3 import recapitulatif as RC  # noqa: E402
 from acier.note_a3 import sans_taux as ST  # noqa: E402
 from acier.formats import F, f0  # noqa: E402
 from acier.note_a3 import developpement as D  # noqa: E402
@@ -129,9 +130,10 @@ TETE = "Note de calcul · 03/04/2026 · indice C"
 # « tableau 3.1 »), ne doit plus y paraître (3.10, 3.11, 3.12 ANB ne sont pas visés)
 REF_FY = "NBN EN 1993-1-1 ANB:2018 3.2.1(1), tableaux 3.3 ANB et 3.4 ANB (fy selon l'épaisseur)"
 TABLEAU_3_1 = re.compile(r"Tab(?:\.|leau)\s*3\.1(?!\d)", re.I)
-# les hypothèses : courtes (six au plus) et un budget de caractères (sans blancs), fixé d'après la mesure sur les 18 états
-# (13/12/2026 : 366 à 429 ; le plus grand + ≈ 15 % = 495) ; la mutation « hypothèses en prose longue » le dépasse
-HYPOTHESES_MAX, SEUIL_HYPOTHESES = 6, 495
+# les hypothèses : les INDISPENSABLES (réponse du propriétaire du 13/12/2026), deux au plus, et un budget de caractères
+# (sans blancs) fixé d'après la mesure sur les 18 états (14/12/2026 : 50 à 116 ; le plus grand + ≈ 15 % = 135 ; avant :
+# six au plus, 366 à 429, budget 495) ; la mutation « hypothèses en prose longue » le dépasse
+HYPOTHESES_MAX, SEUIL_HYPOTHESES = 2, 135
 
 
 def norm(t):
@@ -165,7 +167,8 @@ def ecarts_parite(e, octets, rendus):
     générateur dit avoir imprimé (``note_a3.derniers_rendus`` : la première page et les pages de calcul de chaque note)."""
     tx = pages_brutes(octets)
     out = []
-    attendu_pages = 1
+    n_recap = RC.pages(len(e["cornieres"]))             # (13/12/2026) le récapitulatif, à plusieurs cornières
+    attendu_pages = 1 + n_recap
     if len(rendus) != len(e["cornieres"]):
         return [f"{len(rendus)} notes pour {len(e['cornieres'])} cornières"]
     for c, r in zip(e["cornieres"], rendus):
@@ -290,15 +293,25 @@ def ecarts_parite(e, octets, rendus):
                 and nom in plan):
             out.append(f"« {nom} » : la page du plan de principe (titre, échelle, cartouche) manque")
     if len(tx) != attendu_pages:
-        out.append(f"{len(tx)} pages pour {attendu_pages} attendues (garde + calcul et plan de chaque cornière)")
-    # le sommaire de la garde : la ligne de chaque cornière (son nom, sa désignation) et sa page
+        out.append(f"{len(tx)} pages pour {attendu_pages} attendues (garde, récapitulatif à plusieurs cornières, calcul et "
+                   "plan de chaque cornière)")
+    # le sommaire de la garde : le récapitulatif (à plusieurs cornières, page 2), la ligne de chaque cornière (son nom, sa
+    # désignation) et sa page
     annonces = [int(x) for x in re.findall(r"page (\d+)", tx[0])]
-    if annonces != [r.debut for r in rendus]:
+    if annonces != [2] * bool(n_recap) + [r.debut for r in rendus] or ("Récapitulatif des cornières" in tx[0]) != bool(n_recap):
         out.append(f"sommaire : pages annoncées {annonces}, pages réelles {[r.debut for r in rendus]}")
     for c, r in zip(e["cornieres"], rendus):
         res = MO.verifier(c)
         if plat(f"{res['corniere']['nom']} — {res['section']['designation']}") not in plat(tx[0]):
             out.append(f"sommaire : la ligne de « {res['corniere']['nom']} » manque")
+        # (13/12/2026) le récapitulatif : chaque cornière, son profil, son verdict, son taux (avec les taux) et sa dimensionnante
+        if n_recap:
+            rp = plat(tx[1])
+            gv = res["gouvernant"]
+            v_gov = next(v for v in res["verifications"] if v["cle"] == gv["cle"])
+            attendus = [res["corniere"]["nom"], f"{res['section']['designation']} {res['materiau']['nuance']}",
+                        TX.STATUTS[res["statut"]][0], gv["nom"]] + ([pct_vu(res["taux_max"], v_gov["ok"])] if "%" in rp else [])
+            out += [f"récapitulatif : « {x} » de « {res['corniere']['nom']} » manque" for x in attendus if plat(x) not in rp]
     return out
 
 
@@ -313,6 +326,8 @@ def ecarts_identification(octets, infos=INFOS):
             out.append(f"garde : {lab} {val} absent")
     for i, t in enumerate(tx[1:]):
         n = norm(t)
+        if "Récapitulatif des cornières" in n and f"indice {infos['indice']}" not in n:
+            continue                                   # (le récapitulatif d'un document de plusieurs cornières : sans en-tête)
         if "PLAN DE PRINCIPE" in n:
             if not (infos["date"] in n and f"indice {infos['indice']}" in n):
                 out.append(f"page {i + 2} (plan) : la date et l'indice manquent au cartouche")

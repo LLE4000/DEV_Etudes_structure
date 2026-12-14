@@ -40,7 +40,7 @@ from ndc_pdf.kit import Frame, mix
 from ndc_pdf.styles import Encre
 from acier.note_a3.cartouche import bandeau_suite
 from acier.note_a3.dessins import T_MIN, tailler
-from acier.note_a3.feuille import A3L, BAS, M, L_GAUCHE, PAD, colonnes_calcul, colonnes_suite
+from acier.note_a3.feuille import A3L, BAS, M, L_GAUCHE, PAD, colonnes_calcul, colonnes_suite, ecriture
 from acier.note_a3.page import Figure, FinSansTaux, Limites, Sens, Tableau, TableauCalcul
 from acier.note_a3.sans_taux import verdict
 from acier.note_a3 import tableau_calcul as TC
@@ -579,6 +579,7 @@ class NoteA3:
         return any(c[1] == "recapitulatif" and c[2] < self.pages for c in self.chapitres_imprimes)
 
     def construire(self, d):
+        d = ecriture(d)                  # (13/12/2026) chaque texte de la note avec les unités de l'A3 (« kNm »)
         P = self.P
         W = d.W
         self._num_recap = P.num_recap

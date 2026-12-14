@@ -10,14 +10,22 @@ propriétaire (« taux », « Taux maximal … — dimensionnant : … »).
 Chaque élément tient sur DEUX lignes : la première porte son numéro, ses colonnes (celles de son module), son taux (la
 règle de l'écran ; aucun sans les taux) et la pastille de son état (le mot et la couleur de l'écran du module) ; la
 seconde, en retrait et plus discrète, son détail et la vérification dimensionnante. ``PAR_PAGE`` éléments par page ; la
-légende d'un module (ses couleurs) en pied, s'il en a une."""
+légende d'un module (ses couleurs) en pied, s'il en a une.
+
+Décision du propriétaire du 13/12/2026 (« Page de récapitulatif : pour un seul élément, elle répète l'en-tête. Je la
+garde seulement quand la note a plusieurs éléments ? » — « oui ») : un document n'a de récapitulatif que s'il a
+PLUSIEURS éléments (``MIN_ELEMENTS``) ; un seul élément : son bandeau suffit. La règle est ici (``pages``) : les
+quatre modules la lisent — les assemblages et les barres perdent la page d'un élément seul, les cornières et les
+soudures gagnent la leur à plusieurs éléments."""
 from dataclasses import dataclass
 from typing import Callable, Optional, Sequence
 
 from ndc_pdf.kit import chip, mix
+from acier.note_a3.feuille import ecriture
 
 MARGE = 52
 PAR_PAGE = 20                      # éléments par page (deux lignes chacun, un pas de 32 pt sous l'en-tête)
+MIN_ELEMENTS = 2                   # (13/12/2026) un récapitulatif à partir de deux éléments ; un seul : son bandeau suffit
 N_, TAUX, ETAT = "N°", "TAUX", "ÉTAT"
 DIMENSIONNANT = "dimensionnant : "
 L_ETAT = 90                        # la réserve de la pastille d'état (pt)
@@ -46,8 +54,9 @@ class Element:
 
 
 def pages(n: int, par_page: int = PAR_PAGE) -> int:
-    """Le nombre de pages du récapitulatif de ``n`` éléments."""
-    return max(1, -(-n // par_page))
+    """Le nombre de pages du récapitulatif d'un document de ``n`` éléments : aucune sous ``MIN_ELEMENTS`` (un seul
+    élément : son bandeau suffit, décision du 13/12/2026)."""
+    return 0 if n < MIN_ELEMENTS else -(-n // par_page)
 
 
 def dessiner(S, d, meta, titre: str, colonnes: Sequence[Colonne], elements: Sequence[Element], sans: bool,
@@ -55,13 +64,16 @@ def dessiner(S, d, meta, titre: str, colonnes: Sequence[Colonne], elements: Sequ
              format_page: Optional[tuple] = None) -> int:
     """Dessine le récapitulatif (``S`` : le style, ``d`` : la toile du document) ; ``premiere_neuve`` : sa première page
     est une page neuve (sinon la page courante) ; ``sans`` : la note sans les taux (ni colonne ni nombre). Rend le
-    nombre de pages dessinées."""
+    nombre de pages dessinées : aucune pour un document de moins de ``MIN_ELEMENTS`` éléments (``pages``)."""
+    if not pages(len(elements), par_page):
+        return 0
+    d = ecriture(d)                    # (13/12/2026) les unités de l'A3 : « kNm »
     W, H = d.W, d.H
     m = MARGE
     x_taux = W - m - L_ETAT - 12
     couleurs: Callable[[str], str] = lambda c: {"ok": S.ok, "att": S.att, "av": S.att, "ko": S.ko}.get(c, S.mut)
     n = 0
-    for debut in range(0, max(1, len(elements)), par_page):
+    for debut in range(0, len(elements), par_page):
         if n or premiere_neuve:
             d.new_page(format_page or (W, H))
         n += 1

@@ -55,6 +55,15 @@ _VALEURS_DU_CALCUL = ((re.compile(r"(MS = VEd·z \+ \|MEd\|) = [\d  ,]+ kNm"), r
                       (re.compile(r", ΣT = [\d  ,]+ kN"), ""))
 
 
+# (13/12/2026, « juste les hypothèses indispensables ») les segments ENTIERS que les chapitres écrivent déjà : z (la
+# ligne « où » du groupe : « centre à z = 50 mm de la face d'appui », et les notations), le moment du groupe (sa formule
+# « MS = VEd·z + |MEd| », |MEd| écrit quand il existe : ``developpement_briques.moment_groupe``), la flexion de la section
+# grugée (le titre de son chapitre, « Grugeage – flexion + V », et sa référence MSB P5 §4.2.4)
+_DITS_AUX_CHAPITRES = (re.compile(r"z = [\d  ,]+ mm(?:, le groupe S reprend VEd·z \+ \|MEd\|)?"),
+                       re.compile(r"le groupe reprend VEd·z \+ \|MEd\|"), re.compile(r"groupe S : MS = VEd·z \+ \|MEd\|"),
+                       re.compile(r"grugeage : (?:flexion de la )?section réduite \(MSB P5 §4\.2\.4\)"))
+
+
 def _sobre(forme):
     """Une forme d'un segment d'hypothèse sans ce que la note imprime ailleurs ; "" s'il n'en reste rien."""
     if forme.startswith("γ"):
@@ -64,11 +73,22 @@ def _sobre(forme):
     return vocabulaire(forme.strip())
 
 
+def _dit_au_chapitre(segment):
+    """Le segment (une forme ou ses formes) est-il de ceux qu'un chapitre écrit déjà (``_DITS_AUX_CHAPITRES``) ? Une
+    seule de ses formes suffit : le segment part entier, ses formes courtes avec lui."""
+    formes = [f for f in (segment if isinstance(segment, tuple) else (segment,)) if f]
+    for motif, par in _VALEURS_DU_CALCUL:
+        formes = [motif.sub(par, f) for f in formes]
+    return any(m.fullmatch(f.strip()) for f in formes for m in _DITS_AUX_CHAPITRES)
+
+
 def segments_sobres(segments):
     """Les segments d'hypothèses de la note A4 (une forme, ou un tuple de formes de la plus longue à la plus courte)
-    sans répétition du calcul (``_sobre``)."""
+    sans répétition du calcul (``_sobre``), sans ceux que les chapitres écrivent (``_dit_au_chapitre``)."""
     out = []
     for s in segments:
+        if _dit_au_chapitre(s):
+            continue
         formes = s if isinstance(s, tuple) else (s,)
         formes = tuple(dict.fromkeys(f for f in (_sobre(x) for x in formes) if f))
         if formes:

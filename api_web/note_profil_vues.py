@@ -12,14 +12,19 @@ celles de l'écran, peintes telles quelles :
 
 En efforts imposés, la section seule (l'écran n'a pas de schéma statique). Une vue est un SVG ; le kit la refait à la
 taille de texte qu'il demande (``Vue.fabrique(fs)``) : chaque taille de police du dessin de l'écran est multipliée
-par le même facteur, la géométrie ne bouge pas (``DessinSVG``)."""
+par le même facteur, la géométrie ne bouge pas (``DessinSVG``).
+
+(13/12/2026) Le dessin des CONTRAINTES dans la section, sous les formules des chapitres qui les calculent
+(``figure_contraintes`` : une ``page.Figure`` du kit, à la largeur de la colonne, son texte à 7 pt)."""
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 from acier.barre import ec3_deversement as DVR
+from acier.barre import moteur as MO
 from acier.note_a3.dessins import Dessinateur
-from acier.note_a3.page import Vue
+from acier.note_a3.developpement import unites
+from acier.note_a3.page import Figure, Vue
 from ndc_pdf.svg import peindre_svg
 
 from . import dessin_barre as DB
@@ -55,7 +60,9 @@ def _boite(svg: str):
 
 def dessin(svg: str, fs: float = 0.0) -> DessinSVG:
     """Le dessin ``svg`` de l'écran, son plus petit texte porté à ``fs`` (unités du dessin ; 0 : tel quel) — toutes ses
-    tailles de police multipliées par le même facteur."""
+    tailles de police multipliées par le même facteur — et ses textes écrits avec les unités de l'A3 (la règle du kit,
+    ``developpement.unites`` : « kNm » ; un SVG est peint sur la toile brute, hors de ``feuille.Ecriture``)."""
+    svg = unites(svg)
     tailles = [float(t) for t in _TAILLE.findall(svg)]
     p = min(tailles) if tailles else 10.0
     k = fs / p if fs else 1.0
@@ -155,3 +162,56 @@ def vues(el, r):
 
 def dessinateur():
     return DessinateurSVG()
+
+
+# ------------------------------------------------------------------ les contraintes dans la section (13/12/2026)
+# Réponse du propriétaire (« Dessin des contraintes dans la section : l'ancienne note du choix de profilé le montrait, la
+# nouvelle non. On le remet ? » — « oui ») : le dessin de l'écran (``dessin_profil.contraintes`` : la coupe peinte, le
+# diagramme le long de la hauteur, sa plus grande valeur, sa limite) revient SOUS LES FORMULES du chapitre qu'il illustre,
+# comme dans l'ancienne note A4 (``dessin_profil.volets_du_bloc`` : la flexion sous le déversement des classeurs ou la
+# contrainte normale, le cisaillement et l'équivalente sous la contrainte équivalente, la flexion élastique de
+# l'Eurocode 3) ; chaque volet lit les grandeurs que SA vérification rend de sa section (``v["section"]`` du moteur).
+# Le dessin est refait à la LARGEUR que demande la taille de son texte : ses polices ne changent pas, tout le dessin
+# grandit avec elles (ses étiquettes sont rangées pour ses polices — les multiplier, comme pour les vues de la colonne
+# grise, les ferait se toucher).
+LARGEUR_CONTRAINTES = 300.0      # la largeur de référence du dessin (unités du dessin)
+HS_PAR_LARGEUR = 0.14            # la hauteur de la coupe peinte, rapportée à la largeur du dessin
+H_MAX_CONTRAINTES = 220.0        # la hauteur imprimée du dessin, au plus (pt)
+TITRE_CONTRAINTES = "Contraintes dans la section"
+
+
+@dataclass
+class DessinLargeur:
+    """Un dessin refait à une largeur (``largeur`` : sa boîte), ses polices fixes : ``plus_petit``, son plus petit
+    texte ; ``fs``, la taille qu'aurait ce texte à la largeur de référence (le contrat ``Vue.fabrique(fs)``)."""
+    svg: str
+    largeur: float
+    hauteur: float
+    plus_petit: float
+    fs: float
+
+
+def dessin_a_largeur(faire, fs: float = 0.0) -> DessinLargeur:
+    """Le dessin ``faire(largeur)`` dont le plus petit texte vaut ``fs`` rapporté à ``LARGEUR_CONTRAINTES`` (0 : à cette
+    largeur) ; ses textes avec les unités de l'A3 (``developpement.unites``)."""
+    p = min(float(t) for t in _TAILLE.findall(faire(LARGEUR_CONTRAINTES)))
+    largeur = LARGEUR_CONTRAINTES * p / fs if fs else LARGEUR_CONTRAINTES
+    svg = unites(faire(largeur))
+    w, h = _boite(svg)
+    return DessinLargeur(svg, w, h, p, p * LARGEUR_CONTRAINTES / largeur)
+
+
+def figure_contraintes(rv, k: str, v) -> "Figure | None":
+    """Le dessin des contraintes du chapitre de la vérification ``v`` (méthode ``k`` ; ``rv`` : le résultat imprimé),
+    une ``page.Figure`` du kit ; None quand ce chapitre n'en a pas (``dessin_profil.volets_du_bloc``)."""
+    x = (rv.get("methodes") or {}).get(k)
+    if not x or not rv.get("barre"):
+        return None
+    s = MO.section_de(rv["barre"])
+    volets = DP.volets_du_bloc(k, v, DP.volets(k, x, s))
+    if not volets:
+        return None
+
+    def faire(largeur):
+        return DP.contraintes(f"note_{k}_{v['id']}", s, volets, largeur, hs=HS_PAR_LARGEUR * largeur)
+    return Figure(Vue(TITRE_CONTRAINTES, lambda fs: dessin_a_largeur(faire, fs)), DessinateurSVG(), H_MAX_CONTRAINTES)

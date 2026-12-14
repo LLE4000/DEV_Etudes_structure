@@ -48,6 +48,7 @@ from acier.barre import moteur as MO  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
 from acier.note_a3 import developpement as D  # noqa: E402
 from acier.note_a3 import mise_en_page as MP  # noqa: E402
+from acier.note_a3 import recapitulatif as RC  # noqa: E402
 from acier.note_a3.taux import pct_vu  # noqa: E402
 from api_web import note_profil as NP  # noqa: E402
 from api_web import note_profil_a3 as N3  # noqa: E402
@@ -239,7 +240,8 @@ def ecarts(etat, octets, pages, rendus, infos=INFOS, sans=False):
     if len(rendus) != len(bs):
         return [f"{len(rendus)} notes pour {len(bs)} barres"]
     texte_doc = " ".join(pages)
-    recap = pages[1] if len(pages) > 1 else ""
+    # (13/12/2026) le récapitulatif du document à plusieurs barres ; une barre seule : son bandeau (sa première page)
+    recap = pages[1] if len(bs) > 1 else pages[rendus[0].debut - 1] if rendus else ""
     for i, ((el, rv, r), rd) in enumerate(zip(bs, rendus)):
         nom = str(el.get("nom") or "").strip() or f"Barre {i + 1}"
         if rd.nom != nom:
@@ -330,7 +332,9 @@ def ecarts_identification(octets, infos=INFOS):
     if nom and nom not in ps[0]:
         out.append("garde : le nom de la note absent")
     tete = f"Note de calcul · {infos.get('date')} · indice {infos.get('indice')}"
-    for i, t in enumerate(ps[2:], start=3):
+    for i, t in enumerate(ps[1:], start=2):
+        if "Récapitulatif des barres" in t and tete not in t:
+            continue                                   # (le récapitulatif d'un document de plusieurs barres)
         if tete not in t:
             out.append(f"page {i} : « {tete} » absent")
     return out
@@ -350,19 +354,20 @@ for nom_e, e in ETATS.items():
     SORTIES[nom_e] = (o, ps, f, rds)
     ec = ecarts(e, o, ps, rds)
     tailles = O.pages(o)
-    chk(f"{nom_e} : PDF A3, la garde, le récapitulatif, {len(rds)} note(s) de {[rd.note.pages for rd in rds]} page(s) de calcul ; "
-        "le moteur dit ce que la note dit", o.startswith(b"%PDF") and not ec
-        and len(tailles) == 2 + sum(rd.note.pages for rd in rds), ec[:4])
+    chk(f"{nom_e} : PDF A3, la garde, le récapitulatif à plusieurs barres seulement, {len(rds)} note(s) de "
+        f"{[rd.note.pages for rd in rds]} page(s) de calcul ; le moteur dit ce que la note dit", o.startswith(b"%PDF") and not ec
+        and len(tailles) == 1 + RC.pages(len(rds)) + sum(rd.note.pages for rd in rds), ec[:4])
 pages_calcul = {n: [rd.note.pages for rd in s[3]] for n, s in SORTIES.items()}
 chk("une ou deux pages de calcul par barre (la règle du 12/12/2026) ; aucune page de plan",
     all(1 <= p <= 2 for ps_ in pages_calcul.values() for p in ps_), pages_calcul)
 o, ps, f, rds = SORTIES["la barre neuve"]
 chk("la barre neuve : deux pages de calcul (les deux méthodes, l'âme et ses lieux ne tiennent pas sur une)",
     [rd.note.pages for rd in rds] == [2], [rd.note.pages for rd in rds])
-chk("le sommaire de la garde : « Récapitulatif des barres » (page 2), puis chaque barre et sa page (B1 — IPE 300, page 3)",
-    "Récapitulatif des barres page 2" in ps[0].replace("  ", " ") or ("Récapitulatif des barres" in ps[0] and "page 2" in ps[0]
-                                                                      and "B1 — IPE 300" in ps[0] and "page 3" in ps[0]), ps[0][:300])
+chk("le sommaire de la garde d'une barre seule : la barre et sa page (B1 — IPE 300, page 2), sans récapitulatif (13/12/2026 : "
+    "son bandeau suffit)", "Récapitulatif" not in ps[0] and "B1 — IPE 300" in ps[0] and "page 2" in ps[0], ps[0][:300])
 o3, ps3, _f3, rds3 = SORTIES["trois barres dans une note"]
+chk("trois barres : le sommaire nomme « Récapitulatif des barres » (page 2), le récapitulatif suit la garde",
+    "Récapitulatif des barres" in ps3[0] and "Récapitulatif des barres" in ps3[1] and rds3[0].debut == 3, ps3[0][:300])
 chk("trois barres : trois notes à la suite, dans l'ordre ; le récapitulatif les nomme toutes, chacune avec son profilé",
     [rd.nom for rd in rds3] == [str(el.get("nom")) for el, _rv, _r in barres(NOTES["trois barres dans une note"])]
     and all(rd.debut == rds3[0].debut + sum(x.note.pages for x in rds3[:i]) for i, rd in enumerate(rds3))
@@ -496,6 +501,150 @@ chk("mutation « un taux laissé sans les taux » (la fin du récapitulatif écr
     sous(PG, "recap_fin", lambda el, rv, sans: vrai_recap_fin(el, rv, False), NOTES["la barre neuve"], sans=True))
 temoin = ecarts(NOTES["la barre neuve"], *SORTIES["la barre neuve"][:2], SORTIES["la barre neuve"][3])
 chk("témoin : sans mutation, la parité est propre", not temoin, temoin)
+
+# ---------------------------------------------------------------- 8. les contraintes dans la section (13/12/2026)
+# Réponse du propriétaire (« Dessin des contraintes dans la section […] On le remet ? » — « oui ») : le dessin de l'écran
+# (``dessin_profil.contraintes``), données du moteur, SOUS LES FORMULES du chapitre qu'il illustre (la règle de
+# l'ancienne note A4 : ``dessin_profil.volets_du_bloc``), son texte imprimé à 7 pt (jamais sous 6), rien ne s'y chevauche,
+# aucune page de calcul de plus.
+print("== 8. les contraintes dans la section")
+import pymupdf  # noqa: E402
+from acier.note_a3.dessins import T_MIN  # noqa: E402
+from acier.note_a3.developpement import unites  # noqa: E402
+from acier.note_a3.page import Figure, Ligne  # noqa: E402
+from api_web import dessin_profil as DP  # noqa: E402
+from api_web import note_profil_vues as VU  # noqa: E402
+
+ETATS8 = ("la barre neuve", "la méthode historique seule", "R2 · historique", "R2 · ec3")
+# les pages de calcul de chaque note AVANT le dessin (4bdd96d, mesurées) : aucune ne gagne une page
+PAGES8 = {'la barre neuve': [2],
+           'la méthode historique seule': [1],
+           "l'Eurocode seul": [2],
+           'un poteau comprimé et fléchi (efforts imposés, annexe A)': [2],
+           'un poteau dont γ_M0 ≠ γ_M1 (n_pl à confirmer)': [2],
+           'un tube rectangulaire': [2],
+           'un tube rond': [2],
+           'une poutre continue qui ne tient pas': [2],
+           'une barre sans effort': [1],
+           'trois barres dans une note': [2, 2, 2],
+           'une console comprimée (N + M non couvert)': [2],
+           'une note de la version 1': [1],
+           'un nom de 40 caractères sur cinq travées': [1],
+           'un nom de 60 caractères': [1],
+           'une poutre de reprise et son raidisseur': [2],
+           "une charge au droit d'un appui": [2],
+           'une âme élancée': [2],
+           'une nuance hors du domaine de la méthode historique (S460)': [2],
+           'un PRS aux bords des semelles non saisis (méthode ELS bloquée)': [2],
+           'R2 · deux': [2],
+           'R2 · historique': [2],
+           'R2 · ec3': [2],
+           'HEB 200 · deux': [1],
+           'HEB 200 · historique': [1],
+           'HEB 200 · ec3': [1],
+           'PRS-C · deux': [2],
+           'PRS-C · historique': [1],
+           'PRS-C · ec3': [2]}
+
+
+def spans8(pg, rect):
+    return [x for b in pg.get_text("dict", clip=rect)["blocks"] for ln in b.get("lines", []) for x in ln["spans"]
+            if x["text"].strip() and rect.contains(pymupdf.Rect(x["bbox"]))]
+
+
+def chevauchent8(sp):
+    out = []
+    rs = [(pymupdf.Rect(x["bbox"]), x["text"].strip()) for x in sp]
+    for i, (a, ta) in enumerate(rs):
+        a_ = pymupdf.Rect(a.x0 + 0.3, a.y0 + 0.25 * a.height, a.x1 - 0.3, a.y1 - 0.25 * a.height)
+        for b, tb in rs[i + 1:]:
+            b_ = pymupdf.Rect(b.x0 + 0.3, b.y0 + 0.25 * b.height, b.x1 - 0.3, b.y1 - 0.25 * b.height)
+            k = a_ & b_
+            if not k.is_empty and k.width > 0.8 and k.height > 0.8:
+                out.append((ta[:12], tb[:12]))
+    return out
+
+
+def fautes8(nom_e):
+    """Les fautes du dessin des contraintes d'une note : (fautes, nombre de dessins, plus petit texte imprimé, pages de
+    calcul) ; une note refusée (le kit refuse un dessin dont le texte passe sous 6 pt) est une faute."""
+    try:
+        o_, _ps, _f, rds_ = faire(ETATS8_ETATS[nom_e])
+    except AssertionError as err:
+        return [("note refusée", str(err)[:160])], 0, None, []
+    f_, n_, mins_ = [], 0, []
+    with pymupdf.open(stream=o_, filetype="pdf") as d_:
+        H_ = d_[0].rect.height
+        for (el, rv, r), rd in zip(barres(ETATS8_ETATS[nom_e]), rds_):
+            s_ = MO.section_de(rv["barre"])
+            poses = {fp["cle"]: fp for fp in rd.note.figures_posees}
+            for g in rd.page.groupes:
+                for b in g.blocs:
+                    figs = [L for L in b.lignes if isinstance(L, Figure)]
+                    v = next((v_ for k_, x in rv["methodes"].items() for v_ in x["verifications"] if v_["id"] == b.cle), None)
+                    k = next((k_ for k_, x in rv["methodes"].items() if v is not None and v in x["verifications"]), None)
+                    volets = DP.volets_du_bloc(k, v, DP.volets(k, rv["methodes"][k], s_)) if v is not None else []
+                    if bool(figs) != bool(volets) or len(figs) > 1:
+                        f_.append((b.cle, "dessin", len(figs), len(volets)))
+                        continue
+                    if not figs:
+                        continue
+                    n_ += 1
+                    i_ = b.lignes.index(figs[0])
+                    formules = [j for j, L in enumerate(b.lignes) if isinstance(L, Ligne) and not L.pleine]
+                    if not formules or i_ != formules[-1] + 1:
+                        f_.append((b.cle, "pas sous la dernière formule", i_, formules[-1:]))
+                    fp = poses.get(b.cle)
+                    if fp is None:
+                        f_.append((b.cle, "non dessiné"))
+                        continue
+                    # le dessin de l'écran, données du moteur : le SVG que la note peint est celui de dessin_profil, à sa largeur
+                    dz = fp["dessin"]
+                    larg = VU.LARGEUR_CONTRAINTES * dz.plus_petit / dz.fs           # (la largeur à laquelle il a été refait)
+                    refait = unites(DP.contraintes(f"note_{k}_{v['id']}", s_, volets, larg, hs=VU.HS_PAR_LARGEUR * larg))
+                    if dz.svg != refait:
+                        f_.append((b.cle, "pas le dessin de l'écran"))
+                    pg = d_[rd.debut - 1 + fp["page"] - 1]
+                    rect = pymupdf.Rect(fp["x"], H_ - (fp["y"] + fp["h"]), fp["x"] + fp["w"], H_ - fp["y"])
+                    sp = spans8(pg, rect)
+                    t_ = [x["size"] for x in sp]
+                    mins_.append(min(t_) if t_ else 0)
+                    if not t_ or min(t_) < T_MIN or fp["texte"] < T_MIN:
+                        f_.append((b.cle, "texte", round(min(t_), 2) if t_ else None))
+                    ch_ = chevauchent8(sp)
+                    if ch_:
+                        f_.append((b.cle, "chevauchement", ch_[:2]))
+    return f_, n_, (round(min(mins_), 2) if mins_ else None), [rd.note.pages for rd in rds_]
+
+
+ETATS8_ETATS = {n_: ETATS[n_] for n_ in ETATS8}
+res8 = {n_: fautes8(n_) for n_ in ETATS8}
+chk("le dessin des contraintes dans la section : sous la dernière formule de chaque chapitre qu'il illustre (la flexion du "
+    "déversement des classeurs, le cisaillement et l'équivalente de la contrainte équivalente, la flexion élastique de "
+    "l'Eurocode 3), aucun ailleurs ; le dessin de l'écran (dessin_profil.contraintes), données du moteur ; son texte "
+    f"imprimé à 7 pt, jamais sous 6 (le plus petit : {[r_[2] for r_ in res8.values()]}) ; rien ne s'y chevauche",
+    all(not r_[0] for r_ in res8.values()) and sum(r_[1] for r_ in res8.values()) >= 4,
+    {n_: r_[0][:3] for n_, r_ in res8.items() if r_[0]})
+plus8 = {n_: ([rd.note.pages for rd in SORTIES[n_][3]], PAGES8[n_]) for n_ in SORTIES
+         if any(a_ > b_ for a_, b_ in zip([rd.note.pages for rd in SORTIES[n_][3]], PAGES8[n_]))}
+chk(f"aucune page de calcul de plus : les {len(SORTIES)} notes, barre par barre, contre leurs pages d'avant le dessin "
+    "(4bdd96d)", not plus8 and set(SORTIES) == set(PAGES8), plus8)
+vrai_fig = VU.figure_contraintes
+VU.figure_contraintes = lambda *a, **k: None
+try:
+    m8 = fautes8("la barre neuve")
+finally:
+    VU.figure_contraintes = vrai_fig
+chk("mutation — la note sans le dessin (avant le 13/12) : le contrôle rougit", bool(m8[0]) and m8[1] == 0, m8[:2])
+vrai_larg, vrai_dal = VU.LARGEUR_CONTRAINTES, VU.dessin_a_largeur
+VU.LARGEUR_CONTRAINTES = 450.0
+VU.dessin_a_largeur = lambda faire_, fs=0.0: vrai_dal(faire_, 0.0)
+try:
+    m8b = fautes8("la barre neuve")
+finally:
+    VU.LARGEUR_CONTRAINTES, VU.dessin_a_largeur = vrai_larg, vrai_dal
+chk("mutation — le dessin à la largeur de l'écran, ses polices telles quelles (texte sous 6 pt) : le contrôle rougit (le kit "
+    "refuse la note)", bool(m8b[0]) and m8b[0][0][0] == "note refusée" and "texte à" in m8b[0][0][1], m8b[0][:2])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom_, info_ in KO:

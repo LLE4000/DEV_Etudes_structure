@@ -42,6 +42,7 @@ from acier.soudures import note as NT  # noqa: E402
 from acier.soudures import note_calcul as LN  # noqa: E402
 from acier.soudures import developpement as DV  # noqa: E402
 from acier.note_a3 import developpement as D  # noqa: E402
+from acier.note_a3 import recapitulatif as RC  # noqa: E402
 from api_web import soudures_carte as CA  # noqa: E402
 from api_web import soudures_phrase as SP  # noqa: E402
 from api_web import commun as C  # noqa: E402
@@ -93,10 +94,11 @@ def nombre(t: str) -> float:
 
 
 def par_cas(e, octets):
-    """Les pages de chaque cas dans la note entière : la garde d'abord, puis, cas par cas, les pages de la note du cas faite
-    SEULE par le générateur (sans sa garde) — [(début, n)] ; et les écarts de texte entre les deux."""
+    """Les pages de chaque cas dans la note entière : la garde d'abord (et, à plusieurs cas, le récapitulatif : 13/12/2026,
+    ``recapitulatif.pages``), puis, cas par cas, les pages de la note du cas faite SEULE par le générateur (sans sa garde)
+    — [(début, n)] ; et les écarts de texte entre les deux."""
     tx = O.pages(octets)
-    ecarts, p, debuts = [], 1, []
+    ecarts, p, debuts = [], 1 + RC.pages(len(e["cas"])), []
     for i, c in enumerate(e["cas"]):
         seul = O.pages(NT.generer_note(e, c, NC.infos_du_cas(S.NOTE, e, c, INFOS)))[1:]
         debuts.append((p, len(seul)))
@@ -105,7 +107,7 @@ def par_cas(e, octets):
                 ecarts.append(f"cas {i + 1} « {c.get('nom')} », page {j + 1} : le texte n'est pas celui du cas seul")
         p += len(seul)
     if p != len(tx):
-        ecarts.append(f"{len(tx)} pages pour {p} attendues (la garde et les pages de chaque cas)")
+        ecarts.append(f"{len(tx)} pages pour {p} attendues (la garde, le récapitulatif à plusieurs cas, les pages de chaque cas)")
     return debuts, ecarts
 
 
@@ -124,7 +126,7 @@ for nom, e in ETATS.items():
         "nommé d'après la note ; le sommaire de la garde nomme chaque cas par sa phrase et sa page",
         octets[:5] == b"%PDF-" and f["nom"] == "Note de calcul - Assemblages soudés.pdf"
         and all(1 <= k <= 2 for _d, k in DEBUTS[nom])
-        and all(O.norm(SP.texte(c, ET.verifier(c), c.get("nom") or "")) in garde and f"page {d + 1}" in garde
+        and all(O.norm(D.unites(SP.texte(c, ET.verifier(c), c.get("nom") or ""))) in garde and f"page {d + 1}" in garde
                 for c, (d, _k) in zip(e["cas"], DEBUTS[nom])), (f["nom"], DEBUTS[nom], garde[-300:]))
     chk(f"{nom} : chaque page est celle du cas fait seul par le générateur", not ecarts, ecarts[:3])
 nok = [(nom, c["nom"]) for nom, e in ETATS.items() for c in e["cas"] if ET.verifier(c)["statut"] == ET.NOK]
@@ -154,7 +156,8 @@ for nom, e in ETATS.items():
         d0, k0 = DEBUTS[nom][i]
         p1 = O.norm(" ".join(tx[d0:d0 + k0]))
         b1 = O.norm(" ".join(brut[d0:d0 + k0]))
-        if O.norm(SP.texte(cas_i, site, cas_i.get("nom") or "")) not in b1:
+        # (13/12/2026 : la phrase de l'écran, écrite avec les unités de l'A3 — les moments en « kNm »)
+        if O.norm(D.unites(SP.texte(cas_i, site, cas_i.get("nom") or ""))) not in b1:
             ecarts.append((nom, i, "phrase", SP.texte(cas_i, site, cas_i.get("nom") or "")[:80]))
         m_ = re.search(r'<article class="sdr-carte" data-statut="[^"]*" data-niveau="(\w+)">.*?<span class="sdr-taux"[^>]*>([^<]+)</span>', r["resultat"], re.S)
         v = (m_.group(1), O.norm(html.unescape(m_.group(2)))) if m_ else None

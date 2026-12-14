@@ -135,13 +135,27 @@ def _sep(t):
 
 # les unités telles que l'A3 les écrit : les contraintes en N/mm², partout (NA2 ; relecture NA3 du 13/12/2026 : le
 # joint par éclisses et le pied de poteau écrivaient « MPa » sous un chapitre des limites en N/mm²) — 1 MPa = 1 N/mm²,
-# seul le mot change
-UNITES_A3 = {"MPa": "N/mm²"}
+# seul le mot change ; les moments en « kNm », comme les notes du bureau (décision du propriétaire du 13/12/2026, pour
+# toutes les notes acier ; les écrans gardent « kN·m »)
+UNITES_A3 = {"MPa": "N/mm²", "kN·m": "kNm"}
+# une unité de ``UNITES_A3`` dans une phrase : le mot entier (« kN·m/m » oui, « kN·mm » non)
+_MOT_UNITE = r"(?<![\w·/]){}(?![\w²³])"
 
 
 def unite(u):
     """L'unité ``u`` telle que l'A3 l'écrit (``UNITES_A3``)."""
     return UNITES_A3.get(u, u)
+
+
+def unites(texte):
+    """``texte`` (une phrase, une case, une étiquette de dessin) avec les unités de l'A3 (``UNITES_A3``) : LA règle que
+    le papier des notes acier applique à tout ce qu'il écrit (``feuille.Ecriture``)."""
+    if not isinstance(texte, str) or not texte:
+        return texte
+    for u, a3 in UNITES_A3.items():
+        if u in texte:
+            texte = re.sub(_MOT_UNITE.format(re.escape(u)), a3, texte)
+    return texte
 
 
 def _zero(t):

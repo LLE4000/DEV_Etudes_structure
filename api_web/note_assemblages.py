@@ -218,7 +218,7 @@ def document(etat: Dict, infos: Dict) -> bytes:
             pass
     if n_recap_dessine != n_recap:
         raise ValueError("le sommaire et le récapitulatif ne comptent pas les mêmes pages")
-    signets = [("Récapitulatif", n_garde + 1)]
+    signets = [("Récapitulatif", n_garde + 1)] if n_recap else []         # (un seul assemblage : pas de récapitulatif)
     page = n_garde + n_recap + 1
     for (_e, _info, _pdf, n), lg in zip(elems, lignes):
         signets.append((lg["titre"], page))

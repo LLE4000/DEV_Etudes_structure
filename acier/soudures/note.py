@@ -4,7 +4,8 @@ papier A3, en un PDF ; le générateur que le site, l'écran Streamlit et le bou
 
 Décisions du propriétaire (10/12/2026 et 12/12/2026, pour toutes les notes du module acier ; lot NA4 4/7) : TOUT le
 document en A3 paysage ; la garde du gabarit (``acier/note_a3/document.garde`` : sans la légende des couleurs, son
-sommaire donne la phrase et la page de chaque cas) ; puis, PAR CAS, une note au gabarit A3 (``note_a3_textes.page``) —
+sommaire donne la phrase et la page de chaque cas) ; le RÉCAPITULATIF du document quand il a plusieurs cas (décision
+du 13/12/2026 : la règle et le dessin du kit, ``recapitulatif``) ; puis, PAR CAS, une note au gabarit A3 (``note_a3_textes.page``) —
 ses pages de calcul, rangées par le kit (``mise_en_page.ranger`` : une page quand c'est possible, la colonne grise en
 page 1 seulement). Plusieurs cas : une note par cas, à la suite, comme les assemblages. Les soudures n'ont pas de
 planche à l'échelle : pas de page de plan. (Avant : une feuille A4 paysage et ses annexes par cas, la note « à la main »
@@ -25,6 +26,8 @@ from typing import Dict, List, Optional
 from ndc_pdf.kit import Doc
 from ndc_pdf.styles import Encre
 from acier.note_a3 import document as DOC
+from acier.note_a3 import recapitulatif as RC
+from acier.note_a3 import sans_taux as SX
 from acier.note_a3.feuille import A3L
 from acier.note_a3.mise_en_page import NoteA3, ranger
 
@@ -35,6 +38,7 @@ from . import scene as SCN
 
 TITRE_GARDE = TX.TITRE
 TITRE_NOTE = "Note de calcul — " + TITRE_GARDE
+TITRE_RECAP = "Récapitulatif des soudures"
 SUFFIXE_BUREAU = " · Note de calcul"            # la garde d'un document A3 (celle des assemblages, des cornières)
 STATUTS = NC.STATUTS
 # ce que l'écran Streamlit dit de la note (l'aide du bouton « 📄 Note ») : la phrase du gabarit — pas de plan
@@ -81,10 +85,19 @@ def _document(etat: Dict, liste: List[Dict], infos: Optional[Dict], chemin: Opti
     S = Encre()
     garde_meta = dict(meta, bureau=meta["bureau"] + SUFFIXE_BUREAU, titre=TITRE_GARDE)
     lignes = [dict(titre=NC.titre(calc.cas, calc.res), pages=n.pages) for calc, _p, n in choix]
+    # (13/12/2026) le récapitulatif du document, à plusieurs cas seulement (la règle du kit : ``recapitulatif.pages``)
+    recap = [TX.ligne_recap(calc.cas, calc.res, SX.sans_taux(meta)) for calc, _p, _n in choix]
+    n_recap = RC.pages(len(recap))
     tampon = io.BytesIO()
     d = Doc(tampon, A3L, title=TITRE_NOTE)
     d.new_page(A3L)
-    page = DOC.garde(S, d, garde_meta, lignes) + 1
+    page = DOC.garde(S, d, garde_meta, lignes, avant=[dict(titre=TITRE_RECAP, pages=n_recap)] if n_recap else None) + 1
+    if n_recap:
+        d.new_page(A3L)
+        if RC.dessiner(S, d, garde_meta, TITRE_RECAP, TX.COLONNES_RECAP, recap, SX.sans_taux(meta), premiere_neuve=False,
+                       format_page=A3L) != n_recap:
+            raise ValueError("le sommaire et le récapitulatif ne comptent pas les mêmes pages")
+        page += n_recap
     rendus = []
     for calc, p, n in choix:
         d.new_page(A3L)

@@ -4,7 +4,9 @@ cornière sur le papier A3, en un PDF ; le générateur que le site appelle).
 
 Décisions du propriétaire (10/12/2026 et 12/12/2026, pour toutes les notes du module acier) : TOUT le document en A3
 paysage ; la garde du gabarit (``acier/note_a3/document.garde`` : sans la légende des couleurs, son sommaire donne le
-titre et la page de chaque note) ; puis, PAR CORNIÈRE, une note au gabarit A3 — ses pages de calcul (le kit les range :
+titre et la page de chaque note) ; le RÉCAPITULATIF du document quand il a plusieurs cornières (décision du
+13/12/2026 : la règle et le dessin du kit, ``recapitulatif`` ; une ligne par cornière : son profil, sa configuration,
+son taux, son verdict et sa dimensionnante) ; puis, PAR CORNIÈRE, une note au gabarit A3 — ses pages de calcul (le kit les range :
 ``mise_en_page.ranger``, une page quand c'est possible, la colonne grise en page 1 seulement), puis le PLAN DE PRINCIPE
 sur sa propre page (``note_a3_plan.Plan``), sans aucun calcul dessus. Plusieurs cornières : une note par cornière, à la
 suite, comme les assemblages.
@@ -27,6 +29,8 @@ from typing import Dict, List, Optional
 from ndc_pdf.kit import Doc
 from ndc_pdf.styles import Encre
 from acier.note_a3 import document as DOC
+from acier.note_a3 import recapitulatif as RC
+from acier.note_a3 import sans_taux as SX
 from acier.note_a3.feuille import A3L
 from acier.note_a3.mise_en_page import NoteA3, ranger
 from . import moteur as MO
@@ -35,6 +39,7 @@ from . import note_a3_textes as TX
 
 TITRE_GARDE = "Cornières d'appui"
 TITRE_NOTE = "Note de calcul — " + TITRE_GARDE
+TITRE_RECAP = "Récapitulatif des cornières"
 SUFFIXE_BUREAU = " · Note de calcul"            # la garde d'un document A3 (celle des assemblages)
 
 
@@ -69,7 +74,8 @@ def _refus(nom: str, warn: List[str]) -> ValueError:
 
 
 def generer_note(etat_ou_cornieres, infos: Optional[Dict] = None, chemin: Optional[str] = None) -> bytes:
-    """Le document (bytes PDF) : la garde, puis la note de chaque cornière (ses pages de calcul, son plan de principe)."""
+    """Le document (bytes PDF) : la garde, le récapitulatif (à plusieurs cornières), puis la note de chaque cornière (ses
+    pages de calcul, son plan de principe)."""
     global derniers_rendus, derniers_avertissements
     meta = DOC.doc_meta(infos)
     resultats = []
@@ -91,10 +97,19 @@ def generer_note(etat_ou_cornieres, infos: Optional[Dict] = None, chemin: Option
     garde_meta = dict(meta, bureau=meta["bureau"] + SUFFIXE_BUREAU, titre=TITRE_GARDE)
     lignes = [dict(titre=f"{res['corniere'].get('nom') or 'Cornière'} — {res['section']['designation']}", pages=n.pages + 1)
               for res, _p, n in choix]
+    # (13/12/2026) le récapitulatif du document, à plusieurs cornières seulement (la règle du kit : ``recapitulatif.pages``)
+    recap = [TX.ligne_recap(res, SX.sans_taux(meta)) for res, _p, _n in choix]
+    n_recap = RC.pages(len(recap))
     tampon = io.BytesIO()
     d = Doc(tampon, A3L, title=TITRE_NOTE)
     d.new_page(A3L)
-    page = DOC.garde(S, d, garde_meta, lignes) + 1
+    page = DOC.garde(S, d, garde_meta, lignes, avant=[dict(titre=TITRE_RECAP, pages=n_recap)] if n_recap else None) + 1
+    if n_recap:
+        d.new_page(A3L)
+        if RC.dessiner(S, d, garde_meta, TITRE_RECAP, TX.COLONNES_RECAP, recap, SX.sans_taux(meta), premiere_neuve=False,
+                       format_page=A3L) != n_recap:
+            raise ValueError("le sommaire et le récapitulatif ne comptent pas les mêmes pages")
+        page += n_recap
     rendus, warn = [], []
     for res, p, n in choix:
         nom = str(res["corniere"].get("nom") or "Cornière")

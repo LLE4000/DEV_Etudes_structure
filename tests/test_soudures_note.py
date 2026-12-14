@@ -185,7 +185,7 @@ def ctl_c_du_bureau(pdf: bytes) -> dict:
     p1 = pages(pdf)[1]
     phrase = SP.texte(CB, RB, CB["nom"])
     nombres = ["A = Σ a·Leff = 10 × (130 + 180 + 130) = 4400 mm²", "= 365,7 mm", "J = Ix + Iy = 3086 + 964,5 = 4050 cm⁴",
-               "Mz,G = Mz,R + (xR − xG)·Fy − (yR − yG)·Fx = 0 + (−365,7 × (−32,5) − 0 × 0)/10³ = 11,88 kN·m",
+               "Mz,G = Mz,R + (xR − xG)·Fy − (yR − yG)·Fx = 0 + (−365,7 × (−32,5) − 0 × 0)/10³ = 11,88 kNm",
                "X = x − xG = 270 − 365,7 = −95,68 mm", "qy,F = a·Fy/A = 10 × (−32,5)/4400 × 10³ = −73,86 N/mm",
                "qx,M = −a·Mz,G·Y/J = −10 × 11,88 × 100/4050 × 10² = −293,4 N/mm", "qy = qy,F + qy,M = −73,86 − 280,7 = −354,6 N/mm",
                "|q| = √(qx² + qy²) = √((−293,4)² + (−354,6)²) = 460,3 N/mm", "σ⊥ = (qx·nx + qy·ny + qz·nz)/a = (−293,4 × 0 − 354,6 × (−0,7071) + 0 × 0,7071)/10 = 25,07 N/mm²",
@@ -207,16 +207,18 @@ def ctl_c_du_bureau(pdf: bytes) -> dict:
         "tous les ex æquo : haut et bas": "Haut et bas · bouts libres (270 ; ±100)" in p1,
         "le vrai signe moins": not re.search(r"(?<![\w)])-\d", p1),
         "le cordon et ses longueurs": "haut 150 130 10 1 19,8 %" in p1 and "verticale 200 180 10 2 10,7 %" in p1 and "Σ 500 440" in p1,
-        "le croquis, ses cotes et ses textes": all(x in p1 for x in ("150", "200", "260", "Vy −32,5 kN", "bras 365,68", "Mz,G +11,885 kN·m",
+        "le croquis, ses cotes et ses textes": all(x in p1 for x in ("150", "200", "260", "Vy −32,5 kN", "bras 365,68", "Mz,G +11,885 kNm",
                                                                     "G (365,68 ; 0,00)", "cotes en mm")),
         "les autres lectures, chacune à son point": all(x in p1 for x in ("EC3 simplifiée 22,1 %", "Bureau k 100 (service) 46,9 %",
                                                                           "fvw,d/γF (indicatif) 33,2 %")),
         "les dispositions et leurs références": "Gorges ≥ 3 mm (EN 1993-1-8 §4.5.2(2))" in p1,
         # (NA4 7/7, suit la relecture : les points « à confirmer » du référentiel sont du module — le plafond de σ⊥ est dit par
         # la ligne « où » de son chapitre, l'édition par le bandeau — ; la note n'en fait plus des hypothèses « À confirmer »)
-        "les hypothèses : le modèle, la portée, l'acier ; aucun « À confirmer » du module": all(
-            x in p1 for x in ("Répartition élastique du torseur", "Vérifié ici", "Acier de référence S235, la pièce la plus faible"))
-            and "À confirmer" not in p1 and "la traction seule" in p1,
+        # (13/12/2026, suit la réponse du propriétaire : les hypothèses INDISPENSABLES — la portée, l'acier, le hors
+        # domaine ; la répartition élastique est aux références et aux chapitres du groupe)
+        "les hypothèses : la portée, l'acier, le hors domaine ; aucun « À confirmer » du module": all(
+            x in p1 for x in ("Vérifié ici", "Acier de référence S235, la pièce la plus faible", "Hors domaine"))
+            and "Répartition élastique du torseur" not in p1 and "À confirmer" not in p1 and "la traction seule" in p1,
     }
 
 
@@ -240,7 +242,7 @@ chk("2 plats, efforts de chaque plat : « actions de calcul de chaque plat », l
 t = pages(PDFS["montant CHS"])
 chk("montant CHS 88,9×4 : 15,6 %, ±X, MY,G transporté depuis la hauteur, l'élévation cotée, les axes X, Y, Z",
     "CONFORME η max 15,6 %" in t[1] and "pourtour · ±X" in t[1]
-    and "MY,G = MY,R + (zR − zG)·FX − (xR − xG)·FZ = 0 + (1000 × 1 − 0 × 0)/10³ = 1 kN·m" in t[1]
+    and "MY,G = MY,R + (zR − zG)·FX − (xR − xG)·FZ = 0 + (1000 × 1 − 0 × 0)/10³ = 1 kNm" in t[1]
     and "ÉLÉVATION" in serre(t[1]) and "z 1 000" in t[1] and "CHARGESENAXESX,Y,Z" in serre(t[1]) and "axe neutre" in t[1], t[1][:300])
 t = pages(PDFS["règle du bureau"])
 chk("méthode du bureau : efforts de service (bandeau, vérification), 46,9 % (NA4 7/7 : sans les « À confirmer » du module)",
@@ -285,9 +287,11 @@ deux["cas"].append(copy.deepcopy(ET.cas_actif(ETATS["montant CHS"])))
 deux["cas"][-1]["nom"] = "S2"
 r = json.loads(R.traiter(json.dumps({"module": "soudures", "action": "telecharger", "etat": deux, "quoi": "note_pdf", "infos": {"nom": "Soudures"}})))
 tt = pages(base64.b64decode(r["fichier"]["base64"]))
-chk("une note de deux cas : la garde (son sommaire nomme chaque cas par sa phrase et sa page), puis la page de chaque cas",
-    len(tt) == 3 and "S1 — Plat sur âme" in tt[0] and "S2 — Tube CHS 88,9×4" in tt[0] and "page 3" in tt[0]
-    and "CONFORME η max 19,8 %" in tt[1] and "CONFORME η max 15,6 %" in tt[2], [len(tt), tt[0][-300:]])
+chk("une note de deux cas : la garde (son sommaire nomme le récapitulatif, puis chaque cas par sa phrase et sa page), le "
+    "récapitulatif des soudures (13/12/2026 : à plusieurs cas ; chaque cas, son taux et son statut), puis la page de chaque cas",
+    len(tt) == 4 and "S1 — Plat sur âme" in tt[0] and "S2 — Tube CHS 88,9×4" in tt[0] and "Récapitulatif des soudures" in tt[0]
+    and "page 4" in tt[0] and "Récapitulatif des soudures" in tt[1] and all(x in tt[1] for x in ("19,8 %", "15,6 %", "CONFORME"))
+    and "CONFORME η max 19,8 %" in tt[2] and "CONFORME η max 15,6 %" in tt[3], [len(tt), tt[0][-300:]])
 
 # ================================================================
 print("\n=== 5. Mutations : chaque garantie rougit ===")

@@ -28,6 +28,7 @@ from types import SimpleNamespace
 
 from acier.formats import F, f0
 from acier.note_a3 import composer as CO
+from acier.note_a3 import recapitulatif as RC
 from acier.note_a3 import sans_taux as ST
 from acier.note_a3.conclusion import Conclusion, dessin as dessin_conclusion
 from acier.note_a3.feuille import M
@@ -163,30 +164,18 @@ def bandeau(res, doc, sans):
 
 # ------------------------------------------------------------------ les hypothèses
 def hypotheses(res):
-    """Les hypothèses courtes : le modèle et son état limite, la pose et le mode, la tranche, les jeux, la source de fy
-    (sauf quand l'avertissement du moteur la dit déjà : une fy réduite par l'épaisseur) — sans répéter une limite, une
-    donnée du bandeau ni une valeur du calcul."""
-    g, mat, cfg, mode = res["geometrie"], res["materiau"], res["configuration"], res["mode"]
+    """Les hypothèses INDISPENSABLES (réponse du propriétaire du 13/12/2026 : « juste les hypothèses indispensables ») :
+    ce que la note couvre (des contraintes admissibles, pas une justification EC3 aux états limites ; ou l'ELU), et la
+    prémisse de l'équilibre en configuration A que ni le bandeau ni un chapitre ne disent (le mur sans frottement). Le
+    reste s'en va, l'écran le garde : la configuration et la méthode (le bandeau), la tranche (« b = L » sur chaque
+    tableau, « a = L » au bandeau), τ = R/(b·t) et le pivot (les en-têtes, YH = Y − e/2, « bras = Y′ − yc »), les
+    maxima du congé hors verdict (leurs lignes), le contact au bout libre de la configuration B (« bras = ya − c » et sa
+    réserve), la combinaison de chaque vérification (son tableau), le partage entre les ancrages (« Efforts par
+    ancrage »), la source de fy (les limites : la nuance et e)."""
     out = ["Contraintes admissibles sur les efforts ELS non majorés : pas une justification EC3 aux états limites."
-           if mat["etat_limite"] == E.ELS else "ELU : la réaction R est saisie à l'ELU (critère de von Mises)."]
-    conf = f"Configuration {cfg} ({E.LIBELLES_CONFIGURATION[cfg]})"
-    if cfg == "B":
-        out.append(f"{conf}, équilibre imposé : contact au bout libre, N = −R dans l'aile verticale, moment constant de "
-                   "l'ancrage à l'angle.")
-    elif mode == E.HISTORIQUE:
-        out.append(f"{conf}, méthode historique (classeur P8) : pivot e/2, τ = R/(L·t) dans les deux ailes ; maxima du "
-                   "congé hors verdict.")
-    else:
-        out.append(f"{conf}, équilibre, frottement nul au mur : pivot yc, cisaillement d'ancrage à uV du nu ; N = +R, "
-                   "V = H dans l'aile verticale.")
-    n = g["n"]
-    out.append("Tranche courte : L est la largeur de toutes les sections ; "
-               + (f"les {n} ancrages se partagent R et la traction." if n > 1 else "l'ancrage reprend R et la traction."))
-    nc = len(res["combinaisons"])
-    out.append(f"Enveloppe des {nc} combinaisons de jeux : chaque vérification nomme la sienne." if nc > 1
-               else "Sans jeu : une combinaison.")
-    if not any(a["code"] == "fy_epaisseur" for a in res["avertissements"]):
-        out.append(f"fy selon l'épaisseur : {texte(mat['source_fy'])}.")
+           if res["materiau"]["etat_limite"] == E.ELS else "ELU : la réaction R est saisie à l'ELU (critère de von Mises)."]
+    if res["configuration"] != "B" and res["mode"] != E.HISTORIQUE:
+        out.append("Équilibre : frottement nul au mur.")
     return out
 
 
@@ -227,6 +216,25 @@ def recap_fin(res, sans):
     out.append((("Dimensionnant : " if sans else "Taux maximal " + pct_vu(res["taux_max"], v_gov["ok"]) + " — dimensionnant : ")
                 + gv["nom"], res["statut"] == MO.OK))
     return out
+
+
+# le récapitulatif d'un document de PLUSIEURS cornières (décision du 13/12/2026 : le kit, ``recapitulatif``) : la
+# cornière, son profil et son acier, sa configuration ; la réaction et la tranche, et la dimensionnante dessous
+COLONNES_RECAP = (RC.Colonne("CORNIÈRE", 30), RC.Colonne("PROFIL", 190), RC.Colonne("CONFIGURATION", 400, gras=False))
+
+
+def ligne_recap(res, sans):
+    """Une cornière au récapitulatif du document (``recapitulatif.Element``) : les mots et le taux de son bandeau (le
+    verdict, « η max » à une décimale, la dimensionnante et sa combinaison)."""
+    gv = res["gouvernant"]
+    v_gov = next(v for v in res["verifications"] if v["cle"] == gv["cle"])
+    libelle, cle = STATUTS[res["statut"]]
+    g = res["geometrie"]
+    return RC.Element([res["corniere"].get("nom") or "Cornière", f"{res['section']['designation']} {res['materiau']['nuance']}",
+                       f"Configuration {res['configuration']} · {E.LIBELLES_MODE[res['mode']]} · {res['materiau']['etat_limite']}"],
+                      None if sans else pct_vu(res["taux_max"], v_gov["ok"]), libelle, cle,
+                      f"R = {F(res['efforts']['R'], 2)} kN ({res['materiau']['etat_limite']}) · L = {f0(g['L'])} mm",
+                      f"{gv['nom']} · {gv['combinaison']['libelle']}")
 
 
 def conclusion(res, sans):

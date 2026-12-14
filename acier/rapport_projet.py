@@ -192,12 +192,17 @@ def lignes_sommaire(elems, style, a3=False):
 
 
 def ligne_recap_sommaire(n_recap, sous, a3=False):
-    """La ligne « Récapitulatif des assemblages » du sommaire ; en A3, sans le sous-titre qui dit ce qu'il contient."""
+    """La ligne « Récapitulatif des assemblages » du sommaire ; en A3, sans le sous-titre qui dit ce qu'il contient ;
+    aucune quand le document n'a pas de récapitulatif (un seul assemblage : ``pages_recap``)."""
+    if not n_recap:
+        return []
     return [dict(titre=TITRE_RECAP, pages=n_recap)] if a3 else [dict(titre=TITRE_RECAP, sous=sous, pages=n_recap)]
 
 
 def pages_recap(n_elems):
-    return max(1, -(-n_elems // CAP_RECAP))
+    """Les pages du récapitulatif : la règle du kit (``recapitulatif.pages`` — aucune pour un seul assemblage, décision
+    du propriétaire du 13/12/2026 : son bandeau suffit)."""
+    return RC.pages(n_elems, CAP_RECAP)
 
 
 # les colonnes du récapitulatif des assemblages (le kit : ``acier/note_a3/recapitulatif``, une source avec le choix de
@@ -250,7 +255,7 @@ def generer_rapport(projet, infos):
 
     out = pymupdf.open()
     out.insert_pdf(pymupdf.open(stream=tete, filetype="pdf"))
-    toc = [[1, "Récapitulatif", n_garde + 1]]
+    toc = [[1, "Récapitulatif", n_garde + 1]] if n_recap else []
     page = n_garde + n_recap + 1
     for (e, info, pdf, n), lg in zip(elems, lignes):
         out.insert_pdf(pymupdf.open(stream=pdf, filetype="pdf"))

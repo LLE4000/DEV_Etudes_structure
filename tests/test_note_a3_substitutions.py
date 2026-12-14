@@ -776,7 +776,9 @@ for racine in ("acier", "api_web", "modules", "site"):
         for f in fs:
             if not f.endswith(".py") or f.startswith(("developpement", "note_a3")):
                 continue
-            if os.path.join(d, f) == os.path.join("api_web", "note_profil_page.py"):   # la note A3 du choix de profilé (NA4 3/7)
+            # la note A3 du choix de profilé (NA4 3/7) : sa page, et ses vues (13/12/2026 : elles écrivent leurs dessins avec
+            # la règle des unités du kit, ``acier/note_a3/developpement.unites``)
+            if os.path.join(d, f) in (os.path.join("api_web", "note_profil_page.py"), os.path.join("api_web", "note_profil_vues.py")):
                 continue
             p = os.path.join(d, f)
             with open(p, encoding="utf-8") as fh:

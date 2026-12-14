@@ -279,41 +279,93 @@ def _blocage_dit(rv: Dict) -> bool:
     return any(L.get("manque") for L in rv["ame"].get("lieux") or ())
 
 
+# (13/12/2026) les hypothèses INDISPENSABLES seulement (le propriétaire : « Trop long, juste les hypothèses
+# indispensables » ; 8 lignes au plus) : une hypothèse reste si, sans elle, un vérificateur pourrait se tromper sur le
+# résultat ou sur ce que la note couvre — une PRÉMISSE du cas que ni le bandeau ni un chapitre ne disent (les appuis en
+# fourche, une semelle tenue, une donnée non saisie prise du côté défavorable, un déversement empêché, un moment
+# critique donné), la SOURCE d'un coefficient qu'un chapitre imprime sans elle (la classe ou la courbe de déversement,
+# les courbes de flambement quand un flambement est vérifié), CE QUE LA NOTE NE COUVRE PAS (la torsion, l'âme sous force
+# concentrée, « Non vérifiés »). Le reste s'en va — l'écran le garde : ce que les limites, les chapitres, le bandeau ou
+# les références disent (les combinaisons et leurs γ, fy et sa source, la classe de section que trahissent Wpl ou Wel,
+# la méthode de l'interaction, la source de Mcr, le type d'ouvrage), la mécanique du module (« 3,9 = … », kc, C1, It
+# et Iw, une condition satisfaite de l'âme), la flèche en information. Le début de chaque hypothèse du moteur gardée :
+GARDEES = {
+    "historique": ("Déversement (classeurs", "Déversement : variante", "Déversement (doc p. 18", "Déversement empêché",
+                   "Tube rond ou carré", "Bords des semelles non saisis", "Fabrication du tube non saisie", "L_cr,",
+                   "Tolérance de 5 % retirée"),
+    "ec3": ("Déversement : tronçon", "Déversement empêché", "Moment critique donné", "Variante du couple", "M_y,Ed < 0",
+            "PRS bisymétrique déclaré", "Âme de classe 3", "Charges appliquées", "Appui", "L_cr,", "Flambement par torsion",
+            "Effort tranchant élevé : limite"),
+    DV.AME: ("Efforts imposés : les appuis", "Encastrement : un assemblage", "Appuis par l'âme", "Semelle chargée tenue",
+             "Voilement par cisaillement : sans raidisseur", "Le déversement suppose des appuis en fourche"),
+}
+COURBES = "Courbes de flambement"            # la source des α d'un flambement : gardée quand la méthode en vérifie un
+FOURCHE = "appuis en fourche"                # dit une fois : par l'Eurocode 3, sinon par l'âme
+# « Non vérifiés » : ce que la barre de la note pourrait laisser croire couvert ; les autres limites du module (ses
+# modèles fixes, Mz d'une barre chargée — la torsion le dit —, les raidisseurs intermédiaires — l'âme le dit) : l'écran
+NON_VERIFIES_ECRAN = ("la torsion", "les raidisseurs intermédiaires", "la flexion d'axe faible", "un appui intermédiaire")
+TASSEMENTS = "les tassements d'appui"        # une barre continue seulement
+
+
+# une hypothèse gardée dont la fin est le calcul d'un chapitre : elle garde sa prémisse, le détail reste au chapitre
+# (comme les assemblages : ``note_a3_mots``) — l'âme de classe 3 d'un PRS (décision n° 11 : « classe 2 efficace »), dont
+# le chapitre de la flexion calcule les bandes (« b = 20·εw·tw ») et le trou
+DETAIL_AU_CHAPITRE = ("Âme de classe 3",)
+
+
+def sans_detail(h: str) -> str:
+    """L'hypothèse ``h`` (gardée) sans le détail que son chapitre calcule (``DETAIL_AU_CHAPITRE``)."""
+    if h.startswith(DETAIL_AU_CHAPITRE) and " : " in h:
+        return h[:h.index(" : ")] + "."
+    return h
+
+
+def indispensable(k: str, h: str, x: Optional[Dict] = None) -> bool:
+    """L'hypothèse ``h`` du moteur (méthode ou âme ``k``, son résultat ``x``) est-elle imprimée ? (``GARDEES``)"""
+    if h.startswith(COURBES):
+        return any("lambement" in (v.get("titre") or "") for v in (x or {}).get("verifications") or ())
+    return h.startswith(GARDEES.get(k, ()))
+
+
+def non_verifies(el: Dict) -> str:
+    """« Non vérifiés : … » : les limites du module (``profil_mots.limites``) que cette barre pourrait laisser croire
+    couvertes (``NON_VERIFIES_ECRAN`` : les autres restent à l'écran)."""
+    continue_ = el["mode"] == "chargee" and len(el.get("travees") or ()) > 1
+    return "Non vérifiés : " + " ; ".join(t for t in M.limites(bool(el.get("prs"))) if not t.startswith(NON_VERIFIES_ECRAN)
+                                          and (t != TASSEMENTS or continue_)) + "."
+
+
 def tri(el: Dict, rv: Dict) -> tuple:
-    """(les hypothèses, les points « À VÉRIFIER » du cas) : les hypothèses communes (les combinaisons, le type d'ouvrage,
-    la torsion), puis celles de chaque méthode imprimée et de l'âme, chacune précédée de son nom et ses articles de leur
-    norme ; la flèche (une information) ; ce que la note ne vérifie pas. NA4 7/7 : rien de ce que la note dit ailleurs ;
-    aucun mot du code (``propre``) ; un point « À VÉRIFIER » du cas est une RÉSERVE — la conclusion le nomme
-    (``reserves``), les hypothèses ne le portent pas (la borne d'un lieu bloqué : ses chapitres et la conclusion)."""
-    out: List[str] = []
+    """(les hypothèses, les points « À VÉRIFIER » du cas) : la torsion, puis les hypothèses INDISPENSABLES de chaque
+    méthode imprimée et de l'âme (``GARDEES``, 13/12/2026), chacune précédée de son nom et ses articles de leur norme ;
+    ce que la note ne vérifie pas (``non_verifies``). NA4 7/7 : aucun mot du code (``propre``) ; un point « À VÉRIFIER »
+    du cas est une RÉSERVE — la conclusion le nomme (``reserves``), les hypothèses ne le portent pas (la borne d'un lieu
+    bloqué : ses chapitres et la conclusion) ; les points « À VÉRIFIER » viennent de TOUTES les hypothèses du moteur,
+    imprimées ou non."""
+    out: List[tuple] = []                                    # (l'hypothèse écrite, imprimée ?)
     if el["mode"] == "chargee":
-        out += [SOURCES_NOTE + h[len(SOURCES_MOTEUR):] if h.startswith(SOURCES_MOTEUR) else h
+        out += [(SOURCES_NOTE + h[len(SOURCES_MOTEUR):] if h.startswith(SOURCES_MOTEUR) else h, False)
                 for h in CO_.hypotheses(el["combinaisons"], ST.cas_complets(el, MO.section_de(el)), PA.jeu(el["parametres"]))
                 if not _ailleurs(h)]
-    out.append(f"Type d'ouvrage : {'bâtiment' if el.get('ouvrage') == 'batiment' else 'autre qu’un bâtiment'}.")
-    out.append(propre(M.HYPOTHESE_TORSION))
-    solveur = _solveur_dit(rv)
+    out.append((propre(M.HYPOTHESE_TORSION), True))
     for k, x in rv["methodes"].items():
         propres = [h for h in x["hypotheses"] if not _ailleurs(h)]
         if k == "historique" and (el.get("historique") or {}).get("tolerance_retiree"):
             propres.append("Tolérance de 5 % retirée (13.2 point 5).")
-        if k == "ec3":
-            propres += [h for h in propres_ec3(el, x) if not (solveur and h == MOT_MCR_SOLVEUR)]
-        out += [_prefixe(COURT[k], propre(h, NORMES.get(k, ""))) for h in propres]
+        out += [(_prefixe(COURT[k], propre(sans_detail(h), NORMES.get(k, ""))), indispensable(k, h, x)) for h in propres]
     a = rv["ame"]
     if a["verifications"] or a["lieux"]:
         borne = _blocage_dit(rv)
-        out += [_prefixe(COURT[DV.AME], propre(h, NORMES[DV.AME])) for h in a["hypotheses"]
-                if not _ailleurs(h) and not (borne and h == AM.BORNE_HYPOTHESE)]
-    fl = (rv.get("statique") or {}).get("fleche")
-    if fl and fl.get("valeur"):
-        rapport = f" (L/{F(fl['rapport'], 0)})" if fl.get("rapport") else ""
-        out.append(f"Flèche de service, en information : {F(abs(fl['valeur']), 1)} mm{rapport} sous {fl['combinaison']}, "
-                   f"x = {F(fl['x'], 2)} m.")
-    out.append("Non vérifiés : " + " ; ".join(t for t in M.limites(bool(el.get("prs"))) if M.TORSION not in t) + ".")
+        fourche = any(FOURCHE in h.lower() for h, garde in out if garde)
+        out += [(_prefixe(COURT[DV.AME], propre(h, NORMES[DV.AME])), indispensable(DV.AME, h) and not (fourche and FOURCHE in h.lower()))
+                for h in a["hypotheses"] if not _ailleurs(h) and not (borne and h == AM.BORNE_HYPOTHESE)]
+    out.append((non_verifies(el), True))
     hyp, a_verifier = [], []
-    for h in out:
-        (a_verifier if A_VERIFIER in h else hyp).append(notation(h))
+    for h, garde in out:
+        if A_VERIFIER in h:
+            a_verifier.append(notation(h))
+        elif garde:
+            hyp.append(notation(h))
     return hyp, a_verifier
 
 
@@ -424,6 +476,10 @@ def bloc(R_: DV.Resultat, c: DV.Verification, sans: bool, gouverne: bool) -> Blo
     dev = DV.developpement(R_, c)
     b = CO.bloc(dev, c.key, titre(v), v["reference"], c.eta, c.ok, sans, gouverne=gouverne, en_verdict=juge,
                 mot="" if juge else _mot(v))
+    fig = VU.figure_contraintes(R_.r, c.methode, v)
+    if fig is not None:                              # (13/12/2026) sous les formules, avant les remarques et le verdict
+        der = max((i for i, L in enumerate(b.lignes) if isinstance(L, Ligne) and not L.pleine), default=len(b.lignes) - 1)
+        b.lignes.insert(der + 1, fig)
     if sans:                                         # un écart relatif dit dans un message (« (+16 %) ») : sans les taux, retiré
         for L in b.lignes:
             if isinstance(L, Ligne) and L.pleine:

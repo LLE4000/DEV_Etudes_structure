@@ -1342,32 +1342,42 @@ with Muter(VU_SO, "a_une_gorge", lambda R_: False, VU_PR, "vues", lambda el, r: 
 chk(f"mutation — la colonne grise d'avant (le croquis seul, la section seule) : {so17m['C du bureau'][1]:.2f} et "
     f"{pr17m[1]:.2f} de la colonne, le contrôle rougit", so17m["C du bureau"][1] < 0.6 and pr17m[1] < 0.75, (so17m, pr17m))
 
-# le récapitulatif d'un document : UN dessin (le kit), les mêmes mots pour les assemblages et les barres
+# le récapitulatif d'un document : UN dessin (le kit), les mêmes mots pour les assemblages et les barres — et (13/12/2026)
+# pour les cornières et les soudures, qui en ont un à plusieurs éléments ; un document d'un élément n'en a plus (le
+# récapitulatif de chaque module est lu sur un document de DEUX éléments : sa page 2)
 
 
 def recaps17():
     import base64
     a_ = NA.fichier({"version": 1, "assemblages": [asm("plat_ame"), asm("doubles_cornieres")], "actif": 0}, {"nom": "Essai"})
-    with pymupdf.open(stream=base64.b64decode(a_["base64"]), filetype="pdf") as dd:
-        ta_ = dd[1].get_text()
-    with pymupdf.open(stream=N3_PR.generer_note(copy.deepcopy(CAS_PR[0][1]), {"nom_projet": "Essai"}), filetype="pdf") as dd:
-        tb_ = dd[1].get_text()
-    return re.sub(r"\s+", " ", ta_), re.sub(r"\s+", " ", tb_)
+    b_ = copy.deepcopy(CAS_PR[0][1])
+    b_["elements"].append(dict(copy.deepcopy(b_["elements"][0]), nom="B2"))
+    s_ = S_SO.etat_bureau()
+    s_["cas"].append(dict(copy.deepcopy(S_SO.etat_montant()["cas"][0]), nom="S2"))
+    pdfs_ = [base64.b64decode(a_["base64"]), N3_PR.generer_note(b_, {"nom_projet": "Essai"}),
+             N3_CO.generer_note({"version": 2, "cornieres": [M_CO.nouvelle_corniere(), dict(M_CO.nouvelle_corniere(), nom="C2")]},
+                                {"nom_projet": "Essai"}),
+             N3_SO.generer_document(s_, {"nom_projet": "Essai"})]
+    out_ = []
+    for pdf_ in pdfs_:
+        with pymupdf.open(stream=pdf_, filetype="pdf") as dd:
+            out_.append(re.sub(r"\s+", " ", dd[1].get_text()))
+    return out_
 
 
 def mots17(t_):
     return [m_ for m_ in ("T A U X", "É T A T", "N °") if m_ in t_] + (["dimensionnant :"] if "dimensionnant :" in t_ else [])
 
 
-ra17, rb17 = recaps17()
-chk("récapitulatif des documents : un seul dessin (acier/note_a3/recapitulatif) — les assemblages et les barres ont les mêmes "
-    "en-têtes (N°, TAUX, ÉTAT) et « dimensionnant : », plus « η MAX » ni « dimensionnante : »",
-    mots17(ra17) == mots17(rb17) == ["T A U X", "É T A T", "N °", "dimensionnant :"]
-    and "η MAX" not in ra17 + rb17 and "dimensionnante :" not in ra17 + rb17, (ra17[:200], rb17[:200]))
+r17 = recaps17()
+chk("récapitulatif des documents : un seul dessin (acier/note_a3/recapitulatif) — les assemblages, les barres, les cornières et "
+    "les soudures (deux éléments chacun) ont les mêmes en-têtes (N°, TAUX, ÉTAT) et « dimensionnant : », plus « η MAX » ni "
+    "« dimensionnante : »", all(mots17(t_) == ["T A U X", "É T A T", "N °", "dimensionnant :"] for t_ in r17)
+    and not any("η MAX" in t_ or "dimensionnante :" in t_ for t_ in r17), [t_[:160] for t_ in r17])
 with Muter(RC_, "TAUX", "TAUX DE TRAVAIL"):
-    ra17m, rb17m = recaps17()
-chk("mutation — l'en-tête du kit changé : les deux récapitulatifs changent ensemble (une source), le contrôle d'en-tête rougit",
-    "T A U X D E T R A V A I L" in ra17m and "T A U X D E T R A V A I L" in rb17m)
+    r17m = recaps17()
+chk("mutation — l'en-tête du kit changé : les quatre récapitulatifs changent ensemble (une source), le contrôle d'en-tête rougit",
+    all("T A U X D E T R A V A I L" in t_ for t_ in r17m))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

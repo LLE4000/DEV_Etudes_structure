@@ -70,6 +70,10 @@ from api_web import assemblages as A  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import note_assemblages as NA  # noqa: E402
 from api_web import pdf_reunion as PR  # noqa: E402
+from acier.note_a3 import recapitulatif as RC  # noqa: E402
+# (13/12/2026, le harnais SUIT la décision du propriétaire : un récapitulatif seulement à plusieurs éléments) la première page
+# de la note d'un document d'UN assemblage : la 2 (la garde, puis la note) ; avant, la 3 (la garde, le récapitulatif)
+P1 = 2 + RC.pages(1)
 from acier.assemblages import note_a3 as NA3  # noqa: E402
 
 OK, KO = [], []
@@ -264,7 +268,7 @@ def controle_eclisses(nom, el, r, pdf, p1, e):
     for c in combis:
         # (12/12/2026, le harnais SUIT) le chapitre « Combinaisons » de la note A3 : N, V, M, F sup., F inf. et le taux
         # (le boulon d'âme le plus chargé est dans les chapitres de l'âme)
-        ln = ligne_combinaison(pdf, 3, c["nom"])
+        ln = ligne_combinaison(pdf, P1, c["nom"])
         if not ln or len(ln) != 7 or ln[-1] != "%":
             ecarts.append((nom, "combinaison", c["nom"], ln))
             continue
@@ -329,12 +333,12 @@ def controle_cas(liste):
         seule = gen.generer_note(R, RP.infos_note(NA.infos_projet(INFOS), el))
         if a3:                                   # ses pages : celles du calcul, puis le plan sur la sienne
             PAGES_A3[nom] = gen.dernier_rendu.note.pages + 1        # les pages de calcul, puis le plan (sa page)
-        p1 = texte(pdf, 3, 3)
+        p1 = texte(pdf, P1, P1)
         e = chiffres_ecran(r)
         # 2a. les pages de l'assemblage sont celles de son générateur seul (après la garde et le récapitulatif) — leur
         # NOMBRE est relevé pour le contrôle qui suit : 2 par assemblage, davantage pour le joint par éclisses
         PAGES[nom] = n_seule = PR.nombre_de_pages(seule)
-        if PR.nombre_de_pages(pdf) != 2 + n_seule or texte(pdf, 3, 2 + n_seule) != texte(seule):
+        if PR.nombre_de_pages(pdf) != P1 - 1 + n_seule or texte(pdf, P1, P1 - 1 + n_seule) != texte(seule):
             ecarts.append((nom, "pages ≠ note seule"))
         # 2b. le taux de tête et le verdict
         m = _ETA_PDF.search(p1)
@@ -386,7 +390,12 @@ def controle_cas(liste):
         boulon = u.get("boulon_u") or u.get("tige_u") or ""
         if boulon and (boulon not in p1 or boulon not in r["resultat"]):
             ecarts.append((nom, "boulon", boulon))
-        # 2e. le récapitulatif : la ligne de l'assemblage porte le taux de la tête de l'écran et l'état du moteur
+        # 2e. (13/12/2026) un assemblage seul n'a pas de récapitulatif : son bandeau (2b) porte le taux de la tête de l'écran
+        # et l'état du moteur — ni page « Récapitulatif », ni ligne au sommaire ; à plusieurs : la ligne de l'assemblage
+        if not RC.pages(1):
+            if RP.TITRE_RECAP in texte(pdf, 1, P1):          # (« Récapitulatif des assemblages » : la page du document)
+                ecarts.append((nom, "un récapitulatif pour un assemblage seul"))
+            continue
         recap = [ln for ln in texte(pdf, 2, 2, layout=True).splitlines() if re.match(r"\s*01\s", ln)]
         attendu = "> 999 %" if eta_ecran >= 999 else e["taux"]          # hors échelle : comme la note de l'assemblage
         # (NA2, 10/12/2026 — le harnais SUIT : une note dont tous les assemblages sont convertis est en A3 et son
@@ -431,11 +440,16 @@ for saisies in (((["v", "e2b_u"], 22),), ((["v", "e2b_u"], 24),), ((["v", "e1_u"
         break
 
 
+# (13/12/2026) le récapitulatif n'existe qu'à plusieurs éléments : la géométrie y est lue dans un document de DEUX
+# assemblages (celui où elle gouverne, en tête, puis un plat d'âme par défaut)
+SECOND = asm("plat_ame", "A2")
+
+
 def controle_geometrie(el):
     R = A._bilan(A._cfg(el), el)["R"]
     r = ecran(el)
     e = chiffres_ecran(r)
-    _rep, pdf = note(el)
+    _rep, pdf = note(el, SECOND)
     ligne = [ln for ln in texte(pdf, 2, 2, layout=True).splitlines() if re.match(r"\s*01\s", ln)]
     suite = texte(pdf, 2, 2)
     # (NA2, relecture du 10/12/2026 — le harnais SUIT : une note dont tous les assemblages sont convertis est en A3,
@@ -453,7 +467,7 @@ if chk("un état où la géométrie gouverne la tête de l'écran (pince non con
     # récapitulatif le taux de l'écran. (13/12/2026, relecture NA3 — le harnais SUIT : une seule règle, celle de
     # l'écran, pour le bandeau de la note, la fin de son récapitulatif, le récapitulatif du site et celui de Streamlit
     # — acier/assemblages/taux_assemblage.py ; l'écrit, MODULES_SITE.md, le dit, et ce contrôle le lie à la mesure)
-    p_geo = texte(note(GEO)[1], 3, 3)
+    p_geo = texte(note(GEO)[1], P1, P1)
     m_geo = _ETA_PDF.search(p_geo)
     eta_page, eta_tete = (pourcent(m_geo.group(1)) if m_geo else None), pourcent(chiffres_ecran(ecran(GEO))["taux"])
     with open(os.path.join(RACINE, "docs", "site", "MODULES_SITE.md"), encoding="utf-8") as fh:
@@ -488,9 +502,10 @@ chk("… mêmes signets", ds.get_toc() == dt.get_toc(), (ds.get_toc()[:3], dt.ge
 chk("… même titre et même auteur", (ds.metadata["title"], ds.metadata["author"]) == (dt.metadata["title"], dt.metadata["author"]),
     (ds.metadata, dt.metadata))
 if GEO is not None:
-    pr = {"assemblages": [{"id": 1, "type": GEO["type"], "values": GEO["values"], "visserie": GEO["visserie"]}], "suivant": 2}
+    pr = {"assemblages": [{"id": i_ + 1, "type": x_["type"], "values": x_["values"], "visserie": x_["visserie"]}
+                          for i_, x_ in enumerate((GEO, SECOND))], "suivant": 3}
     st_ = texte(RP.generer_rapport(pr, NA.infos_projet(INFOS)), 2, 2)
-    si_ = texte(note(GEO)[1], 2, 2)
+    si_ = texte(note(GEO, SECOND)[1], 2, 2)
     # (13/12/2026, relecture NA3 — le harnais SUIT : le rapport de Streamlit écrit la même ligne que le site,
     # note_a3.ligne_recap ; seule différait la ligne du récapitulatif, le taux et la cause de l'écran)
     chk("géométrie : le récapitulatif de Streamlit est celui du site, ligne pour ligne (le taux et la cause de l'écran)",
@@ -558,7 +573,7 @@ chk("garde : chantier → PROJET, nom de la note → PARTIE, indice, date ; le n
 r, pdf = note(asm("plat_ame", "A1"), infos={"nom": "Halle B"})
 g = texte(pdf, 1, 1, layout=True)
 chk("garde : sans chantier, le nom de la note est le PROJET ; l'assemblage porte son repère (« A1 » en tête de sa note)",
-    re.search(r"PROJET\s+Halle B", g) and "Halle B · A1" not in g and "A1" in texte(pdf, 3, 3), g[:300])
+    re.search(r"PROJET\s+Halle B", g) and "Halle B · A1" not in g and "A1" in texte(pdf, P1, P1), g[:300])
 # (09/11/2026) TOUJOURS la note du site : sans nom ni chantier, le projet est « Assemblages » (le nom du fichier), jamais
 # le « Projet » saisi dans un assemblage ; sans indice, celui d'une note neuve du site (« A »), comme les cinq autres modules
 chk("infos_projet : la correspondance site → projet Streamlit (la note du site seule)",

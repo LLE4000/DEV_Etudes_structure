@@ -1813,6 +1813,161 @@ chk("le paquet de la note : le relevé de la construction trouve, pour chaque mo
     "kit ; le paquet construit (note.zip, et moteur.zip pour api_web) porte tout ce que ces notes chargent",
     not any(manque_rel.values()) and not manque_zip and all(f_ in dans_note for f_ in KIT13), (manque_rel, manque_zip))
 
+# ===================================================================== 14. les réponses du propriétaire (13/12/2026)
+print("— 14. Les réponses du 13/12/2026 : un récapitulatif seulement à plusieurs éléments, les moments en « kNm » dans "
+      "toutes les notes acier, les hypothèses du choix de profilé en 8 lignes au plus")
+from acier.note_a3 import feuille as FE_G, recapitulatif as RC_G  # noqa: E402
+from api_web import note_profil_vues as VU_PR, profil_mots as M_PR  # noqa: E402
+
+
+def genres14(pdf):
+    """Le genre de chaque page d'un document : « garde » (son sommaire), « recap » (le titre du récapitulatif, 18 pt),
+    « note » (une page de calcul ou un plan)."""
+    out = []
+    with pymupdf.open(stream=pdf, filetype="pdf") as d_:
+        for pg_ in d_:
+            sp_ = [x_ for b_ in pg_.get_text("dict")["blocks"] for ln_ in b_.get("lines", []) for x_ in ln_["spans"]]
+            if "SOMMAIRE" in pg_.get_text().replace(" ", ""):
+                out.append("garde")
+            elif any(abs(x_["size"] - 18) < 0.2 and x_["text"].startswith("Récapitulatif") for x_ in sp_):
+                out.append("recap")
+            else:
+                out.append("note")
+    return out
+
+
+def soudures_deux14():
+    e_ = S_SO.etat_bureau()
+    c2_ = copy.deepcopy(S_SO.etat_montant()["cas"][0])
+    c2_["nom"] = "S2"
+    e_["cas"].append(c2_)
+    return e_
+
+
+# un document par module, d'UN élément puis de PLUSIEURS — le chemin du site (le routeur)
+DOCS14 = [("assemblages", 1, {"version": 1, "assemblages": [asm("plat_ame", "A1")], "actif": 0}),
+          ("assemblages", 2, {"version": 1, "assemblages": [asm("plat_ame", "A1"), asm("doubles_cornieres", "A2")], "actif": 0}),
+          ("profil", 1, dict(CAS_PR)["défaut"]), ("profil", 3, RICHES13["profil"]),
+          ("corniere", 1, S_CO.nouvel_etat()), ("corniere", 3, RICHES13["corniere"]),
+          ("soudures", 1, S_SO.etat_bureau()), ("soudures", 2, soudures_deux14())]
+
+
+def fautes_recap14():
+    """Un récapitulatif seulement à plusieurs éléments (décision du 13/12/2026, la règle du kit : ``recapitulatif.pages``) :
+    un élément seul, la garde puis sa note, sans ligne « Récapitulatif » au sommaire ; plusieurs, la garde, le
+    récapitulatif (ses pages, juste après la garde) et sa ligne au sommaire."""
+    f_ = []
+    for cle_, n_, e_ in DOCS14:
+        pdf_ = site_(cle_, e_)
+        g_ = genres14(pdf_)
+        somm_ = "Récapitulatif" in textes(pdf_, 1, 1)[0]
+        n_rc = 0 if n_ < 2 else 1          # (la décision, écrite ici : un récapitulatif à partir de deux éléments)
+        attendu_ = g_[:1] == ["garde"] and g_.count("recap") == n_rc and g_[1:1 + n_rc] == ["recap"] * n_rc and somm_ == bool(n_rc)
+        if not attendu_:
+            f_.append((cle_, n_, g_[:4], somm_))
+    return f_
+
+
+f14r = fautes_recap14()
+chk("un document d'UN élément n'a pas de récapitulatif (la garde puis sa note, aucune ligne « Récapitulatif » au "
+    "sommaire) ; à plusieurs, la garde puis le récapitulatif — les quatre modules : assemblages, barres, cornières, "
+    "soudures (ces deux derniers le gagnent)", not f14r and RC_G.MIN_ELEMENTS == 2, f14r)
+min_ = RC_G.MIN_ELEMENTS
+RC_G.MIN_ELEMENTS = 1
+try:
+    f14r_m = fautes_recap14()
+finally:
+    RC_G.MIN_ELEMENTS = min_
+chk("mutation — la règle d'avant (un récapitulatif même pour un élément seul) : le contrôle rougit",
+    len(f14r_m) >= 4, f14r_m)
+
+# les moments en « kNm » : une règle (le kit, ``developpement.UNITES_A3``), écrite par le papier des notes
+# (``feuille.Ecriture`` : la page de calcul, la garde, le récapitulatif) et par les dessins SVG de la note des barres
+# (``note_profil_vues.dessin``) ; les écrans gardent « kN·m »
+UNITES14 = [(c_, n_, e_) for c_, n_, e_ in DOCS14] + [("profil", 1, e_) for _n, e_ in CAS_PR] + [
+    ("soudures", 1, e_) for _n, e_ in CAS_SO[:4]] + [
+    ("assemblages", 1, {"version": 1, "assemblages": [asm("eclisses", "E1")], "actif": 0}),
+    ("assemblages", 1, {"version": 1, "assemblages": [asm("platine_beton", "P1")], "actif": 0})]
+
+
+def fautes_unites14():
+    f_, n_knm = [], 0
+    for cle_, _n, e_ in UNITES14:
+        t_ = plat(textes(site_(cle_, e_)))
+        if re.search(r"kN·m(?!m)", t_):
+            f_.append((cle_, re.findall(r".{25}kN·m.{5}", t_)[:2]))
+        n_knm += len(re.findall(r"kNm(?!m)", t_))
+    return f_, n_knm
+
+
+f14u, n14u = fautes_unites14()
+chk(f"les moments en « kNm » dans toutes les notes acier ({len(UNITES14)} documents des quatre modules, {n14u} moments) : "
+    "aucun « kN·m » (textes, tableaux, garde, récapitulatif, dessins) ; les écrans gardent le leur (les unités des efforts "
+    "de l'écran des barres)", not f14u and n14u > 100 and "kN·m" in [u_ for _c, _s, u_, _a in M_PR.EFFORTS]
+    and D.unite("kN·m") == "kNm", f14u)
+u_fe, u_vu = FE_G.unites, VU_PR.unites
+FE_G.unites = VU_PR.unites = (lambda t_: t_)
+try:
+    f14u_m, _n = fautes_unites14()
+finally:
+    FE_G.unites, VU_PR.unites = u_fe, u_vu
+chk("mutation — le papier et les dessins sans la règle des unités : « kN·m » revient, le contrôle rougit",
+    len(f14u_m) >= 5, len(f14u_m))
+
+# les hypothèses du choix de profilé : les INDISPENSABLES, 8 lignes imprimées au plus (lues sur le PDF : les lignes à
+# 6,9 pt sous le titre « HYPOTHÈSES », à son abscisse)
+PRS14 = P_PR.etat_de([dict(P_PR.barre_neuve("PRS-C"), profil="PRS", nuance="S235", travees=[28.0],
+                           prs={"b1": 300.0, "t1": 30.0, "hw": 1420.0, "tw": 25.0, "b2": 500.0, "t2": 50.0, "a": None,
+                                "bords": "oxycoupes", "nom": None},
+                           maintiens=[{"x": 28.0 * i_ / 9, "genre": "haut", "neglige": False} for i_ in range(1, 9)])])
+MAX_HYP_PR = 8
+
+
+def lignes_hypotheses14(pdf):
+    out = []
+    with pymupdf.open(stream=pdf, filetype="pdf") as d_:
+        for pg_ in d_:
+            sp_ = [x_ for b_ in pg_.get_text("dict")["blocks"] for ln_ in b_.get("lines", []) for x_ in ln_["spans"]
+                   if x_["text"].strip()]
+            for t_ in sp_:
+                if t_["text"].replace(" ", "") != "HYPOTHÈSES":
+                    continue
+                x0_, y_ = t_["bbox"][0], t_["bbox"][3]
+                bases_ = sorted({round(s_["origin"][1], 1) for s_ in sp_ if abs(s_["size"] - 6.9) < 0.06
+                                 and abs(s_["bbox"][0] - x0_) < 1.5 and s_["origin"][1] > y_})
+                n_, prec_ = 0, y_ + 4
+                for b_ in bases_:
+                    if b_ - prec_ > 8.9 * 1.8:
+                        break
+                    n_, prec_ = n_ + 1, b_
+                out.append(n_)
+    return out
+
+
+def fautes_hyp14():
+    f_, vus_ = [], []
+    for nom_, e_ in list(CAS_PR) + [("PRS monosymétrique", PRS14)]:
+        for sans_ in (False, True):
+            pdf_ = N3_PR.generer_note(copy.deepcopy(e_), {"nom_projet": "Essai", "sans_taux": sans_})
+            n_ = lignes_hypotheses14(pdf_)
+            vus_ += n_
+            if len(n_) != 1 or n_[0] > MAX_HYP_PR or n_[0] < len(N3_PR.derniers_rendus[0].page.hypotheses):
+                f_.append((nom_, sans_, n_))
+    return f_, vus_
+
+
+f14h, vus14h = fautes_hyp14()
+chk(f"les hypothèses du choix de profilé : {MAX_HYP_PR} lignes imprimées au plus ({len(vus14h)} notes, de "
+    f"{min(vus14h)} à {max(vus14h)} lignes) — les indispensables seulement", not f14h and max(vus14h) <= MAX_HYP_PR, f14h)
+ind_ = PG_PR.indispensable
+PG_PR.indispensable = lambda *a_, **k_: True
+try:
+    f14h_m, vus14h_m = fautes_hyp14()
+finally:
+    PG_PR.indispensable = ind_
+chk("mutation — toutes les hypothèses du moteur imprimées (avant le 13/12 : jusqu'à 30 lignes) : le contrôle rougit",
+    bool(f14h_m) and max(vus14h_m) > MAX_HYP_PR, max(vus14h_m))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, str(info)[:300])
