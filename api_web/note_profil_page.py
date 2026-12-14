@@ -18,9 +18,10 @@ imprimée) et le DÉVELOPPEMENT qu'écrit son côté moteur (``acier/barre/devel
   3 »), puis celles de l'âme (EN 1993-1-5), ses lieux et leur décision en tête ; une vérification que le moteur montre
   pour information (bloquée, non couverte, hors domaine) porte le mot de l'écran à la place de OK / NON OK ;
 - le récapitulatif (chaque vérification, la méthode devant son titre), le taux maximal de chaque méthode quand la note
-  en imprime deux, ce que les décisions du bureau donnent pour l'autre variante, puis « Taux maximal … —
-  dimensionnant : … » ; la CONCLUSION : le verdict et TOUTES les réserves ouvertes — chaque alerte du moteur, chaque
-  paramètre à confirmer, la méthode non imprimée quand elle est plus défavorable (``acier/note_a3/conclusion.py``) ;
+  en imprime deux, ce que les décisions du bureau donnent pour l'autre variante, la flèche de service en information
+  (14/12/2026 : ``fleche``), puis « Taux maximal … — dimensionnant : … » ; la CONCLUSION : le verdict et TOUTES les
+  réserves ouvertes — chaque alerte du moteur, chaque paramètre à confirmer, la méthode non imprimée quand elle est plus
+  défavorable (``acier/note_a3/conclusion.py``) ;
 - le pied : les références, les notations.
 
 Sans les taux (``infos["sans_taux"]``) : aucun pourcentage (``sans_taux.masquer``)."""
@@ -47,6 +48,7 @@ from acier.note_a3.taux import pct_vu
 from ndc_pdf.kit import chip, mix
 from ndc_pdf.styles import Encre
 
+from . import commun as C
 from . import note_profil_vues as VU
 from . import profil as P
 from . import profil_mots as M
@@ -288,7 +290,8 @@ def _blocage_dit(rv: Dict) -> bool:
 # concentrée, « Non vérifiés »). Le reste s'en va — l'écran le garde : ce que les limites, les chapitres, le bandeau ou
 # les références disent (les combinaisons et leurs γ, fy et sa source, la classe de section que trahissent Wpl ou Wel,
 # la méthode de l'interaction, la source de Mcr, le type d'ouvrage), la mécanique du module (« 3,9 = … », kc, C1, It
-# et Iw, une condition satisfaite de l'âme), la flèche en information. Le début de chaque hypothèse du moteur gardée :
+# et Iw, une condition satisfaite de l'âme) ; la flèche en information est au récapitulatif (14/12/2026 : ``fleche``).
+# Le début de chaque hypothèse du moteur gardée :
 GARDEES = {
     "historique": ("Déversement (classeurs", "Déversement : variante", "Déversement (doc p. 18", "Déversement empêché",
                    "Tube rond ou carré", "Bords des semelles non saisis", "Fabrication du tube non saisie", "L_cr,",
@@ -631,9 +634,30 @@ def _decisions(el: Dict, rv: Dict, sans: bool) -> List[str]:
     return out
 
 
+# (14/12/2026) la FLÈCHE de service, en information, au récapitulatif (réponse du propriétaire : « Oui, au
+# récapitulatif », une ligne sans limite, comme avant le tri) : la plus grande flèche des combinaisons de service que le
+# moteur NOMME (``statique["fleche"]`` : valeur, L/…, combinaison, x) ; ni limite ni verdict, la même sans les taux ; rien
+# sans flèche du moteur (efforts imposés, flèche nulle). Ses nombres s'écrivent comme à l'ÉCRAN (``profil_resultat.pied`` :
+# ``commun.fr`` ; l'abscisse, ``profil_mots.m``) : ses décimales sont une copie NOMMÉE, que tests/test_note_profil.py § 9
+# lie à l'écran.
+FLECHE = "Flèche de service, en information : "
+DECIMALES_FLECHE = {"valeur": 1, "rapport": 0}       # mm, L/… (profil_resultat.pied)
+
+
+def fleche(rv: Dict) -> Optional[str]:
+    """« Flèche de service, en information : 10,0 mm (L/599) sous G + Q, x = 3,00 m » ; None sans flèche du moteur."""
+    fl = (rv.get("statique") or {}).get("fleche")
+    if not (fl and fl.get("valeur")):
+        return None
+    rapport = f" (L/{C.fr(fl['rapport'], DECIMALES_FLECHE['rapport'])})" if fl.get("rapport") else ""
+    x = f", x = {M.m(fl['x'])}{C.NBSP}m" if fl.get("x") is not None else ""
+    return f"{FLECHE}{C.fr(abs(fl['valeur']), DECIMALES_FLECHE['valeur'])}{C.NBSP}mm{rapport} sous {fl['combinaison']}{x}"
+
+
 def recap_fin(el: Dict, rv: Dict, sans: bool) -> List[tuple]:
     """Les lignes qui ferment le récapitulatif : le taux maximal de chaque méthode quand la note en imprime deux, ce que
-    les décisions du bureau donnent pour l'autre variante, puis « Taux maximal … — dimensionnant : … »."""
+    les décisions du bureau donnent pour l'autre variante, la flèche de service en information (``fleche``), puis
+    « Taux maximal … — dimensionnant : … »."""
     out = []
     if len(rv["methodes"]) == 2 and not sans:
         for k, x in rv["methodes"].items():
@@ -643,6 +667,9 @@ def recap_fin(el: Dict, rv: Dict, sans: bool) -> List[tuple]:
             out.append((f"{M.METHODES[k] if k == 'historique' else M.METHODES[k]} : taux maximal "
                         f"{pct_vu(x['taux_max'], x['statut'] == RE.OK)} — {M.minuscule(titre(g))}", None))
     out += [(t, None) for t in _decisions(el, rv, sans)]
+    fl = fleche(rv)
+    if fl:
+        out.append((fl, None))
     dim = nom_dimensionnant(rv)
     t = taux_barre(rv)
     niv = niveau(rv)

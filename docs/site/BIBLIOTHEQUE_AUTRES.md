@@ -337,8 +337,9 @@ Figé par `tests/test_audit_petits_beton_a.py` (chaque correction retirée rougi
   celle du module Acier) mais s'écrivait « L/… » sous le champ « Portée L » : une console L = 2 m, f = 12,70 mm, lisait
   « L/315 » alors que L/f vaut 157. Il s'écrit maintenant « 2L/315 » (ligne des résultats et bande), et l'avertissement
   « Flèche supérieure à 2L/100 » (il se déclenche à f > L/50). Le calcul ne change pas ; garder 2L ou passer à L est un
-  choix du bureau. *Même libellé, hors de ce lot* : `api_web/profil_resultat.py` (« L/x » d'une console) et
-  `api_web/note_profil.py`.
+  choix du bureau. *Même libellé, hors de ce lot* : `api_web/profil_resultat.py` (« L/x » d'une console) et la note
+  A3 du choix de profilé (`api_web/note_profil_page.fleche`, au récapitulatif depuis le 14/12/2026) ; à trancher :
+  `docs/acier/NOTES_A3.md`, lot NA4, point 4.
 - **PBA-07 — les champs entiers** (nombre de charges `n`, de sommets `pn`, d'éléments) : l'arrondi se dit
   (« arrondi à 2 : un nombre entier est attendu ») et la moitié va vers le haut (1,5 → 2, 2,5 → 3).
 

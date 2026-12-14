@@ -1009,7 +1009,8 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   est rendue « non couverte » avec son motif ; l'autre reste calculée. Depuis le lot A, la méthode ELS refuse elle aussi
   au-delà de 80 mm (13 HD et HL du catalogue).
 - Hors de la barre chargée (v1) : la flexion d'axe faible et les charges horizontales (le mode « efforts » les
-  prend) ; la flèche de service est donnée à titre d'information, sans verdict.
+  prend) ; la flèche de service est donnée à titre d'information, sans verdict (à l'écran ; dans la note A3, au
+  récapitulatif de chaque barre).
 - R2 du brief, de bout en bout depuis les charges (critère du lot C, `tests/test_barre_moteur.py`) : M_Ed 68,70 kN·m,
   V_Ed 27,80 kN ; déversement Eurocode 3 sur la semelle haute 109,9 % (M_cr 86,36 kN·m, le catalogue du site ; le
   brief : 1,093 avec 86,98), 89,0 % au centre de cisaillement (brief 0,887) — et 143,7 % par la méthode ELS
@@ -1377,7 +1378,8 @@ l'ordre de l'écran.
   concentrée et celui « sans et avec le raidisseur proposé » (des taux que les vérifications développent).
 - **Ce que la planche A4 avait, rangé autrement** : la synthèse par sujet devient le taux maximal de chaque méthode
   imprimée, sous le récapitulatif ; les écarts avec les classeurs sont les messages de correction du moteur, dans leur
-  vérification ; les décisions du bureau (n° 1, 3, 4 et 10), une ligne d'information sous le récapitulatif ; ce que la
+  vérification ; les décisions du bureau (n° 1, 3, 4 et 10), une ligne d'information sous le récapitulatif ; la flèche de
+  service, une ligne d'information au récapitulatif, avant la ligne finale (réponse du 14/12/2026) ; ce que la
   note ne vérifie pas, la ligne « Non vérifiés : … » des hypothèses ; la méthode non imprimée plus défavorable, une
   réserve de la conclusion. Ne sont pas repris : f_u (aucune vérification de la barre ne le lit) et les contraintes
   dans la section sous trois formules (mise à jour 1) : elles restent à l'écran (vue « Contraintes »).
@@ -1403,6 +1405,11 @@ l'ordre de l'écran.
   chiffres significatifs) et qui suit son chapitre à la colonne suivante quand il ne tient pas avec lui ; pas de
   récapitulatif pour une seule barre ; les moments en « kNm ». Preuves : `tests/test_note_profil.py` § 8,
   `tests/test_note_a3.py` § 14.
+- **Réponse du propriétaire du 14/12/2026 (lot NA6)** — « Lot du 14/12/2026 (NA6) » de `docs/acier/NOTES_A3.md` : la
+  flèche de service revient, une ligne « Flèche de service, en information : 10,0 mm (L/599) sous G + Q, x = 3,00 m »
+  juste avant « Taux maximal … — dimensionnant : … », écrite comme l'écran (`note_profil_page.fleche`). Son « L/… » est
+  rapporté par le moteur à 2 × la longueur d'une console ou d'un débord (ou à la travée quand elle est plus longue) : à
+  trancher. Preuve : `tests/test_note_profil.py` § 9.
 
 ## 10. À confirmer par le bureau
 
