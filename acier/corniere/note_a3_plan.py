@@ -66,6 +66,23 @@ def vues(res):
     return out
 
 
+TITRE_CARTE = "Contraintes de von Mises"
+
+
+def carte(res, etiquettes):
+    """(NA5) La carte de von Mises de l'écran (``schemas.contraintes`` : mêmes mailles, même échelle de couleurs, même
+    déformée) avec les étiquettes de la note (``etiquettes`` : les nombres de ses tableaux), en ``page.Vue`` pour un
+    dessin de colonne de calcul (``page.Figure``) ; None quand l'écran ne sait pas la dessiner (pas de maillage,
+    proportions extrêmes) — le calcul, lui, est imprimé."""
+    def fn(r, fs, interactif):
+        return SC.contraintes(r, fs, interactif, etiquettes)
+    try:
+        defaut = fn(res, None, False).fs
+    except (ValueError, ArithmeticError):
+        return None
+    return Vue(TITRE_CARTE, lambda fs: _vue(fn, res, fs, defaut))
+
+
 class Plan:
     """La page « PLAN DE PRINCIPE » d'une cornière : la coupe cotée à la plus grande échelle normalisée qui tient
     (``ECHELLES``, le texte imprimé à ``TEXTE_MM`` quelle que soit l'échelle), centrée, et le cartouche."""

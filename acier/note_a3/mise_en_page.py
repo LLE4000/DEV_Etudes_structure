@@ -41,8 +41,9 @@ from ndc_pdf.styles import Encre
 from acier.note_a3.cartouche import bandeau_suite
 from acier.note_a3.dessins import T_MIN, tailler
 from acier.note_a3.feuille import A3L, BAS, M, L_GAUCHE, PAD, colonnes_calcul, colonnes_suite
-from acier.note_a3.page import FinSansTaux, Limites, Sens, Tableau
+from acier.note_a3.page import Figure, FinSansTaux, Limites, Sens, Tableau, TableauCalcul
 from acier.note_a3.sans_taux import verdict
+from acier.note_a3 import tableau_calcul as TC
 
 S_CORPS, LEAD = 7.6, 9.4     # les lignes de calcul (l'interligne des notes du bureau : une page quand c'est possible)
 S_TITRE = 10.0               # le titre d'un chapitre (et son verdict)
@@ -111,6 +112,7 @@ class NoteA3:
         self.recap_entier = recap_entier
         self.warnings, self.blocs_imprimes, self.lignes_imprimees = [], [], []
         self.chapitres_imprimes, self.limites_imprimees, self.dessins_poses = [], [], []
+        self.tableaux_imprimes, self.figures_posees = [], []          # (NA5) les tableaux de calcul, les dessins posés
         self.colonne_grise = None
         self.conclusion_posee = None                   # (page, colonne) de la conclusion, sous le récapitulatif
         self.hypotheses_en_colonne = False
@@ -377,6 +379,10 @@ class NoteA3:
                 self._limites(d, fr, x, dessiner)
             elif isinstance(x, Tableau):
                 self._tableau(d, fr, x, dessiner)
+            elif isinstance(x, TableauCalcul):
+                TC.dessiner(self, d, fr, x, dessiner)
+            elif isinstance(x, Figure):
+                self._figure(d, fr, x, dessiner)
             else:
                 self._ligne(d, fr, x, dessiner)
         if b.fin is not None:
@@ -391,6 +397,25 @@ class NoteA3:
         fr.down(ESPACE_BLOC * self.air)
         self._cle = None
         return y0 - fr.y
+
+    def _figure(self, d, fr, f, dessiner=True):
+        """Un dessin dans une colonne de calcul (``page.Figure``) : à la largeur de la colonne, sa hauteur suivant ses
+        proportions (``h_max`` au plus), son texte imprimé à 7 pt comme la colonne grise (``dessins.tailler`` ; mesuré une
+        fois par largeur) ; un texte sous 6 pt est relevé."""
+        cle = round(fr.w, 3)
+        if cle not in f.tailles:
+            f.tailles[cle] = tailler([f.vue], f.dessinateur, fr.w, f.h_max)
+        t = f.tailles[cle]
+        h = t.hauteurs[0]
+        fr.down(2)
+        fr.down(h)
+        if dessiner:
+            f.dessinateur.peindre(d, t.dessins[0], fr.x, fr.y, fr.w, h)
+            self.figures_posees.append(dict(cle=self._cle, page=self.pages, colonne=self._colonne, x=fr.x, y=fr.y, w=fr.w,
+                                            h=h, largeur=t.largeurs[0], texte=t.textes[0], dessin=t.dessins[0]))
+            if t.textes[0] < T_MIN - 0.02:
+                self.warnings.append(f"dessin « {f.vue.titre} » : texte à {t.textes[0]:.1f} pt")
+        fr.down(2)
 
     def _hypotheses(self, d, fr, dessiner=True):
         """Les hypothèses : un titre de section, puis chacune, en petit."""

@@ -68,7 +68,7 @@ PEINTRE_SCENES: Tuple[str, ...] = ("acier/assemblages/poutre_poutre/doubles_corn
 # le gabarit A3 des notes acier (acier/note_a3, son kit) : les notes des cornières et des soudures le chargent
 KIT_A3: Tuple[str, ...] = tuple("acier/note_a3/" + f for f in (
     "__init__.py", "cartouche.py", "composer.py", "conclusion.py", "dessins.py", "developpement.py", "document.py",
-    "feuille.py", "mise_en_page.py", "page.py", "sans_taux.py", "taux.py"))
+    "feuille.py", "mise_en_page.py", "page.py", "sans_taux.py", "tableau_calcul.py", "taux.py"))
 
 
 class Generateur(NamedTuple):

@@ -6,15 +6,16 @@ Le moteur écrit lui-même ses formules : ``moteur.verifier(c)["calcul"]`` rend,
 son moment et la coupe, chaque formule avec ses termes et son résultat ; ``formules.py`` en fait des substitutions par
 son gabarit (``formules.sub``). Ce fichier les porte au contrat du gabarit A3, sans rien recalculer :
 
-- une vérification (S1 à S4, les maxima du congé, la section nette en B) : ses lignes dans l'ordre du moteur — la
-  chaîne (positions, bras, H, moment), puis la coupe (t(s), W, A, σ, τ, σéq) —, sa dernière ligne η = σéq/σadm (ELS) ou
-  σéq/(fy/γM0) (ELU), aux σéq, limite et taux du moteur (``Verification``) ;
+- une vérification (S1 à S4, les maxima du congé, la section nette en B) : toutes les lignes de son bloc, dans l'ordre
+  du moteur — la chaîne (positions, bras, H, moment), puis la coupe (t(s), W, A, σ, τ, σéq) —, sa dernière ligne
+  η = σéq/σadm (ELS) ou σéq/(fy/γM0) (ELU), aux σéq, limite et taux du moteur (``Verification``) ; la note les imprime
+  en UNE LIGNE du tableau de son aile (NA5, 13/12/2026 : ``developpement_sections.py``, qui reprend ces substitutions) ;
 - les taux partiels du classeur (σ/σadm, τ/τadm : I31, I34) ne sont pas imprimés : η les borne (σéq ≥ σ et σéq ≥ √3·τ),
   comme dans la note A4 (``formules.TAUX_DETAIL``) ;
-- une information à un seul endroit : une ligne de la CHAÎNE identique à une ligne déjà écrite par un chapitre
-  précédent (Mmax et YH de S3, S4 et du maximum de l'aile verticale sous la même combinaison ; X′, Y′, le bras et H de
-  l'équilibre) n'est pas réécrite : une ligne de texte en donne la valeur et le NUMÉRO du chapitre qui la calcule
-  (« Mmax = 2,975 kN·m · YH = 77,5 mm (§ 5) », ``developpement.renvoi``) ;
+- une information à un seul endroit : une ligne de la CHAÎNE d'un chapitre sans verdict identique à une ligne déjà
+  écrite par un chapitre précédent (Mmax ou H du chapitre des ancrages, déjà au tableau de l'aile verticale) n'est pas
+  réécrite : une ligne de texte en donne la valeur et le NUMÉRO du chapitre qui la calcule (« Mmax = 2,975 kN·m (§ 3) »,
+  ``developpement.renvoi``) ;
 - les symboles s'écrivent comme les formules des notes A3, l'indice en ligne (``notation`` : « σ_adm » → « σadm »,
   « ρ₃ » → « ρ3 ») ; le bras d'un équilibre se nomme « bras » (le moteur écrit la ligne par son expression,
   « y_a − c »), le moment du maximum de l'aile verticale en B « M(s) » (le moteur l'écrit « M », le nom du terme de σ) ;
@@ -140,11 +141,17 @@ def _signes(s: Sub) -> Sub:
 JEUX = {"Xj": "Δx", "Yj": "Δy"}
 
 
-def _sub(s: Sub, nom: str = None) -> Sub:
+def _sub(s: Sub, nom: str = None, termes: Dict[str, str] = None) -> Sub:
     """La substitution ``s`` aux symboles de la note (``notation``, le jeu ``JEUX``), renommée ``nom`` s'il est donné,
-    un terme négatif écrit par le signe de son opération (``_signes``) ; un moment qui n'entre que par sa valeur absolue
-    (« |M|/W ») s'écrit sans signe, comme la ligne qui le calcule (NA4 7/7 : « M1 = R·Xe = 1,995 », puis « |1,995| »)."""
-    vals = {k: (JEUX.get(notation(v[0]), notation(v[0])),) + tuple(v[1:]) for k, v in s.vals.items()}
+    ses termes renommés par ``termes`` (symbole → symbole d'une colonne des tableaux des sections, NA5 : « Xe » →
+    « bras »), un terme négatif écrit par le signe de son opération (``_signes``) ; un moment qui n'entre que par sa
+    valeur absolue (« |M|/W ») s'écrit sans signe, comme la ligne qui le calcule (NA4 7/7 : « M1 = R·Xe = 1,995 », puis
+    « |1,995| »)."""
+    termes = termes or {}
+    vals = {}
+    for k, v in s.vals.items():
+        sym = JEUX.get(notation(v[0]), notation(v[0]))
+        vals[k] = (termes.get(sym, sym),) + tuple(v[1:])
     if "abs(M)" in s.template and "M" in vals and isinstance(vals["M"][1], (int, float)):
         vals["M"] = (vals["M"][0], abs(vals["M"][1])) + tuple(vals["M"][2:])
     return _signes(Sub(nom or notation(s.nom), s.template, vals, s.res, s.unit, s.nd))
@@ -181,12 +188,13 @@ def _lignes_bloc(res: Dict, cle: str) -> List:
 
 
 def _chapitres(R: Resultat) -> List:
-    """``[(clé du chapitre, [(clé de formule, Sub)])]`` dans l'ordre d'impression : la largeur efficace, les
-    vérifications, les ancrages."""
+    """``[(clé du chapitre, [(clé de formule, Sub)])]`` dans l'ordre d'impression : la largeur efficace, les lignes de
+    chaîne que les deux tableaux des sections écrivent (NA5 : ``developpement_sections.chaines``), les ancrages."""
+    from . import developpement_sections as TB    # (les tableaux des sections lisent ce module)
     out = []
     if FO.bloc(R.res, CLE_LARGEUR) is not None:
         out.append((CLE_LARGEUR, _lignes_bloc(R.res, CLE_LARGEUR)))
-    out += [(c.key, _lignes_bloc(R.res, c.key)) for c in R.checks]
+    out += TB.chaines(R)
     out.append((CLE_ANCRAGES, _lignes_bloc(R.res, CLE_ANCRAGES)))
     return out
 
@@ -258,8 +266,11 @@ def symbole_limite(res: Dict) -> str:
 
 
 def developpement(R: Resultat, c: Verification) -> Developpement:
-    """Le développement de la vérification ``c`` (contrat : ``acier/note_a3/developpement.py``)."""
-    return Developpement(c.key, ou(R, c.v), lignes(R, c.key), D.fin(c, QUOI[c.key], "σéq", symbole_limite(R.res)))
+    """Le développement de la vérification ``c`` (contrat : ``acier/note_a3/developpement.py``) : toutes les lignes de
+    son bloc du moteur, sans reprise. La note l'imprime en une LIGNE de son tableau d'aile (NA5 : ``developpement_sections.py``, qui
+    en reprend les substitutions) ; l'évaluateur des tests prouve l'un et l'autre."""
+    return Developpement(c.key, ou(R, c.v), [s for _k, s in _lignes_bloc(R.res, c.key)],
+                         D.fin(c, QUOI[c.key], "σéq", symbole_limite(R.res)))
 
 
 # ------------------------------------------------------------------ les deux chapitres sans verdict

@@ -67,6 +67,9 @@ from acier.corniere import formules as FO  # noqa: E402
 from acier.corniere import moteur as MO  # noqa: E402
 from acier.corniere import note_a3 as NT  # noqa: E402
 from acier.corniere import note_a3_textes as TX  # noqa: E402
+from acier.corniere import developpement_sections as DS  # noqa: E402
+from acier.corniere import note_a3_sections as SE  # noqa: E402
+from acier.note_a3 import sans_taux as ST  # noqa: E402
 from acier.formats import F, f0  # noqa: E402
 from acier.note_a3 import developpement as D  # noqa: E402
 from acier.note_a3.taux import pct_vu  # noqa: E402
@@ -215,16 +218,25 @@ def ecarts_parite(e, octets, rendus):
                 out.append(f"« {nom} » : taux {v['cle']} {pct_vu(v['taux'], v['ok'])} absent")
             if v["cle"] in ("S1", "S2", "S3", "S4") and not O.present(nombre(abs(v["M"])), calc):
                 out.append(f"« {nom} » : M de {v['cle']} = {nombre(abs(v['M']))} absent")
-        # le STATUT de chaque vérification, à son titre et au récapitulatif : OK / NON OK, ou « hors verdict » pour un
-        # maximum du congé de la méthode historique (l'écran : pas de pastille) — jamais un NON OK sur une information
+        # le STATUT de chaque vérification, à SA LIGNE DU TABLEAU de son aile et au récapitulatif (NA5 : les sections en
+        # deux tableaux) : OK / NON OK, ou « hors verdict » pour un maximum du congé de la méthode historique (l'écran :
+        # pas de pastille) — jamais un NON OK sur une information ; la ligne du tableau est lue dans le PDF, entière
         lignes_calc = [re.sub(r"\s+", " ", x).strip() for x in "\n".join(tx[i:i + k]).splitlines()]
-        for v in res["verifications"]:
+        rangs = [rg for _cle, tab in r.note.tableaux_imprimes for rg in tab.rangees]
+        coupes = [ln for a in DS.ailes(DV.resultat(res)) for ln in a.lignes]
+        if [ln.cle for ln in coupes] != [v["cle"] for a_ in (("S1", "S2", "max_h"), ("S3", "S4", "max_v", "nette"))
+                                          for v in res["verifications"] if v["cle"] in a_] or len(rangs) != len(coupes):
+            out.append(f"« {nom} » : {len(rangs)} lignes de tableau pour {len(coupes)} vérifications")
+        for rg, ln in zip(rangs, coupes):
+            v = ln.v
             attendu = STATUT_HV if not v["verdict"] else ("OK" if v["ok"] else "NON OK")
+            ligne_t = " ".join([rg.etiquette] + list(rg.cellules) + ([rg.taux] if rg.taux else [])
+                               + [ST.verdict(rg.ok, rg.verdict, rg.mot)])
             debut_ = re.compile(rf"^\d+ {re.escape(TX.titre(v))}( |$)")
-            vus = [statut(x) for x in lignes_calc if debut_.match(x)]
+            vus = [statut(x) for x in lignes_calc if x == ligne_t] + [statut(x) for x in lignes_calc if debut_.match(x)]
             if vus != [attendu, attendu]:
-                out.append(f"« {nom} » : statut de « {TX.titre(v)} » {vus} au lieu de « {attendu} » au titre et au "
-                           "récapitulatif")
+                out.append(f"« {nom} » : statut de « {TX.titre(v)} » {vus} au lieu de « {attendu} » à sa ligne du tableau et "
+                           "au récapitulatif")
         # H, N et V par ancrage : ELS et ELU à l'ELS ; à l'ELU les seules NELU et VELU, et rien qui dise « ELS »
         for lab, val in (("H", ef["H"]), ("NELS", anc["N_ELS"]), ("VELS", anc["V_ELS"]), ("NELU", anc["N_ELU"]), ("VELU", anc["V_ELU"])):
             if val is not None and not O.present(nombre(val), calc):
@@ -235,12 +247,15 @@ def ecarts_parite(e, octets, rendus):
                     out.append(f"« {nom} » (ELU) : « {mot} » imprimé — rien n'est inventé pour l'ELS")
         elif not all(plat(x) in sc for x in ("NELS = ", "NELU = ", "RELU")):
             out.append(f"« {nom} » (ELS) : les efforts ELS puis ELU des ancrages manquent")
-        # les résultats des formules du moteur (hors les taux partiels, bornés par η) et les limites
+        # les résultats des formules du moteur (hors les taux partiels, bornés par η, et les lignes de la chaîne d'un
+        # maximum du congé de la méthode historique que son tableau écrit par des copies nommées : DS.REECRITES) et les
+        # limites
         for b, subs in FO.toutes(res):
             if b["cle"] == "materiau":
                 continue
-            for s in subs:
-                if s.nd == -1:
+            reecrites = DS.reecrites(res, b["cle"])
+            for f_, s in zip(b["formules"], subs):
+                if s.nd == -1 or f_["cle"] in reecrites:
                     continue
                 if not O.present(nombre(s.res), calc):
                     out.append(f"« {nom} » : résultat « {FO.rendre(s)} » absent")
@@ -362,7 +377,7 @@ chk("la garde : l'avertissement rouge « équilibre P1 plus sévère » avec ses
 tb = norm(" ".join(pages_brutes(NOTES["B, Y = 85"][0])))
 res_b = MO.verifier(ETATS["B, Y = 85"]["cornieres"][0])
 chk("la configuration B : la section nette (bnet, la face du trou), la pression sur le support, l'avertissement du mode imposé",
-    "Section nette · aile verticale" in tb and "Face dessus du trou" in tb and "bnet = L − n·d0" in tb
+    "Section nette · aile verticale" in tb and "face dessus du trou" in tb and "bnet = L − n·d0" in tb
     and D.fmt(res_b["ancrages"]["pression_support"]) in tb and "Pression du bout libre sur le support" in tb
     and "formules du classeur ne s'appliquent pas" in tb, [x for x in tb.split(" · ") if "nette" in x][:3])
 # l'ELU : la conclusion dit le critère ; les limites fy/γM0 et fy/(√3·γM0) ; la dernière ligne écrit la limite fy/γM0
@@ -526,11 +541,21 @@ ec = ecarts_parite(e_a, o, r)
 chk("mutation « un avertissement du moteur tu » (le premier retiré de la conclusion) : la parité rougit sur cet avertissement",
     ec and all("avertissement" in x for x in ec), ec[:3])
 
-vrai_co_bloc = TX.CO.bloc
-o, r = mute(e_a, TX.CO, "bloc", lambda *a_, **k_: vrai_co_bloc(*a_, **dict(k_, en_verdict=True)))
+vrai_tableau = SE.tableau
+
+
+def tableau_juge(g, gouvernant, sans):
+    """(NA5) Le tableau d'une aile dont chaque ligne est jugée : « hors verdict » perdu, OK / NON OK à sa place."""
+    t_ = vrai_tableau(g, gouvernant, sans)
+    for rg in t_.rangees:
+        rg.verdict = True
+    return t_
+
+
+o, r = mute(e_a, SE, "tableau", tableau_juge)
 ec = ecarts_parite(e_a, o, r)
-chk("mutation « le maximum du congé jugé » (historique : « hors verdict » perdu, OK / NON OK à sa place) : la parité "
-    "rougit sur le statut des deux maxima", len(ec) == 2 and all("statut" in x for x in ec), ec[:3])
+chk("mutation « le maximum du congé jugé » (historique : « hors verdict » perdu dans le tableau, OK / NON OK à sa place) : la "
+    "parité rougit sur le statut des deux maxima", len(ec) == 2 and all("statut" in x for x in ec), ec[:3])
 
 PROSE = ["A — aile horizontale EN BAS : la charge pose sur l'aile horizontale, l'aile verticale monte le long du mur, l'ancrage est "
          "au-dessus de l'angle ; le talon s'appuie sur le mur, l'aile verticale est tendue",
@@ -563,6 +588,178 @@ o, r = mute(e_a, NT.PL.Plan, "construire", lambda self, d: (d.t(40, 800, "page s
 ec = ecarts_parite(e_a, o, r)
 chk("mutation « le plan de principe absent » (sa page sans le plan) : la parité rougit sur la page du plan",
     ec and all("plan de principe" in x for x in ec), ec[:3])
+
+# ---------------------------------------------------------------- 5 bis. NA5 : les sections en deux tableaux, la carte
+# Demande du propriétaire du 13/12/2026 : les quatre sections (et les maxima du congé) en DEUX tableaux, l'aile
+# horizontale et l'aile verticale, une ligne par coupe ; la carte de von Mises de l'écran intégrée, ses nombres ceux des
+# tableaux, avec sa ligne de vérité (« pas un calcul par éléments finis »). Chaque contrôle a sa version cassée exprès.
+import dataclasses  # noqa: E402
+from acier.corniere import note_a3_plan as PL  # noqa: E402
+from acier.corniere import schemas as SC  # noqa: E402
+
+
+AILES = DS.ailes        # (la référence des contrôles : les tableaux que le côté moteur écrit, avant toute mutation)
+
+
+def fautes_na5(e, octets, rendus, sans=False):
+    """Les fautes NA5 d'une note : (deux tableaux, une ligne par coupe, cases du moteur, carte, ligne de vérité)."""
+    f = {k: [] for k in ("tableaux", "lignes", "cases", "carte", "verite")}
+    tx = pages_brutes(octets)
+    for c, r in zip(e["cornieres"], rendus):
+        res = MO.verifier(c)
+        R_ = DV.resultat(res)
+        ailes = AILES(R_)
+        nom = res["corniere"]["nom"]
+        calc = norm(" ".join(tx[r.debut - 1:r.debut - 1 + r.note.pages]))
+        lignes_calc = [re.sub(r"\s+", " ", x).strip() for x in "\n".join(tx[r.debut - 1:r.debut - 1 + r.note.pages]).splitlines()]
+        # deux chapitres, « Aile horizontale » et « Aile verticale », chacun ses tableaux ; plus aucun chapitre par section
+        cles = [k for k, _t in r.note.tableaux_imprimes]
+        if sorted(set(cles)) != ["aile_h", "aile_v"] or len(cles) != sum(len(a.groupes) for a in ailes):
+            f["tableaux"].append(f"« {nom} » : tableaux {cles}")
+        for titre_ in ("Aile horizontale", "Aile verticale"):
+            if not any(re.match(rf"^\d+ {titre_}( |$)", x) for x in lignes_calc):
+                f["tableaux"].append(f"« {nom} » : chapitre « {titre_} » absent")
+        for v in res["verifications"]:
+            n_ = sum(1 for x in lignes_calc if re.match(rf"^\d+ {re.escape(TX.titre(v))}( |$)", x))
+            if n_ != 1:
+                f["tableaux"].append(f"« {nom} » : « {TX.titre(v)} » {n_} fois en tête de ligne (le récapitulatif seul)")
+        # une ligne par coupe : 1, 2, ◉ ; 3, 4, ◉ (et la section nette) — dans l'ordre de l'écran
+        par_aile = {}
+        for k, tab in r.note.tableaux_imprimes:
+            par_aile.setdefault(k, []).extend(rg.etiquette for rg in tab.rangees)
+        attendu_ = {a.cle: [DS.ETIQUETTES[ln.cle] for ln in a.lignes] for a in ailes}
+        for a in ailes:
+            ver = [DS.ETIQUETTES[v["cle"]] for v in res["verifications"] if v["aile"] == a.aile]
+            if par_aile.get(a.cle) != attendu_[a.cle] or sorted(par_aile.get(a.cle, [])) != sorted(ver):
+                f["lignes"].append(f"« {nom} » : {a.cle} {par_aile.get(a.cle)} au lieu de {ver}")
+        # chaque case : la grandeur du moteur, au chiffre de la note (σéq, η, W, s, t)
+        rangs = [rg for _k, tab in r.note.tableaux_imprimes for rg in tab.rangees]
+        cols = [[c_.symbole for c_ in tab.colonnes] for _k, tab in r.note.tableaux_imprimes for _rg in tab.rangees]
+        for rg, cs_, ln in zip(rangs, cols, [ln for a in ailes for ln in a.lignes]):
+            v = ln.v
+            for sym, cle_ in (("σéq", "sigma_eq"), ("W", "W"), ("s", "s"), ("t", "t"), ("σ", "sigma"), ("τ", "tau")):
+                if sym in cs_ and rg.cellules[cs_.index(sym)] != D.fmt(v[cle_]).replace("-", "−"):
+                    f["cases"].append(f"« {nom} » : {DS.ETIQUETTES[v['cle']]} {sym} = {rg.cellules[cs_.index(sym)]} ≠ moteur {D.fmt(v[cle_])}")
+            if not sans and rg.taux != pct_vu(v["taux"], v["ok"]):
+                f["cases"].append(f"« {nom} » : {DS.ETIQUETTES[v['cle']]} η = {rg.taux} ≠ {pct_vu(v['taux'], v['ok'])}")
+        # la carte : posée, lisible ; mêmes mailles et mêmes couleurs que la vue de l'écran ; ses nombres ceux des
+        # tableaux (σéq des sections, σéq et s des maxima, le haut de la barre) ; sans les taux, aucun %
+        figs = [x for x in r.note.figures_posees if x["cle"] == SE.CLE_CARTE]
+        if len(figs) != 1 or figs[0]["texte"] < 6.0:
+            f["carte"].append(f"« {nom} » : carte posée {len(figs)} fois, texte {[round(x['texte'], 2) for x in figs]}")
+            continue
+        vue_note, vue_ecran = figs[0]["dessin"], SC.contraintes(res, None, False)        # (la carte que la note a peinte)
+        mailles = lambda d_: [(p_["pts"], p_["fill"]) for p_ in d_.corps if p_.get("t") == "poly" and p_.get("fill")]
+        if mailles(vue_note) != mailles(vue_ecran) or not mailles(vue_note):
+            f["carte"].append(f"« {nom} » : les mailles de la carte ne sont pas celles de l'écran")
+        textes_ = []
+
+        def lire(el):
+            if el.get("t") == "text":
+                textes_.append(el["txt"])
+            for x in el.get("enfants") or []:
+                lire(x)
+        for el in vue_note.corps + vue_note.cotes:
+            lire(el)
+        par = {ln.cle: ln for a in ailes for ln in a.lignes}
+        cel = lambda k, sym: SE.nombre(par[k].cellules[sym])
+        attendus = [cel(k, "σéq") for k in ("S1", "S2", "S3", "S4") if k in par]
+        attendus += [f"{cel(k, 'σéq')} · s = {cel(k, 's')}" for k in ("max_h", "max_v") if k in par]
+        maxi_ = [par[k] for k in ("max_h", "max_v") if k in par]
+        if not maxi_:
+            f["carte"].append(f"« {nom} » : aucun maximum du congé dans les tableaux, la barre de la carte sans son haut")
+            continue
+        haut = max(maxi_, key=lambda ln: ln.v["taux"])
+        attendus += [cel(haut.cle, "σéq")] + ([] if sans else [pct_vu(haut.v["taux"], haut.v["ok"])])
+        manque = [x for x in attendus if x not in textes_]
+        if manque:
+            f["carte"].append(f"« {nom} » : sur la carte, {manque} absents (les nombres des tableaux)")
+        if sans and any("%" in x for x in textes_):
+            f["carte"].append(f"« {nom} » : un % sur la carte sans les taux")
+        if not all(x in calc for x in attendus):
+            f["carte"].append(f"« {nom} » : les nombres de la carte absents du PDF")
+        # la ligne de vérité, sous la carte
+        if "pas un calcul par éléments finis" not in calc or plat(SE.VERITE) not in plat(calc):
+            f["verite"].append(f"« {nom} » : la ligne « pas un calcul par éléments finis » manque sous la carte")
+    return f
+
+
+F5 = {k: [] for k in ("tableaux", "lignes", "cases", "carte", "verite")}
+for nom_e, (octets, rendus) in NOTES.items():
+    for k_, v_ in fautes_na5(ETATS[nom_e], octets, rendus).items():
+        F5[k_] += [f"{nom_e} : {x}" for x in v_]
+o_s, r_s = note(e_a, dict(INFOS, sans_taux=True))[:2]
+for k_, v_ in fautes_na5(e_a, o_s, r_s, sans=True).items():
+    F5[k_] += [f"sans taux : {x}" for x in v_]
+chk(f"NA5 : DEUX tableaux, « Aile horizontale » et « Aile verticale » (un par combinaison commune) ; plus aucun chapitre par "
+    f"section, chaque vérification nommée au seul récapitulatif ({len(NOTES)} états et le défaut sans taux)", not F5["tableaux"],
+    F5["tableaux"][:3])
+chk("NA5 : une ligne par coupe, dans l'ordre de l'écran — 1, 2, ◉ ; 3, 4, ◉, section nette", not F5["lignes"], F5["lignes"][:3])
+chk("NA5 : chaque case est la grandeur du moteur au chiffre de la note (s, t, W, σ, τ, σéq ; η par la règle de l'écran)",
+    not F5["cases"], F5["cases"][:3])
+chk("NA5 : la carte de von Mises est posée, lisible (≥ 6 pt), aux mailles et aux couleurs de l'écran, ses nombres ceux des "
+    "tableaux (σéq des sections, σéq et s des maxima, le haut de la barre), sans % sans les taux", not F5["carte"], F5["carte"][:3])
+chk("NA5 : la ligne de vérité sous la carte — des contraintes de poutre, « pas un calcul par éléments finis »", not F5["verite"],
+    F5["verite"][:3])
+
+
+def casse(objet, attr, valeur, quoi):
+    """La note par défaut avec ``objet.attr`` remplacé par ``valeur`` : les fautes NA5 de la clé ``quoi``."""
+    vrai = getattr(objet, attr)
+    setattr(objet, attr, valeur)
+    try:
+        o_, r_ = note(e_a)[:2]
+        return fautes_na5(e_a, o_, r_)[quoi]
+    finally:
+        setattr(objet, attr, vrai)
+
+
+vrai_ailes = DS.ailes
+
+
+def ailes_eclatees(R_):
+    """Une aile en un tableau par coupe : les chapitres d'avant, sous un autre nom."""
+    out_ = vrai_ailes(R_)
+    for a in out_:
+        a.groupes = [DS.Groupe([ln], g.colonnes, g.donnees, g.communes, g.lieux, g.ou) for g in a.groupes for ln in g.lignes]
+    return out_
+
+
+def ailes_sans_maximum(R_):
+    out_ = vrai_ailes(R_)
+    for a in out_:
+        for g in a.groupes:
+            g.lignes = [ln for ln in g.lignes if ln.cle not in ("max_h", "max_v")]
+    return out_
+
+
+vrai_nombre = SE.nombre
+chk("NA5 cassée exprès : une aile en un tableau par coupe — le contrôle des deux tableaux rougit",
+    casse(DS, "ailes", ailes_eclatees, "tableaux") != [])
+chk("NA5 cassée exprès : le maximum du congé retiré des tableaux — le contrôle d'une ligne par coupe rougit",
+    casse(DS, "ailes", ailes_sans_maximum, "lignes") != [])
+chk("NA5 cassée exprès : une case arrondie à trois chiffres (« 177,3 » → « 177 ») — le contrôle des cases du moteur rougit",
+    casse(SE, "nombre", lambda s_: vrai_nombre(s_).split(",")[0] if s_.nom == "σ" else vrai_nombre(s_), "cases") != [])
+chk("NA5 cassée exprès : le maximum de la carte écrit comme l'écran (« 85,2 % · s = 26,5 ») — le contrôle de la carte rougit",
+    casse(SE.EtiquettesCarte, "maximum", lambda self, aile: "85,2 % · s = 26,5", "carte") != [])
+vrai_carte = PL.carte
+
+
+def carte_recoloree(res, et):
+    """La carte de la note aux couleurs fausses (chaque maille à 90 %) : une autre échelle que celle de l'écran."""
+    vue = vrai_carte(res, et)
+
+    def fab(fs):
+        d_ = vue.fabrique(fs)
+        corps = [dict(p_, fill=SC.couleur_taux(0.9)) if p_.get("t") == "poly" and p_.get("fill") else p_ for p_ in d_.corps]
+        return dataclasses.replace(d_, corps=corps)
+    return PL.Vue(vue.titre, fab)
+
+
+chk("NA5 cassée exprès : la carte de la note à une autre échelle de couleurs que l'écran — le contrôle de la carte rougit",
+    casse(PL, "carte", carte_recoloree, "carte") != [])
+chk("NA5 cassée exprès : la ligne de vérité sans « pas un calcul par éléments finis » — son contrôle rougit",
+    casse(SE, "VERITE", SE.VERITE.replace(" : pas un calcul par éléments finis", ""), "verite") != [])
 
 # ---------------------------------------------------------------- 6. comme dans le navigateur
 sys.path.insert(0, os.path.join(RACINE, "site", "web"))

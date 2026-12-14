@@ -34,8 +34,9 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 | Fichier | Responsabilité |
 |---|---|
 | `feuille.py` | le papier, les marges, les colonnes |
-| `page.py` | la description d'une page : `Page`, `Bloc` (un chapitre ; `verdict` faux : une vérification que le moteur donne en information, son taux en gris et « hors verdict » à la place de OK / NON OK — ou `mot`, le mot de l'écran : « bloqué », « non couvert », « hors domaine »), `Ligne`, `Sens`, `Tableau`, `Limites`, `Groupe`, `Vue` |
-| `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) ; une unité plus large que sa colonne (« kg/(mm·cm) », « N·mm/mm ») pousse le résultat à gauche, rien ne sort de la colonne (`_x_resultats`, NA4 4/7) |
+| `page.py` | la description d'une page : `Page`, `Bloc` (un chapitre ; `verdict` faux : une vérification que le moteur donne en information, son taux en gris et « hors verdict » à la place de OK / NON OK — ou `mot`, le mot de l'écran : « bloqué », « non couvert », « hors domaine »), `Ligne`, `Sens`, `Tableau`, `Limites`, `Groupe`, `Vue` ; (NA5) `TableauCalcul` (`Colonne`, `Rangee`) et `Figure` |
+| `tableau_calcul.py` | (NA5) le TABLEAU DE CALCUL : une ligne par coupe, une colonne par grandeur, la FORMULE dans l'en-tête (trois bandes alignées : symbole, formule repliée à ses espaces si le tableau ne tiendrait pas, unité), les cases alignées à droite, le taux et le verdict de chaque ligne ; relevé `tableaux_imprimes` |
+| `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) ; une unité plus large que sa colonne (« kg/(mm·cm) », « N·mm/mm ») pousse le résultat à gauche, rien ne sort de la colonne (`_x_resultats`, NA4 4/7) ; (NA5) une `Figure` dans une colonne de calcul, à sa largeur, son texte à 7 pt (`dessins.tailler`), relevé `figures_posees` |
 | `dessins.py` | la colonne du dessin (taille des vues, texte à 7 pt ; une vue qui n'atteint pas 7 pt garde son plus grand dessin lisible à `T_LISIBLE` = 6,2 pt) et le contrat `Dessinateur` |
 | `composer.py` | lignes, limites, tableaux, numérotation, renvois, récapitulatif, casse d'un symbole, signe moins |
 | `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes` (un facteur d'unités « /1e5 », « *1e3 » d'un gabarit quitte la forme littérale et s'écrit « 10⁵ », « 10³ » dans les valeurs ; « pi**2 » s'écrit « π² »), `unite` ; un `Taux` qui porte `ecrire()` s'écrit par la règle de SON écran (les soudures : `affichage.taux_texte`, deux décimales près de 100 %) |
@@ -179,6 +180,17 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
    leur panneau gris sur les pages de suite. La règle « colonne grise en page 1 seulement » ne vaut que pour les notes
    acier. *Où* : `ndc_pdf/styles.py`, inchangé. *Preuve* : `tests/test_note_a3.py` § 3 (le fichier commun ne change
    pas).
+
+## Lot du 13/12/2026 (NA5) : les cornières, sections en deux tableaux et carte de von Mises
+
+Demande du propriétaire (13/12/2026) : les quatre chapitres des sections de la note des cornières (et les deux du
+congé) deviennent DEUX tableaux, l'aile horizontale et l'aile verticale, une ligne par coupe, la formule de chaque
+grandeur dans l'en-tête ; la carte des contraintes de von Mises de l'écran est intégrée, ses nombres ceux des tableaux.
+Seule la note des cornières change (`docs/acier/CORNIERE_MOTEUR.md` § 16, « NA5 ») ; le kit gagne deux briques,
+`TableauCalcul` et `Figure`, que les autres notes n'emploient pas : leurs PDF sont identiques (24 notes, 71 pages, flux
+de dessin et texte au caractère près contre a9c97b2). La règle « aucune valeur nue » vaut case par case : chaque case se
+refait depuis la formule de son en-tête et les valeurs de sa ligne ou celles imprimées autour du tableau (l'évaluateur
+indépendant, `verifier_tableaux`).
 
 ## Points propres au lot suivant
 

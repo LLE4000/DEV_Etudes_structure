@@ -683,6 +683,7 @@ chk(f"mutation — les lignes de NA3 rendues (« limite = 48 », « ρ = 1 » se
 print("— 14. Les cornières d'appui : les règles de la relecture sur leur note A3 (aucune formule sans valeurs, aucune valeur "
       "nue, N/mm², le signe moins, les renvois numérotés, des hypothèses qui ne répètent rien)")
 from acier.corniere import moteur as M_CO, developpement as DV_CO, note_a3 as N3_CO, note_a3_textes as TX_CO  # noqa: E402
+from acier.corniere import developpement_sections as DS_CO  # noqa: E402
 
 
 def _co(**kw):
@@ -699,8 +700,17 @@ CAS_CO = [("défaut", _co()), ("équilibre", _co(mode="equilibre")), ("B", _co(c
 
 
 def chapitres_co(R):
-    """[(clé, lignes)] : les vérifications, la largeur efficace, les efforts par ancrage."""
-    out = [(c.key, DV_CO.developpement(R, c).lignes, DV_CO.developpement(R, c)) for c in R.checks]
+    """[(clé, lignes, développement)] : ce que la note imprime — les deux tableaux des ailes (NA5 : la chaîne commune, chaque
+    case avec la formule de son en-tête — s, t et b, les lieux de la coupe, que la ligne sous le tableau définit —, le taux
+    de chaque ligne, les lignes propres), la largeur efficace, les efforts par ancrage."""
+    out = []
+    for a in DS_CO.ailes(R):
+        ls = []
+        for g in a.groupes:
+            ls += list(g.communes)
+            for ln in g.lignes:
+                ls += [ln.cellules[k] for k in g.colonnes if k not in DS_CO.LIEUX] + [ln.fin.eta] + list(ln.propres)
+        out.append((a.cle, ls, None))
     return out + [(DV_CO.CLE_LARGEUR, DV_CO.lignes_largeur(R), None), (DV_CO.CLE_ANCRAGES, DV_CO.lignes_ancrages(R), None)]
 
 
@@ -731,7 +741,8 @@ chk(f"cornières ({len(CAS_CO)} cas, {n14} lignes) : aucune ligne à opérateur 
     (vides_co[:3], nues_co[:3]))
 # mutation : le module W écrit sans sa formule (une valeur seule), comme une note qui recopierait le résultat
 _vrai_sub = DV_CO._sub
-DV_CO._sub = lambda s_, nom=None: (SubD(s_.nom, None, {}, s_.res, s_.unit, s_.nd) if s_.nom == "W" else _vrai_sub(s_, nom))
+DV_CO._sub = lambda s_, nom=None, termes=None: (SubD(s_.nom, None, {}, s_.res, s_.unit, s_.nd) if s_.nom == "W"
+                                                 else _vrai_sub(s_, nom, termes))
 try:
     _v, nues_m, _n = fautes_co(CAS_CO[:1])
 finally:

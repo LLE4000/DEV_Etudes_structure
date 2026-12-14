@@ -859,3 +859,41 @@ transmet depuis la relecture du lot) ; le module Streamlit n'a pas de bouton PDF
 configuration A (aucun chapitre ne le développe ; la garde « équilibre P1 » dépassée reste une réserve rouge) ; le jeu
 s'écrit Δx, Δy dans toutes les formules ; |M| sans signe dans σ ; « (par défaut) » au lieu de « (auto) » ; la note du
 site sans les taux. Preuve : `tests/test_note_a3_relecture.py` § 17.
+
+**Les sections en deux tableaux et la carte de von Mises (NA5, 13/12/2026)** — demande du propriétaire : « deux tableaux
+distincts, aile horizontale, aile verticale … section 1, 2, 3, 4 … les bras de levier, les moments, les W, tout ça, mais en
+un seul » ; « intègre … les contraintes … de manière harmonieuse ». Aucun résultat ne change (taux identiques au bit près
+à a9c97b2 : 320 cas ; les vues de l'écran identiques à l'octet : 376 SVG).
+
+| Fichier | Responsabilité |
+|---|---|
+| `developpement_sections.py` | côté moteur, lu par la note seule : les deux chapitres des ailes — par tableau, ses lignes (une par coupe : sections, maximum du congé « ◉ », section nette), ses colonnes (s, t, b quand elle varie, bras, ρ, M, W, A, σ, τ, σéq), ses données (« R = 35 kN · b = L = 300 mm »), sa chaîne commune (reprise par son renvoi quand un chapitre l'a déjà écrite), la ligne de ses lieux et les lignes propres d'une coupe (t(s), d0, bnet) ; des coupes qui ne partagent pas leur chaîne, leurs données ou la formule d'une colonne ont chacune leur tableau (le pivot haut ; la section nette de B à u_V = 0) |
+| `note_a3_sections.py` | la composition : un chapitre par aile (son verdict OK / NON OK à droite du titre, jamais un taux ; « dimensionnant »), son tableau (`page.TableauCalcul` : une ligne par coupe, la formule de chaque grandeur dans son en-tête, le taux et le verdict de chaque ligne, « hors verdict » en gris) ; la carte (groupe « Maillage ») ; le récapitulatif, une ligne par vérification au numéro du chapitre de son aile |
+| `note_a3_plan.carte` | la vue `schemas.contraintes` de l'écran, mêmes mailles, même échelle de couleurs, même déformée, avec les étiquettes de la note (`EtiquettesCarte`) |
+| `schemas.contraintes(…, etiquettes)` | le crochet de la note (None : l'écran, inchangé à l'octet) : σéq à côté de chaque pastille, « σéq · s = … » au maximum ◉ de chaque aile, le haut de la barre au plus grand maximum des tableaux (σéq et taux), la barre sans % sans les taux, la seule ligne de la déformée sous le dessin |
+
+**La carte** est posée en tête de la dernière colonne de la page, EN FACE des deux tableaux (les ancrages suivent les
+tableaux dans leur colonne) : dans la colonne grise avec la coupe et l'élévation, la coupe tombait sous 6 pt (la note
+par défaut refusée, 5,7 pt) et les trois vues à 234 pt de large au lieu de 300. Ses nombres sont les cases des tableaux
+(même source, même arrondi : `SE.nombre`) ; dessous, la ligne de vérité : « Contraintes de poutre dans l'épaisseur
+(σ = M·ζ/W + N/A … ; τ = V/A) aux nœuds d'un maillage de l'enveloppe des combinaisons, le coin par les sections 2 et 4
+prolongées : pas un calcul par éléments finis. »
+
+**Copies nommées** (en tête de `developpement_sections.py`, prouvées case par case) : bras = X − s (historique) ou
+X′ − s (équilibre), aile horizontale — Xe et Xe+r du moteur, et au maximum du congé, où le moteur écrit
+M(s) = R·(X′ − s), le bras et M = R·(bras + Δx) (ou R·bras) ; bras = Y − s et ρ = (bras + Δy)/(YH + Δy) (historique,
+aile verticale) — au maximum, où le moteur écrit Hs = Mmax/(YH + Δy) et M(s) = Hs·(Y′ − s) = ρ·Mmax ; N et V de
+l'équilibre écrits par leur source (« N = R », « V = H », « N = −R », « V = 0 ») ; sc = haut − c, le contact au bout libre
+de la configuration B (`statique` : s_contact), que lit M = H·(sc − s) sous l'ancrage. Les lignes X′, Y′ et Hs d'un maximum de
+la méthode historique ne sont donc pas imprimées (`developpement_sections.REECRITES`).
+
+**Ce qui change à la lecture** : 4 à 7 chapitres (sections et congé, 458 + 252 pt par défaut, 51 lignes) deviennent
+deux tableaux (285 pt, 18 lignes) ; la page de calcul reste une (54 notes d'essai : les 27 cas × avec et sans taux) ;
+« au pied du congé » ne se dit plus d'un maximum hors du congé (B à u_V = 0 : « maximum de l'aile, hors du congé »).
+
+**Preuves.** `tests/test_note_a3_substitutions.py` (l'évaluateur indépendant, `verifier_tableaux` : chaque en-tête est la
+formule de chaque case de sa colonne, chaque terme est imprimé dans la ligne ou autour du tableau, chaque case se refait
+depuis son en-tête et sa ligne, chaque grandeur du moteur à l'identique — 11 832 cases sur 582 tableaux, et trois
+mutations), `tests/test_note_corniere.py` § 5 bis (deux tableaux, une ligne par coupe, les cases du moteur, la carte aux
+mailles et couleurs de l'écran et aux nombres des tableaux, la ligne de vérité ; chacun avec sa version cassée exprès),
+`tests/test_note_a3.py` § 10 (chaque en-tête et chaque case imprimés tels quels), `tests/test_note_a3_relecture.py` § 14.

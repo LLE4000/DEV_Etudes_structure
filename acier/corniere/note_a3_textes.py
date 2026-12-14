@@ -13,10 +13,11 @@ moteur (``developpement.py``), ce module compose la ``Page`` du gabarit ; il CHO
 - la colonne grise : la COUPE et l'ÉLÉVATION de l'écran, cotées (``note_a3_plan``), puis les hypothèses courtes —
   elles ne répètent ni une limite, ni une donnée du bandeau, ni une valeur du calcul ;
 - les chapitres : « 1 Limites » (``developpement.limites``), la LARGEUR EFFICACE quand la largeur d'appui est donnée
-  (sans verdict), les vérifications dans l'ordre de l'écran (groupe « Sections » : S1 à S4, les maxima du congé, la
-  section nette en B), puis les EFFORTS PAR ANCRAGE (groupe « Ancrages », sans verdict : les chevilles ne sont pas
-  vérifiées) ; un titre de vérification est celui de l'écran (``TITRES``) ;
-- le récapitulatif (les vérifications), la comparaison des modes en information, puis « Taux maximal … —
+  (sans verdict), le groupe « Sections » — DEUX TABLEAUX, l'aile horizontale et l'aile verticale, une ligne par coupe
+  (sections, maximum du congé, section nette en B), et la carte de von Mises de l'écran aux nombres des tableaux
+  (NA5, 13/12/2026 : ``note_a3_sections.py``) —, puis les EFFORTS PAR ANCRAGE (groupe « Ancrages », sans verdict : les
+  chevilles ne sont pas vérifiées) ;
+- le récapitulatif (une ligne par vérification, son titre celui de l'écran : ``titre``), puis « Taux maximal … —
   dimensionnant : … » ; la CONCLUSION : le verdict et TOUTES les réserves ouvertes — chaque avertissement du moteur,
   nommé (``acier/note_a3/conclusion.py``) ;
 - le pied : les références, les notations.
@@ -38,6 +39,8 @@ from . import developpement as DV
 from . import entree as E
 from . import moteur as MO
 from . import note_a3_plan as PL
+from . import note_a3_sections as SE
+from . import developpement_sections as TB
 from .statique import HORIZONTALE, VERTICALE
 
 TITRE = "Cornière d'appui"
@@ -47,7 +50,7 @@ STATUTS = {MO.OK: ("CONFORME", "ok"), MO.NOK: ("NON CONFORME", "ko")}
 COURTS = {"S1": "Section 1", "S2": "Section 2", "S3": "Section 3", "S4": "Section 4", "max_h": "Max. du congé",
           "max_v": "Max. du congé", "nette": "Section nette"}
 AILES = {HORIZONTALE: "aile horizontale", VERTICALE: "aile verticale"}
-GROUPE_SECTIONS, GROUPE_ANCRAGES = "Sections", "Ancrages"
+GROUPE_ANCRAGES = "Ancrages"
 TITRE_LARGEUR, REF_LARGEUR = "Largeur efficace de l'aile horizontale", "diffusion à 45°"
 TITRE_ANCRAGES, REF_ANCRAGES = "Efforts par ancrage", "chevilles non vérifiées : N et V pour Hilti PROFIS"
 REFERENCES = ("Références : classeur de calcul du bureau, feuille P8 (cornière d'appui) · EN 10056-1 (cornières) · "
@@ -188,15 +191,6 @@ def hypotheses(res):
 
 
 # ------------------------------------------------------------------ les chapitres
-def bloc(R, c, sans):
-    """Le chapitre d'une vérification : son titre (celui de l'écran), son taux par la règle de l'écran, son
-    développement (``developpement.py``) ; un maximum du congé de la méthode historique est « hors verdict », comme à
-    l'écran : son taux en gris, ni OK ni NON OK (titre et récapitulatif)."""
-    dev = DV.developpement(R, c)
-    return CO.bloc(dev, c.key, titre(c.v), "", c.eta, c.ok, sans, gouverne=c.key == R.res["gouvernant"]["cle"],
-                   en_verdict=c.v["verdict"])
-
-
 def _sans_verdict(cle, titre_, ref, ou, lignes, sans):
     """Un chapitre de données, sans verdict à droite de son titre (la largeur efficace, les efforts par ancrage)."""
     return Bloc(cle=cle, titre=titre_, ref=ref, eta=None, ok=None, ou=ST.masquer(CO.majuscule(ou), sans),
@@ -212,12 +206,14 @@ def chapitres(R, sans):
     return out
 
 
-def groupes(R, sans):
-    """Les vérifications (groupe « Sections », l'ordre de l'écran), puis les efforts par ancrage (groupe « Ancrages »)."""
-    sections = Groupe(GROUPE_SECTIONS, [bloc(R, c, sans) for c in R.checks if c.active])
+def groupes(R, ailes, sans):
+    """Les sections (groupe « Sections » : les deux tableaux des ailes, ``note_a3_sections``), les efforts par ancrage
+    (groupe « Ancrages »), puis la carte de von Mises (groupe « Maillage ») : en tête de la dernière colonne, en face des
+    tableaux qu'elle montre."""
     ancrages = Groupe(GROUPE_ANCRAGES, [_sans_verdict(DV.CLE_ANCRAGES, TITRE_ANCRAGES, REF_ANCRAGES, DV.ou_ancrages(R),
                                                       DV.lignes_ancrages(R), sans)])
-    return [sections, ancrages]
+    carte = SE.groupe_carte(R, ailes, sans)
+    return [SE.groupe(R, ailes, sans), ancrages] + ([carte] if carte is not None else [])
 
 
 def recap_fin(res, sans):
@@ -251,13 +247,15 @@ def page(res, doc_meta):
     """La ``Page`` A3 d'une cornière (``res`` : la sortie de ``moteur.verifier``)."""
     sans = ST.sans_taux(doc_meta)
     R = DV.resultat(res)
-    gr = groupes(R, sans)
+    ailes = TB.ailes(R)
+    gr = groupes(R, ailes, sans)
     ch = chapitres(R, sans)
     n_recap = CO.numeroter(ch, gr)
     CO.renvoyer(ch, gr)
+    recap = CO.recap([Groupe("", SE.lignes_recap(ailes, gr[0].blocs, sans, titre))], sans)
     return Page(
         titre=f"{TITRE} — {res['corniere'].get('nom') or 'Cornière'}", bandeau=bandeau(res, doc_meta, sans),
         conclusion=conclusion(res, sans), vues=PL.vues(res), dessinateur=PL.dessinateur(),
         hypotheses=[sans_pourcentage(h, sans) for h in hypotheses(res)], chapitres=ch, groupes=gr,
-        recap=CO.recap(gr[:1], sans), recap_fin=recap_fin(res, sans), pied=[REFERENCES, NOTATIONS], num_recap=n_recap,
+        recap=recap, recap_fin=recap_fin(res, sans), pied=[REFERENCES, NOTATIONS], num_recap=n_recap,
         doc=doc_meta)

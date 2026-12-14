@@ -225,6 +225,95 @@ def verifier_developpements(nom, developper, cas, chk, sans_formule=frozenset(),
     return dict(cles=len(cles), developpements=n_dev, lignes=n_lignes, substitutions=n_subs)
 
 
+# ----------------------------------------------------------------- les TABLEAUX DE CALCUL (NA5, 13/12/2026)
+_DONNEE = re.compile(r"^\s*(\S+) = (.+?)\s*$")
+
+
+def valeurs_imprimees(textes):
+    """Les grandeurs qu'un lecteur lit autour d'un tableau : ``{symbole: texte}`` depuis des textes « R = 35 kN ·
+    b = L = 300 mm », « X′ = 85 mm · Y′ = 90 mm (§ 2) » ou des lignes de calcul (« H = R·(X′ − uV)/bras », « = 30,14 kN
+    ») ; le texte d'une grandeur nommée par une autre (« N = R », « V = H », « N = −R ») est celui de sa source."""
+    out = {}
+    for t in textes:
+        t = re.sub(r"\s*\(§ ?\d+\)", "", t)
+        for morceau in re.split(r" · | ; ", t):
+            m = _DONNEE.match(morceau)
+            if not m:
+                continue
+            sym, reste = m.group(1), m.group(2).split(" = ")[-1]
+            out[sym] = reste.split(" ")[0]
+    for sym, v in list(out.items()):                     # une source nommée : « N = R », « N = −R »
+        signe = "−" if v.startswith("−") else ""
+        src = v.lstrip("−")
+        if src in out and src != sym and not re.match(r"^[\d,]+$", src):
+            out[sym] = (signe + out[src]).replace("−−", "")
+    return out
+
+
+def _meme_nombre(a, b):
+    """Deux écritures du même nombre (« 355,0 » au chapitre des limites, « 355 » dans une formule)."""
+    try:
+        return valeur_imprimee(a.replace("−", "-")) == valeur_imprimee(b.replace("−", "-"))
+    except ValueError:
+        return a == b
+
+
+def verifier_tableaux(nom, tableaux, chk, moteur=None, echantillon=None):
+    """Chaque case de chaque tableau de calcul se refait à la calculette depuis la FORMULE de son en-tête et les
+    valeurs de SA ligne (ou celles imprimées autour du tableau) — ``tableaux`` : ``[(étiquette, en-têtes, lignes,
+    autour)]`` où ``en-têtes`` = ``[(symbole, formule imprimée)]``, ``lignes`` = ``[(étiquette, {symbole: texte de la
+    case}, {symbole: Sub})]`` et ``autour`` = ``{symbole: texte}`` (``valeurs_imprimees``). Preuves : (1) la formule de
+    l'en-tête est celle de chaque case de sa colonne ; (2) chaque case imprime le résultat de sa substitution ; (3)
+    chaque terme de la formule est imprimé dans la ligne ou autour, au même nombre (« 355,0 » des limites vaut « 355 ») ; (4) la formule, évaluée avec ces
+    nombres, redonne la case (l'arrondi d'affichage) ; (5) ``moteur(étiquette, ligne, symbole)`` — la valeur du moteur
+    quand la case en est une — à l'identique. Rend le nombre de cases prouvées."""
+    n, fautes = 0, {k: [] for k in ("en-tête", "case", "terme", "valeur", "moteur", "erreur")}
+    for tag, entetes, lignes, autour in tableaux:
+        formules = dict(entetes)
+        for etiq, cases, subs in lignes:
+            for sym, s in subs.items():
+                imprime = cases.get(sym)
+                try:
+                    r = D.resultat_a3(s)
+                    un = D.unite(s.unit or "")
+                    attendu = r[:-len(un) - 1] if un and r.endswith(" " + un) else r
+                    if imprime != attendu:
+                        fautes["case"].append(f"{tag} · {etiq} · {sym} : « {imprime} » au lieu de « {attendu} »")
+                    if not s.template:
+                        continue
+                    g, m, _r = D.colonnes(s)
+                    if g.partition(" = ")[2] != formules.get(sym):
+                        fautes["en-tête"].append(f"{tag} · {etiq} · {sym} : en-tête « {formules.get(sym)} », formule « {g} »")
+                    for val in s.vals.values():
+                        vu = cases.get(val[0], autour.get(val[0]))
+                        if vu is None or not _meme_nombre(vu, terme(val)):
+                            fautes["terme"].append(f"{tag} · {etiq} · {sym} : {val[0]} = {terme(val)} lu « {vu} »")
+                    e = Expression(m)
+                    tol = tolerance(s, e)
+                    if abs(e.valeur() - s.res) > tol or abs(e.valeur() - valeur_imprimee(attendu.replace("−", "-").rstrip(" %")) / (100 if s.nd == -1 else 1)) > tol + unite_affichee(s):
+                        fautes["valeur"].append(f"{tag} · {etiq} · {sym} : {m} → {e.valeur():.6g} ≠ {s.res:.6g}")
+                    elif echantillon is not None:
+                        echantillon.append((nom, tag, sym, s, e, tol))
+                    n += 1
+                except Exception as ex:                     # noqa: BLE001 — une erreur est un constat
+                    fautes["erreur"].append(f"{tag} · {etiq} · {sym} : {type(ex).__name__} {ex}")
+                if moteur is not None:
+                    ref = moteur(tag, etiq, sym)
+                    if ref is not None and abs(abs(s.res) - abs(ref)) > 1e-9 * max(1.0, abs(ref)):
+                        fautes["moteur"].append(f"{tag} · {etiq} · {sym} : {s.res!r} ≠ moteur {ref!r}")
+    chk(f"{nom} : chaque en-tête de tableau porte la formule de chaque case de sa colonne", not fautes["en-tête"],
+        fautes["en-tête"][:3])
+    chk(f"{nom} : chaque case imprime le résultat de sa formule, au chiffre près", not fautes["case"], fautes["case"][:3])
+    chk(f"{nom} : chaque terme de chaque formule est imprimé dans la ligne ou autour du tableau, au même chiffre",
+        not fautes["terme"], fautes["terme"][:3])
+    chk(f"{nom} : chaque case se refait à la calculette depuis son en-tête et les valeurs de sa ligne ({n} cases)",
+        not fautes["valeur"] and not fautes["erreur"] and n > 0, (fautes["valeur"] + fautes["erreur"])[:3])
+    if moteur is not None:
+        chk(f"{nom} : chaque case qui est une grandeur du moteur la porte à l'identique", not fautes["moteur"],
+            fautes["moteur"][:3])
+    return n
+
+
 def verifier_limites(nom, limites, cas, chk):
     """Chaque limite de ``limites(R)`` (des ``developpement.Limite``), évaluée, redonne la sienne ; chacune a sa pièce et
     son usage."""

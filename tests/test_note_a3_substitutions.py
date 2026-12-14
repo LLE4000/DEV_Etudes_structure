@@ -432,6 +432,93 @@ negatifs = [nc for nc, R in CAS_CO for c in R.checks for s_ in D.substitutions(D
 chk("cornières d'appui : un terme négatif s'écrit par le signe de son opération (« 75 − 10 », jamais « 75 + −10 »)",
     not negatifs, negatifs[:3])
 
+# --- (NA5, 13/12/2026) les TABLEAUX DES SECTIONS des cornières : chaque case se refait à la calculette depuis la formule
+# de son en-tête et les valeurs de sa ligne (ou celles imprimées autour du tableau : données, chaîne commune, limites) ;
+# les tableaux sont lus dans la Page que la note dessine (``note_a3_textes.page``), les substitutions derrière chaque case
+# dans le côté moteur (``developpement_sections.ailes``) ; chaque case qui est une grandeur du moteur la porte
+from acier.corniere import developpement_sections as DS_CO, note_a3_textes as TX_CO  # noqa: E402
+from acier.note_a3.page import Ligne as LigneP, TableauCalcul  # noqa: E402
+
+GRANDEURS_CO = {"s": "s", "t": "t", "b": "largeur", "W": "W", "A": "A", "M": "M", "σ": "sigma", "τ": "tau", "σéq": "sigma_eq",
+                "η": "taux"}
+
+
+def _texte_ligne(L):
+    """Ce qu'un lecteur lit d'une ligne imprimée : « symbole = résultat unité » d'une ligne de calcul, le texte sinon."""
+    if L.pleine or L.note or not L.resultat:
+        return L.gauche
+    return f"{L.gauche.split(' = ')[0]} = {L.resultat.lstrip('= ')} {L.unite}".strip()
+
+
+def tableaux_co(nc, R, sans=False):
+    """Les tableaux imprimés des sections d'un cas : [(étiquette, en-têtes, lignes, autour)] et le moteur de chaque case."""
+    page = TX_CO.page(R.res, {"sans_taux": sans} if sans else {})
+    blocs = {b.cle: b for g in page.groupes for b in g.blocs}
+    lim = [L.sub for L in DV_CO.limites(R)]
+    autour_lim = {L.nom: D.colonnes(L)[2].lstrip("= ").split(" ")[0] for L in lim}
+    autour_lim["σadm"] = autour_lim.get("σadm", autour_lim.get("fy/γM0"))
+    autour_lim["(fy/γM0)"] = autour_lim.get("fy/γM0")
+    out, moteur = [], {}
+    for a in DS_CO.ailes(R):
+        b = blocs[a.cle]
+        textes, k = [], 0
+        for x in b.lignes:
+            if isinstance(x, TableauCalcul):
+                g = a.groupes[k]
+                k += 1
+                tag = f"{nc} · {a.cle} · {k}"
+                autour = dict(autour_lim, **EV.valeurs_imprimees(textes))
+                entetes = [(c.symbole, c.formule) for c in x.colonnes] + ([("η", x.taux.partition(" = ")[2])] if x.taux else [])
+                lignes = []
+                for rg, ln in zip(x.rangees, g.lignes):
+                    cases = dict(zip([c.symbole for c in x.colonnes], rg.cellules))
+                    subs = {c.symbole: ln.cellules[c.symbole] for c in x.colonnes}
+                    if x.taux:
+                        cases["η"], subs["η"] = rg.taux, ln.fin.eta
+                    lignes.append((rg.etiquette, cases, subs))
+                    moteur[(tag, rg.etiquette)] = ln.v
+                out.append((tag, entetes, lignes, autour))
+            elif isinstance(x, LigneP):
+                textes.append(_texte_ligne(x))
+    return out, moteur
+
+
+def moteur_co(moteurs):
+    def f(tag, etiq, sym):
+        v = moteurs.get((tag, etiq))
+        return None if v is None or sym not in GRANDEURS_CO else v[GRANDEURS_CO[sym]]
+    return f
+
+
+TABLEAUX_CO, MOTEURS_CO = [], {}
+for nc, R in CAS_CO:
+    for sans in (False, True):
+        t_, m_ = tableaux_co(nc + (" · sans taux" if sans else ""), R, sans)
+        TABLEAUX_CO += t_
+        MOTEURS_CO.update(m_)
+n_cases = EV.verifier_tableaux("cornières d'appui · tableaux des sections", TABLEAUX_CO, chk, moteur_co(MOTEURS_CO), ECHANTILLON)
+print(f"--   {len(TABLEAUX_CO)} tableaux, {n_cases} cases prouvées")
+chk("cornières d'appui · tableaux : chaque vérification active est une ligne d'un tableau, une seule fois",
+    all(sorted(k_[1] for k_ in MOTEURS_CO if k_[0].startswith(nc + " · aile")) == sorted(
+        DS_CO.ETIQUETTES[c.key] for c in R.checks if c.active) for nc, R in CAS_CO), "")
+
+
+def rouge(mutant):
+    """La preuve des tableaux voit-elle ``mutant`` (une liste de tableaux faussée) ? (ses contrôles rougissent)"""
+    vus = []
+    EV.verifier_tableaux("mutation", mutant, lambda n_, c_, i_="": vus.append(c_), moteur_co(MOTEURS_CO))
+    return not all(vus)
+
+
+t0_ = TABLEAUX_CO[0]
+ent_faux = [(s_, f_.replace("b·t²/6", "b·t²/4")) for s_, f_ in t0_[1]]
+lig_faux = [(e_, dict(c_, σ="1" + c_["σ"][1:] if c_["σ"][0] != "1" else "2" + c_["σ"][1:]), s_) for e_, c_, s_ in t0_[2]]
+aut_faux = dict(t0_[3], R="53")
+chk("cornières d'appui · tableaux, cassés exprès : un en-tête faux (W = b·t²/4), une case faussée de son premier chiffre, une "
+    "donnée faussée (R = 53) — chacun rougit", rouge([(t0_[0], ent_faux, t0_[2], t0_[3])]) and rouge([(t0_[0], t0_[1], lig_faux,
+                                                                                                        t0_[3])])
+    and rouge([(t0_[0], t0_[1], t0_[2], aut_faux)]))
+
 # --- le CHOIX DE PROFILÉ (NA4 3/7) : le développement que le côté moteur des barres écrit pour la note A3
 # (acier/barre/developpement.py), sur les formules que l'écran écrit (profil_resultat.formules_de) — le défaut, chaque
 # option d'impression, les efforts imposés, les tubes, les continues, la console comprimée, l'âme (un raidisseur, une

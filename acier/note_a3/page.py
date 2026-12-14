@@ -64,6 +64,53 @@ class Tableau:
 
 
 @dataclass
+class Colonne:
+    """Une colonne d'un ``TableauCalcul`` : son ``symbole`` (« M »), sa ``formule`` littérale (« R·(bras + Δx) » ; vide :
+    une donnée de la ligne, s ou t) et son ``unite`` (« kN·m »)."""
+    symbole: str
+    formule: str = ""
+    unite: str = ""
+
+
+@dataclass
+class Rangee:
+    """Une ligne d'un ``TableauCalcul`` : son ``etiquette`` (« 1 », « ◉ »), ses ``cellules`` (les résultats imprimés,
+    une par colonne, sans unité), son ``taux`` (une décimale ; vide sans les taux), son verdict ``ok`` (None : aucun) ;
+    ``verdict`` faux : une information (taux en gris, « hors verdict » ou ``mot``) ; ``gouverne`` : la ligne
+    dimensionnante de la note."""
+    etiquette: str
+    cellules: Sequence[str]
+    taux: str = ""
+    ok: Optional[bool] = None
+    verdict: bool = True
+    mot: str = ""
+    gouverne: bool = False
+
+
+@dataclass
+class TableauCalcul:
+    """Un tableau de CALCUL (NA5, 13/12/2026) : une ligne par coupe, une colonne par grandeur, la FORMULE de chaque
+    grandeur dans son en-tête (« M = R·(bras + Δx) ») — chaque case se refait à la calculette depuis l'en-tête et les
+    valeurs de sa ligne. ``entete`` : l'en-tête de la colonne des étiquettes ; ``taux`` : celui de la colonne du taux
+    (« η = σéq/σadm » ; vide sans les taux) ; la dernière colonne porte le verdict de chaque ligne."""
+    colonnes: Sequence[Colonne]
+    rangees: Sequence[Rangee]
+    entete: str = ""
+    taux: str = ""
+
+
+@dataclass
+class Figure:
+    """Un DESSIN dans une colonne de calcul (NA5 : la carte de von Mises des cornières, à côté des tableaux des
+    sections) : sa ``vue`` (``Vue`` : la fabrique du client), son ``dessinateur`` ; il prend la largeur de la colonne,
+    sa hauteur suit ses proportions, au plus ``h_max`` points ; son texte s'imprime à 7 pt (``dessins.tailler``)."""
+    vue: object
+    dessinateur: object
+    h_max: float = 300.0
+    tailles: dict = field(default_factory=dict, repr=False, compare=False)   # (la mesure, faite une fois par largeur)
+
+
+@dataclass
 class Limites:
     """Le tableau « Limites » : ``pieces`` = ``[(pièce, [(usage, calcul, valeur), …]), …]`` ; ``unite`` : celle de
     la colonne des valeurs (son en-tête) quand toutes la partagent, sinon "" (chaque valeur porte alors la sienne)."""
@@ -89,7 +136,7 @@ class Bloc:
     ed: str = ""
     rd: str = ""
     ou: str = ""
-    lignes: List[Union[Ligne, Sens, Tableau, Limites]] = field(default_factory=list)
+    lignes: List[Union[Ligne, Sens, Tableau, Limites, TableauCalcul, Figure]] = field(default_factory=list)
     fin: Optional[Union[Ligne, FinSansTaux]] = None
     gouverne: bool = False
     numero: int = 0

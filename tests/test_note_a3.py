@@ -1159,6 +1159,7 @@ print("— 10. Les cornières d'appui au gabarit A3 : le dessin coté en colonne
 from types import SimpleNamespace  # noqa: E402
 from acier.corniere import moteur as M_CO, developpement as DV_CO, note_a3 as N3_CO  # noqa: E402
 from acier.corniere import note_a3_plan as PL_CO, note_a3_textes as TX_CO  # noqa: E402
+from acier.corniere import developpement_sections as DS_CO, note_a3_sections as SE_CO  # noqa: E402
 from acier.note_a3 import dessins as DS_  # noqa: E402
 
 
@@ -1206,6 +1207,27 @@ def attendu_co(R, cle, lignes_, fin_, sans, numeros):
     return out
 
 
+def attendu_ailes_co(R, sans, numeros):
+    """(NA5) Ce que le côté moteur écrit pour chaque aile (``developpement_sections.ailes``) : ``{clé : (lignes, tableaux)}``
+    — les lignes dans l'ordre (la combinaison quand les tableaux en ont plusieurs, les données, la chaîne commune, les
+    lignes propres d'une coupe), et chaque tableau : ses en-têtes (symbole, formule) et ses cases, au chiffre de la note."""
+    out = {}
+    for a in DS_CO.ailes(R):
+        ls, tabs = [], []
+        plusieurs = len({g.ou for g in a.groupes}) > 1
+        for g in a.groupes:
+            if plusieurs:
+                ls.append((CO.majuscule(g.ou), "", ""))
+            if g.donnees:
+                ls.append((" · ".join(t_ for _s, t_ in g.donnees), "", ""))
+            ls += attendu_co(R, a.cle, g.communes, None, sans, numeros)
+            ls += attendu_co(R, a.cle, [p_ for ln in g.lignes for p_ in ln.propres], None, sans, numeros)
+            tabs.append(([(k, DS_CO._formule(g.lignes[0].cellules[k])) for k in g.colonnes],
+                         [[SE_CO.nombre(ln.cellules[k]) for k in g.colonnes] for ln in g.lignes]))
+        out[a.cle] = (ls, tabs)
+    return out
+
+
 f10 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
        "plan": [], "chevauchement": [], "garde": [], "limites": []}
 pages10, n10 = {}, 0
@@ -1244,14 +1266,24 @@ for nom_c, cs in CAS_CO:
             for cle_, L_ in r.note.lignes_imprimees:
                 par.setdefault(cle_, []).append(imprime(L_))
             numeros = {cle_: num_ for num_, cle_, *_x in r.note.chapitres_imprimes}
-            chap = [(c.key, DV_CO.developpement(R_, c).lignes, DV_CO.developpement(R_, c).fin) for c in R_.checks]
-            chap += [(DV_CO.CLE_LARGEUR, DV_CO.lignes_largeur(R_), None)] if DV_CO.lignes_largeur(R_) else []
+            chap = [(DV_CO.CLE_LARGEUR, DV_CO.lignes_largeur(R_), None)] if DV_CO.lignes_largeur(R_) else []
             chap += [(DV_CO.CLE_ANCRAGES, DV_CO.lignes_ancrages(R_), None)]
             for cle_, ls_, fin_ in chap:
                 a_, p_ = attendu_co(R_, cle_, ls_, fin_, sans, numeros), par.get(cle_, [])
                 n10 += len(a_)
                 if a_ != p_:
                     f10["lignes"].append((tag, r.nom, cle_, [x for x in a_ if x not in p_][:2], [x for x in p_ if x not in a_][:2]))
+            # (NA5) les deux ailes : leurs lignes telles quelles, et chaque tableau — ses en-têtes, ses cases
+            tabs_imp = {}
+            for cle_, tab_ in r.note.tableaux_imprimes:
+                tabs_imp.setdefault(cle_, []).append(([(c_.symbole, c_.formule) for c_ in tab_.colonnes],
+                                                      [list(rg_.cellules) for rg_ in tab_.rangees]))
+            for cle_, (a_, tabs_) in attendu_ailes_co(R_, sans, numeros).items():
+                p_ = par.get(cle_, [])
+                n10 += len(a_) + sum(len(c_) for _e, cs_ in tabs_ for c_ in cs_)
+                if a_ != p_ or tabs_ != tabs_imp.get(cle_):
+                    f10["lignes"].append((tag, r.nom, cle_, [x for x in a_ if x not in p_][:2], [x for x in p_ if x not in a_][:2],
+                                          tabs_ == tabs_imp.get(cle_)))
             lim_att = [(p_, u_, cal_, v_) for p_, us_ in CO.limites(DV_CO.limites(R_)).pieces for u_, cal_, v_ in us_]
             if r.note.limites_imprimees != lim_att:
                 f10["limites"].append((tag, r.nom))
@@ -1271,8 +1303,9 @@ chk("… la colonne grise en page 1 seulement, le plan de principe sur sa propre
     not f10["pages"] and not f10["maigres"], (f10["pages"][:2], f10["maigres"][:2]))
 chk("… le texte de calcul à la taille du kit (lu dans le PDF) ; le plan s'appelle « PLAN DE PRINCIPE »",
     not f10["tailles"] and not f10["plan"], (f10["tailles"][:2], f10["plan"][:2]))
-chk(f"… chaque ligne que le moteur des cornières écrit est imprimée TELLE QUELLE, dans l'ordre — vérifications, largeur "
-    f"efficace, efforts par ancrage, dernières lignes ({n10} lignes) ; chaque limite", not f10["lignes"] and not f10["limites"],
+chk(f"… chaque ligne que le moteur des cornières écrit est imprimée TELLE QUELLE, dans l'ordre — les deux tableaux des "
+    f"ailes (leurs lignes, chaque en-tête et chaque case), largeur efficace, efforts par ancrage ({n10} lignes et cases) ; "
+    f"chaque limite", not f10["lignes"] and not f10["limites"],
     (f10["lignes"][:2], f10["limites"][:2]))
 chk("… chaque titre de vérification est dans le PDF ; avec les taux, chacun à une décimale (la règle de l'écran) ; sans "
     "les taux, plus un seul pourcentage", not f10["titres"] and not f10["taux"] and not f10["pourcent"],
