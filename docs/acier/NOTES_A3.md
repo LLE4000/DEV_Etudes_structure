@@ -7,7 +7,7 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 (`docs/assemblages/ASSEMBLAGES_MOTEUR.md`, « Lot du 12/12/2026 ») ; ce document dit comment s'en servir.
 
 **En ligne** : 14/12/2026 : NA3, NA4 et NA5 en ligne (adf7d2e) ; NA6 en ligne le 14/12/2026 à 19:22 (01d0cac) ; NA7 en
-ligne le 15/12/2026 à 11:54 (2c45099). NA8 part de cette version.
+ligne le 15/12/2026 à 11:54 (2c45099) ; NA8 en ligne le 15/12/2026 à 19:53 (a35bd02).
 
 ## Ce que la note est (et ne négocie pas)
 
@@ -167,7 +167,7 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
    (NA5) » ci-dessous ; la flèche d'une barre est tranchée le 14/12/2026 : « Lot du 14/12/2026 (NA6) » ; la mise en page
    resserrée est exécutée au plus près le 14/12/2026 : « Lot du 14/12/2026 (NA7) » ; le L de la flèche d'une console ou
    d'un débord est tranché les 14/12 et 15/12/2026 : « Lot du 15/12/2026 (NA8) » ; le blanc qui grandit au milieu de
-   7 notes est tranché le 15/12/2026 : « Garder ainsi ») :
+   7 notes et la page légère de NA8 sont tranchés le 15/12/2026 : « Garder ainsi ») :
    - le taux des soudures près de 100 % : deux décimales, la règle de leur écran (« 99,96 % »), quand les autres notes en
      écrivent une ;
    - les termes sous 0,1 écrits à trois chiffres significatifs (« 0,0761 ») : juste à l'arrondi d'affichage près (la
@@ -201,8 +201,8 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
      6 + 3 m aux quatre cas de 12 caractères, imprimée « Eurocode 3 » seul, sans les taux, passe de 2 à 3 pages — sa
      seconde page de calcul ne porte que le récapitulatif et la conclusion (0,34 colonne), et même l'air le plus serré ne
      la retire pas (« Lot du 15/12/2026 (NA8) », ce que la ligne déplace). La même barre avec les taux en avait déjà deux
-     à 2c45099 (la dernière : 0,37 colonne). Garder (la règle du kit), ou l'éviter — rien ne l'évite par les espaces
-     seuls ;
+     à 2c45099 (la dernière : 0,37 colonne). **Tranché** le 15/12/2026 par le propriétaire : « Garder ainsi ». Le cas
+     est rare (2 notes sur 324 essayées) et la page reste lisible. La règle du kit ne change pas ;
    - (NA8, relecture) la grille de la flèche de service sous-estime |f| d'environ 0,2 % au plus : le dernier chiffre de
      L/… peut dépasser d'une ou deux unités (`docs/acier/BARRES_ACIER.md`, « La flèche de service, zone par zone ») ;
      garder, ou affiner le maximum entre les points de la grille (des octets publiés changent) ;
@@ -493,11 +493,11 @@ pas ; dans 26 notes, toutes aux noms de cas longs (quatre cas de 12 caractères 
 CI « Eurocode 3 » sans les taux × 2), la base fait passer la ligne d'une à deux lignes (repliée après « sous » ou après
 une virgule) et la fin du récapitulatif descend d'une ligne ; deux de ces notes gagnent une page : la continue 6 + 3 m
 (LG1C), telle quelle et en IPE 330, imprimée « Eurocode 3 » sans les taux (2 → 3 pages) — sa seconde page de calcul ne
-porte que le récapitulatif et
-la conclusion, et même l'air le plus serré (`AIR_SERRE`) ne la retire pas : le kit garde l'air 1 (sa règle, NA7). La
-décision 3 du 12/12/2026 (aucune page de calcul ne porte que quelques lignes) ne s'y tient pas par les espaces seuls :
-à trancher (point 4 ci-dessus). La même barre avec les taux avait déjà, à 2c45099, deux pages de calcul et une dernière
-page de 0,37 colonne. Les 76 cas mesurés à la réalisation ne changeaient pas de page (ses barres aux noms longs n'y
+porte que le récapitulatif et la conclusion, et même l'air le plus serré (`AIR_SERRE`) ne la retire pas : le kit garde
+l'air 1 (sa règle, NA7). La décision 3 du 12/12/2026 (aucune page de calcul ne porte que quelques lignes) ne s'y tient
+pas par les espaces seuls. **Tranché** le 15/12/2026 par le propriétaire : « Garder ainsi » (point 4 ci-dessus). La
+même barre avec les taux avait déjà, à 2c45099, deux pages de calcul et une dernière page de 0,37 colonne. Les 76 cas
+mesurés à la réalisation ne changeaient pas de page (ses barres aux noms longs n'y
 étaient imprimées qu'en « deux méthodes ») : « aucune page ne change » ne valait que pour eux. Preuve :
 `tests/test_note_profil.py` § 10 fige LG1C comme changement connu (sa mutation, la base non écrite, la rend à une page de
 calcul et rougit).
@@ -505,7 +505,8 @@ calcul et rougit).
 **La relecture du lot** (deux relecteurs indépendants, 15/12/2026, « le calcul » et « l'œil ») : huit constats, deux
 majeurs, aucune erreur de calcul (57 barres recalculées en nombres rationnels exacts et 120 tirées au hasard : la zone,
 la combinaison, le signe, L_ref et la base sont justes partout) ; tous reproduits :
-(1) la page légère de LG1C (majeur) : mesurée, écrite ci-dessus, figée dans § 10 et portée au propriétaire ; (2) le
+(1) la page légère de LG1C (majeur) : mesurée, écrite ci-dessus, figée dans § 10 et portée au propriétaire, qui l'a
+gardée le 15/12/2026 (« Garder ainsi ») ; (2) le
 contrôle du pied dans le harnais (majeur) ne voyait ni un pied coupé par un parent, ni recouvert, ni transparent, ni —
 au PC et à la tablette — sorti de sa colonne, ramené par le défilement horizontal du panneau : la mesure ne défile plus
 qu'à la verticale et lit chaque garantie (bloc `<pied-na8>`), chacune a sa mutation, rouge aux trois formats ; (3) à

@@ -40,7 +40,8 @@ moteur (``acier/barre/developpement.py``) —, vérifiée en Python ordinaire, �
      avec un débord de 2 m ; et la ligne repliée par le kit à toute largeur de 100 à 500 pt ne coupe jamais l'un de ces
      morceaux — la mutation (la base aux espaces ordinaires) rougit. (Relecture NA8) Ce que la ligne déplace, un
      changement connu : LG1C (continue 6 + 3 m, quatre cas de 12 caractères, Eurocode 3 seul, sans les taux) gagne une
-     page de calcul que les espaces seuls ne retirent pas ; sa mutation (la base non écrite) rougit.
+     page de calcul que les espaces seuls ne retirent pas, gardée par le propriétaire le 15/12/2026 (« Garder ainsi ») ;
+     sa mutation (la base non écrite) rougit.
  11. UN DOCUMENT À PLUSIEURS BARRES RESSERRÉES (relecture NA7) : trois barres d'une page, avec et sans les taux ; chacune
      à la disposition de son brouillon (un air intermédiaire de la suite du kit), ses pages celles de la barre seule ; une
      mutation (le document redessine sans l'air du brouillon) rougit.
@@ -1341,7 +1342,8 @@ chk(f"mutation — la base composée avec des espaces ordinaires (« L/… » et
 # la ligne après « sous », et même l'air le plus serré (AIR_SERRE) laisse une seconde page de calcul : le kit garde l'air 1
 # (sa règle, NA7), et cette page ne porte que le récapitulatif et la conclusion (0,34 colonne). La même barre avec les taux en
 # avait déjà deux à 2c45099 (la dernière : 0,37 colonne). La décision 3 du 12/12/2026 (aucune page de calcul ne porte que
-# quelques lignes) ne se tient pas par les espaces seuls : à trancher (docs/acier/NOTES_A3.md, « Lot du 15/12/2026 (NA8) »).
+# quelques lignes) ne se tient pas par les espaces seuls. Le propriétaire a tranché le 15/12/2026 : « Garder ainsi »
+# (docs/acier/NOTES_A3.md, « Lot du 15/12/2026 (NA8) ») ; ce contrôle fige donc le changement gardé.
 LG1C = copy.deepcopy(LONG9)
 for c_, v_ in (("nom", "LG1C"), ("modele", "continue"), ("travees/0", "6"), ("travees/1", "3"), ("impression", "ec3")):
     assert P.modifier(LG1C, c_.split("/"), v_) is None, (c_, v_)
