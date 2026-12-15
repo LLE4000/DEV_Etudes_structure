@@ -166,7 +166,8 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
    la page de récapitulatif, l'unité des moments — sont tranchés le 13/12/2026 et sont des DÉCISIONS : « Lot du 13/12/2026
    (NA5) » ci-dessous ; la flèche d'une barre est tranchée le 14/12/2026 : « Lot du 14/12/2026 (NA6) » ; la mise en page
    resserrée est exécutée au plus près le 14/12/2026 : « Lot du 14/12/2026 (NA7) » ; le L de la flèche d'une console ou
-   d'un débord est tranché les 14/12 et 15/12/2026 : « Lot du 15/12/2026 (NA8) ») :
+   d'un débord est tranché les 14/12 et 15/12/2026 : « Lot du 15/12/2026 (NA8) » ; le blanc qui grandit au milieu de
+   7 notes est tranché le 15/12/2026 : « Garder ainsi ») :
    - le taux des soudures près de 100 % : deux décimales, la règle de leur écran (« 99,96 % »), quand les autres notes en
      écrivent une ;
    - les termes sous 0,1 écrits à trois chiffres significatifs (« 0,0761 ») : juste à l'arrondi d'affichage près (la
@@ -192,9 +193,10 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
      resserrée que la ligne de la flèche déclenchait sur trois barres « méthode ELS seule » n'est plus à trancher : le
      kit resserre juste de ce qu'il faut depuis le 14/12/2026 (NA7 : air 0,9, les titres respirent) ;
    - (NA7) le blanc qui grandit au milieu de quelques notes resserrées au plus près (« Lot du 14/12/2026 (NA7) », les
-     effets) : garder le plus grand air qui retire la page ; ou départager les airs qui donnent les mêmes pages par le
-     blanc des colonnes du milieu ; ou chercher l'air au vingtième (0,05). Les deux derniers coûtent au moins une
-     construction de plus par note resserrée ;
+     effets). **Tranché** le 15/12/2026 par le propriétaire : « Garder ainsi ». Le blanc tombe juste avant un nouveau
+     chapitre, comme dans beaucoup de notes ordinaires, et la page entière est mieux remplie qu'avant. Le kit garde
+     donc le plus grand air qui retire la page. Deux pistes sont écartées : départager les airs qui donnent les mêmes
+     pages par le blanc des colonnes du milieu, et chercher l'air au vingtième (0,05) ;
    - (NA8, relecture du 15/12/2026) la page légère que la base du L ajoute à une note aux noms de cas longs : la continue
      6 + 3 m aux quatre cas de 12 caractères, imprimée « Eurocode 3 » seul, sans les taux, passe de 2 à 3 pages — sa
      seconde page de calcul ne porte que le récapitulatif et la conclusion (0,34 colonne), et même l'air le plus serré ne
@@ -374,7 +376,7 @@ les mêmes des deux côtés) :
   91 pt) et « couverture catégorie B » (0,7 : 10 → 64 et 13 → 71 pt), le pied de poteau « gelé tige retirée » sans les
   taux (0,3 : 10 → 87 pt). Repère : dans les 1 830 notes des suites à l'air 1, le plus grand blanc d'une colonne du
   milieu vaut 86 pt en médiane, 144 pt au 9e décile, 332 pt au plus. Le blanc total des notes qui changent d'air baisse
-  (médiane 177 → 101 pt). À trancher (lot NA4, point 4).
+  (médiane 177 → 101 pt). **Tranché** le 15/12/2026 par le propriétaire : « Garder ainsi » (lot NA4, point 4).
 
 **Le nom de la combinaison d'un tenant** : dans la ligne finale du récapitulatif du choix de profilé (« Taux maximal … —
 dimensionnant : … ») et dans la ligne de la flèche, la note écrit le nom de la combinaison que le moteur nomme avec des
@@ -406,7 +408,8 @@ mutation).
 
 **La relecture du lot** (deux relecteurs indépendants, 15/12/2026) : dix constats, trois majeurs, aucun n'est une erreur
 de calcul, tous reproduits : (1) le blanc qui grandit au milieu de 7 notes, que le premier commit ne disait pas : écrit
-ci-dessus, à trancher ; (2) `docs/assemblages/ASSEMBLAGES_MOTEUR.md` décrivait encore le tout ou rien : corrigé ; (3)
+ci-dessus, puis tranché le 15/12/2026 (« Garder ainsi ») ;
+(2) `docs/assemblages/ASSEMBLAGES_MOTEUR.md` décrivait encore le tout ou rien : corrigé ; (3)
 cette documentation : cette section, la règle et la liste « À trancher » ; (4) l'abscisse de la flèche coupée, déjà en
 01d0cac : d'un tenant, avec son contrôle ; (5) aucun document des suites n'avait d'élément resserré à un air
 intermédiaire : `tests/test_note_profil.py` § 11 ; (6) la phrase « Il ne faut pas tout contracter en un » citée comme
