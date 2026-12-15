@@ -324,14 +324,16 @@ def blocs(el: Dict, r: Dict) -> str:
 
 def pied(r: Dict) -> str:
     """Sous les blocs : la flèche de service (une information : elle n'est pas vérifiée). (lot C, C4) La masse du profilé
-    se lit dans son bouton, à gauche — plus ici."""
+    se lit dans son bouton, à gauche — plus ici. (décisions du propriétaire des 14/12 et 15/12/2026) La flèche de la zone
+    la plus défavorable — le plus petit L/f, chaque zone à sa longueur, que le moteur nomme — et la base de son L
+    (``profil_mots.rapport_fleche`` : « 10,5 mm · L/383, L = 2 × 2,00 m », le même texte que la note)."""
     fl = (r.get("statique") or {}).get("fleche")
     if not (fl and fl.get("valeur")):
         return ""
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` : la ligne se lit à la fin du corps)
-    rapport = f" · L/{C.fr(fl['rapport'], 0)}" if fl.get("rapport") else ""
+    rapport = f" · {C.esc(M.rapport_fleche(fl, r['barre']['travees']))}" if fl.get("rapport") else ""
     return C.infos(("Flèche de service", f'{C.fr(abs(fl["valeur"]), 1)}{N}mm{rapport}',
-                    f'Flèche de service la plus grande ({fl["combinaison"]}, à {M.m(fl["x"])} m) : une information, elle n\'est pas vérifiée'),
+                    f'Flèche de service la plus défavorable ({fl["combinaison"]}, à {M.m(fl["x"])} m) : une information, elle n\'est pas vérifiée'),
                    classe="pf-fleche")
 
 

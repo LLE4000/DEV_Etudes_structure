@@ -21,7 +21,7 @@ imprimée) et le DÉVELOPPEMENT qu'écrit son côté moteur (``acier/barre/devel
   en imprime deux, ce que les décisions du bureau donnent pour l'autre variante, la flèche de service en information
   (14/12/2026 : ``fleche``), puis « Taux maximal … — dimensionnant : … » — dans ces deux lignes, le nom de la
   combinaison d'un tenant (14/12/2026 : ``tenant``, il ne se coupe plus en fin de ligne), comme l'abscisse de la flèche
-  (« x = 3,00 m ») ; la CONCLUSION : le verdict et TOUTES les réserves ouvertes — chaque alerte du moteur, chaque
+  (« x = 3,00 m »), son « L/… » et sa base (15/12/2026 : « L/383, L = 2 × 2,00 m ») ; la CONCLUSION : le verdict et TOUTES les réserves ouvertes — chaque alerte du moteur, chaque
   paramètre à confirmer, la méthode non imprimée quand elle est plus défavorable (``acier/note_a3/conclusion.py``) ;
 - le pied : les références, les notations.
 
@@ -646,21 +646,25 @@ def _decisions(el: Dict, rv: Dict, sans: bool) -> List[str]:
 
 
 # (14/12/2026) la FLÈCHE de service, en information, au récapitulatif (réponse du propriétaire : « Oui, au
-# récapitulatif », une ligne sans limite, comme avant le tri) : la plus grande flèche des combinaisons de service que le
-# moteur NOMME (``statique["fleche"]`` : valeur, L/…, combinaison, x) ; ni limite ni verdict, la même sans les taux ; rien
-# sans flèche du moteur (efforts imposés, flèche nulle). Ses nombres s'écrivent comme à l'ÉCRAN (``profil_resultat.pied`` :
-# ``commun.fr`` ; l'abscisse, ``profil_mots.m``) : ses décimales sont une copie NOMMÉE, que tests/test_note_profil.py § 9
-# lie à l'écran.
+# récapitulatif », une ligne sans limite, comme avant le tri) : la flèche que le moteur NOMME (``statique["fleche"]`` :
+# valeur, L/…, combinaison, x, et la zone — décisions des 14/12 et 15/12/2026 : chaque zone à sa longueur, console et
+# débord à 2 × leur longueur, le plus petit L/…) ; ni limite ni verdict, la même sans les taux ; rien sans flèche du
+# moteur (efforts imposés, flèche nulle). « L/… » et sa base sont le texte de l'ÉCRAN (``profil_mots.rapport_fleche``) ;
+# la valeur s'écrit comme à l'écran (``profil_resultat.pied`` : ``commun.fr``) — sa décimale est une copie NOMMÉE, que
+# tests/test_note_profil.py § 9 lie à l'écran ; l'abscisse, ``profil_mots.m``.
 FLECHE = "Flèche de service, en information : "
-DECIMALES_FLECHE = {"valeur": 1, "rapport": 0}       # mm, L/… (profil_resultat.pied)
+DECIMALES_FLECHE = {"valeur": 1}                     # mm (profil_resultat.pied) ; « L/…, base » : profil_mots.rapport_fleche
 
 
 def fleche(rv: Dict) -> Optional[str]:
-    """« Flèche de service, en information : 10,0 mm (L/599) sous G + Q, x = 3,00 m » ; None sans flèche du moteur."""
+    """« Flèche de service, en information : 10,0 mm (L/599) sous G + Q, x = 3,00 m » ; « … 10,5 mm (L/383, L = 2 ×
+    2,00 m) sous G + Q, x = 8,00 m » ; None sans flèche du moteur."""
     fl = (rv.get("statique") or {}).get("fleche")
     if not (fl and fl.get("valeur")):
         return None
-    rapport = f" (L/{C.fr(fl['rapport'], DECIMALES_FLECHE['rapport'])})" if fl.get("rapport") else ""
+    # (15/12/2026) « L/… » et sa base d'un tenant chacun (``tenant`` : leurs espaces insécables) : ni l'un ni l'autre ne
+    # se coupe en fin de ligne ; la ligne peut se replier après leur virgule
+    rapport = f" ({M.rapport_fleche(fl, rv['barre']['travees'], tenant)})" if fl.get("rapport") else ""
     # (relecture NA7, 15/12/2026) l'abscisse d'un tenant, comme le nom de la combinaison : « x = 3,00 m » ne se coupe plus
     # en « x = » / « 3,00 m » ni en « x » / « = 3,00 m » ; la ligne ne peut plus se replier qu'après la virgule
     x = f", x{C.NBSP}={C.NBSP}{M.m(fl['x'])}{C.NBSP}m" if fl.get("x") is not None else ""
