@@ -4259,6 +4259,10 @@ const principal = async () => {
   // « 1 correction des classeurs » ouvre les écarts avec les classeurs du bureau (brief § 6.7) ; aux trois formats, la fenêtre du
   // lieu raidi s'ouvre sur le tableau avant/après (§ 15.4, lu à 390 px) ; la barre « niveaux » (continue, une charge suspendue à la
   // semelle basse, le maintien sur la semelle basse) : les signes de niveau dessinés et leur légende en mots.
+  // (NA8, 15/12/2026) LA FLÈCHE DE SERVICE : chaque zone rapportée à sa longueur (console et débord : 2 × leur longueur), le plus
+  // petit L/…, la base du L (« 10,5 mm · L/383, L = 2 × 2,00 m ») — deux barres de plus aux trois formats (un débord de 2 m ; une
+  // continue 6 + 3 m, 120 kN à 7,50 m) ; pour chaque barre et chaque format, le pied est le texte du témoin (CPython), visible,
+  // sur une ligne, non coupé, dans la colonne des résultats, la page sans débordement (site_barres_*_fleche.png).
   // Les captures : site_barres_*.png.
   //   filtre « barres » ; « module:profil » le rejoue aussi (après le contrôle commun).
   if (!FILTRE || FILTRE === 'barres' || FILTRE === 'module:profil') {
@@ -4872,7 +4876,37 @@ const principal = async () => {
         ['', 'ef', 'efforts/service/N', '70', 'champ'], ['', 'ef', 'efforts/service/My', '28', 'champ'], ['', 'ef', 'efforts/service/Vz', '21', 'champ']]],
       // (lot C, C6) le PRS-B saisi dans la rubrique « Barre » (les gestes du parcours, sans les bords : la méthode ELS « Bloqué »)
       ['prs', GESTES_PRS.slice(0, 8).map(([, rub, chemin, valeur, geste]) => ['', rub, chemin, valeur, geste])],
+      // (NA8, 15/12/2026) la flèche de service rapportée à la longueur de sa zone (décisions des 14/12 et 15/12/2026) : une barre à
+      // débord (le bout du débord gouverne : « 10,5 mm · L/383, L = 2 × 2,00 m ») et une continue à travées inégales (6 + 3 m, 120 kN
+      // à 7,50 m : la travée 2, « 2,6 mm · L/1 135, L = L2 = 3,00 m », la ligne la plus longue du pied)
+      ['debord', [['', 'ba', 'debords/1', '2', 'champ']]],
+      ['continue_inegale', [['', 'ba', 'modele', 'continue', 'menu'], ['', 'ba', 'travees/1', '3', 'champ'], ['', 'ch', 'cas/1/charges/+', 'P', 'clic'],
+        ['', 'ch', 'cas/1/charges/1/a', '7,5', 'champ'], ['', 'ch', 'cas/1/charges/1/v', '120', 'champ']]],
     ];
+    // (NA8) le témoin du PIED : pour chaque barre de CONFIGS_B, le moteur du dépôt (CPython, api_web.routeur) rejoue une note neuve
+    // et ses gestes, puis lit le texte en gras de la flèche de service au pied du résultat (null quand le moteur n'en donne pas)
+    const TEMOIN_F = [
+      'import html, json, re, sys',
+      'sys.path.insert(0, sys.argv[1])',
+      'from api_web import routeur as R',
+      'def req(**k):',
+      '    return json.loads(R.traiter(json.dumps(dict(module="profil", **k))))',
+      'out = {}',
+      'for cfg, gestes in json.loads(sys.argv[2]):',
+      '    r = req(action="nouveau", carnet=[])',
+      '    for _, rub, chemin, valeur, geste in gestes:',
+      '        r = req(action="modifier", etat=r["etat"], chemin=chemin.split("/"), valeur=valeur, carnet=r.get("carnet", []))',
+      '        assert r.get("ok"), (cfg, chemin, r)',
+      '    m = re.search(r\'<div class="pinfos pf-fleche">.*?<b>(.*?)</b>\', r["resultat"], re.S)',
+      '    out[cfg] = html.unescape(m.group(1)) if m else None',
+      'print(json.dumps(out))',
+    ].join('\n');
+    const ftF = cpB.spawnSync(PYB, ['-c', TEMOIN_F, racineB, JSON.stringify(CONFIGS_B)], { encoding: 'utf8', cwd: racineB, maxBuffer: 1 << 26 });
+    let temoinF = null;
+    try { temoinF = JSON.parse(ftF.stdout.trim().split('\n').pop()); } catch (e) { /* le contrôle rougit */ }
+    verif(`barres : le témoin du pied — le moteur du dépôt rejoue les ${CONFIGS_B.length} barres des trois formats et lit la flèche de service (aucune en efforts imposés)`,
+      !!temoinF && Object.keys(temoinF).length === CONFIGS_B.length && temoinF.efforts === null && /L\/383, L = 2 × 2,00\u00a0m$/.test(temoinF.debord || '')
+      && /L = L2 = 3,00\u00a0m$/.test(temoinF.continue_inegale || ''), String(ftF.stderr || '').slice(-300) + JSON.stringify(temoinF));
     for (const [fmt, w, h, tel] of [['pc', 1440, 900, false], ['tab1024', 1024, 768, false], ['iphone13', 390, 844, true]]) {
       const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: tel });
       const pg = await cx.newPage();
@@ -4974,6 +5008,22 @@ const principal = async () => {
           const vs = await verdictsB(pg).catch(() => []);
           if (tel) { await pg.click('.mtabs [data-onglet="resultat"]'); await pg.waitForTimeout(250); }
           const vr = await verdictsB(pg);
+          // (NA8, 15/12/2026) LA FLÈCHE DE SERVICE au pied du résultat, comme l'œil la voit : le texte du témoin (CPython), visible,
+          // sur UNE ligne (les rectangles de son texte), non coupée, dans la colonne des résultats ; la page ne déborde pas
+          const pf = await pg.evaluate((VIS) => {
+            const b_ = document.querySelector('#resultat .pinfos.pf-fleche .mass b');
+            if (!b_) return null;
+            b_.scrollIntoView({ block: 'center' });
+            const rg = document.createRange(); rg.selectNodeContents(b_);
+            const t = rg.getBoundingClientRect(), col = document.querySelector('#resultat').getBoundingClientRect();
+            return { texte: b_.textContent, vu: b_.checkVisibility(VIS), lignes: new Set([...rg.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size,
+              coupe: b_.scrollWidth > b_.clientWidth + 1, dedans: t.left >= col.left - 0.5 && t.right <= col.right + 0.5 && t.right <= innerWidth + 0.5,
+              l: Math.round(t.width), deborde: document.documentElement.scrollWidth > innerWidth };
+          }, VIS);
+          const pfT = temoinF ? temoinF[cfg] : undefined;
+          verif(`barres ${cfg} · ${fmt} : ${pfT ? `la flèche de service au pied — « ${pfT.replace(/[\u00a0\u202f]/g, ' ')} », le texte du témoin — visible, sur une ligne, non coupée, dans la colonne des résultats ; la page ne déborde pas` : 'aucune flèche de service au pied (le témoin n\'en a pas)'}`,
+            pfT ? !!pf && pf.texte === pfT && pf.vu && pf.lignes === 1 && !pf.coupe && pf.dedans && !pf.deborde : pfT === null && pf === null, JSON.stringify(pf));
+          if (pf) { const el_ = await pg.$('#resultat .pinfos.pf-fleche'); if (el_) await el_.screenshot({ path: path.join(OUT, `site_barres_${cfg}_${fmt}_fleche.png`) }); }
           // (lot C, C6) le PRS aux bords non saisis : la méthode ELS « Bloqué », sa puce jamais verte ; l'Eurocode 3 a son taux
           verif(`barres ${cfg} · ${fmt} : une carte par méthode, ${cfg === 'prs' ? 'la méthode ELS « Bloqué » (non verte : bords non saisis), l\'Eurocode 3 avec son taux' : 'chacune avec son taux'}`,
             cfg === 'prs' ? vr.length === 2 && /Bloqué/.test(vr[0].texte) && !['p', 'f'].includes(vr[0].niveau) && vr[1].taux > 0 : vr.length === 2 && vr.every((x) => x.taux > 0),
@@ -4989,6 +5039,10 @@ const principal = async () => {
             continue: [new RegExp(`^Appui A.*décision impossible : ${AME_NEUVE_MANQUE}`), new RegExp(`^Appui D.*décision impossible : ${AME_NEUVE_MANQUE}`),
               new RegExp(`^Charge à 9,00 m.*${AME_SANS_MAINTIEN} ; ajouter un maintien \\(À VÉRIFIER\\)`)],
             efforts: null, niveaux: null, prs: null,
+            // (NA8) la barre à débord : l'appui A seul (l'appui B tient à la borne) ; la continue 6 + 3 m : l'appui B, la charge de 120 kN, l'appui C
+            debord: [new RegExp(`^Appui A.*décision impossible : ${AME_NEUVE_MANQUE}`)],
+            continue_inegale: [new RegExp(`^Appui B.*décision impossible : ${AME_NEUVE_MANQUE}`),
+              new RegExp(`^Charge à 7,50 m.*décision impossible : ${AME_NEUVE_MANQUE} ; ${AME_SANS_MAINTIEN}`), /^Appui C.*décision impossible : s[_\s]?s et c à saisir/],
           }[cfg];
           const a = await pg.evaluate((VIS) => { const bande = document.querySelector('#resultat .pf-vame'); const raid = document.querySelector('#resultat .pf-raid');
             const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => /Âme et raidisseurs/.test((x.querySelector('.et-bloc-t .n') || {}).textContent || ''));

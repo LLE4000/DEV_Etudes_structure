@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "344de567afee81defd395dc1495d6eaab3ebd541d0a822e11d45cb39b76bbe7c",
+ "sha256": "cde4d6cbab135e0ec4af005d37b0f8cc5975d555c185baeef8d642e9f3b0f9c8",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -523,11 +523,11 @@
   "plancher": "8804c8883e2861f6",
   "poutre": "996811cce6eefad3",
   "prix_grues": "0ed4e21dc72a1806",
-  "profil": "dc71459996e1622e",
+  "profil": "d57d365c8d40ca2b",
   "saf": "9c4d44d1962b112f",
   "sol": "50355c638494a24d",
   "soudures": "bbbef60e82fcd5e4",
   "taux": "954eb1da293405ef"
  },
- "version": "e274afea116c4da0"
+ "version": "7dd2a65a0090d8ea"
 }

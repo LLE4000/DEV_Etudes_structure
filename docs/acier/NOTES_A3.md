@@ -165,7 +165,8 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
 4. **À trancher par le propriétaire** (rien n'est changé ; trois points de cette liste — les contraintes dans la section,
    la page de récapitulatif, l'unité des moments — sont tranchés le 13/12/2026 et sont des DÉCISIONS : « Lot du 13/12/2026
    (NA5) » ci-dessous ; la flèche d'une barre est tranchée le 14/12/2026 : « Lot du 14/12/2026 (NA6) » ; la mise en page
-   resserrée est exécutée au plus près le 14/12/2026 : « Lot du 14/12/2026 (NA7) ») :
+   resserrée est exécutée au plus près le 14/12/2026 : « Lot du 14/12/2026 (NA7) » ; le L de la flèche d'une console ou
+   d'un débord est tranché les 14/12 et 15/12/2026 : « Lot du 15/12/2026 (NA8) ») :
    - le taux des soudures près de 100 % : deux décimales, la règle de leur écran (« 99,96 % »), quand les autres notes en
      écrivent une ;
    - les termes sous 0,1 écrits à trois chiffres significatifs (« 0,0761 ») : juste à l'arrondi d'affichage près (la
@@ -178,13 +179,12 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
      équivalente, méthode ELS) est le plus fort : il ne décide jamais seul (`profil_resultat.tete`), la note écrit
      donc, comme la carte de l'écran, « Taux maximal 83,7 % — dimensionnant : … flexion composée », la flexion
      composée étant à 83,1 % — nommer le contrôle hérité à côté du taux, ou garder ;
-   - (NA6) le L de « (L/…) » dans la flèche d'une barre (à l'écran et au récapitulatif de la note) : le moteur rapporte la
-     flèche à 2 × la longueur d'une console (bandeau « Console L = 3,00 m », ligne « 6,0 mm (L/998) » : 998 = 6 000/6,01)
-     et, avec un débord, à la plus grande de la travée et de 2 × chaque débord, même quand la flèche est au bout du débord
-     (6,00 m et un débord droit de 2,00 m : « 10,5 mm (L/574) … x = 8,00 m », rapporté à la travée ; 2 × le débord
-     donnerait L/383). Aucune ligne ne dit quel L. Écrire « 2L/… » comme la bibliothèque (`docs/site/BIBLIOTHEQUE_AUTRES.md`,
-     PBA-02), ou « L/… » avec sa base, que le moteur NOMME (la longueur, son origine, la zone du maximum) et que l'écran et
-     la note écrivent ensemble ; la correction part du moteur (aucun calcul ne change dans le lot NA6) ;
+   - (NA6) le L de « (L/…) » dans la flèche d'une barre (à l'écran et au récapitulatif de la note) : le moteur rapportait
+     la flèche à 2 × la longueur d'une console et, avec un débord, à la plus grande de la travée et de 2 × chaque débord,
+     même quand la flèche était au bout du débord (6,00 m et un débord droit de 2,00 m : « 10,5 mm (L/574) … x = 8,00 m »,
+     rapporté à la travée ; 2 × le débord donne L/383). **Tranché** les 14/12/2026 (« Corriger ») et 15/12/2026 (« Le plus
+     petit L/… ») : chaque zone à sa longueur, la zone la plus proche de sa limite, « L/… » avec sa base que le moteur
+     NOMME et que l'écran et la note écrivent ensemble — « Lot du 15/12/2026 (NA8) » ci-dessous ;
    - (NA6) le récapitulatif coupé pour trois lignes d'une note sans les taux (HEB 260 S235, 5,50 m, N = 120 kN, Eurocode
      3 seul : page 3, trois lignes en bas de la colonne 1, la fin et la conclusion en tête de la colonne 2 sous
      « Récapitulatif (suite) », la règle `RECAP_MIN` du kit ; NA7 ne la change pas) : garder, ou ne couper un
@@ -296,8 +296,8 @@ absolue (le bout d'un débord qui remonte : « 10,5 mm »), L/ entier, x au cent
 (« L/1 132 », « 1 283,4 mm »). Elle diffère de la ligne d'avant le tri (4bdd96d) en trois points : pas de point final,
 comme les lignes voisines ; les noms de combinaison écrits comme dans le reste de la note (« G + Q_1 + S₂ », plus
 « G + Q1 + S2 ») ; l'espace fine des milliers, comme l'écran. Un document à plusieurs barres : chaque note de barre
-porte sa ligne ; la page « Récapitulatif des barres » ne change pas. Le L de « (L/…) » d'une console ou d'un débord reste
-à trancher (liste du lot NA4, point 4).
+porte sa ligne ; la page « Récapitulatif des barres » ne change pas. Le L de « (L/…) » d'une console ou d'un débord est
+tranché les 14/12 et 15/12/2026 : « Lot du 15/12/2026 (NA8) ».
 *Où* : `api_web/note_profil_page.py` (`FLECHE`, `DECIMALES_FLECHE` — les décimales de l'écran, copie nommée —, `fleche`,
 `recap_fin`) ; l'écran ne change pas.
 *Preuve* : `tests/test_note_profil.py` § 9 — la ligne lue sur le PDF, une par barre chargée, entière, à sa taille, dans
@@ -416,6 +416,61 @@ documents seulement : planches des notes qui changent, jointes aux livrables ; (
   « 0,4041 » dans les grandeurs d'algorithme du choix de profilé) ;
 - le point décimal d'une phrase du moteur des soudures, « direction (1.00 ; 0.00), M_x = 1.00 kNm » (un groupe en ligne :
   note « tirage 5 » de `tests/test_note_a3_substitutions.py`).
+
+## Lot du 15/12/2026 (NA8) : la flèche de service rapportée à la longueur de sa zone
+
+**Le défaut** (relevé au lot NA6, NON CONSERVATIF pour une information en ligne) : la flèche de service du choix de
+profilé était la plus grande |f| des combinaisons de service, rapportée à max(plus grande travée × (2 si console),
+2 × chaque débord), sans regarder où elle était. Le « L/… » ne se rapportait donc pas toujours à la zone de la flèche :
+6 m et un débord droit de 2 m affichaient L/574 au lieu de L/383 ; 6 m et un débord gauche de 1,50 m, L/602 au lieu de
+L/379 — à l'écran (« Flèche de service 10,5 mm · L/574 ») et dans la note A3 (« … 10,5 mm (L/574) sous G + Q, x = 8,00 m »).
+
+**Les questions et les réponses du propriétaire** (mot pour mot) :
+
+- 14/12/2026 — « Flèche d'une console ou d'un débord : le « L/… » ne se rapporte pas à la longueur affichée … Que
+  fait-on ? » — **« Corriger »** : « Chaque zone est rapportée à sa longueur : la travée à sa portée, la console et le
+  débord à 2 × leur longueur. La longueur s'écrit, par exemple « L/383, L = 2 × 2,00 m ». Écran et note ensemble ; le
+  choix de profilé perd sa pastille « Vérifié ». »
+- 15/12/2026 — « Flèche d'une barre à débord : quelle zone mettre sur la ligne ? » — **« Le plus petit L/… »** : « On
+  affiche la zone la plus proche de sa limite : « 7,9 mm · L/379, L = 2 × 1,50 m ». C'est la vérification qu'on ferait à
+  la main. Revers : un débord non chargé l'emporte presque toujours, même court, car sa pointe suit la rotation de
+  l'appui. Les 10,0 mm de la travée ne s'affichent plus. »
+
+**La règle** (le moteur CALCULE et NOMME ; l'écran et la note écrivent) : la barre est découpée en zones (le débord
+gauche, chaque travée, le débord droit ; la console entière) ; chaque zone est rapportée à sa longueur (une travée à sa
+portée, une console et un débord à 2 × leur longueur) ; la flèche rendue est celle du plus petit L/f, toutes zones et
+toutes combinaisons de service confondues, lue sur la grille d'aujourd'hui ; ex aequo à 10⁻⁹ près (relatif) : la plus à
+gauche, puis la première combinaison. La ligne écrit la base du L : « L = 2 × 2,00 m » (un débord ou une console),
+« L = L2 = 3,00 m » (une travée parmi des travées inégales), « L = 6,00 m » (la travée d'une barre à débord) ; rien quand
+la barre n'a qu'une longueur de référence (des travées toutes égales, ni console ni débord). La longueur à deux
+décimales, trois quand la saisie a un millimètre (« L = 2 × 0,125 m »), jamais plus. Dans la note, « L/… », la base,
+le nom de la combinaison et « x = … m » sont chacun d'un tenant (leurs espaces insécables, posés à la composition) : la
+ligne ne se replie qu'après une virgule ou un mot. Le survol de l'écran : « la plus défavorable ». Le détail :
+`docs/acier/BARRES_ACIER.md`, « La flèche de service, zone par zone ».
+
+Exemples (écran ; la note met le même texte entre parenthèses) : la barre neuve « 10,0 mm · L/599 » (inchangée) ; la
+console K1 « 6,0 mm · L/998, L = 2 × 3,00 m » ; D1 (6 m + débord droit de 2 m) « 10,5 mm · L/383, L = 2 × 2,00 m » (avant :
+L/574) ; DG (débord gauche de 1,50 m) « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : 10,0 mm · L/602) ; CIP (continue 6 + 3 m,
+120 kN à 7,50 m) « 2,6 mm · L/1 135, L = L2 = 3,00 m » (avant : 2,9 mm · L/2 052) ; D1q (le débord chargé jusqu'au bout,
+la travée gouverne) « 7,4 mm · L/814, L = 6,00 m ».
+
+*Où* : `acier/barre/moteur.py` (`_zones`, `_zone_de`, `_travee_de`, `_fleche_retenue`, `FACTEUR_BOUT_LIBRE`,
+`EGALITE_FLECHE`) ; `api_web/profil_mots.py` (`longueur_base`, `base_fleche`, `rapport_fleche` — compté dans la seule
+empreinte « profil ») ; `api_web/profil_resultat.py` (`pied`) ; `api_web/note_profil_page.py` (`fleche` ; la copie
+nommée `DECIMALES_FLECHE["rapport"]` disparaît : « L/… » vient de `rapport_fleche`). L'empreinte « profil » change : le
+choix de profilé perd sa pastille « Vérifié » (accepté par le propriétaire) ; les dix-neuf autres ne changent pas.
+*Preuve* : `tests/test_barre_moteur.py` § 11 (contre l'oracle `outils/oracle_fleche_zones.py`, figé dans
+`tests/ref_fleche_zones.json` : 35 barres, ses deux empreintes recalculées ; la règle de choix sur des lectures
+fabriquées ; la travée de C_mi,0 ; treize mutations) ; `tests/test_api_web_profil.py` § 24 (le pied, ses littéraux, huit
+mutations) ; `tests/test_note_profil.py` § 9 (la base recomposée depuis le moteur, quatre barres de plus, une source avec
+l'écran) et § 10 (« L/… » et la base d'un tenant, lus dans le PDF ; la ligne repliée par le kit à toute largeur) ;
+`tests/test_reference_refonte.py` (la photo de la console : « L/3 367, L = 2 × 2,00 m ») ; `site/web/verifier_site.js`
+(barres : le pied aux trois formats, visible, sur une ligne, non coupé, dans sa colonne).
+
+**Relevés hors lot** (rien n'est changé) : le bandeau de la note arrondit un débord saisi au millimètre à deux décimales
+(« débord droite 0,13 m » pour 0,125 m), quand la base écrit « L = 2 × 0,125 m » ; la bibliothèque « Autres » écrit
+« 2L/315 » (`docs/site/BIBLIOTHEQUE_AUTRES.md`, PBA-02), le choix de profilé « L/…, L = 2 × … » : deux notations
+coexistent sur le site.
 
 ## Points propres au lot suivant
 

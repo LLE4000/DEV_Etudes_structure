@@ -1011,6 +1011,35 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
 - Hors de la barre chargée (v1) : la flexion d'axe faible et les charges horizontales (le mode « efforts » les
   prend) ; la flèche de service est donnée à titre d'information, sans verdict (à l'écran ; dans la note A3, au
   récapitulatif de chaque barre).
+- **La flèche de service, zone par zone** (décisions du propriétaire du 14/12/2026, « Corriger », et du 15/12/2026,
+  « Le plus petit L/… » ; lot NA8). La barre est découpée en ZONES : le débord gauche, chaque travée, le débord droit,
+  ou la console entière. Chaque zone est rapportée à SA longueur : une travée à sa portée, une console et un débord à
+  2 × leur longueur (`FACTEUR_BOUT_LIBRE`). La flèche rendue est celle du **plus petit L/f**, toutes zones et toutes
+  combinaisons de service confondues — la zone la plus proche de sa limite, « la vérification qu'on ferait à la main ».
+  Elle est lue aux points de la grille des diagrammes (L_zone/40 : |f| sous-estimée de 0,1 % au plus, 0,054 % mesuré) ;
+  deux L/f égaux à 10⁻⁹ près en relatif (`EGALITE_FLECHE`) : la plus à GAUCHE, puis la première combinaison (une barre
+  symétrique ne dépend plus du bruit d'arrondi : la continue 5 + 5 m passe de x = 7,88 à 2,13 m). Le moteur NOMME la
+  zone (`statique["fleche"]` : `valeur`, `x`, `combinaison`, `rapport`, et `origine`, `travee`, `longueur`, `facteur`,
+  `L_ref`, `portee`) ; l'écran et la note écrivent la BASE du L, le même texte (`profil_mots.rapport_fleche`) :
+  « 10,5 mm · L/383, L = 2 × 2,00 m » (un débord), « L = 2 × 3,00 m » (une console), « L = L2 = 3,00 m » (une travée
+  parmi des travées inégales, numérotée comme le bandeau de la note), « L = 6,00 m » (la travée d'une barre à débord :
+  sans elle, au téléphone, sans survol, rien ne dirait si L vaut la travée ou 2 × le débord). La base ne s'écrit pas
+  quand la barre n'a qu'une longueur de référence (des travées toutes égales, ni console ni débord : `portee`) — la
+  portée que la tête de l'écran et le bandeau donnent déjà. La longueur à deux décimales, comme le bandeau ; trois quand
+  la saisie a un millimètre (« L = 2 × 0,125 m ») ; jamais plus. Le survol : « Flèche de service la plus défavorable
+  (G + Q, à 8,00 m) ». **La conséquence acceptée le 15/12/2026** : un débord non chargé l'emporte presque toujours,
+  même court — sa pointe suit la rotation de l'appui (f ≈ θ·a, donc L/f ≈ 2/θ quelle que soit sa longueur a) : 6 m et
+  un débord de 0,05 m, « 0,3 mm · L/374, L = 2 × 0,05 m » ; débord gauche de 1,50 m, « 7,9 mm · L/379, L = 2 × 1,50 m »
+  — les 10,0 mm de la travée (L/599, L/602) ne s'affichent plus. *Avant* : la plus grande |f| de la barre, rapportée à
+  max(plus grande travée × (2 si console), 2 × chaque débord) sans regarder où elle était — 6 m et un débord droit de
+  2 m affichait L/574 au lieu de L/383, un débord gauche de 1,50 m L/602 au lieu de L/379 (NON CONSERVATIF).
+  *Où* : `acier/barre/moteur.py` (`_zones`, `_zone_de`, `_travee_de` — la travée de C_mi,0 lit les mêmes zones —,
+  `_fleche_retenue`) ; `api_web/profil_mots.py` (`longueur_base`, `base_fleche`, `rapport_fleche`) ;
+  `api_web/profil_resultat.py` (`pied`) ; `api_web/note_profil_page.py` (`fleche` : « L/… » et la base d'un tenant).
+  *Preuve* : `tests/test_barre_moteur.py` § 11 — contre l'ORACLE `outils/oracle_fleche_zones.py` (déplacements en long
+  double et formules fermées, sans le code du moteur ; numpy et scipy, lancé à la main, jamais importé), figé dans
+  `tests/ref_fleche_zones.json` (35 barres, ses deux empreintes recalculées) ; `tests/test_api_web_profil.py` § 24 ;
+  `tests/test_note_profil.py` § 9 et § 10 ; chaque contrôle a sa mutation.
 - R2 du brief, de bout en bout depuis les charges (critère du lot C, `tests/test_barre_moteur.py`) : M_Ed 68,70 kN·m,
   V_Ed 27,80 kN ; déversement Eurocode 3 sur la semelle haute 109,9 % (M_cr 86,36 kN·m, le catalogue du site ; le
   brief : 1,093 avec 86,98), 89,0 % au centre de cisaillement (brief 0,887) — et 143,7 % par la méthode ELS
@@ -1407,9 +1436,10 @@ l'ordre de l'écran.
   `tests/test_note_a3.py` § 14.
 - **Réponse du propriétaire du 14/12/2026 (lot NA6)** — « Lot du 14/12/2026 (NA6) » de `docs/acier/NOTES_A3.md` : la
   flèche de service revient, une ligne « Flèche de service, en information : 10,0 mm (L/599) sous G + Q, x = 3,00 m »
-  juste avant « Taux maximal … — dimensionnant : … », écrite comme l'écran (`note_profil_page.fleche`). Son « L/… » est
-  rapporté par le moteur à 2 × la longueur d'une console ou d'un débord (ou à la travée quand elle est plus longue) : à
-  trancher. Preuve : `tests/test_note_profil.py` § 9.
+  juste avant « Taux maximal … — dimensionnant : … », écrite comme l'écran (`note_profil_page.fleche`). Son « L/… »
+  (rapporté alors à 2 × la longueur d'une console ou d'un débord, ou à la travée quand elle était plus longue) : tranché
+  les 14/12 et 15/12/2026 (lot NA8) — chaque zone à sa longueur, le plus petit L/…, la base écrite (« La flèche de
+  service, zone par zone », ci-dessus). Preuve : `tests/test_note_profil.py` § 9.
 
 ## 10. À confirmer par le bureau
 

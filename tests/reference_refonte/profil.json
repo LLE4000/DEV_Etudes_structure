@@ -10177,7 +10177,7 @@
      ["Cisaillement ELS : contrainte équivalente · Eurocode", "3", ":"],
      ["effort tranchant, parallèle à l'âme", "63 %", "9 %", "−54,8 pts"],
      ["Flèche de service", "1,2 mm", "·"],
-     ["L/3 367"]
+     ["L/3 367, L =", "2", "×", "2,00 m"]
     ],
     "calculs": [
      ["B1 · flambement, axe faible z-z Méthode ELS (NBN B 51-001) · IPE", "300", "·"],
