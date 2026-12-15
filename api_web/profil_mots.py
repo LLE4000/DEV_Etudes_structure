@@ -191,6 +191,43 @@ def m(x: float) -> str:
     return C.fr(x, 2)
 
 
+# ------------------------------------------------------------------ la flèche de service : « L/… » et sa base
+def longueur_base(x: float) -> str:
+    """La longueur écrite dans la BASE de la flèche (m) : deux décimales, comme le bandeau de la note (« 2,00 ») ; trois
+    quand la saisie a un millimètre (0,125 → « 0,125 » : deux décimales écriraient « 0,13 », et L/… ne se relirait plus
+    sur la base) ; jamais plus (décision du chef de lot du 15/12/2026)."""
+    return C.fr(x, 2 if abs(x - round(x, 2)) <= 1e-9 else 3)
+
+
+def base_fleche(fl: Dict, travees) -> str:
+    """La BASE du « L/… » de la flèche de service : de quoi L est la longueur (décisions du propriétaire des 14/12 et
+    15/12/2026 : « la longueur s'écrit, par exemple « L/383, L = 2 × 2,00 m » »). « L = 2 × 2,00 m » : une console, un
+    débord (2 × leur longueur) ; « L = L2 = 3,00 m » : une travée d'une barre qui en a plusieurs, numérotée comme le
+    bandeau de la note (« L1 = 6,00 · L2 = 3,00 m ») ; « L = 6,00 m » : la travée unique d'une barre à débord (sans elle,
+    au téléphone, sans survol, rien ne dirait si L vaut la travée ou 2 × le débord). Rien quand la barre n'a qu'une
+    longueur de référence (``portee`` : des travées toutes égales, ni console ni débord — la portée que la tête de l'écran
+    et le bandeau donnent déjà) ni sans flèche. Le moteur NOMME la zone, sa longueur et son facteur
+    (``statique["fleche"]``) ; ce texte les écrit. ``travees`` : les portées de la barre (une, ou L1, L2…)."""
+    if not fl.get("L_ref") or fl.get("portee"):
+        return ""
+    lg = longueur_base(fl["longueur"])
+    if fl["origine"] == "travee":
+        nom = f"L{fl['travee']} = " if len(travees) > 1 else ""
+        return f"L = {nom}{lg}{NB}m"
+    return f"L = {C.nb(fl['facteur'])} × {lg}{NB}m"
+
+
+def rapport_fleche(fl: Dict, travees) -> str:
+    """« L/599 » ; « L/383, L = 2 × 2,00 m » (``base_fleche``) ; vide sans rapport. UNE source : l'écran
+    (``profil_resultat.pied``) et la note (``note_profil_page.fleche``) écrivent ce texte, aux mêmes octets. Chacun de ses
+    deux morceaux est d'un tenant — ses espaces deviennent insécables (``NB``) : ni « L/… » ni la base ne se coupent en fin
+    de ligne, dans la note comme à l'écran (relecture NA8, 15/12/2026 : à 320 px de large, le pied se coupait en
+    « L = 2 × » / « 3,00 m ») ; la ligne ne peut se replier qu'après leur virgule."""
+    if not fl.get("rapport"):
+        return ""
+    return ", ".join(t.replace(" ", NB) for t in (f"L/{C.fr(fl['rapport'], 0)}", base_fleche(fl, travees)) if t)
+
+
 def taux_txt(t: Optional[float]) -> str:
     """« 92 % » ; « > 999 % » au-delà ; « — » sans taux."""
     if t is None:

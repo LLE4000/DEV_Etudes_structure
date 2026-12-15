@@ -19,6 +19,8 @@ fichiers : profil_saisie, profil_resultat, profil_mots, dessin_barre), vérifié
  15-16. LOT B — le format de la note (version 2 et sa clé « zero_saisi » : un 0 saisi n'est pas un champ vide ; relue par
      le site d'avant, 766659c, tirée de l'historique : ce contrôle demande l'historique complet) ; s_s et c se vident.
  17. LOT B — le message du maintien à l'écran (la ligne sans le taux de sa pastille, la bande le lieu en tête).
+ 24. NA8 — la flèche de service au pied (décisions des 14/12 et 15/12/2026) : la zone la plus défavorable, chaque zone à sa
+     longueur (console et débord : 2 × leur longueur), la base du L (« L/383, L = 2 × 2,00 m »), le survol ; leurs mutations.
 
     /usr/bin/python3.12 tests/test_api_web_profil.py
 """
@@ -2166,6 +2168,104 @@ for nom_, partie_, objet_, attr_, texte_ in MUTATIONS_C3:
         P._CANDIDATS.clear()
     chk(f"mutation « {nom_} » : {len(rouges_)} contrôle(s) rougissent", bool(rouges_), rouges_)
 chk("témoin : sans mutation, les contrôles de la saisie du lot C (C3) sont verts", all(ok_ for f_ in PARTIES_C3.values() for _n, ok_, _i in f_()))
+
+print("=== 24. (NA8) la flèche de service au pied : chaque zone à sa longueur, le plus petit L/…, la base du L — et leurs mutations")
+# Décisions du propriétaire : le 14/12/2026 (« Corriger ») — « chaque zone est rapportée à sa longueur : la travée à sa portée, la
+# console et le débord à 2 × leur longueur. La longueur s'écrit, par exemple « L/383, L = 2 × 2,00 m ». Écran et note ensemble » ;
+# le 15/12/2026 (« Le plus petit L/… ») — « on affiche la zone la plus proche de sa limite : « 7,9 mm · L/379, L = 2 × 1,50 m » ».
+# La base s'écrit, sauf quand la barre n'a qu'une longueur de référence (des travées toutes égales, ni console ni débord) ; (C4)
+# aussi pour la travée d'une barre à débord ; (C7) sa longueur à deux décimales, trois quand la saisie a un millimètre, jamais
+# plus. Le survol : « la plus défavorable ». Avant : D1 « 10,5 mm · L/574 » et DG « 10,0 mm · L/602 » (NON CONSERVATIF).
+CIP24 = (("modele", "continue"), ("travees/0", "6"), ("travees/1", "3"), ("cas/1/charges/+", "P"), ("cas/1/charges/1/a", "7.5"),
+         ("cas/1/charges/1/v", "120"))
+FLECHE24 = {          # nom : (saisies, ce qu'on lit en gras au pied, la combinaison et x du survol)
+    "la barre neuve": ((), "10,0 mm · L/599", "G + Q, à 3,00 m"),
+    "D1, 6 m + débord droit de 2 m": ((("debords/1", "2"),), "10,5 mm · L/383, L = 2 × 2,00 m", "G + Q, à 8,00 m"),
+    "DG, débord gauche de 1,50 m": ((("debords/0", "1.5"),), "7,9 mm · L/379, L = 2 × 1,50 m", "G + Q, à 0,00 m"),
+    "K1, console de 3 m sous N = 50 kN": ((("modele", "console"), ("travees/0", "3"), ("maintiens/0/-", "1"), ("cas/0/N", "50")),
+                                          "6,0 mm · L/998, L = 2 × 3,00 m", "G + Q, à 3,00 m"),
+    "CIP, continue 6 + 3 m, 120 kN à 7,50 m": (CIP24, "2,6 mm · L/1 135, L = L2 = 3,00 m", "G + Q, à 7,58 m"),
+    "CI, continue 6 + 3 m": (CIP24[:3], "5,6 mm · L/1 074, L = L1 = 6,00 m", "G + Q, à 2,70 m"),
+    "C3, continue 3 × 6 m (une seule portée : pas de base)": ((("modele", "continue"), ("travees/+", 1)), "5,3 mm · L/1 132", "G + Q, à 2,70 m"),
+    "D1q, débord de 2 m chargé jusqu'au bout (la travée gouverne)": ((("debords/1", "2"), ("cas/0/charges/0/b", "8"), ("cas/1/charges/0/b", "8")),
+                                                                      "7,4 mm · L/814, L = 6,00 m", "G + Q, à 2,85 m"),
+    "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),), "0,7 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,13 m"),
+    "un débord de 0,05 m": ((("debords/1", "0.05"),), "0,3 mm · L/374, L = 2 × 0,05 m", "G + Q, à 6,05 m"),
+    "un débord de 0,1234 m (jamais plus de trois décimales)": ((("debords/1", "0.1234"),), "0,7 mm · L/374, L = 2 × 0,123 m", "G + Q, à 6,12 m"),
+    # (relecture NA8) l'extrême de la règle acceptée le 15/12/2026 : un débord de 1 mm gouverne encore (L/f ≈ 2/θ) ; la valeur
+    # s'arrondit à 0,0 mm et x, au centimètre, tombe sur l'appui (6,001 m écrit « 6,00 m ») — écrit dans docs/acier/BARRES_ACIER.md
+    "un débord de 1 mm (l'extrême accepté le 15/12/2026)": ((("debords/1", "0.001"),), "0,0 mm · L/374, L = 2 × 0,001 m", "G + Q, à 6,00 m"),
+}
+ETATS24 = {n_: enchainer(e0, *s_)["etat"] if s_ else e0 for n_, (s_, _g, _s) in FLECHE24.items()}
+AX24 = enchainer(e0, ("poids_propre", False), ("cas/0/charges/0/-", ""), ("cas/1/charges/0/-", ""), ("cas/0/N", "50"))["etat"]
+_PIED24 = re.compile(r'<div class="pinfos pf-fleche"><div class="mass" title="([^"]*)"><span>Flèche de service</span><b>(.*?)</b></div></div>')
+
+
+def pied24(etat):
+    """(le gras du pied tel qu'on le lit, le gras brut, le survol) ; None sans ligne de flèche — dans le résultat ENTIER de l'écran."""
+    P._RESULTATS.clear()
+    m_ = _PIED24.search(P.resultat(etat)["resultat"])
+    return (texte(m_.group(2)), html.unescape(m_.group(2)), html.unescape(m_.group(1))) if m_ else None
+
+
+def fleche_ecran():
+    lus_ = {n_: pied24(e_) for n_, e_ in ETATS24.items()}
+    faux_ = {n_: (lus_[n_][0] if lus_[n_] else None, g_) for n_, (_s, g_, _b) in FLECHE24.items() if not lus_[n_] or lus_[n_][0] != g_}
+    survols_ = {n_: lus_[n_][2] for n_, (_s, _g, b_) in FLECHE24.items()
+                if lus_[n_] and lus_[n_][2] != f"Flèche de service la plus défavorable ({b_}) : une information, elle n'est pas vérifiée"}
+    d1_ = lus_["D1, 6 m + débord droit de 2 m"]
+    # (relecture NA8) « L/… » et sa base d'un tenant À L'ÉCRAN aussi : après « · », une espace ordinaire seulement après la virgule
+    lies_ = {n_: l_[1].split(" · ", 1)[1] for n_, l_ in lus_.items() if l_ and " · " in l_[1]}
+    coupables_ = {n_: r_ for n_, r_ in lies_.items() if any(" " in p_ for p_ in r_.split(", "))}
+    return [
+        (f"le pied de {len(FLECHE24)} barres : la zone la plus défavorable et la base de son L — la barre neuve « 10,0 mm · L/599 » (une "
+         "seule portée : pas de base) ; D1 « 10,5 mm · L/383, L = 2 × 2,00 m » (avant : L/574) ; DG « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : "
+         "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 2,6 mm · L/1 135, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
+         "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m », « L = 2 × 0,123 m » (0,1234 saisi) ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
+         "« 0,0 mm · L/374, L = 2 × 0,001 m », x sur l'appui (« à 6,00 m »)", not faux_, faux_),
+        ("le survol : « Flèche de service la plus défavorable (G + Q, à 8,00 m) : une information, elle n'est pas vérifiée »", not survols_, survols_),
+        ("(relecture NA8) « L/… » et sa base, chacun d'un tenant (leurs espaces insécables, les octets de la note) : à 320 px, le pied se "
+         "repliait en « L = 2 × » / « 3,00 m » ; il ne peut plus se replier qu'après « mm », « · » ou la virgule",
+         d1_ is not None and lies_.get("D1, 6 m + débord droit de 2 m") == "L/383, L\u00a0=\u00a02\u00a0×\u00a02,00\u00a0m"
+         and lies_.get("CIP, continue 6 + 3 m, 120 kN à 7,50 m") == "L/1\u202f135, L\u00a0=\u00a0L2\u00a0=\u00a03,00\u00a0m"
+         and len(lies_) == len(FLECHE24) and not coupables_, (d1_, coupables_)),
+        ("une barre sans flèche (N seul, sans poids propre) : aucune ligne au pied", pied24(AX24) is None, pied24(AX24)),
+    ]
+
+
+for nom_, ok_, info_ in fleche_ecran():
+    chk(nom_, ok_, info_)
+MUTATIONS24 = (
+    ("la base non écrite", M, "base_fleche", lambda vrai: (lambda fl, travees: "")),
+    ("la base écrite pour la portée de la barre (« portee » ignoré)", M, "base_fleche",
+     lambda vrai: _source_mutee(M, 'if not fl.get("L_ref") or fl.get("portee"):', 'if not fl.get("L_ref"):').base_fleche),
+    ("la travée sans son numéro (« L = 3,00 m »)", M, "base_fleche",
+     lambda vrai: _source_mutee(M, "nom = f\"L{fl['travee']} = \" if len(travees) > 1 else \"\"", 'nom = ""').base_fleche),
+    ("(C7) la longueur toujours à deux décimales (0,125 → « 0,13 »)", M, "longueur_base", lambda vrai: (lambda x: C.fr(x, 2))),
+    ("(C7) jamais plus oublié (quatre décimales : « 0,1234 »)", M, "longueur_base",
+     lambda vrai: _source_mutee(M, "    return C.fr(x, 2 if abs(x - round(x, 2)) <= 1e-9 else 3)",
+                                "    return C.fr(x, 2 if abs(x - round(x, 2)) <= 1e-9 else 4)").longueur_base),
+    ("le survol redit « la plus grande »", PR, "pied",
+     lambda vrai: _source_mutee(PR, "Flèche de service la plus défavorable (", "Flèche de service la plus grande (").pied),
+    ("(C2) la portée sans regarder les débords (la base perdue d'une travée à débord, D1q)", MO, "_zones",
+     lambda vrai: _source_mutee(MO, 'portee = len(set(b["travees"])) == 1 and g <= EPS and d <= EPS', 'portee = len(set(b["travees"])) == 1')._zones),
+    ("le facteur 2 oublié au moteur (une console, un débord à une fois leur longueur)", MO, "FACTEUR_BOUT_LIBRE", lambda vrai: 1),
+    ("(relecture NA8) « L/… » et la base aux espaces ordinaires (le pied étroit se coupe dans la base)", M, "rapport_fleche",
+     lambda vrai: _source_mutee(M, 'return ", ".join(t.replace(" ", NB) for t in', 'return ", ".join(t for t in').rapport_fleche),
+)
+for nom_, objet_, attr_, fabrique_ in MUTATIONS24:
+    vrai_ = getattr(objet_, attr_)
+    try:
+        setattr(objet_, attr_, fabrique_(vrai_))
+        P._RESULTATS.clear()
+        rouges_ = [n_ for n_, ok_, _i in fleche_ecran() if not ok_]
+    except Exception as err_:  # noqa: BLE001 — une mutation qui fait planter l'écran est vue
+        rouges_ = [f"exception : {err_}"]
+    finally:
+        setattr(objet_, attr_, vrai_)
+        P._RESULTATS.clear()
+    chk(f"mutation « {nom_} » : {len(rouges_)} contrôle(s) rougissent", bool(rouges_), rouges_)
+chk("témoin : sans mutation, les contrôles de la flèche au pied sont verts", all(ok_ for _n, ok_, _i in fleche_ecran()))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

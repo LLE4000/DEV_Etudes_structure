@@ -24,6 +24,10 @@ formules de CETTE occurrence : la note imprime ce qui a décidé.
 
 Ce que la barre chargée ne fait pas (v1) : la flexion d'axe faible et les charges horizontales (le mode « efforts »
 les prend) ; la flèche n'est donnée qu'à titre d'information.
+
+La FLÈCHE DE SERVICE (décisions du propriétaire des 14/12 et 15/12/2026) : chaque zone de la barre est rapportée à SA
+longueur — une travée à sa portée, une console et un débord à 2 × leur longueur — et la flèche rendue est celle du plus
+petit L/f, toutes zones et toutes combinaisons de service confondues (``_zones``, ``_fleche_retenue``).
 """
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -51,6 +55,10 @@ POINTS_DIAGRAMME = 40            # points par travée des enveloppes rendues pou
 BALAYAGE_TRONCON = 24            # points par tronçon pour le plus grand moment
 EPS = 1e-9
 SAUT = 1e-9                      # l'écart relatif entre les lectures de gauche et de droite qui fait un saut de diagramme
+# la FLÈCHE DE SERVICE, zone par zone (décisions du propriétaire : le 14/12/2026, « chaque zone est rapportée à sa
+# longueur : la travée à sa portée, la console et le débord à 2 × leur longueur » ; le 15/12/2026, « le plus petit L/… »)
+FACTEUR_BOUT_LIBRE = 2           # une console, un débord : L = 2 × leur longueur
+EGALITE_FLECHE = 1e-9            # deux L/f égaux à 10⁻⁹ près (relatif) : la lecture la plus à gauche, puis la première combinaison
 
 
 def _refusee(methode: str, norme: str, message: str, statut: str = RE.NON_COUVERT) -> Dict:
@@ -443,17 +451,61 @@ def _segments(b: Dict) -> List[Tuple[float, float]]:
     return segs
 
 
+def _zones(b: Dict) -> List[Dict]:
+    """Les ZONES de la barre chargée, de gauche à droite : le débord gauche, chaque travée entre deux appuis, le débord
+    droit ; la console entière (encastrée en x = 0). Chacune : ses bornes ``x1``, ``x2`` (m ; celles de ``ST.appuis_x``),
+    son ``origine`` (« debord_gauche », « travee », « debord_droit », « console »), son numéro de travée (``travee`` : 1,
+    2… ; None hors d'une travée), sa ``longueur`` (m, la saisie), son ``facteur`` (1 ; FACTEUR_BOUT_LIBRE pour un bout
+    libre), ``L_ref`` = facteur × longueur (m : le L de « L/… », décision du 14/12/2026) et ``portee`` — vrai quand la
+    barre n'a qu'UNE longueur de référence (des travées toutes égales, ni console ni débord) : L est alors LA portée de la
+    barre, que la tête de l'écran et le bandeau de la note donnent déjà. Une source : la flèche de service
+    (``historique``) et la travée de C_mi,0 (``_travee_de``)."""
+    Lt = round(ST.longueur(b), 9)
+    if b["modele"] == "console":
+        zs = [{"x1": 0.0, "x2": Lt, "origine": "console", "travee": None, "longueur": b["travees"][0], "facteur": FACTEUR_BOUT_LIBRE}]
+    else:
+        ax = ST.appuis_x(b)
+        g, d = (b.get("debords") or (0.0, 0.0))[:2]
+        portee = len(set(b["travees"])) == 1 and g <= EPS and d <= EPS
+        zs = [{"x1": 0.0, "x2": ax[0], "origine": "debord_gauche", "travee": None, "longueur": g, "facteur": FACTEUR_BOUT_LIBRE}] if g > EPS else []
+        zs += [{"x1": u, "x2": v, "origine": "travee", "travee": i + 1, "longueur": b["travees"][i], "facteur": 1, "portee": portee}
+               for i, (u, v) in enumerate(zip(ax, ax[1:]))]
+        if d > EPS:
+            zs.append({"x1": ax[-1], "x2": Lt, "origine": "debord_droit", "travee": None, "longueur": d, "facteur": FACTEUR_BOUT_LIBRE})
+    for z in zs:
+        z["L_ref"] = z["facteur"] * z["longueur"]
+        z.setdefault("portee", False)
+    return zs
+
+
+def _zone_de(zones: List[Dict], x: float) -> Dict:
+    """La zone d'une abscisse : la première qui la contient — un appui (où la flèche est nulle) compte à gauche."""
+    return next((z for z in zones if x <= z["x2"] + EPS), zones[-1])
+
+
 def _travee_de(b: Dict, tr: Dict) -> Optional[Tuple[float, float]]:
     """La TRAVÉE (entre deux appuis) qui porte le tronçon — celle de la formule générale de C_mi,0, la travée extraite
-    du brief § 7.8 ; None pour un débord ou une console."""
-    if b["modele"] == "console":
-        return None
-    ax = ST.appuis_x(b)
+    du brief § 7.8 ; None pour un débord ou une console : la zone du milieu du tronçon (``_zones`` — une seule définition
+    des zones de la barre, lot NA8)."""
     milieu = 0.5 * (tr["x1"] + tr["x2"])
-    for u, v in zip(ax, ax[1:]):
-        if u - EPS <= milieu <= v + EPS:
-            return u, v
-    return None
+    z = next((z for z in _zones(b) if z["x1"] - EPS <= milieu <= z["x2"] + EPS), None)
+    return (z["x1"], z["x2"]) if z is not None and z["origine"] == "travee" else None
+
+
+def _fleche_retenue(lus: List[tuple]) -> Dict:
+    """La flèche de service RENDUE (décisions du propriétaire des 14/12 et 15/12/2026) : parmi les lectures (L/f, x, rang
+    de la combinaison, f, nom de la combinaison, zone) de toutes les combinaisons de service, celle du plus petit L/f —
+    chaque zone rapportée à SA longueur (``_zones``), la zone la plus proche de sa limite ; à EGALITE_FLECHE près (en
+    relatif), la plus à gauche, puis la première combinaison (une barre symétrique ne dépend ni de l'ordre de lecture ni
+    du bruit d'arrondi). La valeur en m, signée (> 0 vers le bas) ; la zone nommée : ``origine``, ``travee``,
+    ``longueur``, ``facteur``, ``L_ref`` et ``portee``. Sans aucune flèche (des efforts dans l'axe seulement) : la valeur
+    0, le reste à None."""
+    if not lus:
+        return {"valeur": 0.0, "x": None, "combinaison": None, "origine": None, "travee": None, "longueur": None, "facteur": None,
+                "L_ref": None, "portee": None}
+    r_min = min(c[0] for c in lus)
+    _, x, _, f, nom, z = min((c for c in lus if c[0] <= r_min * (1.0 + EGALITE_FLECHE)), key=lambda c: (c[1], c[2]))
+    return {"valeur": f, "x": x, "combinaison": nom, **{k: z[k] for k in ("origine", "travee", "longueur", "facteur", "L_ref", "portee")}}
 
 
 def _niveaux_charges(b: Dict) -> List[str]:
@@ -501,7 +553,6 @@ def _chargee(b: Dict, s: Dict) -> Dict:
         return ST.cote_charge(b, s, ch)
 
     Lt = ST.longueur(b)
-    g_, d_ = (b.get("debords") or (0.0, 0.0))[:2]
     # les APPUIS de la barre — ceux d'un tronçon « entre appuis » (la variante (0,4 ; 0,75) le lit, ec3_deversement.couple_anb) ;
     # le bout libre d'une console ou d'un débord n'en est pas un (contre-vérification du lot C : une console entière passait
     # « entre appuis », la variante admise)
@@ -628,7 +679,9 @@ def _chargee(b: Dict, s: Dict) -> Dict:
         libres = _libres(b, trs)                         # une console, un débord : le tronçon du bout libre et sa longueur (m)
         axes_h = _axes_historique(b, axes)
         combs = []
-        fleche = {"valeur": 0.0, "x": None, "combinaison": None}
+        zones = _zones(b)
+        zone_de = {x: _zone_de(zones, x) for x in grille}
+        lus = []                                         # la flèche de service : (L/f, x, rang de la combinaison, f, son nom, zone)
         hors_libre = []                                  # un tronçon à bout libre hors domaine (H-DEV) : le verdict le garde
         # le message de C_d > 1 sous une charge sur la semelle haute (brief § 6.4) : dès qu'UNE charge y est posée
         niveau_els = "haut" if "haut" in niveaux else niveaux[0]
@@ -658,13 +711,13 @@ def _chargee(b: Dict, s: Dict) -> Dict:
                             hors_libre.append(tr)
             for x in grille:                                     # la flèche de service, à titre d'information
                 f = C.lire(x)["f"]
-                if f is not None and abs(f) > abs(fleche["valeur"]):
-                    fleche = {"valeur": f, "x": x, "combinaison": co["nom"]}
+                if f:                                            # (None sans E·I ; nulle — un appui : rien à rapporter)
+                    lus.append((zone_de[x]["L_ref"] / abs(f), x, len(combs), f, co["nom"], zone_de[x]))
         enveloppe_diagrammes("historique", combs)
         comprimee["historique"] = any(C.N > EPS for C in combs)
-        portee = max([max(b["travees"]) * (2.0 if b["modele"] == "console" else 1.0)] + [2.0 * x for x in (g_, d_) if x > EPS])
+        fleche = _fleche_retenue(lus)                            # le plus petit L/f, chaque zone à sa longueur
         fleche["valeur"] *= 1e3                                  # mm
-        fleche["rapport"] = portee * 1e3 / abs(fleche["valeur"]) if fleche["valeur"] else None
+        fleche["rapport"] = fleche["L_ref"] * 1e3 / abs(fleche["valeur"]) if fleche["valeur"] else None
         statique["fleche"] = fleche
         res = env.rendre()
         if hors_libre and res["statut"] == RE.OK:

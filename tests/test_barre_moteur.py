@@ -16,14 +16,20 @@ Les références :
   6. SORTIE — formules recalculées par leur gabarit, JSON strict, la barre reçue n'est pas modifiée, refus motivés.
   7. MUTATIONS — chaque altération plausible du texte fait rougir un contrôle.
   8. PURETÉ.
+ 11. LA FLÈCHE DE SERVICE, ZONE PAR ZONE (NA8, décisions des 14/12 et 15/12/2026) — chaque zone à sa longueur (console et
+     débord : 2 × leur longueur), le plus petit L/f : contre l'oracle figé (tests/ref_fleche_zones.json, lu avec json
+     seulement ; son script, outils/oracle_fleche_zones.py, n'est jamais importé), sa garde (deux empreintes), la règle
+     de choix sur des lectures fabriquées, la travée de C_mi,0 ; et leurs mutations.
 
     /usr/bin/python3.12 tests/test_barre_moteur.py
 """
 import copy
+import hashlib
 import importlib.util
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 
@@ -1522,6 +1528,223 @@ MUTATIONS_C1 = [
 ]
 
 
+# ------------------------------------------------------------------ 11. la flèche de service, zone par zone (NA8)
+# Décisions du propriétaire : le 14/12/2026, « chaque zone est rapportée à sa longueur : la travée à sa portée, la console
+# et le débord à 2 × leur longueur » ; le 15/12/2026, « le plus petit L/… » — la zone la plus proche de sa limite. Avant,
+# la plus grande |f| de la barre était rapportée à max(plus grande travée, 2 × chaque débord), sans regarder où elle était :
+# 6 m + débord droit de 2 m affichait L/574 au lieu de L/383 (NON CONSERVATIF).
+# Les attendus : l'ORACLE (outils/oracle_fleche_zones.py — les déplacements en long double et les formules fermées, sans le
+# code du moteur), lancé à la main, FIGÉ dans tests/ref_fleche_zones.json et lu ici avec json seulement (ni numpy ni
+# scipy). Exacts : la zone (origine, numéro de travée), la combinaison, le signe, L_ref, la longueur, le facteur et
+# « portee » ; à 0,1 % : |f| et L/f (le moteur lit le maximum sur sa grille, L_zone/40 : 0,054 % au plus, mesuré) ; x à
+# un demi-pas (L_zone/80) ; JAMAIS l'entier du rapport (la grille le décale de ± 1 à ± 2 au-delà de L/1 000).
+REF_FLECHE = os.path.join(RACINE, "tests", "ref_fleche_zones.json")
+ORACLE_FLECHE = os.path.join(RACINE, "outils", "oracle_fleche_zones.py")
+CLES_FLECHE = {"valeur", "x", "combinaison", "rapport", "origine", "travee", "longueur", "facteur", "L_ref", "portee"}
+ORIGINES_ORACLE = {"DG": "debord_gauche", "DD": "debord_droit", "K": "console"}        # T1, T2… : « travee »
+# (C2) « portee » — la barre n'a qu'UNE longueur de référence, la base du L ne s'écrit pas : nommé, EXACT
+PORTEE_FLECHE = {"defaut": True, "C3": True, "C5": True, "CA1": True,
+                 "D1q": False, "CI": False, "CIP": False, "K1": False, "D1": False, "DG": False, "DGD": False}
+EX_AEQUO_FLECHE = ("C3", "C3S", "C5", "CA1", "DD", "AL")      # des zones ex aequo : la plus à gauche, comme l'oracle
+with open(REF_FLECHE, encoding="utf-8") as _f:
+    REF_FL = json.load(_f)
+
+
+def canon_fleche(d):
+    """La forme canonique des résultats figés — celle d'``outils/oracle_fleche_zones.canon``, refaite ici (une suite
+    n'importe jamais l'oracle)."""
+    return json.dumps(d, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def garde_fleche(ref, oracle=None):
+    """(C6) Les deux empreintes du fichier figé, recalculées : (celle de l'oracle — ``oracle`` : ses octets, le fichier à
+    défaut —, celle de ses résultats sous forme canonique) ; vraies si elles concordent."""
+    if oracle is None:
+        with open(ORACLE_FLECHE, "rb") as f_:
+            oracle = f_.read()
+    return (ref["empreinte_oracle_py"] == hashlib.sha256(oracle).hexdigest(),
+            ref["empreinte_resultats"] == hashlib.sha256(canon_fleche({"meta": ref["meta"], "cas": ref["cas"]})).hexdigest())
+
+
+_EXPOSANTS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+
+
+def borne_oracle(texte):
+    """(relecture NA8) La précision que l'en-tête de l'oracle ANNONCE — « l'écart aux formules fermées est ≤ 10⁻ⁿ » —, lue
+    dans son texte (une suite n'importe jamais l'oracle) ; None si la phrase manque."""
+    m_ = re.search(r"l'écart aux formules fermées est ≤ 10⁻([⁰¹²³⁴⁵⁶⁷⁸⁹]+)", texte)
+    return 10.0 ** -int(m_.group(1).translate(_EXPOSANTS)) if m_ else None
+
+
+def portee_oracle(o):
+    """« portee » lue sur les zones de l'ORACLE : toutes des travées, toutes de la même portée."""
+    return all(z["id"].startswith("T") for z in o["zones"]) and len({z["longueur_m"] for z in o["zones"]}) == 1
+
+
+def ecarts_fleche(nom, o, fl):
+    """Les écarts de la flèche que le moteur nomme (``fl``) à l'oracle (``o``) : [(quoi, lu, attendu)]."""
+    g = o["gouverne"]
+    zid = g["zone"]
+    exact = {"cles": CLES_FLECHE, "origine": ORIGINES_ORACLE.get(zid, "travee"), "travee": int(zid[1:]) if zid.startswith("T") else None,
+             "combinaison": g["combinaison"], "signe": g["signe"], "facteur": g["facteur"], "portee": portee_oracle(o)}
+    lu = {"cles": set(fl), "origine": fl["origine"], "travee": fl["travee"], "combinaison": fl["combinaison"],
+          "signe": "+" if fl["valeur"] > 0 else "-", "facteur": fl["facteur"], "portee": fl["portee"]}
+    out = [(k, lu[k], v) for k, v in exact.items() if lu[k] != v or (k == "portee" and lu[k] is not v)]
+    if nom in PORTEE_FLECHE and fl["portee"] is not PORTEE_FLECHE[nom]:
+        out.append(("portee nommée", fl["portee"], PORTEE_FLECHE[nom]))
+    for k, v in (("L_ref", g["L_ref_m"]), ("longueur", g["longueur_m"])):
+        if fl[k] is None or abs(fl[k] - v) > 1e-12:
+            out.append((k, fl[k], v))
+    if abs(abs(fl["valeur"]) - g["f_mm_exact"]) > 1e-3 * g["f_mm_exact"]:
+        out.append(("|f| à 0,1 %", abs(fl["valeur"]), g["f_mm_exact"]))
+    if fl["rapport"] is None or abs(fl["rapport"] - g["rapport"]) > 1e-3 * g["rapport"]:
+        out.append(("L/f à 0,1 %", fl["rapport"], g["rapport"]))
+    if fl["x"] is None or abs(fl["x"] - g["x_m"]) > g["longueur_m"] / (2 * MO.POINTS_DIAGRAMME) + 1e-9:
+        out.append(("x à un demi-pas", fl["x"], g["x_m"]))
+    return out
+
+
+def _travee_avant(b, tr):
+    """La travée d'un tronçon selon la définition d'AVANT NA8 (deux appuis consécutifs de ``statique.appuis_x`` autour de
+    son milieu ; None pour une console ou un débord) : la référence de C_mi,0, qu'aucune ligne n'a changée."""
+    if b["modele"] == "console":
+        return None
+    ax = ST.appuis_x(b)
+    milieu = 0.5 * (tr["x1"] + tr["x2"])
+    return next(((u, v) for u, v in zip(ax, ax[1:]) if u - 1e-9 <= milieu <= v + 1e-9), None)
+
+
+def controles_fleche(M=None, arret=False):
+    """Les contrôles de la flèche de service (NA8) sur le moteur ``M["moteur"]`` (une mutation l'a peut-être remplacé) ;
+    ``arret`` : rendre dès le premier rouge (les mutations : un rouge suffit)."""
+    mo = (M or {}).get("moteur", MO)
+    C = []
+
+    def c(nom, cond, info=""):
+        C.append((nom, bool(cond), info))
+
+    def rouge():
+        return arret and any(not ok for _, ok, _i in C)
+
+    # (C5) la règle de choix, sur des lectures fabriquées (L/f, x, rang de la combinaison, f, son nom, sa zone)
+    zg = {"origine": "debord_gauche", "travee": None, "longueur": 2.0, "facteur": 2, "L_ref": 4.0, "portee": False}
+    zd, zt = dict(zg, origine="debord_droit"), {"origine": "travee", "travee": 1, "longueur": 6.0, "facteur": 1, "L_ref": 6.0, "portee": False}
+
+    def lecture(r, x, rang, nom, z):
+        return (r, x, rang, -z["L_ref"] / r, nom, z)
+
+    def choix(*lus):
+        fl = mo._fleche_retenue(list(lus))
+        return fl["x"], fl["origine"], fl["combinaison"]
+
+    gauche = lecture(400.0, 0.0, 1, "G + Q", zg)
+    # (relecture NA8) deux zones de L_ref DIFFÉRENTES : la travée (L_ref 6 m, |f| = 10 mm, L/600) à gauche, un débord droit de
+    # 1,50 m (L_ref 3 m, |f| = 7,9 mm, L/380) — le plus petit L/f gouverne, pas la plus grande |f| ni la plus à gauche
+    zd3 = dict(zg, origine="debord_droit", longueur=1.5, L_ref=3.0)
+    vus = (choix(lecture(400.0, 10.0, 1, "G + Q", zd), gauche), choix(lecture(400.0 * (1 - 1e-15), 10.0, 1, "G + Q", zd), gauche),
+           choix(lecture(400.0 * (1 - 1e-6), 10.0, 1, "G + Q", zd), gauche),
+           choix(lecture(600.0, 3.0, 2, "G + Q + S", zt), lecture(600.0, 3.0, 1, "G + Q", zt)),
+           choix(lecture(600.0, 3.0, 1, "G + Q", zt), lecture(379.75, 7.5, 1, "G + Q", zd3)))
+    c("(C5) la règle de choix, sur des lectures fabriquées : deux L/f égaux → la plus à gauche (la droite lue d'abord) ; la droite plus "
+      "petite de 10⁻¹⁵ en relatif (le bruit d'arrondi) → toujours la gauche ; plus petite de 10⁻⁶ (un vrai écart) → la droite ; deux "
+      "combinaisons égales au même x → la première ; (relecture NA8) une travée de 6 m à 10 mm (L/600) et un débord de 1,50 m à 7,9 mm "
+      "(L/380) → le débord : le plus petit L/f, pas la plus grande |f|",
+      vus == ((0.0, "debord_gauche", "G + Q"), (0.0, "debord_gauche", "G + Q"), (10.0, "debord_droit", "G + Q"), (3.0, "travee", "G + Q"),
+              (7.5, "debord_droit", "G + Q")), vus)
+    vide = mo._fleche_retenue([])
+    ax = mo.verifier(barre(poids_propre=False, cas=[{"nom": "G", "nature": "permanent", "N": 50.0, "charges": []},
+                                                     {"nom": "Q", "nature": "exploitation_A", "charges": []}]))["statique"]["fleche"]
+    c("sans aucune flèche (N seul, sans poids propre : AX) : la valeur 0,0, les neuf autres clés à None — le dictionnaire est complet ; "
+      "l'écran et la note n'écrivent rien",
+      set(ax) == CLES_FLECHE and ax["valeur"] == 0.0 and all(ax[k] is None for k in CLES_FLECHE - {"valeur"})
+      and set(vide) == CLES_FLECHE - {"rapport"} and vide["valeur"] == 0.0, (ax, vide))
+    if rouge():
+        return C
+    # _travee_de lit _zones (une seule définition des zones) : la travée de C_mi,0 est celle d'avant, tronçon par tronçon
+    ecarts_tv, n_tv = [], 0
+    for nom in ("D1", "DG", "DGD", "DD", "D1q", "C2D", "CID", "K1", "K2P", "C5", "CI", "CIP", "CA1", "PR1", "defaut"):
+        b = mo.EN.normaliser(REF_FL["cas"][nom]["barre"])
+        s = mo.section_de(b)
+        for tr in mo.ST.troncons(b, s) + mo.ST.troncons(b, s, pour_mcr=True):
+            n_tv += 1
+            if mo._travee_de(b, tr) != _travee_avant(b, tr):
+                ecarts_tv.append((nom, tr["x1"], tr["x2"], mo._travee_de(b, tr), _travee_avant(b, tr)))
+    c(f"_travee_de lit _zones (une seule définition des zones) : sur {n_tv} tronçons de 15 barres (débords, console, continues), la travée "
+      "de C_mi,0 est celle d'avant NA8 (deux appuis autour du milieu ; None pour un débord ou une console)", not ecarts_tv and n_tv >= 40,
+      ecarts_tv[:4])
+    if rouge():
+        return C
+    # contre l'oracle, barre par barre
+    fautes, pire, lus = [], [0.0, 0.0], {}
+
+    def pct3(e):
+        return f"{100 * e:.3f}".replace(".", ",")
+    for nom, o in REF_FL["cas"].items():
+        fl = mo.verifier(o["barre"])["statique"]["fleche"]
+        lus[nom] = fl
+        e_ = ecarts_fleche(nom, o, fl)
+        if e_:
+            fautes.append((nom, e_[:3]))
+            if arret:
+                break
+        g = o["gouverne"]
+        pire = [max(pire[0], abs(abs(fl["valeur"]) - g["f_mm_exact"]) / g["f_mm_exact"]), max(pire[1], abs(fl["rapport"] - g["rapport"]) / g["rapport"])]
+    c(f"contre l'oracle ({len(REF_FL['cas'])} barres : défaut, consoles, débords d'un côté ou des deux, débords courts, continues égales ou "
+      f"inégales, à débord, charges ponctuelles) : la zone, la combinaison, le signe, L_ref, la longueur, le facteur, les dix clés et "
+      f"« portee » exacts ; |f| et L/f à 0,1 % (au plus {pct3(pire[0])} % et {pct3(pire[1])} %) ; x à un demi-pas de sa zone",
+      not fautes and len(lus) == len(REF_FL["cas"]) == 35, fautes[:3])
+    if rouge():
+        return C
+    d1, dg = lus["D1"], lus["DG"]
+    c("le défaut d'avant corrigé : 6 m + débord droit de 2 m — L/574 (la plus grande |f|, rapportée à 6 m) devient L/383, le bout du "
+      "débord rapporté à 2 × 2,00 m ; débord gauche de 1,50 m — L/602 (la travée) devient L/379, le bout du débord (le plus petit L/f)",
+      d1["origine"] == "debord_droit" and d1["L_ref"] == 4.0 and round(d1["rapport"]) == 383 and round(REF_FL["cas"]["D1"]["regle_d_avant"]["rapport"]) == 574
+      and dg["origine"] == "debord_gauche" and dg["L_ref"] == 3.0 and round(dg["rapport"]) == 379
+      and round(REF_FL["cas"]["DG"]["regle_d_avant"]["rapport"]) == 602, (d1, dg))
+    c("(C2) « portee » EXACT : vrai pour la barre neuve, C3, C5, CA1 (une seule longueur de référence : pas de base) ; faux pour D1q, CI, "
+      "CIP, K1, D1, DG, DGD", all(lus[k]["portee"] is v for k, v in PORTEE_FLECHE.items()),
+      {k: lus[k]["portee"] for k in PORTEE_FLECHE})
+    c("les ex aequo (C3, C3S, C5, CA1, DD, AL : deux zones au même L/f) : la plus à gauche, comme l'oracle — le x d'une barre symétrique "
+      "ne dépend plus du bruit d'arrondi (CA1 rendait 7,88 m, il rend 2,13 m)",
+      all(REF_FL["cas"][k]["gouverne"]["ex_aequo"] and lus[k]["x"] < min(e_["x_m"] for e_ in REF_FL["cas"][k]["gouverne"]["ex_aequo"])
+          for k in EX_AEQUO_FLECHE) and lus["CA1"]["x"] == 2.125, {k: lus[k]["x"] for k in EX_AEQUO_FLECHE})
+    return C
+
+
+MUTATIONS_FLECHE = [
+    ("moteur", "NA8 — la règle d'avant rétablie (la plus grande |f|, rapportée à max(travée, 2 × débord) : D1 rend L/574, NON CONSERVATIF)",
+     "        fleche = _fleche_retenue(lus)                            # le plus petit L/f, chaque zone à sa longueur\n",
+     "        fleche = _fleche_retenue([max(lus, key=lambda c: abs(c[3]))] if lus else [])\n"
+     "        fleche[\"L_ref\"] = max([max(b[\"travees\"]) * (2.0 if b[\"modele\"] == \"console\" else 1.0)]\n"
+     "                              + [2.0 * x for x in (b.get(\"debords\") or (0.0, 0.0))[:2] if x > EPS]) if lus else None\n"),
+    ("moteur", "NA8 — le facteur 2 oublié (une console, un débord rapportés à une fois leur longueur)", "FACTEUR_BOUT_LIBRE = 2 ", "FACTEUR_BOUT_LIBRE = 1 "),
+    ("moteur", "NA8 — la plus grande |f| au lieu du plus petit L/f (chaque zone à sa longueur)",
+     "    r_min = min(c[0] for c in lus)\n    _, x, _, f, nom, z = min((c for c in lus if c[0] <= r_min * (1.0 + EGALITE_FLECHE)), key=lambda c: (c[1], c[2]))",
+     "    _, x, _, f, nom, z = max(lus, key=lambda c: abs(c[3]))"),
+    ("moteur", "NA8 — (relecture) la plus grande |f|, la règle d'égalité gardée (la plus à gauche, puis la première combinaison)",
+     "    r_min = min(c[0] for c in lus)\n    _, x, _, f, nom, z = min((c for c in lus if c[0] <= r_min * (1.0 + EGALITE_FLECHE)), key=lambda c: (c[1], c[2]))",
+     "    f_max = max(abs(c[3]) for c in lus)\n"
+     "    _, x, _, f, nom, z = min((c for c in lus if abs(c[3]) >= f_max * (1.0 - EGALITE_FLECHE)), key=lambda c: (c[1], c[2]))"),
+    ("moteur", "NA8 — ex aequo : la plus à droite", "key=lambda c: (c[1], c[2]))", "key=lambda c: (-c[1], c[2]))"),
+    ("moteur", "NA8 — ex aequo : la dernière combinaison", "key=lambda c: (c[1], c[2]))", "key=lambda c: (c[1], -c[2]))"),
+    ("moteur", "NA8 — ex aequo sans règle (le premier plus petit L/f lu : le bruit décide)",
+     "min((c for c in lus if c[0] <= r_min * (1.0 + EGALITE_FLECHE)), key=lambda c: (c[1], c[2]))", "min(lus, key=lambda c: c[0])"),
+    ("moteur", "NA8 — l'égalité stricte (EGALITE_FLECHE = 0 : le bruit d'arrondi décide)", "EGALITE_FLECHE = 1e-9 ", "EGALITE_FLECHE = 0.0 "),
+    ("moteur", "NA8 — l'égalité trop large (EGALITE_FLECHE = 10⁻² : un vrai écart pris pour une égalité)", "EGALITE_FLECHE = 1e-9 ", "EGALITE_FLECHE = 1e-2 "),
+    ("moteur", "NA8 — des travées inégales nommées « portee » (la base perdue)",
+     'portee = len(set(b["travees"])) == 1 and g <= EPS and d <= EPS', "portee = g <= EPS and d <= EPS"),
+    ("moteur", "NA8 — la portée sans regarder les débords (D1q : la base perdue d'une travée à débord)",
+     'portee = len(set(b["travees"])) == 1 and g <= EPS and d <= EPS', 'portee = len(set(b["travees"])) == 1'),
+    ("moteur", "NA8 — une flèche nulle comptée (un appui : division par zéro)",
+     "                if f:                                            # (None sans E·I ; nulle — un appui : rien à rapporter)",
+     "                if f is not None:"),
+    ("moteur", "NA8 — C_mi,0 : un débord pris pour une travée (_travee_de)",
+     'return (z["x1"], z["x2"]) if z is not None and z["origine"] == "travee" else None', 'return (z["x1"], z["x2"]) if z is not None else None'),
+    ("moteur", "NA8 — le débord gauche oublié des zones (ses points rapportés à la travée)",
+     '"facteur": FACTEUR_BOUT_LIBRE}] if g > EPS else []', '"facteur": FACTEUR_BOUT_LIBRE}] if False else []'),
+]
+
+
 def main():
     print("== 1 à 5. les combinaisons, la statique, R2, l'enveloppe, les efforts imposés")
     for nom, ok, info in controles():
@@ -1628,6 +1851,46 @@ def main():
             chk(f"mutation « {nom} » ({fichier}.py) : {len(rouges)} contrôle(s) rougissent", bool(rouges), "AUCUN contrôle ne rougit")
     chk("après les mutations de C1, le paquet est rendu : ses contrôles repassent tous", all(ok for _, ok, _ in controles_c1()))
 
+    print("== 11. la flèche de service, zone par zone, contre l'oracle (et ses mutations)")
+    g_py, g_res = garde_fleche(REF_FL)
+    chk("(C6) l'oracle figé (tests/ref_fleche_zones.json) est celui d'outils/oracle_fleche_zones.py — l'empreinte sha256 du fichier — et "
+        "ses résultats n'ont pas été retouchés — l'empreinte de leur forme canonique, recalculée ; 35 barres",
+        g_py and g_res and len(REF_FL["cas"]) == 35, (g_py, g_res, len(REF_FL["cas"])))
+    retouche = copy.deepcopy(REF_FL)
+    retouche["cas"]["D1"]["gouverne"].update(rapport=574.16, L_ref_m=6.0)
+    with open(ORACLE_FLECHE, "rb") as f_:
+        oracle_retouche = f_.read() + b"\n# une ligne de plus\n"
+    chk("mutation « un chiffre de l'oracle retouché à la main (D1 : L/574, L_ref = 6,00 m, la règle d'avant) » : la garde des résultats "
+        "rougit ; « l'oracle modifié sans ses sorties regénérées » : la garde de l'oracle rougit",
+        garde_fleche(retouche) == (True, False) and garde_fleche(REF_FL, oracle_retouche) == (False, True),
+        (garde_fleche(retouche), garde_fleche(REF_FL, oracle_retouche)))
+    # (relecture NA8) la PRÉCISION que l'en-tête de l'oracle annonce, confrontée à ses sorties figées (``ecart_fermees_max`` : le
+    # plus grand écart de ses déplacements à ses formules fermées, par cas) — l'en-tête disait 10⁻⁷ ; un débord de 5 cm donne 8,8·10⁻⁶
+    with open(ORACLE_FLECHE, encoding="utf-8") as f_:
+        texte_oracle = f_.read()
+    b_or = borne_oracle(texte_oracle)
+    pire_or = max((c_["ecart_fermees_max"], n_) for n_, c_ in REF_FL["cas"].items())
+    chk(f"(relecture NA8) la précision que l'en-tête de l'oracle annonce (l'écart de ses déplacements aux formules fermées ≤ {b_or}) tient "
+        f"sur ses {len(REF_FL['cas'])} sorties figées : au plus {pire_or[0]} ({pire_or[1]}, un débord de 5 cm)",
+        b_or is not None and pire_or[0] <= b_or, (b_or, pire_or))
+    b_av = borne_oracle(texte_oracle.replace("fermées est ≤ 10⁻⁵", "fermées est ≤ 10⁻⁷"))
+    au_dela = sorted(n_ for n_, c_ in REF_FL["cas"].items() if b_av is not None and c_["ecart_fermees_max"] > b_av)
+    chk(f"mutation « l'en-tête d'avant (≤ 10⁻⁷) » : le contrôle de la précision rougit — {len(au_dela)} sorties figées la dépassent ({', '.join(au_dela)})",
+        b_av == 1e-7 and pire_or[0] > b_av and len(au_dela) >= 3, (b_av, au_dela))
+    for nom, ok, info in controles_fleche():
+        chk(nom, ok, info)
+    for fichier, nom, ancien, nouveau in MUTATIONS_FLECHE:
+        mods = charger((fichier, ancien, nouveau))
+        if mods is None:
+            chk(f"mutation « {nom} » : le texte à muter est dans {fichier}.py, une seule fois", False, "texte absent ou répété")
+            continue
+        try:
+            rouges = [n_ for n_, ok, _ in controles_fleche(mods, arret=True) if not ok]
+        except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir aussi
+            rouges = [f"exception {type(e).__name__}: {e}"]
+        chk(f"mutation « {nom} » : {len(rouges)} contrôle(s) rougissent ({str(rouges[:1])[:90]})", bool(rouges), "AUCUN contrôle ne rougit")
+    chk("après les mutations de la flèche, le moteur est rendu : ses contrôles repassent tous", all(ok for _, ok, _ in controles_fleche()))
+
     print("== 8. pureté")
     code = ("import sys\n"
             "class Refus:\n"
@@ -1638,10 +1901,13 @@ def main():
             f"sys.path.insert(0, {RACINE!r})\n"
             "from acier.barre import moteur as M, entree as E\n"
             "r = M.verifier(E.nouvelle_barre())\n"
-            "print(r['statut'], sorted(m for m in sys.modules if m.split('.')[0] in ('streamlit', 'pandas', 'matplotlib', 'scipy', 'reportlab')))\n")
+            "d1 = M.verifier(dict(E.nouvelle_barre(), debords=[0.0, 2.0]))['statique']['fleche']\n"
+            "print(r['statut'], d1['origine'], round(d1['rapport']), "
+            "sorted(m for m in sys.modules if m.split('.')[0] in ('streamlit', 'pandas', 'matplotlib', 'scipy', 'reportlab')))\n")
     p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=RACINE)
-    chk("le moteur se charge et calcule sans streamlit, pandas, matplotlib, scipy, reportlab (refusés ; numpy ne sert qu'au catalogue)",
-        p.returncode == 0 and p.stdout.strip().endswith("[]"), (p.stdout.strip(), p.stderr[-300:]))
+    chk("le moteur se charge et calcule sans streamlit, pandas, matplotlib, scipy, reportlab (refusés ; numpy ne sert qu'au catalogue) — "
+        "la barre neuve, et (NA8) la barre à débord de 2 m : le chemin des zones (le débord droit, L/383) tourne sous le refus",
+        p.returncode == 0 and p.stdout.strip().endswith("debord_droit 383 []"), (p.stdout.strip(), p.stderr[-300:]))
 
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
