@@ -38,7 +38,9 @@ moteur (``acier/barre/developpement.py``) —, vérifiée en Python ordinaire, �
      aux noms de cas longs coupaient « x = » / « 3,00 m » et « x » / « = 3,00 m ») ; deux mutations (les espaces
      ordinaires) rougissent. (NA8) « L/… » et sa base aussi, lus dans le PDF de chaque note et de la barre aux noms longs
      avec un débord de 2 m ; et la ligne repliée par le kit à toute largeur de 100 à 500 pt ne coupe jamais l'un de ces
-     morceaux — la mutation (la base aux espaces ordinaires) rougit.
+     morceaux — la mutation (la base aux espaces ordinaires) rougit. (Relecture NA8) Ce que la ligne déplace, un
+     changement connu : LG1C (continue 6 + 3 m, quatre cas de 12 caractères, Eurocode 3 seul, sans les taux) gagne une
+     page de calcul que les espaces seuls ne retirent pas ; sa mutation (la base non écrite) rougit.
  11. UN DOCUMENT À PLUSIEURS BARRES RESSERRÉES (relecture NA7) : trois barres d'une page, avec et sans les taux ; chacune
      à la disposition de son brouillon (un air intermédiaire de la suite du kit), ses pages celles de la barre seule ; une
      mutation (le document redessine sans l'air du brouillon) rougit.
@@ -729,8 +731,9 @@ from api_web import commun as C  # noqa: E402
 from api_web import profil_resultat as PR  # noqa: E402
 
 FLECHE9 = "Flèche de service, en information : "
-# (NA8, 15/12/2026 — le harnais SUIT : la base du L s'écrit après « L/… », le survol dit « la plus défavorable »)
-_ECRAN9 = re.compile(r"<b>([\d\s,]+?)\smm · L/([\d\s]+)(?:, (L = [^<]+))?</b>")      # la valeur, L/… et sa base, à l'écran
+# (NA8, 15/12/2026 — le harnais SUIT : la base du L s'écrit après « L/… », le survol dit « la plus défavorable » ; relecture
+# NA8 : la base est d'un tenant à l'écran aussi, ses espaces insécables — « \s »)
+_ECRAN9 = re.compile(r"<b>([\d\s,]+?)\smm · L/([\d\s]+)(?:, (L\s=\s[^<]+))?</b>")      # la valeur, L/… et sa base, à l'écran
 _BULLE9 = re.compile(r"Flèche de service la plus défavorable \((.+), à ([\d,]+) m\)")      # la combinaison et x, au survol
 _FIN9 = re.compile(r"(Taux maximal (?:> )?\d[\d ]*(?:,\d+)? % — dimensionnant|Dimensionnant) : ")
 
@@ -1055,7 +1058,7 @@ temoin9 = fautes9(neuve, faire(neuve))[0]
 chk("témoin : sans mutation, le contrôle de la flèche est propre", not temoin9, temoin9)
 # (NA8) la mutation du contrôle « une source » (le code de ``fleche`` réécrit depuis sa source, ``mutee9``)
 vrai_fleche_src9 = PG.fleche
-PG.fleche = mutee9(vrai_fleche_src9, "M.rapport_fleche(fl, rv['barre']['travees'], tenant)", "'L/' + C.fr(fl['rapport'], 0)")
+PG.fleche = mutee9(vrai_fleche_src9, "M.rapport_fleche(fl, rv['barre']['travees'])", "'L/' + C.fr(fl['rapport'], 0)")
 try:
     copie9 = sources9(lambda fl, travees: "L = MUTÉ")
 finally:
@@ -1271,8 +1274,11 @@ finally:
     P._RESULTATS.clear()
 chk(f"mutation — l'abscisse écrite avec des espaces ordinaires (le code de fleche) : les deux barres coupent à nouveau "
     f"« x = 3,00 m », le contrôle rougit ({[x_[0][2:] for x_ in x_m10.values() if x_]})", all(x_m10.values()), x_m10)
-# (NA8, 15/12/2026) CE QUE L'ŒIL VERRAIT D'UNE COLONNE PLUS ÉTROITE : aux colonnes d'aujourd'hui (~430 pt), la ligne de la
-# flèche ne se replie qu'aux noms de combinaison longs — la base, au début de la ligne, n'y tombe jamais en fin de ligne. La
+# (NA8, 15/12/2026) CE QUE L'ŒIL VERRAIT D'UNE COLONNE PLUS ÉTROITE : aux colonnes d'aujourd'hui, la ligne de la flèche dispose
+# de 320 pt (une colonne de page de suite) ou de 345,5 pt (la troisième colonne de la page 1) — la largeur que
+# ``mise_en_page`` donne à une ligne de fin du récapitulatif, ``fr.x1 − x_v − 10`` (relecture NA8 : relevée par un espion de
+# ``_replier_fin`` sur les notes de la suite ; « ~430 pt » était faux) ; elle ne s'y replie qu'aux noms de combinaison
+# longs — la base, au début de la ligne, n'y tombe jamais en fin de ligne. La
 # ligne de chaque barre chargée, repliée par le KIT (``mise_en_page._replier_fin``) à chaque largeur de 100 à 500 pt plus
 # large que son plus long groupe insécable (au-dessous, le kit replie un tel groupe, NA7), ne se coupe jamais à l'intérieur du
 # nom de la combinaison, de « L/… », de la base ni de « x = … m » — seulement après une virgule ou un mot.
@@ -1317,16 +1323,55 @@ b10, nb10 = balayage10(list(ETATS.values()) + ETATS10B)
 chk(f"la ligne de la flèche de chaque barre chargée (la suite, les barres du § 9, les noms longs avec et sans débord), repliée par le "
     f"kit à chaque largeur de 100 à 500 pt ({nb10} replis) : jamais coupée à l'intérieur du nom de la combinaison, de « L/… », de la base "
     "ni de « x = … m »", not b10 and nb10 > 5000, b10[:2])
-PG.fleche = mutee9(vrai_fleche10, "M.rapport_fleche(fl, rv['barre']['travees'], tenant)", "M.rapport_fleche(fl, rv['barre']['travees'])")
+# (relecture NA8) la liaison vit dans ``profil_mots.rapport_fleche`` — l'écran et la note la lisent : la mutation la retire là
+vrai_rapport10 = M.rapport_fleche
+M.rapport_fleche = mutee9(vrai_rapport10, 'return ", ".join(t.replace(" ", NB) for t in', 'return ", ".join(t for t in')
 P._RESULTATS.clear()
 try:
     b10m = balayage10(ETATS10B)[0]
 finally:
-    PG.fleche = vrai_fleche10
+    M.rapport_fleche = vrai_rapport10
     P._RESULTATS.clear()
 chk(f"mutation — la base composée avec des espaces ordinaires (« L/… » et la base non liés) : la base se coupe en fin de ligne "
     f"(« {b10m[0][2] if b10m else ''} » à {b10m[0][1] if b10m else ''} pt), le contrôle rougit", bool(b10m) and b10m[0][2].startswith("L = "),
     b10m[:1])
+# (relecture NA8, 15/12/2026) CE QUE LA LIGNE DÉPLACE — un changement CONNU, porté au chef de lot : la barre aux quatre cas de
+# 12 caractères en continue 6 + 3 m (LG1C), imprimée « Eurocode 3 » seul, sans les taux. À 2c45099, sa ligne de la flèche
+# tenait sur une ligne et le kit resserrait la note sur UNE page de calcul (air 0,2) ; la base (« , L = L1 = 6,00 m ») replie
+# la ligne après « sous », et même l'air le plus serré (AIR_SERRE) laisse une seconde page de calcul : le kit garde l'air 1
+# (sa règle, NA7), et cette page ne porte que le récapitulatif et la conclusion (0,34 colonne). La même barre avec les taux en
+# avait déjà deux à 2c45099 (la dernière : 0,37 colonne). La décision 3 du 12/12/2026 (aucune page de calcul ne porte que
+# quelques lignes) ne se tient pas par les espaces seuls : à trancher (docs/acier/NOTES_A3.md, « Lot du 15/12/2026 (NA8) »).
+LG1C = copy.deepcopy(LONG9)
+for c_, v_ in (("nom", "LG1C"), ("modele", "continue"), ("travees/0", "6"), ("travees/1", "3"), ("impression", "ec3")):
+    assert P.modifier(LG1C, c_.split("/"), v_) is None, (c_, v_)
+
+
+def lg1c10():
+    """(pages du PDF, pages de calcul, air, ce que porte la dernière page de calcul en colonnes, la ligne de la flèche lue)
+    de la note LG1C sans les taux."""
+    s_ = faire(LG1C, dict(INFOS, sans_taux=True))
+    rd_ = s_[3][0]
+    return len(s_[1]), rd_.note.pages, rd_.note.air, round(rd_.note.derniere_page(), 3), bloc10(lignes10(s_[0], rd_), FLECHE9)
+
+
+lg10 = lg1c10()
+chk(f"(relecture NA8) ce que la ligne déplace, un changement connu : LG1C (continue 6 + 3 m, quatre cas de 12 caractères, Eurocode 3 "
+    f"seul, sans les taux) — « {' » / « '.join(lg10[4] or [])} » ; {lg10[0]} pages ({lg10[1]} de calcul, air {lg10[2]}), la dernière page "
+    f"de calcul ne porte que {str(lg10[3]).replace('.', ',')} colonne (le récapitulatif et la conclusion) : même l'air le plus serré ne "
+    "la retire pas (à 2c45099 : 2 pages, une de calcul, air 0,2)",
+    lg10[:3] == (3, 2, MP.AIR) and lg10[3] < MP.LEGERE and lg10[4] is not None and len(lg10[4]) == 2
+    and lg10[4][0].endswith("(L/643, L = L1 = 6,00 m) sous") and lg10[4][1] == "G + Exploitation + NeigeToiture + VentPression, x = 2,70 m", lg10)
+vrai_base10 = M.base_fleche
+M.base_fleche = lambda fl, travees: ""
+P._RESULTATS.clear()
+try:
+    lg10m = lg1c10()
+finally:
+    M.base_fleche = vrai_base10
+    P._RESULTATS.clear()
+chk(f"mutation — la base non écrite : la ligne de LG1C retient sur une ligne et la note revient à {lg10m[0]} pages ({lg10m[1]} de calcul, "
+    f"air {lg10m[2]}) — le contrôle du changement connu rougit", lg10m[:2] == (2, 1) and lg10m[2] < MP.AIR and len(lg10m[4] or []) == 1, lg10m)
 
 # ---------------------------------------------------------------- 11. un document à plusieurs barres resserrées (NA7)
 # (relecture NA7, 15/12/2026) Un document à plusieurs barres dessine chaque note à la disposition que ``ranger`` a choisie

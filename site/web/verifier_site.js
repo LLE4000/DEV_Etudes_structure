@@ -294,6 +294,44 @@ async function ouvrir(pg, url, { accueil = `${BASE}/` } = {}) {
   return m0;
 }
 
+// <pied-na8> (relecture NA8, 15/12/2026) LE PIED DU CHOIX DE PROFILÉ comme l'ŒIL le voit — la mesure et le verdict du contrôle
+// « barres … la flèche de service au pied » (l'outil des mutations du pied, hors dépôt, lit ce bloc mot pour mot).
+// La mesure ne défile que VERTICALEMENT : scrollIntoView fait aussi défiler à l'horizontale le panneau des résultats (.pbody,
+// overflow auto) et ramenait dans la vue un pied qui déborde sa colonne, jugé « dedans » — chaque défilement horizontal est remis
+// à 0. Vu : checkVisibility (visibility, opacité) et une encre non transparente ; sur UNE ligne (les rectangles de son texte) ;
+// non coupé, ni par lui-même (scrollWidth) ni par un ancêtre qui coupe (overflow ≠ visible : le texte dans la boîte de chacun) ;
+// dans la colonne des résultats et dans l'écran ; non recouvert (elementFromPoint au centre de chaque rectangle du texte : le
+// gras ou l'un de ses enfants) ; ni la page ni le panneau des résultats ne débordent à l'horizontale.
+const mesurePied = (VIS) => {
+  const b_ = document.querySelector('#resultat .pinfos.pf-fleche .mass b');
+  if (!b_) return null;
+  b_.scrollIntoView({ block: 'center', inline: 'nearest' });
+  for (let e = b_.parentElement; e; e = e.parentElement) if (e.scrollLeft) e.scrollLeft = 0;
+  if (document.scrollingElement && document.scrollingElement.scrollLeft) document.scrollingElement.scrollLeft = 0;
+  const rg = document.createRange(); rg.selectNodeContents(b_);
+  const rs = [...rg.getClientRects()].filter((r) => r.width > 0);
+  const t = rg.getBoundingClientRect(), col = document.querySelector('#resultat').getBoundingClientRect();
+  const coupeurs = [];
+  for (let e = b_.parentElement; e && e !== document.documentElement; e = e.parentElement) {
+    const s = getComputedStyle(e);
+    if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+    const r = e.getBoundingClientRect();
+    if (t.left < r.left - 0.5 || t.right > r.right + 0.5 || t.top < r.top - 0.5 || t.bottom > r.bottom + 0.5) coupeurs.push(`${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}`);
+  }
+  const a = (getComputedStyle(b_).color.match(/rgba?\(([^)]*)\)/) || [, ''])[1].split(/[\s,/]+/).filter(Boolean);
+  const encre = a.length < 4 || parseFloat(a[3]) > 0.5;
+  const dessus = rs.map((r) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+    .filter((e) => !(e && (e === b_ || b_.contains(e)))).map((e) => (e ? `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}` : 'hors de l\'écran'));
+  const pb = document.querySelector('#resultat .pbody');
+  return { texte: b_.textContent, vu: b_.checkVisibility(VIS), encre, lignes: new Set(rs.map((r) => Math.round(r.top))).size,
+    coupe: b_.scrollWidth > b_.clientWidth + 1 || coupeurs.length > 0, coupeurs,
+    dedans: t.left >= col.left - 0.5 && t.right <= col.right + 0.5 && t.left >= -0.5 && t.right <= innerWidth + 0.5 && t.top >= -0.5 && t.bottom <= innerHeight + 0.5,
+    dessus, l: Math.round(t.width), deborde: document.documentElement.scrollWidth > innerWidth || (!!pb && pb.scrollWidth > pb.clientWidth + 1) };
+};
+const piedJuste = (pf, pfT) => (pfT ? !!pf && pf.texte === pfT && pf.vu && pf.encre && pf.lignes === 1 && !pf.coupe && pf.dedans && !pf.dessus.length && !pf.deborde
+  : pfT === null && pf === null);
+// </pied-na8>
+
 const principal = async () => {
   // une locale UTF-8 pour Chromium : sous la locale « C » d'un serveur, il ne sait pas écrire un nom de fichier accentué
   // sur le disque et enregistre « download » (mesuré : « Contrôle - « essai ».json » → « download ») — les postes du bureau
@@ -4262,7 +4300,9 @@ const principal = async () => {
   // (NA8, 15/12/2026) LA FLÈCHE DE SERVICE : chaque zone rapportée à sa longueur (console et débord : 2 × leur longueur), le plus
   // petit L/…, la base du L (« 10,5 mm · L/383, L = 2 × 2,00 m ») — deux barres de plus aux trois formats (un débord de 2 m ; une
   // continue 6 + 3 m, 120 kN à 7,50 m) ; pour chaque barre et chaque format, le pied est le texte du témoin (CPython), visible,
-  // sur une ligne, non coupé, dans la colonne des résultats, la page sans débordement (site_barres_*_fleche.png).
+  // sur une ligne, non coupé, dans la colonne des résultats, la page sans débordement (site_barres_*_fleche.png) ; (relecture
+  // NA8) mesuré sans défilement horizontal, ni coupé par un parent, ni recouvert, ni transparent, le panneau sans débordement
+  // (le bloc <pied-na8> : chaque garantie a sa mutation, jouée hors dépôt).
   // Les captures : site_barres_*.png.
   //   filtre « barres » ; « module:profil » le rejoue aussi (après le contrôle commun).
   if (!FILTRE || FILTRE === 'barres' || FILTRE === 'module:profil') {
@@ -4905,8 +4945,8 @@ const principal = async () => {
     let temoinF = null;
     try { temoinF = JSON.parse(ftF.stdout.trim().split('\n').pop()); } catch (e) { /* le contrôle rougit */ }
     verif(`barres : le témoin du pied — le moteur du dépôt rejoue les ${CONFIGS_B.length} barres des trois formats et lit la flèche de service (aucune en efforts imposés)`,
-      !!temoinF && Object.keys(temoinF).length === CONFIGS_B.length && temoinF.efforts === null && /L\/383, L = 2 × 2,00\u00a0m$/.test(temoinF.debord || '')
-      && /L = L2 = 3,00\u00a0m$/.test(temoinF.continue_inegale || ''), String(ftF.stderr || '').slice(-300) + JSON.stringify(temoinF));
+      !!temoinF && Object.keys(temoinF).length === CONFIGS_B.length && temoinF.efforts === null
+      && /L\/383, L\u00a0=\u00a02\u00a0×\u00a02,00\u00a0m$/.test(temoinF.debord || '') && /L\u00a0=\u00a0L2\u00a0=\u00a03,00\u00a0m$/.test(temoinF.continue_inegale || ''), String(ftF.stderr || '').slice(-300) + JSON.stringify(temoinF));
     for (const [fmt, w, h, tel] of [['pc', 1440, 900, false], ['tab1024', 1024, 768, false], ['iphone13', 390, 844, true]]) {
       const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: tel });
       const pg = await cx.newPage();
@@ -5009,20 +5049,13 @@ const principal = async () => {
           if (tel) { await pg.click('.mtabs [data-onglet="resultat"]'); await pg.waitForTimeout(250); }
           const vr = await verdictsB(pg);
           // (NA8, 15/12/2026) LA FLÈCHE DE SERVICE au pied du résultat, comme l'œil la voit : le texte du témoin (CPython), visible,
-          // sur UNE ligne (les rectangles de son texte), non coupée, dans la colonne des résultats ; la page ne déborde pas
-          const pf = await pg.evaluate((VIS) => {
-            const b_ = document.querySelector('#resultat .pinfos.pf-fleche .mass b');
-            if (!b_) return null;
-            b_.scrollIntoView({ block: 'center' });
-            const rg = document.createRange(); rg.selectNodeContents(b_);
-            const t = rg.getBoundingClientRect(), col = document.querySelector('#resultat').getBoundingClientRect();
-            return { texte: b_.textContent, vu: b_.checkVisibility(VIS), lignes: new Set([...rg.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size,
-              coupe: b_.scrollWidth > b_.clientWidth + 1, dedans: t.left >= col.left - 0.5 && t.right <= col.right + 0.5 && t.right <= innerWidth + 0.5,
-              l: Math.round(t.width), deborde: document.documentElement.scrollWidth > innerWidth };
-          }, VIS);
+          // sur UNE ligne (les rectangles de son texte), non coupée, dans la colonne des résultats ; la page ne déborde pas ;
+          // (relecture NA8) la mesure et le verdict du bloc <pied-na8> : sans défilement horizontal, ni coupée par un ancêtre, ni
+          // recouverte, ni transparente, ni le panneau des résultats qui déborde
+          const pf = await pg.evaluate(mesurePied, VIS);
           const pfT = temoinF ? temoinF[cfg] : undefined;
-          verif(`barres ${cfg} · ${fmt} : ${pfT ? `la flèche de service au pied — « ${pfT.replace(/[\u00a0\u202f]/g, ' ')} », le texte du témoin — visible, sur une ligne, non coupée, dans la colonne des résultats ; la page ne déborde pas` : 'aucune flèche de service au pied (le témoin n\'en a pas)'}`,
-            pfT ? !!pf && pf.texte === pfT && pf.vu && pf.lignes === 1 && !pf.coupe && pf.dedans && !pf.deborde : pfT === null && pf === null, JSON.stringify(pf));
+          verif(`barres ${cfg} · ${fmt} : ${pfT ? `la flèche de service au pied — « ${pfT.replace(/[\u00a0\u202f]/g, ' ')} », le texte du témoin — visible, sur une ligne, non coupée (ni par un parent), non recouverte, dans la colonne des résultats ; ni la page ni le panneau ne débordent` : 'aucune flèche de service au pied (le témoin n\'en a pas)'}`,
+            piedJuste(pf, pfT), JSON.stringify(pf));
           if (pf) { const el_ = await pg.$('#resultat .pinfos.pf-fleche'); if (el_) await el_.screenshot({ path: path.join(OUT, `site_barres_${cfg}_${fmt}_fleche.png`) }); }
           // (lot C, C6) le PRS aux bords non saisis : la méthode ELS « Bloqué », sa puce jamais verte ; l'Eurocode 3 a son taux
           verif(`barres ${cfg} · ${fmt} : une carte par méthode, ${cfg === 'prs' ? 'la méthode ELS « Bloqué » (non verte : bords non saisis), l\'Eurocode 3 avec son taux' : 'chacune avec son taux'}`,

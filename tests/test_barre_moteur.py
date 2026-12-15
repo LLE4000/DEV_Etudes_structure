@@ -29,6 +29,7 @@ import importlib.util
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 
@@ -1565,6 +1566,16 @@ def garde_fleche(ref, oracle=None):
             ref["empreinte_resultats"] == hashlib.sha256(canon_fleche({"meta": ref["meta"], "cas": ref["cas"]})).hexdigest())
 
 
+_EXPOSANTS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+
+
+def borne_oracle(texte):
+    """(relecture NA8) La précision que l'en-tête de l'oracle ANNONCE — « l'écart aux formules fermées est ≤ 10⁻ⁿ » —, lue
+    dans son texte (une suite n'importe jamais l'oracle) ; None si la phrase manque."""
+    m_ = re.search(r"l'écart aux formules fermées est ≤ 10⁻([⁰¹²³⁴⁵⁶⁷⁸⁹]+)", texte)
+    return 10.0 ** -int(m_.group(1).translate(_EXPOSANTS)) if m_ else None
+
+
 def portee_oracle(o):
     """« portee » lue sur les zones de l'ORACLE : toutes des travées, toutes de la même portée."""
     return all(z["id"].startswith("T") for z in o["zones"]) and len({z["longueur_m"] for z in o["zones"]}) == 1
@@ -1627,13 +1638,19 @@ def controles_fleche(M=None, arret=False):
         return fl["x"], fl["origine"], fl["combinaison"]
 
     gauche = lecture(400.0, 0.0, 1, "G + Q", zg)
+    # (relecture NA8) deux zones de L_ref DIFFÉRENTES : la travée (L_ref 6 m, |f| = 10 mm, L/600) à gauche, un débord droit de
+    # 1,50 m (L_ref 3 m, |f| = 7,9 mm, L/380) — le plus petit L/f gouverne, pas la plus grande |f| ni la plus à gauche
+    zd3 = dict(zg, origine="debord_droit", longueur=1.5, L_ref=3.0)
     vus = (choix(lecture(400.0, 10.0, 1, "G + Q", zd), gauche), choix(lecture(400.0 * (1 - 1e-15), 10.0, 1, "G + Q", zd), gauche),
            choix(lecture(400.0 * (1 - 1e-6), 10.0, 1, "G + Q", zd), gauche),
-           choix(lecture(600.0, 3.0, 2, "G + Q + S", zt), lecture(600.0, 3.0, 1, "G + Q", zt)))
+           choix(lecture(600.0, 3.0, 2, "G + Q + S", zt), lecture(600.0, 3.0, 1, "G + Q", zt)),
+           choix(lecture(600.0, 3.0, 1, "G + Q", zt), lecture(379.75, 7.5, 1, "G + Q", zd3)))
     c("(C5) la règle de choix, sur des lectures fabriquées : deux L/f égaux → la plus à gauche (la droite lue d'abord) ; la droite plus "
       "petite de 10⁻¹⁵ en relatif (le bruit d'arrondi) → toujours la gauche ; plus petite de 10⁻⁶ (un vrai écart) → la droite ; deux "
-      "combinaisons égales au même x → la première",
-      vus == ((0.0, "debord_gauche", "G + Q"), (0.0, "debord_gauche", "G + Q"), (10.0, "debord_droit", "G + Q"), (3.0, "travee", "G + Q")), vus)
+      "combinaisons égales au même x → la première ; (relecture NA8) une travée de 6 m à 10 mm (L/600) et un débord de 1,50 m à 7,9 mm "
+      "(L/380) → le débord : le plus petit L/f, pas la plus grande |f|",
+      vus == ((0.0, "debord_gauche", "G + Q"), (0.0, "debord_gauche", "G + Q"), (10.0, "debord_droit", "G + Q"), (3.0, "travee", "G + Q"),
+              (7.5, "debord_droit", "G + Q")), vus)
     vide = mo._fleche_retenue([])
     ax = mo.verifier(barre(poids_propre=False, cas=[{"nom": "G", "nature": "permanent", "N": 50.0, "charges": []},
                                                      {"nom": "Q", "nature": "exploitation_A", "charges": []}]))["statique"]["fleche"]
@@ -1704,6 +1721,10 @@ MUTATIONS_FLECHE = [
     ("moteur", "NA8 — la plus grande |f| au lieu du plus petit L/f (chaque zone à sa longueur)",
      "    r_min = min(c[0] for c in lus)\n    _, x, _, f, nom, z = min((c for c in lus if c[0] <= r_min * (1.0 + EGALITE_FLECHE)), key=lambda c: (c[1], c[2]))",
      "    _, x, _, f, nom, z = max(lus, key=lambda c: abs(c[3]))"),
+    ("moteur", "NA8 — (relecture) la plus grande |f|, la règle d'égalité gardée (la plus à gauche, puis la première combinaison)",
+     "    r_min = min(c[0] for c in lus)\n    _, x, _, f, nom, z = min((c for c in lus if c[0] <= r_min * (1.0 + EGALITE_FLECHE)), key=lambda c: (c[1], c[2]))",
+     "    f_max = max(abs(c[3]) for c in lus)\n"
+     "    _, x, _, f, nom, z = min((c for c in lus if abs(c[3]) >= f_max * (1.0 - EGALITE_FLECHE)), key=lambda c: (c[1], c[2]))"),
     ("moteur", "NA8 — ex aequo : la plus à droite", "key=lambda c: (c[1], c[2]))", "key=lambda c: (-c[1], c[2]))"),
     ("moteur", "NA8 — ex aequo : la dernière combinaison", "key=lambda c: (c[1], c[2]))", "key=lambda c: (c[1], -c[2]))"),
     ("moteur", "NA8 — ex aequo sans règle (le premier plus petit L/f lu : le bruit décide)",
@@ -1843,6 +1864,19 @@ def main():
         "rougit ; « l'oracle modifié sans ses sorties regénérées » : la garde de l'oracle rougit",
         garde_fleche(retouche) == (True, False) and garde_fleche(REF_FL, oracle_retouche) == (False, True),
         (garde_fleche(retouche), garde_fleche(REF_FL, oracle_retouche)))
+    # (relecture NA8) la PRÉCISION que l'en-tête de l'oracle annonce, confrontée à ses sorties figées (``ecart_fermees_max`` : le
+    # plus grand écart de ses déplacements à ses formules fermées, par cas) — l'en-tête disait 10⁻⁷ ; un débord de 5 cm donne 8,8·10⁻⁶
+    with open(ORACLE_FLECHE, encoding="utf-8") as f_:
+        texte_oracle = f_.read()
+    b_or = borne_oracle(texte_oracle)
+    pire_or = max((c_["ecart_fermees_max"], n_) for n_, c_ in REF_FL["cas"].items())
+    chk(f"(relecture NA8) la précision que l'en-tête de l'oracle annonce (l'écart de ses déplacements aux formules fermées ≤ {b_or}) tient "
+        f"sur ses {len(REF_FL['cas'])} sorties figées : au plus {pire_or[0]} ({pire_or[1]}, un débord de 5 cm)",
+        b_or is not None and pire_or[0] <= b_or, (b_or, pire_or))
+    b_av = borne_oracle(texte_oracle.replace("fermées est ≤ 10⁻⁵", "fermées est ≤ 10⁻⁷"))
+    au_dela = sorted(n_ for n_, c_ in REF_FL["cas"].items() if b_av is not None and c_["ecart_fermees_max"] > b_av)
+    chk(f"mutation « l'en-tête d'avant (≤ 10⁻⁷) » : le contrôle de la précision rougit — {len(au_dela)} sorties figées la dépassent ({', '.join(au_dela)})",
+        b_av == 1e-7 and pire_or[0] > b_av and len(au_dela) >= 3, (b_av, au_dela))
     for nom, ok, info in controles_fleche():
         chk(nom, ok, info)
     for fichier, nom, ancien, nouveau in MUTATIONS_FLECHE:

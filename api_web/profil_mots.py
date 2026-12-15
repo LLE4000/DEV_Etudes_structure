@@ -217,14 +217,15 @@ def base_fleche(fl: Dict, travees) -> str:
     return f"L = {C.nb(fl['facteur'])} × {lg}{NB}m"
 
 
-def rapport_fleche(fl: Dict, travees, lier=lambda t: t) -> str:
+def rapport_fleche(fl: Dict, travees) -> str:
     """« L/599 » ; « L/383, L = 2 × 2,00 m » (``base_fleche``) ; vide sans rapport. UNE source : l'écran
-    (``profil_resultat.pied``) et la note (``note_profil_page.fleche``) écrivent ce texte ; la note LIE chacun de ses deux
-    morceaux (``lier`` : ses espaces deviennent insécables, ni « L/… » ni la base ne se coupent en fin de ligne) — le texte
-    reste le même."""
+    (``profil_resultat.pied``) et la note (``note_profil_page.fleche``) écrivent ce texte, aux mêmes octets. Chacun de ses
+    deux morceaux est d'un tenant — ses espaces deviennent insécables (``NB``) : ni « L/… » ni la base ne se coupent en fin
+    de ligne, dans la note comme à l'écran (relecture NA8, 15/12/2026 : à 320 px de large, le pied se coupait en
+    « L = 2 × » / « 3,00 m ») ; la ligne ne peut se replier qu'après leur virgule."""
     if not fl.get("rapport"):
         return ""
-    return ", ".join(lier(t) for t in (f"L/{C.fr(fl['rapport'], 0)}", base_fleche(fl, travees)) if t)
+    return ", ".join(t.replace(" ", NB) for t in (f"L/{C.fr(fl['rapport'], 0)}", base_fleche(fl, travees)) if t)
 
 
 def taux_txt(t: Optional[float]) -> str:

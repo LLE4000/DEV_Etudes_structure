@@ -662,9 +662,9 @@ def fleche(rv: Dict) -> Optional[str]:
     fl = (rv.get("statique") or {}).get("fleche")
     if not (fl and fl.get("valeur")):
         return None
-    # (15/12/2026) « L/… » et sa base d'un tenant chacun (``tenant`` : leurs espaces insécables) : ni l'un ni l'autre ne
-    # se coupe en fin de ligne ; la ligne peut se replier après leur virgule
-    rapport = f" ({M.rapport_fleche(fl, rv['barre']['travees'], tenant)})" if fl.get("rapport") else ""
+    # (15/12/2026) « L/… » et sa base d'un tenant chacun (``profil_mots.rapport_fleche`` : leurs espaces insécables, les
+    # mêmes octets qu'à l'écran) : ni l'un ni l'autre ne se coupe en fin de ligne ; la ligne peut se replier après leur virgule
+    rapport = f" ({M.rapport_fleche(fl, rv['barre']['travees'])})" if fl.get("rapport") else ""
     # (relecture NA7, 15/12/2026) l'abscisse d'un tenant, comme le nom de la combinaison : « x = 3,00 m » ne se coupe plus
     # en « x = » / « 3,00 m » ni en « x » / « = 3,00 m » ; la ligne ne peut plus se replier qu'après la virgule
     x = f", x{C.NBSP}={C.NBSP}{M.m(fl['x'])}{C.NBSP}m" if fl.get("x") is not None else ""

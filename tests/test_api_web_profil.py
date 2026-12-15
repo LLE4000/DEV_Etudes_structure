@@ -2192,6 +2192,9 @@ FLECHE24 = {          # nom : (saisies, ce qu'on lit en gras au pied, la combina
     "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),), "0,7 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,13 m"),
     "un débord de 0,05 m": ((("debords/1", "0.05"),), "0,3 mm · L/374, L = 2 × 0,05 m", "G + Q, à 6,05 m"),
     "un débord de 0,1234 m (jamais plus de trois décimales)": ((("debords/1", "0.1234"),), "0,7 mm · L/374, L = 2 × 0,123 m", "G + Q, à 6,12 m"),
+    # (relecture NA8) l'extrême de la règle acceptée le 15/12/2026 : un débord de 1 mm gouverne encore (L/f ≈ 2/θ) ; la valeur
+    # s'arrondit à 0,0 mm et x, au centimètre, tombe sur l'appui (6,001 m écrit « 6,00 m ») — écrit dans docs/acier/BARRES_ACIER.md
+    "un débord de 1 mm (l'extrême accepté le 15/12/2026)": ((("debords/1", "0.001"),), "0,0 mm · L/374, L = 2 × 0,001 m", "G + Q, à 6,00 m"),
 }
 ETATS24 = {n_: enchainer(e0, *s_)["etat"] if s_ else e0 for n_, (s_, _g, _s) in FLECHE24.items()}
 AX24 = enchainer(e0, ("poids_propre", False), ("cas/0/charges/0/-", ""), ("cas/1/charges/0/-", ""), ("cas/0/N", "50"))["etat"]
@@ -2211,14 +2214,21 @@ def fleche_ecran():
     survols_ = {n_: lus_[n_][2] for n_, (_s, _g, b_) in FLECHE24.items()
                 if lus_[n_] and lus_[n_][2] != f"Flèche de service la plus défavorable ({b_}) : une information, elle n'est pas vérifiée"}
     d1_ = lus_["D1, 6 m + débord droit de 2 m"]
+    # (relecture NA8) « L/… » et sa base d'un tenant À L'ÉCRAN aussi : après « · », une espace ordinaire seulement après la virgule
+    lies_ = {n_: l_[1].split(" · ", 1)[1] for n_, l_ in lus_.items() if l_ and " · " in l_[1]}
+    coupables_ = {n_: r_ for n_, r_ in lies_.items() if any(" " in p_ for p_ in r_.split(", "))}
     return [
         (f"le pied de {len(FLECHE24)} barres : la zone la plus défavorable et la base de son L — la barre neuve « 10,0 mm · L/599 » (une "
          "seule portée : pas de base) ; D1 « 10,5 mm · L/383, L = 2 × 2,00 m » (avant : L/574) ; DG « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : "
          "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 2,6 mm · L/1 135, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
-         "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m », « L = 2 × 0,123 m » (0,1234 saisi)", not faux_, faux_),
+         "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m », « L = 2 × 0,123 m » (0,1234 saisi) ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
+         "« 0,0 mm · L/374, L = 2 × 0,001 m », x sur l'appui (« à 6,00 m »)", not faux_, faux_),
         ("le survol : « Flèche de service la plus défavorable (G + Q, à 8,00 m) : une information, elle n'est pas vérifiée »", not survols_, survols_),
-        ("la base garde sa longueur et son unité ensemble (« 2,00 m » : une espace insécable)", d1_ is not None and "L = 2 × 2,00 m" in d1_[1],
-         d1_),
+        ("(relecture NA8) « L/… » et sa base, chacun d'un tenant (leurs espaces insécables, les octets de la note) : à 320 px, le pied se "
+         "repliait en « L = 2 × » / « 3,00 m » ; il ne peut plus se replier qu'après « mm », « · » ou la virgule",
+         d1_ is not None and lies_.get("D1, 6 m + débord droit de 2 m") == "L/383, L\u00a0=\u00a02\u00a0×\u00a02,00\u00a0m"
+         and lies_.get("CIP, continue 6 + 3 m, 120 kN à 7,50 m") == "L/1\u202f135, L\u00a0=\u00a0L2\u00a0=\u00a03,00\u00a0m"
+         and len(lies_) == len(FLECHE24) and not coupables_, (d1_, coupables_)),
         ("une barre sans flèche (N seul, sans poids propre) : aucune ligne au pied", pied24(AX24) is None, pied24(AX24)),
     ]
 
@@ -2240,6 +2250,8 @@ MUTATIONS24 = (
     ("(C2) la portée sans regarder les débords (la base perdue d'une travée à débord, D1q)", MO, "_zones",
      lambda vrai: _source_mutee(MO, 'portee = len(set(b["travees"])) == 1 and g <= EPS and d <= EPS', 'portee = len(set(b["travees"])) == 1')._zones),
     ("le facteur 2 oublié au moteur (une console, un débord à une fois leur longueur)", MO, "FACTEUR_BOUT_LIBRE", lambda vrai: 1),
+    ("(relecture NA8) « L/… » et la base aux espaces ordinaires (le pied étroit se coupe dans la base)", M, "rapport_fleche",
+     lambda vrai: _source_mutee(M, 'return ", ".join(t.replace(" ", NB) for t in', 'return ", ".join(t for t in').rapport_fleche),
 )
 for nom_, objet_, attr_, fabrique_ in MUTATIONS24:
     vrai_ = getattr(objet_, attr_)

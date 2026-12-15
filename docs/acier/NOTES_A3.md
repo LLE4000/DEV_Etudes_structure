@@ -6,8 +6,8 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 **soudures** (le flambement n'a pas encore de note). Les décisions sont celles du 10/12/2026 et du 12/12/2026
 (`docs/assemblages/ASSEMBLAGES_MOTEUR.md`, « Lot du 12/12/2026 ») ; ce document dit comment s'en servir.
 
-**En ligne** : 14/12/2026 : NA3, NA4 et NA5 en ligne (adf7d2e) ; NA6 en ligne le 14/12/2026 à 19:22 (01d0cac). NA7
-part de cette version.
+**En ligne** : 14/12/2026 : NA3, NA4 et NA5 en ligne (adf7d2e) ; NA6 en ligne le 14/12/2026 à 19:22 (01d0cac) ; NA7 en
+ligne le 15/12/2026 à 11:54 (2c45099). NA8 part de cette version.
 
 ## Ce que la note est (et ne négocie pas)
 
@@ -194,7 +194,18 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
    - (NA7) le blanc qui grandit au milieu de quelques notes resserrées au plus près (« Lot du 14/12/2026 (NA7) », les
      effets) : garder le plus grand air qui retire la page ; ou départager les airs qui donnent les mêmes pages par le
      blanc des colonnes du milieu ; ou chercher l'air au vingtième (0,05). Les deux derniers coûtent au moins une
-     construction de plus par note resserrée.
+     construction de plus par note resserrée ;
+   - (NA8, relecture du 15/12/2026) la page légère que la base du L ajoute à une note aux noms de cas longs : la continue
+     6 + 3 m aux quatre cas de 12 caractères, imprimée « Eurocode 3 » seul, sans les taux, passe de 2 à 3 pages — sa
+     seconde page de calcul ne porte que le récapitulatif et la conclusion (0,34 colonne), et même l'air le plus serré ne
+     la retire pas (« Lot du 15/12/2026 (NA8) », ce que la ligne déplace). La même barre avec les taux en avait déjà deux
+     à 2c45099 (la dernière : 0,37 colonne). Garder (la règle du kit), ou l'éviter — rien ne l'évite par les espaces
+     seuls ;
+   - (NA8, relecture) la grille de la flèche de service sous-estime |f| d'environ 0,2 % au plus : le dernier chiffre de
+     L/… peut dépasser d'une ou deux unités (`docs/acier/BARRES_ACIER.md`, « La flèche de service, zone par zone ») ;
+     garder, ou affiner le maximum entre les points de la grille (des octets publiés changent) ;
+   - (NA8, relecture) l'extrême de la règle acceptée le 15/12/2026 : un débord de moins de 1 cm prend la ligne avec
+     « 0,0 mm · L/374, L = 2 × 0,001 m » (1 mm), et son abscisse, écrite au centimètre, tombe sur l'appui (« x = 6,00 m »).
 5. **Code mort** (gardé jusqu'à la validation en ligne) : celui listé au « Branchement » ; ce lot n'en ajoute pas et
    retire un import que plus rien n'utilisait (`Sub` dans `acier/soudures/developpement.py`).
 6. **Décision du propriétaire (13/12/2026, « Non, pas pour le moment »)** : les notes béton et bois (la planche du kit
@@ -445,7 +456,9 @@ gauche, puis la première combinaison. La ligne écrit la base du L : « L = 2 �
 la barre n'a qu'une longueur de référence (des travées toutes égales, ni console ni débord). La longueur à deux
 décimales, trois quand la saisie a un millimètre (« L = 2 × 0,125 m »), jamais plus. Dans la note, « L/… », la base,
 le nom de la combinaison et « x = … m » sont chacun d'un tenant (leurs espaces insécables, posés à la composition) : la
-ligne ne se replie qu'après une virgule ou un mot. Le survol de l'écran : « la plus défavorable ». Le détail :
+ligne ne se replie qu'après une virgule ou un mot ; à l'écran aussi, « L/… » et la base sont d'un tenant — le même texte
+aux mêmes octets (`profil_mots.rapport_fleche` ; relecture du lot : à 320 px de large, le pied se coupait en
+« L = 2 × » / « 3,00 m »). Le survol de l'écran : « la plus défavorable ». Le détail :
 `docs/acier/BARRES_ACIER.md`, « La flèche de service, zone par zone ».
 
 Exemples (écran ; la note met le même texte entre parenthèses) : la barre neuve « 10,0 mm · L/599 » (inchangée) ; la
@@ -460,17 +473,53 @@ empreinte « profil ») ; `api_web/profil_resultat.py` (`pied`) ; `api_web/note_
 nommée `DECIMALES_FLECHE["rapport"]` disparaît : « L/… » vient de `rapport_fleche`). L'empreinte « profil » change : le
 choix de profilé perd sa pastille « Vérifié » (accepté par le propriétaire) ; les dix-neuf autres ne changent pas.
 *Preuve* : `tests/test_barre_moteur.py` § 11 (contre l'oracle `outils/oracle_fleche_zones.py`, figé dans
-`tests/ref_fleche_zones.json` : 35 barres, ses deux empreintes recalculées ; la règle de choix sur des lectures
-fabriquées ; la travée de C_mi,0 ; treize mutations) ; `tests/test_api_web_profil.py` § 24 (le pied, ses littéraux, huit
-mutations) ; `tests/test_note_profil.py` § 9 (la base recomposée depuis le moteur, quatre barres de plus, une source avec
-l'écran) et § 10 (« L/… » et la base d'un tenant, lus dans le PDF ; la ligne repliée par le kit à toute largeur) ;
-`tests/test_reference_refonte.py` (la photo de la console : « L/3 367, L = 2 × 2,00 m ») ; `site/web/verifier_site.js`
-(barres : le pied aux trois formats, visible, sur une ligne, non coupé, dans sa colonne).
+`tests/ref_fleche_zones.json` : 35 barres, ses deux empreintes recalculées, la précision que son en-tête annonce
+confrontée à ses sorties ; la règle de choix sur des lectures fabriquées, deux zones de L_ref différentes comprises ; la
+travée de C_mi,0 ; quatorze mutations) ; `tests/test_api_web_profil.py` § 24 (le pied, ses littéraux — le débord de
+1 mm compris —, « L/… » et la base d'un tenant, neuf mutations) ; `tests/test_note_profil.py` § 9 (la base recomposée
+depuis le moteur, quatre barres de plus, une source avec l'écran) et § 10 (« L/… » et la base d'un tenant, lus dans le
+PDF ; la ligne repliée par le kit à toute largeur ; ce que la ligne déplace, LG1C) ; `tests/test_reference_refonte.py`
+(la photo de la console : « L/3 367, L = 2 × 2,00 m ») ; `site/web/verifier_site.js` (barres : le pied aux trois
+formats, visible, sur une ligne, non coupé — ni par un parent —, non recouvert, dans sa colonne, sans défilement
+horizontal ; la mesure et le verdict du bloc `<pied-na8>`, dix mutations jouées).
+
+**Ce que la ligne déplace** (relecture du lot, 15/12/2026 ; 162 états, 324 notes — trois jeux de noms de cas × six
+barres : D1, DG, K1, CI, CIP, D1q × trois variantes : telle quelle, N = 50 kN, IPE 330 × trois impressions × avec et sans
+les taux —, contre 2c45099) : la ligne de 298 notes garde son nombre de lignes et le reste de leur mise en page ne bouge
+pas ; dans 26 notes, toutes aux noms de cas longs (quatre cas de 12 caractères : CIP × 18, la console en IPE 330 × 6,
+CI « Eurocode 3 » sans les taux × 2), la base fait passer la ligne d'une à deux lignes (repliée après « sous » ou après
+une virgule) et la fin du récapitulatif descend d'une ligne ; deux de ces notes gagnent une page : la continue 6 + 3 m
+(LG1C), telle quelle et en IPE 330, imprimée « Eurocode 3 » sans les taux (2 → 3 pages) — sa seconde page de calcul ne
+porte que le récapitulatif et
+la conclusion, et même l'air le plus serré (`AIR_SERRE`) ne la retire pas : le kit garde l'air 1 (sa règle, NA7). La
+décision 3 du 12/12/2026 (aucune page de calcul ne porte que quelques lignes) ne s'y tient pas par les espaces seuls :
+à trancher (point 4 ci-dessus). La même barre avec les taux avait déjà, à 2c45099, deux pages de calcul et une dernière
+page de 0,37 colonne. Les 76 cas mesurés à la réalisation ne changeaient pas de page (ses barres aux noms longs n'y
+étaient imprimées qu'en « deux méthodes ») : « aucune page ne change » ne valait que pour eux. Preuve :
+`tests/test_note_profil.py` § 10 fige LG1C comme changement connu (sa mutation, la base non écrite, la rend à une page de
+calcul et rougit).
+
+**La relecture du lot** (deux relecteurs indépendants, 15/12/2026, « le calcul » et « l'œil ») : huit constats, deux
+majeurs, aucune erreur de calcul (57 barres recalculées en nombres rationnels exacts et 120 tirées au hasard : la zone,
+la combinaison, le signe, L_ref et la base sont justes partout) ; tous reproduits :
+(1) la page légère de LG1C (majeur) : mesurée, écrite ci-dessus, figée dans § 10 et portée au propriétaire ; (2) le
+contrôle du pied dans le harnais (majeur) ne voyait ni un pied coupé par un parent, ni recouvert, ni transparent, ni —
+au PC et à la tablette — sorti de sa colonne, ramené par le défilement horizontal du panneau : la mesure ne défile plus
+qu'à la verticale et lit chaque garantie (bloc `<pied-na8>`), chacune a sa mutation, rouge aux trois formats ; (3) à
+320 px, le pied se coupait dans la base : « L/… » et la base d'un tenant à l'écran aussi, avec leur contrôle et sa
+mutation ; (4) la borne de la grille (« 0,1 % au plus ») : environ 0,2 %, corrigée dans `docs/acier/BARRES_ACIER.md` ;
+(5) l'en-tête de l'oracle annonçait 10⁻⁷ : 10⁻⁵ (8,8·10⁻⁶ pour un débord de 5 cm), et le test confronte désormais cette
+phrase aux sorties figées (mutation : l'en-tête d'avant rougit) ; (6) le contrôle (C5) ne distinguait pas « le plus petit
+L/f » de « la plus grande |f| » : deux zones de L_ref différentes de plus, et la mutation « la plus grande |f|, la règle
+d'égalité gardée » le fait rougir ; (7) un commentaire de `tests/test_note_profil.py` § 10 donnait « ~430 pt » de
+colonne : 320 et 345,5 pt, mesurés ; (8) l'extrême du débord de 1 mm : écrit (`docs/acier/BARRES_ACIER.md`, la
+conséquence acceptée) et figé à l'écran (§ 24).
 
 **Relevés hors lot** (rien n'est changé) : le bandeau de la note arrondit un débord saisi au millimètre à deux décimales
 (« débord droite 0,13 m » pour 0,125 m), quand la base écrit « L = 2 × 0,125 m » ; la bibliothèque « Autres » écrit
 « 2L/315 » (`docs/site/BIBLIOTHEQUE_AUTRES.md`, PBA-02), le choix de profilé « L/…, L = 2 × … » : deux notations
-coexistent sur le site.
+coexistent sur le site ; à 320 px de large (hors des trois formats du bureau), le pied se replie désormais après la
+virgule de « L/… » (« 6,0 mm · L/998, » / « L = 2 × 3,00 m ») et son libellé « Flèche de service » aussi.
 
 ## Points propres au lot suivant
 

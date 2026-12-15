@@ -1,14 +1,14 @@
 {
  "titre": "Oracle de la flèche de service du choix de profilé, zone par zone (outils/oracle_fleche_zones.py)",
  "genere": {
-  "date": "2026-12-15 12:02",
-  "commit": "eb9572f",
+  "date": "2026-12-15 16:56",
+  "commit": "3d382b5",
   "python": "3.12.3",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
-  "duree_s": 7.7
+  "duree_s": 7.4
  },
- "empreinte_oracle_py": "c8bbfc1aee510d0bbc873ae661da308bf1742d28ece06c21d0fed4060fdecc28",
+ "empreinte_oracle_py": "c6f1c4af460703fe2efda9e89cec5fee7b0449e6d3f7785c45b9d5975ab9d127",
  "empreinte_resultats": "0c85c3869ae16eb02659674984bb98856be3ca05677d2fdb4f8be342e87844e3",
  "meta": {
   "E_N_mm2": 210000.0,

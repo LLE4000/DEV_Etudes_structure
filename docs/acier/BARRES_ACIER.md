@@ -1016,11 +1016,18 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   ou la console entière. Chaque zone est rapportée à SA longueur : une travée à sa portée, une console et un débord à
   2 × leur longueur (`FACTEUR_BOUT_LIBRE`). La flèche rendue est celle du **plus petit L/f**, toutes zones et toutes
   combinaisons de service confondues — la zone la plus proche de sa limite, « la vérification qu'on ferait à la main ».
-  Elle est lue aux points de la grille des diagrammes (L_zone/40 : |f| sous-estimée de 0,1 % au plus, 0,054 % mesuré) ;
-  deux L/f égaux à 10⁻⁹ près en relatif (`EGALITE_FLECHE`) : la plus à GAUCHE, puis la première combinaison (une barre
-  symétrique ne dépend plus du bruit d'arrondi : la continue 5 + 5 m passe de x = 7,88 à 2,13 m). Le moteur NOMME la
+  Elle est lue aux points de la grille des diagrammes (pas h = L_zone/40, inchangée) : |f| y est sous-estimée d'au plus
+  ½·κ·(h/2)² en relatif (κ = |f''|/|f| au maximum), soit **environ 0,2 % au plus** — κ·L² ≈ 24 pour une ponctuelle dans
+  une travée tenue aux deux bouts (0,19 %) ; mesuré : 0,17 % sur une bi-encastrée de 8 m (G = 0,5 kN/m, Q = 50 kN à
+  4,21 m : l'écran affiche « L/1 020 » pour L/1 018,5 exact), 0,054 % au plus sur les 35 barres de l'oracle. Le dernier
+  chiffre de L/… peut donc dépasser d'une ou deux unités (relecture NA8, 15/12/2026 : cette ligne disait « 0,1 % au
+  plus » ; affiner le maximum — une parabole par les trois points de la grille qui l'entourent — changerait des octets
+  publiés : à décider). Deux L/f égaux à 10⁻⁹ près en relatif (`EGALITE_FLECHE`) : la plus à GAUCHE, puis la première
+  combinaison (une barre symétrique ne dépend plus du bruit d'arrondi : la continue 5 + 5 m passe de x = 7,88 à
+  2,13 m). Le moteur NOMME la
   zone (`statique["fleche"]` : `valeur`, `x`, `combinaison`, `rapport`, et `origine`, `travee`, `longueur`, `facteur`,
-  `L_ref`, `portee`) ; l'écran et la note écrivent la BASE du L, le même texte (`profil_mots.rapport_fleche`) :
+  `L_ref`, `portee`) ; l'écran et la note écrivent la BASE du L, le même texte aux mêmes octets — « L/… » et la base
+  chacun d'un tenant, ses espaces insécables : ni la note ni l'écran étroit ne les coupent (`profil_mots.rapport_fleche`) :
   « 10,5 mm · L/383, L = 2 × 2,00 m » (un débord), « L = 2 × 3,00 m » (une console), « L = L2 = 3,00 m » (une travée
   parmi des travées inégales, numérotée comme le bandeau de la note), « L = 6,00 m » (la travée d'une barre à débord :
   sans elle, au téléphone, sans survol, rien ne dirait si L vaut la travée ou 2 × le débord). La base ne s'écrit pas
@@ -1030,16 +1037,20 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   (G + Q, à 8,00 m) ». **La conséquence acceptée le 15/12/2026** : un débord non chargé l'emporte presque toujours,
   même court — sa pointe suit la rotation de l'appui (f ≈ θ·a, donc L/f ≈ 2/θ quelle que soit sa longueur a) : 6 m et
   un débord de 0,05 m, « 0,3 mm · L/374, L = 2 × 0,05 m » ; débord gauche de 1,50 m, « 7,9 mm · L/379, L = 2 × 1,50 m »
-  — les 10,0 mm de la travée (L/599, L/602) ne s'affichent plus. *Avant* : la plus grande |f| de la barre, rapportée à
-  max(plus grande travée × (2 si console), 2 × chaque débord) sans regarder où elle était — 6 m et un débord droit de
-  2 m affichait L/574 au lieu de L/383, un débord gauche de 1,50 m L/602 au lieu de L/379 (NON CONSERVATIF).
+  — les 10,0 mm de la travée (L/599, L/602) ne s'affichent plus. À l'extrême (relecture NA8), un débord de 1 mm gouverne
+  encore : « 0,0 mm · L/374, L = 2 × 0,001 m », et son abscisse, écrite au centimètre, tombe sur l'appui (« à 6,00 m »,
+  « x = 6,00 m » dans la note) ; de même jusqu'à 5 mm ; à 1 cm, « 0,1 mm · L/374, L = 2 × 0,01 m », x = 6,01 m.
+  *Avant* : la plus grande |f| de la barre, rapportée à max(plus grande travée × (2 si console), 2 × chaque débord) sans
+  regarder où elle était — 6 m et un débord droit de 2 m affichait L/574 au lieu de L/383, un débord gauche de 1,50 m
+  L/602 au lieu de L/379 (NON CONSERVATIF).
   *Où* : `acier/barre/moteur.py` (`_zones`, `_zone_de`, `_travee_de` — la travée de C_mi,0 lit les mêmes zones —,
   `_fleche_retenue`) ; `api_web/profil_mots.py` (`longueur_base`, `base_fleche`, `rapport_fleche`) ;
   `api_web/profil_resultat.py` (`pied`) ; `api_web/note_profil_page.py` (`fleche` : « L/… » et la base d'un tenant).
   *Preuve* : `tests/test_barre_moteur.py` § 11 — contre l'ORACLE `outils/oracle_fleche_zones.py` (déplacements en long
   double et formules fermées, sans le code du moteur ; numpy et scipy, lancé à la main, jamais importé), figé dans
-  `tests/ref_fleche_zones.json` (35 barres, ses deux empreintes recalculées) ; `tests/test_api_web_profil.py` § 24 ;
-  `tests/test_note_profil.py` § 9 et § 10 ; chaque contrôle a sa mutation.
+  `tests/ref_fleche_zones.json` (35 barres, ses deux empreintes recalculées ; la précision que son en-tête annonce,
+  ≤ 10⁻⁵, confrontée à ses sorties) ; `tests/test_api_web_profil.py` § 24 ; `tests/test_note_profil.py` § 9 et § 10 ;
+  chaque contrôle a sa mutation.
 - R2 du brief, de bout en bout depuis les charges (critère du lot C, `tests/test_barre_moteur.py`) : M_Ed 68,70 kN·m,
   V_Ed 27,80 kN ; déversement Eurocode 3 sur la semelle haute 109,9 % (M_cr 86,36 kN·m, le catalogue du site ; le
   brief : 1,093 avec 86,98), 89,0 % au centre de cisaillement (brief 0,887) — et 143,7 % par la méthode ELS

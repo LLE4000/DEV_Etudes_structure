@@ -3,7 +3,7 @@
 JAMAIS importé par une suite. Ses sorties sont figées dans tests/ref_fleche_zones.json, que tests/test_barre_moteur.py
 lit avec ``json`` seulement (§ 11) : les zones, la zone qui gouverne et sa flèche, recalculées SANS le code du moteur.
 
-    /usr/bin/python3.12 outils/oracle_fleche_zones.py            (quelques minutes ; réécrit tests/ref_fleche_zones.json)
+    /usr/bin/python3.12 outils/oracle_fleche_zones.py            (une dizaine de secondes ; réécrit tests/ref_fleche_zones.json)
 
 La règle (décisions du propriétaire des 14/12 et 15/12/2026, docs/acier/BARRES_ACIER.md) : chaque zone de la barre est
 rapportée à SA longueur — une travée à sa portée, une console et un débord à 2 × leur longueur — et la flèche retenue
@@ -19,7 +19,10 @@ seulement les ENTRÉES — chaque barre est construite par le chemin de saisie d
    nœuds à chaque appui, bord de charge et point de charge ; dans chaque élément, le champ EXACT (interpolation d'Hermite
    + solution particulière de l'élément bi-encastré sous sa charge répartie q·x²·(h − x)²/(24·EI)). Le système est
    résolu en précision ÉTENDUE (long double, Cholesky en bande) : en double précision, un maillage aussi fin perd
-   jusqu'à 3·10⁻⁴ en relatif (conditionnement en N⁴) ; en long double, l'écart aux formules fermées est ≤ 10⁻⁷.
+   jusqu'à 3·10⁻⁴ en relatif (conditionnement en N⁴) ; en long double, l'écart aux formules fermées est ≤ 10⁻⁵ — au plus
+   9,4·10⁻⁸ quand les zones de la barre ont des longueurs du même ordre, mais 8,8·10⁻⁶ pour un débord de 5 cm à côté d'une
+   travée de 6 m (des éléments de 0,05 mm à côté d'éléments de 6 mm : le conditionnement ; relecture NA8, 15/12/2026 — cet
+   en-tête disait « ≤ 10⁻⁷ »). tests/test_barre_moteur.py § 11 lit cette borne ICI et la confronte aux sorties figées.
 2. FORMULES FERMÉES : Clapeyron (trois moments) pour les moments sur appuis, puis superposition sur chaque travée
    (charge répartie, ponctuelles, moments d'extrémité) ; un débord = la rotation sur l'appui × s + la flèche propre de
    la console ; une console = les formules de la console encastrée. Leur plus grand écart aux déplacements, sur chaque
