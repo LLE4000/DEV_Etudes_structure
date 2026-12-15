@@ -1,0 +1,7695 @@
+{
+ "titre": "Oracle de la flèche de service du choix de profilé, zone par zone (outils/oracle_fleche_zones.py)",
+ "genere": {
+  "date": "2026-12-15 12:02",
+  "commit": "eb9572f",
+  "python": "3.12.3",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "duree_s": 7.7
+ },
+ "empreinte_oracle_py": "c8bbfc1aee510d0bbc873ae661da308bf1742d28ece06c21d0fed4060fdecc28",
+ "empreinte_resultats": "0c85c3869ae16eb02659674984bb98856be3ca05677d2fdb4f8be342e87844e3",
+ "meta": {
+  "E_N_mm2": 210000.0,
+  "poids_volumique_kN_m3": 78.6,
+  "elements_par_zone_min": 1000,
+  "lectures_par_element": 8,
+  "ex_aequo_relatif": 1e-07,
+  "conventions": "x en m depuis le bout gauche de la barre ; f > 0 vers le bas ; console encastrée en x = 0 ; f_mm_exact : |f| en mm à 9 décimales (déplacements, long double) ; f_mm_fermees : les formules fermées au même maximum ; rapport = L_ref / |f|",
+  "combinaisons": "méthode ELS : G + ΣQ à 100 %, chaque arrangement des cas variables (présent ou absent), le poids propre dans G",
+  "L_ref": "travée : sa portée ; débord et console : 2 × leur longueur (décision du 14/12/2026) ; la zone qui gouverne : le plus petit L_ref/|f| (décision du 15/12/2026) ; ex aequo : la plus à gauche, les autres dans ex_aequo",
+  "zones": "id : T1, T2… (travées), DG et DD (débords gauche et droit), K (console)"
+ },
+ "cas": {
+  "defaut": {
+   "titre": "La barre neuve : IPE 300 S235, deux appuis, 6,00 m, G 5 + Q 5 kN/m, poids propre",
+   "saisies": [],
+   "construction": null,
+   "barre": {
+    "nom": "B1",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 10.022855526,
+    "f_mm_fermees": 10.022855532,
+    "x_m": 3.0,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 6.0,
+    "facteur": 1,
+    "rapport": 598.63,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 10.022855526,
+     "x_m": 3.0,
+     "signe": "+",
+     "rapport": 598.63
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 10.022855526,
+    "x_m": 3.0,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 598.63
+   },
+   "ecart_fermees_max": 6.08e-10
+  },
+  "K1": {
+   "titre": "Console de 3,00 m, N = 50 kN",
+   "saisies": [
+    [
+     "nom",
+     "K1"
+    ],
+    [
+     "modele",
+     "console"
+    ],
+    [
+     "travees/0",
+     "3"
+    ],
+    [
+     "maintiens/0/-",
+     "1"
+    ],
+    [
+     "cas/0/N",
+     "50"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "K1",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "console",
+    "travees": [
+     3.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 50.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 3.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 3.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "K",
+     "nom": "console",
+     "debut_m": 0.0,
+     "fin_m": 3.0,
+     "longueur_m": 3.0,
+     "L_ref_m": 6.0,
+     "origine": "2 × console",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "K",
+    "combinaison": "G + Q",
+    "f_mm_exact": 6.013713322,
+    "f_mm_fermees": 6.013713319,
+    "x_m": 3.0,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 3.0,
+    "facteur": 2,
+    "rapport": 997.72,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "K": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 6.013713322,
+     "x_m": 3.0,
+     "signe": "+",
+     "rapport": 997.72
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 6.013713322,
+    "x_m": 3.0,
+    "combinaison": "G + Q",
+    "zone": "K",
+    "rapport": 997.72
+   },
+   "ecart_fermees_max": 3.81e-10
+  },
+  "K2": {
+   "titre": "Console de 3,00 m, sans N",
+   "saisies": [
+    [
+     "nom",
+     "K2"
+    ],
+    [
+     "modele",
+     "console"
+    ],
+    [
+     "travees/0",
+     "3"
+    ],
+    [
+     "maintiens/0/-",
+     "1"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "K2",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "console",
+    "travees": [
+     3.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 3.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 3.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "K",
+     "nom": "console",
+     "debut_m": 0.0,
+     "fin_m": 3.0,
+     "longueur_m": 3.0,
+     "L_ref_m": 6.0,
+     "origine": "2 × console",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "K",
+    "combinaison": "G + Q",
+    "f_mm_exact": 6.013713322,
+    "f_mm_fermees": 6.013713319,
+    "x_m": 3.0,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 3.0,
+    "facteur": 2,
+    "rapport": 997.72,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "K": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 6.013713322,
+     "x_m": 3.0,
+     "signe": "+",
+     "rapport": 997.72
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 6.013713322,
+    "x_m": 3.0,
+    "combinaison": "G + Q",
+    "zone": "K",
+    "rapport": 997.72
+   },
+   "ecart_fermees_max": 3.81e-10
+  },
+  "K2P": {
+   "titre": "Console de 3,00 m, Q = 20 kN au bout",
+   "saisies": [
+    [
+     "nom",
+     "K2"
+    ],
+    [
+     "modele",
+     "console"
+    ],
+    [
+     "travees/0",
+     "3"
+    ],
+    [
+     "cas/1/charges/0/type",
+     "P"
+    ],
+    [
+     "cas/1/charges/0/v",
+     "20"
+    ],
+    [
+     "cas/1/charges/0/a",
+     "3"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "K2",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "console",
+    "travees": [
+     3.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 3.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "P",
+        "v": 20.0,
+        "a": 3.0,
+        "niveau": null,
+        "introduction": "auto",
+        "ss": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "K",
+     "nom": "console",
+     "debut_m": 0.0,
+     "fin_m": 3.0,
+     "longueur_m": 3.0,
+     "L_ref_m": 6.0,
+     "origine": "2 × console",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "K",
+    "combinaison": "G + Q",
+    "f_mm_exact": 13.386066477,
+    "f_mm_fermees": 13.386066474,
+    "x_m": 3.0,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 3.0,
+    "facteur": 2,
+    "rapport": 448.23,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "K": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 13.386066477,
+     "x_m": 3.0,
+     "signe": "+",
+     "rapport": 448.23
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 13.386066477,
+    "x_m": 3.0,
+    "combinaison": "G + Q",
+    "zone": "K",
+    "rapport": 448.23
+   },
+   "ecart_fermees_max": 3.81e-10
+  },
+  "D1": {
+   "titre": "6,00 m + débord droit de 2,00 m",
+   "saisies": [
+    [
+     "nom",
+     "D1"
+    ],
+    [
+     "debords/1",
+     "2"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "D1",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     2.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 6.0,
+     "fin_m": 8.0,
+     "longueur_m": 2.0,
+     "L_ref_m": 4.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DD",
+    "combinaison": "G + Q",
+    "f_mm_exact": 10.450013968,
+    "f_mm_fermees": 10.450013177,
+    "x_m": 8.0,
+    "signe": "-",
+    "L_ref_m": 4.0,
+    "longueur_m": 2.0,
+    "facteur": 2,
+    "rapport": 382.77,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 9.914418557,
+     "x_m": 2.9954,
+     "signe": "+",
+     "rapport": 605.18
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 10.450013968,
+     "x_m": 8.0,
+     "signe": "-",
+     "rapport": 382.77
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 10.450013968,
+    "x_m": 8.0,
+    "combinaison": "G + Q",
+    "zone": "DD",
+    "rapport": 574.16
+   },
+   "ecart_fermees_max": 7.57e-08
+  },
+  "D2": {
+   "titre": "4,00 m + débord droit de 3,00 m",
+   "saisies": [
+    [
+     "nom",
+     "D2"
+    ],
+    [
+     "travees/0",
+     "4"
+    ],
+    [
+     "debords/1",
+     "3"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "D2",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     4.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 4.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 4.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     3.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 4.0,
+     "longueur_m": 4.0,
+     "L_ref_m": 4.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 4.0,
+     "fin_m": 7.0,
+     "longueur_m": 3.0,
+     "L_ref_m": 6.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DD",
+    "combinaison": "G + Q",
+    "f_mm_exact": 4.073671392,
+    "f_mm_fermees": 4.073671419,
+    "x_m": 7.0,
+    "signe": "-",
+    "L_ref_m": 6.0,
+    "longueur_m": 3.0,
+    "facteur": 2,
+    "rapport": 1472.87,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 1.871502701,
+     "x_m": 1.9841,
+     "signe": "+",
+     "rapport": 2137.32
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 4.073671392,
+     "x_m": 7.0,
+     "signe": "-",
+     "rapport": 1472.87
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 4.073671392,
+    "x_m": 7.0,
+    "combinaison": "G + Q",
+    "zone": "DD",
+    "rapport": 1472.87
+   },
+   "ecart_fermees_max": 6.58e-09
+  },
+  "D35": {
+   "titre": "6,00 m + débord droit de 3,50 m",
+   "saisies": [
+    [
+     "nom",
+     "D35"
+    ],
+    [
+     "debords/1",
+     "3.5"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "D35",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     3.5
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 6.0,
+     "fin_m": 9.5,
+     "longueur_m": 3.5,
+     "L_ref_m": 7.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DD",
+    "combinaison": "G + Q",
+    "f_mm_exact": 17.22377759,
+    "f_mm_fermees": 17.223777856,
+    "x_m": 9.5,
+    "signe": "-",
+    "L_ref_m": 7.0,
+    "longueur_m": 3.5,
+    "facteur": 2,
+    "rapport": 406.41,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 9.690944312,
+     "x_m": 2.9858,
+     "signe": "+",
+     "rapport": 619.13
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 17.22377759,
+     "x_m": 9.5,
+     "signe": "-",
+     "rapport": 406.41
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 7.0,
+    "f_mm_exact": 17.22377759,
+    "x_m": 9.5,
+    "combinaison": "G + Q",
+    "zone": "DD",
+    "rapport": 406.41
+   },
+   "ecart_fermees_max": 1.55e-08
+  },
+  "DG": {
+   "titre": "Débord gauche de 1,50 m + 6,00 m",
+   "saisies": [
+    [
+     "nom",
+     "DG"
+    ],
+    [
+     "debords/0",
+     "1.5"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DG",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 1.5,
+        "b": 7.5,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 1.5,
+        "b": 7.5,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 4.5,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     1.5,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "DG",
+     "nom": "débord gauche",
+     "debut_m": 0.0,
+     "fin_m": 1.5,
+     "longueur_m": 1.5,
+     "L_ref_m": 3.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    },
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 1.5,
+     "fin_m": 7.5,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DG",
+    "combinaison": "G + Q",
+    "f_mm_exact": 7.921683024,
+    "f_mm_fermees": 7.921683029,
+    "x_m": 0.0,
+    "signe": "-",
+    "L_ref_m": 3.0,
+    "longueur_m": 1.5,
+    "facteur": 2,
+    "rapport": 378.71,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "DG": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 7.921683024,
+     "x_m": 0.0,
+     "signe": "-",
+     "rapport": 378.71
+    },
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 9.961852759,
+     "x_m": 4.5025,
+     "signe": "+",
+     "rapport": 602.3
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 9.961852759,
+    "x_m": 4.5025,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 602.3
+   },
+   "ecart_fermees_max": 6.08e-10
+  },
+  "DG2": {
+   "titre": "Débord gauche de 2,00 m + 6,00 m",
+   "saisies": [
+    [
+     "nom",
+     "DG"
+    ],
+    [
+     "debords/0",
+     "2"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DG",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 2.0,
+        "b": 8.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 2.0,
+        "b": 8.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 5.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     2.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "DG",
+     "nom": "débord gauche",
+     "debut_m": 0.0,
+     "fin_m": 2.0,
+     "longueur_m": 2.0,
+     "L_ref_m": 4.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    },
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 2.0,
+     "fin_m": 8.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DG",
+    "combinaison": "G + Q",
+    "f_mm_exact": 10.45001317,
+    "f_mm_fermees": 10.450013177,
+    "x_m": 0.0,
+    "signe": "-",
+    "L_ref_m": 4.0,
+    "longueur_m": 2.0,
+    "facteur": 2,
+    "rapport": 382.77,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "DG": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 10.45001317,
+     "x_m": 0.0,
+     "signe": "-",
+     "rapport": 382.77
+    },
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 9.914418218,
+     "x_m": 5.0046,
+     "signe": "+",
+     "rapport": 605.18
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 10.45001317,
+    "x_m": 0.0,
+    "combinaison": "G + Q",
+    "zone": "DG",
+    "rapport": 574.16
+   },
+   "ecart_fermees_max": 6.11e-10
+  },
+  "DGD": {
+   "titre": "Débords de 1,50 m (gauche) et 2,00 m (droit)",
+   "saisies": [
+    [
+     "nom",
+     "DGD"
+    ],
+    [
+     "debords/0",
+     "1.5"
+    ],
+    [
+     "debords/1",
+     "2"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DGD",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 1.5,
+        "b": 7.5,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 1.5,
+        "b": 7.5,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 4.5,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     1.5,
+     2.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "DG",
+     "nom": "débord gauche",
+     "debut_m": 0.0,
+     "fin_m": 1.5,
+     "longueur_m": 1.5,
+     "L_ref_m": 3.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    },
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 1.5,
+     "fin_m": 7.5,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 7.5,
+     "fin_m": 9.5,
+     "longueur_m": 2.0,
+     "L_ref_m": 4.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DG",
+    "combinaison": "G + Q",
+    "f_mm_exact": 7.849373432,
+    "f_mm_fermees": 7.849373212,
+    "x_m": 0.0,
+    "signe": "-",
+    "L_ref_m": 3.0,
+    "longueur_m": 1.5,
+    "facteur": 2,
+    "rapport": 382.2,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "DG": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 7.849373432,
+     "x_m": 0.0,
+     "signe": "-",
+     "rapport": 382.2
+    },
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 9.853385004,
+     "x_m": 4.498,
+     "signe": "+",
+     "rapport": 608.93
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 10.395781601,
+     "x_m": 9.5,
+     "signe": "-",
+     "rapport": 384.77
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 10.395781601,
+    "x_m": 9.5,
+    "combinaison": "G + Q",
+    "zone": "DD",
+    "rapport": 577.16
+   },
+   "ecart_fermees_max": 7.57e-08
+  },
+  "DD": {
+   "titre": "Débords de 2,00 m des deux côtés",
+   "saisies": [
+    [
+     "nom",
+     "DD"
+    ],
+    [
+     "debords/0",
+     "2"
+    ],
+    [
+     "debords/1",
+     "2"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DD",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 2.0,
+        "b": 8.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 2.0,
+        "b": 8.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 5.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     2.0,
+     2.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "DG",
+     "nom": "débord gauche",
+     "debut_m": 0.0,
+     "fin_m": 2.0,
+     "longueur_m": 2.0,
+     "L_ref_m": 4.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    },
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 2.0,
+     "fin_m": 8.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 8.0,
+     "fin_m": 10.0,
+     "longueur_m": 2.0,
+     "L_ref_m": 4.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DG",
+    "combinaison": "G + Q",
+    "f_mm_exact": 10.353600379,
+    "f_mm_fermees": 10.353600087,
+    "x_m": 0.0,
+    "signe": "-",
+    "L_ref_m": 4.0,
+    "longueur_m": 2.0,
+    "facteur": 2,
+    "rapport": 386.34,
+    "ex_aequo": [
+     {
+      "zone": "DD",
+      "combinaison": "G + Q",
+      "x_m": 10.0
+     }
+    ]
+   },
+   "par_zone": {
+    "DG": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 10.353600379,
+     "x_m": 0.0,
+     "signe": "-",
+     "rapport": 386.34
+    },
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 9.80592641,
+     "x_m": 5.0,
+     "signe": "+",
+     "rapport": 611.87
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 10.353600871,
+     "x_m": 10.0,
+     "signe": "-",
+     "rapport": 386.34
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 10.353600379,
+    "x_m": 0.0,
+    "combinaison": "G + Q",
+    "zone": "DG",
+    "rapport": 579.51
+   },
+   "ecart_fermees_max": 7.57e-08
+  },
+  "DD2": {
+   "titre": "Débords de 1,50 m (gauche) et 2,50 m (droit)",
+   "saisies": [
+    [
+     "nom",
+     "DD2"
+    ],
+    [
+     "debords/0",
+     "1.5"
+    ],
+    [
+     "debords/1",
+     "2.5"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DD2",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 1.5,
+        "b": 7.5,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 1.5,
+        "b": 7.5,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 4.5,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     1.5,
+     2.5
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "DG",
+     "nom": "débord gauche",
+     "debut_m": 0.0,
+     "fin_m": 1.5,
+     "longueur_m": 1.5,
+     "L_ref_m": 3.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    },
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 1.5,
+     "fin_m": 7.5,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 7.5,
+     "fin_m": 10.0,
+     "longueur_m": 2.5,
+     "L_ref_m": 5.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DG",
+    "combinaison": "G + Q",
+    "f_mm_exact": 7.80869893,
+    "f_mm_fermees": 7.80869894,
+    "x_m": 0.0,
+    "signe": "-",
+    "L_ref_m": 3.0,
+    "longueur_m": 1.5,
+    "facteur": 2,
+    "rapport": 384.19,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "DG": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 7.80869893,
+     "x_m": 0.0,
+     "signe": "-",
+     "rapport": 384.19
+    },
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 9.792395677,
+     "x_m": 4.4954,
+     "signe": "+",
+     "rapport": 612.72
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 12.801711505,
+     "x_m": 10.0,
+     "signe": "-",
+     "rapport": 390.57
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 12.801711505,
+    "x_m": 10.0,
+    "combinaison": "G + Q",
+    "zone": "DD",
+    "rapport": 468.69
+   },
+   "ecart_fermees_max": 2.07e-09
+  },
+  "D1q": {
+   "titre": "6,00 m + débord droit de 2,00 m chargé jusqu'au bout",
+   "saisies": [
+    [
+     "nom",
+     "D1q"
+    ],
+    [
+     "debords/1",
+     "2"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "8"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "8"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "D1q",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 8.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 8.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     2.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 6.0,
+     "fin_m": 8.0,
+     "longueur_m": 2.0,
+     "L_ref_m": 4.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 7.371221417,
+    "f_mm_fermees": 7.371221269,
+    "x_m": 2.858,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 6.0,
+    "facteur": 1,
+    "rapport": 813.98,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 7.371221417,
+     "x_m": 2.858,
+     "signe": "+",
+     "rapport": 813.98
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 4.751576316,
+     "x_m": 8.0,
+     "signe": "-",
+     "rapport": 841.83
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 7.371221417,
+    "x_m": 2.858,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 813.98
+   },
+   "ecart_fermees_max": 7.58e-08
+  },
+  "C3": {
+   "titre": "Continue, 3 × 6,00 m",
+   "saisies": [
+    [
+     "nom",
+     "C1"
+    ],
+    [
+     "modele",
+     "continue"
+    ],
+    [
+     "travees/+",
+     1
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "C1",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "continue",
+    "travees": [
+     6.0,
+     6.0,
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 18.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 18.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T2",
+     "nom": "travée 2",
+     "debut_m": 6.0,
+     "fin_m": 12.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T3",
+     "nom": "travée 3",
+     "debut_m": 12.0,
+     "fin_m": 18.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 5.29915969,
+    "f_mm_fermees": 5.299159692,
+    "x_m": 2.6762,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 6.0,
+    "facteur": 1,
+    "rapport": 1132.25,
+    "ex_aequo": [
+     {
+      "zone": "T3",
+      "combinaison": "G + Q",
+      "x_m": 15.3238
+     }
+    ]
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 5.29915969,
+     "x_m": 2.6762,
+     "signe": "+",
+     "rapport": 1132.25
+    },
+    "T2": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 0.400914222,
+     "x_m": 9.0,
+     "signe": "+",
+     "rapport": 14965.79
+    },
+    "T3": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 5.299159693,
+     "x_m": 15.3238,
+     "signe": "+",
+     "rapport": 1132.25
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 5.29915969,
+    "x_m": 2.6762,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 1132.25
+   },
+   "ecart_fermees_max": 1.29e-09
+  },
+  "C3S": {
+   "titre": "Continue, 3 × 6,00 m, SHS 400x400x12.5 (froid)",
+   "saisies": [
+    [
+     "nom",
+     "X60"
+    ],
+    [
+     "profil",
+     "SHS 400x400x12.5 (froid)"
+    ],
+    [
+     "modele",
+     "continue"
+    ],
+    [
+     "travees/+",
+     1
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "X60",
+    "profil": "SHS 400x400x12.5 (froid)",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "continue",
+    "travees": [
+     6.0,
+     6.0,
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 18.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 18.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T2",
+     "nom": "travée 2",
+     "debut_m": 6.0,
+     "fin_m": 12.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T3",
+     "nom": "travée 3",
+     "debut_m": 12.0,
+     "fin_m": 18.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 1.062293481,
+    "f_mm_fermees": 1.062293481,
+    "x_m": 2.6762,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 6.0,
+    "facteur": 1,
+    "rapport": 5648.16,
+    "ex_aequo": [
+     {
+      "zone": "T3",
+      "combinaison": "G + Q",
+      "x_m": 15.3238
+     }
+    ]
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 1.062293481,
+     "x_m": 2.6762,
+     "signe": "+",
+     "rapport": 5648.16
+    },
+    "T2": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 0.080369075,
+     "x_m": 9.0,
+     "signe": "+",
+     "rapport": 74655.58
+    },
+    "T3": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 1.062293481,
+     "x_m": 15.3238,
+     "signe": "+",
+     "rapport": 5648.16
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 1.062293481,
+    "x_m": 2.6762,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 5648.16
+   },
+   "ecart_fermees_max": 1.19e-09
+  },
+  "C5": {
+   "titre": "Continue, 5 × 6,00 m, SHS 400x400x12.5 (froid)",
+   "saisies": [
+    [
+     "nom",
+     "Poutre principale du plancher haut R+1 a"
+    ],
+    [
+     "profil",
+     "SHS 400x400x12.5 (froid)"
+    ],
+    [
+     "modele",
+     "continue"
+    ],
+    [
+     "travees/+",
+     1
+    ],
+    [
+     "travees/+",
+     1
+    ],
+    [
+     "travees/+",
+     1
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "Poutre principale du plancher haut R+1 a",
+    "profil": "SHS 400x400x12.5 (froid)",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "continue",
+    "travees": [
+     6.0,
+     6.0,
+     6.0,
+     6.0,
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 30.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 30.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T2",
+     "nom": "travée 2",
+     "debut_m": 6.0,
+     "fin_m": 12.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T3",
+     "nom": "travée 3",
+     "debut_m": 12.0,
+     "fin_m": 18.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T4",
+     "nom": "travée 4",
+     "debut_m": 18.0,
+     "fin_m": 24.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T5",
+     "nom": "travée 5",
+     "debut_m": 24.0,
+     "fin_m": 30.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 1.014056005,
+    "f_mm_fermees": 1.014056005,
+    "x_m": 2.6486,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 6.0,
+    "facteur": 1,
+    "rapport": 5916.83,
+    "ex_aequo": [
+     {
+      "zone": "T5",
+      "combinaison": "G + Q",
+      "x_m": 27.3514
+     }
+    ]
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 1.014056005,
+     "x_m": 2.6486,
+     "signe": "+",
+     "rapport": 5916.83
+    },
+    "T2": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 0.235450328,
+     "x_m": 9.1985,
+     "signe": "+",
+     "rapport": 25483.08
+    },
+    "T3": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 0.486444403,
+     "x_m": 15.0,
+     "signe": "+",
+     "rapport": 12334.4
+    },
+    "T4": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 0.235450328,
+     "x_m": 20.8015,
+     "signe": "+",
+     "rapport": 25483.08
+    },
+    "T5": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 1.014056005,
+     "x_m": 27.3514,
+     "signe": "+",
+     "rapport": 5916.83
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 1.014056005,
+    "x_m": 2.6486,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 5916.83
+   },
+   "ecart_fermees_max": 3.06e-10
+  },
+  "CI": {
+   "titre": "Continue, 6,00 + 3,00 m",
+   "saisies": [
+    [
+     "nom",
+     "CI"
+    ],
+    [
+     "modele",
+     "continue"
+    ],
+    [
+     "travees/0",
+     "6"
+    ],
+    [
+     "travees/1",
+     "3"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "CI",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "continue",
+    "travees": [
+     6.0,
+     3.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 9.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 9.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T2",
+     "nom": "travée 2",
+     "debut_m": 6.0,
+     "fin_m": 9.0,
+     "longueur_m": 3.0,
+     "L_ref_m": 3.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 5.586482805,
+    "f_mm_fermees": 5.586482807,
+    "x_m": 2.7071,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 6.0,
+    "facteur": 1,
+    "rapport": 1074.02,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 5.586482805,
+     "x_m": 2.7071,
+     "signe": "+",
+     "rapport": 1074.02
+    },
+    "T2": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 0.569303074,
+     "x_m": 7.0169,
+     "signe": "-",
+     "rapport": 5269.6
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 5.586482805,
+    "x_m": 2.7071,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 1074.02
+   },
+   "ecart_fermees_max": 7.68e-10
+  },
+  "CIP": {
+   "titre": "Continue, 6,00 + 3,00 m, Q = 120 kN à 7,50 m",
+   "saisies": [
+    [
+     "nom",
+     "CIP"
+    ],
+    [
+     "modele",
+     "continue"
+    ],
+    [
+     "travees/0",
+     "6"
+    ],
+    [
+     "travees/1",
+     "3"
+    ],
+    [
+     "cas/1/charges/+",
+     "P"
+    ],
+    [
+     "cas/1/charges/1/a",
+     "7.5"
+    ],
+    [
+     "cas/1/charges/1/v",
+     "120"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "CIP",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "continue",
+    "travees": [
+     6.0,
+     3.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 9.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 9.0,
+        "niveau": null
+       },
+       {
+        "type": "P",
+        "v": 120.0,
+        "a": 7.5,
+        "niveau": null,
+        "introduction": "auto",
+        "ss": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T2",
+     "nom": "travée 2",
+     "debut_m": 6.0,
+     "fin_m": 9.0,
+     "longueur_m": 3.0,
+     "L_ref_m": 3.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T2",
+    "combinaison": "G + Q",
+    "f_mm_exact": 2.644807126,
+    "f_mm_fermees": 2.644807126,
+    "x_m": 7.6018,
+    "signe": "+",
+    "L_ref_m": 3.0,
+    "longueur_m": 3.0,
+    "facteur": 1,
+    "rapport": 1134.3,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 2.925336277,
+     "x_m": 2.2993,
+     "signe": "+",
+     "rapport": 2051.05
+    },
+    "T2": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 2.644807126,
+     "x_m": 7.6018,
+     "signe": "+",
+     "rapport": 1134.3
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 2.925336277,
+    "x_m": 2.2993,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 2051.05
+   },
+   "ecart_fermees_max": 7.68e-10
+  },
+  "CID": {
+   "titre": "Continue, débord gauche de 0,50 m + 6,00 + 3,00 m",
+   "saisies": [
+    [
+     "nom",
+     "CID"
+    ],
+    [
+     "modele",
+     "continue"
+    ],
+    [
+     "travees/0",
+     "6"
+    ],
+    [
+     "travees/1",
+     "3"
+    ],
+    [
+     "debords/0",
+     "0.5"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "CID",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "continue",
+    "travees": [
+     6.0,
+     3.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.5,
+        "b": 9.5,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.5,
+        "b": 9.5,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.5,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.5,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "DG",
+     "nom": "débord gauche",
+     "debut_m": 0.0,
+     "fin_m": 0.5,
+     "longueur_m": 0.5,
+     "L_ref_m": 1.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    },
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.5,
+     "fin_m": 6.5,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T2",
+     "nom": "travée 2",
+     "debut_m": 6.5,
+     "fin_m": 9.5,
+     "longueur_m": 3.0,
+     "L_ref_m": 3.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DG",
+    "combinaison": "G + Q",
+    "f_mm_exact": 1.667776857,
+    "f_mm_fermees": 1.667776858,
+    "x_m": 0.0,
+    "signe": "-",
+    "L_ref_m": 1.0,
+    "longueur_m": 0.5,
+    "facteur": 2,
+    "rapport": 599.6,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "DG": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 1.667776857,
+     "x_m": 0.0,
+     "signe": "-",
+     "rapport": 599.6
+    },
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 5.581715292,
+     "x_m": 3.2075,
+     "signe": "+",
+     "rapport": 1074.94
+    },
+    "T2": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 0.568742418,
+     "x_m": 7.5166,
+     "signe": "-",
+     "rapport": 5274.8
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 5.581715292,
+    "x_m": 3.2075,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 1074.94
+   },
+   "ecart_fermees_max": 7.68e-10
+  },
+  "C2D": {
+   "titre": "Continue, 6,00 + 6,00 m + débord droit de 2,00 m",
+   "saisies": [
+    [
+     "nom",
+     "C2D"
+    ],
+    [
+     "modele",
+     "continue"
+    ],
+    [
+     "debords/1",
+     "2"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "C2D",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "continue",
+    "travees": [
+     6.0,
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 12.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 12.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     2.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T2",
+     "nom": "travée 2",
+     "debut_m": 6.0,
+     "fin_m": 12.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 12.0,
+     "fin_m": 14.0,
+     "longueur_m": 2.0,
+     "L_ref_m": 4.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DD",
+    "combinaison": "G + Q",
+    "f_mm_exact": 5.128593863,
+    "f_mm_fermees": 5.128593499,
+    "x_m": 14.0,
+    "signe": "-",
+    "L_ref_m": 4.0,
+    "longueur_m": 2.0,
+    "facteur": 2,
+    "rapport": 779.94,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 4.194163838,
+     "x_m": 2.533,
+     "signe": "+",
+     "rapport": 1430.56
+    },
+    "T2": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 4.08283589,
+     "x_m": 9.4671,
+     "signe": "+",
+     "rapport": 1469.57
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 5.128593863,
+     "x_m": 14.0,
+     "signe": "-",
+     "rapport": 779.94
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 5.128593863,
+    "x_m": 14.0,
+    "combinaison": "G + Q",
+    "zone": "DD",
+    "rapport": 1169.91
+   },
+   "ecart_fermees_max": 7.11e-08
+  },
+  "CA1": {
+   "titre": "Continue HEA 200, 5,00 + 5,00 m, G = 20 kN sur l'appui central",
+   "saisies": [
+    [
+     "nom",
+     "CA1"
+    ],
+    [
+     "profil",
+     "HEA 200"
+    ],
+    [
+     "modele",
+     "continue"
+    ],
+    [
+     "travees/0",
+     "5"
+    ],
+    [
+     "travees/1",
+     "5"
+    ],
+    [
+     "appuis/ss",
+     "80"
+    ],
+    [
+     "appuis/c",
+     "20"
+    ],
+    [
+     "cas/0/charges/+",
+     "P"
+    ],
+    [
+     "cas/0/charges/1/a",
+     "5"
+    ],
+    [
+     "cas/0/charges/1/v",
+     "20"
+    ],
+    [
+     "cas/0/charges/1/ss",
+     "100"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "CA1",
+    "profil": "HEA 200",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "continue",
+    "travees": [
+     5.0,
+     5.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 10.0,
+        "niveau": null
+       },
+       {
+        "type": "P",
+        "v": 20.0,
+        "a": 5.0,
+        "niveau": null,
+        "introduction": "auto",
+        "ss": 100.0
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 10.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": 80.0,
+     "c": 20.0,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 5.0,
+     "longueur_m": 5.0,
+     "L_ref_m": 5.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T2",
+     "nom": "travée 2",
+     "debut_m": 5.0,
+     "fin_m": 10.0,
+     "longueur_m": 5.0,
+     "L_ref_m": 5.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 4.550337698,
+    "f_mm_fermees": 4.550337697,
+    "x_m": 2.1077,
+    "signe": "+",
+    "L_ref_m": 5.0,
+    "longueur_m": 5.0,
+    "facteur": 1,
+    "rapport": 1098.82,
+    "ex_aequo": [
+     {
+      "zone": "T2",
+      "combinaison": "G + Q",
+      "x_m": 7.8923
+     }
+    ]
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 4.550337698,
+     "x_m": 2.1077,
+     "signe": "+",
+     "rapport": 1098.82
+    },
+    "T2": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 4.550337695,
+     "x_m": 7.8923,
+     "signe": "+",
+     "rapport": 1098.82
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 5.0,
+    "f_mm_exact": 4.550337698,
+    "x_m": 2.1077,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 1098.82
+   },
+   "ecart_fermees_max": 4.88e-10
+  },
+  "AL": {
+   "titre": "Continue, 6,00 + 6,00 m, Q sur la travée 1, Q2 sur la travée 2",
+   "saisies": [
+    [
+     "nom",
+     "AL"
+    ],
+    [
+     "modele",
+     "continue"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "6"
+    ],
+    [
+     "cas/+",
+     1
+    ],
+    [
+     "cas/2/nom",
+     "Q2"
+    ],
+    [
+     "cas/2/charges/0/a",
+     "6"
+    ],
+    [
+     "cas/2/charges/0/b",
+     "12"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "AL",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "continue",
+    "travees": [
+     6.0,
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 12.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q2",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 6.0,
+        "b": 12.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "T2",
+     "nom": "travée 2",
+     "debut_m": 6.0,
+     "fin_m": 12.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 5.528051921,
+    "f_mm_fermees": 5.528051923,
+    "x_m": 2.701,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 6.0,
+    "facteur": 1,
+    "rapport": 1085.37,
+    "ex_aequo": [
+     {
+      "zone": "T2",
+      "combinaison": "G + Q2",
+      "x_m": 9.299
+     }
+    ]
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 5.528051921,
+     "x_m": 2.701,
+     "signe": "+",
+     "rapport": 1085.37
+    },
+    "T2": {
+     "combinaison": "G + Q2",
+     "f_mm_exact": 5.528051921,
+     "x_m": 9.299,
+     "signe": "+",
+     "rapport": 1085.37
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 5.528051921,
+    "x_m": 2.701,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 1085.37
+   },
+   "ecart_fermees_max": 6.08e-10
+  },
+  "U1": {
+   "titre": "Charges vers le haut (−5 kN/m), sans poids propre",
+   "saisies": [
+    [
+     "nom",
+     "U1"
+    ],
+    [
+     "poids_propre",
+     false
+    ],
+    [
+     "cas/0/charges/0/v",
+     "-5"
+    ],
+    [
+     "cas/1/charges/0/v",
+     "-5"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "U1",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": -5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": -5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": false,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 9.616112804,
+    "f_mm_fermees": 9.61611281,
+    "x_m": 3.0,
+    "signe": "-",
+    "L_ref_m": 6.0,
+    "longueur_m": 6.0,
+    "facteur": 1,
+    "rapport": 623.95,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 9.616112804,
+     "x_m": 3.0,
+     "signe": "-",
+     "rapport": 623.95
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 9.616112804,
+    "x_m": 3.0,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 623.95
+   },
+   "ecart_fermees_max": 6.08e-10
+  },
+  "V2": {
+   "titre": "Deux actions variables (Q, neige S)",
+   "saisies": [
+    [
+     "nom",
+     "V2"
+    ],
+    [
+     "cas/+",
+     1
+    ],
+    [
+     "cas/2/nom",
+     "S"
+    ],
+    [
+     "cas/2/nature",
+     "neige"
+    ],
+    [
+     "cas/2/charges/0/v",
+     "4"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "V2",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "S",
+      "nature": "neige",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 4.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q + S",
+    "f_mm_exact": 13.869300648,
+    "f_mm_fermees": 13.869300656,
+    "x_m": 3.0,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 6.0,
+    "facteur": 1,
+    "rapport": 432.61,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q + S",
+     "f_mm_exact": 13.869300648,
+     "x_m": 3.0,
+     "signe": "+",
+     "rapport": 432.61
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 13.869300648,
+    "x_m": 3.0,
+    "combinaison": "G + Q + S",
+    "zone": "T1",
+    "rapport": 432.61
+   },
+   "ecart_fermees_max": 6.08e-10
+  },
+  "E1": {
+   "titre": "Eurocode 3 seul, Q + 10 kN à mi-portée",
+   "saisies": [
+    [
+     "methodes",
+     "ec3"
+    ],
+    [
+     "nom",
+     "E1"
+    ],
+    [
+     "cas/1/charges/+",
+     "P"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "E1",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       },
+       {
+        "type": "P",
+        "v": 10.0,
+        "a": 3.0,
+        "niveau": null,
+        "introduction": "auto",
+        "ss": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 12.587152274,
+    "f_mm_fermees": 12.587152282,
+    "x_m": 3.0,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 6.0,
+    "facteur": 1,
+    "rapport": 476.68,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 12.587152274,
+     "x_m": 3.0,
+     "signe": "+",
+     "rapport": 476.68
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 12.587152274,
+    "x_m": 3.0,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 476.68
+   },
+   "ecart_fermees_max": 6.08e-10
+  },
+  "PR1": {
+   "titre": "Poutre de reprise HEB 300, 4,00 m, ponctuelles",
+   "saisies": [
+    [
+     "nom",
+     "PR1"
+    ],
+    [
+     "profil",
+     "HEB 300"
+    ],
+    [
+     "travees/0",
+     "4"
+    ],
+    [
+     "appuis/ss",
+     "200"
+    ],
+    [
+     "appuis/c",
+     "0"
+    ],
+    [
+     "cas/0/charges/0/type",
+     "P"
+    ],
+    [
+     "cas/0/charges/0/v",
+     "300"
+    ],
+    [
+     "cas/1/charges/0/type",
+     "P"
+    ],
+    [
+     "cas/1/charges/0/v",
+     "180"
+    ],
+    [
+     "cas/0/charges/0/ss",
+     "0"
+    ],
+    [
+     "cas/1/charges/0/ss",
+     "0"
+    ],
+    [
+     "maintiens/0/x",
+     "2"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "PR1",
+    "profil": "HEB 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     4.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "P",
+        "v": 300.0,
+        "a": 2.0,
+        "niveau": null,
+        "introduction": "auto",
+        "ss": 0.0
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "P",
+        "v": 180.0,
+        "a": 2.0,
+        "niveau": null,
+        "introduction": "auto",
+        "ss": 0.0
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 2.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": 200.0,
+     "c": 0.0,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 4.0,
+     "longueur_m": 4.0,
+     "L_ref_m": 4.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 12.183587803,
+    "f_mm_fermees": 12.183587807,
+    "x_m": 2.0,
+    "signe": "+",
+    "L_ref_m": 4.0,
+    "longueur_m": 4.0,
+    "facteur": 1,
+    "rapport": 328.31,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 12.183587803,
+     "x_m": 2.0,
+     "signe": "+",
+     "rapport": 328.31
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 4.0,
+    "f_mm_exact": 12.183587803,
+    "x_m": 2.0,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 328.31
+   },
+   "ecart_fermees_max": 3.16e-10
+  },
+  "AE1": {
+   "titre": "IPE 750x134 S355, 8,00 m, G 60 kN/m",
+   "saisies": [
+    [
+     "nom",
+     "AE1"
+    ],
+    [
+     "profil",
+     "IPE 750x134"
+    ],
+    [
+     "nuance",
+     "S355"
+    ],
+    [
+     "travees/0",
+     "8"
+    ],
+    [
+     "cas/0/charges/0/v",
+     "60"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "AE1",
+    "profil": "IPE 750x134",
+    "nuance": "S355",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     8.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 60.0,
+        "a": 0.0,
+        "b": 8.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 8.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 8.0,
+     "longueur_m": 8.0,
+     "L_ref_m": 8.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 11.093159893,
+    "f_mm_fermees": 11.093159898,
+    "x_m": 4.0,
+    "signe": "+",
+    "L_ref_m": 8.0,
+    "longueur_m": 8.0,
+    "facteur": 1,
+    "rapport": 721.17,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 11.093159893,
+     "x_m": 4.0,
+     "signe": "+",
+     "rapport": 721.17
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 8.0,
+    "f_mm_exact": 11.093159893,
+    "x_m": 4.0,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 721.17
+   },
+   "ecart_fermees_max": 4.38e-10
+  },
+  "R2": {
+   "titre": "R2 du critère : G 2,42 kN/m + 10 kN, Q 15 kN à mi-portée, sans poids propre",
+   "saisies": null,
+   "construction": "tests/test_note_profil.py, barre_r2",
+   "barre": {
+    "nom": "R2",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 2.42,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       },
+       {
+        "type": "P",
+        "v": 10.0,
+        "a": 3.0,
+        "ss": 100.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "P",
+        "v": 15.0,
+        "a": 3.0,
+        "ss": 100.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": false,
+    "niveau": "haut",
+    "maintiens": [],
+    "appuis": {
+     "mode": "poses",
+     "ss": 100.0,
+     "c": 0.0,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "T1",
+    "combinaison": "G + Q",
+    "f_mm_exact": 8.737841168,
+    "f_mm_fermees": 8.737841173,
+    "x_m": 3.0,
+    "signe": "+",
+    "L_ref_m": 6.0,
+    "longueur_m": 6.0,
+    "facteur": 1,
+    "rapport": 686.67,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 8.737841168,
+     "x_m": 3.0,
+     "signe": "+",
+     "rapport": 686.67
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 8.737841168,
+    "x_m": 3.0,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 686.67
+   },
+   "ecart_fermees_max": 6e-10
+  },
+  "DC0_05": {
+   "titre": "6,00 m + débord droit de 0,05 m, non chargé",
+   "saisies": [
+    [
+     "nom",
+     "DC0.05"
+    ],
+    [
+     "debords/1",
+     "0.05"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DC0.05",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.05
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 6.0,
+     "fin_m": 6.05,
+     "longueur_m": 0.05,
+     "L_ref_m": 0.1,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DD",
+    "combinaison": "G + Q",
+    "f_mm_exact": 0.267270757,
+    "f_mm_fermees": 0.267273116,
+    "x_m": 6.05,
+    "signe": "-",
+    "L_ref_m": 0.1,
+    "longueur_m": 0.05,
+    "facteur": 2,
+    "rapport": 374.15,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 10.022735016,
+     "x_m": 3.0,
+     "signe": "+",
+     "rapport": 598.64
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 0.267270757,
+     "x_m": 6.05,
+     "signe": "-",
+     "rapport": 374.15
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 10.022735016,
+    "x_m": 3.0,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 598.64
+   },
+   "ecart_fermees_max": 8.83e-06
+  },
+  "DC0_1": {
+   "titre": "6,00 m + débord droit de 0,1 m, non chargé",
+   "saisies": [
+    [
+     "nom",
+     "DC0.1"
+    ],
+    [
+     "debords/1",
+     "0.1"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DC0.1",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.1
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 6.0,
+     "fin_m": 6.1,
+     "longueur_m": 0.1,
+     "L_ref_m": 0.2,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DD",
+    "combinaison": "G + Q",
+    "f_mm_exact": 0.534529418,
+    "f_mm_fermees": 0.53452789,
+    "x_m": 6.1,
+    "signe": "-",
+    "L_ref_m": 0.2,
+    "longueur_m": 0.1,
+    "facteur": 2,
+    "rapport": 374.16,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 10.022601314,
+     "x_m": 3.0,
+     "signe": "+",
+     "rapport": 598.65
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 0.534529418,
+     "x_m": 6.1,
+     "signe": "-",
+     "rapport": 374.16
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 10.022601314,
+    "x_m": 3.0,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 598.65
+   },
+   "ecart_fermees_max": 2.86e-06
+  },
+  "DC0_25": {
+   "titre": "6,00 m + débord droit de 0,25 m, non chargé",
+   "saisies": [
+    [
+     "nom",
+     "DC0.25"
+    ],
+    [
+     "debords/1",
+     "0.25"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DC0.25",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.25
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 6.0,
+     "fin_m": 6.25,
+     "longueur_m": 0.25,
+     "L_ref_m": 0.5,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DD",
+    "combinaison": "G + Q",
+    "f_mm_exact": 1.335992371,
+    "f_mm_fermees": 1.335992355,
+    "x_m": 6.25,
+    "signe": "-",
+    "L_ref_m": 0.5,
+    "longueur_m": 0.25,
+    "facteur": 2,
+    "rapport": 374.25,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 10.021160847,
+     "x_m": 2.9999,
+     "signe": "+",
+     "rapport": 598.73
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 1.335992371,
+     "x_m": 6.25,
+     "signe": "-",
+     "rapport": 374.25
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 10.021160847,
+    "x_m": 2.9999,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 598.73
+   },
+   "ecart_fermees_max": 1.18e-08
+  },
+  "DC0_5": {
+   "titre": "6,00 m + débord droit de 0,5 m, non chargé",
+   "saisies": [
+    [
+     "nom",
+     "DC0.5"
+    ],
+    [
+     "debords/1",
+     "0.5"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DC0.5",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.5
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 6.0,
+     "fin_m": 6.5,
+     "longueur_m": 0.5,
+     "L_ref_m": 1.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DD",
+    "combinaison": "G + Q",
+    "f_mm_exact": 2.669560009,
+    "f_mm_fermees": 2.669560259,
+    "x_m": 6.5,
+    "signe": "-",
+    "L_ref_m": 1.0,
+    "longueur_m": 0.5,
+    "facteur": 2,
+    "rapport": 374.59,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 10.016076074,
+     "x_m": 2.9997,
+     "signe": "+",
+     "rapport": 599.04
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 2.669560009,
+     "x_m": 6.5,
+     "signe": "-",
+     "rapport": 374.59
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 10.016076074,
+    "x_m": 2.9997,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 599.04
+   },
+   "ecart_fermees_max": 9.38e-08
+  },
+  "DC1": {
+   "titre": "6,00 m + débord droit de 1 m, non chargé",
+   "saisies": [
+    [
+     "nom",
+     "DC1"
+    ],
+    [
+     "debords/1",
+     "1"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DC1",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     1.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 6.0,
+     "fin_m": 7.0,
+     "longueur_m": 1.0,
+     "L_ref_m": 2.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DD",
+    "combinaison": "G + Q",
+    "f_mm_exact": 5.318407096,
+    "f_mm_fermees": 5.318406769,
+    "x_m": 7.0,
+    "signe": "-",
+    "L_ref_m": 2.0,
+    "longueur_m": 1.0,
+    "facteur": 2,
+    "rapport": 376.05,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 9.995741362,
+     "x_m": 2.9989,
+     "signe": "+",
+     "rapport": 600.26
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 5.318407096,
+     "x_m": 7.0,
+     "signe": "-",
+     "rapport": 376.05
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 9.995741362,
+    "x_m": 2.9989,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 600.26
+   },
+   "ecart_fermees_max": 6.15e-08
+  },
+  "DC3": {
+   "titre": "6,00 m + débord droit de 3 m, non chargé",
+   "saisies": [
+    [
+     "nom",
+     "DC3"
+    ],
+    [
+     "debords/1",
+     "3"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DC3",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.0,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     3.0
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 6.0,
+     "fin_m": 9.0,
+     "longueur_m": 3.0,
+     "L_ref_m": 6.0,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DD",
+    "combinaison": "G + Q",
+    "f_mm_exact": 15.141734777,
+    "f_mm_fermees": 15.141734862,
+    "x_m": 9.0,
+    "signe": "-",
+    "L_ref_m": 6.0,
+    "longueur_m": 3.0,
+    "facteur": 2,
+    "rapport": 396.26,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 9.77895027,
+     "x_m": 2.9896,
+     "signe": "+",
+     "rapport": 613.56
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 15.141734777,
+     "x_m": 9.0,
+     "signe": "-",
+     "rapport": 396.26
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 15.141734777,
+    "x_m": 9.0,
+    "combinaison": "G + Q",
+    "zone": "DD",
+    "rapport": 396.26
+   },
+   "ecart_fermees_max": 5.7e-09
+  },
+  "DC0_1q": {
+   "titre": "6,00 m + débord droit de 0,10 m chargé jusqu'au bout",
+   "saisies": [
+    [
+     "nom",
+     "DCq"
+    ],
+    [
+     "debords/1",
+     "0.1"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "6.1"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "6.1"
+    ]
+   ],
+   "construction": null,
+   "barre": {
+    "nom": "DCq",
+    "profil": "IPE 300",
+    "nuance": "S235",
+    "mode": "chargee",
+    "modele": "appuis",
+    "travees": [
+     6.0
+    ],
+    "cas": [
+     {
+      "nom": "G",
+      "nature": "permanent",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.1,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     },
+     {
+      "nom": "Q",
+      "nature": "exploitation_A",
+      "N": 0.0,
+      "charges": [
+       {
+        "type": "q",
+        "v": 5.0,
+        "a": 0.0,
+        "b": 6.1,
+        "niveau": null
+       }
+      ],
+      "courte_duree": false,
+      "psi0": null,
+      "N_troncons": null
+     }
+    ],
+    "poids_propre": true,
+    "niveau": "haut",
+    "maintiens": [
+     {
+      "x": 3.0,
+      "genre": "complet",
+      "neglige": false
+     }
+    ],
+    "appuis": {
+     "mode": "poses",
+     "ss": null,
+     "c": null,
+     "detail": null
+    },
+    "efforts": {
+     "service": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     },
+     "elu": {
+      "N": 0.0,
+      "My": 0.0,
+      "Mz": 0.0,
+      "Vz": 0.0,
+      "Vy": 0.0
+     }
+    },
+    "diagramme": {
+     "y": {
+      "forme": "constant",
+      "psi": 1.0
+     },
+     "z": {
+      "forme": "constant",
+      "psi": 1.0
+     }
+    },
+    "flambement": {
+     "y": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     },
+     "z": {
+      "L": null,
+      "u": 1.0,
+      "courbe": null
+     }
+    },
+    "Lc": null,
+    "methodes": [
+     "historique",
+     "ec3"
+    ],
+    "historique": {
+     "s": 1.5,
+     "C": "unite",
+     "deversement": true,
+     "tolerance": false,
+     "Cd": 1.0,
+     "variante": "classeurs",
+     "facteur_doc": false,
+     "classe_d": null,
+     "tolerance_retiree": false
+    },
+    "parametres": {},
+    "prs": null,
+    "norme_produit": null,
+    "ouvrage": "batiment",
+    "combinaisons": {
+     "expression": "6.10",
+     "geotechnique": false,
+     "regle_courte_duree": true
+    },
+    "position": "horizontale",
+    "angle": null,
+    "points": [],
+    "debords": [
+     0.0,
+     0.1
+    ],
+    "poids_propre_efforts": {
+     "N": false,
+     "M": false
+    }
+   },
+   "zones": [
+    {
+     "id": "T1",
+     "nom": "travée 1",
+     "debut_m": 0.0,
+     "fin_m": 6.0,
+     "longueur_m": 6.0,
+     "L_ref_m": 6.0,
+     "origine": "portée",
+     "elements": 1000
+    },
+    {
+     "id": "DD",
+     "nom": "débord droit",
+     "debut_m": 6.0,
+     "fin_m": 6.1,
+     "longueur_m": 0.1,
+     "L_ref_m": 0.2,
+     "origine": "2 × débord",
+     "elements": 1000
+    }
+   ],
+   "gouverne": {
+    "zone": "DD",
+    "combinaison": "G + Q",
+    "f_mm_exact": 0.53395245,
+    "f_mm_fermees": 0.533950924,
+    "x_m": 6.1,
+    "signe": "-",
+    "L_ref_m": 0.2,
+    "longueur_m": 0.1,
+    "facteur": 2,
+    "rapport": 374.57,
+    "ex_aequo": []
+   },
+   "par_zone": {
+    "T1": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 10.016190656,
+     "x_m": 2.9997,
+     "signe": "+",
+     "rapport": 599.03
+    },
+    "DD": {
+     "combinaison": "G + Q",
+     "f_mm_exact": 0.53395245,
+     "x_m": 6.1,
+     "signe": "-",
+     "rapport": 374.57
+    }
+   },
+   "regle_d_avant": {
+    "portee_m": 6.0,
+    "f_mm_exact": 10.016190656,
+    "x_m": 2.9997,
+    "combinaison": "G + Q",
+    "zone": "T1",
+    "rapport": 599.03
+   },
+   "ecart_fermees_max": 2.86e-06
+  }
+ }
+}
