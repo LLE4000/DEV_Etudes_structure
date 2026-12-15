@@ -65,6 +65,15 @@ Chaque garantie rougit si on la retire :
      n'est plus chargée ; l'aide du bouton est UNE phrase du gabarit ; la construction du site relève les fichiers de
      chaque note A3 et son paquet les porte. Trois mutations (les cornières rebranchées sur l'A4, un bouton Streamlit qui
      ferait une autre note, l'aide d'avant) rougissent.
+  15. LE RESSERREMENT AU PLUS PRÈS (la décision 3 du 12/12/2026 — la mise en page se resserre, les espaces seulement —
+     exécutée au plus près le 14/12/2026) : la suite des airs, 0,9 … 0,2 au dixième ; chaque note de ce fichier et les
+     trois barres « méthode ELS seule » que la ligne de la flèche resserrait (NA6) : une note resserrée l'est au PLUS
+     GRAND air de la suite qui retire sa dernière page légère (l'air au-dessus ne la retire pas), sur les pages
+     qu'AIR_SERRE lui donnait ; une note non resserrée garde AIR (la règle 2 ne s'applique pas, ou même AIR_SERRE ne
+     retire rien). Une ligne de fin du récapitulatif ne coupe pas un groupe insécable (le nom d'une combinaison), sauf
+     s'il est plus large qu'elle : il s'y replie alors dans sa colonne ; sans groupe trop large, elle se replie comme
+     avant. Cinq mutations (le tout ou rien rétabli, la suite ignorée, un air hors de la suite, le repli des groupes trop
+     larges retiré, le kit qui ignore les insécables) rougissent.
 
 Lancement : /usr/bin/python3.12 tests/test_note_a3.py
 """
@@ -220,6 +229,7 @@ for k in CONVERTIS:
 fautes = {"blocs": [], "lignes": [], "avert": [], "format": [], "titres": [], "taux": [], "pourcent": [], "sans_objet": [],
           "bandeau": [], "limites": []}
 PDFS = []                    # (tag, pdf, rendu, R, T) : le § 7 les relit
+RANGEES = []                 # (tag, NoteA3) : les notes des cornières, des barres et des soudures (§ 10 à 12), relues au § 15
 n_blocs = n_lignes = 0
 tmp = tempfile.mkdtemp(prefix="note_a3_")
 for k, nom, el in CAS:
@@ -1243,6 +1253,7 @@ for nom_c, cs in CAS_CO:
         if "Vert :" in garde_t or "NON CONFORME" in garde_t or "%" in garde_t:
             f10["garde"].append((tag, garde_t[-200:]))
         for r in N3_CO.derniers_rendus:
+            RANGEES.append((f"{tag} · {r.nom}", r.note))                  # (le § 15 relit chaque note rangée)
             pdf_ = pages_de(doc_, r.debut, r.note.pages + 1)
             rendu_ = SimpleNamespace(note=r.note)
             R_ = DV_CO.resultat(r.res)
@@ -1408,6 +1419,7 @@ for nom_b, e_b in CAS_PR:
                 if chevauchements(pg):
                     f11["chevauchement"].append((tag, pg.number + 1, chevauchements(pg)[:2]))
         for r in N3_PR.derniers_rendus:
+            RANGEES.append((f"{tag} · {r.nom}", r.note))                  # (le § 15 relit chaque note rangée)
             pdf_ = pages_de(doc_, r.debut, r.note.pages)
             rendu_ = SimpleNamespace(note=r.note)
             fd_, _m = disposition(pdf_, rendu_, SimpleNamespace(dist=None), SimpleNamespace(vues=[(v.titre, None) for v in r.page.vues]))
@@ -1564,6 +1576,7 @@ for nom_s, e_s in CAS_SO:
         if hors_cadre(doc_):
             f12["cadre"].append((tag, hors_cadre(doc_)[:2]))
         r = N3_SO.derniers_rendus[0]
+        RANGEES.append((tag, r.note))                                     # (le § 15 relit chaque note rangée)
         pdf_ = pages_de(doc_, r.debut, r.note.pages)
         rendu_ = SimpleNamespace(note=r.note)
         R_ = DV_SO.resultat(r.calc.cas, r.calc.res, LN_SO.charge_posee(r.calc.cas))
@@ -1967,6 +1980,220 @@ finally:
     PG_PR.indispensable = ind_
 chk("mutation — toutes les hypothèses du moteur imprimées (avant le 13/12 : jusqu'à 30 lignes) : le contrôle rougit",
     bool(f14h_m) and max(vus14h_m) > MAX_HYP_PR, max(vus14h_m))
+
+# ===================================================================== 15. le resserrement au plus près (14/12/2026)
+print("— 15. Le resserrement au plus près (la décision du 12/12/2026, exécutée au plus près le 14/12/2026) : le plus grand "
+      "air de la suite qui retire la page légère ; un groupe insécable ne se coupe pas en fin de récapitulatif")
+import dataclasses as DC15  # noqa: E402
+import io as IO15  # noqa: E402
+from collections import Counter as Counter15  # noqa: E402
+from ndc_pdf.kit import Doc as Doc15  # noqa: E402
+# la SUITE des airs décidée le 14/12/2026 — de AIR − 0,1 à AIR_SERRE, au dixième : une copie NOMMÉE de la règle, que le
+# premier contrôle lie au kit (``mise_en_page.AIRS``) ; les contrôles suivants la lisent ici, pas dans le kit
+SUITE15 = (0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2)
+chk(f"la suite des airs du kit est celle du 14/12/2026 : {' ; '.join(str(a_).replace('.', ',') for a_ in SUITE15)} "
+    f"(décroissante, de AIR − {str(MP.PAS_AIR).replace('.', ',')} à AIR_SERRE)",
+    tuple(MP.AIRS) == SUITE15 and MP.AIRS[-1] == MP.AIR_SERRE and MP.AIR == 1.0, MP.AIRS)
+
+
+def brouillon15():
+    d_ = Doc15(IO15.BytesIO(), FE.A3L, title="")
+    d_.new_page(FE.A3L)
+    return d_
+
+
+def pages15(P, air, cache):
+    """(pages de calcul, fraction de la dernière page) de la page ``P`` rangée à ``air`` — la mise en page ordinaire, que
+    la règle 2 compare."""
+    if air not in cache:
+        n_ = MP.NoteA3(P, air=air)
+        n_.construire(brouillon15())
+        cache[air] = (n_.pages, n_.derniere_page())
+    return cache[air]
+
+
+def fautes15(n3):
+    """Les fautes de resserrement d'une note rangée ``n3``. La règle 2 resserre quand la dernière page de calcul
+    ordinaire est légère et qu'AIR_SERRE la retire ; un air « retire la page » quand il donne les pages d'AIR_SERRE.
+    Resserrée : son air est un terme de la suite, il retire la page, le terme au-dessus (AIR pour le premier) ne la retire
+    pas, et la note a les pages qu'AIR_SERRE donnait ; non resserrée : la règle 2 ne s'appliquait pas, ou même AIR_SERRE
+    ne retirait rien."""
+    P, cache, f = n3.P, {}, []
+    p_air, der = pages15(P, MP.AIR, cache)
+    legere = p_air > 1 and der < MP.LEGERE
+    p_serre = pages15(P, MP.AIR_SERRE, cache)[0] if legere else p_air
+    resserre = legere and p_serre < p_air
+    if n3.air == MP.AIR:
+        if resserre:
+            f.append(("non resserrée, alors qu'AIR_SERRE retire sa page légère", p_air, round(der, 3)))
+        return f
+    if n3.air not in SUITE15:
+        return [("un air hors de la suite", n3.air)]
+    if not resserre:
+        return [("resserrée sans page légère qu'AIR_SERRE retire", p_air, round(der, 3), p_serre)]
+    p_ = pages15(P, n3.air, cache)[0]
+    if p_ != p_serre:
+        f.append(("l'air retenu ne retire pas la page", n3.air, p_, p_serre))
+    i_ = SUITE15.index(n3.air)
+    dessus = SUITE15[i_ - 1] if i_ else MP.AIR
+    if pages15(P, dessus, cache)[0] <= p_serre:
+        f.append(("l'air au-dessus retire aussi la page : trop resserrée", n3.air, dessus))
+    if n3.pages != p_serre:
+        f.append(("pas les pages qu'AIR_SERRE donnait", n3.air, n3.pages, p_serre))
+    return f
+
+
+# les notes : celles des § 2 (assemblages) et 10 à 12 (cornières, barres, soudures), et les deux autres barres « méthode ELS
+# seule » d'une page que la ligne de la flèche resserrait à 0,2 (NA6 ; la troisième, la barre neuve, est « ELS seule »
+# au § 11)
+TROIS15 = {"HEA 240, 5,00 m, G 9, Q 4": barre_(("nom", "HA"), ("profil", "HEA 240"), ("travees/0", "5"), ("cas/0/charges/0/v", "9"),
+                                               ("cas/1/charges/0/v", "4"), impression="historique"),
+           "IPE 360, 9,00 m, G 6, Q 2": barre_(("nom", "IP"), ("profil", "IPE 360"), ("travees/0", "9"), ("cas/0/charges/0/v", "6"),
+                                               ("cas/1/charges/0/v", "2"), impression="historique")}
+NOTES15 = [(tag, rendu.note) for tag, _p, rendu, _R, _T in PDFS] + list(RANGEES)
+for nom_, e_ in TROIS15.items():
+    for sans in (False, True):
+        N3_PR.generer_note(copy.deepcopy(e_), {"nom_projet": "Essai", "sans_taux": sans})
+        NOTES15 += [(f"barre ELS seule · {nom_} · {'sans' if sans else 'avec'} taux", r.note) for r in N3_PR.derniers_rendus]
+f15 = [(tag, fautes15(n3)) for tag, n3 in NOTES15]
+f15 = [x for x in f15 if x[1]]
+serrees15 = [(tag, n3) for tag, n3 in NOTES15 if n3.air < MP.AIR]
+airs15 = Counter15(n3.air for _t, n3 in serrees15)
+print("     resserrées : " + " ; ".join(f"{t_.split(' · ')[0]}/{t_.split(' · ')[1]}/{t_.split(' · ')[2][:4]} {n3.air}"
+                                         for t_, n3 in serrees15))
+chk(f"{len(NOTES15)} notes rangées, {len(serrees15)} resserrées (airs : "
+    + ", ".join(f"{str(a_).replace('.', ',')} × {k_}" for a_, k_ in sorted(airs15.items(), reverse=True)) + ") : chaque note "
+    "resserrée l'est au PLUS GRAND air de la suite qui retire sa dernière page légère (l'air au-dessus ne la retire pas), "
+    "sur les pages qu'AIR_SERRE lui donnait ; chaque note non resserrée garde AIR (la règle 2 ne s'applique pas, ou même "
+    "AIR_SERRE ne retire rien)", not f15 and serrees15 and any(n3.air > MP.AIR_SERRE for _t, n3 in serrees15), f15[:3])
+trois15 = [(t_, n3.air, n3.pages) for t_, n3 in NOTES15 if t_.startswith("barre ELS seule") and "avec" in t_]
+trois15.append(next((t_, n3.air, n3.pages) for t_, n3 in NOTES15 if t_.startswith("barre · ELS seule · avec")))
+chk("les trois barres « méthode ELS seule » d'une page (avec les taux) gardent leur page, au-dessus de 0,2 : "
+    + " ; ".join(f"{t_.split(' · ')[1]} air {str(a_).replace('.', ',')}" for t_, a_, _p in trois15),
+    len(trois15) == 3 and all(a_ > MP.AIR_SERRE and p_ == 1 for _t, a_, p_ in trois15), trois15)
+
+
+# les MUTATIONS, rejouées sur les notes resserrées (les six premières dont l'air dépasse AIR_SERRE, puis les autres)
+def _tout_ou_rien(page, ouvrir, style, d, n):
+    """La règle 2 d'avant le 14/12/2026 : AIR_SERRE d'emblée, gardé s'il retire la page."""
+    d2 = ouvrir()
+    n2 = MP.NoteA3(page, style, air=MP.AIR_SERRE)
+    n2.construire(d2)
+    return (d2, n2) if n2.pages < n.pages else (d, n)
+
+
+def _au_centieme(page, ouvrir, style, d, n):
+    """Un air cherché au centième, hors de la suite : le plus grand qui retire la page."""
+    def essai(a_):
+        d_ = ouvrir()
+        n_ = MP.NoteA3(page, style, air=a_)
+        n_.construire(d_)
+        return d_, n_
+    x_ = essai(MP.AIR_SERRE)
+    if x_[1].pages >= n.pages:
+        return d, n
+    bas_, haut_ = 20, 100
+    while haut_ - bas_ > 1:
+        mi_ = (bas_ + haut_) // 2
+        y_ = essai(mi_ / 100)
+        if y_[1].pages < n.pages:
+            bas_, x_ = mi_, y_
+        else:
+            haut_ = mi_
+    return x_
+
+
+ECHANTILLON15 = sorted(serrees15, key=lambda x: x[1].air <= MP.AIR_SERRE)[:6]
+vrais15 = (MP._resserrer, MP.AIRS)
+
+
+def fautes15_sous(mutation):
+    """Les fautes de l'échantillon des notes resserrées, rangées à nouveau sous ``mutation`` (défaite ensuite)."""
+    try:
+        mutation()
+        out = []
+        for tag, n3 in ECHANTILLON15:
+            _d, n_ = MP.ranger(n3.P, brouillon15)
+            out += [(tag, x) for x in fautes15(n_)]
+        return out
+    finally:
+        MP._resserrer, MP.AIRS = vrais15
+
+
+m15 = {"la règle en tout ou rien rétablie (AIR_SERRE d'emblée)": fautes15_sous(lambda: setattr(MP, "_resserrer", _tout_ou_rien)),
+       "la suite ignorée (le kit n'essaie qu'AIR_SERRE : sa suite vidée)": fautes15_sous(lambda: setattr(MP, "AIRS", ())),
+       "un air hors de la suite (cherché au centième)": fautes15_sous(lambda: setattr(MP, "_resserrer", _au_centieme))}
+for k_, v_ in m15.items():
+    print(f"      {k_} → {v_[0] if v_ else 'rien'}")
+temoin15 = fautes15_sous(lambda: None)
+chk(f"mutations : chacune des {len(m15)} rougit le contrôle du resserrement ({' ; '.join(m15)}) ; sans mutation, "
+    f"l'échantillon ({len(ECHANTILLON15)} notes) est propre", all(m15.values()) and not temoin15,
+    ({k_: v_[:1] for k_, v_ in m15.items()}, temoin15[:2]))
+
+# une ligne de fin du récapitulatif : un groupe insécable (le nom d'une combinaison, 14/12/2026) ne se coupe pas ; plus
+# large que la ligne entière (six cas aux noms de douze capitales : 423 pt, la ligne en a 295 à 320), il se replie à ses
+# espaces plutôt que de sortir de la colonne — lu sur le PDF : les lignes qui portent ses cas, dans le cadre de leur
+# colonne, et la ligne finale juste dessous ; une ligne de fin sans groupe trop large se replie comme ``Doc.wrap``
+COMB15 = " + ".join(["G"] + ["WWWWWWWWWWW" + c_ for c_ in "BCDEF"])
+LIGNE15 = (f"Flèche de service, en information : 29,3{MP.INSECABLE}mm (L/205) sous {COMB15.replace(' ', MP.INSECABLE)}, "
+           f"x = 3,00{MP.INSECABLE}m")
+P15 = next(n3.P for tag, n3 in RANGEES if tag.startswith("barre · défaut · avec"))
+
+
+def fin15():
+    """La note de la barre par défaut, la ligne insécable trop large juste avant sa ligne finale : (les lignes lues sur
+    le PDF qui portent les cas de la combinaison, le plus grand débord de l'une d'elles hors du cadre de sa colonne en pt
+    — 999 : hors de tout cadre de calcul)."""
+    P2 = DC15.replace(P15, recap_fin=list(P15.recap_fin[:-1]) + [(LIGNE15, None)] + list(P15.recap_fin[-1:]))
+    t_ = IO15.BytesIO()
+    d_ = Doc15(t_, FE.A3L, title="")
+    d_.new_page(FE.A3L)
+    n_ = MP.NoteA3(P2)
+    n_.construire(d_)
+    d_.save()
+    vus_, deborde = [], 0.0
+    with pymupdf.open(stream=t_.getvalue(), filetype="pdf") as dd:
+        for dp in n_.disposition:
+            for r_, txt_, _z in spans(dd[dp["page"] - 1]):
+                if "WWWWWWWWWWW" not in txt_:
+                    continue
+                fr_ = next((f_ for f_ in dp["cadres"] if f_.x - FE.PAD - 0.5 <= r_.x0 <= f_.x1 + FE.PAD), None)
+                vus_.append(txt_)
+                deborde = max(deborde, r_.x1 - (fr_.x1 + FE.PAD) if fr_ else 999.0)
+    return vus_, deborde
+
+
+vus15, deb15 = fin15()
+chk(f"une combinaison insécable plus large que sa ligne de fin ({COMB15[:22]}… : six cas aux noms de douze capitales) se "
+    f"replie dans sa colonne ({len(vus15)} lignes lues, débord {max(deb15, 0):.1f} pt) ; chacun de ses cas est lu",
+    len(vus15) >= 2 and deb15 <= 0.5 and all(("WWWWWWWWWWW" + c_) in " ".join(vus15) for c_ in "BCDEF"), (deb15, vus15[:4]))
+LIGNES15 = [(t_, MP.BOLD, MP.S_TAB, w_) for t_ in [x[0] for x in P15.recap_fin] for w_ in (120.0, 200.0, 300.0)]
+
+
+def comme_wrap15():
+    """Les lignes de fin de la barre par défaut (leurs groupes insécables : « G + Q », « 10,0 mm »), repliées à trois
+    largeurs par le kit, sont-elles celles de ``Doc.wrap`` ?"""
+    return all(MP._replier_fin(brouillon15(), *x) == brouillon15().wrap(*x) for x in LIGNES15)
+
+
+vrai_rf15 = MP._replier_fin
+comme15 = comme_wrap15()
+MP._replier_fin = lambda d, txt, police, taille, largeur: d.wrap(txt.replace(MP.INSECABLE, " "), police, taille, largeur)
+try:
+    comme15_m = comme_wrap15()
+finally:
+    MP._replier_fin = vrai_rf15
+chk(f"une ligne de fin sans groupe insécable trop large se replie exactement comme avant (Doc.wrap, ses insécables "
+    f"gardés) : {len(LIGNES15)} essais (les lignes de fin de la barre par défaut, à trois largeurs) ; mutation — le kit "
+    f"qui ignore les insécables (« G + Q » redevient sécable) : le contrôle rougit", comme15 and not comme15_m,
+    (comme15, comme15_m))
+MP._replier_fin = lambda d, txt, police, taille, largeur: d.wrap(txt, police, taille, largeur)
+try:
+    _v, deb15_m = fin15()
+finally:
+    MP._replier_fin = vrai_rf15
+chk(f"mutation — le repli des groupes insécables retiré (le kit coupe aux seuls espaces ordinaires) : la ligne sort de sa "
+    f"colonne de {deb15_m:.0f} pt, le contrôle rougit", deb15_m > 0.5, deb15_m)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

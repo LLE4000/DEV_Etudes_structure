@@ -27,7 +27,16 @@ moteur (``acier/barre/developpement.py``) —, vérifiée en Python ordinaire, �
   9. LA FLÈCHE DE SERVICE AU RÉCAPITULATIF (14/12/2026) : une ligne en information, lue sur le PDF, ses nombres ceux du
      moteur écrits comme l'écran (la valeur absolue d'une flèche négative) ; rien sans flèche du moteur (efforts imposés,
      flèche nulle) ; la même sans les taux ; la mise en page de chaque note, celle d'avant la ligne sauf une, nommée ;
-     treize mutations.
+     treize mutations. (NA7, 14/12/2026) Les notes resserrées le sont au plus près : leur air est celui du kit (la suite
+     0,9 … 0,2 : tests/test_note_a3.py § 15).
+ 10. LE NOM DE LA COMBINAISON D'UN TENANT (14/12/2026) : dans la ligne finale du récapitulatif et dans la ligne de la
+     flèche, chaque nom entier sur une ligne du PDF, pour chaque barre de la suite, avec et sans les taux (la console
+     comprimée K1 coupait « G + » / « Q ») ; (relecture NA7) l'abscisse de la flèche aussi, « x = 3,00 m » (deux barres
+     aux noms de cas longs coupaient « x = » / « 3,00 m » et « x » / « = 3,00 m ») ; deux mutations (les espaces
+     ordinaires) rougissent.
+ 11. UN DOCUMENT À PLUSIEURS BARRES RESSERRÉES (relecture NA7) : trois barres d'une page, avec et sans les taux ; chacune
+     à la disposition de son brouillon (un air intermédiaire de la suite du kit), ses pages celles de la barre seule ; une
+     mutation (le document redessine sans l'air du brouillon) rougit.
 
 La mise en page commune (la colonne grise en page 1 seulement, les limites en chapitre 1, la taille du texte, aucun
 chevauchement) : tests/test_note_a3.py § 11 ; l'évaluateur indépendant des valeurs remplacées :
@@ -899,6 +908,18 @@ def mute9(objet, nom, valeur, etat, sans=False):
         P._RESULTATS.clear()
 
 
+def mute9_sans_repli(objet, nom, valeur, etat):
+    """``mute9``, le repli des groupes insécables du kit retiré (``mise_en_page._replier_fin`` : les seuls espaces
+    ordinaires). (NA7, 14/12/2026 — le test SUIT le kit : un groupe insécable plus large que sa ligne de fin s'y replie
+    désormais ; sans ce repli, une ligne toute insécable sort de sa colonne, ce que ce contrôle doit voir.)"""
+    vrai = MP._replier_fin
+    MP._replier_fin = lambda d, txt, police, taille, largeur: d.wrap(txt, police, taille, largeur)
+    try:
+        return mute9(objet, nom, valeur, etat)
+    finally:
+        MP._replier_fin = vrai
+
+
 def mutee9(fonction, avant, apres):
     """``fonction`` réécrite depuis SA source, ``avant`` remplacé par ``apres`` : la mutation porte sur le code tel qu'il est
     (si la ligne visée change, la mutation échoue au lieu de passer en silence)."""
@@ -930,7 +951,8 @@ m9 = {
     # ce que l'œil voit : la géométrie seule rougit (le texte, lui, reste juste)
     "les lignes de fin l'une sur l'autre (interligne de 2 pt)": mute9(MP, "LEAD_TAB", 2.0, neuve),
     "les petits tableaux à 5,5 pt": mute9(MP, "S_TAB", 5.5, neuve),
-    "la ligne insécable, qui sort de sa colonne": mute9(PG, "fleche", lambda rv: vrai_fleche(rv).replace(" ", C.NBSP), LONG9),
+    "la ligne insécable, sans le repli du kit, qui sort de sa colonne":
+        mute9_sans_repli(PG, "fleche", lambda rv: vrai_fleche(rv).replace(" ", C.NBSP), LONG9),
     # (relecture NA6) le code de ``fleche`` lui-même, réécrit depuis sa source : la valeur signée ; la condition sur la valeur
     "la valeur signée (abs() retiré du code de fleche)": mute9(PG, "fleche", mutee9(vrai_fleche, "abs(fl['valeur'])", "fl['valeur']"),
                                                                DEB9),
@@ -981,6 +1003,12 @@ MISE9 = {
     'PRS-C · ec3': ([(1.0, False, (1, 2))], [(1.0, False, (1, 2))]),
 }
 MISE9["la méthode historique seule"] = ([(MP.AIR_SERRE, False, (1, 2))], [(MP.AIR, False, (1, 2))])     # (la ligne : 14/12/2026)
+# (NA7, 14/12/2026 : le resserrement au plus près, la règle du kit — le test SUIT le kit) une note resserrée garde le PLUS
+# GRAND air de la suite 0,9 … 0,2 qui retire sa page légère (tests/test_note_a3.py § 15), rien d'autre ne bouge (pages,
+# récapitulatif, conclusion) : « la méthode historique seule » avec les taux passe de 0,2 à 0,9 ; « PRS-C · historique »
+# à 0,5 (avec les taux) et 0,7 (sans) ; « l'Eurocode seul » et « R2 · ec3 » sans les taux restent à 0,2 (0,3 garde leur page)
+MISE9["la méthode historique seule"] = ([(0.9, False, (1, 2))], [(MP.AIR, False, (1, 2))])
+MISE9["PRS-C · historique"] = ([(0.5, False, (1, 2))], [(0.7, False, (1, 2))])
 
 
 def mise9(sortie):
@@ -992,8 +1020,8 @@ ecarts_mise9 = {n_: ((mise9(SORTIES[n_]), mise9(SORTIES_SANS[n_])), MISE9.get(n_
                 if (mise9(SORTIES[n_]), mise9(SORTIES_SANS[n_])) != MISE9.get(n_)}
 chk(f"la mise en page des {len(SORTIES)} notes de la suite, avec et sans les taux, barre par barre (l'air, le récapitulatif "
     "entier, la page et la colonne de la conclusion), est celle d'avant la ligne de la flèche (adf7d2e), sauf « la méthode "
-    "historique seule » avec les taux : resserrée (air 0,2) pour rester sur une page", not ecarts_mise9 and set(SORTIES) == set(MISE9),
-    ecarts_mise9)
+    "historique seule » avec les taux : resserrée pour rester sur une page — au plus près depuis le 14/12/2026 (air 0,9), "
+    "comme « PRS-C · historique » (0,5 et 0,7)", not ecarts_mise9 and set(SORTIES) == set(MISE9), ecarts_mise9)
 PG.recap_fin = lambda el, rv, sans: (lambda L: L[:-1] + [x for x in L if x[0].startswith(FLECHE9)] * 2 + L[-1:])(
     vrai_recap_fin9(el, rv, sans))
 P._RESULTATS.clear()
@@ -1007,6 +1035,198 @@ chk("mutation — la ligne de la flèche trois fois (deux lignes de plus au réc
     mise9(mise_mut9) != MISE9["PRS-C · ec3"][0]
     and [rd.note.pages for rd in mise_mut9[3]] == [rd.note.pages for rd in SORTIES["PRS-C · ec3"][3]],
     (mise9(mise_mut9), MISE9["PRS-C · ec3"][0]))
+
+# ---------------------------------------------------------------- 10. le nom de la combinaison d'un tenant (14/12/2026)
+# La console comprimée K1 finissait son récapitulatif sur « … flexion composée · G + », « Q » seul sur la ligne suivante (la
+# pastille NON OK réduit la ligne). Le nom de la combinaison que le moteur nomme reste d'un tenant dans la ligne finale et
+# dans la ligne de la flèche (``note_profil_page.tenant`` : ses espaces insécables, la présentation seulement) — lu sur le
+# PDF : chaque nom entier sur UNE ligne de texte, pour chaque barre de chaque note de la suite, avec et sans les taux.
+print("== 10. le nom de la combinaison d'un tenant en fin de récapitulatif")
+_DEBUT10 = ("Taux maximal ", "Dimensionnant : ", FLECHE9)
+
+
+def lignes10(octets, rd):
+    """Les lignes de texte des pages de calcul de la barre ``rd`` : [(page, x0, y0, texte normalisé)], dans l'ordre."""
+    out = []
+    with pymupdf.open(stream=octets, filetype="pdf") as d_:
+        for p_ in range(rd.debut, rd.debut + rd.note.pages):
+            for b in d_[p_ - 1].get_text("dict")["blocks"]:
+                for ln in b.get("lines", []):
+                    t_ = O.norm("".join(s["text"] for s in ln["spans"])).strip()
+                    if t_:
+                        out.append((p_, ln["bbox"][0], ln["bbox"][1], t_))
+    return sorted(out, key=lambda x: (x[0], round(x[1]), x[2]))
+
+
+def bloc10(ls, debut):
+    """La ligne de fin qui commence par ``debut`` et ses suites (même page, même abscisse, à l'interligne des lignes de
+    fin) : [textes] ; None si le document n'en a pas exactement une."""
+    tetes = [i for i, x in enumerate(ls) if x[3].startswith(debut)]
+    if len(tetes) != 1:
+        return None
+    bloc = [ls[tetes[0]]]
+    for x in ls[tetes[0] + 1:]:
+        if x[0] != bloc[-1][0] or abs(x[1] - bloc[-1][1]) >= 1:
+            continue
+        if 0 < x[2] - bloc[-1][2] < MP.LEAD_TAB + 1 and not x[3].startswith(_DEBUT10):
+            bloc.append(x)
+        else:
+            break
+    return [x[3] for x in bloc]
+
+
+def coupes10(etat, sortie):
+    """(les groupes coupés : [(barre, ligne, groupe, les lignes lues)], les groupes lus entiers) dans la ligne finale (le
+    nom de la combinaison) et la ligne de la flèche (le nom de la combinaison ; relecture NA7, son abscisse « x = 3,00 m »)
+    de chaque barre du document ``sortie``."""
+    octets, _ps, _f, rds = sortie
+    f_, n_ = [], 0
+    for (el, rv, r), rd in zip(barres(etat), rds):
+        noms = []
+        _k, v = PG.dimensionnante(rv)
+        if v is not None and v.get("combinaison"):
+            noms.append(("finale", v["combinaison"]))
+        fl = (rv.get("statique") or {}).get("fleche")
+        if fl and fl.get("valeur"):
+            noms.append(("flèche", fl["combinaison"]))
+            if fl.get("x") is not None:
+                noms.append(("abscisse", f"x = {C.fr(fl['x'], 2)} m"))
+        ls = lignes10(octets, rd)
+        for quoi, comb in noms:
+            bloc = bloc10(ls, _DEBUT10[:2] if quoi == "finale" else FLECHE9)
+            if bloc is None:
+                f_.append((rd.nom, quoi, comb, "pas une ligne de fin, ou plusieurs"))
+                continue
+            n_ += 1
+            if not any(O.norm(comb) in x for x in bloc):
+                f_.append((rd.nom, quoi, comb, [x[-50:] for x in bloc]))
+    return f_, n_
+
+
+c10 = {n_: coupes10(ETATS[n_], SORTIES[n_]) for n_ in SORTIES}
+c10s = {n_: coupes10(ETATS[n_], SORTIES_SANS[n_]) for n_ in SORTIES_SANS}
+c10l = [coupes10(LONG9, faire(LONG9)), coupes10(LONG9, faire(LONG9, dict(INFOS, sans_taux=True)))]
+K1 = "une console comprimée (N + M non couvert)"
+k1_10 = bloc10(lignes10(SORTIES[K1][0], SORTIES[K1][3][0]), "Taux maximal ")
+lus10 = sum(x[1] for x in list(c10.values()) + list(c10s.values()) + c10l)
+chk(f"les {len(SORTIES)} notes de la suite et la barre aux quatre cas de 12 caractères, avec et sans les taux : le nom de la "
+    f"combinaison de la ligne finale et de la ligne de la flèche, d'un tenant, sur une ligne ({lus10} noms lus) ; la console "
+    f"comprimée K1 finit sur « … flexion composée · », puis « G + Q » entier",
+    all(not x[0] for x in list(c10.values()) + list(c10s.values()) + c10l) and lus10 >= 80
+    and k1_10 is not None and len(k1_10) == 2 and k1_10[0].endswith("composée ·") and k1_10[1] == "G + Q",
+    ({n_: x[0][:2] for n_, x in list(c10.items()) + list(c10s.items()) if x[0]}, [x[0][:2] for x in c10l], k1_10))
+vrai_tenant10 = PG.tenant
+PG.tenant = lambda combinaison: combinaison                 # des espaces ordinaires
+P._RESULTATS.clear()
+try:
+    k1_m10 = coupes10(NOTES[K1], faire(NOTES[K1]))
+finally:
+    PG.tenant = vrai_tenant10
+    P._RESULTATS.clear()
+chk(f"mutation — le nom écrit avec des espaces ordinaires : K1 coupe à nouveau « G + » / « Q », le contrôle rougit "
+    f"({k1_m10[0][:1]})", bool(k1_m10[0]), k1_m10)
+# (relecture NA7, 15/12/2026) L'ABSCISSE de la flèche d'un tenant : « x = 3,00 m » ne se coupe plus en « …, x = » /
+# « 3,00 m » ni en « …, x » / « = 3,00 m » (``fleche`` : ses espaces insécables) — deux barres dont les trois actions
+# variables ont des noms longs le faisaient (huit lettres en impression « deux », douze en « historique ») ; la ligne ne
+# se replie plus qu'après la virgule.
+_NATURES10 = ("exploitation_B", "neige", "vent")
+
+
+def longue10(n_lettres, impression):
+    """La barre neuve, ses trois actions variables nommées de ``n_lettres`` lettres (« ABCDEFG0 »…)."""
+    s_ = [("nom", "X1"), ("methodes", impression)]
+    for i, nat in enumerate(_NATURES10, start=1):
+        s_ += ([] if i == 1 else [("cas/+", 1)]) + [(f"cas/{i}/nom", "ABCDEFGHIJKL"[:n_lettres - 1] + str(i - 1)),
+                                                  (f"cas/{i}/nature", nat)] + ([] if i == 1 else [(f"cas/{i}/charges/0/v", "2")])
+    return note(*s_)
+
+
+X10 = {"trois actions de huit lettres, « deux »": longue10(8, "deux"),
+       "trois actions de douze lettres, « historique »": longue10(12, "historique")}
+S10 = {n_: faire(e_) for n_, e_ in X10.items()}
+x10 = {n_: coupes10(X10[n_], s_) for n_, s_ in S10.items()}
+xl10 = {n_: bloc10(lignes10(s_[0], s_[3][0]), FLECHE9) for n_, s_ in S10.items()}
+chk("l'abscisse de la flèche d'un tenant : " + " ; ".join(f"{n_} : « {' » / « '.join(x_[-40:] for x_ in (b_ or []))} »"
+                                                       for n_, b_ in xl10.items())
+    + " — la ligne se replie après la virgule, « x = 3,00 m » entier",
+    all(not x_[0] and x_[1] == 3 for x_ in x10.values())
+    and all(b_ is not None and len(b_) == 2 and b_[0].endswith(",") and b_[1] == "x = 3,00 m" for b_ in xl10.values()),
+    (x10, xl10))
+vrai_fleche10 = PG.fleche
+PG.fleche = mutee9(vrai_fleche10, 'f", x{C.NBSP}={C.NBSP}{M.m(fl[\'x\'])}{C.NBSP}m"', 'f", x = {M.m(fl[\'x\'])}{C.NBSP}m"')
+P._RESULTATS.clear()
+try:
+    x_m10 = {n_: coupes10(e_, faire(e_))[0] for n_, e_ in X10.items()}
+finally:
+    PG.fleche = vrai_fleche10
+    P._RESULTATS.clear()
+chk(f"mutation — l'abscisse écrite avec des espaces ordinaires (le code de fleche) : les deux barres coupent à nouveau "
+    f"« x = 3,00 m », le contrôle rougit ({[x_[0][2:] for x_ in x_m10.values() if x_]})", all(x_m10.values()), x_m10)
+
+# ---------------------------------------------------------------- 11. un document à plusieurs barres resserrées (NA7)
+# (relecture NA7, 15/12/2026) Un document à plusieurs barres dessine chaque note à la disposition que ``ranger`` a choisie
+# sur son brouillon (``note_profil_a3`` : ``NoteA3(page, air=n.air, recap_entier=n.recap_entier)``) ; aucun document de la
+# suite n'avait de barre resserrée à un air INTERMÉDIAIRE, ni AIR ni AIR_SERRE. Trois barres d'une page en méthode ELS
+# seule (H1 ; HA, un HEA 240 de 5,00 m, G 9, Q 4 ; B3, un HEB 200), avec et sans les taux : chaque barre a l'air de son
+# brouillon, au moins deux sont resserrées au-dessus de 0,2, et ses pages (mots, positions, tailles, polices) sont celles
+# du document de la barre seule. Mutation : le document redessine chaque note sans l'air de son brouillon → rougit.
+print("== 11. un document à plusieurs barres resserrées")
+import io  # noqa: E402
+
+MULTI11 = note(("methodes", "historique"), ("nom", "H1"),
+               barres=((("nom", "HA"), ("profil", "HEA 240"), ("travees/0", "5"), ("cas/0/charges/0/v", "9"),
+                        ("cas/1/charges/0/v", "4")),
+                       (("nom", "B3"), ("profil", "HEB 200"))))
+
+
+def spans11(octets, rd):
+    """Les textes des pages de calcul de la note ``rd`` : par page, [(texte, boîte, taille, police)]."""
+    with pymupdf.open(stream=octets, filetype="pdf") as d_:
+        return [[(s["text"], tuple(round(v, 2) for v in s["bbox"]), round(s["size"], 2), s["font"])
+                 for b in d_[rd.debut - 1 + k].get_text("dict")["blocks"] for ln in b.get("lines", []) for s in ln["spans"]]
+                for k in range(rd.note.pages)]
+
+
+def brouillon11():
+    d_ = N3.Doc(io.BytesIO(), MP.A3L, title="")
+    d_.new_page(MP.A3L)
+    return d_
+
+
+def fautes11(sans):
+    """Les fautes du document à trois barres (avec ou sans les taux) : (fautes, [(barre, air, pages)])."""
+    infos = dict(INFOS, sans_taux=sans)
+    o_, _ps, _f, rds_ = faire(MULTI11, infos)
+    e_ = P.normaliser(copy.deepcopy(MULTI11))
+    f_, airs_ = [], []
+    for i, rd in enumerate(rds_):
+        _d, n_ = MP.ranger(rd.page, brouillon11)
+        o1, _p1, _f1, rds1 = faire(P.etat_de([copy.deepcopy(e_["elements"][i])], impression=e_[P.IMPRESSION]), infos)
+        airs_.append((rd.nom, rd.note.air, rd.note.pages))
+        if (rd.note.air, rd.note.recap_entier, rd.note.pages) != (n_.air, n_.recap_entier, n_.pages):
+            f_.append((rd.nom, "pas la disposition du brouillon", (rd.note.air, rd.note.pages), (n_.air, n_.pages)))
+        if spans11(o_, rd) != spans11(o1, rds1[0]):
+            f_.append((rd.nom, "ses pages ne sont pas celles de la barre seule"))
+    return f_, airs_
+
+
+m11 = {sans: fautes11(sans) for sans in (False, True)}
+serrees11 = [a_ for x_ in m11.values() for a_ in x_[1] if MP.AIR_SERRE < a_[1] < MP.AIR]
+chk("un document à trois barres d'une page (ELS seule), avec et sans les taux : chaque barre à la disposition de son brouillon, "
+    "ses pages celles de la barre seule ; resserrées à un air intermédiaire : "
+    + ", ".join(f"{b_} {str(a_).replace('.', ',')}" for b_, a_, _p in serrees11),
+    all(not x_[0] for x_ in m11.values()) and len(serrees11) >= 2 and all(a_ in MP.AIRS for _b, a_, _p in serrees11),
+    {k_: x_ for k_, x_ in m11.items()})
+vrai_noteA3_11 = N3.NoteA3
+N3.NoteA3 = lambda p, style=None, air=None, recap_entier=False: vrai_noteA3_11(p, style, recap_entier=recap_entier)
+P._RESULTATS.clear()
+try:
+    m11_m = fautes11(False)
+finally:
+    N3.NoteA3 = vrai_noteA3_11
+    P._RESULTATS.clear()
+chk(f"mutation — le document redessine chaque note sans l'air de son brouillon : le contrôle rougit ({m11_m[0][:2]})",
+    bool(m11_m[0]), m11_m)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom_, info_ in KO:

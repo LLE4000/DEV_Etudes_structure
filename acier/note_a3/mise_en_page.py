@@ -26,10 +26,14 @@ une page de SUITE — SANS colonne grise (décision du 12/12/2026 : « sur la pr
 mais on n'est pas obligé de l'avoir sur les pages 2, 3, 4 »), trois colonnes de calcul encadrées sur toute la largeur,
 la numérotation continue. Un chapitre n'est jamais coupé ; le récapitulatif, un tableau, CONTINUE dans la colonne
 suivante (« Récapitulatif (suite) ») plutôt que de laisser un blanc. Aucune page de calcul n'est réduite à quelques
-lignes (``ranger`` : la mise en page se resserre — les espaces seulement — quand cela retire une dernière page presque
-vide, sinon le récapitulatif passe entier sur la dernière page). La planche du client a sa propre page
-(``document.ecrire``). Rien n'est tronqué : un texte trop long se replie dans sa colonne ; un mot qui ne tiendrait pas
-dans la sienne est relevé (``warnings``), comme un débordement vertical ou un texte de dessin sous 6 pt.
+lignes (``ranger`` : la mise en page se resserre — les espaces seulement, et depuis le 14/12/2026 juste de ce qu'il
+faut — quand cela retire une dernière page presque vide, sinon le récapitulatif passe entier sur la dernière page). La
+planche du client a sa propre page (``document.ecrire``). Rien n'est tronqué : un texte trop long se replie dans sa
+colonne ; un mot qui ne tiendrait pas dans la sienne est relevé (``warnings``), comme un débordement vertical ou un
+texte de dessin sous 6 pt. Ce que des espaces insécables lient (un nombre et son unité ; depuis le 14/12/2026, le nom
+d'une combinaison que le client écrit ainsi) ne se coupe pas en fin de ligne ; dans une ligne de fin du récapitulatif,
+un tel groupe plus large que la ligne entière s'y replie à ses espaces plutôt que de sortir de la colonne
+(``_replier_fin``).
 
 Ce qui a été imprimé est relevé, pour les tests : ``blocs_imprimes`` (les vérifications), ``chapitres_imprimes``
 (numéro, clé, page, colonne — la colonne 0 de la page 1 est la colonne grise), ``lignes_imprimees``,
@@ -62,11 +66,16 @@ BOLD = "Carlito-Bold"
 TITRE_HYPOTHESES = "Hypothèses"
 TITRE_RECAP = "Récapitulatif"
 RECAP_MIN = 3                # un récapitulatif coupé garde au moins trois lignes de chaque côté
+INSECABLE = "\u00a0"         # l'espace insécable : ce qu'elle lie ne se coupe pas en fin de ligne (``_replier_fin``)
 # L'AIR de la mise en page : le facteur des espaces entre chapitres, au-dessus d'un titre, sous son filet, autour du
 # titre d'un groupe — jamais la taille du texte, son interligne, ni l'écart d'un texte à son filet. 1 : la mise en page
-# ordinaire ; AIR_SERRE : la mise en page RESSERRÉE, gardée seulement quand elle retire à la note une dernière page de
-# calcul presque vide (``ranger``)
+# ordinaire ; resserrée seulement quand cela retire à la note une dernière page de calcul presque vide (``ranger``,
+# règle 2), AIR_SERRE au plus (80 % des espaces retirés). Depuis le 14/12/2026 (la décision 3 du 12/12/2026 exécutée au
+# plus près : la mise en page se resserre, les espaces seulement) : le PLUS GRAND air de la suite AIRS qui retire encore
+# la page, de AIR − PAS_AIR à AIR_SERRE au dixième (0,9 ; 0,8 ; … ; 0,2) — huit termes, que trois essais départagent
 AIR, AIR_SERRE = 1.0, 0.2
+PAS_AIR = 0.1
+AIRS = tuple(round(AIR - k * PAS_AIR, 1) for k in range(1, round((AIR - AIR_SERRE) / PAS_AIR) + 1))
 LEGERE = 0.5                 # une dernière page de calcul « légère » : elle porte moins d'une demi-colonne
 
 
@@ -74,38 +83,67 @@ def ranger(page, ouvrir, style=None):
     """La note de ``page`` rangée sur ses pages de calcul : ``(d, note)`` — ``ouvrir()`` rend un ``Doc`` neuf dont la
     première page (A3 paysage) est ouverte ; la note y est dessinée, le client y ajoute sa planche.
 
-    Décision du propriétaire du 12/12/2026 : aucune page de calcul ne porte que quelques lignes (la fin du
-    récapitulatif et la conclusion seules), et le texte garde sa taille. La même règle pour toutes les notes :
+    Décision du propriétaire du 12/12/2026 (``docs/assemblages/ASSEMBLAGES_MOTEUR.md``, « Lot du 12/12/2026 »,
+    décision 3) : aucune page de calcul ne porte que quelques lignes (la fin du récapitulatif et la conclusion seules) ;
+    la mise en page se resserre, les espaces seulement, et le texte garde sa taille. Exécutée au plus près depuis le
+    14/12/2026 : les espaces ne se resserrent que de ce qu'il faut. La même règle pour toutes les notes :
 
     1. la mise en page ordinaire (``AIR``) ;
-    2. si sa dernière page de calcul est LÉGÈRE (moins d'une demi-colonne), la mise en page RESSERRÉE (``AIR_SERRE`` :
-       les espaces seulement) — gardée si elle retire cette page à la note ;
+    2. si sa dernière page de calcul est LÉGÈRE (moins d'une demi-colonne) et que la mise en page la plus serrée
+       (``AIR_SERRE`` : les espaces seulement) retire cette page à la note, le PLUS GRAND air de la suite ``AIRS``
+       (0,9 … 0,2) qui la retire encore (``_resserrer``) ; sinon, la mise en page ordinaire reste ;
     3. si, dans la mise en page retenue, le récapitulatif passerait d'une page à la suivante (la dernière page n'en
        porterait que la fin et la conclusion), il ne se coupe pas : il passe ENTIER sur la dernière page, avec la
-       conclusion."""
+       conclusion.
+
+    Le coût : une construction (règle 1), deux quand la règle 2 essaie ``AIR_SERRE`` sans retirer la page (comme avant
+    le 14/12/2026), cinq quand elle resserre (trois de plus qu'avant), une de plus pour la règle 3."""
     d = ouvrir()
     n = NoteA3(page, style)
     n.construire(d)
-    air = AIR
     if n.pages > 1 and n.derniere_page() < LEGERE:
-        d2 = ouvrir()
-        n2 = NoteA3(page, style, air=AIR_SERRE)
-        n2.construire(d2)
-        if n2.pages < n.pages:
-            d, n, air = d2, n2, AIR_SERRE
+        d, n = _resserrer(page, ouvrir, style, d, n)
     if n.recap_entre_pages():                    # (la règle 3 vaut aussi pour la mise en page resserrée retenue)
         d = ouvrir()
-        n = NoteA3(page, style, air=air, recap_entier=True)
+        n = NoteA3(page, style, air=n.air, recap_entier=True)
         n.construire(d)
     return d, n
+
+
+def _resserrer(page, ouvrir, style, d, n):
+    """La règle 2 de ``ranger`` (14/12/2026). ``(d, n)`` : la mise en page ordinaire, dont la dernière page de calcul est
+    légère. Si même ``AIR_SERRE`` ne retire pas cette page, elle reste telle quelle ; sinon, la mise en page au PLUS
+    GRAND air de ``AIRS`` qui donne les pages d'``AIR_SERRE`` (le compte des pages de la règle d'avant le 14/12/2026 ne
+    change pas), cherché par DICHOTOMIE : ``AIR_SERRE``, le dernier terme, les donne, ``AIR`` non ; trois essais
+    départagent les huit termes. Moins d'air ne donne jamais plus de pages (NA7 : mesuré au centième, de 0,20 à 1,00, sur
+    les 152 notes des suites où la règle s'applique) ; si cela arrivait, l'air retenu donnerait toujours ces pages — il
+    pourrait seulement ne pas être le plus grand."""
+    def essai(air):
+        d_ = ouvrir()
+        n_ = NoteA3(page, style, air=air)
+        n_.construire(d_)
+        return d_, n_
+    retenue = essai(AIR_SERRE)
+    pages = retenue[1].pages
+    if pages >= n.pages:
+        return d, n
+    donne, garde = len(AIRS) - 1, -1             # AIRS[donne] donne ces pages ; AIRS[garde] (−1 : AIR) ne les donne pas
+    while donne - garde > 1:
+        k = (donne + garde) // 2
+        x = essai(AIRS[k])
+        if x[1].pages <= pages:
+            donne, retenue = k, x
+        else:
+            garde = k
+    return retenue
 
 
 class NoteA3:
     """Compose les pages A3 d'une ``Page`` sur un ``ndc_pdf.kit.Doc`` dont la première page est ouverte (A3 paysage).
     Après ``construire`` : ``warnings`` (débordements, mots trop longs pour leur colonne, texte de dessin sous 6 pt :
     vide si tout tient), les relevés de ce qui a été imprimé (voir l'en-tête), ``pages``. ``air`` : le facteur des
-    espaces (``AIR``, ``AIR_SERRE``) ; ``recap_entier`` : le récapitulatif ne passe pas d'une page à la suivante (il
-    peut toujours continuer dans la colonne suivante de la même page) — voir ``ranger``."""
+    espaces (``AIR`` ; resserrée, un terme de ``AIRS``) ; ``recap_entier`` : le récapitulatif ne passe pas d'une page à
+    la suivante (il peut toujours continuer dans la colonne suivante de la même page) — voir ``ranger``."""
 
     def __init__(self, page, style=None, air=None, recap_entier=False):
         self.P = page
@@ -491,7 +529,7 @@ class NoteA3:
             txt, ok = fin[0], fin[1]
             num = str(fin[2]) if len(fin) > 2 and fin[2] else ""
             vt = "" if ok is None else verdict(ok)
-            ls = d.wrap(txt, BOLD, S_TAB, fr.x1 - x_v - d.w(vt, BOLD, S_TAB) - 10)
+            ls = _replier_fin(d, txt, BOLD, S_TAB, fr.x1 - x_v - d.w(vt, BOLD, S_TAB) - 10)
             for j, ln in enumerate(ls):
                 fr.down(LEAD_TAB)
                 if dessiner:
@@ -670,6 +708,21 @@ class NoteA3:
                 self.warnings.append(f"cadre {i + 1}, page {self.pages} : {fr.overflow():.0f} pt")
             k += 1
         return self.warnings
+
+
+def _replier_fin(d, txt, police, taille, largeur):
+    """Une ligne de fin du récapitulatif repliée dans ``largeur`` à ses espaces ordinaires (``Doc.wrap``) : ce que des
+    espaces insécables lient ne se coupe pas — un nombre et son unité ; (14/12/2026) le nom d'une combinaison, « G + Q »,
+    que le client écrit ainsi pour qu'il ne finisse plus une ligne sur « G + ». Un tel groupe plus large que la ligne
+    entière (une combinaison de six cas aux noms de douze lettres) sortirait de la colonne : ses insécables, à lui seul,
+    deviennent des espaces ordinaires, et il se replie avec le reste du texte. Sans groupe trop large, le texte se replie
+    exactement comme avant (``Doc.wrap``)."""
+    def trop_large(mot):
+        return INSECABLE in mot and d.w(mot, police, taille) > largeur
+    mots = txt.split(" ")
+    if any(trop_large(m) for m in mots):
+        txt = " ".join(m.replace(INSECABLE, " ") if trop_large(m) else m for m in mots)
+    return d.wrap(txt, police, taille, largeur)
 
 
 def _sans_dessin(b):

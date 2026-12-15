@@ -6,7 +6,8 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 **soudures** (le flambement n'a pas encore de note). Les décisions sont celles du 10/12/2026 et du 12/12/2026
 (`docs/assemblages/ASSEMBLAGES_MOTEUR.md`, « Lot du 12/12/2026 ») ; ce document dit comment s'en servir.
 
-**En ligne** : 14/12/2026 : NA3, NA4 et NA5 en ligne (adf7d2e).
+**En ligne** : 14/12/2026 : NA3, NA4 et NA5 en ligne (adf7d2e) ; NA6 en ligne le 14/12/2026 à 19:22 (01d0cac). NA7
+part de cette version.
 
 ## Ce que la note est (et ne négocie pas)
 
@@ -18,7 +19,8 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 - Chaque vérification : titre numéroté, référence, taux à une décimale (la règle de l'écran du site) et OK / NON OK ;
   ligne « où / quoi » ; lignes formule | valeurs remplacées | résultat et unité ; dernière ligne η = Ed/Rd. Aucune
   formule retirée faute de place : la note prend une page de plus (deux au plus quand c'est possible) ; le texte garde
-  sa taille ; seuls les espaces se resserrent pour ne pas laisser une page de quelques lignes.
+  sa taille ; seuls les espaces se resserrent, juste de ce qu'il faut (NA7), pour ne pas laisser une page de quelques
+  lignes.
 - Le récapitulatif finit par « Taux maximal … — dimensionnant : … » ; la conclusion est le verdict et TOUTES les
   réserves ouvertes, nommées. Sans les taux : aucun pourcentage.
 - Pas de blabla : aucune phrase qui ne dit rien, aucune information écrite deux fois (une hypothèse ne répète pas un
@@ -38,7 +40,7 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 | `feuille.py` | le papier, les marges, les colonnes ; (NA5 2/4) `Ecriture` : la toile sur laquelle le kit écrit, chaque texte écrit, mesuré, replié ou raccourci avec les unités de l'A3 (`developpement.unites`) — la page de calcul, la garde, le récapitulatif |
 | `page.py` | la description d'une page : `Page`, `Bloc` (un chapitre ; `verdict` faux : une vérification que le moteur donne en information, son taux en gris et « hors verdict » à la place de OK / NON OK — ou `mot`, le mot de l'écran : « bloqué », « non couvert », « hors domaine »), `Ligne`, `Sens`, `Tableau`, `Limites`, `Groupe`, `Vue` ; (NA5) `TableauCalcul` (`Colonne`, `Rangee`) et `Figure` (la carte des cornières, les contraintes dans la section du choix de profilé ; NA5 4/4 : `flottante`, un dessin qui peut suivre son chapitre) |
 | `tableau_calcul.py` | (NA5) le TABLEAU DE CALCUL : une ligne par coupe, une colonne par grandeur, la FORMULE dans l'en-tête (trois bandes alignées : symbole, formule repliée à ses espaces si le tableau ne tiendrait pas, unité), les cases alignées à droite, le taux et le verdict de chaque ligne ; relevé `tableaux_imprimes` |
-| `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) ; une unité plus large que sa colonne (« kg/(mm·cm) », « N·mm/mm ») pousse le résultat à gauche, rien ne sort de la colonne (`_x_resultats`, NA4 4/7) ; (NA5) une `Figure` dans une colonne de calcul, à sa largeur, son texte à 7 pt (`dessins.tailler`), relevé `figures_posees` ; (NA5 4/4) un chapitre qui ne tient pas avec son dessin `flottante` mais tiendrait sans lui est posé entier sans le dessin, qui ouvre la colonne suivante sous sa légende « <titre> (§ n) » (`_sans_dessin`, `_figure_suite`) |
+| `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) ; une unité plus large que sa colonne (« kg/(mm·cm) », « N·mm/mm ») pousse le résultat à gauche, rien ne sort de la colonne (`_x_resultats`, NA4 4/7) ; (NA5) une `Figure` dans une colonne de calcul, à sa largeur, son texte à 7 pt (`dessins.tailler`), relevé `figures_posees` ; (NA5 4/4) un chapitre qui ne tient pas avec son dessin `flottante` mais tiendrait sans lui est posé entier sans le dessin, qui ouvre la colonne suivante sous sa légende « <titre> (§ n) » (`_sans_dessin`, `_figure_suite`) ; (NA7) le resserrement juste de ce qu'il faut : le plus grand air de `AIRS` (0,9 … 0,2, au dixième : `PAS_AIR`) qui retire la page légère, par dichotomie (`_resserrer`) ; une ligne de fin du récapitulatif ne coupe pas un groupe insécable (`INSECABLE`), sauf s'il est plus large qu'elle (`_replier_fin`) |
 | `dessins.py` | la colonne du dessin (taille des vues, texte à 7 pt ; une vue qui n'atteint pas 7 pt garde son plus grand dessin lisible à `T_LISIBLE` = 6,2 pt) et le contrat `Dessinateur` |
 | `composer.py` | lignes, limites, tableaux, numérotation, renvois, récapitulatif, casse d'un symbole, signe moins |
 | `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes` (un facteur d'unités « /1e5 », « *1e3 » d'un gabarit quitte la forme littérale et s'écrit « 10⁵ », « 10³ » dans les valeurs ; « pi**2 » s'écrit « π² »), `unite` et `unites` (LA règle des unités de l'A3, `UNITES_A3` : N/mm², et depuis le 13/12/2026 les moments en « kNm ») ; un `Taux` qui porte `ecrire()` s'écrit par la règle de SON écran (les soudures : `affichage.taux_texte`, deux décimales près de 100 %) |
@@ -162,7 +164,8 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
    `tests/test_note_a3_substitutions.py` (les nouvelles lignes évaluées) ; aucun taux ne change.
 4. **À trancher par le propriétaire** (rien n'est changé ; trois points de cette liste — les contraintes dans la section,
    la page de récapitulatif, l'unité des moments — sont tranchés le 13/12/2026 et sont des DÉCISIONS : « Lot du 13/12/2026
-   (NA5) » ci-dessous ; la flèche d'une barre est tranchée le 14/12/2026 : « Lot du 14/12/2026 (NA6) ») :
+   (NA5) » ci-dessous ; la flèche d'une barre est tranchée le 14/12/2026 : « Lot du 14/12/2026 (NA6) » ; la mise en page
+   resserrée est exécutée au plus près le 14/12/2026 : « Lot du 14/12/2026 (NA7) ») :
    - le taux des soudures près de 100 % : deux décimales, la règle de leur écran (« 99,96 % »), quand les autres notes en
      écrivent une ;
    - les termes sous 0,1 écrits à trois chiffres significatifs (« 0,0761 ») : juste à l'arrondi d'affichage près (la
@@ -182,10 +185,16 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
      donnerait L/383). Aucune ligne ne dit quel L. Écrire « 2L/… » comme la bibliothèque (`docs/site/BIBLIOTHEQUE_AUTRES.md`,
      PBA-02), ou « L/… » avec sa base, que le moteur NOMME (la longueur, son origine, la zone du maximum) et que l'écran et
      la note écrivent ensemble ; la correction part du moteur (aucun calcul ne change dans le lot NA6) ;
-   - (NA6) la mise en page resserrée (`AIR_SERRE`) que la ligne de la flèche déclenche sur trois barres imprimées
-     « méthode ELS seule », d'une page avec les taux (la barre neuve : ses titres de chapitre se rapprochent des lignes qui
-     les précèdent), et le récapitulatif coupé pour trois lignes d'une note sans les taux : garder, ou un resserrement
-     gradué dans le kit (toutes les notes acier changeraient).
+   - (NA6) le récapitulatif coupé pour trois lignes d'une note sans les taux (HEB 260 S235, 5,50 m, N = 120 kN, Eurocode
+     3 seul : page 3, trois lignes en bas de la colonne 1, la fin et la conclusion en tête de la colonne 2 sous
+     « Récapitulatif (suite) », la règle `RECAP_MIN` du kit ; NA7 ne la change pas) : garder, ou ne couper un
+     récapitulatif que s'il en reste davantage de chaque côté (il passerait entier à la colonne suivante). La mise en page
+     resserrée que la ligne de la flèche déclenchait sur trois barres « méthode ELS seule » n'est plus à trancher : le
+     kit resserre juste de ce qu'il faut depuis le 14/12/2026 (NA7 : air 0,9, les titres respirent) ;
+   - (NA7) le blanc qui grandit au milieu de quelques notes resserrées au plus près (« Lot du 14/12/2026 (NA7) », les
+     effets) : garder le plus grand air qui retire la page ; ou départager les airs qui donnent les mêmes pages par le
+     blanc des colonnes du milieu ; ou chercher l'air au vingtième (0,05). Les deux derniers coûtent au moins une
+     construction de plus par note resserrée.
 5. **Code mort** (gardé jusqu'à la validation en ligne) : celui listé au « Branchement » ; ce lot n'en ajoute pas et
    retire un import que plus rien n'utilisait (`Sub` dans `acier/soudures/developpement.py`).
 6. **Décision du propriétaire (13/12/2026, « Non, pas pour le moment »)** : les notes béton et bois (la planche du kit
@@ -300,10 +309,113 @@ taux, sans « % » ; la mise en page de chaque note de la suite ; treize mutatio
 récapitulatif et la conclusion descendent d'une ligne (de deux quand la ligne se replie). Trois barres imprimées
 « méthode ELS seule », d'une page avec les taux (la barre neuve ; un HEA 240 de 5,00 m, G 9 et Q 4 kN/m ; un IPE 360 de
 9,00 m, G 6 et Q 2 kN/m), auraient gagné une page presque vide (la barre neuve : 0,19 colonne) : le kit les garde sur une
-page en resserrant les espaces (`AIR_SERRE`, règle du 12/12/2026). Une note sans les taux (HEB 260 S235, 5,50 m, N =
-120 kN, Eurocode 3 seul) coupe son récapitulatif : trois lignes, la fin et la conclusion passent en colonne suivante sous
-« Récapitulatif (suite) » (`RECAP_MIN`, la règle du kit). Ni le kit ni le moteur ne changent : les taux sont identiques au
-bit près à adf7d2e ; les notes des cornières, des soudures et des assemblages aussi.
+page en resserrant les espaces (`AIR_SERRE`, règle du 12/12/2026 ; depuis NA7, juste de ce qu'il faut : air 0,9, « Lot
+du 14/12/2026 (NA7) »). Une note sans les taux (HEB 260 S235, 5,50 m, N = 120 kN, Eurocode 3 seul) coupe son
+récapitulatif : trois lignes, la fin et la conclusion passent en colonne suivante sous « Récapitulatif (suite) »
+(`RECAP_MIN`, la règle du kit). Ni le kit ni le moteur ne changent : les taux sont identiques au bit près à adf7d2e ; les
+notes des cornières, des soudures et des assemblages aussi.
+
+## Lot du 14/12/2026 (NA7) : resserrer juste ce qu'il faut ; le nom de la combinaison d'un tenant
+
+**La règle** (14/12/2026) : l'exécution au plus près de la décision du propriétaire du 12/12/2026
+(`docs/assemblages/ASSEMBLAGES_MOTEUR.md`, « Lot du 12/12/2026 », décision 3 : aucune page de calcul ne porte que quelques
+lignes ; la mise en page se resserre, les espaces seulement ; le texte garde sa taille). Ce n'est pas une décision
+nouvelle : elle sera montrée au propriétaire avant la mise en ligne. **La mise en page la moins resserrée qui retire la
+page légère** (`mise_en_page.ranger`, la même règle pour toutes les notes acier) :
+
+1. la mise en page ordinaire (air 1) ;
+2. si sa dernière page de calcul porte moins d'une demi-colonne (`LEGERE`) et que la mise en page la plus serrée
+   (`AIR_SERRE` = 0,2 : 80 % des espaces retirés) retire cette page, le PLUS GRAND air de la suite `AIRS` (0,9 ; 0,8 ; … ;
+   0,2, au dixième : `PAS_AIR`) qui la retire encore, cherché par dichotomie (`_resserrer` : trois essais départagent les
+   huit termes) ; sinon l'air 1 reste. Avant le 14/12/2026 : `AIR_SERRE` d'un coup, ou rien ;
+3. si le récapitulatif passait d'une page à la suivante, il passe entier sur la dernière page, à l'air retenu.
+
+Seuls les espaces bougent (au-dessus d'un titre, sous son filet, entre deux chapitres, autour d'un titre de groupe), jamais
+la taille du texte ni son interligne. *Le pas* : mesuré au centième (air de 0,20 à 1,00) sur les 152 notes des suites où
+la règle 2 s'applique, moins d'air ne donne jamais plus de pages ; à coût maximal égal, l'écart moyen au meilleur air
+possible vaut 0,053 (au plus 0,09) pour la dichotomie au dixième, 0,087 (au plus 0,18) pour la suite 0,8 ; 0,6 ; 0,4 ;
+0,2, et 0,39 pour le tout ou rien. *Le coût* : cinq constructions au lieu de deux pour une note resserrée (même quand son
+meilleur air reste 0,2), aucune de plus pour les autres ; sous CPython, le rangement d'une note resserrée passe de 163 à
+419 ms en moyenne (plus lent dans le navigateur, sous Pyodide).
+
+**Les effets** (les 1 952 documents que font les neuf suites des notes, avec et sans les taux, contre 01d0cac ; 8 refus,
+les mêmes des deux côtés) :
+
+- 114 notes distinctes étaient resserrées à 0,2 (79 assemblages, 20 cornières, 15 choix de profilé, aucune soudure) ; 81
+  passent à 0,3 … 0,9, 33 restent à 0,2 (leur meilleur air est sous 0,3) ; 83 documents changent d'air. Assemblages :
+  0,9 × 3, 0,8 × 17, 0,7 × 8, 0,6 × 9, 0,5 × 7, 0,4 × 6, 0,3 × 2, 0,2 × 27 ; cornières : 0,9 × 4, 0,8 × 4, 0,7 × 6,
+  0,5 × 2, 0,4 × 4 ; choix de profilé : 0,9 × 5, 0,8 × 2, 0,7 × 1, 0,5 × 1, 0,2 × 6. Par exemple : la platine d'about sur
+  poteau BM4 à 0,8 ; les doubles cornières poutre–poutre BM3 à 0,4, BM2 à 0,2 ; la cornière Pivot 20 à 0,4 ; PRS-C en
+  méthode historique à 0,5 (0,7 sans les taux).
+- Aucune page, aucun récapitulatif entier, aucune conclusion ne change de place ; les mots restent, sauf les intertitres
+  de suite (16 documents d'assemblages) : le titre « (SUITE) » d'un groupe dont un chapitre change de colonne, et, dans 3
+  notes (6 documents : les éclisses « couverture semelles différentes » et « couverture catégorie B », les doubles
+  cornières « corrigé N_compression_M_H_catB »), « Récapitulatif (suite) » : le récapitulatif n'y est plus coupé en deux
+  colonnes. Les autres documents sont identiques à l'octet, hors date et identifiant du PDF.
+- Les trois barres « méthode ELS seule » d'une page (la barre neuve ; un HEA 240 de 5,00 m, G 9 et Q 4 kN/m ; un IPE 360
+  de 9,00 m, G 6 et Q 2 kN/m) : air 0,9 ; mesuré sur les pixels du PDF rendu, le blanc en bas des deux colonnes de calcul
+  passe de 57 et 68 pt à 16 et 9 pt, l'espace au-dessus des titres de chapitre de 2 pt (collés aux lignes η qui précèdent)
+  à 8,5 pt au moins et 10,5 pt en médiane (une note ordinaire : 11,75 pt en médiane).
+- **Le blanc qui grandit** : dans 7 notes (13 documents), plus d'air fait passer un chapitre à la colonne suivante, et le
+  blanc en bas d'une colonne du milieu de la note grandit de plus de 50 pt : les doubles cornières poutre–poutre BM3 (air
+  0,4 : 22 → 145 pt), « corrigé BM3 » (0,4 : 32 → 154 pt) et « corrigé N_compression_M_H_catB » (0,7 : 16 → 70 pt), le
+  cas de `tests/test_note_a3.py:578` (0,5 : 13 → 70 pt), les éclisses « couverture semelles différentes » (0,9 : 36 →
+  91 pt) et « couverture catégorie B » (0,7 : 10 → 64 et 13 → 71 pt), le pied de poteau « gelé tige retirée » sans les
+  taux (0,3 : 10 → 87 pt). Repère : dans les 1 830 notes des suites à l'air 1, le plus grand blanc d'une colonne du
+  milieu vaut 86 pt en médiane, 144 pt au 9e décile, 332 pt au plus. Le blanc total des notes qui changent d'air baisse
+  (médiane 177 → 101 pt). À trancher (lot NA4, point 4).
+
+**Le nom de la combinaison d'un tenant** : dans la ligne finale du récapitulatif du choix de profilé (« Taux maximal … —
+dimensionnant : … ») et dans la ligne de la flèche, la note écrit le nom de la combinaison que le moteur nomme avec des
+espaces insécables (`api_web/note_profil_page.tenant` : la présentation seulement, le nom du moteur ne change pas). La
+console comprimée K1 (deux pages à l'air 1 : elle n'est pas resserrée) finissait sur « … flexion composée · G + », « Q »
+seul dessous ; elle finit sur « … flexion composée · », puis « G + Q ». Les 14 documents des suites qui coupaient un nom
+(« G + » / « Q », « 1,35·G + » / « 1,5·Q », « Poids » / « propre + E ») le gardent entier. L'abscisse de la flèche aussi
+(relecture du lot) : « x = 3,00 m » ne se coupe plus en « x = » / « 3,00 m » ni en « x » / « = 3,00 m » (des barres aux
+noms de cas longs) ; la ligne ne se replie plus qu'après la virgule. Le kit (`mise_en_page._replier_fin`) ne coupe un
+groupe insécable que s'il est plus large que la ligne entière (une combinaison de six cas aux noms de douze lettres), pour
+qu'il ne sorte pas de sa colonne ; sans un tel groupe, la ligne se replie exactement comme avant. Dans le PDF,
+l'insécable s'écrit comme l'espace : une ligne qui n'était pas coupée garde ses octets. Relevé dans les autres notes :
+aucun nom de combinaison coupé (cornières : 1 000 libellés « charge à X ± …, ancrage à Y ± … » ; éclisses : 100 noms ; les
+soudures et les autres assemblages n'en écrivent pas).
+
+*Où* : `acier/note_a3/mise_en_page.py` (`AIRS`, `PAS_AIR`, `_resserrer`, `INSECABLE`, `_replier_fin`) ;
+`api_web/note_profil_page.py` (`tenant`, `nom_dimensionnant`, `fleche`, `recap_fin`). Les documents à plusieurs éléments
+(`api_web/note_profil_a3.py`, `acier/corniere/note_a3.py`, `acier/soudures/note.py`) redessinent chaque note à l'air de
+son brouillon (`NoteA3(page, air=n.air, …)`), inchangés ; les assemblages passent par `document.ecrire`. Le moteur et
+l'écran ne changent pas : les taux sont identiques au bit près à 01d0cac, aucune empreinte de module ne bouge
+(`site/web/js/versions.js`).
+*Preuves* : `tests/test_note_a3.py` § 15 (la suite des airs liée au kit ; chaque note rangée du fichier et les trois
+barres « ELS seule » : le plus grand air de la suite qui retire la page, l'air au-dessus ne la retire pas, les pages
+d'AIR_SERRE ; une note non resserrée garde l'air 1 ; le repli d'un groupe insécable trop large ; une ligne sans groupe
+trop large se replie comme avant ; cinq mutations) ; `tests/test_note_profil.py` § 9 (la mise en page des 28 notes de la
+suite), § 10 (le nom de la combinaison et l'abscisse d'un tenant, lus sur le PDF ; deux mutations), § 11 (un document à
+trois barres resserrées à 0,9 et 0,8 : chacune à l'air de son brouillon, ses pages celles de la barre seule ; une
+mutation).
+
+**La relecture du lot** (deux relecteurs indépendants, 15/12/2026) : dix constats, trois majeurs, aucun n'est une erreur
+de calcul, tous reproduits : (1) le blanc qui grandit au milieu de 7 notes, que le premier commit ne disait pas : écrit
+ci-dessus, à trancher ; (2) `docs/assemblages/ASSEMBLAGES_MOTEUR.md` décrivait encore le tout ou rien : corrigé ; (3)
+cette documentation : cette section, la règle et la liste « À trancher » ; (4) l'abscisse de la flèche coupée, déjà en
+01d0cac : d'un tenant, avec son contrôle ; (5) aucun document des suites n'avait d'élément resserré à un air
+intermédiaire : `tests/test_note_profil.py` § 11 ; (6) la phrase « Il ne faut pas tout contracter en un » citée comme
+fondement du resserrement : elle parle du plan de production (décision 4 du 12/12/2026), la règle des espaces est la
+décision 3 (commentaires du kit et du test corrigés) ; (7) deux exemples faux dans le compte rendu de la réalisation (K1
+n'est pas resserrée ; Pivot 20 est à 0,4) ; (8) « En ligne » ne disait pas NA6 ; (9) les pages avant / après de 18
+documents seulement : planches des notes qui changent, jointes aux livrables ; (10) hors lot, ci-dessous.
+
+**Relevé hors lot** (déjà en 01d0cac, rien n'est changé) :
+
+- le dessin des contraintes dans la section du choix de profilé : l'étiquette « comprimée » touche sa valeur
+  (« comprimée27,71 » : note « tirage 41 » de `tests/test_note_a3_substitutions.py`, page 2, avec et sans les taux ; les
+  boîtes se recoupent de 0,7 pt) ; le contrôle « aucun chevauchement » ne lit pas le texte des dessins ;
+- une note sans les taux des soudures (le cas v1 migré de `tests/test_soudures_note.py:265`) imprime « (« attention » dès
+  85 %) » ;
+- une ligne qui finit sur « = » et dont la valeur passe à la ligne suivante (300 lignes dans les 1 952 documents des
+  suites : « Fz = » / « 25,00 kN » dans une réserve des doubles cornières, « 1,5·hef = » / « 450 mm », « npl = » /
+  « 0,4041 » dans les grandeurs d'algorithme du choix de profilé) ;
+- le point décimal d'une phrase du moteur des soudures, « direction (1.00 ; 0.00), M_x = 1.00 kNm » (un groupe en ligne :
+  note « tirage 5 » de `tests/test_note_a3_substitutions.py`).
 
 ## Points propres au lot suivant
 
