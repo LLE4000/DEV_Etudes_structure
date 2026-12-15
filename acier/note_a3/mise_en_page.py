@@ -70,9 +70,9 @@ INSECABLE = "\u00a0"         # l'espace insécable : ce qu'elle lie ne se coupe 
 # L'AIR de la mise en page : le facteur des espaces entre chapitres, au-dessus d'un titre, sous son filet, autour du
 # titre d'un groupe — jamais la taille du texte, son interligne, ni l'écart d'un texte à son filet. 1 : la mise en page
 # ordinaire ; resserrée seulement quand cela retire à la note une dernière page de calcul presque vide (``ranger``,
-# règle 2), AIR_SERRE au plus (80 % des espaces retirés). Depuis le 14/12/2026 (la décision du 12/12/2026 exécutée au
-# plus près : « Il ne faut pas tout contracter en un ») : le PLUS GRAND air de la suite AIRS qui retire encore la page,
-# de AIR − PAS_AIR à AIR_SERRE au dixième (0,9 ; 0,8 ; … ; 0,3 ; 0,2) — huit termes, que trois essais départagent
+# règle 2), AIR_SERRE au plus (80 % des espaces retirés). Depuis le 14/12/2026 (la décision 3 du 12/12/2026 exécutée au
+# plus près : la mise en page se resserre, les espaces seulement) : le PLUS GRAND air de la suite AIRS qui retire encore
+# la page, de AIR − PAS_AIR à AIR_SERRE au dixième (0,9 ; 0,8 ; … ; 0,2) — huit termes, que trois essais départagent
 AIR, AIR_SERRE = 1.0, 0.2
 PAS_AIR = 0.1
 AIRS = tuple(round(AIR - k * PAS_AIR, 1) for k in range(1, round((AIR - AIR_SERRE) / PAS_AIR) + 1))
@@ -83,10 +83,10 @@ def ranger(page, ouvrir, style=None):
     """La note de ``page`` rangée sur ses pages de calcul : ``(d, note)`` — ``ouvrir()`` rend un ``Doc`` neuf dont la
     première page (A3 paysage) est ouverte ; la note y est dessinée, le client y ajoute sa planche.
 
-    Décision du propriétaire du 12/12/2026 : aucune page de calcul ne porte que quelques lignes (la fin du
-    récapitulatif et la conclusion seules), et le texte garde sa taille — exécutée au plus près depuis le 14/12/2026
-    (« Il ne faut pas tout contracter en un ») : les espaces ne se resserrent que de ce qu'il faut. La même règle pour
-    toutes les notes :
+    Décision du propriétaire du 12/12/2026 (``docs/assemblages/ASSEMBLAGES_MOTEUR.md``, « Lot du 12/12/2026 »,
+    décision 3) : aucune page de calcul ne porte que quelques lignes (la fin du récapitulatif et la conclusion seules) ;
+    la mise en page se resserre, les espaces seulement, et le texte garde sa taille. Exécutée au plus près depuis le
+    14/12/2026 : les espaces ne se resserrent que de ce qu'il faut. La même règle pour toutes les notes :
 
     1. la mise en page ordinaire (``AIR``) ;
     2. si sa dernière page de calcul est LÉGÈRE (moins d'une demi-colonne) et que la mise en page la plus serrée

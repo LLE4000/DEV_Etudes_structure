@@ -20,9 +20,9 @@ imprimée) et le DÉVELOPPEMENT qu'écrit son côté moteur (``acier/barre/devel
 - le récapitulatif (chaque vérification, la méthode devant son titre), le taux maximal de chaque méthode quand la note
   en imprime deux, ce que les décisions du bureau donnent pour l'autre variante, la flèche de service en information
   (14/12/2026 : ``fleche``), puis « Taux maximal … — dimensionnant : … » — dans ces deux lignes, le nom de la
-  combinaison d'un tenant (14/12/2026 : ``tenant``, il ne se coupe plus en fin de ligne) ; la CONCLUSION : le verdict
-  et TOUTES les réserves ouvertes — chaque alerte du moteur, chaque paramètre à confirmer, la méthode non imprimée quand
-  elle est plus défavorable (``acier/note_a3/conclusion.py``) ;
+  combinaison d'un tenant (14/12/2026 : ``tenant``, il ne se coupe plus en fin de ligne), comme l'abscisse de la flèche
+  (« x = 3,00 m ») ; la CONCLUSION : le verdict et TOUTES les réserves ouvertes — chaque alerte du moteur, chaque
+  paramètre à confirmer, la méthode non imprimée quand elle est plus défavorable (``acier/note_a3/conclusion.py``) ;
 - le pied : les références, les notations.
 
 Sans les taux (``infos["sans_taux"]``) : aucun pourcentage (``sans_taux.masquer``)."""
@@ -661,7 +661,9 @@ def fleche(rv: Dict) -> Optional[str]:
     if not (fl and fl.get("valeur")):
         return None
     rapport = f" (L/{C.fr(fl['rapport'], DECIMALES_FLECHE['rapport'])})" if fl.get("rapport") else ""
-    x = f", x = {M.m(fl['x'])}{C.NBSP}m" if fl.get("x") is not None else ""
+    # (relecture NA7, 15/12/2026) l'abscisse d'un tenant, comme le nom de la combinaison : « x = 3,00 m » ne se coupe plus
+    # en « x = » / « 3,00 m » ni en « x » / « = 3,00 m » ; la ligne ne peut plus se replier qu'après la virgule
+    x = f", x{C.NBSP}={C.NBSP}{M.m(fl['x'])}{C.NBSP}m" if fl.get("x") is not None else ""
     return (f"{FLECHE}{C.fr(abs(fl['valeur']), DECIMALES_FLECHE['valeur'])}{C.NBSP}mm{rapport} sous "
             f"{tenant(fl['combinaison'])}{x}")
 

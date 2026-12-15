@@ -65,15 +65,15 @@ Chaque garantie rougit si on la retire :
      n'est plus chargée ; l'aide du bouton est UNE phrase du gabarit ; la construction du site relève les fichiers de
      chaque note A3 et son paquet les porte. Trois mutations (les cornières rebranchées sur l'A4, un bouton Streamlit qui
      ferait une autre note, l'aide d'avant) rougissent.
-  15. LE RESSERREMENT AU PLUS PRÈS (la décision du 12/12/2026 exécutée au plus près le 14/12/2026 : « Il ne faut pas
-     tout contracter en un ») : la suite des airs, 0,9 … 0,2 au dixième ; chaque note de ce fichier et les trois barres
-     « méthode ELS seule » que la ligne de la flèche resserrait (NA6) : une note resserrée l'est au PLUS GRAND air de la
-     suite qui retire sa dernière page légère (l'air au-dessus ne la retire pas), sur les pages qu'AIR_SERRE lui donnait ;
-     une note non resserrée garde AIR (la règle 2 ne s'applique pas, ou même AIR_SERRE ne retire rien). Une ligne de fin
-     du récapitulatif ne coupe pas un groupe insécable (le nom d'une combinaison), sauf s'il est plus large qu'elle : il
-     s'y replie alors dans sa colonne ; sans groupe trop large, elle se replie comme avant. Cinq mutations (le tout ou
-     rien rétabli, la suite ignorée, un air hors de la suite, le repli des groupes trop larges retiré, le kit qui ignore
-     les insécables) rougissent.
+  15. LE RESSERREMENT AU PLUS PRÈS (la décision 3 du 12/12/2026 — la mise en page se resserre, les espaces seulement —
+     exécutée au plus près le 14/12/2026) : la suite des airs, 0,9 … 0,2 au dixième ; chaque note de ce fichier et les
+     trois barres « méthode ELS seule » que la ligne de la flèche resserrait (NA6) : une note resserrée l'est au PLUS
+     GRAND air de la suite qui retire sa dernière page légère (l'air au-dessus ne la retire pas), sur les pages
+     qu'AIR_SERRE lui donnait ; une note non resserrée garde AIR (la règle 2 ne s'applique pas, ou même AIR_SERRE ne
+     retire rien). Une ligne de fin du récapitulatif ne coupe pas un groupe insécable (le nom d'une combinaison), sauf
+     s'il est plus large qu'elle : il s'y replie alors dans sa colonne ; sans groupe trop large, elle se replie comme
+     avant. Cinq mutations (le tout ou rien rétabli, la suite ignorée, un air hors de la suite, le repli des groupes trop
+     larges retiré, le kit qui ignore les insécables) rougissent.
 
 Lancement : /usr/bin/python3.12 tests/test_note_a3.py
 """

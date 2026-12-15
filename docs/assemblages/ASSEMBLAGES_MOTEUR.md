@@ -832,13 +832,14 @@ l'A3 (`note_a3.AIDE_PDF`, une source). La construction du site ne rejoue plus qu
 note charge (`note_assemblages.etat_releve` : les huit types, le pied dans ses deux modes, tout en A3).
 
 - **Aucune page de calcul réduite à quelques lignes** (le propriétaire, 12/12/2026) : quand la dernière page de calcul
-  porte moins d'une demi-colonne, la mise en page se RESSERRE — les espaces seulement (`mise_en_page.AIR_SERRE`,
-  0,2 depuis le 13/12/2026, 0,4 avant : au-dessus des titres, sous leur filet, entre deux chapitres, autour des titres
-  de groupe), jamais le texte, son
-  interligne, ni l'écart d'un texte à son filet — et garde cette version si elle retire la page ; sinon le
-  récapitulatif ne passe pas d'une page à la suivante (il commence sur la dernière page, entier). L'exemple BM4 de la
-  platine sur poteau tient désormais sur une page de calcul (deux avant), l'exemple BM2 des doubles cornières sur deux
-  (trois avant) ; aucune autre note ne change.
+  porte moins d'une demi-colonne, la mise en page se RESSERRE si cela retire la page — les espaces seulement (au-dessus
+  des titres, sous leur filet, entre deux chapitres, autour des titres de groupe), jamais le texte, son interligne, ni
+  l'écart d'un texte à son filet — et, depuis le 14/12/2026, juste de ce qu'il faut : le plus grand air de
+  `mise_en_page.AIRS` (0,9 … 0,2, au dixième) qui retire encore la page ; avant, `mise_en_page.AIR_SERRE` d'un coup (0,2
+  depuis le 13/12/2026, 0,4 avant) — `docs/acier/NOTES_A3.md`, « Lot du 14/12/2026 (NA7) ». Sinon le récapitulatif ne
+  passe pas d'une page à la suivante (il commence sur la dernière page, entier). L'exemple BM4 de la platine sur poteau
+  tient désormais sur une page de calcul (deux avant ; air 0,8 depuis NA7), l'exemple BM2 des doubles cornières sur deux
+  (trois avant ; air 0,2) ; aucune autre note ne change.
 - **Le texte garde sa taille** (le propriétaire : « 2 », plutôt qu'un texte plus petit) : celle du kit du 10/12/2026.
 - **Le plan garde son titre**, « PLAN DE PRINCIPE », pour les huit types (le propriétaire : « laisse plan de
   principe ») : `PlanPrincipe.titre_page`.
