@@ -6,10 +6,10 @@ LIT LE PDF RENDU (``lecture_pdf.lignes``) — la récidive de PL-E14 (« γQ = 1
 LA RÈGLE, mécanique : tout « chiffres.chiffres » que l'œil lit comme un nombre est une faute, HORS D'UN MARQUEUR. Les
 marqueurs, écrits ici UNE fois :
 - « § » (« § 6.2 », « §4.5.3 ») ;
-- « tableau(x) », « Tab. », « fig. » / « figure(s) », « expression(s) », dont la liste qui suit (« tableaux 3.3 ANB
-  et 3.4 ANB », « expressions (6.61) et (6.62) ») ;
+- « tableau(x) », « Tab. », « fig. » / « figure(s) », « expression(s) », en capitales ou non, dont la liste qui suit
+  (« tableaux 3.3 ANB et 3.4 ANB », « tableau 3.3 ANB ; 3.8 et 3.10 ANB », « expressions (6.61) et (6.62) ») ;
 - une CLASSE DE BOULON (``CLASSES_BOULON`` : 8.8, 10.9…) près de son boulon (« M20 8.8 », « boulons 10.9 »,
-  « 8.8 non précontraints ») ;
+  « 8.8 non précontraints »), et la liste qui la suit (« boulons 8.8 ou 10.9 ») ;
 - un nom de produit nommé (``PRODUITS``, aucun aujourd'hui).
 Ne sont pas des nombres : une suite de plus de deux groupes (« 4.5.3.2 », une date « 16.12.2026 »), un groupe collé à
 une lettre (« v2.1 », « 6.10a »). Une référence de norme écrite sans son marqueur (« (6.61) » seul, « 6.1(1) ») EST
@@ -20,8 +20,9 @@ import re
 CLASSES_BOULON = frozenset(("4.6", "4.8", "5.6", "5.8", "6.8", "8.8", "10.9", "12.9"))
 PRODUITS = ()
 _CANDIDAT = re.compile(r"(?<![\d.])(\d+)\.(\d+)(?!\d|\.\d)")
-_MARQUEUR = re.compile(r"(?:§\s*|\b(?:tableaux?|Tableaux?|Tab\.|tab\.|fig\.|Fig\.|figures?|Figures?|expressions?|"
-                       r"Expressions?)\s*)(?:[(\[]?[\d.]+[a-zA-Z]?[)\]]?\s*(?:ANB\s*)?(?:,|et|à|ou|/)?\s*)*[(\[]?$")
+_MARQUEUR = re.compile(r"(?:§\s*|\b(?i:tableaux?|tab\.|fig\.|figures?|expressions?)\s*)"
+                       r"(?:[(\[]?[\d.]+[a-zA-Z]?[)\]]?\s*(?:ANB\s*(?:;\s*)?)?(?:,|et|à|ou|/)?\s*)*[(\[]?$")
+_SUITE_DE_CLASSES = re.compile(r"(?:\b(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|10\.9|12\.9)\s*(?:,|ou|et|/)\s*)+$")
 _PRES_BOULON = re.compile(r"(?:\bM\d{1,2}|\bboulons?|\bclasse|\bvis|\btiges?|\bHR)\W{0,3}(?:\w+\W{1,3}){0,2}$", re.I)
 _DESIGNATION = re.compile(r"\b(?:CHS|RHS|SHS|HD|HE|L|UPN|UPE|IPE|HEA|HEB|HEM|T|Ø)\s?\d+(?:[.,]\d+)?\s?[x×]", re.I)
 
@@ -49,6 +50,11 @@ def marque(t, i, j, nombre):
     if nombre in CLASSES_BOULON and (_PRES_BOULON.search(t[max(0, i - 25):i]) or re.match(r"\s*(?:non\s+)?précontraint",
                                                                                             t[j:j + 20])):
         return True
+    m = _SUITE_DE_CLASSES.search(t[max(0, i - 30):i]) if nombre in CLASSES_BOULON else None
+    if m:                                                 # « boulons 8.8 ou 10.9 » : la liste suit sa première classe
+        s0 = m.start() + max(0, i - 30)
+        premiere = re.match(r"\d+\.\d+", t[s0:]).group(0)
+        return marque(t, s0, s0 + len(premiere), premiere)
     return any(p in t for p in PRODUITS)
 
 

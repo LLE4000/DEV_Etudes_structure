@@ -7,8 +7,8 @@ DANS UNE NOTE SANS LES TAUX (une note A3 rendue avec ``sans_taux``) :
 - PAR VALEUR : aucun nombre décimal égal, à ``TOLERANCE`` près (0,001), à un taux η de la MÊME note rendue avec les
   taux (chaque « x % » qu'elle imprime, lu x/100) — c'est la seule garde qui voit « Σ = 0,74 » ou « max(0,5637 ;
   0,3579) » ; un nombre d'un seul chiffre après la virgule (« 0,5 ») n'est pas lu, ni un taux nul (une coïncidence
-  avec un taux rond serait trop probable : « 0,00 » d'une coordonnée), ni un FACTEUR (``facteur`` : « 355/1,00 »,
-  « 2,5 × 0,5833 × 470 » — un taux est un résultat ou un terme, jamais multiplié ni divisé) ;
+  avec un taux rond serait trop probable : « 0,00 » d'une coordonnée), ni ce qui n'est pas un taux par sa FORME
+  (``facteur`` : un facteur « 355/1,00 », une quantité « 3,00 m », la constante d'une formule « p1/(3·d0) − 0,25 ») ;
 DANS TOUTES LES NOTES :
 - aucun « de le » ni « à le » devant un nom (devant un infinitif, « de le calculer », c'est du français) ;
 - aucun REPÈRE INTERNE (décision Q3 a du chef de lot : on retire les identifiants, pas le sens) : « P-<chiffres> »,
@@ -41,15 +41,51 @@ _REPERES = [
 
 
 _FOIS = "×·/*÷"
+_GROUPE_FACTEUR = re.compile(r"(?:[×·/*÷]|√)\s*\(\s*[−-]?\s*$")   # « 1/(0,8079 + … », « × (−0,7071) », « √(0,8079² »
+_OPERATEUR = re.compile(r"\s*[−+-]\s*$")
+
+
+def _terme_precedent(avant):
+    """Le terme qui précède « ± » à la fin de ``avant`` (parenthèses comprises : « 118,5/(3 × 22) »)."""
+    m = _OPERATEUR.search(avant)
+    if not m:
+        return None
+    k, prof = m.start() - 1, 0
+    while k >= 0:
+        ch = avant[k]
+        if ch == ")":
+            prof += 1
+        elif ch == "(":
+            if prof == 0:
+                break
+            prof -= 1
+        elif prof == 0 and ch in ";=:":
+            break
+        k -= 1
+    return avant[k + 1:m.start()]
 
 
 def facteur(t, i, j):
-    """Le nombre ``t[i:j]`` est-il un FACTEUR (multiplié ou divisé : « 355/1,00 », « 0,25·Σleff », « 2,5 × 0,5833 ×
-    470 ») ? Un taux écrit en décimal est un résultat ou un terme (« Σ = 0,74 », « max(0,5637 ; 0,3579) »,
-    « 0,47 + 0,30 »), jamais un facteur : un facteur égal à un taux n'est qu'une coïncidence de valeur."""
+    """Le nombre ``t[i:j]`` n'est-il PAS un taux par sa FORME ? Un taux écrit en décimal est un résultat ou un terme
+    (« Σ = 0,74 », « max(0,5637 ; 0,3579) », « 0,47 + 0,30 ») : sans dimension, jamais multiplié ni divisé. Ne le sont
+    donc pas, quelle que soit leur valeur :
+    - un FACTEUR (multiplié ou divisé : « 355/1,00 », « 0,25·Σleff », « 2,5 × 0,5833 × 470 »), y compris en tête d'un
+      groupe multiplié, divisé ou sous un radical (« 1/(0,8079 + … », « × (−0,7071) », « √(0,8079² ») ;
+    - une QUANTITÉ, suivie de son unité (« 3,00 m », « 2,31 mm » : un mot qui n'est pas un mot-outil) ;
+    - la CONSTANTE d'une formule, ajoutée à un quotient (« p1/(3·d0) − 0,25 »).
+    Un nombre égal à un taux sous l'une de ces formes n'est qu'une coïncidence de valeur."""
+    from outils_notes.juge_coupures import MOTS_OUTILS
     avant = t[:i].rstrip()
     apres = t[j:].lstrip()
-    return (avant[-1:] in _FOIS and avant[-1:] != "") or (apres[:1] in _FOIS and apres[:1] != "")
+    if (avant[-1:] in _FOIS and avant[-1:] != "") or (apres[:1] in _FOIS and apres[:1] != ""):
+        return True
+    if _GROUPE_FACTEUR.search(t[:i]):
+        return True
+    mot = apres.replace("\u00a0", " ").split(" ")[0] if apres else ""
+    if mot[:1].isalpha() and mot.lower().strip(".,;:()") not in MOTS_OUTILS:
+        return True
+    terme = _terme_precedent(t[:i])
+    return bool(terme and "/" in terme)
 
 
 def _lignes(doc):

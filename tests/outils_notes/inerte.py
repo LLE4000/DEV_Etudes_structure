@@ -7,7 +7,8 @@ racine d'avant les crochets (``--base``), crochets posés ou non.
 Prend ``n`` entrées du corpus, de genres et de générateurs différents (le choix est fixe : le premier identifiant de
 chaque générateur, puis les suivants, tour à tour), et écrit {identifiant: empreinte SHA-1 du PDF} — rendu relevé
 ALLUMÉ par défaut, ÉTEINT avec ``--eteint`` ; ``--base`` rend sur une autre racine (le relevé n'y existe pas : rien n'est
-allumé). Comparer deux sorties dit si les octets sont les mêmes."""
+allumé ; la racine d'avant doit porter une copie de ``tests/outils_notes``). Comparer deux sorties dit si les octets sont
+les mêmes."""
 import hashlib
 import json
 import os
@@ -39,19 +40,17 @@ def main():
     args = [a for a in args if a != "--eteint"]
     entrees_f, n, sortie = args[0], int(args[1]), args[2]
     ici = os.path.dirname(os.path.abspath(__file__))
-    racine = base or os.path.dirname(os.path.dirname(ici))
-    # le rendu de ``rendre.py`` (la date figée, reportlab invariant) — sur la racine voulue
-    sys.path.insert(0, ici)
+    # le rendu de ``rendre.py`` (la date figée, reportlab invariant) — sur la racine voulue : ``rendre.py`` pose SA
+    # racine en tête du chemin, c'est donc la copie de la racine d'avant qui est chargée (``<base>/tests/outils_notes``)
+    sys.path.insert(0, os.path.join(base, "tests", "outils_notes") if base else ici)
     if base:
-        sys.path.insert(0, base)
-        sys.path.insert(1, os.path.join(base, "tests"))
         os.chdir(base)
         import types
         from reportlab import rl_config
         rl_config.invariant = 1
         import contextlib
         sys.modules["ndc_pdf.releve_textes"] = types.SimpleNamespace(               # (absent d'une racine d'avant)
-            ACTIF=None, zone=lambda *a, **k: contextlib.nullcontext(), allume=None)
+            ACTIF=None, zone=lambda *a, **k: contextlib.nullcontext(), allume=None, en_zone=lambda *a: (lambda f: f))
     import rendre as RE                                    # noqa: E402  (pose la date figée, les crochets de rendre)
     if base:
         os.chdir(base)
