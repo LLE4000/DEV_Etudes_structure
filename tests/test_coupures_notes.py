@@ -46,6 +46,23 @@ for s_, a_, b_, att_ in JC.CAS:
     vu_ = JC.juger(s_, a_, b_)
     chk(f"la règle ({s_}) : « {a_} ⏎ {b_} » → {att_ or 'aucune faute'}", vu_ == att_, vu_)
 
+# le BANDEAU de la note A4 du plat d'âme (``_deux_lignes``, un repli écrit à part) : aucune source du corpus ne produit
+# cette note — son repli est relevé et jugé ici, sur l'avis long de l'étude SCI (constat de relecture du 16/12/2026 :
+# trois replis maison n'appelaient pas le relevé ; la légende de la grue et l'en-tête des tableaux A3, eux, sont dans
+# le corpus : leurs mutations rougissent la garde)
+sys.path.insert(1, RACINE)                                  # (le paquet du produit, pour la note A4)
+from acier.assemblages.poutre_poutre.plat_ame import moteur as _MPA  # noqa: E402
+from acier.assemblages.poutre_poutre.plat_ame import note as _NPA  # noqa: E402
+from ndc_pdf import releve_textes as _RT  # noqa: E402
+
+with _RT.allume() as _r:
+    _pdf_a = _NPA.generer_note(_MPA.compute(dict(nu_S="S460 N/NL", tp_u=12.5)), {})
+_b = [x for x in _r.replis if x["sorte"] == "bandeau"]
+chk(f"le bandeau de la note A4 du plat d'âme est relevé ({len(_b)} repli(s)) et sa coupure est juste "
+    f"(convention « {JC.CONVENTION['bandeau']} »)",
+    bool(_b) and all(len(x["lignes"]) == 2 and not JC.juger("bandeau", *x["lignes"]) for x in _b),
+    [x["lignes"] for x in _b][:2])
+
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
 # le lien de chaque ligne posée à SON repli (constat du 16/12/2026 : il passait par l'adresse d'objets temporaires,
 # 10 225 lignes riches pointaient vers le repli d'un autre texte)
