@@ -902,13 +902,13 @@ BASE9 = {
                                        "Flèche de service, en information : 7,9 mm (L/379, L = 2 × 1,50 m) sous G + Q, x = 0,00 m"),
     "CIP, une continue de 6 + 3 m, 120 kN à 7,50 m": (note(("nom", "CIP"), ("modele", "continue"), ("travees/0", "6"), ("travees/1", "3"),
                                                           ("cas/1/charges/+", "P"), ("cas/1/charges/1/a", "7.5"), ("cas/1/charges/1/v", "120")),
-                                                     "Flèche de service, en information : 2,6 mm (L/1 135, L = L2 = 3,00 m) sous G + Q, x = 7,58 m"),
+                                                     "Flèche de service, en information : 2,6 mm (L/1 134, L = L2 = 3,00 m) sous G + Q, x = 7,60 m"),
     "D1q, un débord de 2 m chargé jusqu'au bout": (note(("nom", "D1q"), ("debords/1", "2"), ("cas/0/charges/0/b", "8"), ("cas/1/charges/0/b", "8")),
-                                                   "Flèche de service, en information : 7,4 mm (L/814, L = 6,00 m) sous G + Q, x = 2,85 m"),
+                                                   "Flèche de service, en information : 7,4 mm (L/814, L = 6,00 m) sous G + Q, x = 2,86 m"),
     "CA1, une continue symétrique de 5 + 5 m": (note(("nom", "CA1"), ("profil", "HEA 200"), ("modele", "continue"), ("travees/0", "5"),
                                                      ("travees/1", "5"), ("appuis/ss", "80"), ("appuis/c", "20"), ("cas/0/charges/+", "P"),
                                                      ("cas/0/charges/1/a", "5"), ("cas/0/charges/1/v", "20"), ("cas/0/charges/1/ss", "100")),
-                                                "Flèche de service, en information : 4,5 mm (L/1 099) sous G + Q, x = 2,13 m"),
+                                                "Flèche de service, en information : 4,6 mm (L/1 099) sous G + Q, x = 2,11 m"),
 }
 SIGNE9 = {D1_9: note(("nom", "D1"), ("debords/1", "2")),
           AX9: note(("nom", "AX"), ("poids_propre", False), ("cas/0/charges/0/-", ""), ("cas/1/charges/0/-", ""), ("cas/0/N", "50")),
@@ -940,9 +940,10 @@ chk(f"le signe, sur les barres de la suite et {len(SIGNE9)} de plus : {signes9['
 lignes_base9 = {n_: attendue9(barres(SIGNE9[n_])[0][1])[0] for n_ in BASE9}
 ligne_k1_9 = attendue9(barres(NOTES["une console comprimée (N + M non couvert)"])[0][1])[0]
 chk("(NA8) la base du L, lue dans le PDF : la console K1 « 6,0 mm (L/998, L = 2 × 3,00 m) » ; DG « 7,9 mm (L/379, L = 2 × 1,50 m) » "
-    "(le bout du débord gauche, le plus petit L/f — la travée : 10,0 mm, L/602) ; CIP « 2,6 mm (L/1 135, L = L2 = 3,00 m) » ; D1q « 7,4 mm "
-    "(L/814, L = 6,00 m) » (la travée d'une barre à débord) ; CA1 « 4,5 mm (L/1 099) … x = 2,13 m » (deux travées ex aequo : celle de "
-    "gauche) — chaque ligne entière, au récapitulatif, juste avant la ligne finale",
+    "(le bout du débord gauche, le plus petit L/f — la travée : 10,0 mm, L/602) ; CIP « 2,6 mm (L/1 134, L = L2 = 3,00 m) » ; D1q « 7,4 mm "
+    "(L/814, L = 6,00 m) » (la travée d'une barre à débord) ; CA1 « 4,6 mm (L/1 099) … x = 2,11 m » (deux travées ex aequo : celle de "
+    "gauche ; lot DH, K7.1 : la flèche EXACTE, 4,5503 mm en x = 5·(1 + √33)/16 m — la grille lisait 4,5 mm en 2,13 m) — chaque ligne "
+    "entière, au récapitulatif, juste avant la ligne finale",
     ligne_k1_9 == plat("Flèche de service, en information : 6,0 mm (L/998, L = 2 × 3,00 m) sous G + Q, x = 3,00 m")
     and all(lignes_base9[n_] == plat(l_) for n_, (_e, l_) in BASE9.items())
     and all(not RES9[n_][0] and RES9[n_][1] == 1 for n_ in BASE9), (ligne_k1_9, lignes_base9, {n_: RES9[n_][:2] for n_ in BASE9}))
@@ -1363,7 +1364,7 @@ chk(f"(relecture NA8) ce que la ligne déplace, un changement connu : LG1C (cont
     f"de calcul ne porte que {str(lg10[3]).replace('.', ',')} colonne (le récapitulatif et la conclusion) : même l'air le plus serré ne "
     "la retire pas (à 2c45099 : 2 pages, une de calcul, air 0,2)",
     lg10[:3] == (3, 2, MP.AIR) and lg10[3] < MP.LEGERE and lg10[4] is not None and len(lg10[4]) == 2
-    and lg10[4][0].endswith("(L/643, L = L1 = 6,00 m) sous") and lg10[4][1] == "G + Exploitation + NeigeToiture + VentPression, x = 2,70 m", lg10)
+    and lg10[4][0].endswith("(L/643, L = L1 = 6,00 m) sous") and lg10[4][1] == "G + Exploitation + NeigeToiture + VentPression, x = 2,71 m", lg10)
 vrai_base10 = M.base_fleche
 M.base_fleche = lambda fl, travees: ""
 P._RESULTATS.clear()
