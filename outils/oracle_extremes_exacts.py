@@ -33,6 +33,9 @@ CE QUI EST FIGÉ, barre par barre :
   le plus grand |V| de la barre (et leur x), le plus grand |M| entre chaque paire de bornes (bouts et maintiens : les
   sous-tronçons de la formule (E.1)), et le plus grand |w| de chaque travée (le δ de C_mi,0, tableau A.2).
 
+- « bibliotheque/… » : trois poutres de la Bibliothèque Autres (E·I saisi, facteur 1), la référence EXACTE de
+  tests/test_notation_fleche.py (le plus petit L_i/|f_i| travée par travée, une console à 2 × sa longueur).
+
 LA GARDE (tests/test_barre_extremes.py) : le fichier figé porte l'empreinte sha256 de CE fichier et celle de ses résultats
 sous forme canonique ; la suite recalcule les deux — un chiffre retouché à la main, ou cet oracle modifié sans ses
 sorties regénérées, fait rougir.
@@ -187,7 +190,7 @@ def proprietes(barre, cat):
 class Barre:
     """La barre résolue exactement, cas par cas (facteurs 1) ; les champs d'une combinaison s'en déduisent."""
 
-    def __init__(self, barre, cat):
+    def __init__(self, barre, cat, EI=None):
         self.b = barre
         self.modele = barre["modele"]
         if self.modele not in ("console", "appuis", "continue", "enc_app", "bi_enc"):
@@ -197,8 +200,11 @@ class Barre:
         if self.modele not in ("appuis", "continue"):
             assert g == 0 and d == 0
         self.g, self.d = g, d
-        A, I = proprietes(barre, cat)
-        self.EI = E_MPA * I / F(10) ** 9                       # kN·m²
+        if EI is None:
+            A, I = proprietes(barre, cat)
+            self.EI = E_MPA * I / F(10) ** 9                   # kN·m²
+        else:                                                  # (la Bibliothèque : E·I saisi, sans poids propre)
+            A, self.EI = F(0), fr(EI)
         par = barre.get("parametres") or {}
         assert "E" not in par or par["E"] in (None, 210000.0), par.get("E")
         if self.modele == "console":
@@ -416,10 +422,10 @@ class Barre:
         return best
 
 
-def analyser(barre, cat, elu=False, bornes=None):
+def analyser(barre, cat, elu=False, bornes=None, EI=None):
     """L'analyse exacte d'une barre : la flèche de service retenue (et ses ex aequo) ; ``elu`` : les extrêmes de chaque
-    combinaison (6.10) ; ``bornes`` : les abscisses (m) des sous-tronçons de (E.1)."""
-    B = Barre(barre, cat)
+    combinaison (6.10) ; ``bornes`` : les abscisses (m) des sous-tronçons de (E.1) ; ``EI`` : E·I imposé (kN·m²)."""
+    B = Barre(barre, cat, EI)
     lect = []
     for rang, (nom, fac) in enumerate(B.combinaisons_service(), start=1):
         ch = B.champ(fac)
@@ -488,6 +494,37 @@ CONSTRUITS = {
                               ("cas/0/charges/1/a", "0"), ("cas/0/charges/1/b", "4"), ("cas/0/charges/1/sens", "croissante"),
                               ("cas/1/charges/0/v", "0")], None),
 }
+
+# Les poutres de la BIBLIOTHÈQUE AUTRES (api_web/biblio_poutres.py : E·I saisi, une seule série de charges, facteur 1) que
+# tests/test_notation_fleche.py rend par le routeur : ses paramètres (ceux de l'adresse) et la barre équivalente.
+BIBLIOTHEQUE = {
+    "console2": ("console de 2 m, P = 10 kN au bout, E·I = 2 100 kN·m²",
+                 {"modele": "console", "L1": 2, "n": 1, "t1": "P", "v1": 10, "a1": 2, "rig": "libre", "E": 210000, "I": 1000, "g": "f"}),
+    "continue64": ("continue 6 + 4 m, q = 2 kN/m sur la travée 1 et 40 kN/m sur la travée 2, E·I = 21 000 kN·m²",
+                   {"modele": "continue", "nt": 2, "L1": 6, "L2": 4, "n": 2, "t1": "q", "v1": 2, "a1": 0, "b1": 6, "t2": "q", "v2": 40,
+                    "a2": 6, "rig": "libre", "E": 210000, "I": 10000, "g": "f"}),
+    "continue82": ("continue 8 + 2 m, q = 30 kN/m sur la travée 2 seule, E·I = 2 100 kN·m²",
+                   {"modele": "continue", "nt": 2, "L1": 8, "L2": 2, "n": 1, "t1": "q", "v1": 30, "a1": 8, "rig": "libre", "E": 210000,
+                    "I": 1000, "g": "f"}),
+}
+
+
+def barre_bibliotheque(prm):
+    """La barre de l'oracle pour une poutre de la Bibliothèque (ses paramètres d'adresse) ; E·I = E × I × 10⁻⁵ (kN·m²)."""
+    nt = int(prm.get("nt", 1)) if prm["modele"] == "continue" else 1
+    Ls = [prm[f"L{i + 1}"] for i in range(nt)]
+    ch = []
+    for i in range(1, int(prm.get("n", 0)) + 1):
+        c = {"type": prm[f"t{i}"], "v": prm[f"v{i}"], "a": prm.get(f"a{i}", 0.0)}
+        if c["type"] in ("q", "tri"):
+            c["b"] = prm.get(f"b{i}", sum(Ls))
+            if c["type"] == "tri":
+                c["sens"] = prm.get(f"s{i}", "croissante")
+        ch.append(c)
+    barre = {"modele": prm["modele"], "travees": Ls, "debords": [0.0, 0.0], "poids_propre": False,
+             "cas": [{"nom": "Charges", "nature": "permanent", "charges": ch}]}
+    return barre, F(repr(float(prm["E"]))) * F(repr(float(prm["I"]))) / F(10) ** 5
+
 
 PROFILS_DURS = ["IPE 200", "IPE 300", "HEA 200", "HEB 300", "IPE 500"]
 NATURES_DURES = ["exploitation_A", "neige", "vent", "exploitation_B"]
@@ -584,6 +621,9 @@ def main():
     for nom, (titre, profil, saisies, bornes) in CONSTRUITS.items():
         b = _etat(saisies, profil)
         cas[f"construit/{nom}"] = {"titre": titre, "barre": b, "bornes_E1_m": bornes, **analyser(b, cat, elu=True, bornes=bornes)}
+    for nom, (titre, prm) in BIBLIOTHEQUE.items():
+        b, EI = barre_bibliotheque(prm)
+        cas[f"bibliotheque/{nom}"] = {"titre": titre, "params": prm, "barre": b, "EI_kNm2": d12(EI), **analyser(b, cat, EI=EI)}
     for i, b in enumerate(barres_dures(cat)):
         cas[f"dure/{i:03d}"] = {"titre": f"barre dure n° {i} (graine {GRAINE})", "barre": b, **analyser(b, cat)}
         print(f"\r{i + 1}/{N_DURES} barres dures", end="", flush=True)

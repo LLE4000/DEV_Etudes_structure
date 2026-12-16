@@ -1,11 +1,11 @@
 {
  "titre": "Extrêmes EXACTS des barres du choix de profilé (outils/oracle_extremes_exacts.py, nombres rationnels)",
  "genere": {
-  "date": "2026-12-16T10:47:12",
+  "date": "2026-12-16T10:54:07",
   "python": "3.12.3",
-  "duree_s": 61.6
+  "duree_s": 80.0
  },
- "empreinte_oracle_py": "cfead303eb4990c8ade95ddaa972d06fe463b7606c8c5beafa9eee0ce63bd51d",
+ "empreinte_oracle_py": "5cd12423c76c24439c4758ccb1b4e2be21b6567f4f4b615d7bbc15692b0b6936",
  "meta": {
   "E_N_mm2": "210000",
   "poids_volumique_kN_m3": "78.6",
@@ -6649,6 +6649,177 @@
      "V_max_kN": "7.11111111111",
      "x_V_m": "2.22222222222",
      "delta_travees": []
+    }
+   ]
+  },
+  "bibliotheque/console2": {
+   "titre": "console de 2 m, P = 10 kN au bout, E·I = 2 100 kN·m²",
+   "params": {
+    "modele": "console",
+    "L1": 2,
+    "n": 1,
+    "t1": "P",
+    "v1": 10,
+    "a1": 2,
+    "rig": "libre",
+    "E": 210000,
+    "I": 1000,
+    "g": "f"
+   },
+   "barre": {
+    "modele": "console",
+    "travees": [
+     2
+    ],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre": false,
+    "cas": [
+     {
+      "nom": "Charges",
+      "nature": "permanent",
+      "charges": [
+       {
+        "type": "P",
+        "v": 10,
+        "a": 2
+       }
+      ]
+     }
+    ]
+   },
+   "EI_kNm2": "2100",
+   "service": [
+    {
+     "f_mm": "12.6984126984",
+     "x_m": "2",
+     "rapport": "315",
+     "L_ref_m": "4",
+     "origine": "console",
+     "travee": null,
+     "combinaison": "Charges"
+    }
+   ]
+  },
+  "bibliotheque/continue64": {
+   "titre": "continue 6 + 4 m, q = 2 kN/m sur la travée 1 et 40 kN/m sur la travée 2, E·I = 21 000 kN·m²",
+   "params": {
+    "modele": "continue",
+    "nt": 2,
+    "L1": 6,
+    "L2": 4,
+    "n": 2,
+    "t1": "q",
+    "v1": 2,
+    "a1": 0,
+    "b1": 6,
+    "t2": "q",
+    "v2": 40,
+    "a2": 6,
+    "rig": "libre",
+    "E": 210000,
+    "I": 10000,
+    "g": "f"
+   },
+   "barre": {
+    "modele": "continue",
+    "travees": [
+     6,
+     4
+    ],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre": false,
+    "cas": [
+     {
+      "nom": "Charges",
+      "nature": "permanent",
+      "charges": [
+       {
+        "type": "q",
+        "v": 2,
+        "a": 0,
+        "b": 6
+       },
+       {
+        "type": "q",
+        "v": 40,
+        "a": 6,
+        "b": 10
+       }
+      ]
+     }
+    ]
+   },
+   "EI_kNm2": "21000",
+   "service": [
+    {
+     "f_mm": "4.58327653540",
+     "x_m": "8.10101954101",
+     "rapport": "872.738087938",
+     "L_ref_m": "4",
+     "origine": "travee",
+     "travee": 2,
+     "combinaison": "Charges"
+    }
+   ]
+  },
+  "bibliotheque/continue82": {
+   "titre": "continue 8 + 2 m, q = 30 kN/m sur la travée 2 seule, E·I = 2 100 kN·m²",
+   "params": {
+    "modele": "continue",
+    "nt": 2,
+    "L1": 8,
+    "L2": 2,
+    "n": 1,
+    "t1": "q",
+    "v1": 30,
+    "a1": 8,
+    "rig": "libre",
+    "E": 210000,
+    "I": 1000,
+    "g": "f"
+   },
+   "barre": {
+    "modele": "continue",
+    "travees": [
+     8,
+     2
+    ],
+    "debords": [
+     0.0,
+     0.0
+    ],
+    "poids_propre": false,
+    "cas": [
+     {
+      "nom": "Charges",
+      "nature": "permanent",
+      "charges": [
+       {
+        "type": "q",
+        "v": 30,
+        "a": 8,
+        "b": 10
+       }
+      ]
+     }
+    ]
+   },
+   "EI_kNm2": "2100",
+   "service": [
+    {
+     "f_mm": "2.62014922668",
+     "x_m": "9.01850184658",
+     "rapport": "763.315302667",
+     "L_ref_m": "2",
+     "origine": "travee",
+     "travee": 2,
+     "combinaison": "Charges"
     }
    ]
   },
@@ -36143,5 +36314,5 @@
    ]
   }
  },
- "empreinte_resultats": "621a04a67331136f70519f9b9d36c0071551d588bf17959b08459452573e2000"
+ "empreinte_resultats": "c9507ff3c13cbaf3d3715a0c2e4c3f8cd40bd2e567c2563bd19539f44d5d0f2d"
 }

@@ -104,11 +104,19 @@ def ecrire(nom: str, entete: dict, entrees: list) -> str:
     return chemin(nom)
 
 
-def controler(chk, nom: str, trouve: dict, decrire=None) -> None:
+def controler(chk, nom: str, trouve: dict, decrire=None, perimetre=None) -> None:
     """Les trois contrôles d'une garde contre son registre, nommés par ``chk(nom, condition, info)`` : aucune faute
-    nouvelle, aucune entrée qui ne se reproduit plus, un registre qui n'a pas grandi depuis sa création."""
+    nouvelle, aucune entrée qui ne se reproduit plus, un registre qui n'a pas grandi depuis sa création.
+    ``perimetre`` (clé → bool) : une passe RESTREINTE (quelques modules) ne juge que les entrées de son périmètre — elle
+    le dit ; la passe entière (sans périmètre) juge tout."""
     reg = lire(nom)
     chk(f"registre {nom}.json : présent (écrit par outils/registres_gardes.py --ecrire)", reg is not None, chemin(nom))
+    if perimetre is not None and reg is not None:
+        dedans = [e for e in reg.get("entrees", []) if perimetre(e["cle"])]
+        print(f"     (passe RESTREINTE : {len(dedans)} entrée(s) du registre sur {len(reg.get('entrees', []))} dans son périmètre ; "
+              "les autres ne sont pas jugées)")
+        reg = dict(reg, entrees=dedans)
+        trouve = {k: n for k, n in trouve.items() if perimetre(k)}
     nouvelles, disparues = comparer(trouve, reg)
     d = decrire or (lambda k: k)
     chk(f"{nom} : aucune faute NOUVELLE (absente du registre, ou plus fréquente) — {len(nouvelles)} trouvée(s)",

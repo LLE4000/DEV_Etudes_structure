@@ -17,6 +17,7 @@ import collections
 import importlib.util
 import json
 import os
+import re
 import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -203,19 +204,164 @@ def entrees_barre_extremes():
         ex = json.load(f)
     par = collections.defaultdict(list)
     for nom, c in ex["cas"].items():
-        for k, d in S.fautes(nom, c, MO, PROFIL):
-            par[k].append(d)
-    out = [{"cle": k, "n": len(ds), "retiree_par": correction_extreme(k), "ecart": ds[0][:400]} for k, ds in sorted(par.items())]
+        if nom.startswith("bibliotheque/"):
+            continue
+        for k, d, e in S.fautes(nom, c, MO, PROFIL):
+            par[k].append((d, e))
+    out = [{"cle": k, "n": len(ds), "retiree_par": correction_extreme(k), "ecart": ds[0][0][:400], "borne": max(e for _d, e in ds)}
+           for k, ds in sorted(par.items())]
     entete = {"garde": "tests/test_barre_extremes.py",
               "lire": ("Les grandeurs PUBLIÉES par le choix de profilé qui ne sont pas l'extrême exact (à 10⁻⁹ près) de "
                        "tests/donnees/barre_extremes_exacts.json (l'oracle rationnel) : la flèche de service des 35 barres de "
                        "l'oracle figé, des 4 cas construits et des 150 barres dures ; E-My, E-Vz, E-Mb (E.1), le δ de C_mi,0 et "
-                       "l'en-tête des vues des cas construits. « ecart » : ce qui était publié en " + BASE + " et l'exact."),
+                       "l'en-tête des vues des cas construits. « ecart » : ce qui était publié en " + BASE + " et l'exact ; « borne » : "
+                       "l'écart relatif d'alors, que la faute ne doit pas dépasser (une faute qui s'AGGRAVE rougit)."),
               "base": BASE, "ecrit_par": "outils/registres_gardes.py (hors suite)"}
     return entete, out
 
 
-GARDES = {"formats_lus": entrees_formats_lus, "grilles": entrees_grilles, "barre_extremes": entrees_barre_extremes}
+# ====================================================================== notation_fleche
+_BOIS_LIMITES = ("hors plan — les LIMITES de la poutre bois (« L/300 », EN 1995-1-1 tableau 7.2) écrites sur place : à faire "
+                 "passer par le formateur ou à justifier dans la suite (le plan ne le dit pas ; K6.1 ne fait passer que le RAPPORT "
+                 "de la note du bois)")
+_BOIS_RAPPORT = ("hors plan — l'ÉCRAN du bois écrit son rapport « (L/610) » lui-même : K6.1 ne fait passer par le formateur que "
+                 "la NOTE du bois (l'écran garde son empreinte)")
+
+
+def correction_notation(cle: str) -> str:
+    if cle.startswith("convention"):
+        return "K6.0 — rdm.poutres.FACTEUR_BOUT_LIBRE, importé par le moteur et la bibliothèque"
+    if cle.startswith("garde-corps"):
+        return "K6.2 (décision Q4 a : « H/100 » pour le montant, « L/100 » pour la lisse ; la limite calculée ne change pas)"
+    if cle.startswith("bibliothèque"):
+        return "K6.1 — le formateur commun (C.rapport_fleche) : la base, le plus petit L_i/|f_i|, « L/> 100 000 »"
+    if cle.startswith("choix de profilé") and "très grand" in cle:
+        return "K6.1 — « L/> 100 000 » pour les trois écrans"
+    if cle.startswith("choix de profilé"):
+        return "K7.1 — la flèche exacte (aujourd'hui lue sur la grille : L/… trop grand de 1 à 8 unités)"
+    if cle.startswith("code · "):
+        f = cle.split(" · ")[1]
+        if f in ("api_web/biblio_poutres.py", "api_web/biblio_plaques.py"):
+            return "K6.1 — la bibliothèque passe par le formateur commun"
+        if f.startswith(("acier/garde_corps/", "api_web/garde_corps.py")):
+            return "K6.2 (décision Q4 a)"
+        if f == "bois/poutre/note.py" and "_blocs" not in cle:
+            return "K6.1 (le rapport de la note du bois par le formateur) — la LIMITE « L/{n} » de la même ligne : " + _BOIS_LIMITES[11:]
+        if f in ("api_web/bois.py", "api_web/dessin_bois.py") and ("_comparaison" in cle or "_rapport" in cle):
+            return _BOIS_RAPPORT
+        if f.startswith(("api_web/bois.py", "api_web/dessin_bois.py", "bois/")):
+            return _BOIS_LIMITES
+    return "hors plan — à instruire"
+
+
+def entrees_notation_fleche():
+    S = _suite("notation_fleche")
+    trouve, details = collections.Counter(), {}
+    for k, d in S.fautes_rendues() + S.fautes_convention():
+        trouve[k] += 1
+        details.setdefault(k, str(d)[:300])
+    for e in S.ecrivains_tous():
+        k = f"code · {e['fichier']} · {e['fonction']} · {e['motif']}"
+        trouve[k] += 1
+        details.setdefault(k, f":{e['ligne']} {e['source'][:200]}")
+    out = [{"cle": k, "n": n, "retiree_par": correction_notation(k), "vu": details[k]} for k, n in sorted(trouve.items())]
+    entete = {"garde": "tests/test_notation_fleche.py",
+              "lire": ("Les fautes de NOTATION du rapport de flèche en " + BASE + " : rendues par le routeur (facteur devant L, base "
+                       "absente, rapport écrit hors du formateur, très grand rapport en chiffres, rapport qui n'est pas le plus petit "
+                       "L_zone/max|f_zone|, limite du montant de garde-corps écrite avec L), la convention du bout libre à deux "
+                       "sources (K6.0), et chaque écriture de « L/{…} », « 2L », « L/x » hors du formateur dans le code expédié."),
+              "base": BASE, "ecrit_par": "outils/registres_gardes.py (hors suite)"}
+    return entete, out
+
+
+# ====================================================================== point_decimal
+def correction_point(cle: str, brut: str = "") -> str:
+    """La correction du plan qui retirera une faute du point : par la clé, et par le contexte lu tel quel (``brut``)."""
+    module, surface, ctx = (cle.split(" · ", 2) + ["", ""])[:3]
+    ctx = ctx + " ¦ " + brut
+    if "désignation de profilé" in ctx:
+        return "K4.7 — une fonction des désignations (acier/profiles/designation.py : la virgule et ×)"
+    if "exigés ; a =" in ctx or "ne compte pas" in ctx:
+        return ("K4.1 — le message des cordons qui ne comptent pas (acier/soudures/etat.py:401-408), "
+                "lu aussi par " + module.replace("_", "-"))
+    if re.search(r"reçu|attendu|n'est pas propos|introuvable|filtre|refus|abîmée", ctx, re.I) and surface in ("message", "écran"):
+        if module in ("soudures",):
+            return "K4.1 — le refus d'une note abîmée (api_web/soudures.py:211, « g = 9.8 N/kg »)"
+        if module == "taux":
+            return ("K4.5 — à ÉTENDRE : beton/taux/entree.py:198 ({x!r}) n'est pas dans les fichiers de K4.5 "
+                    "(les refus répètent la saisie telle que tapée)")
+        return "K4.5 — les refus répètent la saisie telle que tapée (formats.nb, signe « − »)"
+    if module == "soudures":
+        return "K4.1 — les soudures écrivent à la française au moment où le moteur compose (formats.F, nb)"
+    if module == "plancher":
+        return "K4.2 — plancher : γG, γQ, x/y, portée réduite et le champ « Parts C.1 » à la française"
+    if module == "fondation_grue":
+        return "K4.3 — fondations de grue : {x:g} → formats.nb"
+    if module == "garde_corps":
+        return "K4.4/K5.3b — garde-corps : {x:g} → formats.nb"
+    if module == "saf" and surface == "note":
+        return "K4.6 — note SAF : les colonnes « X/Y DU SAF » à la française (le fichier garde son format)"
+    if module == "profil" and surface == "infobulle":
+        return "K4.8/K2.4 — les deux infobulles citent un article : « § 13.3 », « § 7.7 »"
+    if module == "prix_grues":
+        return "K5.3d/K4.9 — Prix des grues : ses formateurs privés disparaissent"
+    return "hors plan — à instruire"
+
+
+def entrees_point_decimal():
+    S = _suite("point_decimal")
+    R = S.Releve()
+    S.releve_complet(R)
+    out = [{"cle": k, "n": n, "retiree_par": correction_point(k, R.contextes.get(k, "")), "vu": R.exemples.get(k, "")[:200],
+            "lu": R.contextes.get(k, "")} for k, n in sorted(R.fautes.items())]
+    entete = {"garde": "tests/test_point_decimal.py",
+              "lire": ("Les nombres écrits au POINT que l'œil lit en " + BASE + ", par le routeur : texte visible, valeur et texte "
+                       "indicatif des champs, infobulles, <title> des dessins, messages, notes PDF des cas de référence ; cas de "
+                       "référence des 20 modules, 3 bibliothèques, saisies décimales tapées en français, refus provoqués. Clé : module "
+                       "· surface · contexte en mots (chaque suite de chiffres en « # »). « vu » : le premier cas où la faute se "
+                       "lit ; « lu » : son contexte tel quel."),
+              "base": BASE, "ecrit_par": "outils/registres_gardes.py (hors suite)"}
+    return entete, out
+
+
+# ---------------------------------------------------------------------- saisies relues (classe 5)
+_SAISIES = {"profil": "K5.2 — choix de profilé : la saisie relue par C.saisie(x, 2, 3) partout (note, écran, dessin)",
+            "corniere": "K5.3a — cornière : la saisie relue telle que saisie (C.saisie à l'écran, formats.nb dans le moteur)",
+            "assemblages": "K5.3a — assemblages : la saisie relue telle que saisie (C.saisie à l'écran, formats.nb dans le moteur)",
+            "garde_corps": "K4.4/K5.3b — garde-corps : la saisie relue telle que saisie (C.saisie ou formats.nb)"}
+for _m in ("plancher", "saf", "taux", "dalle", "poutre", "fondation_grue"):
+    _SAISIES[_m] = f"K5.3c — {_m.replace('_', ' ')} : la saisie relue telle que saisie (C.saisie à l'écran, formats.nb dans le moteur et la note)"
+for _m in ("bois", "sol", "age", "flambement"):
+    _SAISIES[_m] = f"K5.3d/K4.9 — {_m.replace('_', ' ')} : la saisie relue telle que saisie (C.saisie, formats.nb)"
+_SAISIES["prix_grues"] = "K5.3d/K4.9 — Prix des grues : ses deux formateurs privés (arrondi AU PAIR) disparaissent ; la saisie par C.saisie"
+
+
+def correction_saisie(cle: str) -> str:
+    module = cle.split(" · ", 1)[0]
+    if "ne montre pas la valeur gardée" in cle:
+        return "K5.1 — le CHAMP (C.num) ne montre jamais moins de décimales que la valeur gardée"
+    return _SAISIES.get(module, f"hors plan — à instruire ({module} n'est dans aucune correction de la classe 5)")
+
+
+def entrees_saisies_relues():
+    S = _suite("saisies_relues")
+    fautes, exemples, comptes = S.differentiel()
+    out = [{"cle": k, "n": n, "retiree_par": correction_saisie(k), "vu": exemples.get(k, "")[:260]}
+           for k, n in sorted(fautes.items())]
+    entete = {"garde": "tests/test_saisies_relues.py",
+              "lire": ("Les lieux qui RÉPÈTENT une saisie et ne l'écrivent pas exactement, en " + BASE + " : le différentiel champ "
+                       "par champ (avant b ; sondes b + Δ et b + 2Δ ; saisie b + δ tapée en français), écran, infobulles, messages "
+                       "et note PDF ; et les champs qui ne montrent pas la valeur gardée. Clé : module · surface · champ (gabarit) · "
+                       "les deux mots qui précèdent le nombre · δ. « vu » : le premier cas, la saisie et ce qui est écrit. Un lieu "
+                       "qui écrit une position CALCULÉE égale à la saisie (plan K5.2) ne se corrige pas : il se justifie dans "
+                       "JUSTIFIES (tests/test_saisies_relues.py), avec sa raison, puis « --retirer »."),
+              "comptes": dict(comptes), "base": BASE, "ecrit_par": "outils/registres_gardes.py (hors suite)"}
+    return entete, out
+
+
+GARDES = {"formats_lus": entrees_formats_lus, "grilles": entrees_grilles, "barre_extremes": entrees_barre_extremes,
+          "notation_fleche": entrees_notation_fleche, "point_decimal": entrees_point_decimal,
+          "saisies_relues": entrees_saisies_relues}
 
 
 # ====================================================================== l'outil

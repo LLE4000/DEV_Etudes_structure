@@ -89,8 +89,16 @@ def _combinaison(elu: list, nom_moteur: str):
 
 
 # ====================================================================== les comparaisons, barre par barre
+def _rel(pub, ex) -> float:
+    """L'écart relatif |publié − exact| / |exact| (1 quand rien n'est publié)."""
+    if pub is None or ex is None:
+        return 1.0
+    return abs(float(pub) - float(ex)) / max(abs(float(ex)), 1e-300)
+
+
 def fautes(nom: str, cas: dict, MO, PROFIL) -> list:
-    """[(clé, détail)] : chaque grandeur publiée qui n'est pas l'extrême exact."""
+    """[(clé, détail, écart relatif)] : chaque grandeur publiée qui n'est pas l'extrême exact ; l'écart relatif est la
+    BORNE que le registre garde (une faute qui s'AGGRAVE rougit, même si elle était déjà là)."""
     out = []
     r = MO.verifier(copy.deepcopy(cas["barre"]))
     fl = (r.get("statique") or {}).get("fleche") or {}
@@ -106,7 +114,9 @@ def fautes(nom: str, cas: dict, MO, PROFIL) -> list:
             out.append((f"{nom} · flèche de service (f, x, L/n)",
                         f"publié f = {f_mm} mm, x = {fl.get('x')} m, L/{fl.get('rapport')} ; exact f = {s['f_mm']} mm, x = {s['x_m']} m, "
                         f"L/{s['rapport']} ({s['origine']} {s['travee'] or ''}, {s['combinaison']}) ; écart relatif sur |f| "
-                        f"{ecart:.3e}" if ecart is not None else "publié sans flèche"))
+                        f"{ecart:.3e}" if ecart is not None else "publié sans flèche",
+                        max(min(_rel(f_mm, s_["f_mm"]) for s_ in serv),
+                            min(_rel(fl.get("rapport"), s_["rapport"]) for s_ in serv))))
     elu = cas.get("elu")
     if not elu:
         return out
@@ -115,9 +125,10 @@ def fautes(nom: str, cas: dict, MO, PROFIL) -> list:
     M_ex = max(float(c["M_max_kNm"]) for c in elu)
     V_ex = max(float(c["V_max_kN"]) for c in elu)
     if "E-My" in ver and not proche(ver["E-My"]["valeur"], M_ex):
-        out.append((f"{nom} · E-My (M_y,Ed)", f"publié {ver['E-My']['valeur']} kN·m ; exact {M_ex} kN·m"))
+        out.append((f"{nom} · E-My (M_y,Ed)", f"publié {ver['E-My']['valeur']} kN·m ; exact {M_ex} kN·m", _rel(ver["E-My"]["valeur"], M_ex)))
     if "E-Vz" in ver and not proche(ver["E-Vz"]["valeur"], V_ex):
-        out.append((f"{nom} · E-Vz (V_z,Ed)", f"publié {ver['E-Vz']['valeur']} kN (x = {ver['E-Vz'].get('x')}) ; exact {V_ex} kN"))
+        out.append((f"{nom} · E-Vz (V_z,Ed)", f"publié {ver['E-Vz']['valeur']} kN (x = {ver['E-Vz'].get('x')}) ; exact {V_ex} kN",
+                    _rel(ver["E-Vz"]["valeur"], V_ex)))
     if "E-Mb" in ver and cas.get("bornes_E1_m"):
         v = ver["E-Mb"]
         m = re.search(r"tronçon ([\d,]+) à ([\d,]+) m", " ".join(v.get("messages") or []))
@@ -126,27 +137,28 @@ def fautes(nom: str, cas: dict, MO, PROFIL) -> list:
             vals = [float(i["M_max_kNm"]) for c in elu for i in c.get("M_intervalles", [])
                     if abs(float(i["a_m"]) - a) < 1e-9 and abs(float(i["b_m"]) - b) < 1e-9]
             if vals and not proche(v["valeur"], max(vals)):
-                out.append((f"{nom} · E-Mb (M_Ed de (E.1))", f"sous-tronçon {a} à {b} m : publié {v['valeur']} kN·m ; exact {max(vals)} kN·m"))
+                out.append((f"{nom} · E-Mb (M_Ed de (E.1))", f"sous-tronçon {a} à {b} m : publié {v['valeur']} kN·m ; exact {max(vals)} kN·m",
+                            _rel(v["valeur"], max(vals))))
             if not vals:
-                out.append((f"{nom} · E-Mb (M_Ed de (E.1))", f"le sous-tronçon {a} à {b} m n'est pas dans l'oracle"))
+                out.append((f"{nom} · E-Mb (M_Ed de (E.1))", f"le sous-tronçon {a} à {b} m n'est pas dans l'oracle", 1.0))
     for c in ec3.get("calcul") or []:
         if c.get("cle") != "E-661/Cm0_y":
             continue
         termes = {t["symbole"]: t["valeur"] for t in c["termes"]}
         co = _combinaison(elu, ver["E-661"]["combinaison"]) if "E-661" in ver else None
         if co is None or "δ" not in termes:
-            out.append((f"{nom} · δ de C_mi,0", "combinaison ou δ introuvable"))
+            out.append((f"{nom} · δ de C_mi,0", "combinaison ou δ introuvable", 1.0))
             continue
         d = [float(t["delta_mm"]) for t in co["delta_travees"] if abs(float(t["x2_m"]) - float(t["x1_m"]) - termes["L"]) < 1e-9]
         if not d or not proche(termes["δ"], d[0]):
             out.append((f"{nom} · δ de C_mi,0 (tableau A.2)", f"publié δ = {termes['δ']} mm ; exact {d[0] if d else '?'} mm "
-                                                               f"({ver['E-661']['combinaison']})"))
+                                                               f"({ver['E-661']['combinaison']})", _rel(termes["δ"], d[0] if d else None)))
     bande = PROFIL._bande(r) or []
     for sym, _ind, val, _u in bande:
         ref, pub = (M_ex, ver.get("E-My")) if sym == "M" else (V_ex, ver.get("E-Vz"))
         if not proche(val, ref):
             out.append((f"{nom} · en-tête des vues ({sym} Ed)", f"en-tête {val} ; exact {ref} ; la vérification publie "
-                                                                f"{pub['valeur'] if pub else '—'}"))
+                                                                f"{pub['valeur'] if pub else '—'}", _rel(val, ref)))
     return out
 
 
@@ -173,14 +185,22 @@ def main(argv) -> int:
             for s in (s_["f_mm"], s_["x_m"], s_["rapport"])))
     from acier.barre import moteur as MO  # noqa: E402
     from api_web import profil as PROFIL  # noqa: E402
-    trouve, details = {}, {}
+    trouve, details, ecarts = {}, {}, {}
     t1 = time.time()
     for nom, c in cas.items():
-        for k, d in fautes(nom, c, MO, PROFIL):
+        if nom.startswith("bibliotheque/"):                  # (la référence de tests/test_notation_fleche.py)
+            continue
+        for k, d, e in fautes(nom, c, MO, PROFIL):
             trouve[k] = trouve.get(k, 0) + 1
             details[k] = d
-    print(f"     {len(cas)} barres comparées à l'exact en {time.time() - t1:.1f} s ; {len(trouve)} écart(s) au-delà de 10⁻⁹")
+            ecarts[k] = max(e, ecarts.get(k, 0.0))
+    print(f"     {n_fige + n_cons + n_dur} barres comparées à l'exact en {time.time() - t1:.1f} s ; {len(trouve)} écart(s) au-delà de 10⁻⁹")
     RG.controler(chk, NOM, trouve, lambda k: f"{k} — {details.get(k, '')}")
+    # une faute du registre ne s'AGGRAVE pas : son écart relatif reste sous la borne que le registre a gardée
+    bornes = {e["cle"]: e.get("borne") for e in (RG.lire(NOM) or {}).get("entrees", [])}
+    pires = sorted((k, ecarts[k], b) for k, b in bornes.items() if b is not None and k in ecarts and ecarts[k] > b * (1 + 1e-9) + 1e-15)
+    chk(f"aucune faute du registre ne s'est AGGRAVÉE (son écart relatif sous sa borne) — {len(pires)} aggravée(s)",
+        not pires, "\n".join(f"{k} : écart {e:.6e} > borne {b:.6e} — {details.get(k, '')}" for k, e, b in pires[:40]))
     print(f"\nDurée : {time.time() - t0:.1f} s")
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
