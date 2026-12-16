@@ -14,17 +14,31 @@ CE QUI EST COMPARÉ, à 10⁻⁹ en relatif (x : à 10⁻⁹ m près) :
   construits et les 150 barres « dures » (graine écrite dans le JSON) ; une barre ex aequo (symétrique) accepte chacune
   des lectures que l'oracle donne à 10⁻⁶ près ;
 - les cas construits ET les 150 barres dures réduites à G + Q1 (« dure_elu/… », constat de relecture du 16/12/2026) : le
-  M_y,Ed (E-My) et le V_z,Ed (E-Vz) publiés contre le plus grand |M| et |V| exacts des combinaisons (6.10) ; le M_Ed du sous-tronçon de la formule (E.1) (E-Mb) contre le plus grand |M| exact entre ses
-  bornes ; le δ de C_mi,0 (tableau A.2, E-661) contre le plus grand |w| exact de sa travée sous sa combinaison ; et
-  l'EN-TÊTE des vues (api_web/profil._bande : « M Ed », « V Ed ») contre la vérification ET contre l'exact.
+  M_y,Ed (E-My) et le V_z,Ed (E-Vz) publiés contre le plus grand |M| et |V| exacts des combinaisons (6.10) ; le M_Ed du
+  sous-tronçon de la formule (E.1) (E-Mb) contre le plus grand |M| exact entre ses bornes ; et l'EN-TÊTE des vues
+  (api_web/profil._bande : « M Ed », « V Ed ») contre la vérification ET contre l'exact ;
+- (K7.1, garde étendue du 16/12/2026) TOUS les tronçons de toutes les combinaisons (6.10), espionnés là où le moteur les
+  passe à l'Eurocode 3 : leur M_max — le M_y,Ed de E-Mb hors (E.1), de 6.61/6.62 et le M_max de M_cr — contre le plus grand
+  |M| exact entre leurs bornes, et le δ de C_mi,0 (tableau A.2) contre le plus grand |w| exact de LEUR travée (un tronçon
+  dans une travée sans δ est une faute ; un débord, une console n'en ont pas : le moment y est pris constant) ;
+- (K7.1, garde étendue) les quatre extrêmes SIGNÉS que le dessin cote (le haut et le bas des enveloppes de M et de V :
+  api_web/dessin_barre._diagramme) contre l'exact — ils deviennent exacts par construction (l'enveloppe est lue aux sections
+  de CHAQUE combinaison), et cette garde en est la preuve (tests/test_grilles.py, JUSTIFIES) ;
+- le cas à DEUX racines de θ dans une même part de l'ancien crible de rdm._extremes, près d'un bout libre (console de 2 m),
+  sur rdm.poutres DIRECTEMENT, contre sa valeur exacte calculée ici en nombres rationnels (``console_deux_racines``) ;
+- M_cr n'est jamais appelé sans M_max (le repli « 801 points ∪ nœuds » de acier/barre/mcr.py, qui n'est pas sur le chemin
+  du moteur : tests/test_grilles.py, JUSTIFIES) — mcr.moment_critique est enveloppé pendant les barres, et lève sur
+  M_max None.
 
-Chaque écart est une FAUTE de la classe ; celles de 38a8e33 sont au registre (tests/donnees/registres/barre_extremes.json),
-qui ne peut que rétrécir — la correction K7.1 (un chercheur d'extrêmes exact dans rdm/poutres.py) les retire.
+Chaque écart est une FAUTE de la classe ; celles de 38a8e33 étaient au registre (tests/donnees/registres/barre_extremes.json),
+qui ne peut que rétrécir — la correction K7.1 (un chercheur d'extrêmes exact dans rdm/poutres.py) les a retirées.
 
     /usr/bin/python3.12 tests/test_barre_extremes.py            (une minute environ)
 
-MUTATIONS (jouées dans une copie, 16/12/2026) : voir le rapport de la part P2 ; la garde de l'oracle : un chiffre du JSON
-retouché, ou l'oracle modifié sans ses sorties, rougit (empreintes).
+MUTATIONS (jouées dans une copie, 16/12/2026) : voir le rapport de la part P2 et celui de la part A1 (K7.1 : racines de θ
+retirées, grille de 400 intervalles, sections de (E.1) retirées, sommet de V retiré, ancienne boucle de rdm._extremes, un
+appel de M_cr sans M_max) ; la garde de l'oracle : un chiffre du JSON retouché, ou l'oracle modifié sans ses sorties, rougit
+(empreintes).
 """
 import copy
 import hashlib
@@ -47,6 +61,7 @@ EXACTS = os.path.join(RACINE, "tests", "donnees", "barre_extremes_exacts.json")
 ORACLE = os.path.join(RACINE, "outils", "oracle_extremes_exacts.py")
 TOL = 1e-9
 OK, KO = [], []
+VUS = {"troncons": 0, "delta": 0, "enveloppes": 0}         # (ce que l'espion a comparé : un espion aveugle rougit)
 
 
 def chk(nom, cond, info=""):
@@ -96,11 +111,51 @@ def _rel(pub, ex) -> float:
     return abs(float(pub) - float(ex)) / max(abs(float(ex)), 1e-300)
 
 
+class SansMmax(Exception):
+    """M_cr appelé SANS M_max : le repli « 801 points ∪ nœuds » de acier/barre/mcr.py serait atteint."""
+
+
+def _espionner(MO, barre: dict):
+    """(le résultat du moteur, [(combinaison, x1, x2, |M_y,Ed| (kN·m), flexion d'axe y)] de CHAQUE tronçon de chaque
+    combinaison (6.10)) : ce que le moteur passe à l'Eurocode 3 tronçon par tronçon (``EC.verifier``), apparié au lieu qu'il
+    verse aussitôt dans son enveloppe (``Enveloppe.verser`` : la combinaison et les bornes) — la vérification publiée ne garde
+    que le tronçon qui gouverne. Pendant le calcul, mcr.moment_critique LÈVE sur M_max None (``SansMmax``)."""
+    from acier.barre import mcr as MCR  # noqa: E402
+    vus, attente = [], []
+    ver0, verser0, mcr0 = MO.EC.verifier, MO.Enveloppe.verser, MCR.moment_critique
+
+    def verifier(d, *a, **k):
+        tr = (d.get("deversement") or {}).get("troncon")
+        if isinstance(tr, dict) and "x0" in tr:
+            attente.append(d)
+        return ver0(d, *a, **k)
+
+    def verser(self, r, lieu, *a, **k):
+        if attente and "troncon" in lieu:
+            d = attente.pop()
+            vus.append((lieu["combinaison"], lieu["troncon"][0], lieu["troncon"][1], abs(d["MyEd"]) / 1e6, d["flexion"]["y"]))
+        return verser0(self, r, lieu, *a, **k)
+
+    def moment_critique(*a, **k):
+        if k.get("M_max") is None:
+            raise SansMmax("moment_critique appelé sans M_max")
+        return mcr0(*a, **k)
+
+    MO.EC.verifier, MO.Enveloppe.verser, MCR.moment_critique = verifier, verser, moment_critique
+    try:
+        return MO.verifier(copy.deepcopy(barre)), vus
+    finally:
+        MO.EC.verifier, MO.Enveloppe.verser, MCR.moment_critique = ver0, verser0, mcr0
+
+
 def fautes(nom: str, cas: dict, MO, PROFIL) -> list:
     """[(clé, détail, écart relatif)] : chaque grandeur publiée qui n'est pas l'extrême exact ; l'écart relatif est la
     BORNE que le registre garde (une faute qui s'AGGRAVE rougit, même si elle était déjà là)."""
     out = []
-    r = MO.verifier(copy.deepcopy(cas["barre"]))
+    try:
+        r, troncons = _espionner(MO, cas["barre"])
+    except SansMmax as e:
+        return [(f"{nom} · M_cr appelé sans M_max (le repli de acier/barre/mcr.py)", str(e), 1.0)]
     fl = (r.get("statique") or {}).get("fleche") or {}
     serv = cas.get("service") or []
     if serv:
@@ -141,18 +196,50 @@ def fautes(nom: str, cas: dict, MO, PROFIL) -> list:
                             _rel(v["valeur"], max(vals))))
             if not vals:
                 out.append((f"{nom} · E-Mb (M_Ed de (E.1))", f"le sous-tronçon {a} à {b} m n'est pas dans l'oracle", 1.0))
-    for c in ec3.get("calcul") or []:
-        if c.get("cle") != "E-661/Cm0_y":
+    # (K7.1, garde étendue) CHAQUE tronçon de chaque combinaison : son M_max, et le δ de C_mi,0 de sa travée
+    for nom_c, x1, x2, M, flex in troncons:
+        VUS["troncons"] += 1
+        VUS["delta"] += flex.get("diagramme") == "general"
+        co = _combinaison(elu, nom_c)
+        if co is None:
+            out.append((f"{nom} · tronçon : combinaison introuvable dans l'oracle", nom_c, 1.0))
             continue
-        termes = {t["symbole"]: t["valeur"] for t in c["termes"]}
-        co = _combinaison(elu, ver["E-661"]["combinaison"]) if "E-661" in ver else None
-        if co is None or "δ" not in termes:
-            out.append((f"{nom} · δ de C_mi,0", "combinaison ou δ introuvable", 1.0))
-            continue
-        d = [float(t["delta_mm"]) for t in co["delta_travees"] if abs(float(t["x2_m"]) - float(t["x1_m"]) - termes["L"]) < 1e-9]
-        if not d or not proche(termes["δ"], d[0]):
-            out.append((f"{nom} · δ de C_mi,0 (tableau A.2)", f"publié δ = {termes['δ']} mm ; exact {d[0] if d else '?'} mm "
-                                                               f"({ver['E-661']['combinaison']})", _rel(termes["δ"], d[0] if d else None)))
+        vals = [float(i["M_max_kNm"]) for i in co.get("M_intervalles", [])
+                if abs(float(i["a_m"]) - x1) < 1e-9 and abs(float(i["b_m"]) - x2) < 1e-9]
+        if not vals:
+            out.append((f"{nom} · tronçon : bornes absentes de l'oracle", f"{x1} à {x2} m ({nom_c})", 1.0))
+        elif not proche(M, vals[0], TOL) and not (vals[0] == 0.0 and M <= 1e-9):
+            out.append((f"{nom} · M_max d'un tronçon (E-Mb, 6.61/6.62, M_cr)", f"tronçon {x1} à {x2} m ({nom_c}) : publié {M} kN·m ; "
+                        f"exact {vals[0]} kN·m", _rel(M, vals[0])))
+        milieu = 0.5 * (x1 + x2)
+        tv = [t for t in co["delta_travees"] if float(t["x1_m"]) - 1e-9 <= milieu <= float(t["x2_m"]) + 1e-9]
+        if flex.get("diagramme") == "general":
+            d = [float(t["delta_mm"]) for t in tv if abs(float(t["x2_m"]) - float(t["x1_m"]) - flex["L"] / 1e3) < 1e-9]
+            if not d or not proche(flex["delta"], d[0]):
+                out.append((f"{nom} · δ de C_mi,0 (tableau A.2)", f"tronçon {x1} à {x2} m ({nom_c}) : publié δ = {flex['delta']} mm ; "
+                                                                   f"exact {d[0] if d else '?'} mm", _rel(flex["delta"], d[0] if d else None)))
+        elif tv and M > 1e-9:
+            out.append((f"{nom} · δ de C_mi,0 absent (un tronçon dans une travée)", f"tronçon {x1} à {x2} m ({nom_c})", 1.0))
+    # (K7.1, garde étendue) les quatre extrêmes SIGNÉS que le dessin cote : le haut et le bas des enveloppes de M et de V
+    env = ((r.get("statique") or {}).get("enveloppes") or {}).get("ec3")
+    if env:
+        VUS["enveloppes"] += 1
+        # (sur les combinaisons du MOTEUR : l'oracle en a parfois une de plus — tous les γ_G à 1,00 sans action variable —, qui
+        # ne change aucun plus grand |M| mais peut tenir le haut ou le bas signé d'une enveloppe)
+        noms = [c_["nom"] for c_ in ec3.get("combinaisons") or []]
+        cos = [_combinaison(elu, n_) for n_ in noms]
+        if not noms or any(c_ is None for c_ in cos):
+            out.append((f"{nom} · dessin : une combinaison du moteur absente de l'oracle", str([n_ for n_, c_ in zip(noms, cos) if c_ is None]), 1.0))
+            cos = []
+        for quoi, cle, choisir, ech in (("M", "M_max", max, M_ex), ("M", "M_min", min, M_ex), ("V", "V_max", max, V_ex), ("V", "V_min", min, V_ex)):
+            if not cos:
+                break
+            cote = "haut" if choisir is max else "bas"
+            ex = choisir(float(c[f"{quoi}_{cote}_{'kNm' if quoi == 'M' else 'kN'}"]) for c in cos)
+            pub = choisir(env[cle])
+            if abs(pub - ex) > TOL * max(abs(ex), ech, 1e-300):
+                out.append((f"{nom} · dessin : le {cote} de l'enveloppe de {quoi}", f"coté {pub} ; exact {ex}",
+                            abs(pub - ex) / max(abs(ex), ech, 1e-300)))
     bande = PROFIL._bande(r) or []
     for sym, _ind, val, _u in bande:
         ref, pub = (M_ex, ver.get("E-My")) if sym == "M" else (V_ex, ver.get("E-Vz"))
@@ -160,6 +247,88 @@ def fautes(nom: str, cas: dict, MO, PROFIL) -> list:
             out.append((f"{nom} · en-tête des vues ({sym} Ed)", f"en-tête {val} ; exact {ref} ; la vérification publie "
                                                                 f"{pub['valeur'] if pub else '—'}", _rel(val, ref)))
     return out
+
+
+# ====================================================================== le cas à deux racines de θ (rdm.poutres, en nombres rationnels)
+def _p_add(*ps):
+    n = max(len(p) for p in ps)
+    return [sum((p[i] if i < len(p) else Fraction(0)) for p in ps) for i in range(n)]
+
+
+def _p_mul(p, k):
+    return [c * k for c in p]
+
+
+def _p_val(p, x):
+    v = Fraction(0)
+    for c in reversed(p):
+        v = v * x + c
+    return v
+
+
+def _p_int(p):
+    """La primitive nulle en 0."""
+    return [Fraction(0)] + [c / (i + 1) for i, c in enumerate(p)]
+
+
+def _p_racines(p, lo, hi, bits=90):
+    """Les racines de p dans ]lo, hi[ — la récurrence sur les dérivées découpe en morceaux monotones, la dichotomie
+    rationnelle les resserre à 2⁻ᵇⁱᵗˢ·(hi − lo)."""
+    while len(p) > 1 and p[-1] == 0:
+        p = p[:-1]
+    if len(p) <= 1:
+        return []
+    if len(p) == 2:
+        r = -p[0] / p[1]
+        return [r] if lo < r < hi else []
+    bornes = [lo] + _p_racines([c * (i + 1) for i, c in enumerate(p[1:])], lo, hi, bits) + [hi]
+    out, tol = [], (hi - lo) / Fraction(2) ** bits
+    for u, v in zip(bornes, bornes[1:]):
+        pu, pv = _p_val(p, u), _p_val(p, v)
+        if pu * pv >= 0:
+            continue
+        while v - u > tol:
+            m = (u + v) / 2
+            if (_p_val(p, m) > 0) == (pu > 0):
+                u = m
+            else:
+                v = m
+        out.append((u + v) / 2)
+    return out
+
+
+def console_deux_racines():
+    """Le cas à DEUX racines de θ dans une même part de l'ancien crible de rdm._extremes (1/32 du morceau [1,20 ; 2,00]),
+    PRÈS D'UN BOUT LIBRE (constat de relecture du 16/12/2026 ; dans une travée, la paire — un maximum et un minimum locaux
+    de f — ne change l'extrême publié qu'avec une troisième racine) : console de 2,00 m encastrée en 0, q = 477,0061793 kN/m
+    vers le bas de 0 à 1,20 m, q = −133,3333333 kN/m de 1,20 à 2,00 m, P = 1 kN vers le bas en 2,00 m. L'ancien crible
+    publiait le bout (E·I·f = 34,82222544) ; l'exact est 34,82222587 en 1,977671 m (+1,24·10⁻⁸ relatif, quel que soit
+    E·I). Cas SENSIBLE : avec q = 477,006, il ne reste qu'une racine — les sept décimales comptent.
+    L'exact, ICI, en nombres rationnels : M par morceau (degré 2), E·I·θ = −∫M et E·I·f = ∫θ intégrés exactement (f(0) = 0,
+    θ(0) = 0), les racines de θ resserrées par dichotomie. Rend (racines de θ dans [1,975 ; 2,000], E·I·f max exact, son
+    x, et ce que rdm.poutres rend : (E·I·f max, x))."""
+    from rdm import poutres as PO  # noqa: E402
+    q1, q2, P, L, c = Fraction("477.0061793"), Fraction("-133.3333333"), Fraction(1), Fraction(2), Fraction("1.2")
+
+    def carre(a):                                       # (a − x)²
+        return [a * a, -2 * a, Fraction(1)]
+
+    # M (> 0 : la fibre basse tendue) : −(le moment des charges à droite de la section)
+    M1 = _p_add(_p_mul(carre(c), -q1 / 2), _p_mul(_p_add(carre(L), _p_mul(carre(c), -1)), -q2 / 2), _p_mul([L, Fraction(-1)], -P))
+    M2 = _p_add(_p_mul(carre(L), -q2 / 2), _p_mul([L, Fraction(-1)], -P))
+    t1 = _p_int(_p_mul(M1, -1))                         # E·I·θ sur [0 ; c] (θ(0) = 0)
+    f1 = _p_int(t1)                                     # E·I·f sur [0 ; c] (f(0) = 0)
+    i2 = _p_int(_p_mul(M2, -1))
+    t2 = _p_add([_p_val(t1, c) - _p_val(i2, c)], i2)    # E·I·θ sur [c ; L], continue en c
+    j2 = _p_int(t2)
+    f2 = _p_add([_p_val(f1, c) - _p_val(j2, c)], j2)    # E·I·f sur [c ; L], continue en c
+    cands = [(x, _p_val(f1, x)) for x in [Fraction(0), c] + _p_racines(t1, Fraction(0), c)]
+    rac2 = _p_racines(t2, c, L)
+    cands += [(x, _p_val(f2, x)) for x in [c, L] + rac2]
+    x_ex, f_ex = max(cands, key=lambda xv: xv[1])
+    sol = PO.resoudre("console", [2.0], [{"type": "q", "v": 477.0061793, "a": 0.0, "b": 1.2},
+                                         {"type": "q", "v": -133.3333333, "a": 1.2, "b": 2.0}, {"type": "P", "v": 1.0, "a": 2.0}])
+    return [float(x) for x in rac2 if Fraction("1.975") <= x <= L], float(f_ex), float(x_ex), sol.extremes["EIf_max"]
 
 
 # ====================================================================== la suite
@@ -188,6 +357,16 @@ def main(argv) -> int:
     chk("chaque valeur figée a 12 chiffres significatifs au plus",
         all(len(re.sub(r"[^0-9]", "", s.split("e")[0]).lstrip("0")) <= 12 for c in cas.values() for s_ in (c.get("service") or [])
             for s in (s_["f_mm"], s_["x_m"], s_["rapport"])))
+    n_int = sum(1 for c in cas.values() for e in c.get("elu") or [] if e.get("M_intervalles") and "M_haut_kNm" in e)
+    chk(f"l'oracle donne, pour chaque combinaison (6.10), le plus grand |M| entre toutes les bornes de tronçon et les extrêmes "
+        f"SIGNÉS de M et de V ({n_int} combinaisons)", n_int == sum(len(c.get("elu") or []) for c in cas.values()) and n_int > 600, n_int)
+    # le cas à deux racines de θ, sur rdm.poutres directement (la bibliothèque : c'est l'ancien crible de rdm._extremes qui le manquait)
+    rac, f_ex, x_ex, (f_rdm, x_rdm) = console_deux_racines()
+    chk("rdm.poutres (la bibliothèque) : DEUX racines de θ dans une même part de l'ancien crible, près d'un bout libre — console de "
+        "2 m, q = 477,0061793 kN/m de 0 à 1,20 m, −133,3333333 kN/m de 1,20 à 2,00 m, P = 1 kN au bout : E·I·f max = 34,82222587 en "
+        "x = 1,977671 m, exact à 10⁻⁹ (calculé ici en nombres rationnels ; l'ancien crible rendait le bout, 34,82222544)",
+        len(rac) == 2 and abs(f_rdm - f_ex) <= TOL * abs(f_ex) and abs(x_rdm - x_ex) <= TOL * max(1.0, x_ex)
+        and abs(x_ex - 1.977671) < 1e-6 and abs(f_ex - 34.82222587) < 1e-8, (rac, f_ex, x_ex, f_rdm, x_rdm))
     from acier.barre import moteur as MO  # noqa: E402
     from api_web import profil as PROFIL  # noqa: E402
     trouve, details, ecarts = {}, {}, {}
@@ -200,6 +379,9 @@ def main(argv) -> int:
             details[k] = d
             ecarts[k] = max(e, ecarts.get(k, 0.0))
     print(f"     {n_fige + n_cons + n_dur} barres comparées à l'exact en {time.time() - t1:.1f} s ; {len(trouve)} écart(s) au-delà de 10⁻⁹")
+    chk(f"l'espion voit chaque tronçon que le moteur passe à l'Eurocode 3 : {VUS['troncons']} tronçons comparés (M_max), dont "
+        f"{VUS['delta']} avec le δ de C_mi,0 de leur travée ; {VUS['enveloppes']} enveloppes cotées comparées",
+        VUS["troncons"] > 1000 and VUS["delta"] > 500 and VUS["enveloppes"] >= n_elu_compare, dict(VUS))
     # la borne ne se blanchit pas (constat de relecture du 16/12/2026) : la fusion de « --retirer » refuse une faute
     # AGGRAVÉE et garde la plus petite borne ; « le registre n'a pas grandi » voit une borne relevée
     _ex = {"entrees": [{"cle": "x", "n": 1, "borne": 1e-4}, {"cle": "y", "n": 1, "borne": 1e-3}]}

@@ -194,6 +194,37 @@ def proprietes(barre, cat):
     return fr(p["A"]) * 100, fr(p["Iy"]) * 10000
 
 
+# ------------------------------------------------------------------ les sources permanentes (la règle du moteur, écrite ici)
+def repartition(c):
+    """La RÉPARTITION d'un cas — la règle d'acier/barre/combinaisons._repartition, écrite ici (pas importée) : {(genre, a, b,
+    sens, niveau, introduction, s_s, contact): Σ valeur} avec N et N par tronçon, sans les valeurs nulles ; None sans la clé
+    « charges »."""
+    if "charges" not in c:
+        return None
+    r = {}
+
+    def ajouter(k, v):
+        r[k] = r.get(k, 0.0) + float(v)
+
+    for ch in c.get("charges") or []:
+        bout = ch.get("b")
+        ajouter((ch.get("type"), round(float(ch.get("a", 0.0)), 9), None if bout is None else round(float(bout), 9), ch.get("sens"),
+                 ch.get("niveau"), ch.get("introduction"), ch.get("ss"), ch.get("contact")), ch.get("v", 0.0))
+    ajouter(("N",), c.get("N") or 0.0)
+    for t in c.get("N_troncons") or []:
+        ajouter(("N_troncon", round(float(t["x2"]), 9)), t["N"])
+    return {k: v for k, v in r.items() if v != 0.0}
+
+
+def proportionnelles(r1, r2) -> bool:
+    """Deux répartitions connues, aux mêmes clés, dans un même rapport k > 0 (à 10⁻⁹ près : la règle du moteur)."""
+    if r1 is None or r2 is None or not r1 or set(r1) != set(r2):
+        return False
+    k0 = next(iter(r1))
+    k = r2[k0] / r1[k0]
+    return k > 0 and all(abs(r2[x] - k * r1[x]) <= 1e-9 * max(1.0, abs(r2[x])) for x in r1)
+
+
 # ------------------------------------------------------------------ la barre
 class Barre:
     """La barre résolue exactement, cas par cas (facteurs 1) ; les champs d'une combinaison s'en déduisent."""
@@ -235,6 +266,14 @@ class Barre:
                 raise NotImplementedError("barre inclinée : hors de l'oracle")
             q = GAMMA * A / F(10) ** 6 * fM
             cas.append(("Poids propre", "permanent", [("q", q, F(0), self.Lt)] if q else []))
+            # (sa répartition, pour les SOURCES : celle du moteur — au centre de gravité, N = q·L·sin α, ici 0 ou q·L)
+            pp = GAMMA * A / F(10) ** 6
+            reps = [repartition({"N": float(pp * self.Lt * (1 - fM)), "charges": [{"type": "q", "v": float(q), "a": 0.0,
+                                                                                  "b": float(self.Lt), "niveau": "gravite"}] if q else []})]
+        else:
+            reps = []
+        reps += [repartition(c) for c in barre["cas"]]
+        self.reps = reps
         for c in barre["cas"]:
             ch = []
             for k in c.get("charges") or []:
@@ -273,26 +312,27 @@ class Barre:
         return out
 
     def sources(self):
-        """Les SOURCES permanentes : [[indices]] — des cas permanents de même répartition (mêmes charges aux mêmes
-        abscisses, valeurs proportionnelles d'un rapport positif) forment une source (un seul γ)."""
-        perm = [i for i, c in enumerate(self.cas) if c[1] == "permanent" and c[2]]
-        out = []
-
-        def forme(ch):
-            return sorted((k[0],) + tuple(k[2:]) for k in ch)
-
+        """Les SOURCES permanentes : [[indices]] — la règle du moteur (acier/barre/combinaisons.sources), écrite ici : chaque
+        cas permanent est une source, sauf deux cas de même RÉPARTITION (``repartition`` : mêmes charges aux mêmes abscisses,
+        au même niveau — le poids propre est au centre de gravité —, même N, valeurs proportionnelles d'un rapport positif),
+        qui en font une ; un cas sans charge rejoint la première. (Avant le 16/12/2026, le niveau et N n'y étaient pas : le
+        poids propre et un G uniforme partageaient leur γ, quand le moteur les combine chacun avec le sien — la garde
+        étendue de K7.1, qui suit chaque combinaison du moteur, ne trouvait pas ses combinaisons « Poids propre + 1,35·G ».)"""
+        perm = [i for i, c in enumerate(self.cas) if c[1] == "permanent"]
+        out, vides = [], []
         for i in perm:
+            r = self.reps[i]
+            if r == {}:
+                vides.append(i)
+                continue
             for src in out:
-                j = src[0]
-                a, b = sorted(self.cas[i][2], key=lambda k: (k[0],) + tuple(k[2:])), \
-                    sorted(self.cas[j][2], key=lambda k: (k[0],) + tuple(k[2:]))
-                if forme(a) == forme(b) and b[0][1] != 0:
-                    r = a[0][1] / b[0][1]
-                    if r > 0 and all(x[1] == r * y[1] for x, y in zip(a, b)):
-                        src.append(i)
-                        break
+                if proportionnelles(self.reps[src[0]], r):
+                    src.append(i)
+                    break
             else:
                 out.append([i])
+        if vides:
+            out = [sorted(out[0] + vides)] + out[1:] if out else [vides]
         return out
 
     def combinaisons_elu(self):

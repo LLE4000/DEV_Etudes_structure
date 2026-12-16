@@ -66,6 +66,11 @@ def _fichiers():
 # (un dessin, un repère d'échelle), ou quand sa raison est écrite et tranchée.
 _PREDIM = ("prédimensionnement : une recherche parmi des CANDIDATS discrets (dimensions au pas de fabrication), pas "
            "l'extrême d'un effort ; le candidat retenu est vérifié par le calcul complet")
+_ENVELOPPE_EXACTE = ("enveloppe EXACTE par construction (lot DH, K7.1) : le moteur la lit sur la grille du tracé ET aux sections de "
+                     "CHAQUE combinaison — ruptures, racines et sommets de V, racines de M, le chercheur d'extrêmes "
+                     "(moteur.enveloppe_diagrammes) —, où chaque extrême de chaque combinaison tombe : le plus grand et le plus "
+                     "petit de la liste sont les extrêmes exacts. Preuve : tests/test_barre_extremes.py (le haut et le bas signés "
+                     "des enveloppes de M et de V, et l'en-tête, contre l'oracle rationnel à 10⁻⁹)")
 JUSTIFIES = {
     **{(f"acier/assemblages/{c}/moteur.py", "predim", sorte): _PREDIM
        for c in ("poutre_poteau/doubles_cornieres_poteau", "poutre_poteau/plat_ame_poteau", "poutre_poteau/platine_about_poteau",
@@ -85,6 +90,19 @@ JUSTIFIES = {
     **{("rdm/geometrie_plane.py", "Arc.boite", sorte):
        "géométrie : la boîte d'un arc se lit à ses bouts et à ses angles cardinaux, où sont ses extrêmes — exacte par construction"
        for sorte in ("max", "min")},
+    # (lot DH, K7.1) les sites du moteur des barres, de la bibliothèque et du dessin qui gardent une liste échantillonnée : un
+    # seul des deux cas admis — (1) aucun nombre publié, (2) une liste qui contient PAR CONSTRUCTION tous les points où
+    # l'extrême peut tomber, avec sa preuve. Tout autre site lit le chercheur d'extrêmes (rdm/poutres.Recherche).
+    **{("api_web/dessin_barre.py", "_diagramme", sorte):
+       _ENVELOPPE_EXACTE for sorte in ("max", "min", "max/min en valeur")},
+    **{("api_web/profil.py", "_bande", sorte): _ENVELOPPE_EXACTE for sorte in ("max", "min")},
+    ("acier/barre/mcr.py", "moment_critique", "max"):
+        "M_cr : le repli « M_max sur 801 points ∪ nœuds du maillage » n'est atteint que SANS M_max, et le moteur le passe "
+        "toujours (ec3_deversement._critique : M_max = 1 sous un moment unitaire, ou celui du tronçon — moteur._moment_max, "
+        "exact — ou de troncon_impose ; le tronçon « charge montante » et _au_centre le gardent) : seuls des tests et "
+        "tools/comparaison_barres.py l'omettent. Le chercheur ne peut pas y entrer (moment_critique ne reçoit qu'une fonction), "
+        "et M_max n'y fait que mettre à l'échelle (M_cr = λ_cr·M_max : un M_max trop petit baisse M_cr, du côté sûr). Preuve : "
+        "tests/test_barre_extremes.py enveloppe moment_critique pendant ses 191 barres et LÈVE sur M_max None",
 }
 
 ENVELOPPES = {"M_max", "M_min", "V_max", "V_min", "N_max", "N_min", "f_max", "f_min", "My_max", "My_min", "Vz_max", "Vz_min"}
