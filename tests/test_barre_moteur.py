@@ -195,8 +195,9 @@ def controles(M=None):
     sold = st.resoudre(bd, st.cas_complets(bd, s), 1.0e4)
     xd = st.sections(bd, st.Combinaison("x", sold, [1.0], [0.0]), st.ruptures(sold))
     c("charge triangulaire sur deux appuis : le moment est maximal en L/√3 = 3,464102 m (en L − L/√3 = 2,535898 m quand le triangle "
-      "décroît) et vaut q·L²/(9·√3) = 20,785 kN·m — trouvé par la racine de l'effort tranchant, au millionième",
-      xt == [0.0, round(6.0 / math.sqrt(3.0), 6), 6.0] and xd == [0.0, round(6.0 - 6.0 / math.sqrt(3.0), 6), 6.0]
+      "décroît) et vaut q·L²/(9·√3) = 20,785 kN·m — trouvé par la racine de l'effort tranchant (le chercheur d'extrêmes de "
+      "rdm/poutres.py, lot DH, K7.1), à 10⁻⁹ m (l'arrondi de la grille)",
+      xt == [0.0, round(6.0 / math.sqrt(3.0), 9), 6.0] and xd == [0.0, round(6.0 - 6.0 / math.sqrt(3.0), 9), 6.0]
       and proche(combt.M(xt[1]), 9.0 * 36.0 / (9.0 * math.sqrt(3.0)), 1e-9), (xt, xd, combt.M(xt[1])))
     b2 = en.normaliser(barre(modele="continue", travees=[5.0, 5.0], poids_propre=False,
                              cas=[{"nom": "G", "nature": "permanent", "charges": [q(8.0, 0.0, 10.0)]}]))
@@ -205,6 +206,20 @@ def controles(M=None):
     c("poutre continue de 2 × 5 m sous charge uniforme : l'extremum de CHAQUE travée est une section à vérifier (à 3/8 de la portée : "
       "1,875 et 8,125 m) — et (lot C, brief § 10) les RACINES du moment (à 3/4 de chaque portée depuis la rive : 3,75 et 6,25 m)",
       st.sections(b2, comb2, st.ruptures(sol2)) == [0.0, 1.875, 3.75, 5.0, 6.25, 8.125, 10.0], st.sections(b2, comb2, st.ruptures(sol2)))
+    # (lot DH, K7.1) le SOMMET de V et la seconde racine de V : console de 4 m, G = 10 kN/m + triangle de 0 à −18 kN/m, un seul
+    # morceau entre ruptures — p = 10 − 4,5·x s'annule en 20/9 m, V(x) = 4 − 10·x + 2,25·x² (kN, × 1,35) s'annule en 4/9 m
+    # et au bout : V z,Ed = 1,35 × 64/9 = 9,6 kN au sommet (la grille lisait 5,4 à l'encastrement), M y,Ed = 1,35 × 12 288/729
+    # = 22,7556 kN·m en 4/9 m (la racine de V, entre deux points de même signe sans le sommet)
+    rv = mo.verifier(barre(modele="console", travees=[4.0], profil="IPE 200", poids_propre=False,
+                           cas=[{"nom": "G", "nature": "permanent", "charges": [q(10.0, 0.0, 4.0), {"type": "tri", "v": -18.0, "a": 0.0,
+                                                                                                    "b": 4.0, "sens": "croissante"}]}]))
+    vv, vm = verif(rv["methodes"]["ec3"], "E-Vz"), verif(rv["methodes"]["ec3"], "E-My")
+    c("(lot DH, K7.1) le sommet de V, là où la densité de charge s'annule, est une section vérifiée : console de 4 m, G = 10 kN/m + "
+      "triangle de 0 à −18 kN/m — V z,Ed = 9,6 kN en x = 20/9 m (5,4 kN sans lui) et M y,Ed = 22,7556 kN·m en x = 4/9 m, la "
+      "racine de V que le sommet sépare du bout",
+      vv is not None and vm is not None and proche(vv["valeur"], 1.35 * 64.0 / 9.0) and abs(vv["x"] - round(20.0 / 9.0, 9)) <= 1e-9
+      and proche(vm["valeur"], 1.35 * 12288.0 / 729.0) and abs(vm["x"] - round(4.0 / 9.0, 9)) <= 1e-9,
+      (vv and (vv["valeur"], vv["x"]), vm and (vm["valeur"], vm["x"])))
     # un appui à une somme de portées INEXACTE en binaire (3,37 + 2,18 = 5,550000000000001), lu à 5,55 : les trois moments, à la main
     L1, L2, L3, qi = 3.37, 2.18, 3.45, 30.0
     a11, a22, s1, s2 = 2 * (L1 + L2), 2 * (L2 + L3), -qi * (L1 ** 3 + L2 ** 3) / 4, -qi * (L2 ** 3 + L3 ** 3) / 4
@@ -678,6 +693,9 @@ def charger(mutation=None):
         po = importlib.util.module_from_spec(importlib.util.spec_from_file_location("rdm.poutres_mute", POUTRES))
         exec(compile(src.replace(mutation[1], mutation[2]), POUTRES, "exec"), po.__dict__)
         mods["statique"].PO = mods["entree"].PO = po
+        # (lot DH) le moteur aussi : le chercheur d'extrêmes et le facteur du bout libre (K6.0, importé par le moteur) vivent dans
+        # rdm/poutres.py — sans ce lien, une mutation qui y est posée n'atteint pas le moteur (« AUCUN contrôle ne rougit »)
+        mods["moteur"].PO, mods["moteur"].FACTEUR_BOUT_LIBRE = po, po.FACTEUR_BOUT_LIBRE
     m = mods["moteur"]
     m.CO, m.ST, m.EN, m.Enveloppe = mods["combinaisons"], mods["statique"], mods["entree"], mods["enveloppe"].Enveloppe
     if mutation and mutation[0] == "ec3_flambement":              # un PRODUCTEUR d'identifiant (intégration du lot B, point 18)
@@ -728,8 +746,11 @@ MUTATIONS = [
      " sol.travees[-1])\n            xl = min(t.L, max(0.0, xc - t.x0))"),
     ("statique", "moment lu seul : la mémoire rend une autre section", "        m = self.moments.get(x)\n", "        m = self.moments.get(0.0)\n"),
     ("statique", "moment d'une combinaison non pondéré", "        return sum(f * s.moment(x) for f, s in self.paires)", "        return sum(s.moment(x) for f, s in self.paires)"),
-    ("statique", "racines de l'effort tranchant : la seconde oubliée", "        r = [q / A] + ([y0 / q] if q != 0 else [])", "        r = [q / A]"),
-    ("statique", "extremum du moment non cherché", '        for t in _racines(eu["V_d"], comb.lire(0.5 * (u + v))["V_d"], ev["V_g"], seuil):', "        for t in []:"),
+    # (lot DH, K7.1 : les racines de V et du moment viennent du chercheur d'extrêmes de rdm/poutres.py — les deux mutations y sont
+    # réancrées : sans les zéros de la densité de charge, V n'est plus monotone entre deux points et deux racines s'y perdent)
+    ("poutres", "racines de l'effort tranchant : la seconde oubliée (les sommets de V non cherchés)",
+     "                self._racines(lambda t, s, d: t.p(s, d), SOMMET_V, affine=True)", "                pass"),
+    ("statique", "extremum du moment non cherché", "    out |= set(R.points(PO.SOMMET_V, PO.RACINE_V))\n", "    out |= set(R.points(PO.SOMMET_V))\n"),
     ("statique", "bout libre d'une console pris en fourche", "    if console and round(L, 9) not in tenus:\n        tenus[round(L, 9)] = MC.LIBRE\n",
      "    if console and round(L, 9) not in tenus:\n        tenus[round(L, 9)] = MC.FOURCHE\n"),
     ("statique", "racine d'une console en fourche", "tenus = {0.0: MC.ENCASTRE} if console else", "tenus = {0.0: MC.FOURCHE} if console else"),
@@ -1485,7 +1506,7 @@ MUTATIONS_C1 = [
     ("moteur", "C1 — la courbe imposée non passée à la méthode ELS", 'return {a: dict(axes[a], courbe=b["flambement"][a].get("courbe")) for a in ("y", "z")}',
      'return {a: dict(axes[a]) for a in ("y", "z")}'),
     ("statique", "C1 — les points demandés non vérifiés", '    out = set(pts) | {round(x, 9) for x in barre.get("points") or []}', "    out = set(pts)"),
-    ("statique", "C1 — les racines du moment non vérifiées", "    rac = racines_moment(comb, sorted(out))\n", "    rac = []\n"),
+    ("statique", "C1 — les racines du moment non vérifiées", "    rac = R.points(PO.RACINE_M)\n", "    rac = []\n"),
     ("moteur", "C1 — C_mi,0 : la longueur de toute la barre (et non la travée)", '"L": (tv[1] - tv[0]) * 1e3}', '"L": Lt * 1e3}'),
     ("moteur", "C1 — C_mi,0 : moment constant hors « appuis » (la règle d'avant)", "                if tv is not None and Mmax > EPS:",
      '                if b["modele"] == "appuis" and tv is not None and Mmax > EPS:'),
@@ -1705,9 +1726,11 @@ def controles_fleche(M=None, arret=False):
       "CIP, K1, D1, DG, DGD", all(lus[k]["portee"] is v for k, v in PORTEE_FLECHE.items()),
       {k: lus[k]["portee"] for k in PORTEE_FLECHE})
     c("les ex aequo (C3, C3S, C5, CA1, DD, AL : deux zones au même L/f) : la plus à gauche, comme l'oracle — le x d'une barre symétrique "
-      "ne dépend plus du bruit d'arrondi (CA1 rendait 7,88 m, il rend 2,13 m)",
+      "ne dépend plus du bruit d'arrondi (CA1 rendait 7,88 m, puis 2,13 m sur la grille ; il rend la racine exacte de la rotation, "
+      "x = 5·(1 + √33)/16 = 2,107675827 m : deux travées égales sous charges uniformes, lot DH, K7.1)",
       all(REF_FL["cas"][k]["gouverne"]["ex_aequo"] and lus[k]["x"] < min(e_["x_m"] for e_ in REF_FL["cas"][k]["gouverne"]["ex_aequo"])
-          for k in EX_AEQUO_FLECHE) and lus["CA1"]["x"] == 2.125, {k: lus[k]["x"] for k in EX_AEQUO_FLECHE})
+          for k in EX_AEQUO_FLECHE) and abs(lus["CA1"]["x"] - 5.0 * (1.0 + math.sqrt(33.0)) / 16.0) <= 1e-9,
+      {k: lus[k]["x"] for k in EX_AEQUO_FLECHE})
     return C
 
 
@@ -1717,7 +1740,8 @@ MUTATIONS_FLECHE = [
      "        fleche = _fleche_retenue([max(lus, key=lambda c: abs(c[3]))] if lus else [])\n"
      "        fleche[\"L_ref\"] = max([max(b[\"travees\"]) * (2.0 if b[\"modele\"] == \"console\" else 1.0)]\n"
      "                              + [2.0 * x for x in (b.get(\"debords\") or (0.0, 0.0))[:2] if x > EPS]) if lus else None\n"),
-    ("moteur", "NA8 — le facteur 2 oublié (une console, un débord rapportés à une fois leur longueur)", "FACTEUR_BOUT_LIBRE = 2 ", "FACTEUR_BOUT_LIBRE = 1 "),
+    # (lot DH, K6.0 : le facteur vit dans rdm/poutres.py, importé par le moteur — la mutation y est posée ; charger le relie)
+    ("poutres", "NA8 — le facteur 2 oublié (une console, un débord rapportés à une fois leur longueur)", "FACTEUR_BOUT_LIBRE = 2 ", "FACTEUR_BOUT_LIBRE = 1 "),
     ("moteur", "NA8 — la plus grande |f| au lieu du plus petit L/f (chaque zone à sa longueur)",
      "    r_min = min(c[0] for c in lus)\n    _, x, _, f, nom, z = min((c for c in lus if c[0] <= r_min * (1.0 + EGALITE_FLECHE)), key=lambda c: (c[1], c[2]))",
      "    _, x, _, f, nom, z = max(lus, key=lambda c: abs(c[3]))"),
@@ -1735,8 +1759,9 @@ MUTATIONS_FLECHE = [
      'portee = len(set(b["travees"])) == 1 and g <= EPS and d <= EPS', "portee = g <= EPS and d <= EPS"),
     ("moteur", "NA8 — la portée sans regarder les débords (D1q : la base perdue d'une travée à débord)",
      'portee = len(set(b["travees"])) == 1 and g <= EPS and d <= EPS', 'portee = len(set(b["travees"])) == 1'),
-    ("moteur", "NA8 — une flèche nulle comptée (un appui : division par zéro)",
-     "                if f:                                            # (None sans E·I ; nulle — un appui : rien à rapporter)",
+    # (lot DH, K7.1 : une lecture par zone, sa plus grande |f| exacte — la flèche nulle est celle d'une zone entière)
+    ("moteur", "NA8 — une flèche nulle comptée (une zone sans flèche : division par zéro)",
+     "                if f:                                            # (nulle sur toute la zone : rien à rapporter)",
      "                if f is not None:"),
     ("moteur", "NA8 — C_mi,0 : un débord pris pour une travée (_travee_de)",
      'return (z["x1"], z["x2"]) if z is not None and z["origine"] == "travee" else None', 'return (z["x1"], z["x2"]) if z is not None else None'),

@@ -30,14 +30,16 @@ CE QUI EST FIGÉ, barre par barre :
   f (mm, signée), x (m), le rapport L_ref/|f|, la zone ; et les lectures ex aequo à 10⁻⁶ près (une barre symétrique) ;
 - « elu » (un seul cas variable au plus) : pour chaque jeu de facteurs (1,35 ou 1,00 par SOURCE permanente ; 0 ou 1,5
   pour le cas variable — l'expression (6.10) avec une seule action variable, NBN EN 1990 ANB:2021 tableau A1.2(B)), le
-  plus grand |M| et le plus grand |V| de la barre (et leur x), le plus grand |M| entre chaque paire de bornes (bouts et
-  maintiens : les sous-tronçons de la formule (E.1)), et le plus grand |w| de chaque travée (le δ de C_mi,0, tableau
-  A.2). Une SOURCE : des cas permanents de même répartition (charges proportionnelles, aux mêmes abscisses — le poids
-  propre et un G uniforme sur toute la barre) reçoivent le même γ, comme dans le moteur (acier/barre/combinaisons.py :
-  la règle écrite ici, pas importée). Les barres : les cas construits (dont deux à MAINTIENS sur une continue et sur
-  une barre à débord, avec compression : (E.1) et C_mi,0) et, pour chacune des 150 barres dures, la même barre réduite
-  à son cas permanent et à son PREMIER cas variable (« dure_elu/… » : constat de relecture du 16/12/2026 — l'ELU ne
-  se comparait que sur 4 barres).
+  plus grand |M| et le plus grand |V| de la barre (et leur x), le plus grand et le plus petit M et V SIGNÉS (le haut et
+  le bas des enveloppes, que le dessin cote), le plus grand |M| entre chaque paire de bornes (bouts de la barre, appuis
+  et maintiens de tout genre : les tronçons de M_cr et de 6.61/6.62, les sous-tronçons de la formule (E.1)), et le plus
+  grand |w| de chaque travée (le δ de C_mi,0, tableau A.2) — les extrêmes signés et les bornes de tout tronçon : la garde
+  étendue de K7.1 (lot DH, 16/12/2026). Une SOURCE : des cas permanents de même répartition (charges proportionnelles,
+  aux mêmes abscisses — le poids propre et un G uniforme sur toute la barre) reçoivent le même γ, comme dans le moteur
+  (acier/barre/combinaisons.py : la règle écrite ici, pas importée). Les barres : les cas construits (dont deux à
+  MAINTIENS sur une continue et sur une barre à débord, avec compression : (E.1) et C_mi,0) et, pour chacune des 150
+  barres dures, la même barre réduite à son cas permanent et à son PREMIER cas variable (« dure_elu/… » : constat de
+  relecture du 16/12/2026 — l'ELU ne se comparait que sur 4 barres).
 
 - « bibliotheque/… » : trois poutres de la Bibliothèque Autres (E·I saisi, facteur 1), la référence EXACTE de
   tests/test_notation_fleche.py (le plus petit L_i/|f_i| travée par travée, une console à 2 × sa longueur).
@@ -428,10 +430,11 @@ class Barre:
         return out
 
     # -------------------------------------------------------------- les extrêmes EXACTS
-    def max_abs(self, morceaux, a, b, quoi):
-        """(|valeur| max, x, valeur signée) de « w », « M » ou « V » sur [a, b] : bouts des éléments (les deux côtés d'une
-        discontinuité), bornes de l'intervalle et racines de la dérivée dans chaque élément."""
-        best = None
+    def _candidats(self, morceaux, a, b, quoi):
+        """[(x, valeur)] de « w », « M » ou « V » aux points de [a, b] où un extrême peut tomber : bouts des éléments (les deux
+        côtés d'une discontinuité), bornes de l'intervalle (du seul côté de l'intervalle) et racines de la dérivée dans chaque
+        élément."""
+        out = []
         for xa, xb, w in morceaux:
             lo, hi = max(a, xa), min(b, xb)
             if hi < lo or (hi == lo and a != b):               # (un élément qui touche seulement une borne : l'autre côté)
@@ -443,11 +446,25 @@ class Barre:
             else:
                 p = pscale(pder(pder(pder(w))), -self.EI)
             s_lo, s_hi = lo - xa, hi - xa
-            cands = [s_lo, s_hi] + (racines(pder(p), s_lo, s_hi) if s_hi > s_lo else [])
-            for s in cands:
-                v = pval(p, s)
-                if best is None or abs(v) > abs(best[2]) or (abs(v) == abs(best[2]) and xa + s < best[1]):
-                    best = (abs(v), xa + s, v)
+            out += [(xa + s, pval(p, s)) for s in [s_lo, s_hi] + (racines(pder(p), s_lo, s_hi) if s_hi > s_lo else [])]
+        return out
+
+    def max_abs(self, morceaux, a, b, quoi):
+        """(|valeur| max, x, valeur signée) de « w », « M » ou « V » sur [a, b] (``_candidats``) ; à égalité, le plus à
+        gauche."""
+        best = None
+        for x, v in self._candidats(morceaux, a, b, quoi):
+            if best is None or abs(v) > abs(best[2]) or (abs(v) == abs(best[2]) and x < best[1]):
+                best = (abs(v), x, v)
+        return best
+
+    def extreme(self, morceaux, a, b, quoi, signe):
+        """(valeur, x) du plus grand (``signe`` = +1) ou du plus petit (−1) de « M » ou « V » sur [a, b], SIGNÉ : ce que le
+        dessin cote (le haut et le bas de chaque enveloppe) ; à égalité, le plus à gauche."""
+        best = None
+        for x, v in self._candidats(morceaux, a, b, quoi):
+            if best is None or signe * v > signe * best[0] or (v == best[0] and x < best[1]):
+                best = (v, x)
         return best
 
 
@@ -472,20 +489,27 @@ def analyser(barre, cat, elu=False, bornes=None, EI=None, service=True):
                            "combinaison": l["combinaison"]} for l in ex]
     if elu:
         res = []
+        # (K7.1, garde étendue) les bornes de TOUT tronçon que le moteur peut former — bouts de la barre, appuis, maintiens
+        # (de tout genre) et les bornes de (E.1) données — : le plus grand |M| entre chaque paire (le M_max d'un tronçon de
+        # M_cr, de 6.61/6.62 ; le M_Ed d'un sous-tronçon de (E.1))
+        bs = sorted({F(0), B.Lt} | set(B.appuis) | {fr(x) for x in bornes or ()} | {fr(m["x"]) for m in barre.get("maintiens") or ()})
         for nom, fac in B.combinaisons_elu():
             ch = B.champ(fac)
             Mm, Vm = B.max_abs(ch, F(0), B.Lt, "M"), B.max_abs(ch, F(0), B.Lt, "V")
             r = {"combinaison": nom, "facteurs": {B.cas[i][0]: d12(v) for i, v in fac.items()},
                  "M_max_kNm": d12(Mm[0]), "x_M_m": d12(Mm[1]), "V_max_kN": d12(Vm[0]), "x_V_m": d12(Vm[1]),
                  "delta_travees": []}
+            # (K7.1, garde étendue) les extrêmes SIGNÉS — le haut et le bas de chaque enveloppe, ce que le dessin cote
+            for q, u in (("M", "kNm"), ("V", "kN")):
+                for cote, signe in (("haut", 1), ("bas", -1)):
+                    v, x = B.extreme(ch, F(0), B.Lt, q, signe)
+                    r[f"{q}_{cote}_{u}"], r[f"x_{q}_{cote}_m"] = d12(v), d12(x)
             for i in range(len(B.appuis) - 1):
                 d = B.max_abs(ch, B.appuis[i], B.appuis[i + 1], "w")
                 r["delta_travees"].append({"x1_m": d12(B.appuis[i]), "x2_m": d12(B.appuis[i + 1]), "delta_mm": d12(d[0] * 1000),
                                            "x_m": d12(d[1])})
-            if bornes:
-                bs = sorted({F(0), B.Lt} | {fr(x) for x in bornes})
-                r["M_intervalles"] = [{"a_m": d12(a), "b_m": d12(b), "M_max_kNm": d12(B.max_abs(ch, a, b, "M")[0])}
-                                      for a, b in itertools.combinations(bs, 2)]
+            r["M_intervalles"] = [{"a_m": d12(a), "b_m": d12(b), "M_max_kNm": d12(B.max_abs(ch, a, b, "M")[0])}
+                                  for a, b in itertools.combinations(bs, 2)]
             res.append(r)
         out["elu"] = res
     return out

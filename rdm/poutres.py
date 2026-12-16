@@ -30,9 +30,19 @@ MÉTHODE — uniquement des écritures fermées, aucune intégration numérique 
 
 Les efforts ne dépendent pas de E·I (rigidité constante) : ``EI`` n'est demandé que pour la flèche ; sans lui le moteur
 rend E·I·f (kN·m³). Unités : m, kN, kN/m, kN·m, E·I en kN·m².
+
+LES EXTRÊMES sont EXACTS (lot DH, K7.1 ; décision du bureau du 16/12/2026 : l'extrême exact, pas une meilleure
+approximation) : UN chercheur, ``Recherche``, découpe en cascade aux ruptures, aux zéros de la densité de charge, aux racines
+de V, de M et de la rotation — il sert la bibliothèque (``_extremes``) et le choix de profilé (acier/barre : ses sections,
+sa flèche de service, le δ de C_mi,0, ses enveloppes), une COMBINAISON de solutions se lisant par ``combiner``.
 """
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
+
+# LA FLÈCHE RAPPORTÉE À SA LONGUEUR (décision du propriétaire du 14/12/2026 : « chaque zone est rapportée à sa longueur : la
+# travée à sa portée, la console et le débord à 2 × leur longueur ») : la SOURCE UNIQUE de la convention (lot DH, K6.0) —
+# le moteur des barres et la bibliothèque l'importent
+FACTEUR_BOUT_LIBRE = 2           # une console, un débord : L = 2 × leur longueur
 
 MODELES = ("appuis", "console", "enc_app", "bi_enc", "continue")
 MODELES_DEBORDS = ("appuis", "continue")         # les modèles qui acceptent un débord (porte-à-faux) à chaque rive
@@ -360,14 +370,21 @@ def _repartir(Ls: Sequence[float], charges: Sequence[Dict], g: float = 0.0, d: f
         x0 += L
     if d:
         tr.append(Debord(d, x0, "droite", noms[len(Ls)]))
+    tol = TOL_APPUI * max(1.0, sum(t.L for t in tr))
     for i, c in enumerate(charges):
         if c["type"] in ("P", "C"):
+            # (lot DH, garde des extrêmes) un appui se reconnaît à TOL_APPUI près, comme à la lecture (``Solution._travee``) : la
+            # longueur est une SOMME de portées (2,493 + 9,367 = 11,860000000000001), et une charge saisie « 11,86 » sur l'appui
+            # du bout tombait 10⁻¹⁵ m DANS la travée — l'effort tranchant lu sur l'appui la comptait (E-Vz 373,1 kN au lieu de
+            # 190,8 kN : la charge va droit dans l'appui). Posée SUR l'appui, elle revient au tronçon de droite, sauf au bout.
             k = len(tr) - 1
             for j, t in enumerate(tr):
-                if c["a"] < t.x0 + t.L:
+                if c["a"] < t.x0 + t.L - tol:
                     k = j
                     break
-            tr[k].ajouter({"i": i, "type": c["type"], "v": c["v"], "a": min(tr[k].L, max(0.0, c["a"] - tr[k].x0))})
+            a = c["a"] - tr[k].x0
+            a = 0.0 if a <= tol else (tr[k].L if a >= tr[k].L - tol else a)
+            tr[k].ajouter({"i": i, "type": c["type"], "v": c["v"], "a": a})
             continue
         a, b, q1, q2 = c["a"], c["b"], c["q1"], c["q2"]
         for t in tr:
@@ -403,42 +420,6 @@ def _resoudre_tridiagonal(Ls: Sequence[float], seconds: Sequence[float]) -> List
     for i in range(n - 1, -1, -1):
         x[i] = (b[i] - (A[i][i + 1] * x[i + 1] if i < n - 1 else 0.0)) / A[i][i]
     return x
-
-
-def _racines_quadratique(y0: float, ym: float, y1: float) -> List[float]:
-    """Les racines dans ]0 ; 1[ du polynôme de degré ≤ 2 passant par (0, y0), (½, ym), (1, y1)."""
-    A = 2.0 * (y0 + y1 - 2.0 * ym)
-    B = y1 - y0 - A
-    C = y0
-    ech = max(abs(y0), abs(ym), abs(y1))
-    if ech == 0.0:
-        return []
-    if abs(A) < 1e-12 * ech:
-        if abs(B) < 1e-12 * ech:
-            return []
-        r = [-C / B]
-    else:
-        d = B * B - 4 * A * C
-        if d < 0:
-            return []
-        s = math.sqrt(d)
-        q = -(B + (s if B >= 0 else -s)) / 2.0             # forme stable
-        r = [q / A] + ([C / q] if q != 0 else [])
-    return sorted(t for t in r if 1e-12 < t < 1 - 1e-12)
-
-
-def _dichotomie(f, u: float, v: float) -> float:
-    fu = f(u)
-    for _ in range(200):
-        m = (u + v) / 2.0
-        fm = f(m)
-        if fm == 0.0 or (v - u) < 1e-14 * max(1.0, abs(v)):
-            return m
-        if (fm > 0) == (fu > 0):
-            u, fu = m, fm
-        else:
-            v = m
-    return (u + v) / 2.0
 
 
 class Solution:
@@ -500,35 +481,177 @@ class Solution:
         return out
 
 
+# ================================================================================================ le chercheur d'extrêmes
+# (lot DH, K7.1 — décision du bureau du 16/12/2026 : l'extrême EXACT, pas une meilleure approximation)
+RUPTURE, SOMMET_V, RACINE_V, RACINE_M, RACINE_ROT = "rupture", "sommet_V", "racine_V", "racine_M", "racine_rot"
+NIVEAU = {RUPTURE: 0, SOMMET_V: 0, RACINE_V: 1, RACINE_M: 2, RACINE_ROT: 3}     # le niveau de la cascade qui trouve un point
+ARRONDI_X = 9                    # les abscisses rendues, arrondies à 10⁻⁹ m : celles de la grille et des sections des barres
+PRECISION = 1e-12                # une racine resserrée par dichotomie jusqu'à 10⁻¹²·max(1, |x|)
+NEGLIGEABLE = 1e-9               # une valeur sous cette part de la plus grande de sa grandeur, sur la barre, n'a pas de signe
+
+
+def _racine_monotone(f, u: float, v: float, fu: float) -> float:
+    """La racine de ``f``, MONOTONE sur [u, v] et de signes contraires à ses deux bouts (``fu`` = f(u)) : sa seule racine dans
+    l'intervalle, resserrée par dichotomie jusqu'à PRECISION·max(1, |x|)."""
+    tol = PRECISION * max(1.0, abs(u), abs(v))
+    while v - u > tol:
+        m = 0.5 * (u + v)
+        fm = f(m)
+        if fm == 0.0:
+            return m
+        if (fm > 0.0) == (fu > 0.0):
+            u, fu = m, fm
+        else:
+            v = m
+    return 0.5 * (u + v)
+
+
+def combiner(sols: Sequence["Solution"], facteurs: Sequence[float]) -> List[Travee]:
+    """Les tronçons de la COMBINAISON Σ fᵢ·solᵢ de solutions qui ont les MÊMES tronçons (le même modèle, les mêmes portées
+    et débords : les cas de charge d'une barre, chacun résolu par ``resoudre``). L'écriture est linéaire : le tronçon
+    combiné porte les termes de chaque solution multipliés par son facteur, et ses paramètres initiaux (R_A, M_A, E·I·ω₀,
+    E·I·f₀ d'un débord) sont combinés de même ; ses expressions (``p``, ``V``, ``M``, ``EIrot``, ``EIf``) sont celles de la
+    combinaison, et ses ruptures celles de toutes les solutions dont le facteur n'est pas nul."""
+    out = []
+    for k, t0 in enumerate(sols[0].travees):
+        t = object.__new__(type(t0))
+        t.L, t.x0, t.nom_A, t.nom_B, t.debord = t0.L, t0.x0, t0.nom_A, t0.nom_B, t0.debord
+        t.morceaux, t.termes = [], []
+        t.R_A0 = t.wA0 = t.wB0 = t.R_A = t.M_A = t.M_B = t.w0 = t.f0 = 0.0
+        for f, s in zip(facteurs, sols):
+            if not f:
+                continue
+            u = s.travees[k]
+            t.morceaux += u.morceaux
+            t.termes += [(g, a, f * w) for g, a, w in u.termes]
+            t.R_A += f * u.R_A
+            t.M_A += f * u.M_A
+            t.M_B += f * u.M_B
+            t.w0 += f * u.w0
+            t.f0 += f * getattr(u, "f0", 0.0)
+        out.append(t)
+    return out
+
+
+class Recherche:
+    """LE CHERCHEUR D'EXTRÊMES (lot DH, K7.1) : les points d'une poutre — ses tronçons ``travees`` (``Solution.travees``, ou
+    une combinaison de solutions : ``combiner``) — où ses extrêmes peuvent tomber, trouvés EXACTEMENT, et les extrêmes qui
+    s'y lisent. ``EI`` (kN·m², facultatif) : pour lire la flèche f = E·I·f / E·I.
+
+    LE MODÈLE : un seul E·I, des appuis rigides, ni rotule ni ressort. Entre deux ruptures (appuis, bouts de la barre,
+    débuts et fins de charge, charges ponctuelles, couples), la densité de charge p est de degré ≤ 1, V ≤ 2, M ≤ 3, θ ≤ 4,
+    f ≤ 5 (termes de Macaulay), et chacun est la dérivée du suivant : V′ = −p, M′ = V, E·I·θ′ = −M, f′ = θ. Le chercheur
+    découpe donc en CASCADE, tronçon par tronçon :
+      0. aux ruptures et aux ZÉROS DE p (forme fermée : p est affine) — entre deux de ces points, V est monotone ;
+      1. aux RACINES DE V — entre deux points, M est monotone (M y garde le signe de sa pente) ;
+      2. aux RACINES DE M — entre deux points, θ est monotone ;
+      3. aux RACINES DE θ.
+    Monotone entre deux points du niveau précédent, une grandeur y a AU PLUS UNE racine : cherchée quand ses deux bouts sont
+    de signes contraires, par dichotomie jusqu'à PRECISION. Une valeur sous NEGLIGEABLE fois la plus grande de sa grandeur sur
+    la barre n'a pas de signe : sa racine est ce bout, déjà un point. Les EXTRÊMES s'en lisent : V à ses sommets (niveau 0 :
+    les ruptures, des deux côtés, et les zéros de p), M aux niveaux 0 et 1 (les racines de V), la flèche à tous les niveaux
+    (les racines de θ — et une rotation nulle au bout d'un intervalle, ce bout étant un point). Les abscisses rendues sont
+    GLOBALES (depuis le bout gauche de la barre), arrondies à 10⁻⁹ m (ARRONDI_X) ; les valeurs sont lues au point exact.
+    Les niveaux se calculent à la demande (les sections n'ont pas besoin de la rotation)."""
+
+    def __init__(self, travees: Sequence[Travee], EI: Optional[float] = None):
+        self.travees = list(travees)
+        self.EI = EI
+        self.pts: List[Dict[float, str]] = [{s: RUPTURE for s in t.ruptures()} for t in self.travees]   # abscisse LOCALE → genre
+        self.niveau = -1
+
+    # -- la cascade
+    def _monter(self, n: int) -> None:
+        while self.niveau < n:
+            self.niveau += 1
+            if self.niveau == 0:
+                self._racines(lambda t, s, d: t.p(s, d), SOMMET_V, affine=True)
+            elif self.niveau == 1:
+                self._racines(lambda t, s, d: t.V(s, d), RACINE_V)
+            elif self.niveau == 2:
+                self._racines(lambda t, s, d: t.M(s, d), RACINE_M)
+            else:
+                self._racines(lambda t, s, d: t.EIrot(s), RACINE_ROT)
+
+    def _racines(self, valeur, genre: str, affine: bool = False) -> None:
+        """Les racines de ``valeur(tronçon, s, à droite ?)`` entre deux points consécutifs de chaque tronçon (lue à droite du
+        premier, à gauche du second : rien ne saute entre eux) ; ``affine`` : la forme fermée d'une grandeur affine."""
+        bouts = []
+        for k, t in enumerate(self.travees):
+            s = sorted(self.pts[k])
+            bouts += [(k, u, v, valeur(t, u, True), valeur(t, v, False)) for u, v in zip(s, s[1:])]
+        seuil = NEGLIGEABLE * max((max(abs(a), abs(b)) for _k, _u, _v, a, b in bouts), default=0.0)
+        for k, u, v, a, b in bouts:
+            if abs(a) <= seuil or abs(b) <= seuil or (a > 0.0) == (b > 0.0):
+                continue
+            t = self.travees[k]
+            r = u + (v - u) * a / (a - b) if affine else _racine_monotone(lambda x: valeur(t, x, True), u, v, a)
+            if u < r < v:
+                self.pts[k].setdefault(r, genre)
+
+    # -- les points
+    def points(self, *genres: str) -> List[float]:
+        """Les abscisses GLOBALES (arrondies, triées, sans doublon) des points de ces genres (RUPTURE, SOMMET_V, RACINE_V,
+        RACINE_M, RACINE_ROT ; tous à défaut)."""
+        genres = genres or tuple(NIVEAU)
+        self._monter(max(NIVEAU[g] for g in genres))
+        return sorted({round(t.x0 + s, ARRONDI_X) for t, d in zip(self.travees, self.pts) for s, g in d.items() if g in genres})
+
+    def lectures(self, k: int, quoi: str) -> List[Tuple[float, float]]:
+        """[(valeur, x global)] de « V », « M » ou « EIf » sur le tronçon ``k``, à chaque point où elle peut être extrême
+        (V : niveau 0 ; M : niveaux 0 et 1 ; E·I·f : tous) — des deux côtés d'une rupture intérieure, du côté du tronçon à ses
+        deux bouts."""
+        n = {"V": 0, "M": 1, "EIf": 3}[quoi]
+        self._monter(n)
+        t = self.travees[k]
+        out = []
+        for s in sorted(s for s, g in self.pts[k].items() if NIVEAU[g] <= n):
+            x = round(t.x0 + s, ARRONDI_X)
+            if quoi == "EIf":
+                out.append((t.EIf(s), x))
+                continue
+            lire = t.V if quoi == "V" else t.M
+            if s > 0.0:
+                out.append((lire(s, False), x))
+            if s < t.L:
+                out.append((lire(s, True), x))
+        return out
+
+    def max_abs(self, quoi: str, a: float, b: float, points: Sequence[float] = ()) -> Tuple[float, Optional[float], float]:
+        """(le plus grand |valeur|, son abscisse, la valeur signée) de « EIf » ou « f » (la flèche, m : E·I·f / ``EI``) sur
+        [a, b] (abscisses globales, m) : aux points de la cascade dans [a, b], à ses deux bouts et aux ``points`` donnés (la
+        grille de la barre, ses sections) ; à égalité, le plus à gauche. (0, None, 0) sans valeur non nulle."""
+        if quoi == "f" and not self.EI:
+            raise ErreurDonnees("la flèche demande E·I")
+        self._monter(3)
+        tol = TOL_APPUI * max(1.0, a, b)
+        cands = []
+        for t, d in zip(self.travees, self.pts):
+            lo, hi = max(0.0, a - t.x0), min(t.L, b - t.x0)
+            if hi < lo - tol:
+                continue
+            hi = max(lo, hi)
+            ss = {lo, hi} | {s for s in d if lo < s < hi} | {x - t.x0 for x in points if lo < x - t.x0 < hi}
+            cands += [(round(t.x0 + s, ARRONDI_X), t.EIf(s)) for s in ss]
+        best = (0.0, None, 0.0)
+        for x, v in sorted(cands, key=lambda c: c[0]):
+            if abs(v) > best[0]:
+                best = (abs(v), x, v)
+        if quoi == "f" and best[1] is not None:
+            best = (best[0] / self.EI, best[1], best[2] / self.EI)
+        return best
+
+
 def _extremes(sol: Solution) -> None:
-    """Les extremums, cherchés sur les expressions fermées : V aux ruptures (et où la densité s'annule), M aux ruptures
-    et où V s'annule (V est un polynôme de degré ≤ 2 sur un tronçon : racines exactes), f où la rotation s'annule
-    (dichotomie sur l'expression)."""
+    """Les extremums, lus aux points du chercheur (``Recherche``, K7.1) : V à ses sommets — les ruptures, des deux côtés,
+    et les zéros de la densité de charge —, M aux racines de V, E·I·f aux racines de la rotation (et à chaque point de la
+    cascade). Exacts : plus aucun crible."""
+    R = Recherche(sol.travees)
     Vs, Ms, fs = [], [], []
     par_travee = []
-    for t in sol.travees:
-        mt, ft = [], []
-        r = t.ruptures()
-        for u, v in zip(r, r[1:]):
-            pu, pv = t.p(u, True), t.p(v, False)
-            Vs += [(t.V(u, True), t.x0 + u), (t.V(v, False), t.x0 + v)]
-            if pu * pv < 0:
-                xs = u + (v - u) * pu / (pu - pv)
-                Vs.append((t.V(xs), t.x0 + xs))
-            mt += [(t.M(u, True), t.x0 + u), (t.M(v, False), t.x0 + v)]
-            for s in _racines_quadratique(t.V(u, True), t.V((u + v) / 2.0), t.V(v, False)):
-                xs = u + (v - u) * s
-                mt.append((t.M(xs), t.x0 + xs))
-            ft += [(t.EIf(u), t.x0 + u), (t.EIf(v), t.x0 + v)]
-            k = 32
-            xs_ = [u + (v - u) * j / k for j in range(k + 1)]
-            rs = [t.EIrot(x) for x in xs_]
-            for j in range(k):
-                if rs[j] == 0.0 and j > 0:
-                    ft.append((t.EIf(xs_[j]), t.x0 + xs_[j]))
-                elif rs[j] * rs[j + 1] < 0:
-                    xr = _dichotomie(t.EIrot, xs_[j], xs_[j + 1])
-                    ft.append((t.EIf(xr), t.x0 + xr))
+    for k in range(len(sol.travees)):
+        mt, ft = R.lectures(k, "M"), R.lectures(k, "EIf")
+        Vs += R.lectures(k, "V")
         Ms += mt
         fs += ft
         par_travee.append({"M_max": max(mt), "M_min": min(mt), "f_max": max(ft), "f_min": min(ft)})

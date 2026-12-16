@@ -164,7 +164,11 @@ def troncon_impose(L: float, M: float, diagramme: str, psi: float, zg: float, se
             return -brut(x)
     if sens_charge < 0:                                      # la charge MONTE : chaque intensité retournée, sa cote gardée
         charges = {k: [(*c[:-2], -c[-2], c[-1]) for c in v] for k, v in charges.items()}
-    return {"L": L, "moment": moment, "M_max": abs(M), "appuis": (MC.FOURCHE, MC.FOURCHE), "maintiens": [], **charges}
+    # (lot DH, K7.1) les SECTIONS où ces diagrammes ont leurs extrêmes — les bouts (linéaire, constant) et le milieu (parabole
+    # symétrique, triangle) — : la formule (E.1) y lit M_Ed et le signe du moment (``formule_annexe_e``)
+    sections = [(x, moment(x), moment(x)) for x in (0.0, L / 2.0, L)]
+    return {"L": L, "moment": moment, "M_max": abs(M), "appuis": (MC.FOURCHE, MC.FOURCHE), "maintiens": [], "sections": sections,
+            **charges}
 
 
 def _critique(s: Dict, P: Dict, tr: Dict, moment: Optional[Callable[[float], float]] = None) -> Dict:
@@ -493,6 +497,27 @@ def _moment_simple(L: float, x: float, rep, pon) -> List[float]:
     return parts
 
 
+def _moments_sections(tr: Dict, a: float, b: float) -> List[Tuple[float, float]]:
+    """Les moments (x, M) du tronçon ``tr`` lus là où son plus grand |M| et ses changements de signe sur [a, b] (mm) peuvent
+    tomber : à ses SECTIONS (``tr["sections"]`` : [(x, M à gauche, M à droite)] — les ruptures, racines et sommets de V,
+    racines de M que le chercheur d'extrêmes a trouvés, lot DH, K7.1), des deux côtés d'un saut, et aux bornes a et b — du
+    seul côté de l'intervalle. Entre deux de ces points, M est monotone : le plus grand |M| et le signe en sont EXACTS."""
+    tol = 1e-9 * max(1.0, tr["L"])
+    secs = sorted(tr["sections"])
+
+    def cote(x: float, gauche: bool) -> float:
+        for xs, g, dr in secs:
+            if abs(xs - x) <= tol:
+                return g if gauche else dr
+        return tr["moment"](x)                               # (hors des sections, M est continu)
+
+    out = [(a, cote(a, False))]
+    for x, g, dr in secs:
+        if a + tol < x < b - tol:
+            out += [(x, g), (x, dr)]
+    return out + [(b, cote(b, True))]
+
+
 def formule_annexe_e(d: Dict, tr: Dict, s: Dict, P: Dict) -> Dict:
     """M_cr par (E.1) de l'annexe E ANB, k_z = k_ω = 1 (mise à jour 1, § 1.2) : {"domaine", "raison" (hors domaine),
     "troncons" [{"a", "b" (mm, depuis le début du tronçon de la barre), "L", "M_Ed", "M_cr", "C1", "C2", "C3", "z_g", "z_j",
@@ -500,7 +525,13 @@ def formule_annexe_e(d: Dict, tr: Dict, s: Dict, P: Dict) -> Dict:
     tenue à la suivante (appui à fourche, maintien sur la semelle comprimée ; un maintien de la semelle tendue ne coupe
     pas) : avec maintiens, chacun sous un moment CONSTANT égal à son |M_y|max (C₁ = 1, C₂ = 0, C₃ = 1) ; sans maintien, la
     portée avec les coefficients de son diagramme (tableaux E.1 et E.2 ANB) et z_g = la hauteur des charges, moyenne
-    pondérée par la part de chacune dans |M_y|max."""
+    pondérée par la part de chacune dans |M_y|max.
+
+    (lot DH, K7.1 ; décision du bureau du 16/12/2026) M_Ed, le test de signe — le DOMAINE de la formule — et l'abscisse du
+    plus grand |M| qui pèse z_g se lisent aux SECTIONS du tronçon (``tr["sections"]``, que le moteur lui passe : le
+    chercheur d'extrêmes ; aux bouts et au milieu pour un tronçon des efforts imposés, ``troncon_impose``), jamais sur une
+    grille : exacts. Une zone de signe contraire, si courte soit-elle, met la formule hors domaine. Un tronçon sans ses
+    sections : hors domaine (le solveur, toujours calculé, est retenu)."""
     dev, fl = d["deversement"], d["flexion"]["y"]
 
     def hors(raison: str) -> Dict:
@@ -512,15 +543,16 @@ def formule_annexe_e(d: Dict, tr: Dict, s: Dict, P: Dict) -> Dict:
         return hors("appuis qui ne sont pas des fourches")
     if dev["troncon"] is not None and not dev["troncon"].get("deux_appuis"):
         return hors("barre qui n'est pas sur deux appuis sans débord")
+    if not tr.get("sections"):
+        return hors("sections du tronçon non données")
     L = tr["L"]
-    xs = [L * i / 400.0 for i in range(401)]
-    Ms = [tr["moment"](x) for x in xs]
-    Mmax = max(abs(m) for m in Ms)
+    lus = _moments_sections(tr, 0.0, L)
+    Mmax = max(abs(m) for _x, m in lus)
     if not Mmax > 0:
         return hors("moment nul")
-    if min(Ms) < -1e-6 * Mmax and max(Ms) > 1e-6 * Mmax:
+    if min(m for _x, m in lus) < -1e-6 * Mmax and max(m for _x, m in lus) > 1e-6 * Mmax:
         return hors("moment qui change de signe")
-    sens = 1.0 if max(Ms) > 1e-6 * Mmax else -1.0              # > 0 : la semelle haute est comprimée
+    sens = 1.0 if max(m for _x, m in lus) > 1e-6 * Mmax else -1.0      # > 0 : la semelle haute est comprimée
     zp = PR.zj_psi(s, PR.HAUT if sens > 0 else PR.BAS)
     EIz, EIw, GIt = P["E"] * s["Iz"], P["E"] * (s.get("Iw") or 0.0), P["G"] * s["It"]
     coupes = sorted(x for x, z in tr["maintiens"] if z * sens > 0 and 1e-6 * L < x < L * (1.0 - 1e-6))
@@ -528,7 +560,7 @@ def formule_annexe_e(d: Dict, tr: Dict, s: Dict, P: Dict) -> Dict:
         bornes = [0.0] + coupes + [L]
         trs = []
         for a, b in zip(bornes[:-1], bornes[1:]):
-            M_Ed = max(abs(tr["moment"](a + (b - a) * k / 100.0)) for k in range(101))
+            M_Ed = max(abs(m) for _x, m in _moments_sections(tr, a, b))
             Mcr = MC.annexe_e(b - a, EIz, EIw, GIt, 1.0, 0.0, 1.0, 0.0, zp["z_j"])
             trs.append({"a": a, "b": b, "L": b - a, "M_Ed": M_Ed, "M_cr": Mcr, "C1": 1.0, "C2": 0.0, "C3": 1.0, "z_g": 0.0, "z_j": zp["z_j"],
                         "diagramme": "constant"})
@@ -544,7 +576,7 @@ def formule_annexe_e(d: Dict, tr: Dict, s: Dict, P: Dict) -> Dict:
     if charge:
         rep, pon = tr.get("reparties") or (), tr.get("ponctuelles") or ()
         if rep or pon:
-            xm = xs[max(range(len(xs)), key=lambda k: abs(Ms[k]))]
+            xm = max(lus, key=lambda xm_: abs(xm_[1]))[0]            # (le plus grand |M|, le plus à gauche : une section exacte)
             parts = _moment_simple(L, xm, rep, pon)
             cotes = [r_[-1] for r_ in rep] + [p_[-1] for p_ in pon]
             total = sum(parts)

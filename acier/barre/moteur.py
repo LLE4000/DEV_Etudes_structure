@@ -26,14 +26,21 @@ Ce que la barre chargée ne fait pas (v1) : la flexion d'axe faible et les charg
 les prend) ; la flèche n'est donnée qu'à titre d'information.
 
 La FLÈCHE DE SERVICE (décisions du propriétaire des 14/12 et 15/12/2026) : chaque zone de la barre est rapportée à SA
-longueur — une travée à sa portée, une console et un débord à 2 × leur longueur — et la flèche rendue est celle du plus
-petit L/f, toutes zones et toutes combinaisons de service confondues (``_zones``, ``_fleche_retenue``).
+longueur — une travée à sa portée, une console et un débord à 2 × leur longueur (rdm.poutres.FACTEUR_BOUT_LIBRE, la
+source unique de la convention, importée : lot DH, K6.0) — et la flèche rendue est celle du plus petit L/f, toutes zones
+et toutes combinaisons de service confondues (``_zones``, ``_fleche_retenue``).
+
+LES EXTRÊMES EXACTS (lot DH, K7.1 ; décision du bureau du 16/12/2026) : les sections à vérifier, la flèche de chaque zone, le
+δ de C_mi,0, le plus grand moment d'un tronçon et les enveloppes du dessin se lisent aux points du chercheur d'extrêmes de
+rdm/poutres.py (``Recherche``, par ``statique.Combinaison.recherche``) — racines de V, sommets de V, racines de M et de la
+rotation —, jamais sur une grille seule.
 """
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
 
 from acier import materiaux as MA
+from rdm.poutres import FACTEUR_BOUT_LIBRE          # (K6.0) une console, un débord : L = 2 × leur longueur — sa source unique
 
 from . import ame as AME
 from . import combinaisons as CO
@@ -51,13 +58,13 @@ from . import section as SE
 from . import statique as ST
 from .enveloppe import IDS_BARRE, ORDRE, Enveloppe          # noqa: F401 — ORDRE, relu par les tests
 
-POINTS_DIAGRAMME = 40            # points par travée des enveloppes rendues pour le dessin
-BALAYAGE_TRONCON = 24            # points par tronçon pour le plus grand moment
+POINTS_DIAGRAMME = 40            # points par travée des enveloppes rendues pour le dessin (le tracé ; leurs extrêmes : le chercheur)
+BALAYAGE_TRONCON = 24            # points par tronçon du signe du moment de la méthode ELS (_Lc_historique)
 EPS = 1e-9
 SAUT = 1e-9                      # l'écart relatif entre les lectures de gauche et de droite qui fait un saut de diagramme
 # la FLÈCHE DE SERVICE, zone par zone (décisions du propriétaire : le 14/12/2026, « chaque zone est rapportée à sa
-# longueur : la travée à sa portée, la console et le débord à 2 × leur longueur » ; le 15/12/2026, « le plus petit L/… »)
-FACTEUR_BOUT_LIBRE = 2           # une console, un débord : L = 2 × leur longueur
+# longueur : la travée à sa portée, la console et le débord à 2 × leur longueur » — FACTEUR_BOUT_LIBRE, importé de
+# rdm/poutres.py ; le 15/12/2026, « le plus petit L/… »)
 EGALITE_FLECHE = 1e-9            # deux L/f égaux à 10⁻⁹ près (relatif) : la lecture la plus à gauche, puis la première combinaison
 
 
@@ -331,20 +338,32 @@ def _efforts_imposes(b: Dict, s: Dict) -> Dict:
 
 
 # ------------------------------------------------------------------ barre chargée
+def _moments_troncon(comb: ST.Combinaison, tr: Dict, xs: Sequence[float]) -> List[Tuple[float, float, float]]:
+    """Le moment de la combinaison là où le plus grand |M| du tronçon peut tomber — ses deux bouts et les sections à vérifier
+    qu'il contient (``xs`` : ruptures, racines et sommets de V, racines de M — le chercheur d'extrêmes, statique.sections ;
+    lot DH, K7.1) : [(x (m), M à gauche, M à droite (kN·m))], du seul côté du tronçon à ses deux bouts. Entre deux de ces
+    points, M est monotone : son plus grand |M| et son signe sont EXACTS."""
+    a, b = tr["x1"], tr["x2"]
+    out = []
+    for x in [a] + [x for x in xs if a < x < b] + [b]:
+        e = comb.lire(x)
+        g, d = (e["M_g"] if x > a + EPS else e["M_d"]), (e["M_d"] if x < b - EPS else e["M_g"])
+        out.append((x, g, d))
+    return out
+
+
 def _moment_max(comb: ST.Combinaison, tr: Dict, xs: Sequence[float]) -> float:
-    """Le plus grand |M| de la combinaison sur le tronçon (kN·m) : balayage et sections à vérifier."""
+    """Le plus grand |M| de la combinaison sur le tronçon (kN·m) — exact (``_moments_troncon``) : le M_y,Ed de E-Mb, de
+    6.61/6.62, et le M_max de M_cr."""
     return abs(_moment_extreme(comb, tr, xs)[0])
 
 
 def _moment_extreme(comb: ST.Combinaison, tr: Dict, xs: Sequence[float]) -> Tuple[float, float]:
     """(le moment de plus grande valeur absolue du tronçon, AVEC son signe (kN·m ; M > 0 comprime la semelle haute), son
-    abscisse (m)) — la semelle comprimée du tronçon s'y lit (``semelle_comprimee``)."""
-    a, b = tr["x1"], tr["x2"]
-    pts = [a + (b - a) * i / BALAYAGE_TRONCON for i in range(BALAYAGE_TRONCON + 1)] + [x for x in xs if a < x < b]
-    m, xm = 0.0, a
-    for x in pts:
-        e = comb.lire(x)
-        for v in ((e["M_g"],) if x > a + EPS else ()) + ((e["M_d"],) if x < b - EPS else ()):
+    abscisse (m)) — la semelle comprimée du tronçon s'y lit (``semelle_comprimee``) ; à égalité, le plus à gauche."""
+    m, xm = 0.0, tr["x1"]
+    for x, g, d in _moments_troncon(comb, tr, xs):
+        for v in (g, d):
             if abs(v) > abs(m):
                 m, xm = v, x
     return m, xm
@@ -478,11 +497,6 @@ def _zones(b: Dict) -> List[Dict]:
     return zs
 
 
-def _zone_de(zones: List[Dict], x: float) -> Dict:
-    """La zone d'une abscisse : la première qui la contient — un appui (où la flèche est nulle) compte à gauche."""
-    return next((z for z in zones if x <= z["x2"] + EPS), zones[-1])
-
-
 def _travee_de(b: Dict, tr: Dict) -> Optional[Tuple[float, float]]:
     """La TRAVÉE (entre deux appuis) qui porte le tronçon — celle de la formule générale de C_mi,0, la travée extraite
     du brief § 7.8 ; None pour un débord ou une console : la zone du milieu du tronçon (``_zones`` — une seule définition
@@ -494,7 +508,8 @@ def _travee_de(b: Dict, tr: Dict) -> Optional[Tuple[float, float]]:
 
 def _fleche_retenue(lus: List[tuple]) -> Dict:
     """La flèche de service RENDUE (décisions du propriétaire des 14/12 et 15/12/2026) : parmi les lectures (L/f, x, rang
-    de la combinaison, f, nom de la combinaison, zone) de toutes les combinaisons de service, celle du plus petit L/f —
+    de la combinaison, f, nom de la combinaison, zone) de toutes les combinaisons de service — une par zone et par
+    combinaison : sa plus grande |f|, EXACTE (le chercheur d'extrêmes, lot DH, K7.1) —, celle du plus petit L/f —
     chaque zone rapportée à SA longueur (``_zones``), la zone la plus proche de sa limite ; à EGALITE_FLECHE près (en
     relatif), la plus à gauche, puis la première combinaison (une barre symétrique ne dépend ni de l'ordre de lecture ni
     du bruit d'arrondi). La valeur en m, signée (> 0 vers le bas) ; la zone nommée : ``origine``, ``travee``,
@@ -577,9 +592,12 @@ def _chargee(b: Dict, s: Dict) -> Dict:
     def enveloppe_diagrammes(nom: str, combs: List[ST.Combinaison]) -> None:
         """Les enveloppes de M et de V, avec LEURS abscisses : là où un diagramme saute (un appui, une charge ponctuelle,
         un couple), l'abscisse y est deux fois — la lecture de gauche, puis celle de droite — pour que le saut se trace
-        vertical ; aux deux bouts de la barre, seule la lecture du côté de la barre compte (dehors, il n'y a rien)."""
+        vertical ; aux deux bouts de la barre, seule la lecture du côté de la barre compte (dehors, il n'y a rien). Lues sur
+        la grille du tracé ET aux sections de CHAQUE combinaison (ruptures, racines et sommets de V, racines de M : le
+        chercheur d'extrêmes, lot DH, K7.1) : le plus grand et le plus petit de chaque enveloppe — ceux que le dessin cote et
+        que l'en-tête des vues écrit — sont EXACTS, chacun étant l'extrême d'une combinaison, lu là où il tombe."""
         xs, M_max, M_min, V_max, V_min = [], [], [], [], []
-        for x in grille:
+        for x in sorted(set(grille).union(*(ST.sections(b, c, pts) for c in combs))):
             es = [c.lire(x) for c in combs]
             cotes = ("d",) if x <= EPS else (("g",) if x >= Lt - EPS else ("g", "d"))
             if len(cotes) == 2 and all(abs(e[k + "_g"] - e[k + "_d"]) <= SAUT * max(1.0, abs(e[k + "_g"]), abs(e[k + "_d"]))
@@ -615,6 +633,10 @@ def _chargee(b: Dict, s: Dict) -> Dict:
                 a = tr["x1"]
                 troncon = {"L": (tr["x2"] - a) * 1e3, "moment": (lambda x, C=C, a=a: C.M(a + x / 1e3) * 1e6), "reparties": rep,
                            "ponctuelles": pon, "appuis": tr["appuis"], "maintiens": tr["maintiens"], "M_max": Mmax * 1e6,
+                           # (lot DH, K7.1) le moment aux SECTIONS du tronçon, des deux côtés d'un saut — (x local en mm, M à gauche,
+                           # M à droite en N·mm) : la formule (E.1) y lit M_Ed, le signe du moment et l'abscisse de son plus grand
+                           # |M|, exacts (ec3_deversement.formule_annexe_e)
+                           "sections": [((x - a) * 1e3, g * 1e6, d * 1e6) for x, g, d in _moments_troncon(C, tr, xs)],
                            "entre_appuis": round(tr["x1"], 9) in bouts and round(tr["x2"], 9) in bouts,   # (la variante du couple le lit)
                            # (mise à jour 1, § 1.2) le domaine de la formule de l'annexe E ANB, et ce que ses lignes écrivent
                            "deux_appuis": (b["modele"] == "appuis" and len(b["travees"]) == 1 and not any(b.get("debords") or ())
@@ -624,8 +646,10 @@ def _chargee(b: Dict, s: Dict) -> Dict:
                 tv = _travee_de(b, tr)
                 if tv is not None and Mmax > EPS:
                     # tableau A.2 (D.1 ANB), formule générale : la flèche et la portée de la TRAVÉE du tronçon (la travée extraite,
-                    # brief § 7.8) ; le M est celui du tronçon, jamais plus grand que celui de la travée : C_mi,0 du côté sûr
-                    fl = max(abs(C.lire(x)["f"] or 0.0) for x in grille if tv[0] - EPS <= x <= tv[1] + EPS)
+                    # brief § 7.8) ; le M est celui du tronçon, jamais plus grand que celui de la travée : C_mi,0 du côté sûr. La
+                    # flèche : la plus grande de la travée sous la combinaison, EXACTE (le chercheur d'extrêmes, lot DH, K7.1 —
+                    # la grille, les sections et les racines de la rotation)
+                    fl = C.recherche().max_abs("f", tv[0], tv[1], grille)[0]
                     flexion = {"diagramme": DV.GENERAL, "delta": fl * 1e3, "L": (tv[1] - tv[0]) * 1e3}
                 kc = _kc_tableau(b, cas, co["facteurs"], tr, C)
                 zs = {c_[-1] for c_ in (*rep, *pon)}
@@ -680,7 +704,6 @@ def _chargee(b: Dict, s: Dict) -> Dict:
         axes_h = _axes_historique(b, axes)
         combs = []
         zones = _zones(b)
-        zone_de = {x: _zone_de(zones, x) for x in grille}
         lus = []                                         # la flèche de service : (L/f, x, rang de la combinaison, f, son nom, zone)
         hors_libre = []                                  # un tronçon à bout libre hors domaine (H-DEV) : le verdict le garde
         # le message de C_d > 1 sous une charge sur la semelle haute (brief § 6.4) : dès qu'UNE charge y est posée
@@ -709,10 +732,13 @@ def _chargee(b: Dict, s: Dict) -> Dict:
                         env.verser(r, {"combinaison": co["nom"], "x": x, "troncon": [tr["x1"], tr["x2"]]})
                         if trs.index(tr) in libres and any(v["id"] == "H-DEV" and v["statut"] == RE.HORS_DOMAINE for v in r["verifications"]):
                             hors_libre.append(tr)
-            for x in grille:                                     # la flèche de service, à titre d'information
-                f = C.lire(x)["f"]
-                if f:                                            # (None sans E·I ; nulle — un appui : rien à rapporter)
-                    lus.append((zone_de[x]["L_ref"] / abs(f), x, len(combs), f, co["nom"], zone_de[x]))
+            R = C.recherche()
+            for z in zones:                                      # la flèche de service, à titre d'information : la plus grande de
+                # chaque zone, EXACTE (le chercheur d'extrêmes, lot DH, K7.1 : la grille, les sections et les racines de la rotation,
+                # même quand elle s'annule au bout d'un intervalle) ; à égalité, la plus à gauche
+                fz, xz, f = R.max_abs("f", z["x1"], z["x2"], grille)
+                if f:                                            # (nulle sur toute la zone : rien à rapporter)
+                    lus.append((z["L_ref"] / fz, xz, len(combs), f, co["nom"], z))
         enveloppe_diagrammes("historique", combs)
         comprimee["historique"] = any(C.N > EPS for C in combs)
         fleche = _fleche_retenue(lus)                            # le plus petit L/f, chaque zone à sa longueur
