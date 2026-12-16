@@ -116,7 +116,7 @@ with tempfile.TemporaryDirectory() as tmp:
     a = json.load(open(sorties["allume"], encoding="utf-8")) if os.path.exists(sorties["allume"]) else {}
     b = json.load(open(sorties["eteint"], encoding="utf-8")) if os.path.exists(sorties["eteint"]) else {}
     differents = sorted(k for k in a if a.get(k) != b.get(k))
-    vus = {INE.groupe(_entrees[k.split(" · ")[0]]) for k in a if k.split(" · ")[0] in _entrees}
+    vus = {INE.groupe(_entrees[INE.entree_de(k)]) for k in a if INE.entree_de(k) in _entrees}
     chk(f"le relevé des textes est inerte : une note par générateur ({len(vus)} générateurs sur {len(_groupes)}, "
         f"{len(a)} rendus), relevé allumé puis éteint, identiques à l'octet",
         a and a == b and vus == _groupes and not any(str(v).startswith("refus") for v in list(a.values()) + list(b.values())),

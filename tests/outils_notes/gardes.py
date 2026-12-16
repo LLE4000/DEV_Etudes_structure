@@ -118,21 +118,24 @@ def jouer(nom, chk, dire=print):
     registre = RG.charger(nom)
     if m.get("partiel"):
         presents = {d.id for d in docs}
-        registre = [e for e in registre if e["document"] in presents]
         dire(f"CORPUS PARTIEL ({len(docs)} documents) : le registre n'est comparé que sur ces documents "
-             f"({len(registre)} entrées)")
+             f"({sum(1 for e in registre if e['document'] in presents)} entrées)")
     else:
         vides = sources_vides(docs)
         chk(f"le corpus est fait par les suites : {len(docs)} documents, chaque source en donne "
             f"({len(CO.SUITES_A3)} suites A3, {len(CO.SUITES_AUTRES)} autres, les cas de référence de "
             f"{', '.join(CO.REFERENCES)})", not vides and len(docs) > 1000, vides)
         controler_corpus(m, chk, dire)
-        g = RG.grandit(nom)
-        if g is None:
-            dire(f"     (registre {nom}.json pas encore versé : le contrôle « il ne grandit pas » attend son commit)")
-        else:
-            chk(f"{nom} : le registre n'a pas grandi depuis sa création (git) — {len(g)} faute(s) en trop", not g,
-                [f"{k} ×{n} (création : {o})" for k, n, o in g[:15]])
+    # le registre ENTIER contre celui du commit qui l'a créé — sur un corpus partiel aussi : une entrée ajoutée à la main
+    # se voit quel que soit le corpus jugé
+    g = RG.grandit(nom, registre)
+    if g is None:
+        dire(f"     (registre {nom}.json pas encore versé : le contrôle « il ne grandit pas » attend son commit)")
+    else:
+        chk(f"{nom} : le registre n'a pas grandi depuis sa création (git) — {len(g)} faute(s) en trop", not g,
+            [f"{k} ×{n} (création : {o})" for k, n, o in g[:15]])
+    if m.get("partiel"):
+        registre = [e for e in registre if e["document"] in presents]
     nouvelles, disparues = RG.comparer(actuelles, registre)
     return actuelles, registre, nouvelles, disparues, m
 

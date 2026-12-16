@@ -1,0 +1,249 @@
+{
+ "lire": "La preuve que le relevé des textes est INERTE, mesurée une fois : une note par générateur du corpus des notes, rendue sur 38a8e33 SANS crochet (base), puis sur la branche, crochets posés, relevé ÉTEINT et relevé ALLUMÉ — les empreintes SHA-1 des trois PDF. Elle ne vaut que pour le code qu'elle a mesuré : la garde tests/test_textes_dessins.py rejoue, elle, éteint contre allumé à chaque passage.",
+ "mesure": "16/12/2026",
+ "base": "38a8e33",
+ "branche": "684f538",
+ "outil": "tests/outils_notes/inerte.py (--base, --eteint)",
+ "documents": {
+  "ref:prix_grues:T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés:note_pdf": {
+   "generateur": "api_web.prix_grues_rapport:pdf",
+   "base": "9440433559ff259bb3670463ff5a552dc37231f9",
+   "eteint": "9440433559ff259bb3670463ff5a552dc37231f9",
+   "allume": "9440433559ff259bb3670463ff5a552dc37231f9"
+  },
+  "ref:saf:châssis Liebherr 132 HC de la bibliothèque, appuis réels à 45°:note_pdf": {
+   "generateur": "api_web.note_saf:pdf",
+   "base": "1618c9a149b588c18840f1fa730cedadc4dce714",
+   "eteint": "1618c9a149b588c18840f1fa730cedadc4dce714",
+   "allume": "1618c9a149b588c18840f1fa730cedadc4dce714"
+  },
+  "subst:cornière:A équilibre · avec taux": {
+   "generateur": "acier.corniere.note_a3:generer_note",
+   "base": "fe629c88829d0b8d5ccb524a02d673c5bcefed49",
+   "eteint": "fe629c88829d0b8d5ccb524a02d673c5bcefed49",
+   "allume": "fe629c88829d0b8d5ccb524a02d673c5bcefed49"
+  },
+  "subst:cornière:A équilibre · sans taux": {
+   "generateur": "acier.corniere.note_a3:generer_note",
+   "base": "359056be4231463d4a66195c6cb5fb9c3684d900",
+   "eteint": "359056be4231463d4a66195c6cb5fb9c3684d900",
+   "allume": "359056be4231463d4a66195c6cb5fb9c3684d900"
+  },
+  "subst:doubles cornières poutre–poutre:BM1 · avec taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poutre.doubles_cornieres.note_a3",
+   "base": "e017e05bb862dfb7863fc0a827cb5ca2f8926a5e",
+   "eteint": "e017e05bb862dfb7863fc0a827cb5ca2f8926a5e",
+   "allume": "e017e05bb862dfb7863fc0a827cb5ca2f8926a5e"
+  },
+  "subst:doubles cornières poutre–poutre:BM1 · sans taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poutre.doubles_cornieres.note_a3",
+   "base": "20fe2193660de3b79b409550b0ed6b3118339708",
+   "eteint": "20fe2193660de3b79b409550b0ed6b3118339708",
+   "allume": "20fe2193660de3b79b409550b0ed6b3118339708"
+  },
+  "subst:doubles cornières sur poteau:BM1 · avec taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poteau.doubles_cornieres_poteau.note_a3",
+   "base": "5f714026553048511c03b637212a475387782205",
+   "eteint": "5f714026553048511c03b637212a475387782205",
+   "allume": "5f714026553048511c03b637212a475387782205"
+  },
+  "subst:doubles cornières sur poteau:BM1 · sans taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poteau.doubles_cornieres_poteau.note_a3",
+   "base": "b33c6c96080699ba0983602dd91880f55139cf3b",
+   "eteint": "b33c6c96080699ba0983602dd91880f55139cf3b",
+   "allume": "b33c6c96080699ba0983602dd91880f55139cf3b"
+  },
+  "subst:joint par éclisses:BM1 · avec taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poutre.eclisses.note_a3",
+   "base": "9ecb60b727717fa6a5d3788213b2eb380722113d",
+   "eteint": "9ecb60b727717fa6a5d3788213b2eb380722113d",
+   "allume": "9ecb60b727717fa6a5d3788213b2eb380722113d"
+  },
+  "subst:joint par éclisses:BM1 · sans taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poutre.eclisses.note_a3",
+   "base": "0082e90d45663ff1229278971ad61e46e7020891",
+   "eteint": "0082e90d45663ff1229278971ad61e46e7020891",
+   "allume": "0082e90d45663ff1229278971ad61e46e7020891"
+  },
+  "subst:pied de poteau (calcul manuel):VAL-M1 · avec taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.pied_poteau.platine_beton.note_a3",
+   "base": "47c7c9bdecee6e1e5a8fa6b1e73b7dcc7848c0c1",
+   "eteint": "47c7c9bdecee6e1e5a8fa6b1e73b7dcc7848c0c1",
+   "allume": "47c7c9bdecee6e1e5a8fa6b1e73b7dcc7848c0c1"
+  },
+  "subst:pied de poteau (calcul manuel):VAL-M1 · sans taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.pied_poteau.platine_beton.note_a3",
+   "base": "877bfb6d05376f9a19d51aa27b00740dd2bdd43c",
+   "eteint": "877bfb6d05376f9a19d51aa27b00740dd2bdd43c",
+   "allume": "877bfb6d05376f9a19d51aa27b00740dd2bdd43c"
+  },
+  "subst:plat d'âme poutre–poutre:BM1 · avec taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poutre.plat_ame.note_a3",
+   "base": "f303f0d6b83ee91f9d2505a466019a21b199de90",
+   "eteint": "f303f0d6b83ee91f9d2505a466019a21b199de90",
+   "allume": "f303f0d6b83ee91f9d2505a466019a21b199de90"
+  },
+  "subst:plat d'âme poutre–poutre:BM1 · sans taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poutre.plat_ame.note_a3",
+   "base": "6eba07a3207135a666eb1a304e2c70e74b1d9518",
+   "eteint": "6eba07a3207135a666eb1a304e2c70e74b1d9518",
+   "allume": "6eba07a3207135a666eb1a304e2c70e74b1d9518"
+  },
+  "subst:plat d'âme sur poteau:BM1 · avec taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poteau.plat_ame_poteau.note_a3",
+   "base": "bc03316fe2abe858c15a2f410bd682d1abafb023",
+   "eteint": "bc03316fe2abe858c15a2f410bd682d1abafb023",
+   "allume": "bc03316fe2abe858c15a2f410bd682d1abafb023"
+  },
+  "subst:plat d'âme sur poteau:BM1 · sans taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poteau.plat_ame_poteau.note_a3",
+   "base": "a06062cea8a347400ae7d0669f471611576ced8c",
+   "eteint": "a06062cea8a347400ae7d0669f471611576ced8c",
+   "allume": "a06062cea8a347400ae7d0669f471611576ced8c"
+  },
+  "subst:platine d'about poutre–poutre:BM1 · avec taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poutre.platine_about.note_a3",
+   "base": "e41e8f2d72fe82672efa331027c31de593e3b533",
+   "eteint": "e41e8f2d72fe82672efa331027c31de593e3b533",
+   "allume": "e41e8f2d72fe82672efa331027c31de593e3b533"
+  },
+  "subst:platine d'about poutre–poutre:BM1 · sans taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poutre.platine_about.note_a3",
+   "base": "260c4019aad2b2066fd2dc70397a10f1a6b8b295",
+   "eteint": "260c4019aad2b2066fd2dc70397a10f1a6b8b295",
+   "allume": "260c4019aad2b2066fd2dc70397a10f1a6b8b295"
+  },
+  "subst:platine d'about sur poteau:BM1 · avec taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poteau.platine_about_poteau.note_a3",
+   "base": "a28f6bc5e836e73ca751c227b5045a570deb8a48",
+   "eteint": "a28f6bc5e836e73ca751c227b5045a570deb8a48",
+   "allume": "a28f6bc5e836e73ca751c227b5045a570deb8a48"
+  },
+  "subst:platine d'about sur poteau:BM1 · sans taux": {
+   "generateur": "acier.assemblages.note_a3:generer|acier.assemblages.poutre_poteau.platine_about_poteau.note_a3",
+   "base": "0011ff904d612a7c01e410604d5e070a0bfd3020",
+   "eteint": "0011ff904d612a7c01e410604d5e070a0bfd3020",
+   "allume": "0011ff904d612a7c01e410604d5e070a0bfd3020"
+  },
+  "subst:profil:ELS seule · 0:historique · avec taux": {
+   "generateur": "api_web.note_profil_a3:generer_note",
+   "base": "ba0255b7ab6de851eeb2e3d2bf134879e452e717",
+   "eteint": "ba0255b7ab6de851eeb2e3d2bf134879e452e717",
+   "allume": "ba0255b7ab6de851eeb2e3d2bf134879e452e717"
+  },
+  "subst:profil:ELS seule · 0:historique · sans taux": {
+   "generateur": "api_web.note_profil_a3:generer_note",
+   "base": "b36c717a05336ffafb950671fa0acf6d2fa92222",
+   "eteint": "b36c717a05336ffafb950671fa0acf6d2fa92222",
+   "allume": "b36c717a05336ffafb950671fa0acf6d2fa92222"
+  },
+  "subst:soudures:C du bureau · avec taux": {
+   "generateur": "acier.soudures.note:_document",
+   "base": "9c48d52a533c826ffeddce7ad76bed86f37c6965",
+   "eteint": "9c48d52a533c826ffeddce7ad76bed86f37c6965",
+   "allume": "9c48d52a533c826ffeddce7ad76bed86f37c6965"
+  },
+  "subst:soudures:C du bureau · sans taux": {
+   "generateur": "acier.soudures.note:_document",
+   "base": "21df9685f8758140a5f84446806ad406e01829cd",
+   "eteint": "21df9685f8758140a5f84446806ad406e01829cd",
+   "allume": "21df9685f8758140a5f84446806ad406e01829cd"
+  },
+  "test_api_web_biblio_sections_note:sections:1bbac0e67052": {
+   "generateur": "api_web.biblio_sections_note:pdf",
+   "base": "c12890dcfe95e47e5a924fe9866868c26f3b06c7",
+   "eteint": "c12890dcfe95e47e5a924fe9866868c26f3b06c7",
+   "allume": "c12890dcfe95e47e5a924fe9866868c26f3b06c7"
+  },
+  "test_assemblages_note:kit:2c7b9fed0ae6": {
+   "generateur": "ndc_pdf.styles:Style.build",
+   "base": "36f561ea587cf9d46fbc91dcaab2ca83166a4ae7",
+   "eteint": "36f561ea587cf9d46fbc91dcaab2ca83166a4ae7",
+   "allume": "36f561ea587cf9d46fbc91dcaab2ca83166a4ae7"
+  },
+  "test_charges_plancher_note:plancher:0dcd7d3d37af": {
+   "generateur": "plancher.charges.note:generer_note",
+   "base": "bb1733f67a267d4164080650a112a9506b27df69",
+   "eteint": "bb1733f67a267d4164080650a112a9506b27df69",
+   "allume": "bb1733f67a267d4164080650a112a9506b27df69"
+  },
+  "test_export_pdf_ndc:dalle:e98c49f87007": {
+   "generateur": "modules.export_pdf_dalle:generer_rapport_pdf",
+   "base": "b170ac36c709beb7b2e1bb3b130c946264e45dc6",
+   "eteint": "b170ac36c709beb7b2e1bb3b130c946264e45dc6",
+   "allume": "b170ac36c709beb7b2e1bb3b130c946264e45dc6"
+  },
+  "test_export_pdf_ndc:poutre:df49c3aa3c4a": {
+   "generateur": "modules.export_pdf:generer_rapport_pdf",
+   "base": "c04db96e960a326f19b5485e903880dc66fbc7bd",
+   "eteint": "c04db96e960a326f19b5485e903880dc66fbc7bd",
+   "allume": "c04db96e960a326f19b5485e903880dc66fbc7bd"
+  },
+  "test_garde_corps_note:garde_corps:023d9ed0197e": {
+   "generateur": "acier.garde_corps.note:generer_note",
+   "base": "f7d959a32ac0a02e2bed5fb76cdeb12d35677b73",
+   "eteint": "f7d959a32ac0a02e2bed5fb76cdeb12d35677b73",
+   "allume": "f7d959a32ac0a02e2bed5fb76cdeb12d35677b73"
+  },
+  "test_note_a3:assemblages:1ef240231e20 · avec taux": {
+   "generateur": "api_web.note_assemblages:document",
+   "base": "9f7ff4ba28db752155e4c572734943667da5de53",
+   "eteint": "9f7ff4ba28db752155e4c572734943667da5de53",
+   "allume": "9f7ff4ba28db752155e4c572734943667da5de53"
+  },
+  "test_note_a3:assemblages:1ef240231e20 · sans taux": {
+   "generateur": "api_web.note_assemblages:document",
+   "base": "9f7ff4ba28db752155e4c572734943667da5de53",
+   "eteint": "9f7ff4ba28db752155e4c572734943667da5de53",
+   "allume": "9f7ff4ba28db752155e4c572734943667da5de53"
+  },
+  "test_note_a3:assemblages:581c61a20f89": {
+   "generateur": "acier.rapport_projet:generer_rapport",
+   "base": "4a8e883b9be392e8a206c081a8e044238a76424e",
+   "eteint": "4a8e883b9be392e8a206c081a8e044238a76424e",
+   "allume": "4a8e883b9be392e8a206c081a8e044238a76424e"
+  },
+  "test_note_bois:bois:011ce6027c8a": {
+   "generateur": "api_web.note_bois:pdf",
+   "base": "09b11d9fa6e7121f7f2db5a3aa09ec4d6e68c77a",
+   "eteint": "09b11d9fa6e7121f7f2db5a3aa09ec4d6e68c77a",
+   "allume": "09b11d9fa6e7121f7f2db5a3aa09ec4d6e68c77a"
+  },
+  "test_note_bois:bois:a08ce39d0e07": {
+   "generateur": "bois.poutre.note:generer_note",
+   "base": "c0d77660c90a2ad846a669edc99f827a8676f614",
+   "eteint": "c0d77660c90a2ad846a669edc99f827a8676f614",
+   "allume": "c0d77660c90a2ad846a669edc99f827a8676f614"
+  },
+  "test_note_dalle:dalle:68cbb21dedf3": {
+   "generateur": "api_web.note_dalle:pdf",
+   "base": "79d2133d47e852dbee9732a89f30854ce46990cd",
+   "eteint": "79d2133d47e852dbee9732a89f30854ce46990cd",
+   "allume": "79d2133d47e852dbee9732a89f30854ce46990cd"
+  },
+  "test_note_fondation_grue:fondation_grue:08582f452bdd": {
+   "generateur": "api_web.note_fondation_grue:generer_note",
+   "base": "4a5866ab8c80b849d2c5d702105c3e83da5ace76",
+   "eteint": "4a5866ab8c80b849d2c5d702105c3e83da5ace76",
+   "allume": "4a5866ab8c80b849d2c5d702105c3e83da5ace76"
+  },
+  "test_note_fondation_grue:fondation_grue:3e99415e0f88": {
+   "generateur": "api_web.note_fondation_grue:pdf",
+   "base": "bd9ded323293953947dd589f21afe3ec314bb50c",
+   "eteint": "bd9ded323293953947dd589f21afe3ec314bb50c",
+   "allume": "bd9ded323293953947dd589f21afe3ec314bb50c"
+  },
+  "test_note_garde_corps:cas:0da927c1c3d2": {
+   "generateur": "api_web.note_cas:pdf",
+   "base": "6d02b6aaff02bcb32d6d6bea4e1a3008a78f1f13",
+   "eteint": "6d02b6aaff02bcb32d6d6bea4e1a3008a78f1f13",
+   "allume": "6d02b6aaff02bcb32d6d6bea4e1a3008a78f1f13"
+  },
+  "test_note_identification:poutre:6ca794135194": {
+   "generateur": "api_web.note_poutre:pdf",
+   "base": "16fde68bf279eb6f665e7987dc31c53a5f08170d",
+   "eteint": "16fde68bf279eb6f665e7987dc31c53a5f08170d",
+   "allume": "16fde68bf279eb6f665e7987dc31c53a5f08170d"
+  }
+ }
+}

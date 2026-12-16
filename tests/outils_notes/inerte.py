@@ -18,16 +18,30 @@ import pickle
 import sys
 
 
+def entree_de(ident):
+    """L'entrée d'un document rendu : son identifiant sans la variante (« · avec taux », « · sans taux ») — un
+    identifiant d'entrée peut lui-même porter « · » (« subst:profil:ELS seule · 0:historique »)."""
+    for v in (" · avec taux", " · sans taux"):
+        if ident.endswith(v):
+            return ident[:-len(v)]
+    return ident
+
+
 def groupe(e):
     """Le générateur d'une entrée (et le module A3 qu'il sert)."""
     return e["cible"] + "|" + (e.get("module_appelant") or "")
 
 
-def choisir(entrees, n=0):
-    """Une entrée par générateur (la première de chacun), puis, tant que ``n`` n'est pas atteint, les suivantes."""
+def choisir(entrees, n=0, refusees=frozenset()):
+    """Une entrée par générateur (la première de chacun qui rend un PDF au corpus : ``refusees``, les entrées dont le
+    corpus n'a rendu aucune note — un refus attendu ne prouve rien), puis, tant que ``n`` n'est pas atteint, les
+    suivantes. Un générateur dont toutes les entrées sont refusées garde la première : son refus se voit."""
     par = {}
     for k in sorted(entrees):
         par.setdefault(groupe(entrees[k]), []).append(k)
+    for g, ks in par.items():
+        bonnes = [k for k in ks if k not in refusees]
+        par[g] = bonnes + [k for k in ks if k in refusees] if bonnes else ks
     out, tour = [], 0
     while any(len(v) > tour for v in par.values()) and (tour == 0 or len(out) < n):
         for g in sorted(par):
@@ -65,8 +79,16 @@ def main():
         os.chdir(base)
     with open(entrees_f, "rb") as fh:
         entrees = pickle.load(fh)
+    # les refus du corpus (son index, à côté de entrees.pkl) : une entrée dont aucune variante n'a rendu de note
+    refusees = frozenset()
+    p_index = os.path.join(os.path.dirname(os.path.abspath(entrees_f)), "docs", "index.json")
+    if os.path.exists(p_index):
+        with open(p_index, encoding="utf-8") as fh:
+            index = json.load(fh)
+        rendues = {m["entree"] for m in index.values() if not m.get("erreur")}
+        refusees = frozenset(m["entree"] for m in index.values() if m["entree"] not in rendues)
     out = {}
-    for k in choisir(entrees, n):
+    for k in choisir(entrees, n, refusees):
         e = entrees[k]
         for sans in CO.variantes(e):
             ident = k + ("" if sans is None else (" · sans taux" if sans else " · avec taux"))

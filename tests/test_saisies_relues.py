@@ -79,11 +79,18 @@ JUSTIFIES = [
      "la longueur de flambement L cr = k·L : une longueur CALCULÉE, égale à L quand k = 1 (plan K5.2 : « longueurs de "
      "flambement calculées »)"),
     # (constat de relecture du 16/12/2026 : des valeurs CALCULÉES égales à la saisie, prises pour des échos)
-    ("profil", "travees/#", r"(?:^|\s)L [yz]$",
+    ("profil", "travees/#", r"(?:^|\s)L ?[yz]$",
      "la longueur de flambement L y (L z) du bloc « Maintiens et flambement » : une longueur CALCULÉE entre maintiens, "
      "égale à la portée sans maintien intermédiaire (plan K5.2 : « longueurs de flambement calculées »)"),
-    ("profil", "maintiens/#/x", r"(?:^|\s)L [yz]$",
-     "la longueur de flambement L z entre deux maintiens : CALCULÉE à partir de leurs positions (plan K5.2)"),
+    ("profil", "maintiens/#/x", r"(?:^|\s)L ?[yzd]$",
+     "la longueur de flambement L z (ou de déversement L d) entre deux maintiens : CALCULÉE à partir de leurs positions "
+     "(plan K5.2)"),
+    # (relecture des « champs = résultat » du registre refondu, 16/12/2026)
+    ("profil", "Lc", r"(?:^|\s)L ?d$",
+     "la longueur de déversement L d : CALCULÉE, égale à la longueur saisie Lc quand rien ne maintient la barre (plan K5.2)"),
+    ("assemblages", "v/hp_u", r"Σleff$",
+     "la longueur efficace Σl_eff d'un tronçon en T (EN 1993-1-8 § 6.2.4) : CALCULÉE, égale à la hauteur de la platine "
+     "quand toute la platine travaille"),
     ("age", "temperature/T", r"^(?:T moy|C min|C max|durcissement moyen)$",
      "la SYNTHÈSE de l'historique de température (moyenne, minimum, maximum, température moyenne de durcissement) : des "
      "valeurs CALCULÉES, égales à la saisie quand la température est constante"),
@@ -230,15 +237,18 @@ def differentiel(modules=None, progres=print):
                 etat, rep, _ = RJ.rejouer(cle, case["pas"])
                 if rep is not None and rep.get("ok") and etat is not None:
                     departs.append((case["nom"], etat))
+        n_base = len(departs)                     # (les départs d'avant DEPARTS_EN_PLUS : ceux du premier choix)
         for nom_d, depuis, pas in DEPARTS_EN_PLUS.get(cle, []):
             etat, rep, _ = RJ.rejouer(cle, next(c for c in M.CAS[cle] if c["nom"] == depuis)["pas"] + pas)
             if rep is not None and rep.get("ok") and not rep.get("message") and etat is not None:
                 departs.append((nom_d, etat))
             else:
                 comptes["départs en plus refusés"] += 1
-        # chaque champ (un gabarit) est sondé UNE fois, depuis le départ où sa valeur s'écrit le plus souvent (écran,
-        # infobulles, messages) : là où ses échos sont les plus nombreux
-        choix, bases = {}, {}
+        # chaque champ (un gabarit) est sondé depuis le départ où sa valeur s'écrit le plus souvent (écran, infobulles,
+        # messages) : là où ses échos sont les plus nombreux ; ET, s'il diffère, depuis le meilleur départ où sa valeur
+        # n'est pas nulle (constat de relecture du 16/12/2026 : à 0, la cote d'un débord n'existe pas, un effort nul n'a
+        # pas d'écho). Le second départ AJOUTE des lieux, il n'en retire aucun : une faute vue depuis l'un reste vue.
+        choix, choix_echos, bases = {}, {}, {}
         for i_d, (nom_d, etat0) in enumerate(departs):
             base = RJ.req(cle, {"action": "nouveau"} if etat0 is None else {"action": "calculer", "etat": etat0})
             if not base.get("ok"):
@@ -253,11 +263,23 @@ def differentiel(modules=None, progres=print):
                     continue
                 g = RJ.gabarit(chemin)
                 # (un départ où la valeur n'est PAS nulle d'abord, puis le plus d'échos à l'écran)
-                score = (b != 0, sum(1 for v in ecran.values() if v[1] == b))
+                n_echos = sum(1 for v in ecran.values() if v[1] == b)
+                score = (b != 0, n_echos)
                 if g not in choix or score > choix[g][0]:
                     choix[g] = (score, i_d, chemin, ch, b)
+                if i_d < n_base and (g not in choix_echos or n_echos > choix_echos[g][0]):
+                    choix_echos[g] = (n_echos, i_d, chemin, ch, b)
+        taches = []
+        for g in sorted(choix):
+            premier = choix_echos.get(g)
+            if premier is not None:
+                taches.append((g, premier))
+            if premier is None or choix[g][1] != premier[1]:
+                taches.append((g, choix[g]))
         notes_de = {}
-        for g, (_score, i_d, chemin, ch, b) in sorted(choix.items(), key=lambda kv: (kv[1][1], kv[0])):
+        vues_du_champ = collections.defaultdict(set)     # les fautes déjà vues pour un champ (depuis un autre départ)
+        sans_echo = collections.Counter()
+        for g, (_score, i_d, chemin, ch, b) in taches:
             nom_d, base = bases[i_d]
             etat0 = base["etat"]
             comptes["champs"] += 1
@@ -280,8 +302,10 @@ def differentiel(modules=None, progres=print):
             sonde = lieux(_texte(cle, r, r["etat"], avec_note))
             echos = juger(avant, sonde, {}, b, sonde_v, b, tout=True)
             if not echos:                         # (aucun lieu ne répète la saisie : le champ n'est pas jugé — dit)
-                comptes["champs sans écho (non jugés)"] += 1
-                SANS_ECHO.append(f"{cle} · {g} (b = {saisie_fr(b)}, depuis « {nom_d} »)")
+                sans_echo[g] += 1
+                if sans_echo[g] == sum(1 for g2, _t in taches if g2 == g):
+                    comptes["champs sans écho (non jugés)"] += 1
+                    SANS_ECHO.append(f"{cle} · {g} (b = {saisie_fr(b)}, depuis « {nom_d} »)")
             if avec_note and not any(k[1] == "note" for k, _e in echos):
                 avec_note = False                 # (aucun lieu de la note ne répète la saisie : la note n'est plus relue)
             confirme = None                       # la seconde sonde, tirée seulement si une faute est vue
@@ -301,8 +325,10 @@ def differentiel(modules=None, progres=print):
                     comptes["saisies relues aussi dans la note"] += 1
                 ou = f"{cle} · {chemin} = « {tape} » (depuis « {nom_d} »)"
                 montre = RJ.champs(r).get(chemin, {}).get("valeur")
-                if montre is not None and valeur(montre) != pv:
-                    faute(f"{cle} · le champ {g} ne montre pas la valeur gardée (δ = {d})", f"{ou} : le champ montre « {montre} »")
+                k_champ = f"{cle} · le champ {g} ne montre pas la valeur gardée (δ = {d})"
+                if montre is not None and valeur(montre) != pv and not any(k == k_champ for _i, k in vues_du_champ[g]):
+                    vues_du_champ[g].add((i_d, k_champ))
+                    faute(k_champ, f"{ou} : le champ montre « {montre} »")
                 apres = lieux(_texte(cle, r, r["etat"], avec_note))
                 vues = juger(avant, sonde, apres, b, sonde_v, pv)
                 if vues and confirme is None:
@@ -317,7 +343,11 @@ def differentiel(modules=None, progres=print):
                     if justifie(cle, g, k[2]):
                         comptes["lieux justifiés (JUSTIFIES)"] += 1
                         continue
-                    faute(f"{cle} · {k[1]} · champ {g} · « {k[2]} » (δ = {d})", f"{ou} : écrit « {e} » au lieu de « {tape} »")
+                    k_faute = f"{cle} · {k[1]} · champ {g} · « {k[2]} » (δ = {d})"
+                    if any(k2 == k_faute and i2 != i_d for i2, k2 in vues_du_champ[g]):
+                        continue                  # (déjà vue depuis l'autre départ du champ : comptée une fois)
+                    vues_du_champ[g].add((i_d, k_faute))
+                    faute(k_faute, f"{ou} : écrit « {e} » au lieu de « {tape} »")
         progres(f"     {cle} : {time.time() - t00:.0f} s")
     return fautes, exemples, comptes
 

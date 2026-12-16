@@ -56,13 +56,30 @@ EXPRESSIONS_NOMMEES = {
     "6.61": "EN 1993-1-1, l'interaction de flexion composée et de flambement (axe y)",
     "6.62": "EN 1993-1-1, l'interaction de flexion composée et de flambement (axe z)",
     "7.2": "EN 1993-1-5, le critère de voilement η1",
+    # (le registre refondu du 16/12/2026 : les numéros que le site cite seuls, après leur §, relus un à un)
+    "3.1": "EN 1992-1-1 § 3.1.2, la résistance moyenne du béton à l'âge t",
+    "3.2": "EN 1992-1-1 § 3.1.2, le coefficient de durcissement β_cc(t)",
+    "3.6": "EN 1993-1-8 § 3.9.1, la résistance au glissement",
+    "3.8": "EN 1993-1-8 § 3.9.2, le glissement sous traction et cisaillement combinés ((3.8a), (3.8b))",
+    "6.29": "EN 1993-1-1 § 6.2.8, l'interaction de la flexion et de l'effort tranchant",
+    "6.30": "EN 1993-1-1 § 6.2.8, l'interaction de la flexion et de l'effort tranchant",
+    "6.36": "EN 1993-1-1 § 6.2.9.1, le moment résistant réduit par l'effort normal",
+    "6.41": "EN 1993-1-1 § 6.2.9.1, la flexion déviée avec effort normal",
+    "6.42": "EN 1993-1-1 § 6.2.9.2, le critère des sections de classe 3",
+    "6.63": "EN 1992-1-1 § 6.7, la force de compression localisée",
     **{e: "EN 1990, une combinaison d'actions" for e in EXPRESSIONS_EN1990},
 }
 # une UNITÉ juste après un nombre : il n'est pas un renvoi (une liste de renvois s'arrête là)
 # (une espace l'en sépare : « 4.3N » d'un tableau de l'annexe nationale n'est pas « 4,3 N »)
 _UNITE_APRES = re.compile(r"[\s\u00a0\u202f](?:[kMGmcµ]?(?:N|Pa|W|J)(?:·?m)?|mm[²³]?|cm[²³]?|m[²³]?|km|kg|t|%|‰|°C?|h|s|j|rad|mrad)"
                           r"(?:/[\wµ²³]+)?(?![\w])")
-_NORME_PRES = re.compile(r"\b(?:EN|NBN|ISO|DIN|NF|prEN)\b")
+# (une norme : son sigle, un Eurocode abrégé « EC2 », ou un numéro d'Eurocode seul, « 1993-1-5 », que la coupure d'une ligne
+#  a séparé de son « EN »)
+_NORME_PRES = re.compile(r"\b(?:EN|NBN|ISO|DIN|NF|prEN|EC\d)\b|\b199\d-\d+(?:-\d+)?\b")
+# le PREMIER nombre après un marqueur (« § 5.3 », « fig. 4.1 ») est le renvoi lui-même, quoi qu'il suive : « § 5.3 N Ed »
+# (N_Ed n'est pas une unité) ; la liste qui suit, elle, s'arrête au premier nombre suivi d'une unité
+_PREMIER = re.compile(r"(?:" + _MOTS_REF + r")\s*$")
+_EXPRESSION_AVANT = re.compile(r"(?:[Ee]xpressions?|[ÉéEe]quations?|[Éé]q\.)\s*\($")
 # la fenêtre du contexte d'une faute : AVANT caractères avant le nombre, APRES après
 AVANT, APRES = 40, 25
 NOMBRE = re.compile(r"(?<![A-Za-z0-9_.])(?<![A-Za-z]{2}-)([-−]?)(\d+)\.(\d+)(?![\d]|\.\d)")
@@ -84,11 +101,11 @@ def points(texte: str) -> list:
         sorte = "faute"
         unite = bool(_UNITE_APRES.match(ap))
         norme = bool(_NORME_PRES.search(av))
-        if not unite and (_REF_AVANT.search(av) or _NORME_AVANT.search(av)
-                          or (norme and re.match(r"\(\d+\)|\s?ANB\b", ap))):
+        if _PREMIER.search(av) or (not unite and (_REF_AVANT.search(av) or _NORME_AVANT.search(av)
+                                                  or (norme and re.match(r"\(\d+\)|\s?ANB\b", ap)))):
             sorte = "renvoi de norme"
         elif av.endswith("(") and re.match(r"[a-z]{0,2}\)", ap) and (corps in EXPRESSIONS_NOMMEES
-                                                                     or re.search(r"[Ee]xpressions?\s*\($", av)):
+                                                                     or _EXPRESSION_AVANT.search(av)):
             sorte = "numéro d'expression"
         elif corps in EXPRESSIONS_EN1990 and (re.search(r"[Cc]ombinaisons?\s*$", av) or re.match(r"[ab](?:/[ab])?(?![\w])", ap)):
             sorte = "numéro d'expression"
@@ -146,5 +163,14 @@ CAS = [
     ("0-1.5 m", ["1.5"]),
     ("x-1.25", ["1.25"]),
     ("flexion composée (6.61), (6.62) ; l'expression (9.9)", []),
+    # (le registre refondu du 16/12/2026 : des renvois que la règle resserrée prenait pour des nombres)
+    ("MSB P5 §5.3 N Ed /n = 4", []),
+    ("l_b,rqd — éq. (8.3) ; équation (8.4)", []),
+    ("espacement libre minimal EC2 8.2(2) = max(Ø", []),
+    ("1993-1-5, 6.1(1)) — 37 %", []),
+    ("EN 1992-1-1 §6.7 (6.63), ELU ; §3.1.2 · (3.2) ; § 6.2.8 (6.30)", []),
+    ("NBN EN 1993-1-1 § 6.2.9.1 (6.41) (M y,Ed / M N,y,Rd)", []),
+    ("rotation d'extrémité ? (8.2)", ["8.2"]),
+    ("une note du 2026-12-16 : k = 1.5 (2)", ["1.5"]),
     ("NBN EN 1992-1-1 ANB 3.3 ANB", []),
 ]

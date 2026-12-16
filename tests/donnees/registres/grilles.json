@@ -1,0 +1,77 @@
+{
+ "garde": "tests/test_grilles.py",
+ "lire": "Les extrêmes (max, min, any, all, signe, max tenu à la main) pris sur une SUBDIVISION RÉGULIÈRE dans le code expédié, que la liste JUSTIFIES de la suite ne justifie pas : chacun attend sa correction (K7.1, K7.2) ou la réponse du propriétaire (Q5, Q6). Clé : fichier · fonction · sorte ; « n » : combien de fois dans la fonction ; lignes de 38a8e33.",
+ "base": "38a8e33",
+ "ecrit_par": "outils/registres_gardes.py (hors suite)",
+ "entrees": [
+  {"cle": "acier/barre/ec3_deversement.py · formule_annexe_e · max", "n": 4, "retiree_par": "K7.1 — M_Ed et le test de signe de (E.1) sur la grille ET les sections", "lieux": [
+     {"ligne": 518, "source": "max((abs(m) for m in Ms))"},
+     {"ligne": 521, "source": "max(Ms)"},
+     {"ligne": 523, "source": "max(Ms)"},
+     {"ligne": 531, "source": "max((abs(tr['moment'](a + (b - a) * k / 100.0)) for k in range(101)))"}]},
+  {"cle": "acier/barre/ec3_deversement.py · formule_annexe_e · min", "n": 1, "retiree_par": "K7.1 — M_Ed et le test de signe de (E.1) sur la grille ET les sections", "lieux": [
+     {"ligne": 521, "source": "min(Ms)"}]},
+  {"cle": "acier/barre/mcr.py · moment_critique · max", "n": 1, "retiree_par": "hors plan — le M_max de M_cr : grille de 801 points ∪ sections (la quadrature de M_cr est une autre classe, inventaire D)", "lieux": [
+     {"ligne": 300, "source": "max((abs(moment(L * i / 800.0)) for i in range(801)))"}]},
+  {"cle": "acier/barre/moteur.py · _Lc_historique · all", "n": 2, "retiree_par": "en attente de Q5 (méthode ELS : le signe de M lu en 23 points décide du maintien d'une semelle)", "lieux": [
+     {"ligne": 407, "source": "all((m >= -EPS for m in Ms))"},
+     {"ligne": 407, "source": "all((m <= EPS for m in Ms))"}]},
+  {"cle": "acier/barre/moteur.py · _chargee.ec3 · max", "n": 1, "retiree_par": "K7.1 — le δ de C_mi,0 lu sur la grille ET aux racines de θ", "lieux": [
+     {"ligne": 628, "source": "max((abs(C.lire(x)['f'] or 0.0) for x in grille if tv[0] - EPS <= x <= tv[1] + EPS))"}]},
+  {"cle": "acier/barre/moteur.py · _fleche_retenue · min", "n": 2, "retiree_par": "K7.1 — la flèche de service (moteur.historique) lue sur la grille ET aux racines de θ", "lieux": [
+     {"ligne": 506, "source": "min((c[0] for c in lus))"},
+     {"ligne": 507, "source": "min((c for c in lus if c[0] <= r_min * (1.0 + EGALITE_FLECHE)), key=lambda c: (c[1], c[2]))"}]},
+  {"cle": "acier/barre/moteur.py · _moment_extreme · max à la main", "n": 1, "retiree_par": "K7.1 — le moment d'un tronçon (sa semelle comprimée) lu sur 25 points ∪ les sections : exact quand les sections portent les racines de V (constat de relecture du 16/12/2026 : la concaténation « grille + sections »)", "lieux": [
+     {"ligne": 348, "source": "abs(v) > abs(m)"}]},
+  {"cle": "api_web/dessin_barre.py · _diagramme · max", "n": 1, "retiree_par": "K7.1 — l'enveloppe devient exacte (grille ∪ sections ∪ racines) SANS retouche ici : le site passe alors à JUSTIFIES de tests/test_grilles.py, sa preuve étant tests/test_barre_extremes.py", "lieux": [
+     {"ligne": 281, "source": "max(hauts)"}]},
+  {"cle": "api_web/dessin_barre.py · _diagramme · max/min en valeur", "n": 4, "retiree_par": "K7.1 — l'enveloppe devient exacte (grille ∪ sections ∪ racines) SANS retouche ici : le site passe alors à JUSTIFIES de tests/test_grilles.py, sa preuve étant tests/test_barre_extremes.py", "lieux": [
+     {"ligne": 287, "source": "(hauts, max)"},
+     {"ligne": 287, "source": "(bas, min)"},
+     {"ligne": 297, "source": "(hauts, max)"},
+     {"ligne": 297, "source": "(bas, min)"}]},
+  {"cle": "api_web/dessin_barre.py · _diagramme · min", "n": 1, "retiree_par": "K7.1 — l'enveloppe devient exacte (grille ∪ sections ∪ racines) SANS retouche ici : le site passe alors à JUSTIFIES de tests/test_grilles.py, sa preuve étant tests/test_barre_extremes.py", "lieux": [
+     {"ligne": 281, "source": "min(bas)"}]},
+  {"cle": "api_web/profil.py · _bande · max", "n": 2, "retiree_par": "K7.1 — l'enveloppe devient exacte (grille ∪ sections ∪ racines) SANS retouche ici : le site passe alors à JUSTIFIES de tests/test_grilles.py, sa preuve étant tests/test_barre_extremes.py", "lieux": [
+     {"ligne": 1006, "source": "max(e['M_max'])"},
+     {"ligne": 1006, "source": "max(e['V_max'])"}]},
+  {"cle": "api_web/profil.py · _bande · min", "n": 2, "retiree_par": "K7.1 — l'enveloppe devient exacte (grille ∪ sections ∪ racines) SANS retouche ici : le site passe alors à JUSTIFIES de tests/test_grilles.py, sa preuve étant tests/test_barre_extremes.py", "lieux": [
+     {"ligne": 1006, "source": "min(e['M_min'])"},
+     {"ligne": 1006, "source": "min(e['V_min'])"}]},
+  {"cle": "beton/fondation_grue/classeur.py · semelles8 · max", "n": 3, "retiree_par": "en attente de Q6 (fondations de grue : M de la semelle en 101 points, comme le classeur)", "lieux": [
+     {"ligne": 586, "source": "max(Mt)"},
+     {"ligne": 587, "source": "max(Mt)"},
+     {"ligne": 588, "source": "max(Mt)"}]},
+  {"cle": "beton/fondation_grue/classeur.py · tableau_support · max", "n": 1, "retiree_par": "en attente de Q6 (fondations de grue : M lu tous les 5 cm, comme le classeur)", "lieux": [
+     {"ligne": 467, "source": "max(M)"}]},
+  {"cle": "beton/fondation_grue/moteur.py · _element_support · max", "n": 4, "retiree_par": "en attente de Q6 (fondations de grue : l'enveloppe lue tous les 5 cm)", "lieux": [
+     {"ligne": 186, "source": "max(vals['M_max'])"},
+     {"ligne": 187, "source": "max(vals['V_max'])"},
+     {"ligne": 168, "source": "max(ms)"},
+     {"ligne": 169, "source": "max(vs)"}]},
+  {"cle": "beton/fondation_grue/moteur.py · _element_support · min", "n": 4, "retiree_par": "en attente de Q6 (fondations de grue : l'enveloppe lue tous les 5 cm)", "lieux": [
+     {"ligne": 186, "source": "min(vals['M_min'])"},
+     {"ligne": 187, "source": "min(vals['V_min'])"},
+     {"ligne": 168, "source": "min(ms)"},
+     {"ligne": 169, "source": "min(vs)"}]},
+  {"cle": "beton/fondation_grue/schemas.py · diagrammes · max", "n": 1, "retiree_par": "en attente de Q6 (fondations de grue : le dessin des mêmes enveloppes)", "lieux": [
+     {"ligne": 349, "source": "max(env['V_max'])"}]},
+  {"cle": "beton/fondation_grue/schemas.py · diagrammes · min", "n": 1, "retiree_par": "en attente de Q6 (fondations de grue : le dessin des mêmes enveloppes)", "lieux": [
+     {"ligne": 349, "source": "min(env['V_min'])"}]},
+  {"cle": "beton/fondation_grue/schemas.py · diagrammes.diagramme · max", "n": 1, "retiree_par": "en attente de Q6 (fondations de grue : le dessin des mêmes enveloppes)", "lieux": [
+     {"ligne": 291, "source": "max(haut)"}]},
+  {"cle": "beton/fondation_grue/schemas.py · diagrammes.diagramme · min", "n": 1, "retiree_par": "en attente de Q6 (fondations de grue : le dessin des mêmes enveloppes)", "lieux": [
+     {"ligne": 291, "source": "min(bas)"}]},
+  {"cle": "plancher/charges/verification.py · _efforts_dalle · max à la main", "n": 1, "retiree_par": "K7.2 — M_Ed aussi aux points où V s'annule", "lieux": [
+     {"ligne": 445, "source": "m > best[0]"}]},
+  {"cle": "plancher/charges/verification.py · _efforts_hourdis · max à la main", "n": 1, "retiree_par": "K7.2 — M_Ed aussi aux points où V s'annule", "lieux": [
+     {"ligne": 315, "source": "m > M_max"}]},
+  {"cle": "rdm/formulaire_plaques.py · _max_bord · max", "n": 1, "retiree_par": "hors plan — plaques du formulaire : grille de 13 points sur le bord", "lieux": [
+     {"ligne": 87, "source": "max((Lb * i / 12 for i in range(13)), key=lambda u: abs(S.champ(*pt(u))[comp]))"}]},
+  {"cle": "rdm/plaques.py · calculer · max", "n": 2, "retiree_par": "hors plan — plaques : grille de 33 points puis recherche locale, jamais éprouvée sur plusieurs bosses (manques, classe 7)", "lieux": [
+     {"ligne": 381, "source": "max((Lb * i / 32 for i in range(33)), key=lambda u: -sg * S.champ(*pt(u))[comp])"},
+     {"ligne": 387, "source": "max((Lb * i / 32 for i in range(33)), key=lambda u: sg * S.champ(*pt(u))['w'])"}]},
+  {"cle": "rdm/poutres.py · _extremes · signe voisin", "n": 1, "retiree_par": "K7.1 — le crible de 32 parts remplacé par le chercheur d'extrêmes exact", "lieux": [
+     {"ligne": 529, "source": "rs[j] * rs[j + 1] < 0"}]}
+ ]
+}

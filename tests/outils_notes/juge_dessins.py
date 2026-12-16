@@ -72,6 +72,7 @@ def _doubles(E):
 
 def fautes(doc):
     """Les fautes d'un document du corpus : [(motif, texte, page, où)]."""
+    from outils_notes.registre import masque
     out = []
     for p in doc.lecture:
         E = p["etiquettes"]
@@ -95,7 +96,9 @@ def fautes(doc):
             elif not (da or db) and recouv > RECOUVREMENT:
                 motif = "textes qui se recouvrent"
             if motif:
-                out.append((motif, _paire_texte(a, b), p["n"], tuple(a["boite"] or ()) + tuple(b["boite"] or ())))
+                t = _paire_texte(a, b)
+                out.append((motif, masque(t) if "cartouche" in (a["zone"], b["zone"]) else t, p["n"],
+                            tuple(a["boite"] or ()) + tuple(b["boite"] or ())))
         # un doublé : UNE étiquette, la plus visible de ses copies (le moins caché, le moins coupé)
         groupes = {}
         for k, e in enumerate(E):
@@ -108,12 +111,16 @@ def fautes(doc):
             coupees = min((E[k]["coupees"] for k in ks), key=len)
             parts = [E[k]["cachee"] for k in ks if E[k]["cachee"] is not None and k not in partagee]
             cachee = min(parts) if parts else None
+            # (le texte d'un cartouche ne sort pas : son empreinte le remplace — un texte caché se mesure désormais
+            #  hors des dessins aussi, cartouche compris)
+            t = f"« {_texte(e)} »"
+            t = masque(t) if e["zone"] == "cartouche" else t
             if coupees:
-                out.append(("lettre coupée par une découpe", f"« {_texte(e)} »", p["n"], e["boite"]))
+                out.append(("lettre coupée par une découpe", t, p["n"], e["boite"]))
             if cachee is not None and cachee > 1 - VISIBLE:
                 motif = ("étiquette de dessin cachée à plus de 15 %" if e["zone"] == "dessin"
                          else "texte caché à plus de 15 % (hors dessin)")
-                out.append((motif, f"« {_texte(e)} »", p["n"], e["boite"]))
+                out.append((motif, t, p["n"], e["boite"]))
             if e["zone"] != "cartouche" and e["boite"]:
                 x0, y0, x1, y1 = e["boite"]
                 for (cx0, cy0, cx1, cy1) in cartouches:
@@ -139,7 +146,12 @@ CORRECTIONS = {"profil": "K1.1", "corniere": "K1.2", "assemblages": "K1.4", "sou
 
 def correction(doc, motif):
     """La correction du plan qui retirera la faute (selon le module de la note) ; « hors plan » quand le plan n'en prévoit
-    pas (plancher, dalle, sections, fondations de grue, bois : motifs vus, code non relu — à planifier)."""
+    pas (plancher, dalle, sections, fondations de grue, bois : motifs vus, code non relu — à planifier). Un texte caché
+    HORS d'un dessin (constat de relecture du 16/12/2026 : un texte de calcul recouvert, par exemple l'indice de f_z barré
+    par le trait du radical de la ligne suivante) n'est pas l'affaire de la règle de placement des dessins (K1.x) :
+    « hors plan », à ajouter au plan."""
+    if "hors dessin" in motif:
+        return "hors plan"
     return CORRECTIONS.get(genre(doc), "hors plan")
 
 
