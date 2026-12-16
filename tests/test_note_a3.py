@@ -30,13 +30,14 @@ Chaque garantie rougit si on la retire :
      rougit son contrôle.
   6. LA RELECTURE NA2 (10/12/2026) : chacun des douze constats corrigés a son contrôle, qui rougit sur ad36ab4 — les
      taux écrits par la règle de l'écran du site (aux bords des bandes), une décimale dans le récapitulatif du
-     document, les limites « 355/1,00 = 355,0 », la note d'un assemblage seul de Streamlit, aucun texte qui se
-     chevauche ni de cote illisible (cas gelés), aucun « % » sans les taux, le récapitulatif aux nombres des blocs, une
+     document, les limites « 355/1,00 = 355,0 », la note d'un assemblage seul de Streamlit, aucune cote illisible
+     (cas gelés ; les textes qui se touchent : tests/test_textes_dessins.py, lot DH du 16/12/2026), aucun « % » sans
+     les taux, le récapitulatif aux nombres des blocs, une
      notation (FEd, AT, ecol, la nuance d'une pièce personnalisée), une géométrie impossible dite par une phrase, « >
      999 % » sans « = », et le découpage des fichiers.
   7. LE GABARIT DU 12/12/2026 (« le dessin est trop petit parce que tu as mis les limites en 1 ») : la colonne grise
      est celle du DESSIN — les vues, grandes (plus de la moitié de la colonne) et COTÉES (au moins trois cotes par
-     vue, la plus petite imprimée à 6 pt au moins, aucun texte qui en chevauche un autre), aucune limite, aucune pince
+     vue, la plus petite imprimée à 6 pt au moins), aucune limite, aucune pince
      dans la colonne grise ; « 1 Limites » est le chapitre 1 en tête de la DEUXIÈME colonne, « 2 Pinces et entraxes »
      le suivant, les vérifications numérotées ensuite, le récapitulatif en dernier ; chaque limite que le moteur écrit
      est imprimée telle quelle. Le kit ne dépend d'aucun module client et ce qui a été déplacé n'existe plus qu'à un
@@ -511,26 +512,11 @@ chk(f"C4 · le bouton « Note PDF » de chacun des {len(ECRANS_ST)} écrans Stre
     "(note_a3.note_seule : A3), plus l'ancienne A4 ; l'aide du bouton dit l'A3 (note_a3.AIDE_PDF)",
     not c4 and len(ECRANS_ST) == 7 and "A3 paysage" in A3.AIDE_PDF, c4)
 
-# C5, C6, C9 — les cas GELÉS des quatre variantes (et le plat d'âme M30 10.9 tp 20) : aucun texte ne chevauche un
+# C6, C9 — les cas GELÉS des quatre variantes (et le plat d'âme M30 10.9 tp 20) : (C5, « aucun texte ne chevauche un
+# autre » au seuil de 0,8 pt, est REMPLACÉ le 16/12/2026 par la garde de classe tests/test_textes_dessins.py, qui lit
+# l'encre de chaque lettre sur tout le corpus des notes — dont ces cas : le seuil d'ici laissait passer « r = 6 » qui
+# cache 57 % de « dy = 2 », lot DH, G1)
 # autre, aucun texte de dessin sous 6 pt hors du cartouche, aucune notation hors de celle de la note
-
-
-def chevauchements(page):
-    """Les paires de textes dont les cadres (rognés d'un quart de leur hauteur) se recoupent."""
-    sp = [(pymupdf.Rect(x["bbox"]), x["text"].strip()) for b in page.get_text("dict")["blocks"]
-          for ln in b.get("lines", []) for x in ln["spans"] if x["text"].strip()]
-    sp.sort(key=lambda z: z[0].y0)
-    out = []
-    for i, (ri, ti) in enumerate(sp):
-        a = pymupdf.Rect(ri.x0 + 0.3, ri.y0 + 0.25 * ri.height, ri.x1 - 0.3, ri.y1 - 0.25 * ri.height)
-        for rj, tj in sp[i + 1:]:
-            if rj.y0 > ri.y1:
-                break
-            b = pymupdf.Rect(rj.x0 + 0.3, rj.y0 + 0.25 * rj.height, rj.x1 - 0.3, rj.y1 - 0.25 * rj.height)
-            k_ = a & b
-            if not k_.is_empty and k_.width > 0.8 and k_.height > 0.8:
-                out.append((ti[:20], tj[:20]))
-    return out
 
 
 from acier.assemblages.poutre_poutre.doubles_cornieres.note import CART_H, M as M_PLAN  # noqa: E402
@@ -555,13 +541,11 @@ for k, (M_, DV, chemin) in list(VARIANTES.items()) + list(GELES_PLATINES.items()
         GELES += [(k, "gelé " + n, M_.compute(cas_["inp"])) for n, cas_ in json.load(fh).items()]
 GELES.append(("plat_ame", "M30 10.9 tp 20", M_PA.compute(dict(boulon_u="M30", classe="10.9", tp_u=20, p1_u=90, e1_u=55,
                                                               e2b_u=55, hp_u=340, V_Ed=500))))
-f5, f6, f9 = [], [], []
+f6, f9 = [], []
 for k, nom_, R in GELES:
     m = NA.module_note(k, True)
     with pymupdf.open(stream=m.generer_note(R, {"nom_projet": "Essai"}), filetype="pdf") as dd:
         for pg in dd:
-            if chevauchements(pg):
-                f5.append((k, nom_, pg.number + 1, chevauchements(pg)[:2]))
             if petits(pg):
                 f6.append((k, nom_, pg.number + 1, petits(pg)[:3]))
             t = pg.get_text()
@@ -571,10 +555,7 @@ for k, nom_, R in GELES:
     for L in m.TYPE.developpement.limites(R):
         if "Personnalisé" in L.piece:
             f9.append((k, nom_, "limites", L.piece))
-chk(f"C5 · {len(GELES)} cas gelés des six variantes à cas gelés (et le plat d'âme M30 10.9 tp 20) : aucun texte n'en "
-    "chevauche un autre (« dc,sup 0 » "
-    "sur « 6×Ø22 », « a 6 » sur « bp = 100 »)", not f5, f5[:3])
-chk("C6 · … aucun texte sous 6 pt hors du cartouche (12/12/2026 : les dessins de la colonne grise sont COTÉS, leur texte"
+chk(f"C6 · {len(GELES)} cas gelés des six variantes à cas gelés (et le plat d'âme M30 10.9 tp 20) : aucun texte sous 6 pt hors du cartouche (12/12/2026 : les dessins de la colonne grise sont COTÉS, leur texte"
     "imprimé à 7 pt)", not f6, f6[:3])
 chk("C9 · … une seule notation : FEd (jamais « F,Ed »), AT (jamais « A,T »), ecol (jamais « e_col »), et une pièce "
     "personnalisée nommée par fy / fu (jamais « Personnalisé »)", not f9, f9[:4])
@@ -705,9 +686,6 @@ def disposition(pdf, rendu, R, T=None):
             f.append(("texte de dessin sous 6 pt", min(tailles) if tailles else None))
         if not cotes or min(cotes) < COTES_MIN:
             f.append(("vue sans cotes", cotes))
-        for pg_ in dd:
-            if chevauchements(pg_):
-                f.append(("chevauchement", pg_.number + 1, chevauchements(pg_)[:2]))
     # l'ordre des chapitres : 1 Limites (2e colonne de la page 1), 2 Pinces, puis les vérifications, le récapitulatif
     ch = n3.chapitres_imprimes
     if not ch or ch[0] != (1, "limites", 1, 1):
@@ -759,7 +737,7 @@ print(f"     colonne grise : les vues y occupent {min(parts):.0%} à {max(parts)
 chk(f"{len(PDFS)} notes : la colonne grise est celle du DESSIN — ses vues en prennent plus de {PART_DESSIN:.0%}, cotées "
     f"({COTES_MIN} cotes par vue au moins), la plus petite imprimée à 6 pt au moins ; aucune limite ni pince n'y est ; "
     "« 1 Limites » est le chapitre 1 en tête de la 2e colonne, « 2 Pinces et entraxes » le suivant, les vérifications "
-    "numérotées ensuite, le récapitulatif en dernier ; aucun texte n'en chevauche un autre", not f7, f7[:3])
+    "numérotées ensuite, le récapitulatif en dernier", not f7, f7[:3])
 chk(f"{len(PDFS)} notes : aucun texte ne passe le trait de son cadre (une unité plus large que sa colonne pousse le résultat "
     "à gauche)", not f7h, f7h[:3])
 hyp = [(tag, rendu.note.hypotheses_en_colonne) for tag, _p, rendu, _R, _T in PDFS]
@@ -1239,16 +1217,13 @@ def attendu_ailes_co(R, sans, numeros):
 
 
 f10 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
-       "plan": [], "chevauchement": [], "garde": [], "limites": []}
+       "plan": [], "garde": [], "limites": []}
 pages10, n10 = {}, 0
 for nom_c, cs in CAS_CO:
     for sans in (False, True):
         tag = f"cornière · {nom_c} · {'sans' if sans else 'avec'} taux"
         doc_ = N3_CO.generer_note({"version": 2, "cornieres": copy.deepcopy(cs)}, {"nom_projet": "Essai", "sans_taux": sans})
         with pymupdf.open(stream=doc_, filetype="pdf") as dd:
-            for pg in dd:
-                if chevauchements(pg):
-                    f10["chevauchement"].append((tag, pg.number + 1, chevauchements(pg)[:2]))
             garde_t = dd[0].get_text()
         if "Vert :" in garde_t or "NON CONFORME" in garde_t or "%" in garde_t:
             f10["garde"].append((tag, garde_t[-200:]))
@@ -1321,8 +1296,7 @@ chk(f"… chaque ligne que le moteur des cornières écrit est imprimée TELLE Q
 chk("… chaque titre de vérification est dans le PDF ; avec les taux, chacun à une décimale (la règle de l'écran) ; sans "
     "les taux, plus un seul pourcentage", not f10["titres"] and not f10["taux"] and not f10["pourcent"],
     (f10["titres"][:2], f10["taux"][:2], f10["pourcent"][:2]))
-chk("… aucun texte n'en chevauche un autre (garde, calcul, plan) ; la garde n'a ni légende, ni pastille, ni taux",
-    not f10["chevauchement"] and not f10["garde"], (f10["chevauchement"][:2], f10["garde"][:2]))
+chk("… la garde n'a ni légende, ni pastille, ni taux", not f10["garde"], f10["garde"][:2])
 fig10 = {t: n for t, n in pages10.items() if " · défaut · " in t[0]}
 chk(f"le nombre de pages de CALCUL de la cornière par défaut est figé : {PAGES_DEFAUT_CO} (avec et sans les taux) ; toutes "
     "les notes d'essai tiennent sur une page de calcul", all(n == PAGES_DEFAUT_CO for n in fig10.values()) and len(fig10) == 2
@@ -1408,16 +1382,12 @@ def fautes_pages_pr(pdf, n3):
 
 
 f11 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
-       "chevauchement": [], "limites": [], "chapitres": []}
+       "limites": [], "chapitres": []}
 pages11, n11 = {}, 0
 for nom_b, e_b in CAS_PR:
     for sans in (False, True):
         tag = f"barre · {nom_b} · {'sans' if sans else 'avec'} taux"
         doc_ = N3_PR.generer_note(copy.deepcopy(e_b), {"nom_projet": "Essai", "sans_taux": sans})
-        with pymupdf.open(stream=doc_, filetype="pdf") as dd:
-            for pg in dd:
-                if chevauchements(pg):
-                    f11["chevauchement"].append((tag, pg.number + 1, chevauchements(pg)[:2]))
         for r in N3_PR.derniers_rendus:
             RANGEES.append((f"{tag} · {r.nom}", r.note))                  # (le § 15 relit chaque note rangée)
             pdf_ = pages_de(doc_, r.debut, r.note.pages)
@@ -1483,7 +1453,6 @@ chk(f"… chaque ligne que le moteur écrit (acier/barre/developpement.py) est i
 chk("… chaque titre de vérification est dans le PDF ; avec les taux, chacun à une décimale (la règle de l'écran du site) ; "
     "sans les taux, plus un seul pourcentage", not f11["titres"] and not f11["taux"] and not f11["pourcent"],
     (f11["titres"][:2], f11["taux"][:2], f11["pourcent"][:2]))
-chk("… aucun texte n'en chevauche un autre (garde, récapitulatif, calcul)", not f11["chevauchement"], f11["chevauchement"][:2])
 fig11 = {t: n for t, n in pages11.items() if " · défaut · " in t}
 chk(f"le nombre de pages de CALCUL de la barre par défaut est figé : {PAGES_DEFAUT_PR} (avec et sans les taux)",
     all(n == PAGES_DEFAUT_PR for n in fig11.values()) and len(fig11) == 2, fig11)
@@ -1561,16 +1530,13 @@ def fautes_pages_so(pdf, n3):
 
 
 f12 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
-       "chevauchement": [], "limites": [], "chapitres": [], "garde": [], "cadre": []}
+       "limites": [], "chapitres": [], "garde": [], "cadre": []}
 pages12, n12 = {}, 0
 for nom_s, e_s in CAS_SO:
     for sans in (False, True):
         tag = f"soudure · {nom_s} · {'sans' if sans else 'avec'} taux"
         doc_ = N3_SO.generer_note(copy.deepcopy(e_s), None, {"nom_projet": "Essai", "sans_taux": sans})
         with pymupdf.open(stream=doc_, filetype="pdf") as dd:
-            for pg in dd:
-                if chevauchements(pg):
-                    f12["chevauchement"].append((tag, pg.number + 1, chevauchements(pg)[:2]))
             if "Vert :" in dd[0].get_text() or fonds_gris(dd[0]):
                 f12["garde"].append(tag)
         if hors_cadre(doc_):
@@ -1646,8 +1612,7 @@ chk(f"… chaque ligne que le moteur écrit (acier/soudures/developpement.py : l
 chk("… chaque titre de vérification est dans le PDF ; avec les taux, chacun par la règle de l'écran des soudures (une "
     "décimale, deux près de 100 %) ; sans les taux, plus un seul pourcentage", not f12["titres"] and not f12["taux"] and not f12["pourcent"],
     (f12["titres"][:2], f12["taux"][:2], f12["pourcent"][:2]))
-chk("… aucun texte n'en chevauche un autre (garde, calcul, dessins) ; aucun ne passe le trait de son cadre (« kg/(mm·cm) » "
-    "de la règle du bureau)", not f12["chevauchement"] and not f12["cadre"], (f12["chevauchement"][:2], f12["cadre"][:2]))
+chk("… aucun texte ne passe le trait de son cadre (« kg/(mm·cm) » de la règle du bureau)", not f12["cadre"], f12["cadre"][:2])
 _vrai_xr = MP.NoteA3._x_resultats
 MP.NoteA3._x_resultats = lambda self, d, x0, w, L: x0 + w - (MP.W_UNITE if L.unite or L.resultat else 0)
 try:

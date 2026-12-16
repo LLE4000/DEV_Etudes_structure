@@ -26,6 +26,7 @@ from datetime import datetime
 from reportlab.lib.colors import HexColor, Color
 
 from ndc_pdf.fonts import draw_text
+from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
 from ndc_pdf import data as ndc_data
 from acier.formats import F, pct
@@ -152,6 +153,12 @@ def _peindre_prim(c, p, ctx, s, X, Y, palette):
 
 
 def peindre_echelle(d, dessin, x, y, w, h, s, palette=None):
+    """``_peindre_echelle``, dans sa zone « dessin » (le relevé des gardes des notes ; éteint, rien)."""
+    with RT.zone("dessin", d.c, x, y, w, h):
+        return _peindre_echelle(d, dessin, x, y, w, h, s, palette)
+
+
+def _peindre_echelle(d, dessin, x, y, w, h, s, palette=None):
     """Peint une vue à l'échelle EXACTE ``s`` (pt par mm), centrée dans le
     rectangle ``(x, y, w, h)`` — pour le plan de principe, où les trois vues
     partagent une échelle normalisée."""
@@ -176,6 +183,12 @@ def peindre_echelle(d, dessin, x, y, w, h, s, palette=None):
 
 
 def peindre(d, dessin, x, y, w, h, palette=None, marge=3):
+    """``_peindre``, dans sa zone « dessin » (le relevé des gardes des notes ; éteint, rien)."""
+    with RT.zone("dessin", d.c, x, y, w, h):
+        return _peindre(d, dessin, x, y, w, h, palette, marge)
+
+
+def _peindre(d, dessin, x, y, w, h, palette=None, marge=3):
     """Peint une vue dans le rectangle ``(x, y, w, h)`` du canevas (origine
     en bas à gauche), à l'échelle et centrée."""
     palette = palette or schemas.PALETTE

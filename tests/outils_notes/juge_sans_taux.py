@@ -1,0 +1,93 @@
+# -*- coding: utf-8 -*-
+"""Le JUGE du texte hors de propos (lot DH, G1) — écrit UNE fois, indépendant des textes qu'il juge : il lit les lignes
+du PDF rendu (``lecture_pdf.lignes``), comme l'œil.
+
+DANS UNE NOTE SANS LES TAUX (une note A3 rendue avec ``sans_taux``) :
+- ni « % », ni le mot « taux », ni « attention », ni « dès » suivi d'un nombre, ni « à l'entier » ;
+- PAR VALEUR : aucun nombre décimal égal, à ``TOLERANCE`` près (0,001), à un taux η de la MÊME note rendue avec les
+  taux (chaque « x % » qu'elle imprime, lu x/100) — c'est la seule garde qui voit « Σ = 0,74 » ou « max(0,5637 ;
+  0,3579) » ; un nombre d'un seul chiffre après la virgule (« 0,5 ») n'est pas lu, ni un taux nul (une coïncidence
+  avec un taux rond serait trop probable : « 0,00 » d'une coordonnée) ;
+DANS TOUTES LES NOTES :
+- aucun « de le » ni « à le » devant un nom (devant un infinitif, « de le calculer », c'est du français) ;
+- aucun REPÈRE INTERNE (décision Q3 a du chef de lot : on retire les identifiants, pas le sens) : « P-<chiffres> »,
+  « tranché par le bureau le », « module » suivi d'un nom propre de module, « l'outil », « l'application », un
+  chemin de fichier « x/y.py », une cellule de classeur (« classeur C19 »)."""
+import re
+
+TOLERANCE = 0.001
+PLANCHER = 0.005              # un taux nul (« 0,0 % ») ne se lit pas par valeur : « 0,00 » est partout (une coordonnée…)
+_POURCENT = re.compile(r"(?<![\d,])(\d{1,4}(?:,\d+)?)\s?%")
+_DECIMAL = re.compile(r"(?<![\d,.\w])(\d{1,3},\d{2,})(?![\d,]|\s?%)")
+_MOTS_SANS = [
+    ("« % » dans une note sans les taux", re.compile(r"%")),
+    ("le mot « taux » dans une note sans les taux", re.compile(r"\btaux\b", re.I)),
+    ("« attention » dans une note sans les taux", re.compile(r"\battention\b", re.I)),
+    ("« dès » suivi d'un nombre dans une note sans les taux", re.compile(r"\bdès\s+\d")),
+    ("« à l'entier » dans une note sans les taux", re.compile(r"\bà l['’]entier\b")),
+]
+_DE_LE = re.compile(r"(?<![\w’'])(de|à) le\s+([^\s,;:.]+)", re.I)
+_INFINITIF = re.compile(r"(?:er|ir|re|oir)$")
+_REPERES = [
+    ("repère interne « P-n »", re.compile(r"(?<![\w-])P-\d+\b")),
+    ("repère interne « tranché par le bureau le »", re.compile(r"tranché par le bureau le\b", re.I)),
+    ("repère interne « module » + nom de module", re.compile(r"\bmodules?\s+(?:[«\"]\s*)?[A-ZÉÈÀ][\w’'-]")),
+    ("repère interne « l'outil »", re.compile(r"\bl['’]outil\b", re.I)),
+    ("repère interne « l'application »", re.compile(r"\bl['’]application\b", re.I)),
+    ("repère interne : chemin de fichier", re.compile(r"(?<![\w/])[\w-]+(?:/[\w-]+)+\.py\b")),
+    ("repère interne : cellule de classeur", re.compile(r"\bclasseur(?:\s+[A-Z]{1,3}\d{1,5})+\b")),
+]
+
+
+def _lignes(doc):
+    return [(p["n"], ln[4]) for p in doc.lecture for ln in p["lignes"]]
+
+
+def taux_de(doc):
+    """Les taux η qu'une note AVEC les taux imprime : chaque « x % », lu x/100."""
+    out = set()
+    for _n, t in _lignes(doc):
+        for m in _POURCENT.finditer(t):
+            v = round(float(m.group(1).replace(",", ".")) / 100.0, 6)
+            if v >= PLANCHER:
+                out.add(v)
+    return out
+
+
+def fautes(doc, avec=None):
+    """Les fautes d'un document : [(motif, texte, page, où)] ; ``avec`` : la même note AVEC les taux quand ``doc`` est la
+    note sans les taux."""
+    out = []
+    lignes = _lignes(doc)
+    sans = doc.meta.get("sans") is True
+    etas = sorted(taux_de(avec)) if (sans and avec is not None) else []
+    for n, t in lignes:
+        if sans:
+            for motif, rx in _MOTS_SANS:
+                if rx.search(t):
+                    out.append((motif, t, n, None))
+            if etas:
+                for m in _DECIMAL.finditer(t):
+                    x = float(m.group(1).replace(",", "."))
+                    if x >= PLANCHER and any(abs(x - e) <= TOLERANCE for e in etas):
+                        out.append(("taux écrit en décimal (égal à un taux de la note avec les taux)", t, n, None))
+                        break
+        for m in _DE_LE.finditer(t):
+            if not _INFINITIF.search(m.group(2).lower()):
+                out.append(("« de le » / « à le » devant un nom", t, n, None))
+                break
+        for motif, rx in _REPERES:
+            if rx.search(t):
+                out.append((motif, t, n, None))
+    return out
+
+
+def correction(doc, motif):
+    """La correction du plan (ou la question en attente) qui retirera la faute."""
+    if motif.startswith("taux écrit en décimal"):
+        return "en attente de Q2"
+    if motif.startswith("repère interne"):
+        return "K2.6"
+    if motif.startswith("« de le »"):
+        return "K2.4"
+    return {"soudures": "K2.1", "assemblages": "K2.2"}.get(doc.meta["genre"], "hors plan")

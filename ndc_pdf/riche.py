@@ -16,6 +16,7 @@ repliée puis réduite si elle est trop longue.
 import re
 
 from . import mathx as M
+from . import releve_textes as RT
 from .fonts import string_width
 
 _SEG = re.compile(r"\$([^$]+)\$")
@@ -156,7 +157,17 @@ def envelopper(s, font, size, ms, width):
         wcur += w + (sp if j[2] else 0.0)
     if cur:
         lignes.append(cur)
+    if RT.ACTIF is not None:                     # le relevé des gardes des notes (éteint : rien)
+        RT.ACTIF.repli("riche", [texte_jetons(l) for l in lignes], font, size, width, jetons=lignes)
     return lignes
+
+
+def texte_jetons(ligne):
+    """Une ligne de jetons écrite en texte riche (« $…$ » autour d'un segment composé) : ce que le relevé note."""
+    out = ""
+    for i, (comp, t, esp) in enumerate(ligne):
+        out += ("$" + t + "$" if comp else t) + (" " if esp and i < len(ligne) - 1 else "")
+    return out
 
 
 def ajuster(s, font, size, ms, width):
@@ -166,6 +177,8 @@ def ajuster(s, font, size, ms, width):
         return js
     while js and largeur_ligne(js + [[False, "…", False]], font, size, ms) > width:
         js = js[:-1]
+    if RT.ACTIF is not None:
+        RT.ACTIF.tronque("riche", s, texte_jetons(js + [[False, "…", False]]), font, size, width)
     return js + [[False, "…", False]]
 
 
@@ -177,6 +190,8 @@ def dessiner(d, x, y, ligne, font, size, col, ms, align="left"):
         x -= w
     elif align == "center":
         x -= w / 2.0
+    if RT.ACTIF is not None:
+        RT.ACTIF.ligne("riche", d.c, x, y, texte_jetons(ligne), size, font, ref=ligne)
     for i, (comp, t, esp) in enumerate(ligne):
         if comp:
             x += M.draw(d.c, noeud(t), x, y, ms, size)
@@ -326,12 +341,16 @@ def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8,
         return M.width(noeud(t), st, s)
 
     if cale == "suite":
-        for l, dx in _lignes(parts, res, msr, size, avail, retrait, couper):
+        lignes_s = _lignes(parts, res, msr, size, avail, retrait, couper)
+        k_rel = RT.ACTIF.repli("formule", [l for l, _dx in lignes_s], None, size, avail) if RT.ACTIF is not None else None
+        for i, (l, dx) in enumerate(lignes_s):
             sz = size
             wl = w(l, sz, msr)
             if wl > avail - dx:
                 sz = max(min_size, sz * (avail - dx) / wl)
             fr.down(size * lead)
+            if RT.ACTIF is not None and k_rel is not None:
+                RT.ACTIF.ligne("formule", d.c, fr.x + indent + dx, fr.y, l, sz, ref=(k_rel, i))
             M.draw(d.c, noeud(l), fr.x + indent + dx, fr.y, msr, sz)
         return fr.y
     nres = "= " + res if res else None
@@ -353,6 +372,7 @@ def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8,
     s_last = size
     if nres and w(last, size) + gap + wres > avail - (retrait if len(lignes) > 1 else 0.0):
         s_last = max(min_size, size * (avail - gap - (retrait if len(lignes) > 1 else 0.0)) / (w(last, size) + wres))
+    k_rel = RT.ACTIF.repli("formule", lignes, None, size, avail) if RT.ACTIF is not None else None
     for i, l in enumerate(lignes):
         dern = i == len(lignes) - 1
         dx = retrait if i else 0.0
@@ -361,6 +381,8 @@ def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8,
         if wl > avail - dx:
             sz = max(min_size, sz * (avail - dx) / wl)
         fr.down(size * lead)
+        if RT.ACTIF is not None and k_rel is not None:
+            RT.ACTIF.ligne("formule", d.c, fr.x + indent + dx, fr.y, l, sz, ref=(k_rel, i))
         M.draw(d.c, noeud(l), fr.x + indent + dx, fr.y, ms, sz)
         if dern and nres:
             M.draw(d.c, noeud(nres), fr.x1 - w(nres, sz, msr), fr.y, msr, sz)

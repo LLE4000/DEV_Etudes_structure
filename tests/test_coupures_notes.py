@@ -1,0 +1,46 @@
+# -*- coding: utf-8 -*-
+"""La GARDE DE CLASSE des COUPURES DE LIGNE des notes (lot DH, correction G1 du 16/12/2026 ; classe 3 de la demande du
+15/12/2026 : « corrige les trucs de manière juste »).
+
+Sur TOUT le corpus des notes (``tests/outils_notes/corpus.py`` : les cas des suites du dépôt rejoués proprement — les
+notes A3 avec et sans les taux, les notes béton, bois, garde-corps, plancher, fondations de grue, SAF, Prix des grues,
+la Bibliothèque, les notes poutre et dalle de ``modules/export_pdf*.py``), chaque COUPURE VUE — deux lignes d'un même
+repli (``Doc.wrap``, ``riche.envelopper``, les substitutions de ``riche.formule_calee``, un ``Paragraph``) posées l'une
+sous l'autre — et chaque texte TRONQUÉ par « … » sont jugés par ``tests/outils_notes/juge_coupures.py`` (par la FORME,
+indépendant de la règle qui coupera, ``ndc_pdf/coupures.py``, K3.1).
+
+Le REGISTRE (``tests/donnees/registres/coupures_notes.json``) garde les fautes du 38a8e33, chacune marquée de sa
+correction (K3.1 ; K3.3 pour la convention de ×, + et − de chaque repli, décision Q1). La garde ROUGIT sur une faute
+absente du registre ET sur une entrée qui ne se reproduit plus : le registre ne peut que rétrécir.
+
+    /usr/bin/python3.12 tests/test_coupures_notes.py        (suite lente : le corpus, généré une fois par état du code)
+"""
+import os
+import sys
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RACINE, "tests"))
+os.chdir(RACINE)
+
+from outils_notes import gardes as G  # noqa: E402
+
+NOM = "coupures_notes"
+OK, KO = [], []
+
+
+def chk(nom, cond, info=""):
+    (OK if cond else KO).append((nom, info))
+    print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:1500]}]" if info and not cond else ""))
+
+
+actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
+chk(f"aucune coupure fautive hors du registre ({len(actuelles)} fautes, {len(registre)} entrées au registre)",
+    not nouvelles, nouvelles[:15])
+chk("chaque entrée du registre se reproduit encore (une faute corrigée sort du registre : il ne fait que rétrécir)",
+    not disparues, disparues[:15])
+G.bilan(NOM, actuelles, registre)
+
+print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
+for nom, info in KO:
+    print("  ÉCHEC :", nom, "|", str(info)[:600])
+sys.exit(1 if KO else 0)

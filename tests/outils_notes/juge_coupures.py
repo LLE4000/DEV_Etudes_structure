@@ -1,0 +1,204 @@
+# -*- coding: utf-8 -*-
+"""Le JUGE des coupures de ligne des notes (lot DH, G1) — écrit UNE fois, INDÉPENDANT de la règle qu'il juge (la règle
+« où une ligne peut finir » de ``ndc_pdf/coupures.py``, à venir, K3.1) : il ne la lit pas, il raisonne par la FORME
+de ce que l'œil lit, sans liste d'unités ni de sigles faite à la main.
+
+Il juge chaque COUPURE VUE : la ligne ``a`` d'un repli et la ligne ``b`` qui la suit, posées l'une sous l'autre
+(``rendre.coupures_vues``), et chaque texte TRONQUÉ par « … » qui est posé.
+
+LES FAUTES (le motif dit laquelle) :
+- « = » en fin de ``a`` devant une VALEUR (``b`` commence par un nombre qui n'ouvre pas une formule) ; couper après
+  « = » devant une FORMULE reste permis (ISO 80000-2) ;
+- une RELATION en fin de ``a`` (≤ ≥ < > ≈ ≠ →) devant une valeur ;
+- un SYMBOLE en fin de ``a`` séparé de « = valeur » qui ouvre ``b`` (« Fz » / « = 25,00 kN ») ;
+- un NOMBRE en fin de ``a`` séparé du MOT qui ouvre ``b`` : une unité ou la chose comptée (« 130,3 » / « N/mm² »,
+  « 100 » / « kg/(mm·cm) », « 3 » / « tronçons ») — un mot est tout ce qui commence par une lettre, µ, °, % ou ‰,
+  hors des MOTS-OUTILS (``MOTS_OUTILS`` : la classe fermée des articles, prépositions, conjonctions et auxiliaires,
+  qui ne sont ni une unité ni une chose comptée) ;
+- une DÉSIGNATION en fin de ``a`` séparée de son NUMÉRO qui ouvre ``b`` : un sigle en capitales (« EN » /
+  « 1993-1-8 », « IPE » / « 300 »), « § », « Ø », une capitale seule (« L » / « 120x120x15 »), un boulon et sa
+  classe (« M20 » / « 8.8 ») ;
+- le TRAIT D'UNION d'une référence coupé (« 1993- » / « 1-8 ») ;
+- une ligne qui COMMENCE par « ; », « : », « ? », « ! » ou « » » ; une ligne qui FINIT sur « ( », « [ » ou « « » ;
+- la CONVENTION de chaque repli pour ×, + et − (décision Q1 du chef de lot, 16/12/2026) : ``Doc.wrap`` (notes A3,
+  notes du kit) laisse le signe en FIN de ligne — une ligne de ``Doc.wrap`` qui COMMENCE par × + − est une faute ;
+  ``riche`` (béton, bois…) et les ``Paragraph`` le gardent en TÊTE de la ligne suivante — une ligne qui FINIT par
+  × + − en est une ;
+- un texte TRONQUÉ par « … » et posé, sauf l'EXCEPTION NOMMÉE : un champ libre du cartouche (zone « cartouche »)
+  écrit en entier sur la page de garde."""
+import re
+
+RELATIONS = ("=", "≤", "≥", "<", ">", "≈", "≠", "→")
+SIGNES = ("×", "+", "−", "-")                   # Q1 (« - » : le trait d'union tapé pour un moins, seul entre deux espaces)
+_OPS_DANS = set("×·/+−*^=")
+_INSECABLES = "\u00a0\u202f\u2009\u2060"
+_NOMBRE = re.compile(r"^[(\[]?[−\-+±]?\d+(?:[" + _INSECABLES + r"]\d{3})*(?:[,.]\d+)?$")
+_DEBUT_NOMBRE = re.compile(r"^[−\-+±]?\d")
+_SIGLE = re.compile(r"^(?:[A-Z]{2,5}|[A-Z]|§+|Ø|n°|N°)$")
+_BOULON = re.compile(r"^M\d{1,2}$")
+_CLASSE = re.compile(r"^\d{1,2}\.\d$")
+# la classe FERMÉE des mots-outils du français : ni une unité, ni une chose comptée (un nombre suivi de « et », « à »,
+# « pour »… n'est pas un nombre séparé de son mot)
+MOTS_OUTILS = frozenset("""
+a à afin ainsi alors après au aucun aucune aussi autre aux avant avec car ce ces cet cette chaque comme contre dans de
+des dès donc dont du elle en entre est et été être hors il ils jusqu la le les leur lorsque mais même ne ni non nous on
+ou où par parce pas pendant peut plus pour puis qu quand que qui sa sans se selon ses si soit son sont sous sur ta tandis
+tant toute toutes tous tout très un une vers via voire
+""".split())
+
+
+# ------------------------------------------------------------------ ce que l'œil lit
+_CMD = re.compile(r"\\(?:rm|t|res|mathrm|text|bf)\{")
+
+
+def visible(s):
+    """Le texte d'une ligne tel que l'œil le lit : les segments composés (« $…$ », le mini-LaTeX de ``mathx``) sans
+    leur balisage (indices et exposants écrits à la suite, « \\sqrt{x} » → « √x »)."""
+    if "$" not in s and "\\" not in s and "_{" not in s and "^{" not in s:
+        return s
+    s = s.replace("$", "")
+    s = s.replace("\\sqrt{", "√{")
+    s = _CMD.sub("{", s)
+    s = re.sub(r"\\[A-Za-z]+", "", s)
+    s = s.replace("_{", "").replace("^{", "").replace("_", "").replace("^", "")
+    return s.replace("{", "").replace("}", "")
+
+
+def mots(ligne):
+    """Les mots d'une ligne : séparés par l'espace ordinaire seule (une insécable lie)."""
+    return [m for m in visible(ligne).strip().split(" ") if m]
+
+
+def _sans_ponct_fin(t):
+    return t.rstrip(",;:.)]»")
+
+
+def est_nombre(t):
+    return bool(_NOMBRE.match(t))
+
+
+def est_valeur(toks, k=0):
+    """``toks[k:]`` commence-t-il par une VALEUR : un nombre (éventuellement suivi d'une ponctuation) qui n'ouvre pas une
+    formule (le mot suivant n'est pas un opérateur, le nombre n'en porte pas) ?"""
+    if k >= len(toks):
+        return False
+    t = toks[k]
+    if not _DEBUT_NOMBRE.match(t):
+        return False
+    coeur = _sans_ponct_fin(t).rstrip("%")
+    if any(c in _OPS_DANS for c in coeur[1:]) or not est_nombre(coeur):
+        return False
+    # (« · » posé entre deux espaces est un SÉPARATEUR, comme une virgule : « wz = 1,31 · npl = 0,4041 · Cyy »)
+    return not (k + 1 < len(toks) and toks[k + 1] in ("×", "/", "+", "−", "-", "*", "^"))
+
+
+def est_mot(t):
+    """Un MOT : commence par une lettre, µ, °, % ou ‰ — et n'est pas un mot-outil."""
+    if not t:
+        return False
+    c = t[0]
+    if not (c.isalpha() or c in "µ°%‰"):
+        return False
+    return t.strip(",;:.").lower() not in MOTS_OUTILS
+
+
+def est_symbole(toks):
+    """La fin de ``toks`` est-elle un SYMBOLE seul (« Fz », « Cyy », « MY,R ») : des lettres, sans opérateur, et pas le
+    dernier terme d'un calcul (aucun opérateur arithmétique juste avant) ?"""
+    if not toks:
+        return False
+    t = toks[-1]
+    if not any(c.isalpha() for c in t) or any(c in _OPS_DANS or c in "()" for c in t) or est_nombre(t):
+        return False
+    if t.lower() in MOTS_OUTILS:
+        return False
+    return not (len(toks) >= 2 and toks[-2] in ("×", "/", "+", "−", "-", "*"))
+
+
+# ------------------------------------------------------------------ une coupure
+def juger(sorte, a, b):
+    """Les motifs fautifs de la coupure entre ``a`` et ``b`` (lignes d'un repli de sorte ``sorte`` : « wrap »,
+    « riche », « formule », « paragraphe »)."""
+    ta, tb = mots(a), mots(b)
+    if not ta or not tb:
+        return []
+    fa, db = ta[-1], tb[0]
+    out = []
+    if fa == "=" and est_valeur(tb):
+        out.append("« = » en fin de ligne devant une valeur")
+    elif fa in RELATIONS[1:] and est_valeur(tb):
+        out.append("relation en fin de ligne devant une valeur")
+    if db == "=" and est_symbole(ta):
+        k = 1
+        while k + 1 < len(tb) and tb[k + 1] == "=" and not est_valeur(tb, k):    # « = Mz = 0 kNm »
+            k += 2
+        if est_valeur(tb, k):
+            out.append("symbole séparé de « = valeur »")
+    if est_nombre(fa) and est_mot(db):
+        out.append("nombre séparé du mot qui le suit")
+    if (_SIGLE.match(fa) and (db[:1].isdigit() or (re.match(r"^[A-Z]$", db) and len(tb) > 1 and tb[1][:1].isdigit()))) \
+            or (_BOULON.match(fa) and _CLASSE.match(_sans_ponct_fin(db))):
+        out.append("désignation séparée de son numéro")
+    if re.search(r"[\w]-$", fa) and db[:1].isdigit():
+        out.append("trait d'union d'une référence coupé")
+    if b.lstrip()[:1] in (";", ":", "?", "!", "»"):
+        out.append("ligne qui commence par une ponctuation haute ou « » »")
+    if a.rstrip()[-1:] in ("(", "[", "«"):
+        out.append("ligne qui finit sur une ouvrante")
+    if sorte == "wrap" and db in SIGNES and len(tb) > 1:
+        out.append("signe × + − en tête de ligne (repli du kit : le signe finit la ligne)")
+    if sorte in ("riche", "formule", "paragraphe") and fa in SIGNES and len(ta) > 1:
+        out.append("signe × + − en fin de ligne (repli riche : le signe ouvre la ligne suivante)")
+    return out
+
+
+# ------------------------------------------------------------------ un document
+def fautes(doc):
+    """Les fautes d'un document du corpus : [(motif, texte, page, où)] — ``texte`` : les deux lignes (« a ⏎ b ») ou le
+    texte tronqué tel que posé."""
+    rel = doc.releve
+    out = []
+    vues = set()
+    for (sorte, page, x, y, taille, a, b, zone, k) in rel["coupures"]:
+        cle = (page, round(x, 1), round(y, 1), a, b)
+        if cle in vues:
+            continue
+        vues.add(cle)
+        for motif in juger(sorte, a, b):
+            out.append((motif, f"{visible(a)} ⏎ {visible(b)}", page, (round(x, 1), round(y, 1), round(taille, 2))))
+    out += tronques(doc)
+    return out
+
+
+def tronques(doc):
+    """Les textes tronqués par « … » POSÉS dans le PDF, hors de l'exception nommée du cartouche."""
+    rel = doc.releve
+    poses = {}
+    for t in rel["textes"]:
+        poses.setdefault(t[5], []).append(t)
+    for li in rel["lignes"]:
+        if li["sorte"] == "riche":
+            poses.setdefault(li["texte"], []).append((li["page"], li["x"], li["y"], li["taille"], 0, li["texte"], None,
+                                                     li["zone"]))
+    garde = None
+    out, vus = [], set()
+    for tr in rel["tronques"]:
+        for t in poses.get(tr["tronque"], ()):
+            cle = (t[0], round(t[1], 1), round(t[2], 1), tr["tronque"])
+            if cle in vus:
+                continue
+            vus.add(cle)
+            zone = rel["zones"][t[7]]["nom"] if t[7] is not None and t[7] >= 0 else "calcul"
+            if zone == "cartouche":
+                if garde is None:
+                    garde = " ".join(" ".join(ln[4] for ln in doc.lecture[0]["lignes"]).split()) if doc.lecture else ""
+                if " ".join(visible(tr["complet"]).split()) in garde:
+                    continue                    # l'exception nommée : le champ libre est écrit en entier sur la garde
+            out.append(("texte tronqué par « … »", visible(tr["tronque"]), t[0], (round(t[1], 1), round(t[2], 1),
+                                                                                  round(t[3], 2))))
+    return out
+
+
+def correction(doc, motif):
+    """La correction du plan qui retirera la faute : K3.3 (la convention Q1 de chaque repli), K3.1 sinon."""
+    return "K3.3" if motif.startswith("signe") else "K3.1"

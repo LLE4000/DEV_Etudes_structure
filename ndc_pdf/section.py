@@ -10,6 +10,7 @@ Quatre habillages : "technique", "blueprint", "plein", "minimal".
 import math
 from reportlab.lib.colors import HexColor, Color
 from .fonts import draw_text, string_width
+from . import releve_textes as RT
 
 
 class SectionStyle:
@@ -536,6 +537,13 @@ def _etiquettes_droite(sec, st):
 
 
 def draw_section(c, x, y, w, h, sec, st, label_w=104):
+    """La coupe dans le rectangle (x, y, w, h) : une zone « dessin » pour le relevé des gardes des notes
+    (``releve_textes.zone`` ; éteint, rien), puis ``_draw_section``."""
+    with RT.zone("dessin", c, x, y, w, h):
+        return _draw_section(c, x, y, w, h, sec, st, label_w)
+
+
+def _draw_section(c, x, y, w, h, sec, st, label_w=104):
     """
     Dessine la coupe dans le rectangle (x, y, w, h).
     `sec` : dict avec b, h, enrobage (mm), barres et cadre — ou une

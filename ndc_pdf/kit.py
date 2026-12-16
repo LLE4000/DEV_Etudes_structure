@@ -9,6 +9,7 @@ from reportlab.pdfgen import canvas as _canvas
 from reportlab.lib.colors import HexColor, Color
 
 from .fonts import register_all, draw_text, string_width
+from . import releve_textes as RT
 from . import mathx as M
 from .section import draw_section
 
@@ -108,6 +109,8 @@ class Doc:
                 cur = wd
         if cur:
             lines.append(cur)
+        if RT.ACTIF is not None:                 # le relevé des gardes des notes (éteint : rien)
+            RT.ACTIF.repli("wrap", lines, f, size, width)
         return lines
 
     def para(self, fr, s, f, size, col, lead=1.32, indent=0):
@@ -119,8 +122,11 @@ class Doc:
     def fit(self, s, f, size, wmax):
         if string_width(s, f, size) <= wmax:
             return s
+        complet = s
         while s and string_width(s + "…", f, size) > wmax:
             s = s[:-1]
+        if RT.ACTIF is not None:
+            RT.ACTIF.tronque("fit", complet, s + "…", f, size, wmax)
         return s + "…"
 
     def new_page(self, size=None, chrome=None):

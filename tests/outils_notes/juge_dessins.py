@@ -1,0 +1,83 @@
+# -*- coding: utf-8 -*-
+"""Le JUGE des textes qui se touchent, se cachent ou se coupent (lot DH, G1) — écrit UNE fois, indépendant de toute
+règle de placement (``rdm/placement.py``, à venir, K1.1) : il juge ce que l'œil voit, sur la lecture du PDF
+(``lecture_pdf`` : l'encre de chaque lettre, sa visibilité, la zone de chaque texte, l'occultation).
+
+LES FAUTES :
+- ENCRE COMMUNE à deux textes de plus de ``ENCRE_DESSIN`` (0,05 pt), quand l'un des deux au moins est un texte de
+  dessin ;
+- deux textes de DESSIN COLLÉS : côte à côte à moins d'1/6 de leur taille (``COTE_A_COTE``), ou l'un sur l'autre à
+  moins de ``DESSUS`` (0,5 pt) — en dessous, deux étiquettes se lisent comme un seul mot (« comprimée27,71 ») ;
+- deux AUTRES textes (calcul, cartouche…) qui se RECOUVRENT de plus de ``RECOUVREMENT`` (0,5 pt) — les indices et les
+  opérateurs d'une formule se serrent à 0,15 de la taille sans se recouvrir ;
+- une LETTRE COUPÉE par une découpe (le texte est dans le PDF, l'œil ne le voit pas, ou à moitié : « axe neutre ») ;
+- une étiquette de dessin VISIBLE À MOINS DE 85 % (``VISIBLE``) : un fond, une pastille, un trait peints après elle
+  en cachent plus de 15 % (« dy = 2 » sous le fond de « r = 6 » : 57 %) ;
+- un texte d'une autre zone POSÉ SUR LE CARTOUCHE (son encre entre dans le cadre du cartouche de plus de 0,5 pt)."""
+ENCRE_DESSIN = 0.05
+COTE_A_COTE = 1.0 / 6.0
+DESSUS = 0.5
+RECOUVREMENT = 0.5
+VISIBLE = 0.85
+DANS_CARTOUCHE = 0.5
+
+
+def _paire_texte(a, b):
+    x, y = sorted((a["texte"].strip(), b["texte"].strip()))
+    return f"« {x} » / « {y} »"
+
+
+def fautes(doc):
+    """Les fautes d'un document du corpus : [(motif, texte, page, où)]."""
+    out = []
+    for p in doc.lecture:
+        E = p["etiquettes"]
+        for i, j, cote, dessus, recouv in p["paires"]:
+            a, b = E[i], E[j]
+            if not a["texte"].strip() or not b["texte"].strip():
+                continue
+            da, db = a["zone"] == "dessin", b["zone"] == "dessin"
+            t = min(a["taille"], b["taille"])
+            motif = None
+            if (da or db) and recouv > ENCRE_DESSIN:
+                motif = "encre commune à deux textes"
+            elif da and db and cote is not None and 0 <= cote < COTE_A_COTE * t:
+                motif = "textes de dessin collés côte à côte"
+            elif da and db and dessus is not None and 0 <= dessus < DESSUS:
+                motif = "textes de dessin collés l'un sur l'autre"
+            elif not (da or db) and recouv > RECOUVREMENT:
+                motif = "textes qui se recouvrent"
+            if motif:
+                out.append((motif, _paire_texte(a, b), p["n"], tuple(a["boite"] or ()) + tuple(b["boite"] or ())))
+        cartouches = [r for _k, nom, r in p["zones"] if nom == "cartouche"]
+        for e in E:
+            if not e["texte"].strip():
+                continue
+            if e["coupees"]:
+                out.append(("lettre coupée par une découpe", f"« {e['texte'].strip()} »", p["n"], e["boite"]))
+            if e["zone"] == "dessin" and e["cachee"] is not None and e["cachee"] > 1 - VISIBLE:
+                out.append(("étiquette de dessin cachée à plus de 15 %", f"« {e['texte'].strip()} »", p["n"], e["boite"]))
+            if e["zone"] != "cartouche" and e["boite"]:
+                x0, y0, x1, y1 = e["boite"]
+                for (cx0, cy0, cx1, cy1) in cartouches:
+                    if min(x1, cx1) - max(x0, cx0) > DANS_CARTOUCHE and min(y1, cy1) - max(y0, cy0) > DANS_CARTOUCHE:
+                        out.append(("texte posé sur le cartouche", f"« {e['texte'].strip()} »", p["n"], e["boite"]))
+                        break
+    return out
+
+
+CORRECTIONS = {"profil": "K1.1", "corniere": "K1.2", "assemblages": "K1.4", "soudures": "K1.3", "garde_corps": "K1.5"}
+
+
+def correction(doc, motif):
+    """La correction du plan qui retirera la faute (selon le module de la note) ; « hors plan » quand le plan n'en prévoit
+    pas (plancher, dalle, sections, fondations de grue, bois : motifs vus, code non relu — à planifier)."""
+    return CORRECTIONS.get(genre(doc), "hors plan")
+
+
+def genre(doc):
+    g = doc.meta["genre"]
+    if g == "cas":
+        t = " ".join(ln[4] for ln in doc.lecture[0]["lignes"][:30]).lower() if doc.lecture else ""
+        return "garde_corps" if "garde-corps" in t else ("plancher" if "plancher" in t else "soudures")
+    return g

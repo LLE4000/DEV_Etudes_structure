@@ -9,8 +9,10 @@ feuille).
 - ``bandeau_suite`` : l'en-tête d'une page de SUITE d'une note A3 (le bureau, la date et l'indice, le titre de la
   note « — suite », le projet et la partie, un filet) — la page 1 porte le bandeau du client."""
 from acier.note_a3.feuille import M
+from ndc_pdf import releve_textes as RT
 
 
+@RT.en_zone("cartouche", lambda d, S, cases, x0, y0, w, h: (d.c, x0, y0, w, h))     # (le relevé des gardes des notes)
 def peindre_cartouche(d, S, cases, x0, y0, w, h):
     """Le cadre du cartouche (``x0``, ``y0``, ``w``, ``h`` : en points, origine en bas à gauche) et ses ``cases``
     ``(titre, ligne 1, ligne 2, part de la largeur)`` ; ``S`` : le style (``ndc_pdf.styles.Encre``). Un texte trop

@@ -49,6 +49,7 @@ from reportlab.lib.pagesizes import A4, landscape
 from ndc_pdf import data as ndc_data
 from ndc_pdf import kit as KIT
 from ndc_pdf import riche as RI
+from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import Doc, Frame, chip, hx, mix
 from ndc_pdf.mathx import MathStyle
 from ndc_pdf.styles import Encre
@@ -878,6 +879,7 @@ class Methode:
                          f"{BI.GROUPES.get(groupe, groupe)} essayés comme {ET.ROLES[role]}, par masse croissante · le plus léger qui tient : {best['section']['nom']} (η {_pct(best['taux'])}) ; "
                          "la section retenue est en gras." if best else "Aucune section ≤ 15 kg/m ne tient.")
 
+    @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
     def cartouche(self, d):
         S, C, doc = self.S, self.C, self.doc
         W = d.W

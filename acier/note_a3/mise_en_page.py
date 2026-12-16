@@ -43,6 +43,7 @@ de calcul) et ``conclusion_posee`` (page, colonne).
 import dataclasses
 
 from ndc_pdf.kit import Frame, mix
+from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
 from acier.note_a3.cartouche import bandeau_suite
 from acier.note_a3.dessins import T_MIN, tailler
@@ -450,7 +451,8 @@ class NoteA3:
         fr.down(2)
         fr.down(h)
         if dessiner:
-            f.dessinateur.peindre(d, t.dessins[0], fr.x, fr.y, fr.w, h)
+            with RT.zone("dessin", d.c, fr.x, fr.y, fr.w, h):        # (le relevé des gardes des notes)
+                f.dessinateur.peindre(d, t.dessins[0], fr.x, fr.y, fr.w, h)
             self.figures_posees.append(dict(cle=self._cle, page=self.pages, colonne=self._colonne, x=fr.x, y=fr.y, w=fr.w,
                                             h=h, largeur=t.largeurs[0], texte=t.textes[0], dessin=t.dessins[0]))
             if t.textes[0] < T_MIN - 0.02:
@@ -579,7 +581,8 @@ class NoteA3:
         for v, dz, h, txt, lw in zip(P.vues, t.dessins, t.hauteurs, t.textes, t.largeurs):
             self._titre_section(d, fr, v.titre)
             fr.down(h)
-            P.dessinateur.peindre(d, dz, fr.x, fr.y, fr.w, h)
+            with RT.zone("dessin", d.c, fr.x, fr.y, fr.w, h):        # (le relevé des gardes des notes)
+                P.dessinateur.peindre(d, dz, fr.x, fr.y, fr.w, h)
             self.dessins_poses.append(dict(titre=v.titre, x=fr.x, y=fr.y, w=fr.w, h=h, largeur=lw,
                                            hauteur=h - 2 * P.dessinateur.marge, texte=txt))
             if txt < T_MIN - 0.02:

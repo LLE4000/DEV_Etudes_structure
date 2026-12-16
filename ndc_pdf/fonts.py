@@ -10,6 +10,8 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.fonts import addMapping
 
+from . import releve_textes as RT
+
 FONT_DIR = os.environ.get(
     "NDC_FONT_DIR",
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts"),
@@ -169,6 +171,8 @@ def draw_text(c, x, y, text, font, size, color=None, align="left", fallback="Sym
         x -= w / 2.0
     elif align == "right":
         x -= w
+    if RT.ACTIF is not None:                     # le relevé des gardes des notes (éteint : rien)
+        RT.ACTIF.texte(c, x, y, text, font, size, w)
     if color is not None:
         c.setFillColor(color)
     to = c.beginText(x, y)

@@ -31,6 +31,7 @@ from reportlab.lib.pagesizes import A4, landscape
 
 from ndc_pdf import data as ndc_data
 from ndc_pdf.kit import Doc, Frame, chip, mix
+from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
 
 from . import dessin as DS
@@ -612,6 +613,7 @@ class Methode:
                if xa else "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.")
         self.paragraphe(d, fr, txt)
 
+    @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
     def cartouche(self, d):
         S, C, doc = self.S, self.C, self.doc
         W = d.W

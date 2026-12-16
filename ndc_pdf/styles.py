@@ -41,6 +41,7 @@ from . import riche as RI
 from .kit import Doc, Frame, hx, mix, sym, formula, kv_rows, chip, table
 from .section import SectionStyle, draw_section
 from . import data as D
+from . import releve_textes as RT
 
 A4L = landscape(A4)
 
@@ -333,7 +334,8 @@ class Style:
         dessin = sec.get("dessin")
         if dessin is not None:
             C.down(hc)
-            dessin(d, C.x, C.y, C.w, hc, S)
+            with RT.zone("dessin", d.c, C.x, C.y, C.w, hc):          # (le relevé des gardes des notes)
+                dessin(d, C.x, C.y, C.w, hc, S)
         elif sec.get("coupe") is not None:
             C.down(hc)
             draw_section(d.c, C.x, C.y, C.w, hc, sec["coupe"], S.sec_style(),

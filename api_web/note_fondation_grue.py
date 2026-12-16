@@ -53,6 +53,7 @@ from beton.fondation_grue import export as X
 from beton.fondation_grue import moteur as MO
 from beton.fondation_grue import schemas as SC
 from ndc_pdf import data as ndc_data
+from ndc_pdf import releve_textes as RT
 from ndc_pdf import riche as RI
 from ndc_pdf.kit import Doc, Frame, chip, hx, mix
 from ndc_pdf.mathx import MathStyle
@@ -179,6 +180,12 @@ def nom_formule(nom: str) -> str:
 
 # ------------------------------------------------------------------ le peintre des scènes de l'écran
 def peindre(d: Doc, scene, x: float, y: float, w: float, h: float, echelle: Optional[float] = None, haut: bool = False) -> float:
+    """``_peindre``, dans sa zone « dessin » (le relevé des gardes des notes ; éteint, rien)."""
+    with RT.zone("dessin", d.c, x, y, w, h):
+        return _peindre(d, scene, x, y, w, h, echelle, haut)
+
+
+def _peindre(d: Doc, scene, x: float, y: float, w: float, h: float, echelle: Optional[float] = None, haut: bool = False) -> float:
     """Peint la scène (``schemas.Scene`` : les primitives du dessin de l'écran) dans la boîte (x, y, w, h) — origine en
     bas à gauche —, centrée (ou calée en haut avec ``haut``), à l'échelle ``echelle`` (points par unité de la scène) ou à
     la plus grande qui tient. Tout est à l'échelle : les traits (0,25 pt au moins), les tirets, les textes. Rend l'échelle."""
@@ -930,6 +937,7 @@ class Note:
         self.cartouche(d, f"1:{n}")
         return warn
 
+    @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
     def cartouche(self, d, echelle: str):
         S, C_, doc = self.S, self.C, self.doc
         f, m = C_.f, C_.res["materiaux"]

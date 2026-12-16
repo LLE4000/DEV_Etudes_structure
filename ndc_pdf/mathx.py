@@ -17,6 +17,7 @@ Conventions : une lettre seule = variable (italique), plusieurs lettres = romain
 """
 from reportlab.pdfbase import pdfmetrics
 from .fonts import split_runs
+from . import releve_textes as RT
 
 # ---------------------------------------------------------------- noeuds
 
@@ -447,6 +448,8 @@ def draw(c, n, x, y, st, size):
         elif n.role == "op" and st.op_color is not None:
             col = st.op_color
         c.setFillColor(col)
+        if RT.ACTIF is not None:                 # le relevé des gardes des notes (éteint : rien)
+            RT.ACTIF.texte(c, x, y, n.text, f, size, w)
         to = c.beginText(x, y)
         to.setCharSpace(0)
         for t, ff in split_runs(n.text, f, st.fallback):
@@ -530,6 +533,8 @@ def draw(c, n, x, y, st, size):
         if n.label:
             c.setFillColor(st.ink)
             c.setFont(st.font("rom"), size)
+            if RT.ACTIF is not None:
+                RT.ACTIF.texte(c, x, y, n.label, st.font("rom"), size, _sw(n.label, st.font("rom"), size, st.fallback))
             c.drawString(x, y, n.label)
             dx = _sw(n.label, st.font("rom"), size, st.fallback) + size * 0.24
         # accolade

@@ -7,3 +7,6 @@ __pycache__/
 
 # Le témoin du lanceur de tests (empreintes des suites vertes) : propre à chaque arbre de travail
 .temoin_tests/
+
+# Le cache du corpus des gardes de classe des notes (tests/outils_notes/corpus.py) : propre à chaque arbre de travail
+.cache_notes/
