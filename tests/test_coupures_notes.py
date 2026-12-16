@@ -13,6 +13,11 @@ Le REGISTRE (``tests/donnees/registres/coupures_notes.json``) garde les fautes d
 correction (K3.1 ; K3.3 pour la convention de ×, + et − de chaque repli, décision Q1). La garde ROUGIT sur une faute
 absente du registre ET sur une entrée qui ne se reproduit plus : le registre ne peut que rétrécir.
 
+Mesuré le 16/12/2026 (registre vidé, la garde rougit sur 38a8e33) : 5 349 coupures fautives dans 1 619 documents
+(K3.1 : 3 054 ; K3.3 : 2 295). Mutations jouées dans une copie, sur des notes propres : ``Doc.wrap`` qui coupe à 80 %
+de la largeur → ROUGE (239 coupures fautives, « 174,3 ⏎ N/mm² ») ; ``Doc.wrap`` sans l'insécable → vert sur 80 notes
+(aucune insécable n'y tombait en fin de ligne).
+
     /usr/bin/python3.12 tests/test_coupures_notes.py        (suite lente : le corpus, généré une fois par état du code)
 """
 import os

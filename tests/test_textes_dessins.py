@@ -22,6 +22,12 @@ correction (K1.1 profil, K1.2 cornière, K1.3 soudures, K1.4 assemblages, K1.5 g
 dalle, sections, fondations de grue, bois — à planifier). La garde ROUGIT sur une faute absente du registre ET sur une
 entrée qui ne se reproduit plus.
 
+Mesuré le 16/12/2026 (registre vidé, la garde rougit sur 38a8e33) : 1 017 fautes dans 555 documents. Mutation jouée
+dans une copie : chaque texte des schémas (``rapport._peindre_prim``) peint une seconde fois, décalé de 0,3 de sa
+taille → ROUGE (1 396 fautes dans 36 notes propres) ; le même clone dans ``ndc_pdf/svg._texte`` ne touche aucun
+schéma A3 (vert). Inertie mesurée une fois contre 38a8e33 lui-même (``inerte.py --base``) : 31 notes de 9 sources,
+identiques à l'octet sans crochet, crochets éteints et crochets allumés.
+
     /usr/bin/python3.12 tests/test_textes_dessins.py        (suite lente : le corpus, généré une fois par état du code)
 """
 import json

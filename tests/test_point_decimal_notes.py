@@ -12,6 +12,11 @@ Le REGISTRE (``tests/donnees/registres/point_decimal_notes.json``) garde les fau
 correction (K4.1 soudures, K4.2 plancher, K4.3 fondations de grue, K4.4 garde-corps, K4.6 note SAF, K4.7 désignations
 des profilés). La garde ROUGIT sur une faute absente du registre ET sur une entrée qui ne se reproduit plus.
 
+Mesuré le 16/12/2026 (registre vidé, la garde rougit sur 38a8e33) : 5 230 lignes dans 866 documents — 3 877 nombres
+(soudures : 18 nombres dans 6 notes ; plancher : 27 notes sur 27) et 1 353 références écrites sans leur marqueur
+(« (6.61) », « (4.1) », « 6.1(1) » : « hors plan »). Mutation jouée dans une copie : le point d'écriture écrit
+« 12.5 » → ROUGE (3 242 lignes, notes propres).
+
     /usr/bin/python3.12 tests/test_point_decimal_notes.py   (suite lente : le corpus, généré une fois par état du code)
 """
 import os

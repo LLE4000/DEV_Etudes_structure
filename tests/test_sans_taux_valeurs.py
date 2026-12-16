@@ -15,6 +15,10 @@ Le REGISTRE (``tests/donnees/registres/sans_taux_valeurs.json``) garde les faute
 correction (K2.1, K2.2, K2.4, K2.6) ou de la question qui l'attend. La garde ROUGIT sur une faute absente du registre
 ET sur une entrée qui ne se reproduit plus.
 
+Mesuré le 16/12/2026 (registre vidé, la garde rougit sur 38a8e33) : 5 075 lignes dans 1 200 documents (taux écrits en
+décimal : 2 247 lignes dans 344 notes, « en attente de Q2 » ; repères internes : 2 767, K2.6). Mutation jouée dans une
+copie : le verdict « CONFORME » redit son seuil, « (taux ≤ 100 %) » → ROUGE (10 lignes, notes sans les taux propres).
+
     /usr/bin/python3.12 tests/test_sans_taux_valeurs.py     (suite lente : le corpus, généré une fois par état du code)
 """
 import os
