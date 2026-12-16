@@ -66,13 +66,37 @@ def variantes(e):
     return (None,)
 
 
+def _sans_jour(v, motifs, prof=0):
+    """``v`` dont chaque date d'aujourd'hui (un objet date, ou écrite dans un texte) est remplacée par « JOUR »."""
+    import datetime as _dt
+    if prof > 40:
+        return v
+    if isinstance(v, (_dt.date, _dt.datetime)):
+        return "JOUR"
+    if isinstance(v, str):
+        for m in motifs:
+            if m in v:
+                v = v.replace(m, "JOUR")
+        return v
+    if isinstance(v, dict):
+        return {k: _sans_jour(x, motifs, prof + 1) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return type(v)(_sans_jour(x, motifs, prof + 1) for x in v) if not hasattr(v, "_fields") else v
+    return v
+
+
 def neutre(cible, args, kwargs):
     """Les entrées d'un appel telles que l'EMPREINTE les lit : l'option des taux d'un document ôtée (ses deux rendus sont
-    faits de toute façon : deux appels qui ne diffèrent que par elle sont le même document)."""
+    faits de toute façon : deux appels qui ne diffèrent que par elle sont le même document) ; les dates d'AUJOURD'HUI
+    lues comme « JOUR » (un objet date, ou la date du jour écrite « 16/12/2026 », « 2026-12-16 », « 16.12.2026 ») — le
+    nom d'un document ne change pas d'un jour à l'autre."""
+    import datetime as _dt
     cle = OPTION_TAUX_DOCUMENT.get(cible)
     if cle and args and isinstance(args[0], dict) and cle in args[0]:
         args = (dict((k, v) for k, v in args[0].items() if k != cle),) + tuple(args[1:])
-    return args, kwargs
+    j = _dt.date.today()
+    motifs = (j.strftime("%d/%m/%Y"), j.strftime("%Y-%m-%d"), j.strftime("%d.%m.%Y"))
+    return _sans_jour(tuple(args), motifs), _sans_jour(dict(kwargs), motifs)
 
 
 def nom_document(source, genre, empreinte):

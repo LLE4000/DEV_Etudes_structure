@@ -520,7 +520,7 @@ CONSTRUITS = {
                              ("maintiens/1/genre", "haut")], [0.5, 1.0]),
     # (constat de relecture du 16/12/2026) (E.1) et C_mi,0 sur une CONTINUE et sur une barre à DÉBORD, avec compression
     "CONT_MAINT": ("continue 5 + 4 m, IPE 300, G = 4 kN/m, Q = P de 40 kN à 2,3 m, N = 120 kN, maintiens HAUTS à 1,0 et 2,5 m",
-                   "IPE 300", [("modele", "continue"), ("travees/+", 1), ("travees/0", "5"), ("travees/1", "4"),
+                   "IPE 300", [("modele", "continue"), ("travees/0", "5"), ("travees/1", "4"),
                                ("cas/0/charges/0/v", "4"), ("cas/0/charges/0/b", "9"), ("cas/0/N", "120"),
                                ("cas/1/charges/0/type", "P"), ("cas/1/charges/0/v", "40"), ("cas/1/charges/0/a", "2.3"),
                                ("maintiens/0/x", "1.0"), ("maintiens/0/genre", "haut"), ("maintiens/+", 1),

@@ -80,8 +80,9 @@ _MONTANT = re.compile(r"(?:\d[\d\u00a0\u202f .,]*\d|\d)\s?(?:€|EUR\b)")
 
 def masque(texte):
     """Le texte d'un CARTOUCHE (nom, chantier, objet…) ne se recopie pas dans un registre : son empreinte le remplace —
-    la faute reste identifiée (le même texte donne la même empreinte), le texte ne sort pas des suites."""
-    return "« texte du cartouche » #" + hashlib.sha1(texte.encode("utf-8")).hexdigest()[:12]
+    la faute reste identifiée (le même texte, chiffres masqués, donne la même empreinte : une date ou un indice qui
+    change ne renomme pas la faute), le texte ne sort pas des suites."""
+    return "« texte du cartouche » #" + hashlib.sha1(sans_chiffres(texte).encode("utf-8")).hexdigest()[:12]
 
 
 def public(texte):

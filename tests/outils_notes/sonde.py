@@ -12,8 +12,10 @@ suite qui a demandé la note, le cadre le plus extérieur dans le fichier de la 
 plusieurs notes) est gardée comme une information ; les tirages de test_note_a3_substitutions portent leur nom ; un cas
 de référence, « ref:<module>:<nom du cas> ».
 
-« Aujourd'hui » vaut la date figée du corpus pendant que la suite joue (``date_figee``) : l'empreinte d'une entrée ne
-dépend pas du jour.
+L'empreinte d'une entrée ne dépend pas du jour : les dates d'« aujourd'hui » de ses entrées (une date, une date écrite
+« 16/12/2026 » par le code du site) y sont lues comme la date figée du corpus (``sources.neutre``). (La date n'est pas
+figée pendant que la suite joue : remplacer les classes de ``datetime`` arrête une suite qui charge Streamlit —
+test_assemblages_note s'arrêtait sans relevé.)
 
 Le relevé dit aussi, pour la garde du corpus, le CODE de fin de la suite (0, le code de son ``sys.exit``, ou l'exception
 qui l'a arrêtée) et les fichiers du dépôt qu'elle a CHARGÉS (``fichiers``)."""
@@ -35,9 +37,6 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 os.chdir(RACINE)
 
 from outils_notes import sources as CO  # noqa: E402
-from outils_notes import date_figee as DF  # noqa: E402
-
-DF.poser()                                        # AVANT tout module du dépôt : ils lisent la date figée
 
 ENTREES, ERREURS, _VUES, _PAR_ORIGINE = [], [], set(), {}
 _LOCAL = threading.local()
