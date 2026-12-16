@@ -11,9 +11,9 @@ MESURÉE POUR CHAQUE TEXTE de la page (pas seulement ceux des dessins), en deux 
 2. sinon, les PIXELS : la page est rendue dans la même grille, F telle quelle, T ses textes seuls (graphismes et images
    retirés par une rédaction PyMuPDF, texte gardé) ; l'ENCRE du texte : ses pixels francs dans T, CACHÉE : ceux dont F
    s'écarte de T. Le seuil suit la COULEUR du texte (sa luminance) : un texte foncé (jusqu'à 110 sur 255) garde les seuils
-   d'origine (encre sous 110, écart de 45 niveaux) ; un texte gris ou coloré clair, un seuil à mi-chemin de sa couleur et
-   du blanc, un écart à sa mesure ; un texte BLANC ou très clair se lit dans T2, ses textes seuls peints sur un fond
-   noir. Un texte trop petit pour la grille de 144 dpi est relu à 288 dpi ;
+   d'origine (encre sous 110, écart de 45 niveaux) ; un texte gris ou coloré clair, ses pixels de cœur (couverts à 85 %),
+   un écart à sa mesure ; un texte BLANC ou très clair se lit dans T2, ses textes seuls peints sur un fond noir, par ses
+   pixels de cœur aussi. Un texte trop petit pour la grille de 144 dpi est relu à 288 dpi ;
 3. un texte que les pixels ne mesurent pas (aucune encre franche même à 288 dpi) : la part de sa boîte que recouvrent
    les FONDS peints après lui — « géométrie » ; sans fond, il est NON MESURABLE, et dit comme tel (la garde le compte et
    le nomme, elle ne le tait pas).
@@ -89,15 +89,21 @@ def luminance(couleur):
     return 0.0
 
 
+CŒUR = 0.85                  # un texte gris, coloré clair ou blanc : seuls ses pixels couverts à 85 % au moins comptent
+
+
 def _seuils(lum):
-    """(fond noir ?, le pixel est-il d'encre ?, l'écart qui le dit caché) selon la luminance du texte."""
+    """(fond noir ?, le pixel est-il d'encre ?, l'écart qui le dit caché) selon la luminance du texte. Pour un texte
+    foncé, les seuils d'origine ; pour un texte gris ou clair, ses pixels de CŒUR seulement (couverts à 85 % au moins) :
+    un pixel de bord mêle la couleur du texte à son fond, qui n'est celui de T que sur une page blanche (un chiffre
+    blanc sur sa pastille orange se lisait « caché » par ses seuls bords — regard du 16/12/2026)."""
     if lum <= FONCE:
         return False, (lambda t: t < ENCRE), ECART
     if lum <= CLAIR:
-        seuil = 255.0 - 0.57 * (255.0 - lum)
-        return False, (lambda t: t < seuil), max(12.0, ECART * (255.0 - lum) / (255.0 - FONCE))
-    seuil = 0.57 * lum
-    return True, (lambda t: t > seuil), max(12.0, ECART * lum / 255.0)
+        seuil = 255.0 - CŒUR * (255.0 - lum)
+        return False, (lambda t: t <= seuil), max(12.0, ECART * (255.0 - lum) / (255.0 - FONCE))
+    seuil = CŒUR * lum
+    return True, (lambda t: t >= seuil), max(12.0, ECART * lum / 255.0)
 
 
 def _pixels(dlF, dlT, boite, dpi, encre, ecart):

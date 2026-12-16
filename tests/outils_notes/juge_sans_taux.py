@@ -140,9 +140,15 @@ def reperes_coupes(rel):
             colle = a + " " + b
             for motif, rx in _REPERES:
                 for m in rx.finditer(colle):
-                    if m.start() < len(a) < m.end():          # le repère enjambe la fin de ligne
-                        t = colle[max(0, m.start() - 40):m.end() + 40].strip()
-                        out.append((motif, masque(t) if car else t))      # (le texte d'un cartouche ne sort pas)
+                    if not (m.start() < len(a) < m.end()):    # le repère enjambe la fin de ligne…
+                        continue
+                    # … et AUCUNE des deux lignes ne le montre seule (sinon la ligne l'a déjà dit : « classeur C55 C25 ⏎
+                    # C24 » se lit dans la première)
+                    if any(x.end() > m.start() for x in rx.finditer(a)) or \
+                            any(x.start() < m.end() - len(a) - 1 for x in rx.finditer(b)):
+                        continue
+                    t = colle[max(0, m.start() - 40):m.end() + 40].strip()
+                    out.append((motif, masque(t) if car else t))      # (le texte d'un cartouche ne sort pas)
     return out
 
 
