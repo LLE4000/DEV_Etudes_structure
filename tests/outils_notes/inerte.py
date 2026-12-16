@@ -49,7 +49,9 @@ def main():
         import types
         from reportlab import rl_config
         rl_config.invariant = 1
-        sys.modules["ndc_pdf.releve_textes"] = types.SimpleNamespace(ACTIF=None)     # (absent d'une racine d'avant)
+        import contextlib
+        sys.modules["ndc_pdf.releve_textes"] = types.SimpleNamespace(               # (absent d'une racine d'avant)
+            ACTIF=None, zone=lambda *a, **k: contextlib.nullcontext(), allume=None)
     import rendre as RE                                    # noqa: E402  (pose la date figée, les crochets de rendre)
     if base:
         os.chdir(base)

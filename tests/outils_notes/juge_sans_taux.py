@@ -7,7 +7,8 @@ DANS UNE NOTE SANS LES TAUX (une note A3 rendue avec ``sans_taux``) :
 - PAR VALEUR : aucun nombre décimal égal, à ``TOLERANCE`` près (0,001), à un taux η de la MÊME note rendue avec les
   taux (chaque « x % » qu'elle imprime, lu x/100) — c'est la seule garde qui voit « Σ = 0,74 » ou « max(0,5637 ;
   0,3579) » ; un nombre d'un seul chiffre après la virgule (« 0,5 ») n'est pas lu, ni un taux nul (une coïncidence
-  avec un taux rond serait trop probable : « 0,00 » d'une coordonnée) ;
+  avec un taux rond serait trop probable : « 0,00 » d'une coordonnée), ni un FACTEUR (``facteur`` : « 355/1,00 »,
+  « 2,5 × 0,5833 × 470 » — un taux est un résultat ou un terme, jamais multiplié ni divisé) ;
 DANS TOUTES LES NOTES :
 - aucun « de le » ni « à le » devant un nom (devant un infinitif, « de le calculer », c'est du français) ;
 - aucun REPÈRE INTERNE (décision Q3 a du chef de lot : on retire les identifiants, pas le sens) : « P-<chiffres> »,
@@ -39,14 +40,34 @@ _REPERES = [
 ]
 
 
+_FOIS = "×·/*÷"
+
+
+def facteur(t, i, j):
+    """Le nombre ``t[i:j]`` est-il un FACTEUR (multiplié ou divisé : « 355/1,00 », « 0,25·Σleff », « 2,5 × 0,5833 ×
+    470 ») ? Un taux écrit en décimal est un résultat ou un terme (« Σ = 0,74 », « max(0,5637 ; 0,3579) »,
+    « 0,47 + 0,30 »), jamais un facteur : un facteur égal à un taux n'est qu'une coïncidence de valeur."""
+    avant = t[:i].rstrip()
+    apres = t[j:].lstrip()
+    return (avant[-1:] in _FOIS and avant[-1:] != "") or (apres[:1] in _FOIS and apres[:1] != "")
+
+
 def _lignes(doc):
-    return [(p["n"], ln[4]) for p in doc.lecture for ln in p["lignes"]]
+    """[(page, texte, masque)] : les lignes lues ; ``masque`` (celle d'un cartouche) : le registre n'écrit que son
+    empreinte."""
+    from outils_notes.registre import masque
+    out = []
+    for p in doc.lecture:
+        for ln in p["lignes"]:
+            car = any(p["etiquettes"][i]["zone"] == "cartouche" for i in ln[5])
+            out.append((p["n"], ln[4], masque if car else None))
+    return out
 
 
 def taux_de(doc):
     """Les taux η qu'une note AVEC les taux imprime : chaque « x % », lu x/100."""
     out = set()
-    for _n, t in _lignes(doc):
+    for _n, t, _m in _lignes(doc):
         for m in _POURCENT.finditer(t):
             v = round(float(m.group(1).replace(",", ".")) / 100.0, 6)
             if v >= PLANCHER:
@@ -61,24 +82,27 @@ def fautes(doc, avec=None):
     lignes = _lignes(doc)
     sans = doc.meta.get("sans") is True
     etas = sorted(taux_de(avec)) if (sans and avec is not None) else []
-    for n, t in lignes:
+    for n, t, msq in lignes:
+        dit = msq(t) if msq else t                       # le texte tel que le registre l'écrit
         if sans:
             for motif, rx in _MOTS_SANS:
                 if rx.search(t):
-                    out.append((motif, t, n, None))
+                    out.append((motif, dit, n, None))
             if etas:
                 for m in _DECIMAL.finditer(t):
+                    if facteur(t, m.start(), m.end()):
+                        continue
                     x = float(m.group(1).replace(",", "."))
                     if x >= PLANCHER and any(abs(x - e) <= TOLERANCE for e in etas):
-                        out.append(("taux écrit en décimal (égal à un taux de la note avec les taux)", t, n, None))
+                        out.append(("taux écrit en décimal (égal à un taux de la note avec les taux)", dit, n, None))
                         break
         for m in _DE_LE.finditer(t):
             if not _INFINITIF.search(m.group(2).lower()):
-                out.append(("« de le » / « à le » devant un nom", t, n, None))
+                out.append(("« de le » / « à le » devant un nom", dit, n, None))
                 break
         for motif, rx in _REPERES:
             if rx.search(t):
-                out.append((motif, t, n, None))
+                out.append((motif, dit, n, None))
     return out
 
 

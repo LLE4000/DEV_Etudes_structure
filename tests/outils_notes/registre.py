@@ -9,10 +9,15 @@ faute corrigée doit quitter le registre) : le registre ne peut que RÉTRÉCIR. 
 
 Format : un tableau JSON trié, UNE entrée par ligne — {"document", "motif", "texte", "correction", "page"} ; seuls
 « document », « motif » et « texte » identifient une faute (la page est dite pour la retrouver). Une même faute
-écrite deux fois dans un document compte deux fois."""
+écrite deux fois dans un document compte deux fois.
+
+DÉPÔT PUBLIC : un registre ne recopie jamais le texte d'un cartouche — le juge le remplace par son empreinte
+(``masque``) — ni un montant (``public`` : « [montant] € »)."""
 import collections
+import hashlib
 import json
 import os
+import re
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 DOSSIER = os.path.join(os.path.dirname(ICI), "donnees", "registres")
@@ -36,9 +41,23 @@ def charger(nom):
         return json.load(fh)
 
 
+_MONTANT = re.compile(r"(?:\d[\d\u00a0\u202f .,]*\d|\d)\s?(?:€|EUR\b)")
+
+
+def masque(texte):
+    """Le texte d'un CARTOUCHE (nom, chantier, objet…) ne se recopie pas dans un registre : son empreinte le remplace —
+    la faute reste identifiée (le même texte donne la même empreinte), le texte ne sort pas des suites."""
+    return "« texte du cartouche » #" + hashlib.sha1(texte.encode("utf-8")).hexdigest()[:12]
+
+
+def public(texte):
+    """Le texte d'une faute tel qu'un registre l'écrit : sans montant (« [montant] € »)."""
+    return _MONTANT.sub("[montant] €", texte)
+
+
 def entrees(fautes):
     """Les fautes d'une garde ([(document, motif, texte, page, correction)]) en entrées de registre, triées."""
-    out = [{"document": d, "motif": m, "texte": t, "correction": c, "page": p} for d, m, t, p, c in fautes]
+    out = [{"document": d, "motif": m, "texte": public(t), "correction": c, "page": p} for d, m, t, p, c in fautes]
     out.sort(key=lambda e: (e["document"], e["motif"], e["texte"], e["page"] or 0))
     return out
 

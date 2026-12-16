@@ -32,13 +32,14 @@ def fautes(nom, m):
     if nom == "sans_taux_valeurs":
         avec = {d.meta["entree"]: d for d in docs if d.meta.get("sans") is False}
     for d in docs:
-        if nom == "sans_taux_valeurs":
-            fs = J.fautes(d, avec.get(d.meta["entree"]) if d.meta.get("sans") else None)
-        else:
-            fs = J.fautes(d)
+        a = avec.get(d.meta["entree"]) if (nom == "sans_taux_valeurs" and d.meta.get("sans")) else None
+        fs = J.fautes(d, a) if nom == "sans_taux_valeurs" else J.fautes(d)
         for motif, texte, page, _ou in fs:
             corr = J.correction(d, motif, texte) if nom == "point_decimal_notes" else J.correction(d, motif)
             out.append((d.id, motif, texte, page, corr))
+        for x in (d, a):                                 # (la lecture d'un document n'est gardée que le temps de le juger)
+            if x is not None:
+                x._rel = x._lec = None
     return out, docs
 
 

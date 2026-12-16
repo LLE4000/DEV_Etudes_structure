@@ -12,15 +12,16 @@ marqueurs, écrits ici UNE fois :
   « 8.8 non précontraints ») ;
 - un nom de produit nommé (``PRODUITS``, aucun aujourd'hui).
 Ne sont pas des nombres : une suite de plus de deux groupes (« 4.5.3.2 », une date « 16.12.2026 »), un groupe collé à
-une lettre (« v2.1 », « 6.10a »). Une référence de norme écrite sans son marqueur (« (6.61) » seul) EST une faute :
-le marqueur se met (« expression (6.61) »)."""
+une lettre (« v2.1 », « 6.10a »). Une référence de norme écrite sans son marqueur (« (6.61) » seul, « 6.1(1) ») EST
+une faute : le marqueur se met (« expression (6.61) », « § 6.1(1) ») — comptée à part (``MOTIF_REFERENCE``), le plan
+ne prévoyant que les nombres."""
 import re
 
 CLASSES_BOULON = frozenset(("4.6", "4.8", "5.6", "5.8", "6.8", "8.8", "10.9", "12.9"))
 PRODUITS = ()
 _CANDIDAT = re.compile(r"(?<![\d.])(\d+)\.(\d+)(?!\d|\.\d)")
 _MARQUEUR = re.compile(r"(?:§\s*|\b(?:tableaux?|Tableaux?|Tab\.|tab\.|fig\.|Fig\.|figures?|Figures?|expressions?|"
-                       r"Expressions?)\s*)(?:[(\[]?[\d.]+[a-zA-Z]?[)\]]?\s*(?:ANB\s*)?(?:,|et|à|ou)?\s*)*[(\[]?$")
+                       r"Expressions?)\s*)(?:[(\[]?[\d.]+[a-zA-Z]?[)\]]?\s*(?:ANB\s*)?(?:,|et|à|ou|/)?\s*)*[(\[]?$")
 _PRES_BOULON = re.compile(r"(?:\bM\d{1,2}|\bboulons?|\bclasse|\bvis|\btiges?|\bHR)\W{0,3}(?:\w+\W{1,3}){0,2}$", re.I)
 _DESIGNATION = re.compile(r"\b(?:CHS|RHS|SHS|HD|HE|L|UPN|UPE|IPE|HEA|HEB|HEM|T|Ø)\s?\d+(?:[.,]\d+)?\s?[x×]", re.I)
 
@@ -53,6 +54,7 @@ def marque(t, i, j, nombre):
 
 def fautes(doc):
     """Les fautes d'un document : [(motif, texte, page, où)] — une par ligne fautive."""
+    from outils_notes.registre import masque
     out = []
     for p in doc.lecture:
         for ln in p["lignes"]:
@@ -61,15 +63,32 @@ def fautes(doc):
                 continue
             nb = [c for c in candidats(t) if not marque(t, c[0], c[1], c[2])]
             if nb:
-                out.append(("point décimal", t, p["n"], tuple(c[2] for c in nb)))
+                car = any(p["etiquettes"][i]["zone"] == "cartouche" for i in ln[5])
+                motif = MOTIF_REFERENCE if all(reference(t, c[0], c[1]) for c in nb) else MOTIF_NOMBRE
+                out.append((motif, masque(t) if car else t, p["n"], tuple(c[2] for c in nb)))
     return out
+
+
+MOTIF_NOMBRE = "nombre écrit au point décimal"
+MOTIF_REFERENCE = "référence écrite au point sans son marqueur"
+
+
+def reference(t, i, j):
+    """Le « chiffres.chiffres » a-t-il la FORME d'une référence (entre parenthèses : « (6.61) » ; suivi de son alinéa :
+    « 6.1(1) », « 8.2(2) ») ? C'est une faute aussi — le marqueur (« expression », « § ») se met — mais pas un
+    nombre : la garde les compte à part, le plan ne prévoit que les nombres (K4.1 à K4.7)."""
+    avant = t[:i].rstrip()
+    return (avant.endswith("(") and t[j:].lstrip().startswith(")")) or bool(re.match(r"\(\d", t[j:]))
 
 
 CORRECTIONS = {"soudures": "K4.1", "plancher": "K4.2", "fondation_grue": "K4.3", "garde_corps": "K4.4", "saf": "K4.6"}
 
 
 def correction(doc, motif, texte=""):
-    """La correction du plan : une désignation de profilé écrite au point → K4.7 ; sinon selon le module de la note."""
+    """La correction du plan : une désignation de profilé écrite au point → K4.7 ; sinon selon le module de la note ;
+    une référence sans son marqueur : « hors plan » (le plan ne la prévoit pas)."""
+    if motif == MOTIF_REFERENCE:
+        return "hors plan"
     if _DESIGNATION.search(texte):
         return "K4.7"
     from outils_notes import juge_dessins as JD

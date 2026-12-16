@@ -8,11 +8,14 @@ LES FAUTES :
   dessin ;
 - deux textes de DESSIN COLLÉS : côte à côte à moins d'1/6 de leur taille (``COTE_A_COTE``), ou l'un sur l'autre à
   moins de ``DESSUS`` (0,5 pt) — en dessous, deux étiquettes se lisent comme un seul mot (« comprimée27,71 ») ;
+- (un DOUBLÉ — le même texte posé deux fois au même point — est UN texte pour l'œil : ``double``) ;
 - deux AUTRES textes (calcul, cartouche…) qui se RECOUVRENT de plus de ``RECOUVREMENT`` (0,5 pt) — les indices et les
   opérateurs d'une formule se serrent à 0,15 de la taille sans se recouvrir ;
 - une LETTRE COUPÉE par une découpe (le texte est dans le PDF, l'œil ne le voit pas, ou à moitié : « axe neutre ») ;
 - une étiquette de dessin VISIBLE À MOINS DE 85 % (``VISIBLE``) : un fond, une pastille, un trait peints après elle
-  en cachent plus de 15 % (« dy = 2 » sous le fond de « r = 6 » : 57 %) ;
+  en cachent plus de 15 % (« dy = 2 » sous le fond de « r = 6 » : 57 %) — mesurable seulement pour un texte qui ne
+  partage son encre avec aucun autre : sinon l'encre de l'autre est dans sa boîte (« r = 18 », lisible, posé sur
+  « R = 35 kN » qu'il cache, se lirait caché à 22 %), et la faute est déjà celle de la paire ;
 - un texte d'une autre zone POSÉ SUR LE CARTOUCHE (son encre entre dans le cadre du cartouche de plus de 0,5 pt)."""
 ENCRE_DESSIN = 0.05
 COTE_A_COTE = 1.0 / 6.0
@@ -22,9 +25,25 @@ VISIBLE = 0.85
 DANS_CARTOUCHE = 0.5
 
 
+def _texte(e):
+    """Le texte d'une étiquette tel qu'un registre l'écrit (celui d'un cartouche : son empreinte)."""
+    from outils_notes.registre import masque
+    t = e["texte"].strip()
+    return masque(t) if e["zone"] == "cartouche" else t
+
+
 def _paire_texte(a, b):
-    x, y = sorted((a["texte"].strip(), b["texte"].strip()))
+    x, y = sorted((_texte(a), _texte(b)))
     return f"« {x} » / « {y} »"
+
+
+def double(a, b):
+    """Le même texte posé deux fois AU MÊME POINT, à la même taille (un DOUBLÉ : les plans des notes SAF peignent chaque
+    repère en noir puis en couleur, exactement dessus) : l'œil n'en voit qu'un — ce n'est pas deux textes qui se
+    touchent."""
+    oa, ob = a.get("origine"), b.get("origine")
+    return (a["texte"].strip() == b["texte"].strip() and abs(a["taille"] - b["taille"]) < 0.01 and oa and ob
+            and abs(oa[0] - ob[0]) < 0.05 and abs(oa[1] - ob[1]) < 0.05 and a.get("sens") == b.get("sens"))
 
 
 def fautes(doc):
@@ -32,10 +51,13 @@ def fautes(doc):
     out = []
     for p in doc.lecture:
         E = p["etiquettes"]
+        partagee = set()                  # les textes qui partagent leur encre avec un autre (``mesurable``)
         for i, j, cote, dessus, recouv in p["paires"]:
             a, b = E[i], E[j]
-            if not a["texte"].strip() or not b["texte"].strip():
+            if not a["texte"].strip() or not b["texte"].strip() or double(a, b):
                 continue
+            if recouv > ENCRE_DESSIN:
+                partagee.update((i, j))
             da, db = a["zone"] == "dessin", b["zone"] == "dessin"
             t = min(a["taille"], b["taille"])
             motif = None
@@ -50,18 +72,18 @@ def fautes(doc):
             if motif:
                 out.append((motif, _paire_texte(a, b), p["n"], tuple(a["boite"] or ()) + tuple(b["boite"] or ())))
         cartouches = [r for _k, nom, r in p["zones"] if nom == "cartouche"]
-        for e in E:
+        for k, e in enumerate(E):
             if not e["texte"].strip():
                 continue
             if e["coupees"]:
-                out.append(("lettre coupée par une découpe", f"« {e['texte'].strip()} »", p["n"], e["boite"]))
-            if e["zone"] == "dessin" and e["cachee"] is not None and e["cachee"] > 1 - VISIBLE:
-                out.append(("étiquette de dessin cachée à plus de 15 %", f"« {e['texte'].strip()} »", p["n"], e["boite"]))
+                out.append(("lettre coupée par une découpe", f"« {_texte(e)} »", p["n"], e["boite"]))
+            if e["zone"] == "dessin" and e["cachee"] is not None and e["cachee"] > 1 - VISIBLE and k not in partagee:
+                out.append(("étiquette de dessin cachée à plus de 15 %", f"« {_texte(e)} »", p["n"], e["boite"]))
             if e["zone"] != "cartouche" and e["boite"]:
                 x0, y0, x1, y1 = e["boite"]
                 for (cx0, cy0, cx1, cy1) in cartouches:
                     if min(x1, cx1) - max(x0, cx0) > DANS_CARTOUCHE and min(y1, cy1) - max(y0, cy0) > DANS_CARTOUCHE:
-                        out.append(("texte posé sur le cartouche", f"« {e['texte'].strip()} »", p["n"], e["boite"]))
+                        out.append(("texte posé sur le cartouche", f"« {_texte(e)} »", p["n"], e["boite"]))
                         break
     return out
 

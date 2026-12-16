@@ -4,7 +4,7 @@
 de ce que l'œil lit, sans liste d'unités ni de sigles faite à la main.
 
 Il juge chaque COUPURE VUE : la ligne ``a`` d'un repli et la ligne ``b`` qui la suit, posées l'une sous l'autre
-(``rendre.coupures_vues``), et chaque texte TRONQUÉ par « … » qui est posé.
+(``replis.coupures_vues``, la trace des replis), et chaque texte TRONQUÉ par « … » qui est posé.
 
 LES FAUTES (le motif dit laquelle) :
 - « = » en fin de ``a`` devant une VALEUR (``b`` commence par un nombre qui n'ouvre pas une formule) ; couper après
@@ -156,22 +156,27 @@ def juger(sorte, a, b):
 def fautes(doc):
     """Les fautes d'un document du corpus : [(motif, texte, page, où)] — ``texte`` : les deux lignes (« a ⏎ b ») ou le
     texte tronqué tel que posé."""
+    from outils_notes.replis import coupures_vues
+    from outils_notes.registre import masque
     rel = doc.releve
     out = []
-    vues = set()
-    for (sorte, page, x, y, taille, a, b, zone, k) in rel["coupures"]:
-        cle = (page, round(x, 1), round(y, 1), a, b)
-        if cle in vues:
-            continue
-        vues.add(cle)
+    for (sorte, page, x, y, taille, a, b, zone, k) in coupures_vues(rel, doc.lecture):
         for motif in juger(sorte, a, b):
-            out.append((motif, f"{visible(a)} ⏎ {visible(b)}", page, (round(x, 1), round(y, 1), round(taille, 2))))
+            texte = f"{visible(a)} ⏎ {visible(b)}"
+            if _nom_zone(rel, zone) == "cartouche":
+                texte = masque(texte)
+            out.append((motif, texte, page, (round(x, 1), round(y, 1), round(taille, 2))))
     out += tronques(doc)
     return out
 
 
+def _nom_zone(rel, z):
+    return rel["zones"][z]["nom"] if isinstance(z, int) and 0 <= z < len(rel["zones"]) else "calcul"
+
+
 def tronques(doc):
     """Les textes tronqués par « … » POSÉS dans le PDF, hors de l'exception nommée du cartouche."""
+    from outils_notes.registre import masque
     rel = doc.releve
     poses = {}
     for t in rel["textes"]:
@@ -188,14 +193,15 @@ def tronques(doc):
             if cle in vus:
                 continue
             vus.add(cle)
-            zone = rel["zones"][t[7]]["nom"] if t[7] is not None and t[7] >= 0 else "calcul"
+            zone = _nom_zone(rel, t[7])
+            texte = visible(tr["tronque"])
             if zone == "cartouche":
                 if garde is None:
                     garde = " ".join(" ".join(ln[4] for ln in doc.lecture[0]["lignes"]).split()) if doc.lecture else ""
                 if " ".join(visible(tr["complet"]).split()) in garde:
                     continue                    # l'exception nommée : le champ libre est écrit en entier sur la garde
-            out.append(("texte tronqué par « … »", visible(tr["tronque"]), t[0], (round(t[1], 1), round(t[2], 1),
-                                                                                  round(t[3], 2))))
+                texte = masque(texte)
+            out.append(("texte tronqué par « … »", texte, t[0], (round(t[1], 1), round(t[2], 1), round(t[3], 2))))
     return out
 
 
