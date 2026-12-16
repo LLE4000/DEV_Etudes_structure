@@ -42,7 +42,7 @@ class Releve:
         self.lignes = []         # dict : sorte, repli, rang, toile, page, x, y, texte, taille (une ligne posée d'un coup)
         self.tronques = []       # dict : sorte, complet, tronque, police, taille, largeur
         self._pile = []          # les zones ouvertes (rangs dans ``zones``)
-        self._riches = {}        # id(ligne de jetons) → (rang du repli, rang de la ligne)
+        self._riches = {}        # id(ligne de jetons) → (rang du repli, rang de la ligne, la ligne elle-même)
 
     # ------------------------------------------------------------------ les toiles
     def toile(self, c):
@@ -90,17 +90,21 @@ class Releve:
             self._pile.pop()
 
     def repli(self, sorte, lignes, police, taille, largeur, jetons=None):
+        """Un repli : ses lignes ; ``jetons`` (riche) : les objets lignes, GARDÉS par le relevé le temps qu'il vit — leur
+        identité ne peut donc pas resservir à une autre ligne (constat de relecture du 16/12/2026 : des listes
+        temporaires réemployaient l'adresse d'une ligne d'un autre repli)."""
         k = len(self.replis)
         self.replis.append(dict(sorte=sorte, lignes=list(lignes), police=police, taille=taille, largeur=largeur))
         for i, j in enumerate(jetons or ()):
-            self._riches[id(j)] = (k, i)
+            self._riches[id(j)] = (k, i, j)
         return k
 
     def ligne(self, sorte, c, x, y, texte, taille, police=None, ref=None):
         """Une ligne posée d'un coup (riche, formule) : ``ref`` = l'objet ligne d'un repli riche (son identité) ou
         ``(repli, rang)``."""
         if ref is not None and not isinstance(ref, tuple):
-            ref = self._riches.get(id(ref))
+            v = self._riches.get(id(ref))
+            ref = v[:2] if v is not None and v[2] is ref else None
         a, b, cc, d, e, f = self._matrice(c)
         k = math.hypot(a, b) or 1.0
         self.lignes.append(dict(sorte=sorte, repli=ref[0] if ref else None, rang=ref[1] if ref else None,

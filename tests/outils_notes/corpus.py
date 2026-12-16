@@ -15,10 +15,13 @@ D'OÙ VIENNENT LES NOTES : des suites du dépôt, pas d'un relevé gardé ailleu
 
 UNE GÉNÉRATION, UN CACHE : le corpus est gardé dans ``.cache_notes/`` (jamais versionné), sous deux clés :
 - ``rendus/<clé 1>`` : les notes (PDF) et leurs relevés ; la clé est l'empreinte de TOUT ce qui peut changer une note —
-  chaque fichier de code et de données du dépôt (Python, JSON, polices, carnets…), hors docs/, site/, des gardes
-  elles-mêmes, de leurs registres et de la lecture ; un octet changé refait le corpus (un cache périmé ferait mentir les
-  gardes) ;
-- ``lectures/<clé 2>`` : la lecture de chaque PDF (``lecture_pdf.py``) ; clé 2 = clé 1 + le code de la lecture.
+  chaque fichier de code et de données du dépôt (Python, JSON, polices, carnets…), hors docs/, site/, des GARDES DE CLASSE
+  elles-mêmes (``HORS_CLE`` : leurs suites, leurs outils, leurs registres, l'oracle et son JSON — aucune suite source ne
+  les charge : le manifeste le vérifie, ``fichiers_charges``) et de la lecture ; plus ce qui FAIT le corpus (la sonde, le
+  rendu, les sources, la date figée, ce module) et les versions de reportlab et de PyMuPDF ; un octet changé refait le
+  corpus (un cache périmé ferait mentir les gardes) ;
+- ``lectures/<clé 2>`` : la lecture de chaque PDF (``lecture_pdf.py``) ; clé 2 = clé 1 + le code de la lecture + les
+  versions de PyMuPDF et de fontTools.
 Deux suites qui le demandent en même temps s'attendent (un verrou) : la seconde lit ce que la première a fait.
 
     from outils_notes import corpus
@@ -55,12 +58,17 @@ FILTRE = os.environ.get("NOTES_FILTRE") or None
 from outils_notes.sources import (DATE_FIXE, ENTREES, REFERENCES, SUITES_A3, SUITES_AUTRES,  # noqa: E402,F401
                                   nom_fichier)
 
-# les fichiers des gardes (leurs juges, leurs registres) et de la lecture : hors de la clé des rendus
-GARDES = ("test_coupures_notes.py", "test_textes_dessins.py", "test_sans_taux_valeurs.py", "test_point_decimal_notes.py")
+# les GARDES DE CLASSE (leurs suites, leurs outils, leurs registres, l'oracle des extrêmes et son JSON) : hors de la clé
+# des rendus — aucune suite source ne les charge (``fichiers_charges`` du manifeste : la garde du corpus le vérifie)
+GARDES = ("test_coupures_notes.py", "test_textes_dessins.py", "test_sans_taux_valeurs.py", "test_point_decimal_notes.py",
+          "test_formats_lus.py", "test_grilles.py", "test_barre_extremes.py", "test_notation_fleche.py",
+          "test_point_decimal.py", "test_saisies_relues.py")
+HORS_CLE = ("tests/outils_gardes/", "tests/donnees/registres/", "tests/donnees/barre_extremes_exacts.json",
+            "tests/donnees/inertie_notes.json", "outils/registres_gardes.py", "outils/oracle_extremes_exacts.py")
 LECTURE = ("lecture_pdf.py", "occultation.py")
 # des outils des gardes, seuls ceux qui FONT le corpus sont dans la clé des rendus (les juges, les registres,
 # l'orchestration, la lecture n'y sont pas : les retoucher ne refait pas le corpus)
-DANS_LA_CLE = ("sonde.py", "rendre.py", "sources.py")
+DANS_LA_CLE = ("sonde.py", "rendre.py", "sources.py", "date_figee.py", "corpus.py", "__init__.py")
 _DOSSIERS_HORS = {".git", "__pycache__", ".temoin_tests", ".cache_notes", ".ruff_cache", "docs", "site", "node_modules",
                   ".wrangler"}
 _EXTENSIONS = {".py", ".json", ".ttf", ".otf", ".stab", ".xlsx", ".csv", ".txt", ".svg", ".png", ".jpg", ".jpeg", ".xml"}
@@ -74,18 +82,35 @@ def _fichiers_cle():
     for d, ds, fs in os.walk(RACINE):
         ds[:] = sorted(x for x in ds if x not in _DOSSIERS_HORS and not x.startswith(".cache"))
         rel = os.path.relpath(d, RACINE)
-        if rel.replace(os.sep, "/") == "tests/donnees/registres":
-            continue
         for f in sorted(fs):
             if os.path.splitext(f)[1].lower() not in _EXTENSIONS:
                 continue
             r = os.path.normpath(os.path.join(rel, f)).replace(os.sep, "/")
-            if r.startswith("tests/") and f in GARDES:
-                continue
-            if r.startswith("tests/outils_notes/") and f not in DANS_LA_CLE:
+            if hors_cle(r):
                 continue
             out.append(r)
     return out
+
+
+def hors_cle(r):
+    """Un fichier du dépôt (chemin relatif) hors de la clé des rendus : une garde de classe, ses outils, ses registres,
+    la lecture et les juges (``tests/outils_notes/`` hors ``DANS_LA_CLE``)."""
+    if r.startswith("tests/") and os.path.basename(r) in GARDES and r.count("/") == 1:
+        return True
+    if any(r == h or (h.endswith("/") and r.startswith(h)) for h in HORS_CLE):
+        return True
+    return r.startswith("tests/outils_notes/") and os.path.basename(r) not in DANS_LA_CLE
+
+
+def _versions(*modules):
+    out = []
+    for m in modules:
+        try:
+            mod = __import__(m)
+            out.append(f"{m}={getattr(mod, '__version__', getattr(mod, 'version', '?'))}")
+        except ImportError:
+            out.append(f"{m}=absent")
+    return "|".join(out).encode()
 
 
 def _hacher(chemins, h=None):
@@ -100,7 +125,8 @@ def _hacher(chemins, h=None):
 def cle_rendus():
     """L'empreinte de tout ce qui fait une note (16 chiffres hexadécimaux) — et, pour un corpus PARTIEL (``NOTES_ENTREES``,
     ``NOTES_FILTRE``), ses entrées et son filtre."""
-    h = hashlib.sha256(b"rendus v1\0" + PY.encode() + b"\0" + sys.version.encode())
+    h = hashlib.sha256(b"rendus v2\0" + PY.encode() + b"\0" + sys.version.encode() + b"\0"
+                       + _versions("reportlab", "pymupdf"))
     h = _hacher(_fichiers_cle(), h)
     if ENTREES_DONNEES:
         with open(ENTREES_DONNEES, "rb") as fh:
@@ -111,7 +137,7 @@ def cle_rendus():
 
 
 def cle_lectures(k1):
-    h = hashlib.sha256(b"lectures v1\0" + k1.encode())
+    h = hashlib.sha256(b"lectures v2\0" + k1.encode() + b"\0" + _versions("pymupdf", "fontTools"))
     return _hacher(["tests/outils_notes/" + f for f in LECTURE], h).hexdigest()[:16]
 
 
@@ -162,6 +188,7 @@ def _generer_rendus(dossier, j, dire):
             for s in SUITES_A3 + SUITES_AUTRES]
     cmds += [("references_" + m, [os.path.join(ICI, "sonde.py"), "--references", m,
                                   os.path.join(tmp, "entrees", "references_" + m + ".pkl")]) for m in REFERENCES]
+    codes, charges = {}, []
     if ENTREES_DONNEES:
         with open(ENTREES_DONNEES, "rb") as fh:
             entrees, erreurs, sources = pickle.load(fh), {}, {}
@@ -169,7 +196,7 @@ def _generer_rendus(dossier, j, dire):
     else:
         dire(f"corpus : la sonde joue {len(cmds)} sources ({j} à la fois)…")
         sources = _jouer(cmds, j, os.path.join(tmp, "journal"))
-        entrees, erreurs = fusionner(os.path.join(tmp, "entrees"), [c[0] for c in cmds])
+        entrees, erreurs, codes, charges = fusionner(os.path.join(tmp, "entrees"), [c[0] for c in cmds])
     if FILTRE:
         rx = re.compile(FILTRE)
         entrees = {k: v for k, v in entrees.items() if rx.search(k)}
@@ -189,7 +216,7 @@ def _generer_rendus(dossier, j, dire):
             with open(os.path.join(tmp, "docs", f), encoding="utf-8") as fh:
                 index.update(json.load(fh))
     manifeste = dict(cle=os.path.basename(dossier), partiel=bool(ENTREES_DONNEES or FILTRE),
-                     sources={k: list(v) for k, v in sources.items()},
+                     sources={k: list(v) for k, v in sources.items()}, codes_suites=codes, fichiers_charges=charges,
                      rendus={k: list(v) for k, v in rendus.items()}, entrees=len(entrees), erreurs_releve=erreurs,
                      documents=len(index), refus=sum(1 for r in index.values() if r.get("erreur")),
                      duree_sonde=round(t1 - t0, 1), duree_rendu=round(t2 - t1, 1))
@@ -221,16 +248,20 @@ def _generer_lectures(rendus, dossier, j, dire):
 
 
 def fusionner(dossier, noms):
-    """Les entrées de toutes les sources, dans l'ordre des sources : {identifiant: entrée} ; une même entrée (mêmes
-    octets) relevée deux fois garde son premier identifiant."""
-    vues, entrees, erreurs = set(), {}, {}
+    """Les entrées de toutes les sources, dans l'ordre des sources : ({identifiant: entrée}, erreurs, {source: code de fin
+    de la suite sous la sonde — « sans relevé » si elle n'a pas fini}, fichiers du dépôt chargés par les sources) ; une
+    même entrée (mêmes octets) relevée deux fois garde son premier identifiant."""
+    vues, entrees, erreurs, codes, charges = set(), {}, {}, {}, set()
     for nom in noms:
         f = os.path.join(dossier, nom + ".pkl")
         if not os.path.exists(f):
             erreurs[nom] = "source sans relevé (elle n'a pas fini)"
+            codes[nom] = "sans relevé (la sonde n'a pas fini)"
             continue
         with open(f, "rb") as fh:
             x = pickle.load(fh)
+        codes[nom] = x.get("code", "?")
+        charges |= set(x.get("fichiers") or ())
         if x.get("erreurs"):
             erreurs[nom] = x["erreurs"][:20]
         for e in x["entrees"]:
@@ -238,7 +269,7 @@ def fusionner(dossier, noms):
                 continue
             vues.add(e["empreinte"])
             entrees[e["id"]] = e
-    return entrees, erreurs
+    return entrees, erreurs, codes, sorted(charges)
 
 
 def _purger(racine, garder):

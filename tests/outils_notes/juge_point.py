@@ -12,12 +12,14 @@ marqueurs, écrits ici UNE fois :
   « 8.8 non précontraints »), et la liste qui la suit (« boulons 8.8 ou 10.9 ») ;
 - un nom de produit nommé (``PRODUITS``, aucun aujourd'hui).
 Ne sont pas des nombres : une suite de plus de deux groupes (« 4.5.3.2 », une date « 16.12.2026 »), un groupe collé à
-une lettre (« v2.1 », « 6.10a »). Une référence de norme écrite sans son marqueur (« (6.61) » seul, « 6.1(1) ») EST
+une lettre (« v2.1 », « 6.10a ») — sauf une lettre d'UNITÉ collée après lui (« 4.50m », « 2.5t », « 1.5h » : ``UNITES_COLLEES``,
+constat de relecture du 16/12/2026). Une référence de norme écrite sans son marqueur (« (6.61) » seul, « 6.1(1) ») EST
 une faute : le marqueur se met (« expression (6.61) », « § 6.1(1) ») — comptée à part (``MOTIF_REFERENCE``), le plan
 ne prévoyant que les nombres."""
 import re
 
 CLASSES_BOULON = frozenset(("4.6", "4.8", "5.6", "5.8", "6.8", "8.8", "10.9", "12.9"))
+UNITES_COLLEES = frozenset("mths")              # une lettre seule collée APRÈS un nombre : son unité, pas un repère
 PRODUITS = ()
 _CANDIDAT = re.compile(r"(?<![\d.])(\d+)\.(\d+)(?!\d|\.\d)")
 _MARQUEUR = re.compile(r"(?:§\s*|\b(?i:tableaux?|tab\.|fig\.|figures?|expressions?)\s*)"
@@ -36,8 +38,9 @@ def candidats(t):
         apres = t[j:j + 2]
         if avant.isalpha() and avant not in "Øøx×":
             continue                                      # collé à une lettre : un identifiant (« v2.1 »)
-        if apres[:1].isalpha() and not apres[1:2].isalpha() and not (apres[:1] in "x×" and apres[1:2].isdigit()):
-            continue                                      # « 6.10a » : un repère, pas un nombre (« 48.3x2.5 » en est un)
+        if apres[:1].isalpha() and not apres[1:2].isalpha() and not (apres[:1] in "x×" and apres[1:2].isdigit()) \
+                and apres[:1] not in UNITES_COLLEES:
+            continue                                      # « 6.10a » : un repère, pas un nombre (« 48.3x2.5 », « 4.50m » en sont)
         out.append((i, j, m.group(0)))
     return out
 
@@ -76,6 +79,23 @@ def fautes(doc):
 
 
 MOTIF_NOMBRE = "nombre écrit au point décimal"
+
+# les cas de la règle elle-même (les gardes les rejouent) — (ligne, nombres fautifs attendus)
+CAS = [
+    ("γQ = 1.5 sur les charges variables", ["1.5"]),
+    ("longueur L = 4.50m entre appuis", ["4.50"]),
+    ("un engin de 2.5t", ["2.5"]),
+    ("combinaison 6.10a, expression (6.10b)", []),
+    ("EN 1993-1-8 § 6.2.4 et tableau 3.4", []),
+    ("boulons M20 8.8 et 10.9", []),
+    ("version v2.1 · 16.12.2026", []),
+    ("CHS 48.3x2.5", ["48.3", "2.5"]),
+]
+
+
+def regle(t):
+    """Les nombres fautifs d'une ligne (la règle seule, pour ses cas)."""
+    return [c[2] for c in candidats(t) if not marque(t, c[0], c[1], c[2])]
 MOTIF_REFERENCE = "référence écrite au point sans son marqueur"
 
 

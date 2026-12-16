@@ -38,7 +38,23 @@ def chk(nom, cond, info=""):
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:1500]}]" if info and not cond else ""))
 
 
+# la règle elle-même (ses cas : « Fz= », « l'EN », la convention de chaque repli)
+from outils_notes import corpus as CO  # noqa: E402
+from outils_notes import juge_coupures as JC  # noqa: E402
+
+for s_, a_, b_, att_ in JC.CAS:
+    vu_ = JC.juger(s_, a_, b_)
+    chk(f"la règle ({s_}) : « {a_} ⏎ {b_} » → {att_ or 'aucune faute'}", vu_ == att_, vu_)
+
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
+# le lien de chaque ligne posée à SON repli (constat du 16/12/2026 : il passait par l'adresse d'objets temporaires,
+# 10 225 lignes riches pointaient vers le repli d'un autre texte)
+_faux, _n = [], 0
+for _d in CO.documents(m):
+    _n += sum(1 for li in _d.releve["lignes"] if li.get("repli") is not None)
+    _faux += [(_d.id,) + x for x in JC.liens_faux(_d.releve)]
+    _d._rel = _d._lec = None
+chk(f"chaque ligne posée d'un repli est la ligne de SON repli ({_n} lignes liées)", not _faux, _faux[:10])
 chk(f"aucune coupure fautive hors du registre ({len(actuelles)} fautes, {len(registre)} entrées au registre)",
     not nouvelles, nouvelles[:15])
 chk("chaque entrée du registre se reproduit encore (une faute corrigée sort du registre : il ne fait que rétrécir)",

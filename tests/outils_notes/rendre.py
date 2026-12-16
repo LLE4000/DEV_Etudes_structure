@@ -8,13 +8,18 @@ Pour chaque document : ``<nom>.pdf`` (la note) et ``<nom>.rel`` (pickle zlib : l
 zones, textes posés, lignes posées, replis, textes tronqués — ramené aux pages du PDF, et les COUPURES VUES : deux
 lignes d'un même repli posées l'une sous l'autre) ; ``index_<part>.json`` : l'identité de chaque document.
 
-La note ne dépend pas du jour : la date des générateurs est figée (``corpus.DATE_FIXE``), reportlab écrit en mode
-invariant (ni date de création, ni identifiant tiré au hasard).
+La note ne dépend pas du jour : la date des générateurs est figée (``date_figee``, ``sources.DATE_FIXE``), reportlab
+écrit en mode invariant (ni date de création, ni identifiant tiré au hasard).
+
+Un DOCUMENT (``sources.DOCUMENT`` : le document des assemblages, le rapport de projet) est rendu en entier, puis ramené
+à SES pages : la toile qu'il peint lui-même (garde, sommaire, récapitulatif) — ses notes A3 sont des documents à part.
+
+``rendre(e, sans, releve=False)`` rend sans allumer le relevé (la preuve d'inertie, ``inerte.py``) : les toiles
+enregistrées sont captées de la même façon.
 
 Le relevé couvre aussi ce que les générateurs de ``modules/export_pdf*.py`` (reportlab platypus, intouchables ici)
 posent : le crochet est posé DE CE CÔTÉ, sur reportlab — les lignes d'un ``Paragraph`` sont ses replis, la coupe
 ``SectionDrawing`` une zone « dessin »."""
-import datetime as _dt
 import os
 import sys
 
@@ -25,27 +30,9 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 os.chdir(RACINE)
 
 from outils_notes import sources as CO  # noqa: E402
+from outils_notes import date_figee as DF  # noqa: E402
 
-_A, _M, _J = CO.DATE_FIXE
-
-
-class _Jour(_dt.date):
-    @classmethod
-    def today(cls):
-        return cls(_A, _M, _J)
-
-
-class _Instant(_dt.datetime):
-    @classmethod
-    def today(cls):
-        return cls(_A, _M, _J, 12, 0, 0)
-
-    @classmethod
-    def now(cls, tz=None):
-        return cls(_A, _M, _J, 12, 0, 0, tzinfo=tz)
-
-
-_dt.date, _dt.datetime = _Jour, _Instant          # AVANT tout module du dépôt : ils lisent la date figée
+DF.poser()                                        # AVANT tout module du dépôt : ils lisent la date figée
 
 import hashlib  # noqa: E402
 import importlib  # noqa: E402
@@ -65,7 +52,8 @@ from reportlab.platypus import paragraph as _para  # noqa: E402
 
 from ndc_pdf import releve_textes as RT  # noqa: E402
 
-OCTETS = {}                     # rang de toile → octets enregistrés
+OCTETS = {}                     # rang de toile → octets enregistrés (relevé allumé)
+SAUVEES = []                    # [(toile, octets)] dans l'ordre, relevé allumé ou non (le rendu éteint d'inerte.py)
 _save, _data = _cv.Canvas.save, _cv.Canvas.getpdfdata
 
 
@@ -84,9 +72,11 @@ def _octets_toile(c):
 
 def save(self, *a, **k):
     r = _save(self, *a, **k)
+    o = _octets_toile(self)
+    if o:
+        SAUVEES.append((self, o))
     if RT.ACTIF is not None:
         RT.ACTIF.sauvee(self)
-        o = _octets_toile(self)
         if o:
             OCTETS[RT.ACTIF.toile(self)] = o
     return r
@@ -94,6 +84,7 @@ def save(self, *a, **k):
 
 def getpdfdata(self, *a, **k):
     r = _data(self, *a, **k)
+    SAUVEES.append((self, r))
     if RT.ACTIF is not None:
         RT.ACTIF.sauvee(self)
         OCTETS[RT.ACTIF.toile(self)] = r
@@ -156,20 +147,11 @@ _zone_flowable("modules.export_pdf", "SectionDrawing")
 _PARAMS_CHEMIN = ("chemin", "path", "output_path")
 
 
-_DATE0, _INSTANT0 = _Jour.__bases__[0], _Instant.__bases__[0]       # les vraies classes de datetime
-
-
-def _fige(v):
-    """Une date passée au générateur (« aujourd'hui ») devient la date figée du corpus."""
-    if isinstance(v, _INSTANT0):
-        return _Instant(_A, _M, _J, 12, 0, 0)
-    if isinstance(v, _DATE0):
-        return _Jour(_A, _M, _J)
-    return v
+_fige = DF.fige
 
 
 def _cible(e):
-    if e["genre"] == "assemblages":
+    if e["genre"] == "assemblages" and e["a3"] is True:            # (le générateur A3 du module qui l'a appelé)
         return getattr(importlib.import_module(e["module_appelant"]), "generer_note")
     module, attr = e["cible"].split(":")
     obj = importlib.import_module(module)
@@ -200,8 +182,9 @@ def _pdf_de(res):
     return None
 
 
-def rendre(e, sans):
-    """(octets du PDF, relevé) d'une entrée ; ``sans`` : None (pas d'option), False / True (les taux)."""
+def rendre(e, sans, releve=True):
+    """(octets du PDF, relevé) d'une entrée ; ``sans`` : None (pas d'option), False / True (les taux) ; ``releve`` faux :
+    rendu relevé ÉTEINT (le relevé rendu est None)."""
     fn = _cible(e)
     args, kwargs = pickle.loads(e["args"])
     try:
@@ -219,19 +202,45 @@ def rendre(e, sans):
             ba.arguments["path"] = sortie
         for k_, v in list(ba.arguments.items()):
             ba.arguments[k_] = _fige(v)
-        if sans is not None and "infos" in params:
+        option = CO.OPTION_TAUX_DOCUMENT.get(e["cible"])
+        if sans is not None and option and isinstance(ba.arguments.get("etat"), dict):
+            ba.arguments["etat"] = dict(ba.arguments["etat"], **{option: not sans})
+        elif sans is not None and "infos" in params:
             ba.arguments["infos"] = dict(ba.arguments.get("infos") or {}, sans_taux=sans)
         args, kwargs = ba.args, ba.kwargs
     OCTETS.clear()
-    with RT.allume() as r:
+    del SAUVEES[:]
+
+    def appel():
         res = fn(*args, **kwargs)
         if res is not None and hasattr(res, "save") and hasattr(res, "c"):          # un Doc du kit (Style.build)
             res.save()
             res = sortie.getvalue() if sortie is not None else None
+        return res
+
+    if releve:
+        with RT.allume() as r:
+            res = appel()
+    else:
+        r, res = None, appel()
     pdf = _pdf_de(res)
-    if pdf is None and r.sauvees:
-        pdf = OCTETS.get(r.sauvees[-1])
+    if pdf is None and SAUVEES:
+        pdf = SAUVEES[-1][1]
+    if e["a3"] == CO.DOCUMENT and pdf is not None:
+        pdf = tete_du_document(pdf, r)
     return pdf, r
+
+
+def tete_du_document(pdf, r):
+    """Les pages d'un DOCUMENT qu'il peint lui-même (garde, sommaire, récapitulatif) : la toile enregistrée dont les
+    pages OUVRENT le document réuni (ses notes A3, à la suite, sont des documents à part). Le document entier quand
+    aucune toile ne l'ouvre."""
+    premieres = _textes_pages(pdf)
+    for _toile, o in SAUVEES:
+        tp = _textes_pages(o)
+        if tp and premieres[:len(tp)] == tp and len(tp) < len(premieres):
+            return o
+    return pdf
 
 
 # ------------------------------------------------------------------ le relevé ramené aux pages du PDF
@@ -363,10 +372,12 @@ def main():
     t00 = time.time()
     for ident0 in ids:
         e = entrees[ident0]
-        for sans in ((False, True) if e["a3"] else (None,)):
+        for sans in CO.variantes(e):
             ident = ident0 + ("" if sans is None else (" · sans taux" if sans else " · avec taux"))
             meta = dict(id=ident, entree=ident0, genre=e["genre"], cible=e["cible"], sans=sans, source=e["source"],
-                        nom=e.get("nom"), module=e.get("module_appelant") or e["cible"].split(":")[0])
+                        nom=e.get("nom"), module=e.get("module_appelant") or e["cible"].split(":")[0],
+                        origine=e.get("origine"), empreinte=e.get("empreinte"),
+                        document=e["a3"] == CO.DOCUMENT)
             t0 = time.perf_counter()
             try:
                 pdf, r = rendre(e, sans)

@@ -20,15 +20,19 @@ LES FAUTES (le motif dit laquelle) :
   classe (« M20 » / « 8.8 ») ;
 - le TRAIT D'UNION d'une référence coupé (« 1993- » / « 1-8 ») ;
 - une ligne qui COMMENCE par « ; », « : », « ? », « ! » ou « » » ; une ligne qui FINIT sur « ( », « [ » ou « « » ;
-- la CONVENTION de chaque repli pour ×, + et − (décision Q1 du chef de lot, 16/12/2026) : ``Doc.wrap`` (notes A3,
-  notes du kit) laisse le signe en FIN de ligne — une ligne de ``Doc.wrap`` qui COMMENCE par × + − est une faute ;
-  ``riche`` (béton, bois…) et les ``Paragraph`` le gardent en TÊTE de la ligne suivante — une ligne qui FINIT par
-  × + − en est une ;
+- la CONVENTION de chaque repli pour ×, + et − (décision Q1 du chef de lot, 16/12/2026 ; ``CONVENTION``) : ``Doc.wrap``
+  (notes A3, notes du kit) et les replis de ces notes écrits à part (l'en-tête d'un tableau A3, le bandeau de la note A4
+  des assemblages) laissent le signe en FIN de ligne — une de leurs lignes qui COMMENCE par × + − est une faute ;
+  ``riche`` (béton, bois…), ses formules, les ``Paragraph`` et la légende des diagrammes des fondations de grue le
+  gardent en TÊTE de la ligne suivante — une ligne qui FINIT par × + − en est une ;
 - un texte TRONQUÉ par « … » et posé, sauf l'EXCEPTION NOMMÉE : un champ libre du cartouche (zone « cartouche »)
   écrit en entier sur la page de garde."""
 import re
 
 RELATIONS = ("=", "≤", "≥", "<", ">", "≈", "≠", "→")
+# la convention de chaque repli (décision Q1) : « fin » — le signe finit la ligne ; « tête » — il ouvre la suivante
+CONVENTION = {"wrap": "fin", "tableau": "fin", "bandeau": "fin",
+              "riche": "tête", "formule": "tête", "paragraphe": "tête", "legende": "tête"}
 SIGNES = ("×", "+", "−", "-")                   # Q1 (« - » : le trait d'union tapé pour un moins, seul entre deux espaces)
 _OPS_DANS = set("×·/+−*^=")
 _INSECABLES = "\u00a0\u202f\u2009\u2060"
@@ -116,13 +120,22 @@ def est_symbole(toks):
 
 
 # ------------------------------------------------------------------ une coupure
+_ELISION = re.compile(r"^[lLdDjJ][’']")
+_TIRETS = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-"})
+
+
 def juger(sorte, a, b):
     """Les motifs fautifs de la coupure entre ``a`` et ``b`` (lignes d'un repli de sorte ``sorte`` : « wrap »,
-    « riche », « formule », « paragraphe »)."""
-    ta, tb = mots(a), mots(b)
+    « riche », « formule », « paragraphe », « tableau », « legende », « bandeau »)."""
+    ta, tb = mots(a.translate(_TIRETS)), mots(b.translate(_TIRETS))
     if not ta or not tb:
         return []
     fa, db = ta[-1], tb[0]
+    # un « = » COLLÉ à son symbole (« Fz= ») finit la ligne comme un « = » seul ; un sigle ÉLIDÉ (« l'EN », « d'IPE »)
+    # est le sigle (constat de relecture du 16/12/2026)
+    if fa != "=" and fa.endswith("=") and any(ch.isalpha() for ch in fa):
+        fa = "="
+    fa = _ELISION.sub("", fa) if _ELISION.match(fa) and len(fa) > 2 else fa
     out = []
     if fa == "=" and est_valeur(tb):
         out.append("« = » en fin de ligne devant une valeur")
@@ -145,11 +158,27 @@ def juger(sorte, a, b):
         out.append("ligne qui commence par une ponctuation haute ou « » »")
     if a.rstrip()[-1:] in ("(", "[", "«"):
         out.append("ligne qui finit sur une ouvrante")
-    if sorte == "wrap" and db in SIGNES and len(tb) > 1:
+    if CONVENTION.get(sorte) == "fin" and db in SIGNES and len(tb) > 1:
         out.append("signe × + − en tête de ligne (repli du kit : le signe finit la ligne)")
-    if sorte in ("riche", "formule", "paragraphe") and fa in SIGNES and len(ta) > 1:
+    if CONVENTION.get(sorte) == "tête" and fa in SIGNES and len(ta) > 1:
         out.append("signe × + − en fin de ligne (repli riche : le signe ouvre la ligne suivante)")
     return out
+
+
+# les cas de la règle elle-même (les gardes les rejouent : une forme oubliée rougit) — (sorte, a, b, motifs attendus)
+CAS = [
+    ("wrap", "Fz =", "25,00 kN", ["« = » en fin de ligne devant une valeur"]),
+    ("wrap", "Fz=", "25,00 kN", ["« = » en fin de ligne devant une valeur"]),
+    ("wrap", "selon l'EN", "1993-1-8 § 4.5", ["désignation séparée de son numéro"]),
+    ("wrap", "selon l’EN", "1993-1-8", ["désignation séparée de son numéro"]),
+    ("wrap", "contrainte 174,3", "N/mm² dans la soudure", ["nombre séparé du mot qui le suit"]),
+    ("wrap", "M = 12,0 kN·m", "× 0,9 = 10,8", ["signe × + − en tête de ligne (repli du kit : le signe finit la ligne)"]),
+    ("tableau", "R·(e/2", "− uV)", ["signe × + − en tête de ligne (repli du kit : le signe finit la ligne)"]),
+    ("legende", "position 1 —", ": l'appui A recule", ["ligne qui commence par une ponctuation haute ou « » »"]),
+    ("riche", "M = 12,0 ×", "0,9", ["signe × + − en fin de ligne (repli riche : le signe ouvre la ligne suivante)"]),
+    ("wrap", "L = 6,00 m pour", "la travée", []),
+    ("wrap", "η = Fw,Ed / Fw,Rd =", "(3,2 + 1,1)/9,8", []),
+]
 
 
 # ------------------------------------------------------------------ un document
@@ -208,3 +237,18 @@ def tronques(doc):
 def correction(doc, motif):
     """La correction du plan qui retirera la faute : K3.3 (la convention Q1 de chaque repli), K3.1 sinon."""
     return "K3.3" if motif.startswith("signe") else "K3.1"
+
+
+def liens_faux(rel):
+    """Les lignes posées (riche, formule) dont le texte n'est PAS la ligne de leur repli : le lien ligne → repli du relevé
+    est faux (constat de relecture du 16/12/2026 : il passait par l'adresse d'objets temporaires). [(page, texte posé,
+    ligne du repli)]."""
+    out = []
+    for li in rel["lignes"]:
+        k, i = li.get("repli"), li.get("rang")
+        if k is None or i is None:
+            continue
+        rp = rel["replis"][k]["lignes"] if 0 <= k < len(rel["replis"]) else []
+        if not (0 <= i < len(rp)) or rp[i] != li["texte"]:
+            out.append((li["page"], li["texte"], rp[i] if 0 <= i < len(rp) else None))
+    return out

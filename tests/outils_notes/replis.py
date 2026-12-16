@@ -3,7 +3,11 @@
 ``i + 1`` du MÊME repli posée juste dessous, sur la même page, alignée sur elle (à gauche, à droite ou au centre :
 une case de tableau calée à droite en est une). C'est entre ces deux lignes-là que l'œil lit une coupure.
 
-- ``Doc.wrap`` (notes A3, notes du kit) : par les textes posés du relevé (une ligne d'un repli est posée d'un coup) ;
+- ``Doc.wrap`` (notes A3, notes du kit) et les replis écrits à part qui posent chaque ligne d'un coup (``POSES_EN_TEXTE`` :
+  la formule repliée d'un en-tête de tableau A3, ``acier/note_a3/tableau_calcul.py`` ; la légende des diagrammes des
+  fondations de grue, ``beton/fondation_grue/schemas.py`` ; le bandeau de la note A4 des assemblages,
+  ``acier/assemblages/poutre_poutre/plat_ame/note.py`` — constat de relecture du 16/12/2026) : par les textes posés du
+  relevé ;
 - ``riche.envelopper`` et les substitutions repliées de ``riche.formule_calee`` : par les lignes posées du relevé
   (``releve_textes.ligne`` : leur repli, leur rang) — une ligne de substitution qui suit se pose en retrait ;
 - un ``Paragraph`` de reportlab (``modules/export_pdf*.py``) : par les lignes du PDF lues comme l'œil
@@ -11,6 +15,11 @@ une case de tableau calée à droite en est une). C'est entre ces deux lignes-l�
 
 Rend [(sorte, page, x, y, taille, ligne, suite, zone, repli)] — (x, y) : la ligne ``i`` (y vers le haut, celui du
 relevé ; pour un ``Paragraph``, celui du PDF lu, ramené vers le haut)."""
+
+
+# les replis dont chaque ligne est posée d'un coup (un texte posé du relevé) ; leur CONVENTION pour × + − (décision Q1)
+# est dans ``juge_coupures.CONVENTION``
+POSES_EN_TEXTE = ("wrap", "tableau", "legende", "bandeau")
 
 
 def _alignees(x, w, x2, w2, tol=0.6):
@@ -25,18 +34,18 @@ def coupures_vues(rel, lecture=None):
         p, x, y, tl, w, s, f, z = t[:8]
         par_texte.setdefault(s, []).append((p, x, y, tl, w, z))
     for k, rp in enumerate(replis):
-        if rp["sorte"] != "wrap" or len(rp["lignes"]) < 2:
+        if rp["sorte"] not in POSES_EN_TEXTE or len(rp["lignes"]) < 2:
             continue
         for a, b in zip(rp["lignes"], rp["lignes"][1:]):
             for (p, x, y, tl, w, z) in par_texte.get(a, ()):
-                if abs(tl - rp["taille"]) > 0.6 * rp["taille"]:
-                    continue
+                if rp["taille"] is not None and abs(tl - rp["taille"]) > 0.6 * rp["taille"]:
+                    continue        # (une taille inconnue — la légende d'un dessin mis à l'échelle — n'est pas comparée)
                 if any(p2 == p and 0.5 * tl <= y - y2 <= 2.6 * tl and _alignees(x, w, x2, w2)
                        for (p2, x2, y2, tl2, w2, z2) in par_texte.get(b, ())):
                     cle = (p, round(x, 1), round(y, 1), a, b)
                     if cle not in vues:
                         vues.add(cle)
-                        out.append(("wrap", p, x, y, tl, a, b, z, k))
+                        out.append((rp["sorte"], p, x, y, tl, a, b, z, k))
     poses = {}
     for li in rel["lignes"]:
         if li["repli"] is not None and li["sorte"] in ("riche", "formule"):
@@ -56,6 +65,8 @@ def coupures_vues(rel, lecture=None):
         par_t = {}
         for pg in lecture:
             for ln in pg["lignes"]:
+                if len(ln) > 6 and tuple(ln[6]) != (1.0, 0.0):
+                    continue                        # (un paragraphe est horizontal)
                 par_t.setdefault(" ".join(ln[4].split()), []).append((pg["n"], ln[0], ln[1], ln[2] - ln[0], ln[3], pg["h"]))
         for k in paras:
             ls = [" ".join(x.split()) for x in replis[k]["lignes"]]

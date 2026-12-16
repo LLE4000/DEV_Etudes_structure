@@ -6,9 +6,17 @@ hors de la suite et de ses mutations (``rendre.py``).
     python3.12 tests/outils_notes/sonde.py --suite tests/test_x.py <sortie.pkl>
     python3.12 tests/outils_notes/sonde.py --references <module> <sortie.pkl>
 
-L'IDENTIFIANT d'une entrée est son origine : la suite et la ligne de la suite qui a demandé la note (le cadre le plus
-extérieur dans le fichier de la suite), suivie de « #k » quand la même ligne fait plusieurs notes différentes ; les
-tirages de test_note_a3_substitutions portent leur nom ; un cas de référence, « ref:<module>:<nom du cas> »."""
+L'IDENTIFIANT d'une entrée (constat de relecture du 16/12/2026) : dans une suite, la suite, le genre et l'EMPREINTE de
+ses entrées (``sources.nom_document``) — une ligne ajoutée à la suite ne renomme plus rien ; son ORIGINE (la ligne de la
+suite qui a demandé la note, le cadre le plus extérieur dans le fichier de la suite, « #k » quand la même ligne fait
+plusieurs notes) est gardée comme une information ; les tirages de test_note_a3_substitutions portent leur nom ; un cas
+de référence, « ref:<module>:<nom du cas> ».
+
+« Aujourd'hui » vaut la date figée du corpus pendant que la suite joue (``date_figee``) : l'empreinte d'une entrée ne
+dépend pas du jour.
+
+Le relevé dit aussi, pour la garde du corpus, le CODE de fin de la suite (0, le code de son ``sys.exit``, ou l'exception
+qui l'a arrêtée) et les fichiers du dépôt qu'elle a CHARGÉS (``fichiers``)."""
 import functools
 import hashlib
 import importlib
@@ -27,6 +35,9 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 os.chdir(RACINE)
 
 from outils_notes import sources as CO  # noqa: E402
+from outils_notes import date_figee as DF  # noqa: E402
+
+DF.poser()                                        # AVANT tout module du dépôt : ils lisent la date figée
 
 ENTREES, ERREURS, _VUES, _PAR_ORIGINE = [], [], set(), {}
 _LOCAL = threading.local()
@@ -47,19 +58,21 @@ def relever(genre, cible, a3, args, kwargs, nom=None, ident=None, module_appelan
     (l'appel n'est alors pas relevé)."""
     try:
         b = pickle.dumps((args, kwargs), protocol=4)
+        bn = pickle.dumps(CO.neutre(cible, tuple(args), kwargs), protocol=4)
     except Exception as err:  # noqa: BLE001
         ERREURS.append((genre, cible, repr(err)[:200]))
         return None
-    emp = hashlib.sha1((cible + "|" + (module_appelant or "")).encode() + b).hexdigest()
+    emp = hashlib.sha1((cible + "|" + (module_appelant or "")).encode() + bn).hexdigest()
     if emp in _VUES:
         return "doublon"
     _VUES.add(emp)
+    base = f"{os.path.basename(SOURCE or '?')[:-3]}:{_origine()}"
+    k = _PAR_ORIGINE.get(base, 0)
+    _PAR_ORIGINE[base] = k + 1
+    origine = base + (f"#{k}" if k else "")
     if ident is None:
-        base = f"{os.path.basename(SOURCE or '?')[:-3]}:{_origine()}"
-        k = _PAR_ORIGINE.get(base, 0)
-        _PAR_ORIGINE[base] = k + 1
-        ident = base + (f"#{k}" if k else "")
-    ENTREES.append(dict(id=ident, genre=genre, cible=cible, a3=a3, args=b, nom=nom, empreinte=emp,
+        ident = CO.nom_document(os.path.basename(SOURCE or "?")[:-3], genre, emp)
+    ENTREES.append(dict(id=ident, genre=genre, cible=cible, a3=a3, args=b, nom=nom, empreinte=emp, origine=origine,
                         module_appelant=module_appelant, source=os.path.basename(SOURCE or "?")))
     return "ajoutée"
 
@@ -78,7 +91,7 @@ def _envelopper(genre, module, attr, a3):
         pile = getattr(_LOCAL, "pile", None)
         if pile is None:
             pile = _LOCAL.pile = []
-        if a3:
+        if a3 is True:
             appelant = sys._getframe(1).f_globals.get("__name__", "?") if genre == "assemblages" else None
             args = (a[1],) + tuple(a[2:]) if genre == "assemblages" else a       # (T ne se copie pas : le module le refait)
             for cadre in pile:
@@ -88,7 +101,7 @@ def _envelopper(genre, module, attr, a3):
         if pile:                                         # un appel du dedans : l'appel extérieur le porte
             return vraie(*a, **k)
         n0 = len(ENTREES)
-        etat = relever(genre, cible, False, a, k)
+        etat = relever(genre, cible, a3 if a3 == CO.DOCUMENT else False, a, k)
         if etat is None:                                 # (entrées qui ne se copient pas : les appels du dedans)
             return vraie(*a, **k)
         cadre = {"a3": False}
@@ -97,7 +110,8 @@ def _envelopper(genre, module, attr, a3):
             return vraie(*a, **k)
         finally:
             pile.pop()
-            if cadre["a3"] and etat == "ajoutée":        # il a fait une note A3 : elle est relevée à son générateur
+            # il a fait une note A3 : elle est relevée à son générateur (un DOCUMENT est gardé : ses pages à lui)
+            if cadre["a3"] and etat == "ajoutée" and a3 != CO.DOCUMENT:
                 perdu = ENTREES.pop(n0)
                 _VUES.discard(perdu["empreinte"])
 
@@ -209,9 +223,14 @@ def main():
     else:
         SOURCE = os.path.join(RACINE, "tests", "reference_refonte", "cas.py")
         references(quoi)
+    fichiers = sorted({os.path.relpath(f, RACINE).replace(os.sep, "/") for f in
+                       (getattr(m, "__file__", None) for m in list(sys.modules.values())) if f
+                       and os.path.abspath(f).startswith(RACINE + os.sep)})
+    if not isinstance(code, (int, type(None))):
+        code = str(code)
     with open(sortie, "wb") as fh:
-        pickle.dump(dict(source=quoi, code=code, duree=time.time() - t0, entrees=ENTREES, erreurs=ERREURS), fh,
-                    protocol=4)
+        pickle.dump(dict(source=quoi, code=code or 0, duree=time.time() - t0, entrees=ENTREES, erreurs=ERREURS,
+                         fichiers=fichiers), fh, protocol=4)
     print(f"SONDE {quoi} : code {code}, {time.time() - t0:.1f} s, {len(ENTREES)} entrées, {len(ERREURS)} erreurs",
           file=sys.stderr)
     os._exit(0)

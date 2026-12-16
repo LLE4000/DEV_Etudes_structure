@@ -4,11 +4,20 @@
     python3.12 tests/outils_notes/ecrire_registres.py --premiere-fois [garde…]   # écrit le registre de l'état du code
     python3.12 tests/outils_notes/ecrire_registres.py --retirer [garde…]         # le fait RÉTRÉCIR : retire les entrées
                                                                                   # qui ne se reproduisent plus
+    python3.12 tests/outils_notes/ecrire_registres.py --suivre [garde…]          # suit un document RENOMMÉ
     python3.12 tests/outils_notes/ecrire_registres.py --vider [garde…]           # le vide (la mutation « registre vidé »)
+    python3.12 tests/outils_notes/ecrire_registres.py --documents [--accepter-perdus]   # la liste des documents attendus
 
 ``--premiere-fois`` refuse d'écraser un registre qui existe : un registre ne s'écrit qu'une fois (sur le 38a8e33).
-``--retirer`` n'ajoute jamais rien : une faute nouvelle reste une faute (la garde rougit). Une suite n'appelle jamais
-cet outil."""
+``--retirer`` n'ajoute jamais rien : une faute nouvelle reste une faute (la garde rougit).
+``--suivre`` (constat de relecture du 16/12/2026) : une entrée dont le DOCUMENT a disparu passe au document qui l'a
+remplacé — même ORIGINE (la ligne de la suite qui l'a demandé) ou même EMPREINTE d'entrées (un document de suite
+renommé), même genre — si, et seulement si, la même faute (motif, texte chiffres masqués) s'y lit : une entrée pour une
+faute, jamais une de plus ; le registre ne grandit pas (``registre.grandit`` ne compte pas le document).
+``--documents`` écrit ``tests/donnees/registres/corpus_notes.json`` (les documents et les refus attendus) ; il refuse
+d'en retirer un document perdu sans ``--accepter-perdus``. Une suite n'appelle jamais cet outil."""
+import collections
+import json
 import os
 import sys
 
@@ -20,21 +29,88 @@ from outils_notes import gardes as G  # noqa: E402
 from outils_notes import registre as RG  # noqa: E402
 
 
+def _empreinte(doc_id):
+    """L'empreinte d'entrées portée par le nom d'un document de suite (« suite:genre:empreinte »), ou None."""
+    morceaux = doc_id.split(" · ")[0].split(":")
+    if len(morceaux) == 3 and not doc_id.startswith(("subst:", "ref:")) and len(morceaux[2]) == 12:
+        return morceaux[2]
+    return None
+
+
+def suivre(reg, actuelles, docs):
+    """Le registre ``reg`` dont les entrées des documents disparus passent à leur remplaçant (voir l'en-tête)."""
+    presents = {d.id: d for d in docs}
+    nouvelles, disparues = RG.comparer(actuelles, reg)
+    libres = collections.Counter(nouvelles)
+    par_origine, par_empreinte = collections.defaultdict(list), collections.defaultdict(list)
+    for d in docs:
+        suffixe = d.id[len(d.meta["entree"]):]                  # (« · avec taux », « · sans taux » ou rien)
+        if d.meta.get("origine"):
+            par_origine[(d.meta["origine"], d.meta.get("genre"), suffixe)].append(d.id)
+        e = _empreinte(d.id)
+        if e:
+            par_empreinte[(e, d.meta.get("genre"), suffixe)].append(d.id)
+    perdus = collections.Counter(disparues)
+    out, suivis = [], 0
+    for e in reg:
+        k = RG.cle(e)
+        if e["document"] in presents or not perdus.get(k):
+            out.append(e)
+            continue
+        suffixe = " · " + e["document"].split(" · ", 1)[1] if " · " in e["document"] else ""
+        cands = set(par_origine.get((e.get("origine"), e.get("genre"), suffixe), ()))
+        emp = _empreinte(e["document"])
+        if emp:
+            cands |= set(par_empreinte.get((emp, e.get("genre"), suffixe), ()))
+        cands = [c for c in cands if libres.get((c,) + k[1:])]
+        if len(cands) == 1:
+            libres[(cands[0],) + k[1:]] -= 1
+            perdus[k] -= 1
+            out.append(dict(e, document=cands[0], origine=presents[cands[0]].meta.get("origine")))
+            suivis += 1
+        else:
+            out.append(e)
+    out.sort(key=lambda e: (e["document"], e["motif"], e["texte"], e["page"] or 0))
+    return out, suivis
+
+
+def documents(m, accepter_perdus=False):
+    presents, refus = G.etat_du_corpus(m)
+    att = G.attendus() or {"documents": [], "refus": {}}
+    perdus = sorted(set(att["documents"]) - set(presents))
+    if perdus and not accepter_perdus:
+        print(f"REFUS : {len(perdus)} document(s) attendu(s) PERDU(S) — rien n'est écrit (--accepter-perdus pour les "
+              "retirer de la liste) :", perdus[:20])
+        return 1
+    x = {"lire": ("Les documents du corpus des notes (tests/outils_notes/corpus.py) qu'une garde de classe des notes "
+                  "attend : un document perdu, un refus nouveau rougissent. Écrit par "
+                  "tests/outils_notes/ecrire_registres.py --documents (hors suite)."),
+         "documents": presents, "refus": dict(sorted(refus.items()))}
+    os.makedirs(os.path.dirname(G.CORPUS), exist_ok=True)
+    with open(G.CORPUS, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(x, ensure_ascii=False, indent=0, sort_keys=False) + "\n")
+    print(f"corpus_notes : {len(presents)} documents, {len(refus)} refus ; {len(perdus)} perdu(s) retiré(s), "
+          f"{len(set(presents) - set(att['documents']))} neuf(s)")
+    return 0
+
+
 def main():
     args = sys.argv[1:]
-    mode = next((a for a in args if a.startswith("--")), None)
+    mode = next((a for a in args if a.startswith("--") and a != "--accepter-perdus"), None)
     noms = [a for a in args if not a.startswith("--")] or list(RG.GARDES)
-    if mode not in ("--premiere-fois", "--retirer", "--vider"):
+    if mode not in ("--premiere-fois", "--retirer", "--vider", "--suivre", "--documents"):
         print(__doc__)
         sys.exit(2)
     if mode == "--vider":
         for nom in noms:
             RG.ecrire(nom, [])
             print(f"{nom} : registre vidé")
-        return
+        return 0
     m = CO.assurer()
+    if mode == "--documents":
+        return documents(m, "--accepter-perdus" in args)
     for nom in noms:
-        fs, _docs = G.fautes(nom, m)
+        fs, docs = G.fautes(nom, m)
         actuelles = RG.entrees(fs)
         if mode == "--premiere-fois":
             if os.path.exists(RG.chemin(nom)) and RG.charger(nom):
@@ -42,6 +118,11 @@ def main():
                 continue
             RG.ecrire(nom, actuelles)
             print(f"{nom} : {len(actuelles)} entrées écrites")
+        elif mode == "--suivre":
+            reg = RG.charger(nom)
+            out, n = suivre(reg, actuelles, docs)
+            RG.ecrire(nom, out)
+            print(f"{nom} : {n} entrée(s) suivie(s) vers leur document renommé ; {len(out)} entrées (avant : {len(reg)})")
         else:
             reg = RG.charger(nom)
             _nouvelles, disparues = RG.comparer(actuelles, reg)
@@ -53,7 +134,8 @@ def main():
                         break
             RG.ecrire(nom, reste)
             print(f"{nom} : {len(reg) - len(reste)} entrées retirées, {len(reste)} restent")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

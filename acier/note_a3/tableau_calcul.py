@@ -12,6 +12,7 @@ ligne. Rien n'est calculé ici : chaque texte arrive composé. Une case plus lar
 que la sienne sont relevés (``warnings`` de la mise en page), jamais tronqués.
 
 Ce qui a été imprimé est relevé pour les tests : ``tableaux_imprimes`` (la clé du chapitre et le tableau)."""
+from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import mix
 from acier.note_a3.sans_taux import verdict
 
@@ -101,6 +102,8 @@ def dessiner(note, d, fr, tab, dessiner=True):
     if dessiner:
         for c, x in zip(cols, xs):
             ax, xx = ("right", x + c.largeur) if c.droite else ("left", x)
+            if RT.ACTIF is not None and len(c.formule) > 1:     # le relevé des gardes des notes : la formule repliée
+                RT.ACTIF.repli("tableau", c.formule, reg, S_ENTETE, c.largeur)
             d.t(xx, fr.y, c.symbole, BOLD, S_ENTETE, S.mut, ax)
             for j, ln in enumerate(c.formule):
                 d.t(xx, fr.y - (j + 1) * LEAD_ENTETE, ln, reg, S_ENTETE, S.mut, ax)

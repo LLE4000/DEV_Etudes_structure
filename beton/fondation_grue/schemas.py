@@ -16,6 +16,7 @@ Chaque dessin est une SCÈNE : une liste de primitives (traits, polygones, cercl
 Conventions des diagrammes : M positif (fibre inférieure tendue) dessiné VERS LE BAS, du côté de la fibre tendue ;
 V positif vers le haut. Bibliothèque standard seulement.
 """
+import sys
 import html
 import math
 
@@ -203,6 +204,15 @@ RANGEE, H_M, H_V, ECART = 27.0, 160.0, 124.0, 42.0
 FS = 13.0
 
 
+def _releve_repli(lignes: list, n: int) -> None:
+    """Le relevé des gardes des notes (``ndc_pdf.releve_textes``, éteint hors des gardes) : la légende repliée. Le
+    module n'est pas importé d'ici (le moteur ne charge pas le paquet de la note) : s'il n'est pas chargé, rien n'est
+    allumé."""
+    rt = sys.modules.get("ndc_pdf.releve_textes")
+    if rt is not None and rt.ACTIF is not None and len(lignes) > 1:
+        rt.ACTIF.repli("legende", lignes, None, None, n)
+
+
 def _couper(texte: str, n: int) -> list:
     """Le texte coupé aux espaces en lignes de ``n`` caractères au plus."""
     lignes, courant = [], ""
@@ -361,6 +371,7 @@ def diagrammes(res: dict, cle: str) -> Scene:
             suite = "gouverne : " + p["colonne"].strip("()")
             if len(lignes[-1]) + 3 + len(suite) <= par_ligne:
                 lignes[-1] += " · " + suite
+        _releve_repli(lignes, par_ligne)
         for ligne in lignes:
             sc.texte(MG, y, ligne, FS - 1.5, "start", ENCRE)
             y += 15.5

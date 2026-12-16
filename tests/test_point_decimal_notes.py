@@ -37,6 +37,18 @@ def chk(nom, cond, info=""):
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:1500]}]" if info and not cond else ""))
 
 
+# la règle elle-même (ses cas) et la lecture EN TRAVERS (une cote, une étiquette tournée : constat du 16/12/2026)
+from outils_notes import juge_point as JP  # noqa: E402
+
+for t_, att_ in JP.CAS:
+    vu_ = JP.regle(t_)
+    chk(f"la règle : « {t_} » → {att_ or 'aucune faute'}", vu_ == att_, vu_)
+_lec = G.page_essai()
+_vus = {f[1]: f[3] for f in JP.fautes(G._DocEssai(_lec))}
+chk("la lecture EN TRAVERS : « e = 1.5 m » tourné de 90° et « 569.6 » tourné de −90° sont lus, comme le témoin couché",
+    _vus.get("taux 85 % et e = 1.5 m") == ("1.5",) and _vus.get("cote 569.6 mm") == ("569.6",)
+    and "témoin couché : marge 85 % et f = 2.5 m" in _vus, _vus)
+
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
 chk(f"aucun point décimal hors du registre ({len(actuelles)} lignes fautives, {len(registre)} entrées au registre)",
     not nouvelles, nouvelles[:15])

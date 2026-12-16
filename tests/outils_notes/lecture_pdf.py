@@ -9,10 +9,12 @@ Pour chaque page :
   textes, par le texte posé qu'elle est, sinon par le rectangle déclaré qui la contient) ;
 - les PAIRES d'étiquettes dont l'encre est à moins de 3 pt : l'écart d'encre lettre à lettre, côte à côte et l'une
   sur l'autre, et le recouvrement (des MESURES : les seuils sont aux juges) ;
-- l'OCCULTATION de chaque étiquette de dessin (``occultation.py``) : la part de son encre qu'un fond, un trait, une
-  pastille peints APRÈS elle cachent ;
+- l'OCCULTATION de chaque étiquette (``occultation.py`` : de TOUTES, dessin, calcul, cartouche — constat de relecture du
+  16/12/2026) : la part de son encre qu'un fond, un trait, une pastille peints APRÈS elle cachent, et COMMENT elle est
+  mesurée (« rien après », « pixels », « pixels fins », « géométrie », ou « non mesurable » : dit, jamais tu) ;
 - les LIGNES comme l'œil les lit : les morceaux d'une même ligne de base (indices et exposants compris), dans l'ordre,
-  séparés d'une espace quand l'œil en voit une.
+  séparés d'une espace quand l'œil en voit une — DANS LE SENS DE CHAQUE TEXTE (constat de relecture du 16/12/2026 :
+  une cote, une étiquette tournée dans un dessin se lisent aussi ; une ligne porte son sens).
 
     python3.12 tests/outils_notes/lecture_pdf.py <dossier des rendus> <part> <nparts> <dossier de sortie>
 
@@ -125,6 +127,7 @@ def etiquettes(page):
             travers = abs(-(o0[0] - dern[0]) * sn + (o0[1] - dern[1]) * c)
             fusion = abs(le_long) < 0.35 and travers < 0.65 * max(prec["taille"], s["size"])
         if fusion:
+            prec["seqnos"].append(s["seqno"])
             prec["texte"] += "".join(chr(ch[0]) for ch in s["chars"])
             prec["lettres"] += lettres
             prec["polices"].add(s["font"])
@@ -132,7 +135,8 @@ def etiquettes(page):
         else:
             prec = {"texte": "".join(chr(ch[0]) for ch in s["chars"]), "polices": {s["font"]}, "taille": s["size"],
                     "couleur": tuple(round(x, 3) for x in (s["color"] or ())), "sens": tuple(s["dir"]),
-                    "lettres": lettres, "seqno": s["seqno"], "origine": (round(o0[0], 2), round(o0[1], 2))}
+                    "lettres": lettres, "seqno": s["seqno"], "seqnos": [], "origine": (round(o0[0], 2), round(o0[1], 2))}
+            prec["seqnos"].append(s["seqno"])
             out.append(prec)
         last = s["chars"][-1]
         c, sn = s["dir"]
@@ -231,40 +235,70 @@ def zone_de(e, zs, textes, rel):
 
 # ------------------------------------------------------------------ les lignes comme l'œil
 def lignes(E):
-    """Les lignes de la page : les étiquettes horizontales d'une même ligne de base (± 0,35 de la taille : indices et
-    exposants compris), proches (moins de 1,5 taille entre deux), dans l'ordre ; une espace là où l'œil en voit une
-    (plus de 0,2 taille de blanc). Rend [(x0, y, x1, taille, texte, [indices des étiquettes])]."""
-    hor = [i for i, e in enumerate(E) if e["sens"] == (1.0, 0.0) and e["boite"] is not None]
-    hor.sort(key=lambda i: (E[i]["origine"][1], E[i]["origine"][0]))
+    """Les lignes de la page, DANS LE SENS DE CHAQUE TEXTE : les étiquettes d'un même sens et d'une même ligne de base
+    (± 0,35 de la taille : indices et exposants compris), proches (moins de 1,5 taille entre deux), dans l'ordre de
+    lecture ; une espace là où l'œil en voit une (plus de 0,2 taille de blanc). Rend [(x0, y, x1, taille, texte,
+    [indices des étiquettes], sens)] — pour une ligne horizontale, (x0, y, x1) dans la page ; pour une autre, (début, ligne
+    de base, fin) dans le repère du texte (le long du sens, en travers)."""
+    par_sens = {}
+    for i, e in enumerate(E):
+        if e["boite"] is not None:
+            par_sens.setdefault((round(e["sens"][0], 3), round(e["sens"][1], 3)), []).append(i)
+    out = []
+    for sens in sorted(par_sens, key=lambda s: (s != (1.0, 0.0), s)):
+        out += _lignes_sens(E, par_sens[sens], sens)
+    return out
+
+
+def _lignes_sens(E, idx, sens):
+    c, sn = sens
+    horizontal = sens == (1.0, 0.0)
+
+    def le_long(x, y):
+        return x * c + y * sn
+
+    def travers(x, y):
+        return -x * sn + y * c
+
+    def etendue(e):                                         # (début, fin) de l'encre le long du sens
+        x0, y0, x1, y1 = e["boite"]
+        us = [le_long(x, y) for x in (x0, x1) for y in (y0, y1)]
+        return min(us), max(us)
+
+    ou = {i: (le_long(*E[i]["origine"]), travers(*E[i]["origine"]), etendue(E[i])) for i in idx}
+    idx = sorted(idx, key=lambda i: (ou[i][1], ou[i][0]))
     groupes = []
-    for i in hor:
+    for i in idx:
         e = E[i]
-        y, t = e["origine"][1], e["taille"]
+        _u, v, (a0, a1) = ou[i]
+        t = e["taille"]
         place = None
         for g in reversed(groupes[-60:]):
-            if abs(g["y"] - y) <= 0.35 * max(g["t"], t):
-                if any(abs(E[j]["boite"][0] - e["boite"][2]) < 1.5 * t or abs(e["boite"][0] - E[j]["boite"][2]) < 1.5 * t
-                       or (E[j]["boite"][0] <= e["boite"][0] <= E[j]["boite"][2]) for j in g["m"]):
+            if abs(g["y"] - v) <= 0.35 * max(g["t"], t):
+                if any(abs(ou[j][2][0] - a1) < 1.5 * t or abs(a0 - ou[j][2][1]) < 1.5 * t
+                       or (ou[j][2][0] <= a0 <= ou[j][2][1]) for j in g["m"]):
                     place = g
                     break
         if place is None:
-            groupes.append({"y": y, "t": t, "m": [i]})
+            groupes.append({"y": v, "t": t, "m": [i]})
         else:
             place["m"].append(i)
             if t > place["t"]:
-                place["t"], place["y"] = t, y
+                place["t"], place["y"] = t, v
     out = []
     for g in groupes:
-        m = sorted(g["m"], key=lambda j: E[j]["boite"][0])
+        m = sorted(g["m"], key=lambda j: ou[j][2][0])
         texte, fin = "", None
         for j in m:
             e = E[j]
-            if fin is not None and e["boite"][0] - fin > 0.2 * g["t"] and not texte.endswith(" ") and not e["texte"].startswith(" "):
+            a0, a1 = ou[j][2]
+            if fin is not None and a0 - fin > 0.2 * g["t"] and not texte.endswith(" ") and not e["texte"].startswith(" "):
                 texte += " "
             texte += e["texte"]
-            fin = e["boite"][2] if fin is None else max(fin, e["boite"][2])
-        out.append((round(E[m[0]]["boite"][0], 2), round(g["y"], 2), round(fin, 2), round(g["t"], 2),
-                    " ".join(texte.split()), m))
+            fin = a1 if fin is None else max(fin, a1)
+        debut = ou[m[0]][2][0]
+        out.append((round(debut, 2), round(g["y"], 2), round(fin, 2), round(g["t"], 2), " ".join(texte.split()), m,
+                    (1.0, 0.0) if horizontal else sens))
     return out
 
 
@@ -281,17 +315,15 @@ def lire(pdf, rel):
             zs, textes = _zones_page(rel, n, H)
             for e in E:
                 e["zone"], e["zone_k"] = zone_de(e, zs, textes, rel)
-            dessin = [i for i, e in enumerate(E) if e["zone"] == "dessin" and e["boite"] is not None]
-            caches = OC.parts_cachees(pdf, p.number, [E[i]["boite"] for i in dessin]) if dessin else []
-            occ = {i: part for i, part in zip(dessin, caches) if part is not None}
+            mesures = OC.mesurer(pdf, p, p.number, E)
             compactes = [dict(texte=e["texte"], taille=round(e["taille"], 3), polices=sorted(e["polices"]),
                               couleur=e["couleur"], sens=e["sens"], origine=e["origine"],
                               boite=tuple(round(v, 2) for v in e["boite"]) if e["boite"] else None,
                               coupees=e["coupees"], visibles=e["visibles"], zone=e["zone"], zone_k=e["zone_k"],
-                              cachee=occ.get(i)) for i, e in enumerate(E)]
+                              cachee=mes[0], mesure=mes[1]) for e, mes in zip(E, mesures)]
             zones = [(k, nom, tuple(round(v, 2) for v in r)) for k, nom, r in zs]
             out.append(dict(n=n, w=round(W, 2), h=round(H, 2), etiquettes=compactes, paires=paires(E),
-                            lignes=[ln[:5] + (ln[5],) for ln in lignes(E)], zones=zones))
+                            lignes=lignes(E), zones=zones))
     return out
 
 

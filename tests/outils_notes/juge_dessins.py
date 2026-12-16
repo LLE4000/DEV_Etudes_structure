@@ -12,11 +12,16 @@ LES FAUTES :
 - deux AUTRES textes (calcul, cartouche…) qui se RECOUVRENT de plus de ``RECOUVREMENT`` (0,5 pt) — les indices et les
   opérateurs d'une formule se serrent à 0,15 de la taille sans se recouvrir ;
 - une LETTRE COUPÉE par une découpe (le texte est dans le PDF, l'œil ne le voit pas, ou à moitié : « axe neutre ») ;
-- une étiquette de dessin VISIBLE À MOINS DE 85 % (``VISIBLE``) : un fond, une pastille, un trait peints après elle
-  en cachent plus de 15 % (« dy = 2 » sous le fond de « r = 6 » : 57 %) — mesurable seulement pour un texte qui ne
-  partage son encre avec aucun autre : sinon l'encre de l'autre est dans sa boîte (« r = 18 », lisible, posé sur
-  « R = 35 kN » qu'il cache, se lirait caché à 22 %), et la faute est déjà celle de la paire ;
-- un texte d'une autre zone POSÉ SUR LE CARTOUCHE (son encre entre dans le cadre du cartouche de plus de 0,5 pt)."""
+- un texte VISIBLE À MOINS DE 85 % (``VISIBLE``) : un fond, une pastille, un trait peints après lui en cachent plus de
+  15 % (« dy = 2 » sous le fond de « r = 6 » : 57 %) — une étiquette de DESSIN, et (constat de relecture du 16/12/2026)
+  tout autre texte, de calcul ou de cartouche ; mesurable seulement pour un texte qui ne partage son encre avec aucun
+  autre : sinon l'encre de l'autre est dans sa boîte (« r = 18 », lisible, posé sur « R = 35 kN » qu'il cache, se
+  lirait caché à 22 %), et la faute est déjà celle de la paire ;
+- un texte d'une autre zone POSÉ SUR LE CARTOUCHE (son encre entre dans le cadre du cartouche de plus de 0,5 pt).
+Un DOUBLÉ (le même texte peint deux fois au même point : les plans des notes SAF) est jugé UNE fois, sur l'union de ses
+copies : la plus visible l'emporte (constat de relecture du 16/12/2026 : une copie peinte sous un fond comptait caché
+alors que la seconde, peinte par-dessus, se lit). Les textes dont l'occultation n'a pu être mesurée sont COMPTÉS et
+nommés (``non_mesurees``), jamais tus."""
 ENCRE_DESSIN = 0.05
 COTE_A_COTE = 1.0 / 6.0
 DESSUS = 0.5
@@ -46,11 +51,31 @@ def double(a, b):
             and abs(oa[0] - ob[0]) < 0.05 and abs(oa[1] - ob[1]) < 0.05 and a.get("sens") == b.get("sens"))
 
 
+def _doubles(E):
+    """{indice: premier indice de son doublé} : chaque texte peint deux fois au même point renvoie à sa première copie."""
+    par = {}
+    for i, e in enumerate(E):
+        o = e.get("origine")
+        if not e["texte"].strip() or not o:
+            continue
+        par.setdefault((e["texte"].strip(), round(e["taille"], 2), round(o[0], 1), round(o[1], 1), tuple(e.get("sens") or ())),
+                       []).append(i)
+    tete = {}
+    for ids in par.values():
+        for i in ids:
+            for j in ids:
+                if j < i and double(E[i], E[j]):
+                    tete[i] = tete.get(j, j)
+                    break
+    return tete
+
+
 def fautes(doc):
     """Les fautes d'un document du corpus : [(motif, texte, page, où)]."""
     out = []
     for p in doc.lecture:
         E = p["etiquettes"]
+        tete = _doubles(E)
         partagee = set()                  # les textes qui partagent leur encre avec un autre (``mesurable``)
         for i, j, cote, dessus, recouv in p["paires"]:
             a, b = E[i], E[j]
@@ -71,20 +96,41 @@ def fautes(doc):
                 motif = "textes qui se recouvrent"
             if motif:
                 out.append((motif, _paire_texte(a, b), p["n"], tuple(a["boite"] or ()) + tuple(b["boite"] or ())))
-        cartouches = [r for _k, nom, r in p["zones"] if nom == "cartouche"]
+        # un doublé : UNE étiquette, la plus visible de ses copies (le moins caché, le moins coupé)
+        groupes = {}
         for k, e in enumerate(E):
+            groupes.setdefault(tete.get(k, k), []).append(k)
+        cartouches = [r for _k, nom, r in p["zones"] if nom == "cartouche"]
+        for k0, ks in sorted(groupes.items()):
+            e = E[k0]
             if not e["texte"].strip():
                 continue
-            if e["coupees"]:
+            coupees = min((E[k]["coupees"] for k in ks), key=len)
+            parts = [E[k]["cachee"] for k in ks if E[k]["cachee"] is not None and k not in partagee]
+            cachee = min(parts) if parts else None
+            if coupees:
                 out.append(("lettre coupée par une découpe", f"« {_texte(e)} »", p["n"], e["boite"]))
-            if e["zone"] == "dessin" and e["cachee"] is not None and e["cachee"] > 1 - VISIBLE and k not in partagee:
-                out.append(("étiquette de dessin cachée à plus de 15 %", f"« {_texte(e)} »", p["n"], e["boite"]))
+            if cachee is not None and cachee > 1 - VISIBLE:
+                motif = ("étiquette de dessin cachée à plus de 15 %" if e["zone"] == "dessin"
+                         else "texte caché à plus de 15 % (hors dessin)")
+                out.append((motif, f"« {_texte(e)} »", p["n"], e["boite"]))
             if e["zone"] != "cartouche" and e["boite"]:
                 x0, y0, x1, y1 = e["boite"]
                 for (cx0, cy0, cx1, cy1) in cartouches:
                     if min(x1, cx1) - max(x0, cx0) > DANS_CARTOUCHE and min(y1, cy1) - max(y0, cy0) > DANS_CARTOUCHE:
                         out.append(("texte posé sur le cartouche", f"« {_texte(e)} »", p["n"], e["boite"]))
                         break
+    return out
+
+
+def non_mesurees(doc):
+    """Les textes dont l'occultation n'a pu être mesurée (ni par les pixels, ni par la géométrie) : [(page, texte, zone)]
+    — dits par la garde, jamais tus."""
+    out = []
+    for p in doc.lecture:
+        for e in p["etiquettes"]:
+            if e.get("mesure") == "non mesurable" and e["texte"].strip():
+                out.append((p["n"], _texte(e), e["zone"]))
     return out
 
 

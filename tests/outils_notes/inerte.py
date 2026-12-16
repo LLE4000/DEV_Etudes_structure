@@ -4,11 +4,13 @@ racine d'avant les crochets (``--base``), crochets posés ou non.
 
     python3.12 tests/outils_notes/inerte.py <entrees.pkl> <n> <sortie.json> [--base <racine d'avant>] [--eteint]
 
-Prend ``n`` entrées du corpus, de genres et de générateurs différents (le choix est fixe : le premier identifiant de
-chaque générateur, puis les suivants, tour à tour), et écrit {identifiant: empreinte SHA-1 du PDF} — rendu relevé
-ALLUMÉ par défaut, ÉTEINT avec ``--eteint`` ; ``--base`` rend sur une autre racine (le relevé n'y existe pas : rien n'est
+Prend UNE entrée par GÉNÉRATEUR du corpus (constat de relecture du 16/12/2026 : les vingt premières par ordre
+alphabétique laissaient six générateurs de côté, dont deux qui portent un crochet), puis, si ``n`` est plus grand, les
+suivantes, tour à tour ; ``n`` = 0 : une par générateur exactement. Écrit {identifiant: empreinte SHA-1 du PDF} — rendu
+relevé ALLUMÉ par défaut, ÉTEINT avec ``--eteint`` (les toiles enregistrées sont captées de la même façon :
+``rendre.rendre(…, releve=False)``) ; ``--base`` rend sur une autre racine (le relevé n'y existe pas : rien n'est
 allumé ; la racine d'avant doit porter une copie de ``tests/outils_notes``). Comparer deux sorties dit si les octets sont
-les mêmes."""
+les mêmes ; un rendu sans PDF s'écrit « refus : … » (il n'est jamais pris pour une égalité)."""
 import hashlib
 import json
 import os
@@ -16,14 +18,20 @@ import pickle
 import sys
 
 
-def choisir(entrees, n):
+def groupe(e):
+    """Le générateur d'une entrée (et le module A3 qu'il sert)."""
+    return e["cible"] + "|" + (e.get("module_appelant") or "")
+
+
+def choisir(entrees, n=0):
+    """Une entrée par générateur (la première de chacun), puis, tant que ``n`` n'est pas atteint, les suivantes."""
     par = {}
     for k in sorted(entrees):
-        par.setdefault(entrees[k]["cible"] + "|" + (entrees[k].get("module_appelant") or ""), []).append(k)
+        par.setdefault(groupe(entrees[k]), []).append(k)
     out, tour = [], 0
-    while len(out) < n and any(len(v) > tour for v in par.values()):
+    while any(len(v) > tour for v in par.values()) and (tour == 0 or len(out) < n):
         for g in sorted(par):
-            if len(par[g]) > tour and len(out) < n:
+            if len(par[g]) > tour and (tour == 0 or len(out) < n):
                 out.append(par[g][tour])
         tour += 1
     return out
@@ -52,6 +60,7 @@ def main():
         sys.modules["ndc_pdf.releve_textes"] = types.SimpleNamespace(               # (absent d'une racine d'avant)
             ACTIF=None, zone=lambda *a, **k: contextlib.nullcontext(), allume=None, en_zone=lambda *a: (lambda f: f))
     import rendre as RE                                    # noqa: E402  (pose la date figée, les crochets de rendre)
+    from outils_notes import sources as CO                 # noqa: E402
     if base:
         os.chdir(base)
     with open(entrees_f, "rb") as fh:
@@ -59,25 +68,11 @@ def main():
     out = {}
     for k in choisir(entrees, n):
         e = entrees[k]
-        for sans in ((False, True) if e["a3"] else (None,)):
+        for sans in CO.variantes(e):
             ident = k + ("" if sans is None else (" · sans taux" if sans else " · avec taux"))
             try:
-                if eteint or base:
-                    fn = RE._cible(e)
-                    a, kw = pickle.loads(e["args"])
-                    import inspect
-                    ba = inspect.signature(fn).bind(*a, **kw)
-                    for p in RE._PARAMS_CHEMIN:
-                        if p in ba.arguments:
-                            ba.arguments[p] = None
-                    for k_, v in list(ba.arguments.items()):
-                        ba.arguments[k_] = RE._fige(v)
-                    if sans is not None and "infos" in inspect.signature(fn).parameters:
-                        ba.arguments["infos"] = dict(ba.arguments.get("infos") or {}, sans_taux=sans)
-                    pdf = RE._pdf_de(fn(*ba.args, **ba.kwargs))
-                else:
-                    pdf, _r = RE.rendre(e, sans)
-                out[ident] = hashlib.sha1(pdf).hexdigest() if pdf else None
+                pdf, _r = RE.rendre(e, sans, releve=not (eteint or base))
+                out[ident] = hashlib.sha1(pdf).hexdigest() if pdf else "refus : aucun PDF rendu"
             except Exception as err:  # noqa: BLE001
                 out[ident] = f"refus : {type(err).__name__}"
     with open(sortie, "w", encoding="utf-8") as fh:

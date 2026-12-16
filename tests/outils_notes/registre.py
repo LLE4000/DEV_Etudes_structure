@@ -7,9 +7,17 @@ Une garde rougit sur une faute ABSENTE du registre (une nouvelle) ET sur une ent
 faute corrigée doit quitter le registre) : le registre ne peut que RÉTRÉCIR. Il est écrit la première fois par
 ``tests/outils_notes/ecrire_registres.py`` (hors suite) ; une suite ne l'écrit jamais.
 
-Format : un tableau JSON trié, UNE entrée par ligne — {"document", "motif", "texte", "correction", "page"} ; seuls
-« document », « motif » et « texte » identifient une faute (la page est dite pour la retrouver). Une même faute
-écrite deux fois dans un document compte deux fois.
+Format : un tableau JSON trié, UNE entrée par ligne — {"document", "motif", "texte", "correction", "page", "genre",
+"origine"} ; « document », « motif » et « texte » CHIFFRES MASQUÉS identifient une faute (constat de relecture du
+16/12/2026 : un nombre calculé qui change ne renomme plus une faute — c'est la PLACE qui est fautive, comme pour la garde
+du point du moteur) ; la page et l'origine (la ligne de la suite qui a demandé la note) sont dites pour la retrouver.
+Une même faute écrite deux fois dans un document compte deux fois.
+
+LE REGISTRE NE GRANDIT PAS (constat de relecture du 16/12/2026) : chaque faute (genre, motif, texte chiffres masqués)
+y figure au plus autant de fois que dans le registre tel que le commit qui l'a CRÉÉ l'a versé (lu par git, le même
+mécanisme que les gardes du moteur : ``tests/outils_gardes/registre.a_la_creation``). Le document n'entre pas dans
+cette comparaison : un document RENOMMÉ (``ecrire_registres.py --suivre``) garde ses fautes ; une faute ajoutée à la
+main, elle, fait grandir son compte.
 
 DÉPÔT PUBLIC : un registre ne recopie jamais le texte d'un cartouche — le juge le remplace par son empreinte
 (``masque``) — ni un montant (``public`` : « [montant] € »)."""
@@ -28,8 +36,34 @@ def chemin(nom):
     return os.path.join(DOSSIER, nom + ".json")
 
 
+_CHIFFRES = re.compile(r"\d+")
+
+
+def sans_chiffres(t):
+    """Le texte d'une faute, chaque suite de chiffres écrite « # » (« 174,3 ⏎ N/mm² » → « #,# ⏎ N/mm² »)."""
+    return _CHIFFRES.sub("#", t)
+
+
 def cle(e):
-    return (e["document"], e["motif"], e["texte"])
+    return (e["document"], e["motif"], sans_chiffres(e["texte"]))
+
+
+def cle_compte(e):
+    """L'identité d'une faute pour « le registre ne grandit pas » : sans le document (un document renommé garde ses
+    fautes)."""
+    return (e.get("genre") or "", e["motif"], sans_chiffres(e["texte"]))
+
+
+def grandit(nom, registre=None):
+    """[(clé, compte d'aujourd'hui, compte à la création)] des fautes plus nombreuses dans le registre d'aujourd'hui que
+    dans le registre versé par le commit qui l'a créé ; None : la création n'est pas lisible (pas versé, pas de git)."""
+    from outils_gardes.registre import a_la_creation
+    orig = a_la_creation(nom)
+    if orig is None:
+        return None
+    a = collections.Counter(cle_compte(e) for e in (registre if registre is not None else charger(nom)))
+    o = collections.Counter(cle_compte(e) for e in orig)
+    return sorted((k, n, o.get(k, 0)) for k, n in a.items() if n > o.get(k, 0))
 
 
 def charger(nom):
@@ -56,8 +90,10 @@ def public(texte):
 
 
 def entrees(fautes):
-    """Les fautes d'une garde ([(document, motif, texte, page, correction)]) en entrées de registre, triées."""
-    out = [{"document": d, "motif": m, "texte": public(t), "correction": c, "page": p} for d, m, t, p, c in fautes]
+    """Les fautes d'une garde ([(document, motif, texte, page, correction, genre, origine)]) en entrées de registre,
+    triées."""
+    out = [{"document": d, "motif": m, "texte": public(t), "correction": c, "page": p, "genre": g, "origine": o}
+           for d, m, t, p, c, g, o in fautes]
     out.sort(key=lambda e: (e["document"], e["motif"], e["texte"], e["page"] or 0))
     return out
 

@@ -22,7 +22,13 @@ REFERENCES = ("saf", "prix_grues")
 # les GÉNÉRATEURS relevés : (genre, module, attribut, a3). Une note A3 est relevée à son générateur A3 (même appelée
 # du dedans d'un autre générateur) et rendue avec et sans les taux ; une autre note, à l'appel le plus EXTÉRIEUR de la
 # liste (``api_web.note_bois.pdf`` plutôt que ``bois.poutre.note.generer_note`` qu'il appelle) ; un appel extérieur
-# qui a fait une note A3 n'est pas gardé (la note A3 l'est, à son générateur).
+# qui a fait une note A3 n'est pas gardé (la note A3 l'est, à son générateur) — SAUF un DOCUMENT (a3 = DOCUMENT) : le
+# document des assemblages que le site télécharge (garde, sommaire, RÉCAPITULATIF, puis la note A3 de chaque
+# assemblage) et le rapport de projet qui partage sa garde et son récapitulatif (constat de relecture du 16/12/2026 :
+# ces pages n'étaient dans aucun document du corpus). Un document est relevé en plus des notes A3 qu'il contient ; seules
+# SES pages (garde, sommaire, récapitulatif : la toile qu'il peint lui-même) forment le document du corpus — ses notes
+# A3 le sont déjà, à leur générateur.
+DOCUMENT = "document"
 ENTREES = (
     ("profil", "api_web.note_profil_a3", "generer_note", True),
     ("corniere", "acier.corniere.note_a3", "generer_note", True),
@@ -43,7 +49,37 @@ ENTREES = (
     ("kit", "ndc_pdf.styles", "Style.build", False),
     ("poutre", "modules.export_pdf", "generer_rapport_pdf", False),
     ("dalle", "modules.export_pdf_dalle", "generer_rapport_pdf", False),
+    ("assemblages", "api_web.note_assemblages", "document", DOCUMENT),
+    ("assemblages", "acier.rapport_projet", "generer_rapport", DOCUMENT),
 )
+# l'option « sans les taux » d'un DOCUMENT : où elle se lit (une note A3, elle, la lit dans ``infos["sans_taux"]``).
+# ``api_web.note_assemblages.document`` : l'option de la note, ``etat["note_taux"]`` (faux : sans les taux) ; le rapport
+# de projet (Streamlit) n'a pas l'option : il est rendu une fois, avec les taux.
+OPTION_TAUX_DOCUMENT = {"api_web.note_assemblages:document": "note_taux"}
+
+
+def variantes(e):
+    """Les rendus d'une entrée : (False, True) — avec puis sans les taux — pour une note A3 et un document qui a l'option ;
+    (None,) sinon."""
+    if e["a3"] is True or (e["a3"] == DOCUMENT and e["cible"] in OPTION_TAUX_DOCUMENT):
+        return (False, True)
+    return (None,)
+
+
+def neutre(cible, args, kwargs):
+    """Les entrées d'un appel telles que l'EMPREINTE les lit : l'option des taux d'un document ôtée (ses deux rendus sont
+    faits de toute façon : deux appels qui ne diffèrent que par elle sont le même document)."""
+    cle = OPTION_TAUX_DOCUMENT.get(cible)
+    if cle and args and isinstance(args[0], dict) and cle in args[0]:
+        args = (dict((k, v) for k, v in args[0].items() if k != cle),) + tuple(args[1:])
+    return args, kwargs
+
+
+def nom_document(source, genre, empreinte):
+    """Le NOM d'un document relevé dans une suite : la suite, le genre et l'EMPREINTE de ses entrées (le générateur et ses
+    arguments) — pas la ligne de la suite qui l'a demandé (constat de relecture du 16/12/2026 : une ligne ajoutée en tête
+    d'une suite renommait ses documents, et le registre avec eux). La ligne reste une information (``origine``)."""
+    return f"{source}:{genre}:{empreinte[:12]}"
 
 
 def nom_fichier(ident):

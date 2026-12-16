@@ -11,6 +11,7 @@ en trois lignes, trois colonnes, pied en deux lignes) :
   héritée du module doubles cornières (PlanPrincipe), avec les vues et le
   cartouche de CET assemblage.
 """
+import sys
 import os
 import tempfile
 from datetime import datetime
@@ -113,7 +114,11 @@ def _deux_lignes(d, txt, police, taille, largeur):
             if i <= 0:
                 break
             if d.w(txt[:i] + garde, police, taille) <= largeur:
-                return txt[:i] + garde, txt[i + len(sep):]
+                l1, l2 = txt[:i] + garde, txt[i + len(sep):]
+                rt = sys.modules.get("ndc_pdf.releve_textes")      # le relevé des gardes des notes (éteint : rien)
+                if rt is not None and rt.ACTIF is not None:
+                    rt.ACTIF.repli("bandeau", [l1, l2], police, taille, largeur)
+                return l1, l2
     return d.fit(txt, police, taille, largeur), ""
 
 
