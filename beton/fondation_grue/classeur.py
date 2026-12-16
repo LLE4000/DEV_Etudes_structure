@@ -16,10 +16,20 @@ classeur → module, lue par les tests de fidélité et par la note).
                     (ou une paroi de pieux sécants d'un côté) — avec ses grands tableaux et sa feuille de la semelle
 
 Les états sont ceux du classeur, en toutes lettres : « OK », « LIMITE », « PAS OK », « A VERIFIER ».
+
+UNE EXCEPTION, le MOMENT MAXIMAL (décision du bureau du 16/12/2026, ``docs/beton/FONDATIONS_GRUE.md`` § 1) : le classeur
+le lit sur ses tableaux — M(x) tous les 5 cm pour la poutre support (C94, C95), en 101 points de la zone chargée pour la
+semelle (C115). Ces valeurs restent calculées ici, au pas du classeur, et NOMMÉES : clés « classeur.… », avec leurs
+cellules (les tests de fidélité les lisent), ainsi que tout ce que le classeur en tire (C126, C128, C135 et les états
+G161, G165, G166). Le module PUBLIE le maximum EXACT (``statique.py`` : la poutre sur deux appuis, colonne par colonne ;
+``maximum_exact_support``, ``maximum_exact_semelle``) sous les clés d'avant (« support.dim.M_max »…), SANS cellule
+(``Releve.publie``) : une valeur qui n'est plus celle du classeur ne porte plus sa cellule. Tout l'aval suit la valeur
+publiée ; l'écart E8 (``ecarts.py``) donne la valeur du classeur pour comparaison.
 """
 import math
 
 from . import donnees as D
+from . import statique as S
 
 OK, LIMITE, PAS_OK, A_VERIFIER = "OK", "LIMITE", "PAS OK", "A VERIFIER"
 BETON_SEUL, ETRIERS = "Le béton résiste seul", "Prévoir des étriers"
@@ -50,10 +60,18 @@ class Releve(dict):
     def __init__(self):
         super().__init__()
         self.cellules = {}
+        self.publiees = {}
 
     def pose(self, cle: str, cellule: str, valeur):
         self[cle] = valeur
         self.cellules[cle] = cellule
+        return valeur
+
+    def publie(self, cle: str, cellule: str, valeur):
+        """Une valeur PUBLIÉE qui n'est plus celle du classeur (le maximum exact et ce qui en découle) : sans cellule ;
+        ``publiees`` garde la cellule du classeur qu'elle remplace (sa valeur est la clé « classeur. » + ``cle``)."""
+        self[cle] = valeur
+        self.publiees[cle] = cellule
         return valeur
 
 
@@ -520,6 +538,49 @@ def _maximum_de_deux(g: str, t1: dict, t2: dict) -> dict:
             "texte": None if lib is None else f"{NOMS_GRANDEUR[g]} {lib}"}
 
 
+EGALITE_EXACTE = 1e-12          # deux maxima exacts à 1e-12 près sont égaux : le PREMIER (sous-cas, puis colonne) gouverne
+
+
+def maximum_exact_support(f: dict, tableaux: dict, pp: float) -> dict:
+    """Le moment maximal EXACT de la poutre support (décision du bureau du 16/12/2026) : chaque colonne de chaque grand
+    tableau est la poutre sur deux appuis de ``statique.poutre_support`` (même géométrie, mêmes pieds, même poids
+    propre), dont le maximum est lu à ses nœuds et là où son effort tranchant s'annule ; M éq d'une colonne = son M hor
+    éq + son M exact. Rend, pour « M_max » et « M_max_eq », la colonne qui gouverne : {"valeur", "sous_cas", "colonne",
+    "x" (compté depuis l'appui A du sous-cas, le repère des tableaux), "M" (le M exact de la colonne), "M_hor_eq"} — et
+    les mêmes par sous-cas (« par_sous_cas »). À égalité (1e-12 près), le premier sous-cas puis la première colonne,
+    dans l'ordre des feuilles, comme EQUIV."""
+    Lc, a, b, e = f["chassis"] / 100, f["dist_a"] / 100, f["dist_b"] / 100, f["e_support"] / 100
+    out = {"M_max": None, "M_max_eq": None, "par_sous_cas": {}}
+
+    def plus_grand(v, d):
+        return d is None or v > d["valeur"] + EGALITE_EXACTE * max(1.0, abs(d["valeur"]))
+
+    for k in SOUS_CAS:
+        loc = {"M_max": None, "M_max_eq": None}
+        for j, col in enumerate(tableaux[k]["colonnes"]):
+            p = S.poutre_support(Lc, a, b, e, k, col["P1"], col["P2"], pp)
+            ex = p.extremes()["M_max"]
+            for g, v in (("M_max", ex["valeur"]), ("M_max_eq", col["M_hor_eq"] + ex["valeur"])):
+                d = {"valeur": v, "sous_cas": k, "colonne": j, "x": ex["x"] - p.xa, "M": ex["valeur"], "M_hor_eq": col["M_hor_eq"]}
+                if plus_grand(v, loc[g]):
+                    loc[g] = d
+                if plus_grand(v, out[g]):
+                    out[g] = d
+        out["par_sous_cas"][k] = loc
+    return out
+
+
+def maximum_exact_semelle(f: dict, P: float, pp: float) -> dict:
+    """Le moment maximal EXACT du CAS A de la semelle (décision du bureau du 16/12/2026) : ``statique.poutre_deux_pieux``
+    (chaque pieu rentré de e/2, la charge P décalée de e/2 et répartie sur c), lu à ses nœuds et là où son effort
+    tranchant s'annule. Rend {"valeur", "x" (depuis le milieu de la semelle), "t" (la position dans la zone chargée,
+    comme la feuille « M semelle sur pieux_CAS A » : 0 au bord côté pieu A, 1 à l'autre)}."""
+    Ls, s, e, c = f["semelle"]["L"] / 100, f["pieux"]["entraxe"] / 100, f["e_semelle"] / 100, f["c_appui"] / 100
+    ex = S.poutre_deux_pieux(Ls, s, e, P, pp, c)["A"].extremes()["M_max"]
+    t = (ex["x"] - (-e / 2 - c / 2)) / c if c > 0 else 0.0
+    return {"valeur": ex["valeur"], "x": ex["x"], "t": min(max(t, 0.0), 1.0)}
+
+
 def semelles8(f: dict) -> Releve:
     r = Releve()
     m = _materiaux(r, f, ("G12", "G13", "G14", "G15"))
@@ -563,8 +624,13 @@ def semelles8(f: dict) -> Releve:
     # =INDEX(B80:G81;2;EQUIV(C91;B80:G80;0)) : le RB respectif du CAS (A d'abord) où RB,max est atteint
     r.pose("support.dim.RB_resp", "C92", A["RB_resp"]["valeur"] if A["RB"]["valeur"] == C91 else B["RB_resp"]["valeur"])
     r.pose("support.dim.RB_symm", "C93", max(A["RB_symm"]["valeur"], B["RB_symm"]["valeur"]))
-    C94 = r.pose("support.dim.M_max", "C94", max(A["M_max"]["valeur"], B["M_max"]["valeur"]))
-    C95 = r.pose("support.dim.M_max_eq", "C95", max(A["M_max_eq"]["valeur"], B["M_max_eq"]["valeur"]))
+    # le moment maximal : celui du CLASSEUR (le plus grand M de ses tableaux, lu tous les 5 cm), nommé ; celui PUBLIÉ,
+    # exact (décision du bureau du 16/12/2026 : voir l'en-tête)
+    r.pose("classeur.support.dim.M_max", "C94", max(A["M_max"]["valeur"], B["M_max"]["valeur"]))
+    r.pose("classeur.support.dim.M_max_eq", "C95", max(A["M_max_eq"]["valeur"], B["M_max_eq"]["valeur"]))
+    r.exact_support = maximum_exact_support(f, tableaux, C43)
+    C94 = r.publie("support.dim.M_max", "C94", r.exact_support["M_max"]["valeur"])
+    C95 = r.publie("support.dim.M_max_eq", "C95", r.exact_support["M_max_eq"]["valeur"])
     C96 = r.pose("support.dim.V_max", "C96", max(A["V_max"]["valeur"], B["V_max"]["valeur"]))
     C97 = r.pose("support.dim.V_central", "C97", max(A["V_central"]["valeur"], B["V_central"]["valeur"]))
 
@@ -585,7 +651,9 @@ def semelles8(f: dict) -> Releve:
     r.M_semelle = Mt
     r.pose("semelle.cas_A.feuille.M_max", f"{FEUILLE_SEMELLE}!B16", max(Mt))
     r.pose("semelle.cas_A.feuille.M_max_resultat", f"{FEUILLE_SEMELLE}!B13", max(Mt))
-    r.pose("semelle.cas_A.M_max", "C115", max(Mt))
+    r.pose("classeur.semelle.cas_A.M_max", "C115", max(Mt))
+    r.exact_semelle = maximum_exact_semelle(f, C104, C44)              # publié exact (la semelle reste dimensionnée
+    r.publie("semelle.cas_A.M_max", "C115", r.exact_semelle["valeur"])  # sur le CAS B : C120 = G115, ci-dessous)
     C116 = r.pose("semelle.cas_A.V_max", "C116", C112 - C44 * (C24 - (C29 - C101)) / 2 / 100)
     G112 = r.pose("semelle.cas_B.RA", "G112", C104 / 2 + C44 * (C24 / 100) / 2)
     r.pose("semelle.cas_B.RB", "G113", C104 / 2 + C44 * (C24 / 100) / 2)
@@ -603,16 +671,23 @@ def semelles8(f: dict) -> Releve:
     G136, G137, G138, G139 = sup[0]["n"], sup[0]["d"], sup[1]["n"], sup[1]["d"]
     G143, G145, G146, G147 = su["part_V"], ee["pas"], ee["d"], ee["brins"]
     G152, G153, G154 = ec["pas"], ec["d"], ec["brins"]
-    C126 = r.pose("section.support.h_calc", "C126", math.sqrt(C94 * 10 ** 6 / (G14 * C21 * 10 * G13)))
     G126 = r.pose("section.support.d", "G126",
                   C20 * 10 - C15 - max(G146, G153) - max(G130 if G129 > 0 else 0, G132 if G131 > 0 else 0) / 2)
-    r.pose("section.support.signe_hauteur", "E126", _signe(C126, G126))
-    C128 = r.pose("section.support.omega_inf", "C128", C95 * 10 ** 6 / (G15 * 0.9 * (G126)))
     G128 = r.pose("section.support.omega_inf_choisie", "G128", math.pi * (G129 * (G130 / 2) ** 2 + G131 * (G132 / 2) ** 2))
-    r.pose("section.support.signe_inf", "E128", _signe(C128, G128))
-    C135 = r.pose("section.support.omega_sup", "C135", 0.25 * C128)
     G135 = r.pose("section.support.omega_sup_choisie", "G135", math.pi * (G136 * (G137 / 2) ** 2 + G138 * (G139 / 2) ** 2))
-    r.pose("section.support.signe_sup", "E135", _signe(C135, G135))
+    # la flexion, deux fois avec les MÊMES lignes : sur le moment du classeur (nommé « classeur. », avec ses cellules) et
+    # sur le moment publié, exact (sans cellule) — l'aval de C94 et C95
+    for pre, M, M_eq, pose in (("classeur.", r["classeur.support.dim.M_max"], r["classeur.support.dim.M_max_eq"], r.pose),
+                               ("", C94, C95, r.publie)):
+        C126 = pose(f"{pre}section.support.h_calc", "C126", math.sqrt(M * 10 ** 6 / (G14 * C21 * 10 * G13)))
+        pose(f"{pre}section.support.signe_hauteur", "E126", _signe(C126, G126))
+        C128 = pose(f"{pre}section.support.omega_inf", "C128", M_eq * 10 ** 6 / (G15 * 0.9 * (G126)))
+        pose(f"{pre}section.support.signe_inf", "E128", _signe(C128, G128))
+        C135 = pose(f"{pre}section.support.omega_sup", "C135", 0.25 * C128)
+        pose(f"{pre}section.support.signe_sup", "E135", _signe(C135, G135))
+        pose(f"{pre}etat.support.hauteur", "G161", _etat3(G126, C126))
+        pose(f"{pre}etat.support.inf", "G165", _etat3(G128, C128))
+        pose(f"{pre}etat.support.sup", "G166", _etat3(G135, C135))
     C142 = r.pose("section.support.tau", "C142", (C96 * G143 / 100) * 10 ** 3 / (0.75 * C21 * 10 * G126))
     long_, court = _zone_tau(C142, G12)
     r.pose("section.support.tau_zone", "G142", long_)
@@ -625,14 +700,11 @@ def semelles8(f: dict) -> Releve:
     r.pose("section.support.signe_pas_centre", "E152", _signe(C152, G152))
     r.pose("section.support.hauteur_etrier_centre", "G156", C20 * 10 - C15 * 2 - G153)
     r.pose("recap.support.d", "D161", G126)
-    r.pose("etat.support.hauteur", "G161", _etat3(G126, C126))
     r.pose("etat.support.tau_zone", "G163", court)
     r.pose("recap.support.inf_1", "D165", f"{G129}Ф{G130}")
     r.pose("recap.support.inf_2", "F165", f"{G131}Ф{G132}")
-    r.pose("etat.support.inf", "G165", _etat3(G128, C128))
     r.pose("recap.support.sup_1", "D166", f"{G136}Ф{G137}")
     r.pose("recap.support.sup_2", "F166", f"{G138}Ф{G139}")
-    r.pose("etat.support.sup", "G166", _etat3(G135, C135))
     r.pose("recap.support.etriers_extremites_brins", "C167", G147)
     r.pose("recap.support.etriers_extremites_d", "D167", G146)
     r.pose("recap.support.etriers_extremites_pas", "F167", G145)

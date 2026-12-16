@@ -143,13 +143,21 @@ def comparaison(v: Dict) -> str:
     return _clair(FG._comparaison(v, etat=False))
 
 
+def etat_cellule(v: Dict) -> str:
+    """« OK (G165) » : l'état que le classeur donne et sa cellule ; « LIMITE (classeur : OK) » quand l'état publié (le
+    moment maximal exact, décision du bureau du 16/12/2026) n'est pas celui du classeur (``FG.etat_publie``)."""
+    etat, autre, cellule = FG.etat_publie(v)
+    return f"{etat} ({cellule})" if autre is None else f"{etat} (classeur{C.NBSP}: {autre})"
+
+
 def taux_bloc(b: Dict) -> Optional[float]:
     taux = [v["taux"] for v in b["verifications"] if v["taux"] is not None]
     return max(taux) if taux else None
 
 
 def efforts(r: Dict, b: Dict) -> str:
-    """La pièce d'un bloc et les sollicitations que le classeur retient pour elle (la ligne d'efforts de l'écran)."""
+    """La pièce d'un bloc et les sollicitations que sa vérification retient (la ligne d'efforts de l'écran : le moment
+    maximal exact pour la poutre support — décision du bureau du 16/12/2026 —, ailleurs celles du classeur)."""
     s = b["piece"]
     el = next((e for e in r["elements"] if e["cle"] == b["cle"]), None)
     if el is None:
@@ -531,7 +539,7 @@ class Note:
 
     def bloc_tete(self, b, i, d, fr):
         """L'en-tête d'un bloc du classeur : son numéro et son nom, son état et son taux, la pièce et les sollicitations
-        que le classeur retient pour elle ; ses formules de sollicitation suivent, une par bloc de mise en page."""
+        que sa vérification retient ; ses formules de sollicitation suivent, une par bloc de mise en page."""
         S, r = self.S, self.C.res
         t = taux_bloc(b)
         pastille = STATUTS[b["etat"]] + (f" · {FG._pct(t)}" if t is not None else "")
@@ -548,11 +556,12 @@ class Note:
             fr.down(1)
 
     def verification(self, v, d, fr):
-        """Une vérification : son nom et sa pièce, ses formules, puis son verdict — l'état que le classeur lui donne."""
+        """Une vérification : son nom et sa pièce, ses formules, puis son verdict — l'état que le classeur lui donne, ou,
+        quand le moment maximal publié (exact) en donne un autre, l'état publié et celui du classeur (``FG.etat_publie``)."""
         self.etiquette(d, fr, v["nom"], v["piece"])
         for fx in v["formules"]:
             self.formule(d, fr, fx)
-        droite = (f"{FG._pct(v['taux'])} · " if v["taux"] is not None else "") + f"{v['etat_classeur']} ({v['cellule_etat']})"
+        droite = (f"{FG._pct(v['taux'])} · " if v["taux"] is not None else "") + etat_cellule(v)
         self.bande(d, fr, comparaison(v), v["etat"], droite)
         fr.down(1)
 
@@ -607,9 +616,7 @@ class Note:
         S, r = self.S, self.C.res
         self.titre(d, fr, "ÉCARTS RELEVÉS DANS LE CLASSEUR", f"{len(r['ecarts'])} À CONNAÎTRE", S.att)
         fr.down(0.5)
-        self.rp(d, fr, "Le module calcule comme le classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
-                       "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis).",
-                size=self.s_txt * 0.96, col=S.mut)
+        self.rp(d, fr, FG.texte_ecarts(r), size=self.s_txt * 0.96, col=S.mut)
 
     def ecart(self, e, d, fr):
         S, r = self.S, self.C.res
@@ -632,16 +639,21 @@ class Note:
     def recapitulatif(self, d, fr):
         S, r = self.S, self.C.res
         gov = r["gouvernant"]["cle"] if r["gouvernant"] else None
-        self.titre(d, fr, "RÉCAPITULATIF — chaque vérification, l'état que le classeur lui donne, son taux")
+        # (décision du bureau du 16/12/2026 : quand le moment maximal publié, exact, donne à une vérification un autre état
+        #  que le classeur, la colonne dit l'état publié et celui du classeur — elle n'est plus « l'état du classeur »)
+        autre = any(FG.etat_publie(v)[1] for v in r["verifications"])
+        self.titre(d, fr, "RÉCAPITULATIF — chaque vérification, son état, son taux" if autre else
+                   "RÉCAPITULATIF — chaque vérification, l'état que le classeur lui donne, son taux")
         w = fr.w
-        cols = [("VÉRIFICATION", w - 150 - 62 - 36, "left"), ("COMPARAISON", 150, "left"), ("ÉTAT DU CLASSEUR", 62, "right"), ("TAUX", 36, "right")]
+        cols = [("VÉRIFICATION", w - 150 - 62 - 36, "left"), ("COMPARAISON", 150, "left"),
+                ("ÉTAT" if autre else "ÉTAT DU CLASSEUR", 62, "right"), ("TAUX", 36, "right")]
         noms = {b["cle"]: FG._nom_bloc(b) for b in r["blocs"]}
         lignes = []
         for v in r["verifications"]:
             col = self.couleur(v["etat"])
             g = v["cle"] == gov
             lignes.append([(f"{noms[v['bloc']]} · {FG._court(v).lower()}", None, g), (comparaison(v), S.mut),
-                           (f"{v['etat_classeur']} ({v['cellule_etat']})", col, v["etat"] != MO.OK),
+                           (etat_cellule(v), col, v["etat"] != MO.OK),
                            (FG._pct(v["taux"]) if v["taux"] is not None else "—", col, g or v["etat"] != MO.OK)])
         for b in r["blocs"]:
             for i in b["informations"]:
@@ -668,7 +680,7 @@ class Note:
         r = self.C.res
         v, b = self.C.gouvernant()
         txt = (f"Taux maximal {FG._pct(r['taux_max'])} — {FG._nom_bloc(b).lower()}, {FG._court(v).lower()} ({comparaison(v)}) ; "
-               f"état du classeur : {v['etat_classeur']}. ")
+               f"{FG.texte_etat(v)}. ")
         regard = FG._a_regarder(r)
         if r["statut"] == MO.NOK:
             txt += "La fondation n'est PAS conforme en l'état : " + " ; ".join(regard) + ". "
@@ -680,7 +692,11 @@ class Note:
         #  source, ``FG._a_regarder`` ; la phrase à part qui les redisait ici est retirée : audit FGE-02)
         if r["ecarts"]:
             n, s = len(r["ecarts"]), "s" if len(r["ecarts"]) > 1 else ""
-            txt += f"{n} écart{s} relevé{s} dans le classeur ({codes_ecarts(r['ecarts'])}) : signalé{s}, non corrigé{s}. "
+            if FG.corrige_e8(r):          # (le moment maximal de la poutre support est publié exact : E8 est corrigé)
+                txt += (f"{n} écart{s} relevé{s} dans le classeur ({codes_ecarts(r['ecarts'])}) : le moment maximal de la poutre "
+                        f"support est publié exact, " + ("les autres écarts ne sont pas corrigés. " if n > 1 else "c'est le seul. "))
+            else:
+                txt += f"{n} écart{s} relevé{s} dans le classeur ({codes_ecarts(r['ecarts'])}) : signalé{s}, non corrigé{s}. "
         return txt + f"Méthode aux contraintes admissibles ; formules, unités et arrondis : ceux des {r['reference']}."
 
     def conclusion(self, d, fr):
@@ -746,7 +762,7 @@ class Note:
         d.t(x, y, t1, "Carlito-Bold", 8.6, col)
         x += d.w(t1, "Carlito-Bold", 8.6) + 5
         v, b = self.C.gouvernant()
-        t2 = f"— gouverne : {FG._nom_bloc(b).lower()}, {FG._court(v).lower()} · {comparaison(v)} · état du classeur : {v['etat_classeur']}"
+        t2 = f"— gouverne : {FG._nom_bloc(b).lower()}, {FG._court(v).lower()} · {comparaison(v)} · {FG.texte_etat(v)}"
         t3 = self.C.sous_titre()
         wt = d.w(t3, "Carlito-Bold", 7.6)
         xr = W_ - M - wt
@@ -863,7 +879,7 @@ class Note:
             if support:
                 ligne.append((FG._colonne(p["max"]["M_max"]), S.mut))
             lignes.append(ligne)
-        ex, dim = el["extremes"], el["dimensionnant"]
+        ex, dim = el["extremes"], el.get("classeur") or el["dimensionnant"]          # (la ligne « classeur » : le tireté)
         fin_ = [("trait fort", S.mut)] if support else []
         lignes.append([("enveloppe", None, True), "", "", "", (val(ex["M_max"]["valeur"], "kN·m"), None, True), (val(ex["M_min"]["valeur"], "kN·m"), None, True),
                        (val(max(abs(ex["V_max"]["valeur"]), abs(ex["V_min"]["valeur"])), "kN"), None, True)] + fin_)
@@ -871,7 +887,8 @@ class Note:
         lignes.append([("classeur", S.acc, True), "", "", ""] + [(val(dim.get(k), u), S.acc, True) for k, u in (("M_max", "kN·m"), ("M_min", "kN·m"), ("V_max", "kN"))] + fin_)
         note = ("« enveloppe » : le maximum de toutes les positions (la courbe en trait fort) ; « classeur » : ce que le classeur retient pour dimensionner "
                 "(le tireté)." + (" Poutre support : chaque position est calculée pour chaque cas de la grue dans les huit orientations ; ses valeurs sont "
-                                   "les maximums de ses colonnes ; « colonne » : celle du grand tableau du classeur qui donne M max." if support else ""))
+                                   "les maximums de ses colonnes, lus comme le classeur (M tous les 5 cm) ; « colonne » : celle du grand tableau du "
+                                   "classeur qui donne M max. Le moment vérifié est le maximum exact, celui de l'enveloppe." if support else ""))
         return cols, lignes, note
 
     def positions(self, d, fr, el):

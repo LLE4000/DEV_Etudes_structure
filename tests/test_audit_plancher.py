@@ -169,11 +169,13 @@ def f2_x():
     W._cas(e)["repartiteurs"]["T1"]["dx"] = -0.325
     r = calc(e)
     h4 = next(x for x in r["elements"] if x["nom"] == "H4")
-    return pres(h4["M_max"], 98.23, 1e-4) and pres(r["taux_max"], 1.9261), (h4["M_max"], r.get("taux_max"))
+    # (lot DH, 16/12/2026, le test SUIT : M_Ed au zéro de l'effort tranchant et non plus sur la grille au pas L/60 —
+    #  98,23 → 98,24 kN·m, +0,011 %)
+    return pres(h4["M_max"], 98.24, 1e-4) and pres(r["taux_max"], 1.9263), (h4["M_max"], r.get("taux_max"))
 
 
 essai("F2 · étançon de 60 kN en x = 1,0, tôle 800 décalée de Δx = −0,325 m vers l'appui A : M_Ed de H4 avant 76,87 kN·m (150,7 %, "
-      "charge rapprochée de l'appui) → après 98,23 kN·m (192,6 %) = la tôle centrée", f2_x)
+      "charge rapprochée de l'appui) → après 98,24 kN·m (192,6 %) = la tôle centrée", f2_x)
 
 # ------------------------------------------------------------------ PL-E02 · aire efficace centrée sur la semelle, bornée par le décalage
 print("\n=== PL-E02 · l'aire efficace d'un plateau décalé est centrée sur la semelle, dans la tôle disponible ===")

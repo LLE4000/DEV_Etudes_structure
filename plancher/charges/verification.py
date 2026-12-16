@@ -201,16 +201,15 @@ def _appliquer_filiere(fil: Filiere, portees: List[Empreinte], plancher, p: Para
                              "methode": "charge linéaire uniforme (hypothèse rigide)"}
 
 
-def _sections(L: float, abscisses) -> List[float]:
-    """Abscisses où le moment est évalué : celles des charges, la mi-portée et
-    un pas ≤ L/60. Le maximum d'une somme de paraboles (charges réparties) et
-    de triangles (charges concentrées) tombe ENTRE la charge et la mi-portée :
-    ne regarder que ces deux points sous-estimait M_Ed d'environ 1 % pour une
-    roue à 2 m d'un appui de 7,20 m — défaut NON CONSERVATIF trouvé le
-    02/11/2026 en préparant la validation croisée ; au pas L/60, l'erreur sur
-    une parabole est inférieure à w·(L/120)²/2, négligeable."""
-    n = 60
-    return sorted({L / 2} | set(abscisses) | {L * k / n for k in range(1, n)})
+def _sections(L: float, w: float, charges) -> List[float]:
+    """Abscisses où le moment est évalué : les appuis, les charges et, entre deux charges, le point où l'effort
+    tranchant de la combinaison s'annule (``w`` sa charge uniforme, ``charges`` = [(x, P)] ses charges concentrées) :
+    le maximum de M y est EXACT (``DF.abscisses_moment_max``). Le maximum d'une somme de paraboles (charges réparties)
+    et de triangles (charges concentrées) tombe ENTRE la charge et la mi-portée : ne regarder que ces deux points
+    sous-estimait M_Ed d'environ 1 % pour une roue à 2 m d'un appui de 7,20 m — défaut NON CONSERVATIF trouvé le
+    02/11/2026 en préparant la validation croisée ; le pas L/60 qui l'a suivi laissait encore jusqu'à w·(L/120)²/2
+    (+0,028 %) entre deux de ses points — remplacé par le zéro de V (lot DH, 16/12/2026)."""
+    return DF.abscisses_moment_max(L, w, charges)
 
 
 # ---------------------------------------------------------------- efforts : hourdis
@@ -306,7 +305,9 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         # une valeur admissible de service
         w_g = h.g_perm() * e.largeur            # kN/m, permanent
         w_q = h.q_presentes * e.largeur         # kN/m, charges déjà présentes (variable)
-        xs = _sections(h.L, [x for x, _, _ in charges_el[e.index]])
+        # (le zéro de V est celui de la combinaison dont on prend le maximum — ses charges de FLEXION ; le tranchant
+        #  vérifié, tranchant_el, porte la part P-3 et n'est pas la dérivée de ce moment)
+        xs = _sections(h.L, gG * w_g + gQ * w_q, [(x, gQ * P) for x, P, _ in charges_el[e.index]])
         M_max, x_M, M_G, M_Q = 0.0, h.L / 2, 0.0, 0.0
         for xs_ in xs:
             mg = DF.moment_uniforme(w_g, xs_, h.L)
@@ -435,8 +436,12 @@ def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, filieres: Seq
         notes_all.extend(notes)
         infos.append((pt, bm, bvA, bvB))
     w = d.g_total()
-    # moment par mètre : sections candidates = abscisses des charges, mi-portée et pas L/60
-    xs = _sections(L, [pt["x"] for pt in patches])
+    # moment par mètre : M(x) = w·x(L − x)/2 + le maximum sur y des créneaux. Dans chaque BANDE de y où l'ensemble des
+    # créneaux présents ne change pas, c'est une poutre sous w et les charges de ses créneaux (chacune divisée par sa
+    # largeur) : son maximum est à une charge ou au zéro de SON effort tranchant — pas de celui de la somme des charges
+    bandes = DF.bandes_creneaux([(pt["y"], bm, 0.0) for pt, bm, _, _ in infos], 0.0, d.B)
+    xs = sorted({x for bande in bandes
+                 for x in _sections(L, w, [(infos[j][0]["x"], infos[j][0]["P"] * inv) for j, inv in bande])})
     best = (0.0, L / 2, 0.0)
     for xs_ in xs:
         boites = [(pt["y"], bm, DF.moment_ponctuel(pt["P"], pt["x"], xs_, L)) for pt, bm, _, _ in infos]

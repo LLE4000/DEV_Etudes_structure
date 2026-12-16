@@ -145,8 +145,13 @@ def fautes_resultat(mod, etat, cas):
     if vd.group(2) != attendu:
         faute("la couleur du verdict", (vd.group(2), attendu, r["statut"]))
     suite = texte(vd.group(5))
-    if f"état du classeur : {tete['etat_classeur']}" not in suite:
-        faute("l'état du classeur au verdict", suite)
+    # (lot DH, 16/12/2026, le harnais SUIT la décision du bureau : quand le moment maximal publié, exact, donne à la
+    #  vérification un autre état que le classeur, le verdict dit l'état publié et celui que le classeur dirait)
+    cl_t = tete.get("classeur")
+    attendu_etat = (f"état : {tete['etat_classeur']} (le classeur dirait {cl_t['etat']})" if cl_t and cl_t["etat"] != tete["etat_classeur"]
+                    else f"état du classeur : {tete['etat_classeur']}")
+    if attendu_etat not in suite:
+        faute("l'état du classeur au verdict", (suite, attendu_etat))
     if (tete is not gouv) != ("taux le plus fort" in suite):
         faute("le taux le plus fort au verdict", suite)
     pas_ok = [v for v in r["verifications"] if v["etat"] != "ok"]
@@ -524,7 +529,11 @@ def fautes_fenetres(mod, etat, cas):
                 fautes.append((cas, "formules de " + v["cle"], [x for x in attendu if x not in lignes_fx(w)][:2], [x for x in lignes_fx(w) if x not in attendu][:2]))
             tab = texte(re.search(r"<tbody>(.*?)</tbody>", w, re.S).group(1))
             nd = FG.DECIMALES.get(v["unite"], 2)
-            if f"classeur : {v['etat_classeur']} ({v['cellule_etat']})" not in tab or not any(proche(n, v["valeur"], nd) for n in nombres(tab)) \
+            # (lot DH, 16/12/2026, le harnais SUIT : la flexion de la poutre support, sur le moment maximal exact, ne porte
+            #  plus la cellule du classeur ; le tableau dit l'état que le CLASSEUR donne, avec sa cellule)
+            cl_v = v.get("classeur")
+            sous = f"classeur : {cl_v['etat']} ({cl_v['cellule']})" if cl_v else f"classeur : {v['etat_classeur']} ({v['cellule_etat']})"
+            if sous not in tab or not any(proche(n, v["valeur"], nd) for n in nombres(tab)) \
                     or not any(proche(n, v["limite"], nd) for n in nombres(tab)) or not any(proche(n, float(C.pct(v["taux"])), 0) for n in nombres(tab)):
                 fautes.append((cas, "tableau de " + v["cle"], tab))
         for k, info in enumerate(b["informations"]):

@@ -247,7 +247,9 @@ def diagrammes(res: dict, cle: str) -> Scene:
     diagrammes : une courbe fine par position, l'ENVELOPPE en trait fort (le plus grand moment positif et le plus grand
     moment négatif à chaque abscisse), ses extremums cotés ; un tireté repère les valeurs que le classeur retient."""
     el = next(e for e in res["elements"] if e["cle"] == cle)
-    pos, env, dim = el["positions"], el["enveloppe"], el.get("dimensionnant", {})
+    # (le tireté repère ce que le CLASSEUR retient, au pas de ses tableaux — « classeur » ; le module publie le maximum
+    #  exact de la poutre support, décision du bureau du 16/12/2026 : c'est l'extremum coté de l'enveloppe)
+    pos, env, dim = el["positions"], el["enveloppe"], el.get("classeur") or el.get("dimensionnant", {})
     xmin, xmax = min(p["x0"] for p in pos), max(p["x1"] for p in pos)
     kx = (LARGEUR - MG - MD) / (xmax - xmin)
 

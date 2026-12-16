@@ -167,6 +167,24 @@ def val_ecart(x) -> str:
 
 # --- des attendus écrits ICI, sans passer par le générateur (un contrôle qui appellerait la fonction qu'il contrôle ne
 #     verrait pas sa mutation) : la comparaison est celle de l'ÉCRAN, les dimensions et les efforts sont recomposés
+def etat_et_cellule(v):
+    """(lot DH, le harnais SUIT la décision du bureau du 16/12/2026) « OK (G165) » : l'état et la cellule du classeur ;
+    quand le moment maximal publié, exact, donne à la vérification un autre état que le classeur : « LIMITE (classeur : OK) »
+    (la flexion de la poutre support ne porte plus de cellule à elle : celle de l'état du classeur est dans « classeur »)."""
+    cl = v.get("classeur")
+    if cl and cl["etat"] != v["etat_classeur"]:
+        return f"{v['etat_classeur']} (classeur\u00a0: {cl['etat']})"
+    return f"{v['etat_classeur']} ({v['cellule_etat'] or cl['cellule']})"
+
+
+def etat_au_verdict(v):
+    """« état du classeur : OK » ; « état : LIMITE (le classeur dirait OK) » quand l'état publié n'est pas le sien."""
+    cl = v.get("classeur")
+    if cl and cl["etat"] != v["etat_classeur"]:
+        return f"état\u00a0: {v['etat_classeur']} (le classeur dirait {cl['etat']})"
+    return f"état du classeur : {v['etat_classeur']}"
+
+
 def comparaison_ecran(v) -> str:
     return html.unescape(FG._comparaison(v, etat=False))
 
@@ -226,7 +244,7 @@ def fautes(e, octets) -> list:
             out.append(f"{nom} : {len(p_diag)} page(s) de diagrammes pour {len(r['elements'])} élément(s)")
         tete = plat(p_calc[0])
         a(tete, NF.STATUTS[r["statut"]] + eta, "bandeau (statut et η max)")
-        a(tete, f"— {gouverne} · {comparaison_ecran(v_gov)} · état du classeur : {v_gov['etat_classeur']}", "bandeau (ce qui gouverne)")
+        a(tete, f"— {gouverne} · {comparaison_ecran(v_gov)} · {etat_au_verdict(v_gov)}", "bandeau (ce qui gouverne)")
         # --- les hypothèses
         a(calc, f"fiche {r['classeur']}", "hypothèses (le classeur)")
         a(calc, EN.LIBELLES_TYPE[ff["type"]], "hypothèses (le schéma)")
@@ -270,7 +288,7 @@ def fautes(e, octets) -> list:
                 for fx in v["formules"]:
                     if formule(fx) not in calc:
                         out.append(f"{nom} · {v['cle']} : formule absente ou sans sa cellule — {' = '.join(W.morceaux(fx)[0])}")
-                droite = (f"{FG._pct(v['taux'])} · " if v["taux"] is not None else "") + f"{v['etat_classeur']} ({v['cellule_etat']})"
+                droite = (f"{FG._pct(v['taux'])} · " if v["taux"] is not None else "") + etat_et_cellule(v)
                 a(calc, comparaison_ecran(v) + droite, f"verdict de {v['cle']}")
             for info in b["informations"]:
                 if info.get("formule"):
@@ -313,7 +331,7 @@ def fautes(e, octets) -> list:
             a(calc, f"{len(r['ecarts'])} À CONNAÎTRE", "pastille des écarts")
         noms = {b["cle"]: FG._nom_bloc(b) for b in r["blocs"]}
         for v in r["verifications"]:
-            a(calc, f"{noms[v['bloc']]} · {FG._court(v).lower()}{comparaison_ecran(v)}{v['etat_classeur']} ({v['cellule_etat']})"
+            a(calc, f"{noms[v['bloc']]} · {FG._court(v).lower()}{comparaison_ecran(v)}{etat_et_cellule(v)}"
                     + (FG._pct(v["taux"]) if v["taux"] is not None else "—"), f"récapitulatif, ligne de {v['cle']}")
         # (le harnais suit, audit du 28/11/2026, FG-02 : la liste est celle de la fondation — la commune, et la paroi de
         #  pieux sécants quand il y en a une)
@@ -333,8 +351,14 @@ def fautes(e, octets) -> list:
         if r["ecarts"]:
             n_ec, pl = len(r["ecarts"]), "s" if len(r["ecarts"]) > 1 else ""
             fois = collections.Counter(x["code"] for x in r["ecarts"])
+            # (lot DH, le harnais SUIT la décision du bureau du 16/12/2026 : un E8 de la poutre support est CORRIGÉ — le moment
+            #  maximal est publié exact — et la conclusion le dit)
+            e8 = any(x["code"] == "E8" and x["bloc"] == "support" for x in r["ecarts"])
+            fin_ec = ((" : le moment maximal de la poutre support est publié exact, "
+                       + ("les autres écarts ne sont pas corrigés." if n_ec > 1 else "c'est le seul.")) if e8
+                      else f" : signalé{pl}, non corrigé{pl}.")
             a(calc, f"{n_ec} écart{pl} relevé{pl} dans le classeur (" + ", ".join(c if k == 1 else f"{c} × {k}" for c, k in fois.items())
-              + f") : signalé{pl}, non corrigé{pl}.", "conclusion (écarts : le compte se retrouve dans les codes, l'accord)")
+              + ")" + fin_ec, "conclusion (écarts : le compte se retrouve dans les codes, l'accord)")
         # --- les diagrammes : les textes de chaque scène, le tableau des positions
         vues = {cle: scene for cle, _t, _c, _e, scene, _l in SC.vues(r)}
         for el in r["elements"]:
@@ -353,7 +377,8 @@ def fautes(e, octets) -> list:
                 ligne = p["cle"] + C.fr(p["portee"], 2) + "".join(FG._n(v, u) if v is not None and abs(v) > 5e-7 else "—"
                                                                     for v, u in zip(vals, ("kN", "kN", "kN·m", "kN·m", "kN"))) + fin
                 a(diag, ligne, f"positions de {el['cle']}, ligne {p['cle']}")
-            d = el["dimensionnant"]
+            d = el["classeur"]         # (lot DH, le harnais SUIT : la ligne « classeur » dit ce que le classeur retient, au pas de
+            #                            ses tableaux — le tireté — et non plus le moment publié, exact : décision du 16/12/2026)
             a(diag, "classeur" + "".join(FG._n(d[k], u) if d.get(k) is not None else "—" for k, u in (("M_max", "kN·m"), ("M_min", "kN·m"), ("V_max", "kN"))),
               f"positions de {el['cle']}, ce que le classeur retient")
             x = el["extremes"]
@@ -412,9 +437,12 @@ chk("Greenwood, à la lettre : « Lc = 600 cm C34 », « a = 25 cm C35 », « ca
     "« Hs = 51 kN C60 · Hhs = 129 kN G60 · Ms = 430 kN·m C61 »",
     all(x in p1 for x in ("Lc = 600 cm C34", "a = 25 cm C35", "capacité = 75 T C31", "CAS 1 en service 369 1004 369 0 C48:C51",
                           "Hs = 51 kN C60 · Hhs = 129 kN G60 · Ms = 430 kN·m C61")), p1[600:1500])
-chk("Greenwood, à la lettre : « = 1032,4 × 1,15 − 24,5 × 1,152 /2 − 1004 × 1,15 − 0,45 = 468,3 kN·m C94 » (le moment de la poutre support, "
-    "refait à la main) et « néc. 2 458 ≤ posé 2 513 mm² 97,8 % · OK (G165) »",
-    "= 1032,4 × 1,15 − 24,5 × 1,152 /2 − 1004 × 1,15 − 0,45 = 468,3 kN·m C94" in p1 and "néc. 2 458 ≤ posé 2 513 mm² 97,8 % · OK (G165)" in p1)
+# (lot DH, 16/12/2026, le test SUIT la décision du bureau : le moment publié est le maximum EXACT, écrit au sommet où
+#  l'effort tranchant s'annule — x = 1,1596 m au lieu du point de grille 1,15 m — et sans la cellule C94 du classeur)
+chk("Greenwood, à la lettre : « = 1032,4 × 1,1596 − 24,5 × 1,15962 /2 − 1004 × 1,1596 − 0,45 = 468,3 kN·m » (le moment de la poutre "
+    "support au sommet exact, refait à la main, sans cellule) et « néc. 2 458 ≤ posé 2 513 mm² 97,8 % · OK (G165) »",
+    "= 1032,4 × 1,1596 − 24,5 × 1,15962 /2 − 1004 × 1,1596 − 0,45 = 468,3 kN·m" in p1 and "468,3 kN·m C94" not in p1
+    and "néc. 2 458 ≤ posé 2 513 mm² 97,8 % · OK (G165)" in p1, p1[p1.find("M max — "):][:400])
 tv = " ".join(O.norm(t) for t in pages_de(NOTES["variante 4 pieux"]))
 chk("variante 4 pieux : l'écart E16 se lit — le classeur retient 72,6 kN·m, l'enveloppe donne 76,3 kN·m (tableau des positions, dessin, bloc Écarts)",
     "classeur 72,6 −71,2 484,9" in tv and "enveloppe 76,3 −71,2 484,9" in tv and "E16" in tv and "classeur : M max = 72,6" in tv

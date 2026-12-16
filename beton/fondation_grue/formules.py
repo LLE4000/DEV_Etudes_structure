@@ -26,11 +26,15 @@ def _fx(nom, gabarit, termes, resultat, unite, nd=None, cellule=None):
             "nd": nd, "cellule": cellule}
 
 
-def _verif(cle, nom, piece, valeur, limite, unite, etat, cellule_etat, formules, taux=None, texte=None):
+def _verif(cle, nom, piece, valeur, limite, unite, etat, cellule_etat, formules, taux=None, texte=None, classeur=None):
+    """Une vérification : « etat_classeur » est l'état que donnent les règles du classeur à la valeur PUBLIÉE ;
+    « cellule_etat », la cellule du classeur qui le porte — None quand la valeur publiée n'est plus celle du classeur
+    (la flexion de la poutre support, sur le maximum exact : décision du bureau du 16/12/2026) ; « classeur » dit
+    alors ce que le classeur donne, lui : {"etat", "cellule", "valeur"} (None sinon)."""
     if taux is None and valeur is not None and limite:
         taux = valeur / limite
     return {"cle": cle, "nom": nom, "piece": piece, "valeur": valeur, "limite": limite, "unite": unite, "taux": taux,
-            "etat_classeur": etat, "cellule_etat": cellule_etat, "texte": texte, "formules": formules}
+            "etat_classeur": etat, "cellule_etat": cellule_etat, "texte": texte, "formules": formules, "classeur": classeur}
 
 
 def _barres(lit) -> str:
@@ -370,51 +374,64 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
                     (("RA", "R_A", col["RA"]), ("pp", "pp", pp), ("a", "a'", t["geometrie"]["a"]), ("P1", "P_1", col["P1"]),
                      ("RB", "R_B", col["RB"]), ("b", "b'", t["geometrie"]["b"]), ("P2", "P_2", col["P2"])),
                     r["support.dim.V_central"], "kN", 1, "C97"))
-    t, col, src = _colonne(r, "M_max")
-    g = t["geometrie"]
-    i = max(range(K.N_X), key=lambda k: col["M"][k])
-    x = i / 20
-    if x > g["a"] + g["Lc"]:
+    # le moment maximal PUBLIÉ est EXACT (décision du bureau du 16/12/2026 : classeur.maximum_exact_support) : la ligne
+    # s'écrit dans la colonne qui le donne, à son abscisse exacte — un pied de la grue, ou le sommet où l'effort tranchant
+    # s'annule — et ne porte plus la cellule du classeur (C94 : le classeur lit M tous les 5 cm, l'écart E8 le dit)
+    ex = r.exact_support["M_max"]
+    t = r.tableaux[ex["sous_cas"]]
+    col, g, x = t["colonnes"][ex["colonne"]], t["geometrie"], ex["x"]
+    if x > g["a"] + g["Lc"] + 1e-9:
         gab, T = "RA*x - pp*x**2/2 - P1*(x - a) - P2*(x - a - Lc)", (("P2", "P_2", col["P2"]), ("Lc", "L_c", g["Lc"]))
-    elif x > g["a"]:
+    elif x > g["a"] + 1e-9:
         gab, T = "RA*x - pp*x**2/2 - P1*(x - a)", ()
     else:
         gab, T = "RA*x - pp*x**2/2", ()
     T = (("RA", "R_A", col["RA"]), ("x", "x", x), ("pp", "pp", pp)) + ((("P1", "P_1", col["P1"]), ("a", "a'", g["a"]))
-                                                                      if x > g["a"] else ()) + T
-    # (x de la grille du classeur, compté depuis l'appui A de CE sous-cas — en A.a, il est reculé de e : le repère est dit,
-    #  le dessin comptant depuis l'appui A à sa place prévue — audit FG-19)
-    soll.append(_fx(f"M_max — {cas(src)}, x = {f'{x:.2f}'.replace('.', ',')} m depuis l'appui A du sous-cas", gab, T,
-                    r["support.dim.M_max"], "kN·m", 1, "C94"))
-    t, col, src = _colonne(r, "M_max_eq")
-    g = t["geometrie"]
-    soll.append(_fx(f"M_hor,éq — {cas(src)}", "max(((b + Lc) + b)*a*H/L, ((a + Lc) + a)*b*H/L)*h/bp*100/125",
+                                                                      if x > g["a"] + 1e-9 else ()) + T
+    # (x compté depuis l'appui A de CE sous-cas — en A.a, il est reculé de e : le repère est dit, le dessin comptant
+    #  depuis l'appui A à sa place prévue — audit FG-19)
+    soll.append(_fx(f"M_max — {ex['sous_cas']} {col['libelle']}, x = {f'{x:.2f}'.replace('.', ',')} m depuis l'appui A du sous-cas",
+                    gab, T, r["support.dim.M_max"], "kN·m", 1, None))
+    exq = r.exact_support["M_max_eq"]
+    t = r.tableaux[exq["sous_cas"]]
+    col, g = t["colonnes"][exq["colonne"]], t["geometrie"]
+    soll.append(_fx(f"M_hor,éq — {exq['sous_cas']} {col['libelle']}", "max(((b + Lc) + b)*a*H/L, ((a + Lc) + a)*b*H/L)*h/bp*100/125",
                     (("b", "b'", g["b"]), ("Lc", "L_c", g["Lc"]), ("a", "a'", g["a"]), ("H", "H/4", col["H4"]),
                      ("L", "L", g["L"]), ("h", "h", su["h"] / 100), ("bp", "b_poutre", su["b"] / 100)),
                     col["M_hor_eq"], "kN·m", 2, None))
-    soll.append(_fx("M_max,éq", "Mh + M", (("Mh", "M_hor,éq", col["M_hor_eq"]), ("M", "M_max", col["M_max"])),
-                    r["support.dim.M_max_eq"], "kN·m", 1, "C95"))
+    soll.append(_fx("M_max,éq", "Mh + M", (("Mh", "M_hor,éq", col["M_hor_eq"]), ("M", "M_max", exq["M"])),
+                    r["support.dim.M_max_eq"], "kN·m", 1, None))
 
     d = r["section.support.d"]
     ee, ec = su["etriers_extremites"], su["etriers_centre"]
     inf_max = max(gp["d"] if gp["n"] > 0 else 0 for gp in su["inf"])
     V, Vc, k = r["support.dim.V_max"], r["support.dim.V_central"], su["part_V"]
+    def classeur(poste, valeur):
+        """Ce que le classeur donne, lui, à une vérification de flexion de la poutre support (sur son moment lu tous les
+        5 cm) : son état, sa cellule, sa valeur."""
+        cle = f"classeur.etat.support.{poste}"
+        return {"etat": r[cle], "cellule": r.cellules[cle], "valeur": r[f"classeur.section.support.{valeur}"]}
+
+    # (la flexion de la poutre support suit le moment maximal publié, exact : ses lignes ne portent plus les cellules du
+    #  classeur — C126, C128, C135, G161, G165, G166 — dont les valeurs, au pas du classeur, restent dans « classeur »)
     verifs = [
         _verif("support.hauteur", "Hauteur de la poutre support", f"d = {d:g} mm", r["section.support.h_calc"], d, "mm",
-               r["etat.support.hauteur"], "G161",
-               [_h_calc("M_max", r["support.dim.M_max"], m, su["b"], r["section.support.h_calc"], "C126"),
+               r["etat.support.hauteur"], None,
+               [_h_calc("M_max", r["support.dim.M_max"], m, su["b"], r["section.support.h_calc"], None),
                 _fx("d", "h - c - De - Di/2", (("h", "h", su["h"] * 10), ("c", "enrobage", f["enrobage"]),
                                                ("De", "Ø_étrier", max(ee["d"], ec["d"])), ("Di", "Ø_inf", inf_max)),
-                    d, "mm", 0, "G126")]),
+                    d, "mm", 0, "G126")], classeur=classeur("hauteur", "h_calc")),
         _verif("support.inf", "Armatures inférieures", _barres(su["inf"]), r["section.support.omega_inf"],
-               r["section.support.omega_inf_choisie"], "mm²", r["etat.support.inf"], "G165",
-               [_omega("Ω_inf", "M_max,éq", r["support.dim.M_max_eq"], m, "d", d, r["section.support.omega_inf"], "C128"),
-                _omega_choisie("Ω_choisie", su["inf"], r["section.support.omega_inf_choisie"], "G128")]),
+               r["section.support.omega_inf_choisie"], "mm²", r["etat.support.inf"], None,
+               [_omega("Ω_inf", "M_max,éq", r["support.dim.M_max_eq"], m, "d", d, r["section.support.omega_inf"], None),
+                _omega_choisie("Ω_choisie", su["inf"], r["section.support.omega_inf_choisie"], "G128")],
+               classeur=classeur("inf", "omega_inf")),
         _verif("support.sup", "Armatures supérieures", _barres(su["sup"]), r["section.support.omega_sup"],
-               r["section.support.omega_sup_choisie"], "mm²", r["etat.support.sup"], "G166",
+               r["section.support.omega_sup_choisie"], "mm²", r["etat.support.sup"], None,
                [_fx("Ω_sup", "0.25*O", (("O", "Ω_inf", r["section.support.omega_inf"]),), r["section.support.omega_sup"],
-                    "mm²", 0, "C135"),
-                _omega_choisie("Ω_choisie", su["sup"], r["section.support.omega_sup_choisie"], "G135")]),
+                    "mm²", 0, None),
+                _omega_choisie("Ω_choisie", su["sup"], r["section.support.omega_sup_choisie"], "G135")],
+               classeur=classeur("sup", "omega_sup")),
         _verif("support.etriers_extremites", "Étriers aux extrémités", _cadres(ee), ee["pas"],
                r["section.support.pas_extremites"], "mm", r["etat.support.etriers_extremites"], "G167",
                [_fx("hauteur de l'étrier", "h - 2*c - D", (("h", "h", su["h"] * 10), ("c", "enrobage", f["enrobage"]),
@@ -448,8 +465,9 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
     # --- semelle sur pieux
     Ls, s, e, c, Pc = sm["L"] / 100, f["pieux"]["entraxe"] / 100, f["e_semelle"] / 100, f["c_appui"] / 100, r["semelle.charge"]
     T = (("P", "P", Pc), ("s", "s", s), ("e", "e", e), ("pp", "pp", pps), ("Ls", "L_s", Ls))
-    i_t = max(range(K.N_T), key=lambda k_: r.M_semelle[k_])
-    tt = i_t / 100
+    # le CAS A publié est EXACT (décision du bureau du 16/12/2026 : classeur.maximum_exact_semelle) : la ligne s'écrit à
+    # son t exact (là où l'effort tranchant s'annule dans la zone chargée), sans la cellule C115 du classeur (101 points)
+    tt = r.exact_semelle["t"]
     soll_s = [
         _pp("pp", sm["b"], sm["h"], pps, "C44"),
         _fx("P", "R", (("R", "R_A,max poutre support", r["support.dim.RA_max"]),), Pc, "kN", 1, "C104"),
@@ -458,7 +476,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
         _fx(f"M_max (CAS A), t = {tt:.2f}".replace(".", ","), "RA*(b + t*c) - pp*(a + t*c)**2/2 - P*t**2*c/2",
             (("RA", "R_A", r["semelle.cas_A.RA"]), ("b", "b_0", r["semelle.cas_A.feuille.b"]), ("t", "t", tt),
              ("c", "c", c), ("pp", "pp", pps), ("a", "a_0", r["semelle.cas_A.feuille.a"]), ("P", "P", Pc)),
-            r["semelle.cas_A.M_max"], "kN·m", 1, "C115"),
+            r["semelle.cas_A.M_max"], "kN·m", 1, None),
         _fx("V_max (CAS A)", "RA - pp*(Ls - (s - e))/2",
             (("RA", "R_A", r["semelle.cas_A.RA"]), ("pp", "pp", pps), ("Ls", "L_s", Ls), ("s", "s", s), ("e", "e", e)),
             r["semelle.cas_A.V_max"], "kN", 1, "C116"),

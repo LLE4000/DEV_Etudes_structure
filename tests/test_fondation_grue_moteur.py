@@ -13,7 +13,9 @@ VAR4, VAR8 par ``tools/transcrire_fondation_grue.py``) ; étude : ``docs/beton/F
      de M(x) (211 lignes), les maximums et leurs cas, les feuilles CAS A / CAS B, la feuille de la semelle (101 lignes).
   5. STATIQUE : la poutre sur deux appuis (statique.py), qui ne sait rien des classeurs, redonne leurs réactions,
      leurs moments et leurs efforts tranchants — sur les exemples et sur des fondations tirées au sort ; les seuls
-     écarts sont ceux que l'étude nomme (E8 : maximum lu tous les 5 cm ; E16 : moment pris sous la charge).
+     écarts sont ceux que l'étude nomme (E8 : maximum lu tous les 5 cm ; E16 : moment pris sous la charge). Décision
+     du bureau du 16/12/2026 : le moment maximal PUBLIÉ (C94, C95, C115) est le maximum EXACT ; celui du classeur,
+     au pas de ses tableaux, reste nommé (« classeur. »), et c'est lui que les § 3 et 4 comparent aux cellules.
   6. FORMULES : chaque formule imprimée (note, fenêtres de calcul) se retrouve à 1e-9 à partir de ses seuls termes,
      et à l'arrondi d'affichage près avec les nombres tels qu'ils sont imprimés (kit des notes) ; et son ÉCRITURE
      (``ecriture.py``) : la chaîne IMPRIMÉE, relue caractère par caractère, vaut le gabarit ; chaque symbole y est écrit
@@ -236,6 +238,20 @@ def controles(mods) -> list:
                         r.append(f"support {k} : M max du tableau {col['M_max']} loin de l'exact {exact}")
                     if abs(q.RA + q.RB - col["P1"] - col["P2"] - rel["pp.support"] * tab["geometrie"]["L"]) > 1e-6:
                         r.append(f"support {k} : équilibre vertical")
+            # (décision du bureau du 16/12/2026) le moment maximal PUBLIÉ est le maximum EXACT de toutes les colonnes de
+            # tous les sous-cas (M éq : M hor éq + M exact, colonne par colonne) et le CAS A publié de la semelle est
+            # exact ; ceux du classeur, au pas de ses tableaux, restent nommés « classeur. » et ne les dépassent jamais
+            mx = [(S.poutre_support(Lc, a, b, e, k, c_["P1"], c_["P2"], rel["pp.support"]).extremes()["M_max"]["valeur"], c_["M_hor_eq"])
+                  for k, tab in rel.tableaux.items() for c_ in tab["colonnes"]]
+            ex_, ex_eq = max(m_ for m_, _ in mx), max(m_ + h_ for m_, h_ in mx)
+            sem = S.poutre_deux_pieux(f["semelle"]["L"] / 100, f["pieux"]["entraxe"] / 100, f["e_semelle"] / 100,
+                                      rel["semelle.charge"], rel["pp.semelle"], f["c_appui"] / 100)["A"].extremes()["M_max"]["valeur"]
+            for nom_, publie, exact_, cl_ in (("M max", "support.dim.M_max", ex_, "classeur.support.dim.M_max"),
+                                              ("M max éq", "support.dim.M_max_eq", ex_eq, "classeur.support.dim.M_max_eq"),
+                                              ("CAS A de la semelle", "semelle.cas_A.M_max", sem, "classeur.semelle.cas_A.M_max")):
+                if not proche(rel[publie], exact_) or rel[cl_] > exact_ * (1 + 1e-9) or publie in rel.cellules:
+                    r.append(f"{nom_} publié {rel[publie]} : n'est pas le maximum exact {exact_} (classeur {rel[cl_]}), "
+                             f"ou porte encore une cellule")
         for n, a_, b_ in paires:
             if not proche(a_, b_, 1e-8):
                 r.append(f"statique ≠ classeur ({t}) {n} : {a_} ≠ {b_}")
@@ -335,6 +351,26 @@ def controles(mods) -> list:
             r.append("écart E10 (semelle du côté b) : quatre semelles et a ≠ b seulement")
         if "E8" not in codes("BASE", dist_a=47.0) or "E8" in eb:
             r.append("écart E8 (maximum lu tous les 5 cm) : quand le pied n'est pas sur le pas du tableau")
+        # (décision du bureau du 16/12/2026) FGE-05 — Greenwood, a = 75,5 cm, h = 89,43 cm, 12Ø20 : le pied de la grue
+        # tombe ENTRE deux points du tableau (x = 0,955 m depuis l'appui A du sous-cas A.a, entre 0,95 et 1,00 m). Le
+        # classeur lit 935,66 kN·m (nommé), le module publie l'exact 937,37 kN·m ; armatures inf. : OK au classeur,
+        # LIMITE publié ; E8 le dit et ne « change » plus le verdict ; la ligne s'écrit au pied, x = 0,955 m
+        f5 = E.exemple("GWW")
+        for ch_, v_ in (("dist_a", 75.5), ("support/h", 89.43), ("support/inf/0/n", 12)):
+            E.poser(f5, ch_, v_)
+        r5 = M.verifier(f5)
+        v5 = r5["valeurs"]
+        e85 = [x_ for x_ in r5["ecarts"] if x_["code"] == "E8" and x_["cellule"] == "C94"]
+        fx5 = [fx for b_ in r5["blocs"] for fx in b_["sollicitations"] if fx["nom"].startswith("M_max —")]
+        if not (proche(v5["support.dim.M_max"], 937.3713124078, 1e-12) and proche(v5["classeur.support.dim.M_max"], 935.6563800147, 1e-12)
+                and (v5["etat.support.inf"], v5["classeur.etat.support.inf"]) == ("LIMITE", "OK")
+                and len(e85) == 1 and not e85[0]["change_verdict"] and proche(e85[0]["classeur"], 935.6563800147, 1e-12)
+                and proche(e85[0]["redemontre"], 937.3713124078, 1e-12)
+                and "armatures inf. : le classeur dirait OK ; publié : LIMITE" in e85[0]["message"]
+                and len(fx5) == 1 and any(t_[0] == "x" and abs(t_[2] - 0.955) < 1e-12 for t_ in fx5[0]["termes"])):
+            r.append(f"FGE-05 : M max publié {v5.get('support.dim.M_max')} (attendu l'exact 937,37), classeur "
+                     f"{v5.get('classeur.support.dim.M_max')}, états {v5.get('etat.support.inf')} / "
+                     f"{v5.get('classeur.etat.support.inf')}, E8 {e85}, ligne {[f_['termes'] for f_ in fx5]}")
         if "E16" in e8 or "E5" in e4:
             r.append("écarts E16 / E5 : signalés sans raison")
     except Exception as err:  # noqa: BLE001
@@ -472,8 +508,11 @@ ATTENDUES = (
     ("BASE", "C257", "Ω_perfos = H_pied/150 = 49,439 × 10³/150 = 330 mm²"),
     ("BASE", "C189", "·(d − enrobage)/V_max = 4 × π × (12/2)² × 333,33 × (688 − 40)/(602,17 × 10³) = 162 mm"),
     ("VAR4", "C37", "M_min (CAS A) = −P·e − pp·e²/2 = −474 × 0,15 − 11,25 × 0,15²/2 = −71,2 kN·m"),
-    ("GWW", "C94", "= R_A·x − pp·x²/2 − P_1·(x − a') = 1032,4 × 1,15 − 24,5 × 1,15²/2 − 1004 × (1,15 − 0,45) = 468,3 kN·m"),
-    ("GWW", "C128", "Ω_inf = M_max,éq/(σ_adm·0,9·d) = 470,5 × 10⁶/(333,33 × 0,9 × 638) = 2458 mm²"),
+    # (lot DH, 16/12/2026, le test SUIT la décision du bureau : le moment maximal publié est EXACT — la ligne s'écrit au
+    #  sommet où l'effort tranchant s'annule, x = 1,1596 m au lieu du point de grille 1,15 m, et ne porte plus les cellules
+    #  C94 et C128 du classeur : elle se cherche par son nom, « nom:… »)
+    ("GWW", "nom:M_max —", "= R_A·x − pp·x²/2 − P_1·(x − a') = 1032,4 × 1,1596 − 24,5 × 1,1596²/2 − 1004 × (1,1596 − 0,45) = 468,3 kN·m"),
+    ("GWW", "nom:Ω_inf", "Ω_inf = M_max,éq/(σ_adm·0,9·d) = 470,5 × 10⁶/(333,33 × 0,9 × 638) = 2458 mm²"),
     ("BASE", "C224", "h_calc,A = √(M_A/(μ·D·σ'_b)) = √(36,883 × 10⁶/(0,1708 × 410 × 12,96)) = 202 mm"),
 )
 _SYMBOLE_SEUL = re.compile(r"/\(([^()\s·×+−/*-]+)\)")
@@ -523,7 +562,7 @@ def fautes_ecriture(W) -> list:
     # 6. ce qui doit se lire, à la lettre
     for nom, cellule_, attendu in ATTENDUES:
         ecrites = [" = ".join(W.morceaux(fx)[0] + [W.morceaux(fx)[1]]) for fx in formules_de(RESULTATS_ECRITURE[CLASSEURS.index(nom)])
-                   if fx.get("cellule") == cellule_]
+                   if (fx["nom"].startswith(cellule_[4:]) if cellule_.startswith("nom:") else fx.get("cellule") == cellule_)]
         if not ecrites or not any(e.endswith(attendu) for e in ecrites):
             r.append(f"écriture attendue ({nom} {cellule_}) : « {attendu} » — écrit : {ecrites[:1]}")
     return r
@@ -665,6 +704,23 @@ MUTATIONS = (
     ("enveloppe de la poutre support : les sommets des colonnes ne sont plus sur la grille (« x = 5,21 m » pour 5,18 m)",
      [("moteur", "        if debut + S.EPS < x < fin - S.EPS:\n            out.append(x)", "        if False:\n            out.append(x)")]),
     ("refus levé : e ≥ a admis", [("entree", '_exiger(out["dist_a"] - out["e_support"] >= 0 and out["dist_b"] - out["e_support"] >= 0,', '_exiger(True or out["dist_a"] - out["e_support"] >= 0,')]),
+    # (décision du bureau du 16/12/2026 : le moment maximal publié est EXACT)
+    ("M max publié = celui du classeur, lu tous les 5 cm",
+     [("classeur", 'C94 = r.publie("support.dim.M_max", "C94", r.exact_support["M_max"]["valeur"])',
+       'C94 = r.publie("support.dim.M_max", "C94", r["classeur.support.dim.M_max"])')]),
+    ("M max éq publié = celui du classeur",
+     [("classeur", 'C95 = r.publie("support.dim.M_max_eq", "C95", r.exact_support["M_max_eq"]["valeur"])',
+       'C95 = r.publie("support.dim.M_max_eq", "C95", r["classeur.support.dim.M_max_eq"])')]),
+    ("CAS A de la semelle publié en 101 points", [("classeur", 'r.publie("semelle.cas_A.M_max", "C115", r.exact_semelle["valeur"])',
+                                                    'r.publie("semelle.cas_A.M_max", "C115", max(Mt))')]),
+    ("flexion publiée de la poutre support calculée sur le moment du classeur",
+     [("classeur", '                               ("", C94, C95, r.publie)):',
+       '                               ("", r["classeur.support.dim.M_max"], r["classeur.support.dim.M_max_eq"], r.publie)):')]),
+    ("ligne du M max écrite au point de la grille du classeur (l'argmax du tableau)",
+     [("formules", 'col, g, x = t["colonnes"][ex["colonne"]], t["geometrie"], ex["x"]',
+       'col, g, x = t["colonnes"][ex["colonne"]], t["geometrie"], max(range(K.N_X), key=lambda k: t["colonnes"][ex["colonne"]]["M"][k]) / 20')]),
+    ("ligne du CAS A de la semelle écrite au point de la feuille (l'argmax des 101 points)",
+     [("formules", 'tt = r.exact_semelle["t"]', 'tt = max(range(K.N_T), key=lambda k_: r.M_semelle[k_]) / 100')]),
 )
 TEMOIN = [("classeur", "# --- CAS A : pieu rentré de e", "# --- CAS A (témoin) : pieu rentré de e")]
 survivants, comptes = [], []

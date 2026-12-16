@@ -83,8 +83,8 @@ l'engin le suit (PL-E04).
 parts de l'annexe C si elles sont fournies et si les joints sont clavetés ou le plancher chapé
 (flexion seulement), tranchant à `part_tranchant_element` sur l'élément chargé (P-3, défaut 100 % ; une part plus
 petite ne part qu'aux voisins qui reçoivent une part de l'annexe C, sinon la réaction reste entière, § 11) ;
-M cherché aux abscisses des charges, à mi-portée et sur une grille au pas L/60 (son maximum tombe
-entre la charge et la mi-portée, § 10), V aux appuis ; les efforts sollicitants comptent les
+M cherché aux abscisses des charges et, entre deux charges, là où l'effort tranchant de la combinaison s'annule —
+le maximum EXACT (son maximum tombe entre la charge et la mi-portée, § 10) —, V aux appuis ; les efforts sollicitants comptent les
 **poids propres** (`g + chape`, part G) et les charges de chantier (`q_presentes` et charges
 concentrées × φ, part Q). **Résistances de calcul** (nature Rd) : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd avec
 γG = 1,35 et γQ = 1,5 (P-2, tranché le 02/11/2026 — plus de « ÷ 1,5 uniforme », qui pondérait le poids
@@ -375,10 +375,21 @@ une charge concentrée hors du milieu, le maximum de M_Ed = 1,35·M_G + 1,5·M_Q
 charge et la mi-portée dès que la pente du réparti à la charge, w_Ed·(L/2 − a), dépasse celle du
 terme concentré, γQ·φ·P·a/L : sur le cas A (roue de 12 kN, φ 1,4, à 2,00 m d'une portée de 7,20 m
 sous 2,90 + 1,00 kN/m²), 71,08 kN·m en x = 2,52 m contre 70,19 à la charge — **−1,3 %**. Le moteur
-regarde désormais aussi une grille au pas L/60 (`verification._sections`, hourdis et dalles) ; sur
-les cas gelés, M_Ed monte jusqu'à +3,2 % et deux statuts passent d'« ok » à « attention ». Le verrou
-du moteur emploie un cas dont l'optimum analytique x* = L/2 − γQ·φ·P·a/(L·w_Ed) est intérieur ; le
-test de validation exige que le cas A ne culmine ni à la charge ni à mi-portée.
+a ensuite regardé une grille au pas L/60 ; sur les cas gelés, M_Ed monte jusqu'à +3,2 % et deux statuts
+passent d'« ok » à « attention ». Le verrou du moteur emploie un cas dont l'optimum analytique
+x* = L/2 − γQ·φ·P·a/(L·w_Ed) est intérieur ; le test de validation exige que le cas A ne culmine ni à la charge
+ni à mi-portée.
+
+**Le maximum exact (16/12/2026).** La grille au pas L/60 manquait encore le sommet tombé entre deux de ses points
+(jusqu'à w·(L/120)²/2, +0,028 %). Le moteur évalue désormais M aux charges, aux appuis et, intervalle par intervalle
+entre deux charges, là où l'effort tranchant s'annule (`diffusion.abscisses_moment_max`, `verification._sections`) : sur
+chaque intervalle M est une parabole de courbure −w, son maximum est à un bout ou à ce zéro — EXACT. Pour un hourdis,
+c'est le V de la combinaison dont on prend le maximum (γG·w_g + γQ·w_q et les charges de FLEXION de l'élément), pas le
+tranchant vérifié (qui porte la part P-3). Pour une dalle, M_Ed est le maximum sur x d'un maximum sur y (les
+créneaux) : le zéro est celui de CHAQUE bande de y où l'ensemble des créneaux présents ne change pas
+(`diffusion.bandes_creneaux`), pas celui de la somme des charges — deux charges de 10 kN en (1 ; 0,75) et (5 ; 3,25)
+sur une dalle de 6 × 4 m (w = 10 kN/m², b_m = 1 m) donnent 1 805/36 = 50,139 kN·m/m, la grille et le zéro de la
+somme 50,133. Sur les cas gelés, M_Ed monte au plus de +0,015 % (`tests/ref_chp.json`).
 
 Ce que la validation **ne couvre pas** : les formules béton armé de l'application (reproduites, pas
 jugées), le coefficient k du Heft 240 en flexion, les parts de l'annexe C et la résistance du joint
