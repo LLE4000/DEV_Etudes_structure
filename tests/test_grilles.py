@@ -10,13 +10,18 @@ DITE, avec sa raison.
 
 CE QUE LA GARDE CHERCHE (``sites``), fonction par fonction, sans rien exécuter :
 - une GRILLE : une subdivision régulière (« [a + (b − a)·i/n for i in range(n + 1)] », « {L·k/n for k in range(1, n)} »,
-  linspace, une boucle « for i in range(n): x = i/20 »), une fonction du même fichier qui en RENVOIE une, ou une
-  ENVELOPPE du moteur (« M_max », « V_min »… : les efforts lus sur la grille de la barre) ;
-- ce qui en DÉRIVE : une liste faite sur une grille, remplie dans une boucle sur une grille, ou reçue en paramètre
-  d'une fonction du même fichier qui l'a reçue ainsi ;
-- les SITES : un max, min, any, all ou sorted pris sur une grille ou ce qui en dérive ; max ou min passé comme
-  valeur à côté d'une grille (« for vals, choisir in ((hauts, max), (bas, min)) ») ; un SIGNE comparé entre deux
-  points voisins d'une grille (« rs[j] * rs[j + 1] < 0 »).
+  linspace, une boucle « for i in range(n): x = i/20 », une boucle « while x <= L: … x += L/50 »), l'union ou la
+  CONCATÉNATION d'une grille et d'une autre liste (« grille + sections »), une fonction du même fichier qui en RENVOIE
+  une, ou une ENVELOPPE du moteur (« M_max », « V_min »… : les efforts lus sur la grille de la barre) ;
+- ce qui en DÉRIVE : une liste faite sur une grille, remplie dans une boucle sur une grille, le résultat d'un appel qui
+  prend une grille (« f(xs) », « np.abs(f(np.linspace(…))) »), ou reçue en paramètre d'une fonction du même fichier qui
+  l'a reçue ainsi ;
+- les SITES : un max, min, any, all pris sur une grille ou ce qui en dérive — appelé (« max(…) », « np.max(…) ») ou
+  en MÉTHODE (« ….max() », « .argmax() ») —, « sorted(…)[0] » ou « [-1] » ; un maximum TENU À LA MAIN dans une boucle
+  sur une grille (« if m > M: M = m », « m = max(m, f(x)) ») ; max ou min passé comme valeur à côté d'une grille
+  (« for vals, choisir in ((hauts, max), (bas, min)) ») ; un SIGNE comparé entre deux points voisins d'une grille
+  (« rs[j] * rs[j + 1] < 0 »). (Les formes en méthode, en concaténation, en « while » et en « sorted(…)[-1] » : constat
+  de relecture du 16/12/2026.)
 Chaque site est soit JUSTIFIÉ (``JUSTIFIES`` : la liste écrite ici, avec sa raison), soit au REGISTRE
 (tests/donnees/registres/grilles.json : les sites de 38a8e33 qui attendent leur correction — K7.1, K7.2 — ou une
 réponse du propriétaire — Q5, Q6). Tout autre site rougit.
@@ -74,6 +79,9 @@ JUSTIFIES = {
         "dessin : la déformée du mode est normée à son plus grand point pour être tracée ; aucune valeur publiée",
     ("acier/garde_corps/fixation.py", "platine_laterale", "max"):
         "géométrie : la subdivision EST la rangée de boulons (un pas régulier) ; le boulon le plus éloigné est exact",
+    ("acier/soudures/arc.py", "ProfilArc.extremums", "max"):
+        "soudures : l'ÉCHELLE d'une forme (sa plus grande valeur absolue sur la grille) ne sert qu'à la tolérance d'une "
+        "comparaison ; le maximum lui-même est affiné par section d'or autour de la grille (_maximum)",
     **{("rdm/geometrie_plane.py", "Arc.boite", sorte):
        "géométrie : la boîte d'un arc se lit à ses bouts et à ses angles cardinaux, où sont ses extrêmes — exacte par construction"
        for sorte in ("max", "min")},
@@ -81,6 +89,11 @@ JUSTIFIES = {
 
 ENVELOPPES = {"M_max", "M_min", "V_max", "V_min", "N_max", "N_min", "f_max", "f_min", "My_max", "My_min", "Vz_max", "Vz_min"}
 REDUCTIONS = {"max", "min", "any", "all"}
+# les mêmes réductions en MÉTHODE ou par numpy (« xs.max() », « np.amax(xs) », « .argmax() »)
+METHODES = {"max": "max", "min": "min", "argmax": "max", "argmin": "min", "amax": "max", "amin": "min",
+            "nanmax": "max", "nanmin": "min", "any": "any", "all": "all"}
+# un appel qui prend une grille et NE rend PAS une collection de valeurs lues sur elle (un compte, une somme…)
+NON_DERIVES = {"len", "sum", "range", "enumerate", "zip", "print", "isinstance", "id", "hash", "bool", "int", "str"}
 
 
 # ====================================================================== la lecture de l'arbre
@@ -109,6 +122,20 @@ def _reguliere(elt, var: str) -> bool:
                 (var in _noms_directs(b.left) or var in _noms_directs(b.right)):
             return True
     return False
+
+
+def _pas_constant(w):
+    """La variable d'une boucle « while x <= L: … x += L/50 » à PAS CONSTANT et FRACTIONNAIRE (un quotient, un nombre
+    décimal : une subdivision — un compteur « k += 1 » n'en est pas une), qui ne lit pas x ; ou None."""
+    noms_test = {x.id for x in ast.walk(w.test) if isinstance(x, ast.Name)}
+    for a in ast.walk(w):
+        if isinstance(a, ast.AugAssign) and isinstance(a.op, (ast.Add, ast.Sub)) and isinstance(a.target, ast.Name) \
+                and a.target.id in noms_test and a.target.id not in _noms(a.value):
+            fraction = any(isinstance(b, ast.BinOp) and isinstance(b.op, ast.Div) for b in ast.walk(a.value)) or \
+                (isinstance(a.value, ast.Constant) and isinstance(a.value.value, float))
+            if fraction:
+                return a.target.id
+    return None
 
 
 def _gen_range(g) -> bool:
@@ -160,7 +187,7 @@ class _Fichier:
                 return self._expr_grille(e.args[0], f)
             if nom in self.fn_grilles or any(k.split(".")[-1] == nom for k in self.fn_grilles):
                 return True
-        if isinstance(e, ast.BinOp) and isinstance(e.op, ast.BitOr):
+        if isinstance(e, ast.BinOp) and isinstance(e.op, (ast.BitOr, ast.Add)):
             return self._expr_grille(e.left, f) or self._expr_grille(e.right, f)
         if isinstance(e, ast.Name):
             return e.id in f.grilles
@@ -182,6 +209,11 @@ class _Fichier:
         if isinstance(e, ast.Call) and isinstance(e.func, ast.Name) and e.func.id in ("sorted", "list", "tuple", "set", "reversed",
                                                                                        "zip", "enumerate", "abs"):
             return any(self._expr_derive(a, f) for a in e.args)
+        if isinstance(e, ast.Call):                      # « f(xs) », « np.abs(f(grille)) » : des valeurs lues sur la grille
+            nom = e.func.attr if isinstance(e.func, ast.Attribute) else (e.func.id if isinstance(e.func, ast.Name) else "")
+            if nom not in NON_DERIVES and nom not in METHODES and nom not in REDUCTIONS \
+                    and any(self._expr_derive(a, f) for a in e.args):
+                return True
         return False
 
     def _propager(self, f: _Fonction) -> bool:
@@ -202,6 +234,13 @@ class _Fichier:
                     f.grilles.update(noms)
                 elif self._expr_derive(n.value, f):
                     f.derives.update(noms)
+            elif isinstance(n, ast.While) and _pas_constant(n):
+                v = _pas_constant(n)
+                f.grilles.add(v)
+                for a in ast.walk(n):
+                    if isinstance(a, ast.Call) and isinstance(a.func, ast.Attribute) and a.func.attr in ("append", "extend", "add") \
+                            and isinstance(a.func.value, ast.Name):
+                        f.derives.add(a.func.value.id)
             elif isinstance(n, ast.For):
                 sur_grille = self._expr_derive(n.iter, f)
                 if not sur_grille and isinstance(n.iter, ast.Call) and isinstance(n.iter.func, ast.Name) \
@@ -264,19 +303,24 @@ class _Fichier:
                     # (une réduction sur UNE collection ; « max(a, b) » borne deux nombres)
                     if self._expr_derive(n.args[0], f):
                         out.append((f.nom, n.func.id, n.lineno, ast.unparse(n)[:140]))
+                elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in METHODES \
+                        and ((not n.args and self._expr_derive(n.func.value, f))
+                             or (len(n.args) == 1 and self._expr_derive(n.args[0], f))):
+                    # « xs.max() », « np.abs(f(xs)).max() », « np.amax(xs) »
+                    out.append((f.nom, METHODES[n.func.attr], n.lineno, ast.unparse(n)[:140]))
+                elif isinstance(n, ast.Subscript) and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Name) \
+                        and n.value.func.id == "sorted" and n.value.args and self._expr_derive(n.value.args[0], f) \
+                        and ast.unparse(n.slice) in ("0", "-1"):
+                    out.append((f.nom, "sorted[0|-1]", n.lineno, ast.unparse(n)[:140]))
+                elif isinstance(n, ast.While) and _pas_constant(n):
+                    out += [(f.nom, s_, ln_, src_) for s_, ln_, src_ in _a_la_main(n)]
                 elif isinstance(n, ast.Tuple) and any(isinstance(e, ast.Name) and e.id in ("max", "min") for e in n.elts) \
                         and any(self._expr_derive(e, f) for e in n.elts if not (isinstance(e, ast.Name) and e.id in ("max", "min"))):
                     out.append((f.nom, "max/min en valeur", n.lineno, ast.unparse(n)[:140]))
                 elif isinstance(n, ast.For) and self._expr_derive(n.iter, f):
-                    # un MAXIMUM tenu à la main dans une boucle sur une grille : « if m > M_max: M_max = m »
-                    for i in ast.walk(n):
-                        if isinstance(i, ast.If) and isinstance(i.test, ast.Compare) and \
-                                any(isinstance(o, (ast.Gt, ast.Lt, ast.GtE, ast.LtE)) for o in i.test.ops):
-                            lus = {x.id for x in ast.walk(i.test) if isinstance(x, ast.Name)}
-                            ecrits = {t.id for a in i.body if isinstance(a, ast.Assign) for c in a.targets
-                                      for t in ast.walk(c) if isinstance(t, ast.Name)}
-                            if lus & ecrits:
-                                out.append((f.nom, "max à la main", i.lineno, ast.unparse(i.test)[:140]))
+                    # un MAXIMUM tenu à la main dans une boucle sur une grille : « if m > M_max: M_max = m »,
+                    # « m = max(m, f(x)) »
+                    out += [(f.nom, s_, ln_, src_) for s_, ln_, src_ in _a_la_main(n)]
                 elif isinstance(n, ast.Compare):
                     # un SIGNE entre deux points voisins : « rs[j] * rs[j + 1] < 0 », « rs[j] == 0.0 »
                     subs = [x for x in ast.walk(n) if isinstance(x, ast.Subscript) and isinstance(x.value, ast.Name)
@@ -284,6 +328,25 @@ class _Fichier:
                     if len(subs) >= 2 and any(isinstance(x, ast.BinOp) and isinstance(x.op, ast.Mult) for x in ast.walk(n)):
                         out.append((f.nom, "signe voisin", n.lineno, ast.unparse(n)[:140]))
         return out
+
+
+def _a_la_main(boucle):
+    """Les maximums tenus à la main dans une boucle : « if m > M: M = m » et le max courant « m = max(m, …) »."""
+    out = []
+    for i in ast.walk(boucle):
+        if isinstance(i, ast.If) and isinstance(i.test, ast.Compare) and \
+                any(isinstance(o, (ast.Gt, ast.Lt, ast.GtE, ast.LtE)) for o in i.test.ops):
+            lus = {x.id for x in ast.walk(i.test) if isinstance(x, ast.Name)}
+            ecrits = {t.id for a in i.body if isinstance(a, ast.Assign) for c in a.targets
+                      for t in ast.walk(c) if isinstance(t, ast.Name)}
+            if lus & ecrits:
+                out.append(("max à la main", i.lineno, ast.unparse(i.test)[:140]))
+        elif isinstance(i, ast.Assign) and isinstance(i.value, ast.Call) and isinstance(i.value.func, ast.Name) \
+                and i.value.func.id in ("max", "min") and len(i.value.args) >= 2:
+            cibles = {t.id for c in i.targets for t in ast.walk(c) if isinstance(t, ast.Name)}
+            if cibles & {a.id for a in i.value.args if isinstance(a, ast.Name)}:
+                out.append(("max à la main", i.lineno, ast.unparse(i)[:140]))
+    return out
 
 
 def sites(fichiers=None) -> list:
@@ -326,6 +389,18 @@ def _regle():
          "def e(L, a, f):\n    xs = s(L, a)\n    M = 0.0\n    for x in xs:\n        m = f(x)\n        if m > M:\n            M = m\n    return M\n",
          [("e", "max à la main")]),
         ("def e(xs, f):\n    return max(f(x) for x in xs)\n", []),                     # une liste quelconque : pas une grille
+        # (constat de relecture du 16/12/2026 : numpy en méthode, while à pas constant, sorted(…)[-1], grille + liste)
+        ("def e(f, L):\n    import numpy as np\n    xs = np.linspace(0.0, L, 51)\n    return float(np.abs(f(xs)).max())\n",
+         [("e", "max")]),
+        ("def e(f, L):\n    x, m = 0.0, 0.0\n    while x <= L:\n        m = max(m, abs(f(x)))\n        x += L / 50\n    return m\n",
+         [("e", "max à la main")]),
+        ("def e(f, L):\n    return sorted(abs(f(L * i / 50)) for i in range(51))[-1]\n", [("e", "sorted[0|-1]")]),
+        ("def e(C, a, b, xs):\n    pts = [a + (b - a) * i / 24 for i in range(25)] + [x for x in xs if a < x < b]\n    m = 0.0\n"
+         "    for x in pts:\n        v = C(x)\n        if abs(v) > abs(m):\n            m = v\n    return m\n", [("e", "max à la main")]),
+        ("def e(flux, frames):\n    i, k = 0, 0\n    while k < len(flux):\n        if i >= len(frames):\n            i = 0\n        k += 1\n",
+         []),                                                                  # un compteur n'est pas une subdivision
+        ("def e(f, L):\n    import numpy as np\n    return np.amax(f(np.linspace(0, L, 21)))\n", [("e", "max")]),
+        ("def e(xs):\n    return len(xs) + sum(xs)\n", []),
         ("def e(a):\n    return max(a, 0.0)\n", []),
         ("def e(n):\n    return max(range(n))\n", []),
     ]

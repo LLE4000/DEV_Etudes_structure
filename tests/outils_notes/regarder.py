@@ -3,7 +3,7 @@
 rendue la ligne ou le dessin fautif, et poser les recadrages sur des PLANCHES PNG — pour juger à l'œil chaque faute
 (une fausse faute est un défaut du juge).
 
-    python3.12 tests/outils_notes/regarder.py <garde> <n> <dossier de sortie> [graine]
+    python3.12 tests/outils_notes/regarder.py <garde> <n> <dossier de sortie> [graine] [expression]
 
 Les planches : ``<garde>_<k>.png`` (dix recadrages par planche, chacun sous son identité : document, motif, texte)."""
 import os
@@ -31,7 +31,12 @@ def _rect(nom, doc, motif, texte, page, ou):
         xs, ys = ou[0::2], ou[1::2]
         return (min(xs) - 14, min(ys) - 10, max(xs) + 14, max(ys) + 10)
     for ln in p["lignes"]:
-        if ln[4] == texte:
+        if ln[4] == texte or RG.sans_chiffres(ln[4]) == RG.sans_chiffres(texte):
+            bs = [p["etiquettes"][i]["boite"] for i in ln[5] if p["etiquettes"][i]["boite"]]
+            if bs:                          # (l'encre de ses étiquettes : une ligne EN TRAVERS se recadre aussi)
+                t = ln[3]
+                return (min(b[0] for b in bs) - 6, min(b[1] for b in bs) - 0.6 * t, max(b[2] for b in bs) + 6,
+                        max(b[3] for b in bs) + 0.6 * t)
             return (ln[0] - 6, ln[1] - 1.4 * ln[3], ln[2] + 6, ln[1] + 0.6 * ln[3])
     return (0, 0, p["w"], min(p["h"], 120))
 
@@ -39,9 +44,13 @@ def _rect(nom, doc, motif, texte, page, ou):
 def main():
     nom, n, sortie = sys.argv[1], int(sys.argv[2]), sys.argv[3]
     graine = int(sys.argv[4]) if len(sys.argv) > 4 else 20261216
-    os.makedirs(sortie, exist_ok=True)
+    choix = sys.argv[5] if len(sys.argv) > 5 else None          # (une expression : seules les entrées dont le motif ou le
+    os.makedirs(sortie, exist_ok=True)                          #  texte la contiennent sont tirées)
     m = CO.assurer()
     reg = RG.charger(nom)
+    if choix:
+        import re
+        reg = [e for e in reg if re.search(choix, e["motif"] + " ¦ " + e["texte"] + " ¦ " + e["document"])]
     tirees = random.Random(graine).sample(reg, min(n, len(reg)))
     docs = {d.id: d for d in CO.documents(m)}
     J = G.JUGES[nom]
@@ -53,7 +62,7 @@ def main():
             fs = J.fautes(d, avec if d.meta.get("sans") else None)
         else:
             fs = J.fautes(d)
-        ou = next((f[3] for f in fs if f[0] == e["motif"] and f[1] == e["texte"]), None)
+        ou = next((f[3] for f in fs if f[0] == e["motif"] and RG.sans_chiffres(f[1]) == RG.sans_chiffres(e["texte"])), None)
         page = e["page"] or 1
         r = _rect(nom, d, e["motif"], e["texte"], page, ou)
         with pymupdf.open(stream=d.pdf(), filetype="pdf") as pdf:

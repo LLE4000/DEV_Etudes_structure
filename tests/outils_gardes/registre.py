@@ -11,7 +11,9 @@ lire (module, cas, texte…)}. La garde compare ce qu'elle trouve au registre, c
   rouge aussi, jusqu'à ce que le registre la retire (``outils/registres_gardes.py --retirer <garde>``) : le registre
   dit toujours exactement ce qui reste ;
 - le registre ne GRANDIT jamais : chaque clé (et son « n ») doit être dans le registre tel que le commit qui l'a CRÉÉ
-  l'a versé (lu par git) — une entrée ajoutée à la main pour faire passer une faute nouvelle rougit.
+  l'a versé (lu par git) — une entrée ajoutée à la main pour faire passer une faute nouvelle rougit ; une BORNE (l'écart
+  relatif qu'une faute ne doit pas dépasser) ne monte pas non plus au-dessus de celle de la création (constat de relecture
+  du 16/12/2026 : l'outil qui « ne fait que rétrécir » relevait les bornes, et une aggravation passait au vert).
 
 Le registre est écrit la PREMIÈRE fois par l'outil hors suite (``outils/registres_gardes.py --ecrire``), jamais par une
 suite ; l'outil refuse ensuite d'y ajouter quoi que ce soit."""
@@ -67,14 +69,57 @@ def a_la_creation(nom: str):
         return None
 
 
+TOL_BORNE = 1e-9
+
+
+def bornes(reg) -> dict:
+    """{clé: borne} des entrées qui en portent une."""
+    return {e["cle"]: e["borne"] for e in (reg or {}).get("entrees", []) if e.get("borne") is not None}
+
+
+def croissances(reg, orig) -> list:
+    """Ce qui a GRANDI de ``orig`` (le registre de la création) à ``reg`` : une clé absente, un « n » plus grand, une borne
+    plus haute. [chaîne lisible]."""
+    o, ob = comptes(orig), bornes(orig)
+    out = [k for k, n in comptes(reg).items() if n > o.get(k, 0)]
+    out += [f"{k} : borne {b:.6e} > {ob[k]:.6e} à la création" for k, b in bornes(reg).items()
+            if k in ob and b > ob[k] * (1 + TOL_BORNE) + 1e-15]
+    return sorted(out)
+
+
 def grandit(nom: str) -> list:
-    """Les clés du registre d'aujourd'hui qui n'étaient pas dans le registre à sa création (ou avec un « n » plus grand) :
-    le registre a GRANDI. [] si la création n'est pas lisible (le contrôle le dit à part)."""
+    """Les clés du registre d'aujourd'hui qui n'étaient pas dans le registre à sa création (ou avec un « n » plus grand,
+    ou une borne plus haute) : le registre a GRANDI. [] si la création n'est pas lisible (le contrôle le dit à part)."""
     reg, orig = lire(nom), a_la_creation(nom)
     if reg is None or orig is None:
         return []
-    o = comptes(orig)
-    return sorted(k for k, n in comptes(reg).items() if n > o.get(k, 0))
+    return croissances(reg, orig)
+
+
+def retirer(existant: dict, trouve: dict) -> tuple:
+    """La fusion de ``--retirer`` (outils/registres_gardes.py), une fonction pure : chaque entrée existante gardée avec
+    son « n » ramené à ce qui se reproduit, sa BORNE ramenée au plus petit de l'ancienne et de celle du jour ; rien de
+    nouveau. Rend (entrées gardées, retirées, REFUSÉES) — refusée : une faute nouvelle, plus fréquente, ou AGGRAVÉE (sa
+    borne du jour dépasse celle du registre) ; l'outil n'écrit rien quand il y en a une."""
+    gardees, retirees, refusees = [], [], []
+    connus = {e["cle"]: e for e in existant.get("entrees", [])}
+    for e in existant.get("entrees", []):
+        t = trouve.get(e["cle"])
+        n = min(e.get("n", 1), t["n"]) if t else 0
+        if n <= 0:
+            retirees.append(e["cle"])
+            continue
+        if n < e.get("n", 1):
+            retirees.append(f"{e['cle']} : {e.get('n', 1)} → {n}")
+        e2 = dict(t, n=n)
+        if e.get("borne") is not None:
+            b = t.get("borne")
+            if b is not None and b > e["borne"] * (1 + TOL_BORNE) + 1e-15:
+                refusees.append(f"{e['cle']} : AGGRAVÉE, borne {b:.6e} > {e['borne']:.6e}")
+            e2["borne"] = e["borne"] if b is None else min(e["borne"], b)
+        gardees.append(e2)
+    refusees += [k for k, t in trouve.items() if k not in connus or t["n"] > connus[k].get("n", 1)]
+    return gardees, retirees, refusees
 
 
 def _ligne(e: dict) -> str:

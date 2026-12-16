@@ -13,8 +13,8 @@ CE QUI EST COMPARÉ, à 10⁻⁹ en relatif (x : à 10⁻⁹ m près) :
 - la flèche de service retenue (statique.fleche) : f, x et le rapport L/n — sur les 35 barres de l'oracle figé, les cas
   construits et les 150 barres « dures » (graine écrite dans le JSON) ; une barre ex aequo (symétrique) accepte chacune
   des lectures que l'oracle donne à 10⁻⁶ près ;
-- les cas construits : le M_y,Ed (E-My) et le V_z,Ed (E-Vz) publiés contre le plus grand |M| et |V| exacts des
-  combinaisons (6.10) ; le M_Ed du sous-tronçon de la formule (E.1) (E-Mb) contre le plus grand |M| exact entre ses
+- les cas construits ET les 150 barres dures réduites à G + Q1 (« dure_elu/… », constat de relecture du 16/12/2026) : le
+  M_y,Ed (E-My) et le V_z,Ed (E-Vz) publiés contre le plus grand |M| et |V| exacts des combinaisons (6.10) ; le M_Ed du sous-tronçon de la formule (E.1) (E-Mb) contre le plus grand |M| exact entre ses
   bornes ; le δ de C_mi,0 (tableau A.2, E-661) contre le plus grand |w| exact de sa travée sous sa combinaison ; et
   l'EN-TÊTE des vues (api_web/profil._bande : « M Ed », « V Ed ») contre la vérification ET contre l'exact.
 
@@ -177,8 +177,13 @@ def main(argv) -> int:
     n_fige = sum(k.startswith("fige/") for k in cas)
     n_cons = sum(k.startswith("construit/") for k in cas)
     n_dur = sum(k.startswith("dure/") for k in cas)
-    chk(f"le corpus : 35 barres de l'oracle figé, 4 cas construits, 150 barres dures ({n_fige} + {n_cons} + {n_dur})",
-        (n_fige, n_cons, n_dur) == (35, 4, 150))
+    n_elu = sum(k.startswith("dure_elu/") for k in cas)
+    chk(f"le corpus : 35 barres de l'oracle figé, 6 cas construits (dont deux à maintiens, continue et débord), 150 barres "
+        f"dures, et leur ELU réduit à G + Q1 ({n_fige} + {n_cons} + {n_dur} + {n_elu})",
+        (n_fige, n_cons, n_dur, n_elu) == (35, 6, 150, 150))
+    n_elu_compare = sum(1 for c in cas.values() if c.get("elu"))
+    chk(f"l'ELU (E-My, E-Vz, en-tête des vues) est comparé à l'exact sur {n_elu_compare} barres (constat de relecture du "
+        "16/12/2026 : 4 seulement)", n_elu_compare >= 150, n_elu_compare)
     # (une valeur décimale à 12 chiffres significatifs : la référence est EXACTE à mieux que 10⁻¹¹ en relatif)
     chk("chaque valeur figée a 12 chiffres significatifs au plus",
         all(len(re.sub(r"[^0-9]", "", s.split("e")[0]).lstrip("0")) <= 12 for c in cas.values() for s_ in (c.get("service") or [])
@@ -195,6 +200,15 @@ def main(argv) -> int:
             details[k] = d
             ecarts[k] = max(e, ecarts.get(k, 0.0))
     print(f"     {n_fige + n_cons + n_dur} barres comparées à l'exact en {time.time() - t1:.1f} s ; {len(trouve)} écart(s) au-delà de 10⁻⁹")
+    # la borne ne se blanchit pas (constat de relecture du 16/12/2026) : la fusion de « --retirer » refuse une faute
+    # AGGRAVÉE et garde la plus petite borne ; « le registre n'a pas grandi » voit une borne relevée
+    _ex = {"entrees": [{"cle": "x", "n": 1, "borne": 1e-4}, {"cle": "y", "n": 1, "borne": 1e-3}]}
+    _g, _r, _ref = RG.retirer(_ex, {"x": {"cle": "x", "n": 1, "borne": 1.98}, "y": {"cle": "y", "n": 1, "borne": 5e-4}})
+    chk("--retirer refuse une faute AGGRAVÉE (sa borne monte) et garde la plus petite borne d'une faute qui s'améliore",
+        len(_ref) == 1 and _ref[0].startswith("x : AGGRAVÉE") and [e["borne"] for e in _g] == [1e-4, 5e-4], (_g, _ref))
+    chk("« le registre n'a pas grandi » voit une borne relevée au-dessus de celle de la création",
+        RG.croissances({"entrees": [{"cle": "x", "n": 1, "borne": 1.98}]}, _ex) != [] and
+        RG.croissances({"entrees": [{"cle": "x", "n": 1, "borne": 1e-4}]}, _ex) == [])
     RG.controler(chk, NOM, trouve, lambda k: f"{k} — {details.get(k, '')}")
     # une faute du registre ne s'AGGRAVE pas : son écart relatif reste sous la borne que le registre a gardée
     bornes = {e["cle"]: e.get("borne") for e in (RG.lire(NOM) or {}).get("entrees", [])}

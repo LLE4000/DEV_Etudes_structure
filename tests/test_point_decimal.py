@@ -108,7 +108,8 @@ def _decimale(champ) -> str:
     return C.nb(p, 6)
 
 
-# les états PROVOQUÉS : (module, cas de départ — None : la note neuve —, chemin, valeur tapée, ce qui est provoqué) ;
+# les états PROVOQUÉS : (module, cas de départ — None : la note neuve —, chemin, valeur tapée, ce qui est provoqué) ; une
+# provocation en PLUSIEURS pas : le chemin est la liste des pas [(chemin, valeur), …] et la valeur None ;
 # soudures (plan K4.1) : la ligne des lectures comparées, une gorge sous les 3 mm, des tronçons, une pénétration ;
 # plancher (plan K4.2) : le champ « Parts C.1 » tapé à la française (un REFUS est lui-même une faute de la classe)
 PROVOQUES = [
@@ -117,6 +118,11 @@ PROVOQUES = [
     ("soudures", "soudure discontinue (tronçons)", ["params", "a"], "2,5", "gorge de 2,5 mm (sous les 3 mm)"),
     ("soudures", "C3 sur poteau HEA, pénétration partielle", ["params", "p"], "6,125", "pénétration de 6,125 mm"),
     ("plancher", None, ["plancher", "hourdis", "parts_annexe_C"], "0:0,5 ; 1:0,25", "« Parts C.1 » tapé à la française"),
+    # (constat de relecture du 16/12/2026 : « direction (1.00 ; 0.00) » s'atteint en trois pas — un cordon seul, en ligne)
+    ("soudures", None, [(["config"], "C2"), (["params", "deux_cordons"], False)], None,
+     "C2, un seul cordon : les cordons alignés et la « direction (…) » de leur axe"),
+    ("soudures", None, [(["config"], "C3"), (["params", "deux_cordons"], False), (["efforts", "N"], "0")], None,
+     "C3, un seul cordon : les cordons alignés et la « direction (…) » de leur axe"),
 ]
 
 
@@ -179,7 +185,12 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
             etat = RJ.req(cle, {"action": "nouveau"})["etat"]
         else:
             etat, _rep, _ = RJ.rejouer(cle, next(c for c in M.CAS[cle] if c["nom"] == depart)["pas"])
-        r = RJ.req(cle, {"action": "modifier", "etat": etat, "chemin": chemin, "valeur": valeur})
+        pas = chemin if valeur is None else [(chemin, valeur)]
+        for ch_, v_ in pas:
+            r = RJ.req(cle, {"action": "modifier", "etat": etat, "chemin": ch_, "valeur": v_})
+            if not r.get("ok") or r.get("message"):
+                break
+            etat = r.get("etat", etat)
         ou = f"{cle} · {depart or 'note neuve'} + {quoi}"
         R.lire(cle, ou, RJ.lus(r, "provoque"))
         if not r.get("ok") or r.get("message"):

@@ -30,6 +30,11 @@ lus dans les paquets que site/web/construire.py a construits, plus ce que constr
 
 Le registre (tests/donnees/registres/formats_lus.json) : un compte par fichier et par motif, la correction du plan qui
 le fera baisser. Il est écrit par outils/registres_gardes.py, jamais par cette suite (tests/outils_gardes/registre.py).
+
+UNE BAISSE N'EST PAS TOUJOURS UNE CORRECTION (constat de relecture du 16/12/2026) : « {x:g} » remplacé par « {x} » fait
+baisser le compte, et le point reste (« 45.0 »). Chaque occurrence du registre qui a disparu est donc RECHERCHÉE dans le
+code d'aujourd'hui (même fichier, même fonction, même texte autour) : si sa valeur y est devenue NUE (sans format, ni
+l'appel d'un formateur — seuls « str(…) » et « abs(…) » d'une valeur comptent comme nus), c'est une faute (``devenus_nus``) ; la garde rougit et ``--retirer`` refuse.
 MUTATION (jouée dans une copie, 16/12/2026) : remettre « {d[0]:.2f} » dans acier/soudures/groupe._refus_axe une fois
 les soudures corrigées — le cliquet rougit, même si aucun cas n'atteint ce refus.
 """
@@ -87,7 +92,14 @@ ATTRIBUTS_LUS = {"title", "placeholder", "value", "alt", "aria-label"}
 _LETTRE = re.compile(r"[^\W\d_]")
 # la syntaxe d'une MACHINE hors balise : un chemin SVG (des commandes d'une lettre entre des nombres), une transformation
 # ou une couleur (« translate(…) », « rgba(…) »), une déclaration de style (« width:…px »)
-_CHEMIN_SVG = re.compile(r"^\s*[MLHVCSQTA]\s*[¤\x00][\s,.\-+¤\x00MLHVCSQTAZ]*$")
+# (un chemin : des commandes d'une lettre — capitales ou minuscules, constat de relecture du 16/12/2026 —, chacune suivie
+#  d'au moins un argument, valeur ou nombre écrit, sauf la fermeture Z ; il s'ouvre sur une capitale ou sur « m » ; une
+#  capitale finale sans argument est suivie de ses arguments par concaténation (« M¤ ¤ L" + " L".join(…) ») ;
+#  « t ¤ mm » n'en est pas un : « m » n'a pas d'argument)
+_ARG = r"[¤\x00\d.\-+]+"
+_CMD = r"\s*" + _ARG + r"(?:[\s,]+" + _ARG + r")*[\s,]*"
+_CHEMIN_SVG = re.compile(r"^\s*(?:[MLHVCSQTA]|m)" + _CMD + r"(?:[MLHVCSQTAmlhvcsqta]" + _CMD + r"|[Zz][\s,]*)*"
+                         r"(?:[MLHVCSQTA][\s,]*)?$")
 _FONCTIONS_SVG = re.compile(r"\b(?:translate|rotate|scale|matrix|skewX|skewY|rgba?|hsla?|calc|url)\(")
 _STYLE = re.compile(r"(?:^|[;\s\"'{])(?:width|height|left|top|right|bottom|opacity|font-size|stroke-width|line-height|"
                     r"margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|flex(?:-basis)?|min-width|max-width|min-height|max-height|gap|"
@@ -99,6 +111,9 @@ FORMATS_MACHINE = {
         "export RBAR : le nom d'un modèle d'armatures dans le fichier JSON que l'outil de plans RBAR relit (sa clé, pas une phrase)",
     ("beton/fondation_grue/export.py", "_pieux_rbar"):
         "export RBAR : le code et le nom du type de pieu dans le « types.json » de RBAR (format de l'outil de plans)",
+    ("beton/fondation_grue/export.py", "_massifs_rbar"):
+        "export RBAR : le code et le nom du type de massif dans le « types.json » de RBAR (format de l'outil de plans, comme "
+        "_pieux_rbar)",
     ("saf/fondation_grue/ecriture.py", "feuilles"):
         "fichier SAF : le texte de la feuille « Model » que SCIA relit ; ses octets ne changent pas (plan K4.6)",
 }
@@ -108,6 +123,65 @@ FORMATS_MACHINE = {
 # tests/test_api_web_assemblages.py § 14) : leur passage du point à la virgule EST la règle, pas un rattrapage
 FORMATEURS_DU_SITE = {("acier/formats.py", "F"), ("acier/formats.py", "nb"), ("api_web/commun.py", "nb"),
                       ("api_web/commun.py", "pc")}
+
+
+def _nue(fv: ast.FormattedValue) -> bool:
+    """Une valeur de f-string NUE : sans format, sans conversion repr, et qui n'est pas l'appel d'un formateur (un nom,
+    un attribut, un indice, un calcul, ou str(…) d'eux)."""
+    if fv.format_spec is not None or fv.conversion == ord("r"):
+        return False
+    v = fv.value
+    if isinstance(v, ast.Call):
+        nom = v.func.attr if isinstance(v.func, ast.Attribute) else (v.func.id if isinstance(v.func, ast.Name) else "")
+        return nom in ("str", "abs") and bool(v.args)        # (un autre appel : un formateur, ou un entier — pas jugé)
+    return isinstance(v, (ast.Name, ast.Attribute, ast.Subscript, ast.BinOp, ast.UnaryOp))
+
+
+def devenus_nus(registre) -> list:
+    """Les occurrences du registre qui ont DISPARU parce que leur valeur est devenue NUE : leur f-string est encore là
+    (même fichier, même fonction, même texte autour, la valeur marquée), sans format. [« fichier:ligne fonction : texte »]."""
+    out = []
+    par_fichier = {}
+    for e in (registre or {}).get("entrees", []):
+        f, motif = e["cle"].split(" · ", 1)
+        for o in e.get("occurrences") or []:
+            par_fichier.setdefault(f, []).append((motif, o))
+    for f, occs in sorted(par_fichier.items()):
+        if not os.path.isfile(os.path.join(RACINE, f)):
+            continue
+        with open(os.path.join(RACINE, f), encoding="utf-8") as fh:
+            arbre = ast.parse(fh.read())
+        lec = _Lecteur(f)
+        lec.visit(arbre)
+        restants = {(o["fonction"], o["texte"][:120]) for o in lec.occ}
+        nues = []
+
+        class _Nues(ast.NodeVisitor):
+            def __init__(self):
+                self.pile = []
+
+            def _def(self, n):
+                self.pile.append(n.name)
+                self.generic_visit(n)
+                self.pile.pop()
+
+            visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _def
+
+            def visit_JoinedStr(self, n):
+                for v in n.values:
+                    if isinstance(v, ast.FormattedValue) and _nue(v):
+                        nues.append((".".join(self.pile) or "<module>", _gabarit(n, v), v.lineno))
+                self.generic_visit(n)
+
+        _Nues().visit(arbre)
+        for motif, o in occs:
+            if (o["fonction"], o["texte"][:120]) in restants:
+                continue
+            for fon, g, ln in nues:
+                if fon == o["fonction"] and g.replace("\x00", "⟦" + motif + "⟧")[:160][:120] == o["texte"][:120]:
+                    out.append(f"{f}:{ln} {fon} : « {o['texte'][:90]} » — la valeur est devenue NUE (le point reste)")
+                    break
+    return out
 
 
 def _spec(fv: ast.FormattedValue) -> str:
@@ -317,6 +391,13 @@ def _regle():
         ('f\'<text x="{x:.1f}">{v:.1f} kN</text>\'', [(":.Nf", "machine"), (":.Nf", "lu")]),
         ('f\'<rect title="L = {x:g} m"/>\'', [(":g", "lu")]),
         ('f"M{x:.1f},{y:.1f} L{a:.1f},{b:.1f} Z"', [(":.Nf", "machine")] * 4),
+        ('f"M{x:.1f} {y:.1f}l{a:.1f} 7"', [(":.Nf", "machine")] * 3),
+        ('f"M{x:.1f} {y:.1f}h24"', [(":.Nf", "machine")] * 2),
+        ('f"M{x:.1f} {y:.1f}H{a:.1f}M{b:.1f} {c:.1f}v8"', [(":.Nf", "machine")] * 5),
+        ('f"t {x:g} mm"', [(":g", "lu")]),
+        ('f"t {x:g} m"', [(":g", "lu")]),
+        ('f"L {x:.2f} m"', [(":.Nf", "lu")]),
+        ('f"M{x:.1f} {y:.1f} L"', [(":.Nf", "machine")] * 2),
         ('f"translate({x:.1f},{y:.1f}) rotate({a:.1f})"', [(":.Nf", "machine")] * 3),
         ('f"width:{w:.1f}px"', [(":.Nf", "machine")]),
         ('f"{x:.1f} m"', [(":.Nf", "lu")]),
@@ -354,6 +435,9 @@ def main(argv) -> int:
     total = sum(sum(c.values()) for c in rel.values())
     print(f"     {total} formats au point dans un texte lu, dans {len(rel)} fichiers expédiés")
     RG.controler(chk, NOM, cles(rel))
+    nus = devenus_nus(RG.lire(NOM))
+    chk(f"aucun format au point du registre n'est devenu une valeur NUE (« {{x:g}} » → « {{x}} » fait baisser le compte, le "
+        f"point reste) — {len(nus)} trouvé(s)", not nus, "\n".join(nus[:20]))
     print(f"\nDurée : {time.time() - t0:.1f} s")
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:

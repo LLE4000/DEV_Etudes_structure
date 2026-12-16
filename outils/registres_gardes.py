@@ -154,6 +154,9 @@ CORRECTIONS_GRILLES = {
     ("rdm/plaques.py", "calculer"): ("hors plan — plaques : grille de 33 points puis recherche locale, jamais éprouvée sur "
                                      "plusieurs bosses (manques, classe 7)"),
     ("rdm/formulaire_plaques.py", "_max_bord"): "hors plan — plaques du formulaire : grille de 13 points sur le bord",
+    ("acier/barre/moteur.py", "_moment_extreme"): ("K7.1 — le moment d'un tronçon (sa semelle comprimée) lu sur 25 points ∪ les "
+                                                   "sections : exact quand les sections portent les racines de V (constat de "
+                                                   "relecture du 16/12/2026 : la concaténation « grille + sections »)"),
     ("acier/barre/mcr.py", "moment_critique"): ("hors plan — le M_max de M_cr : grille de 801 points ∪ sections (la quadrature de "
                                                 "M_cr est une autre classe, inventaire D)"),
 }
@@ -396,28 +399,22 @@ def main(argv) -> int:
             return 1
         print("écrit :", RG.ecrire(nom, entete, entrees))
         return 0
-    # --retirer : garder chaque entrée existante, son « n » ramené à ce qui se reproduit ; rien de nouveau
+    # --retirer : garder chaque entrée existante, son « n » ramené à ce qui se reproduit, sa borne au plus petit ; rien de
+    # nouveau, rien d'aggravé — et RIEN n'est écrit s'il y a un refus (constat de relecture du 16/12/2026)
     trouve = {e["cle"]: e for e in entrees}
-    gardees, retirees, refusees = [], [], []
-    for e in existant.get("entrees", []):
-        t = trouve.get(e["cle"])
-        n = min(e.get("n", 1), t["n"]) if t else 0
-        if n <= 0:
-            retirees.append(e["cle"])
-            continue
-        if n < e.get("n", 1):
-            retirees.append(f"{e['cle']} : {e.get('n', 1)} → {n}")
-        e2 = dict(t if t else e, n=n)
-        gardees.append(e2)
-    connues = {e["cle"] for e in existant.get("entrees", [])}
-    refusees = [k for k, t in trouve.items() if k not in connues or t["n"] > next(e.get("n", 1) for e in existant["entrees"] if e["cle"] == k)]
+    gardees, retirees, refusees = RG.retirer(existant, trouve)
+    if nom == "formats_lus":                    # une baisse qui n'est pas une correction : la valeur est devenue NUE
+        refusees += [f"{x} (le compte baisse, le point reste)" for x in _suite("formats_lus").devenus_nus(existant)]
     for r in retirees:
         print("   retirée :", r)
     for r in refusees:
-        print("   REFUSÉE (faute nouvelle, le registre ne grandit pas) :", r)
+        print("   REFUSÉE (faute nouvelle ou aggravée, le registre ne grandit pas) :", r)
+    if refusees:
+        print(f"{len(retirees)} retrait(s), {len(refusees)} refus : RIEN n'est écrit (le registre reste tel quel)")
+        return 1
     RG.ecrire(nom, existant, gardees)
-    print(f"{len(retirees)} retrait(s), {len(refusees)} refus")
-    return 1 if refusees else 0
+    print(f"{len(retirees)} retrait(s), 0 refus")
+    return 0
 
 
 if __name__ == "__main__":

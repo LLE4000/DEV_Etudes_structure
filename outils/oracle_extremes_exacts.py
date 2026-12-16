@@ -28,10 +28,16 @@ CE QUI EST FIGÉ, barre par barre :
 - « service » : la flèche de service retenue — le plus petit L_ref/|f| sur toutes les zones (une travée à sa portée, une
   console et un débord à 2 × leur longueur) et toutes les combinaisons G + ΣQ (chaque cas variable présent ou absent) ;
   f (mm, signée), x (m), le rapport L_ref/|f|, la zone ; et les lectures ex aequo à 10⁻⁶ près (une barre symétrique) ;
-- « elu » (les cas construits seulement, un seul cas variable au plus) : pour chaque jeu de facteurs (1,35 ou 1,00 par cas
-  permanent ; 0 ou 1,5 pour le cas variable — l'expression (6.10) avec une seule action variable), le plus grand |M| et
-  le plus grand |V| de la barre (et leur x), le plus grand |M| entre chaque paire de bornes (bouts et maintiens : les
-  sous-tronçons de la formule (E.1)), et le plus grand |w| de chaque travée (le δ de C_mi,0, tableau A.2).
+- « elu » (un seul cas variable au plus) : pour chaque jeu de facteurs (1,35 ou 1,00 par SOURCE permanente ; 0 ou 1,5
+  pour le cas variable — l'expression (6.10) avec une seule action variable, NBN EN 1990 ANB:2021 tableau A1.2(B)), le
+  plus grand |M| et le plus grand |V| de la barre (et leur x), le plus grand |M| entre chaque paire de bornes (bouts et
+  maintiens : les sous-tronçons de la formule (E.1)), et le plus grand |w| de chaque travée (le δ de C_mi,0, tableau
+  A.2). Une SOURCE : des cas permanents de même répartition (charges proportionnelles, aux mêmes abscisses — le poids
+  propre et un G uniforme sur toute la barre) reçoivent le même γ, comme dans le moteur (acier/barre/combinaisons.py :
+  la règle écrite ici, pas importée). Les barres : les cas construits (dont deux à MAINTIENS sur une continue et sur
+  une barre à débord, avec compression : (E.1) et C_mi,0) et, pour chacune des 150 barres dures, la même barre réduite
+  à son cas permanent et à son PREMIER cas variable (« dure_elu/… » : constat de relecture du 16/12/2026 — l'ELU ne
+  se comparait que sur 4 barres).
 
 - « bibliotheque/… » : trois poutres de la Bibliothèque Autres (E·I saisi, facteur 1), la référence EXACTE de
   tests/test_notation_fleche.py (le plus petit L_i/|f_i| travée par travée, une console à 2 × sa longueur).
@@ -264,17 +270,40 @@ class Barre:
                     out.append((" + ".join(self.cas[i][0] for i in idx), {i: F(1) for i in idx}))
         return out
 
+    def sources(self):
+        """Les SOURCES permanentes : [[indices]] — des cas permanents de même répartition (mêmes charges aux mêmes
+        abscisses, valeurs proportionnelles d'un rapport positif) forment une source (un seul γ)."""
+        perm = [i for i, c in enumerate(self.cas) if c[1] == "permanent" and c[2]]
+        out = []
+
+        def forme(ch):
+            return sorted((k[0],) + tuple(k[2:]) for k in ch)
+
+        for i in perm:
+            for src in out:
+                j = src[0]
+                a, b = sorted(self.cas[i][2], key=lambda k: (k[0],) + tuple(k[2:])), \
+                    sorted(self.cas[j][2], key=lambda k: (k[0],) + tuple(k[2:]))
+                if forme(a) == forme(b) and b[0][1] != 0:
+                    r = a[0][1] / b[0][1]
+                    if r > 0 and all(x[1] == r * y[1] for x, y in zip(a, b)):
+                        src.append(i)
+                        break
+            else:
+                out.append([i])
+        return out
+
     def combinaisons_elu(self):
-        """[(nom, {indice: facteur})] : (6.10) avec UNE action variable au plus — 1,35 ou 1,00 par cas permanent, 0 ou 1,5
-        pour le cas variable ; refusé au-delà (ψ₀ entrerait en jeu : hors de cet oracle)."""
-        perm = [i for i, c in enumerate(self.cas) if c[1] == "permanent"]
+        """[(nom, {indice: facteur})] : (6.10) avec UNE action variable au plus — 1,35 ou 1,00 par SOURCE permanente, 0 ou
+        1,5 pour le cas variable ; refusé au-delà (ψ₀ entrerait en jeu : hors de cet oracle)."""
+        srcs = self.sources()
         var = [i for i, c in enumerate(self.cas) if c[1] != "permanent"]
         if len(var) > 1:
             raise NotImplementedError("plus d'une action variable : ψ₀ hors de l'oracle")
         out = []
-        for fg in itertools.product((F(135, 100), F(1)), repeat=len(perm)):
+        for fg in itertools.product((F(135, 100), F(1)), repeat=len(srcs)):
             for fq in ((F(0), F(3, 2)) if var else (F(0),)):
-                f = dict(zip(perm, fg))
+                f = {i: g for src, g in zip(srcs, fg) for i in src}
                 if var:
                     f[var[0]] = fq
                 nom = " + ".join(f"{d12(v)}·{self.cas[i][0]}" for i, v in f.items() if v)
@@ -422,12 +451,13 @@ class Barre:
         return best
 
 
-def analyser(barre, cat, elu=False, bornes=None, EI=None):
-    """L'analyse exacte d'une barre : la flèche de service retenue (et ses ex aequo) ; ``elu`` : les extrêmes de chaque
-    combinaison (6.10) ; ``bornes`` : les abscisses (m) des sous-tronçons de (E.1) ; ``EI`` : E·I imposé (kN·m²)."""
+def analyser(barre, cat, elu=False, bornes=None, EI=None, service=True):
+    """L'analyse exacte d'une barre : la flèche de service retenue (et ses ex aequo ; ``service`` faux : pas lue) ;
+    ``elu`` : les extrêmes de chaque combinaison (6.10) ; ``bornes`` : les abscisses (m) des sous-tronçons de (E.1) ;
+    ``EI`` : E·I imposé (kN·m²)."""
     B = Barre(barre, cat, EI)
     lect = []
-    for rang, (nom, fac) in enumerate(B.combinaisons_service(), start=1):
+    for rang, (nom, fac) in enumerate(B.combinaisons_service() if service else [], start=1):
         ch = B.champ(fac)
         for z in B.zones():
             m = B.max_abs(ch, z["x1"], z["x2"], "w")
@@ -488,6 +518,19 @@ CONSTRUITS = {
                  "IPE 300", [("cas/1/charges/0/type", "P"), ("cas/1/charges/0/v", "80"), ("cas/1/charges/0/a", "3.43"),
                              ("maintiens/0/x", "0.5"), ("maintiens/0/genre", "haut"), ("maintiens/+", 1), ("maintiens/1/x", "1.0"),
                              ("maintiens/1/genre", "haut")], [0.5, 1.0]),
+    # (constat de relecture du 16/12/2026) (E.1) et C_mi,0 sur une CONTINUE et sur une barre à DÉBORD, avec compression
+    "CONT_MAINT": ("continue 5 + 4 m, IPE 300, G = 4 kN/m, Q = P de 40 kN à 2,3 m, N = 120 kN, maintiens HAUTS à 1,0 et 2,5 m",
+                   "IPE 300", [("modele", "continue"), ("travees/+", 1), ("travees/0", "5"), ("travees/1", "4"),
+                               ("cas/0/charges/0/v", "4"), ("cas/0/charges/0/b", "9"), ("cas/0/N", "120"),
+                               ("cas/1/charges/0/type", "P"), ("cas/1/charges/0/v", "40"), ("cas/1/charges/0/a", "2.3"),
+                               ("maintiens/0/x", "1.0"), ("maintiens/0/genre", "haut"), ("maintiens/+", 1),
+                               ("maintiens/1/x", "2.5"), ("maintiens/1/genre", "haut")], [1.0, 2.5]),
+    "DEBORD_MAINT": ("6 m et débord droit de 1,5 m, IPE 300, G = 3 kN/m, Q = P de 25 kN au bout, N = 80 kN, maintiens HAUTS à "
+                     "2,0 et 4,0 m", "IPE 300", [("debords/1", "1.5"), ("cas/0/charges/0/v", "3"), ("cas/0/charges/0/b", "7.5"),
+                                                 ("cas/0/N", "80"), ("cas/1/charges/0/type", "P"), ("cas/1/charges/0/v", "25"),
+                                                 ("cas/1/charges/0/a", "7.5"), ("maintiens/0/x", "2.0"),
+                                                 ("maintiens/0/genre", "haut"), ("maintiens/+", 1), ("maintiens/1/x", "4.0"),
+                                                 ("maintiens/1/genre", "haut")], [2.0, 4.0]),
     "CONSOLE_V": ("console 4 m, IPE 200, G = 10 kN/m + triangle de 0 à −18 kN/m (croissant), Q nulle, sans poids propre",
                   "IPE 200", [("modele", "console"), ("travees/0", "4"), ("poids_propre", False), ("cas/0/charges/0/v", "10"),
                               ("cas/0/charges/0/b", "4"), ("cas/0/charges/+", "tri"), ("cas/0/charges/1/v", "-18"),
@@ -624,9 +667,19 @@ def main():
     for nom, (titre, prm) in BIBLIOTHEQUE.items():
         b, EI = barre_bibliotheque(prm)
         cas[f"bibliotheque/{nom}"] = {"titre": titre, "params": prm, "barre": b, "EI_kNm2": d12(EI), **analyser(b, cat, EI=EI)}
-    for i, b in enumerate(barres_dures(cat)):
+    dures = barres_dures(cat)
+    for i, b in enumerate(dures):
         cas[f"dure/{i:03d}"] = {"titre": f"barre dure n° {i} (graine {GRAINE})", "barre": b, **analyser(b, cat)}
         print(f"\r{i + 1}/{N_DURES} barres dures", end="", flush=True)
+    print()
+    # l'ELU des barres dures : chacune réduite à son cas permanent et à son PREMIER cas variable (un seul cas variable :
+    # ψ₀ n'entre pas en jeu) — le moteur la vérifie telle quelle (tests/test_barre_extremes.py)
+    for i, b in enumerate(dures):
+        r = copy.deepcopy(b)
+        r["cas"] = r["cas"][:2]
+        cas[f"dure_elu/{i:03d}"] = {"titre": f"barre dure n° {i}, G et Q1 seuls (ELU)", "barre": r,
+                                    **analyser(r, cat, elu=True, service=False)}
+        print(f"\r{i + 1}/{N_DURES} barres dures (ELU)", end="", flush=True)
     print()
     with open(__file__, "rb") as f:
         empreinte = hashlib.sha256(f.read()).hexdigest()

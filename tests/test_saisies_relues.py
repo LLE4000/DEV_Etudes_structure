@@ -18,7 +18,10 @@ du Prix des grues — ; un champ répété ne compte qu'une fois ; le Prix des g
 3. la SAISIE b + δ (δ selon l'unité : 0,005 et 0,25 pour un mètre — l'arrondi vers le bas, l'arrondi au pair —, 0,5 pour
    un mm ou un cm, 0,125 sinon), tapée EN FRANÇAIS : chaque lieu qui répète la saisie doit écrire b + δ EXACTEMENT (une
    écriture plus longue de zéros est la même valeur), et le champ doit MONTRER la valeur gardée.
-Chaque champ (un gabarit) est sondé UNE fois, depuis le départ où sa valeur s'écrit le plus souvent. La note PDF des 12
+Chaque champ (un gabarit) est sondé UNE fois, depuis le départ où sa valeur est NON NULLE et s'écrit le plus souvent
+(constat de relecture du 16/12/2026 : un champ sondé depuis 0 — un débord nul, un effort nul — n'a pas d'écho : la cote
+d'un débord n'existe pas à débord nul ; les départs EN PLUS du choix de profilé lui donnent des débords et des efforts
+non nuls). Un champ qui n'a AUCUN écho depuis son départ n'est pas jugé : il est COMPTÉ et NOMMÉ. La note PDF des 12
 modules qui en font est relue de même, pour les champs dont la valeur s'y écrit.
 Les fautes de 38a8e33 sont au registre (tests/donnees/registres/saisies_relues.json), qui ne peut que rétrécir.
 
@@ -75,6 +78,15 @@ JUSTIFIES = [
     ("flambement", "L", r"(?:^|\s)(?:cr|k·L|Lcr)$",
      "la longueur de flambement L cr = k·L : une longueur CALCULÉE, égale à L quand k = 1 (plan K5.2 : « longueurs de "
      "flambement calculées »)"),
+    # (constat de relecture du 16/12/2026 : des valeurs CALCULÉES égales à la saisie, prises pour des échos)
+    ("profil", "travees/#", r"(?:^|\s)L [yz]$",
+     "la longueur de flambement L y (L z) du bloc « Maintiens et flambement » : une longueur CALCULÉE entre maintiens, "
+     "égale à la portée sans maintien intermédiaire (plan K5.2 : « longueurs de flambement calculées »)"),
+    ("profil", "maintiens/#/x", r"(?:^|\s)L [yz]$",
+     "la longueur de flambement L z entre deux maintiens : CALCULÉE à partir de leurs positions (plan K5.2)"),
+    ("age", "temperature/T", r"^(?:T moy|C min|C max|durcissement moyen)$",
+     "la SYNTHÈSE de l'historique de température (moyenne, minimum, maximum, température moyenne de durcissement) : des "
+     "valeurs CALCULÉES, égales à la saisie quand la température est constante"),
 ]
 
 
@@ -86,6 +98,19 @@ def justifie(module: str, gabarit: str, mots: str):
 # les départs EN PLUS de la note neuve et des cas de référence : un champ qui n'existe que dans une variante
 # (module → [(nom, cas de référence de départ, pas ajoutés)])
 DEPARTS_EN_PLUS = {
+    # (constat de relecture du 16/12/2026) le choix de profilé : des débords et des efforts NON NULS — la cote d'un débord
+    # n'existe pas à débord nul, un effort nul n'a pas d'écho
+    "profil": [("R2 avec un débord de 0,5 m de chaque côté",
+                "R2 du cahier des charges (IPE 300, 6 m sans maintien, G : 2,42 kN/m et 10 kN, Q : 15 kN à mi-portée)",
+                [{"action": "modifier", "chemin": ["debords", "0"], "valeur": "0,5"},
+                 {"action": "modifier", "chemin": ["debords", "1"], "valeur": "0,5"}]),
+               ("poteau-poutre, efforts non nuls dans les deux plans et longueur Lc saisie",
+                "poteau-poutre en efforts imposés (HEB 200, 5 m : service 300 kN et 20 kN·m, ELU 420 kN et 28 kN·m)",
+                [{"action": "modifier", "chemin": ["efforts", "service", "Mz"], "valeur": "4"},
+                 {"action": "modifier", "chemin": ["efforts", "elu", "Mz"], "valeur": "6"},
+                 {"action": "modifier", "chemin": ["efforts", "service", "Vy"], "valeur": "2"},
+                 {"action": "modifier", "chemin": ["efforts", "elu", "Vy"], "valeur": "3"},
+                 {"action": "modifier", "chemin": ["Lc"], "valeur": "4"}])],
     "prix_grues": [("T1 sur châssis roulant, voie de 12 m (le champ « Voie » n'existe que là)",
                     "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
                     [{"action": "modifier", "chemin": ["g", "chassis"], "valeur": "roulant"},
@@ -181,6 +206,9 @@ def _cas_du_juge() -> list:
 
 
 # ====================================================================== le différentiel
+SANS_ECHO = []                        # les champs sondés dont AUCUN lieu ne répète la saisie (non jugés, nommés)
+
+
 def differentiel(modules=None, progres=print):
     """(fautes {clé: n}, exemples {clé: texte}, comptes) — chaque lieu qui répète une saisie et ne l'écrit pas exactement,
     chaque champ qui ne montre pas la valeur gardée."""
@@ -224,7 +252,8 @@ def differentiel(modules=None, progres=print):
                 if b is None:
                     continue
                 g = RJ.gabarit(chemin)
-                score = sum(1 for v in ecran.values() if v[1] == b)
+                # (un départ où la valeur n'est PAS nulle d'abord, puis le plus d'échos à l'écran)
+                score = (b != 0, sum(1 for v in ecran.values() if v[1] == b))
                 if g not in choix or score > choix[g][0]:
                     choix[g] = (score, i_d, chemin, ch, b)
         notes_de = {}
@@ -249,7 +278,11 @@ def differentiel(modules=None, progres=print):
                 comptes["champs sans sonde (la sonde est refusée)"] += 1
                 continue
             sonde = lieux(_texte(cle, r, r["etat"], avec_note))
-            if avec_note and not any(k[1] == "note" for k, _e in juger(avant, sonde, {}, b, sonde_v, b, tout=True)):
+            echos = juger(avant, sonde, {}, b, sonde_v, b, tout=True)
+            if not echos:                         # (aucun lieu ne répète la saisie : le champ n'est pas jugé — dit)
+                comptes["champs sans écho (non jugés)"] += 1
+                SANS_ECHO.append(f"{cle} · {g} (b = {saisie_fr(b)}, depuis « {nom_d} »)")
+            if avec_note and not any(k[1] == "note" for k, _e in echos):
                 avec_note = False                 # (aucun lieu de la note ne répète la saisie : la note n'est plus relue)
             confirme = None                       # la seconde sonde, tirée seulement si une faute est vue
             for d in deltas(ch["unite"]):
@@ -307,6 +340,8 @@ def main(argv) -> int:
     print(f"     {comptes['champs']} champs sondés ({comptes['champs sans sonde (la sonde est refusée)']} sans sonde) ; "
           f"{comptes['saisies']} saisies relues, dont {comptes['saisies relues aussi dans la note']} dans la note PDF ; "
           f"{sum(fautes.values())} lieux qui ne relisent pas la saisie, en {len(fautes)} fautes distinctes")
+    print(f"     {len(SANS_ECHO)} champ(s) SANS ÉCHO depuis leur départ (aucun lieu ne répète la saisie) : non jugés"
+          + "".join(f"\n        {x}" for x in SANS_ECHO))
     dans = None if modules is None else (lambda k: k.split(" · ", 1)[0] in modules)
     RG.controler(chk, NOM, dict(fautes), lambda k: f"{k}   [{exemples.get(k, '')[:160]}]", perimetre=dans)
     print(f"\nDurée : {time.time() - t0:.1f} s")

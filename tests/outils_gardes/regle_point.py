@@ -6,8 +6,12 @@ Un nombre que l'œil lit s'écrit à la française : « 1,35 », « −1,50 ». 
 SAUF quand un MARQUEUR dit que ce n'est pas un nombre mais un renvoi ou un nom :
 - un renvoi de norme, après « § », « tableau(x) » (ou « Table » de la norme anglaise), « tab. », « fig(ure)(s) »,
   « annexe », « clause(s) », « art. », « expression(s) », « équation(s) » — seul ou en liste (« § 6.3.2.2, 6.3.3 et
-  6.3.4 », « tableaux 3.3 ANB et 3.4 ANB », « tableaux 4.3, 4.3N, 4.4N ») ; ou suivi d'un alinéa « (1) » ou de « ANB »
-  (« EN 1993-1-5, 6.1(1) ») ; ou le numéro d'une expression seul entre parenthèses (« (6.61) », « (6.10a) ») ;
+  6.3.4 », « tableaux 3.3 ANB et 3.4 ANB », « tableaux 4.3, 4.3N, 4.4N ») ; une liste s'ARRÊTE au premier nombre suivi
+  d'une UNITÉ (« fig. 4.1 et 2.5 m » : 2,5 m est un nombre) ; après une NORME (« EN 1993-1-5, 6.1(1) », « NBN EN
+  1992-1-1 ANB … ») ; un alinéa « (1) » ou « ANB » ne sont des marqueurs qu'après une norme (« k = 1.5 (2) », « portée
+  6.5 ANB » sont des fautes) ; le numéro d'une expression seul entre parenthèses, s'il est dans la liste NOMMÉE des
+  expressions que le site cite (``EXPRESSIONS_NOMMEES``) ou après « expression » (« (6.61) » ; « valeur (0.85) » est une
+  faute) — resserrements du constat de relecture du 16/12/2026 ;
 - une EXPRESSION de combinaison de l'EN 1990 (6.10 à 6.16) après « combinaison(s) » ou suivie de « a », « b », « a/b »
   (« Combinaisons 6.10 6.10a/b ») ;
 - une CLASSE DE BOULON (4.6 à 12.9) près de boulon, vis, tige, classe, précontraint, HR, HV, d'un diamètre « M20 », de
@@ -15,7 +19,8 @@ SAUF quand un MARQUEUR dit que ce n'est pas un nombre mais un renvoi ou un nom :
 - un numéro de VERSION (« version 1.0 ») ;
 - un PRODUIT NOMMÉ dont le nom porte un point (``PRODUITS`` : chacun écrit ici, avec sa raison).
 Ne sont pas des nombres : un numéro à plusieurs points (« 4.5.3.2 »), un nombre collé à une lettre AVANT lui
-(« v1.2 », « E1.P2 »), à un trait d'union d'un nom (« Apache-2.0 »).
+(« v1.2 », « E1.P2 »), au trait d'union d'un NOM d'au moins deux lettres (« Apache-2.0 ») — « x-1.25 » et « 0-1.5 m »
+se lisent (constat de relecture du 16/12/2026).
 SONT des fautes, en particulier : une désignation de profilé (« CHS 114.3x6.3 » : la décision du 16/12/2026 écrit
 « CHS 114,3×6,3 »), un nombre après « Ø » ou « / » (« Ø12.5 », « f_vw,d/1.5 »), un nombre collé à son unité (« 2.5mm »),
 le signe moins de Python (« -1.50 »).
@@ -37,9 +42,30 @@ _BOULON = re.compile(r"(boulon|vis\b|tiges?\b|classe|précontraint|\bHR\b|\bHV\b
 _LISTE_CLASSES = re.compile(r"(?:^|[\s,;]|pour\s)(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|10\.9|12\.9)\s?[,;]\s?$|^\s?[,;]\s?(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|10\.9|12\.9)\b")
 # les expressions de combinaison de l'EN 1990 (§ 6.4.3.2 à 6.5.3)
 EXPRESSIONS_EN1990 = {"6.10", "6.11", "6.12", "6.13", "6.14", "6.15", "6.16"}
+# les numéros d'EXPRESSION que le site cite seuls entre parenthèses (« (6.61) »), nommés ici avec leur norme ; un autre
+# nombre seul entre parenthèses est un nombre (« valeur retenue (0.85) »)
+EXPRESSIONS_NOMMEES = {
+    "4.1": "EN 1993-1-8, la résistance d'un cordon d'angle (méthode directionnelle)",
+    "6.1": "EN 1993-1-1, le critère élastique",
+    "6.2": "EN 1993-1-1, l'interaction linéaire des sollicitations",
+    "6.32": "EN 1995-1-1, la contrainte critique de flexion",
+    "6.33": "EN 1995-1-1, la vérification au déversement",
+    "6.34": "EN 1995-1-1, le coefficient k_crit",
+    "6.47": "EN 1992-1-1, la résistance au poinçonnement sans armatures",
+    "6.56": "EN 1993-1-1, le coefficient de déversement",
+    "6.61": "EN 1993-1-1, l'interaction de flexion composée et de flambement (axe y)",
+    "6.62": "EN 1993-1-1, l'interaction de flexion composée et de flambement (axe z)",
+    "7.2": "EN 1993-1-5, le critère de voilement η1",
+    **{e: "EN 1990, une combinaison d'actions" for e in EXPRESSIONS_EN1990},
+}
+# une UNITÉ juste après un nombre : il n'est pas un renvoi (une liste de renvois s'arrête là)
+# (une espace l'en sépare : « 4.3N » d'un tableau de l'annexe nationale n'est pas « 4,3 N »)
+_UNITE_APRES = re.compile(r"[\s\u00a0\u202f](?:[kMGmcµ]?(?:N|Pa|W|J)(?:·?m)?|mm[²³]?|cm[²³]?|m[²³]?|km|kg|t|%|‰|°C?|h|s|j|rad|mrad)"
+                          r"(?:/[\wµ²³]+)?(?![\w])")
+_NORME_PRES = re.compile(r"\b(?:EN|NBN|ISO|DIN|NF|prEN)\b")
 # la fenêtre du contexte d'une faute : AVANT caractères avant le nombre, APRES après
 AVANT, APRES = 40, 25
-NOMBRE = re.compile(r"(?<![A-Za-z0-9_.])(?<![A-Za-z0-9]-)([-−]?)(\d+)\.(\d+)(?![\d]|\.\d)")
+NOMBRE = re.compile(r"(?<![A-Za-z0-9_.])(?<![A-Za-z]{2}-)([-−]?)(\d+)\.(\d+)(?![\d]|\.\d)")
 
 
 def points(texte: str) -> list:
@@ -56,9 +82,13 @@ def points(texte: str) -> list:
         ctx = (av[-AVANT:] + "⟦" + n + "⟧" + ap[:APRES]).replace("\n", " ")
         corps = m.group(2) + "." + m.group(3)
         sorte = "faute"
-        if _REF_AVANT.search(av) or _NORME_AVANT.search(av) or re.match(r"\s?\(\d+\)|\s?ANB\b", ap):
+        unite = bool(_UNITE_APRES.match(ap))
+        norme = bool(_NORME_PRES.search(av))
+        if not unite and (_REF_AVANT.search(av) or _NORME_AVANT.search(av)
+                          or (norme and re.match(r"\(\d+\)|\s?ANB\b", ap))):
             sorte = "renvoi de norme"
-        elif av.endswith("(") and re.match(r"[a-z]{0,2}\)", ap):
+        elif av.endswith("(") and re.match(r"[a-z]{0,2}\)", ap) and (corps in EXPRESSIONS_NOMMEES
+                                                                     or re.search(r"[Ee]xpressions?\s*\($", av)):
             sorte = "numéro d'expression"
         elif corps in EXPRESSIONS_EN1990 and (re.search(r"[Cc]ombinaisons?\s*$", av) or re.match(r"[ab](?:/[ab])?(?![\w])", ap)):
             sorte = "numéro d'expression"
@@ -106,4 +136,15 @@ CAS = [
     ("8.8", []),
     ("4.3N", ["4.3"]),
     ("Wolff 7534.16 clear (max. 40m HSC) · Wolff 12.5 · Wolff 7534.16 clear (> 40m HSC)", ["12.5"]),
+    # (constat de relecture du 16/12/2026 : ce que la règle excusait par construction)
+    ("valeur retenue (0.85)", ["0.85"]),
+    ("k = 1.5 (2)", ["1.5"]),
+    ("M Ed = 22.75 (1)", ["22.75"]),
+    ("portée 6.5 ANB", ["6.5"]),
+    ("voir fig. 4.1 et 2.5 m de débord", ["2.5"]),
+    ("§ 6.2 ; 1.5 kN", ["1.5"]),
+    ("0-1.5 m", ["1.5"]),
+    ("x-1.25", ["1.25"]),
+    ("flexion composée (6.61), (6.62) ; l'expression (9.9)", []),
+    ("NBN EN 1992-1-1 ANB 3.3 ANB", []),
 ]

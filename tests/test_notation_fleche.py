@@ -19,7 +19,8 @@ TROIS ÉTAGES :
    « · » ou « ( ») vient du FORMATEUR (``FORMATEURS`` : espionné pendant le rendu) — une formule (« q1·L/2 »,
    « MB·L/6 ») ou une condition (« t > L/10 », « ≤ L/300 ») n'est pas un rapport et ne rougit pas.
 3. LE CODE (arbre syntaxique des fichiers expédiés) : aucun « L/{…} », « H/{…} », « 2L », « {…ratio}/{…} », « L/x »
-   symbolique hors du formateur ; la convention « console et débord = 2 × leur longueur » a UNE source,
+   symbolique, « "L/%d" % n », « "L/{}".format(n) » (ces deux-là : constat de relecture du 16/12/2026) hors du
+   formateur ; la convention « console et débord = 2 × leur longueur » a UNE source,
    rdm.poutres.FACTEUR_BOUT_LIBRE, IMPORTÉE par le moteur et la bibliothèque (K6.0) : aucun littéral « 2.0 if … console ».
 
 Les fautes de 38a8e33 sont au registre (tests/donnees/registres/notation_fleche.json), qui ne peut que rétrécir.
@@ -312,6 +313,9 @@ _AVANT_VALEUR = re.compile(r"(?<![\w·.$])(\d?\s?[LH]|\$L\$|\$H\$)\s?[/⁄]\s?$"
 # « s = 100 (L/n) » ni « H/n » de la cornière (un entraxe d'ancrages, une charge par ancrage)
 _SYMBOLIQUE = re.compile(r"(?<![\w·.])([LH])\s?/\s?x(?![\w])|≤\s?([LH])\s?/\s?n(?![\w])")
 _FACTEUR = re.compile(r"(?<![\w·.])\d\s?L\s?/\s?\d|^\s*\dL\s*$")
+# un rapport écrit par l'ancien formatage de Python : « "L/%d" % n », « "L/{}".format(n) »
+_GABARIT_POURCENT = re.compile(r"(?<![\w·.$])\d?\s?[LH]\s?[/⁄]\s?%")
+_GABARIT_FORMAT = re.compile(r"(?<![\w·.$])\d?\s?[LH]\s?[/⁄]\s?\{")
 
 
 def ecrivains(rel: str, src: str = None) -> list:
@@ -361,6 +365,13 @@ def ecrivains(rel: str, src: str = None) -> list:
         elif isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add) and isinstance(n.left, ast.Constant) \
                 and isinstance(n.left.value, str) and _AVANT_VALEUR.search(n.left.value):
             out.append((fon, "« L/ » + …", n.lineno, ast.unparse(n)[:140]))
+        elif isinstance(n, ast.BinOp) and isinstance(n.op, ast.Mod) and isinstance(n.left, ast.Constant) \
+                and isinstance(n.left.value, str) and _GABARIT_POURCENT.search(n.left.value):
+            out.append((fon, "« L/%… » % …", n.lineno, ast.unparse(n)[:140]))
+        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "format" \
+                and isinstance(n.func.value, ast.Constant) and isinstance(n.func.value.value, str) \
+                and _GABARIT_FORMAT.search(n.func.value.value):
+            out.append((fon, "« L/{} ».format(…)", n.lineno, ast.unparse(n)[:140]))
         for c in ast.iter_child_nodes(n):
             if isinstance(n, ast.JoinedStr) and isinstance(c, ast.Constant):
                 continue                                     # (les morceaux d'une f-string sont lus avec elle)
@@ -426,12 +437,13 @@ def _regle():
         "pas des rapports", vus == att, vus)
     src = ('def f(n, info, x):\n    a = f"L/{n}"\n    b = f"{info[\'L_ratio\']}/{n}"\n    c = "2L" if x else "L"\n'
            '    d = "f_adm = L/x"\n    e = f"q1·L/2 = {x}"\n    g = f"t > L/10 = {x} mm"\n    h = "L/" + str(n)\n    k = f"$L$/{x}"\n'
-           '    m = "s = 100 (L/n)"\n    p = "H / n"\n    q = "w ≤ L / n"\n')
+           '    m = "s = 100 (L/n)"\n    p = "H / n"\n    q = "w ≤ L / n"\n    r = "L/%d" % n\n    t = "L/{}".format(n)\n'
+           '    u = "%d kN" % n\n')
     vus = sorted((m, ln) for _, m, ln, _ in ecrivains("essai.py", src))
     att = sorted([("« L/{…} »", 2), ("« {…ratio}/{…} »", 3), ("« 2L »", 4), ("« L/x » symbolique", 5), ("« L/ » + …", 8),
-                  ("« L/{…} »", 9), ("« L/x » symbolique", 12)])
-    chk("la règle du code : « L/{n} », « {ratio}/{n} », « 2L », « L/x », « \"L/\" + … », « $L$/{…} » — et pas « q1·L/2 », "
-        "« t > L/10 »", vus == att, vus)
+                  ("« L/{…} »", 9), ("« L/x » symbolique", 12), ("« L/%… » % …", 13), ("« L/{} ».format(…)", 14)])
+    chk("la règle du code : « L/{n} », « {ratio}/{n} », « 2L », « L/x », « \"L/\" + … », « $L$/{…} », « \"L/%d\" % n », "
+        "« \"L/{}\".format(n) » — et pas « q1·L/2 », « t > L/10 », « \"%d kN\" % n »", vus == att, vus)
 
 
 # ====================================================================== la suite
