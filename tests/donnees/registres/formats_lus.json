@@ -1,0 +1,1197 @@
+{
+ "garde": "tests/test_formats_lus.py",
+ "lire": "Le cliquet du point décimal sur le CODE expédié : par fichier et par motif (« :g », « :.Nf », « !r », « str(float) » placés dans un texte lu ; « →, » un convertisseur posé après coup), le compte d'aujourd'hui. Un compte qui monte rougit ; un compte qui baisse rougit tant que ce registre ne suit pas (outils/registres_gardes.py --retirer formats_lus). « retiree_par » : la correction du plan du lot DH qui fera baisser le compte, occurrence par occurrence (lignes de 38a8e33).",
+ "base": "38a8e33",
+ "ecrit_par": "outils/registres_gardes.py (hors suite)",
+ "entrees": [
+  {"cle": "acier/assemblages/materiau.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 137, "fonction": "fixe.lire_fixe", "texte": "nuance ⟦!r⟧ absente du matériau de l'exemple", "retiree_par": "hors plan"}]},
+  {"cle": "acier/assemblages/materiau.py · :g", "n": 11, "retiree_par": "hors plan ×11", "occurrences": [
+     {"ligne": 100, "fonction": "refus_hors_table", "texte": "¤¤ ¤ de ⟦:g⟧ mm, au-delà du tableau ¤ (¤ mm)", "retiree_par": "hors plan"},
+     {"ligne": 101, "fonction": "refus_hors_table", "texte": "¤¤ ¤ de ¤ mm, au-delà du tableau ¤ (⟦:g⟧ mm)", "retiree_par": "hors plan"},
+     {"ligne": 174, "fonction": "texte_exemple", "texte": "¤¤, valeurs saisies f_y ⟦:g⟧ / f_u ¤", "retiree_par": "hors plan"},
+     {"ligne": 174, "fonction": "texte_exemple", "texte": "¤¤, valeurs saisies f_y ¤ / f_u ⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 176, "fonction": "texte_exemple", "texte": "¤¤, f_y ⟦:g⟧ / f_u ¤", "retiree_par": "hors plan"},
+     {"ligne": 176, "fonction": "texte_exemple", "texte": "¤¤, f_y ¤ / f_u ⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 200, "fonction": "texte_nuances", "texte": "fy et fu selon l'épaisseur de chaque pièce : NBN EN 1993-1-1 ANB:2018 3.2.1(1) (option a), tableau 3.3 ANB (EN 10025-2) ", "retiree_par": "hors plan"},
+     {"ligne": 201, "fonction": "texte_nuances", "texte": "fy et fu selon l'épaisseur de chaque pièce : NBN EN 1993-1-1 ANB:2018 3.2.1(1) (option a), tableau 3.3 ANB (EN 10025-2) ", "retiree_par": "hors plan"},
+     {"ligne": 201, "fonction": "texte_nuances", "texte": "fy et fu selon l'épaisseur de chaque pièce : NBN EN 1993-1-1 ANB:2018 3.2.1(1) (option a), tableau 3.3 ANB (EN 10025-2) ", "retiree_par": "hors plan"},
+     {"ligne": 202, "fonction": "texte_nuances", "texte": "fy et fu selon l'épaisseur de chaque pièce : NBN EN 1993-1-1 ANB:2018 3.2.1(1) (option a), tableau 3.3 ANB (EN 10025-2) ", "retiree_par": "hors plan"},
+     {"ligne": 236, "fonction": "texte_pleine_resistance", "texte": "¤·tw en ¤ (tw ≤ ⟦:g⟧ mm, tableau ¤)", "retiree_par": "hors plan"}]},
+  {"cle": "acier/assemblages/pied_poteau/platine_beton/manuel/elements.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 69, "fonction": "nom.f", "texte": "('%g' % v).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/assemblages/poutre_poutre/doubles_cornieres/note.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 574, "fonction": "Note.construire", "texte": "colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
+     {"ligne": 574, "fonction": "Note.construire", "texte": "colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
+  {"cle": "acier/assemblages/poutre_poutre/eclisses/note.py · :.Nf", "n": 4, "retiree_par": "hors plan ×4", "occurrences": [
+     {"ligne": 350, "fonction": "Note.zone_efforts", "texte": "efforts, colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
+     {"ligne": 350, "fonction": "Note.zone_efforts", "texte": "efforts, colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"},
+     {"ligne": 422, "fonction": "Note.construire", "texte": "colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
+     {"ligne": 422, "fonction": "Note.construire", "texte": "colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
+  {"cle": "acier/assemblages/poutre_poutre/plat_ame/note.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 567, "fonction": "Note.construire", "texte": "colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
+     {"ligne": 567, "fonction": "Note.construire", "texte": "colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/combinaisons.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 112, "fonction": "_trier", "texte": "cas « ¤ » : nature inconnue (⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/combinaisons.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 87, "fonction": "_fr", "texte": "fixe(x, 2).rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 333, "fonction": "hypotheses", "texte": "fixe(xi * P['gamma_G_sup'], 4).rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/barre/ec3.py · !r", "n": 9, "retiree_par": "hors plan ×9", "occurrences": [
+     {"ligne": 51, "fonction": "_nombre", "texte": "« ¤ » doit être un nombre : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 68, "fonction": "lire", "texte": "axe ¤ : une courbe parmi a0, a, b, c, d — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 81, "fonction": "lire", "texte": "flexion.¤ : diagramme parmi ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 84, "fonction": "lire", "texte": "flexion.¤ : ψ = M₂/M₁ doit être entre −1 et 1 (|M₂| ≤ |M₁|) : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 95, "fonction": "lire", "texte": "deversement.niveau : centre, haut ou bas — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 116, "fonction": "lire", "texte": "deversement.diagramme : ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 119, "fonction": "lire", "texte": "deversement.couple : ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 122, "fonction": "lire", "texte": "deversement.maintiens_negliges : un nombre entier positif ou nul — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 127, "fonction": "lire", "texte": "ouvrage : ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/ec3_ame.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 286, "fonction": "resistance", "texte": "type de charge concentrée inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 289, "fonction": "resistance", "texte": "contact d'extrémité : ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/ec3_section.py · !r", "n": 4, "retiree_par": "hors plan ×4", "occurrences": [
+     {"ligne": 149, "fonction": "lire", "texte": "paramètre retiré : ⟦!r⟧ (¤)", "retiree_par": "hors plan"},
+     {"ligne": 151, "fonction": "lire", "texte": "paramètre inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 156, "fonction": "lire", "texte": "« ¤ » doit être un nombre : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 161, "fonction": "lire", "texte": "nuance inconnue : ⟦!r⟧ (¤ ou ¤, ou bien f_y)", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/ecriture.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 66, "fonction": "nombre", "texte": "s.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 111, "fonction": "ecrire", "texte": "_DECIMALE.sub('\\\\1,\\\\2', expression)", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/barre/entree.py · !r", "n": 10, "retiree_par": "hors plan ×10", "occurrences": [
+     {"ligne": 129, "fonction": "_nombre", "texte": "¤ : nombre attendu, reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 155, "fonction": "_oui_non", "texte": "¤ : oui ou non (true / false) attendu, reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 161, "fonction": "_parmi", "texte": "¤ : ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 269, "fonction": "_prs", "texte": "profilé inconnu du catalogue et de la bibliothèque : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 296, "fonction": "normaliser", "texte": "mode inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 298, "fonction": "normaliser", "texte": "nuance inconnue : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 304, "fonction": "normaliser", "texte": "profilé inconnu du catalogue : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 308, "fonction": "normaliser", "texte": "niveau des charges : ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 371, "fonction": "normaliser", "texte": "modèle inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 397, "fonction": "normaliser", "texte": "cas « ¤ » : nature inconnue (⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/historique.py · !r", "n": 8, "retiree_par": "hors plan ×8", "occurrences": [
+     {"ligne": 120, "fonction": "coefficient_C", "texte": "ψ = M₂/M₁ doit être entre −1 et 1 (|M₂| ≤ |M₁|) : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 122, "fonction": "coefficient_C", "texte": "mode du coefficient C inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 191, "fonction": "deversement", "texte": "variante du déversement : ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 219, "fonction": "_lire", "texte": "« ¤ » doit être un nombre : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 234, "fonction": "_lire", "texte": "axe ¤ : une seule courbe, a, b ou c — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 258, "fonction": "_lire", "texte": "variante du déversement : ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 260, "fonction": "_lire", "texte": "classe de déversement : a, b, c ou d — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 262, "fonction": "_lire", "texte": "semelle comprimée : haut ou bas — reçu ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/historique_deversement.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 187, "fonction": "classeurs", "texte": "le coefficient de moment C_d du déversement doit être entre ¤ et ¤ : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 194, "fonction": "classeurs", "texte": "classe de déversement : a, b, c ou d — reçu ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/historique_deversement.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 187, "fonction": "classeurs", "texte": "le coefficient de moment C_d du déversement doit être entre ⟦:g⟧ et ¤ : ¤", "retiree_par": "hors plan"},
+     {"ligne": 187, "fonction": "classeurs", "texte": "le coefficient de moment C_d du déversement doit être entre ¤ et ⟦:g⟧ : ¤", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/nuances.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 41, "fonction": "_controler", "texte": "nuance inconnue : ⟦!r⟧ (¤ ou ¤)", "retiree_par": "hors plan"},
+     {"ligne": 43, "fonction": "_controler", "texte": "norme produit : vide (N/NL) ou « M » (M/ML) — reçu ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/parametres.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 177, "fonction": "jeu", "texte": "¤ (décision n° ¤) : ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/prs.py · !r", "n": 5, "retiree_par": "hors plan ×5", "occurrences": [
+     {"ligne": 82, "fonction": "_dimension", "texte": "PRS : ¤ doit être une dimension positive (mm), reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 138, "fonction": "section_prs", "texte": "PRS : nuance inconnue ⟦!r⟧ (¤ ou ¤)", "retiree_par": "hors plan"},
+     {"ligne": 141, "fonction": "section_prs", "texte": "PRS : bords des semelles « oxycoupes » ou « larges_plats » — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 199, "fonction": "zj_psi", "texte": "semelle comprimée : « haut » ou « bas » — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 449, "fonction": "de_bibliotheque", "texte": "profilé personnalisé illisible : un PRS est attendu (⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/section.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 79, "fonction": "saisie", "texte": "forme inconnue : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 81, "fonction": "saisie", "texte": "fabrication inconnue : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/barre/statique.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 72, "fonction": "repartition", "texte": "position de la barre : horizontale, verticale ou inclinée — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 436, "fonction": "troncons", "texte": "maintien : genre parmi ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/bibliotheques.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 51, "fonction": "find", "texte": "Enregistrement inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/boulonnerie.py · !r", "n": 5, "retiree_par": "hors plan ×5", "occurrences": [
+     {"ligne": 139, "fonction": "cotes", "texte": "type de vis inconnu : ⟦!r⟧ (¤)", "retiree_par": "hors plan"},
+     {"ligne": 198, "fonction": "resistances", "texte": "plan de cisaillement inconnu : ⟦!r⟧ (¤)", "retiree_par": "hors plan"},
+     {"ligne": 220, "fonction": "verifier", "texte": "effort par boulon invalide : ⟦!r⟧ (un nombre positif ou nul, en kN)", "retiree_par": "hors plan"},
+     {"ligne": 249, "fonction": "gamma_M3", "texte": "catégorie inconnue : ⟦!r⟧ (B ou C)", "retiree_par": "hors plan"},
+     {"ligne": 269, "fonction": "glissement", "texte": "effort par boulon invalide : ⟦!r⟧ (un nombre positif ou nul, en kN)", "retiree_par": "hors plan"}]},
+  {"cle": "acier/corniere/entree.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 302, "fonction": "_nombre", "texte": "¤ : un nombre est attendu, pas ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 353, "fonction": "normaliser", "texte": "¤ : un entier est attendu, pas ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/corniere/entree.py · :g", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 193, "fonction": "nom_catalogue", "texte": "L ⟦:g⟧x¤x¤", "retiree_par": "hors plan"},
+     {"ligne": 193, "fonction": "nom_catalogue", "texte": "L ¤x⟦:g⟧x¤", "retiree_par": "hors plan"},
+     {"ligne": 193, "fonction": "nom_catalogue", "texte": "L ¤x¤x⟦:g⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/corniere/entree.py · →,", "n": 4, "retiree_par": "K4.7 ×1 ; hors plan (convertisseur après coup) ×3", "occurrences": [
+     {"ligne": 177, "fonction": "designation", "texte": "nom.replace('x', '×').replace('.', ',')", "retiree_par": "K4.7"},
+     {"ligne": 212, "fonction": "_g", "texte": "f'{x:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 218, "fonction": "_exact", "texte": "f'{x:.12g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 224, "fonction": "_f", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/dywidag.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 110, "fonction": "barre", "texte": "référence DYWIDAG inconnue : ⟦!r⟧ (¤)", "retiree_par": "hors plan"}]},
+  {"cle": "acier/flambement/entree.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 43, "fonction": "_nombre", "texte": "¤ : nombre attendu, reçu ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/flambement/entree.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 58, "fonction": "verifier_valeur", "texte": "N_Ed au plus ⟦:.Nf⟧ kN", "retiree_par": "hors plan"}]},
+  {"cle": "acier/flambement/entree.py · :g", "n": 8, "retiree_par": "hors plan ×8", "occurrences": [
+     {"ligne": 62, "fonction": "verifier_valeur", "texte": "la longueur L doit être comprise entre ⟦:g⟧ et ¤ m", "retiree_par": "hors plan"},
+     {"ligne": 62, "fonction": "verifier_valeur", "texte": "la longueur L doit être comprise entre ¤ et ⟦:g⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 66, "fonction": "verifier_valeur", "texte": "le coefficient k doit être compris entre ⟦:g⟧ et ¤", "retiree_par": "hors plan"},
+     {"ligne": 66, "fonction": "verifier_valeur", "texte": "le coefficient k doit être compris entre ¤ et ⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 70, "fonction": "verifier_valeur", "texte": "la longueur de flambement L_cr doit être comprise entre ⟦:g⟧ et ¤ m", "retiree_par": "hors plan"},
+     {"ligne": 70, "fonction": "verifier_valeur", "texte": "la longueur de flambement L_cr doit être comprise entre ¤ et ⟦:g⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 74, "fonction": "verifier_valeur", "texte": "γ entre ⟦:g⟧ et ¤ (ANB belge : 1,0)", "retiree_par": "hors plan"},
+     {"ligne": 74, "fonction": "verifier_valeur", "texte": "γ entre ¤ et ⟦:g⟧ (ANB belge : 1,0)", "retiree_par": "hors plan"}]},
+  {"cle": "acier/flambement/entree.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 49, "fonction": "_fr", "texte": "s.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 74, "fonction": "verifier_valeur", "texte": "f'γ entre {NO.GAMMA_MIN:g} et {NO.GAMMA_MAX:g} (ANB belge : 1,0)'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/flambement/moteur.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 70, "fonction": "_section", "texte": "tube rond de classe 4 (d/t = ⟦:.Nf⟧ > 90·ε²) : EN 1993-1-6, hors du champ du module", "retiree_par": "hors plan"}]},
+  {"cle": "acier/flambement/moteur.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 70, "fonction": "_section", "texte": "f'tube rond de classe 4 (d/t = {p['cf_tf']:.1f} > 90·ε²) : EN 1993-1-6, hors du champ du module'.replace('.', ',', 1)", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/formats.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 123, "fonction": "mm_fr", "texte": "_MM_POINT.sub('\\\\1,\\\\2', str(texte))", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/garde_corps/bibliotheque.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 89, "fonction": "section_libre", "texte": "famille non standard inconnue : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/garde_corps/bibliotheque.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 181, "fonction": "libelle", "texte": "¤ · ⟦:.Nf⟧ kg/m", "retiree_par": "hors plan"}]},
+  {"cle": "acier/garde_corps/bibliotheque.py · :g", "n": 9, "retiree_par": "hors plan ×9", "occurrences": [
+     {"ligne": 70, "fonction": "_nom_stock", "texte": "Plat ⟦:g⟧x¤", "retiree_par": "hors plan"},
+     {"ligne": 70, "fonction": "_nom_stock", "texte": "Plat ¤x⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 72, "fonction": "_nom_stock", "texte": "Rond Ø⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 74, "fonction": "_nom_stock", "texte": "Tube Ø⟦:g⟧x¤", "retiree_par": "hors plan"},
+     {"ligne": 74, "fonction": "_nom_stock", "texte": "Tube Ø¤x⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 75, "fonction": "_nom_stock", "texte": "Caisson ⟦:g⟧x¤x¤", "retiree_par": "hors plan"},
+     {"ligne": 75, "fonction": "_nom_stock", "texte": "Caisson ¤x⟦:g⟧x¤", "retiree_par": "hors plan"},
+     {"ligne": 75, "fonction": "_nom_stock", "texte": "Caisson ¤x¤x⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 191, "fonction": "dimensions_texte", "texte": "Ø ⟦:g⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/garde_corps/bibliotheque.py · →,", "n": 4, "retiree_par": "hors plan (convertisseur après coup) ×4", "occurrences": [
+     {"ligne": 181, "fonction": "libelle", "texte": "f'{sec['nom']} · {sec['masse']:.2f} kg/m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 191, "fonction": "dimensions_texte", "texte": "(f'Ø {d['d']:g}' + (f' × {d['t']:g}' if 't' in d else '')).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 193, "fonction": "dimensions_texte", "texte": "f'{d['h']:g} × {d['b']:g} × {d['t']:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 194, "fonction": "dimensions_texte", "texte": "f'{d['h']:g} × {d['b']:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/garde_corps/charges.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 143, "fonction": "phrase.f", "texte": "f'{v:.{nd}f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/garde_corps/etat.py · :.Nf", "n": 12, "retiree_par": "K4.4 ×1 ; hors plan ×11", "occurrences": [
+     {"ligne": 621, "fonction": "<module>", "texte": "Hauteur non saisie : H = ⟦:.Nf⟧ mm par défaut", "retiree_par": "hors plan"},
+     {"ligne": 731, "fonction": "_verifier", "texte": "Main courante · ¤ · portée ⟦:.Nf⟧ m, ¤", "retiree_par": "hors plan"},
+     {"ligne": 755, "fonction": "_verifier", "texte": "Ancrage de la main courante dans le mur (¤) : il reprend H = ⟦:.Nf⟧ kN et V = ¤ kN (service) — à justifier avec le fabri", "retiree_par": "hors plan"},
+     {"ligne": 756, "fonction": "_verifier", "texte": "Ancrage de la main courante dans le mur (¤) : il reprend H = ¤ kN et V = ⟦:.Nf⟧ kN (service) — à justifier avec le fabri", "retiree_par": "hors plan"},
+     {"ligne": 764, "fonction": "_verifier", "texte": "Barreaux · ¤ · e = ¤ mm, portée ⟦:.Nf⟧ mm", "retiree_par": "K4.4"},
+     {"ligne": 772, "fonction": "_verifier", "texte": "Lisses intermédiaires (¤) · ¤ · e = ¤ mm, portée ⟦:.Nf⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 839, "fonction": "_txt_efforts", "texte": "N = ⟦:.Nf⟧ kN (", "retiree_par": "hors plan"},
+     {"ligne": 840, "fonction": "_txt_efforts", "texte": "¤, V = ⟦:.Nf⟧ kN, M = ¤ kN·m", "retiree_par": "hors plan"},
+     {"ligne": 840, "fonction": "_txt_efforts", "texte": "¤, V = ¤ kN, M = ⟦:.Nf⟧ kN·m", "retiree_par": "hors plan"},
+     {"ligne": 953, "fonction": "_fixation_laterale", "texte": "P = ⟦:.Nf⟧ kN (arrachement), V = ¤ kN, M = ¤ kN·m", "retiree_par": "hors plan"},
+     {"ligne": 953, "fonction": "_fixation_laterale", "texte": "P = ¤ kN (arrachement), V = ⟦:.Nf⟧ kN, M = ¤ kN·m", "retiree_par": "hors plan"},
+     {"ligne": 953, "fonction": "_fixation_laterale", "texte": "P = ¤ kN (arrachement), V = ¤ kN, M = ⟦:.Nf⟧ kN·m", "retiree_par": "hors plan"}]},
+  {"cle": "acier/garde_corps/etat.py · :g", "n": 12, "retiree_par": "K4.4 ×8 ; hors plan ×4", "occurrences": [
+     {"ligne": 186, "fonction": "texte_acier", "texte": "¤ de ⟦:g⟧ mm : ¤, ¤", "retiree_par": "hors plan"},
+     {"ligne": 744, "fonction": "_verifier", "texte": "Console ¤ · ¤ · e = ⟦:g⟧ mm", "retiree_par": "K4.4"},
+     {"ligne": 764, "fonction": "_verifier", "texte": "Barreaux · ¤ · e = ⟦:g⟧ mm, portée ¤ mm", "retiree_par": "K4.4"},
+     {"ligne": 772, "fonction": "_verifier", "texte": "Lisses intermédiaires (¤) · ¤ · e = ⟦:g⟧ mm, portée ¤ m", "retiree_par": "hors plan"},
+     {"ligne": 776, "fonction": "_verifier", "texte": "Remplissage en panneau (verre, tôle, câbles) : sa résistance sous Q_r = ⟦:g⟧ kN et q_r = ¤ kN/m² est à justifier par le ", "retiree_par": "hors plan"},
+     {"ligne": 776, "fonction": "_verifier", "texte": "Remplissage en panneau (verre, tôle, câbles) : sa résistance sous Q_r = ¤ kN et q_r = ⟦:g⟧ kN/m² est à justifier par le ", "retiree_par": "hors plan"},
+     {"ligne": 789, "fonction": "_verifier", "texte": "Platine latérale ⟦:g⟧ × ¤ × ¤", "retiree_par": "K4.4"},
+     {"ligne": 789, "fonction": "_verifier", "texte": "Platine latérale ¤ × ⟦:g⟧ × ¤", "retiree_par": "K4.4"},
+     {"ligne": 789, "fonction": "_verifier", "texte": "Platine latérale ¤ × ¤ × ⟦:g⟧", "retiree_par": "K4.4"},
+     {"ligne": 789, "fonction": "_verifier", "texte": "Platine ⟦:g⟧ × ¤ × ¤", "retiree_par": "K4.4"},
+     {"ligne": 789, "fonction": "_verifier", "texte": "Platine ¤ × ⟦:g⟧ × ¤", "retiree_par": "K4.4"},
+     {"ligne": 789, "fonction": "_verifier", "texte": "Platine ¤ × ¤ × ⟦:g⟧", "retiree_par": "K4.4"}]},
+  {"cle": "acier/garde_corps/etat.py · →,", "n": 8, "retiree_par": "hors plan (convertisseur après coup) ×8", "occurrences": [
+     {"ligne": 459, "fonction": "_nb", "texte": "f'{x:.2f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 731, "fonction": "_verifier", "texte": "f'Main courante · {sec_lisse['nom']} · portée {L_l / 1000:.2f} m, {ME.APPUIS[ap_l]}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 755, "fonction": "_verifier", "texte": "f'Ancrage de la main courante dans le mur ({r['ou']}) : il reprend H = {_kn(Hr):.2f} kN et V = {_kn(Vr):.2f} kN (service", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 772, "fonction": "_verifier", "texte": "f'Lisses intermédiaires ({nl}) · {sec_l['nom']} · e = {el:g} mm, portée {s_max / 1000:.2f} m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 776, "fonction": "_verifier", "texte": "f'Remplissage en panneau (verre, tôle, câbles) : sa résistance sous Q_r = {ch['Qr']:g} kN et q_r = {ch['qr']:g} kN/m² es", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 816, "fonction": "_nb2", "texte": "f'{x:.2f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 840, "fonction": "_txt_efforts", "texte": "f'{n_txt}, V = {_kn(V) * g:.2f} kN, M = {M * g / 1000000.0:.3f} kN·m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 953, "fonction": "_fixation_laterale", "texte": "f'P = {_kn(p1) * g:.2f} kN (arrachement), V = {_kn(V) * g:.2f} kN, M = {M * g / 1000000.0:.3f} kN·m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/garde_corps/fixation.py · :g", "n": 23, "retiree_par": "K4.4 ×11 ; hors plan ×12", "occurrences": [
+     {"ligne": 320, "fonction": "platine_boulonnee", "texte": "l'entraxe e_x = ⟦:g⟧ mm des rangées doit dépasser la dimension h_p = ¤ mm du montant", "retiree_par": "hors plan"},
+     {"ligne": 320, "fonction": "platine_boulonnee", "texte": "l'entraxe e_x = ¤ mm des rangées doit dépasser la dimension h_p = ⟦:g⟧ mm du montant", "retiree_par": "hors plan"},
+     {"ligne": 322, "fonction": "platine_boulonnee", "texte": "¤ boulons à e_y = ⟦:g⟧ mm ne tiennent pas dans la largeur l_p = ¤ mm", "retiree_par": "hors plan"},
+     {"ligne": 322, "fonction": "platine_boulonnee", "texte": "¤ boulons à e_y = ¤ mm ne tiennent pas dans la largeur l_p = ⟦:g⟧ mm", "retiree_par": "hors plan"},
+     {"ligne": 371, "fonction": "platine_laterale", "texte": "platine latérale : l'entraxe e_y = ⟦:g⟧ mm des colonnes doit dépasser la largeur b = ¤ mm du montant plus un trou", "retiree_par": "hors plan"},
+     {"ligne": 371, "fonction": "platine_laterale", "texte": "platine latérale : l'entraxe e_y = ¤ mm des colonnes doit dépasser la largeur b = ⟦:g⟧ mm du montant plus un trou", "retiree_par": "hors plan"},
+     {"ligne": 373, "fonction": "platine_laterale", "texte": "platine latérale : l'entraxe e_x = ⟦:g⟧ mm des rangées ne tient pas dans la hauteur b_p = ¤ mm", "retiree_par": "hors plan"},
+     {"ligne": 373, "fonction": "platine_laterale", "texte": "platine latérale : l'entraxe e_x = ¤ mm des rangées ne tient pas dans la hauteur b_p = ⟦:g⟧ mm", "retiree_par": "hors plan"},
+     {"ligne": 375, "fonction": "platine_laterale", "texte": "platine latérale : ¤ colonnes à e_y = ⟦:g⟧ mm ne tiennent pas dans la largeur l_p = ¤ mm", "retiree_par": "hors plan"},
+     {"ligne": 375, "fonction": "platine_laterale", "texte": "platine latérale : ¤ colonnes à e_y = ¤ mm ne tiennent pas dans la largeur l_p = ⟦:g⟧ mm", "retiree_par": "hors plan"},
+     {"ligne": 417, "fonction": "texte_ancrage", "texte": " (N_Rd ⟦:g⟧ kN, V_Rd ¤ kN)", "retiree_par": "hors plan"},
+     {"ligne": 417, "fonction": "texte_ancrage", "texte": " (N_Rd ¤ kN, V_Rd ⟦:g⟧ kN)", "retiree_par": "hors plan"},
+     {"ligne": 425, "fonction": "texte_platine", "texte": "platine latérale ⟦:g⟧ × ¤ × ¤ mm (largeur × hauteur × épaisseur), descente d_h = ¤ mm", "retiree_par": "K4.4"},
+     {"ligne": 425, "fonction": "texte_platine", "texte": "platine latérale ¤ × ⟦:g⟧ × ¤ mm (largeur × hauteur × épaisseur), descente d_h = ¤ mm", "retiree_par": "K4.4"},
+     {"ligne": 425, "fonction": "texte_platine", "texte": "platine latérale ¤ × ¤ × ⟦:g⟧ mm (largeur × hauteur × épaisseur), descente d_h = ¤ mm", "retiree_par": "K4.4"},
+     {"ligne": 425, "fonction": "texte_platine", "texte": "platine latérale ¤ × ¤ × ¤ mm (largeur × hauteur × épaisseur), descente d_h = ⟦:g⟧ mm", "retiree_par": "K4.4"},
+     {"ligne": 426, "fonction": "texte_platine", "texte": "platine ⟦:g⟧ × ¤ × ¤ mm", "retiree_par": "K4.4"},
+     {"ligne": 426, "fonction": "texte_platine", "texte": "platine ¤ × ⟦:g⟧ × ¤ mm", "retiree_par": "K4.4"},
+     {"ligne": 426, "fonction": "texte_platine", "texte": "platine ¤ × ¤ × ⟦:g⟧ mm", "retiree_par": "K4.4"},
+     {"ligne": 432, "fonction": "texte_soudure", "texte": ", par ¤ tronçons de ⟦:g⟧ mm", "retiree_par": "K4.4"},
+     {"ligne": 437, "fonction": "texte_soudure", "texte": "pénétration partielle p = ⟦:g⟧ mm", "retiree_par": "K4.4"},
+     {"ligne": 437, "fonction": "texte_soudure", "texte": " + renfort a_r = ⟦:g⟧", "retiree_par": "K4.4"},
+     {"ligne": 438, "fonction": "texte_soudure", "texte": "cordon d'angle a = ⟦:g⟧ mm", "retiree_par": "K4.4"}]},
+  {"cle": "acier/garde_corps/fixation.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 290, "fonction": "_f", "texte": "f'{x:.1f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/garde_corps/formules.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 44, "fonction": "_bloc", "texte": "¤ : η = ⟦:.Nf⟧ %", "retiree_par": "hors plan"}]},
+  {"cle": "acier/garde_corps/geometrie.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 169, "fonction": "phrase", "texte": " · rampant, pente ⟦:g⟧° (entraxes mesurés suivant la pente)", "retiree_par": "hors plan"}]},
+  {"cle": "acier/garde_corps/geometrie.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 143, "fonction": "phrase.m", "texte": "f'{v / 1000:.2f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/garde_corps/membres.py · :g", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 71, "fonction": "limites", "texte": "f_y/γ_M0 = ⟦:g⟧/¤", "retiree_par": "hors plan"},
+     {"ligne": 71, "fonction": "limites", "texte": "f_y/γ_M0 = ¤/⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 74, "fonction": "limites", "texte": "σ_adm = f_y/⟦:g⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/garde_corps/methode.py · :g", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 40, "fonction": "exemple_els", "texte": "¤ N/mm² pour le ¤ jusqu'à ⟦:g⟧ mm), τ_adm = σ_adm/√3 (¤", "retiree_par": "hors plan"},
+     {"ligne": 75, "fonction": "<module>", "texte": "Charges de service sans coefficient ; contraintes admissibles dérivées de la nuance et de l'épaisseur de chaque pièce (¤", "retiree_par": "hors plan"},
+     {"ligne": 76, "fonction": "<module>", "texte": "Charges de service sans coefficient ; contraintes admissibles dérivées de la nuance et de l'épaisseur de chaque pièce (¤", "retiree_par": "hors plan"}]},
+  {"cle": "acier/garde_corps/methode.py · →,", "n": 3, "retiree_par": "hors plan (convertisseur après coup) ×3", "occurrences": [
+     {"ligne": 26, "fonction": "_fr", "texte": "f'{x:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 31, "fonction": "_g", "texte": "f'{x:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 45, "fonction": "_fr3", "texte": "f'{x:.3f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/garde_corps/note.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 105, "fonction": "Debord.__new__", "texte": "page ¤, colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
+     {"ligne": 105, "fonction": "Debord.__new__", "texte": "page ¤, colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
+  {"cle": "acier/garde_corps/note.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 139, "fonction": "_fmt", "texte": "f'{x:,.{nd}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 143, "fonction": "_g", "texte": "f'{float(v):g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/garde_corps/schemas.py · :g", "n": 6, "retiree_par": "hors plan ×6", "occurrences": [
+     {"ligne": 947, "fonction": "platine", "texte": "Platine ⟦:g⟧ × ¤ × ¤ · ¤ ¤", "retiree_par": "hors plan"},
+     {"ligne": 947, "fonction": "platine", "texte": "Platine ¤ × ⟦:g⟧ × ¤ · ¤ ¤", "retiree_par": "hors plan"},
+     {"ligne": 947, "fonction": "platine", "texte": "Platine ¤ × ¤ × ⟦:g⟧ · ¤ ¤", "retiree_par": "hors plan"},
+     {"ligne": 996, "fonction": "_platine_laterale", "texte": "Platine latérale ⟦:g⟧ × ¤ × ¤ · ¤ ¤ · vue de face", "retiree_par": "hors plan"},
+     {"ligne": 996, "fonction": "_platine_laterale", "texte": "Platine latérale ¤ × ⟦:g⟧ × ¤ · ¤ ¤ · vue de face", "retiree_par": "hors plan"},
+     {"ligne": 996, "fonction": "_platine_laterale", "texte": "Platine latérale ¤ × ¤ × ⟦:g⟧ · ¤ ¤ · vue de face", "retiree_par": "hors plan"}]},
+  {"cle": "acier/materiaux.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 164, "fonction": "_lire", "texte": "épaisseur invalide : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/materiaux.py · :g", "n": 5, "retiree_par": "hors plan ×5", "occurrences": [
+     {"ligne": 169, "fonction": "_lire", "texte": "¤ ¤ de ⟦:g⟧ mm : le tableau ¤ s'arrête à ¤ mm (¤)", "retiree_par": "hors plan"},
+     {"ligne": 170, "fonction": "_lire", "texte": "¤ ¤ de ¤ mm : le tableau ¤ s'arrête à ⟦:g⟧ mm (¤)", "retiree_par": "hors plan"},
+     {"ligne": 187, "fonction": "_texte_bande", "texte": "t ¤ ⟦:g⟧ mm", "retiree_par": "hors plan"},
+     {"ligne": 189, "fonction": "_texte_bande", "texte": "⟦:g⟧ ¤ t ¤ ¤ mm", "retiree_par": "hors plan"},
+     {"ligne": 189, "fonction": "_texte_bande", "texte": "¤ ¤ t ¤ ⟦:g⟧ mm", "retiree_par": "hors plan"}]},
+  {"cle": "acier/note_a3/mise_en_page.py · :.Nf", "n": 5, "retiree_par": "hors plan ×5", "occurrences": [
+     {"ligne": 173, "fonction": "NoteA3._replier", "texte": "¤ : « ¤ » dépasse sa colonne de ⟦:.Nf⟧ pt", "retiree_par": "hors plan"},
+     {"ligne": 457, "fonction": "NoteA3._figure", "texte": "dessin « ¤ » : texte à ⟦:.Nf⟧ pt", "retiree_par": "hors plan"},
+     {"ligne": 586, "fonction": "NoteA3._colonne_grise", "texte": "colonne grise : « ¤ », texte du dessin à ⟦:.Nf⟧ pt", "retiree_par": "hors plan"},
+     {"ligne": 591, "fonction": "NoteA3._colonne_grise", "texte": "colonne grise : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"},
+     {"ligne": 708, "fonction": "NoteA3.construire", "texte": "cadre ¤, page ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
+  {"cle": "acier/note_a3/tableau_calcul.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 89, "fonction": "dessiner", "texte": "tableau de calcul : ⟦:.Nf⟧ pt de trop pour sa colonne", "retiree_par": "hors plan"}]},
+  {"cle": "acier/profiles/catalogue.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 233, "fonction": "formater", "texte": "f'{v / 1000.0:,.1f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 234, "fonction": "formater", "texte": "f'{v:,.{n}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/profiles/consultation.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 257, "fonction": "refus_dimension", "texte": "¤ doit valoir au plus ⟦:.Nf⟧ mm", "retiree_par": "hors plan"}]},
+  {"cle": "acier/profiles/consultation.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 255, "fonction": "refus_dimension", "texte": "¤ doit valoir au moins ⟦:g⟧ mm", "retiree_par": "hors plan"}]},
+  {"cle": "acier/profiles/consultation.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 159, "fonction": "texte_tableau", "texte": "str(v).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 255, "fonction": "refus_dimension", "texte": "f'{k} doit valoir au moins {DIM_MIN:g} mm'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/profiles/familles.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 144, "fonction": "contours", "texte": "forme inconnue : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/profiles/familles.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 212, "fonction": "calculer", "texte": "Saint-Venant, différences finies, pas ⟦:g⟧ mm", "retiree_par": "hors plan"}]},
+  {"cle": "acier/profiles/geometrie.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 181, "fonction": "rayons_creux", "texte": "norme de creux inconnue : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/soudures/arc.py · :g", "n": 2, "retiree_par": "K4.1 ×2", "occurrences": [
+     {"ligne": 201, "fonction": "CordonArc.verifier_geometrie", "texte": "¤ : rayon r = ⟦:g⟧ mm — un arc a un rayon positif", "retiree_par": "K4.1"},
+     {"ligne": 203, "fonction": "CordonArc.verifier_geometrie", "texte": "¤ : balayage ⟦:g⟧° (non nul, un tour au plus)", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/configurations.py · !r", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 455, "fonction": "_vec", "texte": "base du joint : ¤ illisible (⟦!r⟧), trois composantes attendues", "retiree_par": "hors plan"},
+     {"ligne": 457, "fonction": "_vec", "texte": "base du joint : ¤ illisible (⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 667, "fonction": "epaisseurs.lam", "texte": "épaisseur invalide : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/soudures/configurations.py · :.Nf", "n": 2, "retiree_par": "K4.1 ×2", "occurrences": [
+     {"ligne": 503, "fonction": "base_joint", "texte": "base du joint : |¤| = ⟦:.Nf⟧ — une base orthonormée a des vecteurs unitaires", "retiree_par": "K4.1"},
+     {"ligne": 506, "fonction": "base_joint", "texte": "base du joint : ¤·¤ = ⟦:.Nf⟧ — une base orthonormée a des vecteurs orthogonaux", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/configurations.py · :g", "n": 10, "retiree_par": "K4.1 ×10", "occurrences": [
+     {"ligne": 161, "fonction": "borne_penetration", "texte": "¤ : pénétration p = ⟦:g⟧ mm plus grande que l'épaisseur t = ¤ mm de la pièce — une pénétration se mesure dans l'épaisseu", "retiree_par": "K4.1"},
+     {"ligne": 161, "fonction": "borne_penetration", "texte": "¤ : pénétration p = ¤ mm plus grande que l'épaisseur t = ⟦:g⟧ mm de la pièce — une pénétration se mesure dans l'épaisseu", "retiree_par": "K4.1"},
+     {"ligne": 167, "fonction": "note_traversante", "texte": "¤ : pénétration p = ⟦:g⟧ mm = épaisseur t = ¤ mm d'une seule face → la soudure traverse la pièce : pleine pénétration, l", "retiree_par": "K4.1"},
+     {"ligne": 167, "fonction": "note_traversante", "texte": "¤ : pénétration p = ¤ mm = épaisseur t = ⟦:g⟧ mm d'une seule face → la soudure traverse la pièce : pleine pénétration, l", "retiree_par": "K4.1"},
+     {"ligne": 197, "fonction": "jonction_T", "texte": "¤ : pénétration partielle des deux faces avec p₁ + p₂ = ⟦:g⟧ ≥ t = ¤ mm et c = ¤ ≤ min(t/5 ; 3 mm) → traitée comme plein", "retiree_par": "K4.1"},
+     {"ligne": 197, "fonction": "jonction_T", "texte": "¤ : pénétration partielle des deux faces avec p₁ + p₂ = ¤ ≥ t = ⟦:g⟧ mm et c = ¤ ≤ min(t/5 ; 3 mm) → traitée comme plein", "retiree_par": "K4.1"},
+     {"ligne": 198, "fonction": "jonction_T", "texte": "¤ : pénétration partielle des deux faces avec p₁ + p₂ = ¤ ≥ t = ¤ mm et c = ⟦:g⟧ ≤ min(t/5 ; 3 mm) → traitée comme plein", "retiree_par": "K4.1"},
+     {"ligne": 609, "fonction": "c7", "texte": "pénétration des deux faces avec p₁ + p₂ = ⟦:g⟧ ≥ t = ¤ mm : la pénétration est complète → soudure bout à bout à pleine p", "retiree_par": "K4.1"},
+     {"ligne": 609, "fonction": "c7", "texte": "pénétration des deux faces avec p₁ + p₂ = ¤ ≥ t = ⟦:g⟧ mm : la pénétration est complète → soudure bout à bout à pleine p", "retiree_par": "K4.1"},
+     {"ligne": 669, "fonction": "epaisseurs.lam", "texte": "épaisseur invalide : ⟦:g⟧ mm", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/configurations.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 645, "fonction": "_mm", "texte": "f'{t:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/soudures/controles.py · :.Nf", "n": 7, "retiree_par": "K4.1 ×7", "occurrences": [
+     {"ligne": 170, "fonction": "discontinu", "texte": "au-delà de ⟦:.Nf⟧ mm (traction) comme de ¤ mm (compression ou cisaillement)", "retiree_par": "K4.1"},
+     {"ligne": 170, "fonction": "discontinu", "texte": "au-delà de ¤ mm (traction) comme de ⟦:.Nf⟧ mm (compression ou cisaillement)", "retiree_par": "K4.1"},
+     {"ligne": 171, "fonction": "discontinu", "texte": "au-delà de ⟦:.Nf⟧ mm (compression ou cisaillement), admis en traction seule", "retiree_par": "K4.1"},
+     {"ligne": 175, "fonction": "discontinu", "texte": "¤ : espacement ⟦:.Nf⟧ mm au-delà de la fig. 4.1, détail à vérifier", "retiree_par": "K4.1"},
+     {"ligne": 221, "fonction": "joint_long", "texte": "¤ : l = ⟦:.Nf⟧ mm > 150·a = ¤ mm — en recouvrement, la résistance serait réduite par βLw,1 = ¤ (§4.11) : déclarer le rec", "retiree_par": "K4.1"},
+     {"ligne": 221, "fonction": "joint_long", "texte": "¤ : l = ¤ mm > 150·a = ⟦:.Nf⟧ mm — en recouvrement, la résistance serait réduite par βLw,1 = ¤ (§4.11) : déclarer le rec", "retiree_par": "K4.1"},
+     {"ligne": 222, "fonction": "joint_long", "texte": "¤ : l = ¤ mm > 150·a = ¤ mm — en recouvrement, la résistance serait réduite par βLw,1 = ⟦:.Nf⟧ (§4.11) : déclarer le rec", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/controles.py · :g", "n": 4, "retiree_par": "K4.1 ×4", "occurrences": [
+     {"ligne": 138, "fonction": "gorge_et_longueur", "texte": "¤ : gorge ⟦:g⟧ mm < ¤ mm (§4.5.2(2))", "retiree_par": "K4.1"},
+     {"ligne": 138, "fonction": "gorge_et_longueur", "texte": "¤ : gorge ¤ mm < ⟦:g⟧ mm (§4.5.2(2))", "retiree_par": "K4.1"},
+     {"ligne": 140, "fonction": "gorge_et_longueur", "texte": "gorges ≥ ⟦:g⟧ mm", "retiree_par": "K4.1"},
+     {"ligne": 145, "fonction": "gorge_et_longueur", "texte": "longueurs efficaces ≥ max(⟦:g⟧ mm ; 6a)", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/dessin.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 32, "fonction": "_fmt", "texte": "f'{v:,.{n}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/soudures/etat.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 101, "fonction": "depuis_json", "texte": "configuration inconnue : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/soudures/etat.py · :.Nf", "n": 9, "retiree_par": "K4.1 ×8 ; hors plan ×1", "occurrences": [
+     {"ligne": 254, "fonction": "_message_discontinu", "texte": "Soudure discontinue (¤) : 1 tronçon de ¤ mm sur un pourtour de ⟦:.Nf⟧ mm", "retiree_par": "K4.1"},
+     {"ligne": 260, "fonction": "_message_discontinu", "texte": " ≤ min(200 mm ; 12 t = ⟦:.Nf⟧ en compression ou cisaillement ; 16 t = ¤ en traction) pour t = ¤ mm", "retiree_par": "K4.1"},
+     {"ligne": 260, "fonction": "_message_discontinu", "texte": " ≤ min(200 mm ; 12 t = ¤ en compression ou cisaillement ; 16 t = ⟦:.Nf⟧ en traction) pour t = ¤ mm", "retiree_par": "K4.1"},
+     {"ligne": 262, "fonction": "_message_discontinu", "texte": "Soudure discontinue (¤) : ¤ tronçon¤ de ¤ mm, espacement ⟦:.Nf⟧ mm ; EN 1993-1-8 §4.3.2.2 : espacement¤", "retiree_par": "K4.1"},
+     {"ligne": 472, "fonction": "verifier", "texte": "Assemblage long par recouvrement (§4.11) : βLw = ⟦:.Nf⟧ appliqué", "retiree_par": "K4.1"},
+     {"ligne": 551, "fonction": "verifier", "texte": " ; en méthode ELS, efforts de service : ≤ fy/γ_F = ⟦:.Nf⟧ N/mm²", "retiree_par": "hors plan"},
+     {"ligne": 554, "fonction": "verifier", "texte": "Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = ¤ kg/(mm·cm) = ⟦:.Nf⟧ N/mm² ; l'Eurocode donnerait", "retiree_par": "K4.1"},
+     {"ligne": 555, "fonction": "verifier", "texte": "Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = ¤ kg/(mm·cm) = ¤ N/mm² ; l'Eurocode donnerait f_vw", "retiree_par": "K4.1"},
+     {"ligne": 555, "fonction": "verifier", "texte": "Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = ¤ kg/(mm·cm) = ¤ N/mm² ; l'Eurocode donnerait f_vw", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/etat.py · :g", "n": 17, "retiree_par": "K4.1 ×14 ; hors plan ×3", "occurrences": [
+     {"ligne": 254, "fonction": "_message_discontinu", "texte": "Soudure discontinue (¤) : 1 tronçon de ⟦:g⟧ mm sur un pourtour de ¤ mm", "retiree_par": "K4.1"},
+     {"ligne": 256, "fonction": "_message_discontinu", "texte": "Soudure discontinue (¤) : ¤ tronçon de ⟦:g⟧ mm", "retiree_par": "K4.1"},
+     {"ligne": 260, "fonction": "_message_discontinu", "texte": " ≤ min(200 mm ; 12 t = ¤ en compression ou cisaillement ; 16 t = ¤ en traction) pour t = ⟦:g⟧ mm", "retiree_par": "K4.1"},
+     {"ligne": 262, "fonction": "_message_discontinu", "texte": "Soudure discontinue (¤) : ¤ tronçon¤ de ⟦:g⟧ mm, espacement ¤ mm ; EN 1993-1-8 §4.3.2.2 : espacement¤", "retiree_par": "K4.1"},
+     {"ligne": 401, "fonction": "verifier", "texte": "¤ : ne compte pas (gorge ≥ ⟦:g⟧ mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = ¤, l = ¤ mm, l − 2a = ¤ mm < ¤ mm)", "retiree_par": "K4.1"},
+     {"ligne": 402, "fonction": "verifier", "texte": "¤ : ne compte pas (gorge ≥ ¤ mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = ⟦:g⟧, l = ¤ mm, l − 2a = ¤ mm < ¤ mm)", "retiree_par": "K4.1"},
+     {"ligne": 404, "fonction": "verifier", "texte": "¤ : ne compte pas (gorge ≥ ⟦:g⟧ mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = ¤, l = ¤ mm)", "retiree_par": "K4.1"},
+     {"ligne": 405, "fonction": "verifier", "texte": "¤ : ne compte pas (gorge ≥ ¤ mm et l − 2a ≥ max(30 mm ; 6a) exigés ; a = ⟦:g⟧, l = ¤ mm)", "retiree_par": "K4.1"},
+     {"ligne": 407, "fonction": "verifier", "texte": "¤ : ne compte pas (gorge ≥ ⟦:g⟧ mm et l_eff ≥ max(30 mm ; 6a) exigés ; a = ¤, l_eff = ¤ mm)", "retiree_par": "K4.1"},
+     {"ligne": 408, "fonction": "verifier", "texte": "¤ : ne compte pas (gorge ≥ ¤ mm et l_eff ≥ max(30 mm ; 6a) exigés ; a = ⟦:g⟧, l_eff = ¤ mm)", "retiree_par": "K4.1"},
+     {"ligne": 468, "fonction": "verifier", "texte": "Refus : assemblage par recouvrement trop long, L_j = ⟦:g⟧ mm ≥ 900·a = ¤ mm : βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 (EN 1993", "retiree_par": "K4.1"},
+     {"ligne": 468, "fonction": "verifier", "texte": "Refus : assemblage par recouvrement trop long, L_j = ¤ mm ≥ 900·a = ⟦:g⟧ mm : βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 (EN 1993", "retiree_par": "K4.1"},
+     {"ligne": 549, "fonction": "verifier", "texte": "Pleine pénétration (¤) : la soudure vaut la pièce la plus faible (EN 1993-1-8 §4.7.1) — sa section t × l est vérifiée él", "retiree_par": "hors plan"},
+     {"ligne": 549, "fonction": "verifier", "texte": "Pleine pénétration (¤) : la soudure vaut la pièce la plus faible (EN 1993-1-8 §4.7.1) — sa section t × l est vérifiée él", "retiree_par": "hors plan"},
+     {"ligne": 550, "fonction": "verifier", "texte": "Pleine pénétration (¤) : la soudure vaut la pièce la plus faible (EN 1993-1-8 §4.7.1) — sa section t × l est vérifiée él", "retiree_par": "hors plan"},
+     {"ligne": 553, "fonction": "verifier", "texte": "Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = ⟦:g⟧ kg/(mm·cm) = ¤ N/mm² ; l'Eurocode donnerait f", "retiree_par": "K4.1"},
+     {"ligne": 554, "fonction": "verifier", "texte": "Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = ¤ kg/(mm·cm) = ¤ N/mm² ; l'Eurocode donnerait f_vw", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/etat.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 203, "fonction": "_texte_piece", "texte": "f'{p['t']:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 234, "fonction": "_position", "texte": "f'{angle_degres(t):.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/soudures/groupe.py · :.Nf", "n": 6, "retiree_par": "K4.1 ×6", "occurrences": [
+     {"ligne": 164, "fonction": "Groupe.forces", "texte": "torsion M_z = ⟦:.Nf⟧ kN·m au centre des gorges, direction (0 ; 0 ; 1) : un groupe réduit à un point n'a pas d'inertie po", "retiree_par": "K4.1"},
+     {"ligne": 250, "fonction": "_refus_axe", "texte": "M_x = ⟦:.Nf⟧ kN·m", "retiree_par": "K4.1"},
+     {"ligne": 252, "fonction": "_refus_axe", "texte": "M_y = ⟦:.Nf⟧ kN·m", "retiree_par": "K4.1"},
+     {"ligne": 254, "fonction": "_refus_axe", "texte": "M = ⟦:.Nf⟧ kN·m selon cet axe", "retiree_par": "K4.1"},
+     {"ligne": 256, "fonction": "_refus_axe", "texte": "cordons alignés¤¤ : moment autour de l'axe des cordons, direction (⟦:.Nf⟧ ; ¤), ¤ au centre des gorges — un groupe en li", "retiree_par": "K4.1"},
+     {"ligne": 256, "fonction": "_refus_axe", "texte": "cordons alignés¤¤ : moment autour de l'axe des cordons, direction (¤ ; ⟦:.Nf⟧), ¤ au centre des gorges — un groupe en li", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/libres.py · :g", "n": 4, "retiree_par": "K4.1 ×4", "occurrences": [
+     {"ligne": 134, "fonction": "morceau_element", "texte": "¤ : rayon r = ⟦:g⟧ mm — un arc a un rayon positif", "retiree_par": "K4.1"},
+     {"ligne": 335, "fonction": "_passe_uniforme", "texte": " par ¤ tronçon¤ de ⟦:g⟧ mm", "retiree_par": "K4.1"},
+     {"ligne": 366, "fonction": "_pleine_arc", "texte": "¤ : pleine pénétration d'épaisseur t = ⟦:g⟧ mm plus grande que le rayon r = ¤ mm", "retiree_par": "K4.1"},
+     {"ligne": 366, "fonction": "_pleine_arc", "texte": "¤ : pleine pénétration d'épaisseur t = ¤ mm plus grande que le rayon r = ⟦:g⟧ mm", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/methode.py · :.Nf", "n": 4, "retiree_par": "K4.1 ×4", "occurrences": [
+     {"ligne": 90, "fonction": "<module>", "texte": "Efforts de service, sans coefficient de charge. La résultante par unité de longueur est comparée à k·a avec k = ¤ kg par", "retiree_par": "K4.1"},
+     {"ligne": 90, "fonction": "<module>", "texte": "Efforts de service, sans coefficient de charge. La résultante par unité de longueur est comparée à k·a avec k = ¤ kg par", "retiree_par": "K4.1"},
+     {"ligne": 94, "fonction": "<module>", "texte": "Efforts de service, sans coefficient de charge. La résultante par unité de longueur est comparée à k·a avec k = ¤ kg par", "retiree_par": "K4.1"},
+     {"ligne": 94, "fonction": "<module>", "texte": "Efforts de service, sans coefficient de charge. La résultante par unité de longueur est comparée à k·a avec k = ¤ kg par", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/methode.py · :g", "n": 1, "retiree_par": "K4.1 ×1", "occurrences": [
+     {"ligne": 87, "fonction": "<module>", "texte": "Efforts de service, sans coefficient de charge. La résultante par unité de longueur est comparée à k·a avec k = ⟦:g⟧ kg ", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/methode.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 30, "fonction": "_fr", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/soudures/migration.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 125, "fonction": "version_de", "texte": "version de la note illisible : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/soudures/scene.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 591, "fonction": "etiquettes", "texte": "⟦:.Nf⟧ N/mm · ¤", "retiree_par": "hors plan"}]},
+  {"cle": "acier/soudures/scene.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 591, "fonction": "etiquettes", "texte": "f'{c['q_n']:.0f} N/mm · {texte_taux(c['taux'])}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 651, "fonction": "etiquettes", "texte": "tube['nom'].replace('x', '×').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/soudures/trace.py · :.Nf", "n": 1, "retiree_par": "K4.1 ×1", "occurrences": [
+     {"ligne": 353, "fonction": "abscisses_troncons", "texte": "tronçons : ¤ × ¤ mm = ¤ mm ne tiennent pas sur ⟦:.Nf⟧ mm", "retiree_par": "K4.1"}]},
+  {"cle": "acier/soudures/trace.py · :g", "n": 2, "retiree_par": "K4.1 ×2", "occurrences": [
+     {"ligne": 353, "fonction": "abscisses_troncons", "texte": "tronçons : ¤ × ⟦:g⟧ mm = ¤ mm ne tiennent pas sur ¤ mm", "retiree_par": "K4.1"},
+     {"ligne": 353, "fonction": "abscisses_troncons", "texte": "tronçons : ¤ × ¤ mm = ⟦:g⟧ mm ne tiennent pas sur ¤ mm", "retiree_par": "K4.1"}]},
+  {"cle": "acier/substitution.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 92, "fonction": "_habiller", "texte": "re.sub('(?<![A-Za-z])(\\\\d+)\\\\.(\\\\d+)', '\\\\1,\\\\2', expr)", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "acier/tiges.py · !r", "n": 6, "retiree_par": "hors plan ×6", "occurrences": [
+     {"ligne": 80, "fonction": "diametre", "texte": "tige inconnue : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 82, "fonction": "diametre", "texte": "tige inconnue : ⟦!r⟧ (M¤ à M¤)", "retiree_par": "hors plan"},
+     {"ligne": 127, "fonction": "f_ub", "texte": "classe inconnue : ⟦!r⟧ (¤)", "retiree_par": "hors plan"},
+     {"ligne": 138, "fonction": "alpha_v", "texte": "classe inconnue : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 157, "fonction": "facteur_filetage", "texte": "filetage inconnu : ⟦!r⟧ (¤)", "retiree_par": "hors plan"},
+     {"ligne": 185, "fonction": "rapport_elu_service", "texte": "part permanente hors de [0 ; 1] : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/tiges.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 222, "fonction": "applicabilite", "texte": "classe ¤ du tableau 3.1 (f_yb = ⟦:g⟧, f_ub = ¤ MPa)", "retiree_par": "hors plan"},
+     {"ligne": 222, "fonction": "applicabilite", "texte": "classe ¤ du tableau 3.1 (f_yb = ¤, f_ub = ⟦:g⟧ MPa)", "retiree_par": "hors plan"}]},
+  {"cle": "acier/tiges.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 218, "fonction": "applicabilite", "texte": "f'{alpha_v(classe):g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/armatures.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 137, "fonction": "choisir_section", "texte": "disposition illisible : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/biblio_acier.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 389, "fonction": "consulter", "texte": "hôte inconnu : ⟦!r⟧ (page ou note)", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/biblio_acier.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 161, "fonction": "_palier_de", "texte": "épaisseur ⟦:g⟧ mm au-delà du dernier palier", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/biblio_autres.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 212, "fonction": "consulter", "texte": "hôte inconnu : ⟦!r⟧ (page ou note)", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/biblio_beton.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 943, "fonction": "consulter", "texte": "hôte inconnu : ⟦!r⟧ (page ou note)", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/biblio_plaques.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 300, "fonction": "_feuille", "texte": "f'{max(k['convergence_w'], k['convergence_M']):.1e}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 303, "fonction": "_feuille", "texte": "f'{max(k['navier']['ecart_w'], k['navier']['ecart_M']):.1e}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/biblio_poutres.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 654, "fonction": "_lecture", "texte": "<input class=\"rdm-cur\" type=\"range\" data-param=\"x\" min=\"0\" max=\"¤\" step=\"¤\" value=\"⟦:.Nf⟧\" aria-label=\"Abscisse de la se", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/catalogue.py · !r", "n": 4, "retiree_par": "hors plan ×4", "occurrences": [
+     {"ligne": 110, "fonction": "_nombre", "texte": "¤ : nombre attendu (⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 112, "fonction": "_nombre", "texte": "¤ : nombre fini attendu (⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 137, "fonction": "_def_perso", "texte": "profilé personnalisé illisible : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 179, "fonction": "_normaliser_recherche", "texte": "filtre ¤ : propriété inconnue ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/catalogue.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 89, "fonction": "_methode_txt", "texte": "re.sub('(\\\\d)\\\\.(\\\\d)', '\\\\1,\\\\2', t)", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/corniere.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 563, "fonction": "_g1", "texte": "f'{x:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/coupe_ba.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 108, "fonction": "_nb", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/dalle.py · !r", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 99, "fonction": "espacements_relus", "texte": "espacements admis : une liste non vide parmi ¤ mm (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 191, "fonction": "_site", "texte": "type : « coulee » ou « predalle » attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 275, "fonction": "normaliser", "texte": "dalle n° ¤ : type « coulee » ou « predalle » attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/dalle.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 456, "fonction": "saisi", "texte": "m.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/dalle_positions.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 687, "fonction": "candidats_base", "texte": "face : ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 690, "fonction": "candidats_base", "texte": "section n° ⟦!r⟧ introuvable (¤ section(s))", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/dalle_positions.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 560, "fonction": "_peau_secondaire", "texte": "le treillis est dans la prédalle, ses fils ¤ soudés sur les fils ¤ (à ¤ cm, Ø⟦:g⟧) ; le dessus des fils ¤", "retiree_par": "hors plan"},
+     {"ligne": 563, "fonction": "_peau_secondaire", "texte": "la base ¤ est dans la prédalle, posée sur la base ¤ (à ¤ cm, Ø⟦:g⟧) ; le dessus des barres ¤", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/dalle_positions.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 418, "fonction": "_cm", "texte": "(t if t not in ('-0', '') else '0').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 573, "fonction": "_fr", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/dessin_age.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 60, "fonction": "fr", "texte": "s.replace('-', '−').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/dessin_barre.py · :.Nf", "n": 18, "retiree_par": "hors plan ×18", "occurrences": [
+     {"ligne": 231, "fonction": "_poutre", "texte": "M⟦:.Nf⟧ ¤l¤ 7", "retiree_par": "hors plan"},
+     {"ligne": 231, "fonction": "_poutre", "texte": "M¤ ⟦:.Nf⟧l¤ 7", "retiree_par": "hors plan"},
+     {"ligne": 234, "fonction": "_poutre", "texte": "M⟦:.Nf⟧ ¤h24", "retiree_par": "hors plan"},
+     {"ligne": 234, "fonction": "_poutre", "texte": "M¤ ⟦:.Nf⟧h24", "retiree_par": "hors plan"},
+     {"ligne": 259, "fonction": "_poutre", "texte": "M⟦:.Nf⟧ ¤H¤M¤ ¤v8M¤ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 259, "fonction": "_poutre", "texte": "M¤ ⟦:.Nf⟧H¤M¤ ¤v8M¤ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 259, "fonction": "_poutre", "texte": "M¤ ¤H⟦:.Nf⟧M¤ ¤v8M¤ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 259, "fonction": "_poutre", "texte": "M¤ ¤H¤M⟦:.Nf⟧ ¤v8M¤ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 259, "fonction": "_poutre", "texte": "M¤ ¤H¤M¤ ⟦:.Nf⟧v8M¤ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 259, "fonction": "_poutre", "texte": "M¤ ¤H¤M¤ ¤v8M⟦:.Nf⟧ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 259, "fonction": "_poutre", "texte": "M¤ ¤H¤M¤ ¤v8M¤ ⟦:.Nf⟧v8", "retiree_par": "hors plan"},
+     {"ligne": 269, "fonction": "_poutre", "texte": "M⟦:.Nf⟧ ¤H¤M¤ ¤v8M¤ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 269, "fonction": "_poutre", "texte": "M¤ ⟦:.Nf⟧H¤M¤ ¤v8M¤ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 269, "fonction": "_poutre", "texte": "M¤ ¤H⟦:.Nf⟧M¤ ¤v8M¤ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 269, "fonction": "_poutre", "texte": "M¤ ¤H¤M⟦:.Nf⟧ ¤v8M¤ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 269, "fonction": "_poutre", "texte": "M¤ ¤H¤M¤ ⟦:.Nf⟧v8M¤ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 269, "fonction": "_poutre", "texte": "M¤ ¤H¤M¤ ¤v8M⟦:.Nf⟧ ¤v8", "retiree_par": "hors plan"},
+     {"ligne": 269, "fonction": "_poutre", "texte": "M¤ ¤H¤M¤ ¤v8M¤ ⟦:.Nf⟧v8", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/dessin_catalogue.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 337, "fonction": "comparaison", "texte": "⟦:.Nf⟧ kg/m", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/dessin_catalogue.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 32, "fonction": "_n", "texte": "f'{float(x):.2f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 337, "fonction": "comparaison", "texte": "f'{p['masse']:.1f} kg/m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/dessin_dalle.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 69, "fonction": "_mm", "texte": "f'{x:,.1f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/dessin_enrobage.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 33, "fonction": "_mm", "texte": "_f(float(x)).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/dessin_flambement.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 47, "fonction": "_k", "texte": "(s + '0' if s.endswith('.') else s).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 332, "fonction": "_brut", "texte": "f'{x:.2f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/dessin_predalle.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 66, "fonction": "_mm", "texte": "f'{x:,.1f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/dessin_profil.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 35, "fonction": "_nb", "texte": "f'{x:,.{nd}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 41, "fonction": "_brut", "texte": "s.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/dessin_sol.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 36, "fonction": "nombre", "texte": "s.replace(',', '\\u202f').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 562, "fonction": "_cote", "texte": "f'{x:.2f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/dessin_taux.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 501, "fonction": "_une_coupe", "texte": "¤ Ø ⟦:g⟧", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/donnees_beton.py · !r", "n": 5, "retiree_par": "hors plan ×5", "occurrences": [
+     {"ligne": 161, "fonction": "_normaliser_consultation", "texte": "¤ : rubrique inconnue ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 175, "fonction": "_normaliser_consultation", "texte": "¤, ¤/¤ : ⟦!r⟧ n'est pas proposé (¤)", "retiree_par": "hors plan"},
+     {"ligne": 187, "fonction": "_normaliser_consultation", "texte": "¤, ancrages/tableau : la clé d'un tableau (un texte) est attendue (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 189, "fonction": "_normaliser_consultation", "texte": "¤, ancrages/ligne : un numéro de ligne (entier ≥ 0) est attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 327, "fonction": "choisir_section", "texte": "ligne inconnue : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/enrobage.py · !r", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 98, "fonction": "_index", "texte": "rang d'élément illisible : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 102, "fonction": "_index", "texte": "rang d'élément illisible : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 169, "fonction": "choisir_section", "texte": "largeur illisible : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/flambement.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 235, "fonction": "_k", "texte": "(s + '0' if s.endswith('.') else s).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/garde_corps.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 94, "fonction": "<module>", "texte": "⟦:.Nf⟧ par défaut", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/garde_corps.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 289, "fonction": "formulaire", "texte": " — ⟦:g⟧ kN/m", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/garde_corps.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 289, "fonction": "formulaire", "texte": "f' — {c[2]:g} kN/m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/note_dalle.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 260, "fonction": "resultats", "texte": "La note PDF ne dirait pas les chiffres de l'écran pour « ¤ · ¤ » (¤ : ⟦!r⟧ dans la note, ¤ à l'écran) : elle n'est pas p", "retiree_par": "hors plan"},
+     {"ligne": 260, "fonction": "resultats", "texte": "La note PDF ne dirait pas les chiffres de l'écran pour « ¤ · ¤ » (¤ : ¤ dans la note, ⟦!r⟧ à l'écran) : elle n'est pas p", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/note_dalle.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 95, "fonction": "_axe", "texte": "repr(float(x)).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/note_fondation_grue.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 127, "fonction": "Debord.__new__", "texte": "page « ¤ », colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
+     {"ligne": 127, "fonction": "Debord.__new__", "texte": "page « ¤ », colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/note_saf.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 292, "fonction": "Planche.planche", "texte": "¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/plancher.py · !r", "n": 4, "retiree_par": "hors plan ×4", "occurrences": [
+     {"ligne": 98, "fonction": "_nombre", "texte": "¤ : nombre attendu, lu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 106, "fonction": "_texte", "texte": "¤ : texte attendu, lu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 112, "fonction": "_parmi", "texte": "¤ : ⟦!r⟧ n'est pas une valeur admise (¤)", "retiree_par": "hors plan"},
+     {"ligne": 2416, "fonction": "_faire", "texte": "exemple : ¤ = ⟦!r⟧ refusé : ¤", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/prix_grues_textes.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 73, "fonction": "_nombre", "texte": "f'{v:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/profil.py · !r", "n": 4, "retiree_par": "hors plan ×4", "occurrences": [
+     {"ligne": 326, "fonction": "normaliser", "texte": "impression de la note : ¤ — reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 975, "fonction": "choisir_section", "texte": "sélecteur inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 981, "fonction": "choisir_section", "texte": "profilé inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 1228, "fonction": "selecteur", "texte": "sélecteur inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/registre.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 74, "fonction": "module", "texte": "module inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 78, "fonction": "module", "texte": "module inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/routeur.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 86, "fonction": "consulter", "texte": "bibliothèque inconnue : ⟦!r⟧ (¤)", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/sol.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 300, "fonction": "_case", "texte": "case : vrai ou faux attendu (⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/sol.py · :g", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 138, "fonction": "_lire_cote", "texte": "¤ : entre −⟦:g⟧ et ¤ m (saisi : ¤)", "retiree_par": "hors plan"},
+     {"ligne": 138, "fonction": "_lire_cote", "texte": "¤ : entre −¤ et ⟦:g⟧ m (saisi : ¤)", "retiree_par": "hors plan"},
+     {"ligne": 138, "fonction": "_lire_cote", "texte": "¤ : entre −¤ et ¤ m (saisi : ⟦:g⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/sol.py · →,", "n": 4, "retiree_par": "hors plan (convertisseur après coup) ×4", "occurrences": [
+     {"ligne": 138, "fonction": "_lire_cote", "texte": "f'{nom} : entre −{COTE_MAX:g} et {COTE_MAX:g} m (saisi : {float(v):g})'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 753, "fonction": "_texte_fr", "texte": "re.sub('(\\\\d)\\\\.(\\\\d)', '\\\\1,\\\\2', str(t))", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 2141, "fonction": "_essai_qc_demo", "texte": "'\\n'.join(lignes).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 2159, "fonction": "_essai_fs_demo", "texte": "'\\n'.join(lignes).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "api_web/soudures.py · !r", "n": 20, "retiree_par": "hors plan ×20", "occurrences": [
+     {"ligne": 168, "fonction": "normaliser", "texte": "note de soudures abîmée : cas ouvert illisible (⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 213, "fonction": "controler_cas", "texte": "plafond en compression : ⟦!r⟧ (oui ou non)", "retiree_par": "hors plan"},
+     {"ligne": 219, "fonction": "controler_cas", "texte": "¤ = ⟦!r⟧ : un nombre entre −¤ et ¤ attendu", "retiree_par": "hors plan"},
+     {"ligne": 239, "fonction": "controler_cas", "texte": "cordons frontaux : ⟦!r⟧ (0, 1 ou 2)", "retiree_par": "hors plan"},
+     {"ligne": 252, "fonction": "controler_cas", "texte": "effort ¤ = ⟦!r⟧ : un nombre entre −¤ et ¤ attendu", "retiree_par": "hors plan"},
+     {"ligne": 262, "fonction": "controler_cas", "texte": "cordon « ¤ » : côté ⟦!r⟧ (+1 ou −1)", "retiree_par": "hors plan"},
+     {"ligne": 265, "fonction": "controler_cas", "texte": "cordon « ¤ » : ¤ = ⟦!r⟧ n'est pas un nombre lisible", "retiree_par": "hors plan"},
+     {"ligne": 278, "fonction": "controler_cas", "texte": "¤ = ⟦!r⟧ : une épaisseur positive (mm) attendue", "retiree_par": "hors plan"},
+     {"ligne": 286, "fonction": "controler_cas", "texte": "recouvrement ⟦!r⟧ : L_j et a positifs (mm) attendus, ou non", "retiree_par": "hors plan"},
+     {"ligne": 290, "fonction": "controler_cas", "texte": "deux plats : ⟦!r⟧ (mode ¤)", "retiree_par": "hors plan"},
+     {"ligne": 295, "fonction": "controler_cas", "texte": "deux plats : efforts d'un plat illisibles (⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 308, "fonction": "controler_v2", "texte": "cordon « ¤ » : ¤ = ⟦!r⟧ (oui ou non)", "retiree_par": "hors plan"},
+     {"ligne": 311, "fonction": "controler_v2", "texte": "cordon « ¤ » : ¤ = ⟦!r⟧ (un texte court)", "retiree_par": "hors plan"},
+     {"ligne": 316, "fonction": "controler_v2", "texte": "cordon « ¤ » : ¤ = ⟦!r⟧ n'est pas un nombre lisible", "retiree_par": "hors plan"},
+     {"ligne": 323, "fonction": "controler_v2", "texte": "cordon « ¤ » : portion soudée illisible (⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 326, "fonction": "controler_v2", "texte": "cordon « ¤ » : arête illisible (⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 349, "fonction": "gerer_elements", "texte": "cas inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 360, "fonction": "gerer_elements", "texte": "cas inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 368, "fonction": "gerer_elements", "texte": "cas inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 1903, "fonction": "controler_ecran", "texte": "¤ : ¤ = ⟦!r⟧ (oui ou non)", "retiree_par": "hors plan"}]},
+  {"cle": "api_web/soudures.py · :.Nf", "n": 1, "retiree_par": "K4.1 ? (la ligne voisine de :980, « ELS k Eurocode = … » : à ajouter au plan) ×1", "occurrences": [
+     {"ligne": 981, "fonction": "comparaison", "texte": "ELS k Eurocode = ⟦:.Nf⟧", "retiree_par": "K4.1 ? (la ligne voisine de :980, « ELS k Eurocode = … » : à ajouter au plan)"}]},
+  {"cle": "api_web/soudures.py · :g", "n": 1, "retiree_par": "K4.1 ×1", "occurrences": [
+     {"ligne": 980, "fonction": "comparaison", "texte": "ELS bureau k = ⟦:g⟧", "retiree_par": "K4.1"}]},
+  {"cle": "api_web/soudures.py · →,", "n": 1, "retiree_par": "K4.1 (gardé tant que le cliquet des soudures n'est pas à 0, puis retiré) ×1", "occurrences": [
+     {"ligne": 1400, "fonction": "texte_fr", "texte": "_DECIMALE.sub('\\\\1,\\\\2', msg)", "retiree_par": "K4.1 (gardé tant que le cliquet des soudures n'est pas à 0, puis retiré)"}]},
+  {"cle": "api_web/soudures_phrase.py · →,", "n": 2, "retiree_par": "K4.7 ×1 ; hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 108, "fonction": "val", "texte": "('0' if s in ('-0', '') else s).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 121, "fonction": "nom_profil", "texte": "re.sub('(\\\\d)\\\\.(\\\\d)', '\\\\1,\\\\2', str(nom))", "retiree_par": "K4.7"}]},
+  {"cle": "beton/armatures/dessins.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 28, "fonction": "_fr", "texte": "f'{x:,.{nd}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/armatures/moteur.py · !r", "n": 4, "retiree_par": "hors plan ×4", "occurrences": [
+     {"ligne": 127, "fonction": "_nombre", "texte": "¤ : un nombre est attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 137, "fonction": "_entier", "texte": "¤ : un nombre entier est attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 161, "fonction": "normaliser", "texte": "mode inconnu : ⟦!r⟧ (barres ou nappe)", "retiree_par": "hors plan"},
+     {"ligne": 173, "fonction": "normaliser", "texte": "espacement inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "beton/armatures/moteur.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 177, "fonction": "normaliser", "texte": "l'espacement doit être compris entre 0 (exclu) et ⟦:g⟧ cm (une barre par mètre au moins)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/armatures/moteur.py · →,", "n": 5, "retiree_par": "hors plan (convertisseur après coup) ×5", "occurrences": [
+     {"ligne": 72, "fonction": "_nombre_txt", "texte": "s.replace(',', '\\u202f').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 83, "fonction": "section_txt", "texte": "f'{As:,.{nd}f}'.replace(',', '\\u202f').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 89, "fonction": "_libelle_e", "texte": "s.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 101, "fonction": "libelle_espacement", "texte": "s.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 103, "fonction": "libelle_espacement", "texte": "s.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/armatures/tableau.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 72, "fonction": "masse_txt", "texte": "f'{m:.3f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 77, "fonction": "espacement_txt", "texte": "f'{e:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/bibliotheque/ancrages.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 186, "fonction": "_g", "texte": "f'{x:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/bibliotheque/enrobage.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 128, "fonction": "_n", "texte": "f'{v:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 458, "fonction": "_n2", "texte": "f'{float(x):.2f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/bibliotheque/fers.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 100, "fonction": "nuance", "texte": "nuance inconnue : ⟦!r⟧ (¤)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/bibliotheque/feu.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 281, "fonction": "_fr", "texte": "f'{x:.3f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/dalle/entree.py · !r", "n": 19, "retiree_par": "hors plan ×19", "occurrences": [
+     {"ligne": 149, "fonction": "_nombre", "texte": "¤ : nombre attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 152, "fonction": "_nombre", "texte": "¤ : nombre fini attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 154, "fonction": "_nombre", "texte": "¤ : nombre ¤ ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 156, "fonction": "_nombre", "texte": "¤ : nombre ≤ ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 162, "fonction": "_entier", "texte": "¤ : entier attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 167, "fonction": "_entier", "texte": "¤ : entier ≥ ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 169, "fonction": "_entier", "texte": "¤ : entier ≤ ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 175, "fonction": "_texte", "texte": "¤ : texte attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 181, "fonction": "_couche", "texte": "¤ : {\"type\": …} attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 186, "fonction": "_couche", "texte": "¤.type : « treillis », « barres » ou « n_barres » attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 189, "fonction": "_couche", "texte": "¤.treillis : désignation « Øl/Øt/el/et » en entiers attendue (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 202, "fonction": "_face", "texte": "¤ : {\"couches\": […], \"yG\": …} attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 208, "fonction": "_face", "texte": "¤.couches : liste de 1 à ¤ couche(s) attendue (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 216, "fonction": "_section", "texte": "¤ : dict attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 225, "fonction": "_section", "texte": "¤.faces : {\"inf_x\": …, \"sup_x\": …, \"inf_y\": …, \"sup_y\": …} attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 235, "fonction": "normaliser", "texte": "dalle : dict attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 243, "fonction": "normaliser", "texte": "beton : classe ⟦!r⟧ inconnue (¤)", "retiree_par": "hors plan"},
+     {"ligne": 249, "fonction": "normaliser", "texte": "dir_principale : « X » ou « Y » attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 259, "fonction": "normaliser", "texte": "sections : liste d'au moins une section attendue (reçu ⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/dalle/entree.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 154, "fonction": "_nombre", "texte": "¤ : nombre ¤ ⟦:g⟧ attendu (reçu ¤)", "retiree_par": "hors plan"},
+     {"ligne": 156, "fonction": "_nombre", "texte": "¤ : nombre ≤ ⟦:g⟧ attendu (reçu ¤)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/dalle/fichier.py · !r", "n": 7, "retiree_par": "hors plan ×7", "occurrences": [
+     {"ligne": 110, "fonction": "lire", "texte": "¤ : ⟦!r⟧ lu 0 (l'écran ramène un négatif à 0)", "retiree_par": "hors plan"},
+     {"ligne": 113, "fonction": "lire", "texte": "jeu_enrobage_cm : nombre ≥ 0 attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 136, "fonction": "_dalle", "texte": "¤ : ⟦!r⟧ inconnue, lue ¤ (comme l'écran)", "retiree_par": "hors plan"},
+     {"ligne": 143, "fonction": "_dalle", "texte": "¤ : ⟦!r⟧ lue 500 (comme l'écran)", "retiree_par": "hors plan"},
+     {"ligne": 163, "fonction": "_dalle", "texte": "¤ : ⟦!r⟧ lu 0 (comme l'écran)", "retiree_par": "hors plan"},
+     {"ligne": 173, "fonction": "_dalle", "texte": "¤ : ⟦!r⟧ lu « ¤ »", "retiree_par": "hors plan"},
+     {"ligne": 228, "fonction": "_champ_auto", "texte": "¤ : ⟦!r⟧ illisible ou nul, lu automatique (¤ cm, comme l'écran)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/dalle/fichier.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 215, "fonction": "_champ_auto", "texte": "f'{auto:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/dalle/moteur.py · !r", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 478, "fonction": "lire_candidat", "texte": "armature : texte attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 506, "fonction": "candidats_base", "texte": "face : ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 509, "fonction": "candidats_base", "texte": "section n° ⟦!r⟧ introuvable (¤ section(s))", "retiree_par": "hors plan"}]},
+  {"cle": "beton/dalle/moteur.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 430, "fonction": "_avertissements", "texte": "Enrobage nul : l'écran place les couches avec un enrobage de ⟦:g⟧ cm (il lit « enrobage or 3,0 »).", "retiree_par": "hors plan"}]},
+  {"cle": "beton/dalle/moteur.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 217, "fonction": "couche_valeur", "texte": "f'{esp:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 423, "fonction": "_fr", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/donnees/ancrages.py · !r", "n": 6, "retiree_par": "hors plan ×6", "occurrences": [
+     {"ligne": 51, "fonction": "_texte", "texte": "¤ : un texte¤ est attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 68, "fonction": "_nombre", "texte": "¤ : un nombre (ou null pour une case vide) est attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 81, "fonction": "_tableau", "texte": "¤, cle : lettres, chiffres, « _ » ou « - » seulement, 40 au plus (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 85, "fonction": "_tableau", "texte": "¤, unite : ⟦!r⟧ n'est pas permise (¤)", "retiree_par": "hors plan"},
+     {"ligne": 114, "fonction": "_tableau", "texte": "¤ : deux lignes ont le même libellé (⟦!r⟧) — chaque ligne doit se distinguer", "retiree_par": "hors plan"},
+     {"ligne": 132, "fonction": "valider", "texte": "¤ : version ⟦!r⟧ inconnue (attendue : ¤)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/enrobage/entree.py · !r", "n": 6, "retiree_par": "hors plan ×6", "occurrences": [
+     {"ligne": 70, "fonction": "_entier", "texte": "¤ : un nombre entier de millimètres est attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 82, "fonction": "normaliser", "texte": "élément : dict attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 93, "fonction": "normaliser", "texte": "nom : texte attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 107, "fonction": "normaliser", "texte": "feu : vrai ou faux attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 114, "fonction": "normaliser", "texte": "b_min : sans objet pour un(e) ¤ (reçu ⟦!r⟧) — null attendu", "retiree_par": "hors plan"},
+     {"ligne": 128, "fonction": "appliquer", "texte": "champ inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "beton/fondation_grue/classeur.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 99, "fonction": "_nombre_fr", "texte": "format(x, '.15g').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/fondation_grue/conception.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 51, "fonction": "<module>", "texte": "Châssis ⟦:.Nf⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 228, "fonction": "_m", "texte": "⟦:.Nf⟧ m", "retiree_par": "hors plan"}]},
+  {"cle": "beton/fondation_grue/conception.py · :g", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 109, "fonction": "_nombre", "texte": "¤ : ⟦:g⟧ hors du domaine (¤ à ¤)", "retiree_par": "hors plan"},
+     {"ligne": 109, "fonction": "_nombre", "texte": "¤ : ¤ hors du domaine (⟦:g⟧ à ¤)", "retiree_par": "hors plan"},
+     {"ligne": 109, "fonction": "_nombre", "texte": "¤ : ¤ hors du domaine (¤ à ⟦:g⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/fondation_grue/conception.py · →,", "n": 3, "retiree_par": "hors plan (convertisseur après coup) ×3", "occurrences": [
+     {"ligne": 51, "fonction": "<module>", "texte": "f'Châssis {L[0] / 100:.2f} m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 228, "fonction": "_m", "texte": "f'{cm / 100:.2f} m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 240, "fonction": "_cm", "texte": "f'{mm / 10:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/fondation_grue/ecarts.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 38, "fonction": "_n", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/fondation_grue/entree.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 258, "fonction": "_nombre", "texte": "¤ : doit être ¤ ⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 260, "fonction": "_nombre", "texte": "¤ : doit être ≤ ⟦:g⟧", "retiree_par": "hors plan"}]},
+  {"cle": "beton/fondation_grue/export.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 175, "fonction": "_massifs_rbar", "texte": "MA⟦:g⟧", "retiree_par": "hors plan"}]},
+  {"cle": "beton/fondation_grue/export.py · →,", "n": 3, "retiree_par": "hors plan (convertisseur après coup) ×3", "occurrences": [
+     {"ligne": 176, "fonction": "_massifs_rbar", "texte": "f'{sm['h']:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 176, "fonction": "_massifs_rbar", "texte": "f'{d1:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 229, "fonction": "_fr", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/fondation_grue/formules.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 458, "fonction": "_semelles8", "texte": "M_max (CAS A), t = ⟦:.Nf⟧", "retiree_par": "hors plan"}]},
+  {"cle": "beton/fondation_grue/formules.py · :g", "n": 26, "retiree_par": "K4.3 ×26", "occurrences": [
+     {"ligne": 43, "fonction": "_cadres", "texte": "¤ brins Ø¤ – ⟦:g⟧ mm", "retiree_par": "K4.3"},
+     {"ligne": 88, "fonction": "_renfort", "texte": "d = ⟦:g⟧ mm", "retiree_par": "K4.3"},
+     {"ligne": 106, "fonction": "_renfort", "texte": "pieu Ø⟦:g⟧ cm", "retiree_par": "K4.3"},
+     {"ligne": 166, "fonction": "_cadre4", "texte": "d = ⟦:g⟧ mm", "retiree_par": "K4.3"},
+     {"ligne": 192, "fonction": "_cadre4", "texte": "⟦:g⟧ × ¤ cm", "retiree_par": "K4.3"},
+     {"ligne": 192, "fonction": "_cadre4", "texte": "¤ × ⟦:g⟧ cm", "retiree_par": "K4.3"},
+     {"ligne": 196, "fonction": "_cadre4", "texte": "4 pieux Ø⟦:g⟧ cm", "retiree_par": "K4.3"},
+     {"ligne": 200, "fonction": "_cadre4", "texte": "⟦:g⟧ kN", "retiree_par": "K4.3"},
+     {"ligne": 235, "fonction": "_diagonales8", "texte": "d = ⟦:g⟧ mm", "retiree_par": "K4.3"},
+     {"ligne": 257, "fonction": "_diagonales8", "texte": "⟦:g⟧ × ¤ cm", "retiree_par": "K4.3"},
+     {"ligne": 257, "fonction": "_diagonales8", "texte": "¤ × ⟦:g⟧ cm", "retiree_par": "K4.3"},
+     {"ligne": 288, "fonction": "_diagonales8", "texte": "d = ⟦:g⟧ mm", "retiree_par": "K4.3"},
+     {"ligne": 309, "fonction": "_diagonales8", "texte": "⟦:g⟧ × ¤ cm, L = ¤ cm", "retiree_par": "K4.3"},
+     {"ligne": 309, "fonction": "_diagonales8", "texte": "¤ × ⟦:g⟧ cm, L = ¤ cm", "retiree_par": "K4.3"},
+     {"ligne": 309, "fonction": "_diagonales8", "texte": "¤ × ¤ cm, L = ⟦:g⟧ cm", "retiree_par": "K4.3"},
+     {"ligne": 403, "fonction": "_semelles8", "texte": "d = ⟦:g⟧ mm", "retiree_par": "K4.3"},
+     {"ligne": 445, "fonction": "_semelles8", "texte": "⟦:g⟧ × ¤ cm, portée ¤ cm", "retiree_par": "K4.3"},
+     {"ligne": 445, "fonction": "_semelles8", "texte": "¤ × ⟦:g⟧ cm, portée ¤ cm", "retiree_par": "K4.3"},
+     {"ligne": 445, "fonction": "_semelles8", "texte": "¤ × ¤ cm, portée ⟦:g⟧ cm", "retiree_par": "K4.3"},
+     {"ligne": 478, "fonction": "_semelles8", "texte": "d = ⟦:g⟧ mm", "retiree_par": "K4.3"},
+     {"ligne": 501, "fonction": "_semelles8", "texte": "⟦:g⟧ × ¤ × ¤ cm, 2 pieux à ¤ cm", "retiree_par": "K4.3"},
+     {"ligne": 501, "fonction": "_semelles8", "texte": "¤ × ⟦:g⟧ × ¤ cm, 2 pieux à ¤ cm", "retiree_par": "K4.3"},
+     {"ligne": 501, "fonction": "_semelles8", "texte": "¤ × ¤ × ⟦:g⟧ cm, 2 pieux à ¤ cm", "retiree_par": "K4.3"},
+     {"ligne": 501, "fonction": "_semelles8", "texte": "¤ × ¤ × ¤ cm, 2 pieux à ⟦:g⟧ cm", "retiree_par": "K4.3"},
+     {"ligne": 511, "fonction": "_semelles8", "texte": "⟦:g⟧ T", "retiree_par": "K4.3"},
+     {"ligne": 520, "fonction": "_semelles8", "texte": "¤ pieux Ø⟦:g⟧ cm", "retiree_par": "K4.3"}]},
+  {"cle": "beton/fondation_grue/formules.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 387, "fonction": "_semelles8", "texte": "f'{x:.2f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 458, "fonction": "_semelles8", "texte": "f'M_max (CAS A), t = {tt:.2f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/fondation_grue/geometrie.py · :g", "n": 6, "retiree_par": "K4.3 ×6", "occurrences": [
+     {"ligne": 58, "fonction": "_cadre4", "texte": "châssis ⟦:g⟧", "retiree_par": "K4.3"},
+     {"ligne": 84, "fonction": "_diagonales8", "texte": "châssis ⟦:g⟧", "retiree_par": "K4.3"},
+     {"ligne": 114, "fonction": "_semelles8", "texte": "a = ⟦:g⟧", "retiree_par": "K4.3"},
+     {"ligne": 115, "fonction": "_semelles8", "texte": "châssis ⟦:g⟧", "retiree_par": "K4.3"},
+     {"ligne": 116, "fonction": "_semelles8", "texte": "b = ⟦:g⟧", "retiree_par": "K4.3"},
+     {"ligne": 117, "fonction": "_semelles8", "texte": "portée ⟦:g⟧", "retiree_par": "K4.3"}]},
+  {"cle": "beton/fondation_grue/moteur.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 99, "fonction": "_elements_un_pied", "texte": "⟦:g⟧ cm", "retiree_par": "hors plan"},
+     {"ligne": 110, "fonction": "_elements_deux_pieux", "texte": "⟦:g⟧ cm", "retiree_par": "hors plan"}]},
+  {"cle": "beton/fondation_grue/ouvrage.py · :g", "n": 6, "retiree_par": "hors plan ×6", "occurrences": [
+     {"ligne": 211, "fonction": "controle", "texte": "¤ pieux Ø⟦:g⟧ cm, capacité ¤ T", "retiree_par": "hors plan"},
+     {"ligne": 378, "fonction": "ouvrage", "texte": "¤ — ¤ ⟦:g⟧x¤", "retiree_par": "hors plan"},
+     {"ligne": 378, "fonction": "ouvrage", "texte": "¤ — ¤ ¤x⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 379, "fonction": "ouvrage", "texte": "¤ — ¤ ⟦:g⟧x¤", "retiree_par": "hors plan"},
+     {"ligne": 379, "fonction": "ouvrage", "texte": "¤ — ¤ ¤x⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 411, "fonction": "ouvrage", "texte": "⟦:g⟧ mm", "retiree_par": "hors plan"}]},
+  {"cle": "beton/fondation_grue/ouvrage.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 74, "fonction": "_fr", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/fondation_grue/schemas.py · :g", "n": 20, "retiree_par": "K4.3 ×20", "occurrences": [
+     {"ligne": 163, "fonction": "plan", "texte": "poutre support ⟦:g⟧ × ¤", "retiree_par": "K4.3"},
+     {"ligne": 163, "fonction": "plan", "texte": "poutre support ¤ × ⟦:g⟧", "retiree_par": "K4.3"},
+     {"ligne": 164, "fonction": "plan", "texte": "semelle ⟦:g⟧ × ¤ × ¤", "retiree_par": "K4.3"},
+     {"ligne": 164, "fonction": "plan", "texte": "semelle ¤ × ⟦:g⟧ × ¤", "retiree_par": "K4.3"},
+     {"ligne": 164, "fonction": "plan", "texte": "semelle ¤ × ¤ × ⟦:g⟧", "retiree_par": "K4.3"},
+     {"ligne": 166, "fonction": "plan", "texte": "pieu Ø⟦:g⟧ : ¤ T pour ¤ T · tolérances e = ¤ cm (poutre), ¤ cm (semelle)", "retiree_par": "K4.3"},
+     {"ligne": 167, "fonction": "plan", "texte": "pieu Ø¤ : ¤ T pour ¤ T · tolérances e = ⟦:g⟧ cm (poutre), ¤ cm (semelle)", "retiree_par": "K4.3"},
+     {"ligne": 167, "fonction": "plan", "texte": "pieu Ø¤ : ¤ T pour ¤ T · tolérances e = ¤ cm (poutre), ⟦:g⟧ cm (semelle)", "retiree_par": "K4.3"},
+     {"ligne": 170, "fonction": "plan", "texte": "poutre ⟦:g⟧ × ¤", "retiree_par": "K4.3"},
+     {"ligne": 170, "fonction": "plan", "texte": "poutre ¤ × ⟦:g⟧", "retiree_par": "K4.3"},
+     {"ligne": 171, "fonction": "plan", "texte": "charge sur un pieu Ø⟦:g⟧ : ¤ kN pour ¤ kN · tolérance e = ¤ cm", "retiree_par": "K4.3"},
+     {"ligne": 172, "fonction": "plan", "texte": "charge sur un pieu Ø¤ : ¤ kN pour ¤ kN · tolérance e = ⟦:g⟧ cm", "retiree_par": "K4.3"},
+     {"ligne": 175, "fonction": "plan", "texte": "poutre secondaire ⟦:g⟧ × ¤", "retiree_par": "K4.3"},
+     {"ligne": 175, "fonction": "plan", "texte": "poutre secondaire ¤ × ⟦:g⟧", "retiree_par": "K4.3"},
+     {"ligne": 176, "fonction": "plan", "texte": "poutres primaires ⟦:g⟧ × ¤, L = ¤, à 45°", "retiree_par": "K4.3"},
+     {"ligne": 176, "fonction": "plan", "texte": "poutres primaires ¤ × ⟦:g⟧, L = ¤, à 45°", "retiree_par": "K4.3"},
+     {"ligne": 176, "fonction": "plan", "texte": "poutres primaires ¤ × ¤, L = ⟦:g⟧, à 45°", "retiree_par": "K4.3"},
+     {"ligne": 178, "fonction": "plan", "texte": "réaction maximale d'un pieu Ø⟦:g⟧ : ¤ kN · tolérances e = ¤ cm (secondaire), ¤ cm (primaire)", "retiree_par": "K4.3"},
+     {"ligne": 179, "fonction": "plan", "texte": "réaction maximale d'un pieu Ø¤ : ¤ kN · tolérances e = ⟦:g⟧ cm (secondaire), ¤ cm (primaire)", "retiree_par": "K4.3"},
+     {"ligne": 179, "fonction": "plan", "texte": "réaction maximale d'un pieu Ø¤ : ¤ kN · tolérances e = ¤ cm (secondaire), ⟦:g⟧ cm (primaire)", "retiree_par": "K4.3"}]},
+  {"cle": "beton/fondation_grue/schemas.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 36, "fonction": "_fr", "texte": "s.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/hourdis/catalogue.py · !r", "n": 5, "retiree_par": "hors plan ×5", "occurrences": [
+     {"ligne": 52, "fonction": "catalogue", "texte": "catalogue de hourdis inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 64, "fonction": "profil", "texte": "profil inconnu dans ¤ : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 73, "fonction": "variante", "texte": "variante inconnue dans ¤ : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 84, "fonction": "torons", "texte": "désignation illisible : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 89, "fonction": "torons", "texte": "désignation illisible : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "beton/maturite/entree.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 107, "fonction": "_nb", "texte": "f'{x:.3g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 108, "fonction": "_nb", "texte": "f'{x:.6f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/maturite/lois.py · !r", "n": 6, "retiree_par": "hors plan ×6", "occurrences": [
+     {"ligne": 42, "fonction": "fck_classe", "texte": "classe : ⟦!r⟧ n'est pas une classe du module (¤)", "retiree_par": "hors plan"},
+     {"ligne": 72, "fonction": "s_de_r", "texte": "r : ⟦!r⟧ doit être strictement entre 0 et 1", "retiree_par": "hors plan"},
+     {"ligne": 101, "fonction": "durcissement", "texte": "durcissement/mode : ⟦!r⟧ (¤)", "retiree_par": "hors plan"},
+     {"ligne": 179, "fonction": "k_T", "texte": "loi/mode : ⟦!r⟧ (¤)", "retiree_par": "hors plan"},
+     {"ligne": 216, "fonction": "resistance", "texte": "base : ⟦!r⟧ (¤)", "retiree_par": "hors plan"},
+     {"ligne": 232, "fonction": "beta_requis", "texte": "base : ⟦!r⟧ (¤)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/maturite/lois.py · :.Nf", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 96, "fonction": "durcissement", "texte": "r ≥ ⟦:.Nf⟧", "retiree_par": "hors plan"},
+     {"ligne": 96, "fonction": "durcissement", "texte": "⟦:.Nf⟧ ≤ r < ¤", "retiree_par": "hors plan"},
+     {"ligne": 96, "fonction": "durcissement", "texte": "¤ ≤ r < ⟦:.Nf⟧", "retiree_par": "hors plan"}]},
+  {"cle": "beton/maturite/lois.py · :g", "n": 4, "retiree_par": "hors plan ×4", "occurrences": [
+     {"ligne": 157, "fonction": "k_arrhenius", "texte": "température : ⟦:g⟧ °C dépasse le domaine de la loi (¤ °C)", "retiree_par": "hors plan"},
+     {"ligne": 157, "fonction": "k_arrhenius", "texte": "température : ¤ °C dépasse le domaine de la loi (⟦:g⟧ °C)", "retiree_par": "hors plan"},
+     {"ligne": 166, "fonction": "k_ec2", "texte": "température : ⟦:g⟧ °C dépasse le domaine de (B.10) (¤ °C)", "retiree_par": "hors plan"},
+     {"ligne": 166, "fonction": "k_ec2", "texte": "température : ¤ °C dépasse le domaine de (B.10) (⟦:g⟧ °C)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/maturite/lois.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 96, "fonction": "durcissement", "texte": "f'r ≥ {bas:.2f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 96, "fonction": "durcissement", "texte": "f'{bas:.2f} ≤ r < {haut:.2f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/maturite/meteo.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 74, "fonction": "_date", "texte": "¤ : une date AAAA-MM-JJ est attendue (reçu ⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/maturite/moteur.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 112, "fonction": "modele_objectif", "texte": "modèle d'objectif inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "beton/maturite/moteur.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 124, "fonction": "_c", "texte": "s.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 174, "fonction": "_fr", "texte": "s.replace('-', '−').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/maturite/releve.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 156, "fonction": "ecrire", "texte": "repr(float(t)).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/position.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 95, "fonction": "lire_arrondi", "texte": "arrondi : ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/position.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 88, "fonction": "_txt_cm", "texte": "f'{a:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/poutre/entree.py · !r", "n": 23, "retiree_par": "K4.5 ×2 ; hors plan ×21", "occurrences": [
+     {"ligne": 174, "fonction": "_nombre", "texte": "¤ : nombre attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 177, "fonction": "_nombre", "texte": "¤ : nombre fini attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 179, "fonction": "_nombre", "texte": "¤ : nombre ¤ ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "K4.5"},
+     {"ligne": 181, "fonction": "_nombre", "texte": "¤ : nombre ≤ ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "K4.5"},
+     {"ligne": 187, "fonction": "_entier", "texte": "¤ : entier attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 192, "fonction": "_entier", "texte": "¤ : entier ≥ ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 194, "fonction": "_entier", "texte": "¤ : entier ≤ ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 200, "fonction": "_texte", "texte": "¤ : texte attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 207, "fonction": "_liste", "texte": "¤ : liste ¤ élément(s) attendue (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 218, "fonction": "_lits", "texte": "¤ : {\"n\": …, \"d\": …} attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 228, "fonction": "_lits", "texte": "¤.rep : ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 243, "fonction": "_etriers", "texte": "¤ : {\"type\": …, \"d\": …} attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 247, "fonction": "_etriers", "texte": "¤.type : « etrier » (2 brins) ou « epingle » (1 brin) attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 262, "fonction": "_laterales", "texte": "¤ : {\"n\": …, \"d\": …} attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 281, "fonction": "_taux", "texte": "¤ : {\"actif\", \"note\", \"majoration\", \"retour\", \"arrondi\"} attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 285, "fonction": "_taux", "texte": "¤.actif : vrai ou faux attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 289, "fonction": "_taux", "texte": "¤.note : vrai ou faux attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 312, "fonction": "_justifs", "texte": "¤ : {identifiant : {\"texte\", \"empreinte\"}} attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 317, "fonction": "_justifs", "texte": "¤ : identifiant d'observation attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 319, "fonction": "_justifs", "texte": "¤ : {\"texte\", \"empreinte\"} attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 331, "fonction": "_section", "texte": "¤ : dict attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 362, "fonction": "normaliser", "texte": "poutre : dict attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 369, "fonction": "normaliser", "texte": "beton : classe ⟦!r⟧ inconnue (¤)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/poutre/entree.py · :g", "n": 10, "retiree_par": "K4.5 ×2 ; hors plan ×8", "occurrences": [
+     {"ligne": 179, "fonction": "_nombre", "texte": "¤ : nombre ¤ ⟦:g⟧ attendu (reçu ¤)", "retiree_par": "K4.5"},
+     {"ligne": 181, "fonction": "_nombre", "texte": "¤ : nombre ≤ ⟦:g⟧ attendu (reçu ¤)", "retiree_par": "K4.5"},
+     {"ligne": 300, "fonction": "_taux", "texte": "¤.¤ : ¤ se saisit de ⟦:g⟧ à ¤ (reçu ¤)", "retiree_par": "hors plan"},
+     {"ligne": 300, "fonction": "_taux", "texte": "¤.¤ : ¤ se saisit de ¤ à ⟦:g⟧ (reçu ¤)", "retiree_par": "hors plan"},
+     {"ligne": 300, "fonction": "_taux", "texte": "¤.¤ : ¤ se saisit de ¤ à ¤ (reçu ⟦:g⟧)", "retiree_par": "hors plan"},
+     {"ligne": 351, "fonction": "_section", "texte": "¤.longueur : la longueur d'une section se saisit en mètres, jusqu'à ⟦:g⟧ m (reçu ¤)", "retiree_par": "hors plan"},
+     {"ligne": 352, "fonction": "_section", "texte": "¤.longueur : la longueur d'une section se saisit en mètres, jusqu'à ¤ m (reçu ⟦:g⟧)", "retiree_par": "hors plan"},
+     {"ligne": 374, "fonction": "normaliser", "texte": "gamma_s : le coefficient acier ELS se saisit de ⟦:g⟧ à ¤ (reçu ¤)", "retiree_par": "hors plan"},
+     {"ligne": 374, "fonction": "normaliser", "texte": "gamma_s : le coefficient acier ELS se saisit de ¤ à ⟦:g⟧ (reçu ¤)", "retiree_par": "hors plan"},
+     {"ligne": 375, "fonction": "normaliser", "texte": "gamma_s : le coefficient acier ELS se saisit de ¤ à ¤ (reçu ⟦:g⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/poutre/moteur.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 467, "fonction": "candidats_armatures", "texte": "face : « inf » ou « sup » attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 471, "fonction": "candidats_armatures", "texte": "section ⟦!r⟧ introuvable (¤)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/poutre/moteur.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 446, "fonction": "verifier", "texte": "Enrobage nul : comme l'écran Streamlit, le calcul pose les lits avec un enrobage de ⟦:g⟧ cm. Saisir l'enrobage réel.", "retiree_par": "hors plan"}]},
+  {"cle": "beton/predalle/entree.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 80, "fonction": "normaliser", "texte": "prédalle : dict attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 106, "fonction": "normaliser", "texte": "h_pre : nombre attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/predalle/entree.py · :g", "n": 5, "retiree_par": "hors plan ×5", "occurrences": [
+     {"ligne": 110, "fonction": "normaliser", "texte": "h_pre : la prédalle fait de ⟦:g⟧ à ¤ cm pour h = ¤ cm (au moins ¤ cm coulé en place, ¤ cm au plus) — reçu ¤", "retiree_par": "hors plan"},
+     {"ligne": 110, "fonction": "normaliser", "texte": "h_pre : la prédalle fait de ¤ à ⟦:g⟧ cm pour h = ¤ cm (au moins ¤ cm coulé en place, ¤ cm au plus) — reçu ¤", "retiree_par": "hors plan"},
+     {"ligne": 111, "fonction": "normaliser", "texte": "h_pre : la prédalle fait de ¤ à ¤ cm pour h = ¤ cm (au moins ⟦:g⟧ cm coulé en place, ¤ cm au plus) — reçu ¤", "retiree_par": "hors plan"},
+     {"ligne": 111, "fonction": "normaliser", "texte": "h_pre : la prédalle fait de ¤ à ¤ cm pour h = ¤ cm (au moins ¤ cm coulé en place, ⟦:g⟧ cm au plus) — reçu ¤", "retiree_par": "hors plan"},
+     {"ligne": 111, "fonction": "normaliser", "texte": "h_pre : la prédalle fait de ¤ à ¤ cm pour h = ¤ cm (au moins ¤ cm coulé en place, ¤ cm au plus) — reçu ⟦:g⟧", "retiree_par": "hors plan"}]},
+  {"cle": "beton/predalle/fichier.py · !r", "n": 8, "retiree_par": "hors plan ×8", "occurrences": [
+     {"ligne": 130, "fonction": "lire", "texte": "¤ : ⟦!r⟧ lu 0 (l'écran ramène un négatif à 0)", "retiree_par": "hors plan"},
+     {"ligne": 133, "fonction": "lire", "texte": "jeu_enrobage_cm : nombre ≥ 0 attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 146, "fonction": "_predalle", "texte": "¤ : ⟦!r⟧ inconnue, lue ¤ (comme l'écran)", "retiree_par": "hors plan"},
+     {"ligne": 153, "fonction": "_predalle", "texte": "¤ : ⟦!r⟧ lue 500 (comme l'écran)", "retiree_par": "hors plan"},
+     {"ligne": 167, "fonction": "_predalle", "texte": "¤ : ⟦!r⟧ calculée 6 cm (« or 6.0 » de l'écran, qui garde 0 dans son état et refuse de l'afficher)", "retiree_par": "hors plan"},
+     {"ligne": 186, "fonction": "_predalle", "texte": "¤ : ⟦!r⟧ lu 0 (comme l'écran)", "retiree_par": "hors plan"},
+     {"ligne": 196, "fonction": "_predalle", "texte": "¤ : ⟦!r⟧ lu « ¤ »", "retiree_par": "hors plan"},
+     {"ligne": 264, "fonction": "_champ_auto", "texte": "¤ : ⟦!r⟧ illisible ou nul, lu automatique (¤ cm, comme l'écran)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/predalle/fichier.py · :g", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 174, "fonction": "_predalle", "texte": "¤ : peau de ⟦:g⟧ cm ramenée à ¤ cm (bornes de l'écran pour h = ¤ cm)", "retiree_par": "hors plan"},
+     {"ligne": 174, "fonction": "_predalle", "texte": "¤ : peau de ¤ cm ramenée à ⟦:g⟧ cm (bornes de l'écran pour h = ¤ cm)", "retiree_par": "hors plan"},
+     {"ligne": 174, "fonction": "_predalle", "texte": "¤ : peau de ¤ cm ramenée à ¤ cm (bornes de l'écran pour h = ⟦:g⟧ cm)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/predalle/fichier.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 251, "fonction": "_champ_auto", "texte": "f'{auto:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/predalle/joint.py · !r", "n": 4, "retiree_par": "hors plan ×4", "occurrences": [
+     {"ligne": 113, "fonction": "normaliser_couture", "texte": "¤ : null (automatique) ou {\"d\": Ø, \"esp\": e} attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 119, "fonction": "normaliser_couture", "texte": "¤.d : un Ø parmi ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 122, "fonction": "normaliser_couture", "texte": "¤.esp : un espacement entier de ¤ à ¤ mm attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 133, "fonction": "lire_pas", "texte": "¤ : le pas d'arrondi de la longueur des barres de couture vaut ¤ cm (reçu ⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/predalle/joint.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 283, "fonction": "_fr", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/predalle/moteur.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 258, "fonction": "candidats_base", "texte": "face : ¤ attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 261, "fonction": "candidats_base", "texte": "section n° ⟦!r⟧ introuvable (¤ section(s))", "retiree_par": "hors plan"}]},
+  {"cle": "beton/predalle/moteur.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 212, "fonction": "_avertissements", "texte": "¤ · armature inférieure ¤ (base, dans la prédalle) : posée à ¤ cm, Ø⟦:g⟧ ; le dessus des ¤ (¤ cm) sort de la peau de ¤ c", "retiree_par": "hors plan"}]},
+  {"cle": "beton/predalle/moteur.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 142, "fonction": "_fr", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/taux/entree.py · !r", "n": 9, "retiree_par": "hors plan ×9", "occurrences": [
+     {"ligne": 188, "fonction": "_nombre", "texte": "¤ : un nombre est attendu, reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 198, "fonction": "_entier", "texte": "¤ : un nombre entier est attendu, reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 206, "fonction": "_diametre", "texte": "¤ : Ø ⟦!r⟧ non permis (Ø ¤ mm)", "retiree_par": "hors plan"},
+     {"ligne": 212, "fonction": "_texte", "texte": "¤ : un texte est attendu, reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 223, "fonction": "_booleen", "texte": "¤ : vrai ou faux est attendu, reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 230, "fonction": "_choix", "texte": "¤ : ⟦!r⟧ inconnu — ¤", "retiree_par": "hors plan"},
+     {"ligne": 246, "fonction": "_abscisse", "texte": "¤ : un nombre est attendu, reçu ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 271, "fonction": "_barre", "texte": "¤ · retours : ⟦!r⟧ — 0, 1 ou 2 bouts relevés", "retiree_par": "hors plan"},
+     {"ligne": 326, "fonction": "_origine", "texte": "origine · module : ⟦!r⟧ inconnu (¤)", "retiree_par": "hors plan"}]},
+  {"cle": "beton/taux/entree.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 157, "fonction": "nombre_fr", "texte": "(f'{x:.6f}'.rstrip('0').rstrip('.') if isinstance(x, float) else str(x)).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/taux/moteur.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 160, "fonction": "contour_ligne", "texte": "forme de ligne inconnue : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "beton/taux/moteur.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 176, "fonction": "_metres", "texte": "(f'{x:.2f}' if abs(x * 100 - round(x * 100)) < 1e-06 else f'{x:.3f}').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 495, "fonction": "_c", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "beton/taux/saisie.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 37, "fonction": "ajouter_barre", "texte": "barres : sorte ⟦!r⟧ inconnue (¤)", "retiree_par": "hors plan"},
+     {"ligne": 164, "fonction": "deplacer_borne", "texte": "zone : borne ⟦!r⟧ inconnue", "retiree_par": "hors plan"}]},
+  {"cle": "beton/treillis.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 91, "fonction": "fils", "texte": "treillis : désignation « Øl/Øt/el/et » attendue (reçu ⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "bois/poutre/entree.py · !r", "n": 8, "retiree_par": "hors plan ×8", "occurrences": [
+     {"ligne": 107, "fonction": "essence_de", "texte": "L'essence : ⟦!r⟧ n'est pas proposée (¤)", "retiree_par": "hors plan"},
+     {"ligne": 147, "fonction": "_nombre", "texte": "¤ : un nombre est attendu (reçu : ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 150, "fonction": "_nombre", "texte": "¤ : un nombre fini est attendu (reçu : ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 161, "fonction": "_parmi", "texte": "¤ : ⟦!r⟧ n'est pas proposé (¤)", "retiree_par": "hors plan"},
+     {"ligne": 167, "fonction": "_case", "texte": "¤ : vrai ou faux est attendu (reçu : ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 201, "fonction": "normaliser", "texte": "Le nom : un texte est attendu (reçu : ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 206, "fonction": "normaliser", "texte": "La classe de résistance : ⟦!r⟧ n'est pas proposée (¤)", "retiree_par": "hors plan"},
+     {"ligne": 215, "fonction": "normaliser", "texte": "La section standard : un texte « b x h » est attendu (reçu : ⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "bois/poutre/entree.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 80, "fonction": "tag", "texte": "⟦:g⟧x¤", "retiree_par": "hors plan"},
+     {"ligne": 80, "fonction": "tag", "texte": "¤x⟦:g⟧", "retiree_par": "hors plan"}]},
+  {"cle": "bois/poutre/entree.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 62, "fonction": "_txt", "texte": "f'{x:.6g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "bois/poutre/moteur.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 122, "fonction": "_c", "texte": "f'{x:.6g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 127, "fonction": "_n", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "grues/chassis/acces.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 64, "fonction": "chassis", "texte": "châssis inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "grues/prix/calcul.py · →,", "n": 1, "retiree_par": "K5.3d/K4.9 ×1", "occurrences": [
+     {"ligne": 112, "fonction": "_fr", "texte": "f'{x:,.{nd}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "K5.3d/K4.9"}]},
+  {"cle": "modules/export_pdf.py · :.Nf", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 1049, "fonction": "SectionDrawing.draw._stg_label", "texte": " — ⟦:.Nf⟧ cm", "retiree_par": "hors plan"},
+     {"ligne": 1049, "fonction": "SectionDrawing.draw._stg_label", "texte": " — ⟦:.Nf⟧ cm", "retiree_par": "hors plan"},
+     {"ligne": 1526, "fonction": "_build_story", "texte": "T.A. = ⟦:.Nf⟧ kg/m³", "retiree_par": "hors plan"}]},
+  {"cle": "modules/export_pdf.py · →,", "n": 3, "retiree_par": "hors plan (convertisseur après coup) ×3", "occurrences": [
+     {"ligne": 179, "fonction": "fn", "texte": "f'{float(x):.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 382, "fonction": "sci_tokens", "texte": "f'{mant:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 1049, "fonction": "SectionDrawing.draw._stg_label", "texte": "f' — {p:.1f} cm'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "ndc_pdf/data.py · →,", "n": 4, "retiree_par": "hors plan (convertisseur après coup) ×4", "occurrences": [
+     {"ligne": 33, "fonction": "fn", "texte": "f'{float(x):.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 47, "fonction": "sci", "texte": "f'{mant:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 56, "fonction": "_fmt_pas", "texte": "f'{p:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 72, "fonction": "cm_calcule", "texte": "t.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "ndc_pdf/styles.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 288, "fonction": "Style.planche", "texte": "¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"},
+     {"ligne": 612, "fonction": "Style.justifications", "texte": "justification J¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/bibliotheque.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 169, "fonction": "filiere_profil", "texte": "¤ · ⟦:.Nf⟧ m", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/dessin.py · :.Nf", "n": 5, "retiree_par": "hors plan ×5", "occurrences": [
+     {"ligne": 335, "fonction": "coupe", "texte": "<text x=\"¤\" y=\"¤\" font-size=\"15\" fill=\"¤\">couche de compression ⟦:.Nf⟧</text>", "retiree_par": "hors plan"},
+     {"ligne": 355, "fonction": "coupe", "texte": "<text x=\"¤\" y=\"¤\" font-size=\"15\" fill=\"¤\">plateau ⟦:.Nf⟧ × ¤</text>", "retiree_par": "hors plan"},
+     {"ligne": 355, "fonction": "coupe", "texte": "<text x=\"¤\" y=\"¤\" font-size=\"15\" fill=\"¤\">plateau ¤ × ⟦:.Nf⟧</text>", "retiree_par": "hors plan"},
+     {"ligne": 366, "fonction": "coupe", "texte": "<text x=\"¤\" y=\"¤\" font-size=\"16\" fill=\"¤\" text-anchor=\"middle\">aire efficace ⟦:.Nf⟧ mm · diffusion à 45° jusqu'au plan m", "retiree_par": "hors plan"},
+     {"ligne": 402, "fonction": "balayage", "texte": "<text x=\"¤\" y=\"¤\" font-size=\"11\" fill=\"¤\" font-weight=\"700\" text-anchor=\"end\">pire : x = ¤ m · ⟦:.Nf⟧ %</text>", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/dessin.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 46, "fonction": "_fmt", "texte": "f'{x:,.{nd}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "plancher/charges/etat.py · :.Nf", "n": 10, "retiree_par": "hors plan ×10", "occurrences": [
+     {"ligne": 498, "fonction": "contexte_dessin", "texte": "¤ × ⟦:.Nf⟧ = ¤ m", "retiree_par": "hors plan"},
+     {"ligne": 498, "fonction": "contexte_dessin", "texte": "¤ × ¤ = ⟦:.Nf⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 501, "fonction": "contexte_dessin", "texte": "largeur ⟦:.Nf⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 561, "fonction": "appliquer_changements", "texte": "L = ⟦:.Nf⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 603, "fonction": "_deplacer", "texte": "¤ déplacé en x = ⟦:.Nf⟧ m, y = ¤ m", "retiree_par": "hors plan"},
+     {"ligne": 603, "fonction": "_deplacer", "texte": "¤ déplacé en x = ¤ m, y = ⟦:.Nf⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 614, "fonction": "_deplacer", "texte": "plateau sous ¤ décalé de ⟦:.Nf⟧ / ¤ mm", "retiree_par": "hors plan"},
+     {"ligne": 614, "fonction": "_deplacer", "texte": "plateau sous ¤ décalé de ¤ / ⟦:.Nf⟧ mm", "retiree_par": "hors plan"},
+     {"ligne": 624, "fonction": "_deplacer", "texte": "filière ¤ déplacée en x = ⟦:.Nf⟧ m, y = ¤ m", "retiree_par": "hors plan"},
+     {"ligne": 624, "fonction": "_deplacer", "texte": "filière ¤ déplacée en x = ¤ m, y = ⟦:.Nf⟧ m", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/etat.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 639, "fonction": "_champ", "texte": "¤.¤ = ⟦:g⟧ kN", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/etat.py · →,", "n": 4, "retiree_par": "hors plan (convertisseur après coup) ×4", "occurrences": [
+     {"ligne": 199, "fonction": "_g", "texte": "f'{x:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 227, "fonction": "avis_f_enregistre", "texte": "f'{ep:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 498, "fonction": "contexte_dessin", "texte": "f'{pl['hourdis']['n_elements']} × {pl['hourdis']['b_element']:.2f} = {plancher.B:.2f} m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 501, "fonction": "contexte_dessin", "texte": "f'largeur {plancher.B:.2f} m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "plancher/charges/methode.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 66, "fonction": "<module>", "texte": "Effort tranchant : ⟦:.Nf⟧ de la réaction d'appui de chaque charge concentrée reste sur l'élément chargé, sans partage pa", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/methode.py · :g", "n": 2, "retiree_par": "K4.2 ×2", "occurrences": [
+     {"ligne": 43, "fonction": "<module>", "texte": "Quand la résistance est une valeur de CALCUL (M_Rd, V_Rd d'un catalogue, EN 1992-1-1 pour les effets locaux, EN 1993 pou", "retiree_par": "K4.2"},
+     {"ligne": 44, "fonction": "<module>", "texte": "Quand la résistance est une valeur de CALCUL (M_Rd, V_Rd d'un catalogue, EN 1992-1-1 pour les effets locaux, EN 1993 pou", "retiree_par": "K4.2"}]},
+  {"cle": "plancher/charges/methode.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 22, "fonction": "a_la_francaise", "texte": "_DECIMALE.sub('\\\\1,\\\\2', str(s))", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "plancher/charges/modele.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 83, "fonction": "Chape.motif_refus", "texte": "épaisseur ⟦:.Nf⟧ mm < ¤ mm des valeurs du fabricant", "retiree_par": "hors plan"},
+     {"ligne": 83, "fonction": "Chape.motif_refus", "texte": "épaisseur ¤ mm < ⟦:.Nf⟧ mm des valeurs du fabricant", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/modele.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 81, "fonction": "Chape.motif_refus", "texte": "f_ck(t) = ⟦:g⟧ MPa < ¤ MPa exigés", "retiree_par": "hors plan"},
+     {"ligne": 81, "fonction": "Chape.motif_refus", "texte": "f_ck(t) = ¤ MPa < ⟦:g⟧ MPa exigés", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/note.py · :.Nf", "n": 23, "retiree_par": "hors plan ×23", "occurrences": [
+     {"ligne": 70, "fonction": "legende", "texte": "tranchant ⟦:.Nf⟧ % sur l'élément chargé, le reste aux voisins qui reçoivent une part de l'annexe C, sinon 100 %", "retiree_par": "hors plan"},
+     {"ligne": 147, "fonction": "Calcul.ligne_plancher", "texte": " + couche de compression ⟦:.Nf⟧ mm (fck(t) ¤ MPa)", "retiree_par": "hors plan"},
+     {"ligne": 159, "fonction": "Calcul.ligne_plancher", "texte": "¤¤ · L ¤ m · ¤ × ¤ m · h ⟦:.Nf⟧ mm · ¤ · ¤ ¤ kN·m, ¤ ¤ kN par élément (¤)¤ · g ¤ + présentes ¤ kN/m²", "retiree_par": "hors plan"},
+     {"ligne": 164, "fonction": "Calcul.ligne_plancher", "texte": "¤ · L ¤ m · largeur ¤ m · h ⟦:.Nf⟧ mm, d ¤ mm · ¤", "retiree_par": "hors plan"},
+     {"ligne": 164, "fonction": "Calcul.ligne_plancher", "texte": "¤ · L ¤ m · largeur ¤ m · h ¤ mm, d ⟦:.Nf⟧ mm · ¤", "retiree_par": "hors plan"},
+     {"ligne": 175, "fonction": "Calcul.ligne_charges", "texte": "¤ étançon ¤ kN, semelle ⟦:.Nf⟧ × ¤ mm en x ¤, y ¤ m", "retiree_par": "hors plan"},
+     {"ligne": 175, "fonction": "Calcul.ligne_charges", "texte": "¤ étançon ¤ kN, semelle ¤ × ⟦:.Nf⟧ mm en x ¤, y ¤ m", "retiree_par": "hors plan"},
+     {"ligne": 433, "fonction": "Note.table_charges", "texte": "semelle ⟦:.Nf⟧ × ¤, φ ¤", "retiree_par": "hors plan"},
+     {"ligne": 433, "fonction": "Note.table_charges", "texte": "semelle ¤ × ⟦:.Nf⟧, φ ¤", "retiree_par": "hors plan"},
+     {"ligne": 438, "fonction": "Note.table_charges", "texte": "étançon, semelle ⟦:.Nf⟧ × ¤, φ ¤", "retiree_par": "hors plan"},
+     {"ligne": 438, "fonction": "Note.table_charges", "texte": "étançon, semelle ¤ × ⟦:.Nf⟧, φ ¤", "retiree_par": "hors plan"},
+     {"ligne": 530, "fonction": "Note.construire", "texte": "page 1, colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
+     {"ligne": 530, "fonction": "Note.construire", "texte": "page 1, colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"},
+     {"ligne": 580, "fonction": "Methode.bibliotheque", "texte": "¤ (¤ ; ¤) m, ⟦:.Nf⟧ × ¤ mm, φ ¤", "retiree_par": "hors plan"},
+     {"ligne": 580, "fonction": "Methode.bibliotheque", "texte": "¤ (¤ ; ¤) m, ¤ × ⟦:.Nf⟧ mm, φ ¤", "retiree_par": "hors plan"},
+     {"ligne": 589, "fonction": "Methode.bibliotheque", "texte": "Plateau ¤ : ⟦:.Nf⟧ × ¤ × ¤ mm, f ¤ MPa", "retiree_par": "hors plan"},
+     {"ligne": 589, "fonction": "Methode.bibliotheque", "texte": "Plateau ¤ : ¤ × ⟦:.Nf⟧ × ¤ mm, f ¤ MPa", "retiree_par": "hors plan"},
+     {"ligne": 589, "fonction": "Methode.bibliotheque", "texte": "Plateau ¤ : ¤ × ¤ × ⟦:.Nf⟧ mm, f ¤ MPa", "retiree_par": "hors plan"},
+     {"ligne": 595, "fonction": "Methode.bibliotheque", "texte": "rectangle ⟦:.Nf⟧ × ¤ mm sur champ", "retiree_par": "hors plan"},
+     {"ligne": 595, "fonction": "Methode.bibliotheque", "texte": "rectangle ¤ × ⟦:.Nf⟧ mm sur champ", "retiree_par": "hors plan"},
+     {"ligne": 597, "fonction": "Methode.bibliotheque", "texte": "Filière ¤ : ¤ (¤), E ⟦:.Nf⟧ MPa, f ¤ MPa, ¤ m — source : ¤.", "retiree_par": "hors plan"},
+     {"ligne": 677, "fonction": "Methode.construire", "texte": "page 2, colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
+     {"ligne": 677, "fonction": "Methode.construire", "texte": "page 2, colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/note.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 147, "fonction": "Calcul.ligne_plancher", "texte": " + couche de compression ¤ mm (fck(t) ⟦:g⟧ MPa)", "retiree_par": "hors plan"},
+     {"ligne": 165, "fonction": "Calcul.ligne_plancher", "texte": " (fck(t) ⟦:g⟧ MPa)", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/note.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 87, "fonction": "_fmt", "texte": "f'{x:,.{nd}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 100, "fonction": "_g", "texte": "f'{x:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "plancher/charges/operations.py · :.Nf", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 64, "fonction": "resume_plancher", "texte": " + couche de compression ⟦:.Nf⟧ mm", "retiree_par": "hors plan"},
+     {"ligne": 71, "fonction": "resume_plancher", "texte": "¤ · L ¤ m · largeur ¤ m · h ⟦:.Nf⟧ mm · ¤", "retiree_par": "hors plan"},
+     {"ligne": 243, "fonction": "phrase_proposition", "texte": "Proposition : ¤ → pire taux du système ⟦:.Nf⟧ % (¤). Taux montés chez les voisins : ¤.", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/operations.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 55, "fonction": "fmt", "texte": "f'{x:,.{nd}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "plancher/charges/resistances.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 149, "fonction": "resistance_hourdis", "texte": "Nature de catalogue non prise en charge en V1 : ⟦!r⟧ (Rd ou service)", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/resistances.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 143, "fonction": "resistance_hourdis", "texte": "résistances de calcul du catalogue : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, γG = ⟦:g⟧ sur les poids propres, γQ = ¤ sur les char", "retiree_par": "hors plan"},
+     {"ligne": 144, "fonction": "resistance_hourdis", "texte": "résistances de calcul du catalogue : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, γG = ¤ sur les poids propres, γQ = ⟦:g⟧ sur les char", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/verification.py · :.Nf", "n": 11, "retiree_par": "K4.2 ×3 ; hors plan ×8", "occurrences": [
+     {"ligne": 84, "fonction": "_dans_le_plancher", "texte": "Charge « ¤ » hors du plancher (x = ⟦:.Nf⟧ m, y = ¤ m).", "retiree_par": "K4.2"},
+     {"ligne": 84, "fonction": "_dans_le_plancher", "texte": "Charge « ¤ » hors du plancher (x = ¤ m, y = ⟦:.Nf⟧ m).", "retiree_par": "K4.2"},
+     {"ligne": 227, "fonction": "_texte_tranchant_p3", "texte": " ; tranchant : ⟦:.Nf⟧ de la réaction d'appui de chaque charge concentrée sur l'élément chargé, sans partage par les join", "retiree_par": "hors plan"},
+     {"ligne": 458, "fonction": "_efforts_dalle", "texte": "bande gouvernante y = ⟦:.Nf⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 460, "fonction": "_efforts_dalle", "texte": "appui ¤, y = ⟦:.Nf⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 500, "fonction": "_efforts_dalle", "texte": "étais en place : portée réduite à ⟦:.Nf⟧ m ; les charges se reportent sur l'étage inférieur, non modélisé (P-8)", "retiree_par": "K4.2"},
+     {"ligne": 545, "fonction": "verifier", "texte": "Charge « ¤ » hors du plancher après répartition (x = ⟦:.Nf⟧, y = ¤).", "retiree_par": "hors plan"},
+     {"ligne": 545, "fonction": "verifier", "texte": "Charge « ¤ » hors du plancher après répartition (x = ¤, y = ⟦:.Nf⟧).", "retiree_par": "hors plan"},
+     {"ligne": 593, "fonction": "_hypotheses", "texte": " ; tranchant : ⟦:.Nf⟧ de la réaction d'appui de chaque charge concentrée reste sur l'élément chargé, sans partage par le", "retiree_par": "hors plan"},
+     {"ligne": 606, "fonction": "_hypotheses", "texte": "couche de compression ⟦:.Nf⟧ mm, fck(t) = ¤ MPa : ¤", "retiree_par": "hors plan"},
+     {"ligne": 611, "fonction": "_hypotheses", "texte": "revêtement h1 = ⟦:.Nf⟧ mm : compté dans la diffusion (t_y) ET dans le poids propre, à ¤ kN/m³", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/verification.py · :g", "n": 10, "retiree_par": "hors plan ×10", "occurrences": [
+     {"ligne": 123, "fonction": "_appliquer_plateau", "texte": "bande efficace c = t·√(f/(3·p_Ed)) de chaque côté de l'empreinte (EN 1993-1-8 §6.2.5, distribution plastique, p_Ed = γQ·", "retiree_par": "hors plan"},
+     {"ligne": 173, "fonction": "_appliquer_filiere", "texte": "flexion de la filière (ELU) : γQ·M_max ≤ W_el·fy/γM0, γQ = ⟦:g⟧ sur les charges de chantier ; poids propre de la filière", "retiree_par": "hors plan"},
+     {"ligne": 345, "fonction": "_efforts_hourdis", "texte": "effort transmis par le joint (parts annexe C) ≤ résistance admissible × longueur mobilisée, γQ = ⟦:g⟧ sur l'effort (P-15", "retiree_par": "hors plan"},
+     {"ligne": 481, "fonction": "_efforts_dalle", "texte": "EN 1992-1-1 §6.7 (6.63), ELU, γQ = ⟦:g⟧ sur la charge (P-9)", "retiree_par": "hors plan"},
+     {"ligne": 485, "fonction": "_efforts_dalle", "texte": "EN 1992-1-1 §6.4, contour u1 à 2d, v_Rd,c (6.47) ≥ v_min, ELU, γQ = ⟦:g⟧ sur la charge (P-9)", "retiree_par": "hors plan"},
+     {"ligne": 587, "fonction": "_hypotheses", "texte": "hourdis, résistances de CALCUL du catalogue (M_Rd, V_Rd) : efforts à l'ELU, M_Ed = γG·M_G + γQ·M_Q avec γG = ⟦:g⟧ sur le", "retiree_par": "hors plan"},
+     {"ligne": 587, "fonction": "_hypotheses", "texte": "hourdis, résistances de CALCUL du catalogue (M_Rd, V_Rd) : efforts à l'ELU, M_Ed = γG·M_G + γQ·M_Q avec γG = ¤ sur les p", "retiree_par": "hors plan"},
+     {"ligne": 606, "fonction": "_hypotheses", "texte": "couche de compression ¤ mm, fck(t) = ⟦:g⟧ MPa : ¤", "retiree_par": "hors plan"},
+     {"ligne": 609, "fonction": "_hypotheses", "texte": "béton armé : méthode aux contraintes admissibles de l'application (αb, μ, τadm,I) sur les charges de SERVICE, coefficien", "retiree_par": "hors plan"},
+     {"ligne": 612, "fonction": "_hypotheses", "texte": "revêtement h1 = ¤ mm : compté dans la diffusion (t_y) ET dans le poids propre, à ⟦:g⟧ kN/m³", "retiree_par": "hors plan"}]},
+  {"cle": "plancher/charges/verification.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 79, "fonction": "_fr", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "rdm/formulaire_plaques.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 128, "fonction": "table", "texte": "préréglage inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/formulaire_poutres.py · :g", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 348, "fonction": "verifier", "texte": "¤(x) tronçon ¤, x = ⟦:g⟧", "retiree_par": "hors plan"},
+     {"ligne": 479, "fonction": "exemple_generale", "texte": "méthode générale : ¤ = ⟦:g⟧ ≠ ¤", "retiree_par": "hors plan"},
+     {"ligne": 479, "fonction": "exemple_generale", "texte": "méthode générale : ¤ = ¤ ≠ ⟦:g⟧", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/geometrie_plane.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 277, "fonction": "Arc.__repr__", "texte": "Arc(c=¤, r=¤, t0=⟦:g⟧°, dt=¤°)", "retiree_par": "hors plan"},
+     {"ligne": 277, "fonction": "Arc.__repr__", "texte": "Arc(c=¤, r=¤, t0=¤°, dt=⟦:g⟧°)", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/plaques.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 347, "fonction": "calculer", "texte": "¤ hors du domaine (⟦:g⟧ à ¤)", "retiree_par": "hors plan"},
+     {"ligne": 347, "fonction": "calculer", "texte": "¤ hors du domaine (¤ à ⟦:g⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/poutres.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 298, "fonction": "normaliser", "texte": "modèle inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/poutres.py · :g", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 321, "fonction": "normaliser", "texte": "¤ : l'abscisse a doit être sur la poutre (0 à ⟦:g⟧ m)", "retiree_par": "hors plan"},
+     {"ligne": 326, "fonction": "normaliser", "texte": "¤ : il faut 0 ≤ a < b ≤ ⟦:g⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 595, "fonction": "_controler", "texte": "¤ (écart ⟦:g⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/section_cotes.py · !r", "n": 7, "retiree_par": "hors plan ×7", "occurrences": [
+     {"ligne": 621, "fonction": "_cle", "texte": "clé de cote illisible : ⟦!r⟧ (« <id>:<nom> »)", "retiree_par": "hors plan"},
+     {"ligne": 628, "fonction": "_nombre", "texte": "nombre attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 630, "fonction": "_nombre", "texte": "nombre fini attendu, au plus ¤ (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 669, "fonction": "regler", "texte": "cote inconnue : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 833, "fonction": "choisir", "texte": "choix inconnu : ⟦!r⟧ · ¤", "retiree_par": "hors plan"},
+     {"ligne": 833, "fonction": "choisir", "texte": "choix inconnu : ¤ · ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 836, "fonction": "choisir", "texte": "¤ : ¤ (reçu ⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/section_cotes.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 630, "fonction": "_nombre", "texte": "nombre fini attendu, au plus ⟦:g⟧ (reçu ¤)", "retiree_par": "hors plan"},
+     {"ligne": 691, "fonction": "_regler_contour", "texte": "R ≥ ⟦:g⟧ mm (la demi-corde), ou 0 : un segment", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/section_document.py · !r", "n": 8, "retiree_par": "hors plan ×8", "occurrences": [
+     {"ligne": 92, "fonction": "lire", "texte": "version ⟦!r⟧ : ce moteur lit la version ¤", "retiree_par": "hors plan"},
+     {"ligne": 102, "fonction": "lire", "texte": "unité inconnue ⟦!r⟧ : mm retenu", "retiree_par": "hors plan"},
+     {"ligne": 127, "fonction": "_lire_objet", "texte": "identifiant entier attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 130, "fonction": "_lire_objet", "texte": "rôle inconnu ⟦!r⟧ (plein, trou ou coupe)", "retiree_par": "hors plan"},
+     {"ligne": 209, "fonction": "hote_entaille", "texte": "tube hôte ⟦!r⟧ absent", "retiree_par": "hors plan"},
+     {"ligne": 215, "fonction": "hote_entaille", "texte": "l'hôte ¤ n'est pas un tube (forme ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 410, "fonction": "_ref", "texte": "référence illisible : ⟦!r⟧ (identifiant, ou [identifiant, copie])", "retiree_par": "hors plan"},
+     {"ligne": 442, "fonction": "regler_entraxe", "texte": "fixe : « a », « b » ou « milieu » (reçu ⟦!r⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/section_document.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 98, "fonction": "lire", "texte": "¤ : nombre positif attendu ; ⟦:g⟧ retenu", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/section_formes.py · !r", "n": 10, "retiree_par": "K4.5 ×1 ; hors plan ×9", "occurrences": [
+     {"ligne": 62, "fonction": "_nombre", "texte": "¤ : nombre attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 83, "fonction": "_point", "texte": "¤ : point [y, z] attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 85, "fonction": "_point", "texte": "¤ : point [y, z] de nombres finis attendu, au plus ¤ mm (reçu ⟦!r⟧)", "retiree_par": "K4.5"},
+     {"ligne": 94, "fonction": "_bulges", "texte": "bulges : liste de nombres attendue (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 100, "fonction": "_bulges", "texte": "bulge de l'arête ¤ : nombre attendu (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 148, "fonction": "entaille", "texte": "mesure inconnue : ⟦!r⟧ (arc ou corde)", "retiree_par": "hors plan"},
+     {"ligne": 150, "fonction": "entaille", "texte": "flancs inconnus : ⟦!r⟧ (radiaux ou paralleles)", "retiree_par": "hors plan"},
+     {"ligne": 221, "fonction": "contour_bulges", "texte": "sommets : liste de points [y, z] attendue (reçu ⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 303, "fonction": "contours_forme", "texte": "côté enlevé inconnu : ⟦!r⟧ (gauche ou droite)", "retiree_par": "hors plan"},
+     {"ligne": 315, "fonction": "contours_forme", "texte": "forme inconnue : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/section_formes.py · :g", "n": 17, "retiree_par": "K4.5 ×1 ; hors plan ×16", "occurrences": [
+     {"ligne": 66, "fonction": "_nombre", "texte": "¤ : ⟦:g⟧ hors d'échelle (au plus ¤ en valeur absolue)", "retiree_par": "hors plan"},
+     {"ligne": 66, "fonction": "_nombre", "texte": "¤ : ¤ hors d'échelle (au plus ⟦:g⟧ en valeur absolue)", "retiree_par": "hors plan"},
+     {"ligne": 73, "fonction": "_positif", "texte": "¤ doit être positif (reçu ⟦:g⟧ mm)", "retiree_par": "hors plan"},
+     {"ligne": 85, "fonction": "_point", "texte": "¤ : point [y, z] de nombres finis attendu, au plus ⟦:g⟧ mm (reçu ¤)", "retiree_par": "K4.5"},
+     {"ligne": 158, "fonction": "entaille", "texte": "corde de ⟦:g⟧ mm plus longue que le diamètre au rayon ¤ mm", "retiree_par": "hors plan"},
+     {"ligne": 158, "fonction": "entaille", "texte": "corde de ¤ mm plus longue que le diamètre au rayon ⟦:g⟧ mm", "retiree_par": "hors plan"},
+     {"ligne": 169, "fonction": "entaille", "texte": "arc de ⟦:g⟧ mm plus long que le demi-cercle au rayon ¤ mm", "retiree_par": "hors plan"},
+     {"ligne": 169, "fonction": "entaille", "texte": "arc de ¤ mm plus long que le demi-cercle au rayon ⟦:g⟧ mm", "retiree_par": "hors plan"},
+     {"ligne": 172, "fonction": "entaille", "texte": "fente de ⟦:g⟧ mm plus large que le diamètre intérieur (¤ mm)", "retiree_par": "hors plan"},
+     {"ligne": 172, "fonction": "entaille", "texte": "fente de ¤ mm plus large que le diamètre intérieur (⟦:g⟧ mm)", "retiree_par": "hors plan"},
+     {"ligne": 240, "fonction": "contour_bulges", "texte": "arête ¤ : arc de rayon hors d'échelle (bulge ⟦:g⟧)", "retiree_par": "hors plan"},
+     {"ligne": 274, "fonction": "contours_forme", "texte": "épaisseur impossible : t = ⟦:g⟧ mm ≥ d/2 = ¤ mm", "retiree_par": "hors plan"},
+     {"ligne": 274, "fonction": "contours_forme", "texte": "épaisseur impossible : t = ¤ mm ≥ d/2 = ⟦:g⟧ mm", "retiree_par": "hors plan"},
+     {"ligne": 281, "fonction": "contours_forme", "texte": "épaisseur impossible : 2·t = ⟦:g⟧ mm ≥ ¤ mm", "retiree_par": "hors plan"},
+     {"ligne": 281, "fonction": "contours_forme", "texte": "épaisseur impossible : 2·t = ¤ mm ≥ ⟦:g⟧ mm", "retiree_par": "hors plan"},
+     {"ligne": 290, "fonction": "contours_forme", "texte": "rayons impossibles : r_int = ⟦:g⟧ mm, r_ext = ¤ mm", "retiree_par": "hors plan"},
+     {"ligne": 290, "fonction": "contours_forme", "texte": "rayons impossibles : r_int = ¤ mm, r_ext = ⟦:g⟧ mm", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/section_formes_fermees.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 185, "fonction": "_tube_entaille", "texte": "anneau R = ⟦:g⟧, r = ¤ mm moins ¤ secteur(s) de couronne (intégrales polaires)", "retiree_par": "hors plan"},
+     {"ligne": 185, "fonction": "_tube_entaille", "texte": "anneau R = ¤, r = ⟦:g⟧ mm moins ¤ secteur(s) de couronne (intégrales polaires)", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/section_migration.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 109, "fonction": "_Lecture.nombre", "texte": "« ¤ » ramené dans ⟦:g⟧ à ¤", "retiree_par": "hors plan"},
+     {"ligne": 109, "fonction": "_Lecture.nombre", "texte": "« ¤ » ramené dans ¤ à ⟦:g⟧", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/section_migration.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 312, "fonction": "_fr", "texte": "f'{x:,.{dec}f}'.replace(',', NBSP).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "rdm/section_operations.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 114, "fonction": "_mm2", "texte": "⟦:g⟧ mm²", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/section_plastique.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 46, "fonction": "axe_egales_aires", "texte": "axe inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/section_torsion.py · :g", "n": 6, "retiree_par": "hors plan ×6", "occurrences": [
+     {"ligne": 84, "fonction": "_aires_suivant_axes", "texte": "pièce tournée de ⟦:g⟧° : A_v se rapporte à l'âme et aux ailes", "retiree_par": "hors plan"},
+     {"ligne": 142, "fonction": "piece_entiere", "texte": "plat ⟦:g⟧ × ¤ entier (rectangle plein)", "retiree_par": "hors plan"},
+     {"ligne": 142, "fonction": "piece_entiere", "texte": "plat ¤ × ⟦:g⟧ entier (rectangle plein)", "retiree_par": "hors plan"},
+     {"ligne": 150, "fonction": "piece_entiere", "texte": "tube rectangulaire ⟦:g⟧ × ¤ × ¤ entier, épaisseur constante", "retiree_par": "hors plan"},
+     {"ligne": 150, "fonction": "piece_entiere", "texte": "tube rectangulaire ¤ × ⟦:g⟧ × ¤ entier, épaisseur constante", "retiree_par": "hors plan"},
+     {"ligne": 150, "fonction": "piece_entiere", "texte": "tube rectangulaire ¤ × ¤ × ⟦:g⟧ entier, épaisseur constante", "retiree_par": "hors plan"}]},
+  {"cle": "rdm/sections.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 124, "fonction": "profil", "texte": "profilé inconnu : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 189, "fonction": "couper", "texte": "côté de coupe inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "saf/classeur.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 67, "fonction": "ecrire", "texte": "nom de feuille refusé : ⟦!r⟧", "retiree_par": "hors plan"}]},
+  {"cle": "saf/fondation_grue/armatures.py · :.Nf", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 55, "fonction": "<module>", "texte": "Écart module / SCIA hors de ⟦:.Nf⟧ à ¤ : armatures à vérifier avant de conclure", "retiree_par": "hors plan"},
+     {"ligne": 55, "fonction": "<module>", "texte": "Écart module / SCIA hors de ¤ à ⟦:.Nf⟧ : armatures à vérifier avant de conclure", "retiree_par": "hors plan"},
+     {"ligne": 97, "fonction": "hors_domaine", "texte": "h > ⟦:.Nf⟧ m : hors du moteur Dalles", "retiree_par": "hors plan"}]},
+  {"cle": "saf/fondation_grue/armatures.py · →,", "n": 5, "retiree_par": "hors plan (convertisseur après coup) ×5", "occurrences": [
+     {"ligne": 55, "fonction": "<module>", "texte": "f'Écart module / SCIA hors de {1 - SC.ECART:.2f} à {1 + SC.ECART:.2f} : armatures à vérifier avant de conclure'.replace(", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 97, "fonction": "hors_domaine", "texte": "f'h > {H_MAX_MOTEUR / 100:.2f} m : hors du moteur Dalles'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 592, "fonction": "_fr2", "texte": "f'{x:.2f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 596, "fonction": "_fr_cm", "texte": "f'{mm / 10:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 600, "fonction": "_fr_m", "texte": "f'{x:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "saf/fondation_grue/chassis.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 44, "fonction": "_nombre", "texte": "f'{x:.{dec}f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 50, "fonction": "_m", "texte": "(s[:-1] if s.endswith('0') else s).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "saf/fondation_grue/ecriture.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 85, "fonction": "_k_texte", "texte": "f'{k:.3f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "saf/fondation_grue/positions.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 36, "fonction": "_nombre", "texte": "(s or '0').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "saf/fondation_grue/projet.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 117, "fonction": "_fr", "texte": "f'{x:.3f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "saf/fondation_grue/scia.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
+     {"ligne": 215, "fonction": "_k_fr", "texte": "f'{k:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 219, "fonction": "_pct", "texte": "f'{x:+.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "saf/fondation_grue/sections.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 108, "fonction": "bande", "texte": "largeur de bande ⟦:g⟧ m hors du moteur Dalles", "retiree_par": "hors plan"}]},
+  {"cle": "saf/fondation_grue/sections.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 108, "fonction": "bande", "texte": "f'largeur de bande {largeur:g} m hors du moteur Dalles'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "sol/imports.py · :.Nf", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 309, "fonction": "_controler_profondeurs", "texte": "La colonne de profondeur commence à ⟦:.Nf⟧ m : s'agit-il d'une COTE (altitude) et non d'une profondeur sous le terrain n", "retiree_par": "hors plan"},
+     {"ligne": 314, "fonction": "_controler_profondeurs", "texte": "Profondeur maximale lue : ⟦:.Nf⟧ m — valeur inhabituelle pour un CPT, vérifie l'unité de la colonne (cm au lieu de m ?).", "retiree_par": "hors plan"},
+     {"ligne": 320, "fonction": "_controler_profondeurs", "texte": "Pas de mesure médian de ⟦:.Nf⟧ m : très grossier pour un CPT (le pas normalisé est de 2 cm). Vérifie la colonne choisie.", "retiree_par": "hors plan"}]},
+  {"cle": "sol/qc_seul.py · :g", "n": 3, "retiree_par": "hors plan ×3", "occurrences": [
+     {"ligne": 385, "fonction": "lire_a", "texte": "¤ : entre ⟦:g⟧ et ¤ (saisi : ¤)", "retiree_par": "hors plan"},
+     {"ligne": 385, "fonction": "lire_a", "texte": "¤ : entre ¤ et ⟦:g⟧ (saisi : ¤)", "retiree_par": "hors plan"},
+     {"ligne": 385, "fonction": "lire_a", "texte": "¤ : entre ¤ et ¤ (saisi : ⟦:g⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "sol/qc_seul.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 385, "fonction": "lire_a", "texte": "f'{nom} : entre {A_MIN:g} et {A_MAX:g} (saisi : {v:g})'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "sol/rigidite.py · !r", "n": 8, "retiree_par": "hors plan ×8", "occurrences": [
+     {"ligne": 621, "fonction": "depuis_payload", "texte": "sondage illisible dans le fichier : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 625, "fonction": "depuis_payload", "texte": "ordre des couches du sondage ¤ illisible : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 674, "fonction": "_bool", "texte": "¤ : vrai ou faux attendu (⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 682, "fonction": "_texte", "texte": "¤ : texte attendu (⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 690, "fonction": "_optionnel", "texte": "¤ : nombre attendu (⟦!r⟧)", "retiree_par": "hors plan"},
+     {"ligne": 708, "fonction": "_points", "texte": "¤ : mesure illisible ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 752, "fonction": "normaliser_sondage", "texte": "identifiant de sondage illisible : ⟦!r⟧", "retiree_par": "hors plan"},
+     {"ligne": 789, "fonction": "normaliser", "texte": "critère de profondeur d'influence : ⟦!r⟧ (10, 15, 20, 25 ou 30 %)", "retiree_par": "hors plan"}]},
+  {"cle": "sol/rigidite.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 266, "fonction": "decoupage_impossible", "texte": "Le découpage automatique échoue sur ce sondage : ses dernières mesures, sur moins de ⟦:g⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 662, "fonction": "lire_nombre", "texte": "¤ : hors de toute vraisemblance, au plus 1 000 000 dans l'unité du champ (saisi : ⟦:g⟧)", "retiree_par": "hors plan"}]},
+  {"cle": "sol/rigidite.py · →,", "n": 3, "retiree_par": "hors plan (convertisseur après coup) ×3", "occurrences": [
+     {"ligne": 266, "fonction": "decoupage_impossible", "texte": "f'Le découpage automatique échoue sur ce sondage : ses dernières mesures, sur moins de {h_min:g} m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 647, "fonction": "_fr", "texte": "f'{x:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 662, "fonction": "lire_nombre", "texte": "f\"{nom} : hors de toute vraisemblance, au plus 1 000 000 dans l'unité du champ (saisi : {v:g})\".replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+  {"cle": "sol/theorie.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
+     {"ligne": 236, "fonction": "tassement", "texte": "Δσ ≤ ⟦:.Nf⟧ · σ'v0", "retiree_par": "hors plan"},
+     {"ligne": 253, "fonction": "tassement", "texte": "profil incomplet : ⟦:.Nf⟧ m sans module M dans la zone d'influence — k non calculable", "retiree_par": "hors plan"}]},
+  {"cle": "sol/theorie.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
+     {"ligne": 243, "fonction": "tassement", "texte": "plafond ⟦:g⟧·B atteint", "retiree_par": "hors plan"}]}
+ ]
+}
