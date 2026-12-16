@@ -1,0 +1,109 @@
+# -*- coding: utf-8 -*-
+"""LA RÈGLE DU POINT DÉCIMAL (lot DH, classe 4 ; plan G2 et K4.x) — écrite UNE fois, nommée par les gardes qui la
+lisent (tests/test_point_decimal.py ; elle sert aussi de juge aux saisies relues).
+
+Un nombre que l'œil lit s'écrit à la française : « 1,35 », « −1,50 ». Tout « chiffres.chiffres » est donc une FAUTE,
+SAUF quand un MARQUEUR dit que ce n'est pas un nombre mais un renvoi ou un nom :
+- un renvoi de norme, après « § », « tableau(x) » (ou « Table » de la norme anglaise), « tab. », « fig(ure)(s) »,
+  « annexe », « clause(s) », « art. », « expression(s) », « équation(s) » — seul ou en liste (« § 6.3.2.2, 6.3.3 et
+  6.3.4 », « tableaux 3.3 ANB et 3.4 ANB », « tableaux 4.3, 4.3N, 4.4N ») ; ou suivi d'un alinéa « (1) » ou de « ANB »
+  (« EN 1993-1-5, 6.1(1) ») ; ou le numéro d'une expression seul entre parenthèses (« (6.61) », « (6.10a) ») ;
+- une EXPRESSION de combinaison de l'EN 1990 (6.10 à 6.16) après « combinaison(s) » ou suivie de « a », « b », « a/b »
+  (« Combinaisons 6.10 6.10a/b ») ;
+- une CLASSE DE BOULON (4.6 à 12.9) près de boulon, vis, tige, classe, précontraint, HR, HV, d'un diamètre « M20 », de
+  « f ub », dans une liste de classes, ou seule dans son texte (la valeur d'un menu des classes) ;
+- un numéro de VERSION (« version 1.0 ») ;
+- un PRODUIT NOMMÉ dont le nom porte un point (``PRODUITS`` : chacun écrit ici, avec sa raison).
+Ne sont pas des nombres : un numéro à plusieurs points (« 4.5.3.2 »), un nombre collé à une lettre AVANT lui
+(« v1.2 », « E1.P2 »), à un trait d'union d'un nom (« Apache-2.0 »).
+SONT des fautes, en particulier : une désignation de profilé (« CHS 114.3x6.3 » : la décision du 16/12/2026 écrit
+« CHS 114,3×6,3 »), un nombre après « Ø » ou « / » (« Ø12.5 », « f_vw,d/1.5 »), un nombre collé à son unité (« 2.5mm »),
+le signe moins de Python (« -1.50 »).
+"""
+import re
+
+# les produits du commerce dont le NOM porte un point (aucun aujourd'hui) : nom → raison
+PRODUITS = {
+    "Wolff 7534.16": "une grue à tour du constructeur Wolff : « 7534.16 » est le NOM du modèle (carnet d'essai du Prix des grues)",
+}
+CLASSES_BOULONS = {"4.6", "4.8", "5.6", "5.8", "6.8", "8.8", "10.9", "12.9"}
+_MOTS_REF = (r"§§?|[Tt]ab\.|[Tt]ableaux?|TABLEAUX?|[Tt]ables?|[Ff]ig\.|[Ff]igures?|[Aa]nnexes?|[Cc]lauses?|[Aa]rt\.|[Aa]rticles?|"
+             r"[Ee]xpressions?|[ÉéEe]quations?|[Éé]q\.|[Cc]hapitres?")
+# une référence, et la liste qui la suit (« § 4.5.1, 4.5.2 et 4.5.3 », « tableaux 3.3 ANB et 3.4 ANB »)
+_REF_AVANT = re.compile(r"(?:" + _MOTS_REF + r")\s*(?:[\d.]+[a-zA-Z]?(?:\([^)]*\))*(?:\s*ANB)?\s*(?:,|et|à|ou|;|/|-|–)\s*)*$")
+_NORME_AVANT = re.compile(r"\b(?:EN|NBN|ISO|DIN|NF|prEN)\s?[\d\-:]+(?:\s*(?:ANB|NA)\b)?(?::\d{4})?\s*,?\s*(?:[\d.]+(?:\([^)]*\))*\s*,\s*)*$")
+_BOULON = re.compile(r"(boulon|vis\b|tiges?\b|classe|précontraint|\bHR\b|\bHV\b|\bM\d{1,2}\b)", re.I)
+# une LISTE de classes de boulons (« 0,6 pour 4.6, 5.6, 8.8 ») : une autre classe à côté, séparée par une virgule
+_LISTE_CLASSES = re.compile(r"(?:^|[\s,;]|pour\s)(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|10\.9|12\.9)\s?[,;]\s?$|^\s?[,;]\s?(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|10\.9|12\.9)\b")
+# les expressions de combinaison de l'EN 1990 (§ 6.4.3.2 à 6.5.3)
+EXPRESSIONS_EN1990 = {"6.10", "6.11", "6.12", "6.13", "6.14", "6.15", "6.16"}
+# la fenêtre du contexte d'une faute : AVANT caractères avant le nombre, APRES après
+AVANT, APRES = 40, 25
+NOMBRE = re.compile(r"(?<![A-Za-z0-9_.])(?<![A-Za-z0-9]-)([-−]?)(\d+)\.(\d+)(?![\d]|\.\d)")
+
+
+def points(texte: str) -> list:
+    """Les nombres à point de ``texte`` : [(nombre, contexte, sorte)] ; sorte « faute » ou le marqueur qui l'excuse."""
+    out = []
+    texte = texte or ""
+    # (le « x » d'une désignation entre deux chiffres — « 114.3x6.3 » — n'est pas une lettre qui ferait un nom : le
+    #  nombre qui le suit est lu ; même longueur, mêmes positions)
+    lu = re.sub(r"(?<=\d)[xX](?=\d)", "×", texte)
+    for m in NOMBRE.finditer(lu):
+        n = m.group(0)
+        av = texte[max(0, m.start() - 60):m.start()]
+        ap = texte[m.end():m.end() + 30]
+        ctx = (av[-AVANT:] + "⟦" + n + "⟧" + ap[:APRES]).replace("\n", " ")
+        corps = m.group(2) + "." + m.group(3)
+        sorte = "faute"
+        if _REF_AVANT.search(av) or _NORME_AVANT.search(av) or re.match(r"\s?\(\d+\)|\s?ANB\b", ap):
+            sorte = "renvoi de norme"
+        elif av.endswith("(") and re.match(r"[a-z]{0,2}\)", ap):
+            sorte = "numéro d'expression"
+        elif corps in EXPRESSIONS_EN1990 and (re.search(r"[Cc]ombinaisons?\s*$", av) or re.match(r"[ab](?:/[ab])?(?![\w])", ap)):
+            sorte = "numéro d'expression"
+        elif re.search(r"\b[Vv]ersions?\s*$", av):
+            sorte = "numéro de version"
+        elif corps in CLASSES_BOULONS and texte.strip() == n:
+            sorte = "classe de boulon"
+        elif corps in CLASSES_BOULONS and (_BOULON.search(av[-40:]) or _BOULON.search(ap[:30]) or re.match(r"\s?f\s?_?ub\b", ap)
+                                           or _LISTE_CLASSES.search(av[-14:]) or _LISTE_CLASSES.match(ap[:14])):
+            sorte = "classe de boulon"
+        elif any(i.start() <= m.start() < i.end() for p in PRODUITS for i in re.finditer(re.escape(p), texte)):
+            sorte = "produit nommé"
+        out.append((n, ctx, sorte))
+    return out
+
+
+def fautes(texte: str) -> list:
+    """[(nombre, contexte)] des fautes seules."""
+    return [(n, c) for n, c, s in points(texte) if s == "faute"]
+
+
+# les cas de la règle elle-même (la suite les rejoue : un marqueur oublié ou une faute excusée rougit)
+CAS = [
+    ("direction (1.00 ; 0.00), M_x = 1.00 kNm", ["1.00", "0.00", "1.00"]),
+    ("M_x = -1.50 kNm", ["-1.50"]),
+    ("avec γG = 1.35 et γQ = 1.5 (P-2)", ["1.35", "1.5"]),
+    ("0:0.5 ; 1:0.25", ["0.5", "0.25"]),
+    ("1.764;1.354;1.636", ["1.764", "1.354", "1.636"]),
+    ("Lisses intermédiaires · CHS 114.3x6.3", ["114.3", "6.3"]),
+    ("Ø12.5 · f vw,d /1.5 = 138.6 N/mm² · gorge 2.5mm", ["12.5", "1.5", "138.6", "2.5"]),
+    ("EN 1993-1-8 §4.5.3.2 et § 6.3.2.2, 6.3.3", []),
+    ("tableaux 3.3 ANB et 3.4 ANB", []),
+    ("EN 1993-1-5, 6.1(1)", []),
+    ("l'expression (6.61) et (6.10a)", []),
+    ("boulons 8.8 non précontraints · classe 10.9 · M20 4.6", []),
+    ("α v = 0,6 pour 4.6, 5.6, 8.8 ; 0,5 pour 4.8, 5.8, 6.8, 10.9 · kN 4.6 f ub 400", []),
+    ("version v1.2 · Apache-2.0 · charge E1.P2", []),
+    ("fig. 4.1 · annexe B.2 · art. 3.2", []),
+    ("1,35 · −1,50 · 12 500", []),
+    ("niveau 2 : Table 6.7, interaction linéaire", []),
+    ("EN 1992-1-1:2005 §4.4.1 (tableaux 4.3, 4.3N, 4.4N) ; NBN EN 1992-1-1 ANB", []),
+    ("Combinaisons 6.10 6.10a/b Âme de classe 1", []),
+    ("Combinaisons 1.35·G + 1.5·Q", ["1.35", "1.5"]),
+    ("écran de référence : Streamlit, version 1.0", []),
+    ("8.8", []),
+    ("4.3N", ["4.3"]),
+    ("Wolff 7534.16 clear (max. 40m HSC) · Wolff 12.5 · Wolff 7534.16 clear (> 40m HSC)", ["12.5"]),
+]
