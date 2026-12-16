@@ -15,7 +15,9 @@ remplacé — même ORIGINE (la ligne de la suite qui l'a demandé) ou même EMP
 renommé), même genre — si, et seulement si, la même faute (motif, texte chiffres masqués) s'y lit : une entrée pour une
 faute, jamais une de plus ; le registre ne grandit pas (``registre.grandit`` ne compte pas le document).
 ``--documents`` écrit ``tests/donnees/registres/corpus_notes.json`` (les documents et les refus attendus) ; il refuse
-d'en retirer un document perdu sans ``--accepter-perdus``. Une suite n'appelle jamais cet outil."""
+d'en retirer un document perdu sans ``--accepter-perdus``. Une suite n'appelle jamais cet outil.
+Sur un corpus PARTIEL (``NOTES_ENTREES`` ou ``NOTES_FILTRE`` posés), l'outil REFUSE et n'écrit rien (code 1) : un registre
+des notes ne s'écrit que sur le corpus complet."""
 import collections
 import json
 import os
@@ -106,7 +108,18 @@ def main():
             RG.ecrire(nom, [])
             print(f"{nom} : registre vidé")
         return 0
+    # Un registre des notes et la liste des documents attendus ne s'écrivent que sur le corpus COMPLET (constat de
+    # relecture du plan de l'étape 2, 16/12/2026) : sur un corpus PARTIEL, « --retirer » effacerait sans bruit toutes les
+    # entrées des documents hors du filtre (4 334 sur 5 258 pour « :profil: »), et aucune garde partielle ne rougirait.
+    # Le refus vient AVANT de générer quoi que ce soit : un corpus généré purge les autres clés de son dossier de cache.
+    if CO.ENTREES_DONNEES or CO.FILTRE:
+        print("REFUS : corpus PARTIEL (NOTES_ENTREES / NOTES_FILTRE) — un registre des notes et corpus_notes.json ne "
+              "s'écrivent que sur le corpus complet ; rien n'est écrit")
+        return 1
     m = CO.assurer()
+    if m.get("partiel"):
+        print("REFUS : corpus PARTIEL — rien n'est écrit")
+        return 1
     if mode == "--documents":
         return documents(m, "--accepter-perdus" in args)
     for nom in noms:
