@@ -21,6 +21,21 @@ Trois conséquences :
 - **chaque ligne de calcul dit d'où elle vient** : la cellule du classeur dont elle reproduit la valeur est écrite au
   bout de la ligne.
 
+**Une exception, le moment maximal (décision du bureau du 16/12/2026).** Le classeur lit le moment maximal sur ses
+tableaux : M(x) tous les 5 cm pour la poutre support (C94, C95), en 101 points de la zone chargée pour le CAS A de la
+semelle (C115). Quand un pied de la grue tombe entre deux points du tableau, il le sous-estime (jusqu'à environ 1 %). Le
+module **publie le maximum exact** — la poutre sur deux appuis de `statique.py`, colonne par colonne, à ses nœuds et là
+où son effort tranchant s'annule — et tout ce qui en découle (hauteur calculée C126, Ω inf C128, Ω sup C135 et leurs
+états G161, G165, G166) le suit. Ces lignes ne portent plus de cellule : leur valeur n'est plus celle du classeur. Le
+calcul du classeur reste fait et **nommé** (`classeur.py`, clés « classeur. » : ce que les tests de fidélité comparent
+aux cellules), et l'écart **E8** donne sa valeur pour comparaison, avec l'état que le classeur dirait quand il n'est pas
+celui publié (« le classeur dirait OK ; publié : LIMITE ») ; E8 ne « change » plus le verdict, puisque le verdict publié
+est celui du maximum exact. La semelle garde la règle du classeur (elle est dimensionnée sur le CAS B, C120 = G115) : si
+le CAS A exact la dépasse, E8 le signale, sans le corriger. Les grands tableaux du classeur (la fenêtre « cas de la
+grue », le tableau des positions de la note, l'export « Cas de la grue (.csv) ») gardent ses valeurs et le disent ; le
+tireté du dessin aussi (« classeur : M max = … »). Effet mesuré : l'exemple GWW à a = 75,5 cm, poutre support h = 89,43 cm,
+12Ø20 en bas — M max 935,66 → 937,37 kN·m, armatures inférieures « OK » → « LIMITE » (le classeur dirait « OK »).
+
 ## 2. Les trois schémas
 
 | Schéma | Classeur | Pièces calculées |
@@ -43,7 +58,7 @@ montre la même chose comme on la dessinerait à la main (`beton/fondation_grue/
   sont placés là où cette position les met ;
 - chaque position donne sa courbe de moment et sa courbe d'effort tranchant ; l'**enveloppe** est tracée en trait
   fort, ses extremums sont cotés — valeur et abscisse EXACTES (le sommet de M est là où l'effort tranchant s'annule ;
-  le classeur, lui, lit M tous les 5 cm : écart E8) ;
+  le classeur, lui, lit M tous les 5 cm : écart E8). Le moment maximal publié est celui de l'enveloppe (§ 1) ;
 - la valeur que le classeur retient est repérée par un tireté : quand elle diffère de l'extremum exact, on le voit
   (c'est le cas de la variante 4 pieux : 72,6 kN·m au classeur, 76,3 kN·m sur la courbe — écart E16).
 

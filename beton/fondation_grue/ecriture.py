@@ -6,7 +6,8 @@ s'imprime — « symbole = expression = valeurs = résultat » — avec le kit d
 (``acier/assemblages/poutre_poutre/doubles_cornieres/formules.py`` ; il se charge sans numpy). Une seule écriture pour
 l'écran et pour la note (R2) :
 
-    sub(fx) -> Sub                                la substitution du kit pour une formule du moteur
+    sub(fx) -> Sub                                la substitution du kit pour une formule du moteur (un terme
+                                                  qui EST une saisie — ``fx["saisis"]`` — s'écrit tel que saisi)
     morceaux(fx) -> ([nom, littéral, numérique], résultat)      sans doublon, comme le kit
     litteral(fx) -> str                           l'expression en symboles (la colonne « Formule » d'un tableau)
     numerique(fx) -> str                          l'expression en valeurs imprimées
@@ -21,6 +22,7 @@ seul quand le facteur d'unité (« × 10³ ») est ôté de la forme littérale.
 import math
 import re
 
+from acier import formats as F
 from acier.assemblages.poutre_poutre.doubles_cornieres import formules as KIT
 
 # « /(symbole) » : un seul symbole entre parenthèses derrière une barre de fraction (ni opérateur, ni espace dedans)
@@ -37,8 +39,17 @@ def decimales(v) -> int:
     return max(0, min(5, 4 - int(math.floor(math.log10(abs(v))))))
 
 
+def decimales_saisie(v) -> int:
+    """Les décimales d'un terme qui EST une saisie (``fx["saisis"]``, ``formules.SAISIS``) : celles de la saisie, écrite
+    telle que saisie par ``acier.formats.nb`` — « 889,125 », jamais « 889,13 » (garde des saisies relues)."""
+    return len(F.nb(v).partition(",")[2])
+
+
 def sub(fx: dict) -> KIT.Sub:
-    return KIT.Sub(fx["nom"], fx["gabarit"], {t[0]: (t[1], t[2], decimales(t[2])) for t in fx["termes"]}, fx["resultat"], fx["unite"], fx["nd"])
+    saisis = set(fx.get("saisis") or ())
+    return KIT.Sub(fx["nom"], fx["gabarit"],
+                   {t[0]: (t[1], t[2], decimales_saisie(t[2]) if t[0] in saisis else decimales(t[2])) for t in fx["termes"]},
+                   fx["resultat"], fx["unite"], fx["nd"])
 
 
 def _retoucher(expression: str) -> str:

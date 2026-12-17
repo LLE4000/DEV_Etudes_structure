@@ -28,6 +28,9 @@ contrôle rougit si l'on retire ce qu'il protège (§ 14, mutations).
      100 horizontal, Y = 115 → 157,4 %, 30,54 kN.
   7. LE MAXIMUM DU CONGÉ : S1 +2,11 % à 1,98 mm du pied, S3 +1,45 % à 1,66 mm ; en information en historique
      (88,86 % reste le verdict), dans le verdict en équilibre (77,94 % en P0) ; jamais sous une grille fine indépendante.
+ 7 bis. LA RECHERCHE DU MAXIMUM (lot DH, classe 7) : chaque max_h et max_v publié = la LECTURE DENSE du même champ
+     (outils/oracle_corniere.py, figée : douze cornières, des ailes à deux bosses, le congé et un coude) à
+     statique.BORNE_RECHERCHE près ; la cornière que la recherche d'avant (le seul meilleur point affiné) manquait.
   8. L_eff : a = 100 → L_eff = 194, σ1 × 1,55, 117,2 % ; a vide → L.
   9. FORMULES : chaque résultat se retrouve à partir de ses seuls termes (table des clés) ; les blocs portent leur
      combinaison ; les cellules en historique.
@@ -43,7 +46,8 @@ contrôle rougit si l'on retire ce qu'il protège (§ 14, mutations).
      REFUSE streamlit, pandas, reportlab, matplotlib, scipy, PIL, fitz — sous Python 3.12 et 3.13, résultats identiques.
  14. MUTATIONS : le moteur rechargé depuis ses sources, modifié d'UNE formule clé (ρ₃ sans dy, pivot, N en B, section
      nette sans trous, L_eff, dx oublié, u_V, t(s), σ_éq, τ, bras, ELU, enveloppe, maximum, garde, gouvernant, verdict,
-     refus, défaut, sélecteur, v1, diagrammes, positions, nuance, f_y de l'épaisseur), est rejeté ; un témoin ne l'est pas.
+     refus, défaut, sélecteur, v1, diagrammes, positions, nuance, f_y de l'épaisseur, le seul meilleur point affiné), est
+     rejeté ; un témoin ne l'est pas.
 
     /usr/bin/python3.12 tests/test_corniere_moteur.py
 """
@@ -689,6 +693,48 @@ chk("le maximum porte sa combinaison et le moment, l'effort normal et le trancha
     mv["combinaison"]["libelle"] == "charge à X, ancrage à Y" and formule(R0, "max_v", "t(s)")["termes"][2]["valeur"] == mv["s"]
     and pres(formule(R0, "max_v", "t(s)")["resultat"], mv["t"]))
 
+# ------------------------------------------------------------------ 7 bis. la RECHERCHE du maximum, contre la lecture dense
+# (lot DH, classe 7, 16/12/2026) La référence est figée dans tests/donnees/corniere_maxima_denses.json par
+# outils/oracle_corniere.py (lancé à la main) : le MÊME champ — σ_éq, enveloppe des combinaisons, le long de chaque aile —
+# lu au pas de 0,5 µm dans le congé et de 5 µm sur la partie droite, coudes compris, puis affiné. Ce qu'on éprouve est la
+# RECHERCHE (statique.maximum), pas la statique (§ 1 à 6). Douze cornières, dont des ailes à DEUX bosses (le sommet du
+# congé et un coude) et une que la recherche d'avant — le seul meilleur point de la lecture affiné — manquait.
+print("\n=== 7 bis. La recherche du maximum contre la lecture dense du même champ ===")
+import hashlib  # noqa: E402
+
+DENSES = json.load(open(os.path.join(RACINE, "tests", "donnees", "corniere_maxima_denses.json"), encoding="utf-8"))
+with open(os.path.join(RACINE, "outils", "oracle_corniere.py"), "rb") as fh_:
+    emp_oracle = hashlib.sha256(fh_.read()).hexdigest()
+chk("la lecture dense figée est celle d'outils/oracle_corniere.py (l'empreinte sha256 du fichier)",
+    DENSES.get("empreinte_oracle_py") == emp_oracle, f"{DENSES.get('empreinte_oracle_py')} ≠ {emp_oracle} : relancer l'oracle")
+
+
+def ecarts_denses(mod):
+    """[(écart relatif, cas, clé)] des maxima publiés par le moteur ``mod`` à la lecture dense ; positif : la recherche
+    rend MOINS que la lecture dense (le défaut non conservatif)."""
+    out = []
+    for cas_d in DENSES["cas"]:
+        r_ = mod.verifier(cas_d["corniere"])
+        for cle_, aile_ in (("max_h", "horizontale"), ("max_v", "verticale")):
+            ref_ = cas_d["ailes"][aile_]["sigma_eq"]
+            out.append(((ref_ - V(r_, cle_)["sigma_eq"]) / ref_, cas_d["nom"], cle_))
+    return out
+
+
+ECD = ecarts_denses(M)
+pire_d = max(ECD, key=lambda t: abs(t[0]))
+chk(f"{len(DENSES['cas'])} cornières, {len(ECD)} maximums publiés = la lecture dense à ST.BORNE_RECHERCHE = {ST.BORNE_RECHERCHE:g} près "
+    f"(pire {pire_d[0]:+.1e} : {pire_d[1][:50]}, {pire_d[2]})",
+    len(DENSES["cas"]) >= 10 and all(abs(e_) <= ST.BORNE_RECHERCHE for e_, _, _ in ECD), [t for t in ECD if abs(t[0]) > ST.BORNE_RECHERCHE])
+chk("la lecture dense porte des ailes à deux bosses (deux maximums locaux à 5 % l'un de l'autre) : au moins trois",
+    sum(1 for c_ in DENSES["cas"] for a_ in c_["ailes"].values() if a_["bosses"] >= 2) >= 3)
+TROMPE = next(c_ for c_ in DENSES["cas"] if c_["nom"].startswith("deux bosses, la recherche d'avant trompée"))
+rt = V(M.verifier(TROMPE["corniere"]), "max_v")
+chk("deux bosses, la recherche d'avant trompée (L 200×200×28, u_V = 2,475372 mm) : le maximum est le SOMMET du congé "
+    "(s = 35,43 mm), pas l'ancrage (s = 65 mm, 1,8·10⁻⁶ plus bas) que lisait la recherche d'avant",
+    rt["dans_conge"] and abs(rt["s"] - TROMPE["ailes"]["verticale"]["s"]) < 1e-6 and abs(rt["s"] - 35.4332) < 1e-3
+    and pres(rt["sigma_eq"], TROMPE["ailes"]["verticale"]["sigma_eq"], 1e-12), (rt["s"], rt["sigma_eq"], rt["dans_conge"]))
+
 
 # ------------------------------------------------------------------ 8. largeur d'appui
 print("\n=== 8. Largeur d'appui a et L_eff ===")
@@ -1320,6 +1366,8 @@ def rejets(mod):
             out.append("jeux et enveloppe")
         if not (dec(V(r0, "max_h")["recul"], 1.98, 2) and dec(100 * V(r0, "max_h")["ecart"], 2.11, 2) and dec(V(r0, "max_v")["recul"], 1.66, 2) and dec(100 * V(r0, "max_v")["ecart"], 1.45, 2)):
             out.append("maximum du congé")
+        if any(e_ > ST.BORNE_RECHERCHE for e_, _, _ in ecarts_denses(mod)):           # (la borne du moteur NON muté)
+            out.append("maximum sous la lecture dense")
         la = mod.verifier(dict(CAS, a=100.0))
         if not (la["geometrie"]["L_eff"] == 194.0 and dec(100 * V(la, "S1")["taux"], 117.2, 1)):
             out.append("L_eff")
@@ -1385,6 +1433,7 @@ MUTATIONS = (
     ("rapport ELU figé à 1,5", [("moteur", "rapport = (R_ELU / R) if R > 0 else None", "rapport = 1.5 if R > 0 else None")]),
     ("enveloppe : la combinaison la moins défavorable", [("moteur", "if best is None or et[\"taux\"] > best[\"taux\"] * (1.0 + EPS):", "if best is None or et[\"taux\"] < best[\"taux\"] * (1.0 + EPS):")]),
     ("maximum au pas de 1 mm sans affinage", [("statique", "PAS_CONGE = 0.1 ", "PAS_CONGE = 1.0 "), ("statique", "affiner: bool = True", "affiner: bool = False")]),
+    ("maximum : le seul meilleur point de la lecture affiné (la recherche d'avant, lot DH)", [("statique", "CANDIDATS = 4 ", "CANDIDATS = 1 ")]),
     ("garde muette", [("moteur", "\"depasse\": t_eq > t_hist * (1.0 + 1e-9)", "\"depasse\": False")]),
     ("gouvernant : le plus petit taux", [("moteur", "return max((v for v in verifs if v[\"verdict\"]), key=lambda v: v[\"taux\"])", "return min((v for v in verifs if v[\"verdict\"]), key=lambda v: v[\"taux\"])")]),
     ("les maxima du congé entrent dans le verdict historique", [("moteur", "v = _maximum(ctx, aile, verdict=not hist)", "v = _maximum(ctx, aile, verdict=True)")]),

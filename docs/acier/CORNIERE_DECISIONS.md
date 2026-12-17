@@ -125,7 +125,9 @@ horizontale (e ≤ u ≤ X′) : M(u) = R·(X′ − u), V = R, N = 0. Aile vert
 R·(e/2 − u_V), N = +R (traction), V = H ; au-dessus de l'ancrage : 0. Contraintes : σ = M/W + N/A (fibre côté congé, N
 ajouté quand il tend cette fibre), τ = V/A, σ_éq = √(σ² + 3τ²). Vérifications : S1, S2, S3, S4 (repères) + **maximum
 le long de t(s) dans chaque aile** (le pas d'exploration ≤ 0,1 mm dans le congé ; la position et la valeur du maximum
-sont rendues). Ancrages : N_ELS = H/n ; V_ELS = R/n ; ELU × R_ELU/R ; compression du mur C = H (information,
+sont rendues ; chaque maximum LOCAL de cette lecture — le meilleur point et les trois plus hauts — est affiné par section
+dorée, jamais moins que le meilleur point lu : une aile à deux bosses, le sommet du congé et un coude des efforts, garde
+le plus haut ; borne mesurée 10⁻¹² contre une lecture dense, lot DH du 16/12/2026, `docs/acier/CORNIERE_MOTEUR.md`). Ancrages : N_ELS = H/n ; V_ELS = R/n ; ELU × R_ELU/R ; compression du mur C = H (information,
 « résultante à y_c »). Puis l'enveloppe des neuf combinaisons (§ 3.0) — elle retrouve d'elle-même que l'ancrage haut
 charge les sections et l'ancrage bas la traction.
 

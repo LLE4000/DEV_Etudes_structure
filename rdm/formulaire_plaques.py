@@ -84,8 +84,9 @@ def _max_bord(S, a: float, b: float, cote: str, comp: str) -> Tuple[float, float
     Lb = a if long_x else b
     fixe = {"x0": 0.0, "xa": a, "y0": 0.0, "yb": b}[cote]
     pt = (lambda s: (s, fixe)) if long_x else (lambda s: (fixe, s))
-    s = max((Lb * i / 12 for i in range(13)), key=lambda u: abs(S.champ(*pt(u))[comp]))
-    s = PL._or(lambda u: abs(S.champ(*pt(u))[comp]), max(0.0, s - Lb / 12), min(Lb, s + Lb / 12), 18)
+    # (lot DH, 16/12/2026) la recherche SÛRE du moteur (rdm/plaques._maximum_ligne : la grille du bord, chaque maximum
+    #  local qui peut gagner affiné, bouts compris, jamais moins que la grille) — borne mesurée : tests/test_rdm_formulaire.py
+    s, _ = PL._maximum_ligne(lambda u: abs(S.champ(*pt(u))[comp]), Lb)
     return S.champ(*pt(s))[comp], s
 
 

@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """Fondations de grues — les ÉCARTS trouvés en relisant les classeurs (``docs/beton/FONDATIONS_GRUE_ETUDE.md`` § 5).
 
-Le module reproduit les classeurs TELS QU'ILS SONT (``classeur.py``). Ce fichier ne corrige rien : pour la fondation
-calculée, il dit où une formule du classeur s'écarte de ce que la statique ou sa propre logique donnent, avec les deux
-chiffres, pour que le bureau tranche. Chaque écart :
+Le module reproduit les classeurs TELS QU'ILS SONT (``classeur.py``), sauf le moment maximal, publié exact (décision du
+bureau du 16/12/2026) : E8 donne alors la valeur du classeur pour comparaison. Ce fichier ne corrige rien : pour la
+fondation calculée, il dit où une formule du classeur s'écarte de ce que la statique ou sa propre logique donnent, avec
+les deux chiffres, pour que le bureau tranche. Chaque écart :
 
     {"code": "E1", "gravite": "non_conservatif" | "conservatif" | "incoherence" | "manque" | "limite",
      "bloc": le groupe de résultats concerné (« horizontal », « pieux », « poutre »…),
@@ -72,6 +73,22 @@ def _dire(changements: list) -> str:
     if not changements:
         return ""
     return " Ce qui change : " + " ; ".join(f"{_nom_etat(k)} {a} → {b}" for k, a, b in changements) + "."
+
+
+# l'espace insécable des phrases de E8 : entre un nombre et son unité, devant « : » et « ; » — la note coupe ses lignes
+# aux espaces ordinaires, et une fin de ligne n'y sépare plus une valeur de son unité (garde des coupures des notes)
+_NB = "\u00a0"
+
+# les états de la flexion de la poutre support, que le moment maximal publié (exact) décide (classeur.py)
+ETATS_FLEXION_SUPPORT = ("etat.support.hauteur", "etat.support.inf", "etat.support.sup")
+
+
+def _dire_classeur(differents: list) -> str:
+    """« Poutre support · armatures inf. : le classeur dirait OK ; publié : LIMITE. » pour chaque état publié (sur le
+    maximum exact) que le classeur, sur son maximum lu au pas de son tableau, ne donne pas — [(clé, état du classeur,
+    état publié)] ; vide s'il n'y en a pas. Insécables devant « : » et « ; »."""
+    return "".join(f" {_nom_etat(k)[:1].upper()}{_nom_etat(k)[1:]}{_NB}: le classeur dirait {a}{_NB}; publié{_NB}: {b}."
+                   for k, a, b in differents)
 
 
 def _flexion_base(f: dict, r: K.Releve, piece: str, M: float, M_eq: float, d: float):
@@ -293,39 +310,39 @@ def _semelles8(f: dict, r: K.Releve) -> list:
             f"{_n(r['section.support.h_calc'], 0)} mm (hauteur utile : {_n(r['section.support.d'], 0)} mm).",
             r["section.support.h_calc"], h_eq, "mm",
             change=K._etat3(r["section.support.d"], h_eq) != r["etat.support.hauteur"]))
-    # E8 — maximum échantillonné (5 cm ; 1 % de la zone chargée), tableau arrêté à 10,5 m ; « change le verdict » :
-    # les états de flexion refaits avec le maximum EXACT (et M éq exact = le plus grand M exact + M hor éq d'une colonne)
-    Lc, a, b, e = f["chassis"] / 100, f["dist_a"] / 100, f["dist_b"] / 100, f["e_support"] / 100
-    exact = exact_eq = 0.0
-    for k, t in r.tableaux.items():
-        for col in t["colonnes"]:
-            m_col = S.poutre_support(Lc, a, b, e, k, col["P1"], col["P2"], r["pp.support"]).extremes()["M_max"]["valeur"]
-            exact, exact_eq = max(exact, m_col), max(exact_eq, m_col + col["M_hor_eq"])
-    ch8 = _changements(r, _flexion_base(f, r, "support", exact, exact_eq, r["section.support.d"])[1]) if exact > M else []
-    if exact > M * (1 + 1e-4):
+    # E8 — le classeur lit le maximum sur un tableau : 5 cm (poutre support, C94), 1 % de la zone chargée (semelle, C115),
+    # tableaux arrêtés à 10,5 m. Décision du bureau du 16/12/2026 : le module PUBLIE le maximum exact (classeur.py) ;
+    # l'écart donne la valeur du classeur pour comparaison et, pour la poutre support, les états que le classeur dirait
+    # quand ils ne sont pas ceux publiés (la flexion refaite par les règles du classeur sur ses propres valeurs : les
+    # clés « classeur. » du relevé). Il ne « change » plus le verdict : le verdict publié EST celui du maximum exact.
+    M_cl, M = r["classeur.support.dim.M_max"], r["support.dim.M_max"]
+    dit = _dire_classeur([(k, r["classeur." + k], r[k]) for k in ETATS_FLEXION_SUPPORT if r["classeur." + k] != r[k]])
+    if M > M_cl * (1 + 1e-4):
         out.append(_ecart(
             "E8", NON_CONSERVATIF, "support", "C94", "Moment maximal lu tous les 5 cm",
-            f"Le classeur prend le plus grand M(x) d'un tableau au pas de 5 cm : {_n(M, 2)} kN·m. Le maximum exact est "
-            f"{_n(exact, 2)} kN·m (+{_n(100 * (exact / M - 1), 2)} %) : le pied de la grue ne tombe pas sur un point du "
-            f"tableau." + _dire(ch8), M, exact, "kN·m", change=bool(ch8)))
+            f"Le classeur prend le plus grand M(x) d'un tableau au pas de 5{_NB}cm{_NB}: {_n(M_cl, 2)}{_NB}kN·m. Le module "
+            f"publie le maximum exact, {_n(M, 2)}{_NB}kN·m (+{_n(100 * (M / M_cl - 1), 2)}{_NB}%){_NB}: le pied de la grue "
+            f"ne tombe pas sur un point du tableau." + dit, M_cl, M, "kN·m"))
     L_max = max(t["geometrie"]["L"] for t in r.tableaux.values())
     if L_max > X_MAX_TABLEAU:
         out.append(_ecart(
             "E8", NON_CONSERVATIF, "support", "A246", "Poutre plus longue que le tableau du classeur",
-            f"La portée atteint {_n(L_max, 2)} m ; les tableaux du classeur s'arrêtent à x = {_n(X_MAX_TABLEAU)} m : "
-            f"le moment au-delà n'est pas lu." + _dire(ch8), X_MAX_TABLEAU, L_max, "m", change=bool(ch8)))
-    semelle = S.poutre_deux_pieux(f["semelle"]["L"] / 100, f["pieux"]["entraxe"] / 100, f["e_semelle"] / 100,
-                                  r["semelle.charge"], r["pp.semelle"], f["c_appui"] / 100)
-    Ma = semelle["A"].extremes()["M_max"]["valeur"]
-    if Ma > r["semelle.cas_A.M_max"] * (1 + 1e-4):
-        # (la semelle est dimensionnée sur le CAS B, C120 = G115 : le CAS A exact ne compte que s'il le dépasse)
+            f"La portée atteint {_n(L_max, 2)}{_NB}m{_NB}; les tableaux du classeur s'arrêtent à x{_NB}={_NB}"
+            f"{_n(X_MAX_TABLEAU)}{_NB}m{_NB}: le classeur ne lit pas le moment au-delà, le module publie le maximum exact "
+            f"sur toute la portée." + dit,
+            X_MAX_TABLEAU, L_max, "m"))
+    Ma, Ma_cl = r["semelle.cas_A.M_max"], r["classeur.semelle.cas_A.M_max"]
+    if Ma > Ma_cl * (1 + 1e-4):
+        # (la semelle reste dimensionnée sur le CAS B, C120 = G115, règle du classeur : le CAS A exact ne compte que s'il
+        #  le dépasse — ce que l'écart dit, sans le corriger)
         Ms = max(Ma, r["semelle.dim.M_max"])
         ch = _changements(r, _flexion_base(f, r, "semelle", Ms, Ms, r["section.semelle.d"])[1]) \
             if Ms > r["semelle.dim.M_max"] else []
         out.append(_ecart(
             "E8", NON_CONSERVATIF, "semelle", "C115", "Moment de la semelle lu en 101 points",
-            f"CAS A de la semelle : {_n(r['semelle.cas_A.M_max'], 2)} kN·m au tableau, {_n(Ma, 2)} kN·m exact."
-            + _dire(ch), r["semelle.cas_A.M_max"], Ma, "kN·m", change=bool(ch)))
+            f"CAS A de la semelle{_NB}: {_n(Ma_cl, 2)}{_NB}kN·m au tableau du classeur, {_n(Ma, 2)}{_NB}kN·m exact "
+            f"(publié)."
+            + _dire(ch), Ma_cl, Ma, "kN·m", change=bool(ch)))
     # E10 — la semelle n'est calculée qu'avec RA,max ; « change le verdict » : la fiche refaite a ↔ b (la poutre
     # retournée : son RA,max est le RB,max de celle-ci), états de la semelle, du pieu et du renfort comparés
     RA, RB = r["support.dim.RA_max"], r["support.dim.RB_max"]

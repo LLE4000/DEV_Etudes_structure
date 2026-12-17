@@ -36,6 +36,9 @@ HISTORIQUE, EQUILIBRE = "historique", "equilibre"
 HORIZONTALE, VERTICALE = "horizontale", "verticale"
 PAS_CONGE = 0.1                    # mm : pas d'exploration du maximum dans le congé (≤ 0,1 mm exigé), puis la section dorée
 PAS_DROIT = 1.0                    # mm : pas d'exploration dans la partie droite (les efforts y sont linéaires)
+CANDIDATS = 4                      # les maximums LOCAUX de la lecture affinés : le meilleur point, puis les trois plus hauts
+ITERATIONS_OR = 60                 # section dorée entre les deux voisins d'un point : 0,618⁶⁰ ≈ 3·10⁻¹³ de l'intervalle
+BORNE_RECHERCHE = 1e-12            # écart relatif à la lecture dense que la recherche ne dépasse pas (mesuré : test_corniere_moteur)
 
 
 # ------------------------------------------------------------------ géométrie
@@ -143,28 +146,55 @@ def grille(a: float, b: float, pas: float) -> List[float]:
 
 
 def maximum(f: Callable[[float], float], abscisses: List[float], affiner: bool = True) -> Tuple[float, float]:
-    """(s, f(s)) du maximum de ``f`` : le meilleur point d'une liste d'abscisses triées, puis — si ``affiner`` — la
-    section dorée entre ses deux voisins (f y est lisse ou unimodale : le congé, ou un coude des efforts)."""
+    """(s, f(s)) du maximum de ``f`` le long d'une liste d'abscisses triées (le congé au pas PAS_CONGE, la partie droite
+    au pas PAS_DROIT, les coudes : ``abscisses_exploration``) : le meilleur point de la liste ; puis — si ``affiner`` —
+    chaque maximum LOCAL de la lecture (bouts compris ; un palier compte une fois), le meilleur point d'abord puis les
+    plus hauts (``CANDIDATS`` en tout), affiné par la section dorée entre ses deux voisins (f y est lisse ou unimodale :
+    le congé, ou un coude des efforts). Le meilleur point lu est rendu : jamais moins que le meilleur point de la liste.
+
+    (lot DH, classe 7, 16/12/2026) Avant, seul le meilleur point de la liste était affiné : une aile à DEUX bosses — le
+    sommet du congé, lisse, et un coude (l'ancrage, le pivot), lu exactement — perdait le sommet du congé dès que le
+    coude lisait plus haut que les points du congé qui l'encadrent, le sommet étant plus haut que les deux. Borne
+    d'erreur MESURÉE contre une lecture dense de σ_éq le long de chaque aile (outils/oracle_corniere.py →
+    tests/donnees/corniere_maxima_denses.json ; tests/test_corniere_moteur.py) : ``BORNE_RECHERCHE``. Le meilleur point
+    affiné le premier, comme avant : quand il porte le maximum, la valeur et l'abscisse rendues sont celles d'avant, au
+    bit près ; un autre maximum local ne les remplace que s'il lit plus haut."""
     vals = [f(x) for x in abscisses]
-    i = max(range(len(abscisses)), key=vals.__getitem__)
-    meilleur = (vals[i], abscisses[i])
-    if affiner and len(abscisses) > 1:
-        lo, hi = abscisses[max(i - 1, 0)], abscisses[min(i + 1, len(abscisses) - 1)]
-        phi = (math.sqrt(5.0) - 1.0) / 2.0
-        x1, x2 = hi - phi * (hi - lo), lo + phi * (hi - lo)
-        f1, f2 = f(x1), f(x2)
-        for _ in range(60):
-            if f1 < f2:
-                lo, x1, f1 = x1, x2, f2
-                x2 = lo + phi * (hi - lo)
-                f2 = f(x2)
-            else:
-                hi, x2, f2 = x2, x1, f1
-                x1 = hi - phi * (hi - lo)
-                f1 = f(x1)
-        xm = (lo + hi) / 2.0
-        meilleur = max(meilleur, (f(xm), xm), (f1, x1), (f2, x2))
+    n = len(abscisses) - 1
+    i0 = max(range(n + 1), key=vals.__getitem__)          # le premier des meilleurs points
+    meilleur = (vals[i0], abscisses[i0])
+    if not affiner or n < 1:
+        return meilleur[1], meilleur[0]
+    # les maximums locaux : un point qu'aucun voisin ne dépasse, le premier d'un palier (le palier compte une fois)
+    locaux = [i for i in range(n + 1) if i != i0 and (i == 0 or vals[i] > vals[i - 1]) and (i == n or vals[i] >= vals[i + 1])]
+    autres = sorted(locaux, key=lambda i: -vals[i])[:CANDIDATS - 1]
+    meilleur = max(meilleur, _affiner(f, abscisses, vals, i0))
+    for i in autres:
+        cand = _affiner(f, abscisses, vals, i)
+        if cand[0] > meilleur[0]:
+            meilleur = cand
     return meilleur[1], meilleur[0]
+
+
+def _affiner(f: Callable[[float], float], abscisses: List[float], vals: List[float], i: int) -> Tuple[float, float]:
+    """(f(s), s) : le meilleur des points lus par la section dorée entre les deux voisins du point ``i`` de la lecture,
+    le point ``i`` compris (à égalité, la plus grande abscisse : la règle d'avant)."""
+    n = len(abscisses) - 1
+    lo, hi = abscisses[max(i - 1, 0)], abscisses[min(i + 1, n)]
+    phi = (math.sqrt(5.0) - 1.0) / 2.0
+    x1, x2 = hi - phi * (hi - lo), lo + phi * (hi - lo)
+    f1, f2 = f(x1), f(x2)
+    for _ in range(ITERATIONS_OR):
+        if f1 < f2:
+            lo, x1, f1 = x1, x2, f2
+            x2 = lo + phi * (hi - lo)
+            f2 = f(x2)
+        else:
+            hi, x2, f2 = x2, x1, f1
+            x1 = hi - phi * (hi - lo)
+            f1 = f(x1)
+    xm = (lo + hi) / 2.0
+    return max((vals[i], abscisses[i]), (f(xm), xm), (f1, x1), (f2, x2))
 
 
 def abscisses_exploration(e: float, r: float, fin: float, coudes: List[float]) -> List[float]:

@@ -160,10 +160,15 @@ chk("FGE-05 · témoin GWW a = 50 cm, saisies du classeur : E10 relevé, aucun �
     [x["change_verdict"] for x in ecarts(calcul("GWW", dist_a=50.0), "E10")] == [False])
 r = calcul("GWW", dist_a=75.5, support__h=89.43, support__inf__0__n=12)
 e8 = [x for x in ecarts(r, "E8") if x["cellule"] == "C94"]
-chk("FGE-05 · GWW a = 75,5 cm, h 89,43, 12Ø20 : M lu tous les 5 cm 935,66 kN·m, exact 937,37 ; Ω 3 769,8 < 3 769,9 posé "
-    "(OK à 99,997 %) ; avant, E8 sans marque ; après, « change le verdict » (OK → LIMITE avec le maximum exact)",
-    r["valeurs"]["etat.support.inf"] == "OK" and len(e8) == 1 and e8[0]["change_verdict"]
-    and "armatures inf. OK → LIMITE" in e8[0]["message"], e8)
+# (lot DH, décision du bureau du 16/12/2026, le test SUIT : le moment maximal PUBLIÉ est l'exact. Avant : armatures inf.
+#  « OK » publié et E8 « change le verdict » (OK → LIMITE) ; après : « LIMITE » publié — Ω 3 776,7 > 3 769,9 posé, à
+#  99,82 % —, le classeur (935,66 kN·m lu tous les 5 cm) donnerait « OK » : E8 le dit et ne « change » plus le verdict)
+chk("FGE-05 · GWW a = 75,5 cm, h 89,43, 12Ø20 : M lu tous les 5 cm 935,66 kN·m (classeur), exact 937,37 (publié) ; Ω "
+    "3 776,7 > 3 769,9 posé : armatures inf. LIMITE publié, OK au classeur ; E8 le dit (« le classeur dirait OK ; publié : "
+    "LIMITE »), sans « change le verdict »",
+    r["valeurs"]["etat.support.inf"] == "LIMITE" and r["valeurs"]["classeur.etat.support.inf"] == "OK" and len(e8) == 1
+    and not e8[0]["change_verdict"] and "armatures inf.\u00a0: le classeur dirait OK\u00a0; publié\u00a0: LIMITE" in e8[0]["message"]
+    and abs(e8[0]["classeur"] - 935.656380) < 1e-5 and abs(e8[0]["redemontre"] - 937.371312) < 1e-5, e8)
 
 # ====================================================================== majeurs
 print("\n=== FG-01 / FGE-01 · une tolérance e = 0 ne fait plus tomber le calcul ===")
@@ -366,9 +371,13 @@ print("\n=== FG-19 · M max de la poutre support : une abscisse, un repère ==="
 r = calcul("GWW")
 el = next(x for x in r["elements"] if x["cle"] == "support")
 nom_mmax = next(s["nom"] for s in r["blocs"][0]["sollicitations"] if s["nom"].startswith("M_max —"))
+# (lot DH, 16/12/2026, le test SUIT la décision du bureau : la formule s'écrit au sommet EXACT, x = 1,1596 m depuis l'appui
+#  A de A.a — « 1,16 m », au lieu du point de grille « 1,15 m » ; le dessin, compté depuis l'appui A à sa place prévue
+#  (A.a le recule de e = 0,20 m), cote le même sommet : 0,9596 m)
 chk("FG-19 · Greenwood : avant, la formule « x = 1,15 m » (repère de A.a) et le dessin « x = 5,54 m » (le miroir A.b) ; après, "
-    "le dessin cote le sommet de A.a, le sous-cas que le classeur retient (x = 0,96 m), et la formule dit son repère",
-    proche(el["extremes"]["M_max"]["x"], 0.9596253426743846, 1e-6) and nom_mmax.endswith("x = 1,15 m depuis l'appui A du sous-cas"),
+    "le dessin cote le sommet de A.a, le sous-cas du maximum publié (x = 0,96 m), et la formule le même sommet dans son repère "
+    "(x = 1,16 m depuis l'appui A du sous-cas)",
+    proche(el["extremes"]["M_max"]["x"], 0.9596253426743846, 1e-6) and nom_mmax.endswith("x = 1,16 m depuis l'appui A du sous-cas"),
     (el["extremes"]["M_max"], nom_mmax))
 
 print("\n=== FGE-11 · un champ vidé ===")

@@ -12,7 +12,10 @@ Ce que la suite prouve, par des contrôles INDÉPENDANTS des séries du moteur :
   3. les méthodes s'accordent où elles se recouvrent : Navier = Lévy (plaque appuyée), Lévy = superposition (plaques de
      Lévy sans bord libre), Lévy en x = Lévy en y ;
   4. les limites de poutre (plaque très allongée), les symétries, la linéarité, les refus ;
-  5. des mutations du moteur, que les contrôles 1 et 2 voient.
+  5. des mutations du moteur, que les contrôles 1 et 2 voient ;
+  6. la RECHERCHE du maximum : chaque maximum publié est celui de la LECTURE DENSE du même champ (figée par
+     outils/oracle_plaques.py), à rdm/plaques.BORNE_RECHERCHE près ; des champs connus (deux bosses, un sommet sur un
+     bord) ; la recherche d'avant, remise, est vue.
 """
 import math
 import os
@@ -261,6 +264,175 @@ sonde = ("import sys\nclass R:\n    def find_spec(self, n, p=None, t=None):\n"
          "print(round(P.calculer(1.0, 1.0, dict(zip(P.COTES, 'EEEE')), 1.0, 210000.0, 0.3, 10.0)['w_max']['alpha'], 5))")
 rr = subprocess.run([sys.executable, "-c", sonde], capture_output=True, text=True)
 chk("le moteur charge et résout sans numpy ni scipy (bibliothèque standard seule)", rr.returncode == 0 and rr.stdout.strip() == "0.00127", rr.stderr[-300:])
+
+# ================================================================================================ 6 · la recherche du maximum
+print("\n=== 6 · La RECHERCHE du maximum, contre la lecture dense du même champ")
+# La référence est figée dans tests/donnees/plaques_maxima_denses.json par outils/oracle_plaques.py (lancé à la main, hors
+# suite : numpy n'y sert pas, c'est la durée) : le MÊME champ lu sur 201 × 201 points, bords compris, chaque maximum local
+# affiné ; le long d'un bord, 2 001 points. Ce qu'on éprouve est la RECHERCHE (_maximum, _maximum_ligne), pas la série
+# (contrôles 1 à 3). Chaque maximum publié doit être celui de la lecture dense à PL.BORNE_RECHERCHE près (relatif) : la
+# recherche d'avant manquait le maximum posé SUR un bord libre (la section d'or rendait le milieu de son dernier
+# intervalle, jamais un bord) et une ondulation d'encastrement entre deux points d'une grille de 33.
+import json  # noqa: E402
+
+import hashlib  # noqa: E402
+
+DENSE = json.load(open(os.path.join(RACINE, "tests", "donnees", "plaques_maxima_denses.json"), encoding="utf-8"))
+with open(os.path.join(RACINE, "outils", "oracle_plaques.py"), "rb") as fh_:
+    emp_oracle = hashlib.sha256(fh_.read()).hexdigest()
+chk("la lecture dense figée est celle d'outils/oracle_plaques.py (l'empreinte sha256 du fichier)",
+    DENSE.get("empreinte_oracle_py") == emp_oracle, f"{DENSE.get('empreinte_oracle_py')} ≠ {emp_oracle} : relancer l'oracle")
+
+
+def ecarts_denses(calculer, cas):
+    """[(écart relatif, quoi)] du maximum publié par ``calculer`` à la lecture dense de ``cas`` ; positif : la recherche
+    rend MOINS que la lecture dense (le défaut non conservatif). Un maximum nul (My à ν = 0) se rapporte à l'échelle."""
+    r = calculer(cas["a"], cas["b"], B(cas["bords"]), cas["q"], cas["E"], cas["nu"], cas["t"])
+    out = []
+    for comp, cle in (("w", "w_max"), ("Mx", "Mx_max"), ("My", "My_max")):
+        ref, pub = cas[comp]["valeur"], r[cle]["valeur"]
+        ech = abs(r["w_max"]["valeur"]) if comp == "w" else r["M_abs_max"]
+        out.append(((ref - pub) * (1.0 if ref >= 0 else -1.0) / max(abs(ref), 1e-9 * ech), cle))
+    for e in r["encastrements"]:
+        ref = cas["encastrements"][e["cote"]]["valeur"]
+        out.append(((abs(ref) - abs(e["valeur"])) / abs(ref), "encastrement " + e["cote"]))
+    for li in r["libres"]:
+        ref = cas["libres"][li["cote"]]["w"]
+        out.append(((abs(ref) - abs(li["w"])) / abs(ref), "bord libre " + li["cote"]))
+    assert len(out) == 3 + len(cas["encastrements"]) + len(cas["libres"]), cas["nom"]
+    return out
+
+
+pire = (0.0, "", "")
+for cas in DENSE["cas"]:
+    ec = ecarts_denses(PL.calculer, cas)
+    e, quoi = max(ec, key=lambda t: abs(t[0]))
+    chk(f"{cas['nom']} : {len(ec)} maximums publiés = la lecture dense (pire {e:+.1e}, {quoi})", abs(e) <= PL.BORNE_RECHERCHE, ec)
+    pire = max(pire, (abs(e), cas["nom"], quoi))
+chk(f"la borne écrite tient : pire écart {pire[0]:.1e} ({pire[1]}, {pire[2]}) ≤ BORNE_RECHERCHE = {PL.BORNE_RECHERCHE:g}",
+    len(DENSE["cas"]) >= 20 and pire[0] <= PL.BORNE_RECHERCHE)
+r = PL.calculer(1.0, 1.0, B("AAAL"), 10.0, 210000.0, 0.3, 200.0)
+chk("AAAL 1 × 1 : la flèche maximale est lue SUR le bord libre (y = b), au milieu, et c'est celle du bord libre",
+    r["w_max"]["y"] == 1.0 and abs(r["w_max"]["x"] - 0.5) < 1e-9 and r["w_max"]["valeur"] == r["libres"][0]["w"], r["w_max"])
+
+
+# la FORME de la recherche, sur des champs CONNUS : deux bosses ; la plus haute (1,02) est étroite et tombe entre quatre
+# points de la grille, où elle ne paraît que 0,21 ; l'autre (1,00) est lue sur un point de la grille. Le maximum est 1,02,
+# au centre de la bosse étroite — une recherche qui n'affine que le meilleur point de la grille rend 1,00.
+def bosses(x, y):
+    return math.exp(-((x - 0.25) ** 2 + (y - 0.25) ** 2) / 0.02) + 1.02 * math.exp(-((x - 0.725) ** 2 + (y - 0.725) ** 2) / 0.0008)
+
+
+def bosses_ligne(n):
+    """Sur [0 ; 1] et une grille de n pas : la bosse étroite (1,02) centrée au milieu d'un pas, vue à 0,47 sur ses deux
+    points voisins ; l'autre (1,00) en s = 0,25."""
+    c = (round(0.73 * n) + 0.5) / n
+    return (lambda s: math.exp(-(s - 0.25) ** 2 / 0.02) + 1.02 * math.exp(-(s - c) ** 2 / ((0.5 / n) ** 2 / 0.76))), c
+
+
+def au_bord(x, y):
+    """Une bosse posée SUR le bord y = 1, son sommet en x = 0,7125, entre deux points de la grille : le maximum (2) est sur
+    le bord, et seule une section d'or qui lit ses bouts l'y trouve."""
+    return math.exp(-(x - 0.7125) ** 2 / 0.02) * (1.0 + y)
+
+
+def forme_vue(mod):
+    """[(ce qui est faux, détail)] de la recherche du module ``mod`` sur les champs connus ; vide si elle est sûre."""
+    faux = []
+    G = [[au_bord(i / 20, j / 20) for i in range(21)] for j in range(21)]
+    v, x, y = mod["_maximum"](au_bord, 1.0, 1.0, G)
+    if not (abs(v - 2.0) < 1e-12 and y == 1.0 and abs(x - 0.7125) < 1e-4):
+        faux.append(("au bord", (v, x, y)))
+    G = [[bosses(i / 20, j / 20) for i in range(21)] for j in range(21)]
+    v, x, y = mod["_maximum"](bosses, 1.0, 1.0, G)
+    if not (abs(v - bosses(0.725, 0.725)) < 1e-9 and abs(x - 0.725) < 1e-4 and abs(y - 0.725) < 1e-4):
+        faux.append(("plaque", (v, x, y)))
+    g, c = bosses_ligne(mod["N_BORD"])
+    s, vs = mod["_maximum_ligne"](g, 1.0)
+    if not (abs(vs - g(c)) < 1e-9 and abs(s - c) < 1e-4):
+        faux.append(("bord", (s, vs, c)))
+    return faux
+
+
+chk("champs connus : de deux bosses, la plus haute, étroite, entre les points de la grille, est trouvée — sur la plaque"
+    " (1,02 en (0,725 ; 0,725)) et le long d'un bord ; le sommet d'une bosse posée sur un bord est lu SUR le bord (2, y = 1)",
+    forme_vue(vars(PL)) == [], forme_vue(vars(PL)))
+
+# la recherche d'AVANT (f946767), remise dans une copie du module : les contrôles ci-dessus doivent la voir
+ORIGINE_OR = '''def _or(f, u, v, it=40):
+    g = (math.sqrt(5.0) - 1.0) / 2.0
+    c, d = v - g * (v - u), u + g * (v - u)
+    fc, fd = f(c), f(d)
+    for _ in range(it):
+        if fc > fd:
+            v, d, fd = d, c, fc
+            c = v - g * (v - u)
+            fc = f(c)
+        else:
+            u, c, fc = c, d, fd
+            d = u + g * (v - u)
+            fd = f(d)
+    return (u + v) / 2.0
+
+
+'''
+ORIGINE_MAXIMUM = '''def _maximum(f, a, b, grille):
+    n = len(grille) - 1
+    _, i, j = max((grille[j][i], i, j) for j in range(n + 1) for i in range(n + 1))
+    x, y = a * i / n, b * j / n
+    hx, hy = a / n, b / n
+    for _ in range(2):
+        x = _or(lambda s: f(s, y), max(0.0, x - hx), min(a, x + hx), 22)
+        y = _or(lambda s: f(x, s), max(0.0, y - hy), min(b, y + hy), 22)
+    return f(x, y), x, y
+
+
+'''
+ORIGINE_LIGNE = '''def _maximum_ligne(g, L):
+    s = max((L * i / 32 for i in range(33)), key=g)
+    s = _or(g, max(0.0, s - L / 32), min(L, s + L / 32), 30)
+    return s, g(s)
+
+
+'''
+
+
+def remplacer(texte, debut, fin, nouveau):
+    i, j = texte.index(debut), texte.index(fin)
+    assert texte.count(debut) == 1 and texte.count(fin) == 1 and i < j, (debut, fin)
+    return texte[:i] + nouveau + texte[j:]
+
+
+src = open(os.path.join(RACINE, "rdm", "plaques.py"), encoding="utf-8").read()
+CAS_DENSES = {c["nom"].split(" (")[0]: c for c in DENSE["cas"]}
+
+
+def vu_dense(cle_cas, quoi):
+    def voir(mod):
+        ec = dict((q, e) for e, q in ecarts_denses(mod["calculer"], CAS_DENSES[cle_cas]))
+        return ec[quoi] > PL.BORNE_RECHERCHE, f"{cle_cas}, {quoi} : écart {ec[quoi]:+.1e}"
+    return voir
+
+
+def vu_forme(mod):
+    faux = forme_vue(mod)
+    return bool(faux), f"champs connus : {faux}"
+
+
+ORIGINE = remplacer(src, "def _or(", "def _candidats(", ORIGINE_OR)
+for nom, mute, voir in (
+        ("la recherche d'origine (le meilleur point de la grille seul, la section d'or rendant le milieu de son intervalle)",
+         remplacer(ORIGINE, "def _maximum(", "def _maximum_ligne(", ORIGINE_MAXIMUM), vu_dense("AAAL 1 × 1", "w_max")),
+        ("la recherche d'origine le long d'un bord (33 points, le meilleur seul)",
+         remplacer(ORIGINE, "def _maximum_ligne(", "# " + "=" * 96 + " la porte", ORIGINE_LIGNE), vu_dense("EAEA 4 × 1, ν = 0,45", "encastrement y0")),
+        ("le seul meilleur maximum local affiné (CANDIDATS = 1)", src.replace("\nCANDIDATS = 3 ", "\nCANDIDATS = 1 ", 1), vu_forme),
+        ("la section d'or sans ses bouts (le milieu de son dernier intervalle)",
+         src.replace("    return max(lus, key=lambda p: p[0])[1]\n", "    return m\n", 1), vu_forme)):
+    assert mute != src, nom
+    espace = {"__name__": "rdm_plaques_mute"}
+    exec(compile(mute, "plaques_mute.py", "exec"), espace)
+    vu, detail = voir(espace)
+    chk(f"mutation « {nom} » : vue ({detail})", vu, detail)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 sys.exit(1 if KO else 0)

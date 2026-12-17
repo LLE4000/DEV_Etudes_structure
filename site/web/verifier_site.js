@@ -2135,6 +2135,63 @@ const principal = async () => {
       + `les étapes vues à l'écran pendant le premier) : ${JSON.stringify(DUREES)}`);
   }
 
+  // ---------------------------------------------------------------- fondations de grues : le maximum EXACT publié (lot DH)
+  // Décision du bureau du 16/12/2026 : le moment maximal publié est le maximum EXACT, le classeur le lit tous les 5 cm (l'écart
+  // E8 garde sa valeur pour comparaison). FGE-05 — l'exemple GWW repris, a = 75,5 cm, poutre support h = 89,43 cm, 12Ø20
+  // en bas : le pied de la grue tombe ENTRE deux points du tableau ; le classeur lit 935,66 kN·m (armatures inf. « OK »), le
+  // module publie l'exact 937,37 kN·m — armatures inf. « LIMITE ». Ce que l'œil voit, aux trois formats : la ligne des
+  // armatures inférieures dit « LIMITE », VU (et non « OK », l'état d'avant), et le verdict la range « À regarder » ; aucune
+  // erreur JavaScript. Une capture par format (site_fge05_*.png).
+  //   filtre « exporter » (la section des fondations de grues du parcours)
+  if (!FILTRE || FILTRE === 'exporter') {
+    const SAISIES = [['dist_a', '75,5'], ['support/h', '89,43'], ['support/inf/0/n', '12']];
+    const VIS = { visibilityProperty: true, opacityProperty: true };
+    for (const [fmt, w, h, tel, nom] of [['PC', 1440, 900, false, 'pc'], ['tablette portrait', 820, 1180, false, 'tab_portrait'], ['téléphone', 390, 844, true, 'tel']]) {
+      const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: tel });
+      const g = await c.newPage();
+      const erreursPage = [];
+      g.on('pageerror', (e) => erreursPage.push(e.message));
+      g.on('console', (m) => { if (m.type() === 'error') erreursPage.push(m.text().slice(0, 300)); });
+      const tranquille = () => g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 90000 });
+      await g.goto(`${BASE}/fondations-grues?chantier=${encodeURIComponent('GWW')}&nom=${encodeURIComponent('FGE-05')}`);
+      await pretEcran(g);
+      if (tel) { await g.click('.mtabs [data-onglet="donnees"]'); await g.waitForTimeout(250); }
+      // le classeur GWW repris (« Reprendre »), puis les trois saisies, chacune dans sa rubrique ouverte
+      await g.selectOption('#donnees select[data-chemin="exemple"]', 'GWW');
+      await tranquille();
+      await g.waitForTimeout(200);
+      for (const [ch, v] of SAISIES) {
+        const sel = `#donnees input[data-chemin="${ch}"]`;
+        const rub = await g.evaluate((s_) => { const e = document.querySelector(s_); const sec = e && e.closest('#donnees .sec[data-sec]');
+          return sec && !sec.classList.contains('open') ? sec.dataset.sec : null; }, sel);
+        if (rub) { await g.click(`#donnees .sec[data-sec="${rub}"] > .sechd`); await g.waitForTimeout(150); }
+        await g.locator(sel).scrollIntoViewIfNeeded();
+        await g.fill(sel, v);
+        await g.press(sel, 'Enter');
+        await tranquille();
+        await g.waitForTimeout(150);
+      }
+      if (tel) { await g.click('.mtabs [data-onglet="resultat"]'); await g.waitForTimeout(250); }
+      const L = '#resultat .el[data-calcul="support.inf"]';
+      await g.locator(L).scrollIntoViewIfNeeded();
+      const lu = await g.evaluate(([s_, VIS]) => {
+        const l = document.querySelector(s_), m = l && l.querySelector('.fg-mot'), v = document.querySelector('#resultat .verdict');
+        const r = l && l.getBoundingClientRect();
+        return { ligne: !!l && l.checkVisibility(VIS), mot: m ? m.textContent.trim() : null, motVu: !!m && m.checkVisibility(VIS),
+          dedans: !!r && r.left >= -0.5 && r.right <= innerWidth + 0.5, cmp: l ? l.querySelector('.cmp').textContent.replace(/\s+/g, ' ').trim() : null,
+          verdict: v ? v.textContent.replace(/\s+/g, ' ').trim() : null,
+          champs: ['dist_a', 'support/h', 'support/inf/0/n'].map((k) => (document.querySelector(`#donnees input[data-chemin="${k}"]`) || {}).value) };
+      }, [L, VIS]);
+      verif(`fondations de grues · ${fmt} : FGE-05 (classeur GWW, a = 75,5 cm, h = 89,43 cm, 12Ø20) — la ligne des armatures inférieures dit « LIMITE », VU `
+        + '(le maximum exact, 937,37 kN·m ; le classeur, lu tous les 5 cm, dirait « OK ») ; le verdict la range « À regarder » ; aucune erreur JavaScript',
+      lu.ligne && lu.motVu && lu.mot === 'LIMITE' && lu.dedans && /armatures inf\. \(poutre support\) : LIMITE/.test(lu.verdict || '')
+        && JSON.stringify(lu.champs.map((x) => (x || '').replace(/[\s  ]/g, ''))) === JSON.stringify(['75,5', '89,43', '12']) && !erreursPage.length,
+      JSON.stringify({ ...lu, erreursPage }).slice(0, 900));
+      await g.screenshot({ path: path.join(OUT, `site_fge05_${nom}.png`) });
+      await c.close();
+    }
+  }
+
   // ---------------------------------------------------------------- la météo du lieu (Open-Meteo), de bout en bout
   // Le vrai écran, le vrai moteur, la vraie politique de sécurité ; seul Open-Meteo est remplacé : chaque demande vers ses
   // trois adresses est INTERCEPTÉE (page.route) et reçoit une réponse au format documenté du service (la machine n'a pas de

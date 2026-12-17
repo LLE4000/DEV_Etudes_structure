@@ -10,12 +10,16 @@ poutre béton armé (api_web/etabli_compact.py, js/compact.js) :
 - au centre, la VUE EN PLAN (redessinée à chaque saisie) puis, pour chaque poutre et chaque semelle, son schéma sur
   deux appuis — une rangée par position de tolérance — et ses diagrammes M et V : une courbe par position, l'enveloppe
   en trait fort, les valeurs que le classeur retient en tireté (beton/fondation_grue/schemas.py) ;
-- à droite, la tête, le VERDICT (le taux le plus fort et l'état du classeur), un bloc par partie du classeur (poutres,
-  semelles, pieux, renfort au droit du pieu, effort horizontal) — chaque ligne dit ce qu'elle compare, l'état que le
-  CLASSEUR lui donne (OK, LIMITE, PAS OK, A VERIFIER) et ouvre SA fenêtre de calcul —, les contrôles de géométrie, les
-  ÉCARTS relevés dans le classeur (jamais corrigés en silence : les deux chiffres), puis l'export ;
-- les FENÊTRES DE CALCUL : chaque formule du classeur avec ses valeurs et la CELLULE d'où elle vient ; les grands
-  tableaux des cas de la grue ; le contrôle des données avant export.
+- à droite, la tête, le VERDICT (le taux le plus fort et son état), un bloc par partie du classeur (poutres, semelles,
+  pieux, renfort au droit du pieu, effort horizontal) — chaque ligne dit ce qu'elle compare, l'état que les règles du
+  CLASSEUR lui donnent (OK, LIMITE, PAS OK, A VERIFIER) et ouvre SA fenêtre de calcul —, les contrôles de géométrie, les
+  ÉCARTS relevés dans le classeur (les deux chiffres), puis l'export. Une exception, décision du bureau du 16/12/2026
+  (``beton/fondation_grue/classeur.py``) : le moment maximal de la poutre support et de la semelle est publié EXACT — le
+  classeur le lit sur ses tableaux —, et la flexion de la poutre support le suit ; quand son état n'est plus celui du
+  classeur, l'écran dit les deux (``etat_publie``, ``texte_etat``) et l'écart E8 donne la valeur du classeur ;
+- les FENÊTRES DE CALCUL : chaque formule du classeur avec ses valeurs et la CELLULE d'où elle vient (aucune pour le
+  moment maximal exact et ce qui en découle) ; les grands tableaux des cas de la grue ; le contrôle des données avant
+  export.
 
 Ce fichier MET EN FORME : il ne calcule rien et n'écrit aucune formule ; il choisit parmi ce que le moteur a nommé.
 Toute saisie passe par ``moteur.normaliser`` : hors domaine, elle est REFUSÉE avec le message du moteur et la
@@ -801,6 +805,44 @@ def _tete_du_verdict(r: Dict, v: Dict) -> Dict:
     return max(nok, key=lambda x: x["taux"] or 0) if nok else v
 
 
+def etat_publie(v: Dict) -> Tuple[str, Optional[str], Optional[str]]:
+    """(l'état PUBLIÉ d'une vérification, l'état que le CLASSEUR lui donne quand ce n'est pas le même — None sinon —, la
+    cellule de l'état du classeur). La flexion de la poutre support suit le moment maximal exact (décision du bureau du
+    16/12/2026, ``beton/fondation_grue/classeur.py``) : son état peut être plus sévère que celui du classeur, qui lit le
+    moment sur ses tableaux ; partout ailleurs, l'état publié EST celui du classeur. Écran et note (source unique)."""
+    cl = v.get("classeur") or {}
+    autre = cl["etat"] if cl and cl["etat"] != v["etat_classeur"] else None
+    return v["etat_classeur"], autre, v.get("cellule_etat") or cl.get("cellule")
+
+
+def texte_etat(v: Dict) -> str:
+    """« état du classeur : OK » ; « état : LIMITE (le classeur dirait OK) » quand l'état publié n'est pas celui du
+    classeur (une espace insécable devant « : », pour que la fin de ligne ne l'en sépare pas)."""
+    etat, autre, _ = etat_publie(v)
+    return f"état du classeur : {etat}" if autre is None else f"état{C.NBSP}: {etat} (le classeur dirait {autre})"
+
+
+def corrige_e8(r: Dict) -> bool:
+    """Un écart E8 de la poutre support est relevé : son moment maximal, que le classeur lit sur ses tableaux, est
+    publié exact (décision du bureau du 16/12/2026) — l'écart est corrigé, les autres ne le sont pas."""
+    return any(e["code"] == "E8" and e["bloc"] == "support" for e in r["ecarts"])
+
+
+def texte_ecarts(r: Dict) -> str:
+    """La phrase qui ouvre les écarts (fenêtre de l'écran et note) : ce que le module corrige — le moment maximal, publié
+    exact — et ce qu'il ne corrige pas ; ce que « classeur » et « redémontré » veulent dire. Des espaces insécables
+    tiennent « Classeur » et « redémontré » dans leurs guillemets, « : » et « ; » à leur mot (la note coupe ses lignes aux
+    espaces ordinaires)."""
+    if r["fondation"]["type"] != S8:              # (les variantes 4 et 8 pieux : aucun moment n'y est lu sur un tableau)
+        return ("Le module calcule comme le classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
+                "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis).")
+    nb = C.NBSP
+    return ("Le module calcule comme le classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses "
+            f"tableaux){nb}: les autres écarts ne sont pas corrigés. «{nb}Classeur{nb}» est la valeur que donne la règle du "
+            f"classeur{nb}; «{nb}redémontré{nb}», celle que donne la même vérification refaite à partir de la statique (la "
+            "poutre sur deux appuis) — pour le moment maximal, la valeur publiée.")
+
+
 def _verdict(r: Dict) -> str:
     g = r["gouvernant"]
     if g is None:
@@ -814,14 +856,15 @@ def _verdict(r: Dict) -> str:
     if t is not v:
         bv = next(b for b in r["blocs"] if b["cle"] == v["bloc"])
         taux = (f'<br>taux le plus fort : {C.esc(_nom_bloc(bv).lower())} · {C.esc(_court(v).lower())} ({_pct(v["taux"])}), '
-                f'état du classeur : {C.esc(v["etat_classeur"])}')
+                f'{C.esc(texte_etat(v))}')
     return (f'<div class="verdict" data-calcul="{C.esc(t["cle"])}" title="Voir le calcul">{C.chip(C.pct(r["taux_max"]), _niv_res(r), xl=True)}'
             f'<div class="gov"><b>{C.esc(_nom_bloc(bloc))} · {C.esc(_court(t).lower())}</b>{_comparaison(t, etat=False)}<br>'
-            f'état du classeur : {C.esc(t["etat_classeur"])}{taux}{regard}</div></div>')
+            f'{C.esc(texte_etat(t))}{taux}{regard}</div></div>')
 
 
 def _efforts(r: Dict, b: Dict) -> str:
-    """La ligne d'efforts d'un bloc : la pièce, et les sollicitations que le classeur retient pour elle."""
+    """La ligne d'efforts d'un bloc : la pièce, et les sollicitations que sa vérification retient (« dimensionnant » : le
+    moment maximal exact pour la poutre support, décision du bureau du 16/12/2026 ; ailleurs, celles du classeur)."""
     s = C.esc(b["piece"])
     el = next((e for e in r["elements"] if e["cle"] == b["cle"]), None)
     if el is None:
@@ -893,7 +936,9 @@ def _blocs(r: Dict) -> str:
             rows += C.ligne_verif(f"{e['code']} · {bloc}" if bloc else e["code"], f"{C.esc(e['titre'])} — {cmp_}", None, niv, calcul="ecarts",
                                   etat_txt="change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart"))
         out += E.bloc(n, "Écarts relevés dans le classeur", "inc", f"{len(r['ecarts'])} à connaître",
-                      "le module reproduit le classeur tel qu'il est : ces points sont signalés, jamais corrigés en silence", rows, theme=True)
+                      "le module reproduit le classeur" + (", sauf le moment maximal, publié exact" if r["fondation"]["type"] == S8
+                                                           else " tel qu'il est")
+                      + " : ces points sont signalés, jamais corrigés en silence", rows, theme=True)
     return out
 
 
@@ -973,14 +1018,23 @@ def _hyps(r: Dict) -> List[str]:
 def _ligne_tableau(v: Dict, gov: bool) -> Dict:
     a, b = _libelles(v)
     formule = C.symb_math(W.litteral(v["formules"][0])) if v["formules"] and v["formules"][0]["gabarit"] else ""
-    return {"nom": C.esc(_court(v)), "sous": f"{C.esc(v['piece'])} · classeur : {C.esc(v['etat_classeur'])} ({C.esc(v['cellule_etat'])})",
+    etat, autre, cellule = etat_publie(v)
+    return {"nom": C.esc(_court(v)), "sous": f"{C.esc(v['piece'])} · classeur : {C.esc(autre or etat)} ({C.esc(cellule)})",
             "formule": formule, "valeur": f"{a} = {_nu(v['valeur'], v['unite'])}", "limite": f"{b} = {_nu(v['limite'], v['unite'])}",
             "taux": C.pct(v["taux"]) if v["taux"] is not None else None, "niveau": _niv(v), "gov": gov}
 
 
 def _pied_fenetre(r: Dict) -> str:
-    return (f'<div class="ck-autres fg-pied">Formules, unités et arrondis : ceux des {C.esc(r["reference"])}. Chaque ligne porte la cellule de la '
-            f'fiche dont elle reproduit la valeur ; les écarts relevés sont dans le bloc « Écarts ».</div>')
+    # (décision du bureau du 16/12/2026 : le moment maximal de la poutre support et de la semelle est publié EXACT — ses
+    #  lignes et celles qui en découlent ne reproduisent plus une valeur de la fiche, elles n'en portent plus la cellule ;
+    #  les variantes 4 et 8 pieux ne lisent aucun moment sur un tableau : leur phrase est celle d'avant)
+    if r["fondation"]["type"] == S8:
+        cellules = ("Chaque ligne qui reproduit une valeur de la fiche porte sa cellule ; le moment maximal, publié exact, et ce "
+                    "qui en découle n'en portent pas — l'écart E8 donne la valeur du classeur")
+    else:
+        cellules = "Chaque ligne porte la cellule de la fiche dont elle reproduit la valeur"
+    return (f'<div class="ck-autres fg-pied">Formules, unités et arrondis : ceux des {C.esc(r["reference"])}. {cellules} ; '
+            f'les écarts relevés sont dans le bloc « Écarts ».</div>')
 
 
 def _fenetre_ecarts(r: Dict, nom: str, hyps: List[str]) -> str:
@@ -994,8 +1048,7 @@ def _fenetre_ecarts(r: Dict, nom: str, hyps: List[str]) -> str:
                        "limite": f"{_val_ecart(e['redemontre'])}{u}" if e.get("redemontre") is not None else "—",
                        "niveau": niv, "etat_txt": "change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart")})
         detail += f'<div class="ck-g"><div class="ck-t">{C.esc(e["code"])} · {C.esc(e["titre"])}</div><div class="fg-msg">{C.symb_math(e["message"])}</div></div>'
-    pied = ('<div class="ck-autres fg-pied">Le module calcule comme le classeur : aucun de ces écarts n\'est corrigé. « Classeur » est la valeur de la '
-            'fiche, « redémontré » celle que donne la même vérification refaite à partir de la statique (poutre sur deux appuis).</div>')
+    pied = f'<div class="ck-autres fg-pied">{C.esc(texte_ecarts(r))}</div>'
     return C.fenetre_calcul("ecarts", f"{nom} · écarts relevés dans le classeur", f"classeur {C.esc(r['classeur'])} · {len(r['ecarts'])} point(s)", hyps,
                             lignes, detail, pied, colonnes=("Écart", "Cellule", "Classeur", "Redémontré", "Effet"))
 
@@ -1070,8 +1123,9 @@ def _fenetre_cas(r: Dict, nom: str, hyps: List[str]) -> str:
         detail += (f'<div class="ck-g"><div class="ck-t">CAS {C.esc(t["sous_cas"])}<span class="ck-comb">feuille « {C.esc(t["feuille"])} » · '
                    f'{len(t["colonnes"])} colonnes</span></div>{corps}</div>')
     pied = ('<div class="ck-autres fg-pied">Chaque position de tolérance est calculée pour chaque cas de la grue dans les huit orientations (A/B, B/A, '
-            'B/C, C/B, C/D, D/C, D/A, A/D) : le maximum de chaque grandeur et la colonne qui le donne. Le détail de toutes les colonnes se télécharge '
-            '(« Cas de la grue (.csv) ») pour être comparé aux feuilles du classeur.</div>')
+            'B/C, C/B, C/D, D/C, D/A, A/D) : le maximum de chaque grandeur et la colonne qui le donne, tels que les tableaux du classeur les '
+            'donnent — le moment y est lu tous les 5 cm ; celui que la poutre support vérifie est le maximum exact. Le détail de toutes les '
+            'colonnes se télécharge (« Cas de la grue (.csv) ») pour être comparé aux feuilles du classeur.</div>')
     return C.fenetre_calcul("cas", f"{nom} · cas de la grue et positions de tolérance", "poutre support châssis · les grands tableaux du classeur", hyps,
                             lignes, detail, pied, colonnes=("Position", "Portée", "Moment max", "Tranchant max", "Colonne qui gouverne M"))
 
