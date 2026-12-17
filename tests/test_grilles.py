@@ -66,6 +66,10 @@ def _fichiers():
 # (un dessin, un repère d'échelle), ou quand sa raison est écrite et tranchée.
 _PREDIM = ("prédimensionnement : une recherche parmi des CANDIDATS discrets (dimensions au pas de fabrication), pas "
            "l'extrême d'un effort ; le candidat retenu est vérifié par le calcul complet")
+_PLAQUES = ("plaques : la recherche SÛRE d'un champ en série, sans forme fermée de son extremum — les points de la grille "
+            "ET les bords, chaque maximum LOCAL qui peut gagner affiné par section d'or, bouts compris, jamais moins que le "
+            "meilleur point lu ; borne MESURÉE contre la lecture dense du même champ (outils/oracle_plaques.py) : "
+            "rdm/plaques.BORNE_RECHERCHE = 1e-9, tenue par tests/test_rdm_plaques.py § 6 et tests/test_rdm_formulaire.py")
 JUSTIFIES = {
     **{(f"acier/assemblages/{c}/moteur.py", "predim", sorte): _PREDIM
        for c in ("poutre_poteau/doubles_cornieres_poteau", "poutre_poteau/plat_ame_poteau", "poutre_poteau/platine_about_poteau",
@@ -85,6 +89,30 @@ JUSTIFIES = {
     **{("rdm/geometrie_plane.py", "Arc.boite", sorte):
        "géométrie : la boîte d'un arc se lit à ses bouts et à ses angles cardinaux, où sont ses extrêmes — exacte par construction"
        for sorte in ("max", "min")},
+    # (lot DH, part B, 16/12/2026) les fondations de grue — décision du bureau du 16/12/2026 : le moment PUBLIÉ est le
+    # maximum exact ; le calcul du classeur reste fait et NOMMÉ, pour la comparaison
+    ("beton/fondation_grue/classeur.py", "tableau_support", "max"):
+        "fidélité au classeur : M(x) de son tableau, tous les 5 cm — valeur NOMMÉE (« classeur. ») qui ne sert qu'à la "
+        "comparaison (écart E8, fenêtre « cas de la grue », positions de la note, export) ; le moment PUBLIÉ est le maximum "
+        "exact (classeur.maximum_exact_support : test_fondation_grue_moteur § 5 et ses mutations)",
+    ("beton/fondation_grue/classeur.py", "semelles8", "max"):
+        "fidélité au classeur : le CAS A de la semelle en 101 points de sa feuille — valeur NOMMÉE (« classeur. »), pour la "
+        "comparaison (écart E8) ; le CAS A PUBLIÉ est exact (classeur.maximum_exact_semelle : test_fondation_grue_moteur § 5)",
+    **{("beton/fondation_grue/moteur.py", "_element_support", sorte):
+       "enveloppe exacte par construction : en chaque abscisse, l'extrême des COLONNES (un ensemble fini de cas, pas une "
+       "subdivision) ; les abscisses portent les pieds et le sommet de chaque colonne (là où V s'annule) : l'extremum "
+       "coté est exact, valeur et abscisse (test_fondation_grue_moteur § 8 bis)"
+       for sorte in ("max", "min")},
+    **{("beton/fondation_grue/schemas.py", "diagrammes", sorte):
+       "dessin : le côté où se trace le tireté de V max (celui où l'enveloppe est la plus forte) ; son étiquette porte la "
+       "valeur du classeur, aucune valeur lue sur ces points n'est publiée"
+       for sorte in ("max", "min")},
+    **{("beton/fondation_grue/schemas.py", "diagrammes.diagramme", sorte):
+       "dessin : l'échelle du tracé (la plus grande et la plus petite valeur de l'enveloppe) ; aucune valeur publiée — les "
+       "extremums cotés sont ceux de l'enveloppe exacte (moteur._extremes_enveloppe)"
+       for sorte in ("max", "min")},
+    # les plaques : une série sans forme fermée de son extremum — une recherche SÛRE, sa borne MESURÉE
+    ("rdm/plaques.py", "_maximum_ligne", "max"): _PLAQUES,
 }
 
 ENVELOPPES = {"M_max", "M_min", "V_max", "V_min", "N_max", "N_min", "f_max", "f_min", "My_max", "My_min", "Vz_max", "Vz_min"}
