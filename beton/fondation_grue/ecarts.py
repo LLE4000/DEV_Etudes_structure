@@ -75,6 +75,10 @@ def _dire(changements: list) -> str:
     return " Ce qui change : " + " ; ".join(f"{_nom_etat(k)} {a} → {b}" for k, a, b in changements) + "."
 
 
+# l'espace insécable des phrases de E8 : entre un nombre et son unité, devant « : » et « ; » — la note coupe ses lignes
+# aux espaces ordinaires, et une fin de ligne n'y sépare plus une valeur de son unité (garde des coupures des notes)
+_NB = "\u00a0"
+
 # les états de la flexion de la poutre support, que le moment maximal publié (exact) décide (classeur.py)
 ETATS_FLEXION_SUPPORT = ("etat.support.hauteur", "etat.support.inf", "etat.support.sup")
 
@@ -82,8 +86,8 @@ ETATS_FLEXION_SUPPORT = ("etat.support.hauteur", "etat.support.inf", "etat.suppo
 def _dire_classeur(differents: list) -> str:
     """« Poutre support · armatures inf. : le classeur dirait OK ; publié : LIMITE. » pour chaque état publié (sur le
     maximum exact) que le classeur, sur son maximum lu au pas de son tableau, ne donne pas — [(clé, état du classeur,
-    état publié)] ; vide s'il n'y en a pas."""
-    return "".join(f" {_nom_etat(k)[:1].upper()}{_nom_etat(k)[1:]} : le classeur dirait {a} ; publié : {b}."
+    état publié)] ; vide s'il n'y en a pas. Insécables devant « : » et « ; »."""
+    return "".join(f" {_nom_etat(k)[:1].upper()}{_nom_etat(k)[1:]}{_NB}: le classeur dirait {a}{_NB}; publié{_NB}: {b}."
                    for k, a, b in differents)
 
 
@@ -316,15 +320,16 @@ def _semelles8(f: dict, r: K.Releve) -> list:
     if M > M_cl * (1 + 1e-4):
         out.append(_ecart(
             "E8", NON_CONSERVATIF, "support", "C94", "Moment maximal lu tous les 5 cm",
-            f"Le classeur prend le plus grand M(x) d'un tableau au pas de 5 cm : {_n(M_cl, 2)} kN·m. Le module publie le "
-            f"maximum exact, {_n(M, 2)} kN·m (+{_n(100 * (M / M_cl - 1), 2)} %) : le pied de la grue ne tombe pas sur un "
-            f"point du tableau." + dit, M_cl, M, "kN·m"))
+            f"Le classeur prend le plus grand M(x) d'un tableau au pas de 5{_NB}cm{_NB}: {_n(M_cl, 2)}{_NB}kN·m. Le module "
+            f"publie le maximum exact, {_n(M, 2)}{_NB}kN·m (+{_n(100 * (M / M_cl - 1), 2)}{_NB}%){_NB}: le pied de la grue "
+            f"ne tombe pas sur un point du tableau." + dit, M_cl, M, "kN·m"))
     L_max = max(t["geometrie"]["L"] for t in r.tableaux.values())
     if L_max > X_MAX_TABLEAU:
         out.append(_ecart(
             "E8", NON_CONSERVATIF, "support", "A246", "Poutre plus longue que le tableau du classeur",
-            f"La portée atteint {_n(L_max, 2)} m ; les tableaux du classeur s'arrêtent à x = {_n(X_MAX_TABLEAU)} m : "
-            f"le classeur ne lit pas le moment au-delà, le module publie le maximum exact sur toute la portée." + dit,
+            f"La portée atteint {_n(L_max, 2)}{_NB}m{_NB}; les tableaux du classeur s'arrêtent à x{_NB}={_NB}"
+            f"{_n(X_MAX_TABLEAU)}{_NB}m{_NB}: le classeur ne lit pas le moment au-delà, le module publie le maximum exact "
+            f"sur toute la portée." + dit,
             X_MAX_TABLEAU, L_max, "m"))
     Ma, Ma_cl = r["semelle.cas_A.M_max"], r["classeur.semelle.cas_A.M_max"]
     if Ma > Ma_cl * (1 + 1e-4):
@@ -335,7 +340,8 @@ def _semelles8(f: dict, r: K.Releve) -> list:
             if Ms > r["semelle.dim.M_max"] else []
         out.append(_ecart(
             "E8", NON_CONSERVATIF, "semelle", "C115", "Moment de la semelle lu en 101 points",
-            f"CAS A de la semelle : {_n(Ma_cl, 2)} kN·m au tableau du classeur, {_n(Ma, 2)} kN·m exact (publié)."
+            f"CAS A de la semelle{_NB}: {_n(Ma_cl, 2)}{_NB}kN·m au tableau du classeur, {_n(Ma, 2)}{_NB}kN·m exact "
+            f"(publié)."
             + _dire(ch), Ma_cl, Ma, "kN·m", change=bool(ch)))
     # E10 — la semelle n'est calculée qu'avec RA,max ; « change le verdict » : la fiche refaite a ↔ b (la poutre
     # retournée : son RA,max est le RB,max de celle-ci), états de la semelle, du pieu et du renfort comparés

@@ -693,8 +693,11 @@ class Note:
         if r["ecarts"]:
             n, s = len(r["ecarts"]), "s" if len(r["ecarts"]) > 1 else ""
             if FG.corrige_e8(r):          # (le moment maximal de la poutre support est publié exact : E8 est corrigé)
-                txt += (f"{n} écart{s} relevé{s} dans le classeur ({codes_ecarts(r['ecarts'])}) : le moment maximal de la poutre "
-                        f"support est publié exact, " + ("les autres écarts ne sont pas corrigés. " if n > 1 else "c'est le seul. "))
+                # (« n écarts » garde l'espace ordinaire de la phrase d'avant : une ligne déjà fautive de la garde des
+                #  coupures — « … ≥ 3 × ⏎ Ø du pieu ; … 3 écarts relevés » — finit sur ces mots, sa clé ne change pas)
+                txt += (f"{n} écart{s} relevé{s} dans le classeur ({codes_ecarts(r['ecarts'])}){C.NBSP}: le moment maximal "
+                        f"de la poutre support est publié exact, " + ("les autres écarts ne sont pas corrigés. " if n > 1
+                                                                      else "c'est le seul. "))
             else:
                 txt += f"{n} écart{s} relevé{s} dans le classeur ({codes_ecarts(r['ecarts'])}) : signalé{s}, non corrigé{s}. "
         return txt + f"Méthode aux contraintes admissibles ; formules, unités et arrondis : ceux des {r['reference']}."
@@ -887,7 +890,7 @@ class Note:
         lignes.append([("classeur", S.acc, True), "", "", ""] + [(val(dim.get(k), u), S.acc, True) for k, u in (("M_max", "kN·m"), ("M_min", "kN·m"), ("V_max", "kN"))] + fin_)
         note = ("« enveloppe » : le maximum de toutes les positions (la courbe en trait fort) ; « classeur » : ce que le classeur retient pour dimensionner "
                 "(le tireté)." + (" Poutre support : chaque position est calculée pour chaque cas de la grue dans les huit orientations ; ses valeurs sont "
-                                   "les maximums de ses colonnes, lus comme le classeur (M tous les 5 cm) ; « colonne » : celle du grand tableau du "
+                                   "les maximums de ses colonnes, lus comme le classeur (M tous les 5\u00a0cm) ; « colonne » : celle du grand tableau du "
                                    "classeur qui donne M max. Le moment vérifié est le maximum exact, celui de l'enveloppe." if support else ""))
         return cols, lignes, note
 

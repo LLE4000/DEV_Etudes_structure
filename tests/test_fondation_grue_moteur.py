@@ -366,7 +366,7 @@ def controles(mods) -> list:
                 and (v5["etat.support.inf"], v5["classeur.etat.support.inf"]) == ("LIMITE", "OK")
                 and len(e85) == 1 and not e85[0]["change_verdict"] and proche(e85[0]["classeur"], 935.6563800147, 1e-12)
                 and proche(e85[0]["redemontre"], 937.3713124078, 1e-12)
-                and "armatures inf. : le classeur dirait OK ; publié : LIMITE" in e85[0]["message"]
+                and "armatures inf.\u00a0: le classeur dirait OK\u00a0; publié\u00a0: LIMITE" in e85[0]["message"]
                 and len(fx5) == 1 and any(t_[0] == "x" and abs(t_[2] - 0.955) < 1e-12 for t_ in fx5[0]["termes"])):
             r.append(f"FGE-05 : M max publié {v5.get('support.dim.M_max')} (attendu l'exact 937,37), classeur "
                      f"{v5.get('classeur.support.dim.M_max')}, états {v5.get('etat.support.inf')} / "

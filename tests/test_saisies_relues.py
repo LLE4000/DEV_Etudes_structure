@@ -94,6 +94,10 @@ JUSTIFIES = [
     ("age", "temperature/T", r"^(?:T moy|C min|C max|durcissement moyen)$",
      "la SYNTHÈSE de l'historique de température (moyenne, minimum, maximum, température moyenne de durcissement) : des "
      "valeurs CALCULÉES, égales à la saisie quand la température est constante"),
+    # (lot DH, part B, 16/12/2026 : le maximum EXACT de M_Ed, K7.2)
+    ("plancher", "charges/#/x", r"(?:^|\s)en x$",
+     "l'abscisse « en x = … » de la section du moment MAXIMAL : une position CALCULÉE — à la charge quand le maximum y "
+     "tombe, là où l'effort tranchant s'annule entre deux charges sinon (K7.2) ; égale à la saisie seulement dans le premier cas"),
 ]
 
 

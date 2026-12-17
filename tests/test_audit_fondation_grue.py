@@ -167,7 +167,7 @@ chk("FGE-05 · GWW a = 75,5 cm, h 89,43, 12Ø20 : M lu tous les 5 cm 935,66 kN·
     "3 776,7 > 3 769,9 posé : armatures inf. LIMITE publié, OK au classeur ; E8 le dit (« le classeur dirait OK ; publié : "
     "LIMITE »), sans « change le verdict »",
     r["valeurs"]["etat.support.inf"] == "LIMITE" and r["valeurs"]["classeur.etat.support.inf"] == "OK" and len(e8) == 1
-    and not e8[0]["change_verdict"] and "armatures inf. : le classeur dirait OK ; publié : LIMITE" in e8[0]["message"]
+    and not e8[0]["change_verdict"] and "armatures inf.\u00a0: le classeur dirait OK\u00a0; publié\u00a0: LIMITE" in e8[0]["message"]
     and abs(e8[0]["classeur"] - 935.656380) < 1e-5 and abs(e8[0]["redemontre"] - 937.371312) < 1e-5, e8)
 
 # ====================================================================== majeurs

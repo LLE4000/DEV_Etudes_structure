@@ -831,15 +831,16 @@ def corrige_e8(r: Dict) -> bool:
 def texte_ecarts(r: Dict) -> str:
     """La phrase qui ouvre les écarts (fenêtre de l'écran et note) : ce que le module corrige — le moment maximal, publié
     exact — et ce qu'il ne corrige pas ; ce que « classeur » et « redémontré » veulent dire. Des espaces insécables
-    tiennent « redémontré » dans ses guillemets."""
+    tiennent « Classeur » et « redémontré » dans leurs guillemets, « : » et « ; » à leur mot (la note coupe ses lignes aux
+    espaces ordinaires)."""
     if r["fondation"]["type"] != S8:              # (les variantes 4 et 8 pieux : aucun moment n'y est lu sur un tableau)
         return ("Le module calcule comme le classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
                 "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis).")
     nb = C.NBSP
-    return ("Le module calcule comme le classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses tableaux) : "
-            "les autres écarts ne sont pas corrigés. « Classeur » est la valeur que donne la règle du classeur ; "
-            f"«{nb}redémontré{nb}», celle que donne la même vérification refaite à partir de la statique (la poutre sur deux "
-            "appuis) — pour le moment maximal, la valeur publiée.")
+    return ("Le module calcule comme le classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses "
+            f"tableaux){nb}: les autres écarts ne sont pas corrigés. «{nb}Classeur{nb}» est la valeur que donne la règle du "
+            f"classeur{nb}; «{nb}redémontré{nb}», celle que donne la même vérification refaite à partir de la statique (la "
+            "poutre sur deux appuis) — pour le moment maximal, la valeur publiée.")
 
 
 def _verdict(r: Dict) -> str:
