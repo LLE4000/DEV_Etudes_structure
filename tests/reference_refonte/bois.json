@@ -21,6 +21,11 @@
    "date": "2026-11-28",
    "raison": "audit du 28/11/2026 : les messages de refus n'écrivent plus le préfixe technique « ValueError : » (api_web/routeur.py) ; seul le texte de l'erreur du cas bois change, aucun calcul",
    "ecarts": ["section d'un autre type refusée par le sélecteur (120 × 400 en bois massif) : erreur changé"]
+  },
+  {
+   "date": "2026-12-17",
+   "raison": "lot DH, K6.1 (écriture unique du rapport de flèche, api_web/fleche.py) : un très grand rapport s'écrit « L/> 100 000 », décidé sur le nombre écrit — appuis rapprochés : « (L/106 636) » → « (L/> 100 000) », dans le résultat et sur la déformée ; aucun calcul ne change",
+   "ecarts": ["appuis rapprochés (100 × 300 sur 0,65 m) : k_c,90 ramené à 1, et c'est dit : valeurs qui ne se voient plus [\"106 636\"]"]
   }
  ],
  "cas": [
@@ -11758,7 +11763,8 @@
      ["ψ", "2", "=", "0,3"],
      ["Flèche instantanée L/300", "0 %"],
      ["w inst =", "0,0061"],
-     ["(L/106 636) ≤ L/300 =", "2,17 mm"],
+     ["(L/>", "100 000)", "≤"],
+     ["L/300 =", "2,17 mm"],
      ["Flèche finale nette L/250", "0 %"],
      ["w net,fin =", "0,0084"],
      ["(L/77 302) ≤ L/250 =", "2,60 mm"],
@@ -12179,7 +12185,7 @@
       "titre": "Déformée",
       "court": "Déformée",
       "legende": "w inst. 0,0061 mm · w net,fin 0,0084 mm · limites en tirets · flexion et effort tranchant",
-      "nombres": "0 0 0,0061 0,0084 159 2,2 2,2 2,6 2,6 L/106 636 L/250 L/250 L/300 L/300 L/77 302"
+      "nombres": "0 0 0,0061 0,0084 100 000 159 2,2 2,2 2,6 2,6 L/250 L/250 L/300 L/300 L/77 302"
      },
      {
       "cle": "section",

@@ -10528,16 +10528,17 @@ const principal = async () => {
       // (api_web/fleche.py) : « L/n », puis « , L = base » quand L n'est pas la portée unique. La continue 8 + 2 m (q = 30 kN/m sur
       // la travée 2, E·I = 2 100 kN·m²) écrit le PLUS PETIT L_i/|f_i|, L/763 : la travée L2 gouverne, SA flèche et SON x entre
       // parenthèses, la ligne gardant la plus grande flèche et son x (avant : « L/1 364 », la plus grande travée rapportée à la plus
-      // grande flèche — NON CONSERVATIF) ; la console de 2 m (P = 10 kN au bout) écrit sa base (avant : « 2L/315 »). Les adresses :
-      // les « params » de tests/donnees/barre_extremes_exacts.json (bibliotheque/continue82, bibliotheque/console2).
+      // grande flèche — NON CONSERVATIF) ; la console de 2 m (P = 10 kN au bout) écrit sa base (avant : « 2L/315 »). Les adresses
+      // sont LUES dans tests/donnees/barre_extremes_exacts.json (les « params » de bibliotheque/continue82 et bibliotheque/console2,
+      // ceux de la garde et de tests/test_api_web_ecritures.py) : une source, pas de copie.
+      const CAS_BIB = JSON.parse(require('fs').readFileSync(path.join(__dirname, '..', '..', 'tests', 'donnees', 'barre_extremes_exacts.json'), 'utf8')).cas;
+      const adresseBib = (cas) => Object.entries(CAS_BIB[`bibliotheque/${cas}`].params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
       const FLECHES_BIB = [
-        ['continue82', 'modele=continue&nt=2&L1=8&L2=2&n=1&t1=q&v1=30&a1=8&rig=libre&E=210000&I=1000&g=f', '−5,87 mm',
-          'x = 4,62 m · L/763, L = L2 = 2,00 m (2,62 mm en x = 9,02 m)', '2 100,0', 'L/1 364'],
-        ['console2', 'modele=console&L1=2&n=1&t1=P&v1=10&a1=2&rig=libre&E=210000&I=1000&g=f', '12,70 mm',
-          'x = 2,00 m · L/315, L = 2 × 2,00 m', '2 100,0', '2L/315'],
+        ['continue82', '−5,87 mm', 'x = 4,62 m · L/763, L = L2 = 2,00 m (2,62 mm en x = 9,02 m)', '2 100,0', 'L/1 364'],
+        ['console2', '12,70 mm', 'x = 2,00 m · L/315, L = 2 × 2,00 m', '2 100,0', '2L/315'],
       ];
-      for (const [cas, prm, valeur, pos, ei, ancien] of FLECHES_BIB) {
-        await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&vue=calculer&${prm}`);
+      for (const [cas, valeur, pos, ei, ancien] of FLECHES_BIB) {
+        await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&vue=calculer&${adresseBib(cas)}`);
         await attendreAutres(g);
         const fl = await g.evaluate(() => {
           const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });

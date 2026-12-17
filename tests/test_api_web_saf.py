@@ -261,7 +261,9 @@ def rapides():
         "σ max = 110,3 kPa > 49,0 kPa" in tk and "σ max kPa" in tk and "= 37,2 kPa" in tk and "kg/cm²" not in tk + rk["vues"][0]["svg"]
         and "σ max 110,3 kPa" in rk["vues"][0]["svg"] and "σ (kPa)" in rk["vues"][0]["svg"]
         and "σ max = 0,110 MPa > 0,049 MPa" in tm and "MPa" in rm["vues"][0]["svg"] and "kg/cm²" not in tm
-        and re.search(r'data-chemin="limite"[^>]*value="49,033"', rk["donnees"]) is not None
+        # (lot DH, K5.1) le champ montre la limite convertie telle que le module l'arrondit à la source (nd + 3 décimales) :
+        # « 49,033 » → « 49,0333 » (``dec`` ne la coupe plus à trois)
+        and re.search(r'data-chemin="limite"[^>]*value="49,0333"', rk["donnees"]) is not None
         and re.search(r'data-chemin="limite"[^>]*value="0,5"', r["donnees"]) is not None and "kPa" in txt(rk["donnees"]),
         (tk[:220], tm[:160]))
     rl = mod(rk["etat"], ["limite"], "60")
