@@ -1676,8 +1676,9 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
                         'largeur de l\'élément, elles se comparent à un calcul fait par mètre de plancher. Les taux ne changent pas.</div>'))
     fis = next((v for v in vs if v["famille"] == "fissuration"), None)
     if fis:
-        detail += _groupe("Fissuration (information, P-11)", [
-            _fx("M_ser", "M_G + M_Q", f"{_r(e['M_G'])} + {_r(e['M_Q'])}", _r(fis["E"], "kN·m")),
+        # (lot DH, 16/12/2026 : le moment de service a SON maximum, à SA section — pas celle du maximum de calcul)
+        detail += _groupe(f"Fissuration (information, P-11) · section x = {_d(e['x_ser'], 3)} m", [
+            _fx("M_ser", "M_G + M_Q", f"{_r(e['M_G_ser'])} + {_r(e['M_Q_ser'])}", _r(fis["E"], "kN·m")),
             _fx("η_cr", "M_ser / M_cr", f"{_r(fis['E'])} / {_r(fis['R'])}", f"{C.pc(C.pct(fis['taux']))} %", "c")])
     hyps = _hyps_communes(cas, calc) + [f"élément {C.esc(e['nom'])} : y de {_d(e['y0'], 3)} à {_d(e['y1'], 3)} m"]
     return _fenetre(f"el-{e['index']}", f"Élément {C.esc(e['nom'])}", f"cas {C.esc(cas['nom'])} · flexion et tranchant · M<sub>{rd}</sub>, V<sub>{rd}</sub> "

@@ -320,11 +320,22 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         VB = gG * DF.tranchant_uniforme(w_g, h.L) + gQ * (DF.tranchant_uniforme(w_q, h.L)
                                                           + sum(DF.reactions_ponctuelle(P, x, h.L)[1] for x, P in tranchant_el[e.index]))
         V_max = max(VA, VB)
+        # le moment de SERVICE (coefficients 1 : la fissuration, P-11) a SON maximum, au zéro de SON effort tranchant — pas
+        # le moment de service au droit du maximum de calcul (lot DH, 16/12/2026 : M_G + M_Q en x_M ; le maximum de calcul
+        # rendu exact l'a montré, 39,0 → 38,9 kN·m sur l'exemple hourdis, quand la grille au pas L/60 le cachait)
+        ch_e = [(x, P) for x, P, _ in charges_el[e.index]]
+        M_ser, x_ser, M_G_ser, M_Q_ser = 0.0, h.L / 2, 0.0, 0.0
+        for xs_ in _sections(h.L, w_g + w_q, ch_e):
+            mg = DF.moment_uniforme(w_g, xs_, h.L)
+            mq = DF.moment_uniforme(w_q, xs_, h.L) + sum(DF.moment_ponctuel(P, x, xs_, h.L) for x, P in ch_e)
+            if mg + mq > M_ser:
+                M_ser, x_ser, M_G_ser, M_Q_ser = mg + mq, xs_, mg, mq
         tM = M_max / res_h["M_adm"] if res_h["M_adm"] > 0 else math.inf
         tV = V_max / res_h["V_adm"] if res_h["V_adm"] > 0 else math.inf
         gouverne = "flexion" if tM >= tV else "tranchant"
         elements.append({"nom": e.nom, "index": e.index, "y0": e.y0, "y1": e.y1, "M_max": M_max, "x_M": x_M,
                          "M_G": M_G, "M_Q": M_Q, "gamma_G": gG, "gamma_Q": gQ,
+                         "M_ser": M_ser, "x_ser": x_ser, "M_G_ser": M_G_ser, "M_Q_ser": M_Q_ser,
                          "M_adm": res_h["M_adm"], "taux_M": tM, "V_A": VA, "V_B": VB, "V_max": V_max,
                          "V_adm": res_h["V_adm"], "taux_V": tV, "taux": max(tM, tV), "gouverne": gouverne,
                          "charges": [(x, P, o) for x, P, o in charges_el[e.index]], "w": w_g + w_q, "w_g": w_g, "w_q": w_q})
@@ -334,7 +345,7 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
                              res_h["methode"] + _texte_tranchant_p3(p.part_tranchant_element, n_partage, n_entier),
                              p, unite="kN", gamma_G=gG, gamma_Q=gQ))
         if res_h["M_cr"] is not None and M_max > 0:
-            verifs.append(_verif("fissuration", e.nom, M_G + M_Q, res_h["M_cr"], (M_G + M_Q) / res_h["M_cr"],
+            verifs.append(_verif("fissuration", e.nom, M_ser, res_h["M_cr"], M_ser / res_h["M_cr"],
                                  "moment de SERVICE (coefficients 1) ≤ moment de fissuration du fabricant (information, P-11)", p,
                                  statut=INFO, unite="kN·m"))
     # joints (P-15)

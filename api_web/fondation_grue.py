@@ -10,12 +10,16 @@ poutre béton armé (api_web/etabli_compact.py, js/compact.js) :
 - au centre, la VUE EN PLAN (redessinée à chaque saisie) puis, pour chaque poutre et chaque semelle, son schéma sur
   deux appuis — une rangée par position de tolérance — et ses diagrammes M et V : une courbe par position, l'enveloppe
   en trait fort, les valeurs que le classeur retient en tireté (beton/fondation_grue/schemas.py) ;
-- à droite, la tête, le VERDICT (le taux le plus fort et l'état du classeur), un bloc par partie du classeur (poutres,
-  semelles, pieux, renfort au droit du pieu, effort horizontal) — chaque ligne dit ce qu'elle compare, l'état que le
-  CLASSEUR lui donne (OK, LIMITE, PAS OK, A VERIFIER) et ouvre SA fenêtre de calcul —, les contrôles de géométrie, les
-  ÉCARTS relevés dans le classeur (jamais corrigés en silence : les deux chiffres), puis l'export ;
-- les FENÊTRES DE CALCUL : chaque formule du classeur avec ses valeurs et la CELLULE d'où elle vient ; les grands
-  tableaux des cas de la grue ; le contrôle des données avant export.
+- à droite, la tête, le VERDICT (le taux le plus fort et son état), un bloc par partie du classeur (poutres, semelles,
+  pieux, renfort au droit du pieu, effort horizontal) — chaque ligne dit ce qu'elle compare, l'état que les règles du
+  CLASSEUR lui donnent (OK, LIMITE, PAS OK, A VERIFIER) et ouvre SA fenêtre de calcul —, les contrôles de géométrie, les
+  ÉCARTS relevés dans le classeur (les deux chiffres), puis l'export. Une exception, décision du bureau du 16/12/2026
+  (``beton/fondation_grue/classeur.py``) : le moment maximal de la poutre support et de la semelle est publié EXACT — le
+  classeur le lit sur ses tableaux —, et la flexion de la poutre support le suit ; quand son état n'est plus celui du
+  classeur, l'écran dit les deux (``etat_publie``, ``texte_etat``) et l'écart E8 donne la valeur du classeur ;
+- les FENÊTRES DE CALCUL : chaque formule du classeur avec ses valeurs et la CELLULE d'où elle vient (aucune pour le
+  moment maximal exact et ce qui en découle) ; les grands tableaux des cas de la grue ; le contrôle des données avant
+  export.
 
 Ce fichier MET EN FORME : il ne calcule rien et n'écrit aucune formule ; il choisit parmi ce que le moteur a nommé.
 Toute saisie passe par ``moteur.normaliser`` : hors domaine, elle est REFUSÉE avec le message du moteur et la
@@ -1021,11 +1025,15 @@ def _ligne_tableau(v: Dict, gov: bool) -> Dict:
 
 def _pied_fenetre(r: Dict) -> str:
     # (décision du bureau du 16/12/2026 : le moment maximal de la poutre support et de la semelle est publié EXACT — ses
-    #  lignes et celles qui en découlent ne reproduisent plus une valeur de la fiche, elles n'en portent plus la cellule)
-    exact = (" ; le moment maximal, publié exact, et ce qui en découle n'en portent pas — l'écart E8 donne la valeur du classeur"
-             if r["fondation"]["type"] == S8 else "")
-    return (f'<div class="ck-autres fg-pied">Formules, unités et arrondis : ceux des {C.esc(r["reference"])}. Chaque ligne qui reproduit '
-            f'une valeur de la fiche porte sa cellule{exact} ; les écarts relevés sont dans le bloc « Écarts ».</div>')
+    #  lignes et celles qui en découlent ne reproduisent plus une valeur de la fiche, elles n'en portent plus la cellule ;
+    #  les variantes 4 et 8 pieux ne lisent aucun moment sur un tableau : leur phrase est celle d'avant)
+    if r["fondation"]["type"] == S8:
+        cellules = ("Chaque ligne qui reproduit une valeur de la fiche porte sa cellule ; le moment maximal, publié exact, et ce "
+                    "qui en découle n'en portent pas — l'écart E8 donne la valeur du classeur")
+    else:
+        cellules = "Chaque ligne porte la cellule de la fiche dont elle reproduit la valeur"
+    return (f'<div class="ck-autres fg-pied">Formules, unités et arrondis : ceux des {C.esc(r["reference"])}. {cellules} ; '
+            f'les écarts relevés sont dans le bloc « Écarts ».</div>')
 
 
 def _fenetre_ecarts(r: Dict, nom: str, hyps: List[str]) -> str:

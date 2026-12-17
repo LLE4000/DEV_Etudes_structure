@@ -92,7 +92,9 @@ propre à 1,5) ; **valeurs admissibles de service** : M_G + M_Q ≤ M_adm, coeff
 « avec chape » seulement si la chape est collaborante, la classe exigée atteinte et l'épaisseur exigée par le fabricant
 tenue (P-17, révisée le 11/11/2026 : M et V **séparément** — le catalogue Ergon ne publie que M_Rd avec chape, le
 moteur juge alors M_Rd avec chape et V_Rd nu, et l'hypothèse le dit). La ligne de fissuration
-(M_cr) compare le moment de service. Membrure : pression P/(aire efficace
+(M_cr) compare le moment de service à SON maximum — au zéro de l'effort tranchant de service (coefficients 1), pas au
+droit du maximum de calcul (lot DH, 16/12/2026 : sur l'exemple hourdis, M_G + M_Q lu en x_M passait de 39,0 à 38,9 kN·m
+quand le maximum de calcul devint exact ; c'était le moment de service d'une autre section). Membrure : pression P/(aire efficace
 + diffusion à 45° dans la chape) ≤ `p_loc_adm` ; sans donnée : non vérifié si un répartiteur efficace
 est présent, défaut « répartiteur exigé » sinon (P-5) — pour une charge LOCALE : ni un morceau de stock (kN/m²) ni une
 charge nulle n'exigent de répartiteur (audit du 28/11/2026, PL-E05). Joints : effort transmis par les parts de

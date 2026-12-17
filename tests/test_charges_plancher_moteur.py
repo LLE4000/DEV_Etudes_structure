@@ -292,6 +292,20 @@ chk("hourdis : M_Ed = sa forme fermée au zéro de V (x* = 2,444 m, entre 2,4 et
     abs(hx3["M_max"] - _m_ed(x_star)) <= 1e-12 * _m_ed(x_star) and abs(hx3["x_M"] - x_star) <= 1e-12
     and _m_ed(x_star) > max(_m_ed(2.4), _m_ed(2.5)),
     f"{hx3['M_max']!r} en {hx3['x_M']!r} ; forme fermée {_m_ed(x_star)!r} en {x_star!r}")
+# (lot DH, 16/12/2026) la fissuration (P-11) compare le moment de SERVICE à SON maximum : sur le même hourdis, le zéro de
+# l'effort tranchant de service (coefficients 1) est en x_s = 3 − (5,6·2/6)/3,6 = 2,4815 m, pas au maximum de calcul
+# (2,444 m) — le moment de service y est plus fort ; avant, M_G + M_Q était lu en x_M
+def _m_ser(x):
+    return 3.6 * x * (6.0 - x) / 2 + (5.6 * x * 4.0 / 6.0 if x <= 2.0 else 5.6 * 2.0 * (6.0 - x) / 6.0)
+x_s = 3.0 - (5.6 * 2.0 / 6.0) / 3.6
+rxf = V.verifier(M.Hourdis(**{**Hx.__dict__, "M_cr": 25.0}), [M.Empreinte("E", 2.0, 3.0, 0.3, 0.3, 4.0, phi=1.4)], {})
+fx3 = next(v for v in verif(rxf, "fissuration") if v["objet"] == "H3")
+ex3 = next(x for x in rxf["elements"] if x["nom"] == "H3")
+chk("P-11 : la fissuration compare le maximum du moment de SERVICE, à son zéro de V (x_s = 2,4815 m), à 1e-12 — plus fort "
+    "que le moment de service au droit du maximum de calcul (x* = 2,444 m)",
+    abs(fx3["E"] - _m_ser(x_s)) <= 1e-12 * _m_ser(x_s) and abs(ex3["x_ser"] - x_s) <= 1e-12 and _m_ser(x_s) > _m_ser(x_star)
+    and abs(ex3["M_G_ser"] + ex3["M_Q_ser"] - fx3["E"]) <= 1e-12 * fx3["E"],
+    (fx3["E"], _m_ser(x_s), ex3["x_ser"], x_s))
 chk("hypothèses : γG, γQ, poids propres et tranchant P-3 écrits en toutes lettres",
     any("γG = 1.35" in t and "γQ = 1.5" in t for t in rg["hypotheses"]) and any("sans partage par les joints" in t for t in rg["hypotheses"])
     and any("poids propres" in t for t in rg["hypotheses"]))
