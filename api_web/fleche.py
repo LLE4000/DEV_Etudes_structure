@@ -21,7 +21,7 @@ UN FICHIER VERSIONNÉ, et non api_web/commun.py : « L/… » est un résultat a
 module qui l'écrit (site/web/construire.py, la version d'un module) ; commun.py est l'habillage commun, hors version.
 La longueur de la base est une SAISIE : elle s'écrit par la règle de saisie (``commun.saisie``, K5.1).
 
-tests/test_api_web_fleche.py fige les sorties ; tests/test_notation_fleche.py (la garde de classe) refuse un « L/{…} »,
+tests/test_api_web_ecritures.py fige les sorties ; tests/test_notation_fleche.py (la garde de classe) refuse un « L/{…} »,
 un « 2L » ou un rapport rendu hors de ces fonctions.
 """
 from typing import Dict, Optional, Sequence
