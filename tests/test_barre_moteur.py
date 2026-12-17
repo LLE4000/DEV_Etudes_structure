@@ -774,7 +774,8 @@ MUTATIONS = [
     ("moteur", "intégration, point 4 — console : 2 au lieu de 2,1 (la valeur théorique, pas la recommandée)", "U_CONSOLE = 2.1\n", "U_CONSOLE = 2.0\n"),
     ("moteur", "intégration, point 4 — ELS : le bout libre d'une console compté comme un maintien", "    if impose is not None:\n",
      "    if False:\n"),
-    ("moteur", "intégration, point 4 — ELS : la console à bout libre dite dans le domaine", "trs.index(tr) in libres, niveau_els", "False, niveau_els"),
+    # (lot DH, K7.3 : l'indice du tronçon est lu une fois par côté de section — la mutation y est réancrée, le harnais suit)
+    ("moteur", "intégration, point 4 — ELS : la console à bout libre dite dans le domaine", "i in libres, niveau_els", "False, niveau_els"),
     ("moteur", "lot B — console : l'axe faible jamais doublé (le défaut d'avant)", "                if _bout_libre(b, trs):\n                    L, origine",
      "                if False:\n                    L, origine"),
     ("moteur", "lot B — console : les maintiens intermédiaires raccourcissent L_cr,z", 'bool(trs) and trs[-1]["appuis"][1] == MC.LIBRE',
@@ -794,7 +795,9 @@ MUTATIONS = [
     ("moteur", "axe faible : flambement sur toute la barre malgré les maintiens", 'max(t["x2"] - t["x1"] for t in trs if MC.LIBRE not in t["appuis"])', 'sum(b["travees"])'),
     ("enveloppe", "l'enveloppe garde l'occurrence la plus FAVORABLE", '            if courant is None or gravite > courant["rang"]:', '            if courant is None or gravite < courant["rang"]:'),
     ("enveloppe", "un refus sans taux passe derrière les taux", "        return (2, 0.0)\n", "        return (0, 0.0)\n"),
-    ("moteur", "méthode historique : un maintien d'une semelle tendue compté", "        if (z > 0 and haut) or (z < 0 and bas):", "        if True:"),
+    # (lot DH, K7.3 : la règle section par section — le maintien d'une semelle tient CETTE semelle, moteur.points_tenus ; la
+    # mutation y est réancrée, le harnais suit)
+    ("moteur", "méthode historique : un maintien d'une semelle tendue compté", "if (z > 0.0 if haute else z < 0.0)}", "if True}"),
     ("moteur", "méthode historique sur les combinaisons pondérées", '        for co in CO.service(cas, b["combinaisons"]):', "        for co in CO.elu(cas, P):"),
     ("moteur", "Eurocode 3 sur les combinaisons de service", '        for co in CO.elu(cas, P, b["combinaisons"]):\n            C = ST.Combinaison', "        for co in CO.service(cas):\n            C = ST.Combinaison"),
     ("moteur", "une méthode qui refuse fait tomber toute la barre", "        except RE.Refus as e:                    # (un ψ₀ à fournir",
@@ -1286,7 +1289,7 @@ def controles_c1(M=None):
     c("(C1) méthode ELS, le tronçon du débord (4 à 6,5 m, bout libre) : L_d = 7,895 m, la longueur de flambement d'axe z de la barre entière "
       "(et non 2,1 × 2,5 = 5,25 m : contre-vérification du lot C), hors domaine, À VÉRIFIER ; la travée garde ses deux appuis",
       [(t_["x1"], t_["x2"], t_["appuis"]) for t_ in trd] == [(0.0, 4.0, ("fourche", "fourche")), (4.0, 6.5, ("fourche", "libre"))] and lib == {1: 7.895}
-      and mo._Lc_historique(None, trd[1], [], lib[1]) == 7.895, (trd, lib))
+      and mo._Lc_historique(trd[1], 5.0, "gd", -1.0, lib[1]) == [{"x1": 4.0, "x2": 6.5, "semelle": "bas", "L_d": 7.895}], (trd, lib))
     # ---- (contre-vérification du lot C) un débord : la barre ENTIÈRE flambe, l'appui n'est pas un encastrement
     lcr = {k_: _lcr_debord(*k_) for k_ in ((4.0, 2.5), (6.0, 1.5))}
     eu = {(4.0, 2.5): st.longueur_euler(6.5, (0.0, 4.0)), (6.0, 1.5): st.longueur_euler(7.5, (1.5, 7.5))}
