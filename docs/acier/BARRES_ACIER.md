@@ -1034,7 +1034,7 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   (une rupture où V s'annule). (Écartée : la limite à la racine, H-EQ ≥ H-SIGMA partout — elle défaisait F4, « 209 % au lieu de 21 % », et la
   définition du classeur, où H-EQ n'existe que là où la section est cisaillée.) Ses effets, mesurés le 17/12/2026 : la
   ligne H-EQ change sur 29 barres des suites et 41 des 400 — toujours vers le taux d'une section cisaillée (de
-  −53,2 % à −0,000 01 %) ; aucun statut de barre ni de méthode ne bouge, aucun taux de méthode (au dernier chiffre près :
+  −53,2 % à −8·10⁻¹⁰ %, celle-ci au dernier chiffre près) ; aucun statut de barre ni de méthode ne bouge, aucun taux de méthode (au dernier chiffre près :
   sur 16 barres, la méthode était gouvernée par H-EQ calculée à la racine, à la valeur de H-DEV ; elle l'est maintenant
   par H-DEV). QUATRE LIGNES H-EQ passent de « non conforme » à « conforme » (3 barres des suites, 1 des 400 : 100,05 →
   99,69 %, 200,18 → 93,75 %, 124,10 → 63,06 %, 111,48 → 87,17 %) : chacune, à la racine, recopiait H-DEV de la même
