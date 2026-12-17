@@ -641,8 +641,8 @@ def rapport_txt(fz: Dict, sol) -> str:
     plus grande."""
     t = FL.rapport_fleche(fz, [tr.L for tr in sol.travees])
     if not fz["meme"]:
-        N = C.NBSP
-        t += f" ({r(fz['f_mm'])}{N}mm en x{N}={N}{r(fz['x'])}{N}m)"
+        N = C.NBSP                    # (la parenthèse d'un tenant : la ligne ne se replie qu'avant elle — vu au téléphone)
+        t += f" ({r(fz['f_mm'])}{N}mm{N}en{N}x{N}={N}{r(fz['x'])}{N}m)"
     return t
 
 
@@ -678,7 +678,8 @@ def _resultats(sol, o: Dict) -> Tuple[str, Dict]:
     if o["EI"]:
         fmm = fg[0] / o["EI"] * 1000.0
         ratio = f" · {rapport_txt(info['fleche'], sol)}" if info["fleche"] else ""
-        corps += lig("f", "f_max", "flèche", r(fmm), "mm", f"x = {r(fg[1])} m{ratio}")
+        N = C.NBSP                        # (« x = 4,62 m » d'un tenant : la remarque se replie avant le rapport, pas dans x)
+        corps += lig("f", "f_max", "flèche", r(fmm), "mm", f"x{N}={N}{r(fg[1])}{N}m{ratio}")
     else:
         corps += lig("f", "E·I·f_max", "flèche × rigidité", r(fg[0]), "kN·m³", f"x = {r(fg[1])} m")
     if o["W"]:

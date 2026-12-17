@@ -4937,6 +4937,9 @@ const principal = async () => {
       ['bienc8', [['', 'ba', 'modele', 'bi_enc', 'menu'], ['', 'ba', 'travees/0', '8', 'champ'], ['', 'ba', 'poids_propre', 'false', 'case'],
         ['', 'ch', 'cas/0/charges/0/v', '0,5', 'champ'], ['', 'ch', 'cas/0/N', '150', 'champ'], ['', 'ch', 'cas/1/charges/+', 'P', 'clic'],
         ['', 'ch', 'cas/1/charges/1/a', '4,21', 'champ'], ['', 'ch', 'cas/1/charges/1/v', '50', 'champ'], ['', 'ch', 'cas/1/charges/0/-', '1', 'clic']]],
+      // (DH2, K5.1, 16/12/2026) LE CHAMP MONTRE LA VALEUR GARDÉE : s_s = 200,5 mm et c = 20,5 mm tapés sur la barre neuve — le champ
+      // arrondissait à l'entier ce que le moteur gardait (« 201 », « 21 »)
+      ['saisie_ss', [['', 'ap', 'appuis/ss', '200,5', 'champ'], ['', 'ap', 'appuis/c', '20,5', 'champ']]],
     ];
     // (NA8) le témoin du PIED : pour chaque barre de CONFIGS_B, le moteur du dépôt (CPython, api_web.routeur) rejoue une note neuve
     // et ses gestes, puis lit le texte en gras de la flèche de service au pied du résultat (null quand le moteur n'en donne pas)
@@ -5004,6 +5007,16 @@ const principal = async () => {
             await ouvrirRubB(pg, k);
             noter(`rubrique ${k}`, await etatB());
             if (tel) await pg.screenshot({ path: path.join(OUT, `site_barres_${cfg}_${fmt}_donnees_${k}.png`) });
+          }
+          if (cfg === 'saisie_ss') {
+            // (DH2, K5.1) les deux champs de l'appui, VUS (checkVisibility), montrent la valeur gardée, en entier — rouge sur « 201 », « 21 »
+            await ouvrirRubB(pg, 'ap');
+            const sc = await pg.evaluate((VIS) => ['appuis/ss', 'appuis/c'].map((ch) => { const e = document.querySelector(`#donnees input[data-chemin="${ch}"]`);
+              return e ? { ch, vu: e.checkVisibility(VIS), valeur: e.value, entier: e.scrollWidth <= e.clientWidth + 1 } : { ch, vu: false }; }), VIS);
+            verif(`barres saisie_ss · ${fmt} : le champ montre la valeur gardée, vu et en entier — s s « 200,5 », c « 20,5 » (avant : « 201 », « 21 »)`,
+              sc.length === 2 && sc.every((x) => x.vu && x.entier) && sc[0].valeur === '200,5' && sc[1].valeur === '20,5', JSON.stringify(sc));
+            const ap_ = await pg.$('#donnees .sec[data-sec="ap"]');
+            if (ap_) await ap_.screenshot({ path: path.join(OUT, `site_barres_saisie_ss_${fmt}_champs.png`) });
           }
           await ouvrirRubB(pg, rubs[1]);
           if (tel) {
@@ -5116,6 +5129,8 @@ const principal = async () => {
               new RegExp(`^Charge à 7,50 m.*décision impossible : ${AME_NEUVE_MANQUE} ; ${AME_SANS_MAINTIEN}`), /^Appui C.*décision impossible : s[_\s]?s et c à saisir/],
             // (DH2, K7.1) la console : rien à demander ; la bi-encastrée : la charge de 50 kN à 4,21 m, sans maintien
             console_v: null,
+            // (DH2, K5.1) s_s = 200,5 et c = 20,5 mm : les deux appuis tiennent sans raidisseur, rien à demander
+            saisie_ss: null,
             bienc8: [new RegExp(`^Charge à 4,21 m.*${AME_SANS_MAINTIEN} ; ajouter un maintien \\(À VÉRIFIER\\)`)],
           }[cfg];
           const a = await pg.evaluate((VIS) => { const bande = document.querySelector('#resultat .pf-vame'); const raid = document.querySelector('#resultat .pf-raid');
@@ -10508,6 +10523,42 @@ const principal = async () => {
       verif(`bibliothèque autres ${nomF} · une ancienne adresse de calcul (?rubrique=poutres&modele=continue&nt=2) ouvre Calculer : l'onglet allumé, les résultats, M_B = −45,00 kN·m dans la bande`,
         q.vue === 'calculer' && (await g.locator('.bib-barre .rdm-vues button.on').getAttribute('data-valeur')) === 'calculer'
         && await g.locator('#bib-tableau .rdm-res').isVisible() && /−45,00/.test(await g.locator('.bib-val').textContent()), JSON.stringify(q));
+      // ---- (DH2, K6.1, 16/12/2026) LE RAPPORT DE FLÈCHE aux quatre formats, lu comme l'œil le voit : la ligne « f_max » du tableau
+      // des résultats et la phrase de la bande, VUES (checkVisibility), dans l'écran, non coupées. Une écriture pour tout le site
+      // (api_web/fleche.py) : « L/n », puis « , L = base » quand L n'est pas la portée unique. La continue 8 + 2 m (q = 30 kN/m sur
+      // la travée 2, E·I = 2 100 kN·m²) écrit le PLUS PETIT L_i/|f_i|, L/763 : la travée L2 gouverne, SA flèche et SON x entre
+      // parenthèses, la ligne gardant la plus grande flèche et son x (avant : « L/1 364 », la plus grande travée rapportée à la plus
+      // grande flèche — NON CONSERVATIF) ; la console de 2 m (P = 10 kN au bout) écrit sa base (avant : « 2L/315 »). Les adresses :
+      // les « params » de tests/donnees/barre_extremes_exacts.json (bibliotheque/continue82, bibliotheque/console2).
+      const FLECHES_BIB = [
+        ['continue82', 'modele=continue&nt=2&L1=8&L2=2&n=1&t1=q&v1=30&a1=8&rig=libre&E=210000&I=1000&g=f', '−5,87 mm',
+          'x = 4,62 m · L/763, L = L2 = 2,00 m (2,62 mm en x = 9,02 m)', '2 100,0', 'L/1 364'],
+        ['console2', 'modele=console&L1=2&n=1&t1=P&v1=10&a1=2&rig=libre&E=210000&I=1000&g=f', '12,70 mm',
+          'x = 2,00 m · L/315, L = 2 × 2,00 m', '2 100,0', '2L/315'],
+      ];
+      for (const [cas, prm, valeur, pos, ei, ancien] of FLECHES_BIB) {
+        await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&vue=calculer&${prm}`);
+        await attendreAutres(g);
+        const fl = await g.evaluate(() => {
+          const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+          const net = (e) => (e ? e.textContent : '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+          const dans = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= -0.5 && r.right <= innerWidth + 0.5; };
+          const coupe = (e) => e.scrollWidth > e.clientWidth + 1;
+          const tr = [...document.querySelectorAll('#bib-tableau .rdm-res tr')].find((x) => net(x.querySelector('td.nm')) === 'flèche');
+          const v = tr && tr.querySelector('td.v'), p = tr && tr.querySelector('td.p');
+          const phr = document.querySelector('#bib-bande .bib-phr'), val = document.querySelector('#bib-bande .bib-val');
+          return { ligne: !!tr && vis(tr) && vis(v) && vis(p), valeur: net(v), pos: net(p), dansLigne: !!p && dans(p) && dans(v), coupeLigne: !!p && (coupe(p) || coupe(v)),
+            bande: vis(phr) && vis(val), phrase: net(phr), val: net(val).replace(/\s/g, ''), dansBande: !!phr && dans(phr), coupeBande: !!phr && coupe(phr) };
+        });
+        verif(`bibliothèque autres ${nomF} · flèche ${cas} : la ligne « f_max » et la bande, VUES, dans l'écran, non coupées — « ${valeur} · ${pos} » (avant : « ${ancien} »)`,
+          fl.ligne && fl.bande && fl.valeur === valeur && fl.pos === pos && fl.dansLigne && !fl.coupeLigne && fl.val === valeur.replace(/\s/g, '')
+          && fl.phrase === `en ${pos} · E·I = ${ei} kN·m²` && fl.dansBande && !fl.coupeBande && !fl.pos.includes(ancien) && !fl.phrase.includes(ancien),
+          JSON.stringify(fl));
+        await g.locator('#bib-tableau .rdm-res tr', { hasText: 'flèche' }).first().scrollIntoViewIfNeeded();
+        await g.screenshot({ path: path.join(OUT, `site_bib_autres_fleche_${cas}_${nomF}.png`) });
+        await g.locator('#bib-tableau .rdm-res').screenshot({ path: path.join(OUT, `site_bib_autres_fleche_${cas}_${nomF}_resultats.png`) });
+        await g.locator('#bib-bande').screenshot({ path: path.join(OUT, `site_bib_autres_fleche_${cas}_${nomF}_bande.png`) });
+      }
       // l'IMPRESSION d'une fiche, sans rien saisir (une page neuve : l'adresse de la fiche seule)
       await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&fiche=appuis_P`);
       await attendreAutres(g);
