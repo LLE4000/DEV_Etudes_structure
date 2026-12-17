@@ -52,8 +52,8 @@ la continuité du cas du saut reste verte, ses valeurs rougissent) ; une longueu
 intervalle qui la rencontre (18 : 47,35 → 120,07 %) ; l'intervalle coupé à la racine de M, l'inflexion tenue (2) ; un
 maintien de l'AUTRE semelle compté (2) ; les abscisses des maintiens retirées des sections (5 : 62,98 %) ; une section où M
 est nul plus vérifiée (1 : H-EQ à l'appui). Et (17/12/2026) à un point tenu, le seul côté GAUCHE vérifié (1 : le 3 bis,
-côté droit, 77,59 %) et le seul côté DROIT (1 : le 3 bis, miroir). Et (17/12/2026) le seuil absolu de F4 remis, |V| < 10⁻⁹ kN
-(2 : le 7, la ligne H-EQ saute de nouveau à la racine, et la règle).
+côté droit, 77,59 %) et le seul côté DROIT (3 : le 3 bis, miroir, et deux contrôles d'avant). Et (17/12/2026) le seuil
+absolu de F4 remis, |V| < 10⁻⁹ kN (1 : le 7, la ligne H-EQ saute de nouveau à la racine de V).
 
     /usr/bin/python3.12 tests/test_barre_els_semelle.py
 """

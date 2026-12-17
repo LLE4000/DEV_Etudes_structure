@@ -1013,43 +1013,66 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   pour la continue 5 + 5 m, « 4,7 » → « 4,8 mm »), 106 abscisses de la flèche au centimètre ; 6 taux 6.61/6.62 montent de
   0,053 % au plus, E-Mb de 0,18 % au plus (63,50 → 63,61 %), E-Vz de 0,017 % ; la formule (E.1) ne change de domaine sur
   aucun de ses 24 713 appels (tronçons × combinaisons). Et une ligne de la
-  méthode ELS baisse : H-EQ (la contrainte équivalente) n'est lue que là où l'effort tranchant est réel — un V de moins
-  de 10⁻⁹ kN est nul (audit du 28/11/2026, F4). La racine de V, arrondie au micromètre, y laissait 3·10⁻⁷ kN : H-EQ
-  s'y calculait, au taux de H-SIGMA ou de H-DEV (τ y est nul). Arrondie à 10⁻⁹ m, elle n'y laisse plus que |q|·δx :
-  6 barres des suites et 17 des 400 perdent ce calcul (de −0,0007 % à −13,3 % sur la ligne H-EQ) ; le taux de la
-  méthode, H-SIGMA ou H-DEV, et le statut ne changent sur aucune. MAIS ce reste n'est pas toujours sous le seuil de F4
-  (relecture du 17/12/2026 : |q|·δx atteint quelques 10⁻⁹ kN) — la ligne H-EQ dépend alors du reste d'arrondi : voir
-  « Les critères d'interaction ENTRE deux sections », ci-dessous.
-- **Les critères d'interaction ENTRE deux sections** (relecture du 17/12/2026 ; la mesure, versée ici, et ce qu'elle
-  laisse à trancher). LUES : 400 barres tirées au hasard (graine 11), 1 314 barres des suites (1 039 lues ; 30 refusées
-  par le moteur ; 245 à efforts imposés, NON lues : un diagramme imposé n'a pas d'« entre deux sections ») et 60 barres à
-  âme élancée (A-VbM) ; chaque intervalle entre deux sections, chaque combinaison : 64 lectures, puis la section d'or
-  jusqu'à 10⁻⁹ m (environ 1 h 05 de calcul ; outils de la relecture, hors dépôt). BORNE MESURÉE : E-My, E-Vz, H-DEV et
-  H-SIGMA sont exacts — leur maximum entre deux sections ne dépasse pas le publié de plus de 2,1·10⁻¹⁵ relatif ; relu aux
-  sections, l'évaluateur redonne le publié (aucun écart). CE QUI N'EST PAS EXACT, sans changer aucun verdict ni aucun
-  taux de méthode : (a) E-MV, E-NM et A-VbM ne sont lus qu'aux sections, et leur maximum tombe souvent ENTRE deux
-  sections — à la frontière de leur domaine (V = 0,5·V_pl,Rd pour E-MV, η₃ = 0,5 pour A-VbM), où ils valent E-My(x), ou
-  au changement d'effort normal d'un N par tronçon, qui n'est pas une section : 72 lignes sous leur critère sur 1 774
-  barres — E-MV 66 (absente 58, « non conforme » sans taux 1, publiée plus basse 7), E-NM 4 (absente), A-VbM 2
-  (absente). Le plus grand écart : HEA 200, appuis 7,068 m + débord 0,324 m (barre tirée n° 104) — E-MV publiée
-  43,15 % en x = 6,797 m, 128,33 % en x = 6,182 m (1,35·G + 1,5·Q1, V = 0,5·V_pl,Rd) ; E-My (264,67 %) la couvre,
-  E-Mb (401,27 %) gouverne. La limite vaut E-My(x) ≤ E-My max, publié exact ; les 16 barres où V atteint V_pl,Rd entre
-  deux sections sont déjà non conformes par E-Vz (107 à 363 %) ; E-NM est couvert par (6.61). (b) H-EQ : à une racine
-  de V arrondie à 10⁻⁹ m, le reste |q|·δx passe ou non le seuil de F4 — calculée, la ligne vaut H-DEV/H-SIGMA de la
-  section (28 barres des suites, 39 des 400) ; exclue, le taux d'une autre section (755 et 16 barres), alors que son
-  maximum entre deux sections, la limite à la racine, est H-DEV/H-SIGMA. IPE 80 S355 sur deux appuis de 6 m, G = Q =
-  5 kN/m, poids propre : H-EQ 61,74 % (x = 0) ; une ponctuelle de plus dans G, en 1 m, de 0,001 kN : 5 799,62 %
-  (x = 2,999983 m) ; de 0,0021 kN : 3 222,46 % (x = 1 m) ; de 0,0037 kN : 5 799,79 %. Le taux de la méthode et le statut
-  n'en dépendent jamais (la limite est H-DEV/H-SIGMA, publiés). LA CORRECTION, À TRANCHER (non faite) : (a) soit lire
-  E-MV, E-NM et A-VbM là où leur maximum se trouve — ajouter aux sections ELU les abscisses où |V| = 0,5·V_pl,Rd et
-  |V| = V_pl,Rd (les racines exactes de |V| − c, par le même chercheur), où η₃ = 0,5, et les bornes des N par tronçon (des
-  deux côtés) : des lignes aujourd'hui absentes apparaîtraient ; soit écrire la règle, ici et dans la note : « lues aux
-  sections ; entre deux sections, leur maximum est E-My(x) à la frontière de leur domaine, couvert par E-My ». (b) H-EQ :
-  soit sa limite à une racine de V (lue avec τ = 0, elle vaut H-DEV/H-SIGMA : la ligne devient son vrai maximum, contre
-  F4 — « 209 % au lieu de 21 % »), soit F4 gardé avec un seuil qui couvre l'arrondi (|V| ≤ NEGLIGEABLE × le plus grand
-  |V| de la combinaison), la règle écrite (le maximum entre deux sections est H-DEV/H-SIGMA). Dans les deux cas : ces
-  barres en test (l'IPE 80 ci-dessus à 0,001, 0,0021 et 0,0037 kN donne la même ligne H-EQ), et une mutation qui retire
-  les sections nouvelles rougit.
+  méthode ELS baisse : H-EQ (la contrainte équivalente) n'est lue que là où l'effort tranchant est réel (audit du
+  28/11/2026, F4). La racine de V, arrondie au micromètre, y laissait 3·10⁻⁷ kN : H-EQ s'y calculait, au taux de H-SIGMA
+  ou de H-DEV (τ y est nul) ; arrondie à 10⁻⁹ m, elle n'y laisse plus que |q|·δx — 6 barres des suites et 17 des 400 ont
+  perdu ce calcul (de −0,0007 % à −13,3 % sur la ligne H-EQ), sans changer ni le taux de la méthode ni le statut.
+- **H-EQ à une racine de V : nulle POUR LE MOTEUR** (décision du chef de lot du 17/12/2026 ; le sens de F4 gardé). Une
+  racine de V rendue par le chercheur d'extrêmes est arrondie à δx = 10⁻⁹ m : le reste |q|·δx atteint quelques 10⁻⁹ kN,
+  au-dessus du seuil absolu de F4 (10⁻⁹ kN), et la ligne H-EQ dépendait de ce reste — IPE 80 S355 sur deux appuis de 6 m,
+  G = Q = 5 kN/m, poids propre, une ponctuelle de plus dans G en 1 m : 5 799,6 % (à la racine, pour 0,001 et 0,0037 kN) ou
+  3 222,5 % (en x = 1 m, pour 0,0021 et 0,0042 kN), d'un gramme à l'autre. LA RÈGLE : la méthode ELS vérifie une section
+  avec V = 0 quand |V| ≤ |q(x)|·δx + NEGLIGEABLE·max|V| de la combinaison (`moteur._V_cisaille` ; |q(x)|, la densité de
+  charge lue des deux côtés, `statique.Combinaison.densite` ; δx, `statique.DX_RACINE`, l'arrondi des abscisses du
+  chercheur) : le reste d'une racine arrondie, et le bruit de la somme des cas. Là, H-EQ ne se calcule pas : elle y
+  vaudrait H-SIGMA de la même section (τ = 0), PUBLIÉE exactement — rien n'est perdu ; entre deux sections, le plus grand
+  σ_eq est sa limite à la racine de V, cette même H-SIGMA (ou H-DEV). Le critère est MESURÉ (17/12/2026, sur les
+  35 668 côtés de sections ELS des barres des suites et des 400 tirées) : il rend nulles toutes les racines de V du
+  chercheur (3 324 ; le plus grand reste à 0,34 fois le seuil) et les côtés déjà nuls au sens de F4, AUCUN
+  autre ; le plus petit V réel est à 2 114 fois le seuil. Il donne exactement ce que donnerait la provenance de la
+  section (une racine de V), et couvre de plus le bruit d'une section que le chercheur ne range pas parmi les racines
+  (une rupture où V s'annule). (Écartée : la limite à la racine, H-EQ ≥ H-SIGMA partout — elle défaisait F4, « 209 % au lieu de 21 % », et la
+  définition du classeur, où H-EQ n'existe que là où la section est cisaillée.) Ses effets, mesurés le 17/12/2026 : la
+  ligne H-EQ change sur 29 barres des suites et 41 des 400 — toujours vers le taux d'une section cisaillée (de
+  −53,2 % à −0,000 01 %) ; aucun statut ne bouge, aucun taux de méthode (au dernier chiffre près : sur 16 barres, la
+  méthode était gouvernée par H-EQ calculée à la racine, à la valeur de H-DEV ; elle l'est maintenant par H-DEV). Garde :
+  `tests/test_barre_els_semelle.py` § 7 (l'IPE 80 ci-dessus : la même ligne H-EQ, en x = 1 m, de 0,001 à 0,0042 kN).
+- **Les critères d'interaction, là où l'interaction AGIT** (décision du chef de lot du 17/12/2026, sur la mesure de la
+  relecture). OÙ CHACUN SE LIT : E-MV, E-NM et A-VbM aux sections de l'Eurocode 3 (`statique.sections`), H-EQ aux
+  sections de la méthode ELS. (1) Les BORNES des tronçons d'effort normal (N par tronçon) sont des sections, avec leurs
+  DEUX côtés (`statique.Combinaison.bornes_N`, `cotes_n`) : N y saute, et E-NM y porte tout son N — un vrai maximum, que
+  (6.61) ne couvre pas en général (k_yy, χ) : la seule part possiblement NON CONSERVATIVE du constat. Avant, E-NM y
+  manquait : IPE 300 S235 sur deux appuis de 6 m, G = Q = 5 kN/m, N = 30 kN sur [0 ; 2 m] dans G — E-NM absente, 40,15 %
+  en x = 2 m (côté gauche) maintenant. (2) À la FRONTIÈRE de leur domaine — |V| = 0,5·V_pl,Rd pour E-MV (ρ = 0),
+  η̄₃ = 0,5 pour A-VbM ((2η̄₃ − 1)² = 0) —, le terme d'interaction s'annule : le critère y ÉGALE son critère de base au même
+  point (E-My(x) ; η̄₁(x) ≤ E-My(x)), publié exactement. Ces abscisses ne deviennent PAS des sections : une ligne
+  d'interaction qui recopierait E-My ne dirait rien de l'interaction, et « E-MV 128 % » ferait croire que le cisaillement
+  fait défaut. (3) Au-delà de V_pl,Rd, E-Vz (exacte) dit déjà « non conforme ». LA MESURE DE LA RELECTURE (17/12/2026,
+  avant la règle) : 400 barres tirées au hasard (graine 11), 1 314 barres des suites (1 039 lues ; 30 refusées par le
+  moteur ; 245 à efforts imposés, NON lues : un diagramme imposé n'a pas d'« entre deux sections ») et 60 barres à âme
+  élancée ; chaque intervalle entre deux sections, chaque combinaison : 64 lectures, puis la section d'or jusqu'à 10⁻⁹ m
+  (environ 1 h 05 de calcul ; outils hors dépôt). BORNE MESURÉE : E-My, E-Vz, H-DEV et H-SIGMA sont exacts — leur maximum
+  entre deux sections ne dépasse pas le publié de plus de 2,1·10⁻¹⁵ relatif ; relu aux sections, l'évaluateur redonne le
+  publié. 72 lignes d'interaction sous leur maximum entre deux sections, sur 1 774 barres — E-MV 66 (absente 58,
+  « non conforme » sans taux 1, publiée plus basse 7), E-NM 4 (absente), A-VbM 2 (absente) — ; AUCUNE ne change un
+  verdict ni un taux de méthode. Le plus grand écart : HEA 200, appuis 7,068 m + débord 0,324 m (barre tirée n° 104) —
+  E-MV publiée 43,15 % en x = 6,797 m, 128,33 % à la frontière x = 6,182 m (1,35·G + 1,5·Q1), où elle égale E-My(x),
+  couverte par E-My (264,67 %) ; E-Mb (401,27 %) gouverne. Les 16 barres où V atteint V_pl,Rd entre deux sections sont déjà
+  non conformes par E-Vz (107 à 363 %). CE QUI RESTE APRÈS (1), rejoué le 17/12/2026 avec les mêmes outils sur le moteur
+  corrigé — 1 499 barres lues (les 400 tirées, 1 039 des suites, 60 à âme élancée ; les barres à efforts imposés,
+  toujours non lues) : E-NM, plus aucun écart (les 4 sont levés par (1)) ; E-MV, 66 lignes sous leur maximum entre deux
+  sections — 50 à la frontière |V| = 0,5·V_pl,Rd, où E-MV égale E-My(x) (à 10⁻¹² près, et même exactement ; pour une, le
+  relevé de la relecture s'arrêtait 4 mm avant la frontière, où E-MV = E-My(x) = 359,87 %), et 16 où V atteint V_pl,Rd
+  entre deux sections (E-MV → ∞ ; E-Vz, exacte, y dit déjà « non conforme », de 107,6 à 363,3 %) ; A-VbM, 2, à la
+  frontière η̄₃ = 0,5 (A-VbM = η̄₁(x) ≤ E-My(x)) ; H-EQ, 842 lignes sous leur maximum entre deux sections, chacune au
+  plus égale à H-SIGMA ou H-DEV publiés (sa limite à la racine de V). AUCUN écart à l'intérieur d'un domaine ; aucun
+  verdict, aucun taux de méthode ne bouge ; relu aux sections, l'évaluateur redonne le publié sur toutes. Les effets de
+  (1) : E-NM apparaît
+  sur 4 barres des suites (40,15 %, les quatre états de la barre ci-dessus) ; leur ligne H-EQ monte de 14,59 à 76,09 %
+  (la nouvelle section, cisaillée, x = 2 m ; H-SIGMA, 84,75 %, gouverne toujours) ; aucune des 400 barres tirées ne
+  change (sans N par tronçon) ; aucun statut, aucun taux de méthode. Garde : `tests/test_barre_extremes.py` (D2) — chaque
+  côté de chaque borne d'un tronçon de N est vérifié avec son N ; à la frontière, E-MV = E-My(x) et A-VbM = η̄₁(x) à 10⁻¹²
+  près (la barre n° 104 ; une IPE 750x134 S460 de 5,065 m).
 - Eurocode 3 : la SECTION dans chaque section à vérifier, avec les
   efforts qui s'y trouvent ENSEMBLE ; la BARRE par tronçon de déversement, sous le diagramme réel (M_cr numérique,
   charges à leur niveau). k_c n'est lu dans le tableau 6.6 que si le tronçon EST un de ses cas ; C_my,0 par la formule
@@ -1665,7 +1688,7 @@ retire sa correction — essai fait sur une copie des fichiers).*
 | BSF-04 (stabilité) | Deux blocs « M_cr » (586,2 et 543,1 kN·m) dans la même vérification | le bloc du solveur s'appelle « M_cr,solveur » quand la formule est retenue | un seul « M_cr », celui de λ̄_LT |
 | BSF-05 (stabilité) | (E.1) imprimée avec « (1 / 1)² » et « (0 × 0 − 0 × 0)² », un facteur d'unités nu « ·10 » | gabarit `p_M_cr_E1_simple` (C₂·z_g = C₃·z_j = 0) ; « *10 » → « *1e1 » | la ligne ne porte plus de terme nul |
 | BSF-06 (stabilité) | La décision n° 12 n'était écrite que dans le code | § 5.6 ci-dessus, docstring de ec3_deversement | — |
-| F4 | H-EQ suivait un V de bruit (−1,1·10⁻¹³ kN à mi-portée) | un V de moins de 10⁻⁹ kN est nul pour la méthode ELS | barre neuve IPE 220 : H-EQ 209,0 % à 3 m → 21,4 % à l'appui ; verdict inchangé |
+| F4 | H-EQ suivait un V de bruit (−1,1·10⁻¹³ kN à mi-portée) | un V de moins de 10⁻⁹ kN est nul pour la méthode ELS (depuis le 17/12/2026 : nul pour le moteur, |V| ≤ |q(x)|·δx + 10⁻⁹·max|V| — « H-EQ à une racine de V », § 9) | barre neuve IPE 220 : H-EQ 209,0 % à 3 m → 21,4 % à l'appui ; verdict inchangé |
 | F5 | N_Ed ≥ N_cr : seul E-661 refusé, E-662 gardait le taux d'une combinaison moins chargée | E-661 ET E-662 refusés sans taux, message chiffré (« N_Ed = 420,0 kN ≥ N_cr,z = 347,6 kN : la barre flambe ») ; la comparaison : une vérification refusée sans taux l'emporte (comme `resultat.synthese`) | « Flexion composée » 136 % → refusée sans taux |
 | F6 | Traction : le message annonçait σ = N/A + M/W | « σ = |N|/A + M/(φ_ed·W), déversement compté » ; P_cr retirés de la fenêtre en traction | HEB 200, N −300, M_y 20 : le texte dit 89,4 N/mm² (57,1 %), ce que fait le calcul |
 | F7 | L_cr = 0 accepté sans un mot | hypothèse « L_cr,a = 0 : axe tenu en continu, flambement non vérifié » dans les deux méthodes ; la ligne ELS titrée « Compression, axe z-z tenu » | — |
