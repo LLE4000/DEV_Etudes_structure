@@ -595,6 +595,13 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 [data-theme="dark"] { --vrf: #E0A33C; --vrf-fond: #3A2C10; --vrf-encre: #F2C46B; }
 .status.v, .chip.v { background: var(--vrf); color: #fff; }
 .pct.v, .el .l2 .pct.v { color: var(--vrf); }
+/* (17/12/2026) la JAUGE d'une ligne porte la couleur de son niveau (tests/test_jauges_couleurs.py : chaque classe qu'une jauge
+   peut porter avec un taux a la sienne) : « v », À VÉRIFIER — une ligne LIMITE des fondations de grue —, la couleur de son mot ;
+   « c », une part donnée pour information — l'enrobage d'un essai au feu —, celle de son taux (.pct.c). La charte (css/charte.css,
+   la copie de site/maquettes/charte.css) ne colore que r, f, p : sans ces deux règles, la jauge se dessinait dans la couleur de sa
+   piste, invisible. */
+.bar b.v { background: var(--vrf); }
+.bar b.c { background: var(--ink-3); }
 
 /* ---------------------------------------------------------------- le téléphone : rien de ces barres ailleurs */
 .mmenu[hidden], .mchip[hidden] { display: none !important; }

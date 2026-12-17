@@ -3,9 +3,10 @@
 DE NIVEAU que le code de l'écran peut poser sur une jauge qui porte un taux a sa couleur de fond dans les feuilles du site.
 
 Le défaut d'origine : la jauge d'une ligne « LIMITE » des fondations de grue (FGE-05) était INVISIBLE — l'écran lui posait
-la classe « v » (MO.WARN → « v », api_web/fondation_grue.py ; « À vérifier » dans api_web/commun.STATUTS), et
-site/web/css/charte.css ne colorait que « .bar b.r », « .bar b.f » et « .bar b.p ». La jauge se dessinait dans la couleur de
-sa piste.
+la classe « v » (MO.WARN → « v », api_web/fondation_grue.py ; « À vérifier » dans api_web/commun.STATUTS), et la charte
+(site/web/css/charte.css, la copie de site/maquettes/charte.css que la construction pose) ne colorait que « .bar b.r »,
+« .bar b.f » et « .bar b.p ». La jauge se dessinait dans la couleur de sa piste. Les règles des niveaux que la charte ne
+connaît pas vivent dans site/web/css/site.css (« v » : .status.v, .chip.v, .pct.v… et la jauge).
 
 CE QUE LA GARDE BALAIE, sans liste écrite à la main : TOUS les appels des deux lignes à jauge du code commun
 (``commun.ligne_res``, ``commun.ligne_verif``) dans api_web/*.py, lus dans l'arbre syntaxique. Pour chaque appel, l'argument
@@ -20,8 +21,8 @@ Chaque classe qui peut porter un taux doit avoir, dans site/web/css/*.css, une r
 Le harnais lit la même jauge comme l'œil la voit (site/web/verifier_site.js, contrôle FGE-05 : largeur rendue, couleur
 calculée autre que celle de la piste).
 
-MUTATIONS (17/12/2026, dans une copie) : la règle « .bar b.v » retirée → cette garde rougit (et le contrôle FGE-05 du
-harnais) ; « .bar b.c » retirée → rougit (la part de l'enrobage d'un essai au feu, classe « c » avec un taux).
+MUTATIONS (17/12/2026, dans une copie) : la règle « .bar b.v » retirée de site.css → cette garde rougit (et le contrôle
+FGE-05 du harnais) ; « .bar b.c » retirée → rougit (la part de l'enrobage d'un essai au feu, classe « c » avec un taux).
 
     /usr/bin/python3.12 tests/test_jauges_couleurs.py
 """
