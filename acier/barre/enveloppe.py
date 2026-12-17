@@ -65,8 +65,9 @@ class Enveloppe:
         self.corrections: Dict[str, Dict] = {}         # les corrections des classeurs qui ont joué (méthode ELS)
 
     def verser(self, r: Dict, ou: Dict, prefixes: Optional[Sequence[str]] = None, sauf: Optional[Sequence[str]] = None) -> None:
-        """Verse le résultat ``r`` d'une méthode, trouvé ``ou`` ({"combinaison", "x" | "troncon"}) ; ``prefixes`` : ne
-        garder que ces vérifications ; ``sauf`` : les écarter."""
+        """Verse le résultat ``r`` d'une méthode, trouvé ``ou`` ({"combinaison", "x" | "troncon"} ; la méthode ELS y joint
+        l'« intervalle » de déversement de la section, lot DH, K7.3) ; ``prefixes`` : ne garder que ces vérifications ;
+        ``sauf`` : les écarter."""
         blocs = {f["cle"]: f for f in r["calcul"]}
         gardees = []
         for v in r["verifications"]:
@@ -202,6 +203,10 @@ class Enveloppe:
             v["formules"] = [f"{id_}/{b['cle']}" for b in o["blocs"]]
             v["messages"] = list(v["messages"])
             v.update({"combinaison": o["ou"]["combinaison"], "x": o["ou"].get("x"), "troncon": o["ou"].get("troncon")})
+            if o["ou"].get("intervalle"):
+                # (lot DH, K7.3) la méthode ELS : l'INTERVALLE de déversement de l'occurrence — les deux points tenus de sa
+                # semelle comprimée qui encadrent la section, la semelle, L_d (m) —, celui dont la note et l'écran écrivent L_d
+                v["intervalle"] = dict(o["ou"]["intervalle"])
             calcul += [dict(b, cle=f"{id_}/{b['cle']}") for b in o["blocs"]]
             verifs.append(v)
         s = RE.synthese(verifs)

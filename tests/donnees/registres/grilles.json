@@ -4,9 +4,6 @@
  "base": "38a8e33",
  "ecrit_par": "outils/registres_gardes.py (hors suite)",
  "entrees": [
-  {"cle": "acier/barre/moteur.py · _Lc_historique · all", "n": 2, "retiree_par": "en attente de Q5 (méthode ELS : le signe de M lu en 23 points décide du maintien d'une semelle)", "lieux": [
-     {"ligne": 426, "source": "all((m >= -EPS for m in Ms))"},
-     {"ligne": 426, "source": "all((m <= EPS for m in Ms))"}]},
   {"cle": "beton/fondation_grue/classeur.py · semelles8 · max", "n": 3, "retiree_par": "en attente de Q6 (fondations de grue : M de la semelle en 101 points, comme le classeur)", "lieux": [
      {"ligne": 586, "source": "max(Mt)"},
      {"ligne": 587, "source": "max(Mt)"},

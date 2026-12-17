@@ -15,9 +15,29 @@ combinaisons (combinaisons.py), puis cherche, vérification par vérification, l
         travée), avec les efforts qui s'y trouvent ENSEMBLE, des deux côtés d'un saut ;
         la BARRE par tronçon de déversement : flambement sous N, déversement sous le diagramme réel du tronçon
         (M_cr numérique, charges à leur niveau), flexion composée avec le plus grand moment du tronçon.
-    Méthode historique : pour chaque combinaison de service (G + ΣQ) — dans chaque section à vérifier et aux deux
-        bouts de chaque tronçon, avec la longueur de déversement L_c de son tronçon (à une frontière : le côté gauche
-        avec le tronçon de gauche, le côté droit avec celui de droite).
+    Méthode historique : pour chaque combinaison de service (G + ΣQ) — dans chaque section à vérifier, aux deux
+        bouts de chaque tronçon et aux maintiens d'une seule semelle, chaque section avec SON moment et la longueur de
+        déversement L_d de SA semelle comprimée (``_Lc_historique``, ci-dessous ; à une frontière de tronçons : le côté
+        gauche avec le tronçon de gauche, le côté droit avec celui de droite).
+
+LE MAINTIEN D'UNE SEULE SEMELLE dans la méthode ELS (lot DH, K7.3 ; décision du bureau du 16/12/2026 — « Chaque zone de
+même signe est vérifiée avec son propre moment et la longueur entre les maintiens de SA semelle comprimée. Le taux ne saute
+plus et suit la mécanique. » —, lue SECTION PAR SECTION) : dans un tronçon (entre deux sections tenues : appuis, fourches,
+encastrements, maintiens complets), chaque section est vérifiée avec son moment et le L_d de sa semelle comprimée — celle
+que le SIGNE de M comprime de ce côté de la section (M ≥ 0 : la haute ; l'effort normal ne change pas la règle ; un M de
+l'ordre du bruit, |M| ≤ NEGLIGEABLE × le plus grand |M| de la combinaison, est nul : la haute, sans effet sur le taux).
+Les points tenus d'une semelle sont les deux bouts du tronçon et les maintiens de CETTE semelle ; un point d'inflexion
+(M = 0) n'en est pas un. L_d d'une section = la longueur de l'intervalle entre les deux points tenus consécutifs de sa
+semelle qui l'ENCADRENT, jamais coupé à une racine de M ; à un point tenu, ses deux côtés — le gauche avec l'intervalle de
+gauche, le droit avec celui de droite. Les sections vérifiées gagnent les abscisses des maintiens d'une seule semelle, des
+deux côtés : le plus grand |M| d'un intervalle tombe souvent sur l'un d'eux (sans elles, la règle serait NON
+CONSERVATIVE : IPE 300 de 6 m, G = Q = 5 kN/m, maintiens hauts à 2,5 et 3,5 m, 62,98 % au lieu de 78,79 %). Une section
+où M est nul reste vérifiée (H-EQ, H-SIGMA, l'effort normal : à un appui simple, M = 0 et V est maximal). Le bout LIBRE
+d'une console ou d'un débord garde sa longueur imposée (``_libres``). Chaque vérification rendue garde son tronçon et son
+INTERVALLE (les deux points tenus qui l'encadrent, la semelle comprimée, L_d) : la note et l'écran écrivent le L_d de
+l'occurrence qui gouverne. Avant : le signe du moment lu en 23 points du tronçon décidait de TOUS ses maintiens d'une seule
+semelle, et le plus long intervalle servait à toutes ses sections — une zone négative plus courte que L/24 n'était pas
+vue, une plus longue faisait tomber les maintiens du tronçon entier, et le taux sautait (docs/acier/BARRES_ACIER.md § 9).
 
 L'enveloppe garde, pour chaque vérification, où elle a été trouvée (la combinaison, l'abscisse ou le tronçon) et les
 formules de CETTE occurrence : la note imprime ce qui a décidé.
@@ -59,7 +79,6 @@ from . import statique as ST
 from .enveloppe import IDS_BARRE, ORDRE, Enveloppe          # noqa: F401 — ORDRE, relu par les tests
 
 POINTS_DIAGRAMME = 40            # points par travée des enveloppes rendues pour le dessin (le tracé ; leurs extrêmes : le chercheur)
-BALAYAGE_TRONCON = 24            # points par tronçon du signe du moment de la méthode ELS (_Lc_historique)
 EPS = 1e-9
 SAUT = 1e-9                      # l'écart relatif entre les lectures de gauche et de droite qui fait un saut de diagramme
 # la FLÈCHE DE SERVICE, zone par zone (décisions du propriétaire : le 14/12/2026, « chaque zone est rapportée à sa
@@ -412,37 +431,74 @@ def _kc_tableau(b: Dict, cas: Sequence[Dict], facteurs: Sequence[float], tr: Dic
     return DV.kc_portee(b["modele"], charges, L)
 
 
-def _Lc_historique(comb: ST.Combinaison, tr: Dict, xs: Sequence[float], impose: Optional[float] = None) -> float:
-    """La longueur de déversement de la méthode historique sur le tronçon (m) : la plus grande distance entre deux
-    points où la semelle COMPRIMÉE est tenue. Un maintien d'une seule semelle ne compte que si elle est comprimée sur
-    tout le tronçon (moment d'un seul signe). Un tronçon à bout LIBRE (``impose``, m — ``_libres``) : le bout libre n'est
-    pas une section tenue — la longueur de flambement de son bout libre, maintiens intermédiaires non comptés : hypothèse
-    prudente, À VÉRIFIER (intégration du lot B : le bout libre comptait comme un maintien, L_d = la longueur de la console)."""
+def semelle_els(M: float, seuil: float = 0.0) -> str:
+    """La semelle COMPRIMÉE d'une section dans la méthode ELS (« haut », « bas ») : celle que le SIGNE de M comprime de ce
+    côté de la section (M ≥ 0 : la haute — décision du bureau du 16/12/2026, lot DH, K7.3) ; l'effort normal ne change pas la
+    règle (σ_x = N/A + M·z/I_y : la semelle la PLUS comprimée est toujours celle que M comprime). Un M de l'ordre du bruit
+    (|M| ≤ ``seuil`` : NEGLIGEABLE × le plus grand |M| de la combinaison) est nul — la haute : sans effet sur le taux."""
+    return "bas" if M < -seuil else "haut"
+
+
+def points_tenus(tr: Dict, semelle: str) -> List[float]:
+    """Les points (m) où la semelle ``semelle`` est TENUE dans le tronçon ``tr`` (statique.troncons) : ses deux bouts — des
+    sections tenues — et les maintiens de CETTE semelle (cote z > 0 : la haute ; z < 0 : la basse). Une abscisse qui porte un
+    maintien « haut » et un « bas » est tenue pour les deux semelles ; un point d'inflexion (M = 0) N'EST PAS un point tenu."""
+    a, haute = tr["x1"], semelle == "haut"
+    return sorted({tr["x1"], tr["x2"]} | {round(a + x_mm / 1e3, 9) for x_mm, z in tr["maintiens"] if (z > 0.0 if haute else z < 0.0)})
+
+
+def _Lc_historique(tr: Dict, x: float, cote: str, M: float, impose: Optional[float] = None, seuil: float = 0.0) -> List[Dict]:
+    """Les INTERVALLES de déversement de la méthode ELS qui vérifient le côté ``cote`` (« g », « d » ; « gd » : les deux,
+    rien n'y saute) de la section ``x`` du tronçon ``tr``, sous le moment ``M`` de ce côté (kN·m) — section par section
+    (lot DH, K7.3 ; décision du bureau du 16/12/2026) : [{"x1", "x2" (m : les deux points tenus de la semelle comprimée qui
+    ENCADRENT la section), "semelle" (``semelle_els``), "L_d" (m)}]. L_d = la longueur de cet intervalle, jamais coupé à une
+    racine de M (``points_tenus`` : une inflexion n'est pas tenue) ; à un point tenu, ses DEUX côtés — le gauche avec
+    l'intervalle de gauche, le droit avec celui de droite (« gd » rend alors les deux intervalles : la section est vérifiée
+    deux fois) ; à un bout du tronçon, le seul intervalle qui y touche. Un tronçon à bout LIBRE (``impose``, m —
+    ``_libres``) : le bout libre n'est pas une section tenue — la longueur de flambement de son bout libre, maintiens
+    intermédiaires non comptés, pour toutes ses sections : hypothèse prudente, À VÉRIFIER (intégration du lot B : le bout
+    libre comptait comme un maintien, L_d = la longueur de la console) ; l'intervalle est alors le tronçon entier."""
+    semelle = semelle_els(M, seuil)
     if impose is not None:
-        return impose
-    a, b = tr["x1"], tr["x2"]
-    pts = [a + (b - a) * i / BALAYAGE_TRONCON for i in range(1, BALAYAGE_TRONCON)]
-    Ms = [comb.M(x) for x in pts]
-    haut, bas = all(m >= -EPS for m in Ms), all(m <= EPS for m in Ms)
-    tenus = [a, b]
-    for x_mm, z in tr["maintiens"]:
-        if (z > 0 and haut) or (z < 0 and bas):
-            tenus.append(a + x_mm / 1e3)
-    tenus.sort()
-    return max(v - u for u, v in zip(tenus, tenus[1:]))
+        return [{"x1": tr["x1"], "x2": tr["x2"], "semelle": semelle, "L_d": impose}]
+    pts = points_tenus(tr, semelle)
+    paires = list(zip(pts, pts[1:]))
+    gauche = next((p for p in paires if p[0] + EPS < x <= p[1] + EPS), paires[0])      # u < x ≤ v (au bout gauche : le premier)
+    droite = next((p for p in paires if p[0] - EPS <= x < p[1] - EPS), paires[-1])     # u ≤ x < v (au bout droit : le dernier)
+    choix = {"g": [gauche], "d": [droite], "gd": [gauche] if gauche == droite else [gauche, droite]}[cote]
+    return [{"x1": u, "x2": v, "semelle": semelle, "L_d": v - u} for u, v in choix]
 
 
-def _cotes_historique(e: Dict, x: float, Lcs: Sequence[Tuple[Dict, float]]) -> List[Tuple[Tuple[Dict, float], Tuple[float, float]]]:
-    """Les couples (M, V) de la section lue ``e`` (abscisse ``x``), chacun avec le tronçon (et son L_d) qui le vérifie dans
-    la méthode ELS. À la FRONTIÈRE de deux tronçons, le côté gauche se vérifie avec le tronçon de gauche et le côté droit
-    avec celui de droite, même quand le moment est le même des deux côtés : leurs L_d diffèrent (sinon le taux dépend du
-    sens de dessin de la poutre). Ailleurs, le tronçon de la section, pour ses deux côtés (``ST.cotes``)."""
-    gauche = next((t for t in Lcs if t[0]["x1"] + EPS < x <= t[0]["x2"] + EPS), None)
-    droite = next((t for t in Lcs if t[0]["x1"] - EPS <= x < t[0]["x2"] - EPS), None)
+def _sections_els(xs: Sequence[float], trs: Sequence[Dict]) -> List[float]:
+    """Les sections vérifiées par la méthode ELS (m) : celles de la combinaison (``ST.sections`` : ruptures, points demandés,
+    racines et sommets de V, racines de M), les BOUTS de chaque tronçon — un maintien qui n'est ni un appui ni un point de
+    charge borne deux tronçons, et le plus grand moment d'un tronçon peut tomber à son bout — et les abscisses des maintiens
+    d'une seule semelle (lot DH, K7.3) : le plus grand |M| d'un intervalle de déversement tombe souvent sur l'un d'eux."""
+    bouts = {tr[k] for tr in trs for k in ("x1", "x2")}
+    maintiens = {round(tr["x1"] + x_mm / 1e3, 9) for tr in trs for x_mm, _z in tr["maintiens"]}
+    return sorted(set(xs) | bouts | maintiens)
+
+
+def _echelle_M(C: ST.Combinaison) -> float:
+    """Le plus grand |M| de la combinaison sur la barre (kN·m) — exact : lu aux points du chercheur d'extrêmes où M peut être
+    extrême (ruptures, des deux côtés, et racines de V ; lot DH, K7.1)."""
+    R = C.recherche()
+    return max((abs(m) for k in range(len(R.travees)) for m, _x in R.lectures(k, "M")), default=0.0)
+
+
+def _cotes_historique(e: Dict, x: float, trs: Sequence[Dict]) -> List[Tuple[Dict, str, Tuple[float, float]]]:
+    """Les couples (M, V) de la section lue ``e`` (abscisse ``x``), chacun avec le tronçon qui le vérifie dans la méthode
+    ELS et son CÔTÉ (« g », « d » ; « gd » : un seul couple pour les deux côtés, rien n'y saute). À la FRONTIÈRE de deux
+    tronçons, le côté gauche se vérifie avec le tronçon de gauche et le côté droit avec celui de droite, même quand le moment
+    est le même des deux côtés : leurs L_d diffèrent (sinon le taux dépend du sens de dessin de la poutre). Ailleurs, le
+    tronçon de la section : un couple par côté quand M ou V y saute (``ST.cotes``), sinon un seul."""
+    gauche = next((t for t in trs if t["x1"] + EPS < x <= t["x2"] + EPS), None)
+    droite = next((t for t in trs if t["x1"] - EPS <= x < t["x2"] - EPS), None)
     if gauche is not None and droite is not None and gauche is not droite:
-        return [(gauche, (e["M_g"], e["V_g"])), (droite, (e["M_d"], e["V_d"]))]
-    t = gauche or droite or Lcs[-1]
-    return [(t, mv) for mv in ST.cotes(e, EPS)]
+        return [(gauche, "g", (e["M_g"], e["V_g"])), (droite, "d", (e["M_d"], e["V_d"]))]
+    t = gauche or droite or trs[-1]
+    mvs = ST.cotes(e, EPS)
+    return [(t, "gd", mvs[0])] if len(mvs) == 1 else [(t, "g", mvs[0]), (t, "d", mvs[1])]
 
 
 def _N_historique(C: ST.Combinaison, x: float) -> List[float]:
@@ -712,26 +768,27 @@ def _chargee(b: Dict, s: Dict) -> Dict:
             C = ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas)
             combs.append(C)
             xs = ST.sections(b, C, pts)
-            Lcs = [(tr, _Lc_historique(C, tr, xs, libres.get(i))) for i, tr in enumerate(trs)]
-            # les BOUTS de chaque tronçon sont des sections vérifiées : un maintien qui n'est ni un appui ni un point de
-            # charge borne deux tronçons, et le plus grand moment d'un tronçon peut tomber à son bout
-            for x in sorted(set(xs) | {tr[k] for tr in trs for k in ("x1", "x2")}):
+            seuil = ST.NEGLIGEABLE * _echelle_M(C)       # un M de l'ordre du bruit n'a pas de signe (semelle_els)
+            # (lot DH, K7.3) chaque section avec SON moment et le L_d de SA semelle comprimée : les sections de la combinaison,
+            # les bouts des tronçons et les maintiens d'une seule semelle (_sections_els) ; à un point tenu, ses deux côtés
+            for x in _sections_els(xs, trs):
                 Ns = _N_historique(C, x)                 # (N par tronçon : la section à SON N, et au plus grand de la barre)
-                for (tr, Lc), (M, V) in _cotes_historique(C.lire(x), x, Lcs):
-                    for N in Ns:
-                        if abs(M) < EPS and abs(V) < EPS and abs(N) < EPS:
-                            continue
-                        semelle, _ = semelle_comprimee(s, N, M)
-                        dv = dict(_deversement_historique(b, Lc * 1e3, trs.index(tr) in libres, niveau_els), semelle=semelle)
-                        # (audit du 28/11/2026, F4) un V de bruit numérique (−1·10⁻¹³ kN à mi-portée d'une poutre symétrique)
-                        # n'est pas un cisaillement : sans ce seuil, H-EQ se calculait là, au taux de H-DEV (209 % au lieu de 21 %)
-                        V = 0.0 if abs(V) < EPS else V
-                        r = HI.verifier({"section": s, **fy, "s": h["s"], "P": N * 1e3, "My": M * 1e6, "Vz": V * 1e3, "axes": axes_h,
-                                         "C": {"y": _C_historique(h["C"], DV.GENERAL, 1.0)}, "tolerance": h["tolerance"],
-                                         "deversement": dv})
-                        env.verser(r, {"combinaison": co["nom"], "x": x, "troncon": [tr["x1"], tr["x2"]]})
-                        if trs.index(tr) in libres and any(v["id"] == "H-DEV" and v["statut"] == RE.HORS_DOMAINE for v in r["verifications"]):
-                            hors_libre.append(tr)
+                for tr, cote, (M, V) in _cotes_historique(C.lire(x), x, trs):
+                    i = trs.index(tr)
+                    for iv in _Lc_historique(tr, x, cote, M, libres.get(i), seuil):
+                        for N in Ns:
+                            if abs(M) < EPS and abs(V) < EPS and abs(N) < EPS:
+                                continue
+                            dv = dict(_deversement_historique(b, iv["L_d"] * 1e3, i in libres, niveau_els), semelle=iv["semelle"])
+                            # (audit du 28/11/2026, F4) un V de bruit numérique (−1·10⁻¹³ kN à mi-portée d'une poutre symétrique)
+                            # n'est pas un cisaillement : sans ce seuil, H-EQ se calculait là, au taux de H-DEV (209 % au lieu de 21 %)
+                            V = 0.0 if abs(V) < EPS else V
+                            r = HI.verifier({"section": s, **fy, "s": h["s"], "P": N * 1e3, "My": M * 1e6, "Vz": V * 1e3, "axes": axes_h,
+                                             "C": {"y": _C_historique(h["C"], DV.GENERAL, 1.0)}, "tolerance": h["tolerance"],
+                                             "deversement": dv})
+                            env.verser(r, {"combinaison": co["nom"], "x": x, "troncon": [tr["x1"], tr["x2"]], "intervalle": dict(iv)})
+                            if i in libres and any(v["id"] == "H-DEV" and v["statut"] == RE.HORS_DOMAINE for v in r["verifications"]):
+                                hors_libre.append(tr)
             R = C.recherche()
             for z in zones:                                      # la flèche de service, à titre d'information : la plus grande de
                 # chaque zone, EXACTE (le chercheur d'extrêmes, lot DH, K7.1 : la grille, les sections et les racines de la rotation,

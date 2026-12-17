@@ -173,7 +173,8 @@ n° 5, tranchée le 16/11/2026) :
     σ_adm,d = f_y/s × φ_d        vérification « déversement » : σ_M = M_y/W_y ≤ σ_adm,d (avec son taux)
 
 l = L_d, distance entre maintiens latéraux de la semelle COMPRIMÉE (donnée distincte de L_cr,y et L_cr,z ; barre
-chargée : celle du tronçon) ; b et t_f de la semelle comprimée (un moment positif comprime la semelle haute) ; C_d saisi,
+chargée : section par section, l'intervalle entre les deux points tenus de SA semelle comprimée qui l'encadrent — § 9,
+« Le maintien d'une seule semelle », lot DH, K7.3) ; b et t_f de la semelle comprimée (un moment positif comprime la semelle haute) ; C_d saisi,
 1 par défaut (1 à 3 : borne de saisie du module, À VÉRIFIER). Le 3,9 : √(3π·√2,6) = 3,899 (doc p. 18, torsion de
 Saint-Venant seule, deux semelles égales), gardé comme les classeurs ; la note le dit une fois, dans les hypothèses (barre
 chargée : celles de la ligne qui gouverne, plus celles des lignes des contraintes et du déversement, sans doublon — elles
@@ -1026,8 +1027,80 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   le côté droit avec celui de droite (le moment est le même, pas L_d) : la poutre retournée donne le même taux. Avant le
   lot B, la section frontière prenait le L_d du tronçon de gauche pour ses deux côtés, et le bout d'un tronçon sans
   charge n'était pas vérifié (non conservatif : 2 + 6 m → 173 %, 6 + 2 m → 210 % ; maintiens à 4,5 et 5,5 m d'une poutre
-  de 10 m → 119 % au lieu de 198 %). Un maintien d'une seule semelle ne compte que si elle est comprimée sur tout le
-  tronçon.
+  de 10 m → 119 % au lieu de 198 %). Un maintien d'une seule semelle : section par section (ci-dessous).
+- **Le maintien d'une seule semelle, SECTION PAR SECTION** (lot DH, K7.3 ; décision du bureau du 16/12/2026 — « Chaque
+  zone de même signe est vérifiée avec son propre moment et la longueur entre les maintiens de SA semelle comprimée. Le
+  taux ne saute plus et suit la mécanique. » —, lue section par section ; `moteur.semelle_els`, `points_tenus`,
+  `_Lc_historique`, `_sections_els`). Dans un tronçon (entre deux sections tenues : appuis, fourches, encastrements,
+  maintiens complets), CHAQUE SECTION est vérifiée avec SON moment et le L_d de SA semelle comprimée :
+  - la semelle comprimée se lit sur le SIGNE de M de ce côté de la section (M ≥ 0 : la haute) ; l'effort normal ne change
+    pas la règle (σ_x = N/A + M·z/I_y : la plus comprimée est toujours celle que M comprime) ; un M de l'ordre du bruit
+    (|M| ≤ 10⁻⁹ × le plus grand |M| de la combinaison, `statique.NEGLIGEABLE`) est nul : la haute, sans effet sur le taux ;
+  - les points tenus d'une semelle : les deux bouts du tronçon et les maintiens de CETTE semelle (une abscisse qui porte un
+    maintien « haut » et un « bas » est tenue pour les deux) ; un point d'inflexion (M = 0) N'EST PAS un point tenu ;
+  - L_d d'une section = la longueur de l'intervalle entre les deux points tenus consécutifs de sa semelle qui
+    l'ENCADRENT, jamais coupé à une racine de M ; à un point tenu, ses deux côtés — le gauche avec l'intervalle de gauche,
+    le droit avec celui de droite ;
+  - les sections vérifiées gagnent les abscisses des maintiens d'une seule semelle, des deux côtés : le plus grand |M|
+    d'un intervalle tombe souvent sur l'un d'eux. Sans elles, la règle serait NON CONSERVATIVE (IPE 300 de 6 m, G = Q =
+    5 kN/m, poids propre, maintiens hauts à 2,5 et 3,5 m : 62,98 % au lieu de 78,79 %) ;
+  - une section où M est nul reste vérifiée (H-EQ, H-SIGMA, l'effort normal : à un appui simple, M = 0 et V est
+    maximal ; IPE 300 sur 1 m, G = Q = 5 kN/m : H-EQ gouverne à l'appui) ;
+  - le bout LIBRE d'une console ou d'un débord garde sa longueur imposée (`_libres`), pour toutes ses sections.
+  Chaque vérification rendue garde son tronçon et son INTERVALLE (« intervalle » : les deux points tenus qui encadrent la
+  section, la semelle comprimée, L_d, en m) ; l'écran et la note écrivent le L_d de l'occurrence qui gouverne (l'hypothèse
+  « Déversement … : L_d = … m » et λ_e,d), aux trois formats.
+
+  POURQUOI PAS UNE LONGUEUR UNIQUE PAR ZONE (« le plus long intervalle qui rencontre la zone de même signe ») : elle donne
+  à toute la zone l'intervalle qu'une racine de M vient d'effleurer, et le taux saute encore. IPE 300 encastrée en 0,
+  appuyée en 8 m, sans poids propre, G = 5 kN/m, Q = P à 4 m, maintiens bas tous les 0,25 m jusqu'à 1,75 m puis à
+  2,002 m, hauts à 1…7 m : 47,62 % à P = 0,20 kN, 119,85 % à 0,25 kN (L_d de 0,252 à 5,998 m) ; section par section, 47,60
+  → 47,69 % ; à Q nul, le dernier maintien bas à 1,99 puis 2,01 m : 47,24 % les deux fois (118,92 → 47,34 % avec une
+  longueur par zone ; l'ancienne lecture : environ 150 %, L_d = 8 m).
+
+  AVANT : un maintien d'une seule semelle ne comptait que si le moment, lu en 23 points du tronçon (i·L/24), gardait un
+  seul signe sur tout le tronçon — une zone négative plus courte que L/24 n'était pas vue, une plus longue faisait tomber
+  les maintiens du tronçon entier —, et le plus long intervalle servait à toutes ses sections. LE CAS DU SAUT : IPE 300,
+  travée 6 m + débord droit 0,30 m, sans poids propre, G = 5 kN/m sur la travée, Q = P au bout (6,30 m), un maintien
+  haut à 3 m ; sous G + Q, la racine de M est en x0 = 6 − 0,02·P. Jusqu'à P = 12,50 kN, elle est sur le 23e point
+  (5,75 m) ou au-delà : H-DEV 42,40 % (G, x = 3 m, L_d = 3 m) ; dès 12,55 kN, la zone [x0 ; 6] (25 cm, M = −0,3·P ≈
+  −3,77 kN·m à l'appui) est vue : 61,33 % (G + Q, L_d = 6 m ; 61,31 % à 12,6 kN). Section par section, de 12,0 à
+  13,0 kN : H-DEV reste à 42,40 % (G, x = 3 m, L_d = 3 m) ; la zone négative est vérifiée avec SA semelle, la basse,
+  tenue aux seuls bouts (L_d = 6 m : 3,78 kN·m, 11,2 %). La règle « toute zone négative retire le maintien », que le
+  bureau n'a pas retenue, donnerait 61,57 → 61,14 % (66,36 % à P = 1 kN, où la zone n'a que 2 cm).
+
+  DES TAUX PUBLIÉS BAISSENT, par décision du bureau : 61,33 → 42,40 % au-delà de 12,55 kN dans le cas du saut ; et sur un
+  tronçon d'UN SEUL SIGNE aux maintiens inégaux, chaque section prend désormais SON intervalle (le plus long ne sert plus
+  à toutes) : IPE 300 de 6 m, G = Q = 5 kN/m, maintiens hauts à 2,5 et 3,5 m, H-DEV 81,04 → 78,79 % (x = 2,5 m, L_d =
+  2,5 m ; l'ancienne lecture prenait 2,5 m au milieu, où l'intervalle tenu n'a que 1 m). ET UNE LIGNE MONTE : la
+  contrainte équivalente (H-EQ, σ_eq = √(σ² + 3τ²) où σ porte φ_ed) se lit désormais aussi aux abscisses des maintiens ;
+  là où l'effort tranchant n'y est pas nul, elle vaut presque H-DEV en cette section (cas du saut : H-EQ 13,09 → 38,84 %
+  à 12,6 kN, en x = 3 m sous G + Q, où V = −0,05·P ; continue de 39,01 % à 12,0 kN à 38,72 % à 13,0 kN). CE QUE LA
+  RÈGLE A DÉPLACÉ (mesuré le 17/12/2026) — sur 400 barres tirées au hasard (graine 11), H-DEV change sur 56 et BAISSE sur
+  toutes, de −0,002 à −244,5 points : 54 ont un tronçon à maintien d'une seule semelle où M change de signe (l'ancienne
+  lecture y retirait les maintiens du tronçon entier ; IPE 200 continue 5,96 + 8,04 + 6,49 m tenue en haut : 1 024,6 →
+  780,1 %), 2 sont d'un seul signe aux maintiens inégaux (−0,28 et −1,61 point) ; H-EQ change sur 60 (57 baisses, 3
+  hausses de +0,008 à +4,67 points, aux abscisses des maintiens) ; le taux de la méthode baisse sur 58 barres et ne monte
+  sur aucune ; 4 verdicts quittent « non conforme » (105,8 → 98,3 % ; 110,7 → 86,3 %, hors domaine ; 100,1 → 79,4 % ;
+  206,9 → 92,7 %). Sur les 1 295 barres des suites, H-DEV ne bouge qu'au bruit (6 barres, moins de 10⁻⁹ en relatif : les
+  points tenus arrondis à 10⁻⁹ m) ; H-EQ change sur 18 — 14 d'un seul signe aux maintiens inégaux (de −0,74 à +0,91
+  point) et 4 PRS de 28 m tenus en haut tous les 5,6 m (11,10 → 155,90 % en x = 11,2 m, sous H-DEV, 162,38 %, qui
+  gouverne) ; aucun verdict, aucun pied, aucune flèche ne change. L'Eurocode 3, l'âme et la flèche ne bougent sur aucune
+  barre des deux corpus.
+
+  La garde : `tests/test_barre_els_semelle.py` — le cas du saut (12,0 → 13,0 kN par 0,05) et le cas construit (P de 0,05
+  à 0,30 kN ; Q nul, dernier maintien bas à 1,99 puis 2,01 m), sans saut, contre une lecture INDÉPENDANTE de la règle
+  (moment et effort tranchant en forme fermée, intervalles relus, historique.verifier appelé comme le moteur) et une
+  lecture DENSE de H-DEV (1 mm, les deux côtés des points tenus) ; la continuité seule ne voit pas la règle « toute zone
+  négative retire le maintien » (continue sur cet intervalle) : ce sont les valeurs qui la refusent. Mutations jouées
+  dans une copie (17/12/2026), toutes rouges : la lecture en 23 points remise (25 contrôles, et `tests/test_grilles.py`) ;
+  « un seul signe sur tout le tronçon » remis, au signe exact (27 ; la continuité du cas du saut reste verte, ses valeurs
+  rougissent) ; une longueur unique par zone (18 : 47,35 → 120,07 %) ; l'intervalle coupé à la racine de M (2) ; un
+  maintien de l'autre semelle compté (2) ; les abscisses des maintiens retirées des sections (5 : 62,98 %) ; une section
+  où M est nul sautée (1 : H-EQ à l'appui). Le harnais (`site/web/verifier_site.js`, CONFIGS_B « saut », 12,6 kN au bout)
+  lit aux trois formats la ligne « Déversement 42 % … x = 3,00 m », sa fenêtre (η = 42,4 %, λ_e,d sur L_d = 300 cm) et
+  « L_d = 3,00 m » dans « Tout le calcul » ; joué sur le site d'avant, il rougit (« Déversement 61 % … x = 2,87 m »,
+  « L_d = 6,00 m »). `tests/test_grilles.py` refuse le retour d'une lecture sur une grille.
 - Les deux méthodes : un appui à une somme de portées inexacte en binaire (3,37 + 2,18 = 5,550000000000001) est reconnu
   à 10⁻⁹·max(1, L) près (rdm/poutres.py, lot B) ; avant, l'abscisse lue à 5,55 perdait le côté droit de l'appui et le
   moment maximal de la travée suivante (IPE 300, 3,37 + 2,18 + 3,45 m : E-My 27,5 % au lieu de 28,6 %, E-Vz 22,7 % au
@@ -1082,7 +1155,7 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   moteur NOMME la
   zone (`statique["fleche"]` : `valeur`, `x`, `combinaison`, `rapport`, et `origine`, `travee`, `longueur`, `facteur`,
   `L_ref`, `portee`) ; l'écran et la note écrivent la BASE du L, le même texte aux mêmes octets — « L/… » et la base
-  chacun d'un tenant, ses espaces insécables : ni la note ni l'écran étroit ne les coupent (`profil_mots.rapport_fleche`) :
+  chacun d'un tenant, ses espaces insécables : ni la note ni l'écran étroit ne les coupent (`fleche.rapport_fleche`) :
   « 10,5 mm · L/383, L = 2 × 2,00 m » (un débord), « L = 2 × 3,00 m » (une console), « L = L2 = 3,00 m » (une travée
   parmi des travées inégales, numérotée comme le bandeau de la note), « L = 6,00 m » (la travée d'une barre à débord :
   sans elle, au téléphone, sans survol, rien ne dirait si L vaut la travée ou 2 × le débord). La base ne s'écrit pas
@@ -1099,7 +1172,9 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   regarder où elle était — 6 m et un débord droit de 2 m affichait L/574 au lieu de L/383, un débord gauche de 1,50 m
   L/602 au lieu de L/379 (NON CONSERVATIF).
   *Où* : `acier/barre/moteur.py` (`_zones`, `_zone_de`, `_travee_de` — la travée de C_mi,0 lit les mêmes zones —,
-  `_fleche_retenue`) ; `api_web/profil_mots.py` (`longueur_base`, `base_fleche`, `rapport_fleche`) ;
+  `_fleche_retenue`) ; `api_web/fleche.py` (`longueur_base`, `base_fleche`, `rapport_fleche` — depuis le lot DH, 16/12/2026,
+  l'écriture unique du rapport de flèche pour tout le site ; `api_web/profil_mots.py` n'en garde que les enveloppes
+  `base_fleche` et `rapport_fleche`) ;
   `api_web/profil_resultat.py` (`pied`) ; `api_web/note_profil_page.py` (`fleche` : « L/… » et la base d'un tenant).
   *Preuve* : `tests/test_barre_moteur.py` § 11 — contre l'ORACLE `outils/oracle_fleche_zones.py` (déplacements en long
   double et formules fermées, sans le code du moteur ; numpy et scipy, lancé à la main, jamais importé), figé dans
@@ -1125,6 +1200,7 @@ nouvel écran la couvre ; le module « Flambement » reste en l'état (`AMELIORA
 | `api_web/profil_saisie.py` | la colonne de gauche : cinq rubriques — Barre, Charges (ou Efforts), Maintiens et flambement, Appuis (barre chargée qui a un appui simple), Méthodes ; chaque champ du lot C seulement là où il compte |
 | `api_web/profil_resultat.py` | la colonne de droite et les fenêtres de calcul : un verdict par méthode, un bloc par méthode, la comparaison, les paramètres à confirmer |
 | `api_web/profil_mots.py` | les mots et les nombres de l'écran — et de la note |
+| `api_web/fleche.py` | le rapport de flèche « L/… » et sa base, écrits une fois pour tout le site (lot DH, 16/12/2026) : le choix de profilé, la bibliothèque « Autres », le bois |
 | `api_web/dessin_barre.py` | la barre : ses cas de charge, ses appuis, ses maintiens, les enveloppes de M et de V ; les taux de toutes les vérifications |
 | `api_web/dessin_profil.py` | la section à l'échelle (I, H, tubes ronds, carrés, rectangulaires) ; les contraintes dans la section (mise à jour 1) |
 | `api_web/note_profil.py` | la note PDF : son nom, les infos du document, l'appel du générateur (signature inchangée) |
