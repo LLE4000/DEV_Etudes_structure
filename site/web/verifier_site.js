@@ -2137,7 +2137,7 @@ const principal = async () => {
 
   // ---------------------------------------------------------------- fondations de grues : le maximum EXACT publié (lot DH)
   // Décision du bureau du 16/12/2026 : le moment maximal publié est le maximum EXACT, le classeur le lit tous les 5 cm (l'écart
-  // E8 garde sa valeur pour comparaison). FGE-05 — l'exemple Greenwood repris, a = 75,5 cm, poutre support h = 89,43 cm, 12Ø20
+  // E8 garde sa valeur pour comparaison). FGE-05 — l'exemple GWW repris, a = 75,5 cm, poutre support h = 89,43 cm, 12Ø20
   // en bas : le pied de la grue tombe ENTRE deux points du tableau ; le classeur lit 935,66 kN·m (armatures inf. « OK »), le
   // module publie l'exact 937,37 kN·m — armatures inf. « LIMITE ». Ce que l'œil voit, aux trois formats : la ligne des
   // armatures inférieures dit « LIMITE », VU (et non « OK », l'état d'avant), et le verdict la range « À regarder » ; aucune
@@ -2153,10 +2153,10 @@ const principal = async () => {
       g.on('pageerror', (e) => erreursPage.push(e.message));
       g.on('console', (m) => { if (m.type() === 'error') erreursPage.push(m.text().slice(0, 300)); });
       const tranquille = () => g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 90000 });
-      await g.goto(`${BASE}/fondations-grues?chantier=${encodeURIComponent('Greenwood')}&nom=${encodeURIComponent('FGE-05')}`);
+      await g.goto(`${BASE}/fondations-grues?chantier=${encodeURIComponent('GWW')}&nom=${encodeURIComponent('FGE-05')}`);
       await pretEcran(g);
       if (tel) { await g.click('.mtabs [data-onglet="donnees"]'); await g.waitForTimeout(250); }
-      // le classeur de Greenwood repris (« Reprendre »), puis les trois saisies, chacune dans sa rubrique ouverte
+      // le classeur GWW repris (« Reprendre »), puis les trois saisies, chacune dans sa rubrique ouverte
       await g.selectOption('#donnees select[data-chemin="exemple"]', 'GWW');
       await tranquille();
       await g.waitForTimeout(200);
@@ -2182,7 +2182,7 @@ const principal = async () => {
           verdict: v ? v.textContent.replace(/\s+/g, ' ').trim() : null,
           champs: ['dist_a', 'support/h', 'support/inf/0/n'].map((k) => (document.querySelector(`#donnees input[data-chemin="${k}"]`) || {}).value) };
       }, [L, VIS]);
-      verif(`fondations de grues · ${fmt} : FGE-05 (Greenwood, a = 75,5 cm, h = 89,43 cm, 12Ø20) — la ligne des armatures inférieures dit « LIMITE », VU `
+      verif(`fondations de grues · ${fmt} : FGE-05 (classeur GWW, a = 75,5 cm, h = 89,43 cm, 12Ø20) — la ligne des armatures inférieures dit « LIMITE », VU `
         + '(le maximum exact, 937,37 kN·m ; le classeur, lu tous les 5 cm, dirait « OK ») ; le verdict la range « À regarder » ; aucune erreur JavaScript',
       lu.ligne && lu.motVu && lu.mot === 'LIMITE' && lu.dedans && /armatures inf\. \(poutre support\) : LIMITE/.test(lu.verdict || '')
         && JSON.stringify(lu.champs.map((x) => (x || '').replace(/[\s  ]/g, ''))) === JSON.stringify(['75,5', '89,43', '12']) && !erreursPage.length,

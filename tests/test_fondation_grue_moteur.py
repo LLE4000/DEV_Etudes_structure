@@ -351,7 +351,7 @@ def controles(mods) -> list:
             r.append("écart E10 (semelle du côté b) : quatre semelles et a ≠ b seulement")
         if "E8" not in codes("BASE", dist_a=47.0) or "E8" in eb:
             r.append("écart E8 (maximum lu tous les 5 cm) : quand le pied n'est pas sur le pas du tableau")
-        # (décision du bureau du 16/12/2026) FGE-05 — Greenwood, a = 75,5 cm, h = 89,43 cm, 12Ø20 : le pied de la grue
+        # (décision du bureau du 16/12/2026) FGE-05 — classeur GWW, a = 75,5 cm, h = 89,43 cm, 12Ø20 : le pied de la grue
         # tombe ENTRE deux points du tableau (x = 0,955 m depuis l'appui A du sous-cas A.a, entre 0,95 et 1,00 m). Le
         # classeur lit 935,66 kN·m (nommé), le module publie l'exact 937,37 kN·m ; armatures inf. : OK au classeur,
         # LIMITE publié ; E8 le dit et ne « change » plus le verdict ; la ligne s'écrit au pied, x = 0,955 m
