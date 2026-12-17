@@ -385,7 +385,9 @@ def _ecrire_armatures(el: Dict, ch: List[str], valeur) -> None:
         x = _nombre(valeur, "l'enrobage")                                            # (saisi en cm)
         if not PR.ENROBAGE_MIN * 100 - 1e-9 <= x <= PR.ENROBAGE_MAX * 100 + 1e-9:   # (le refus en cm : SAF-E08)
             raise ValueError(f"l'enrobage doit être entre {C.nb(PR.ENROBAGE_MIN * 100)} et {C.nb(PR.ENROBAGE_MAX * 100)} cm")
-        a["enrobage"] = round(x / 100.0, 4)
+        # (lot DH, K5.1) la saisie GARDÉE telle que tapée : l'arrondi au dixième de millimètre (round(x / 100, 4)) gardait
+        # 0,0512 m pour 5,125 cm tapé, et le champ montrait « 5,12 » ; 10⁻⁹ m n'ôte que le bruit de la conversion
+        a["enrobage"] = round(x / 100.0, 9)
     elif len(ch) == 3 and ch[0] in ("inf", "sup") and ch[1] in ("x", "y") and ch[2] in ("d", "e"):
         f = a[ch[0]]
         v = int(round(_nombre(valeur, "le Ø" if ch[2] == "d" else "l'espacement")))

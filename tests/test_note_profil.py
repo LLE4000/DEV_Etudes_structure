@@ -31,7 +31,7 @@ moteur (``acier/barre/developpement.py``) —, vérifiée en Python ordinaire, �
      0,9 … 0,2 : tests/test_note_a3.py § 15). (NA8, décisions des 14/12 et 15/12/2026) La flèche de la zone la plus
      défavorable, rapportée à SA longueur, et la base de son L (« 10,5 mm (L/383, L = 2 × 2,00 m) ») : recomposée ici
      depuis les données du moteur ; quatre barres de plus (un débord gauche, une travée numérotée, la travée d'une barre à
-     débord, deux travées ex aequo) ; une source avec l'écran (``profil_mots.rapport_fleche``), et sa mutation.
+     débord, deux travées ex aequo) ; une source avec l'écran (``fleche.rapport_fleche``, lot DH, K6.1), et sa mutation.
  10. LE NOM DE LA COMBINAISON D'UN TENANT (14/12/2026) : dans la ligne finale du récapitulatif et dans la ligne de la
      flèche, chaque nom entier sur une ligne du PDF, pour chaque barre de la suite, avec et sans les taux (la console
      comprimée K1 coupait « G + » / « Q ») ; (relecture NA7) l'abscisse de la flèche aussi, « x = 3,00 m » (deux barres
@@ -72,6 +72,7 @@ from acier.note_a3 import developpement as D  # noqa: E402
 from acier.note_a3 import mise_en_page as MP  # noqa: E402
 from acier.note_a3 import recapitulatif as RC  # noqa: E402
 from acier.note_a3.taux import pct_vu  # noqa: E402
+from api_web import fleche as FL  # noqa: E402
 from api_web import note_profil as NP  # noqa: E402
 from api_web import note_profil_a3 as N3  # noqa: E402
 from api_web import note_profil_page as PG  # noqa: E402
@@ -741,7 +742,7 @@ _FIN9 = re.compile(r"(Taux maximal (?:> )?\d[\d ]*(?:,\d+)? % — dimensionnant|
 
 def base9(fl, n_travees):
     """La BASE du L recomposée depuis les données du MOTEUR (décisions des 14/12 et 15/12/2026) — une copie NOMMÉE de
-    ``profil_mots.base_fleche`` (la note n'est pas son propre témoin), tenue par les littéraux de ce paragraphe : rien quand
+    ``fleche.base_fleche`` (la note n'est pas son propre témoin), tenue par les littéraux de ce paragraphe : rien quand
     la barre n'a qu'une longueur de référence (``portee``) ; « L = 2 × 2,00 m » pour un bout libre (console, débord) ;
     « L = L2 = 3,00 m » pour une travée parmi plusieurs ; « L = 6,00 m » pour la travée unique d'une barre à débord. La
     longueur : deux décimales, trois quand elle a un millimètre (0,125 → « 0,125 »)."""
@@ -947,9 +948,9 @@ chk("(NA8) la base du L, lue dans le PDF : la console K1 « 6,0 mm (L/998, L = 2
     ligne_k1_9 == plat("Flèche de service, en information : 6,0 mm (L/998, L = 2 × 3,00 m) sous G + Q, x = 3,00 m")
     and all(lignes_base9[n_] == plat(l_) for n_, (_e, l_) in BASE9.items())
     and all(not RES9[n_][0] and RES9[n_][1] == 1 for n_ in BASE9), (ligne_k1_9, lignes_base9, {n_: RES9[n_][:2] for n_ in BASE9}))
-# (NA8) UNE SOURCE : « L/… » et sa base sont le texte de l'écran (``profil_mots.rapport_fleche``) — la note écrit entre « ( » et
-# « ) » ce que l'écran écrit après « · » ; une mutation de ``profil_mots.base_fleche`` change les deux à la fois (une copie dans
-# la note ne la suivrait pas)
+# (NA8) UNE SOURCE : « L/… » et sa base sont le texte de l'écran (``fleche.rapport_fleche`` depuis le lot DH, K6.1 — le
+# choix de profilé n'en garde que deux enveloppes, ``profil_mots``) — la note écrit entre « ( » et « ) » ce que l'écran écrit
+# après « · » ; une mutation de ``fleche.base_fleche`` change les deux à la fois (une copie dans la note ne la suivrait pas)
 _MEME9 = re.compile(r"<b>[^<]*? · ([^<]+)</b>")
 
 
@@ -969,20 +970,20 @@ def une_source9():
 
 def sources9(mute=None):
     """(les barres où l'écran et la note écrivent la même chose ; le nombre de barres) — ``mute`` : ``base_fleche`` remplacée."""
-    vrai = M.base_fleche
+    vrai = FL.base_fleche
     if mute:
-        M.base_fleche = mute
+        FL.base_fleche = mute
     try:
         lus = une_source9()
     finally:
-        M.base_fleche = vrai
+        FL.base_fleche = vrai
     return [x for x in lus if x[1] is not None and x[1] == x[2] and (not mute or "MUTÉ" in x[1])], len(lus)
 
 
 meme9, n_meme9 = sources9()
 mute_meme9, n_mute9 = sources9(lambda fl, travees: "L = MUTÉ")
 chk(f"une source : pour les {n_meme9} barres chargées de la suite et de ce paragraphe, la note écrit entre « ( » et « ) » le texte de "
-    "l'écran après « · » (« L/383, L = 2 × 2,00 m ») ; profil_mots.base_fleche mutée (« L = MUTÉ ») change les deux à la fois",
+    "l'écran après « · » (« L/383, L = 2 × 2,00 m ») ; fleche.base_fleche mutée (« L = MUTÉ ») change les deux à la fois",
     len(meme9) == n_meme9 >= 25 and len(mute_meme9) == n_mute9 == n_meme9, ([x for x in une_source9() if x[1] != x[2]][:3], len(mute_meme9)))
 
 
@@ -1325,14 +1326,15 @@ b10, nb10 = balayage10(list(ETATS.values()) + ETATS10B)
 chk(f"la ligne de la flèche de chaque barre chargée (la suite, les barres du § 9, les noms longs avec et sans débord), repliée par le "
     f"kit à chaque largeur de 100 à 500 pt ({nb10} replis) : jamais coupée à l'intérieur du nom de la combinaison, de « L/… », de la base "
     "ni de « x = … m »", not b10 and nb10 > 5000, b10[:2])
-# (relecture NA8) la liaison vit dans ``profil_mots.rapport_fleche`` — l'écran et la note la lisent : la mutation la retire là
-vrai_rapport10 = M.rapport_fleche
-M.rapport_fleche = mutee9(vrai_rapport10, 'return ", ".join(t.replace(" ", NB) for t in', 'return ", ".join(t for t in')
+# (relecture NA8) la liaison vit dans le formateur (``fleche._avec_base`` depuis le lot DH, K6.1) — l'écran et la note le
+# lisent : la mutation la retire là
+vrai_rapport10 = FL._avec_base
+FL._avec_base = mutee9(vrai_rapport10, 'return ", ".join(t.replace(" ", NB) for t in', 'return ", ".join(t for t in')
 P._RESULTATS.clear()
 try:
     b10m = balayage10(ETATS10B)[0]
 finally:
-    M.rapport_fleche = vrai_rapport10
+    FL._avec_base = vrai_rapport10
     P._RESULTATS.clear()
 chk(f"mutation — la base composée avec des espaces ordinaires (« L/… » et la base non liés) : la base se coupe en fin de ligne "
     f"(« {b10m[0][2] if b10m else ''} » à {b10m[0][1] if b10m else ''} pt), le contrôle rougit", bool(b10m) and b10m[0][2].startswith("L = "),
@@ -1365,13 +1367,13 @@ chk(f"(relecture NA8) ce que la ligne déplace, un changement connu : LG1C (cont
     "la retire pas (à 2c45099 : 2 pages, une de calcul, air 0,2)",
     lg10[:3] == (3, 2, MP.AIR) and lg10[3] < MP.LEGERE and lg10[4] is not None and len(lg10[4]) == 2
     and lg10[4][0].endswith("(L/643, L = L1 = 6,00 m) sous") and lg10[4][1] == "G + Exploitation + NeigeToiture + VentPression, x = 2,71 m", lg10)
-vrai_base10 = M.base_fleche
-M.base_fleche = lambda fl, travees: ""
+vrai_base10 = FL.base_fleche
+FL.base_fleche = lambda fl, travees: ""
 P._RESULTATS.clear()
 try:
     lg10m = lg1c10()
 finally:
-    M.base_fleche = vrai_base10
+    FL.base_fleche = vrai_base10
     P._RESULTATS.clear()
 chk(f"mutation — la base non écrite : la ligne de LG1C retient sur une ligne et la note revient à {lg10m[0]} pages ({lg10m[1]} de calcul, "
     f"air {lg10m[2]}) — le contrôle du changement connu rougit", lg10m[:2] == (2, 1) and lg10m[2] < MP.AIR and len(lg10m[4] or []) == 1, lg10m)

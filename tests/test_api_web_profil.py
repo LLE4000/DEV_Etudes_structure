@@ -49,6 +49,7 @@ from acier.barre import resultat as RE  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import dessin_barre as DB  # noqa: E402
+from api_web import fleche as FL  # noqa: E402
 from api_web import profil as P  # noqa: E402
 from api_web import profil_mots as M  # noqa: E402
 from api_web import profil_resultat as PR  # noqa: E402
@@ -2237,23 +2238,24 @@ def fleche_ecran():
 
 for nom_, ok_, info_ in fleche_ecran():
     chk(nom_, ok_, info_)
+# (lot DH, K6.1, le test SUIT : le formateur du rapport est api_web/fleche.py, une écriture pour tout le site ; profil_mots n'en
+#  garde que deux enveloppes — les mutations portent sur le formateur lui-même)
 MUTATIONS24 = (
-    ("la base non écrite", M, "base_fleche", lambda vrai: (lambda fl, travees: "")),
-    ("la base écrite pour la portée de la barre (« portee » ignoré)", M, "base_fleche",
-     lambda vrai: _source_mutee(M, 'if not fl.get("L_ref") or fl.get("portee"):', 'if not fl.get("L_ref"):').base_fleche),
-    ("la travée sans son numéro (« L = 3,00 m »)", M, "base_fleche",
-     lambda vrai: _source_mutee(M, "nom = f\"L{fl['travee']} = \" if len(travees) > 1 else \"\"", 'nom = ""').base_fleche),
-    ("(C7) la longueur toujours à deux décimales (0,125 → « 0,13 »)", M, "longueur_base", lambda vrai: (lambda x: C.fr(x, 2))),
-    ("(C7) jamais plus oublié (quatre décimales : « 0,1234 »)", M, "longueur_base",
-     lambda vrai: _source_mutee(M, "    return C.fr(x, 2 if abs(x - round(x, 2)) <= 1e-9 else 3)",
-                                "    return C.fr(x, 2 if abs(x - round(x, 2)) <= 1e-9 else 4)").longueur_base),
+    ("la base non écrite", FL, "base_fleche", lambda vrai: (lambda fl, travees=(): "")),
+    ("la base écrite pour la portée de la barre (« portee » ignoré)", FL, "base_fleche",
+     lambda vrai: _source_mutee(FL, 'if not fl.get("L_ref") or fl.get("portee"):', 'if not fl.get("L_ref"):').base_fleche),
+    ("la travée sans son numéro (« L = 3,00 m »)", FL, "base_fleche",
+     lambda vrai: _source_mutee(FL, "nom = f\"L{fl['travee']} = \" if len(travees) > 1 else \"\"", 'nom = ""').base_fleche),
+    ("(C7) la longueur toujours à deux décimales (0,125 → « 0,13 »)", FL, "longueur_base", lambda vrai: (lambda x: C.fr(x, 2))),
+    ("(C7) jamais plus oublié (quatre décimales : « 0,1234 »)", FL, "longueur_base",
+     lambda vrai: _source_mutee(FL, "    return C.saisie(x, 2, 3)", "    return C.saisie(x, 2, 4)").longueur_base),
     ("le survol redit « la plus grande »", PR, "pied",
      lambda vrai: _source_mutee(PR, "Flèche de service la plus défavorable (", "Flèche de service la plus grande (").pied),
     ("(C2) la portée sans regarder les débords (la base perdue d'une travée à débord, D1q)", MO, "_zones",
      lambda vrai: _source_mutee(MO, 'portee = len(set(b["travees"])) == 1 and g <= EPS and d <= EPS', 'portee = len(set(b["travees"])) == 1')._zones),
     ("le facteur 2 oublié au moteur (une console, un débord à une fois leur longueur)", MO, "FACTEUR_BOUT_LIBRE", lambda vrai: 1),
-    ("(relecture NA8) « L/… » et la base aux espaces ordinaires (le pied étroit se coupe dans la base)", M, "rapport_fleche",
-     lambda vrai: _source_mutee(M, 'return ", ".join(t.replace(" ", NB) for t in', 'return ", ".join(t for t in').rapport_fleche),
+    ("(relecture NA8) « L/… » et la base aux espaces ordinaires (le pied étroit se coupe dans la base)", FL, "_avec_base",
+     lambda vrai: _source_mutee(FL, 'return ", ".join(t.replace(" ", NB) for t in', 'return ", ".join(t for t in')._avec_base),
 )
 for nom_, objet_, attr_, fabrique_ in MUTATIONS24:
     vrai_ = getattr(objet_, attr_)

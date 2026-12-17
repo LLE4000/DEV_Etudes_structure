@@ -133,6 +133,27 @@ def nb(x: Optional[float], dec: int = 3) -> str:
     return s.replace(".", ",")
 
 
+# ------------------------------------------------------------------ la règle de SAISIE (lot DH, K5.1)
+# Une valeur SAISIE se relit telle que l'état la GARDE — dans un texte (``saisie``) comme dans son champ (``num``) ; un
+# nombre CALCULÉ garde la règle d'un résultat (``fr``). (docs/site/MODULES_SITE.md § 4 bis)
+DECIMALES_CHAMP = 6        # un champ montre la valeur gardée jusqu'à six décimales : jamais moins que la saisie
+
+
+def saisie(x: Optional[float], nd: int = 0, dec: int = 3) -> str:
+    """Une valeur SAISIE, celle que l'état GARDE, écrite dans un texte de l'écran ou d'une note du site : AU MOINS ``nd``
+    décimales (le style « 6,00 m »), plus si la saisie en a, jusqu'à ``dec`` (demi vers l'extérieur au-delà), jamais
+    moins — ``saisie(x, 2, 3)`` : 6 → « 6,00 », 0,125 → « 0,125 », 6,005 → « 6,005 » (deux décimales écrivaient
+    « 6,00 » : la valeur avait l'air ronde), 6,0004 → « 6,00 ». C'est ``nb`` avec un minimum : ni séparateur de milliers
+    (1234,5 → « 1234,50 », comme ``nb`` ; un champ les pose, ``num``), ni « -0 » ; « » sans valeur, « — » si non fini.
+    Le moteur n'en a pas de copie : un message du moteur écrit une saisie avec ``acier.formats.nb`` (« 6 »)."""
+    dec = max(int(dec), int(nd))
+    s = nb(x, dec)
+    if nd <= 0 or s in ("", "—"):
+        return s
+    ent, _, d = s.partition(",")
+    return f"{ent},{d.ljust(int(nd), '0')}"
+
+
 # les pas d'arrondi de l'axe de calcul (beton/position.ARRONDIS) en mots — les segments des options de la poutre et des
 # dalles, leurs résumés, les hypothèses de la prédalle : une source
 ARRONDIS_TXT = tuple((a, "aucun" if not a else f"{nb(a)} cm") for a in POSITION.ARRONDIS)
@@ -484,6 +505,11 @@ def num(chemin: Sequence, valeur, unite: str = "", dec: int = 3, entier: bool = 
         auto: str = "") -> str:
     """Un champ numérique lié à un CHEMIN de l'état (« geometrie/H ») : l'écran renvoie le texte tapé, le moteur le lit.
 
+    Le champ MONTRE LA VALEUR GARDÉE (la règle de saisie, lot DH, K5.1) : jamais moins de décimales qu'elle, jusqu'à
+    ``DECIMALES_CHAMP`` (six) — ``dec`` n'en retire plus (« 200,5 » tapé dans un champ à ``dec=0`` se montrait « 201 » :
+    la valeur gardée, 200,5, n'était écrite nulle part) ; au-delà de six, ``dec`` en ajoute. Une valeur CALCULÉE posée
+    dans un champ est arrondie dès sa source (le module la garde arrondie : le champ la montre telle quelle).
+
     ``auto`` (« vide = automatique ») : le texte indicatif du champ vide (« auto · 3,5 ») ; le champ accepte alors
     d'être VIDÉ. Il part comme un texte (l'écran refuse un nombre vide) et le module le lit par ``lire_auto`` : None
     pour un champ vidé (il prend l'automatique), le nombre sinon, un message pour tout autre texte. ``valeur`` None :
@@ -493,7 +519,7 @@ def num(chemin: Sequence, valeur, unite: str = "", dec: int = 3, entier: bool = 
     elif entier:
         v = _fixe(float(valeur), 0)
     else:
-        v = nb(valeur, dec)
+        v = saisie(valeur, 0, max(dec, DECIMALES_CHAMP))
     if v and not entier and abs(float(valeur)) >= 1000:
         ent, _, dec_ = v.partition(",")
         v = f"{int(ent):,}".replace(",", FINE) + ("," + dec_ if dec_ else "")

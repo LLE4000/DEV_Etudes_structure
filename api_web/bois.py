@@ -41,6 +41,7 @@ from bois.poutre import moteur as MO
 from . import commun as C
 from . import dessin_bois as DB
 from . import etabli_compact as E
+from . import fleche as FL
 
 MODULE = "bois"
 PAGE = "poutre-bois"
@@ -523,8 +524,8 @@ def _rubrique_hypotheses(p: Dict, r: Dict) -> str:
     verrou = "" if libre else f" Fixé par la nature de Q ({D.LIBELLES_NATURE[ch['nature']]}) : choisir « Autre » pour le saisir."
     s += C.ligne("de Q", C.num(["charges", "psi2"], ch["psi2"], "", desactive=not libre), "ψ<sub>2</sub>", A["charges/psi2"] + verrou)
     s += C.ligne("Effet système", C.case(["systeme"], p["systeme"], f"k<sub>sys</sub> = {C.nb(D.K_SYS)}"), "", A["systeme"])
-    s += C.ligne2(("w<sub>inst</sub> ≤", C.choix(["lim_inst"], p["lim_inst"], [(n, f"L/{n}") for n in D.LIMITES_INST]), A["lim_inst"]),
-                  ("w<sub>net,fin</sub> ≤", C.choix(["lim_fin"], p["lim_fin"], [(n, f"L/{n}") for n in D.LIMITES_FIN]), A["lim_fin"]))
+    s += C.ligne2(("w<sub>inst</sub> ≤", C.choix(["lim_inst"], p["lim_inst"], [(n, FL.limite(n)) for n in D.LIMITES_INST]), A["lim_inst"]),
+                  ("w<sub>net,fin</sub> ≤", C.choix(["lim_fin"], p["lim_fin"], [(n, FL.limite(n)) for n in D.LIMITES_FIN]), A["lim_fin"]))
     s += C.ligne("contre-flèche", C.num(["contre_fleche"], p["contre_fleche"], "mm"), "w<sub>c</sub>", A["contre_fleche"])
     return s
 
@@ -538,7 +539,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
     r1 = f"{_classe_txt(r)} · {_section_txt(geo)} · L {C.nb(p['L'])} m"
     r2 = f"G {C.nb(round(rc['G'], 3))} · Q {C.nb(round(rc['Q'], 3))} kN/m"
     r3 = f"a {C.nb(ap['a'])} mm · {dict(SEGMENTS_MAINTIEN)[p['maintien']['type']].lower()}"
-    r4 = f"service {p['service']} · L/{p['lim_inst']} · L/{p['lim_fin']}"
+    r4 = f"service {p['service']} · {FL.limite(p['lim_inst'])} · {FL.limite(p['lim_fin'])}"
     return (C.section(1, "Poutre", r1, _rubrique_poutre(p, r), True, "po")
             + C.section(2, "Charges", r2, _rubrique_charges(p, r), True, "ch")
             + C.section(3, "Appuis et maintien", r3, _rubrique_appuis(p, r), False, "ap")
@@ -593,8 +594,8 @@ def _comparaison(r: Dict, v: Dict, long: bool = False) -> str:
     if v["groupe"] == MO.ELS:
         fl = r["fleches"]
         n, rapport = (fl["n_inst"], fl["rapport_inst"]) if v["cle"] == "fleche_inst" else (fl["n_fin"], fl["rapport_fin"])
-        dite = f" (L/{C.fr(rapport, 0)})" if rapport else ""
-        return f"{_symb(v['symbole'])} = {_n(v['valeur'], u)}{dite} {signe} L/{n} = {_nu(v['limite'], u)}"
+        dite = f" ({FL.rapport(rapport)})" if rapport else ""
+        return f"{_symb(v['symbole'])} = {_n(v['valeur'], u)}{dite} {signe} {FL.limite(n)} = {_nu(v['limite'], u)}"
     lim = f"{_symb(v['symbole_limite'])} = " if long else ""
     return f"{_symb(v['symbole'])} = {_n(v['valeur'], u)} {signe} {lim}{_nu(v['limite'], u)}"
 
@@ -609,7 +610,7 @@ def _piece(r: Dict, v: Dict) -> str:
         return f"V<sub>d</sub> = {_nu(c['V_d'], 'kN')}"
     if cle == "appui":
         return f"a = {C.nb(r['appui']['a'])}{C.NBSP}mm"
-    return f"L/{r['fleches']['n_inst' if cle == 'fleche_inst' else 'n_fin']}"
+    return FL.limite(r['fleches']['n_inst' if cle == 'fleche_inst' else 'n_fin'])
 
 
 def _verdict(r: Dict) -> str:
@@ -731,7 +732,7 @@ def _lignes_tableau(r: Dict, v: Dict, marquer) -> List[Dict]:
         fl = r["fleches"]
         n = fl["n_inst"] if v["cle"] == "fleche_inst" else fl["n_fin"]
         return [{"nom": C.esc(COURTS[v["cle"]]), "sous": "ELS caractéristique" + ("" if v["cle"] == "fleche_inst" else " · fluage compris"),
-                 "formule": f, "valeur": f"{_symb(v['symbole'])} = {_nu(v['valeur'], u)}", "limite": f"L/{n} = {_nu(v['limite'], u)}",
+                 "formule": f, "valeur": f"{_symb(v['symbole'])} = {_nu(v['valeur'], u)}", "limite": f"{FL.limite(n)} = {_nu(v['limite'], u)}",
                  "taux": C.pct(v["taux"]), "niveau": _niv(v), "gov": marquer(v, None)}]
     return [{"nom": C.esc(COURTS[v["cle"]]), "sous": f"{C.esc(d['nom'])} · {C.esc(D.LIBELLES_DUREE[d['duree']])} · k<sub>mod</sub> = {C.nb(d['kmod'])}",
              "formule": f, "valeur": f"{_symb(v['symbole'])} = {_nu(d['valeur'], u)}",

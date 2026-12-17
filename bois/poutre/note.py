@@ -152,11 +152,22 @@ def _verdict(r: Dict, v: Dict) -> Dict:
     u = v["unite"]
     signe = "≤" if v["etat"] == MO.OK else ">"
     if v["groupe"] == MO.ELS:
-        n = r["fleches"]["n_inst" if v["cle"] == "fleche_inst" else "n_fin"]
-        texte = f"${RI.tex(v['symbole'])}$ = {_qte(v['valeur'], u)} {signe} L/{n} = {_qte(v['limite'], u)}"
+        fl, FL = r["fleches"], _fleche()
+        n, rapport = (fl["n_inst"], fl["rapport_inst"]) if v["cle"] == "fleche_inst" else (fl["n_fin"], fl["rapport_fin"])
+        # (lot DH, K6.1) le rapport OBTENU s'écrit, comme à l'écran : « w_inst = 6,56 mm (L/610) ≤ L/300 = 13,33 mm »
+        dite = f" ({FL.rapport(rapport)})" if rapport else ""
+        texte = f"${RI.tex(v['symbole'])}$ = {_qte(v['valeur'], u)}{dite} {signe} {FL.limite(n)} = {_qte(v['limite'], u)}"
     else:
         texte = f"${RI.tex(v['symbole'])}$ = {_qte(v['valeur'], u)} {signe} ${RI.tex(v['symbole_limite'])}$ = {_qte(v['limite'], u)}"
     return {"texte": texte, "etat": COUL[ME.statut(v["taux"])], "cale": _pct(v["taux"]), "riche": True}
+
+
+def _fleche():
+    """L'écriture du rapport et des limites de flèche du SITE (api_web/fleche.py, lot DH, K6.1 : « L/610 », « L/300 »,
+    « L/> 100 000 ») : importée à l'appel, comme la note des soudures importe la phrase de l'écran — le moteur du bois se
+    charge sans le site ; la note, elle, écrit comme l'écran."""
+    from api_web import fleche as FL
+    return FL
 
 
 def _comb(r: Dict, cle: str) -> Dict:
@@ -226,7 +237,8 @@ def _blocs(r: Dict) -> List[tuple]:
     maintien = {"continu": "continu", "appuis": "aux appuis", "entretoises": "entretoises"}[p["maintien"]["type"]]
     poutre = [("Section", "b × h", geo["designation"], "mm"), ("Portée", "L", _fixe(geo["L"], 2), "m"),
               ("Appui", "a", _fixe(ap["a"], 0), "mm"), ("Maintien", "", maintien, ""),
-              ("Classe de service", "", str(co["service"]), ""), ("Limites de flèche", "", f"L/{fl['n_inst']} · L/{fl['n_fin']}", "")]
+              ("Classe de service", "", str(co["service"]), ""),
+              ("Limites de flèche", "", f"{_fleche().limite(fl['n_inst'])} · {_fleche().limite(fl['n_fin'])}", "")]
     essence = mat["libelle_essence"] if mat["essence_dite"] else D.COURTS_TYPE[mat["type"]]
     bois = [("Essence", "", essence, ""), ("Classe", "", mat["classe"], "")]
     if mat["qualites"]:                             # la première qualité de classement visuel qui mène à la classe (la règle française)

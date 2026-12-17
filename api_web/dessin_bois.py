@@ -18,6 +18,7 @@ from bois.poutre import diagrammes as DG
 from bois.poutre import donnees as D
 
 from . import commun as C
+from . import fleche as FL
 
 ENCRE, COTE, ARDOISE, ROUGE = "#15181F", "#7F8C9A", "#33415C", "#9C3341"
 BOIS, VEINE, BOIS_CLAIR, PLATELAGE = "#EBDDBF", "#B08D57", "#F3E9D3", "#DCC9A0"
@@ -301,8 +302,9 @@ def poutre(ident: str, r: Dict) -> str:
 
 # ------------------------------------------------------------------ 2. la déformée
 def _rapport(x) -> str:
-    """« L/610 » : la flèche rapportée à la portée (le moteur donne L/w) ; rien sans flèche vers le bas."""
-    return f"L/{C.fr(x, 0)}" if x else ""
+    """« L/610 » : la flèche rapportée à la portée (le moteur donne L/w ; l'écriture : ``fleche.rapport``, « L/> 100 000 »
+    au-delà) ; rien sans flèche vers le bas."""
+    return FL.rapport(x)
 
 
 def deformee(ident: str, r: Dict) -> str:
@@ -324,8 +326,8 @@ def deformee(ident: str, r: Dict) -> str:
     out += _txt(x1 - 20, y0 + 22, "A", 16, "end", gras=True) + _txt(x2 + 20, y0 + 22, "B", 16, "start", gras=True)
     # les limites, sur le tiers central ; leurs textes ne se chevauchent pas
     xa, xb = x1 + LARGEUR / 3, x1 + 2 * LARGEUR / 3
-    limites = sorted([(y0 + fl["lim_inst"] * f, f"L/{fl['n_inst']} = {_v(fl['lim_inst'], 1)} mm", ARDOISE),
-                      (y0 + fl["lim_fin"] * f, f"L/{fl['n_fin']} = {_v(fl['lim_fin'], 1)} mm", ROUGE)], key=lambda t: t[0])
+    limites = sorted([(y0 + fl["lim_inst"] * f, f"{FL.limite(fl['n_inst'])} = {_v(fl['lim_inst'], 1)} mm", ARDOISE),
+                      (y0 + fl["lim_fin"] * f, f"{FL.limite(fl['n_fin'])} = {_v(fl['lim_fin'], 1)} mm", ROUGE)], key=lambda t: t[0])
     y_txt = -1e9
     for y, t, couleur in limites:
         out += _ligne(xa, y, xb, y, couleur, 1.3, "7 4")
@@ -348,7 +350,7 @@ def deformee(ident: str, r: Dict) -> str:
         out += _ligne(x1 - 30, yy - 5, x1, yy - 5, couleur, 2.6)
         rp = f" = {_rapport(rapport)}" if rapport else ""
         signe = "≤" if v["taux"] <= 1 else "&gt;"
-        val = _sub("w", nom, f" = {_v(w, 2)} mm{rp}  {signe}  L/{n} = {_v(v['limite'], 1)} mm  ·  {C.pc(C.pct(v['taux']))} %")
+        val = _sub("w", nom, f" = {_v(w, 2)} mm{rp}  {signe}  {FL.limite(n)} = {_v(v['limite'], 1)} mm  ·  {C.pc(C.pct(v['taux']))} %")
         out += _txt(x1 + 10, yy, val, 15, "start", couleur, True)
     rapport = f / k if k > 0 else 0.0
     if rapport >= 1:

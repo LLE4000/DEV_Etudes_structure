@@ -48,18 +48,26 @@ from outils_gardes import registre as RG  # noqa: E402
 NOM = "notation_fleche"
 EXACTS = os.path.join(RACINE, "tests", "donnees", "barre_extremes_exacts.json")
 OK, KO = [], []
-# le FORMATEUR du rapport (sa source unique, aujourd'hui profil_mots ; api_web/commun.py après K6.1) : (module, fonction)
-FORMATEURS = (("api_web.commun", "rapport_fleche"), ("api_web.commun", "base_fleche"),
-              ("api_web.profil_mots", "rapport_fleche"), ("api_web.profil_mots", "base_fleche"))
+# le FORMATEUR du rapport, sa source unique depuis K6.1 : api_web/fleche.py (un fichier versionné : « L/… » est un résultat
+# affiché, il compte dans l'empreinte de chaque module qui l'écrit) — (module, fonction) espionnés pendant le rendu
+FORMATEURS = (("api_web.fleche", "rapport_fleche"), ("api_web.fleche", "base_fleche"), ("api_web.fleche", "rapport"),
+              ("api_web.fleche", "limite"))
 # (les fichiers et fonctions du formateur : l'arbre syntaxique les laisse écrire « L/{…} »)
-FORMATEURS_CODE = {("api_web/commun.py", "rapport_fleche"), ("api_web/commun.py", "base_fleche"),
-                   ("api_web/commun.py", "longueur_base"), ("api_web/profil_mots.py", "rapport_fleche"),
-                   ("api_web/profil_mots.py", "base_fleche"), ("api_web/profil_mots.py", "longueur_base")}
-# les écritures JUSTIFIÉES (une limite de norme, pas un rapport rendu), avec leur raison
+FORMATEURS_CODE = {("api_web/fleche.py", f) for f in ("longueur_base", "rapport", "base_fleche", "_avec_base", "rapport_fleche", "limite")}
+# les écritures JUSTIFIÉES (une limite de norme ou une formule écrites par le MOTEUR, pas un rapport rendu), avec leur raison :
+# le moteur ne passe pas par api_web (il CALCULE et NOMME ; l'écran et la note écrivent)
+_LIMITE_BOIS = ("limite de norme, EN 1995-1-1 tableau 7.2, écrite par le MOTEUR du bois (l'aide d'un champ, le refus d'une "
+                "valeur hors de la liste) : le moteur n'importe pas api_web ; l'écran et la note écrivent leurs limites par "
+                "api_web/fleche.limite")
 JUSTIFIES = {
     ("acier/garde_corps/membres.py", "methode_defaut", "« L/x » symbolique"):
         "la CLÉ du mode de flèche (« L/x » ou « mm ») dans l'état de la note : une valeur de choix, pas un texte affiché ; "
         "acier/garde_corps/membres.py n'est pas modifié (il compte dans 23 empreintes)",
+    ("bois/poutre/moteur.py", "_aides", "« L/{…} »"): _LIMITE_BOIS,
+    ("bois/poutre/entree.py", "normaliser", "« L/{…} »"): _LIMITE_BOIS,
+    ("bois/poutre/moteur.py", "<module>", "« L/x » symbolique"):
+        "formule symbolique « w_inst = w_g + w_q ≤ L / n » (l'énoncé d'une vérification du moteur, EN 1995-1-1 § 7.2) : n "
+        "n'y est pas un nombre, aucun rapport n'est écrit",
 }
 TRES_GRAND = 100000
 
@@ -169,7 +177,7 @@ def _lecture_dense_poutres(prm) -> float:
     for t in sol.travees:
         x0, L = t.x0, t.L
         fmax = max(abs(sol.evaluer(x0 + L * k / 20000)["f"]) for k in range(20001))
-        L_ref = (2.0 if o["modele"] == "console" else 1.0) * L
+        L_ref = (2.0 if o["modele"] == "console" else 1.0) * L       # (la convention, écrite ICI : une référence indépendante)
         if fmax > 0:
             r = L_ref / fmax
             best = r if best is None else min(best, r)
