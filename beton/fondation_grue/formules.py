@@ -26,6 +26,20 @@ def _fx(nom, gabarit, termes, resultat, unite, nd=None, cellule=None):
             "nd": nd, "cellule": cellule}
 
 
+# les termes qui SONT une saisie : les charges des pieds de la grue, P1 et P2 d'une colonne (``classeur.colonnes_du_tableau``
+# les prend telles quelles dans les cas saisis). Ils s'écrivent tels que saisis (``ecriture.sub``) — « 889,125 », jamais
+# « 889,13 » ; les nombres calculés gardent leur règle. (Lot DH, garde des saisies relues : le maximum exact de la poutre
+# support met P1 dans la ligne de M_max dès qu'il passe le premier pied — la ligne répète alors la saisie.)
+SAISIS = ("P1", "P2")
+
+
+def _fx_saisis(*args, **kw):
+    """``_fx`` d'une ligne dont les termes ``SAISIS`` sont des saisies (``ecriture.sub`` les écrit telles que saisies)."""
+    fx = _fx(*args, **kw)
+    fx["saisis"] = [t[0] for t in fx["termes"] if t[0] in SAISIS]
+    return fx
+
+
 def _verif(cle, nom, piece, valeur, limite, unite, etat, cellule_etat, formules, taux=None, texte=None, classeur=None):
     """Une vérification : « etat_classeur » est l'état que donnent les règles du classeur à la valeur PUBLIÉE ;
     « cellule_etat », la cellule du classeur qui le porte — None quand la valeur publiée n'est plus celle du classeur
@@ -363,14 +377,14 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
     soll = [_pp("pp", su["b"], su["h"], pp, "C43")]
     t, col, src = _colonne(r, "RA")
     P = (("P1", "P_1", col["P1"]), ("P2", "P_2", col["P2"]))
-    soll.append(_fx(f"R_A,max — {cas(src)}", "(P1*(Lc + b) + P2*b)/L + pp*L/2", P + geo(t), r["support.dim.RA_max"],
+    soll.append(_fx_saisis(f"R_A,max — {cas(src)}", "(P1*(Lc + b) + P2*b)/L + pp*L/2", P + geo(t), r["support.dim.RA_max"],
                     "kN", 1, "C90"))
     t, col, src = _colonne(r, "RB")
     P = (("P1", "P_1", col["P1"]), ("P2", "P_2", col["P2"]))
-    soll.append(_fx(f"R_B,max — {cas(src)}", "(P2*(Lc + a) + P1*a)/L + pp*L/2", P + geo(t), r["support.dim.RB_max"],
+    soll.append(_fx_saisis(f"R_B,max — {cas(src)}", "(P2*(Lc + a) + P1*a)/L + pp*L/2", P + geo(t), r["support.dim.RB_max"],
                     "kN", 1, "C91"))
     t, col, src = _colonne(r, "V_central")
-    soll.append(_fx(f"V_central — {cas(src)}", "max(RA - pp*a - P1, RB - pp*b - P2)",
+    soll.append(_fx_saisis(f"V_central — {cas(src)}", "max(RA - pp*a - P1, RB - pp*b - P2)",
                     (("RA", "R_A", col["RA"]), ("pp", "pp", pp), ("a", "a'", t["geometrie"]["a"]), ("P1", "P_1", col["P1"]),
                      ("RB", "R_B", col["RB"]), ("b", "b'", t["geometrie"]["b"]), ("P2", "P_2", col["P2"])),
                     r["support.dim.V_central"], "kN", 1, "C97"))
@@ -390,7 +404,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
                                                                       if x > g["a"] + 1e-9 else ()) + T
     # (x compté depuis l'appui A de CE sous-cas — en A.a, il est reculé de e : le repère est dit, le dessin comptant
     #  depuis l'appui A à sa place prévue — audit FG-19)
-    soll.append(_fx(f"M_max — {ex['sous_cas']} {col['libelle']}, x = {f'{x:.2f}'.replace('.', ',')} m depuis l'appui A du sous-cas",
+    soll.append(_fx_saisis(f"M_max — {ex['sous_cas']} {col['libelle']}, x = {f'{x:.2f}'.replace('.', ',')} m depuis l'appui A du sous-cas",
                     gab, T, r["support.dim.M_max"], "kN·m", 1, None))
     exq = r.exact_support["M_max_eq"]
     t = r.tableaux[exq["sous_cas"]]
