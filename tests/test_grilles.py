@@ -22,11 +22,16 @@ CE QUE LA GARDE CHERCHE (``sites``), fonction par fonction, sans rien exécuter 
   (« for vals, choisir in ((hauts, max), (bas, min)) ») ; un SIGNE comparé entre deux points voisins d'une grille
   (« rs[j] * rs[j + 1] < 0 »). (Les formes en méthode, en concaténation, en « while » et en « sorted(…)[-1] » : constat
   de relecture du 16/12/2026.)
+- (lot DH, part B, 16/12/2026) l'INDICE du plus grand point lu (« max(range(len(xs)), key=lambda k: abs(Ms[k])) »,
+  « key=vals.__getitem__ ») ; une compréhension dont l'ÉLÉMENT lit un dérivé par un indice (« max((grille[j][i], i, j)
+  for j in range(n + 1) for i in …) ») ; la branche d'un si (« grille(…) if r > 0 else [e] ») et « pts += grille(…) » ;
+  et D'UN FICHIER À L'AUTRE : les fichiers expédiés sont analysés ensemble, une grille faite ou reçue dans l'un et passée
+  à une fonction d'un autre (par un alias d'import, « S.maximum(f, absc) », ou un nom importé) y est suivie.
 Chaque site est soit JUSTIFIÉ (``JUSTIFIES`` : la liste écrite ici, avec sa raison), soit au REGISTRE
 (tests/donnees/registres/grilles.json : les sites de 38a8e33 qui attendent leur correction — K7.1, K7.2 — ou une
 réponse du propriétaire — Q5, Q6). Tout autre site rougit.
 
-    /usr/bin/python3.12 tests/test_grilles.py            (quelques secondes)
+    /usr/bin/python3.12 tests/test_grilles.py            (environ 40 s : les fichiers expédiés analysés ensemble)
     /usr/bin/python3.12 tests/test_grilles.py --liste    (chaque site, justifié ou non)
 
 MUTATION (jouée dans une copie, 16/12/2026) : ajouter « max(… for x in grille) » dans acier/barre/moteur.py rougit.
@@ -112,7 +117,37 @@ JUSTIFIES = {
        "extremums cotés sont ceux de l'enveloppe exacte (moteur._extremes_enveloppe)"
        for sorte in ("max", "min")},
     # les plaques : une série sans forme fermée de son extremum — une recherche SÛRE, sa borne MESURÉE
-    ("rdm/plaques.py", "_maximum_ligne", "max"): _PLAQUES,
+    **{("rdm/plaques.py", fon, sorte): _PLAQUES
+       for fon, sorte in (("_maximum", "max"), ("_maximum", "max à la main"), ("_maximum", "all"),
+                          ("_maximum_ligne", "max"), ("_maximum_ligne", "max à la main"))},
+    # la cornière : la même recherche sûre le long d'une aile ; les tracés
+    ("acier/corniere/statique.py", "maximum", "max"):
+        "cornière : la recherche SÛRE du maximum de σ_éq le long d'une aile (le congé au pas de 0,1 mm, la partie droite au "
+        "pas de 1 mm, les coudes) — chaque maximum LOCAL de la lecture affiné par section d'or, jamais moins que le meilleur "
+        "point lu ; borne MESURÉE contre la lecture dense du même champ (outils/oracle_corniere.py) : "
+        "statique.BORNE_RECHERCHE = 1e-12, tenue par tests/test_corniere_moteur.py § 7 bis",
+    **{("acier/corniere/moteur.py", fon, "max à la main"):
+       "cornière, dessin : en chaque abscisse du tracé, l'extrême des COMBINAISONS (un ensemble fini de cas) — exact en "
+       "chaque point ; le maximum PUBLIÉ le long de l'aile est celui de statique.maximum (max_h, max_v, à 1e-12 : "
+       "tests/test_corniere_moteur.py § 7 bis)"
+       for fon in ("_enveloppe_points", "_diagramme")},
+    ("acier/corniere/moteur.py", "_maillage", "max à la main"):
+        "cornière, dessin : la carte de von Mises (le maillage) et l'échelle de sa barre de couleur, qui s'arrête au plus grand "
+        "de ses mailles et le dit (décisions § 9.9) — le maximum du DESSIN, exact pour lui ; le maximum PUBLIÉ de chaque aile "
+        "est celui de statique.maximum (max_h, max_v), que la note écrit au haut de la barre (tests/test_corniere_moteur.py § 7 bis)",
+    # (lot DH, part B : sites hors des fichiers de la part, vus par les formes apprises le 16/12/2026 — aucun extrême publié)
+    **{("acier/assemblages/poutre_poutre/doubles_cornieres/schemas.py", "_hachures", sorte):
+       "dessin : les hachures à 45° d'un polygone, l'étendue de ses sommets ; aucune valeur publiée"
+       for sorte in ("max", "min")},
+    **{(f"api_web/{fic}.py", "_plan", "min"):
+       "dessin : la paire de barres voisines la plus proche du milieu de la vue, pour coter leur espacement (exact) ; aucun "
+       "extrême publié"
+       for fic in ("dessin_dalle", "dessin_predalle")},
+    ("api_web/saf.py", "_ecrire", "any"):
+        "contrôle : chaque épaisseur essayée par « Proposer » a sa ligne avant d'être gardée ; aucun extrême",
+    ("saf/fondation_grue/proposition.py", "meilleure", "min"):
+        "prédimensionnement : une recherche parmi des CANDIDATS discrets (les épaisseurs au pas choisi), pas l'extrême d'un "
+        "effort ; chaque ligne est calculée en entier",
 }
 
 ENVELOPPES = {"M_max", "M_min", "V_max", "V_min", "N_max", "N_min", "f_max", "f_min", "My_max", "My_min", "Vz_max", "Vz_min"}
@@ -175,17 +210,64 @@ class _Fonction:
     def __init__(self, nom, noeud, parent=None):
         self.nom, self.noeud, self.parent = nom, noeud, parent
         self.grilles, self.derives = set(), set()
+        self.valeurs = set()                   # des VALEURS lues sur une grille (« Ms = [f(x) for x in xs] »), pas ses abscisses
         self.params = [a.arg for a in (noeud.args.posonlyargs + noeud.args.args)] if hasattr(noeud, "args") else []
 
 
 class _Fichier:
-    def __init__(self, rel, source):
+    def __init__(self, rel, source, projet=None):
         self.rel = rel
         self.arbre = ast.parse(source)
         self.fonctions = {}
         self._collecter(self.arbre, [])
         self.fn_grilles = set()                        # les fonctions du fichier qui RENVOIENT une grille
-        self._analyser()
+        self.projet = projet                           # les autres fichiers expédiés (None : le fichier seul)
+        self.modules, self.noms = {}, {}               # alias → fichier d'un module ; nom importé → (fichier, fonction)
+        if projet is None:
+            self._analyser()
+
+    # ---- les imports (constat de relecture du 16/12/2026 : une grille passe d'un fichier à l'autre)
+    def _imports(self, connus):
+        """Les alias de modules (« from rdm import plaques as PL », « from . import statique as S ») et les fonctions
+        importées par leur nom (« from .statique import maximum »), parmi les fichiers ``connus``."""
+        dossier = self.rel.split("/")[:-1]
+        for n in ast.walk(self.arbre):
+            if isinstance(n, ast.Import):
+                for a_ in n.names:
+                    rel = a_.name.replace(".", "/") + ".py"
+                    if a_.asname and rel in connus:
+                        self.modules[a_.asname] = rel
+            elif isinstance(n, ast.ImportFrom):
+                base = (n.module or "").split(".") if n.module else []
+                if n.level:
+                    base = dossier[:len(dossier) - (n.level - 1)] + base
+                for a_ in n.names:
+                    nom = a_.asname or a_.name
+                    rel_mod, rel_fn = "/".join(base + [a_.name]) + ".py", "/".join(base) + ".py"
+                    if rel_mod in connus:
+                        self.modules[nom] = rel_mod
+                    elif rel_fn in connus:
+                        self.noms[nom] = (rel_fn, a_.name)
+
+    def _cible(self, n):
+        """(fichier, fonction) d'un appel à une fonction d'un AUTRE fichier expédié (« PL._maximum(…) », « maximum(…) »
+        importée) ; None sinon."""
+        if self.projet is None or not isinstance(n, ast.Call):
+            return None
+        f = n.func
+        if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in self.modules:
+            return self.modules[f.value.id], f.attr
+        if isinstance(f, ast.Name) and f.id in self.noms:
+            return self.noms[f.id]
+        return None
+
+    def _fonction_cible(self, n):
+        """La fonction (``_Fonction``) d'un autre fichier qu'un appel désigne, et son fichier ; (None, None) sinon."""
+        c = self._cible(n)
+        if c is None or c[0] not in self.projet:
+            return None, None
+        fic = self.projet[c[0]]
+        return fic.fonctions.get(c[1]), fic
 
     def _collecter(self, n, pile, parent=None):
         for c in ast.iter_child_nodes(n):
@@ -213,13 +295,44 @@ class _Fichier:
                 return True
             if nom in ("sorted", "set", "list", "tuple", "frozenset") and e.args:
                 return self._expr_grille(e.args[0], f)
+            c = self._cible(e)
+            if c is not None:                      # une fonction d'un AUTRE fichier qui renvoie une grille
+                return c[0] in self.projet and c[1] in self.projet[c[0]].fn_grilles
             if nom in self.fn_grilles or any(k.split(".")[-1] == nom for k in self.fn_grilles):
                 return True
         if isinstance(e, ast.BinOp) and isinstance(e.op, (ast.BitOr, ast.Add)):
             return self._expr_grille(e.left, f) or self._expr_grille(e.right, f)
+        if isinstance(e, ast.IfExp):               # « grille(…) if r > 0 else [e] »
+            return self._expr_grille(e.body, f) or self._expr_grille(e.orelse, f)
         if isinstance(e, ast.Name):
             return e.id in f.grilles
         return False
+
+    def _lit_derive(self, e, f) -> bool:
+        """L'expression LIT une collection dérivée d'une grille par un indice (« grille[j][i] », « Ms[k] ») ou par
+        « vals.__getitem__ » — les valeurs lues sur la grille, pas ses abscisses."""
+        for x in ast.walk(e):
+            if isinstance(x, ast.Subscript):
+                v = x.value
+                while isinstance(v, ast.Subscript):
+                    v = v.value
+                if isinstance(v, ast.Name) and v.id in (f.derives | f.valeurs):
+                    return True
+            if isinstance(x, ast.Attribute) and x.attr == "__getitem__" and isinstance(x.value, ast.Name) \
+                    and x.value.id in (f.derives | f.valeurs):
+                return True
+        return False
+
+    def _valeurs_lues(self, e, f) -> bool:
+        """Une compréhension qui parcourt une grille (ou un dérivé) et dont l'élément n'est pas le point lui-même :
+        des VALEURS lues sur la grille (« [f(x) for x in xs] »), et non ses abscisses (« [x for x in xs if …] »)."""
+        if not isinstance(e, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
+            return False
+        cibles = {t.id for g in e.generators for t in ast.walk(g.target) if isinstance(t, ast.Name)}
+        nu = isinstance(e.elt, ast.Name) and e.elt.id in cibles or (
+            isinstance(e.elt, ast.Call) and isinstance(e.elt.func, ast.Name) and e.elt.func.id == "round"
+            and e.elt.args and isinstance(e.elt.args[0], ast.Name) and e.elt.args[0].id in cibles)
+        return not nu and any(self._expr_derive(g.iter, f) for g in e.generators)
 
     def _expr_derive(self, e, f: _Fonction) -> bool:
         """Une COLLECTION de valeurs lues sur une grille (ou une grille elle-même) : un nom de grille ou de dérivé, une
@@ -233,7 +346,12 @@ class _Fichier:
         if isinstance(e, ast.Subscript) and isinstance(e.slice, ast.Constant) and e.slice.value in ENVELOPPES:
             return True
         if isinstance(e, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
-            return any(self._expr_derive(g.iter, f) or (_gen_range(g) and _reguliere(e.elt, g.target.id)) for g in e.generators)
+            # (constat de relecture du 16/12/2026 : « max((grille[j][i], i, j) for j in range(n + 1) for i in …) » —
+            #  l'ÉLÉMENT lit la collection par un indice, la boucle parcourt les indices)
+            return any(self._expr_derive(g.iter, f) or (_gen_range(g) and _reguliere(e.elt, g.target.id)) for g in e.generators) \
+                or self._lit_derive(e.elt, f)
+        if isinstance(e, ast.IfExp):
+            return self._expr_derive(e.body, f) or self._expr_derive(e.orelse, f)
         if isinstance(e, ast.Call) and isinstance(e.func, ast.Name) and e.func.id in ("sorted", "list", "tuple", "set", "reversed",
                                                                                        "zip", "enumerate", "abs"):
             return any(self._expr_derive(a, f) for a in e.args)
@@ -247,11 +365,12 @@ class _Fichier:
     def _propager(self, f: _Fonction) -> bool:
         """Un passage sur la fonction : les noms affectés d'une grille ou d'une collection dérivée, les listes remplies
         dans une boucle sur une grille. Rend True si quelque chose a changé."""
-        avant = (len(f.grilles), len(f.derives))
+        avant = (len(f.grilles), len(f.derives), len(f.valeurs))
         if f.parent in self.fonctions:                           # la portée englobante (une fermeture)
             p = self.fonctions[f.parent]
             f.grilles |= p.grilles - set(f.params)
             f.derives |= p.derives - set(f.params)
+            f.valeurs |= p.valeurs - set(f.params)
         for n in ast.walk(f.noeud):
             if isinstance(n, (ast.Assign, ast.AnnAssign)):
                 cibles = n.targets if isinstance(n, ast.Assign) else [n.target]
@@ -262,6 +381,14 @@ class _Fichier:
                     f.grilles.update(noms)
                 elif self._expr_derive(n.value, f):
                     f.derives.update(noms)
+                if self._valeurs_lues(n.value, f):
+                    f.valeurs.update(noms)
+            elif isinstance(n, ast.AugAssign) and isinstance(n.op, ast.Add) and isinstance(n.target, ast.Name):
+                # « pts += grille(e + r, fin, pas) » : la concaténation d'une grille garde la grille
+                if n.target.id in f.grilles or self._expr_grille(n.value, f):
+                    f.grilles.add(n.target.id)
+                elif self._expr_derive(n.value, f):
+                    f.derives.add(n.target.id)
             elif isinstance(n, ast.While) and _pas_constant(n):
                 v = _pas_constant(n)
                 f.grilles.add(v)
@@ -281,9 +408,9 @@ class _Fichier:
                         if isinstance(a, ast.Call) and isinstance(a.func, ast.Attribute) and a.func.attr in ("append", "extend", "add") \
                                 and isinstance(a.func.value, ast.Name):
                             f.derives.add(a.func.value.id)
-        return (len(f.grilles), len(f.derives)) != avant
+        return (len(f.grilles), len(f.derives), len(f.valeurs)) != avant
 
-    def _analyser(self):
+    def _fn_grilles(self):
         # les fonctions qui renvoient une grille (« def _sections(L, …): return sorted({L / 2} | {L * k / n …}) »)
         for _ in range(3):
             for f in self.fonctions.values():
@@ -293,6 +420,13 @@ class _Fichier:
                     if isinstance(n, ast.Return) and n.value is not None and self._expr_grille(n.value, f):
                         self.fn_grilles.add(f.nom)
                 self._propager(f)
+
+    def _analyser(self) -> set:
+        """Le point fixe du fichier ; rend les fichiers d'AILLEURS dont un paramètre vient de devenir dérivé (un argument
+        dérivé passé à une de leurs fonctions : « S.maximum(f, absc) », absc une grille — constat de relecture du
+        16/12/2026)."""
+        self._fn_grilles()
+        touches = set()
         # les paramètres : un argument dérivé passé à une fonction du fichier rend son paramètre dérivé (au point fixe)
         change = True
         tours = 0
@@ -302,6 +436,19 @@ class _Fichier:
                 change |= self._propager(f)
                 for n in ast.walk(f.noeud):
                     if not isinstance(n, ast.Call):
+                        continue
+                    g_ext, fic = self._fonction_cible(n)
+                    if g_ext is not None:                    # une fonction d'un autre fichier expédié
+                        for i, a_ in enumerate(n.args):
+                            if i < len(g_ext.params) and self._expr_derive(a_, f) and g_ext.params[i] not in g_ext.derives:
+                                g_ext.derives.add(g_ext.params[i])
+                                touches.add(fic.rel)
+                        for kw in n.keywords:
+                            if kw.arg in g_ext.params and self._expr_derive(kw.value, f) and kw.arg not in g_ext.derives:
+                                g_ext.derives.add(kw.arg)
+                                touches.add(fic.rel)
+                        continue
+                    if self._cible(n) is not None:           # un autre fichier, hors des fichiers expédiés
                         continue
                     nom = n.func.id if isinstance(n.func, ast.Name) else (n.func.attr if isinstance(n.func, ast.Attribute) else "")
                     cibles = [g for k, g in self.fonctions.items() if k.split(".")[-1] == nom and k != "<module>"]
@@ -314,6 +461,7 @@ class _Fichier:
                             if kw.arg in g.params and self._expr_derive(kw.value, f) and kw.arg not in g.derives:
                                 g.derives.add(kw.arg)
                                 change = True
+        return touches - {self.rel}
 
     # ---- les sites
     def sites(self):
@@ -328,8 +476,13 @@ class _Fichier:
                 if id(n) in propres:
                     continue
                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in REDUCTIONS and len(n.args) == 1:
-                    # (une réduction sur UNE collection ; « max(a, b) » borne deux nombres)
-                    if self._expr_derive(n.args[0], f):
+                    # (une réduction sur UNE collection ; « max(a, b) » borne deux nombres) ; ou l'INDICE du plus grand
+                    # point lu : « max(range(len(xs)), key=lambda k: abs(Ms[k])) », « key=vals.__getitem__ » — constat de
+                    # relecture du 16/12/2026 (l'indice d'un point de la grille, choisi sur les valeurs qui y sont lues)
+                    cle_ = next((k.value for k in n.keywords if k.arg == "key"), None)
+                    indice = isinstance(n.args[0], ast.Call) and isinstance(n.args[0].func, ast.Name) and n.args[0].func.id == "range" \
+                        and cle_ is not None and self._lit_derive(cle_, f)
+                    if self._expr_derive(n.args[0], f) or indice:
                         out.append((f.nom, n.func.id, n.lineno, ast.unparse(n)[:140]))
                 elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in METHODES \
                         and ((not n.args and self._expr_derive(n.func.value, f))
@@ -358,6 +511,21 @@ class _Fichier:
         return out
 
 
+def _ecrits(cible) -> set:
+    """Les noms qu'une affectation ÉCRIT : le nom affecté, la collection d'une case (« M[k] = … » écrit M, pas k), chacun
+    des noms d'un tuple."""
+    if isinstance(cible, ast.Name):
+        return {cible.id}
+    if isinstance(cible, (ast.Tuple, ast.List)):
+        return set().union(*(_ecrits(e) for e in cible.elts)) if cible.elts else set()
+    if isinstance(cible, ast.Starred):
+        return _ecrits(cible.value)
+    v = cible
+    while isinstance(v, (ast.Subscript, ast.Attribute)):
+        v = v.value
+    return {v.id} if isinstance(v, ast.Name) else set()
+
+
 def _a_la_main(boucle):
     """Les maximums tenus à la main dans une boucle : « if m > M: M = m » et le max courant « m = max(m, …) »."""
     out = []
@@ -365,8 +533,9 @@ def _a_la_main(boucle):
         if isinstance(i, ast.If) and isinstance(i.test, ast.Compare) and \
                 any(isinstance(o, (ast.Gt, ast.Lt, ast.GtE, ast.LtE)) for o in i.test.ops):
             lus = {x.id for x in ast.walk(i.test) if isinstance(x, ast.Name)}
-            ecrits = {t.id for a in i.body if isinstance(a, ast.Assign) for c in a.targets
-                      for t in ast.walk(c) if isinstance(t, ast.Name)}
+            # (lot DH, part B : ce qui est ÉCRIT, pas les indices qui désignent la case écrite — « K[c − j][j] = 0 »
+            #  sous « if c − j >= 0 » n'est pas un maximum tenu à la main)
+            ecrits = {t for a in i.body if isinstance(a, ast.Assign) for c in a.targets for t in _ecrits(c)}
             if lus & ecrits:
                 out.append(("max à la main", i.lineno, ast.unparse(i.test)[:140]))
         elif isinstance(i, ast.Assign) and isinstance(i.value, ast.Call) and isinstance(i.value.func, ast.Name) \
@@ -377,13 +546,37 @@ def _a_la_main(boucle):
     return out
 
 
+def projet(sources: dict) -> dict:
+    """{fichier: _Fichier} : les fichiers ANALYSÉS ENSEMBLE — une grille faite dans un fichier et lue dans un autre
+    (« S.maximum(f, S.abscisses_exploration(…)) », « PL._maximum(…, grille) ») se suit d'un fichier à l'autre, par les
+    alias d'import, jusqu'au point fixe (constat de relecture du 16/12/2026)."""
+    tous = {}
+    for rel, src in sources.items():
+        tous[rel] = _Fichier(rel, src, projet=tous)
+    for fic in tous.values():
+        fic._imports(tous)
+    for _ in range(2):                                   # les fonctions qui renvoient une grille, d'un fichier à l'autre
+        for fic in tous.values():
+            fic._fn_grilles()
+    a_faire, tours = set(tous), 0
+    while a_faire and tours < 12:
+        tours += 1
+        suite = set()
+        for rel in sorted(a_faire):
+            suite |= tous[rel]._analyser()
+        a_faire = suite
+    return tous
+
+
 def sites(fichiers=None) -> list:
     """Chaque site d'extrême lu sur une grille : {fichier, fonction, sorte, ligne, source, raison (None : non justifié)}."""
-    out = []
+    sources = {}
     for rel in fichiers or _fichiers():
         with open(os.path.join(RACINE, rel), encoding="utf-8") as fh:
-            src = fh.read()
-        for fon, sorte, ln, s in _Fichier(rel, src).sites():
+            sources[rel] = fh.read()
+    out = []
+    for rel, fic in projet(sources).items():
+        for fon, sorte, ln, s in fic.sites():
             out.append({"fichier": rel, "fonction": fon, "sorte": sorte, "ligne": ln, "source": s,
                         "raison": JUSTIFIES.get((rel, fon, sorte))})
     return out
@@ -431,10 +624,38 @@ def _regle():
         ("def e(xs):\n    return len(xs) + sum(xs)\n", []),
         ("def e(a):\n    return max(a, 0.0)\n", []),
         ("def e(n):\n    return max(range(n))\n", []),
+        # (constat de relecture du 16/12/2026 : l'INDICE du plus grand point lu, l'élément qui lit par un indice, la
+        #  branche d'un si et « += »)
+        ("def e(L, f):\n    xs = [L * i / 50 for i in range(51)]\n    Ms = [f(x) for x in xs]\n"
+         "    return xs[max(range(len(xs)), key=lambda k: abs(Ms[k]))]\n", [("e", "max")]),
+        ("def e(L, f):\n    xs = [L * i / 50 for i in range(51)]\n    vals = [f(x) for x in xs]\n"
+         "    return max(range(len(xs)), key=vals.__getitem__)\n", [("e", "max")]),
+        ("def e(L, x):\n    xs = [L * i / 50 for i in range(51)]\n    return min(range(len(xs)), key=lambda k: abs(xs[k] - x))\n",
+         []),                                                                  # le point de la grille le plus proche de x
+        ("def m(f, a, b, grille):\n    n = len(grille) - 1\n    return max((grille[j][i], i, j) for j in range(n + 1) for i in range(n + 1))\n"
+         "def e(f, a, b):\n    G = [[f(a * i / 20, b * j / 20) for i in range(21)] for j in range(21)]\n    return m(f, a, b, G)\n",
+         [("m", "max")]),
+        ("def g(a, b):\n    return [a + (b - a) * i / 10 for i in range(11)]\n"
+         "def e(f, e_, r, fin):\n    pts = g(e_, e_ + r) if r > 0 else [e_]\n    pts += g(e_ + r, fin)\n    vals = [f(x) for x in pts]\n"
+         "    return max(vals)\n", [("e", "max")]),
     ]
     for src, attendu in cas:
         vu = vus(src)
         chk(f"la règle : {src.splitlines()[-1].strip()[:70]} → {attendu or 'rien'}", vu == sorted(attendu), vu)
+    # d'un fichier à l'autre : la grille faite dans « p/b.py », passée par « p/a.py » à la recherche de « p/b.py » ; la
+    # grille faite dans « p/a.py », passée à « p/c.py » par une fonction importée par son nom
+    fichiers = {
+        "p/a.py": ("from p import b as B\nfrom p.c import cherche\n"
+                   "def e(f, L):\n    xs = B.grille(0.0, L)\n    return B.cherche(f, xs)\n"
+                   "def d(f, L):\n    return cherche(f, [L * i / 30 for i in range(31)])\n"),
+        "p/b.py": ("def grille(a, b):\n    return [a + (b - a) * i / 50 for i in range(51)]\n"
+                   "def cherche(f, xs):\n    vals = [f(x) for x in xs]\n    return max(range(len(xs)), key=vals.__getitem__)\n"),
+        "p/c.py": "def cherche(f, xs):\n    return max(f(x) for x in xs)\n",
+        "p/d.py": "def cherche(f, xs):\n    return max(f(x) for x in xs)\n",               # jamais appelée sur une grille
+    }
+    vu = sorted((rel, fo, so) for rel, fic in projet(fichiers).items() for fo, so, _, _ in fic.sites())
+    attendu = [("p/b.py", "cherche", "max"), ("p/c.py", "cherche", "max")]
+    chk(f"la règle d'un fichier à l'autre : la grille suivie par les alias et les noms importés → {attendu}", vu == attendu, vu)
 
 
 # ====================================================================== la suite
