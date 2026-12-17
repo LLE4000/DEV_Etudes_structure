@@ -4937,6 +4937,13 @@ const principal = async () => {
       ['bienc8', [['', 'ba', 'modele', 'bi_enc', 'menu'], ['', 'ba', 'travees/0', '8', 'champ'], ['', 'ba', 'poids_propre', 'false', 'case'],
         ['', 'ch', 'cas/0/charges/0/v', '0,5', 'champ'], ['', 'ch', 'cas/0/N', '150', 'champ'], ['', 'ch', 'cas/1/charges/+', 'P', 'clic'],
         ['', 'ch', 'cas/1/charges/1/a', '4,21', 'champ'], ['', 'ch', 'cas/1/charges/1/v', '50', 'champ'], ['', 'ch', 'cas/1/charges/0/-', '1', 'clic']]],
+      // (DH2, K7.3, 17/12/2026) LE CAS DU SAUT de la méthode ELS — le maintien d'une seule semelle, SECTION PAR SECTION (décision du bureau du
+      // 16/12/2026) : IPE 300, travée 6 m + débord droit 0,30 m, sans poids propre, G = 5 kN/m sur la travée seule, Q = 12,6 kN au bout
+      // (6,30 m), un maintien HAUT à 3 m. H-DEV 42,40 % sous G, en x = 3,00 m, L_d = 3,00 m ; l'ancienne lecture du signe de M en 23 points
+      // voyait, dès 12,55 kN, la zone négative près de l'appui B et faisait tomber le maintien du tronçon entier : 61,31 %, L_d = 6,00 m
+      ['saut', [['', 'ba', 'poids_propre', 'false', 'case'], ['', 'ba', 'debords/1', '0,3', 'champ'], ['', 'ch', 'cas/0/charges/0/b', '6', 'champ'],
+        ['', 'ch', 'cas/1/charges/0/type', 'P', 'menu'], ['', 'ch', 'cas/1/charges/0/v', '12,6', 'champ'], ['', 'ch', 'cas/1/charges/0/a', '6,3', 'champ'],
+        ['', 'mt', 'maintiens/0/genre', 'haut', 'menu']]],
     ];
     // (NA8) le témoin du PIED : pour chaque barre de CONFIGS_B, le moteur du dépôt (CPython, api_web.routeur) rejoue une note neuve
     // et ses gestes, puis lit le texte en gras de la flèche de service au pied du résultat (null quand le moteur n'en donne pas)
@@ -5095,6 +5102,36 @@ const principal = async () => {
             verif(`barres console_v · ${fmt} : la ligne de l'effort tranchant lit le SOMMET de V, vue — « V z,Ed 9,6 ≤ V pl,z,Rd … kN · x = 2,22 m »`,
               lv.length === 1 && /V ?z,Ed ?9,6 ?≤ ?V ?pl,z,Rd ?[\d ,]+ ?kN · x = 2,22 m$/.test(lv[0]), JSON.stringify(lv));
           }
+          if (cfg === 'saut') {
+            // (DH2, K7.3) le cas du saut, VU (au téléphone, l'onglet « résultat » est ouvert) : la ligne « Déversement » de la carte ELS
+            // dit 42 % en x = 3,00 m ; sa fenêtre, η = 42,4 % et λ e,d sur L_d = 300 cm ; « Tout le calcul » de la méthode ELS écrit
+            // « L d = 3,00 m » — le L_d de l'intervalle 0–3 m de la semelle haute, que le moteur nomme. Rouge sur l'ancien : 61 %,
+            // x = 2,87 m, η = 61,3 %, 600 cm, « L d = 6,00 m »
+            const SEL_DEV = '#resultat .et-bloc .el.vc[data-calcul="h-H-DEV"]';
+            const lDev = await pg.evaluate(([sel, VIS]) => { const x = document.querySelector(sel); return x && x.checkVisibility(VIS) ? x.textContent.replace(/\s+/g, ' ').trim() : null; }, [SEL_DEV, VIS]);
+            await pg.click(SEL_DEV);
+            await pg.waitForSelector('.flyout.on.calcul', { timeout: 10000 }).catch(() => {});
+            await pg.waitForTimeout(250);
+            const fen = () => pg.evaluate((VIS) => { const x = document.querySelector('.flyout.on.calcul'); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
+              return { texte: x.textContent.replace(/\s+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 }; }, VIS);
+            const fDev = await fen();
+            await pg.screenshot({ path: path.join(OUT, `site_barres_saut_${fmt}_deversement.png`) });
+            await pg.keyboard.press('Escape');
+            await pg.waitForTimeout(150);
+            await pg.evaluate(() => { const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => ((x.querySelector('.et-bloc-t .n') || {}).textContent || '').trim() === 'ELS');
+              const t = bl && bl.querySelector('.et-tout[data-calcul]'); if (t) t.setAttribute('data-saut-tout', '1'); });
+            await pg.click('#resultat [data-saut-tout]');
+            await pg.waitForSelector('.flyout.on.calcul', { timeout: 10000 }).catch(() => {});
+            await pg.waitForTimeout(250);
+            const fTout = await fen();
+            await pg.screenshot({ path: path.join(OUT, `site_barres_saut_${fmt}_tout_le_calcul.png`) });
+            await pg.keyboard.press('Escape');
+            await pg.waitForTimeout(150);
+            verif(`barres saut · ${fmt} : la méthode ELS au cas du saut (12,6 kN au bout), VUE — « Déversement 42 % … x = 3,00 m » ; sa fenêtre, η = 42,4 % et λ e,d sur L d = 300 cm ; « Tout le calcul », « L d = 3,00 m » (l'intervalle 0–3 m de la semelle haute ; avant : 61 %, L d = 6,00 m)`,
+              !!lDev && /^Déversement\s?42\s?%/.test(lDev) && /x = 3,00 m$/.test(lDev) && !!fDev && fDev.dedans && /=\s?42,4\s?%/.test(fDev.texte)
+              && /3,9 × √\(300 × 30 \//.test(fDev.texte) && !/61,3\s?%/.test(fDev.texte) && !!fTout && fTout.dedans && /L\s?d = 3,00 m, C\s?d = 1/.test(fTout.texte)
+              && !/L\s?d = 6,00 m/.test(fTout.texte), JSON.stringify({ lDev, fDev: fDev && { ...fDev, texte: fDev.texte.slice(0, 400) }, fTout: fTout && { ...fTout, texte: fTout.texte.slice(0, 400) } }));
+          }
           // (lot C, C6) le PRS aux bords non saisis : la méthode ELS « Bloqué », sa puce jamais verte ; l'Eurocode 3 a son taux
           verif(`barres ${cfg} · ${fmt} : une carte par méthode, ${cfg === 'prs' ? 'la méthode ELS « Bloqué » (non verte : bords non saisis), l\'Eurocode 3 avec son taux' : 'chacune avec son taux'}`,
             cfg === 'prs' ? vr.length === 2 && /Bloqué/.test(vr[0].texte) && !['p', 'f'].includes(vr[0].niveau) && vr[1].taux > 0 : vr.length === 2 && vr.every((x) => x.taux > 0),
@@ -5117,6 +5154,8 @@ const principal = async () => {
             // (DH2, K7.1) la console : rien à demander ; la bi-encastrée : la charge de 50 kN à 4,21 m, sans maintien
             console_v: null,
             bienc8: [new RegExp(`^Charge à 4,21 m.*${AME_SANS_MAINTIEN} ; ajouter un maintien \\(À VÉRIFIER\\)`)],
+            // (DH2, K7.3) le cas du saut : la charge au bout du débord, ses deux semelles sans maintien
+            saut: [/^Charge à 6,30 m.*semelles haute et basse sans maintien \(EN 1993-1-5, 6\.1\(1\)\) ; ajouter un maintien \(À VÉRIFIER\)/],
           }[cfg];
           const a = await pg.evaluate((VIS) => { const bande = document.querySelector('#resultat .pf-vame'); const raid = document.querySelector('#resultat .pf-raid');
             const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => /Âme et raidisseurs/.test((x.querySelector('.et-bloc-t .n') || {}).textContent || ''));

@@ -307,11 +307,21 @@ def dense_hdev(cas):
     return best
 
 
+class _Absente(dict):
+    """Une vérification que le moteur ne rend pas : son taux est None (le contrôle qui la lit rougit, sans lever)."""
+
+    def __init__(self):
+        super().__init__(taux=None, combinaison=None, x=None, troncon=None, intervalle=None)
+
+
 def publie(cas):
-    """{"H-DEV" | "H-EQ": la vérification rendue par le moteur} et la méthode ELS entière."""
+    """{"H-DEV" | "H-EQ": la vérification rendue par le moteur (absente : un taux None)} et la méthode ELS entière."""
     r = MO.verifier(copy.deepcopy(cas.barre))
     h = r["methodes"]["historique"]
-    return {v["id"]: v for v in h["verifications"]}, h
+    out = {v["id"]: v for v in h["verifications"]}
+    for k in ("H-DEV", "H-EQ"):
+        out.setdefault(k, _Absente())
+    return out, h
 
 
 # ====================================================================== les contrôles
@@ -332,18 +342,26 @@ def balayage(nom, fabrique, pas, attendus):
         ecarts += [(p, k, pub[k]["taux"], ind[k][0]) for k in ("H-DEV", "H-EQ") if not egaux(pub[k]["taux"], ind[k][0])]
     chk(f"{nom} : à chaque pas, H-DEV et H-EQ du moteur = ceux de la lecture indépendante de la règle (à 10⁻⁹)", not ecarts, ecarts)
     for k, j in (("H-DEV", 1), ("H-EQ", 2)):
-        sauts = [(a[0], b_[0], round((b_[j] - a[j]) * 100, 3)) for a, b_ in zip(lignes, lignes[1:]) if abs(b_[j] - a[j]) > SAUT_MAX]
-        chk(f"{nom} : {k} ne saute pas — entre deux pas voisins, au plus {SAUT_MAX * 100:.1f} point de % "
-            f"({round(lignes[0][j] * 100, 2)} → {round(lignes[-1][j] * 100, 2)} %)", not sauts, sauts)
+        vus = [li for li in lignes if li[j] is not None]
+        sauts = [(a[0], b_[0], round((b_[j] - a[j]) * 100, 3)) for a, b_ in zip(vus, vus[1:]) if abs(b_[j] - a[j]) > SAUT_MAX]
+        chk(f"{nom} : {k} ne saute pas — entre deux pas voisins, au plus {fr(SAUT_MAX * 100, 1)} point de % "
+            f"({fr(lignes[0][j] * 100) if lignes[0][j] is not None else '—'} → {fr(lignes[-1][j] * 100) if lignes[-1][j] is not None else '—'} %)",
+            len(vus) == len(lignes) and not sauts, sauts or [li[0] for li in lignes if li[j] is None])
     for p, (t_att, comb, x_att, L_att) in attendus.items():
         li = next(li for li in lignes if li[0] == p)
         v = li[5]
         iv = v.get("intervalle") or {}
-        chk(f"{nom}, {p} : H-DEV {t_att:.2f} % ({comb}, x = {x_att} m, L_d = {L_att} m) — le moteur et la lecture indépendante",
-            round(v["taux"] * 100, 2) == t_att and round(li[3] * 100, 2) == t_att and v["combinaison"] == comb
+        chk(f"{nom}, {fr(p)} : H-DEV {fr(t_att)} % ({comb}, x = {fr(x_att)} m, L_d = {fr(L_att)} m) — le moteur et la lecture indépendante",
+            v["taux"] is not None and round(v["taux"] * 100, 2) == t_att and round(li[3] * 100, 2) == t_att and v["combinaison"] == comb
             and abs(v["x"] - x_att) < 1e-6 and abs(iv.get("L_d", -1.0) - L_att) < 1e-9 and abs(li[6]["H-DEV"][3][3] - L_att) < 1e-9,
-            (round(v["taux"] * 100, 4), v["combinaison"], v["x"], iv, li[6]["H-DEV"]))
+            (v["taux"], v["combinaison"], v["x"], iv, li[6]["H-DEV"]))
     return lignes
+
+
+def fr(x, n=2):
+    """Un nombre écrit avec la virgule (``n`` décimales au plus, sans zéro inutile)."""
+    t = f"{x:.{n}f}".rstrip("0").rstrip(".")
+    return t.replace(".", ",")
 
 
 def main() -> int:
@@ -353,11 +371,13 @@ def main() -> int:
     pas = [round(12.0 + 0.05 * k, 2) for k in range(21)]
     li = balayage("cas du saut, P de 12,0 à 13,0 kN", Saut, pas,
                   {p: (42.40, "G", 3.0, 3.0) for p in (12.0, 12.5, 12.55, 12.6, 13.0)})
-    print("     P (kN) · H-DEV · H-EQ (%) : " + " ; ".join(f"{p} · {a * 100:.2f} · {b_ * 100:.2f}" for p, a, b_, *_ in li))
-    heq = {p: round(b_ * 100, 2) for p, a, b_, *_ in li}
+    print("     P (kN) · H-DEV · H-EQ (%) : " + " ; ".join(f"{fr(p)} · {fr(a * 100) if a is not None else '—'} · {fr(b_ * 100) if b_ is not None else '—'}"
+                                                         for p, a, b_, *_ in li))
+    heq = {p: round(b_ * 100, 2) if b_ is not None else None for p, a, b_, *_ in li}
     chk("cas du saut : H-EQ, sans saut, de 39,01 % (12,0 kN) à 38,72 % (13,0 kN) — en x = 3 m sous G + Q, la section du maintien, "
         "où V = −0,05·P n'est pas nul",
-        heq[12.0] == 39.01 and heq[13.0] == 38.72 and all(abs(x[6]["H-EQ"][2] - 3.0) < 1e-9 and x[6]["H-EQ"][1] == "G + Q" for x in li), heq)
+        heq[12.0] == 39.01 and heq[13.0] == 38.72 and all(abs(x[6]["H-EQ"][2] - 3.0) < 1e-9 and x[6]["H-EQ"][1] == "G + Q" for x in li)
+        and all(x[2] is not None for x in li), heq)
     # la règle « toute zone négative retire le maintien » est CONTINUE sur cet intervalle : seules les valeurs la refusent
     for p in (12.0, 13.0):
         cas = Saut(p)
@@ -365,8 +385,9 @@ def main() -> int:
         x_max = cas._RA(1.0, 1.0) / 5.0
         M_max = cas.MV(x_max, "d", 1.0, 1.0)[0]
         c_ = M_max * _verifier(ctx, 1.0, 0.0, 6.0, "haut", False)["H-DEV"]          # (G + Q : la zone négative est vue, L_d = 6 m)
-        chk(f"cas du saut, {p} kN : la règle « toute zone négative retire le maintien » donnerait {c_ * 100:.2f} % (L_d = 6 m sous G + Q) — "
-            "le moteur ne la suit pas", round(c_ * 100, 2) == {12.0: 61.57, 13.0: 61.14}[p] and li[pas.index(p)][1] < 0.43, round(c_ * 100, 3))
+        chk(f"cas du saut, {fr(p)} kN : la règle « toute zone négative retire le maintien » donnerait {fr(c_ * 100)} % (L_d = 6 m sous G + Q) — "
+            "le moteur ne la suit pas", round(c_ * 100, 2) == {12.0: 61.57, 13.0: 61.14}[p] and li[pas.index(p)][1] is not None
+            and li[pas.index(p)][1] < 0.43, round(c_ * 100, 3))
     # ---- 1 bis. le cas construit
     print("== 1 bis. le cas construit : encastrée–appuyée 8 m, maintiens bas tous les 0,25 m puis à 2,002 m, hauts à 1…7 m")
     bas0 = [0.25 * k for k in range(1, 8)]
@@ -374,9 +395,10 @@ def main() -> int:
     pas_c = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30]
     li = balayage("cas construit, Q = P à 4 m de 0,05 à 0,30 kN", lambda p: Construit(p, bas0 + [2.002], haut0), pas_c,
                   {0.20: (47.60, "G + Q", 0.0, 0.25), 0.25: (47.69, "G + Q", 0.0, 0.25)})
-    print("     P (kN) · H-DEV · H-EQ (%) : " + " ; ".join(f"{p} · {a * 100:.2f} · {b_ * 100:.2f}" for p, a, b_, *_ in li))
+    print("     P (kN) · H-DEV · H-EQ (%) : " + " ; ".join(f"{fr(p)} · {fr(a * 100) if a is not None else '—'} · {fr(b_ * 100) if b_ is not None else '—'}"
+                                                         for p, a, b_, *_ in li))
     chk("cas construit : H-DEV de 47 à 48 % sur tout le balayage (une longueur unique par zone saute de 47,62 à 119,85 % entre 0,20 et 0,25 kN)",
-        all(0.47 <= x[1] <= 0.48 for x in li), [round(x[1] * 100, 3) for x in li])
+        all(x[1] is not None and 0.47 <= x[1] <= 0.48 for x in li), [x[1] for x in li])
     li = balayage("cas construit, Q nul, le dernier maintien bas à 1,99 puis 2,01 m (la racine de M est en 2,000 m)",
                   lambda xr: Construit(0.0, bas0 + [xr], haut0), [1.99, 2.01], {1.99: (47.24, "G", 0.0, 0.25), 2.01: (47.24, "G", 0.0, 0.25)})
     # ---- 2. la lecture dense : les sections de la règle portent le plus grand H-DEV
@@ -387,7 +409,7 @@ def main() -> int:
                      ("barre neuve tenue en haut à 1 et 2 m", Appuis(6.0, [1.0, 2.0])), ("encastrée–appuyée sans maintien bas", Construit(0.0, [], haut0))):
         d, ou = dense_hdev(cas)
         pub, _ = publie(cas)
-        chk(f"{nom} : le plus grand H-DEV de la lecture dense ({d * 100:.2f} %) = celui du moteur — les sections de la règle portent le maximum",
+        chk(f"{nom} : le plus grand H-DEV de la lecture dense ({fr(d * 100)} %) = celui du moteur — les sections de la règle portent le maximum",
             egaux(d, pub["H-DEV"]["taux"]), (d, ou, pub["H-DEV"]["taux"], pub["H-DEV"]["x"], pub["H-DEV"].get("intervalle")))
     # ---- 3. un tronçon d'un seul signe aux maintiens inégaux : chaque section prend SON intervalle
     print("== 3. un tronçon d'un seul signe aux maintiens inégaux")
@@ -398,7 +420,8 @@ def main() -> int:
     chk("barre neuve (IPE 300, 6 m, G = Q = 5 kN/m, poids propre) tenue en haut à 2,5 et 3,5 m : H-DEV 78,79 % en x = 2,5 m, L_d = 2,5 m "
         "(81,04 % quand le plus long intervalle servait à toutes les sections ; 62,98 % sans les abscisses des maintiens) — le moteur et la "
         "lecture indépendante",
-        round(pub["H-DEV"]["taux"] * 100, 2) == 78.79 and egaux(pub["H-DEV"]["taux"], ind["H-DEV"][0]) and abs(pub["H-DEV"]["x"] - 2.5) < 1e-9
+        pub["H-DEV"]["taux"] is not None and round(pub["H-DEV"]["taux"] * 100, 2) == 78.79 and egaux(pub["H-DEV"]["taux"], ind["H-DEV"][0])
+        and abs(pub["H-DEV"]["x"] - 2.5) < 1e-9
         and (iv.get("x1"), iv.get("x2"), iv.get("semelle"), iv.get("L_d")) == (0.0, 2.5, "haut", 2.5)
         and egaux(pub["H-EQ"]["taux"], ind["H-EQ"][0]), (pub["H-DEV"]["taux"], pub["H-DEV"]["x"], iv, ind))
     # ---- 4. une inflexion n'est pas tenue ; un maintien de l'autre semelle ne compte pas
@@ -409,7 +432,8 @@ def main() -> int:
     iv = pub["H-DEV"].get("intervalle") or {}
     chk("encastrée–appuyée 8 m, G = 5 kN/m, maintiens HAUTS seuls à 1…7 m : la semelle basse, comprimée à l'encastrement (M = −40 kN·m), "
         "n'est tenue qu'aux bouts — H-DEV 149,67 % en x = 0, L_d = 8 m (ni coupé à la racine de M, en 2 m, ni tenu par un maintien haut)",
-        round(pub["H-DEV"]["taux"] * 100, 2) == 149.67 and egaux(pub["H-DEV"]["taux"], ind["H-DEV"][0]) and pub["H-DEV"]["x"] == 0.0
+        pub["H-DEV"]["taux"] is not None and round(pub["H-DEV"]["taux"] * 100, 2) == 149.67 and egaux(pub["H-DEV"]["taux"], ind["H-DEV"][0])
+        and pub["H-DEV"]["x"] == 0.0
         and (iv.get("x1"), iv.get("x2"), iv.get("semelle"), iv.get("L_d")) == (0.0, 8.0, "bas", 8.0), (pub["H-DEV"]["taux"], iv, ind["H-DEV"]))
     # ---- 5. une section où M est nul reste vérifiée
     print("== 5. une section où M est nul reste vérifiée")
@@ -427,7 +451,7 @@ def main() -> int:
     lam = next((b_ for b_ in h["calcul"] if b_["cle"] == "H-DEV/lambda_ed_d"), None)
     chk("cas du saut à 12,6 kN : H-DEV 42,40 % (G, x = 3,00 m) nomme son intervalle — 0 à 3 m, semelle haute, L_d = 3 m — ; l'hypothèse "
         "écrit « L_d = 3,00 m » et λ_e,d lit L_d = 300 cm (avant : 61,31 %, L_d = 6,00 m)",
-        round(v["taux"] * 100, 2) == 42.40 and v["intervalle"] == {"x1": 0.0, "x2": 3.0, "semelle": "haut", "L_d": 3.0}
+        v["taux"] is not None and round(v["taux"] * 100, 2) == 42.40 and v["intervalle"] == {"x1": 0.0, "x2": 3.0, "semelle": "haut", "L_d": 3.0}
         and v["troncon"] == [0.0, 6.0] and len(hyp) == 1 and "L_d = 3,00 m" in hyp[0] and lam is not None
         and any(t["symbole"] == "L_d" and abs(t["valeur"] - 300.0) < 1e-9 for t in lam["termes"]),
         (v["taux"], v.get("intervalle"), hyp, lam))
