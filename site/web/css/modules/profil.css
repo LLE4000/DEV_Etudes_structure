@@ -54,8 +54,11 @@
 /* un maintien : son abscisse, son genre, « retirer » */
 .pf-mt { display: grid; grid-template-columns: auto minmax(0, 92px) minmax(0, 1fr) auto; gap: 6px; align-items: center; margin: 4px 0; font-size: 12px; color: var(--ink-3); }
 
-/* (lot C, C3) le niveau d'UNE charge (▲ ● ▼), sur la ligne de la charge, entre sa valeur et « retirer » */
-.pf-ch-1.niv { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto auto; }
+/* (lot C, C3) le niveau d'UNE charge (▲ ● ▼) : SOUS la ligne de la charge (son type, sa valeur, « retirer »), à tous les formats
+   (lot DH, 17/12/2026 : sur la même ligne, au PC, le champ de la valeur n'avait que 16 px de texte — « 0,5 », « −18 », « 12,5 »
+   kN/m se lisaient « 0,ƽ », « -1 », coupés dans leur champ, et le type « Répa… » ; vu par le harnais, barres console_v et bienc8) */
+.pf-ch-1.niv { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; }
+.pf-ch-1.niv > .pf-niv { grid-column: 1 / -1; grid-row: 2; }
 .pf-niv .seg.full { width: auto; }
 .pf-niv .seg.full button { min-width: 26px; padding: 0 5px; }
 /* l'effort normal d'un cas : « N », constant ou par tronçon, sa valeur ; puis un tronçon par ligne (« jusqu'à x · N ») */
@@ -165,9 +168,8 @@ body[data-module="profil"] .ck-hyp:empty { display: none; }
   .pf-lien { min-height: 44px; }
   .pf-profil .el, .pf-lecarts { min-height: 44px; }
   .row.pf-trav { grid-template-columns: minmax(0, 1fr) 132px 44px; }
-  /* (lot C, C3) au doigt, le niveau d'une charge et la case « négligé » passent sous leur ligne (▲ ● ▼ à 44 px chacun) */
+  /* (lot C, C3) au doigt, les boutons du niveau d'une charge (▲ ● ▼, sous sa ligne à tous les formats) et « retirer » à 44 px */
   .pf-ch-1.niv { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 44px; }
-  .pf-ch-1.niv > .pf-niv { grid-column: 1 / -1; grid-row: 2; }
   .pf-niv .seg.full button { min-width: 44px; }
   .pf-nt { grid-template-columns: auto minmax(0, 96px) minmax(0, 1fr) 44px; }
   body[data-module="profil"] #donnees .case { min-height: 44px; }

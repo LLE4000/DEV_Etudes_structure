@@ -467,12 +467,14 @@ aux mêmes octets (`profil_mots.rapport_fleche` ; relecture du lot : à 320 px d
 Exemples (écran ; la note met le même texte entre parenthèses) : la barre neuve « 10,0 mm · L/599 » (inchangée) ; la
 console K1 « 6,0 mm · L/998, L = 2 × 3,00 m » ; D1 (6 m + débord droit de 2 m) « 10,5 mm · L/383, L = 2 × 2,00 m » (avant :
 L/574) ; DG (débord gauche de 1,50 m) « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : 10,0 mm · L/602) ; CIP (continue 6 + 3 m,
-120 kN à 7,50 m) « 2,6 mm · L/1 135, L = L2 = 3,00 m » (avant : 2,9 mm · L/2 052) ; D1q (le débord chargé jusqu'au bout,
+120 kN à 7,50 m) « 2,6 mm · L/1 134, L = L2 = 3,00 m » (avant : 2,9 mm · L/2 052 ; « L/1 135 » tant que la flèche était
+lue sur une grille — lot DH, K7.1, 16/12/2026 : elle est exacte) ; D1q (le débord chargé jusqu'au bout,
 la travée gouverne) « 7,4 mm · L/814, L = 6,00 m ».
 
-*Où* : `acier/barre/moteur.py` (`_zones`, `_zone_de`, `_travee_de`, `_fleche_retenue`, `FACTEUR_BOUT_LIBRE`,
-`EGALITE_FLECHE`) ; `api_web/profil_mots.py` (`longueur_base`, `base_fleche`, `rapport_fleche` — compté dans la seule
-empreinte « profil ») ; `api_web/profil_resultat.py` (`pied`) ; `api_web/note_profil_page.py` (`fleche` ; la copie
+*Où* : `acier/barre/moteur.py` (`_zones`, `_travee_de`, `_fleche_retenue`, `EGALITE_FLECHE` ; `FACTEUR_BOUT_LIBRE`, importé de
+`rdm/poutres.py`, sa source unique — lot DH, K6.0 ; la plus grande flèche de chaque zone, exacte : `rdm/poutres.Recherche`,
+K7.1) ; `api_web/profil_mots.py` (`longueur_base`, `base_fleche`, `rapport_fleche` — compté dans la seule empreinte
+« profil ») ; `api_web/profil_resultat.py` (`pied`) ; `api_web/note_profil_page.py` (`fleche` ; la copie
 nommée `DECIMALES_FLECHE["rapport"]` disparaît : « L/… » vient de `rapport_fleche`). L'empreinte « profil » change : le
 choix de profilé perd sa pastille « Vérifié » (accepté par le propriétaire) ; les dix-neuf autres ne changent pas.
 *Preuve* : `tests/test_barre_moteur.py` § 11 (contre l'oracle `outils/oracle_fleche_zones.py`, figé dans

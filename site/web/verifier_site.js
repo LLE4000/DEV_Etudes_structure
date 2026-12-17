@@ -4918,10 +4918,25 @@ const principal = async () => {
       ['prs', GESTES_PRS.slice(0, 8).map(([, rub, chemin, valeur, geste]) => ['', rub, chemin, valeur, geste])],
       // (NA8, 15/12/2026) la flèche de service rapportée à la longueur de sa zone (décisions des 14/12 et 15/12/2026) : une barre à
       // débord (le bout du débord gouverne : « 10,5 mm · L/383, L = 2 × 2,00 m ») et une continue à travées inégales (6 + 3 m, 120 kN
-      // à 7,50 m : la travée 2, « 2,6 mm · L/1 135, L = L2 = 3,00 m », la ligne la plus longue du pied)
+      // à 7,50 m : la travée 2, « 2,6 mm · L/1 134, L = L2 = 3,00 m », la ligne la plus longue du pied ; « L/1 135 » tant que la
+      // flèche était lue sur une grille — DH2, K7.1, 16/12/2026)
       ['debord', [['', 'ba', 'debords/1', '2', 'champ']]],
       ['continue_inegale', [['', 'ba', 'modele', 'continue', 'menu'], ['', 'ba', 'travees/1', '3', 'champ'], ['', 'ch', 'cas/1/charges/+', 'P', 'clic'],
         ['', 'ch', 'cas/1/charges/1/a', '7,5', 'champ'], ['', 'ch', 'cas/1/charges/1/v', '120', 'champ']]],
+      // (DH2, K7.1, 16/12/2026) LES EXTRÊMES EXACTS lus comme l'œil les voit, sur deux barres de tests/donnees/barre_extremes_exacts.json :
+      //  - « construit/CONSOLE_V » : console de 4 m, G = 10 kN/m et une triangulaire de −18 kN/m croissante, Q nul, sans poids propre.
+      //    L'effort tranchant a un SOMMET en x = 20/9 m, 1,35 × 64/9 = 9,6 kN, que la grille ne lisait pas (« V z,Ed 5,4 » en x = 0) ;
+      //    le moment, 1,35 × 12 288/729 = 22,76 kN·m en x = 4/9 m (« 22,7 » au dessin et à l'en-tête). Le profilé reste l'IPE 300 de la
+      //    note neuve (le JSON porte un IPE 200) : sans poids propre, ni M ni V n'en dépendent — le pied, lui, est lu sur le témoin ;
+      //  - « construit/BIENC8 » : bi-encastrée de 8 m, G = 0,5 kN/m et N = 150 kN, Q = 50 kN à 4,21 m, sans poids propre — la flèche de
+      //    service, 7,85 mm (L/1 018,5), que la grille écrivait « 7,8 mm · L/1 020 ».
+      // Ni l'une ni l'autre n'a de rubrique « Appuis » (elle n'existe que pour deux appuis, encastrée – appuyée et continue).
+      ['console_v', [['', 'ba', 'modele', 'console', 'menu'], ['', 'ba', 'travees/0', '4', 'champ'], ['', 'ba', 'poids_propre', 'false', 'case'],
+        ['', 'ch', 'cas/0/charges/0/v', '10', 'champ'], ['', 'ch', 'cas/0/charges/+', 'q', 'clic'], ['', 'ch', 'cas/0/charges/1/type', 'tri', 'menu'],
+        ['', 'ch', 'cas/0/charges/1/v', '-18', 'champ'], ['', 'ch', 'cas/1/charges/0/v', '0', 'champ']]],
+      ['bienc8', [['', 'ba', 'modele', 'bi_enc', 'menu'], ['', 'ba', 'travees/0', '8', 'champ'], ['', 'ba', 'poids_propre', 'false', 'case'],
+        ['', 'ch', 'cas/0/charges/0/v', '0,5', 'champ'], ['', 'ch', 'cas/0/N', '150', 'champ'], ['', 'ch', 'cas/1/charges/+', 'P', 'clic'],
+        ['', 'ch', 'cas/1/charges/1/a', '4,21', 'champ'], ['', 'ch', 'cas/1/charges/1/v', '50', 'champ'], ['', 'ch', 'cas/1/charges/0/-', '1', 'clic']]],
     ];
     // (NA8) le témoin du PIED : pour chaque barre de CONFIGS_B, le moteur du dépôt (CPython, api_web.routeur) rejoue une note neuve
     // et ses gestes, puis lit le texte en gras de la flèche de service au pied du résultat (null quand le moteur n'en donne pas)
@@ -5004,10 +5019,19 @@ const principal = async () => {
             await pg.screenshot({ path: path.join(OUT, `site_barres_${cfg}_${fmt}.png`) });
           }
           verif(`barres ${cfg} · ${fmt} : dans chaque rubrique${tel ? ' et chaque onglet' : ''}, rien ne déborde, aucun nom coupé, chaque valeur saisie se lit en entier dans son champ${tel || w < 1200 ? ', chaque bouton vu à 44 px au doigt' : ''}${tel ? ', chaque champ en 16 px' : ''} (${rubs.join(', ')})`,
-            rubs.length === (cfg === 'efforts' ? 4 : 5) && !fautes.length, fautes.join(' | ').slice(0, 600));
+            rubs.length === (['efforts', 'console_v', 'bienc8'].includes(cfg) ? 4 : 5) && !fautes.length, fautes.join(' | ').slice(0, 600));
           const dv = await dessinB(pg);
           verif(`barres ${cfg} · ${fmt} : le dessin est visible à sa taille (${tel ? '300 px de large au moins au téléphone' : '400 × 250 au moins'}), dans l'écran, chacun de ses textes dans le dessin et aucun sur un autre`,
             !!dv && dv.dedans && !dv.hors.length && !dv.dessus.length && (tel ? dv.l >= 300 : dv.l >= 400 && dv.h >= 250), JSON.stringify({ ...dv, textes: dv ? dv.textes.length : 0 }).slice(0, 400));
+          if (cfg === 'console_v') {
+            // (DH2, K7.1) l'en-tête du dessin, VU (checkVisibility ; au téléphone, l'onglet « dessin » est ouvert) : la bande des deux
+            // efforts dit les extrêmes exacts, et le dessin les écrit — rouge sur l'ancien texte (« 22,7 » ; « 5,4 » à la ligne de V)
+            const ent = await pg.evaluate((VIS) => [...document.querySelectorAll('#stage .view.on .et-eff > span')].filter((x) => x.checkVisibility(VIS))
+              .map((x) => x.textContent.replace(/\s+/g, '')), VIS);
+            verif(`barres console_v · ${fmt} : l'en-tête du dessin porte les extrêmes EXACTS, vus — « M Ed 22,8 kN·m » (1,35 × 12 288/729, en x = 4/9 m) et « V Ed 9,6 kN » (le sommet de V, 1,35 × 64/9, en x = 20/9 m) ; le dessin écrit 22,8 et −9,6`,
+              ent.join(' ') === 'MEd22,8kN·m VEd9,6kN' && !!dv && dv.textes.includes('22,8') && dv.textes.includes('−9,6') && !dv.textes.includes('22,7'),
+              JSON.stringify({ ent, textes: dv ? dv.textes : null }).slice(0, 400));
+          }
           // (mise à jour 1, étape 2) la vue « Contraintes », là où une vérification rend sa section : le dessin vu comme l'œil le voit — à sa
           // taille, dans l'écran, chacun de ses textes dans le dessin et aucun sur un autre ; puis la vue d'avant est rendue
           const vueC = await pg.$('#vues [data-vue="contraintes"]');
@@ -5057,6 +5081,20 @@ const principal = async () => {
           verif(`barres ${cfg} · ${fmt} : ${pfT ? `la flèche de service au pied — « ${pfT.replace(/[\u00a0\u202f]/g, ' ')} », le texte du témoin — visible, sur une ligne, non coupée (ni par un parent), non recouverte, dans la colonne des résultats ; ni la page ni le panneau ne débordent` : 'aucune flèche de service au pied (le témoin n\'en a pas)'}`,
             piedJuste(pf, pfT), JSON.stringify(pf));
           if (pf) { const el_ = await pg.$('#resultat .pinfos.pf-fleche'); if (el_) await el_.screenshot({ path: path.join(OUT, `site_barres_${cfg}_${fmt}_fleche.png`) }); }
+          if (cfg === 'bienc8') {
+            // (DH2, K7.1) le pied de la bi-encastrée, écrit en toutes lettres (le témoin suit le moteur ; ce contrôle-ci garde le
+            // nombre exact) : 7,85 mm, L/1 018,5 — rouge sur l'ancien texte « 7,8 mm · L/1 020 »
+            verif(`barres bienc8 · ${fmt} : la flèche de service au pied est la flèche EXACTE, vue — « 7,9 mm · L/1 019 » (7,85 mm, L/1 018,5)`,
+              !!pf && pf.vu && pf.encre && pf.texte.replace(/[\u00a0\u202f]/g, ' ') === '7,9 mm · L/1 019', JSON.stringify(pf));
+          }
+          if (cfg === 'console_v') {
+            // (DH2, K7.1) la ligne de l'effort tranchant de l'Eurocode 3, VUE (au téléphone, l'onglet « résultat » est ouvert) : elle lit
+            // le sommet de V et dit où — rouge sur l'ancien texte (« V z,Ed 5,4 … x = 0,00 m »)
+            const lv = await pg.evaluate((VIS) => [...document.querySelectorAll('#resultat .el.vc')].filter((x) => x.checkVisibility(VIS) && /^\s*Effort tranchant/.test(x.textContent))
+              .map((x) => x.textContent.replace(/\s+/g, ' ').trim()), VIS);
+            verif(`barres console_v · ${fmt} : la ligne de l'effort tranchant lit le SOMMET de V, vue — « V z,Ed 9,6 ≤ V pl,z,Rd … kN · x = 2,22 m »`,
+              lv.length === 1 && /V ?z,Ed ?9,6 ?≤ ?V ?pl,z,Rd ?[\d ,]+ ?kN · x = 2,22 m$/.test(lv[0]), JSON.stringify(lv));
+          }
           // (lot C, C6) le PRS aux bords non saisis : la méthode ELS « Bloqué », sa puce jamais verte ; l'Eurocode 3 a son taux
           verif(`barres ${cfg} · ${fmt} : une carte par méthode, ${cfg === 'prs' ? 'la méthode ELS « Bloqué » (non verte : bords non saisis), l\'Eurocode 3 avec son taux' : 'chacune avec son taux'}`,
             cfg === 'prs' ? vr.length === 2 && /Bloqué/.test(vr[0].texte) && !['p', 'f'].includes(vr[0].niveau) && vr[1].taux > 0 : vr.length === 2 && vr.every((x) => x.taux > 0),
@@ -5076,6 +5114,9 @@ const principal = async () => {
             debord: [new RegExp(`^Appui A.*décision impossible : ${AME_NEUVE_MANQUE}`)],
             continue_inegale: [new RegExp(`^Appui B.*décision impossible : ${AME_NEUVE_MANQUE}`),
               new RegExp(`^Charge à 7,50 m.*décision impossible : ${AME_NEUVE_MANQUE} ; ${AME_SANS_MAINTIEN}`), /^Appui C.*décision impossible : s[_\s]?s et c à saisir/],
+            // (DH2, K7.1) la console : rien à demander ; la bi-encastrée : la charge de 50 kN à 4,21 m, sans maintien
+            console_v: null,
+            bienc8: [new RegExp(`^Charge à 4,21 m.*${AME_SANS_MAINTIEN} ; ajouter un maintien \\(À VÉRIFIER\\)`)],
           }[cfg];
           const a = await pg.evaluate((VIS) => { const bande = document.querySelector('#resultat .pf-vame'); const raid = document.querySelector('#resultat .pf-raid');
             const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => /Âme et raidisseurs/.test((x.querySelector('.et-bloc-t .n') || {}).textContent || ''));
