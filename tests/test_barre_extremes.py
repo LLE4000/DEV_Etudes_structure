@@ -21,6 +21,11 @@ CE QUI EST COMPARÉ, à 10⁻⁹ en relatif (x : à 10⁻⁹ m près) :
   passe à l'Eurocode 3 : leur M_max — le M_y,Ed de E-Mb hors (E.1), de 6.61/6.62 et le M_max de M_cr — contre le plus grand
   |M| exact entre leurs bornes, et le δ de C_mi,0 (tableau A.2) contre le plus grand |w| exact de LEUR travée (un tronçon
   dans une travée sans δ est une faute ; un débord, une console n'en ont pas : le moment y est pris constant) ;
+- (K7.1, garde étendue) la formule (E.1), tronçon par tronçon et combinaison par combinaison : son DOMAINE — un moment
+  d'un seul signe sur le tronçon — contre le signe EXACT (le haut et le bas signés de M entre ses bornes, figés par
+  l'oracle : une zone de signe contraire, si courte soit-elle, la met hors domaine ; des sections absentes, un moment lu
+  nul, rougissent), ses sous-tronçons (les maintiens de la semelle que le signe exact comprime) et le M_Ed de chacun
+  contre le plus grand |M| exact entre ses bornes ;
 - (K7.1, garde étendue) les quatre extrêmes SIGNÉS que le dessin cote (le haut et le bas des enveloppes de M et de V :
   api_web/dessin_barre._diagramme) contre l'exact — ils deviennent exacts par construction (l'enveloppe est lue aux sections
   de CHAQUE combinaison), et cette garde en est la preuve (tests/test_grilles.py, JUSTIFIES) ;
@@ -36,8 +41,8 @@ qui ne peut que rétrécir — la correction K7.1 (un chercheur d'extrêmes exac
     /usr/bin/python3.12 tests/test_barre_extremes.py            (une minute environ)
 
 MUTATIONS (jouées dans une copie, 16/12/2026) : voir le rapport de la part P2 et celui de la part A1 (K7.1 : racines de θ
-retirées, grille de 400 intervalles, sections de (E.1) retirées, sommet de V retiré, ancienne boucle de rdm._extremes, un
-appel de M_cr sans M_max) ; la garde de l'oracle : un chiffre du JSON retouché, ou l'oracle modifié sans ses sorties, rougit
+retirées, grille de 400 intervalles, sections de (E.1) retirées — non passées par le moteur, ou non lues —, sommet de V
+retiré, ancienne boucle de rdm._extremes, un appel de M_cr sans M_max) ; la garde de l'oracle : un chiffre du JSON retouché, ou l'oracle modifié sans ses sorties, rougit
 (empreintes).
 """
 import copy
@@ -61,7 +66,7 @@ EXACTS = os.path.join(RACINE, "tests", "donnees", "barre_extremes_exacts.json")
 ORACLE = os.path.join(RACINE, "outils", "oracle_extremes_exacts.py")
 TOL = 1e-9
 OK, KO = [], []
-VUS = {"troncons": 0, "delta": 0, "enveloppes": 0}         # (ce que l'espion a comparé : un espion aveugle rougit)
+VUS = {"troncons": 0, "delta": 0, "enveloppes": 0, "e1": 0, "e1_domaine": 0}   # (ce que l'espion a comparé : un espion aveugle rougit)
 
 
 def chk(nom, cond, info=""):
@@ -116,24 +121,37 @@ class SansMmax(Exception):
 
 
 def _espionner(MO, barre: dict):
-    """(le résultat du moteur, [(combinaison, x1, x2, |M_y,Ed| (kN·m), flexion d'axe y)] de CHAQUE tronçon de chaque
+    """(le résultat du moteur, [(combinaison, x1, x2, |M_y,Ed| (kN·m), flexion d'axe y, [(E.1)])] de CHAQUE tronçon de chaque
     combinaison (6.10)) : ce que le moteur passe à l'Eurocode 3 tronçon par tronçon (``EC.verifier``), apparié au lieu qu'il
     verse aussitôt dans son enveloppe (``Enveloppe.verser`` : la combinaison et les bornes) — la vérification publiée ne garde
-    que le tronçon qui gouverne. Pendant le calcul, mcr.moment_critique LÈVE sur M_max None (``SansMmax``)."""
+    que le tronçon qui gouverne — et ce que la formule (E.1) en a fait (``formule_annexe_e`` : [(son résultat, le tronçon
+    qu'elle a lu)], appelée pendant cette vérification). Pendant le calcul, mcr.moment_critique LÈVE sur M_max None
+    (``SansMmax``)."""
+    from acier.barre import ec3_deversement as DV  # noqa: E402
     from acier.barre import mcr as MCR  # noqa: E402
-    vus, attente = [], []
-    ver0, verser0, mcr0 = MO.EC.verifier, MO.Enveloppe.verser, MCR.moment_critique
+    vus, attente, courant = [], [], []
+    ver0, verser0, mcr0, e10 = MO.EC.verifier, MO.Enveloppe.verser, MCR.moment_critique, DV.formule_annexe_e
 
     def verifier(d, *a, **k):
         tr = (d.get("deversement") or {}).get("troncon")
-        if isinstance(tr, dict) and "x0" in tr:
-            attente.append(d)
-        return ver0(d, *a, **k)
+        if not (isinstance(tr, dict) and "x0" in tr):
+            return ver0(d, *a, **k)
+        courant.append((d, []))
+        try:
+            return ver0(d, *a, **k)
+        finally:
+            attente.append(courant.pop())
+
+    def formule_annexe_e(d, tr, *a, **k):
+        r = e10(d, tr, *a, **k)
+        if courant:
+            courant[-1][1].append((r, tr))
+        return r
 
     def verser(self, r, lieu, *a, **k):
         if attente and "troncon" in lieu:
-            d = attente.pop()
-            vus.append((lieu["combinaison"], lieu["troncon"][0], lieu["troncon"][1], abs(d["MyEd"]) / 1e6, d["flexion"]["y"]))
+            d, e1 = attente.pop()
+            vus.append((lieu["combinaison"], lieu["troncon"][0], lieu["troncon"][1], abs(d["MyEd"]) / 1e6, d["flexion"]["y"], e1))
         return verser0(self, r, lieu, *a, **k)
 
     def moment_critique(*a, **k):
@@ -141,11 +159,74 @@ def _espionner(MO, barre: dict):
             raise SansMmax("moment_critique appelé sans M_max")
         return mcr0(*a, **k)
 
-    MO.EC.verifier, MO.Enveloppe.verser, MCR.moment_critique = verifier, verser, moment_critique
+    MO.EC.verifier, MO.Enveloppe.verser, MCR.moment_critique, DV.formule_annexe_e = verifier, verser, moment_critique, formule_annexe_e
     try:
         return MO.verifier(copy.deepcopy(barre)), vus
     finally:
-        MO.EC.verifier, MO.Enveloppe.verser, MCR.moment_critique = ver0, verser0, mcr0
+        MO.EC.verifier, MO.Enveloppe.verser, MCR.moment_critique, DV.formule_annexe_e = ver0, verser0, mcr0, e10
+
+
+SEUIL_SIGNE = 1e-6               # le seuil de ec3_deversement.formule_annexe_e : |M| sous 10⁻⁶·M_max n'a pas de signe
+AVANT_SIGNE = ("console", "appuis qui ne sont pas des fourches", "barre qui n'est pas sur deux appuis sans débord")
+E1_JUGES, E1_DOMAINE = 80, 6    # (ce que l'espion doit voir de la formule (E.1) au moins — 91 tronçons jugés, 7 dans le
+                                 # domaine le 17/12/2026 : un espion aveugle rougit)
+
+
+def _intervalle(co: dict, a: float, b: float):
+    """L'entrée de l'oracle (``M_intervalles`` de la combinaison ``co``) entre les bornes a et b (m), ou None."""
+    return next((i for i in co.get("M_intervalles", []) if abs(float(i["a_m"]) - a) < 1e-9 and abs(float(i["b_m"]) - b) < 1e-9), None)
+
+
+def _fautes_e1(nom: str, nom_c: str, co: dict, e1: list, M_ex: float) -> list:
+    """(K7.1, garde étendue) ce que la formule (E.1) a lu d'un tronçon, contre l'exact : son DOMAINE — le moment d'un seul
+    signe sur le tronçon (le test de signe : une zone de signe contraire, si courte soit-elle, la met hors domaine ; un
+    tronçon dont les sections manquent, ou lu nul, n'a pas été jugé) —, les bornes de ses sous-tronçons (les maintiens de la
+    semelle que le signe EXACT comprime) et le M_Ed de chacun (le plus grand |M| exact entre ses bornes). Un tronçon de
+    moment négligeable (sous 10⁻⁹ fois le plus grand de la barre) n'est pas jugé : son taux est nul."""
+    out = []
+    for F, tr in e1:
+        if F.get("raison") in AVANT_SIGNE:                  # (hors domaine avant le test de signe : console, appuis, débord)
+            continue
+        x0 = float(tr.get("x0", 0.0))
+        xb = x0 + tr["L"] / 1e3
+        iv = _intervalle(co, x0, xb)
+        if iv is None:
+            out.append((f"{nom} · (E.1) : un tronçon absent de l'oracle", f"{x0} à {xb} m ({nom_c})", 1.0))
+            continue
+        Mx, hi, lo = float(iv["M_max_kNm"]), float(iv["M_haut_kNm"]), float(iv["M_bas_kNm"])
+        if Mx <= 1e-9 * max(M_ex, 1e-300):
+            continue
+        VUS["e1"] += 1
+        exact = "change" if lo < -SEUIL_SIGNE * Mx and hi > SEUIL_SIGNE * Mx else "un signe"
+        lu = {"sections du tronçon non données": "sections absentes", "moment nul": "nul",
+              "moment qui change de signe": "change"}.get(F.get("raison"), "un signe")
+        if lu != exact:
+            out.append((f"{nom} · (E.1) : le domaine (le signe du moment sur le tronçon)",
+                        f"tronçon {x0} à {xb} m ({nom_c}) : lu « {lu} » ({F.get('raison') or 'dans le domaine'}) ; exact « {exact} » "
+                        f"(M de {lo} à {hi} kN·m)", 1.0))
+            continue
+        if not F.get("domaine"):
+            continue
+        VUS["e1_domaine"] += 1
+        sens = 1.0 if hi > SEUIL_SIGNE * Mx else -1.0       # > 0 : la semelle haute est comprimée
+        L = tr["L"]
+        coupes = sorted(x for x, z in tr["maintiens"] if z * sens > 0 and 1e-6 * L < x < L * (1.0 - 1e-6))
+        bornes = [0.0] + coupes + [L]
+        attendu = list(zip(bornes[:-1], bornes[1:]))
+        lus = [(t["a"], t["b"]) for t in F["troncons"]]
+        if len(lus) != len(attendu) or any(abs(a - a_) > 1e-6 or abs(b - b_) > 1e-6 for (a, b), (a_, b_) in zip(lus, attendu)):
+            out.append((f"{nom} · (E.1) : les sous-tronçons (les maintiens de la semelle comprimée)",
+                        f"tronçon {x0} à {xb} m ({nom_c}) : lus {lus} mm ; attendus {attendu} mm", 1.0))
+            continue
+        for t in F["troncons"]:
+            a, b = x0 + t["a"] / 1e3, x0 + t["b"] / 1e3
+            ivt = _intervalle(co, a, b)
+            if ivt is None:
+                out.append((f"{nom} · (E.1) : un sous-tronçon absent de l'oracle", f"{a} à {b} m ({nom_c})", 1.0))
+            elif not proche(t["M_Ed"] / 1e6, float(ivt["M_max_kNm"]), TOL) and not (float(ivt["M_max_kNm"]) == 0.0 and t["M_Ed"] <= 1e-3):
+                out.append((f"{nom} · (E.1) : M_Ed d'un sous-tronçon", f"{a} à {b} m ({nom_c}) : publié {t['M_Ed'] / 1e6} kN·m ; "
+                            f"exact {ivt['M_max_kNm']} kN·m", _rel(t["M_Ed"] / 1e6, ivt["M_max_kNm"])))
+    return out
 
 
 def fautes(nom: str, cas: dict, MO, PROFIL) -> list:
@@ -196,8 +277,9 @@ def fautes(nom: str, cas: dict, MO, PROFIL) -> list:
                             _rel(v["valeur"], max(vals))))
             if not vals:
                 out.append((f"{nom} · E-Mb (M_Ed de (E.1))", f"le sous-tronçon {a} à {b} m n'est pas dans l'oracle", 1.0))
-    # (K7.1, garde étendue) CHAQUE tronçon de chaque combinaison : son M_max, et le δ de C_mi,0 de sa travée
-    for nom_c, x1, x2, M, flex in troncons:
+    # (K7.1, garde étendue) CHAQUE tronçon de chaque combinaison : son M_max, le δ de C_mi,0 de sa travée, et ce que la
+    # formule (E.1) en a lu (son domaine, ses sous-tronçons, leur M_Ed)
+    for nom_c, x1, x2, M, flex, e1 in troncons:
         VUS["troncons"] += 1
         VUS["delta"] += flex.get("diagramme") == "general"
         co = _combinaison(elu, nom_c)
@@ -220,6 +302,7 @@ def fautes(nom: str, cas: dict, MO, PROFIL) -> list:
                                                                    f"exact {d[0] if d else '?'} mm", _rel(flex["delta"], d[0] if d else None)))
         elif tv and M > 1e-9:
             out.append((f"{nom} · δ de C_mi,0 absent (un tronçon dans une travée)", f"tronçon {x1} à {x2} m ({nom_c})", 1.0))
+        out += _fautes_e1(nom, nom_c, co, e1, M_ex)
     # (K7.1, garde étendue) les quatre extrêmes SIGNÉS que le dessin cote : le haut et le bas des enveloppes de M et de V
     env = ((r.get("statique") or {}).get("enveloppes") or {}).get("ec3")
     if env:
@@ -357,7 +440,8 @@ def main(argv) -> int:
     chk("chaque valeur figée a 12 chiffres significatifs au plus",
         all(len(re.sub(r"[^0-9]", "", s.split("e")[0]).lstrip("0")) <= 12 for c in cas.values() for s_ in (c.get("service") or [])
             for s in (s_["f_mm"], s_["x_m"], s_["rapport"])))
-    n_int = sum(1 for c in cas.values() for e in c.get("elu") or [] if e.get("M_intervalles") and "M_haut_kNm" in e)
+    n_int = sum(1 for c in cas.values() for e in c.get("elu") or [] if e.get("M_intervalles") and "M_haut_kNm" in e
+                and all("M_haut_kNm" in i and "M_bas_kNm" in i for i in e["M_intervalles"]))
     chk(f"l'oracle donne, pour chaque combinaison (6.10), le plus grand |M| entre toutes les bornes de tronçon et les extrêmes "
         f"SIGNÉS de M et de V ({n_int} combinaisons)", n_int == sum(len(c.get("elu") or []) for c in cas.values()) and n_int > 600, n_int)
     # le cas à deux racines de θ, sur rdm.poutres directement (la bibliothèque : c'est l'ancien crible de rdm._extremes qui le manquait)
@@ -382,6 +466,9 @@ def main(argv) -> int:
     chk(f"l'espion voit chaque tronçon que le moteur passe à l'Eurocode 3 : {VUS['troncons']} tronçons comparés (M_max), dont "
         f"{VUS['delta']} avec le δ de C_mi,0 de leur travée ; {VUS['enveloppes']} enveloppes cotées comparées",
         VUS["troncons"] > 1000 and VUS["delta"] > 500 and VUS["enveloppes"] >= n_elu_compare, dict(VUS))
+    chk(f"l'espion voit ce que la formule (E.1) lit de chaque tronçon : {VUS['e1']} tronçons jugés sur leur domaine (le signe EXACT "
+        f"du moment), dont {VUS['e1_domaine']} dans le domaine (leurs sous-tronçons et leur M_Ed, contre l'exact)",
+        VUS["e1"] >= E1_JUGES and VUS["e1_domaine"] >= E1_DOMAINE, dict(VUS))
     # la borne ne se blanchit pas (constat de relecture du 16/12/2026) : la fusion de « --retirer » refuse une faute
     # AGGRAVÉE et garde la plus petite borne ; « le registre n'a pas grandi » voit une borne relevée
     _ex = {"entrees": [{"cle": "x", "n": 1, "borne": 1e-4}, {"cle": "y", "n": 1, "borne": 1e-3}]}

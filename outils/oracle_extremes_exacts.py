@@ -31,7 +31,8 @@ CE QUI EST FIGÉ, barre par barre :
 - « elu » (un seul cas variable au plus) : pour chaque jeu de facteurs (1,35 ou 1,00 par SOURCE permanente ; 0 ou 1,5
   pour le cas variable — l'expression (6.10) avec une seule action variable, NBN EN 1990 ANB:2021 tableau A1.2(B)), le
   plus grand |M| et le plus grand |V| de la barre (et leur x), le plus grand et le plus petit M et V SIGNÉS (le haut et
-  le bas des enveloppes, que le dessin cote), le plus grand |M| entre chaque paire de bornes (bouts de la barre, appuis
+  le bas des enveloppes, que le dessin cote), le plus grand |M| — et le haut et le bas SIGNÉS de M : le domaine de la
+  formule (E.1), un moment d'un seul signe — entre chaque paire de bornes (bouts de la barre, appuis
   et maintiens de tout genre : les tronçons de M_cr et de 6.61/6.62, les sous-tronçons de la formule (E.1)), et le plus
   grand |w| de chaque travée (le δ de C_mi,0, tableau A.2) — les extrêmes signés et les bornes de tout tronçon : la garde
   étendue de K7.1 (lot DH, 16/12/2026). Une SOURCE : des cas permanents de même répartition (charges proportionnelles,
@@ -548,7 +549,10 @@ def analyser(barre, cat, elu=False, bornes=None, EI=None, service=True):
                 d = B.max_abs(ch, B.appuis[i], B.appuis[i + 1], "w")
                 r["delta_travees"].append({"x1_m": d12(B.appuis[i]), "x2_m": d12(B.appuis[i + 1]), "delta_mm": d12(d[0] * 1000),
                                            "x_m": d12(d[1])})
-            r["M_intervalles"] = [{"a_m": d12(a), "b_m": d12(b), "M_max_kNm": d12(B.max_abs(ch, a, b, "M")[0])}
+            # (K7.1, garde étendue) et entre chaque paire, le haut et le bas SIGNÉS de M : le DOMAINE de la formule (E.1)
+            # (un moment d'un seul signe sur le tronçon, et lequel : la semelle comprimée)
+            r["M_intervalles"] = [{"a_m": d12(a), "b_m": d12(b), "M_max_kNm": d12(B.max_abs(ch, a, b, "M")[0]),
+                                   "M_haut_kNm": d12(B.extreme(ch, a, b, "M", 1)[0]), "M_bas_kNm": d12(B.extreme(ch, a, b, "M", -1)[0])}
                                   for a, b in itertools.combinations(bs, 2)]
             res.append(r)
         out["elu"] = res
