@@ -1097,7 +1097,10 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   « un seul signe sur tout le tronçon » remis, au signe exact (27 ; la continuité du cas du saut reste verte, ses valeurs
   rougissent) ; une longueur unique par zone (18 : 47,35 → 120,07 %) ; l'intervalle coupé à la racine de M (2) ; un
   maintien de l'autre semelle compté (2) ; les abscisses des maintiens retirées des sections (5 : 62,98 %) ; une section
-  où M est nul sautée (1 : H-EQ à l'appui). `tests/test_grilles.py` refuse le retour d'une lecture sur une grille.
+  où M est nul sautée (1 : H-EQ à l'appui). Le harnais (`site/web/verifier_site.js`, CONFIGS_B « saut », 12,6 kN au bout)
+  lit aux trois formats la ligne « Déversement 42 % … x = 3,00 m », sa fenêtre (η = 42,4 %, λ_e,d sur L_d = 300 cm) et
+  « L_d = 3,00 m » dans « Tout le calcul » ; joué sur le site d'avant, il rougit (« Déversement 61 % … x = 2,87 m »,
+  « L_d = 6,00 m »). `tests/test_grilles.py` refuse le retour d'une lecture sur une grille.
 - Les deux méthodes : un appui à une somme de portées inexacte en binaire (3,37 + 2,18 = 5,550000000000001) est reconnu
   à 10⁻⁹·max(1, L) près (rdm/poutres.py, lot B) ; avant, l'abscisse lue à 5,55 perdait le côté droit de l'appui et le
   moment maximal de la travée suivante (IPE 300, 3,37 + 2,18 + 3,45 m : E-My 27,5 % au lieu de 28,6 %, E-Vz 22,7 % au

@@ -36,10 +36,12 @@ CE QUE LA SUITE PROUVE, sur des barres CONSTRUITES dont la statique s'écrit à 
   6. Le résultat NOMME l'intervalle de chaque vérification (les deux points tenus, la semelle, L_d) ; l'hypothèse
      « Déversement … : L_d = … m » et λ_e,d écrivent le L_d de l'occurrence qui gouverne (3,00 m au cas du saut, 300 cm).
 
-MUTATIONS (jouées dans une copie, 17/12/2026 ; chacune rougit ici) : la lecture en 23 points remise ; « un seul signe sur
-tout le tronçon » remis (signe exact) ; une longueur unique par zone de même signe (le plus long intervalle qui la
-rencontre) ; l'intervalle coupé à la racine de M (l'inflexion tenue) ; un maintien de l'AUTRE semelle compté ; les abscisses
-des maintiens retirées des sections ; une section où M est nul plus vérifiée.
+MUTATIONS (jouées dans une copie, 17/12/2026 ; chacune rougit ici, le nombre de contrôles rouges entre parenthèses) : la
+lecture en 23 points remise (25, et tests/test_grilles.py) ; « un seul signe sur tout le tronçon » remis, au signe exact (27 :
+la continuité du cas du saut reste verte, ses valeurs rougissent) ; une longueur unique par zone de même signe, le plus long
+intervalle qui la rencontre (18 : 47,35 → 120,07 %) ; l'intervalle coupé à la racine de M, l'inflexion tenue (2) ; un
+maintien de l'AUTRE semelle compté (2) ; les abscisses des maintiens retirées des sections (5 : 62,98 %) ; une section où M
+est nul plus vérifiée (1 : H-EQ à l'appui).
 
     /usr/bin/python3.12 tests/test_barre_els_semelle.py
 """
