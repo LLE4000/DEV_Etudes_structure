@@ -34,7 +34,14 @@ réponse du propriétaire — Q5, Q6). Tout autre site rougit.
     /usr/bin/python3.12 tests/test_grilles.py            (environ 40 s : les fichiers expédiés analysés ensemble)
     /usr/bin/python3.12 tests/test_grilles.py --liste    (chaque site, justifié ou non)
 
-MUTATION (jouée dans une copie, 16/12/2026) : ajouter « max(… for x in grille) » dans acier/barre/moteur.py rougit.
+MUTATIONS (jouées dans une copie) :
+- 16/12/2026 : ajouter « max(… for x in grille) » dans acier/barre/moteur.py rougit ;
+- 17/12/2026 (lot DH, part B) : l'entrée JUSTIFIES de acier/corniere/statique.py · maximum retirée rougit (une faute
+  nouvelle, et une justification qui ne se lit plus) ; les imports d'un fichier à l'autre ignorés (``_imports``)
+  rougissent (sept contrôles de plus, dont la règle « d'un fichier à l'autre »). La ligne M_max de
+  beton/fondation_grue/formules.py remise au plus grand point de la grille de 5 cm (« max(range(K.N_X), key=…) ») n'est
+  PAS vue ici — la grille y est lue à travers un objet (``t["colonnes"][…]["M"]``) — : tests/test_fondation_grue_moteur.py
+  § 6 la voit (la ligne doit redonner, de ses termes, le maximum exact publié ; 7 contrôles rouges).
 """
 import ast
 import collections
