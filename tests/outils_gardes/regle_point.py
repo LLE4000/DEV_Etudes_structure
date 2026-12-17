@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """LA RÈGLE DU POINT DÉCIMAL (lot DH, classe 4 ; plan G2 et K4.x) — écrite UNE fois, nommée par les gardes qui la
-lisent (tests/test_point_decimal.py ; elle sert aussi de juge aux saisies relues).
+lisent : l'écran, le routeur et le moteur (tests/test_point_decimal.py ; elle sert aussi de juge aux saisies relues) ET
+les notes (tests/test_point_decimal_notes.py, par tests/outils_notes/juge_point.py, qui l'importe depuis le lot DH,
+étape 2, 17/12/2026 : avant, le juge des notes avait ses propres marqueurs). Ses CAS sont rejoués par les deux gardes.
 
 Un nombre que l'œil lit s'écrit à la française : « 1,35 », « −1,50 ». Tout « chiffres.chiffres » est donc une FAUTE,
 SAUF quand un MARQUEUR dit que ce n'est pas un nombre mais un renvoi ou un nom :
@@ -85,8 +87,10 @@ AVANT, APRES = 40, 25
 NOMBRE = re.compile(r"(?<![A-Za-z0-9_.])(?<![A-Za-z]{2}-)([-−]?)(\d+)\.(\d+)(?![\d]|\.\d)")
 
 
-def points(texte: str) -> list:
-    """Les nombres à point de ``texte`` : [(nombre, contexte, sorte)] ; sorte « faute » ou le marqueur qui l'excuse."""
+def lus(texte: str) -> list:
+    """Les nombres à point de ``texte``, avec leur PLACE : [(début, fin, nombre, contexte, sorte)] ; sorte « faute » ou le
+    marqueur qui l'excuse ; ``texte[début:fin]`` est le nombre (son signe compris). Le juge des notes
+    (tests/outils_notes/juge_point.py) lit cette place pour classer une ligne (une faute qui a la FORME d'une référence)."""
     out = []
     texte = texte or ""
     # (le « x » d'une désignation entre deux chiffres — « 114.3x6.3 » — n'est pas une lettre qui ferait un nom : le
@@ -118,8 +122,13 @@ def points(texte: str) -> list:
             sorte = "classe de boulon"
         elif any(i.start() <= m.start() < i.end() for p in PRODUITS for i in re.finditer(re.escape(p), texte)):
             sorte = "produit nommé"
-        out.append((n, ctx, sorte))
+        out.append((m.start(), m.end(), n, ctx, sorte))
     return out
+
+
+def points(texte: str) -> list:
+    """Les nombres à point de ``texte`` : [(nombre, contexte, sorte)] ; sorte « faute » ou le marqueur qui l'excuse."""
+    return [(n, c, s) for _i, _j, n, c, s in lus(texte)]
 
 
 def fautes(texte: str) -> list:
@@ -173,4 +182,14 @@ CAS = [
     ("rotation d'extrémité ? (8.2)", ["8.2"]),
     ("une note du 2026-12-16 : k = 1.5 (2)", ["1.5"]),
     ("NBN EN 1992-1-1 ANB 3.3 ANB", []),
+    # (lot DH, étape 2, 17/12/2026 : les cas du juge des notes, qui lit maintenant cette règle — une seule règle, une
+    #  seule liste de cas)
+    ("γQ = 1.5 sur les charges variables", ["1.5"]),
+    ("longueur L = 4.50m entre appuis", ["4.50"]),
+    ("un engin de 2.5t", ["2.5"]),
+    ("combinaison 6.10a, expression (6.10b)", []),
+    ("EN 1993-1-8 § 6.2.4 et tableau 3.4", []),
+    ("boulons M20 8.8 et 10.9", []),
+    ("version v2.1 · 16.12.2026", []),
+    ("CHS 48.3x2.5", ["48.3", "2.5"]),
 ]
