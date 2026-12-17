@@ -109,6 +109,10 @@ ETATS = {
     "variante 4 pieux à la limite": etat([("poutre/inf/n", "3")], "VAR4"),
     "variante 4 pieux, pieu PAS OK": etat([("pieux/capacite", "500")], "VAR4"),
     "variante 8 pieux non conforme": etat([("primaire/inf/n", "4")], "VAR8"),
+    # (relecture du 17/12/2026) l'état PUBLIÉ autre que celui du classeur (le moment maximal exact, décision du bureau du
+    # 16/12/2026) : FGE-05 — armatures inf. LIMITE publié, OK au classeur — et, 6Ø16 en haut, la même ligne qui gouverne
+    "FGE-05 (a = 75,5 cm, h = 89,43 cm, 12Ø20)": etat([("dist_a", "75,5"), ("support/h", "89,43"), ("support/inf/0/n", "12")], "GWW"),
+    "FGE-05, 6Ø16 en haut": etat([("dist_a", "75,5"), ("support/h", "89,43"), ("support/inf/0/n", "12"), ("support/sup/0/n", "6")], "GWW"),
 }
 
 # ------------------------------------------------------------------ relire le PDF
@@ -427,6 +431,40 @@ for nom_etat, e in ETATS.items():
         "fondation ; tout ce que le moteur calcule y est, à la lettre, avec les cellules du classeur", octets[:5] == b"%PDF-" and not ec, ec[:5])
     chk(f"{nom_etat} : aucun débordement, aucune page tronquée", NF.derniers_avertissements == [], NF.derniers_avertissements)
 
+# (relecture du 17/12/2026) les phrases que la décision du bureau du 16/12/2026 rend vraies, écrites ICI à la lettre (un
+# contrôle qui appellerait la fonction qu'il contrôle ne verrait pas sa mutation) : le PIED de chaque page de calcul — la
+# phrase des fenêtres de l'écran, une source unique (avant : « Chaque formule porte, à droite, la cellule de la fiche dont
+# elle reproduit la valeur », faux pour les lignes publiées exactes) — et la phrase qui ouvre les écarts, selon le schéma ;
+# l'état publié et celui du classeur au récapitulatif (FGE-05) et au bandeau (FGE-05, 6Ø16 en haut)
+REF_ = "classeurs du bureau « Fondation grue tour sur pieux » (BASE, GWW, variantes 4 et 8 pieux) relus le 11/11/2026"
+PIED_ = {"S8": (f"Formules, unités et arrondis : ceux des {REF_}. Chaque ligne qui reproduit une valeur de la fiche porte sa cellule ; le "
+                "moment maximal, publié exact, et ce qui en découle n'en portent pas — l'écart E8 donne la valeur du classeur."),
+         "variantes": f"Formules, unités et arrondis : ceux des {REF_}. Chaque ligne porte la cellule de la fiche dont elle reproduit la valeur."}
+ECARTS_ = {"S8": ("Le module calcule comme le classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses tableaux) : les "
+                  "autres écarts ne sont pas corrigés. « Classeur » est la valeur que donne la règle du classeur ; « redémontré », celle "
+                  "que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis) — pour le moment maximal, la "
+                  "valeur publiée."),
+           "variantes": ("Le module calcule comme le classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
+                         "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis).")}
+fx_ = {}
+for cas_, quoi_ in (("FGE-05 (a = 75,5 cm, h = 89,43 cm, 12Ø20)", "S8"), ("classeur Greenwood", "S8"), ("variante 4 pieux", "variantes"),
+                    ("variante 8 pieux", "variantes")):
+    g_ = decouper(pages_de(NOTES[cas_]), ETATS[cas_]["fondations"])
+    calc_ = g_[0][0] if g_ else []
+    sans_pied = [k for k, p_ in enumerate(calc_) if plat(PIED_[quoi_]) not in plat(p_)]
+    if not calc_ or sans_pied or "Chaqueformuleporte" in plat(" ".join(calc_)):
+        fx_[cas_ + " · pied"] = (len(calc_), sans_pied)
+    if plat(ECARTS_[quoi_]) not in plat(" ".join(calc_)):
+        fx_[cas_ + " · écarts"] = quoi_
+tf_ = plat(" ".join(pages_de(NOTES["FGE-05 (a = 75,5 cm, h = 89,43 cm, 12Ø20)"])))
+tg_ = plat(" ".join(pages_de(NOTES["FGE-05, 6Ø16 en haut"])))
+chk("les phrases rendues vraies par la décision du bureau, à la lettre : le pied de chaque page de calcul (8 pieux sur semelles : « le "
+    "moment maximal, publié exact, et ce qui en découle n'en portent pas » ; les variantes : « Chaque ligne porte la cellule ») et la "
+    "phrase des écarts ; FGE-05 : « LIMITE (classeur : OK) » au récapitulatif ; 6Ø16 en haut : « état : LIMITE (le classeur dirait "
+    "OK) » au bandeau et à la conclusion",
+    not fx_ and tf_.count(plat("LIMITE (classeur : OK)")) >= 2 and "LIMITEG165" not in tf_
+    and tg_.count(plat("état : LIMITE (le classeur dirait OK)")) >= 2 and plat("état du classeur : LIMITE") not in tg_,
+    (fx_, [m.start() for m in re.finditer("LIMITE", tf_)][:5], tg_.count(plat("état : LIMITE (le classeur dirait OK)"))))
 tailles = subprocess.run(["pdfinfo", "-f", "1", "-l", "9", "-"], input=NOTES["classeur Greenwood"], capture_output=True).stdout.decode()
 dims = re.findall(r"Page\s+\d+ size:\s+([\d.]+) x ([\d.]+)", tailles)
 chk("la garde est en A4 portrait, les pages de chaque fondation en A4 paysage",

@@ -7,9 +7,10 @@ Ce qu'on éprouve, c'est la RECHERCHE (rdm/plaques._maximum, _maximum_ligne ; rd
 celle-ci est validée contre Timoshenko & Woinowsky-Krieger par tests/test_rdm_plaques.py. La référence est donc une
 LECTURE DENSE du MÊME champ (``Solution.champ``), indépendante de la recherche : 201 × 201 points, bords compris ; puis,
 autour de chaque maximum local de cette lecture à 10⁻³ près du meilleur (un sommet tombé entre deux points de la lecture
-y paraît plus bas qu'il n'est : de l'ordre de 10⁻⁵), une grille fine 21 × 21 sur la maille et une
-section d'or coordonnée par coordonnée (bouts compris), trois tours ; le long d'un bord, 2 001 points puis la même
-section d'or. Les cas : ce que le moteur admet (la charge uniforme sur toute la plaque) — les BORDS (bord libre : AAAL,
+y paraît plus bas qu'il n'est : de l'ordre de 10⁻⁵), une grille fine 21 × 21 sur la maille, puis une recherche EN MOTIF
+(huit directions, diagonales comprises, le pas divisé par deux jusqu'à 10⁻¹² du côté de la plaque ; 17/12/2026 : la section
+d'or coordonnée par coordonnée, trois tours, ne remontait pas une crête oblique — ELAA 1 × 6, Mx) ; le long d'un bord,
+2 001 points puis la section d'or. Les cas : ce que le moteur admet (la charge uniforme sur toute la plaque) — les BORDS (bord libre : AAAL,
 AALL, LLAA ; EAEA ; EEEE…), le RAPPORT des côtés (0,1 à 10 : plaques très allongées, champ en plateau), ν, le signe de q.
 Les suites ne lisent que le JSON figé ; elles exigent que chaque maximum publié soit celui de la lecture dense à la
 borne écrite près (rdm/plaques.BORNE_RECHERCHE), et que le JSON soit celui de CE fichier (son empreinte sha256).
@@ -54,6 +55,11 @@ CAS = (
     ("AAAE 1 × 1, q vers le haut", 1.0, 1.0, "AAAE", 0.3, -10.0),
     ("EEAA 2 × 1", 2.0, 1.0, "EEAA", 0.3, 10.0),
     ("AEAE 3 × 1", 3.0, 1.0, "AEAE", 0.3, 10.0),
+    # (relecture du 17/12/2026) des bosses en CRÊTE OBLIQUE, que l'affinage coordonnée par coordonnée ne remontait pas
+    ("ELAA 1 × 6 (Mx sur une crête oblique)", 1.0, 6.0, "ELAA", 0.3, 10.0),
+    ("LEAA 1 × 10 (Mx sur une crête oblique)", 1.0, 10.0, "LEAA", 0.3, 10.0),
+    ("AALE 10 × 1 (My sur une crête oblique)", 10.0, 1.0, "AALE", 0.3, 10.0),
+    ("AAEL 5 × 1 (My sur une crête oblique)", 5.0, 1.0, "AAEL", 0.3, 10.0),
 )
 # les fiches du formulaire qui CHERCHENT un maximum (EAEA : la flèche par une grille 7 × 7, les moments d'encastrement le
 # long des deux bords encastrés) ; les autres fiches lisent des points fixes (centre, milieu d'un bord)
@@ -83,9 +89,27 @@ def _or(f, u, v, it=60):
     return t_, v_
 
 
+def _motif(f, a, b, cand, hx, hy):
+    """(valeur, x, y) : la recherche EN MOTIF depuis ``cand`` — huit directions (les deux axes et les deux diagonales), un
+    pas qui réussit est pris, sinon le pas est divisé par deux, jusqu'à 10⁻¹² du côté de la plaque (bornée à la plaque).
+    Écrite ici, indépendante de l'affinage éprouvé (rdm/plaques._affiner : des cycles de Powell)."""
+    v, x, y = cand
+    sx, sy = hx, hy
+    while sx > 1e-12 * a or sy > 1e-12 * b:
+        mieux = False
+        for dx, dy in ((sx, 0.0), (-sx, 0.0), (0.0, sy), (0.0, -sy), (sx, sy), (-sx, -sy), (sx, -sy), (-sx, sy)):
+            xx, yy = min(a, max(0.0, x + dx)), min(b, max(0.0, y + dy))
+            vv = f(xx, yy)
+            if vv > v:
+                v, x, y, mieux = vv, xx, yy, True
+        if not mieux:
+            sx, sy = sx / 2.0, sy / 2.0
+    return v, x, y
+
+
 def dense_plaque(f, a, b, n=N_DENSE):
     """(valeur, x, y) du maximum de f(x, y) sur [0 ; a] × [0 ; b] : la lecture dense, puis l'affinage de chaque maximum
-    local à 10⁻³ près du meilleur, huit au plus (grille fine 21 × 21 sur la maille, puis la section d'or, trois tours)."""
+    local à 10⁻³ près du meilleur, huit au plus (grille fine 21 × 21 sur la maille, puis la recherche en motif)."""
     G = [[f(a * i / n, b * j / n) for i in range(n + 1)] for j in range(n + 1)]
     pts = [(G[j][i], i, j) for j in range(n + 1) for i in range(n + 1)]
     vmax = max(p[0] for p in pts)
@@ -105,13 +129,7 @@ def dense_plaque(f, a, b, n=N_DENSE):
                 v = f(x, y)
                 if v > cand[0]:
                     cand = (v, x, y)
-        _, x, y = cand
-        for _ in range(3):
-            x, _v = _or(lambda s: f(s, y), max(0.0, x - hx / 10), min(a, x + hx / 10))
-            y, _v = _or(lambda s: f(x, s), max(0.0, y - hy / 10), min(b, y + hy / 10))
-        v = f(x, y)
-        if v > cand[0]:
-            cand = (v, x, y)
+        cand = _motif(f, a, b, cand, hx / 10, hy / 10)
         if best[1] is None or cand[0] > best[0]:
             best = cand
     return best
@@ -205,7 +223,8 @@ def main():
     out = {"genere_par": "outils/oracle_plaques.py", "empreinte_oracle_py": empreinte, "date": time.strftime("%Y-%m-%d"),
            "n_dense": N_DENSE, "n_bord": N_BORD,
            "lire": ("Les maxima de la LECTURE DENSE du champ des plaques (rdm/plaques.Solution.champ) : 201 × 201 points, bords "
-                    "compris, puis l'affinage de chaque maximum local ; le long d'un bord, 2 001 points puis la section d'or. "
+                    "compris, puis l'affinage de chaque maximum local (grille fine, recherche en motif jusqu'à 10⁻¹²) ; le long "
+                    "d'un bord, 2 001 points puis la section d'or. "
                     "w, Mx, My : le maximum du côté de la charge (signé comme le publie calculer) ; encastrements : le moment "
                     "normal le plus fort du côté de la charge ; libres : la flèche la plus forte. fiches : la table du "
                     "formulaire qui cherche un maximum (EAEA). Référence de la RECHERCHE, pas de la série."),

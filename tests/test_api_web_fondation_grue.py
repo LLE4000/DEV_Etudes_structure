@@ -337,11 +337,19 @@ ETATS = {
     "8 pieux primaires, béton C20/25": note(("beton", "C20/25"), exemple="VAR8"),
     "géométrie non respectée (entraxe 150)": note(("pieux/entraxe", "150"), exemple="GWW"),
     "un seul cas de la grue": note(*[("charges/cas/1/-", "1")] * 5, exemple="GWW"),
+    # (relecture du 17/12/2026) l'état PUBLIÉ autre que celui du classeur (le moment maximal exact, décision du bureau du
+    # 16/12/2026) : FGE-05 — armatures inf. LIMITE publié, OK au classeur — et, 6Ø16 en haut, la même ligne en tête du verdict
+    "FGE-05 (a = 75,5 cm, h = 89,43 cm, 12Ø20)": note(("dist_a", "75,5"), ("support/h", "89,43"), ("support/inf/0/n", "12"), exemple="GWW"),
+    "FGE-05, 6Ø16 en haut (les armatures inf. gouvernent)": note(("dist_a", "75,5"), ("support/h", "89,43"), ("support/inf/0/n", "12"),
+                                                                ("support/sup/0/n", "6"), exemple="GWW"),
 }
 statuts = {cas: MO.verifier(e["fondations"][0])["statut"] for cas, e in ETATS.items()}
-chk("les états couvrent ok, warn et nok ; un état LIMITE ; un cisaillement au-delà de la zone 3 ; un contrôle de géométrie non respecté",
+chk("les états couvrent ok, warn et nok ; un état LIMITE ; un état publié autre que celui du classeur, en tête du verdict ; un "
+    "cisaillement au-delà de la zone 3 ; un contrôle de géométrie non respecté",
     set(statuts.values()) == {"ok", "warn", "nok"}
     and any(v["etat_classeur"] == "LIMITE" for e in ETATS.values() for v in MO.verifier(e["fondations"][0])["verifications"])
+    and any((v.get("classeur") or {}).get("etat", v["etat_classeur"]) != v["etat_classeur"] and v["cle"] == r_["gouvernant"]["cle"]
+            for e in ETATS.values() for r_ in [MO.verifier(e["fondations"][0])] for v in r_["verifications"])
     and any(i.get("zone") == "> ZONE 3" for e in ETATS.values() for b in MO.verifier(e["fondations"][0])["blocs"] for i in b["informations"])
     and any(not c["ok"] for e in ETATS.values() for c in MO.verifier(e["fondations"][0])["controles"]), statuts)
 toutes = [x for cas, e in ETATS.items() for x in fautes_resultat(FG, e, cas)]
@@ -581,10 +589,57 @@ def fautes_fenetres(mod, etat, cas):
     return fautes
 
 
-ff = [x for cas in ("neuve", "classeur Greenwood", "classeur 4 pieux", "classeur 8 pieux primaires", "pieu PAS OK (capacité 40 T)") for x in fautes_fenetres(FG, ETATS[cas], cas)]
+ff = [x for cas in ("neuve", "classeur Greenwood", "classeur 4 pieux", "classeur 8 pieux primaires", "pieu PAS OK (capacité 40 T)",
+                   "FGE-05 (a = 75,5 cm, h = 89,43 cm, 12Ø20)") for x in fautes_fenetres(FG, ETATS[cas], cas)]
 n_fx = sum(len(b["sollicitations"]) + sum(len(v["formules"]) for v in b["verifications"]) for ex in ("BASE", "VAR4", "VAR8") for b in MO.verifier(EN.exemple(ex))["blocs"])
 chk(f"chaque fenêtre annoncée existe ; chaque formule du moteur y est à la lettre, avec sa cellule ({n_fx} formules sur les trois schémas) ; "
     "le tableau, les écarts, le contrôle avant export, les cas de la grue", not ff, ff[:4])
+# (relecture du 17/12/2026) les phrases que la décision du bureau du 16/12/2026 rend vraies, écrites ICI à la lettre (un
+# contrôle qui appellerait la fonction qu'il contrôle ne verrait pas sa mutation) : la phrase qui ouvre les écarts et le pied
+# des fenêtres, selon le schéma — 8 pieux sur semelles (le moment maximal publié exact), variantes 4 et 8 pieux (la phrase
+# d'avant) ; le verdict et la ligne du tableau quand l'état publié n'est pas celui du classeur (FGE-05)
+REF_ = "classeurs du bureau « Fondation grue tour sur pieux » (BASE, GWW, variantes 4 et 8 pieux) relus le 11/11/2026"
+PHRASES = {
+    "ecarts S8": ("Le module calcule comme le classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses tableaux) : les "
+                  "autres écarts ne sont pas corrigés. « Classeur » est la valeur que donne la règle du classeur ; « redémontré », celle "
+                  "que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis) — pour le moment maximal, la "
+                  "valeur publiée."),
+    "ecarts variantes": ("Le module calcule comme le classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
+                         "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis)."),
+    "pied S8": (f"Formules, unités et arrondis : ceux des {REF_}. Chaque ligne qui reproduit une valeur de la fiche porte sa cellule ; le "
+                "moment maximal, publié exact, et ce qui en découle n'en portent pas — l'écart E8 donne la valeur du classeur ; les écarts "
+                "relevés sont dans le bloc « Écarts »."),
+    "pied variantes": (f"Formules, unités et arrondis : ceux des {REF_}. Chaque ligne porte la cellule de la fiche dont elle reproduit la "
+                       "valeur ; les écarts relevés sont dans le bloc « Écarts »."),
+}
+
+
+def phrases_lues(etat):
+    """(la phrase qui ouvre la fenêtre des écarts, le pied des fenêtres de calcul) telles que l'écran les rend."""
+    rep = FG.resultat(FG.normaliser(copy.deepcopy(etat)))
+    ec = fenetre(rep["volets"], "ecarts") or ""
+    pieds = {texte(x) for x in re.findall(r'<div class="ck-autres fg-pied">(.*?)</div>', rep["volets"], re.S)}
+    return [texte(x) for x in re.findall(r'<div class="ck-autres fg-pied">(.*?)</div>', ec, re.S)], pieds
+
+
+fx_ = {}
+for cas, quoi in (("FGE-05 (a = 75,5 cm, h = 89,43 cm, 12Ø20)", "S8"), ("classeur 4 pieux", "variantes"), ("classeur 8 pieux primaires", "variantes")):
+    ec_, pieds_ = phrases_lues(ETATS[cas])
+    if ec_ != [PHRASES["ecarts " + quoi]]:
+        fx_[cas + " · écarts"] = ec_
+    if PHRASES["pied " + quoi] not in pieds_:
+        fx_[cas + " · pied"] = sorted(pieds_)[:3]
+chk("les phrases rendues vraies par la décision du bureau, à la lettre : la phrase des écarts (« sauf le moment maximal, publié exact "
+    "… les autres écarts ne sont pas corrigés » pour 8 pieux sur semelles, celle d'avant pour les variantes) et le pied des fenêtres "
+    "(« le moment maximal, publié exact, et ce qui en découle n'en portent pas » ; « Chaque ligne porte la cellule » pour les variantes)",
+    not fx_, fx_)
+rep_ = FG.resultat(FG.normaliser(copy.deepcopy(ETATS["FGE-05, 6Ø16 en haut (les armatures inf. gouvernent)"])))
+vd_ = texte(re.search(r'<div class="gov">(.*?)</div></div>', rep_["resultat"], re.S).group(1))
+w_ = texte(fenetre(rep_["volets"], "support.inf") or "")
+chk("FGE-05, 6Ø16 en haut : le verdict nomme les armatures inf. de la poutre support et dit « état : LIMITE (le classeur dirait OK) » ; "
+    "leur tableau dit « classeur : OK » (avant la décision : « état du classeur : OK »)",
+    vd_.startswith("Poutre support · armatures inf.") and "néc. 3 777 > posé 3 770 mm²état : LIMITE (le classeur dirait OK)À regarder" in vd_
+    and "état du classeur" not in vd_ and "Armatures inf.12Ø20 · classeur : OK (G165)" in w_, (vd_[:200], w_[w_.find("Armatures inf."):][:120]))
 chk("les pastilles d'hypothèses : la méthode du classeur, le béton et σ'b, l'acier, σ_adm et μ, les zones de cisaillement, le classeur de référence",
     all(x in texte(fenetre(r0["volets"], "pieux")) for x in ("contraintes admissibles", "C30/37", "12,96", "BE500", "333,33", "0,1708", "0,56 / 1,12 / 1,68", "BASE")))
 

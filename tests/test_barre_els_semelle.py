@@ -29,19 +29,31 @@ CE QUE LA SUITE PROUVE, sur des barres CONSTRUITES dont la statique s'écrit à 
      62,98 % au lieu de 78,79 % (NON CONSERVATIF).
   3. Un tronçon d'UN SEUL SIGNE aux maintiens inégaux : chaque section prend SON intervalle (le plus long ne sert plus à
      toutes) — la barre neuve tenue en haut à 2,5 et 3,5 m : H-DEV 81,04 → 78,79 % (une baisse voulue, décision du bureau).
+  3 bis. À un point tenu, ses DEUX côtés : la barre neuve tenue en haut à 1,00 et 3,25 m gouverne en x = 3,25 m avec
+     l'intervalle de DROITE (3,25–6,00 m, L_d = 2,75 m : 84,05 %, poids propre compris) ; son miroir (2,75 et 5,00 m), en
+     x = 2,75 m avec celui de GAUCHE. Un seul côté vérifié rendrait 77,59 % (x = 3 m, L_d = 2,25 m) : NON CONSERVATIF
+     (relecture du 17/12/2026 ; sans poids propre, 80,64 → 74,44 %).
   4. Une inflexion n'est pas tenue : la même encastrée–appuyée SANS maintien bas — la semelle basse, comprimée près de
      l'encastrement, n'est tenue qu'aux bouts : L_d = 8 m (149,67 %), ni coupé à la racine de M (2 m), ni tenu par un
      maintien de l'autre semelle.
   5. Une section où M est nul reste vérifiée : IPE 300 sur 1 m, G = Q = 5 kN/m — H-EQ gouverne à l'APPUI, où M = 0.
   6. Le résultat NOMME l'intervalle de chaque vérification (les deux points tenus, la semelle, L_d) ; l'hypothèse
      « Déversement … : L_d = … m » et λ_e,d écrivent le L_d de l'occurrence qui gouverne (3,00 m au cas du saut, 300 cm).
+  7. H-EQ ne se calcule pas là où V est nul POUR LE MOTEUR (le sens de F4, son seuil RELATIF : décision du chef de lot du
+     17/12/2026) : une racine de V rendue par le chercheur d'extrêmes, arrondie à 10⁻⁹ m, y laisse |q|·δx — plus que le
+     seuil absolu de F4 (10⁻⁹ kN). L'IPE 80 de 6 m des suites, une ponctuelle de quelques grammes de plus en 1 m : la MÊME
+     ligne H-EQ (x = 1 m) pour 0,001 ; 0,0021 ; 0,0037 ; 0,0042 kN — avant, 5 799,6 % (à la racine) et 3 222,5 % tour à tour.
+     (Sans la ponctuelle, la section x = 1 m n'existe pas : H-EQ y vaut 61,74 % à l'appui ; entre deux sections, son
+     maximum est sa limite à la racine de V, H-SIGMA, publiée exactement — docs/acier/BARRES_ACIER.md.)
 
 MUTATIONS (jouées dans une copie, 17/12/2026 ; chacune rougit ici, le nombre de contrôles rouges entre parenthèses) : la
 lecture en 23 points remise (25, et tests/test_grilles.py) ; « un seul signe sur tout le tronçon » remis, au signe exact (27 :
 la continuité du cas du saut reste verte, ses valeurs rougissent) ; une longueur unique par zone de même signe, le plus long
 intervalle qui la rencontre (18 : 47,35 → 120,07 %) ; l'intervalle coupé à la racine de M, l'inflexion tenue (2) ; un
 maintien de l'AUTRE semelle compté (2) ; les abscisses des maintiens retirées des sections (5 : 62,98 %) ; une section où M
-est nul plus vérifiée (1 : H-EQ à l'appui).
+est nul plus vérifiée (1 : H-EQ à l'appui). Et (17/12/2026) à un point tenu, le seul côté GAUCHE vérifié (1 : le 3 bis,
+côté droit, 77,59 %) et le seul côté DROIT (1 : le 3 bis, miroir). Et (17/12/2026) le seuil absolu de F4 remis, |V| < 10⁻⁹ kN
+(2 : le 7, la ligne H-EQ saute de nouveau à la racine, et la règle).
 
     /usr/bin/python3.12 tests/test_barre_els_semelle.py
 """
@@ -326,6 +338,41 @@ def publie(cas):
     return out, h
 
 
+# (7) une barre des suites (tests/test_barre_moteur.py) : IPE 80 S355 sur deux appuis de 6 m, G = Q = 5 kN/m, poids propre
+IPE80 = {"Lc": None, "angle": None, "appuis": {"c": None, "detail": None, "mode": "poses", "ss": None},
+         "cas": [{"N": 0.0, "charges": [{"a": 0.0, "b": 6.0, "type": "q", "v": 5.0}], "nature": "permanent", "nom": "G"},
+                 {"N": 0.0, "charges": [{"a": 0.0, "b": 6.0, "type": "q", "v": 5.0}], "nature": "exploitation_A", "nom": "Q"}],
+         "combinaisons": {"expression": "6.10", "geotechnique": False, "regle_courte_duree": True}, "debords": [0.0, 0.0],
+         "historique": {"C": "unite", "Cd": 1.0, "classe_d": None, "deversement": True, "facteur_doc": False, "s": 1.5,
+                        "tolerance": False, "variante": "classeurs"},
+         "maintiens": [], "methodes": ["historique", "ec3"], "mode": "chargee", "modele": "appuis", "niveau": "haut", "nom": "B",
+         "norme_produit": None, "nuance": "S355", "ouvrage": "batiment", "poids_propre": True, "points": [],
+         "position": "horizontale", "profil": "IPE 80", "prs": None, "travees": [6.0]}
+
+
+def _combinaisons_service(b):
+    from acier.barre import combinaisons as CO  # noqa: E402
+    bb = EN.normaliser(copy.deepcopy(b))
+    s = MO.section_de(bb)
+    cas = ST.cas_complets(bb, s)
+    sols = ST.resoudre(bb, cas, MO.PA.jeu(bb["parametres"])["E"] * s["Iy"] / 1e9)
+    Nc = [ST.N_du_cas(c) for c in cas]
+    return [ST.Combinaison(co["nom"], sols, co["facteurs"], Nc) for co in CO.service(cas, bb["combinaisons"])]
+
+
+def _racines_V(b):
+    """{combinaison de service : les racines de V que le chercheur d'extrêmes rend (arrondies à 10⁻⁹ m)}."""
+    from rdm import poutres as PO  # noqa: E402
+    return {C.nom: C.recherche().points(PO.RACINE_V) for C in _combinaisons_service(b)}
+
+
+def _combinaison_IPE80(b, nom):
+    """(la combinaison ``nom``, sa racine de V)."""
+    from rdm import poutres as PO  # noqa: E402
+    C = next(C for C in _combinaisons_service(b) if C.nom == nom)
+    return C, C.recherche().points(PO.RACINE_V)[0]
+
+
 # ====================================================================== les contrôles
 def egaux(a, b_):
     return a is not None and b_ is not None and abs(a - b_) <= TOL
@@ -426,6 +473,23 @@ def main() -> int:
         and abs(pub["H-DEV"]["x"] - 2.5) < 1e-9
         and (iv.get("x1"), iv.get("x2"), iv.get("semelle"), iv.get("L_d")) == (0.0, 2.5, "haut", 2.5)
         and egaux(pub["H-EQ"]["taux"], ind["H-EQ"][0]), (pub["H-DEV"]["taux"], pub["H-DEV"]["x"], iv, ind))
+    # ---- 3 bis. à un point tenu, ses DEUX côtés (relecture du 17/12/2026 : sans ce contrôle, garder le seul côté gauche
+    # restait vert — NON CONSERVATIF de 6,5 points sur une barre simple)
+    print("== 3 bis. à un point tenu, ses deux côtés : le gauche avec l'intervalle de gauche, le droit avec celui de droite")
+    for haut, x_att, iv_att, cote_txt in (([1.0, 3.25], 3.25, (3.25, 6.0, "haut", 2.75), "le côté DROIT (3,25–6,00 m)"),
+                                          ([2.75, 5.0], 2.75, (0.0, 2.75, "haut", 2.75), "le côté GAUCHE (0–2,75 m), le miroir")):
+        cas = Appuis(6.0, haut)
+        pub, _ = publie(cas)
+        ind = lecture(cas)
+        d, ou = dense_hdev(cas)
+        iv = pub["H-DEV"].get("intervalle") or {}
+        chk(f"barre neuve (IPE 300, 6 m, G = Q = 5 kN/m, poids propre) tenue en haut à {fr(haut[0])} et {fr(haut[1])} m : H-DEV 84,05 % "
+            f"en x = {fr(x_att)} m, {cote_txt}, L_d = 2,75 m (77,59 % en x = 3 m, L_d = 2,25 m, si un seul côté du point tenu était "
+            "vérifié) — le moteur, la lecture indépendante et la lecture dense",
+            pub["H-DEV"]["taux"] is not None and round(pub["H-DEV"]["taux"] * 100, 2) == 84.05 and egaux(pub["H-DEV"]["taux"], ind["H-DEV"][0])
+            and egaux(pub["H-DEV"]["taux"], d) and abs(pub["H-DEV"]["x"] - x_att) < 1e-9
+            and (iv.get("x1"), iv.get("x2"), iv.get("semelle"), iv.get("L_d")) == iv_att,
+            (pub["H-DEV"]["taux"], pub["H-DEV"]["x"], iv, ind["H-DEV"], (d, ou)))
     # ---- 4. une inflexion n'est pas tenue ; un maintien de l'autre semelle ne compte pas
     print("== 4. l'inflexion n'est pas un point tenu ; la semelle basse n'est pas tenue par un maintien haut")
     cas = Construit(0.0, [], haut0)
@@ -461,6 +525,39 @@ def main() -> int:
     hyp = [x for x in h["hypotheses"] if "L_d =" in x]
     chk("barre neuve tenue en haut à 2,5 et 3,5 m : la ligne du déversement écrit L_d = 2,50 m, l'intervalle de l'occurrence (et non le tronçon de 6 m)",
         any("L_d = 2,50 m" in x for x in hyp) and not any("L_d = 6,00 m" in x for x in hyp), hyp)
+    # ---- 7. H-EQ ne se calcule pas là où V est nul pour le moteur (le sens de F4, son seuil RELATIF : décision du chef de lot
+    # du 17/12/2026 sur le constat de relecture « H-EQ à une racine de V »)
+    print("== 7. H-EQ à une racine de V : nulle pour le moteur, à son arrondi près — la ligne ne dépend plus du reste d'arrondi")
+    lignes_heq = {}
+    for P in (0.0, 0.001, 0.0021, 0.0037, 0.0042):
+        b = copy.deepcopy(IPE80)
+        if P:
+            b["cas"][0]["charges"].append({"type": "P", "v": P, "a": 1.0, "niveau": None, "ss": None})
+        r = MO.verifier(b)
+        v = next(v for v in r["methodes"]["historique"]["verifications"] if v["id"] == "H-EQ")
+        racines = _racines_V(b)
+        lignes_heq[P] = (v["taux"], v["x"], v.get("combinaison"), any(abs(v["x"] - x) < 1e-9 for x in racines.get(v.get("combinaison"), ())))
+    p0, ps = lignes_heq[0.0], [lignes_heq[P] for P in (0.001, 0.0021, 0.0037, 0.0042)]
+    chk("IPE 80 S355, appuis 6 m, G = Q = 5 kN/m, poids propre : H-EQ 61,74 % à l'appui (x = 0) — la racine de V, en x = 3 m, n'est "
+        "pas cisaillée (V y est nul exactement)", round(p0[0] * 100, 2) == 61.74 and p0[1] == 0.0 and not p0[3], p0)
+    chk("la même barre avec une ponctuelle de plus dans G, en 1 m, de 0,001 ; 0,0021 ; 0,0037 ; 0,0042 kN : la MÊME ligne H-EQ — en "
+        "x = 1 m, sous G + Q, jamais à une racine de V — dont le taux ne bouge que de l'effet réel de quelques grammes (moins de 10⁻⁴ "
+        "en relatif d'un pas au suivant, en montant) ; avant : 5 799,6 % (à la racine de V, arrondie à 10⁻⁹ m, où restait "
+        "|q|·δx > 10⁻⁹ kN) et 3 222,5 % tour à tour",
+        all(p[1] == 1.0 and p[2] == "G + Q" and not p[3] for p in ps)
+        and all(0.0 <= (b_[0] - a_[0]) / a_[0] <= 1e-4 for a_, b_ in zip(ps, ps[1:])),
+        [(round(p[0] * 100, 4), p[1], p[2], "racine de V" if p[3] else "") for p in ps])
+    b = copy.deepcopy(IPE80)
+    b["cas"][0]["charges"].append({"type": "P", "v": 0.001, "a": 1.0, "niveau": None, "ss": None})
+    C, xr = _combinaison_IPE80(b, "G + Q")
+    e = C.lire(xr)
+    regle = all(hasattr(o, n) for o, n in ((MO, "_V_cisaille"), (MO, "_echelle_V"), (ST, "DX_RACINE"), (C, "densite")))
+    seuil_V = ST.NEGLIGEABLE * MO._echelle_V(C) if regle else None
+    chk("la règle : à la racine de V de G + Q (x = 2,999983433 m), le reste d'arrondi (|V| > 10⁻⁹ kN, le seuil absolu de F4) est "
+        "sous |q(x)|·δx + NEGLIGEABLE·max|V| — V y est nul pour le moteur ; en x = 1 m (la ponctuelle), V est un cisaillement",
+        regle and abs(e["V_d"]) > 1e-9 and abs(e["V_d"]) <= C.densite(xr) * ST.DX_RACINE and MO._V_cisaille(C, xr, e["V_d"], seuil_V) == 0.0
+        and MO._V_cisaille(C, 1.0, C.lire(1.0)["V_g"], seuil_V) == C.lire(1.0)["V_g"] != 0.0,
+        (xr, e["V_d"], regle and C.densite(xr) * ST.DX_RACINE, seuil_V))
     print(f"\nDurée : {time.time() - t0:.1f} s")
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:

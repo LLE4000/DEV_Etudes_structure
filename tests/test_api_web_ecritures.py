@@ -15,7 +15,9 @@ comprises) — une retouche du formateur qui change un octet rougit, et ce fichi
 3. LA BIBLIOTHÈQUE « Autres » et LE BOIS, par le routeur : la poutre continue 8 + 2 m (le plus petit L_i/|f_i| : L/763,
    la ligne « f_max » garde la plus grande flèche et son x, la flèche de la travée qui gouverne entre parenthèses —
    décision du bureau du 16/12/2026), 6 + 4 m, la console (sa base), la plaque (sa base, L = min(a ; b) gardée), le très
-   grand rapport ; la note du bois écrit le rapport obtenu, comme l'écran.
+   grand rapport ; l'avertissement « Flèche supérieure à L/100 » décidé sur la travée qui gouverne (la continue 8 + 2 m
+   assouplie : L/76 sur la travée 2, quand l'ancienne règle écrivait « L/136 », sans avertissement — relecture du
+   17/12/2026) ; la note du bois écrit le rapport obtenu, comme l'écran.
 
 La garde de classe (tests/test_notation_fleche.py) refuse qu'on écrive « L/… » hors de ``api_web/fleche.py`` ; la garde des
 saisies (tests/test_saisies_relues.py) refuse un champ qui ne montre pas la valeur gardée.
@@ -185,6 +187,15 @@ souple = texte(consulter("poutres", dict(EX["bibliotheque/console2"]["params"], 
 chk("console E·I = 420 kN·m² : « L/63, L = 2 × 2,00 m » et « Flèche supérieure à L/100, L = 2 × 2,00 m : hors du domaine… » "
     "(avant : « 2L/63 », « 2L/100 »)", "· L/63, L = 2 × 2,00 m ·" in souple and "Flèche supérieure à L/100, L = 2 × 2,00 m : hors du domaine" in souple
     and "2L" not in souple, souple)
+# (relecture du 17/12/2026) l'avertissement « Flèche supérieure à L/100 » est décidé sur le rapport de la travée qui
+# GOUVERNE, comme la bande l'écrit : la continue 8 + 2 m assouplie (E·I = 210 kN·m²) l'a — L/76 sur la travée 2 —, quand la
+# plus grande flèche rapportée à la plus grande travée (l'ancienne règle) écrirait « L/136 », sans avertissement
+souple82 = texte(consulter("poutres", dict(EX["bibliotheque/continue82"]["params"], I=100))["bande"]).split(" Hypothèses")[0]
+chk("continue 8 + 2 m, E·I = 210 kN·m² : la bande et l'avertissement « Flèche supérieure à L/100, L = L2 = 2,00 m » à l'octet "
+    "(l'ancienne règle : « L/136 », sans avertissement)",
+    souple82 == ("−58,65 mm f max flèche maximale en x = 4,62 m · L/76, L = L2 = 2,00 m (26,20 mm en x = 9,02 m) · E·I = 210,0 kN·m² "
+                 "Flèche supérieure à L/100, L = L2 = 2,00 m : hors du domaine des petites déformations, le résultat n'est qu'indicatif."),
+    souple82)
 egales = poutre({"modele": "continue", "nt": 2, "L1": 6, "L2": 6, "rig": "libre", "E": 210000, "I": 10000, "g": "f"})[1]
 chk("continue 6 + 6 m (une seule portée) : « L/1 795 », sans base ni parenthèse", "· L/1 795 · E·I" in egales and "L =" not in egales, egales)
 tg = poutre({"modele": "appuis", "L1": 1, "v1": 0.0001, "rig": "libre", "E": 210000, "I": 100000, "g": "f"})[1]

@@ -34,6 +34,12 @@ CE QUI EST COMPARÉ, à 10⁻⁹ en relatif (x : à 10⁻⁹ m près) :
 - M_cr n'est jamais appelé sans M_max (le repli « 801 points ∪ nœuds » de acier/barre/mcr.py, qui n'est pas sur le chemin
   du moteur : tests/test_grilles.py, JUSTIFIES) — mcr.moment_critique est enveloppé pendant les barres, et lève sur
   M_max None.
+- (D2, décision du chef de lot du 17/12/2026) les critères d'INTERACTION, là où l'interaction agit : chaque borne d'un
+  tronçon d'effort normal (N par tronçon) est une section de l'Eurocode 3, vérifiée de ses DEUX côtés, chacun avec son N
+  (E-NM y porte tout son N : IPE 300, N = 30 kN sur [0 ; 2 m], 40,15 % en x = 2 m, absente avant) ; à la FRONTIÈRE du
+  domaine d'un critère d'interaction (|V| = 0,5·V_pl,Rd pour E-MV, η̄₃ = 0,5 pour A-VbM), son terme d'interaction s'annule
+  et il égale son critère de base à 10⁻¹² près (E-My(x) ; η̄₁(x) ≤ E-My(x)), couvert par E-My publié — ces abscisses ne sont
+  pas des sections (une barre tirée au hasard, HEA 200 ; une âme élancée, IPE 750x134 S460).
 
 Chaque écart est une FAUTE de la classe ; celles de 38a8e33 étaient au registre (tests/donnees/registres/barre_extremes.json),
 qui ne peut que rétrécir — la correction K7.1 (un chercheur d'extrêmes exact dans rdm/poutres.py) les a retirées.
@@ -43,7 +49,8 @@ qui ne peut que rétrécir — la correction K7.1 (un chercheur d'extrêmes exac
 MUTATIONS (jouées dans une copie, 16/12/2026) : voir le rapport de la part P2 et celui de la part A1 (K7.1 : racines de θ
 retirées, grille de 400 intervalles, sections de (E.1) retirées — non passées par le moteur, ou non lues —, sommet de V
 retiré, ancienne boucle de rdm._extremes, un appel de M_cr sans M_max) ; la garde de l'oracle : un chiffre du JSON retouché, ou l'oracle modifié sans ses sorties, rougit
-(empreintes).
+(empreintes). Et (17/12/2026) les bornes des tronçons d'effort normal retirées des sections (statique.sections) : rouge (E-NM
+absente, des côtés de bornes non vérifiés).
 """
 import copy
 import hashlib
@@ -414,6 +421,214 @@ def console_deux_racines():
     return [float(x) for x in rac2 if Fraction("1.975") <= x <= L], float(f_ex), float(x_ex), sol.extremes["EIf_max"]
 
 
+
+# ====================================================================== (D2) les critères d'interaction, là où l'interaction AGIT
+# (décision du chef de lot du 17/12/2026 sur le constat de relecture « critères d'interaction entre deux sections ») :
+#   1. les BORNES des tronçons d'effort normal (N par tronçon) sont des sections, avec leurs DEUX côtés — E-NM y porte tout son
+#      N, un vrai maximum que (6.61) ne couvre pas en général (la seule part possiblement NON CONSERVATIVE du constat) ;
+#   2. à la FRONTIÈRE du domaine d'un critère d'interaction (|V| = 0,5·V_pl,Rd pour E-MV, η̄₃ = 0,5 pour A-VbM), son terme
+#      d'interaction s'annule : il y égale le critère de base (E-My(x) ; η̄₁(x) ≤ E-My(x)), publié exactement — ces abscisses
+#      ne sont PAS des sections (une ligne « E-MV 128 % » y ferait croire que le cisaillement fait défaut).
+# Les barres : des suites (tests/test_api_web_profil.py, « N = 30 kN sur [0 ; 2] ») et de la relecture (une barre tirée au
+# hasard, une à âme élancée), écrites ici.
+BARRE_N = {"Lc": None, "angle": None, "appuis": {"c": None, "detail": None, "mode": "poses", "ss": None},
+           "cas": [{"N": 0.0, "N_troncons": [{"N": 30.0, "x2": 2.0}, {"N": 0.0, "x2": 6.0}],
+                    "charges": [{"a": 0.0, "b": 6.0, "niveau": None, "type": "q", "v": 5.0}], "courte_duree": False,
+                    "nature": "permanent", "nom": "G", "psi0": None},
+                   {"N": 0.0, "N_troncons": None, "charges": [{"a": 0.0, "b": 6.0, "niveau": None, "type": "q", "v": 5.0}],
+                    "courte_duree": True, "nature": "exploitation_A", "nom": "Q", "psi0": None}],
+           "combinaisons": {"expression": "6.10ab", "geotechnique": True, "regle_courte_duree": False}, "debords": [0.0, 0.0],
+           "historique": {"C": "unite", "Cd": 1.3, "classe_d": None, "deversement": True, "facteur_doc": True, "s": 1.5,
+                          "tolerance": False, "tolerance_retiree": False, "variante": "classeurs"},
+           "maintiens": [{"genre": "complet", "neglige": False, "x": 3.0}], "methodes": ["historique", "ec3"], "mode": "chargee",
+           "modele": "appuis", "niveau": "haut", "nom": "B1", "norme_produit": None, "nuance": "S235", "ouvrage": "autre",
+           "parametres": {}, "poids_propre": True, "points": [], "position": "horizontale", "profil": "IPE 300", "prs": None,
+           "travees": [6.0]}
+# une continue dont N change trois fois, en compression et en traction, dans deux cas
+BARRE_N2 = {"modele": "continue", "travees": [5.0, 4.0], "debords": [0.0, 0.0], "profil": "IPE 300", "nuance": "S355",
+            "poids_propre": True, "maintiens": [],
+            "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 9.0, "niveau": None}],
+                     "courte_duree": False, "psi0": None,
+                     "N_troncons": [{"x2": 3.0, "N": 50.0}, {"x2": 6.5, "N": -20.0}, {"x2": 9.0, "N": 10.0}]},
+                    {"nom": "Q1", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 4.0, "a": 0.0, "b": 9.0, "niveau": None}],
+                     "courte_duree": False, "psi0": None, "N_troncons": [{"x2": 4.5, "N": 15.0}, {"x2": 9.0, "N": 0.0}]}]}
+H104 = {"profil": "HEA 200", "nuance": "S235", "modele": "appuis", "travees": [7.068], "debords": [0.0, 0.324], "poids_propre": True,
+        "maintiens": [{"x": 0.83, "genre": "complet"}, {"x": 3.49, "genre": "bas"}],
+        "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 10.67, "a": 1.354, "b": 7.392, "niveau": None},
+                                                                          {"type": "tri", "v": 6.62, "a": 4.963, "b": 7.392, "niveau": None,
+                                                                           "sens": "croissante"}],
+                 "courte_duree": False, "psi0": None, "N_troncons": None},
+                {"nom": "Q1", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 13.53, "a": 1.157, "b": 6.797, "niveau": None},
+                                                                               {"type": "q", "v": 11.62, "a": 3.522, "b": 7.002, "niveau": None}],
+                 "courte_duree": False, "psi0": None, "N_troncons": None}]}
+AME16 = {"profil": "IPE 750x134", "nuance": "S460", "modele": "appuis", "travees": [5.065], "debords": [0.0, 0.0], "poids_propre": True,
+         "maintiens": [{"x": 1.28, "genre": "complet"}, {"x": 2.66, "genre": "complet"}, {"x": 4.27, "genre": "complet"}],
+         "appuis": {"mode": "poses", "ss": 150.0, "c": 50.0},
+         "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 194.4, "a": 0.0, "b": 5.065, "niveau": None},
+                                                                          {"type": "P", "v": 686.9, "a": 2.05, "niveau": None, "ss": 150.0},
+                                                                          {"type": "P", "v": 479.0, "a": 4.422, "niveau": None, "ss": 150.0}],
+                  "courte_duree": False, "psi0": None, "N_troncons": None},
+                 {"nom": "Q1", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 95.8, "a": 0.0, "b": 5.065, "niveau": None}],
+                  "courte_duree": False, "psi0": None, "N_troncons": None}]}
+
+
+def _neuve(d: dict) -> dict:
+    from api_web import profil as P  # noqa: E402
+    b = P.barre_neuve("H")
+    b.update(copy.deepcopy(d))
+    return b
+
+
+def _elu(b: dict):
+    """(la barre normalisée, sa section, ses paramètres, {nom : la combinaison (6.10) du moteur})."""
+    from acier.barre import combinaisons as CO, entree as EN, moteur as MO, parametres as PA, statique as ST  # noqa: E402
+    bb = EN.normaliser(copy.deepcopy(b))
+    s = MO.section_de(bb)
+    Pj = PA.jeu(bb["parametres"])
+    cas = ST.cas_complets(bb, s)
+    sols = ST.resoudre(bb, cas, Pj["E"] * s["Iy"] / 1e9)
+    Nc = [ST.N_du_cas(c) for c in cas]
+    return bb, s, Pj, cas, sols, Nc, {co["nom"]: ST.Combinaison(co["nom"], sols, co["facteurs"], Nc) for co in CO.elu(cas, Pj, bb["combinaisons"])}
+
+
+def _section(bb, s, C, x, cote="d"):
+    """{id : taux} de la vérification de SECTION (ec3_section.verifier) d'un côté de la section x de la combinaison C."""
+    from acier.barre import ec3_section as ES  # noqa: E402
+    e = C.lire(x)
+    r = ES.verifier({"section": s, "nuance": bb["nuance"], "norme_produit": bb.get("norme_produit"), "NEd": C.N_en(x, cote == "d") * 1e3,
+                     "MyEd": e["M_" + cote] * 1e6, "VzEd": e["V_" + cote] * 1e3, "parametres": bb["parametres"], "voilement": False})
+    return {v["id"]: v["taux"] for v in r["verifications"]}
+
+
+def _sections_espionnees(MO, b: dict):
+    """(le résultat, [(combinaison, x, N_Ed kN, M_y,Ed kN·m)]) : chaque vérification de SECTION que le moteur verse (ES.verifier,
+    puis Enveloppe.verser avec son abscisse)."""
+    vus, dernier = [], []
+    ver0, verser0 = MO.ES.verifier, MO.Enveloppe.verser
+
+    def verifier(d, *a, **k):
+        dernier[:] = [d]
+        return ver0(d, *a, **k)
+
+    def verser(self, r, lieu, *a, **k):
+        if dernier and "x" in lieu and "troncon" not in lieu and self.methode == MO.EC.METHODE:
+            d = dernier[0]
+            vus.append((lieu["combinaison"], lieu["x"], d["NEd"] / 1e3, d["MyEd"] / 1e6))
+        return verser0(self, r, lieu, *a, **k)
+
+    MO.ES.verifier, MO.Enveloppe.verser = verifier, verser
+    try:
+        return MO.verifier(copy.deepcopy(b)), vus
+    finally:
+        MO.ES.verifier, MO.Enveloppe.verser = ver0, verser0
+
+
+def _frontiere(f, a, b):
+    """L'abscisse où f (croissante ou décroissante sur [a, b], de signes contraires aux bouts) s'annule, par dichotomie à 10⁻¹³ m."""
+    fa = f(a)
+    while b - a > 1e-13:
+        m = 0.5 * (a + b)
+        if (f(m) > 0) == (fa > 0):
+            a, fa = m, f(m)
+        else:
+            b = m
+    return a, b
+
+
+def controles_interactions(MO) -> None:
+    from acier.barre import ame as AME, ec3_ame as AM, resultat as RE, statique as ST  # noqa: E402
+    # 1. les bornes des tronçons d'effort normal : des sections, des deux côtés ; E-NM y porte tout son N
+    r, vus = _sections_espionnees(MO, _neuve(BARRE_N))
+    v = next((v for v in r["methodes"]["ec3"]["verifications"] if v["id"] == "E-NM"), None)
+    bb, s, _P, _c, _s, _n, combs = _elu(_neuve(BARRE_N))
+    attendu = None
+    if v is not None and v.get("combinaison") in combs:
+        f = _facteurs(v["combinaison"].split(" (")[0])
+        A = s["A"] * 1e-6                                         # m²
+        q = f.get("G", 0.0) * (5.0 + ST.POIDS_VOLUMIQUE * A) + f.get("Q", 0.0) * 5.0     # kN/m (le poids propre avec G)
+        M2, V2, N2 = q * 2.0 * 4.0 / 2.0, q * (3.0 - 2.0), f.get("G", 0.0) * 30.0          # en x = 2 m, côté gauche : N = f_G·30
+        from acier.barre import ec3_section as ES  # noqa: E402
+        rr = ES.verifier({"section": s, "nuance": bb["nuance"], "norme_produit": bb.get("norme_produit"), "NEd": N2 * 1e3, "MyEd": M2 * 1e6,
+                          "VzEd": V2 * 1e3, "parametres": bb["parametres"], "voilement": False})
+        attendu = next((x["taux"] for x in rr["verifications"] if x["id"] == "E-NM"), None)
+    chk("IPE 300 S235 sur deux appuis de 6 m, G = Q = 5 kN/m, poids propre, N = 30 kN sur [0 ; 2 m] dans G : E-NM PUBLIÉE, "
+        "40,15 % en x = 2 m (le côté gauche, tout son N), le taux de la section aux efforts écrits ici (M = q·x·(L − x)/2, "
+        "N = f_G·30) — avant, la borne du tronçon de N n'était pas une section : E-NM absente",
+        v is not None and v.get("taux") is not None and round(v["taux"] * 100, 2) == 40.15 and v.get("x") == 2.0
+        and attendu is not None and abs(v["taux"] - attendu) <= TOL * attendu, (v and (v.get("taux"), v.get("x"), v.get("combinaison")), attendu))
+    manque = []
+    n_bornes = 0
+    for nom_b, d in (("N sur [0 ; 2 m]", BARRE_N), ("continue 5 + 4 m, N par tronçon dans deux cas", BARRE_N2)):
+        r, vus = _sections_espionnees(MO, _neuve(d))
+        _bb, _s, _P, cas_, _s2, _n, combs = _elu(_neuve(d))
+        for nom_c, C in combs.items():
+            # (les bornes et le N de chaque côté, lus ICI dans les tronçons de N des cas de la combinaison)
+            par_cas = [(f, c.get("N_troncons") or [{"x2": None, "N": c.get("N") or 0.0}]) for f, c in zip(C.facteurs, cas_) if f]
+            bornes = sorted({float(t["x2"]) for _f, ts in par_cas for t in ts[:-1]})
+
+            def N_cote(x, droite, par_cas=par_cas):
+                tot = 0.0
+                for f, ts in par_cas:
+                    k = next((i for i, t in enumerate(ts) if t["x2"] is None or (x < float(t["x2"]) - 1e-12
+                                                                                 or (not droite and abs(x - float(t["x2"])) <= 1e-12))), len(ts) - 1)
+                    tot += f * float(ts[k]["N"])
+                return tot
+            for xb in bornes:
+                for droite in (False, True):
+                    n_bornes += 1
+                    N = N_cote(xb, droite)
+                    M = C.lire(xb)["M_d" if droite else "M_g"]
+                    if not any(c == nom_c and abs(x - xb) <= 1e-9 and abs(n - N) <= 1e-9 * max(1.0, abs(N))
+                               and abs(m - M) <= 1e-9 * max(1.0, abs(M)) for c, x, n, m in vus):
+                        manque.append((nom_b, nom_c, xb, "droite" if droite else "gauche", N))
+    chk(f"chaque BORNE d'un tronçon d'effort normal est une section de l'Eurocode 3, vérifiée de SES DEUX CÔTÉS — chacun avec son N "
+        f"et le moment de la section ({n_bornes} côtés de bornes, deux barres, toutes les combinaisons (6.10))",
+        n_bornes >= 20 and not manque, manque[:6])
+    # 2. à la frontière de leur domaine, les critères d'interaction égalent leur critère de base, publié exactement
+    b104 = _neuve(H104)
+    r = MO.verifier(copy.deepcopy(b104))
+    ver = {v["id"]: v for v in r["methodes"]["ec3"]["verifications"]}
+    bb, s, _P, _c, _s, _n, combs = _elu(b104)
+    C = combs["1,35·G + 1,5·Q1"]
+    a, b_ = _frontiere(lambda x: _section(bb, s, C, x)["E-Vz"] - 0.5, 6.0, 6.3)      # |V| = 0,5·V_pl,Rd
+    lu = _section(bb, s, C, b_)                                                       # (le côté où l'interaction est active)
+    rel = abs(lu.get("E-MV", 0.0) - lu["E-My"]) / lu["E-My"]
+    chk(f"HEA 200, appuis 7,068 m + débord 0,324 m (une barre tirée au hasard) : à la frontière |V| = 0,5·V_pl,Rd (x = {b_:.6f} m, "
+        "1,35·G + 1,5·Q1), E-MV égale E-My(x) à 10⁻¹² près — le terme d'interaction s'annule —, E-My(x) est couvert par E-My "
+        "publié (exact) ; et cette abscisse n'est PAS une section : E-MV publiée reste 43,15 % en x = 6,797 m",
+        abs(b_ - 6.182113) < 1e-6 and "E-MV" in lu and rel <= 1e-12 and lu["E-My"] <= ver["E-My"]["taux"] * (1 + TOL)
+        and round(ver["E-MV"]["taux"] * 100, 2) == 43.15 and ver["E-MV"]["x"] == 6.797, (b_, lu, rel, ver["E-MV"]["taux"], ver["E-MV"]["x"]))
+    bame = _neuve(AME16)
+    r = MO.verifier(copy.deepcopy(bame))
+    ver = {v["id"]: v for v in r["methodes"]["ec3"]["verifications"]}
+    publiees = [v for v in (r.get("ame") or {}).get("verifications") or [] if v["id"].startswith("A-VbM")]
+    bb, s, Pj, _c, _s, _n, combs = _elu(bame)
+    C = combs["1,35·G + 1,5·Q1"]
+    fy, fyw, src = AME._fy(bb, s)
+    _h, el, _sm = AME._communes(bb, s, fy, Pj, fyw, src, AME._fy_semelle(bb, s))
+    fys = AME._fy_semelles(bb, s)
+
+    def ame(x):
+        e = C.lire(x)
+        J = RE.Journal(AME.METHODE, AME.NORME)
+        cote = "bas" if e["M_d"] < 0 else "haut"
+        AM.cisaillement(J, s, fy, Pj, abs(e["V_d"]) * 1e3, abs(e["M_d"]) * 1e6, C.N_en(x, True) * 1e3, fy_ame=fyw,
+                        semelle_comprimee=cote, fy_semelle=fys.get(cote))
+        res = J.rendre()
+        t = {v["id"]: v["taux"] for v in res["verifications"]}
+        g = getattr(J, "G", {}).get("interaction_71") or {}
+        return t, (abs(e["M_d"]) * 1e6 / g["M_pl_Rd"] if g else None)
+
+    a, b_ = _frontiere(lambda x: ame(x)[0]["A-Vb"] - 0.5, 1.5, 1.9)                  # η̄₃ = V_Ed/V_bw,Rd = 0,5
+    t, eta1 = ame(a)                                                                  # (η̄₃ > 0,5 : du côté de l'appui)
+    my = _section(bb, s, C, a)["E-My"]
+    rel = abs(t.get("A-VbM", 0.0) - eta1) / eta1 if eta1 else 1.0
+    chk(f"IPE 750x134 S460, 5,065 m (âme élancée) : à la frontière η̄₃ = 0,5 (x = {a:.6f} m, 1,35·G + 1,5·Q1), A-VbM égale η̄₁(x) à "
+        "10⁻¹² près, et η̄₁(x) ≤ E-My(x) ≤ E-My publié (exact) — A-VbM n'y est pas publiée (l'abscisse n'est pas une section)",
+        el is not None and el["elancee"] and abs(a - 1.684313) < 1e-6 and "A-VbM" in t and rel <= 1e-12 and eta1 <= my * (1 + 1e-12)
+        and my <= ver["E-My"]["taux"] * (1 + TOL) and not any(abs((v.get("x") or -1) - a) < 1e-6 for v in publiees),
+        (a, t, eta1, my, ver["E-My"]["taux"], [(v["id"], v.get("taux"), v.get("x")) for v in publiees]))
+
 # ====================================================================== la suite
 def main(argv) -> int:
     t0 = time.time()
@@ -484,6 +699,8 @@ def main(argv) -> int:
     pires = sorted((k, ecarts[k], b) for k, b in bornes.items() if b is not None and k in ecarts and ecarts[k] > b * (1 + 1e-9) + 1e-15)
     chk(f"aucune faute du registre ne s'est AGGRAVÉE (son écart relatif sous sa borne) — {len(pires)} aggravée(s)",
         not pires, "\n".join(f"{k} : écart {e:.6e} > borne {b:.6e} — {details.get(k, '')}" for k, e, b in pires[:40]))
+    print("== (D2) les critères d'interaction, là où l'interaction agit")
+    controles_interactions(MO)
     print(f"\nDurée : {time.time() - t0:.1f} s")
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:

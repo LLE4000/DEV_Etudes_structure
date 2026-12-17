@@ -312,8 +312,18 @@ CANDIDATS = 3                   # les maximums locaux de la grille affinés, du 
 N_BORD = 128                    # pas le long d'un bord : le plus haut harmonique de Lévy (m = 59) ondule tous les 2a/59 ≈ 3,4 %
 #                                 du bord, 128 pas en mettent plus de quatre par onde (mesuré : 32 pas manquent un sommet
 #                                 d'encastrement, EAEA 4 × 1 : −9·10⁻⁵ ; 48 et 64 suffisent)
-TOURS = 3                       # tours de l'affinage en x puis en y (un sommet en biais se rejoint par les deux ; 2 : −8·10⁻¹⁰)
-ITERATIONS_OR = 24              # section d'or : deux pas de grille réduits de 0,618²⁴ ≈ 10⁻⁵ (l'écart sur la valeur : son carré)
+ITERATIONS_OR = 24              # section d'or : la fenêtre réduite de 0,618²⁴ ≈ 10⁻⁵ (l'écart sur la valeur : son carré)
+# (17/12/2026) L'affinage d'un maximum de la plaque CONVERGE en 2D : des cycles de Powell (en x, en y, en x, puis le long
+# de la direction conjuguée — le déplacement entre les deux recherches en x), la fenêtre resserrée d'un facteur RETRAIT
+# dès qu'un cycle n'en a pas atteint le quart, jusqu'à ce qu'un cycle ne gagne plus rien. Avant, trois tours en x puis
+# en y : sur une bosse en CRÊTE OBLIQUE (le moment Mx d'une plaque ELAA 1 × 6 m), le pas coordonnée par coordonnée
+# zigzague sans remonter la crête — Mx publié 1,14·10⁻⁶ sous le maximum du même champ (relecture du 17/12/2026,
+# 1 140 fois la borne écrite). La direction conjuguée remonte une crête quadratique en un cycle. Mesuré le 17/12/2026 sur
+# 41 plaques contre une lecture dense affinée en motif jusqu'à 10⁻¹² (la référence du relecteur) : pire écart 4,5·10⁻¹³
+# (1,14·10⁻⁶ avant) ; le calcul des 41, de 12,1 à 14,8 s (+ 22 %).
+CYCLES = 12                     # cycles de l'affinage au plus (mesuré : 1 à 6 ; le dernier ne gagne rien)
+RETRAIT = 1.0 / 32.0            # la fenêtre d'un cycle qui bouge peu : 32 fois plus étroite
+GAIN_NUL = 1e-13                # un cycle qui gagne moins (relatif) ne gagne rien : l'affinage s'arrête (la borne : 10⁻⁹)
 BORNE_RECHERCHE = 1e-9          # écart relatif à la lecture dense que la recherche ne dépasse pas (mesuré : test_rdm_plaques)
 
 
@@ -346,11 +356,56 @@ def _candidats(locaux: list) -> list:
     return sorted(locaux, key=lambda p: -p[0])[:CANDIDATS]
 
 
+def _segment(f: Callable[[float, float], float], a: float, b: float, v: float, x: float, y: float,
+             dx: float, dy: float) -> Tuple[float, float, float]:
+    """(valeur, x, y) du meilleur point de f sur le segment {(x + t·dx ; y + t·dy), −1 ≤ t ≤ 1} coupé à la plaque : la
+    section d'or (``_or`` : bouts compris) ; jamais moins que le point de départ (x ; y), de valeur ``v``."""
+    lo, hi = -1.0, 1.0
+    for p, d, L in ((x, dx, a), (y, dy, b)):
+        if d > 0.0:
+            lo, hi = max(lo, -p / d), min(hi, (L - p) / d)
+        elif d < 0.0:
+            lo, hi = max(lo, (L - p) / d), min(hi, -p / d)
+
+    def point(t: float) -> Tuple[float, float]:
+        return min(a, max(0.0, x + t * dx)), min(b, max(0.0, y + t * dy))
+    xn, yn = point(_or(lambda t: f(*point(t)), min(lo, 0.0), max(hi, 0.0), ITERATIONS_OR))
+    vn = f(xn, yn)
+    return (vn, xn, yn) if vn > v else (v, x, y)
+
+
+def _affiner(f: Callable[[float, float], float], a: float, b: float, v: float, x: float, y: float,
+             hx: float, hy: float) -> Tuple[float, float, float]:
+    """(valeur, x, y) : le maximum local de f près de (x ; y), de valeur ``v``. Des cycles de Powell dans la fenêtre
+    (±rx ; ±ry), d'abord les deux mailles de la grille : une recherche en x, une en y, une en x, puis le long de la
+    direction CONJUGUÉE de x — le déplacement entre les deux recherches en x (sous-espaces parallèles : sur une fonction
+    quadratique, ce dernier pas tombe sur le maximum, quelle que soit l'obliquité de la crête). Un cycle qui n'a pas
+    bougé du quart de sa fenêtre la resserre (``RETRAIT``) ; on s'arrête quand un cycle ne gagne plus rien (``GAIN_NUL``,
+    ``CYCLES`` au plus). Chaque recherche rend le meilleur point lu, jamais moins que son départ : la valeur ne baisse
+    jamais."""
+    rx, ry = hx, hy
+    for _ in range(CYCLES):
+        v0, x0, y0 = v, x, y
+        v, x, y = _segment(f, a, b, v, x, y, rx, 0.0)
+        v, x1, y1 = v, x, y
+        v, x, y = _segment(f, a, b, v, x, y, 0.0, ry)
+        v, x, y = _segment(f, a, b, v, x, y, rx, 0.0)
+        dx, dy = x - x1, y - y1
+        if dx or dy:
+            k = 1.0 / max(abs(dx) / rx, abs(dy) / ry)           # le segment couvre la fenêtre dans sa plus longue direction
+            v, x, y = _segment(f, a, b, v, x, y, dx * k, dy * k)
+        if v - v0 <= GAIN_NUL * abs(v):                         # le cycle ne gagne plus rien : le maximum est atteint
+            break
+        if abs(x - x0) < rx / 4.0 and abs(y - y0) < ry / 4.0:
+            rx, ry = rx * RETRAIT, ry * RETRAIT
+    return v, x, y
+
+
 def _maximum(f: Callable[[float, float], float], a: float, b: float, grille: List[List[float]]) -> Tuple[float, float, float]:
     """(valeur, x, y) du maximum de f sur la plaque, depuis la GRILLE déjà calculée (``grille[j][i]`` = f(a·i/n, b·j/n),
     bords compris) : ses maximums LOCAUX (un point qu'aucun de ses huit voisins ne dépasse, bords compris), les plus hauts
-    (``_candidats``), affinés chacun par la section dorée en x puis en y, ``TOURS`` tours, dans les deux mailles qui
-    l'entourent (``_or`` : bouts compris) ; le meilleur point lu, la grille comprise, est rendu."""
+    (``_candidats``), affinés chacun en 2D (``_affiner`` : des cycles de Powell, la fenêtre resserrée jusqu'à ce qu'un
+    cycle ne gagne plus rien) ; le meilleur point lu, la grille comprise, est rendu."""
     n = len(grille) - 1
     hx, hy = a / n, b / n
     points = [(grille[j][i], i, j) for j in range(n + 1) for i in range(n + 1)]
@@ -358,12 +413,8 @@ def _maximum(f: Callable[[float, float], float], a: float, b: float, grille: Lis
     meilleur = (v0, a * i0 / n, b * j0 / n)
     locaux = [(v, i, j) for v, i, j in points
               if all(v >= grille[jj][ii] for jj in range(max(0, j - 1), min(n, j + 1) + 1) for ii in range(max(0, i - 1), min(n, i + 1) + 1))]
-    for _v, i, j in _candidats(locaux):
-        x, y = a * i / n, b * j / n
-        for _ in range(TOURS):
-            x = _or(lambda s: f(s, y), max(0.0, x - hx), min(a, x + hx), ITERATIONS_OR)
-            y = _or(lambda s: f(x, s), max(0.0, y - hy), min(b, y + hy), ITERATIONS_OR)
-        v = f(x, y)
+    for v, i, j in _candidats(locaux):
+        v, x, y = _affiner(f, a, b, v, a * i / n, b * j / n, hx, hy)
         if v > meilleur[0]:
             meilleur = (v, x, y)
     return meilleur

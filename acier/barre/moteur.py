@@ -486,6 +486,27 @@ def _echelle_M(C: ST.Combinaison) -> float:
     return max((abs(m) for k in range(len(R.travees)) for m, _x in R.lectures(k, "M")), default=0.0)
 
 
+def _echelle_V(C: ST.Combinaison) -> float:
+    """Le plus grand |V| de la combinaison sur la barre (kN) — exact : lu aux sommets de V du chercheur d'extrêmes (ruptures,
+    des deux côtés, et zéros de la densité de charge ; lot DH, K7.1)."""
+    R = C.recherche()
+    return max((abs(v) for k in range(len(R.travees)) for v, _x in R.lectures(k, "V")), default=0.0)
+
+
+def _V_cisaille(C: ST.Combinaison, x: float, V: float, seuil_V: float) -> float:
+    """L'effort tranchant (kN) avec lequel la méthode ELS vérifie la section ``x`` : NUL quand il l'est pour le moteur. Le sens
+    de F4 (audit du 28/11/2026 : un V de bruit numérique n'est pas un cisaillement — sans cela H-EQ se calculait là, au taux
+    de H-DEV, 209 % au lieu de 21 %) gardé, avec un seuil RELATIF qui couvre l'arrondi (lot DH, étape 2, décision du chef de
+    lot du 17/12/2026) : |V| ≤ |q(x)|·δx + ``seuil_V``. Une racine de V rendue par le chercheur d'extrêmes est arrondie à
+    δx = 10⁻⁹ m (``ST.DX_RACINE``) : elle y laisse au plus |q|·δx, la densité de charge |q(x)| lue des deux côtés
+    (``Combinaison.densite``) ; ``seuil_V`` = NEGLIGEABLE × le plus grand |V| de la combinaison (``_echelle_V``) couvre le
+    bruit de la somme des cas. Le seuil absolu de F4 (10⁻⁹ kN) ne décidait pas ce cas : |q|·δx atteint quelques 10⁻⁹ kN, et
+    la ligne H-EQ dépendait du reste d'arrondi (IPE 80 de 6 m, une ponctuelle de quelques grammes de plus : de 61,7 % à
+    5 799,6 % — relecture du 17/12/2026). Là où V est nul, H-EQ ne se calcule pas : elle y vaudrait H-SIGMA de la même
+    section (τ = 0), publiée exactement."""
+    return 0.0 if abs(V) <= C.densite(x) * ST.DX_RACINE + seuil_V else V
+
+
 def _cotes_historique(e: Dict, x: float, trs: Sequence[Dict]) -> List[Tuple[Dict, str, Tuple[float, float]]]:
     """Les couples (M, V) de la section lue ``e`` (abscisse ``x``), chacun avec le tronçon qui le vérifie dans la méthode
     ELS et son CÔTÉ (« g », « d » ; « gd » : un seul couple pour les deux côtés, rien n'y saute). À la FRONTIÈRE de deux
@@ -769,6 +790,7 @@ def _chargee(b: Dict, s: Dict) -> Dict:
             combs.append(C)
             xs = ST.sections(b, C, pts)
             seuil = ST.NEGLIGEABLE * _echelle_M(C)       # un M de l'ordre du bruit n'a pas de signe (semelle_els)
+            seuil_V = ST.NEGLIGEABLE * _echelle_V(C)     # un V de l'ordre du bruit n'est pas un cisaillement (_V_cisaille)
             # (lot DH, K7.3) chaque section avec SON moment et le L_d de SA semelle comprimée : les sections de la combinaison,
             # les bouts des tronçons et les maintiens d'une seule semelle (_sections_els) ; à un point tenu, ses deux côtés
             for x in _sections_els(xs, trs):
@@ -780,9 +802,10 @@ def _chargee(b: Dict, s: Dict) -> Dict:
                             if abs(M) < EPS and abs(V) < EPS and abs(N) < EPS:
                                 continue
                             dv = dict(_deversement_historique(b, iv["L_d"] * 1e3, i in libres, niveau_els), semelle=iv["semelle"])
-                            # (audit du 28/11/2026, F4) un V de bruit numérique (−1·10⁻¹³ kN à mi-portée d'une poutre symétrique)
-                            # n'est pas un cisaillement : sans ce seuil, H-EQ se calculait là, au taux de H-DEV (209 % au lieu de 21 %)
-                            V = 0.0 if abs(V) < EPS else V
+                            # (audit du 28/11/2026, F4 ; son seuil RELATIF, décision du 17/12/2026) un V nul pour le moteur — le
+                            # bruit numérique, le reste d'une racine de V arrondie à 10⁻⁹ m — n'est pas un cisaillement : H-EQ ne
+                            # s'y calcule pas (elle y vaudrait H-SIGMA de la section, publiée exactement)
+                            V = _V_cisaille(C, x, V, seuil_V)
                             r = HI.verifier({"section": s, **fy, "s": h["s"], "P": N * 1e3, "My": M * 1e6, "Vz": V * 1e3, "axes": axes_h,
                                              "C": {"y": _C_historique(h["C"], DV.GENERAL, 1.0)}, "tolerance": h["tolerance"],
                                              "deversement": dv})

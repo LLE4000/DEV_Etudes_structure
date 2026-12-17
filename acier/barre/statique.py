@@ -46,6 +46,7 @@ POIDS_VOLUMIQUE = 78.6           # kN/m³ : l'acier des classeurs du bureau (bri
 POIDS_PROPRE = "Poids propre"
 GENRES_MAINTIEN = ("complet", "haut", "bas")
 NEGLIGEABLE = PO.NEGLIGEABLE     # un effort plus petit que cette part du plus grand de sa grandeur est pris nul (sa source : rdm/poutres.py)
+DX_RACINE = 10.0 ** -PO.ARRONDI_X   # m : l'arrondi d'une abscisse rendue par le chercheur d'extrêmes (une racine de V y laisse |q|·δx)
 GRAVITE = "gravite"              # le « niveau » du poids propre : le centre de gravité de la section (jamais saisi)
 
 
@@ -186,6 +187,9 @@ class Combinaison:
         bornes = sorted({0.0} | {x2 for _, n in self.N_cas if isinstance(n, list) for x2, _ in n[:-1]})
         self.N = max((sum(f * _N_en(n, x, True) for f, n in self.N_cas) for x in bornes), default=0.0)
         self.variable = len(bornes) > 1          # N change le long de la barre
+        # (lot DH, étape 2, décision du chef de lot du 17/12/2026) les BORNES des tronçons d'effort normal, dans la barre :
+        # des sections (``sections``) — un critère d'interaction se lit là où l'interaction agit, et E-NM y porte tout son N
+        self.bornes_N = [x for x in bornes if 0.0 < x < self.L]
         self.lus: Dict[float, Dict] = {}
         self._recherche = None
 
@@ -196,6 +200,20 @@ class Combinaison:
             sols = [getattr(s, "sol", s) for s in self.sols]
             self._recherche = PO.Recherche(PO.combiner(sols, self.facteurs), sols[0].EI)
         return self._recherche
+
+    def densite(self, x: float) -> float:
+        """La plus grande |densité de charge| de la combinaison de part et d'autre de la section x (kN/m) : celle des tronçons
+        du chercheur d'extrêmes (``rdm.poutres.Travee.p`` ; une charge ponctuelle n'en a pas), lue des deux côtés."""
+        d = 0.0
+        for t in self.recherche().travees:
+            s = x - t.x0
+            if -PO.TOL_APPUI <= s <= t.L + PO.TOL_APPUI:
+                s = min(t.L, max(0.0, s))
+                if s < t.L:
+                    d = max(d, abs(t.p(s, True)))
+                if s > 0.0:
+                    d = max(d, abs(t.p(s, False)))
+        return d
 
     def N_en(self, x: float, droite: bool = True) -> float:
         """L'effort normal de la combinaison dans la section x (kN), à droite ou à gauche d'un changement."""
@@ -239,8 +257,13 @@ def sections(barre: Dict, comb: Combinaison, pts: Sequence[float], racines: Opti
     K7.1) : les extremums du moment — les racines de l'effort tranchant —, les SOMMETS de l'effort tranchant — là où la
     densité de charge s'annule (une charge triangulaire de signe contraire à une autre : l'effort tranchant y est
     extrême ; l'âme, E-Vz et H-TAU s'y lisent) — et les RACINES du moment (brief § 10 : ses changements de signe), ajoutées
-    aussi à ``racines`` quand il est donné (le dessin les lit). Exacts, à 10⁻⁹ m (l'arrondi de la grille)."""
-    out = set(pts) | {round(x, 9) for x in barre.get("points") or []}
+    aussi à ``racines`` quand il est donné (le dessin les lit). Exacts, à 10⁻⁹ m (l'arrondi de la grille). Et les BORNES des
+    tronçons d'effort normal (N par tronçon, ``Combinaison.bornes_N`` ; décision du chef de lot du 17/12/2026 : un critère
+    d'interaction se lit là où l'interaction agit) : N y saute, et chaque côté se vérifie avec le sien (``cotes_n``) — E-NM
+    y porte tout son N, un vrai maximum que (6.61) ne couvre pas en général. (À la frontière du domaine d'un critère
+    d'interaction — |V| = 0,5·V_pl,Rd pour E-MV, η̄₃ = 0,5 pour A-VbM —, son terme d'interaction s'annule et il égale le
+    critère de base, publié exactement : ces abscisses ne sont pas des sections — docs/acier/BARRES_ACIER.md.)"""
+    out = set(pts) | {round(x, 9) for x in barre.get("points") or []} | {round(x, 9) for x in comb.bornes_N}
     R = comb.recherche()
     out |= set(R.points(PO.SOMMET_V, PO.RACINE_V))
     rac = R.points(PO.RACINE_M)

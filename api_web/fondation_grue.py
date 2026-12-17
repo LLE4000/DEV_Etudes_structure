@@ -1024,16 +1024,25 @@ def _ligne_tableau(v: Dict, gov: bool) -> Dict:
             "taux": C.pct(v["taux"]) if v["taux"] is not None else None, "niveau": _niv(v), "gov": gov}
 
 
-def _pied_fenetre(r: Dict) -> str:
-    # (décision du bureau du 16/12/2026 : le moment maximal de la poutre support et de la semelle est publié EXACT — ses
-    #  lignes et celles qui en découlent ne reproduisent plus une valeur de la fiche, elles n'en portent plus la cellule ;
-    #  les variantes 4 et 8 pieux ne lisent aucun moment sur un tableau : leur phrase est celle d'avant)
+def texte_pied(r: Dict) -> str:
+    """« Formules, unités et arrondis : ceux des classeurs … . Chaque ligne … » : le pied des fenêtres de calcul de l'écran
+    ET de chaque page de la note — une SOURCE UNIQUE (relecture du 17/12/2026 : la note écrivait encore « Chaque formule
+    porte, à droite, la cellule de la fiche dont elle reproduit la valeur », devenu faux pour les lignes publiées exactes).
+    Le moment maximal de la poutre support et de la semelle est publié EXACT (décision du bureau du 16/12/2026) : ses lignes
+    et celles qui en découlent ne reproduisent plus une valeur de la fiche, elles n'en portent plus la cellule ; les
+    variantes 4 et 8 pieux ne lisent aucun moment sur un tableau : leur phrase est celle d'avant. Des espaces insécables
+    tiennent « : » et « ; » à leur mot (la note coupe ses lignes aux espaces ordinaires)."""
+    nb = C.NBSP
     if r["fondation"]["type"] == S8:
-        cellules = ("Chaque ligne qui reproduit une valeur de la fiche porte sa cellule ; le moment maximal, publié exact, et ce "
+        cellules = (f"Chaque ligne qui reproduit une valeur de la fiche porte sa cellule{nb}; le moment maximal, publié exact, et ce "
                     "qui en découle n'en portent pas — l'écart E8 donne la valeur du classeur")
     else:
         cellules = "Chaque ligne porte la cellule de la fiche dont elle reproduit la valeur"
-    return (f'<div class="ck-autres fg-pied">Formules, unités et arrondis : ceux des {C.esc(r["reference"])}. {cellules} ; '
+    return f"Formules, unités et arrondis{nb}: ceux des {r['reference']}. {cellules}"
+
+
+def _pied_fenetre(r: Dict) -> str:
+    return (f'<div class="ck-autres fg-pied">{C.esc(texte_pied(r))}{C.NBSP}; '
             f'les écarts relevés sont dans le bloc « Écarts ».</div>')
 
 

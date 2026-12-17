@@ -134,7 +134,10 @@ version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
   la garde arrondie) : le champ la montre telle que le module l'arrondit — la limite du Générateur SAF, gardée en kg/cm²
   et montrée dans l'unité choisie à nd + 3 décimales, se lit « 49,0333 » kPa pour 0,5 kg/cm² (avant : « 49,033 », coupée
   par `dec`) ; une saisie se GARDE telle que tapée (le Générateur SAF gardait l'enrobage arrondi au dixième de
-  millimètre, `api_web/saf.py` : 5,125 cm tapé restait 5,12).
+  millimètre, `api_web/saf.py` : 5,125 cm tapé restait 5,12). Décision du 17/12/2026 : la limite convertie GARDE ces
+  décimales (« 49,0333 kPa », pas « 49,03 ») — c'est la valeur que le module garde et que la règle de saisie montre ;
+  l'arrondir à deux décimales changerait la donnée de l'utilisateur (49,03 kPa relu donne 0,49997 kg/cm², non plus 0,5) et
+  casserait l'aller-retour des unités.
 - Le moteur n'en a pas de copie : un message du moteur écrit une saisie avec `acier.formats.nb` (« 6 »), la copie nommée
   de `C.nb` (tests/test_api_web_assemblages.py § 14).
 - Ce qu'elle garantit est figé à l'octet par `tests/test_api_web_ecritures.py` — dont les champs relus par le routeur :

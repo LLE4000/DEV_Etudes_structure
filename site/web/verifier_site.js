@@ -2141,7 +2141,9 @@ const principal = async () => {
   // en bas : le pied de la grue tombe ENTRE deux points du tableau ; le classeur lit 935,66 kN·m (armatures inf. « OK »), le
   // module publie l'exact 937,37 kN·m — armatures inf. « LIMITE ». Ce que l'œil voit, aux trois formats : la ligne des
   // armatures inférieures dit « LIMITE », VU (et non « OK », l'état d'avant), et le verdict la range « À regarder » ; aucune
-  // erreur JavaScript. Une capture par format (site_fge05_*.png).
+  // erreur JavaScript. Une capture par format (site_fge05_*.png). Puis (relecture du 17/12/2026) sa fenêtre dit l'état du
+  // classeur (« classeur : OK (G165) ») et, 6Ø16 en haut, le verdict « état : LIMITE (le classeur dirait OK) ». Et sa JAUGE
+  // se voit (17/12/2026 : la classe « v » d'une ligne LIMITE n'avait pas de couleur, la jauge était invisible).
   //   filtre « exporter » (la section des fondations de grues du parcours)
   if (!FILTRE || FILTRE === 'exporter') {
     const SAISIES = [['dist_a', '75,5'], ['support/h', '89,43'], ['support/inf/0/n', '12']];
@@ -2180,14 +2182,56 @@ const principal = async () => {
         return { ligne: !!l && l.checkVisibility(VIS), mot: m ? m.textContent.trim() : null, motVu: !!m && m.checkVisibility(VIS),
           dedans: !!r && r.left >= -0.5 && r.right <= innerWidth + 0.5, cmp: l ? l.querySelector('.cmp').textContent.replace(/\s+/g, ' ').trim() : null,
           verdict: v ? v.textContent.replace(/\s+/g, ' ').trim() : null,
-          champs: ['dist_a', 'support/h', 'support/inf/0/n'].map((k) => (document.querySelector(`#donnees input[data-chemin="${k}"]`) || {}).value) };
+          champs: ['dist_a', 'support/h', 'support/inf/0/n'].map((k) => (document.querySelector(`#donnees input[data-chemin="${k}"]`) || {}).value),
+          // (17/12/2026) la JAUGE de la ligne LIMITE comme l'œil la voit : sa largeur rendue et sa couleur calculée, contre la piste
+          jauge: (() => { const j = l && l.querySelector('.bar b'), p = j && j.parentElement;
+            return j ? { vue: j.checkVisibility(VIS), l: j.getBoundingClientRect().width, classe: j.className, fond: getComputedStyle(j).backgroundColor,
+              piste: getComputedStyle(p).backgroundColor } : null; })() };
       }, [L, VIS]);
+      const jaugeVue = !!lu.jauge && lu.jauge.vue && lu.jauge.l > 0 && lu.jauge.fond !== lu.jauge.piste
+        && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(lu.jauge.fond);
       verif(`fondations de grues · ${fmt} : FGE-05 (classeur GWW, a = 75,5 cm, h = 89,43 cm, 12Ø20) — la ligne des armatures inférieures dit « LIMITE », VU `
-        + '(le maximum exact, 937,37 kN·m ; le classeur, lu tous les 5 cm, dirait « OK ») ; le verdict la range « À regarder » ; aucune erreur JavaScript',
-      lu.ligne && lu.motVu && lu.mot === 'LIMITE' && lu.dedans && /armatures inf\. \(poutre support\) : LIMITE/.test(lu.verdict || '')
+        + '(le maximum exact, 937,37 kN·m ; le classeur, lu tous les 5 cm, dirait « OK »), sa jauge VUE (une largeur rendue, une couleur autre que '
+        + 'celle de la piste) ; le verdict la range « À regarder » ; aucune erreur JavaScript',
+      lu.ligne && lu.motVu && lu.mot === 'LIMITE' && lu.dedans && jaugeVue && /armatures inf\. \(poutre support\) : LIMITE/.test(lu.verdict || '')
         && JSON.stringify(lu.champs.map((x) => (x || '').replace(/[\s  ]/g, ''))) === JSON.stringify(['75,5', '89,43', '12']) && !erreursPage.length,
       JSON.stringify({ ...lu, erreursPage }).slice(0, 900));
       await g.screenshot({ path: path.join(OUT, `site_fge05_${nom}.png`) });
+      // (relecture du 17/12/2026) l'état du CLASSEUR dit à côté de l'état publié, là où l'œil le lit : la fenêtre de la ligne
+      // (« classeur : OK (G165) ») et son pied (le moment maximal, publié exact, et ce qui en découle ne portent pas de
+      // cellule) ; puis 6Ø16 en haut — la ligne gouverne et le verdict dit « état : LIMITE (le classeur dirait OK) » (avant la
+      // décision du bureau : « état du classeur : … », que rien ne voyait)
+      await g.click(L);
+      await g.waitForTimeout(400);
+      const fen = await g.evaluate((VIS_) => { const f = document.querySelector('.flyout.on.calcul');
+        return f ? { vu: f.checkVisibility(VIS_), texte: f.textContent.replace(/\s+/g, ' ') } : null; }, VIS);
+      await g.screenshot({ path: path.join(OUT, `site_fge05_fenetre_${nom}.png`) });
+      await g.click('.flyout.on [data-fermer]');
+      await g.waitForTimeout(250);
+      if (tel) { await g.click('.mtabs [data-onglet="donnees"]'); await g.waitForTimeout(250); }
+      {
+        const sel = '#donnees input[data-chemin="support/sup/0/n"]';
+        const rub = await g.evaluate((s_) => { const e = document.querySelector(s_); const sec = e && e.closest('#donnees .sec[data-sec]');
+          return sec && !sec.classList.contains('open') ? sec.dataset.sec : null; }, sel);
+        if (rub) { await g.click(`#donnees .sec[data-sec="${rub}"] > .sechd`); await g.waitForTimeout(150); }
+        await g.locator(sel).scrollIntoViewIfNeeded();
+        await g.fill(sel, '6');
+        await g.press(sel, 'Enter');
+        await tranquille();
+        await g.waitForTimeout(150);
+      }
+      if (tel) { await g.click('.mtabs [data-onglet="resultat"]'); await g.waitForTimeout(250); }
+      await g.locator('#resultat .verdict').scrollIntoViewIfNeeded();
+      const v6 = await g.evaluate((VIS_) => { const v = document.querySelector('#resultat .verdict');
+        return v ? { vu: v.checkVisibility(VIS_), texte: v.textContent.replace(/\s+/g, ' ').trim() } : null; }, VIS);
+      verif(`fondations de grues · ${fmt} : FGE-05 — la fenêtre des armatures inférieures dit « classeur : OK (G165) » et, à son pied, que le moment `
+        + 'maximal, publié exact, et ce qui en découle ne portent pas de cellule ; 6Ø16 en haut, le verdict nomme ces armatures et dit « état : '
+        + 'LIMITE (le classeur dirait OK) », VU ; aucune erreur JavaScript',
+      !!fen && fen.vu && /classeur : OK \(G165\)/.test(fen.texte) && /le moment maximal, publié exact, et ce qui en découle n'en portent pas/.test(fen.texte)
+        && !!v6 && v6.vu && /armatures inf\./.test(v6.texte) && /état : LIMITE \(le classeur dirait OK\)/.test(v6.texte)
+        && !/état du classeur/.test(v6.texte) && !erreursPage.length,
+      JSON.stringify({ fen: fen && fen.texte.slice(0, 500), v6, erreursPage }).slice(0, 1200));
+      await g.screenshot({ path: path.join(OUT, `site_fge05_6T16_${nom}.png`) });
       await c.close();
     }
   }

@@ -14,8 +14,10 @@ Ce que la suite prouve, par des contrôles INDÉPENDANTS des séries du moteur :
   4. les limites de poutre (plaque très allongée), les symétries, la linéarité, les refus ;
   5. des mutations du moteur, que les contrôles 1 et 2 voient ;
   6. la RECHERCHE du maximum : chaque maximum publié est celui de la LECTURE DENSE du même champ (figée par
-     outils/oracle_plaques.py), à rdm/plaques.BORNE_RECHERCHE près ; des champs connus (deux bosses, un sommet sur un
-     bord) ; la recherche d'avant, remise, est vue.
+     outils/oracle_plaques.py), à rdm/plaques.BORNE_RECHERCHE près — dont quatre bosses en CRÊTE OBLIQUE (ELAA 1 × 6,
+     LEAA 1 × 10, AALE 10 × 1, AAEL 5 × 1 : relecture du 17/12/2026) ; des champs connus (deux bosses, un sommet sur un
+     bord) ; les recherches d'avant, remises, sont vues (dont l'affinage coordonnée par coordonnée, trois tours, qui ne
+     remontait pas une crête oblique : ELAA 1 × 6, Mx 1,14·10⁻⁶ sous la lecture dense).
 """
 import math
 import os
@@ -310,7 +312,7 @@ for cas in DENSE["cas"]:
     chk(f"{cas['nom']} : {len(ec)} maximums publiés = la lecture dense (pire {e:+.1e}, {quoi})", abs(e) <= PL.BORNE_RECHERCHE, ec)
     pire = max(pire, (abs(e), cas["nom"], quoi))
 chk(f"la borne écrite tient : pire écart {pire[0]:.1e} ({pire[1]}, {pire[2]}) ≤ BORNE_RECHERCHE = {PL.BORNE_RECHERCHE:g}",
-    len(DENSE["cas"]) >= 20 and pire[0] <= PL.BORNE_RECHERCHE)
+    len(DENSE["cas"]) >= 24 and pire[0] <= PL.BORNE_RECHERCHE)
 r = PL.calculer(1.0, 1.0, B("AAAL"), 10.0, 210000.0, 0.3, 200.0)
 chk("AAAL 1 × 1 : la flèche maximale est lue SUR le bord libre (y = b), au milieu, et c'est celle du bord libre",
     r["w_max"]["y"] == 1.0 and abs(r["w_max"]["x"] - 0.5) < 1e-9 and r["w_max"]["valeur"] == r["libres"][0]["w"], r["w_max"])
@@ -388,6 +390,27 @@ ORIGINE_MAXIMUM = '''def _maximum(f, a, b, grille):
 
 
 '''
+# l'affinage de 74bdead (lot DH, étape 2) : coordonnée par coordonnée, trois tours — une crête oblique n'est pas remontée
+ORIGINE_DH_MAXIMUM = '''def _maximum(f, a, b, grille):
+    n = len(grille) - 1
+    hx, hy = a / n, b / n
+    points = [(grille[j][i], i, j) for j in range(n + 1) for i in range(n + 1)]
+    v0, i0, j0 = max(points)
+    meilleur = (v0, a * i0 / n, b * j0 / n)
+    locaux = [(v, i, j) for v, i, j in points
+              if all(v >= grille[jj][ii] for jj in range(max(0, j - 1), min(n, j + 1) + 1) for ii in range(max(0, i - 1), min(n, i + 1) + 1))]
+    for _v, i, j in _candidats(locaux):
+        x, y = a * i / n, b * j / n
+        for _ in range(3):
+            x = _or(lambda s: f(s, y), max(0.0, x - hx), min(a, x + hx), ITERATIONS_OR)
+            y = _or(lambda s: f(x, s), max(0.0, y - hy), min(b, y + hy), ITERATIONS_OR)
+        v = f(x, y)
+        if v > meilleur[0]:
+            meilleur = (v, x, y)
+    return meilleur
+
+
+'''
 ORIGINE_LIGNE = '''def _maximum_ligne(g, L):
     s = max((L * i / 32 for i in range(33)), key=g)
     s = _or(g, max(0.0, s - L / 32), min(L, s + L / 32), 30)
@@ -426,6 +449,10 @@ for nom, mute, voir in (
         ("la recherche d'origine le long d'un bord (33 points, le meilleur seul)",
          remplacer(ORIGINE, "def _maximum_ligne(", "# " + "=" * 96 + " la porte", ORIGINE_LIGNE), vu_dense("EAEA 4 × 1, ν = 0,45", "encastrement y0")),
         ("le seul meilleur maximum local affiné (CANDIDATS = 1)", src.replace("\nCANDIDATS = 3 ", "\nCANDIDATS = 1 ", 1), vu_forme),
+        ("l'affinage coordonnée par coordonnée, trois tours (74bdead : la crête oblique d'ELAA 1 × 6 n'est pas remontée)",
+         remplacer(src, "def _segment(", "def _maximum_ligne(", ORIGINE_DH_MAXIMUM), vu_dense("ELAA 1 × 6", "Mx_max")),
+        ("l'affinage sans la direction conjuguée (les seules recherches en x et en y, cycle après cycle)",
+         src.replace("            v, x, y = _segment(f, a, b, v, x, y, dx * k, dy * k)\n", "            pass\n", 1), vu_dense("ELAA 1 × 6", "Mx_max")),
         ("la section d'or sans ses bouts (le milieu de son dernier intervalle)",
          src.replace("    return max(lus, key=lambda p: p[0])[1]\n", "    return m\n", 1), vu_forme)):
     assert mute != src, nom

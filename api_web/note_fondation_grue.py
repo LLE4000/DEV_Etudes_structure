@@ -778,8 +778,7 @@ class Note:
     def pied(self, d, texte: str = ""):
         """Le bas d'une page : la ligne de référence à gauche, le numéro de la page à droite."""
         S = self.S
-        txt = texte or (f"Formules, unités et arrondis : ceux des {self.C.res['reference']}. Chaque formule porte, à droite, la cellule de la fiche "
-                        "dont elle reproduit la valeur.")
+        txt = texte or f"{FG.texte_pied(self.C.res)}."          # (la phrase des fenêtres de l'écran : une source unique)
         for i, l in enumerate(RI.envelopper(txt, S.f_b, 5.4, self.ms(S.mut), d.W - 2 * M - 40)[:2]):
             RI.dessiner(d, M, 20 - i * 6.6, l, S.f_b, 5.4, S.mut, self.ms(S.mut))
         d.t(d.W - M, 20, f"page {d.n}", S.f_b, 6.2, S.mut, "right")

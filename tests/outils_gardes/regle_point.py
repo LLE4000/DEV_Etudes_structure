@@ -9,11 +9,14 @@ SAUF quand un MARQUEUR dit que ce n'est pas un nombre mais un renvoi ou un nom :
 - un renvoi de norme, après « § », « tableau(x) » (ou « Table » de la norme anglaise), « tab. », « fig(ure)(s) »,
   « annexe », « clause(s) », « art. », « expression(s) », « équation(s) » — seul ou en liste (« § 6.3.2.2, 6.3.3 et
   6.3.4 », « tableaux 3.3 ANB et 3.4 ANB », « tableaux 4.3, 4.3N, 4.4N ») ; une liste s'ARRÊTE au premier nombre suivi
-  d'une UNITÉ (« fig. 4.1 et 2.5 m » : 2,5 m est un nombre) ; après une NORME (« EN 1993-1-5, 6.1(1) », « NBN EN
-  1992-1-1 ANB … ») ; un alinéa « (1) » ou « ANB » ne sont des marqueurs qu'après une norme (« k = 1.5 (2) », « portée
-  6.5 ANB » sont des fautes) ; le numéro d'une expression seul entre parenthèses, s'il est dans la liste NOMMÉE des
-  expressions que le site cite (``EXPRESSIONS_NOMMEES``) ou après « expression » (« (6.61) » ; « valeur (0.85) » est une
-  faute) — resserrements du constat de relecture du 16/12/2026 ;
+  d'une UNITÉ (« fig. 4.1 et 2.5 m » : 2,5 m est un nombre) ; après une NORME, suivi de son ALINÉA ou de « ANB »
+  (« EN 1993-1-5, 6.1(1) », « NBN EN 1992-1-1 ANB 3.3 ANB » ; « EN 1990 1.35 », « selon EN 1993-1-1, 1.00 » sont des
+  fautes) ; un alinéa « (1) » ou « ANB » ne sont des marqueurs qu'après une norme (« k = 1.5 (2) », « portée 6.5 ANB »
+  sont des fautes) ; le numéro d'une expression seul entre parenthèses, s'il est dans la liste NOMMÉE des expressions que
+  le site cite (``EXPRESSIONS_NOMMEES``) ou après « expression » (« (6.61) » ; « valeur (0.85) » est une faute), mais pas
+  à la place d'une VALEUR — après « = », après une grandeur et son unité, ou suivi d'une unité (« k = (6.1) »,
+  « e = 12 mm (7.2) », « charge (6.2) kN » sont des fautes) — resserrements des constats de relecture des 16 et
+  17/12/2026 ;
 - une EXPRESSION de combinaison de l'EN 1990 (6.10 à 6.16) après « combinaison(s) » ou suivie de « a », « b », « a/b »
   (« Combinaisons 6.10 6.10a/b ») ;
 - une CLASSE DE BOULON (4.6 à 12.9) près de boulon, vis, tige, classe, précontraint, HR, HV, d'un diamètre « M20 », de
@@ -38,7 +41,6 @@ _MOTS_REF = (r"§§?|[Tt]ab\.|[Tt]ableaux?|TABLEAUX?|[Tt]ables?|[Ff]ig\.|[Ff]igu
              r"[Ee]xpressions?|[ÉéEe]quations?|[Éé]q\.|[Cc]hapitres?")
 # une référence, et la liste qui la suit (« § 4.5.1, 4.5.2 et 4.5.3 », « tableaux 3.3 ANB et 3.4 ANB »)
 _REF_AVANT = re.compile(r"(?:" + _MOTS_REF + r")\s*(?:[\d.]+[a-zA-Z]?(?:\([^)]*\))*(?:\s*ANB)?\s*(?:,|et|à|ou|;|/|-|–)\s*)*$")
-_NORME_AVANT = re.compile(r"\b(?:EN|NBN|ISO|DIN|NF|prEN)\s?[\d\-:]+(?:\s*(?:ANB|NA)\b)?(?::\d{4})?\s*,?\s*(?:[\d.]+(?:\([^)]*\))*\s*,\s*)*$")
 _BOULON = re.compile(r"(boulon|vis\b|tiges?\b|classe|précontraint|\bHR\b|\bHV\b|\bM\d{1,2}\b)", re.I)
 # une LISTE de classes de boulons (« 0,6 pour 4.6, 5.6, 8.8 ») : une autre classe à côté, séparée par une virgule
 _LISTE_CLASSES = re.compile(r"(?:^|[\s,;]|pour\s)(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|10\.9|12\.9)\s?[,;]\s?$|^\s?[,;]\s?(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|10\.9|12\.9)\b")
@@ -73,8 +75,11 @@ EXPRESSIONS_NOMMEES = {
 }
 # une UNITÉ juste après un nombre : il n'est pas un renvoi (une liste de renvois s'arrête là)
 # (une espace l'en sépare : « 4.3N » d'un tableau de l'annexe nationale n'est pas « 4,3 N »)
-_UNITE_APRES = re.compile(r"[\s\u00a0\u202f](?:[kMGmcµ]?(?:N|Pa|W|J)(?:·?m)?|mm[²³]?|cm[²³]?|m[²³]?|km|kg|t|%|‰|°C?|h|s|j|rad|mrad)"
-                          r"(?:/[\wµ²³]+)?(?![\w])")
+_UNITES = r"(?:[kMGmcµ]?(?:N|Pa|W|J)(?:·?m)?|mm[²³]?|cm[²³]?|m[²³]?|km|kg|t|%|‰|°C?|h|s|j|rad|mrad)(?:/[\wµ²³]+)?"
+_UNITE_APRES = re.compile(r"[\s\u00a0\u202f]" + _UNITES + r"(?![\w])")
+# (relecture du 17/12/2026) un numéro NOMMÉ entre parenthèses À LA PLACE D'UNE VALEUR n'est pas un renvoi : après « = »
+# (« k = (6.1) »), après une grandeur et son unité (« e = 12 mm (7.2) »), ou suivi d'une unité (« charge (6.2) kN »)
+_VALEUR_AVANT = re.compile(r"(?:=|\d(?:[.,]\d+)?[\s\u00a0\u202f]?" + _UNITES + r")[\s\u00a0\u202f]*\($")
 # (une norme : son sigle, un Eurocode abrégé « EC2 », ou un numéro d'Eurocode seul, « 1993-1-5 », que la coupure d'une ligne
 #  a séparé de son « EN »)
 _NORME_PRES = re.compile(r"\b(?:EN|NBN|ISO|DIN|NF|prEN|EC\d)\b|\b199\d-\d+(?:-\d+)?\b")
@@ -105,11 +110,12 @@ def lus(texte: str) -> list:
         sorte = "faute"
         unite = bool(_UNITE_APRES.match(ap))
         norme = bool(_NORME_PRES.search(av))
-        if _PREMIER.search(av) or (not unite and (_REF_AVANT.search(av) or _NORME_AVANT.search(av)
-                                                  or (norme and re.match(r"\(\d+\)|\s?ANB\b", ap)))):
+        # (relecture du 17/12/2026) après une NORME, seul un nombre suivi de son ALINÉA ou de « ANB » est un renvoi (la forme
+        #  de tous les renvois relus) : « EN 1990 1.35 », « selon EN 1993-1-1, 1.00 » sont des nombres
+        if _PREMIER.search(av) or (not unite and (_REF_AVANT.search(av) or (norme and re.match(r"\(\d+\)|\s?ANB\b", ap)))):
             sorte = "renvoi de norme"
-        elif av.endswith("(") and re.match(r"[a-z]{0,2}\)", ap) and (corps in EXPRESSIONS_NOMMEES
-                                                                     or _EXPRESSION_AVANT.search(av)):
+        elif av.endswith("(") and re.match(r"[a-z]{0,2}\)", ap) and (corps in EXPRESSIONS_NOMMEES or _EXPRESSION_AVANT.search(av)) \
+                and not _VALEUR_AVANT.search(av) and not _UNITE_APRES.match(ap[ap.index(")") + 1:]):
             sorte = "numéro d'expression"
         elif corps in EXPRESSIONS_EN1990 and (re.search(r"[Cc]ombinaisons?\s*$", av) or re.match(r"[ab](?:/[ab])?(?![\w])", ap)):
             sorte = "numéro d'expression"
@@ -192,4 +198,20 @@ CAS = [
     ("boulons M20 8.8 et 10.9", []),
     ("version v2.1 · 16.12.2026", []),
     ("CHS 48.3x2.5", ["48.3", "2.5"]),
+    # (relecture du 17/12/2026) deux formes que la règle excusait et qui sont de VRAIS nombres : un nombre juste après une
+    #  norme, sans alinéa ni « ANB » ; un numéro nommé entre parenthèses à la place d'une valeur
+    ("EN 1990 1.35", ["1.35"]),
+    ("selon EN 1993-1-1, 1.00", ["1.00"]),
+    ("NBN EN 1992-1-1 ANB 1.5", ["1.5"]),
+    ("k = (6.1)", ["6.1"]),
+    ("β = (3.2) — valeur du bureau", ["3.2"]),
+    ("e = 12 mm (7.2)", ["7.2"]),
+    ("charge (6.2) kN", ["6.2"]),
+    # (… et les renvois relus du corpus des notes, qui le restent)
+    ("η1 de (7.2) plastique (EN 1993-1-5), en information : 39,9 % (charge à 3,00 m)", []),
+    ("hypothèse de contact non établie : ss = 0 dans (6.10) (verdict) ; avec contact, FRd = 248,9 kN", []),
+    ("kcrit = 1,000 — λrel,m ≤ 0,75 : pas de réduction (6.34)", []),
+    ("npl avec γM0 : (6.61) 0,694 ; (6.62) 0,514 — à confirmer.", []),
+    ("ELU, NBN EN 1990 (6.10) ; k_mod de l'action la plus courte (§3.1.3(2))", []),
+    ("Espacement libre minimal — EC2 8.2(2), pour Ø20 et un granulat de 20 mm", []),
 ]
