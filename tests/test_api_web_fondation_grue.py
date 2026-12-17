@@ -640,6 +640,38 @@ chk("FGE-05, 6Ø16 en haut : le verdict nomme les armatures inf. de la poutre su
     "leur tableau dit « classeur : OK » (avant la décision : « état du classeur : OK »)",
     vd_.startswith("Poutre support · armatures inf.") and "néc. 3 777 > posé 3 770 mm²état : LIMITE (le classeur dirait OK)À regarder" in vd_
     and "état du classeur" not in vd_ and "Armatures inf.12Ø20 · classeur : OK (G165)" in w_, (vd_[:200], w_[w_.find("Armatures inf."):][:120]))
+
+
+# (relecture du 17/12/2026, Traitement de l'étape 2) LES PHRASES DE LA NOTE quand l'état publié n'est pas celui du classeur :
+# FGE-05 — le récapitulatif dit « LIMITE (classeur : OK) », jamais la cellule seule (« LIMITE (G165) ») ; le pied de chaque page
+# de calcul est celui des fenêtres de l'écran — et, 6Ø16 en haut, le bandeau et la conclusion disent « état : LIMITE (le classeur
+# dirait OK) ». Relues ICI, et non dans tests/test_note_fondation_grue.py : celle-ci est une SOURCE du corpus des notes, où
+# ces deux notes seraient deux documents neufs portant des fautes d'espèces connues (le point décimal de K4.3) que le registre
+# des gardes des notes, qui ne fait que rétrécir, ne peut pas prendre.
+def _plat(t):
+    """Le texte relu d'un PDF, comparable : sans blanc (insécables compris), sans parenthèses, barres ni marques d'indice."""
+    return re.sub(r"[()_√|${}]", "", re.sub(r"[\s\u00a0\u202f]+", "", str(t)))
+
+
+def _note_relue(etat):
+    import subprocess
+    from api_web import note_fondation_grue as NF
+    infos = {"nom": "FGE-05", "chantier": "Essai", "indice": "A", "date": "17/12/2026"}
+    octets = NF.generer_note(copy.deepcopy(etat), NF.infos_doc(etat, infos))
+    p = subprocess.run(["pdftotext", "-raw", "-", "-"], input=octets, capture_output=True, check=True)
+    return octets, _plat(p.stdout.decode("utf-8"))
+
+
+o_f, tf_ = _note_relue(ETATS["FGE-05 (a = 75,5 cm, h = 89,43 cm, 12Ø20)"])
+o_g, tg_ = _note_relue(ETATS["FGE-05, 6Ø16 en haut (les armatures inf. gouvernent)"])
+pied_ = _plat(PHRASES["pied S8"].replace(" ; les écarts relevés sont dans le bloc « Écarts ».", "."))
+chk("la note de FGE-05 : le récapitulatif dit « LIMITE (classeur : OK) » (jamais « LIMITE (G165) »), et le pied de ses pages de calcul "
+    "est celui des fenêtres (le moment maximal, publié exact, et ce qui en découle ne portent pas de cellule) ; 6Ø16 en haut : « état : "
+    "LIMITE (le classeur dirait OK) » au bandeau et à la conclusion (jamais « état du classeur : LIMITE »)",
+    o_f[:5] == b"%PDF-" and tf_.count(_plat("LIMITE (classeur : OK)")) >= 2 and "LIMITEG165" not in tf_ and pied_ in tf_
+    and "Chaqueformuleporte" not in tf_ and o_g[:5] == b"%PDF-" and tg_.count(_plat("état : LIMITE (le classeur dirait OK)")) >= 2
+    and _plat("état du classeur : LIMITE") not in tg_,
+    (tf_.count(_plat("LIMITE (classeur : OK)")), "LIMITEG165" in tf_, pied_ in tf_, tg_.count(_plat("état : LIMITE (le classeur dirait OK)"))))
 chk("les pastilles d'hypothèses : la méthode du classeur, le béton et σ'b, l'acier, σ_adm et μ, les zones de cisaillement, le classeur de référence",
     all(x in texte(fenetre(r0["volets"], "pieux")) for x in ("contraintes admissibles", "C30/37", "12,96", "BE500", "333,33", "0,1708", "0,56 / 1,12 / 1,68", "BASE")))
 
