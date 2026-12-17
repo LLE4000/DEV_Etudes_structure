@@ -301,9 +301,28 @@ def navier_centre(a: float, b: float, nu: float, N: int = N_NAVIER) -> Dict[str,
 
 
 # ================================================================================================ recherche d'extremums
+# (lot DH, 16/12/2026) Une recherche SÛRE : les points de la grille ET les bords comptent, les plus hauts maximums LOCAUX
+# de la grille sont affinés (pas seulement le meilleur point : un champ à deux bosses), et l'affinage ne rend jamais moins
+# que le meilleur point déjà lu. Avant, la section dorée rendait le milieu de son dernier intervalle — jamais un bord : un maximum situé
+# sur un bord libre était manqué (AAAL 1 × 1 m : w publié en y = 0,999999, −6,4·10⁻⁷ sous le point (0,5 ; 1) de la grille
+# même). La forme est celle de acier/soudures/arc.py:_maximum. Borne d'erreur MESURÉE contre la lecture dense du même
+# champ (201 × 201 points, bords compris, puis affinée : outils/oracle_plaques.py → tests/donnees/plaques_maxima_denses.json,
+# contrôlée par tests/test_rdm_plaques.py) : BORNE_RECHERCHE.
+CANDIDATS = 3                   # les maximums locaux de la grille affinés, du plus haut au plus bas (arc.py : 3)
+N_BORD = 128                    # pas le long d'un bord : le plus haut harmonique de Lévy (m = 59) ondule tous les 2a/59 ≈ 3,4 %
+#                                 du bord, 128 pas en mettent plus de quatre par onde (mesuré : 32 pas manquent un sommet
+#                                 d'encastrement, EAEA 4 × 1 : −9·10⁻⁵ ; 48 et 64 suffisent)
+TOURS = 3                       # tours de l'affinage en x puis en y (un sommet en biais se rejoint par les deux ; 2 : −8·10⁻¹⁰)
+ITERATIONS_OR = 24              # section d'or : deux pas de grille réduits de 0,618²⁴ ≈ 10⁻⁵ (l'écart sur la valeur : son carré)
+BORNE_RECHERCHE = 1e-9          # écart relatif à la lecture dense que la recherche ne dépasse pas (mesuré : test_rdm_plaques)
+
+
 def _or(f: Callable[[float], float], u: float, v: float, it: int = 40) -> float:
-    """Le maximum de f sur [u ; v] par la section dorée (f unimodale près de son maximum)."""
+    """L'abscisse du maximum de f sur [u ; v] : la section dorée (f unimodale près de son maximum), puis le MEILLEUR des
+    points lus, les deux BOUTS compris — un maximum au bord de l'intervalle (un bord de la plaque) en est un bout, que la
+    section dorée seule ne rend jamais. À égalité, le premier lu (u, puis v, puis l'intérieur)."""
     g = (math.sqrt(5.0) - 1.0) / 2.0
+    lus = [(f(u), u), (f(v), v)]
     c, d = v - g * (v - u), u + g * (v - u)
     fc, fd = f(c), f(d)
     for _ in range(it):
@@ -315,20 +334,57 @@ def _or(f: Callable[[float], float], u: float, v: float, it: int = 40) -> float:
             u, c, fc = c, d, fd
             d = u + g * (v - u)
             fd = f(d)
-    return (u + v) / 2.0
+    m = (u + v) / 2.0
+    lus += [(fc, c), (fd, d), (f(m), m)]
+    return max(lus, key=lambda p: p[0])[1]
+
+
+def _candidats(locaux: list) -> list:
+    """Les maximums locaux de la grille à affiner, [(valeur, …)] : les ``CANDIDATS`` plus hauts, dans l'ordre (la forme de
+    acier/soudures/arc.py:_maximum). Un sommet étroit tombé entre deux points de la grille y paraît plus bas qu'il n'est :
+    c'est pourquoi on n'affine pas le seul meilleur point."""
+    return sorted(locaux, key=lambda p: -p[0])[:CANDIDATS]
 
 
 def _maximum(f: Callable[[float, float], float], a: float, b: float, grille: List[List[float]]) -> Tuple[float, float, float]:
-    """(valeur, x, y) du maximum de f sur la plaque : le plus grand point de la GRILLE déjà calculée (``grille[j][i]`` =
-    f(a·i/n, b·j/n)), affiné par la section dorée en x puis en y, deux tours."""
+    """(valeur, x, y) du maximum de f sur la plaque, depuis la GRILLE déjà calculée (``grille[j][i]`` = f(a·i/n, b·j/n),
+    bords compris) : ses maximums LOCAUX (un point qu'aucun de ses huit voisins ne dépasse, bords compris), les plus hauts
+    (``_candidats``), affinés chacun par la section dorée en x puis en y, ``TOURS`` tours, dans les deux mailles qui
+    l'entourent (``_or`` : bouts compris) ; le meilleur point lu, la grille comprise, est rendu."""
     n = len(grille) - 1
-    _, i, j = max((grille[j][i], i, j) for j in range(n + 1) for i in range(n + 1))
-    x, y = a * i / n, b * j / n
     hx, hy = a / n, b / n
-    for _ in range(2):
-        x = _or(lambda s: f(s, y), max(0.0, x - hx), min(a, x + hx), 22)
-        y = _or(lambda s: f(x, s), max(0.0, y - hy), min(b, y + hy), 22)
-    return f(x, y), x, y
+    points = [(grille[j][i], i, j) for j in range(n + 1) for i in range(n + 1)]
+    v0, i0, j0 = max(points)
+    meilleur = (v0, a * i0 / n, b * j0 / n)
+    locaux = [(v, i, j) for v, i, j in points
+              if all(v >= grille[jj][ii] for jj in range(max(0, j - 1), min(n, j + 1) + 1) for ii in range(max(0, i - 1), min(n, i + 1) + 1))]
+    for _v, i, j in _candidats(locaux):
+        x, y = a * i / n, b * j / n
+        for _ in range(TOURS):
+            x = _or(lambda s: f(s, y), max(0.0, x - hx), min(a, x + hx), ITERATIONS_OR)
+            y = _or(lambda s: f(x, s), max(0.0, y - hy), min(b, y + hy), ITERATIONS_OR)
+        v = f(x, y)
+        if v > meilleur[0]:
+            meilleur = (v, x, y)
+    return meilleur
+
+
+def _maximum_ligne(g: Callable[[float], float], L: float) -> Tuple[float, float]:
+    """(s, g(s)) du maximum de g le long d'un bord [0 ; L] : la grille de ``N_BORD`` + 1 points, bouts compris ; ses
+    maximums LOCAUX (bouts compris), les plus hauts (``_candidats``), affinés chacun par la section dorée entre ses deux
+    voisins (``_or`` : bouts compris) ; le meilleur point lu, la grille comprise, est rendu."""
+    n = N_BORD
+    ss = [L * i / n for i in range(n + 1)]
+    vs = [g(s) for s in ss]
+    v0, s0 = max(zip(vs, ss), key=lambda p: p[0])
+    meilleur = (v0, s0)
+    locaux = [(vs[i], i) for i in range(n + 1) if (i == 0 or vs[i] >= vs[i - 1]) and (i == n or vs[i] >= vs[i + 1])]
+    for _v, i in _candidats(locaux):
+        s = _or(g, ss[max(i - 1, 0)], ss[min(i + 1, n)], ITERATIONS_OR)
+        v = g(s)
+        if v > meilleur[0]:
+            meilleur = (v, s)
+    return meilleur[1], meilleur[0]
 
 
 # ================================================================================================ la porte
@@ -378,14 +434,12 @@ def calculer(a: float, b: float, bords: Dict[str, str], q: float, E: float, nu: 
         comp = "My" if le_long_x else "Mx"                # le moment NORMAL au bord
         tang = "Mx" if le_long_x else "My"                # le moment le long du bord
         if bords[cote] == "E":
-            s = max((Lb * i / 32 for i in range(33)), key=lambda u: -sg * S.champ(*pt(u))[comp])
-            s = _or(lambda u: -sg * S.champ(*pt(u))[comp], max(0.0, s - Lb / 32), min(Lb, s + Lb / 32), 30)
+            s, _ = _maximum_ligne(lambda u: -sg * S.champ(*pt(u))[comp], Lb)
             v = S.champ(*pt(s))[comp]
             out["encastrements"].append({"cote": cote, "composante": comp, "valeur": v, "s": s, "x": pt(s)[0], "y": pt(s)[1],
                                          "beta": sg * v / (kq * Lm ** 2), "milieu": S.champ(*pt(Lb / 2))[comp]})
         elif bords[cote] == "L":
-            s = max((Lb * i / 32 for i in range(33)), key=lambda u: sg * S.champ(*pt(u))["w"])
-            s = _or(lambda u: sg * S.champ(*pt(u))["w"], max(0.0, s - Lb / 32), min(Lb, s + Lb / 32), 30)
+            s, _ = _maximum_ligne(lambda u: sg * S.champ(*pt(u))["w"], Lb)
             ch = S.champ(*pt(s))
             out["libres"].append({"cote": cote, "composante": tang, "w": ch["w"], "M": ch[tang], "s": s, "x": pt(s)[0], "y": pt(s)[1],
                                   "alpha": sg * ch["w"] * S.D / (kq * Lm ** 4) if q else 0.0, "beta": sg * ch[tang] / (kq * Lm ** 2)})

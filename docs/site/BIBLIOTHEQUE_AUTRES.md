@@ -277,6 +277,17 @@ et le moment maximal de la travée suivante étaient perdus (non conservatif ; t
   deux voisins ne sont pas appuyés. Le refus s'affiche avec sa raison, sans aucune valeur.
 - La plaque sur quatre appuis est calculée deux fois (Navier et Lévy) et l'écart est donné ; la convergence est
   contrôlée à chaque calcul (demi-nombre de termes) et affichée.
+- **La recherche des maximums** (flèche maximale, moments maximaux en travée, moment d'encastrement le long de chaque
+  bord encastré, flèche d'un bord libre ; la table EAEA du formulaire) : les points d'une grille ET les bords comptent ;
+  les maximums LOCAUX de la grille (les trois plus hauts) sont affinés par section d'or, bouts compris, et l'affinage ne
+  rend jamais moins que le meilleur point lu ; le long d'un bord, 129 points. Borne MESURÉE (lot DH, 16/12/2026) contre
+  une lecture dense du MÊME champ — 201 × 201 points, bords compris, puis affinée ; 2 001 points le long d'un bord
+  (`outils/oracle_plaques.py`, figée dans `tests/donnees/plaques_maxima_denses.json` : 20 plaques et la table EAEA) :
+  2,6·10⁻¹¹ au pire, sous la borne écrite 10⁻⁹ (`rdm/plaques.BORNE_RECHERCHE`). Avant, seul le meilleur point de la
+  grille était affiné et la section dorée rendait le milieu de son dernier intervalle, jamais un bord : un maximum posé
+  SUR un bord libre était manqué (flèche AAAL 1 × 10 : −4,4·10⁻⁶ ; AAAL 1 × 1 : −6,4·10⁻⁷), et le moment d'encastrement
+  lu sur 33 points d'un bord manquait une ondulation (EAEA 4 × 1 : −2,0·10⁻⁴). Le prix : environ 2,5 fois plus de
+  lectures du champ (EEEE 10 × 1 : 0,3 → 0,8 s ; table EAEA : 0,4 → 1,0 s, mesurés sous CPython).
 - Béton : E = E_cm de la classe (en MPa — `beton/donnees/ec2.Ecm` rend des GPa : conversion faite et verrouillée par
   un test), ν = 0,2.
 
@@ -300,7 +311,7 @@ au doigt, toute cible fait 40 px au moins et ce qui se glisse porte `touch-actio
 | Suite | Ce qui est comparé |
 |---|---|
 | `tests/test_rdm_poutres.py` (91) | les quinze cas d'école contre leur formule écrite dans le test ; les débords (porte-à-faux aux rives) ; les coefficients des poutres continues de 2 à 5 travées égales (fractions des tableaux) ; une intégration numérique indépendante de V → M → rotation → flèche ; équilibre ; mutations |
-| `tests/test_rdm_plaques.py` (67) | les valeurs PUBLIÉES des tableaux 8, 29, 30 et 35 et des §§ 46-47 de Timoshenko & Woinowsky-Krieger ; la plaque carrée encastrée contre Taylor & Govindjee (2004) ; le résidu de l'équation ∇⁴w = q/D et des conditions de bord par différences finies sur 20 configurations ; Navier = Lévy, Lévy = superposition là où elles se recouvrent ; limites de poutre ; refus ; mutations |
+| `tests/test_rdm_plaques.py` (95) | les valeurs PUBLIÉES des tableaux 8, 29, 30 et 35 et des §§ 46-47 de Timoshenko & Woinowsky-Krieger ; la plaque carrée encastrée contre Taylor & Govindjee (2004) ; le résidu de l'équation ∇⁴w = q/D et des conditions de bord par différences finies sur 20 configurations ; Navier = Lévy, Lévy = superposition là où elles se recouvrent ; limites de poutre ; refus ; mutations ; la RECHERCHE des maximums contre la lecture dense figée (20 plaques, borne 10⁻⁹), des champs connus (deux bosses, un sommet sur un bord) et la recherche d'avant, remise, vue |
 | `tests/test_rdm_sections.py` (47) | formes simples contre leurs formules ; 17 profilés contre le catalogue (10⁻⁵) et un profilé sur sept de tout le catalogue ; un calcul croisé numpy ; cinq sections composées calculées à la main dans le test (PRS, caisson, HEA + plat, demi-HEA, Z) ; invariants (rotation, translation) ; recouvrements ; mutations |
 | `tests/test_api_web_bibliotheque_autres.py` (66) | l'écran dit les chiffres du moteur ; chaque ligne « valeurs » de la feuille est RÉ-ÉVALUÉE et redonne le résultat affiché ; refus ; échappement ; adresse |
 | `site/web/verifier_site.js`, filtre « bibliotheque » | les trois outils aux quatre formats (rien ne dépasse, textes du dessin, cibles au doigt, bande) ; les gestes au PC ; l'impression |
