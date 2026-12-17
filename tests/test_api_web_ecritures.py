@@ -106,6 +106,18 @@ for cle, nom, chemin, valeur, pas, avant in ROUTEUR:
         faux.append((cle, chemin, valeur, vu))
 chk(f"par le routeur, les {len(ROUTEUR)} champs du plan montrent la valeur tapée : " + " ; ".join(
     f"{c} {ch} « {a} » → « {v} »" for c, _n, ch, v, _p, a in ROUTEUR), not faux, faux)
+# une valeur CONVERTIE posée dans un champ (le Générateur SAF garde la limite en kg/cm² et la montre dans l'unité choisie,
+# arrondie À LA SOURCE à nd + 3 décimales, saf_saisie._limite) : le champ montre cette valeur — avant, ``dec`` la coupait à
+# trois décimales (kPa « 49,033 », MPa « 0,049 » ; une saisie de 1,2345 kg/cm² se relisait « 1,234 »)
+_saf = RJ.req("saf", {"action": "nouveau"})["etat"]
+_lim = []
+for _depart in (None, "1,2345"):
+    _e = _saf if _depart is None else RJ.req("saf", {"action": "modifier", "etat": _saf, "chemin": ["limite"], "valeur": _depart})["etat"]
+    _lim.append(tuple(RJ.champs(RJ.req("saf", {"action": "modifier", "etat": _e, "chemin": ["options", "unite"], "valeur": u}))
+                      .get("limite", {}).get("valeur") for u in ("kgcm2", "kpa", "mpa")))
+chk("SAF, la limite dans chaque unité (kg/cm², kPa, MPa) : 0,5 kg/cm² « 0,5 » · « 49,0333 » · « 0,049033 » ; 1,2345 kg/cm² tapé "
+    "« 1,2345 » · « 121,0631 » · « 0,121063 » (avant : « 49,033 », « 0,049 » ; « 1,234 »)",
+    _lim == [("0,5", "49,0333", "0,049033"), ("1,2345", "121,0631", "0,121063")], _lim)
 
 # ====================================================================== 2. le rapport de flèche
 print("\n=== 2 · le rapport de flèche (api_web/fleche.py)")

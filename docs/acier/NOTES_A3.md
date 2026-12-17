@@ -477,6 +477,11 @@ K7.1) ; `api_web/profil_mots.py` (`longueur_base`, `base_fleche`, `rapport_flech
 « profil ») ; `api_web/profil_resultat.py` (`pied`) ; `api_web/note_profil_page.py` (`fleche` ; la copie
 nommée `DECIMALES_FLECHE["rapport"]` disparaît : « L/… » vient de `rapport_fleche`). L'empreinte « profil » change : le
 choix de profilé perd sa pastille « Vérifié » (accepté par le propriétaire) ; les dix-neuf autres ne changent pas.
+*Depuis le lot DH (16/12/2026)* : `longueur_base`, `base_fleche` et `rapport_fleche` vivent dans `api_web/fleche.py`,
+l'écriture unique du rapport pour tout le site (le choix de profilé, la bibliothèque « Autres », le bois), aux mêmes
+octets sauf un très grand rapport, « L/> 100 000 » ; `profil_mots` n'en garde que les enveloppes, et la longueur de la
+base est écrite par la règle de saisie, `C.saisie(x, 2, 3)` (`docs/site/MODULES_SITE.md` § 4 bis,
+`docs/site/BIBLIOTHEQUE_AUTRES.md` § 10).
 *Preuve* : `tests/test_barre_moteur.py` § 11 (contre l'oracle `outils/oracle_fleche_zones.py`, figé dans
 `tests/ref_fleche_zones.json` : 35 barres, ses deux empreintes recalculées, la précision que son en-tête annonce
 confrontée à ses sorties ; la règle de choix sur des lectures fabriquées, deux zones de L_ref différentes comprises ; la
