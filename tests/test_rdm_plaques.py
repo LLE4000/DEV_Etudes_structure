@@ -334,8 +334,15 @@ def bosses_ligne(n):
 
 def au_bord(x, y):
     """Une bosse posée SUR le bord y = 1, son sommet en x = 0,7125, entre deux points de la grille : le maximum (2) est sur
-    le bord, et seule une section d'or qui lit ses bouts l'y trouve."""
+    le bord, et la recherche doit l'y lire (y = 1 exactement)."""
     return math.exp(-(x - 0.7125) ** 2 / 0.02) * (1.0 + y)
+
+
+def crete(x, y):
+    """Une CRÊTE OBLIQUE étroite (à 45°, mille fois plus raide en travers que le long d'elle) : son sommet (1) en
+    (0,615 ; 0,385), entre les points de la grille. Les seules recherches en x et en y y avancent à petits pas, sans la
+    remonter (8·10⁻⁴ sous le sommet) : la direction conjuguée la remonte en un cycle (17/12/2026)."""
+    return 1.0 - 1000.0 * (x - y - 0.23) ** 2 - (x + y - 1.0) ** 2
 
 
 def forme_vue(mod):
@@ -349,6 +356,10 @@ def forme_vue(mod):
     v, x, y = mod["_maximum"](bosses, 1.0, 1.0, G)
     if not (abs(v - bosses(0.725, 0.725)) < 1e-9 and abs(x - 0.725) < 1e-4 and abs(y - 0.725) < 1e-4):
         faux.append(("plaque", (v, x, y)))
+    G = [[crete(i / 20, j / 20) for i in range(21)] for j in range(21)]
+    v, x, y = mod["_maximum"](crete, 1.0, 1.0, G)
+    if not (abs(v - 1.0) < 1e-9 and abs(x - 0.615) < 1e-4 and abs(y - 0.385) < 1e-4):
+        faux.append(("crête", (v, x, y)))
     g, c = bosses_ligne(mod["N_BORD"])
     s, vs = mod["_maximum_ligne"](g, 1.0)
     if not (abs(vs - g(c)) < 1e-9 and abs(s - c) < 1e-4):
@@ -357,7 +368,8 @@ def forme_vue(mod):
 
 
 chk("champs connus : de deux bosses, la plus haute, étroite, entre les points de la grille, est trouvée — sur la plaque"
-    " (1,02 en (0,725 ; 0,725)) et le long d'un bord ; le sommet d'une bosse posée sur un bord est lu SUR le bord (2, y = 1)",
+    " (1,02 en (0,725 ; 0,725)) et le long d'un bord ; le sommet d'une bosse posée sur un bord est lu SUR le bord (2, y = 1) ;"
+    " une crête oblique étroite est remontée (1 en (0,615 ; 0,385))",
     forme_vue(vars(PL)) == [], forme_vue(vars(PL)))
 
 # la recherche d'AVANT (f946767), remise dans une copie du module : les contrôles ci-dessus doivent la voir
@@ -451,10 +463,15 @@ for nom, mute, voir in (
         ("le seul meilleur maximum local affiné (CANDIDATS = 1)", src.replace("\nCANDIDATS = 3 ", "\nCANDIDATS = 1 ", 1), vu_forme),
         ("l'affinage coordonnée par coordonnée, trois tours (74bdead : la crête oblique d'ELAA 1 × 6 n'est pas remontée)",
          remplacer(src, "def _segment(", "def _maximum_ligne(", ORIGINE_DH_MAXIMUM), vu_dense("ELAA 1 × 6", "Mx_max")),
+        # (Traitement de l'étape 2, le harnais SUIT l'affinage en 2D — rouge de la batterie du 17/12/2026 : ces deux mutations
+        #  n'étaient plus vues.) Sans la direction conjuguée, les cycles resserrés finissent par rejoindre la crête
+        #  d'ELAA 1 × 6 (−1,1·10⁻¹⁴) : la mutation se voit sur la crête oblique ÉTROITE des champs connus (8·10⁻⁴), où les
+        #  seules recherches en x et en y n'avancent plus. « La section d'or sans ses bouts » n'est plus un défaut : chaque
+        #  recherche de l'affinage rend le meilleur point lu, jamais moins que son départ (``_segment``), et le long d'un
+        #  bord la grille est gardée — un sommet sur un bord, lu sur la grille, y reste (mesuré : champs connus exacts ; sur
+        #  les 24 lectures denses, 7,3·10⁻¹² au pire, sous la borne) ; la mutation est retirée.
         ("l'affinage sans la direction conjuguée (les seules recherches en x et en y, cycle après cycle)",
-         src.replace("            v, x, y = _segment(f, a, b, v, x, y, dx * k, dy * k)\n", "            pass\n", 1), vu_dense("ELAA 1 × 6", "Mx_max")),
-        ("la section d'or sans ses bouts (le milieu de son dernier intervalle)",
-         src.replace("    return max(lus, key=lambda p: p[0])[1]\n", "    return m\n", 1), vu_forme)):
+         src.replace("            v, x, y = _segment(f, a, b, v, x, y, dx * k, dy * k)\n", "            pass\n", 1), vu_forme)):
     assert mute != src, nom
     espace = {"__name__": "rdm_plaques_mute"}
     exec(compile(mute, "plaques_mute.py", "exec"), espace)

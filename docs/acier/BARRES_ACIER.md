@@ -1034,8 +1034,14 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   (une rupture où V s'annule). (Écartée : la limite à la racine, H-EQ ≥ H-SIGMA partout — elle défaisait F4, « 209 % au lieu de 21 % », et la
   définition du classeur, où H-EQ n'existe que là où la section est cisaillée.) Ses effets, mesurés le 17/12/2026 : la
   ligne H-EQ change sur 29 barres des suites et 41 des 400 — toujours vers le taux d'une section cisaillée (de
-  −53,2 % à −0,000 01 %) ; aucun statut ne bouge, aucun taux de méthode (au dernier chiffre près : sur 16 barres, la
-  méthode était gouvernée par H-EQ calculée à la racine, à la valeur de H-DEV ; elle l'est maintenant par H-DEV). Garde :
+  −53,2 % à −0,000 01 %) ; aucun statut de barre ni de méthode ne bouge, aucun taux de méthode (au dernier chiffre près :
+  sur 16 barres, la méthode était gouvernée par H-EQ calculée à la racine, à la valeur de H-DEV ; elle l'est maintenant
+  par H-DEV). QUATRE LIGNES H-EQ passent de « non conforme » à « conforme » (3 barres des suites, 1 des 400 : 100,05 →
+  99,69 %, 200,18 → 93,75 %, 124,10 → 63,06 %, 111,48 → 87,17 %) : chacune, à la racine, recopiait H-DEV de la même
+  section, au dernier chiffre près, qui reste publiée « non conforme » — le verdict de la barre ne bouge pas. Sur une
+  barre à débord (4 m + 2,5 m, poids propre, N = 50 kN), la H-EQ retenue devient celle du tronçon du débord, « hors
+  domaine » par elle-même (48,60 %), au lieu de la copie de H-SIGMA à la racine (66,89 %) ; le verdict de la méthode,
+  « hors domaine », ne bouge pas. Garde :
   `tests/test_barre_els_semelle.py` § 7 (l'IPE 80 ci-dessus : la même ligne H-EQ, en x = 1 m, de 0,001 à 0,0042 kN).
 - **Les critères d'interaction, là où l'interaction AGIT** (décision du chef de lot du 17/12/2026, sur la mesure de la
   relecture). OÙ CHACUN SE LIT : E-MV, E-NM et A-VbM aux sections de l'Eurocode 3 (`statique.sections`), H-EQ aux

@@ -1298,13 +1298,22 @@ def controles_c1(M=None):
       "deux travées égales de 5 m → 5 m",
       all(0.0 <= eu[k_] - lcr[k_] <= 0.001 for k_ in lcr) and abs(lcr[(4.0, 2.5)] - 7.894) < 5e-4 and abs(lcr[(6.0, 1.5)] - 7.910) < 5e-4
       and st.longueur_euler(6.0, (0.0, 6.0)) == 6.0 and st.longueur_euler(10.0, (0.0, 5.0, 10.0)) == 5.0, (eu, lcr))
-    rdb = mo.verifier(barre(travees=[4.0], debords=[0.0, 2.5], cas=[{"nom": "G", "nature": "permanent", "N": 50.0, "charges": [q(5.0, 0.0, 4.0)]}]))
+    # (lot DH, étape 2 : le harnais SUIT la décision du 17/12/2026 — H-EQ ne se lit plus à une racine de V, où elle recopiait H-SIGMA.
+    #  Sous la seule charge répartie, la H-EQ retenue devenait celle du débord, hors domaine par elle-même : le verdict n'avait plus
+    #  besoin du chemin du tronçon libre, et la mutation « le hors domaine perdu » ne rougissait plus. Une ponctuelle de 5 kN en 1 m
+    #  garde H-EQ sur la travée, à une section cisaillée ; AUCUNE ligne retenue n'est hors domaine : le verdict ne vient que du débord)
+    rdb = mo.verifier(barre(travees=[4.0], debords=[0.0, 2.5], cas=[{"nom": "G", "nature": "permanent", "N": 50.0,
+                                                                      "charges": [q(5.0, 0.0, 4.0), P_(5.0, 1.0)]}]))
     hdb = rdb["methodes"]["historique"]
     dits = [a_ for m_ in rdb["methodes"].values() for a_ in m_["alertes"] if a_["message"] == mo.MOT_DEBORD]
     c("(C1) débord de 2,5 m sous N = 50 kN : l'alerte du débord dite UNE fois (méthode ELS) ; le tronçon du débord hors domaine garde le verdict "
-      "ELS « hors domaine » quand la travée gouverne le déversement (H-DEV retenu sur 0–4 m)",
+      "ELS « hors domaine » quand la travée gouverne le déversement (H-DEV retenu sur 0–4 m) et qu'aucune ligne retenue n'est hors domaine "
+      "(H-EQ retenue sur la travée, en x = 1 m)",
       len(dits) == 1 and dits[0] in hdb["alertes"] and hdb["statut"] == RE.HORS_DOMAINE and vf(hdb, "H-DEV")["troncon"] == [0.0, 4.0]
-      and vf(hdb, "H-DEV")["statut"] == RE.OK, (len(dits), hdb["statut"], vf(hdb, "H-DEV")["troncon"], vf(hdb, "H-DEV")["statut"]))
+      and vf(hdb, "H-DEV")["statut"] == RE.OK and vf(hdb, "H-EQ")["troncon"] == [0.0, 4.0] and vf(hdb, "H-EQ")["x"] == 1.0
+      and all(v_["statut"] == RE.OK for v_ in hdb["verifications"]),
+      (len(dits), hdb["statut"], vf(hdb, "H-DEV")["troncon"], vf(hdb, "H-DEV")["statut"], vf(hdb, "H-EQ")["troncon"], vf(hdb, "H-EQ")["x"],
+       [(v_["id"], v_["statut"]) for v_ in hdb["verifications"]]))
     rpb = mo.verifier(barre(debords=[1.5, 0.0], cas=[{"nom": "G", "nature": "permanent", "charges": [P_(5.0, 0.0)]}]))
     c("(C1) débord gauche de 1,5 m, P en bout : L_cr = 7,910 m (la barre entière, et non la portée 6 m), verdict ELS jamais « ok » (le tronçon "
       "du débord, 0–1,5 m, est hors domaine)",

@@ -1352,15 +1352,18 @@ def mutations():
         ("lot B — A9 revient : la f_y de l'Eurocode 3 selon l'épaisseur", 'return {"fy": MA.nominale(nuance), "nuance": nuance,',
          'return {"fy": ES.limite_elastique(nuance, s), "nuance": nuance,'),
         # (intégration du lot B, point 4, le harnais suit : l'appel passe aussi la console à bout libre ; lot C, C1, le harnais suit :
-        #  l'appel passe le niveau des charges et la semelle comprimée — l'ancre nomme la nouvelle ligne, la mutation retire C_d et la variante)
-        ("lot B — la barre chargée oublie C_d et la variante", '_deversement_historique(b, Lc * 1e3, trs.index(tr) in libres, niveau_els)',
-         '{"actif": b["historique"]["deversement"], "Lc": Lc * 1e3}'),
+        #  l'appel passe le niveau des charges et la semelle comprimée — l'ancre nomme la nouvelle ligne, la mutation retire C_d et la variante ;
+        #  lot DH, étape 2, le harnais suit K7.3 : L_d est celui de l'intervalle de la section, le tronçon son indice — trois ancres
+        #  perdues depuis, remises sur la ligne d'aujourd'hui)
+        ("lot B — la barre chargée oublie C_d et la variante", '_deversement_historique(b, iv["L_d"] * 1e3, i in libres, niveau_els)',
+         '{"actif": b["historique"]["deversement"], "Lc": iv["L_d"] * 1e3}'),
         ("sens de dessin — à une frontière, le tronçon de GAUCHE pour les deux côtés (le défaut d'avant)",
          "    if gauche is not None and droite is not None and gauche is not droite:\n", "    if False:\n"),
         ("sens de dessin — à une frontière, les côtés échangés (le gauche avec le tronçon de droite)",
-         'return [(gauche, (e["M_g"], e["V_g"])), (droite, (e["M_d"], e["V_d"]))]', 'return [(droite, (e["M_g"], e["V_g"])), (gauche, (e["M_d"], e["V_d"]))]'),
+         'return [(gauche, "g", (e["M_g"], e["V_g"])), (droite, "d", (e["M_d"], e["V_d"]))]',
+         'return [(droite, "g", (e["M_g"], e["V_g"])), (gauche, "d", (e["M_d"], e["V_d"]))]'),
         ("sens de dessin — les bouts des tronçons hors des sections vérifiées (un maintien seul jamais vérifié)",
-         'for x in sorted(set(xs) | {tr[k] for tr in trs for k in ("x1", "x2")}):', "for x in xs:"),
+         "            for x in _sections_els(xs, trs):\n", "            for x in xs:\n"),
         ("relecture — la barre oublie le facteur 5,1 de la doc", '"facteur_doc": h["facteur_doc"],\n', '"facteur_doc": False,\n'),
         ("relecture — la barre oublie la classe de déversement imposée", '"classe": h["classe_d"], ', '"classe": None, '),
     ]

@@ -80,6 +80,10 @@ _UNITE_APRES = re.compile(r"[\s\u00a0\u202f]" + _UNITES + r"(?![\w])")
 # (relecture du 17/12/2026) un numéro NOMMÉ entre parenthèses À LA PLACE D'UNE VALEUR n'est pas un renvoi : après « = »
 # (« k = (6.1) »), après une grandeur et son unité (« e = 12 mm (7.2) »), ou suivi d'une unité (« charge (6.2) kN »)
 _VALEUR_AVANT = re.compile(r"(?:=|\d(?:[.,]\d+)?[\s\u00a0\u202f]?" + _UNITES + r")[\s\u00a0\u202f]*\($")
+# … et une UNITÉ après sa parenthèse (« charge (6.2) kN »), mais pas un SYMBOLE INDICÉ que la parenthèse précède : « (6.61) N Ed »
+# — N, M, V… y sont l'effort, pas l'unité (batterie du 17/12/2026 : l'écran du choix de profilé, « Flexion composée et
+# flambement (6.61) N Ed »)
+_UNITE_VALEUR_APRES = re.compile(r"[\s\u00a0\u202f]" + _UNITES + r"(?![\w])(?![\s\u00a0\u202f_,]*(?:Ed|Rd|Rk|Sd|cr|pl|el|eff|b,|c,|t,)(?![a-z]))")
 # (une norme : son sigle, un Eurocode abrégé « EC2 », ou un numéro d'Eurocode seul, « 1993-1-5 », que la coupure d'une ligne
 #  a séparé de son « EN »)
 _NORME_PRES = re.compile(r"\b(?:EN|NBN|ISO|DIN|NF|prEN|EC\d)\b|\b199\d-\d+(?:-\d+)?\b")
@@ -115,7 +119,7 @@ def lus(texte: str) -> list:
         if _PREMIER.search(av) or (not unite and (_REF_AVANT.search(av) or (norme and re.match(r"\(\d+\)|\s?ANB\b", ap)))):
             sorte = "renvoi de norme"
         elif av.endswith("(") and re.match(r"[a-z]{0,2}\)", ap) and (corps in EXPRESSIONS_NOMMEES or _EXPRESSION_AVANT.search(av)) \
-                and not _VALEUR_AVANT.search(av) and not _UNITE_APRES.match(ap[ap.index(")") + 1:]):
+                and not _VALEUR_AVANT.search(av) and not _UNITE_VALEUR_APRES.match(ap[ap.index(")") + 1:]):
             sorte = "numéro d'expression"
         elif corps in EXPRESSIONS_EN1990 and (re.search(r"[Cc]ombinaisons?\s*$", av) or re.match(r"[ab](?:/[ab])?(?![\w])", ap)):
             sorte = "numéro d'expression"
@@ -207,6 +211,8 @@ CAS = [
     ("β = (3.2) — valeur du bureau", ["3.2"]),
     ("e = 12 mm (7.2)", ["7.2"]),
     ("charge (6.2) kN", ["6.2"]),
+    ("Flexion composée et flambement (6.61) N Ed = 40,5 kN", []),
+    ("(6.62) M y,Ed : 59,3 kN·m", []),
     # (… et les renvois relus du corpus des notes, qui le restent)
     ("η1 de (7.2) plastique (EN 1993-1-5), en information : 39,9 % (charge à 3,00 m)", []),
     ("hypothèse de contact non établie : ss = 0 dans (6.10) (verdict) ; avec contact, FRd = 248,9 kN", []),

@@ -14,7 +14,7 @@
     6. la méthode affichée : « ELS » sans la carte Eurocode 3, et inversement ; plus le bloc des grosses pastilles.
 
   Étape 2 (§ 2.6, les diagrammes des contraintes) :
-    7. la vue « Contraintes » en ELS : trois volets — 102,4 et 66,3, σ_adm,d = 63,1 ; 10,0, σ_adm/√3 = 90,5 ; 17,4, σ_adm = 156,7 ;
+    7. la vue « Contraintes » en ELS : trois volets — 102,4 et 66,3, σ_adm,d = 63,1 ; 2,0, σ_adm/√3 = 90,5 ; 244,2, σ_adm = 156,7 ;
     8. la note ELS : la garde et 3 pages ; tous les textes d'avant (seuls les rappels « (suite) » changent de place), les blocs dans
        le même ordre ; un dessin dans « ELS · déversement », un dans « ELS · contrainte équivalente » ;
     9. l'Eurocode 3 en variante « élastique » : le volet « Flexion » écrit 150,3 et 97,3, f_y/γ_M0 = 215,0 ; en classe 2 efficace
@@ -184,11 +184,17 @@ def etape_2():
     vs = vue(barre(), "historique")
     c = vs.get("contraintes")
     ts = textes_svg(c["svg"]) if c else []
+    # (lot DH, étape 2, le harnais SUIT K7.3 — la méthode ELS section par section, décision du bureau du 16/12/2026 : les
+    #  abscisses des maintiens d'une seule semelle sont des sections vérifiées. La contrainte équivalente gouverne maintenant
+    #  au maintien de 11,20 m, cisaillé (τ = 2,0) et dont σ porte φ_ed comme H-DEV : 244,2 (155,9 %) au lieu de 17,4 à l'appui
+    #  (11,1 %) ; H-DEV, 162,4 %, gouverne toujours la méthode. Les volets « Cisaillement » et « Contrainte équivalente » sont
+    #  ceux de la section de H-EQ : 2,0 au lieu de 10,0)
     chk("après « Section », la vue « Contraintes dans la section » (« Contraintes ») : trois volets — Flexion 102,4 et 66,3, σ_adm,d = 63,1 ; "
-        "Cisaillement 10,0, σ_adm/√3 = 90,5 ; Contrainte équivalente 17,4, σ_adm = 156,7",
+        "Cisaillement 2,0, σ_adm/√3 = 90,5 ; Contrainte équivalente 244,2, σ_adm = 156,7 (en x = 11,20 m)",
         c is not None and list(vs).index("contraintes") == list(vs).index("section") + 1 and c["titre"] == "Contraintes dans la section"
         and c["court"] == "Contraintes" and all(x in ts for x in ("Flexion", "Cisaillement", "Contrainte équivalente", "102,4", "66,3", "σadm,d = 63,1",
-                                                                  "10,0", "σadm/√3 = 90,5", "17,4", "σadm = 156,7")), ts)
+                                                                  "2,0", "σadm/√3 = 90,5", "244,2", "σadm = 156,7"))
+        and ts.count("x = 11,20 m") == 2, ts)
     print("== 8. la note ELS (§ 2.5, § 2.6)")
     # (NA4 3/7 — suit : la note A3 du gabarit partagé) les volets des contraintes ne sont plus posés sous les formules :
     # la colonne grise de la page 1 porte la barre et la section, cotées ; les contraintes restent à l'écran (§ 7)
