@@ -641,6 +641,39 @@ mutation « relation recalculée sur la substitution » rougit) ; `tests/test_sa
 excuses, le cliquet ; la somme de (7.2) remise rougit) ; sur les 185 notes du choix de profilé du corpus figé : 184
 quotients et 366 lignes de somme prouvés par l'évaluateur indépendant, aucun écart.
 
+## Lot du 18/12/2026 (lot DH, étape 3) : ce que les relectures ont trouvé derrière les gardes
+
+- **Une valeur écrite par son CALCUL reste avec son « = »**. LA règle ne retenait que la valeur d'un seul tenant :
+  « η = Fw,Ed / Fw,Rd = » puis « (3,2 + 1,1)/9,8 », « npl = » puis « 108/(5382/1) » passaient. Une expression sans
+  aucune lettre (des nombres, des opérateurs, des parenthèses, un vecteur « (−0,9996 ; 0,0287 ; 0) ») est une valeur
+  (`coupures.est_expression_numerique`) ; une FORMULE (« k = » puis « 3·E·I·L/(a²·(L − a)²) ») peut ouvrir la ligne
+  suivante. Le juge des gardes le voit par sa propre lecture (`juge_coupures.est_calcul`).
+- **Un champ libre se DÉCLARE là où on le pose** (décision du bureau du 17/12/2026 : l'exception du cartouche ne couvre
+  que les champs libres d'identification). `Doc.fit(…, libre=True)` et `riche.ajuster(…, libre=True)` le disent au
+  relevé ; le juge n'excuse plus que ce champ, chacun de ses morceaux écrit en entier en page 1 — avant, toute troncature
+  du cartouche dont le texte se retrouvait en page 1 passait, un texte composé par le site compris. Le cartouche A3
+  déclare ses champs libres (`cartouche.LIBRES` : projet et partie ; le plan des cornières, les siens).
+- **La case CHARGES du cartouche du plancher** coupait son texte au 70e caractère (`[:70]`), sans « … » et sans relevé :
+  elle écrit les repères et leur nature quand ils tiennent, sinon les repères seuls — un libellé court, entier
+  (`Calcul.charges_courtes`). Les autres découpes d'un texte composé (`texte[:n]`) sont comptées fichier par fichier par
+  un cliquet (`tests/test_troncatures.py`, `DECOUPES`) : la liste ne fait que rétrécir.
+- **Un cliquet se juge au plus bas atteint** : les registres du moteur et des notes, la liste des appels qui tronquent
+  et celle des genres que la forme ne juge pas encore ne peuvent plus regagner une entrée qu'un commit avait retirée
+  (lu par git depuis leur création ; une recréation n'est admise que nommée, `outils_gardes.registre.RECREATIONS`).
+  Avant, la comparaison se faisait avec la création seule.
+- **Les replis écrits à part ont leur témoin** : l'en-tête d'un tableau A3 et la légende des diagrammes de la grue —
+  aucune note du corpus ne les replie aujourd'hui ; sans témoin, un crochet perdu laisserait la garde verte.
+- **Les ESSAIS de mise en page ne sont pas des documents** : le rapport A4 détaillé des doubles cornières se rend une
+  fois en brouillon (`rapport._essai`, un fichier temporaire effacé) pour lire ses débordements ; ce format n'a aucun
+  chemin dans le site (l'interface Streamlit seule). Le corpus des notes ne relève plus ces brouillons
+  (`tests/outils_notes/sources.ESSAIS`) : leurs trois documents sortent de la suite, avec leur raison.
+
+*Preuves* : `tests/test_coupures.py` (les paires et la mutation de la valeur écrite par son calcul ; l'exception, ses
+cas et deux mutations) ; les cas des deux juges (`juge_coupures.CAS`, `juge_sans_taux.CAS`) ; `tests/test_troncatures.py`
+(la case CHARGES remise rougit) ; `tests/test_coupures_notes.py` (les témoins, leurs mutations). Mutations jouées dans
+une copie détachée : le juge sans `est_calcul` (3 cas rouges), une entrée retirée réinscrite dans un registre du moteur
+(rouge).
+
 ## Points propres au lot suivant
 
 Toutes les notes acier sont au gabarit (le flambement n'a pas de note).

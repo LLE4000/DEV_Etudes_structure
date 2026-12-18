@@ -628,7 +628,11 @@ la note, elle, les imprimait tels quels. Il les écrit désormais au moment où 
 - `saisie(x)` : une saisie telle que tapée, trois décimales au plus (« tronçons de 37,5 mm », « a = 2,5 ») ;
 - `ecart(x, limite)` : une valeur comparée à une limite — écrite comme une saisie, sauf quand cette écriture tomberait sur
   celle de la limite : alors avec les décimales qui les départagent (`f_ecart`) — « l − 2a = 29,996 mm < 30 mm », jamais
-  « 30 mm < 30 mm » ; de même la gorge sous 3 mm, l'espacement au-delà de la fig. 4.1, l > 150·a, L_j ≥ 900·a, p > t ;
+  « 30 mm < 30 mm » ; de même la gorge sous 3 mm, l'espacement au-delà de la fig. 4.1, l > 150·a, L_j ≥ 900·a, p > t.
+  Au-delà des six décimales de `f_ecart`, `ecart` en ajoute jusqu'à dix (`DECIMALES_ECART` ; constat de relecture du
+  18/12/2026 : une gorge tapée 2,9999999 mm s'écrivait « 3,000000 mm » contre 3 mm, et « a = 3 » dans le message du
+  cordon qui ne compte pas, qui passe aussi par `ecart`) ; le refus d'une gorge sous 1 mm ne nomme plus l'écran
+  Streamlit ;
 - `signee(x)` : une composante qui porte toujours son signe (« N = +5,5 kN ») ;
 - `signe(s)` : la SEULE fonction qui pose « − » (jamais « −0 ») ; aucun site ne remplace lui-même le trait d'union.
 Les limites de l'espacement (min(200 ; 12 t), min(200 ; 16 t)) sont une seule règle, `controles.limites_espacement`, que le

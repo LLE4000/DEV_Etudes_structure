@@ -153,7 +153,11 @@ version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
   s_s « 201 » → « 200,5 », c « 21 » → « 20,5 », C_d « 1,13 » → « 1,125 », une travée « 6,005 » → « 6,0049 » (choix de
   profilé) ; un niveau « -0,38 » → « -0,375 » (fondations de grue) ; l'enrobage « 5,12 » → « 5,125 » (SAF) ; HSC « 39 » →
   « 38,96 », la voie « 12,3 » → « 12,25 », le grutier « 8,13 » → « 8,125 » (Prix des grues). La garde de classe
-  `tests/test_saisies_relues.py` refuse un champ qui ne montre pas la valeur gardée.
+  `tests/test_saisies_relues.py` refuse un champ qui ne montre pas la valeur gardée. Un départ EN PLUS (`DEPARTS_EN_PLUS`)
+  sonde aussi les champs qu'il pose, à une valeur RONDE (un lieu n'est reconnu que s'il écrit la valeur du départ telle
+  quelle : une valeur non ronde, mal écrite là, lui échappe) : la portée d'une barre à une travée, au bandeau de la note
+  du choix de profilé, n'était relue depuis aucun départ (constat de relecture du 18/12/2026 ; l'écriture à deux
+  décimales remise y rougit).
 
 ```python
 C.saisie(6, 2, 3)        # « 6,00 »

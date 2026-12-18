@@ -352,7 +352,11 @@ lignes d'effets locaux. Pied de page : légende P-2 / P-3 et notations.
 répartiteurs, hourdis, dalle et prédalle, ce que l'outil ne fait pas), la **bibliothèque utilisée**
 avec la source de chaque fiche (gabarit d'engin et ses appuis, plateau, filière, hourdis), le
 **balayage** de position s'il y a un engin, ce qui reste **à transcrire**, et le cartouche (cas,
-plancher, charges, répartiteurs, date · indice, échelle du plan).
+plancher, charges, répartiteurs, date · indice, échelle du plan). La case CHARGES du cartouche écrit
+les repères et leur nature (« E1 engin · T1 étançon · S1 stock ») quand ils tiennent dans la case,
+sinon les repères seuls (`Calcul.charges_courtes`) : un libellé court, toujours entier — la liste
+complète est au tableau des charges de la page 1 (lot DH, constat de relecture du 18/12/2026 : la case
+coupait son texte au 70e caractère, sans « … » ; seul le nom du cas, un champ libre, s'y abrège).
 
 **Peintre SVG → reportlab.** Pas de svglib ni de cairosvg dans l'environnement : `peintre.py` rend
 le sous-ensemble émis par les dessins (rect, circle, line, polygon, polyline, text, g avec

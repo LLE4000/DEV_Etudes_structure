@@ -303,8 +303,15 @@ soudés : la plus petite des deux (troisième passe du lot A ; avant, l'A_v,z de
 32,64) — A − h_w·t_w pour un U soudé ; une cornière est refusée ; la variante de la DÉCISION BUREAU n° 3 (lot C, C1b) :
 l'autre règle d'un I ou H laminé (A − h_w·t_w si le défaut 2·b·t_f décide, et l'inverse), son V_pl,y,Rd et son taux,
 rendus pour information (`grandeurs["A_v_variante"]` ; HEB 200 S235 : 814,1 kN décide, la variante 851,8 kN), avec SON
-texte (`MSG_AVY_VARIANTE` : « Pour information (décision du bureau n° 3, non retenue) : A_v,y = … », jamais celui de la
-règle prise) — I soudé, IPN et PRS n'en ont pas ;
+texte (`MSG_AVY_VARIANTE` : « Pour information (variante non retenue) : A_v,y = … », jamais celui de la
+règle prise) — I soudé, IPN et PRS n'en ont pas. Aucun texte du moteur, de l'écran ou de la note ne nomme une décision
+du bureau ni un brief (lot DH, constat de relecture du 18/12/2026 : « (DÉCISION BUREAU n° 4 : § 6.3.2.3 décide) »,
+« (décision du bureau n° 3, non retenue) », « solveur du module » s'affichaient) : le moteur NOMME la méthode retenue
+(`information["retenue"]`, « § 6.3.2.3 »), l'écran compose « (§ 6.3.2.3 retenu) » ; une variante dit « variante choisie
+dans la table » ; M_cr dit « solveur de déversement ». Les numéros des décisions restent dans cette doc (table des
+paramètres, § 5.8). Contrôles : `tests/test_api_web_profil_resultat.py` § 9 (les réponses de l'écran du choix de
+profilé, aucune ne porte un repère interne ; la mutation remise rougit) et le juge des notes (« décision du bureau »,
+« brief », « l'écran Streamlit ») ;
 tube rectangulaire A·h/(b + h) ; tube rond 2A/π. Flexion + effort
 tranchant (6.2.8) ; flexion + effort normal (6.2.9 : (6.33) à (6.41)) ; classe 3 (6.42) ; classe 4 (6.44) ; 6.2.10.
 Tube rond en N + M : M_N,Rd = M_pl,Rd·(1 − n^1,7) (§ 6.2.9.1(6), ligne de l'AC:2009 ; lot B — le critère linéaire (6.2)
