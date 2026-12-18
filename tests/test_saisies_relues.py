@@ -76,6 +76,8 @@ def deltas(unite: str) -> tuple:
 # Les efforts SAISIS du choix de profilé (efforts imposés, N d'un cas) : leurs substitutions et leurs lignes « Ed ≤ Rd »
 EFFORTS_PROFIL = r"efforts/(?:service|elu)/(?:N|My|Mz|Vz|Vy)|cas/#/N"
 # Les efforts SAISIS des soudures (``acier.soudures.configurations.EFFORTS``, et ceux d'un montant posé dans les axes du chantier)
+# : leurs SUBSTITUTIONS de formule dans la note (décision R2 du 18/12/2026 : la même règle que les autres modules, par
+# EFFORTS_SUBSTITUES) ; la saisie RELUE (tableaux, en-têtes, dessins, hypothèses) s'écrit, elle, telle que saisie
 EFFORTS_SOUDURES = r"efforts/(?:N|V|Va|Vp|Vx|Vy|Vz|H|M|Mx|My|Mz|T|FX|FY|FZ|MX|MY|MZ)"
 # (lot DH, étape 3, 18/12/2026 : la règle des SUBSTITUTIONS vaut pour TOUS les modules — UNE règle, bornée aux champs
 #  d'EFFORTS de chaque module, jamais un champ « libre » : une désignation « HEB 140 × 3,60 m » n'est pas une substitution.
@@ -85,14 +87,16 @@ EFFORTS_ASSEMBLAGES = r"v/(?:[HMNTV]_Ed|M[xy]_Ed|V[xy]_Ed|combis/#/[MNV])"
 # les CHARGES saisies du plancher (P d'un étançon ou d'un appui d'engin, p d'une file d'étais, q d'un stock, charges
 # présentes) : la substitution du poinçonnement (« v Ed = β·γ Q·P/(u 1·d) = 1 × 1,5 × 20,13 × 10³ / (2 736 × 170) »)
 EFFORTS_PLANCHER = r"charges/#/(?:P(?:/#)?|p|q)|plancher/q_presentes"
-EFFORTS_SUBSTITUES = (("profil", EFFORTS_PROFIL), ("assemblages", EFFORTS_ASSEMBLAGES), ("plancher", EFFORTS_PLANCHER))
+EFFORTS_SUBSTITUES = (("profil", EFFORTS_PROFIL), ("assemblages", EFFORTS_ASSEMBLAGES), ("plancher", EFFORTS_PLANCHER),
+                      ("soudures", EFFORTS_SOUDURES))
 # le voisinage d'une substitution : le nombre pris dans une formule — un opérateur (ou « = », « ( », « ; ») AVANT lui et un
 # opérateur APRÈS, ou un opérateur d'un côté au bout de la ligne. Ni un libellé (« NEd 300 · Mx 50 · My 30 », « E1 · 45 kN » :
 # le « · » entre deux espaces sépare, seul le « · » collé multiplie), ni la ligne d'une vérification (« Cisaillement brut
 # 200,1 / 523,4 kN 38,2 % » : un « / » qui sépare Ed de Rd, après un mot) ne sont des substitutions.
 SUBSTITUTION = r"(?:[=/×(+−;]\s*|[·|])⟦⟧(?:\s*[/×)+−=]|[·|²³])|\A⟦⟧[/×·]|[/×+−]\s*⟦⟧\s*\Z"
 RAISON_SUBSTITUTION = (
-    "une SUBSTITUTION de formule (« = 420,1/1835 », « 1 − 1,5 × 300,13 / 4722,6 », « = 200,1 × 10³/(453,4 − 12,7) ») : "
+    "une SUBSTITUTION de formule (« = 420,1/1835 », « 1 − 1,5 × 300,13 / 4722,6 », « = 200,1 × 10³/(453,4 − 12,7) », "
+    "« = 5 × 80,13/1550 × 10³ ») : "
     "chaque nombre y est écrit à la précision des nombres de sa ligne — quatre ou cinq chiffres significatifs, la règle "
     "d'écriture des formules (acier/barre/ecriture.py à l'écran, la note A3, les formules des assemblages) — le calcul "
     "refait à la main retombe sur le résultat écrit ; y écrire la seule saisie à sa précision mélangerait deux précisions "
@@ -109,14 +113,6 @@ JUSTIFIES = [
      "moteur NOMME, écrite à la précision du résultat qu'elle compare (une décimale à l'écran, quatre chiffres significatifs "
      "dans la note) (décision du 17/12/2026)",
      r"⟦⟧\s*[≤<>≥]|(?:Ed|\bP)\s*=\s*⟦⟧\s*(?:kN·m|kN)\b|\A⟦⟧\s*(?:kNm|kN·m|kN)\Z"),
-    # (lot DH, étape 3, P7 — décision R2 du 18/12/2026 : Q-A vaut pour tous les modules) les efforts SAISIS des soudures dans
-    # une SUBSTITUTION de formule de la note : la même règle que ceux du choix de profilé
-    ("soudures", EFFORTS_SOUDURES, r"",
-     "une SUBSTITUTION de formule (« = 5 × 80,13/1550 × 10³ », « = 0 + (0 × 0 − 150 × (−97,13))/10³ ») : chaque nombre y est "
-     "écrit à quatre chiffres significatifs, la règle d'écriture des formules de la note A3 (``acier.note_a3.developpement.fmt``) "
-     "— le calcul refait à la main retombe sur le résultat écrit ; la saisie RELUE (tableaux, en-têtes, dessins, hypothèses) "
-     "s'écrit, elle, telle que saisie (décision R2 du 18/12/2026)",
-     r"[/×·(+−]\s*⟦⟧|⟦⟧\s*[/×·)+−]"),
     ("assemblages", "v/hp_u", r"Σleff$",
      "la longueur efficace Σl_eff d'un tronçon en T (EN 1993-1-8 § 6.2.4) : CALCULÉE, égale à la hauteur de la platine "
      "quand toute la platine travaille"),
