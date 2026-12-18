@@ -6,7 +6,16 @@ Sur les lignes du PDF rendu de chaque note du corpus (``tests/outils_notes/corpu
 ``tests/outils_notes/juge_sans_taux.py`` :
 - dans une note SANS les taux : ni « % », ni « taux », ni « attention », ni « dès N », ni « à l'entier » — et, PAR
   VALEUR, aucun nombre égal (à 0,001 près) à un taux η de la même note rendue AVEC les taux : la seule garde qui voit
-  « Σ = 0,74 » (ces entrées-là sont « en attente de Q2 ») ;
+  « Σ = 0,74 » (ces entrées-là portent la correction K2.5) ; et, PAR LA FORME (lot DH, étape 3, Q2 — décision Q-I a),
+  aucun rapport écrit par sa valeur : une fin « sollicitant : Σ = 0,74 », une case Ed sans unité d'une interaction au
+  récapitulatif, une ligne « η… = 0,46 » — hors des genres que la forme ne juge pas encore (``PAS_ENCORE_PAR_LA_FORME``,
+  le CLIQUET : une liste qui ne fait que rétrécir, lue ici par git) ; la forme EXCUSE un coefficient nommé (« Cyy =
+  1,003 »), sa reprise dans une substitution, la composante d'un vecteur unitaire et la valeur d'un dessin. Mesuré le
+  18/12/2026 sur les 1 192 notes sans les taux du corpus figé de P0 : la forme trouve 235 valeurs de plus dans le
+  choix de profilé (dont les 78 fins de (7.2), que la valeur ne voyait pas), 27 dans les assemblages (la liste), aucune
+  ailleurs ; les excuses retirent 23 coïncidences du profil et les 6 des soudures. Mutations jouées dans une copie
+  détachée : la somme de (7.2) remise dans la note sans les taux → ROUGE ; l'excuse du vecteur retirée → les 6 entrées
+  des soudures reviennent ;
 - dans TOUTES les notes : aucun « de le » ni « à le » devant un nom, aucun repère interne (décision Q3 a : « P-n »,
   « tranché par le bureau le », « module » + nom, « l'outil », « l'application », un chemin « x/y.py », une cellule
   « classeur C19 »).
@@ -78,8 +87,137 @@ chk("une faute par VALEUR : « taux 85 % … » donne « % » et « taux », cha
     [("le mot « taux » dans une note sans les taux", "⟦taux⟧ # % et"),
      ("« % » dans une note sans les taux", "taux # ⟦%⟧ et e =")], sorted((f[0], f[1]) for f in _fs))
 
+# ------------------------------------------------------------------ PAR LA FORME et les EXCUSES (lot DH, étape 3, Q2)
+def _page(*lignes):
+    """Une page lue faite à la main (A3 paysage) : chaque ligne (x0, ligne de base, x1, texte), couchée, à 7,6 pt."""
+    return {"n": 1, "w": 1190.55, "h": 841.89,
+            "lignes": [(x0, y, x1, 7.6, t, [], (1.0, 0.0)) for x0, y, x1, t in lignes]}
+
+
+def _jugees(etas, *lignes, forme=True):
+    """[(motif court, valeur)] que le juge relève sur la page faite de ``lignes`` (une note sans les taux)."""
+    p = _page(*lignes)
+    nommees = JS.valeurs_nommees([p], etas)
+    court = {JS.MOTIF_TAUX: "valeur", JS.MOTIF_FORME: "forme"}
+    return [(court.get(mo, mo), JS.normaliser(ln[4])[a:b])
+            for ln, mo, a, b in JS.valeurs_page(p, True, etas, forme, nommees=nommees)]
+
+
+_FIN_74 = (184, 100, 252, "sollicitant : Σ = 0,74"), (324, 100, 386, "résistant : limite = 1")
+_ROW_N = (31, 200, 80, "n = NEd/Npl,Rd"), (184, 200, 230, "= 400/1835"), (327, 200, 353, "= 0,218")
+_ROW_CYY = ((31, 300, 165, "Cyy = 1 + (wy − 1)·((2 − 1,6/wy·Cmy²·λ̄max −"), (31.6, 309.4, 125, "1,6/wy·Cmy²·λ̄max²)·npl − bLT)"),
+            (184, 300, 300, "= 1 + (1,128 − 1) × ((2 − 1,6/1,128 × 1,013² ×"), (184, 309.4, 290, "0,4871) × 400/(1835/1) − 0)"),
+            (327.4, 309.4, 353.7, "= 1,003"))
+_ROW_BZ = ((31, 400, 80, "B′z = β·λ̄z²"), (184, 400, 240, "= 0,377 × 0,6307²"), (327, 400, 353, "= 0,1499"),
+           (31, 409.4, 125, "φz = 1/(A′z + √(A′z² − B′z))"), (184, 409.4, 300, "= 1/(0,7116 + √(0,7116² − 0,1499))"),
+           (327, 409.4, 353, "= 0,6313"))
+_ROW_ETA2 = (31, 500, 80, "η2 = FEd/FRd"), (184, 500, 230, "= 119,6/322,2"), (327, 500, 353, "= 0,3712")
+_RECAP = ((30, 600, 250, "10 Eurocode 3 · flexion composée et flambement (6.61)"), (270, 600, 295, "0,3883"),
+          (330, 600, 334, "1"), (360, 600, 370, "OK"))
+_VECTEUR = (31, 700, 400, "Repère du cordon « gauche » au point : n = (0,7071 ; 0 ; 0,7071) · t = (−0,7071 ; 0 ; 0,7071)")
+_PROJ = (184, 720, 330, "= (−277,8 × 0,7071 − 187,4 × 0 − 247,9 ×"), (184, 729.4, 215, "0,7071)/6")
+CAS_FORME = [
+    ("une fin d'interaction écrite par sa valeur (« sollicitant : Σ = 0,74 » · « résistant : limite = 1 »)",
+     ([], *_FIN_74), [("forme", "0,74")]),
+    ("la fin d'une interaction de (7.2), « (η2 + 0,8·η1) = 0,55 »",
+     ([], (184, 100, 262, "sollicitant : (η2 + 0,8·η1) = 0,55"), (324, 100, 386, "résistant : limite = 1,4")),
+     [("forme", "0,55")]),
+    ("la fin d'une vérification ordinaire, « sollicitant : FEd = 66,7 kN » : un effort, pas un rapport",
+     ([], (184, 100, 262, "sollicitant : FEd = 66,7 kN"), (300, 100, 386, "résistant : FRd = 188,2 kN")), []),
+    ("la fin écrite sans le rapport, « Σ ≤ 1 : OK »", ([], (184, 100, 230, "Σ ≤ 1 : OK")), []),
+    ("la case Ed sans unité d'une interaction au récapitulatif (« 0,3883 | 1 | OK »)", ([], *_RECAP),
+     [("forme", "0,3883")]),
+    ("la case Ed écrite « Σ » au récapitulatif", ([], _RECAP[0], (270, 600, 275, "Σ"), *_RECAP[2:]), []),
+    ("un tableau de nombres (cornière : « 57 | 0,7515 | 2,236 ») n'est pas un récapitulatif",
+     ([], (449, 429, 456, "57"), (505, 429, 524, "0,7515"), (543, 429, 559, "2,236"), (736, 429, 745, "OK")), []),
+    ("un renvoi « η1 = 0,459 (§ 6) »", ([], (418, 128, 500, "η1 = 0,459 (§ 6)")), [("forme", "0,459")]),
+    ("une ligne de calcul « η2 = FEd/FRd = … = 0,3712 »", ([], *_ROW_ETA2), [("forme", "0,3712")]),
+    ("la même ligne sans son résultat (la note sans les taux) : rien", ([], *_ROW_ETA2[:2]), []),
+    ("« 72·ε/η = 58,6 » (une limite) et « η = 1,2 » (le coefficient de l'âme) ne sont pas des rapports",
+     ([], (31, 128, 300, "Âme : hw/tw = 46,9 ≤ 72·ε/η = 58,6 ; η = 1,2")), []),
+    ("EXCUSE — « Cyy = 1,003 » (un coefficient nommé) égal à un taux : rien",
+     ([1.003], (418, 128, 480, "Cyy = 1,003 · kyy = 1,211")), []),
+    ("EXCUSE — le résultat de la rangée de Cyy, « = 1,003 », posé seul deux lignes sous la formule",
+     ([1.003], *_ROW_CYY), []),
+    ("EXCUSE — « … · Cyy ⏎ = 1,003 · Czy = … », un renvoi que la fin de ligne coupe",
+     ([1.003], (418, 500, 600, "λ̄0 = 0,4871 · aLT = 0,9895 · Cyy"), (418.2, 509.4, 560, "= 1,003 · Czy = 0,9329 (§ 15)")),
+     []),
+    ("EXCUSE — B′z = 0,1499, et sa reprise dans la substitution de φz « √(0,7116² − 0,1499) »",
+     ([0.1499], *_ROW_BZ), []),
+    ("EXCUSE — les composantes d'un vecteur unitaire « n = (0,7071 ; 0 ; 0,7071) », et leur reprise en facteur",
+     ([0.7071], _VECTEUR, *_PROJ), []),
+    ("… sans le vecteur dans la note, « 247,9 × ⏎ 0,7071)/6 » reste une faute (la ligne lue commence par la valeur)",
+     ([0.7071], *_PROJ), [("valeur", "0,7071")]),
+    ("« max(0,7071 ; 0,3) » n'est pas un vecteur (une fonction)",
+     ([0.7071], (31, 100, 200, "β = max(0,7071 ; 0,3)")), [("valeur", "0,7071")]),
+    ("un RAPPORT n'est jamais excusé : « n = … = 0,218 » et sa reprise « 151 × (1 − 0,218) »",
+     ([0.218], *_ROW_N, (31, 209.4, 120, "MN,y,Rd = Mpl,y,Rd·(1 − n)/(1 − 0,5·a)"),
+      (184, 209.4, 330, "= 151 × (1 − 0,218)/(1 − 0,5 × 0,2316)")), [("valeur", "0,218"), ("valeur", "0,218")]),
+    ("une fin « Σ = 1,003 » reste une faute dans une note où Cyy vaut aussi 1,003 (la valeur et la forme)",
+     ([1.003], (418, 128, 480, "Cyy = 1,003 · kyy = 1,211"), (184, 100, 262, "sollicitant : Σ = 1,003"),
+      (324, 100, 386, "résistant : limite = 1")), [("valeur", "1,003")]),
+]
+for nom_, (etas_, *lignes_), att_ in CAS_FORME:
+    vu_ = _jugees(etas_, *lignes_)
+    chk(f"la règle : {nom_} → {att_ or 'aucune faute'}", vu_ == att_, vu_)
+_pd = {"n": 1, "w": 1190.55, "h": 841.89, "etiquettes": [{"zone": "dessin"}, {"zone": "calcul"}],
+       "lignes": [(811, 164, 829, 8.0, "1,306", [0], (1.0, 0.0)), (811, 300, 829, 8.0, "1,306", [1], (1.0, 0.0))]}
+_vd = [(ln[4], ln[5]) for ln, _mo, _a, _b in JS.valeurs_page(_pd, True, [1.306], True)]
+chk("la règle : EXCUSE — « 1,306 » seul dans un DESSIN (le cisaillement d'un diagramme) : rien ; le même nombre seul "
+    "hors d'un dessin reste une faute", _vd == [("1,306", [1])], _vd)
+
+
+def _doc(genre, sans):
+    return type("D", (), {"meta": {"genre": genre, "sans": sans}})()
+
+
+chk("la forme ne juge que les notes sans les taux des genres hors de la liste : les assemblages non, le profil oui",
+    JS.par_la_forme(_doc("assemblages", True)) is False and JS.par_la_forme(_doc("profil", True)) is True
+    and JS.par_la_forme(_doc("profil", False)) is False)
+
+
+def _liste_a_la_creation():
+    """Les genres de ``PAS_ENCORE_PAR_LA_FORME`` dans le commit qui a CRÉÉ la liste (git) ; None : pas encore versée."""
+    import ast
+    import subprocess
+    rel = "tests/outils_notes/juge_sans_taux.py"
+    try:
+        p = subprocess.run(["git", "log", "--reverse", "--format=%H", "-S", "PAS_ENCORE_PAR_LA_FORME = {", "--", rel],
+                           cwd=RACINE, capture_output=True, text=True, timeout=30)
+        h = [x for x in p.stdout.split() if x.strip()]
+        if p.returncode != 0 or not h:
+            return None
+        q = subprocess.run(["git", "show", f"{h[0]}:{rel}"], cwd=RACINE, capture_output=True, text=True, timeout=30)
+        for n in ast.parse(q.stdout).body:
+            if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "PAS_ENCORE_PAR_LA_FORME"
+                                                 for t in n.targets):
+                return set(ast.literal_eval(n.value))
+    except (OSError, ValueError, SyntaxError, subprocess.SubprocessError):
+        return None
+    return None
+
+
+_orig = _liste_a_la_creation()
+if _orig is None:
+    print("        (la liste des genres que la forme ne juge pas encore n'est pas versée : le cliquet attend son commit)")
+else:
+    _grandi = sorted(set(JS.PAS_ENCORE_PAR_LA_FORME) - _orig)
+    chk(f"LE CLIQUET : la liste des genres que la forme ne juge pas encore n'a pas grandi depuis sa création (git : "
+        f"{sorted(_orig)} → {sorted(JS.PAS_ENCORE_PAR_LA_FORME)})", not _grandi, _grandi)
+    chk("… et le contrôle rougit sur une liste qui grandit (mutation : « soudures » ajoutées)",
+        sorted((set(JS.PAS_ENCORE_PAR_LA_FORME) | {"soudures"}) - _orig) == ["soudures"])
+chk("chaque genre de la liste dit sa raison", all(str(v).strip() for v in JS.PAS_ENCORE_PAR_LA_FORME.values()),
+    JS.PAS_ENCORE_PAR_LA_FORME)
+
+JS.TROUVEES_PAS_ENCORE.clear()
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
 G.controler_identite(chk, JS, True, m)
+if m.get("partiel"):
+    print(f"        (la forme trouverait, dans les genres qu'elle ne juge pas encore : {dict(JS.TROUVEES_PAS_ENCORE)})")
+else:
+    _vides = sorted(g for g in JS.PAS_ENCORE_PAR_LA_FORME if not JS.TROUVEES_PAS_ENCORE.get(g))
+    chk(f"LE CLIQUET : chaque genre de la liste a encore des rapports que la forme trouverait "
+        f"({dict(JS.TROUVEES_PAS_ENCORE)}) — un genre où elle ne trouve plus rien sort de la liste", not _vides, _vides)
 chk(f"aucun texte hors de propos hors du registre ({len(actuelles)} valeurs fautives, {len(registre)} entrées au "
     "registre)", not nouvelles, nouvelles[:15])
 chk("chaque entrée du registre se reproduit encore (une faute corrigée sort du registre : il ne fait que rétrécir)",

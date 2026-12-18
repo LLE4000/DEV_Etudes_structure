@@ -8,7 +8,13 @@ DANS UNE NOTE SANS LES TAUX (une note A3 rendue avec ``sans_taux``) :
   taux (chaque « x % » qu'elle imprime, lu x/100) — c'est la seule garde qui voit « Σ = 0,74 » ou « max(0,5637 ;
   0,3579) » ; un nombre d'un seul chiffre après la virgule (« 0,5 ») n'est pas lu, ni un taux nul (une coïncidence
   avec un taux rond serait trop probable : « 0,00 » d'une coordonnée), ni ce qui n'est pas un taux par sa FORME
-  (``facteur`` : un facteur « 355/1,00 », une quantité « 3,00 m », la constante d'une formule « p1/(3·d0) − 0,25 ») ;
+  (``facteur`` : un facteur « 355/1,00 », une quantité « 3,00 m », la constante d'une formule « p1/(3·d0) − 0,25 » ;
+  ``excuse`` : la valeur DONNÉE à un coefficient nommé, « Cyy = 1,003 », « γM1 = 1,00 », et sa reprise dans une
+  substitution, « √(0,7116² − 0,1499) » ; la composante d'un vecteur unitaire, « n = (0,7071 ; 0 ; 0,7071) ») ;
+- PAR LA FORME (lot DH, étape 3, Q2 — décision Q-I a ; hors des genres de ``PAS_ENCORE_PAR_LA_FORME``, le cliquet) :
+  aucun rapport écrit par sa valeur là où la note sans les taux d'une interaction ne l'écrit pas — une fin
+  « sollicitant : Σ = 0,74 », une case Ed sans unité au récapitulatif, une ligne « η… = 0,46 » (``par_forme``) : la
+  seule garde qui voit la somme de (7.2), « η2 + 0,8·η1 », qu'aucun taux imprimé n'égale ;
 DANS TOUTES LES NOTES :
 - aucun « de le » ni « à le » devant un nom (devant un infinitif, « de le calculer », c'est du français) ;
 - aucun REPÈRE INTERNE (décision Q3 a du chef de lot : on retire les identifiants, pas le sens) : « P-<chiffres> »,
@@ -19,7 +25,9 @@ Le texte est NORMALISÉ avant d'être jugé (constat de relecture du 16/12/2026)
 insécables comptent pour un tiret et une espace ; un repère que la fin de ligne coupe (« tranché par le ⏎ bureau le »)
 est lu sur le texte RECOLLÉ de son repli (``Doc.wrap``, ``riche``, un ``Paragraph``…).
 
-CE QUI EST JUGÉ ne change pas : chaque ligne lue, et les repères que la fin de ligne coupe (``reperes_coupes``).
+CE QUI EST JUGÉ ne change pas : chaque ligne lue, et les repères que la fin de ligne coupe (``reperes_coupes``). La
+forme et les excuses lisent aussi ce que l'œil voit AUTOUR d'une ligne : sa rangée de calcul (le symbole de sa formule,
+``symbole_de_rangee``), la ligne d'avant d'un même texte, les cases de sa ligne de base.
 
 L'IDENTITÉ D'UNE FAUTE (lot DH, étape 3, P0 — décision D8 b du 17/12/2026) : UNE faute par VALEUR fautive (chaque
 « % », chaque « taux », chaque repère, chaque taux écrit en décimal d'une ligne : une ligne qui en porte deux en donne
@@ -30,6 +38,8 @@ de la règle unique du point (``regle_point.mots_autour``, le principe de la gar
 (84 entrées renommées sur 467 notes re-rendues : vérification du plan de l'étape 3). Un repère coupé par la fin de ligne
 porte le motif de son repère, sans « (coupé par la fin de ligne) » : qu'une fin de ligne le coupe ou non, c'est la même
 faute, au même endroit de son texte entier. Le texte d'un cartouche ne sort pas des suites (``registre.masque``)."""
+import bisect
+import collections
 import re
 
 from outils_gardes import regle_point as RP
@@ -167,6 +177,7 @@ def reperes_coupes(rel):
 
 
 MOTIF_TAUX = "taux écrit en décimal (égal à un taux de la note avec les taux)"
+MOTIF_FORME = "rapport écrit par sa valeur (lu par sa forme)"
 MOTIF_DE_LE = "« de le » / « à le » devant un nom"
 
 
@@ -189,6 +200,255 @@ def valeurs(t, sans, etas):
             out.append((MOTIF_DE_LE, m.start(), m.end()))
     for motif, rx in _REPERES:
         out += [(motif, m.start(), m.end()) for m in rx.finditer(t)]
+    return out
+
+
+# ------------------------------------------------------------------ PAR LA FORME (lot DH, étape 3, Q2 — décision Q-I a)
+# La note sans les taux d'une INTERACTION (décision du bureau du 16/12/2026, « somme sans sa valeur ») écrit ses efforts et
+# ses résistances, jamais le rapport : la ligne de la somme dit « ≤ 1 » (ou « > 1 »), la fin « Σ ≤ 1 : OK », le
+# récapitulatif « Σ » et « 1 » ; un rapport repris par une autre formule s'y écrit en quotient. Le juge PAR VALEUR ne voit
+# un rapport que s'il est égal à un taux imprimé par la note avec les taux : la somme de (7.2), « η2 + 0,8·η1 », n'en est
+# pas un (au corpus figé de P0, la valeur ne voyait ni 78 fins de (7.2), ni 80 cases Ed du récapitulatif, ni 75 résultats
+# de lignes η). Le juge lit donc aussi la FORME, dans les notes sans les taux des genres où la note est faite ainsi :
+# - une FIN d'interaction écrite par sa valeur : « sollicitant : <somme> = <nombre> » sans unité (la résistance d'une
+#   interaction est sa limite : « résistant : limite = 1 ») ;
+# - une case Ed SANS UNITÉ d'une interaction au récapitulatif : un nombre seul, suivi d'un nombre seul (sa limite) puis du
+#   verdict, sur la même ligne de base ;
+# - une ligne « η… = <nombre> » ou « η… = <nombre> (§ n) » : un texte, ou une ligne de calcul dont la formule commence
+#   par « η… = » et dont le résultat est un nombre.
+# Ces fautes portent le motif ``MOTIF_FORME`` ; une valeur déjà vue par sa valeur garde son motif (une faute par valeur).
+#
+# LES GENRES QUE LA FORME NE JUGE PAS ENCORE : leur note sans les taux écrit encore la valeur de ses interactions (la note
+# n'y est pas encore faite ainsi). Une faute que la forme y trouverait ne pourrait ni s'inscrire (une faute nouvelle ne
+# s'inscrit jamais) ni se corriger dans cette étape. LE CLIQUET : cette liste ne fait que RÉTRÉCIR —
+# ``tests/test_sans_taux_valeurs.py`` la lit et la compare, par git, à celle du commit qui l'a créée ; un genre en sort
+# dans le commit qui y fait la note sans les taux d'une interaction.
+# Mesuré le 18/12/2026 sur les 1 192 notes sans les taux du corpus figé de P0 (profil, assemblages, cornière, soudures) :
+# la forme trouve 235 valeurs de plus dans le choix de profilé (corrigées par la note sans les taux de ses interactions),
+# 27 dans les assemblages, aucune dans la cornière ni dans les soudures (leurs notes n'écrivent aucune interaction).
+PAS_ENCORE_PAR_LA_FORME = {
+    "assemblages": "la somme d'une interaction (Σ, βN, βV, ΣEN…) s'écrit encore par sa valeur, à la fin, au "
+                   "récapitulatif et sur sa ligne ; « (η1 = 0,7) », le coefficient d'adhérence de la crosse, y serait lu "
+                   "pour un rapport",
+}
+
+
+# ce que la forme TROUVERAIT dans les notes sans les taux des genres de la liste (``fautes`` le compte, sans en faire des
+# fautes) : un genre où elle ne trouve plus rien sort de la liste — la garde le lit sur le corpus complet
+TROUVEES_PAS_ENCORE = collections.Counter()
+
+
+def par_la_forme(doc):
+    """Le juge lit-il la FORME dans ``doc`` ? Une note SANS les taux d'un genre hors de ``PAS_ENCORE_PAR_LA_FORME``."""
+    return doc.meta.get("sans") is True and (doc.meta.get("genre") or "") not in PAS_ENCORE_PAR_LA_FORME
+
+
+_NOMBRE = r"[−-]?\d+(?:,\d+)?"
+_FIN = re.compile(r"\bsollicitant\s*:\s*(?P<somme>[^=:]+?)\s*=\s*(?P<v>" + _NOMBRE + r")(?![\d,])(?P<apres>.*)$")
+# « η… = <nombre> » : le nombre est TOUT le membre de droite (« η2 = 97,82/199,8 (§ 12) », un quotient, n'en est pas un)
+_ETA = re.compile(r"(?<![^\s(;])η[\w,′]+?\s*=\s*(?P<v>" + _NOMBRE + r")(?![\d,])(?!\s*[/×÷*^+−-])(?!·)")
+_SEUL = re.compile(r"^(?P<v>" + _NOMBRE + r")$")
+_RESULTAT = re.compile(r"^=\s*(?P<v>" + _NOMBRE + r")(?![\d,])")
+_TETE = re.compile(r"^(?P<sym>[^\s=]{1,30}?)\s=\s")
+_SYMBOLE_AVANT = re.compile(r"(?:^|[\s(;·])(?P<sym>[^\s=;()·]{1,30})\s*=\s*$")
+_DERNIER_MOT = re.compile(r"(?:^|[\s·;])(?P<sym>[^\W\d][^\s=;()·]{0,29})\s*$")
+_ETA_SYMBOLE = re.compile(r"η[\w,′]+")
+# la LIMITE d'une interaction (sa « résistance ») et le VERDICT d'une ligne du récapitulatif
+_LIMITE = re.compile(r"^1(?:,0+)?$|^1,40*$")
+_VERDICT = re.compile(r"^(?:OK|NON OK|bloqué|non couvert|hors domaine|hors verdict)$")
+# les COEFFICIENTS NOMMÉS (constat C7 : les coïncidences du choix de profilé — « Cyy = 1,003 », « γM1 = 1,00 »,
+# « β = 1,00 », « λ̄LT,0 = 0,20 »…) : un nombre qui leur est DONNÉ n'est pas un taux, quelle que soit sa valeur
+COEFFICIENT = re.compile(r"(?:γM\w*|β|λ̄[\w,]*|χ[\w,]*|Φ[\w,]*|φ[\w,]*|A′[\w,]*|B′[\w,]*|C[\w,]*|k[\w,]*|μ[\w,]*|a|"
+                         r"w[\w,]*)")
+# les composantes d'un VECTEUR UNITAIRE écrit entre parenthèses (« n = (0,7071 ; 0 ; 0,7071) » des soudures) ; « max(… ;
+# …) » n'en est pas un (une fonction : une lettre devant la parenthèse)
+_VECTEUR = re.compile(r"(?<![\w)])\(\s*(" + _NOMBRE + r")\s*;\s*(" + _NOMBRE + r")(?:\s*;\s*(" + _NOMBRE + r"))?\s*\)")
+_TOL_UNITAIRE = 0.002
+
+
+def _f(s):
+    return float(s.replace("−", "-").replace(",", "."))
+
+
+class Lignes:
+    """Les lignes lues HORIZONTALES d'une page (une rangée de calcul se lit ainsi), rangées par ligne de base (y vers le
+    bas) — ``entre(y0, y1)`` : celles dont la ligne de base est entre y0 et y1."""
+
+    def __init__(self, page):
+        self.lignes = sorted((ln for ln in page["lignes"] if tuple(ln[6]) == (1.0, 0.0)), key=lambda x: x[1])
+        self.ys = [x[1] for x in self.lignes]
+        self.largeur = page.get("w") or 0.0
+        self.etiquettes = page.get("etiquettes") or []
+
+    def dessin(self, r):
+        """La ligne lue ``r`` est-elle écrite dans un DESSIN (la zone de chacune de ses étiquettes) ?"""
+        return bool(r[5]) and all(self.etiquettes[e].get("zone") == "dessin" for e in r[5])
+
+    def entre(self, y0, y1):
+        return self.lignes[bisect.bisect_left(self.ys, y0):bisect.bisect_right(self.ys, y1)]
+
+    def base(self, r):
+        """Les lignes sur la ligne de base de ``r`` (± 0,35 de la taille), elle exceptée."""
+        tol = 0.35 * r[3]
+        return [x for x in self.entre(r[1] - tol - 2, r[1] + tol + 2)
+                if x is not r and abs(x[1] - r[1]) <= 0.35 * max(x[3], r[3])]
+
+
+def symbole_de_rangee(L, r):
+    """Le symbole de la formule de la RANGÉE de calcul dont ``r`` (une ligne lue : un résultat posé seul, « = 1,003 »)
+    est le résultat, lu comme l'œil le lit : en remontant la rangée depuis la ligne de base du résultat, la ligne à sa
+    gauche qui commence par « <symbole> = » (la colonne « formule » : la première ligne de son repli). La rangée s'arrête
+    à la ligne de base qui porte, au-dessus, quelque chose dans la colonne du résultat (le résultat de la rangée d'avant,
+    une fin, un titre). La colonne de calcul d'une note A3 tient dans le tiers de sa page. None : pas de rangée."""
+    t = r[3]
+    tol, pas = 0.35 * t, 1.6 * t
+    bord = r[2] - 0.34 * L.largeur
+    y = r[1]
+    for k in range(16):
+        ici = L.entre(y - tol, y + tol)
+        if k and any(x[2] > r[0] + 0.5 and x[0] < r[2] + 2 for x in ici):
+            return None
+        for x in sorted((x for x in ici if x is not r and x[2] <= r[0] + 0.5 and x[0] >= bord), key=lambda x: x[0]):
+            m = _TETE.match(normaliser(x[4]))
+            if m:
+                return m.group("sym")
+        haut = [x[1] for x in L.entre(y - pas, y - tol - 1e-9) if x[2] <= r[0] + 0.5 and x[0] >= bord]
+        if not haut:
+            return None
+        y = max(haut)
+    return None
+
+
+def _ligne_au_dessus(L, r):
+    """La ligne lue juste au-dessus de ``r``, au même début (la ligne d'avant d'un même repli), ou None."""
+    t = r[3]
+    cands = [x for x in L.entre(r[1] - 1.7 * t, r[1] - 0.6 * t) if abs(x[0] - r[0]) <= 2.0]
+    return max(cands, key=lambda x: x[1]) if cands else None
+
+
+def _seule(t):
+    """La ligne lue n'est-elle qu'un nombre, ou qu'un résultat (« = 0,74 ») ?"""
+    m = _RESULTAT.match(t)
+    return bool(_SEUL.match(t) or (m and t[m.end():].strip() == ""))
+
+
+def symbole_de_valeur(L, r, t, i):
+    """Le symbole auquel la valeur ``t[i:…]`` de la ligne lue ``r`` (texte normalisé ``t``) est DONNÉE, ou None :
+    « <symbole> = <valeur> » sur la même ligne ; au début d'une ligne (« = 1,003 · Czy = … »), le dernier mot de la
+    ligne d'avant du même texte (« … · Cyy ») ; un résultat posé seul (« = 1,003 »), le symbole de sa rangée."""
+    avant = t[:i]
+    if avant.strip() != "=":
+        m = _SYMBOLE_AVANT.search(avant)
+        return m.group("sym") if m else None
+    if _seule(t):
+        return symbole_de_rangee(L, r)
+    h = _ligne_au_dessus(L, r)
+    if h is not None and not _RESULTAT.match(normaliser(h[4])):
+        m = _DERNIER_MOT.search(normaliser(h[4]))
+        if m:
+            return m.group("sym")
+    return None
+
+
+def _composantes(t):
+    """Les composantes (textes, sans signe) des vecteurs unitaires écrits entre parenthèses dans ``t``, et leurs
+    étendues : ([(début, fin)], {texte})."""
+    etendues, textes = [], set()
+    for m in _VECTEUR.finditer(t):
+        xs = [g for g in m.groups() if g is not None]
+        if abs(sum(_f(x) ** 2 for x in xs) - 1.0) <= _TOL_UNITAIRE:
+            etendues.append((m.start(), m.end()))
+            textes |= {x.lstrip("−-") for x in xs}
+    return etendues, textes
+
+
+def valeurs_nommees(lecture, etas):
+    """Les valeurs (leur texte) que la note DONNE à un coefficient nommé — « Cyy = 1,003 », le résultat de la rangée
+    de B′z — et les composantes de ses vecteurs unitaires, parmi les nombres égaux à un taux (les seuls qu'il faut
+    excuser) : une substitution qui les REPREND (« √(0,7116² − 0,1499) », « 247,9 × ⏎ 0,7071)/6 ») ne dit pas un taux."""
+    out = set()
+    for page in lecture:
+        L = Lignes(page)
+        for ln in L.lignes:
+            t = normaliser(ln[4])
+            out |= _composantes(t)[1]
+            for m in _DECIMAL.finditer(t):
+                x = float(m.group(1).replace(",", "."))
+                if not any(abs(x - e) <= TOLERANCE for e in etas):
+                    continue
+                s = symbole_de_valeur(L, ln, t, m.start(1))
+                if s and COEFFICIENT.fullmatch(s):
+                    out.add(m.group(1))
+    return out
+
+
+def excuse(L, r, t, i, j, nommees=frozenset()):
+    """Pourquoi la valeur ``t[i:j]`` n'est PAS un taux par sa FORME, ou None :
+    - elle est la composante d'un VECTEUR UNITAIRE écrit entre parenthèses ;
+    - un COEFFICIENT NOMMÉ (``COEFFICIENT``) la reçoit (« Cyy = 1,003 », le résultat de la rangée de Cyy) ;
+    - SANS symbole à elle, prise dans une substitution (ni seule sur sa ligne, ni la valeur d'une fin), elle REPREND la
+      valeur d'un coefficient nommé ou d'une composante de la note (``nommees`` : ``valeurs_nommees``) ;
+    - seule sur sa ligne, elle est écrite dans un DESSIN (une cote, la valeur d'un diagramme : « 1,306 », le cisaillement
+      du diagramme des contraintes d'un PRS) — mesuré le 18/12/2026 : au corpus figé de P0, les 5 seules valeurs relevées
+      dans un dessin sont celles-là."""
+    if any(a < i < b for a, b in _composantes(t)[0]):
+        return "composante d'un vecteur unitaire"
+    if _SEUL.match(t) and L.dessin(r):
+        return "valeur d'un dessin"
+    s = symbole_de_valeur(L, r, t, i)
+    if s:
+        return "coefficient nommé" if COEFFICIENT.fullmatch(s) else None
+    if _seule(t) or any(m.start("v") == i for m in _FIN.finditer(t)):
+        return None
+    if t[i:j] in nommees:
+        return "valeur nommée reprise dans une substitution"
+    return None
+
+
+def par_forme(L, r, t):
+    """Les valeurs d'une ligne lue que la FORME dit écrites à la place d'un rapport : [(début, fin, sorte)]."""
+    out = []
+    m = _FIN.search(t)
+    if m:
+        apres = m.group("apres").lstrip()
+        if apres == "" or apres[:1] in "·;" or apres.startswith("résistant"):
+            out.append((m.start("v"), m.end("v"), "fin d'une interaction"))
+    for m in _ETA.finditer(t):
+        out.append((m.start("v"), m.end("v"), "η… = nombre"))
+    m = _SEUL.match(t)
+    if m:
+        droite = sorted((x for x in L.base(r) if x[0] > r[2]), key=lambda x: x[0])
+        if len(droite) >= 2 and _LIMITE.match(normaliser(droite[0][4])) \
+                and _VERDICT.match(normaliser(droite[1][4]).strip()):
+            out.append((m.start("v"), m.end("v"), "case Ed d'une interaction"))
+    m = _RESULTAT.match(t)
+    if m and t[m.end():].strip() == "":
+        s = symbole_de_rangee(L, r)
+        if s and _ETA_SYMBOLE.fullmatch(s):
+            out.append((m.start("v"), m.end("v"), "η… = nombre"))
+    return out
+
+
+def valeurs_page(page, sans, etas, forme=False, excuses=True, nommees=frozenset()):
+    """Les valeurs fautives de chaque ligne lue d'une page : [(ligne, motif, début, fin)] — ``valeurs`` de chaque ligne,
+    sauf un taux écrit en décimal que la forme EXCUSE (``excuse`` ; ``nommees`` : ``valeurs_nommees`` de la note) ; plus,
+    quand ``forme`` (une note sans les taux d'un genre que la forme juge : ``par_la_forme``), les valeurs que la FORME dit
+    écrites à la place d'un rapport et que la valeur n'a pas vues (``MOTIF_FORME``). ``excuses`` (mesure) : False pour le
+    juge d'avant."""
+    out = []
+    L = None
+    for ln in page["lignes"]:
+        t = normaliser(ln[4])
+        vs = valeurs(t, sans, etas)
+        horiz = tuple(ln[6]) == (1.0, 0.0)
+        if excuses and horiz and any(mo == MOTIF_TAUX for mo, _a, _b in vs):
+            L = L or Lignes(page)
+            vs = [(mo, a, b) for mo, a, b in vs if mo != MOTIF_TAUX or excuse(L, ln, t, a, b, nommees) is None]
+        if forme and sans and horiz:
+            L = L or Lignes(page)
+            vus = {a for mo, a, b in vs if mo == MOTIF_TAUX}
+            vs += [(MOTIF_FORME, a, b) for a, b, _s in par_forme(L, ln, t) if a not in vus]
+        out += [(ln, mo, a, b) for mo, a, b in vs]
     return out
 
 
@@ -240,16 +500,18 @@ def fautes(doc, avec=None):
         w, _debuts = tx.repli(k)
         p = tx.place_dans_repli(k, i, d)
         dire(motif, contexte(w, p, v), None, v, "repère coupé par la fin de ligne", car, t)
+    forme = par_la_forme(doc)
+    nommees = valeurs_nommees(doc.lecture, etas) if etas else frozenset()
+    pas_encore = sans and not forme and (doc.meta.get("genre") or "") in PAS_ENCORE_PAR_LA_FORME
     for pg in doc.lecture:
-        for ln in pg["lignes"]:
+        if pas_encore:
+            TROUVEES_PAS_ENCORE[doc.meta["genre"]] += sum(
+                1 for _l, mo, _a, _b in valeurs_page(pg, sans, etas, True, nommees=nommees) if mo == MOTIF_FORME)
+        for ln, motif, a, b in valeurs_page(pg, sans, etas, forme, nommees=nommees):
             t = normaliser(ln[4])
-            vs = valeurs(t, sans, etas)
-            if not vs:
-                continue
             tx = tx or TE.Textes(doc)
-            for motif, a, b in vs:
-                w, k, sorte = tx.entier(pg, ln, a)
-                dire(motif, contexte(w, k, t[a:b]), pg["n"], t[a:b], sorte, tx.cartouche(pg, ln, a), ln[4])
+            w, k, sorte = tx.entier(pg, ln, a)
+            dire(motif, contexte(w, k, t[a:b]), pg["n"], t[a:b], sorte, tx.cartouche(pg, ln, a), ln[4])
     return out
 
 
@@ -277,8 +539,8 @@ def regle(t):
 
 def correction(doc, motif):
     """La correction du plan (ou la question en attente) qui retirera la faute."""
-    if motif.startswith("taux écrit en décimal"):
-        return "en attente de Q2"
+    if motif in (MOTIF_TAUX, MOTIF_FORME):
+        return "K2.5"
     if motif.startswith("repère interne"):
         return "K2.6"
     if motif.startswith("« de le »"):
