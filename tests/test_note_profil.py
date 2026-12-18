@@ -45,6 +45,10 @@ moteur (``acier/barre/developpement.py``) —, vérifiée en Python ordinaire, �
  11. UN DOCUMENT À PLUSIEURS BARRES RESSERRÉES (relecture NA7) : trois barres d'une page, avec et sans les taux ; chacune
      à la disposition de son brouillon (un air intermédiaire de la suite du kit), ses pages celles de la barre seule ; une
      mutation (le document redessine sans l'air du brouillon) rougit.
+ 12. UNE FORMULE PLUS LARGE QUE SA COLONNE (lot DH, étape 3 — décision du bureau du 18/12/2026 : une note n'est jamais
+     refusée parce qu'une formule ne tient pas dans sa colonne) : un poteau en flexion déviée, dont « bLT = … » et
+     « dLT = … » d'un seul tenant faisaient refuser la note ; elle se fait, avec et sans les taux, chaque texte dans son
+     cadre de calcul ; mutation (le dernier cran du repli de secours retiré) : la note est refusée, le contrôle rougit.
 
 La mise en page commune (la colonne grise en page 1 seulement, les limites en chapitre 1, la taille du texte, aucun
 chevauchement) : tests/test_note_a3.py § 11 ; l'évaluateur indépendant des valeurs remplacées :
@@ -1484,6 +1488,62 @@ finally:
     P._RESULTATS.clear()
 chk(f"mutation — le document redessine chaque note sans l'air de son brouillon : le contrôle rougit ({m11_m[0][:2]})",
     bool(m11_m[0]), m11_m)
+
+# ---------------------------------------------------------------- 12. une formule plus large que sa colonne (R3, 18/12/2026)
+# Décision R3 du chef de lot : une note ne doit JAMAIS être refusée parce qu'une formule ne tient pas dans sa colonne. La
+# sonde « ppMz » (un poteau en flexion déviée : le poteau-poutre des cas de référence, Mz,Ed = 6,125 kNm, Vy,Ed =
+# 3,125 kN) était REFUSÉE (« ne tient pas dans sa mise en page ») : deux formules sans espace, « bLT = 0,5·aLT·λ̄0²·My,Ed/
+# (χLT·Mpl,y,Rd)·Mz,Ed/Mpl,z,Rd » et « dLT = … λ̄z⁴)·My,Ed/(Cmy·χLT·Mpl,y,Rd)·Mz,Ed/(Cmz·Mpl,z,Rd) », dépassaient leur
+# colonne de 7 et 20 pt. Le dernier cran du repli de secours (``ndc_pdf/coupures.py``) les coupe après un signe de produit
+# du niveau de parenthèses le plus bas : la note se fait, avec et sans les taux, et chaque ligne reste dans sa colonne.
+print("== 12. une formule plus large que sa colonne (R3)")
+from ndc_pdf import coupures as CP12  # noqa: E402
+
+PPMZ = note(("nom", "B1"), ("mode", "efforts"), ("profil", "HEB 200"), ("flambement/y/L", "5"), ("flambement/z/L", "5"),
+            ("efforts/service/N", "300"), ("efforts/service/My", "20"), ("efforts/service/Vz", "30"), ("efforts/elu/N", "420"),
+            ("efforts/elu/My", "28"), ("efforts/elu/Vz", "42"), ("efforts/elu/Mz", "6,125"), ("efforts/elu/Vy", "3,125"))
+
+
+def colonnes12(etat, infos):
+    """(note faite ?, message, [(page, texte, dépassement en pt)] : chaque texte d'une page de calcul qui sort à droite
+    du cadre de calcul où il commence, les formules coupées par le dernier cran)."""
+    r_ = demander(etat, infos)
+    if not r_.get("ok"):
+        return False, str(r_.get("erreur"))[:300], [], []
+    o_ = base64.b64decode(r_["fichier"]["base64"])
+    sorties, coupees = [], []
+    with pymupdf.open(stream=o_, filetype="pdf") as d_:
+        for rd in N3.derniers_rendus:
+            for disp in rd.note.disposition:
+                pg = d_[rd.debut - 1 + disp["page"] - 1]
+                h_ = pg.rect.height
+                cadres = [(fr.x, fr.x1, fr.bottom, fr.top) for fr in disp["cadres"]]
+                for b in pg.get_text("dict")["blocks"]:
+                    for ln in b.get("lines", []):
+                        for s_ in ln["spans"]:
+                            x0, y0, x1, y1 = s_["bbox"]
+                            cad = next((c for c in cadres if c[0] - 1 <= x0 <= c[1] and c[2] <= h_ - y1 and h_ - y0 <= c[3] + 1),
+                                       None)
+                            if cad and x1 > cad[1] + 1:
+                                sorties.append((disp["page"], s_["text"], round(x1 - cad[1], 1)))
+                            if re.search(r"\S·$", s_["text"].rstrip()):           # une formule coupée DANS son tenant
+                                coupees.append(s_["text"])
+    return True, "", sorties, coupees
+
+
+r12 = {sans: colonnes12(PPMZ, dict(INFOS, sans_taux=sans)) for sans in (False, True)}
+chk("R3 — un poteau en flexion déviée (Mz,Ed = 6,125 kNm, Vy,Ed = 3,125 kN) : la note se fait, avec et sans les taux ; chaque "
+    "texte reste dans son cadre de calcul ; bLT et dLT, d'un seul tenant, sont coupés après un « · » (le signe finit la "
+    f"ligne) — {r12[False][3][:2]}",
+    all(x_[0] and not x_[2] and len(x_[3]) >= 2 for x_ in r12.values()), r12)
+vrai_cran12 = CP12._dernier_cran
+CP12._dernier_cran = lambda *a, **k: None
+try:
+    r12_m = colonnes12(PPMZ, INFOS)
+finally:
+    CP12._dernier_cran = vrai_cran12
+chk(f"mutation — le dernier cran du repli de secours retiré : la note est refusée, le contrôle rougit ({r12_m[1][:120]})",
+    not r12_m[0] and "ne tient pas dans sa mise en page" in r12_m[1], r12_m)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom_, info_ in KO:

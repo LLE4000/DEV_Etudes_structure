@@ -319,6 +319,101 @@ tl = [RI.texte_jetons(x) for x in lr]
 chk(f"riche.envelopper : « ($k$ » ne finit pas une ligne devant « = 100 … » ({' ⏎ '.join(tl)})",
     not any(x.endswith("($k$") for x in tl[:-1]), tl)
 
+# ------------------------------------------------------------------ 3 bis. le DERNIER CRAN du repli de secours (R3)
+# Décision R3 du chef de lot (18/12/2026) : une note ne doit jamais être refusée parce qu'une formule ne tient pas dans sa
+# colonne. Une formule d'un seul tenant plus large que sa ligne se coupe après un signe de produit (« · », « × ») du niveau
+# de parenthèses le plus bas, puis, à défaut, après « / » ; jamais dans un nom ; le signe finit la ligne (Doc.wrap, D1).
+# Les deux formules de la sonde « ppMz » (poteau en flexion déviée) à la largeur de la colonne « formule » des notes A3 :
+# 158,4 pt (page 1 : cadre de 400,3 pt) et 146,6 pt (page de suite : 372,9 pt), à 7,6 pt.
+W_FORMULE = (158.3785039370079, 146.5856692913386)
+# (à 158,4 pt, « 0,5·aLT·…·Mz,Ed/Mpl,z,Rd » tient seul sur sa ligne : il n'est pas coupé — une ligne qui tient ne change pas)
+CRAN = [("bLT = 0,5·aLT·λ̄0²·My,Ed/(χLT·Mpl,y,Rd)·Mz,Ed/Mpl,z,Rd",
+         {W_FORMULE[0]: ["bLT =", "0,5·aLT·λ̄0²·My,Ed/(χLT·Mpl,y,Rd)·Mz,Ed/Mpl,z,Rd"],
+          W_FORMULE[1]: ["bLT = 0,5·aLT·λ̄0²·My,Ed/(χLT·Mpl,y,Rd)·", "Mz,Ed/Mpl,z,Rd"]}),
+        ("dLT = 2·aLT·λ̄0/(0,1 + λ̄z⁴)·My,Ed/(Cmy·χLT·Mpl,y,Rd)·Mz,Ed/(Cmz·Mpl,z,Rd)",
+         {w: ["dLT = 2·aLT·λ̄0/(0,1 +", "λ̄z⁴)·My,Ed/(Cmy·χLT·Mpl,y,Rd)·", "Mz,Ed/(Cmz·Mpl,z,Rd)"] for w in W_FORMULE})]
+NOMS_CRAN = ("Mpl,y,Rd", "Mpl,z,Rd", "My,Ed", "Mz,Ed", "χLT", "aLT", "Cmy", "Cmz", "λ̄0²", "λ̄z⁴")
+
+
+def cran(sorties=None):
+    """Les écarts du dernier cran sur les deux formules (``sorties`` : les lignes, pour le message)."""
+    out = []
+    for txt, attendus in CRAN:
+        for w in W_FORMULE:
+            ls = wrap(txt, "Carlito", 7.6, w)
+            if sorties is not None:
+                sorties.append(ls)
+            if ls != attendus[w]:
+                out.append((w, "lignes", ls))
+            if any(string_width(x, "Carlito", 7.6) > w + 0.01 for x in ls):
+                out.append((w, "une ligne sort de sa colonne", ls))
+            if " ".join(ls).replace("· ", "·") != txt:
+                out.append((w, "le texte recollé n'est pas la formule", ls))
+            if any(n in txt and not any(n in x for x in ls) for n in NOMS_CRAN):
+                out.append((w, "un nom coupé", ls))
+            if any(JC.juger("wrap", a, b) for a, b in zip(ls, ls[1:])):
+                out.append((w, "le juge de la garde y voit une faute", ls))
+    return out
+
+
+vus_ = []
+e_ = cran(vus_)
+chk("R3 — le dernier cran : « bLT = … » et « dLT = … », d'un seul tenant, coupés après le « · » du niveau de parenthèses le "
+    f"plus bas (le signe finit la ligne), chaque ligne dans la colonne, aucun nom coupé, le juge d'accord ({vus_[0]} ; "
+    f"{vus_[2]})", not e_, e_)
+# … puis « / » à défaut d'un produit au niveau le plus bas ; dans la parenthèse ensuite, à ses produits ; un mot sans
+# signe reste entier
+ls = wrap("Wpl,y/(Mcr·γM1·Ncr,z·Iω·Iz·It·Iy·kc)", "Carlito", 7.6, 70.0)
+chk(f"R3 — sans produit au niveau le plus bas, après « / », puis aux produits de la parenthèse ({' ⏎ '.join(ls)})",
+    ls[0] == "Wpl,y/" and len(ls) >= 3 and all(x.endswith("·") for x in ls[1:-1])
+    and all(string_width(x, "Carlito", 7.6) <= 70.01 for x in ls) and "".join(ls) == "Wpl,y/(Mcr·γM1·Ncr,z·Iω·Iz·It·Iy·kc)", ls)
+ls = wrap("Ductilité_non_assurée_un_mot_très_long", "Carlito", 8.0, 30.0)
+chk("R3 — un mot sans signe plus large que sa ligne reste entier (jamais dans un nom)",
+    ls == ["Ductilité_non_assurée_un_mot_très_long"], ls)
+# le texte riche (béton, bois, garde-corps…) : le même cran, sa convention — le signe OUVRE la ligne suivante (D1)
+TR = "le terme vaut 0,5·aLT·λ̄0²·My,Ed/(χLT·Mpl,y,Rd)·Mz,Ed/Mpl,z,Rd dans l'âme"
+W_R = RI.largeur("0,5·aLT·λ̄0²·My,Ed/(χLT·Mpl,y,Rd)", "Carlito", 7.6, MS) + 3
+lr = [RI.texte_jetons(x) for x in RI.envelopper(TR, "Carlito", 7.6, MS, W_R)]
+chk(f"R3 — riche.envelopper : la formule coupée AVANT son « · » (il ouvre la ligne suivante), chaque ligne dans sa largeur, "
+    f"le texte recollé intact ({' ⏎ '.join(lr)})",
+    any(x.startswith("·Mz,Ed") for x in lr) and all(RI.largeur(x, "Carlito", 7.6, MS) <= W_R + 0.01 for x in lr)
+    and " ".join(lr).replace(" ·", "·") == TR, lr)
+
+
+def sans_cran(f, *a):
+    vrai = CP._dernier_cran
+    CP._dernier_cran = lambda *x, **k: None
+    try:
+        return f(*a)
+    finally:
+        CP._dernier_cran = vrai
+
+
+# une ligne qui tient ne change pas : la règle avec ou sans le dernier cran replie à l'identique tout texte dont aucun mot ne
+# dépasse — balayé sur des formules réelles des notes A3 (gauches et substitutions), de 60 à 420 pt
+FORMULES_A3 = [t for t, _a in CRAN] + [
+    "Σ = NEd/(χy·NRk/γM1) + kyy·My,Ed/(χLT·My,Rk/γM1)",
+    "= 400/(0,7559 × 1835/1) + 1,211 × 45/(0,8899 × 151/1)",
+    "Cyy = 1 + (wy − 1)·((2 − 1,6/wy·Cmy²·λ̄max − 1,6/wy·Cmy²·λ̄max²)·npl − bLT)",
+    "= (−106,6/(235/1))² + (34,62/(235/1))² − (−106,6/(235/1)) × (34,62/(235/1)) + 3 × (34,74/(235/1))²",
+    "kzy = Cmy·CmLT·μz/(1 − NEd/Ncr,y)/Czy·0,6·√(wy/wz)", PROSE]
+changes, debordaient = [], 0
+for t in FORMULES_A3:
+    for w in LARGEURS:
+        avant_ = sans_cran(wrap, t, "Carlito", 7.6, w)
+        apres_ = wrap(t, "Carlito", 7.6, w)
+        if all(string_width(x, "Carlito", 7.6) <= w + 0.01 for x in avant_):
+            if apres_ != avant_:
+                changes.append((w, t[:30], avant_, apres_))
+        else:
+            debordaient += 1
+chk(f"R3 — une ligne qui tient ne change pas : {len(FORMULES_A3)} textes × {len(LARGEURS)} largeurs, identiques avec et sans le "
+    f"dernier cran partout où rien ne dépassait ({debordaient} replis qui dépassaient : seuls ceux-là changent)",
+    not changes and debordaient > 0, changes[:3])
+e_m = sans_cran(cran)
+chk(f"mutation — le dernier cran retiré : les deux formules sortent de leur colonne, le contrôle rougit ({len(e_m)} écarts)",
+    any(x[1] == "une ligne sort de sa colonne" for x in e_m), e_m[:2])
+
 # ------------------------------------------------------------------ 4. mutations : la table rougit
 
 

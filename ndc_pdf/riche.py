@@ -149,7 +149,8 @@ def envelopper(s, font, size, ms, width):
     """Les lignes (listes de jetons) d'un texte riche replié sur ``width`` : aux seules espaces que LA règle des
     coupures permet (``ndc_pdf.coupures``, convention ``TETE`` : × + − ouvrent la ligne suivante), glouton comme avant ;
     jamais entre deux jetons collés (« $L$/2 » est un mot) ; un groupe plus large que la ligne passe par le repli de
-    secours de la règle (lot DH, étape 3)."""
+    secours de la règle (lot DH, étape 3), jusqu'à son dernier cran : une formule d'un seul tenant coupée à un signe,
+    qui ouvre la ligne suivante (R3, 18/12/2026)."""
     sp = string_width(" ", font, size)
     largeurs = {}
 
@@ -171,7 +172,7 @@ def envelopper(s, font, size, ms, width):
 
     lignes = CP.replier(jetons(s), tient, CP.TETE, texte=_lisible, espace=lambda j: j[2],
                         insecables=lambda j: [] if j[0] else CP.positions_insecables(j[1]),
-                        scinder=_scinder)
+                        scinder=_scinder, signes=lambda j: [] if j[0] else CP.positions_signes(j[1]), couper=_couper_signe)
     if RT.ACTIF is not None:                     # le relevé des gardes des notes (éteint : rien)
         RT.ACTIF.repli("riche", [texte_jetons(l) for l in lignes], font, size, width, jetons=lignes)
     return lignes
@@ -185,6 +186,13 @@ def _lisible(j):
 def _scinder(j, k):
     """Un jeton de texte coupé à son insécable ``k`` (le dernier recours du repli de secours) : (tête, queue)."""
     return [False, j[1][:k], True], [False, j[1][k + 1:], j[2]]
+
+
+def _couper_signe(j, k):
+    """(R3) Un jeton de texte coupé à son signe ``k`` par le dernier cran du repli de secours (une formule d'un seul tenant
+    plus large que la ligne) : (tête collée, queue) — le signe OUVRE la queue (convention ``TETE`` du texte riche, D1) ;
+    un segment composé (« $…$ ») ne se coupe jamais (``signes`` n'en donne aucun)."""
+    return [False, j[1][:k], False], [False, j[1][k:], j[2]]
 
 
 def texte_jetons(ligne):

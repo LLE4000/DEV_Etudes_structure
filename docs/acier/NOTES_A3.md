@@ -550,6 +550,18 @@ ligne passe par UN repli de secours : devant un « = », sinon à la dernière e
 une insécable — jamais dans un mot. Elle remplace `mise_en_page._replier_fin` (NA7) : les lignes de fin du
 récapitulatif passent par `Doc.wrap`, comme le reste.
 
+**Le dernier cran du repli de secours** (décision du bureau du 18/12/2026 : une note ne doit jamais être refusée parce
+qu'une formule ne tient pas dans sa colonne). Un poteau en flexion déviée (Mz,Ed et Vy,Ed saisis) faisait REFUSER sa note
+(« ne tient pas dans sa mise en page ») : deux formules d'un seul tenant, sans espace, « bLT = 0,5·aLT·λ̄0²·My,Ed/
+(χLT·Mpl,y,Rd)·Mz,Ed/Mpl,z,Rd » et « dLT = …·Mz,Ed/(Cmz·Mpl,z,Rd) », dépassaient leur colonne de 7 et 20 pt. Une telle
+formule se coupe désormais après un signe de produit (« · », « × ») du niveau de parenthèses le plus bas, puis, à défaut,
+après « / » ; le niveau suivant seulement si aucun signe du niveau plus bas ne laisse une tête qui tient ; jamais dans un
+nom (« Mpl,y,Rd » reste entier) ; le signe à la place que dit la fonction de repli (`Doc.wrap` : il finit la ligne ;
+`riche.envelopper` : il ouvre la suivante), la tête finit SA ligne et se relit collée à la suite. Une ligne qui tient ne
+passe jamais par ce cran : rien d'autre ne change (mesuré sur les 2 866 documents du corpus figé des notes : aucun texte
+ne dépassait sa ligne après le repli de secours, aucune note n'était refusée pour sa mise en page — les 27 refus du
+corpus sont des saisies invalides voulues par les suites).
+
 **Qui l'appelle** : chaque repli du kit — `Doc.wrap` (notes A3, notes du kit), `riche.envelopper` (texte riche),
 `tableau_calcul._couper` (la formule repliée d'un en-tête de tableau A3). Les substitutions de `riche.formule_calee`
 gardent leur méthode : des lignes de suite qui commencent par « = » (décision du bureau du 17/12/2026).
@@ -570,9 +582,12 @@ sinon sur leur propre ligne, au-dessus.
 *Où* : `ndc_pdf/coupures.py` ; `ndc_pdf/kit.py` (`Doc.wrap`, `fit`, `kv_rows`) ; `ndc_pdf/riche.py` (`envelopper`) ;
 `acier/note_a3/tableau_calcul.py` (`_couper`) ; `acier/note_a3/mise_en_page.py` (les lignes de fin du récapitulatif).
 *Preuves* : `tests/test_coupures.py` (la table des coupures, jouée contre la règle et contre le juge indépendant des
-gardes des notes, les désaccords voulus écrits un à un ; le repli de secours ; « sans coupure interdite, comme avant » ;
-six mutations) ; `tests/test_note_a3.py` § 15 ; `tests/test_troncatures.py` ; les gardes des notes
-(`tests/test_coupures_notes.py` : ses témoins, un par point d'écriture, et le plancher des coupures vues).
+gardes des notes, les désaccords voulus écrits un à un ; le repli de secours et son dernier cran — les deux formules du
+poteau en flexion déviée à la largeur réelle de leur colonne, le texte riche, « une ligne qui tient ne change pas » balayé
+de 60 à 420 pt, sa mutation ; « sans coupure interdite, comme avant » ; six mutations) ; `tests/test_note_a3.py` § 15 ;
+`tests/test_note_profil.py` § 12 (le poteau en flexion déviée : la note se fait, chaque texte dans son cadre ; le cran
+retiré, elle est refusée) ; `tests/test_troncatures.py` ; les gardes des notes (`tests/test_coupures_notes.py` : ses
+témoins, un par point d'écriture, et le plancher des coupures vues).
 
 ## Points propres au lot suivant
 

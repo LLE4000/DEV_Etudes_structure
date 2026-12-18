@@ -37,8 +37,16 @@ espaces, après « = » devant une formule, devant une relation, dans une courte
 
 LE REPLI DE SECOURS (D5), un seul : un GROUPE (des mots qu'aucune coupure permise ne sépare) plus large que la ligne se
 coupe devant un « = », sinon à la dernière espace ordinaire qui tient, sinon, en dernier recours, à une espace
-insécable posée à la main (celle où la règle couperait, de préférence) ; jamais dans un mot. Un mot seul plus large que
-sa ligne reste entier (il dépasse, comme avant : la mise en page qui le pose le relève).
+insécable posée à la main (celle où la règle couperait, de préférence) ; jamais dans un mot.
+LE DERNIER CRAN (décision R3 du chef de lot, 18/12/2026 : une note ne doit JAMAIS être refusée parce qu'une formule ne
+tient pas dans sa colonne) : une FORMULE d'un seul tenant, sans espace, plus large que sa ligne (« 0,5·aLT·λ̄0²·My,Ed/
+(χLT·Mpl,y,Rd)·Mz,Ed/Mpl,z,Rd » d'un poteau en flexion déviée) se coupe après un signe de produit (« · », « × ») du
+niveau de parenthèses le plus bas, puis, à défaut, après « / » — le niveau suivant seulement quand aucun signe du niveau
+plus bas ne laisse une tête qui tient ; jamais dans un nom (« Mpl,y,Rd », « χLT » n'ont pas de signe : ils restent
+entiers) ; le signe finit la ligne (``FIN`` : ``Doc.wrap``, les tableaux A3 — D1 ; ``TETE`` : il ouvre la suivante). Les
+deux morceaux restent COLLÉS (aucune espace ne s'ajoute entre eux s'ils se retrouvent sur une même ligne). Une ligne qui
+tient ne passe jamais par ce cran : elle ne change pas. Un mot sans signe plus large que sa ligne reste entier (il
+dépasse, comme avant : la mise en page qui le pose le relève).
 
 Bibliothèque standard seule (le paquet des notes, ``note.zip``, la porte au navigateur avec le reste de ``ndc_pdf``).
 """
@@ -53,6 +61,7 @@ _OPERATEURS_APRES = frozenset(("×", "/", "+", "−", "-", "*", "^"))
 _OPS_DANS = frozenset("×·/+−*^=")
 INSECABLES = "\u00a0\u202f"               # les espaces insécables posées à la main (U+00A0, U+202F fine) : elles lient
 _LIANTS = "\u00a0\u202f\u2009\u2060"      # (dans un nombre : les groupes de chiffres)
+PRODUITS, DIVISION = "·×", "/"             # (R3) les signes où le dernier cran du repli de secours coupe une formule
 
 # la liste FERMÉE des mots qui désignent un numéro (la règle 5, avec les sigles en capitales) : comparés en minuscules
 DESIGNATIONS = frozenset(("§", "ø", "n°", "tab.", "tableau", "figure", "fig.", "annexe", "art.", "eurocode", "classe"))
@@ -184,7 +193,8 @@ def lisible(t):
 
 
 # ------------------------------------------------------------------ un repli
-def replier(atomes, tient, convention=FIN, texte=None, espace=None, insecables=None, scinder=None):
+def replier(atomes, tient, convention=FIN, texte=None, espace=None, insecables=None, scinder=None, signes=None,
+            couper=None):
     """Les LIGNES (listes d'atomes) d'un texte replié selon la règle.
 
     ``atomes`` : les morceaux du texte dans l'ordre (``Doc.wrap`` : ses mots ; ``riche`` : ses jetons) ;
@@ -194,7 +204,10 @@ def replier(atomes, tient, convention=FIN, texte=None, espace=None, insecables=N
     « $L$/2 », n'en a pas : on ne coupe jamais là) ;
     ``insecables(atome)`` : les positions de ses espaces insécables (le dernier recours du repli de secours) ;
     ``scinder(atome, position)`` : (tête, queue), l'atome coupé à cette insécable (qui disparaît, comme une espace en
-    fin de ligne).
+    fin de ligne) ;
+    ``signes(atome)`` : les positions de ses signes de produit et de division (« · », « × », « / ») où le DERNIER CRAN du
+    repli de secours peut le couper (R3) ; ``couper(atome, position)`` : (tête, queue), l'atome coupé à ce signe, le signe
+    à sa place (``FIN`` : il finit la tête) et la tête COLLÉE à la queue (``espace(tête)`` faux).
 
     Le remplissage est glouton, comme avant, mais par GROUPES : les mots qu'aucune coupure permise ne sépare
     (``motif``) ; un groupe plus large que la ligne passe par le repli de secours (``secours``)."""
@@ -207,12 +220,17 @@ def replier(atomes, tient, convention=FIN, texte=None, espace=None, insecables=N
     groupes = grouper(atomes, convention, texte, espace)
     lignes, cur = [], []
     for g in groupes:
-        morceaux = [g] if tient(g) else secours(g, tient, convention, texte, espace, insecables, scinder)
-        for m in morceaux:
+        morceaux = [g] if tient(g) else secours(g, tient, convention, texte, espace, insecables, scinder, signes, couper)
+        for i, m in enumerate(morceaux):
             if cur and not tient(cur + m):
                 lignes.append(cur)
                 cur = []
             cur = cur + m
+            if i < len(morceaux) - 1 and not espace(m[-1]):
+                # (R3) la tête d'une formule coupée par le dernier cran finit SA ligne : la coupure vue est celle que le
+                # cran a choisie (le niveau de parenthèses le plus bas), jamais une autre que le remplissage recollerait
+                lignes.append(cur)
+                cur = []
     if cur:
         lignes.append(cur)
     return lignes
@@ -246,24 +264,27 @@ def grouper(atomes, convention=FIN, texte=None, espace=None):
     return groupes
 
 
-def secours(groupe, tient, convention=FIN, texte=None, espace=None, insecables=None, scinder=None):
+def secours(groupe, tient, convention=FIN, texte=None, espace=None, insecables=None, scinder=None, signes=None,
+            couper=None):
     """Le REPLI DE SECOURS (D5) d'un groupe plus large que la ligne : ses morceaux, chacun posé sur sa ligne. Il coupe
     devant un « = » (le dernier qui laisse une tête qui tient), sinon à la dernière espace ordinaire qui tient, sinon à
-    une espace insécable (de préférence là où la règle couperait) ; jamais dans un mot."""
+    une espace insécable (de préférence là où la règle couperait) ; jamais dans un mot — puis, DERNIER CRAN (R3), dans une
+    formule d'un seul tenant, après un signe de produit, puis de division, du niveau de parenthèses le plus bas
+    (``signes``, ``couper``) ; jamais dans un nom."""
     texte = texte or (lambda a: a)
     espace = espace or (lambda a: True)
     morceaux, reste = [], list(groupe)
     while not tient(reste):
-        coupe = _point_de_secours(reste, tient, convention, texte, espace, insecables, scinder)
+        coupe = _point_de_secours(reste, tient, convention, texte, espace, insecables, scinder, signes, couper)
         if coupe is None:
-            break                                # un mot seul plus large que la ligne : il reste entier
+            break                                # un mot seul plus large que la ligne, sans signe : il reste entier
         tete, reste = coupe
         morceaux.append(tete)
     morceaux.append(reste)
     return morceaux
 
 
-def _point_de_secours(reste, tient, convention, texte, espace, insecables, scinder):
+def _point_de_secours(reste, tient, convention, texte, espace, insecables, scinder, signes=None, couper=None):
     """(tête, reste) : la coupure de secours de ``reste`` ; None : aucune ne laisse une tête qui tient."""
     # 1. devant un « = » ; 2. à la dernière espace ordinaire qui tient
     ordinaires = [k for k in range(len(reste) - 1) if espace(reste[k])]
@@ -273,11 +294,9 @@ def _point_de_secours(reste, tient, convention, texte, espace, insecables, scind
                 continue
             if tient(reste[:k + 1]):
                 return reste[:k + 1], reste[k + 1:]
-    # 3. à une espace insécable, en dernier recours : de préférence là où la règle couperait
-    if insecables is None or scinder is None:
-        return None
+    # 3. à une espace insécable : de préférence là où la règle couperait
     candidats = []
-    for k, a in enumerate(reste):
+    for k, a in enumerate(reste if insecables is not None and scinder is not None else ()):
         positions = insecables(a)
         if not positions:
             continue
@@ -290,10 +309,40 @@ def _point_de_secours(reste, tient, convention, texte, espace, insecables, scind
             if tient(tete):
                 prefere = j + 1 < len(sous) and bool(sous[j]) and bool(sous[j + 1]) and permise(sous, j, convention)
                 candidats.append((prefere, k, j, tete, [queue_a] + reste[k + 1:]))
-    if not candidats:
+    if candidats:
+        candidats.sort(key=lambda c: (c[0], c[1], c[2]))
+        return candidats[-1][3], candidats[-1][4]
+    # 4. le DERNIER CRAN (R3) : dans une formule d'un seul tenant
+    if signes is None or couper is None:
         return None
-    candidats.sort(key=lambda c: (c[0], c[1], c[2]))
-    return candidats[-1][3], candidats[-1][4]
+    return _dernier_cran(reste, tient, texte, signes, couper)
+
+
+def _dernier_cran(reste, tient, texte, signes, couper):
+    """(R3) (tête, reste) : ``reste`` coupé DANS un atome, à un signe de produit (« · », « × »), puis de division
+    (« / »), du niveau de parenthèses le plus bas — compté sur le texte de ``reste`` depuis son début : une parenthèse
+    ouverte plus haut et fermée dans ``reste`` le fait descendre sous 0 — ; à un niveau donné, le dernier signe qui
+    laisse une tête qui tient ; le niveau suivant seulement si aucun ne le fait. Jamais au bord d'un atome (le signe y
+    serait seul), jamais ailleurs qu'à un signe (un nom, « Mpl,y,Rd », n'en a pas). None : aucun signe ne laisse une
+    tête qui tient (le mot reste entier)."""
+    candidats, prof = [], 0
+    for k, a in enumerate(reste):
+        t = texte(a)
+        permis = set(signes(a))
+        for j, ch in enumerate(t):
+            if ch in "([":
+                prof += 1
+            elif ch in ")]":
+                prof -= 1
+            elif j in permis and 0 < j < len(t) - 1:
+                candidats.append((prof, 0 if ch in PRODUITS else 1, k, j))
+    for niveau in sorted({c[:2] for c in candidats}):
+        for _p, _s, k, j in sorted((c for c in candidats if c[:2] == niveau), key=lambda c: (c[2], c[3]), reverse=True):
+            tete_a, queue_a = couper(reste[k], j)
+            tete = reste[:k] + [tete_a]
+            if tient(tete):
+                return tete, [queue_a] + reste[k + 1:]
+    return None
 
 
 # ------------------------------------------------------------------ le texte ordinaire (``Doc.wrap``, les tableaux A3)
@@ -305,15 +354,41 @@ def scinder_mot(mot, k):
     return mot[:k], mot[k + 1:]
 
 
+class Colle(str):
+    """(R3) La tête d'un mot coupé par le dernier cran du repli de secours : COLLÉE au morceau qui la suit — aucune
+    espace ne s'écrit entre eux s'ils se retrouvent sur une même ligne (le mot se relit tel qu'il était)."""
+
+
+def positions_signes(mot):
+    """(R3) Les signes de produit et de division d'un mot (« · », « × », « / ») : là où le dernier cran du repli de
+    secours peut le couper."""
+    return [k for k, c in enumerate(mot) if c in PRODUITS or c == DIVISION]
+
+
+def couper_mot(mot, k, convention=FIN):
+    """(R3) ``mot`` coupé à son signe ``k`` : (tête collée, queue) — le signe finit la tête (``FIN``) ou ouvre la queue
+    (``TETE``)."""
+    if convention == FIN:
+        return Colle(mot[:k + 1]), mot[k + 1:]
+    return Colle(mot[:k]), mot[k:]
+
+
+def joindre(mots):
+    """Le texte d'une ligne de mots : une espace entre deux mots, aucune après une tête collée (``Colle``)."""
+    return "".join(m + ("" if isinstance(m, Colle) else " ") for m in mots).strip()
+
+
 def lignes_texte(s, tient, convention=FIN):
     """Un texte ordinaire replié : ses lignes (textes), coupées aux seules espaces ordinaires que la règle permet (repli
-    de secours compris). ``tient(ligne)`` : ce texte tient-il dans la largeur ? (``Doc.wrap``)"""
+    de secours compris : son dernier cran coupe une formule d'un seul tenant à un signe, R3). ``tient(ligne)`` : ce texte
+    tient-il dans la largeur ? (``Doc.wrap``)"""
     mots = [m for m in s.split(" ") if m]
 
     def tient_mots(ms):
-        return tient(" ".join(ms).strip())
-    return [" ".join(l).strip() for l in replier(mots, tient_mots, convention, insecables=positions_insecables,
-                                                  scinder=scinder_mot)]
+        return tient(joindre(ms))
+    return [joindre(l) for l in replier(mots, tient_mots, convention, espace=lambda m: not isinstance(m, Colle),
+                                        insecables=positions_insecables, scinder=scinder_mot, signes=positions_signes,
+                                        couper=lambda m, k: couper_mot(m, k, convention))]
 
 
 def coupures_permises(s, convention=FIN):
