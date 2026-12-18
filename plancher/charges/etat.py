@@ -20,7 +20,7 @@ import json
 from typing import Dict, List, Optional, Tuple
 
 from acier import materiaux as MA
-from acier.formats import mm_fr
+from acier.formats import F, mm_fr, nb
 
 from . import bibliotheque as BIB
 from . import modele as M
@@ -195,8 +195,9 @@ def epaisseur_filiere(d: Dict) -> float:
 
 
 def _g(x: float) -> str:
-    """Un nombre écrit tel quel, virgule française (235 ; 225,5)."""
-    return f"{x:g}".replace(".", ",")
+    """Un nombre écrit tel quel, virgule française (235 ; 225,5) : ``acier.formats.nb``, composé à la virgule (lot DH,
+    K4.2 : plus de « {x:g} » rattrapé après coup)."""
+    return nb(x)
 
 
 def avis_f_enregistre(d: Dict, ep: float) -> Optional[str]:
@@ -224,7 +225,7 @@ def avis_f_enregistre(d: Dict, ep: float) -> Optional[str]:
     if fy >= f:
         return None
     src = MA.source(mat, ep, "lamine", "fy")             # « tableau 3.3 ANB (EN 10025-2:2004, S235JR), 16 < t ≤ 40 mm »
-    e_fr = f"{ep:g}".replace(".", ",")
+    e_fr = nb(ep)
     return (f"« {d['nom']} » : f = {_g(f)} N/mm² enregistré ; pour {e_fr} mm, la table donne {_g(fy)} "
             f"({src.split(' (')[0]}, {src.rsplit('), ', 1)[-1]}) : à vérifier.")
 
@@ -558,7 +559,7 @@ def appliquer_changements(etat: Dict, cas: Dict, changes: Dict, index: Dict) -> 
     for k, v in changes.items():
         if k == "L":
             pl["L"] = max(0.5, float(v) / 1e3)
-            faits.append(f"L = {pl['L']:.2f} m")
+            faits.append(f"L = {F(pl['L'], 2)} m")
         elif k == "sens":
             pl["sens"] = 2 if int(v) >= 2 else 1
             faits.append("sens porteur : " + ("appuis en haut et en bas" if pl["sens"] == 2 else "appuis à gauche et à droite"))
@@ -600,7 +601,7 @@ def _deplacer(etat, cas, obj, ref, d, index) -> List[str]:
         else:
             c["x"], c["y"] = round(x, 3), round(y, 3)
         cas["selection"] = f"{obj}:{ref}"
-        return [f"{ref} déplacé en x = {x:.2f} m, y = {y:.2f} m"]
+        return [f"{ref} déplacé en x = {F(x, 2)} m, y = {F(y, 2)} m"]
     if obj == "rep":
         e = index["empreintes"].get(ref)
         rp = cas["repartiteurs"].get(ref)
@@ -621,7 +622,7 @@ def _deplacer(etat, cas, obj, ref, d, index) -> List[str]:
         x, y = _vers_moteur(pl, sx, sy)
         f["x"], f["y"] = round(x, 3), round(y, 3)
         cas["selection"] = f"fil:{ref}"
-        return [f"filière {ref} déplacée en x = {x:.2f} m, y = {y:.2f} m"]
+        return [f"filière {ref} déplacée en x = {F(x, 2)} m, y = {F(y, 2)} m"]
     return []
 
 
@@ -636,7 +637,7 @@ def _champ(etat, cas, obj, ref, champ, v, index) -> List[str]:
             return [f"{ref} tourné à {c['angle']}°"]
         if champ.startswith("P."):
             c.setdefault("P", {})[champ[2:]] = float(v)
-            return [f"{ref}.{champ[2:]} = {float(v):g} kN"]
+            return [f"{ref}.{champ[2:]} = {nb(float(v))} kN"]
         if champ == "action":
             return _action_charge(cas, c, v)
     if obj == "charge":

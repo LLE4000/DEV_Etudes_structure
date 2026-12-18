@@ -91,11 +91,21 @@ def nouvel_etat() -> Dict:
     return e
 
 
+def _lu(x) -> str:
+    """Ce qu'un fichier donnait à la place d'une valeur, écrit pour le message de son refus : un nombre à la virgule
+    (C.nb), un texte entre guillemets — jamais la représentation de Python (« -20.0 », « 'abc' » ; lot DH, K4.2)."""
+    if x is None or isinstance(x, bool):
+        return "rien" if x is None else ("vrai" if x else "faux")
+    if isinstance(x, (int, float)):
+        return C.nb(x, 6) if math.isfinite(x) else "un nombre infini"
+    return f"« {x} »"
+
+
 def _nombre(x, ou: str, nul: bool = False):
     if x is None and nul:
         return None
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
-        raise ValueError(f"{ou} : nombre attendu, lu {x!r}")
+        raise ValueError(f"{ou} : nombre attendu, lu {_lu(x)}")
     return x
 
 
@@ -103,13 +113,13 @@ def _texte(x, ou: str) -> str:
     if x is None:
         return ""
     if not isinstance(x, str):
-        raise ValueError(f"{ou} : texte attendu, lu {x!r}")
+        raise ValueError(f"{ou} : texte attendu, lu {_lu(x)}")
     return x
 
 
 def _parmi(x, options, ou: str):
     if x not in options:
-        raise ValueError(f"{ou} : {x!r} n'est pas une valeur admise ({', '.join(map(str, options))})")
+        raise ValueError(f"{ou} : {_lu(x)} n'est pas une valeur admise ({', '.join(map(str, options))})")
     return x
 
 
@@ -617,17 +627,17 @@ def _saisie(etat: Dict, cas: Dict, ch: List, v) -> Optional[str]:
     return f"Champ inconnu : {'/'.join(map(str, ch))}"
 
 
+# l'écriture du champ « Parts C.1 », celle que le champ montre (operations.texte_parts_annexe_c) : la consigne des refus
+EXEMPLE_PARTS = OP.texte_parts_annexe_c({0: 0.5, 1: 0.25})
+
+
 def _parts(cas: Dict, s: str) -> Optional[str]:
-    """« Parts annexe C » : lues comme l'écran d'origine les lit ; un morceau qu'il ignorait en silence (la virgule
-    décimale « 0:0,5 » coupait le couple), un nombre illisible ou négatif sont REFUSÉS."""
-    ignores = OP.morceaux_ignores(s)
-    if ignores:
-        return (f"Parts annexe C : « {', '.join(ignores)} » sans « : » — écrire « 0:0.5 ; 1:0.25 » (couples séparés par "
-                f"« ; », décimales au point)")
+    """« Parts annexe C » : lues par ``operations.lire_parts_annexe_c`` — « 0:0,5 ; 1:0,25 », la virgule ou le point
+    décimal, l'ancienne écriture « 0:0.5, 1:0.25 » comprise (lot DH, K4.2) ; un couple illisible ou négatif est REFUSÉ."""
     try:
         parts = OP.lire_parts_annexe_c(s)
     except ValueError:
-        return f"Parts annexe C illisibles : « {s} » — écrire « 0:0.5 ; 1:0.25 »"
+        return f"Parts annexe C illisibles : « {s} » — écrire « {EXEMPLE_PARTS} » (couples « rang:part » séparés par « ; »)"
     if parts and any(k < 0 or p < 0 for k, p in parts.items()):
         return "Parts annexe C : rangs et parts positifs ou nuls"
     if parts:
@@ -635,7 +645,7 @@ def _parts(cas: Dict, s: str) -> Optional[str]:
         # « 0:0.6 ; 1:0.3 ; 2:0.1 » (somme 1,4) donnait 0,43 à l'élément chargé au lieu de 0,6, « 1:0.25 » ne lui laissait
         # rien, « 0:1 ; 3:1 » envoyait la charge trois éléments plus loin
         if parts.get(0, 0.0) <= 0.0:
-            return "Parts annexe C : la part de l'élément chargé (rang 0) est obligatoire et positive — écrire « 0:0.5 ; 1:0.25 »"
+            return f"Parts annexe C : la part de l'élément chargé (rang 0) est obligatoire et positive — écrire « {EXEMPLE_PARTS} »"
         rangs = sorted(parts)
         if rangs != list(range(len(rangs))):
             return f"Parts annexe C : rangs consécutifs à partir de 0 (lus : {', '.join(map(str, rangs))})"
@@ -644,7 +654,7 @@ def _parts(cas: Dict, s: str) -> Optional[str]:
         somme = parts[0] + 2.0 * sum(parts[k] for k in rangs[1:])
         if abs(somme - 1.0) > 0.01:
             return (f"Parts annexe C : part 0 + 2 × (somme des voisins) = {C.nb(somme, 3)}, il faut 1 — chaque voisin compte des "
-                    f"DEUX côtés (« 0:0.5 ; 1:0.25 » : 0,5 + 2 × 0,25 = 1)")
+                    f"DEUX côtés (« {EXEMPLE_PARTS} » : 0,5 + 2 × 0,25 = 1)")
     cas["plancher"]["hourdis"]["parts_annexe_C"] = {str(k): p for k, p in parts.items()} if parts else None
     return None
 
@@ -1066,7 +1076,7 @@ def _sec_hourdis(etat: Dict, cas: Dict) -> str:
     actif = h["etat"] in ("clavetes", "chapes") and bool(h["parts_annexe_C"])
     etat_parts = "Répartition <b>active</b>." if actif else ("Hourdis posés : la répartition ne s'applique pas." if h["parts_annexe_C"] else "")
     s += ('<div class="grp">Répartition entre éléments</div>'
-          + L("Parts C.1", C.texte(["plancher", "hourdis", "parts_annexe_C"], OP.texte_parts_annexe_c(h["parts_annexe_C"]), "0:0.5 ; 1:0.25"),
+          + L("Parts C.1", C.texte(["plancher", "hourdis", "parts_annexe_C"], OP.texte_parts_annexe_c(h["parts_annexe_C"]), EXEMPLE_PARTS),
               full=True, aide="Figure C.1 de l'EN 1168 transcrite par le bureau : « 0 » l'élément chargé, « 1 » chaque premier voisin… ; "
                               "vide : l'élément chargé porte tout.")
           + (C.aide(etat_parts) if etat_parts else "")
@@ -2414,7 +2424,7 @@ def _faire(etat: Dict, *saisies) -> Dict:
     for chemin, valeur in saisies:
         msg = modifier(etat, chemin, valeur)
         if msg:
-            raise ValueError(f"exemple : {'/'.join(map(str, chemin))} = {valeur!r} refusé : {msg}")
+            raise ValueError(f"exemple : {'/'.join(map(str, chemin))} = {_lu(valeur)} refusé : {msg}")
     return etat
 
 
@@ -2429,7 +2439,7 @@ def exemple(sorte: str = "hourdis") -> Dict:
         _faire(e, (["nom"], "C1 levage en rive"), (["plancher", "hourdis", "type_cat"], ET.TYPE_HOURDIS_GENERIQUE),
                (["plancher", "hourdis", "M_Rd"], "120"), (["plancher", "hourdis", "V_Rd"], "90"),
                (["plancher", "hourdis", "M_cr"], "60"), (["plancher", "hourdis", "p_loc_adm"], "1,5"),
-               (["plancher", "hourdis", "parts_annexe_C"], "0:0.5 ; 1:0.25"),
+               (["plancher", "hourdis", "parts_annexe_C"], EXEMPLE_PARTS),
                (["charges", "+engin"], gabs[0]))
         for j in range(4):
             _faire(e, (["charges", 0, "P", j], 45 + 5 * j))

@@ -138,6 +138,21 @@ Les parts de l'annexe C ne sont pas un paramètre global mais une donnée du hou
 (`parts_annexe_C = {0: part de l'élément chargé, 1: chaque premier voisin, …}`), fournies par le
 bureau après transcription de la figure C.1 ; `None` = l'élément chargé porte tout.
 
+**Le champ « Parts C.1 » du site** (lot DH, K4.2 ; décision du bureau du 16/12/2026 : les nombres à la française) s'écrit
+`0:0,5 ; 1:0,25` — des couples « rang:part » séparés par « ; », la part à la virgule, telle que l'état la garde
+(`operations.texte_parts_annexe_c`, jusqu'à six décimales comme un champ numérique). Il se lit avec « , » ou « . » comme
+virgule décimale (`operations.lire_parts_annexe_c`) ; l'ANCIENNE écriture `0:0.5, 1:0.25` (couples séparés par « , »,
+parts au point : celle de l'écran Streamlit et des notes enregistrées avant) reste lue, à l'identique — une note enregistrée
+garde ses parts dans l'état (`{"0": 0.5, "1": 0.25}`) et s'ouvre et calcule sans changement. Un couple illisible est refusé,
+nommé. Écart nommé avec l'écran Streamlit, qui lisait « 0:0,5 » comme {0: 0} (la virgule coupait le couple, en silence) :
+`tests/test_charges_plancher_parite.py`.
+
+**γG et γQ (décision du bureau du 02/11/2026)** : quand la résistance est une valeur de CALCUL, les efforts sont pris à
+l'ELU avec γG = 1,35 sur les poids propres et γQ = 1,5 sur les charges de chantier (P-2 de l'étude) ; la note l'écrit en
+page 2 sans y citer la décision ni sa date (lot DH, étape 3 : aucun repère interne dans une note) — c'est ici qu'elle
+est écrite. Les deux valeurs sont composées à la virgule par `acier.formats.nb` au moment où la phrase de la méthode
+s'écrit (`methode.SECTIONS`) ; `tests/test_audit_plancher.py` (PL-E14) lit la page 2 du PDF rendu.
+
 ## 5 · Ce qui reste à transcrire avant un usage en production
 
 1. **k du Heft 240** (largeur efficace en flexion) : sans lui, une charge concentrée sur une dalle
@@ -435,9 +450,9 @@ des bords, prédalle sans étais) ; la parité avec l'écran Streamlit reste au 
 | PL-E16 | Une valeur NaN (requête forgée) passait la borne puis plantait le résultat | trace Python → « Nombre illisible », note intacte (dans `api_web/plancher._lire` ; la même garde manque à `api_web/commun.lire_nombre`, commun à tous les modules) |
 | PL-E18 | Fiche MRT 2150 : « semelles aux coins de l'emprise » alors que les positions (±2,35 ; ±2,52) m ne reproduisent pas l'emprise citée de 5,55 × 5,19 m | la note de la fiche écrit les positions, l'écart et « à confirmer sur la fiche du constructeur » (les positions ne sont pas changées : la brochure n'est pas dans le dépôt, et les cas gelés les emploient) |
 | F13 | Fenêtre d'un élément chapé : « γ_c » pour le poids volumique de la chape (γ_c est le coefficient du béton, 1,5) | « (g + γ_b·e)·b », 25 lu dans `Chape.gamma` |
-| PL-E14 | Note PDF : « y = 3.74 m », « γQ = 1.5 », « 100% », « clavetes », « .. », « DONNÉES MANQUANTES » pour un refus P-7, « tranchant 100 % » écrit en dur | la mise à la française de l'écran devient `methode.a_la_francaise`, source unique de l'écran, de la vue Détail et de la note ; « clavetés » ; « HORS PÉRIMÈTRE » pour un refus qui n'est pas une donnée absente ; la légende lit la part du tranchant retenue |
+| PL-E14 | Note PDF : « y = 3.74 m », « γQ = 1.5 », « 100% », « clavetes », « .. », « DONNÉES MANQUANTES » pour un refus P-7, « tranchant 100 % » écrit en dur | la mise à la française de l'écran devient `methode.a_la_francaise`, source unique de l'écran, de la vue Détail et de la note ; « clavetés » ; « HORS PÉRIMÈTRE » pour un refus qui n'est pas une donnée absente ; la légende lit la part du tranchant retenue. **RÉCIDIVE** (lot DH, 18/12/2026) : la page 2 imprimait encore « γG = 1.35 et γQ = 1.5 » — la méthode n'y passait pas par le convertisseur, et le contrôle relisait le convertisseur sur une phrase recopiée. Corrigé à la SOURCE : le moteur compose ses textes à la virgule (`acier.formats.F` et `nb`) ; `a_la_francaise` reste un filet qui ne change plus rien (contrôlé) ; le contrôle lit le PDF rendu (pages 1 et 2 de trois notes, la règle du point des gardes) |
 | PL-E15 | Fichier non JSON : message de Python en anglais ; « proposer une filière » sans appui en défaut : « (0 essais) » | « Fichier illisible : ce n'est pas un fichier JSON… » ; « Aucun appui en défaut : rien à proposer. » (sur le site : `operations.py` reste mot pour mot l'écran d'origine) |
-| PL-E19 | Texte P-3 « sans partage par les joints » même quand 30 % partaient aux voisins | « 70 % … les 30 % restants aux voisins selon les parts de l'annexe C » ; part 1 : le texte d'origine (cas gelés) |
+| PL-E19 | Texte P-3 « sans partage par les joints » même quand 30 % partaient aux voisins | « 70 % … les 30 % restants aux voisins selon les parts de l'annexe C » ; part 1 : le texte d'origine, « 100 % » composé à la source (lot DH, K4.2 : les cas gelés `ref_chp.json` suivent) |
 
 Où vit chaque correction : `plancher/charges/modele.py` (`portee_calcul`, `raideur`, `rho_ly` / `rho_lz` / `rho_l`,
 `gamma_revetement`), `plancher/charges/resistances.py` (`contour_u1`, bornes de bord de `poinconnement` et

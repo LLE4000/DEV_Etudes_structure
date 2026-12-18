@@ -9,6 +9,8 @@ est pris de mémoire : les valeurs citées sont celles du code (défauts de
 import re
 from typing import Dict, List, Tuple
 
+from acier import formats as FMT
+
 from .parametres import DEFAUT
 
 _DECIMALE = re.compile(r"(= ?-?\d+)\.(\d+)")
@@ -39,9 +41,12 @@ SECTIONS: List[Dict] = [
          "charge surfacique d'un stock ; charges déjà présentes sur le plancher (EN 1991-1-6 §4.11).",
          "Les efforts sollicitants comptent les poids propres. G = poids propres de l'élément et de la couche de "
          "compression ; Q = charges présentes et charges concentrées multipliées par φ.",
+         # (lot DH, K4.2 : γG et γQ écrits à la virgule au moment où la phrase se compose — « 1.35 » s'imprimait tel quel
+         #  en page 2 de la note ; la phrase est retouchée UNE fois, et sa référence interne en sort, sans changer le
+         #  sens : la décision du bureau qui fixe ces deux valeurs est écrite dans docs/plancher/CHARGES_PLANCHER.md)
          f"Quand la résistance est une valeur de CALCUL (M_Rd, V_Rd d'un catalogue, EN 1992-1-1 pour les effets "
-         f"locaux, EN 1993 pour une filière ou un plateau) : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, avec γG = {DEFAUT.gamma_G:g} "
-         f"et γQ = {DEFAUT.gamma_Q:g} (P-2, tranché par le bureau le 02/11/2026). Quand elle est une valeur "
+         f"locaux, EN 1993 pour une filière ou un plateau) : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, avec γG = {FMT.nb(DEFAUT.gamma_G)} "
+         f"et γQ = {FMT.nb(DEFAUT.gamma_Q)}. Quand elle est une valeur "
          "ADMISSIBLE de service (catalogue en service, méthode aux contraintes admissibles de l'application "
          "pour les dalles) : coefficients 1 sur G et Q.",
      ]},
@@ -63,7 +68,7 @@ SECTIONS: List[Dict] = [
          "Chaque élément reçoit la part de l'empreinte qui le recouvre (règle du levier). La flexion se partage "
          "avec les voisins selon la figure C.1 de l'EN 1168 seulement si le bureau a transcrit les parts et si "
          "les joints sont clavetés ou le plancher chapé ; sinon l'élément chargé porte tout.",
-         f"Effort tranchant : {DEFAUT.part_tranchant_element:.0%} de la réaction d'appui de chaque charge "
+         f"Effort tranchant : {FMT.F(DEFAUT.part_tranchant_element * 100, 0)}\u00a0% de la réaction d'appui de chaque charge "
          "concentrée reste sur l'élément chargé, sans partage par les joints (P-3) ; une part plus petite, si le "
          "bureau la retient, ne quitte l'élément chargé que vers des voisins qui reçoivent une part de l'annexe C — "
          "sans eux, la réaction reste entière. L'annexe C répartit la "

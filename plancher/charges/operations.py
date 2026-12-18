@@ -10,7 +10,8 @@ fasse exactement ce que fait l'écran d'origine :
   et le bouton « Appliquer la proposition » de ``_carte_resultat``) ;
 - ``fiche_engin`` : la fiche d'engin du formulaire « Nouvelle fiche d'engin » (``_dialogue_bibliotheque``) ;
 - ``fiche_repartiteur`` : la fiche du formulaire « Nouvel élément de répartition » (``_nouvel_element``) ;
-- ``lire_parts_annexe_c`` / ``texte_parts_annexe_c`` : le champ « Parts annexe C » (``_parts_annexe_c``) ;
+- ``lire_parts_annexe_c`` / ``texte_parts_annexe_c`` : le champ « Parts annexe C » (``_parts_annexe_c``), ÉCART NOMMÉ
+  avec l'écran d'origine : le site l'écrit et le lit à la française (« 0:0,5 ; 1:0,25 », lot DH, K4.2) ;
 - ``resume_plancher``, ``barres``, ``non_verifies``, ``total_charges``, ``appuis_engin``, ``balayage`` : les résumés
   et les tableaux que l'écran compose (``_resume_plancher``, ``_carte_resultat``, ``_etape_charges``, ``_balayage``).
 
@@ -22,7 +23,10 @@ saisie que l'écran d'origine ramenait en silence à une valeur fausse.
 
 Module PUR : bibliothèque standard et ce paquet (numpy par le moteur).
 """
+import re
 from typing import Dict, List, Optional, Sequence, Tuple
+
+from acier.formats import nb
 
 from . import bibliotheque as BIB
 from . import etat as ET
@@ -130,27 +134,36 @@ def legende_balayage(b: Dict) -> str:
 
 
 # ---------------------------------------------------------------- parts de l'annexe C
+# le champ « Parts C.1 » du site (lot DH, K4.2 ; décision du bureau du 16/12/2026 : les nombres à la française) : des
+# couples « rang:part » séparés par « ; », la part écrite à la virgule — « 0:0,5 ; 1:0,25 ». L'écran d'origine écrivait et
+# lisait « 0:0.5, 1:0.25 » (couples séparés par « , », parts au point), et lisait « 0:0,5 » comme {0: 0} — la virgule
+# décimale coupait le couple, en silence : ÉCART NOMMÉ, tenu par tests/test_charges_plancher_parite.py
+_COUPLE = re.compile(r"(\d+)\s*:\s*(-?\d+(?:[.,]\d+)?)")
+_ENTRE_COUPLES = re.compile(r",(?=\s*\d+\s*:)")          # l'ancienne écriture : « , » avant le couple suivant
+
+
 def lire_parts_annexe_c(s: str) -> Optional[Dict[int, float]]:
-    """Le champ « Parts annexe C » lu comme l'écran d'origine le lit : couples « k:part » séparés par « , » ou « ; ».
-    Un morceau sans « : » est IGNORÉ (« 0:0,5 » devient {0: 0.0}, la virgule décimale coupant le couple : défaut de
-    l'écran d'origine, que le site refuse) ; deux « : » ou un nombre illisible lèvent ValueError."""
+    """Le champ « Parts C.1 » lu : couples « rang:part » séparés par « ; », chaque part écrite avec « , » ou « . » comme
+    virgule décimale (« 0:0,5 ; 1:0,25 », « 0:0.5 ; 1:0.25 ») ; l'ANCIENNE écriture (« 0:0.5, 1:0.25 », couples séparés
+    par « , » — celle de l'écran d'origine et des notes enregistrées avant) reste lue, à l'identique. Un couple illisible
+    (sans « : » ou avec deux, un rang ou une part qui n'est pas un nombre) lève ValueError ; un champ vide rend None."""
     s = s.strip()
+    morceaux = s.split(";") if ";" in s else _ENTRE_COUPLES.split(s)
     parts = {}
-    for morceau in s.replace(";", ",").split(","):
-        if ":" in morceau:
-            k, v = morceau.split(":")
-            parts[int(k.strip())] = float(v.strip().replace(",", "."))
+    for morceau in (m.strip() for m in morceaux):
+        if not morceau:
+            continue
+        m = _COUPLE.fullmatch(morceau)
+        if not m:
+            raise ValueError(f"« {morceau} » n'est pas un couple « rang:part »")
+        parts[int(m.group(1))] = float(m.group(2).replace(",", "."))
     return parts or None
 
 
-def morceaux_ignores(s: str) -> List[str]:
-    """Les morceaux non vides que ``lire_parts_annexe_c`` ignore en silence (sans « : »)."""
-    return [m.strip() for m in s.strip().replace(";", ",").split(",") if m.strip() and ":" not in m]
-
-
 def texte_parts_annexe_c(parts: Optional[Dict]) -> str:
-    """Le texte affiché dans le champ (« 0:0.5, 1:0.25 »)."""
-    return ", ".join(f"{k}:{v}" for k, v in (parts or {}).items())
+    """Le texte du champ : « 0:0,5 ; 1:0,25 » — chaque part telle que l'état la garde (``acier.formats.nb``, jusqu'à six
+    décimales, comme un champ numérique : jamais moins que la valeur gardée)."""
+    return " ; ".join(f"{k}:{nb(v, 6)}" for k, v in (parts or {}).items())
 
 
 # ---------------------------------------------------------------- fiches ajoutées
