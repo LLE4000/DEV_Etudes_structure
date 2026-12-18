@@ -324,8 +324,11 @@ def lignes(R: Resultat, c: Verification) -> list:
             + [Texte(message(m)) for m in textes])
 
 
-# (NA4 7/7) le nom d'un fichier du classeur dans un message du moteur : ses mots dans la note
-CLASSEURS = {"DEVERSEMENTCAD": "le classeur du déversement"}
+# (NA4 7/7) le nom d'un fichier du classeur dans un message du moteur : ses mots dans la note. (Lot DH, K2.4 ; décision du
+# 17/12/2026) le nom est remplacé AVEC sa préposition, dans cet ordre : « la feuille S355 de DEVERSEMENT_CAD » s'écrivait
+# « … de le classeur du déversement » ; jamais une correction générale « de le → du » (elle toucherait « de le calculer »).
+# L'écran garde le message du moteur (l'outil du bureau, qui connaît ce fichier).
+CLASSEURS = {"de DEVERSEMENTCAD": "du classeur du déversement", "DEVERSEMENTCAD": "le classeur du déversement"}
 
 
 def message(m: str) -> str:

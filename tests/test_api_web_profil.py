@@ -2000,7 +2000,7 @@ def conditions_c3():
     out.append(("C3 — les textes inutiles ou faux sont RETIRÉS de la saisie : « 1,33 avec le vent » (sans source), la case « Tolérance de 5 % » "
                 "(13.2 point 5), « k paramètres à confirmer », les aides qui redisaient une infobulle (Charges, Appuis, Maintiens, Efforts), l'aide "
                 "de u fausse (« 2 console »)", not restes, restes))
-    out.append(("C3 — l'aide de u : 13.3 (1 ; 0,80 ; 0,65 ; console : 2,1·L déjà proposé, u = 1) ; « Méthode affichée » (mise à jour 1, § 1.3 — "
+    out.append(("C3 — l'aide de u : ses valeurs, doc p. 16 (1 ; 0,80 ; 0,65 ; console : 2,1·L déjà proposé, u = 1) ; « Méthode affichée » (mise à jour 1, § 1.3 — "
                 "le harnais suit : « Note (toutes les barres) » avant) ; le champ L_z vide dit « auto · 3,00 » (lot DH, K5.2) et son origine au survol",
                 html.unescape(d0).count(M.AIDE_U) == 2 and "Méthode affichée" in d0
                 and 'placeholder="auto · 3,00"' in d0 and "Vide : le plus long tronçon entre sections tenues." in html.unescape(d0), ""))

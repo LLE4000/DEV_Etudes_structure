@@ -97,19 +97,22 @@ INTRODUCTIONS = (("auto", "auto", "Le type que le module déduit de la géométr
                  ("b", "b", "(b) Transmise d'une semelle à l'autre."),
                  ("c", "c", "(c) Près d'une extrémité non raidie."))
 CONTACTS = (("oui", "oui"), ("non", "non"), ("inconnu", "inconnu"))
-AIDE_CONTACT = "Type (c) : le dispositif de chargement garde-t-il s_s en suivant la rotation d'extrémité ? (8.2)"
+# (lot DH, K4.8/K2.4 ; décision du 17/12/2026) les infobulles ne citent plus un paragraphe du brief interne (« 13.3 », « 7.7 »,
+# « 8.2 » : écrits nus, des nombres à point décimal ; avec « § », un faux article de norme) : le sens reste ; u et la console
+# gardent la source de leurs valeurs, la page de la documentation des classeurs (« doc p. 16 », comme « doc p. 4 » plus bas)
+AIDE_CONTACT = "Type (c) : le dispositif de chargement garde-t-il s_s en suivant la rotation d'extrémité ?"
 TORSIONS = (("fourche", "Fourche"), ("encastre", "Encastré"))
 DETAIL_APPUIS = (("identiques", "Identiques"), ("un_par_un", "Un par un", "s_s, c et la torsion appui par appui."))
 N_MODES = (("constant", "constant"), ("troncons", "par tronçon"))
 COURBES_AXE = (("", "norme"), ("a", "a"), ("b", "b"), ("c", "c"))
 AIDE_COURBE = "Courbe du fascicule (doc p. 4) : le tableau n'en donne pas pour ce profil."
-AIDE_U = "13.3 : 1 articulé ; 0,80 encastré–articulé ; 0,65 bi-encastré ; console : déjà 2,1·L proposé (u = 1)."
+AIDE_U = "Valeurs de u (doc p. 16) : 1 articulé ; 0,80 encastré–articulé ; 0,65 bi-encastré ; console : 2,1·L déjà proposé (u = 1)."
 # l'origine d'une longueur de flambement proposée (moteur._longueurs_rendues, « origine ») : la fin de l'aide du champ vide
-ORIGINES = {"portee": "la portée", "troncon": "le plus long tronçon entre sections tenues", "console": "2,1 × la console (13.3)",
+ORIGINES = {"portee": "la portée", "troncon": "le plus long tronçon entre sections tenues", "console": "2,1 × la console (doc p. 16)",
             "debord": "la barre entière (débord)"}
 AIDE_REGULIERS = ("« 8 » : 8 maintiens complets, réguliers entre les bouts de la barre ; « 8 2 20 » : entre 2 et 20 m. "
                   "Ceux qui y étaient sont remplacés.")
-AIDE_NEGLIGE = "Négligé dans M_cr (variante belge du déversement, 7.7) ; il reste compté au flambement."
+AIDE_NEGLIGE = "Négligé dans M_cr (variante belge du déversement) ; il reste compté au flambement."
 AIDE_DEBORDS = "Porte-à-faux au-delà du premier et du dernier appui (m). Les abscisses partent du bout gauche de la barre."
 AIDE_COURTE_DUREE = "De courte durée (moins d'un mois) : règle belge de courte durée avec la neige et le vent (tableau A1.1 ANB, note 3)."
 AIDE_REGLE_COURTE = "ψ₀ = 0,3 entre la neige et le vent (tableau A1.1 ANB, note 3, mise en œuvre restreinte du module)."
