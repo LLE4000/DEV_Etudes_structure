@@ -20,9 +20,10 @@ import json
 from typing import Dict, List, Optional, Tuple
 
 from acier import materiaux as MA
-from acier.formats import mm_fr
+from acier.formats import F, mm_fr, nb
 
 from . import bibliotheque as BIB
+from . import ecriture as EC
 from . import modele as M
 from . import repartiteurs as RP
 from .parametres import Parametres
@@ -195,8 +196,9 @@ def epaisseur_filiere(d: Dict) -> float:
 
 
 def _g(x: float) -> str:
-    """Un nombre écrit tel quel, virgule française (235 ; 225,5)."""
-    return f"{x:g}".replace(".", ",")
+    """Un nombre écrit tel quel, virgule française (235 ; 225,5) : ``acier.formats.nb``, composé à la virgule (lot DH,
+    K4.2 : plus de « {x:g} » rattrapé après coup)."""
+    return nb(x)
 
 
 def avis_f_enregistre(d: Dict, ep: float) -> Optional[str]:
@@ -224,7 +226,7 @@ def avis_f_enregistre(d: Dict, ep: float) -> Optional[str]:
     if fy >= f:
         return None
     src = MA.source(mat, ep, "lamine", "fy")             # « tableau 3.3 ANB (EN 10025-2:2004, S235JR), 16 < t ≤ 40 mm »
-    e_fr = f"{ep:g}".replace(".", ",")
+    e_fr = nb(ep)
     return (f"« {d['nom']} » : f = {_g(f)} N/mm² enregistré ; pour {e_fr} mm, la table donne {_g(fy)} "
             f"({src.split(' (')[0]}, {src.rsplit('), ', 1)[-1]}) : à vérifier.")
 
@@ -495,10 +497,11 @@ def contexte_dessin(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) -> 
              "affichage": {"y": "en travers des éléments", "x": "dans le sens porteur"}},
             {"key": k + ".action", "lab": "Action", "type": "s", "options": ["—", "Supprimer"]}]}
     if pl["type"] == "hourdis":
-        cote = f"{pl['hourdis']['n_elements']} × {pl['hourdis']['b_element']:.2f} = {plancher.B:.2f} m".replace(".", ",")
+        # (lot DH, K5.3c : la largeur d'un élément est la SAISIE, relue telle que saisie ; la largeur totale, un produit)
+        cote = f"{pl['hourdis']['n_elements']} × {EC.saisie(pl['hourdis']['b_element'], 2)} = {F(plancher.B, 2)} m"
         valeurs["n_elements"] = int(pl["hourdis"]["n_elements"])
     else:
-        cote = f"largeur {plancher.B:.2f} m".replace(".", ",")
+        cote = f"largeur {EC.saisie(pl[pl['type']]['largeur'], 2)} m"
     return {"L": plancher.L, "B": plancher.B, "sens": pl.get("sens", 1), "type": pl["type"], "elements": elements,
             "joints": plancher.joints() if pl["type"] == "predalle" else [], "engins": engins, "charges": charges,
             "plateaux": plateaux, "filieres": filieres, "selection": cas.get("selection"), "options": cas.get("options", {}),
@@ -529,7 +532,8 @@ def contexte_coupe(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) -> D
     return {"type": "hourdis" if pl["type"] == "hourdis" else "dalle", "h": float(pl[pl["type"]]["h"]), "chape": chape,
             "b_element": els[0].largeur if els else 1.2, "voisins": voisins, "nom_element": voisins[1],
             "plateau": {"A": plat.A, "t": plat.t} if plat else None, "semelle": e.a if e else 0.15,
-            "P": (e.P * e.phi) if e else 0.0, "a_eff": pt.get("a") if pt else None, "taux": taux.get(voisins[1], 0.0) or 0.0,
+            "P": (e.P * e.phi) if e else 0.0, "P_saisi": e.P if e else 0.0, "phi": e.phi if e else 1.0,
+            "a_eff": pt.get("a") if pt else None, "taux": taux.get(voisins[1], 0.0) or 0.0,
             "joints_predalle": pl["type"] == "predalle"}
 
 
@@ -558,7 +562,7 @@ def appliquer_changements(etat: Dict, cas: Dict, changes: Dict, index: Dict) -> 
     for k, v in changes.items():
         if k == "L":
             pl["L"] = max(0.5, float(v) / 1e3)
-            faits.append(f"L = {pl['L']:.2f} m")
+            faits.append(f"L = {EC.saisie(pl['L'], 2)} m")
         elif k == "sens":
             pl["sens"] = 2 if int(v) >= 2 else 1
             faits.append("sens porteur : " + ("appuis en haut et en bas" if pl["sens"] == 2 else "appuis à gauche et à droite"))
@@ -595,12 +599,14 @@ def _deplacer(etat, cas, obj, ref, d, index) -> List[str]:
             sx, sy = _vers_ecran(pl, c["x"], c["y"])
         sx, sy = d.get("sx", sx), d.get("sy", sy)
         x, y = _vers_moteur(pl, sx, sy)
+        # (lot DH, K5.3c) le toast relit la position GARDÉE (au millimètre), telle que le champ la montre
+        x, y = round(x, 3), round(y, 3)
         if c["type"] == "surfacique":
-            c["x0"], c["y0"] = round(x, 3), round(y, 3)
+            c["x0"], c["y0"] = x, y
         else:
-            c["x"], c["y"] = round(x, 3), round(y, 3)
+            c["x"], c["y"] = x, y
         cas["selection"] = f"{obj}:{ref}"
-        return [f"{ref} déplacé en x = {x:.2f} m, y = {y:.2f} m"]
+        return [f"{ref} déplacé en x = {EC.saisie(x, 2)} m, y = {EC.saisie(y, 2)} m"]
     if obj == "rep":
         e = index["empreintes"].get(ref)
         rp = cas["repartiteurs"].get(ref)
@@ -611,7 +617,7 @@ def _deplacer(etat, cas, obj, ref, d, index) -> List[str]:
         x, y = _vers_moteur(pl, sx, sy)
         rp["dx"], rp["dy"] = round(x - e.x, 3), round(y - e.y, 3)
         cas["selection"] = f"rep:{ref}"
-        return [f"plateau sous {ref} décalé de {rp['dx'] * 1e3:.0f} / {rp['dy'] * 1e3:.0f} mm"]
+        return [f"plateau sous {ref} décalé de {EC.saisie(rp['dx'] * 1e3)} / {EC.saisie(rp['dy'] * 1e3)} mm"]
     if obj == "fil":
         f = next((f for f in cas.get("filieres", []) if f["id"] == ref), None)
         if not f:
@@ -621,7 +627,7 @@ def _deplacer(etat, cas, obj, ref, d, index) -> List[str]:
         x, y = _vers_moteur(pl, sx, sy)
         f["x"], f["y"] = round(x, 3), round(y, 3)
         cas["selection"] = f"fil:{ref}"
-        return [f"filière {ref} déplacée en x = {x:.2f} m, y = {y:.2f} m"]
+        return [f"filière {ref} déplacée en x = {EC.saisie(f['x'], 2)} m, y = {EC.saisie(f['y'], 2)} m"]
     return []
 
 
@@ -636,7 +642,7 @@ def _champ(etat, cas, obj, ref, champ, v, index) -> List[str]:
             return [f"{ref} tourné à {c['angle']}°"]
         if champ.startswith("P."):
             c.setdefault("P", {})[champ[2:]] = float(v)
-            return [f"{ref}.{champ[2:]} = {float(v):g} kN"]
+            return [f"{ref}.{champ[2:]} = {nb(float(v))} kN"]
         if champ == "action":
             return _action_charge(cas, c, v)
     if obj == "charge":

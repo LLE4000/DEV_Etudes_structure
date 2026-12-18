@@ -35,6 +35,7 @@ from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
 
 from . import dessin as DS
+from . import ecriture as EC
 from . import etat as ET
 from . import methode as ME
 from . import resistances as RS
@@ -97,8 +98,9 @@ def _pct(t) -> str:
 
 
 def _g(x) -> str:
-    """Un nombre écrit tel quel, à la française (1,4)."""
-    return f"{x:g}".replace(".", ",")
+    """Une valeur SAISIE écrite telle que l'état la garde (1,4) : ``ecriture.saisie`` (lot DH, K5.3c ; « {x:g} » rattrapé
+    après coup par un remplacement du point)."""
+    return EC.saisie(x, 0)
 
 
 def _src(s) -> str:
@@ -106,11 +108,14 @@ def _src(s) -> str:
     return (str(s or "").strip().rstrip(".") or "—")
 
 
-def _val(x) -> str:
+def _val(x, saisie: bool = False) -> str:
+    """Un nombre d'une ligne de vérification : deux décimales sous 10, une au-delà ; une valeur SAISIE (``saisie``, que le
+    moteur nomme : la résistance du catalogue, M_cr, p_adm) au moins à cette précision, telle que l'état la garde."""
     if x is None:
         return "—"
     if isinstance(x, (int, float)):
-        return _fmt(x, 2 if abs(x) < 10 else 1)
+        nd = 2 if abs(x) < 10 else 1
+        return EC.saisie(x, nd) if saisie else _fmt(x, nd)
     return str(x)
 
 
@@ -145,7 +150,7 @@ class Calcul:
         pl, p = self.cas["plancher"], self.plancher
         if pl["type"] == "hourdis":
             h = pl["hourdis"]
-            ch = (f" + couche de compression {h['chape']['epaisseur'] * 1e3:.0f} mm (fck(t) {h['chape']['fck_t']:g} MPa)"
+            ch = (f" + couche de compression {EC.saisie(h['chape']['epaisseur'] * 1e3)} mm (fck(t) {EC.saisie(h['chape']['fck_t'])} MPa)"
                   if h.get("chape", {}).get("oui") else "")
             typ = (h.get("type_cat") or "").split(" · ")[0] or "Hourdis"
             if not typ.lower().startswith("hourdis"):
@@ -156,33 +161,38 @@ class Calcul:
             _, lm, _, lv = ME.libelles_efforts("hourdis", rh["nature"])
             avec = (" (avec chape)" if rh["M_avec_chape"] and rh["V_avec_chape"] else " (M avec chape, V nu)" if rh["M_avec_chape"]
                     else " (V avec chape, M nu)" if rh["V_avec_chape"] else "")
-            return (f"{typ}{ch} · L {_fmt(p.L)} m · {h['n_elements']} × {_fmt(h['b_element'])} m · "
-                    f"h {h['h'] * 1e3:.0f} mm · {ETATS_H.get(h.get('etat', ''), h.get('etat', ''))} · {lm} {_fmt(rh['M_Rd'], 1)} kN·m, "
-                    f"{lv} {_fmt(rh['V_Rd'], 1)} kN par élément ({h.get('nature', 'Rd')}){avec} · "
-                    f"g {_fmt(h['g'], 2)} + présentes {_fmt(pl['q_presentes'], 2)} kN/m²")
+            # (lot DH, K5.3c : chaque valeur SAISIE relue telle que l'état la garde — « L 7,33 m » pour 7,325)
+            return (f"{typ}{ch} · L {EC.saisie(pl['L'], 2)} m · {h['n_elements']} × {EC.saisie(h['b_element'], 2)} m · "
+                    f"h {EC.saisie(h['h'] * 1e3)} mm · {ETATS_H.get(h.get('etat', ''), h.get('etat', ''))} · {lm} {EC.saisie(rh['M_Rd'], 1)} kN·m, "
+                    f"{lv} {EC.saisie(rh['V_Rd'], 1)} kN par élément ({h.get('nature', 'Rd')}){avec} · "
+                    f"g {EC.saisie(h['g'], 2)} + présentes {EC.saisie(pl['q_presentes'], 2)} kN/m²")
         d = pl[pl["type"]]
-        extra = f" · prédalle {_fmt(d['b_predalle'])} m, joints {'armés' if d.get('joints_armes') else 'non armés'}" if pl["type"] == "predalle" else ""
-        return (f"{TYPES[pl['type']]} · L {_fmt(p.L)} m · largeur {_fmt(d['largeur'])} m · h {d['h'] * 1e3:.0f} mm, d {d['d'] * 1e3:.0f} mm · "
-                f"{d['beton']}" + (f" (fck(t) {d['fck_t']:g} MPa)" if d.get("fck_t") else "") + f" · As {_fmt(d['As_inf'], 0)} mm²/m, fyk {_fmt(d['fyk'], 0)} MPa"
-                + extra + f" · présentes {_fmt(pl['q_presentes'], 2)} kN/m²")
+        extra = f" · prédalle {EC.saisie(d['b_predalle'], 2)} m, joints {'armés' if d.get('joints_armes') else 'non armés'}" if pl["type"] == "predalle" else ""
+        return (f"{TYPES[pl['type']]} · L {EC.saisie(pl['L'], 2)} m · largeur {EC.saisie(d['largeur'], 2)} m · h {EC.saisie(d['h'] * 1e3)} mm, "
+                f"d {EC.saisie(d['d'] * 1e3)} mm · {d['beton']}" + (f" (fck(t) {EC.saisie(d['fck_t'])} MPa)" if d.get("fck_t") else "")
+                + f" · As {EC.saisie(d['As_inf'])} mm²/m, fyk {EC.saisie(d['fyk'])} MPa"
+                + extra + f" · présentes {EC.saisie(pl['q_presentes'], 2)} kN/m²")
 
     def ligne_charges(self) -> str:
         morceaux = []
         for c in self.cas["charges"]:
             if c["type"] == "engin":
                 P = c.get("P") or {}
-                morceaux.append(f"{c['ref']} {c['gabarit'].split(' · ')[0]} ({', '.join(f'{k} {_fmt(v, 0)}' for k, v in P.items())} kN) en x {_fmt(c['x'])}, y {_fmt(c['y'])} m, {c.get('angle', 0)}°")
+                morceaux.append(f"{c['ref']} {c['gabarit'].split(' · ')[0]} ({', '.join(f'{k} {EC.saisie(v)}' for k, v in P.items())} kN) "
+                                f"en x {EC.saisie(c['x'], 2)}, y {EC.saisie(c['y'], 2)} m, {c.get('angle', 0)}°")
             elif c["type"] == "ponctuel":
-                morceaux.append(f"{c['ref']} étançon {_fmt(c['P'], 0)} kN, semelle {c['a'] * 1e3:.0f} × {c['b'] * 1e3:.0f} mm en x {_fmt(c['x'])}, y {_fmt(c['y'])} m")
+                morceaux.append(f"{c['ref']} étançon {EC.saisie(c['P'])} kN, semelle {EC.saisie(c['a'] * 1e3)} × {EC.saisie(c['b'] * 1e3)} mm "
+                                f"en x {EC.saisie(c['x'], 2)}, y {EC.saisie(c['y'], 2)} m")
             elif c["type"] == "lineaire":
-                morceaux.append(f"{c['ref']} file d'étais {_fmt(c['p'], 1)} kN/m sur {_fmt(c['longueur'])} m en x {_fmt(c['x'])}, y {_fmt(c['y'])} m")
+                morceaux.append(f"{c['ref']} file d'étais {EC.saisie(c['p'], 1)} kN/m sur {EC.saisie(c['longueur'], 2)} m "
+                                f"en x {EC.saisie(c['x'], 2)}, y {EC.saisie(c['y'], 2)} m")
             else:
-                morceaux.append(f"{c['ref']} stock {_fmt(c['q'], 1)} kN/m² sur {_fmt(c['lx'])} × {_fmt(c['ly'])} m")
+                morceaux.append(f"{c['ref']} stock {EC.saisie(c['q'], 1)} kN/m² sur {EC.saisie(c['lx'], 2)} × {EC.saisie(c['ly'], 2)} m")
         reps = []
         for ref, rp in self.cas["repartiteurs"].items():
             reps.append(f"{ref} : " + (rp["nom"].split(" · ")[0] if rp["type"] == "plateau" else f"filière {rp['id']}"))
         for f in self.cas.get("filieres", []):
-            reps.append(f"{f['id']} = {f['nom']} × {_fmt(f['longueur'])} m")
+            reps.append(f"{f['id']} = {f['nom']} × {EC.saisie(f['longueur'], 2)} m")
         return ("Charges : " + (" ; ".join(morceaux) if morceaux else "aucune")
                 + "   |   Répartiteurs : " + (" ; ".join(reps) if reps else "aucun"))
 
@@ -407,9 +417,12 @@ class Note:
             montres = sorted(montres, key=lambda e: e["index"])
         for e in montres:
             g = e["nom"] == gouv.get("objet")
-            rows.append([("lab", e["nom"], g), ("num", _fmt(e["M_max"], 1)), ("num", _fmt(e["M_adm"], 1)),
+            # (la résistance du catalogue d'un hourdis est la SAISIE, que le moteur nomme « adm_saisie » ; celle d'une
+            #  bande de dalle se calcule)
+            adm = (lambda x: EC.saisie(x, 1)) if e.get("adm_saisie") else (lambda x: _fmt(x, 1))
+            rows.append([("lab", e["nom"], g), ("num", _fmt(e["M_max"], 1)), ("num", adm(e["M_adm"])),
                          ("eta", _pct(e["taux_M"]), e["taux_M"] <= 1.0, g and e["gouverne"] == "flexion"),
-                         ("num", _fmt(e["V_max"], 1)), ("num", _fmt(e["V_adm"], 1)),
+                         ("num", _fmt(e["V_max"], 1)), ("num", adm(e["V_adm"])),
                          ("eta", _pct(e["taux_V"]), e["taux_V"] <= 1.0, g and e["gouverne"] == "tranchant")])
         note = None
         if len(els) > 13:
@@ -430,23 +443,23 @@ class Note:
             if c["type"] == "engin":
                 en = C.index["engins"][c["ref"]]
                 rows.append([("lab", c["ref"], True), ("ref", c["gabarit"].split(" · ")[0] + f" · {c.get('angle', 0)}°"),
-                             ("num", f"{_fmt(c['x'])} · {_fmt(c['y'])}"), ("num", _fmt(sum((c.get('P') or {}).values()), 0)), ("ref", "")])
+                             ("num", f"{EC.saisie(c['x'], 2)} · {EC.saisie(c['y'], 2)}"), ("num", _fmt(sum((c.get('P') or {}).values()), 0)), ("ref", "")])
                 for e in en.empreintes():
                     rp = C.cas["repartiteurs"].get(e.ref)
                     rtxt = "—" if not rp else (rp["nom"].split(" · ")[0] if rp["type"] == "plateau" else f"filière {rp['id']}")
-                    rows.append([("ref", "  " + e.ref.split(".")[-1]), ("ref", f"semelle {e.a * 1e3:.0f} × {e.b * 1e3:.0f}, φ {_g(e.phi)}"),
-                                 ("num", f"{_fmt(e.x)} · {_fmt(e.y)}"), ("num", _fmt(e.P, 0)), ("ref", rtxt)])
+                    rows.append([("ref", "  " + e.ref.split(".")[-1]), ("ref", f"semelle {EC.saisie(e.a * 1e3)} × {EC.saisie(e.b * 1e3)}, φ {_g(e.phi)}"),
+                                 ("num", f"{_fmt(e.x)} · {_fmt(e.y)}"), ("num", EC.saisie(e.P)), ("ref", rtxt)])
             elif c["type"] == "ponctuel":
                 rp = C.cas["repartiteurs"].get(c["ref"])
                 rtxt = "—" if not rp else (rp["nom"].split(" · ")[0] if rp["type"] == "plateau" else f"filière {rp['id']}")
-                rows.append([("lab", c["ref"], True), ("ref", f"étançon, semelle {c['a'] * 1e3:.0f} × {c['b'] * 1e3:.0f}, φ {_g(c.get('phi', 1.0))}"),
-                             ("num", f"{_fmt(c['x'])} · {_fmt(c['y'])}"), ("num", _fmt(c["P"], 0)), ("ref", rtxt)])
+                rows.append([("lab", c["ref"], True), ("ref", f"étançon, semelle {EC.saisie(c['a'] * 1e3)} × {EC.saisie(c['b'] * 1e3)}, φ {_g(c.get('phi', 1.0))}"),
+                             ("num", f"{EC.saisie(c['x'], 2)} · {EC.saisie(c['y'], 2)}"), ("num", EC.saisie(c["P"])), ("ref", rtxt)])
             elif c["type"] == "lineaire":
-                rows.append([("lab", c["ref"], True), ("ref", f"file d'étais {_fmt(c['p'], 1)} kN/m × {_fmt(c['longueur'])} m, {'en travers' if c.get('orientation', 'y') == 'y' else 'dans le sens porteur'}"),
-                             ("num", f"{_fmt(c['x'])} · {_fmt(c['y'])}"), ("num", _fmt(c["p"] * c["longueur"], 0)), ("ref", "—")])
+                rows.append([("lab", c["ref"], True), ("ref", f"file d'étais {EC.saisie(c['p'], 1)} kN/m × {EC.saisie(c['longueur'], 2)} m, {'en travers' if c.get('orientation', 'y') == 'y' else 'dans le sens porteur'}"),
+                             ("num", f"{EC.saisie(c['x'], 2)} · {EC.saisie(c['y'], 2)}"), ("num", _fmt(c["p"] * c["longueur"], 0)), ("ref", "—")])
             else:
-                rows.append([("lab", c["ref"], True), ("ref", f"stock {_fmt(c['q'], 1)} kN/m² sur {_fmt(c['lx'])} × {_fmt(c['ly'])} m"),
-                             ("num", f"{_fmt(c['x0'])} · {_fmt(c['y0'])}"), ("num", _fmt(c["q"] * c["lx"] * c["ly"], 0)), ("ref", "—")])
+                rows.append([("lab", c["ref"], True), ("ref", f"stock {EC.saisie(c['q'], 1)} kN/m² sur {EC.saisie(c['lx'], 2)} × {EC.saisie(c['ly'], 2)} m"),
+                             ("num", f"{EC.saisie(c['x0'], 2)} · {EC.saisie(c['y0'], 2)}"), ("num", _fmt(c["q"] * c["lx"] * c["ly"], 0)), ("ref", "—")])
         if not rows:
             rows = [[("ref", "aucune charge posée"), ("ref", ""), ("ref", ""), ("ref", ""), ("ref", "")]]
         w = fr.w
@@ -467,7 +480,7 @@ class Note:
                 fam += f" ×{n}"
             u = v.get("unite", "")
             e_ = (_val(v["E"]) + (" " + u if u and v["E"] is not None else "")) if v["E"] is not None else "—"
-            r_ = (_val(v["R"]) + (" " + u if u and v["R"] is not None else "")) if v["R"] is not None else "—"
+            r_ = (_val(v["R"], v.get("R_saisie", False)) + (" " + u if u and v["R"] is not None else "")) if v["R"] is not None else "—"
             t = v["taux"]
             if v["statut"] in ("ok", "attention", "nok") and t is not None:
                 der = ("eta", _pct(t), t <= 1.0, v["statut"] == "nok")
@@ -581,7 +594,8 @@ class Methode:
             if c["type"] == "engin" and c["gabarit"] not in vus:
                 vus.add(c["gabarit"])
                 g = gabs[c["gabarit"]]
-                app = " ; ".join(f"{a['nom']} ({_fmt(a['dx'])} ; {_fmt(a['dy'])}) m, {a['a'] * 1e3:.0f} × {a['b'] * 1e3:.0f} mm, φ {_g(a.get('phi', 1.0))}" for a in g["appuis"])
+                app = " ; ".join(f"{a['nom']} ({EC.saisie(a['dx'], 2)} ; {EC.saisie(a['dy'], 2)}) m, {EC.saisie(a['a'] * 1e3)} × {EC.saisie(a['b'] * 1e3)} mm, "
+                                 f"φ {_g(a.get('phi', 1.0))}" for a in g["appuis"])
                 self.paragraphe(d, fr, f"Engin {g['nom']} ({'gabarit générique' if g.get('generique') else 'fiche'}) — appuis : {app}. Source : {_src(g.get('source'))}. "
                                        "Les charges par appui sont celles saisies pour l'opération (tableau de stabilité du constructeur).")
         dispo = ET.repartiteurs_disponibles(C.etat)
@@ -590,17 +604,17 @@ class Methode:
                 vus.add(rp["nom"])
                 dd = dispo.get(rp["nom"], {})
                 f_ = dd.get("f")
-                self.paragraphe(d, fr, f"Plateau {rp['nom']} : {dd.get('A', 0):.0f} × {dd.get('Bp', 0):.0f} × {dd.get('t', 0):.0f} mm, "
-                                       f"f {_val(f_) if isinstance(f_, (int, float)) else (f_ or '—')} MPa"
+                self.paragraphe(d, fr, f"Plateau {rp['nom']} : {EC.saisie(dd.get('A', 0))} × {EC.saisie(dd.get('Bp', 0))} × {EC.saisie(dd.get('t', 0))} mm, "
+                                       f"f {_val(f_, True) if isinstance(f_, (int, float)) else (f_ or '—')} MPa"
                                        + (f", {dd['materiau']}" if dd.get("materiau") else "") + f" — source : {_src(dd.get('source'))}.")
         for f in C.cas.get("filieres", []):
             dd = dispo.get(f["nom"], {})
             sec = dd.get("section", {})
-            desc = f"profilé {sec['profil']}" if sec.get("profil") else f"rectangle {sec.get('b', 0):.0f} × {sec.get('h', 0):.0f} mm sur champ"
+            desc = f"profilé {sec['profil']}" if sec.get("profil") else f"rectangle {EC.saisie(sec.get('b', 0))} × {EC.saisie(sec.get('h', 0))} mm sur champ"
             f_ = dd.get("f")
-            self.paragraphe(d, fr, f"Filière {f['id']} : {f['nom']} ({desc}), E {dd.get('E', 0):.0f} MPa, "
-                                   f"f {_val(f_) if isinstance(f_, (int, float)) else (f_ or '—')} MPa, "
-                                   f"{_fmt(f['longueur'])} m — source : {_src(dd.get('source'))}.")
+            self.paragraphe(d, fr, f"Filière {f['id']} : {f['nom']} ({desc}), E {EC.saisie(dd.get('E', 0))} MPa, "
+                                   f"f {_val(f_, True) if isinstance(f_, (int, float)) else (f_ or '—')} MPa, "
+                                   f"{EC.saisie(f['longueur'], 2)} m — source : {_src(dd.get('source'))}.")
 
     def balayage(self, d, fr):
         C = self.C
@@ -632,7 +646,8 @@ class Methode:
             ech = "1:" + f"{2.8346 / self.echelle_plan:.0f}"
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("CAS", cas["nom"], ident or "—", 0.16),
-                 ("PLANCHER", TYPES[pl["type"]] + " · L " + _fmt(C.plancher.L) + " m", "largeur " + _fmt(C.plancher.B) + " m", 0.20),
+                 ("PLANCHER", TYPES[pl["type"]] + " · L " + EC.saisie(pl["L"], 2) + " m",
+                  "largeur " + (_fmt(C.plancher.B) if pl["type"] == "hourdis" else EC.saisie(pl[pl["type"]]["largeur"], 2)) + " m", 0.20),
                  ("CHARGES", f"{n_eng} engin(s), {n_aut} autre(s)", C.ligne_charges()[:70], 0.26),
                  ("RÉPARTITEURS", f"{n_pl} plateau(x), {n_fi} filière(s)", "", 0.15),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.12),

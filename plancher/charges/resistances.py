@@ -22,6 +22,8 @@ import math
 import os
 from typing import Dict, Optional, Tuple
 
+from acier.formats import nb
+
 from .modele import Hourdis, DalleBA, Chape, RD, SERVICE
 
 _RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -140,13 +142,13 @@ def resistance_hourdis(h: Hourdis, gamma_G: float = 1.35, gamma_Q: float = 1.5) 
     V_Rd = h.V_Rd_chape if V_chape else h.V_Rd
     if h.nature == RD:
         gG, gQ = gamma_G, gamma_Q
-        methode = (f"résistances de calcul du catalogue : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, γG = {gamma_G:g} sur les poids "
-                   f"propres, γQ = {gamma_Q:g} sur les charges de chantier (ELU, P-2)")
+        methode = (f"résistances de calcul du catalogue : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, γG = {nb(gamma_G)} sur les poids "
+                   f"propres, γQ = {nb(gamma_Q)} sur les charges de chantier (ELU, P-2)")
     elif h.nature == SERVICE:
         gG, gQ = 1.0, 1.0
         methode = "charges admissibles de service du catalogue : M_G + M_Q ≤ M_adm, coefficients 1 (P-2)"
     else:
-        raise ValueError(f"Nature de catalogue non prise en charge en V1 : {h.nature!r} (Rd ou service)")
+        raise ValueError(f"Nature de catalogue non prise en charge en V1 : « {h.nature} » (Rd ou service)")
     note = ""
     if h.chape and not admises:
         note = (f"chape présente mais résistances « avec chape » non admises (P-17 : {h.chape.motif_refus(h.e_chape)}) : "

@@ -307,7 +307,8 @@ chk("P-11 : la fissuration compare le maximum du moment de SERVICE, à son zéro
     and abs(ex3["M_G_ser"] + ex3["M_Q_ser"] - fx3["E"]) <= 1e-12 * fx3["E"],
     (fx3["E"], _m_ser(x_s), ex3["x_ser"], x_s))
 chk("hypothèses : γG, γQ, poids propres et tranchant P-3 écrits en toutes lettres",
-    any("γG = 1.35" in t and "γQ = 1.5" in t for t in rg["hypotheses"]) and any("sans partage par les joints" in t for t in rg["hypotheses"])
+    # (lot DH, K4.2 : composés à la virgule par le moteur — « γG = 1.35 » ne se rattrape plus après coup)
+    any("γG = 1,35" in t and "γQ = 1,5" in t for t in rg["hypotheses"]) and any("sans partage par les joints" in t for t in rg["hypotheses"])
     and any("poids propres" in t for t in rg["hypotheses"]))
 
 # 6. pipeline dalle et prédalle

@@ -368,8 +368,13 @@ f, vus, exc, site = memo["parts annexe C « 0:0,5 » lues {0: 0} par l'écran (d
 chk("défaut de l'écran : des parts nulles ({0: 0}, ce que l'écran lit dans « 0:0,5 ») ARRÊTENT l'écran (division par zéro) ; le site l'écrit",
     isinstance(exc, ZeroDivisionError) and "Calcul impossible" in site.get("erreur", ""), (exc, site.get("erreur")))
 e = W.nouvel_etat()
-chk("le site REFUSE « 0:0,5 » dans les parts annexe C (l'écran le lisait {0: 0} en silence)",
-    W.modifier(e, ["plancher", "hourdis", "parts_annexe_C"], "0:0,5") is not None and ET.cas_actif(e)["plancher"]["hourdis"]["parts_annexe_C"] is None)
+# (lot DH, K4.2 : le site lit « 0:0,5 » à la française — la part 0,5 —, là où l'écran lisait {0: 0} en silence ; un rang 0
+#  seul à 0,5 reste refusé par le site, la somme des parts n'y fait pas 1)
+chk("le site lit « 0:0,5 ; 1:0,25 » à la française ({0: 0,5 ; 1: 0,25} — l'écran lisait {0: 0} en silence) et refuse "
+    "« 0:0,5 » seul (0,5 + 2 × 0 ≠ 1)",
+    W.modifier(copy.deepcopy(e), ["plancher", "hourdis", "parts_annexe_C"], "0:0,5") is not None
+    and W.modifier(e, ["plancher", "hourdis", "parts_annexe_C"], "0:0,5 ; 1:0,25") is None
+    and ET.cas_actif(e)["plancher"]["hourdis"]["parts_annexe_C"] == {"0": 0.5, "1": 0.25})
 
 
 # ------------------------------------------------------------------ 2. ce que l'écran compose
@@ -507,11 +512,20 @@ for s_ in ["0:0.5, 1:0.25", "0:0.5;1:0.25", "0:0,5", "", "  ", "0:0.5, 1", "a:b"
         e_site = type(e).__name__
     if e_ecran != e_site:
         parts_ko.append((s_, e_ecran, e_site))
-chk("« Parts annexe C » : 12 saisies lues comme l'écran les lit (valeurs et exceptions)", not parts_ko, parts_ko)
-chk("« Parts annexe C » : ce que l'écran ignore en silence est nommé (morceaux sans « : »)",
-    OP.morceaux_ignores("0:0,5") == ["5"] and OP.morceaux_ignores("0:0.5, 1:0.25") == [] and OP.morceaux_ignores("0:0.5, 1") == ["1"])
-chk("« Parts annexe C » : le texte du champ est celui de l'écran (« 0:0.5, 1:0.25 »)",
-    OP.texte_parts_annexe_c({0: 0.5, 1: 0.25}) == ", ".join(f"{k}:{v}" for k, v in {0: 0.5, 1: 0.25}.items()))
+# ÉCART NOMMÉ (lot DH, K4.2 ; décision du bureau du 16/12/2026, les nombres à la française) : le champ « Parts C.1 » du site
+# s'écrit « 0:0,5 ; 1:0,25 » et se lit avec « , » ou « . » comme virgule décimale, « ; » entre deux couples ; l'ancienne
+# écriture (« 0:0.5, 1:0.25 », celle de l'écran et des notes enregistrées avant) reste lue À L'IDENTIQUE. Deux saisies
+# seulement se lisent autrement que l'écran : « 0:0,5 » (l'écran lisait {0: 0}, la virgule coupant le couple en silence ;
+# le site lit 0,5) et « 0:0.5, 1 » (l'écran ignorait « 1 » en silence ; le site refuse le couple illisible).
+ECARTS_PARTS = {"0:0,5": js({0: 0.5}), "0:0.5, 1": "ValueError"}        # (la saisie → ce que le site en lit)
+chk("« Parts annexe C » : 12 saisies lues comme l'écran les lit (valeurs et exceptions), sauf les deux de l'écart nommé",
+    {s_: site for s_, _ecran, site in parts_ko} == ECARTS_PARTS, parts_ko)
+chk("« Parts annexe C » : l'écriture du site, relue, rend les mêmes parts (« 0:0,5 ; 1:0,25 » ; une part de six décimales "
+    "gardée) ; l'ancienne écriture de l'écran se lit à l'identique",
+    OP.texte_parts_annexe_c({0: 0.5, 1: 0.25}) == "0:0,5 ; 1:0,25"
+    and all(OP.lire_parts_annexe_c(OP.texte_parts_annexe_c(d)) == d for d in ({0: 0.5, 1: 0.25}, {0: 0.6, 1: 0.15, 2: 0.05},
+                                                                             {0: 0.333334, 1: 0.333333}))
+    and OP.lire_parts_annexe_c(", ".join(f"{k}:{v}" for k, v in {0: 0.5, 1: 0.25}.items())) == {0: 0.5, 1: 0.25})
 
 fiches_ko, fiches_site = [], []
 FY_ECRAN = {"S235": 235.0, "S355": 355.0}      # la table de l'écran d'origine (modules/charges_plancher.py), sans épaisseur
@@ -674,7 +688,7 @@ def parite(op) -> bool:
                 return False
         except Exception:  # noqa: BLE001
             return False
-    for s_ in ["0:0.5, 1:0.25", "0:0,5", "2:0.1, 0:0.8"]:
+    for s_ in ["0:0.5, 1:0.25", "0:0,5 ; 1:0,25", "2:0.1, 0:0.8"]:
         try:
             if js(op.lire_parts_annexe_c(s_)) != js(OP.lire_parts_annexe_c(s_)):
                 return False
@@ -699,8 +713,9 @@ MUTATIONS = [
     ("f_y d'un profilé à son âme", "        ep = BIB.paroi_profil(BIB.profils()[profil])\n", "        ep = BIB.profils()[profil][\"tw\"]\n"),
     ("barres : l'attention n'est plus chiffrée", 'v["statut"] in ("ok", "attention", "nok")]', 'v["statut"] in ("ok", "nok")]'),
     ("total : les étançons oubliés", 'else c.get("P", 0.0) for c', 'else 0.0 for c'),
-    ("résumé : la chape en cm", "h['chape']['epaisseur'] * 1e3:.0f} mm", "h['chape']['epaisseur'] * 1e2:.0f} mm"),
-    ("annexe C : la virgule décimale acceptée", 'for morceau in s.replace(";", ",").split(","):', 'for morceau in s.replace(", ", ";").split(";"):'),
+    ("résumé : la chape en cm", "EC.saisie(h['chape']['epaisseur'] * 1e3)} mm", "EC.saisie(h['chape']['epaisseur'] * 1e2)} mm"),
+    ("annexe C : la virgule décimale refusée (l'ancienne lecture)", 'parts[int(m.group(1))] = float(m.group(2).replace(",", "."))',
+     'parts[int(m.group(1))] = float(m.group(2))'),
     ("appuis : l'élément pris à droite (y0 < y ≤ y1)", 'if x["y0"] <= e.y < x["y1"]', 'if x["y0"] < e.y <= x["y1"]'),
     ("répartiteur : plateau seul pris en compte", 'or (el and el.nom in defauts and cas["repartiteurs"].get(ref, {}).get("type") == "plateau")', ''),
 ]
