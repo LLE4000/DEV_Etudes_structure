@@ -35,6 +35,8 @@ from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit 
     Dessin, Feuille, Options, PALETTE, _arc, _circle, _group, _hachures, _path, _poly, _rect, _rect_rompu,
     _section_I, _text, vers_svg)
 
+from acier.profiles.designation import ecrite
+
 from . import configurations as CF
 from . import trace as TR
 from .affichage import effort, gorge_soudure, saisie, taux_texte
@@ -495,7 +497,8 @@ def _proj_plan():
 
 
 def _nom_profil(rec: Dict) -> str:
-    return rec.get("nom") or ""
+    """Le nom d'un profilé du catalogue, écrit à la française (« CHS 88,9×4 » ; lot DH, K4.7)."""
+    return ecrite(rec.get("nom") or "")
 
 
 def _jon(pieces: Dict, cle: str = "jonction") -> Dict:

@@ -18,6 +18,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.profiles import catalogue as CAT
+from acier.profiles.designation import ecrite
 from acier.soudures import configurations as CF
 from acier.soudures import criteres as K
 from acier.soudures import libres as LB
@@ -130,8 +131,8 @@ def attr(o) -> str:
 
 
 def nom_profil(nom: str) -> str:
-    """« CHS 88.9x4 » s'écrit « CHS 88,9×4 »."""
-    return re.sub(r"(\d)\.(\d)", r"\1,\2", str(nom)).replace("x", "×")
+    """« CHS 88.9x4 » s'écrit « CHS 88,9×4 » : l'écriture d'un nom de profilé (lot DH, K4.7), ``acier.profiles.designation``."""
+    return ecrite(nom)
 
 
 # ------------------------------------------------------------------ le cas, vu par l'écran
@@ -486,7 +487,7 @@ def _texte_geometrie(cas: Dict) -> str:
     if cfg == "C2":
         return f"l {nb(p['l'])} · t {nb(p['tB'])} / {nb(p['tA'])}"
     if cfg == "C3":
-        return f"plat {nb(p['h'])} × {nb(p['t'])} sur {p.get('poteau') or 'plat'} · e {nb(p['e'])}"
+        return f"plat {nb(p['h'])} × {nb(p['t'])} sur {nom_profil(p['poteau']) if p.get('poteau') else 'plat'} · e {nb(p['e'])}"
     if cfg == "C4":
         return f"{nb(p['bx'])} × {nb(p['by'])} × {nb(p['t'])}"
     if cfg in ("C5", "C6"):

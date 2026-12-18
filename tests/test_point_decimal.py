@@ -135,7 +135,13 @@ def soudures_provoquees() -> list:
            ("une passe d'un trait de 500,5 mm (haut de 150,5 mm)",
             saisir(S_.etat_bureau(), ("dims/l_haut", "150,5"), ("passes", "continue"), ("efforts/Vy", "-32,5"))),
            ("C7 à pleine pénétration, en service (ELS)",
-            saisir(S_.nouvel_etat(), ("config", "C7"), ("params/penetration", "pleine"), ("methode/mode", "els")))]
+            saisir(S_.nouvel_etat(), ("config", "C7"), ("params/penetration", "pleine"), ("methode/mode", "els"))),
+           # (lot DH, K4.7 — constat 10 de la vérification du plan : les cas des soudures n'avaient aucun profilé au nom
+           #  décimal, la garde ne voyait pas un nom écrit au point) un tube, un profilé, un poteau du catalogue
+           ("C6 en gabarit, tube CHS 88.9x4", saisir(S_.nouvel_etat(), ("config", "C6"), ("params/profil", "CHS 88.9x4"))),
+           ("C5 en gabarit, profilé HD 260x54.1", saisir(S_.nouvel_etat(), ("config", "C5"), ("params/profil", "HD 260x54.1"))),
+           ("C3 en gabarit, sur un poteau HD 260x54.1",
+            saisir(S_.nouvel_etat(), ("config", "C3"), ("params/poteau_famille", "HD"), ("params/poteau", "HD 260x54.1")))]
     abimee = saisir(S_.nouvel_etat(), ("config", "C1"), ("methode/mode", "els"))
     ET_.cas_actif(abimee)["methode"]["gamma_M2"] = 0.95
     out.append(("note abîmée : γM2 = 0,95", abimee))

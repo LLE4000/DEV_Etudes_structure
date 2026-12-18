@@ -31,6 +31,7 @@ import math
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+from acier.profiles.designation import ecrite
 from rdm import placement as PL
 
 from . import configurations as CF
@@ -676,7 +677,7 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
         tube = next((pc for pc in sc["pieces"] if pc["cle"] in ("tube", "profil")), None)
         if tube and tube.get("nom"):
             r = tube.get("r_ext") or (max(abs(v) for v in boite(tube["points"])) if tube.get("points") else 50.0)
-            txt = textes.get("profil") or tube["nom"].replace("x", "×").replace(".", ",")
+            txt = textes.get("profil") or ecrite(tube["nom"])
             out.append(P.poser("profil", "profil", txt, [(0.0, -r - 36 * k), (0.0, r + 36 * k), (0.0, -r - 64 * k)], dans))
     if eff or note:
         # 4 · les efforts : l'étiquette de G, le bras, le moment en G

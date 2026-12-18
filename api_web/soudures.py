@@ -54,6 +54,7 @@ from acier.assemblages.poutre_poutre.doubles_cornieres import formules as KF
 from acier import formats as AF
 from acier.profiles import catalogue as CAT
 from acier.profiles import familles as FA
+from acier.profiles.designation import ecrite
 from acier.profiles import geometrie as _GEO  # noqa: F401 — chargé à la demande par le moteur (pourtour d'un tube) : dans le paquet du site
 from acier import materiaux as MA
 from acier.soudures import configurations as CF
@@ -1218,7 +1219,8 @@ def _support_html(cas: Dict) -> str:
                                      + [(f, FA.FAMILLES[f]["libelle"]) for f in _familles("I/H")]), full=True,
                   aide="L'aile d'un poteau du catalogue (dessin, épaisseur t_f pour l'espacement des tronçons) ou un simple plat.")
     if rec:
-        out += C.ligne("Poteau", C.choix(["params", "poteau"], cur, [(n, n) for n, r in CAT.par_nom().items() if r["famille"] == fam]), full=True)
+        out += C.ligne("Poteau", C.choix(["params", "poteau"], cur, [(n, ecrite(n)) for n, r in CAT.par_nom().items() if r["famille"] == fam]),
+                       full=True)
     return out
 
 
@@ -1229,8 +1231,8 @@ def _profil_html(cas: Dict, titre: str) -> str:
     fam = rec["famille"] if rec else None
     out = C.ligne("Famille", C.choix(["params", "profil_famille"], fam, [(f, FA.FAMILLES[f]["libelle"]) for f in _familles(GROUPES_PROFIL[cfg])]),
                   full=True)
-    out += C.ligne(titre, C.choix(["params", "profil"], cur, [(n, n) for n, r in CAT.par_nom().items() if r["famille"] == fam] or [(cur, cur)]),
-                   full=True)
+    out += C.ligne(titre, C.choix(["params", "profil"], cur, [(n, ecrite(n)) for n, r in CAT.par_nom().items() if r["famille"] == fam]
+                                  or [(cur, ecrite(cur) if cur else cur)]), full=True)
     if rec:
         dims = (f"d × t = {C.nb(rec['d'])} × {C.nb(rec['t'])} mm" if rec.get("d") else
                 f"h × b = {C.nb(rec['h'])} × {C.nb(rec['b'])} mm · " + (f"t = {C.nb(rec['t'])} mm" if rec.get("t") else
@@ -1270,7 +1272,7 @@ def _geometrie_et_soudure(cas: Dict) -> Tuple[str, str, str, str]:
             geo = (L("hauteur du plat", _num(cas, "h"), "h") + L("épaisseur", _num(cas, "t"), "t")
                    + L("excentricité", _num(cas, "e"), "e", "Excentricité de V : distance de la face du poteau au point d'application de V.")
                    + _support_html(cas))
-            rg = f"h {C.nb(p['h'])} × t {C.nb(p['t'])} · e {C.nb(p['e'])} · {C.esc(p.get('poteau') or 'plat')}"
+            rg = f"h {C.nb(p['h'])} × t {C.nb(p['t'])} · e {C.nb(p['e'])} · {C.esc(ecrite(p['poteau']) if p.get('poteau') else 'plat')}"
         jon = p.get("jonction", "angle")
         so = (C.case(["params", "deux_cordons"], bool(p.get("deux_cordons", True)), "Soudée des deux faces") + retours
               + _jonction_html(cas, "jonction", "a", "p", "renfort", t))
@@ -1301,7 +1303,7 @@ def _geometrie_et_soudure(cas: Dict) -> Tuple[str, str, str, str]:
             so += '<div class="grp">Âme</div>' + _jonction_html(cas, "jonction_ame", "a_w", "p_w", "renfort_w", tw, "w")
             if p.get("jonction_ame", "angle") != "pleine":
                 so += _troncons_html(cas, "troncons_ame", "Âme par tronçons")
-        rg = f"{C.esc(p.get('profil', ''))} · platine {C.nb(p['tp'])} mm"
+        rg = f"{C.esc(ecrite(p.get('profil', '')))} · platine {C.nb(p['tp'])} mm"
         rs = ("semelles " + _resume_jonction(p, "jonction_semelles", "a_f", "p_f", "renfort_f")
               + (" · âme " + _resume_jonction(p, "jonction_ame", "a_w", "p_w", "renfort_w") if p.get("ame", True) else " · âme non soudée"))
     elif cfg == "C6":
@@ -1310,7 +1312,7 @@ def _geometrie_et_soudure(cas: Dict) -> Tuple[str, str, str, str]:
         so = _jonction_html(cas, "jonction", "a", "p", "renfort", tt)
         if p.get("jonction", "angle") != "pleine":
             so += _troncons_html(cas, "troncons", "Pourtour par tronçons (pas de cordon partout)")
-        rg = f"{C.esc(p.get('profil', ''))} · platine {C.nb(p['tp'])} mm"
+        rg = f"{C.esc(ecrite(p.get('profil', '')))} · platine {C.nb(p['tp'])} mm"
         rs = "pourtour · " + _resume_jonction(p, "jonction", "a", "p", "renfort")
     elif cfg == "C7":
         geo = L("largeur", _num(cas, "b"), "b") + L("épaisseur", _num(cas, "t"), "t")
@@ -2548,7 +2550,7 @@ def _fragments_carte(cas: Dict, res: Dict) -> Dict:
         # l'écran d'avant), sans lui prêter le taux des cordons
         f["profil"] = C.ligne_verif("Profilé soudé" if cas["config"] == "C5" else "Tube soudé",
                                     f"sur la platine · t<sub>p</sub> = {C.nb(cas['params'].get('tp'))} mm", None, "c", pk="profil",
-                                    piece=C.esc(cas["params"].get("profil", "")), etat_txt="hors de ce calcul")
+                                    piece=C.esc(ecrite(cas["params"].get("profil", ""))), etat_txt="hors de ce calcul")
     g = res.get("gouvernant")
     if not g or res["statut"] == ET.REFUS:
         if res.get("chaines") or res.get("cordons_saisis"):

@@ -682,3 +682,17 @@ sur « âme », « x » ou « z », et « axe neutre » sortait du cadre (coupé
 `tests/test_soudures_scene.py` § 9 le vérifie sur la note A3 de 23 cas (la recette de l'écran, les gabarits C1 à C8, C3 ELS)
 et rougit quand on peint « âme » ailleurs que sa place déclarée, quand la scène oublie la règle, quand « axe neutre » est
 poussé hors de sa place, quand la légende ne le nomme pas, ou quand elle s'écrit sans sa place.
+
+**Le nom d'un profilé s'écrit à la française** (décision du bureau du 17/12/2026 ; correction K4.7). La clé du catalogue
+reste celle des fabricants (« CHS 88.9x4 », « HD 260x54.1 ») — les fichiers, les menus et le catalogue la gardent ; l'écran
+et la note l'ÉCRIVENT par `acier/profiles/designation.ecrite` (« . » entre deux chiffres → « , », « x » entre deux
+chiffres → « × » : « CHS 88,9×4 », « HD 260×54,1 » ; « IPE 300 » ne bouge pas). Elle ne reçoit qu'un nom de profilé,
+jamais un message ni un boulon (« M20 8.8 » s'écrit au point). Les sites des soudures la lisent : `soudures_phrase.nom_profil`
+(la carte, la phrase, le catalogue — c'est la même fonction), la scène (le nom du tube ou du profilé dessiné), les schémas
+(`schemas._nom_profil`, le titre des vues — la note du garde-corps les lit aussi), l'écran (les menus « Profilé » et
+« Poteau » : libellé écrit, valeur = la clé ; le bouton de la carte ; les résumés des rubriques C3, C5, C6) et la phrase d'un
+C3 sur un poteau du catalogue (« plat 200 × 10 sur HD 260×54,1 »). Le sélecteur d'un profilé (la liste ouverte par le bouton
+de la carte, `api_web/commun.selecteur`, commun à tous les modules) écrit encore la clé : il passe avec le catalogue
+(étape 4). `tests/test_designation.py` lie les copies nommées (`nom_profil`, `corniere.entree.designation`) sur les 1 419
+noms du catalogue et vérifie qu'aucun appelant ne passe autre chose qu'un nom de profilé ; la garde du point
+(`tests/test_point_decimal.py`) provoque un C6 en CHS 88.9x4, un C5 en HD 260x54.1 et un C3 sur un poteau HD 260x54.1.
