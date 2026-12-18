@@ -56,6 +56,11 @@
    "date": "2026-12-18",
    "raison": "lot DH, saisies relues des soudures (78d42ba ; décision du bureau du 17/12/2026) : une longueur qui se déduit exactement des saisies et du catalogue (retour de semelle de l'IPE, 35,2 mm ; leur somme 658,8 mm) s'écrit telle quelle, avant arrondie à l'entier (35, 659) ; aucun calcul ne change",
    "ecarts": ["cas ajouté, configuration C5 : valeurs qui ne se voient plus [\"35\", \"659\"]"]
+  },
+  {
+   "date": "2026-12-18",
+   "raison": "constat de relecture du 18/12/2026 : le refus d'une gorge sous 1 mm ne nomme plus l'écran Streamlit ; même refus, même borne",
+   "ecarts": ["gorge nulle refusée : messages changé"]
   }
  ],
  "cas": [
@@ -638,7 +643,7 @@
    },
    "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["config"], "valeur": "C3"}, {"action": "modifier", "chemin": ["params", "a"], "valeur": "0"}],
    "photo": {
-    "messages": [null, null, "Au moins 1 mm : « 0 » est refusé (l'écran Streamlit ne l'accepte pas)"],
+    "messages": [null, null, "Au moins 1 mm : « 0 » est refusé"],
     "resume": {
      "taux": 60.7,
      "niveau": "p",

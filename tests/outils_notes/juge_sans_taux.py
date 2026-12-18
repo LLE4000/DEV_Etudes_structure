@@ -533,6 +533,12 @@ CAS = [
     ("calculé par le module « soudures »", ["repère interne « module » + nom de module"]),
     ("lu dans la cellule C19 du classeur", ["repère interne : cellule de classeur"]),
     ("lu dans le classeur C19", ["repère interne : cellule de classeur"]),
+    # (constat de relecture du 18/12/2026) les repères du choix de profilé et des soudures
+    ("Pour information (décision du bureau n° 3, non retenue)", ["repère interne « décision du bureau »"]),
+    ("selon les décisions bureau du 12/11", ["repère interne « décision du bureau »"]),
+    ("méthode ELS du brief", ["repère interne « brief »"]),
+    ("refusé par l'écran Streamlit", ["repère interne « l'écran Streamlit »"]),
+    ("le bureau d'études retient la variante", []),
     ("le module d'élasticité E = 210 000 N/mm²", []),
     ("de le calculer", []),
 ]
