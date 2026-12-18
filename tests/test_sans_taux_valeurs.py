@@ -22,7 +22,13 @@ re-rendues : vérification du plan de l'étape 3). Un repère coupé par la fin 
 n'a pas changé (preuve : docs/site/mesures/2026-12-18_identite_fautes_notes.md, le même multiensemble (document, valeur)
 que l'ancien critère sur le même corpus complet). Contrôles PERMANENTS, sans corpus (``gardes.controler_identite``) : un
 même document d'essai rendu à deux largeurs donne les mêmes clés de fautes, ses lignes lues changent, et la ligne lue prise
-pour identité les changerait ; au corpus, aucune faute n'est identifiée par la ligne lue.
+pour identité les changerait ; au corpus, aucune faute n'est identifiée par la ligne lue. Mutation jouée le 18/12/2026
+dans une copie détachée (215 documents : garde-corps, plancher, notes A3 du choix de profilé), ``Doc.wrap`` et
+``riche.envelopper`` repliés à 80 % : AUCUNE faute nouvelle (1 077 valeurs, toutes au registre ; la ligne lue prise pour
+identité en aurait renommé 504) ; 10 « à retirer », des valeurs que le repli ne fait plus JUGER — 6 taux dont le « × » qui
+les multiplie rejoint la ligne (``facteur`` lit la ligne), 4 repères d'un texte qui sort de son cadre et disparaît.
+LIMITE CONNUE (mesure du 18/12/2026) : un repère coupé par la fin de ligne est lu sur CHAQUE repli du relevé, posé ou non —
+la note SAF replie douze fois le même paragraphe pour le mesurer : 8 repères y comptent 12 fois chacun.
 
 Le REGISTRE (``tests/donnees/registres/sans_taux_valeurs.json``) a été RECRÉÉ par son outil sur le corpus complet (lot
 DH, étape 3, P0 : retiré puis recréé, seule recréation de l'étape) ; « le registre ne grandit pas » compte depuis cette

@@ -25,7 +25,14 @@ quand il a la forme d'une référence, « nombre écrit au point décimal » sin
 voisins de ligne : un nombre pris dans une désignation de profilé → K4.7, les autres selon le module de la note.
 Contrôles PERMANENTS, sans corpus (``gardes.controler_identite``) : un même document d'essai rendu à deux largeurs donne
 les mêmes clés de fautes, ses lignes lues changent, et la ligne lue prise pour identité les changerait ; au corpus, aucune
-faute n'est identifiée par la ligne lue.
+faute n'est identifiée par la ligne lue. Mutations jouées le 18/12/2026 dans une copie détachée (corpus partiel : notes du
+garde-corps, du plancher, notes A3 du choix de profilé, 215 documents) : ``Doc.wrap`` et ``riche.envelopper`` repliés à
+80 % de la largeur → AUCUNE faute nouvelle (529 nombres, tous au registre ; la ligne lue prise pour identité en aurait
+renommé 106), une seule « à retirer » : « 6.1(1) » que sa norme rejoint sur la même ligne n'est plus une faute — ce que la
+règle JUGE lit encore la ligne (un renvoi après une norme) ; la garde des coupures rougit ; un nombre au point ajouté
+dans un texte déjà fautif → ROUGE (21 nombres nouveaux, aucune autre faute renommée) ; la ligne lue reprise pour identité
+→ ROUGE (le contrôle « deux largeurs », et, repliée à 80 % avec un registre d'essai écrit à 100 %, nouvelles et
+disparues).
 
 Le REGISTRE (``tests/donnees/registres/point_decimal_notes.json``) a été RECRÉÉ par son outil sur le corpus complet
 (lot DH, étape 3, P0 : retiré puis recréé, seule recréation de l'étape) ; « le registre ne grandit pas » compte depuis
