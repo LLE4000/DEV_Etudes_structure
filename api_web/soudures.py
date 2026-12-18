@@ -193,6 +193,18 @@ def _est_nombre(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and abs(x) <= BORNE
 
 
+def _lu(v) -> str:
+    """Une valeur lue dans une note, telle qu'un refus la répète : un nombre à la française, tel que tapé (la règle du
+    moteur des soudures, ``affichage.saisie`` : « 9,8 », « 0,95 », « −20 ») ; des tronçons ou des efforts par leurs
+    composantes (« n = 1,5 ; l = 37,5 ») ; un autre texte tel quel. Avant (lot DH, étape 3, P7), le refus écrivait la
+    valeur Python (« 9.8 », « {'n': 1.5, 'l': 37.5} »)."""
+    if isinstance(v, dict):
+        return " ; ".join(f"{k} = {_lu(x)}" for k, x in v.items())
+    if isinstance(v, (list, tuple)):
+        return "(" + " ; ".join(_lu(x) for x in v) + ")"
+    return AFF.saisie(float(v)) if _est_nombre(v) else str(v)
+
+
 def controler_cas(cas: Dict) -> None:
     """Une note venue d'un fichier ne porte que ce que l'écran laisse saisir. L'écran Streamlit, lui, AFFICHE la
     première option d'un menu dont la valeur n'est pas dans la liste (g = 9,8 N/kg se lit « 9,81 ») tout en calculant
@@ -208,12 +220,12 @@ def controler_cas(cas: Dict) -> None:
     if m.get("ec") not in CRITERES:
         refus(f"critère inconnu « {m.get('ec')} »")
     if not _est_nombre(m.get("g")) or float(m["g"]) not in G_OPTIONS:
-        refus(f"g = {m.get('g')} N/kg : l'écran ne propose que 9,81 ou 10")
+        refus(f"g = {_lu(m.get('g'))} N/kg : l'écran ne propose que 9,81 ou 10")
     if not isinstance(m.get("plafond_compression", False), bool):
         refus(f"plafond en compression : {m.get('plafond_compression')!r} (oui ou non)")
     for k in ("gamma_M2", "k", "gamma_F"):
         if not _est_nombre(m.get(k)) or m[k] < MINIMUMS[("methode", k)]:
-            refus(f"{k} = {m.get(k)} : au moins {C.nb(MINIMUMS[('methode', k)])}")
+            refus(f"{k} = {_lu(m.get(k))} : au moins {C.nb(MINIMUMS[('methode', k)])}")
     for k in NUMERIQUES[cfg]:
         if not _est_nombre(p.get(k)):
             refus(f"{k} = {p.get(k)!r} : un nombre entre −{C.fr(BORNE, 0)} et {C.fr(BORNE, 0)} attendu")
@@ -228,7 +240,7 @@ def controler_cas(cas: Dict) -> None:
     for k in TRONCONS[cfg]:
         tr = p.get(k) or {}
         if not isinstance(tr, dict) or not troncons_lisibles(tr):
-            refus(f"tronçons {tr} : n entier de 0 à {N_TRONCONS_MAX} et l ≥ 1 mm")
+            refus(f"tronçons {_lu(tr)} : n entier de 0 à {N_TRONCONS_MAX} et l ≥ 1 mm")
     for k in ("nuance_A", "nuance_B"):
         if p.get(k, "S235") not in ET.nuances():
             refus(f"nuance inconnue « {p.get(k)} »")
@@ -236,7 +248,7 @@ def controler_cas(cas: Dict) -> None:
         if k in CF.PARAMS_DEFAUT[cfg] and p.get(k) not in CF.JONCTIONS:
             refus(f"jonction inconnue « {p.get(k)} »")
     if cfg == "C1" and p.get("frontaux") not in FRONTAUX:
-        refus(f"cordons frontaux : {p.get('frontaux')!r} (0, 1 ou 2)")
+        refus(f"cordons frontaux : {_lu(p.get('frontaux'))} (0, 1 ou 2)")
     if cfg == "C5" and p.get("semelles") not in SEMELLES:
         refus(f"semelles : « {p.get('semelles')} »")
     if cfg == "C7" and p.get("penetration") not in PENETRATIONS:
@@ -259,7 +271,7 @@ def controler_cas(cas: Dict) -> None:
                 refus("cordon libre illisible")
             nom = str(el.get("nom", ""))
             if el.get("cote", 1) not in (1, -1):
-                refus(f"cordon « {nom} » : côté {el.get('cote')!r} (+1 ou −1)")
+                refus(f"cordon « {nom} » : côté {_lu(el.get('cote'))} (+1 ou −1)")
             for k in COORDS_SEGMENT + COORDS_ARC + ("a",):
                 if el.get(k) is not None and not _est_nombre(el[k]):
                     refus(f"cordon « {nom} » : {k} = {el[k]!r} n'est pas un nombre lisible")
@@ -267,12 +279,12 @@ def controler_cas(cas: Dict) -> None:
                 refus(f"cordon « {nom} » : gorge {C.nb(el['a'])} mm (au moins 1 mm)")
             tr = el.get("troncons") or {}
             if not isinstance(tr, dict) or not troncons_lisibles(tr):
-                refus(f"cordon « {nom} » : tronçons {tr} (n entier de 0 à {N_TRONCONS_MAX}, l ≥ 1 mm)")
+                refus(f"cordon « {nom} » : tronçons {_lu(tr)} (n entier de 0 à {N_TRONCONS_MAX}, l ≥ 1 mm)")
             controler_v2(el, refus, nom)
         for lab, reg in (p.get("passes") or {}).items():
             tr = (reg or {}).get("troncons") or {}
             if not isinstance(reg, dict) or not isinstance(tr, dict) or not troncons_lisibles(tr):
-                refus(f"passe « {lab} » : tronçons {tr} (n entier de 0 à {N_TRONCONS_MAX}, l ≥ 1 mm)")
+                refus(f"passe « {lab} » : tronçons {_lu(tr)} (n entier de 0 à {N_TRONCONS_MAX}, l ≥ 1 mm)")
         for k in ("tA", "tB", "t_min"):
             if p.get(k) is not None and not (_est_nombre(p[k]) and p[k] >= 0):
                 refus(f"{k} = {p[k]!r} : une épaisseur positive (mm) attendue")
@@ -283,16 +295,16 @@ def controler_cas(cas: Dict) -> None:
         # question du moteur tombe) — la réponse que la carte écrit ; avant, False était refusé
         rec = p.get("recouvrement")
         if rec is not None and rec is not False and not (isinstance(rec, dict) and all(_est_nombre(rec.get(k)) and rec[k] > 0 for k in ("L_j", "a"))):
-            refus(f"recouvrement {rec!r} : L_j et a positifs (mm) attendus, ou non")
+            refus(f"recouvrement {_lu(rec)} : L_j et a positifs (mm) attendus, ou non")
     dp = p.get("deux_plats")
     if dp is not None:
         if not isinstance(dp, dict) or dp.get("mode") not in DP.MODES:
-            refus(f"deux plats : {dp!r} (mode {' ou '.join(DP.MODES)})")
+            refus(f"deux plats : {_lu(dp)} (mode {' ou '.join(DP.MODES)})")
         if not isinstance(dp.get("symetrie_etablie", False), bool):
             refus("deux plats : symétrie établie oui ou non")
         for pl in dp.get("plats") or []:
             if not isinstance(pl, dict) or not isinstance(pl.get("efforts"), dict) or not all(_est_nombre(v) for v in pl["efforts"].values()):
-                refus(f"deux plats : efforts d'un plat illisibles ({pl!r})")
+                refus(f"deux plats : efforts d'un plat illisibles ({_lu(pl)})")
     try:
         RF.du_cas(cas)
     except ValueError as x:
@@ -977,8 +989,8 @@ def comparaison(res: Dict) -> List[Dict]:
     kq = res.get("k_equivalent") or {}
     lignes = [("directionnelle", "EC3 directionnelle", m.mode == K.EUROCODE and m.ec == K.DIRECTIONNELLE),
               ("simplifiee", "EC3 simplifiée", m.mode == K.EUROCODE and m.ec == K.SIMPLIFIEE),
-              ("bureau", f"ELS bureau k = {m.k:g}", m.mode == K.ELS),
-              ("bureau_equiv", f"ELS k Eurocode = {kq.get('k_kg_mm_cm', 0):.0f}", False)]
+              ("bureau", f"ELS bureau k = {C.nb(m.k)}", m.mode == K.ELS),
+              ("bureau_equiv", f"ELS k Eurocode = {C.fr(kq.get('k_kg_mm_cm', 0), 0)}", False)]
     return [{"cle": c, "libelle": lib, "taux": comp[c], "choisie": sel} for c, lib, sel in lignes if comp.get(c) is not None]
 
 

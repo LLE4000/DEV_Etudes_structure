@@ -28,7 +28,7 @@ from typing import Dict, Iterable, List, Optional
 
 from acier.garde_corps import membres as ME
 
-from .affichage import taux_texte
+from .affichage import ecart, nombre, saisie, taux_texte
 from .cordon import A_MIN, L_MIN_ABS
 
 # familles
@@ -135,18 +135,27 @@ def gorge_et_longueur(exclus: List[Dict], n_utiles: int, n_non_pleins: int = 1) 
     courts = [e for e in exclus if e not in gorges]
     for e in gorges:
         out.append(controle(CONSTRUCTIF, f"gorge:{e['nom']}", e["message"], DEPASSE, "EN 1993-1-8 §4.5.2(2)",
-                            court=f"{e['nom']} : gorge {e['a']:g} mm < {A_MIN:g} mm (§4.5.2(2))"))
+                            court=f"{e['nom']} : gorge {ecart(e['a'], A_MIN)} mm < {saisie(A_MIN)} mm (§4.5.2(2))"))
     if not gorges:
-        out.append(controle(CONSTRUCTIF, "gorge", f"gorges ≥ {A_MIN:g} mm", OK, "EN 1993-1-8 §4.5.2(2)"))
+        out.append(controle(CONSTRUCTIF, "gorge", f"gorges ≥ {saisie(A_MIN)} mm", OK, "EN 1993-1-8 §4.5.2(2)"))
     for e in courts:
         out.append(controle(CONSTRUCTIF, f"longueur:{e['nom']}", e["message"], A_VERIFIER_DETAIL if n_utiles else DEPASSE,
                             "EN 1993-1-8 §4.5.1(2)", court=f"{e['nom']} ne compte pas : l_eff < max(30 mm ; 6a) (§4.5.1(2))"))
     if not courts:
-        out.append(controle(CONSTRUCTIF, "longueur", f"longueurs efficaces ≥ max({L_MIN_ABS:g} mm ; 6a)", OK, "EN 1993-1-8 §4.5.1(2)"))
+        out.append(controle(CONSTRUCTIF, "longueur", f"longueurs efficaces ≥ max({saisie(L_MIN_ABS)} mm ; 6a)", OK, "EN 1993-1-8 §4.5.1(2)"))
     return out
 
 
 # ------------------------------------------------------------------ soudure discontinue (§4.3.2.2, §4.12)
+def limites_espacement(t_min: Optional[float]):
+    """(compression ou cisaillement, traction) : les espacements de la fig. 4.1 (§4.3.2.2), min(200 mm ; 12 t) et
+    min(200 mm ; 16 t), 200 mm sans épaisseur — LA règle, que le contrôle (``discontinu``) et le message du moteur
+    (``etat._message_discontinu``) lisent tous deux."""
+    if not t_min:
+        return 200.0, 200.0
+    return min(200.0, 12.0 * t_min), min(200.0, 16.0 * t_min)
+
+
 def discontinu(d: Dict, t_min: Optional[float]) -> List[Dict]:
     """Les contrôles d'une soudure posée par tronçons ``d`` = {nom, n, l, espacement, ferme, message} :
     - un pourtour FERMÉ (un tube) : la fig. 4.1 vise les éléments composés — au-delà de ses limites, « a_verifier » (jamais
@@ -156,8 +165,7 @@ def discontinu(d: Dict, t_min: Optional[float]) -> List[Dict]:
       applicable : « depasse ») ; au-delà des limites de la fig. 4.1, « a_verifier » (élément composé ou non)."""
     nom, n, esp = d["nom"], int(d["n"]), d.get("espacement")
     msg = d["message"]
-    lim_c = min(200.0, 12.0 * t_min) if t_min else 200.0
-    lim_t = min(200.0, 16.0 * t_min) if t_min else 200.0
+    lim_c, lim_t = limites_espacement(t_min)
     if d.get("ferme") and n == 1:
         return [controle(CONSTRUCTIF, f"secteur:{nom}", msg + " — un seul secteur sur le pourtour : excentricité locale à justifier "
                          "(§4.12(2) ; la dispense du §4.12(3) vaut pour un cordon sur tout le pourtour)", A_VERIFIER_DETAIL,
@@ -167,12 +175,12 @@ def discontinu(d: Dict, t_min: Optional[float]) -> List[Dict]:
                          DEPASSE, "EN 1993-1-8 §4.3.2.2(4)", court=f"{nom} : un seul tronçon, centré — un tronçon à chaque bout exigé (§4.3.2.2(4))")]
     if esp is None or esp <= lim_c + 1e-9:
         return [controle(CONSTRUCTIF, f"espacement:{nom}", msg, OK, "EN 1993-1-8 §4.3.2.2, fig. 4.1")]
-    au_dela = (f"au-delà de {lim_t:.0f} mm (traction) comme de {lim_c:.0f} mm (compression ou cisaillement)" if esp > lim_t + 1e-9
-               else f"au-delà de {lim_c:.0f} mm (compression ou cisaillement), admis en traction seule")
+    au_dela = (f"au-delà de {saisie(lim_t)} mm (traction) comme de {saisie(lim_c)} mm (compression ou cisaillement)" if esp > lim_t + 1e-9
+               else f"au-delà de {saisie(lim_c)} mm (compression ou cisaillement), admis en traction seule")
     vise = "un pourtour de tube n'est pas un élément composé" if d.get("ferme") else "élément composé ou non"
     return [controle(CONSTRUCTIF, f"espacement:{nom}", msg + f" — {au_dela} : la fig. 4.1 vise les éléments composés ({vise}), "
                      "détail à vérifier", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.3.2.2(2), fig. 4.1",
-                     court=f"{nom} : espacement {esp:.0f} mm au-delà de la fig. 4.1, détail à vérifier")]
+                     court=f"{nom} : espacement {ecart(esp, lim_c)} mm au-delà de la fig. 4.1, détail à vérifier")]
 
 
 def arcs_sur_tube(params: Dict) -> List[Dict]:
@@ -218,8 +226,8 @@ def joint_long(longs: List[Dict]) -> List[Dict]:
     out = []
     for d in longs:
         out.append(controle(DONNEES, f"recouvrement:{d['nom']}",
-                            f"{d['nom']} : l = {d['L']:.0f} mm > 150·a = {150.0 * d['a']:.0f} mm — en recouvrement, la résistance serait "
-                            f"réduite par βLw,1 = {d['beta']:.2f} (§4.11) : déclarer le recouvrement, ou qu'il n'y en a pas",
+                            f"{d['nom']} : l = {ecart(d['L'], 150.0 * d['a'])} mm > 150·a = {saisie(150.0 * d['a'])} mm — en recouvrement, la "
+                            f"résistance serait réduite par βLw,1 = {nombre(d['beta'], 2)} (§4.11) : déclarer le recouvrement, ou qu'il n'y en a pas",
                             MANQUANT, "EN 1993-1-8 §4.11", court=f"{d['nom']} : cordon long, recouvrement ? (§4.11)"))
     return out
 

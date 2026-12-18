@@ -616,3 +616,27 @@ un plat garde la gorge de chaque bord. Preuve : `tests/test_soudures_phrase.py` 
 reprise). S'y ajoute `configurations.base_depuis_axe` : l'orientation libre d'un joint donnée par son axe (la base directe
 u, v, n ; les poses nommées en sont des cas, au bit près).
 
+
+## 14 · Les écritures du lot DH (18/12/2026)
+
+**Les nombres du moteur, à la française dès la composition** (décision du bureau du 17/12/2026). Le moteur composait ses
+messages, ses contrôles, ses refus et ses notes au point (« direction (1.00 ; 0.00), M_x = 1.00 kN·m », « gorge 2.5 mm »,
+« 37.5 mm en commun », « N = +5.5 kN », « l = 500.5 mm ») et l'écran les rattrapait après coup (`api_web.soudures.texte_fr`) ;
+la note, elle, les imprimait tels quels. Il les écrit désormais au moment où il compose, par `affichage.py` sur
+`acier/formats.py` (appelé, jamais modifié) :
+- `nombre(x, nd)` : un résultat à `nd` décimales (« M_x = −1,50 kN·m », « βLw = 0,850 ») ;
+- `saisie(x)` : une saisie telle que tapée, trois décimales au plus (« tronçons de 37,5 mm », « a = 2,5 ») ;
+- `ecart(x, limite)` : une valeur comparée à une limite — écrite comme une saisie, sauf quand cette écriture tomberait sur
+  celle de la limite : alors avec les décimales qui les départagent (`f_ecart`) — « l − 2a = 29,996 mm < 30 mm », jamais
+  « 30 mm < 30 mm » ; de même la gorge sous 3 mm, l'espacement au-delà de la fig. 4.1, l > 150·a, L_j ≥ 900·a, p > t ;
+- `signee(x)` : une composante qui porte toujours son signe (« N = +5,5 kN ») ;
+- `signe(s)` : la SEULE fonction qui pose « − » (jamais « −0 ») ; aucun site ne remplace lui-même le trait d'union.
+Les limites de l'espacement (min(200 ; 12 t), min(200 ; 16 t)) sont une seule règle, `controles.limites_espacement`, que le
+contrôle et le message lisent ; elles s'écrivent exactes (« 12 t = 128,4 », avant « 128 »). Les refus d'une note abîmée
+(`api_web.soudures.controler_cas`) répètent la valeur lue à la française (« g = 9,8 N/kg », « tronçons n = 1,5 ; l = 37,5 »,
+jamais « {'n': 1.5, 'l': 37.5} »). `texte_fr` reste le FILET de la carte ; `tests/test_soudures_francais.py` exige qu'il
+n'ait plus rien à rattraper (`texte_fr(t) == t` pour chaque message et contrôle, sur les cas du routeur pas à pas, les
+états provoqués de `tests/test_point_decimal.py`, la recette et les cas du corpus des notes), et les états que les cas
+n'atteignaient pas (un recouvrement de 37,5 mm, deux plats avec N = 5,5 kN, une passe d'un trait de 500,5 mm, la pleine
+pénétration en service, une note abîmée) sont provoqués par la garde du point. L'écho d'une saisie (`site/web/js/soudures.js`,
+`texteEcho`) écrit « , » pour « . » et « − » pour « - », comme la phrase.

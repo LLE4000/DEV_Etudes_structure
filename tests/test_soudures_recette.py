@@ -58,6 +58,23 @@ from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import note as NT  # noqa: E402
 from api_web import soudures as S  # noqa: E402
 
+sys.path.insert(0, os.path.join(RACINE, "tests"))
+import test_soudures_francais as TSF  # noqa: E402
+
+# (lot DH, étape 3, P7) chaque résultat que la recette calcule est GARDÉ : ses messages et ses contrôles doivent être à la
+# française dès le moteur (``TSF.anglais``, à la fin) — la recette est l'un des trois jeux de cas de ce contrôle
+_RESULTATS = []
+_verifier_moteur = ET.verifier
+
+
+def _verifier_garde(*a, **k):
+    r_ = _verifier_moteur(*a, **k)
+    _RESULTATS.append(r_)
+    return r_
+
+
+ET.verifier = _verifier_garde
+
 OK, KO = [], []
 TABLE = []                    # [cas, grandeur, cahier, attendu, obtenu, écart, statut]
 TOL_SEG, TOL_ARC = 1e-6, 1e-4
@@ -888,7 +905,7 @@ ovm = Repartition(oracles(V), F=(0.0, 0.0, 0.0), M_R=(0.0, 1e6, 0.0))
 rvm = ET.verifier(cas8(V, {"My": 1.0}))
 constater(L8, "verticale sous M_y seul (autour de son axe) : refus, direction (0 ; 1)", (ET.IMPOSSIBLE, (0.0, 1.0)),
           (rvm["statut"], tuple(round(x, 12) for x in ovm.refus["direction"]) if ovm.refus else None),
-          ok=rvm["statut"] == ET.IMPOSSIBLE and ovm.refus is not None and any("direction (0.00 ; 1.00)" in m for m in rvm["messages"]))
+          ok=rvm["statut"] == ET.IMPOSSIBLE and ovm.refus is not None and any("direction (0,00 ; 1,00)" in m for m in rvm["messages"]))
 ovx = Repartition(oracles(V), F=(0.0, 0.0, 0.0), M_R=(1e6, 0.0, 0.0))
 rvx = ET.verifier(cas8(V, {"Mx": 1.0}))
 comparer(L8, "la même ligne sous M_x (perpendiculaire à son axe) : q_z au bout haut (N/mm)", ovx.etat(ovx.els[0], 1.0)["q"][2],
@@ -1076,6 +1093,11 @@ comparer(L10, "ancienne note recalculée selon la v2 : η (%) — la v1 donnait 
          tol=TOL_ARC)
 constater(L10, "… le résultat de la v1 (100,74 % non conforme) est bien celui qui change", True,
           abs(avant["fichiers"]["tube.stab"][0]["taux_max"] - 1.0073967210252257) < 1e-12 and rv1["statut"] == ET.CONFORME)
+
+# ====================================================================== les textes du moteur, à la française
+_au_point = TSF.anglais(_RESULTATS)
+chk(f"chaque message et contrôle du moteur, sur les {len(_RESULTATS)} résultats de la recette, est à la française dès le moteur "
+    "(texte_fr n'y change rien : tests/test_soudures_francais.py)", len(_RESULTATS) > 50 and not _au_point, _au_point[:3])
 
 # ====================================================================== le tableau
 print("\n=== Tableau de recette (cahier § 6) : cas / grandeur / cahier / attendu (oracle) / obtenu (moteur) / écart / statut ===")

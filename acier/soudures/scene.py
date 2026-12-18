@@ -28,7 +28,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from . import configurations as CF
 from . import topologie as TP
-from .affichage import taux_texte
+from .affichage import nombre, taux_texte
 
 RACINE2 = math.sqrt(2.0)
 PLATS = ("ligne", "paralleles", "rectangle", "c_gauche", "c_droit")
@@ -588,7 +588,7 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
     # taux est celui du premier
     differes = []
     for c in sc["critiques"]:
-        txt = textes.get(f"critique:{c['i']}") or (f"{c['q_n']:.0f} N/mm · {texte_taux(c['taux'])}".replace(".", ",") if eff else texte_taux(c["taux"]))
+        txt = textes.get(f"critique:{c['i']}") or (f"{nombre(c['q_n'], 0)} N/mm · {texte_taux(c['taux'])}" if eff else texte_taux(c["taux"]))
         essais = _essais_critique(c, txt, k, sc)
         if eff and c["i"] > 0:
             differes.append((c, txt, essais))

@@ -16,8 +16,11 @@ INDICATIF des champs, les infobulles (title) et le <title> des dessins, les mess
 4. les REFUS provoqués : « −20 » dans chaque champ numérique, « 2,5 » dans chaque champ entier ;
 5. les états PROVOQUÉS (``PROVOQUES``) : soudures (plan K4.1) — « ELS bureau k = … » (« C1 en ELS », bouton « k Eurocode » :
    la ligne des lectures comparées), une gorge de 2,5 mm, des tronçons de 37,5 mm, une pénétration de 6,125 mm (écran et
-   note), une note abîmée (g = 9,8 N/kg) ; plancher (plan K4.2) — le champ « Parts C.1 » tapé à la française (« 0:0,5 ;
-   1:0,25 ») : un REFUS est une faute de la classe.
+   note), une note abîmée (g = 9,8 N/kg) ; et (vérification du plan de l'étape 3, constat C1) les états que les cas
+   n'atteignent pas, chacun avec un nombre DÉCIMAL là où le corpus n'a que des entiers (``soudures_provoquees``) : un
+   recouvrement de 37,5 mm, deux plats symétriques avec N = 5,5 kN, une passe d'un trait de 500,5 mm, la pleine
+   pénétration en service, une note abîmée (γM2 = 0,95 ; des tronçons n = 1,5) ; plancher (plan K4.2) — le champ
+   « Parts C.1 » tapé à la française (« 0:0,5 ; 1:0,25 ») : un REFUS est une faute de la classe.
 LE JUGE : la règle du point de tests/outils_gardes/regle_point.py — ses marqueurs (§, tableau, fig., expression, classe
 de boulon, produit nommé) écrits UNE fois ; tout autre « chiffres.chiffres » est une faute. Les fautes de 38a8e33 sont au
 registre (tests/donnees/registres/point_decimal.json) : chacune y porte la correction du plan qui la retirera.
@@ -111,6 +114,37 @@ PROVOQUES = [
 ]
 
 
+def soudures_provoquees() -> list:
+    """[(ce qui est provoqué, état)] : les états des soudures que les cas de référence n'atteignent pas (lot DH, étape 3,
+    P7 — constat C1 de la vérification du plan : des formateurs locaux au point, que le corpus ne voyait pas, ses valeurs
+    étant entières). Chaque état est écrit par les saisies de l'écran (``api_web.soudures.modifier``), sauf la note abîmée,
+    qu'aucune saisie ne fait (un fichier). tests/test_soudures_francais.py en relit les messages du moteur."""
+    import copy as _copy
+    from acier.soudures import etat as ET_
+    from api_web import soudures as S_
+
+    def saisir(e, *pas):
+        for ch, v in pas:
+            m = S_.modifier(e, ch.split("/"), v)
+            assert m is None or "efus" not in str(m), (ch, v, m)
+        return e
+    out = [("un recouvrement de 37,5 mm (deux cordons sur la même face)",
+            saisir(S_._etat_doublon(), ("params/elements/1/y1", "-100"), ("params/elements/1/y2", "-62,5"))),
+           ("deux plats symétriques, N = 5,5 kN hors du plan de symétrie",
+            saisir(S_.etat_bureau(), ("deux_plats/mode", "symetrie"), ("efforts/Vy", "-65"), ("efforts/N", "5,5"))),
+           ("une passe d'un trait de 500,5 mm (haut de 150,5 mm)",
+            saisir(S_.etat_bureau(), ("dims/l_haut", "150,5"), ("passes", "continue"), ("efforts/Vy", "-32,5"))),
+           ("C7 à pleine pénétration, en service (ELS)",
+            saisir(S_.nouvel_etat(), ("config", "C7"), ("params/penetration", "pleine"), ("methode/mode", "els")))]
+    abimee = saisir(S_.nouvel_etat(), ("config", "C1"), ("methode/mode", "els"))
+    ET_.cas_actif(abimee)["methode"]["gamma_M2"] = 0.95
+    out.append(("note abîmée : γM2 = 0,95", abimee))
+    abimee = saisir(S_.nouvel_etat(), ("config", "C3"), ("params/troncons/on", True))
+    ET_.cas_actif(abimee)["params"]["troncons"] = {"n": 1.5, "l": 37.5}
+    out.append(("note abîmée : des tronçons n = 1,5", abimee))
+    return [(q, _copy.deepcopy(e)) for q, e in out]
+
+
 def releve_complet(R: Releve, modules=None, progres=print) -> None:
     from api_web import registre as REG
     M = RJ.cas_reference()
@@ -191,6 +225,12 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
         abimee["cas"][0]["methode"]["g"] = 9.8
         r = RJ.req("soudures", {"action": "calculer", "etat": abimee})
         R.lire("soudures", "soudures · note abîmée (g = 9,8 N/kg)", RJ.lus(r, "abimee"))
+        # (lot DH, étape 3, P7) les états que les cas n'atteignent pas : écran, et la note quand le calcul passe
+        for quoi, etat in soudures_provoquees():
+            r = RJ.req("soudures", {"action": "calculer", "etat": etat})
+            R.lire("soudures", f"soudures · {quoi}", RJ.lus(r, "provoque"))
+            if r.get("ok") and not r.get("message"):
+                R.lire("soudures", f"soudures · {quoi}", [(c, "note", t) for c, t in RJ.note("soudures", r["etat"])])
     # ---- les bibliothèques : chaque rubrique (ses défauts), et les cas de la notation de la flèche
     if modules is not None and "bibliotheques" not in modules:
         progres(f"     états provoqués : {time.time() - t00:.0f} s")

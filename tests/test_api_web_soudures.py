@@ -517,8 +517,9 @@ def parite_cas(etat: dict) -> list:
             out.append(f"η site {rw['eta']} ≠ {AF.taux_texte(t)} ({rw['niveau']} ≠ {S.niveau_cas(res_site)})")
         if abs(float(rw["eta"].replace(",", ".")) - rs["eta"]) > 1:
             out.append(f"η site {rw['eta']} et Streamlit {rs['eta']} s'écartent")
-    # les quatre lectures
-    if [lab for lab, _ in rs["barres"]] != [html.unescape(x[0]) for x in rw["lectures"]]:
+    # les quatre lectures (lot DH, étape 3, P7 : le site écrit la saisie k à la française, « ELS bureau k = 141,2 » ; l'écran
+    # Streamlit garde son point, « 141.2 » — comparés à l'écriture française près, ``fr_msg``)
+    if [fr_msg(lab) for lab, _ in rs["barres"]] != [html.unescape(x[0]) for x in rw["lectures"]]:
         out.append(f"quatre lectures : {rs['barres']} ≠ {rw['lectures']}")
     for (lab, vs), (_, sel, niv, vw) in zip(rs["barres"], rw["lectures"]):
         if abs(float(vw.replace(",", ".")) - vs) > 1:
@@ -1204,8 +1205,18 @@ chk("les cas à messages (cordons qui ne comptent pas, refus, ELS, espacement) :
 # mutation les retire (la carte ne garde que la famille « Résistance »)
 with mutant(SCT, "FAMILLES", ((CT.RESISTANCE, "Résistance"),)):
     chk("mutation : plus aucune réserve dite (la carte ne liste plus les contrôles) → la parité des messages rougit", sum(len(parite_cas(x)) for x in CAS_MESSAGES) > 0)
-with mutant(S, "texte_fr", lambda m: m):
-    chk("mutation : les messages laissés à l'anglaise (98.1) → la parité des messages rougit", sum(len(parite_cas(x)) for x in CAS_MESSAGES) > 0)
+# (lot DH, étape 3, P7) le moteur écrit ses nombres à la française au moment où il compose (``acier/soudures/affichage.py``) :
+# le filet de la carte (``texte_fr``) n'a plus rien à rattraper — le neutraliser ne change plus la parité. La mutation porte
+# donc sur la SOURCE : un résultat du moteur remis au point (``affichage.F`` à l'anglaise) → des messages au point, que
+# le contrôle de tests/test_soudures_francais.py (``anglais`` : texte_fr(t) == t) voit.
+sys.path.insert(0, os.path.join(RACINE, "tests"))
+import test_soudures_francais as TSF  # noqa: E402
+_RES_MESSAGES = lambda: [r_ for x in CAS_MESSAGES for r_ in TSF.verifier_tous(x)]  # noqa: E731
+chk("les cas à messages : chaque message et contrôle du moteur est déjà à la française (texte_fr n'y change rien)",
+    not TSF.anglais(_RES_MESSAGES()), TSF.anglais(_RES_MESSAGES())[:3])
+with mutant(AF, "F", lambda x, n=1: f"{x:.{n}f}"):
+    chk("mutation : un message du moteur remis au point à sa source (affichage.F à l'anglaise : « 98.1 N/mm² ») → rouge",
+        len(TSF.anglais(_RES_MESSAGES())) > 0)
 with mutant(S, "_normaliser_c8", lambda cas: None):
     chk("mutation : le site ne relit plus le tableau C8 comme l'écran → l'état diverge", parite_globale(3, ["C8"]) > 0)
 mins = dict(S.MINIMUMS)

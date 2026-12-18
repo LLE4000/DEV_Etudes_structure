@@ -751,6 +751,12 @@ while _k_so < 60:
     _k_so += 1
 print(f"\n=== soudures : {len(CAS_SO)} cas ===")
 TOUS["soudures"] = CAS_SO
+# (lot DH, étape 3, P7) les cas et les tirages des soudures sont le CORPUS de leurs notes : chaque message et contrôle du moteur y
+# est à la française dès le moteur (le contrôle de tests/test_soudures_francais.py, ``anglais`` : texte_fr n'y change rien)
+import test_soudures_francais as TSF_  # noqa: E402
+_au_point_so = TSF_.anglais([R_.res for _n, R_ in CAS_SO])
+chk(f"soudures : chaque message et contrôle du moteur des {len(CAS_SO)} cas est à la française dès le moteur", not _au_point_so,
+    _au_point_so[:3])
 _n_ech = len(ECHANTILLON)
 BILAN["soudures"] = EV.verifier_developpements("soudures", DV_SO.developpement, CAS_SO, chk, (), ECHANTILLON)
 # (un taux sous 1 % — la contrainte σ⊥ presque nulle d'un tirage, « 0,6533/259,2 = 0,3 % » — ne montre pas, à une décimale, une

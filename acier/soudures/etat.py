@@ -25,7 +25,7 @@ from . import mecanique as MC
 from . import migration as MG
 from . import referentiel as RF
 from . import topologie as TP
-from .affichage import bande, gorge_soudure, taux_texte
+from .affichage import bande, ecart, gorge_soudure, nombre, saisie, taux_texte
 from .arc import angle_degres
 from .cordon import A_MIN
 from .groupe import Groupe
@@ -200,8 +200,7 @@ def _texte_piece(ac: Dict, cle: str, grandeur: str) -> str:
     n = f"{p['n']} (lue comme {lg['designation']})" if p["n"] in MA.ALIAS else p["n"]
     if p["t"] is None:
         return f"pièce {cle}, {n}, {dom}, tableau {tab}"
-    t = f"{p['t']:g}".replace(".", ",")              # virgule décimale (« IPE 300 : 10,7 mm »)
-    return f"pièce {cle}, {n} de {t} mm : {_bande(dom)}, tableau {tab}"
+    return f"pièce {cle}, {n} de {saisie(p['t'])} mm : {_bande(dom)}, tableau {tab}"         # « IPE 300 : 10,7 mm »
 
 
 def texte_fu(ac: Dict) -> str:
@@ -231,7 +230,7 @@ def _position(cordon, s: float, theta: Optional[float] = None) -> str:
     nommait d'après sa corde (« pourtour (1), bas » pour le point de droite)."""
     if getattr(cordon, "est_arc", False):
         t = cordon.theta(s) if theta is None else theta
-        return "θ = " + f"{angle_degres(t):.1f}".replace(".", ",") + "°"
+        return "θ = " + nombre(angle_degres(t), 1) + "°"
     ea = cordon.e_a
     if abs(ea[1]) > 0.7:
         return ("bas" if ea[1] > 0 else "haut") if s == 0.0 else ("haut" if ea[1] > 0 else "bas") if s == 1.0 else "milieu"
@@ -240,27 +239,24 @@ def _position(cordon, s: float, theta: Optional[float] = None) -> str:
     return "début" if s == 0.0 else "fin" if s == 1.0 else "milieu"
 
 
-def _mm(x: float) -> str:
-    """Une longueur d'un message, sans arrondi trompeur : deux décimales au plus (37,93 mm ne s'écrit plus « 38 mm » à
-    côté d'un minimum de 38) ; le point décimal, que l'écran écrit à la française (``api_web.soudures.texte_fr``)."""
-    s = f"{x:.2f}".rstrip("0").rstrip(".")
-    return "0" if s in ("-0", "") else s
-
-
 def _message_discontinu(d: Dict, t_min: Optional[float]) -> str:
-    """Ce que dit une soudure posée par tronçons (les FAITS ; le verdict est son contrôle, ``controles.discontinu``)."""
+    """Ce que dit une soudure posée par tronçons (les FAITS ; le verdict est son contrôle, ``controles.discontinu``). Les
+    nombres à la française (``affichage``) : la longueur d'un tronçon telle que saisie ; l'espacement comparé à sa limite
+    (``controles.limites_espacement``), jamais écrit égal à elle s'il la dépasse ; les limites 12 t et 16 t exactes (avant,
+    à l'entier : « 12 t = 128 » pour 128,4)."""
     n, l, esp = int(d["n"]), float(d["l"]), d.get("espacement")
     if n == 1 and d.get("ferme"):
-        return f"Soudure discontinue ({d['nom']}) : 1 tronçon de {l:g} mm sur un pourtour de {float(d.get('L') or 0):.0f} mm"
+        return f"Soudure discontinue ({d['nom']}) : 1 tronçon de {saisie(l)} mm sur un pourtour de {nombre(float(d.get('L') or 0), 0)} mm"
     if esp is None:
-        return f"Soudure discontinue ({d['nom']}) : {n} tronçon de {l:g} mm"
+        return f"Soudure discontinue ({d['nom']}) : {n} tronçon de {saisie(l)} mm"
     # §4.3.2.2 (fig. 4.1) : espace libre ≤ min(200 mm ; 12 t) pour une pièce comprimée OU cisaillée, ≤ min(200 mm ; 16 t)
     # tendue (audit du 28/11/2026, SDR-07 : les deux limites sont dites). Le verdict n'est plus « DÉPASSÉ » : la figure
     # vise les éléments composés, son applicabilité dépend du détail (03/12/2026, ``controles.discontinu``).
-    lim = (f" ≤ min(200 mm ; 12 t = {12 * t_min:.0f} en compression ou cisaillement ; 16 t = {16 * t_min:.0f} en traction) pour t = {t_min:g} mm"
+    lim = (f" ≤ min(200 mm ; 12 t = {saisie(12 * t_min)} en compression ou cisaillement ; 16 t = {saisie(16 * t_min)} en traction) "
+           f"pour t = {saisie(t_min)} mm"
            if t_min else " ≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en traction)")
-    return (f"Soudure discontinue ({d['nom']}) : {n} tronçon{'s' if n > 1 else ''} de {l:g} mm, espacement {esp:.0f} mm ; "
-            f"EN 1993-1-8 §4.3.2.2 : espacement{lim}")
+    return (f"Soudure discontinue ({d['nom']}) : {n} tronçon{'s' if n > 1 else ''} de {saisie(l)} mm, espacement "
+            f"{ecart(esp, CT.limites_espacement(t_min)[0])} mm ; EN 1993-1-8 §4.3.2.2 : espacement{lim}")
 
 
 def _chaines(cordons: List[Dict]) -> List[Dict]:
@@ -398,14 +394,17 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
                 L = c.l_passe if c.passe else c.l_chaine
                 ferme = c.ferme
                 le = L if ferme else max(0.0, L - 2.0 * c.gorge)
-                msg = (f"{nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
-                       f"a = {c.gorge:g}, l = {_mm(L)} mm, l − 2a = {_mm(le)} mm < {_mm(max(30.0, 6.0 * c.gorge))} mm)"
+                # (à la française, ``affichage`` : la gorge et la longueur telles que saisies, l − 2a COMPARÉE à sa limite —
+                #  jamais « l − 2a = 30 mm < 30 mm » pour 29,996)
+                lmin = max(30.0, 6.0 * c.gorge)
+                msg = (f"{nom} : ne compte pas (gorge ≥ {saisie(A_MIN)} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
+                       f"a = {saisie(c.gorge)}, l = {saisie(L)} mm, l − 2a = {ecart(le, lmin)} mm < {saisie(lmin)} mm)"
                        if c.gorge >= A_MIN - 1e-9 else
-                       f"{nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
-                       f"a = {c.gorge:g}, l = {_mm(L)} mm)")
+                       f"{nom} : ne compte pas (gorge ≥ {saisie(A_MIN)} mm et l − 2a ≥ max(30 mm ; 6a) exigés ; "
+                       f"a = {saisie(c.gorge)}, l = {saisie(L)} mm)")
             else:
-                msg = (f"{c.nom} : ne compte pas (gorge ≥ {A_MIN:g} mm et l_eff ≥ max(30 mm ; 6a) exigés ; "
-                       f"a = {c.gorge:g}, l_eff = {_mm(c.l_eff)} mm)")
+                msg = (f"{c.nom} : ne compte pas (gorge ≥ {saisie(A_MIN)} mm et l_eff ≥ max(30 mm ; 6a) exigés ; "
+                       f"a = {saisie(c.gorge)}, l_eff = {ecart(c.l_eff, max(30.0, 6.0 * c.gorge))} mm)")
             out["messages"].append(msg)
             exclus.append({"nom": nom, "a": c.gorge, "pleine": c.pleine, "message": msg})
     t_min = (built.get("pieces") or {}).get("t_min")
@@ -465,11 +464,11 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
             # 28/11/2026, SDR-02), le groupe divisait par βLw = 0, tous les taux valaient NaN et le statut rendait « ok ».
             pc = built.get("pieces") or {}
             L, a = float(pc.get("L") or 0.0), float(pc.get("a") or 0.0)
-            out["messages"].append(f"Refus : assemblage par recouvrement trop long, L_j = {L:g} mm ≥ 900·a = {900 * a:g} mm : "
+            out["messages"].append(f"Refus : assemblage par recouvrement trop long, L_j = {ecart(L, 900 * a)} mm ≥ 900·a = {saisie(900 * a)} mm : "
                                    "βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 (EN 1993-1-8 §4.11), les cordons ne transmettent plus aucun effort ; "
                                    "raccourcir le recouvrement ou augmenter la gorge")
             return out
-        out["messages"].append(f"Assemblage long par recouvrement (§4.11) : βLw = {built['beta_Lw']:.3f} appliqué")
+        out["messages"].append(f"Assemblage long par recouvrement (§4.11) : βLw = {nombre(built['beta_Lw'], 3)} appliqué")
     try:
         g = Groupe(cordons, built["beta_Lw"])
         pr = g.proprietes()
@@ -546,11 +545,12 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
     if pleins:
         noms = ", ".join(dict.fromkeys(c.chaine or c.nom for c in pleins))
         out["messages"].append(f"Pleine pénétration ({noms}) : la soudure vaut la pièce la plus faible (EN 1993-1-8 §4.7.1) — sa section "
-                               f"t × l est vérifiée élastiquement, √(σ² + 3τ²) ≤ fy/γM0 = {acier['fy_min']:g}/{K.GAMMA_M0:g} N/mm² "
-                               f"(fy = {acier['fy_min']:g} N/mm², la plus faible des deux pièces : {texte_fy(acier)})"
-                               + (f" ; en méthode ELS, efforts de service : ≤ fy/γ_F = {acier['fy_min'] / meth.gamma_F:.1f} N/mm²" if meth.mode == K.ELS else ""))
+                               f"t × l est vérifiée élastiquement, √(σ² + 3τ²) ≤ fy/γM0 = {saisie(acier['fy_min'])}/{saisie(K.GAMMA_M0)} N/mm² "
+                               f"(fy = {saisie(acier['fy_min'])} N/mm², la plus faible des deux pièces : {texte_fy(acier)})"
+                               + (f" ; en méthode ELS, efforts de service : ≤ fy/γ_F = {nombre(acier['fy_min'] / meth.gamma_F, 1)} N/mm²"
+                                  if meth.mode == K.ELS else ""))
     if meth.mode == K.ELS and not out["pleine"]:
-        out["messages"].append(f"Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = {meth.k:g} kg/(mm·cm) "
-                               f"= {out['resistances']['tau_adm_bureau']:.1f} N/mm² ; l'Eurocode donnerait f_vw,d/{meth.gamma_F:g} = "
-                               f"{kq['tau_N_mm2']:.1f} N/mm² ({kq['k_kg_mm_cm']:.0f} kg/(mm·cm)) pour le {acier['nuance_ref']}")
+        out["messages"].append(f"Méthode ELS du bureau : efforts de service, résultante ≤ k·a avec k = {saisie(meth.k)} kg/(mm·cm) "
+                               f"= {nombre(out['resistances']['tau_adm_bureau'], 1)} N/mm² ; l'Eurocode donnerait f_vw,d/{saisie(meth.gamma_F)} = "
+                               f"{nombre(kq['tau_N_mm2'], 1)} N/mm² ({nombre(kq['k_kg_mm_cm'], 0)} kg/(mm·cm)) pour le " + acier["nuance_ref"])
     return out

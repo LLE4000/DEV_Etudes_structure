@@ -18,11 +18,23 @@ Les seuils de couleur sont ceux du site, en source unique (``acier/garde_corps/m
 La bande 95–100 % est une couleur, pas un statut : le mot « ATTENTION » n'est plus un verdict.
 
 Et la gorge qu'affiche une ligne de calcul (``gorge_soudure``) : celle de la soudure, pas le poids de la ligne.
+
+LES NOMBRES DES TEXTES DU MOTEUR (lot DH, étape 3, P7 — décision du bureau du 17/12/2026) : le moteur des soudures écrit
+ses nombres à la française AU MOMENT où il compose un message, un contrôle, un refus ou une note — jamais au point,
+rattrapé après coup. Quatre écritures, sur ``acier.formats`` (appelé, jamais modifié), et UNE fonction qui pose le signe
+« − » (``signe``) — aucun site ne le remplace lui-même :
+- ``nombre(x, nd)`` : un RÉSULTAT à ``nd`` décimales (``F``) — « M_x = −1,50 kN·m », « direction (1,00 ; 0,00) » ;
+- ``saisie(x)`` : une SAISIE (une longueur, une gorge, un coefficient) telle que tapée (``nb``, trois décimales au plus) —
+  « tronçons de 37,5 mm », « a = 2,5 » ;
+- ``ecart(x, limite)`` : une valeur COMPARÉE à une limite : écrite comme une saisie, sauf quand cette écriture tombe sur
+  celle de la limite — alors avec les décimales qui les départagent (``f_ecart``) : « l − 2a = 29,996 mm < 30 mm »,
+  jamais « 30 mm < 30 mm » ;
+- ``signee(x)`` : une composante qui porte toujours son signe (« N = +5,5 kN »).
 """
 import math
 from typing import Dict, Optional
 
-from acier.formats import F
+from acier.formats import F, f_ecart, nb
 from acier.garde_corps import membres as ME
 
 SEUIL_ATTENTION, SEUIL_NOK = ME.SEUIL_ATTENTION, ME.SEUIL_NOK
@@ -40,12 +52,44 @@ def bande(t: Optional[float]) -> str:
     return "f" if t >= SEUIL_ATTENTION else "p"
 
 
+def signe(s: str) -> str:
+    """LE signe des nombres que le moteur des soudures écrit : le trait d'union d'``acier.formats`` (« -1,50 ») devient le
+    signe moins « − » ; un zéro n'a pas de signe (« -0,00 » s'écrit « 0,00 »). Le seul endroit qui le pose."""
+    if not s.startswith("-"):
+        return s
+    return s[1:] if not s.strip("-0,") else "−" + s[1:]
+
+
+def nombre(x: float, nd: int) -> str:
+    """Un RÉSULTAT à ``nd`` décimales : virgule, signe « − » (« −1,50 ») ; « — » s'il n'est pas fini."""
+    return signe(F(x, nd))
+
+
+def saisie(x: float, dec: int = 3) -> str:
+    """Une SAISIE telle que tapée (``acier.formats.nb`` : ``dec`` décimales au plus, sans zéros de fin) : « 37,5 », « 2,5 »,
+    « 100,125 », « −20 »."""
+    return signe(nb(x, dec))
+
+
+def ecart(x: float, limite: float) -> str:
+    """Une valeur COMPARÉE à ``limite`` : écrite comme une saisie (``saisie``), sauf quand cette écriture tombe sur celle de
+    la limite alors que la valeur ne l'est pas — alors avec les décimales qui les départagent (``acier.formats.f_ecart``) :
+    « 29,996 » contre 30, jamais « 30 » ; « 27,5 » contre 30."""
+    s = saisie(x)
+    if x is None or limite is None or x == limite or s != saisie(limite):
+        return s
+    return signe(f_ecart(x, limite))
+
+
+def signee(x: float, dec: int = 2) -> str:
+    """Une composante qui porte toujours son signe : « +5,5 », « −3,25 », « +0 » (``saisie`` à ``dec`` décimales)."""
+    s = saisie(x, dec)
+    return s if s.startswith("−") else "+" + s
+
+
 def _texte(x: float, nd: int) -> str:
     """``x`` (en %) à ``nd`` décimales, virgule, signe « − » (jamais « −0 »)."""
-    s = F(x, nd)
-    if s.startswith("-") and not s.strip("-0,"):
-        s = s[1:]
-    return s.replace("-", "−")
+    return nombre(x, nd)
 
 
 def taux_nombre(t: Optional[float]) -> Optional[float]:

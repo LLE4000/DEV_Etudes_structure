@@ -39,6 +39,7 @@ import numpy as np
 
 from acier import materiaux as MA
 
+from .affichage import ecart, nombre, saisie
 from .cordon import Cordon, beta_Lw, cordon_angle, cordon_bout_a_bout, cordon_bout_a_bout_T, lignes_bande, lignes_pleine_penetration
 from .groupe import Efforts
 from . import trace as TR
@@ -158,13 +159,13 @@ def borne_penetration(nom: str, p: float, t: float) -> None:
     p > t est REFUSÉ, un refus nommé (avant, p = 16 mm sur un plat de 12 mm était calculé, et proposé par le sélecteur
     comme « la plus petite pénétration qui tient »)."""
     if t > 0 and float(p) > float(t) + 1e-9:
-        raise ValueError(f"{nom} : pénétration p = {float(p):g} mm plus grande que l'épaisseur t = {float(t):g} mm de la pièce "
+        raise ValueError(f"{nom} : pénétration p = {ecart(float(p), float(t))} mm plus grande que l'épaisseur t = {saisie(float(t))} mm de la pièce "
                          "— une pénétration se mesure dans l'épaisseur, p ≤ t")
 
 
 def note_traversante(nom: str, p: float, t: float) -> str:
     """La note d'une pénétration d'une face qui traverse la pièce (p = t) : c'est une pleine pénétration (§4.7.1)."""
-    return (f"{nom} : pénétration p = {float(p):g} mm = épaisseur t = {float(t):g} mm d'une seule face → la soudure traverse la pièce : "
+    return (f"{nom} : pénétration p = {saisie(float(p))} mm = épaisseur t = {saisie(float(t))} mm d'une seule face → la soudure traverse la pièce : "
             "pleine pénétration, la pièce gouverne (EN 1993-1-8 §4.7.1)")
 
 
@@ -194,8 +195,9 @@ def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, re
         p = float(p)
         borne_penetration(nom, p, t)
         if deux_faces and 2.0 * p >= t - 1e-9 and (t - 2.0 * p) <= min(t / 5.0, 3.0) + 1e-9:
-            notes.append(f"{nom} : pénétration partielle des deux faces avec p₁ + p₂ = {2 * p:g} ≥ t = {t:g} mm et "
-                         f"c = {max(0.0, t - 2 * p):g} ≤ min(t/5 ; 3 mm) → traitée comme pleine pénétration (EN 1993-1-8 §4.7.3)")
+            notes.append(f"{nom} : pénétration partielle des deux faces avec p₁ + p₂ = {ecart(2 * p, t)} ≥ t = {saisie(t)} mm et "
+                         f"c = {ecart(max(0.0, t - 2 * p), min(t / 5.0, 3.0))} ≤ min(t/5 ; 3 mm) → traitée comme pleine pénétration "
+                         "(EN 1993-1-8 §4.7.3)")
             return lignes_pleine_penetration(nom, tuple(P1[:2]), tuple(P2[:2]), t, cote=-1)   # bord 1 du côté de la face 1 (à gauche du parcours)
         if not deux_faces and p >= t - 1e-9:
             notes.append(note_traversante(nom, p, t))
@@ -500,10 +502,10 @@ def base_joint(p: Dict) -> Dict:
         u, v, n = _vec(b.get("u"), "u"), _vec(b.get("v"), "v"), _vec(b.get("n"), "n")
         for nom, x in (("u", u), ("v", v), ("n", n)):
             if abs(_norme(x) - 1.0) > TOL_BASE:
-                raise ValueError(f"base du joint : |{nom}| = {_norme(x):.4f} — une base orthonormée a des vecteurs unitaires")
+                raise ValueError(f"base du joint : |{nom}| = {nombre(_norme(x), 4)} — une base orthonormée a des vecteurs unitaires")
         for (n1, x1), (n2, x2) in ((("u", u), ("v", v)), (("u", u), ("n", n)), (("v", v), ("n", n))):
             if abs(_scal(x1, x2)) > TOL_BASE:
-                raise ValueError(f"base du joint : {n1}·{n2} = {_scal(x1, x2):.4f} — une base orthonormée a des vecteurs orthogonaux")
+                raise ValueError(f"base du joint : {n1}·{n2} = {nombre(_scal(x1, x2), 4)} — une base orthonormée a des vecteurs orthogonaux")
         if _scal(_vect(u, v), n) < 0:
             raise ValueError("base du joint : (u, v, n) est indirecte (u × v = −n) — le repère du joint doit être direct")
         k = _norme(n)
@@ -606,7 +608,7 @@ def c7(p: Dict, e: Dict) -> Dict:
         deux = bool(p.get("deux_faces", True))
         borne_penetration("soudure bout à bout", pen, t)
         if deux and 2.0 * pen >= t - 1e-9:
-            notes.append(f"pénétration des deux faces avec p₁ + p₂ = {2 * pen:g} ≥ t = {t:g} mm : la pénétration est complète → soudure bout à bout "
+            notes.append(f"pénétration des deux faces avec p₁ + p₂ = {ecart(2 * pen, t)} ≥ t = {saisie(t)} mm : la pénétration est complète → soudure bout à bout "
                          "à pleine pénétration, la pièce gouverne (§4.7.1)")
             cs.append(cordon_bout_a_bout("soudure bout à bout", (0, -b / 2), (0, b / 2), t, cote=+1, retours=True, pleine=True, t_piece=t))
             pleine = True
@@ -641,10 +643,6 @@ def _paroi_profil(nom: str) -> Tuple[float, str]:
     return SEC.epaisseur(rec), (SEC.produit(rec) if rec["famille"] in SEC.FABRICATION else "lamine")
 
 
-def _mm(t: float) -> str:
-    return f"{t:g}".replace(".", ",")
-
-
 PRODUITS = MA.PRODUITS                 # les produits de ``acier/materiaux.py`` (f_y, f_u selon le produit), sans copie
 
 
@@ -666,7 +664,7 @@ def epaisseurs(config: Optional[str], p: Dict) -> Dict:
         except (TypeError, ValueError):
             raise MA.HorsTable(f"épaisseur invalide : {t!r}") from None
         if not x > 0.0:
-            raise MA.HorsTable(f"épaisseur invalide : {x:g} mm")
+            raise MA.HorsTable(f"épaisseur invalide : {saisie(x)} mm")
         return (x, "lamine")
     if config is None:
         ts = [float(p[k]) for k in ("tA", "tB", "t", "tp") if isinstance(p.get(k), (int, float)) and p[k] > 0]
@@ -686,7 +684,7 @@ def epaisseurs(config: Optional[str], p: Dict) -> Dict:
         if p.get("tA"):
             return {"A": lam(p["tA"]), "B": lam(p["t"])}
         B = lam(p["t"])
-        return {"A": B, "B": B, "hypothese": f"pièce A (plat support) : épaisseur non saisie, prise égale à t = {_mm(B[0])} mm"}
+        return {"A": B, "B": B, "hypothese": f"pièce A (plat support) : épaisseur non saisie, prise égale à t = {saisie(B[0])} mm"}
     if config == "C5":
         return {"A": lam(p.get("tp", 15.0)), "B": _paroi_profil(p["profil"])}
     if config == "C6":

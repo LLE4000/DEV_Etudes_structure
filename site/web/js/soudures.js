@@ -44,14 +44,16 @@ const ECHO_ESPACE = " ";    // l'espace fine des milliers
 // ligne de phrase en plus (28 px sur 580) n'y suffit pas.
 const ECART_RELIRE = 0.05;
 
-// le texte tapé, écrit comme la phrase l'écrit (virgule, vrai signe moins, milliers) : un ÉCHO, pas un calcul
+// le texte tapé, écrit comme la phrase l'écrit (virgule, vrai signe moins, milliers) : un ÉCHO, pas un calcul. Le serveur
+// lit « 2.5 » comme « 2,5 » : l'écho aussi (avant le 18/12/2026, « 2.5 » et « -1.5 » restaient tels quels jusqu'à la
+// réponse) ; « − » tapé (ou collé depuis le site) est le même signe que « - »
 export function texteEcho(brut) {
   const t = String(brut ?? "").trim();
   if (!t) return "";
-  const m = /^(-?)(\d*)(,?\d*)$/.exec(t.replace(/\s/g, ""));
+  const m = /^([-−]?)(\d*)([.,]?\d*)$/.exec(t.replace(/\s/g, ""));
   if (!m) return t;
   const ent = m[2].replace(/\B(?=(\d{3})+(?!\d))/g, ECHO_ESPACE);
-  return `${m[1] ? "−" : ""}${ent}${m[3]}`;
+  return `${m[1] ? "−" : ""}${ent}${m[3].replace(".", ",")}`;
 }
 
 // une recherche sans accents ni casse ; « × » et « x », « , » et « . » se valent
