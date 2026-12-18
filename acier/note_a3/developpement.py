@@ -24,17 +24,40 @@ le moteur ne garde pas, la grandeur que le client nomme dans son ``developpement
 prouvée par la ligne qui l'emploie) — une COPIE NOMMÉE, listée par le client.
 
 Un taux s'écrit par la règle de l'écran du site (``acier/note_a3/taux.py``). Ces fichiers ne sont lus que par les
-notes : l'écran garde ses propres textes, et l'empreinte de calcul des modules du site n'en dépend pas."""
+notes : l'écran garde ses propres textes, et l'empreinte de calcul des modules du site n'en dépend pas.
+
+LA NOTE SANS LES TAUX D'UNE INTERACTION (lot DH, étape 3, K2.5 — décision du bureau du 16/12/2026, la réponse 3 du
+propriétaire : « Somme sans sa valeur » ; « efforts et résistances écrits, sans calculer le rapport : 12,3/(1,4 × 45,2)
++ 8,1/37,6 ≤ 1 : OK »). Une interaction s'écrit avec des RAPPORTS (Ed/Rd, des taux sans « % ») : la note sans les taux
+ne doit en écrire aucun en valeur. Le contrat permet au client de les MARQUER — c'est OPTIONNEL : un client qui ne marque
+rien écrit ses deux notes exactement comme avant (les assemblages, la cornière, les soudures l'adopteront à leur tour) :
+
+- ``SubRapport`` : la ligne d'un RAPPORT (n = NEd/Npl,Rd, npl, η1, η2) — la note sans les taux l'écrit SANS SA VALEUR
+  (formule et substitution restent) ;
+- ``SubReprise`` : une formule qui REPREND un rapport (MN,y,Rd reprend n ; Cyy, Czy reprennent npl) — la note sans les
+  taux écrit ``sans`` : la même ligne, le rapport écrit en QUOTIENT à la place de sa valeur (``sans_taux.en_quotient``) ;
+- ``SubSomme`` : la SOMME d'une interaction (« Σ = … », « η2 + 0,8·η1 ») — sans les taux, sa troisième colonne est la
+  relation à sa limite, celle du MOTEUR (« ≤ 1 », « > 1 »), jamais sa valeur ; ``sans`` : ses termes qui sont des
+  rapports, en quotient ; ``seulement_sans`` : une somme que la note avec les taux n'écrit pas (celle de (7.2), dont le
+  taux est la dernière ligne) ;
+- ``Interaction`` (``Developpement.interaction``) : la somme, sa limite et la comparaison du moteur — la dernière ligne
+  sans les taux (« Σ ≤ 1 : OK ») et les colonnes Ed et Rd du récapitulatif (« Σ », « 1 ») ;
+- ``Texte.sans`` : le texte d'une ligne dans la note sans les taux quand il diffère (un renvoi qui reprend un rapport,
+  écrit en quotient) ; vide, la ligne n'y est pas écrite (un message d'information du moteur qui dit un rapport).
+Ce qui s'écrit à la place du rapport : ``acier/note_a3/sans_taux.py`` ; la composition : ``composer.py``. La note AVEC
+les taux ne change pas d'un caractère : chaque ligne marquée y est la ligne d'avant."""
 import math
 import re
 from dataclasses import dataclass, field, replace
+from typing import Optional
 
 from acier.formats import F
 from acier.substitution import Sub, fmt, litteral, numerique
 from acier.note_a3.taux import pct_vu
 
-__all__ = ["Sub", "SubFixe", "SubLit", "Taux", "Texte", "Directions", "Fin", "Developpement", "Limite", "valeur", "fin",
-           "renvoi", "colonnes", "resultat_a3", "unite", "substitutions", "developpements", "fmt"]
+__all__ = ["Sub", "SubFixe", "SubLit", "SubRapport", "SubReprise", "SubSomme", "Interaction", "Taux", "Texte",
+           "Directions", "Fin", "Developpement", "Limite", "valeur", "fin", "renvoi", "colonnes", "resultat_a3", "unite",
+           "substitutions", "developpements", "fmt"]
 
 
 @dataclass
@@ -52,6 +75,41 @@ class SubLit(Sub):
 
 
 @dataclass
+class SubRapport(SubLit):
+    """(K2.5) La ligne d'un RAPPORT Ed/Rd (« n = NEd/Npl,Rd = 400/1835 », « η2 = FEd/FRd ») : son résultat est un taux sans
+    « % ». Avec les taux, une ligne ordinaire ; sans les taux, sa formule et sa substitution, SANS sa valeur."""
+
+
+@dataclass
+class SubReprise(SubLit):
+    """(K2.5) Une formule qui REPREND un rapport (« MN,y,Rd = Mpl,y,Rd·(1 − n)/(1 − 0,5·a) ») : avec les taux, la ligne
+    telle quelle ; sans les taux, ``sans`` — la même, le rapport écrit en quotient à la place de sa valeur (« = 151 ×
+    (1 − 400/1835)/(1 − 0,5 × 0,2316) »), son résultat inchangé (``sans_taux.en_quotient``)."""
+    sans: Optional[Sub] = None
+
+
+@dataclass
+class SubSomme(SubLit):
+    """(K2.5) La SOMME d'une interaction, comparée à sa limite (``Developpement.interaction``) : avec les taux, la ligne
+    telle quelle (« Σ = … = 0,6938 ») ; sans les taux, sa troisième colonne est la relation du moteur et la limite
+    (« ≤ 1 ») — ``sans`` : la ligne, ses termes qui sont des rapports écrits en quotient ; ``seulement_sans`` : une somme
+    que la note avec les taux n'écrit pas (celle de (7.2) : son taux, « η = (η2 + 0,8·η1)/1,4 », est la dernière ligne)."""
+    sans: Optional[Sub] = None
+    seulement_sans: bool = False
+
+
+@dataclass
+class Interaction:
+    """(K2.5) Ce qu'une interaction écrit à la place de sa valeur dans la note SANS les taux : ``somme`` (son nom, tel que
+    la note l'écrit : « Σ », « η2 + 0,8·η1 »), ``limite`` (écrite : « 1 », « 1,4 ») et ``tient`` — la comparaison du
+    MOTEUR, Ed ≤ Rd (jamais une réévaluation de la substitution imprimée : une somme de 1,0003 peut s'y relire 0,9998).
+    La dernière ligne : « Σ ≤ 1 : OK » ; le récapitulatif : « Σ » et « 1 »."""
+    somme: str
+    limite: str
+    tient: bool
+
+
+@dataclass
 class Taux(Sub):
     """Le taux d'une vérification (``nd`` = −1) : ``ok`` est le verdict du moteur (``c.ok``), que la règle de l'écran
     du site lit (``taux_vu``)."""
@@ -61,8 +119,11 @@ class Taux(Sub):
 @dataclass
 class Texte:
     """Une ligne sans calcul : une donnée composée (« boulon le plus sollicité : rangée 1, file 1 »), un critère
-    (« xN = 30 mm < 2d = 40 mm : grugeage court »)."""
+    (« xN = 30 mm < 2d = 40 mm : grugeage court »). ``sans`` (K2.5) : son texte dans la note SANS les taux quand il diffère
+    (un renvoi qui reprend un rapport, écrit en quotient) ; "" : la ligne n'y est pas écrite (un message d'information
+    du moteur qui dit un rapport) ; None : le même texte."""
     texte: str
+    sans: Optional[str] = None
 
 
 @dataclass
@@ -89,6 +150,7 @@ class Developpement:
     ou: str
     lignes: list
     fin: Fin
+    interaction: Optional[Interaction] = None       # (K2.5) une interaction : sa note SANS les taux (voir l'en-tête)
 
 
 @dataclass
@@ -264,10 +326,14 @@ def colonnes(s):
 
 
 def substitutions(dev):
-    """Toutes les substitutions d'un développement : ses lignes, les cases de ses tableaux, sa dernière ligne."""
+    """Toutes les substitutions d'un développement : ses lignes — et, d'une ligne marquée (K2.5), celle que la note SANS
+    les taux écrit (le rapport repris en quotient) : l'évaluateur des tests les prouve toutes —, les cases de ses
+    tableaux, sa dernière ligne."""
     for x in dev.lignes:
         if isinstance(x, Sub):
             yield x
+            if getattr(x, "sans", None) is not None:
+                yield x.sans
         elif isinstance(x, Directions):
             for _sym, a, b in x.lignes:
                 yield a

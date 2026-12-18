@@ -9,6 +9,11 @@ chapitres de la page). Il CHOISIT, COMPOSE et FORMATE ; il ne recalcule rien :
   CHAPITRE 1, en tête de la deuxième colonne (décision du 12/12/2026) ;
 - la dernière ligne : le taux (« η = FEd/FRd = 66,7/188,2 = 35,4 % ») ou, SANS les taux, le sollicitant et le
   résistant nommés — aucun pourcentage, pas même un seuil (« HEd > 0,1·VEd », ``sans_taux.masquer``) ;
+- (lot DH, étape 3, K2.5 — décision du bureau du 16/12/2026) SANS les taux, une INTERACTION que le client marque
+  (``developpement`` : ``SubRapport``, ``SubReprise``, ``SubSomme``, ``Interaction``) n'écrit aucun rapport en valeur :
+  la ligne d'un rapport sans sa valeur, une formule qui le reprend avec son quotient, la somme comparée à sa limite
+  (« ≤ 1 », la relation du moteur), la dernière ligne « Σ ≤ 1 : OK », le récapitulatif « Σ » et « 1 » ; un client qui ne
+  marque rien est inchangé, et la note AVEC les taux aussi ;
 - chaque taux s'écrit comme l'écran du site l'affiche, à une décimale (``taux.pct_vu``) ; le récapitulatif reprend
   les Ed et Rd de la dernière ligne de chaque chapitre, tels quels ;
 - les chapitres sont NUMÉROTÉS dans l'ordre : les premiers (les limites, les pinces), puis les vérifications ; le
@@ -16,7 +21,8 @@ chapitres de la page). Il CHOISIT, COMPOSE et FORMATE ; il ne recalcule rien :
 import re
 
 from acier.note_a3 import developpement as D
-from acier.note_a3.developpement import Directions, Sub, Texte
+from acier.note_a3 import sans_taux as SX
+from acier.note_a3.developpement import Directions, Sub, SubRapport, SubSomme, Texte
 from acier.note_a3.page import Bloc, FinSansTaux, Ligne, Limites, Sens, Tableau
 from acier.note_a3.sans_taux import masquer, verdict
 from acier.note_a3.taux import DECIMALES, pct_vu
@@ -39,23 +45,51 @@ def ligne(s):
     return Ligne(g, m, num, un)
 
 
+def ligne_sans(s, inter):
+    """(K2.5) La ligne d'une substitution dans la note SANS les taux : celle d'un rapport, sans sa valeur ; celle qui
+    reprend un rapport, avec son quotient (``s.sans``) ; la somme d'une interaction, comparée à sa limite (« ≤ 1 » : la
+    relation du moteur, ``inter``) ; toute autre, telle quelle."""
+    x = s.sans if getattr(s, "sans", None) is not None else s
+    if isinstance(s, SubRapport):
+        g, m, _r = D.colonnes(x)
+        return Ligne(g, m)
+    if isinstance(s, SubSomme):
+        if inter is None:
+            raise ValueError(f"la somme « {s.nom} » d'une interaction sans son Interaction (developpement.Interaction)")
+        g, m, _r = D.colonnes(x)
+        return Ligne(g, m, SX.comparaison(inter))
+    return ligne(x)
+
+
 def lignes(dev, sans):
     """Les lignes d'un développement : substitutions, textes, tableau des deux directions. Sans les taux, une ligne
-    qui écrirait un taux (« … % ») n'est pas imprimée."""
+    qui écrirait un taux (« … % ») n'est pas imprimée, et une ligne marquée par le client s'écrit sans rapport en valeur
+    (``ligne_sans`` ; un texte : ``Texte.sans``) ; avec les taux, une somme que seule la note sans les taux écrit
+    (``SubSomme.seulement_sans``) ne l'est pas."""
     out = []
+    inter = getattr(dev, "interaction", None)
     for x in dev.lignes:
         if isinstance(x, Sub):
-            if not (sans and x.nd == -1):
+            if sans and x.nd == -1:
+                continue
+            if sans:
+                out.append(ligne_sans(x, inter))
+            elif not (isinstance(x, SubSomme) and x.seulement_sans):
                 out.append(ligne(x))
         elif isinstance(x, Texte):
-            out.append(Ligne(masquer(x.texte, sans), pleine=True))
+            t = x.sans if (sans and x.sans is not None) else x.texte
+            if t:
+                out.append(Ligne(masquer(t, sans), pleine=True))
         elif isinstance(x, Directions):
             out.append(Sens(tuple(x.titres), [(sym, (ligne(a), ligne(b))) for sym, a, b in x.lignes]))
     return out
 
 
-def fin(f, sans):
-    """La dernière ligne : « η = Ed/Rd = … = … % » (gras) ou, sans les taux, le sollicitant et le résistant."""
+def fin(f, sans, inter=None, mot=""):
+    """La dernière ligne : « η = Ed/Rd = … = … % » (gras) ou, sans les taux, le sollicitant et le résistant — d'une
+    interaction (``inter``, K2.5), la somme comparée à sa limite et le verdict du chapitre (« Σ ≤ 1 : OK », ``mot``)."""
+    if sans and inter is not None:
+        return FinSansTaux(f.quoi, "", "", comparaison=SX.fin_interaction(inter, mot))
     if sans:
         return FinSansTaux(f.quoi, f.ed.nom + " " + D.colonnes(f.ed)[2], f.rd.nom + " " + D.colonnes(f.rd)[2])
     L = ligne(f.eta)
@@ -119,11 +153,15 @@ def taux(eta, ok):
 def bloc(dev, cle, titre, ref, eta, ok, sans, gouverne=False, en_verdict=True, mot=""):
     """Le chapitre d'une vérification active, de son développement ``dev`` (écrit par le moteur) : titre, référence,
     taux (aucun sans les taux), « où / quoi », lignes, dernière ligne ; Ed et Rd du récapitulatif : ceux de sa
-    dernière ligne, tels quels. ``en_verdict`` faux : une vérification que le moteur donne en information (le taux
-    en gris, « hors verdict » — ou ``mot``, celui de l'écran)."""
+    dernière ligne, tels quels — d'une interaction sans les taux (K2.5), sa somme et sa limite (« Σ », « 1 »).
+    ``en_verdict`` faux : une vérification que le moteur donne en information (le taux en gris, « hors verdict » — ou
+    ``mot``, celui de l'écran)."""
+    inter = getattr(dev, "interaction", None) if sans else None
+    ed, rd = (inter.somme, inter.limite) if inter is not None else (D.resultat_a3(dev.fin.ed), D.resultat_a3(dev.fin.rd))
     return Bloc(cle=cle, titre=titre, ref=ref, eta=eta, ok=bool(ok), taux="" if sans else taux(eta, ok),
-                ed=D.resultat_a3(dev.fin.ed), rd=D.resultat_a3(dev.fin.rd), ou=masquer(majuscule(dev.ou), sans),
-                lignes=lignes(dev, sans), fin=fin(dev.fin, sans), gouverne=gouverne, verdict=bool(en_verdict), mot=mot)
+                ed=ed, rd=rd, ou=masquer(majuscule(dev.ou), sans), lignes=lignes(dev, sans),
+                fin=fin(dev.fin, sans, inter, verdict(bool(ok), bool(en_verdict), mot)), gouverne=gouverne,
+                verdict=bool(en_verdict), mot=mot)
 
 
 SEP_PIECES = " · "            # deux pièces aux mêmes limites partagent leurs lignes : « Cornières … · Poutre portée … »
