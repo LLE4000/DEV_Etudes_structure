@@ -23,6 +23,7 @@ from acier.soudures import criteres as K
 from acier.soudures import libres as LB
 from acier.soudures import prereglages as PR
 from acier.soudures import referentiel as RF
+from acier.soudures.affichage import est_saisie
 
 from . import commun as C
 
@@ -92,6 +93,18 @@ def fr(v, nd: int) -> str:
     if len(ent) > 3:
         ent = f"{int(ent):,}".replace(",", FINE)
     return (MOINS if x < 0 else "") + ent + ("," + dec if dec else "")
+
+
+def relu(v, nd: int) -> str:
+    """Une valeur RELUE d'une saisie (une longueur, un effort) : telle que saisie, au moins ``nd`` décimales (``nb`` :
+    « 100,5 », « 200 »), quand elle tombe sur le millième (``affichage.est_saisie`` : la saisie, ou ce qui s'en déduit
+    exactement) ; un résultat à ``nd`` décimales sinon (``fr`` : la longueur d'un arc). Lot DH, étape 3, P7 : une longueur
+    efficace de 200,5 mm s'écrivait « 201 »."""
+    if v is None or not est_saisie(v):
+        return fr(v, nd)
+    ent, _, dec = nb(v, 3).partition(",")
+    dec = dec + "0" * max(0, nd - len(dec))
+    return ent + ("," + dec if dec else "")
 
 
 def frs(v, nd: int) -> str:

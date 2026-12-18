@@ -93,13 +93,21 @@ def meme_nombre(st: str, site: str, brut=None) -> bool:
       Streamlit au pair (format Python) — 1 122,5 s'écrit « 1 123 » sur le site et « 1 122 » dans Streamlit : le
       chiffre de Streamlit est alors PAIR et celui du site le dépasse d'une unité du dernier rang, en valeur absolue ;
       quand la valeur brute ``brut`` est connue, elle doit être un demi EXACT à ce rang (sa valeur binaire) ;
-    - le signe d'un zéro : Streamlit écrit « -0,0 », le site jamais.
+    - le signe d'un zéro : Streamlit écrit « -0,0 », le site jamais ;
+    - (lot DH, étape 3, P7) la SAISIE RELUE : une valeur qui tombe sur le millième (une saisie, ou ce qui s'en déduit
+      exactement : ``affichage.est_saisie``) s'écrit telle quelle sur le site (« 78,75 », « 100,5 ») quand Streamlit
+      l'arrondit (« 79 », « 101 ») — permis seulement si la valeur brute est connue, que le site l'écrit EXACTEMENT et que
+      l'écriture de Streamlit en est l'arrondi.
     Tout autre écart (un chiffre de plus, un rang, un signe) reste un écart."""
     a, b = chiffre(st), chiffre(site)
     if a == b:
         return True
     if a.lstrip("-") == b.lstrip("-"):
         return not a.strip("-0,")                         # le seul signe permis : celui d'un zéro
+    if brut is not None and AF.est_saisie(brut) and re.fullmatch(r"-?\d+(,\d+)?", a) and re.fullmatch(r"-?\d+(,\d+)?", b):
+        va, vb = Decimal(a.replace(",", ".")), Decimal(b.replace(",", "."))
+        if vb == Decimal(repr(round(float(brut), 3))) and abs(va - vb) <= Decimal("0.5").scaleb(-len(a.partition(",")[2])):
+            return True
     nd = len(a.partition(",")[2])
     if nd != len(b.partition(",")[2]) or not re.fullmatch(r"-?\d+(,\d+)?", a) or not re.fullmatch(r"-?\d+(,\d+)?", b):
         return False

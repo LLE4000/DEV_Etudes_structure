@@ -29,6 +29,7 @@ sys.path.insert(0, RACINE)
 import numpy as np  # noqa: E402
 import pymupdf  # noqa: E402
 
+from acier import formats as FMT  # noqa: E402
 from acier.garde_corps import etat as GE  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
 from acier.soudures import affichage as AF  # noqa: E402
@@ -445,7 +446,7 @@ chk("C5 · la console C3 (V saisi +60, vers le bas = −V_y du joint) : l'élév
 
 def kn_avant(v):
     """L'ANCIENNE légende (schemas._kn jusqu'au 03/12/2026) : la valeur absolue."""
-    return SC.F(abs(v) / 1e3, 2 if abs(v) < 10e3 else 1) + " kN"
+    return FMT.F(abs(v) / 1e3, 2 if abs(v) < 10e3 else 1) + " kN"
 
 
 svg_m = mutation(SC, "_kn", kn_avant, lambda: " ".join(SC.svg(d, "t") for _, _, d in SC.vues(r_sig)))

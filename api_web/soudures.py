@@ -794,6 +794,16 @@ def _fr(x: Optional[float], nd: int = 1) -> str:
     return C.fr(x, nd).replace("-", "−")
 
 
+def _relu(x: Optional[float], nd: int = 1) -> str:
+    """Une valeur RELUE d'une saisie (une longueur, une gorge, un effort) : telle que saisie (``C.saisie``, au moins ``nd``
+    décimales) quand elle tombe sur le millième — la saisie, ou ce qui s'en déduit exactement (« 80,125 kN », « 100,5 mm ») ;
+    à ``nd`` décimales sinon, un résultat (un effort tourné dans le repère du joint, la longueur d'un arc). La règle du
+    moteur (``affichage.est_saisie``) ; le signe « − » comme ``_fr`` (lot DH, étape 3, P7 : 80,125 s'écrivait « 80,13 »)."""
+    if x is None or not AFF.est_saisie(x):
+        return _fr(x, nd)
+    return C.saisie(x, nd, 3).replace("-", "−")
+
+
 _INDICE_TEXTE = re.compile(r"(?<![A-Za-zÀ-ÿ])([A-Za-zσητγαμβ])_([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)")
 
 
@@ -1398,8 +1408,8 @@ def _piece(ch: Dict, info: Optional[Dict]) -> str:
 
 
 def _longueur(ch: Dict) -> str:
-    """La longueur efficace d'un cordon, écrite dans le sous-titre de sa fenêtre de calcul."""
-    return f"l<sub>eff</sub> = {C.fr(ch['l_eff'], 0)} mm"
+    """La longueur efficace d'un cordon, écrite dans le sous-titre de sa fenêtre de calcul (relue : ``_relu``)."""
+    return f"l<sub>eff</sub> = {_relu(ch['l_eff'], 0)} mm"
 
 
 # (les renvois aux articles §x.y, aux tableaux « Tab. 4.1 » et « tableau 3.3 ANB » de l'acier, aux figures ne bougent pas)
@@ -1489,7 +1499,7 @@ def _efforts_fx(res: Dict) -> str:
     lignes = [{"parts": ["R"], "res": f"({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm", "niveau": ""}]
     for sym, v, u, nd in (("V_x", e.Vx / 1e3, "kN", 2), ("V_y", e.Vy / 1e3, "kN", 2), ("N", e.N / 1e3, "kN", 2),
                           ("M_x", e.Mx / 1e6, "kN·m", 2), ("M_y", e.My / 1e6, "kN·m", 2), ("M_z", e.Mz / 1e6, "kN·m", 2)):
-        lignes.append({"parts": [sym], "res": f"{_fr(v, nd)} {u}", "niveau": ""})
+        lignes.append({"parts": [sym], "res": f"{_relu(v, nd)} {u}", "niveau": ""})
     return _fx(lignes)
 
 
@@ -1577,7 +1587,7 @@ def _tableau_cordons(res: Dict) -> str:
     ch_g = _chaine_de(res).get(g.get("cordon"), g.get("cordon"))
     rows = "".join(
         f'<tr class="{"gov" if c["nom"] == ch_g else ""}"><td class="nm">{C.esc(c["nom"])}<span>{C.esc(nature_chaine(c))} · le plus chargé : {C.esc(c["position"])}</span></td>'
-        f'<td class="n">{_fr(c["a"], 1)}</td><td class="n">{_fr(c["l"], 0)}</td><td class="n">{_fr(c["l_eff"], 0)}</td>'
+        f'<td class="n">{_relu(c["a"], 1)}</td><td class="n">{_relu(c["l"], 0)}</td><td class="n">{_relu(c["l_eff"], 0)}</td>'
         f'<td class="n">{_fr(c["f_max"], 0)}</td><td class="n">{_puce(c["taux"], C.niveau(c["taux"]))}</td></tr>' for c in res.get("chaines", []))
     exclus = ""
     if res.get("cordons_exclus"):
@@ -2487,8 +2497,8 @@ def _champs_gabarit(etat: Dict, cas: Dict, res: Optional[Dict]) -> Dict:
     e = (res or {}).get("efforts")
     if e is not None:
         ef += C.aide(f"Au point de référence ({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm, dans le plan "
-                     f"de joint : V<sub>x</sub> = {_fr(e.Vx / 1e3)} kN, V<sub>y</sub> = {_fr(e.Vy / 1e3)} kN, N = {_fr(e.N / 1e3)} kN, "
-                     f"M<sub>x</sub> = {_fr(e.Mx / 1e6, 2)} kN·m, M<sub>y</sub> = {_fr(e.My / 1e6, 2)} kN·m, M<sub>z</sub> = {_fr(e.Mz / 1e6, 2)} kN·m."
+                     f"de joint : V<sub>x</sub> = {_relu(e.Vx / 1e3)} kN, V<sub>y</sub> = {_relu(e.Vy / 1e3)} kN, N = {_relu(e.N / 1e3)} kN, "
+                     f"M<sub>x</sub> = {_relu(e.Mx / 1e6, 2)} kN·m, M<sub>y</sub> = {_relu(e.My / 1e6, 2)} kN·m, M<sub>z</sub> = {_relu(e.Mz / 1e6, 2)} kN·m."
                      + phrase_axes(cfg))
     out["efforts"] = ef
     ac, pourquoi = acier_du_cas(cas)

@@ -87,6 +87,32 @@ def signee(x: float, dec: int = 2) -> str:
     return s if s.startswith("−") else "+" + s
 
 
+# LA SAISIE RELUE (lot DH, étape 3, P7 — la saisie relue telle que saisie) : une valeur que l'utilisateur a tapée (une
+# longueur, une gorge, un effort, un coefficient) se relit telle qu'il l'a tapée, au millième ; une valeur CALCULÉE (un
+# effort tourné dans le repère du joint, la longueur d'un arc) garde la règle d'un résultat
+GRILLE = 1e-6                         # |1000·x − round(1000·x)| au plus : la valeur tombe sur le millième (une saisie)
+
+
+def est_saisie(x) -> bool:
+    """La valeur tombe sur le millième : une saisie, ou ce qui s'en déduit exactement (80,125 kN ; 100,5 mm ; b − 2a)."""
+    return x is not None and math.isfinite(float(x)) and abs(1000.0 * float(x) - round(1000.0 * float(x))) <= GRILLE
+
+
+def decimales_saisie(x: float, nd: int = 0) -> int:
+    """Les décimales qui écrivent une SAISIE telle que tapée dans une ligne de calcul : au moins ``nd`` (le style de la
+    ligne), plus si la saisie en a, trois au plus — k = 100,125 kg/(mm·cm) s'écrit « 100,125 » dans τadm = k·g/10 (à zéro
+    décimale, « 100 » : la formule ne redonnait plus son résultat), γM2 = 1,375 « 1,375 » (« 1,38 »)."""
+    return max(int(nd), len(nb(x, 3).partition(",")[2]))
+
+
+def effort(x: float, nd: int) -> str:
+    """Un effort RELU (kN, kN·m) : tel que saisi quand il tombe sur le millième (au moins ``nd`` décimales : « 80,125 »,
+    « 80,0 ») ; à ``nd`` décimales sinon (un effort tourné dans le repère du joint : « 70,71 »). Signe « − »."""
+    if est_saisie(x):
+        return signe(F(x, decimales_saisie(x, nd)))
+    return nombre(x, nd)
+
+
 def _texte(x: float, nd: int) -> str:
     """``x`` (en %) à ``nd`` décimales, virgule, signe « − » (jamais « −0 »)."""
     return nombre(x, nd)

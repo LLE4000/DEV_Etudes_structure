@@ -75,6 +75,8 @@ def deltas(unite: str) -> tuple:
 # s'écrivent désormais comme la saisie dont elles se déduisent, ``commun.metres`` : elles ne justifiaient plus rien).
 # Les efforts SAISIS du choix de profilé (efforts imposés, N d'un cas) : leurs substitutions et leurs lignes « Ed ≤ Rd »
 EFFORTS_PROFIL = r"efforts/(?:service|elu)/(?:N|My|Mz|Vz|Vy)|cas/#/N"
+# Les efforts SAISIS des soudures (``acier.soudures.configurations.EFFORTS``, et ceux d'un montant posé dans les axes du chantier)
+EFFORTS_SOUDURES = r"efforts/(?:N|V|Va|Vp|Vx|Vy|Vz|H|M|Mx|My|Mz|T|FX|FY|FZ|MX|MY|MZ)"
 JUSTIFIES = [
     ("flambement", "L", r"(?:^|\s)(?:cr|k·L|Lcr)$",
      "la longueur de flambement L cr = k·L : une longueur CALCULÉE, égale à L quand k = 1 (plan K5.2 : « longueurs de "
@@ -92,6 +94,14 @@ JUSTIFIES = [
      "moteur NOMME, écrite à la précision du résultat qu'elle compare (une décimale à l'écran, quatre chiffres significatifs "
      "dans la note) (décision du 17/12/2026)",
      r"⟦⟧\s*[≤<>≥]|(?:Ed|\bP)\s*=\s*⟦⟧\s*(?:kN·m|kN)\b|\A⟦⟧\s*(?:kNm|kN·m|kN)\Z"),
+    # (lot DH, étape 3, P7 — décision R2 du 18/12/2026 : Q-A vaut pour tous les modules) les efforts SAISIS des soudures dans
+    # une SUBSTITUTION de formule de la note : la même règle que ceux du choix de profilé
+    ("soudures", EFFORTS_SOUDURES, r"",
+     "une SUBSTITUTION de formule (« = 5 × 80,13/1550 × 10³ », « = 0 + (0 × 0 − 150 × (−97,13))/10³ ») : chaque nombre y est "
+     "écrit à quatre chiffres significatifs, la règle d'écriture des formules de la note A3 (``acier.note_a3.developpement.fmt``) "
+     "— le calcul refait à la main retombe sur le résultat écrit ; la saisie RELUE (tableaux, en-têtes, dessins, hypothèses) "
+     "s'écrit, elle, telle que saisie (décision R2 du 18/12/2026)",
+     r"[/×·(+−]\s*⟦⟧|⟦⟧\s*[/×·)+−]"),
     ("assemblages", "v/hp_u", r"Σleff$",
      "la longueur efficace Σl_eff d'un tronçon en T (EN 1993-1-8 § 6.2.4) : CALCULÉE, égale à la hauteur de la platine "
      "quand toute la platine travaille"),
