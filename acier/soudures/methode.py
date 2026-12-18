@@ -80,7 +80,7 @@ SECTIONS: List[Dict] = [
          + PLAFOND_COMPRESSION + ".",
          "Méthode simplifiée (§4.5.3.3) : |f| ≤ F_w,Rd = f_vw,d·a avec f_vw,d = fu/(√3·βw·γM2), quelle que soit la direction de "
          "f. Toujours du côté sûr par rapport à la directionnelle ; proposée en option.",
-         "Pleine pénétration (§4.7.1) : la soudure vaut la pièce la plus faible ; l'outil vérifie la pièce élastiquement "
+         "Pleine pénétration (§4.7.1) : la soudure vaut la pièce la plus faible ; la pièce est vérifiée élastiquement "
          "(√(σ² + 3τ²) ≤ fy/γM0). Assemblage long par recouvrement (§4.11) : βLw,1 = 1,2 − 0,2·L_j/(150a) ≤ 1 quand L_j > 150a.",
      ]},
     {"titre": "Méthode ELS du bureau",
@@ -97,11 +97,11 @@ SECTIONS: List[Dict] = [
          "Les deux méthodes ne se comparent qu'à efforts égaux : la carte résultat donne le taux selon l'autre méthode avec "
          "les mêmes efforts, à titre indicatif ; le bureau décide de la nature des efforts qu'il saisit.",
      ]},
-    {"titre": "Ce que l'outil ne fait pas (V1)",
+    {"titre": "Ce que la vérification ne couvre pas",
      "paragraphes": [
          "Le composant vérifié est la gorge des cordons. Pas de fatigue, pas d'aciers au-delà du S460 ni d'inoxydable, pas de "
          "répartition plastique entre cordons, pas de vérification des pièces assemblées hors du bout à bout à pleine pénétration "
-         "(la pièce, la platine, les ancrages et leur support sont à vérifier dans leur propre module), pas de groupe non coplanaire, "
+         "(la pièce, la platine, les ancrages et leur support sont à vérifier par ailleurs), pas de groupe non coplanaire, "
          "pas de pièce flexible. Ni la borne 0,25·b ni la longueur d'au moins 0,75·b des tronçons d'extrémité d'un élément composé "
          "(fig. 4.1) ne sont contrôlées. L'excentricité des plats d'un recouvrement simple n'est pas prise en compte (pratique "
          "usuelle). Les gorges proposées restent sous la borne de bonne pratique a ≤ 0,7·t_min (ce n'est pas une clause de l'EC3).",

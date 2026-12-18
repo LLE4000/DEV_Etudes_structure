@@ -696,3 +696,10 @@ de la carte, `api_web/commun.selecteur`, commun à tous les modules) écrit enco
 (étape 4). `tests/test_designation.py` lie les copies nommées (`nom_profil`, `corniere.entree.designation`) sur les 1 419
 noms du catalogue et vérifie qu'aucun appelant ne passe autre chose qu'un nom de profilé ; la garde du point
 (`tests/test_point_decimal.py`) provoque un C6 en CHS 88.9x4, un C5 en HD 260x54.1 et un C3 sur un poteau HD 260x54.1.
+
+**La vue « Méthode et sources » sans repère interne** (décision du bureau du 17/12/2026 : on retire les repères, pas le
+sens ; correction K2.6, à l'écran). « l'outil vérifie la pièce élastiquement » → « la pièce est vérifiée élastiquement » ;
+« Ce que l'outil ne fait pas (V1) » → « Ce que la vérification ne couvre pas » ; « à vérifier dans leur propre module » →
+« à vérifier par ailleurs » (`methode.SECTIONS`). Les mentions de l'écran Streamlit (l'import d'un fichier JSON) restent :
+elles disent d'où vient un fichier. `tests/test_api_web_soudures.py` (H) lit la vue avec les motifs du juge commun des notes
+(`tests/outils_notes/juge_sans_taux.regle`, importé) et rougit si « l'outil » revient.

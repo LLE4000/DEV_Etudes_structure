@@ -1573,5 +1573,39 @@ with mutant(ET, "texte_hypothese", lambda ac: None):
 with mutant(ET, "fy_paroi_rapportee", lambda ac, t: ac["fy_min"]):
     chk("mutation « gorge à la f_y la plus faible » (le défaut d'avant) : le contrôle de l'écran rougit", not ctl_gorge_ecran())
 
+# ====================================================================== H. les repères internes de la vue Méthode (lot DH, K2.6)
+# (décision du bureau du 17/12/2026 : on retire les repères internes, pas le sens) La vue « Méthode et sources » de l'écran
+# est lue par les motifs du JUGE COMMUN des notes — tests/outils_notes/juge_sans_taux.regle, IMPORTÉ, jamais recopié :
+# « l'outil », « l'application », « P-n », « module » suivi d'un nom, un chemin de fichier, une cellule de classeur,
+# « de le » devant un nom —, et « (V1) », la version d'avant du moteur. Avant : « l'outil vérifie la pièce élastiquement »,
+# « Ce que l'outil ne fait pas (V1) », « à vérifier dans leur propre module ».
+sys.path.insert(0, os.path.join(RACINE, "tests"))
+from acier.soudures import methode as MT_K26  # noqa: E402
+from outils_notes import juge_sans_taux as JST  # noqa: E402
+
+
+def reperes_methode(vue: str):
+    """Les repères internes du texte VISIBLE de la vue Méthode, ligne à ligne : [(motif, ligne)]."""
+    texte = html.unescape(re.sub(r"<[^>]+>", "\n", vue))
+    out = []
+    for ligne in (x.strip() for x in texte.split("\n")):
+        if ligne:
+            out += [(m, ligne[:90]) for m in JST.regle(ligne) + (["version d'avant « (V1) »"] if "(V1)" in ligne else [])]
+    return out
+
+
+_vm = S._vue_methode()
+chk("K2.6 · la vue « Méthode et sources » ne porte aucun repère interne (les motifs du juge commun des notes, « (V1) ») : "
+    "« la pièce est vérifiée élastiquement », « Ce que la vérification ne couvre pas », « à vérifier par ailleurs »",
+    not reperes_methode(_vm) and all(t in html.unescape(_vm) for t in ("la pièce est vérifiée élastiquement",
+                                                                       "Ce que la vérification ne couvre pas", "à vérifier par ailleurs")),
+    reperes_methode(_vm))
+_sections_l_outil = copy.deepcopy(MT_K26.SECTIONS)
+for _sec in _sections_l_outil:
+    _sec["paragraphes"] = [p.replace("la pièce est vérifiée élastiquement", "l'outil vérifie la pièce élastiquement") for p in _sec["paragraphes"]]
+with mutant(MT_K26, "SECTIONS", _sections_l_outil):
+    chk("mutation « l'outil vérifie la pièce élastiquement » remis dans la vue Méthode : le contrôle K2.6 rougit",
+        any(m == "repère interne « l'outil »" for m, _l in reperes_methode(S._vue_methode())), reperes_methode(S._vue_methode()))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 sys.exit(1 if KO else 0)
