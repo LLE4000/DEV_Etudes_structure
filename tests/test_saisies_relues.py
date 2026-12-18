@@ -75,17 +75,29 @@ def deltas(unite: str) -> tuple:
 # s'écrivent désormais comme la saisie dont elles se déduisent, ``commun.metres`` : elles ne justifiaient plus rien).
 # Les efforts SAISIS du choix de profilé (efforts imposés, N d'un cas) : leurs substitutions et leurs lignes « Ed ≤ Rd »
 EFFORTS_PROFIL = r"efforts/(?:service|elu)/(?:N|My|Mz|Vz|Vy)|cas/#/N"
+# (lot DH, étape 3, 18/12/2026 : la règle des SUBSTITUTIONS vaut pour TOUS les modules — UNE règle, bornée aux champs
+#  d'EFFORTS de chaque module, jamais un champ « libre » : une désignation « HEB 140 × 3,60 m » n'est pas une substitution.
+#  Les efforts SAISIS des assemblages — efforts de la note, combinaisons — n'y entrent que pour leurs substitutions : leurs
+#  lignes « Ed ≤ Rd » restent jugées.)
+EFFORTS_ASSEMBLAGES = r"v/(?:[HMNTV]_Ed|M[xy]_Ed|V[xy]_Ed|combis/#/[MNV])"
+EFFORTS_SUBSTITUES = (("profil", EFFORTS_PROFIL), ("assemblages", EFFORTS_ASSEMBLAGES))
+# le voisinage d'une substitution : le nombre pris dans une formule — un opérateur (ou « = », « ( », « ; ») AVANT lui et un
+# opérateur APRÈS, ou un opérateur d'un côté au bout de la ligne. Ni un libellé (« NEd 300 · Mx 50 · My 30 », « E1 · 45 kN » :
+# le « · » entre deux espaces sépare, seul le « · » collé multiplie), ni la ligne d'une vérification (« Cisaillement brut
+# 200,1 / 523,4 kN 38,2 % » : un « / » qui sépare Ed de Rd, après un mot) ne sont des substitutions.
+SUBSTITUTION = r"(?:[=/×(+−;]\s*|[·|])⟦⟧(?:\s*[/×)+−=]|[·|²³])|\A⟦⟧[/×·]|[/×+−]\s*⟦⟧\s*\Z"
+RAISON_SUBSTITUTION = (
+    "une SUBSTITUTION de formule (« = 420,1/1835 », « 1 − 1,5 × 300,13 / 4722,6 », « = 200,1 × 10³/(453,4 − 12,7) ») : "
+    "chaque nombre y est écrit à la précision des nombres de sa ligne — quatre ou cinq chiffres significatifs, la règle "
+    "d'écriture des formules (acier/barre/ecriture.py à l'écran, la note A3, les formules des assemblages) — le calcul "
+    "refait à la main retombe sur le résultat écrit ; y écrire la seule saisie à sa précision mélangerait deux précisions "
+    "sur une ligne (décision du 17/12/2026, étendue à tous les modules le 18/12/2026)")
 JUSTIFIES = [
     ("flambement", "L", r"(?:^|\s)(?:cr|k·L|Lcr)$",
      "la longueur de flambement L cr = k·L : une longueur CALCULÉE, égale à L quand k = 1 (plan K5.2 : « longueurs de "
      "flambement calculées »)"),
     # (décision du 17/12/2026, lot DH, étape 3 : « les substitutions de formule et les lignes Ed ≤ Rd sont justifiées »)
-    ("profil", EFFORTS_PROFIL, r"",
-     "une SUBSTITUTION de formule (« = 420,1/1835 », « 1 − 1,5 × 300,13 / 4722,6 ») : chaque nombre y est écrit à quatre "
-     "ou cinq chiffres significatifs, la règle d'écriture des formules (acier/barre/ecriture.py à l'écran, la note A3) — le "
-     "calcul refait à la main retombe sur le résultat écrit ; y écrire la seule saisie à sa précision mélangerait deux "
-     "précisions sur une ligne (décision du 17/12/2026)",
-     r"[/×·(+−]\s*⟦⟧|⟦⟧\s*[/×·)+−]"),
+    *[(module, champs, r"", RAISON_SUBSTITUTION, SUBSTITUTION) for module, champs in EFFORTS_SUBSTITUES],
     ("profil", EFFORTS_PROFIL, r"",
      "la valeur Ed d'une ligne « Ed ≤ Rd » — la ligne d'une vérification (« N Ed 420,1 ≤ N c,Rd 1 835,0 kN »), la table de "
      "sa fenêtre (« N Ed = 420,1 kN », « P = 300,1 kN »), la colonne Ed du récapitulatif de la note : la valeur que le "
