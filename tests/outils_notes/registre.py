@@ -1,23 +1,35 @@
 # -*- coding: utf-8 -*-
 """Les REGISTRES des gardes de classe des notes (lot DH, G1) : ``tests/donnees/registres/<garde>.json``.
 
-Un registre est la liste des fautes CONNUES du 38a8e33 (document, motif, texte de la ligne ou du dessin fautif), chacune
-marquée de la correction du plan qui la retirera (K3.1, K1.2…) ou de la question qui l'attend (« en attente de Q2 »).
+Un registre est la liste des fautes CONNUES du 38a8e33 (document, motif, texte : voir plus bas) — de l'étape 3 du lot DH
+pour les deux registres recréés —, chacune marquée de la correction du plan qui la retirera (K3.1, K1.2…) ou de la
+question qui l'attend (« en attente de Q2 »).
 Une garde rougit sur une faute ABSENTE du registre (une nouvelle) ET sur une entrée qui NE SE REPRODUIT PLUS (une
 faute corrigée doit quitter le registre) : le registre ne peut que RÉTRÉCIR. Il est écrit la première fois par
 ``tests/outils_notes/ecrire_registres.py`` (hors suite) ; une suite ne l'écrit jamais.
 
 Format : un tableau JSON trié, UNE entrée par ligne — {"document", "motif", "texte", "correction", "page", "genre",
-"origine"} ; « document », « motif » et « texte » CHIFFRES MASQUÉS identifient une faute (constat de relecture du
+"origine" [, "lu"]} ; « document », « motif » et « texte » CHIFFRES MASQUÉS identifient une faute (constat de relecture du
 16/12/2026 : un nombre calculé qui change ne renomme plus une faute — c'est la PLACE qui est fautive, comme pour la garde
 du point du moteur) ; la page et l'origine (la ligne de la suite qui a demandé la note) sont dites pour la retrouver.
 Une même faute écrite deux fois dans un document compte deux fois.
 
+LE « TEXTE » D'UNE FAUTE, selon la garde :
+- la garde des COUPURES : les deux lignes de la coupure (« a ⏎ b ») ou le texte tronqué ; celle des DESSINS : la paire de
+  textes ou le texte caché — ce sont les lignes et les textes eux-mêmes que ces gardes jugent ;
+- les gardes du POINT DÉCIMAL et des notes SANS LES TAUX (lot DH, étape 3, P0 — décision D8 b du 17/12/2026) : le
+  CONTEXTE de la faute dans le TEXTE ENTIER auquel elle appartient (``texte_entier`` : le texte d'un repli recollé, ou le
+  texte posé d'un seul tenant), en mots, chiffres masqués (``regle_point.mots_autour``, le principe de la garde du point
+  du moteur) — une entrée par NOMBRE ou VALEUR fautive ; « lu » dit ce contexte tel quel, pour la retrouver. Avant, ces
+  deux gardes identifiaient une faute par le texte de sa LIGNE lue : un repli qui déplaçait un mot la renommait (nouvelle
+  et disparue à la fois) sans qu'aucune faute ne change, et une ligne lue peut joindre deux colonnes. Leurs registres ont
+  été RECRÉÉS par l'outil sur le corpus complet (retirés puis recréés : la seule recréation de l'étape).
+
 LE REGISTRE NE GRANDIT PAS (constat de relecture du 16/12/2026) : chaque faute (genre, motif, texte chiffres masqués)
 y figure au plus autant de fois que dans le registre tel que le commit qui l'a CRÉÉ l'a versé (lu par git, le même
-mécanisme que les gardes du moteur : ``tests/outils_gardes/registre.a_la_creation``). Le document n'entre pas dans
-cette comparaison : un document RENOMMÉ (``ecrire_registres.py --suivre``) garde ses fautes ; une faute ajoutée à la
-main, elle, fait grandir son compte.
+mécanisme que les gardes du moteur : ``tests/outils_gardes/registre.a_la_creation`` — un registre retiré puis recréé
+exprès repart de sa recréation). Le document n'entre pas dans cette comparaison : un document RENOMMÉ
+(``ecrire_registres.py --suivre``) garde ses fautes ; une faute ajoutée à la main, elle, fait grandir son compte.
 
 DÉPÔT PUBLIC : un registre ne recopie jamais le texte d'un cartouche — le juge le remplace par son empreinte
 (``masque``) — ni un montant (``public`` : « [montant] € »)."""

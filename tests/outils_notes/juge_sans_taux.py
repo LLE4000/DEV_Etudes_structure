@@ -217,9 +217,10 @@ def contexte(w, k, v):
 
 
 def fautes(doc, avec=None):
-    """Les fautes d'un document : [(motif, identité, page, {valeur, lu, sorte})] — une par VALEUR fautive ; ``avec`` : la
-    même note AVEC les taux quand ``doc`` est la note sans les taux. L'identité : le contexte de la valeur dans son texte
-    entier, en mots (``regle_point.mots_autour``) ; « lu » : ce contexte tel quel."""
+    """Les fautes d'un document : [(motif, identité, page, {valeur, lu, sorte, ligne})] — une par VALEUR fautive ;
+    ``avec`` : la même note AVEC les taux quand ``doc`` est la note sans les taux. L'identité : le contexte de la valeur
+    dans son texte entier, en mots (``regle_point.mots_autour``) ; « lu » : ce contexte tel quel ; « ligne » : la ligne
+    lue (ou le texte recollé autour d'un repère coupé) — ce qui est JUGÉ, jamais son identité."""
     from outils_notes import texte_entier as TE
     from outils_notes.registre import masque
     out = []
@@ -227,18 +228,18 @@ def fautes(doc, avec=None):
     etas = sorted(taux_de(avec)) if (sans and avec is not None) else []
     tx = None
 
-    def dire(motif, ctx, page, valeur, sorte, car):
+    def dire(motif, ctx, page, valeur, sorte, car, ligne):
         ident = RP.mots_autour(ctx)
-        info = {"valeur": valeur, "lu": ctx, "sorte": sorte}
+        info = {"valeur": valeur, "lu": ctx, "sorte": sorte, "ligne": ligne}
         if car:                                          # (le texte d'un cartouche ne sort pas des suites)
-            ident = info["lu"] = masque(ident)
+            ident = info["lu"] = info["ligne"] = masque(ident)
         out.append((motif, ident, page, info))
 
-    for motif, _t, k, i, d, v, car in reperes_coupes(doc.releve):
+    for motif, t, k, i, d, v, car in reperes_coupes(doc.releve):
         tx = tx or TE.Textes(doc)
         w, _debuts = tx.repli(k)
         p = tx.place_dans_repli(k, i, d)
-        dire(motif, contexte(w, p, v), None, v, "repère coupé par la fin de ligne", car)
+        dire(motif, contexte(w, p, v), None, v, "repère coupé par la fin de ligne", car, t)
     for pg in doc.lecture:
         for ln in pg["lignes"]:
             t = normaliser(ln[4])
@@ -248,7 +249,7 @@ def fautes(doc, avec=None):
             tx = tx or TE.Textes(doc)
             for motif, a, b in vs:
                 w, k, sorte = tx.entier(pg, ln, a)
-                dire(motif, contexte(w, k, t[a:b]), pg["n"], t[a:b], sorte, tx.cartouche(pg, ln, a))
+                dire(motif, contexte(w, k, t[a:b]), pg["n"], t[a:b], sorte, tx.cartouche(pg, ln, a), ln[4])
     return out
 
 

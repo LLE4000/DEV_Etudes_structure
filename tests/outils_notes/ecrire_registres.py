@@ -8,7 +8,11 @@
     python3.12 tests/outils_notes/ecrire_registres.py --vider [garde…]           # le vide (la mutation « registre vidé »)
     python3.12 tests/outils_notes/ecrire_registres.py --documents [--accepter-perdus]   # la liste des documents attendus
 
-``--premiere-fois`` refuse d'écraser un registre qui existe : un registre ne s'écrit qu'une fois (sur le 38a8e33).
+``--premiere-fois`` refuse d'écraser un registre qui existe : un registre ne s'écrit qu'une fois (sur le 38a8e33). La
+seule exception est une RECRÉATION décidée (lot DH, étape 3, P0 — décision D8 b du 17/12/2026 : l'identité des fautes du
+point et des notes sans les taux a changé) : le registre est RETIRÉ par un commit (« git rm »), puis réécrit par
+``--premiere-fois`` sur le corpus complet par un second commit, la preuve dans son message ; « le registre ne grandit
+pas » compte alors depuis cette recréation (``tests/outils_gardes/registre.a_la_creation``).
 ``--retirer`` n'ajoute jamais rien : une faute nouvelle reste une faute (la garde rougit).
 ``--suivre`` (constat de relecture du 16/12/2026) : une entrée dont le DOCUMENT a disparu passe au document qui l'a
 remplacé — même ORIGINE (la ligne de la suite qui l'a demandé) ou même EMPREINTE d'entrées (un document de suite

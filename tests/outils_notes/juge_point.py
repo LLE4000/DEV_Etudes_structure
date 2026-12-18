@@ -64,9 +64,10 @@ def reference(t, i, j):
 
 
 def fautes(doc):
-    """Les fautes d'un document : [(motif, identité, page, {nombre, lu, designation, sorte})] — une par NOMBRE fautif ;
-    l'identité : le contexte du nombre dans son texte entier, en mots (``regle_point.identite``) ; « lu » : ce contexte
-    tel quel (chiffres compris, pour le retrouver) ; « sorte » : d'où vient le texte entier (``texte_entier.SORTES``)."""
+    """Les fautes d'un document : [(motif, identité, page, {nombre, lu, designation, sorte, ligne})] — une par NOMBRE
+    fautif ; l'identité : le contexte du nombre dans son texte entier, en mots (``regle_point.identite``) ; « lu » : ce
+    contexte tel quel (chiffres compris, pour le retrouver) ; « sorte » : d'où vient le texte entier
+    (``texte_entier.SORTES``) ; « ligne » : la ligne lue qui le porte (ce qui est JUGÉ — jamais son identité)."""
     from outils_notes import texte_entier as TE
     from outils_notes.registre import masque
     out = []
@@ -89,9 +90,9 @@ def fautes(doc):
                 ctx = RP.contexte(w, debut, fin)
                 ident = RP.identite(ctx)
                 motif = MOTIF_REFERENCE if reference(w, k, fin) else MOTIF_NOMBRE
-                info = {"nombre": n, "lu": ctx, "designation": ident == RP.DESIGNATION, "sorte": sorte}
+                info = {"nombre": n, "lu": ctx, "designation": ident == RP.DESIGNATION, "sorte": sorte, "ligne": t}
                 if tx.cartouche(p, ln, i):                # (le texte d'un cartouche ne sort pas des suites)
-                    ident = info["lu"] = masque(ident)
+                    ident = info["lu"] = info["ligne"] = masque(ident)
                 out.append((motif, ident, p["n"], info))
     return out
 

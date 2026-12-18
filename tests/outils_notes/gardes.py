@@ -122,7 +122,9 @@ def jouer(nom, chk, dire=print):
          f"{'GÉNÉRÉ' if m['a_froid'] else 'lu dans le cache'} en {t1 - t0:.0f} s "
          f"(sonde {m['duree_sonde']:.0f} s, rendu {m['duree_rendu']:.0f} s, lecture {m['lecture']['duree_lecture']:.0f} s "
          "à la génération)")
-    fs, docs = fautes(nom, m)
+    sortes = collections.Counter()
+    fs, docs = fautes(nom, m, sortes)
+    m["sortes"] = sortes                                 # (d'où viennent les textes entiers : ``texte_entier.SORTES``)
     t2 = time.time()
     dire(f"jugement : {len(docs)} documents en {t2 - t1:.0f} s")
     actuelles = RG.entrees(fs)
@@ -151,15 +153,40 @@ def jouer(nom, chk, dire=print):
     return actuelles, registre, nouvelles, disparues, m
 
 
-def bilan(nom, actuelles, registre, dire=print):
+def bilan(nom, actuelles, registre, dire=print, sortes=None):
     dire(f"\n=== {nom} : {len(actuelles)} fautes ({len(registre)} au registre)")
     for k, v in sorted(RG.comptes(actuelles, "motif").items(), key=lambda x: -x[1]):
         dire(f"  {v:6d}  {k}")
     dire("  — par correction du plan :")
     for k, v in sorted(RG.comptes(actuelles, "correction").items(), key=lambda x: -x[1]):
         dire(f"  {v:6d}  {k}")
+    if sortes:
+        dire("  — le texte entier qui identifie chaque faute (tests/outils_notes/texte_entier.py) :")
+        for k, v in sorted(sortes.items(), key=lambda x: -x[1]):
+            dire(f"  {v:6d}  {k}")
     docs = {e["document"] for e in actuelles}
     dire(f"  — {len(docs)} documents fautifs")
+
+
+def controler_identite(chk, juge, sans, m):
+    """Les contrôles de l'IDENTITÉ d'une faute (lot DH, étape 3, P0) pour les deux gardes qui l'identifient par son
+    contexte dans son texte entier — sans corpus, puis sur le corpus joué : le même document d'essai rendu à DEUX
+    LARGEURS (``document_replie`` : un repli de ``Doc.wrap``, un repli riche, une étiquette) donne les MÊMES clés de
+    fautes alors que ses lignes lues changent — et la ligne lue, prise pour identité, les changerait (le contrôle
+    distingue bien) ; aucune faute du corpus n'est identifiée par la LIGNE LUE (``texte_entier.LIGNE_LUE``)."""
+    import collections
+    from outils_notes import texte_entier as TE
+    (c1, l1), (c2, l2) = cles_deux_largeurs(juge, sans=sans)
+    chk(f"l'identité ne dépend pas du repli : le document d'essai rendu à deux largeurs donne les mêmes clés de fautes "
+        f"({sum(c1.values())} fautes, {len(c1)} clés), ses lignes lues changent ({len(set(l1) ^ set(l2))} lignes "
+        "différentes)", c1 == c2 and sum(c1.values()) >= 3 and set(l1) != set(l2), (c1 - c2, c2 - c1))
+    (d1, _l1), (d2, _l2) = cles_deux_largeurs(juge, sans=sans,
+                                              identite=lambda doc, f: RG.sans_chiffres(f[3]["ligne"]))
+    chk("… et la LIGNE LUE prise pour identité les changerait (le document d'essai distingue bien les deux)",
+        d1 != d2, (d1, d2))
+    lues = (m.get("sortes") or collections.Counter()).get(TE.LIGNE_LUE, 0)
+    chk(f"aucune faute du corpus n'est identifiée par la ligne lue ({lues} sur {sum((m.get('sortes') or {}).values())})",
+        lues == 0, dict(m.get("sortes") or {}))
 
 
 # ------------------------------------------------------------------ l'essai « texte en travers » (constat du 16/12/2026)
@@ -189,7 +216,58 @@ def page_essai():
 class _DocEssai:
     """Un document du corpus fait de la page d'essai (pour les juges)."""
 
-    def __init__(self, lecture, sans=None):
+    def __init__(self, lecture, sans=None, releve=None):
         self.lecture, self.id = lecture, "essai:en travers"
         self.meta = {"genre": "essai", "sans": sans, "entree": "essai"}
-        self.releve = {"zones": [], "textes": [], "lignes": [], "replis": [], "tronques": []}
+        self.releve = releve or {"zones": [], "textes": [], "lignes": [], "replis": [], "tronques": []}
+
+
+# ------------------------------------------------------------------ l'essai « deux largeurs » (lot DH, étape 3, P0)
+REPLI_ESSAI = ("Les charges variables sont pondérées par γQ = 1.5 sur toute la longueur de la travée, comme le "
+               "prévoit le module Soudures pour ce calcul ; le taux de travail vaut 85 % de la résistance.")
+RICHE_ESSAI = ("La flèche $f_{max}$ = 12.5 mm de la poutre reste sous sa limite, comme le prévoit le module Soudures, "
+               "et le taux vaut 85 % pour cette travée.")
+
+
+def document_replie(largeur, sans=None):
+    """Un document d'essai fait par le KIT des notes, relevé allumé, comme une note du corpus : un texte replié par
+    ``Doc.wrap`` (``REPLI_ESSAI``), un texte riche replié par ``riche.paragraphe`` (``RICHE_ESSAI``), une étiquette posée
+    d'un seul tenant (« e = 2.5 m ») — à la largeur ``largeur`` (pt). Rend un ``_DocEssai`` (relevé ramené à ses pages,
+    lecture du PDF). Les deux gardes qui identifient une faute par son contexte dans son texte ENTIER le rendent à deux
+    largeurs : mêmes clés de fautes, alors que les lignes lues changent."""
+    import io
+    from reportlab import rl_config
+    from ndc_pdf import kit as K, mathx as MX, releve_textes as RT, riche as RI
+    from outils_notes import lecture_pdf as LP
+    rl_config.invariant = 1
+    b = io.BytesIO()
+    with RT.allume() as r:
+        d = K.Doc(b, (440, 400))
+        d.new_page()
+        fr = K.Frame(20, 380, largeur, 20)
+        d.para(fr, REPLI_ESSAI, "Heros", 9, "#000000")
+        fr.down(12)
+        RI.paragraphe(d, fr, RICHE_ESSAI, "Heros", 9, "#000000", MX.MathStyle(ink=K.hx("#000000")))
+        d.t(20, 40, "e = 2.5 m", "Heros", 9, "#000000")
+        d.save()
+        rel = dict(zones=[], textes=[(t["page"], round(t["x"], 2), round(t["y"], 2), round(t["taille"], 3),
+                                      round(t["largeur"], 2), t["texte"], t["police"], -1, round(t["dx"], 3),
+                                      round(t["dy"], 3)) for t in r.textes],
+                   lignes=[dict(x, zone=-1, toile=None) for x in r.lignes], replis=list(r.replis),
+                   tronques=list(r.tronques))
+    return _DocEssai(LP.lire(b.getvalue(), rel), sans=sans, releve=rel)
+
+
+def cles_deux_largeurs(juge, largeurs=(400, 230), sans=None, identite=None):
+    """Les clés de fautes ``(motif, identité)`` du juge ``juge`` sur ``document_replie`` à chaque largeur, et les lignes
+    lues fautives (pour montrer qu'elles CHANGENT) : [(Counter des clés, lignes lues)] ; ``identite`` (mutation) :
+    une autre identité, ``identite(page, faute)``."""
+    import collections
+    out = []
+    for w in largeurs:
+        doc = document_replie(w, sans=sans)
+        fs = juge.fautes(doc, None) if sans is not None else juge.fautes(doc)
+        cles = collections.Counter((m, identite(doc, f) if identite else t) for f in fs for m, t in [f[:2]])
+        lues = sorted({ln[4] for p in doc.lecture for ln in p["lignes"] if any(c.isdigit() for c in ln[4])})
+        out.append((cles, lues))
+    return out

@@ -11,9 +11,23 @@ Sur les lignes du PDF rendu de chaque note du corpus (``tests/outils_notes/corpu
   « tranché par le bureau le », « module » + nom, « l'outil », « l'application », un chemin « x/y.py », une cellule
   « classeur C19 »).
 
-Le REGISTRE (``tests/donnees/registres/sans_taux_valeurs.json``) garde les fautes du 38a8e33, chacune marquée de sa
-correction (K2.1, K2.2, K2.4, K2.6) ou de la question qui l'attend. La garde ROUGIT sur une faute absente du registre
-ET sur une entrée qui ne se reproduit plus.
+L'IDENTITÉ D'UNE FAUTE (lot DH, étape 3, P0 — décision D8 b du 17/12/2026). Une faute par VALEUR fautive (chaque « % »,
+chaque mot, chaque repère, chaque taux écrit en décimal ; une ligne qui en porte deux en donne deux), identifiée par
+(document, motif, CONTEXTE) : le contexte de la valeur dans le TEXTE ENTIER auquel elle appartient (le texte d'un repli
+recollé, ou le texte posé d'un seul tenant : ``tests/outils_notes/texte_entier.py``), en mots, chiffres masqués — ceux
+de la règle unique du point (``regle_point.mots_autour``). Pourquoi : avant, une faute était identifiée par le texte de sa
+LIGNE lue ; un repli qui déplaçait un mot la renommait sans qu'aucune faute ne change (84 entrées sur 467 notes
+re-rendues : vérification du plan de l'étape 3). Un repère coupé par la fin de ligne porte le motif de son repère (sans
+« coupé par la fin de ligne ») : coupé ou non, c'est la même faute, au même endroit de son texte entier. Ce qui est JUGÉ
+n'a pas changé (preuve : docs/site/mesures/2026-12-18_identite_fautes_notes.md, le même multiensemble (document, valeur)
+que l'ancien critère sur le même corpus complet). Contrôles PERMANENTS, sans corpus (``gardes.controler_identite``) : un
+même document d'essai rendu à deux largeurs donne les mêmes clés de fautes, ses lignes lues changent, et la ligne lue prise
+pour identité les changerait ; au corpus, aucune faute n'est identifiée par la ligne lue.
+
+Le REGISTRE (``tests/donnees/registres/sans_taux_valeurs.json``) a été RECRÉÉ par son outil sur le corpus complet (lot
+DH, étape 3, P0 : retiré puis recréé, seule recréation de l'étape) ; « le registre ne grandit pas » compte depuis cette
+recréation. Chaque entrée porte sa correction (K2.1, K2.2, K2.4, K2.6) ou la question qui l'attendait, et « lu », son
+contexte tel quel. La garde ROUGIT sur une faute absente du registre ET sur une entrée qui ne se reproduit plus.
 
 Mesuré le 16/12/2026 (registre vidé, la garde rougit sur 38a8e33) : 5 075 lignes dans 1 200 documents (taux écrits en
 décimal : 2 247 lignes dans 344 notes, « en attente de Q2 » ; repères internes : 2 767, K2.6). Mutation jouée dans une
@@ -46,19 +60,25 @@ for t_, att_ in JS.CAS:
     vu_ = JS.regle(t_)
     chk(f"la règle : « {t_} » → {att_ or 'aucune faute'}", vu_ == att_, vu_)
 chk("la règle : un repère que la fin de ligne coupe (« tranché par le ⏎ bureau le ») est lu sur le repli recollé",
-    [m_ for m_, _t in JS.reperes_coupes({"replis": [{"lignes": ["voir tranché par le", "bureau le 04/11/2026."]}]})]
+    [m_ for m_, *_r in JS.reperes_coupes({"replis": [{"lignes": ["voir tranché par le", "bureau le 04/11/2026."]}]})]
     == ["repère interne « tranché par le bureau le »"])
-_vus = [(f[0], f[1]) for f in JS.fautes(G._DocEssai(G.page_essai(), sans=True))]
+_fs = JS.fautes(G._DocEssai(G.page_essai(), sans=True))
+_vus = [(f[0], f[3]["ligne"]) for f in _fs]
 chk("la lecture EN TRAVERS : « taux 85 % » tourné de 90° est lu dans une note sans les taux, comme le témoin couché",
     ("« % » dans une note sans les taux", "taux 85 % et e = 1.5 m") in _vus
     and ("« % » dans une note sans les taux", "témoin couché : marge 85 % et f = 2.5 m") in _vus, _vus)
+chk("une faute par VALEUR : « taux 85 % … » donne « % » et « taux », chacun avec son contexte en mots (chiffres masqués)",
+    sorted((f[0], f[1]) for f in _fs if f[3]["ligne"].startswith("taux")) ==
+    [("le mot « taux » dans une note sans les taux", "⟦taux⟧ # % et"),
+     ("« % » dans une note sans les taux", "taux # ⟦%⟧ et e =")], sorted((f[0], f[1]) for f in _fs))
 
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
-chk(f"aucun texte hors de propos hors du registre ({len(actuelles)} lignes fautives, {len(registre)} entrées au registre)",
-    not nouvelles, nouvelles[:15])
+G.controler_identite(chk, JS, True, m)
+chk(f"aucun texte hors de propos hors du registre ({len(actuelles)} valeurs fautives, {len(registre)} entrées au "
+    "registre)", not nouvelles, nouvelles[:15])
 chk("chaque entrée du registre se reproduit encore (une faute corrigée sort du registre : il ne fait que rétrécir)",
     not disparues, disparues[:15])
-G.bilan(NOM, actuelles, registre)
+G.bilan(NOM, actuelles, registre, sortes=m.get("sortes"))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -7,13 +7,31 @@ Elle LIT LE PDF RENDU de chaque note du corpus (``tests/outils_notes/corpus.py``
 recopiée, sans lire la note. Tout « chiffres.chiffres » que l'œil lit comme un nombre est une faute, hors des
 MARQUEURS de la RÈGLE UNIQUE du point, ``tests/outils_gardes/regle_point.py`` — la même que celle de l'écran, du routeur
 et du moteur (``tests/test_point_decimal.py``) : le juge des notes (``tests/outils_notes/juge_point.py``) l'importe et ne
-garde que ce qui est propre au PDF (la ligne lue, le cartouche masqué, le motif d'une ligne fautive). Ses CAS sont rejoués
-ici, ligne par ligne, par la fonction même qui juge une note (lot DH, étape 2, 17/12/2026 : avant, le juge avait ses
-propres marqueurs, et les deux règles divergeaient).
+garde que ce qui est propre au PDF (la ligne lue, le cartouche masqué). Ses CAS sont rejoués ici, ligne par ligne, par la
+fonction même qui juge une note (lot DH, étape 2, 17/12/2026 : avant, le juge avait ses propres marqueurs, et les deux
+règles divergeaient).
 
-Le REGISTRE (``tests/donnees/registres/point_decimal_notes.json``) garde les fautes du 38a8e33, chacune marquée de sa
-correction (K4.1 soudures, K4.2 plancher, K4.3 fondations de grue, K4.4 garde-corps, K4.6 note SAF, K4.7 désignations
-des profilés). La garde ROUGIT sur une faute absente du registre ET sur une entrée qui ne se reproduit plus.
+L'IDENTITÉ D'UNE FAUTE (lot DH, étape 3, P0 — décision D8 b du 17/12/2026). Une faute par NOMBRE fautif, identifiée par
+(document, motif, CONTEXTE) : le contexte du nombre dans le TEXTE ENTIER auquel il appartient (le texte d'un repli
+recollé, ou le texte posé d'un seul tenant : ``tests/outils_notes/texte_entier.py``), en mots, chiffres masqués — les
+mots de la règle unique (``regle_point.identite`` : quatre mots avant, trois après, ceux de la garde du point du moteur ;
+une désignation de profilé « 114.3x6.3 » y a une seule identité, K4.7). Pourquoi : avant, une faute était identifiée par
+le texte de sa LIGNE lue ; un repli qui déplaçait un mot la RENOMMAIT (nouvelle et disparue à la fois) sans qu'aucune
+faute ne change — la vérification du plan de l'étape 3 en a mesuré 285 sur 467 notes re-rendues, toutes d'autres
+corrections — et une ligne lue peut joindre deux colonnes. Ce qui est JUGÉ n'a pas changé : les mêmes nombres sont fautifs
+(preuve : docs/site/mesures/2026-12-18_identite_fautes_notes.md, le même multiensemble (document, nombre) que l'ancien
+juge sur le même corpus complet). Le motif est celui de CHAQUE nombre (« référence écrite au point sans son marqueur »
+quand il a la forme d'une référence, « nombre écrit au point décimal » sinon) et sa correction ne dépend plus des
+voisins de ligne : un nombre pris dans une désignation de profilé → K4.7, les autres selon le module de la note.
+Contrôles PERMANENTS, sans corpus (``gardes.controler_identite``) : un même document d'essai rendu à deux largeurs donne
+les mêmes clés de fautes, ses lignes lues changent, et la ligne lue prise pour identité les changerait ; au corpus, aucune
+faute n'est identifiée par la ligne lue.
+
+Le REGISTRE (``tests/donnees/registres/point_decimal_notes.json``) a été RECRÉÉ par son outil sur le corpus complet
+(lot DH, étape 3, P0 : retiré puis recréé, seule recréation de l'étape) ; « le registre ne grandit pas » compte depuis
+cette recréation. Chaque entrée porte la correction qui la retirera (K4.1 soudures, K4.2 plancher, K4.3 fondations de
+grue, K4.4 garde-corps, K4.6 note SAF, K4.7 désignations des profilés) et « lu », son contexte tel quel, pour la
+retrouver. La garde ROUGIT sur une faute absente du registre ET sur une entrée qui ne se reproduit plus.
 
 Mesuré le 16/12/2026 (registre vidé, la garde rougit sur 38a8e33) : 5 230 lignes dans 866 documents — 3 877 nombres
 (soudures : 18 nombres dans 6 notes ; plancher : 27 notes sur 27) et 1 353 références écrites sans leur marqueur
@@ -63,17 +81,22 @@ for t_, att_ in RP.CAS:
     vu_ = JP.regle(t_)
     chk(f"la règle : « {t_} » → {att_ or 'aucune faute'}", vu_ == att_, vu_)
 _lec = G.page_essai()
-_vus = {f[1]: f[3] for f in JP.fautes(G._DocEssai(_lec))}
+_vus = {f[3]["ligne"]: f[3]["nombre"] for f in JP.fautes(G._DocEssai(_lec))}
 chk("la lecture EN TRAVERS : « e = 1.5 m » tourné de 90° et « 569.6 » tourné de −90° sont lus, comme le témoin couché",
-    _vus.get("taux 85 % et e = 1.5 m") == ("1.5",) and _vus.get("cote 569.6 mm") == ("569.6",)
+    _vus.get("taux 85 % et e = 1.5 m") == "1.5" and _vus.get("cote 569.6 mm") == "569.6"
     and "témoin couché : marge 85 % et f = 2.5 m" in _vus, _vus)
+chk("l'identité d'une faute est celle de la règle unique : les mots autour du nombre, chiffres masqués "
+    "(regle_point.identite), une par nombre", sorted(f[1] for f in JP.fautes(G._DocEssai(_lec))) ==
+    sorted(["% et e = ⟦#.#⟧ m", "cote ⟦#.#⟧ mm", "% et f = ⟦#.#⟧ m"]),
+    sorted(f[1] for f in JP.fautes(G._DocEssai(_lec))))
 
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
-chk(f"aucun point décimal hors du registre ({len(actuelles)} lignes fautives, {len(registre)} entrées au registre)",
+G.controler_identite(chk, JP, None, m)
+chk(f"aucun point décimal hors du registre ({len(actuelles)} nombres fautifs, {len(registre)} entrées au registre)",
     not nouvelles, nouvelles[:15])
 chk("chaque entrée du registre se reproduit encore (une faute corrigée sort du registre : il ne fait que rétrécir)",
     not disparues, disparues[:15])
-G.bilan(NOM, actuelles, registre)
+G.bilan(NOM, actuelles, registre, sortes=m.get("sortes"))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
