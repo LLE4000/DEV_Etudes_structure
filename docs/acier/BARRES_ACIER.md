@@ -1304,6 +1304,24 @@ nouvel écran la couvre ; le module « Flambement » reste en l'état (`AMELIORA
   contexte dans `JUSTIFIES` de `tests/test_saisies_relues.py`, jamais une à une. Garde : `tests/test_saisies_relues.py`
   (le registre du choix de profilé est vide : ses 75 entrées sont sorties) ; les départs « 6,005 avec un maintien,
   débord 0,125 » y sont joués.
+- **Les textes des dessins sur une place LIBRE** (lot DH, K1.1 ; décisions du 17/12/2026). La barre (`dessin_barre`) et
+  les contraintes dans la section (`dessin_profil`) posent leurs textes par LA règle de place libre du dépôt
+  (`rdm/placement.py`, `docs/site/MODULES_SITE.md` § 4 bis) : à leur taille FINALE, contre tous les textes déjà posés,
+  avec un écart lisible (côte à côte, 1/6 de la plus petite des deux tailles ; l'un sur l'autre, 0,5 pt imprimé) ; sans
+  place, une LIGNE DE PLUS — jamais une place prise. L'écriture est DONNÉE avant le placement (`dessin_profil.Ecriture`,
+  `dessin_barre.Ecriture`) : l'écran, ses tailles et une largeur estimée PRUDENTE (`dessin_profil.largeur_ecran`,
+  au-dessus d'Inter et d'Arial) ; la note, la table des tailles de son kit et ses nombres (`note_profil_vues.
+  ecriture_contraintes`), le facteur de ses polices et ses unités (`ecriture_barre`), la métrique de sa police (Carlito)
+  — et rien n'y change après (la note « harmonisait » les contraintes et grossissait la barre APRÈS coup). Ce que l'œil
+  voit : « comprimée » ne touche plus « 27,71 » (il passe à la ligne) ; des portées trop serrées pour leur cote passent
+  en quinconce (« L1 = 6,00 mL2 = 6,00 m » disparaît) ; la valeur de l'autre fibre et le nom de la limite suivent la même
+  règle (la marge `MARGE_NOM` est dans la largeur prudente de l'écran). LA MARGE GAUCHE de la barre (décision Q-K a) se
+  calcule sur le nom de cas — ou sa nature — le plus large à sa taille finale, mesuré par la police de l'appelant, suivi de
+  l'écart lisible : « Permanentes », « Exploitation », « NeigeToiture », « ABCDEFGHIJK0 » ne passent plus sous les fonds
+  des charges ; un nom court garde la marge de 78 (la poutre raccourcit d'autant, sinon). Preuves : `tests/test_placement.py`
+  (la règle ; ses seuils liés à ceux du juge des dessins ; l'encre dans la boîte), `tests/test_dessins_profil.py` (le juge
+  des notes sur les quatre cas du registre, avec et sans les taux ; le SVG peint est le SVG posé ; la marge ; la largeur
+  prudente de l'écran), `tests/test_note_profil.py` § 8, `tests/test_barre_maj1.py` (le nom de la limite).
 - **Le sélecteur** : les profilés de la famille de la barre (ou de celles qu'on coche), triés par masse, chacun vérifié
   par le moteur — les DEUX méthodes, toujours (lot C, C0d) ; ✓ le retenu, ★ le plus léger qui tient aux deux.
 - **Une note de la version 1** (l'ancien écran) est relue en « efforts imposés », Eurocode seul : ses efforts de calcul,

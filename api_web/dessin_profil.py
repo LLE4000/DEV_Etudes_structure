@@ -9,10 +9,12 @@ obliques, efforts en rouge. Toutes les longueurs de la SECTION sont en mm de la 
 textes proportionnels à la plus grande dimension : le dessin a la même allure de l'IPE 80 au HL 1100.
 """
 import math
+from dataclasses import dataclass
 from html import escape
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from acier.profiles import familles as FA
+from rdm import placement as PL
 
 from . import profil_mots as M
 
@@ -41,8 +43,9 @@ def _brut(x: float) -> str:
     return s.replace(".", ",")
 
 
-def _sym(s: str, fs: float) -> str:
-    """Un symbole « W_el,y = 389 » écrit avec son indice (tspan décalé), le texte échappé."""
+def _sym(s: str, fs: float, indice: Optional[float] = None) -> str:
+    """Un symbole « W_el,y = 389 » écrit avec son indice (tspan décalé), le texte échappé ; ``indice`` : la taille de
+    l'indice (0,72 du corps à défaut — la note donne la sienne, ``Ecriture.taille``)."""
     out, i = "", 0
     s = str(s)
     while i < len(s):
@@ -55,14 +58,14 @@ def _sym(s: str, fs: float) -> str:
         while k < len(s) and (s[k].isalnum() or s[k] == ","):
             k += 1
         dy = 0.32 * fs
-        out += f'<tspan font-size="{_f(0.72 * fs)}" dy="{_f(dy)}">{escape(s[j + 1:k])}</tspan><tspan dy="{_f(-dy)}">​</tspan>'
+        out += f'<tspan font-size="{_f(0.72 * fs if indice is None else indice)}" dy="{_f(dy)}">{escape(s[j + 1:k])}</tspan><tspan dy="{_f(-dy)}">​</tspan>'
         i = k
     return out.replace("λ\u0304", '<tspan text-decoration="overline">λ</tspan>')
 
 
-def _txt(x, y, t, fs, ancre="middle", couleur=ENCRE, gras=False, extra="", brut=False) -> str:
+def _txt(x, y, t, fs, ancre="middle", couleur=ENCRE, gras=False, extra="", brut=False, indice=None) -> str:
     poids = ' font-weight="650"' if gras else ""
-    corps = t if brut else _sym(t, fs)
+    corps = t if brut else _sym(t, fs, indice)
     return (f'<text x="{_f(x)}" y="{_f(y)}" text-anchor="{ancre}" font-size="{_f(fs)}" fill="{couleur}" '
             f'font-family="{POLICE}"{poids}{extra}>{corps}</text>')
 
@@ -71,6 +74,41 @@ def largeur_gras(texte: str, fs: float) -> float:
     """La largeur d'un texte gras, estimée (un dessin n'a pas la métrique de la police) : 0,58 du corps par caractère — celle du
     dessin de la barre et du dessin des contraintes."""
     return 0.58 * fs * len(texte)
+
+
+# (lot DH, K1.1) la largeur qu'un texte de l'ÉCRAN prend au plus, pour la règle de place libre (``rdm/placement.py``) : la
+# police de l'écran (system-ui) n'a pas de métrique ici — une estimation PRUDENTE, caractère par caractère, en cadratins
+# (droit, gras), mesurée le 18/12/2026 au-dessus d'Inter (la police système du navigateur du harnais) et d'Arial (Liberation
+# Sans) sur chaque texte des deux dessins ; DejaVu Sans, plus large, y tient à 2 % près. Un indice (« σ_adm,d ») est compté
+# à la taille du texte. Elle remplace la marge que le dessin des contraintes ajoutait à son estimation (``MARGE_NOM`` : « la
+# police réelle plus large que l'estimée », trouvé par le harnais) ; la note passe la métrique de SA police (Carlito,
+# ``note_profil_vues``).
+LARGEUR_ECRAN = {"nul": (0.0, 0.0), "etroit": (0.38, 0.41), "minuscule": (0.65, 0.69), "chiffre": (0.65, 0.68),
+                 "signe": (0.67, 0.68), "capitale": (0.78, 0.80), "large": (1.0, 1.04)}
+_NULS = frozenset("_\u200b\u200c\u200d\u2060")
+_ETROITS = frozenset("fijlrtı .,:;'’·|()[]!\u00a0\u202f")
+_LARGES = frozenset("mwMWœŒ%ψφ")
+
+
+def _sorte(ch: str) -> str:
+    """La sorte d'un caractère pour ``LARGEUR_ECRAN``."""
+    if ch in _NULS:
+        return "nul"
+    if ch in _ETROITS:
+        return "etroit"
+    if ch in _LARGES:
+        return "large"
+    if ch.isdigit():
+        return "chiffre"
+    if ch.islower():
+        return "minuscule"
+    return "capitale" if ch.isupper() else "signe"
+
+
+def largeur_ecran(texte: str, fs: float, gras: bool = False) -> float:
+    """La largeur prudente d'un texte de l'écran (``LARGEUR_ECRAN``), gras ou non, à la taille ``fs``."""
+    g = 1 if gras else 0
+    return fs * sum(LARGEUR_ECRAN[_sorte(ch)][g] for ch in str(texte))
 
 
 def _ligne(x1, y1, x2, y2, couleur, lw, extra="") -> str:
@@ -375,10 +413,36 @@ K_LIMITE = 60.0                  # entre la base d'un diagramme et le trait de s
 ECART_VOLETS = 12.0              # entre deux volets
 PART_COUPE = 0.37                # la largeur que la coupe peut prendre dans son volet, au plus
 H_TETE, Y_CARTE = 15.0, 13.0     # la tête d'un volet (titre, lieu, filet) ; la ligne des valeurs au-dessus de la fibre haute
-LIGNE_LIMITE = 9.5               # la ligne de plus du nom d'une limite qui ne tient pas à côté de la valeur de l'autre fibre
-                                 # (7 : les boîtes des lettres se touchaient encore à l'écran — le harnais)
-MARGE_NOM = 6.0                  # l'écart estimé sous lequel il n'y tient pas (PRS-C4 : 10 à l'écran, 17 dans la note)
+LIGNE_LIMITE = 9.5               # une LIGNE DE PLUS : un texte qui n'a pas de place libre sur sa ligne passe à la suivante, plus
+                                 # loin du dessin (7 : les boîtes des lettres se touchaient encore à l'écran — le harnais)
+LIGNES_MAX = 3                   # au plus trois lignes de plus (au-delà, la règle de place libre refuse : une faute du dessin)
 FORMES_CONTRAINTES = ("I", "tube_carre", "tube_rect")    # les formes qui ont un dessin (un tube rond : aucun)
+# les tailles de l'ÉCRAN des textes d'un volet (la note les porte à sa hiérarchie avant le placement : ``Ecriture.taille``)
+T_TITRE, T_LIEU, T_VALEUR, T_LIMITE, T_AUTRE, T_MOT = 7.4, 5.8, 8.0, 6.2, 7.0, 5.4
+INDICE, MONTEE = 0.72, 0.32      # un indice : 0,72 du corps, descendu de 0,32 du corps (``_sym``)
+
+
+@dataclass(frozen=True)
+class Ecriture:
+    """COMMENT un dessin écrit ses textes, donné AVANT qu'il les pose (lot DH, K1.1 : plus aucune taille ni aucun texte ne
+    change après le placement — la note les « harmonisait » après coup, et « comprimée » touchait « 27,71 ») :
+    - ``taille(fs)`` : la taille FINALE d'un texte que l'écran écrit à ``fs`` (l'écran : ``fs`` ; la note : la hiérarchie de
+      son kit, ``note_profil_vues.harmonisation``) ;
+    - ``nombre(x)`` : l'écriture d'une valeur (l'écran : ``profil_mots.r1``, au dixième ; la note : quatre chiffres
+      significatifs, ceux de ses lignes) ;
+    - ``largeur(texte, taille, gras)`` : la mesure de l'appelant pour la règle de place libre (l'écran : ``largeur_ecran``,
+      prudente ; la note : la métrique de sa police) ;
+    - ``pt`` : la taille imprimée d'une unité du dessin (``rdm.placement``) ;
+    - ``autre_fibre`` : la valeur de l'autre fibre s'écrit-elle (la note ne l'écrit pas : aucune de ses lignes ne la
+      calcule, une valeur nue)."""
+    taille: Callable[[float], float] = (lambda fs: fs)
+    nombre: Callable[[float], str] = M.r1
+    largeur: Callable[[str, float, bool], float] = largeur_ecran
+    pt: float = 1.0
+    autre_fibre: bool = True
+
+
+ECRAN = Ecriture()
 
 
 def _teinte(couleur: str, t: float) -> str:
@@ -455,57 +519,126 @@ class Coupe:
         return g
 
 
+class _Textes:
+    """Les textes d'UNE RANGÉE de volets, posés par la règle de place libre (``rdm.placement``) à leur taille et dans leur
+    écriture FINALES (``Ecriture``) : chaque texte sur la première place libre de sa ligne — contre TOUS les textes déjà
+    posés dans la rangée, ceux du volet voisin compris —, sinon sur une LIGNE DE PLUS, plus loin du dessin
+    (``LIGNE_LIMITE``), en haut ou en bas ; ``bas_lignes``, ``haut_lignes`` : les lignes de plus prises."""
+
+    def __init__(self, E: Ecriture):
+        self.E = E
+        self.P = PL.Placeur(E.largeur, E.pt)
+        self.bas_lignes, self.haut_lignes = 0, 0
+
+    def taille(self, fs: float) -> float:
+        return self.E.taille(fs)
+
+    @staticmethod
+    def _bas(texte: str, fs: float, fi: float) -> float:
+        """Ce qu'un texte descend sous sa ligne de base, en fraction de son corps : un indice (``_sym``) descend de
+        ``MONTEE`` du corps, sa propre descente en plus."""
+        return max(PL.DESCENDANTE, MONTEE + PL.DESCENDANTE * fi / fs) if "_" in texte else PL.DESCENDANTE
+
+    def occuper(self, x: float, y: float, texte: str, fs: float, ancre: str, gras: bool = False) -> None:
+        """Un texte posé à une place fixe (le titre, le lieu) : il compte pour les suivants."""
+        t, fi = self.taille(fs), self.taille(INDICE * fs)
+        self.P.occuper(PL.boite(x, y, texte, t, ancre, self.E.largeur, gras, bas=self._bas(texte, t, fi)), t, texte)
+
+    def poser(self, xs: Sequence[Tuple[float, str]], y: float, sens: int, texte: str, fs: float, couleur: str,
+              gras: bool = False) -> str:
+        """Le texte posé à la première place libre parmi ``xs`` [(x, ancre)] sur la ligne ``y``, puis sur une ligne de
+        plus (``sens`` : −1, vers le haut ; +1, vers le bas), et ainsi de suite ; rend son élément SVG."""
+        t, fi = self.taille(fs), self.taille(INDICE * fs)
+        bas = self._bas(texte, t, fi)
+        refus = None
+        for n in range(LIGNES_MAX + 1):
+            p = self.P.placer(texte, t, [(x, y + sens * n * LIGNE_LIMITE, a) for x, a in xs], gras=gras, bas=bas)
+            if p:
+                if sens > 0:
+                    self.bas_lignes = max(self.bas_lignes, n)
+                else:
+                    self.haut_lignes = max(self.haut_lignes, n)
+                return _txt(p.x, p.y, texte, t, p.ancre, couleur, gras, indice=fi)
+            refus = p
+        raise ValueError(f"dessin des contraintes : {refus.raison}")
+
+
 def _habillage(K_: Coupe, xb: float, kd: float, limite, x_fin: float, valeur: float, en_haut: bool, couleur: str,
-               occupe: Optional[Tuple[float, float]] = None) -> Tuple[List[str], Tuple[float, float]]:
+               T: _Textes, ecrite: Optional[float] = None) -> List[str]:
     """Ce que les volets ont en commun : les rappels des deux fibres, l'axe du centre de gravité, LA LIMITE (``limite`` =
-    (symbole, valeur)) en trait interrompu, et la plus grande valeur, en gras, près de sa fibre ; le nom de la limite est
-    à l'autre bout de son trait : ils ne se touchent jamais. ``occupe`` : l'étendue (x) d'un texte déjà posé sur la ligne du
-    nom (la valeur de l'autre fibre, à gauche de la base) : quand l'écart ESTIMÉ entre les deux est sous ``MARGE_NOM``, le nom
-    passe à la ligne suivante, loin de la coupe (la marge couvre la police de l'écran, plus large que l'estimation). Rend les
-    éléments et la hauteur que la ligne de plus demande (sous le volet, au-dessus) : (0 ou ``LIGNE_LIMITE``, 0 ou ``LIGNE_LIMITE``).
-    Au-dessus, la rangée la fait en descendant (``_rangee``)."""
+    (symbole, valeur)) en trait interrompu, et la plus grande valeur, en gras, près de sa fibre ; le nom de la limite est à
+    l'autre bout de son trait. Chaque texte sur une place LIBRE (``T`` : la règle de place libre) : la valeur d'abord, puis
+    le nom de la limite — sur une ligne de plus, loin de la coupe, quand la sienne est prise (la valeur de l'autre fibre,
+    à gauche de la base). ``ecrite`` : la valeur à écrire quand l'appelant la donne (celle du moteur, que le dessin a
+    redessinée : ``valeur``)."""
     y0, y1, yn = K_.y0, K_.y0 + K_.hs, K_.Y(K_.zg)
     xl = xb + limite[1] * kd
     g = [_ligne(K_.x1 + 2, y, xb - 1.5, y, GRIS, 0.3, ' stroke-dasharray="1.2 1.4"') for y in (y0, y1)]
     g.append(_ligne(K_.xc - (K_.x1 - K_.xc) - 2.0, yn, min(max(xl, xb + valeur * kd) + 5.0, x_fin), yn, AXE, 0.4, ' stroke-dasharray="5 1.6 1 1.6"'))
     g.append(_ligne(xl, y0 - 2.5, xl, y1 + 2.5, ENCRE, 0.7, ' stroke-dasharray="2.2 1.6"'))
     y_val, y_lim = (y0 - 3.6, y1 + 8.8) if en_haut else (y1 + 8.8, y0 - 3.6)
-    g.append(_txt(xb + 2.0, y_val, M.r1(valeur), 8.0, "start", couleur, True))
-    nom = f"{limite[0]} = {M.r1(limite[1])}"
-    demi = largeur_gras(nom, 6.2) / 2.0
-    # (le nom de la limite reste à droite de la base : à gauche, à la même hauteur, s'écrit la valeur de l'autre fibre — trouvé par
-    #  le harnais, une poutre symétrique : « σ_adm,d = 95,3 » sur « 84,2 » ; et il ne sort pas du volet)
+    g.append(T.poser([(xb + 2.0, "start")], y_val, -1 if en_haut else 1, T.E.nombre(valeur if ecrite is None else ecrite), T_VALEUR,
+                     couleur, True))
+    nom = f"{limite[0]} = {T.E.nombre(limite[1])}"
+    t = T.taille(T_LIMITE)
+    demi = T.E.largeur(nom, t, True) / 2.0
+    # (le nom de la limite reste à droite de la base — à gauche, à la même hauteur, s'écrit la valeur de l'autre fibre — et
+    #  il ne sort pas du volet)
     x_nom = min(max(xl, xb + 1.0 + demi), x_fin - 1.0 - demi)
-    if occupe is not None and x_nom - demi < occupe[1] + MARGE_NOM:
-        # (le harnais, deux fois : une poutre au-delà de sa limite — le diagramme prend la place, le nom ne tient plus à droite
-        #  de la base, « σ_adm,d = 95,3 » sur « 111,1 » ; puis, la police réelle plus large que l'estimée, « σ_adm,d = 60,5 » sur
-        #  « 107,7 » à 2 d'écart estimé. Pas toujours : la ligne de plus grandit le dessin, et la note de PRS-C4 (écart 17) doit
-        #  garder sa mise en page)
-        y_lim, extra = (y_lim + LIGNE_LIMITE, (LIGNE_LIMITE, 0.0)) if en_haut else (y_lim - LIGNE_LIMITE, (0.0, LIGNE_LIMITE))
-    else:
-        extra = (0.0, 0.0)
-    g.append(_txt(x_nom, y_lim, nom, 6.2, "middle", ENCRE, True))
-    return g, extra
+    g.append(T.poser([(x_nom, "middle")], y_lim, 1 if en_haut else -1, nom, T_LIMITE, ENCRE, True))
+    return g
 
 
-def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float = 0.0) -> Tuple[List[str], Tuple[float, float]]:
+def _corps_titre(vo: Dict, w: float) -> float:
+    """La taille (de l'écran) du titre d'un volet de largeur ``w`` : 7,4, moins quand le titre et le lieu n'y tiennent pas."""
+    return min(T_TITRE, T_TITRE * (w - largeur_gras(vo.get("lieu") or "", T_LIEU) * 0.8 - 6.0) / largeur_gras(vo["titre"], T_TITRE))
+
+
+def largeur_volet(n: int, largeur: float) -> float:
+    """La largeur d'un volet d'une rangée de ``n`` sur ``largeur`` (un seul garde la largeur d'un volet de trois)."""
+    return min((largeur - ECART_VOLETS * (n - 1)) / n, 150.0)
+
+
+def etendue_tailles(volets: Sequence[Dict], largeur: float) -> Tuple[float, float]:
+    """(la plus petite, la plus grande) des tailles de l'ÉCRAN des textes du dessin d'une rangée de ``volets`` sur
+    ``largeur`` — ce que la note porte à sa hiérarchie AVANT de placer (``note_profil_vues.ecriture_contraintes``). La plus
+    grande : la valeur (``T_VALEUR``) ; la plus petite : l'indice du nom d'une limite (« σ_adm,d »), ou le titre d'un volet
+    réduit pour tenir — les autres textes (``T_AUTRE``, ``T_MOT``), qu'un volet n'écrit pas toujours, sont entre les deux.
+    ``tests/test_note_profil.py`` § 8 la confronte aux tailles du dessin de l'écran."""
+    w = largeur_volet(len(volets), largeur)
+    tailles = [T_VALEUR, T_LIMITE]                             # (la valeur et le nom de la limite : chaque volet les écrit)
+    for vo in volets:
+        c = _corps_titre(vo, w)
+        tailles += [c] + ([INDICE * c] if "_" in vo["titre"] else [])
+        if vo.get("lieu"):
+            tailles += [T_LIEU] + ([INDICE * T_LIEU] if "_" in vo["lieu"] else [])
+        if "_" in vo["limite"][0]:
+            tailles.append(INDICE * T_LIMITE)
+    return min(tailles), max(tailles)
+
+
+def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: "_Textes") -> List[str]:
     """UN VOLET, depuis l'abscisse ``xo``, sur la largeur ``w`` : sa tête (son titre, son lieu à droite, un filet), la
-    coupe peinte, le diagramme ; et la hauteur ajoutée sous le volet (``_habillage``). ``vo`` = {"genre", "titre", "lieu",
-    "limite": (symbole, valeur), et les grandeurs du genre} :
+    coupe peinte, le diagramme. Ses textes sont posés par ``T``, la règle de place libre de sa rangée (les lignes de plus
+    qu'ils prennent y sont comptées). ``vo`` = {"genre", "titre", "lieu", "limite": (symbole, valeur), et les grandeurs du
+    genre ; "valeur" : la valeur à écrire quand l'appelant la donne — la note, celle de la vérification} :
         « sigma » : "N" (N, > 0 : compression), "My" (N·mm, > 0 : fibre haute comprimée) ; et "sigma" (N/mm²) quand la
                     formule de la vérification amplifie la contrainte (φ, PE) : le profil est mis à l'échelle de cette valeur ;
                     "N_reel" (N) : l'effort normal de la section quand le dessin ne le porte pas (σ_M, la flexion de l'Eurocode 3)
                     — les mots « comprimée » et « tendue » disent l'état réel ;
         « tau »   : "tau" (N/mm²) ;
         « eq »    : "sigma" (N/mm², la contrainte normale DE LA FORMULE, à la fibre extrême), "tau" (N/mm²), "N" et "My" (la
-                    forme de σ(z), à l'échelle de la formule)."""
-    lim, x_fin = vo["limite"], xo + w
-    corps = min(7.4, 7.4 * (w - largeur_gras(vo.get("lieu") or "", 5.8) * 0.8 - 6.0) / largeur_gras(vo["titre"], 7.4))
-    g = [_txt(xo, 8.0, vo["titre"], corps, "start", ENCRE, True)]
+                    forme de σ(z), à l'échelle de la formule).
+    Ses textes à leur taille et dans leur écriture FINALES (``T.E``), chacun sur une place libre."""
+    lim, x_fin, E = vo["limite"], xo + w, T.E
+    corps = _corps_titre(vo, w)
+    g = [_txt(xo, 8.0, vo["titre"], T.taille(corps), "start", ENCRE, True, indice=T.taille(INDICE * corps))]
+    T.occuper(xo, 8.0, vo["titre"], corps, "start", True)
     if vo.get("lieu"):
-        g.append(_txt(x_fin, 8.0, vo["lieu"], 5.8, "end", MUET))
+        g.append(_txt(x_fin, 8.0, vo["lieu"], T.taille(T_LIEU), "end", MUET, indice=T.taille(INDICE * T_LIEU)))
+        T.occuper(x_fin, 8.0, vo["lieu"], T_LIEU, "end")
     g.append(_ligne(xo, 11.2, x_fin, 11.2, GRIS, 0.45))
-    K_ = Coupe(s, xo + 3.0, H_TETE + Y_CARTE + decale, hs, PART_COUPE * w)       # (``decale`` : la place d'un nom passé au-dessus)
+    K_ = Coupe(s, xo + 3.0, H_TETE + Y_CARTE + decale, hs, PART_COUPE * w)       # (``decale`` : la place des lignes de plus au-dessus)
     y0, y1, place = K_.y0, K_.y0 + K_.hs, x_fin - 4.0 - K_.x1 - 7.0
     if vo["genre"] == "sigma":
         def phys(z: float) -> float:                              # > 0 : compression
@@ -529,27 +662,28 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float = 0.
         g += K_.peinte(col) + K_.profil(xb, kd, lambda z: sens * sig(z), col)
         # l'autre fibre : sa valeur, de son côté de la base — quand le profil est celui des efforts (k = 1). Remis à l'échelle de la
         # formule (φ, PE ; ou une formule qui somme les valeurs absolues), elle ne serait la valeur d'aucune formule : elle n'est
-        # pas écrite (relecture : « 43,1 » écrit sur une fibre à 32,8)
-        a_ecrire, occupe = None, None
-        if abs(autre) > 1e-9 and abs(k - 1.0) <= 5e-4:
-            texte, x_a, ancre = M.r1(abs(autre)), xb - 2.0 if gauche else xb + 2.0 + abs(autre) * kd, "end" if gauche else "start"
-            if not gauche and x_a + largeur_gras(texte, 7.0) > x_fin - 1.0:     # (du même signe, presque aussi grande : elle
-                x_a, ancre = x_fin - 1.0, "end"                                 #  sortirait du volet — relecture, N = −1 000 kN)
-            a_ecrire = _txt(x_a, (y1 + 8.8 if en_haut else y0 - 3.6) if gauche else (y1 - 2.0 if en_haut else y0 + 7.0),
-                            texte, 7.0, ancre, COMPRESSION if autre > 0 else TRACTION, True)
-            occupe = (x_a - largeur_gras(texte, 7.0), x_a) if gauche else None       # (à gauche : sur la ligne du nom de la limite)
-        h_, extra = _habillage(K_, xb, kd, lim, x_fin, abs(gouv), en_haut, COMPRESSION if gouv > 0 else TRACTION, occupe)
-        g += h_ + ([a_ecrire] if a_ecrire else [])
+        # pas écrite (relecture : « 43,1 » écrit sur une fibre à 32,8) ; la note ne l'écrit pas (``Ecriture.autre_fibre``)
+        if E.autre_fibre and abs(autre) > 1e-9 and abs(k - 1.0) <= 5e-4:
+            texte = E.nombre(abs(autre))
+            x_a, ancre = (xb - 2.0, "end") if gauche else (xb + 2.0 + abs(autre) * kd, "start")
+            if not gauche and x_a + E.largeur(texte, T.taille(T_AUTRE), True) > x_fin - 1.0:   # (du même signe, presque aussi
+                x_a, ancre = x_fin - 1.0, "end"                                              #  grande : elle sortirait du volet)
+            y_a = (y1 + 8.8 if en_haut else y0 - 3.6) if gauche else (y1 - 2.0 if en_haut else y0 + 7.0)
+            g.append(T.poser([(x_a, ancre)], y_a, 1 if en_haut else -1, texte, T_AUTRE, COMPRESSION if autre > 0 else TRACTION, True))
+        g += _habillage(K_, xb, kd, lim, x_fin, abs(gouv), en_haut, COMPRESSION if gouv > 0 else TRACTION, T, vo.get("valeur"))
         # les deux mots (lisible en noir et blanc) disent l'état RÉEL de la fibre : σ_M (H-DEV) et σ de l'Eurocode 3 dessinent la
-        # flexion seule — sous N, une fibre « tendue » par la flexion peut être comprimée ; elle n'a alors pas de mot (relecture)
+        # flexion seule — sous N, une fibre « tendue » par la flexion peut être comprimée ; elle n'a alors pas de mot (relecture).
+        # Le mot se pose APRÈS les valeurs, sur une place libre : centré sur la coupe, sinon contre le bord du volet, sinon sur
+        # une ligne de plus (lot DH, K1.1 : « comprimée » touchait « 27,71 », tirage 41 de la note)
         n_reel = vo.get("N_reel", vo.get("N", 0.0))
 
         def reel(z: float) -> float:
             return n_reel / K_.A + vo["My"] * (z - K_.zg) / K_.Iy
-        for v, z, y in ((haut, K_.h, y0 - 3.6), (bas, 0.0, y1 + 7.8)):
+        for v, z, y, cote in ((haut, K_.h, y0 - 3.6, -1), (bas, 0.0, y1 + 7.8, 1)):
             if abs(v) > 1e-9 and v * reel(z) > 0:
                 mot = "comprimée" if v > 0 else "tendue"          # (une coupe élancée : le mot ne sort pas du volet, à gauche)
-                g.append(_txt(max(K_.xc, xo + 1.0 + largeur_gras(mot, 5.4) / 2.0), y, mot, 5.4, "middle", MUET))
+                lm = E.largeur(mot, T.taille(T_MOT), False)
+                g.append(T.poser([(max(K_.xc, xo + 1.0 + lm / 2.0), "middle"), (xo + 1.0, "start")], y, cote, mot, T_MOT, MUET))
     elif vo["genre"] == "tau":
         t_ = abs(vo["tau"])
 
@@ -560,8 +694,7 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float = 0.
 
         def col(z: float) -> str:
             return _teinte(CISAILLEMENT, tau(z) / lim[1]) if K_.ame(z) else "#FFFFFF"
-        h_, extra = _habillage(K_, xb, kd, lim, x_fin, t_, True, CISAILLEMENT)
-        g += K_.peinte(col) + K_.profil(xb, kd, tau, col) + h_
+        g += K_.peinte(col) + K_.profil(xb, kd, tau, col) + _habillage(K_, xb, kd, lim, x_fin, t_, True, CISAILLEMENT, T, vo.get("valeur"))
     else:
         # σ(z) = N/A + M_y·(z − z_g)/I_y, à l'échelle de la formule (φ, PE) ; τ sur toute la hauteur : le maximum du dessin est σ_eq
         # de la formule. (La relecture : σ·(z − z_g)/c perdait N/A — sous N seul, σ_eq tombait à √3·τ au centre de gravité.)
@@ -583,27 +716,31 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float = 0.
 
         def col(z: float) -> str:
             return _teinte(EQUIVALENTE, eq(z) / lim[1])
-        h_, extra = _habillage(K_, xb, kd, lim, x_fin, max(haut, bas), en_haut, EQUIVALENTE)
-        g += K_.peinte(col) + K_.profil(xb, kd, eq, col) + h_
-    return g, extra
+        g += K_.peinte(col) + K_.profil(xb, kd, eq, col) + _habillage(K_, xb, kd, lim, x_fin, max(haut, bas), en_haut, EQUIVALENTE, T,
+                                                                      vo.get("valeur"))
+    return g
 
 
-def _rangee(s: Dict, volets: Sequence[Dict], largeur: float, hs: float) -> Tuple[List[str], float]:
+def _rangee(s: Dict, volets: Sequence[Dict], largeur: float, hs: float, E: Ecriture = ECRAN) -> Tuple[List[str], float]:
     """Les éléments d'UNE rangée de volets côte à côte sur ``largeur`` (un filet entre deux), et sa hauteur. Un seul volet garde la
-    largeur d'un volet de trois : il ne s'étire pas."""
+    largeur d'un volet de trois : il ne s'étire pas. Ses textes : une règle de place libre pour toute la rangée (``_Textes``)."""
     n = len(volets)
-    w = min((largeur - ECART_VOLETS * (n - 1)) / n, 150.0)
+    w = largeur_volet(n, largeur)
     hs = Coupe(s, 0.0, 0.0, hs, PART_COUPE * w).hs                # (un profilé large : sa coupe est moins haute, le dessin aussi)
-    # (un nom de limite passé à la ligne : sous un volet, la rangée grandit ; au-dessus, TOUTE la rangée descend d'une ligne — ses
-    #  coupes restent alignées. La décision ne dépend que des abscisses : une première passe la lit)
-    decale = max(_volet(s, vo, i * (w + ECART_VOLETS), w, hs)[1][1] for i, vo in enumerate(volets))
-    g: List[str] = []
-    bas = 0.0
-    for i, vo in enumerate(volets):
-        xo = i * (w + ECART_VOLETS)
-        g_, (b_, _h) = _volet(s, vo, xo, w, hs, decale)
-        g, bas = g + g_, max(bas, b_)
-    H = H_TETE + Y_CARTE + decale + hs + 12.0 + bas
+
+    def poser(decale: float) -> Tuple[List[str], _Textes]:
+        T = _Textes(E)
+        g_: List[str] = []
+        for i, vo in enumerate(volets):
+            g_ += _volet(s, vo, i * (w + ECART_VOLETS), w, hs, decale, T)
+        return g_, T
+    # (des lignes de plus : sous un volet, la rangée grandit ; au-dessus, TOUTE la rangée descend d'autant — ses coupes restent
+    #  alignées. Une première passe les compte, la rangée assez bas pour qu'aucune ne bute sur la tête des volets ; la seconde
+    #  pose les mêmes textes aux mêmes places relatives, la rangée descendue de ce qu'elles demandent)
+    _g, T1 = poser(LIGNES_MAX * LIGNE_LIMITE)
+    decale = T1.haut_lignes * LIGNE_LIMITE
+    g, T = poser(decale)
+    H = H_TETE + Y_CARTE + decale + hs + 12.0 + T.bas_lignes * LIGNE_LIMITE
     for i in range(1, len(volets)):
         xo = i * (w + ECART_VOLETS)
         g.append(_ligne(xo - ECART_VOLETS / 2, 2.0, xo - ECART_VOLETS / 2, H - 2.0, GRIS, 0.35))
@@ -615,24 +752,26 @@ def _svg_contraintes(ident: str, largeur: float, H: float, corps: str) -> str:
             f'aria-label="Les contraintes dans la section : la coupe peinte et le diagramme le long de la hauteur">{corps}</svg>')
 
 
-def contraintes(ident: str, s: Dict, volets: Sequence[Dict], largeur: float, hs: float = 96.0) -> str:
+def contraintes(ident: str, s: Dict, volets: Sequence[Dict], largeur: float, hs: float = 96.0, ecriture: Ecriture = ECRAN) -> str:
     """LE DESSIN DES CONTRAINTES (mise à jour 1, étape 2) : ``volets`` (un à trois) côte à côte sur ``largeur`` ; ``hs`` : la
-    hauteur de la coupe. L'unité est le point de la note : dans une colonne de note, la largeur de la colonne (hs = 84) ; à
-    l'écran, 450 (hs = 110)."""
-    g, H = _rangee(s, volets, largeur, hs)
+    hauteur de la coupe ; ``ecriture`` : la taille finale de ses textes, l'écriture de ses nombres, la mesure de leur largeur
+    (``Ecriture`` : l'écran par défaut ; la note donne la sienne). L'unité est le point de la note : dans une colonne de note,
+    la largeur de la colonne (hs = 84) ; à l'écran, 450 (hs = 110)."""
+    g, H = _rangee(s, volets, largeur, hs, ecriture)
     return _svg_contraintes(ident, largeur, H, "".join(g))
 
 
-def contraintes_rangees(ident: str, s: Dict, rangees: Sequence[Tuple[str, Sequence[Dict]]], largeur: float, hs: float = 110.0) -> str:
+def contraintes_rangees(ident: str, s: Dict, rangees: Sequence[Tuple[str, Sequence[Dict]]], largeur: float, hs: float = 110.0,
+                        ecriture: Ecriture = ECRAN) -> str:
     """Les volets de PLUSIEURS méthodes, une rangée par méthode (« Les deux », à l'écran) : ``rangees`` = [(nom de la méthode,
     volets)] ; le nom n'est écrit, au-dessus de sa rangée, que s'il y a plus d'une rangée."""
     if len(rangees) == 1:
-        return contraintes(ident, s, rangees[0][1], largeur, hs)
+        return contraintes(ident, s, rangees[0][1], largeur, hs, ecriture)
     g, y = [], 0.0
     for nom, volets in rangees:
-        g.append(_txt(0.0, y + 9.0, nom, 8.0, "start", MUET, True))
+        g.append(_txt(0.0, y + 9.0, nom, ecriture.taille(8.0), "start", MUET, True))
         y += 13.0
-        r, H = _rangee(s, volets, largeur, hs)
+        r, H = _rangee(s, volets, largeur, hs, ecriture)
         g.append(f'<g transform="translate(0 {y:.2f})">{"".join(r)}</g>')
         y += H + 6.0
     return _svg_contraintes(ident, largeur, y - 6.0, "".join(g))

@@ -172,6 +172,25 @@ norme, « L/300 »). Un fichier VERSIONNÉ, et non `commun.py` : le « L/… » 
 l'empreinte de chaque module qui l'écrit (le choix de profilé, le bois ; la bibliothèque « Autres »). Aucun module n'écrit
 « L/{…} » lui-même : `tests/test_notation_fleche.py` le refuse ; la règle est dans `docs/site/BIBLIOTHEQUE_AUTRES.md` § 10.
 
+**La règle de place libre des textes d'un dessin** (`rdm/placement.py`, lot DH, K1.1 ; décision du 17/12/2026) — UNE
+règle, que chaque dessin importe sans la changer (le choix de profilé à l'écran et dans sa note ; le croquis des soudures).
+Un texte ne se pose que sur une place LIBRE : à sa taille FINALE (connue AVANT le placement : plus rien ne change après),
+contre tout ce qui est déjà posé, avec un écart lisible — côte à côte, `COTE_A_COTE` (1/6) de la plus petite des deux
+tailles ; l'un sur l'autre, `DESSUS` (0,5 pt imprimé) ; en dessous, deux étiquettes se lisent comme un seul mot
+(« comprimée27,71 »). Sans place libre, un REFUS NOMMÉ (le texte, chaque essai, ce qui gênait) : l'appelant pose le texte
+sur une ligne de plus ou en légende. La largeur d'un texte est fournie par l'APPELANT (la note : la métrique de sa police ;
+l'écran : son estimation prudente) — le dessin n'importe pas le kit des notes. Les deux seuils sont des COPIES NOMMÉES de
+ceux du juge des dessins des notes (`tests/outils_notes/juge_dessins.py`), liées par `tests/test_placement.py`. L'API est
+FIGÉE (18/12/2026) et écrite en tête du fichier : unités du dessin, y vers le bas, `pt` la taille imprimée d'une unité ;
+`Placeur(largeur, pt)`, `occuper(boîte)`, `placer(texte, taille, candidats)` → `Place` (vraie) ou `Refus` (faux, `raison`).
+
+```python
+P = PL.Placeur(largeur_note, pt=7.0 / 6.0)
+p = P.placer("comprimée", 6.2, [(xc, y, "middle"), (xo + 1, y, "start")])
+if not p:                                    # aucune place libre : une ligne de plus, jamais une place prise
+    p = P.placer("comprimée", 6.2, [(xc, y + 9.5, "middle")])
+```
+
 **`C.qte(x, unité, nd=1)`** — la valeur et son unité liées par une espace insécable ; les espaces de l'unité deviennent
 insécables aussi. Au téléphone, « 1,380 » et « t / m³ » ne se séparent plus. L'unité est du HTML du module (jamais un
 texte saisi).

@@ -550,7 +550,6 @@ ETATS8 = ("la barre neuve", "la méthode historique seule", "R2 · historique", 
 # le 14/12/2026 sur les sept notes : 106 pt au plus (avant : 197 à 240 pt)
 TEXTE8 = (6.95, 8.05)
 BLANC8 = 150.0
-_TEXTES8 = re.compile(r"<text\b[^>]*>.*?</text>", re.S)
 # les pages de calcul de chaque note AVANT le dessin (4bdd96d, mesurées) : aucune ne gagne une page
 PAGES8 = {'la barre neuve': [2],
            'la méthode historique seule': [1],
@@ -633,12 +632,16 @@ def fautes8(nom_e):
                     if fp is None:
                         f_.append((b.cle, "non dessiné"))
                         continue
-                    # le dessin de l'écran, données du moteur : le SVG que la note peint est celui de dessin_profil, à sa largeur
+                    # le dessin de l'écran, données du moteur, ÉCRIT COMME LA NOTE AVANT d'être posé (lot DH, K1.1) : le SVG que
+                    # la note peint est, à l'octet, celui que dessin_profil rend à sa largeur avec l'écriture de la note — ni une
+                    # taille ni un texte n'y change après le placement (NA5 4/4 les « harmonisait » après coup)
                     dz = fp["dessin"]
                     larg = VU.LARGEUR_CONTRAINTES * dz.plus_petit / dz.fs           # (la largeur à laquelle il a été refait)
-                    refait = unites(DP.contraintes(f"note_{k}_{v['id']}", s_, volets, larg, hs=VU.HS_PAR_LARGEUR * larg))
-                    if _TEXTES8.sub("", dz.svg) != _TEXTES8.sub("", refait):          # (NA5 4/4 : ses textes, ceux de la note)
-                        f_.append((b.cle, "pas le dessin de l'écran"))
+                    vn_ = VU.avec_valeurs(v, volets)
+                    refait = DP.contraintes(f"note_{k}_{v['id']}", s_, vn_, larg, hs=VU.HS_PAR_LARGEUR * larg,
+                                            ecriture=VU.ecriture_contraintes(vn_, larg))
+                    if dz.svg != refait or unites(dz.svg) != dz.svg:
+                        f_.append((b.cle, "pas le dessin de l'écran écrit comme la note"))
                     pg = d_[rd.debut - 1 + fp["page"] - 1]
                     rect = pymupdf.Rect(fp["x"], H_ - (fp["y"] + fp["h"]), fp["x"] + fp["w"], H_ - fp["y"])
                     sp = spans8(pg, rect)
@@ -689,14 +692,33 @@ try:
 finally:
     VU.figure_contraintes = vrai_fig
 chk("mutation — la note sans le dessin (avant le 13/12) : le contrôle rougit", bool(m8[0]) and m8[1] == 0, m8[:2])
-vrai_harm = VU.harmoniser
-VU.harmoniser = lambda svg, volets, valeurs: svg
+# (lot DH, K1.1 : l'écriture de la note est DONNÉE au dessin avant le placement — ``harmoniser`` n'est plus) la note écrite
+# comme l'écran
+vrai_ecr = VU.ecriture_contraintes
+VU.ecriture_contraintes = lambda volets_, largeur_: DP.ECRAN
 try:
     m8h = fautes8("la barre neuve")
 finally:
-    VU.harmoniser = vrai_harm
-chk("mutation NA5 4/4 — le dessin de l'écran tel quel (ses polices : la valeur à 12,6 pt ; son arrondi : « 84,2 ») : le "
+    VU.ecriture_contraintes = vrai_ecr
+chk("mutation NA5 4/4 — le dessin écrit comme l'écran (ses polices : la valeur à 12,6 pt ; son arrondi : « 84,2 ») : le "
     "contrôle rougit", any(x[1] in ("texte hors de la hiérarchie du kit", "nombres") for x in m8h[0]), m8h[0][:3])
+vrai_dal8 = VU.dessin_a_largeur
+
+
+def apres_coup8(faire_, fs=0.0):
+    """L'ancienne harmonisation : des tailles changées sur le dessin DÉJÀ posé."""
+    d_ = vrai_dal8(faire_, fs)
+    d_.svg = re.sub(r'font-size="([\d.]+)"', lambda m_: f'font-size="{round(float(m_.group(1)) * 1.05, 3)}"', d_.svg)
+    return d_
+
+
+VU.dessin_a_largeur = apres_coup8
+try:
+    m8p = fautes8("la barre neuve")
+finally:
+    VU.dessin_a_largeur = vrai_dal8
+chk("mutation (lot DH, K1.1) — une taille changée APRÈS le placement (l'harmonisation d'avant) : le contrôle rougit",
+    any(x[1] == "pas le dessin de l'écran écrit comme la note" for x in m8p[0]), m8p[0][:3])
 vrai_flot = VU.Figure
 VU.Figure = lambda *a, **k: vrai_flot(*a, **dict(k, flottante=False))
 try:
