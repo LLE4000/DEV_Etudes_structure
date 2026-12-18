@@ -28,6 +28,20 @@ gabarit A3, sans rien recalculer :
 - les limites du chapitre 1 : σadm = fy/s (méthode ELS, fy nominale : la grandeur ``sigma_adm`` du moteur), fy/γM0 et
   fy/γM1 (l'Eurocode 3 et l'âme : fy selon l'épaisseur).
 
+LA NOTE SANS LES TAUX (lot DH, étape 3, K2.5 — décision du bureau du 16/12/2026, la réponse 3 du propriétaire :
+« Somme sans sa valeur ») : le client MARQUE ses interactions (le contrat : ``acier/note_a3/developpement.py``) —
+- chaque ligne d'un RAPPORT Ed/Rd (``RAPPORTS`` : n de 6.2.9.1, n_pl de l'annexe A, η₁ et η₂ de (7.2), η̄₁ et η₃ de
+  (7.1)) s'écrit sans sa valeur ;
+- chaque formule qui REPREND un rapport (MN,y,Rd et MN,z,Rd, β = 5·n, α d'un tube et (1 − n^1,7) reprennent n ; Cyy,
+  Czy, Cyz, Czz reprennent n_pl ; la somme de (7.1) reprend η̄₁ et η₃) s'écrit avec le rapport en QUOTIENT
+  (« MN,y,Rd = 151 × (1 − 400/1835)/(1 − 0,5 × 0,2316) ») — le terme repris est reconnu par son symbole ET sa valeur
+  (celle que le bloc du rapport, dans la même méthode, a calculée) ;
+- la somme d'une interaction (« Σ » : (6.61), (6.62), le critère 6.2.1(5), la flexion déviée, (7.1) ; et celle de (7.2),
+  ``a_72_somme``, que seule la note sans les taux écrit, ses η₂ et η₁ en quotient) est comparée à sa limite, la
+  relation du MOTEUR (``resultat.tient``) ;
+- un renvoi « η… = … (§ n) » qui reprend un rapport l'écrit en quotient ;
+- un message du moteur qui DIT un rapport, pour information (``messages_rapport``), n'est pas écrit.
+
 COPIES NOMMÉES : fy/γM0 et fy/γM1 du chapitre des limites (la forme des notes A3 : fy et γ du moteur, la division
 écrite et prouvée par l'évaluateur indépendant des tests) ; aucune autre — chaque résultat imprimé est un résultat que
 le moteur écrit (``resultat`` d'un bloc ; ``valeur``, ``limite`` et ``taux`` d'une vérification)."""
@@ -37,10 +51,12 @@ from typing import Callable, Dict, List, Optional
 
 from acier.formats import F
 from acier.note_a3 import developpement as D
-from acier.note_a3.developpement import Developpement, Fin, Limite, Sub, SubFixe, Taux, Texte, renvoi
+from acier.note_a3 import sans_taux as SX
+from acier.note_a3.developpement import (Developpement, Fin, Interaction, Limite, Sub, SubFixe, SubRapport, SubReprise,
+                                         SubSomme, Taux, Texte, renvoi)
 from . import formules as FO
 from . import parametres as PA
-from .resultat import BLOQUE, OK
+from .resultat import BLOQUE, OK, tient
 
 AME = "ame"                       # le bloc de l'âme (EN 1993-1-5), rendu avec les méthodes
 TAUX = "taux"                     # le gabarit du taux d'une vérification : la dernière ligne le remplace
@@ -48,6 +64,11 @@ SOMME = "Σ"                       # la somme d'une interaction sans unité (le 
 LIMITE = "limite"
 CLE_LIMITES = "limites"           # la clé du chapitre 1 (``composer.chapitre_limites``)
 GABARIT_TAUX_PROPRE = ("a_72",)   # une formule du moteur qui EST le taux (η = (η₂ + 0,8·η₁)/1,4)
+# (lot DH, étape 3, K2.5) les gabarits dont le résultat est un RAPPORT Ed/Rd — un taux sans « % » : n = NEd/Npl,Rd
+# (6.2.9.1), n_pl = NEd/(NRk/γM1) (annexe A), η₂ = FEd/FRd et η₁ (7.2), η̄₁ = MEd/Mpl,Rd et η₃ = VEd/Vbw,Rd (7.1). La
+# note SANS les taux ne les écrit jamais en valeur (le taux de compression « 21,8 % » se lisait dans « n = 0,218 »)
+RAPPORTS = frozenset(("e_n", "e_npl", "a_eta1", "a_eta1_M", "a_eta1_N", "a_eta2", "a_eta3", "a_eta1_bar"))
+GABARIT_SOMME_72 = "a_72_somme"   # la somme de (7.2), « η₂ + 0,8·η₁ », que la note sans les taux compare à 1,4
 
 
 @dataclass
@@ -185,16 +206,86 @@ def _taux_propre(c: Verification, f: Dict) -> bool:
     return f["gabarit"] in GABARIT_TAUX_PROPRE and f["resultat"] == c.eta
 
 
-def _subs(c: Verification) -> List[Sub]:
+def _rapports(R: "Resultat", c: Verification) -> Dict:
+    """(K2.5) Les blocs RAPPORTS de la méthode de ``c`` (tous ses blocs de calcul), par (symbole, valeur) : un terme qui
+    porte ce symbole ET cette valeur reprend ce rapport."""
+    x = R.r["ame"] if c.methode == AME else (R.r["methodes"].get(c.methode) or {})
+    out = {}
+    for f in x.get("calcul") or ():
+        if f["gabarit"] in RAPPORTS:
+            out.setdefault((notation(f["symbole"]), f["resultat"]), f)
+    return out
+
+
+def _quotients(R: "Resultat", c: Verification, f: Dict, gabarit: Optional[str] = None) -> Dict:
+    """(K2.5) {identifiant du gabarit : la ``Sub`` du rapport} — les termes du bloc ``f`` qui reprennent un rapport."""
+    noms = FO.GABARITS[gabarit or f["gabarit"]][0]
+    src = _rapports(R, c)
+    out = {}
+    for ident, t in zip(noms, f["termes"]):
+        r = src.get((notation(t["symbole"]), t["valeur"]))
+        if r is not None and r is not f:
+            out[ident] = sub(r)
+    return out
+
+
+def _marquer(R: "Resultat", c: Verification, f: Dict, s: Sub, somme: bool) -> Sub:
+    """(K2.5) La ligne ``s`` du bloc ``f``, marquée pour la note SANS les taux : un rapport (``SubRapport``), une somme
+    d'interaction (``SubSomme``), une formule qui reprend un rapport (``SubReprise``) ; sinon telle quelle. Ses trois
+    colonnes, avec les taux, sont celles de ``s``."""
+    champs = (s.nom, s.template, s.vals, s.res, s.unit, s.nd)
+    if f["gabarit"] in RAPPORTS:
+        return SubRapport(*champs)
+    q = _quotients(R, c, f)
+    if somme:
+        return SubSomme(*champs, sans=SX.en_quotient(s, q) if q else None)
+    if q:
+        return SubReprise(*champs, sans=SX.en_quotient(s, q))
+    return s
+
+
+def _subs(R: "Resultat", c: Verification) -> List[Sub]:
     """Les lignes de calcul d'une vérification, dans l'ordre du moteur : la somme d'une interaction nommée Σ ; le
-    taux écrit par sa propre formule n'y est pas (il fait la dernière ligne)."""
+    taux écrit par sa propre formule n'y est pas (il fait la dernière ligne). Chacune marquée pour la note sans les taux
+    (``_marquer``)."""
     out = []
     for i, f in enumerate(c.blocs):
         if c.active and _taux_propre(c, f):
             continue
         dernier = i == len(c.blocs) - 1
-        out.append(sub(f, SOMME if (dernier and interaction(c) and f["resultat"] == c.Ed) else None))
+        somme = dernier and interaction(c) and f["resultat"] == c.Ed
+        out.append(_marquer(R, c, f, sub(f, SOMME if somme else None), somme))
     return out
+
+
+def somme_72(R: "Resultat", c: Verification) -> Optional[SubSomme]:
+    """(K2.5) La somme de (7.2), « η2 + 0,8·η1 », que seule la note SANS les taux écrit (avec les taux, son taux est la
+    dernière ligne) : les termes du bloc du taux (``a_72``), la formule de la somme (``a_72_somme``), η₂ et η₁ en
+    quotient ; son résultat est la valeur du moteur (``c.Ed``). None : pas de taux écrit par sa propre formule."""
+    propre = next((f for f in c.blocs if _taux_propre(c, f)), None) if c.active else None
+    if propre is None:
+        return None
+    noms, expression, _nd = FO.GABARITS[GABARIT_SOMME_72]
+    g, _d = _membres(c.v)
+    s = Sub(g, expression, {k: (notation(t["symbole"]), t["valeur"]) for k, t in zip(noms, propre["termes"])}, c.Ed, "")
+    q = _quotients(R, c, propre, GABARIT_SOMME_72)
+    return SubSomme(s.nom, s.template, s.vals, s.res, s.unit, s.nd, sans=SX.en_quotient(s, q) if q else None,
+                    seulement_sans=True)
+
+
+def interaction_sans(c: Verification) -> Optional[Interaction]:
+    """(K2.5) Ce que la note SANS les taux écrit à la place de la valeur d'une interaction (« Σ ≤ 1 : OK », au
+    récapitulatif « Σ » et « 1 ») : sa somme (Σ ; « η2 + 0,8·η1 » pour (7.2)), sa limite, la comparaison du MOTEUR
+    (``resultat.tient`` sur son taux). None : ce n'est pas une interaction."""
+    if not c.active:
+        return None
+    if any(_taux_propre(c, f) for f in c.blocs):
+        somme = _membres(c.v)[0]
+    elif interaction(c):
+        somme = SOMME
+    else:
+        return None
+    return Interaction(somme, D.resultat_a3(D.valeur(LIMITE, c.Rd, "", 3)), tient(c.eta))
 
 
 def fin(c: Verification, subs: List[Sub]) -> Fin:
@@ -254,19 +345,30 @@ def _vues(R: Resultat, jusqua: str) -> tuple:
     for c in R.checks:
         if c.key == jusqua:
             break
-        for s in _subs(c):
+        for s in _subs(R, c):
             lignes.setdefault(_cle(s), c.key)
         msgs.update(c.v.get("messages") or ())
     return lignes, lims, msgs
 
 
-def _reprise(reprises: List) -> str:
-    """La ligne des grandeurs reprises : « Ncr,y = 1 234 kN · λ̄y = 0,52 (§⟨E-Nb-y⟩) », un renvoi par chapitre source."""
+def _repris(s: Sub, sans: bool) -> str:
+    """Une grandeur reprise : « Ncr,y = 1 234 kN » ; sans les taux (K2.5), un rapport l'est en quotient (« npl =
+    400/(1835/1) »)."""
+    if sans and isinstance(s, SubRapport):
+        m = D.colonnes(s)[1]
+        return f"{s.nom} {m}" if m else s.nom
+    return f"{s.nom} = {D.resultat_a3(s)}"
+
+
+def _reprise(reprises: List) -> Texte:
+    """La ligne des grandeurs reprises : « Ncr,y = 1 234 kN · λ̄y = 0,52 (§⟨E-Nb-y⟩) », un renvoi par chapitre source —
+    et son texte dans la note sans les taux, un rapport repris écrit en quotient (K2.5)."""
     par: Dict[str, list] = {}
     for src, s in reprises:
         par.setdefault(src, []).append(s)
-    return " ; ".join(" · ".join(f"{s.nom} = {D.resultat_a3(s)}" for s in subs) + f" ({renvoi(src)})"
-                      for src, subs in par.items())
+    avec, sans = (" ; ".join(" · ".join(_repris(s, x) for s in subs) + f" ({renvoi(src)})" for src, subs in par.items())
+                  for x in (False, True))
+    return Texte(avec, sans=sans if sans != avec else None)
 
 
 # (NA4 7/7) COPIE NOMMÉE du message du moteur quand la formule (E.1) est hors domaine (``ec3_deversement.lignes_mcr`` ;
@@ -299,7 +401,7 @@ def lignes(R: Resultat, c: Verification) -> list:
     qu'aucun chapitre précédent n'a écrits. « Formule hors domaine : solveur. » devient la ligne qui dit, sous Mcr,
     d'où vient λcr (``LIGNE_SOLVEUR``)."""
     vues, lims, msgs = _vues(R, c.key)
-    subs = _subs(c)
+    subs = _subs(R, c)
     out, reprises = [], []
     for i, s in enumerate(subs):
         src = lims.get((s.nom, D.resultat_a3(s))) or vues.get(_cle(s))
@@ -320,8 +422,12 @@ def lignes(R: Resultat, c: Verification) -> list:
             continue
         if m not in msgs and m not in textes and not (bl and m in bl):
             textes.append(m)
-    return (([Texte(notation(bl))] if bl else []) + ([Texte(_reprise(reprises))] if reprises else []) + out
-            + [Texte(message(m)) for m in textes])
+    s72 = somme_72(R, c)
+    if s72 is not None:                          # (K2.5) la somme de (7.2), sous ses formules (la note sans les taux)
+        out.append(s72)
+    taits = set(c.v.get("messages_rapport") or ())  # (K2.5) un message qui DIT un rapport : tu sans les taux
+    return (([Texte(notation(bl))] if bl else []) + ([_reprise(reprises)] if reprises else []) + out
+            + [Texte(message(m), sans="" if m in taits else None) for m in textes])
 
 
 # (NA4 7/7) le nom d'un fichier du classeur dans un message du moteur : ses mots dans la note. (Lot DH, K2.4 ; décision du
@@ -340,5 +446,6 @@ def message(m: str) -> str:
 
 
 def developpement(R: Resultat, c: Verification) -> Developpement:
-    """Le développement de la vérification ``c`` (contrat : ``acier/note_a3/developpement.py``)."""
-    return Developpement(c.key, ou(R, c), lignes(R, c), fin(c, _subs(c)))
+    """Le développement de la vérification ``c`` (contrat : ``acier/note_a3/developpement.py``) ; une interaction
+    marquée pour la note sans les taux (K2.5 : ``interaction_sans``)."""
+    return Developpement(c.key, ou(R, c), lignes(R, c), fin(c, _subs(R, c)), interaction=interaction_sans(c))

@@ -81,6 +81,13 @@ def fr(x: float, nd: int = 0) -> str:
     return signe + f"{int(chiffres):,}".replace(",", "\u202f") + ("," + dec if dec else "")
 
 
+def tient(taux: float) -> bool:
+    """LA comparaison du moteur : une vérification chiffrée tient (Ed ≤ Rd) quand son taux ne passe pas 1 — la règle du
+    statut « ok » (``Journal.verif``) ; la note SANS les taux l'écrit « ≤ » ou « > » (lot DH, étape 3, K2.5), jamais
+    d'une réévaluation de sa substitution imprimée."""
+    return taux <= 1.0
+
+
 class Journal:
     """Ce qu'une méthode accumule en calculant : grandeurs, blocs de formules, vérifications, alertes, hypothèses."""
 
@@ -103,11 +110,11 @@ class Journal:
 
     def verif(self, id_: str, titre: str, reference: str, critere: str, valeur, limite, unite: str, formules, taux=None,
               statut: Optional[str] = None, messages=()) -> Dict:
-        """Une vérification ; sans ``statut``, le taux est valeur/limite et le statut s'en déduit."""
+        """Une vérification ; sans ``statut``, le taux est valeur/limite et le statut s'en déduit (``tient``)."""
         if statut is None:
             if taux is None:
                 taux = valeur / limite
-            statut = OK if taux <= 1.0 else NOK
+            statut = OK if tient(taux) else NOK
         v = {"id": id_, "methode": self.methode, "titre": titre, "reference": reference, "critere": critere, "valeur": valeur,
              "limite": limite, "unite": unite, "taux": taux, "statut": statut, "formules": [k for k in formules if k],
              "messages": list(messages)}

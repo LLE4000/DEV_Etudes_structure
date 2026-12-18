@@ -206,6 +206,9 @@ GABARITS_EC3_AME: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
     "a_eta1_M": (("M", "W", "fy", "gM0"), "M*1e3/(W*fy/gM0)", 3),
     "a_eta1_N": (("N", "A", "fy", "gM0"), "N*1e3/(A*fy/gM0)", 3),
     "a_72": (("h2", "h1"), "(h2 + 0.8*h1)/1.4", -1),
+    # (lot DH, étape 3, K2.5) la SOMME de (7.2), comparée à 1,4 : la note SANS les taux l'écrit (ses rapports η₂ et η₁ en
+    # quotient) — le taux, lui, est « a_72 »
+    "a_72_somme": (("h2", "h1"), "h2 + 0.8*h1", 3),
     # voilement de l'âme induit par la semelle (§ 8)
     "a_semelle": (("k", "E", "fy", "hw", "tw", "bf", "tf"), "k*E/fy*sqrt(hw*tw/(bf*tf))", 1),
     # raidisseur transversal (§ 9) : N_c,Rd, λ̄, Φ, χ et N_b,Rd sont ceux de la barre (e_N_Rd, e_lambda_bar, e_Phi, e_chi, e_N_b_Rd)

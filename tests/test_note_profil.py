@@ -324,11 +324,27 @@ def ecarts(etat, octets, pages, rendus, infos=INFOS, sans=False):
                     if not any(g_ == sym or g_.startswith(sym + " = ") or (sym + " = ") in g_ for g_, _m in dessinees):
                         out.append(f"{nom} : {c.key} : la formule {sym} n'est pas dessinée")
                 dev = DV.developpement(R_, c)
+                # (lot DH, étape 3, K2.5 — suit la note sans les taux d'une interaction) avec les taux, la somme de (7.2)
+                # n'est pas une ligne (son taux est la dernière) ; sans les taux, une ligne qui reprend un rapport s'écrit
+                # avec son quotient (``sans``), et ni un rapport, ni une somme, ni la dernière ligne d'une interaction
+                # n'écrivent leur valeur (la relation du moteur à la limite la remplace)
+                taire = set()
                 for s in dev.lignes:
-                    if isinstance(s, D.Sub) and not (sans and s.nd == -1) and D.colonnes(s)[:2] not in imprimees.get(c.key, ()):
-                        out.append(f"{nom} : {c.key} : la ligne « {D.colonnes(s)[0]} » n'est pas dessinée")
+                    if not isinstance(s, D.Sub) or (sans and s.nd == -1):
+                        continue
+                    if isinstance(s, D.SubSomme) and (sans or s.seulement_sans):
+                        taire |= {id(s), id(s.sans)}
+                    if isinstance(s, D.SubRapport) and sans:
+                        taire.add(id(s))
+                    if not sans and isinstance(s, D.SubSomme) and s.seulement_sans:
+                        continue
+                    vu = s.sans if (sans and getattr(s, "sans", None) is not None) else s
+                    if D.colonnes(vu)[:2] not in imprimees.get(c.key, ()):
+                        out.append(f"{nom} : {c.key} : la ligne « {D.colonnes(vu)[0]} » n'est pas dessinée")
+                if sans and dev.interaction is not None:
+                    taire.add(id(dev.fin.ed))
                 for s in D.substitutions(dev):
-                    if s.nd == -1 and sans:
+                    if (s.nd == -1 and sans) or id(s) in taire:
                         continue
                     n_ = nombre(D.resultat_a3(s))
                     if n_ and not O.present(n_, txt):
@@ -427,6 +443,96 @@ for nom_e, e in ETATS.items():
         fautes_sans[nom_e] = ec[:3]
 chk(f"les {len(ETATS)} notes sans les taux : aucun « % » dans tout le document (pas même un écart relatif, un taux dit dans un "
     "message du moteur, une tolérance) ; le reste dit ce que dit le moteur", not fautes_sans, fautes_sans)
+
+# (lot DH, étape 3, K2.5 — décision du bureau du 16/12/2026, la réponse 3 du propriétaire : « Somme sans sa valeur ») une
+# INTERACTION sans les taux : aucun rapport écrit en valeur — chaque ligne d'un rapport sans sa valeur, chaque formule qui
+# reprend un rapport avec son quotient, la somme comparée à sa limite (« ≤ 1 »), la fin « Σ ≤ 1 : OK », le récapitulatif
+# « Σ » et « 1 » ; la relation et le mot sont ceux du MOTEUR (``resultat.tient`` sur son taux ; le verdict du chapitre).
+import note_a3_evaluateur as EV3  # noqa: E402
+from acier.note_a3 import composer as CO3  # noqa: E402
+from acier.note_a3.page import FinSansTaux, Ligne  # noqa: E402,F811
+
+
+def interactions3(etat):
+    """Les écarts de la note SANS les taux de ``etat`` aux règles de K2.5, et ce qu'elle a écrit : (écarts, comptes)."""
+    o_, ps_, _f, rds_ = SORTIES_SANS[etat] if isinstance(etat, str) else faire(etat, dict(INFOS, sans_taux=True))
+    e_ = ETATS[etat] if isinstance(etat, str) else etat
+    out, n = [], {"interactions": 0, "rapports": 0, "reprises": 0, "quotients prouvés": 0}
+    for (el, rv, r), rd in zip(barres(e_), rds_):
+        R_ = DV.resultat(el, rv, r, lambda x, v: [f for f, _s in PG.R.formules_de(x, v, taux=False)])
+        blocs = {b.cle: b for g in rd.page.groupes for b in g.blocs}
+        recap = {ligne[1]: ligne for ligne in rd.page.recap.lignes}
+        imprimees = {}
+        for cle_, L in rd.note.lignes_imprimees:
+            imprimees.setdefault(cle_, []).append(L)
+        for c in R_.checks:
+            if not c.active or c.key not in blocs:
+                continue
+            dev = DV.developpement(R_, c)
+            b = blocs[c.key]
+            for s in dev.lignes:
+                if isinstance(s, D.SubRapport):
+                    n["rapports"] += 1
+                    vus = [L for L in imprimees.get(c.key, ()) if isinstance(L, Ligne) and L.gauche == D.colonnes(s)[0]]
+                    if not vus or any(L.resultat for L in vus):
+                        out.append(f"{c.key} : le rapport {s.nom} écrit avec sa valeur ({[L.resultat for L in vus]})")
+                if isinstance(s, D.Sub) and getattr(s, "sans", None) is not None:
+                    n["reprises"] += 1
+                    m_ = D.colonnes(s.sans)[1]
+                    e = EV3.Expression(m_)
+                    if abs(e.valeur() - s.sans.res) > EV3.tolerance(s.sans, e):
+                        out.append(f"{c.key} : {s.nom} : « {m_} » → {e.valeur():.6g} ≠ {s.sans.res:.6g} (le moteur)")
+                    else:
+                        n["quotients prouvés"] += 1
+            inter = dev.interaction
+            if inter is None:
+                continue
+            n["interactions"] += 1
+            rel = "≤" if RE.tient(c.eta) else ">"
+            mot = PG.SX.verdict(b.ok, b.verdict, b.mot)
+            fin_ = [L for L in imprimees.get(c.key, ()) if isinstance(L, FinSansTaux)]
+            attendu = f"{inter.somme} {rel} {inter.limite} : {mot}"
+            if [L.comparaison for L in fin_] != [attendu]:
+                out.append(f"{c.key} : la fin {[L.comparaison for L in fin_]} au lieu de « {attendu} »")
+            sommes = [L for L in imprimees.get(c.key, ()) if isinstance(L, Ligne) and L.resultat == f"{rel} {inter.limite}"]
+            if len(sommes) != 1:
+                out.append(f"{c.key} : {len(sommes)} ligne(s) de la somme « … {rel} {inter.limite} »")
+            lr = next((x for t, x in recap.items() if x[0] == str(b.numero)), None)
+            if lr is None or (lr[2], lr[3]) != (inter.somme, inter.limite):
+                out.append(f"{c.key} : le récapitulatif {lr and (lr[2], lr[3])} au lieu de ({inter.somme}, {inter.limite})")
+    return out, n
+
+
+r3_ = {nom_e: interactions3(nom_e) for nom_e in ETATS}
+f3_ = {k: v[0][:3] for k, v in r3_.items() if v[0]}
+n3_ = {k: sum(v[1][k] for v in r3_.values()) for k in ("interactions", "rapports", "reprises", "quotients prouvés")}
+chk(f"K2.5 — les {len(ETATS)} notes sans les taux : chaque rapport sans sa valeur, chaque quotient évalué redonne la valeur du "
+    f"moteur, chaque interaction finit par « Σ ≤ 1 : OK » (la relation et le mot du moteur), sa somme comparée à sa limite, "
+    f"le récapitulatif « Σ » et sa limite ({', '.join(f'{v} {k}' for k, v in n3_.items())})",
+    not f3_ and all(n3_.values()), (f3_, n3_))
+# la relation est celle du MOTEUR, jamais une réévaluation de la substitution imprimée : une somme de 1,0003 (NON OK)
+# dont la substitution écrite à quatre chiffres se relit 1,000 s'écrit « > 1 »
+S3 = D.SubSomme("Σ", "N/(chi*NRk)", {"N": ("NEd", 1000.3), "chi": ("χ", 0.1), "NRk": ("NRk", 10000.0)}, 1.0003, "")
+F3 = D.Fin("cas construit", D.valeur("Σ", 1.0003, "", 3), D.valeur("limite", 1.0, "", 3), D.Taux("η", None, {}, 1.0003, "", -1, False))
+DEV3 = D.Developpement("X", "cas construit", [S3], F3, interaction=D.Interaction("Σ", "1", RE.tient(1.0003)))
+
+
+def construit3():
+    b_ = CO3.bloc(DEV3, "X", "cas construit", "", 1.0003, False, True)
+    return [L.resultat for L in b_.lignes], b_.fin.comparaison
+
+
+relu3 = EV3.Expression(D.colonnes(S3)[1]).valeur()
+chk(f"K2.5 — une somme de 1,0003 (le moteur : NON OK) dont la substitution imprimée se relit {relu3:.4f} : « > 1 » et « Σ > 1 : "
+    f"NON OK » ({construit3()})", construit3() == (["> 1"], "Σ > 1 : NON OK") and relu3 <= 1.0, construit3())
+vraie_comparaison3 = CO3.SX.comparaison
+CO3.SX.comparaison = lambda inter: ("≤" if EV3.Expression(D.colonnes(S3)[1]).valeur() <= 1.0 else ">") + " " + inter.limite
+try:
+    mute3 = construit3()
+finally:
+    CO3.SX.comparaison = vraie_comparaison3
+chk(f"mutation — la relation recalculée sur la substitution imprimée : le contrôle rougit ({mute3})",
+    mute3 != (["> 1"], "Σ > 1 : NON OK"), mute3)
 
 # ---------------------------------------------------------------- 4. l'identification, le nom du fichier
 print("== 4. l'identification")
