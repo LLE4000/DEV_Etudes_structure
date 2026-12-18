@@ -125,11 +125,12 @@ PERMISES = [
     ("wrap", "… les combinaisons ;", "la note les reprend"),
     ("riche", "… ELU · G", "+ Q"),                                        # (riche : le signe ouvre la ligne suivante)
 ]
-# les DÉSACCORDS VOULUS (paire → ce que dit le juge) : la règle est plus stricte que le juge (la liste fermée des
-# désignations ; « l'ELS (k » ⏎ « = 100 … » et les milliers, que le juge de l'étape 3 apprend ; la relation en fin de
-# ligne devant une formule, D3) — le juge n'y voit pas de faute, la règle n'y coupe pas
+# les DÉSACCORDS VOULUS (paire → ce que dit le juge) : la règle est plus stricte que le juge — la liste fermée des mots
+# qui désignent un numéro (le juge n'a pas de liste faite à la main), le signe seul devant son nombre, « · » séparateur
+# (D4) : le juge n'y voit pas de faute, la règle n'y coupe pas. (Le juge du 18/12/2026 a appris « (k » ⏎ « = 100 … »,
+# les milliers, la relation en fin de ligne quoi qui suive et la valeur dont l'unité est liée par une insécable : ces
+# paires ne sont plus des désaccords.)
 DESACCORDS = {
-    ("riche", "… de la soudure à l'ELS (k", "= 100 kg/(mm·cm)) ; la note"): "le juge lit « (k » comme une parenthèse, pas un symbole",
     ("wrap", "… voir le tableau", "6.1 de l'EN"): "« tableau » : la liste fermée des désignations de la règle",
     ("wrap", "… voir le Tableau", "6.1"): "« Tableau » : la liste fermée des désignations de la règle",
     ("wrap", "… valeurs du Tab.", "3.4 de la norme"): "« Tab. » : la liste fermée des désignations de la règle",
@@ -139,13 +140,8 @@ DESACCORDS = {
     ("wrap", "… la méthode de l'annexe", "B de l'EN 1992-4"): "« annexe » : la liste fermée des désignations de la règle",
     ("wrap", "… selon l'art.", "5 du règlement"): "« art. » : la liste fermée des désignations de la règle",
     ("wrap", "… selon l'Eurocode", "3 partie 1-8"): "« Eurocode » : la liste fermée des désignations de la règle",
-    ("riche", "… les plots 140,0 = 2", "560,0 kN"): "le juge lit « 2 » comme une valeur entière (les milliers : D9)",
-    ("riche", "… soit 1", "234,5 kN au total"): "le juge lit « 1 » puis « 234,5 kN » (les milliers : D9)",
-    ("wrap", "… c = 225 mm <", "1,5·hef = 450 mm (et ≤ 0,5·hef = 150 mm)"): "relation devant une formule : D3",
-    ("wrap", "… = 44 MNm/rad →", "pied SEMI-RIGIDE"): "relation devant un mot : D3",
     ("wrap", "… M_Ed = −", "1,50 kNm"): "le juge ne voit pas un signe seul devant son nombre",
     ("wrap", "… wz = 1,31", "· npl = 0,4041"): "« · » séparateur : D4, la règle seule",
-    ("wrap", "… sous G + Q, x =", "3,00\u00a0m"): "le juge ne lit pas une valeur dont l'unité est liée par une insécable",
 }
 
 

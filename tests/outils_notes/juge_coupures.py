@@ -1,23 +1,30 @@
 # -*- coding: utf-8 -*-
-"""Le JUGE des coupures de ligne des notes (lot DH, G1) — écrit UNE fois, INDÉPENDANT de la règle qu'il juge (la règle
-« où une ligne peut finir » de ``ndc_pdf/coupures.py``, à venir, K3.1) : il ne la lit pas, il raisonne par la FORME
-de ce que l'œil lit, sans liste d'unités ni de sigles faite à la main.
+"""Le JUGE des coupures de ligne des notes (lot DH, G1) — écrit UNE fois, INDÉPENDANT de la règle qu'il juge (LA règle
+« où une ligne peut finir », ``ndc_pdf/coupures.py`` : lot DH, étape 3, K3.1) : il ne la lit pas, il raisonne par la
+FORME de ce que l'œil lit, sans liste d'unités ni de mots désignant un numéro faite à la main (la règle, elle, en a une,
+assumée : ses désaccords avec ce juge sont écrits, un à un, dans ``tests/test_coupures.py``).
 
 Il juge chaque COUPURE VUE : la ligne ``a`` d'un repli et la ligne ``b`` qui la suit, posées l'une sous l'autre
 (``replis.coupures_vues``, la trace des replis), et chaque texte TRONQUÉ par « … » qui est posé.
 
 LES FAUTES (le motif dit laquelle) :
-- « = » en fin de ``a`` devant une VALEUR (``b`` commence par un nombre qui n'ouvre pas une formule) ; couper après
-  « = » devant une FORMULE reste permis (ISO 80000-2) ;
-- une RELATION en fin de ``a`` (≤ ≥ < > ≈ ≠ →) devant une valeur ;
-- un SYMBOLE en fin de ``a`` séparé de « = valeur » qui ouvre ``b`` (« Fz » / « = 25,00 kN ») ;
+- « = » en fin de ``a`` devant une VALEUR (``b`` commence par un nombre — suivi au plus de son unité liée par une
+  espace insécable, « 3,00 m » — qui n'ouvre pas une formule) ; couper après « = » devant une FORMULE reste permis
+  (ISO 80000-2) ;
+- une RELATION en fin de ``a`` (≤ ≥ < > ≈ ≠ →), quoi qui suive : elle ouvre la ligne suivante, elle ne finit jamais une
+  ligne (décision D3 du chef de lot, 17/12/2026) ;
+- un SYMBOLE en fin de ``a`` séparé de « = valeur » qui ouvre ``b`` (« Fz » / « = 25,00 kN ») — une ouvrante collée
+  devant lui ne le cache pas (« (Fz ») ;
 - un NOMBRE en fin de ``a`` séparé du MOT qui ouvre ``b`` : une unité ou la chose comptée (« 130,3 » / « N/mm² »,
   « 100 » / « kg/(mm·cm) », « 3 » / « tronçons ») — un mot est tout ce qui commence par une lettre, µ, °, % ou ‰,
   hors des MOTS-OUTILS (``MOTS_OUTILS`` : la classe fermée des articles, prépositions, conjonctions et auxiliaires,
   qui ne sont ni une unité ni une chose comptée) ;
-- une DÉSIGNATION en fin de ``a`` séparée de son NUMÉRO qui ouvre ``b`` : un sigle en capitales (« EN » /
-  « 1993-1-8 », « IPE » / « 300 »), « § », « Ø », une capitale seule (« L » / « 120x120x15 »), un boulon et sa
-  classe (« M20 » / « 8.8 ») ;
+- un NOMBRE COUPÉ DANS SES MILLIERS : un nombre de 1 à 3 chiffres en fin de ``a``, un groupe de 3 chiffres en tête de
+  ``b`` (« = 2 » / « 560,0 kN » se lit 2 puis 560 ; décision D9 du 17/12/2026) ;
+- une DÉSIGNATION en fin de ``a`` séparée de son NUMÉRO qui ouvre ``b`` : un sigle en capitales, élidé ou non
+  (« EN » / « 1993-1-8 », « de l'EN » / « 1168 », « IPE » / « 300 »), « § », « Ø », une capitale seule (« L » /
+  « 120x120x15 »), un boulon et sa classe (« M20 » / « 8.8 ») ; le numéro peut commencer par une capitale suivie d'un
+  chiffre (« C.1 ») ou être une capitale seule suivie d'un nombre (« NBN » / « B 51-001 ») ;
 - le TRAIT D'UNION d'une référence coupé (« 1993- » / « 1-8 ») ;
 - une ligne qui COMMENCE par « ; », « : », « ? », « ! » ou « » » ; une ligne qui FINIT sur « ( », « [ » ou « « » ;
 - la CONVENTION de chaque repli pour ×, + et − (décision Q1 du chef de lot, 16/12/2026 ; ``CONVENTION``) : ``Doc.wrap``
@@ -25,8 +32,9 @@ LES FAUTES (le motif dit laquelle) :
   des assemblages) laissent le signe en FIN de ligne — une de leurs lignes qui COMMENCE par × + − est une faute ;
   ``riche`` (béton, bois…), ses formules, les ``Paragraph`` et la légende des diagrammes des fondations de grue le
   gardent en TÊTE de la ligne suivante — une ligne qui FINIT par × + − en est une ;
-- un texte TRONQUÉ par « … » et posé, sauf l'EXCEPTION NOMMÉE : un champ libre du cartouche (zone « cartouche »)
-  écrit en entier sur la page de garde."""
+- un texte TRONQUÉ par « … » et posé, sauf l'EXCEPTION NOMMÉE (décision D6 du 17/12/2026) : un champ LIBRE
+  d'identification (projet, partie, chantier, nom du cas) abrégé dans un cartouche (zone « cartouche »), CHACUN de ses
+  champs (les morceaux séparés par « · ») écrit en entier sur la page 1 — son texte recollé : ses lignes bout à bout."""
 import re
 
 RELATIONS = ("=", "≤", "≥", "<", ">", "≈", "≠", "→")
@@ -38,9 +46,15 @@ _OPS_DANS = set("×·/+−*^=")
 _INSECABLES = "\u00a0\u202f\u2009\u2060"
 _NOMBRE = re.compile(r"^[(\[]?[−\-+±]?\d+(?:[" + _INSECABLES + r"]\d{3})*(?:[,.]\d+)?$")
 _DEBUT_NOMBRE = re.compile(r"^[−\-+±]?\d")
+# l'unité LIÉE à son nombre par une insécable (« 3,00 m », « 1 234,5 kN ») : le nombre reste une valeur
+_UNITE_LIEE = re.compile(r"[" + _INSECABLES + r"](?:[^\W\d_]|[µ°%‰]).*$")
 _SIGLE = re.compile(r"^(?:[A-Z]{2,5}|[A-Z]|§+|Ø|n°|N°)$")
+_NUMERO_CAPITALE = re.compile(r"^[A-Z]\.?\d")                  # « C.1 », « A2 »
 _BOULON = re.compile(r"^M\d{1,2}$")
 _CLASSE = re.compile(r"^\d{1,2}\.\d$")
+_PETIT_NOMBRE = re.compile(r"^[(\[]?[−\-+±]?\d{1,3}$")         # 1 à 3 chiffres : la tête d'un nombre en milliers
+_GROUPE_3 = re.compile(r"^\d{3}(?!\d)")                          # un groupe de 3 chiffres (« 560,0 », « 000 »)
+_FIN_RELATION = tuple(RELATIONS[1:])
 # la classe FERMÉE des mots-outils du français : ni une unité, ni une chose comptée (un nombre suivi de « et », « à »,
 # « pour »… n'est pas un nombre séparé de son mot)
 MOTS_OUTILS = frozenset("""
@@ -89,7 +103,7 @@ def est_valeur(toks, k=0):
     t = toks[k]
     if not _DEBUT_NOMBRE.match(t):
         return False
-    coeur = _sans_ponct_fin(t).rstrip("%")
+    coeur = _UNITE_LIEE.sub("", _sans_ponct_fin(t)).rstrip("%")
     if any(c in _OPS_DANS for c in coeur[1:]) or not est_nombre(coeur):
         return False
     # (« · » posé entre deux espaces est un SÉPARATEUR, comme une virgule : « wz = 1,31 · npl = 0,4041 · Cyy »)
@@ -107,11 +121,12 @@ def est_mot(t):
 
 
 def est_symbole(toks):
-    """La fin de ``toks`` est-elle un SYMBOLE seul (« Fz », « Cyy », « MY,R ») : des lettres, sans opérateur, et pas le
-    dernier terme d'un calcul (aucun opérateur arithmétique juste avant) ?"""
+    """La fin de ``toks`` est-elle un SYMBOLE seul (« Fz », « Cyy », « MY,R », « (Fz » : une ouvrante collée devant lui
+    ne le cache pas) : des lettres, sans opérateur, et pas le dernier terme d'un calcul (aucun opérateur arithmétique
+    juste avant) ?"""
     if not toks:
         return False
-    t = toks[-1]
+    t = toks[-1].lstrip("([«")
     if not any(c.isalpha() for c in t) or any(c in _OPS_DANS or c in "()" for c in t) or est_nombre(t):
         return False
     if t.lower() in MOTS_OUTILS:
@@ -139,8 +154,8 @@ def juger(sorte, a, b):
     out = []
     if fa == "=" and est_valeur(tb):
         out.append("« = » en fin de ligne devant une valeur")
-    elif fa in RELATIONS[1:] and est_valeur(tb):
-        out.append("relation en fin de ligne devant une valeur")
+    elif fa.endswith(_FIN_RELATION):
+        out.append("relation en fin de ligne")              # (D3 : quoi qui suive — elle ouvre la ligne suivante)
     if db == "=" and est_symbole(ta):
         k = 1
         while k + 1 < len(tb) and tb[k + 1] == "=" and not est_valeur(tb, k):    # « = Mz = 0 kNm »
@@ -149,7 +164,10 @@ def juger(sorte, a, b):
             out.append("symbole séparé de « = valeur »")
     if est_nombre(fa) and est_mot(db):
         out.append("nombre séparé du mot qui le suit")
-    if (_SIGLE.match(fa) and (db[:1].isdigit() or (re.match(r"^[A-Z]$", db) and len(tb) > 1 and tb[1][:1].isdigit()))) \
+    if _PETIT_NOMBRE.match(fa) and _GROUPE_3.match(db):
+        out.append("nombre coupé dans ses milliers")
+    if (_SIGLE.match(fa) and (db[:1].isdigit() or _NUMERO_CAPITALE.match(db)
+                              or (re.match(r"^[A-Z]$", db) and len(tb) > 1 and tb[1][:1].isdigit()))) \
             or (_BOULON.match(fa) and _CLASSE.match(_sans_ponct_fin(db))):
         out.append("désignation séparée de son numéro")
     if re.search(r"[\w]-$", fa) and db[:1].isdigit():
@@ -178,6 +196,16 @@ CAS = [
     ("riche", "M = 12,0 ×", "0,9", ["signe × + − en fin de ligne (repli riche : le signe ouvre la ligne suivante)"]),
     ("wrap", "L = 6,00 m pour", "la travée", []),
     ("wrap", "η = Fw,Ed / Fw,Rd =", "(3,2 + 1,1)/9,8", []),
+    # (lot DH, étape 3, après LA règle : les formes que le juge voit désormais)
+    ("wrap", "x =", "3,00\u00a0m du nu de l'appui", ["« = » en fin de ligne devant une valeur"]),
+    ("wrap", "c = 225 mm <", "1,5·hef = 450 mm", ["relation en fin de ligne"]),
+    ("wrap", "assemblage", "→ pied SEMI-RIGIDE", []),
+    ("riche", "effort tranchant (Fz", "= 25,00 kN) repris", ["symbole séparé de « = valeur »"]),
+    ("wrap", "N = 2", "560,0 kN au total", ["nombre coupé dans ses milliers"]),
+    ("wrap", "soit 1", "234,5 kN", ["nombre coupé dans ses milliers"]),
+    ("wrap", "de la figure C.1 de l'EN", "1168 pour chaque type", ["désignation séparée de son numéro"]),
+    ("wrap", "selon la NBN", "B 51-001", ["désignation séparée de son numéro"]),
+    ("wrap", "les cas 1, 2 et", "3 sont joués", []),
 ]
 
 
@@ -203,6 +231,22 @@ def _nom_zone(rel, z):
     return rel["zones"][z]["nom"] if isinstance(z, int) and 0 <= z < len(rel["zones"]) else "calcul"
 
 
+_CHAMPS = re.compile(r"\s+·\s+")
+
+
+def recolle(t):
+    """Un texte recollé, pour y chercher un champ : sans aucune espace (un champ replié sur la page s'y lit d'un trait,
+    ses lignes mises bout à bout)."""
+    return "".join(t.split())
+
+
+def champs_ecrits(complet, garde):
+    """CHACUN des champs de ``complet`` (les morceaux séparés par « · » : « projet · partie ») est-il écrit en entier dans
+    ``garde``, le texte recollé de la page 1 (décision D6 du 17/12/2026 : l'exception se vérifie champ par champ) ?"""
+    champs = [c for c in _CHAMPS.split(visible(complet).strip()) if c.strip()]
+    return bool(champs) and all(recolle(c) in garde for c in champs)
+
+
 def tronques(doc):
     """Les textes tronqués par « … » POSÉS dans le PDF, hors de l'exception nommée du cartouche."""
     from outils_notes.registre import masque
@@ -226,9 +270,9 @@ def tronques(doc):
             texte = visible(tr["tronque"])
             if zone == "cartouche":
                 if garde is None:
-                    garde = " ".join(" ".join(ln[4] for ln in doc.lecture[0]["lignes"]).split()) if doc.lecture else ""
-                if " ".join(visible(tr["complet"]).split()) in garde:
-                    continue                    # l'exception nommée : le champ libre est écrit en entier sur la garde
+                    garde = recolle(" ".join(ln[4] for ln in doc.lecture[0]["lignes"])) if doc.lecture else ""
+                if champs_ecrits(tr["complet"], garde):
+                    continue                    # l'exception nommée : chaque champ libre est écrit en entier en page 1
                 texte = masque(texte)
             out.append(("texte tronqué par « … »", texte, t[0], (round(t[1], 1), round(t[2], 1), round(t[3], 2))))
     return out
