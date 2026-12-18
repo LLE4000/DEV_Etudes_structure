@@ -377,20 +377,31 @@ def revue_dessin():
     chk("IPE 300, M_y = ±62 et 120 kN·m, V_z = 20 kN, L_c = 3 m, trois volets sur 450 : aucun texte sur un autre, aucun hors du "
         "dessin ni sur le filet de la tête, le nom de la limite écrit",
         all(n_ == 3 and not c_ and not h_ and e_ and not t_ for _m, n_, c_, h_, e_, t_ in rangs), rangs)
-    # (i') la règle, nue : un écart ESTIMÉ de 4 entre le nom et la valeur de l'autre fibre ne suffit pas (le harnais : la police de
-    #     l'écran est plus large que l'estimation, « σ_adm,d = 60,5 » sur « 107,7 ») — le nom passe à la ligne ; à 8, il reste
+    # (i') la règle, nue — depuis le lot DH (K1.1), LA règle de place libre (rdm/placement.py) : le nom de la limite à côté de la
+    #     valeur de l'autre fibre (« σ_adm,d = 60,5 » sur « 107,7 », trouvé par le harnais) ; en deçà de l'écart lisible (1/6 de la
+    #     plus petite des deux tailles), il passe à la ligne, sous le volet ou au-dessus ; au-delà, il reste. La marge d'avant
+    #     (MARGE_NOM, 6 sur l'estimation : « la police de l'écran plus large que l'estimée ») est dans la largeur de l'écran,
+    #     désormais prudente (dessin_profil.largeur_ecran) — le contrôle suit
     K_ = DP.Coupe(s, 3.0, DP.H_TETE + DP.Y_CARTE, 110.0, 52.0)
     nom_ = "σ_adm,d = 60,5"
-    demi_ = DP.largeur_gras(nom_, 6.2) / 2.0
+    demi_ = DP.largeur_ecran(nom_, DP.T_LIMITE, True) / 2.0
     xb_ = K_.x1 + 30.0
 
     def passe(ecart):
         x_fin_ = xb_ + 1.0 + 2.0 * demi_ + 1.0                    # (le nom calé contre la base : x_nom − demi = xb + 1)
-        bas_ = DP._habillage(K_, xb_, 0.1, ("σ_adm,d", 60.5), x_fin_, 107.7, True, DP.COMPRESSION, (xb_ - 30.0, xb_ + 1.0 - ecart))[1]
-        haut_ = DP._habillage(K_, xb_, 0.1, ("σ_adm,d", 60.5), x_fin_, 107.7, False, DP.COMPRESSION, (xb_ - 30.0, xb_ + 1.0 - ecart))[1]
-        return bas_, haut_
-    chk("la règle du nom de la limite : à 4 d'écart estimé il passe à la ligne (sous le volet ou au-dessus), à 8 il reste sur la sienne",
-        passe(4.0) == ((DP.LIGNE_LIMITE, 0.0), (0.0, DP.LIGNE_LIMITE)) and passe(8.0) == ((0.0, 0.0), (0.0, 0.0)), (passe(4.0), passe(8.0)))
+        out_ = []
+        for en_haut_ in (True, False):
+            T_ = DP._Textes(DP.ECRAN)
+            y_nom_ = K_.y0 + K_.hs + 8.8 if en_haut_ else K_.y0 - 3.6
+            T_.occuper(xb_ + 1.0 - ecart, y_nom_, "107,7", DP.T_AUTRE, "end", True)   # (l'autre fibre, sur la ligne du nom)
+            DP._habillage(K_, xb_, 0.1, ("σ_adm,d", 60.5), x_fin_, 107.7, en_haut_, DP.COMPRESSION, T_)
+            out_.append((T_.bas_lignes * DP.LIGNE_LIMITE, T_.haut_lignes * DP.LIGNE_LIMITE))
+        return tuple(out_)
+    seuil_ = DP.PL.COTE_A_COTE * min(DP.T_LIMITE, DP.T_AUTRE)
+    chk(f"la règle du nom de la limite (la règle de place libre) : à {0.9 * seuil_:.2f} de la valeur de l'autre fibre il passe à la "
+        f"ligne (sous le volet ou au-dessus), à {1.1 * seuil_:.2f} il reste sur la sienne",
+        passe(0.9 * seuil_) == ((DP.LIGNE_LIMITE, 0.0), (0.0, DP.LIGNE_LIMITE)) and passe(1.1 * seuil_) == ((0.0, 0.0), (0.0, 0.0)),
+        (passe(0.9 * seuil_), passe(1.1 * seuil_)))
     tous = [x_ for x_ in (svg, svg_s, svg_d, svg_p, svg_e, svg_c, svg_f) if x_]
     chk("… et dans tous les dessins de cette relecture, aucun texte n'en recouvre un autre", not any(chevauches(x_) for x_ in tous),
         [chevauches(x_) for x_ in tous])

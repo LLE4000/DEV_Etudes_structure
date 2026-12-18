@@ -964,6 +964,7 @@ Un paquet neuf, `acier/barre/`, bibliothèque standard seule (il tourne dans le 
 | `section.py` | un profilé du catalogue — ou des propriétés saisies — vu par les deux méthodes |
 | `historique.py` | la méthode du § 4 |
 | `resultat.py` | la forme commune de ce que rend une méthode (vérifications, blocs de formules, alertes, synthèse) ; `fixe` : L'ARRONDI D'AFFICHAGE du module, le seul |
+| `longueurs.py` | l'écriture d'une longueur en mètres dans les hypothèses du moteur (« L_d = 3,125 m », « tronçon de 3,125 m ») : la COPIE NOMMÉE de `C.metres` de l'écran (lot DH, K5.2), liée valeur par valeur par `tests/test_api_web_ecritures.py` § 1 bis |
 | `ec3_classe.py`, `ec3_section.py`, `ec3_flambement.py`, `mcr.py`, `ec3_deversement.py`, `ec3_interaction.py` | EN 1993-1-1 |
 | `ec3.py` | la barre vérifiée selon l'Eurocode 3 : la lecture, puis la section, le flambement, le déversement, l'annexe A |
 | `ec3_ame.py`, `raidisseurs.py` | EN 1993-1-5 : les formules de l'âme (cisaillement, force concentrée, interactions, semelle) ; la paire de plats |
@@ -1043,6 +1044,9 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   domaine » par elle-même (48,60 %), au lieu de la copie de H-SIGMA à la racine (66,89 %) ; le verdict de la méthode,
   « hors domaine », ne bouge pas. Garde :
   `tests/test_barre_els_semelle.py` § 7 (l'IPE 80 ci-dessus : la même ligne H-EQ, en x = 1 m, de 0,001 à 0,0042 kN).
+  La ligne H-EQ est donc DISCONTINUE en V = 0, et c'est VOULU (même décision) : à une section où V est petit mais réel,
+  H-EQ se calcule et vaut presque H-SIGMA ou H-DEV de la section ; à la racine de V, elle ne se calcule pas — la
+  contrainte équivalente n'existe que là où la section est cisaillée. Le taux de la méthode n'en dépend pas.
 - **Les critères d'interaction, là où l'interaction AGIT** (décision du chef de lot du 17/12/2026, sur la mesure de la
   relecture). OÙ CHACUN SE LIT : E-MV, E-NM et A-VbM aux sections de l'Eurocode 3 (`statique.sections`), H-EQ aux
   sections de la méthode ELS. (1) Les BORNES des tronçons d'effort normal (N par tronçon) sont des sections, avec leurs
@@ -1227,8 +1231,9 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   même court — sa pointe suit la rotation de l'appui (f ≈ θ·a, donc L/f ≈ 2/θ quelle que soit sa longueur a) : 6 m et
   un débord de 0,05 m, « 0,3 mm · L/374, L = 2 × 0,05 m » ; débord gauche de 1,50 m, « 7,9 mm · L/379, L = 2 × 1,50 m »
   — les 10,0 mm de la travée (L/599, L/602) ne s'affichent plus. À l'extrême (relecture NA8), un débord de 1 mm gouverne
-  encore : « 0,0 mm · L/374, L = 2 × 0,001 m », et son abscisse, écrite au centimètre, tombe sur l'appui (« à 6,00 m »,
-  « x = 6,00 m » dans la note) ; de même jusqu'à 5 mm ; à 1 cm, « 0,1 mm · L/374, L = 2 × 0,01 m », x = 6,01 m.
+  encore : « 0,0 mm · L/374, L = 2 × 0,001 m », et son abscisse est le bout du débord (« à 6,001 m », « x = 6,001 m » dans
+  la note — elle tombe sur le millimètre et s'écrit comme la saisie, lot DH, K5.2 ; écrite au centimètre jusqu'au 17/12/2026,
+  elle tombait sur l'appui, « 6,00 m ») ; à 1 cm, « 0,1 mm · L/374, L = 2 × 0,01 m », x = 6,01 m.
   *Avant* : la plus grande |f| de la barre, rapportée à max(plus grande travée × (2 si console), 2 × chaque débord) sans
   regarder où elle était — 6 m et un débord droit de 2 m affichait L/574 au lieu de L/383, un débord gauche de 1,50 m
   L/602 au lieu de L/379 (NON CONSERVATIF).
@@ -1286,6 +1291,37 @@ nouvel écran la couvre ; le module « Flambement » reste en l'état (`AMELIORA
   (HEB 180 : I_y = 3 831,25 cm⁴, écrit « 3 831,2 » dans la barre et « 3 831,3 » dans le catalogue). Aucun calcul ne
   change : seul le dernier chiffre ÉCRIT d'un demi exact. `tests/test_barre_ecriture.py` et `tests/test_api_web_profil.py`
   refusent qu'un format de Python (« {x:.1f} ») revienne écrire un nombre du module.
+- **Une saisie se relit telle que saisie** (lot DH, K5.2 ; décisions du 17/12/2026). Toute ligne qui ÉCRIT une donnée
+  saisie — note, écran, dessin — l'écrit par `C.saisie(x, nd, 3)`, nd les décimales de son unité (2 en m, 1 en kN, 0 en
+  mm) : une saisie ronde garde ses octets (« 6,00 m », « 30,0 kN »), 6,005 m, 0,125 m, 420,125 kN ou s_s = 80,5 mm se
+  relisent tels quels (avant : « débord 0,13 m » pour 0,125, « x = 6,13 m » à côté de « L = 6,125 m »). Toute abscisse
+  ou longueur en mètres passe par `C.metres` (`docs/site/MODULES_SITE.md` § 4 bis ; dans le moteur, sa copie nommée
+  `longueurs.metres`) : l'écriture de la saisie quand la valeur tombe sur le millimètre (un appui, un maintien, une borne
+  de charge, le bout d'un débord, un tronçon, L_d, une longueur d'Euler arrondie au millimètre), deux décimales pour une
+  position calculée (« x = 2,22 m », l'extrême de la console de 4 m). Les maintiens réguliers s'écrivent comme le geste
+  les garde (« 3,111 · 6,222 · … », au millimètre). Ne la suivent pas, par décision : une SUBSTITUTION (la valeur dans
+  une formule développée garde l'écriture du calcul, « 420,1 ») et les lignes « Ed ≤ Rd » — justifiées par leur
+  contexte dans `JUSTIFIES` de `tests/test_saisies_relues.py`, jamais une à une. Garde : `tests/test_saisies_relues.py`
+  (le registre du choix de profilé est vide : ses 75 entrées sont sorties) ; les départs « 6,005 avec un maintien,
+  débord 0,125 » y sont joués.
+- **Les textes des dessins sur une place LIBRE** (lot DH, K1.1 ; décisions du 17/12/2026). La barre (`dessin_barre`) et
+  les contraintes dans la section (`dessin_profil`) posent leurs textes par LA règle de place libre du dépôt
+  (`rdm/placement.py`, `docs/site/MODULES_SITE.md` § 4 bis) : à leur taille FINALE, contre tous les textes déjà posés,
+  avec un écart lisible (côte à côte, 1/6 de la plus petite des deux tailles ; l'un sur l'autre, 0,5 pt imprimé) ; sans
+  place, une LIGNE DE PLUS — jamais une place prise. L'écriture est DONNÉE avant le placement (`dessin_profil.Ecriture`,
+  `dessin_barre.Ecriture`) : l'écran, ses tailles et une largeur estimée PRUDENTE (`dessin_profil.largeur_ecran`,
+  au-dessus d'Inter et d'Arial) ; la note, la table des tailles de son kit et ses nombres (`note_profil_vues.
+  ecriture_contraintes`), le facteur de ses polices et ses unités (`ecriture_barre`), la métrique de sa police (Carlito)
+  — et rien n'y change après (la note « harmonisait » les contraintes et grossissait la barre APRÈS coup). Ce que l'œil
+  voit : « comprimée » ne touche plus « 27,71 » (il passe à la ligne) ; des portées trop serrées pour leur cote passent
+  en quinconce (« L1 = 6,00 mL2 = 6,00 m » disparaît) ; la valeur de l'autre fibre et le nom de la limite suivent la même
+  règle (la marge `MARGE_NOM` est dans la largeur prudente de l'écran). LA MARGE GAUCHE de la barre (décision Q-K a) se
+  calcule sur le nom de cas — ou sa nature — le plus large à sa taille finale, mesuré par la police de l'appelant, suivi de
+  l'écart lisible : « Permanentes », « Exploitation », « NeigeToiture », « ABCDEFGHIJK0 » ne passent plus sous les fonds
+  des charges ; un nom court garde la marge de 78 (la poutre raccourcit d'autant, sinon). Preuves : `tests/test_placement.py`
+  (la règle ; ses seuils liés à ceux du juge des dessins ; l'encre dans la boîte), `tests/test_dessins_profil.py` (le juge
+  des notes sur les quatre cas du registre, avec et sans les taux ; le SVG peint est le SVG posé ; la marge ; la largeur
+  prudente de l'écran), `tests/test_note_profil.py` § 8, `tests/test_barre_maj1.py` (le nom de la limite).
 - **Le sélecteur** : les profilés de la famille de la barre (ou de celles qu'on coche), triés par masse, chacun vérifié
   par le moteur — les DEUX méthodes, toujours (lot C, C0d) ; ✓ le retenu, ★ le plus léger qui tient aux deux.
 - **Une note de la version 1** (l'ancien écran) est relue en « efforts imposés », Eurocode seul : ses efforts de calcul,

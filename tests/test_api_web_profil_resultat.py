@@ -507,7 +507,8 @@ MUTATIONS = [
     (DBm, "les points vérifiés oubliés", "    for k, xp in enumerate(el.get(\"points\") or []):", "    for k, xp in enumerate([]):"),
     (DBm, "deux points proches : leurs lettres l'une sur l'autre", "        hauteur = hauteur + 1 if x - dernier < 16 else 0", "        hauteur = 0"),
     (DBm, "les débords sans cote", "        if b_ - a_ <= 1e-9:\n            continue", "        if True:\n            continue"),
-    (DBm, "la barre dessinée sans ses débords (la portée seule)", "    K = Cadre(largeur, ST.longueur(el))", '    K = Cadre(largeur, sum(el["travees"]))'),
+    (DBm, "la barre dessinée sans ses débords (la portée seule)", "    K = Cadre(largeur, ST.longueur(el), marge_gauche(el, E), E)",
+     '    K = Cadre(largeur, sum(el["travees"]), marge_gauche(el, E), E)'),       # (lot DH, K1.1 : la marge des noms, l'écriture)
     (DBm, "les appuis sans le débord gauche", "    xs = ST.appuis_x(el)\n", '    xs = [sum(el["travees"][:i]) for i in range(len(el["travees"]) + 1)]\n'),
     (DBm, "N par tronçon oublié (un seul N, ou rien)", "    if c.get(\"N_troncons\"):\n        dessus += _N_troncons(c, y, K)", "    if False:\n        dessus += _N_troncons(c, y, K)"),
     (DBm, "N par tronçon sans la place de plus sous son cas", "        if c.get(\"N_troncons\"):\n            y += N_TRONCONS", "        if False:\n            y += N_TRONCONS"),

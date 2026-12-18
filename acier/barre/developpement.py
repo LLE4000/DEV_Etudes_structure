@@ -143,12 +143,12 @@ def _cle(s: Sub) -> tuple:
 
 # ------------------------------------------------------------------ la ligne « où / quoi »
 def lieu(v: Dict) -> str:
-    """Où une vérification a été trouvée : « x = 3,00 m », « de 0,00 à 3,00 m » ; vide sinon."""
-    if v.get("x") is not None:
-        return f"x = {F(v['x'], 2)} m"
-    if v.get("troncon"):
-        return f"de {F(v['troncon'][0], 2)} à {F(v['troncon'][1], 2)} m"
-    return ""
+    """Où une vérification a été trouvée : « x = 3,00 m », « de 0,00 à 3,125 m » ; vide sinon — le texte de l'ÉCRAN
+    (``api_web/profil_mots.lieu`` : une source pour la note et l'écran, l'écriture des longueurs du module ; « x = 6,13 m »
+    ne s'écrit plus à côté de « L = 6,125 m »). Seule la note lit ce fichier : l'import est fait ici, à l'appel, comme les
+    notes des soudures et du bois (le moteur, lui, n'importe pas l'écran)."""
+    from api_web import profil_mots as PM
+    return PM.lieu(v)
 
 
 EFFORTS_IMPOSES = {"historique": "efforts imposés de service", "ec3": "efforts imposés de calcul (ELU)",
@@ -324,8 +324,11 @@ def lignes(R: Resultat, c: Verification) -> list:
             + [Texte(message(m)) for m in textes])
 
 
-# (NA4 7/7) le nom d'un fichier du classeur dans un message du moteur : ses mots dans la note
-CLASSEURS = {"DEVERSEMENTCAD": "le classeur du déversement"}
+# (NA4 7/7) le nom d'un fichier du classeur dans un message du moteur : ses mots dans la note. (Lot DH, K2.4 ; décision du
+# 17/12/2026) le nom est remplacé AVEC sa préposition, dans cet ordre : « la feuille S355 de DEVERSEMENT_CAD » s'écrivait
+# « … de le classeur du déversement » ; jamais une correction générale « de le → du » (elle toucherait « de le calculer »).
+# L'écran garde le message du moteur (l'outil du bureau, qui connaît ce fichier).
+CLASSEURS = {"de DEVERSEMENTCAD": "du classeur du déversement", "DEVERSEMENTCAD": "le classeur du déversement"}
 
 
 def message(m: str) -> str:

@@ -48,11 +48,13 @@ ENSEMBLE (leur somme, sur leur entraxe) : la vérification « A-GR » est alors 
 """
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier import formats as FMT
 from acier.flambement import normes as NO
 
 from . import combinaisons as CO
 from . import ec3_ame as AM
 from . import ec3_section as ES
+from . import longueurs as LG
 from . import parametres as PA
 from . import raidisseurs as RA
 from . import resultat as RE
@@ -270,7 +272,7 @@ def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = Fals
     for g in sorted(groupes.values(), key=lambda g: g["x"]):
         hote = next((L for L in out if L["appui"] is not None and not L.get("par_ame") and abs(L["x"] - g["x"]) < MEME_ABSCISSE), None)
         if hote is None:
-            hote = {"x": g["x"], "appui": None, "nom": f"Charge à {RE.fr(g['x'], 2)} m", "genre": "charge", "charges": [],
+            hote = {"x": g["x"], "appui": None, "nom": f"Charge à {LG.metres(g['x'])} m", "genre": "charge", "charges": [],
                     "ss": {"haut": None, "bas": None}, "contact": {"haut": None, "bas": None}, "manque": {"haut": [], "bas": []},
                     "tenue": {k: tenue(g["x"], k) for k in ("haut", "bas")}}
             out.append(hote)
@@ -518,8 +520,9 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
         if any(ap.get("detail") or []):                 # (lot C) s_s, c et contact saisis appui par appui : le lieu les dit
             hyp.append("Barre posée sur ses appuis : longueur d'appui et débord saisis appui par appui.")
         else:
-            ss_t = "s_s non saisie" if ap["ss"] is None else f"s_s = {RE.fr(ap['ss'])} mm"
-            c_t = "c non saisi" if ap["c"] is None else f"c = {RE.fr(ap['c'])} mm"
+            # (lot DH, K5.2) s_s et c SAISIS, tels que l'état les garde (``acier.formats.nb`` : 80,5 s'écrivait « 81 »)
+            ss_t = "s_s non saisie" if ap["ss"] is None else f"s_s = {FMT.nb(ap['ss'], 3)} mm"
+            c_t = "c non saisi" if ap["c"] is None else f"c = {FMT.nb(ap['c'], 3)} mm"
             hyp.append(f"Barre posée sur ses appuis : longueur d'appui {ss_t}, débord en rive {c_t}.")
     elif "appui" in genres:
         hyp.append("Appuis par l'âme (platine, cornières, gousset) : aucune force concentrée sur l'âme aux appuis.")

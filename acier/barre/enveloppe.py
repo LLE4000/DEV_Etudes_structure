@@ -7,6 +7,7 @@ Ce qu'elle rend a la forme de acier/barre/resultat.py, où chaque vérification 
 """
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from . import longueurs as LG
 from . import resultat as RE
 
 # l'ordre des vérifications d'une méthode (les autres suivent, par identifiant)
@@ -39,9 +40,9 @@ def _sans_source(s: str) -> str:
 
 
 def _court(x: float) -> str:
-    """Une abscisse au centimètre, sans zéro inutile : 0 ; 1,7 ; 12,35."""
-    t = RE.fr(x, 2)
-    return t.rstrip("0").rstrip(",") if "," in t else t
+    """Une abscisse de l'origine d'une hypothèse : l'écriture des longueurs du module (``longueurs.metres`` : 0,00 ; 1,70 ;
+    3,125 — lot DH, K5.2 : au centimètre sans zéro inutile, un maintien à 3,005 m s'écrivait « 3 »)."""
+    return LG.metres(x)
 
 
 def rang(v: Dict) -> Tuple[int, float]:
@@ -168,7 +169,7 @@ class Enveloppe:
         troncons = {tuple(self.pire[i]["ou"]["troncon"]) for i in ids if self.pire[i]["ou"].get("troncon")}
         if len(troncons) == 1:
             (a, b), = troncons
-            Ld = f"L_d = {RE.fr(b - a, 2)} m"
+            Ld = f"L_d = {LG.metres(b - a)} m"
             for sep in (", ", " ; "):
                 if corps.startswith(Ld + sep):
                     corps = corps[len(Ld + sep):]

@@ -4857,13 +4857,14 @@ const principal = async () => {
             // sa puce n'est ni verte ni orange, et la raison se lit sous le verdict, en une ligne. (Reprise de C0 — le harnais a
             // trouvé : ces gestes viennent APRÈS « les efforts imposés » et « retour à la barre chargée », qui copiaient L_y = 6 et
             // L_z = 3 en données : la console gardait L_z = 3 m saisi, « auto · 3 ». Corrigé dans api_web/profil.py (COPIEES) ; le
-            // contrôle lit maintenant ce que l'œil voit du champ — VIDE, et « auto · 6,3 » — pas seulement son texte d'attente.)
+            // contrôle lit maintenant ce que l'œil voit du champ — VIDE, et « auto · 6,30 » — pas seulement son texte d'attente ;
+            // « auto · 6,3 » avant le lot DH, K5.2 : la longueur auto s'écrit comme toute longueur du module, C.metres.)
             await ouvrirRubB(g, 'mt');
             const lz = await g.$eval('#donnees input[data-chemin="flambement/z/L"]', (e) => ({ v: e.value, ph: e.placeholder })).catch(() => null);
             const ec3 = v.find((x) => /^Eurocode 3/.test(x.methode));
             // (mise à jour 1 — le harnais suit : « + 1 non couvert : flexion composée » était sous le verdict ; la carte de
             // l'Eurocode 3 dit son état, et la ligne de la flexion composée « non couvert »)
-            plus = !!lz && lz.v === '' && lz.ph === 'auto · 6,3' && !!ec3 && !['p', 'f'].includes(ec3.niveau) && /Flexion composée et flambement \(6\.61\), \(6\.62\)\s?non couvert/.test(ec3.texte);
+            plus = !!lz && lz.v === '' && lz.ph === 'auto · 6,30' && !!ec3 && !['p', 'f'].includes(ec3.niveau) && /Flexion composée et flambement \(6\.61\), \(6\.62\)\s?non couvert/.test(ec3.texte);
             detail = JSON.stringify({ lz, ec3 });
           } else if (quoi === 'selecteur') {
             // (le témoin, lui, n'a PAS ouvert le sélecteur avant de choisir : la page, qui l'a ouvert — toute la famille vérifiée
@@ -4903,7 +4904,7 @@ const principal = async () => {
             sans_maintien: 'la méthode ELS REFUSE la barre (rouge, plus de 100 %), l\'Eurocode 3 aussi (rouge, 113 %)', continue: 'trois portées à gauche, quatre appuis au dessin (A à D)',
             appui_100: 'les appuis passent à « Sans raidisseur · 22 % » (F_Rd = 199,8 kN ; c non saisi, pris à 0 : « c = 0 : borne prudente » sur chaque ligne), plus de ligne « Âme »',
             raidisseur: 'l\'appui A demande 2 plats 70 × 10 mm (sa ligne les nomme, ils sont DESSINÉS sur la barre avec leur légende) ; à la charge (0,50 m : ni s s saisie, ni maintien de la semelle haute à son droit) la décision est IMPOSSIBLE (122 % à la borne), sa ligne le dit ; « Bloqué · 89 % » au bloc ; le champ de la longueur d\'appui de la charge',
-            console: 'L z vide, « auto · 6,3 » (la console : 2,1·L — même après les efforts imposés et le retour) ; la carte de l\'Eurocode 3 n\'est PAS verte (N + M en console : non couvert), sa ligne de la flexion composée le dit',
+            console: 'L z vide, « auto · 6,30 » (la console : 2,1·L — même après les efforts imposés et le retour) ; la carte de l\'Eurocode 3 n\'est PAS verte (N + M en console : non couvert), sa ligne de la flexion composée le dit',
             sans_raidisseur: 's s de la charge saisie : il ne manque plus que le maintien de la semelle haute (« semelle haute sans maintien (EN 1993-1-5, 6.1(1)) ; ajouter un maintien (À VÉRIFIER) », 87 % si elle est tenue) ; l\'appui A garde ses plats, dessinés ; « À vérifier · 89 % » au bloc', par_ame: 'les lignes des appuis disparaissent du bloc (il reste la charge), la rubrique n\'offre plus la longueur d\'appui',
             historique: 'la méthode affichée est l\'ELS (le segment le dit) : l\'écran ne montre que la carte ELS et celle de l\'âme',
             ec3: 'la méthode affichée est l\'Eurocode 3 (le segment le dit) : l\'écran ne montre que la carte de l\'Eurocode 3 et celle de l\'âme',

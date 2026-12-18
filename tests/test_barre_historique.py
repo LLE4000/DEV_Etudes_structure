@@ -1070,9 +1070,12 @@ def controles_lot_b(H, MO_, c):
     l28 = [h for h in MO_.verifier(b28)["methodes"]["historique"]["hypotheses"] if h.startswith("Déversement")]
     c("HEB 300, C_d = 1,13, N = 50 kN, maintien de la semelle haute dans le tronçon (L_d = 2,5 m gardé) : les deux lignes « Déversement » "
       "étiquetées restent sous 110 caractères — la règle de classe dit les seuls critères qui décident (« h/b ≤ 1,2, t_f ≤ 80 mm »)",
-      l28 == ["Déversement sur 0–1 m (contrainte équivalente) : C_d = 1,13, classe c (h/b ≤ 1,2, t_f ≤ 80 mm).",
-              "Déversement sur 1–6 m (flexion, déversement) : L_d = 2,50 m, C_d = 1,13, classe c (h/b ≤ 1,2, t_f ≤ 80 mm)."]
-      and all(len(h) < 110 for h in l28), [(len(h), h) for h in l28])
+      l28 == ["Déversement sur 0,00–1,00 m (contrainte équivalente) : C_d = 1,13, classe c (h/b ≤ 1,2, t_f ≤ 80 mm).",
+              "Déversement sur 1,00–6,00 m (flexion, déversement) : L_d = 2,50 m, C_d = 1,13, classe c (h/b ≤ 1,2, t_f ≤ 80 mm)."]
+      and all(len(h) < 110 + 6 for h in l28), [(len(h), h) for h in l28])
+    # (lot DH, K5.2 — le contrôle suit : l'origine d'une hypothèse s'écrit comme toute abscisse du module, ``longueurs.metres`` —
+    #  « sur 0–1 m » → « sur 0,00–1,00 m », six caractères de plus ; la borne suit de ces six, et rougit encore pour la règle
+    #  longue, 117 + 6)
     g28 = H.verifier({"section": SE.du_catalogue("HEB 300"), "fy": 235.0, "My": 100e6, "axes": {"y": {"L": 6000.0}, "z": {"L": 6000.0}},
                       "deversement": {"Lc": 2500.0, "Cd": 1.13}})
     h28 = [h for h in g28["hypotheses"] if h.startswith("Déversement")]
