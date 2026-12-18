@@ -662,3 +662,23 @@ les cotes et les noms des pièces des dessins), l'écran (`api_web/soudures._rel
 lisent. Un effort saisi écrit DANS une substitution garde l'écriture de ses termes (quatre chiffres significatifs) : c'est
 la règle de la substitution, justifiée par son contexte dans la garde (`JUSTIFIES`, efforts des soudures), jamais lieu par
 lieu.
+
+**Le croquis de la note : chaque texte à une place libre** (décision du bureau du 17/12/2026 : UNE règle de place libre,
+`rdm/placement.py`, que chaque dessin importe sans la changer ; classe 1 de la demande du 15/12/2026, des textes qui se
+touchent ou se coupent). Le croquis peignait à une place FIXE, sans que la scène le sache, le repère (« x », « y », « z »),
+le nom du support (« âme », « platine », « paroi ») et le nom de l'axe neutre, au bout de l'axe prolongé : un taux se posait
+sur « âme », « x » ou « z », et « axe neutre » sortait du cadre (coupé ou invisible dans 106 notes du corpus ; registre
+`textes_dessins`, correction K1.3). Désormais (`croquis.mise_en_place`) :
+- ce que le croquis peint à une place fixe est décrit UNE fois et sert deux fois — au peintre et à la scène : le repère
+  (`_repere` : ses noms, ses flèches, son ⊙), les noms des pièces (`_nom_piece`), les ⊙/⊗ du flux (`_symboles_hors_plan`) ;
+- la scène les reçoit pour la vue « note » SEULEMENT (`scene.etiquettes(..., fixes=..., pt=...)`), inscrits AVANT les taux :
+  une étiquette s'en tient à l'écart lisible de la règle (`rdm.placement.gene` : 1/6 de la taille côte à côte, 0,5 pt
+  imprimé l'un sur l'autre), mesuré sur la police de la note (Carlito) ; les vues de l'écran ne changent pas (207 scènes du
+  corpus, deux vues, trois échelles, deux cadres : les mêmes étiquettes, à l'octet) ;
+- le nom de l'axe neutre est une étiquette de la scène, posée à une place LIBRE seulement ; sans place, la légende le nomme
+  (« –·– axe neutre ») et prend au croquis la ligne qu'il lui faut, jamais sous le cadre de la vue ;
+- un ex æquo sans place libre se tait, comme dans la vue Efforts de l'écran : son point reste marqué ◉, son taux est celui
+  du premier ; le premier point critique garde toujours le sien.
+`tests/test_soudures_scene.py` § 9 le vérifie sur la note A3 de 23 cas (la recette de l'écran, les gabarits C1 à C8, C3 ELS)
+et rougit quand on peint « âme » ailleurs que sa place déclarée, quand la scène oublie la règle, quand « axe neutre » est
+poussé hors de sa place, quand la légende ne le nomme pas, ou quand elle s'écrit sans sa place.

@@ -19,12 +19,23 @@ La note A3 (NA4 4/7, gabarit des notes acier) le peint dans sa colonne grise, au
 ``libre`` (l'échelle qui remplit le cadre, pas une échelle normalisée) et ``kt``, le facteur de TOUS ses textes (les
 étiquettes de la scène, placées à cette taille, les noms, le repère, les marges des cotes), que la mise en page règle pour
 que le plus petit (``PETIT`` × kt) s'imprime à 7 pt. Par défaut (kt = 1, échelle normalisée) le croquis est celui d'avant.
+
+(Lot DH, K1.3 ; décision du bureau du 17/12/2026 : UNE règle de place libre, que chaque dessin importe sans la changer)
+Ce que le croquis peint à une place FIXE — le repère (« x », « y », « z » et leurs flèches, ``_repere``), les noms des pièces (« âme »,
+« platine », ``_noms_pieces``), les ⊙/⊗ du flux (``_symboles_hors_plan``) — est décrit UNE fois et sert deux fois : au
+peintre, et à la scène qui place ses étiquettes en s'en tenant à l'écart lisible de la règle de place libre
+(``mise_en_place`` : ``scene.etiquettes(..., fixes=...)``, ``rdm/placement.py``). Le nom de l'axe neutre est une
+étiquette de la scène, posée à une place libre seulement ; sans place, la légende le nomme (``legende``). Avant, peint à
+un bout de l'axe, il sortait du cadre (coupé ou invisible dans 106 notes) ; un taux couvrait « âme », « x » ou « z ».
 """
 import math
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from ndc_pdf import fonts as FT
 from ndc_pdf.kit import hx
+from ndc_pdf.svg import largeur_texte
+from rdm import placement as PL
 
 from . import scene as SC
 
@@ -44,14 +55,19 @@ POLICE, POLICE_G = "Carlito", "Carlito-Bold"
 
 
 class Toile:
-    """La transformation scène (mm) → page (pt) d'un croquis, et ses primitives."""
+    """La transformation scène (mm) → page (pt) d'un croquis, et ses primitives (``d`` None : la géométrie seule,
+    ``mise_en_place``)."""
 
     def __init__(self, d, s: float, cx_mm: float, cy_mm: float, cx: float, cy: float, kt: float = 1.0):
-        self.d, self.c, self.s, self.kt = d, d.c, s, kt                 # kt : le facteur de tous les textes
+        self.d, self.c, self.s, self.kt = d, (d.c if d is not None else None), s, kt      # kt : le facteur de tous les textes
         self.cx_mm, self.cy_mm, self.cx, self.cy = cx_mm, cy_mm, cx, cy
 
     def P(self, p: Sequence[float]) -> Tuple[float, float]:
         return self.cx + (p[0] - self.cx_mm) * self.s, self.cy + (p[1] - self.cy_mm) * self.s
+
+    def mm(self, p: Sequence[float]) -> Tuple[float, float]:
+        """Le point de la page ``p`` (pt), en mm de la scène (l'inverse de ``P``)."""
+        return self.cx_mm + (p[0] - self.cx) / self.s, self.cy_mm + (p[1] - self.cy) / self.s
 
     def trait(self, col: str, lw: float, tirets=None) -> None:
         self.c.setStrokeColor(hx(col))
@@ -207,24 +223,94 @@ def hauteur(sc: Dict, w: float, h_max: float, h_min: float = 110.0) -> float:
     return min(h_max, max(h_min, (e[3] - e[1]) * s + MARGES["t"] + MARGES["b"]))
 
 
-def peindre(d, sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0, libre: bool = False, taux: bool = True) -> Dict:
-    """Peint le croquis de la scène ``sc`` dans le rectangle (x, y, w, h) de la page (pt, origine en bas à gauche) ; ``kt``
-    : le facteur de tous les textes ; ``libre`` : l'échelle qui remplit le cadre (la note A3), sinon la plus grande échelle
-    normalisée qui tient ; ``taux`` faux (la note sans les taux) : les points critiques restent marqués ◉, sans leur taux.
-    Rend {"echelle": n (1:n, None à l'échelle libre), "etiquettes": celles de la scène, "s": pt par mm, "legende": les
-    symboles dessinés}."""
+def calcule(sc: Dict) -> bool:
+    """Le cas est-il calculé (G, ses efforts, ses flux et ses points critiques se dessinent) ?"""
+    return sc["G"] is not None and sc.get("statut") in ("conforme", "non_conforme", "a_verifier")
+
+
+def largeur(texte: str, taille: float, gras: bool = False) -> float:
+    """La largeur d'un texte du croquis dans SA police (Carlito, ``ndc_pdf.svg.largeur_texte``), dans l'unité de
+    ``taille`` : la mesure que le croquis donne à la règle de place libre pour ce qu'il peint à une place fixe."""
+    FT.register_all()
+    return largeur_texte(texte, taille, gras)
+
+
+def _rect_mm(T: Toile, x0: float, y0: float, x1: float, y1: float) -> Tuple[float, float, float, float]:
+    """Un rectangle de la page (pt), en mm de la scène."""
+    a, b = T.mm((x0, y0)), T.mm((x1, y1))
+    return a[0], a[1], b[0], b[1]
+
+
+def _encre(T: Toile, p: Sequence[float], texte: str, taille: float, ancre: str, gras: bool = False) -> Tuple[float, float, float, float]:
+    """La boîte d'encre (mm) d'un texte que ``Toile.texte`` écrit au point ``p`` de la page (pt), ``taille`` pt, ancré
+    « center », « left » ou « right » : sa ligne de base 0,34 corps sous ``p`` (``Toile._texte``), sa hauteur celle de la
+    règle de place libre (``rdm.placement`` : ASCENDANTE au-dessus, DESCENDANTE dessous), sa largeur Carlito."""
+    w = largeur(texte, taille, gras)
+    x0 = p[0] - w / 2 if ancre == "center" else (p[0] if ancre == "left" else p[0] - w)
+    yb = p[1] - taille * 0.34
+    return _rect_mm(T, x0, yb - PL.DESCENDANTE * taille, x0 + w, yb + PL.ASCENDANTE * taille)
+
+
+def _places_fixes(T: Toile, sc: Dict, x: float, y: float, cadre, calc: bool) -> List[Tuple[Tuple[float, float, float, float], float, str]]:
+    """Ce que le croquis peint à une place FIXE, que la scène évite (``scene.etiquettes(..., fixes=...)``, lot DH, K1.3) :
+    [((x0, y0, x1, y1) mm, taille mm, texte)] — les noms des pièces et ceux du repère (leur encre), les flèches et le ⊙ du
+    repère, les ⊙/⊗ du flux (des symboles sans texte, taille 0). Les mêmes fonctions les peignent (``_pieces``,
+    ``_axes``, ``_flux``) : une place, une source."""
+    t = PETIT * T.kt
+    out = []
+    for nom, p, ancre in _noms_pieces(T, sc, cadre):
+        if nom:
+            out.append((_encre(T, T.P(p), nom, t, ancre), t / T.s, nom))
+    rp = _repere(sc, x, y, T.kt)
+    for nom, p, ancre in rp["textes"]:
+        out.append((_encre(T, p, nom, t, ancre, gras=True), t / T.s, nom))
+    dt = 3.0 * 0.42 + 0.3                               # (la demi-largeur d'une pointe de flèche du repère, son trait)
+    for (ax, ay), (bx, by) in rp["fleches"]:
+        out.append((_rect_mm(T, min(ax, bx) - dt, min(ay, by) - dt, max(ax, bx) + dt, max(ay, by) + dt), 0.0, ""))
+    (cx, cy), r = rp["rond"]
+    out.append((_rect_mm(T, cx - r - 0.3, cy - r - 0.3, cx + r + 0.3, cy + r + 0.3), 0.0, ""))
+    if calc:
+        for P, rz, _sort in _symboles_hors_plan(sc):
+            px, py = T.P(P)
+            out.append((_rect_mm(T, px - rz - 0.3, py - rz - 0.3, px + rz + 0.3, py + rz + 0.3), 0.0, ""))
+    return out
+
+
+def mise_en_place(sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0, libre: bool = False) -> Optional[Dict]:
+    """La GÉOMÉTRIE du croquis, sans rien peindre : l'échelle, la toile, le cadre, les places fixes et les étiquettes que
+    la scène place en les évitant (vue « note »). ``peindre`` la peint ; la note la demande d'abord (``note_a3_vues``) pour
+    savoir si sa légende doit nommer l'axe neutre. None : rien à dessiner."""
     e = sc.get("etendue")
     if not e:
-        return {"echelle": None, "etiquettes": [], "s": None, "legende": set()}
+        return None
     mg = marges(kt)
     if libre:
         s, n = min((w - mg["l"] - mg["r"]) / max(e[2] - e[0], 1.0), (h - mg["t"] - mg["b"]) / max(e[3] - e[1], 1.0)), None
     else:
         s, n = echelle(e, w, h, mg)
-    T = Toile(d, s, (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, x + (w + mg["l"] - mg["r"]) / 2, y + (h + mg["b"] - mg["t"]) / 2, kt)
+    T = Toile(None, s, (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, x + (w + mg["l"] - mg["r"]) / 2, y + (h + mg["b"] - mg["t"]) / 2, kt)
     k = 1.0 / s                                             # mm par pt
     cadre = [T.cx_mm - (T.cx - x - 2) * k, T.cy_mm - (T.cy - y - 2) * k, T.cx_mm + (x + w - T.cx - 2) * k, T.cy_mm + (y + h - T.cy - 2) * k]
-    labs = SC.etiquettes(sc, "note", k * F_ETIQ * kt, cadre)
+    calc = calcule(sc)
+    fixes = _places_fixes(T, sc, x, y, cadre, calc)
+    labs = SC.etiquettes(sc, "note", k * F_ETIQ * kt, cadre, fixes=fixes, pt=s)
+    return {"s": s, "echelle": n, "toile": (T.cx_mm, T.cy_mm, T.cx, T.cy, kt), "cadre": cadre, "fixes": fixes, "etiquettes": labs,
+            "calcule": calc, "rect": (x, y, w, h), "legende": legende(sc, calc, labs)}
+
+
+def peindre(d, sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0, libre: bool = False, taux: bool = True,
+            place: Optional[Dict] = None) -> Dict:
+    """Peint le croquis de la scène ``sc`` dans le rectangle (x, y, w, h) de la page (pt, origine en bas à gauche) ; ``kt``
+    : le facteur de tous les textes ; ``libre`` : l'échelle qui remplit le cadre (la note A3), sinon la plus grande échelle
+    normalisée qui tient ; ``taux`` faux (la note sans les taux) : les points critiques restent marqués ◉, sans leur taux ;
+    ``place`` : la ``mise_en_place`` de CE rectangle, déjà faite (sinon, elle se fait ici).
+    Rend {"echelle": n (1:n, None à l'échelle libre), "etiquettes": celles de la scène, "s": pt par mm, "legende": les
+    symboles dessinés}."""
+    place = place or mise_en_place(sc, x, y, w, h, kt, libre)
+    if place is None:
+        return {"echelle": None, "etiquettes": [], "s": None, "legende": set()}
+    s, n, cadre, labs, calc = place["s"], place["echelle"], place["cadre"], place["etiquettes"], place["calcule"]
+    T = Toile(d, s, *place["toile"])
     par = {lab["cle"]: lab for lab in labs if taux or not lab["cle"].startswith("critique:")}
     T.c.saveState()
     pp = T.c.beginPath()
@@ -235,19 +321,18 @@ def peindre(d, sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0
     _doublons(T, sc)
     _angles(T, sc)
     _cotes(T, sc, par)
-    calcule = sc["G"] is not None and sc.get("statut") in ("conforme", "non_conforme", "a_verifier")
-    if calcule:
+    if calc:
         _ligne_de_charge(T, sc, cadre)
         _bras(T, sc, par)
         _flux(T, sc)
-        _hors_plan(T, sc, cadre)
+        _hors_plan(T, sc, cadre, par)
         _g(T, sc, par)
         _moment_G(T, sc, par)
     if sc["sorte"] in ("tube", "profil"):
         _charge_tube(T, sc, par)
     else:
         _charge(T, sc, par)
-    if calcule:
+    if calc:
         _critiques(T, sc, par)
     for lab in labs:
         if lab["cle"] == "profil":
@@ -260,7 +345,7 @@ def peindre(d, sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0
             T.etiquette(lab, MUT, bord="#C7CED8")
     _axes(T, sc, x, y)
     T.c.restoreState()
-    return {"echelle": n, "etiquettes": labs, "s": s, "legende": legende(sc, calcule)}
+    return {"echelle": n, "etiquettes": labs, "s": s, "legende": place["legende"]}
 
 
 def _sur_support(sc: Dict, lab: Dict) -> bool:
@@ -273,8 +358,10 @@ def _sur_support(sc: Dict, lab: Dict) -> bool:
     return False
 
 
-def legende(sc: Dict, calcule: bool) -> set:
-    """Les symboles que ce croquis dessine : la légende ne nomme qu'eux (pas de texte inutile)."""
+def legende(sc: Dict, calc: bool, labs: Optional[Sequence[Dict]] = None) -> set:
+    """Les symboles que ce croquis dessine : la légende ne nomme qu'eux (pas de texte inutile). ``labs`` : les étiquettes
+    placées (``mise_en_place``) — (lot DH, K1.3) l'axe neutre dessiné dont le nom n'a pas trouvé de place libre sur le
+    dessin est nommé par la légende (« axe ») ; sans ``labs`` (la hauteur prévue d'une vue), son nom est supposé posé."""
     out = set()
     if sc["cordons"]:
         out.add("efficace")
@@ -284,15 +371,18 @@ def legende(sc: Dict, calcule: bool) -> set:
         out.add("arret")
     if any(a["continu"] for a in sc["angles"]):
         out.add("continu")
-    if calcule and sc["critiques"]:
+    if calc and sc["critiques"]:
         out.add("critique")
     ch = sc.get("charge") or {}
     if ch and not ch.get("vide") and (ch.get("composantes") or ch.get("plan")):
         out.add("charge")
-    if calcule and sc["stations"]:
+    if calc and sc["stations"]:
         out.add("flux")
         if any(abs(st["q"][2]) > 1e-9 for st in sc["stations"]):
             out.add("horsplan")
+    hp = sc.get("hors_plan") or {}
+    if calc and hp.get("axe_neutre") and labs is not None and not any(lab["cle"] == "axe:neutre" for lab in labs):
+        out.add("axe")
     if sc["cotes"]:
         out.add("cotes")
     if sc["doublons"]:
@@ -309,29 +399,52 @@ def _a_des_bouts(c: Dict) -> bool:
     return sum(long(g) for g in c["efficaces"]) < long(c["geo"]) - 1e-6
 
 
+def _fond(sc: Dict, pc: Dict, cadre, s: float) -> Optional[Tuple[float, float, float, float]]:
+    """Le rectangle (mm) d'une pièce peinte en fond, rogné au cadre — « fond » : la boîte du plat élargie de 18 pt ;
+    « carre » : sa boîte ; None : pas un fond (ou rien à peindre)."""
+    if pc["sorte"] == "fond":
+        plat = next((q for q in sc["pieces"] if q["cle"] == "plat"), None)
+        if not plat or not plat.get("points"):
+            return None
+        bx = SC.boite(plat["points"])
+        m = 18.0 / s
+        return max(bx[0] - m, cadre[0]), max(bx[1] - m, cadre[1]), min(bx[2] + m, cadre[2]), min(bx[3] + m, cadre[3])
+    if pc["sorte"] == "carre":
+        x1, y1, x2, y2 = pc["boite"]
+        return max(x1, cadre[0]), max(y1, cadre[1]), min(x2, cadre[2]), min(y2, cadre[3])
+    return None
+
+
+def _nom_piece(T: Toile, sc: Dict, pc: Dict, cadre) -> Optional[Tuple[str, Tuple[float, float], str]]:
+    """Le nom d'une pièce, à sa place FIXE : (nom, point (mm), ancre) — un support en haut à gauche de son fond, deux plats
+    (« plat ×2 ») en haut au milieu ; None : la pièce ne s'écrit pas (un plat seul : la phrase le dit)."""
+    f = _fond(sc, pc, cadre, T.s)
+    if f is not None:
+        return pc["nom"], (f[0] + 3.0 / T.s, f[3] - 6.0 * T.kt / T.s), "left"
+    if pc["sorte"] == "polygone" and pc.get("points") and pc["cle"] == "plat" and pc.get("nom") != "plat":
+        bx = SC.boite(pc["points"])
+        return pc["nom"], ((bx[0] + bx[2]) / 2, bx[3] - 7.0 * T.kt / T.s), "center"
+    return None
+
+
+def _noms_pieces(T: Toile, sc: Dict, cadre) -> List[Tuple[str, Tuple[float, float], str]]:
+    """Les noms des pièces que ``_pieces`` peint, à leur place fixe : ce que la scène évite (``_places_fixes``)."""
+    return [n for n in (_nom_piece(T, sc, pc, cadre) for pc in sc["pieces"]) if n is not None]
+
+
 def _pieces(T: Toile, sc: Dict, cadre) -> None:
     for pc in sc["pieces"]:
-        if pc["sorte"] == "fond":
-            plat = next((q for q in sc["pieces"] if q["cle"] == "plat"), None)
-            if not plat or not plat.get("points"):
+        f = _fond(sc, pc, cadre, T.s)
+        if pc["sorte"] in ("fond", "carre"):
+            if f is None:
                 continue
-            bx = SC.boite(plat["points"])
-            m = 18.0 / T.s
-            x1, y1 = max(bx[0] - m, cadre[0]), max(bx[1] - m, cadre[1])
-            x2, y2 = min(bx[2] + m, cadre[2]), min(bx[3] + m, cadre[3])
-            T.poly([(x1, y1), (x2, y1), (x2, y2), (x1, y2)], fond=GRIS_F)
-            T.texte((x1 + 3.0 / T.s, y2 - 6.0 * T.kt / T.s), pc["nom"], PETIT, MUT, align="left")
-        elif pc["sorte"] == "carre":
-            x1, y1, x2, y2 = pc["boite"]
-            x1, y1, x2, y2 = max(x1, cadre[0]), max(y1, cadre[1]), min(x2, cadre[2]), min(y2, cadre[3])
-            T.poly([(x1, y1), (x2, y1), (x2, y2), (x1, y2)], fond=GRIS_F)
-            T.texte((x1 + 3.0 / T.s, y2 - 6.0 * T.kt / T.s), pc["nom"], PETIT, MUT, align="left")
+            T.poly([(f[0], f[1]), (f[2], f[1]), (f[2], f[3]), (f[0], f[3])], fond=GRIS_F)
         elif pc["sorte"] == "polygone" and pc.get("points"):
             T.poly(pc["points"], fond="#FFFFFF", col=INK, lw=0.8)
-            if pc["cle"] == "plat" and pc.get("nom") != "plat":          # (« plat ×2 » : deux plats, nommés ; un plat : la phrase le dit)
-                bx = SC.boite(pc["points"])
-                T.texte(((bx[0] + bx[2]) / 2, bx[3] - 7.0 * T.kt / T.s), pc["nom"], PETIT, MUT)
-        elif pc["sorte"] == "anneau":
+        nom = _nom_piece(T, sc, pc, cadre)
+        if nom:
+            T.texte(nom[1], nom[0], PETIT, MUT, align=nom[2])
+        if pc["sorte"] == "anneau":
             r, ri = pc["r_ext"], pc["r_int"]
             T.cercle(pc["c"], r * T.s, fond="#D9DDE4", col=INK, lw=0.8)
             T.cercle(pc["c"], ri * T.s, fond="#FFFFFF", col=INK, lw=0.8)
@@ -418,19 +531,35 @@ def _bras(T: Toile, sc: Dict, par: Dict) -> None:
     T.etiquette(lab, VIOLET)
 
 
+def _symbole(st: Dict, qmax: float) -> Optional[Tuple[float, bool]]:
+    """Le symbole hors plan d'une station : (rayon en pt, sort) — ⊙ (vers l'observateur) ou ⊗, son diamètre proportionnel
+    à q_n ; None sous 3 % du plus grand flux."""
+    q = st["q"]
+    if abs(q[2]) > qmax * 0.03:
+        return 1.4 + 3.2 * abs(q[2]) / qmax, q[2] > 0
+    return None
+
+
+def _symboles_hors_plan(sc: Dict) -> List[Tuple[Sequence[float], float, bool]]:
+    """Les ⊙/⊗ du flux : [(point (mm), rayon (pt), sort)] — ``_flux`` les peint, la scène les évite (``_places_fixes``)."""
+    qmax = max([st["q_n"] for st in sc["stations"]] + [1e-9])
+    return [(st["point"],) + sy for st, sy in ((st, _symbole(st, qmax)) for st in sc["stations"]) if sy is not None]
+
+
 def _flux(T: Toile, sc: Dict) -> None:
     """Les flux q aux stations du moteur (jamais une flèche inventée) : un chevron ouvert, à l'échelle commune ; le hors-plan
-    en ⊙ (vers l'observateur) ou ⊗, son diamètre proportionnel à q_n."""
+    en ⊙ (vers l'observateur) ou ⊗, son diamètre proportionnel à q_n (``_symbole``)."""
     lq = sc.get("longueur_q") or 0.0
     qmax = max([st["q_n"] for st in sc["stations"]] + [1e-9])
     for st in sc["stations"]:
         P, q = st["point"], st["q"]
         if math.hypot(q[0], q[1]) * lq * T.s >= 2.0:
             T.fleche(P, (P[0] + q[0] * lq, P[1] + q[1] * lq), TEAL, 0.7, 3.4, pleine=False)
-        if abs(q[2]) > qmax * 0.03:
-            rz = 1.4 + 3.2 * abs(q[2]) / qmax
+        sy = _symbole(st, qmax)
+        if sy is not None:
+            rz, sort = sy
             T.cercle(P, rz, fond="#FFFFFF", col=TEAL, lw=0.6)
-            if q[2] > 0:
+            if sort:
                 T.cercle(P, max(0.6, rz * 0.3), fond=TEAL)
             else:
                 x, y = T.P(P)
@@ -439,7 +568,10 @@ def _flux(T: Toile, sc: Dict) -> None:
                 T.ligne((x - r, y + r), (x + r, y - r), TEAL, 0.6, mm=False)
 
 
-def _hors_plan(T: Toile, sc: Dict, cadre) -> None:
+def _hors_plan(T: Toile, sc: Dict, cadre, par: Dict) -> None:
+    """L'axe neutre d'une flexion hors plan, en trait mixte ; son nom, une étiquette de la scène (lot DH, K1.3) posée à une
+    place LIBRE dans le cadre — sans place, la légende le nomme (``legende``). (Avant, peint à un bout de l'axe prolongé, il
+    sortait du cadre, coupé, ou passait sous un taux.)"""
     hp = sc.get("hors_plan")
     if not hp or not hp.get("axe_neutre"):
         return
@@ -450,12 +582,9 @@ def _hors_plan(T: Toile, sc: Dict, cadre) -> None:
     a = (p1[0] - dx / ln * ext * 0.2, p1[1] - dy / ln * ext * 0.2)
     b = (p2[0] + dx / ln * ext * 0.2, p2[1] + dy / ln * ext * 0.2)
     T.ligne(a, b, VIOLET, 0.5, (6, 2, 1.2, 2))
-    if abs(dx) >= abs(dy):                  # un axe couché : son nom au-dessus de son bout droit, dans le dessin
-        x, y = T.P(a if a[0] >= b[0] else b)
-        T.texte((x - 2.0, y + 5.0 * T.kt), "axe neutre", PETIT, VIOLET, align="right", mm=False)
-    else:                                   # un axe debout : à droite de son bout haut
-        x, y = T.P(a if a[1] >= b[1] else b)
-        T.texte((x + 3.0, y - 2.0 * T.kt), "axe neutre", PETIT, VIOLET, align="left", mm=False)
+    lab = par.get("axe:neutre")
+    if lab:
+        T.etiquette(lab, VIOLET)
 
 
 def _g(T: Toile, sc: Dict, par: Dict) -> None:
@@ -585,19 +714,31 @@ def _critiques(T: Toile, sc: Dict, par: Dict) -> None:
             T.etiquette(lab, INK, True, bord="#B7BFCB")
 
 
-def _axes(T: Toile, sc: Dict, x: float, y: float) -> None:
-    """Le repère, en bas à gauche : x →, y ↑, z ⊙ (vers l'observateur) — les noms du moteur (``noms_axes``)."""
+def _repere(sc: Dict, x: float, y: float, kt: float) -> Dict:
+    """Le repère, en bas à gauche du cadre (pt de la page) : x →, y ↑, z ⊙ (vers l'observateur) — les noms du moteur
+    (``noms_axes``) ; il suit ses textes (``kt``). ``_axes`` le peint, la scène l'évite (``_places_fixes``)."""
     n = sc.get("noms_axes") or ["x", "y", "z"]
-    k = T.kt                                # (le repère suit ses textes)
+    k = kt
     o = (x + 8.0 * k, y + 8.0 * k)
     L = 13.0 * k
-    T.fleche(o, (o[0] + L, o[1]), MUT, 0.6, 3.0, mm=False)
-    T.fleche(o, (o[0], o[1] + L), MUT, 0.6, 3.0, mm=False)
-    T.texte((o[0] + L + 3.2 * k, o[1]), n[0], PETIT, MUT, True, mm=False)
-    T.texte((o[0], o[1] + L + 3.6 * k), n[1], PETIT, MUT, True, mm=False)
-    T.cercle((o[0] + L + 4.0 * k, o[1] + 8.0 * k), 2.0 * k, fond="#FFFFFF", col=MUT, lw=0.5, mm=False)
-    T.cercle((o[0] + L + 4.0 * k, o[1] + 8.0 * k), 0.6 * k, fond=MUT, mm=False)
-    T.texte((o[0] + L + 7.6 * k, o[1] + 8.0 * k), n[2], PETIT, MUT, True, align="left", mm=False)
+    return {"fleches": [(o, (o[0] + L, o[1])), (o, (o[0], o[1] + L))],
+            "textes": [(n[0], (o[0] + L + 3.2 * k, o[1]), "center"), (n[1], (o[0], o[1] + L + 3.6 * k), "center"),
+                       (n[2], (o[0] + L + 7.6 * k, o[1] + 8.0 * k), "left")],
+            "rond": ((o[0] + L + 4.0 * k, o[1] + 8.0 * k), 2.0 * k)}
+
+
+def _axes(T: Toile, sc: Dict, x: float, y: float) -> None:
+    """Le repère (``_repere``) : ses deux flèches, « x » et « y », le ⊙ de z puis son nom."""
+    rp = _repere(sc, x, y, T.kt)
+    for a, b in rp["fleches"]:
+        T.fleche(a, b, MUT, 0.6, 3.0, mm=False)
+    for nom, p, ancre in rp["textes"][:2]:
+        T.texte(p, nom, PETIT, MUT, True, align=ancre, mm=False)
+    c, r = rp["rond"]
+    T.cercle(c, r, fond="#FFFFFF", col=MUT, lw=0.5, mm=False)
+    T.cercle(c, 0.6 * T.kt, fond=MUT, mm=False)
+    nom, p, ancre = rp["textes"][2]
+    T.texte(p, nom, PETIT, MUT, True, align=ancre, mm=False)
 
 
 # ------------------------------------------------------------------ les encarts : l'élévation d'une pièce posée, la coupe de deux plats
