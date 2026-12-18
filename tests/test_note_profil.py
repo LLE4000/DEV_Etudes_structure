@@ -352,7 +352,15 @@ def ecarts(etat, octets, pages, rendus, infos=INFOS, sans=False):
         for k_, x in list(rv["methodes"].items()) + [("ame", rv["ame"])]:
             for a in x.get("alertes") or ():
                 m_ = PG.SX.masquer(DV.notation(a["message"]), sans)
-                if not dans(PG.sans_pourcentage(m_) if sans else m_, txt):
+                if sans and "rapport" in a:
+                    # (K2.5) une alerte qui DIT un rapport, sans les taux : une information se tait, une réserve reste
+                    # sans ses valeurs
+                    if a.get("niveau") == "info":
+                        if dans(PG.sans_pourcentage(m_), txt):
+                            out.append(f"{nom} : l'information « {a['message'][:60]} » (un rapport) écrite sans les taux")
+                    elif not dans(DV.notation(PG.reserve_sans_valeurs(a)), txt):
+                        out.append(f"{nom} : la réserve « {a['message'][:60]} » absente (sans ses valeurs)")
+                elif not dans(PG.sans_pourcentage(m_) if sans else m_, txt):
                     out.append(f"{nom} : l'alerte « {a['message'][:60]} » absente de la conclusion")
             for p in x.get("a_confirmer") or ():
                 if not dans(DV.notation(p["nom"]), txt):

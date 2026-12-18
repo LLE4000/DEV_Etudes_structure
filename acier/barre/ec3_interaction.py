@@ -310,7 +310,10 @@ def ajouter(J: Journal, d: Dict) -> None:
         variante = {"n_pl": N / (NRk / g_autre), "t61": taux_de(chiy, K0["k_yy"], K0["k_yz"]), "t62": taux_de(chiz, K0["k_zy"], K0["k_zz"])}
         A["variante_gamma_M0"] = variante
         nom_v = "γ_M0" if g_npl == gM1 else "γ_M1"
-        J.alerte("npl_gamma_M0", "attention", f"n_pl avec {nom_v} : (6.61) {_fr(variante['t61'], 3)} ; (6.62) {_fr(variante['t62'], 3)} — à confirmer.")
+        # (lot DH, étape 3, K2.5) une réserve qui DIT deux rapports : nommée avec ses grandeurs (« gamma » : le γ de la
+        # variante) — la note sans les taux la garde, sans ses valeurs
+        J.alerte("npl_gamma_M0", "attention", f"n_pl avec {nom_v} : (6.61) {_fr(variante['t61'], 3)} ; (6.62) {_fr(variante['t62'], 3)} — à confirmer.",
+                 rapport={"gamma": nom_v, "t61": variante["t61"], "t62": variante["t62"]})
     gab_LT = "e_66_" if susceptible else "e_66a_"
     for id_, eq, chi, a, ky, kz in (("E-661", "6.61", chiy, "y", kyy, kyz), ("E-662", "6.62", chiz, "z", kzy, kzz)):
         termes, taux, parts = [], 0.0, []
