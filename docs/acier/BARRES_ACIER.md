@@ -1043,6 +1043,9 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   domaine » par elle-même (48,60 %), au lieu de la copie de H-SIGMA à la racine (66,89 %) ; le verdict de la méthode,
   « hors domaine », ne bouge pas. Garde :
   `tests/test_barre_els_semelle.py` § 7 (l'IPE 80 ci-dessus : la même ligne H-EQ, en x = 1 m, de 0,001 à 0,0042 kN).
+  La ligne H-EQ est donc DISCONTINUE en V = 0, et c'est VOULU (même décision) : à une section où V est petit mais réel,
+  H-EQ se calcule et vaut presque H-SIGMA ou H-DEV de la section ; à la racine de V, elle ne se calcule pas — la
+  contrainte équivalente n'existe que là où la section est cisaillée. Le taux de la méthode n'en dépend pas.
 - **Les critères d'interaction, là où l'interaction AGIT** (décision du chef de lot du 17/12/2026, sur la mesure de la
   relecture). OÙ CHACUN SE LIT : E-MV, E-NM et A-VbM aux sections de l'Eurocode 3 (`statique.sections`), H-EQ aux
   sections de la méthode ELS. (1) Les BORNES des tronçons d'effort normal (N par tronçon) sont des sections, avec leurs
