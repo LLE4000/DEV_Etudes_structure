@@ -550,6 +550,18 @@ ligne passe par UN repli de secours : devant un « = », sinon à la dernière e
 une insécable — jamais dans un mot. Elle remplace `mise_en_page._replier_fin` (NA7) : les lignes de fin du
 récapitulatif passent par `Doc.wrap`, comme le reste.
 
+**Le dernier cran du repli de secours** (décision du bureau du 18/12/2026 : une note ne doit jamais être refusée parce
+qu'une formule ne tient pas dans sa colonne). Un poteau en flexion déviée (Mz,Ed et Vy,Ed saisis) faisait REFUSER sa note
+(« ne tient pas dans sa mise en page ») : deux formules d'un seul tenant, sans espace, « bLT = 0,5·aLT·λ̄0²·My,Ed/
+(χLT·Mpl,y,Rd)·Mz,Ed/Mpl,z,Rd » et « dLT = …·Mz,Ed/(Cmz·Mpl,z,Rd) », dépassaient leur colonne de 7 et 20 pt. Une telle
+formule se coupe désormais après un signe de produit (« · », « × ») du niveau de parenthèses le plus bas, puis, à défaut,
+après « / » ; le niveau suivant seulement si aucun signe du niveau plus bas ne laisse une tête qui tient ; jamais dans un
+nom (« Mpl,y,Rd » reste entier) ; le signe à la place que dit la fonction de repli (`Doc.wrap` : il finit la ligne ;
+`riche.envelopper` : il ouvre la suivante), la tête finit SA ligne et se relit collée à la suite. Une ligne qui tient ne
+passe jamais par ce cran : rien d'autre ne change (mesuré sur les 2 866 documents du corpus figé des notes : aucun texte
+ne dépassait sa ligne après le repli de secours, aucune note n'était refusée pour sa mise en page — les 27 refus du
+corpus sont des saisies invalides voulues par les suites).
+
 **Qui l'appelle** : chaque repli du kit — `Doc.wrap` (notes A3, notes du kit), `riche.envelopper` (texte riche),
 `tableau_calcul._couper` (la formule repliée d'un en-tête de tableau A3). Les substitutions de `riche.formule_calee`
 gardent leur méthode : des lignes de suite qui commencent par « = » (décision du bureau du 17/12/2026).
@@ -570,9 +582,64 @@ sinon sur leur propre ligne, au-dessus.
 *Où* : `ndc_pdf/coupures.py` ; `ndc_pdf/kit.py` (`Doc.wrap`, `fit`, `kv_rows`) ; `ndc_pdf/riche.py` (`envelopper`) ;
 `acier/note_a3/tableau_calcul.py` (`_couper`) ; `acier/note_a3/mise_en_page.py` (les lignes de fin du récapitulatif).
 *Preuves* : `tests/test_coupures.py` (la table des coupures, jouée contre la règle et contre le juge indépendant des
-gardes des notes, les désaccords voulus écrits un à un ; le repli de secours ; « sans coupure interdite, comme avant » ;
-six mutations) ; `tests/test_note_a3.py` § 15 ; `tests/test_troncatures.py` ; les gardes des notes
-(`tests/test_coupures_notes.py` : ses témoins, un par point d'écriture, et le plancher des coupures vues).
+gardes des notes, les désaccords voulus écrits un à un ; le repli de secours et son dernier cran — les deux formules du
+poteau en flexion déviée à la largeur réelle de leur colonne, le texte riche, « une ligne qui tient ne change pas » balayé
+de 60 à 420 pt, sa mutation ; « sans coupure interdite, comme avant » ; six mutations) ; `tests/test_note_a3.py` § 15 ;
+`tests/test_note_profil.py` § 12 (le poteau en flexion déviée : la note se fait, chaque texte dans son cadre ; le cran
+retiré, elle est refusée) ; `tests/test_troncatures.py` ; les gardes des notes (`tests/test_coupures_notes.py` : ses
+témoins, un par point d'écriture, et le plancher des coupures vues).
+
+## Lot du 18/12/2026 (lot DH, étape 3) : la note sans les taux d'une interaction
+
+**La décision** (décision du bureau du 16/12/2026, « somme sans sa valeur ») : dans la note sans les taux, une
+interaction écrit ses efforts et ses résistances, jamais le rapport — « 12,3/(1,4 × 45,2) + 8,1/37,6 ≤ 1 : OK ». La
+preuve se refait à la main ; le taux ne se lit plus d'un coup d'œil. Avant, la ligne de la somme finissait par sa valeur
+(« = 0,6938 »), la fin disait « sollicitant : Σ = 0,6938 · résistant : limite = 1 » et le récapitulatif « 0,6938 | 1 » :
+le taux, écrit en décimal.
+
+**Le mécanisme, dans le gabarit, OPTIONNEL par client** (un client qui ne marque rien est inchangé : les assemblages, la
+cornière et les soudures, à leur tour). Le contrat (`acier/note_a3/developpement.py`) laisse le client MARQUER :
+- `Developpement.interaction` (`Interaction(somme, limite, tient)`) : la somme (« Σ » ; « η2 + 0,8·η1 » pour (7.2)), sa
+  limite (« 1 » ; « 1,4 ») et la comparaison du MOTEUR (`tient` : sa comparaison Ed ≤ Rd, jamais une réévaluation de la
+  substitution imprimée — une somme de 1,0003 dont la substitution se relit 1,000 s'écrit « > 1 ») ;
+- `SubSomme` : la ligne de la somme garde formule et substitution, sa troisième colonne devient « ≤ 1 » (ou « > 1 ») ;
+  `seulement_sans` : une ligne que seule la note sans les taux écrit (la somme de (7.2), que la note avec les taux dit par
+  son taux) ;
+- `SubRapport` : un rapport qui n'est pas repris s'écrit sans sa valeur (formule et substitution) ;
+- `SubReprise` (et `Sub.sans`) : une formule qui REPREND un rapport l'écrit en QUOTIENT là où elle le reprend
+  (« MN,y,Rd = 151 × (1 − 400/1835)/(1 − 0,5 × 0,2316) » ; « Cyy = … × 400/(1835/1) − … ») — `sans_taux.en_quotient`,
+  parenthèses seulement quand l'ordre des opérations les demande ;
+- `Texte.sans` : ce qu'un texte devient sans les taux (« » : il est omis).
+La fin dit « Σ ≤ 1 : OK » (`sans_taux.fin_interaction`, le mot du moteur : OK, NON OK, bloqué…) ; le récapitulatif écrit
+« Σ » et « 1 » (« η2 + 0,8·η1 » et « 1,4 »). La note AVEC les taux ne change pas d'un caractère (mesuré sur les 185
+notes du choix de profilé du corpus figé, et les notes avec et sans les taux de la cornière et des soudures : PDF
+identiques à l'octet).
+
+**Le choix de profilé** (`acier/barre/developpement.py`) marque (6.61), (6.62), le critère élastique 6.2.1(5) (une
+somme de carrés avec un terme croisé : la ligne garde sa formule et sa substitution, « ≤ 1 »), E-NM (n = NEd/Npl,Rd,
+repris en quotient par MN,y,Rd), l'annexe A (npl, repris par Cyy, Czy et « (1 − n^1,7) » d'un tube), (7.2) (η2 et η1
+sans leur valeur, la ligne « η2 + 0,8·η1 = 119,6/322,2 + 0,8 × 46,32 × 10³/(388,7 × 235/1) ≤ 1,4 », la fin
+« η2 + 0,8·η1 ≤ 1,4 : OK ») et les renvois « η… = … (§ n) » (le quotient à la place de la valeur). Les messages du
+moteur qui portent un rapport sont NOMMÉS par le moteur (un champ, jamais un texte gratté) : une information
+(« η₁ plastique (classe 1, variante) : … », « Contrôle élastique (6.1) : … ») est omise de la note sans les taux ; une
+réserve (« n_pl avec γM0 … — à confirmer ») reste, sans ses valeurs. L'écran ne change pas.
+
+**La garde** (`tests/outils_notes/juge_sans_taux.py`) lit aussi la FORME dans une note sans les taux : une fin
+« sollicitant : Σ = 0,74 » sans unité, une case Ed sans unité d'une interaction au récapitulatif, une ligne
+« η… = 0,46 » — la seule qui voie la somme de (7.2), qu'aucun taux imprimé n'égale. Elle EXCUSE par la forme ce qui n'est
+pas un taux : la valeur donnée à un coefficient nommé (« Cyy = 1,003 », « γM1 = 1,00 ») et sa reprise dans une
+substitution, la composante d'un vecteur unitaire (« n = (0,7071 ; 0 ; 0,7071) »), la valeur d'un dessin. Les genres
+que la forme ne juge pas encore (aujourd'hui les assemblages, dont la note écrit encore la valeur de ses interactions)
+sont nommés, avec leur raison, dans une liste qui ne fait que rétrécir (un cliquet, lu par git).
+
+*Où* : `acier/note_a3/developpement.py`, `composer.py`, `page.py`, `mise_en_page.py` (`_fin_sans_taux`),
+`sans_taux.py` ; `acier/barre/developpement.py`, `resultat.py` (`tient`), `formules.py` (« a_72_somme »), `ame.py`,
+`ec3_interaction.py`, `ec3_section.py` ; `api_web/note_profil_page.py` (`RESERVES_SANS_VALEURS`).
+*Preuves* : `tests/test_note_profil.py` § 2 et § 3 (chaque note sans les taux de la suite : aucun rapport avec sa valeur,
+chaque quotient évalué redonne la valeur du moteur, la fin et le récapitulatif ; le cas construit à 1,0003 ; la
+mutation « relation recalculée sur la substitution » rougit) ; `tests/test_sans_taux_valeurs.py` (la forme, les
+excuses, le cliquet ; la somme de (7.2) remise rougit) ; sur les 185 notes du choix de profilé du corpus figé : 184
+quotients et 366 lignes de somme prouvés par l'évaluateur indépendant, aucun écart.
 
 ## Points propres au lot suivant
 

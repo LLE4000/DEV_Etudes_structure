@@ -46,10 +46,12 @@ class Sens:
 @dataclass
 class FinSansTaux:
     """La dernière ligne SANS les taux : ``quoi`` (« Boulon le plus sollicité »), ``sollicitant`` (« FEd = 66,7 kN »),
-    ``resistant`` (« FRd = 188,2 kN »)."""
+    ``resistant`` (« FRd = 188,2 kN ») — ou, d'une interaction (lot DH, étape 3, K2.5), ``comparaison`` : sa somme comparée
+    à sa limite et le verdict (« Σ ≤ 1 : OK »), à la place du sollicitant et du résistant."""
     quoi: str
     sollicitant: str
     resistant: str
+    comparaison: str = ""
 
 
 @dataclass

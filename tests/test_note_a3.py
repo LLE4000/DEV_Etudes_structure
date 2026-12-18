@@ -211,6 +211,8 @@ def attendu(T, R, c, sans, numeros=None):
 
 def imprime(L):
     if hasattr(L, "sollicitant"):
+        if getattr(L, "comparaison", ""):             # (lot DH, étape 3, Q2) la fin sans les taux d'une interaction
+            return ("fin", L.comparaison)
         return ("fin", L.sollicitant, L.resistant)
     return (L.gauche, L.milieu, (L.resultat + (" " + L.unite if L.unite else "")) if L.resultat else "")
 
@@ -1179,20 +1181,38 @@ def pages_de(pdf, debut, n):
         return out.tobytes()
 
 
-def attendu_co(R, cle, lignes_, fin_, sans, numeros):
+def attendu_co(R, cle, lignes_, fin_, sans, numeros, inter=None, mot=""):
     """Les lignes que le moteur des cornières écrit pour le chapitre ``cle`` (une vérification, la largeur efficace ou
-    les efforts par ancrage), dans l'ordre d'impression, les renvois lus par leur numéro."""
+    les efforts par ancrage), dans l'ordre d'impression, les renvois lus par leur numéro. (Lot DH, étape 3, Q2 — la note
+    sans les taux d'une interaction, marquée par son client : ``inter``, l'``Interaction`` du développement, et ``mot``,
+    le verdict du chapitre.) Sans les taux, une ligne marquée s'écrit comme le contrat le dit : un rapport
+    (``SubRapport``) sans sa valeur, une reprise par son quotient (``sans``), la somme d'une interaction comparée à sa
+    limite par la relation du moteur (« ≤ 1 »), un texte par ``Texte.sans`` (vide : omis), la fin « Σ ≤ 1 : OK » ; avec
+    les taux, une somme que seule la note sans les taux écrit (``seulement_sans``) ne l'est pas."""
     out = []
+    rel = None if inter is None else f"{'≤' if inter.tient else '>'} {inter.limite}"
     for x in lignes_:
         if isinstance(x, Sub):
+            if isinstance(x, D.SubSomme) and x.seulement_sans and not sans:
+                continue
             if not (sans and x.nd == -1):
-                g_, m_, r_ = D.colonnes(x)
+                y = x.sans if (sans and getattr(x, "sans", None) is not None) else x
+                g_, m_, r_ = D.colonnes(y)
+                if sans and isinstance(x, D.SubRapport):
+                    r_ = ""
+                elif sans and isinstance(x, D.SubSomme):
+                    r_ = rel
                 out.append((CO.resoudre(g_, numeros), m_, r_))
         elif isinstance(x, Texte):
-            out.append((CO.resoudre(ST.masquer(x.texte, sans), numeros), "", ""))
+            t_ = x.sans if (sans and x.sans is not None) else x.texte
+            if t_:
+                out.append((CO.resoudre(ST.masquer(t_, sans), numeros), "", ""))
     if fin_ is not None:
-        out.append(("fin", fin_.ed.nom + " " + D.colonnes(fin_.ed)[2], fin_.rd.nom + " " + D.colonnes(fin_.rd)[2])
-                   if sans else D.colonnes(fin_.eta))
+        if sans and inter is not None:
+            out.append(("fin", f"{inter.somme} {rel} : {mot}"))
+        else:
+            out.append(("fin", fin_.ed.nom + " " + D.colonnes(fin_.ed)[2], fin_.rd.nom + " " + D.colonnes(fin_.rd)[2])
+                       if sans else D.colonnes(fin_.eta))
     return out
 
 
@@ -1419,11 +1439,14 @@ for nom_b, e_b in CAS_PR:
                 par.setdefault(cle_, []).append(imprime(L_))
             numeros = {cle_: num_ for num_, cle_, *_x in r.note.chapitres_imprimes}
             R_ = PG_PR.resultat_note(r.el, r.res, e_b.get("impression", "deux"))
+            blocs_ = {b_.cle: b_ for g_ in r.page.groupes for b_ in g_.blocs}
             for c in R_.checks:
                 if not c.active:
                     continue
                 dv_ = DV_PR.developpement(R_, c)
-                a_ = attendu_co(R_, c.key, dv_.lignes, dv_.fin, sans, numeros)
+                b_ = blocs_.get(c.key)
+                mot_ = ST.verdict(b_.ok, b_.verdict, b_.mot) if b_ is not None else ""
+                a_ = attendu_co(R_, c.key, dv_.lignes, dv_.fin, sans, numeros, dv_.interaction, mot_)
                 p_ = [x for x in par.get(c.key, []) if x in a_ or x[0] == "fin" or not x[1]]
                 n11 += len(a_)
                 if [x for x in a_ if x[0] != "fin" and x[1]] != [x for x in p_ if x[0] != "fin" and x[1]] or a_[-1] not in par.get(c.key, []):

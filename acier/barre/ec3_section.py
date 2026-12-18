@@ -669,7 +669,10 @@ def controle_elastique(J: Journal, d: Dict) -> Dict:
         cles.append(J.f("critere_el", "(6.1)", [_t("σ_x,Ed", q["sigma_x"], "N/mm²"), _t("τ_Ed", q["tau"], "N/mm²"), _t("f_y", fy, "N/mm²"),
                                                 _t("γ_M0", gM0)], q["critere"], "", "e_critere_el"))
         out["formules"] = cles
-        J.alerte("elastique", "info", f"Contrôle élastique (6.1) : {_fr(q['critere'], 2)} à la {q['point']}, pour information.")
+        # (lot DH, étape 3, K2.5) une information qui DIT un rapport (le critère, une somme sans unité) : la note sans les taux
+        # la tait
+        J.alerte("elastique", "info", f"Contrôle élastique (6.1) : {_fr(q['critere'], 2)} à la {q['point']}, pour information.",
+                 rapport={"critere": q["critere"]})
     return out
 
 

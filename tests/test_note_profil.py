@@ -45,6 +45,10 @@ moteur (``acier/barre/developpement.py``) —, vérifiée en Python ordinaire, �
  11. UN DOCUMENT À PLUSIEURS BARRES RESSERRÉES (relecture NA7) : trois barres d'une page, avec et sans les taux ; chacune
      à la disposition de son brouillon (un air intermédiaire de la suite du kit), ses pages celles de la barre seule ; une
      mutation (le document redessine sans l'air du brouillon) rougit.
+ 12. UNE FORMULE PLUS LARGE QUE SA COLONNE (lot DH, étape 3 — décision du bureau du 18/12/2026 : une note n'est jamais
+     refusée parce qu'une formule ne tient pas dans sa colonne) : un poteau en flexion déviée, dont « bLT = … » et
+     « dLT = … » d'un seul tenant faisaient refuser la note ; elle se fait, avec et sans les taux, chaque texte dans son
+     cadre de calcul ; mutation (le dernier cran du repli de secours retiré) : la note est refusée, le contrôle rougit.
 
 La mise en page commune (la colonne grise en page 1 seulement, les limites en chapitre 1, la taille du texte, aucun
 chevauchement) : tests/test_note_a3.py § 11 ; l'évaluateur indépendant des valeurs remplacées :
@@ -320,11 +324,27 @@ def ecarts(etat, octets, pages, rendus, infos=INFOS, sans=False):
                     if not any(g_ == sym or g_.startswith(sym + " = ") or (sym + " = ") in g_ for g_, _m in dessinees):
                         out.append(f"{nom} : {c.key} : la formule {sym} n'est pas dessinée")
                 dev = DV.developpement(R_, c)
+                # (lot DH, étape 3, K2.5 — suit la note sans les taux d'une interaction) avec les taux, la somme de (7.2)
+                # n'est pas une ligne (son taux est la dernière) ; sans les taux, une ligne qui reprend un rapport s'écrit
+                # avec son quotient (``sans``), et ni un rapport, ni une somme, ni la dernière ligne d'une interaction
+                # n'écrivent leur valeur (la relation du moteur à la limite la remplace)
+                taire = set()
                 for s in dev.lignes:
-                    if isinstance(s, D.Sub) and not (sans and s.nd == -1) and D.colonnes(s)[:2] not in imprimees.get(c.key, ()):
-                        out.append(f"{nom} : {c.key} : la ligne « {D.colonnes(s)[0]} » n'est pas dessinée")
+                    if not isinstance(s, D.Sub) or (sans and s.nd == -1):
+                        continue
+                    if isinstance(s, D.SubSomme) and (sans or s.seulement_sans):
+                        taire |= {id(s), id(s.sans)}
+                    if isinstance(s, D.SubRapport) and sans:
+                        taire.add(id(s))
+                    if not sans and isinstance(s, D.SubSomme) and s.seulement_sans:
+                        continue
+                    vu = s.sans if (sans and getattr(s, "sans", None) is not None) else s
+                    if D.colonnes(vu)[:2] not in imprimees.get(c.key, ()):
+                        out.append(f"{nom} : {c.key} : la ligne « {D.colonnes(vu)[0]} » n'est pas dessinée")
+                if sans and dev.interaction is not None:
+                    taire.add(id(dev.fin.ed))
                 for s in D.substitutions(dev):
-                    if s.nd == -1 and sans:
+                    if (s.nd == -1 and sans) or id(s) in taire:
                         continue
                     n_ = nombre(D.resultat_a3(s))
                     if n_ and not O.present(n_, txt):
@@ -332,7 +352,15 @@ def ecarts(etat, octets, pages, rendus, infos=INFOS, sans=False):
         for k_, x in list(rv["methodes"].items()) + [("ame", rv["ame"])]:
             for a in x.get("alertes") or ():
                 m_ = PG.SX.masquer(DV.notation(a["message"]), sans)
-                if not dans(PG.sans_pourcentage(m_) if sans else m_, txt):
+                if sans and "rapport" in a:
+                    # (K2.5) une alerte qui DIT un rapport, sans les taux : une information se tait, une réserve reste
+                    # sans ses valeurs
+                    if a.get("niveau") == "info":
+                        if dans(PG.sans_pourcentage(m_), txt):
+                            out.append(f"{nom} : l'information « {a['message'][:60]} » (un rapport) écrite sans les taux")
+                    elif not dans(DV.notation(PG.reserve_sans_valeurs(a)), txt):
+                        out.append(f"{nom} : la réserve « {a['message'][:60]} » absente (sans ses valeurs)")
+                elif not dans(PG.sans_pourcentage(m_) if sans else m_, txt):
                     out.append(f"{nom} : l'alerte « {a['message'][:60]} » absente de la conclusion")
             for p in x.get("a_confirmer") or ():
                 if not dans(DV.notation(p["nom"]), txt):
@@ -423,6 +451,96 @@ for nom_e, e in ETATS.items():
         fautes_sans[nom_e] = ec[:3]
 chk(f"les {len(ETATS)} notes sans les taux : aucun « % » dans tout le document (pas même un écart relatif, un taux dit dans un "
     "message du moteur, une tolérance) ; le reste dit ce que dit le moteur", not fautes_sans, fautes_sans)
+
+# (lot DH, étape 3, K2.5 — décision du bureau du 16/12/2026, la réponse 3 du propriétaire : « Somme sans sa valeur ») une
+# INTERACTION sans les taux : aucun rapport écrit en valeur — chaque ligne d'un rapport sans sa valeur, chaque formule qui
+# reprend un rapport avec son quotient, la somme comparée à sa limite (« ≤ 1 »), la fin « Σ ≤ 1 : OK », le récapitulatif
+# « Σ » et « 1 » ; la relation et le mot sont ceux du MOTEUR (``resultat.tient`` sur son taux ; le verdict du chapitre).
+import note_a3_evaluateur as EV3  # noqa: E402
+from acier.note_a3 import composer as CO3  # noqa: E402
+from acier.note_a3.page import FinSansTaux, Ligne  # noqa: E402,F811
+
+
+def interactions3(etat):
+    """Les écarts de la note SANS les taux de ``etat`` aux règles de K2.5, et ce qu'elle a écrit : (écarts, comptes)."""
+    o_, ps_, _f, rds_ = SORTIES_SANS[etat] if isinstance(etat, str) else faire(etat, dict(INFOS, sans_taux=True))
+    e_ = ETATS[etat] if isinstance(etat, str) else etat
+    out, n = [], {"interactions": 0, "rapports": 0, "reprises": 0, "quotients prouvés": 0}
+    for (el, rv, r), rd in zip(barres(e_), rds_):
+        R_ = DV.resultat(el, rv, r, lambda x, v: [f for f, _s in PG.R.formules_de(x, v, taux=False)])
+        blocs = {b.cle: b for g in rd.page.groupes for b in g.blocs}
+        recap = {ligne[1]: ligne for ligne in rd.page.recap.lignes}
+        imprimees = {}
+        for cle_, L in rd.note.lignes_imprimees:
+            imprimees.setdefault(cle_, []).append(L)
+        for c in R_.checks:
+            if not c.active or c.key not in blocs:
+                continue
+            dev = DV.developpement(R_, c)
+            b = blocs[c.key]
+            for s in dev.lignes:
+                if isinstance(s, D.SubRapport):
+                    n["rapports"] += 1
+                    vus = [L for L in imprimees.get(c.key, ()) if isinstance(L, Ligne) and L.gauche == D.colonnes(s)[0]]
+                    if not vus or any(L.resultat for L in vus):
+                        out.append(f"{c.key} : le rapport {s.nom} écrit avec sa valeur ({[L.resultat for L in vus]})")
+                if isinstance(s, D.Sub) and getattr(s, "sans", None) is not None:
+                    n["reprises"] += 1
+                    m_ = D.colonnes(s.sans)[1]
+                    e = EV3.Expression(m_)
+                    if abs(e.valeur() - s.sans.res) > EV3.tolerance(s.sans, e):
+                        out.append(f"{c.key} : {s.nom} : « {m_} » → {e.valeur():.6g} ≠ {s.sans.res:.6g} (le moteur)")
+                    else:
+                        n["quotients prouvés"] += 1
+            inter = dev.interaction
+            if inter is None:
+                continue
+            n["interactions"] += 1
+            rel = "≤" if RE.tient(c.eta) else ">"
+            mot = PG.SX.verdict(b.ok, b.verdict, b.mot)
+            fin_ = [L for L in imprimees.get(c.key, ()) if isinstance(L, FinSansTaux)]
+            attendu = f"{inter.somme} {rel} {inter.limite} : {mot}"
+            if [L.comparaison for L in fin_] != [attendu]:
+                out.append(f"{c.key} : la fin {[L.comparaison for L in fin_]} au lieu de « {attendu} »")
+            sommes = [L for L in imprimees.get(c.key, ()) if isinstance(L, Ligne) and L.resultat == f"{rel} {inter.limite}"]
+            if len(sommes) != 1:
+                out.append(f"{c.key} : {len(sommes)} ligne(s) de la somme « … {rel} {inter.limite} »")
+            lr = next((x for t, x in recap.items() if x[0] == str(b.numero)), None)
+            if lr is None or (lr[2], lr[3]) != (inter.somme, inter.limite):
+                out.append(f"{c.key} : le récapitulatif {lr and (lr[2], lr[3])} au lieu de ({inter.somme}, {inter.limite})")
+    return out, n
+
+
+r3_ = {nom_e: interactions3(nom_e) for nom_e in ETATS}
+f3_ = {k: v[0][:3] for k, v in r3_.items() if v[0]}
+n3_ = {k: sum(v[1][k] for v in r3_.values()) for k in ("interactions", "rapports", "reprises", "quotients prouvés")}
+chk(f"K2.5 — les {len(ETATS)} notes sans les taux : chaque rapport sans sa valeur, chaque quotient évalué redonne la valeur du "
+    f"moteur, chaque interaction finit par « Σ ≤ 1 : OK » (la relation et le mot du moteur), sa somme comparée à sa limite, "
+    f"le récapitulatif « Σ » et sa limite ({', '.join(f'{v} {k}' for k, v in n3_.items())})",
+    not f3_ and all(n3_.values()), (f3_, n3_))
+# la relation est celle du MOTEUR, jamais une réévaluation de la substitution imprimée : une somme de 1,0003 (NON OK)
+# dont la substitution écrite à quatre chiffres se relit 1,000 s'écrit « > 1 »
+S3 = D.SubSomme("Σ", "N/(chi*NRk)", {"N": ("NEd", 1000.3), "chi": ("χ", 0.1), "NRk": ("NRk", 10000.0)}, 1.0003, "")
+F3 = D.Fin("cas construit", D.valeur("Σ", 1.0003, "", 3), D.valeur("limite", 1.0, "", 3), D.Taux("η", None, {}, 1.0003, "", -1, False))
+DEV3 = D.Developpement("X", "cas construit", [S3], F3, interaction=D.Interaction("Σ", "1", RE.tient(1.0003)))
+
+
+def construit3():
+    b_ = CO3.bloc(DEV3, "X", "cas construit", "", 1.0003, False, True)
+    return [L.resultat for L in b_.lignes], b_.fin.comparaison
+
+
+relu3 = EV3.Expression(D.colonnes(S3)[1]).valeur()
+chk(f"K2.5 — une somme de 1,0003 (le moteur : NON OK) dont la substitution imprimée se relit {relu3:.4f} : « > 1 » et « Σ > 1 : "
+    f"NON OK » ({construit3()})", construit3() == (["> 1"], "Σ > 1 : NON OK") and relu3 <= 1.0, construit3())
+vraie_comparaison3 = CO3.SX.comparaison
+CO3.SX.comparaison = lambda inter: ("≤" if EV3.Expression(D.colonnes(S3)[1]).valeur() <= 1.0 else ">") + " " + inter.limite
+try:
+    mute3 = construit3()
+finally:
+    CO3.SX.comparaison = vraie_comparaison3
+chk(f"mutation — la relation recalculée sur la substitution imprimée : le contrôle rougit ({mute3})",
+    mute3 != (["> 1"], "Σ > 1 : NON OK"), mute3)
 
 # ---------------------------------------------------------------- 4. l'identification, le nom du fichier
 print("== 4. l'identification")
@@ -1484,6 +1602,62 @@ finally:
     P._RESULTATS.clear()
 chk(f"mutation — le document redessine chaque note sans l'air de son brouillon : le contrôle rougit ({m11_m[0][:2]})",
     bool(m11_m[0]), m11_m)
+
+# ---------------------------------------------------------------- 12. une formule plus large que sa colonne (R3, 18/12/2026)
+# Décision R3 du chef de lot : une note ne doit JAMAIS être refusée parce qu'une formule ne tient pas dans sa colonne. La
+# sonde « ppMz » (un poteau en flexion déviée : le poteau-poutre des cas de référence, Mz,Ed = 6,125 kNm, Vy,Ed =
+# 3,125 kN) était REFUSÉE (« ne tient pas dans sa mise en page ») : deux formules sans espace, « bLT = 0,5·aLT·λ̄0²·My,Ed/
+# (χLT·Mpl,y,Rd)·Mz,Ed/Mpl,z,Rd » et « dLT = … λ̄z⁴)·My,Ed/(Cmy·χLT·Mpl,y,Rd)·Mz,Ed/(Cmz·Mpl,z,Rd) », dépassaient leur
+# colonne de 7 et 20 pt. Le dernier cran du repli de secours (``ndc_pdf/coupures.py``) les coupe après un signe de produit
+# du niveau de parenthèses le plus bas : la note se fait, avec et sans les taux, et chaque ligne reste dans sa colonne.
+print("== 12. une formule plus large que sa colonne (R3)")
+from ndc_pdf import coupures as CP12  # noqa: E402
+
+PPMZ = note(("nom", "B1"), ("mode", "efforts"), ("profil", "HEB 200"), ("flambement/y/L", "5"), ("flambement/z/L", "5"),
+            ("efforts/service/N", "300"), ("efforts/service/My", "20"), ("efforts/service/Vz", "30"), ("efforts/elu/N", "420"),
+            ("efforts/elu/My", "28"), ("efforts/elu/Vz", "42"), ("efforts/elu/Mz", "6,125"), ("efforts/elu/Vy", "3,125"))
+
+
+def colonnes12(etat, infos):
+    """(note faite ?, message, [(page, texte, dépassement en pt)] : chaque texte d'une page de calcul qui sort à droite
+    du cadre de calcul où il commence, les formules coupées par le dernier cran)."""
+    r_ = demander(etat, infos)
+    if not r_.get("ok"):
+        return False, str(r_.get("erreur"))[:300], [], []
+    o_ = base64.b64decode(r_["fichier"]["base64"])
+    sorties, coupees = [], []
+    with pymupdf.open(stream=o_, filetype="pdf") as d_:
+        for rd in N3.derniers_rendus:
+            for disp in rd.note.disposition:
+                pg = d_[rd.debut - 1 + disp["page"] - 1]
+                h_ = pg.rect.height
+                cadres = [(fr.x, fr.x1, fr.bottom, fr.top) for fr in disp["cadres"]]
+                for b in pg.get_text("dict")["blocks"]:
+                    for ln in b.get("lines", []):
+                        for s_ in ln["spans"]:
+                            x0, y0, x1, y1 = s_["bbox"]
+                            cad = next((c for c in cadres if c[0] - 1 <= x0 <= c[1] and c[2] <= h_ - y1 and h_ - y0 <= c[3] + 1),
+                                       None)
+                            if cad and x1 > cad[1] + 1:
+                                sorties.append((disp["page"], s_["text"], round(x1 - cad[1], 1)))
+                            if re.search(r"\S·$", s_["text"].rstrip()):           # une formule coupée DANS son tenant
+                                coupees.append(s_["text"])
+    return True, "", sorties, coupees
+
+
+r12 = {sans: colonnes12(PPMZ, dict(INFOS, sans_taux=sans)) for sans in (False, True)}
+chk("R3 — un poteau en flexion déviée (Mz,Ed = 6,125 kNm, Vy,Ed = 3,125 kN) : la note se fait, avec et sans les taux ; chaque "
+    "texte reste dans son cadre de calcul ; bLT et dLT, d'un seul tenant, sont coupés après un « · » (le signe finit la "
+    f"ligne) — {r12[False][3][:2]}",
+    all(x_[0] and not x_[2] and len(x_[3]) >= 2 for x_ in r12.values()), r12)
+vrai_cran12 = CP12._dernier_cran
+CP12._dernier_cran = lambda *a, **k: None
+try:
+    r12_m = colonnes12(PPMZ, INFOS)
+finally:
+    CP12._dernier_cran = vrai_cran12
+chk(f"mutation — le dernier cran du repli de secours retiré : la note est refusée, le contrôle rougit ({r12_m[1][:120]})",
+    not r12_m[0] and "ne tient pas dans sa mise en page" in r12_m[1], r12_m)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom_, info_ in KO:

@@ -701,9 +701,30 @@ def recap_fin(el: Dict, rv: Dict, sans: bool) -> List[tuple]:
     return out
 
 
+# (lot DH, étape 3, K2.5 — décision du bureau du 16/12/2026) une alerte du moteur qui DIT un rapport (le moteur la nomme :
+# ``rapport``, ses grandeurs), dans la note SANS les taux : une information se tait ; une réserve reste, composée ici sans
+# ses valeurs, depuis le code et les grandeurs que le moteur nomme (aucune expression régulière ne gratte son message)
+RESERVES_SANS_VALEURS = {
+    "npl_gamma_M0": lambda r: f"n_pl avec {r['gamma']} : (6.61) et (6.62) — à confirmer.",
+}
+
+
+def reserve_sans_valeurs(a: Dict) -> Optional[str]:
+    """La réserve d'une alerte qui dit un rapport, dans la note sans les taux : None pour une information (tue) ; sinon
+    sa phrase sans les valeurs (``RESERVES_SANS_VALEURS``) — une alerte que la table ne connaît pas lève (jamais une
+    valeur écrite par défaut)."""
+    if a.get("niveau") == "info":
+        return None
+    f = RESERVES_SANS_VALEURS.get(a["code"])
+    if f is None:
+        raise ValueError(f"l'alerte « {a['code']} » dit un rapport : sa réserve sans les valeurs n'est pas écrite")
+    return f(a["rapport"])
+
+
 def reserves(el: Dict, r: Dict, rv: Dict, sans: bool) -> List[tuple]:
     """Les réserves ouvertes, nommées : chaque alerte du moteur (les méthodes imprimées, l'âme), chaque paramètre à
-    confirmer, la méthode non imprimée quand elle est plus défavorable (rouge : un refus ou une donnée bloquante)."""
+    confirmer, la méthode non imprimée quand elle est plus défavorable (rouge : un refus ou une donnée bloquante). Sans les
+    taux, une alerte qui dit un rapport : ``reserve_sans_valeurs``."""
     out = []
     vus = set()
 
@@ -715,7 +736,9 @@ def reserves(el: Dict, r: Dict, rv: Dict, sans: bool) -> List[tuple]:
             out.append((t, rouge))
     for k, x in list(rv["methodes"].items()) + [(DV.AME, rv["ame"])]:
         for a in x.get("alertes") or ():
-            ajouter(a["message"], a.get("niveau") in ("bloquant", "erreur", "nok", "rouge"))
+            t = reserve_sans_valeurs(a) if (sans and "rapport" in a) else a["message"]
+            if t is not None:
+                ajouter(t, a.get("niveau") in ("bloquant", "erreur", "nok", "rouge"))
         for p in x.get("a_confirmer") or ():
             ajouter(f"{p['nom']} : {R.valeur_param(p['valeur'])}, à confirmer ({p['source']}).", False)
     for t in tri(el, rv)[1]:                         # (NA4 7/7) un point « À VÉRIFIER » des hypothèses : une réserve

@@ -782,8 +782,11 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
                               f"Seuil de résistance locale à M_Ed = {RE.fr(o['M'], 2)} kN·m imposé : {RE.fr(o['seuil'][0], 1)} kN "
                               f"(η₁ plastique : {RE.fr(o['seuil'][1], 1)} kN) — ce n'est pas la capacité de la barre."]
                     k72, lim72 = AM.INTERACTION_72
+                    # (lot DH, étape 3, K2.5) l'autre variante de η₁ DIT un rapport (sa valeur, son taux) : nommé, pour que la
+                    # note sans les taux le taise (une information) — l'écran le garde
                     J.verif(f"{L['base']}-FM", f"{L['nom']} : force concentrée et flexion", f"{AM.REF} § 7.2", "η₂ + 0,8·η₁ ≤ 1,4",
-                            o["eta2"] + k72 * o["eta1"], lim72, "", cles, taux=o["inter"], messages=mots72, statut=nc)
+                            o["eta2"] + k72 * o["eta1"], lim72, "", cles, taux=o["inter"], messages=mots72, statut=nc,
+                            messages_rapport=mots72[:1] if o["eta1_autre"] != o["eta1"] else ())
                 if o["el"] is not None:
                     x = o["el"]
                     nv = x["nv"]

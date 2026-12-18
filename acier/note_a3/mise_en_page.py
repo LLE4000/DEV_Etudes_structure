@@ -329,10 +329,22 @@ class NoteA3:
 
     def _fin_sans_taux(self, d, fr, F, dessiner=True):
         """« quoi      sollicitant : FEd = 66,7 kN      résistant : FRd = 188,2 kN » — le résistant passe dessous
-        quand les trois ne tiennent pas sur une ligne."""
+        quand les trois ne tiennent pas sur une ligne. D'une interaction (K2.5) : « quoi      Σ ≤ 1 : OK » — la
+        comparaison à la place du sollicitant et du résistant, repliée dans sa colonne."""
         S = self.S
         x_m = fr.x + fr.w * X_MILIEU
         g = self._replier(d, F.quoi, BOLD, S_CORPS, x_m - fr.x - 6, "dernière ligne")
+        if F.comparaison:
+            c = self._replier(d, F.comparaison, BOLD, S_CORPS, fr.x1 - x_m, "dernière ligne")
+            fr.down(LEAD)
+            if dessiner:
+                for i, ln in enumerate(g):
+                    d.t(fr.x, fr.y - i * LEAD, ln, BOLD, S_CORPS, S.ink)
+                for i, ln in enumerate(c):
+                    d.t(x_m, fr.y - i * LEAD, ln, BOLD, S_CORPS, S.ink)
+                self.lignes_imprimees.append((self._cle, F))
+            fr.down((max(len(g), len(c), 1) - 1) * LEAD)
+            return
         sol, res = "sollicitant : " + F.sollicitant, "résistant : " + F.resistant
         w_s, w_r = d.w(sol, BOLD, S_CORPS), d.w(res, BOLD, S_CORPS)
         une = x_m + w_s + 12 <= fr.x1 - w_r
