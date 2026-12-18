@@ -203,9 +203,12 @@ def formula(d, fr, label, expr, ms, size, col_lab, f_lab, s_lab,
     return fr.y
 
 
+ECART_SERRE = 5.0       # (pt) un libellé sans symbole et sa valeur au plus près, sans points de conduite
+
+
 def _kv_place(d, fr, row, ms, f_lab, f_val, size, sym_col):
     """La disposition d'une ligne « libellé · symbole · valeur » : (valeur écrite, sa largeur, largeur du symbole, x du
-    symbole, les lignes du libellé posées AU-DESSUS quand il ne tient pas devant le symbole — [] : il tient)."""
+    symbole, les lignes du libellé posées AU-DESSUS quand il ne tient pas devant ce qui le suit — [] : il tient)."""
     lab, sy, val, unit = row
     v = f"{val} {unit}".strip()
     wv = d.w(v, f_val, size)
@@ -214,9 +217,10 @@ def _kv_place(d, fr, row, ms, f_lab, f_val, size, sym_col):
     xs = min(fr.x + fr.w * sym_col, fr.x1 - wv - sw - 8)
     xs = max(xs, fr.x)
     dessus = []
-    # le libellé s'arrête où commence ce qui le suit : son symbole, ou, sans symbole, sa valeur
-    fin = xs if sy else fr.x1 - wv - 8
-    if lab and d.w(lab, f_lab, size) > fin - fr.x - 6:
+    # le libellé s'arrête où commence ce qui le suit : son symbole (à 6 pt), ou, sans symbole, sa valeur — au plus près
+    # (``ECART_SERRE``), les points de conduite s'effaçant
+    fin = xs - 6 if sy else fr.x1 - wv - ECART_SERRE
+    if lab and d.w(lab, f_lab, size) > fin - fr.x:
         # (lot DH, étape 3) le libellé ne se tronque plus (« Poids propre » devenait « … ») : il passe sur sa propre ligne,
         # replié dans toute la largeur ; le symbole et la valeur suivent, sur la ligne d'après
         dessus = d.wrap(lab, f_lab, size, fr.w)
@@ -249,11 +253,12 @@ def kv_rows(d, fr, rows, ms, f_lab, f_val, size, col_ink, col_mut, col_rule,
         sym(d, xs, y, sy, ms, size)
         d.t(fr.x1, y, v, f_val, size, col_ink, "right")
         if mode == "dots":
-            x0 = fr.x + (d.w(lab, f_lab, size) + 5 if lab else 0)
+            x0 = fr.x + (d.w(lab, f_lab, size) + 5 if lab and not dessus else 0)
             x1 = xs - 5
             if not dessus and x1 > x0 + 6:
                 d.line(x0, y + 1.6, x1, y + 1.6, col_rule, 0.35, (0.5, 2.0))
-            x0b = xs + (sw + 5 if sy else 0)
+            # (sans symbole, un libellé posé au-delà de la colonne des symboles : les points partent après lui)
+            x0b = xs + (sw + 5 if sy else 0) if sy or dessus else max(xs, x0)
             x1b = fr.x1 - wv - 5
             if x1b > x0b + 6:
                 d.line(x0b, y + 1.6, x1b, y + 1.6, col_rule, 0.35, (0.5, 2.0))

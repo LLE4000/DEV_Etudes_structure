@@ -351,7 +351,10 @@ L_ = NO.string_width(T_[:-2] + "…", NO.S0.f_h, NO.TITRE_MIN)          # (la pl
 aj_ = NO._ajuster(T_, NO.S0.f_h, NO.TITRE_MIN, L_)
 chk("un titre écourté l'est à un mot entier, jamais en plein mot : « … 250 au-dessus des… »",
     aj_ == "③ Tube Ø 50 × 3 à y = 160 ; tube Ø 40 × 3 · 250 au-dessus des…", aj_)
-with muter(NO, "_ajuster", "        texte = texte[:texte.rindex(\" \")]", "        pass"):
+# (lot DH, étape 3 — le harnais SUIT) la coupe au mot entier est désormais celle du kit (``ndc_pdf.kit.fit``, ``mot``),
+# que ``_ajuster`` appelle : la mutation la vise là
+from ndc_pdf import kit as KIT_  # noqa: E402
+with muter(KIT_, "fit", "        s = s[:s.rindex(\" \")]", "        pass"):
     chk("mutation « le titre coupé en plein mot » : « centr… » revient, le contrôle rougit",
         NO._ajuster(T_, NO.S0.f_h, NO.TITRE_MIN, L_).endswith("centr…"))
 

@@ -179,7 +179,8 @@ def _kv_deux(pg: Page, paires: Sequence, libres: Sequence = ()):
             x = fr.x + j * w
             d.t(x, fr.y, _txt(k), F, 8.5, MUT)
             if k in libres:
-                with RT.zone("cartouche", d.c, x, fr.y - 3, w, 12):      # (le relevé des gardes des notes)
+                # (le relevé des gardes des notes) la zone du champ libre : sa valeur, calée à droite — pas son libellé
+                with RT.zone("cartouche", d.c, x + w - 10 - w * 0.62, fr.y - 3, w * 0.62, 12):
                     d.t(x + w - 10, fr.y, d.fit(_txt(v), FB, 8.5, w * 0.62), FB, 8.5, INK, "right")
                 continue
             for m, ln in enumerate(ls):

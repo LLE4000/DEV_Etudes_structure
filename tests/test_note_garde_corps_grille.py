@@ -425,7 +425,10 @@ def main():
         "NOMMÉS près (l'ancien texte remis, l'empreinte d'avant revient)",
         # (audit du 28/11/2026 — le harnais suit) 154 → 147 : le bloc ancrage s'allonge (une ligne par pièce, la soudure
         # C8 d'un plat d'angle, les refus de fixation) ; 8 états débordent désormais, 1 tient désormais (clé « regels »)
-        not ecarts_a and len(tenaient) == 147, ecarts_a[:4])
+        # (lot DH, étape 3, 18/12/2026 — le harnais suit) 147 → 145 : LA règle des coupures replie autrement le texte
+        # riche de presque toutes les notes (145 empreintes), et le bandeau « — gouverne » replié pousse le récapitulatif
+        # de deux notes « murale · droite · cumul · … · eurocode » en page 3 (clé « regels »)
+        not ecarts_a and len(tenaient) == 145, ecarts_a[:4])
     for s, n in sorted(suites.items(), key=lambda x: -x[1]):
         print(f"--   page de suite ({n} états) : {' ; '.join(s)}")
     chk(f"(b) les 240 états ont une note complète, sans refus : aucune colonne ne déborde ; les {n_b} qui débordaient ont une "
