@@ -39,8 +39,8 @@ ligne le 15/12/2026 à 11:54 (2c45099) ; NA8 en ligne le 15/12/2026 à 19:53 (a3
 |---|---|
 | `feuille.py` | le papier, les marges, les colonnes ; (NA5 2/4) `Ecriture` : la toile sur laquelle le kit écrit, chaque texte écrit, mesuré, replié ou raccourci avec les unités de l'A3 (`developpement.unites`) — la page de calcul, la garde, le récapitulatif |
 | `page.py` | la description d'une page : `Page`, `Bloc` (un chapitre ; `verdict` faux : une vérification que le moteur donne en information, son taux en gris et « hors verdict » à la place de OK / NON OK — ou `mot`, le mot de l'écran : « bloqué », « non couvert », « hors domaine »), `Ligne`, `Sens`, `Tableau`, `Limites`, `Groupe`, `Vue` ; (NA5) `TableauCalcul` (`Colonne`, `Rangee`) et `Figure` (la carte des cornières, les contraintes dans la section du choix de profilé ; NA5 4/4 : `flottante`, un dessin qui peut suivre son chapitre) |
-| `tableau_calcul.py` | (NA5) le TABLEAU DE CALCUL : une ligne par coupe, une colonne par grandeur, la FORMULE dans l'en-tête (trois bandes alignées : symbole, formule repliée à ses espaces si le tableau ne tiendrait pas, unité), les cases alignées à droite, le taux et le verdict de chaque ligne ; relevé `tableaux_imprimes` |
-| `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) ; une unité plus large que sa colonne (« kg/(mm·cm) », « N·mm/mm ») pousse le résultat à gauche, rien ne sort de la colonne (`_x_resultats`, NA4 4/7) ; (NA5) une `Figure` dans une colonne de calcul, à sa largeur, son texte à 7 pt (`dessins.tailler`), relevé `figures_posees` ; (NA5 4/4) un chapitre qui ne tient pas avec son dessin `flottante` mais tiendrait sans lui est posé entier sans le dessin, qui ouvre la colonne suivante sous sa légende « <titre> (§ n) » (`_sans_dessin`, `_figure_suite`) ; (NA7) le resserrement juste de ce qu'il faut : le plus grand air de `AIRS` (0,9 … 0,2, au dixième : `PAS_AIR`) qui retire la page légère, par dichotomie (`_resserrer`) ; une ligne de fin du récapitulatif ne coupe pas un groupe insécable (`INSECABLE`), sauf s'il est plus large qu'elle (`_replier_fin`) |
+| `tableau_calcul.py` | (NA5) le TABLEAU DE CALCUL : une ligne par coupe, une colonne par grandeur, la FORMULE dans l'en-tête (trois bandes alignées : symbole, formule repliée aux seules espaces que LA règle des coupures permet si le tableau ne tiendrait pas, `ndc_pdf/coupures.py`, unité), les cases alignées à droite, le taux et le verdict de chaque ligne ; relevé `tableaux_imprimes` |
+| `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) ; une unité plus large que sa colonne (« kg/(mm·cm) », « N·mm/mm ») pousse le résultat à gauche, rien ne sort de la colonne (`_x_resultats`, NA4 4/7) ; (NA5) une `Figure` dans une colonne de calcul, à sa largeur, son texte à 7 pt (`dessins.tailler`), relevé `figures_posees` ; (NA5 4/4) un chapitre qui ne tient pas avec son dessin `flottante` mais tiendrait sans lui est posé entier sans le dessin, qui ouvre la colonne suivante sous sa légende « <titre> (§ n) » (`_sans_dessin`, `_figure_suite`) ; (NA7) le resserrement juste de ce qu'il faut : le plus grand air de `AIRS` (0,9 … 0,2, au dixième : `PAS_AIR`) qui retire la page légère, par dichotomie (`_resserrer`) ; une ligne de fin du récapitulatif ne coupe pas un groupe insécable (`INSECABLE`), sauf s'il est plus large qu'elle — depuis le lot DH (étape 3), par LA règle des coupures du kit (`ndc_pdf/coupures.py`, `Doc.wrap`), qui remplace `_replier_fin` |
 | `dessins.py` | la colonne du dessin (taille des vues, texte à 7 pt ; une vue qui n'atteint pas 7 pt garde son plus grand dessin lisible à `T_LISIBLE` = 6,2 pt) et le contrat `Dessinateur` |
 | `composer.py` | lignes, limites, tableaux, numérotation, renvois, récapitulatif, casse d'un symbole, signe moins |
 | `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes` (un facteur d'unités « /1e5 », « *1e3 » d'un gabarit quitte la forme littérale et s'écrit « 10⁵ », « 10³ » dans les valeurs ; « pi**2 » s'écrit « π² »), `unite` et `unites` (LA règle des unités de l'A3, `UNITES_A3` : N/mm², et depuis le 13/12/2026 les moments en « kNm ») ; un `Taux` qui porte `ecrire()` s'écrit par la règle de SON écran (les soudures : `affichage.taux_texte`, deux décimales près de 100 %) |
@@ -385,8 +385,8 @@ console comprimée K1 (deux pages à l'air 1 : elle n'est pas resserrée) finiss
 seul dessous ; elle finit sur « … flexion composée · », puis « G + Q ». Les 14 documents des suites qui coupaient un nom
 (« G + » / « Q », « 1,35·G + » / « 1,5·Q », « Poids » / « propre + E ») le gardent entier. L'abscisse de la flèche aussi
 (relecture du lot) : « x = 3,00 m » ne se coupe plus en « x = » / « 3,00 m » ni en « x » / « = 3,00 m » (des barres aux
-noms de cas longs) ; la ligne ne se replie plus qu'après la virgule. Le kit (`mise_en_page._replier_fin`) ne coupe un
-groupe insécable que s'il est plus large que la ligne entière (une combinaison de six cas aux noms de douze lettres), pour
+noms de cas longs) ; la ligne ne se replie plus qu'après la virgule. Le kit (`mise_en_page._replier_fin` ; depuis le lot DH, étape 3, le repli de secours de LA règle des coupures,
+`ndc_pdf/coupures.py`) ne coupe un groupe insécable que s'il est plus large que la ligne entière (une combinaison de six cas aux noms de douze lettres), pour
 qu'il ne sorte pas de sa colonne ; sans un tel groupe, la ligne se replie exactement comme avant. Dans le PDF,
 l'insécable s'écrit comme l'espace : une ligne qui n'était pas coupée garde ses octets. Relevé dans les autres notes :
 aucun nom de combinaison coupé (cornières : 1 000 libellés « charge à X ± …, ancrage à Y ± … » ; éclisses : 100 noms ; les
@@ -531,6 +531,47 @@ conséquence acceptée) et figé à l'écran (§ 24).
 « 2L/315 » (`docs/site/BIBLIOTHEQUE_AUTRES.md`, PBA-02), le choix de profilé « L/…, L = 2 × … » : deux notations
 coexistent sur le site ; à 320 px de large (hors des trois formats du bureau), le pied se replie désormais après la
 virgule de « L/… » (« 6,0 mm · L/998, » / « L = 2 × 3,00 m ») et son libellé « Flèche de service » aussi.
+
+## Lot du 18/12/2026 (lot DH, étape 3) : LA règle des coupures de ligne, les troncatures repliées
+
+**Le défaut** (le propriétaire, 15/12/2026) : une valeur coupée de son égalité en fin de ligne — « Mj,Rd = » puis
+« 241,3 kNm » sur la ligne suivante (la note des éclisses). La même erreur dans toutes les notes : « Fz = » / « 25,00 kN »,
+« 73,2 » / « cm », « selon EN » / « 1993-1-8 », « § » / « 29) », « = 2 » / « 560,0 kN »… Chaque repli du kit coupait à la
+dernière espace qui tenait ; d'autres textes, trop longs pour leur case, perdaient leur fin sous « … ».
+
+**LA règle, écrite une fois** : `ndc_pdf/coupures.py` dit où une ligne peut finir. On ne coupe jamais à une espace
+ordinaire : après « = » devant une valeur ; après une relation (≤ ≥ < > ≈ ≠ →, qui ouvre la ligne suivante) ; avant
+« = » ; entre un nombre et son mot (unité ou chose comptée) ; entre une désignation et son numéro (un sigle, élidé ou non,
+« § », et une liste fermée assumée : `DESIGNATIONS`) ; dans le trait d'union d'une référence ; avant « ; : ? ! » , ) ] » ;
+après « ( [ « » ; avant « · » posé entre deux espaces ; dans les milliers d'un nombre (« 2 » / « 560,0 kN ») ; entre un
+signe seul et son nombre. Toute autre coupure est permise. Un groupe que rien ne permet de couper et plus large que la
+ligne passe par UN repli de secours : devant un « = », sinon à la dernière espace qui tient, sinon, en dernier recours, à
+une insécable — jamais dans un mot. Elle remplace `mise_en_page._replier_fin` (NA7) : les lignes de fin du
+récapitulatif passent par `Doc.wrap`, comme le reste.
+
+**Qui l'appelle** : chaque repli du kit — `Doc.wrap` (notes A3, notes du kit), `riche.envelopper` (texte riche),
+`tableau_calcul._couper` (la formule repliée d'un en-tête de tableau A3). Les substitutions de `riche.formule_calee`
+gardent leur méthode : des lignes de suite qui commencent par « = » (décision du bureau du 17/12/2026).
+
+**La place de ×, + et − se décide par la FONCTION de repli, pas par la matière** (décision du bureau du 17/12/2026) :
+`Doc.wrap` et les tableaux A3 laissent le signe en FIN de ligne ; `riche.envelopper` le met en TÊTE de la ligne
+suivante ; `formule_calee` aussi (ses lignes de suite). Deux notes où matière et fonction diffèrent : le **garde-corps**
+(une note acier, écrite en texte riche : le signe ouvre la ligne suivante) et le **plancher** (une note béton, écrite par
+`Doc.wrap` : le signe finit la ligne).
+
+**Les troncatures** (décisions du bureau du 17/12/2026) : un texte que le site compose ne prend plus jamais « … » — il
+se replie chez celui qui le pose. `Doc.fit` et `riche.ajuster` restent, réservés à l'exception nommée : un champ LIBRE
+d'identification (projet, partie, chantier, nom du cas) abrégé dans un cartouche, chacun de ses champs écrit en entier en
+page 1. Chaque appel qui peut tronquer est recensé, fichier par fichier, par un cliquet (`tests/test_troncatures.py` :
+la liste ne fait que rétrécir). Les libellés clé/valeur du kit (`kit.kv_rows`) : entiers, au plus près de leur valeur,
+sinon sur leur propre ligne, au-dessus.
+
+*Où* : `ndc_pdf/coupures.py` ; `ndc_pdf/kit.py` (`Doc.wrap`, `fit`, `kv_rows`) ; `ndc_pdf/riche.py` (`envelopper`) ;
+`acier/note_a3/tableau_calcul.py` (`_couper`) ; `acier/note_a3/mise_en_page.py` (les lignes de fin du récapitulatif).
+*Preuves* : `tests/test_coupures.py` (la table des coupures, jouée contre la règle et contre le juge indépendant des
+gardes des notes, les désaccords voulus écrits un à un ; le repli de secours ; « sans coupure interdite, comme avant » ;
+six mutations) ; `tests/test_note_a3.py` § 15 ; `tests/test_troncatures.py` ; les gardes des notes
+(`tests/test_coupures_notes.py` : ses témoins, un par point d'écriture, et le plancher des coupures vues).
 
 ## Points propres au lot suivant
 
