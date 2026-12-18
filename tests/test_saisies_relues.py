@@ -191,7 +191,12 @@ DEPARTS_EN_PLUS = {
                #  déduisent (l'appui, les bornes des charges et des tronçons) s'écrivent depuis lui
                ("note neuve, travée 6,005 avec son maintien, débord droit 0,125", "note neuve",
                 [{"action": "modifier", "chemin": ["travees", "0"], "valeur": "6,005"},
-                 {"action": "modifier", "chemin": ["debords", "1"], "valeur": "0,125"}])],
+                 {"action": "modifier", "chemin": ["debords", "1"], "valeur": "0,125"}]),
+               # (constat de relecture du 18/12/2026) une barre à UNE travée, de portée RONDE : « travees/# » est sondé
+               # depuis elle (un départ en plus sonde les champs qu'il pose) — la portée du bandeau de la note, « Deux
+               # appuis L = … m », la place du défaut (5) du propriétaire, que la poutre continue (L1, L2) ne relit pas
+               ("barre à une travée de 6 m (la portée du bandeau de la note)", "note neuve",
+                [{"action": "modifier", "chemin": ["travees", "0"], "valeur": "6"}])],
     "prix_grues": [("T1 sur châssis roulant, voie de 12 m (le champ « Voie » n'existe que là)",
                     "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
                     [{"action": "modifier", "chemin": ["g", "chassis"], "valeur": "roulant"},
@@ -353,10 +358,12 @@ def differentiel(modules=None, progres=print):
                 taches.append((g, premier))
             if premier is None or choix[g][1] != premier[1]:
                 taches.append((g, choix[g]))
-        # (constat de relecture du 18/12/2026) un départ EN PLUS sonde AUSSI chaque champ qu'il pose (les chemins de ses
-        # pas « modifier ») : il existe pour lui. Avant, « travees/# » n'était sondé que depuis la poutre continue (le plus
-        # d'échos à l'écran) — la portée d'une barre à UNE travée, au bandeau de la note (« Deux appuis L = … m », la place
-        # même du défaut (5) du propriétaire), n'était relue depuis aucun départ.
+        # (constat de relecture du 18/12/2026) un départ EN PLUS sonde AUSSI chaque champ qu'il pose (les chemins de ses pas
+        # « modifier ») : il existe pour lui. Avant, « travees/# » n'était sondé que depuis la poutre continue (le plus
+        # d'échos à l'écran) : la portée d'une barre à UNE travée, au bandeau de la note (« Deux appuis L = … m », la place
+        # même du défaut (5) du propriétaire), n'était relue depuis aucun départ (le départ « barre à une travée de 6 m »
+        # du choix de profilé la pose). Un départ dont la valeur n'est pas RONDE (6,005) ne voit pas une écriture à deux
+        # décimales : le lieu n'y répète pas la saisie — le départ qui pose un champ pour le sonder lui donne une valeur ronde.
         deja = {(g, t[1]) for g, t in taches}
         for i_d in range(n_base, len(departs)):
             if i_d not in bases:
