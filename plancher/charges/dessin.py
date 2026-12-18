@@ -22,6 +22,7 @@ Grammaire des clés renvoyées par le composant (``valeurs`` / ``changes``) :
 """
 from typing import Dict, List, Optional, Tuple
 
+from . import ecriture as EC
 from . import symboles as SY
 
 NOIR, GRIS, LIGNE, BLEU, ROUGE, ROUGE_F, ORANGE, ORANGE_F = (
@@ -197,7 +198,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
             a(f'<line x1="{OX}" y1="{OY - 420}" x2="{OX + v.W:.0f}" y2="{OY - 420}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
             a(f'<g class="ed" data-key="L" data-sym="L"><title>Portée : clic pour saisir (mm)</title>'
               f'<rect x="{OX + v.W / 2 - 700:.0f}" y="{OY - 680}" width="1400" height="300" fill="white" opacity="0"/>'
-              + _texte(OX + v.W / 2, OY - 470, f"L = {_fmt(v.L)} m", fs, "#374151", "middle") + '</g>')
+              + _texte(OX + v.W / 2, OY - 470, f"L = {EC.saisie(v.L, 2)} m", fs, "#374151", "middle") + '</g>')
             a(f'<line x1="{OX - 520}" y1="{OY}" x2="{OX - 520}" y2="{OY + v.H:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
             a(f'<text transform="translate({OX - 600} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">{ctx["cote_largeur"]}</text>')
             if ctx["type"] == "hourdis" and not imp:
@@ -209,7 +210,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
         else:
             a(f'<line x1="{OX - 520}" y1="{OY}" x2="{OX - 520}" y2="{OY + v.H:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
             a(f'<g class="ed" data-key="L" data-sym="L"><title>Portée : clic pour saisir (mm)</title>'
-              f'<text transform="translate({OX - 600} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">L = {_fmt(v.L)} m</text></g>')
+              f'<text transform="translate({OX - 600} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">L = {EC.saisie(v.L, 2)} m</text></g>')
             a(f'<line x1="{OX}" y1="{OY - 420}" x2="{OX + v.W:.0f}" y2="{OY - 420}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
             a(_texte(OX + v.W / 2, OY - 470, ctx["cote_largeur"], fs, "#374151", "middle"))
             if ctx["type"] == "hourdis" and not imp:
@@ -226,14 +227,14 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
                 x, y = v.s(c["x0"], c["y0"])
             a(f'<g class="ed" data-group="charge:{c["ref"]}" data-drag="charge:{c["ref"]}.sx" data-drag2="charge:{c["ref"]}.sy" data-dsym="x" data-dsym2="y">'
               f'<rect x="{x:.0f}" y="{y:.0f}" width="{w:.0f}" height="{h:.0f}" fill="url(#chp_hs)" stroke="{VIOLET}" stroke-width="1.2" {NS}/></g>')
-            a(_texte(x + 100, y + 230, f"{c['ref']} · {_fmt(c['q'], 1)} kN/m²", fs_s, "#5b21b6", w=600))
+            a(_texte(x + 100, y + 230, f"{c['ref']} · {EC.saisie(c['q'], 1)} kN/m²", fs_s, "#5b21b6", w=600))
         elif c["type"] == "lineaire":
             x, y = v.s(c["x"], c["y"])
             lw, lh = (c["longueur"], c["largeur"]) if c["orientation"] == "x" else (c["largeur"], c["longueur"])
             w, h = v.dims(lw, lh)
             a(f'<g class="ed" data-group="charge:{c["ref"]}" data-drag="charge:{c["ref"]}.sx" data-drag2="charge:{c["ref"]}.sy" data-dsym="x" data-dsym2="y">'
               f'<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="#e5e7eb" stroke="{NOIR}" stroke-width="1.2" {NS}/></g>')
-            a(_texte(x + w / 2 + 100, y + 60, f"{c['ref']} · {_fmt(c['p'], 1)} kN/m", fs_s, NOIR, w=600))
+            a(_texte(x + w / 2 + 100, y + 60, f"{c['ref']} · {EC.saisie(c['p'], 1)} kN/m", fs_s, NOIR, w=600))
     # filières (sous les engins, au-dessus des bandes)
     for f in ctx.get("filieres", []):
         x, y = v.s(f["x"], f["y"])
@@ -273,7 +274,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
             a(f'<g class="ed" data-group="charge:{c["ref"]}" data-drag="charge:{c["ref"]}.sx" data-drag2="charge:{c["ref"]}.sy" data-dsym="x" data-dsym2="y">'
               f'<title>{c["ref"]} : clic = réglages (charge, semelle, répartiteur), glisser = déplacer</title><g transform="translate({x:.0f} {y:.0f})">{SY._ponctuel()}</g>'
               f'<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="{NOIR}"/></g>')
-            a(_etiquette(k, x - 700 * k, y + 260, f"{c['ref']} · {_fmt(c['P'], 0)} kN", selc))
+            a(_etiquette(k, x - 700 * k, y + 260, f"{c['ref']} · {EC.saisie(c['P'])} kN", selc))
     # plateaux (objets séparés : glissement propre), aires efficaces, étiquettes des appuis
     for p in ctx.get("plateaux", []):
         x, y = v.s(p["x"], p["y"])
@@ -299,7 +300,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
             # l'engin, elle ne se glisse pas (le plateau, lui, se décale)
             a(f'<g class="ed" data-group="rep:{ap["ref"]}"><title>Appui {ap["ref"]} : clic = répartiteur (aucun, plateau, filière)</title>'
               f'<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="{NOIR}"/>'
-              + _etiquette(k, x - 700 * k, y + max(h / 2, 300) + 120, f"{ap['nom']} · {_fmt(ap['P'] * ap.get('phi', 1.0), 0)} kN", selc) + "</g>")
+              + _etiquette(k, x - 700 * k, y + max(h / 2, 300) + 120, f"{ap['nom']} · {EC.charge(ap['P'], ap.get('phi', 1.0))} kN", selc) + "</g>")
     # échelle graphique
     sx0, sy0 = OX, OY + v.H + (280 if v.sens == 1 else 1000)
     a(f'<rect x="{sx0}" y="{sy0}" width="1000" height="70" fill="{NOIR}"/><rect x="{sx0 + 1000}" y="{sy0}" width="1000" height="70" fill="white" stroke="{NOIR}" {NS}/>')
@@ -332,7 +333,7 @@ def coupe(ctx: Dict) -> str:
     xs = [x3 - bu - 4, x3, x3 + bu + 4]
     if tc > 0:
         a(f'<rect x="{xs[0]:.0f}" y="{yt - tc:.0f}" width="{3 * bu + 8:.0f}" height="{tc:.0f}" fill="url(#cpc_hb)" stroke="{NOIR}" stroke-width="1"/>')
-        a(f'<text x="{xs[0] + 4:.0f}" y="{yt - tc - 6:.0f}" font-size="15" fill="{GRIS}">couche de compression {ctx["chape"] * 1e3:.0f}</text>')
+        a(f'<text x="{xs[0] + 4:.0f}" y="{yt - tc - 6:.0f}" font-size="15" fill="{GRIS}">couche de compression {EC.saisie(ctx["chape"] * 1e3)}</text>')
     for k, (x0, nom) in enumerate(zip(xs, noms)):
         fill = ROUGE_F if k == 1 and ctx.get("taux", 0) > 1 else (ORANGE_F if k == 1 and ctx.get("taux", 0) >= 0.85 else "white")
         if ctx["type"] == "hourdis":
@@ -352,12 +353,12 @@ def coupe(ctx: Dict) -> str:
     if ctx.get("plateau"):
         A, t = ctx["plateau"]["A"] * sc, max(ctx["plateau"]["t"] * sc, 4)
         a(f'<rect x="{xc - A / 2:.0f}" y="{top - t:.0f}" width="{A:.0f}" height="{t:.0f}" fill="url(#cpc_hc)" stroke="{NOIR}" stroke-width="1"/>')
-        a(f'<text x="{xc + A / 2 + 10:.0f}" y="{top - 4:.0f}" font-size="15" fill="{GRIS}">plateau {ctx["plateau"]["A"]:.0f} × {ctx["plateau"]["t"]:.0f}</text>')
+        a(f'<text x="{xc + A / 2 + 10:.0f}" y="{top - 4:.0f}" font-size="15" fill="{GRIS}">plateau {EC.saisie(ctx["plateau"]["A"])} × {EC.saisie(ctx["plateau"]["t"])}</text>')
         top -= t
     sa = ctx["semelle"] * 1e3 * sc
     a(f'<rect x="{xc - sa / 2:.0f}" y="{top - 14:.0f}" width="{sa:.0f}" height="14" fill="{NOIR}"/>')
     a(f'<line x1="{xc}" y1="{top - 86:.0f}" x2="{xc}" y2="{top - 26:.0f}" stroke="{NOIR}" stroke-width="2" marker-end="url(#cpc_tk)"/>')
-    a(f'<text x="{xc + 10:.0f}" y="{top - 58:.0f}" font-size="17" font-weight="600" fill="{NOIR}">{_fmt(ctx["P"], 0)} kN</text>')
+    a(f'<text x="{xc + 10:.0f}" y="{top - 58:.0f}" font-size="17" font-weight="600" fill="{NOIR}">{EC.charge(ctx["P_saisi"], ctx["phi"])} kN</text>')
     if ctx.get("a_eff"):
         e = ctx["a_eff"] * 1e3 * sc / 2
         for sg in (-1, 1):
@@ -366,10 +367,10 @@ def coupe(ctx: Dict) -> str:
         a(f'<text x="{xc}" y="{yt + h + 48:.0f}" font-size="16" fill="{BLEU}" text-anchor="middle">aire efficace {ctx["a_eff"] * 1e3:.0f} mm · diffusion à 45° jusqu\'au plan moyen</text>')
     xr = xs[2] + bu + 14
     a(f'<line x1="{xr:.0f}" y1="{yt}" x2="{xr:.0f}" y2="{yt + h:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#cpc_tk)" marker-end="url(#cpc_tk)"/>')
-    a(f'<text x="{xr + 8:.0f}" y="{yt + h / 2 + 4:.0f}" font-size="15" fill="#374151">{ctx["h"] * 1e3:.0f}</text>')
+    a(f'<text x="{xr + 8:.0f}" y="{yt + h / 2 + 4:.0f}" font-size="15" fill="#374151">{EC.saisie(ctx["h"] * 1e3)}</text>')
     if tc > 0:
         a(f'<line x1="{xr:.0f}" y1="{yt - tc:.0f}" x2="{xr:.0f}" y2="{yt}" stroke="#374151" stroke-width="1" marker-start="url(#cpc_tk)" marker-end="url(#cpc_tk)"/>')
-        a(f'<text x="{xr + 8:.0f}" y="{yt - tc / 2 + 4:.0f}" font-size="15" fill="#374151">{ctx["chape"] * 1e3:.0f}</text>')
+        a(f'<text x="{xr + 8:.0f}" y="{yt - tc / 2 + 4:.0f}" font-size="15" fill="#374151">{EC.saisie(ctx["chape"] * 1e3)}</text>')
     a("</svg>")
     return "\n".join(s)
 
@@ -400,6 +401,6 @@ def balayage(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float
     a(f'<text x="{x0}" y="{y0 - 12}" font-size="11" fill="#374151">Taux du système selon la position x de l\'engin (m) — vert ≤ 100 %, rouge au-delà</text>')
     if pire:
         a(f'<text x="{x1}" y="{y1 + 34}" font-size="11" fill="{ROUGE}" font-weight="700" text-anchor="end">pire : x = {_fmt(pire["x"])} m · {pire["taux"] * 100:.0f} %</text>')
-    a(f'<text x="{x0}" y="{y1 + 34}" font-size="11" fill="{BLEU}" font-weight="700">position actuelle x = {_fmt(x_actuel)} m</text>')
+    a(f'<text x="{x0}" y="{y1 + 34}" font-size="11" fill="{BLEU}" font-weight="700">position actuelle x = {EC.saisie(x_actuel, 2)} m</text>')
     a("</svg>")
     return "\n".join(s)

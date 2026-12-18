@@ -713,7 +713,7 @@ MUTATIONS = [
     ("f_y d'un profilé à son âme", "        ep = BIB.paroi_profil(BIB.profils()[profil])\n", "        ep = BIB.profils()[profil][\"tw\"]\n"),
     ("barres : l'attention n'est plus chiffrée", 'v["statut"] in ("ok", "attention", "nok")]', 'v["statut"] in ("ok", "nok")]'),
     ("total : les étançons oubliés", 'else c.get("P", 0.0) for c', 'else 0.0 for c'),
-    ("résumé : la chape en cm", "h['chape']['epaisseur'] * 1e3:.0f} mm", "h['chape']['epaisseur'] * 1e2:.0f} mm"),
+    ("résumé : la chape en cm", "EC.saisie(h['chape']['epaisseur'] * 1e3)} mm", "EC.saisie(h['chape']['epaisseur'] * 1e2)} mm"),
     ("annexe C : la virgule décimale refusée (l'ancienne lecture)", 'parts[int(m.group(1))] = float(m.group(2).replace(",", "."))',
      'parts[int(m.group(1))] = float(m.group(2))'),
     ("appuis : l'élément pris à droite (y0 < y ≤ y1)", 'if x["y0"] <= e.y < x["y1"]', 'if x["y0"] < e.y <= x["y1"]'),

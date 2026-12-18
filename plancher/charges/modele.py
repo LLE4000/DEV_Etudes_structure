@@ -82,7 +82,9 @@ class Chape:
         if self.fck_t < self.fck_exigee:
             return f"f_ck(t) = {nb(self.fck_t)} MPa < {nb(self.fck_exigee)} MPa exigés"
         if e_min is not None and self.epaisseur < e_min - 1e-9:
-            return f"épaisseur {self.epaisseur * 1e3:.0f} mm < {e_min * 1e3:.0f} mm des valeurs du fabricant"
+            # (lot DH, K5.3c : deux SAISIES relues telles que saisies — 49,5 mm s'écrivait « 50 mm < 50 mm »)
+            from .ecriture import saisie
+            return f"épaisseur {saisie(self.epaisseur * 1e3)} mm < {saisie(e_min * 1e3)} mm des valeurs du fabricant"
         return ""
 
 

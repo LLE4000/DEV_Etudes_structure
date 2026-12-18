@@ -173,7 +173,7 @@ def _tableau_bibliotheque(gabarits: Dict[str, Dict], dispo: Dict[str, Dict], hou
     l'onglet Méthode de l'écran d'origine, avec la vignette de chaque engin."""
     lignes = []
     for nom, g in gabarits.items():
-        app = ", ".join(f"{a['nom']} ({C.nb(a['dx'])} ; {C.nb(a['dy'])}) m {C.fr(a['a'] * 1e3, 0)} × {C.fr(a['b'] * 1e3, 0)}" for a in g["appuis"])
+        app = ", ".join(f"{a['nom']} ({C.nb(a['dx'])} ; {C.nb(a['dy'])}) m {C.saisie(a['a'] * 1e3)} × {C.saisie(a['b'] * 1e3)}" for a in g["appuis"])
         typ = f"engin · {g.get('type_appuis', '')}" + (" · générique" if g.get("generique") else " · fiche du fichier")
         lignes.append((f'<span class="chp-pic">{pictogramme(g, 60, 38)}</span>', nom, typ, app, g.get("source") or "—"))
     for nom, d in dispo.items():
@@ -181,7 +181,7 @@ def _tableau_bibliotheque(gabarits: Dict[str, Dict], dispo: Dict[str, Dict], hou
             # lot B (brief v12 § 19.2) : une donnée illisible d'une fiche (fichier modifié à la main : f = « abc ») est écrite
             # telle quelle, entre guillemets — la vue s'affiche (elle levait ValueError et l'écran entier tombait)
             f = f"f = {_nombre(d['f'], C.nb)} MPa" if d.get("f") else "f à renseigner"
-            dims = " × ".join(_nombre(d.get(k, 0), lambda x: C.fr(x, 0)) for k in ("A", "Bp", "t"))
+            dims = " × ".join(_nombre(d.get(k, 0), C.saisie) for k in ("A", "Bp", "t"))
             lignes.append(("", nom, f"plateau · {d.get('origine', '')}", f"{dims} mm · {f}", d.get("source") or "—"))
         elif d.get("origine") == "fiche":
             sec = d.get("section", {})
@@ -234,12 +234,23 @@ def _puce(t: Optional[float], statut: str = "ok") -> str:
     return C.chip(C.pct(t), niv)
 
 
-def _val(x) -> str:
+def _val(x, saisie: bool = False) -> str:
+    """Un nombre d'une ligne de vérification : deux décimales sous 10, une au-delà ; une valeur SAISIE (``saisie``, que le
+    moteur nomme : R_saisie, adm_saisie) au moins à cette précision, telle que l'état la garde (C.saisie ; lot DH, K5.3c)."""
     if x is None:
         return "—"
     if isinstance(x, (int, float)):
-        return "∞" if x == float("inf") else C.fr(x, 2 if abs(x) < 10 else 1)
+        if x == float("inf"):
+            return "∞"
+        nd = 2 if abs(x) < 10 else 1
+        return C.saisie(x, nd, 3) if saisie else C.fr(x, nd)
     return C.esc(x)
+
+
+def _adm(e: Dict, cle: str) -> str:
+    """La résistance d'un élément (une décimale) : la SAISIE du catalogue d'un hourdis telle que l'état la garde (le moteur
+    la nomme « adm_saisie »), la résistance CALCULÉE d'une bande de dalle comme un résultat."""
+    return C.saisie(e[cle], 1, 3) if e.get("adm_saisie") else C.fr(e[cle], 1)
 
 
 def vue_detail(res: Dict, typ: str, nature: str = "service") -> str:
@@ -251,8 +262,8 @@ def vue_detail(res: Dict, typ: str, nature: str = "service") -> str:
         # les noms de ce qui est comparé (audit du 28/11/2026, F12 : « M | M_adm » même pour un hourdis jugé M_Ed ≤ M_Rd)
         lm, lmr, lv, lvr = (x.replace("_", "<sub>", 1) + "</sub>" if "_" in x else x for x in MET.libelles_efforts(typ, nature))
         lignes = "".join(
-            f'<tr><td class="nm">{C.esc(e["nom"])}</td><td class="n">{C.fr(e["M_max"], 1)}</td><td class="n">{C.fr(e["M_adm"], 1)}</td>'
-            f'<td class="n">{_puce(e["taux_M"])}</td><td class="n">{C.fr(e["V_max"], 1)}</td><td class="n">{C.fr(e["V_adm"], 1)}</td>'
+            f'<tr><td class="nm">{C.esc(e["nom"])}</td><td class="n">{C.fr(e["M_max"], 1)}</td><td class="n">{_adm(e, "M_adm")}</td>'
+            f'<td class="n">{_puce(e["taux_M"])}</td><td class="n">{C.fr(e["V_max"], 1)}</td><td class="n">{_adm(e, "V_adm")}</td>'
             f'<td class="n">{_puce(e["taux_V"])}</td><td>{C.esc(e["gouverne"])}</td></tr>' for e in res["elements"])
         out += (f'<h4>Par {"élément" if typ == "hourdis" else "bande de 1 m"}</h4><table class="vtab chp-tab"><thead><tr><th>Élément</th>'
                 f'<th class="n">{lm} ({u[0]})</th><th class="n">{lmr}</th><th class="n">η<sub>M</sub></th><th class="n">{lv} ({u[1]})</th>'
@@ -272,7 +283,7 @@ def vue_detail(res: Dict, typ: str, nature: str = "service") -> str:
         lignes = ""
         for v in vs:
             u = f' {v["unite"]}' if v.get("unite") and v["E"] is not None else ""
-            lignes += (f'<tr><td class="nm">{C.esc(_fr_txt(v["objet"]))}</td><td class="n">{_val(v["E"])}{C.esc(u)}</td><td class="n">{_val(v["R"])}{C.esc(u) if v["R"] is not None else ""}</td>'
+            lignes += (f'<tr><td class="nm">{C.esc(_fr_txt(v["objet"]))}</td><td class="n">{_val(v["E"])}{C.esc(u)}</td><td class="n">{_val(v["R"], v.get("R_saisie", False))}{C.esc(u) if v["R"] is not None else ""}</td>'
                        f'<td class="n">{_puce(v["taux"], v["statut"])}</td></tr>')
         out += (f'<table class="vtab chp-tab"><thead><tr><th>Objet</th><th class="n">E (effet)</th><th class="n">R (résistance)</th>'
                 f'<th class="n">η</th></tr></thead><tbody>{lignes}</tbody></table>')

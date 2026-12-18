@@ -80,7 +80,10 @@ EFFORTS_PROFIL = r"efforts/(?:service|elu)/(?:N|My|Mz|Vz|Vy)|cas/#/N"
 #  Les efforts SAISIS des assemblages — efforts de la note, combinaisons — n'y entrent que pour leurs substitutions : leurs
 #  lignes « Ed ≤ Rd » restent jugées.)
 EFFORTS_ASSEMBLAGES = r"v/(?:[HMNTV]_Ed|M[xy]_Ed|V[xy]_Ed|combis/#/[MNV])"
-EFFORTS_SUBSTITUES = (("profil", EFFORTS_PROFIL), ("assemblages", EFFORTS_ASSEMBLAGES))
+# les CHARGES saisies du plancher (P d'un étançon ou d'un appui d'engin, p d'une file d'étais, q d'un stock, charges
+# présentes) : la substitution du poinçonnement (« v Ed = β·γ Q·P/(u 1·d) = 1 × 1,5 × 20,13 × 10³ / (2 736 × 170) »)
+EFFORTS_PLANCHER = r"charges/#/(?:P(?:/#)?|p|q)|plancher/q_presentes"
+EFFORTS_SUBSTITUES = (("profil", EFFORTS_PROFIL), ("assemblages", EFFORTS_ASSEMBLAGES), ("plancher", EFFORTS_PLANCHER))
 # le voisinage d'une substitution : le nombre pris dans une formule — un opérateur (ou « = », « ( », « ; ») AVANT lui et un
 # opérateur APRÈS, ou un opérateur d'un côté au bout de la ligne. Ni un libellé (« NEd 300 · Mx 50 · My 30 », « E1 · 45 kN » :
 # le « · » entre deux espaces sépare, seul le « · » collé multiplie), ni la ligne d'une vérification (« Cisaillement brut
@@ -110,10 +113,33 @@ JUSTIFIES = [
     ("age", "temperature/T", r"^(?:T moy|C min|C max|durcissement moyen)$",
      "la SYNTHÈSE de l'historique de température (moyenne, minimum, maximum, température moyenne de durcissement) : des "
      "valeurs CALCULÉES, égales à la saisie quand la température est constante"),
-    # (lot DH, part B, 16/12/2026 : le maximum EXACT de M_Ed, K7.2)
-    ("plancher", "charges/#/x", r"(?:^|\s)en x$",
-     "l'abscisse « en x = … » de la section du moment MAXIMAL : une position CALCULÉE — à la charge quand le maximum y "
-     "tombe, là où l'effort tranchant s'annule entre deux charges sinon (K7.2) ; égale à la saisie seulement dans le premier cas"),
+    # (lot DH, K5.3c, 18/12/2026) les valeurs CALCULÉES du plancher égales à une saisie
+    ("plancher", "charges/#/P", r"^objet s$",
+     "le TOTAL de l'en-tête des vues (« 1 objet(s) · 30 kN d'engins et d'étançons ») : une SOMME calculée, écrite à "
+     "l'entier comme sur l'écran d'origine ; égale à la saisie quand une seule charge est posée",
+     r"objet\(s\) · ⟦⟧ kN d'engins"),
+    ("plancher", "plancher/hourdis/b_element", r"^Q (?:q·b|L)$",
+     "la charge linéique w_Q = q·b d'un élément de hourdis, son résultat (« w Q = q·b = 1 × 1,205 = 1,21 kN/m ») et sa "
+     "substitution (« V Q = w Q·L/2 = 1,21 × 7,2 / 2 ») : un PRODUIT calculé, écrit comme un résultat ; égal à la "
+     "largeur b quand q = 1 kN/m²",
+     r"q·b = [^⟦]*= ⟦⟧ kN/m|w Q ·L/2 = ⟦⟧ ×"),
+    ("plancher", r"charges/#/(?:x|y|P(?:/#)?)", r"",
+     "la position et la charge d'une EMPREINTE APRÈS RÉPARTITION, une ligne des deux tableaux du modèle — les charges "
+     "concentrées d'un élément de hourdis (« x m · P kN · M kN·m »), les largeurs b m, b v de la dalle (« x m · y m · P kN · "
+     "t y m … ») : le modèle CALCULÉ du moteur (parts de l'annexe C, levier sur deux éléments, plateau, filière, P·φ), écrit "
+     "comme un résultat ; égal à la saisie pour un étançon posé sans répartiteur, φ = 1",
+     r"⟦⟧ m (?:[\d,–]+ m )?[\d  ,]+ kN|m ⟦⟧ m [\d  ,]+ kN|m ⟦⟧ kN [\d  ,−-]+ (?:kN·m|m)"),
+] + [
+    # (lot DH, K5.3c, 18/12/2026) l'abscisse d'un AUTRE objet : un étançon posé SUR une filière a l'abscisse de la filière ;
+    # le message « hors de la filière », paru sous une sonde, décale le rang des « en x » de la page 1 de la note, et le
+    # nombre lu à ce rang est l'abscisse de l'autre objet, écrite comme SA saisie (le voisinage dit lequel). Elle remplace
+    # l'entrée « en x » de la part B (16/12/2026, « la position CALCULÉE du moment maximal ») : cette position s'écrit à
+    # l'écran comme la saisie (« M P en x = 2,005 m », trois décimales) et n'excusait rien ; elle taisait ce lieu-ci.
+    ("plancher", gabarit, r"(?:^|\s)en x$",
+     f"l'abscisse d'un AUTRE objet ({autre}), écrite comme sa propre saisie : l'étançon posé sur la filière a la même "
+     "abscisse qu'elle, et le message « hors de la filière » paru sous la sonde décale le rang des « en x »", voisinage)
+    for gabarit, autre, voisinage in (("charges/#/x", "la filière, dans le message « hors de la filière »", r"filière en x = ⟦⟧"),
+                                      ("filieres/#/x", "une charge, dans la liste des charges", r"en x ⟦⟧, y"))
 ]
 
 
@@ -133,6 +159,14 @@ def justifie(module: str, gabarit: str, mots: str, voisinage: str = ""):
 # les départs EN PLUS de la note neuve et des cas de référence : un champ qui n'existe que dans une variante
 # (module → [(nom, cas de référence de départ, pas ajoutés)])
 DEPARTS_EN_PLUS = {
+    # (lot DH, K5.3c, 18/12/2026 — un angle mort : l'entraxe des étais n'existe qu'avec des étais, et aucun départ n'en
+    # posait ; ses lieux — « portée réduite à 4,20 m », L_ét — n'étaient jamais relus)
+    "plancher": [("prédalle à chape durcie, étais à 4,2 m, étançon de 20 kN en x = 2 m",
+                  "exemple prédalle sans chape durcie (refus P-7)",
+                  [{"action": "modifier", "chemin": ["plancher", "predalle", "chape_durcie"], "valeur": True},
+                   {"action": "modifier", "chemin": ["plancher", "predalle", "portee_etayee"], "valeur": "4,2"},
+                   {"action": "modifier", "chemin": ["charges", "0", "x"], "valeur": "2"},
+                   {"action": "modifier", "chemin": ["charges", "0", "P"], "valeur": "20"}])],
     # (constat de relecture du 16/12/2026) le choix de profilé : des débords et des efforts NON NULS — la cote d'un débord
     # n'existe pas à débord nul, un effort nul n'a pas d'écho
     "profil": [("R2 avec un débord de 0,5 m de chaque côté",

@@ -592,6 +592,76 @@ essai("PL-E14 · une source qui finit par un point : avant « …p. 30.. » dans
 essai("PL-E14 · légende du pied : avant « tranchant 100 % » écrit en dur → après la part RETENUE (0,7 → « tranchant 70 % … »)",
       lambda: ("tranchant 70 % sur l'élément chargé" in NT.legende(0.7) and "tranchant 100 % sur l'élément chargé" in NT.legende(1.0), ""))
 
+# ------------------------------------------------------------------ K5.3c · la saisie relue telle que saisie
+print("\n=== K5.3c · la saisie relue telle que saisie (écran, note) ===")
+# (lot DH, K5.3c : chaque saisie se relit TELLE QUE SAISIE — C.saisie à l'écran, ecriture.saisie dans le moteur et la
+#  note. La garde des saisies, tests/test_saisies_relues.py, juge chaque lieu qui RÉPÈTE une saisie ; une longueur saisie
+#  en mètres et écrite en millimètres — h, d, chape : « 0,2 » n'a pas d'écho dans « 200 mm » — lui échappe (un champ
+#  SANS ÉCHO) : ces états provoqués la relisent, écran et note.)
+from plancher.charges import ecriture as EC  # noqa: E402
+
+
+def k53c_copie():
+    """ecriture.saisie (le moteur et la note) est la copie NOMMÉE de C.saisie(x, nd, 3) (l'écran) : valeur par valeur."""
+    vals = (0, 1, -1, 0.5, 0.2, 0.2005, 1.205, 3.605, 6.705, 7.325, 30.125, 45, 1234.5, 12345.678, 0.0005, 2.0049999,
+            -20, -0.125, 1e-7, 210000, 0.333333, 1 / 3, 99.9995, 170.5, 50.5, float("nan"), float("inf"), None)
+    ecarts = [(x, nd, EC.saisie(x, nd), W.C.saisie(x, nd, 3)) for x in vals for nd in (0, 1, 2)
+              if EC.saisie(x, nd) != W.C.saisie(x, nd, 3)]
+    return not ecarts, ecarts[:4]
+
+
+essai("K5.3c · ecriture.saisie (moteur, note) = C.saisie(x, nd, 3) (écran) : une copie NOMMÉE, liée valeur par valeur",
+      k53c_copie)
+
+
+def _lu_ecran(e) -> str:
+    """Le texte de l'écran d'une note (résultat, fenêtres, données, en-têtes et dessins des vues), balises ôtées."""
+    r = W.resultat(e)
+    h = " ".join(v for v in (r.get("resultat"), r.get("volets"), r.get("donnees"), r.get("phrase")) if isinstance(v, str))
+    h += " " + " ".join(v.get("entete", "") + " " + v.get("svg", "") for v in (r.get("vues") or []) if isinstance(v, dict))
+    return " ".join(re.sub(r"<[^>]+>", " ", h).replace("&nbsp;", " ").replace("\u00a0", " ").replace("\u202f", " ").split())
+
+
+def _provoque(exemple, *faits):
+    e = W.exemple(exemple)
+    W._faire(e, *faits)
+    return _lu_ecran(e), " ".join(_pages(e))
+
+
+# (état provoqué, ce que l'écran et la note écrivent ; ce qu'ils n'écrivent plus)
+ETATS_K53C = (
+    ("dalle, h = 0,2005 m et d = 0,1705 m", "dalle", ((["plancher", "dalle", "h"], "0,2005"), (["plancher", "dalle", "d"], "0,1705")),
+     ("h = 200,5 mm", "d = 170,5 mm"), ("h 200,5 mm", "d 170,5 mm"), (r"\bd = 171 mm", r"\bh = 20[01] mm")),
+    ("hourdis, h = 0,2005 m", "hourdis", ((["plancher", "hourdis", "h"], "0,2005"),), (), ("h 200,5 mm",), (r"\bh 20[01] mm",)),
+    ("hourdis, chape de 0,0505 m", "hourdis", ((["plancher", "hourdis", "chape", "oui"], True),
+                                              (["plancher", "hourdis", "chape", "epaisseur"], "0,0505")),
+     ("couche de compression 50,5 mm",), ("couche de compression 50,5 mm",), (r"compression 5[01] mm",)),
+    ("hourdis, filière de 3,605 m", "hourdis", ((["filieres", 0, "longueur"], "3,605"),), ("L = 3,605 m",),
+     ("F1 = HEB 140 × 3,605 m",), (r"× 3,6[01] m",)),
+    ("hourdis, portée L = 7,325 m", "hourdis", ((["plancher", "L"], "7,325"),), ("L = 7,325 m",), ("L 7,325 m",),
+     (r"\bL = 7,3[23] m", r"\bL 7,3[23] m")),
+    ("prédalle à chape durcie, étais à 4,205 m", "predalle",
+     ((["plancher", "predalle", "chape_durcie"], True), (["plancher", "predalle", "portee_etayee"], "4,205"),
+      (["charges", 0, "x"], "2"), (["charges", 0, "P"], "20")),
+     ("portée réduite à 4,205 m",), ("portée réduite à 4,205 m",), (r"réduite à 4,2[01] m",)),
+)
+
+
+def k53c_etats():
+    vus = {}
+    for nom, ex, faits, a_ecran, a_note, jamais in ETATS_K53C:
+        ecr, note = _provoque(ex, *faits)
+        manque = [t for t in a_ecran if t not in ecr] + [t for t in a_note if t not in note]
+        reste = [m for m in jamais if re.search(m, ecr) or re.search(m, note)]
+        if manque or reste:
+            vus[nom] = (manque, reste)
+    return not vus, vus
+
+
+essai("K5.3c · une saisie en mètres écrite en millimètres (h, d, chape), une longueur, une portée, l'entraxe des étais : "
+      "avant « d = 171 mm » (0,1705 m), « F1 = HEB 140 × 3,60 m » (3,605 m) → après « d = 170,5 mm », « × 3,605 m », "
+      "à l'écran et dans la note", k53c_etats)
+
 # ------------------------------------------------------------------ PL-E15 · messages en anglais ou trompeurs
 print("\n=== PL-E15 · messages lisibles ===")
 essai("PL-E15 · ouvrir « {pas du json » : avant « Expecting property name enclosed in double quotes… » → après « Fichier "

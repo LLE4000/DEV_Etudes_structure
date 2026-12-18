@@ -32,6 +32,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from plancher.charges import bibliotheque as BIB
 from plancher.charges import diffusion as DF
+from plancher.charges import ecriture as EC
 from plancher.charges import etat as ET
 from plancher.charges import methode as MET
 from plancher.charges import operations as OP
@@ -1185,7 +1186,7 @@ def _sec_charges(etat: Dict, cas: Dict, index: Optional[Dict]) -> str:
                           ("charge p", _num(["charges", i, "p"], c["p"], "kN/m")))
             corps += _trio(("longueur", _num(["charges", i, "longueur"], c["longueur"], "m")),
                            ("orientation", C.choix(["charges", i, "orientation"], c.get("orientation", "y"), ORIENT_CHARGE)))
-            corps += C.aide(f"Largeur de contact {C.fr(c['largeur'] * 1e3, 0)} mm ; découpée en charges de 0,25 m au plus.")
+            corps += C.aide(f"Largeur de contact {C.saisie(c['largeur'] * 1e3)} mm ; découpée en charges de 0,25 m au plus.")
         else:
             titre = "Stock"
             corps = _trio(("x (coin)", _num(["charges", i, "x0"], c["x0"], "m", dec=3)), ("y (coin)", _num(["charges", i, "y0"], c["y0"], "m", dec=3)),
@@ -1364,7 +1365,7 @@ def formulaire(etat: Dict, calc: Dict) -> str:
                        _sec_hourdis(etat, cas), False, "ho")
     else:
         d = pl[t]
-        s2 = C.section(2, TYPES_COURTS[t], f"{C.esc(d['beton'])} · h {C.fr(d['h'] * 1e3, 0)} mm · A<sub>s</sub> {C.fr(d['As_inf'], 0)} mm²/m",
+        s2 = C.section(2, TYPES_COURTS[t], f"{C.esc(d['beton'])} · h {C.saisie(d['h'] * 1e3)} mm · A<sub>s</sub> {C.saisie(d['As_inf'])} mm²/m",
                        _sec_dalle(cas), False, "da")
     nf = len(cas.get("filieres", []))
     np_ = sum(1 for r in cas["repartiteurs"].values() if r["type"] == "plateau")
@@ -1386,7 +1387,7 @@ def formulaire(etat: Dict, calc: Dict) -> str:
 def _dims(c: Dict) -> str:
     """« · Hourdis · 6,00 m » : ce qu'on lit d'un cas dans la liste de la note (HTML)."""
     pl = c["plancher"]
-    return f"· {TYPES_COURTS[pl['type']]} · {C.fr(pl['L'], 2)}{C.NBSP}m"
+    return f"· {TYPES_COURTS[pl['type']]} · {C.saisie(pl['L'], 2, 3)}{C.NBSP}m"
 
 
 def arbre(etat: Dict, calc: Dict) -> str:
@@ -1423,6 +1424,15 @@ def _r(x, u: str = "") -> str:
     """Un RÉSULTAT écrit à la précision d'usage de son unité, l'unité à la suite."""
     s = _v(x, u)
     return f"{s}{C.NBSP}{u}" if u and s not in ("—", "∞") else s
+
+
+def _s(x, u: str = "") -> str:
+    """Une valeur SAISIE (lot DH, K5.3c) : au moins la précision d'usage de son unité, telle que l'état la garde (C.saisie :
+    « 51,125 kN·m » et non « 51,13 kN·m ») ; l'unité à la suite."""
+    if x is None:
+        return "—"
+    s = C.saisie(x, _nd(x, u), 3)
+    return f"{s}{C.NBSP}{u}" if u and s not in ("—", "") else s
 
 
 def _pc100(x: float) -> str:
@@ -1488,40 +1498,43 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
     écrivent. Les valeurs sont celles que le moteur a nommées (E, R)."""
     fam, u, E, R, obj = v["famille"], v.get("unite", ""), v["E"], v["R"], v["objet"]
     rd = "Rd" if nature == "Rd" else "adm"
+    # (lot DH, K5.3c : la résistance que le moteur NOMME saisie — le catalogue d'un hourdis, M_cr, p_adm — se relit telle
+    #  que saisie ; l'effet et une résistance calculée gardent la règle d'un résultat)
+    wR = _s if v.get("R_saisie") else _r
     if fam == "flexion" and u == "kN·m":
         f = (f"M<sub>Ed</sub> = γ<sub>G</sub>·M<sub>G</sub> + γ<sub>Q</sub>·M<sub>Q</sub> ≤ M<sub>{rd}</sub>" if nature == "Rd"
              else "M<sub>G</sub> + M<sub>Q</sub> ≤ M<sub>adm</sub>")
-        return f, f"M<sub>Ed</sub> = {_r(E, u)}", f"M<sub>{rd}</sub> = {_r(R, u)}"
+        return f, f"M<sub>Ed</sub> = {_r(E, u)}", f"M<sub>{rd}</sub> = {wR(R, u)}"
     if fam == "tranchant" and u == "kN":
         return (f"V<sub>Ed</sub> = max(V<sub>A</sub> ; V<sub>B</sub>) ≤ V<sub>{rd}</sub>", f"V<sub>Ed</sub> = {_r(E, u)}",
-                f"V<sub>{rd}</sub> = {_r(R, u)}")
+                f"V<sub>{rd}</sub> = {wR(R, u)}")
     if fam == "flexion":
-        return ("M = M<sub>w</sub> + max Σ M<sub>P</sub>/b<sub>m</sub> ≤ M<sub>adm</sub>", f"M = {_r(E, u)}", f"M<sub>adm</sub> = {_r(R, u)}")
+        return ("M = M<sub>w</sub> + max Σ M<sub>P</sub>/b<sub>m</sub> ≤ M<sub>adm</sub>", f"M = {_r(E, u)}", f"M<sub>adm</sub> = {wR(R, u)}")
     if fam == "tranchant":
-        return ("V = V<sub>w</sub> + max Σ R/b<sub>v</sub> ≤ V<sub>adm</sub>", f"V = {_r(E, u)}", f"V<sub>adm</sub> = {_r(R, u)}")
+        return ("V = V<sub>w</sub> + max Σ R/b<sub>v</sub> ≤ V<sub>adm</sub>", f"V = {_r(E, u)}", f"V<sub>adm</sub> = {wR(R, u)}")
     if fam == "fissuration":
-        return "M<sub>G</sub> + M<sub>Q</sub> ≤ M<sub>cr</sub>", f"M<sub>ser</sub> = {_r(E, u)}", f"M<sub>cr</sub> = {_r(R, u)}"
+        return "M<sub>G</sub> + M<sub>Q</sub> ≤ M<sub>cr</sub>", f"M<sub>ser</sub> = {_r(E, u)}", f"M<sub>cr</sub> = {wR(R, u)}"
     if fam == "local":
         if obj.startswith("membrure"):
-            return "p = P / (a·b) ≤ p<sub>adm</sub>", f"p = {_r(E, u)}", (f"p<sub>adm</sub> = {_r(R, u)}" if R is not None else "non renseignée")
+            return "p = P / (a·b) ≤ p<sub>adm</sub>", f"p = {_r(E, u)}", (f"p<sub>adm</sub> = {wR(R, u)}" if R is not None else "non renseignée")
         if obj.startswith("pression localisée"):
-            return "γ<sub>Q</sub>·P ≤ F<sub>Rdu</sub> (6.63)", f"F<sub>Ed</sub> = {_r(E, u)}", f"F<sub>Rdu</sub> = {_r(R, u)}"
+            return "γ<sub>Q</sub>·P ≤ F<sub>Rdu</sub> (6.63)", f"F<sub>Ed</sub> = {_r(E, u)}", f"F<sub>Rdu</sub> = {wR(R, u)}"
         if obj.startswith("poinçonnement au nu"):
-            return "v<sub>Ed,0</sub> ≤ v<sub>Rd,max</sub>", f"v<sub>Ed,0</sub> = {_r(E, u)}", f"v<sub>Rd,max</sub> = {_r(R, u)}"
-        return "v<sub>Ed</sub> = β·V<sub>Ed</sub>/(u<sub>1</sub>·d) ≤ v<sub>Rd,c</sub>", f"v<sub>Ed</sub> = {_r(E, u)}", f"v<sub>Rd,c</sub> = {_r(R, u)}"
+            return "v<sub>Ed,0</sub> ≤ v<sub>Rd,max</sub>", f"v<sub>Ed,0</sub> = {_r(E, u)}", f"v<sub>Rd,max</sub> = {wR(R, u)}"
+        return "v<sub>Ed</sub> = β·V<sub>Ed</sub>/(u<sub>1</sub>·d) ≤ v<sub>Rd,c</sub>", f"v<sub>Ed</sub> = {_r(E, u)}", f"v<sub>Rd,c</sub> = {wR(R, u)}"
     if fam == "plateau":
         if u == "mm":
-            return "c = t·√(f / (3·p<sub>Ed</sub>)) ≤ c<sub>max</sub>", f"c = {_r(E, u)}", f"c<sub>max</sub> = {_r(R, u)}"
-        return "p ≤ p<sub>adm</sub> (déclarée)", f"p = {_r(E, u)}", f"p<sub>adm</sub> = {_r(R, u)}"
+            return "c = t·√(f / (3·p<sub>Ed</sub>)) ≤ c<sub>max</sub>", f"c = {_r(E, u)}", f"c<sub>max</sub> = {wR(R, u)}"
+        return "p ≤ p<sub>adm</sub> (déclarée)", f"p = {_r(E, u)}", f"p<sub>adm</sub> = {wR(R, u)}"
     if fam == "filiere":
         if E is None:
             return "—", "—", "—"
         return ("γ<sub>Q</sub>·M<sub>max</sub> ≤ W<sub>el</sub>·f<sub>y</sub>/γ<sub>M0</sub>", f"γ<sub>Q</sub>·M = {_r(gQ * E, 'kN·m')}",
-                f"M<sub>Rd</sub> = {_r(R, 'kN·m')}")
+                f"M<sub>Rd</sub> = {wR(R, 'kN·m')}")
     if fam == "joint":
         return ("γ<sub>Q</sub>·F ≤ R<sub>j</sub>·ℓ<sub>j</sub>", f"γ<sub>Q</sub>·F = {_r(gQ * E, 'kN')}",
-                f"R<sub>j</sub>·ℓ<sub>j</sub> = {_r(R, 'kN')}" if R is not None else "à transcrire")
-    return "—", _r(E, u), _r(R, u)
+                f"R<sub>j</sub>·ℓ<sub>j</sub> = {wR(R, 'kN')}" if R is not None else "à transcrire")
+    return "—", _r(E, u), wR(R, u)
 
 
 def _ligne_tab(v: Dict, nature: str, gQ: float, gov: bool = False, nom: str = "") -> Dict:
@@ -1547,12 +1560,13 @@ def _fx(sym: str, formule: str, valeurs: str, res: str, niveau: str = "") -> Dic
     return {"parts": parts, "res": res, "niveau": niveau}
 
 
-def _eta(sym: str, num: float, den: Optional[float], u: str, niv: Optional[str] = None) -> Dict:
-    """η = E / R = valeurs = taux (puce de couleur)."""
+def _eta(sym: str, num: float, den: Optional[float], u: str, niv: Optional[str] = None, saisie: bool = False) -> Dict:
+    """η = E / R = valeurs = taux (puce de couleur) ; ``saisie`` : R est une valeur SAISIE (le moteur la nomme : la résistance
+    du catalogue d'un hourdis, p_adm du fabricant), relue telle que saisie."""
     if not den:
         return _fx(sym, "", f"{_r(num, u)} / —", "non vérifié", "c")
     t = num / den
-    return _fx(sym, "", f"{_r(num, u)} / {_r(den, u)}", f"{C.pc(C.pct(t))} %", niv or C.niveau(t))
+    return _fx(sym, "", f"{_r(num, u)} / {(_s if saisie else _r)(den, u)}", f"{C.pc(C.pct(t))} %", niv or C.niveau(t))
 
 
 def _mini_table(tete: Sequence[str], lignes: List[Sequence[str]]) -> str:
@@ -1620,14 +1634,14 @@ def _hyps_communes(cas: Dict, calc: Dict) -> List[str]:
                if rh["nature"] == "Rd" else "valeurs <b>admissibles</b> de service · coefficients 1")
         return [f"<b>{C.esc(_court(pl.nom, 34))}</b> · {nat}",
                 f"L = {_d(pl.L)} m · {pl.n_elements} × b = {_d(pl.b_element)} m",
-                f"M<sub>{rd}</sub> = {_r(rh['M_Rd'], 'kN·m')} · V<sub>{rd}</sub> = {_r(rh['V_Rd'], 'kN')}"
+                f"M<sub>{rd}</sub> = {_s(rh['M_Rd'], 'kN·m')} · V<sub>{rd}</sub> = {_s(rh['V_Rd'], 'kN')}"
                 + (" · <b>avec chape</b>" if rh["M_avec_chape"] and rh["V_avec_chape"] else
                    " · M<sub>Rd</sub> <b>avec chape</b>, V<sub>Rd</sub> nu" if rh["M_avec_chape"] else
                    " · V<sub>Rd</sub> <b>avec chape</b>, M<sub>Rd</sub> nu" if rh["V_avec_chape"] else "")]
     rdl = RS.resistance_dalle(pl)
     L = pl.portee_calcul()
     return [f"<b>{TYPES_COURTS[pl.type]}</b> {C.esc(rdl['classe'])} · f<sub>yk</sub> = {_d(pl.fyk)} N/mm² · γ<sub>s</sub> = {_d(pl.gamma_s)}",
-            f"h = {_r(pl.h * 1e3, 'mm')} · d = {_r(pl.d * 1e3, 'mm')} · A<sub>s</sub> = {_r(pl.As_inf, 'mm²/m')}",
+            f"h = {_s(pl.h * 1e3, 'mm')} · d = {_s(pl.d * 1e3, 'mm')} · A<sub>s</sub> = {_s(pl.As_inf, 'mm²/m')}",
             f"L = {_d(L)} m" + (" (étais en place)" if L != pl.L else "") + f" · contraintes admissibles, charges de service"]
 
 
@@ -1657,7 +1671,7 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
         flex.append(_fx("M_Ed", "γ_G·M_G + γ_Q·M_Q", f"{_d(gG)} × {_r(e['M_G'])} + {_d(gQ)} × {_r(e['M_Q'])}", _r(e["M_max"], "kN·m")))
     else:
         flex.append(_fx("M_Ed", "M_G + M_Q", f"{_r(e['M_G'])} + {_r(e['M_Q'])}", _r(e["M_max"], "kN·m")))
-    flex.append(_eta("η_M", e["M_max"], e["M_adm"], "kN·m"))
+    flex.append(_eta("η_M", e["M_max"], e["M_adm"], "kN·m", saisie=e.get("adm_saisie", False)))
     VG, VQ = DF.tranchant_uniforme(e["w_g"], L), DF.tranchant_uniforme(e["w_q"], L)
     # Σ R : la part des charges concentrées dans la réaction (P-3), lue dans V_A et V_B du moteur (projection d'affichage)
     RA = (e["V_A"] - gG * VG) / gQ - VQ if gQ else 0.0
@@ -1671,13 +1685,13 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
               _fx("V_A", "γ_G·V_G + γ_Q·(V_Q + Σ R_A)", f"{_d(gG)} × {_r(VG)} + {_d(gQ)} × ({_r(VQ)} + {_r(RA)})", _r(e["V_A"], "kN")),
               _fx("V_B", "γ_G·V_G + γ_Q·(V_Q + Σ R_B)", f"{_d(gG)} × {_r(VG)} + {_d(gQ)} × ({_r(VQ)} + {_r(RB)})", _r(e["V_B"], "kN")),
               _fx("V_Ed", "max(V_A ; V_B)", f"max({_r(e['V_A'])} ; {_r(e['V_B'])})", _r(e["V_max"], "kN")),
-              _eta("η_V", e["V_max"], e["V_adm"], "kN")]
+              _eta("η_V", e["V_max"], e["V_adm"], "kN", saisie=e.get("adm_saisie", False))]
     # la même vérification lue PAR MÈTRE de largeur (demande de l'ingénieur du 11/11/2026 : « on utilise souvent ça ») :
     # efforts et résistances de l'élément divisés par sa largeur b — une projection d'affichage, le taux est le même
     par_m = [_fx("m_Ed", "M_Ed / b", f"{_r(e['M_max'])} / {_d(b)}", _r(e["M_max"] / b, "kN·m/m")),
-             _fx(f"m_{rd}", f"M_{rd} / b", f"{_r(e['M_adm'])} / {_d(b)}", _r(e["M_adm"] / b, "kN·m/m")),
+             _fx(f"m_{rd}", f"M_{rd} / b", f"{_s(e['M_adm'])} / {_d(b)}", _r(e["M_adm"] / b, "kN·m/m")),
              _fx("v_Ed", "V_Ed / b", f"{_r(e['V_max'])} / {_d(b)}", _r(e["V_max"] / b, "kN/m")),
-             _fx(f"v_{rd}", f"V_{rd} / b", f"{_r(e['V_adm'])} / {_d(b)}", _r(e["V_adm"] / b, "kN/m"))]
+             _fx(f"v_{rd}", f"V_{rd} / b", f"{_s(e['V_adm'])} / {_d(b)}", _r(e["V_adm"] / b, "kN/m"))]
     detail = (_groupe("Charges réparties", charges, '<div class="ck-t chp-sous">Charges concentrées portées par l\'élément</div>' + tab)
               + _groupe(f"Flexion · section x = {_d(x, 3)} m", flex)
               + _groupe("Tranchant aux appuis A et B", tranch, f'<div class="hint">{_texte_p3(p.part_tranchant_element, partage)}</div>')
@@ -1689,7 +1703,7 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
         # (lot DH, 16/12/2026 : le moment de service a SON maximum, à SA section — pas celle du maximum de calcul)
         detail += _groupe(f"Fissuration (information, P-11) · section x = {_d(e['x_ser'], 3)} m", [
             _fx("M_ser", "M_G + M_Q", f"{_r(e['M_G_ser'])} + {_r(e['M_Q_ser'])}", _r(fis["E"], "kN·m")),
-            _fx("η_cr", "M_ser / M_cr", f"{_r(fis['E'])} / {_r(fis['R'])}", f"{C.pc(C.pct(fis['taux']))} %", "c")])
+            _fx("η_cr", "M_ser / M_cr", f"{_r(fis['E'])} / {_s(fis['R'])}", f"{C.pc(C.pct(fis['taux']))} %", "c")])
     hyps = _hyps_communes(cas, calc) + [f"élément {C.esc(e['nom'])} : y de {_d(e['y0'], 3)} à {_d(e['y1'], 3)} m"]
     return _fenetre(f"el-{e['index']}", f"Élément {C.esc(e['nom'])}", f"cas {C.esc(cas['nom'])} · flexion et tranchant · M<sub>{rd}</sub>, V<sub>{rd}</sub> "
                     f"du catalogue", hyps, lignes, detail)
@@ -1707,7 +1721,7 @@ def _fen_dalle(cas: Dict, calc: Dict) -> str:
     d_mm, h_mm = pl.d * 1e3, pl.h * 1e3
     resist = [_fx("f_yd", "f_yk / γ_s", f"{_d(pl.fyk)} / {_d(pl.gamma_s)}", _r(rdl["fyd"], "N/mm²")),
               _fx("M_adm,b", "α_b·μ·b·d² / 10⁶", f"{_d(rdl['alpha_b'])} × {_d(rdl['mu'])} × 1000 × {_d(d_mm, 1)}² / 10⁶", _r(rdl["M_adm_beton"], "kN·m/m")),
-              _fx("M_adm,s", "A_s·f_yd·0,9·d / 10⁶", f"{_d(pl.As_inf, 1)} × {_v(rdl['fyd'], 'N/mm²')} × 0,9 × {_d(d_mm, 1)} / 10⁶", _r(rdl["M_adm_acier"], "kN·m/m")),
+              _fx("M_adm,s", "A_s·f_yd·0,9·d / 10⁶", f"{_d(pl.As_inf)} × {_v(rdl['fyd'], 'N/mm²')} × 0,9 × {_d(d_mm)} / 10⁶", _r(rdl["M_adm_acier"], "kN·m/m")),
               _fx("M_adm", "min(M_adm,b ; M_adm,s)", f"min({_r(rdl['M_adm_beton'])} ; {_r(rdl['M_adm_acier'])})", _r(rdl["M_adm"], "kN·m/m")),
               _fx("τ_adm,I", "0,016·f_ck,cube / 1,05", f"0,016 × {_d(rdl['fck_cube'])} / 1,05", _r(rdl["tau_adm_I"], "N/mm²")),
               _fx("V_adm", "τ_adm,I·0,75·b·h / 10³", f"{_v(rdl['tau_adm_I'], 'N/mm²')} × 0,75 × 1000 × {_d(h_mm, 1)} / 10³", _r(rdl["V_adm"], "kN/m"))]
@@ -1792,7 +1806,7 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
             e = pl.chape.epaisseur * 1e3 if pl.chape else 0.0
             fx = [_fx("p", "P / ((a + 2e)·(b + 2e))" if e else "P / (a·b)",
                       f"{_r(pt['P'])} × 10³ / ({_d(a + 2 * e, 1)} × {_d(b + 2 * e, 1)})", _r(v["E"], "N/mm²"))]
-            fx.append(_eta("η", v["E"], v["R"], "N/mm²") if v["R"] else
+            fx.append(_eta("η", v["E"], v["R"], "N/mm²", saisie=v.get("R_saisie", False)) if v["R"] else
                       _fx("p_adm", "", "", "répartiteur exigé" if v["statut"] == "nok" else "non renseignée", "r" if v["statut"] == "nok" else "c"))
             detail += _groupe(f"Membrure sous {C.esc(ref)}" + (f" · via {C.esc(_court(pt['repartiteur'] or '', 26))}" if pt.get("repartiteur") else ""), fx)
         else:
@@ -1828,13 +1842,13 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
                        _eta("η_0", po["v_Ed0"], po["v_Rd_max"], "N/mm²")]
             detail += _groupe(f"Sous {C.esc(ref)} · a × b = {_d(a, 1)} × {_d(b, 1)} mm", fx)
     if pl.type == "hourdis":
-        hyps = [f"p<sub>adm</sub> du fabricant : {_r(pl.p_loc_adm, 'N/mm²') if pl.p_loc_adm else 'non renseignée'} (P-5)",
-                ("diffusion à 45° dans la chape de " + _r(pl.chape.epaisseur * 1e3, "mm")) if pl.chape else "sans chape",
+        hyps = [f"p<sub>adm</sub> du fabricant : {_s(pl.p_loc_adm, 'N/mm²') if pl.p_loc_adm else 'non renseignée'} (P-5)",
+                ("diffusion à 45° dans la chape de " + _s(pl.chape.epaisseur * 1e3, "mm")) if pl.chape else "sans chape",
                 "P = charge de service × φ, sous l'aire efficace du répartiteur s'il y en a un"]
     else:
         hyps = [f"EN 1992-1-1 §6.7 et §6.4 · ELU, γ<sub>Q</sub> = {_d(p.gamma_Q)} sur la charge (P-9)",
                 f"γ<sub>c</sub> = {_d(p.gamma_c)} · α<sub>cc</sub> = {_d(p.alpha_cc)} · β = {_d(p.beta_poinconnement)}",
-                f"d = {_r(pl.d * 1e3, 'mm')} · ρ<sub>l</sub> = √(ρ<sub>ly</sub>·ρ<sub>lz</sub>) = √({_d(pl.rho_ly, 5)} × "
+                f"d = {_s(pl.d * 1e3, 'mm')} · ρ<sub>l</sub> = √(ρ<sub>ly</sub>·ρ<sub>lz</sub>) = √({_d(pl.rho_ly, 5)} × "
                 f"{_d(pl.rho_lz, 5)}) = {_d(pl.rho_l, 5)}",
                 "ρ<sub>lz</sub> en travers : " + ("20 % de ρ<sub>ly</sub>, le minimum que garantit la case « armature transversale "
                                                    "≥ 20 % »" if pl.armature_transversale_ok else "0, sans la case : v<sub>Rd,c</sub> = v<sub>min</sub>"),
@@ -1863,19 +1877,19 @@ def _fen_plateau(cas: Dict, calc: Dict) -> str:
             continue
         a, b = e.a * 1e3, e.b * 1e3
         if pla.rigide_declare:
-            fx = [_fx("a_eff × b_eff", "A × B (plaque déclarée rigide)", "", f"{_d(pla.A, 1)} × {_d(pla.Bp, 1)} mm"),
-                  _fx("p", "P / (A·B)", f"{_r(pt['P'])} × 10³ / ({_d(pla.A, 1)} × {_d(pla.Bp, 1)})", _r(pt["pression"], "N/mm²"))]
+            fx = [_fx("a_eff × b_eff", "A × B (plaque déclarée rigide)", "", f"{_d(pla.A)} × {_d(pla.Bp)} mm"),
+                  _fx("p", "P / (A·B)", f"{_r(pt['P'])} × 10³ / ({_d(pla.A)} × {_d(pla.Bp)})", _r(pt["pression"], "N/mm²"))]
         else:
             pEd = p.gamma_Q * pt["P"] * 1e3 / (v["a_eff"] * v["b_eff"])
             c_brut = RP.bande_c(pla.t, pla.f, pEd)
             fx = [_fx("p_Ed", "γ_Q·P / (a_eff·b_eff)", f"{_d(p.gamma_Q)} × {_r(pt['P'])} × 10³ / ({_v(v['a_eff'], 'mm')} × {_v(v['b_eff'], 'mm')})", _r(pEd, "N/mm²")),
-                  _fx("c", "t·√(f / (3·p_Ed))", f"{_d(pla.t, 1)} × √({_d(pla.f, 1)} / (3 × {_v(pEd, 'N/mm²')}))", _r(c_brut, "mm")),
+                  _fx("c", "t·√(f / (3·p_Ed))", f"{_d(pla.t)} × √({_d(pla.f)} / (3 × {_v(pEd, 'N/mm²')}))", _r(c_brut, "mm")),
                   (_fx("c_max", "min((A − 2|Δx| − a)/2 ; (B − 2|Δy| − b)/2)",
-                       f"min(({_d(pla.A, 1)} − {_d(2 * abs(pla.dx) * 1e3, 1)} − {_d(a, 1)})/2 ; ({_d(pla.Bp, 1)} − "
-                       f"{_d(2 * abs(pla.dy) * 1e3, 1)} − {_d(b, 1)})/2)", _r(v["R"], "mm")) if (pla.dx or pla.dy) else
-                   _fx("c_max", "min((A − a)/2 ; (B − b)/2)", f"min(({_d(pla.A, 1)} − {_d(a, 1)})/2 ; ({_d(pla.Bp, 1)} − {_d(b, 1)})/2)", _r(v["R"], "mm"))),
-                  _fx("a_eff", "a + 2·min(c ; c_max)", f"{_d(a, 1)} + 2 × {_r(v['E'])}", _r(v["a_eff"], "mm")),
-                  _fx("b_eff", "b + 2·min(c ; c_max)", f"{_d(b, 1)} + 2 × {_r(v['E'])}", _r(v["b_eff"], "mm")),
+                       f"min(({_d(pla.A)} − {_d(2 * abs(pla.dx) * 1e3)} − {_d(a)})/2 ; ({_d(pla.Bp)} − "
+                       f"{_d(2 * abs(pla.dy) * 1e3)} − {_d(b)})/2)", _r(v["R"], "mm")) if (pla.dx or pla.dy) else
+                   _fx("c_max", "min((A − a)/2 ; (B − b)/2)", f"min(({_d(pla.A)} − {_d(a)})/2 ; ({_d(pla.Bp)} − {_d(b)})/2)", _r(v["R"], "mm"))),
+                  _fx("a_eff", "a + 2·min(c ; c_max)", f"{_d(a)} + 2 × {_r(v['E'])}", _r(v["a_eff"], "mm")),
+                  _fx("b_eff", "b + 2·min(c ; c_max)", f"{_d(b)} + 2 × {_r(v['E'])}", _r(v["b_eff"], "mm")),
                   _fx("p", "P / (a_eff·b_eff)", f"{_r(pt['P'])} × 10³ / ({_v(v['a_eff'], 'mm')} × {_v(v['b_eff'], 'mm')})", _r(pt["pression"], "N/mm²"))]
         etat = "le plateau travaille en entier" if pt["complet"] else f"part efficace {C.pc(C.pct(v.get('part_efficace') or 0))} %"
         if pla.dx or pla.dy:
@@ -1998,20 +2012,21 @@ def _blocs_appuis(etat: Dict, cas: Dict, calc: Dict) -> List[Tuple[str, str, Opt
     els = {e["nom"]: e for e in res.get("elements", [])}
     out = []
 
-    def ligne(ref, nom, charge, el_nom, taux):
+    def ligne(ref, nom, P, phi, el_nom, taux):
         rp = cas["repartiteurs"].get(ref)
         piece = SANS if not rp else (_court(rp["nom"], 22) if rp["type"] == "plateau" else f"Filière {rp['id']}")
         el = els.get(el_nom)
         cal = (f"el-{el['index']}" if hourdis else "dalle") if el else ""
         niv = C.niveau(taux) if taux is not None else "c"
         porte = f"porté par {C.esc(el_nom)}" if el_nom else ""
-        return (_ligne(f"{nom} · {C.fr(charge, 0)}{C.NBSP}kN", porte, C.esc(piece), C.pct(taux) if taux is not None else None, niv, calcul=cal,
+        # (lot DH, K5.3c) la charge P·φ : la saisie P relue telle que saisie quand φ = 1, le produit sinon (un résultat)
+        return (_ligne(f"{nom} · {EC.charge(P, phi)}{C.NBSP}kN", porte, C.esc(piece), C.pct(taux) if taux is not None else None, niv, calcul=cal,
                        pk=f"rep-{refs.index(ref)}", texte="" if taux is not None else "—"), cal, taux)
     gabs = ET.gabarits(etat)
     for c in cas["charges"]:
         if c["type"] != "engin" or c["ref"] not in index["engins"]:
             continue
-        ls = [ligne(li["ref"], li["appui"], li["charge"], li["element"], li["taux"]) for li in OP.appuis_engin(cas, res, index, c["ref"])]
+        ls = [ligne(li["ref"], li["appui"], li["P"], li["phi"], li["element"], li["taux"]) for li in OP.appuis_engin(cas, res, index, c["ref"])]
         ts = [t for _, _, t in ls if t is not None]
         nom_engin = gabs[c["gabarit"]]["nom"].split(" · ")[0].split(" (")[0] if c.get("gabarit") in gabs else ""
         out.append((f"Appuis de {c['ref']}", "".join(h for h, _, _ in ls), max(ts) if ts else None, next((k for _, k, _ in ls if k), ""),
@@ -2024,7 +2039,7 @@ def _blocs_appuis(etat: Dict, cas: Dict, calc: Dict) -> List[Tuple[str, str, Opt
             # audit du 28/11/2026 (PL-E13) : l'élément du moteur (element_de inclut le bord y = B), comme la coupe
             el_obj = calc["plancher"].element_de(e.y)
             el = next((x for x in res.get("elements", []) if el_obj is not None and x["index"] == el_obj.index), None)
-            ls.append(ligne(c["ref"], c["ref"], e.P * e.phi, el["nom"] if el else None, el["taux"] if el else None))
+            ls.append(ligne(c["ref"], c["ref"], e.P, e.phi, el["nom"] if el else None, el["taux"] if el else None))
         ts = [t for _, _, t in ls if t is not None]
         out.append(("Étançons", "".join(h for h, _, _ in ls), max(ts) if ts else None, next((k for _, k, _ in ls if k), ""),
                     f"{len(tours)} étançon{'s' if len(tours) > 1 else ''}"))
@@ -2169,15 +2184,19 @@ def _vues(etat: Dict, cas: Dict, calc: Dict) -> List[Dict]:
         res_d = res or {"elements": [], "patches": []}
         ctx = ET.contexte_dessin(etat, cas, res_d, calc["plancher"], calc["index"])
         L, B = calc["plancher"].L, calc["plancher"].B
+        # (lot DH, K5.3c : la portée et la largeur d'une dalle SAISIES, relues telles que saisies ; la largeur d'un plancher
+        #  de hourdis, n × b, un produit)
+        pl_ = cas["plancher"]
+        B_txt = C.fr(B, 2) if pl_["type"] == "hourdis" else C.saisie(pl_[pl_["type"]]["largeur"], 2, 3)
         vues.append({"cle": "plan", "titre": "Plan du plancher", "court": "Plan", "svg": DP.plan(ctx, f"chp{i}p"),
-                     "legende": f"{C.fr(L, 2)} × {C.fr(B, 2)} m"})
+                     "legende": f"{C.saisie(pl_['L'], 2, 3)} × {B_txt} m"})
         refs = list(calc["index"]["empreintes"])
         if refs:
             cas_c = dict(cas, selection=_appui_coupe(cas, refs))
             cc = ET.contexte_coupe(etat, cas_c, res_d, calc["plancher"], calc["index"])
             ref = cas_c["selection"].split(":", 1)[1]
             vues.append({"cle": "coupe", "titre": f"Coupe sous {ref}", "court": "Coupe", "svg": DP.coupe(cc, f"chp{i}c"),
-                         "legende": f"élément {cc['nom_element']} · {C.fr(cc['P'], 0)} kN · éléments voisins, couche de compression, diffusion"})
+                         "legende": f"élément {cc['nom_element']} · {EC.charge(cc['P_saisi'], cc['phi'])} kN · éléments voisins, couche de compression, diffusion"})
         ref_b = _balaye(cas)
         if ref_b and res and res["statut"] != "refus":
             b = OP.balayage(etat, cas, res, ref_b)
@@ -2284,7 +2303,7 @@ def _options_selecteur(etat: Dict, cas: Dict, role: str) -> List[Tuple[str, str,
             # une donnée illisible d'une fiche (f = « abc ») s'écrit telle quelle (DP._nombre) : le sélecteur s'ouvre
             f = (f"f = {DP._nombre(d['f'], _d)} MPa" if d.get("f")
                  else ("déclaré rigide" if d.get("rigide_declare") else "f à renseigner"))
-            dims = " × ".join(C.esc(DP._nombre(d.get(k, 0), lambda x: C.fr(x, 0))) for k in ("A", "Bp", "t"))
+            dims = " × ".join(C.esc(DP._nombre(d.get(k, 0), lambda x: C.saisie(x, 0, 3))) for k in ("A", "Bp", "t"))
             out.append((c if courts.count(c) == 1 else n, f"plateau:{n}", _masse(d),
                         f"{dims} mm · {C.esc(f)} · {C.esc(d.get('origine', ''))}"))
         for f in cas.get("filieres", []):

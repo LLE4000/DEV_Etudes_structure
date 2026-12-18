@@ -29,6 +29,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from acier.formats import nb
 
 from . import bibliotheque as BIB
+from . import ecriture as EC
 from . import etat as ET
 from . import verification as V
 
@@ -61,18 +62,21 @@ def fmt(x, nd=2) -> str:
 
 # ---------------------------------------------------------------- résumés et barres
 def resume_plancher(cas: Dict) -> str:
-    """La ligne de résumé de l'étape Plancher (``_resume_plancher``)."""
+    """La ligne de résumé de l'étape Plancher (``_resume_plancher``). ÉCART NOMMÉ avec l'écran d'origine (lot DH, K5.3c) :
+    chaque valeur SAISIE s'y relit telle que saisie (``ecriture.saisie`` — « L 7,325 m » et non « L 7,33 m ») ; une valeur
+    ronde garde les octets de l'écran (« L 7,20 m », « h 200 mm »)."""
     pl = cas["plancher"]
     if pl["type"] == "hourdis":
         h = pl["hourdis"]
-        ch = f" + couche de compression {h['chape']['epaisseur'] * 1e3:.0f} mm" if h.get("chape", {}).get("oui") else ""
+        ch = f" + couche de compression {EC.saisie(h['chape']['epaisseur'] * 1e3)} mm" if h.get("chape", {}).get("oui") else ""
         typ = (h.get("type_cat") or "").split(" · ")[0] or "Hourdis"
         if not typ.lower().startswith("hourdis"):
             typ = "Hourdis " + typ
-        return (f"{typ}{ch} · L {fmt(pl['L'])} m · {h['n_elements']} × {fmt(h['b_element'])} m · "
+        return (f"{typ}{ch} · L {EC.saisie(pl['L'], 2)} m · {h['n_elements']} × {EC.saisie(h['b_element'], 2)} m · "
                 f"{ETATS_H.get(h.get('etat'), '')}")
     d = pl[pl["type"]]
-    return f"{TYPES[pl['type']]} · L {fmt(pl['L'])} m · largeur {fmt(d['largeur'])} m · h {d['h'] * 1e3:.0f} mm · {d['beton']}"
+    return (f"{TYPES[pl['type']]} · L {EC.saisie(pl['L'], 2)} m · largeur {EC.saisie(d['largeur'], 2)} m · "
+            f"h {EC.saisie(d['h'] * 1e3)} mm · {d['beton']}")
 
 
 def barres(res: Dict) -> List[Tuple[str, str, float]]:
@@ -100,14 +104,15 @@ def total_charges(cas: Dict) -> float:
 
 
 def appuis_engin(cas: Dict, res: Dict, index: Dict, ref_engin: str) -> List[Dict]:
-    """Le tableau « Appuis de E1 » de l'étape Charges : par appui, la charge P·φ, le répartiteur, l'élément qui le
-    porte (bande [y0, y1[ du résultat) et son taux."""
+    """Le tableau « Appuis de E1 » de l'étape Charges : par appui, la charge P·φ (et ses deux facteurs, P saisi et φ :
+    l'écran relit P tel que saisi quand φ = 1, ``ecriture.charge``), le répartiteur, l'élément qui le porte (bande
+    [y0, y1[ du résultat) et son taux."""
     lignes = []
     for e in index["engins"][ref_engin].empreintes():
         el = next((x for x in res.get("elements", []) if x["y0"] <= e.y < x["y1"]), None)
         rp = cas["repartiteurs"].get(e.ref)
         rtxt = "—" if not rp else (rp["nom"] if rp["type"] == "plateau" else f"filière {rp['id']}")
-        lignes.append({"ref": e.ref, "appui": e.ref.split(".")[-1], "charge": e.P * e.phi, "repartiteur": rtxt,
+        lignes.append({"ref": e.ref, "appui": e.ref.split(".")[-1], "charge": e.P * e.phi, "P": e.P, "phi": e.phi, "repartiteur": rtxt,
                        "element": el["nom"] if el else None, "taux": el["taux"] if el else None})
     return lignes
 

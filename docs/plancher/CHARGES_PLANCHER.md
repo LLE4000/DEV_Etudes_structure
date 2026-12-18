@@ -153,6 +153,19 @@ page 2 sans y citer la décision ni sa date (lot DH, étape 3 : aucun repère in
 est écrite. Les deux valeurs sont composées à la virgule par `acier.formats.nb` au moment où la phrase de la méthode
 s'écrit (`methode.SECTIONS`) ; `tests/test_audit_plancher.py` (PL-E14) lit la page 2 du PDF rendu.
 
+**Une saisie se relit TELLE QUE SAISIE** (lot DH, K5.3c ; décision du bureau du 16/12/2026) — à l'écran, dans les
+infobulles, les messages, la note et l'en-tête des vues : « L 7,325 m », « F1 = HEB 140 × 3,605 m », « h 200,5 mm »,
+et non « 7,33 », « 3,60 », « 201 ». L'écran écrit par `C.saisie(x, nd, 3)` (au moins `nd` décimales, au plus trois) ;
+le moteur et la note par `plancher/charges/ecriture.py` (`saisie`, `charge`), sa copie NOMMÉE bâtie sur
+`acier.formats.nb`, que `tests/test_audit_plancher.py` lie à `C.saisie` valeur par valeur. Une résistance que le moteur
+NOMME saisie (le catalogue d'un hourdis, M_cr, une valeur déclarée : clés `R_saisie` d'une vérification, `adm_saisie`
+d'un élément) se relit de même. La charge d'un appui P·φ est la saisie P quand φ = 1, le produit sinon
+(`ecriture.charge`). Les nombres CALCULÉS gardent la règle d'un résultat, même égaux à une saisie : le total de
+l'en-tête (une somme), w_Q = q·b, la position et la charge d'une empreinte après répartition, les substitutions d'une
+formule ; `tests/test_saisies_relues.py` les justifie par leur contexte (`JUSTIFIES`), jamais lieu par lieu. Une
+longueur saisie en mètres et écrite en millimètres (h, d, chape) n'a pas d'écho pour cette garde : des états provoqués
+de `tests/test_audit_plancher.py` la relisent (« d = 170,5 mm » au poinçonnement, qui écrivait « 171 »).
+
 ## 5 · Ce qui reste à transcrire avant un usage en production
 
 1. **k du Heft 240** (largeur efficace en flexion) : sans lui, une charge concentrée sur une dalle
