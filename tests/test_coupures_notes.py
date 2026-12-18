@@ -20,6 +20,13 @@ Mesuré le 16/12/2026 (registre vidé, la garde rougit sur 38a8e33) : 5 349 coup
 de la largeur → ROUGE (239 coupures fautives, « 174,3 ⏎ N/mm² ») ; ``Doc.wrap`` sans l'insécable → vert sur 80 notes
 (aucune insécable n'y tombait en fin de ligne).
 
+La garde ne voit une coupure ou une troncature que par le RELEVÉ ; elle ne doit pas devenir AVEUGLE (lot DH, étape 3 :
+une fois LA règle posée, son registre se vide — un crochet perdu la laisserait verte). D'où :
+- un TÉMOIN par point d'écriture, sans corpus : ``Doc.wrap``, ``riche.envelopper``, ``riche.formule_calee`` relèvent le
+  repli de leur sorte, ``Doc.fit`` et ``riche.ajuster`` leur troncature, sur un texte d'essai trop large ;
+- sur le corpus ENTIER, un PLANCHER des coupures vues par sorte (``PLANCHERS`` : mesurées sur le corpus du 5221f75 —
+  rouge sous la moitié). Mutation jouée dans une copie : le crochet retiré de ``Doc.wrap`` → ROUGE.
+
     /usr/bin/python3.12 tests/test_coupures_notes.py        (suite lente : le corpus, généré une fois par état du code)
 """
 import os
@@ -65,15 +72,59 @@ chk(f"le bandeau de la note A4 du plat d'âme est relevé ({len(_b)} repli(s)) e
     bool(_b) and all(len(x["lignes"]) == 2 and not JC.juger("bandeau", *x["lignes"]) for x in _b),
     [x["lignes"] for x in _b][:2])
 
+# les TÉMOINS des points d'écriture (lot DH, étape 3 ; constat C4 de la vérification du plan, 17/12/2026) : la garde ne
+# voit une coupure ou une troncature que par le RELEVÉ ; un point d'écriture qui perdrait son crochet (``RT.ACTIF.repli``
+# retiré de ``Doc.wrap``…) la rendrait AVEUGLE — et verte. Indépendants du corpus : relevé allumé, chaque point
+# d'écriture reçoit un texte d'essai trop large pour sa largeur et doit relever un repli (ou une troncature) de SA sorte
+import io  # noqa: E402
+from collections import Counter  # noqa: E402
+from reportlab.lib.pagesizes import A4 as _A4  # noqa: E402
+from ndc_pdf import kit as _K  # noqa: E402
+from ndc_pdf import mathx as _MX  # noqa: E402
+from ndc_pdf import riche as _RI  # noqa: E402
+from outils_notes.replis import coupures_vues  # noqa: E402
+
+_ESSAI = "la contrainte de la soudure vaut 174,3 N/mm² pour le cordon d'angle de la console, côté porteur"
+with _RT.allume() as _t:
+    _dk = _K.Doc(io.BytesIO(), _A4)
+    _dk.new_page()
+    _ms = _MX.MathStyle(ink=_K.hx("#000000"))
+    _dk.wrap(_ESSAI, "Carlito", 8, 110)
+    _RI.envelopper(_ESSAI, "Carlito", 8, _ms, 110)
+    _RI.formule_calee(_dk, _K.Frame(40, 700, 70, 40), ["F_{w,Ed}", "V_{Ed}/(2·L_{w})", "125,0/(2·190)"], "0,33 kN/mm",
+                      _ms, 8, cale="suite")
+    _dk.fit(_ESSAI, "Carlito", 8, 110)
+    _RI.ajuster(_ESSAI, "Carlito", 8, _ms, 110)
+_replis = {}
+for _x in _t.replis:
+    _replis.setdefault(_x["sorte"], []).append(len(_x["lignes"]))
+_tronques = [_x["sorte"] for _x in _t.tronques]
+for _sorte, _qui in (("wrap", "Doc.wrap"), ("riche", "riche.envelopper"), ("formule", "riche.formule_calee")):
+    chk(f"témoin : {_qui} relève son repli (sorte « {_sorte} ») d'un texte d'essai trop large pour sa ligne",
+        any(n >= 2 for n in _replis.get(_sorte, ())), _replis)
+for _sorte, _qui in (("fit", "Doc.fit"), ("riche", "riche.ajuster")):
+    chk(f"témoin : {_qui} relève sa troncature (sorte « {_sorte} »)", _sorte in _tronques, _tronques)
+
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
 # le lien de chaque ligne posée à SON repli (constat du 16/12/2026 : il passait par l'adresse d'objets temporaires,
-# 10 225 lignes riches pointaient vers le repli d'un autre texte)
-_faux, _n = [], 0
+# 10 225 lignes riches pointaient vers le repli d'un autre texte) ; les coupures VUES, par sorte (le plancher, plus bas)
+_faux, _n, _vues = [], 0, Counter()
 for _d in CO.documents(m):
     _n += sum(1 for li in _d.releve["lignes"] if li.get("repli") is not None)
     _faux += [(_d.id,) + x for x in JC.liens_faux(_d.releve)]
+    _vues.update(c[0] for c in coupures_vues(_d.releve))
     _d._rel = _d._lec = None
 chk(f"chaque ligne posée d'un repli est la ligne de SON repli ({_n} lignes liées)", not _faux, _faux[:10])
+# le PLANCHER des coupures vues, par sorte — sur le corpus ENTIER seulement (un corpus partiel en voit moins) : mesuré sur
+# le corpus du 5221f75 (le 17/12/2026) ; une garde qui en voit moins de la MOITIÉ a perdu un crochet en route
+PLANCHERS = {"wrap": 33_766, "riche": 17_303, "formule": 903}
+if m.get("partiel"):
+    print(f"     (corpus partiel : le plancher des coupures vues par sorte ne se juge que sur le corpus entier — vues ici : "
+          f"{dict(_vues)})")
+else:
+    for _sorte, _p in PLANCHERS.items():
+        chk(f"plancher : {_vues[_sorte]} coupures vues de sorte « {_sorte} » (au moins la moitié des {_p} du 5221f75)",
+            _vues[_sorte] >= _p / 2, dict(_vues))
 chk(f"aucune coupure fautive hors du registre ({len(actuelles)} fautes, {len(registre)} entrées au registre)",
     not nouvelles, nouvelles[:15])
 chk("chaque entrée du registre se reproduit encore (une faute corrigée sort du registre : il ne fait que rétrécir)",
