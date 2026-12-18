@@ -38,6 +38,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from ndc_pdf import data as ndc_data
 from ndc_pdf import riche as RI
 from ndc_pdf.fonts import register_all, string_width
+from ndc_pdf import kit as K
 from ndc_pdf.kit import Doc, Frame, mix, table
 from ndc_pdf.styles import Encre
 from rdm import geometrie_plane as GP
@@ -622,15 +623,10 @@ def verifs(prep: Dict) -> List[Dict]:
 
 def _ajuster(texte: str, police: str, taille: float, largeur: float) -> str:
     """Le titre écourté pour tenir dans ``largeur`` : coupé à un MOT entier, jamais en plein mot (relecture du 07/12/2026 :
-    « 250 au-dessus des centre… »), puis « … » ; les phrases entières sont au bloc 2."""
-    if string_width(texte, police, taille) <= largeur:
-        return texte
-    entier = texte
-    while texte and string_width(texte + "…", police, taille) > largeur:
-        texte = texte[:-1]
-    if texte and entier[len(texte):len(texte) + 1] not in ("", " ") and " " in texte:
-        texte = texte[:texte.rindex(" ")]                   # (le mot coupé part en entier)
-    return texte.rstrip(" ·;,—") + "…"
+    « 250 au-dessus des centre… »), puis « … » ; les phrases entières sont au bloc 2. La coupe est celle du kit
+    (``ndc_pdf.kit.fit``, au mot entier) : le relevé des gardes des notes la voit (lot DH, étape 3 ; aucune note du
+    corpus ne la fait)."""
+    return K.fit(texte, police, taille, largeur, mot=True)
 
 
 def section(prep: Dict) -> Dict:

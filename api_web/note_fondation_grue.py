@@ -66,6 +66,7 @@ A4L, A4P = landscape(A4), A4
 M, GAP = 22, 16                 # marges de la page, gouttière entre deux colonnes
 BAS = 32                        # le bas des colonnes : dessous, la ligne de référence et le numéro de page
 CART_H = 40                     # le cartouche de la dernière page
+INTERLIGNE_TITRE = 14.5         # (lot DH, étape 3) entre deux lignes d'un titre de page replié
 LAB_W = 62                      # la colonne des libellés d'une ligne « LIBELLÉ   valeur »
 TITRE = "Fondation de grue"
 TITRE_MODULE = "Fondations de grues"
@@ -736,19 +737,31 @@ class Note:
         return u + [("recapitulatif", False, self.recapitulatif), ("limites", True, self.limites), ("conclusion", False, self.conclusion)]
 
     # --- l'habillage des pages
+    def _ident(self, droite: str = "") -> str:
+        return droite or " · ".join(str(x) for x in (self.doc.get("projet"), self.doc.get("partie")) if x)
+
+    def lignes_titre(self, d, titre: str, droite: str = "") -> List[str]:
+        """Les lignes du titre d'une page, à côté de l'identification : replié (LA règle des coupures du kit), jamais
+        tronqué (lot DH, étape 3 : « … — calc… » devient « … — calcul, page 1 sur 3 »)."""
+        wi = min(300.0, d.w(self._ident(droite), self.S.f_b, 8))
+        return d.wrap(titre, self.S.f_h, 12.5, d.W - 2 * M - wi - 14) or [""]
+
     def entete(self, d, titre: str, droite: str = "") -> float:
-        """Le haut d'une page : le bureau, « Note de calcul · date · indice », le titre et l'identification ; rend l'y du
-        filet sous le titre."""
+        """Le haut d'une page : le bureau, « Note de calcul · date · indice », le titre (replié sur ses lignes,
+        ``lignes_titre``) et l'identification ; rend l'y du filet sous le titre."""
         S, doc = self.S, self.doc
         W_, H = d.W, d.H
         y = H - M - 4
         d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
         d.t(W_ - M, y, "Note de calcul · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b, 8, S.mut, "right")
         y -= 15
-        ident = droite or " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
-        wi = min(300.0, d.w(ident, S.f_b, 8))
-        d.t(M, y, d.fit(titre, S.f_h, 12.5, W_ - 2 * M - wi - 14), S.f_h, 12.5, S.ink)
-        d.t(W_ - M, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")
+        ident = self._ident(droite)
+        for i, ln in enumerate(self.lignes_titre(d, titre, droite)):
+            if i:
+                y -= INTERLIGNE_TITRE
+            d.t(M, y, ln, S.f_h, 12.5, S.ink)
+            if not i:
+                d.t(W_ - M, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")
         y -= 8
         d.line(M, y, W_ - M, y, S.ink, 1.0)
         return y
@@ -787,16 +800,20 @@ class Note:
         w = (d.W - 2 * M - GAP) / 2.0
         return [Frame(M, top, w, BAS), Frame(M + w + GAP, top, w, BAS)]
 
-    def hauts(self, d) -> Tuple[float, float]:
-        """(haut des colonnes de la première page de calcul, haut des suivantes) : sans rien dessiner."""
-        y = d.H - M - 4 - 15 - 8
+    def titre_calcul(self, numero: int, n_pages: int) -> str:
+        return f"{TITRE} — {self.C.nom()}" + (f" — calcul, page {numero} sur {n_pages}" if n_pages > 1 else "")
+
+    def hauts(self, d, n_pages: int = 1) -> Tuple[float, float]:
+        """(haut des colonnes de la première page de calcul, haut des suivantes) : sans rien dessiner — le titre d'une
+        note de ``n_pages`` pages de calcul replié sur ses lignes (la plus longue : « page n sur n »)."""
+        n = len(self.lignes_titre(d, self.titre_calcul(n_pages, n_pages)))
+        y = d.H - M - 4 - 15 - (n - 1) * INTERLIGNE_TITRE - 8
         return y - 15 - 6 - 4, y - 6
 
     # --- les pages
     def page_calcul(self, d, numero: int, n_pages: int, blocs_par_colonne) -> List[str]:
         S = self.S
-        suite = f" — calcul, page {numero} sur {n_pages}" if n_pages > 1 else ""
-        y = self.entete(d, f"{TITRE} — {self.C.nom()}{suite}")
+        y = self.entete(d, self.titre_calcul(numero, n_pages))
         top = self.bandeau(d, y) - 4 if numero == 1 else y - 6
         cadres = self.colonnes(d, top)
         d.line(cadres[1].x - GAP / 2, top, cadres[1].x - GAP / 2, BAS, S.rule, 0.45)
@@ -1063,9 +1080,18 @@ def mise_en_page(calc: Calcul, doc_meta: Dict) -> Tuple[float, str, List[List[Li
 
     def essai(k: float):
         note = Note(calc, doc_meta, k)
-        h1, h2 = (top - BAS for top in note.hauts(brouillon))
         unites = note.unites()
-        return repartir(_hauteurs(note, unites, largeur), [lie for _c, lie, _f in unites], h1, h2)
+        hs, lies = _hauteurs(note, unites, largeur), [lie for _c, lie, _f in unites]
+        # (lot DH, étape 3) le titre des pages de calcul se replie quand il ne tient pas : les colonnes commencent plus
+        # bas ; le compte des pages et la hauteur du titre se fixent ensemble (au plus quelques essais)
+        n, rep = 1, None
+        for _ in range(4):
+            h1, h2 = (top - BAS for top in note.hauts(brouillon, n))
+            rep = repartir(hs, lies, h1, h2)
+            if rep is None or len(rep) <= n:
+                return rep
+            n = len(rep)
+        return rep
 
     reference = essai(NORMALE)
     if reference is None:

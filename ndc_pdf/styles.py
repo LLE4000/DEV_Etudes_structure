@@ -38,7 +38,7 @@ A4P = A4
 
 from . import mathx as M
 from . import riche as RI
-from .kit import Doc, Frame, hx, mix, sym, formula, kv_rows, chip, table
+from .kit import Doc, Frame, hx, mix, sym, formula, kv_lignes, kv_rows, chip, table
 from .section import SectionStyle, draw_section
 from . import data as D
 from . import releve_textes as RT
@@ -479,7 +479,9 @@ class Style:
                         S.s_lab, lead=S.lead, label_mode="above",
                         min_size=S.min_form)
             elif it[0] == "v":
-                place(S.s_kv * 1.45)
+                # (lot DH, étape 3) un libellé trop long passe au-dessus de sa valeur : la ligne en réserve autant
+                place(S.s_kv * 1.45 * kv_lignes(d, fr, [(it[1], it[2], it[3], it[4])], ms, S.f_b, S.f_v, S.s_kv,
+                                                sym_col=S.sym_col_v))
                 kv_rows(d, fr, [(it[1], it[2], it[3], it[4])], ms, S.f_b,
                         S.f_v, S.s_kv, S.ink, S.mut, S.rule, mode="flat",
                         sym_col=S.sym_col_v, lead=1.45)

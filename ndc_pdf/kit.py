@@ -115,14 +115,8 @@ class Doc:
         return fr.y
 
     def fit(self, s, f, size, wmax):
-        if string_width(s, f, size) <= wmax:
-            return s
-        complet = s
-        while s and string_width(s + "…", f, size) > wmax:
-            s = s[:-1]
-        if RT.ACTIF is not None:
-            RT.ACTIF.tronque("fit", complet, s + "…", f, size, wmax)
-        return s + "…"
+        """``s`` tronqué par « … » pour tenir dans ``wmax`` (``fit`` du module)."""
+        return fit(s, f, size, wmax)
 
     def new_page(self, size=None, chrome=None):
         """Nouvelle page. `size` permet de mélanger portrait et paysage."""
@@ -138,6 +132,27 @@ class Doc:
     def save(self):
         self.c.save()
         return self.n
+
+
+def fit(s, f, size, wmax, mot=False):
+    """``s`` tronqué par « … » pour tenir dans ``wmax`` — ``mot`` : coupé à un mot entier, jamais en plein mot. RÉSERVÉ à
+    l'exception nommée (lot DH, étape 3, décisions D6 et D7 du 17/12/2026) : un champ LIBRE d'identification (projet,
+    partie, chantier, nom du cas) abrégé dans un cartouche, écrit en entier sur la page 1. Un texte que le site compose
+    lui-même ne prend jamais « … » : il se replie (``Doc.wrap``, LA règle des coupures). Chaque troncature est relevée
+    (les gardes des notes la jugent) ; chaque appel est recensé par le cliquet de ``tests/test_troncatures.py`` (une liste
+    qui ne fait que rétrécir)."""
+    if string_width(s, f, size) <= wmax:
+        return s
+    complet = s
+    while s and string_width(s + "…", f, size) > wmax:
+        s = s[:-1]
+    if mot and s and complet[len(s):len(s) + 1] not in ("", " ") and " " in s:
+        s = s[:s.rindex(" ")]                    # (le mot coupé part en entier)
+    if mot:
+        s = s.rstrip(" ·;,—")
+    if RT.ACTIF is not None:
+        RT.ACTIF.tronque("fit", complet, s + "…", f, size, wmax)
+    return s + "…"
 
 
 # ------------------------------------------------------------------ blocs
@@ -188,32 +203,55 @@ def formula(d, fr, label, expr, ms, size, col_lab, f_lab, s_lab,
     return fr.y
 
 
+def _kv_place(d, fr, row, ms, f_lab, f_val, size, sym_col):
+    """La disposition d'une ligne « libellé · symbole · valeur » : (valeur écrite, sa largeur, largeur du symbole, x du
+    symbole, les lignes du libellé posées AU-DESSUS quand il ne tient pas devant le symbole — [] : il tient)."""
+    lab, sy, val, unit = row
+    v = f"{val} {unit}".strip()
+    wv = d.w(v, f_val, size)
+    sw = M.width(M.parse(sy), ms, size) if sy else 0.0
+    # le symbole recule si la valeur, calée à droite, viendrait le toucher
+    xs = min(fr.x + fr.w * sym_col, fr.x1 - wv - sw - 8)
+    xs = max(xs, fr.x)
+    dessus = []
+    # le libellé s'arrête où commence ce qui le suit : son symbole, ou, sans symbole, sa valeur
+    fin = xs if sy else fr.x1 - wv - 8
+    if lab and d.w(lab, f_lab, size) > fin - fr.x - 6:
+        # (lot DH, étape 3) le libellé ne se tronque plus (« Poids propre » devenait « … ») : il passe sur sa propre ligne,
+        # replié dans toute la largeur ; le symbole et la valeur suivent, sur la ligne d'après
+        dessus = d.wrap(lab, f_lab, size, fr.w)
+    return v, wv, sw, xs, dessus
+
+
+def kv_lignes(d, fr, rows, ms, f_lab, f_val, size, sym_col=0.52):
+    """Le nombre de lignes que ``kv_rows`` pose pour ``rows`` (une par ligne, plus celles d'un libellé posé au-dessus) :
+    ce que l'appelant réserve avant de les poser."""
+    return sum(1 + len(_kv_place(d, fr, r, ms, f_lab, f_val, size, sym_col)[4]) for r in rows)
+
+
 def kv_rows(d, fr, rows, ms, f_lab, f_val, size, col_ink, col_mut, col_rule,
             mode="dots", sym_col=0.52, lead=1.55):
-    """mode : dots (points de conduite) | flat | band"""
-    for i, (lab, sy, val, unit) in enumerate(rows):
+    """mode : dots (points de conduite) | flat | band. Un libellé qui ne tient pas devant son symbole et sa valeur passe
+    sur sa propre ligne, au-dessus (jamais tronqué : lot DH, étape 3, décision D7 du 17/12/2026)."""
+    for i, row in enumerate(rows):
+        lab, sy = row[0], row[1]
+        v, wv, sw, xs, dessus = _kv_place(d, fr, row, ms, f_lab, f_val, size, sym_col)
+        for ln in dessus:
+            fr.down(size * lead)
+            d.t(fr.x, fr.y, ln, f_lab, size, col_ink)
         fr.down(size * lead)
         y = fr.y
         if mode == "band" and i % 2 == 0:
             d.box(fr.x - 3, y - size * 0.42, fr.w + 6, size * lead * 0.98,
                   fill=col_rule)
-        v = f"{val} {unit}".strip()
-        wv = d.w(v, f_val, size)
-        sw = 0.0
-        if sy:
-            sw = M.width(M.parse(sy), ms, size)
-        # le symbole recule si la valeur, calée à droite, viendrait le toucher
-        xs = min(fr.x + fr.w * sym_col, fr.x1 - wv - sw - 8)
-        xs = max(xs, fr.x)
-        if lab:
-            d.t(fr.x, y, d.fit(lab, f_lab, size, xs - fr.x - 6),
-                f_lab, size, col_ink)
+        if lab and not dessus:
+            d.t(fr.x, y, lab, f_lab, size, col_ink)
         sym(d, xs, y, sy, ms, size)
         d.t(fr.x1, y, v, f_val, size, col_ink, "right")
         if mode == "dots":
             x0 = fr.x + (d.w(lab, f_lab, size) + 5 if lab else 0)
             x1 = xs - 5
-            if x1 > x0 + 6:
+            if not dessus and x1 > x0 + 6:
                 d.line(x0, y + 1.6, x1, y + 1.6, col_rule, 0.35, (0.5, 2.0))
             x0b = xs + (sw + 5 if sy else 0)
             x1b = fr.x1 - wv - 5

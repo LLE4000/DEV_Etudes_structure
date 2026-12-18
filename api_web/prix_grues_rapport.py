@@ -21,6 +21,7 @@ from grues.prix import base as B
 from grues.prix import calcul as K
 from grues.prix import ecussons as E
 from grues.prix import valeurs as V
+from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import Doc, Frame, hx, mix
 
 from . import prix_grues_commun as PC
@@ -159,18 +160,31 @@ def _titre_bloc(pg: Page, t: str):
     pg.fr.down(4)
 
 
-def _kv_deux(pg: Page, paires: Sequence):
-    """Des paires (libellé, valeur) sur deux colonnes."""
+def _kv_deux(pg: Page, paires: Sequence, libres: Sequence = ()):
+    """Des paires (libellé, valeur) sur deux colonnes. Une valeur trop longue se replie sur sa largeur (LA règle des
+    coupures du kit), jamais tronquée : la désignation d'une grue s'écrit en entier — sauf un champ LIBRE
+    d'identification (``libres`` : le projet, chantier et nom tapés par l'utilisateur), abrégé par « … » dans la zone de
+    cartouche qu'il déclare : il est écrit en entier dans l'en-tête de chaque page (lot DH, étape 3, décision D6 du
+    17/12/2026)."""
     d = pg.d
     for i in range(0, len(paires), 2):
-        pg.place(13)
+        rangee = paires[i:i + 2]
+        w = pg.fr.w / 2
+        lignes = [[None] if k in libres else (d.wrap(_txt(v), FB, 8.5, w * 0.62) or [""]) for k, v in rangee]
+        n = max(len(ls) for ls in lignes)
+        pg.place(13 + 10.5 * (n - 1))
         fr = pg.fr
-        w = fr.w / 2
         fr.down(12)
-        for j, (k, v) in enumerate(paires[i:i + 2]):
+        for j, ((k, v), ls) in enumerate(zip(rangee, lignes)):
             x = fr.x + j * w
             d.t(x, fr.y, _txt(k), F, 8.5, MUT)
-            d.t(x + w - 10, fr.y, d.fit(_txt(v), FB, 8.5, w * 0.62), FB, 8.5, INK, "right")
+            if k in libres:
+                with RT.zone("cartouche", d.c, x, fr.y - 3, w, 12):      # (le relevé des gardes des notes)
+                    d.t(x + w - 10, fr.y, d.fit(_txt(v), FB, 8.5, w * 0.62), FB, 8.5, INK, "right")
+                continue
+            for m, ln in enumerate(ls):
+                d.t(x + w - 10, fr.y - 10.5 * m, ln, FB, 8.5, INK, "right")
+        fr.down(10.5 * (n - 1))
 
 
 def _encadre(pg: Page, titre: str, lignes: List[str]):
@@ -313,7 +327,7 @@ def page_grue(d: Doc, base: Dict, g: Dict, r: Dict, projet: str, date_impr: str)
     sous = f"{projet} · {date_impr}"
     pg = Page(d, titre, sous, r["ecusson"], r["ecusson_raison"])
     _kv_deux(pg, [("Projet", projet), ("Repère", g.get("repere") or ""), ("Grue", r.get("modele") or ""), ("Loueur", r.get("loueur") or ""),
-                  ("Catalogue", r.get("catalogue") or ""), ("Période", _periode_txt(r))])
+                  ("Catalogue", r.get("catalogue") or ""), ("Période", _periode_txt(r))], libres=("Projet",))
     contrib = None
     p = B.poste(base, "CONTRIB_ENV")
     if p and r.get("catalogue"):
@@ -379,13 +393,18 @@ def page_projet(d: Doc, etat: Dict, calculs: List[Dict], projet: str, date_impr:
         fr.down(13)
         vals = [g.get("repere") or "", r.get("modele") or "—", r.get("loueur") or "—", _periode_txt(r) if r["pret"] else "—",
                 PC.euros(r["total_arrondi"]) if r["pret"] else "—"]
+        # (lot DH, étape 3) chaque case se replie sur sa largeur, jamais tronquée : la désignation d'une grue s'écrit en
+        # entier (« Liebherr 125 EC-B 6 Litronic (> 39m H… »)
+        cases = [(nom, w, al, FB if nom == "Total" else F, d.wrap(_txt(v), FB if nom == "Total" else F, 8.3, w - 6) or [""])
+                 for (nom, w, al), v in zip(cols[:5], vals)]
         x = fr.x
-        for (nom, w, al), v in zip(cols[:5], vals):
-            d.t(x + (w - 3 if al == "right" else 0), fr.y, d.fit(_txt(v), FB if nom == "Total" else F, 8.3, w - 6), FB if nom == "Total" else F, 8.3, INK, al)
+        for nom, w, al, police, ls in cases:
+            for m, ln in enumerate(ls):
+                d.t(x + (w - 3 if al == "right" else 0), fr.y - 10 * m, ln, police, 8.3, INK, al)
             x += w
         if r["pret"]:
             ecusson_mot(d, x + ECART_ECUSSON, fr.y, r["ecusson"], 9, 7.5)
-        fr.down(3)
+        fr.down(3 + 10 * (max(len(c[4]) for c in cases) - 1))
         d.line(fr.x, fr.y, fr.x1, fr.y, RULE, 0.35)
     fr.down(20)
     tot = sum(r["total_arrondi"] for r in calculs if r["pret"])

@@ -367,7 +367,12 @@ class Planche(Encre):
                          ("INDICE", str(doc.get("indice", ""))), ("OBJET", g.get("objet", ""))):
             fr.down(21)
             d.t(fr.x, fr.y, lab, S.f_v, 7.0, S.mut, track=1.3)
-            d.t(fr.x + 108, fr.y, d.fit(val, S.f_b, 10, fr.w - 108), S.f_b, 10, S.ink)
+            # (lot DH, étape 3) la valeur se replie sur sa largeur, jamais tronquée : la garde écrit chaque champ en entier
+            # (« Fondation de grue — dalle … — C30/37 ; Fondation de grue — da… » de deux fondations)
+            for i, ln in enumerate(d.wrap(val, S.f_b, 10, fr.w - 108) or [""]):
+                if i:
+                    fr.down(12)
+                d.t(fr.x + 108, fr.y, ln, S.f_b, 10, S.ink)
             d.line(fr.x + 108, fr.y - 5, fr.x1, fr.y - 5, mix(S.rule, S.ink, 0.10), 0.5)
         fr.down(40)
         d.t(fr.x, fr.y, "SOMMAIRE", S.f_v, 7.6, S.acc, track=1.6)

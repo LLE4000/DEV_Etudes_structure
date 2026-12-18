@@ -62,12 +62,14 @@ from . import charges as CH
 from . import etat as ET
 from . import fixation as FX
 from . import formules as FO
+from . import geometrie as GE
 from . import membres as ME
 from . import methode as MT
 from . import schemas as SC
 from . import types as TY
 
 A4L = landscape(A4)
+INTERLIGNE_BANDEAU = 10.0      # (lot DH, étape 3) entre deux lignes de « — gouverne : … » repliées
 M, BAS, GAP = 22, 40, 12
 LARG = (286, 246)
 S_TAB_H = 5.6
@@ -195,6 +197,21 @@ class Calcul:
         if self.res["geometrie"].get("sans_montant"):
             return lib.replace(" sur montants", "") + " de mur à mur"
         return lib + ("" if self.systeme() == "mur" or " sur " in lib else " sur montants")
+
+    def geometrie_courte(self, tient) -> str:
+        """La case « GARDE-CORPS » du cartouche : un libellé COURT, COMPLET, qui tient toujours dans sa case (``tient``) —
+        jamais « … » sur un texte que le site compose (décision du 17/12/2026) : la phrase du moteur quand elle tient,
+        sinon sa première proposition quand elle tient (les propositions de ``geometrie.phrase`` sont séparées par
+        « · »), sinon la forme et la longueur développée, que le moteur nomme (``forme``, ``L_total``). La phrase entière
+        est écrite en page 1 (les hypothèses)."""
+        geo = self.res["geometrie"]
+        phrase = geo["phrase"]
+        if tient(phrase):
+            return phrase
+        premiere = phrase.split(" · ")[0]
+        if tient(premiere):
+            return premiere
+        return f"{GE.FORMES.get(geo.get('forme'), geo.get('forme') or '')} · {_fmt(geo['L_total'] / 1000.0, 2)} m développés"
 
     def fleche_adm(self) -> str:
         m = self.meth
@@ -503,8 +520,14 @@ class Note:
             t3 = FO.TITRES[FO.cle_methode(res)]
             wt = d.w(t3, "Carlito-Bold", 7.6)
             xr = W - M - wt
-            self.rt(d, x, y, t2, 8, S.ink, width=xr - x - 6)
             d.t(xr, y, t3, "Carlito-Bold", 7.6, S.acc)
+            # (lot DH, étape 3) ce qui gouverne se replie sous sa première ligne (LA règle des coupures), jamais tronqué
+            # (« — gouverne : Main courante · RHS 50x30x3 · portée 0,90 m, … » perdait sa fin) : les colonnes commencent
+            # dessous
+            for i, l in enumerate(RI.envelopper(t2, S.f_b, 8, self.ms(S.ink), xr - x - 6)):
+                if i:
+                    y -= INTERLIGNE_BANDEAU
+                RI.dessiner(d, x, y, l, S.f_b, 8, S.ink, self.ms(S.ink))
         y -= 6
         d.line(M, y, W - M, y, mix(S.rule, S.ink, 0.3), 0.6)
         return y - 4
@@ -894,8 +917,10 @@ class Methode:
         lim = C.res["limites"]
         meth = MODES[m["mode"]] + (f" · $σ_{{adm}}$ = $f_y$/{_g(lim['coef'])} = {_fmt(lim['sigma'])} · $τ_{{adm}}$ {_fmt(lim['tau'])}" if m["mode"] == ME.ELS
                                    else f" · $γ_Q$ {_g(m.get('gamma_Q', 1.5))} · $γ_{{M0}}$ {_g(m.get('gamma_M0', 1))}")
+        cw_gc = w * 0.28 - 12
         cases = [("CAS", cas["nom"], ident or "—", 0.18),
-                 ("GARDE-CORPS", C.type_libelle(), C.res["geometrie"]["phrase"], 0.28),
+                 ("GARDE-CORPS", C.type_libelle(), C.geometrie_courte(
+                     lambda t: RI.largeur(t, S.f_b, 6.2, self.note1.ms(S.ink)) <= cw_gc), 0.28),
                  ("MÉTHODE", meth, "flèche ≤ " + C.fleche_adm(), 0.20),
                  ("ACIER", C.acier["nuance"], f"$f_y$ {_g(C.acier['fy'])} N/mm² · $f_u$ {_g(C.acier['fu'])}" if C.acier.get("fy") is not None else "—", 0.12),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.11),

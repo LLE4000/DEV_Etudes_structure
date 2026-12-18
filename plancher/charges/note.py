@@ -353,10 +353,13 @@ class Note:
             y -= 10
             d.box(M + 1, y - 0.5, 4.2, 4.2, fill=S.att)
             d.t(M + 9, y, d.fit("À vérifier — " + a, S.f_b, 6.8, W - 2 * M - 12), S.f_b, 6.8, S.ink)
-        y -= 12
-        d.t(M, y, d.fit(C.ligne_plancher(), S.f_b, S_DATA, W - 2 * M), S.f_b, S_DATA, S.ink)
-        y -= S_DATA * 1.4
-        d.t(M, y, d.fit(C.ligne_charges(), S.f_b, S_DATA, W - 2 * M), S.f_b, S_DATA, S.ink)
+        # le plancher, puis les charges : repliés sur toute la largeur (LA règle des coupures du kit), jamais tronqués
+        # (lot DH, étape 3 : « Charges : E1 … (P1 45, P2… » s'écrit en entier) ; les colonnes commencent dessous
+        y -= 12 - S_DATA * 1.4
+        for txt in (C.ligne_plancher(), C.ligne_charges()):
+            for ln in d.wrap(txt, S.f_b, S_DATA, W - 2 * M) or [""]:
+                y -= S_DATA * 1.4
+                d.t(M, y, ln, S.f_b, S_DATA, S.ink)
         y -= 6
         d.line(M, y, W - M, y, mix(S.rule, S.ink, 0.3), 0.6)
         return y - 4

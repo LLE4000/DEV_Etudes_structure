@@ -43,13 +43,25 @@ TITRE_OBSERVATIONS = "Observations"         # (le mot de la note des dalles, api
 TITRE_SOLLICITATIONS = "SOLLICITATIONS (ELS)"
 
 
+TAILLE_TITRE_PLANCHE = 14            # (le titre d'une planche du kit : ``ndc_pdf.styles.Style._page_planche``)
+
+
 def _coupe_nom(nom: str) -> str:
     """Un nom de poutre ou de section au plus de P.NOM_MAX caractères dans le titre de la planche (« … » s'il est
     coupé) : une note relue d'avant la borne de la saisie ne déborde pas sur la date et l'état (audit du 28/11/2026,
-    F18)."""
+    F18). La coupe passe par la troncature du kit (``ndc_pdf.kit.fit``, dans la police et la taille du titre de la
+    planche, à la largeur de ses NOM_MAX − 1 premiers caractères et de « … ») : le relevé des gardes des notes la voit
+    (lot DH, étape 3 ; aucune note du corpus ne la fait)."""
     from . import poutre as P
     nom = str(nom or "")
-    return nom if len(nom) <= P.NOM_MAX else nom[:P.NOM_MAX - 1].rstrip() + "…"
+    if len(nom) <= P.NOM_MAX:
+        return nom
+    from ndc_pdf import kit as K
+    from ndc_pdf.fonts import register_all, string_width
+    from ndc_pdf.styles import Encre
+    register_all()
+    police, taille = Encre.f_h, TAILLE_TITRE_PLANCHE
+    return K.fit(nom, police, taille, string_width(nom[:P.NOM_MAX - 1].rstrip() + "…", police, taille))
 
 
 def observations(p: Dict, calc: Dict, rs: Dict, premiere: bool) -> List[str]:
