@@ -650,3 +650,15 @@ premières (`migration.de_calcul`) ; la carte de l'écran garde la liste entièr
 note enregistrée les garde (`tests/test_soudures_migration.py` § 5 compare leur texte exact et rougit pour une convention
 sans nature ; `tests/test_soudures_note.py` vérifie la note v1 avec et sans les taux). Une note sans charge écrit
 « CHARGE À POSER : aucun effort saisi. » (avant : « …, aucun taux. »).
+
+**Une saisie s'écrit telle que saisie** (décision du bureau du 17/12/2026 ; douze lieux relevés par la garde
+`tests/test_saisies_relues.py`). Une saisie relue par le formateur d'un résultat perdait ses décimales (« k = 100 » pour
+100,125 dans « τadm = k·g/10 = 100 × 9,81/10 » : la formule ne redonnait plus son résultat ; « γM2 = 1,38 » pour 1,375 ;
+« V x = 80,13 kN » pour 80,125 ; la cote « 101 » d'un plat de 100,5). La règle est UNE, dans `affichage.py` :
+`est_saisie(x)` (la valeur tombe sur le millième : une saisie, ou ce qui s'en déduit exactement), `decimales_saisie(x, nd)`
+(au moins `nd` décimales, plus si la saisie en a), `effort(x, nd)` (un effort tel que saisi, ou un résultat à `nd`
+décimales s'il est tourné dans le repère du joint). La note (`developpement.py`, `schemas.py` — les légendes des efforts,
+les cotes et les noms des pièces des dessins), l'écran (`api_web/soudures._relu`, la carte `soudures_phrase.relu`) la
+lisent. Un effort saisi écrit DANS une substitution garde l'écriture de ses termes (quatre chiffres significatifs) : c'est
+la règle de la substitution, justifiée par son contexte dans la garde (`JUSTIFIES`, efforts des soudures), jamais lieu par
+lieu.
