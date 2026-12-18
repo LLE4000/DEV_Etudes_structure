@@ -54,6 +54,7 @@ from acier.assemblages.poutre_poutre.doubles_cornieres import formules as KF
 from acier import formats as AF
 from acier.profiles import catalogue as CAT
 from acier.profiles import familles as FA
+from acier.profiles.designation import ecrite
 from acier.profiles import geometrie as _GEO  # noqa: F401 — chargé à la demande par le moteur (pourtour d'un tube) : dans le paquet du site
 from acier import materiaux as MA
 from acier.soudures import configurations as CF
@@ -193,6 +194,18 @@ def _est_nombre(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and abs(x) <= BORNE
 
 
+def _lu(v) -> str:
+    """Une valeur lue dans une note, telle qu'un refus la répète : un nombre à la française, tel que tapé (la règle du
+    moteur des soudures, ``affichage.saisie`` : « 9,8 », « 0,95 », « −20 ») ; des tronçons ou des efforts par leurs
+    composantes (« n = 1,5 ; l = 37,5 ») ; un autre texte tel quel. Avant (lot DH, étape 3, P7), le refus écrivait la
+    valeur Python (« 9.8 », « {'n': 1.5, 'l': 37.5} »)."""
+    if isinstance(v, dict):
+        return " ; ".join(f"{k} = {_lu(x)}" for k, x in v.items())
+    if isinstance(v, (list, tuple)):
+        return "(" + " ; ".join(_lu(x) for x in v) + ")"
+    return AFF.saisie(float(v)) if _est_nombre(v) else str(v)
+
+
 def controler_cas(cas: Dict) -> None:
     """Une note venue d'un fichier ne porte que ce que l'écran laisse saisir. L'écran Streamlit, lui, AFFICHE la
     première option d'un menu dont la valeur n'est pas dans la liste (g = 9,8 N/kg se lit « 9,81 ») tout en calculant
@@ -208,12 +221,12 @@ def controler_cas(cas: Dict) -> None:
     if m.get("ec") not in CRITERES:
         refus(f"critère inconnu « {m.get('ec')} »")
     if not _est_nombre(m.get("g")) or float(m["g"]) not in G_OPTIONS:
-        refus(f"g = {m.get('g')} N/kg : l'écran ne propose que 9,81 ou 10")
+        refus(f"g = {_lu(m.get('g'))} N/kg : l'écran ne propose que 9,81 ou 10")
     if not isinstance(m.get("plafond_compression", False), bool):
         refus(f"plafond en compression : {m.get('plafond_compression')!r} (oui ou non)")
     for k in ("gamma_M2", "k", "gamma_F"):
         if not _est_nombre(m.get(k)) or m[k] < MINIMUMS[("methode", k)]:
-            refus(f"{k} = {m.get(k)} : au moins {C.nb(MINIMUMS[('methode', k)])}")
+            refus(f"{k} = {_lu(m.get(k))} : au moins {C.nb(MINIMUMS[('methode', k)])}")
     for k in NUMERIQUES[cfg]:
         if not _est_nombre(p.get(k)):
             refus(f"{k} = {p.get(k)!r} : un nombre entre −{C.fr(BORNE, 0)} et {C.fr(BORNE, 0)} attendu")
@@ -228,7 +241,7 @@ def controler_cas(cas: Dict) -> None:
     for k in TRONCONS[cfg]:
         tr = p.get(k) or {}
         if not isinstance(tr, dict) or not troncons_lisibles(tr):
-            refus(f"tronçons {tr} : n entier de 0 à {N_TRONCONS_MAX} et l ≥ 1 mm")
+            refus(f"tronçons {_lu(tr)} : n entier de 0 à {N_TRONCONS_MAX} et l ≥ 1 mm")
     for k in ("nuance_A", "nuance_B"):
         if p.get(k, "S235") not in ET.nuances():
             refus(f"nuance inconnue « {p.get(k)} »")
@@ -236,7 +249,7 @@ def controler_cas(cas: Dict) -> None:
         if k in CF.PARAMS_DEFAUT[cfg] and p.get(k) not in CF.JONCTIONS:
             refus(f"jonction inconnue « {p.get(k)} »")
     if cfg == "C1" and p.get("frontaux") not in FRONTAUX:
-        refus(f"cordons frontaux : {p.get('frontaux')!r} (0, 1 ou 2)")
+        refus(f"cordons frontaux : {_lu(p.get('frontaux'))} (0, 1 ou 2)")
     if cfg == "C5" and p.get("semelles") not in SEMELLES:
         refus(f"semelles : « {p.get('semelles')} »")
     if cfg == "C7" and p.get("penetration") not in PENETRATIONS:
@@ -259,7 +272,7 @@ def controler_cas(cas: Dict) -> None:
                 refus("cordon libre illisible")
             nom = str(el.get("nom", ""))
             if el.get("cote", 1) not in (1, -1):
-                refus(f"cordon « {nom} » : côté {el.get('cote')!r} (+1 ou −1)")
+                refus(f"cordon « {nom} » : côté {_lu(el.get('cote'))} (+1 ou −1)")
             for k in COORDS_SEGMENT + COORDS_ARC + ("a",):
                 if el.get(k) is not None and not _est_nombre(el[k]):
                     refus(f"cordon « {nom} » : {k} = {el[k]!r} n'est pas un nombre lisible")
@@ -267,12 +280,12 @@ def controler_cas(cas: Dict) -> None:
                 refus(f"cordon « {nom} » : gorge {C.nb(el['a'])} mm (au moins 1 mm)")
             tr = el.get("troncons") or {}
             if not isinstance(tr, dict) or not troncons_lisibles(tr):
-                refus(f"cordon « {nom} » : tronçons {tr} (n entier de 0 à {N_TRONCONS_MAX}, l ≥ 1 mm)")
+                refus(f"cordon « {nom} » : tronçons {_lu(tr)} (n entier de 0 à {N_TRONCONS_MAX}, l ≥ 1 mm)")
             controler_v2(el, refus, nom)
         for lab, reg in (p.get("passes") or {}).items():
             tr = (reg or {}).get("troncons") or {}
             if not isinstance(reg, dict) or not isinstance(tr, dict) or not troncons_lisibles(tr):
-                refus(f"passe « {lab} » : tronçons {tr} (n entier de 0 à {N_TRONCONS_MAX}, l ≥ 1 mm)")
+                refus(f"passe « {lab} » : tronçons {_lu(tr)} (n entier de 0 à {N_TRONCONS_MAX}, l ≥ 1 mm)")
         for k in ("tA", "tB", "t_min"):
             if p.get(k) is not None and not (_est_nombre(p[k]) and p[k] >= 0):
                 refus(f"{k} = {p[k]!r} : une épaisseur positive (mm) attendue")
@@ -283,16 +296,16 @@ def controler_cas(cas: Dict) -> None:
         # question du moteur tombe) — la réponse que la carte écrit ; avant, False était refusé
         rec = p.get("recouvrement")
         if rec is not None and rec is not False and not (isinstance(rec, dict) and all(_est_nombre(rec.get(k)) and rec[k] > 0 for k in ("L_j", "a"))):
-            refus(f"recouvrement {rec!r} : L_j et a positifs (mm) attendus, ou non")
+            refus(f"recouvrement {_lu(rec)} : L_j et a positifs (mm) attendus, ou non")
     dp = p.get("deux_plats")
     if dp is not None:
         if not isinstance(dp, dict) or dp.get("mode") not in DP.MODES:
-            refus(f"deux plats : {dp!r} (mode {' ou '.join(DP.MODES)})")
+            refus(f"deux plats : {_lu(dp)} (mode {' ou '.join(DP.MODES)})")
         if not isinstance(dp.get("symetrie_etablie", False), bool):
             refus("deux plats : symétrie établie oui ou non")
         for pl in dp.get("plats") or []:
             if not isinstance(pl, dict) or not isinstance(pl.get("efforts"), dict) or not all(_est_nombre(v) for v in pl["efforts"].values()):
-                refus(f"deux plats : efforts d'un plat illisibles ({pl!r})")
+                refus(f"deux plats : efforts d'un plat illisibles ({_lu(pl)})")
     try:
         RF.du_cas(cas)
     except ValueError as x:
@@ -782,6 +795,16 @@ def _fr(x: Optional[float], nd: int = 1) -> str:
     return C.fr(x, nd).replace("-", "−")
 
 
+def _relu(x: Optional[float], nd: int = 1) -> str:
+    """Une valeur RELUE d'une saisie (une longueur, une gorge, un effort) : telle que saisie (``C.saisie``, au moins ``nd``
+    décimales) quand elle tombe sur le millième — la saisie, ou ce qui s'en déduit exactement (« 80,125 kN », « 100,5 mm ») ;
+    à ``nd`` décimales sinon, un résultat (un effort tourné dans le repère du joint, la longueur d'un arc). La règle du
+    moteur (``affichage.est_saisie``) ; le signe « − » comme ``_fr`` (lot DH, étape 3, P7 : 80,125 s'écrivait « 80,13 »)."""
+    if x is None or not AFF.est_saisie(x):
+        return _fr(x, nd)
+    return C.saisie(x, nd, 3).replace("-", "−")
+
+
 _INDICE_TEXTE = re.compile(r"(?<![A-Za-zÀ-ÿ])([A-Za-zσητγαμβ])_([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)")
 
 
@@ -977,8 +1000,8 @@ def comparaison(res: Dict) -> List[Dict]:
     kq = res.get("k_equivalent") or {}
     lignes = [("directionnelle", "EC3 directionnelle", m.mode == K.EUROCODE and m.ec == K.DIRECTIONNELLE),
               ("simplifiee", "EC3 simplifiée", m.mode == K.EUROCODE and m.ec == K.SIMPLIFIEE),
-              ("bureau", f"ELS bureau k = {m.k:g}", m.mode == K.ELS),
-              ("bureau_equiv", f"ELS k Eurocode = {kq.get('k_kg_mm_cm', 0):.0f}", False)]
+              ("bureau", f"ELS bureau k = {C.nb(m.k)}", m.mode == K.ELS),
+              ("bureau_equiv", f"ELS k Eurocode = {C.fr(kq.get('k_kg_mm_cm', 0), 0)}", False)]
     return [{"cle": c, "libelle": lib, "taux": comp[c], "choisie": sel} for c, lib, sel in lignes if comp.get(c) is not None]
 
 
@@ -1196,7 +1219,8 @@ def _support_html(cas: Dict) -> str:
                                      + [(f, FA.FAMILLES[f]["libelle"]) for f in _familles("I/H")]), full=True,
                   aide="L'aile d'un poteau du catalogue (dessin, épaisseur t_f pour l'espacement des tronçons) ou un simple plat.")
     if rec:
-        out += C.ligne("Poteau", C.choix(["params", "poteau"], cur, [(n, n) for n, r in CAT.par_nom().items() if r["famille"] == fam]), full=True)
+        out += C.ligne("Poteau", C.choix(["params", "poteau"], cur, [(n, ecrite(n)) for n, r in CAT.par_nom().items() if r["famille"] == fam]),
+                       full=True)
     return out
 
 
@@ -1207,8 +1231,8 @@ def _profil_html(cas: Dict, titre: str) -> str:
     fam = rec["famille"] if rec else None
     out = C.ligne("Famille", C.choix(["params", "profil_famille"], fam, [(f, FA.FAMILLES[f]["libelle"]) for f in _familles(GROUPES_PROFIL[cfg])]),
                   full=True)
-    out += C.ligne(titre, C.choix(["params", "profil"], cur, [(n, n) for n, r in CAT.par_nom().items() if r["famille"] == fam] or [(cur, cur)]),
-                   full=True)
+    out += C.ligne(titre, C.choix(["params", "profil"], cur, [(n, ecrite(n)) for n, r in CAT.par_nom().items() if r["famille"] == fam]
+                                  or [(cur, ecrite(cur) if cur else cur)]), full=True)
     if rec:
         dims = (f"d × t = {C.nb(rec['d'])} × {C.nb(rec['t'])} mm" if rec.get("d") else
                 f"h × b = {C.nb(rec['h'])} × {C.nb(rec['b'])} mm · " + (f"t = {C.nb(rec['t'])} mm" if rec.get("t") else
@@ -1248,7 +1272,7 @@ def _geometrie_et_soudure(cas: Dict) -> Tuple[str, str, str, str]:
             geo = (L("hauteur du plat", _num(cas, "h"), "h") + L("épaisseur", _num(cas, "t"), "t")
                    + L("excentricité", _num(cas, "e"), "e", "Excentricité de V : distance de la face du poteau au point d'application de V.")
                    + _support_html(cas))
-            rg = f"h {C.nb(p['h'])} × t {C.nb(p['t'])} · e {C.nb(p['e'])} · {C.esc(p.get('poteau') or 'plat')}"
+            rg = f"h {C.nb(p['h'])} × t {C.nb(p['t'])} · e {C.nb(p['e'])} · {C.esc(ecrite(p['poteau']) if p.get('poteau') else 'plat')}"
         jon = p.get("jonction", "angle")
         so = (C.case(["params", "deux_cordons"], bool(p.get("deux_cordons", True)), "Soudée des deux faces") + retours
               + _jonction_html(cas, "jonction", "a", "p", "renfort", t))
@@ -1279,7 +1303,7 @@ def _geometrie_et_soudure(cas: Dict) -> Tuple[str, str, str, str]:
             so += '<div class="grp">Âme</div>' + _jonction_html(cas, "jonction_ame", "a_w", "p_w", "renfort_w", tw, "w")
             if p.get("jonction_ame", "angle") != "pleine":
                 so += _troncons_html(cas, "troncons_ame", "Âme par tronçons")
-        rg = f"{C.esc(p.get('profil', ''))} · platine {C.nb(p['tp'])} mm"
+        rg = f"{C.esc(ecrite(p.get('profil', '')))} · platine {C.nb(p['tp'])} mm"
         rs = ("semelles " + _resume_jonction(p, "jonction_semelles", "a_f", "p_f", "renfort_f")
               + (" · âme " + _resume_jonction(p, "jonction_ame", "a_w", "p_w", "renfort_w") if p.get("ame", True) else " · âme non soudée"))
     elif cfg == "C6":
@@ -1288,7 +1312,7 @@ def _geometrie_et_soudure(cas: Dict) -> Tuple[str, str, str, str]:
         so = _jonction_html(cas, "jonction", "a", "p", "renfort", tt)
         if p.get("jonction", "angle") != "pleine":
             so += _troncons_html(cas, "troncons", "Pourtour par tronçons (pas de cordon partout)")
-        rg = f"{C.esc(p.get('profil', ''))} · platine {C.nb(p['tp'])} mm"
+        rg = f"{C.esc(ecrite(p.get('profil', '')))} · platine {C.nb(p['tp'])} mm"
         rs = "pourtour · " + _resume_jonction(p, "jonction", "a", "p", "renfort")
     elif cfg == "C7":
         geo = L("largeur", _num(cas, "b"), "b") + L("épaisseur", _num(cas, "t"), "t")
@@ -1386,8 +1410,8 @@ def _piece(ch: Dict, info: Optional[Dict]) -> str:
 
 
 def _longueur(ch: Dict) -> str:
-    """La longueur efficace d'un cordon, écrite dans le sous-titre de sa fenêtre de calcul."""
-    return f"l<sub>eff</sub> = {C.fr(ch['l_eff'], 0)} mm"
+    """La longueur efficace d'un cordon, écrite dans le sous-titre de sa fenêtre de calcul (relue : ``_relu``)."""
+    return f"l<sub>eff</sub> = {_relu(ch['l_eff'], 0)} mm"
 
 
 # (les renvois aux articles §x.y, aux tableaux « Tab. 4.1 » et « tableau 3.3 ANB » de l'acier, aux figures ne bougent pas)
@@ -1477,7 +1501,7 @@ def _efforts_fx(res: Dict) -> str:
     lignes = [{"parts": ["R"], "res": f"({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm", "niveau": ""}]
     for sym, v, u, nd in (("V_x", e.Vx / 1e3, "kN", 2), ("V_y", e.Vy / 1e3, "kN", 2), ("N", e.N / 1e3, "kN", 2),
                           ("M_x", e.Mx / 1e6, "kN·m", 2), ("M_y", e.My / 1e6, "kN·m", 2), ("M_z", e.Mz / 1e6, "kN·m", 2)):
-        lignes.append({"parts": [sym], "res": f"{_fr(v, nd)} {u}", "niveau": ""})
+        lignes.append({"parts": [sym], "res": f"{_relu(v, nd)} {u}", "niveau": ""})
     return _fx(lignes)
 
 
@@ -1565,7 +1589,7 @@ def _tableau_cordons(res: Dict) -> str:
     ch_g = _chaine_de(res).get(g.get("cordon"), g.get("cordon"))
     rows = "".join(
         f'<tr class="{"gov" if c["nom"] == ch_g else ""}"><td class="nm">{C.esc(c["nom"])}<span>{C.esc(nature_chaine(c))} · le plus chargé : {C.esc(c["position"])}</span></td>'
-        f'<td class="n">{_fr(c["a"], 1)}</td><td class="n">{_fr(c["l"], 0)}</td><td class="n">{_fr(c["l_eff"], 0)}</td>'
+        f'<td class="n">{_relu(c["a"], 1)}</td><td class="n">{_relu(c["l"], 0)}</td><td class="n">{_relu(c["l_eff"], 0)}</td>'
         f'<td class="n">{_fr(c["f_max"], 0)}</td><td class="n">{_puce(c["taux"], C.niveau(c["taux"]))}</td></tr>' for c in res.get("chaines", []))
     exclus = ""
     if res.get("cordons_exclus"):
@@ -2475,8 +2499,8 @@ def _champs_gabarit(etat: Dict, cas: Dict, res: Optional[Dict]) -> Dict:
     e = (res or {}).get("efforts")
     if e is not None:
         ef += C.aide(f"Au point de référence ({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm, dans le plan "
-                     f"de joint : V<sub>x</sub> = {_fr(e.Vx / 1e3)} kN, V<sub>y</sub> = {_fr(e.Vy / 1e3)} kN, N = {_fr(e.N / 1e3)} kN, "
-                     f"M<sub>x</sub> = {_fr(e.Mx / 1e6, 2)} kN·m, M<sub>y</sub> = {_fr(e.My / 1e6, 2)} kN·m, M<sub>z</sub> = {_fr(e.Mz / 1e6, 2)} kN·m."
+                     f"de joint : V<sub>x</sub> = {_relu(e.Vx / 1e3)} kN, V<sub>y</sub> = {_relu(e.Vy / 1e3)} kN, N = {_relu(e.N / 1e3)} kN, "
+                     f"M<sub>x</sub> = {_relu(e.Mx / 1e6, 2)} kN·m, M<sub>y</sub> = {_relu(e.My / 1e6, 2)} kN·m, M<sub>z</sub> = {_relu(e.Mz / 1e6, 2)} kN·m."
                      + phrase_axes(cfg))
     out["efforts"] = ef
     ac, pourquoi = acier_du_cas(cas)
@@ -2526,7 +2550,7 @@ def _fragments_carte(cas: Dict, res: Dict) -> Dict:
         # l'écran d'avant), sans lui prêter le taux des cordons
         f["profil"] = C.ligne_verif("Profilé soudé" if cas["config"] == "C5" else "Tube soudé",
                                     f"sur la platine · t<sub>p</sub> = {C.nb(cas['params'].get('tp'))} mm", None, "c", pk="profil",
-                                    piece=C.esc(cas["params"].get("profil", "")), etat_txt="hors de ce calcul")
+                                    piece=C.esc(ecrite(cas["params"].get("profil", ""))), etat_txt="hors de ce calcul")
     g = res.get("gouvernant")
     if not g or res["statut"] == ET.REFUS:
         if res.get("chaines") or res.get("cordons_saisis"):

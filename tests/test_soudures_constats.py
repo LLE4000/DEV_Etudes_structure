@@ -29,6 +29,7 @@ sys.path.insert(0, RACINE)
 import numpy as np  # noqa: E402
 import pymupdf  # noqa: E402
 
+from acier import formats as FMT  # noqa: E402
 from acier.garde_corps import etat as GE  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
 from acier.soudures import affichage as AF  # noqa: E402
@@ -112,7 +113,7 @@ r_axe, r_perp = ctl_oblique()
 
 def ok_axe(r):
     return (r["statut"] == ET.IMPOSSIBLE and r["taux_max"] is None
-            and any("autour de l'axe des cordons" in m and "direction (0.71 ; 0.71)" in m for m in r["messages"]))
+            and any("autour de l'axe des cordons" in m and "direction (0,71 ; 0,71)" in m for m in r["messages"]))
 
 
 def ok_perp(r):
@@ -120,7 +121,7 @@ def ok_perp(r):
 
 
 chk("P0 · segment OBLIQUE (0,0)→(100,100), a 5, M_x = M_y = 1 kN·m (moment selon l'axe du cordon) — avant : 0,0 % « ok » (NON "
-    "conservatif) ; après : REFUS, « moment autour de l'axe des cordons, direction (0.71 ; 0.71) »", ok_axe(r_axe), (r_axe["statut"], r_axe["messages"]))
+    "conservatif) ; après : REFUS, « moment autour de l'axe des cordons, direction (0,71 ; 0,71) »", ok_axe(r_axe), (r_axe["statut"], r_axe["messages"]))
 chk(f"P0 · même segment, M_x = 1, M_y = −1 kN·m (moment ⊥ à la ligne) — avant : 77,20 % (le double) ; après : "
     f"{ETA_PERP * 100:.2f} % = forme fermée √2·(6·|M|/l²)/(a·360), f = {F_PERP:.1f} N/mm", ok_perp(r_perp), (r_perp["taux_max"], ETA_PERP))
 
@@ -151,13 +152,13 @@ DEUX = [segment("a", 0, 0, 60, 60), segment("b", 100, 100, 180, 180)]
 rd_axe = ET.verifier(c8(DEUX, Mx=1, My=1))
 bF2, bM2, _, _ = bilan(c8(DEUX, Mx=1, My=-1, N=20))
 chk("P0 · deux cordons COLINÉAIRES obliques : moment selon leur axe refusé avec sa direction, moment ⊥ et N résolus (bilan ≤ 10⁻¹²)",
-    rd_axe["statut"] == ET.IMPOSSIBLE and any("direction (0.71 ; 0.71)" in m for m in rd_axe["messages"]) and bF2 < 1e-12 and bM2 < 1e-12,
+    rd_axe["statut"] == ET.IMPOSSIBLE and any("direction (0,71 ; 0,71)" in m for m in rd_axe["messages"]) and bF2 < 1e-12 and bM2 < 1e-12,
     (rd_axe["messages"], bF2, bM2))
 VERT = [segment("v", 0, -100, 0, 100)]
 rv_my = ET.verifier(c8(VERT, My=1))
 rv_mx = ET.verifier(c8(VERT, Mx=1))
-chk("P0 · ligne parallèle à y : M_y (autour de son axe) refusé « sur y, direction (0.00 ; 1.00) » ; M_x résolu, f = 6·M/l_eff² (inchangé)",
-    rv_my["statut"] == ET.IMPOSSIBLE and any("sur y" in m and "direction (0.00 ; 1.00)" in m and "M_y = 1.00 kN·m" in m for m in rv_my["messages"])
+chk("P0 · ligne parallèle à y : M_y (autour de son axe) refusé « sur y, direction (0,00 ; 1,00) » ; M_x résolu, f = 6·M/l_eff² (inchangé)",
+    rv_my["statut"] == ET.IMPOSSIBLE and any("sur y" in m and "direction (0,00 ; 1,00)" in m and "M_y = 1,00 kN·m" in m for m in rv_my["messages"])
     and pres(rv_mx["gouvernant"]["f"], 6e6 / 190 ** 2, 1e-9), (rv_my["messages"], rv_mx["gouvernant"]["f"]))
 # la torsion sur un groupe sans inertie polaire, et la flexion d'un groupe réduit à un point (le cas limite de ``ligne``)
 gp = G.Groupe([CO.cordon_angle("s", (0, -100), (0, 100), 5.0, retours=True)])
@@ -172,7 +173,7 @@ try:
 except ValueError as e:
     refus_pt = str(e)
 chk("P0 · torsion M_z sur un groupe d'inertie polaire nulle : refus « direction (0 ; 0 ; 1) » ; flexion d'un groupe réduit à un point : "
-    "refus avec la direction du moment", "direction (0 ; 0 ; 1)" in refus_tz and "direction (0.71 ; 0.71)" in refus_pt, (refus_tz, refus_pt))
+    "refus avec la direction du moment", "direction (0 ; 0 ; 1)" in refus_tz and "direction (0,71 ; 0,71)" in refus_pt, (refus_tz, refus_pt))
 chk("P0 · ligne() : (I_x, I_y, I_xy) d'une ligne oblique → direction (1/√2 ; 1/√2), I₀ = I_x + I_y ; un rectangle → None (inversible)",
     G.ligne(50.0, 50.0, 50.0) is not None and pres(G.ligne(50.0, 50.0, 50.0)[0][0], 1 / math.sqrt(2)) and pres(G.ligne(50.0, 50.0, 50.0)[1], 100.0)
     and G.ligne(100.0, 40.0, 0.0) is None)
@@ -445,7 +446,7 @@ chk("C5 · la console C3 (V saisi +60, vers le bas = −V_y du joint) : l'élév
 
 def kn_avant(v):
     """L'ANCIENNE légende (schemas._kn jusqu'au 03/12/2026) : la valeur absolue."""
-    return SC.F(abs(v) / 1e3, 2 if abs(v) < 10e3 else 1) + " kN"
+    return FMT.F(abs(v) / 1e3, 2 if abs(v) < 10e3 else 1) + " kN"
 
 
 svg_m = mutation(SC, "_kn", kn_avant, lambda: " ".join(SC.svg(d, "t") for _, _, d in SC.vues(r_sig)))

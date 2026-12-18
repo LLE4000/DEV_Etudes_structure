@@ -19,6 +19,11 @@ donnée — ``k`` mm par pixel (l'écran) ou par point (la note) : chacune essai
 où elle ne recouvre ni une autre étiquette ni un cordon. Le test ``tests/test_soudures_scene.py`` le vérifie sur les cas
 de la recette, et que l'écran et la note lisent les mêmes nombres.
 
+(Lot DH, K1.3) La vue « note » (le croquis de la note PDF) reçoit en plus ce que son peintre pose à une place FIXE —
+le repère, les noms des pièces, les ⊙/⊗ du flux (``fixes``) —, inscrit AVANT les taux : une étiquette s'en tient à
+l'écart lisible de la règle de place libre (``rdm/placement.py``, importée telle quelle) ; le nom de l'axe neutre y est
+placé à une place libre seulement (sinon, la légende du croquis le nomme). Les vues de l'écran ne changent pas.
+
 Rien n'est calculé ici (R3) : la géométrie est celle des éléments saisis et des cordons du calcul ; les nombres sont ceux
 du moteur. Unités : mm, N, N·mm ; y vers le haut ; angles en degrés.
 """
@@ -26,9 +31,12 @@ import math
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+from acier.profiles.designation import ecrite
+from rdm import placement as PL
+
 from . import configurations as CF
 from . import topologie as TP
-from .affichage import taux_texte
+from .affichage import nombre, taux_texte
 
 RACINE2 = math.sqrt(2.0)
 PLATS = ("ligne", "paralleles", "rectangle", "c_gauche", "c_droit")
@@ -426,19 +434,35 @@ def _etendue(sc: Dict) -> Optional[List[float]]:
 # ------------------------------------------------------------------ les étiquettes, placées sans chevauchement
 class Placeur:
     """Un registre des places prises (boîtes centrées, mm) : une étiquette essaie ses places dans l'ordre et prend la
-    première libre ; les cordons sont des obstacles (une étiquette ne les recouvre pas)."""
+    première libre ; les cordons sont des obstacles (une étiquette ne les recouvre pas).
 
-    def __init__(self, k: float, obstacles: Sequence[Tuple[float, float, float, float]] = ()):
+    (Lot DH, K1.3) ``fixes`` — la vue « note » seulement : ce que le peintre de la note pose à une place FIXE (le repère,
+    les noms des pièces, les ⊙/⊗ du flux), [((x0, y0, x1, y1) mm, taille mm, texte)], un symbole sans texte ayant la
+    taille 0. Une étiquette s'en tient à l'ÉCART LISIBLE de la règle de place libre (``rdm.placement.gene``, telle
+    quelle ; ``pt`` : la taille imprimée d'un mm du dessin). Entre elles, les étiquettes de la scène gardent leur règle :
+    leurs boîtes comptent leur fond (6 de chaque côté), plus large que cet écart."""
+
+    def __init__(self, k: float, obstacles: Sequence[Tuple[float, float, float, float]] = (), fixes: Sequence = (),
+                 pt: float = 1.0):
         self.k = k
         self.prises: List[Dict] = []
         self.obstacles = list(obstacles)
+        # (y vers le haut ici, vers le bas dans la règle : la boîte se retourne, ses écarts ne changent pas)
+        self.fixes = [(PL.Boite(x0, -y1, x1, -y0), float(taille), texte) for (x0, y0, x1, y1), taille, texte in fixes]
+        self.pt = float(pt)
 
-    def libre(self, x: float, y: float, w: float, h: float, marge: float = 0.0) -> bool:
+    def libre(self, x: float, y: float, w: float, h: float, marge: float = 0.0, taille: float = 0.0) -> bool:
+        """La boîte (x, y centre ; w × h) ne recouvre ni une place prise ni un obstacle, et — vue « note » — se tient à
+        l'écart lisible de chaque place fixe (``taille`` : le corps de son texte, mm)."""
         for q in self.prises:
             if abs(q["x"] - x) < (q["w"] + w) / 2 + marge and abs(q["y"] - y) < (q["h"] + h) / 2 + marge:
                 return False
         for (x1, y1, x2, y2) in self.obstacles:
             if x + w / 2 > x1 and x - w / 2 < x2 and y + h / 2 > y1 and y - h / 2 < y2:
+                return False
+        if self.fixes:
+            b = PL.Boite(x - w / 2, -(y + h / 2), x + w / 2, -(y - h / 2))
+            if any(PL.gene(b, taille, f, tf, self.pt) for f, tf, _t in self.fixes):
                 return False
         return True
 
@@ -451,11 +475,12 @@ class Placeur:
         plutôt que de couvrir une autre."""
         corps = CORPS.get(sorte, 12.0)
         w, h = largeur_texte(texte, corps) * self.k, hauteur_texte(corps) * self.k
+        taille = corps * self.k
         choix = None
         for (x, y) in essais:
             if dans:
                 x, y = dans(x, y, w, h)
-            if self.libre(x, y, w, h):
+            if self.libre(x, y, w, h, taille=taille):
                 choix = (x, y)
                 break
         if choix is None:
@@ -470,7 +495,7 @@ class Placeur:
                     x, y = x0 + dx * n * h * 0.6, y0 + dy * n * h * 0.6
                     if dans:
                         x, y = dans(x, y, w, h)
-                    if self.libre(x, y, w, h):
+                    if self.libre(x, y, w, h, taille=taille):
                         choix = (x, y)
                         libre = True
                         break
@@ -531,14 +556,16 @@ def texte_taux(v: Optional[float]) -> str:
 
 
 def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = None, textes: Optional[Dict] = None,
-               reserve_haut: float = 0.0, reserve_bas: float = 0.0) -> List[Dict]:
+               reserve_haut: float = 0.0, reserve_bas: float = 0.0, fixes: Sequence = (), pt: float = 1.0) -> List[Dict]:
     """Les étiquettes de la vue ``vue`` (« assemblage », « efforts » ou « note », le croquis de la note PDF), placées pour ``k`` mm par pixel : chacune
     {"cle", "sorte", "texte", "x", "y" (centre, mm), "w", "h" (mm), "corps"} et ce qui la relie à son objet. ``cadre`` :
     [x1, y1, x2, y2] du dessin (mm) — une étiquette n'en sort pas (moins ``reserve_haut`` et ``reserve_bas`` px, les
     réglages et la légende posés sur le dessin). ``textes`` : les textes que l'écran compose (charge, G, bras, moment en
-    G), sinon ceux d'ici."""
+    G), sinon ceux d'ici. ``fixes`` et ``pt`` (la vue « note », lot DH, K1.3) : ce que le croquis pose à une place fixe
+    et la taille imprimée d'un mm (``Placeur``) — inscrits AVANT toute étiquette."""
     textes = textes or {}
-    P = Placeur(k, obstacles_cordons(sc, k) + (obstacles_flux(sc, k) if vue == "note" else []))
+    note = vue == "note"
+    P = Placeur(k, obstacles_cordons(sc, k) + (obstacles_flux(sc, k) if note else []), fixes if note else (), pt)
 
     def dans(x, y, w, h):
         if not cadre:
@@ -550,7 +577,6 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
     eff = vue == "efforts"
     # (07/12/2026) « note » : le croquis de la note PDF — l'assemblage (cotes saisies, doublons, profilé ; pas de pastille,
     # qui est un geste de l'écran) ET les efforts (G, bras, moment en G), sur un seul dessin ; un point critique y porte son taux
-    note = vue == "note"
     # 1 · ce qui est FIXE d'abord (retenu : les autres l'évitent) — G, la charge, les noms des pièces
     G = sc["G"]
     if G is not None:
@@ -588,14 +614,17 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
     # taux est celui du premier
     differes = []
     for c in sc["critiques"]:
-        txt = textes.get(f"critique:{c['i']}") or (f"{c['q_n']:.0f} N/mm · {texte_taux(c['taux'])}".replace(".", ",") if eff else texte_taux(c["taux"]))
+        txt = textes.get(f"critique:{c['i']}") or (f"{nombre(c['q_n'], 0)} N/mm · {texte_taux(c['taux'])}" if eff else texte_taux(c["taux"]))
         essais = _essais_critique(c, txt, k, sc)
         if eff and c["i"] > 0:
             differes.append((c, txt, essais))
             continue
-        lab = P.poser(f"critique:{c['i']}", "critique", txt, essais, dans, point=c["point"])
+        # (lot DH, K1.3) dans la vue « note », un ex æquo ne se pose que sur une place LIBRE, comme dans la vue Efforts : sans
+        # place (le repère, un nom de pièce, un cordon), il se tait — son point reste marqué ◉, son taux est celui du premier
+        lab = P.poser(f"critique:{c['i']}", "critique", txt, essais, dans, force=not (note and c["i"] > 0), point=c["point"])
         # (deux ex æquo à la même place : le second ne s'écrit pas, son point reste marqué)
-        out.append(lab)
+        if lab:
+            out.append(lab)
     # 3 · l'assemblage : la charge d'un montant (sa flèche au centre, vue de dessus), les cotes saisies, les pastilles des
     # bords, le profilé ; les doublons
     if not eff and sc["sorte"] in ("tube", "profil") and ch and not ch["vide"]:
@@ -648,7 +677,7 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
         tube = next((pc for pc in sc["pieces"] if pc["cle"] in ("tube", "profil")), None)
         if tube and tube.get("nom"):
             r = tube.get("r_ext") or (max(abs(v) for v in boite(tube["points"])) if tube.get("points") else 50.0)
-            txt = textes.get("profil") or tube["nom"].replace("x", "×").replace(".", ",")
+            txt = textes.get("profil") or ecrite(tube["nom"])
             out.append(P.poser("profil", "profil", txt, [(0.0, -r - 36 * k), (0.0, r + 36 * k), (0.0, -r - 64 * k)], dans))
     if eff or note:
         # 4 · les efforts : l'étiquette de G, le bras, le moment en G
@@ -690,9 +719,11 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
             if lab:
                 out.append(lab)
     hp = sc.get("hors_plan") or {}
-    if eff and hp.get("axe_neutre"):
+    if (eff or note) and hp.get("axe_neutre"):
         # (07/12/2026, harnais) le nom de l'axe neutre, PLACÉ près d'un bout de l'axe (peint à part, il passait sous le taux
-        # d'un arc ou sous « G (0,00 ; 43,50) »)
+        # d'un arc ou sous « G (0,00 ; 43,50) »). (Lot DH, K1.3) Dans la vue « note » aussi, mais à une place LIBRE
+        # seulement : sans place, rien n'est posé et la légende du croquis le nomme (``croquis.legende``) — peint à part à
+        # un bout de l'axe, il sortait du cadre (coupé, invisible) ou passait sous un taux
         a1, a2 = hp["axe_neutre"]
         ux, uy = a2[0] - a1[0], a2[1] - a1[1]
         ln = math.hypot(ux, uy) or 1.0
@@ -702,7 +733,9 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
             for d in (40.0, 70.0, 100.0):
                 for off in (0.0, 14.0, -14.0):
                     essais.append((bout[0] + sgn * ux * d * k - uy * off * k, bout[1] + sgn * uy * d * k + ux * off * k))
-        out.append(P.poser("axe:neutre", "face", "axe neutre", essais, dans))
+        lab = P.poser("axe:neutre", "face", "axe neutre", essais, dans, force=eff)
+        if lab:
+            out.append(lab)
     if eff and G is not None and hp.get("vers_traction") and hp.get("axe_neutre"):
         # (07/12/2026, relecture) les noms des faces d'une flexion hors plan sont PLACÉS comme les autres étiquettes : peints
         # à part, « face comprimée ⊗ » passait sous le point critique (« 161 N/mm · 15,6 % », le montant au PC)

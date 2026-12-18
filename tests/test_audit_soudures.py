@@ -323,7 +323,7 @@ chk("SDR-14 · C8, un segment P1 = P2 — avant : « Refus : vecteur nul » ; ap
 r = verif("C2", {"deux_cordons": False}, {"N": 40, "Va": 0, "Vp": 0, "M": 0})
 chk("SDR-14 · C2 d'une seule face, N 40, M 0 — avant : « … pas d'inertie pour M_x (flexion autour de son propre axe) » ; après : le moment "
     "dit (M_x = −0,20 kN·m, l'effort à t/2), §4.12, « souder les deux faces »",
-    any("M_x = -0.20 kN·m" in m and "t/2" in m and "§4.12" in m and "souder les deux faces" in m for m in r["messages"]), r["messages"])
+    any("M_x = −0,20 kN·m" in m and "t/2" in m and "§4.12" in m and "souder les deux faces" in m for m in r["messages"]), r["messages"])
 r = verif("C1", {"L_rec": 1000, "frontaux": 0})
 fp = FO.point(r, r["gouvernant"])
 chk("SDR-14 · C1 L_rec 1 000 (βLw = 0,933) — avant : « |f| = √(43,29² + 0² + 0²) » sans βLw (a·N/A_w = 40,40) ; après : « |f|₁ = √(40,4² …) = 40,4 », "
@@ -335,7 +335,7 @@ chk("SDR-14 · C5 : l'aide de V_z dit son sens positif — avant : « Cisailleme
     "> 0 vers le haut du dessin" in aides["Vz"] and "> 0 vers la droite du dessin" in aides["Vy"], aides["Vz"])
 r = verif("C8", {"elements": [{"type": "arc", "xc": 0, "yc": 0, "r": -50, "ang1": 0, "ang2": 360, "a": 5, "cote": 1}]})
 chk("SDR-14 · C8, un arc de rayon −50 — avant : accepté (le même cercle, η 44,7 %) ; après : REFUS « rayon … un arc a un rayon positif »",
-    r["statut"] == ET.REFUS and any("arc 1 : rayon r = -50 mm" in m for m in r["messages"]), r["messages"])
+    r["statut"] == ET.REFUS and any("arc 1 : rayon r = −50 mm" in m for m in r["messages"]), r["messages"])
 
 # ====================================================================== SDR-15 — documentation
 print("\n=== SDR-15 — documentation : la note PDF est sur le site ; la convention de n_t ===")

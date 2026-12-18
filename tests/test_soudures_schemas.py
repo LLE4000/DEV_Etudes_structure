@@ -94,8 +94,9 @@ chk("C5 : IPE 200 sur platine t 15, h = 200, b = 100, symboles a 5 (semelles) et
     "IPE 200 sur platine t 15" in t5 and "h = 200" in t5 and "b = 100" in t5 and "a 5" in t5 and "a 4" in t5
     and "M_y = 30,00 kN·m" in t5 and "V_z = 60,0 kN" in t5 and "t_p 15" in t5, t5)
 t6 = " ".join(textes(SVGS["C6"][1][0]))
-chk("C6 : SHS 100x100x5 nommé, b = 100 et h = 100, bloc « N = 50,0 kN ⊙ (arrachement) », symbole a 4",
-    "SHS 100x100x5" in t6 and "b = 100" in t6 and "h = 100" in t6 and "N = 50,0 kN ⊙ (arrachement)" in t6 and "a 4" in t6, t6)
+# (lot DH, K4.7, le test SUIT : le nom du profilé s'écrit à la française, « SHS 100x100x5 » → « SHS 100×100×5 »)
+chk("C6 : SHS 100×100×5 nommé (écrit à la française), b = 100 et h = 100, bloc « N = 50,0 kN ⊙ (arrachement) », symbole a 4",
+    "SHS 100×100×5" in t6 and "SHS 100x100x5" not in t6 and "b = 100" in t6 and "h = 100" in t6 and "N = 50,0 kN ⊙ (arrachement)" in t6 and "a 4" in t6, t6)
 t7 = " ".join(textes(SVGS["C7"][1][0])) + " | " + " ".join(textes(SVGS["C7"][1][1]))
 chk("C7 pleine : b = 150, N = 200,0 kN, symbole « pleine pénétration », coupe « chanfrein en X » cotée t 12",
     "b = 150" in t7 and "N = 200,0 kN" in t7 and "pleine pénétration" in t7 and "chanfrein en X" in t7 and "t 12" in t7, t7)

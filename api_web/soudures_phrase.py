@@ -18,11 +18,13 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.profiles import catalogue as CAT
+from acier.profiles.designation import ecrite
 from acier.soudures import configurations as CF
 from acier.soudures import criteres as K
 from acier.soudures import libres as LB
 from acier.soudures import prereglages as PR
 from acier.soudures import referentiel as RF
+from acier.soudures.affichage import est_saisie
 
 from . import commun as C
 
@@ -94,6 +96,18 @@ def fr(v, nd: int) -> str:
     return (MOINS if x < 0 else "") + ent + ("," + dec if dec else "")
 
 
+def relu(v, nd: int) -> str:
+    """Une valeur RELUE d'une saisie (une longueur, un effort) : telle que saisie, au moins ``nd`` décimales (``nb`` :
+    « 100,5 », « 200 »), quand elle tombe sur le millième (``affichage.est_saisie`` : la saisie, ou ce qui s'en déduit
+    exactement) ; un résultat à ``nd`` décimales sinon (``fr`` : la longueur d'un arc). Lot DH, étape 3, P7 : une longueur
+    efficace de 200,5 mm s'écrivait « 201 »."""
+    if v is None or not est_saisie(v):
+        return fr(v, nd)
+    ent, _, dec = nb(v, 3).partition(",")
+    dec = dec + "0" * max(0, nd - len(dec))
+    return ent + ("," + dec if dec else "")
+
+
 def frs(v, nd: int) -> str:
     t = fr(v, nd)
     return "+" + t if v is not None and float(v) > 0 and any(ch in "123456789" for ch in t) else t
@@ -117,8 +131,8 @@ def attr(o) -> str:
 
 
 def nom_profil(nom: str) -> str:
-    """« CHS 88.9x4 » s'écrit « CHS 88,9×4 »."""
-    return re.sub(r"(\d)\.(\d)", r"\1,\2", str(nom)).replace("x", "×")
+    """« CHS 88.9x4 » s'écrit « CHS 88,9×4 » : l'écriture d'un nom de profilé (lot DH, K4.7), ``acier.profiles.designation``."""
+    return ecrite(nom)
 
 
 # ------------------------------------------------------------------ le cas, vu par l'écran
@@ -473,7 +487,7 @@ def _texte_geometrie(cas: Dict) -> str:
     if cfg == "C2":
         return f"l {nb(p['l'])} · t {nb(p['tB'])} / {nb(p['tA'])}"
     if cfg == "C3":
-        return f"plat {nb(p['h'])} × {nb(p['t'])} sur {p.get('poteau') or 'plat'} · e {nb(p['e'])}"
+        return f"plat {nb(p['h'])} × {nb(p['t'])} sur {nom_profil(p['poteau']) if p.get('poteau') else 'plat'} · e {nb(p['e'])}"
     if cfg == "C4":
         return f"{nb(p['bx'])} × {nb(p['by'])} × {nb(p['t'])}"
     if cfg in ("C5", "C6"):

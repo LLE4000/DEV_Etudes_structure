@@ -34,11 +34,12 @@ from typing import Dict, List, Optional, Tuple
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit partagé
     Dessin, Feuille, Options, PALETTE, _arc, _circle, _group, _hachures, _path, _poly, _rect, _rect_rompu,
     _section_I, _text, vers_svg)
-from acier.formats import F, f0
+
+from acier.profiles.designation import ecrite
 
 from . import configurations as CF
 from . import trace as TR
-from .affichage import gorge_soudure, taux_texte
+from .affichage import effort, gorge_soudure, saisie, taux_texte
 
 S2 = math.sqrt(2.0)
 # Le PAS du dessin d'un arc (degrés) : un arc de cordon, un pourtour de tube s'échantillonnent ICI, pour le trait seulement.
@@ -87,22 +88,17 @@ def _fs(w: float) -> float:
     return max((w + 260.0) / 34.0, 9.0)
 
 
-def _signe(t: str) -> str:
-    """Le signe moins typographique « − » d'un nombre écrit par ``F`` ; jamais « −0 »."""
-    if t.startswith("-") and not t.strip("-0,"):
-        t = t[1:]
-    return t.replace("-", "−")
-
-
 # Les légendes des efforts sont SIGNÉES (constat du cahier, 03/12/2026) : la valeur dans la convention du symbole qu'elle
 # suit, le sens de la flèche donnant la direction. Avant, la valeur absolue : en C8, V_y = −50 kN s'imprimait
-# « V_y = 50,0 kN » sous la flèche, quand le tableau et l'en-tête de la note écrivaient « −50,0 ».
+# « V_y = 50,0 kN » sous la flèche, quand le tableau et l'en-tête de la note écrivaient « −50,0 ». (lot DH, étape 3, P7) Un
+# effort SAISI se relit tel que saisi (``affichage.effort`` : 80,125 kN s'écrivait « 80,1 kN ») ; le signe, par la seule
+# fonction du module qui le pose (``affichage.signe``, appelée par ``effort``).
 def _kn(v: float) -> str:
-    return _signe(F(v / 1e3, 2 if abs(v) < 10e3 else 1)) + " kN"      # deux décimales sous 10 kN (0,45 kN, pas 0,5)
+    return effort(v / 1e3, 2 if abs(v) < 10e3 else 1) + " kN"      # deux décimales sous 10 kN (0,45 kN, pas 0,5)
 
 
 def _knm(v: float) -> str:
-    return _signe(F(v / 1e6, 2)) + " kN·m"
+    return effort(v / 1e6, 2) + " kN·m"
 
 
 def _tw(txt, fs) -> float:
@@ -330,9 +326,9 @@ def _symbole(S, s, ax, ay, fs, jon: Dict, vers=(+1, +1)):
     ex, ey = ax + sx * 1.7 * fs, ay + sy * 1.5 * fs
     typ = jon.get("type", "angle")
     if typ == "angle":
-        txt = "a " + f0(jon["a"])
+        txt = "a " + saisie(jon["a"])
     elif typ == "partielle":
-        txt = "s " + f0(jon["p"]) + (" + a " + f0(jon["renfort"]) if jon.get("renfort", 0) > 0 else "")
+        txt = "s " + saisie(jon["p"]) + (" + a " + saisie(jon["renfort"]) if jon.get("renfort", 0) > 0 else "")
     else:
         txt = "pleine pénétration"
     wt = _tw(txt, fs)
@@ -501,7 +497,8 @@ def _proj_plan():
 
 
 def _nom_profil(rec: Dict) -> str:
-    return rec.get("nom") or ""
+    """Le nom d'un profilé du catalogue, écrit à la française (« CHS 88,9×4 » ; lot DH, K4.7)."""
+    return ecrite(rec.get("nom") or "")
 
 
 def _jon(pieces: Dict, cle: str = "jonction") -> Dict:
@@ -578,8 +575,8 @@ def c1_joint(res, opt):
     S.dim(dict(id="L", side="T", a=0, b=L, o1=-b / 2, o2=-0.75 * b, sym="L_rec", val=L, lvl=1))
     S.dim(dict(id="b", side="R", a=-b / 2, b=b / 2, o1=xb1, o2=xb1, sym="b", val=b, lvl=1))
     S.dim(dict(id="bA", side="L", a=-0.75 * b, b=0.75 * b, o1=xa0, o2=xa0, sym="b_A", val=1.5 * b, lvl=2))
-    _nom(S, "T", xa0 + 0.3 * L, "Plat A · t " + f0(tA))
-    _nom(S, "B", xb1 - 0.3 * L, "Plat B · t " + f0(tB))
+    _nom(S, "T", xa0 + 0.3 * L, "Plat A · t " + saisie(tA))
+    _nom(S, "B", xb1 - 0.3 * L, "Plat B · t " + saisie(tB))
     return S.finish(s, [], "Recouvrement : vue en plan des deux plats et des cordons")
 
 
@@ -718,7 +715,7 @@ def c3_elevation(res, opt):
     S.dim(dict(id="e", side="T", a=0, b=ex, o1=-h / 2, o2=-h / 2 - 4.0 * fs, sym="e", val=ex, lvl=1))
     if pot:
         S.dim(dict(id="hp", side="B", a=-prof, b=0, o1=bb0["y2"], o2=bb0["y2"], sym="h_p", val=prof, lvl=2))
-    _nom(S, "T", Lc * 0.75, "Console · plat " + f0(h) + " × " + f0(t))
+    _nom(S, "T", Lc * 0.75, "Console · plat " + saisie(h) + " × " + saisie(t))
     _nom(S, "B", -prof / 2, _nom_profil(pot) if pot else "Appui")
     return S.finish(s, [], "Console : élévation, le plat soudé sur la face du poteau, V à l'excentricité e")
 
@@ -811,7 +808,7 @@ def c4_joint(res, opt):
     S.dim(dict(id="by", side="R", a=-by, b=0, o1=xb1, o2=xb1, sym="b_y", val=by, lvl=1))
     S.dim(dict(id="xV", side="T", a=0, b=pc["xV"], o1=-by, o2=-pc["yV"], sym="x_V", val=pc["xV"], lvl=2))
     S.dim(dict(id="yV", side="L", a=-pc["yV"], b=0, o1=pc["xV"], o2=0, sym="y_V", val=pc["yV"], lvl=2))
-    _nom(S, "T", bx / 2, "Gousset · plat " + f0(bx) + " × " + f0(by) + " × " + f0(t))
+    _nom(S, "T", bx / 2, "Gousset · plat " + saisie(bx) + " × " + saisie(by) + " × " + saisie(t))
     _nom(S, "B", xs0 + bp / 2, _nom_profil(pot) if pot else "Appui")
     _bloc_efforts(S, items, (bb0["x1"] + bb0["x2"]) / 2)
     return S.finish(s, [], "Gousset : vue en plan, le plat à plat sur l'aile et ses cordons")
@@ -870,7 +867,7 @@ def c5_face(res, opt):
     S.dim(dict(id="h", side="L", a=-h / 2, b=h / 2, o1=-b / 2, o2=-b / 2, sym="h", val=h, lvl=1))
     S.dim(dict(id="b", side="T", a=-b / 2, b=b / 2, o1=-h / 2, o2=-h / 2, sym="b", val=b, lvl=1))
     S.dim(dict(id="bpl", side="B", a=bb0["x1"], b=bb0["x2"], o1=bb0["y2"], o2=bb0["y2"], sym="b_pl", val=bb0["x2"] - bb0["x1"], lvl=2))
-    _nom(S, "T", 0, _nom_profil(rec) + " sur platine t " + f0(pc.get("tp", 15)))
+    _nom(S, "T", 0, _nom_profil(rec) + " sur platine t " + saisie(pc.get("tp", 15)))
     _bloc_efforts(S, items, 0.0)
     return S.finish(s, [], "Platine d'about : vue de face, la section du profilé et ses cordons")
 
@@ -968,7 +965,7 @@ def c6_face(res, opt):
         S.dim(dict(id="b", side="T", a=-rec["b"] / 2, b=rec["b"] / 2, o1=-rec["h"] / 2, o2=-rec["h"] / 2, sym="b", val=rec["b"], lvl=1))
         S.dim(dict(id="h", side="L", a=-rec["h"] / 2, b=rec["h"] / 2, o1=-rec["b"] / 2, o2=-rec["b"] / 2, sym="h", val=rec["h"], lvl=1))
     S.dim(dict(id="bpl", side="B", a=bb0["x1"], b=bb0["x2"], o1=bb0["y2"], o2=bb0["y2"], sym="b_pl", val=bb0["x2"] - bb0["x1"], lvl=2))
-    _nom(S, "T", 0, _nom_profil(rec) + " sur platine t " + f0(pc.get("tp", 15)))
+    _nom(S, "T", 0, _nom_profil(rec) + " sur platine t " + saisie(pc.get("tp", 15)))
     _bloc_efforts(S, items, 0.0)
     return S.finish(s, [], "Tube sur platine : vue de face, la paroi du tube et le cordon de pourtour")
 
@@ -1037,8 +1034,8 @@ def c7_joint(res, opt):
     jon = {"type": "pleine" if pc.get("pleine") else "partielle", "p": pc.get("p", t / 2), "renfort": 0.0, "a": t}
     _symbole(S, s, 0, -b / 2 * 0.55, fs, jon, vers=(-1, -1))
     S.dim(dict(id="b", side="L", a=-b / 2, b=b / 2, o1=-L, o2=-L, sym="b", val=b, lvl=1))
-    _nom(S, "T", -L * 0.6, "Plat A · t " + f0(t))
-    _nom(S, "T", L * 0.6, "Plat B · t " + f0(t))
+    _nom(S, "T", -L * 0.6, "Plat A · t " + saisie(t))
+    _nom(S, "T", L * 0.6, "Plat B · t " + saisie(t))
     return S.finish(s, [], "Bout à bout : vue en plan des deux plats et de la soudure")
 
 
@@ -1100,7 +1097,7 @@ def c8_joint(res, opt):
         c = segs[len(segs) // 2]
         mx_, my_ = (X(c["p1"]) + X(c["p2"])) / 2, (Y(c["p1"]) + Y(c["p2"])) / 2
         nx, ny = _normale_vue(c, X, Y)
-        txt = (c.get("chaine") or c["nom"]) + " · a " + f0(gorge_soudure(c))
+        txt = (c.get("chaine") or c["nom"]) + " · a " + saisie(gorge_soudure(c))
         d = c["a"] * S2 + 0.9 * fs
         s.append(_text(["txw"], mx_ + nx * d + nx * _tw(txt, 0.9 * fs) / 2, my_ + ny * d + ny * 0.5 * fs + 0.34 * fs, txt, 0.9 * fs))
     items = _efforts_joint(s, e, X, Y, fs, 4.0 * fs)

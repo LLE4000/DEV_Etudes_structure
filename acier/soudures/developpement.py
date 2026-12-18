@@ -32,7 +32,7 @@ from acier.substitution import terme
 
 from . import criteres as K
 from . import groupe as GR
-from .affichage import taux_texte
+from .affichage import decimales_saisie, taux_texte
 
 # les COPIES NOMMÉES : ce que la note écrit et que le moteur ne garde pas, chacune prouvée par la ligne qui l'emploie
 COPIES = {
@@ -194,7 +194,9 @@ def limites(R: Resultat) -> List[Limite]:
         return []
     m, ac = R.res["methode"], R.res["acier"]
     piece = f"Cordons, acier de référence {ac['nuance_ref']}"
-    fu, bw, g2 = ("fu", ac["fu"], 0), ("βw", ac["bw"], 2), ("γM2", m.gamma_M2, 2)
+    # (lot DH, étape 3, P7) une SAISIE (γM2, k, g, γF) s'écrit telle que tapée : au moins les décimales de la ligne, plus si la
+    # saisie en a (``affichage.decimales_saisie`` : k = 100,125 s'écrivait « 100 », γM2 = 1,375 « 1,38 »)
+    fu, bw, g2 = ("fu", ac["fu"], 0), ("βw", ac["bw"], 2), ("γM2", m.gamma_M2, decimales_saisie(m.gamma_M2, 2))
     cle = R.cle
     if cle == "directionnelle":
         d = K.directionnelle(R.g["sigma_perp"], R.g["tau_perp"], R.g["tau_par"], ac["fu"], ac["bw"], m.gamma_M2, m.plafond_compression)
@@ -206,13 +208,14 @@ def limites(R: Resultat) -> List[Limite]:
                                                                   {"fu": fu, "bw": bw, "g": g2}, s["f_vw_d"], "N/mm²", 1))]
     if cle == "els":
         e = K.els_bureau(R.g["f"], R.g["a"], m.k, m.g)
-        return [Limite(piece, "règle du bureau (service)", SubFixe("τadm", "k*g/10", {"k": ("k", m.k, 0), "g": ("g", m.g, 2)},
+        return [Limite(piece, "règle du bureau (service)", SubFixe("τadm", "k*g/10", {"k": ("k", m.k, decimales_saisie(m.k)),
+                                                                                         "g": ("g", m.g, decimales_saisie(m.g, 2))},
                                                                    e["tau_adm"], "N/mm²", 1))]
     gam = K.GAMMA_M0 if cle == "pleine" else m.gamma_F
     sym = "γM0" if cle == "pleine" else "γF"
     fy = ("fy", ac["fy_min"], 0 if float(ac["fy_min"]).is_integer() else 1)
     return [Limite(f"Pièce soudée, {ac['nuance_ref']}", "pleine pénétration (§4.7.1)",
-                   SubFixe(f"fy/{sym}", "fy/g", {"fy": fy, "g": (sym, gam, 2)}, ac["fy_min"] / gam, "N/mm²", 1))]
+                   SubFixe(f"fy/{sym}", "fy/g", {"fy": fy, "g": (sym, gam, decimales_saisie(gam, 2))}, ac["fy_min"] / gam, "N/mm²", 1))]
 
 
 # ------------------------------------------------------------------ le groupe

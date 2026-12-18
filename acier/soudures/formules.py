@@ -21,7 +21,7 @@ from typing import Dict, List, Tuple
 from acier.assemblages.poutre_poutre.doubles_cornieres.formules import Sub, fmt, morceaux as _morceaux_kit, rendre, verifier  # noqa: F401 (ré-exportés)
 
 from . import criteres as K
-from .affichage import taux_texte
+from .affichage import decimales_saisie, taux_texte
 
 # ------------------------------------------------------------------ l'écriture (jamais le calcul), commune à l'écran et à la note
 # (un terme négatif élevé à une puissance s'écrit entre parenthèses : la règle a UNE écriture, ``acier.substitution
@@ -174,7 +174,8 @@ def critere(res: Dict, g: Dict) -> List[Sub]:
         out.append(Sub("η", "f/Fw", {"f": ("|f|", f), "Fw": ("F_w,Rd", s["F_w_Rd"])}, s["taux"], "", -1))
         return out
     e = K.els_bureau(f, a, m.k, m.g)
-    out.append(Sub("τ_adm", "k*g/10", {"k": ("k", m.k), "g": ("g", m.g)}, e["tau_adm"], "N/mm²", 1))
+    # (lot DH, étape 3, P7) k, une SAISIE, s'écrit telle que tapée (« 100,125 » ; à quatre chiffres, « 100,1 »)
+    out.append(Sub("τ_adm", "k*g/10", {"k": ("k", m.k, decimales_saisie(m.k)), "g": ("g", m.g)}, e["tau_adm"], "N/mm²", 1))
     out.append(Sub("F_adm", "tau*a", {"tau": ("τ_adm", e["tau_adm"]), "a": ("a", a)}, e["F_adm"], "N/mm", 0))
     out.append(Sub("η", "f/Fadm", {"f": ("|f|", f), "Fadm": ("F_adm", e["F_adm"])}, e["taux"], "", -1))
     kq = res.get("k_equivalent") or {}
