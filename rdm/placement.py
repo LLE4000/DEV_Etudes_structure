@@ -90,7 +90,7 @@ def boite(x: float, y: float, texte: str, taille: float, ancre: str, largeur: La
     « middle » ou « end » ; sa largeur mesurée par ``largeur`` (l'appelant) ; sa hauteur, de ``haut`` × taille au-dessus de
     la ligne de base à ``bas`` × taille dessous."""
     if ancre not in ANCRES:
-        raise ValueError(f"ancre inconnue : {ancre!r} (« start », « middle » ou « end »)")
+        raise ValueError(f"ancre inconnue : « {ancre} » (« start », « middle » ou « end »)")
     w = float(largeur(texte, taille, gras))
     x0 = x if ancre == "start" else (x - w / 2.0 if ancre == "middle" else x - w)
     return Boite(x0, y - haut * taille, x0 + w, y + bas * taille)
