@@ -615,11 +615,12 @@ essai("K5.3c · ecriture.saisie (moteur, note) = C.saisie(x, nd, 3) (écran) : u
 
 
 def _lu_ecran(e) -> str:
-    """Le texte de l'écran d'une note (résultat, fenêtres, données, en-têtes et dessins des vues), balises ôtées."""
-    r = W.resultat(e)
-    h = " ".join(v for v in (r.get("resultat"), r.get("volets"), r.get("donnees"), r.get("phrase")) if isinstance(v, str))
-    h += " " + " ".join(v.get("entete", "") + " " + v.get("svg", "") for v in (r.get("vues") or []) if isinstance(v, dict))
-    return " ".join(re.sub(r"<[^>]+>", " ", h).replace("&nbsp;", " ").replace("\u00a0", " ").replace("\u202f", " ").split())
+    """Tout ce que l'œil lit à l'écran d'une note — la colonne des cas, le formulaire, le résultat, ses fenêtres, les
+    en-têtes et les dessins des vues, les infobulles, les messages : la lecture de la garde des saisies (rejeu.lus)."""
+    from outils_gardes import rejeu as RJ  # noqa: E402 — la lecture des gardes, écrite une fois
+    rep = RJ.req("plancher", {"action": "calculer", "etat": e})
+    t = " ".join(x for _ch, surface, x in RJ.lus(rep) if surface in ("écran", "infobulle", "message"))
+    return " ".join(t.replace("\u00a0", " ").replace("\u202f", " ").split())
 
 
 def _provoque(exemple, *faits):
@@ -638,8 +639,8 @@ ETATS_K53C = (
      ("couche de compression 50,5 mm",), ("couche de compression 50,5 mm",), (r"compression 5[01] mm",)),
     ("hourdis, filière de 3,605 m", "hourdis", ((["filieres", 0, "longueur"], "3,605"),), ("L = 3,605 m",),
      ("F1 = HEB 140 × 3,605 m",), (r"× 3,6[01] m",)),
-    ("hourdis, portée L = 7,325 m", "hourdis", ((["plancher", "L"], "7,325"),), ("L = 7,325 m",), ("L 7,325 m",),
-     (r"\bL = 7,3[23] m", r"\bL 7,3[23] m")),
+    ("hourdis, portée L = 7,325 m", "hourdis", ((["plancher", "L"], "7,325"),), ("L = 7,325 m", "· Hourdis · 7,325 m"),
+     ("L 7,325 m",), (r"\b7,3[23] m",)),
     ("prédalle à chape durcie, étais à 4,205 m", "predalle",
      ((["plancher", "predalle", "chape_durcie"], True), (["plancher", "predalle", "portee_etayee"], "4,205"),
       (["charges", 0, "x"], "2"), (["charges", 0, "P"], "20")),
