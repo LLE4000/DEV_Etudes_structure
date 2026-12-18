@@ -57,7 +57,10 @@ _LIANTS = "\u00a0\u202f\u2009\u2060"      # (dans un nombre : les groupes de chi
 # la liste FERMÉE des mots qui désignent un numéro (la règle 5, avec les sigles en capitales) : comparés en minuscules
 DESIGNATIONS = frozenset(("§", "ø", "n°", "tab.", "tableau", "figure", "fig.", "annexe", "art.", "eurocode", "classe"))
 
-_NOMBRE = re.compile(r"^[(\[]?[−\-+±]?\d+(?:[" + _LIANTS + r"]\d{3})*(?:[,.]\d+)?$")
+_NUM = r"[(\[]?[−\-+±]?\d+(?:[" + _LIANTS + r"]\d{3})*(?:[,.]\d+)?"
+_NOMBRE = re.compile("^" + _NUM + "$")
+# une VALEUR : un nombre, suivi au plus de « % » ou de son unité liée par une insécable (« 3,00 m », « 85 % »)
+_VALEUR = re.compile("^(" + _NUM + r")(?:%|[" + INSECABLES + r"](?:[^\W\d_]|[µ°%‰]).*)?$")
 _DEBUT_NOMBRE = re.compile(r"^[−\-+±]?\d")
 _SIGLE = re.compile(r"^(?:[A-Z]{1,6}|§+)$")
 _ELISION = re.compile(r"^[lLdD][’']")
@@ -78,8 +81,9 @@ def est_nombre(t):
 
 
 def est_valeur(mots, k):
-    """``mots[k:]`` commence-t-il par une VALEUR : un nombre (suivi au plus d'une ponctuation ou de « % ») qui n'ouvre pas
-    une formule (le mot suivant n'est pas un opérateur) — ou un signe seul suivi d'un tel nombre (« − 1,50 ») ?"""
+    """``mots[k:]`` commence-t-il par une VALEUR : un nombre (suivi au plus d'une ponctuation, de « % » ou de son unité
+    liée par une insécable : « 3,00 m ») qui n'ouvre pas une formule (le mot suivant n'est pas un opérateur) — ou un
+    signe seul suivi d'une telle valeur (« − 1,50 ») ?"""
     if k >= len(mots):
         return False
     t = mots[k]
@@ -87,8 +91,8 @@ def est_valeur(mots, k):
         return est_valeur(mots, k + 1)
     if not _DEBUT_NOMBRE.match(t):
         return False
-    coeur = t.rstrip(_PONCT_FIN).rstrip("%")
-    if any(c in _OPS_DANS for c in coeur[1:]) or not est_nombre(coeur):
+    m = _VALEUR.match(t.rstrip(_PONCT_FIN))
+    if m is None or any(c in _OPS_DANS for c in m.group(1)[1:]):
         return False
     # (« · » posé entre deux espaces est un séparateur, comme une virgule : « wz = 1,31 · npl = 0,4041 »)
     return not (k + 1 < len(mots) and mots[k + 1] in _OPERATEURS_APRES)
@@ -280,6 +284,8 @@ def _point_de_secours(reste, tient, convention, texte, espace, insecables, scind
         sous = re.split("[" + INSECABLES + "]", texte(a))
         for j, p in enumerate(positions):
             tete_a, queue_a = scinder(a, p)
+            if not texte(tete_a).strip() or not texte(queue_a).strip():
+                continue                         # (une insécable en bord de mot : rien à couper là)
             tete = reste[:k] + [tete_a]
             if tient(tete):
                 prefere = j + 1 < len(sous) and bool(sous[j]) and bool(sous[j + 1]) and permise(sous, j, convention)

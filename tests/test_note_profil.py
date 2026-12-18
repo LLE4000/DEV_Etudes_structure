@@ -1278,8 +1278,25 @@ try:
 finally:
     PG.fleche = vrai_fleche10
     P._RESULTATS.clear()
-chk(f"mutation — l'abscisse écrite avec des espaces ordinaires (le code de fleche) : les deux barres coupent à nouveau "
-    f"« x = 3,00 m », le contrôle rougit ({[x_[0][2:] for x_ in x_m10.values() if x_]})", all(x_m10.values()), x_m10)
+# (lot DH, étape 3 — le test SUIT la règle des coupures) « x = 3,00 m » est désormais gardé deux fois : par ses
+# insécables, posées à la composition, et par LA règle des coupures du kit (``ndc_pdf.coupures`` : jamais après « = »
+# devant une valeur, jamais avant « = ») ; retirer les seules insécables ne le coupe plus
+chk(f"l'abscisse écrite avec des espaces ordinaires (le code de fleche) : LA règle des coupures la garde entière, les deux "
+    f"barres ne la coupent pas ({[x_[0][2:] for x_ in x_m10.values() if x_]})", not any(x_m10.values()), x_m10)
+from ndc_pdf import coupures as CP10  # noqa: E402
+vrai_motif10, vrai_fleche10b = CP10.motif, PG.fleche
+PG.fleche = lambda rv: (lambda t_: t_ and t_.replace(f"x{C.NBSP}={C.NBSP}", "x = "))(vrai_fleche10b(rv))
+CP10.motif = lambda mots, i, convention=CP10.FIN: (lambda m_: None if m_ in ("après « = » devant une valeur", "avant « = »")
+                                                   else m_)(vrai_motif10(mots, i, convention))
+P._RESULTATS.clear()
+try:
+    x_m10r = {n_: coupes10(e_, faire(e_))[0] for n_, e_ in X10.items()}
+finally:
+    PG.fleche, CP10.motif = vrai_fleche10b, vrai_motif10
+    P._RESULTATS.clear()
+chk(f"mutation — l'abscisse écrite avec des espaces ordinaires ET la règle des coupures sans « = valeur » ni « avant = » : "
+    f"les deux barres coupent à nouveau « x = 3,00 m », le contrôle rougit ({[x_[0][2:] for x_ in x_m10r.values() if x_]})",
+    all(x_m10r.values()), x_m10r)
 # (NA8, 15/12/2026) CE QUE L'ŒIL VERRAIT D'UNE COLONNE PLUS ÉTROITE : aux colonnes d'aujourd'hui, la ligne de la flèche dispose
 # de 320 pt (une colonne de page de suite) ou de 345,5 pt (la troisième colonne de la page 1) — la largeur que
 # ``mise_en_page`` donne à une ligne de fin du récapitulatif, ``fr.x1 − x_v − 10`` (relecture NA8 : relevée par un espion de

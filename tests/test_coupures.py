@@ -57,6 +57,7 @@ INTERDITES = [
     ("wrap", "… (rangée 1, file 1) : Fz =", "25,00 kN, Fx = 0,00 kN", "après « = » devant une valeur"),
     ("wrap", "… en flexion : Mj,Rd =", "241,3 kNm < Mpl,Rd = 404,5 kNm", "après « = » devant une valeur"),
     ("wrap", "… wz = 1,31 · npl =", "0,4041 · Cyy = 1,003", "après « = » devant une valeur"),
+    ("wrap", "… sous G + Q, x =", "3,00\u00a0m", "après « = » devant une valeur"),       # (l'unité liée par une insécable)
     ("wrap", "… soudure Fz=", "25,00 kN", "après « = » devant une valeur"),
     ("wrap", "… aLT = 0,9895 · Cyy", "= 1,003", "avant « = »"),
     ("riche", "… de la soudure à l'ELS (k", "= 100 kg/(mm·cm)) ; la note", "avant « = »"),
@@ -144,6 +145,7 @@ DESACCORDS = {
     ("wrap", "… = 44 MNm/rad →", "pied SEMI-RIGIDE"): "relation devant un mot : D3",
     ("wrap", "… M_Ed = −", "1,50 kNm"): "le juge ne voit pas un signe seul devant son nombre",
     ("wrap", "… wz = 1,31", "· npl = 0,4041"): "« · » séparateur : D4, la règle seule",
+    ("wrap", "… sous G + Q, x =", "3,00\u00a0m"): "le juge ne lit pas une valeur dont l'unité est liée par une insécable",
 }
 
 
