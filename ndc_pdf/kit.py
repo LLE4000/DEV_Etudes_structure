@@ -9,6 +9,7 @@ from reportlab.pdfgen import canvas as _canvas
 from reportlab.lib.colors import HexColor, Color
 
 from .fonts import register_all, draw_text, string_width
+from . import coupures as CP
 from . import releve_textes as RT
 from . import mathx as M
 from .section import draw_section
@@ -97,18 +98,12 @@ class Doc:
             c.rect(x, y, w, h, stroke=1 if stroke else 0, fill=1 if fill else 0)
 
     def wrap(self, s, f, size, width):
-        # coupe uniquement sur l'espace ordinaire : l'espace insécable
-        # (U+00A0) colle un nombre à son unité
-        words, lines, cur = [w for w in s.split(" ") if w], [], ""
-        for wd in words:
-            t = (cur + " " + wd).strip()
-            if string_width(t, f, size) <= width or not cur:
-                cur = t
-            else:
-                lines.append(cur)
-                cur = wd
-        if cur:
-            lines.append(cur)
+        """Les lignes de ``s`` repliées dans ``width`` : aux seules espaces ordinaires (une insécable, U+00A0, lie) que
+        LA règle des coupures permet (``ndc_pdf.coupures``, convention ``FIN`` : × + − finissent la ligne), glouton
+        comme avant ; un groupe insécable plus large que la ligne passe par le repli de secours de la règle (lot DH,
+        étape 3 : il remplace ``acier/note_a3/mise_en_page._replier_fin``). Un texte sans coupure interdite se replie
+        exactement comme avant."""
+        lines = CP.lignes_texte(s, lambda t: string_width(t, f, size) <= width, CP.FIN)
         if RT.ACTIF is not None:                 # le relevé des gardes des notes (éteint : rien)
             RT.ACTIF.repli("wrap", lines, f, size, width)
         return lines

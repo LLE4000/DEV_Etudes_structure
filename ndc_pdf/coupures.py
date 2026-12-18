@@ -1,0 +1,317 @@
+# -*- coding: utf-8 -*-
+r"""coupures.py — LA règle « où une ligne peut finir » des notes de calcul, écrite UNE fois (lot DH, étape 3 :
+corrections K3.1 et K3.3 du plan ; décisions D1 à D9 du chef de lot du 17/12/2026).
+
+Défaut d'origine (le propriétaire, 15/12/2026) : une valeur coupée en fin de ligne, « Mj,Rd = » puis « 241,3 kNm » sur
+la ligne suivante. La même erreur dans toutes les notes : « Fz = » / « 25,00 kN », « 73,2 » / « cm », « selon EN » /
+« 1993-1-8 », « § » / « 29) », « = 2 » / « 560,0 kN »… Chaque repli du kit coupait à la dernière espace qui tenait.
+
+QUI L'APPELLE : chaque repli du kit des notes — ``kit.Doc.wrap`` (le texte courant ; notes A3, note A4 des
+assemblages, plancher, Prix des grues, démonstration du kit…), ``riche.envelopper`` (le texte riche : béton, bois,
+garde-corps, SAF, sections ; les cases riches de ``kit.table``), ``acier/note_a3/tableau_calcul._couper`` (la formule
+repliée d'un en-tête de tableau A3). Les substitutions de ``riche.formule_calee`` gardent leur méthode, des lignes de
+suite qui commencent par « = » (D2).
+
+ELLE LIT LA FORME — la typographie française de l'espace insécable —, et une seule liste fermée, assumée : les mots qui
+désignent un numéro (``DESIGNATIONS``).
+
+ON NE COUPE JAMAIS, à une espace ordinaire :
+ 1. après « = » quand une VALEUR suit (un nombre, signé ou non, qui n'ouvre pas une formule) ;
+ 2. après une relation (≤ ≥ < > ≈ ≠ →) : elle ne finit jamais une ligne, elle ouvre la suivante (D3) ;
+ 3. avant « = » : le symbole reste avec son égalité (texte courant et cases ; pas les substitutions, D2) ;
+ 4. entre un nombre et le mot qui le suit, unité ou chose comptée (« 450 mm », « 100 kg/(mm·cm) », « 3 tronçons ») ;
+ 5. entre une désignation et son numéro (« EN 1993-1-8 », « § 29 », « L 120x120x15 », « M20 8.8 », « NBN B 51-001 »,
+    « figure C.1 », « annexe B ») ; un sigle élidé reste un sigle (« l'EN 1168 ») ;
+ 6. dans le trait d'union d'une référence (« 1993- » / « 1-8 ») ;
+ 7. avant « ; », « : », « ? », « ! », « » », « , », « ) » ou « ] » ;
+ 8. après « ( », « [ » ou « « » ;
+ 9. avant « · » posé entre deux espaces : un séparateur, comme « ; » (D4) ;
+10. entre un nombre de 1 à 3 chiffres et un groupe de 3 chiffres qui le suit : « 2 » / « 560,0 kN » se lit 2 puis
+    560 (D9) ;
+11. entre un signe seul et son nombre (« − » / « 1,50 ») ;
+12. selon la FONCTION de repli (D1 ; K3.3, la place de ×, + et −) : ``FIN`` — ``Doc.wrap`` et les tableaux A3 — le
+    signe finit la ligne, on ne coupe jamais AVANT lui ; ``TETE`` — ``riche.envelopper`` — il ouvre la ligne suivante,
+    on ne coupe jamais APRÈS lui.
+Toute autre coupure est permise (D4) : entre deux mots, après « , ; : », après « · » ou « / » posés entre deux
+espaces, après « = » devant une formule, devant une relation, dans une courte parenthèse (« (n1 − » / « 1)·p1 »).
+
+LE REPLI DE SECOURS (D5), un seul : un GROUPE (des mots qu'aucune coupure permise ne sépare) plus large que la ligne se
+coupe devant un « = », sinon à la dernière espace ordinaire qui tient, sinon, en dernier recours, à une espace
+insécable posée à la main (celle où la règle couperait, de préférence) ; jamais dans un mot. Un mot seul plus large que
+sa ligne reste entier (il dépasse, comme avant : la mise en page qui le pose le relève).
+
+Bibliothèque standard seule (le paquet des notes, ``note.zip``, la porte au navigateur avec le reste de ``ndc_pdf``).
+"""
+import re
+
+FIN, TETE = "fin", "tête"                 # la place de × + − : le signe FINIT la ligne / il ouvre (la TÊTE de) la suivante
+
+RELATIONS = frozenset("≤≥<>≈≠→")
+SIGNES = frozenset(("×", "+", "−", "-"))  # « - » : le trait d'union tapé pour un moins, seul entre deux espaces
+_UNAIRES = frozenset(("−", "-", "+", "±"))
+_OPERATEURS_APRES = frozenset(("×", "/", "+", "−", "-", "*", "^"))
+_OPS_DANS = frozenset("×·/+−*^=")
+INSECABLES = "\u00a0\u202f"               # les espaces insécables posées à la main (U+00A0, U+202F fine) : elles lient
+_LIANTS = "\u00a0\u202f\u2009\u2060"      # (dans un nombre : les groupes de chiffres)
+
+# la liste FERMÉE des mots qui désignent un numéro (la règle 5, avec les sigles en capitales) : comparés en minuscules
+DESIGNATIONS = frozenset(("§", "ø", "n°", "tab.", "tableau", "figure", "fig.", "annexe", "art.", "eurocode", "classe"))
+
+_NOMBRE = re.compile(r"^[(\[]?[−\-+±]?\d+(?:[" + _LIANTS + r"]\d{3})*(?:[,.]\d+)?$")
+_DEBUT_NOMBRE = re.compile(r"^[−\-+±]?\d")
+_SIGLE = re.compile(r"^(?:[A-Z]{1,6}|§+)$")
+_ELISION = re.compile(r"^[lLdD][’']")
+_BOULON = re.compile(r"^M\d{1,2}$")
+_CLASSE = re.compile(r"^\d{1,2}\.\d")
+_NUMERO_CAPITALE = re.compile(r"^[A-Z]\.?\d")                 # « C.1 », « A2 »
+_LETTRE_SEULE = re.compile(r"^[A-Z][,;:.)\]]*$")              # « B », « B, » (annexe B)
+_PETIT_NOMBRE = re.compile(r"^[(\[]?[−\-+±]?\d{1,3}$")
+_GROUPE_3 = re.compile(r"^\d{3}(?!\d)")
+_TRAIT_REF = re.compile(r"\w-$")
+_PONCT_FIN = ",;:.)]»"
+
+
+# ------------------------------------------------------------------ les formes
+def est_nombre(t):
+    """Un nombre écrit seul : « 25,00 », « −1,5 », « 1 234,5 » (groupes liés par une insécable), « (12 »."""
+    return bool(_NOMBRE.match(t))
+
+
+def est_valeur(mots, k):
+    """``mots[k:]`` commence-t-il par une VALEUR : un nombre (suivi au plus d'une ponctuation ou de « % ») qui n'ouvre pas
+    une formule (le mot suivant n'est pas un opérateur) — ou un signe seul suivi d'un tel nombre (« − 1,50 ») ?"""
+    if k >= len(mots):
+        return False
+    t = mots[k]
+    if t in _UNAIRES and k + 1 < len(mots) and _DEBUT_NOMBRE.match(mots[k + 1]):
+        return est_valeur(mots, k + 1)
+    if not _DEBUT_NOMBRE.match(t):
+        return False
+    coeur = t.rstrip(_PONCT_FIN).rstrip("%")
+    if any(c in _OPS_DANS for c in coeur[1:]) or not est_nombre(coeur):
+        return False
+    # (« · » posé entre deux espaces est un séparateur, comme une virgule : « wz = 1,31 · npl = 0,4041 »)
+    return not (k + 1 < len(mots) and mots[k + 1] in _OPERATEURS_APRES)
+
+
+def est_mot(t):
+    """Un MOT (une unité, une chose comptée) : il commence par une lettre, µ, °, % ou ‰."""
+    return bool(t) and (t[0].isalpha() or t[0] in "µ°%‰")
+
+
+def _egal_en_fin(t):
+    """« = », ou un « = » collé à son symbole (« Fz= »)."""
+    return t == "=" or (t.endswith("=") and any(c.isalpha() for c in t))
+
+
+def _designation(t):
+    """Le mot ``t`` désigne-t-il un numéro (la règle 5) : un sigle en capitales (élidé ou non : « l'EN »), « § », un mot de
+    la liste fermée ; rend « sigle », « mot » ou None."""
+    if _ELISION.match(t) and len(t) > 2:
+        t = t[2:]
+    if _SIGLE.match(t):
+        return "sigle"
+    if t.lower() in DESIGNATIONS or (t[:1].lower() + t[1:]) in DESIGNATIONS:
+        return "mot"
+    return None
+
+
+def _numero(mots, k, sorte):
+    """``mots[k]`` ouvre-t-il le NUMÉRO d'une désignation (de sorte « sigle » ou « mot ») : un chiffre ; une capitale
+    suivie d'un chiffre (« C.1 ») ; une capitale seule suivie d'un nombre (« B 51-001 ») — ou, après un mot de la liste
+    fermée, une capitale seule (« annexe B ») ?"""
+    t = mots[k]
+    if t[:1].isdigit() or _NUMERO_CAPITALE.match(t):
+        return True
+    if _LETTRE_SEULE.match(t):
+        return sorte == "mot" or (k + 1 < len(mots) and mots[k + 1][:1].isdigit())
+    return False
+
+
+# ------------------------------------------------------------------ une coupure
+def motif(mots, i, convention=FIN):
+    """Pourquoi la coupure entre ``mots[i]`` et ``mots[i + 1]`` (deux mots séparés par une espace ordinaire, tels que
+    l'œil les lit) est INTERDITE — la règle, en clair — ; None : elle est permise. ``convention`` : la fonction de repli
+    qui coupe (``FIN`` : ``Doc.wrap``, les tableaux A3 ; ``TETE`` : ``riche.envelopper``)."""
+    a, b = mots[i], mots[i + 1]
+    if _egal_en_fin(a) and est_valeur(mots, i + 1):
+        return "après « = » devant une valeur"
+    if a[-1:] in RELATIONS:
+        return "après une relation (elle ouvre la ligne suivante)"
+    if b[:1] == "=":
+        return "avant « = »"
+    if est_nombre(a) and est_mot(b):
+        return "entre un nombre et son mot"
+    sorte = _designation(a)
+    if (sorte and _numero(mots, i + 1, sorte)) or (_BOULON.match(a) and _CLASSE.match(b)):
+        return "entre une désignation et son numéro"
+    if _TRAIT_REF.search(a) and b[:1].isdigit():
+        return "dans le trait d'union d'une référence"
+    if b[:1] in ";:?!»,)]":
+        return "avant une ponctuation haute ou une fermante"
+    if a[-1:] in "([«":
+        return "après une ouvrante"
+    if b == "·":
+        return "avant « · » séparateur"
+    if _PETIT_NOMBRE.match(a) and _GROUPE_3.match(b):
+        return "dans les milliers d'un nombre"
+    if a in _UNAIRES and b[:1].isdigit() and (i == 0 or _egal_en_fin(mots[i - 1]) or mots[i - 1][-1:] in RELATIONS
+                                              or mots[i - 1][-1:] in "([«" or mots[i - 1] in SIGNES):
+        return "entre un signe et son nombre"
+    if convention == FIN and b in SIGNES:
+        return "avant × + − (le signe finit la ligne)"
+    if convention == TETE and a in SIGNES:
+        return "après × + − (le signe ouvre la ligne suivante)"
+    return None
+
+
+def permise(mots, i, convention=FIN):
+    return motif(mots, i, convention) is None
+
+
+def lisible(t):
+    """Le texte d'un segment composé du texte riche (mini-LaTeX de ``mathx``) tel que l'œil le lit, pour la règle :
+    « f_{max} » → « fmax », « \\sqrt{x} » → « √x »."""
+    if "\\" not in t and "{" not in t and "_" not in t and "^" not in t:
+        return t
+    t = t.replace("\\sqrt{", "√{")
+    t = re.sub(r"\\[A-Za-z]+", "", t)
+    return "".join(t.replace("_", "").replace("^", "").replace("{", "").replace("}", "").split())
+
+
+# ------------------------------------------------------------------ un repli
+def replier(atomes, tient, convention=FIN, texte=None, espace=None, insecables=None, scinder=None):
+    """Les LIGNES (listes d'atomes) d'un texte replié selon la règle.
+
+    ``atomes`` : les morceaux du texte dans l'ordre (``Doc.wrap`` : ses mots ; ``riche`` : ses jetons) ;
+    ``tient(atomes)`` : la ligne faite de ces atomes tient-elle dans sa largeur ? ;
+    ``texte(atome)`` : son texte tel que l'œil le lit (par défaut l'atome lui-même) ;
+    ``espace(atome)`` : une espace ordinaire le suit-il (par défaut oui ; un segment composé collé au texte qui le suit,
+    « $L$/2 », n'en a pas : on ne coupe jamais là) ;
+    ``insecables(atome)`` : les positions de ses espaces insécables (le dernier recours du repli de secours) ;
+    ``scinder(atome, position)`` : (tête, queue), l'atome coupé à cette insécable (qui disparaît, comme une espace en
+    fin de ligne).
+
+    Le remplissage est glouton, comme avant, mais par GROUPES : les mots qu'aucune coupure permise ne sépare
+    (``motif``) ; un groupe plus large que la ligne passe par le repli de secours (``secours``)."""
+    if not atomes:
+        return []
+    if tient(atomes):
+        return [list(atomes)]
+    texte = texte or (lambda a: a)
+    espace = espace or (lambda a: True)
+    groupes = grouper(atomes, convention, texte, espace)
+    lignes, cur = [], []
+    for g in groupes:
+        morceaux = [g] if tient(g) else secours(g, tient, convention, texte, espace, insecables, scinder)
+        for m in morceaux:
+            if cur and not tient(cur + m):
+                lignes.append(cur)
+                cur = []
+            cur = cur + m
+    if cur:
+        lignes.append(cur)
+    return lignes
+
+
+def _mots_visibles(atomes, texte, espace):
+    """Les mots tels que l'œil les lit (les atomes collés, sans espace entre eux, n'en font qu'un) : [(texte, rang du
+    premier atome, rang du dernier)]."""
+    mots, debut, acc = [], 0, ""
+    for k, a in enumerate(atomes):
+        acc += texte(a)
+        if espace(a) or k == len(atomes) - 1:
+            mots.append((acc, debut, k))
+            debut, acc = k + 1, ""
+    return mots
+
+
+def grouper(atomes, convention=FIN, texte=None, espace=None):
+    """Les GROUPES d'un texte (listes d'atomes) : une coupure n'est possible qu'entre deux groupes."""
+    texte = texte or (lambda a: a)
+    espace = espace or (lambda a: True)
+    mots = _mots_visibles(atomes, texte, espace)
+    ts = [m[0] for m in mots]
+    groupes, debut = [], 0
+    for i in range(len(mots) - 1):
+        if ts[i] and ts[i + 1] and motif(ts, i, convention) is not None:
+            continue
+        groupes.append(atomes[mots[debut][1]:mots[i][2] + 1])
+        debut = i + 1
+    groupes.append(atomes[mots[debut][1]:])
+    return groupes
+
+
+def secours(groupe, tient, convention=FIN, texte=None, espace=None, insecables=None, scinder=None):
+    """Le REPLI DE SECOURS (D5) d'un groupe plus large que la ligne : ses morceaux, chacun posé sur sa ligne. Il coupe
+    devant un « = » (le dernier qui laisse une tête qui tient), sinon à la dernière espace ordinaire qui tient, sinon à
+    une espace insécable (de préférence là où la règle couperait) ; jamais dans un mot."""
+    texte = texte or (lambda a: a)
+    espace = espace or (lambda a: True)
+    morceaux, reste = [], list(groupe)
+    while not tient(reste):
+        coupe = _point_de_secours(reste, tient, convention, texte, espace, insecables, scinder)
+        if coupe is None:
+            break                                # un mot seul plus large que la ligne : il reste entier
+        tete, reste = coupe
+        morceaux.append(tete)
+    morceaux.append(reste)
+    return morceaux
+
+
+def _point_de_secours(reste, tient, convention, texte, espace, insecables, scinder):
+    """(tête, reste) : la coupure de secours de ``reste`` ; None : aucune ne laisse une tête qui tient."""
+    # 1. devant un « = » ; 2. à la dernière espace ordinaire qui tient
+    ordinaires = [k for k in range(len(reste) - 1) if espace(reste[k])]
+    for regle in ("devant =", "espace"):
+        for k in reversed(ordinaires):
+            if regle == "devant =" and not texte(reste[k + 1]).startswith("="):
+                continue
+            if tient(reste[:k + 1]):
+                return reste[:k + 1], reste[k + 1:]
+    # 3. à une espace insécable, en dernier recours : de préférence là où la règle couperait
+    if insecables is None or scinder is None:
+        return None
+    candidats = []
+    for k, a in enumerate(reste):
+        positions = insecables(a)
+        if not positions:
+            continue
+        sous = re.split("[" + INSECABLES + "]", texte(a))
+        for j, p in enumerate(positions):
+            tete_a, queue_a = scinder(a, p)
+            tete = reste[:k] + [tete_a]
+            if tient(tete):
+                prefere = j + 1 < len(sous) and bool(sous[j]) and bool(sous[j + 1]) and permise(sous, j, convention)
+                candidats.append((prefere, k, j, tete, [queue_a] + reste[k + 1:]))
+    if not candidats:
+        return None
+    candidats.sort(key=lambda c: (c[0], c[1], c[2]))
+    return candidats[-1][3], candidats[-1][4]
+
+
+# ------------------------------------------------------------------ le texte ordinaire (``Doc.wrap``, les tableaux A3)
+def positions_insecables(mot):
+    return [k for k, c in enumerate(mot) if c in INSECABLES]
+
+
+def scinder_mot(mot, k):
+    return mot[:k], mot[k + 1:]
+
+
+def lignes_texte(s, tient, convention=FIN):
+    """Un texte ordinaire replié : ses lignes (textes), coupées aux seules espaces ordinaires que la règle permet (repli
+    de secours compris). ``tient(ligne)`` : ce texte tient-il dans la largeur ? (``Doc.wrap``)"""
+    mots = [m for m in s.split(" ") if m]
+
+    def tient_mots(ms):
+        return tient(" ".join(ms).strip())
+    return [" ".join(l).strip() for l in replier(mots, tient_mots, convention, insecables=positions_insecables,
+                                                  scinder=scinder_mot)]
+
+
+def coupures_permises(s, convention=FIN):
+    """Les découpes d'un texte ordinaire en deux lignes que la règle permet : [(début, fin)] (une formule d'en-tête de
+    tableau A3, ``tableau_calcul._couper``)."""
+    mots = [m for m in s.split(" ") if m]
+    return [(" ".join(mots[:i + 1]), " ".join(mots[i + 1:])) for i in range(len(mots) - 1) if permise(mots, i, convention)]

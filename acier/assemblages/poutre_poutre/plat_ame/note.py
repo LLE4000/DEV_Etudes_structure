@@ -18,6 +18,7 @@ from datetime import datetime
 
 from reportlab.lib.pagesizes import A4, landscape
 
+from ndc_pdf import coupures as CP
 from ndc_pdf.kit import Doc, Frame, chip, mix
 from ndc_pdf.styles import Encre
 from ndc_pdf import data as ndc_data
@@ -102,24 +103,29 @@ def lignes_hypotheses(R):
 
 
 def _deux_lignes(d, txt, police, taille, largeur):
-    """Un avis du bandeau en une ligne, ou en deux s'il ne tient pas (coupé à un « ; », sinon à une espace) : la
-    seconde est rendue entière par l'appelant tant qu'elle tient (``fit`` au-delà) — un avis n'est plus tronqué par
-    « … » dès qu'il s'allonge (la phrase de l'étude du SCI, lot B)."""
+    """Un avis du bandeau en une ligne, ou en deux s'il ne tient pas : coupé après un « ; » (le plus loin qui laisse une
+    première ligne qui tient), sinon là où LA règle des coupures le replie (``ndc_pdf.coupures`` : jamais une valeur
+    séparée de son « = » ni un nombre de son unité ; lot DH, étape 3) ; la seconde est rendue entière par l'appelant tant
+    qu'elle tient (``fit`` au-delà) — un avis n'est plus tronqué par « … » dès qu'il s'allonge (la phrase de l'étude du
+    SCI, lot B)."""
     if d.w(txt, police, taille) <= largeur:
         return txt, ""
-    for sep, garde in ((" ; ", " ;"), (" ", "")):
-        i = len(txt)
-        while True:
-            i = txt.rfind(sep, 0, i)
-            if i <= 0:
-                break
-            if d.w(txt[:i] + garde, police, taille) <= largeur:
-                l1, l2 = txt[:i] + garde, txt[i + len(sep):]
-                rt = sys.modules.get("ndc_pdf.releve_textes")      # le relevé des gardes des notes (éteint : rien)
-                if rt is not None and rt.ACTIF is not None:
-                    rt.ACTIF.repli("bandeau", [l1, l2], police, taille, largeur)
-                return l1, l2
-    return d.fit(txt, police, taille, largeur), ""
+    mots = [m for m in txt.split(" ") if m]
+    tient = (lambda t: d.w(t, police, taille) <= largeur)
+    l1 = l2 = None
+    for k in range(len(mots) - 2, -1, -1):
+        if mots[k].endswith(";") and CP.permise(mots, k, CP.FIN) and tient(" ".join(mots[:k + 1])):
+            l1, l2 = " ".join(mots[:k + 1]), " ".join(mots[k + 1:])
+            break
+    if l1 is None:
+        lignes = CP.lignes_texte(txt, tient, CP.FIN)
+        if len(lignes) < 2:
+            return d.fit(txt, police, taille, largeur), ""
+        l1, l2 = lignes[0], " ".join(lignes[1:])
+    rt = sys.modules.get("ndc_pdf.releve_textes")      # le relevé des gardes des notes (éteint : rien)
+    if rt is not None and rt.ACTIF is not None:
+        rt.ACTIF.repli("bandeau", [l1, l2], police, taille, largeur)
+    return l1, l2
 
 
 def _est_info(R, syn, c):

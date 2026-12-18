@@ -72,9 +72,10 @@ Chaque garantie rougit si on la retire :
      GRAND air de la suite qui retire sa dernière page légère (l'air au-dessus ne la retire pas), sur les pages
      qu'AIR_SERRE lui donnait ; une note non resserrée garde AIR (la règle 2 ne s'applique pas, ou même AIR_SERRE ne
      retire rien). Une ligne de fin du récapitulatif ne coupe pas un groupe insécable (le nom d'une combinaison), sauf
-     s'il est plus large qu'elle : il s'y replie alors dans sa colonne ; sans groupe trop large, elle se replie comme
-     avant. Cinq mutations (le tout ou rien rétabli, la suite ignorée, un air hors de la suite, le repli des groupes trop
-     larges retiré, le kit qui ignore les insécables) rougissent.
+     s'il est plus large qu'elle : il s'y replie alors dans sa colonne, à ses insécables (le repli de secours de LA
+     règle des coupures, ``ndc_pdf.coupures``, lot DH étape 3) ; sans groupe trop large, aucune insécable n'est coupée.
+     Cinq mutations (le tout ou rien rétabli, la suite ignorée, un air hors de la suite, la règle sans son repli de
+     secours, la règle qui ignore les insécables) rougissent.
 
 Lancement : /usr/bin/python3.12 tests/test_note_a3.py
 """
@@ -1953,6 +1954,7 @@ import dataclasses as DC15  # noqa: E402
 import io as IO15  # noqa: E402
 from collections import Counter as Counter15  # noqa: E402
 from ndc_pdf.kit import Doc as Doc15  # noqa: E402
+from ndc_pdf import coupures as CP15  # noqa: E402
 # la SUITE des airs décidée le 14/12/2026 — de AIR − 0,1 à AIR_SERRE, au dixième : une copie NOMMÉE de la règle, que le
 # premier contrôle lie au kit (``mise_en_page.AIRS``) ; les contrôles suivants la lisent ici, pas dans le kit
 SUITE15 = (0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2)
@@ -2097,8 +2099,10 @@ chk(f"mutations : chacune des {len(m15)} rougit le contrôle du resserrement ({'
 
 # une ligne de fin du récapitulatif : un groupe insécable (le nom d'une combinaison, 14/12/2026) ne se coupe pas ; plus
 # large que la ligne entière (six cas aux noms de douze capitales : 423 pt, la ligne en a 295 à 320), il se replie à ses
-# espaces plutôt que de sortir de la colonne — lu sur le PDF : les lignes qui portent ses cas, dans le cadre de leur
-# colonne, et la ligne finale juste dessous ; une ligne de fin sans groupe trop large se replie comme ``Doc.wrap``
+# insécables plutôt que de sortir de la colonne — le repli de secours de LA règle des coupures (``ndc_pdf.coupures``, lot
+# DH, étape 3 : ``Doc.wrap`` le fait pour tout texte, il remplace ``mise_en_page._replier_fin``) ; lu sur le PDF : les
+# lignes qui portent ses cas, dans le cadre de leur colonne, et la ligne finale juste dessous ; une ligne de fin sans
+# groupe trop large ne coupe aucune de ses insécables
 COMB15 = " + ".join(["G"] + ["WWWWWWWWWWW" + c_ for c_ in "BCDEF"])
 LIGNE15 = (f"Flèche de service, en information : 29,3{MP.INSECABLE}mm (L/205) sous {COMB15.replace(' ', MP.INSECABLE)}, "
            f"x = 3,00{MP.INSECABLE}m")
@@ -2130,34 +2134,43 @@ def fin15():
 
 vus15, deb15 = fin15()
 chk(f"une combinaison insécable plus large que sa ligne de fin ({COMB15[:22]}… : six cas aux noms de douze capitales) se "
-    f"replie dans sa colonne ({len(vus15)} lignes lues, débord {max(deb15, 0):.1f} pt) ; chacun de ses cas est lu",
-    len(vus15) >= 2 and deb15 <= 0.5 and all(("WWWWWWWWWWW" + c_) in " ".join(vus15) for c_ in "BCDEF"), (deb15, vus15[:4]))
+    f"replie dans sa colonne, à ses insécables ({len(vus15)} lignes lues, débord {max(deb15, 0):.1f} pt) ; chacun de ses "
+    "cas est lu", len(vus15) >= 2 and deb15 <= 0.5 and all(("WWWWWWWWWWW" + c_) in " ".join(vus15) for c_ in "BCDEF"),
+    (deb15, vus15[:4]))
 LIGNES15 = [(t_, MP.BOLD, MP.S_TAB, w_) for t_ in [x[0] for x in P15.recap_fin] for w_ in (120.0, 200.0, 300.0)]
 
 
-def comme_wrap15():
+def insecables_gardes15():
     """Les lignes de fin de la barre par défaut (leurs groupes insécables : « G + Q », « 10,0 mm »), repliées à trois
-    largeurs par le kit, sont-elles celles de ``Doc.wrap`` ?"""
-    return all(MP._replier_fin(brouillon15(), *x) == brouillon15().wrap(*x) for x in LIGNES15)
+    largeurs par le kit : [(texte, largeur, groupe coupé)] — un groupe insécable qui tient dans sa ligne n'est jamais
+    coupé."""
+    out = []
+    for txt, police, taille, w in LIGNES15:
+        ls = brouillon15().wrap(txt, police, taille, w)
+        for g in (m for m in txt.split(" ") if MP.INSECABLE in m):
+            if brouillon15().w(g, police, taille) <= w and not any(g in ln for ln in ls):
+                out.append((txt[:40], w, g))
+    return out
 
 
-vrai_rf15 = MP._replier_fin
-comme15 = comme_wrap15()
-MP._replier_fin = lambda d, txt, police, taille, largeur: d.wrap(txt.replace(MP.INSECABLE, " "), police, taille, largeur)
+coupes15 = insecables_gardes15()
+vrai_lt15 = CP15.lignes_texte
+CP15.lignes_texte = lambda s, tient, convention=CP15.FIN: vrai_lt15(s.replace(MP.INSECABLE, " "), tient, convention)
 try:
-    comme15_m = comme_wrap15()
+    coupes15_m = insecables_gardes15()
 finally:
-    MP._replier_fin = vrai_rf15
-chk(f"une ligne de fin sans groupe insécable trop large se replie exactement comme avant (Doc.wrap, ses insécables "
-    f"gardés) : {len(LIGNES15)} essais (les lignes de fin de la barre par défaut, à trois largeurs) ; mutation — le kit "
-    f"qui ignore les insécables (« G + Q » redevient sécable) : le contrôle rougit", comme15 and not comme15_m,
-    (comme15, comme15_m))
-MP._replier_fin = lambda d, txt, police, taille, largeur: d.wrap(txt, police, taille, largeur)
+    CP15.lignes_texte = vrai_lt15
+chk(f"une ligne de fin sans groupe insécable trop large ne coupe aucune de ses insécables : {len(LIGNES15)} essais (les "
+    f"lignes de fin de la barre par défaut, à trois largeurs) ; mutation — la règle qui ignore les insécables (« G + Q » "
+    f"redevient sécable) : le contrôle rougit ({len(coupes15_m)} groupe(s) coupé(s))", not coupes15 and coupes15_m,
+    (coupes15[:3], coupes15_m[:3]))
+vrai_secours15 = CP15.secours
+CP15.secours = lambda groupe, *a_, **k_: [groupe]
 try:
     _v, deb15_m = fin15()
 finally:
-    MP._replier_fin = vrai_rf15
-chk(f"mutation — le repli des groupes insécables retiré (le kit coupe aux seuls espaces ordinaires) : la ligne sort de sa "
+    CP15.secours = vrai_secours15
+chk(f"mutation — la règle des coupures sans son repli de secours (un groupe trop large reste entier) : la ligne sort de sa "
     f"colonne de {deb15_m:.0f} pt, le contrôle rougit", deb15_m > 0.5, deb15_m)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

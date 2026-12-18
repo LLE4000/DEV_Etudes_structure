@@ -15,6 +15,7 @@ repliée puis réduite si elle est trop longue.
 """
 import re
 
+from . import coupures as CP
 from . import mathx as M
 from . import releve_textes as RT
 from .fonts import string_width
@@ -145,21 +146,45 @@ def largeur(s, font, size, ms):
 
 
 def envelopper(s, font, size, ms, width):
-    """Les lignes (listes de jetons) d'un texte riche replié sur ``width``."""
+    """Les lignes (listes de jetons) d'un texte riche replié sur ``width`` : aux seules espaces que LA règle des
+    coupures permet (``ndc_pdf.coupures``, convention ``TETE`` : × + − ouvrent la ligne suivante), glouton comme avant ;
+    jamais entre deux jetons collés (« $L$/2 » est un mot) ; un groupe plus large que la ligne passe par le repli de
+    secours de la règle (lot DH, étape 3)."""
     sp = string_width(" ", font, size)
-    lignes, cur, wcur = [], [], 0.0
-    for j in jetons(s):
-        w = _w(j, font, size, ms)
-        if cur and wcur + w > width + 0.01:
-            lignes.append(cur)
-            cur, wcur = [], 0.0
-        cur.append(j)
-        wcur += w + (sp if j[2] else 0.0)
-    if cur:
-        lignes.append(cur)
+    largeurs = {}
+
+    def w_(j):
+        k = (j[0], j[1])
+        v = largeurs.get(k)
+        if v is None:
+            v = largeurs[k] = _w(j, font, size, ms)
+        return v
+
+    def tient(ligne):
+        # la largeur posée de la ligne (``largeur_ligne`` : l'espace qui suit le dernier jeton ne compte pas)
+        w = 0.0
+        for i, j in enumerate(ligne):
+            w += w_(j)
+            if j[2] and i < len(ligne) - 1:
+                w += sp
+        return w <= width + 0.01
+
+    lignes = CP.replier(jetons(s), tient, CP.TETE, texte=_lisible, espace=lambda j: j[2],
+                        insecables=lambda j: [] if j[0] else CP.positions_insecables(j[1]),
+                        scinder=_scinder)
     if RT.ACTIF is not None:                     # le relevé des gardes des notes (éteint : rien)
         RT.ACTIF.repli("riche", [texte_jetons(l) for l in lignes], font, size, width, jetons=lignes)
     return lignes
+
+
+def _lisible(j):
+    """Le texte d'un jeton tel que l'œil le lit (la règle des coupures le lit) : un segment composé sans son balisage."""
+    return CP.lisible(j[1]) if j[0] else j[1]
+
+
+def _scinder(j, k):
+    """Un jeton de texte coupé à son insécable ``k`` (le dernier recours du repli de secours) : (tête, queue)."""
+    return [False, j[1][:k], True], [False, j[1][k + 1:], j[2]]
 
 
 def texte_jetons(ligne):

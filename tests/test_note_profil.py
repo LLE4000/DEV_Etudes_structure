@@ -1002,15 +1002,18 @@ def mute9(objet, nom, valeur, etat, sans=False):
 
 
 def mute9_sans_repli(objet, nom, valeur, etat):
-    """``mute9``, le repli des groupes insécables du kit retiré (``mise_en_page._replier_fin`` : les seuls espaces
-    ordinaires). (NA7, 14/12/2026 — le test SUIT le kit : un groupe insécable plus large que sa ligne de fin s'y replie
-    désormais ; sans ce repli, une ligne toute insécable sort de sa colonne, ce que ce contrôle doit voir.)"""
-    vrai = MP._replier_fin
-    MP._replier_fin = lambda d, txt, police, taille, largeur: d.wrap(txt, police, taille, largeur)
+    """``mute9``, le repli de secours retiré de LA règle des coupures (``ndc_pdf.coupures.secours`` : un groupe trop
+    large reste entier). (NA7, 14/12/2026 — le test SUIT le kit : un groupe insécable plus large que sa ligne de fin s'y
+    replie désormais ; sans ce repli, une ligne toute insécable sort de sa colonne, ce que ce contrôle doit voir. Lot DH,
+    étape 3 : le repli de secours est celui de la règle, ``Doc.wrap`` l'applique à tout texte ; il remplace
+    ``mise_en_page._replier_fin``.)"""
+    from ndc_pdf import coupures as CP9
+    vrai = CP9.secours
+    CP9.secours = lambda groupe, *a_, **k_: [groupe]
     try:
         return mute9(objet, nom, valeur, etat)
     finally:
-        MP._replier_fin = vrai
+        CP9.secours = vrai
 
 
 def mutee9(fonction, avant, apres):
@@ -1282,7 +1285,7 @@ chk(f"mutation — l'abscisse écrite avec des espaces ordinaires (le code de fl
 # ``mise_en_page`` donne à une ligne de fin du récapitulatif, ``fr.x1 − x_v − 10`` (relecture NA8 : relevée par un espion de
 # ``_replier_fin`` sur les notes de la suite ; « ~430 pt » était faux) ; elle ne s'y replie qu'aux noms de combinaison
 # longs — la base, au début de la ligne, n'y tombe jamais en fin de ligne. La
-# ligne de chaque barre chargée, repliée par le KIT (``mise_en_page._replier_fin``) à chaque largeur de 100 à 500 pt plus
+# ligne de chaque barre chargée, repliée par le KIT (``Doc.wrap`` et LA règle des coupures) à chaque largeur de 100 à 500 pt plus
 # large que son plus long groupe insécable (au-dessous, le kit replie un tel groupe, NA7), ne se coupe jamais à l'intérieur du
 # nom de la combinaison, de « L/… », de la base ni de « x = … m » — seulement après une virgule ou un mot.
 from ndc_pdf import kit as KIT10  # noqa: E402
@@ -1313,7 +1316,7 @@ def balayage10(etats, largeurs=range(100, 501)):
             mini = max(KIT10.string_width(m_, MP.BOLD, MP.S_TAB) for m_ in txt.split(" "))
             for L in (L for L in largeurs if L > mini):
                 n += 1
-                ls = [O.norm(x) for x in MP._replier_fin(_Largeurs10(), txt, MP.BOLD, MP.S_TAB, L)]
+                ls = [O.norm(x) for x in _Largeurs10().wrap(txt, MP.BOLD, MP.S_TAB, L)]
                 coupe = next((m_ for m_ in morceaux10(rv) if not any(O.norm(m_) in x for x in ls)), None)
                 if coupe:
                     out.append((el.get("nom"), L, coupe, ls))

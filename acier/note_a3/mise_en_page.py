@@ -30,10 +30,11 @@ lignes (``ranger`` : la mise en page se resserre — les espaces seulement, et d
 faut — quand cela retire une dernière page presque vide, sinon le récapitulatif passe entier sur la dernière page). La
 planche du client a sa propre page (``document.ecrire``). Rien n'est tronqué : un texte trop long se replie dans sa
 colonne ; un mot qui ne tiendrait pas dans la sienne est relevé (``warnings``), comme un débordement vertical ou un
-texte de dessin sous 6 pt. Ce que des espaces insécables lient (un nombre et son unité ; depuis le 14/12/2026, le nom
-d'une combinaison que le client écrit ainsi) ne se coupe pas en fin de ligne ; dans une ligne de fin du récapitulatif,
-un tel groupe plus large que la ligne entière s'y replie à ses espaces plutôt que de sortir de la colonne
-(``_replier_fin``).
+texte de dessin sous 6 pt. Chaque texte se replie selon LA règle des coupures du kit (``ndc_pdf.coupures``, par
+``Doc.wrap`` : lot DH, étape 3) : ce que des espaces insécables lient (un nombre et son unité ; depuis le 14/12/2026, le
+nom d'une combinaison que le client écrit ainsi) ne se coupe pas en fin de ligne, ni une valeur après son « = » ; un
+groupe plus large que la ligne entière passe par le repli de secours de la règle plutôt que de sortir de la colonne
+(il remplace ``_replier_fin``, qui le faisait pour les seules lignes de fin du récapitulatif).
 
 Ce qui a été imprimé est relevé, pour les tests : ``blocs_imprimes`` (les vérifications), ``chapitres_imprimes``
 (numéro, clé, page, colonne — la colonne 0 de la page 1 est la colonne grise), ``lignes_imprimees``,
@@ -67,7 +68,7 @@ BOLD = "Carlito-Bold"
 TITRE_HYPOTHESES = "Hypothèses"
 TITRE_RECAP = "Récapitulatif"
 RECAP_MIN = 3                # un récapitulatif coupé garde au moins trois lignes de chaque côté
-INSECABLE = "\u00a0"         # l'espace insécable : ce qu'elle lie ne se coupe pas en fin de ligne (``_replier_fin``)
+INSECABLE = "\u00a0"         # l'espace insécable : ce qu'elle lie ne se coupe pas en fin de ligne (``ndc_pdf.coupures``)
 # L'AIR de la mise en page : le facteur des espaces entre chapitres, au-dessus d'un titre, sous son filet, autour du
 # titre d'un groupe — jamais la taille du texte, son interligne, ni l'écart d'un texte à son filet. 1 : la mise en page
 # ordinaire ; resserrée seulement quand cela retire à la note une dernière page de calcul presque vide (``ranger``,
@@ -531,7 +532,7 @@ class NoteA3:
             txt, ok = fin[0], fin[1]
             num = str(fin[2]) if len(fin) > 2 and fin[2] else ""
             vt = "" if ok is None else verdict(ok)
-            ls = _replier_fin(d, txt, BOLD, S_TAB, fr.x1 - x_v - d.w(vt, BOLD, S_TAB) - 10)
+            ls = d.wrap(txt, BOLD, S_TAB, fr.x1 - x_v - d.w(vt, BOLD, S_TAB) - 10)
             for j, ln in enumerate(ls):
                 fr.down(LEAD_TAB)
                 if dessiner:
@@ -711,21 +712,6 @@ class NoteA3:
                 self.warnings.append(f"cadre {i + 1}, page {self.pages} : {fr.overflow():.0f} pt")
             k += 1
         return self.warnings
-
-
-def _replier_fin(d, txt, police, taille, largeur):
-    """Une ligne de fin du récapitulatif repliée dans ``largeur`` à ses espaces ordinaires (``Doc.wrap``) : ce que des
-    espaces insécables lient ne se coupe pas — un nombre et son unité ; (14/12/2026) le nom d'une combinaison, « G + Q »,
-    que le client écrit ainsi pour qu'il ne finisse plus une ligne sur « G + ». Un tel groupe plus large que la ligne
-    entière (une combinaison de six cas aux noms de douze lettres) sortirait de la colonne : ses insécables, à lui seul,
-    deviennent des espaces ordinaires, et il se replie avec le reste du texte. Sans groupe trop large, le texte se replie
-    exactement comme avant (``Doc.wrap``)."""
-    def trop_large(mot):
-        return INSECABLE in mot and d.w(mot, police, taille) > largeur
-    mots = txt.split(" ")
-    if any(trop_large(m) for m in mots):
-        txt = " ".join(m.replace(INSECABLE, " ") if trop_large(m) else m for m in mots)
-    return d.wrap(txt, police, taille, largeur)
 
 
 def _sans_dessin(b):

@@ -1,0 +1,361 @@
+# -*- coding: utf-8 -*-
+"""LA RÈGLE DES COUPURES des notes (``ndc_pdf/coupures.py`` ; lot DH, étape 3, P5 : corrections K3.1 et K3.3, décisions
+D1 à D9 du chef de lot du 17/12/2026) — sa TABLE de paires, sans corpus.
+
+Défaut d'origine (le propriétaire, 15/12/2026) : « Mj,Rd = » en fin de ligne, « 241,3 kNm » sur la suivante. La garde
+de classe (``tests/test_coupures_notes.py``) juge chaque coupure vue de tout le corpus des notes ; cette table juge la
+RÈGLE elle-même, une paire à la fois — y compris les formes qu'aucune note du corpus n'écrit encore (« tableau » ⏎
+« 6.1 », « annexe » ⏎ « B »…).
+
+1. Chaque paire « a ⏎ b » (la fin d'une ligne, le début de la suivante) est jouée contre la RÈGLE (``coupures.motif``
+   sur les mots de « a b », à l'espace entre les deux) ET contre le JUGE de la garde (``outils_notes.juge_coupures.juger``,
+   écrit indépendamment, par la forme) : INTERDITES — la règle refuse, le juge voit une faute ; PERMISES — la règle
+   permet, le juge ne voit rien. Les DÉSACCORDS VOULUS sont listés à part (``DESACCORDS``) : la règle est plus stricte que
+   le juge (une liste fermée de désignations que le juge n'a pas, « 3 » ⏎ « à 5 » qu'il excuse par ses mots-outils), ou
+   le repli de secours fait ce que le juge refuse (un groupe plus large que sa ligne) — un désaccord qui n'est pas dans
+   la liste rougit, une entrée de la liste qui n'est plus un désaccord aussi.
+2. La convention de chaque FONCTION de repli (D1, K3.3) : ``Doc.wrap`` (``FIN``) laisse × + − en fin de ligne,
+   ``riche.envelopper`` (``TETE``) en tête de la suivante ; les substitutions de ``riche.formule_calee`` gardent leurs
+   lignes de suite « = … » (D2).
+3. Les REPLIS joués par le kit à la taille et à la largeur réelles des notes (les textes du plan : l'APRÈS de chaque
+   défaut), le REPLI DE SECOURS (D5 : devant « = », puis la dernière espace ordinaire qui tient, puis une insécable ;
+   jamais dans un mot), le texte riche (jamais entre deux jetons collés).
+4. Mutations : la règle sans « nombre + mot », sans les désignations, sans « relation + valeur », sans les milliers,
+   sans la convention de chaque fonction → la table rougit.
+
+    /usr/bin/python3.12 tests/test_coupures.py
+"""
+import os
+import sys
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RACINE)
+sys.path.insert(0, os.path.join(RACINE, "tests"))
+os.chdir(RACINE)
+
+from ndc_pdf import coupures as CP  # noqa: E402
+from ndc_pdf import kit as K  # noqa: E402
+from ndc_pdf import mathx as MX  # noqa: E402
+from ndc_pdf import riche as RI  # noqa: E402
+from ndc_pdf.fonts import register_all, string_width  # noqa: E402
+from outils_notes import juge_coupures as JC  # noqa: E402
+
+register_all()
+OK, KO = [], []
+
+
+def chk(nom, cond, info=""):
+    (OK if cond else KO).append((nom, info))
+    print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:900]}]" if info and not cond else ""))
+
+
+CONVENTION = {"wrap": CP.FIN, "tableau": CP.FIN, "bandeau": CP.FIN, "riche": CP.TETE}
+
+# ------------------------------------------------------------------ 1. la table (le constat C18 de la vérification du
+# plan, corrigé par D1 à D9 ; « a ⏎ b » : la fin d'une ligne, le début de la suivante)
+INTERDITES = [
+    ("wrap", "… (rangée 1, file 1) : Fz =", "25,00 kN, Fx = 0,00 kN", "après « = » devant une valeur"),
+    ("wrap", "… en flexion : Mj,Rd =", "241,3 kNm < Mpl,Rd = 404,5 kNm", "après « = » devant une valeur"),
+    ("wrap", "… wz = 1,31 · npl =", "0,4041 · Cyy = 1,003", "après « = » devant une valeur"),
+    ("wrap", "… soudure Fz=", "25,00 kN", "après « = » devant une valeur"),
+    ("wrap", "… aLT = 0,9895 · Cyy", "= 1,003", "avant « = »"),
+    ("riche", "… de la soudure à l'ELS (k", "= 100 kg/(mm·cm)) ; la note", "avant « = »"),
+    ("riche", "… my min = -41,9", "kN·m/m (3.a · k = 2)", "entre un nombre et son mot"),
+    ("riche", "… de la soudure k = 100", "kg/(mm·cm)", "entre un nombre et son mot"),
+    ("wrap", "… le module de réaction 0,25", "N/mm³ du sol", "entre un nombre et son mot"),
+    ("wrap", "… la poutre : 73,2", "cm", "entre un nombre et son mot"),
+    ("wrap", "… découpé en 3", "tronçons de 37,5 mm", "entre un nombre et son mot"),
+    ("riche", "… EN 338:2016 ; EN", "14080:2013", "entre une désignation et son numéro"),
+    ("wrap", "… vérifiés selon EN", "1993-1-8 § 4.5", "entre une désignation et son numéro"),
+    ("riche", "… le plus léger qui tient : CHS", "48.3x2.5 (η 91 %)", "entre une désignation et son numéro"),
+    ("wrap", "… de la figure C.1 de l'EN", "1168 pour chaque type de hourdis", "entre une désignation et son numéro"),
+    ("wrap", "… de la figure C.1 de l’EN", "1168", "entre une désignation et son numéro"),
+    ("wrap", "… selon la NBN", "B 51-001 (méthode ELS)", "entre une désignation et son numéro"),
+    ("wrap", "… (celui du poteau : §", "29) ; la note", "entre une désignation et son numéro"),
+    ("wrap", "… la cornière L", "120x120x15 en S355", "entre une désignation et son numéro"),
+    ("wrap", "… boulons M20", "8.8 en simple cisaillement", "entre une désignation et son numéro"),
+    ("wrap", "… voir le tableau", "6.1 de l'EN", "entre une désignation et son numéro"),
+    ("wrap", "… voir le Tableau", "6.1", "entre une désignation et son numéro"),
+    ("wrap", "… valeurs du Tab.", "3.4 de la norme", "entre une désignation et son numéro"),
+    ("wrap", "… boulons de classe", "8.8 et rondelles", "entre une désignation et son numéro"),
+    ("wrap", "… comme le montre la fig.", "2 ci-dessous", "entre une désignation et son numéro"),
+    ("wrap", "… comme le montre la figure", "C.1 de l'annexe", "entre une désignation et son numéro"),
+    ("wrap", "… la méthode de l'annexe", "B de l'EN 1992-4", "entre une désignation et son numéro"),
+    ("wrap", "… selon l'art.", "5 du règlement", "entre une désignation et son numéro"),
+    ("wrap", "… selon l'Eurocode", "3 partie 1-8", "entre une désignation et son numéro"),
+    ("wrap", "… la pièce n°", "12 du plan", "entre une désignation et son numéro"),
+    ("wrap", "… le diamètre Ø", "16 mm", "entre une désignation et son numéro"),
+    ("wrap", "… vérifiés selon l'EN 1993-", "1-8 § 4.5", "dans le trait d'union d'une référence"),
+    ("riche", "… dalle D1, «", "Constant symmetric ». Les", "après une ouvrante"),
+    ("riche", "… dalle D1, « Constant", "symmetric ». Les", None),
+    ("riche", "… dalle D1, « Constant symmetric", "». Les charges", "avant une ponctuation haute ou une fermante"),
+    ("wrap", "… max(1,4 × 60/22 − 1,7", "; 2,5) = 2,12", "avant une ponctuation haute ou une fermante"),
+    ("wrap", "… l'état du classeur", ": OK.", "avant une ponctuation haute ou une fermante"),
+    ("riche", "… la distance b ≥", "25 cm entre les", "après une relation (elle ouvre la ligne suivante)"),
+    ("riche", "… les brins 130 ≤", "255 mm", "après une relation (elle ouvre la ligne suivante)"),
+    ("wrap", "… c = 225 mm <", "1,5·hef = 450 mm (et ≤ 0,5·hef = 150 mm)", "après une relation (elle ouvre la ligne suivante)"),
+    ("wrap", "… = 44 MNm/rad →", "pied SEMI-RIGIDE", "après une relation (elle ouvre la ligne suivante)"),
+    ("riche", "… les plots 140,0 = 2", "560,0 kN", "dans les milliers d'un nombre"),
+    ("riche", "… soit 1", "234,5 kN au total", "dans les milliers d'un nombre"),
+    ("wrap", "… wz = 1,31", "· npl = 0,4041", "avant « · » séparateur"),
+    ("wrap", "… M_Ed = −", "1,50 kNm", "entre un signe et son nombre"),
+    ("wrap", "… N/6 + 10", "× 130 × (2 × 34,32 + 10)", "avant × + − (le signe finit la ligne)"),
+    ("tableau", "R·(e/2", "− uV)", "avant × + − (le signe finit la ligne)"),
+    ("riche", "… min(em ; 0,9·L) +", "2·h (tableau 6.1)", "après × + − (le signe ouvre la ligne suivante)"),
+    ("riche", "… M = 12,0 ×", "0,9", "après × + − (le signe ouvre la ligne suivante)"),
+]
+PERMISES = [
+    ("wrap", "… (rangée 1, file 1) :", "Fz = 25,00 kN, Fx = 0,00 kN"),
+    ("wrap", "… en flexion :", "Mj,Rd = 241,3 kNm < Mpl,Rd = 404,5 kNm"),
+    ("wrap", "… wz = 1,31 ·", "npl = 0,4041 · Cyy = 1,003"),
+    ("wrap", "η = Fw,Ed / Fw,Rd =", "(3,2 + 1,1)/9,8"),
+    ("wrap", "L = 6,00 m pour", "la travée"),
+    ("wrap", "… c = 225 mm", "< 1,5·hef = 450 mm"),
+    ("wrap", "… vérifiés selon", "EN 1993-1-8 § 4.5"),
+    ("wrap", "… minimale de la poutre :", "73,2 cm"),
+    ("wrap", "… < section d'armature", "requise : 1961 mm²"),
+    ("wrap", "… (celui du poteau :", "§ 29) ; la note"),
+    ("wrap", "… N/6 + 10 ×", "130 × (2 × 34,32 + 10)"),
+    ("tableau", "R·(e/2 −", "uV)"),
+    ("riche", "… min(em ; 0,9·L)", "+ 2·h (tableau 6.1)"),
+    ("riche", "… de la soudure à l'ELS", "(k = 100 kg/(mm·cm)) ; la note"),
+    ("wrap", "… espacés de (n1 −", "1)·p1 = 140 mm"),                      # D4 : dans une courte parenthèse
+    ("wrap", "… le moment fléchissant,", "puis l'effort tranchant"),
+    ("wrap", "… les combinaisons ;", "la note les reprend"),
+    ("riche", "… ELU · G", "+ Q"),                                        # (riche : le signe ouvre la ligne suivante)
+]
+# les DÉSACCORDS VOULUS (paire → ce que dit le juge) : la règle est plus stricte que le juge (la liste fermée des
+# désignations ; « l'ELS (k » ⏎ « = 100 … » et les milliers, que le juge de l'étape 3 apprend ; la relation en fin de
+# ligne devant une formule, D3) — le juge n'y voit pas de faute, la règle n'y coupe pas
+DESACCORDS = {
+    ("riche", "… de la soudure à l'ELS (k", "= 100 kg/(mm·cm)) ; la note"): "le juge lit « (k » comme une parenthèse, pas un symbole",
+    ("wrap", "… voir le tableau", "6.1 de l'EN"): "« tableau » : la liste fermée des désignations de la règle",
+    ("wrap", "… voir le Tableau", "6.1"): "« Tableau » : la liste fermée des désignations de la règle",
+    ("wrap", "… valeurs du Tab.", "3.4 de la norme"): "« Tab. » : la liste fermée des désignations de la règle",
+    ("wrap", "… boulons de classe", "8.8 et rondelles"): "« classe » : la liste fermée des désignations de la règle",
+    ("wrap", "… comme le montre la fig.", "2 ci-dessous"): "« fig. » : la liste fermée des désignations de la règle",
+    ("wrap", "… comme le montre la figure", "C.1 de l'annexe"): "« figure » : la liste fermée des désignations de la règle",
+    ("wrap", "… la méthode de l'annexe", "B de l'EN 1992-4"): "« annexe » : la liste fermée des désignations de la règle",
+    ("wrap", "… selon l'art.", "5 du règlement"): "« art. » : la liste fermée des désignations de la règle",
+    ("wrap", "… selon l'Eurocode", "3 partie 1-8"): "« Eurocode » : la liste fermée des désignations de la règle",
+    ("riche", "… les plots 140,0 = 2", "560,0 kN"): "le juge lit « 2 » comme une valeur entière (les milliers : D9)",
+    ("riche", "… soit 1", "234,5 kN au total"): "le juge lit « 1 » puis « 234,5 kN » (les milliers : D9)",
+    ("wrap", "… c = 225 mm <", "1,5·hef = 450 mm (et ≤ 0,5·hef = 150 mm)"): "relation devant une formule : D3",
+    ("wrap", "… = 44 MNm/rad →", "pied SEMI-RIGIDE"): "relation devant un mot : D3",
+    ("wrap", "… M_Ed = −", "1,50 kNm"): "le juge ne voit pas un signe seul devant son nombre",
+    ("wrap", "… wz = 1,31", "· npl = 0,4041"): "« · » séparateur : D4, la règle seule",
+}
+
+
+def mots_de(a, b):
+    """Les mots de « a b » tels que la règle les lit (``Doc.wrap`` : séparés par l'espace ordinaire) et le rang de l'espace
+    entre a et b."""
+    ma = [m for m in a.split(" ") if m]
+    return ma + [m for m in b.split(" ") if m], len(ma) - 1
+
+
+def regle(sorte, a, b):
+    mots, i = mots_de(a, b)
+    return CP.motif(mots, i, CONVENTION[sorte])
+
+
+def jouer_table():
+    """[(paire, attendu, ce que dit la règle, ce que dit le juge)] — attendu : le motif de la règle (INTERDITES ; None :
+    la règle permet, mais elle est là pour montrer que la coupure voisine est permise) ou « permise »."""
+    out = []
+    for sorte, a, b, att in INTERDITES:
+        out.append(((sorte, a, b), att, regle(sorte, a, b), JC.juger(sorte, a, b)))
+    for sorte, a, b in PERMISES:
+        out.append(((sorte, a, b), "permise", regle(sorte, a, b), JC.juger(sorte, a, b)))
+    return out
+
+
+def ecarts(table):
+    """(fautes de la règle, désaccords juge/règle hors de la liste, entrées de la liste qui ne sont plus des désaccords)."""
+    fautes, hors, perimes = [], [], []
+    for paire, att, vu, juge in table:
+        if att == "permise":
+            if vu is not None:
+                fautes.append((paire, "la règle refuse : " + vu))
+        elif vu != att:
+            fautes.append((paire, f"la règle dit {vu!r}, attendu {att!r}"))
+        interdite = vu is not None
+        desaccord = interdite != bool(juge)
+        if desaccord and paire not in DESACCORDS:
+            hors.append((paire, vu, juge))
+        if not desaccord and paire in DESACCORDS:
+            perimes.append(paire)
+    return fautes, hors, perimes
+
+
+TABLE = jouer_table()
+f_, h_, p_ = ecarts(TABLE)
+chk(f"la table : {len(INTERDITES)} paires interdites et {len(PERMISES)} permises, chacune jugée par la règle comme attendu",
+    not f_, f_[:6])
+chk(f"… et par le juge de la garde, aux {len(DESACCORDS)} désaccords voulus près (la règle plus stricte que le juge)",
+    not h_, h_[:6])
+chk("… chaque désaccord de la liste en est encore un (une entrée périmée rougit)", not p_, p_[:6])
+for paire, raison in DESACCORDS.items():
+    print(f"        désaccord voulu : « {paire[1]} ⏎ {paire[2]} » ({paire[0]}) — {raison}")
+
+# ------------------------------------------------------------------ 2. la convention de chaque fonction (D1, K3.3)
+conv = [(regle("wrap", "… N/6 + 10", "× 130"), regle("wrap", "… N/6 + 10 ×", "130")),
+        (regle("riche", "… N/6 + 10", "× 130"), regle("riche", "… N/6 + 10 ×", "130"))]
+chk("la convention de chaque fonction : Doc.wrap ne coupe jamais AVANT × + − (le signe finit la ligne), riche.envelopper "
+    "jamais APRÈS (il ouvre la suivante)", conv[0][0] is not None and conv[0][1] is None and conv[1][0] is None
+    and conv[1][1] is not None, conv)
+# D2 : les substitutions de formule_calee gardent leurs lignes de suite « = … » (la méthode « tête » des notes béton et
+# bois) — le juge les accepte
+MS = MX.MathStyle(ink=K.hx("#000000"))
+suite = RI.lignes_suite(["y_G", r"Σ A_i y_i / Σ A_i", r"(−15,1581 · 12 + 3,2 · 40,5 + 7,77 · 18)/(12 + 40,5 + 18)"],
+                        r"\res{1,7 mm}", MS, 7.6, 160.0)
+chk(f"D2 : une substitution repliée garde ses lignes de suite « = … » ({len(suite)} lignes) et le juge les accepte",
+    len(suite) >= 2 and all(ln.startswith("= ") for ln in suite[1:])
+    and not any(JC.juger("formule", a, b) for a, b in zip(suite, suite[1:])), suite)
+
+# ------------------------------------------------------------------ 3. les replis du kit, à la taille et à la largeur
+# réelles (l'APRÈS de chaque défaut du plan ; polices des notes)
+DOC = K.Doc.__new__(K.Doc)
+
+
+def wrap(s, f, t, w):
+    return DOC.wrap(s, f, t, w)
+
+
+REPLIS = [
+    # (texte, police, taille, largeur, une ligne qui doit être lue telle quelle, une ligne qui ne doit pas l'être)
+    ("Résistance du joint en flexion : Mj,Rd = 241,3 kNm < Mpl,Rd = 404,5 kNm — joint à résistance partielle (§5.2.3).",
+     "Carlito", 7.6, 140.0, "Mj,Rd = 241,3 kNm", "Mj,Rd ="),
+    ("Doubles cornières sur poteau, rangée la plus sollicitée (rangée 1, file 1) : Fz = 25,00 kN, Fx = 0,00 kN",
+     "Carlito", 7.6, 240.0, "Fz = 25,00 kN, Fx = 0,00 kN", "Fz ="),
+    ("Distance au bord (EC2-4 §7.2.1.7-8) : c = 225 mm < 1,5·hef = 450 mm (et ≤ 0,5·hef = 150 mm)",
+     "Carlito", 7.6, 200.0, "< 1,5·hef = 450 mm (et ≤ 0,5·hef = 150 mm)", "<"),
+    ("Hauteur de la poutre : 40 cm < hauteur minimale de la poutre : 73,2 cm", "Heros", 7.2, 209.9,
+     "73,2 cm", "73,2"),
+]
+for txt, f, t, w, doit, jamais in REPLIS:
+    ls = wrap(txt, f, t, w)
+    chk(f"Doc.wrap à {w:.0f} pt : « {doit} » est lu d'un tenant, aucune ligne ne finit sur « {jamais} »",
+        any(doit in ln for ln in ls) and not any(ln.endswith(jamais) for ln in ls[:-1])
+        and all(string_width(ln, f, t) <= w + 0.01 for ln in ls), ls)
+# le repli de secours (D5) : « Padm = 934,8 kN » dans une case où seul « = 934,8 kN » tient — devant « = »
+ls = wrap("Padm = 934,8 kN", "Carlito", 8.0, string_width("= 934,8 kN", "Carlito", 8.0) + 1)
+chk(f"repli de secours : un groupe plus large que sa ligne se coupe devant « = » ({' ⏎ '.join(ls)})",
+    ls == ["Padm", "= 934,8 kN"], ls)
+DESACCORD_SECOURS = JC.juger("wrap", *ls)
+chk("… ce que le juge de la garde refuse (le prix d'un groupe plus large que sa ligne : aucune note du corpus ne le "
+    f"paie) : {DESACCORD_SECOURS}", bool(DESACCORD_SECOURS), DESACCORD_SECOURS)
+# puis la dernière espace ordinaire qui tient (le groupe « η = 0,85 pour » : « = 0,85 pour » ne tient pas non plus) ;
+# le remplissage reprend ensuite ses morceaux (« η » et « = 0,85 » tiennent ensemble)
+W_ = string_width("= 0,85 pour", "Carlito", 8.0) - 1
+ls = wrap("η = 0,85 pour la travée", "Carlito", 8.0, W_)
+chk(f"repli de secours : ensuite la dernière espace ordinaire qui tient ({' ⏎ '.join(ls)})",
+    ls == ["η = 0,85", "pour la", "travée"] and all(string_width(x, "Carlito", 8.0) <= W_ for x in ls), ls)
+# puis une insécable, en dernier recours — là où la règle couperait (après le signe, convention FIN)
+NB = "\u00a0"
+COMB = NB.join(["G", "+"] + [x for c in "BCDEF" for x in ("WWWWWWWWWWW" + c, "+")][:-1])
+ls = wrap(f"sous {COMB}, x = 3,00{NB}m", "Carlito-Bold", 7.3, 300.0)
+chk(f"repli de secours : une combinaison liée par insécables plus large que la ligne se coupe à ses insécables, après un "
+    f"signe ({len(ls)} lignes)", len(ls) >= 2 and all(string_width(x, "Carlito-Bold", 7.3) <= 300.0 for x in ls)
+    and all(x.rstrip(",").endswith("+") or x == ls[-1] for x in ls[1:-1] + ls[:1][1:]) and not any(
+        x.lstrip().startswith("+") for x in ls), ls)
+chk("… et aucun mot n'est coupé : chaque morceau de la combinaison est lu entier",
+    all(("WWWWWWWWWWW" + c) in " ".join(ls).replace(NB, " ").split() or ("WWWWWWWWWWW" + c + ",") in " ".join(ls).replace(NB, " ").split()
+        for c in "BCDEF"), ls)
+ls = wrap("Ductilité_non_assurée_un_mot_très_long", "Carlito", 8.0, 30.0)
+chk("un mot seul plus large que sa ligne reste entier (jamais dans un mot)", ls == ["Ductilité_non_assurée_un_mot_très_long"], ls)
+# un texte sans coupure interdite se replie exactement comme avant (le glouton d'avant, mot à mot)
+
+
+def avant(s, f, size, width):
+    words, lines, cur = [w for w in s.split(" ") if w], [], ""
+    for wd in words:
+        t = (cur + " " + wd).strip()
+        if string_width(t, f, size) <= width or not cur:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = wd
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+PROSE = ("Les charges variables sont pondérées sur toute la longueur de la travée, comme le prévoit la méthode retenue "
+         "pour ce calcul, et la note reprend chaque vérification dans l'ordre des éléments physiques de la barre.")
+LARGEURS = range(60, 420, 7)
+memes = [w for w in LARGEURS if wrap(PROSE, "Carlito", 7.6, w) != avant(PROSE, "Carlito", 7.6, w)]
+chk(f"un texte sans coupure interdite se replie exactement comme avant ({len(LARGEURS)} largeurs)", not memes, memes[:5])
+
+
+def avant_riche(s, font, size, ms, width):
+    """``riche.envelopper`` d'avant la règle (le glouton jeton à jeton)."""
+    sp = string_width(" ", font, size)
+    lignes, cur, wcur = [], [], 0.0
+    for j in RI.jetons(s):
+        w = RI._w(j, font, size, ms)
+        if cur and wcur + w > width + 0.01:
+            lignes.append(cur)
+            cur, wcur = [], 0.0
+        cur.append(j)
+        wcur += w + (sp if j[2] else 0.0)
+    if cur:
+        lignes.append(cur)
+    return lignes
+
+
+PROSE_R = ("La charge linéaire $q_h$ agit sur toute la longueur de la main courante, et la contrainte $σ_{adm}$ reste "
+           "celle de la méthode retenue pour ce garde-corps, comme le prévoit la note de la barre.")
+memes_r = [w for w in LARGEURS if RI.envelopper(PROSE_R, "Carlito", 7.6, MS, w) != avant_riche(PROSE_R, "Carlito", 7.6, MS, w)]
+chk(f"… le texte riche aussi ({len(LARGEURS)} largeurs)", not memes_r, memes_r[:5])
+# le texte riche : la même règle (convention TETE), jamais entre deux jetons collés (« $L$/2 » est un mot)
+lr = RI.envelopper("la portée de calcul vaut $L$/2 = 450 mm pour la console", "Carlito", 7.6, MS,
+                   RI.largeur("la portée de calcul vaut $L$/2", "Carlito", 7.6, MS) + 2)
+tl = [RI.texte_jetons(x) for x in lr]
+chk(f"riche.envelopper : jamais entre deux jetons collés, jamais une valeur séparée de son « = » ({' ⏎ '.join(tl)})",
+    not any(x.endswith("$L$") for x in tl) and any("$L$/2" in x for x in tl) and not any(x.endswith("=") for x in tl[:-1])
+    and any("= 450 mm" in x for x in tl), tl)
+lr = RI.envelopper("contrainte de la soudure à l'ELS ($k$ = 100 kg/(mm·cm)) ; la note la reprend", "Carlito", 7.6, MS,
+                   RI.largeur("contrainte de la soudure à l'ELS ($k$", "Carlito", 7.6, MS) + 1)
+tl = [RI.texte_jetons(x) for x in lr]
+chk(f"riche.envelopper : « ($k$ » ne finit pas une ligne devant « = 100 … » ({' ⏎ '.join(tl)})",
+    not any(x.endswith("($k$") for x in tl[:-1]), tl)
+
+# ------------------------------------------------------------------ 4. mutations : la table rougit
+
+
+def sans(*raisons):
+    """La règle mutée : les motifs ``raisons`` ne sont plus des coupures interdites."""
+    vrai = CP.motif
+
+    def mute(mots, i, convention=CP.FIN):
+        m = vrai(mots, i, convention)
+        return None if m in raisons else m
+    return mute
+
+
+MUTATIONS = {
+    "sans « nombre + mot »": sans("entre un nombre et son mot"),
+    "sans les désignations": sans("entre une désignation et son numéro"),
+    "sans « relation + valeur » (ni relation en fin de ligne)": sans("après une relation (elle ouvre la ligne suivante)"),
+    "sans « = valeur »": sans("après « = » devant une valeur"),
+    "sans les milliers": sans("dans les milliers d'un nombre"),
+    "sans la convention de chaque fonction": sans("avant × + − (le signe finit la ligne)",
+                                                   "après × + − (le signe ouvre la ligne suivante)"),
+}
+vrai_motif = CP.motif
+rouges = {}
+for nom, m in MUTATIONS.items():
+    CP.motif = m
+    try:
+        rouges[nom] = len(ecarts(jouer_table())[0])
+    finally:
+        CP.motif = vrai_motif
+for k_, v_ in rouges.items():
+    print(f"        mutation « {k_} » → {v_} paire(s) jugée(s) autrement")
+chk(f"mutations : chacune des {len(MUTATIONS)} fait rougir la table", all(rouges.values()), rouges)
+
+print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
+for nom, info in KO:
+    print("  ÉCHEC :", nom, "|", str(info)[:600])
+sys.exit(1 if KO else 0)
