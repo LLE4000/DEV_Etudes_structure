@@ -15,7 +15,10 @@ de référence, « ref:<module>:<nom du cas> ».
 L'empreinte d'une entrée ne dépend pas du jour : les dates d'« aujourd'hui » de ses entrées (une date, une date écrite
 « 16/12/2026 » par le code du site) y sont lues comme la date figée du corpus (``sources.neutre``). (La date n'est pas
 figée pendant que la suite joue : remplacer les classes de ``datetime`` arrête une suite qui charge Streamlit —
-test_assemblages_note s'arrêtait sans relevé.)
+test_assemblages_note s'arrêtait sans relevé.) Ni du fichier où la suite fait écrire la note (lot DH, étape 3, reliquat 7) :
+les paramètres de SORTIE du générateur (``sources.PARAMS_CHEMIN`` : ``chemin``, ``path``, ``output_path``) n'y entrent
+pas — le rendu les met à None de toute façon ; un fichier temporaire tiré au hasard renommait 58 entrées (107 documents)
+à chaque corpus complet.
 
 Le relevé dit aussi, pour la garde du corpus, le CODE de fin de la suite (0, le code de son ``sys.exit``, ou l'exception
 qui l'a arrêtée) et les fichiers du dépôt qu'elle a CHARGÉS (``fichiers``)."""
@@ -52,22 +55,25 @@ def _origine():
     return ligne
 
 
-def relever(genre, cible, a3, args, kwargs, nom=None, ident=None, module_appelant=None):
+def relever(genre, cible, a3, args, kwargs, nom=None, ident=None, module_appelant=None, fn=None, ote=0):
     """Garde une entrée : rend « ajoutée », « doublon » (déjà relevée), ou None si ses entrées ne se copient pas
-    (l'appel n'est alors pas relevé)."""
+    (l'appel n'est alors pas relevé). ``fn`` : le générateur appelé (ses paramètres de sortie ne font pas l'empreinte :
+    ``sources.neutre``) ; ``ote`` : ses premiers paramètres que ``args`` ne porte pas."""
     try:
         b = pickle.dumps((args, kwargs), protocol=4)
-        bn = pickle.dumps(CO.neutre(cible, tuple(args), kwargs), protocol=4)
+        bn = pickle.dumps(CO.neutre(cible, tuple(args), kwargs, fn, ote), protocol=4)
     except Exception as err:  # noqa: BLE001
         ERREURS.append((genre, cible, repr(err)[:200]))
         return None
     emp = hashlib.sha1((cible + "|" + (module_appelant or "")).encode() + bn).hexdigest()
-    if emp in _VUES:
-        return "doublon"
-    _VUES.add(emp)
+    # l'origine compte CHAQUE appel de la ligne, doublon compris (lot DH, étape 3) : celle d'un document ne dépend pas de
+    # ce qu'un appel précédent de la même ligne soit le même document que lui
     base = f"{os.path.basename(SOURCE or '?')[:-3]}:{_origine()}"
     k = _PAR_ORIGINE.get(base, 0)
     _PAR_ORIGINE[base] = k + 1
+    if emp in _VUES:
+        return "doublon"
+    _VUES.add(emp)
     origine = base + (f"#{k}" if k else "")
     if ident is None:
         ident = CO.nom_document(os.path.basename(SOURCE or "?")[:-3], genre, emp)
@@ -95,12 +101,13 @@ def _envelopper(genre, module, attr, a3):
             args = (a[1],) + tuple(a[2:]) if genre == "assemblages" else a       # (T ne se copie pas : le module le refait)
             for cadre in pile:
                 cadre["a3"] = True
-            relever(genre, cible, True, args, k, module_appelant=appelant)
+            relever(genre, cible, True, args, k, module_appelant=appelant, fn=vraie,
+                    ote=1 if genre == "assemblages" else 0)
             return vraie(*a, **k)
         if pile:                                         # un appel du dedans : l'appel extérieur le porte
             return vraie(*a, **k)
         n0 = len(ENTREES)
-        etat = relever(genre, cible, a3 if a3 == CO.DOCUMENT else False, a, k)
+        etat = relever(genre, cible, a3 if a3 == CO.DOCUMENT else False, a, k, fn=vraie)
         if etat is None:                                 # (entrées qui ne se copient pas : les appels du dedans)
             return vraie(*a, **k)
         cadre = {"a3": False}

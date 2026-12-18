@@ -31,8 +31,11 @@ JUGES = {"coupures_notes": juge_coupures, "textes_dessins": juge_dessins, "sans_
 CORPUS = os.path.join(os.path.dirname(ICI), "donnees", "registres", "corpus_notes.json")
 
 
-def fautes(nom, m):
-    """Les fautes de la garde ``nom`` sur tout le corpus : [(document, motif, texte, page, correction, genre, origine)]."""
+def fautes(nom, m, sortes=None):
+    """Les fautes de la garde ``nom`` sur tout le corpus : [(document, motif, texte, page, correction, genre, origine
+    [, lu])] — « lu » (le contexte tel quel, chiffres compris) pour les gardes qui identifient une faute par son contexte
+    dans son texte entier (le point, les notes sans les taux : ``texte_entier``) ; ``sortes`` (un Counter) reçoit d'où
+    vient chacun de ces textes entiers."""
     J = JUGES[nom]
     out = []
     avec = {}
@@ -42,9 +45,17 @@ def fautes(nom, m):
     for d in docs:
         a = avec.get(d.meta["entree"]) if (nom == "sans_taux_valeurs" and d.meta.get("sans")) else None
         fs = J.fautes(d, a) if nom == "sans_taux_valeurs" else J.fautes(d)
-        for motif, texte, page, _ou in fs:
-            corr = J.correction(d, motif, texte) if nom == "point_decimal_notes" else J.correction(d, motif)
-            out.append((d.id, motif, texte, page, corr, d.meta.get("genre"), d.meta.get("origine")))
+        for motif, texte, page, ou in fs:
+            if nom == "point_decimal_notes":
+                corr = J.correction(d, motif, texte, ou)
+            else:
+                corr = J.correction(d, motif)
+            f = (d.id, motif, texte, page, corr, d.meta.get("genre"), d.meta.get("origine"))
+            if isinstance(ou, dict) and "lu" in ou:
+                f += (ou["lu"],)
+                if sortes is not None:
+                    sortes[ou.get("sorte")] += 1
+            out.append(f)
         for x in (d, a):                                 # (la lecture d'un document n'est gardée que le temps de le juger)
             if x is not None:
                 x._rel = x._lec = None

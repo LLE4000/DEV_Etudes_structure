@@ -91,11 +91,17 @@ def public(texte):
 
 
 def entrees(fautes):
-    """Les fautes d'une garde ([(document, motif, texte, page, correction, genre, origine)]) en entrées de registre,
-    triées."""
-    out = [{"document": d, "motif": m, "texte": public(t), "correction": c, "page": p, "genre": g, "origine": o}
-           for d, m, t, p, c, g, o in fautes]
-    out.sort(key=lambda e: (e["document"], e["motif"], e["texte"], e["page"] or 0))
+    """Les fautes d'une garde ([(document, motif, texte, page, correction, genre, origine [, lu])]) en entrées de
+    registre, triées ; « lu » (le contexte tel quel d'une faute identifiée par son contexte) n'est qu'une information pour
+    la retrouver — il n'entre pas dans son identité."""
+    out = []
+    for f in fautes:
+        d, m, t, p, c, g, o = f[:7]
+        e = {"document": d, "motif": m, "texte": public(t), "correction": c, "page": p, "genre": g, "origine": o}
+        if len(f) > 7:
+            e["lu"] = public(f[7])
+        out.append(e)
+    out.sort(key=lambda e: (e["document"], e["motif"], e["texte"], e["page"] or 0, e.get("lu") or ""))
     return out
 
 

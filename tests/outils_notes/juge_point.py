@@ -13,20 +13,32 @@ ligne, par la fonction même qui juge une note (``nombres``). Avant, ce juge ava
 pour une seule information, qui divergeaient (une liste après « fig. » courait jusqu'à « 2.5 m », « (6.61) » était une
 faute ici et un renvoi à l'écran).
 
-Ce qui reste ICI est propre au PDF : la LIGNE lue (chaque ligne de chaque page, telle que l'œil la lit, en travers
-comprise), le CARTOUCHE masqué (son texte ne sort jamais : ``registre.masque``), et la CLASSIFICATION des lignes
-fautives : une ligne dont TOUTES les fautes ont la FORME d'une référence (``reference`` : « (6.61) » entre parenthèses,
-« 6.1(1) » suivi de son alinéa) est « référence écrite au point sans son marqueur » (``MOTIF_REFERENCE``, « hors plan » :
-le marqueur se met, « expression (6.61) », « § 6.1(1) ») ; toute autre, « nombre écrit au point décimal »
-(``MOTIF_NOMBRE``, la correction K4.x de son module). Le motif fait partie de la clé d'une faute au registre : une ligne
-encore fautive garde son motif (« 6.1(1)) » en tête de ligne, coupé de son « EN 1993-1-5, » par la fin de ligne)."""
+CE QUI EST JUGÉ : chaque LIGNE lue (chaque ligne de chaque page, telle que l'œil la lit, en travers comprise) ; ses
+nombres fautifs, par la règle unique.
+
+L'IDENTITÉ D'UNE FAUTE (lot DH, étape 3, P0 — décision D8 b du 17/12/2026) : UNE faute par NOMBRE fautif (une ligne à
+deux fautes en donne deux), identifiée par (document, motif, contexte) — le CONTEXTE du nombre dans le TEXTE ENTIER
+auquel il appartient (``texte_entier`` : le texte d'un repli recollé, ou le texte posé d'un seul tenant), en MOTS,
+chiffres masqués : les mots de la règle unique, ``regle_point.identite`` (le principe de la garde du point du moteur ; une
+désignation de profilé « 114.3x6.3 » y a une seule identité). Avant, une faute était identifiée par le texte de sa LIGNE
+lue : un repli qui déplaçait un mot RENOMMAIT la faute (nouvelle et disparue à la fois) sans qu'aucune faute ne change —
+285 entrées renommées sur 467 notes re-rendues par la vérification du plan de l'étape 3 —, et une ligne lue peut joindre
+deux colonnes posées sur la même ligne.
+- son MOTIF : « référence écrite au point sans son marqueur » (``MOTIF_REFERENCE``, « hors plan » : le marqueur se met,
+  « expression (6.61) », « § 6.1(1) ») quand le nombre a la FORME d'une référence (``reference`` : « (6.61) » entre
+  parenthèses, « 6.1(1) » suivi de son alinéa), lue dans son texte entier ; sinon « nombre écrit au point décimal »
+  (``MOTIF_NOMBRE``) ;
+- sa CORRECTION : un nombre pris dans une désignation de profilé → K4.7 ; sinon selon le module de la note
+  (``CORRECTIONS``). Elle ne dépend plus des voisins de ligne (avant : toute la ligne prenait K4.7 dès qu'elle portait une
+  désignation, et 66 nombres de désignations du garde-corps coupées « CHS ⏎ 48.3x2.5 » prenaient K4.4) ;
+- ce qui ne sort pas des suites : le texte d'un CARTOUCHE (son empreinte, ``registre.masque``) et un montant
+  (``registre.public``)."""
 import re
 
 from outils_gardes import regle_point as RP
 
 MOTIF_NOMBRE = "nombre écrit au point décimal"
 MOTIF_REFERENCE = "référence écrite au point sans son marqueur"
-_DESIGNATION = re.compile(r"\b(?:CHS|RHS|SHS|HD|HE|L|UPN|UPE|IPE|HEA|HEB|HEM|T|Ø)\s?\d+(?:[.,]\d+)?\s?[x×]", re.I)
 
 # les cas de la règle : ceux de la règle UNIQUE (les deux gardes les rejouent)
 CAS = RP.CAS
@@ -52,31 +64,48 @@ def reference(t, i, j):
 
 
 def fautes(doc):
-    """Les fautes d'un document : [(motif, texte, page, nombres)] — une par ligne fautive."""
+    """Les fautes d'un document : [(motif, identité, page, {nombre, lu, designation, sorte})] — une par NOMBRE fautif ;
+    l'identité : le contexte du nombre dans son texte entier, en mots (``regle_point.identite``) ; « lu » : ce contexte
+    tel quel (chiffres compris, pour le retrouver) ; « sorte » : d'où vient le texte entier (``texte_entier.SORTES``)."""
+    from outils_notes import texte_entier as TE
     from outils_notes.registre import masque
     out = []
+    tx = None
     for p in doc.lecture:
         for ln in p["lignes"]:
             t = ln[4]
             if "." not in t:
                 continue
             nb = nombres(t)
-            if nb:
-                car = any(p["etiquettes"][i]["zone"] == "cartouche" for i in ln[5])
-                motif = MOTIF_REFERENCE if all(reference(t, i, j) for i, j, _n in nb) else MOTIF_NOMBRE
-                out.append((motif, masque(t) if car else t, p["n"], tuple(n for _i, _j, n in nb)))
+            if not nb:
+                continue
+            tx = tx or TE.Textes(doc)
+            for i, j, n in nb:
+                w, k, sorte = tx.entier(p, ln, i)
+                fin = k + (j - i)
+                debut = k - (len(n) - (j - i))          # (le signe, quand le texte entier le porte)
+                if debut < 0 or w[debut:k] != n[:len(n) - (j - i)]:
+                    debut = k
+                ctx = RP.contexte(w, debut, fin)
+                ident = RP.identite(ctx)
+                motif = MOTIF_REFERENCE if reference(w, k, fin) else MOTIF_NOMBRE
+                info = {"nombre": n, "lu": ctx, "designation": ident == RP.DESIGNATION, "sorte": sorte}
+                if tx.cartouche(p, ln, i):                # (le texte d'un cartouche ne sort pas des suites)
+                    ident = info["lu"] = masque(ident)
+                out.append((motif, ident, p["n"], info))
     return out
 
 
 CORRECTIONS = {"soudures": "K4.1", "plancher": "K4.2", "fondation_grue": "K4.3", "garde_corps": "K4.4", "saf": "K4.6"}
 
 
-def correction(doc, motif, texte=""):
-    """La correction du plan : une désignation de profilé écrite au point → K4.7 ; sinon selon le module de la note ;
-    une référence sans son marqueur : « hors plan » (le plan ne la prévoit pas)."""
+def correction(doc, motif, texte="", info=None):
+    """La correction du plan : un nombre pris dans une DÉSIGNATION de profilé écrite au point → K4.7 (la règle unique le
+    dit : ``regle_point.identite``) ; sinon selon le module de la note ; une référence sans son marqueur : « hors plan »
+    (le plan ne la prévoit pas)."""
     if motif == MOTIF_REFERENCE:
         return "hors plan"
-    if _DESIGNATION.search(texte):
+    if (info or {}).get("designation") or texte == RP.DESIGNATION:
         return "K4.7"
     from outils_notes import juge_dessins as JD
     return CORRECTIONS.get(JD.genre(doc), "hors plan")

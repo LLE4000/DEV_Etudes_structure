@@ -144,7 +144,7 @@ _zone_flowable("modules.export_pdf", "SectionDrawing")
 
 
 # ------------------------------------------------------------------ le rendu d'une entrée
-_PARAMS_CHEMIN = ("chemin", "path", "output_path")
+_PARAMS_CHEMIN = CO.PARAMS_CHEMIN                 # (une liste, une source : l'empreinte d'un document ne les lit pas)
 
 
 _fige = DF.fige

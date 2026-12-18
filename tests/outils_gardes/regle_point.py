@@ -96,6 +96,46 @@ AVANT, APRES = 40, 25
 NOMBRE = re.compile(r"(?<![A-Za-z0-9_.])(?<![A-Za-z]{2}-)([-−]?)(\d+)\.(\d+)(?![\d]|\.\d)")
 
 
+def contexte(texte: str, debut: int, fin: int) -> str:
+    """Le CONTEXTE de ``texte[debut:fin]`` : la fenêtre de ``AVANT`` caractères avant, ``APRES`` après, la chose lue
+    entre « ⟦ » et « ⟧ ». Celui d'un nombre lu par ``lus`` ; les gardes des notes le prennent dans le texte ENTIER d'une
+    faute (``tests/outils_notes/texte_entier.py``)."""
+    av = texte[max(0, debut - 60):debut]
+    ap = texte[fin:fin + 30]
+    return (av[-AVANT:] + "⟦" + texte[debut:fin] + "⟧" + ap[:APRES]).replace("\n", " ")
+
+
+# une DÉSIGNATION de profilé écrite au point (« 114.3x6.3 ») : un nombre collé à « x » ou « × » et à un chiffre
+_DESIGNATION = re.compile(r"\d[x×]⟦|⟧[x×]\d")
+DESIGNATION = "désignation de profilé écrite au point (« 114.3x6.3 »)"
+
+
+def mots_autour(ctx: str) -> str:
+    """Le CONTEXTE d'une faute en MOTS (``ctx`` : celui de ``contexte``) — quatre mots avant, trois après (un mot coupé
+    par la fenêtre est ôté), chaque suite de chiffres écrite « # », celles de la chose lue comprises : une valeur qui
+    bouge, un résultat voisin qui change ou gagne un chiffre ne changent pas la faute — c'est la PLACE qui est fautive.
+    Une règle, une source : l'identité d'une faute du point du moteur (``tests/test_point_decimal.py``) et celle d'une
+    faute des notes (``tests/outils_notes/juge_point.py``, ``juge_sans_taux.py``) — lot DH, étape 3 (P0)."""
+    norm = lambda s: re.sub(r"\d+", "#", re.sub(r"\s+", " ", s))  # noqa: E731
+    i, j = ctx.index("⟦"), ctx.index("⟧")
+    av, n, ap = ctx[:i], ctx[i + 1:j], ctx[j + 1:]
+    mots_av = norm(av).split(" ")
+    if len(av) >= AVANT:                          # (la fenêtre a pu couper le premier mot)
+        mots_av = mots_av[1:]
+    mots_ap = norm(ap).split(" ")
+    if len(ap) >= APRES:                          # (et le dernier)
+        mots_ap = mots_ap[:-1]
+    gauche = " ".join(mots_av[-5:]) if mots_av and mots_av[-1] == "" else " ".join(mots_av[-4:])
+    droite = " ".join(mots_ap[:4]) if mots_ap and mots_ap[0] == "" else " ".join(mots_ap[:3])
+    return f"{gauche.lstrip()}⟦{norm(n)}⟧{droite.rstrip()}"
+
+
+def identite(ctx: str) -> str:
+    """L'identité d'une faute du POINT par son contexte : ses mots autour (``mots_autour``) — sauf une DÉSIGNATION de
+    profilé (« 114.3x6.3 ») : une seule identité, ``DESIGNATION`` (K4.7 : une fonction les écrit toutes)."""
+    return DESIGNATION if _DESIGNATION.search(ctx) else mots_autour(ctx)
+
+
 def lus(texte: str) -> list:
     """Les nombres à point de ``texte``, avec leur PLACE : [(début, fin, nombre, contexte, sorte)] ; sorte « faute » ou le
     marqueur qui l'excuse ; ``texte[début:fin]`` est le nombre (son signe compris). Le juge des notes
@@ -109,7 +149,7 @@ def lus(texte: str) -> list:
         n = m.group(0)
         av = texte[max(0, m.start() - 60):m.start()]
         ap = texte[m.end():m.end() + 30]
-        ctx = (av[-AVANT:] + "⟦" + n + "⟧" + ap[:APRES]).replace("\n", " ")
+        ctx = contexte(texte, m.start(), m.end())
         corps = m.group(2) + "." + m.group(3)
         sorte = "faute"
         unite = bool(_UNITE_APRES.match(ap))

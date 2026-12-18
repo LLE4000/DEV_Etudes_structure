@@ -17,8 +17,22 @@ DANS TOUTES LES NOTES :
   « cellule C19 »).
 Le texte est NORMALISÉ avant d'être jugé (constat de relecture du 16/12/2026) : les tirets (‐ ‑ ‒ –) et les espaces
 insécables comptent pour un tiret et une espace ; un repère que la fin de ligne coupe (« tranché par le ⏎ bureau le »)
-est lu sur le texte RECOLLÉ de son repli (``Doc.wrap``, ``riche``, un ``Paragraph``…)."""
+est lu sur le texte RECOLLÉ de son repli (``Doc.wrap``, ``riche``, un ``Paragraph``…).
+
+CE QUI EST JUGÉ ne change pas : chaque ligne lue, et les repères que la fin de ligne coupe (``reperes_coupes``).
+
+L'IDENTITÉ D'UNE FAUTE (lot DH, étape 3, P0 — décision D8 b du 17/12/2026) : UNE faute par VALEUR fautive (chaque
+« % », chaque « taux », chaque repère, chaque taux écrit en décimal d'une ligne : une ligne qui en porte deux en donne
+deux), identifiée par (document, motif, contexte) — le CONTEXTE de la valeur dans le TEXTE ENTIER auquel elle appartient
+(``texte_entier`` : le texte d'un repli recollé, ou le texte posé d'un seul tenant), en MOTS, chiffres masqués : les mots
+de la règle unique du point (``regle_point.mots_autour``, le principe de la garde du point du moteur). Avant, une faute
+était identifiée par le texte de sa LIGNE lue : un repli qui déplaçait un mot renommait la faute sans qu'aucune ne change
+(84 entrées renommées sur 467 notes re-rendues : vérification du plan de l'étape 3). Un repère coupé par la fin de ligne
+porte le motif de son repère, sans « (coupé par la fin de ligne) » : qu'une fin de ligne le coupe ou non, c'est la même
+faute, au même endroit de son texte entier. Le texte d'un cartouche ne sort pas des suites (``registre.masque``)."""
 import re
+
+from outils_gardes import regle_point as RP
 
 TOLERANCE = 0.001
 PLANCHER = 0.005              # un taux nul (« 0,0 % ») ne se lit pas par valeur : « 0,00 » est partout (une coordonnée…)
@@ -126,17 +140,17 @@ def taux_de(doc):
 
 def reperes_coupes(rel):
     """Les repères internes qu'une FIN DE LIGNE coupe : lus sur le texte recollé de chaque repli, absents de chacune de
-    ses lignes. [(motif, texte recollé autour du repère)]."""
-    from outils_notes.registre import masque
+    ses lignes. [(motif, texte recollé autour du repère, repli, rang de la ligne, début du repère dans cette ligne, repère,
+    au cartouche)]."""
     cart = {k for k, z in enumerate(rel.get("zones", ())) if z["nom"] == "cartouche"}
     au_cartouche = {t[5] for t in rel.get("textes", ()) if t[7] in cart}
     out = []
-    for rp in rel.get("replis", ()):
+    for k, rp in enumerate(rel.get("replis", ())):
         ls = [normaliser(x) for x in rp["lignes"]]
         if len(ls) < 2:
             continue
         car = any(x in au_cartouche for x in rp["lignes"])
-        for a, b in zip(ls, ls[1:]):
+        for i, (a, b) in enumerate(zip(ls, ls[1:])):
             colle = a + " " + b
             for motif, rx in _REPERES:
                 for m in rx.finditer(colle):
@@ -148,40 +162,93 @@ def reperes_coupes(rel):
                             any(x.start() < m.end() - len(a) - 1 for x in rx.finditer(b)):
                         continue
                     t = colle[max(0, m.start() - 40):m.end() + 40].strip()
-                    out.append((motif, masque(t) if car else t))      # (le texte d'un cartouche ne sort pas)
+                    out.append((motif, t, k, i, m.start(), m.group(0), car))
     return out
 
 
-def fautes(doc, avec=None):
-    """Les fautes d'un document : [(motif, texte, page, où)] ; ``avec`` : la même note AVEC les taux quand ``doc`` est la
-    note sans les taux."""
+MOTIF_TAUX = "taux écrit en décimal (égal à un taux de la note avec les taux)"
+MOTIF_DE_LE = "« de le » / « à le » devant un nom"
+
+
+def valeurs(t, sans, etas):
+    """Les VALEURS fautives d'une ligne lue (normalisée) : [(motif, début, fin)] — chaque « % », chaque mot, chaque taux
+    écrit en décimal, chaque « de le », chaque repère (une ligne qui en porte deux en donne deux)."""
     out = []
-    lignes = [(n, normaliser(t), m) for n, t, m in _lignes(doc)]
+    if sans:
+        for motif, rx in _MOTS_SANS:
+            out += [(motif, m.start(), m.end()) for m in rx.finditer(t)]
+        if etas:
+            for m in _DECIMAL.finditer(t):
+                if facteur(t, m.start(), m.end()):
+                    continue
+                x = float(m.group(1).replace(",", "."))
+                if x >= PLANCHER and any(abs(x - e) <= TOLERANCE for e in etas):
+                    out.append((MOTIF_TAUX, m.start(1), m.end(1)))
+    for m in _DE_LE.finditer(t):
+        if not _INFINITIF.search(m.group(2).lower()):
+            out.append((MOTIF_DE_LE, m.start(), m.end()))
+    for motif, rx in _REPERES:
+        out += [(motif, m.start(), m.end()) for m in rx.finditer(t)]
+    return out
+
+
+def _etendue(w, k, v):
+    """La fin, dans le texte entier ``w``, de la valeur ``v`` (lue normalisée) qui y commence en ``k`` ; None quand elle
+    déborde de ce texte (une valeur lue à cheval sur deux textes posés sur la même ligne)."""
+    i = k
+    for c in v:
+        if c == " ":
+            if i >= len(w) or not w[i].isspace():
+                return None
+            while i < len(w) and w[i].isspace():
+                i += 1
+        elif i < len(w) and normaliser(w[i]) == c:
+            i += 1
+        else:
+            return None
+    return i
+
+
+def contexte(w, k, v):
+    """Le contexte (``regle_point.contexte``) de la valeur ``v`` lue, placée en ``k`` dans son texte entier ``w``."""
+    fin = _etendue(w, k, v)
+    w2 = w[:k] + v + ("" if fin is None else w[fin:])
+    return RP.contexte(w2, k, k + len(v))
+
+
+def fautes(doc, avec=None):
+    """Les fautes d'un document : [(motif, identité, page, {valeur, lu, sorte})] — une par VALEUR fautive ; ``avec`` : la
+    même note AVEC les taux quand ``doc`` est la note sans les taux. L'identité : le contexte de la valeur dans son texte
+    entier, en mots (``regle_point.mots_autour``) ; « lu » : ce contexte tel quel."""
+    from outils_notes import texte_entier as TE
+    from outils_notes.registre import masque
+    out = []
     sans = doc.meta.get("sans") is True
     etas = sorted(taux_de(avec)) if (sans and avec is not None) else []
-    for motif, t in reperes_coupes(doc.releve):
-        out.append((motif + " (coupé par la fin de ligne)", t, None, None))
-    for n, t, msq in lignes:
-        dit = msq(t) if msq else t                       # le texte tel que le registre l'écrit
-        if sans:
-            for motif, rx in _MOTS_SANS:
-                if rx.search(t):
-                    out.append((motif, dit, n, None))
-            if etas:
-                for m in _DECIMAL.finditer(t):
-                    if facteur(t, m.start(), m.end()):
-                        continue
-                    x = float(m.group(1).replace(",", "."))
-                    if x >= PLANCHER and any(abs(x - e) <= TOLERANCE for e in etas):
-                        out.append(("taux écrit en décimal (égal à un taux de la note avec les taux)", dit, n, None))
-                        break
-        for m in _DE_LE.finditer(t):
-            if not _INFINITIF.search(m.group(2).lower()):
-                out.append(("« de le » / « à le » devant un nom", dit, n, None))
-                break
-        for motif, rx in _REPERES:
-            if rx.search(t):
-                out.append((motif, dit, n, None))
+    tx = None
+
+    def dire(motif, ctx, page, valeur, sorte, car):
+        ident = RP.mots_autour(ctx)
+        info = {"valeur": valeur, "lu": ctx, "sorte": sorte}
+        if car:                                          # (le texte d'un cartouche ne sort pas des suites)
+            ident = info["lu"] = masque(ident)
+        out.append((motif, ident, page, info))
+
+    for motif, _t, k, i, d, v, car in reperes_coupes(doc.releve):
+        tx = tx or TE.Textes(doc)
+        w, _debuts = tx.repli(k)
+        p = tx.place_dans_repli(k, i, d)
+        dire(motif, contexte(w, p, v), None, v, "repère coupé par la fin de ligne", car)
+    for pg in doc.lecture:
+        for ln in pg["lignes"]:
+            t = normaliser(ln[4])
+            vs = valeurs(t, sans, etas)
+            if not vs:
+                continue
+            tx = tx or TE.Textes(doc)
+            for motif, a, b in vs:
+                w, k, sorte = tx.entier(pg, ln, a)
+                dire(motif, contexte(w, k, t[a:b]), pg["n"], t[a:b], sorte, tx.cartouche(pg, ln, a))
     return out
 
 

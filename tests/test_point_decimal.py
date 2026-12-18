@@ -51,29 +51,14 @@ def chk(nom, cond, info=""):
     print(("OK   " if cond else "KO   ") + nom + ("" if cond else "\n        | " + str(info)[:4000].replace("\n", "\n        | ")))
 
 
-_DESIGNATION = re.compile(r"\d[x×]⟦|⟧[x×]\d")
-
-
 def cle_faute(module: str, surface: str, ctx: str) -> str:
     """L'identité d'une faute : module, surface et le CONTEXTE du nombre en MOTS — quatre mots avant, trois après (un mot
     coupé par la fenêtre du contexte est ôté), chaque suite de chiffres écrite « # », celles du nombre fautif comprises :
     une valeur qui bouge, un résultat voisin qui change ou gagne un chiffre ne changent pas la faute — c'est la PLACE qui
     est fautive. Une DÉSIGNATION de profilé (« 114.3x6.3 ») : une seule clé par module et surface (K4.7 : une fonction
-    les écrit toutes)."""
-    if _DESIGNATION.search(ctx):
-        return f"{module} · {surface} · désignation de profilé écrite au point (« 114.3x6.3 »)"
-    norm = lambda s: re.sub(r"\d+", "#", re.sub(r"\s+", " ", s))  # noqa: E731
-    i, j = ctx.index("⟦"), ctx.index("⟧")
-    av, n, ap = ctx[:i], ctx[i + 1:j], ctx[j + 1:]
-    mots_av = norm(av).split(" ")
-    if len(av) >= RP.AVANT:                       # (la fenêtre a pu couper le premier mot)
-        mots_av = mots_av[1:]
-    mots_ap = norm(ap).split(" ")
-    if len(ap) >= RP.APRES:                       # (et le dernier)
-        mots_ap = mots_ap[:-1]
-    gauche = " ".join(mots_av[-5:]) if mots_av and mots_av[-1] == "" else " ".join(mots_av[-4:])
-    droite = " ".join(mots_ap[:4]) if mots_ap and mots_ap[0] == "" else " ".join(mots_ap[:3])
-    return f"{module} · {surface} · {gauche.lstrip()}⟦{norm(n)}⟧{droite.rstrip()}"
+    les écrit toutes). Ces mots sont ceux de la RÈGLE UNIQUE (``regle_point.identite``) : les gardes des notes
+    identifient leurs fautes de même (lot DH, étape 3, P0)."""
+    return f"{module} · {surface} · {RP.identite(ctx)}"
 
 
 class Releve:
