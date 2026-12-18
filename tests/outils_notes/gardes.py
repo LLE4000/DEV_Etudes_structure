@@ -237,6 +237,9 @@ def document_replie(largeur, sans=None):
     largeurs : mêmes clés de fautes, alors que les lignes lues changent."""
     import io
     from reportlab import rl_config
+    racine = os.path.dirname(os.path.dirname(ICI))
+    if racine not in sys.path:                           # (le kit des notes est à la racine du dépôt)
+        sys.path.insert(0, racine)
     from ndc_pdf import kit as K, mathx as MX, releve_textes as RT, riche as RI
     from outils_notes import lecture_pdf as LP
     rl_config.invariant = 1
