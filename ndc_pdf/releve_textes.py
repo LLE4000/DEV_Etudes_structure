@@ -40,7 +40,7 @@ class Releve:
         self.zones = []          # dict : toile, page, nom, rect (x0, y0, x1, y1 : la page, y vers le haut)
         self.replis = []         # dict : sorte, lignes (textes), police, taille, largeur
         self.lignes = []         # dict : sorte, repli, rang, toile, page, x, y, texte, taille (une ligne posée d'un coup)
-        self.tronques = []       # dict : sorte, complet, tronque, police, taille, largeur
+        self.tronques = []       # dict : sorte, complet, tronque, police, taille, largeur, libre
         self._pile = []          # les zones ouvertes (rangs dans ``zones``)
         self._riches = {}        # id(ligne de jetons) → (rang du repli, rang de la ligne, la ligne elle-même)
 
@@ -112,9 +112,12 @@ class Releve:
                                 texte=texte, taille=taille * k, police=police,
                                 zone=self._pile[-1] if self._pile else -1))
 
-    def tronque(self, sorte, complet, tronque, police, taille, largeur):
+    def tronque(self, sorte, complet, tronque, police, taille, largeur, libre=False):
+        """Une troncature par « … » ; ``libre`` : le texte est un champ LIBRE d'identification (projet, partie, chantier,
+        nom du cas), DÉCLARÉ par la mise en page qui le pose (constat de relecture du 18/12/2026 : l'exception du cartouche
+        ne vaut que pour lui — un texte que le site compose, tronqué, reste une faute)."""
         self.tronques.append(dict(sorte=sorte, complet=complet, tronque=tronque, police=police, taille=taille,
-                                  largeur=largeur))
+                                  largeur=largeur, libre=bool(libre)))
 
 
 # ---------------------------------------------------------------------- l'interrupteur et les zones

@@ -203,15 +203,16 @@ def texte_jetons(ligne):
     return out
 
 
-def ajuster(s, font, size, ms, width):
-    """La première ligne d'un texte riche, tronquée avec « … » si elle dépasse ``width``."""
+def ajuster(s, font, size, ms, width, libre=False):
+    """La première ligne d'un texte riche, tronquée avec « … » si elle dépasse ``width`` — RÉSERVÉ, comme ``kit.fit``, à
+    un champ LIBRE d'identification d'un cartouche (``libre`` : déclaré par la mise en page qui le pose)."""
     js = jetons(s)
     if largeur_ligne(js, font, size, ms) <= width:
         return js
     while js and largeur_ligne(js + [[False, "…", False]], font, size, ms) > width:
         js = js[:-1]
     if RT.ACTIF is not None:
-        RT.ACTIF.tronque("riche", s, texte_jetons(js + [[False, "…", False]]), font, size, width)
+        RT.ACTIF.tronque("riche", s, texte_jetons(js + [[False, "…", False]]), font, size, width, libre=libre)
     return js + [[False, "…", False]]
 
 
@@ -236,9 +237,9 @@ def dessiner(d, x, y, ligne, font, size, col, ms, align="left"):
     return w
 
 
-def texte(d, x, y, s, font, size, col, ms, align="left", width=None):
-    """Un texte riche sur une ligne (tronqué à ``width`` s'il est donné)."""
-    ligne = ajuster(s, font, size, ms, width) if width is not None else jetons(s)
+def texte(d, x, y, s, font, size, col, ms, align="left", width=None, libre=False):
+    """Un texte riche sur une ligne (tronqué à ``width`` s'il est donné ; ``libre`` : un champ libre d'identification)."""
+    ligne = ajuster(s, font, size, ms, width, libre=libre) if width is not None else jetons(s)
     return dessiner(d, x, y, ligne, font, size, col, ms, align)
 
 

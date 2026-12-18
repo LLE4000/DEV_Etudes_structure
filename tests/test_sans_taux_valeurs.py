@@ -176,10 +176,14 @@ chk("la forme ne juge que les notes sans les taux des genres hors de la liste : 
     and JS.par_la_forme(_doc("profil", False)) is False)
 
 
-def _liste_a_la_creation():
-    """Les genres de ``PAS_ENCORE_PAR_LA_FORME`` dans le commit qui a CRÉÉ la liste (git) ; None : pas encore versée."""
+def _liste_au_plus_bas():
+    """Les genres de ``PAS_ENCORE_PAR_LA_FORME`` au PLUS BAS qu'elle a atteint (git) : l'INTERSECTION de la liste dans
+    chaque version versée de ``juge_sans_taux.py`` depuis le commit qui l'a créée — un genre sorti n'y rentre plus
+    (constat de relecture du 18/12/2026 : comparée à sa seule création, la liste laissait remettre un genre sorti) ; None :
+    pas encore versée."""
     import ast
     import subprocess
+    from outils_gardes import registre as RGG
     rel = "tests/outils_notes/juge_sans_taux.py"
     try:
         p = subprocess.run(["git", "log", "--reverse", "--format=%H", "-S", "PAS_ENCORE_PAR_LA_FORME = {", "--", rel],
@@ -187,22 +191,24 @@ def _liste_a_la_creation():
         h = [x for x in p.stdout.split() if x.strip()]
         if p.returncode != 0 or not h:
             return None
-        q = subprocess.run(["git", "show", f"{h[0]}:{rel}"], cwd=RACINE, capture_output=True, text=True, timeout=30)
-        for n in ast.parse(q.stdout).body:
-            if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "PAS_ENCORE_PAR_LA_FORME"
-                                                 for t in n.targets):
-                return set(ast.literal_eval(n.value))
+        bas = None
+        for texte in RGG.versions(rel, depuis=h[0]) or []:
+            for n in ast.parse(texte).body:
+                if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "PAS_ENCORE_PAR_LA_FORME"
+                                                     for t in n.targets):
+                    x = set(ast.literal_eval(n.value))
+                    bas = x if bas is None else bas & x
+        return bas
     except (OSError, ValueError, SyntaxError, subprocess.SubprocessError):
         return None
-    return None
 
 
-_orig = _liste_a_la_creation()
+_orig = _liste_au_plus_bas()
 if _orig is None:
     print("        (la liste des genres que la forme ne juge pas encore n'est pas versée : le cliquet attend son commit)")
 else:
     _grandi = sorted(set(JS.PAS_ENCORE_PAR_LA_FORME) - _orig)
-    chk(f"LE CLIQUET : la liste des genres que la forme ne juge pas encore n'a pas grandi depuis sa création (git : "
+    chk(f"LE CLIQUET : la liste des genres que la forme ne juge pas encore n'a pas grandi au-dessus du plus bas versé (git : "
         f"{sorted(_orig)} → {sorted(JS.PAS_ENCORE_PAR_LA_FORME)})", not _grandi, _grandi)
     chk("… et le contrôle rougit sur une liste qui grandit (mutation : « soudures » ajoutées)",
         sorted((set(JS.PAS_ENCORE_PAR_LA_FORME) | {"soudures"}) - _orig) == ["soudures"])

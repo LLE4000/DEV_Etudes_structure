@@ -16,7 +16,11 @@ ELLE LIT LA FORME — la typographie française de l'espace insécable —, et u
 désignent un numéro (``DESIGNATIONS``).
 
 ON NE COUPE JAMAIS, à une espace ordinaire :
- 1. après « = » quand une VALEUR suit (un nombre, signé ou non, qui n'ouvre pas une formule) ;
+ 1. après « = » quand une VALEUR suit : un nombre, signé ou non, qui n'ouvre pas une formule — ou une valeur écrite par
+    son CALCUL, une expression NUMÉRIQUE (des nombres et des opérateurs, AUCUN symbole : « npl = 400/(989,8/1) » de la
+    note sans les taux, « = 0,9 × 360/1,25 »), ou un vecteur (« e = (−0,9996 ; 0,0287 ; 0) ») — constat de relecture
+    du 18/12/2026 : la note sans les taux écrit un rapport repris par son quotient (K2.5), et « npl = » finissait de
+    nouveau la ligne, la valeur sur la suivante (le défaut (3) du propriétaire) ;
  2. après une relation (≤ ≥ < > ≈ ≠ →) : elle ne finit jamais une ligne, elle ouvre la suivante (D3) ;
  3. avant « = » : le symbole reste avec son égalité (texte courant et cases ; pas les substitutions, D2) ;
  4. entre un nombre et le mot qui le suit, unité ou chose comptée (« 450 mm », « 100 kg/(mm·cm) », « 3 tronçons ») ;
@@ -33,7 +37,8 @@ ON NE COUPE JAMAIS, à une espace ordinaire :
     signe finit la ligne, on ne coupe jamais AVANT lui ; ``TETE`` — ``riche.envelopper`` — il ouvre la ligne suivante,
     on ne coupe jamais APRÈS lui.
 Toute autre coupure est permise (D4) : entre deux mots, après « , ; : », après « · » ou « / » posés entre deux
-espaces, après « = » devant une formule, devant une relation, dans une courte parenthèse (« (n1 − » / « 1)·p1 »).
+espaces, après « = » devant une formule (une expression qui porte un symbole : « k = » / « 3·E·I·L/(a²·(L − a)²) »,
+« = » / « 2 × fy »), devant une relation, dans une courte parenthèse (« (n1 − » / « 1)·p1 »).
 
 LE REPLI DE SECOURS (D5), un seul : un GROUPE (des mots qu'aucune coupure permise ne sépare) plus large que la ligne se
 coupe devant un « = », sinon à la dernière espace ordinaire qui tient, sinon, en dernier recours, à une espace
@@ -107,6 +112,27 @@ def est_valeur(mots, k):
     return not (k + 1 < len(mots) and mots[k + 1] in _OPERATEURS_APRES)
 
 
+def mot_numerique(t):
+    """Un mot d'une expression NUMÉRIQUE : au moins un chiffre, aucune lettre — des chiffres, des séparateurs, des
+    opérateurs, des parenthèses, des exposants (« 400/(989,8/1) », « (−0,9996 », « 10³/(453,4 », « |50,13|/160,4 »)."""
+    return any(c.isdigit() for c in t) and not any(c.isalpha() for c in t)
+
+
+def est_expression_numerique(mots, k):
+    """``mots[k:]`` commence-t-il par une expression NUMÉRIQUE — une valeur écrite par son calcul (« 400/(989,8/1) »,
+    « 0,9 × 360/1,25 », « (3,2 + 1,1)/9,8 ») ou un vecteur (« (−0,9996 ; 0,0287 ; 0) ») : un premier mot numérique
+    (``mot_numerique``), puis, tant qu'un opérateur posé entre deux espaces le suit, un mot numérique après chaque
+    opérateur ? Un symbole dans l'expression (« 2 × fy ») en fait une FORMULE : couper après « = » y reste permis."""
+    if k >= len(mots) or not mot_numerique(mots[k]):
+        return False
+    j = k
+    while j + 1 < len(mots) and mots[j + 1] in _OPERATEURS_APRES:
+        if j + 2 >= len(mots) or not mot_numerique(mots[j + 2]):
+            return False
+        j += 2
+    return True
+
+
 def est_mot(t):
     """Un MOT (une unité, une chose comptée) : il commence par une lettre, µ, °, % ou ‰."""
     return bool(t) and (t[0].isalpha() or t[0] in "µ°%‰")
@@ -147,7 +173,7 @@ def motif(mots, i, convention=FIN):
     l'œil les lit) est INTERDITE — la règle, en clair — ; None : elle est permise. ``convention`` : la fonction de repli
     qui coupe (``FIN`` : ``Doc.wrap``, les tableaux A3 ; ``TETE`` : ``riche.envelopper``)."""
     a, b = mots[i], mots[i + 1]
-    if _egal_en_fin(a) and est_valeur(mots, i + 1):
+    if _egal_en_fin(a) and (est_valeur(mots, i + 1) or est_expression_numerique(mots, i + 1)):
         return "après « = » devant une valeur"
     if a[-1:] in RELATIONS:
         return "après une relation (elle ouvre la ligne suivante)"

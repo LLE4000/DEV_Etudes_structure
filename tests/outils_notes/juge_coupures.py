@@ -9,8 +9,10 @@ Il juge chaque COUPURE VUE : la ligne ``a`` d'un repli et la ligne ``b`` qui la 
 
 LES FAUTES (le motif dit laquelle) :
 - « = » en fin de ``a`` devant une VALEUR (``b`` commence par un nombre — suivi au plus de son unité liée par une
-  espace insécable, « 3,00 m » — qui n'ouvre pas une formule) ; couper après « = » devant une FORMULE reste permis
-  (ISO 80000-2) ;
+  espace insécable, « 3,00 m » — qui n'ouvre pas une formule ; ou par une valeur écrite par son CALCUL, une expression
+  faite de nombres et d'opérateurs SANS AUCUNE LETTRE, « 400/(989,8/1) », « (3,2 + 1,1)/9,8 », ou un vecteur
+  « (−0,9996 ; 0,0287 ; 0) » : constat de relecture du 18/12/2026, la note sans les taux écrit un rapport repris par son
+  quotient) ; couper après « = » devant une FORMULE (une expression qui porte un symbole) reste permis (ISO 80000-2) ;
 - une RELATION en fin de ``a`` (≤ ≥ < > ≈ ≠ →), quoi qui suive : elle ouvre la ligne suivante, elle ne finit jamais une
   ligne (décision D3 du chef de lot, 17/12/2026) ;
 - un SYMBOLE en fin de ``a`` séparé de « = valeur » qui ouvre ``b`` (« Fz » / « = 25,00 kN ») — une ouvrante collée
@@ -34,7 +36,10 @@ LES FAUTES (le motif dit laquelle) :
   gardent en TÊTE de la ligne suivante — une ligne qui FINIT par × + − en est une ;
 - un texte TRONQUÉ par « … » et posé, sauf l'EXCEPTION NOMMÉE (décision D6 du 17/12/2026) : un champ LIBRE
   d'identification (projet, partie, chantier, nom du cas) abrégé dans un cartouche (zone « cartouche »), CHACUN de ses
-  champs (les morceaux séparés par « · ») écrit en entier sur la page 1 — son texte recollé : ses lignes bout à bout."""
+  champs (les morceaux séparés par « · ») écrit en entier sur la page 1 — son texte recollé : ses lignes bout à bout. Le
+  champ libre est DÉCLARÉ par la mise en page qui le pose (le relevé le porte : ``libre``) ; un texte que le site compose,
+  tronqué dans le cartouche, reste une faute même si ses morceaux sont écrits en page 1 (constat de relecture du
+  18/12/2026 : l'exception excusait toute troncature du cartouche dont les morceaux se lisaient en page 1)."""
 import re
 
 RELATIONS = ("=", "≤", "≥", "<", ">", "≈", "≠", "→")
@@ -110,6 +115,27 @@ def est_valeur(toks, k=0):
     return not (k + 1 < len(toks) and toks[k + 1] in ("×", "/", "+", "−", "-", "*", "^"))
 
 
+_OPERATEURS = ("×", "/", "+", "−", "-", "*", "^")
+
+
+def _sans_lettre(t):
+    """Un mot fait de chiffres, d'opérateurs, de parenthèses et d'exposants, sans aucune lettre (« 108/(5382/1) »)."""
+    return any(ch.isdigit() for ch in t) and not any(ch.isalpha() for ch in t)
+
+
+def est_calcul(toks, k=0):
+    """``toks[k:]`` commence-t-il par une valeur écrite par son CALCUL : des mots sans lettre (``_sans_lettre``) reliés
+    par des opérateurs posés entre deux espaces, jusqu'au premier mot qui n'est pas un opérateur (« · » ou « ; »
+    séparateurs, une unité, la fin) ? Un symbole après un opérateur (« 2 × fy ») en fait une formule."""
+    if k >= len(toks) or not _sans_lettre(toks[k]):
+        return False
+    while k + 1 < len(toks) and toks[k + 1] in _OPERATEURS:
+        if k + 2 >= len(toks) or not _sans_lettre(toks[k + 2]):
+            return False
+        k += 2
+    return True
+
+
 def est_mot(t):
     """Un MOT : commence par une lettre, µ, °, % ou ‰ — et n'est pas un mot-outil."""
     if not t:
@@ -152,12 +178,14 @@ def juger(sorte, a, b):
         fa = "="
     fa = _ELISION.sub("", fa) if _ELISION.match(fa) and len(fa) > 2 else fa
     out = []
-    if fa == "=" and est_valeur(tb):
+    if fa == "=" and (est_valeur(tb) or est_calcul(tb)):
         out.append("« = » en fin de ligne devant une valeur")
     elif fa.endswith(_FIN_RELATION):
         out.append("relation en fin de ligne")              # (D3 : quoi qui suive — elle ouvre la ligne suivante)
     if db == "=" and est_symbole(ta):
         k = 1
+        # (« = » suivi d'une valeur écrite par son calcul n'est pas lu ici : c'est la ligne de suite d'une substitution
+        #  — D2, « = (−15,1581 · 12 + …)/(12 + …) » sous « y_G = Σ A_i y_i / Σ A_i » —, que la règle permet)
         while k + 1 < len(tb) and tb[k + 1] == "=" and not est_valeur(tb, k):    # « = Mz = 0 kNm »
             k += 2
         if est_valeur(tb, k):
@@ -195,7 +223,13 @@ CAS = [
     ("legende", "position 1 —", ": l'appui A recule", ["ligne qui commence par une ponctuation haute ou « » »"]),
     ("riche", "M = 12,0 ×", "0,9", ["signe × + − en fin de ligne (repli riche : le signe ouvre la ligne suivante)"]),
     ("wrap", "L = 6,00 m pour", "la travée", []),
-    ("wrap", "η = Fw,Ed / Fw,Rd =", "(3,2 + 1,1)/9,8", []),
+    # (constat de relecture du 18/12/2026) une valeur écrite par son CALCUL — sans aucune lettre — reste avec son « = » ;
+    # une FORMULE (un symbole) peut ouvrir la ligne suivante
+    ("wrap", "η = Fw,Ed / Fw,Rd =", "(3,2 + 1,1)/9,8", ["« = » en fin de ligne devant une valeur"]),
+    ("wrap", "… wy = 1,144 · npl =", "108/(5382/1) · aLT = 0,9982", ["« = » en fin de ligne devant une valeur"]),
+    ("wrap", "… t = (0,0203 ; 0,7068 ; 0,7071) · e =", "(−0,9996 ; 0,0287 ; 0)", ["« = » en fin de ligne devant une valeur"]),
+    ("wrap", "… de raideur k =", "3·E·I·L/(a²·(L − a)²) à l'abscisse", []),
+    ("wrap", "M =", "2 × fy × W", []),
     # (lot DH, étape 3, après LA règle : les formes que le juge voit désormais)
     ("wrap", "x =", "3,00\u00a0m du nu de l'appui", ["« = » en fin de ligne devant une valeur"]),
     ("wrap", "c = 225 mm <", "1,5·hef = 450 mm", ["relation en fin de ligne"]),
@@ -247,6 +281,24 @@ def champs_ecrits(complet, garde):
     return bool(champs) and all(recolle(c) in garde for c in champs)
 
 
+def excuse(tronque, garde):
+    """L'EXCEPTION NOMMÉE (décision D6) pour une troncature relevée dans le cartouche : un champ LIBRE déclaré par la mise
+    en page qui le pose (``libre``), CHACUN de ses champs écrit en entier dans ``garde`` (le texte recollé de la page 1)."""
+    return bool(tronque.get("libre")) and champs_ecrits(tronque["complet"], garde)
+
+
+# les cas de l'exception (les gardes les rejouent) — (troncature relevée, texte recollé de la page 1, excusée ?)
+CAS_EXCEPTION = [
+    ({"complet": "Halle A · Lot gros œuvre — bâtiment B2", "libre": True}, "ProjetHalleA·LotgrosœuvrebâtimentB2",
+     False),
+    ({"complet": "Halle A · Lot gros œuvre", "libre": True}, "HalleA,LotgrosœuvreetlecasC1", True),
+    ({"complet": "Halle A · Lot gros œuvre", "libre": False}, "HalleA,LotgrosœuvreetlecasC1", False),
+    ({"complet": "en L : 3,60 m en 4 travées de 0,90 m · 8 montants", "libre": False},
+     "enL:3,60men4travéesde0,90m;8montants", False),
+    ({"complet": "Halle A · Lot gros œuvre", "libre": True}, "HalleA", False),
+]
+
+
 def tronques(doc):
     """Les textes tronqués par « … » POSÉS dans le PDF, hors de l'exception nommée du cartouche."""
     from outils_notes.registre import masque
@@ -271,8 +323,8 @@ def tronques(doc):
             if zone == "cartouche":
                 if garde is None:
                     garde = recolle(" ".join(ln[4] for ln in doc.lecture[0]["lignes"])) if doc.lecture else ""
-                if champs_ecrits(tr["complet"], garde):
-                    continue                    # l'exception nommée : chaque champ libre est écrit en entier en page 1
+                if excuse(tr, garde):
+                    continue                    # l'exception nommée : un champ libre déclaré, écrit en entier en page 1
                 texte = masque(texte)
             out.append(("texte tronqué par « … »", texte, t[0], (round(t[1], 1), round(t[2], 1), round(t[3], 2))))
     return out

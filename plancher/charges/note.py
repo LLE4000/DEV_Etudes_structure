@@ -30,6 +30,7 @@ from typing import Dict, List, Optional
 from reportlab.lib.pagesizes import A4, landscape
 
 from ndc_pdf import data as ndc_data
+from ndc_pdf.fonts import string_width
 from ndc_pdf.kit import Doc, Frame, chip, mix
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
@@ -195,6 +196,22 @@ class Calcul:
             reps.append(f"{f['id']} = {f['nom']} × {EC.saisie(f['longueur'], 2)} m")
         return ("Charges : " + (" ; ".join(morceaux) if morceaux else "aucune")
                 + "   |   Répartiteurs : " + (" ; ".join(reps) if reps else "aucun"))
+
+    # la NATURE de chaque sorte de charge, en un mot (la case du cartouche)
+    NATURES = {"engin": "engin", "ponctuel": "étançon", "lineaire": "file d'étais", "surfacique": "stock"}
+
+    def charges_courtes(self, tient) -> str:
+        """La case « CHARGES » du cartouche : un libellé COURT, COMPLET, qui tient toujours dans sa case (``tient``) —
+        jamais tronqué (constat de relecture du 18/12/2026 : la case coupait à 70 caractères, sans « … », la phrase des
+        charges — « (P1 45, P2 50, P3 55 » sans P4 ni « kN », « y 4,80 » pour une saisie de 4,805 m). Les repères et leur
+        nature quand ils tiennent (« E1 engin · T1 étançon · S1 stock ») ; sinon les repères seuls (« E1 · T1 · S1 ») ;
+        sinon rien (la ligne au-dessus compte déjà les charges). La phrase entière des charges est écrite en page 1."""
+        cs = self.cas["charges"]
+        for libelle in (" · ".join(f"{c['ref']} {self.NATURES.get(c['type'], c['type'])}" for c in cs),
+                        " · ".join(str(c["ref"]) for c in cs)):
+            if libelle and tient(libelle):
+                return libelle
+        return ""
 
 
 _ORDRE = {"nok": 4, "non_verifie": 3, "attention": 2, "ok": 1, "info": 0}
@@ -648,7 +665,8 @@ class Methode:
         cases = [("CAS", cas["nom"], ident or "—", 0.16),
                  ("PLANCHER", TYPES[pl["type"]] + " · L " + EC.saisie(pl["L"], 2) + " m",
                   "largeur " + (_fmt(C.plancher.B) if pl["type"] == "hourdis" else EC.saisie(pl[pl["type"]]["largeur"], 2)) + " m", 0.20),
-                 ("CHARGES", f"{n_eng} engin(s), {n_aut} autre(s)", C.ligne_charges()[:70], 0.26),
+                 ("CHARGES", f"{n_eng} engin(s), {n_aut} autre(s)",
+                  C.charges_courtes(lambda t: string_width(t, S.f_b, 6.2) <= w * 0.26 - 12), 0.26),
                  ("RÉPARTITEURS", f"{n_pl} plateau(x), {n_fi} filière(s)", "", 0.15),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.12),
                  ("ÉCHELLE DU PLAN", ech, "A4 paysage", 0.11)]
@@ -658,9 +676,11 @@ class Methode:
             if i:
                 d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
             d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            d.t(x + 6, y0 + h - 21, d.fit(str(l1), "Carlito-Bold", 6.6, cw - 12), "Carlito-Bold", 6.6, S.ink)
+            # (le nom du cas et « projet · partie » : les champs LIBRES, déclarés — l'exception du cartouche ne vaut que
+            #  pour eux ; une autre case doit tenir)
+            d.t(x + 6, y0 + h - 21, d.fit(str(l1), "Carlito-Bold", 6.6, cw - 12, libre=i == 0), "Carlito-Bold", 6.6, S.ink)
             if l2:
-                d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12), S.f_b, 6.2, S.ink)
+                d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12, libre=i == 0), S.f_b, 6.2, S.ink)
             x += cw
 
     def construire(self, d):

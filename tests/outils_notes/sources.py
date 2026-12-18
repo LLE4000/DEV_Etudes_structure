@@ -3,6 +3,7 @@
 DÉFINIT le corpus (dans la clé des rendus : un changement ici refait le corpus). L'orchestration est dans
 ``corpus.py``."""
 import hashlib
+import os
 
 DATE_FIXE = (2026, 12, 16)      # la date des notes du corpus (une note ne change pas d'un jour à l'autre)
 
@@ -52,6 +53,25 @@ ENTREES = (
     ("assemblages", "api_web.note_assemblages", "document", DOCUMENT),
     ("assemblages", "acier.rapport_projet", "generer_rapport", DOCUMENT),
 )
+# les ESSAIS DE MISE EN PAGE (lot DH, étape 3, décision R4 du 18/12/2026) : un générateur appelé pour MESURER une variante
+# de mise en page — un PDF temporaire, rendu pour lire ses avertissements de débordement, effacé aussitôt — ne fait pas une
+# NOTE : personne ne le lit, et il déborde quand la variante essayée ne tient pas (c'est ce qu'il mesure). Ses appels ne
+# sont pas relevés : (fichier du dépôt, fonction qui fait l'essai). Le rapport A4 détaillé des doubles cornières (onglet
+# « Note » de l'écran Streamlit, AUCUN chemin dans le site : ni l'écran, ni le routeur, ni une note faite par le navigateur)
+# essaie sa planche en 2 puis en 3 colonnes (``rapport._essai``) : ses trois essais n'étaient pas des notes.
+ESSAIS = (("acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py", "_essai"),)
+
+
+def dans_un_essai(cadre):
+    """Le cadre de pile ``cadre`` (et ses appelants) est-il dans un ESSAI de mise en page (``ESSAIS``) ?"""
+    while cadre is not None:
+        f = cadre.f_code.co_filename.replace(os.sep, "/")
+        if any(f.endswith("/" + fichier) and cadre.f_code.co_name == fonction for fichier, fonction in ESSAIS):
+            return True
+        cadre = cadre.f_back
+    return False
+
+
 # l'option « sans les taux » d'un DOCUMENT : où elle se lit (une note A3, elle, la lit dans ``infos["sans_taux"]``).
 # ``api_web.note_assemblages.document`` : l'option de la note, ``etat["note_taux"]`` (faux : sans les taux) ; le rapport
 # de projet (Streamlit) n'a pas l'option : il est rendu une fois, avec les taux.

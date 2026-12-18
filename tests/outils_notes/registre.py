@@ -25,11 +25,13 @@ LE « TEXTE » D'UNE FAUTE, selon la garde :
   et disparue à la fois) sans qu'aucune faute ne change, et une ligne lue peut joindre deux colonnes. Leurs registres ont
   été RECRÉÉS par l'outil sur le corpus complet (retirés puis recréés : la seule recréation de l'étape).
 
-LE REGISTRE NE GRANDIT PAS (constat de relecture du 16/12/2026) : chaque faute (genre, motif, texte chiffres masqués)
-y figure au plus autant de fois que dans le registre tel que le commit qui l'a CRÉÉ l'a versé (lu par git, le même
-mécanisme que les gardes du moteur : ``tests/outils_gardes/registre.a_la_creation`` — un registre retiré puis recréé
-exprès repart de sa recréation). Le document n'entre pas dans cette comparaison : un document RENOMMÉ
-(``ecrire_registres.py --suivre``) garde ses fautes ; une faute ajoutée à la main, elle, fait grandir son compte.
+LE REGISTRE NE GRANDIT PAS (constats de relecture des 16 et 18/12/2026) : chaque faute (genre, motif, texte chiffres
+masqués) y figure au plus autant de fois qu'au PLUS BAS qu'elle a atteint dans les versions versées depuis la
+(re)création du registre (lu par git, version par version, le même mécanisme que les gardes du moteur :
+``tests/outils_gardes/registre.versions`` ; une entrée RETIRÉE ne se ré-inscrit pas) — et un registre n'est recréé que
+par un commit nommé (``tests/outils_gardes/registre.RECREATIONS``). Le document n'entre pas dans cette comparaison : un
+document RENOMMÉ (``ecrire_registres.py --suivre``) garde ses fautes ; une faute ajoutée à la main, elle, fait grandir
+son compte.
 
 DÉPÔT PUBLIC : un registre ne recopie jamais le texte d'un cartouche — le juge le remplace par son empreinte
 (``masque``) — ni un montant (``public`` : « [montant] € »)."""
@@ -67,15 +69,33 @@ def cle_compte(e):
 
 
 def grandit(nom, registre=None):
-    """[(clé, compte d'aujourd'hui, compte à la création)] des fautes plus nombreuses dans le registre d'aujourd'hui que
-    dans le registre versé par le commit qui l'a créé ; None : la création n'est pas lisible (pas versé, pas de git)."""
-    from outils_gardes.registre import a_la_creation
-    orig = a_la_creation(nom)
-    if orig is None:
+    """[(clé, compte d'aujourd'hui, le plus bas versé)] des fautes plus nombreuses dans le registre d'aujourd'hui que le
+    PLUS BAS qu'elles ont atteint dans les versions versées depuis la (re)création du registre (constat de relecture du
+    18/12/2026 : comparé à la seule création, une entrée retirée se ré-inscrivait sans un rouge) — et, clé « (re)création
+    non nommée », chaque recréation qui n'est pas dans ``outils_gardes.registre.RECREATIONS`` ; None : l'histoire n'est
+    pas lisible (pas versé, pas de git)."""
+    from outils_gardes import registre as RGG
+    rel = os.path.relpath(chemin(nom), os.path.dirname(os.path.dirname(ICI))).replace(os.sep, "/")
+    vs = RGG.versions(rel)
+    if not vs:
+        return None
+    try:
+        bas = plus_bas([json.loads(t) for t in vs])
+    except ValueError:
         return None
     a = collections.Counter(cle_compte(e) for e in (registre if registre is not None else charger(nom)))
-    o = collections.Counter(cle_compte(e) for e in orig)
-    return sorted((k, n, o.get(k, 0)) for k, n in a.items() if n > o.get(k, 0))
+    out = sorted((k, n, bas.get(k, 0)) for k, n in a.items() if n > bas.get(k, 0))
+    return out + [(("(re)création non nommée", h[:12], ""), 1, 0) for h in RGG.creations_non_nommees(rel)]
+
+
+def plus_bas(versions):
+    """(une fonction pure) {clé de compte: le plus petit compte} sur des registres versés, du premier (la (re)création) au
+    dernier : une clé absente d'une version y compte 0."""
+    bas = None
+    for reg in versions:
+        c = collections.Counter(cle_compte(e) for e in reg)
+        bas = dict(c) if bas is None else {k: min(v, c.get(k, 0)) for k, v in bas.items()}
+    return bas or {}
 
 
 def charger(nom):

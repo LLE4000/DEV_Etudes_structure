@@ -114,9 +114,10 @@ class Doc:
             self.t(fr.x + indent, fr.y, ln, f, size, col)
         return fr.y
 
-    def fit(self, s, f, size, wmax):
-        """``s`` tronqué par « … » pour tenir dans ``wmax`` (``fit`` du module)."""
-        return fit(s, f, size, wmax)
+    def fit(self, s, f, size, wmax, libre=False):
+        """``s`` tronqué par « … » pour tenir dans ``wmax`` (``fit`` du module) ; ``libre`` : un champ libre
+        d'identification, déclaré par le cartouche qui le pose."""
+        return fit(s, f, size, wmax, libre=libre)
 
     def new_page(self, size=None, chrome=None):
         """Nouvelle page. `size` permet de mélanger portrait et paysage."""
@@ -134,13 +135,14 @@ class Doc:
         return self.n
 
 
-def fit(s, f, size, wmax, mot=False):
+def fit(s, f, size, wmax, mot=False, libre=False):
     """``s`` tronqué par « … » pour tenir dans ``wmax`` — ``mot`` : coupé à un mot entier, jamais en plein mot. RÉSERVÉ à
     l'exception nommée (lot DH, étape 3, décisions D6 et D7 du 17/12/2026) : un champ LIBRE d'identification (projet,
     partie, chantier, nom du cas) abrégé dans un cartouche, écrit en entier sur la page 1. Un texte que le site compose
     lui-même ne prend jamais « … » : il se replie (``Doc.wrap``, LA règle des coupures). Chaque troncature est relevée
-    (les gardes des notes la jugent) ; chaque appel est recensé par le cliquet de ``tests/test_troncatures.py`` (une liste
-    qui ne fait que rétrécir)."""
+    (les gardes des notes la jugent), avec sa nature : ``libre`` — le cartouche DÉCLARE ses champs libres (constat de
+    relecture du 18/12/2026) ; un texte tronqué sans cette déclaration est toujours une faute. Chaque appel est recensé par
+    le cliquet de ``tests/test_troncatures.py`` (une liste qui ne fait que rétrécir)."""
     if string_width(s, f, size) <= wmax:
         return s
     complet = s
@@ -151,7 +153,7 @@ def fit(s, f, size, wmax, mot=False):
     if mot:
         s = s.rstrip(" ·;,—")
     if RT.ACTIF is not None:
-        RT.ACTIF.tronque("fit", complet, s + "…", f, size, wmax)
+        RT.ACTIF.tronque("fit", complet, s + "…", f, size, wmax, libre=libre)
     return s + "…"
 
 

@@ -101,6 +101,8 @@ def _envelopper(genre, module, attr, a3):
 
     @functools.wraps(vraie)
     def enveloppe(*a, **k):
+        if CO.dans_un_essai(sys._getframe(1)):          # (un ESSAI de mise en page n'est pas une note : décision R4)
+            return vraie(*a, **k)
         pile = getattr(_LOCAL, "pile", None)
         if pile is None:
             pile = _LOCAL.pile = []

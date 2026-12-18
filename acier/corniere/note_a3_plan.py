@@ -124,7 +124,7 @@ class Plan:
                 self.echelle, self.vue = dnm, vue
                 d.t(W - M, y + 9, "Échelle " + fmt_echelle(dnm), S.f_h, 10.5, S.acc, "right")
                 peindre_echelle(d, vue, M + (zw - w) / 2, bas + (zh - h) / 2, w, h, s)
-                peindre_cartouche(d, S, self.cases(dnm), M, M, W - 2 * M, CART_H)
+                peindre_cartouche(d, S, self.cases(dnm), M, M, W - 2 * M, CART_H, libres=((0, 1), (0, 2)))
                 return self.warnings
         self.warnings.append("plan de principe : aucune échelle normalisée ne tient")
         return self.warnings

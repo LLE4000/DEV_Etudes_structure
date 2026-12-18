@@ -104,12 +104,19 @@ INTERDITES = [
     ("tableau", "R·(e/2", "− uV)", "avant × + − (le signe finit la ligne)"),
     ("riche", "… min(em ; 0,9·L) +", "2·h (tableau 6.1)", "après × + − (le signe ouvre la ligne suivante)"),
     ("riche", "… M = 12,0 ×", "0,9", "après × + − (le signe ouvre la ligne suivante)"),
+    # (constat de relecture du 18/12/2026) une valeur écrite par son CALCUL — des nombres et des opérateurs, sans aucun
+    # symbole — est une valeur : la note sans les taux écrit un rapport repris par son quotient (K2.5) ; un vecteur aussi
+    ("wrap", "… wy = 1,144 · npl =", "108/(5382/1) · aLT = 0,9982", "après « = » devant une valeur"),
+    ("wrap", "η = Fw,Ed / Fw,Rd =", "(3,2 + 1,1)/9,8", "après « = » devant une valeur"),
+    ("wrap", "… t = (0,0203 ; 0,7068 ; 0,7071) · e =", "(−0,9996 ; 0,0287 ; 0)", "après « = » devant une valeur"),
+    ("wrap", "… = 2 × 450 =", "0,9 × 360/1,25 · la suite", "après « = » devant une valeur"),
 ]
 PERMISES = [
     ("wrap", "… (rangée 1, file 1) :", "Fz = 25,00 kN, Fx = 0,00 kN"),
     ("wrap", "… en flexion :", "Mj,Rd = 241,3 kNm < Mpl,Rd = 404,5 kNm"),
     ("wrap", "… wz = 1,31 ·", "npl = 0,4041 · Cyy = 1,003"),
-    ("wrap", "η = Fw,Ed / Fw,Rd =", "(3,2 + 1,1)/9,8"),
+    ("wrap", "… de raideur k =", "3·E·I·L/(a²·(L − a)²) à l'abscisse de la filière"),   # une FORMULE (des symboles)
+    ("wrap", "M =", "2 × fy × W"),
     ("wrap", "L = 6,00 m pour", "la travée"),
     ("wrap", "… c = 225 mm", "< 1,5·hef = 450 mm"),
     ("wrap", "… vérifiés selon", "EN 1993-1-8 § 4.5"),
@@ -414,6 +421,38 @@ e_m = sans_cran(cran)
 chk(f"mutation — le dernier cran retiré : les deux formules sortent de leur colonne, le contrôle rougit ({len(e_m)} écarts)",
     any(x[1] == "une ligne sort de sa colonne" for x in e_m), e_m[:2])
 
+# ------------------------------------------------------------------ 3 ter. l'EXCEPTION du cartouche (décision D6 ; constat
+# de relecture du 18/12/2026) : seul un champ LIBRE, déclaré par la mise en page qui le pose (le relevé le porte), abrégé
+# par « … » et écrit en entier en page 1, est excusé — un texte que le site compose, tronqué, reste une faute même si ses
+# morceaux se lisent en page 1 ; un champ libre absent de la page 1 aussi.
+
+
+def exception_ecarts():
+    return [(t["complet"], t["libre"], att, JC.excuse(t, g)) for t, g, att in JC.CAS_EXCEPTION if JC.excuse(t, g) != att]
+
+
+chk(f"l'exception du cartouche : {len(JC.CAS_EXCEPTION)} cas (un champ libre déclaré et écrit en page 1 excusé ; non "
+    "déclaré, ou un texte composé dont les morceaux sont en page 1, ou un champ absent de la page 1 : une faute)",
+    not exception_ecarts() and sum(1 for _t, _g, a in JC.CAS_EXCEPTION if a) >= 1
+    and sum(1 for _t, _g, a in JC.CAS_EXCEPTION if not a) >= 3, exception_ecarts())
+_vrai_excuse, _vrais_champs = JC.excuse, JC.champs_ecrits
+JC.excuse = lambda t, g: JC.champs_ecrits(t["complet"], g)                 # (l'exception d'avant : sans la déclaration)
+_m7 = exception_ecarts()
+JC.excuse = _vrai_excuse
+JC.champs_ecrits = lambda complet, garde: True                             # (M11 : tout excuser)
+_m11 = exception_ecarts()
+JC.champs_ecrits = _vrais_champs
+chk(f"mutations — l'exception sans la déclaration du champ libre (M7) : {len(_m7)} cas rougissent ; « champ par champ » "
+    f"neutralisé (M11) : {len(_m11)}", bool(_m7) and bool(_m11), (_m7, _m11))
+# le relevé porte la nature : kit.fit et riche.ajuster la déclarent (``libre``)
+from ndc_pdf import releve_textes as RT  # noqa: E402
+with RT.allume() as _r:
+    K.fit("Halle A · Lot gros œuvre — bâtiment B2", "Carlito", 8, 40, libre=True)
+    K.fit("en L : 3,60 m en 4 travées de 0,90 m", "Carlito", 8, 40)
+    RI.ajuster("Halle A · Lot gros œuvre — bâtiment B2", "Carlito", 8, MS, 40, libre=True)
+chk("le relevé porte la nature de chaque troncature (kit.fit, riche.ajuster : « libre » déclaré, sinon non)",
+    [t["libre"] for t in _r.tronques] == [True, False, True], _r.tronques)
+
 # ------------------------------------------------------------------ 4. mutations : la table rougit
 
 
@@ -432,18 +471,24 @@ MUTATIONS = {
     "sans les désignations": sans("entre une désignation et son numéro"),
     "sans « relation + valeur » (ni relation en fin de ligne)": sans("après une relation (elle ouvre la ligne suivante)"),
     "sans « = valeur »": sans("après « = » devant une valeur"),
+    "sans la valeur écrite par son calcul (l'expression numérique, le vecteur)": None,
     "sans les milliers": sans("dans les milliers d'un nombre"),
     "sans la convention de chaque fonction": sans("avant × + − (le signe finit la ligne)",
                                                    "après × + − (le signe ouvre la ligne suivante)"),
 }
 vrai_motif = CP.motif
+vraie_expression = CP.est_expression_numerique
 rouges = {}
 for nom, m in MUTATIONS.items():
-    CP.motif = m
+    if m is None:                                       # (la clause de l'expression numérique retirée de LA règle)
+        CP.est_expression_numerique = lambda mots, k: False
+    else:
+        CP.motif = m
     try:
         rouges[nom] = len(ecarts(jouer_table())[0])
     finally:
         CP.motif = vrai_motif
+        CP.est_expression_numerique = vraie_expression
 for k_, v_ in rouges.items():
     print(f"        mutation « {k_} » → {v_} paire(s) jugée(s) autrement")
 chk(f"mutations : chacune des {len(MUTATIONS)} fait rougir la table", all(rouges.values()), rouges)

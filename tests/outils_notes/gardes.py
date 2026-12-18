@@ -6,7 +6,7 @@ Chaque suite (``tests/test_<garde>.py``) :
 1. assure le corpus (``corpus.assurer`` : généré une fois sous l'empreinte du code, puis lu) ;
 2. juge chaque document (le juge de la garde, ``juge_*.py``) ;
 3. compare ses fautes au registre : aucune faute nouvelle, aucune entrée qui ne se reproduit plus, un registre qui n'a
-   pas grandi depuis le commit qui l'a créé (``registre.grandit``, lu par git) ;
+   pas grandi — au plus le plus bas versé depuis sa (re)création (``registre.grandit``, lu par git) ;
 4. garde le CORPUS lui-même (``tests/donnees/registres/corpus_notes.json``, constat de relecture du 16/12/2026) : chaque
    document attendu est là (un document PERDU — une suite qui plante à mi-chemin, un crochet qui fait refuser une note —
    rougit), chaque refus est un refus attendu, chaque suite source a fini avec le code 0 sous la sonde, aucune suite
@@ -145,8 +145,9 @@ def jouer(nom, chk, dire=print):
     if g is None:
         dire(f"     (registre {nom}.json pas encore versé : le contrôle « il ne grandit pas » attend son commit)")
     else:
-        chk(f"{nom} : le registre n'a pas grandi depuis sa création (git) — {len(g)} faute(s) en trop", not g,
-            [f"{k} ×{n} (création : {o})" for k, n, o in g[:15]])
+        chk(f"{nom} : le registre n'a pas grandi — chaque faute au plus le plus bas versé depuis sa (re)création, recréé "
+            f"seulement par un commit nommé (git) — {len(g)} faute(s) en trop", not g,
+            [f"{k} ×{n} (le plus bas versé : {o})" for k, n, o in g[:15]])
     if m.get("partiel"):
         registre = [e for e in registre if e["document"] in presents]
     nouvelles, disparues = RG.comparer(actuelles, registre)

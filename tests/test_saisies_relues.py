@@ -353,6 +353,27 @@ def differentiel(modules=None, progres=print):
                 taches.append((g, premier))
             if premier is None or choix[g][1] != premier[1]:
                 taches.append((g, choix[g]))
+        # (constat de relecture du 18/12/2026) un départ EN PLUS sonde AUSSI chaque champ qu'il pose (les chemins de ses
+        # pas « modifier ») : il existe pour lui. Avant, « travees/# » n'était sondé que depuis la poutre continue (le plus
+        # d'échos à l'écran) — la portée d'une barre à UNE travée, au bandeau de la note (« Deux appuis L = … m », la place
+        # même du défaut (5) du propriétaire), n'était relue depuis aucun départ.
+        deja = {(g, t[1]) for g, t in taches}
+        for i_d in range(n_base, len(departs)):
+            if i_d not in bases:
+                continue
+            nom_d = departs[i_d][0]
+            pas_d = next((p for n, _d, p in DEPARTS_EN_PLUS.get(cle, []) if n == nom_d), [])
+            poses = {RJ.gabarit("/".join(str(x) for x in q["chemin"])) for q in pas_d if q.get("action") == "modifier"}
+            champs_d = RJ.champs(bases[i_d][1])
+            for chemin, ch in champs_d.items():
+                g = RJ.gabarit(chemin)
+                if g not in poses or (g, i_d) in deja or ch["verrou"] or ch["sorte"] == "entier" or not ch["valeur"]:
+                    continue
+                b = valeur(ch["valeur"])
+                if b is None or b == 0:
+                    continue
+                deja.add((g, i_d))
+                taches.append((g, ((True, 0), i_d, chemin, ch, b)))
         notes_de = {}
         vues_du_champ = collections.defaultdict(set)     # les fautes déjà vues pour un champ (depuis un autre départ)
         sans_echo = collections.Counter()
