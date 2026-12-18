@@ -188,8 +188,20 @@ def r1(x: Optional[float]) -> str:
 
 
 def m(x: float) -> str:
-    """Une abscisse ou une longueur en mètres : deux décimales."""
-    return C.fr(x, 2)
+    """Une abscisse ou une longueur en mètres : l'écriture UNIQUE du module (``commun.metres``, décision du 17/12/2026) —
+    la saisie telle que l'état la garde quand la valeur tombe sur le millimètre (« 6,125 », « 6,00 »), deux décimales
+    sinon (une position calculée : « 2,22 »)."""
+    return C.metres(x)
+
+
+def saisie(x: Optional[float], nd: int = 0) -> str:
+    """Une valeur SAISIE (un effort, une charge, s_s, c, un coefficient) écrite dans un texte de l'écran ou du dessin :
+    la règle de saisie (``commun.saisie(x, nd, 3)`` : au moins ``nd`` décimales, celles de la saisie jusqu'à trois), le
+    signe « − » du module ; « — » sans valeur. ``nd`` : les décimales qu'écrivait le formateur d'avant pour une saisie
+    ronde (« 420 », « 2,5 »), pour qu'elle garde ses octets."""
+    if x is None:
+        return "—"
+    return C.saisie(float(x), nd, 3).replace("-", MOINS)
 
 
 # ------------------------------------------------------------------ la flèche de service : « L/… » et sa base

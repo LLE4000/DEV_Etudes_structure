@@ -4,14 +4,18 @@ comprises) — une retouche du formateur qui change un octet rougit, et ce fichi
 
 1. LA RÈGLE DE SAISIE (``api_web/commun.py`` : ``saisie``, ``num``). Une valeur saisie se relit telle que l'état la GARDE :
    ``saisie(x, nd, dec)`` l'écrit avec au moins ``nd`` décimales, plus si la saisie en a, jusqu'à ``dec`` — c'est ``nb``
-   avec un minimum (ni milliers séparés, ni « -0 ») ; le CHAMP (``num``) ne montre jamais moins de décimales que la valeur
-   gardée, jusqu'à six. Par le routeur, comme l'écran : les champs du plan (s_s 200,5 « 201 » → « 200,5 »…).
+   avec un minimum, les milliers séparés comme ``fr`` les sépare (décision du 17/12/2026 : « 1 234,5 », jamais « -0 ») ; le
+   CHAMP (``num``) ne montre jamais moins de décimales que la valeur gardée, jusqu'à six, et garde ses milliers. Par le
+   routeur, comme l'écran : les champs du plan (s_s 200,5 « 201 » → « 200,5 »…).
+1 bis. LES ABSCISSES ET LES LONGUEURS EN MÈTRES du choix de profilé (``commun.metres``, décision du 17/12/2026) : l'écriture
+   de la saisie quand la valeur tombe sur le millimètre, deux décimales sinon ; sa COPIE NOMMÉE du moteur
+   (``acier/barre/longueurs.metres`` : le moteur n'importe pas l'écran) écrit les mêmes octets, valeur par valeur.
 2. LE RAPPORT DE FLÈCHE (``api_web/fleche.py``) : « L/n », suivi de « , L = base » quand L n'est pas la portée unique ;
    « L/> 100 000 » décidé sur le nombre ÉCRIT ; la longueur de la base par la règle de saisie. Ce que la règle NA8
    (``profil_mots.longueur_base`` jusqu'au 16/12/2026) écrivait autrement est dit cas par cas : une longueur au dixième de
-   millimètre dont l'arrondi à trois décimales finit par 0 (6,0004 : « 6,000 » → « 6,00 ») et une longueur de plus de
-   1 000 m (1 234,5 : « 1 234,50 » → « 1234,50 ») — la règle de saisie gagne ; un très grand rapport (« L/13 477 379 » →
-   « L/> 100 000 »). Les autres sorties du choix de profilé sont les mêmes octets.
+   millimètre dont l'arrondi à trois décimales finit par 0 (6,0004 : « 6,000 » → « 6,00 ») — la règle de saisie gagne ; un
+   très grand rapport (« L/13 477 379 » → « L/> 100 000 »). Une longueur de plus de 1 000 m s'écrit « 1 234,50 », ses
+   milliers séparés (la règle de saisie du 17/12/2026). Les autres sorties du choix de profilé sont les mêmes octets.
 3. LA BIBLIOTHÈQUE « Autres » et LE BOIS, par le routeur : la poutre continue 8 + 2 m (le plus petit L_i/|f_i| : L/763,
    la ligne « f_max » garde la plus grande flèche et son x, la flèche de la travée qui gouverne entre parenthèses —
    décision du bureau du 16/12/2026), 6 + 4 m, la console (sa base), la plaque (sa base, L = min(a ; b) gardée), le très
@@ -57,11 +61,19 @@ print("=== 1 · la règle de saisie (commun.saisie, commun.num)")
 table("saisie(x, nd, dec) : au moins nd décimales, plus si la saisie en a, jusqu'à dec — jamais moins", C.saisie, [
     ((6, 2, 3), "6,00"), ((0.125, 2, 3), "0,125"), ((6.005, 2, 3), "6,005"), ((6.0049, 2, 3), "6,005"), ((2.5, 2, 3), "2,50"),
     ((0.05, 2, 3), "0,05"), ((0.001, 2, 3), "0,001"), ((0.1234, 2, 3), "0,123"),
-    # (ce que la règle NA8 écrivait autrement : « 6,000 », « 2,100 », « 1 234,50 » — la règle de saisie gagne)
-    ((6.0004, 2, 3), "6,00"), ((2.1004, 2, 3), "2,10"), ((1234.5, 2, 3), "1234,50"),
+    # (ce que la règle NA8 écrivait autrement : « 6,000 », « 2,100 » — la règle de saisie gagne)
+    ((6.0004, 2, 3), "6,00"), ((2.1004, 2, 3), "2,10"),
+    # (décision du 17/12/2026 : les milliers séparés comme ceux d'un résultat, « 1 234,5 » — avant : « 1234,50 », « 210000 »)
+    ((1234.5, 2, 3), f"1{F}234,50"), ((1234.5, 1, 3), f"1{F}234,5"), ((-1234.5, 0, 3), f"-1{F}234,5"),
+    ((420.125, 1, 3), "420,125"), ((1000.25, 1, 3), f"1{F}000,25"), ((999.9996, 0, 3), f"1{F}000"),
     ((125, 1, 3), "125,0"), ((125.125, 1, 3), "125,125"), ((-0.375, 0, 6), "-0,375"), ((-0.0001, 2, 3), "0,00"),
-    ((200.5, 0, 3), "200,5"), ((210000, 0, 3), "210000"), ((None, 2, 3), ""), ((float("inf"), 2, 3), "—"), ((1.5, 3, 1), "1,500"),
+    ((200.5, 0, 3), "200,5"), ((210000, 0, 3), f"210{F}000"), ((None, 2, 3), ""), ((float("inf"), 2, 3), "—"), ((1.5, 3, 1), "1,500"),
 ])
+# l'écriture d'une saisie et celle d'un résultat posent les mêmes milliers : un effort saisi de 1 000 kN ou plus s'écrit
+# comme la résistance de sa ligne
+chk("saisie et fr : les mêmes milliers (« 1 234,5 » des deux côtés ; « 12 345 678,125 »)",
+    C.saisie(1234.5, 1, 3) == C.fr(1234.5, 1) and C.saisie(12345678.125, 0, 3) == f"12{F}345{F}678,125"
+    and C.saisie(-1234.5, 1, 3) == C.fr(-1234.5, 1))
 _VALEUR = re.compile(r'value="([^"]*)"')
 
 
@@ -73,7 +85,28 @@ table("num : le CHAMP montre la valeur gardée (jusqu'à six décimales ; dec n'
     ((200.5, 0), "200,5"), ((20.5, 0), "20,5"), ((1.125, 2), "1,125"), ((-0.375, 2), "-0,375"), ((5.125,), "5,125"),
     ((38.96, 1), "38,96"), ((12.25, 1), "12,25"), ((8.125, 2), "8,125"), ((6.0049, 3), "6,0049"), ((0.05125 * 100,), "5,125"),
     ((1234.5,), f"1{F}234,5"), ((6.0000001,), "6"), ((1.23456789,), "1,234568"), ((1.5, 0, True), "2"), ((None,), ""),
+    # (le champ garde SES milliers, posés sur la valeur et non sur son écriture — décision du 17/12/2026 : un champ garde
+    #  C.num) : 999,9999996 s'écrit « 1000 » sans espace, comme avant (une écriture de texte en mettrait une : « 1 000 »)
+    ((999.9999996,), "1000"), ((210000,), f"210{F}000"), ((-1234.5,), f"-1{F}234,5"),
 ])
+
+# ====================================================================== 1 bis. les abscisses et les longueurs en mètres
+print("\n=== 1 bis · les abscisses et les longueurs en mètres du choix de profilé (commun.metres, longueurs.metres)")
+from acier.barre import longueurs as LG  # noqa: E402
+table("metres : la saisie quand la valeur tombe sur le millimètre, deux décimales sinon", C.metres, [
+    ((6.125,), "6,125"), ((0.125,), "0,125"), ((3.125,), "3,125"), ((6,), "6,00"), ((6.005,), "6,005"), ((0.505,), "0,505"),
+    ((6.505,), "6,505"), ((0.505 + 6.0,), "6,505"), ((3.111,), "3,111"), ((0.0,), "0,00"), ((-0.0,), "0,00"),
+    # (une position CALCULÉE : deux décimales — l'extrême de la console de 4 m, une fraction de portée, L/9)
+    ((40 / 18,), "2,22"), ((28 / 9,), "3,11"), ((6.3105,), "6,31"), ((6.0004,), "6,00"), ((1234.5678,), f"1{F}234,57"),
+    ((1234.5,), f"1{F}234,50"), ((None,), "—"), ((float("nan"),), "—"), ((float("inf"),), "—")])
+_GRILLE = ([k / 1000 for k in range(-2000, 12001, 7)] + [k / 1000 + 1e-7 for k in range(0, 3000, 13)]
+           + [k / 9 for k in range(-50, 400)] + [k * 0.0625 for k in range(0, 300)] + [1e6 + 0.125, 123456.7891, -5e-10, 3.0000000002]
+           + [2.2222222, 6.25 + 6.253e-4, 1e-12, None, float("nan"), float("inf"), -float("inf")])
+_ecarts = [(x, C.metres(x), LG.metres(x)) for x in _GRILLE if C.metres(x) != LG.metres(x)]
+chk(f"la COPIE NOMMÉE du moteur (acier/barre/longueurs.metres) écrit les mêmes octets que commun.metres sur {len(_GRILLE)} valeurs "
+    "(saisies au millimètre, positions calculées, signes, milliers, absentes)", not _ecarts, _ecarts[:10])
+chk("le seuil « tombe sur le millimètre » est le même des deux côtés (commun.SUR_LE_MM = longueurs.SUR_LE_MM)",
+    C.SUR_LE_MM == LG.SUR_LE_MM, (C.SUR_LE_MM, LG.SUR_LE_MM))
 # par le routeur, comme l'écran : les champs du plan (K5.1), chacun depuis un départ où il existe
 from outils_gardes import rejeu as RJ  # noqa: E402
 
@@ -125,7 +158,7 @@ chk("SAF, la limite dans chaque unité (kg/cm², kPa, MPa) : 0,5 kg/cm² « 0,5 
 print("\n=== 2 · le rapport de flèche (api_web/fleche.py)")
 table("longueur_base : la longueur de la base, par la règle de saisie (saisie(x, 2, 3))", FL.longueur_base, [
     ((2,), "2,00"), ((3,), "3,00"), ((0.125,), "0,125"), ((0.05,), "0,05"), ((0.1234,), "0,123"), ((0.001,), "0,001"),
-    ((6.0004,), "6,00"), ((1234.5,), "1234,50")])
+    ((6.0004,), "6,00"), ((1234.5,), f"1{F}234,50")])
 table("rapport : « L/n », « L/> 100 000 » décidé sur le nombre ÉCRIT (99 999,6 s'écrirait « 100 000 »)", FL.rapport, [
     ((610.2,),  "L/610"), ((1364.0,), f"L/1{F}364"), ((763.3153,), "L/763"), ((99999.4,), f"L/99{F}999"),
     ((99999.5,), f"L/>{N}100{F}000"), ((99999.6,), f"L/>{N}100{F}000"), ((100000.0,), f"L/>{N}100{F}000"),

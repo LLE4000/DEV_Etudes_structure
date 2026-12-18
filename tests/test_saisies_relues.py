@@ -65,29 +65,33 @@ def deltas(unite: str) -> tuple:
     return (Decimal("0.125"),)
 
 
-# les lieux JUSTIFIÉS : un nombre égal à la saisie qui n'EST pas la saisie — une position CALCULÉE (plan K5.2 : « les
-# positions calculées gardent la règle d'un résultat : maintiens répartis tous les L/9, longueurs de flambement
-# calculées, abscisse d'une vérification ») ; (module, gabarit du champ, mots qui précèdent — une expression —, raison).
-# Une entrée s'y ajoute avec sa raison, jamais pour faire taire une faute.
+# les lieux JUSTIFIÉS : un nombre égal à la saisie qui n'EST pas la saisie relue — une valeur CALCULÉE, ou une écriture
+# qu'une décision du bureau garde ; (module, gabarit du champ — une expression —, mots qui précèdent — une expression —,
+# raison[, VOISINAGE]). Le voisinage (une expression, facultative) se lit sur le texte qui ENTOURE le nombre écrit
+# (``VOISIN`` caractères de part et d'autre au plus, dans son texte), le nombre remplacé par « ⟦⟧ » : il dit le CONTEXTE
+# d'une écriture — une substitution de formule, une ligne « Ed ≤ Rd » —, jamais un lieu un à un. Une entrée s'y ajoute avec
+# sa raison, jamais pour faire taire une faute ; une entrée qui n'excuse plus rien en sort (lot DH, étape 3, 18/12/2026 :
+# les cinq abscisses et longueurs « CALCULÉES » du choix de profilé — x à l'appui, au bout d'un débord, L y, L z, L d —
+# s'écrivent désormais comme la saisie dont elles se déduisent, ``commun.metres`` : elles ne justifiaient plus rien).
+# Les efforts SAISIS du choix de profilé (efforts imposés, N d'un cas) : leurs substitutions et leurs lignes « Ed ≤ Rd »
+EFFORTS_PROFIL = r"efforts/(?:service|elu)/(?:N|My|Mz|Vz|Vy)|cas/#/N"
 JUSTIFIES = [
-    ("profil", "travees/#", r"(?:^|\s)x$",
-     "l'abscisse « x = … » d'une vérification ou d'une charge posée à l'appui : la position de l'appui, CALCULÉE à partir "
-     "des travées (plan K5.2)"),
-    ("profil", "debords/#", r"(?:^|\s)x$",
-     "l'abscisse « x = … » comptée depuis le bout du débord : une position CALCULÉE (plan K5.2)"),
     ("flambement", "L", r"(?:^|\s)(?:cr|k·L|Lcr)$",
      "la longueur de flambement L cr = k·L : une longueur CALCULÉE, égale à L quand k = 1 (plan K5.2 : « longueurs de "
      "flambement calculées »)"),
-    # (constat de relecture du 16/12/2026 : des valeurs CALCULÉES égales à la saisie, prises pour des échos)
-    ("profil", "travees/#", r"(?:^|\s)L ?[yz]$",
-     "la longueur de flambement L y (L z) du bloc « Maintiens et flambement » : une longueur CALCULÉE entre maintiens, "
-     "égale à la portée sans maintien intermédiaire (plan K5.2 : « longueurs de flambement calculées »)"),
-    ("profil", "maintiens/#/x", r"(?:^|\s)L ?[yzd]$",
-     "la longueur de flambement L z (ou de déversement L d) entre deux maintiens : CALCULÉE à partir de leurs positions "
-     "(plan K5.2)"),
-    # (relecture des « champs = résultat » du registre refondu, 16/12/2026)
-    ("profil", "Lc", r"(?:^|\s)L ?d$",
-     "la longueur de déversement L d : CALCULÉE, égale à la longueur saisie Lc quand rien ne maintient la barre (plan K5.2)"),
+    # (décision du 17/12/2026, lot DH, étape 3 : « les substitutions de formule et les lignes Ed ≤ Rd sont justifiées »)
+    ("profil", EFFORTS_PROFIL, r"",
+     "une SUBSTITUTION de formule (« = 420,1/1835 », « 1 − 1,5 × 300,13 / 4722,6 ») : chaque nombre y est écrit à quatre "
+     "ou cinq chiffres significatifs, la règle d'écriture des formules (acier/barre/ecriture.py à l'écran, la note A3) — le "
+     "calcul refait à la main retombe sur le résultat écrit ; y écrire la seule saisie à sa précision mélangerait deux "
+     "précisions sur une ligne (décision du 17/12/2026)",
+     r"[/×·(+−]\s*⟦⟧|⟦⟧\s*[/×·)+−]"),
+    ("profil", EFFORTS_PROFIL, r"",
+     "la valeur Ed d'une ligne « Ed ≤ Rd » — la ligne d'une vérification (« N Ed 420,1 ≤ N c,Rd 1 835,0 kN »), la table de "
+     "sa fenêtre (« N Ed = 420,1 kN », « P = 300,1 kN »), la colonne Ed du récapitulatif de la note : la valeur que le "
+     "moteur NOMME, écrite à la précision du résultat qu'elle compare (une décimale à l'écran, quatre chiffres significatifs "
+     "dans la note) (décision du 17/12/2026)",
+     r"⟦⟧\s*[≤<>≥]|(?:Ed|\bP)\s*=\s*⟦⟧\s*(?:kN·m|kN)\b|\A⟦⟧\s*(?:kNm|kN·m|kN)\Z"),
     ("assemblages", "v/hp_u", r"Σleff$",
      "la longueur efficace Σl_eff d'un tronçon en T (EN 1993-1-8 § 6.2.4) : CALCULÉE, égale à la hauteur de la platine "
      "quand toute la platine travaille"),
@@ -101,9 +105,17 @@ JUSTIFIES = [
 ]
 
 
-def justifie(module: str, gabarit: str, mots: str):
-    """La raison qui justifie un lieu, ou None."""
-    return next((r for m, g, e, r in JUSTIFIES if m == module and g == gabarit and re.search(e, mots)), None)
+VOISIN = 24                           # le voisinage d'un nombre écrit : 24 caractères de part et d'autre, au plus
+
+
+def justifie(module: str, gabarit: str, mots: str, voisinage: str = ""):
+    """La raison qui justifie un lieu (son champ, les mots qui précèdent le nombre, son voisinage), ou None."""
+    for j in JUSTIFIES:
+        m, g, e, r = j[:4]
+        v = j[4] if len(j) > 4 else None
+        if m == module and re.fullmatch(g, gabarit) and re.search(e, mots) and (v is None or re.search(v, voisinage)):
+            return r
+    return None
 
 
 # les départs EN PLUS de la note neuve et des cas de référence : un champ qui n'existe que dans une variante
@@ -121,7 +133,13 @@ DEPARTS_EN_PLUS = {
                  {"action": "modifier", "chemin": ["efforts", "elu", "Mz"], "valeur": "6"},
                  {"action": "modifier", "chemin": ["efforts", "service", "Vy"], "valeur": "2"},
                  {"action": "modifier", "chemin": ["efforts", "elu", "Vy"], "valeur": "3"},
-                 {"action": "modifier", "chemin": ["Lc"], "valeur": "4"}])],
+                 {"action": "modifier", "chemin": ["Lc"], "valeur": "4"}]),
+               # (vérification du plan de l'étape 3, constat C13 : un champ n'est sondé que depuis UN départ — un lieu absent de
+               #  ce départ n'est pas vu) une travée non ronde, son maintien, un débord non rond : les positions qui s'en
+               #  déduisent (l'appui, les bornes des charges et des tronçons) s'écrivent depuis lui
+               ("note neuve, travée 6,005 avec son maintien, débord droit 0,125", "note neuve",
+                [{"action": "modifier", "chemin": ["travees", "0"], "valeur": "6,005"},
+                 {"action": "modifier", "chemin": ["debords", "1"], "valeur": "0,125"}])],
     "prix_grues": [("T1 sur châssis roulant, voie de 12 m (le champ « Voie » n'existe que là)",
                     "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
                     [{"action": "modifier", "chemin": ["g", "chassis"], "valeur": "roulant"},
@@ -147,8 +165,10 @@ _RENVOI_APRES = re.compile(r"^(?:\.\d|[-–:]\d|\(\d|\))")
 
 
 def lieux(items) -> dict:
-    """{lieu: (écrit, valeur)} : chaque nombre d'une liste de (chemin, surface, texte) — un renvoi de norme ôté. Un LIEU :
-    le chemin, la surface, les deux mots qui précèdent le nombre, et son rang parmi les nombres de même voisinage."""
+    """{lieu: (écrit, valeur, voisinage)} : chaque nombre d'une liste de (chemin, surface, texte) — un renvoi de norme ôté.
+    Un LIEU : le chemin, la surface, les deux mots qui précèdent le nombre, et son rang parmi les nombres de même voisinage
+    (son identité ne change pas) ; le VOISINAGE : le texte qui l'entoure, ``VOISIN`` caractères de part et d'autre au plus,
+    le nombre remplacé par « ⟦⟧ » (ce que lit une entrée de ``JUSTIFIES``)."""
     out, rangs = {}, collections.Counter()
     for ch, surface, t in items:
         for m in _NOMBRE.finditer(t or ""):
@@ -159,7 +179,8 @@ def lieux(items) -> dict:
             rangs[sig] += 1
             v = valeur(m.group(1))
             if v is not None:
-                out[sig + (rangs[sig],)] = (m.group(1), v)
+                voisin = t[max(0, m.start() - VOISIN):m.start()] + "⟦⟧" + t[m.end():m.end() + VOISIN]
+                out[sig + (rangs[sig],)] = (m.group(1), v, voisin)
     return out
 
 
@@ -181,13 +202,13 @@ def juger(avant: dict, sonde: dict, apres: dict, b: Decimal, sonde_v: Decimal, p
     ARRONDIE de p est jugée (à δ au plus de p) : un autre nombre venu à ce rang n'est pas la saisie. ``tout`` : chaque lieu
     qui répète la saisie, sans juger (la question « la note répète-t-elle la saisie ? »)."""
     d = abs(p - b)
-    echo = [k for k, (_e, v) in avant.items() if v == b and k in sonde and sonde[k][1] == sonde_v]
+    echo = [k for k, x in avant.items() if x[1] == b and k in sonde and sonde[k][1] == sonde_v]
     if tout:
         return [(k, sonde[k][0]) for k in echo]
     out = []
     for k in echo:
         if k in apres:
-            e, v = apres[k]
+            e, v = apres[k][:2]
             if v != p and abs(v - p) <= d:
                 out.append((k, e))
     return out
@@ -344,7 +365,7 @@ def differentiel(modules=None, progres=print):
                     if k not in confirme[0] or confirme[0][k][1] != confirme[1]:
                         comptes["lieux écartés par la seconde sonde"] += 1
                         continue
-                    if justifie(cle, g, k[2]):
+                    if justifie(cle, g, k[2], apres[k][2]):
                         comptes["lieux justifiés (JUSTIFIES)"] += 1
                         continue
                     k_faute = f"{cle} · {k[1]} · champ {g} · « {k[2]} » (δ = {d})"

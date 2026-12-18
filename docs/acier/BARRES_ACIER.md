@@ -964,6 +964,7 @@ Un paquet neuf, `acier/barre/`, bibliothèque standard seule (il tourne dans le 
 | `section.py` | un profilé du catalogue — ou des propriétés saisies — vu par les deux méthodes |
 | `historique.py` | la méthode du § 4 |
 | `resultat.py` | la forme commune de ce que rend une méthode (vérifications, blocs de formules, alertes, synthèse) ; `fixe` : L'ARRONDI D'AFFICHAGE du module, le seul |
+| `longueurs.py` | l'écriture d'une longueur en mètres dans les hypothèses du moteur (« L_d = 3,125 m », « tronçon de 3,125 m ») : la COPIE NOMMÉE de `C.metres` de l'écran (lot DH, K5.2), liée valeur par valeur par `tests/test_api_web_ecritures.py` § 1 bis |
 | `ec3_classe.py`, `ec3_section.py`, `ec3_flambement.py`, `mcr.py`, `ec3_deversement.py`, `ec3_interaction.py` | EN 1993-1-1 |
 | `ec3.py` | la barre vérifiée selon l'Eurocode 3 : la lecture, puis la section, le flambement, le déversement, l'annexe A |
 | `ec3_ame.py`, `raidisseurs.py` | EN 1993-1-5 : les formules de l'âme (cisaillement, force concentrée, interactions, semelle) ; la paire de plats |
@@ -1230,8 +1231,9 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   même court — sa pointe suit la rotation de l'appui (f ≈ θ·a, donc L/f ≈ 2/θ quelle que soit sa longueur a) : 6 m et
   un débord de 0,05 m, « 0,3 mm · L/374, L = 2 × 0,05 m » ; débord gauche de 1,50 m, « 7,9 mm · L/379, L = 2 × 1,50 m »
   — les 10,0 mm de la travée (L/599, L/602) ne s'affichent plus. À l'extrême (relecture NA8), un débord de 1 mm gouverne
-  encore : « 0,0 mm · L/374, L = 2 × 0,001 m », et son abscisse, écrite au centimètre, tombe sur l'appui (« à 6,00 m »,
-  « x = 6,00 m » dans la note) ; de même jusqu'à 5 mm ; à 1 cm, « 0,1 mm · L/374, L = 2 × 0,01 m », x = 6,01 m.
+  encore : « 0,0 mm · L/374, L = 2 × 0,001 m », et son abscisse est le bout du débord (« à 6,001 m », « x = 6,001 m » dans
+  la note — elle tombe sur le millimètre et s'écrit comme la saisie, lot DH, K5.2 ; écrite au centimètre jusqu'au 17/12/2026,
+  elle tombait sur l'appui, « 6,00 m ») ; à 1 cm, « 0,1 mm · L/374, L = 2 × 0,01 m », x = 6,01 m.
   *Avant* : la plus grande |f| de la barre, rapportée à max(plus grande travée × (2 si console), 2 × chaque débord) sans
   regarder où elle était — 6 m et un débord droit de 2 m affichait L/574 au lieu de L/383, un débord gauche de 1,50 m
   L/602 au lieu de L/379 (NON CONSERVATIF).
@@ -1289,6 +1291,19 @@ nouvel écran la couvre ; le module « Flambement » reste en l'état (`AMELIORA
   (HEB 180 : I_y = 3 831,25 cm⁴, écrit « 3 831,2 » dans la barre et « 3 831,3 » dans le catalogue). Aucun calcul ne
   change : seul le dernier chiffre ÉCRIT d'un demi exact. `tests/test_barre_ecriture.py` et `tests/test_api_web_profil.py`
   refusent qu'un format de Python (« {x:.1f} ») revienne écrire un nombre du module.
+- **Une saisie se relit telle que saisie** (lot DH, K5.2 ; décisions du 17/12/2026). Toute ligne qui ÉCRIT une donnée
+  saisie — note, écran, dessin — l'écrit par `C.saisie(x, nd, 3)`, nd les décimales de son unité (2 en m, 1 en kN, 0 en
+  mm) : une saisie ronde garde ses octets (« 6,00 m », « 30,0 kN »), 6,005 m, 0,125 m, 420,125 kN ou s_s = 80,5 mm se
+  relisent tels quels (avant : « débord 0,13 m » pour 0,125, « x = 6,13 m » à côté de « L = 6,125 m »). Toute abscisse
+  ou longueur en mètres passe par `C.metres` (`docs/site/MODULES_SITE.md` § 4 bis ; dans le moteur, sa copie nommée
+  `longueurs.metres`) : l'écriture de la saisie quand la valeur tombe sur le millimètre (un appui, un maintien, une borne
+  de charge, le bout d'un débord, un tronçon, L_d, une longueur d'Euler arrondie au millimètre), deux décimales pour une
+  position calculée (« x = 2,22 m », l'extrême de la console de 4 m). Les maintiens réguliers s'écrivent comme le geste
+  les garde (« 3,111 · 6,222 · … », au millimètre). Ne la suivent pas, par décision : une SUBSTITUTION (la valeur dans
+  une formule développée garde l'écriture du calcul, « 420,1 ») et les lignes « Ed ≤ Rd » — justifiées par leur
+  contexte dans `JUSTIFIES` de `tests/test_saisies_relues.py`, jamais une à une. Garde : `tests/test_saisies_relues.py`
+  (le registre du choix de profilé est vide : ses 75 entrées sont sorties) ; les départs « 6,005 avec un maintien,
+  débord 0,125 » y sont joués.
 - **Le sélecteur** : les profilés de la famille de la barre (ou de celles qu'on coche), triés par masse, chacun vérifié
   par le moteur — les DEUX méthodes, toujours (lot C, C0d) ; ✓ le retenu, ★ le plus léger qui tient aux deux.
 - **Une note de la version 1** (l'ancien écran) est relue en « efforts imposés », Eurocode seul : ses efforts de calcul,

@@ -143,12 +143,12 @@ def _cle(s: Sub) -> tuple:
 
 # ------------------------------------------------------------------ la ligne « où / quoi »
 def lieu(v: Dict) -> str:
-    """Où une vérification a été trouvée : « x = 3,00 m », « de 0,00 à 3,00 m » ; vide sinon."""
-    if v.get("x") is not None:
-        return f"x = {F(v['x'], 2)} m"
-    if v.get("troncon"):
-        return f"de {F(v['troncon'][0], 2)} à {F(v['troncon'][1], 2)} m"
-    return ""
+    """Où une vérification a été trouvée : « x = 3,00 m », « de 0,00 à 3,125 m » ; vide sinon — le texte de l'ÉCRAN
+    (``api_web/profil_mots.lieu`` : une source pour la note et l'écran, l'écriture des longueurs du module ; « x = 6,13 m »
+    ne s'écrit plus à côté de « L = 6,125 m »). Seule la note lit ce fichier : l'import est fait ici, à l'appel, comme les
+    notes des soudures et du bois (le moteur, lui, n'importe pas l'écran)."""
+    from api_web import profil_mots as PM
+    return PM.lieu(v)
 
 
 EFFORTS_IMPOSES = {"historique": "efforts imposés de service", "ec3": "efforts imposés de calcul (ELU)",

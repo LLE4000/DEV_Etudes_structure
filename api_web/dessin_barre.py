@@ -114,7 +114,7 @@ def _N_troncons(c: Dict, y: float, K: Cadre) -> List[str]:
         x2 = min(float(t["x2"]), K.Lt)
         a, b = K.X(x1), K.X(x2)
         out.append(_trait(f"M{a + 1:.1f} {y + 5:.1f}V{y + 9:.1f}H{b - 1:.1f}V{y + 5:.1f}", CHARGE, 0.8))
-        for txt in (f"N = {M.n(t['N'], 1)} kN", M.n(t["N"], 1)):
+        for txt in (f"N = {M.saisie(t['N'])} kN", M.saisie(t["N"])):
             if _largeur(txt, 9.0) + 4 <= b - a:
                 out.append(_t((a + b) / 2, y + 18, txt, 9.0, couleur=CHARGE))
                 break
@@ -144,12 +144,12 @@ def _bande_cas(c: Dict, y: float, K: Cadre, vmax: float, niv_defaut: Optional[st
         bas = v >= 0
         if t == "P":
             dessus.append(_fleche(x, y - 30, y - 0.6, CHARGE, 1.6) if bas else _fleche(x, y - 0.6, y - 30, CHARGE, 1.6))
-            txt, dx, dy, marge = f"{M.n(abs(v), 2)} kN", 5.0, 22.0, 60.0
+            txt, dx, dy, marge = f"{M.saisie(abs(v))} kN", 5.0, 22.0, 60.0
         else:
             sens = 1 if bas else 0
             dessus.append(f'<path d="M{x - 9:.1f} {y - 4:.1f}A10 10 0 1 {sens} {x + 9:.1f} {y - 4:.1f}" fill="none" stroke="{CHARGE}" stroke-width="1.4"/>')
             dessus.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.2" fill="{CHARGE}"/>')
-            txt, dx, dy, marge = f"{M.n(abs(v), 2)} kN·m", 13.0, 18.0, 70.0
+            txt, dx, dy, marge = f"{M.saisie(abs(v))} kN·m", 13.0, 18.0, 70.0
         ancre = "start" if x < W - MR - marge else "end"
         w = _largeur(txt, 10.0)
         s_ = signe if t == "P" else 0.0                           # (un couple n'a pas de niveau : il ne charge pas l'âme)
@@ -177,7 +177,7 @@ def _bande_cas(c: Dict, y: float, K: Cadre, vmax: float, niv_defaut: Optional[st
             hj = ha + (hb - ha) * j / (nb_ - 1)
             if hj > 8:
                 fonds.append(_fleche(xj, y + s * hj, y + s * 0.6, CHARGE, 0.9))
-        txt = f"{M.n(abs(v), 2)} kN/m"
+        txt = f"{M.saisie(abs(v))} kN/m"
         w = _largeur(txt, 10.0) + signe                           # (le signe de niveau, derrière la valeur)
         milieu = (xa + xb) / 2
         xm = next((x_ for x_ in (milieu, xa + w / 2 + 3, xb - w / 2 - 3)
@@ -190,7 +190,7 @@ def _bande_cas(c: Dict, y: float, K: Cadre, vmax: float, niv_defaut: Optional[st
     if c.get("N_troncons"):
         dessus += _N_troncons(c, y, K)
     elif c.get("N"):
-        dessus.append(_t(W - 4, y + 12, f"N = {M.n(c['N'], 1)} kN", 9.5, "end", CHARGE))
+        dessus.append(_t(W - 4, y + 12, f"N = {M.saisie(c['N'])} kN", 9.5, "end", CHARGE))
     return "".join(out + fonds + dessus)
 
 
@@ -249,7 +249,7 @@ def _poutre(el: Dict, yb: float, K: Cadre, raidisseurs: Sequence[float] = ()) ->
         out.append(_t(x, yb - 16 - 10 * hauteur, f"p{k + 1}", 9.0, couleur=DP.ENCRE, gras=True))
     # (lot C, C4) la position de la barre, quand elle n'est pas horizontale : dans la marge, sur la ligne de la poutre
     if el.get("position") and el["position"] != "horizontale":
-        pos = "verticale" if el["position"] == "verticale" else f"inclinée {M.n(el.get('angle') or 0.0, 1)}°"
+        pos = "verticale" if el["position"] == "verticale" else f"inclinée {M.saisie(el.get('angle') or 0.0)}°"
         out.append(_t(8, yb + 4, pos, 9.5, "start", DP.MUET))
     yc = yb + 48
     g, d = (el.get("debords") or (0.0, 0.0))[:2]
@@ -258,17 +258,19 @@ def _poutre(el: Dict, yb: float, K: Cadre, raidisseurs: Sequence[float] = ()) ->
         xa, xb = X(x0), X(x0 + L)
         out.append(_trait(f"M{xa:.1f} {yc:.1f}H{xb:.1f}M{xa:.1f} {yc - 4:.1f}v8M{xb:.1f} {yc - 4:.1f}v8", DP.COTE, 0.8))
         nom = "L" if len(el["travees"]) == 1 else f"L_{i + 1}"
-        out.append(_t((xa + xb) / 2, yc - 5, f"{nom} = {C.fr(L, 2)} m", 10.5, couleur=DP.COTE))
+        out.append(_t((xa + xb) / 2, yc - 5, f"{nom} = {M.m(L)} m", 10.5, couleur=DP.COTE))
         x0 += L
     # (lot C, C4) les débords : leur cote prolonge celle des portées, leur valeur dessous (la place au-dessus est aux portées)
     bas = yc + 8
-    for a_, b_ in ((0.0, g), (g + sum(el["travees"]), g + sum(el["travees"]) + d)):
+    # (lot DH, K5.2) la cote écrit la SAISIE (le débord gardé), jamais une différence de positions (0,505 s'écrivait « 0,51 » à
+    # gauche et « 0,50 » à droite : 6,505 − 6,0 vaut 0,50499… en binaire)
+    for a_, b_, saisi in ((0.0, g, g), (g + sum(el["travees"]), g + sum(el["travees"]) + d, d)):
         if b_ - a_ <= 1e-9:
             continue
         xa, xb = X(a_), X(b_)
         out.append(_trait(f"M{xa:.1f} {yc:.1f}H{xb:.1f}M{xa:.1f} {yc - 4:.1f}v8M{xb:.1f} {yc - 4:.1f}v8", DP.COTE, 0.8))
         xm = (xa + xb) / 2
-        out.append(_t(xm, yc + 13, f"débord {C.fr(b_ - a_, 2)} m", 9.5, K.ancre(xm, 40), DP.COTE))
+        out.append(_t(xm, yc + 13, f"débord {M.m(saisi)} m", 9.5, K.ancre(xm, 40), DP.COTE))
         bas = yc + 18
     return "".join(out), bas
 

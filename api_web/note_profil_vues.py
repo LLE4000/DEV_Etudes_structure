@@ -138,10 +138,11 @@ def svg_efforts(el) -> str:
         if abs(v) <= 1e-9:
             continue
         couleur = DP.EFFORT if cle == "N" else DP.ENCRE
-        out.append(DP._txt(xb + 22, y, f"{sym} = {DB._nb(v, 1)} {unite}", FS_EFF, ancre="start", couleur=couleur))
+        # (lot DH, K5.2) l'effort SAISI tel que l'état le garde (420,125 s'écrivait « 420,1 ») ; une décimale au moins, comme avant
+        out.append(DP._txt(xb + 22, y, f"{sym} = {M.saisie(v, 1)} {unite}", FS_EFF, ancre="start", couleur=couleur))
         y += 18.0
     if forme:
-        texte = noms.get(forme, forme).lower().replace(" (ψ)", f", ψ = {DB._nb(psi, 2)}")
+        texte = noms.get(forme, forme).lower().replace(" (ψ)", f", ψ = {M.saisie(psi, 2)}")
         out.append(DP._txt(xb + 22, max(y + 10.0, yh + 120.0), f"My : {texte}", FS_EFF, ancre="start", couleur=DP.ACCENT))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {DP._f(W_EFF)} {DP._f(H_EFF)}" width="100%" role="img" '
             f'aria-label="{TITRE_EFFORTS}">' + "".join(out) + "</svg>")

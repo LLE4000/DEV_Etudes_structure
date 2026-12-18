@@ -139,19 +139,53 @@ def nb(x: Optional[float], dec: int = 3) -> str:
 DECIMALES_CHAMP = 6        # un champ montre la valeur gardée jusqu'à six décimales : jamais moins que la saisie
 
 
-def saisie(x: Optional[float], nd: int = 0, dec: int = 3) -> str:
-    """Une valeur SAISIE, celle que l'état GARDE, écrite dans un texte de l'écran ou d'une note du site : AU MOINS ``nd``
-    décimales (le style « 6,00 m »), plus si la saisie en a, jusqu'à ``dec`` (demi vers l'extérieur au-delà), jamais
-    moins — ``saisie(x, 2, 3)`` : 6 → « 6,00 », 0,125 → « 0,125 », 6,005 → « 6,005 » (deux décimales écrivaient
-    « 6,00 » : la valeur avait l'air ronde), 6,0004 → « 6,00 ». C'est ``nb`` avec un minimum : ni séparateur de milliers
-    (1234,5 → « 1234,50 », comme ``nb`` ; un champ les pose, ``num``), ni « -0 » ; « » sans valeur, « — » si non fini.
-    Le moteur n'en a pas de copie : un message du moteur écrit une saisie avec ``acier.formats.nb`` (« 6 »)."""
+def _saisie_seule(x: Optional[float], nd: int = 0, dec: int = 3) -> str:
+    """La valeur gardée écrite avec au moins ``nd`` décimales, jusqu'à ``dec``, SANS séparateur de milliers : ce que le
+    CHAMP écrit avant de poser les siens (``num``) — ``saisie`` y ajoute ceux d'un texte."""
     dec = max(int(dec), int(nd))
     s = nb(x, dec)
     if nd <= 0 or s in ("", "—"):
         return s
     ent, _, d = s.partition(",")
     return f"{ent},{d.ljust(int(nd), '0')}"
+
+
+def saisie(x: Optional[float], nd: int = 0, dec: int = 3) -> str:
+    """Une valeur SAISIE, celle que l'état GARDE, écrite dans un texte de l'écran ou d'une note du site : AU MOINS ``nd``
+    décimales (le style « 6,00 m »), plus si la saisie en a, jusqu'à ``dec`` (demi vers l'extérieur au-delà), jamais
+    moins — ``saisie(x, 2, 3)`` : 6 → « 6,00 », 0,125 → « 0,125 », 6,005 → « 6,005 » (deux décimales écrivaient
+    « 6,00 » : la valeur avait l'air ronde), 6,0004 → « 6,00 ». C'est ``nb`` avec un minimum, et les milliers séparés
+    comme ``fr`` les sépare (l'espace fine insécable : 1234,5 → « 1 234,5 ») — un effort saisi de 1 000 kN ou plus
+    s'écrit comme la résistance de sa ligne (décision du 17/12/2026 ; un champ garde les siens : ``num``) ; jamais
+    « -0 » ; « » sans valeur, « — » si non fini. Le moteur n'en a pas de copie : un message du moteur écrit une saisie
+    avec ``acier.formats.nb`` (« 6 »)."""
+    s = _saisie_seule(x, nd, dec)
+    if s in ("", "—"):
+        return s
+    ent, virgule, d = s.partition(",")
+    return _grouper(ent) + virgule + d
+
+
+# (décision du 17/12/2026) une abscisse ou une longueur en MÈTRES du choix de profilé : la règle de la saisie quand la
+# valeur tombe sur le millimètre, celle d'un résultat sinon
+SUR_LE_MM = 1e-6          # |1000·x − round(1000·x)| au plus : la valeur tombe sur le millimètre
+
+
+def metres(x: Optional[float]) -> str:
+    """Une ABSCISSE ou une LONGUEUR en mètres écrite par le choix de profilé (note, écran, dessin) : l'écriture de la
+    SAISIE (``saisie(x, 2, 3)``) quand la valeur tombe sur le millimètre (|1000·x − round(1000·x)| ≤ ``SUR_LE_MM``) — une
+    saisie, et ce qui s'en déduit exactement : un appui, un maintien, une borne de charge, le bout d'un débord, un
+    tronçon, L_d — ; deux décimales sinon (``fr(x, 2)`` : une position CALCULÉE, un extrême, une racine, une fraction de
+    portée). 6,125 → « 6,125 » (deux décimales écrivaient « x = 6,13 m » à côté de « L = 6,125 m ») ; 6 → « 6,00 » ;
+    2,2222 → « 2,22 ». « — » si absent ou non fini. Décision du 17/12/2026 : UNE écriture pour toutes les abscisses et
+    longueurs du module. COPIE NOMMÉE pour les textes du moteur, qui n'importe pas l'écran : ``acier/barre/longueurs.py``
+    (``metres``), liée valeur par valeur par tests/test_api_web_ecritures.py."""
+    if x is None or not _fini(x):
+        return "—"
+    v = float(x)
+    if abs(1000.0 * v - round(1000.0 * v)) <= SUR_LE_MM:
+        return saisie(v, 2, 3)
+    return fr(v, 2)
 
 
 # les pas d'arrondi de l'axe de calcul (beton/position.ARRONDIS) en mots — les segments des options de la poutre et des
@@ -519,7 +553,7 @@ def num(chemin: Sequence, valeur, unite: str = "", dec: int = 3, entier: bool = 
     elif entier:
         v = _fixe(float(valeur), 0)
     else:
-        v = saisie(valeur, 0, max(dec, DECIMALES_CHAMP))
+        v = _saisie_seule(valeur, 0, max(dec, DECIMALES_CHAMP))
     if v and not entier and abs(float(valeur)) >= 1000:
         ent, _, dec_ = v.partition(",")
         v = f"{int(ent):,}".replace(",", FINE) + ("," + dec_ if dec_ else "")

@@ -207,7 +207,8 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
      L/… peut dépasser d'une ou deux unités (`docs/acier/BARRES_ACIER.md`, « La flèche de service, zone par zone ») ;
      garder, ou affiner le maximum entre les points de la grille (des octets publiés changent) ;
    - (NA8, relecture) l'extrême de la règle acceptée le 15/12/2026 : un débord de moins de 1 cm prend la ligne avec
-     « 0,0 mm · L/374, L = 2 × 0,001 m » (1 mm), et son abscisse, écrite au centimètre, tombe sur l'appui (« x = 6,00 m »).
+     « 0,0 mm · L/374, L = 2 × 0,001 m » (1 mm), et son abscisse est le bout du débord (« x = 6,001 m » depuis le lot DH,
+     K5.2 ; au centimètre avant, elle tombait sur l'appui, « x = 6,00 m »).
 5. **Code mort** (gardé jusqu'à la validation en ligne) : celui listé au « Branchement » ; ce lot n'en ajoute pas et
    retire un import que plus rien n'utilisait (`Sub` dans `acier/soudures/developpement.py`).
 6. **Décision du propriétaire (13/12/2026, « Non, pas pour le moment »)** : les notes béton et bois (la planche du kit

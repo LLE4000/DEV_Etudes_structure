@@ -54,6 +54,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 from acier import formats as FMT
 from acier.flambement import normes as NO
 
+from . import longueurs as LG
 from . import mcr as MC
 from . import parametres as PA
 from . import prs as PR
@@ -464,7 +465,7 @@ def ajouter(J: Journal, d: Dict) -> None:
     if methode == "§ 6.3.2.3":
         source = " (variante de l'ANB:2018, 6.3.2.3(1))." if D.get("variante") else " (ANB:2018, 6.3.2.3(1))."
     # (lot C, C5 : une ligne par fait, 120 caractères au plus — la hauteur de la charge et la variante du couple à part)
-    J.hyp.append(f"Déversement : tronçon de {_fr(tr['L'] / 1e3, 2)} m ; {methode}, courbe {courbe}, "
+    J.hyp.append(f"Déversement : tronçon de {LG.metres(tr['L'] / 1e3)} m ; {methode}, courbe {courbe}, "
                  f"λ̄_LT,0 = {_fr(lbLT0, 2)}, β = {_fr(beta, 2)}" + (source or "."))
     if charge:
         J.hyp.append(f"M_cr : charge{charge[len(', charge'):]}.")
@@ -626,7 +627,7 @@ def lignes_mcr(m: Dict) -> List[str]:
         k = min(range(len(F["troncons"])), key=lambda i: F["troncons"][i]["M_cr"] / F["troncons"][i]["M_Ed"] if F["troncons"][i]["M_Ed"] > 0 else 1e99)
     g = F["troncons"][k]
     x0 = m.get("x0", 0.0)
-    ou_f = f"tronçon {_fr(x0 + g['a'] / 1e3, 2)} à {_fr(x0 + g['b'] / 1e3, 2)} m, {QUOI_DIAGRAMME.get(g['diagramme'], g['diagramme'])}"
+    ou_f = f"tronçon {LG.metres(x0 + g['a'] / 1e3)} à {LG.metres(x0 + g['b'] / 1e3)} m, {QUOI_DIAGRAMME.get(g['diagramme'], g['diagramme'])}"
 
     def ecart(a: float, b: float) -> str:
         e = round((a / b - 1.0) * 100.0)
