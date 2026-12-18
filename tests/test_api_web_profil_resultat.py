@@ -492,8 +492,8 @@ MUTATIONS = [
     (PRm, "« sans raidisseur » redit sur chaque ligne de l'âme", '    return etat_ame(a).startswith("Sans raidisseur")', "    return False"),
     (MOm, "-FM : la somme écrite comme un effort (« 0,5 ≤ 1,4 »)", "    if not v[\"unite\"]:                  # (lot C, C4)", "    if False:                  # (lot C, C4)"),
     (PRm, "-FM : la fenêtre écrit la somme au dixième", '    elif not v["unite"]:                       # (lot C, C4)', "    elif False:                       # (lot C, C4)"),
-    (DVm, "-FM : la note écrit la somme comme un effort (« 0,513/1,4 »)",
-     "    propre = next((f for f in c.blocs if _taux_propre(c, f)), None)", "    propre = None"),
+    (DVm, "-FM : la note écrit la somme comme un effort (« 0,513/1,4 »)",           # (lot DH, étape 3 : le bloc du taux, UNE fois)
+     "    return next((f for f in c.blocs if _taux_propre(c, f)), None)", "    return None"),
     (PRm, "la comparaison sans l'écart", '    e = li.get("ecart")\n    if e is None:', '    e = None\n    if e is None:'),
     (PRm, "la comparaison sans ce qui gouverne", "        if t and t.lower() != li[\"sujet\"].lower():", "        if False:"),
     (PRm, "« Tout le calcul » de l'Eurocode 3 sans le § 6.3.2.2 pour information", '    if info and info.get("M_b_Rd") is not None and', '    if False and'),

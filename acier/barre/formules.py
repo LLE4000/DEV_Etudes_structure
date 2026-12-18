@@ -206,9 +206,6 @@ GABARITS_EC3_AME: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
     "a_eta1_M": (("M", "W", "fy", "gM0"), "M*1e3/(W*fy/gM0)", 3),
     "a_eta1_N": (("N", "A", "fy", "gM0"), "N*1e3/(A*fy/gM0)", 3),
     "a_72": (("h2", "h1"), "(h2 + 0.8*h1)/1.4", -1),
-    # (lot DH, étape 3, K2.5) la SOMME de (7.2), comparée à 1,4 : la note SANS les taux l'écrit (ses rapports η₂ et η₁ en
-    # quotient) — le taux, lui, est « a_72 »
-    "a_72_somme": (("h2", "h1"), "h2 + 0.8*h1", 3),
     # voilement de l'âme induit par la semelle (§ 8)
     "a_semelle": (("k", "E", "fy", "hw", "tw", "bf", "tf"), "k*E/fy*sqrt(hw*tw/(bf*tf))", 1),
     # raidisseur transversal (§ 9) : N_c,Rd, λ̄, Φ, χ et N_b,Rd sont ceux de la barre (e_N_Rd, e_lambda_bar, e_Phi, e_chi, e_N_b_Rd)
@@ -250,7 +247,13 @@ GABARITS_EC3_PRS: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
     # terme de hauteur ni de Wagner, le gabarit à deux termes « p_M_cr_E1_simple » (GABARITS_EC3_BARRE)
 }
 GABARITS_EC3: Dict[str, Tuple[Tuple[str, ...], str, int]] = {**GABARITS_EC3_SECTION, **GABARITS_EC3_BARRE, **GABARITS_EC3_AME, **GABARITS_EC3_PRS}
-GABARITS: Dict[str, Tuple[Tuple[str, ...], str, int]] = {**GABARITS_HISTORIQUE, **GABARITS_EC3}
+# (lot DH, étape 3, K2.5) les formules que la note SANS les taux écrit et que le moteur ne calcule pas en bloc : la SOMME de
+# (7.2), comparée à 1,4 (ses termes η₂ et η₁ sont ceux du bloc du taux, « a_72 » ; la note les écrit en quotient). Hors des
+# gabarits de l'âme : le moteur ne la sert pas (``tests/test_barre_ame.py`` exige que chacun des siens serve)
+GABARITS_NOTE: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
+    "a_72_somme": (("h2", "h1"), "h2 + 0.8*h1", 3),
+}
+GABARITS: Dict[str, Tuple[Tuple[str, ...], str, int]] = {**GABARITS_HISTORIQUE, **GABARITS_EC3, **GABARITS_NOTE}
 _FONCTIONS = {"sqrt": math.sqrt, "pi": math.pi, "min": min, "max": max, "abs": abs}
 
 

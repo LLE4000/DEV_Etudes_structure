@@ -258,11 +258,18 @@ def _subs(R: "Resultat", c: Verification) -> List[Sub]:
     return out
 
 
+def bloc_propre(c: Verification) -> Optional[Dict]:
+    """Le bloc de ``c`` dont un gabarit du moteur EST le taux (``GABARIT_TAUX_PROPRE`` : (7.2), « (η2 + 0,8·η1)/1,4 »), ou
+    None — UNE fois : la dernière ligne de la note avec les taux (``fin``), la somme et l'interaction de la note sans les
+    taux (``somme_72``, ``interaction_sans``) le lisent ici."""
+    return next((f for f in c.blocs if _taux_propre(c, f)), None)
+
+
 def somme_72(R: "Resultat", c: Verification) -> Optional[SubSomme]:
     """(K2.5) La somme de (7.2), « η2 + 0,8·η1 », que seule la note SANS les taux écrit (avec les taux, son taux est la
     dernière ligne) : les termes du bloc du taux (``a_72``), la formule de la somme (``a_72_somme``), η₂ et η₁ en
     quotient ; son résultat est la valeur du moteur (``c.Ed``). None : pas de taux écrit par sa propre formule."""
-    propre = next((f for f in c.blocs if _taux_propre(c, f)), None) if c.active else None
+    propre = bloc_propre(c) if c.active else None
     if propre is None:
         return None
     noms, expression, _nd = FO.GABARITS[GABARIT_SOMME_72]
@@ -279,7 +286,7 @@ def interaction_sans(c: Verification) -> Optional[Interaction]:
     (``resultat.tient`` sur son taux). None : ce n'est pas une interaction."""
     if not c.active:
         return None
-    if any(_taux_propre(c, f) for f in c.blocs):
+    if bloc_propre(c) is not None:
         somme = _membres(c.v)[0]
     elif interaction(c):
         somme = SOMME
@@ -293,7 +300,7 @@ def fin(c: Verification, subs: List[Sub]) -> Fin:
     plus précisément (« Padm,y » pour « P_adm ») prend son nom ; une interaction : η, qui est la somme Σ ; une somme à sa limite :
     la formule du taux du moteur."""
     quoi = c.v["titre"]
-    propre = next((f for f in c.blocs if _taux_propre(c, f)), None)
+    propre = bloc_propre(c)
     if propre is not None:
         g, _d = _membres(c.v)
         eta = Taux("η", sub(propre).template, sub(propre).vals, c.eta, "", -1, c.ok)

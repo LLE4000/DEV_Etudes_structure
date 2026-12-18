@@ -1654,6 +1654,14 @@ l'ordre de l'écran.
 - **La conclusion** : « BARRE CONFORME / NON CONFORME / À VÉRIFIER — profilé nuance : méthodes », puis chaque réserve
   ouverte : alertes du moteur, paramètres à confirmer, méthode non imprimée qui ne passe pas. Sans les taux : aucun
   pourcentage, pas même dans un message du moteur (`note_profil_page.sans_pourcentage`).
+- **Sans les taux, une interaction n'écrit pas son rapport** (décision du bureau du 16/12/2026, « somme sans sa
+  valeur » ; « Lot du 18/12/2026 (lot DH, étape 3) : la note sans les taux d'une interaction » de
+  `docs/acier/NOTES_A3.md`) : (6.61), (6.62), 6.2.1(5) et (7.2) gardent formule et substitution, la troisième colonne
+  dit « ≤ 1 » (« ≤ 1,4 » pour η2 + 0,8·η1), la fin « Σ ≤ 1 : OK », le récapitulatif « Σ | 1 » — la relation et le mot du
+  moteur. Un rapport repris par une autre formule s'y écrit en quotient (n dans MN,y,Rd, npl dans Cyy et Czy, les
+  renvois « η… = … (§ n) ») ; η1 et η2 de (7.2), n et npl s'écrivent sans leur valeur. L'information
+  « η₁ plastique (classe 1, variante) » est omise ; la réserve « n_pl avec γM0 » reste, sans ses valeurs. La note avec
+  les taux et l'écran ne changent pas.
 - **Preuves** : `tests/test_note_profil.py` (réécrit : parité écran / note sur 27 états, lignes dessinées, taux,
   alertes, note sans les taux, refus, sonde du navigateur, 7 mutations), `tests/test_note_a3.py` § 11, la section
   « choix de profilé » de `tests/test_note_a3_substitutions.py` (76 cas : 626 développements, 3 082 substitutions
