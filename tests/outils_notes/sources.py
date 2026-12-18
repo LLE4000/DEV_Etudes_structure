@@ -72,10 +72,12 @@ PARAMS_CHEMIN = ("chemin", "path", "output_path")
 
 
 def sans_chemin(fn, args, kwargs, ote=0):
-    """Les entrées d'un appel de ``fn`` où chaque paramètre de SORTIE (``PARAMS_CHEMIN``) vaut None, comme au rendu —
-    ``ote`` : le nombre de premiers paramètres que ``args`` ne porte pas (la sonde ne copie pas ``T`` des notes A3 des
-    assemblages). Les entrées telles quelles quand la signature ne se lit pas (lot DH, étape 3, reliquat 7 : le chemin
-    d'un fichier temporaire tiré au hasard renommait 58 documents à chaque corpus complet)."""
+    """Les entrées d'un appel de ``fn`` où chaque paramètre de SORTIE (``PARAMS_CHEMIN``) vaut None, comme au rendu : le
+    fichier où une suite fait écrire la note ne la nomme pas (lot DH, étape 3, reliquat 7 : le chemin d'un fichier
+    temporaire tiré au hasard renommait 58 entrées, 107 documents, à chaque corpus complet). Deux appels qui ne diffèrent
+    que par lui sont le MÊME document (la sonde garde le premier : ``sonde.relever``), rendu à l'identique. ``ote`` : le
+    nombre de premiers paramètres que ``args`` ne porte pas (la sonde ne copie pas ``T`` des notes A3 des assemblages).
+    Les entrées telles quelles quand la signature ne se lit pas."""
     import inspect
     try:
         ps = list(inspect.signature(fn).parameters.values())[ote:]
@@ -119,7 +121,7 @@ def neutre(cible, args, kwargs, fn=None, ote=0):
     faits de toute façon : deux appels qui ne diffèrent que par elle sont le même document) ; les dates d'AUJOURD'HUI
     lues comme « JOUR » (un objet date, ou la date du jour écrite « 16/12/2026 », « 2026-12-16 », « 16.12.2026 ») — le
     nom d'un document ne change pas d'un jour à l'autre ; les paramètres de SORTIE de ``fn`` (le générateur appelé,
-    quand la sonde le connaît) à None (``sans_chemin``) — ni d'un fichier temporaire à l'autre."""
+    quand la sonde le connaît) à None (``sans_chemin``), comme au rendu — ni d'un fichier temporaire à l'autre."""
     import datetime as _dt
     if fn is not None:
         args, kwargs = sans_chemin(fn, args, kwargs, ote)

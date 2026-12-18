@@ -16,9 +16,9 @@ L'empreinte d'une entrée ne dépend pas du jour : les dates d'« aujourd'hui »
 « 16/12/2026 » par le code du site) y sont lues comme la date figée du corpus (``sources.neutre``). (La date n'est pas
 figée pendant que la suite joue : remplacer les classes de ``datetime`` arrête une suite qui charge Streamlit —
 test_assemblages_note s'arrêtait sans relevé.) Ni du fichier où la suite fait écrire la note (lot DH, étape 3, reliquat 7) :
-les paramètres de SORTIE du générateur (``sources.PARAMS_CHEMIN`` : ``chemin``, ``path``, ``output_path``) n'y entrent
-pas — le rendu les met à None de toute façon ; un fichier temporaire tiré au hasard renommait 58 entrées (107 documents)
-à chaque corpus complet.
+les paramètres de SORTIE du générateur (``sources.PARAMS_CHEMIN`` : ``chemin``, ``path``, ``output_path``) y valent
+None, comme au rendu (``sources.sans_chemin``). Un fichier temporaire tiré au hasard renommait 58 entrées (107 documents)
+à chaque corpus complet ; deux appels qui ne diffèrent que par lui sont désormais le même document (un « doublon »).
 
 Le relevé dit aussi, pour la garde du corpus, le CODE de fin de la suite (0, le code de son ``sys.exit``, ou l'exception
 qui l'a arrêtée) et les fichiers du dépôt qu'elle a CHARGÉS (``fichiers``)."""
@@ -41,7 +41,7 @@ os.chdir(RACINE)
 
 from outils_notes import sources as CO  # noqa: E402
 
-ENTREES, ERREURS, _VUES, _PAR_ORIGINE = [], [], set(), {}
+ENTREES, ERREURS, _VUES, _PAR_ORIGINE, _APPELS = [], [], set(), {}, set()
 _LOCAL = threading.local()
 SOURCE = None                 # le fichier de la suite jouée (pour l'origine)
 
@@ -62,23 +62,31 @@ def relever(genre, cible, a3, args, kwargs, nom=None, ident=None, module_appelan
     try:
         b = pickle.dumps((args, kwargs), protocol=4)
         bn = pickle.dumps(CO.neutre(cible, tuple(args), kwargs, fn, ote), protocol=4)
+        ba = pickle.dumps(CO.neutre(cible, tuple(args), kwargs), protocol=4)
     except Exception as err:  # noqa: BLE001
         ERREURS.append((genre, cible, repr(err)[:200]))
         return None
-    emp = hashlib.sha1((cible + "|" + (module_appelant or "")).encode() + bn).hexdigest()
-    # l'origine compte CHAQUE appel de la ligne, doublon compris (lot DH, étape 3) : celle d'un document ne dépend pas de
-    # ce qu'un appel précédent de la même ligne soit le même document que lui
-    base = f"{os.path.basename(SOURCE or '?')[:-3]}:{_origine()}"
-    k = _PAR_ORIGINE.get(base, 0)
-    _PAR_ORIGINE[base] = k + 1
-    if emp in _VUES:
+    tete = (cible + "|" + (module_appelant or "")).encode()
+    emp = hashlib.sha1(tete + bn).hexdigest()
+    # l'ORIGINE compte les APPELS distincts de la ligne, fichier de sortie compris (comme avant l'étape 3 : un appel
+    # extérieur retiré parce qu'il a fait une note A3 s'oublie, ``_envelopper``) : un appel qui ne diffère d'un autre que
+    # par son fichier de sortie est le même DOCUMENT (un doublon, pas relevé), mais il reste un appel de la ligne —
+    # l'origine des documents qui suivent ne change pas
+    appel = hashlib.sha1(tete + ba).hexdigest()
+    base = k = None
+    if appel not in _APPELS:
+        _APPELS.add(appel)
+        base = f"{os.path.basename(SOURCE or '?')[:-3]}:{_origine()}"
+        k = _PAR_ORIGINE.get(base, 0)
+        _PAR_ORIGINE[base] = k + 1
+    if emp in _VUES or base is None:
         return "doublon"
     _VUES.add(emp)
     origine = base + (f"#{k}" if k else "")
     if ident is None:
         ident = CO.nom_document(os.path.basename(SOURCE or "?")[:-3], genre, emp)
     ENTREES.append(dict(id=ident, genre=genre, cible=cible, a3=a3, args=b, nom=nom, empreinte=emp, origine=origine,
-                        module_appelant=module_appelant, source=os.path.basename(SOURCE or "?")))
+                        module_appelant=module_appelant, source=os.path.basename(SOURCE or "?"), appel=appel))
     return "ajoutée"
 
 
@@ -120,6 +128,7 @@ def _envelopper(genre, module, attr, a3):
             if cadre["a3"] and etat == "ajoutée" and a3 != CO.DOCUMENT:
                 perdu = ENTREES.pop(n0)
                 _VUES.discard(perdu["empreinte"])
+                _APPELS.discard(perdu["appel"])
 
     setattr(porteur, parts[-1], enveloppe)
 
