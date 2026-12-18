@@ -404,7 +404,7 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
                        f"a = {saisie(c.gorge)}, l = {saisie(L)} mm)")
             else:
                 msg = (f"{c.nom} : ne compte pas (gorge ≥ {saisie(A_MIN)} mm et l_eff ≥ max(30 mm ; 6a) exigés ; "
-                       f"a = {saisie(c.gorge)}, l_eff = {ecart(c.l_eff, max(30.0, 6.0 * c.gorge))} mm)")
+                       f"a = {ecart(c.gorge, A_MIN)}, l_eff = {ecart(c.l_eff, max(30.0, 6.0 * c.gorge))} mm)")
             out["messages"].append(msg)
             exclus.append({"nom": nom, "a": c.gorge, "pleine": c.pleine, "message": msg})
     t_min = (built.get("pieces") or {}).get("t_min")

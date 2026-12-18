@@ -80,6 +80,9 @@ def _ecriture():
            (A.saisie(37.5), "37,5"), (A.saisie(100.125), "100,125"), (A.saisie(-20.0), "−20"), (A.saisie(6.0), "6"),
            (A.ecart(29.996, 30.0), "29,996"), (A.ecart(27.5, 30.0), "27,5"), (A.ecart(30.0, 30.0), "30"),
            (A.ecart(2.125, 3.0), "2,125"), (A.ecart(30.0004, 30.0), "30,0004"),
+           # (constat de relecture du 18/12/2026) six décimales ne départagent pas une gorge tapée 2,9999999 de 3 : jamais
+           # « 3,000000 mm < 3 mm » — les décimales qui les départagent
+           (A.ecart(2.9999999, 3.0), "2,9999999"), (A.ecart(29.99999995, 30.0), "29,9999999"),
            (A.signee(5.5), "+5,5"), (A.signee(-3.25), "−3,25"), (A.signee(9.0), "+9")]
     faux = [(i, vu, att) for i, (vu, att) in enumerate(cas) if vu != att]
     chk("l'écriture du moteur des soudures (affichage) : le signe « − » posé une fois, jamais « −0 » ; une saisie telle que "

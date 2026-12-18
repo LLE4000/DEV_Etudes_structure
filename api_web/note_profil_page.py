@@ -252,7 +252,7 @@ def propre(h: str, norme: str = "") -> str:
 # la source de Mcr, selon ce que le moteur a RETENU (audit du 28/11/2026, BSF-02 des formules de stabilité) ; le
 # solveur, quand la formule (E.1) est hors domaine : la ligne sous Mcr de son chapitre (``developpement.LIGNE_SOLVEUR``)
 MOT_MCR_FORMULE = "Mcr : formule (E.1) de l'annexe E ANB, tronçon par tronçon."
-MOT_MCR_SOLVEUR = "Mcr : solveur du module (moments réels, hauteur des charges, maintiens)."
+MOT_MCR_SOLVEUR = "Mcr : solveur de déversement (moments réels, hauteur des charges, maintiens)."
 
 
 def propres_ec3(el: Dict, x: Dict) -> List[str]:

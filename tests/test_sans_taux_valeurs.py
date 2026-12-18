@@ -132,6 +132,18 @@ CAS_FORME = [
      ([], (449, 429, 456, "57"), (505, 429, 524, "0,7515"), (543, 429, 559, "2,236"), (736, 429, 745, "OK")), []),
     ("un renvoi « η1 = 0,459 (§ 6) »", ([], (418, 128, 500, "η1 = 0,459 (§ 6)")), [("forme", "0,459")]),
     ("une ligne de calcul « η2 = FEd/FRd = … = 0,3712 »", ([], *_ROW_ETA2), [("forme", "0,3712")]),
+    # (constat de relecture du 18/12/2026) la ligne de somme de (7.2) écrite par sa valeur, SEULE (sans « η1 = … » au-dessus
+    # pour la trahir) ; puis après une interaction finie par « ≤ 1 » : la forme la voit par sa tête
+    ("la ligne de somme de (7.2) seule, « η2 + 0,8·η1 = … » puis « = 0,4319 »",
+     ([], (31, 800, 90, "η2 + 0,8·η1 = η2 + 0,8·η1"), (184, 800, 330, "= 119,6/322,2 + 0,8 × 46,32 × 10³/(388,7 × 235/1)"),
+      (327, 800, 353, "= 0,4319")), [("forme", "0,4319")]),
+    ("… après une interaction finie par « ≤ 1 »",
+     ([], (31, 780, 90, "Σ = NEd/(χy·NRk/γM1) + kyy·My,Ed/(χLT·My,Rk/γM1)"), (327, 780, 353, "≤ 1"),
+      (31, 800, 90, "η2 + 0,8·η1 = η2 + 0,8·η1"), (184, 800, 330, "= 119,6/322,2 + 0,8 × 46,32 × 10³/(388,7 × 235/1)"),
+      (327, 800, 353, "= 0,4319")), [("forme", "0,4319")]),
+    ("la même ligne de somme écrite sans sa valeur (« ≤ 1,4 ») : rien",
+     ([], (31, 800, 90, "η2 + 0,8·η1 = η2 + 0,8·η1"), (184, 800, 330, "= 119,6/322,2 + 0,8 × 46,32 × 10³/(388,7 × 235/1)"),
+      (327, 800, 353, "≤ 1,4")), []),
     ("la même ligne sans son résultat (la note sans les taux) : rien", ([], *_ROW_ETA2[:2]), []),
     ("« 72·ε/η = 58,6 » (une limite) et « η = 1,2 » (le coefficient de l'âme) ne sont pas des rapports",
      ([], (31, 128, 300, "Âme : hw/tw = 46,9 ≤ 72·ε/η = 58,6 ; η = 1,2")), []),

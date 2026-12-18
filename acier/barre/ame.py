@@ -89,7 +89,7 @@ HYP_APPUI_AME = "Appui par l'âme, âme élancée : raidisseur d'appui requis (�
 # (lot C, C5, reprise) les soudures des raidisseurs proposés : dites dans les hypothèses de l'âme, que « Tout le calcul » de
 # l'écran montre (R1) ; la note les dit UNE fois, dans « Ce que la note ne vérifie pas » (profil_mots.LIMITES), et retire
 # cette ligne de la tête de l'âme (note_profil.ame)
-HYP_SOUDURES = "Soudures des raidisseurs : non vérifiées, hors du module (EN 1993-1-8)."
+HYP_SOUDURES = "Soudures des raidisseurs : non vérifiées ici, à vérifier par ailleurs (EN 1993-1-8)."
 
 
 def raidisseur_tenu(libres: Sequence[str]) -> str:
@@ -418,7 +418,7 @@ def sans_maintien(cotes: Sequence[str], taux: float, ligne: bool = False) -> str
 
 
 # η₁ de l'interaction (7.2), dit dans l'hypothèse du bloc : la DÉCISION BUREAU n° 1 lue dans la table (acier/barre/parametres.py)
-ETA1_HYP = {"elastique": "η₁ élastique", "plastique": "η₁ plastique en classes 1 et 2 (décision du bureau)"}
+ETA1_HYP = {"elastique": "η₁ élastique", "plastique": "η₁ plastique en classes 1 et 2 (variante choisie dans la table)"}
 DECISION_IMPOSSIBLE = "Décision impossible : "         # le début de la raison d'une décision impossible (api_web/profil_mots le lit)
 
 
@@ -515,7 +515,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
     ap = b["appuis"]
     genres = {x["type"] for x in (sols[0].appuis if sols else [])}
     if genres - {"appui"}:
-        hyp.append("Encastrement : un assemblage, hors du module — aucune force concentrée n'y est vérifiée.")
+        hyp.append("Encastrement : un assemblage, à vérifier par ailleurs — aucune force concentrée n'y est vérifiée.")
     if "appui" in genres and ap["mode"] == "poses":
         if any(ap.get("detail") or []):                 # (lot C) s_s, c et contact saisis appui par appui : le lieu les dit
             hyp.append("Barre posée sur ses appuis : longueur d'appui et débord saisis appui par appui.")
@@ -542,7 +542,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
             f = forces(L, b["niveau"], sols, C.facteurs)
             if f["soulevement"] > 0:
                 alertes.setdefault(f"soulevement_{L['base']}", {"code": f"soulevement_{L['base']}", "niveau": "info",
-                                                                "message": f"{L['nom']} : réaction de soulèvement ({C.nom}) — ancrage hors du module."})
+                                                                "message": f"{L['nom']} : réaction de soulèvement ({C.nom}) — ancrage à vérifier par ailleurs."})
             if f["haut"] > 0 or f["bas"] > 0:
                 e = C.lire(L["x"])
                 Ms = e["M_g"] if abs(e["M_g"]) >= abs(e["M_d"]) else e["M_d"]

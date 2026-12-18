@@ -290,7 +290,7 @@ def main() -> int:
     pro = NP.propres_ec3(heb, ec)
     ec_s = MO.verifier(dict(heb, parametres={"mcr_retenu": "solveur"}))["methodes"]["ec3"]
     pro_s = NP.propres_ec3(heb, ec_s)
-    chk("BSF-02 (stabilité) : HEB 200, ψ = 0, formule retenue (543,1 kN·m) — avant : la note écrit « M_cr : solveur du module » ; "
+    chk("BSF-02 (stabilité) : HEB 200, ψ = 0, formule retenue (543,1 kN·m) — avant : la note écrit « M_cr : solveur » ; "
         "après : « formule (E.1) … solveur affiché » ; réglage « solveur » : la ligne du solveur",
         ec["grandeurs"]["deversement"]["mcr"]["retenu"] == "annexe_E" and NP.MOT_MCR_FORMULE in pro and NP.MOT_MCR_SOLVEUR not in pro
         and NP.MOT_MCR_SOLVEUR in pro_s and NP.MOT_MCR_FORMULE not in pro_s, (pro, pro_s))

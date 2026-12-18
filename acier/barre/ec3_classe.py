@@ -85,7 +85,7 @@ def parois(s: Dict) -> List[Dict]:
         if not all(s.get(k) for k in ("d", "t")):
             raise Refus("d, t manquent : la classe d'un tube rond en dépend")
         return [{"role": "tube", "nom": "paroi", "type": "tube", "t": s["t"], "c_t": s["d"] / s["t"], "c": s["d"], "n": 1}]
-    raise NonCouvert("Cornière, U ou té : hors du module (compression simple : module Flambement).")
+    raise NonCouvert("Cornière, U ou té : non couverts ici (en compression simple : le flambement).")
 
 
 def alpha_psi(N: float, c: float, t_ames: float, A: float, fy: float) -> Tuple[float, float]:
@@ -243,7 +243,7 @@ def aire_efficace(s: Dict, eps) -> Dict:
     out = []
     for p in parois(s):
         if p["type"] == "tube":
-            raise NonCouvert("Tube rond de classe 4 : EN 1993-1-6, hors du module.")
+            raise NonCouvert("Tube rond de classe 4 : EN 1993-1-6, non couvert ici.")
         p = dict(p)
         interne = p["type"] == "interne"
         ks = 4.0 if interne else K_SIGMA_CONSOLE

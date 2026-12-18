@@ -67,6 +67,12 @@ _REPERES = [
     ("repère interne : chemin de fichier", re.compile(r"(?<![\w/])[\w-]+(?:/[\w-]+)+\.py\b")),
     ("repère interne : cellule de classeur",
      re.compile(r"\bclasseur(?:\s+[A-Z]{1,3}\d{1,5})+\b|\bcellules?\s+[A-Z]{1,3}\d{1,5}\b")),
+    # (constat de relecture du 18/12/2026 : le choix de profilé écrivait « (DÉCISION BUREAU n° 4 : § 6.3.2.3 décide) »,
+    #  « Pour information (décision du bureau n° 3, non retenue) » ; un refus des soudures, « l'écran Streamlit » — la
+    #  décision s'écrit dans la doc du module, jamais à l'écran ni dans une note)
+    ("repère interne « décision du bureau »", re.compile(r"\bd[ée]cisions?\s+(?:du\s+)?bureau\b", re.I)),
+    ("repère interne « brief »", re.compile(r"\bbrief\b", re.I)),
+    ("repère interne « l'écran Streamlit »", re.compile(r"\bStreamlit\b", re.I)),
 ]
 _NORMES = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u00a0": " ", "\u202f": " ",
                          "\u2009": " ", "\u2007": " "})
@@ -250,6 +256,10 @@ _ETA = re.compile(r"(?<![^\s(;])η[\w,′]+?\s*=\s*(?P<v>" + _NOMBRE + r")(?![\d
 _SEUL = re.compile(r"^(?P<v>" + _NOMBRE + r")$")
 _RESULTAT = re.compile(r"^=\s*(?P<v>" + _NOMBRE + r")(?![\d,])")
 _TETE = re.compile(r"^(?P<sym>[^\s=]{1,30}?)\s=\s")
+# (constat de relecture du 18/12/2026) la tête d'une rangée de SOMME de rapports — « η2 + 0,8·η1 = … » (7.2), « Σ = … » :
+# son symbole a des espaces ; sans lui, la recherche remontait la colonne et ne trouvait la somme que par la ligne d'AU-DESSUS
+_TETE_SOMME = re.compile(r"^(?P<sym>(?:η[\w,′]*|Σ)(?:\s*[+−]\s*(?:[\d,]+·)?η[\w,′]*)+|Σ)\s=\s")
+_SOMME_SYMBOLE = re.compile(r"(?:η[\w,′]*|Σ)(?:\s*[+−]\s*(?:[\d,]+·)?η[\w,′]*)+|Σ")
 _SYMBOLE_AVANT = re.compile(r"(?:^|[\s(;·])(?P<sym>[^\s=;()·]{1,30})\s*=\s*$")
 _DERNIER_MOT = re.compile(r"(?:^|[\s·;])(?P<sym>[^\W\d][^\s=;()·]{0,29})\s*$")
 _ETA_SYMBOLE = re.compile(r"η[\w,′]+")
@@ -309,7 +319,7 @@ def symbole_de_rangee(L, r):
         if k and any(x[2] > r[0] + 0.5 and x[0] < r[2] + 2 for x in ici):
             return None
         for x in sorted((x for x in ici if x is not r and x[2] <= r[0] + 0.5 and x[0] >= bord), key=lambda x: x[0]):
-            m = _TETE.match(normaliser(x[4]))
+            m = _TETE_SOMME.match(normaliser(x[4])) or _TETE.match(normaliser(x[4]))
             if m:
                 return m.group("sym")
         haut = [x[1] for x in L.entre(y - pas, y - tol - 1e-9) if x[2] <= r[0] + 0.5 and x[0] >= bord]
@@ -424,7 +434,7 @@ def par_forme(L, r, t):
     m = _RESULTAT.match(t)
     if m and t[m.end():].strip() == "":
         s = symbole_de_rangee(L, r)
-        if s and _ETA_SYMBOLE.fullmatch(s):
+        if s and (_ETA_SYMBOLE.fullmatch(s) or _SOMME_SYMBOLE.fullmatch(s)):
             out.append((m.start("v"), m.end("v"), "η… = nombre"))
     return out
 

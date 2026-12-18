@@ -383,9 +383,11 @@ def controles():
     # D["variante"], la clé de B3 pour la variante (0,4 ; 0,75) du couple — l'hypothèse d'un PRS « soudée équivalente »
     # disait alors « variante de l'ANB:2018 ». Une écriture, D["information"] ; D["variante"] reste un booléen)
     hyp_d = [h for h in rd["hypotheses"] if h.startswith("Déversement : tronçon")]
-    c("intégration du lot B — PRS : l'autre méthode a UNE écriture (D[\"information\"], DÉCISION BUREAU n° 10 dans sa source) ; la variante "
-      "(0,4 ; 0,75) du couple reste un booléen, non appliquée : l'hypothèse d'un PRS « soudée équivalente » dit « (ANB:2018, 6.3.2.3(1)) »",
-      Dd["variante"] is False and "n° 10" in Dd["information"]["source"]
+    # (constat de relecture du 18/12/2026 : la source ne porte plus le numéro de la décision du bureau — n° 10 pour un I soudé,
+    #  écrit dans docs/acier/BARRES_ACIER.md ; le moteur NOMME la méthode retenue, « retenue »)
+    c("intégration du lot B — PRS : l'autre méthode a UNE écriture (D[\"information\"], la méthode RETENUE nommée : « § 6.3.2.3 retenu ») ; la "
+      "variante (0,4 ; 0,75) du couple reste un booléen, non appliquée : l'hypothèse d'un PRS « soudée équivalente » dit « (ANB:2018, 6.3.2.3(1)) »",
+      Dd["variante"] is False and Dd["information"].get("retenue") == "§ 6.3.2.3" and "(§ 6.3.2.3 retenu)" in Dd["information"]["source"]
       and len(hyp_d) == 1 and "§ 6.3.2.3, courbe c" in hyp_d[0] and hyp_d[0].endswith("(ANB:2018, 6.3.2.3(1)).") and "variante" not in hyp_d[0],
       (Dd.get("variante"), Dd.get("information"), hyp_d))
     # (intégration du lot B, point 17) la variante (0,4 ; 0,75) du couple demandée et admise (un maintien négligé) pour un PRS
@@ -965,8 +967,8 @@ MUTATIONS = [
     ("ec3_deversement", "intégration, point 17 — le couple de l'information tu (la variante prise sans le dire)",
      'if info["variante"] else ""', 'if False else ""'),
     ("ec3_deversement", "intégration, point 17 — l'information marquée sans variante", '"variante": autre_variante,', '"variante": False,'),
-    ("ec3_deversement", "intégration — la source de l'autre méthode d'un PRS : DÉCISION BUREAU n° 4", "DÉCISION BUREAU n° {10 if famille == 'soude' else 4}",
-     "DÉCISION BUREAU n° 4"),
+    ("ec3_deversement", "intégration — l'autre méthode d'un PRS : la méthode RETENUE que le moteur nomme", '"retenue": methode,',
+     '"retenue": m_,'),
     ("ec3_deversement", "PRS sans bords saisis : courbes d'un laminé", '        famille = "soude" if (s["fabrication"] in SOUDES or SE.soude(s)) else "lamine"',
      '        famille = "soude" if s["fabrication"] in SOUDES else "lamine"'),
     ("ec3_deversement", "moment négatif d'un PRS monosymétrique pris positif", "    signe = -1.0 if (PR.monosymetrique(s) and d.get(\"semelle_comprimee\") == PR.BAS) else 1.0", "    signe = 1.0"),

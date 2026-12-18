@@ -382,7 +382,7 @@ def _reprise(reprises: List) -> Texte:
 # tests/test_note_a3_relecture.py § 16 la lie au moteur) : la note dit, SOUS Mcr, d'où vient λcr — une ligne au lieu du
 # message et de l'hypothèse « Mcr : solveur du module »
 MOT_HORS_DOMAINE = "Formule hors domaine : solveur."
-LIGNE_SOLVEUR = ("λcr : solveur de déversement du module (moments réels, hauteur des charges, maintiens) ; formule (E.1) de "
+LIGNE_SOLVEUR = ("λcr : solveur de déversement (moments réels, hauteur des charges, maintiens) ; formule (E.1) de "
                  "l'annexe E ANB hors domaine.")
 NON_SAISIS = "Non saisis"         # le début du message du moteur qui donne la borne prudente d'un lieu bloqué (``ame``)
 

@@ -358,13 +358,15 @@ def controles():
       and texte(PR.ecart_txt(cis)) in fc and "le taux le plus fort" not in r2["resultat"] and "sujets" not in texte(bc)
       and "ELS : contraintes de service ≤ f y /s ; EC3 : efforts pondérés ≤ résistances." in fc, (texte(bc)[:300], fc[:300]))
     fe = texte(fenetre(r2["volets"], "s2"))
-    c("6. « Tout le calcul » de l'Eurocode 3 (R2) : « § 6.3.2.2 pour information : M_b,Rd = …, taux … % (DÉCISION BUREAU n° 4 : … décide) »",
-      re.search(r"Pour information § 6\.3\.2\.2 pour information : M b,Rd = \d+,\d kN·m, taux \d+(,\d)? % \(DÉCISION BUREAU n° 4 : § 6\.3\.2\.3 décide\)\.",
+    # (constat de relecture du 18/12/2026 : sans le numéro de la décision du bureau — « (§ 6.3.2.3 retenu) », la méthode que
+    #  le moteur nomme ; avant : « (DÉCISION BUREAU n° 4 : § 6.3.2.3 décide) »)
+    c("6. « Tout le calcul » de l'Eurocode 3 (R2) : « § 6.3.2.2 pour information : M_b,Rd = …, taux … % (§ 6.3.2.3 retenu) »",
+      re.search(r"Pour information § 6\.3\.2\.2 pour information : M b,Rd = \d+,\d kN·m, taux \d+(,\d)? % \(§ 6\.3\.2\.3 retenu\)\.",
                 fe) is not None, fe[-400:])
     rV = suite(("mode", "efforts"), ("efforts/service/Vy", "20"), ("efforts/elu/Vy", "30"), ("efforts/service/Mz", "2"), ("efforts/elu/Mz", "3"))
     fV = texte(fenetre(rV["volets"], "s2"))
-    c("6. … V_y sur un laminé : la variante de la décision n° 3, une ligne (A_v,y = A − h_w·t_w, V_pl,y,Rd, taux)",
-      re.search(r"Pour information \(décision du bureau n° 3, non retenue\) : A v,y = A − h w ·t w = [\d ]+,\d mm², V pl,y,Rd = [\d ]+,\d kN, taux", fV)
+    c("6. … V_y sur un laminé : la variante non retenue de A_v,y, une ligne (A_v,y = A − h_w·t_w, V_pl,y,Rd, taux)",
+      re.search(r"Pour information \(variante non retenue\) : A v,y = A − h w ·t w = [\d ]+,\d mm², V pl,y,Rd = [\d ]+,\d kN, taux", fV)
       is not None, fV[-400:])
     rG = suite(("mode", "efforts"), ("parametres/gamma_M1", "1,1"), ("efforts/service/N", "200"), ("efforts/service/My", "20"),
                ("efforts/elu/N", "300"), ("efforts/elu/My", "30"))
@@ -516,6 +518,67 @@ MUTATIONS = [
 ]
 
 
+# ====================================================================== 9. les repères internes de l'écran
+# (constat de relecture du 18/12/2026 ; décision du bureau du 16/12/2026 : les repères internes sortent, le sens reste) Ce
+# que l'œil lit à l'écran du choix de profilé — chaque pas des cas de référence, et un poteau en flexion déviée avec un
+# effort tranchant d'axe faible (« ppMz », A_v,y et sa variante) — est lu par les motifs du JUGE COMMUN des notes
+# (tests/outils_notes/juge_sans_taux.regle, IMPORTÉ, jamais recopié). Avant : « (DÉCISION BUREAU n° 4 : § 6.3.2.3
+# décide) » dans « tout le calcul » de chaque cas Eurocode 3 ; « Pour information (décision du bureau n° 3, non
+# retenue) : A v,y = … » ; « A v,y = 2·b·t f : I ou H laminé, décision du bureau (défaut ; …) ».
+PPMZ = [{"action": "modifier", "chemin": ["efforts", "service", "Mz"], "valeur": "4"},
+        {"action": "modifier", "chemin": ["efforts", "elu", "Mz"], "valeur": "6,125"},
+        {"action": "modifier", "chemin": ["efforts", "service", "Vy"], "valeur": "2"},
+        {"action": "modifier", "chemin": ["efforts", "elu", "Vy"], "valeur": "3,125"}]
+
+
+def reponses_ecran(seulement_ppmz=False):
+    """[(nom, réponse)] : chaque pas des cas de référence du choix de profilé, puis le poteau en flexion déviée."""
+    sys.path.insert(0, os.path.join(RACINE, "tests"))
+    from outils_gardes import rejeu as RJ
+    M_ = RJ.cas_reference()
+    out = []
+    for c in M_.CAS.get("profil", []):
+        if seulement_ppmz and not c["nom"].startswith("poteau-poutre en efforts imposés"):
+            continue
+        _e, rep, reps = RJ.rejouer("profil", c["pas"] + (PPMZ if c["nom"].startswith("poteau-poutre en efforts imposés") else []))
+        out += [(c["nom"][:60], r) for r in reps if r is not None and r.get("ok")]
+    return out
+
+
+def reperes_ecran(reponses):
+    """[(cas, surface, motif, texte)] : chaque repère interne lu à l'écran."""
+    sys.path.insert(0, os.path.join(RACINE, "tests"))
+    from outils_gardes import rejeu as RJ
+    from outils_notes import juge_sans_taux as JST
+    out = []
+    for nom, rep in reponses:
+        for _ch, surf, t in RJ.lus(rep):
+            out += [(nom, surf, m, (t or "")[:140]) for m in JST.regle(t or "")]
+    return out
+
+
+def reperes_internes():
+    reps = reponses_ecran()
+    vus = reperes_ecran(reps)
+    avy = any("Pour information (variante non retenue) : A v,y" in t or "Pour information (variante non retenue) : A_v,y" in t
+              for _n, r in reps for _c, _s, t in __import__("outils_gardes.rejeu", fromlist=["lus"]).lus(r))
+    chk(f"K2.6 · l'écran du choix de profilé ne porte aucun repère interne ({len(reps)} réponses lues : les cas de référence, "
+        "le poteau en flexion déviée) : « (§ 6.3.2.3 retenu) », « Pour information (variante non retenue) »", not vus and avy,
+        (vus[:6], avy))
+    # mutation : la variante de A_v,y écrite comme avant, avec le numéro de la décision du bureau — le contrôle rougit
+    from acier.barre import ec3_section as ES
+    vrai = dict(ES.MSG_AVY_VARIANTE)
+    try:
+        for k in ES.MSG_AVY_VARIANTE:
+            ES.MSG_AVY_VARIANTE[k] = ES.MSG_AVY_VARIANTE[k].replace("(variante non retenue)", "(décision du bureau n° 3, non retenue)")
+        rouges = reperes_ecran(reponses_ecran(seulement_ppmz=True))
+    finally:
+        ES.MSG_AVY_VARIANTE.clear()
+        ES.MSG_AVY_VARIANTE.update(vrai)
+    chk(f"mutation « décision du bureau n° 3 » remise dans la variante de A_v,y : le contrôle K2.6 rougit ({len(rouges)})",
+        any(m == "repère interne « décision du bureau »" for _n, _s, m, _t in rouges), rouges[:3])
+
+
 def main():
     print("== 1 à 7. contrôles")
     for nom, ok, info in controles():
@@ -528,6 +591,8 @@ def main():
         else:
             chk(f"mutation « {nom} » ({nom_mod}) : {len(rouges)} contrôle(s) rougissent", bool(rouges), "AUCUN contrôle ne rougit")
     chk("après les mutations, les modules sont rendus : les contrôles repassent tous", all(ok for _, ok, _ in controles()))
+    print("== 9. les repères internes de l'écran (constat de relecture du 18/12/2026)")
+    reperes_internes()
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
         print("   -", nom, "|", str(info)[:300])

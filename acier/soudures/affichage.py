@@ -71,14 +71,25 @@ def saisie(x: float, dec: int = 3) -> str:
     return signe(nb(x, dec))
 
 
+DECIMALES_ECART = 10                  # au plus : au-delà, la comparaison du moteur les tient pour égales (1e-9 près)
+
+
 def ecart(x: float, limite: float) -> str:
     """Une valeur COMPARÉE à ``limite`` : écrite comme une saisie (``saisie``), sauf quand cette écriture tombe sur celle de
     la limite alors que la valeur ne l'est pas — alors avec les décimales qui les départagent (``acier.formats.f_ecart``) :
-    « 29,996 » contre 30, jamais « 30 » ; « 27,5 » contre 30."""
+    « 29,996 » contre 30, jamais « 30 » ; « 27,5 » contre 30. Quand six décimales ne les départagent pas encore (une gorge
+    tapée 2,9999999 mm contre 3 mm : ``f_ecart`` écrivait « 3,000000 mm < 3 mm »), les décimales qui les départagent,
+    jusqu'à ``DECIMALES_ECART`` (constat de relecture du 18/12/2026 : jamais « a < a »)."""
     s = saisie(x)
     if x is None or limite is None or x == limite or s != saisie(limite):
         return s
-    return signe(f_ecart(x, limite))
+    e = signe(f_ecart(x, limite))
+    if e.replace("−", "-") != F(limite, 6) and e.replace("−", "-") != F(x, 6):
+        return e
+    for n in range(7, DECIMALES_ECART + 1):
+        if F(x, n) != F(limite, n):
+            return signe(F(x, n))
+    return e
 
 
 def signee(x: float, dec: int = 2) -> str:

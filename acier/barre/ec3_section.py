@@ -258,13 +258,13 @@ FAMILLES_AVY_MIN = ("IPN",)
 # A_v,y d'un I : la règle prise (``aires_cisaillement``, clé « regle_y ») et le message qui la dit
 AVY_SOUDE, AVY_LAMINE, AVY_MIN, AVY_LAMINE_VARIANTE = "soude", "lamine", "minimum", "lamine_variante"
 MSG_AVY = {AVY_SOUDE: "A_v,y = A − h_w·t_w : section soudée (EN 1993-1-1 § 6.2.6(3) e)).",
-           AVY_LAMINE_VARIANTE: "A_v,y = A − h_w·t_w : I ou H laminé, variante choisie dans la table (décision du bureau n° 3).",
-           AVY_LAMINE: "A_v,y = 2·b·t_f : I ou H laminé, décision du bureau (défaut ; EN 1993-1-1:2022 § 8.2.6(3)b)).",
+           AVY_LAMINE_VARIANTE: "A_v,y = A − h_w·t_w : I ou H laminé, variante choisie dans la table.",
+           AVY_LAMINE: "A_v,y = 2·b·t_f : I ou H laminé (défaut ; EN 1993-1-1:2022 § 8.2.6(3)b)).",
            AVY_MIN: "A_v,y = min(2·b·t_f ; A − h_w·t_w) : IPN, côté sûr (comme pour les U)."}
 # (lot C, C1b, reprise) la VARIANTE de la décision n° 3 (``grandeurs["A_v_variante"]``) : la règle NON retenue, rendue pour
 # information — son propre texte, jamais celui de la règle prise (MSG_AVY dirait « choisie dans la table » à tort)
-MSG_AVY_VARIANTE = {AVY_LAMINE_VARIANTE: "Pour information (décision du bureau n° 3, non retenue) : A_v,y = A − h_w·t_w.",
-                    AVY_LAMINE: "Pour information (décision du bureau n° 3, non retenue) : A_v,y = 2·b·t_f."}
+MSG_AVY_VARIANTE = {AVY_LAMINE_VARIANTE: "Pour information (variante non retenue) : A_v,y = A − h_w·t_w.",
+                    AVY_LAMINE: "Pour information (variante non retenue) : A_v,y = 2·b·t_f."}
 
 
 def _eps_paroi(J: Journal, p: Dict, eps_calcul: float) -> str:

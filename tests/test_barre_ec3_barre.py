@@ -828,7 +828,7 @@ def controles(M=None):
     for zg in (0.0, 150.0):
         I_ = r3(zg)["grandeurs"]["deversement"]["information"]
         info.append((I_["methode"], I_["courbe"], round(I_["chi_LT"], 4), round(I_["M_b_Rd"] / 1e6, 2), round(I_["taux"], 3)))
-    c("R3, § 6.3.2.2 pour information (courbe a du tableau 6.4, DÉCISION BUREAU n° 4 : le § 6.3.2.3 décide) : centre de cisaillement "
+    c("R3, § 6.3.2.2 pour information (courbe a du tableau 6.4 ; le § 6.3.2.3 est retenu) : centre de cisaillement "
       "0,5838 / 86,22 kN·m / 0,797 ; semelle haute 0,4687 / 69,21 kN·m / 0,993",
       info == [("§ 6.3.2.2", "a", 0.5838, 86.22, 0.797), ("§ 6.3.2.2", "a", 0.4687, 69.21, 0.993)], info)
     D23, D22 = (v(s, "S235", L, MyEd=60e6, flexion={"y": {"diagramme": "reparti"}}, parametres=p_)["grandeurs"]["deversement"]

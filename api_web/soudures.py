@@ -446,7 +446,7 @@ def _nombre(valeur, mini=None, entier=False, unite="", maxi=None) -> float:
     if entier and abs(x - round(x)) > 1e-9:
         raise _Refus(f"Nombre entier attendu : « {valeur} »")
     if mini is not None and x < mini - 1e-12:
-        raise _Refus(f"Au moins {C.nb(mini)}{(' ' + unite) if unite else ''} : « {valeur} » est refusé (l'écran Streamlit ne l'accepte pas)")
+        raise _Refus(f"Au moins {C.nb(mini)}{(' ' + unite) if unite else ''} : « {valeur} » est refusé")
     if maxi is not None and x > maxi + 1e-12:
         raise _Refus(f"Au plus {C.nb(maxi)}{(' ' + unite) if unite else ''} : « {valeur} » est refusé")
     return int(round(x)) if entier else float(x)

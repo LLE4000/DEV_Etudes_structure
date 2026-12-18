@@ -105,6 +105,79 @@ for _sorte, _qui in (("wrap", "Doc.wrap"), ("riche", "riche.envelopper"), ("form
 for _sorte, _qui in (("fit", "Doc.fit"), ("riche", "riche.ajuster")):
     chk(f"témoin : {_qui} relève sa troncature (sorte « {_sorte} »)", _sorte in _tronques, _tronques)
 
+# (constat de relecture du 18/12/2026) les deux replis faits À PART : l'en-tête d'un tableau de calcul A3 (la formule
+# repliée, ``acier/note_a3/tableau_calcul.dessiner``) et la légende des diagrammes des fondations de grue
+# (``beton/fondation_grue/schemas.diagrammes``) — aucune note du corpus ne les replie aujourd'hui : sans témoin, leur
+# crochet perdu ne changerait aucun verdict. Chacun reçoit un texte trop large et doit relever un repli de SA sorte.
+import copy as _copy  # noqa: E402
+import types as _types  # noqa: E402
+from acier.note_a3 import tableau_calcul as _TC  # noqa: E402
+from acier.note_a3.page import Colonne as _Col, Rangee as _Rg, TableauCalcul as _Tab  # noqa: E402
+from beton.fondation_grue import moteur as _MOG, schemas as _SCG  # noqa: E402
+from ndc_pdf.styles import Encre as _Encre  # noqa: E402
+from outils_gardes import rejeu as _RJ  # noqa: E402
+
+
+def _temoin_tableau():
+    """Les replis relevés d'un tableau de calcul A3 dont la formule d'en-tête ne tient pas dans sa colonne."""
+    dt = _K.Doc(io.BytesIO(), _A4)
+    dt.new_page()
+    note = _types.SimpleNamespace(S=_Encre(), warnings=[], tableaux_imprimes=[], _cle="témoin")
+    tab = _Tab(colonnes=[_Col("M", "R·(bras + Δx) + q·L²/8 − F·e + N·(h/2 − c)", "kN·m")], rangees=[_Rg("1", ["12,3"], ok=True)])
+    with _RT.allume() as r:
+        _TC.dessiner(note, dt, _K.Frame(40, 700, 90, 40), tab)
+    return [x for x in r.replis if x["sorte"] == "tableau"]
+
+
+def _temoin_legende():
+    """Les replis relevés de la légende des diagrammes d'une fondation de grue (la note neuve des cas de référence) dont
+    une entrée est trop longue pour sa ligne."""
+    cas = next(c for c in _RJ.cas_reference().CAS["fondation_grue"] if c["nom"].startswith("note neuve"))
+    etat, _rep, _ = _RJ.rejouer("fondation_grue", cas["pas"])
+    res = _copy.deepcopy(_MOG.verifier(etat["fondations"][etat.get("actif", 0)]))
+    el = next(e for e in res["elements"] if e.get("positions"))
+    el["positions"][0]["texte"] += (" — un texte d'essai assez long pour ne jamais tenir sur une seule ligne de la légende "
+                                    "des diagrammes de l'élément")
+    with _RT.allume() as r:
+        _SCG.diagrammes(res, el["cle"])
+    return [x for x in r.replis if x["sorte"] == "legende"]
+
+
+_tt, _tl = _temoin_tableau(), _temoin_legende()
+chk(f"témoin : l'en-tête d'un tableau de calcul A3 relève sa formule repliée (sorte « tableau » : "
+    f"{[x['lignes'] for x in _tt][:1]})", any(len(x["lignes"]) >= 2 for x in _tt), _tt)
+chk(f"témoin : la légende des diagrammes des fondations de grue relève son repli (sorte « legende », {len(_tl)} repli(s))",
+    any(len(x["lignes"]) >= 2 for x in _tl), _tl)
+# mutations : le crochet de chacun retiré — son témoin rougit
+
+
+class _SansCrochet:
+    """Le relevé d'un repli retiré : ``repli`` ne relève rien (le crochet perdu)."""
+
+    def __init__(self, sorte):
+        self.sorte = sorte
+
+    def __enter__(self):
+        self.vrai = _RT.Releve.repli
+        sorte = self.sorte
+        vrai = self.vrai
+
+        def repli(rel, s, *a, **k):
+            return None if s == sorte else vrai(rel, s, *a, **k)
+        _RT.Releve.repli = repli
+        return self
+
+    def __exit__(self, *a):
+        _RT.Releve.repli = self.vrai
+
+
+with _SansCrochet("tableau"):
+    _mt = _temoin_tableau()
+with _SansCrochet("legende"):
+    _ml = _temoin_legende()
+chk(f"mutations : le crochet de l'en-tête des tableaux A3 retiré ({len(_mt)} repli relevé), celui de la légende des "
+    f"diagrammes de grue ({len(_ml)}) — chaque témoin rougit", not _mt and not _ml, (_mt, _ml))
+
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
 # le lien de chaque ligne posée à SON repli (constat du 16/12/2026 : il passait par l'adresse d'objets temporaires,
 # 10 225 lignes riches pointaient vers le repli d'un autre texte) ; les coupures VUES, par sorte (le plancher, plus bas)

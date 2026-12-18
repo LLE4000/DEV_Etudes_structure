@@ -444,10 +444,12 @@ def ajouter(J: Journal, d: Dict) -> None:
             y_ = chi_lamine(lbLT, a_, l0_, b_, k_)
             x_, f_ = y_["chi"], y_["f"]
         # (la seule écriture de l'autre méthode : un PRS bisymétrique la lit aussi — _prs ; DÉCISION BUREAU n° 10 pour lui)
+        # (constat de relecture du 18/12/2026 : aucun repère interne à l'écran ni dans une note — la décision du bureau n° 4
+        #  (n° 10 d'un I soudé) est écrite dans docs/acier/BARRES_ACIER.md ; le moteur NOMME la méthode retenue)
         D["information"] = {"methode": m_, "courbe": c_, "alpha_LT": a_, "lambda_LT0": l0_, "beta": b_, "kc": k_, "chi_LT": x_, "f": f_,
-                            "variante": autre_variante,
+                            "variante": autre_variante, "retenue": methode,
                             "M_b_Rd": x_ * Wy * fy / gM1, "taux": My / (x_ * Wy * fy / gM1),
-                            "source": f"{REF} ({m_}) — pour information (DÉCISION BUREAU n° {10 if famille == 'soude' else 4} : {methode} décide)"}
+                            "source": f"{REF} ({m_}) — pour information ({methode} retenu)"}
     cles.append(J.f("M_b_Rd", "M_b,Rd", [_t(nom_chi, chi), _t(nomW, Wy / 1e3, "cm³"), _t("f_y", fy, "N/mm²"), _t("γ_M1", gM1)], MbRd / 1e6,
                     "kN·m", "e_M_b_Rd"))
     D["formules"] = cles
@@ -669,7 +671,7 @@ def _prs(J: Journal, d: Dict, D: Dict, tr: Dict, signe: float) -> Tuple[list, li
         info = D["information"]
         couple = f" (variante {FMT.nb(info['lambda_LT0'])} ; {FMT.nb(info['beta'])})" if info["variante"] else ""
         msgs.append(f"{info['methode']}{couple} pour information : M_b,Rd = {_fr(info['M_b_Rd'] / 1e6, 1)} kN·m.")
-        J.hyp.append("PRS bisymétrique déclaré « section soudée équivalente » : § 6.3.2.3 (décision du bureau)." if D["soudee_equivalente"] else
+        J.hyp.append("PRS bisymétrique déclaré « section soudée équivalente » : § 6.3.2.3." if D["soudee_equivalente"] else
                      "PRS : § 6.3.2.2 (défaut) ; § 6.3.2.3 seulement si la section est déclarée « soudée équivalente ».")
     # ---- le contrôle analytique : (E.1) de l'annexe E ANB (le solveur reste la référence)
     dev, fl = d["deversement"], d["flexion"]["y"]
