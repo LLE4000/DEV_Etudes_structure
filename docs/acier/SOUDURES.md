@@ -640,3 +640,13 @@ n'ait plus rien à rattraper (`texte_fr(t) == t` pour chaque message et contrôl
 n'atteignaient pas (un recouvrement de 37,5 mm, deux plats avec N = 5,5 kN, une passe d'un trait de 500,5 mm, la pleine
 pénétration en service, une note abîmée) sont provoqués par la garde du point. L'écho d'une saisie (`site/web/js/soudures.js`,
 `texteEcho`) écrit « , » pour « . » et « − » pour « - », comme la phrase.
+
+**La note d'une note de la version 1 ne cite que les conventions de CALCUL** (décision du bureau du 17/12/2026 ; défaut
+du propriétaire : « « attention » dès 85 % » imprimé dans la note SANS les taux). `migration.NATURE` classe chaque
+convention, explicitement : « calcul » (elle change un chiffre ou un verdict : le plafond |σ⊥|, les arcs en cordes, le tube
+en cordes, la pleine pénétration du tube, l'espacement « dépassé », les doublons, le hors-plan oblique) ou « affichage »
+(le statut lu sur le seul taux, le taux écrit à l'entier, l'ancienne clé « cordons » du fichier). La note n'écrit que les
+premières (`migration.de_calcul`) ; la carte de l'écran garde la liste entière. Les textes des conventions sont FIGÉS : une
+note enregistrée les garde (`tests/test_soudures_migration.py` § 5 compare leur texte exact et rougit pour une convention
+sans nature ; `tests/test_soudures_note.py` vérifie la note v1 avec et sans les taux). Une note sans charge écrit
+« CHARGE À POSER : aucun effort saisi. » (avant : « …, aucun taux. »).

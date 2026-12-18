@@ -260,11 +260,38 @@ chk("une passe coupée en deux morceaux : chaque morceau nommé au croquis, la p
 t = pages(PDFS["sans charge"])
 chk("une note sans charge : CHARGE À POSER, les cordons et leur groupe (A, G, J), aucun taux", "CHARGE À POSER" in t[1] and "A = Σ a·Leff" in t[1]
     and "J = Ix + Iy" in t[1] and "%" not in t[1], t[1][:300])
+# (lot DH, étape 3, P7) la conclusion d'une note sans charge ne parle pas de taux : « CHARGE À POSER : aucun effort saisi. »
+# (avant : « …, aucun taux. », lu dans la note SANS les taux) — avec et sans les taux
+_conc_sc = [" ".join(pages(NT.generer_note(ETATS["sans charge"], None, {"sans_taux": x}))[1:]) for x in (False, True)]
+chk("une note sans charge, avec et sans les taux : « CHARGE À POSER : aucun effort saisi. », sans le mot « taux » à la conclusion",
+    all("CHARGE À POSER : aucun effort saisi." in x and "aucun taux" not in x for x in _conc_sc), [x[-300:] for x in _conc_sc])
 with open(os.path.join(RACINE, "tests", "donnees", "soudures_v1", "gabarits.stab"), encoding="utf-8") as fh:
     v1 = S.normaliser(json.load(fh)["note"]["etat"])
 t = pages(NT.generer_note(v1, v1["cas"][0], {}))
 chk("une note v1 migrée : sa convention d'origine dite dans les hypothèses",
     "Note d'avant (version 1), recalculée selon la version 2 ; conventions d'origine :" in " ".join(t[1:]), t[1][:200])
+# (lot DH, étape 3, P7 — défaut (1) du propriétaire : « dès 85 % » dans la note SANS les taux) la note v1, AVEC et SANS les
+# taux, ne cite que les conventions de CALCUL de son cas (migration.NATURE) : aucune d'affichage (le statut lu sur le taux,
+# son écriture, la clé « cordons »), toutes les autres
+from acier.soudures import migration as MG_  # noqa: E402
+
+
+def conventions_v1(etat_, sans_):
+    txt = " ".join(pages(NT.generer_note(etat_, etat_["cas"][0], {"sans_taux": sans_}))[1:])
+    conv = etat_["cas"][0]["origine"]["conventions"]
+    affichees = [c for c in conv if MG_.NATURE.get(c) == "affichage" and c in txt]
+    manquantes = [c for c in conv if MG_.NATURE.get(c) == "calcul" and c not in txt]
+    return affichees, manquantes, len([c for c in conv if MG_.NATURE.get(c) == "affichage"])
+
+
+for sans_ in (False, True):
+    aff_, man_, n_aff_ = conventions_v1(v1, sans_)
+    chk(f"note v1 {'SANS' if sans_ else 'AVEC'} les taux : aucune convention d'affichage ({n_aff_} dans le cas : « dès 85 % », « taux "
+        "écrit à l'entier »), toutes les conventions de calcul", n_aff_ >= 2 and not aff_ and not man_ and "85 %" not in
+        " ".join(pages(NT.generer_note(v1, v1["cas"][0], {"sans_taux": sans_}))[1:]), (aff_, man_))
+with mutant(MG_, "NATURE", dict(MG_.NATURE, **{MG_.STATUT: "calcul"})):
+    chk("mutation : STATUT classé « calcul » → « dès 85 % » revient dans la note v1, avec et sans les taux → rouge",
+        all("dès 85 %" in " ".join(pages(NT.generer_note(v1, v1["cas"][0], {"sans_taux": x}))[1:]) for x in (False, True)))
 
 # ================================================================
 print("\n=== 4. Le site : le bouton « Note PDF », le η de la carte, les autres cas ===")

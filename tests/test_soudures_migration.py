@@ -193,6 +193,63 @@ chk("la très vieille clé « cordons » (des segments, l'écran Streamlit d'ava
     "convention nommée", "cordons" not in ev["cas"][0]["params"] and len(ev["cas"][0]["params"]["elements"]) == 1
     and MG.CORDONS in ev["cas"][0]["origine"]["conventions"], ev["cas"][0]["params"].keys())
 
+# ====================================================================== 5. la NATURE de chaque convention (lot DH, étape 3, P7)
+# (décision du bureau du 17/12/2026) chaque convention de la version 1 est classée « calcul » (la note la cite) ou « affichage »
+# (le statut, l'écriture du taux, le nom d'une clé du fichier : la note ne la cite pas) — EXPLICITEMENT, constante par
+# constante : une convention nouvelle sans nature rougit. Leurs textes sont FIGÉS (une note enregistrée les garde) : copie
+# NOMMÉE ici, comparée au texte exact.
+TEXTES_FIGES = {
+    "PLAFOND": "plafond |σ⊥| ≤ 0,9·fu/γM2 appliqué aussi en compression",
+    "STATUT": "statut lu sur le seul taux (« attention » dès 85 %)",
+    "ARRONDI": "taux écrit à l'entier",
+    "ARCS": "arcs en cordes de 15°",
+    "ZERO_360": "arc à cheval sur 0°/360° refusé",
+    "CERCLE": "tube rond en 24 cordes",
+    "COINS": "coins arrondis du tube en 4 cordes chacun",
+    "PLEINE_TUBE": "pleine pénétration du tube : une seule ligne moyenne",
+    "ESPACEMENT": "espacement des tronçons au-delà de la fig. 4.1 : « dépassé »",
+    "DOUBLONS": "doublons non détectés : deux cordons sur la même face comptés deux fois",
+    "LIGNE_OBLIQUE": "hors-plan d'un groupe en ligne oblique : M_x·Y/I_x − M_y·X/I_y",
+    "CORDONS": "cordons libres : ancienne clé « cordons » (des segments)",
+}
+NATURES_ATTENDUES = {"STATUT": "affichage", "ARRONDI": "affichage", "CORDONS": "affichage"}   # (décision K2.1 c : ESPACEMENT reste)
+
+
+def conventions_du_module(m) -> dict:
+    """{nom: texte} : chaque constante TEXTE de migration.py écrite en capitales (les conventions de la version 1)."""
+    return {k: v for k, v in vars(m).items() if k.isupper() and isinstance(v, str)}
+
+
+def nature_classee(m) -> list:
+    """Les écarts : une convention sans nature, une nature inconnue, un texte qui n'est plus le texte figé."""
+    conv = conventions_du_module(m)
+    out = [f"{k} sans nature" for k, v in conv.items() if v not in m.NATURE]
+    out += [f"nature inconnue : {v!r}" for v in m.NATURE.values() if v not in ("calcul", "affichage")]
+    out += [f"{k} : texte changé" for k, v in TEXTES_FIGES.items() if conv.get(k) != v]
+    out += [f"{k} : convention inconnue du test" for k in conv if k not in TEXTES_FIGES]
+    out += [f"{k} : nature {m.NATURE.get(v)}" for k, v in conv.items()
+            if m.NATURE.get(v) != NATURES_ATTENDUES.get(k, "calcul")]
+    return out
+
+
+chk("chaque convention de migration.py a sa nature EXPLICITE (calcul ou affichage) et son texte figé ; STATUT, ARRONDI et "
+    "CORDONS sont d'affichage, les autres (ESPACEMENT compris) de calcul", not nature_classee(MG), nature_classee(MG))
+chk("de_calcul : la note ne garde que les conventions de calcul, dans leur ordre",
+    MG.de_calcul([MG.PLAFOND, MG.STATUT, MG.ARRONDI, MG.ESPACEMENT, MG.CORDONS]) == [MG.PLAFOND, MG.ESPACEMENT])
+MG.NOUVELLE = "une convention nouvelle"
+chk("mutation : une convention nouvelle sans nature → le contrôle rougit", "NOUVELLE sans nature" in nature_classee(MG))
+del MG.NOUVELLE
+_nat = dict(MG.NATURE)
+MG.NATURE[MG.STATUT] = "calcul"
+chk("mutation : STATUT classé « calcul » → le contrôle rougit", any(x.startswith("STATUT : nature") for x in nature_classee(MG)))
+MG.NATURE.clear()
+MG.NATURE.update(_nat)
+_txt = MG.STATUT
+MG.STATUT = "statut lu sur le seul taux"
+chk("mutation : le texte de STATUT reformulé → le contrôle rougit (une note enregistrée garde l'ancien)",
+    "STATUT : texte changé" in nature_classee(MG))
+MG.STATUT = _txt
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:
     print("   -", n, "|", str(i)[:600])

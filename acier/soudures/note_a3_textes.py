@@ -32,6 +32,7 @@ from . import controles as CT
 from . import developpement as DV
 from . import etat as ET
 from . import methode as ME
+from . import migration as MG
 from . import note_calcul as NC
 from . import note_a3_vues as VU
 from .affichage import taux_texte
@@ -182,8 +183,11 @@ def hypotheses(R: DV.Resultat) -> List[str]:
         out.append("Hors domaine : " + " ; ".join(rf["hors_domaine"]) + ".")
     o = res.get("origine") or cas.get("origine")
     if o and o.get("version") == 1:
-        out.append("Note d'avant (version 1), recalculée selon la version 2 ; conventions d'origine : "
-                   + " ; ".join(str(x) for x in o.get("conventions") or []) + ".")
+        # (lot DH, étape 3, P7) seules les conventions de CALCUL de la version 1 (``migration.NATURE``) : le statut lu sur le
+        # taux (« dès 85 % »), son écriture et le nom d'une clé du fichier ne changent aucun chiffre — la carte les garde
+        conv = MG.de_calcul(o.get("conventions"))
+        out.append("Note d'avant (version 1), recalculée selon la version 2"
+                   + ("" if not conv else " ; conventions d'origine : " + " ; ".join(conv)) + ".")
     return out
 
 
@@ -307,7 +311,7 @@ def conclusion_donnees(R: DV.Resultat, sans: bool) -> Conclusion:
     etat = {"ok": "ok", "att": "att", "ko": "ko"}.get(coul, "att")
     reserves = []
     if mot in (NC.PIECE_A_CHOISIR[0], NC.SANS_CHARGE[0]):
-        verdict = mot + (" : la note n'a encore ni cordon ni charge." if mot == NC.PIECE_A_CHOISIR[0] else " : aucun effort saisi, aucun taux.")
+        verdict = mot + (" : la note n'a encore ni cordon ni charge." if mot == NC.PIECE_A_CHOISIR[0] else " : aucun effort saisi.")
     elif not R.checks:
         verdict = f"{mot} : {NC.raison(res)}"
         _SP, CA = NC.site()
