@@ -82,7 +82,8 @@ def V(res, cle):
 
 # ====================================================================== lecture du HTML rendu
 ESPACES = (C.NBSP, C.FINE)
-NOMBRE = r"-?\d[\d ]*(?:,\d+)?"
+# (lot DH, étape 4, T2 — le lecteur SUIT : un négatif s'écrit « − » à l'écran ; lire_fr le relit)
+NOMBRE = r"[-−]?\d[\d ]*(?:,\d+)?"
 LIGNE = re.compile(r'<div class="el vc(?P<cls>[^"]*)"(?: data-calcul="(?P<calcul>[^"]*)" title="[^"]*")?><div class="l1"><b>(?P<nom>[^<]*)</b>(?P<l1>.*?)</div>'
                    r'<div class="l2"><span class="cmp">(?P<cmp>.*?)</span>(?P<jauge>(?:<div class="bar">.*?</div>)?)</div></div>', re.S)
 PCT = re.compile(r'<span class="pct (\w)"(?: title="[^"]*")?>([^<]+)</span>')

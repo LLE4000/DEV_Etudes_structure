@@ -1004,7 +1004,7 @@ chk("« en cote » sur la note neuve : l'assise est posée à la cote qui GARDE 
     rk["message"] is None and fk["cotes"] == {"actif": True, "assise": -1.0, "terrains": {"1": 0.0}, "attente": {}} and fk["D"] == 1.0
     and 'data-chemin="D"' not in rk["donnees"] and 'data-chemin="cotes/assise"' in rk["donnees"] and 'data-chemin="cotes/terrains/1"' in rk["donnees"]
     and "assise à 1,00 m sous ce terrain" in texte(rubrique(rk)) and M.calculer(fk)["k"] == M.calculer(f0)["k"]
-    and texte(rk["resultat"]).replace("assise à la cote -1,00", "à D = 1 m").replace(" · assise à 1,00 m", "") == t0
+    and texte(rk["resultat"]).replace("assise à la cote −1,00", "à D = 1 m").replace(" · assise à 1,00 m", "") == t0
     and texte(rk["resultat"]).count(" · assise à 1,00 m") == 1, texte(rubrique(rk))[:500])
 
 # quatre sondages d'un laboratoire, des terrains étagés sur 38 cm, une dalle de 6,3 × 17,5 m à la cote 78,50

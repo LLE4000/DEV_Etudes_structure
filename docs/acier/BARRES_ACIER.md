@@ -513,7 +513,10 @@ comme un tout ; pages 21 à 28 relues) :
   de 2005 (e_LT dehors), plus sévère : quand N_Ed tend vers 0, C_zz tend maintenant vers 1. Effet sur une barre
   comprimée et fléchie autour des deux axes, à l'étape 2.b : k_zz baisse (benchmark 21 : (6.62) 0,986 → 0,873) ;
 - **n_pl avec γ_M1** (annexe D ANB) ; si le client fixe γ_M0 ≠ γ_M1, la variante γ_M0 de l'annexe A corrigée est
-  calculée et affichée (message, paramètre « npl_gamma » à confirmer) : l'équivalence n'est pas établie ;
+  calculée et affichée (message, paramètre « npl_gamma » à confirmer) : l'équivalence n'est pas établie. Le message et
+  la ligne « pour information » de l'écran écrivent chaque variante avec les décimales qui la DÉPARTAGENT de 1
+  (`ec3_interaction.departage`, la règle de `f_ecart`, six décimales de plus au plus ; lot DH, étape 4, T6) : 1,00031
+  s'écrit « 1,0003 », jamais « 1,000 » à côté de sa limite ;
 - **classes 3 et 4** : w = 1, C_yy = C_zz = 1, C_yz = C_zy = 0,6 — les k_ij sont ceux de l'annexe A sans ses facteurs.
 
 **Le benchmark 21 de l'aide de SCIA Engineer** (ECCS N°119, exemple 5 : IPE 500 S235, 3,75 m, N_Ed = 500 kN, flexion
@@ -1306,11 +1309,31 @@ nouvel écran la couvre ; le module « Flambement » reste en l'état (`AMELIORA
   `longueurs.metres`) : l'écriture de la saisie quand la valeur tombe sur le millimètre (un appui, un maintien, une borne
   de charge, le bout d'un débord, un tronçon, L_d, une longueur d'Euler arrondie au millimètre), deux décimales pour une
   position calculée (« x = 2,22 m », l'extrême de la console de 4 m). Les maintiens réguliers s'écrivent comme le geste
-  les garde (« 3,111 · 6,222 · … », au millimètre). Ne la suivent pas, par décision : une SUBSTITUTION (la valeur dans
-  une formule développée garde l'écriture du calcul, « 420,1 ») et les lignes « Ed ≤ Rd » — justifiées par leur
-  contexte dans `JUSTIFIES` de `tests/test_saisies_relues.py`, jamais une à une. Garde : `tests/test_saisies_relues.py`
-  (le registre du choix de profilé est vide : ses 75 entrées sont sorties) ; les départs « 6,005 avec un maintien,
-  débord 0,125 » y sont joués.
+  les garde (« 3,111 · 6,222 · … », au millimètre). Ne la suit pas, par décision : une SUBSTITUTION (la valeur dans
+  une formule développée garde l'écriture du calcul, « 420,1 ») — justifiée par son contexte dans `JUSTIFIES` de
+  `tests/test_saisies_relues.py`, jamais une à une. Garde : `tests/test_saisies_relues.py` (le registre du choix de
+  profilé est vide : ses 75 entrées sont sorties) ; les départs « 6,005 avec un maintien, débord 0,125 » y sont joués.
+- **Un Ed SAISI s'écrit tel que saisi, aussi dans une ligne « Ed ≤ Rd »** (lot DH, étape 4, R10 ; décision du bureau du
+  18/12/2026, précisée le 19/12/2026). Le moteur le NOMME : en efforts imposés, chaque vérification (méthode ELS,
+  Eurocode 3, âme) porte `ed_saisi` (`moteur.nommer_ed_saisi`, `moteur.ed_saisi`, `moteur.efforts_saisis`,
+  `moteur.ED_EFFORTS`) — vrai quand l'effort que nomme le premier membre de son critère entre TEL QUE SAISI : sans le
+  poids propre que les interrupteurs y ajoutent (« dans P » : N ; « en flexion » : My et Vz), une seule composante non
+  nulle (une résultante, M_Ed ou V_Ed d'un tube rond, est calculée), égal à la saisie ; jamais en barre chargée. La
+  règle « la valeur tombe sur le millième » est refusée : un V z,Ed calculé de 27,801 (R2) y passait. L'écran
+  (`api_web/profil_mots.ed` : la ligne de la vérification, la table de sa fenêtre) l'écrit par `C.saisie(x, 1, 3)`, la
+  copie nommée de l'écrivain du moteur `acier.ecriture.saisie` (une décimale au moins, trois au plus, milliers fins,
+  comme la résistance de sa ligne, « 1 835,0 ») : « N Ed 420,125 ≤ N c,Rd … », « M z,Ed 6,125 ≤ M c,z,Rd … »,
+  « N Ed = 420,125 kN ». La note (`developpement.fin` : la fin de chapitre et la case Ed du récapitulatif, par
+  `SubSaisie` / `saisie` / `decimales_saisie` du gabarit `acier/note_a3/developpement.py`) l'écrit avec les décimales
+  de la saisie (`acier.ecriture.decimales`, trois au plus), à la manière de la note — zéros inutiles ôtés, sans
+  milliers, comme la résistance de sa ligne (« 1835 ») : « NEd = 420,125 kN », « My,Ed = 28,125 kNm », « 290 kN » (avant :
+  « 420,1 », « 28,13 » sous « N = 420,125 kN » de la page 2) ; la ligne du taux qui le reprend l'écrit à l'identique
+  (« η = 420,125/1835 ») — la garde de cohérence des notes A3 (`tests/note_a3_evaluateur.py` : un symbole s'imprime
+  partout comme sur sa ligne) a refusé « P = 290,0 kN » au-dessus de « η = 290/1835 », et « 1 234,5 » ne se lirait pas
+  dans une formule. Un Ed calculé garde sa règle (au dixième à l'écran, quatre chiffres significatifs dans la note). L'entrée « Ed ≤ Rd » du choix de profilé est SORTIE de `JUSTIFIES` (56 lieux justifiés de moins : 164 → 108,
+  il ne reste que des substitutions). Preuves : `tests/test_api_web_profil_resultat.py` § 10 et `tests/test_note_profil.py`
+  § 14 (sondes N 420,125, My 28,125, Mz 6,125 ; poids propre ; barre chargée ; mutations : r1 remis à l'écran, quatre
+  chiffres remis en fin de chapitre → rouge).
 - **Les textes des dessins sur une place LIBRE** (lot DH, K1.1 ; décisions du 17/12/2026). La barre (`dessin_barre`) et
   les contraintes dans la section (`dessin_profil`) posent leurs textes par LA règle de place libre du dépôt
   (`rdm/placement.py`, `docs/site/MODULES_SITE.md` § 4 bis) : à leur taille FINALE, contre tous les textes déjà posés,
@@ -1667,8 +1690,14 @@ l'ordre de l'écran.
   dit « ≤ 1 » (« ≤ 1,4 » pour η2 + 0,8·η1), la fin « Σ ≤ 1 : OK », le récapitulatif « Σ | 1 » — la relation et le mot du
   moteur. Un rapport repris par une autre formule s'y écrit en quotient (n dans MN,y,Rd, npl dans Cyy et Czy, les
   renvois « η… = … (§ n) ») ; η1 et η2 de (7.2), n et npl s'écrivent sans leur valeur. L'information
-  « η₁ plastique (classe 1, variante) » est omise ; la réserve « n_pl avec γM0 » reste, sans ses valeurs. La note avec
-  les taux et l'écran ne changent pas.
+  « η₁ plastique (classe 1, variante) » est omise ; la réserve « n_pl avec γM0 » reste, sans ses valeurs, mais avec
+  la RELATION de chaque variante (lot DH, étape 4, R9 ; décision du bureau du 18/12/2026) : « npl avec γM0 : (6.61) ≤ 1 ;
+  (6.62) > 1 — à confirmer. » (avant : « (6.61) et (6.62) — à confirmer. ») — une variante qui fait passer 1 est une
+  information de verdict. La relation est celle du MOTEUR (`resultat.tient` sur t61, t62 ;
+  `note_profil_page.RESERVES_SANS_VALEURS`), jamais relue sur une valeur arrondie (1,00031 s'écrit « 1,000 » à trois
+  décimales : sa relation reste « > 1 »). R9 vaut pour toute réserve écrite sans valeurs. Preuve : `tests/test_note_profil.py`
+  § 13, texte littéral, N = 855,54 kN et N = 854,238 kN, trois mutations. La note avec les taux et l'écran ne changent
+  pas, sauf l'écriture de la variante (ci-dessous, T6).
 - **Preuves** : `tests/test_note_profil.py` (réécrit : parité écran / note sur 27 états, lignes dessinées, taux,
   alertes, note sans les taux, refus, sonde du navigateur, 7 mutations), `tests/test_note_a3.py` § 11, la section
   « choix de profilé » de `tests/test_note_a3_substitutions.py` (76 cas : 626 développements, 3 082 substitutions

@@ -272,9 +272,9 @@ def rapides():
         "trait interrompu, les abscisses de V à d ; le tableau des bandes avec le cas et le k de chaque valeur — M+, M− et V à d (T14 : 3.b · k = 2…) ; deux cartes "
         "enveloppes des moments au point avec la ligne noire à m_Rd",
         all(f"M(s) [kN·m] · BANDE {b} DE 0,50 m" in t and f"V(s) [kN] · BANDE {b}" in t for b in ("BX1", "BX2", "BY1", "BY2"))
-        and "treillis bas 48,6" in t and "treillis haut -48,6" in t and "treillis bas 47,5" in t and all(x in t for x in t14)
+        and "treillis bas 48,6" in t and "treillis haut −48,6" in t and "treillis bas 47,5" in t and all(x in t for x in t14)
         and "EN BAS : LE PLUS GRAND DE mx ET my · LIGNE NOIRE : mRd = 95,0 kN·m/m" in t and "EN HAUT : LE PLUS NÉGATIF DE mx ET my" in t
-        and "m haut min -140,8 kN·m/m" in t, [x for x in t14 if x not in t][:3])
+        and "m haut min −140,8 kN·m/m" in t, [x for x in t14 if x not in t][:3])
     petits = [(nm, round(tt, 2)) for nm, tt in n.figures if tt < 7.0 - 1e-6]
     chk(f"§ 10.3 les dessins se lisent imprimés : les {len(n.figures)} dessins de la note (plan coté, carte de contrainte, 8 diagrammes, 2 cartes "
         "des moments, 2 plans du principe ; lot 6 : la légende et les 2 diagrammes de couverture du calcul des bandes) ont un texte de 7 pt "
@@ -290,7 +290,7 @@ def rapides():
     part = Note(mod(type_, ["scia", "bx_m"], repr(round(mo["bx_m"] * 1.30, 4))))
     chk("NC7 valeurs saisies : le tableau complet (module, SCIA, rapport, écart, état) et « Les deux calculs concordent à 5,0 % près » ; une "
         "valeur à 1,30 × : « Écarts à vérifier : +30,0 % … » et « saisies en partie » ; un champ vide reste « SCIA non saisi » (E2)",
-        "Les deux calculs concordent à 5,0 % près." in nsc.texte and "1,05 5,0 % concorde" in nsc.texte and "0,97 -3,0 % concorde" in nsc.texte
+        "Les deux calculs concordent à 5,0 % près." in nsc.texte and "1,05 5,0 % concorde" in nsc.texte and "0,97 −3,0 % concorde" in nsc.texte
         and "Valeurs SCIA non saisies" not in nsc.texte and "Écarts à vérifier : +30,0 % sur bandes BX : M+ le plus fort" in part.texte
         and "SCIA non saisi" in part.texte and "saisies en partie" in part.texte, nsc.texte[nsc.texte.find("Module / SCIA"):][:500])
     annexe = pdf_essai("NOTE SCIA ESSAI k = 2", 2)

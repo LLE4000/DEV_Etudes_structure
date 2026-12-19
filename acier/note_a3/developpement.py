@@ -57,7 +57,7 @@ from acier.substitution import Sub, fmt, litteral, numerique
 from acier.note_a3.taux import pct_vu
 
 __all__ = ["Sub", "SubFixe", "SubSaisie", "SubLit", "SubRapport", "SubReprise", "SubSomme", "Interaction", "Taux", "Texte",
-           "Directions", "Fin", "Developpement", "Limite", "valeur", "saisie", "fin", "renvoi", "colonnes", "resultat_a3",
+           "Directions", "Fin", "Developpement", "Limite", "valeur", "saisie", "decimales_saisie", "fin", "renvoi", "colonnes", "resultat_a3",
            "unite", "substitutions", "developpements", "fmt"]
 
 
@@ -69,11 +69,13 @@ class SubFixe(Sub):
 
 @dataclass
 class SubSaisie(Sub):
-    """(lot DH, étape 4, R10) Une grandeur SAISIE, sans gabarit, écrite TELLE QUE SAISIE par l'écrivain « comme saisi » du
-    moteur (``acier.ecriture.saisie`` : au moins ``nd`` décimales — une par défaut —, trois au plus, milliers fins) :
-    l'Ed d'une ligne « Ed ≤ Rd » que le moteur nomme saisi (« NEd = 420,125 kN », « 28,125 kNm » ; quatre chiffres
-    significatifs écrivaient « 420,1 », « 28,13 » sous « N = 420,125 kN » de la page 2). La case Ed du récapitulatif la
-    lit aussi (``resultat_a3``)."""
+    """(lot DH, étape 4, R10) Une grandeur SAISIE, sans gabarit, écrite TELLE QUE SAISIE : avec les décimales de la saisie
+    (l'écrivain « comme saisi » du moteur, ``acier.ecriture.decimales`` : au moins ``nd``, trois au plus), à la manière de
+    la note — zéros inutiles ôtés et sans milliers, comme tout nombre de la note et comme la résistance de sa ligne
+    (« 1835 ») : l'Ed d'une ligne « Ed ≤ Rd » que le moteur nomme saisi (« NEd = 420,125 kN », « 28,125 kNm », « 290 kN » ;
+    quatre chiffres significatifs écrivaient « 420,1 », « 28,13 » sous « N = 420,125 kN » de la page 2). La case Ed du
+    récapitulatif la lit aussi (``resultat_a3``), et la ligne du taux qui la reprend l'écrit à l'identique (« η =
+    420,125/1835 » : un symbole s'imprime partout comme sur sa ligne, tests/note_a3_evaluateur.py)."""
 
 
 @dataclass
@@ -183,9 +185,15 @@ def valeur(nom, res, unit="", nd=None):
     return Sub(nom, None, {}, res, unit, nd)
 
 
-def saisie(nom, res, unit="", nd=1):
+def saisie(nom, res, unit="", nd=0):
     """(R10) Une grandeur SAISIE, sans gabarit, écrite telle que saisie (``SubSaisie``) : « NEd = 420,125 kN »."""
     return SubSaisie(nom, None, {}, res, unit, nd)
+
+
+def decimales_saisie(s):
+    """(R10) Les décimales qu'une ``SubSaisie`` écrit (``acier.ecriture.decimales``) : celles qu'un terme qui la reprend
+    porte (``(symbole, valeur, décimales)``), pour s'imprimer à l'identique."""
+    return EC.decimales(s.res, s.nd or 0, 3)
 
 
 def fin(c, quoi, ed, rd):
@@ -253,8 +261,8 @@ def resultat_a3(s):
     if isinstance(s, SubFixe) and s.nd is not None:
         return _zero(F(s.res, s.nd)) + (" " + un if un else "")
     if isinstance(s, SubSaisie):
-        # (R10) une saisie relue telle que saisie : l'écrivain du moteur, appelé
-        return EC.saisie(s.res, 1 if s.nd is None else s.nd, 3) + (" " + un if un else "")
+        # (R10) une saisie relue telle que saisie : les décimales de l'écrivain du moteur, l'écriture de la note
+        return _zero(fmt(s.res, decimales_saisie(s))) + (" " + un if un else "")
     return _zero(fmt(s.res)) + (" " + un if un else "")
 
 

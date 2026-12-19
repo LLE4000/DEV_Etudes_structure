@@ -131,8 +131,12 @@ def fr(x: Optional[float], nd: int = 1) -> str:
     return _signe(_grouper(ent) + ("," + dec if dec else ""))
 
 
-def _nb(x: Optional[float], dec: int = 3) -> str:
-    """``nb`` avec le trait d'union d'un négatif : l'écriture de la VALEUR d'un champ (``num``), que le moteur relit."""
+def nb(x: Optional[float], dec: int = 3) -> str:
+    """Une valeur saisie (coefficient, dimension) écrite telle quelle, sans arrondi au-delà de ``dec`` décimales :
+    1,25 reste 1,25 (un format de taux en ferait « 1,2 »), 210000 reste 210000 (seuls les zéros APRÈS la virgule
+    s'ôtent), 0,5 à zéro décimale donne 1 (demi vers l'extérieur). Pas de séparateur de milliers (``num`` les pose
+    dans un champ). Le chiffre écrit est relu et comparé à la valeur ; le signe moins « − » (« −2,35 ») ; jamais « -0 » ;
+    « — » si non fini."""
     if x is None:
         return ""
     if not _fini(float(x)):
@@ -141,16 +145,14 @@ def _nb(x: Optional[float], dec: int = 3) -> str:
     if "." in s:
         s = s.rstrip("0").rstrip(".")
     assert abs(float(s) - float(x)) <= 0.5 * 10 ** -dec * (1 + 1e-9) + 1e-12 * max(1.0, abs(float(x))), (x, s)
-    return s.replace(".", ",")
+    return _signe(s.replace(".", ","))
 
 
-def nb(x: Optional[float], dec: int = 3) -> str:
-    """Une valeur saisie (coefficient, dimension) écrite telle quelle, sans arrondi au-delà de ``dec`` décimales :
-    1,25 reste 1,25 (un format de taux en ferait « 1,2 »), 210000 reste 210000 (seuls les zéros APRÈS la virgule
-    s'ôtent), 0,5 à zéro décimale donne 1 (demi vers l'extérieur). Pas de séparateur de milliers (``num`` les pose
-    dans un champ). Le chiffre écrit est relu et comparé à la valeur ; le signe moins « − » (« −2,35 ») ; jamais « -0 » ;
-    « — » si non fini."""
-    return _signe(_nb(x, dec))
+def _nb(x: Optional[float], dec: int = 3) -> str:
+    """``nb`` avec le trait d'union d'un négatif : l'écriture de la VALEUR d'un champ (``num``), que le moteur relit — la
+    copie nommée de ``acier.formats.nb`` (tests/test_api_web_assemblages.py § 14). Le formateur reste ``nb`` (la règle
+    écrite une fois : tests/test_formats_lus.py, FORMATEURS_DU_SITE)."""
+    return nb(x, dec).replace(MOINS, "-")
 
 
 # ------------------------------------------------------------------ la règle de SAISIE (lot DH, K5.1)

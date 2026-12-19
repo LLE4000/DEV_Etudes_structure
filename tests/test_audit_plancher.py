@@ -605,8 +605,11 @@ def k53c_copie():
     """ecriture.saisie (le moteur et la note) est la copie NOMMÉE de C.saisie(x, nd, 3) (l'écran) : valeur par valeur."""
     vals = (0, 1, -1, 0.5, 0.2, 0.2005, 1.205, 3.605, 6.705, 7.325, 30.125, 45, 1234.5, 12345.678, 0.0005, 2.0049999,
             -20, -0.125, 1e-7, 210000, 0.333333, 1 / 3, 99.9995, 170.5, 50.5, float("nan"), float("inf"), None)
+    # (lot DH, étape 4, T2 — le contrôle SUIT) l'écran écrit le signe « − » ; le moteur du plancher garde « - » jusqu'à ce
+    # que P10 y pose l'écrivain du moteur (acier.ecriture ; décisions de l'étape 4, T2 : « P10 : plancher ») : la liaison
+    # compare AU SIGNE PRÈS, et P10 rétablit l'égalité stricte
     ecarts = [(x, nd, EC.saisie(x, nd), W.C.saisie(x, nd, 3)) for x in vals for nd in (0, 1, 2)
-              if EC.saisie(x, nd) != W.C.saisie(x, nd, 3)]
+              if EC.saisie(x, nd) != W.C.saisie(x, nd, 3).replace("\u2212", "-")]
     return not ecarts, ecarts[:4]
 
 

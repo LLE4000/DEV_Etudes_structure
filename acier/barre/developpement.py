@@ -46,7 +46,7 @@ COPIES NOMMÉES : fy/γM0 et fy/γM1 du chapitre des limites (la forme des notes
 écrite et prouvée par l'évaluateur indépendant des tests) ; aucune autre — chaque résultat imprimé est un résultat que
 le moteur écrit (``resultat`` d'un bloc ; ``valeur``, ``limite`` et ``taux`` d'une vérification)."""
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Dict, List, Optional
 
 from acier.formats import F
@@ -321,8 +321,13 @@ def fin(c: Verification, subs: List[Sub]) -> Fin:
     if c.v.get("ed_saisi"):
         # (lot DH, étape 4, R10) l'Ed que le moteur NOMME saisi s'écrit tel que saisi (« NEd = 420,125 kN » en fin de
         # chapitre et dans la case Ed du récapitulatif ; quatre chiffres significatifs écrivaient « 420,1 ») ; la ligne du
-        # taux (une substitution, « η = 420,1/1835 ») garde la précision de sa ligne
-        f = Fin(f.quoi, D.saisie(f.ed.nom, c.Ed, f.ed.unit), f.rd, f.eta)
+        # taux qui le reprend l'écrit à l'identique (« η = 420,125/1835 » : un symbole s'imprime partout comme sur sa ligne
+        # — la garde de cohérence des notes A3, tests/note_a3_evaluateur.py, refusait « P = 290 » dans η sous « 290,0 »)
+        ed = D.saisie(f.ed.nom, c.Ed, f.ed.unit)
+        eta = f.eta
+        if "Ed" in (eta.vals or {}):
+            eta = replace(eta, vals=dict(eta.vals, Ed=(eta.vals["Ed"][0], eta.vals["Ed"][1], D.decimales_saisie(ed))))
+        f = Fin(f.quoi, ed, f.rd, eta)
     return f
 
 

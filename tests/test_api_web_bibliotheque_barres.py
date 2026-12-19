@@ -338,7 +338,7 @@ chk("l'hypothèse dessous : traction axiale, à comparer à un effort de SERVICE
 vd_ = repli(od, "brs-references") or ""
 chk("le volet : « Max Load » 190 kN sous son libellé d'origine (charge maximale publiée, pas un seuil) ; le recalcul A · f_tk = 194,39 kN (−2,3 %, "
     "« À confirmer ») et A · 900 = 159,04 kN ; le rapport ; la masse",
-    "« Max Load » — charge maximale publiée, pas un seuil" in texte(vd_) and "190" in vd_ and "194,39" in vd_ and "-2,3 %" in texte(vd_)
+    "« Max Load » — charge maximale publiée, pas un seuil" in texte(vd_) and "190" in vd_ and "194,39" in vd_ and "−2,3 %" in texte(vd_)
     and "À confirmer" in texte(vd_) and "159,04" in vd_ and "1,44" in vd_, texte(vd_)[:300])
 chk("les liens CLIQUABLES de la brochure et de la page du produit (organisme, document, édition, pages), dans un nouvel onglet",
     f'href="{DY.DOCUMENT_URL}" target="_blank" rel="noopener noreferrer"' in vd_ and f'href="{DY.PRODUIT_URL}"' in vd_

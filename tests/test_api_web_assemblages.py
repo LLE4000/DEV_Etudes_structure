@@ -1102,7 +1102,7 @@ for cle in POUTRE_POUTRE:
 from acier.assemblages.pied_poteau.platine_beton.manuel import elements as ELP  # noqa: E402
 rep = _calc_note("platine_beton", {"elems": [{"type": ELP.TYPES_ELEM[3], "b": -200, "t": 10, "x": 0, "y": 0}]})
 chk("pied de poteau : une note relue dont un élément soudé a une dimension négative (Streamlit la garde) : « À corriger »",
-    rep["ok"] and rep["resume"]["niveau"] == "c" and "Élément soudé 1 : b = -200 mm" in rep["resultat"], rep.get("resume"))
+    rep["ok"] and rep["resume"]["niveau"] == "c" and "Élément soudé 1 : b = −200 mm" in rep["resultat"], rep.get("resume"))
 chk("poutre–poutre : le cadre Données porte exactement les champs de l'écran Streamlit — sans la bascule « Mode », avec les "
     "règles du prédimensionnement (10 variantes, dont les deux ailes soudées avec un trou surdimensionné : le champ Trou, qui "
     "bloque le verdict, reste atteignable)", not ecarts_cd, ecarts_cd[:3])
@@ -1461,23 +1461,30 @@ ec = ctl_virgule()
 chk(f"lot B : les dimensions et efforts décimaux s'écrivent à la virgule dans l'en-tête, les pièces, les fenêtres, les "
     f"vues, le texte et la note PDF des {len(set(c[0] for c in CAS_VIRGULE))} assemblages (« platine 500×500×25,5 », "
     f"« hc 190,5 », « V = 125,5 kN ») ; à point, seuls les renvois de clause", not ec, ec[:4])
-# formats.nb / formats.fixe : copies NOMMÉES de commun.nb / commun._fixe (le moteur n'importe pas l'écran, et l'écran
-# n'importe pas acier/formats.py : il entrerait dans l'empreinte de tous les modules) — ce contrôle les lie
+# formats.nb / formats.fixe : copies NOMMÉES de commun._nb / commun._fixe (le moteur n'importe pas l'écran, et l'écran
+# n'importe pas acier/formats.py : il entrerait dans l'empreinte de tous les modules) — ce contrôle les lie. (lot DH,
+# étape 4, T2 : le signe moins d'un nombre ÉCRIT est « − » ; commun.nb = le signe du moteur, acier.ecriture.signe, posé
+# sur commun._nb — la copie de formats.nb, appelé et jamais modifié, qui garde le trait d'union d'une valeur de champ.
+# Le contrôle SUIT : avant, il comparait commun.nb, « −1 » contre « -1 ».)
 import numpy as _np  # noqa: E402
+from acier import ecriture as _EC  # noqa: E402
 _VALEURS = [0, 1, -1, 0.5, -0.5, 0.4, -0.4, -0.0, -0.0001, 1.25, 2.675, 0.0625, 12.30, 120.0, 210000, 1e20, 1e30, 260.5, 8.43,
             1234.5678, -1234.5, 1 / 3, 2 / 3, 1e-7, _np.float32(0.1), _np.int64(7), float("nan"), float("inf"), None]
-_dif = [(x, d, C.nb(x, d), FMT_.nb(x, d)) for x in _VALEURS for d in (0, 1, 2, 3, 6) if C.nb(x, d) != FMT_.nb(x, d)]
+_dif = [(x, d, C._nb(x, d), FMT_.nb(x, d)) for x in _VALEURS for d in (0, 1, 2, 3, 6) if C._nb(x, d) != FMT_.nb(x, d)]
+_dif += [(x, d, C.nb(x, d), _EC.signe(FMT_.nb(x, d))) for x in _VALEURS for d in (0, 1, 2, 3, 6)
+         if C.nb(x, d) != _EC.signe(FMT_.nb(x, d))]
 _dif += [(x, d, C._fixe(x, d), FMT_.fixe(x, d)) for x in _VALEURS if x is not None and math.isfinite(float(x)) for d in (0, 1, 3, 6)
          if C._fixe(x, d) != FMT_.fixe(x, d)]
 
 
 def _ecarts_copie(nb_moteur):
-    return [(x, d) for x in _VALEURS for d in (0, 1, 2, 3, 6) if C.nb(x, d) != nb_moteur(x, d)]
+    return [(x, d) for x in _VALEURS for d in (0, 1, 2, 3, 6) if C._nb(x, d) != nb_moteur(x, d)]
 
 
 _dif += _ecarts_copie(FMT_.nb)
-chk(f"… un seul formateur : acier.formats.nb et .fixe écrivent comme commun.nb et commun._fixe ({len(_VALEURS)} valeurs, "
-    "demies exactes, numpy, très grands, non finis)", not _dif, _dif[:4])
+chk(f"… un seul formateur : acier.formats.nb et .fixe écrivent comme commun._nb et commun._fixe, et commun.nb y pose le "
+    f"signe « − » du moteur ({len(_VALEURS)} valeurs, demies exactes, numpy, très grands, non finis ; « −1 », « −1234,5 »)",
+    not _dif and C.nb(-1, 0) == "\u22121" and C._nb(-1, 0) == "-1", _dif[:4])
 chk("mutation « la copie du moteur écrit au point » : le contrôle de la copie rougit",
     _ecarts_copie(lambda x, d=3: FMT_.nb(x, d).replace(",", ".")) != [])
 from acier.assemblages.pied_poteau.platine_beton.manuel import note as _NM  # noqa: E402
