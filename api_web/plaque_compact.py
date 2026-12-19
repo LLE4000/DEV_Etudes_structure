@@ -187,10 +187,12 @@ def formulaire(cle1: str, titre1: str, resume1: str, s1: str, s2: str, n_section
 
 
 # ------------------------------------------------------------------ au centre : les vues et leur en-tête
-def bande(s: Dict) -> List[Tuple[str, str, float, str]]:
-    """La bande des efforts d'une section : les quatre moments et V."""
-    return [("M", "x,inf", s["Mx_inf"], "kN·m"), ("M", "x,sup", s["Mx_sup"], "kN·m"), ("M", "y,inf", s["My_inf"], "kN·m"),
-            ("M", "y,sup", s["My_sup"], "kN·m"), ("V", "", s["V"], "kN")]
+def bande(s: Dict) -> List[Tuple[str, str, str, str]]:
+    """La bande des efforts d'une section : les quatre moments et V — des SAISIES, écrites telles que saisies (« 15,125 »,
+    jamais « 15,1 » ; la bande les pose telles quelles : api_web/etabli_compact._valeur_bande — lot DH, étape 4, K5.3c)."""
+    return [("M", "x,inf", C.saisie(s["Mx_inf"], 1), "kN·m"), ("M", "x,sup", C.saisie(s["Mx_sup"], 1), "kN·m"),
+            ("M", "y,inf", C.saisie(s["My_inf"], 1), "kN·m"), ("M", "y,sup", C.saisie(s["My_sup"], 1), "kN·m"),
+            ("V", "", C.saisie(s["V"], 1), "kN")]
 
 
 def vues(sections: Sequence[Dict], element: Dict, dessin, prefixe: str, sous_titre: str, legendes: Dict[str, str]) -> List[Dict]:

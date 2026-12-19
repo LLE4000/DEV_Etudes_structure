@@ -56,6 +56,37 @@ def limite_kpa(el: Dict) -> float:
     return el["limite"] * V.KG_CM2
 
 
+# (lot DH, étape 4, K5.3c — décision du bureau du 19/12/2026) la LIMITE est une SAISIE : un texte l'écrit telle que son champ
+# la montre (``_limite`` : nd + 3 décimales dans l'unité choisie), au moins à la précision de l'unité — « 0,625 kg/cm² »,
+# jamais « 0,63 » ; une contrainte CALCULÉE qui lui est comparée garde la précision de l'unité, ou prend les décimales qui
+# l'en départagent (``C.ecart`` : jamais « 1,12 kg/cm² ≤ 1,12 kg/cm² » pour 1,118 contre 1,12)
+def _limite_unite(el: Dict) -> float:
+    sym, div, nd = unite(el)
+    return round(limite_kpa(el) / div, nd + 3)
+
+
+def sol_saisie_nb(el: Dict) -> str:
+    """La limite de contrainte de contact dans l'unité choisie, telle que saisie, sans l'unité : « 0,625 »."""
+    nd = unite(el)[2]
+    return C.saisie(_limite_unite(el), nd, nd + 3)
+
+
+def sol_saisie(el: Dict) -> str:
+    """La limite de contrainte de contact dans l'unité choisie, telle que saisie : « 0,625 kg/cm² »."""
+    return f"{sol_saisie_nb(el)}{C.NBSP}{unite(el)[0]}"
+
+
+def sol_ecart_nb(el: Dict, kpa: float) -> str:
+    """Une contrainte de sol CALCULÉE (en kPa) comparée à la limite, dans l'unité choisie, sans l'unité."""
+    sym, div, nd = unite(el)
+    return C.ecart(kpa / div, _limite_unite(el), nd, nd, nd + 3)
+
+
+def sol_ecart(el: Dict, kpa: float) -> str:
+    """Une contrainte de sol CALCULÉE (en kPa) comparée à la limite, dans l'unité choisie : « 1,118 kg/cm² »."""
+    return f"{sol_ecart_nb(el, kpa)}{C.NBSP}{unite(el)[0]}"
+
+
 # un texte qui commence par un SYMBOLE (« σ max SCIA », « k », « e_x », « x ») garde sa casse : la majuscule le déformait
 # (« Σ max SCIA » — la somme —, « K », « E_x » : audit du 28/11/2026, SAF-E09)
 _SYMBOLE = re.compile(r"^(?:[σταβγ]|[a-z](?:_\w+)?(?=[\s:=,]|$))")
@@ -95,8 +126,8 @@ def dimensions(el: Dict) -> str:
     """« 8,00 × 8,00 × 0,50 m » ; un contour : « contour 6 sommets · 0,50 m » (HTML)."""
     d = el["dalle"]
     if d["forme"] == "rectangle":
-        return f"{C.fr(d['Lx'], 2)} × {C.fr(d['Ly'], 2)} × {C.fr(d['h'], 2)}{C.NBSP}m"
-    return f"contour {len(d['sommets'])} sommets · {C.fr(d['h'], 2)}{C.NBSP}m"
+        return f"{C.saisie(d['Lx'], 2)} × {C.saisie(d['Ly'], 2)} × {C.saisie(d['h'], 2)}{C.NBSP}m"
+    return f"contour {len(d['sommets'])} sommets · {C.saisie(d['h'], 2)}{C.NBSP}m"
 
 
 def _x(chemin: List, titre: str) -> str:
@@ -121,12 +152,12 @@ def surface_appui(ch: Dict) -> str:
     if ch["appuis"] == "rectangle":
         return f'{C.esc(ch["dims"])} · {C.fr(ch["aire"], 4)}{C.NBSP}m² · <b class="sf-saisi">saisie</b>'
     if p["forme"] == "rectangle":
-        dims = f'{_origine(p, "a", C.fr(p["a"], 2))} × {_origine(p, "b", C.fr(p["b"], 2))}{C.NBSP}m' + (" à 45°" if ch["angle"] == 45 else "")
+        dims = f'{_origine(p, "a", C.saisie(p["a"], 2))} × {_origine(p, "b", C.saisie(p["b"], 2))}{C.NBSP}m' + (" à 45°" if ch["angle"] == 45 else "")
     elif p["forme"] == "cercle":
-        dims = f'Ø {_origine(p, "diametre", C.fr(p["diametre"], 2))}{C.NBSP}m' + (
+        dims = f'Ø {_origine(p, "diametre", C.saisie(p["diametre"], 2))}{C.NBSP}m' + (
             " en 48 côtés" if ch["forme"] == "cercle" else f' → carré {_origine(p, "cote_carre_meme_aire", C.fr(p["cote_carre"], 3))}{C.NBSP}m')
     else:
-        dims = f'octogone, {_origine(p, "cote_sur_plats", C.fr(p["cote_sur_plats"], 2))}{C.NBSP}m sur plats'
+        dims = f'octogone, {_origine(p, "cote_sur_plats", C.saisie(p["cote_sur_plats"], 2))}{C.NBSP}m sur plats'
     exc = f' · excentré de {_origine(p, "excentrement_radial", C.fr(p["excentrement"] * 1000, 0))}{C.NBSP}mm' if p["excentrement"] else ""
     return f'{dims}{exc} · {C.fr(ch["aire"], 4)}{C.NBSP}m²'
 
@@ -205,7 +236,7 @@ def _grue(el: Dict, m: Dict, carnet: List[Dict]) -> str:
                        f'<span>{C.esc(nom)}</span>{C.icon("chevron-down")}</button>', full=True,
              aide=ch["note_fondation"] or "")
     if ch["id"]:
-        out += f'<div class="sf-lu"><span>a × b</span><b>{C.fr(ch["a"], 2)} × {C.fr(ch["b"], 2)}{C.NBSP}m</b></div>'
+        out += f'<div class="sf-lu"><span>a × b</span><b>{C.saisie(ch["a"], 2)} × {C.saisie(ch["b"], 2)}{C.NBSP}m</b></div>'
     else:
         out += L2(("a", C.num(["grue", "a"], g["a"], "m", mini=1, maxi=20), "Entraxe des pieds en x."), ("b", C.num(["grue", "b"], g["b"], "m", mini=1, maxi=20), "Entraxe en y."))
     reels_possible = bool(ch["id"]) and not ch["impose"]
@@ -343,10 +374,10 @@ def formulaire(el: Dict, calc: Dict, s: Dict, carnet: List[Dict], sc: Optional[D
     n_jeux = sum(1 for j in m["jeux"] if any(j["P"]))
     o, a = el["options"], el["armatures"]
     scia = [C.nb(x["k"]) for x in ks if x["scia"]]
-    r1 = f"{dimensions(el)} · {C.esc(el['dalle']['beton'])} · k {' · '.join(scia) if scia else 'aucun SCIA'} · {sol(el, limite_kpa(el))}"
+    r1 = f"{dimensions(el)} · {C.esc(el['dalle']['beton'])} · k {' · '.join(scia) if scia else 'aucun SCIA'} · {sol_saisie(el)}"
     appuis = ch["dims"].replace(" m", "") if ch["appuis"] == "rectangle" else "réels"
     plots = {"aucun": "sans plot", "prefabrique": "plots préfab.", "coule": "plots coulés"}[el["grue"]["plots"]["type"]]
-    r2 = (f"châssis {C.fr(ch['a'], 2)} × {C.fr(ch['b'], 2)} · appuis {C.esc(appuis)} · "
+    r2 = (f"châssis {C.saisie(ch['a'], 2)} × {C.saisie(ch['b'], 2)} · appuis {C.esc(appuis)} · "
           + (f"{n_jeux} jeu{'x' if n_jeux > 1 else ''}" if n_jeux else ("réactions nulles" if m["jeux"] else "réactions à saisir"))
           + f" · {plots}")
     def tr(face):

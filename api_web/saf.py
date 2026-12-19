@@ -572,16 +572,16 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
     constructeurs = list(dict.fromkeys(c["constructeur"] for c in tous))
     retenus = [k for k in constructeurs if not familles or k in familles]
     cur = f["grue"]["chassis"]
-    rows = [{"nom": SS.SAISIE_TXT, "col": f"{C.fr(f['grue']['a'], 2)} × {C.fr(f['grue']['b'], 2)}{C.NBSP}m", "taux": None, "niveau": "c",
+    rows = [{"nom": SS.SAISIE_TXT, "col": f"{C.saisie(f['grue']['a'], 2)} × {C.saisie(f['grue']['b'], 2)}{C.NBSP}m", "taux": None, "niveau": "c",
              "cur": cur == CH.SAISIE, "opt": False, "prop": "Un châssis hors de la bibliothèque : ses entraxes et ses plaques se saisissent."}]
     for c in tous:
         if c["constructeur"] not in retenus:
             continue
         ch = CH.lire({"chassis": c["id"], "appuis": "reels"})
-        prop = (f"{C.esc(c['constructeur'])} · entraxes {C.fr(ch['a'], 2)} × {C.fr(ch['b'], 2)}{C.NBSP}m · appuis : "
+        prop = (f"{C.esc(c['constructeur'])} · entraxes {C.saisie(ch['a'], 2)} × {C.saisie(ch['b'], 2)}{C.NBSP}m · appuis : "
                 + (f"{C.esc(ch['dims'])} ({C.esc(ch['forme'])}), {C.fr(ch['aire'], 4)}{C.NBSP}m²" if not ch["impose"] else "platine non indiquée")
                 + (f" · {C.esc(ch['note_fondation'])}" if ch["note_fondation"] else ""))
-        rows.append({"nom": _libelle_chassis(c), "col": f"{C.fr(ch['a'], 2)} × {C.fr(ch['b'], 2)}{C.NBSP}m", "taux": None, "niveau": "c",
+        rows.append({"nom": _libelle_chassis(c), "col": f"{C.saisie(ch['a'], 2)} × {C.saisie(ch['b'], 2)}{C.NBSP}m", "taux": None, "niveau": "c",
                      "cur": cur == c["id"], "opt": False, "prop": prop, "etat": "sans platine" if ch["impose"] else ""})
     filtres = ('<input type="search" class="pk-cherche" data-cherche="1" placeholder="Chercher un châssis" aria-label="Chercher un châssis" spellcheck="false">'
                + "".join(f'<button type="button" class="fchip{" on" if k in retenus else ""}" data-famille="{C.esc(k)}">{C.esc(k)}</button>'
@@ -774,7 +774,7 @@ def _nom_de_grue(el: Dict) -> str:
     if nom:
         return nom[:60]
     ch = CH.lire(el["grue"])
-    return (ch["nom"] or f"Châssis {C.fr(ch['a'], 2)} × {C.fr(ch['b'], 2)} m")[:60]
+    return (ch["nom"] or f"Châssis {C.saisie(ch['a'], 2)} × {C.saisie(ch['b'], 2)} m")[:60]
 
 
 def _carnet(etat: Dict, el: Dict, ch: List[str], valeur) -> Optional[str]:
@@ -920,7 +920,8 @@ def controles_export(el: Dict, calc: Dict) -> Tuple[List[str], List[str]]:
     if not PR.k_scia(el):
         bloque.append("aucun k coché « SCIA »")
     if all(ctl["plaques_dedans"]) and not ctl["distance_ok"]:
-        avertit.append(f"une plaque est à {C.fr(ctl['distance'], 2)} m du bord, sous la distance mini de {C.fr(el['grue']['dmin'], 2)} m")
+        avertit.append(f"une plaque est à {C.ecart(ctl['distance'], el['grue']['dmin'], 2, 2)} m du bord, sous la distance mini de "
+                       f"{C.saisie(el['grue']['dmin'], 2)} m")
     return bloque, avertit
 
 

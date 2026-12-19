@@ -114,6 +114,11 @@ JUSTIFIES = [
     ("assemblages", "v/hp_u", r"Σleff$",
      "la longueur efficace Σl_eff d'un tronçon en T (EN 1993-1-8 § 6.2.4) : CALCULÉE, égale à la hauteur de la platine "
      "quand toute la platine travaille"),
+    # (lot DH, étape 4, P10 — K5.3c, décision du bureau du 19/12/2026) un TAUX de la poutre béton, pas une relecture de h :
+    # la part A_s,néc / A_s d'une armature que gouverne A_s,min,pl = 0,0013·b·h — proportionnelle à h, elle suit les deux
+    # sondes (h = 61 → 61 %, h = 62 → 62 %) ; écrite en % entier (« Armature supérieure 2Ø16 60 % »), comme tout taux
+    ("poutre", "h", r"", "un TAUX (A_s,néc / A_s, en %) que gouverne A_s,min = 0,0013·b·h : proportionnel à h, il en suit les "
+     "sondes ; écrit en % entier comme tout taux de l'écran, ce n'est pas la saisie h relue", r"⟦⟧\s?%"),
     ("age", "temperature/T", r"^(?:T moy|C min|C max|durcissement moyen)$",
      "la SYNTHÈSE de l'historique de température (moyenne, minimum, maximum, température moyenne de durcissement) : des "
      "valeurs CALCULÉES, égales à la saisie quand la température est constante"),

@@ -212,6 +212,33 @@ def metres(x: Optional[float]) -> str:
     return fr(v, 2)
 
 
+# (lot DH, étape 4, K5.3c — décision du bureau du 19/12/2026) une valeur CALCULÉE comparée à une SAISIE, dans une ligne qui
+# écrit les deux : le pas des étriers de la grue (« pas 150,2 ≤ pas max 150,4 mm »), la distance d'une plaque au bord de la
+# dalle du SAF (« 0,499 m < 0,50 m »). La saisie s'écrit telle que saisie (``saisie``) ; le côté calculé garde la règle de
+# sa ligne tant qu'elle dit la relation, et prend sinon les décimales qui l'en départagent — le principe
+# d'``acier.formats.f_ecart`` (le moteur), sur la précision de la ligne. Jamais « a < a », jamais une relation qui se lit
+# fausse (« pas 150,2 ≤ pas max 150 mm »).
+ECART_DECIMALES_MAX = 6         # au-delà, les deux valeurs sont tenues pour égales (comme acier.formats.f_ecart)
+
+
+def ecart(x: Optional[float], ref: Optional[float], nd: int = 1, nd_ref: int = 0, dec_ref: int = 3) -> str:
+    """``x`` (calculé) écrit à ``nd`` décimales (``fr`` : la règle de sa ligne), sauf quand cette écriture, lue à côté de
+    ``ref`` écrite telle que saisie (``saisie(ref, nd_ref, dec_ref)``), ne dit plus la relation de ``x`` à ``ref`` —
+    l'égalité d'écriture de deux valeurs différentes (« 0,50 m < 0,50 m »), ou l'ordre inversé (« 150 » pour 150,4 contre
+    la saisie 150,2) : alors avec les décimales qui la disent, jusqu'à ``ECART_DECIMALES_MAX``. « — » si ``x`` manque."""
+    t = fr(x, nd)
+    if x is None or ref is None or not _fini(x) or not _fini(ref) or t == "—":
+        return t
+    vrai = (x > ref) - (x < ref)
+    lu_ref = lire_nombre(saisie(ref, nd_ref, dec_ref))
+    for n in range(nd, ECART_DECIMALES_MAX + 1):
+        t = fr(x, n)
+        v = lire_nombre(t)
+        if v is not None and lu_ref is not None and ((v > lu_ref) - (v < lu_ref)) == vrai:
+            return t
+    return t
+
+
 # les pas d'arrondi de l'axe de calcul (beton/position.ARRONDIS) en mots — les segments des options de la poutre et des
 # dalles, leurs résumés, les hypothèses de la prédalle : une source
 ARRONDIS_TXT = tuple((a, "aucun" if not a else f"{nb(a)} cm") for a in POSITION.ARRONDIS)

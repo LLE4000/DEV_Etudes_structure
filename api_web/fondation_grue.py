@@ -354,11 +354,14 @@ def _g(x: float) -> str:
 NOMS_VARIANTE = {"diagonale": "en diagonale", "cote": "par côté"}
 
 
-def _val_ecart(x) -> str:
+def _val_ecart(x, saisi: bool = False) -> str:
     """Une valeur d'un écart (« classeur », « redémontré ») : un nombre, ou plusieurs nommés (« en diagonale 27,05 ·
-    par côté 33,56 ») quand la grandeur se redémontre de deux façons ; « — » sans valeur."""
+    par côté 33,56 ») quand la grandeur se redémontre de deux façons ; « — » sans valeur. ``saisi`` : la valeur que le
+    moteur nomme saisie (``ecart["saisie"]``) s'écrit telle que saisie (« 50,125 », jamais « 50,12 »)."""
     if x is None:
         return "—"
+    if saisi and not isinstance(x, dict):
+        return C.saisie(x)
     if isinstance(x, dict):
         return " · ".join(f"{C.esc(NOMS_VARIANTE.get(k, k))} {_g(round(v, 2)).replace('-', '−')}" for k, v in x.items())
     return _g(round(x, 2)).replace("-", "−")
@@ -755,20 +758,45 @@ def _libelles(v: Dict) -> Tuple[str, str]:
     return COMPARE.get(fin, COMPARE_DEFAUT)
 
 
+def _cote(v: Dict, cote: str, x: Optional[float] = None) -> str:
+    """Un côté d'une comparaison (« valeur » ou « limite » ; ``x`` : la valeur écrite à sa place — la sollicitation
+    majorée du pieu). Le côté que le moteur NOMME saisi (``v["saisie"]`` : le pas choisi des étriers, la capacité d'un
+    pieu, la hauteur utile d — déduite exactement des saisies) s'écrit tel que saisi, au moins à la précision de son
+    unité (``C.saisie``) ; l'autre côté, calculé, avec les décimales qui l'en départagent (``C.ecart`` : jamais
+    « pas 150,2 ≤ pas max 150 mm ») ; sans saisie nommée, chacun à la précision de son unité (lot DH, étape 4, K5.3c)."""
+    u, x = v["unite"], v[cote] if x is None else x
+    nd, saisi = DECIMALES.get(u, 2), v.get("saisie")
+    if saisi == cote:
+        return C.saisie(x, nd, 3)
+    if saisi in ("valeur", "limite") and v.get(saisi) is not None:
+        return C.ecart(x, v[saisi], nd, nd)
+    return _n(x, u)
+
+
+def _cote_u(v: Dict, cote: str) -> str:
+    """Un côté d'une comparaison suivi de son unité (insécable) : la case « Valeur » ou « Limite » d'une fenêtre."""
+    if v[cote] is None:
+        return "—"
+    u = v["unite"]
+    return _cote(v, cote) + (f"{C.NBSP}{u}" if u else "")
+
+
 def _comparaison(v: Dict, etat: bool = True) -> str:
     """« néc. 2 458 ≤ posé 2 513 mm² » ; ``etat`` : suivi de l'état que le classeur donne quand ce n'est pas « OK »."""
     if v["valeur"] is None or v["limite"] is None:
         return C.esc(v.get("texte") or "—")
     a, b = _libelles(v)
+    u = v["unite"]
+    lim = _cote_u(v, "limite")
     maj = v.get("majoration")
     if maj:
         # (le pieu de la fiche BASE : l'état vient de la sollicitation MAJORÉE — « 63,8 × 1,05 = 67,0 > 66,0 T »)
         signe = "&lt;" if maj["valeur"] < v["limite"] else "≥"
-        s = (f"{a} {_n(v['valeur'], v['unite'])} × {C.fr(maj['facteur'], 2)} = {_n(maj['valeur'], v['unite'])} {signe} "
-             f"{b} {_nu(v['limite'], v['unite'])}")
+        s = (f"{a} {_n(v['valeur'], u)} × {C.fr(maj['facteur'], 2)} = {_cote(v, 'valeur', maj['valeur'])} {signe} "
+             f"{b} {lim}")
     else:
         signe = "≤" if v["valeur"] <= v["limite"] else "&gt;"
-        s = f"{a} {_n(v['valeur'], v['unite'])} {signe} {b} {_nu(v['limite'], v['unite'])}"
+        s = f"{a} {_cote(v, 'valeur')} {signe} {b} {lim}"
     if etat and v["etat_classeur"] != K.OK:
         s += f' · <b class="fg-mot {_niv(v)}">{C.esc(v["etat_classeur"])}</b>'
     return s
@@ -927,9 +955,10 @@ def _blocs(r: Dict) -> str:
             niv = "r" if e["change_verdict"] else NIVEAUX_GRAVITE.get(e["gravite"], "c")
             u = f"{C.NBSP}{C.esc(e.get('unite') or '')}"
             if e.get("classeur") is not None and e.get("redemontre") is not None:
-                cmp_ = f"classeur {_val_ecart(e['classeur'])}{u} · redémontré {_val_ecart(e['redemontre'])}{u}"
+                cmp_ = (f"classeur {_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u} · "
+                        f"redémontré {_val_ecart(e['redemontre'], e.get('saisie') == 'redemontre')}{u}")
             elif e.get("classeur") is not None:
-                cmp_ = f"classeur {_val_ecart(e['classeur'])}{u}"
+                cmp_ = f"classeur {_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u}"
             else:
                 cmp_ = C.esc(EC.LIBELLES_GRAVITE.get(e["gravite"], ""))
             bloc = next((_nom_bloc(b) for b in r["blocs"] if b["cle"] == e["bloc"]), "")
@@ -1020,7 +1049,7 @@ def _ligne_tableau(v: Dict, gov: bool) -> Dict:
     formule = C.symb_math(W.litteral(v["formules"][0])) if v["formules"] and v["formules"][0]["gabarit"] else ""
     etat, autre, cellule = etat_publie(v)
     return {"nom": C.esc(_court(v)), "sous": f"{C.esc(v['piece'])} · classeur : {C.esc(autre or etat)} ({C.esc(cellule)})",
-            "formule": formule, "valeur": f"{a} = {_nu(v['valeur'], v['unite'])}", "limite": f"{b} = {_nu(v['limite'], v['unite'])}",
+            "formule": formule, "valeur": f"{a} = {_cote_u(v, 'valeur')}", "limite": f"{b} = {_cote_u(v, 'limite')}",
             "taux": C.pct(v["taux"]) if v["taux"] is not None else None, "niveau": _niv(v), "gov": gov}
 
 
@@ -1053,8 +1082,8 @@ def _fenetre_ecarts(r: Dict, nom: str, hyps: List[str]) -> str:
         bloc = next((b["nom"] for b in r["blocs"] if b["cle"] == e["bloc"]), "")
         u = f"{C.NBSP}{C.esc(e.get('unite') or '')}"
         lignes.append({"nom": f"{C.esc(e['code'])} · {C.esc(e['titre'])}", "sous": C.esc(bloc), "formule": C.esc(e.get("cellule") or ""),
-                       "valeur": f"{_val_ecart(e['classeur'])}{u}" if e.get("classeur") is not None else "—",
-                       "limite": f"{_val_ecart(e['redemontre'])}{u}" if e.get("redemontre") is not None else "—",
+                       "valeur": f"{_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u}" if e.get("classeur") is not None else "—",
+                       "limite": f"{_val_ecart(e['redemontre'], e.get('saisie') == 'redemontre')}{u}" if e.get("redemontre") is not None else "—",
                        "niveau": niv, "etat_txt": "change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart")})
         detail += f'<div class="ck-g"><div class="ck-t">{C.esc(e["code"])} · {C.esc(e["titre"])}</div><div class="fg-msg">{C.symb_math(e["message"])}</div></div>'
     pied = f'<div class="ck-autres fg-pied">{C.esc(texte_ecarts(r))}</div>'

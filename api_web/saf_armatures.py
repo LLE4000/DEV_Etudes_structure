@@ -286,10 +286,13 @@ def tableau_scia(el: Dict, sc: Optional[Dict], ef: Optional[Dict], unite_sol) ->
 
 def aide_scia(el: Dict, m: Dict, ef: Optional[Dict], fer: Optional[Dict]) -> str:
     """L'aide repliée « Dans SCIA » (§ 8.3), en lignes courtes, avec les valeurs du projet."""
+    # (un bout de bande sur le bord de la dalle est la saisie L x ou L y, un axe par les centres des appuis s'en déduit :
+    #  la règle des mètres — telle que saisie sur le millimètre, deux décimales sinon ; la largeur des bandes est une saisie —
+    #  lot DH, étape 4, K5.3c : « (10,005 ; 8,125) », jamais « (10,00 ; 8,13) » pour une dalle de 10,005 m)
     def pt(p):
-        return f"({C.fr(p[0], 2)}{N};{N}{C.fr(p[1], 2)})"
+        return f"({C.metres(p[0])}{N};{N}{C.metres(p[1])})"
     bandes = " · ".join(f"{b['nom']} {pt(b['debut'])} → {pt(b['fin'])}" for b in m["bandes"])
-    lg = C.fr(el["bandes"]["largeur"], 2)
+    lg = C.saisie(el["bandes"]["largeur"], 2)
     pos = ""
     if ef is not None and ef["bandes"]:
         b = ef["bandes"][0]

@@ -31,6 +31,8 @@ variantes 4 et 8 pieux n'ont pas encore de fichier.
 import json
 import re
 
+from acier import ecriture as EC
+
 from . import conception as CO
 from . import entree as E
 from . import export as X
@@ -208,8 +210,9 @@ def controle(res: dict, infos: dict = None) -> dict:
                               "disposition de RBAR ne convient (nombre impair) ; RBAR prend celle de son standard")
 
     # ce qui part, et d'où
+    # (la capacité est une SAISIE : écrite telle que saisie — « 65,125 T », jamais « 65,1 » ; lot DH, étape 4, K5.3c)
     lignes.append(_ligne("Pieux", f"{len(geo['pieux'])} pieux Ø{f['pieux']['D']:g} cm, capacité "
-                         f"{_fr(res['valeurs']['pieux.capacite_T'])} T", "calcul et géométrie du site"))
+                         f"{EC.saisie(res['valeurs']['pieux.capacite_T'])} T", "calcul et géométrie du site"))
     for piece, nom in (("support", "Poutres support"), ("semelle", "Semelles")):
         for poste in ("inf", "sup"):
             a = arm[piece][poste]

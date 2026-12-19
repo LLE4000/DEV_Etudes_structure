@@ -631,8 +631,10 @@ class Note:
         bloc = next((b["nom"] for b in r["blocs"] if b["cle"] == e["bloc"]), "")
         u = f" {e.get('unite') or ''}".rstrip()
         faits = [x for x in (bloc, f"cellule {e['cellule']}" if e.get("cellule") else "",
-                             f"classeur {_clair(FG._val_ecart(e['classeur']))}{u}" if e.get("classeur") is not None else "",
-                             f"redémontré {_clair(FG._val_ecart(e['redemontre']))}{u}" if e.get("redemontre") is not None else "") if x]
+                             f"classeur {_clair(FG._val_ecart(e['classeur'], e.get('saisie') == 'classeur'))}{u}"
+                             if e.get("classeur") is not None else "",
+                             f"redémontré {_clair(FG._val_ecart(e['redemontre'], e.get('saisie') == 'redemontre'))}{u}"
+                             if e.get("redemontre") is not None else "") if x]
         self.rp(d, fr, " · ".join(faits), size=self.s_txt * 0.96, col=S.ink, indent=4)
         self.rp(d, fr, RI.auto(e["message"]), size=self.s_txt * 0.96, col=S.mut, indent=4, lead=1.26)
         fr.down(1.5)

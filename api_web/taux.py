@@ -364,6 +364,12 @@ def _v(x: float) -> str:
     return C.nb(round(x, 1), 1) if a >= 1000 else (C.nb(round(x, 3), 3) if a >= 1 else C.nb(round(x, 4), 4))
 
 
+def _saisie(x: float, unite: str) -> str:
+    """Une SAISIE écrite telle que saisie (``C.saisie`` : « 7 850,125 kg/m³ », « 12,005 m », jamais « 7 850 » ni « 12 »),
+    suivie de son unité (insécable) — lot DH, étape 4, K5.3c : la masse volumique et la longueur commerciale."""
+    return f"{C.saisie(x)}{C.NBSP}{unite}"
+
+
 def _m(x: float) -> str:
     """Une abscisse ou une longueur de la poutre : « 1,50 m » (deux décimales, trois s'il le faut)."""
     nd = 2 if abs(x * 100 - round(x * 100)) < 1e-6 else 3
@@ -590,7 +596,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
     r1 = f"{C.esc(EN.LIBELLES_FORME[p['forme']])} · {_dims(p)} · c{C.NBSP}{C.nb(p['enrobage'])}{C.NBSP}cm"
     r3 = f"{len(p['types_etriers'])} type{'s' if len(p['types_etriers']) > 1 else ''} · {len(p['zones'])} zone{'s' if len(p['zones']) > 1 else ''} · {n}{C.NBSP}étriers"
     rec = p["recouvrements"]
-    r4 = (f"+{C.nb(p['majoration'])}{C.NBSP}% · " + (f"recouvrements {C.nb(rec['k'])}{C.NBSP}Ø au-delà de {C.qte(rec['l_com'], 'm', 0)}"
+    r4 = (f"+{C.nb(p['majoration'])}{C.NBSP}% · " + (f"recouvrements {C.nb(rec['k'])}{C.NBSP}Ø au-delà de {_saisie(rec['l_com'], 'm')}"
                                                     if rec["actifs"] else "sans recouvrements"))
     return (C.section(1, "Poutre", r1, _rubrique_poutre(p), True, "pt")
             + C.section(2, "Armatures longitudinales", _resume_longitudinales(p), _rubrique_longitudinales(p, res), True, "lo")
@@ -643,7 +649,9 @@ def _fx(f: Dict) -> Dict:
     elif k == "l_totale":
         parts = [s, "n·l", f"{v('n')} × {v('l')}"]
     elif k == "m_lin":
-        parts = [s, "π·Ø²/4·ρ_s", f"π × {v('Ø', 1000.0)}² / 4 × {v('ρ_s')}"]
+        # (ρ_s est la SAISIE « masse volumique de l'acier » : écrite telle que saisie — « 7850,125 », jamais « 7850,1 » —,
+        #  sans séparateur de milliers comme les autres valeurs de la formule ; lot DH, étape 4, K5.3c)
+        parts = [s, "π·Ø²/4·ρ_s", f"π × {v('Ø', 1000.0)}² / 4 × {C.nb(t['ρ_s'], 3)}"]
     elif k == "masse":
         parts = [s, "L·m", f"{v('L')} × {v('m')}"]
     elif k == "l_r_etrier":
@@ -679,7 +687,8 @@ def _fx(f: Dict) -> Dict:
     elif k == "V_c":
         parts = [s, "A_c·L", f"{v('A_c', 1e4)} m² × {v('L')}"]
     elif k == "M_c":
-        parts = [s, "V_c·ρ_c", f"{v('V_c')} × {v('ρ_c')}"]
+        # (ρ_c est la SAISIE « masse volumique du béton » : telle que saisie, comme ρ_s — lot DH, étape 4, K5.3c)
+        parts = [s, "V_c·ρ_c", f"{v('V_c')} × {C.nb(t['ρ_c'], 3)}"]
     elif k == "M_maj":
         parts = [s, "M_s·(1 + maj)", f"{v('M_s')} × (1 + {v('maj', 100.0)})"]
     elif k == "taux":
@@ -769,7 +778,7 @@ def _bloc_beton(r: Dict) -> str:
                           etat_txt=C.qte(b["aire_cm2"], "cm²", 0 if float(b["aire_cm2"]).is_integer() else 1).replace(C.NBSP, " "))
             + C.ligne_verif("Volume", f"V<sub>c</sub> = A<sub>c</sub>·L · L = {_m(p['L'])}", None, "c", calcul="s2",
                             etat_txt=C.qte(b["volume"], "m³", 3).replace(C.NBSP, " "))
-            + C.ligne_verif("Masse", f"M<sub>c</sub> = V<sub>c</sub>·ρ<sub>c</sub> · ρ<sub>c</sub> = {C.qte(b['rho'], 'kg/m³', 0)}", None, "c",
+            + C.ligne_verif("Masse", f"M<sub>c</sub> = V<sub>c</sub>·ρ<sub>c</sub> · ρ<sub>c</sub> = {_saisie(b['rho'], 'kg/m³')}", None, "c",
                             calcul="s2", etat_txt=C.qte(b["masse"], "kg", 0).replace(C.NBSP, " ")))
     return E.bloc(2, "Béton", "inc", C.qte(b["volume"], "m³", 3).replace(C.NBSP, " "), f"{_dims(p)}", rows, theme=True)
 
@@ -804,9 +813,9 @@ def _hyps(r: Dict) -> List[str]:
     o = _origine_txt(p)
     return [f"Poutre <b>{C.esc(p['nom'] or 'Poutre')}</b> · {C.esc(EN.LIBELLES_FORME[p['forme']])} · {_dims(p)} · c = {C.qte(p['enrobage'], 'cm', 1)}"
             + (f" · {C.esc(o)}" if o else ""),
-            f"ρ<sub>s</sub> = {C.qte(p['rho_acier'], 'kg/m³', 0)} · ρ<sub>c</sub> = {C.qte(p['rho_beton'], 'kg/m³', 0)} · majoration "
+            f"ρ<sub>s</sub> = {_saisie(p['rho_acier'], 'kg/m³')} · ρ<sub>c</sub> = {_saisie(p['rho_beton'], 'kg/m³')} · majoration "
             f"{C.nb(t['majoration'])}{C.NBSP}% (chutes et ligatures)",
-            (f"recouvrements de {C.nb(rec['k'])}{C.NBSP}Ø au-delà de {C.qte(rec['l_com'], 'm', 0)}" if rec["actifs"] else "recouvrements non comptés")]
+            (f"recouvrements de {C.nb(rec['k'])}{C.NBSP}Ø au-delà de {_saisie(rec['l_com'], 'm')}" if rec["actifs"] else "recouvrements non comptés")]
 
 
 COLONNES_REPERES = ("Repère", "Longueur unitaire", "Longueur totale", "Masse", "Part")
@@ -842,7 +851,7 @@ def _volets(r: Dict, nom: str) -> str:
            "limite": "—", "taux": None, "niveau": "c", "etat_txt": "béton"},
           {"nom": "Volume", "sous": f"L = {_m(r['poutre']['L'])}", "formule": "V<sub>c</sub> = A<sub>c</sub>·L", "valeur": C.qte(b["volume"], "m³", 3),
            "limite": "—", "taux": None, "niveau": "c", "etat_txt": "béton"},
-          {"nom": "Masse", "sous": f"ρ<sub>c</sub> = {C.qte(b['rho'], 'kg/m³', 0)}", "formule": "M<sub>c</sub> = V<sub>c</sub>·ρ<sub>c</sub>",
+          {"nom": "Masse", "sous": f"ρ<sub>c</sub> = {_saisie(b['rho'], 'kg/m³')}", "formule": "M<sub>c</sub> = V<sub>c</sub>·ρ<sub>c</sub>",
            "valeur": C.qte(b["masse"], "kg", 0), "limite": "—", "taux": None, "niveau": "c", "etat_txt": "béton"}]
     out += C.fenetre_calcul("s2", f"{nom} · béton", sous, hyps, lb, _groupe("Béton", b["formules"]),
                             '<div class="ck-autres">Les talons sont dans la section (âme et talons) : leur béton est compté.</div>',

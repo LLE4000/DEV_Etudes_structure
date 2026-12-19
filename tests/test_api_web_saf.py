@@ -258,9 +258,11 @@ def rapides():
     tk, tm = txt(rk["resultat"]), txt(rm["resultat"])
     chk("U6 l'unité : dalle type, k = 10, maille 0,20 — 1,12 kg/cm² par défaut, 110,3 kPa, 0,110 MPa ; la carte (légende et valeur pointée), "
         "la carte SOL, le tableau par k, σ moyen et le champ de la limite changent ENSEMBLE, sans unité mélangée",
-        "σ max = 110,3 kPa > 49,0 kPa" in tk and "σ max kPa" in tk and "= 37,2 kPa" in tk and "kg/cm²" not in tk + rk["vues"][0]["svg"]
+        # (lot DH, étape 4, K5.3c — décision du bureau du 19/12/2026 : la limite est une SAISIE, écrite comme son champ la
+        #  montre, « 49,0333 » en kPa, « 0,049033 » en MPa — avant : « 49,0 », « 0,049 »)
+        "σ max = 110,3 kPa > 49,0333 kPa" in tk and "σ max kPa" in tk and "= 37,2 kPa" in tk and "kg/cm²" not in tk + rk["vues"][0]["svg"]
         and "σ max 110,3 kPa" in rk["vues"][0]["svg"] and "σ (kPa)" in rk["vues"][0]["svg"]
-        and "σ max = 0,110 MPa > 0,049 MPa" in tm and "MPa" in rm["vues"][0]["svg"] and "kg/cm²" not in tm
+        and "σ max = 0,110 MPa > 0,049033 MPa" in tm and "MPa" in rm["vues"][0]["svg"] and "kg/cm²" not in tm
         # (lot DH, K5.1) le champ montre la limite convertie telle que le module l'arrondit à la source (nd + 3 décimales) :
         # « 49,033 » → « 49,0333 » (``dec`` ne la coupe plus à trois)
         and re.search(r'data-chemin="limite"[^>]*value="49,0333"', rk["donnees"]) is not None

@@ -20,6 +20,8 @@ import sys
 import html
 import math
 
+from acier import ecriture as EC
+
 from . import entree as E
 from . import geometrie as G
 
@@ -164,12 +166,12 @@ def plan(res: dict) -> Scene:
         sc.texte(0, P(0, h)[1] - su["b"] / 2 * K - fs * 0.5, f"poutre support {su['b']:g} × {su['h']:g}", fs, "middle", ENCRE, True)
         sc.texte(P(xa, 0)[0], P(0, 0)[1], f"semelle {sm['L']:g} × {sm['b']:g} × {sm['h']:g}", fs, "middle", ENCRE, True, angle=-90.0)
         lignes = [f"RA max = {_fr(v['support.dim.RA_max'], 0)} kN sur une semelle · RB max = {_fr(v['support.dim.RB_max'], 0)} kN du côté b",
-                  f"pieu Ø{f['pieux']['D']:g} : {_fr(v['pieux.sollicitation_T'])} T pour {_fr(f['pieux']['capacite'], 0)} T · "
+                  f"pieu Ø{f['pieux']['D']:g} : {_fr(v['pieux.sollicitation_T'])} T pour {EC.saisie(f['pieux']['capacite'])} T · "
                   f"tolérances e = {f['e_support']:g} cm (poutre), {f['e_semelle']:g} cm (semelle)"]
     elif f["type"] == E.CADRE4:
         po = f["poutre"]
         sc.texte(0, P(0, h)[1] - po["b"] / 2 * K - fs * 0.5, f"poutre {po['b']:g} × {po['h']:g}", fs, "middle", ENCRE, True)
-        lignes = [f"charge sur un pieu Ø{f['pieux']['D']:g} : {_fr(v['pieux.charge'], 0)} kN pour {_fr(f['pieux']['capacite'], 0)} kN · "
+        lignes = [f"charge sur un pieu Ø{f['pieux']['D']:g} : {_fr(v['pieux.charge'], 0)} kN pour {EC.saisie(f['pieux']['capacite'])} kN · "
                   f"tolérance e = {f['e']:g} cm"]
     else:
         se, pr = f["secondaire"], f["primaire"]

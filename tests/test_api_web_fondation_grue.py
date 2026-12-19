@@ -1058,7 +1058,7 @@ def fautes_fichiers(m):
 G_ = ETATS["classeur Greenwood"]
 MUTATIONS_ECRAN = [
     ("le verdict montre la première vérification, pas celle qui gouverne", 'v = next(x for x in r["verifications"] if x["cle"] == g["cle"])', 'v = r["verifications"][0]', tous_resultats),
-    ("la comparaison écrit la limite à la place de la valeur", "s = f\"{a} {_n(v['valeur'], v['unite'])} {signe}", "s = f\"{a} {_n(v['limite'], v['unite'])} {signe}", tous_resultats),
+    ("la comparaison écrit la limite à la place de la valeur", "s = f\"{a} {_cote(v, 'valeur')} {signe}", "s = f\"{a} {_cote(v, 'limite')} {signe}", tous_resultats),
     ("le signe de la comparaison est inversé", 'signe = "≤" if v["valeur"] <= v["limite"] else "&gt;"', 'signe = "≤" if v["valeur"] >= v["limite"] else "&gt;"', tous_resultats),
     ("l'état « LIMITE » du classeur n'est plus écrit sur la ligne", 'if etat and v["etat_classeur"] != K.OK:', "if False:", tous_resultats),
     ("une vérification « LIMITE » ou « PAS OK » garde la couleur de son taux", 'if v["etat"] != MO.OK:\n        return NIVEAUX_ETAT[v["etat"]]', "if False:\n        return 'p'", tous_resultats),
@@ -1068,8 +1068,12 @@ MUTATIONS_ECRAN = [
      'etat_txt = MOTS_BLOC[b["etat"]] + (f" · {_pct(taux[0])}" if taux else "")', tous_resultats),
     ("le cisaillement τ n'est plus montré", '            if "formule" in info:\n                rows += C.ligne_verif(info["nom"]', '            if False:\n                rows += C.ligne_verif(info["nom"]', tous_resultats),
     ("la zone de cisaillement est toujours verte", 'None, NIVEAUX_ETAT[info["etat"]],\n', 'None, "p",\n', tous_resultats),
-    ("les deux valeurs d'un écart sont interverties", "cmp_ = f\"classeur {_val_ecart(e['classeur'])}{u} · redémontré {_val_ecart(e['redemontre'])}{u}\"",
-     "cmp_ = f\"classeur {_val_ecart(e['redemontre'])}{u} · redémontré {_val_ecart(e['classeur'])}{u}\"", tous_resultats),
+    # (lot DH, étape 4, K5.3c : la ligne nomme la valeur saisie — le harnais suit l'écriture en deux lignes)
+    ("les deux valeurs d'un écart sont interverties",
+     "cmp_ = (f\"classeur {_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u} · \"\n"
+     "                        f\"redémontré {_val_ecart(e['redemontre'], e.get('saisie') == 'redemontre')}{u}\")",
+     "cmp_ = (f\"classeur {_val_ecart(e['redemontre'], e.get('saisie') == 'redemontre')}{u} · \"\n"
+     "                        f\"redémontré {_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u}\")", tous_resultats),
     ("le dernier écart n'est pas montré", '        rows = ""\n        for e in r["ecarts"]:\n            niv = "r" if e["change_verdict"]',
      '        rows = ""\n        for e in r["ecarts"][:-1]:\n            niv = "r" if e["change_verdict"]', tous_resultats),
     ("un contrôle de géométrie non respecté est dit « OK »", 'None, "p" if c["ok"] else "r", etat_txt="OK" if c["ok"] else "Non respecté")', 'None, "p", etat_txt="OK")', tous_resultats),
@@ -1087,7 +1091,7 @@ MUTATIONS_ECRAN = [
     ("la cellule du classeur n'est plus écrite après une formule", '''    cel = f'<span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""''', '    cel = ""',
      lambda m: fautes_fenetres(m, G_, "GWW")),
     ("une fenêtre ne montre que la première formule de sa vérification", '            g = _groupe(v["nom"], v["formules"])', '            g = _groupe(v["nom"], v["formules"][:1])', lambda m: fautes_fenetres(m, G_, "GWW")),
-    ("le tableau d'une fenêtre écrit la limite deux fois", "\"valeur\": f\"{a} = {_nu(v['valeur'], v['unite'])}\"", "\"valeur\": f\"{a} = {_nu(v['limite'], v['unite'])}\"", lambda m: fautes_fenetres(m, G_, "GWW")),
+    ("le tableau d'une fenêtre écrit la limite deux fois", "\"valeur\": f\"{a} = {_cote_u(v, 'valeur')}\"", "\"valeur\": f\"{a} = {_cote_u(v, 'limite')}\"", lambda m: fautes_fenetres(m, G_, "GWW")),
     ("la fenêtre des cas de la grue écrit le maximum de la première position partout", "g, mx = t[\"geometrie\"], t[\"max\"]", "g, mx = t[\"geometrie\"], r[\"tableau_cas\"][0][\"max\"]",
      lambda m: fautes_fenetres(m, G_, "GWW")),
     ("le message d'un écart n'est plus dans sa fenêtre", '<div class="fg-msg">{C.symb_math(e["message"])}</div>', '<div class="fg-msg"></div>', lambda m: fautes_fenetres(m, G_, "GWW")),

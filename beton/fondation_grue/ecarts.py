@@ -21,6 +21,9 @@ standard seulement.
 """
 import math
 
+from acier import ecriture as EC
+from acier import formats as FMT
+
 from . import classeur as K
 from . import donnees as D
 from . import entree as E
@@ -39,9 +42,11 @@ def _n(x: float, nd: int = 1) -> str:
     return f"{x:.{nd}f}".replace(".", ",").replace("-", "−")
 
 
-def _ecart(code, gravite, bloc, cellule, titre, message, classeur=None, redemontre=None, unite="", change=False):
+def _ecart(code, gravite, bloc, cellule, titre, message, classeur=None, redemontre=None, unite="", change=False, saisie=None):
+    """Un écart ; « saisie » (lot DH, étape 4, K5.3c) NOMME la valeur qui EST une saisie (« classeur » : la part de V
+    saisie de E6, le pas choisi de E15), que l'écran et la note écrivent telle que saisie."""
     return {"code": code, "gravite": gravite, "bloc": bloc, "cellule": cellule, "titre": titre, "message": message,
-            "classeur": classeur, "redemontre": redemontre, "unite": unite, "change_verdict": bool(change)}
+            "classeur": classeur, "redemontre": redemontre, "unite": unite, "change_verdict": bool(change), "saisie": saisie}
 
 
 def _differe(a: float, b: float) -> bool:
@@ -234,9 +239,9 @@ def _cadre4(f: dict, r: K.Releve) -> list:
     if part != 100:
         out.append(_ecart(
             "E6", INCOHERENCE, "poutre", "C63 / C66", "τ et étriers ne parlent pas du même effort",
-            f"τ est calculé sur {_n(part, 0)} % de V max ({_n(r['poutre.dim.V_max'] * part / 100)} kN), les étriers à "
+            f"τ est calculé sur {EC.saisie(part)} % de V max ({_n(r['poutre.dim.V_max'] * part / 100)} kN), les étriers à "
             f"l'appui sur 100 % ({_n(r['poutre.dim.V_max'])} kN). Dans la variante 8 pieux, la même part s'applique "
-            f"aux deux.", part, 100.0, "%"))
+            f"aux deux.", part, 100.0, "%", saisie="classeur"))
     return out
 
 
@@ -271,7 +276,7 @@ def _semelles8(f: dict, r: K.Releve) -> list:
             "E3", NON_CONSERVATIF, "pieux", "C222", "Pieu vérifié sur l'effort tranchant, pas sur sa réaction",
             f"Le classeur compare à la capacité V max de la semelle / 10 = {_n(V / 10)} T (effort tranchant au nu "
             f"intérieur du pieu). La réaction du pieu, R max = {_n(R)} kN soit {_n(R / 10)} T, est calculée (C119) et "
-            f"n'est pas utilisée. Avec R max : état « {e_r} » (capacité {_n(cap, 0)} T).",
+            f"n'est pas utilisée. Avec R max : état « {e_r} » (capacité {EC.saisie(cap)} T).",
             V / 10, R / 10, "T", change=e_r != r["etat.pieux"]))
     # E18 — le renfort au droit du pieu, de même, sur V max et non sur R max (C209 = C121)
     out += _renfort_sur_reaction(f, r, R, "C119", "C209", f["semelle"]["b"])
@@ -290,15 +295,15 @@ def _semelles8(f: dict, r: K.Releve) -> list:
                 f"Le pas des {nom} est calculé avec d − enrobage = {_n(z, 0)} mm ; la « hauteur de calcul des "
                 f"étriers » affichée à côté ({_n(h, 0)} mm) n'entre pas dans la formule, alors que les étriers des "
                 f"extrémités l'utilisent. Avec elle : {_n(pas, 0)} mm au lieu de {_n(r[cle], 0)} mm "
-                f"(choisi : {_n(E.lire(f, pas_cle), 0)} mm).", r[cle], pas, "mm"))
+                f"(choisi : {EC.saisie(E.lire(f, pas_cle))} mm).", r[cle], pas, "mm"))
     # E15 — le « Check : pas choisi ≤ hauteur étrier » n'est qu'un texte
     pas_c, h_c = f["support"]["etriers_centre"]["pas"], r["section.support.hauteur_etrier_centre"]
     if pas_c > h_c:
         out.append(_ecart(
             "E15", LIMITE, "support", "G152", "Pas des étriers centraux supérieur à leur hauteur",
-            f"Pas choisi en partie centrale : {_n(pas_c, 0)} mm, hauteur de l'étrier : {_n(h_c, 0)} mm. Le classeur "
+            f"Pas choisi en partie centrale : {EC.saisie(pas_c)} mm, hauteur de l'étrier : {FMT.f_ecart(h_c, pas_c)} mm. Le classeur "
             f"l'écrit en rouge (« Check : pas choisi ≤ hauteur étrier ? ») sans changer l'état de la vérification.",
-            pas_c, h_c, "mm"))
+            pas_c, h_c, "mm", saisie="classeur"))
     # E9 — hauteur calculée sur M max alors que Ω inf est calculée sur M max éq
     M, Meq = r["support.dim.M_max"], r["support.dim.M_max_eq"]
     if _differe(M, Meq):

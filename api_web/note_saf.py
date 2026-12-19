@@ -83,6 +83,18 @@ def _n(x: float, nd: int = 2) -> str:
     return C.fr(x, nd).replace(C.NBSP, " ").replace(C.FINE, " ")
 
 
+def _s(x: float, nd: int = 2) -> str:
+    """Une SAISIE écrite telle que saisie, au moins à ``nd`` décimales (``C.saisie`` : « 8,125 », jamais « 8,13 » —
+    lot DH, étape 4, K5.3c), avec les espaces de la note (``_n``)."""
+    return C.saisie(x, nd).replace(C.NBSP, " ").replace(C.FINE, " ")
+
+
+def _m(x: float) -> str:
+    """Une position en m (le bout d'une bande, sur le bord de la dalle ; un axe par les centres des appuis) : la règle des
+    mètres (``C.metres`` : telle que saisie sur le millimètre, deux décimales sinon), avec les espaces de la note."""
+    return C.metres(x).replace(C.NBSP, " ").replace(C.FINE, " ")
+
+
 def _q(x: float) -> str:
     """Une charge répartie comme le SAF l'écrit (au millième), sans zéros inutiles : « 1 400 », « 243,056 », « 8,75 »."""
     r = round(float(x), 3)
@@ -94,6 +106,17 @@ def _sol(el: Dict, kpa: float, unite: bool = True) -> str:
     """Une contrainte de sol dans l'unité choisie (la même que l'écran, jamais deux unités mélangées)."""
     t = SS.sol(el, kpa) if unite else SS.sol_nb(el, kpa)
     return t.replace(C.NBSP, " ").replace(C.FINE, " ")
+
+
+def _sol_saisie(el: Dict, unite: bool = True) -> str:
+    """La LIMITE de contrainte de contact, une saisie, telle que saisie (``SS.sol_saisie`` : « 0,625 kg/cm² »)."""
+    t = SS.sol_saisie(el) if unite else SS.sol_saisie_nb(el)
+    return t.replace(C.NBSP, " ").replace(C.FINE, " ")
+
+
+def _sol_ecart(el: Dict, kpa: float) -> str:
+    """Une contrainte CALCULÉE comparée à la limite (``SS.sol_ecart`` : les décimales qui l'en départagent)."""
+    return SS.sol_ecart(el, kpa).replace(C.NBSP, " ").replace(C.FINE, " ")
 
 
 def _texte(h: str) -> str:
@@ -461,12 +484,12 @@ def appuis_texte(ch: Dict) -> List[Tuple[str, str]]:
     if ch["appuis"] == "rectangle":
         out.append(("Surface d'appui", ch["dims"]))
     elif p["forme"] == "rectangle":
-        out.append(("Surface d'appui", f"rectangle {_origine(p, 'a', _n(p['a']))} × {_origine(p, 'b', _n(p['b']))} m" + (" à 45°" if ch["angle"] == 45 else "")))
+        out.append(("Surface d'appui", f"rectangle {_origine(p, 'a', _s(p['a']))} × {_origine(p, 'b', _s(p['b']))} m" + (" à 45°" if ch["angle"] == 45 else "")))
     elif p["forme"] == "cercle":
-        out.append(("Surface d'appui", f"ronde Ø {_origine(p, 'diametre', _n(p['diametre']))} m — "
+        out.append(("Surface d'appui", f"ronde Ø {_origine(p, 'diametre', _s(p['diametre']))} m — "
                     + ("polygone à 48 côtés" if ch["forme"] == "cercle" else f"carré de même aire, côté {_origine(p, 'cote_carre_meme_aire', _n(p['cote_carre'], 3))} m")))
     else:
-        out.append(("Surface d'appui", f"octogone, {_origine(p, 'cote_sur_plats', _n(p['cote_sur_plats']))} m sur plats"))
+        out.append(("Surface d'appui", f"octogone, {_origine(p, 'cote_sur_plats', _s(p['cote_sur_plats']))} m sur plats"))
     if p and p["excentrement"]:
         out.append(("Excentrement radial", f"{_origine(p, 'excentrement_radial', _n(p['excentrement'] * 1000, 0))} mm"))
     out.append(("Aire d'une surface", f"{_n(ch['aire'], 4)} m²"))
@@ -487,19 +510,19 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
     if items:
         verifs.append({"titre": "Projet", "items": items, "verdicts": []})
     items = [_v("Dalle", "rectangle" if d["forme"] == "rectangle" else f"contour de {len(m['contour'])} sommets"),
-             _v("Dimensions", f"{_n(d['Lx'])} × {_n(d['Ly'])}" if d["forme"] == "rectangle" else f"aire {_n(G.aire(m['contour']), 2)}",
+             _v("Dimensions", f"{_s(d['Lx'])} × {_s(d['Ly'])}" if d["forme"] == "rectangle" else f"aire {_n(G.aire(m['contour']), 2)}",
                 "m" if d["forme"] == "rectangle" else "m²"),
-             _v("Épaisseur", _n(d["h"]), "m", "h"), _v(f"Béton {d['beton']}", _n(m["E"], 0), "MPa", "E"),
+             _v("Épaisseur", _s(d["h"]), "m", "h"), _v(f"Béton {d['beton']}", _n(m["E"], 0), "MPa", "E"),
              _v("Raideurs de sol", " ; ".join(C.nb(x["k"]) for x in el["sol"]["k"]), "MN/m³", "k"),
              _v("Cochées « SCIA » (l'enveloppe)", " ; ".join(C.nb(k) for k in PR.k_scia(el)) or "aucune", "MN/m³" if PR.k_scia(el) else ""),
-             _v("Contrainte de contact admise", _sol(el, SS.limite_kpa(el), False), SS.unite(el)[0])]
+             _v("Contrainte de contact admise", _sol_saisie(el, False), SS.unite(el)[0])]
     if d["forme"] == "contour":
         items.append(("pr", "Sommets (x ; y) en m : " + " · ".join(f"({C.nb(round(x, 3))} ; {C.nb(round(y, 3))})" for x, y in m["contour"]) + "."))
     verifs.append({"titre": "Dalle et sol", "items": items, "verdicts": []})
     items = [_v("Châssis", ch["nom"] if ch["id"] else "saisie")]
     if ch["id"]:
         items += [_v("Constructeur", ch["constructeur"]), _v("Id dans la bibliothèque", ch["id"])]
-    items.append(_v("Entraxes des appuis", f"{_n(ch['a'])} × {_n(ch['b'])}", "m", "a × b"))
+    items.append(_v("Entraxes des appuis", f"{_s(ch['a'])} × {_s(ch['b'])}", "m", "a × b"))
     items += [_v(lab, val) for lab, val in appuis_texte(ch)]
     if ch["impose"]:
         items.append(("pr", "Platine non indiquée dans la bibliothèque : les dimensions de la surface d'appui sont saisies."))
@@ -508,9 +531,9 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
     pl = g["plots"]
     items.append(_v("Plots sous les pieds", PLOTS[pl["type"]]))
     if pl["type"] != "aucun":
-        items.append(_v("Plots : a × b × hauteur", f"{_n(pl['a'])} × {_n(pl['b'])} × {_n(pl['h'])}", "m"))
-    items += [_v("Position du centre", f"{_n(g['ex'])} ; {_n(g['ey'])}", "m", "e_x ; e_y"), _v("Angle", C.nb(round(g["beta"], 2), 2), "°", "β"),
-              _v("Distance mini plaque–bord", _n(g["dmin"]), "m")]
+        items.append(_v("Plots : a × b × hauteur", f"{_s(pl['a'])} × {_s(pl['b'])} × {_s(pl['h'])}", "m"))
+    items += [_v("Position du centre", f"{_n(g['ex'])} ; {_n(g['ey'])}", "m", "e_x ; e_y"), _v("Angle", _s(g["beta"], 0), "°", "β"),
+              _v("Distance mini plaque–bord", _s(g["dmin"]), "m")]
     verifs.append({"titre": "Grue : châssis, appuis, plots", "items": items, "verdicts": []})
     largeur = style.largeur_colonne(sec)
     wp = 36.0
@@ -523,23 +546,24 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
     wn, wl = 30.0, 34.0
     wc = (largeur - wn - wl) / 2
     cols = [("BANDE", wn, "left"), ("DÉBUT (x ; y) [m]", wc, "left"), ("FIN (x ; y) [m]", wc, "left"), ("LARGEUR", wl, "right")]
-    lignes = [[("lab", b["nom"], True), ("lab", f"{_n(b['debut'][0])} ; {_n(b['debut'][1])}"), ("lab", f"{_n(b['fin'][0])} ; {_n(b['fin'][1])}"),
-               ("num", f"{_n(b['largeur'])} m")] for b in m["bandes"]]
+    # (les bouts et les axes des bandes par la règle des mètres ; la largeur, une saisie — lot DH, étape 4, K5.3c)
+    lignes = [[("lab", b["nom"], True), ("lab", f"{_m(b['debut'][0])} ; {_m(b['debut'][1])}"), ("lab", f"{_m(b['fin'][0])} ; {_m(b['fin'][1])}"),
+               ("num", f"{_s(b['largeur'])} m")] for b in m["bandes"]]
     verifs.append({"titre": "Bandes d'intégration", "items": [
         ("pr", "Par les centres des surfaces d'appui, le long des axes du châssis : BX1 par P1 et P2, BX2 par P4 et P3, BY1 par P1 et P4, "
                "BY2 par P2 et P3. Dans SCIA : dalle D1, « Constant symmetric »."), ("tab", cols, lignes)], "verdicts": []})
     vol = G.aire(m["contour"]) * d["h"]
-    items = [_v("Dalle", f"{_n(G.aire(m['contour']), 2)} m² × {_n(d['h'])} m = {_n(vol, 2)}", "m³")]
+    items = [_v("Dalle", f"{_n(G.aire(m['contour']), 2)} m² × {_s(d['h'])} m = {_n(vol, 2)}", "m³")]
     if pl["type"] == "coule" and m["plots"]:
         vp = sum(G.aire(q) for q in m["plots"]["polys"]) * m["plots"]["hauteur"]
-        items.append(_v("Plots coulés en place", f"{len(m['plots']['polys'])} × {_n(pl['a'])} × {_n(pl['b'])} × {_n(pl['h'])} = {_n(vp, 2)}", "m³"))
+        items.append(_v("Plots coulés en place", f"{len(m['plots']['polys'])} × {_s(pl['a'])} × {_s(pl['b'])} × {_s(pl['h'])} = {_n(vp, 2)}", "m³"))
         items.append(_v("Total", _n(vol + vp, 2), "m³"))
     verifs.append({"titre": "Volume de béton", "items": items, "verdicts": []})
     w_fig = sec["coupe_w"]
     svg = lisible(lambda f: DS.plan(el, m, None, interactif=False, ident="note_plan", texte=f), w_fig, 300.0, "Données : plan coté")
     blocs = [("DALLE", [("Dalle", "", _dims(el), ""), ("Béton", "", d["beton"], "")]),
-             ("CHÂSSIS", [("Entraxes", "", f"{_n(ch['a'])} × {_n(ch['b'])}", "m"), ("Appuis", "", _texte(ch["dims"]), ""),
-                          ("Position", "", f"{_n(g['ex'])} ; {_n(g['ey'])}", "m"), ("Angle", "β", C.nb(round(g["beta"], 2), 2), "°")])]
+             ("CHÂSSIS", [("Entraxes", "", f"{_s(ch['a'])} × {_s(ch['b'])}", "m"), ("Appuis", "", _texte(ch["dims"]), ""),
+                          ("Position", "", f"{_n(g['ex'])} ; {_n(g['ey'])}", "m"), ("Angle", "β", _s(g["beta"], 0), "°")])]
     w, h = _taille_fig(svg, w_fig, 300.0)
 
     def dessin(d_, x, y, ww, hh, S):
@@ -573,11 +597,11 @@ def page_charges(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
     c_sf, l_sf = _feuille(fe, "StructuralSurfaceAction")
     c_ff, l_ff = _feuille(fe, "StructuralSurfaceActionFree")
     sf = l_sf[0][c_sf.index("Value [kN/m2]")] if l_sf else None
-    items = [_v("SF1 sur la dalle D1 : 25 × h", f"25 × {_n(el['dalle']['h'])} = {_n(-sf, 2)}", "kN/m²")] if sf is not None else []
+    items = [_v("SF1 sur la dalle D1 : 25 × h", f"25 × {_s(el['dalle']['h'])} = {_n(-sf, 2)}", "kN/m²")] if sf is not None else []
     fp = [li for li in l_ff if str(li[0]).startswith("FP")]
     if fp:
         q = -fp[0][c_ff.index("q [kN/m2]")]
-        items.append(_v(f"{fp[0][0]} à {fp[-1][0]} sur chaque plot : 25 × hauteur", f"25 × {_n(m['plots']['hauteur'])} = {_q(q)}", "kN/m²"))
+        items.append(_v(f"{fp[0][0]} à {fp[-1][0]} sur chaque plot : 25 × hauteur", f"25 × {_s(m['plots']['hauteur'])} = {_q(q)}", "kN/m²"))
     verifs.append({"titre": "LC1 — poids propre", "items": items or [("pr", "—")], "verdicts": []})
     # les cas : R (kN) et q = R ÷ aire de la surface de charge (kN/m²) — les lignes FF du SAF
     ff = {li[0]: li for li in l_ff if str(li[0]).startswith("FF")}
@@ -668,7 +692,7 @@ def _verdict_sol(el: Dict, s: Dict) -> Dict:
     # (un jeu de quatre zéros n'est pas un oubli : la note le dit comme l'écran — audit du 28/11/2026, SAF-E14)
     ou = (("les réactions saisies sont toutes nulles" if PR.jeux_complets(el) else "les réactions sont à saisir") if s["pp"]
           else f"cas {s['cas']}, k = {C.nb(s['k'])} MN/m³")
-    return {"texte": f"{quoi} — σ max = {_sol(el, s['sigma'])} {signe} {_sol(el, s['limite'])} · {ou}", "etat": COULEURS[s["niveau"]],
+    return {"texte": f"{quoi} — σ max = {_sol_ecart(el, s['sigma'])} {signe} {_sol_saisie(el)} · {ou}", "etat": COULEURS[s["niveau"]],
             "cale": f"{C.pct(s['taux'])} %".replace(C.NBSP, " ")}
 
 
@@ -714,7 +738,7 @@ def page_sol(el: Dict, calc: Dict, s: Dict, F: Dict, style: Planche) -> Dict:
         wc, wl = 30.0, 32.0
         lc = {c["nom"]: c["lc"] for c in m["cas"]}
         # (trois k au plus par tableau : au-delà, les en-têtes « σ [kg/cm²] k = 10 » se chevauchent — revue du 15/11/2026)
-        items = [("pr", f"σ max à la couleur de la limite ({_sol(el, s['limite'])}) ; en gras, le cas le plus défavorable de chaque k.")]
+        items = [("pr", f"σ max à la couleur de la limite ({_sol_saisie(el)}) ; en gras, le cas le plus défavorable de chaque k.")]
         for g0 in range(0, len(retenus), K_PAR_TABLEAU):
             groupe = retenus[g0:g0 + K_PAR_TABLEAU]
             wk = (largeur - wc - wl) / (2 * len(groupe))
@@ -745,7 +769,8 @@ def page_sol(el: Dict, calc: Dict, s: Dict, F: Dict, style: Planche) -> Dict:
     dedans = all(ctl["plaques_dedans"])
     verdicts.append({"texte": "Les quatre surfaces d'appui sont dans la dalle." if dedans else "Une surface d'appui sort de la dalle.", "etat": "ok" if dedans else "ko"})
     if dedans:
-        verdicts.append({"texte": f"Distance mini plaque–bord : {_n(ctl['distance'], 2)} m {'≥' if ctl['distance_ok'] else '<'} {_n(g['dmin'])} m"
+        verdicts.append({"texte": f"Distance mini plaque–bord : {_texte(C.ecart(ctl['distance'], g['dmin'], 2, 2))} m "
+                                  f"{'≥' if ctl['distance_ok'] else '<'} {_s(g['dmin'])} m"
                                   + ("." if ctl["distance_ok"] else " — sous le minimum."), "etat": "ok" if ctl["distance_ok"] else "att"})
     if m["plots"]:
         bon = ctl["plots_ok"]
