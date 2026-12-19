@@ -110,8 +110,16 @@ INTERDITES = [
     ("wrap", "η = Fw,Ed / Fw,Rd =", "(3,2 + 1,1)/9,8", "après « = » devant une valeur"),
     ("wrap", "… t = (0,0203 ; 0,7068 ; 0,7071) · e =", "(−0,9996 ; 0,0287 ; 0)", "après « = » devant une valeur"),
     ("wrap", "… = 2 × 450 =", "0,9 × 360/1,25 · la suite", "après « = » devant une valeur"),
+    # (lot DH, étape 4, P8 — R11, reliquat 47) une CHAÎNE d'égalités qui finit par une valeur se tient comme une valeur :
+    # la note des soudures coupait « … · My,R = » ⏎ « Mz = 0 kNm · Mz,R = T = 0 kNm »
+    ("wrap", "… · Mz,G = 0 kNm · My,R =", "Mz = 0 kNm · Mz,R = T = 0 kNm", CP.MOTIF_CHAINE),
+    ("wrap", "… · Mz,R =", "T = Mz = 0 kNm", CP.MOTIF_CHAINE),
+    ("riche", "… · My,R =", "Mz = 0 kNm", CP.MOTIF_CHAINE),
 ]
 PERMISES = [
+    # (R11) la chaîne se coupe AVANT son premier membre ; une FORMULE après « = » n'est pas un symbole
+    ("wrap", "… · Mz,G = 0 kNm ·", "My,R = Mz = 0 kNm"),
+    ("wrap", "… Σ =", "Fv,Ed/Fv,Rd = 0,56 ≤ 1"),
     ("wrap", "… (rangée 1, file 1) :", "Fz = 25,00 kN, Fx = 0,00 kN"),
     ("wrap", "… en flexion :", "Mj,Rd = 241,3 kNm < Mpl,Rd = 404,5 kNm"),
     ("wrap", "… wz = 1,31 ·", "npl = 0,4041 · Cyy = 1,003"),
@@ -149,6 +157,11 @@ DESACCORDS = {
     ("wrap", "… selon l'Eurocode", "3 partie 1-8"): "« Eurocode » : la liste fermée des désignations de la règle",
     ("wrap", "… M_Ed = −", "1,50 kNm"): "le juge ne voit pas un signe seul devant son nombre",
     ("wrap", "… wz = 1,31", "· npl = 0,4041"): "« · » séparateur : D4, la règle seule",
+    # (lot DH, étape 4, P8 — R11) le juge de la garde lit « = » devant un symbole comme une formule (une coupure permise) :
+    # la chaîne d'égalités est la règle seule ; la mutation « sans la chaîne » la garde
+    ("wrap", "… · Mz,G = 0 kNm · My,R =", "Mz = 0 kNm · Mz,R = T = 0 kNm"): "R11 : la chaîne d'égalités, la règle seule",
+    ("wrap", "… · Mz,R =", "T = Mz = 0 kNm"): "R11 : la chaîne d'égalités, la règle seule",
+    ("riche", "… · My,R =", "Mz = 0 kNm"): "R11 : la chaîne d'égalités, la règle seule",
 }
 
 
@@ -473,6 +486,7 @@ MUTATIONS = {
     "sans « = valeur »": sans("après « = » devant une valeur"),
     "sans la valeur écrite par son calcul (l'expression numérique, le vecteur)": None,
     "sans les milliers": sans("dans les milliers d'un nombre"),
+    "sans la chaîne d'égalités (R11)": sans(CP.MOTIF_CHAINE),
     "sans la convention de chaque fonction": sans("avant × + − (le signe finit la ligne)",
                                                    "après × + − (le signe ouvre la ligne suivante)"),
 }
