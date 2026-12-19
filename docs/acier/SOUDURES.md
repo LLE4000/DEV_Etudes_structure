@@ -721,3 +721,19 @@ sens ; correction K2.6, à l'écran). « l'outil vérifie la pièce élastiqueme
 « à vérifier par ailleurs » (`methode.SECTIONS`). Les mentions de l'écran Streamlit (l'import d'un fichier JSON) restent :
 elles disent d'où vient un fichier. `tests/test_api_web_soudures.py` (H) lit la vue avec les motifs du juge commun des notes
 (`tests/outils_notes/juge_sans_taux.regle`, importé) et rougit si « l'outil » revient.
+
+## 15 · Le lot DH, étape 4 (19/12/2026, P8) : G et le bras jamais posés de force, les moments en ligne, la chaîne d'égalités
+
+Décision du bureau du 19/12/2026 (reliquats 32, 40 et 47 du lot DH).
+
+- **G et le bras du croquis** (`scene.etiquettes`) : comme Mz,G et les noms des faces, ils ne se posent qu'à une place
+  LIBRE (`force=False`). Posés de force (le repli du placeur), ils couvraient un taux ou un cordon : 16 poses de G dans
+  8 notes et 8 du bras dans 4, au corpus figé de l'étape 3. Sans place, rien n'est posé sur le dessin : la légende du
+  croquis de la note les nomme (`croquis.legende` : « g », « bras » ; leurs textes, `scene.texte_g`, `scene.texte_bras`,
+  une seule écriture pour l'étiquette et la légende), l'écran les dit dans sa carte. `scene.POSES_FORCEES` compte les
+  étiquettes posées sans place libre : `tests/test_soudures_scene.py` exige 0 pour G et le bras.
+- **Les moments du moteur dans la note** (reliquat 40) : le moteur écrit « M_x », « M_y », « M_z » ; l'écran les écrit
+  Mₓ (`api_web/soudures._texte_indices`) ; la note les écrit en ligne, « Mx = −0,20 kNm », comme ses symboles (« Mz,G »,
+  « My,R ») — `note_calcul.ecrire`, appelée par la conclusion. l_eff : à l'étape 5 (la famille).
+- **La chaîne d'égalités** (R11, `ndc_pdf/coupures.py`) : « … · My,R = » ⏎ « Mz = 0 kNm » ne se coupe plus après
+  « My,R = » ; la chaîne se tient comme une valeur, la coupure se fait avant son premier membre.
