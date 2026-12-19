@@ -83,11 +83,37 @@ def _ecriture():
            # (constat de relecture du 18/12/2026) six décimales ne départagent pas une gorge tapée 2,9999999 de 3 : jamais
            # « 3,000000 mm < 3 mm » — les décimales qui les départagent
            (A.ecart(2.9999999, 3.0), "2,9999999"), (A.ecart(29.99999995, 30.0), "29,9999999"),
+           # (lot DH, étape 4, reliquat 49) six décimales qui départagent suffisent — jamais un zéro de trop (« 2,9999990 ») ;
+           # un zéro signé (−1e-7 contre 0) se départage aussi ; 2,9999995 s'écrit à six décimales, qui le départagent
+           (A.ecart(2.999999, 3.0), "2,999999"), (A.ecart(-1e-7, 0.0), "−0,0000001"), (A.ecart(2.9999995, 3.0), "2,999999"),
            (A.signee(5.5), "+5,5"), (A.signee(-3.25), "−3,25"), (A.signee(9.0), "+9")]
     faux = [(i, vu, att) for i, (vu, att) in enumerate(cas) if vu != att]
     chk("l'écriture du moteur des soudures (affichage) : le signe « − » posé une fois, jamais « −0 » ; une saisie telle que "
         "tapée ; une valeur comparée jamais écrite égale à sa limite (« 29,996 » contre 30) ; une composante signée",
         not faux, faux)
+    # (reliquat 49) les deux mutations : l'ancienne condition (e ≠ F(x, 6)) écrit « 2,9999990 » ; sans la boucle des
+    # décimales, −1e-7 contre 0 s'écrit « −0,000000 » — une valeur écrite égale à sa limite
+    def ancienne(x, limite):
+        s_ = A.saisie(x)
+        if x == limite or s_ != A.saisie(limite):
+            return s_
+        e = A.signe(A.f_ecart(x, limite))
+        if e.replace("−", "-") != A.F(limite, 6) and e.replace("−", "-") != A.F(x, 6):
+            return e
+        for n in range(7, A.DECIMALES_ECART + 1):
+            if A.F(x, n) != A.F(limite, n):
+                return A.signe(A.F(x, n))
+        return e
+
+    def sans_boucle(x, limite):
+        s_ = A.saisie(x)
+        if x == limite or s_ != A.saisie(limite):
+            return s_
+        return A.signe(A.f_ecart(x, limite))
+    chk("reliquat 49 — mutations : l'ancienne condition écrit « 2,9999990 » pour 2,999999 contre 3 (rouge) ; sans la boucle des "
+        "décimales, −1e-7 contre 0 s'écrit « −0,000000 », égal à sa limite (rouge)",
+        ancienne(2.999999, 3.0) == "2,9999990" and sans_boucle(-1e-7, 0.0) in ("−0,000000", "0,000000"),
+        (ancienne(2.999999, 3.0), sans_boucle(-1e-7, 0.0)))
 
 
 # ====================================================================== 2. le routeur et les états provoqués

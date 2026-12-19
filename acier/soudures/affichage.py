@@ -85,12 +85,22 @@ def ecart(x: float, limite: float) -> str:
     if x is None or limite is None or x == limite or s != saisie(limite):
         return s
     e = signe(f_ecart(x, limite))
-    if e.replace("−", "-") != F(limite, 6) and e.replace("−", "-") != F(x, 6):
+    # (lot DH, étape 4, reliquat 49) la VALEUR écrite comparée à celle de la limite au MÊME nombre de décimales : quand
+    # elles diffèrent, « e » départage déjà (« 2,999999 » contre 3, six décimales qui suffisent — la condition d'avant,
+    # e ≠ F(x, 6), en ajoutait une : « 2,9999990 ») ; quand elles sont égales (« 3,000000 » pour 2,9999999, « −0,000000 »
+    # pour −1e-7 contre 0), les décimales qui départagent, au-delà de six
+    d = len(e.partition(",")[2])
+    if _valeur_ecrite(e) != _valeur_ecrite(F(limite, d)):
         return e
-    for n in range(7, DECIMALES_ECART + 1):
+    for n in range(d + 1, DECIMALES_ECART + 1):
         if F(x, n) != F(limite, n):
             return signe(F(x, n))
     return e
+
+
+def _valeur_ecrite(t: str) -> float:
+    """La valeur qu'un nombre écrit donne à lire (« −0,000000 » se lit 0)."""
+    return float(t.replace("−", "-").replace(",", "."))
 
 
 def signee(x: float, dec: int = 2) -> str:
