@@ -56,6 +56,7 @@ sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.join(RACINE, "tests"))
 from acier.note_a3 import developpement as D  # noqa: E402
 import note_a3_evaluateur as EV  # noqa: E402
+from acier.assemblages import note_a3_textes as TX_A  # noqa: E402
 from acier.assemblages import materiau as MT  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import (moteur as M_DC, benchmark as B_DC,  # noqa: E402
                                                                developpement as DV_DC)
@@ -357,7 +358,11 @@ for nom, DV, charger in VARIANTES:
     cas = charger() + _couverture(nom)
     TOUS[nom] = cas
     print(f"\n=== {nom} : {len(cas)} cas ===")
-    BILAN[nom] = EV.verifier_developpements(nom, DV.developpement, cas, chk, SANS_FORMULE, ECHANTILLON)
+    # (lot DH, étape 4, K2.5) le développement que la note IMPRIME (``note_a3_textes.marquer`` : l'Ed saisi, l'interaction
+    # marquée pour la note sans les taux) — l'évaluateur prouve aussi chaque quotient que la note sans les taux écrit à
+    # la place d'un rapport (``D.substitutions`` : la forme ``sans`` d'une ligne marquée)
+    BILAN[nom] = EV.verifier_developpements(nom, lambda R, c, DV=DV: TX_A.marquer(DV.developpement(R, c), c), cas, chk,
+                                            SANS_FORMULE, ECHANTILLON)
     EV.verifier_limites(nom, DV.limites, cas, chk)
     toutes = {c.key for c in cas[0][1].checks}
     jamais = sorted(toutes - {c.key for _n, R in cas for c in R.checks if c.active})

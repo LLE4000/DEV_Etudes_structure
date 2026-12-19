@@ -700,6 +700,34 @@ le kit des substitutions reçoit les décimales de la saisie en troisième élé
   résistant ; le moteur nomme le cas (« Mj,Rd non défini : … ») et ne classe pas le joint ; la note, le texte et
   l'écran écrivent ce nom.
 
+### La note sans les taux des INTERACTIONS des assemblages (K2.5, décision du bureau du 16/12/2026)
+
+« Somme sans sa valeur » : efforts et résistances écrits, sans calculer le rapport. Les assemblages adoptent le contrat
+du gabarit (`SubRapport`, `SubSomme`, `Interaction`, ci-dessus « La note sans les taux d'une interaction »), par UNE
+règle, `acier/assemblages/note_a3_textes.interaction_sans` — la source unique du développement que la note imprime
+(`note_a3_textes.developpement`, que relisent tests/test_note_a3.py et tests/test_note_a3_substitutions.py) :
+
+- une INTERACTION est une vérification dont la dernière ligne compare une somme sans unité à sa limite
+  (`D.fin(c, quoi, "Σ", "limite")` : platine d'about, doubles cornières, éclisses, pied de poteau et son calcul
+  manuel) ;
+- sa somme s'écrit « Σ = Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) | = 13,33/94,08 + 10/(1,4 × 141,1) | ≤ 1 » ; la dernière
+  ligne « Σ ≤ 1 : OK » ; au récapitulatif « Σ » et « 1 ». La relation et le mot sont ceux du MOTEUR (`c.ok`) ;
+- les rapports que la somme reprend (ΣEC3, ΣEN, βN, βV) s'écrivent sans leur valeur, et un max de rapports s'écrit max
+  des QUOTIENTS : « βN = max(ηcône ; ηarr.) | = max(49,65/146,1 ; 49,65/120,6) » (les taux de leurs chapitres, tels que
+  leur propre dernière ligne les écrit : `developpement_tiges._quotient`) ; la somme, ses termes en quotient (« Σ =
+  max(ΣEC3 ; ΣEN) | = max(0,625/56,03 + 166,3/(1,4 × 203,3) ; (166,3/188,3)² + (9,375/3,996)²) | > 1 ») ;
+- le joint par éclisses écrit sa somme par son seul taux (« η = |VEd|/Veff,Rd ») : sans les taux, la ligne de la
+  somme est écrite (`SubSomme.seulement_sans`) — « Σ = |VEd|/Veff,Rd | = 88/361,6 | ≤ 1 » ;
+- une résistance nulle sollicitée (la sentinelle du moteur, Σ = 10⁹ + 10⁹) : la ligne « … : Σ hors échelle » reste, la
+  fin dit « Σ > 1 : NON OK » ; aucun nombre n'est plus écrit à la place de la somme.
+La note AVEC les taux ne change pas d'un caractère. L'évaluateur des tests prouve chaque quotient écrit.
+Le juge des notes sans les taux lit désormais la FORME des assemblages (`PAS_ENCORE_PAR_LA_FORME` vidée) ; ses
+coefficients que la forme lirait pour un rapport sont des exceptions NOMMÉES (η1 géométrique de l'âme du poteau ×12,
+« (η1 = 0,7) » de la crosse : `tests/outils_notes/juge_sans_taux.EXCEPTIONS_FORME`) ; l'excuse « coefficient » est une
+liste FERMÉE (plus d'initiale : « Cu = 0,7400 », « kη = 0,7400 » sont des fautes), elle lit l'en-tête de colonne d'un
+tableau (« ρ = » de la cornière) ; une ligne qui finit par un signe binaire se lit avec la suivante (« p1/(3·d0) − » ⏎
+« 0,25 »), jamais après « = ».
+
 ## Points propres au lot suivant
 
 Toutes les notes acier sont au gabarit (le flambement n'a pas de note).

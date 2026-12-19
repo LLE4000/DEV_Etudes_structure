@@ -33,7 +33,7 @@ ne doit en écrire aucun en valeur. Le contrat permet au client de les MARQUER �
 rien écrit ses deux notes exactement comme avant (les assemblages, la cornière, les soudures l'adopteront à leur tour) :
 
 - ``SubRapport`` : la ligne d'un RAPPORT (n = NEd/Npl,Rd, npl, η1, η2) — la note sans les taux l'écrit SANS SA VALEUR
-  (formule et substitution restent) ;
+  (formule et substitution restent ; ``sans`` : un rapport qui en reprend d'autres, ses termes en quotient) ;
 - ``SubReprise`` : une formule qui REPREND un rapport (MN,y,Rd reprend n ; Cyy, Czy reprennent npl) — la note sans les
   taux écrit ``sans`` : la même ligne, le rapport écrit en QUOTIENT à la place de sa valeur (``sans_taux.en_quotient``) ;
 - ``SubSomme`` : la SOMME d'une interaction (« Σ = … », « η2 + 0,8·η1 ») — sans les taux, sa troisième colonne est la
@@ -89,7 +89,11 @@ class SubLit(Sub):
 @dataclass
 class SubRapport(SubLit):
     """(K2.5) La ligne d'un RAPPORT Ed/Rd (« n = NEd/Npl,Rd = 400/1835 », « η2 = FEd/FRd ») : son résultat est un taux sans
-    « % ». Avec les taux, une ligne ordinaire ; sans les taux, sa formule et sa substitution, SANS sa valeur."""
+    « % ». Avec les taux, une ligne ordinaire ; sans les taux, sa formule et sa substitution, SANS sa valeur.
+    ``sans`` (lot DH, étape 4, K2.5 des assemblages) : un rapport qui en REPREND d'autres — un max de rapports, « βN =
+    max(ηcône ; ηarr.) » — s'écrit, sans les taux, max des QUOTIENTS (« = max(48,2/85,6 ; 48,2/120,4) »,
+    ``sans_taux.en_quotient``), jamais max de leurs valeurs."""
+    sans: Optional[Sub] = None
 
 
 @dataclass

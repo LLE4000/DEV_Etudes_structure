@@ -37,6 +37,7 @@ from acier.assemblages import note_a3_plan as PL
 from acier.assemblages import note_a3_verdict as VD
 from acier.assemblages.note_a3_mots import groupe, vocabulaire
 from acier.assemblages import ed_saisi as ES
+from acier.note_a3 import developpement as D_A3
 from acier.note_a3.developpement import Sub, SubSaisie
 
 TITRE_PINCES = "Pinces et entraxes"
@@ -59,10 +60,90 @@ def ed_saisi_ecrit(dev, c):
     return dev
 
 
+# (lot DH, étape 4, K2.5 des assemblages) la RÉSISTANCE d'une interaction : sa dernière ligne compare une somme de rapports
+# sans unité à sa limite — « D.fin(c, quoi, "Σ", LIMITE) », la forme que chaque moteur du module écrit (platine d'about,
+# doubles cornières, éclisses, pied de poteau et son calcul manuel)
+LIMITE = "limite"
+
+
+def _sans_unite(s):
+    """Une ligne de calcul SANS unité (un rapport, une somme de rapports, un coefficient), ni taux ni texte."""
+    return isinstance(s, Sub) and s.nd != -1 and not (s.unit or "") and bool(s.template)
+
+
+def interaction_sans(dev, c):
+    """(lot DH, étape 4, K2.5 des assemblages — décision du bureau du 16/12/2026, « Somme sans sa valeur ») Le
+    développement d'une INTERACTION (``LIMITE`` : sa dernière ligne compare une somme sans unité à sa limite), marqué
+    pour la note SANS les taux par le contrat du gabarit A3 (``acier/note_a3/developpement.py``) :
+
+    - la somme (la ligne qui porte le symbole et la valeur de l'Ed de la dernière ligne) : ``SubSomme`` — sa formule et
+      sa substitution, puis la relation du MOTEUR à sa limite (« ≤ 1 ») ; ses termes qui sont des rapports, écrits en
+      QUOTIENT (``sans_taux.en_quotient`` : « max(12,3/45,2 + … ; …) », un max de rapports s'écrit max des quotients) ;
+    - les rapports qu'elle reprend (de proche en proche, par symbole et valeur : ΣEC3, ΣEN, βN, βV) : ``SubRapport`` —
+      formule et substitution, sans valeur ; un rapport déjà marqué par son moteur (βN, βV, qui reprennent les taux de
+      leurs chapitres) garde son quotient ;
+    - une interaction dont la ligne de la somme n'est écrite que par son taux (les éclisses : « η = |VEd|/Veff,Rd ») :
+      la somme que seule la note sans les taux écrit (``SubSomme.seulement_sans``), sa formule et sa substitution ;
+    - ``Interaction`` : la somme, sa limite et la comparaison du MOTEUR (``c.ok``) — la dernière ligne « Σ ≤ 1 : OK »,
+      au récapitulatif « Σ » et « 1 ».
+    La note AVEC les taux ne change pas d'un caractère (chaque ligne marquée y est la ligne d'avant). Une vérification
+    qui n'est pas une interaction : rendue telle quelle."""
+    f = dev.fin
+    if f.rd.nom != LIMITE or (c.unit or "") != "-":
+        return dev
+    somme = f.ed.nom
+    par_valeur = {}                    # (symbole, valeur) → indice de la ligne sans unité qui la calcule
+    for i, s in enumerate(dev.lignes):
+        if _sans_unite(s):
+            par_valeur.setdefault((s.nom, s.res), i)
+    i_somme = next((i for i, s in enumerate(dev.lignes) if _sans_unite(s) and s.nom == somme and ES.egal(s.res, c.Ed)),
+                   None)
+    rapports, pile = set(), [i_somme] if i_somme is not None else []
+    while pile:                                         # les rapports que la somme reprend, de proche en proche
+        for v in dev.lignes[pile.pop()].vals.values():
+            j = par_valeur.get((v[0], v[1]))
+            if j is not None and j not in rapports and j != i_somme:
+                rapports.add(j)
+                pile.append(j)
+    quotients, lignes = {}, []
+    for i, s in enumerate(dev.lignes):
+        if i != i_somme and i not in rapports:
+            lignes.append(s)
+            continue
+        q = {k: quotients[(v[0], v[1])] for k, v in s.vals.items() if (v[0], v[1]) in quotients}
+        champs = (s.nom, s.template, s.vals, s.res, s.unit, s.nd, getattr(s, "lit", ""))
+        if i == i_somme:
+            m = D_A3.SubSomme(*champs, sans=ST.en_quotient(s, q) if q else None)
+        elif isinstance(s, D_A3.SubRapport):
+            m = s
+        else:
+            m = D_A3.SubRapport(*champs, sans=ST.en_quotient(s, q) if q else None)
+        quotients[(s.nom, s.res)] = m.sans if m.sans is not None else m
+        lignes.append(m)
+    if i_somme is None and f.eta.template and set(f.eta.vals) != {"Ed", "Rd"}:
+        # la somme écrite par le seul taux (les éclisses) : la note sans les taux l'écrit, sans sa valeur
+        lignes.append(D_A3.SubSomme(somme, f.eta.template, dict(f.eta.vals), c.Ed, "", 3, seulement_sans=True))
+    inter = D_A3.Interaction(somme, D_A3.resultat_a3(f.rd), bool(c.ok))
+    return replace(dev, lignes=lignes, interaction=inter)
+
+
+def developpement(T, R, c):
+    """Le développement que la note imprime pour la vérification active ``c`` (la SOURCE UNIQUE de la note et de ses
+    contrôles, tests/test_note_a3.py et tests/test_note_a3_substitutions.py) : celui du moteur du type, l'Ed saisi
+    écrit tel que saisi (R10, ``ed_saisi_ecrit``), une interaction marquée pour la note sans les taux (K2.5,
+    ``interaction_sans``)."""
+    return marquer(T.developpement.developpement(R, c), c)
+
+
+def marquer(dev, c):
+    """Le développement ``dev`` de ``c`` tel que la note l'imprime (``developpement``)."""
+    return interaction_sans(ed_saisi_ecrit(dev, c), c)
+
+
 def bloc(T, R, c, sans):
     """Le chapitre d'une vérification active ``c`` : titre court (``synthese.court``), référence (« [EC + COMP] »
     quand la règle n'est pas de l'EN seule), taux par la règle de l'écran du site, développement du moteur."""
-    dev = ed_saisi_ecrit(T.developpement.developpement(R, c), c)
+    dev = developpement(T, R, c)
     ref = T.ref(c.ref) + ("" if getattr(c, "nat", "EC") == "EC" else "  [" + c.nat + "]")
     return CO.bloc(dev, c.key, vocabulaire(T.synthese.court(c)), ref, c.eta, c.ok, sans, gouverne=c is R.gov)
 
