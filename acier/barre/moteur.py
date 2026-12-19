@@ -315,6 +315,50 @@ def bloquer_sans_efforts(r: Dict) -> Dict:
                 comparaison=CP.comparer(methodes, r["ame"]))
 
 
+# ------------------------------------------------------------------ l'Ed SAISI (lot DH, étape 4, R10)
+# Le moteur NOMME l'Ed d'une vérification qui EST une saisie (« ed_saisi ») : l'écran et la note l'écrivent tel que saisi
+# (acier/ecriture.saisie : « N Ed 420,125 ≤ … », jamais « 420,1 » à côté de « N = 420,125 kN ») ; un Ed calculé garde la
+# règle d'un résultat. Vrai en EFFORTS IMPOSÉS seulement, quand l'effort n'a pas reçu le poids propre que les
+# interrupteurs y ajoutent (« dans P » : N ; « en flexion » : My et Vz) ; jamais en barre chargée (chaque Ed y est
+# calculé). L'effort d'une vérification est celui que nomme le premier membre de son critère (le moteur l'écrit) ; une
+# RÉSULTANTE (tube rond : « M_Ed », « V_Ed » de deux composantes non nulles) est calculée. (Décision du bureau du
+# 19/12/2026 ; la règle « la valeur tombe sur le millième » est refusée : un V_z,Ed calculé de 27,801 y passait.)
+ED_EFFORTS = {"N_Ed": ("N",), "P": ("N",), "M_y,Ed": ("My",), "M_z,Ed": ("Mz",), "V_z,Ed": ("Vz",), "V_y,Ed": ("Vy",),
+              "M_Ed": ("My", "Mz"), "V_Ed": ("Vz", "Vy")}
+UNITES_EFFORT = ("kN", "kN·m")
+
+
+def efforts_saisis(b: Dict) -> Dict[str, bool]:
+    """{effort: vrai s'il entre dans les vérifications TEL QUE SAISI} d'une barre aux efforts imposés : le poids propre
+    que les interrupteurs ajoutent (``_efforts_avec_poids``) rend N (« dans P »), My et Vz (« en flexion ») calculés."""
+    sw = b.get("poids_propre_efforts") or {}
+    return {"N": not sw.get("N"), "My": not sw.get("M"), "Vz": not sw.get("M"), "Mz": True, "Vy": True}
+
+
+def ed_saisi(v: Dict, efforts: Dict, saisis: Dict[str, bool]) -> bool:
+    """L'Ed de la vérification ``v`` est-il un effort tel que saisi ? (``efforts`` : ceux de sa méthode, en kN et kN·m ;
+    ``saisis`` : ``efforts_saisis``.) Une vérification sans valeur, sans unité d'effort, ou dont le critère ne nomme pas
+    un effort (une contrainte, une force sur l'âme, une somme) : non. Le voilement de l'âme par cisaillement (« A-Vb »,
+    « A-Vb-y ») compare V_z ou V_y selon sa direction."""
+    if v.get("valeur") is None or v.get("unite") not in UNITES_EFFORT:
+        return False
+    if str(v.get("id", "")).startswith("A-Vb"):
+        cles = ("Vy",) if str(v["id"]).endswith("-y") else ("Vz",)
+    else:
+        cles = ED_EFFORTS.get((v.get("critere") or "").partition(" ≤ ")[0].strip(), ())
+    non_nuls = [k for k in cles if efforts.get(k)]
+    if len(non_nuls) != 1:                    # aucun effort nommé, ou la résultante de deux composantes : calculée
+        return False
+    k = non_nuls[0]
+    return bool(saisis.get(k)) and math.isclose(abs(efforts[k]), v["valeur"], rel_tol=1e-9, abs_tol=1e-12)
+
+
+def nommer_ed_saisi(verifications, efforts: Dict, saisis: Dict[str, bool]) -> None:
+    """Pose ``ed_saisi`` (vrai ou faux) sur chaque vérification d'une méthode aux efforts imposés."""
+    for v in verifications or ():
+        v["ed_saisi"] = ed_saisi(v, efforts, saisis)
+
+
 # ------------------------------------------------------------------ efforts imposés
 def _efforts_imposes(b: Dict, s: Dict) -> Dict:
     axes = _longueurs(b, None)
@@ -345,6 +389,7 @@ def _efforts_imposes(b: Dict, s: Dict) -> Dict:
         r["a_confirmer"] = r["grandeurs"].get("a_confirmer", [])
         return r
 
+    saisis = efforts_saisis(b)
     for nom, calcul, norme in (("historique", historique, HI.NORME), ("ec3", ec3, EC.NORME)):     # TOUJOURS les deux (brief § 0, § 9)
         try:
             methodes[nom] = calcul()
@@ -352,8 +397,11 @@ def _efforts_imposes(b: Dict, s: Dict) -> Dict:
                 methodes[nom]["hypotheses"].append(MOT_POIDS_PROPRE_IMPOSES)
         except RE.Refus as e:
             methodes[nom] = _refusee(nom, norme, str(e))
-    return {"statique": None, "methodes": methodes, "ame": AME.efforts(dict(b, efforts={"service": service, "elu": elu}), s),
-            "longueurs": _longueurs_rendues(b, axes)}
+        # (R10) l'Ed que le moteur nomme saisi : la méthode ELS compare les efforts de service, l'Eurocode 3 ceux de calcul
+        nommer_ed_saisi(methodes[nom].get("verifications"), service if nom == "historique" else elu, saisis)
+    ame = AME.efforts(dict(b, efforts={"service": service, "elu": elu}), s)
+    nommer_ed_saisi(ame.get("verifications"), elu, saisis)
+    return {"statique": None, "methodes": methodes, "ame": ame, "longueurs": _longueurs_rendues(b, axes)}
 
 
 # ------------------------------------------------------------------ barre chargée

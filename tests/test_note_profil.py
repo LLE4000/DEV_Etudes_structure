@@ -1728,6 +1728,34 @@ chk("mutation — la variante écrite à trois décimales (l'ancienne écriture)
     "« (6.62) 1,000 »)", "(6.62) 1,000 — à confirmer." in m13c[0]["message"] and "1,0003" not in m13c[0]["message"],
     m13c[0]["message"])
 
+# ---------------------------------------------------------------- 14. R10 dans la note (lot DH, étape 4, tête)
+# (décision du bureau du 18/12/2026, portée de la vérification du plan : D2 a) La fin de chapitre (le sollicitant) et la case
+# Ed du récapitulatif écrivent l'Ed que le moteur NOMME saisi tel que saisi (« 420,125 kN » sous « N = 420,125 kN » de la
+# page 2) ; quatre chiffres significatifs écrivaient « 420,1 kN » et « 28,13 kNm ». La ligne du taux (« η = 420,1/1835 »)
+# est une substitution : elle garde la précision de sa ligne.
+print("== 14. R10 dans la note : l'Ed saisi, tel que saisi")
+POTEAU14 = note(("nom", "B1"), ("mode", "efforts"), ("profil", "HEB 200"), ("flambement/y/L", "5"), ("flambement/z/L", "5"),
+                ("efforts/service/N", "300"), ("efforts/service/My", "20"), ("efforts/service/Vz", "30"), ("efforts/elu/N", "420,125"),
+                ("efforts/elu/My", "28,125"), ("efforts/elu/Vz", "42"), ("efforts/elu/Mz", "6,125"), ("efforts/elu/Vy", "3,125"))
+
+
+def textes14(etat):
+    return plat(" ".join(faire(etat, INFOS)[1]))
+
+
+t14 = textes14(POTEAU14)
+chk(f"R10 — la note écrit l'Ed saisi tel que saisi en fin de chapitre et dans la case Ed : « 420,125 kN » ({t14.count('420,125 kN')}×), "
+    f"« 28,125 kNm » ({t14.count('28,125 kNm')}×), « 6,125 kNm » ; jamais « 420,1 kN » ni « 28,13 kNm »",
+    t14.count("420,125 kN") >= 3 and t14.count("28,125 kNm") >= 2 and "6,125 kNm" in t14 and "420,1 kN" not in t14
+    and "28,13 kNm" not in t14, [m.group(0) for m in re.finditer(r"(?:420|28|6)[,\d]* kNm?", t14)][:20])
+_vraie_saisie14 = D.saisie
+try:
+    D.saisie = lambda nom, res, unit="", nd=1: D.valeur(nom, res, unit)          # quatre chiffres remis en fin de chapitre
+    m14 = textes14(POTEAU14)
+finally:
+    D.saisie = _vraie_saisie14
+chk("mutation — quatre chiffres significatifs remis en fin de chapitre : « 28,13 kNm » et « 420,1 kN » reviennent, le contrôle "
+    "R10 rougit", "28,13 kNm" in m14 and "420,1 kN" in m14)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom_, info_ in KO:

@@ -317,7 +317,13 @@ def fin(c: Verification, subs: List[Sub]) -> Fin:
         if sym in noms:
             return sym
         return next((s.nom for s in subs if s.nom.startswith(sym + ",") and s.res == val), sym)
-    return D.fin(c, quoi, _parenthese(precis(g, c.Ed)), _parenthese(precis(d, c.Rd)))
+    f = D.fin(c, quoi, _parenthese(precis(g, c.Ed)), _parenthese(precis(d, c.Rd)))
+    if c.v.get("ed_saisi"):
+        # (lot DH, étape 4, R10) l'Ed que le moteur NOMME saisi s'écrit tel que saisi (« NEd = 420,125 kN » en fin de
+        # chapitre et dans la case Ed du récapitulatif ; quatre chiffres significatifs écrivaient « 420,1 ») ; la ligne du
+        # taux (une substitution, « η = 420,1/1835 ») garde la précision de sa ligne
+        f = Fin(f.quoi, D.saisie(f.ed.nom, c.Ed, f.ed.unit), f.rd, f.eta)
+    return f
 
 
 def limites(R: Resultat) -> List[Limite]:

@@ -107,12 +107,10 @@ JUSTIFIES = [
      "flambement calculées »)"),
     # (décision du 17/12/2026, lot DH, étape 3 : « les substitutions de formule et les lignes Ed ≤ Rd sont justifiées »)
     *[(module, champs, r"", RAISON_SUBSTITUTION, SUBSTITUTION) for module, champs in EFFORTS_SUBSTITUES],
-    ("profil", EFFORTS_PROFIL, r"",
-     "la valeur Ed d'une ligne « Ed ≤ Rd » — la ligne d'une vérification (« N Ed 420,1 ≤ N c,Rd 1 835,0 kN »), la table de "
-     "sa fenêtre (« N Ed = 420,1 kN », « P = 300,1 kN »), la colonne Ed du récapitulatif de la note : la valeur que le "
-     "moteur NOMME, écrite à la précision du résultat qu'elle compare (une décimale à l'écran, quatre chiffres significatifs "
-     "dans la note) (décision du 17/12/2026)",
-     r"⟦⟧\s*[≤<>≥]|(?:Ed|\bP)\s*=\s*⟦⟧\s*(?:kN·m|kN)\b|\A⟦⟧\s*(?:kNm|kN·m|kN)\Z"),
+    # (lot DH, étape 4, R10 — décision du bureau du 18/12/2026) l'entrée « Ed ≤ Rd » du choix de profilé est SORTIE : l'Ed
+    # que le moteur NOMME saisi (« ed_saisi ») s'écrit tel que saisi dans la ligne d'une vérification, la table de sa
+    # fenêtre, la fin de chapitre et la case Ed de la note (« N Ed 420,125 ≤ … ») ; elle n'excusait que des efforts
+    # imposés (56 lieux, écran et note). Les SUBSTITUTIONS restent justifiées (ci-dessus).
     ("assemblages", "v/hp_u", r"Σleff$",
      "la longueur efficace Σl_eff d'un tronçon en T (EN 1993-1-8 § 6.2.4) : CALCULÉE, égale à la hauteur de la platine "
      "quand toute la platine travaille"),

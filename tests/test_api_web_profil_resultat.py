@@ -579,6 +579,58 @@ def reperes_internes():
         any(m == "repère interne « décision du bureau »" for _n, _s, m, _t in rouges), rouges[:3])
 
 
+# ====================================================================== 10. l'Ed saisi, tel que saisi (lot DH, étape 4, R10)
+# (décision du bureau du 18/12/2026) Dans une ligne « Ed ≤ Rd » de l'écran (la ligne d'une vérification, la table de sa
+# fenêtre), l'Ed que le MOTEUR nomme saisi (« ed_saisi ») s'écrit tel que saisi — une décimale au moins, trois au plus ;
+# un Ed calculé garde le dixième. Les sondes : le poteau-poutre des cas de référence (efforts imposés), N = 420,125 kN,
+# My = 28,125 kN·m, Mz = 6,125 kN·m à l'ELU.
+SONDES_R10 = [{"action": "modifier", "chemin": ["efforts", "elu", "N"], "valeur": "420,125"},
+              {"action": "modifier", "chemin": ["efforts", "elu", "My"], "valeur": "28,125"},
+              {"action": "modifier", "chemin": ["efforts", "elu", "Mz"], "valeur": "6,125"}]
+
+
+def ecran_r10(extra=()):
+    """Le texte visible du poteau-poutre des cas de référence avec les sondes de R10 (et ``extra``) : le résultat et les
+    fenêtres de calcul."""
+    sys.path.insert(0, os.path.join(RACINE, "tests"))
+    from outils_gardes import rejeu as RJ
+    M_ = RJ.cas_reference()
+    c = next(c for c in M_.CAS["profil"] if c["nom"].startswith("poteau-poutre en efforts imposés"))
+    _e, rep, _reps = RJ.rejouer("profil", c["pas"] + SONDES_R10 + list(extra))
+    assert rep and rep.get("ok") and not rep.get("message"), rep and (rep.get("message") or rep.get("erreur"))
+    return " ".join(t for _ch, _s, t in RJ.lus(rep)), rep
+
+
+def ed_saisi_r10():
+    txt, _rep = ecran_r10()
+    lignes = [l for l in ("N Ed 420,125 ≤ N c,Rd", "M y,Ed 28,125 ≤", "M z,Ed 6,125 ≤ M c,z,Rd", "N Ed = 420,125 kN",
+                          "M y,Ed = 28,125 kN·m", "M z,Ed = 6,125 kN·m") if l not in txt]
+    chk("R10 — l'Ed saisi s'écrit tel que saisi : « N Ed 420,125 ≤ N c,Rd … », « M y,Ed 28,125 ≤ … », « M z,Ed 6,125 ≤ M c,z,Rd "
+        "… » (lignes) et « N Ed = 420,125 kN », « M z,Ed = 6,125 kN·m » (fenêtres) ; avant : « 420,1 », « 28,1 », « 6,1 »",
+        not lignes and "N Ed 420,1 ≤" not in txt and "M z,Ed 6,1 ≤" not in txt, (lignes, re.findall(r"[NM] [yz,]*Ed =? ?[\d ,]+", txt)[:12]))
+    # le poids propre « dans P » ajouté : N n'est plus la saisie (un Ed CALCULÉ, au dixième) ; My reste la saisie
+    txt_pp, _ = ecran_r10([{"action": "modifier", "chemin": ["poids_propre_efforts", "N"], "valeur": True}])
+    n_pp = re.findall(r"N Ed ([\d  ,]+) ≤ N c,Rd", txt_pp)
+    chk(f"R10 — le poids propre « dans P » ajouté à N : N Ed est CALCULÉ, écrit au dixième ({n_pp[:1]}) ; My reste tel que saisi",
+        bool(n_pp) and all(re.fullmatch(r"[\d  ]+,\d", x.strip()) for x in n_pp) and "420,125" not in " ".join(n_pp)
+        and "M y,Ed 28,125 ≤" in txt_pp, n_pp)
+    # le moteur nomme : en barre chargée, aucun Ed n'est une saisie
+    from acier.barre import moteur as MO_
+    el = profil.normaliser(profil.nouvel_etat())["elements"][0]
+    r = MO_.verifier(el)
+    nommes = [v["id"] for x in list(r["methodes"].values()) + [r["ame"]] for v in x["verifications"] if v.get("ed_saisi")]
+    chk("R10 — le moteur ne nomme aucun Ed saisi en barre CHARGÉE (chaque Ed y est calculé)", not nommes, nommes)
+    # mutation : r1 remis sur l'Ed (le dixième d'avant) → le contrôle rougit
+    vrai = profil_mots.ed
+    profil_mots.ed = lambda v: profil_mots.r1(v["valeur"])
+    try:
+        txt_m, _ = ecran_r10()
+    finally:
+        profil_mots.ed = vrai
+    chk("mutation — r1 remis sur l'Ed saisi : « M z,Ed 6,1 ≤ M c,z,Rd » revient, le contrôle R10 rougit",
+        "M z,Ed 6,1 ≤ M c,z,Rd" in txt_m and "M z,Ed 6,125 ≤" not in txt_m)
+
+
 def main():
     print("== 1 à 7. contrôles")
     for nom, ok, info in controles():
@@ -593,6 +645,8 @@ def main():
     chk("après les mutations, les modules sont rendus : les contrôles repassent tous", all(ok for _, ok, _ in controles()))
     print("== 9. les repères internes de l'écran (constat de relecture du 18/12/2026)")
     reperes_internes()
+    print("== 10. l'Ed saisi, tel que saisi (lot DH, étape 4, R10)")
+    ed_saisi_r10()
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
         print("   -", nom, "|", str(info)[:300])

@@ -186,6 +186,14 @@ def r1(x: Optional[float]) -> str:
     return C.fr(x, 1).replace("-", MOINS) if x is not None else "—"
 
 
+def ed(v: Dict) -> str:
+    """L'Ed d'une ligne « Ed ≤ Rd » (la ligne d'une vérification, la table de sa fenêtre) : TEL QUE SAISI quand le moteur
+    le nomme saisi (``ed_saisi`` : une décimale au moins, trois au plus, milliers fins — « M z,Ed 6,125 ≤ M c,z,Rd 71,9 »,
+    « N Ed = 420,125 kN » ; avant : « 6,1 », « 420,1 ») ; au dixième sinon (``r1`` : un effort calculé). Lot DH, étape 4,
+    R10 (décision du bureau du 18/12/2026)."""
+    return saisie(v["valeur"], 1) if v.get("ed_saisi") else r1(v["valeur"])
+
+
 def m(x: float) -> str:
     """Une abscisse ou une longueur en mètres : l'écriture UNIQUE du module (``commun.metres``, décision du 17/12/2026) —
     la saisie telle que l'état la garde quand la valeur tombe sur le millimètre (« 6,125 », « 6,00 »), deux décimales
@@ -327,4 +335,4 @@ def comparaison(v: Dict, court: bool = True) -> str:
         return f"{'η' if court else sub(g)} = {C.fr(v['valeur'], 3)} {signe} 1"
     if not v["unite"]:                  # (lot C, C4) une somme sans unité, écrite comme la norme : « η₂ + 0,8·η₁ = 0,513 ≤ 1,4 »
         return f"{sub(g)} = {C.fr(v['valeur'], 3)} {'≤' if v['valeur'] <= v['limite'] else '&gt;'} {n(v['limite'], 3)}"
-    return f"{sub(g)} {r1(v['valeur'])} {signe} {sub(d)} {r1(v['limite'])}{NB}{C.esc(v['unite'])}"
+    return f"{sub(g)} {ed(v)} {signe} {sub(d)} {r1(v['limite'])}{NB}{C.esc(v['unite'])}"

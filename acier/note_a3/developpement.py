@@ -51,19 +51,29 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Optional
 
+from acier import ecriture as EC
 from acier.formats import F
 from acier.substitution import Sub, fmt, litteral, numerique
 from acier.note_a3.taux import pct_vu
 
-__all__ = ["Sub", "SubFixe", "SubLit", "SubRapport", "SubReprise", "SubSomme", "Interaction", "Taux", "Texte",
-           "Directions", "Fin", "Developpement", "Limite", "valeur", "fin", "renvoi", "colonnes", "resultat_a3", "unite",
-           "substitutions", "developpements", "fmt"]
+__all__ = ["Sub", "SubFixe", "SubSaisie", "SubLit", "SubRapport", "SubReprise", "SubSomme", "Interaction", "Taux", "Texte",
+           "Directions", "Fin", "Developpement", "Limite", "valeur", "saisie", "fin", "renvoi", "colonnes", "resultat_a3",
+           "unite", "substitutions", "developpements", "fmt"]
 
 
 @dataclass
 class SubFixe(Sub):
     """Une substitution écrite à décimales FIXES, zéros gardés : chaque terme donné avec ses décimales
     (``(symbole, valeur, décimales)``) et le résultat à ``nd`` décimales — « fy/γM0 = 355/1,00 = 355,0 » (les limites)."""
+
+
+@dataclass
+class SubSaisie(Sub):
+    """(lot DH, étape 4, R10) Une grandeur SAISIE, sans gabarit, écrite TELLE QUE SAISIE par l'écrivain « comme saisi » du
+    moteur (``acier.ecriture.saisie`` : au moins ``nd`` décimales — une par défaut —, trois au plus, milliers fins) :
+    l'Ed d'une ligne « Ed ≤ Rd » que le moteur nomme saisi (« NEd = 420,125 kN », « 28,125 kNm » ; quatre chiffres
+    significatifs écrivaient « 420,1 », « 28,13 » sous « N = 420,125 kN » de la page 2). La case Ed du récapitulatif la
+    lit aussi (``resultat_a3``)."""
 
 
 @dataclass
@@ -173,6 +183,11 @@ def valeur(nom, res, unit="", nd=None):
     return Sub(nom, None, {}, res, unit, nd)
 
 
+def saisie(nom, res, unit="", nd=1):
+    """(R10) Une grandeur SAISIE, sans gabarit, écrite telle que saisie (``SubSaisie``) : « NEd = 420,125 kN »."""
+    return SubSaisie(nom, None, {}, res, unit, nd)
+
+
 def fin(c, quoi, ed, rd):
     """La dernière ligne d'une vérification ``c`` du moteur (ce qu'elle porte : ``Ed``, ``Rd``, ``eta``, ``ok``,
     ``unit``) : ``ed`` et ``rd`` sont les symboles de ``c.Ed`` et ``c.Rd``. Une
@@ -237,6 +252,9 @@ def resultat_a3(s):
         return s.ecrire() if hasattr(s, "ecrire") else pct_vu(s.res, getattr(s, "ok", True))
     if isinstance(s, SubFixe) and s.nd is not None:
         return _zero(F(s.res, s.nd)) + (" " + un if un else "")
+    if isinstance(s, SubSaisie):
+        # (R10) une saisie relue telle que saisie : l'écrivain du moteur, appelé
+        return EC.saisie(s.res, 1 if s.nd is None else s.nd, 3) + (" " + un if un else "")
     return _zero(fmt(s.res)) + (" " + un if un else "")
 
 
