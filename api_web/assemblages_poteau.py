@@ -224,7 +224,7 @@ def _sections_dc(u, R, el):
     secs = [
         ("as", "Assemblage", resume_assemblage(cfg, u), items_assemblage(FIXATION, "fix_P", "fix_S"), True),
         ("pt", "Poteau et poutre", resume_pieces(u), items_pieces("g_h"), True),
-        ("cn", "Cornières", f"2 {C.esc(u.get('corn_u'))} · h<sub>c</sub> {C.nb(N(u.get('LC_u')))}",
+        ("cn", "Cornières", f"2 {C.esc(ecrite(u.get('corn_u') or ''))} · h<sub>c</sub> {C.nb(N(u.get('LC_u')))}",
          [("profil", "Cornière", "corn_u", "nu_C"), "orient", ("duo", "k1_u", "k2_u"), ("duo", "kt_u", "kr_u"), ("duo", "LC_u", "z_C")], False),
     ]
     if bolt_S or bolt_P:

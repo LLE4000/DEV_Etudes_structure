@@ -1182,7 +1182,8 @@ def _volets(res: Dict, nom: str) -> str:
                                 colonnes=("Mode", "Ce qu'on compare", "Valeur", "Référence", "Taux"))
     # 4 · la géométrie et le matériau
     g, sec = res["geometrie"], res["section"]
-    src = f"{'catalogue ' + C.esc(sec['nom']) if sec['source'] == 'catalogue' else 'saisie libre'}"
+    # (lot DH, étape 4, K4.7) la désignation ÉCRITE (« L 120×120×15 »), jamais la clé du catalogue
+    src = f"{'catalogue ' + C.esc(sec['designation']) if sec['source'] == 'catalogue' else 'saisie libre'}"
     lg = [{"nom": "Aile horizontale", "sous": C.esc(f"aile {sec['aile_horizontale']} : porte la charge"), "formule": "larg", "valeur": f"{C.nb(g['larg'])} mm", "limite": src, "taux": None, "niveau": "c"},
           {"nom": "Aile verticale", "sous": "fixée au mur", "formule": "haut", "valeur": f"{C.nb(g['haut'])} mm", "limite": src, "taux": None, "niveau": "c"},
           {"nom": "Épaisseur", "sous": "", "formule": "e = t", "valeur": f"{C.nb(g['e'])} mm", "limite": src, "taux": None, "niveau": "c"},

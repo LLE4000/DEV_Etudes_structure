@@ -57,6 +57,7 @@ import re
 from typing import Callable, Dict, List, Optional, Sequence
 
 from acier import projet as PJ
+from acier.profiles.designation import ecrite
 from acier import registre as RG
 from acier.assemblages import propositions as PR
 # le TAUX d'un assemblage (son η max, porté au rapport d'une pince non conforme) : une source pour l'écran, le
@@ -1811,7 +1812,10 @@ def sel_solution(cfg: Config, u: Dict, familles=None) -> str:
     X = propositions(cfg, u)
     rows = []
     for k, s in enumerate(X.solutions):
-        rows.append({"nom": cfg.predim["nom"](s.u), "col": C.nb(s.boulons), "taux": C.pct(min(eta_R(s.R), 9.99)),
+        # (lot DH, étape 4, K4.7 — T3 a) la ligne ÉCRIT la proposition à la française (« 3 M20 · L100×100×8 ») ;
+        # data-choix garde son nom de clé
+        nom = cfg.predim["nom"](s.u)
+        rows.append({"nom": nom, "libelle": ecrite(nom), "col": C.nb(s.boulons), "taux": C.pct(min(eta_R(s.R), 9.99)),
                      "niveau": niveau_R(s.R), "cur": not changements(cfg, u, s.u), "opt": k == 0,
                      "prop": _detail_proposition(cfg, s)})
     tete = "" if rows else f'<div class="asm-aucune">{aucune_solution(cfg, X)}</div>'

@@ -221,7 +221,7 @@ def detail_cornieres(v) -> str:
     boulon = f" · {v.get('boulon_u')} {v.get('classe')}" if (bS or bP) else ""
     pinces = (f" · e1 {nb(N(v.get('e1S_u')))} / p1 {nb(N(v.get('p1S_u')))} / e2 {nb(N(v.get('e2b_u')))}" if (bS or bP) else "")
     trusquinage = f" · gA {nb(N(v.get('gA_u')))}" if bP else ""
-    return f"{' · '.join(g)}{boulon} · 2 {v.get('corn_u')}{inegale} · hc {nb(N(v.get('LC_u')))}{pinces}{trusquinage} mm"
+    return f"{' · '.join(g)}{boulon} · 2 {ecrite(v.get('corn_u') or '')}{inegale} · hc {nb(N(v.get('LC_u')))}{pinces}{trusquinage} mm"
 
 
 def _inegale(v) -> bool:
@@ -315,7 +315,7 @@ def _sections_dc(u, R, el):
     secs = [
         ("as", "Assemblage", C.esc(cfg.court), ["id_rep", FIXATION, "fix_P", "fix_S"], True),
         ("pt", "Poutres", resume_poutres(u), items_poutres(("duo", "d_top", "g_h")), True),
-        ("cn", "Cornières", f"2 {C.esc(u.get('corn_u'))} · h<sub>c</sub> {C.nb(N(u.get('LC_u')))}",
+        ("cn", "Cornières", f"2 {C.esc(ecrite(u.get('corn_u') or ''))} · h<sub>c</sub> {C.nb(N(u.get('LC_u')))}",
          [("profil", "Cornière", "corn_u", "nu_C"), "orient", ("duo", "k1_u", "k2_u"), ("duo", "kt_u", "kr_u"), ("duo", "LC_u", "z_C")], False),
     ]
     if bolt_S or bolt_P:
