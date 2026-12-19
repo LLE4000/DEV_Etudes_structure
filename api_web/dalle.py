@@ -448,8 +448,10 @@ def saisi(x: float) -> str:
     """Un nombre SAISI, rappelé dans un message de refus : exact s'il est raisonnable, en puissance de dix sinon (un
     1e300 tapé ne s'écrit pas sur trois cents chiffres)."""
     if abs(x) < 1e7:
+        # (lot DH, étape 4, T2 : ``C.nb`` écrit le signe moins « − » — le trait d'union seul était lu ici, et « −20 »
+        #  arrêtait le refus d'un moment négatif : « invalid literal for int() »)
         ent, _, dec = C.nb(x, 6).partition(",")
-        signe, ent = ("-", ent[1:]) if ent.startswith("-") else ("", ent)
+        signe, ent = (ent[0], ent[1:]) if ent[:1] in ("-", C.MOINS) else ("", ent)
         return signe + f"{int(ent):,}".replace(",", C.NBSP) + ("," + dec if dec else "")
     m, e = f"{x:.2e}".split("e")
     exposant = str(int(e)).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))

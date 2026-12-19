@@ -39,10 +39,13 @@ export function themeChoisi() {
 // js/ecran_parametres.js (le gabarit du bureau) la lisent. Un nombre illisible ou hors de ses bornes : { ok: false,
 // pourquoi } — « un nombre est attendu », « entre 0,05 et 60 », « 0 au moins », « 60 au plus » : le refus se dit avec sa
 // raison (``motRefus`` ; « Valeur refusée : « 80 » » ne disait pas la borne — les barres en acier, 14/11/2026).
+// Le signe moins « − » que le site ÉCRIT (api_web/commun.py : fr, nb, saisie) se lit comme le trait d'union : un nombre
+// copié d'un texte et collé dans un champ (« −0,875 ») part au moteur, qui le lit aussi (commun.lire_nombre ; lot DH,
+// étape 4) — la valeur qu'un champ écrit lui-même garde « - ».
 export function valeurSaisie(el) {
   if (el.type === "checkbox") return { ok: true, valeur: el.checked };
   if (el.dataset.sorte === "nombre" || el.dataset.sorte === "entier") {
-    const t = el.value.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
+    const t = el.value.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".").replace(/^\u2212/, "-");
     const x = Number(t);
     const fr = (n) => String(+n).replace(".", ",");
     const min = el.dataset.min !== undefined ? el.dataset.min : null, max = el.dataset.max !== undefined ? el.dataset.max : null;

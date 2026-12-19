@@ -55,10 +55,10 @@ def bande(t: Optional[float]) -> str:
 
 def signe(s: str) -> str:
     """LE signe des nombres que le moteur des soudures écrit : le trait d'union d'``acier.formats`` (« -1,50 ») devient le
-    signe moins « − » ; un zéro n'a pas de signe (« -0,00 » s'écrit « 0,00 »). Le seul endroit qui le pose."""
-    if not s.startswith("-"):
-        return s
-    return s[1:] if not s.strip("-0,") else "−" + s[1:]
+    signe moins « − » ; un zéro n'a pas de signe (« -0,00 » s'écrit « 0,00 »). Le seul endroit des soudures qui le pose :
+    il appelle l'écrivain du signe du moteur (``acier.ecriture.signe``, lot DH, étape 4 — une source pour tous les
+    modules)."""
+    return EC.signe(s)
 
 
 def nombre(x: float, nd: int) -> str:

@@ -40,6 +40,11 @@
    "date": "2026-11-28",
    "raison": "audit du 28/11/2026 (docs/beton/POUTRE_MOTEUR.md § 8) : trois contrôles des dispositions de plus (enrobage de l'étrier, ρw,min, écartement des brins ; Δc_dev dans l'enrobage des barres), la bande I dite « bande I » (F10), le verdict qui nomme la vérification non conforme et son taux (F11), le sélecteur qui dit la position posée et l'axe de calcul (F17), les refus en mots (F15), s_th/s_max/s_lim tronqués comme la note (PF-12), les latérales avec leur espacement (PF-15), la phrase « Non vérifiées » de la poutre (PF-14)",
    "ecarts": ["poutre 30 × 60 réaliste (3Ø20, M = 120 kN·m, V = 40 kN, étriers à 20 cm) : valeurs qui ne se voient plus [\"70,7\"]", "deux sections (sur appui M_sup = 90 kN·m) : valeurs qui ne se voient plus [\"70,7\"]", "largeur négative refusée : messages changé", "8Ø32 dans 20 cm : barres qui ne tiennent pas (rouge sous 100 %) : verdict, taux 30 → 2", "taux d'armature : deux sections de 4 m et 2 m (option allumée, 30 × 60) : valeurs qui ne se voient plus [\"70,7\"]", "taux d'armature : majoration de 80 % refusée, puis une section sans longueur : messages changé"]
+  },
+  {
+   "date": "2026-12-19",
+   "raison": "lot DH, étape 4, tête, T2 (décision du bureau du 19/12/2026) : le signe moins d'un nombre écrit à l'écran est « − » (U+2212), jamais le trait d'union — seuls des négatifs changent d'écriture, aucun calcul ne change ; le harnais suit",
+   "ecarts": ["8Ø32 dans 20 cm : barres qui ne tiennent pas (rouge sous 100 %) : valeurs qui ne se voient plus [\"-19\"]"]
   }
  ],
  "cas": [
@@ -2546,7 +2551,7 @@
      ["Dispositions constructives Non conforme", "2 non"],
      ["conformes ·", "5"],
      ["conformes Non conformes", "2 Lit"],
-     ["inférieur L1 : espacement entre barres", "-19", "<", "32 mm"],
+     ["inférieur L1 : espacement entre barres", "−19", "<", "32 mm"],
      ["Non conforme Corriger : réduire le nombre de barres ou leur Ø, ou élargir la section s min = max(Ø ; d g +", "5", ";", "20 mm)", "—", "25 mm"],
      ["pour Ø20, d g =", "20 mm"],
      ["(EC2 8.2(2)) Enrobage des barres longitudinales", "40", "<", "42 mm"],

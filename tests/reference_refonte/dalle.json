@@ -58,6 +58,11 @@
    "date": "2026-11-28",
    "raison": "Audit du 28/11/2026 des dalles — aucun chiffre du calcul ne change, seuls des TEXTES : DE-02 et DF-06, le périmètre dit aussi l'espacement des barres, l'armature secondaire minimale (EC2 9.3.1.1) et que τ est le seuil de la méthode du bureau (pas le V_Rd,c) ; DE-07, deux refus ne parlent plus de l'écran Streamlit ; DE-11, y_G écrit au 1/100 dans sa formule (5,59 cm, et non 5,6), comme dans d et h_min",
    "ecarts": ["espacement de 600 mm refusé : messages changé", "treillis + renfort principal 3 Ø16 posé sur le treillis (DAL5b) : valeurs qui ne se voient plus [\"5,6\"]", "prédalle · dalle de 6 cm refusée : messages changé"]
+  },
+  {
+   "date": "2026-12-19",
+   "raison": "lot DH, étape 4, tête, T2 (décision du bureau du 19/12/2026) : le signe moins d'un nombre écrit à l'écran est « − » (U+2212), jamais le trait d'union — seuls des négatifs changent d'écriture, aucun calcul ne change ; le harnais suit",
+   "ecarts": ["moment négatif refusé (PARCOURS) : messages changé"]
   }
  ],
  "cas": [
@@ -1540,7 +1545,7 @@
    },
    "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["sections", "0", "Mx_inf"], "valeur": "-20"}],
    "photo": {
-    "messages": [null, "Sans signe : la colonne dit déjà la face tendue (M⁺ : la face inférieure, M⁻ : la face supérieure) — saisir 20, pas -20."],
+    "messages": [null, "Sans signe : la colonne dit déjà la face tendue (M⁺ : la face inférieure, M⁻ : la face supérieure) — saisir 20, pas −20."],
     "resume": {
      "taux": null,
      "niveau": "n",

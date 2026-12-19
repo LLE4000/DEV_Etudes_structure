@@ -68,9 +68,10 @@ table("saisie(x, nd, dec) : au moins nd décimales, plus si la saisie en a, jusq
     # (ce que la règle NA8 écrivait autrement : « 6,000 », « 2,100 » — la règle de saisie gagne)
     ((6.0004, 2, 3), "6,00"), ((2.1004, 2, 3), "2,10"),
     # (décision du 17/12/2026 : les milliers séparés comme ceux d'un résultat, « 1 234,5 » — avant : « 1234,50 », « 210000 »)
-    ((1234.5, 2, 3), f"1{F}234,50"), ((1234.5, 1, 3), f"1{F}234,5"), ((-1234.5, 0, 3), f"-1{F}234,5"),
+    # (lot DH, étape 4, T2 : le signe moins « − » d'un nombre écrit — avant : « -1 234,5 », « -0,375 » ; le champ garde « - »)
+    ((1234.5, 2, 3), f"1{F}234,50"), ((1234.5, 1, 3), f"1{F}234,5"), ((-1234.5, 0, 3), f"−1{F}234,5"),
     ((420.125, 1, 3), "420,125"), ((1000.25, 1, 3), f"1{F}000,25"), ((999.9996, 0, 3), f"1{F}000"),
-    ((125, 1, 3), "125,0"), ((125.125, 1, 3), "125,125"), ((-0.375, 0, 6), "-0,375"), ((-0.0001, 2, 3), "0,00"),
+    ((125, 1, 3), "125,0"), ((125.125, 1, 3), "125,125"), ((-0.375, 0, 6), "−0,375"), ((-0.0001, 2, 3), "0,00"),
     ((200.5, 0, 3), "200,5"), ((210000, 0, 3), f"210{F}000"), ((None, 2, 3), ""), ((float("inf"), 2, 3), "—"), ((1.5, 3, 1), "1,500"),
 ])
 # l'écriture d'une saisie et celle d'un résultat posent les mêmes milliers : un effort saisi de 1 000 kN ou plus s'écrit
@@ -135,6 +136,39 @@ chk("… et elles écrivent ce qu'elles écrivaient : γM2 1,375 → 3 décimale
 _mute = [x for x in _GRILLE_S if C._saisie_seule(x, 1, 3) != EC.saisie(x, 1, 3)]
 chk(f"mutation — une copie de l'écran sans ses milliers (commun._saisie_seule) : la liaison rougit ({len(_mute)} valeurs diffèrent)",
     len(_mute) > 0)
+
+# ---- (T2, reliquat 38) LE SIGNE « − » : l'écrivain du moteur (acier/ecriture.signe), que les soudures appellent, et sa
+# copie nommée de l'écran (commun._signe), que fr, nb et saisie appellent ; la VALEUR d'un champ garde « - » ; les
+# lecteurs d'un nombre affiché (commun.lire_nombre ; js/commun.valeurSaisie, tests/test_site_js.py) lisent les deux
+print("\n=== 1 ter (suite) · le signe « − » (acier/ecriture.signe, commun._signe) ; le champ garde « - » ; les lecteurs lisent les deux")
+M_ = "\u2212"
+table("ecriture.signe : le trait d'union d'un nombre écrit devient « − » ; un zéro perd son signe ; le reste tel quel", EC.signe, [
+    (("-1,50",), f"{M_}1,50"), (("-0,00",), "0,00"), (("-0",), "0"), (("1,50",), "1,50"), (("—",), "—"), (("",), ""),
+    ((f"-1{F}234,5",), f"{M_}1{F}234,5"), ((f"{M_}3",), f"{M_}3"), (("-",), "")])
+_chaines = (["-1,50", "-0,00", "-0", "-0,000001", "1,50", "—", "", f"-1{F}234,5", f"{M_}3", "-", "-,5", "--2", "x-2", "-12 345"]
+            + [C._nb(x, d) for x in _GRILLE_S for d in (0, 1, 3)] + [C._fixe(x, 2) for x in _GRILLE_S if x is not None and x == x
+                                                                      and abs(x) != float("inf")])
+_ecarts_sg = [t for t in _chaines if C._signe(t) != EC.signe(t)]
+chk(f"la COPIE NOMMÉE de l'écran (commun._signe) écrit le signe comme acier/ecriture.signe sur {len(_chaines)} textes", not _ecarts_sg,
+    _ecarts_sg[:10])
+chk("UNE source dans le moteur : le signe des soudures (affichage.signe) est celui de acier/ecriture",
+    AFF.signe("-1,50") == EC.signe("-1,50") == f"{M_}1,50" and AFF.signe("-0,00") == "0,00"
+    and AFF.signe.__code__.co_names.count("signe") == 1 and "EC" in AFF.signe.__code__.co_names)
+table("commun.fr, nb, saisie, metres, qte : un négatif écrit « − » (avant : « -10,1 », « -2,35 », « -0,875 »)",
+      lambda f, *a: f(*a), [
+          ((C.fr, -10.1, 1), f"{M_}10,1"), ((C.fr, -1234.5, 1), f"{M_}1{F}234,5"), ((C.fr, -0.04, 1), "0,0"), ((C.nb, -2.35), f"{M_}2,35"),
+          ((C.nb, -0.0004), "0"), ((C.saisie, -0.875, 2, 3), f"{M_}0,875"), ((C.metres, -0.875), f"{M_}0,875"),
+          ((C.metres, -2.2222), f"{M_}2,22"), ((C.fr, 10.1, 1), "10,1"), ((C.nb, 2.35), "2,35")])
+chk("… et la VALEUR d'un champ garde le trait d'union (« -0,375 », « -1 234,5 », un entier « -5 ») : le moteur la relit",
+    (champ(-0.375, 2), champ(-1234.5), champ(-5, 0, True)) == ("-0,375", f"-1{F}234,5", "-5"),
+    (champ(-0.375, 2), champ(-1234.5), champ(-5, 0, True)))
+table("commun.lire_nombre lit le signe « − » que l'écran écrit (un nombre copié d'un texte et collé dans un champ) — avant : None",
+      C.lire_nombre, [((f"{M_}0,875",), -0.875), (("-0,875",), -0.875), ((f"{M_}1{F}234,5",), -1234.5), ((f"{M_}20",), -20.0),
+                      (("0,5",), 0.5), ((f"{M_}",), None), (("abc",), None)])
+chk("lire_auto (un champ « vide = automatique ») le lit aussi", C.lire_auto(f"{M_}3,5") == -3.5, C.lire_auto(f"{M_}3,5"))
+# mutation : une écriture de l'écran qui garde le trait d'union → la liaison du signe rougit
+chk("mutation — un fr qui garde le trait d'union (« -10,1 ») : le contrôle du signe de l'écran rougit",
+    (C._grouper(C._fixe(-10.1, 1).partition(".")[0]) + ",1") != f"{M_}10,1")
 
 # ====================================================================== 1 bis. les abscisses et les longueurs en mètres
 print("\n=== 1 bis · les abscisses et les longueurs en mètres du choix de profilé (commun.metres, longueurs.metres)")

@@ -176,13 +176,9 @@ def n(x: Optional[float], dec: int = 3) -> str:
     chiffre d'un profilé (HEB 180 : I_y = 3 831,25 cm⁴ → « 3 831,3 », que l'arrondi de Python écrivait « 3 831,2 »)."""
     if x is None:
         return "—"
-    s = C.nb(float(x), dec)
-    if s == "—":
-        return s
-    ent, _, d = s.partition(",")
-    signe = MOINS if ent.startswith("-") else ""
-    ent = f"{int(ent.lstrip('-')):,}".replace(",", FINE)
-    return signe + ent + ("," + d if d else "")
+    # (lot DH, étape 4, T2) l'écriture d'une saisie de l'écran (``commun.saisie`` : ``nb``, les milliers à l'espace fine, le
+    # signe « − ») — la même, appelée : relire la sortie de ``nb`` ne lisait que le trait d'union, et « −5 » l'arrêtait
+    return C.saisie(float(x), 0, dec)
 
 
 def r1(x: Optional[float]) -> str:

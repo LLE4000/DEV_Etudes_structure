@@ -311,8 +311,9 @@ chk("acier excessif sans aucun effort : le bloc dit « Non conforme » (rouge), 
 
 # ------------------------------------------------------------------ 4. les saisies refusées (la dalle reste intacte)
 # (13/11/2026 : « Sans signe » — les colonnes s'appellent M⁺ et M⁻, la valeur se saisit sans le signe ; V de même)
-REFUS = [("sections/0/Mx_inf", "-20", "saisir 20, pas -20"), ("sections/0/Mx_sup", "-20", "M⁻ : la face supérieure"),
-         ("sections/0/V", "-1", "sans signe : 1, pas -1"), ("b", "15", "entre 20 et 500"),
+# (lot DH, étape 4, T2 : le refus répète la saisie avec le signe moins « − » — avant : « pas -20 », « pas -1 »)
+REFUS = [("sections/0/Mx_inf", "-20", "saisir 20, pas \u221220"), ("sections/0/Mx_sup", "-20", "M⁻ : la face supérieure"),
+         ("sections/0/V", "-1", "sans signe : 1, pas \u22121"), ("b", "15", "entre 20 et 500"),
          ("b", "100,5", "entier"), ("h", "101", "entre 5 et 100"), ("enrobage", "25", "entre 0 et 20"), ("gamma_s", "0,9", "entre 1 et 2"),
          ("jeu_premier_lit", "-0,5", "au moins 0"), ("sections/0/faces/inf_x/couches/0/type", "grille", "inconnu"),
          ("sections/0/faces/inf_x/couches/0/d", "14", "Ø14"), ("sections/0/faces/sup_x/couches/0/treillis", "10/10/abc/100", "Øl/Øt/el/et"),
@@ -856,7 +857,7 @@ _cdn = dict((n, c_) for _, n, c_ in CMP.findall(_rdn["resultat"]))
 chk("d utile ≤ 0 au-delà de 100 % : la ligne « Inférieure X » dit « d ≤ 0 · armature hors de l'épaisseur », en rouge ; aucun message ne "
     "le répète sous le bloc",
     "d_utile_negatif" in _vdn["motifs"] and _vdn["taux"] > 1
-    and _cdn.get("Inférieure X", "") == "d{0}={0}-0,5{0}cm ≤ 0 · armature hors de l'épaisseur".format(C.NBSP)
+    and _cdn.get("Inférieure X", "") == "d{0}={0}\u22120,5{0}cm ≤ 0 · armature hors de l'épaisseur".format(C.NBSP)
     and _rdn["resultat"].count("hors de l'épaisseur") == 1 and "incompatible avec l'épaisseur" not in _rdn["resultat"]
     # (le harnais suit — audit du 28/11/2026, DE-01 : les fils saisis à 6,5 cm sur h = 8 entrent dans l'enrobage du dessus,
     #  et le site le dit désormais, en messages graves ; aucun d'eux ne répète « d ≤ 0 », ce que ce contrôle garde)

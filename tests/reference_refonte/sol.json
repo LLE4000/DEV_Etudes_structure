@@ -26,6 +26,11 @@
    "date": "2026-12-03",
    "raison": "03/12/2026 · l'assise saisie en COTE (sol/cotes.py, docs/sol/RIGIDITE_SOL_MOTEUR.md § 11) : la note de chaque fondation gagne la clé « cotes » (éteinte par défaut : l'assise reste une profondeur) et le cadre Données le choix « Assise : sous le terrain | en cote » (champ et menu cotes/mode). Vérifié avant ce regel, cas par cas : dans les 28 cas existants, ces ajouts mis à part, RIEN ne change — aucun k, aucun résultat, aucun avis, aucune vue. Six cas s'ajoutent (l'assise en cote).",
    "ecarts": ["note neuve : etat changé", "essai collé (PARCOURS) : etat changé", "méthodes rapide, théories, abaque, plat : etat changé", "plaque (mode plat) : etat changé", "nappe active à 1,5 m, angle : etat changé", "semelle de 0,2 m (borne basse admise) : etat changé", "semelle de 0,1 m refusée (PARCOURS) : etat changé", "essai illisible collé (PARCOURS) : etat changé", "largeur négative refusée : etat changé", "fichier GEF illisible (PARCOURS) : etat changé", "couche retirée, sondage ajouté : etat changé", "fondation ajoutée : etat changé", "une couche ouverte : ses champs et le bouton du module prudent : etat changé", "essai sans frottement collé : l'aperçu des couches (PARCOURS) : etat changé", "essai sans frottement versé au tableau : k entre deux bornes : etat changé", "essai sans frottement, une couche ouverte : M = a × qc et sa borne haute : etat changé", "assise déplacée après le découpage : les couches ne résument plus l'essai (PARCOURS) : etat changé", "… puis « Redécouper l'essai » : l'aperçu revient (PARCOURS) : etat changé", "charge plus légère que les terres enlevées : la pression nette est nulle : etat changé", "… puis la pression brute : etat changé", "rapport a hors du domaine refusé (PARCOURS) : etat changé", "essai à frottement collé : ses couches vérifiées sous le nom de leur sol, l'assise marquée (PARCOURS) : etat changé", "essai à frottement versé au tableau : le module vient de Robertson : etat changé", "essai à frottement, une couche ouverte : Ic, classe, rapport M / qc : etat changé", "essai à frottement découpé pour un radier, puis une semelle de 1 m : les couches ne résument plus l'essai (PARCOURS) : etat changé", "essai à frottement préforé, assise au-dessus de la première mesure : k non calculable (PARCOURS) : etat changé", "essai à frottement, tourbe : la couche organique ouverte et son geste (PARCOURS) : etat changé", "… le geste fait : M = 0,5 à 0,7 × qc (PARCOURS) : etat changé"]
+  },
+  {
+   "date": "2026-12-19",
+   "raison": "lot DH, étape 4, tête, T2 (décision du bureau du 19/12/2026) : le signe moins d'un nombre écrit à l'écran est « − » (U+2212), jamais le trait d'union — seuls des négatifs changent d'écriture, aucun calcul ne change ; le harnais suit",
+   "ecarts": ["assise en cote sur la note neuve : la même fondation, dite en cote (PARCOURS) : valeurs qui ne se voient plus [\"-1,00\"]"]
   }
  ],
  "cas": [
@@ -4362,7 +4367,7 @@
     "phrase": "",
     "resultat": [
      ["F1 Sondage CPT · semelle", "2", "×", "2 m"],
-     ["assise à la cote", "-1,00", "·"],
+     ["assise à la cote", "−1,00", "·"],
      ["q =", "150 kPa"],
      ["k", "15,71 MN/m³"],
      ["Enveloppe tous sondages · centre k =", "15,71 MN/m³", "=", "15 706 kN/m³", "·"],
@@ -4390,7 +4395,7 @@
      ["Boussinesq/Newmark, module oedométrique Semelle", "2", "×", "2 m", "·"],
      ["assise D =", "1 m"],
      ["(terrain", "0,00,"],
-     ["assise", "-1,00 q)", "=", "150 kPa", "·"],
+     ["assise", "−1,00 q)", "=", "150 kPa", "·"],
      ["pression nette Sans nappe Arrêt : Δσ ≤", "20 %", "·"],
      ["σ' v0 , au-delà de B, plafond 6·B Position Formule w k [kN/m³] k [MN/m³] Centre k = q net / w", "8,4 mm", "15 706", "15,71"],
      ["Milieu du grand côté k = q net / w", "4,8 mm", "27 400", "27,40"],

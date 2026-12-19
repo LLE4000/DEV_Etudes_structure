@@ -29,6 +29,7 @@ from .icones import ICONES
 
 NBSP = "\u00a0"              # espace insécable : entre un nombre et son unité
 FINE = "\u202f"              # espace fine insécable : entre les milliers
+MOINS = "\u2212"             # le signe moins (U+2212) d'un nombre ÉCRIT ; la valeur d'un champ garde « - » (``num``)
 
 
 class Info(str):
@@ -68,6 +69,18 @@ def _fixe(x: float, nd: int) -> str:
     if s.startswith("-") and not s.strip("-0."):
         s = s[1:]
     return s
+
+
+# (lot DH, étape 4, tête — T2, reliquat 38 ; décision du bureau du 19/12/2026) LE SIGNE d'un nombre écrit à l'écran : « − »
+#  (U+2212), jamais le trait d'union — ``fr``, ``nb`` et ``saisie`` le posent ; la VALEUR d'un champ (``num``) garde « - »,
+#  et ``lire_nombre`` lit les deux. COPIE NOMMÉE de l'écrivain du signe du moteur (``acier/ecriture.signe`` : les textes du
+#  moteur l'appellent), liée par tests/test_api_web_ecritures.py § 1 ter — une copie et non un import, comme ``saisie``.
+def _signe(s: str) -> str:
+    """Le trait d'union d'un nombre écrit (« -1,50 ») devient le signe moins « − » ; un zéro n'a pas de signe (« -0,00 »
+    s'écrit « 0,00 ») ; un texte qui ne commence pas par « - » est rendu tel quel."""
+    if not s.startswith("-"):
+        return s
+    return s[1:] if not s.strip("-0,") else MOINS + s[1:]
 
 
 def _grouper(ent: str) -> str:
@@ -110,18 +123,16 @@ def pc(v) -> str:
 def fr(x: Optional[float], nd: int = 1) -> str:
     """Un nombre de RÉSULTAT à la française : ``nd`` décimales, virgule décimale, espace fine insécable entre les
     milliers, arrondi demi vers l'extérieur comme les formules des moteurs (490,5 → « 491 », 1,25 → « 1,3 » ; 2,675
-    vaut 2,67499… en binaire → « 2,67 », comme le moteur). « — » si absent ou non fini ; jamais « -0 »."""
+    vaut 2,67499… en binaire → « 2,67 », comme le moteur), le signe moins « − » (« −10,1 »). « — » si absent ou non
+    fini ; jamais « -0 »."""
     if x is None or not _fini(x):
         return "—"
     ent, _, dec = _fixe(x, nd).partition(".")
-    return _grouper(ent) + ("," + dec if dec else "")
+    return _signe(_grouper(ent) + ("," + dec if dec else ""))
 
 
-def nb(x: Optional[float], dec: int = 3) -> str:
-    """Une valeur saisie (coefficient, dimension) écrite telle quelle, sans arrondi au-delà de ``dec`` décimales :
-    1,25 reste 1,25 (un format de taux en ferait « 1,2 »), 210000 reste 210000 (seuls les zéros APRÈS la virgule
-    s'ôtent), 0,5 à zéro décimale donne 1 (demi vers l'extérieur). Pas de séparateur de milliers (``num`` les pose
-    dans un champ). Le chiffre écrit est relu et comparé à la valeur ; jamais « -0 » ; « — » si non fini."""
+def _nb(x: Optional[float], dec: int = 3) -> str:
+    """``nb`` avec le trait d'union d'un négatif : l'écriture de la VALEUR d'un champ (``num``), que le moteur relit."""
     if x is None:
         return ""
     if not _fini(float(x)):
@@ -131,6 +142,15 @@ def nb(x: Optional[float], dec: int = 3) -> str:
         s = s.rstrip("0").rstrip(".")
     assert abs(float(s) - float(x)) <= 0.5 * 10 ** -dec * (1 + 1e-9) + 1e-12 * max(1.0, abs(float(x))), (x, s)
     return s.replace(".", ",")
+
+
+def nb(x: Optional[float], dec: int = 3) -> str:
+    """Une valeur saisie (coefficient, dimension) écrite telle quelle, sans arrondi au-delà de ``dec`` décimales :
+    1,25 reste 1,25 (un format de taux en ferait « 1,2 »), 210000 reste 210000 (seuls les zéros APRÈS la virgule
+    s'ôtent), 0,5 à zéro décimale donne 1 (demi vers l'extérieur). Pas de séparateur de milliers (``num`` les pose
+    dans un champ). Le chiffre écrit est relu et comparé à la valeur ; le signe moins « − » (« −2,35 ») ; jamais « -0 » ;
+    « — » si non fini."""
+    return _signe(_nb(x, dec))
 
 
 # ------------------------------------------------------------------ la règle de SAISIE (lot DH, K5.1)
@@ -143,7 +163,7 @@ def _saisie_seule(x: Optional[float], nd: int = 0, dec: int = 3) -> str:
     """La valeur gardée écrite avec au moins ``nd`` décimales, jusqu'à ``dec``, SANS séparateur de milliers : ce que le
     CHAMP écrit avant de poser les siens (``num``) — ``saisie`` y ajoute ceux d'un texte."""
     dec = max(int(dec), int(nd))
-    s = nb(x, dec)
+    s = _nb(x, dec)
     if nd <= 0 or s in ("", "—"):
         return s
     ent, _, d = s.partition(",")
@@ -156,8 +176,8 @@ def saisie(x: Optional[float], nd: int = 0, dec: int = 3) -> str:
     moins — ``saisie(x, 2, 3)`` : 6 → « 6,00 », 0,125 → « 0,125 », 6,005 → « 6,005 » (deux décimales écrivaient
     « 6,00 » : la valeur avait l'air ronde), 6,0004 → « 6,00 ». C'est ``nb`` avec un minimum, et les milliers séparés
     comme ``fr`` les sépare (l'espace fine insécable : 1234,5 → « 1 234,5 ») — un effort saisi de 1 000 kN ou plus
-    s'écrit comme la résistance de sa ligne (décision du 17/12/2026 ; un champ garde les siens : ``num``) ; jamais
-    « -0 » ; « » sans valeur, « — » si non fini. COPIE NOMMÉE de l'écrivain « comme saisi » du moteur
+    s'écrit comme la résistance de sa ligne (décision du 17/12/2026 ; un champ garde les siens : ``num``) ; le signe
+    moins « − » (« −0,875 » ; un champ garde « - ») ; jamais « -0 » ; « » sans valeur, « — » si non fini. COPIE NOMMÉE de l'écrivain « comme saisi » du moteur
     (``acier/ecriture.saisie``, lot DH, étape 4 : les substitutions des soudures et des fondations de grue l'appellent),
     liée valeur par valeur par tests/test_api_web_ecritures.py § 1 ter — une copie et non un import : charger
     acier/ecriture.py ici l'ajouterait à l'empreinte de TOUS les modules (leurs pastilles « Vérifié » tomberaient)."""
@@ -165,7 +185,7 @@ def saisie(x: Optional[float], nd: int = 0, dec: int = 3) -> str:
     if s in ("", "—"):
         return s
     ent, virgule, d = s.partition(",")
-    return _grouper(ent) + virgule + d
+    return _signe(_grouper(ent) + virgule + d)
 
 
 # (décision du 17/12/2026) une abscisse ou une longueur en MÈTRES du choix de profilé : la règle de la saisie quand la
@@ -211,12 +231,14 @@ def _insecable(h: str) -> str:
 
 
 def lire_nombre(v) -> Optional[float]:
-    """Ce que l'utilisateur a tapé (« 1 100 », « 0,5 », 12) → un nombre ; None si ce n'en est pas un."""
+    """Ce que l'utilisateur a tapé (« 1 100 », « 0,5 », 12) → un nombre ; None si ce n'en est pas un. Le signe moins
+    « − » que l'écran ÉCRIT (``fr``, ``nb``, ``saisie``) se lit comme le trait d'union : un nombre copié d'un texte du
+    site et collé dans un champ (« −0,875 ») se lit (lot DH, étape 4 ; avant : None)."""
     if isinstance(v, (int, float)) and not isinstance(v, bool):
         return float(v)
     if not isinstance(v, str):
         return None
-    s = v.replace(" ", "").replace(NBSP, "").replace(FINE, "").replace(",", ".")
+    s = v.replace(" ", "").replace(NBSP, "").replace(FINE, "").replace(",", ".").replace(MOINS, "-")
     if "_" in s:                       # float() lirait « 1_5 » comme 15 : une faute de frappe (audit du 28/11/2026, PBA-08)
         return None
     try:
