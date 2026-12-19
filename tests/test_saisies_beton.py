@@ -396,8 +396,16 @@ def milliers_notes():
     from api_web import plancher as PLA
     chk("K2.6 · les notes de la SAF, du plancher et de la grue (cas de référence) ne disent plus « le module » au sens de "
         "l'outil (avant : « Écart module / SCIA », « la valeur du module », « le module publie »)", not any(outil.values()), outil)
-    coupables, n = dimensions_coupables(textes_poses(lambda: RJ.note("plancher", PLA.exemple("hourdis")))
-                                        + textes_poses(fab["plancher"]))
+    from outils_notes import juge_sans_taux as JST
+    tx_ex = textes_poses(lambda: RJ.note("plancher", PLA.exemple("hourdis")))
+    # (les lignes de l'effort tranchant — « sans partage par les joints », la part de l'annexe C — ne s'écrivent que dans
+    #  la NOTE, et la garde des notes garde ses entrées d'avant jusqu'au Traitement : c'est ce contrôle-ci qui rougit)
+    reperes_ex = [(motif, t[max(0, m.start() - 40):m.end() + 20]) for t in (JST.normaliser(x) for x in tx_ex)
+                  for motif, rx in JST._REPERES for m in rx.finditer(t)]
+    chk("K2.6 · la note d'exemple du plancher (hourdis : engin, étançon, filière — les lignes de l'effort tranchant) ne porte "
+        "aucun repère interne lu par le juge commun (avant : « … sans partage par les joints (P-3) »)", not reperes_ex,
+        reperes_ex[:4])
+    coupables, n = dimensions_coupables(tx_ex + textes_poses(fab["plancher"]))
     chk(f"reliquat 15 · la note du plancher (l'exemple « hourdis » et le cas de référence) : {n} dimensions, chacune d'un "
         "tenant (avant : « semelle 150 × 150 mm », « 8 × 1,20 m » à l'espace ordinaire)", n >= 3 and not coupables, coupables[:4])
     vrai = NS._n
