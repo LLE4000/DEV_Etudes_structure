@@ -202,6 +202,46 @@ DEPARTS_EN_PLUS = {
 }
 
 
+def _poser(**champs) -> list:
+    """Les pas « modifier » des champs ``v/<nom>`` d'un assemblage (une valeur tapée en français)."""
+    return [{"action": "modifier", "chemin": ["v", k], "valeur": v} for k, v in champs.items()]
+
+
+# (lot DH, étape 4, P8 — vérification du plan, constat C1 et décision D1 a ; décision du bureau du 19/12/2026) LES CHAMPS
+# COMMUNS DES ASSEMBLAGES SONDÉS DEPUIS CHAQUE TYPE. Un champ n'était sondé que depuis UN départ : la hauteur des cornières
+# hc (v/LC_u) depuis la seule note neuve, une doubles cornières poutre-poutre (l'écran d'api_web/assemblages_poutre.py) —
+# la même ligne des doubles cornières sur poteau (api_web/assemblages_poteau.py) n'était relue depuis aucun départ, et une
+# faute y restait verte ; V_Ed, N_Ed, H_Ed, M_Ed, k_rot, γM2, tp de même (un départ chacun). Un départ EN PLUS par type
+# (les huit), depuis son départ « neuf » : il pose ses champs communs, des efforts NON NULS et RONDS (un effort nul n'a pas
+# d'écho ; un départ non rond ne voit pas une écriture arrondie) — chaque champ posé est sondé depuis lui (voir
+# ``differentiel``). La règle « tout champ aussi depuis la note neuve » reste à l'étape 5 (reliquats 35 et 48).
+_COMMUNS_DC = dict(V_Ed="125", N_Ed="20", H_Ed="10", M_Ed="5", k_rot="0,8", g_M2="1,25")
+DEPARTS_EN_PLUS["assemblages"] = [
+    ("doubles cornières (poutre-poutre), champs communs non nuls", "note neuve (doubles cornières)",
+     _poser(LC_u="190", **_COMMUNS_DC)),
+    ("doubles cornières sur poteau, champs communs non nuls", "doubles_cornieres_poteau : neuf",
+     _poser(LC_u="290", **_COMMUNS_DC)),
+    ("plat d'âme (poutre-poutre), champs communs non nuls", "plat_ame : neuf",
+     _poser(V_Ed="125", N_Ed="20", M_Ed="5", g_M2="1,25", tp_u="10")),
+    ("plat d'âme sur poteau, champs communs non nuls", "plat_ame_poteau : neuf",
+     _poser(V_Ed="125", N_Ed="20", M_Ed="5", g_M2="1,25", tp_u="10")),
+    ("platine d'about (poutre-poutre), champs communs non nuls", "platine_about : neuf",
+     _poser(V_Ed="125", N_Ed="20", g_M2="1,25", tp_u="10")),
+    ("platine d'about sur poteau, champs communs non nuls", "platine_about_poteau : neuf",
+     _poser(V_Ed="125", N_Ed="20", g_M2="1,25", tp_u="10")),
+    ("pied de poteau, champs communs non nuls", "platine_beton : neuf",
+     _poser(N_Ed="300", T_Ed="5", Mx_Ed="50", My_Ed="30", Vx_Ed="10", Vy_Ed="40", g_M2="1,25", tp_u="25")),
+    ("joint par éclisses, champs communs", "eclisses : neuf (le joint de la note du bureau, deux combinaisons)",
+     _poser(g_M2="1,25")),
+]
+# (même constat, la cornière) l'entraxe des ancrages, « vide = automatique » : vide dans chaque départ, il n'était jamais
+# sondé — sa relecture (« s = … (saisi) », l'entraxe du dessin et de la note) jamais vue
+DEPARTS_EN_PLUS["corniere"] = [
+    ("note neuve, entraxe des ancrages saisi (100 mm)", "note neuve",
+     [{"action": "modifier", "chemin": ["entraxe"], "valeur": "100"}]),
+]
+
+
 # ====================================================================== les nombres d'un texte, et leurs lieux
 _NOMBRE = re.compile(r"(?<![\w.,])([-−]?\d{1,3}(?:[   ]\d{3})+(?:,\d+)?|[-−]?\d+(?:,\d+)?)(?![\d]|,\d)")
 _MOT = re.compile(r"[^\W\d_][\w'’·-]*")
