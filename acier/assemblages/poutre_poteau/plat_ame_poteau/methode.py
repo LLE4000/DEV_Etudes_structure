@@ -33,7 +33,7 @@ def _liste(items):
 
 
 METHODE = """
-#### Ce que l'outil vérifie
+#### Ce que la méthode vérifie
 
 Vérification ELU selon EN 1993-1-8 et EN 1993-1-1 (γM1 : ANB belge) ; modèles
 MSB Part 5 §3 (fin plate), SCI P358, ECCS n°126 ; **tying** (force de
@@ -67,7 +67,7 @@ polaire). Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design*
   (SCI P358, le modèle même de l'âme porteuse des modules poutre–poutre).
   Mais la composante `qx = 3·MS/hp²` et toute traction sollicitent l'âme
   **hors de son plan** : l'EN 1993-1-8 ne couvre pas ce composant pour une
-  âme NON raidie, et l'outil le **déclare** au lieu de transposer un modèle
+  âme NON raidie, et la méthode le **déclare** au lieu de transposer un modèle
   qui ne tient pas. Géométrie du cas (b) : largeur droite entre congés
   `hP − 2·tfP − 2·rP`, passage de la semelle `hP − 2·tfP − 2·j`, et — si la
   poutre ne passe pas — **recoupe** des semelles en largeur depuis l'about,
@@ -144,7 +144,7 @@ polaire). Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design*
 Le moment que l'attache apporte au poteau, `VEd·e_col` (`e_col = hP/2 + z` en
 cas (a), `twP/2 + z` en cas (b) : de l'AXE du poteau), est **affiché** en information dans « Paramètres
 retenus » et au bloc HYPOTHÈSES de la note : il appartient au calcul
-d'ÉLÉMENT du poteau (EC3-1-1 §6.2 et §6.3), l'outil ne le vérifie pas.
+d'ÉLÉMENT du poteau (EC3-1-1 §6.2 et §6.3), la méthode ne le vérifie pas.
 
 #### Annexe nationale belge
 

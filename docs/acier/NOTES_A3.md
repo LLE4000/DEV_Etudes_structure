@@ -728,6 +728,16 @@ liste FERMÉE (plus d'initiale : « Cu = 0,7400 », « kη = 0,7400 » sont des 
 tableau (« ρ = » de la cornière) ; une ligne qui finit par un signe binaire se lit avec la suivante (« p1/(3·d0) − » ⏎
 « 0,25 »), jamais après « = ».
 
+### R11 — une chaîne d'égalités qui finit par une valeur se tient comme une valeur (décision du 19/12/2026)
+
+LA règle des coupures (`ndc_pdf/coupures.py`, `MOTIF_CHAINE`) : après « = », « symbole = valeur » se tient comme la
+valeur elle-même — « … · My,R = » ⏎ « Mz = 0 kNm » (la note des soudures, la forme du défaut (3) du propriétaire) ne se
+coupe plus ; la coupure se fait avant le premier membre de la chaîne. Un symbole porte une lettre et aucun opérateur :
+une formule après « = » (« Fv,Ed/Fv,Rd ») reste une coupure permise. `tests/test_coupures.py` : trois paires, la
+mutation « sans la chaîne » rougit ; le juge de la garde des notes lit « = » devant un symbole comme une formule, les
+paires sont des désaccords voulus (la règle seule). Mesuré au corpus figé de l'étape 3, tous genres (P8, rapport du
+19/12/2026) : les seuls replis qui changent sont des chaînes d'égalités coupées.
+
 ## Points propres au lot suivant
 
 Toutes les notes acier sont au gabarit (le flambement n'a pas de note).

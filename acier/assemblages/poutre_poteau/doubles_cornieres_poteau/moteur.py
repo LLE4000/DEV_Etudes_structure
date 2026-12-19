@@ -30,7 +30,7 @@ Modèles et sources, distingués vérification par vérification (champ ``nat``)
 - ``COMP`` : modèle complémentaire d'un guide reconnu — « Steel Buildings in
              Europe, Part 5: Joint Design » §4 (doubles cornières),
              SCI P358, ECCS n°126 ;
-- ``INT``  : interprétation de l'outil, nommée comme telle.
+- ``INT``  : interprétation de la méthode, nommée comme telle.
 
 Les briques de calcul communes à la famille ne sont PAS recopiées : elles
 viennent de ``acier/assemblages/mecanique.py`` (pression diamétrale, groupe
@@ -387,7 +387,7 @@ def compute(u0=None, materiau=None):
              m="Deux files par cornière et boulons tendus : le tronçon en T de l'AILE DU POTEAU est calculé sur la file la plus proche de l'âme (bras m tiré de p3) ; la seconde file, plus éloignée, n'est pas modélisée — à justifier séparément.",
              f=["n2P_u", "p2_P"], d=["p3", "p2P"], e=["colFl", "boltsP"], w=""),
         dict(id="MEd", c=Mabs != 0, b=0,
-             m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est traité comme moment parasite (groupe S : ajouté à VEd·z ; groupe P : traction élastique). Un moment significatif sort du domaine de l'outil.",
+             m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est traité comme moment parasite (groupe S : ajouté à VEd·z ; groupe P : traction élastique). Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
         dict(id="NEd", c=u.N_Ed > 0 and not R.tying, b=0,
              m="NEd de traction à l'ELU fondamental : repris en cisaillement horizontal des boulons S, en traction des boulons P, par le tronçon en T des ailes A et — en cas (a) — par celui de l'aile du poteau. En cas (b), la flexion hors plan de l'âme du poteau n'est PAS vérifiée.",
@@ -697,7 +697,7 @@ def compute(u0=None, materiau=None):
        "Ant = " + F(R.Ant_A, 0) + " mm² ; Anv = " + F(R.Anv_A, 0) + " mm²")
     ck("flA", "Cornières", "Ailes A – flexion dans leur plan entre talon et file de boulons (ou cordon)",
        V / 2 * ((R.g_A if R.bolt_P else R.b_A) - R.t_C / 2) / 1000, WC, "kNm",
-       "EN 1993-1-1 §6.2.5 ; bras de levier : hypothèse de l'outil", "INT", True,
+       "EN 1993-1-1 §6.2.5 ; bras de levier : hypothèse de la méthode", "INT", True,
        "MEd = (VEd/2)·(gA − tc/2) ; MRd = Wel·fy/γM0", "")
     # le tronçon en T, l'aile et l'âme du poteau reçoivent la traction que portent RÉELLEMENT les boulons P : NEd, mais
     # aussi MEd et HEd·z (``Ft_P``), ramenés à l'effort uniforme équivalent 2·nP·Ft,Ed (= NEd sans MEd ni HEd ; = la
@@ -726,7 +726,7 @@ def compute(u0=None, materiau=None):
         R.NT_wA = NT if R.tying else 2 * R.qn_P * R.Lw_P / 1000
         ck("tsA", "Cornières", "Ailes A soudées – flexion sous traction (rotule plastique au talon)" + ty, R.NT_wA,
            dv(2 * R.Mpl_wA * 1000, R.m_wA), "kN",
-           "EN 1993-1-1 §6.2.5 ; modèle : cordon de bout d'aile = rotule (hypothèse de l'outil)"
+           "EN 1993-1-1 §6.2.5 ; modèle : cordon de bout d'aile = rotule (hypothèse de la méthode)"
            + (" ; " + MSB_TY if R.tying else ""), "INT", R.NT_wA > 0,
            "NT = 2·qn·ΣL (ou la force de chaînage) ; NRd = 2·Mpl/m ; Mpl = 0,25·hc·tc²·f/γ ; m = bA − tc − 0,8·rc",
            "m = " + F(R.m_wA, 1) + " mm ; Mpl = " + F(R.Mpl_wA, 2) + " kNm ; qn = " + F(R.qn_P, 1) + " N/mm", 1)
@@ -820,7 +820,7 @@ def compute(u0=None, materiau=None):
        + " mm ; Mpl,1 = " + F(R.Mpl_P, 4) + " kNm ; FT,1 = " + F(R.FTP_1, 0) + " ; FT,2 = "
        + F(R.FTP_2, 0) + " ; FT,3 = " + F(R.FTP_3, 0) + " kN", 1)
     ck("twtP", "Poteau porteur", "Âme du poteau en traction transversale" + ty, NT_P, R.Ft_wc, "kN",
-       "EN 1993-1-8 §6.2.6.3 ; ω = 1 et beff = Σleff de l'aile : interprétation de l'outil",
+       "EN 1993-1-8 §6.2.6.3 ; ω = 1 et beff = Σleff de l'aile : interprétation de la méthode",
        "EC + INT", R.aile and R.bolt_P and NT_P > 0,
        "Ft,wc,Rd = ω·beff,t,wc·twP·f/γ avec ω = 1 (pas de moment d'étage : §1.3) et beff,t,wc = Σleff,1 de l'aile",
        "beff = " + F(R.leff1_P, 0) + " mm ; twP = " + F(R.tw_P, 1) + " mm ; f/γ = "

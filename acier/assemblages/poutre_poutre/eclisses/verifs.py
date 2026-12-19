@@ -8,7 +8,7 @@ Chaque ligne imprimée est une SUBSTITUTION (un gabarit et ses nombres, ``formul
 les nombres tels qu'ils sont imprimés et retrouve le résultat du moteur.
 
 Natures : ``EC`` formule directe de l'EN 1993-1-8 ou de l'EN 1993-1-1 ; ``COMP`` règle d'un guide (SCI P398) ;
-``INT`` usage du bureau ou interprétation de l'outil, nommée comme telle.
+``INT`` usage du bureau ou interprétation de la méthode, nommée comme telle.
 """
 import math
 

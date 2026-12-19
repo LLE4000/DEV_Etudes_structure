@@ -26,7 +26,7 @@ Modèles et sources, distingués vérification par vérification (champ ``nat``)
              ECCS n°126 ; le déversement du plat long suit SCI P358
              (λLT = 2,8·√(z·hp/(1,5·tp²)), courbe de l'Annexe B.2.1 de
              BS 5950-1, celle de sa Table 17, avec E = 205 000 MPa) ;
-- ``INT``  : interprétation de l'outil, nommée comme telle.
+- ``INT``  : interprétation de la méthode, nommée comme telle.
 
 Les briques de calcul communes à la famille ne sont PAS recopiées : elles
 viennent de ``acier/assemblages/mecanique.py`` (pression diamétrale, groupe
@@ -344,7 +344,7 @@ def compute(u0=None, materiau=None):
              f=["a_w", "tp_u"], d=["aw"], e=["weld"],
              w="Détail éprouvé : a ≥ tp·fy·βw·γM2/(√2·fu·γM0) = " + F(R.a_plein, 1) + " mm (SCI P358 Check 8 et §5.3 (6) ; dérivation EN 1993-1-8 §4.5.3.3) ; actuel : a = " + f0(R.a_w) + " mm."),
         dict(id="MEd", c=Mabs != 0, b=0,
-             m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est ajouté au moment d'excentricité VEd·z. Un moment significatif sort du domaine de l'outil.",
+             m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est ajouté au moment d'excentricité VEd·z. Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
         dict(id="NEd", c=u.N_Ed > 0 and not R.tying, b=0,
              m="NEd de traction à l'ELU fondamental : repris en cisaillement horizontal des boulons et pressions diamétrales. La flexion hors plan de l'aile du poteau sous NEd n'est pas vérifiée pour une attache soudée (le plat est dans le plan de l'âme) ; en cas (b), celle de l'âme ne l'est pas non plus.",
@@ -611,7 +611,7 @@ def compute(u0=None, materiau=None):
        "dc ≤ h/2 (1 semelle grugée) ; dc ≤ h/5 (2 semelles)", "")
     ck("tnS", "Poutre portée", "Âme – traction section nette" + ty, NT,
        dv(0.9 * R.tw_S * (R.h_p - R.n_1 * d0) * R.fu_S, gT) / 1000, "kN",
-       "EN 1993-1-1 §6.2.3(2) ; hauteur participante = hp : hypothèse de l'outil"
+       "EN 1993-1-1 §6.2.3(2) ; hauteur participante = hp : hypothèse de la méthode"
        + (" ; " + MSB_TY if R.tying else ""), "INT", NT > 0,
        "Nu,Rd = 0,9·Anet·fu/γ ; Anet = tw·(hp − n1·d0)",
        "Anet = " + F(R.tw_S * (R.h_p - R.n_1 * d0), 0) + " mm² ; γ = " + ES.saisie(gT, 2))

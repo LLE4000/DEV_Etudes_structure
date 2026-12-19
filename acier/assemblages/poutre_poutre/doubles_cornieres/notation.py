@@ -60,7 +60,7 @@ LEGENDE_REFERENCES = ("Références : EC3 = EN 1993-1-8 sauf indication (§, Tab
 _REMPLACEMENTS = [
     ("EN 1993-1-8 ", ""), ("EN 1993-1-1 ", "EC3-1-1 "), ("MSB Part 5 ", "MSB P5 "),
     ("SCI P358 Check ", "P358 Ch. "), ("ECCS n°126", "ECCS"), ("Tableau ", "Tab. "),
-    ("hypothèse de l'outil", "hyp. outil"),
+    ("hypothèse de la méthode", "hyp. méthode"),
 ]
 
 

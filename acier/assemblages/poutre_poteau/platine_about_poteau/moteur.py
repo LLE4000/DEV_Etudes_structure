@@ -33,7 +33,7 @@ Modèles et sources, distingués vérification par vérification (champ ``nat``)
              (``acier/assemblages/sci.py``) ; « Steel Buildings in Europe,
              Part 5: Joint Design » §2 pour ce que les deux guides écrivent
              de la même façon ; ECCS n°126 ;
-- ``INT``  : interprétation de l'outil, nommée comme telle.
+- ``INT``  : interprétation de la méthode, nommée comme telle.
 
 Traction NEd : deux natures. ELU fondamental — fy/γM0 et γM2, combinée avec
 VEd. Tying (force de chaînage, situation accidentelle) — vérifiée SEULE avec
@@ -627,7 +627,7 @@ def compute(u0=None, materiau=None):
        + " mm ; Mpl,1 = " + F(R.Mpl1_fP / 1e6, 2) + " kNm ; FT,1 = " + F(R.FT1_P, 1) + " ; FT,2 = "
        + F(R.FT2_P, 1) + " ; FT,3 = " + F(R.FT3_P, 1) + " kN", 1)
     ck("twtP", "Poteau porteur", "Âme du poteau en traction transversale" + ty, NT, R.Ft_wc, "kN",
-       "EN 1993-1-8 §6.2.6.3 ; ω = 1 et beff = Σleff de l'aile : interprétation de l'outil",
+       "EN 1993-1-8 §6.2.6.3 ; ω = 1 et beff = Σleff de l'aile : interprétation de la méthode",
        "EC + INT", R.aile and NT > 0,
        "Ft,wc,Rd = ω·beff,t,wc·twP·f/γ ; ω = 1 (une attache simple n'apporte pas de moment d'étage, "
        "donc aucun cisaillement de panneau) ; beff,t,wc = Σleff de l'aile",

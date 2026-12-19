@@ -120,7 +120,7 @@ def segments_hypotheses(R):
     if str(u.cat) != "A":
         seg.append("précontraints cat. " + str(u.cat) + " : μ " + ES.saisie(N(u.mu_s), 2) + " · ks " + ES.saisie(N(u.k_s), 2)
                    + " · γM3 " + ES.saisie(N(u.g_M3), 2))
-    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " · γM1 " + ES.saisie(N(u.g_M1), 2) + " (ANB) · γM2 " + ES.saisie(N(u.g_M2), 2)
+    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " · γM1 = " + ES.saisie(N(u.g_M1), 2) + " (ANB) · γM2 " + ES.saisie(N(u.g_M2), 2)
     if abs(N(u.g_M2) - N(u.g_M2n)) > 1e-9:
         seg.append((g + " (boulons) · γM2,net " + ES.saisie(N(u.g_M2n), 2) + " (sections nettes)", g + " · γM2,net " + ES.saisie(N(u.g_M2n), 2)))
     else:

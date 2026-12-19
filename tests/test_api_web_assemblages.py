@@ -1575,6 +1575,43 @@ finally:
     PP.nb = avant
 chk("mutation « mots des propositions au point » : le contrôle rougit", rouge)
 
+# =====================================================================================================================
+# (lot DH, étape 4, P8 — K2.6 des assemblages, décision Q3 a) Les REPÈRES INTERNES de l'écran : ce que l'œil lit à
+# chaque pas des cas de référence (texte, infobulles, messages) est lu par les motifs du JUGE COMMUN des notes
+# (tests/outils_notes/juge_sans_taux.regle, IMPORTÉ, jamais recopié), comme test_api_web_profil_resultat § 9. Avant :
+# « … : interprétation de l'outil » (une référence de vérification), « l'écran Streamlit les calculerait en silence »
+# (le bloc « À corriger »). Les étiquettes de nature « EC + INT » restent : une légende, pas un repère.
+
+
+def reperes_assemblages():
+    sys.path.insert(0, os.path.join(RACINE, "tests"))
+    from outils_gardes import rejeu as RJ
+    from outils_notes import juge_sans_taux as JST
+    M_ = RJ.cas_reference()
+    vus, n = [], 0
+    for c in M_.CAS.get("assemblages", []):
+        _e, _rep, reps = RJ.rejouer("assemblages", c["pas"])
+        for r in reps:
+            if r is None or not r.get("ok"):
+                continue
+            n += 1
+            for _ch, surf, tx in RJ.lus(r):
+                vus += [(c["nom"][:50], surf, m, (tx or "")[:140]) for m in JST.regle(tx or "")]
+    return vus, n
+
+
+_vus26, _n26 = reperes_assemblages()
+chk(f"K2.6 · l'écran des assemblages ne porte aucun repère interne ({_n26} réponses des cas de référence lues)",
+    _n26 > 0 and not _vus26, _vus26[:4])
+from acier.assemblages.poutre_poutre.doubles_cornieres import notation as _NO26  # noqa: E402
+_NO26._REMPLACEMENTS.append(("hyp. méthode", "hyp. de l'outil"))
+try:
+    _rouges26, _n = reperes_assemblages()
+finally:
+    _NO26._REMPLACEMENTS.pop()
+chk(f"mutation « hyp. de l'outil » remise dans les références courtes de l'écran : le contrôle K2.6 rougit ({len(_rouges26)})",
+    any(m == "repère interne « l'outil »" for _c, _s, m, _t in _rouges26), _rouges26[:2])
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

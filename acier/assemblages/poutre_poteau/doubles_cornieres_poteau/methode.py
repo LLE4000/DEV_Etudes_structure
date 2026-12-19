@@ -32,7 +32,7 @@ def _liste(items):
 
 
 METHODE = """
-#### Ce que l'outil vérifie
+#### Ce que la méthode vérifie
 
 Vérification ELU selon EN 1993-1-8 et EN 1993-1-1 ; modèles complémentaires
 MSB Part 5 §4 (doubles cornières), SCI P358, ECCS n°126 ; **tying** (force de
@@ -84,7 +84,7 @@ la rotation est couverte par le facteur **0,8** sur `Fv,Rd`
   horizontale, les bornes `zt` / `zb` du grand frère se réduisent à `5·d`),
   et la section nette au droit des trous. Mais toute traction sollicite l'âme
   **hors de son plan** : l'EN 1993-1-8 ne couvre pas ce composant pour une
-  âme NON raidie, et l'outil le **déclare** au lieu de transposer un modèle
+  âme NON raidie, et la méthode le **déclare** au lieu de transposer un modèle
   qui ne tient pas.
 
 #### Les quatre conditions GÉOMÉTRIQUES du poteau
@@ -120,7 +120,7 @@ la rotation est couverte par le facteur **0,8** sur `Fv,Rd`
   directions et interaction quadratique) ; cisaillement brut avec le facteur
   **1,27** (MSB P5 §4.2.2, d'après ECCS n°126) ; net ; rupture de bloc
   §3.10.2(3) ; flexion des ailes B dans leur plan ; flexion des ailes A entre
-  talon et file de boulons (bras de levier : hypothèse de l'outil) ;
+  talon et file de boulons (bras de levier : hypothèse de la méthode) ;
   **tronçon en T** des ailes A (§6.2.4, Tab. 6.2 méthode 2 ; `leff` et `m` :
   MSB P5 §4.3.1.1) ; traction nette et rupture de bloc en traction des
   ailes B.
@@ -143,7 +143,7 @@ la rotation est couverte par le facteur **0,8** sur `Fv,Rd`
 Le moment que l'attache apporte au poteau, `VEd·e_col` (`e_col = hP/2 + z` en
 cas (a), `twP/2 + z` en cas (b) : de l'AXE du poteau), est **affiché** en information dans « Paramètres
 retenus » et au bloc HYPOTHÈSES de la note : il appartient au calcul
-d'ÉLÉMENT du poteau (EC3-1-1 §6.2 et §6.3), l'outil ne le vérifie pas.
+d'ÉLÉMENT du poteau (EC3-1-1 §6.2 et §6.3), la méthode ne le vérifie pas.
 
 #### Ce que le statut dit
 

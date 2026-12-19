@@ -943,3 +943,20 @@ une clé) s'écrit par `acier.profiles.designation.ecrite` au moment de l'écrir
 *Preuves* : `tests/test_saisies_relues.py` (départs des huit types, la cornière dans EFFORTS_SUBSTITUES, la règle des
 substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran_resultats`), `tests/test_eclisses_moteur.py`
 § 22 (Mj,Rd non défini), `tests/test_note_a3_substitutions.py`.
+
+### La note sans les taux des interactions, les repères internes, γM1 (lot DH, étape 4, P8 — décision du bureau du 19/12/2026)
+
+- **Les interactions** (K2.5, décision du bureau du 16/12/2026 « Somme sans sa valeur ») : la note sans les taux écrit
+  la somme d'une interaction par sa formule et sa substitution, puis la relation du moteur à sa limite (« ≤ 1 ») ; la
+  fin « Σ ≤ 1 : OK » ; au récapitulatif « Σ » et « 1 ». Une règle : `note_a3_textes.interaction_sans` (voir
+  docs/acier/NOTES_A3.md, « La note sans les taux des INTERACTIONS des assemblages »).
+- **« l'outil »** (K2.6) : un repère interne, dans les références (« bras de levier : hypothèse de l'outil »), les
+  alertes (« sort du domaine de l'outil »), la légende des natures (« INT : interprétation de l'outil ») et les textes
+  de méthode ; il devient « la méthode », le sens reste (« hypothèse de la méthode », « hyp. méthode » dans les
+  références courtes). Les deux messages de l'écran qui nommaient « l'écran Streamlit » disent ce qui se passerait
+  (« un arrondi en silence le changerait », « un calcul les prendrait en silence »). Les étiquettes de nature « EC +
+  INT » restent : une légende. Garde : `tests/test_api_web_assemblages.py` lit chaque réponse des cas de référence avec
+  les motifs du juge commun des notes (`tests/outils_notes/juge_sans_taux.regle`, importé) ; la mutation « interprétation
+  de l'outil » remise dans la légende des natures le fait rougir.
+- **γM1 (ANB)** : l'hypothèse des coefficients partiels du plat d'âme et du joint par éclisses écrit « γM1 = 1,10
+  (ANB) », avec son « = » — le juge des notes sans les taux y reconnaît un coefficient nommé (1,10 valait un taux).

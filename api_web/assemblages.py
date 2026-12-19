@@ -556,8 +556,8 @@ def _lire_saisie(cfg: Config, u: Dict, k: str, valeur):
         return None, f"Nombre illisible : « {valeur} »"
     if k in COMPTES or k in cfg.entiers:
         if x < 1 or abs(x - round(x)) > 1e-9:
-            return None, (f"{_nom_champ(cfg, k)} : un nombre entier ≥ 1 est attendu (« {valeur} » ; l'écran Streamlit "
-                          f"l'arrondirait en silence)")
+            return None, (f"{_nom_champ(cfg, k)} : un nombre entier ≥ 1 est attendu (« {valeur} » ; un arrondi "
+                          f"en silence le changerait)")
         if x > COMPTES_MAXI.get(k, x):
             return None, f"{_nom_champ(cfg, k)} : {COMPTES_MAXI[k]} au plus (« {valeur} »)"
         return float(round(x)), None
@@ -1411,7 +1411,7 @@ def resultat(etat: Dict) -> Dict:
         if b["refus"]:
             if not corps:
                 corps = ('<div class="verdict"><div class="gov"><b>À corriger</b>Des données relues de la note ne sont pas '
-                         'admises (l\'écran Streamlit les calculerait en silence, V<sub>Ed</sub> vide pris égal à 0, '
+                         'admises (un calcul les prendrait en silence, V<sub>Ed</sub> vide pris égal à 0, '
                          'γ nul…). Vérification suspendue jusqu\'à leur correction dans le cadre Données.</div></div>')
             corps += "".join(C.message(C.esc(msg), grave=True) for _k, msg in b["refus"])
         html_res, vol = f'<div class="pbody">{tete}{corps}</div>{pied}', ""

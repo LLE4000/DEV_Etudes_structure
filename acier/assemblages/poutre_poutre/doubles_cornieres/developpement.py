@@ -200,7 +200,7 @@ def _fl(R, c):
         ou = "Ailes B des " + _cornieres(R) + ", flexion dans leur plan à la face d'appui (z = " + fmt(R.zeff) + " mm)"
     else:
         ou = ("Ailes A des " + _cornieres(R) + ", flexion dans leur plan entre le talon et la file de boulons (ou le "
-              "cordon) — bras : hypothèse de l'outil")
+              "cordon) — bras : hypothèse de la méthode")
     return _dev(c, ou, s, "Flexion", "MEd", "MRd")
 
 

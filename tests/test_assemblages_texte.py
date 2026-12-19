@@ -33,12 +33,28 @@ from acier.assemblages.poutre_poutre.doubles_cornieres.parite import materiau_du
 _MT.table_du_site = _corrige(REF)
 cas = {c["id"]: c for c in REF["cas"]}
 
+import re as _re  # noqa: E402
+from acier.profiles.designation import ecrite as _ecrite  # noqa: E402
+_L_DESIGNATION = _re.compile(r"\bL\d+(?:[.,]\d+)?x\d+(?:[.,]\d+)?x\d+(?:[.,]\d+)?\b")
+# (lot DH, étape 4, P8 — K2.6, le contrôle SUIT) « l'outil » est un repère interne : le site écrit « la méthode » (le corrigé,
+# le texte de l'outil de référence, garde le sien)
+_K26 = (("hypothèse de l'outil", "hypothèse de la méthode"), ("vérifiée par l'outil", "vérifiée par la méthode"),
+        ("interprétation de l'outil", "interprétation de la méthode"), ("domaine de l'outil", "domaine de la méthode"))
+
+
+def _k26(x):
+    for a_, b_ in _K26:
+        x = x.replace(a_, b_)
+    return x
+
 print("=== Exports texte de référence ===")
 n_lignes = 0
 for ident, ex in REF["exports_texte"].items():
     R = moteur.compute(cas[ident]["inputs"])
     for version, complet in (("essentiel", False), ("complet", True)):
-        attendu = ex[version].split("\n")
+        # (lot DH, étape 4, P8 — K4.7, le contrôle SUIT) le corrigé écrit la cornière « L100x100x10 » ; le site l'écrit par
+        # ``designation.ecrite`` (« L100×100×10 ») : la désignation du corrigé est lue écrite, le reste à l'identique
+        attendu = [_k26(_L_DESIGNATION.sub(lambda m: _ecrite(m.group(0)), x)) for x in ex[version].split("\n")]
         obtenu = texte.construire_texte(R, complet).split("\n")
         n_lignes += len(attendu)
         diff = [(i, a, b) for i, (a, b) in enumerate(zip(attendu, obtenu)) if a != b]

@@ -224,7 +224,7 @@ def _twtP(R, c):
                                                          g=g), c.Rd, "kN"),
               Sub("NT", "2*nP*Ft", dict(nP=("nP", R.n_P), Ft=("Ft,Ed", R.Ft_P)), c.Ed, "kN")]
     ou = ("Âme du poteau en traction transversale sous les boulons P : beff,t,wc = Σleff,1 de l'aile, ω = 1 "
-          "(interprétation de l'outil)")
+          "(interprétation de la méthode)")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Âme du poteau", "NT", "Ft,wc,Rd"))
 
 

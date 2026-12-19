@@ -14,7 +14,7 @@ Modèles et sources, distingués vérification par vérification (champ ``nat``)
              l'âme porteuse (``acier/assemblages/sci.py``) ; « Steel Buildings
              in Europe, Part 5: Joint Design » §2 pour ce que les deux guides
              écrivent de la même façon ; ECCS n°126 ;
-- ``INT``  : interprétation de l'outil, nommée comme telle.
+- ``INT``  : interprétation de la méthode, nommée comme telle.
 
 Traction NEd : deux natures. ELU fondamental — fy/γM0 et γM2, combinée avec
 VEd. Tying (force de chaînage, situation accidentelle) — vérifiée SEULE
@@ -284,7 +284,7 @@ def compute(u0=None, materiau=None):
              f=["l_n", "tp_u"] + prP, d=["c", "tp"], e=["notchT", "flPt"],
              w="c = " + f0(u.l_n) + " mm est inférieur à (b − tw)/2 − tp = " + f0(ln_req) + " mm : la poutre portée commence à tp de l'âme porteuse."),
         dict(id="gap_neg", c=gap < 0, b=1,
-             m="La poutre secondaire descend sous la poutre principale : configuration hors domaine de l'outil.",
+             m="La poutre secondaire descend sous la poutre principale : configuration hors domaine de la méthode.",
              f=prP + prS + ["d_top"], d=["dz"], e=["beamS", "flPb"],
              w="h principale − décalage − h secondaire = " + f0(gap) + " mm, valeur négative."),
         dict(id="dnb_min", c=gap >= 0 and gap < tfrP and u.d_nb < tfrP - gap, b=1,

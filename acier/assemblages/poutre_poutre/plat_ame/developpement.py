@@ -272,7 +272,7 @@ def _tnS(R, c):
     lignes = [Sub("Anet", "tw*(hp - n1*d0)", dict(tw=("tw", R.tw_S), hp=("hp", R.h_p), n1=("n1", R.n_1), d0=("d0", R.d_0)),
                   anet, "mm²", 0),
               Sub("Nu,Rd", "0.9*Anet*fu/g/1000", dict(Anet=("Anet", anet), fu=("fu", R.fu_S), g=_gamma_t(R)), c.Rd, "kN")]
-    ou = "Âme de la poutre portée, section nette en traction sur la hauteur du plat (hypothèse de l'outil)"
+    ou = "Âme de la poutre portée, section nette en traction sur la hauteur du plat (hypothèse de la méthode)"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Section nette", "NEd", "Nu,Rd"))
 
 

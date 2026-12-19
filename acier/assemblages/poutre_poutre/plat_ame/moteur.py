@@ -14,7 +14,7 @@ Modèles et sources, distingués vérification par vérification (champ ``nat``)
              détail de l'articulation (§5.3) — ``acier/assemblages/sci.py`` ;
              « Steel Buildings in Europe, Part 5: Joint Design » §3 pour ce
              que les deux guides écrivent de la même façon ; ECCS n°126 ;
-- ``INT``  : interprétation de l'outil, nommée comme telle.
+- ``INT``  : interprétation de la méthode, nommée comme telle.
 
 Coefficients partiels par défaut : ANB belge pour l'EN 1993-1-1 (γM1 = 1,10
 au lieu de 1,00 recommandé — il ne sert qu'au déversement du plat long) ;
@@ -251,7 +251,7 @@ def compute(u0=None, materiau=None):
              f=["l_n", "g_h"] + prP, d=["ln", "gh"], e=["notchT", "flPt"],
              w="ln = " + f0(u.l_n) + " mm est inférieur à (b − tw)/2 − gh = " + f0((R.b_P - R.tw_P) / 2 - u.g_h) + " mm."),
         dict(id="gap_neg", c=gap < 0, b=1,
-             m="La poutre secondaire descend sous la poutre principale : configuration hors domaine de l'outil.",
+             m="La poutre secondaire descend sous la poutre principale : configuration hors domaine de la méthode.",
              f=prP + prS + ["d_top"], d=["dtop"], e=["beamS", "flPb"],
              w="h principale − décalage − h secondaire = " + f0(gap) + " mm, valeur négative."),
         dict(id="dnb_min", c=gap >= 0 and gap < tfrP and u.d_nb < tfrP - gap, b=1,
@@ -289,7 +289,7 @@ def compute(u0=None, materiau=None):
              f=["a_w", "tp_u"], d=["aw"], e=["weld"],
              w="Détail éprouvé : a ≥ tp·fy·βw·γM2/(√2·fu·γM0) = " + F(R.a_plein, 1) + " mm (SCI P358 Check 8 et §5.3 (6) ; dérivation EN 1993-1-8 §4.5.3.3) ; actuel : a = " + f0(R.a_w) + " mm."),
         dict(id="MEd", c=Mabs != 0, b=0,
-             m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est ajouté au moment d'excentricité VEd·z. Un moment significatif sort du domaine de l'outil.",
+             m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est ajouté au moment d'excentricité VEd·z. Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
         dict(id="NEd", c=NEd > 0, b=0,
              m="NEd de traction : repris en cisaillement horizontal des boulons et pressions diamétrales ; la flexion hors plan de l'âme porteuse sous NEd n'est PAS vérifiée (à justifier séparément).",
@@ -533,7 +533,7 @@ def compute(u0=None, materiau=None):
        "dn ≤ h/2 (1 semelle grugée) ; dn ≤ h/5 (2 semelles)", "")
     ck("tnS", "Poutre secondaire", "Âme – traction section nette (NEd > 0)", NEd,
        dv(0.9 * R.tw_S * (R.h_p - R.n_1 * d0) * R.fu_S, gM2n) / 1000, "kN",
-       "EN 1993-1-1 §6.2.3(2) ; hauteur participante = hp : hypothèse de l'outil", "INT", NEd > 0,
+       "EN 1993-1-1 §6.2.3(2) ; hauteur participante = hp : hypothèse de la méthode", "INT", NEd > 0,
        "Nu,Rd = 0,9·Anet·fu/γM2", "")
     ck("abS", "Poutre secondaire", "Âme – section ABCD au droit d'un plat LONG", R.abcd.MEd + Mabs, R.abcd.MRd, "kNm",
        "SCI P358 Check 4", "COMP", R.long_p and R.n_1 > 1,
