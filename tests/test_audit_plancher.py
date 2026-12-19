@@ -477,7 +477,10 @@ def ple18():
     g = next(x for x in BIB._lire("engins.json") if "MRT 2150" in x["nom"])
     ax = 2 * max(abs(a["dx"]) for a in g["appuis"]) + 0.3
     ay = 2 * max(abs(a["dy"]) for a in g["appuis"]) + 0.3
-    emp = [float(x.replace(",", ".")) for x in re.findall(r"emprise stabilisateurs (\d+,\d+) × (\d+,\d+)", g["source"])[0]]
+    # (lot DH, étape 4, reliquat 15 — le harnais SUIT : la dimension du texte de la fiche est d'un tenant, l'insécable autour
+    #  de « × » ; avant « 5,55 × 5,19 m » à l'espace ordinaire → après « 5,55\u00a0×\u00a05,19\u00a0m »)
+    emp = [float(x.replace(",", ".")) for x in re.findall(r"emprise stabilisateurs (\d+,\d+)[ \u00a0]×[ \u00a0](\d+,\d+)",
+                                                          g["source"])[0]]
     coins = "aux coins de l'emprise" in g["notes"]
     juste = abs(ax - emp[0]) <= 0.01 and abs(ay - emp[1]) <= 0.01
     return (juste or not coins) and "à confirmer" in g["notes"], g["notes"]

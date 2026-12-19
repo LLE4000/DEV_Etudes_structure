@@ -217,41 +217,91 @@ EXCLUSIONS_K26 = {"fondation_grue": (
     ("le nom d'une feuille du classeur (VAR4, VAR8)", re.compile(r"^classeur VAR\d$")))}
 
 
-def reperes_ecran(cles=MODULES_K26, pas_en_plus=None):
-    """[(module, cas, surface, motif, extrait)] : chaque repère interne que le juge commun lit à l'écran ; ``pas_en_plus`` :
-    des requêtes jouées après chaque cas (une mutation)."""
+# « le module » AU SENS DE L'OUTIL (« le module reproduit… », « Écart module / SCIA ») : le juge commun ne le lit pas (son
+# motif veut un nom à majuscule) ; il l'apprendra à la fusion (décision du bureau du 19/12/2026). Jusque-là, ce motif LOCAL
+# de P10 le lit, avec ses exclusions NOMMÉES : la grandeur physique (le module d'Young, le module de réaction du sol, les
+# modules déduits d'un essai) n'est pas un repère.
+MODULE_OUTIL = re.compile(r"\b(?:le|du|au|ce|un|les|des|cette)\s+modules?\b|\bmodule\s*/\s*SCIA|SCIA\s*÷\s*module", re.I)
+GRANDEUR_MODULE = re.compile(r"modules?\s+(?:d['’]\s?Young|de\s+Young|de\s+réaction|élastique|pressiométrique|E\b|"
+                             r"déduits?|du\s+sol|œdométrique|oedométrique|de\s+déformation)", re.I)
+
+
+# les exclusions NOMMÉES par leur phrase : un texte qu'un fichier hors de la part écrit à l'écran (api_web/note_cas.py, que
+# P10 ne touche pas : la phrase de l'identification, commune aux notes à cas) — porté à la réunion, pas excusé en silence
+EXCLUSIONS_PHRASE = (
+    ("api_web/note_cas.py (hors de la part, intouchable) : « comme pour tous les modules : une seule source »",
+     re.compile(r"comme pour tous les modules\s*:\s*une seule source")),)
+
+
+def _lire_reperes(cle, nom, reps, vus):
+    """Les repères internes que lisent, dans les réponses ``reps``, le juge commun (IMPORTÉ) et le motif local de l'outil."""
     from outils_notes import juge_sans_taux as JST
+    n = 0
+    for r in reps:
+        if r is None or not r.get("ok"):
+            continue
+        n += 1
+        for _ch, surf, t in RJ.lus(r):
+            tt = JST.normaliser(t or "")
+            for motif, rx in list(JST._REPERES) + [("« le module » au sens de l'outil (motif local)", MODULE_OUTIL)]:
+                for m in rx.finditer(tt):
+                    if any(ex.match(m.group(0)) for _q, ex in EXCLUSIONS_K26.get(cle, ())):
+                        continue
+                    if rx is MODULE_OUTIL and GRANDEUR_MODULE.match(tt[m.start() + len(m.group(0).split()[0]) + 1:]):
+                        continue
+                    if any(ex.search(tt[max(0, m.start() - 40):m.end() + 40]) for _q, ex in EXCLUSIONS_PHRASE):
+                        continue
+                    vus.append((cle, nom[:40], surf, motif, tt[max(0, m.start() - 50):m.end() + 30]))
+    return n
+
+
+def module_outil(textes):
+    """Les « le module » au sens de l'outil que portent des textes (une note) : le motif local, ses exclusions nommées."""
+    vus = []
+    for t in textes:
+        for m in MODULE_OUTIL.finditer(t):
+            if GRANDEUR_MODULE.match(t[m.start() + len(m.group(0).split()[0]) + 1:]):
+                continue
+            if any(ex.search(t[max(0, m.start() - 40):m.end() + 40]) for _q, ex in EXCLUSIONS_PHRASE):
+                continue
+            vus.append(t[max(0, m.start() - 40):m.end() + 30])
+    return vus[:4]
+
+
+def reperes_ecran(cles=MODULES_K26, pas_en_plus=None, exemples=True):
+    """[(module, cas, surface, motif, extrait)] : chaque repère interne lu à l'écran — chaque pas des cas de référence et,
+    pour le plancher, ses notes d'EXEMPLE calculées (hourdis, dalle, prédalle : les engins, étançons et filières qui
+    écrivent les lignes de l'effort tranchant) ; ``pas_en_plus`` : des requêtes jouées après chaque cas (une mutation)."""
     M_ = RJ.cas_reference()
     vus, n = [], 0
     for cle in cles:
         for c in M_.CAS.get(cle, []):
             _e, _rep, reps = RJ.rejouer(cle, c["pas"] + list(pas_en_plus or ()))
-            for r in reps:
-                if r is None or not r.get("ok"):
-                    continue
-                n += 1
-                for _ch, surf, t in RJ.lus(r):
-                    tt = JST.normaliser(t or "")
-                    for motif, rx in JST._REPERES:
-                        for m in rx.finditer(tt):
-                            if any(ex.match(m.group(0)) for _q, ex in EXCLUSIONS_K26.get(cle, ())):
-                                continue
-                            vus.append((cle, c["nom"][:40], surf, motif, tt[max(0, m.start() - 50):m.end() + 30]))
+            n += _lire_reperes(cle, c["nom"], reps, vus)
+        if cle == "plancher" and exemples:
+            from api_web import plancher as PLA
+            for ex in ("hourdis", "dalle", "predalle"):
+                n += _lire_reperes(cle, f"exemple {ex}", [RJ.req(cle, {"action": "calculer", "etat": PLA.exemple(ex)})], vus)
     return vus, n
 
 
 def ecran_k26():
     vus, n = reperes_ecran()
-    chk(f"K2.6 · l'écran des charges sur plancher, des fondations de grue et de la poutre ne porte aucun repère interne "
-        f"({n} réponses des cas de référence lues par le juge commun des notes, exclusions nommées : "
-        f"{sum(len(v) for v in EXCLUSIONS_K26.values())})", n > 0 and not vus, sorted(set(v[3:] for v in vus))[:6])
+    # la SAF : un état (le 132 HC à appuis réels), calculé — ses cas de référence sont longs à rejouer
+    from api_web import saf as SA
+    n += _lire_reperes("saf", "132 HC", [RJ.req("saf", {"action": "calculer", "etat": SA._avec(
+        dalle={"Lx": 9.0, "Ly": 9.0}, grue={"chassis": "liebherr-132hc-chassis-4600"})})], vus)
+    chk(f"K2.6 · l'écran des charges sur plancher (cas de référence et exemples), des fondations de grue, de la poutre et de la "
+        f"SAF ne porte aucun repère interne ({n} réponses lues par le juge commun des notes et le motif local « le module », "
+        f"exclusions nommées : {sum(len(v) for v in EXCLUSIONS_K26.values()) + len(EXCLUSIONS_PHRASE)})", n > 0 and not vus,
+        sorted(set(v[3:] for v in vus))[:6])
     # mutation : « (P-3) » remis dans la phrase de l'effort tranchant du plancher — le contrôle rougit
     from api_web import plancher as PLA
     vrai = PLA._texte_p3
     if vrai is not None:
         PLA._texte_p3 = lambda *a, **k: "(P-3) " + vrai(*a, **k)
         try:
-            rouges, _ = reperes_ecran(("plancher",))
+            rouges, _ = reperes_ecran(("plancher",), exemples=False)
         finally:
             PLA._texte_p3 = vrai
         chk(f"mutation « (P-3) » remis dans la phrase de l'effort tranchant du plancher : le contrôle K2.6 rougit ({len(rouges)})",
@@ -335,14 +385,17 @@ def milliers_notes():
         etat, _r, _ = RJ.rejouer(cle, c["pas"])
         return lambda: RJ.note(cle, copy.deepcopy(etat))
     fab = {cle: note_de(cle) for cle in ("saf", "plancher", "fondation_grue")}
-    fautes = {}
+    fautes, outil = {}, {}
     for cle, f in fab.items():
         tx = textes_poses(f)
         fautes[cle] = sorted({m.group(0) for t in tx for m in _GROUPES_ORDINAIRES.finditer(t)
                               if any(len(g) == 3 for g in m.group(0).split(" ")[1:])})[:5]
+        outil[cle] = module_outil(tx)
     chk("reliquat 16 : les notes de la SAF, du plancher et de la grue n'écrivent aucun groupe de milliers à l'espace "
         "ordinaire (cas de référence)", not any(fautes.values()), fautes)
     from api_web import plancher as PLA
+    chk("K2.6 · les notes de la SAF, du plancher et de la grue (cas de référence) ne disent plus « le module » au sens de "
+        "l'outil (avant : « Écart module / SCIA », « la valeur du module », « le module publie »)", not any(outil.values()), outil)
     coupables, n = dimensions_coupables(textes_poses(lambda: RJ.note("plancher", PLA.exemple("hourdis")))
                                         + textes_poses(fab["plancher"]))
     chk(f"reliquat 15 · la note du plancher (l'exemple « hourdis » et le cas de référence) : {n} dimensions, chacune d'un "
@@ -380,6 +433,8 @@ def sommets_saf():
     francais = re.findall(r"−?\d,\d{3} ; −?\d,\d{3}", tout)
     chk(f"K4.6 · la note SAF d'un 132 HC : les sommets des surfaces de charge à la française (« 2,264 ; 1,854 ; … », {len(francais)} "
         "paires), aucun texte du fichier (« 2.264;1.854;… »)", len(francais) >= 16 and not machine, (machine[:3], francais[:2]))
+    chk("K2.6 · la note SAF d'un 132 HC ne dit plus « le module » au sens de l'outil (avant : « Écart module / SCIA », « les "
+        "moments du module », « Remarques du module « Rigidité du sol » »)", not module_outil(tx), module_outil(tx))
     coupables, n = dimensions_coupables(tx)
     chk(f"reliquat 15 · la note SAF d'un 132 HC : {n} dimensions, chacune d'un tenant (avant : « 0,58 × 0,40 m », « 4,60 × 4,60 m » "
         "à l'espace ordinaire)", n >= 5 and not coupables, coupables[:4])
