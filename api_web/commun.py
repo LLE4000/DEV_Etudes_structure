@@ -504,7 +504,9 @@ def selecteur(ident: str, titre: str, sous_titre: str, filtres: str, rows: List[
     qu'une ligne SANS taux dit à sa place, dans une pastille de sa couleur — courte, la pastille fait 52 px (« exclue »
     pour une cornière que la charge ne peut pas atteindre) ; ``inactif`` (vrai), une ligne que le moteur ne peut pas retenir — elle porte
     ``aria-disabled`` (grisée par la feuille de l'établi, le parcours ne la choisit pas ; un clic la demande quand même,
-    et le refus du moteur se lit). Le pied dit « ✓ retenu · ★ <etoile> · <unite> · <pastille> » : ``etoile=""`` retire
+    et le refus du moteur se lit) ; ``libelle`` (texte, lot DH, étape 4), ce que la ligne ÉCRIT quand ce n'est pas sa clé
+    — la désignation d'un profilé écrite à la française (``acier.profiles.designation.ecrite`` : « CHS 60,3×2,5 ») ;
+    ``data-choix`` garde la CLÉ (``nom`` : « CHS 60.3x2.5 », ce que lisent l'état, le parcours et le harnais). Le pied dit « ✓ retenu · ★ <etoile> · <unite> · <pastille> » : ``etoile=""`` retire
     la légende ★ et ``pastille=""`` le « · taux » (un module de consultation, sans optimal ni vérification). ``vide``
     (HTML) : ce qu'une liste SANS ligne dit à la place de « Aucune section dans cette sélection » — « » pour ne rien
     dire là (les propositions d'un assemblage disent pourquoi, et quoi changer, dans ``filtres``)."""
@@ -521,7 +523,7 @@ def selecteur(ident: str, titre: str, sous_titre: str, filtres: str, rows: List[
         f'<button class="pk-row{" cur" if r["cur"] else ""}{" opt" if r["opt"] else ""}"{inactif_(r)} '
         f'data-choix="{esc(r["nom"])}" data-prop="{esc(r.get("prop", ""))}">'
         f'<span class="mk">{icon("check") if r["cur"] else (icon("star") if r["opt"] else "")}</span>'
-        f'<span class="nm">{esc(r["nom"])}</span><span class="kg">{r["col"]}</span>'
+        f'<span class="nm">{esc(r.get("libelle") or r["nom"])}</span><span class="kg">{r["col"]}</span>'
         f'{pastille_(r)}</button>' for r in rows)
     prop0 = next((r.get("prop", "") for r in rows if r["cur"]), "")
     if rows:

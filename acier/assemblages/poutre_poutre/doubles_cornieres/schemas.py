@@ -440,8 +440,17 @@ class Feuille:
         return _group(cls, [hit, tx], x=x, y=y, rot=-90 if rot else 0,
                       key=d.get("key") if ed else None, sym=self.sym(d.get("sym")), id=d["id"])
 
+    @staticmethod
+    def valeur(d):
+        """La valeur ÉCRITE d'une cote ou d'une étiquette : ``d["ecrit"]`` quand le module l'a déjà écrite (une saisie
+        relue telle que saisie, « 4,125 » ; lot DH, étape 4), sinon ``f0(d["val"])`` — sans « ecrit », le dessin d'avant,
+        à l'octet."""
+        e = d.get("ecrit")
+        return f0(d["val"]) if e is None else e
+
     def dim(self, d):
-        """d : id, side T|B|L|R, a, b, o1, o2, sym, val, key, lvl, calc, out."""
+        """d : id, side T|B|L|R, a, b, o1, o2, sym, val, key, lvl, calc, out ; « ecrit » (facultatif) : la valeur déjà
+        écrite (``valeur``)."""
         hot = self.is_hot(d["id"])
         if not self.visible(d):
             return
@@ -450,7 +459,8 @@ class Feuille:
         fs = self.fs; lo = mn(d["a"], d["b"]); hi = mx(d["a"], d["b"]); ln = hi - lo
         sy = self.sym(d["sym"])
         # une cote sans symbole (chaîne de perçages) n'affiche que sa valeur
-        t1 = (sy + " = " if sy else "") + f0(d["val"]); t2 = (sy + " " if sy else "") + f0(d["val"]); l2 = lo; h2 = hi
+        v = self.valeur(d)
+        t1 = (sy + " = " if sy else "") + v; t2 = (sy + " " if sy else "") + v; l2 = lo; h2 = hi
         if ln >= self.tw(t1) + 0.9 * fs:
             txt = t1; c = (lo + hi) / 2
         elif ln >= self.tw(t2) + 0.9 * fs:
@@ -488,10 +498,11 @@ class Feuille:
         self.g.append(_text(["tx"], c, p + (0.3 if side == "B" else -0.1) * fs, txt, fs))
 
     def tag(self, x, y, d):
+        """Une étiquette de cote (« a 4 ») ; « ecrit » (facultatif) : la valeur déjà écrite (``valeur``)."""
         hot = self.is_hot(d["id"])
         if not self.visible(d):
             return
-        txt = self.sym(d["sym"]) + " " + f0(d["val"])
+        txt = self.sym(d["sym"]) + " " + self.valeur(d)
         self.g.append(_group(["dm"] + (["hot"] if hot else []),
                              [self.label(x + self.tw(txt) / 2 + 0.3 * self.fs, y, False, txt, d)]))
 
