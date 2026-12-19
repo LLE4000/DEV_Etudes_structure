@@ -674,6 +674,10 @@ cas et deux mutations) ; les cas des deux juges (`juge_coupures.CAS`, `juge_sans
 une copie détachée : le juge sans `est_calcul` (3 cas rouges), une entrée retirée réinscrite dans un registre du moteur
 (rouge).
 
+*Mesure* : les quatre registres des gardes des notes rétrécis par leur outil au corpus complet, fin de l'étape 3 —
+aucune faute nouvelle, aucun renommage ; le registre des coupures est vide —
+`docs/site/mesures/2026-12-18_registres_notes_corpus_complet.md`.
+
 ## Points propres au lot suivant
 
 Toutes les notes acier sont au gabarit (le flambement n'a pas de note).
