@@ -34,6 +34,7 @@ rattrapé après coup. Quatre écritures, sur ``acier.formats`` (appelé, jamais
 import math
 from typing import Dict, Optional
 
+from acier import ecriture as EC
 from acier.formats import F, f_ecart, nb
 from acier.garde_corps import membres as ME
 
@@ -112,8 +113,10 @@ def est_saisie(x) -> bool:
 def decimales_saisie(x: float, nd: int = 0) -> int:
     """Les décimales qui écrivent une SAISIE telle que tapée dans une ligne de calcul : au moins ``nd`` (le style de la
     ligne), plus si la saisie en a, trois au plus — k = 100,125 kg/(mm·cm) s'écrit « 100,125 » dans τadm = k·g/10 (à zéro
-    décimale, « 100 » : la formule ne redonnait plus son résultat), γM2 = 1,375 « 1,375 » (« 1,38 »)."""
-    return max(int(nd), len(nb(x, 3).partition(",")[2]))
+    décimale, « 100 » : la formule ne redonnait plus son résultat), γM2 = 1,375 « 1,375 » (« 1,38 »). L'écrivain « comme
+    saisi » du moteur, appelé (``acier.ecriture.decimales`` : une source pour les soudures, les fondations de grue et
+    l'écran — lot DH, étape 4)."""
+    return EC.decimales(x, nd)
 
 
 def effort(x: float, nd: int) -> str:

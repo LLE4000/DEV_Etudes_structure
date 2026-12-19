@@ -157,8 +157,10 @@ def saisie(x: Optional[float], nd: int = 0, dec: int = 3) -> str:
     « 6,00 » : la valeur avait l'air ronde), 6,0004 → « 6,00 ». C'est ``nb`` avec un minimum, et les milliers séparés
     comme ``fr`` les sépare (l'espace fine insécable : 1234,5 → « 1 234,5 ») — un effort saisi de 1 000 kN ou plus
     s'écrit comme la résistance de sa ligne (décision du 17/12/2026 ; un champ garde les siens : ``num``) ; jamais
-    « -0 » ; « » sans valeur, « — » si non fini. Le moteur n'en a pas de copie : un message du moteur écrit une saisie
-    avec ``acier.formats.nb`` (« 6 »)."""
+    « -0 » ; « » sans valeur, « — » si non fini. COPIE NOMMÉE de l'écrivain « comme saisi » du moteur
+    (``acier/ecriture.saisie``, lot DH, étape 4 : les substitutions des soudures et des fondations de grue l'appellent),
+    liée valeur par valeur par tests/test_api_web_ecritures.py § 1 ter — une copie et non un import : charger
+    acier/ecriture.py ici l'ajouterait à l'empreinte de TOUS les modules (leurs pastilles « Vérifié » tomberaient)."""
     s = _saisie_seule(x, nd, dec)
     if s in ("", "—"):
         return s

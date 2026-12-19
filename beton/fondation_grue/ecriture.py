@@ -22,7 +22,7 @@ seul quand le facteur d'unité (« × 10³ ») est ôté de la forme littérale.
 import math
 import re
 
-from acier import formats as F
+from acier import ecriture as EC
 from acier.assemblages.poutre_poutre.doubles_cornieres import formules as KIT
 
 # « /(symbole) » : un seul symbole entre parenthèses derrière une barre de fraction (ni opérateur, ni espace dedans)
@@ -41,8 +41,10 @@ def decimales(v) -> int:
 
 def decimales_saisie(v) -> int:
     """Les décimales d'un terme qui EST une saisie (``fx["saisis"]``, ``formules.SAISIS``) : celles de la saisie, écrite
-    telle que saisie par ``acier.formats.nb`` — « 889,125 », jamais « 889,13 » (garde des saisies relues)."""
-    return len(F.nb(v).partition(",")[2])
+    telle que saisie — « 889,125 », jamais « 889,13 » (garde des saisies relues). L'écrivain « comme saisi » du moteur,
+    appelé (``acier.ecriture.decimales`` : une source pour les fondations de grue, les soudures et l'écran — lot DH,
+    étape 4)."""
+    return EC.decimales(v)
 
 
 def sub(fx: dict) -> KIT.Sub:

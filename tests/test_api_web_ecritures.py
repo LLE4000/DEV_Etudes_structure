@@ -7,6 +7,10 @@ comprises) — une retouche du formateur qui change un octet rougit, et ce fichi
    avec un minimum, les milliers séparés comme ``fr`` les sépare (décision du 17/12/2026 : « 1 234,5 », jamais « -0 ») ; le
    CHAMP (``num``) ne montre jamais moins de décimales que la valeur gardée, jusqu'à six, et garde ses milliers. Par le
    routeur, comme l'écran : les champs du plan (s_s 200,5 « 201 » → « 200,5 »…).
+1 ter. L'ÉCRIVAIN « COMME SAISI » DU MOTEUR (``acier/ecriture.saisie``, lot DH, étape 4) : UNE fonction, que les
+   substitutions des soudures et des fondations de grue appellent (un témoin le prouve) ; ``commun.saisie`` en est la
+   COPIE NOMMÉE (l'écran ne charge pas le fichier du moteur : il entrerait dans l'empreinte de tous les modules), liée ici
+   valeur par valeur — une copie qui perdrait ses milliers rougit.
 1 bis. LES ABSCISSES ET LES LONGUEURS EN MÈTRES du choix de profilé (``commun.metres``, décision du 17/12/2026) : l'écriture
    de la saisie quand la valeur tombe sur le millimètre, deux décimales sinon ; sa COPIE NOMMÉE du moteur
    (``acier/barre/longueurs.metres`` : le moteur n'importe pas l'écran) écrit les mêmes octets, valeur par valeur.
@@ -89,6 +93,48 @@ table("num : le CHAMP montre la valeur gardée (jusqu'à six décimales ; dec n'
     #  C.num) : 999,9999996 s'écrit « 1000 » sans espace, comme avant (une écriture de texte en mettrait une : « 1 000 »)
     ((999.9999996,), "1000"), ((210000,), f"210{F}000"), ((-1234.5,), f"-1{F}234,5"),
 ])
+
+# ====================================================================== 1 ter. l'écrivain « comme saisi » du moteur
+# (lot DH, étape 4, tête — T1) UNE fonction du moteur, acier/ecriture.saisie (et ses décimales, ``decimales``), que les
+# substitutions des soudures (affichage.decimales_saisie) et des fondations de grue (ecriture.decimales_saisie)
+# APPELLENT ; l'écran en garde la COPIE NOMMÉE (commun.saisie : l'importer ajouterait acier/ecriture.py à l'empreinte de
+# tous les modules), liée ici valeur par valeur.
+print("\n=== 1 ter · l'écrivain « comme saisi » du moteur (acier/ecriture.saisie) et sa copie nommée (commun.saisie)")
+from acier import ecriture as EC  # noqa: E402
+from acier.soudures import affichage as AFF  # noqa: E402
+from beton.fondation_grue import ecriture as WG  # noqa: E402
+
+table("acier/ecriture.saisie(x, nd, dec) : au moins nd décimales, celles de la saisie jusqu'à dec, milliers fins", EC.saisie, [
+    ((125, 1), "125,0"), ((125.125, 1), "125,125"), ((420.125, 1), "420,125"), ((28.125, 1), "28,125"), ((6.125, 1), "6,125"),
+    ((1234.5, 2), f"1{F}234,50"), ((6.0004, 2), "6,00"), ((6.0049, 2), "6,005"), ((1.375, 2), "1,375"), ((0.925, 2), "0,925"),
+    ((210000, 0), f"210{F}000"), ((None, 2), ""), ((float("nan"), 1), "—"), ((1.5, 3, 1), "1,500"), ((-0.0001, 2), "0,00")])
+_GRILLE_S = ([k / 1000 for k in range(-3000, 3001, 7)] + [k / 8 for k in range(-400, 400)] + [k * 1.0009 for k in range(-2000, 2000, 3)]
+             + [1234.5, -1234.5, 12345678.125, 999.9996, 999.9999996, 0.0005, 1e-7, -1e-7, 2.9999995, 0.0, -0.0, 7, -7, 10 ** 6]
+             + [None, float("nan"), float("inf"), -float("inf")])
+_ecarts_s = [(x, nd, dec, C.saisie(x, nd, dec), EC.saisie(x, nd, dec)) for x in _GRILLE_S for nd in range(0, 5) for dec in (0, 1, 2, 3, 6)
+             if C.saisie(x, nd, dec) != EC.saisie(x, nd, dec)]
+chk(f"la COPIE NOMMÉE de l'écran (commun.saisie) écrit les mêmes octets que acier/ecriture.saisie sur {len(_GRILLE_S)} valeurs × "
+    "5 minimums × 5 maximums (signes, milliers, zéros, absentes, non finies)", not _ecarts_s, _ecarts_s[:10])
+chk("l'espace des milliers est la même des deux côtés (commun.FINE = ecriture.FINE, U+202F)", C.FINE == EC.FINE == F)
+_ecarts_d = [(x, nd) for x in _GRILLE_S for nd in range(0, 5)
+             if EC.decimales(x, nd) != max(nd, len(EC.saisie(x, nd).partition(",")[2]))]
+chk("ecriture.decimales dit les décimales que ecriture.saisie écrit (au moins nd ; nd pour une valeur absente)", not _ecarts_d, _ecarts_d[:5])
+_vraie_d = EC.decimales
+EC.decimales = lambda x, nd=0, dec=3: 17
+try:
+    _lies = (AFF.decimales_saisie(1.375, 2), WG.decimales_saisie(889.125))
+finally:
+    EC.decimales = _vraie_d
+chk("UNE source : les décimales d'une saisie des soudures (affichage.decimales_saisie) et des fondations de grue "
+    "(ecriture.decimales_saisie) sont celles de acier/ecriture (l'écrivain remplacé par un témoin : les deux le rendent)",
+    _lies == (17, 17), _lies)
+chk("… et elles écrivent ce qu'elles écrivaient : γM2 1,375 → 3 décimales, k 100,125 → 3, 1,35 à deux au moins → 2, "
+    "889,125 → 3, 20 → 0", (AFF.decimales_saisie(1.375, 2), AFF.decimales_saisie(100.125), AFF.decimales_saisie(1.35, 2),
+                             WG.decimales_saisie(889.125), WG.decimales_saisie(20)) == (3, 3, 2, 3, 0))
+# mutation : une copie de l'écran qui perd ses milliers → la liaison rougit
+_mute = [x for x in _GRILLE_S if C._saisie_seule(x, 1, 3) != EC.saisie(x, 1, 3)]
+chk(f"mutation — une copie de l'écran sans ses milliers (commun._saisie_seule) : la liaison rougit ({len(_mute)} valeurs diffèrent)",
+    len(_mute) > 0)
 
 # ====================================================================== 1 bis. les abscisses et les longueurs en mètres
 print("\n=== 1 bis · les abscisses et les longueurs en mètres du choix de profilé (commun.metres, longueurs.metres)")
