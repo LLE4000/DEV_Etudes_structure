@@ -17,6 +17,7 @@ Ce fichier MET EN FORME ce que le moteur a calculé et nommé : il ne calcule ri
 """
 from typing import Dict, List, Optional, Tuple
 
+from acier.barre import ec3_interaction as EI
 from acier.barre import ecriture as W
 from acier.barre import resultat as RE
 
@@ -502,7 +503,10 @@ def pour_information(x: Dict) -> List[str]:
                    f"taux {C.pc(C.pct(var['taux']))}{N}%.")
     vg = (g.get("annexe_A") or {}).get("variante_gamma_M0")
     if vg:
-        out.append(f"n_pl avec l'autre γ_M (à confirmer) : n_pl = {C.fr(vg['n_pl'], 3)} ; (6.61) {C.fr(vg['t61'], 3)} ; (6.62) {C.fr(vg['t62'], 3)}.")
+        # (lot DH, étape 4, T6) chaque variante avec les décimales qui la départagent de 1 — l'écriture du moteur, appelée
+        # (``ec3_interaction.departage`` : 1,00031 s'écrit « 1,0003 », jamais « 1,000 » comme sa limite)
+        out.append(f"n_pl avec l'autre γ_M (à confirmer) : n_pl = {C.fr(vg['n_pl'], 3)} ; (6.61) {EI.departage(vg['t61'])} ; "
+                   f"(6.62) {EI.departage(vg['t62'])}.")
     return out
 
 

@@ -1659,6 +1659,76 @@ finally:
 chk(f"mutation — le dernier cran du repli de secours retiré : la note est refusée, le contrôle rougit ({r12_m[1][:120]})",
     not r12_m[0] and "ne tient pas dans sa mise en page" in r12_m[1], r12_m)
 
+# ---------------------------------------------------------------- 13. R9 et T6 (lot DH, étape 4, tête)
+# R9 (décision du bureau du 18/12/2026) : dans la note SANS les taux, la réserve « npl avec γM0 » garde la RELATION de chaque
+# variante (« (6.61) ≤ 1 ; (6.62) > 1 »), celle du MOTEUR (resultat.tient), jamais relue sur une valeur arrondie. T6 : le
+# message du moteur écrit la variante avec les décimales qui la départagent de 1 (« 1,0003 », jamais « 1,000 »). Le cas :
+# HEB 200, γM0 = 1,1, efforts imposés, ELU N = 855,54 kN, My = 20 kN·m, Mz = 15 kN·m (la variante (6.62) dépasse 1 quand
+# la valeur retenue n'y arrive pas) ; et N = 854,238 kN, où la variante (6.62) vaut 1,00031 : « 1,000 » à trois décimales.
+print("== 13. R9 et T6 : la réserve « npl avec γM0 » garde la relation du moteur, la variante se départage de 1")
+from acier.barre import ec3_interaction as EI13  # noqa: E402
+
+
+def barre13(N):
+    b = P.barre_neuve("B1")
+    b.update(profil="HEB 200", mode="efforts", Lc=None, parametres={"gamma_M0": 1.1},
+             flambement={"y": {"L": 6.0, "u": 1.0, "courbe": None}, "z": {"L": 3.0, "u": 1.0, "courbe": None}},
+             efforts={"service": {"N": 611.1, "My": 14.3, "Mz": 0.0, "Vz": 7.0, "Vy": 0.0},
+                      "elu": {"N": N, "My": 20.0, "Mz": 15.0, "Vz": 10.0, "Vy": 0.0}})
+    return b
+
+
+def reserve13(N):
+    """(le rapport du moteur, le texte de la note avec les taux, celui de la note sans les taux)."""
+    e = P.etat_de([barre13(N)], impression="ec3")
+    r = MO.verifier(P.normaliser(copy.deepcopy(e))["elements"][0])
+    rap = next(a for a in r["methodes"]["ec3"]["alertes"] if a["code"] == "npl_gamma_M0")
+    textes = [plat(" ".join(faire(e, dict(INFOS, sans_taux=sans))[1])) for sans in (False, True)]
+    return rap, textes[0], textes[1]
+
+
+rap13a, avec13a, sans13a = reserve13(855.54)
+rap13b, avec13b, sans13b = reserve13(854.238)
+chk(f"R9 — le moteur : N = 855,54 kN, t61 = {rap13a['rapport']['t61']:.5f} (tient), t62 = {rap13a['rapport']['t62']:.5f} (ne tient pas) ; "
+    f"N = 854,238 kN, t62 = {rap13b['rapport']['t62']:.6f} (ne tient pas)",
+    RE.tient(rap13a["rapport"]["t61"]) and not RE.tient(rap13a["rapport"]["t62"]) and 1.0 < rap13b["rapport"]["t62"] < 1.0005
+    and not RE.tient(rap13b["rapport"]["t62"]), (rap13a["rapport"], rap13b["rapport"]))
+RESERVE13 = "npl avec γM0 : (6.61) ≤ 1 ; (6.62) > 1 — à confirmer."
+chk(f"R9 — sans les taux, la réserve dit la relation de chaque variante, sans valeur : « {RESERVE13} » (N = 855,54 kN et N = "
+    "854,238 kN) ; avant : « (6.61) et (6.62) — à confirmer. »", RESERVE13 in sans13a and RESERVE13 in sans13b
+    and "(6.61) et (6.62)" not in sans13a + sans13b, [m.group(0) for m in re.finditer(r"npl avec.{0,60}", sans13a + " | " + sans13b)])
+chk("T6 — avec les taux, la variante se départage de 1 : « (6.61) 0,974 ; (6.62) 1,002 » (N = 855,54 kN) et « (6.62) 1,0003 » "
+    "(N = 854,238 kN ; avant : « 1,000 », comme sa limite)", "npl avec γM0 : (6.61) 0,974 ; (6.62) 1,002 — à confirmer." in avec13a
+    and "(6.62) 1,0003 — à confirmer." in avec13b and "(6.62) 1,000 —" not in avec13b,
+    [m.group(0) for m in re.finditer(r"npl avec.{0,60}", avec13a + " | " + avec13b)])
+chk("T6 — le message du moteur aussi (l'écran le dit « pour information ») : « (6.62) 1,0003 »",
+    "(6.62) 1,0003 — à confirmer." in rap13b["message"], rap13b["message"])
+# mutations : l'ancienne réserve ; une relation relue sur la valeur arrondie ; l'ancienne écriture de la variante
+_vraie13 = PG.RESERVES_SANS_VALEURS["npl_gamma_M0"]
+try:
+    PG.RESERVES_SANS_VALEURS["npl_gamma_M0"] = lambda r: f"n_pl avec {r['gamma']} : (6.61) et (6.62) — à confirmer."
+    m13a = reserve13(855.54)[2]
+    PG.RESERVES_SANS_VALEURS["npl_gamma_M0"] = lambda r: (
+        f"n_pl avec {r['gamma']} : (6.61) {'≤' if float(RE.fr(r['t61'], 3).replace(',', '.')) <= 1 else '>'} 1 ; "
+        f"(6.62) {'≤' if float(RE.fr(r['t62'], 3).replace(',', '.')) <= 1 else '>'} 1 — à confirmer.")
+    m13b = reserve13(854.238)[2]
+finally:
+    PG.RESERVES_SANS_VALEURS["npl_gamma_M0"] = _vraie13
+chk("mutation — l'ancienne réserve (« (6.61) et (6.62) ») : le contrôle R9 rougit", RESERVE13 not in m13a)
+chk("mutation — la relation relue sur la valeur arrondie (1,00031 → « 1,000 » → « ≤ 1 ») : le contrôle R9 rougit (N = 854,238 kN)",
+    RESERVE13 not in m13b and "(6.62) ≤ 1" in m13b, [m.group(0) for m in re.finditer(r"npl avec.{0,60}", m13b)])
+_vrai_dep13 = EI13.departage
+try:
+    EI13.departage = lambda x, nd=3, limite=1.0: RE.fr(x, nd)
+    m13c = reserve13(854.238)
+finally:
+    EI13.departage = _vrai_dep13
+
+chk("mutation — la variante écrite à trois décimales (l'ancienne écriture) : le contrôle T6 rougit (le message du moteur dit "
+    "« (6.62) 1,000 »)", "(6.62) 1,000 — à confirmer." in m13c[0]["message"] and "1,0003" not in m13c[0]["message"],
+    m13c[0]["message"])
+
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom_, info_ in KO:
     print(f"   - {nom_} | {str(info_)[:300]}")

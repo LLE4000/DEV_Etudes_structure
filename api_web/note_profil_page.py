@@ -703,9 +703,17 @@ def recap_fin(el: Dict, rv: Dict, sans: bool) -> List[tuple]:
 
 # (lot DH, étape 3, K2.5 — décision du bureau du 16/12/2026) une alerte du moteur qui DIT un rapport (le moteur la nomme :
 # ``rapport``, ses grandeurs), dans la note SANS les taux : une information se tait ; une réserve reste, composée ici sans
-# ses valeurs, depuis le code et les grandeurs que le moteur nomme (aucune expression régulière ne gratte son message)
+# ses valeurs, depuis le code et les grandeurs que le moteur nomme (aucune expression régulière ne gratte son message).
+# (lot DH, étape 4, R9 — décision du bureau du 18/12/2026) la réserve garde la RELATION de chaque variante, sans valeur :
+# « (6.61) ≤ 1 ; (6.62) > 1 » — une variante qui fait passer 1 est une information de verdict, la taire ferait croire que
+# confirmer γM0 ne change rien. La relation est celle du MOTEUR (``resultat.tient`` sur t61, t62), jamais relue sur une
+# valeur arrondie (1,00031 s'écrit « 1,000 » à trois décimales : sa relation reste « > 1 »).
+def _relation(t: float) -> str:
+    return "≤" if RE.tient(t) else ">"
+
+
 RESERVES_SANS_VALEURS = {
-    "npl_gamma_M0": lambda r: f"n_pl avec {r['gamma']} : (6.61) et (6.62) — à confirmer.",
+    "npl_gamma_M0": lambda r: f"n_pl avec {r['gamma']} : (6.61) {_relation(r['t61'])} 1 ; (6.62) {_relation(r['t62'])} 1 — à confirmer.",
 }
 
 
