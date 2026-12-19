@@ -13,6 +13,9 @@
    (l'écran au routeur — menus, carte, résumés, phrase —, la scène, les schémas, la note) sur les gabarits C3 (poteau
    HD 260x54.1), C5 (HD 260x54.1) et C6 (CHS 88.9x4), et sur la note du garde-corps, qui lit les schémas des soudures :
    chacun est une clé du catalogue ; le témoin « M20 8.8 » (une classe de boulon, qui s'écrit au point) n'y passe jamais.
+   L'espion est posé dans CHAQUE module qui importe ``ecrite`` — trouvé seul, par l'arbre syntaxique de chaque fichier du
+   dépôt (``importeurs``, lot DH, étape 4, T4) : un module qui l'importera demain (P8, P9, P11) est espionné sans qu'on
+   l'écrive ici.
 4. LES SITES DES SOUDURES écrivent le nom à la française (le libellé d'un menu : « HD 260×54,1 », sa valeur : la clé
    « HD 260x54.1 »).
 Mutations jouées à la fin (chaque garantie rougit).
@@ -124,11 +127,53 @@ def _espion(nom):
     return _vraie(nom)
 
 
+# les dossiers du dépôt qui ne sont pas du site (ni écran, ni moteur, ni note)
+_HORS = {"tests", "docs", "site", "node_modules", ".git", "__pycache__", ".temoin_tests", ".wrangler", ".ruff_cache", "outils",
+         "tools", "modules", "assets", ".cache_notes"}
+
+
+def importe_ecrite(source: str, chemin: str) -> bool:
+    """Le fichier ``chemin`` (relatif, « acier/soudures/scene.py ») importe-t-il ``ecrite`` de
+    ``acier.profiles.designation`` (``from acier.profiles.designation import ecrite``, ou relatif depuis
+    ``acier/profiles/``) ? — lu sur l'arbre syntaxique, imports différés (dans une fonction) compris."""
+    import ast
+    paquet = chemin.replace("\\", "/").rsplit("/", 1)[0].split("/") if "/" in chemin else []
+    for n in ast.walk(ast.parse(source)):
+        if not isinstance(n, ast.ImportFrom) or not any(a.name == "ecrite" for a in n.names):
+            continue
+        if n.level == 0:
+            mod = n.module or ""
+        else:
+            base = paquet[:len(paquet) - (n.level - 1)] if n.level > 1 else paquet
+            mod = ".".join(base + ([n.module] if n.module else []))
+        if mod == "acier.profiles.designation":
+            return True
+    return False
+
+
+def importeurs():
+    """Les modules du dépôt qui importent ``ecrite`` (``importe_ecrite``), par leur nom pointé, triés."""
+    out = []
+    for d, ds, fs in os.walk(RACINE):
+        ds[:] = sorted(x for x in ds if x not in _HORS and not x.startswith("."))
+        for f in sorted(fs):
+            if not f.endswith(".py"):
+                continue
+            chemin = os.path.relpath(os.path.join(d, f), RACINE).replace(os.sep, "/")
+            with open(os.path.join(d, f), encoding="utf-8") as fh:
+                if importe_ecrite(fh.read(), chemin):
+                    out.append(chemin[:-3].replace("/", "."))
+    return sorted(out)
+
+
+IMPORTEURS = importeurs()
+
+
 def avec_espion(fonction):
-    """``ecrite`` espionnée partout où elle a été importée (``from acier.profiles.designation import ecrite``)."""
+    """``ecrite`` espionnée partout où elle a été importée (``from acier.profiles.designation import ecrite``) : dans
+    chaque module que l'arbre syntaxique désigne (``IMPORTEURS``)."""
     import importlib
-    modules = [importlib.import_module(m) for m in ("api_web.soudures", "api_web.soudures_phrase", "acier.soudures.scene",
-                                                    "acier.soudures.schemas")]
+    modules = [importlib.import_module(m) for m in IMPORTEURS]
     for m in modules:
         m.ecrite = _espion
     DSG.ecrite = _espion
@@ -139,6 +184,20 @@ def avec_espion(fonction):
             m.ecrite = _vraie
         DSG.ecrite = _vraie
 
+
+# (lot DH, étape 4, T4) les importeurs, trouvés seuls : les quatre des soudures au moins ; le lecteur sur des sources connues
+_ESSAIS_IMP = [("from acier.profiles.designation import ecrite\n", "api_web/x.py", True),
+               ("def f():\n    from acier.profiles.designation import ecrite\n    return ecrite('a')\n", "acier/y.py", True),
+               ("from .designation import ecrite\n", "acier/profiles/z.py", True),
+               ("from ..profiles.designation import ecrite\n", "acier/barre/w.py", True),
+               ("from acier.profiles import designation as DSG\n", "api_web/v.py", False),
+               ("from acier.formats import ecrite\n", "api_web/u.py", False)]
+_faux_imp = [(src, ch, att) for src, ch, att in _ESSAIS_IMP if importe_ecrite(src, ch) != att]
+chk(f"le lecteur des importeurs (arbre syntaxique) : {len(_ESSAIS_IMP)} sources d'essai lues comme attendu (import direct, différé, "
+    "relatif ; ni un module importé entier, ni une autre « ecrite »)", not _faux_imp, _faux_imp)
+chk(f"l'espion est posé dans les {len(IMPORTEURS)} modules qui importent ecrite, trouvés seuls (dont les quatre des soudures) : "
+    f"{', '.join(IMPORTEURS)}", {"api_web.soudures", "api_web.soudures_phrase", "acier.soudures.scene",
+                                 "acier.soudures.schemas"} <= set(IMPORTEURS), IMPORTEURS)
 
 del APPELS[:]
 PAGES = avec_espion(lambda: ecrits(APPELS))
@@ -192,6 +251,9 @@ def _phrase_bavarde():                     # un appelant qui lui passerait une c
 
 avec_espion(_phrase_bavarde)
 chk("mutation : un appelant qui lui passe « M20 8.8 » → le contrôle 3 le voit", TEMOIN in APPELS)
+chk("mutation : un module neuf qui importe ecrite (« from acier.profiles.designation import ecrite » dans un fichier du "
+    "garde-corps) → le lecteur le trouve, l'espion y sera posé",
+    importe_ecrite("from acier.profiles.designation import ecrite\nNOM = ecrite('RHS 50x30x3')\n", "acier/garde_corps/etat.py"))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:

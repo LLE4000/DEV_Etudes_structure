@@ -124,6 +124,32 @@ def lus(rep, prefixe: str = "") -> list:
     return out
 
 
+_OPTION = re.compile(r"<option\b[^>]*>(.*?)</option\s*>", re.S | re.I)
+
+
+def options(rep, prefixe: str = "") -> list:
+    """[(chemin, « option », texte)] du TEXTE de chaque option des menus d'une réponse — ce que l'œil lit en ouvrant un
+    menu (``lus`` les ôte : un menu fermé ne montre que l'option choisie). Lu par la garde des désignations (lot DH, étape
+    4, K4.7 : une désignation s'écrit « CHS 114,3×6,3 » aussi dans un menu ; la VALEUR d'une option garde la clé)."""
+    out = []
+
+    def visite(v, ch):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k not in ("etat", "fichier", "carnet", "trace"):
+                    visite(x, f"{ch}/{k}")
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                visite(x, f"{ch}/{i}")
+        elif isinstance(v, str) and "<option" in v:
+            for t in _OPTION.findall(v):
+                t = texte_visible(t)
+                if t:
+                    out.append((ch, "option", t))
+    visite(rep, prefixe)
+    return out
+
+
 # ====================================================================== les champs numériques
 CHAMP = re.compile(r'<input data-chemin="([^"]+)" data-sorte="(nombre|texte|entier)"([^>]*)>(?:<span class="u">(.*?)</span>)?')
 
