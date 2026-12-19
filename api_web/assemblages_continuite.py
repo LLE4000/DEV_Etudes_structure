@@ -316,8 +316,9 @@ def _entete(u, R):
     bande = None
     if combis:
         c = combis[min(i, len(combis) - 1)]
-        bande = [("V", "Ed", A._nombre(c["V"]), "kN")] + [(s, "Ed", A._nombre(c[k]), un) for s, k, un in (("N", "N", "kN"), ("M", "M", "kN·m"))
-                                                           if A._nombre(c[k])]
+        bande = [("V", "Ed", A.effort_saisi(c["V"]), "kN")] + [(s, "Ed", A.effort_saisi(c[k]), un)
+                                                               for s, k, un in (("N", "N", "kN"), ("M", "M", "kN·m"))
+                                                               if A._nombre(c[k])]
     return C.esc(cfg.court), lignes, bande
 
 

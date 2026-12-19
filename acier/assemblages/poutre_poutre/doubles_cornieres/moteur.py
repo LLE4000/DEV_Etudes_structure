@@ -28,6 +28,7 @@ from acier.js import (AttrDict, INF, N, dv, mn, mx, js_round, ceil5, hyp,
                       js_str)
 from acier.formats import F, f0, nb
 from acier.resultats import Verification, Alerte, Pince, EffortBoulon
+from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from acier.assemblages import sci as SCI
 from acier.assemblages import materiau as MT
@@ -50,6 +51,13 @@ def _first_ge(liste, v):
 # =========================================================================
 #  compute
 # =========================================================================
+# (lot DH, étape 4, P8 — R10 ; décision du bureau du 19/12/2026) les vérifications dont l'Ed EST un effort SAISI : le
+# moteur les NOMME (``acier/assemblages/ed_saisi.py``), l'écran et la note écrivent cet Ed tel que saisi
+ED_SAISIS = {**{k: "V_Ed" for k in ("cgB", "cnB", "cbB", "cgA", "cnA", "cbA", "vgS", "vnS", "vbS")},
+             **{k: "N_Ed" for k in ("tnB", "tbB", "tnS", "tbS")},
+             "stN": "l_n", "stD": lambda R, c: max(R.u.d_nt, R.u.d_nb)}
+
+
 def compute(u0=None, materiau=None):
     """Calcul complet pour les saisies ``u0`` (clés absentes → défauts).
 
@@ -180,7 +188,7 @@ def compute(u0=None, materiau=None):
     if not R.bolt_P:
         R.mod_P = "Soudé – cisaillement centré" if R.M_P == 0 else "Soudé – groupe de cordons avec moment"
     elif R.M_P == 0:
-        R.mod_P = "Distribution uniforme (cisaillement centré, facteur " + F(u.k_rot, 2) + " sur Fv,Rd)"
+        R.mod_P = "Distribution uniforme (cisaillement centré, facteur " + ES.saisie(u.k_rot, 2) + " sur Fv,Rd)"
     else:
         R.mod_P = "Groupe de boulons avec moment (répartition élastique – inertie polaire)"
 
@@ -497,7 +505,7 @@ def compute(u0=None, materiau=None):
        "Fv,Rd = αv·fub·A/γM2 (× 2 plans) ; F,Ed = √(Fz² + Fx²) avec Fz = VEd/n + MS·xmax/Ip et Fx = |NEd|/n + MS·ymax/Ip",
        "z = " + F(R.z_S, 1) + " mm ; MS = " + F(R.M_S, 2) + " kNm ; Ip = " + F(R.Ip_S, 0) + " mm² ; Fz = " + F(R.Fz_S, 2) + " kN ; Fx = " + F(R.Fx_S, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN/plan ; βLf = " + F(R.bLf_S, 3), 1)
     ck("bv_P", "Boulons", "Cisaillement des boulons – groupe P (1 plan)", R.F_P, u.k_rot * R.Fv_Rd * R.bLf_P, "kN",
-       T34 + " ; facteur " + F(u.k_rot, 2) + " : " + MSB + " §4.2.1.2", "EC + COMP", R.bolt_P,
+       T34 + " ; facteur " + ES.saisie(u.k_rot, 2) + " : " + MSB + " §4.2.1.2", "EC + COMP", R.bolt_P,
        "F,Ed = (VEd/2)/n par boulon ; FRd = k_rot·Fv,Rd (traction parasite due à la rotation)",
        "n = " + js_str(R.n_P) + " boulons par cornière ; Fz = " + F(R.Fz_P, 2) + " kN ; Fx = " + F(R.Fx_P, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN", 1)
     ck("bt_P", "Boulons", "Traction des boulons – groupe P", R.Ft_P, mn(R.Ft_Rd, R.Bp_Rd), "kN", T34, "EC", R.bolt_P and R.Ft_P > 0,
@@ -518,7 +526,7 @@ def compute(u0=None, materiau=None):
     VgC = dv(2 * R.L_C * R.t_C * R.fy_C, 1.27 * S3 * gM0) / 1000
     WC = dv(R.t_C * R.L_C * R.L_C / 6 * R.fy_C, gM0) / 1e6
     ck("cgB", "Cornières", "Ailes B – cisaillement section brute", V, VgC, "kN", shr, "COMP", True, "VRd,g = 2·Lc·tc·fy/(1,27·√3·γM0)",
-       "Lc = " + F(R.L_C, 0) + " mm ; tc = " + nb(R.t_C) + " mm ; fy = " + F(R.fy_C, 0) + " MPa", 1)
+       "Lc = " + ES.saisie(R.L_C, 0) + " mm ; tc = " + nb(R.t_C) + " mm ; fy = " + F(R.fy_C, 0) + " MPa", 1)
     ck("cnB", "Cornières", "Ailes B – cisaillement section nette", V, dv(2 * R.t_C * (R.L_C - R.n1_S * d0) * R.fu_C, S3 * gM2n) / 1000, "kN", shr, "COMP", R.bolt_S,
        "VRd,n = 2·Av,net·fu/(√3·γM2) ; Av,net = tc·(Lc − n1·d0)", "Av,net = " + F(R.t_C * (R.L_C - R.n1_S * d0), 0) + " mm² par cornière", 1)
     ck("cbB", "Cornières", "Ailes B – rupture de bloc", V, 2 * (dv(0.5 * R.fu_C * R.Ant_B, gM2n) + dv(R.fy_C * R.Anv_B / S3, gM0)) / 1000, "kN",
@@ -599,11 +607,12 @@ def compute(u0=None, materiau=None):
     for X, lab, act in (("S", "ailes B / âme poutre secondaire", not R.bolt_S), ("P", "ailes A / âme poutre principale", not R.bolt_P)):
         ck("w" + X, "Soudures", "Cordons " + lab + " – effort par unité de longueur au point critique", R["qw_" + X], R["Fw_" + X], "N/mm", W, "EC + COMP", act,
            "Fw,Ed = √(qz² + qx² + qn²) ≤ Fw,Rd = fvw,d·a ; fvw,d = fu/(√3·βw·γM2)",
-           "a = " + F(u["a_" + X], 0) + " mm ; ΣL = " + F(R["Lw_" + X], 0) + " mm ; Ip = " + F(R["Iw_" + X], 0) + " mm³ ; qz = " + F(R["qz_" + X], 0) + " ; qx = " + F(R["qx_" + X], 0) + " ; qn = " + F(R["qn_" + X], 0) + " N/mm ; fvw,d = " + F(R["fvw_" + X], 1) + " MPa", 1)
+           "a = " + ES.saisie(u["a_" + X], 0) + " mm ; ΣL = " + F(R["Lw_" + X], 0) + " mm ; Ip = " + F(R["Iw_" + X], 0) + " mm³ ; qz = " + F(R["qz_" + X], 0) + " ; qx = " + F(R["qx_" + X], 0) + " ; qn = " + F(R["qn_" + X], 0) + " N/mm ; fvw,d = " + F(R["fvw_" + X], 1) + " MPa", 1)
         ck("wa" + X, "Soudures", "Cordons " + lab + " – gorge minimale", 3, u["a_" + X], "mm", "EN 1993-1-8 §4.5.2(2)", "EC", act, "a ≥ 3 mm", "")
         ck("wl" + X, "Soudures", "Cordons " + lab + " – longueur minimale", mx(30, 6 * u["a_" + X]), R.L_C, "mm", "EN 1993-1-8 §4.5.1(2)", "EC", act, "L ≥ max(30 mm ; 6a)", "")
 
     # ---- synthèse
+    ES.nommer(R, ED_SAISIS)
     act = [c for c in R.checks if c.active]
     gov = None
     for c in act:

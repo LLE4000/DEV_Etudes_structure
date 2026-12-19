@@ -57,6 +57,7 @@ from acier.bibliotheques import DB, PERSO, find, idx
 from acier.js import AttrDict, INF, N, dv, mn, mx, js_round, ceil5, js_str
 from acier.formats import F, f0, nb
 from acier.resultats import Verification, Alerte, Pince
+from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from acier.assemblages import mecanique as MEC
 from acier.assemblages import materiau as MT
@@ -97,6 +98,13 @@ def _first_ge(liste, v):
 # =========================================================================
 #  compute
 # =========================================================================
+# (lot DH, étape 4, P8 — R10 ; décision du bureau du 19/12/2026) les vérifications dont l'Ed EST un effort SAISI : le
+# moteur les NOMME (``acier/assemblages/ed_saisi.py``), l'écran et la note écrivent cet Ed tel que saisi
+ED_SAISIS = {**{k: "V_Ed" for k in ("bg", "pcg", "pcn", "pcb", "pip", "vwS", "vgS", "pdP")},
+             **{k: "N_Ed" for k in ("ptT", "tnS", "tfP", "twtP", "ahP")},
+             "stN": "l_n", "stD": lambda R, c: max(R.u.d_nt, R.u.d_nb)}
+
+
 def compute(u0=None, materiau=None):
     """Calcul complet pour les saisies ``u0`` (clés absentes → défauts).
     ``materiau`` : la fonction (nom, t) → acier qui remplace la table du site
@@ -329,14 +337,14 @@ def compute(u0=None, materiau=None):
         dict(id="tp_duct", c=not R.rec_tp, b=0,
              m="Platine trop épaisse pour la ductilité de l'articulation : la rotation doit venir de la déformation de la platine, pas des boulons — articulation à justifier.",
              f=["tp_u", "boulon_u", "nu_pl", "classe"], d=["tp"], e=["plate"],
-             w="tp = " + f0(R.t_p) + " mm > 0,36·d·√(fub/fy) = 0,36 × " + f0(d) + " × √(" + f0(R.f_ub) + "/" + f0(R.fy_L) + ") = " + F(R.tp_max, 1) + " mm (EN 1993-1-8 §6.4.2(2) ; ECCS n°126)."),
+             w="tp = " + ES.saisie(R.t_p) + " mm > 0,36·d·√(fub/fy) = 0,36 × " + f0(d) + " × √(" + f0(R.f_ub) + "/" + f0(R.fy_L) + ") = " + F(R.tp_max, 1) + " mm (EN 1993-1-8 §6.4.2(2) ; ECCS n°126)."),
         dict(id="tp_min", c=R.t_p < 8, b=0,
              m="Platine de moins de 8 mm : déconseillée (déformation au soudage, dommages au transport) — MSB P5 §2.1 recommande 10 ou 12 mm.",
-             f=["tp_u"], d=["tp"], e=["plate"], w="tp = " + f0(R.t_p) + " mm < 8 mm."),
+             f=["tp_u"], d=["tp"], e=["plate"], w="tp = " + ES.saisie(R.t_p) + " mm < 8 mm."),
         dict(id="hp_rec", c=not R.rec_hp, b=0,
              m="hp < 0,6·h de la poutre portée : recommandation du guide (maintien en torsion de la poutre à l'appui) non respectée.",
              f=["hp_u"] + prS, d=["hp"], e=["plate"],
-             w="hp = " + f0(R.h_p) + " mm < 0,6·h = " + F(0.6 * R.h_S, 0) + " mm (MSB P5 §2.1)."),
+             w="hp = " + ES.saisie(R.h_p) + " mm < 0,6·h = " + F(0.6 * R.h_S, 0) + " mm (MSB P5 §2.1)."),
         dict(id="a_rec", c=not R.rec_a, b=0,
              m="Gorge sous celle du DÉTAIL ÉPROUVÉ du guide (0,8 × la pleine résistance de l'âme) : la vérification du cordon décide de la résistance, mais la platine ne plastifie plus avant le cordon — articulation à justifier.",
              f=["a_w"] + prS, d=["aw"], e=["weld"],
@@ -363,7 +371,7 @@ def compute(u0=None, materiau=None):
              m="NEd en TYING (situation accidentelle) : la force de chaînage est vérifiée SEULE, sans VEd, avec "
                "les résistances ultimes et γMu (MSB Part 5 §2.3).",
              f=["N_Ed", "nat_N", "g_Mu"], d=[], e=[],
-             w="NEd = " + F(NEd, 1) + " kN ; γMu = " + F(gMu, 2) + "."),
+             w="NEd = " + ES.selon(NEd, u.N_Ed, 1) + " kN ; γMu = " + ES.saisie(gMu, 2) + "."),
         dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
              f=["cat", "classe"], d=[], e=[], w=""),
@@ -533,7 +541,7 @@ def compute(u0=None, materiau=None):
     ck("pcg", "Platine d'about", "Cisaillement section brute (2 plans)", V,
        2 * dv(R.Av_p * R.fy_L, K_CIS * S3 * gM0) / 1000, "kN",
        MSB2, "COMP", True, "VRd,g = 2·(hp·tp/1,27)·fy/(√3·γM0) — 1,27 : flexion nominale de la platine dans son plan",
-       "hp = " + F(R.h_p, 0) + " mm ; tp = " + F(R.t_p, 0) + " mm ; fy = " + F(R.fy_L, 0) + " MPa", 1)
+       "hp = " + ES.saisie(R.h_p, 0) + " mm ; tp = " + ES.saisie(R.t_p, 0) + " mm ; fy = " + F(R.fy_L, 0) + " MPa", 1)
     ck("pcn", "Platine d'about", "Cisaillement section nette (2 plans)", V,
        2 * dv(R.Avn_p * R.fu_L, S3 * gM2n) / 1000, "kN",
        MSB2, "COMP", True, "VRd,n = 2·tp·(hp − n1·d0)·fu/(√3·γM2)",
@@ -548,7 +556,7 @@ def compute(u0=None, materiau=None):
        SCI_PL, "COMP", not R.hp_136,
        "si hp < 1,36·p3 : VEd ≤ VRd,ip = 2·tp·hp²·fy/(3·(p3 − tw)·γM0) — chaque moitié de la platine porte VEd/2 "
        "au bras (p3 − tw)/2",
-       "hp = " + F(R.h_p, 0) + " mm < 1,36·p3 = " + F(1.36 * R.p_3, 1) + " mm ; tp = " + F(R.t_p, 0) + " mm ; p3 − tw = "
+       "hp = " + ES.saisie(R.h_p, 0) + " mm < 1,36·p3 = " + F(1.36 * R.p_3, 1) + " mm ; tp = " + ES.saisie(R.t_p, 0) + " mm ; p3 − tw = "
        + F(R.p_3 - R.tw_S, 1) + " mm ; fy = " + F(R.fy_L, 0) + " MPa", 1)
     ck("ptT", "Platine d'about", "Flexion de la platine en traction – tronçon en T" + ty, NT, R.FT_Rd, "kN",
        ("EN 1993-1-8 §6.2.4 (Tableau 6.2, méthode 2) ; Σleff plafonné : SCI P358 Check 11") if R.tying else
@@ -557,7 +565,7 @@ def compute(u0=None, materiau=None):
        "FT,Rd = min(FT,1 ; FT,2 ; FT,3) ; FT,1 = (8n − 2ew)·Mpl,1/(2mn − ew(m + n)) ; "
        "FT,2 = (2·Mpl,2 + n·ΣFt,Rd)/(m + n) ; FT,3 = ΣFt,Rd ; Mpl = 0,25·Σleff·tp²·f/γ",
        "m = " + F(R.m_T, 1) + " mm ; n = " + F(R.nT, 1) + " mm ; ew = " + F(R.ew_T, 2) + " mm ; Σleff = "
-       + F(R.leff_T, 0) + " mm" + ((" (plafonds e1A, p1A du guide : " + F(R.leff_sci, 0) + " mm)") if R.tying else "")
+       + F(R.leff_T, 0) + " mm" + ((" (plafonds e1A, p1A du guide : " + ES.selon(R.leff_sci, R.h_p, 0) + " mm)") if R.tying else "")
        + " ; FT,1 = " + F(R.FT1, 1) + " ; FT,2 = " + F(R.FT2, 1) + " ; FT,3 = " + F(R.FT3, 1) + " kN", 1)
     ck("pp", "Platine d'about", "Poinçonnement sous la tête ou l'écrou (traction)" + ty, dv(NT, R.n_b),
        RS.Bp_Rd(R.d_m, mn(R.t_p * R.fu_L, R.t_appui * R.fu_P), gT), "kN", T34, "EC", NT > 0,
@@ -634,16 +642,17 @@ def compute(u0=None, materiau=None):
     ck("w", "Soudure", "Cordons âme portée / platine – effort par unité de longueur", R.qw, R.Fw, "N/mm",
        W445, "EC", True,
        "Fw,Ed = √(qz² + qx²) ≤ Fw,Rd = fvw,d·a ; qz = VEd/ℓw ; qx = NEd,ELU/ℓw ; ℓw = 2·(hp − 2a) (§4.5.1(1)) ; fvw,d = fu/(√3·βw·γM2)",
-       "a = " + F(R.a_w, 1) + " mm ; ℓw = " + F(R.Lw, 0) + " mm ; qz = " + F(R.qz_w, 0) + " ; qx = " + F(R.qx_w, 0) + " N/mm ; fvw,d = "
+       "a = " + ES.saisie(R.a_w, 1) + " mm ; ℓw = " + F(R.Lw, 0) + " mm ; qz = " + F(R.qz_w, 0) + " ; qx = " + F(R.qx_w, 0) + " N/mm ; fvw,d = "
        + F(R.fvw, 1) + " MPa", 1)
     ck("wT", "Soudure", "Cordons – tying (force de chaînage seule)", R.qx_ty, R.Fw_ty, "N/mm",
        W445 + " avec γMu ; " + MSB_TY, "EC + INT", R.tying,
        "qx = NEd/ℓw ≤ fu/(√3·βw·γMu)·a ; ℓw = 2·(hp − 2a) — le guide l'admet d'office pour un cordon à pleine résistance",
-       "qx = " + F(R.qx_ty, 0) + " N/mm ; a = " + F(R.a_w, 1) + " mm ; ℓw = " + F(R.Lw, 0) + " mm ; γMu = " + F(gMu, 2))
+       "qx = " + F(R.qx_ty, 0) + " N/mm ; a = " + ES.saisie(R.a_w, 1) + " mm ; ℓw = " + F(R.Lw, 0) + " mm ; γMu = " + ES.saisie(gMu, 2))
     ck("wa", "Soudure", "Gorge minimale", 3, R.a_w, "mm", "EN 1993-1-8 §4.5.2(2)", "EC", True, "a ≥ 3 mm", "")
 
     # ---- synthèse : la gorge minimale (3 mm) est un minimum de détail, pas
     # une résistance — elle ne devient « dimensionnante » que si elle échoue
+    ES.nommer(R, ED_SAISIS)
     act = [c for c in R.checks if c.active]
     gov = None
     for c in act:

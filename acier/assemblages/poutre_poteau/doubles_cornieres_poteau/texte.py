@@ -9,6 +9,7 @@ from acier.js import js_str
 from acier.formats import F, pct, nb
 from . import synthese, formules
 from .notation import ref_courte
+from acier.assemblages import ed_saisi as ES
 
 
 def nom_fichier(u, ext):
@@ -36,10 +37,10 @@ def construire_texte(R, complet=False):
           + " (groupe S " + js_str(R.n1_S) + " × " + js_str(R.n2_S)
           + " ; groupe P " + js_str(R.n1_P) + " × " + js_str(R.n2_P) + " par cornière)"
           + " ; ailes A " + str(u.fix_P).lower() + " ; ailes B " + str(u.fix_S).lower()
-          + " ; VEd = " + F(u.V_Ed, 1) + " kN"
-          + (" ; NEd = " + F(u.N_Ed, 1) + " kN (" + str(u.nat_N) + ")" if u.N_Ed else "")
-          + (" ; HEd = " + F(u.H_Ed, 1) + " kN" if u.H_Ed else "")
-          + (" ; MEd = " + F(u.M_Ed, 2) + " kNm" if u.M_Ed else ""),
+          + " ; VEd = " + ES.saisie(u.V_Ed, 1) + " kN"
+          + (" ; NEd = " + ES.saisie(u.N_Ed, 1) + " kN (" + str(u.nat_N) + ")" if u.N_Ed else "")
+          + (" ; HEd = " + ES.saisie(u.H_Ed, 1) + " kN" if u.H_Ed else "")
+          + (" ; MEd = " + ES.saisie(u.M_Ed, 2) + " kNm" if u.M_Ed else ""),
           "z = " + F(R.zeff, 1) + " mm ; MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm ; Ip (groupe S) = "
           + F(R.Ip_S, 0) + " mm² ; gauge p3 = tw,S + 2·gA = " + F(R.p_3, 1) + " mm",
           "Moment apporté au poteau (information, hors verdict) : VEd·e_col = "

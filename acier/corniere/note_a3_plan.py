@@ -17,6 +17,7 @@ from acier.assemblages.note_kit import fmt_echelle
 from acier.assemblages.poutre_poutre.doubles_cornieres.note import CART_H, ECHELLES, MM, TEXTE_MM
 from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre, peindre_echelle
 from acier.formats import F
+from acier.assemblages import ed_saisi as ES
 from acier.note_a3.cartouche import peindre_cartouche
 from acier.note_a3.feuille import M
 from acier.note_a3.page import Vue
@@ -88,12 +89,16 @@ class Plan:
         res, doc = self.res, self.doc
         sec, g, anc = res["section"], res["geometrie"], res["ancrages"]
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
-        ancrage = f"{anc['n']} × {E.LIBELLES_TYPE_ANCRAGE[g['type_ancrage']]} Ø{F(anc['d'], 0)} · trous Ø{F(anc['d0'], 0)}"
-        pos = (f"Y = {F(res['corniere']['Y'], 0)} mm · s = {F(anc['entraxe'], 0)} mm · e1 = {F(anc['distance_bout'], 0)} mm "
-               f"· L = {F(g['L'], 0)} mm")
+        # (lot DH, étape 4, K5.3a) les saisies telles que saisies (``ES.saisie`` : « L = 300,5 mm », « Ø16,5 · trous Ø18,5 » ;
+        # F(·, 0) écrivait « 301 », « Ø17 · trous Ø19 ») ; l'entraxe automatique (L/n) et e1 sont calculés : à l'entier, comme
+        # avant
+        s = F(anc['entraxe'], 0) if g["entraxe_auto"] else ES.saisie(anc['entraxe'])
+        ancrage = f"{anc['n']} × {E.LIBELLES_TYPE_ANCRAGE[g['type_ancrage']]} Ø{ES.saisie(anc['d'])} · trous Ø{ES.saisie(anc['d0'])}"
+        pos = (f"Y = {ES.saisie(res['corniere']['Y'])} mm · s = {s} mm · e1 = {F(anc['distance_bout'], 0)} mm "
+               f"· L = {ES.saisie(g['L'])} mm")
         return [("CORNIÈRE", str(res["corniere"].get("nom") or "Cornière"), ident or "—", 0.17),
                 ("SECTION", f"{sec['designation']} {res['materiau']['nuance']}",
-                 f"aile horizontale {F(sec['larg'], 0)} · verticale {F(sec['haut'], 0)}", 0.17),
+                 f"aile horizontale {ES.saisie(sec['larg'])} · verticale {ES.saisie(sec['haut'])}", 0.17),
                 ("ANCRAGES", ancrage, pos, 0.27),
                 ("POSE", f"configuration {res['configuration']}", E.LIBELLES_CONFIGURATION[res["configuration"]], 0.16),
                 ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.115),

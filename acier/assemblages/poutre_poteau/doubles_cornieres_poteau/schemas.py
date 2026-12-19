@@ -48,6 +48,7 @@ from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit 
     _semelle_dessus, _boulon_travers, visserie_dessin)
 from ..dessin import marge_poteau, nom_portee, nom_poteau, section_poteau
 from .entrees import PILOTEES_PAR_PREDIM
+from acier.assemblages import ed_saisi as ES
 
 # Cote du dessin → clé d'entrée (édition directe sur le dessin) : 20 cotes
 CLE_PAR_COTE = {"e2b": "e2b_u", "p2S": "p2_S", "lhS": "lh_S", "gh": "g_h", "c": "l_n",
@@ -223,7 +224,7 @@ def elevation(R, opt):
                    _rect(["wb"], xt - lhS, yc + R.L_C, lhS + z, z)]
         ax_, ay = xt + z, yc + 0.78 * R.L_C
         ex, ey = ax_ + 1.7 * fs, ay + 1.5 * fs
-        wt = S.tw("a " + f0(N(u.a_S)))
+        wt = S.tw("a " + ES.saisie(N(u.a_S)))
         tx = ex + wt + 0.9 * fs
         wS.append(_path(["wsy"], [[(ax_, ay), (ex, ey), (tx + 1.6 * fs, ey)],
                                   [(ax_ + 0.55 * fs, ay + 0.1 * fs), (ax_, ay), (ax_ + 0.1 * fs, ay + 0.55 * fs)]]))
@@ -245,7 +246,7 @@ def elevation(R, opt):
         s.append(_path(["hd"] + hc("colWeb"), web))
     if opt.poignees:
         autres = any(N(u[k]) != 0 for k in ("N_Ed", "H_Ed", "M_Ed"))
-        txtF = "VEd " + f0(N(u.V_Ed)) + (" +" if autres else "")
+        txtF = "VEd " + ES.saisie(N(u.V_Ed)) + (" +" if autres else "")
         wF = S.tw(txtF) + 0.5 * fs
         xF = (mx(x0 + (ln if notch else 0), xt) + xE) / 2
         hitF = _rect(["hit"], -wF / 2, -1.05 * fs, wF, 1.42 * fs); hitF["rx"] = 0.2 * fs
@@ -407,7 +408,7 @@ def plan(R, opt):
             if g == -1:
                 ax_, ay = xf + z * 0.55, y3 - z * 0.55
                 ex, ey = ax_ + 1.6 * fs, ay - 1.4 * fs
-                wt = S.tw("a " + f0(N(u.a_P)))
+                wt = S.tw("a " + ES.saisie(N(u.a_P)))
                 tx = ex + wt + 0.9 * fs
                 wP.append(_path(["wsy"], [[(ax_, ay), (ex, ey), (tx + 1.6 * fs, ey)],
                                           [(ax_ + 0.55 * fs, ay - 0.1 * fs), (ax_, ay),

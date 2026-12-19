@@ -10,6 +10,7 @@ from acier.formats import F, pct, nb
 from . import synthese, formules
 from .notation import ref_courte
 from .entrees import OUI, ancrage_txt
+from acier.assemblages import ed_saisi as ES
 
 
 def nom_fichier(u, ext):
@@ -33,9 +34,9 @@ def ligne_donnees(R):
             + (" fissuré" if u.fiss == OUI else " non fissuré") + ", massif " + nb(N(u.bc_u)) + "x"
             + nb(N(u.lc_u)) + "x" + nb(N(u.hc_u)) + ", mortier tg = " + nb(N(u.t_g)) + " mm ; a = "
             + nb(N(u.a_w)) + " mm" + (" (appui direct du poteau)" if R.get("appui_direct") else "")
-            + " ; N = " + F(u.N_Ed, 1) + " kN, Mx = " + F(u.Mx_Ed, 1) + ", My = "
-            + F(u.My_Ed, 1) + " kNm, Vx = " + F(u.Vx_Ed, 1) + ", Vy = " + F(u.Vy_Ed, 1) + " kN"
-            + (", T = " + F(u.T_Ed, 2) + " kNm" if N(u.T_Ed) else ""))
+            + " ; N = " + ES.saisie(u.N_Ed, 1) + " kN, Mx = " + ES.saisie(u.Mx_Ed, 1) + ", My = "
+            + ES.saisie(u.My_Ed, 1) + " kNm, Vx = " + ES.saisie(u.Vx_Ed, 1) + ", Vy = " + ES.saisie(u.Vy_Ed, 1) + " kN"
+            + (", T = " + ES.saisie(u.T_Ed, 2) + " kNm" if N(u.T_Ed) else ""))
 
 
 def construire_texte(R, complet=False):
@@ -59,7 +60,7 @@ def construire_texte(R, complet=False):
           "Répartition élastique : fjd = " + F(R.fjd, 1) + " MPa, c = " + F(R.c, 1) + " mm, Aeff = "
           + F(R.A_eff / 100, 0) + " cm² ; C = " + F(R.C, 1) + " kN en (" + F(R.xC, 0) + " ; " + F(R.yC, 0)
           + ") mm, pmax = " + F(R.pmax, 1) + " MPa, ΣT = " + F(R.T_tot, 1) + " kN (T max = " + F(R.T_max, 1) + " kN).",
-          "Platine : épaisseur requise " + mm(P["t_req"]) + " mm pour tp = " + F(u.tp_u, 0) + " mm (console "
+          "Platine : épaisseur requise " + mm(P["t_req"]) + " mm pour tp = " + ES.saisie(u.tp_u, 0) + " mm (console "
           + mm(P["t_c"]) + " ; appui " + mm(P["t_N"]) + " ; flexion composée " + mm(P["t_M"]) + " ; tronçon en T "
           + mm(P["t_T"]) + ") — moment pris côté comprimé mEd = " + F(P["m_Ed"], 1) + " kNm/m (p max "
           + F(P["p_max"], 1) + " MPa sur c = " + F(P["c"], 0) + " mm, " + P["ligne"] + ")"

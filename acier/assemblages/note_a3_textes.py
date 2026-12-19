@@ -36,16 +36,33 @@ from acier.note_a3.taux import DECIMALES, pct_vu
 from acier.assemblages import note_a3_plan as PL
 from acier.assemblages import note_a3_verdict as VD
 from acier.assemblages.note_a3_mots import groupe, vocabulaire
+from acier.assemblages import ed_saisi as ES
+from acier.note_a3.developpement import Sub, SubSaisie
 
 TITRE_PINCES = "Pinces et entraxes"
 REF_PINCES = "EN 1993-1-8 Tab. 3.3 (mm)"
 VUES = (("Élévation", "elevation"), ("Vue en plan", "plan"))     # la colonne du dessin (les fonctions des schémas)
 
 
+def ed_saisi_ecrit(dev, c):
+    """(lot DH, étape 4, R10) Le développement d'une vérification dont le moteur nomme l'Ed saisi (``ed_saisi``) : la
+    ligne qui CALCULE cet Ed (« NT = 2·nP·Ft,Ed = 2 × 4 × 37,52 = 300,125 kN » : son résultat VAUT la saisie, de la même
+    unité) devient une ``SubSaisie`` — sa formule et ses valeurs remplacées gardées, son résultat écrit tel que saisi ;
+    quatre chiffres significatifs écrivaient « 300,1 » sous le bandeau « NEd 300,125 kN ». Rendu tel quel sinon. (La note
+    A3 seule : l'écran et l'API ne lisent pas les développements.)"""
+    if not getattr(c, "ed_saisi", False):
+        return dev
+    for i, s in enumerate(dev.lignes):
+        if (type(s) is Sub and (s.nd is None or s.nd >= 0) and (s.unit or "") == (c.unit or "")
+                and ES.egal(s.res, c.Ed)):
+            dev.lignes[i] = SubSaisie(s.nom, s.template, s.vals, s.res, s.unit, 0)
+    return dev
+
+
 def bloc(T, R, c, sans):
     """Le chapitre d'une vérification active ``c`` : titre court (``synthese.court``), référence (« [EC + COMP] »
     quand la règle n'est pas de l'EN seule), taux par la règle de l'écran du site, développement du moteur."""
-    dev = T.developpement.developpement(R, c)
+    dev = ed_saisi_ecrit(T.developpement.developpement(R, c), c)
     ref = T.ref(c.ref) + ("" if getattr(c, "nat", "EC") == "EC" else "  [" + c.nat + "]")
     return CO.bloc(dev, c.key, vocabulaire(T.synthese.court(c)), ref, c.eta, c.ok, sans, gouverne=c is R.gov)
 

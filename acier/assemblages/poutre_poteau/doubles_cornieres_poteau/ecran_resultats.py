@@ -31,6 +31,7 @@ from .benchmark import SRC, NOCOVER
 from .methode import METHODE
 from .ecran_saisie import D, PREFIXE, K, LIBELLE, AIDES
 from .schemas import CLE_PAR_COTE
+from acier.assemblages import ed_saisi as ES
 
 ONGLETS = ("Vérifications", "Prédim", "Note", "Benchmark", "Méthode")
 NIVEAUX_ECRAN = ("Vue simple", "Édition", "Cotations complètes")
@@ -65,7 +66,7 @@ def bandeau(R):
                       [(nom, eta, okg) for nom, eta, okg, _ in synthese.taux_par_element(R)])
     if R.pred:
         bloc_alerte("Mode prédimensionnement : " + R.boulon + ", " + js_str(R.n1_S) + " rangées, "
-                    + R.corn_txt + ", hc = " + F(R.L_C, 0) + " mm. " + R.pd.msg, False)
+                    + R.corn_txt + ", hc = " + ES.saisie(R.L_C, 0) + " mm. " + R.pd.msg, False)
 
 
 # ------------------------------------------------------------------ alertes
@@ -295,10 +296,10 @@ def _parametres_retenus(R):
     u = R.u
     g = [["Cas d'appui", str(R.appui) + (" — attache dans le plan de l'âme du poteau" if R.aile
                                          else " — attache perpendiculaire à l'âme du poteau")],
-         ["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm"],
-         ["Cornières", R.corn_txt + " – aile A " + F(R.b_A, 0) + ", aile B " + F(R.b_B, 0)
-          + ", tc " + F(R.t_C, 0) + ", rc " + F(R.r_C, 0) + " mm"],
-         ["Hauteur des cornières hc", F(R.L_C, 0) + " mm"
+         ["Boulon retenu", R.boulon + " – d0 = " + ES.saisie(R.d_0, 0) + " mm"],
+         ["Cornières", R.corn_txt + " – aile A " + ES.saisie(R.b_A, 0) + ", aile B " + ES.saisie(R.b_B, 0)
+          + ", tc " + ES.saisie(R.t_C, 0) + ", rc " + ES.saisie(R.r_C, 0) + " mm"],
+         ["Hauteur des cornières hc", ES.saisie(R.L_C, 0) + " mm"
           + ("" if R.rec_L else " (hc < 0,6·h : recommandation MSB Part 5 §4.1 non respectée)")],
          ["Excentricité z : face d'appui du poteau → centre du groupe S "
           + ("" if R.bolt_S else "(cordons)"), F(R.zeff, 1) + " mm"],
@@ -317,12 +318,12 @@ def _parametres_retenus(R):
         g += [["Largeur droite de l'âme entre congés hP − 2·tfP − 2·rP", F(R.libre_droit, 0) + " mm"],
               ["Demi-largeur droite (hP − 2·tfP)/2 − rP", F(R.demi_droit, 1) + " mm"],
               ["Longueur d'aile A maximale (demi-largeur − tw,S/2)", F(R.bA_max, 1)
-               + " mm (aile A " + F(R.b_A, 0) + " mm)"],
+               + " mm (aile A " + ES.saisie(R.b_A, 0) + " mm)"],
               ["Gauge p3 maximal (l'écrou dégage le congé)", F(R.p3_max_ame, 1) + " mm"],
               ["Passage de la semelle entre ailes hP − 2·tfP − 2·j", F(R.libre_ailes, 0) + " mm (bS = "
-               + F(R.b_S, 0) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
+               + ES.saisie(R.b_S, 0) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
               ["Recoupe minimale des semelles (bP − twP)/2 + j − gh", F(R.rec_min, 1) + " mm (recoupe "
-               + F(N(u.rec_S), 0) + " mm)"]]
+               + ES.saisie(N(u.rec_S), 0) + " mm)"]]
     else:
         g += [["Gauge p3 minimal sur l'aile (twP + 2·rP + dw)", F(R.p3_congeP, 1)
                + " mm — gauges usuels 90 / 100 / 120 / 140 mm"],

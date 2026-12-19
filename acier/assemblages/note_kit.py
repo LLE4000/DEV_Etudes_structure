@@ -38,6 +38,7 @@ def fmt_echelle(dnm):
 # la note SANS les taux — sa clé, son verdict, son masque — est une règle de TOUTES les notes acier : elle vit dans le
 # gabarit partagé (``acier/note_a3/sans_taux.py``, 12/12/2026) ; ses noms restent lisibles d'ici pour les notes A4
 from acier.note_a3.sans_taux import SANS_TAUX, masquer_taux, sans_taux, verdict  # noqa: E402,F401 (ré-exportés)
+from acier.assemblages import ed_saisi as ES
 
 
 def coefficients(tete, g_M2, g_M2n, tete_net=None):
@@ -47,7 +48,7 @@ def coefficients(tete, g_M2, g_M2n, tete_net=None):
     diffère, il est écrit à part, et ``tete_net`` remplace ``tete`` dans la
     forme courte (platine d'about : sans « (ANB) »)."""
     if abs(g_M2 - g_M2n) > 1e-9:
-        net = " · γM2,net " + F(g_M2n, 2)
+        net = " · γM2,net " + ES.saisie(g_M2n, 2)
         return (tete + " (boulons, soudures)" + net + " (nettes)", (tete_net or tete) + net)
     return (tete + " (boulons, soudures, sections nettes)", tete + " (boulons, soudures, nettes)", tete)
 
@@ -173,12 +174,12 @@ def phrase_articulation(R):
     if R.get("rec_tp") is not None and R.get("tp_max") is not None:                       # platine d'about
         if not (R.rec_tp and R.rec_a):
             return ""
-        return ("articulation : détail éprouvé tenu (tp = " + F(R.t_p, 0) + " ≤ " + F(R.tp_max, 1) + MM + " ; a = "
-                + F(R.a_w, 0) + " ≥ " + F(R.a_detail, 1) + MM + ")")
+        return ("articulation : détail éprouvé tenu (tp = " + ES.saisie(R.t_p, 0) + " ≤ " + F(R.tp_max, 1) + MM + " ; a = "
+                + ES.saisie(R.a_w, 0) + " ≥ " + F(R.a_detail, 1) + MM + ")")
     if R.get("rec_2d") is not None and R.get("pince_2d") is not None:                     # plat d'âme
         if not (R.rec_2d and R.rec_a and R.get("rec_boul")):
             return ""
         from acier.assemblages.sci import N_2D             # (import local : sci ne dépend pas du kit des notes)
         return ("articulation : détail éprouvé tenu (" + R.pince_2d[0] + " = " + F(R.pince_2d[1], 0) + " ≥ 2d = "
-                + F(N_2D * R.d_b, 0) + MM + " ; a = " + F(R.a_w, 0) + " ≥ " + F(R.a_plein, 1) + MM + " ; 8.8 non précontraints)")
+                + F(N_2D * R.d_b, 0) + MM + " ; a = " + ES.saisie(R.a_w, 0) + " ≥ " + F(R.a_plein, 1) + MM + " ; 8.8 non précontraints)")
     return ""

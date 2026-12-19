@@ -41,6 +41,7 @@ import re
 from dataclasses import dataclass
 from typing import Dict, List
 
+from acier import ecriture as EC
 from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Developpement, Limite, Sub, SubFixe, SubLit, Texte, renvoi
 from acier.substitution import litteral
@@ -336,13 +337,14 @@ def lignes_ancrages(R: Resultat) -> List:
 def limites(R: Resultat) -> List[Limite]:
     """Les limites du chapitre 1 : celles de l'état limite, que le moteur calcule (``materiau``) — à l'ELS σadm = fy/coef
     et τadm = fy/(√3·coef) (copie nommée de σadm/√3), à l'ELU fy/γM0 et fy/(√3·γM0) ; le coefficient à deux
-    décimales, la limite à une."""
+    décimales, la limite à une. Le coefficient de l'ELS est une SAISIE : écrit tel que saisi (``EC.decimales`` :
+    « 1,375 », jamais « 1,38 » — lot DH, étape 4, K5.3a) ; γM0 = 1,0 est fixé par le module."""
     res = R.res
     mat, sec = res["materiau"], res["section"]
     piece = f"Cornière {sec['designation']} {mat['nuance']}, e = {_f(res['geometrie']['e'])} mm"
     fy = ("fy", mat["fy"], 0 if float(mat["fy"]).is_integer() else 1)
     if mat["etat_limite"] == ELS:
-        k = ("coef", mat["coef"], 2)
+        k = ("coef", mat["coef"], EC.decimales(mat["coef"], 2, 3))
         return [Limite(piece, "flexion, Von Mises", SubFixe("σadm", "fy/coef", {"fy": fy, "coef": k}, mat["sigma_adm"], "N/mm²", 1)),
                 Limite(piece, "cisaillement", SubFixe("τadm", "fy/(sqrt(3)*coef)", {"fy": fy, "coef": k}, mat["tau_adm"], "N/mm²", 1))]
     g = ("γM0", mat["gamma_M0"], 2)

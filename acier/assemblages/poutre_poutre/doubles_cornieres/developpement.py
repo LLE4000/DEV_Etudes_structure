@@ -19,6 +19,7 @@ from acier.assemblages import materiau as MT
 from acier.note_a3.developpement import Sub, Texte, fmt
 from acier.assemblages.developpement_briques import gamma_net
 from . import formules as FO
+from acier.assemblages import ed_saisi as ES
 
 
 def _net(s, u):
@@ -108,7 +109,7 @@ def _bv(R, c):
               "cisaillement, centre à z = " + fmt(R.zeff) + " mm de la face d'appui")
     else:
         ou = ("Boulons n1 × n2 = " + str(n1) + " × " + str(n2) + " par cornière sur " + support(R)
-              + ", 1 plan · k = " + F(u.k_rot, 2) + " : traction parasite due à la rotation")
+              + ", 1 plan · k = " + ES.saisie(u.k_rot, 2) + " : traction parasite due à la rotation")
     return _dev(c, ou + (" · le plus sollicité : " + b if b else ""), lignes, "Boulon le plus sollicité", "FEd", "FRd")
 
 
@@ -272,7 +273,7 @@ def _mc2(R, c, nom="Mc,2,Rd"):
     vm = mn(R.VRd_gS, R.VRd_bS)
     rho = 1 if V <= 0.5 * vm else max(0, 1 - (2 * V / vm - 1) ** 2)
     return [Sub("Vpl,Rd", "min(VRdg, VRdb)", dict(VRdg=("VRd,g", R.VRd_gS), VRdb=("Veff,2,Rd", R.VRd_bS)), vm, "kN"),
-            *B.reduction(V, "Vpl,Rd", vm, rho),
+            *B.reduction(V, "Vpl,Rd", vm, rho, saisie=R.u.V_Ed),
             Sub(nom, "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0), rho=("ρ", rho)),
                 c.Rd, "kNm")]
 
@@ -289,7 +290,7 @@ def _mN(R, c):
         return _dev(c, ou, lignes, "Section du grugeage", "MEd", "Mc,2,Rd")
     med, mrd = s[0], s[-1]
     lignes = B.module_te(R) + [med, B.reprise_vrdg(R.VRd_gS),
-                               *B.reduction(u.V_Ed, "Vpl,N,Rd", R.VRd_gS, R.rho_N), mrd]
+                               *B.reduction(u.V_Ed, "Vpl,N,Rd", R.VRd_gS, R.rho_N, saisie=u.V_Ed), mrd]
     return _dev(c, ou, lignes, "Section du grugeage", "MEd", "Mv,N,Rd")
 
 

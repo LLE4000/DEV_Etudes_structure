@@ -317,11 +317,11 @@ def controles():
     e = neuf(**{"cas_vu": "1"})
     ef = {v["cle"]: v for v in A.resultat(e)["vues"]}["efforts"]
     c("5 · … et suit la combinaison choisie : « ELU 2 · soulèvement », semelle supérieure tendue, 14,6 kN au boulon le plus chargé",
-      ef["legende"].startswith("ELU 2 · soulèvement") and "ELU 2 · soulèvement · M = -12,00 kN·m" in ef["svg"] and "traction 46,7 kN" in ef["svg"]
+      ef["legende"].startswith("ELU 2 · soulèvement") and "ELU 2 · soulèvement · M = −12,00 kN·m" in ef["svg"] and "traction 46,7 kN" in ef["svg"]
       and "14,6 kN" in ef["svg"], ef["legende"])
     sous, lig, bande = A.entete_vue(CFG, u_de(etat), R)
     c("5 · l'en-tête des vues : « Éclisses », les poutres et leur acier, les boulons ; la bande porte V et M de la combinaison la plus chargée",
-      sous == "Éclisses" and lig == ["Poutres HEA 280 · S235", "Boulons M20 8.8 · catégorie A"] and bande == [("V", "Ed", 88.0, "kN"), ("M", "Ed", 22.88, "kN·m")], (sous, lig, bande))
+      sous == "Éclisses" and lig == ["Poutres HEA 280 · S235", "Boulons M20 8.8 · catégorie A"] and bande == [("V", "Ed", "88,0", "kN"), ("M", "Ed", "22,88", "kN·m")], (sous, lig, bande))
 
     # ============================================================== 6. le prédimensionnement à l'écran
     c("6 · vérifié : le bloc « Prédimensionnement » suit les vérifications, il dit ce qu'une solution garde (« efforts, profilé et aciers gardés »)",

@@ -9,6 +9,7 @@ from acier.js import js_str
 from acier.formats import F, pct, nb
 from . import synthese, formules
 from .notation import ref_courte
+from acier.assemblages import ed_saisi as ES
 
 
 def nom_fichier(u, ext):
@@ -33,9 +34,9 @@ def construire_texte(R, complet=False):
           + " ; appui : " + str(R.appui).lower()
           + " ; platine " + nb(R.h_p) + "x" + nb(R.b_p) + "x" + nb(R.t_p) + " " + str(u.nu_pl)
           + " ; boulons " + R.boulon + " " + str(u.classe) + " (" + js_str(R.n_1) + " × 2, p3 = "
-          + F(R.p_3, 0) + " mm)"
-          + " ; a = " + nb(R.a_w) + " mm ; VEd = " + F(u.V_Ed, 1) + " kN"
-          + (" ; NEd = " + F(u.N_Ed, 1) + " kN (" + str(u.nat_N) + ")" if u.N_Ed > 0 else ""),
+          + ES.saisie(R.p_3, 0) + " mm)"
+          + " ; a = " + nb(R.a_w) + " mm ; VEd = " + ES.saisie(u.V_Ed, 1) + " kN"
+          + (" ; NEd = " + ES.saisie(u.N_Ed, 1) + " kN (" + str(u.nat_N) + ")" if u.N_Ed > 0 else ""),
           "Groupe CENTRÉ (deux files symétriques) : aucun moment d'excentricité ; VEd/n par boulon = "
           + F(R.Fv_Ed, 2) + " kN",
           "Moment apporté au poteau (information, hors verdict) : VEd·e_col = "

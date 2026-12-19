@@ -25,6 +25,7 @@ from .benchmark import SRC, NOCOVER
 from .methode import METHODE
 from .ecran_saisie import D, PREFIXE, K, LIBELLE, AIDES
 from .schemas import CLE_PAR_COTE
+from acier.assemblages import ed_saisi as ES
 
 ONGLETS = ("Vérifications", "Prédim", "Note", "Benchmark", "Méthode")
 NIVEAUX_ECRAN = ("Vue simple", "Édition", "Cotations complètes")
@@ -212,17 +213,17 @@ def _tableau_33(R):
 
 
 def _parametres_retenus(R):
-    g = [["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm – " + js_str(R.n_1) + " rangées × 2 files"],
+    g = [["Boulon retenu", R.boulon + " – d0 = " + ES.saisie(R.d_0, 0) + " mm – " + js_str(R.n_1) + " rangées × 2 files"],
          ["Platine", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(R.u.nu_pl)],
          ["Modèle", R.mod],
          ["Groupe de boulons : branche retenue", R.branche_g + " = " + F(R.FRd_g, 1) + " kN"],
          ["Effort par boulon Fv,Ed = VEd/n", F(R.Fv_Ed, 2) + " kN"],
          ["Pince latérale e2 = (bp − p3)/2", F(R.e_2, 1) + " mm"],
          ["Pinces verticales e1 (haut) / e1' (bas)", F(R.e_1, 1) + " / " + F(R.e1bot, 1) + " mm"],
-         ["Entraxe minimal des files (rondelle hors cordon)", F(R.p3_min, 1) + " mm (p3 = " + F(R.p_3, 0) + " mm)"],
+         ["Entraxe minimal des files (rondelle hors cordon)", F(R.p3_min, 1) + " mm (p3 = " + ES.saisie(R.p_3, 0) + " mm)"],
          ["hp ≥ 1,36·p3 (flexion de la platine négligeable)", ("oui" if R.hp_136 else "non") + " → k bloc = " + F(R.k_bloc, 1)],
-         ["Ductilité : tp,max = 0,36·d·√(fub/fy)", F(R.tp_max, 1) + " mm (tp = " + F(R.t_p, 0) + " mm)"],
-         ["Gorge de pleine résistance recommandée", F(R.k_plein, 3) + "·tw = " + F(R.a_plein, 1) + " mm (a = " + F(R.a_w, 1) + " mm)"]]
+         ["Ductilité : tp,max = 0,36·d·√(fub/fy)", F(R.tp_max, 1) + " mm (tp = " + ES.saisie(R.t_p, 0) + " mm)"],
+         ["Gorge de pleine résistance recommandée", F(R.k_plein, 3) + "·tw = " + F(R.a_plein, 1) + " mm (a = " + ES.saisie(R.a_w, 1) + " mm)"]]
     if N(R.u.N_Ed) > 0:
         g += [["Tronçon en T : m / n / ew", F(R.m_T, 1) + " / " + F(R.nT, 1) + " / " + F(R.ew_T, 2) + " mm"],
               ["Tronçon en T : Σleff", F(R.leff_T, 0) + " mm"]]

@@ -16,6 +16,7 @@ from acier.assemblages import sci as SCI
 from acier.note_a3.developpement import Sub, SubLit, Texte, fmt, renvoi
 from acier.assemblages.developpement_briques import gamma_net
 from acier.js import mn, mx
+from acier.assemblages import ed_saisi as ES
 
 
 def _N(R):
@@ -132,7 +133,7 @@ def _pcb(R, c):
 def _pfl(R, c):
     u = R.u
     z273 = Sub("2,73·z", "2.73*z", dict(z=("z", R.z_p)), 2.73 * R.z_p, "mm")
-    crit = Texte("hp = " + fmt(R.h_p) + " mm" + (" ≥ 2,73·z, mais MEd ≠ 0" if R.court else " < 2,73·z : flexion à vérifier"))
+    crit = Texte("hp = " + ES.saisie(R.h_p) + " mm" + (" ≥ 2,73·z, mais MEd ≠ 0" if R.court else " < 2,73·z : flexion à vérifier"))
     lignes = [z273, crit,
               Sub("Wel", "tp*hp**2/6", dict(tp=("tp", R.t_p), hp=("hp", R.h_p)), R.Wel_p, "mm³", 0),
               Sub("MRd", "Wel*fy/gM0/1e6", dict(Wel=("Wel", R.Wel_p), fy=("fy", R.fy_L), gM0=("γM0", u.g_M0)), c.Rd, "kNm"),
@@ -224,14 +225,14 @@ def _mN(R, c):
                    Texte("xN < 2d = " + fmt(SCI.N_2D * R.d_b) + " mm : grugeage court (SCI P358 Check 5)"),
                    _moment_grugeage(R, c, "max(gh + cn, gh + e2b + p2)", dict(gc, e2b=("e2,b", R.e2b), p2=("p2", u.p2_u))),
                    Sub("Vpl,N,Rd", "min(VRdg, VRdn)", dict(VRdg=("VRd,g", R.VRd_gS), VRdn=("VRd,n", R.VRd_nS)), vpl, "kN"),
-                   *B.reduction(V, "Vpl,N,Rd", vpl, R.rho_Nn),
+                   *B.reduction(V, "Vpl,N,Rd", vpl, R.rho_Nn, saisie=R.u.V_Ed),
                    Sub("Mc,N,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0),
                                                             rho=("ρ", R.rho_Nn)), c.Rd, "kNm")]
         rd = "Mc,N,Rd"
     else:
         lignes += [_moment_grugeage(R, c, "(gh + cn)", gc),
                    B.reprise_vrdg(R.VRd_gS),
-                   *B.reduction(V, "Vpl,N,Rd", R.VRd_gS, R.rho_N),
+                   *B.reduction(V, "Vpl,N,Rd", R.VRd_gS, R.rho_N, saisie=R.u.V_Ed),
                    Sub("Mv,N,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0),
                                                             rho=("ρ", R.rho_N)), c.Rd, "kNm")]
         rd = "Mv,N,Rd"
@@ -248,7 +249,7 @@ def _m2(R, c):
     lignes = B.module_te(R) + [
         _moment_grugeage(R, c, "(gh + e2b + p2)", dict(gh=("gh", u.g_h), e2b=("e2,b", R.e2b), p2=("p2", u.p2_u))),
         Sub("Vpl,Rd", "min(VRdg, VRdb)", dict(VRdg=("VRd,g", R.VRd_gS), VRdb=("Veff,2,Rd", R.VRd_bS)), vm, "kN"),
-        *B.reduction(V, "Vpl,Rd", vm, rho),
+        *B.reduction(V, "Vpl,Rd", vm, rho, saisie=R.u.V_Ed),
         Sub("Mc,2,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0), rho=("ρ", rho)),
             c.Rd, "kNm")]
     ou = "Poutre portée grugée : section à la 2e file de boulons (gh + e2,b + p2 de la face d'appui)"

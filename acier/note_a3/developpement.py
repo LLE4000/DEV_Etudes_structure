@@ -207,7 +207,24 @@ def fin(c, quoi, ed, rd):
     ok = bool(c.ok)
     eta = (Taux("η", "Ed/Rd", dict(Ed=(ed, c.Ed), Rd=(rd, c.Rd)), c.eta, "", -1, ok) if c.Rd > 0 and math.isfinite(c.Ed)
            else Taux("η", None, {}, c.eta, "", -1, ok))
-    return Fin(quoi, valeur(ed, c.Ed, un, nd), valeur(rd, c.Rd, un, nd), eta)
+    f = Fin(quoi, valeur(ed, c.Ed, un, nd), valeur(rd, c.Rd, un, nd), eta)
+    # (lot DH, étape 4, R10) une vérification dont le moteur NOMME l'Ed saisi (``ed_saisi`` : les assemblages,
+    # ``acier/assemblages/ed_saisi.py``) l'écrit tel que saisi
+    return ed_tel_que_saisi(f, c.Ed) if getattr(c, "ed_saisi", False) else f
+
+
+def ed_tel_que_saisi(f, ed):
+    """(R10) La dernière ligne ``f`` dont l'Ed ``ed`` est une SAISIE que le moteur nomme : l'Ed s'écrit tel que saisi
+    (``SubSaisie`` : « NEd = 420,125 kN » en fin de chapitre et dans la case Ed du récapitulatif ; quatre chiffres
+    significatifs écrivaient « 420,1 ») ; la ligne du taux qui le reprend l'écrit à l'identique (« η = 420,125/1835 » : un
+    symbole s'imprime partout comme sur sa ligne — la garde de cohérence des notes A3, tests/note_a3_evaluateur.py,
+    refusait « P = 290 » dans η sous « 290,0 »). L'écriture UNIQUE des clients du gabarit (le choix de profilé, les
+    assemblages)."""
+    e = saisie(f.ed.nom, ed, f.ed.unit)
+    eta = f.eta
+    if "Ed" in (eta.vals or {}):
+        eta = replace(eta, vals=dict(eta.vals, Ed=(eta.vals["Ed"][0], eta.vals["Ed"][1], decimales_saisie(e))))
+    return Fin(f.quoi, e, f.rd, eta)
 
 
 _SEPARATEUR = re.compile(r",\s+")

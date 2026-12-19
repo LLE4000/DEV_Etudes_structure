@@ -9,6 +9,7 @@ from acier.formats import F, pct, nb
 from . import synthese, formules
 from .entrees import EXT, INT
 from .notation import ref_courte
+from acier.assemblages import ed_saisi as ES
 
 
 def nom_fichier(u, ext):
@@ -51,7 +52,7 @@ def donnees(R):
 
 def efforts(R):
     """Une ligne par combinaison : N, V, M, puis l'effort de chaque semelle et le boulon d'âme le plus chargé."""
-    return [c.nom + " : N = " + F(c.N, 1) + " kN ; V = " + F(c.V, 1) + " kN ; M = " + F(c.M, 2) + " kNm → semelle sup. "
+    return [c.nom + " : N = " + ES.saisie(c.N, 1) + " kN ; V = " + ES.saisie(c.V, 1) + " kN ; M = " + ES.saisie(c.M, 2) + " kNm → semelle sup. "
             + F(c.F_s, 1) + " kN, inf. " + F(c.F_i, 1) + " kN (traction +) ; boulon d'âme " + F(c.Fb, 1) + " kN"
             for c in R.cas]
 

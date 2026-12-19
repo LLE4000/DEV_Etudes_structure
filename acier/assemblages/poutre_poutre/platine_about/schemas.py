@@ -23,6 +23,7 @@ from ..doubles_cornieres.schemas import (            # kit partagé
     _rect, _poly, _path, _circle, _text, _group, _arc, _hachures,
     _rect_rompu, _rupture, _renvoi, _section_I, _section_portee, _semelle_dessus, _semelle_travers)
 from .entrees import PILOTEES_PAR_PREDIM
+from acier.assemblages import ed_saisi as ES
 
 # Cote du dessin → clé d'entrée (édition directe sur le dessin)
 CLE_PAR_COTE = {"hp": "hp_u", "zp": "z_C", "e1": "e1_u", "p1": "p1_u",
@@ -169,7 +170,7 @@ def elevation(R, opt):
         # ligne de référence ne traverse ni la platine ni les boulons)
         ax_, ay = x0 + z, yc + 0.88 * R.h_p
         ex, ey = ax_ + 2.6 * fs, yc + R.h_p + 1.9 * fs
-        wt = S.tw("a " + f0(N(u.a_w)))
+        wt = S.tw("a " + ES.saisie(N(u.a_w)))
         tx = ex + wt + 0.9 * fs
         wl.append(_path(["wsy"], [[(ax_, ay), (ex, ey), (tx + 1.6 * fs, ey)],
                                   [(ax_ + 0.55 * fs, ay + 0.1 * fs), (ax_, ay), (ax_ + 0.1 * fs, ay + 0.55 * fs)]]))
@@ -198,7 +199,7 @@ def elevation(R, opt):
                 js_str(2 * R.n_1) + "×Ø" + f0(R.d_0))
     if opt.poignees:
         autres = N(u.N_Ed) != 0
-        txtF = "VEd " + f0(N(u.V_Ed)) + (" +" if autres else "")
+        txtF = "VEd " + ES.saisie(N(u.V_Ed)) + (" +" if autres else "")
         wF = S.tw(txtF) + 0.5 * fs
         xF = (mx(x0 + (ln if notch else 0), xtete) + xE) / 2
         hitF = _rect(["hit"], -wF / 2, -1.05 * fs, wF, 1.42 * fs); hitF["rx"] = 0.2 * fs

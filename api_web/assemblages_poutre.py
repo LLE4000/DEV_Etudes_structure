@@ -261,7 +261,7 @@ def _sections_pa(u, R, el):
 
 def _parametres_pa(R):
     """Les paramètres retenus de l'écran Streamlit (plat_ame/ecran_resultats._parametres_retenus) — copie nommée."""
-    return [["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm"],
+    return [["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm"],
             ["Plat", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(R.u.nu_pl)],
             ["Excentricité z : face de l'âme porteuse → centre du groupe", F(R.zeff, 1) + " mm"],
             ["Moment d'excentricité MS = VEd·z + |MEd|", F(R.M_S, 2) + " kNm"],
@@ -272,7 +272,7 @@ def _parametres_pa(R):
             ["Pince e2 du plat (bord libre)", F(R.e2_p, 1) + " mm"],
             ["Pince e1,b dans l'âme secondaire", F(R.e1b_S, 1) + " mm"],
             ["Pince basse du plat", F(R.e1bot, 1) + " mm"],
-            ["Gorge de pleine résistance recommandée", F(R.a_plein, 1) + " mm (a = " + F(R.a_w, 0) + " mm)"]]
+            ["Gorge de pleine résistance recommandée", F(R.a_plein, 1) + " mm (a = " + C.saisie(R.a_w) + " mm)"]]
 
 
 def _piece_pa(R, u, grp):
@@ -339,9 +339,9 @@ def _sections_dc(u, R, el):
 
 def _parametres_dc(R):
     """Les paramètres retenus de l'écran Streamlit (doubles_cornieres/ecran_resultats._parametres_retenus)."""
-    return [["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm"],
-            ["Cornières", R.corn_txt + " – aile A " + F(R.b_A, 0) + ", aile B " + F(R.b_B, 0) + ", tc " + F(R.t_C, 0) + ", rc " + F(R.r_C, 0) + " mm"],
-            ["Hauteur des cornières hc", F(R.L_C, 0) + " mm" + ("" if R.rec_L else " (hc < 0,6·h : recommandation MSB Part 5 §4.1 non respectée)")],
+    return [["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm"],
+            ["Cornières", R.corn_txt + " – aile A " + C.saisie(R.b_A) + ", aile B " + C.saisie(R.b_B) + ", tc " + C.saisie(R.t_C) + ", rc " + C.saisie(R.r_C) + " mm"],
+            ["Hauteur des cornières hc", C.saisie(R.L_C) + " mm" + ("" if R.rec_L else " (hc < 0,6·h : recommandation MSB Part 5 §4.1 non respectée)")],
             ["Excentricité z : face de l'âme porteuse → centre du groupe S " + ("" if R.bolt_S else "(cordons)"), F(R.zeff, 1) + " mm"],
             ["Moment d'excentricité MS = VEd·z + |MEd|", F(R.M_S, 2) + " kNm"],
             ["Modèle du groupe S", R.mod_S], ["Modèle du groupe P", R.mod_P],
@@ -436,17 +436,17 @@ def _sections_pb(u, R, el):
 
 def _parametres_pb(R):
     """Les paramètres retenus de l'écran Streamlit (platine_about/ecran_resultats._parametres_retenus)."""
-    g = [["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm – " + js_str(R.n_1) + " rangées × 2 files"],
+    g = [["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm – " + js_str(R.n_1) + " rangées × 2 files"],
          ["Platine", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(R.u.nu_pl)],
          ["Modèle", R.mod],
          ["Groupe de boulons : branche retenue", R.branche_g + " = " + F(R.FRd_g, 1) + " kN"],
          ["Effort par boulon Fv,Ed = VEd/n", F(R.Fv_Ed, 2) + " kN"],
          ["Pince latérale e2 = (bp − p3)/2", F(R.e_2, 1) + " mm"],
          ["Pinces verticales e1 (haut) / e1' (bas)", F(R.e_1, 1) + " / " + F(R.e1bot, 1) + " mm"],
-         ["Entraxe minimal des files (rondelle hors cordon)", F(R.p3_min, 1) + " mm (p3 = " + F(R.p_3, 0) + " mm)"],
+         ["Entraxe minimal des files (rondelle hors cordon)", F(R.p3_min, 1) + " mm (p3 = " + C.saisie(R.p_3) + " mm)"],
          ["hp ≥ 1,36·p3 (flexion de la platine négligeable)", ("oui" if R.hp_136 else "non") + " → k bloc = " + F(R.k_bloc, 1)],
-         ["Ductilité : tp,max = 0,36·d·√(fub/fy)", F(R.tp_max, 1) + " mm (tp = " + F(R.t_p, 0) + " mm)"],
-         ["Gorge de pleine résistance recommandée", F(R.k_plein, 3) + "·tw = " + F(R.a_plein, 1) + " mm (a = " + F(R.a_w, 1) + " mm)"]]
+         ["Ductilité : tp,max = 0,36·d·√(fub/fy)", F(R.tp_max, 1) + " mm (tp = " + C.saisie(R.t_p) + " mm)"],
+         ["Gorge de pleine résistance recommandée", F(R.k_plein, 3) + "·tw = " + F(R.a_plein, 1) + " mm (a = " + C.saisie(R.a_w, 1) + " mm)"]]
     if N(R.u.N_Ed) > 0:
         g += [["Tronçon en T : m / n / ew", F(R.m_T, 1) + " / " + F(R.nT, 1) + " / " + F(R.ew_T, 2) + " mm"],
               ["Tronçon en T : Σleff", F(R.leff_T, 0) + " mm"]]

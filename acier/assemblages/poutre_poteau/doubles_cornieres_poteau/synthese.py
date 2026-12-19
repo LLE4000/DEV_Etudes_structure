@@ -83,9 +83,9 @@ def taux_par_element(R):
     return out
 
 
-def ed_rd(c):
-    nd = 3 if c.unit == "-" else 1
-    return F(c.Ed, nd), F(c.Rd, nd), ("" if c.unit == "-" else c.unit)
+# (lot DH, étape 4, P8 — R10) « Ed / Rd unité » : l'écriture UNIQUE des huit types, l'Ed tel que saisi quand le moteur
+# le nomme saisi (``acier/assemblages/ed_saisi.py``)
+from acier.assemblages.ed_saisi import ed_rd  # noqa: E402,F401
 
 
 def lignes(R, cle):

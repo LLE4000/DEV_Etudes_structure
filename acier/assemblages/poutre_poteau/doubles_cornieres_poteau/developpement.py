@@ -20,6 +20,7 @@ from acier.note_a3.developpement import Sub, Texte, fmt
 from acier.assemblages import developpement_briques as B
 from acier.assemblages.developpement_briques import gamma_net
 from acier.assemblages.poutre_poutre.doubles_cornieres import developpement as FAMILLE
+from acier.assemblages import ed_saisi as ES
 
 S3 = math.sqrt(3)
 
@@ -170,8 +171,8 @@ def _bvT_S(R, c):
               Sub("FRd,u", "min(Fv, FbS, FbB)", dict(Fv=("2·Fv,Rd,u", 2 * R.Fv_Rd_u), FbS=("Fb,hor,u (âme)", R.FbT_S),
                                                      FbB=("2·Fb,hor,u (ailes B)", R.FbT_B)), c.Rd, "kN"),
               Sub("NEd/n", "N/n", dict(N=("NEd", R.N_ty), n=("n", R.n_S)), c.Ed, "kN")]
-    ou = ("Chaînage : la force NEd = " + F(R.N_ty, 1) + " kN, seule, dans le plan de l'âme portée — elle cisaille les "
-          + str(R.n_S) + " boulons S (2 plans) et les appuie à l'horizontale (γMu = " + F(u.g_Mu, 2) + ")")
+    ou = ("Chaînage : la force NEd = " + ES.selon(R.N_ty, R.u.N_Ed, 1) + " kN, seule, dans le plan de l'âme portée — elle cisaille les "
+          + str(R.n_S) + " boulons S (2 plans) et les appuie à l'horizontale (γMu = " + ES.saisie(u.g_Mu, 2) + ")")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Par boulon", "NEd/n", "FRd,u"))
 
 
@@ -244,7 +245,7 @@ def _wt(R, c):
               Sub("fvw,u", "fu/(sqrt(3)*bw*gMu)", dict(fu=("fu", R["fuw_" + X]), bw=("βw", R["bww_" + X]), gMu=("γMu", u.g_Mu)),
                   fvwu, "N/mm²", 1),
               Sub("Fw,Rd,u", "fvwu*a", dict(fvwu=("fvw,u", fvwu), a=("a", u["a_" + X])), c.Rd, "N/mm")]
-    ou = "Chaînage : la force NEd = " + F(R.N_ty, 1) + " kN, seule, sur les cordons " + X + " (γMu)"
+    ou = "Chaînage : la force NEd = " + ES.selon(R.N_ty, R.u.N_Ed, 1) + " kN, seule, sur les cordons " + X + " (γMu)"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Cordons", "qt", "Fw,Rd,u"))
 
 

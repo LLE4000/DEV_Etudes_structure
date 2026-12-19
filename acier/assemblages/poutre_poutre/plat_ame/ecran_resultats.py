@@ -24,6 +24,7 @@ from .benchmark import SRC, NOCOVER
 from .methode import METHODE
 from .ecran_saisie import D, PREFIXE, K, LIBELLE, AIDES
 from .schemas import CLE_PAR_COTE
+from acier.assemblages import ed_saisi as ES
 
 ONGLETS = ("Vérifications", "Prédim", "Note", "Benchmark", "Méthode")
 NIVEAUX_ECRAN = ("Vue simple", "Édition", "Cotations complètes")
@@ -217,7 +218,7 @@ def _tableau_33(R):
 
 
 def _parametres_retenus(R):
-    g = [["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm"],
+    g = [["Boulon retenu", R.boulon + " – d0 = " + ES.saisie(R.d_0, 0) + " mm"],
          ["Plat", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(R.u.nu_pl)],
          ["Excentricité z : face de l'âme porteuse → centre du groupe", F(R.zeff, 1) + " mm"],
          ["Moment d'excentricité MS = VEd·z + |MEd|", F(R.M_S, 2) + " kNm"],
@@ -228,7 +229,7 @@ def _parametres_retenus(R):
          ["Pince e2 du plat (bord libre)", F(R.e2_p, 1) + " mm"],
          ["Pince e1,b dans l'âme secondaire", F(R.e1b_S, 1) + " mm"],
          ["Pince basse du plat", F(R.e1bot, 1) + " mm"],
-         ["Gorge de pleine résistance recommandée", F(R.a_plein, 1) + " mm (a = " + F(R.a_w, 0) + " mm)"]]
+         ["Gorge de pleine résistance recommandée", F(R.a_plein, 1) + " mm (a = " + ES.saisie(R.a_w, 0) + " mm)"]]
     with st.expander("Paramètres retenus"):
         st.markdown(tableau_md(["Paramètre", "Valeur"], g))
 

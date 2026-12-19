@@ -49,6 +49,7 @@ la case qui l'emploie) :
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
+from acier import ecriture as EC
 from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Sub, Texte
 from acier.substitution import terme
@@ -278,7 +279,10 @@ def _donnees(g: Groupe, R) -> List[tuple]:
             out.append((sym, f"{sym} = {sources[sym]}"))
             continue
         un = D.unite(un or "")
-        txt = terme(val)
+        # (lot DH, étape 4, K5.3a) la réaction R, une SAISIE, s'écrit telle que saisie dans les données d'un tableau
+        # (« R = 35,125 kN » ; quatre chiffres significatifs écrivaient « 35,13 ») ; ses SUBSTITUTIONS gardent la règle
+        # des formules (EFFORTS_SUBSTITUES de tests/test_saisies_relues.py)
+        txt = terme(("R", x, EC.decimales(x, 0, 3)) if sym == "R" else val)
         if sym == "b" and x == L:
             out.append((sym, f"b = L = {txt} {un}".rstrip()))
         elif sym == "sc" and _contact(ln, R) == x:

@@ -1488,12 +1488,20 @@ def piece_txt(u: Dict, X: str) -> str:
 
 
 def bande_efforts(u: Dict) -> List:
-    """La bande des efforts de l'en-tête d'une vue : V_Ed toujours, N_Ed, H_Ed et M_Ed quand ils sont saisis non nuls."""
+    """La bande des efforts de l'en-tête d'une vue : V_Ed toujours, N_Ed, H_Ed et M_Ed quand ils sont saisis non nuls —
+    chacun écrit TEL QUE SAISI (``effort_saisi``)."""
     out = []
     for cle, s, un in EFFORTS_BANDE:
         if cle in u and (cle == "V_Ed" or _nombre(u.get(cle))):
-            out.append((s, "Ed", _nombre(u.get(cle)), un))
+            out.append((s, "Ed", effort_saisi(u.get(cle)), un))
     return out
+
+
+def effort_saisi(v) -> str:
+    """Un effort SAISI dans la bande de l'en-tête des vues (les huit types) : écrit tel que saisi, une décimale au moins
+    (``commun.saisie`` : « 125,0 », « 200,125 » — une décimale écrivait « 200,1 » ; lot DH, étape 4, K5.3a), passé à la
+    bande comme un texte déjà écrit (``etabli_compact.entete``)."""
+    return C.saisie(_nombre(v), 1)
 
 
 def _nombre(v) -> float:

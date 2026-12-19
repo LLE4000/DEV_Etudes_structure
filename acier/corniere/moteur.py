@@ -755,7 +755,27 @@ def _calcul(ctx: Dict, verifs: List[Dict], anc: Dict, geo: Dict) -> List[Dict]:
     if anc["pression_support"] is not None:
         fa.append(_f("pression_support", "p_support", [("C", st["H"], "kN"), ("L", c["L"], "mm")], anc["pression_support"], "N/mm"))
     blocs.append(_bloc("ancrages", "Ancrages · efforts par ancrage", anc["combinaison_N"], fa))
+    _nommer_saisies(blocs, c, anc)
     return blocs
+
+
+# (lot DH, étape 4, P8 — K5.3a, décision D7 a de la vérification du plan ; décision du bureau du 19/12/2026) Le moteur NOMME
+# les termes d'une formule qui SONT une saisie (``termes[i]["saisi"]``) : l'écran les écrit tels que saisis (« R / n =
+# 35,125 / 3 » ; ``round()`` de Python écrivait « 35,12 » — l'arrondi au pair —, quand le dessin et la note écrivaient
+# « 35,13 » : une substitution montrait un effort PLUS PETIT que la saisie), un nombre calculé par l'arrondi du moteur. Un
+# terme est une saisie par son symbole — la réaction, les positions et leurs jeux, la longueur, l'ancrage, le coefficient,
+# les dimensions de la section (du catalogue ou saisies) — ; R_ELU et u_V seulement quand ils sont saisis (vides : 1,5·R
+# et e/2, calculés).
+TERMES_SAISIS = frozenset(("R", "X", "Y", "L", "d", "n", "coef", "jeu", "a", "Δx", "Δy", "Xj", "Yj", "e", "r", "haut",
+                           "y_c", "c"))
+
+
+def _nommer_saisies(blocs: List[Dict], c: Dict, anc: Dict) -> None:
+    saisis = TERMES_SAISIS | ({"R_ELU"} if not anc["R_ELU_auto"] else set()) | ({"u_V"} if c.get("uV") is not None else set())
+    for b in blocs:
+        for f in b["formules"]:
+            for t in f["termes"]:
+                t["saisi"] = t["symbole"] in saisis
 
 
 # ------------------------------------------------------------------ hypothèses, avertissements
@@ -795,7 +815,10 @@ def _hypotheses(ctx: Dict, anc: Dict, geo: Dict) -> List[str]:
     if ctx["etat"] == ELS:
         h.append("R_ELU = 1,5·R (auto)." if anc["R_ELU_auto"] else f"R_ELU = {E._g(anc['R_ELU'])} kN (saisie).")
     h.append(f"Ancrages : {c['n']} × {E.LIBELLES_TYPE_ANCRAGE[c['type_ancrage']]} Ø{E._g(c['d'])}, profondeur {E._g(c['profondeur'])} mm, "
-             f"entraxe {E._f(anc['entraxe'])} mm{' (L/n)' if c['entraxe'] is None else ''}, e₁ = {E._f(anc['distance_bout'])} mm au bout, "
+             # (lot DH, étape 4, K5.3a) l'entraxe SAISI tel que saisi (``_g``, l'écrivain des saisies du module : « 100,125 » ;
+             # « _f » écrivait « 100,1 ») ; L/n, calculé, au dixième
+             f"entraxe {E._f(anc['entraxe']) if c['entraxe'] is None else E._g(anc['entraxe'])} mm{' (L/n)' if c['entraxe'] is None else ''}, "
+             f"e₁ = {E._f(anc['distance_bout'])} mm au bout, "
              f"{E.LIBELLES_RONDELLES[c['rondelles']]} ; support : {E.LIBELLES_SUPPORT[c['support']]}"
              + (f" ({E._g(c['support_haut'])} mm au-dessus et {E._g(c['support_bas'])} mm au-dessous de la face extérieure de l'aile horizontale)."
                 if c["support"] == POUTRE else "."))

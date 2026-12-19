@@ -24,6 +24,7 @@ from acier.assemblages import sci as SCI
 from acier.js import AttrDict, N, dv, mn, js_round, js_str
 from acier.formats import F, f0
 from acier.resultats import Alerte, Pince
+from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from . import modele as MO
 from . import verifs as VE
@@ -88,6 +89,16 @@ def _groupe_ame(u, R, perso, materiau):
 # =========================================================================
 #  compute
 # =========================================================================
+# (lot DH, étape 4, P8 — R10 ; décision du bureau du 19/12/2026) les vérifications dont l'Ed EST un effort SAISI : le
+# moteur les NOMME (``acier/assemblages/ed_saisi.py``), l'écran et la note écrivent cet Ed tel que saisi
+# (le joint par éclisses : l'effort tranchant |V| de la combinaison qui gouverne la vérification — âme, éclisses d'âme)
+def _v_du_cas(R, c):
+    return next((x.V for x in R.cas if x.nom == R.cas_de.get(c.key)), None)
+
+
+ED_SAISIS = {k: _v_du_cas for k in ("ecg", "ecn", "avn")}
+
+
 def compute(u0=None, materiau=None):
     """Calcul complet pour les saisies ``u0`` (clés absentes → défauts). ``materiau`` : la fonction (nom, t) → acier
     qui remplace la table du site (le matériau d'un exemple publié) ; None : f_y et f_u selon l'épaisseur de chaque
@@ -160,6 +171,7 @@ def compute(u0=None, materiau=None):
     # ---- résistance du joint en flexion simple et classement (EN 1993-1-8 §5.2.3)
     _classement(R, K)
     # ---- synthèse
+    ES.nommer(R, ED_SAISIS)
     act = [c for c in R.checks if c.active]
     R.gov = max(act, key=lambda c: c.eta) if act else None
     R.eta_max = R.gov.eta if R.gov else 0

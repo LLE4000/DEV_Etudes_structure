@@ -34,6 +34,7 @@ from acier.js import N
 from acier.bibliotheques import PERSO
 from . import schemas, texte
 from .moteur import GROUPES_VERIF
+from acier.assemblages import ed_saisi as ES
 
 TITRE_ASSEMBLAGE = "Assemblage poutre–poutre"
 SOUS_TITRE = "Doubles cornières d'âme"
@@ -235,7 +236,8 @@ def dessinateur(R):
 def _prof_txt(R, X):
     u = R.u
     if u["prof_" + X] == PERSO:
-        return "h " + F(R["h_" + X], 0) + " b " + F(R["b_" + X], 0) + " tw " + F(R["tw_" + X], 1) + " tf " + F(R["tf_" + X], 1)
+        return ("h " + ES.saisie(R["h_" + X], 0) + " b " + ES.saisie(R["b_" + X], 0) + " tw " + ES.saisie(R["tw_" + X], 1)
+                + " tf " + ES.saisie(R["tf_" + X], 1))
     return u["prof_" + X]
 
 
@@ -252,10 +254,10 @@ def _blocs_synthese(R):
         profs.append(("Grugeage", None, "aucun", ""))
     profs.append(("Jeu / décalage", None, F(N(u.g_h), 0) + " / " + F(N(u.d_top), 0), "mm"))
     att = [("Cornières", None, "2 × " + R.corn_txt, ""),
-           ("Longueur", "L_c", F(R.L_C, 0), "mm"),
+           ("Longueur", "L_c", ES.saisie(R.L_C, 0), "mm"),
            ("Dessus des cornières", "z_c", F(N(u.z_C), 0), "mm")]
     if R.bolt_S or R.bolt_P:
-        att.append(("Boulons", None, f"{R.boulon} cl. {u.classe} cat. {u.cat} – d0 {F(R.d_0, 0)}", "mm"))
+        att.append(("Boulons", None, f"{R.boulon} cl. {u.classe} cat. {u.cat} – d0 {ES.saisie(R.d_0, 0)}", "mm"))
     if R.bolt_S:
         att.append(("Groupe S", None, f"{R.n1_S} × {R.n2_S} – p1 {F(R.p1_S, 0)} / e1 {F(R.e1_S, 0)}", "mm"))
     else:
@@ -341,10 +343,10 @@ def _blocs_developpement(R):
              ("Taux maximal", None, pct(R.eta_max, 1), ""),
              ("Géométrie", None, "valide" if R.geo_ok else "NON VALIDE", ""),
              ("Tableau 3.3", None, "conforme" if R.dist_ok else "NON CONFORME", "")]
-    params = [("Boulon retenu", None, R.boulon + " – d0 " + F(R.d_0, 0), "mm"),
+    params = [("Boulon retenu", None, R.boulon + " – d0 " + ES.saisie(R.d_0, 0), "mm"),
               ("Cornières", None, R.corn_txt, ""),
-              ("Ailes A / B, tc, rc", None, F(R.b_A, 0) + " / " + F(R.b_B, 0) + ", " + F(R.t_C, 0) + ", " + F(R.r_C, 0), "mm"),
-              ("Longueur des cornières", "L_c", F(R.L_C, 0) + ("" if R.rec_L else " (< 0,6 h)"), "mm"),
+              ("Ailes A / B, tc, rc", None, ES.saisie(R.b_A, 0) + " / " + ES.saisie(R.b_B, 0) + ", " + ES.saisie(R.t_C, 0) + ", " + ES.saisie(R.r_C, 0), "mm"),
+              ("Longueur des cornières", "L_c", ES.saisie(R.L_C, 0) + ("" if R.rec_L else " (< 0,6 h)"), "mm"),
               ("Excentricité", "z", F(R.zeff, 1), "mm"),
               ("Moment d'excentricité", "M_S", F(R.M_S, 2), "kNm"),
               ("Moment par groupe P", "M_P", F(R.M_P, 2), "kNm"),

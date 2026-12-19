@@ -322,6 +322,9 @@ ETATS = {
     "A sur poutre 160 au-dessus / 120 au-dessous": etat_avec(support=EN.POUTRE, support_haut=160.0, support_bas=120.0),
     "B sur poutre (150/150)": etat_B(support=EN.POUTRE),
     "entraxe saisi s = 80": etat_avec(entraxe=80.0),
+    # (lot DH, étape 4, K5.3a — décision D7 a) une réaction NON RONDE : round() de Python l'écrivait « 35,12 » dans les
+    # substitutions, un effort plus petit que la saisie
+    "R saisie 35,125 kN": etat_avec(R=35.125),
     "boulons traversants, deux rondelles, profondeur 200": etat_avec(type_ancrage="traversant", rondelles=2, profondeur=200.0),
     "chevilles chimiques, profondeur 120, sans rondelle": etat_avec(type_ancrage="chimique", profondeur=120.0, rondelles=0),
 }
@@ -353,6 +356,15 @@ def noms_longs(mod):
 chk(f"les en-têtes des blocs (titre + état ≤ {BUDGET_ENTETE} caractères) et les noms des lignes (≤ {BUDGET_NOM}) tiennent dans la colonne du résultat, "
     f"sur les {len(ETATS)} états", not noms_longs(K), noms_longs(K)[:4])
 
+def ecrit_r_saisi(mod):
+    """Les substitutions de l'écran écrivent-elles R = 35,125 telle que saisie (jamais « 35,12 », l'arrondi au pair de
+    round(), ni « 35,13 ») ? (lot DH, étape 4, K5.3a)"""
+    t = json.dumps(resultat_module(mod, ETATS["R saisie 35,125 kN"]), ensure_ascii=False)
+    return "35,125 × " in t and "35,12 × " not in t and "35,13 × " not in t
+
+
+chk("R = 35,125 kN : chaque substitution de l'écran écrit la saisie telle que saisie (« 35,125 × (75 + 10) ») — round() de Python "
+    "écrivait « 35,12 », un effort plus petit que la saisie (K5.3a, D7 a)", ecrit_r_saisi(K))
 cc = MO.verifier(ETATS["cas de contrôle du classeur (R = 42,76, sans jeu, R_ELU = 68,9)"]["cornieres"][0])
 chk("le cas de contrôle du classeur : 88,86 % en section 3, une seule combinaison, affiché « 88,9 % »",
     abs(cc["taux_max"] - 0.888621) < 1e-5 and len(cc["combinaisons"]) == 1 and "88,9" in resultat_module(K, ETATS["cas de contrôle du classeur (R = 42,76, sans jeu, R_ELU = 68,9)"])["resultat"],
@@ -778,6 +790,10 @@ def rouge(fn):
 
 E_DEF, E_B, E_GD = ETATS["A historique (défauts)"], ETATS["B (toujours l'équilibre)"], ETATS["garde rouge (Y = 40, sans jeu, Ø10)"]
 MUTATIONS = [
+    # (lot DH, étape 4, K5.3a, D7 a) round() de Python remis dans ``_v`` : R 35,125 s'écrit « 35,12 » → rouge
+    ("une saisie substituée arrondie au pair par round() (35,125 → « 35,12 »)",
+     "s = C.nb(x) if saisi else C.nb(x, 1 if a >= 100 else (2 if a >= 10 else 4))",
+     "n = 1 if a >= 100 else (2 if a >= 10 else 4)\n    s = C.nb(round(x, n), n)", lambda m: not ecrit_r_saisi(m)),
     ("le drapeau v1 ne retombe plus quand la charge est ressaisie",
      'if k in RESSAISIE and c.get("v1"):', 'if False and c.get("v1"):',
      lambda m: (lambda e: (m.modifier(e, ["R"], "20") or True) and e["cornieres"][0]["v1"] is True)(m.normaliser(copy.deepcopy(K.NOTE_V1)))),
@@ -832,7 +848,7 @@ MUTATIONS = [
      'C.num(["entraxe"], c["entraxe"], "mm"', 'C.num(["entraxe"], None, "mm"',
      lambda m: 'value="80"' not in m.resultat(m.normaliser(copy.deepcopy(ETATS["entraxe saisi s = 80"])))["donnees"]),
     ("les positions ne disent plus l'entraxe",
-     "· s = {C.nb(round(anc['entraxe'], 2), 2)}{' (L/n)' if g['entraxe_auto'] else ' (saisi)'} · ", "· ",
+     "· s = {_entraxe(res)}{' (L/n)' if g['entraxe_auto'] else ' (saisi)'} · ", "· ",
      lambda m: controle_resultat(m, ETATS["entraxe saisi s = 80"], "")),
     ("les bords de la poutre ne sont plus affichés",
      '        if inf["cle"] in ("autre_mode", "L_eff"):\n            continue\n        val = f"{_n(inf[\'valeur\'], inf[\'unite\'])} {inf[\'unite\']}".strip()',

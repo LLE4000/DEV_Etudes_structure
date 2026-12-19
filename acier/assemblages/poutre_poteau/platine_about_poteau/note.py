@@ -31,6 +31,7 @@ from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, S
 from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from ...poutre_poutre.plat_ame.note import Note as NoteFamille, _prof
 from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
+from acier.assemblages import ed_saisi as ES
 
 A4L = landscape(A4)
 
@@ -47,11 +48,11 @@ def lignes_entete(R):
           + "    |    Poutre portée " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
           + (" · semelles recoupées" if R.ame and N(u.rec_S) > 0 else "")
           + "    |    Platine " + nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl)
-    l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + F(R.d_0, 0)
+    l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
           + (" surdim." if u.trou != "Normal" else "")
-          + "    |    Groupe " + js_str(R.n_1) + " × 2 (p3 " + F(R.p_3, 0) + ", 1 plan)"
-          + "    |    Soudure double a " + F(R.a_w, 1).replace(",0", ""))
-    l3 = ("VEd " + F(u.V_Ed, 1) + " kN    |    NEd " + F(u.N_Ed, 1) + " kN"
+          + "    |    Groupe " + js_str(R.n_1) + " × 2 (p3 " + ES.saisie(R.p_3, 0) + ", 1 plan)"
+          + "    |    Soudure double a " + ES.saisie(R.a_w, 1).replace(",0", ""))
+    l3 = ("VEd " + ES.saisie(u.V_Ed, 1) + " kN    |    NEd " + ES.saisie(u.N_Ed, 1) + " kN"
           + ((" (" + str(u.nat_N) + ")") if N(u.N_Ed) > 0 else ""))
     return l1, l2, l3
 
@@ -112,12 +113,12 @@ def segments_hypotheses(R):
     seg.append(("cordons sur hp − 2a (§4.5.1, §4.5.3.3), pleine résistance " + plein,
                 "cordons hp − 2a, pleine résistance " + plein,
                 "cordons hp − 2a, pleine résistance " + F(R.a_plein, 1) + " mm"))
-    suffixe = ((" · γM3 " + F(N(u.g_M3), 2) if u.cat != "A" else "")
-               + (" · γMu " + F(N(u.g_Mu), 2) if tying else ""))
-    g = " · γM2 " + F(N(u.g_M2), 2)
-    seg.append(tuple(f + suffixe for f in coefficients("γM0 " + F(N(u.g_M0), 2) + " (ANB)" + g,
+    suffixe = ((" · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else "")
+               + (" · γMu " + ES.saisie(N(u.g_Mu), 2) if tying else ""))
+    g = " · γM2 " + ES.saisie(N(u.g_M2), 2)
+    seg.append(tuple(f + suffixe for f in coefficients("γM0 " + ES.saisie(N(u.g_M0), 2) + " (ANB)" + g,
                                                       N(u.g_M2), N(u.g_M2n),
-                                                      tete_net="γM0 " + F(N(u.g_M0), 2) + g)))
+                                                      tete_net="γM0 " + ES.saisie(N(u.g_M0), 2) + g)))
     # L19 : la poutre grugée maintenue au déversement — en DERNIER : c'est lui que le kit raccourcit d'abord
     s_ = segment_maintien(R.cas_g > 0 and str(u.lt_ok) == "Oui")
     if s_:
@@ -179,9 +180,9 @@ class PlanPrincipePP(PlanPrincipe):
     def _cartouche(self, d, dnm):
         R, doc = self.R, self.doc
         u = R.u
-        fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + F(R.d_0, 0)
-               + " – " + js_str(R.n_1) + " × 2 (p3 " + F(R.p_3, 0) + ") · soudure double a "
-               + F(R.a_w, 1).replace(",0", ""))
+        fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0)
+               + " – " + js_str(R.n_1) + " × 2 (p3 " + ES.saisie(R.p_3, 0) + ") · soudure double a "
+               + ES.saisie(R.a_w, 1).replace(",0", ""))
         vis = "par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie"), u.id_red) if x)
         cases = [("ASSEMBLAGE", "Poutre–poteau – platine d'about",
@@ -189,8 +190,8 @@ class PlanPrincipePP(PlanPrincipe):
                  ("POTEAU · POUTRE", "P : " + _prof(R, "P") + " " + u.nu_P,
                   "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
                  ("PLATINE", nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl,
-                  "zp " + F(N(u.z_C), 0) + " mm"
-                  + (" · recoupe " + F(N(u.rec_S), 0) + " mm" if R.ame and N(u.rec_S) > 0 else ""), 0.155),
+                  "zp " + ES.saisie(N(u.z_C), 0) + " mm"
+                  + (" · recoupe " + ES.saisie(N(u.rec_S), 0) + " mm" if R.ame and N(u.rec_S) > 0 else ""), 0.155),
                  ("FIXATIONS", fix, vis, 0.245),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.095),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]

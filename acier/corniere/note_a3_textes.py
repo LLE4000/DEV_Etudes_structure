@@ -27,6 +27,7 @@ import re
 from types import SimpleNamespace
 
 from acier.formats import F, f0
+from acier.assemblages import ed_saisi as ES
 from acier.note_a3 import composer as CO
 from acier.note_a3 import recapitulatif as RC
 from acier.note_a3 import sans_taux as ST
@@ -98,27 +99,27 @@ def donnees(res):
     sec, g, anc, c, mat = res["section"], res["geometrie"], res["ancrages"], res["corniere"], res["materiau"]
     source = f"{sec['norme']}, {F(sec['masse'], 1)} kg/m" if sec["source"] == "catalogue" else f"saisie libre, {F(sec['masse'], 1)} kg/m"
     l1 = [f"Cornière {sec['designation']} {mat['nuance']} ({source})",
-          f"aile horizontale {f0(sec['larg'])} (aile {sec['aile_horizontale']} du nom) · verticale {f0(sec['haut'])}",
-          f"e = {f0(g['e'])} · r = {f0(g['r'])} mm"]
-    prof = (f"épaisseur traversée {f0(g['profondeur'])} mm" if g["type_ancrage"] == "traversant"
-            else f"hef = {f0(g['profondeur'])} mm")
+          f"aile horizontale {ES.saisie(sec['larg'])} (aile {sec['aile_horizontale']} du nom) · verticale {ES.saisie(sec['haut'])}",
+          f"e = {ES.saisie(g['e'])} · r = {ES.saisie(g['r'])} mm"]
+    prof = (f"épaisseur traversée {ES.saisie(g['profondeur'])} mm" if g["type_ancrage"] == "traversant"
+            else f"hef = {ES.saisie(g['profondeur'])} mm")
     rd = g["rondelle"]
     rondelles = {0: E.LIBELLES_RONDELLES[0],
                  1: f"une rondelle ISO 7089 (Ø{f0(rd['normale'][0])} × {f0(rd['normale'][1])})",
                  2: f"rondelle large ISO 7093-1 contre l'aile (Ø{f0(rd['large'][0])} × {f0(rd['large'][1])}), ISO 7089 sous "
                     f"l'écrou (Ø{f0(rd['normale'][0])} × {f0(rd['normale'][1])})"}[g["rondelles"]]
-    jy = f" ± {f0(c['dy'])}" if c["dy"] > 0 else ""
+    jy = f" ± {ES.saisie(c['dy'])}" if c["dy"] > 0 else ""
     if g["support"] == E.POUTRE:
-        support = (f"poutre en béton : {f0(g['support_haut'])} mm au-dessus, {f0(g['support_bas'])} mm au-dessous de la face "
+        support = (f"poutre en béton : {ES.saisie(g['support_haut'])} mm au-dessus, {ES.saisie(g['support_bas'])} mm au-dessous de la face "
                    "extérieure de l'aile horizontale")
     else:
         support = E.LIBELLES_SUPPORT[g["support"]]
-    l2 = [f"{anc['n']} × {E.LIBELLES_TYPE_ANCRAGE[g['type_ancrage']]} Ø{f0(anc['d'])} (trou d0 = {f0(anc['d0'])} mm) · {prof} · "
-          f"{rondelles}", f"Y = {f0(c['Y'])}{jy} mm",
-          f"s = {f0(anc['entraxe'])} mm ({'L/n' if g['entraxe_auto'] else 'saisi'}) · e1 = {f0(anc['distance_bout'])} mm", support]
-    jx = f" ± {f0(c['dx'])}" if c["dx"] > 0 else ""
-    l3 = [f"R = {F(res['efforts']['R'], 2)} kN ({mat['etat_limite']})", f"L = {f0(g['L'])} mm", f"X = {f0(c['X'])}{jx} mm",
-          f"a = {f0(g['a'])} mm" if g["a"] is not None else "a = L"]
+    l2 = [f"{anc['n']} × {E.LIBELLES_TYPE_ANCRAGE[g['type_ancrage']]} Ø{ES.saisie(anc['d'])} (trou d0 = {ES.saisie(anc['d0'])} mm) · {prof} · "
+          f"{rondelles}", f"Y = {ES.saisie(c['Y'])}{jy} mm",
+          f"s = {f0(anc['entraxe']) if g['entraxe_auto'] else ES.saisie(anc['entraxe'])} mm ({'L/n' if g['entraxe_auto'] else 'saisi'}) · e1 = {f0(anc['distance_bout'])} mm", support]
+    jx = f" ± {ES.saisie(c['dx'])}" if c["dx"] > 0 else ""
+    l3 = [f"R = {ES.saisie(res['efforts']['R'], 2)} kN ({mat['etat_limite']})", f"L = {ES.saisie(g['L'])} mm", f"X = {ES.saisie(c['X'])}{jx} mm",
+          f"a = {ES.saisie(g['a'])} mm" if g["a"] is not None else "a = L"]
     return ["   |   ".join(x) for x in (l1, l2, l3)]
 
 
@@ -233,7 +234,7 @@ def ligne_recap(res, sans):
     return RC.Element([res["corniere"].get("nom") or "Cornière", f"{res['section']['designation']} {res['materiau']['nuance']}",
                        f"Configuration {res['configuration']} · {E.LIBELLES_MODE[res['mode']]} · {res['materiau']['etat_limite']}"],
                       None if sans else pct_vu(res["taux_max"], v_gov["ok"]), libelle, cle,
-                      f"R = {F(res['efforts']['R'], 2)} kN ({res['materiau']['etat_limite']}) · L = {f0(g['L'])} mm",
+                      f"R = {ES.saisie(res['efforts']['R'], 2)} kN ({res['materiau']['etat_limite']}) · L = {ES.saisie(g['L'])} mm",
                       f"{gv['nom']} · {gv['combinaison']['libelle']}")
 
 

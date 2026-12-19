@@ -26,6 +26,7 @@ from .benchmark import SRC, NOCOVER
 from .methode import METHODE
 from .ecran_saisie import (D, PREFIXE, K, LIBELLE, AIDES, COTES_ORDRE, description)
 from .manuel.schemas import CLE_PAR_COTE as CLE_PAR_COTE_MANUEL
+from acier.assemblages import ed_saisi as ES
 
 ONGLETS = ("Vérifications", "Répartition", "Note", "Benchmark", "Méthode")
 NIVEAUX_ECRAN = ("Vue simple", "Édition", "Cotations complètes")
@@ -88,7 +89,7 @@ def bloc_platine(R):
     pire = max(("c", "N", "M", "T"), key=lambda k: P["t_" + k])
     req = "∞ (aucune épaisseur ne suffit : agrandir la platine ou les tiges)" if c.Ed == float("inf") else F(c.Ed, 1) + " mm"
     bloc_statut_ligne("ok" if c.ok else "nok",
-                      "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + F(u.tp_u, 0) + " mm",
+                      "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + ES.saisie(u.tp_u, 0) + " mm",
                       "— " + pct(c.eta, 1) + " · critère : " + crit[pire] + " · fy = " + F(R.fy_p, 0) + " MPa (épaisseur retenue)",
                       [(crit[k], P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9)
                        for k in ("c", "N", "M", "T")])
@@ -372,7 +373,7 @@ def onglet_repartition(R):
         lignes = []
         for t in R.tiges:
             tendue = t["T"] > 1e-6
-            lignes.append([F(t["x"], 0) + " ; " + F(t["y"], 0), t["classe"], rangee_lisible(t.get("rangee", "—")),
+            lignes.append([ES.saisie(t["x"], 0) + " ; " + ES.saisie(t["y"], 0), t["classe"], rangee_lisible(t.get("rangee", "—")),
                            F(t["T"], 1) if tendue else "0", F(t["FT_Rd"] / 1e3, 1),
                            taux_html(t["T"] / (t["FT_Rd"] / 1e3), t["T"] <= t["FT_Rd"] / 1e3 + 1e-9) if tendue and t["FT_Rd"] > 0 else "—",
                            F(t["V_ec3"], 1) + " / " + F(t["V_en"], 1)])

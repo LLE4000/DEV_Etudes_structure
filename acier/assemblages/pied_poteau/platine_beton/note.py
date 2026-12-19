@@ -31,6 +31,7 @@ from .notation import LEGENDE_REFERENCES, ligne_alerte, ref_courte, rangee_lisib
 from ...poutre_poutre.plat_ame import note as _np
 from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
 from ...poutre_poutre.doubles_cornieres.rapport import peindre
+from acier.assemblages import ed_saisi as ES
 
 A4L = landscape(A4)
 M = _np.M
@@ -52,12 +53,12 @@ def lignes_entete(R):
           + str(u.beton) + (" fissuré" if u.fiss == OUI else " non fissuré"))
     l2 = ("Tiges " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " (" + js_str(int(u.n_ax)) + " files × "
           + js_str(int(u.n_ay)) + " rangées, " + nb(N(u.w_x)) + " × " + nb(N(u.w_y)) + ") · "
-          + ancrage_txt(u, True) + " · hef " + F(u.hef, 0)
-          + "    |    Mortier " + F(u.t_g, 0) + " mm, " + F(u.f_g, 0) + " MPa"
-          + "    |    Cordons a " + F(u.a_w, 1).replace(",0", ""))
-    l3 = ("NEd " + F(u.N_Ed, 1) + " kN    |    Mx,Ed " + F(u.Mx_Ed, 1) + " kNm    |    My,Ed " + F(u.My_Ed, 1)
-          + " kNm    |    Vx,Ed " + F(u.Vx_Ed, 1) + " kN    |    Vy,Ed " + F(u.Vy_Ed, 1) + " kN"
-          + ("    |    TEd " + F(u.T_Ed, 2) + " kNm" if N(u.T_Ed) else ""))
+          + ancrage_txt(u, True) + " · hef " + ES.saisie(u.hef, 0)
+          + "    |    Mortier " + ES.saisie(u.t_g, 0) + " mm, " + ES.saisie(u.f_g, 0) + " MPa"
+          + "    |    Cordons a " + ES.saisie(u.a_w, 0))
+    l3 = ("NEd " + ES.saisie(u.N_Ed, 1) + " kN    |    Mx,Ed " + ES.saisie(u.Mx_Ed, 1) + " kNm    |    My,Ed " + ES.saisie(u.My_Ed, 1)
+          + " kNm    |    Vx,Ed " + ES.saisie(u.Vx_Ed, 1) + " kN    |    Vy,Ed " + ES.saisie(u.Vy_Ed, 1) + " kN"
+          + ("    |    TEd " + ES.saisie(u.T_Ed, 2) + " kNm" if N(u.T_Ed) else ""))
     return l1, l2, l3
 
 
@@ -85,8 +86,8 @@ def segments_hypotheses(R):
             "platine rigide, ΣT = " + F(R.T_tot, 0) + " kN",
             "verdict niveau 1",
             tiges,
-            "γM0 " + F(N(u.g_M0), 2) + " · γM2 " + F(N(u.g_M2), 2) + " · γc " + F(N(u.g_c), 2) + " · γMc "
-            + F(N(u.g_Mc), 2)]
+            "γM0 " + ES.saisie(N(u.g_M0), 2) + " · γM2 " + ES.saisie(N(u.g_M2), 2) + " · γc " + ES.saisie(N(u.g_c), 2) + " · γMc "
+            + ES.saisie(N(u.g_Mc), 2)]
 
 
 def lignes_hypotheses(R):
@@ -166,7 +167,7 @@ class Note(_np.Note):
                             + " kNm, " + ("avec" if T["levier"] else "sans") + " effet de levier → FT,Rd = "
                             + F(T["FT_Rd"], 0) + " kN → tT = " + mm(P["t_T"]) + " mm")])
         lignes.append([("lab", "Épaisseur requise", "gov"),
-                       ("lab", "max(tc ; tN ; tM ; tT) = " + mm(P["t_req"]) + " mm pour tp = " + F(u.tp_u, 0) + " mm ("
+                       ("lab", "max(tc ; tN ; tM ; tT) = " + mm(P["t_req"]) + " mm pour tp = " + ES.saisie(u.tp_u, 0) + " mm ("
                         + pct(R.ck["tpq"].eta, 0) + ")", "gov")])
         NV = P["navier"]
         if NV["applicable"]:
@@ -257,7 +258,7 @@ class PlanPrincipePB(PlanPrincipe):
         u = R.u
         fix = ("Tiges " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " – trous Ø" + F(R.d0, 0)
                + " – " + js_str(int(u.n_ax)) + " × " + js_str(int(u.n_ay)) + " (" + nb(N(u.w_x)) + " × "
-               + nb(N(u.w_y)) + ") · " + ancrage_txt(u, True) + " · hef " + F(u.hef, 0))
+               + nb(N(u.w_y)) + ") · " + ancrage_txt(u, True) + " · hef " + ES.saisie(u.hef, 0))
         vis = "par tige : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
         # Le rédacteur saisi (id_red) est porté au cartouche — un champ saisi et jamais lu était un
         # défaut (charte du 31/10/2026, amendement 3) ; un champ vide n'est pas imprimé.
@@ -266,7 +267,7 @@ class PlanPrincipePB(PlanPrincipe):
                  ("POTEAU · MASSIF", R.nom_c + " " + str(u.nu_c),
                   "massif " + nb(N(u.bc_u)) + "×" + nb(N(u.lc_u)) + "×" + nb(N(u.hc_u)) + " " + str(u.beton), 0.165),
                  ("PLATINE", nb(N(u.bp_u)) + "×" + nb(N(u.lp_u)) + "×" + nb(N(u.tp_u)) + " " + str(u.nu_pl),
-                  "mortier " + F(u.t_g, 0) + " mm · cordons a " + F(u.a_w, 1).replace(",0", ""), 0.165),
+                  "mortier " + ES.saisie(u.t_g, 0) + " mm · cordons a " + ES.saisie(u.a_w, 0), 0.165),
                  ("TIGES D'ANCRAGE", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]

@@ -322,16 +322,19 @@ def _nu(x: Optional[float], unite: str) -> str:
     return C.qte(x, unite, _nd(x, DECIMALES.get(unite, 2)) if x is not None and DECIMALES.get(unite, 2) else 0) if unite else _n(x, unite)
 
 
-def _v(x: Optional[float], entre_barres: bool = False) -> str:
-    """Une VALEUR substituée dans une formule, écrite sans la dénaturer : 75 reste 75, 1,5 reste 1,5, 42,76 reste 42,76 ;
-    une grandeur calculée longue (236,666…) est arrondie à la précision d'usage ; un nombre négatif s'écrit avec le
-    vrai signe moins et entre parenthèses (il suit un signe) — sauf ``entre_barres`` : entre les barres d'une valeur
-    absolue, « |−2,7125| » et non « |(-2,7125)| » (audit du 28/11/2026, COR-E12 : la note l'écrivait déjà ainsi)."""
+def _v(x: Optional[float], entre_barres: bool = False, saisi: bool = False) -> str:
+    """Une VALEUR substituée dans une formule, écrite sans la dénaturer : une SAISIE que le moteur nomme (``saisi`` : le
+    terme porte ``saisi``) telle que saisie (``commun.nb`` : « 35,125 », jamais « 35,12 ») ; une grandeur calculée à la
+    précision d'usage (236,666… → « 236,7 »), arrondie par la règle des moteurs — demi vers l'extérieur, ``commun.nb`` —,
+    jamais par ``round()`` de Python, qui arrondit au pair (35,125 → « 35,12 » : la substitution montrait un effort plus
+    petit que la saisie, quand le dessin et la note écrivaient « 35,13 » ; lot DH, étape 4, K5.3a, décision D7 a) ; un
+    nombre négatif s'écrit avec le vrai signe moins et entre parenthèses (il suit un signe) — sauf ``entre_barres`` : entre
+    les barres d'une valeur absolue, « |−2,7125| » et non « |(-2,7125)| » (audit du 28/11/2026, COR-E12 : la note
+    l'écrivait déjà ainsi)."""
     if x is None:
         return "—"
     a = abs(x)
-    s = C.nb(round(x, 1), 1) if a >= 100 else (C.nb(round(x, 2), 2) if a >= 10 else C.nb(round(x, 4), 4))
-    s = s.replace("-", "−")
+    s = C.nb(x) if saisi else C.nb(x, 1 if a >= 100 else (2 if a >= 10 else 4))
     return f"({s})" if x < 0 and not entre_barres else s
 
 
@@ -379,14 +382,15 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
     """Une formule du moteur → « symbole (cellule) = expression = valeurs substituées = résultat » ; ``syms`` : le
     symbole des limites dans l'état limite (``_syms``), appliqué au symbole et à l'expression, jamais aux valeurs."""
     t = {x["symbole"]: x["valeur"] for x in f["termes"]}
+    saisi = {x["symbole"]: bool(x.get("saisi")) for x in f["termes"]}      # (le moteur nomme ses saisies : K5.3a)
     noms = list(t)
     k, s = f["cle"], f["symbole"]
 
     def v(nom):
-        return _v(t[nom])
+        return _v(t[nom], saisi=saisi[nom])
 
     def va(nom):                                                 # une valeur entre les barres d'une valeur absolue
-        return _v(t[nom], entre_barres=True)
+        return _v(t[nom], entre_barres=True, saisi=saisi[nom])
 
     if k == "sigma_adm":
         parts = [s, "f_y / coef", f"{v('f_y')} / {v('coef')}"]
@@ -588,12 +592,12 @@ def _comb(cb: Optional[Dict]) -> str:
 
 def _lieu(v: Dict) -> str:
     """Où est la coupe : « aile verticale · pied du congé · s = 28 · t = 15 mm » (s depuis le dos de l'autre aile)."""
-    return f"{AILES[v['aile']]} · {LIEUX.get(v['cle'], '')} · s = {C.nb(round(v['s'], 2), 2)} · t = {C.nb(round(v['t'], 2), 2)} mm"
+    return f"{AILES[v['aile']]} · {LIEUX.get(v['cle'], '')} · s = {C.nb(v['s'], 2)} · t = {C.nb(v['t'], 2)} mm"
 
 
 def _coupe_txt(v: Dict) -> str:
     """« pied du congé · s = 28 · t = 15 mm » : le lieu de la coupe sans son aile (la ligne 1 la nomme déjà)."""
-    return f"{LIEUX.get(v['cle'], '')} · s = {C.nb(round(v['s'], 2), 2)} · t = {C.nb(round(v['t'], 2), 2)} mm"
+    return f"{LIEUX.get(v['cle'], '')} · s = {C.nb(v['s'], 2)} · t = {C.nb(v['t'], 2)} mm"
 
 
 def _comparaison_coupe(v: Dict, sym: str, lieu: bool = True) -> str:
@@ -735,10 +739,10 @@ def _rubrique_charge(c: Dict, res: Dict) -> str:
                  "l'ENVELOPPE, avec la combinaison qui la donne. 0 : le classeur exactement (Xj = 0 dans la note validée).")))
     a = ("a", "a appui", C.num(["a"], c["a"], "mm", auto=f"auto {C.nb(c['L'])}"), "La largeur d'appui réelle de la charge ; "
          "vide = L. Si a + 2·Xe < L, l'aile horizontale ne travaille que sur L_eff = min(L ; a + 2·Xe) (diffusion à 45° jusqu'au "
-         f"pied du congé, section 1) et σ y est majorée de L/L_eff. Aujourd'hui L_eff = {C.nb(round(g['L_eff'], 1), 1)} mm.")
+         f"pied du congé, section 1) et σ y est majorée de L/L_eff. Aujourd'hui L_eff = {C.nb(g['L_eff'], 1)} mm.")
     if els:
         # R_ELU n'a de sens qu'en ELS (les efforts d'ancrage ELU pour Hilti) ; à l'ELU, R est déjà la réaction ELU : masqué, sans effet
-        return s + _duo(a, (None, "R<sub>ELU</sub>", C.num(["R_ELU"], c["R_ELU"], "kN", auto=f"auto · 1,5·R = {C.nb(round(anc['R_ELU'], 3), 3)}"),
+        return s + _duo(a, (None, "R<sub>ELU</sub>", C.num(["R_ELU"], c["R_ELU"], "kN", auto=f"auto · 1,5·R = {C.nb(anc['R_ELU'], 3)}"),
                             "La réaction ELU, pour les efforts d'ancrage à donner à Hilti PROFIS (N_ELU, V_ELU = N_ELS, V_ELS × R_ELU/R) ; vide : "
                             "1,5·R, affiché « auto » — à remplacer par la combinaison réelle 1,35·G + 1,5·Q."))
     return s + _duo(a)
@@ -785,11 +789,11 @@ def _rubrique_ancrage(c: Dict, res: Dict) -> str:
                  "Ils se partagent R et la traction H."),
                 ("d", "Ø d", C.num(["d"], c["d"], "mm"), f"Le diamètre de l'ancrage ; trou de passage d0 = d + 2 = {C.nb(anc['d0'])} mm "
                  "(section nette en B, pression diamétrale, position du trou dans l'aile et dans la poutre)."))
-         + _duo(("entraxe", "s entraxe", C.num(["entraxe"], c["entraxe"], "mm", auto=f"auto {C.nb(round(c['L'] / c['n'], 1), 1)}"),
+         + _duo(("entraxe", "s entraxe", C.num(["entraxe"], c["entraxe"], "mm", auto=f"auto {C.nb(c['L'] / c['n'], 1)}"),
                  "L'entraxe des ancrages, centrés sur L : z_i = L/2 + (i − (n − 1)/2)·s, le premier à e₁ = (L − (n − 1)·s)/2 du bout ; vide = L/n. "
                  f"Minima de l'EN 1993-1-8 Tableau 3.3 (trous dans une pièce d'acier) : s ≥ {C.nb(EN.ENTRAXE_MIN)}·d0 (la file est perpendiculaire "
                  f"à l'effort V : p₂) et e₁ ≥ {C.nb(EN.BOUT_MIN)}·d0 — refusés sinon, l'entraxe "
-                 f"automatique aussi. Aujourd'hui s = {C.nb(round(anc['entraxe'], 2), 2)} mm, e₁ = {C.nb(round(anc['distance_bout'], 2), 2)} mm."),
+                 f"automatique aussi. Aujourd'hui s = {_entraxe(res)} mm, e₁ = {C.nb(anc['distance_bout'], 2)} mm."),
                 ("profondeur", "h<sub>ef</sub> prof.", C.num(["profondeur"], c["profondeur"], "mm"), "La profondeur d'ancrage dans le support : "
                  "h_ef d'une cheville mécanique ou chimique, l'épaisseur traversée d'un boulon traversant. Dessinée sur la coupe et dans la "
                  "note ; les chevilles restent non vérifiées (Hilti PROFIS).")))
@@ -958,7 +962,7 @@ def _bloc_sections(res: Dict) -> Tuple[str, str]:
         # la largeur d'appui : L_eff en information (du côté sûr, l'aile horizontale ne travaille que sur L_eff)
         inf = next(x for x in res["informations"] if x["cle"] == "L_eff")
         rows += C.ligne_verif(INFOS["L_eff"], f"L<sub>eff</sub> = {C.esc(inf['texte'])} · {_comb(inf['combinaison'])}", None, "c", calcul="geometrie",
-                              piece=f"a = {C.nb(res['corniere']['a'])}{C.NBSP}mm", etat_txt=f"{C.nb(round(g['L_eff'], 1), 1)} mm")
+                              piece=f"a = {C.nb(res['corniere']['a'])}{C.NBSP}mm", etat_txt=f"{C.nb(g['L_eff'], 1)} mm")
     gov = res["gouvernant"]["cle"]
     for v in res["verifications"]:
         nom, piece = COURTS.get(v["cle"], v["nom"]), AILES[v["aile"]]
@@ -966,9 +970,9 @@ def _bloc_sections(res: Dict) -> Tuple[str, str]:
             rows += C.ligne_verif(nom, _comparaison_coupe(v, sym), C.pct(v["taux"]), _niv(v), calcul="s0", piece=piece, gov=v["cle"] == gov)
         else:
             # information, hors verdict (le classeur n'a pas les maxima du congé) : le taux dans la phrase, pas dans une pastille
-            cmp_ = (f"s = {C.nb(round(v['s'], 2), 2)} · t = {C.nb(round(v['t'], 2), 2)} mm · σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} N/mm², soit "
+            cmp_ = (f"s = {C.nb(v['s'], 2)} · t = {C.nb(v['t'], 2)} mm · σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} N/mm², soit "
                     f"{_pct(v['taux'])} de {sym} ({'+' if v['ecart'] >= 0 else ''}{C.pc(C.pct(v['ecart'], 1))} % sur {v['reference']}, "
-                    f"{C.nb(round(v['recul'], 2), 2)} mm avant le pied du congé) · {_comb(v['combinaison'])}")
+                    f"{C.nb(v['recul'], 2)} mm avant le pied du congé) · {_comb(v['combinaison'])}")
             rows += C.ligne_verif(nom, cmp_, None, "c", calcul="s0", piece=piece, etat_txt="hors verdict")
     cls, etat_txt = ("ok", "Conforme") if res["statut"] == MO.OK else ("nok", "Non conforme")
     etat_txt += f" · {_pct(res['taux_max'])}"
@@ -990,11 +994,19 @@ def _expression(f: Optional[Dict]) -> str:
     return " = ".join(C.symb_math(x) for x in p[1:])
 
 
+def _entraxe(res: Dict) -> str:
+    """L'entraxe des ancrages : TEL QUE SAISI quand il l'est (« s = 100,125 (saisi) » ; deux décimales arrondies au pair
+    écrivaient « 100,12 », une décimale « 100,1 » : lot DH, étape 4, K5.3a), à deux décimales quand il est automatique (L/n,
+    calculé)."""
+    s = res["ancrages"]["entraxe"]
+    return C.nb(s, 2) if res["geometrie"]["entraxe_auto"] else C.nb(s)
+
+
 def _positions_txt(res: Dict) -> str:
     """« e₁ = 50 · s = 100 (L/n) · z = 50 · 150 · 250 mm sur L = 300 » : où sont les ancrages (le moteur les a placés)."""
     anc, g, c = res["ancrages"], res["geometrie"], res["corniere"]
-    return (f"e₁ = {C.nb(round(anc['distance_bout'], 2), 2)} · s = {C.nb(round(anc['entraxe'], 2), 2)}{' (L/n)' if g['entraxe_auto'] else ' (saisi)'} · "
-            f"z = {' · '.join(C.nb(round(z, 2), 2) for z in anc['positions_z'])} mm sur L = {C.nb(c['L'])}")
+    return (f"e₁ = {C.nb(anc['distance_bout'], 2)} · s = {_entraxe(res)}{' (L/n)' if g['entraxe_auto'] else ' (saisi)'} · "
+            f"z = {' · '.join(C.nb(z, 2) for z in anc['positions_z'])} mm sur L = {C.nb(c['L'])}")
 
 
 def _bloc_ancrages(res: Dict) -> str:
@@ -1010,7 +1022,7 @@ def _bloc_ancrages(res: Dict) -> str:
                              calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['N_ELS'], 'kN')} kN")
         rows += C.ligne_verif("Cisaillement V · ELS", f"{_expression(_formule_ancrage(res, 'V_ELS'))} · R = {C.nb(c['R'])} kN sur {c['n']} ancrage(s)",
                               None, "c", calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['V_ELS'], 'kN')} kN")
-        elu = (f"R<sub>ELU</sub> = {C.nb(round(anc['R_ELU'], 3), 3)} kN{' (auto · 1,5·R)' if anc['R_ELU_auto'] else ' (saisie)'}"
+        elu = (f"R<sub>ELU</sub> = {C.nb(anc['R_ELU'], 3)} kN{' (auto · 1,5·R)' if anc['R_ELU_auto'] else ' (saisie)'}"
                + (f" · ρ<sub>ELU</sub> = {_n(anc['rapport_ELU'], '')}" if anc["rapport_ELU"] is not None else ""))
         rows += C.ligne_verif("Traction N · ELU", f"{_expression(_formule_ancrage(res, 'ELU', 'N_ELU'))} · {elu} · pour Hilti PROFIS", None, "c",
                               calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['N_ELU'], 'kN')} kN")
@@ -1021,8 +1033,8 @@ def _bloc_ancrages(res: Dict) -> str:
                              None, "c", calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['N_ELU'], 'kN')} kN")
         rows += C.ligne_verif("Cisaillement V · ELU", f"{_expression(_formule_ancrage(res, 'V_ELU_direct'))} · R = {C.nb(c['R'])} kN (ELU) sur {c['n']} "
                               "ancrage(s) · pour Hilti PROFIS", None, "c", calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['V_ELU'], 'kN')} kN")
-    rows += C.ligne_verif("Positions", f"{_positions_txt(res)} · trou Ø{C.nb(anc['d0'])} · bras de la traction {C.nb(round(anc['bras'], 2), 2)} mm",
-                          None, "c", calcul="s1", piece=f"{c['n']} × Ø{C.nb(c['d'])}", etat_txt=f"entraxe {C.nb(round(anc['entraxe'], 2), 2)}")
+    rows += C.ligne_verif("Positions", f"{_positions_txt(res)} · trou Ø{C.nb(anc['d0'])} · bras de la traction {C.nb(anc['bras'], 2)} mm",
+                          None, "c", calcul="s1", piece=f"{c['n']} × Ø{C.nb(c['d'])}", etat_txt=f"entraxe {_entraxe(res)}")
     for inf in res["informations"]:
         if inf["cle"] in ("autre_mode", "L_eff"):
             continue
@@ -1095,7 +1107,7 @@ def _hyps(res: Dict) -> List[str]:
             f"{C.esc(_cfg_txt(res))} · <b>{C.esc(_mode_txt(res))}</b>",
             lim,
             f"R = {C.nb(c['R'])} kN ({m['etat_limite']}) sur L = {C.nb(c['L'])} mm · X = {C.nb(c['X'])} ± {C.nb(c['dx'])} · Y = {C.nb(c['Y'])} ± {C.nb(c['dy'])} mm · "
-            f"{c['n']} Ø{C.nb(c['d'])} à s = {C.nb(round(anc['entraxe'], 2), 2)} · {C.esc(EN.LIBELLES_SUPPORT[c['support']])} · "
+            f"{c['n']} Ø{C.nb(c['d'])} à s = {_entraxe(res)} · {C.esc(EN.LIBELLES_SUPPORT[c['support']])} · "
             f"{len(res['combinaisons'])} combinaison(s)"]
 
 
@@ -1127,7 +1139,7 @@ def _volets(res: Dict, nom: str) -> str:
                "limite": "—", "taux": None, "niveau": "c"},
               {"nom": "V<sub>ELS</sub>", "sous": "cisaillement par ancrage", "formule": "R / n", "valeur": f"{_n(anc['V_ELS'], 'kN')} kN", "limite": "—",
                "taux": None, "niveau": "c"},
-              {"nom": "N<sub>ELU</sub>", "sous": C.esc(f"R_ELU = {C.nb(round(anc['R_ELU'], 3), 3)} kN{' (auto)' if anc['R_ELU_auto'] else ''}"), "formule": "N<sub>ELS</sub> · R<sub>ELU</sub>/R",
+              {"nom": "N<sub>ELU</sub>", "sous": C.esc(f"R_ELU = {C.nb(anc['R_ELU'], 3)} kN{' (auto)' if anc['R_ELU_auto'] else ''}"), "formule": "N<sub>ELS</sub> · R<sub>ELU</sub>/R",
                "valeur": f"{_n(anc['N_ELU'], 'kN')} kN", "limite": "—", "taux": None, "niveau": "c"},
               {"nom": "V<sub>ELU</sub>", "sous": "", "formule": "V<sub>ELS</sub> · R<sub>ELU</sub>/R", "valeur": f"{_n(anc['V_ELU'], 'kN')} kN", "limite": "—",
                "taux": None, "niveau": "c"}]
@@ -1180,7 +1192,7 @@ def _volets(res: Dict, nom: str) -> str:
                    "valeur": f"s = {C.nb(s_['s'])} · t = {C.nb(s_['t'])} mm", "limite": "repère", "taux": None, "niveau": "c"})
     if res["corniere"]["a"] is not None:
         lg.append({"nom": "Largeur efficace", "sous": C.esc(f"a = {C.nb(res['corniere']['a'])} mm · {g['combinaison_L_eff']['libelle']}"), "formule": "min(L ; a + 2·Xe′)",
-                   "valeur": f"L<sub>eff</sub> = {C.nb(round(g['L_eff'], 1), 1)} mm", "limite": f"σ × {C.nb(round(g['facteur_L_eff'], 3), 3)}", "taux": None, "niveau": "c"})
+                   "valeur": f"L<sub>eff</sub> = {C.nb(g['L_eff'], 1)} mm", "limite": f"σ × {C.nb(g['facteur_L_eff'], 3)}", "taux": None, "niveau": "c"})
     dg = _groupe(bm["titre"], bm["formules"], syms=syms)
     ble = _bloc_calcul(res, "largeur_efficace")
     if ble:
@@ -1196,10 +1208,10 @@ def _volets(res: Dict, nom: str) -> str:
     le = [{"nom": "R", "sous": f"réaction {_etat_limite(res)}", "formule": "saisie", "valeur": f"{C.nb(ef['R'])} kN", "limite": "—", "taux": None, "niveau": "c"}]
     if els:
         le.append({"nom": "R<sub>ELU</sub>", "sous": "auto · 1,5·R" if ef["R_ELU_auto"] else "saisie", "formule": "1,5·R" if ef["R_ELU_auto"] else "saisie",
-                   "valeur": f"{C.nb(round(ef['R_ELU'], 3), 3)} kN", "limite": "—", "taux": None, "niveau": "c"})
+                   "valeur": f"{C.nb(ef['R_ELU'], 3)} kN", "limite": "—", "taux": None, "niveau": "c"})
     le += [{"nom": "M<sub>max</sub>", "sous": "au nu du mur, enveloppe", "formule": "R·(X + dx)", "valeur": f"{_n(ef['Mmax'], 'kN·m')} kN·m", "limite": "—", "taux": None, "niveau": "c"},
           {"nom": "H", "sous": C.esc(f"traction totale des ancrages = compression du mur · {ef['combinaison_H']['libelle']}"), "formule": "enveloppe",
-           "valeur": f"{_n(ef['H'], 'kN')} kN", "limite": f"bras {C.nb(round(ef['bras_H'], 2), 2)} mm", "taux": None, "niveau": "c"}]
+           "valeur": f"{_n(ef['H'], 'kN')} kN", "limite": f"bras {C.nb(ef['bras_H'], 2)} mm", "taux": None, "niveau": "c"}]
     if ef["H_sections"] is not None:
         le.append({"nom": "H<sub>s</sub>", "sous": "le H implicite des sections du classeur", "formule": "M<sub>max</sub>/(YH + Yj)",
                    "valeur": f"{_n(ef['H_sections'], 'kN')} kN", "limite": "—", "taux": None, "niveau": "c"})
@@ -1238,7 +1250,10 @@ def _entete(res: Dict, titre: str, legende: str) -> str:
     c, ef, m = res["corniere"], res["efforts"], res["materiau"]
     # le moment à la précision du bloc Sections (au millième, deux chiffres significatifs aux petites valeurs) : à une
     # décimale, 0,032 kN·m s'écrivait « 0,0 » et 2,975 « 3,0 » (audit du 28/11/2026, COR-E09)
-    bande = [("R", "", ef["R"], "kN"), ("M", "max", ef["Mmax"], "kN·m", _nd(ef["Mmax"], DECIMALES["kN·m"])), ("H", "", ef["H"], "kN")]
+    # (lot DH, étape 4, K5.3a) R est une SAISIE : écrite telle que saisie dans la bande (un texte déjà écrit, T3 b ; « R 35,1 kN »
+    # suivait « R 35,125 kN » sur la même ligne)
+    bande = [("R", "", C.saisie(ef["R"], 1), "kN"), ("M", "max", ef["Mmax"], "kN·m", _nd(ef["Mmax"], DECIMALES["kN·m"])),
+             ("H", "", ef["H"], "kN")]
     lignes = [f"{POSES_COURTES[res['configuration']]} · {MODES_COURTS[res['mode']]} · R {C.nb(c['R'])} kN · L {C.nb(c['L'])} mm"]
     # le sous-titre (HTML) porte l'état limite et sa limite avec le symbole que le moteur nomme (σ_adm en ELS, f_y/γ_M0 en ELU)
     sous = f"{C.esc(res['section']['designation'])} · {C.esc(m['nuance'] or '')} · {m['etat_limite']} · {_sym_sigma(res)} = {_n(m['sigma_adm'], 'N/mm²')} N/mm²"

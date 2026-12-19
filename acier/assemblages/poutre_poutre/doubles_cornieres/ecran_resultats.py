@@ -28,6 +28,7 @@ from .benchmark import SRC, NOCOVER, BENCH
 from .methode import METHODE
 from .ecran_saisie import D, PREFIXE, K, LIBELLE, AIDES
 from .schemas import CLE_PAR_COTE
+from acier.assemblages import ed_saisi as ES
 
 ONGLETS = ("Vérifications", "Prédim", "Note", "Benchmark", "Méthode")
 NIVEAUX_ECRAN = ("Vue simple", "Édition", "Cotations complètes")
@@ -59,7 +60,7 @@ def bandeau(R):
                       [(nom, eta, okg) for nom, eta, okg, _ in synthese.taux_par_element(R)])
     if R.pred:
         bloc_alerte("Mode prédimensionnement : " + R.boulon + ", " + js_str(R.n1_S) + " rangées, " + R.corn_txt
-                    + ", hc = " + F(R.L_C, 0) + " mm. " + R.pd.msg, False)
+                    + ", hc = " + ES.saisie(R.L_C, 0) + " mm. " + R.pd.msg, False)
 
 
 # ------------------------------------------------------------------ alertes
@@ -282,9 +283,9 @@ def _tableau_33(R):
 
 
 def _parametres_retenus(R):
-    g = [["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm"],
-         ["Cornières", R.corn_txt + " – aile A " + F(R.b_A, 0) + ", aile B " + F(R.b_B, 0) + ", tc " + F(R.t_C, 0) + ", rc " + F(R.r_C, 0) + " mm"],
-         ["Hauteur des cornières hc", F(R.L_C, 0) + " mm" + ("" if R.rec_L else " (hc < 0,6·h : recommandation MSB Part 5 §4.1 non respectée)")],
+    g = [["Boulon retenu", R.boulon + " – d0 = " + ES.saisie(R.d_0, 0) + " mm"],
+         ["Cornières", R.corn_txt + " – aile A " + ES.saisie(R.b_A, 0) + ", aile B " + ES.saisie(R.b_B, 0) + ", tc " + ES.saisie(R.t_C, 0) + ", rc " + ES.saisie(R.r_C, 0) + " mm"],
+         ["Hauteur des cornières hc", ES.saisie(R.L_C, 0) + " mm" + ("" if R.rec_L else " (hc < 0,6·h : recommandation MSB Part 5 §4.1 non respectée)")],
          ["Excentricité z : face de l'âme porteuse → centre du groupe S " + ("" if R.bolt_S else "(cordons)"), F(R.zeff, 1) + " mm"],
          ["Moment d'excentricité MS = VEd·z + |MEd|", F(R.M_S, 2) + " kNm"],
          ["Modèle du groupe S", R.mod_S], ["Modèle du groupe P", R.mod_P],
