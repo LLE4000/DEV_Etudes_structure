@@ -928,3 +928,16 @@ tableaux, une ligne par coupe, les cases du moteur, la carte aux mailles et coul
 tableaux, la ligne de vérité ; (NA5 4/4) un tableau par signature, chaque ligne de chaîne lue par une formule, une
 donnée une fois par chapitre, deux tableaux par aile au plus, la vue de l'écran sans crochet ; chacun avec sa version
 cassée exprès), `tests/test_note_a3.py` § 10, `tests/test_note_a3_relecture.py` § 14.
+
+## Lot du 19/12/2026 (lot DH, étape 4, P8) : la saisie telle que saisie, à l'écran et dans la note
+
+Décision du bureau du 19/12/2026 (K5.3a, D7 a). Le moteur NOMME les termes saisis de ses formules (`moteur._nommer_saisies`,
+`TERMES_SAISIS` : `t["saisi"]`) ; l'écran les écrit tels que saisis dans ses substitutions (`api_web/corniere._v` : « 35,125 ×
+(75 + 10) ») et un nombre calculé par l'arrondi des moteurs (demi vers l'extérieur), jamais par `round()` de Python qui
+arrondit au pair (35,125 → « 35,12 » : la substitution montrait un effort PLUS PETIT que la saisie). La bande de
+l'en-tête, le cartouche du plan (Y, s saisi, L, Ø d, trous), les limites (coef), les données R des tableaux, l'entraxe
+saisi (écran, dessin, hypothèse, note) et les dessins (cotes X, Y, L ; dx, dy, d, r, hef) écrivent la saisie telle que
+saisie ; les substitutions de la note gardent la règle des formules (la garde des saisies : R et R_ELU dans
+EFFORTS_SUBSTITUES). La désignation s'écrit par l'écrivain commun (`acier.profiles.designation.ecrite`, K4.7) ; le
+sélecteur garde la clé du catalogue et écrit la désignation. Le moteur ne charge que la bibliothèque standard, le
+catalogue et les nuances (l'entraxe saisi de l'hypothèse par `_g`, l'écrivain des saisies du module).

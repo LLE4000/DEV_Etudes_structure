@@ -298,10 +298,10 @@ def _geometrie(R, K):
         if x.ok or cov.get(x.id):
             continue
         if x.val < x.min - 0.001:
-            why = ("Valeur actuelle " + F(x.val, 1) + " mm, inférieure au minimum " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1)
+            why = ("Valeur actuelle " + ES.nombre(x.val, 1) + " mm, inférieure au minimum " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1)
                    + " mm (d0 = " + f0(d0) + " mm).")
         else:
-            why = "Valeur actuelle " + F(x.val, 1) + " mm, supérieure au maximum " + F(x.max, 1) + " mm."
+            why = "Valeur actuelle " + ES.nombre(x.val, 1) + " mm, supérieure au maximum " + F(x.max, 1) + " mm."
         R.alerts.append(Alerte(id="dist_" + x.id, msg="Pince ou entraxe non conforme à " + T33 + " : " + x.lab + ".",
                                block=True, fields=list(x.fields), dims=list(x.dims), elems=[], covers=[], why=why))
     R.geo_ok = not any(a.block for a in R.alerts)
@@ -323,8 +323,16 @@ def _classement(R, K):
         out[sens] = AttrDict(M=F_ * bras, F=F_, limite=lim, semelle=dict(SEMELLES)[ou])
     out.Mj = mn(out.pos.M, out.neg.M)
     out.rapport = dv(out.Mj, out.Mpl)
-    out.pleine = bool(out.rapport >= 1 - 1e-9)
-    out.nom = "à pleine résistance" if out.pleine else "à résistance partielle"
+    # (lot DH, étape 4, reliquat 14 — décision D14 a) une résistance nulle ou NÉGATIVE (une section nette ou un bloc qui
+    # n'existe pas : des trous trop grands pour la pièce) n'est pas un moment résistant : le moteur NOMME le cas
+    # (``non_defini``) et ne classe pas le joint — « Mj,Rd = −34,8 kNm < Mpl,Rd … à résistance partielle » écrivait une
+    # résistance négative comme un résultat, et un classement faux
+    pire = out.pos if out.pos.M <= out.neg.M else out.neg
+    out.defini = bool(out.Mj > 0)
+    out.non_defini = "" if out.defini else ("Mj,Rd non défini : " + pire.limite + " (semelle " + pire.semelle
+                                            + ") nulle ou négative")
+    out.pleine = bool(out.defini and out.rapport >= 1 - 1e-9)
+    out.nom = ("à pleine résistance" if out.pleine else "à résistance partielle") if out.defini else "non classé"
     R.classe = out
     if out.rapport < PART_MINI:
         R.alerts.append(Alerte(
@@ -333,5 +341,5 @@ def _classement(R, K):
             # et couperait celle-ci en deux — le seuil se dit « au quart », la mesure se compare à 0,25·Mpl,Rd
             msg="Résistance du joint inférieure au quart de celle de la poutre : sous la résistance minimale conseillée "
                 "(continuité de raideur).",
-            why="Mj,Rd = " + F(out.Mj, 1) + " kNm < " + F(PART_MINI, 2) + "·Mpl,Rd = " + F(PART_MINI * out.Mpl, 1)
-                + " kNm (SCI P398 §4.3 étape 6)."))
+            why=(("Mj,Rd = " + F(out.Mj, 1) + " kNm < " + F(PART_MINI, 2) + "·Mpl,Rd = " + F(PART_MINI * out.Mpl, 1)
+                  + " kNm") if out.defini else out.non_defini) + " (SCI P398 §4.3 étape 6)."))

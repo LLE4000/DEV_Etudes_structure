@@ -678,6 +678,28 @@ une copie détachée : le juge sans `est_calcul` (3 cas rouges), une entrée ret
 aucune faute nouvelle, aucun renommage ; le registre des coupures est vide —
 `docs/site/mesures/2026-12-18_registres_notes_corpus_complet.md`.
 
+## Lot du 19/12/2026 (lot DH, étape 4, P8) : la saisie telle que saisie, l'Ed saisi nommé par le moteur
+
+Décision du bureau du 19/12/2026 (R10, K5.3a, reliquat 48) : une SAISIE relue s'écrit TELLE QUE SAISIE dans les notes
+des assemblages et de la cornière, comme à l'écran — bandeaux des efforts, cartouches du plan, textes des
+vérifications, dessins, coefficients saisis (« γM2 = 1,375 », « facteur 0,925 », jamais « 1,38 », « 0,93 »).
+L'écrivain : `acier/assemblages/ed_saisi.saisie` (les décimales de `acier.ecriture`, sans milliers, le signe « − ») ;
+le kit des substitutions reçoit les décimales de la saisie en troisième élément d'un terme (`developpement_briques.coef`).
+
+- **L'Ed saisi** : chaque moteur d'assemblage NOMME les vérifications dont l'Ed est un effort saisi (`ED_SAISIS`,
+  `ed_saisi.nommer` ; sans entrée dans la table, l'Ed qui VAUT un effort saisi de son unité). La note écrit cet Ed tel
+  que saisi dans la fin du chapitre, la ligne η, la ligne qui le calcule (« NT = 2·nP·Ft,Ed = 2 × 4 × 37,52 =
+  300,125 kN » : `note_a3_textes.ed_saisi_ecrit`, une `SubSaisie` qui garde sa formule) et la case Ed du récapitulatif.
+  Un Ed CALCULÉ garde sa règle (quatre chiffres significatifs).
+- **Les substitutions** gardent la règle des formules (quatre chiffres significatifs) ; la garde des saisies relues
+  les excuse par une règle resserrée (`tests/test_saisies_relues.py`, `SUBSTITUTION` : un nombre lié par un opérateur
+  à un autre nombre, et un « = » avant lui ou un nombre de chaque côté), la cornière comprise (R et R_ELU).
+- **Une grandeur calculée qui VAUT la saisie** (le moment ramené à l'axe de la platine, la torsion au centre d'un
+  groupe centré, la force de chaînage) s'écrit comme elle (`ed_saisi.selon`).
+- **Mj,Rd non défini** (joint par éclisses, reliquat 14) : une résistance nulle ou négative n'est pas un moment
+  résistant ; le moteur nomme le cas (« Mj,Rd non défini : … ») et ne classe pas le joint ; la note, le texte et
+  l'écran écrivent ce nom.
+
 ## Points propres au lot suivant
 
 Toutes les notes acier sont au gabarit (le flambement n'a pas de note).

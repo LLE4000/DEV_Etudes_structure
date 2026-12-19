@@ -601,14 +601,17 @@ chk("un nom piégé est échappé dans tous les fragments",
 # ====================================================================== 5. le sélecteur
 s = req(action="selecteur", etat=r0["etat"], role="corniere")
 cands = MO.candidats(r0["etat"]["cornieres"][0])
-rows = re.findall(r'<button class="pk-row((?: cur)?(?: opt)?)"( aria-disabled="true")? data-choix="([^"]+)" data-prop="([^"]*)">.*?<span class="kg">([^<]+)</span>(<span class="chip (\w)"[^>]*>[^<]+</span>)?</button>', s["html"], re.S)
-rows = [(r_[0], r_[2], r_[3], r_[4], r_[5], r_[6], bool(r_[1])) for r_ in rows]   # (classes, nom, prop, masse, pastille, niveau, inactive)
+rows = re.findall(r'<button class="pk-row((?: cur)?(?: opt)?)"( aria-disabled="true")? data-choix="([^"]+)" data-prop="([^"]*)">.*?<span class="nm">([^<]*)</span><span class="kg">([^<]+)</span>(<span class="chip (\w)"[^>]*>[^<]+</span>)?</button>', s["html"], re.S)
+# (classes, clé — data-choix —, prop, masse, pastille, niveau, inactive, nom ÉCRIT) — (lot DH, étape 4, K4.7) la ligne écrit la
+# désignation (« L 120×120×15 ») et data-choix garde la clé du catalogue (« L 120x120x15 »)
+rows = [(r_[0], r_[2], r_[3], r_[5], r_[6], r_[7], bool(r_[1]), r_[4]) for r_ in rows]
 chk("les lignes inactives (aria-disabled, que le parcours ne choisit pas) sont exactement les cornières hors domaine",
     [r_[6] for r_ in rows] == [not x["domaine"] for x in cands], sum(r_[6] for r_ in rows))
-chk("le sélecteur : 233 cornières, dans l'ordre du moteur (par masse), la désignation du bureau en nom",
-    s["ok"] and len(rows) == len(cands) == 233 and [r_[1] for r_ in rows] == [x["designation"] for x in cands], len(rows))
+chk("le sélecteur : 233 cornières, dans l'ordre du moteur (par masse), la désignation du bureau ÉCRITE, la clé du catalogue en data-choix",
+    s["ok"] and len(rows) == len(cands) == 233 and [r_[7] for r_ in rows] == [x["designation"] for x in cands]
+    and [r_[1] for r_ in rows] == [x["nom"] for x in cands], len(rows))
 chk("✓ la retenue (L 120×120×15), ★ l'optimale du moteur, une seule chacune",
-    [r_[1] for r_ in rows if "cur" in r_[0]] == ["L 120×120×15"] and [r_[1] for r_ in rows if "opt" in r_[0]] == [MO.optimal(r0["etat"]["cornieres"][0])["designation"]], None)
+    [r_[7] for r_ in rows if "cur" in r_[0]] == ["L 120×120×15"] and [r_[7] for r_ in rows if "opt" in r_[0]] == [MO.optimal(r0["etat"]["cornieres"][0])["designation"]], None)
 hors = [r_ for r_, x in zip(rows, cands) if not x["domaine"]]
 chk(f"les cornières hors domaine ({len(hors)}) portent une pastille grise « exclue » à la place du taux, leur raison au survol",
     hors and all(r_[4] == '<span class="chip c">exclue</span>' and "hors domaine" in html.unescape(r_[2]) and x["raison"][:20] in html.unescape(html.unescape(r_[2]))

@@ -340,9 +340,9 @@ def compute(u0=None, materiau=None):
         if x.ok or cov.get(x.id):
             continue
         if x.val < x.min - 0.001:
-            why = "Valeur actuelle " + F(x.val, 1) + " mm, inférieure au minimum " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm (d0 = " + f0(d0) + " mm)."
+            why = "Valeur actuelle " + ES.nombre(x.val, 1) + " mm, inférieure au minimum " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm (d0 = " + f0(d0) + " mm)."
         else:
-            why = "Valeur actuelle " + F(x.val, 1) + " mm, supérieure au maximum " + F(x.max, 1) + " mm."
+            why = "Valeur actuelle " + ES.nombre(x.val, 1) + " mm, supérieure au maximum " + F(x.max, 1) + " mm."
         R.alerts.append(Alerte(id="dist_" + x.id,
                                msg="Pince ou entraxe non conforme à EN 1993-1-8 Tableau 3.3 : " + x.lab + ".",
                                block=True, fields=list(x.fields), dims=list(x.dims), elems=[], covers=[], why=why))

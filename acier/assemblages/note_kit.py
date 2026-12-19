@@ -105,7 +105,8 @@ def empaqueter(segments, n_max=3, larg=110, une_fois=None):
         while i < len(fs) and len(fs[i]) + 1 > larg:
             i += 1
         if i == len(fs):
-            raise ValueError("segment trop long pour " + str(larg) + " caractères : " + fs[-1][:40])
+            # (reliquat 42) le segment entier : un message d'erreur ne se coupe pas
+            raise ValueError("segment trop long pour " + str(larg) + " caractères : " + fs[-1])
         bornes.append(i)
     premier = None
     for choix in itertools.product(*[range(b, len(fs)) for b, fs in zip(bornes, formes)]):

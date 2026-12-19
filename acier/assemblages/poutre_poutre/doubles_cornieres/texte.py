@@ -15,6 +15,7 @@ from acier.js import N, js_str
 from acier.formats import F, pct
 from acier.assemblages import ed_saisi as ES
 from acier.bibliotheques import PERSO
+from acier.profiles.designation import ecrite
 
 
 def lignes_donnees(R):
@@ -31,7 +32,7 @@ def lignes_donnees(R):
                                     if u.prof_S == PERSO else u.prof_S) + " – " + u.nu_S
               + ((" – grugeage " + ("sup. " + F(nt, 0) if nt else "") + (" / " if nt and nb else "")
                   + ("inf. " + F(nb, 0) if nb else "") + " × " + ES.saisie(N(u.l_n), 0) + " mm") if (nt or nb) else " – non grugée")))
-    L.append(("Cornières", "2 × " + R.corn_txt + " – " + u.nu_C + " – Lc = " + ES.saisie(R.L_C, 0) + " mm"))
+    L.append(("Cornières", "2 × " + ecrite(R.corn_txt) + " – " + u.nu_C + " – Lc = " + ES.saisie(R.L_C, 0) + " mm"))
     if R.bolt_S or R.bolt_P:
         L.append(("Boulons", R.boulon + " classe " + u.classe + ", catégorie " + u.cat + " – "
                   + ("âme secondaire : " + js_str(R.n_S) + " (" + js_str(R.n1_S) + " × " + js_str(R.n2_S) + ", 2 plans)" if R.bolt_S else "")

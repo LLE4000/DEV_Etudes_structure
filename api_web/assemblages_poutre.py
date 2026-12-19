@@ -27,6 +27,7 @@ from acier.js import N, js_str
 
 from . import assemblages as A
 from . import commun as C
+from acier.profiles.designation import ecrite
 
 # ------------------------------------------------------------------ copies nommées de l'écran Streamlit
 # (ecran_resultats.NON_REVERIFIES de chaque configuration ; le test les relit dans le source et les compare)
@@ -340,7 +341,7 @@ def _sections_dc(u, R, el):
 def _parametres_dc(R):
     """Les paramètres retenus de l'écran Streamlit (doubles_cornieres/ecran_resultats._parametres_retenus)."""
     return [["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm"],
-            ["Cornières", R.corn_txt + " – aile A " + C.saisie(R.b_A) + ", aile B " + C.saisie(R.b_B) + ", tc " + C.saisie(R.t_C) + ", rc " + C.saisie(R.r_C) + " mm"],
+            ["Cornières", ecrite(R.corn_txt) + " – aile A " + C.saisie(R.b_A) + ", aile B " + C.saisie(R.b_B) + ", tc " + C.saisie(R.t_C) + ", rc " + C.saisie(R.r_C) + " mm"],
             ["Hauteur des cornières hc", C.saisie(R.L_C) + " mm" + ("" if R.rec_L else " (hc < 0,6·h : recommandation MSB Part 5 §4.1 non respectée)")],
             ["Excentricité z : face de l'âme porteuse → centre du groupe S " + ("" if R.bolt_S else "(cordons)"), F(R.zeff, 1) + " mm"],
             ["Moment d'excentricité MS = VEd·z + |MEd|", F(R.M_S, 2) + " kNm"],
@@ -350,7 +351,7 @@ def _parametres_dc(R):
             ["Entraxe p3 entre les files des deux cornières", F(R.p_3, 1) + " mm"],
             ["Pince e1,b dans l'âme secondaire", F(R.e1b_S, 1) + " mm"],
             ["Pinces e2 : aile B / aile A", F(R.e2a_S, 1) + " / " + F(R.e2a_P, 1) + " mm"],
-            ["Pinces basses e1 : groupe S / groupe P", F(R.e1bot_S, 1) + " / " + F(R.e1bot_P, 1) + " mm"]]
+            ["Pinces basses e1 : groupe S / groupe P", C.fr(R.e1bot_S, 1) + " / " + C.fr(R.e1bot_P, 1) + " mm"]]
 
 
 def _piece_dc(R, u, grp):
@@ -358,7 +359,7 @@ def _piece_dc(R, u, grp):
         g = [f"S {js_str(R.n1_S)}×{js_str(R.n2_S)}" if R.bolt_S else "", f"P {js_str(R.n1_P)}×{js_str(R.n2_P)}" if R.bolt_P else ""]
         return C.esc(f"{R.boulon} {u.get('classe')} · " + " · ".join(x for x in g if x)), "boulon"
     if grp == "Cornières":
-        return C.esc(f"2 {R.corn_txt} · hc {nb(R.L_C)}"), "corniere"
+        return C.esc(f"2 {ecrite(R.corn_txt)} · hc {nb(R.L_C)}"), "corniere"
     if grp == "Poutre secondaire":
         return piece_profil(u, "S")
     if grp == "Poutre principale":
@@ -401,7 +402,9 @@ def _sel_corniere(cfg, u, familles=None):
     for c in sorted(DB["cornieres"], key=lambda c: (c["a1"], c["a2"], c["t"])):
         R = A._avec(cfg, u, corn_u=c["n"])
         rows.append(A._ligne_sel(c["n"], C.nb(c["a1"]), R, c["n"] == u.get("corn_u"),
-                                 f"{c['n']} · ailes {C.nb(c['a1'])} × {C.nb(c['a2'])} · t {C.nb(c['t'])} · r {C.nb(c['r'])} mm"))
+                                 f"{ecrite(c['n'])} · ailes {C.nb(c['a1'])} × {C.nb(c['a2'])} · t {C.nb(c['t'])} · r {C.nb(c['r'])} mm"))
+        # (lot DH, étape 4, K4.7 — T3 a) la ligne ÉCRIT la désignation (« L100×100×10 ») ; data-choix garde la clé
+        rows[-1]["libelle"] = ecrite(c["n"])
     A._marquer_optimal(rows)
     return C.selecteur("corniere", "Cornières · EN 10056-1", "triées par aile puis épaisseur · un clic retient la cornière", "", rows,
                        A._debut(rows), "aile mm", etoile="la plus petite qui tient")

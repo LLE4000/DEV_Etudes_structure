@@ -240,7 +240,8 @@ def _parametres(R):
             ["Excentricité e : axe du joint → centre du groupe d'âme", F(w.e, 1) + " mm"],
             ["Inertie polaire du groupe d'âme (un côté)", F(w.J, 0) + " mm²"],
             ["Résistance du joint en flexion Mj,Rd (âme négligée)",
-             F(cl.Mj, 1) + " kNm = " + F(100 * cl.rapport, 0) + " % de Mpl,Rd = " + F(cl.Mpl, 1) + " kNm – joint " + cl.nom],
+             (F(cl.Mj, 1) + " kNm = " + F(100 * cl.rapport, 0) + " % de Mpl,Rd = " + F(cl.Mpl, 1) + " kNm – joint " + cl.nom)
+             if cl.get("defini", True) else cl.non_defini + " – joint " + cl.nom],
             ["… limitée par", cl.pos.limite + " (semelle " + cl.pos.semelle + ")"]]
     return out
 
@@ -258,6 +259,10 @@ def _lignes_resultat(R, u):
             quoi = (f"N {C.nb(c.N)} · V {C.nb(c.V)} · M {C.nb(c.M)} — {C.esc(A._minuscule(YEC.COURT.get(c.cle, c.cle)))}")
             out += C.ligne_verif(c.nom, quoi, A.taux(A.eta_vu(c.eta, c.eta <= 1 + 1e-9)), _niveau(c.eta), gov=i == R.cas_gouv)
     cl = R.classe
+    if not cl.get("defini", True):
+        # (reliquat 14) le cas que le moteur nomme (« Mj,Rd non défini : … »), sans classement ni pourcentage
+        out += C.ligne_verif("Résistance du joint", C.esc(cl.non_defini), None, "c", calcul="geometrie", etat_txt="non classé")
+        return out
     out += C.ligne_verif("Résistance du joint", f"M<sub>j,Rd</sub> = {C.fr(cl.Mj, 1)} kN·m · {C.pc(A.taux(cl.rapport))}{C.NBSP}% de "
                          f"M<sub>pl,Rd</sub>", None, "c", calcul="geometrie", etat_txt="pleine" if cl.pleine else "partielle")
     return out

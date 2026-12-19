@@ -196,7 +196,7 @@ def _tableau_33(R):
         if not R.dist:
             st.caption("Sans objet.")
             return
-        lignes = [[x.lab, F(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
+        lignes = [[x.lab, ES.nombre(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
                   for x in R.dist]
         st.markdown(tableau_html(["Distance", "Valeur", "Min", "Max", ""], lignes, droite=(1, 2, 3),
                                  largeurs=[None, "10%", "10%", "10%", "10%"]), unsafe_allow_html=True)

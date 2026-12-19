@@ -1404,10 +1404,10 @@ CAS_VIRGULE = [
     ("plat_ame_poteau", None, {"tp_u": "10,5"}, ["290 × 100 × 10,5", "290×100×10,5"]),
     ("platine_about_poteau", None, {"tp_u": "10,5"}, ["290 × 220 × 10,5", "290×220×10,5"]),
     ("doubles_cornieres_poteau", None, {"LC_u": "290,5"}, ["hc 290,5", "hc = 290,5 mm"]),
-    ("doubles_cornieres_poteau", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5x100x10,5", "tc = 10,5 mm"]),
+    ("doubles_cornieres_poteau", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5×100×10,5", "tc = 10,5 mm"]),
     ("doubles_cornieres", None, {"LC_u": "190,5", "M_Ed": "1,5"}, ["hc 190,5", "M = 1,5 kNm"]),
     # (intégration du lot B, point 24 : « tc = 11 » pour 10,5 mm — l'arrondi à l'entier d'une épaisseur saisie ; « tc = 10,5 mm »)
-    ("doubles_cornieres", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5x100x10,5", "tc = 10,5 mm"]),
+    ("doubles_cornieres", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5×100×10,5", "tc = 10,5 mm"]),
 ]
 
 

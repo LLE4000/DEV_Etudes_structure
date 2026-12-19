@@ -107,6 +107,13 @@ def saisie(x, nd: int = 0) -> str:
     return EC.signe(F(v, EC.decimales(v, nd, 3)))
 
 
+def nombre(x, nd: int) -> str:
+    """Un nombre CALCULÉ qui peut être négatif (une pince e1 = −25,0 mm, un moment), à ``nd`` décimales (``F``), avec LE
+    signe moins des textes du moteur (``acier.ecriture.signe`` : « −25,0 », jamais le trait d'union « -25,0 » ; lot DH,
+    étape 4, T2)."""
+    return EC.signe(F(x, nd))
+
+
 def ed_rd(c):
     """« Ed / Rd unité » d'une vérification, tels que le moteur les donne — l'écriture UNIQUE des lignes de l'écran et de
     la matrice des huit types (elle était recopiée dans chaque ``synthese.py``, qui la réexporte désormais) : un taux

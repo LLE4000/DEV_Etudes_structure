@@ -85,7 +85,7 @@ def pinces(R, libelles=None):
         return None
     lib = libelles or {}
     return Tableau(["Distance", "valeur", "min", "max", ""],
-                   [[vocabulaire(lib.get(x.id, x.lab)), F(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0),
+                   [[vocabulaire(lib.get(x.id, x.lab)), ES.nombre(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0),
                      ST.verdict(x.ok)] for x in R.dist],
                    droite=(1, 2, 3, 4), largeurs=[0.52, 0.12, 0.12, 0.12, 0.12], etat=[x.ok for x in R.dist])
 

@@ -18,6 +18,7 @@ fonction (``ec``) porte la correspondance, et un test la garde.
 import re
 
 from acier.formats import F
+from acier.assemblages import ed_saisi as ES
 
 # --- notation ---------------------------------------------------------
 _REGLES = [
@@ -133,8 +134,8 @@ def ligne_alerte(a, R):
         for x in R.dist:
             if x.alert == a.id:
                 if x.val < x.min - 0.001:
-                    det = F(x.val, 1) + " mm < " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm"
+                    det = ES.nombre(x.val, 1) + " mm < " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm"
                 else:
-                    det = F(x.val, 1) + " mm > " + F(x.max, 0) + " mm"
+                    det = ES.nombre(x.val, 1) + " mm > " + F(x.max, 0) + " mm"
                 return titre_alerte(a), det
     return titre_alerte(a), ec(_premiere_phrase(a.why)) if a.why else ""

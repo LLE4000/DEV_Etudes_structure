@@ -1337,7 +1337,9 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
     # hors domaine : pas de taux (la cornière n'est pas calculée) — une pastille grise « exclue » à sa place (52 px : « hors
     # domaine » n'y tient pas ; la raison est au survol), la ligne
     # inactive (le moteur refuserait de la retenir : son refus se lit si on la clique quand même)
-    rows = [{"nom": x["designation"], "col": C.fr(x["masse"], 2), "taux": C.pct(min(x["taux"], 9.99)) if x["taux"] is not None else None,
+    # (lot DH, étape 4, K4.7 — T3 a) la ligne ÉCRIT la désignation (« L 120×120×15 ») ; data-choix garde la CLÉ du
+    # catalogue (« L 120x120x15 », ce que lisent l'état, le parcours et le harnais)
+    rows = [{"nom": x["nom"], "libelle": x["designation"], "col": C.fr(x["masse"], 2), "taux": C.pct(min(x["taux"], 9.99)) if x["taux"] is not None else None,
              "niveau": niveau(x), "cur": x["retenue"], "opt": x["optimal"], "prop": prop(x), "etat": "" if x["domaine"] else "exclue",
              "inactif": not x["domaine"]}
             for x in cands]

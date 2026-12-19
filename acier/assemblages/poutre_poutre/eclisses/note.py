@@ -139,6 +139,9 @@ def phrase_resistance(R):
     cl = R.get("classe")
     if not cl:
         return ""
+    if not cl.get("defini", True):
+        # (reliquat 14) le cas que le moteur nomme, sans classement
+        return " Résistance du joint en flexion : " + cl.non_defini + " — joint " + cl.nom + " (§5.2.3)."
     signe = "≥" if cl.pleine else "<"
     return (" Résistance du joint en flexion : Mj,Rd = " + F(cl.Mj, 1) + " kNm " + signe + " Mpl,Rd = " + F(cl.Mpl, 1)
             + " kNm — joint " + cl.nom + " (§5.2.3).")

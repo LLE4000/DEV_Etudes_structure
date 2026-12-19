@@ -76,7 +76,7 @@ def construire_texte(R, complet=False):
         L.append("")
     L.append("Tableau 3.3 : " + ("conforme" if R.dist_ok else "NON CONFORME"))
     for x in R.dist:
-        L.append("  " + x.lab + " : " + F(x.val, 1) + " mm (min " + F(x.min, 1)
+        L.append("  " + x.lab + " : " + ES.nombre(x.val, 1) + " mm (min " + F(x.min, 1)
                  + (" ; max " + F(x.max, 0) if x.max is not None else "") + ") "
                  + ("OK" if x.ok else "NON OK"))
     L += ["", "Références : " + " ; ".join(sorted({ref_courte(c.ref) for c in R.checks if c.active}))]

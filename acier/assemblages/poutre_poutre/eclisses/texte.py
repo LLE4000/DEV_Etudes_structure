@@ -63,8 +63,9 @@ def construire_texte(R, complet=False):
          R.statut + " — taux maximal " + pct(R.eta_max, 1) + (" — " + R.gov.label if R.gov else ""), ""]
     L += donnees(R) + [""] + efforts(R)
     cl = R.classe
-    L += ["", "Résistance du joint en flexion : Mj,Rd = " + F(cl.Mj, 1) + " kNm = " + F(100 * cl.rapport, 0) + " % de Mpl,Rd = "
-          + F(cl.Mpl, 1) + " kNm — joint " + cl.nom + " (EN 1993-1-8 §5.2.3)"]
+    L += ["", ("Résistance du joint en flexion : Mj,Rd = " + F(cl.Mj, 1) + " kNm = " + F(100 * cl.rapport, 0) + " % de Mpl,Rd = "
+               + F(cl.Mpl, 1) + " kNm — joint " + cl.nom if cl.get("defini", True)
+               else "Résistance du joint en flexion : " + cl.non_defini + " — joint " + cl.nom) + " (EN 1993-1-8 §5.2.3)"]
     if str(u.get("id_red") or "").strip():
         L.append("Rédacteur : " + str(u.get("id_red")).strip())
     L.append("")
@@ -89,7 +90,7 @@ def construire_texte(R, complet=False):
         L.append("")
     L.append("Tableau 3.3 : " + ("conforme" if R.dist_ok else "NON CONFORME"))
     for x in R.dist:
-        L.append("  " + x.lab + " : " + F(x.val, 1) + " mm (min " + F(x.min, 1) + (" ; max " + F(x.max, 0) if x.max is not None else "")
+        L.append("  " + x.lab + " : " + ES.nombre(x.val, 1) + " mm (min " + F(x.min, 1) + (" ; max " + F(x.max, 0) if x.max is not None else "")
                  + ") " + ("OK" if x.ok else "NON OK"))
     L += ["", "Références : " + " ; ".join(sorted({ref_courte(c.ref) for c in R.checks if c.active}))]
     return "\n".join(L) + "\n"

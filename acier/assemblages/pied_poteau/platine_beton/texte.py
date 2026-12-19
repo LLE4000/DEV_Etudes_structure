@@ -92,7 +92,7 @@ def construire_texte(R, complet=False):
         L.append("")
     L.append("Tableau 3.3 : " + ("conforme" if R.dist_ok else "NON CONFORME"))
     for x in R.dist:
-        L.append("  " + x.lab + " : " + F(x.val, 1) + " mm (min " + F(x.min, 1) + ") " + ("OK" if x.ok else "NON OK"))
+        L.append("  " + x.lab + " : " + ES.nombre(x.val, 1) + " mm (min " + F(x.min, 1) + ") " + ("OK" if x.ok else "NON OK"))
     if R.rig:
         L.append("Rigidité : Sj,ini = " + F(R.Sj / 1e3, 1) + " MNm/rad, seuil rigide " + F(R.Sj_seuil / 1e3, 1)
                  + " MNm/rad → " + ("RIGIDE" if R.rig["rigide"] else "SEMI-RIGIDE") + " (information).")

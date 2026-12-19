@@ -38,6 +38,7 @@ from acier.js import N, js_str
 from . import assemblages as A
 from . import assemblages_poutre as PP
 from . import commun as C
+from acier.profiles.designation import ecrite
 
 # ------------------------------------------------------------------ copies nommées de l'écran Streamlit
 # (ecran_resultats.PERIMETRE_AILE du plat d'âme et des cornières ; le test les relit dans le module d'écran)
@@ -245,7 +246,7 @@ def _parametres_dc(R):
     g = [["Cas d'appui", str(R.appui) + (" — attache dans le plan de l'âme du poteau" if R.aile
                                          else " — attache perpendiculaire à l'âme du poteau")],
          ["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm"],
-         ["Cornières", R.corn_txt + " – aile A " + C.saisie(R.b_A) + ", aile B " + C.saisie(R.b_B)
+         ["Cornières", ecrite(R.corn_txt) + " – aile A " + C.saisie(R.b_A) + ", aile B " + C.saisie(R.b_B)
           + ", tc " + C.saisie(R.t_C) + ", rc " + C.saisie(R.r_C) + " mm"],
          ["Hauteur des cornières hc", C.saisie(R.L_C) + " mm"
           + ("" if R.rec_L else " (hc < 0,6·h : recommandation MSB Part 5 §4.1 non respectée)")],
@@ -258,7 +259,7 @@ def _parametres_dc(R):
          ["Gauge p3 = tw,S + 2·gA (entraxe des deux files sur le poteau)", F(R.p_3, 1) + " mm"],
          ["Pince e1,b dans l'âme de la poutre portée", F(R.e1b_S, 1) + " mm"],
          ["Pinces e2 : aile B / aile A", F(R.e2a_S, 1) + " / " + F(R.e2a_P, 1) + " mm"],
-         ["Pinces basses e1' : groupe S / groupe P", F(R.e1bot_S, 1) + " / " + F(R.e1bot_P, 1) + " mm"],
+         ["Pinces basses e1' : groupe S / groupe P", C.fr(R.e1bot_S, 1) + " / " + C.fr(R.e1bot_P, 1) + " mm"],
          ["Trusquinage gA minimal (congé de la cornière) tc + rc + d0/2", F(R.gA_min, 1) + " mm"],
          ["Moment apporté au POTEAU VEd·e_col (information, hors verdict)",
           F(R.M_col, 2) + " kNm avec e_col = " + F(R.e_col, 1) + " mm"]]
@@ -286,7 +287,7 @@ def _piece_dc(R, u, grp):
         g = [f"S {js_str(R.n1_S)}×{js_str(R.n2_S)}" if R.bolt_S else "", f"P {js_str(R.n1_P)}×{js_str(R.n2_P)}" if R.bolt_P else ""]
         return C.esc(f"{R.boulon} {u.get('classe')} · " + " · ".join(x for x in g if x)), "boulon"
     if grp == "Cornières":
-        return C.esc(f"2 {R.corn_txt} · hc {nb(R.L_C)}"), "corniere"
+        return C.esc(f"2 {ecrite(R.corn_txt)} · hc {nb(R.L_C)}"), "corniere"
     if grp == "Poutre portée":
         return PP.piece_profil(u, "S")
     if grp == "Poteau porteur":

@@ -44,6 +44,7 @@ from .entrees import VISSERIE_DEFAUT
 from .notation import ec, ligne_alerte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from .rapport import peindre, peindre_echelle
 from acier.assemblages import ed_saisi as ES
+from acier.profiles.designation import ecrite
 
 A4L = landscape(A4)
 M = 22                     # marge
@@ -81,7 +82,7 @@ def lignes_entete(R):
     grugee = bool(N(u.d_nt) or N(u.d_nb))
     l1 = ("Principale " + _prof(R, "P") + " " + u.nu_P
           + "    |    Secondaire " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
-          + "    |    Cornières 2 × " + R.corn_txt + " " + u.nu_C)
+          + "    |    Cornières 2 × " + ecrite(R.corn_txt) + " " + u.nu_C)
     if R.bolt_S or R.bolt_P:
         b = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
              + (" surdim." if u.trou != "Normal" else ""))
@@ -427,7 +428,7 @@ class Note:
         w = fr.w
         cols = [("Distance (Tab. 3.3)", w - 128, "left"), ("Valeur", 32, "right"), ("Min", 32, "right"),
                 ("Max", 32, "right"), ("", 32, "right")]
-        lignes = [[("lab", PINCES_COURT.get(x.id, x.lab)), ("num", F(x.val, 1)), ("num", F(x.min, 1)),
+        lignes = [[("lab", PINCES_COURT.get(x.id, x.lab)), ("num", ES.nombre(x.val, 1)), ("num", F(x.min, 1)),
                    ("num", "—" if x.max is None else F(x.max, 0)), ("st", "OK" if x.ok else "NON OK", x.ok)] for x in R.dist]
         self.table(d, fr, "PINCES ET ENTRAXES — EN 1993-1-8 TAB. 3.3 (mm)", cols, lignes)
 
@@ -732,7 +733,7 @@ class PlanPrincipe:
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poutre – doubles cornières d'âme", ident or "—", 0.185),
                  ("POUTRES", "P : " + _prof(R, "P") + " " + u.nu_P, "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
-                 ("CORNIÈRES", "2 × " + R.corn_txt + " " + u.nu_C, "hc " + ES.saisie(R.L_C, 0) + " · zc " + ES.saisie(N(u.z_C), 0) + " mm", 0.165),
+                 ("CORNIÈRES", "2 × " + ecrite(R.corn_txt) + " " + u.nu_C, "hc " + ES.saisie(R.L_C, 0) + " · zc " + ES.saisie(N(u.z_C), 0) + " mm", 0.165),
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]

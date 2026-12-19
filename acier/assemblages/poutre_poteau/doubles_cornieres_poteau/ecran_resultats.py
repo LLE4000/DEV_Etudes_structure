@@ -32,6 +32,7 @@ from .methode import METHODE
 from .ecran_saisie import D, PREFIXE, K, LIBELLE, AIDES
 from .schemas import CLE_PAR_COTE
 from acier.assemblages import ed_saisi as ES
+from acier.profiles.designation import ecrite
 
 ONGLETS = ("Vérifications", "Prédim", "Note", "Benchmark", "Méthode")
 NIVEAUX_ECRAN = ("Vue simple", "Édition", "Cotations complètes")
@@ -66,7 +67,7 @@ def bandeau(R):
                       [(nom, eta, okg) for nom, eta, okg, _ in synthese.taux_par_element(R)])
     if R.pred:
         bloc_alerte("Mode prédimensionnement : " + R.boulon + ", " + js_str(R.n1_S) + " rangées, "
-                    + R.corn_txt + ", hc = " + ES.saisie(R.L_C, 0) + " mm. " + R.pd.msg, False)
+                    + ecrite(R.corn_txt) + ", hc = " + ES.saisie(R.L_C, 0) + " mm. " + R.pd.msg, False)
 
 
 # ------------------------------------------------------------------ alertes
@@ -276,7 +277,7 @@ def _tableau_33(R):
         if not R.dist:
             st.caption("Sans objet (aucun boulon).")
             return
-        lignes = [[x.lab, F(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
+        lignes = [[x.lab, ES.nombre(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
                   for x in R.dist]
         st.markdown(tableau_html(["Distance", "Valeur", "Min", "Max", ""], lignes, droite=(1, 2, 3),
                                  largeurs=[None, "10%", "10%", "10%", "10%"]), unsafe_allow_html=True)
@@ -297,7 +298,7 @@ def _parametres_retenus(R):
     g = [["Cas d'appui", str(R.appui) + (" — attache dans le plan de l'âme du poteau" if R.aile
                                          else " — attache perpendiculaire à l'âme du poteau")],
          ["Boulon retenu", R.boulon + " – d0 = " + ES.saisie(R.d_0, 0) + " mm"],
-         ["Cornières", R.corn_txt + " – aile A " + ES.saisie(R.b_A, 0) + ", aile B " + ES.saisie(R.b_B, 0)
+         ["Cornières", ecrite(R.corn_txt) + " – aile A " + ES.saisie(R.b_A, 0) + ", aile B " + ES.saisie(R.b_B, 0)
           + ", tc " + ES.saisie(R.t_C, 0) + ", rc " + ES.saisie(R.r_C, 0) + " mm"],
          ["Hauteur des cornières hc", ES.saisie(R.L_C, 0) + " mm"
           + ("" if R.rec_L else " (hc < 0,6·h : recommandation MSB Part 5 §4.1 non respectée)")],
@@ -310,7 +311,7 @@ def _parametres_retenus(R):
          ["Gauge p3 = tw,S + 2·gA (entraxe des deux files sur le poteau)", F(R.p_3, 1) + " mm"],
          ["Pince e1,b dans l'âme de la poutre portée", F(R.e1b_S, 1) + " mm"],
          ["Pinces e2 : aile B / aile A", F(R.e2a_S, 1) + " / " + F(R.e2a_P, 1) + " mm"],
-         ["Pinces basses e1' : groupe S / groupe P", F(R.e1bot_S, 1) + " / " + F(R.e1bot_P, 1) + " mm"],
+         ["Pinces basses e1' : groupe S / groupe P", ES.nombre(R.e1bot_S, 1) + " / " + ES.nombre(R.e1bot_P, 1) + " mm"],
          ["Trusquinage gA minimal (congé de la cornière) tc + rc + d0/2", F(R.gA_min, 1) + " mm"],
          ["Moment apporté au POTEAU VEd·e_col (information, hors verdict)",
           F(R.M_col, 2) + " kNm avec e_col = " + F(R.e_col, 1) + " mm"]]

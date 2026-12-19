@@ -31,6 +31,7 @@ from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as
 from ...poutre_poutre.plat_ame.note import Note as NoteFamille, _prof
 from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
 from acier.assemblages import ed_saisi as ES
+from acier.profiles.designation import ecrite
 
 A4L = landscape(A4)
 
@@ -46,7 +47,7 @@ def lignes_entete(R):
     l1 = ("Poteau " + _prof(R, "P") + " " + u.nu_P + " · appui : " + str(R.appui).lower()
           + "    |    Poutre portée " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
           + (" · semelles recoupées" if R.ame and N(u.rec_S) > 0 else "")
-          + "    |    Cornières 2 × " + R.corn_txt + " " + u.nu_C + " · hc " + nb(R.L_C))
+          + "    |    Cornières 2 × " + ecrite(R.corn_txt) + " " + u.nu_C + " · hc " + nb(R.L_C))
     l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
           + (" surdim." if u.trou != "Normal" else "")
           + "    |    Groupe S " + js_str(R.n1_S) + " × " + js_str(R.n2_S) + " (2 plans) · "
@@ -198,7 +199,7 @@ class PlanPrincipePP(PlanPrincipe):
                   "appui : " + str(R.appui).lower() + (" · " + ident if ident else ""), 0.225),
                  ("POTEAU · POUTRE", "P : " + _prof(R, "P") + " " + u.nu_P,
                   "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
-                 ("CORNIÈRES", "2 × " + R.corn_txt + " " + u.nu_C,
+                 ("CORNIÈRES", "2 × " + ecrite(R.corn_txt) + " " + u.nu_C,
                   "hc " + ES.saisie(R.L_C, 0) + " · zc " + ES.saisie(N(u.z_C), 0) + " mm"
                   + (" · recoupe " + ES.saisie(N(u.rec_S), 0) if R.ame and N(u.rec_S) > 0 else ""), 0.155),
                  ("FIXATIONS", " – ".join(fix), vis, 0.245),

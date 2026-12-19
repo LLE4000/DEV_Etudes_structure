@@ -20,6 +20,7 @@ from acier.note_a3.developpement import Sub, Texte, fmt
 from acier.assemblages.developpement_briques import gamma_net
 from . import formules as FO
 from acier.assemblages import ed_saisi as ES
+from acier.profiles.designation import ecrite
 
 
 def _net(s, u):
@@ -374,7 +375,7 @@ def limites(R, sup="Poutre porteuse"):
     """« Limites » : chaque pièce (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons (αv·fub/γM2, et 0,9·fub/γM2 si le groupe
     P est boulonné), les cordons (fvw,d) s'il y en a."""
     u = R.u
-    out = (B.limites_acier(B.designation("Cornières", R.corn_txt, u.nu_C, R.fy_C, R.fu_C), R.fy_C, R.fu_C, u)
+    out = (B.limites_acier(B.designation("Cornières", ecrite(R.corn_txt), u.nu_C, R.fy_C, R.fu_C), R.fy_C, R.fu_C, u)
            + B.limites_acier(B.designation("Poutre portée", u.prof_S, u.nu_S, R.fy_S, R.fu_S), R.fy_S, R.fu_S, u)
            + B.limites_acier(B.designation(sup, u.prof_P, u.nu_P, R.fy_P, R.fu_P), R.fy_P, R.fu_P, u))
     if R.bolt_S or R.bolt_P:

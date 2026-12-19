@@ -10,6 +10,7 @@ from acier.formats import F, pct, nb
 from . import synthese, formules
 from .notation import ref_courte
 from acier.assemblages import ed_saisi as ES
+from acier.profiles.designation import ecrite
 
 
 def nom_fichier(u, ext):
@@ -32,7 +33,7 @@ def construire_texte(R, complet=False):
     L += ["Données : poteau " + str(u.prof_P) + " " + str(u.nu_P) + " ; poutre portée "
           + str(u.prof_S) + " " + str(u.nu_S)
           + " ; appui : " + str(R.appui).lower()
-          + " ; cornières 2 × " + R.corn_txt + " " + str(u.nu_C) + " ; hc = " + nb(R.L_C) + " mm"
+          + " ; cornières 2 × " + ecrite(R.corn_txt) + " " + str(u.nu_C) + " ; hc = " + nb(R.L_C) + " mm"
           + " ; boulons " + R.boulon + " " + str(u.classe)
           + " (groupe S " + js_str(R.n1_S) + " × " + js_str(R.n2_S)
           + " ; groupe P " + js_str(R.n1_P) + " × " + js_str(R.n2_P) + " par cornière)"
@@ -81,7 +82,7 @@ def construire_texte(R, complet=False):
         L.append("")
     L.append("Tableau 3.3 : " + ("conforme" if R.dist_ok else "NON CONFORME"))
     for x in R.dist:
-        L.append("  " + x.lab + " : " + F(x.val, 1) + " mm (min " + F(x.min, 1)
+        L.append("  " + x.lab + " : " + ES.nombre(x.val, 1) + " mm (min " + F(x.min, 1)
                  + (" ; max " + F(x.max, 0) if x.max is not None else "") + ") "
                  + ("OK" if x.ok else "NON OK"))
     L += ["", "Références : " + " ; ".join(sorted({ref_courte(c.ref) for c in R.checks if c.active}))]

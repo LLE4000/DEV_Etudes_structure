@@ -429,7 +429,7 @@ class Note:
         w = fr.w
         cols = [("Distance (Tab. 3.3)", w - 128, "left"), ("Valeur", 32, "right"), ("Min", 32, "right"),
                 ("Max", 32, "right"), ("", 32, "right")]
-        lignes = [[("lab", x.lab), ("num", F(x.val, 1)), ("num", F(x.min, 1)),
+        lignes = [[("lab", x.lab), ("num", ES.nombre(x.val, 1)), ("num", F(x.min, 1)),
                    ("num", "—" if x.max is None else F(x.max, 0)), ("st", "OK" if x.ok else "NON OK", x.ok)] for x in R.dist]
         self.table(d, fr, "PINCES ET ENTRAXES — EN 1993-1-8 TAB. 3.3 (mm)", cols, lignes)
 

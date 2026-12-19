@@ -36,6 +36,7 @@ from acier.formats import F, f0
 from acier.bibliotheques import PERSO
 from .entrees import PILOTEES_PAR_PREDIM
 from acier.assemblages import ed_saisi as ES
+from acier.profiles.designation import ecrite
 
 NIVEAUX = ("Vue simple", "Cotations principales", "Cotations complètes")
 INF_MM = 1e9
@@ -802,7 +803,7 @@ def elevation(R, opt):
     S.name("B", 0, "Poutre principale" if u.prof_P == PERSO else u.prof_P)
     L = []
     if opt.lvl >= 1 and opt.cartouche:
-        L.append("Cornières : 2 × " + R.corn_txt + " – " + u.nu_C + " – " + S.sym("Lc") + " " + f0(R.L_C) + " mm")
+        L.append("Cornières : 2 × " + ecrite(R.corn_txt) + " – " + u.nu_C + " – " + S.sym("Lc") + " " + f0(R.L_C) + " mm")
         if R.bolt_S or R.bolt_P:
             L.append("Boulons " + R.boulon + " – classe " + u.classe + " – trous d0 " + f0(R.d_0) + " mm"
                      + (" – groupe S : " + js_str(R.n1_S) + " × " + js_str(R.n2_S) if R.bolt_S else "")

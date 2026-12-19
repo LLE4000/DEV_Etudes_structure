@@ -927,3 +927,19 @@ Vu par le chef de lot sur les pages de NA3 ; aucun taux ne change (au bit près 
 gelés, exceptions nommées ; une mutation qui rend les lignes de NA3 rougit), `tests/test_api_web_eclisses.py` § 4 (un
 symbole, un nombre, à l'écran et dans la note ; une mutation), `tests/test_note_a3.py` § 3 (la garde A3 sans légende,
 le fichier commun inchangé ; une mutation), `tests/test_note_a3_substitutions.py` (les nouvelles formules évaluées).
+
+## Lot du 19/12/2026 (lot DH, étape 4, P8) : l'Ed saisi nommé, les saisies telles que saisies
+
+Décision du bureau du 19/12/2026 (R10). `acier/assemblages/ed_saisi.py` : chaque moteur déclare `ED_SAISIS` (clé de la
+vérification → champ saisi, ou une fonction : l'effort de la combinaison des éclisses) et appelle `ES.nommer` ; une
+vérification absente de la table est nommée saisie quand son Ed vaut un effort saisi de son unité (`ES.EFFORTS`).
+`Verification.ed_saisi` (acier/resultats.py) le porte ; `ES.ed_rd` est l'écriture UNIQUE des lignes « Ed / Rd » de
+l'écran et de la matrice (réexportée par chaque `synthese.py`). `ES.saisie` écrit une saisie relue (bandeaux,
+cartouches, textes des vérifications, dessins) ; `ES.selon`, une grandeur calculée qui peut valoir la saisie ;
+`ES.nombre`, un nombre calculé signé (une pince négative : « −25,0 », T2). La désignation d'une cornière (`R.corn_txt`,
+une clé) s'écrit par `acier.profiles.designation.ecrite` au moment de l'écrire (K4.7) ; le sélecteur garde la clé et
+écrit la désignation (`libelle`).
+
+*Preuves* : `tests/test_saisies_relues.py` (départs des huit types, la cornière dans EFFORTS_SUBSTITUES, la règle des
+substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran_resultats`), `tests/test_eclisses_moteur.py`
+§ 22 (Mj,Rd non défini), `tests/test_note_a3_substitutions.py`.
