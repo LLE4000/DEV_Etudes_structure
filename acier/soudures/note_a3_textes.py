@@ -313,7 +313,7 @@ def conclusion_donnees(R: DV.Resultat, sans: bool) -> Conclusion:
     if mot in (NC.PIECE_A_CHOISIR[0], NC.SANS_CHARGE[0]):
         verdict = mot + (" : la note n'a encore ni cordon ni charge." if mot == NC.PIECE_A_CHOISIR[0] else " : aucun effort saisi.")
     elif not R.checks:
-        verdict = f"{mot} : {NC.raison(res)}"
+        verdict = f"{mot} : {NC.ecrire(NC.raison(res))}"
         _SP, CA = NC.site()
         p = CA.propositions(res, taux=not sans)
         if p:
@@ -331,10 +331,10 @@ def conclusion_donnees(R: DV.Resultat, sans: bool) -> Conclusion:
             continue
         if not R.checks and c["famille"] == CT.DONNEES and c["texte"] == NC.raison(res):
             continue
-        reserves.append((ST.masquer(NC.ligne_reserve(c), sans), c["etat"] == CT.DEPASSE))
+        reserves.append((ST.masquer(NC.ecrire(NC.ligne_reserve(c)), sans), c["etat"] == CT.DEPASSE))
     for msg in res.get("messages") or []:
         if "morceaux non contigus" in msg:
-            reserves.append((msg[:1].upper() + msg[1:], False))
+            reserves.append((NC.ecrire(msg[:1].upper() + msg[1:]), False))
     if etat == "ok" and reserves:
         etat = "att"
     return Conclusion(ST.masquer(verdict, sans), etat, reserves)

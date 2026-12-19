@@ -146,6 +146,15 @@ def cordons(cas: Dict, res: Dict) -> Tuple[List[Tuple], Optional[Tuple]]:
 
 
 _INDICE = re.compile(r"(?<=[^\W\d_])_(?=[^\W_])")
+# (lot DH, étape 4, P8 — reliquat 40) les moments du moteur écrits avec leur indice, « M_x », « M_y », « M_z » (l'écran
+# les écrit Mₓ, ``api_web/soudures._texte_indices``) : la note les écrit EN LIGNE, « Mx », comme tous ses symboles
+# (« Mz,G », « My,R ») ; l_eff : à l'étape 5 (la famille)
+_MOMENT = re.compile(r"(?<!\w)M_([xyz])(?!\w)")
+
+
+def ecrire(texte: str) -> str:
+    """Un texte du moteur tel que la note l'écrit : ses moments « M_x » en ligne, « Mx » (``_MOMENT``)."""
+    return _MOMENT.sub(r"M\1", texte)
 
 
 # ------------------------------------------------------------------ la conclusion
