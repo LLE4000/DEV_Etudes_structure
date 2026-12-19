@@ -261,7 +261,7 @@ def safsol_04():
     ]
     plat = mod(SOL.nouvel_etat(), ["mode"], "plat", module="sol")["etat"]
     cas.append(("« Reprendre » une note en mode plat (k = 300 000 MN/m³)", msg(T, ["sol", "reprise"], {"nom": "Plat", "etat": plat}),
-                "K doit être entre 0 et 500", "La note « Plat » donne k = 300 000 MN/m³ : hors de la plage du module (au plus 500 MN/m³)"))
+                "K doit être entre 0 et 500", "La note « Plat » donne k = 300 000 MN/m³ : hors de la plage admise (au plus 500 MN/m³)"))
     for nom, lu, avant, apres in cas:
         chk(f"SAFSOL-04 / SAF-E08 / SAF-E09 {nom} : « {avant} » AVANT → « {apres} » APRÈS", lu == apres, lu)
     # une saisie DANS les bornes de l'unité choisie passe toujours

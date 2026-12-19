@@ -64,6 +64,7 @@ from . import dessin_predalle as DP
 from . import etabli_compact as E
 from . import plaque_compact as PC
 from . import dalle_predalle as AP    # le type prédalle à l'affichage : la pose des couches, ses avertissements, ses textes
+from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 
 MODULE = "dalle"
 PAGE = "dalle"
@@ -96,7 +97,7 @@ def espacements_relus(x) -> List[int]:
     if x is None:
         return list(ESPACEMENTS)
     if (not isinstance(x, list) or not x or any(isinstance(v, bool) or not isinstance(v, int) or v not in ESPACEMENTS for v in x)):
-        raise ValueError(f"espacements admis : une liste non vide parmi {', '.join(map(str, ESPACEMENTS))} mm (reçu {x!r})")
+        raise ValueError(f"espacements admis : une liste non vide parmi {', '.join(map(str, ESPACEMENTS))} mm (reçu {RF.repete(x)})")
     return sorted(set(x))
 # les clés qu'une version d'avant du site écrivait sur chaque dalle et qui ne pilotent plus rien : relues sans effet,
 # jamais une raison de refuser la note — « empilement », l'option « nappes empilées » retirée le 09/11/2026 (décision de
@@ -188,7 +189,7 @@ def _site(d: Dict, verrou: bool = False, type_: str = "coulee") -> Dict:
     """Une dalle du site : la dalle du moteur de son type, normalisée, et ses clés propres au site — le verrou (lecture
     seule, comme le 🔒 de l'écran) et le type."""
     if type_ not in TYPES_TXT:
-        raise ValueError(f"type : « coulee » ou « predalle » attendu (reçu {type_!r})")
+        raise ValueError(f"type : « coulee » ou « predalle » attendu (reçu {RF.repete(type_)})")
     out = (EN_P if type_ == "predalle" else EN).normaliser(d)
     out["verrou"] = bool(verrou)
     out["type"] = type_
@@ -272,7 +273,7 @@ def normaliser(etat: Dict) -> Dict:
         if cle == "predalles" and t != "predalle":
             raise ValueError(f"prédalle n° {i + 1} : type « {t} » dans une note de prédalles (note abîmée)")
         if t not in TYPES_TXT:
-            raise ValueError(f"dalle n° {i + 1} : type « coulee » ou « predalle » attendu (reçu {t!r})")
+            raise ValueError(f"dalle n° {i + 1} : type « coulee » ou « predalle » attendu (reçu {RF.repete(t)})")
         try:
             src = _sans_site(d)
             if d_avant:                        # le jeu de pose du bureau (une note d'avant : 0 par défaut)

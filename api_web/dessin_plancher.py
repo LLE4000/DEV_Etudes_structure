@@ -149,7 +149,7 @@ def vue_methode(gabarits: Optional[Dict[str, Dict]] = None, dispo: Optional[Dict
     """La méthode : les sections de plancher/charges/methode.py (les MÊMES textes que l'onglet Méthode de l'écran
     d'origine et la page 2 de la note), les références, ce qui reste à transcrire, puis — comme dans l'onglet Méthode
     de l'écran d'origine — la bibliothèque livrée et ajoutée avec ses sources."""
-    out = '<div class="chp-doc chp-large"><p class="chp-chap">Ce que l\'outil vérifie, avec la décision du bureau que chaque règle applique (P-n de l\'étude).</p>'
+    out = '<div class="chp-doc chp-large"><p class="chp-chap">Ce que le calcul vérifie, et la référence de chaque règle.</p>'
     for sec in MET.SECTIONS:
         out += f'<h4>{C.esc(sec["titre"])}</h4>' + "".join(f"<p>{C.symb_math(_fr_txt(p))}</p>" for p in sec["paragraphes"])
     out += f'<h4>Références</h4><p>{C.esc(" · ".join(MET.REFERENCES))}</p>'
@@ -198,10 +198,10 @@ def _tableau_bibliotheque(gabarits: Dict[str, Dict], dispo: Dict[str, Dict], hou
                        f"{C.nb(k['M_min'])} à {C.nb(k['M_max'])} kN·m · V_Rd {C.nb(k['V_min'])} à {C.nb(k['V_max'])} kN par élément ({k['nature']})",
                        f"{k['document']} — transcrit dans {k['fichier']}"))
     lignes.append(("", "Profilés", "filières · catalogue", "IPE, HEA, HEB (I_y, W_el, masse)",
-                   "catalogue des profilés de l'application (acier/donnees/profiles.json)"))
+                   "catalogue des profilés du site"))
     corps = "".join(f'<tr><td class="chp-pc">{pic}</td><td><b>{C.esc(nom)}</b><span>{C.esc(typ)}</span></td><td>{C.symb_math(contenu)}</td>'
                     f'<td class="chp-src">{C.esc(src)}</td></tr>' for pic, nom, typ, contenu, src in lignes)
-    return (f'<p class="chp-meth">Les fiches livrées sont GÉNÉRIQUES et nommées comme telles (P-13) : '
+    return (f'<p class="chp-meth">Les fiches livrées sont GÉNÉRIQUES et nommées comme telles : '
             f'chaque valeur porte sa source ; une charge par appui absente vaut 0 et bloque le calcul.</p>'
             f'<table class="vtab chp-tab"><thead><tr><th></th><th>Fiche</th><th>Contenu</th><th>Source</th></tr></thead><tbody>{corps}</tbody></table>')
 

@@ -630,7 +630,9 @@ class Note:
         self.rt(d, fr.x, fr.y, f"{e['code']} · {e['titre']}", self.s_txt, S.ink, font="Carlito-Bold", width=fr.w - wd)
         bloc = next((b["nom"] for b in r["blocs"] if b["cle"] == e["bloc"]), "")
         u = f" {e.get('unite') or ''}".rstrip()
-        faits = [x for x in (bloc, f"cellule {e['cellule']}" if e.get("cellule") else "",
+        # (lot DH, étape 4, K2.6 — décision du bureau du 19/12/2026 : la cellule du classeur sort de la prose de l'écart ;
+        #  les colonnes du classeur, elles, restent)
+        faits = [x for x in (bloc,
                              f"classeur {_clair(FG._val_ecart(e['classeur'], e.get('saisie') == 'classeur'))}{u}"
                              if e.get("classeur") is not None else "",
                              f"redémontré {_clair(FG._val_ecart(e['redemontre'], e.get('saisie') == 'redemontre'))}{u}"
@@ -663,7 +665,7 @@ class Note:
                 if i.get("zone"):
                     col = self.couleur(i["etat"])
                     lignes.append([f"{noms[b['cle']]} · cisaillement", (f"τ = {FG._nu(i['valeur'], i.get('unite', ''))}", S.mut),
-                                   (f"{_texte(i['zone']).capitalize()} ({i['cellule']})", col, i["etat"] != MO.OK), ("—", S.mut)])
+                                   (_texte(i['zone']).capitalize(), col, i["etat"] != MO.OK), ("—", S.mut)])
         note = None
         if gov:
             v, b = self.C.gouvernant()
@@ -794,7 +796,9 @@ class Note:
         """Le bas d'une page : la ligne de référence à gauche, le numéro de la page à droite."""
         S = self.S
         txt = texte or f"{FG.texte_pied(self.C.res)}."          # (la phrase des fenêtres de l'écran : une source unique)
-        for i, l in enumerate(RI.envelopper(txt, S.f_b, 5.4, self.ms(S.mut), d.W - 2 * M - 40)[:2]):
+        # (lot DH, étape 4, reliquat 42 — décision du bureau du 19/12/2026) le pied se replie EN ENTIER : il n'est plus coupé
+        #  à deux lignes (mesuré : deux lignes au plus, nom long compris)
+        for i, l in enumerate(RI.envelopper(txt, S.f_b, 5.4, self.ms(S.mut), d.W - 2 * M - 40)):
             RI.dessiner(d, M, 20 - i * 6.6, l, S.f_b, 5.4, S.mut, self.ms(S.mut))
         d.t(d.W - M, 20, f"page {d.n}", S.f_b, 6.2, S.mut, "right")
 
@@ -941,7 +945,7 @@ class Note:
         titre, scene, legende = self.C.vues["plan"]
         self.titre(d, fp, "VUE EN PLAN — ni plan de coffrage, ni plan d'armatures")
         s_leg = 5.4
-        lignes = RI.envelopper(legende, S.f_b, s_leg, self.ms(S.mut), fp.w)[:3]
+        lignes = RI.envelopper(legende, S.f_b, s_leg, self.ms(S.mut), fp.w)      # (reliquat 42 : la légende entière)
         h = fp.room() - len(lignes) * s_leg * 1.25 - 8
         n, s = echelle_plan(scene, fp.w, h)
         fp.down(3)

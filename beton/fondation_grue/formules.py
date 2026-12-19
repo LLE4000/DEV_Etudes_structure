@@ -21,11 +21,24 @@ from acier import ecriture as EC
 
 from . import classeur as K
 from . import entree as E
+from . import nombres as N
+
+
+# (lot DH, étape 4, K4.3 — décision du bureau du 19/12/2026) une grandeur, un écrivain : le terme qui porte la hauteur
+# utile d s'écrit EXACT (``nombres.exacte`` : « × 832,3 », comme son étiquette, sa formule et sa comparaison), l'abscisse
+# x par la règle des mètres (« × 0,955 », comme « x = 0,955 m »), M max,éq et Ω inf comme leur résultat (« 943 × 10⁶ »,
+# « 0,25 × 3 777 ») — ``ecriture.numerique`` lit ces noms ; la formule de d écrit son résultat exact (« = 832,3 mm »).
+# Les autres termes gardent la règle des substitutions (cinq chiffres significatifs).
+ECRITURES = {"d": "exacte", "x": "metres", "M_max,éq": "moment", "Ω_inf": "section"}
 
 
 def _fx(nom, gabarit, termes, resultat, unite, nd=None, cellule=None):
-    return {"nom": nom, "gabarit": gabarit, "termes": [list(t) for t in termes], "resultat": resultat, "unite": unite,
-            "nd": nd, "cellule": cellule}
+    fx = {"nom": nom, "gabarit": gabarit, "termes": [list(t) for t in termes], "resultat": resultat, "unite": unite,
+          "nd": N.decimales_exactes(resultat) if nom == "d" else nd, "cellule": cellule}
+    ecritures = {t[0]: ECRITURES[t[1]] for t in fx["termes"] if t[1] in ECRITURES}
+    if ecritures:
+        fx["ecritures"] = ecritures
+    return fx
 
 
 # les termes qui SONT une saisie : les charges des pieds de la grue, P1 et P2 d'une colonne (``classeur.colonnes_du_tableau``
@@ -116,7 +129,7 @@ def _renfort(f, r, m, b, Dp, sym_P, piece_base, cellules, etats, om_h_formule, e
     hA, hB = r["renfort.h_calc_A"], r["renfort.h_calc_B"]
     oA, oB, oh = r["renfort.omega_sup_A"], r["renfort.omega_sup_B"], r["renfort.omega_brins_horizontaux"]
     verifs = [
-        _verif("renfort.hauteur", "Hauteur au droit du pieu", f"d = {d:g} mm",
+        _verif("renfort.hauteur", "Hauteur au droit du pieu", f"d = {N.exacte(d)} mm",
                None if hA is None or hB is None else max(hA, hB), d, "mm", etats["hauteur"][0], etats["hauteur"][1],
                ([] if hA is None else [_h_calc("M_A", r["renfort.M_A"], m, Dp, hA, c["h_A"], "h_calc,A", "D")])
                + ([] if hB is None else [_h_calc("M_B", r["renfort.M_B"], m, Dp, hB, c["h_B"], "h_calc,B", "D")]),
@@ -134,7 +147,7 @@ def _renfort(f, r, m, b, Dp, sym_P, piece_base, cellules, etats, om_h_formule, e
     ]
     tau = _fx("τ", "P*1000/(0.75*b*d)", (("P", sym_P, P), ("b", "b", limite_h * 10), ("d", "d", d)),
               r["renfort.tau"], "N/mm²", 2, c["tau"])
-    return {"cle": "renfort", "nom": "Renforcement au droit du pieu", "piece": f"pieu Ø{Dp:g} cm",
+    return {"cle": "renfort", "nom": "Renforcement au droit du pieu", "piece": f"pieu Ø{EC.saisie(Dp)} cm",
             "sollicitations": soll + [tau], "verifications": verifs,
             "informations": [{"nom": "τ au droit du pieu", "valeur": r["renfort.tau"], "unite": "N/mm²",
                               "texte": r["renfort.tau_texte"], "cellule": c["tau"]}]}
@@ -195,7 +208,7 @@ def _cadre4(f: dict, r: K.Releve, m: dict) -> list:
                                    "B.RA": "G34", "B.RB": "G35", "B.M": "G37", "B.Vt": "G39"}, True)
     M_h = max(abs(Mmax), abs(Mmin))
     verifs = [
-        _verif("poutre.hauteur", "Hauteur de la poutre", f"d = {d:g} mm", r["section.poutre.h_calc"], d, "mm",
+        _verif("poutre.hauteur", "Hauteur de la poutre", f"d = {N.exacte(d)} mm", r["section.poutre.h_calc"], d, "mm",
                r["etat.poutre.hauteur"], "G75",
                [_h_calc("max(|M_max| ; |M_min|)", M_h, m, b, r["section.poutre.h_calc"], "C53"),
                 _fx("d", "h - 50", (("h", "h", po["h"] * 10),), d, "mm", 0, "G53")], saisie="limite"),
@@ -221,11 +234,11 @@ def _cadre4(f: dict, r: K.Releve, m: dict) -> list:
     ]
     tau = _fx("τ", "V*k/100*1000/(0.75*b*d)", (("V", "V_max", V), ("k", "part de V (%)", po["part_V"]),
                                                ("b", "b", b * 10), ("d", "d", d)), r["section.poutre.tau"], "N/mm²", 2, "C63")
-    poutre = {"cle": "poutre", "nom": "Poutre", "piece": f"{po['b']:g} × {po['h']:g} cm",
+    poutre = {"cle": "poutre", "nom": "Poutre", "piece": f"{EC.saisie(po['b'])} × {EC.saisie(po['h'])} cm",
               "sollicitations": soll, "verifications": verifs,
               "informations": [{"nom": "τ cisaillement", "valeur": r["section.poutre.tau"], "unite": "N/mm²",
                                 "texte": r["section.poutre.tau_texte"], "cellule": "C63", "formule": tau}]}
-    pieux = {"cle": "pieux", "nom": "Capacité portante des pieux", "piece": f"4 pieux Ø{f['pieux']['D']:g} cm",
+    pieux = {"cle": "pieux", "nom": "Capacité portante des pieux", "piece": f"4 pieux Ø{EC.saisie(f['pieux']['D'])} cm",
              "sollicitations": [], "informations": [],
              "verifications": [_verif(
                  # (la pièce dans l'unité de la saisie et de la comparaison : « 600 kN », plus « 60 T » — audit FG-18)
@@ -264,7 +277,7 @@ def _diagonales8(f: dict, r: K.Releve, m: dict) -> list:
         "secondaire", r, L, e, P, pp, {"A.RA": "C36", "A.RB": "C37", "A.M": "C39", "A.V": "C40",
                                        "B.RA": "G36", "B.RB": "G37", "B.M": "G39"}, False)
     verifs = [
-        _verif("secondaire.hauteur", "Hauteur de la poutre secondaire", f"d = {d:g} mm", r["section.secondaire.h_calc"],
+        _verif("secondaire.hauteur", "Hauteur de la poutre secondaire", f"d = {N.exacte(d)} mm", r["section.secondaire.h_calc"],
                d, "mm", r["etat.secondaire.hauteur"], "G86",
                [_h_calc("max(|M_max| ; |M_min|)", max(abs(Mmax), abs(Mmin)), m, se["b"], r["section.secondaire.h_calc"], "C68"),
                 _fx("d", "h - 50", (("h", "h", se["h"] * 10),), d, "mm", 0, "G68")], saisie="limite"),
@@ -286,7 +299,7 @@ def _diagonales8(f: dict, r: K.Releve, m: dict) -> list:
     tau = _fx("τ", "V*k/100*1000/(0.75*b*d)", (("V", "V_max", V), ("k", "part de V (%)", se["part_V"]),
                                                ("b", "b", se["b"] * 10), ("d", "d", d)), r["section.secondaire.tau"],
               "N/mm²", 2, "C78")
-    secondaire = {"cle": "secondaire", "nom": "Poutre secondaire", "piece": f"{se['b']:g} × {se['h']:g} cm",
+    secondaire = {"cle": "secondaire", "nom": "Poutre secondaire", "piece": f"{EC.saisie(se['b'])} × {EC.saisie(se['h'])} cm",
                   "sollicitations": soll, "verifications": verifs,
                   "informations": [{"nom": "τ cisaillement", "valeur": r["section.secondaire.tau"], "unite": "N/mm²",
                                     "texte": r["section.secondaire.tau_texte"], "cellule": "C78", "formule": tau}]}
@@ -317,7 +330,7 @@ def _diagonales8(f: dict, r: K.Releve, m: dict) -> list:
     ]
     dp, Mp, Vp, ep = r["section.primaire.d"], r["primaire.dim.M_max"], r["primaire.dim.V_max"], pr["etriers"]
     verifs_p = [
-        _verif("primaire.hauteur", "Hauteur de la poutre primaire", f"d = {dp:g} mm", r["section.primaire.h_calc"], dp,
+        _verif("primaire.hauteur", "Hauteur de la poutre primaire", f"d = {N.exacte(dp)} mm", r["section.primaire.h_calc"], dp,
                "mm", r["etat.primaire.hauteur"], "G110",
                [_h_calc("M_max", Mp, m, pr["b"], r["section.primaire.h_calc"], "C93"),
                 _fx("d", "h - 75", (("h", "h", pr["h"] * 10),), dp, "mm", 0, "G93")], saisie="limite"),
@@ -338,7 +351,7 @@ def _diagonales8(f: dict, r: K.Releve, m: dict) -> list:
     ]
     tau_p = _fx("τ", "V*1000/(0.75*b*d)", (("V", "V_max", Vp), ("b", "b", pr["b"] * 10), ("d", "d", dp)),
                 r["section.primaire.tau"], "N/mm²", 2, "C103")
-    primaire = {"cle": "primaire", "nom": "Poutre primaire", "piece": f"{pr['b']:g} × {pr['h']:g} cm, L = {pr['L']:g} cm",
+    primaire = {"cle": "primaire", "nom": "Poutre primaire", "piece": f"{EC.saisie(pr['b'])} × {EC.saisie(pr['h'])} cm, L = {EC.saisie(pr['L'])} cm",
                 "sollicitations": soll_p, "verifications": verifs_p,
                 "informations": [{"nom": "τ cisaillement", "valeur": r["section.primaire.tau"], "unite": "N/mm²",
                                   "texte": r["section.primaire.tau_texte"], "cellule": "C103", "formule": tau_p},
@@ -418,7 +431,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
                                                                       if x > g["a"] + 1e-9 else ()) + T
     # (x compté depuis l'appui A de CE sous-cas — en A.a, il est reculé de e : le repère est dit, le dessin comptant
     #  depuis l'appui A à sa place prévue — audit FG-19)
-    soll.append(_fx_saisis(f"M_max — {ex['sous_cas']} {col['libelle']}, x = {f'{x:.2f}'.replace('.', ',')} m depuis l'appui A du sous-cas",
+    soll.append(_fx_saisis(f"M_max — {ex['sous_cas']} {col['libelle']}, x = {N.metres(x)} m depuis l'appui A du sous-cas",
                     gab, T, r["support.dim.M_max"], "kN·m", 1, None))
     exq = r.exact_support["M_max_eq"]
     t = r.tableaux[exq["sous_cas"]]
@@ -443,7 +456,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
     # (la flexion de la poutre support suit le moment maximal publié, exact : ses lignes ne portent plus les cellules du
     #  classeur — C126, C128, C135, G161, G165, G166 — dont les valeurs, au pas du classeur, restent dans « classeur »)
     verifs = [
-        _verif("support.hauteur", "Hauteur de la poutre support", f"d = {d:g} mm", r["section.support.h_calc"], d, "mm",
+        _verif("support.hauteur", "Hauteur de la poutre support", f"d = {N.exacte(d)} mm", r["section.support.h_calc"], d, "mm",
                r["etat.support.hauteur"], None,
                [_h_calc("M_max", r["support.dim.M_max"], m, su["b"], r["section.support.h_calc"], None),
                 _fx("d", "h - c - De - Di/2", (("h", "h", su["h"] * 10), ("c", "enrobage", f["enrobage"]),
@@ -487,7 +500,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
               {"nom": "R_B respectif (autre poutre, même cas)", "valeur": r["support.dim.RB_resp"], "unite": "kN", "cellule": "C92"},
               {"nom": "R_B symétrique", "valeur": r["support.dim.RB_symm"], "unite": "kN", "cellule": "C93"}]
     support = {"cle": "support", "nom": "Poutre support châssis",
-               "piece": f"{su['b']:g} × {su['h']:g} cm, portée {r['geometrie.longueur_support']:g} cm",
+               "piece": f"{EC.saisie(su['b'])} × {EC.saisie(su['h'])} cm, portée {EC.saisie(r['geometrie.longueur_support'])} cm",
                "sollicitations": soll, "verifications": verifs, "informations": infos}
 
     # --- semelle sur pieux
@@ -501,7 +514,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
         _fx("P", "R", (("R", "R_A,max poutre support", r["support.dim.RA_max"]),), Pc, "kN", 1, "C104"),
         _fx("R_A (CAS A)", "P*(s/2)/(s - e) + pp*Ls/2", T, r["semelle.cas_A.RA"], "kN", 1, "C112"),
         _fx("R_B (CAS A)", "P*(s/2 - e)/(s - e) + pp*Ls/2", T, r["semelle.cas_A.RB"], "kN", 1, "C113"),
-        _fx(f"M_max (CAS A), t = {tt:.2f}".replace(".", ","), "RA*(b + t*c) - pp*(a + t*c)**2/2 - P*t**2*c/2",
+        _fx(f"M_max (CAS A), t = {EC.saisie(tt, 2, 2)}", "RA*(b + t*c) - pp*(a + t*c)**2/2 - P*t**2*c/2",
             (("RA", "R_A", r["semelle.cas_A.RA"]), ("b", "b_0", r["semelle.cas_A.feuille.b"]), ("t", "t", tt),
              ("c", "c", c), ("pp", "pp", pps), ("a", "a_0", r["semelle.cas_A.feuille.a"]), ("P", "P", Pc)),
             r["semelle.cas_A.M_max"], "kN·m", 1, None),
@@ -521,7 +534,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
     Ms, Vs = r["semelle.dim.M_max"], r["semelle.dim.V_max"]
     sinf_max = max(gp["d"] if gp["n"] > 0 else 0 for gp in sm["inf"])
     verifs_s = [
-        _verif("semelle.hauteur", "Hauteur de la semelle", f"d = {ds:g} mm", r["section.semelle.h_calc"], ds, "mm",
+        _verif("semelle.hauteur", "Hauteur de la semelle", f"d = {N.exacte(ds)} mm", r["section.semelle.h_calc"], ds, "mm",
                r["etat.semelle.hauteur"], "G197",
                [_h_calc("M_max", Ms, m, sm["b"], r["section.semelle.h_calc"], "C172"),
                 _fx("d", "h - c - De - Di/2", (("h", "h", sm["h"] * 10), ("c", "enrobage", f["enrobage"]),
@@ -544,7 +557,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
     tau_s = _fx("τ", "V*1000/(0.75*b*d)", (("V", "V_max", Vs), ("b", "b", sm["b"] * 10), ("d", "d", ds)),
                 r["section.semelle.tau"], "N/mm²", 2, "C187")
     semelle = {"cle": "semelle", "nom": "Semelle sur pieux",
-               "piece": f"{sm['L']:g} × {sm['b']:g} × {sm['h']:g} cm, 2 pieux à {f['pieux']['entraxe']:g} cm",
+               "piece": f"{EC.saisie(sm['L'])} × {EC.saisie(sm['b'])} × {EC.saisie(sm['h'])} cm, 2 pieux à {EC.saisie(f['pieux']['entraxe'])} cm",
                "sollicitations": soll_s, "verifications": verifs_s,
                "informations": [{"nom": "τ cisaillement", "valeur": r["section.semelle.tau"], "unite": "N/mm²",
                                  "texte": r["section.semelle.tau_zone"], "zone": r["etat.semelle.tau_zone"],
@@ -563,7 +576,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
     k = K.MARGES_PIEU[0] if r["etat.pieux"] == K.OK else K.MARGES_PIEU[1]
     v_pieu["majoration"] = {"facteur": k, "valeur": r["pieux.sollicitation_T"] * k}
     pieux = {"cle": "pieux", "nom": "Capacité portante des pieux", "sollicitations": [], "informations": [],
-             "piece": f"{4 if f['cote_b'] == E.COTE_PAROI else 8} pieux Ø{f['pieux']['D']:g} cm",
+             "piece": f"{4 if f['cote_b'] == E.COTE_PAROI else 8} pieux Ø{EC.saisie(f['pieux']['D'])} cm",
              "verifications": [v_pieu]}
     oh = _fx("Ω_brins horizontaux", "pi*(D/2)**2*(Dp/s)",
              (("D", "Ø", es["d"]), ("Dp", "D", f["pieux"]["D"] * 10), ("s", "pas", es["pas"])),

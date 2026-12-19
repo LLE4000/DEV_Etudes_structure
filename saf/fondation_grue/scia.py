@@ -35,6 +35,7 @@ import hashlib
 import json
 import math
 from typing import Dict, List, Optional
+from acier.ecriture import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur)
 
 ECART = 0.15                    # r hors de 1 ± 0,15 : écart à vérifier (§ 8.2)
 PERIME = "Valeurs SCIA tapées pour un autre modèle (les données ont changé depuis) : non utilisées — à ressaisir"
@@ -188,11 +189,11 @@ def rapports(el: Dict, ef: Dict, par_k: Optional[List[Dict]] = None) -> Dict:
     def texte(li):
         nom = li["libelle"][0].lower() + li["libelle"][1:]
         if li["oppose"]:
-            return f"Signe SCIA opposé à celui du module sur {nom} — vérifier la convention de signe (repère local) dans SCIA"
-        return f"Écart module / SCIA : {_pct((li['r'] - 1) * 100)} % sur {nom} — vérifier le modèle SCIA (k, bandes, unités)"
+            return f"Signe SCIA opposé à celui du calcul sur {nom} — vérifier la convention de signe (repère local) dans SCIA"
+        return f"Écart calcul / SCIA : {_pct((li['r'] - 1) * 100)} % sur {nom} — vérifier le modèle SCIA (k, bandes, unités)"
     alertes = [texte(li) for li in lignes if li["alerte"] and montree(li)]
     # (σ max : comparaison seule, mais un écart hors de 0,85 à 1,15 se dit aussi — revue du 15/11/2026)
-    alertes += [f"Écart module / SCIA : {_pct((x['r'] - 1) * 100)} % sur σ max, k = {_k_fr(x['k'])} MN/m³ — vérifier le modèle SCIA "
+    alertes += [f"Écart calcul / SCIA : {_pct((x['r'] - 1) * 100)} % sur σ max, k = {_k_fr(x['k'])} MN/m³ — vérifier le modèle SCIA "
                 "(k, bandes, unités)" for x in sigma if x["alerte"]]
     if vieux:
         alertes.insert(0, PERIME)
@@ -216,4 +217,4 @@ def _k_fr(k: float) -> str:
 
 
 def _pct(x: float) -> str:
-    return (f"{x:+.1f}").replace(".", ",")
+    return _signe((f"{x:+.1f}").replace(".", ","))

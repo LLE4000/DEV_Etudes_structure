@@ -56,8 +56,9 @@ FICHE_REP_DEFAUT = {"type": "plateau", "nom": "", "materiau": "S235", "f": 0.0, 
 
 
 def fmt(x, nd=2) -> str:
-    """Le format des nombres de l'écran d'origine (``_fmt``) : espace des milliers, virgule décimale."""
-    return f"{x:,.{nd}f}".replace(",", " ").replace(".", ",")
+    """Le format des nombres de l'écran d'origine (``_fmt``) : les milliers à l'espace fine, virgule décimale, le signe
+    « − » (``ecriture.resultat`` — lot DH, étape 4, reliquats 16 et 38)."""
+    return EC.resultat(x, nd)
 
 
 # ---------------------------------------------------------------- résumés et barres
@@ -72,7 +73,7 @@ def resume_plancher(cas: Dict) -> str:
         typ = (h.get("type_cat") or "").split(" · ")[0] or "Hourdis"
         if not typ.lower().startswith("hourdis"):
             typ = "Hourdis " + typ
-        return (f"{typ}{ch} · L {EC.saisie(pl['L'], 2)} m · {h['n_elements']} × {EC.saisie(h['b_element'], 2)} m · "
+        return (f"{typ}{ch} · L {EC.saisie(pl['L'], 2)} m · {h['n_elements']}{EC.NBSP}×{EC.NBSP}{EC.saisie(h['b_element'], 2)}{EC.NBSP}m · "
                 f"{ETATS_H.get(h.get('etat'), '')}")
     d = pl[pl["type"]]
     return (f"{TYPES[pl['type']]} · L {EC.saisie(pl['L'], 2)} m · largeur {EC.saisie(d['largeur'], 2)} m · "
@@ -251,7 +252,7 @@ def proposer_filiere(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) ->
             rep[r] = {"type": "filiere", "id": fid}
     return {"cas": cas["nom"], "trouve": True, "filieres": fils, "repartiteurs": rep,
             "taux_max": d["taux_max"], "gouverne": d["gouverne"], "taux_montes": d["taux_montes"],
-            "texte": f"{fils[0]['nom']} × {fmt(fils[0]['longueur'])} m sous " + ", ".join(g[0] for g in groupes)}
+            "texte": f"{fils[0]['nom']}{EC.NBSP}×{EC.NBSP}{fmt(fils[0]['longueur'])}{EC.NBSP}m sous " + ", ".join(g[0] for g in groupes)}
 
 
 def phrase_proposition(prop: Dict) -> str:

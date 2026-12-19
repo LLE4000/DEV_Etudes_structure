@@ -22,7 +22,7 @@ from . import saf_armatures as SA
 N = C.NBSP
 FACES_TXT = {"inf": "bas", "sup": "haut"}
 
-PIED = ("La bande est calculée par le moteur du module Dalles comme une section b × h, avec ce que le principe y pose : le "
+PIED = ("La bande est calculée par le moteur des dalles comme une section b × h, avec ce que le principe y pose : le "
         "treillis de chaque face et le renfort qui gouverne (n barres dans la bande, à l'axe du treillis de sa direction). "
         "M⁺ et M⁻ sont pris dans la même section (ils ne sont pas au même endroit de la bande : côté sécurité). Le moteur "
         "Dalles y applique toute sa méthode, dont le minimum 0,25·A<sub>s,req</sub> de la face opposée et le maximum "
@@ -173,7 +173,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
                 if plusieurs:
                     li = dict(li, nom=f"{C.esc(nom)} · {li['nom']}")
                 lignes.append(li)
-            detail += (f'<div class="ck-g sf-pleine"><div class="ck-t">Bande {C.esc(nom)} · b × h = {s["b"]} × {s["h"]} cm · '
+            detail += (f'<div class="ck-g sf-pleine"><div class="ck-t">Bande {C.esc(nom)} · b × h = {s["b"]}{C.NBSP}×{C.NBSP}{s["h"]}{C.NBSP}cm · '
                        f'{efforts_txt(s)}</div><div class="hint">{C.esc(armatures_txt(s))} · {C.esc(origine_txt(s))}</div>'
                        f'<div class="sf-couv">{_legende(ef)}{_figure(_bande(ef, s["bande"]), s, fer)}</div></div>')
             for v in s["verifications"]:
@@ -182,7 +182,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
             if not hyps:
                 hyps = D._hypotheses(s["resultat"]["dalle"], s["resultat"]["materiaux"])
         ok = [s for _, s in gr["sections"] if not s.get("hors")]
-        sous = (f"b × h = {ok[0]['b']} × {ok[0]['h']} cm · {efforts_txt(ok[0])} · moteur Dalles" if len(ok) == 1
+        sous = (f"b × h = {ok[0]['b']}{C.NBSP}×{C.NBSP}{ok[0]['h']}{C.NBSP}cm · {efforts_txt(ok[0])} · moteur Dalles" if len(ok) == 1
                 else f"{len(gr['sections'])} bandes · moteur Dalles")
         out += C.fenetre_calcul(gr["ident"], f"Bandes {C.esc(gr['nom'])} · section de calcul", sous, hyps, lignes, detail,
                                 pied=C.aide(PIED))
@@ -196,8 +196,8 @@ def verifs_note(el: Dict, fer: Dict, ef: Dict, largeur: float, figure: Callable[
     diagramme de couverture, puis chaque vérification (ses formules, son verdict). ``figure(svg, nom)`` pose un dessin à la
     largeur de la colonne, ``riche(html)`` rend un texte riche de la note (ses indices composés), ``tex(s)`` une formule."""
     out = []
-    intro = riche("Chaque bande est calculée par le moteur du module Dalles comme une section b × h — ses formules sont "
-                  "celles de la note du module Dalles. " + PIED.split(". ", 1)[1])
+    intro = riche("Chaque bande est calculée par le moteur des dalles comme une section b × h — ses formules sont "
+                  "celles de la note des dalles. " + PIED.split(". ", 1)[1])
     leg = figure(_legende(ef, largeur), "Couverture : légende")
     for gr in groupes(fer, ef):
         for nom, s in gr["sections"]:
@@ -220,5 +220,5 @@ def verifs_note(el: Dict, fer: Dict, ef: Dict, largeur: float, figure: Callable[
                 items.append(("k", len(verdicts)))
                 verdicts.append({"texte": riche(comparaison_txt(s, v)), "etat": "ok" if v["etat"] == "ok" else "ko",
                                  "cale": f"{C.pct(v['taux'])} %", "riche": True})
-            out.append({"titre": f"Bande {nom} — section {s['b']} × {s['h']} cm", "items": items, "verdicts": verdicts})
+            out.append({"titre": f"Bande {nom} — section {s['b']}{C.NBSP}×{C.NBSP}{s['h']}{C.NBSP}cm", "items": items, "verdicts": verdicts})
     return out

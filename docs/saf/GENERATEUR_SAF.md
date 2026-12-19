@@ -490,3 +490,21 @@ parité avec SCIA) : ils ne sont pas codés.
    calcul.
 
 **Incertains** : aucun dans ce module (le seul, SAFSOL-10, est au module « Rigidité du sol », § 8). **Écartés** : aucun.
+
+## 13. Les nombres et les phrases (décision du bureau du 19/12/2026)
+
+- **La saisie relue telle que saisie** : dimensions, efforts et limite du sol s'écrivent tels que saisis (« 49,0333 kPa »,
+  « 0,049033 MPa ») ; dans une ligne qui compare une saisie à une valeur calculée, le côté calculé prend les décimales
+  qui l'en départagent (`commun.ecart`) : jamais « 0,50 m < 0,50 m ».
+- **Les sommets des châssis dans la note** s'écrivent à la virgule, séparés par « ; » (« 2,264 ; 1,854 ; … ») ; le
+  fichier SAF, un format de machine, garde le point (`tests/test_saf_grue_export.py` fige les deux).
+- **Les milliers à l'espace fine** sont gardés dans la note (le texte n'est plus « nettoyé » de ses insécables) ; une
+  dimension (« 8,13 × 8,00 × 0,50 m ») est d'un tenant (`saf_saisie.dimension`), jamais coupée au « × ».
+- **Le signe « − »** d'un nombre négatif (armatures, châssis, positions, projet, écart SCIA « −5,0 % ») vient de
+  l'écrivain du signe (`acier.ecriture.signe`).
+- **« Le calcul », jamais « le module »** : « Écart calcul / SCIA », « SCIA ÷ calcul », « Valeurs calculées », « la valeur
+  calculée », « la plage admise » ; aucun renvoi de paragraphe interne dans le texte.
+- **Rien de coupé en silence** : le nom, les messages et l'avis de la note s'écrivent en entier ; le nom d'une grue
+  au-delà de 60 caractères finit par « … ».
+
+Contrôles : `tests/test_saisies_beton.py` (la SAF, les milliers des notes) et les suites du module, qui suivent.

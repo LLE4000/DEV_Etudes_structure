@@ -17,6 +17,8 @@ ce que le plan demande et que le calcul ne fixe pas. Le calcul ne les lit pas ; 
 """
 import copy
 
+from acier import ecriture as EC
+
 from . import conception as CO
 from . import donnees as D
 
@@ -255,9 +257,9 @@ def _nombre(nom: str, x, mini=None, strict=False, maxi=None) -> float:
     x = float(x)
     _exiger(x == x and abs(x) != float("inf"), f"{nom} : un nombre fini est attendu")
     if mini is not None:
-        _exiger(x > mini if strict else x >= mini, f"{nom} : doit être {'>' if strict else '≥'} {mini:g}")
+        _exiger(x > mini if strict else x >= mini, f"{nom} : doit être {'>' if strict else '≥'} {EC.saisie(mini)}")
     if maxi is not None:
-        _exiger(x <= maxi, f"{nom} : doit être ≤ {maxi:g}")
+        _exiger(x <= maxi, f"{nom} : doit être ≤ {EC.saisie(maxi)}")
     return x + 0.0
 
 

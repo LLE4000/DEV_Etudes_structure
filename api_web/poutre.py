@@ -33,6 +33,11 @@ from . import coupe_ba as CB
 from . import etabli_compact as E
 from . import fiches as FI
 
+# (lot DH, étape 4, K2.6 / reliquat 41 — décision du bureau du 19/12/2026) la référence de la méthode, telle que l'écran la
+# dit : la méthode du bureau, reprise de l'écran des poutres validé — sans chemin de fichier ni numéro de version interne
+# (« modules/poutre.py v2.40 (APP_VERSION 1.2.41) » reste la référence du moteur, ``MO.REFERENCE``, dans ses sorties)
+REFERENCE_ECRAN = "calcul des poutres en béton armé du bureau, repris tel quel"
+
 MODULE = "poutre"
 PAGE = "poutre"
 # un nom de poutre ou de section : NOM_MAX caractères au plus (il titre la note, les coupes, la fenêtre de calcul) — la
@@ -831,7 +836,7 @@ def _options(p: Dict) -> str:
               f'sous le minimum de l\'EC2 8.2(2) ({_mm(smin16)}{C.NBSP}mm) — non conforme. Porter ce jeu à '
               f'{C.nb(smin16 / 10.0)}{C.NBSP}cm, ou imposer l\'entraxe vertical des lits.</div>'
               if libre16 < smin16 - 1e-9 else "")
-    return (E.ligne_methode(MO.REFERENCE)          # (la ligne des dalles : la référence du moteur au survol, E15)
+    return (E.ligne_methode(REFERENCE_ECRAN)          # (la ligne des dalles : la référence du moteur au survol, E15)
             + C.ligne2(("Jeu de pose", C.num(["jeu_premier_lit"], p.get("jeu_premier_lit"), "cm"),
                         "La tolérance de pose des barres : le calcul compte chaque lit plus loin du parement que dessiné, "
                         "de ce jeu (« 3 + 1 + 0,8 + 1 (jeu) = 5,8 → 6,0 cm »). Le dessin les montre à leur position réelle."),
@@ -1232,7 +1237,7 @@ def _hyps(p: Dict, r: Dict) -> List[str]:
 
 def _pied(critere: str) -> str:
     return (f'<div class="ck-crit"><span><b>Critère</b> {critere}</span>'
-            f'<span><b>Référence</b> méthode du bureau — {C.esc(MO.REFERENCE)}</span></div>')
+            f'<span><b>Référence</b> méthode du bureau — {REFERENCE_ECRAN}</span></div>')
 
 
 # les groupes de la liste de contrôle, dans l'ordre où on les traite : ce qui demande une action d'abord
@@ -1346,7 +1351,7 @@ def _dispositions(i: int, s: Dict) -> str:
 COLONNES_TA = ("Armature", "Longueur d'une pièce", "Masse au mètre", "Longueur au mètre", "Part")
 COLONNES_TA_POUTRE = ("Section", "Acier · béton", "Masse", "Longueur", "Taux")
 NON_COMPTE_TA = ("Ratio d'avant-métré, au mètre courant : les ancrages, les recouvrements, les arrêts de barres et les abouts "
-                 "ne sont pas détaillés — la majoration les couvre forfaitairement. Le module « Taux d'armature » les détaille.")
+                 "ne sont pas détaillés — la majoration les couvre forfaitairement. La page « Taux d'armature » les détaille.")
 
 
 def _ta_hyps(ta: Dict) -> List[str]:
@@ -1394,7 +1399,7 @@ def _ta_detail_section(sec: Dict) -> str:
 
 def _ta_pied() -> str:
     return (f'<div class="ck-crit"><span><b>Ce qui n\'est pas compté</b> {C.esc(NON_COMPTE_TA)}</span>'
-            f'<span><b>Référence</b> option « Taux d\'armature » de l\'écran des poutres — {C.esc(MO.REFERENCE)}</span></div>')
+            f'<span><b>Référence</b> option « Taux d\'armature » de l\'écran des poutres — {REFERENCE_ECRAN}</span></div>')
 
 
 def _ta_section(i: int, sec: Dict, nom_p: str) -> tuple:

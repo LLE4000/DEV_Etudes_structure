@@ -40,7 +40,7 @@ from html import escape
 from typing import Dict, List, Optional, Tuple
 
 from . import dalle_nappes as NAP
-from .dessin_dalle import entrees_plan, legende_nappes, piece, rappel_jeu
+from .dessin_dalle import entrees_plan, legende_nappes, piece, rappel_replie
 
 ENCRE, BETON, COTE, EFFORT = "#15181F", "#E6EAEF", "#7F8C9A", "#9C3341"
 PEAU, HACHURE = "#D3DAE3", "#8C97A6"                          # la prédalle préfabriquée : un gris plus soutenu, hachuré
@@ -396,12 +396,12 @@ def svg_coupe(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None) -> s
     y0 = y + hk + 0.4 * u
     legende, hl = legende_nappes(s, p, W, u, y0, lambda c, fil=False: _pose_txt(c, p, fil), taille=0.74)
     g.append(cle + legende)
-    note = rappel_jeu(predalle)
-    if note:                                        # (le jeu et l'arrondi : dans le calcul seulement, dit discrètement)
-        g.append(_txt(0.0, y0 + hl + 0.5 * u, escape(note), 0.66 * u, ancre="start", couleur=COTE, gras=False))
-        hl += 1.0 * u
-    y = y0 + hl + 0.6 * u                           # (le bas du cadre : 0,6 u sous la dernière ligne, ses jambages compris)
     largeur = max(W + 10.2 * u, 32.8 * u)
+    # (le jeu et l'arrondi : dans le calcul seulement, dit discrètement — replié au bord droit de la vue, K1.6)
+    note, hn = rappel_replie(predalle, y0 + hl + 0.5 * u, largeur - 5.0 * u, u)
+    g.append(note)
+    hl += hn
+    y = y0 + hl + 0.6 * u                           # (le bas du cadre : 0,6 u sous la dernière ligne, ses jambages compris)
     haut = -1.2 * u if i is None else -0.3 * u
     vb = f"{_f(-5.0 * u)} {_f(haut)} {_f(largeur)} {_f(y + 0.6 * u - haut - 1.2 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '

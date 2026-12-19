@@ -35,6 +35,7 @@ leurs repères.
 """
 import copy
 import math
+from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 
 # ---- les formes de section : la clé → son libellé ; les talons que chaque forme porte
 FORMES = ("rectangulaire", "talon_gauche", "talon_droit", "deux_talons")
@@ -151,10 +152,9 @@ def filante(barre: dict) -> bool:
 
 # ============================================================ les mots des messages
 def nombre_fr(x) -> str:
-    """Un nombre dans un message : la virgule, sans zéro inutile (6 ; 1,5 ; 0,025)."""
-    if isinstance(x, float) and x.is_integer():
-        x = int(x)
-    return (f"{x:.6f}".rstrip("0").rstrip(".") if isinstance(x, float) else str(x)).replace(".", ",")
+    """Un nombre dans un message : la virgule, sans zéro inutile (6 ; 1,5 ; 0,025), les milliers à l'espace fine, le
+    signe « − » — l'écrivain de la saisie du moteur (``beton.refus.nombre`` : lot DH, étape 4, K4.5 et reliquat 38)."""
+    return RF.nombre(x)
 
 
 def libelle_barres(n: int, d: int) -> str:
@@ -185,7 +185,7 @@ def _nombre(x, chemin: str, borne: str) -> float:
     """Un nombre fini dans les bornes du champ (``BORNES[borne]``) ; un booléen n'est pas un nombre."""
     lo, hi, u = BORNES[borne]
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
-        raise ValueError(f"{chemin} : un nombre est attendu, reçu {x!r}")
+        raise ValueError(f"{chemin} : un nombre est attendu, reçu {RF.repete(x)}")
     if x < lo or x > hi:
         u_ = f" {u}" if u else ""
         raise ValueError(f"{chemin} : {nombre_fr(float(x))}{u_} hors du domaine (de {nombre_fr(float(lo))} à {nombre_fr(float(hi))}{u_})")
@@ -195,7 +195,7 @@ def _nombre(x, chemin: str, borne: str) -> float:
 def _entier(x, chemin: str, borne: str) -> int:
     lo, hi, _ = BORNES[borne]
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x != int(x):
-        raise ValueError(f"{chemin} : un nombre entier est attendu, reçu {x!r}")
+        raise ValueError(f"{chemin} : un nombre entier est attendu, reçu {RF.repete(x)}")
     if not lo <= x <= hi:
         raise ValueError(f"{chemin} : {int(x)} hors du domaine (de {lo} à {hi})")
     return int(x)
@@ -203,13 +203,13 @@ def _entier(x, chemin: str, borne: str) -> int:
 
 def _diametre(x, chemin: str, permis: tuple) -> int:
     if isinstance(x, bool) or not isinstance(x, (int, float)) or x not in permis:
-        raise ValueError(f"{chemin} : Ø {x!r} non permis (Ø {', '.join(map(str, permis))} mm)")
+        raise ValueError(f"{chemin} : Ø {RF.repete(x)} non permis (Ø {', '.join(map(str, permis))} mm)")
     return int(x)
 
 
 def _texte(x, chemin: str, maxi: int) -> str:
     if not isinstance(x, str):
-        raise ValueError(f"{chemin} : un texte est attendu, reçu {x!r}")
+        raise ValueError(f"{chemin} : un texte est attendu, reçu {RF.repete(x)}")
     t = x.strip()
     if any(ord(ch) < 32 or ord(ch) == 127 for ch in t):
         raise ValueError(f"{chemin} : un texte d'une seule ligne est attendu (caractère de contrôle refusé)")
@@ -220,14 +220,14 @@ def _texte(x, chemin: str, maxi: int) -> str:
 
 def _booleen(x, chemin: str) -> bool:
     if not isinstance(x, bool):
-        raise ValueError(f"{chemin} : vrai ou faux est attendu, reçu {x!r}")
+        raise ValueError(f"{chemin} : vrai ou faux est attendu, reçu {RF.repete(x)}")
     return x
 
 
 def _choix(x, chemin: str, permis: tuple, libelles=None) -> str:
     if not isinstance(x, str) or x not in permis:
         dits = ", ".join(permis if libelles is None else (f"{k} ({libelles[k]})" for k in permis))
-        raise ValueError(f"{chemin} : {x!r} inconnu — {dits}")
+        raise ValueError(f"{chemin} : {RF.repete(x)} inconnu — {dits}")
     return x
 
 
@@ -243,7 +243,7 @@ def _liste(d: dict, cle: str, chemin: str, maxi: int) -> list:
 def _abscisse(x, chemin: str, L: float) -> float:
     """Une abscisse (m) sur la poutre : de 0 à L."""
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
-        raise ValueError(f"{chemin} : un nombre est attendu, reçu {x!r}")
+        raise ValueError(f"{chemin} : un nombre est attendu, reçu {RF.repete(x)}")
     if x < -EPS_X or x > L + EPS_X:
         raise ValueError(f"{chemin} : {nombre_fr(float(x))} m hors de la poutre (de 0 à {nombre_fr(L)} m)")
     return min(max(float(x), 0.0), L)
@@ -268,7 +268,7 @@ def _barre(b, i: int, p: dict) -> dict:
                          f"({nombre_fr(p['enrobage'])} cm) — elle n'a aucune longueur")
     r = _val(b, "retours", 0)
     if isinstance(r, bool) or r not in RETOURS:
-        raise ValueError(f"{ch} · retours : {r!r} — 0, 1 ou 2 bouts relevés")
+        raise ValueError(f"{ch} · retours : {RF.repete(r)} — 0, 1 ou 2 bouts relevés")
     out["retours"] = int(r)
     out["l_retour"] = None if b.get("l_retour") is None else _nombre(b["l_retour"], f"{ch} · longueur d'un retour", "l_retour")
     return out
@@ -323,7 +323,7 @@ def _origine(o) -> dict:
     _cles(o, CLES_ORIGINE, "origine")
     module = _val(o, "module", "")
     if module not in ORIGINES:
-        raise ValueError(f"origine · module : {module!r} inconnu ({', '.join(ORIGINES)})")
+        raise ValueError(f"origine · module : {RF.repete(module)} inconnu ({', '.join(ORIGINES)})")
     return {"module": module, "nom": _texte(_val(o, "nom", ""), "origine · nom", NOM_MAX),
             "date": _texte(_val(o, "date", ""), "origine · date", 10)}
 

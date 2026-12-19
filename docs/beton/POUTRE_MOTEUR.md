@@ -416,3 +416,22 @@ plus, les mots de la bande I, du sélecteur et des refus ont changé, s_th est t
   (5 mm) n'a pas de réglage dans la poutre — à ouvrir si le bureau le veut.
 
 Aucun constat de ce lot n'est incertain ni écarté.
+
+## 9 · Les saisies, les refus et le rappel du jeu de pose (décision du bureau du 19/12/2026)
+
+- **Une saisie relue telle que saisie** : les efforts de la bande de l'en-tête (« 120,125 », jamais « 120,1 ») et les
+  dimensions saisies des messages s'écrivent par l'écrivain de la saisie (`commun.saisie`, dans le moteur
+  `acier.ecriture.saisie`).
+- **Un refus répète ce qui a été tapé** par `beton/refus.repete` — un nombre comme une saisie, le signe « − », un texte
+  entre « », coupé par « … » au-delà de 60 caractères : « (reçu −20) », « (reçu 2,5) », « 5 000,5 hors du domaine (0 à
+  5 000) », « une valeur non finie ». Avant : « reçu -20.0 », « 5000.5 », « nan », la représentation Python du texte. Une
+  valeur hors de la liste « n'est pas une valeur proposée ».
+- **Le rappel du jeu de pose** (« Lits dessinés à leur position réelle · le calcul ajoute un jeu de pose de 10 mm et
+  l'arrondi au 5 mm ») se replie à la largeur de son dessin, mesurée par l'estimation de l'écran (`commun.largeur_ecran`,
+  copie nommée de `dessin_profil.largeur_ecran`, liée caractère par caractère) : sur une seule ligne il sortait du dessin
+  d'une poutre étroite et de la vue d'une dalle de 20 cm (118 unités au-delà du bord). L'insécable entre un nombre et son
+  unité, et devant « · », garde « 5 mm » d'un tenant. Mêmes règles pour la dalle et la prédalle
+  (`dessin_dalle.rappel_replie`).
+
+Contrôle : `tests/test_saisies_beton.py` (poutre de 8 à 60 cm, bandes de 20 à 100 cm, dalle et prédalle ; aucune ligne
+plus large que son dessin, rien de perdu, aucun « 5 ⏎ mm »).

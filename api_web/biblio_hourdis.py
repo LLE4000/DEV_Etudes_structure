@@ -26,6 +26,7 @@ from api_web import biblio_beton as B
 from api_web import commun as C
 from api_web import dessin_biblio_hourdis as D
 from beton.hourdis import catalogue as K
+from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 
 NBSP = C.NBSP
 VUES = (("profil", "Profil"), ("gamme", "Gamme"))
@@ -78,7 +79,7 @@ def lire(params: Optional[Dict]):
         var = variantes[0]
         autres = {v["nom"] for q in cat["profils"] for v in q["variantes"]}
         if brut not in (None, "") and brut not in autres:      # pas une variante du catalogue : un refus doux, dit
-            L._dit("variante", f"ignoré : « {str(brut)[:40]} » n'est pas proposé")
+            L._dit("variante", f"ignoré : {RF.repete(brut, 40)} n'est pas proposé")
     L.out["variante"] = var
     grandeur = L.choix("grandeur", tuple(g[0] for g in GRANDEURS), "M_Rd")
     if grandeur == "M_Rd_chape" and K.variante(cat, var)[1].get("M_Rd_chape") is None:

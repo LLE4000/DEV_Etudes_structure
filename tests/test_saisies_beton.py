@@ -139,6 +139,125 @@ def grue_formules():
         and any("474,125" in li[2] for li in lignes), vus or lignes[:6])
 
 
+# ====================================================================== 2 bis. la grue : une grandeur, un écrivain (K4.3)
+def grue_ecrivains():
+    """``nombres.metres`` est la COPIE NOMMÉE de ``commun.metres`` (valeur par valeur) ; la forme numérique de la grue est
+    celle du kit quand aucun terme n'est nommé, et un terme nommé s'écrit comme son résultat ; un symbole et son indice
+    ne se séparent jamais au repli d'une ligne (reliquat 21)."""
+    from acier import substitution as SU
+    from beton.fondation_grue import ecarts as X
+    from beton.fondation_grue import moteur as MO
+    from beton.fondation_grue import nombres as N
+    from ndc_pdf import riche as RI
+    vals = [0, 0.955, 6, 6.0004, 6.005, 6.125, 2.2222, -0.875, -1.5, 1234.5, 1234.567, 12.3456789, 0.0005, 1e-9, None,
+            float("nan"), 2.675, 0.125, 1000.0, 99999.995]
+    differents = [(v, N.metres(v), C.metres(v)) for v in vals if N.metres(v) != C.metres(v)]
+    chk("nombres.metres (le moteur de la grue) est la copie nommée de commun.metres (l'écran) : mêmes textes sur "
+        f"{len(vals)} valeurs (« 0,955 », « 6,00 », « 2,22 », « 1 234,50 », « −0,875 », « — »)", not differents, differents)
+    toutes = []
+    for ex in ("BASE", "GWW", "VAR4", "VAR8"):
+        try:
+            f = MO.exemple(ex)
+        except Exception:  # noqa: BLE001
+            continue
+        res = MO.verifier(f)
+        for b in res["blocs"]:
+            for fx in b["sollicitations"] + [x for v in b["verifications"] for x in v["formules"]]:
+                toutes.append(fx)
+    kit, nommes = [], 0
+    for fx in toutes:
+        if not fx["gabarit"]:
+            continue
+        if fx.get("ecritures"):
+            nommes += 1
+            s_ = W.sub(fx)
+            for ident, quoi in fx["ecritures"].items():
+                attendu = {"exacte": N.exacte, "metres": N.metres}.get(quoi)
+                v = s_.vals[ident][1]
+                t = attendu(v) if attendu else N.resultat(v, N.ND_MOMENT if quoi == "moment" else N.ND_SECTION)
+                if t not in W.numerique(fx):
+                    kit.append((fx["nom"], ident, t, W.numerique(fx)))
+        elif W.numerique(fx) != SU.numerique(W.sub(fx)):
+            kit.append((fx["nom"], W.numerique(fx), SU.numerique(W.sub(fx))))
+    chk(f"la forme numérique de la grue : sans terme nommé, CELLE DU KIT ({len(toutes) - nommes} formules) ; un terme nommé "
+        f"(d, x, M max,éq, Ω inf — {nommes} formules) écrit comme son écrivain (« × 832,3 », « 0,25 × 3 777 »)",
+        not kit and nommes > 0 and len(toutes) > 100, kit[:3])
+    # reliquat 21 : chaque message d'écart des quatre classeurs, replié à toutes les largeurs de 60 à 400 pt
+    coupes, n = [], 0
+    for ex in ("BASE", "GWW", "VAR4", "VAR8"):
+        try:
+            f = MO.exemple(ex)
+        except Exception:  # noqa: BLE001
+            continue
+        for e in MO.verifier(f)["ecarts"]:
+            n += 1
+            for w in range(60, 401, 7):
+                lignes = [RI.texte_jetons(l) for l in RI.envelopper(e["message"], "Helvetica", 8, None, w)]
+                for i in range(len(lignes) - 1):
+                    if re.search(r"(?:^|\s)(?:R|RA|RB|M|V|Ω)$", lignes[i]) and re.match(r"(?:max|inf|éq|étriers)\b", lignes[i + 1]):
+                        coupes.append((e["code"], w, lignes[i][-20:], lignes[i + 1][:20]))
+    ordinaires = [s_ for s_ in X.SYMBOLES if " " in s_]
+    chk(f"reliquat 21 : {n} messages d'écart repliés de 60 à 400 pt — aucune ligne ne finit par un symbole (R, RA, RB, M, V, Ω) "
+        "dont l'indice (max, inf, éq, étriers) ouvre la suivante ; les symboles s'écrivent avec l'espace insécable",
+        n > 0 and not coupes and not ordinaires, (coupes[:3], ordinaires))
+
+
+# ====================================================================== 2 ter. les repères internes de l'écran (K2.6)
+# (lot DH, étape 4, K2.6 — décision du bureau du 19/12/2026) Ce que l'œil lit à l'écran des charges sur plancher, des
+# fondations de grue et de la poutre — chaque pas de leurs cas de référence — est lu par les motifs du JUGE COMMUN des notes
+# (tests/outils_notes/juge_sans_taux.regle, IMPORTÉ, jamais recopié) : plus de « (P-3) », « l'application », « module
+# Poutre », « cellule C222 », « l'écran Streamlit ». (La SAF : ses cas sont longs à rejouer, elle est lue par sa note et
+# par la garde des notes au Traitement ; « le module » au sens de l'outil entre au juge au Traitement.)
+MODULES_K26 = ("plancher", "fondation_grue", "poutre")
+# les exclusions NOMMÉES, par nature : ce que le motif « cellule de classeur » du juge lit à l'écran de la grue et qui n'est
+# PAS un repère dans la prose (décision du bureau du 19/12/2026, D4 ii : les COLONNES du classeur restent)
+EXCLUSIONS_K26 = {"fondation_grue": (
+    ("une colonne CELLULES du classeur (« classeur G145:G147 »), gardée", re.compile(r"^classeur G\d+(?::G\d+)?$")),
+    ("le code d'un écart (E1 à E18) lu à la suite d'une case « … du classeur »", re.compile(r"^classeur E\d{1,2}$")),
+    ("le nom d'une feuille du classeur (VAR4, VAR8)", re.compile(r"^classeur VAR\d$")))}
+
+
+def reperes_ecran(cles=MODULES_K26, pas_en_plus=None):
+    """[(module, cas, surface, motif, extrait)] : chaque repère interne que le juge commun lit à l'écran ; ``pas_en_plus`` :
+    des requêtes jouées après chaque cas (une mutation)."""
+    from outils_notes import juge_sans_taux as JST
+    M_ = RJ.cas_reference()
+    vus, n = [], 0
+    for cle in cles:
+        for c in M_.CAS.get(cle, []):
+            _e, _rep, reps = RJ.rejouer(cle, c["pas"] + list(pas_en_plus or ()))
+            for r in reps:
+                if r is None or not r.get("ok"):
+                    continue
+                n += 1
+                for _ch, surf, t in RJ.lus(r):
+                    tt = JST.normaliser(t or "")
+                    for motif, rx in JST._REPERES:
+                        for m in rx.finditer(tt):
+                            if any(ex.match(m.group(0)) for _q, ex in EXCLUSIONS_K26.get(cle, ())):
+                                continue
+                            vus.append((cle, c["nom"][:40], surf, motif, tt[max(0, m.start() - 50):m.end() + 30]))
+    return vus, n
+
+
+def ecran_k26():
+    vus, n = reperes_ecran()
+    chk(f"K2.6 · l'écran des charges sur plancher, des fondations de grue et de la poutre ne porte aucun repère interne "
+        f"({n} réponses des cas de référence lues par le juge commun des notes, exclusions nommées : "
+        f"{sum(len(v) for v in EXCLUSIONS_K26.values())})", n > 0 and not vus, sorted(set(v[3:] for v in vus))[:6])
+    # mutation : « (P-3) » remis dans la phrase de l'effort tranchant du plancher — le contrôle rougit
+    from api_web import plancher as PLA
+    vrai = PLA._texte_p3
+    if vrai is not None:
+        PLA._texte_p3 = lambda *a, **k: "(P-3) " + vrai(*a, **k)
+        try:
+            rouges, _ = reperes_ecran(("plancher",))
+        finally:
+            PLA._texte_p3 = vrai
+        chk(f"mutation « (P-3) » remis dans la phrase de l'effort tranchant du plancher : le contrôle K2.6 rougit ({len(rouges)})",
+            any(v[3] == "repère interne « P-n »" for v in rouges), rouges[:2])
+
+
 # ====================================================================== 3. le SAF, le taux, la poutre, la dalle
 def saf():
     print("— 3. le SAF : dimensions, distance mini, limite du sol")
@@ -192,13 +311,242 @@ def poutre_dalle():
         re.findall(r".{30}(?<![\d,])(?:15,1|60,1)(?!\d).{10}", n)[:4])
 
 
+# ====================================================================== 4. les reliquats de P10 (étape 4)
+_GROUPES_ORDINAIRES = re.compile(r"(?<![\d,])\d{1,3}(?: \d{3})+(?:,\d+)?(?![\d])")
+
+
+def textes_poses(fabrique):
+    """Les textes que le point d'écriture du kit POSE sur la page (le relevé des gardes des notes, ``ndc_pdf.releve_textes``),
+    avec leurs vrais caractères — pdftotext rend l'espace fine par une espace : il ne peut pas juger les milliers."""
+    from ndc_pdf import releve_textes as RT
+    with RT.allume() as r:
+        fabrique()
+    return [t["texte"] for t in r.textes]
+
+
+def milliers_notes():
+    """Reliquat 16 : aucune espace ORDINAIRE entre deux groupes de chiffres dans les notes de la SAF, du plancher et de la
+    grue (« 1 580,0 » à l'espace fine, plus à l'espace ordinaire) — mutation : note_saf._n rend l'espace ordinaire → rouge."""
+    from api_web import note_saf as NS
+    M_ = RJ.cas_reference()
+
+    def note_de(cle):
+        c = M_.CAS[cle][min(1, len(M_.CAS[cle]) - 1)]
+        etat, _r, _ = RJ.rejouer(cle, c["pas"])
+        return lambda: RJ.note(cle, copy.deepcopy(etat))
+    fab = {cle: note_de(cle) for cle in ("saf", "plancher", "fondation_grue")}
+    fautes = {}
+    for cle, f in fab.items():
+        tx = textes_poses(f)
+        fautes[cle] = sorted({m.group(0) for t in tx for m in _GROUPES_ORDINAIRES.finditer(t)
+                              if any(len(g) == 3 for g in m.group(0).split(" ")[1:])})[:5]
+    chk("reliquat 16 : les notes de la SAF, du plancher et de la grue n'écrivent aucun groupe de milliers à l'espace "
+        "ordinaire (cas de référence)", not any(fautes.values()), fautes)
+    from api_web import plancher as PLA
+    coupables, n = dimensions_coupables(textes_poses(lambda: RJ.note("plancher", PLA.exemple("hourdis")))
+                                        + textes_poses(fab["plancher"]))
+    chk(f"reliquat 15 · la note du plancher (l'exemple « hourdis » et le cas de référence) : {n} dimensions, chacune d'un "
+        "tenant (avant : « semelle 150 × 150 mm », « 8 × 1,20 m » à l'espace ordinaire)", n >= 3 and not coupables, coupables[:4])
+    vrai = NS._n
+    NS._n = lambda x, nd=2: vrai(x, nd).replace(C.FINE, " ")
+    try:
+        rouge = [m.group(0) for t in textes_poses(fab["saf"]) for m in _GROUPES_ORDINAIRES.finditer(t)]
+    finally:
+        NS._n = vrai
+    chk(f"mutation « _n rend l'espace ordinaire » (la note SAF d'avant) : le contrôle rougit ({rouge[:2]})", bool(rouge))
+
+
+# une dimension « a × b [× c] unité » ; elle se lit COUPABLE quand une espace ORDINAIRE y entre (autour de « × » ou devant
+# l'unité) : une fin de ligne peut alors la couper (reliquat 15 : « dalle 8,00 × ⏎ 8,00 × 0,50 m », « semelle 150 × ⏎ 150 »)
+_DIMENSION = re.compile(r"\d[\d,]*(?:[ \u00a0\u202f]×[ \u00a0\u202f]\d[\d,]*)+[ \u00a0\u202f](?:mm|cm|m)\b")
+
+
+def dimensions_coupables(tx):
+    """Les dimensions des textes posés qui portent une espace ordinaire : (coupables, nombre de dimensions lues)."""
+    vues = [m.group(0) for t in tx for m in _DIMENSION.finditer(t)]
+    return [d for d in vues if " " in d], len(vues)
+
+
+def sommets_saf():
+    """K4.6 et reliquat 15, la NOTE de la SAF d'un 132 HC : les sommets des surfaces de charge à la française (« 2,264 ;
+    1,854 ; … »), jamais le texte du fichier (« 2.264;1.854;… ») ; chaque dimension d'un tenant (les insécables autour de
+    « × » et devant l'unité). Le registre des notes garde les entrées d'avant jusqu'au Traitement : c'est ce contrôle qui
+    rougit si la correction est retirée."""
+    from api_web import saf as SA
+    etat = SA._avec(dalle={"Lx": 9.0, "Ly": 9.0}, grue={"chassis": "liebherr-132hc-chassis-4600"})
+    tx = textes_poses(lambda: RJ.note("saf", copy.deepcopy(etat)))
+    tout = " ".join(tx)
+    machine = re.findall(r"\d\.\d{3};\d", tout)
+    francais = re.findall(r"−?\d,\d{3} ; −?\d,\d{3}", tout)
+    chk(f"K4.6 · la note SAF d'un 132 HC : les sommets des surfaces de charge à la française (« 2,264 ; 1,854 ; … », {len(francais)} "
+        "paires), aucun texte du fichier (« 2.264;1.854;… »)", len(francais) >= 16 and not machine, (machine[:3], francais[:2]))
+    coupables, n = dimensions_coupables(tx)
+    chk(f"reliquat 15 · la note SAF d'un 132 HC : {n} dimensions, chacune d'un tenant (avant : « 0,58 × 0,40 m », « 4,60 × 4,60 m » "
+        "à l'espace ordinaire)", n >= 5 and not coupables, coupables[:4])
+
+
+def signe_saf():
+    """Reliquat 38 : les écrivains du MOTEUR de la SAF écrivent le signe « − » (``acier.ecriture.signe``, l'écrivain du signe
+    du moteur) — avant « -1,25 », « -5,0 % »."""
+    from saf.fondation_grue import armatures as AR
+    from saf.fondation_grue import chassis as CHS
+    from saf.fondation_grue import positions as PO
+    from saf.fondation_grue import projet as PJ
+    from saf.fondation_grue import scia as SCI
+    vus = {"armatures._fr2": AR._fr2(-1.25), "armatures._fr_cm": AR._fr_cm(-12.5), "armatures._fr_m": AR._fr_m(-1.25),
+           "chassis._nombre": CHS._nombre(-1.25), "chassis._m": CHS._m(-1.25), "positions._nombre": PO._nombre(-1.25),
+           "projet._fr": PJ._fr(-1.25), "scia._pct": SCI._pct(-5.0)}
+    fautes = {k: v for k, v in vus.items() if "-" in v or "−" not in v}
+    chk("reliquat 38 · les écrivains du moteur de la SAF écrivent le signe « − » : " + " ; ".join(f"{k} {v}" for k, v in vus.items())
+        + f" ; « +30,0 » garde son plus ({SCI._pct(30.0)})", not fautes and SCI._pct(30.0) == "+30,0", fautes)
+
+
+def refus_k45():
+    """K4.5 : un refus répète la saisie par l'écrivain de la saisie et du signe, un texte entre « », une valeur non finie."""
+    from beton import refus as RF
+    from beton.poutre import entree as PE
+    from beton.taux import entree as TE
+    from beton.fondation_grue import conception as CO
+    vus = []
+    for f, args in ((PE._nombre, (-20.0, "Enrobage", 0.0)), (PE._entier, (2.5, "Taux/arrondi"))):
+        try:
+            f(*args)
+        except ValueError as e:
+            vus.append(str(e))
+    try:
+        CO._nombre("retour des barres", 5000.5, 0, 5000)
+    except ValueError as e:
+        vus.append(str(e))
+    try:
+        CO._nombre("retour des barres", float("nan"), 0, 5000)
+    except ValueError as e:
+        vus.append(str(e))
+    ok = (RF.repete(-20.0) == "\u221220" and RF.repete(2.5) == "2,5" and RF.repete("abc") == "« abc »"
+          and RF.repete(float("nan")) == "une valeur non finie" and RF.repete(5000.5) == "5\u202f000,5"
+          and any("(reçu \u221220)" in v for v in vus) and any("(reçu 2,5)" in v for v in vus)
+          and any("5\u202f000,5 hors du domaine (0 à 5\u202f000)" in v for v in vus)
+          and any("une valeur non finie" in v for v in vus) and not any(re.search(r"reçu -|\d\.\d|nan\b|'", v) for v in vus)
+          and TE.nombre_fr(-20.0) == "\u221220")
+    chk("K4.5 · un refus répète la saisie par l'écrivain de la saisie et du signe : « (reçu −20) », « (reçu 2,5) », « 5 000,5 hors "
+        "du domaine (0 à 5 000) », « une valeur non finie » ; un texte entre « » (avant : « reçu -20.0 », « 5000.5 », « nan »)",
+        ok, vus)
+
+
+def _lignes_rappel(svg: str, rappel: str):
+    """Les lignes DESSINÉES d'un rappel, dans l'ordre : les ``<text>`` consécutifs qui le recomposent, [(x, taille, texte)]."""
+    import html as H
+    txts = [(float(x), float(fs), H.unescape(t))
+            for x, fs, t in re.findall(r'<text x="([-\d.]+)"[^>]*?font-size="([\d.]+)"[^>]*>([^<]*)</text>', svg)]
+    for i in range(len(txts)):
+        acc = []
+        for j in range(i, len(txts)):
+            acc.append(txts[j])
+            joint = " ".join(t for _x, _fs, t in acc)
+            if joint == rappel:
+                return acc
+            if not rappel.startswith(joint + " "):
+                break
+    return []
+
+
+def _lue_coupee(lignes):
+    """Une ligne du rappel qui se lit COUPÉE : un nombre en fin de ligne (son unité sur la suivante), « mm » ou « · » en tête."""
+    return [t for _x, _fs, t in lignes if re.search(r"\d$", t) or re.match(r"(·|mm\b)", t)]
+
+
+def largeur_ecran_tenue():
+    """``C.largeur_ecran`` est la copie NOMMÉE de ``dessin_profil.largeur_ecran`` : celle-ci est lue dans le SOURCE (ast),
+    sans charger dessin_profil (numpy et le moteur des barres), et les deux sont comparées caractère par caractère."""
+    import ast
+    with open(os.path.join(RACINE, "api_web", "dessin_profil.py"), encoding="utf-8") as f:
+        arbre = ast.parse(f.read())
+    noms = {"LARGEUR_ECRAN", "_NULS", "_ETROITS", "_LARGES", "_sorte", "largeur_ecran"}
+    corps = [n for n in arbre.body if (isinstance(n, ast.Assign) and any(getattr(t, "id", "") in noms for t in n.targets))
+             or (isinstance(n, ast.FunctionDef) and n.name in noms)]
+    ns = {}
+    exec(compile(ast.Module(body=corps, type_ignores=[]), "dessin_profil (extrait)", "exec"), ns)  # noqa: S102
+    caracteres = [chr(c) for c in range(32, 0x2200)] + list("\u200b\u200c\u200d\u2060")
+    ecarts = [(ch, gras) for ch in caracteres for gras in (False, True)
+              if C.largeur_ecran(ch, 10.0, gras) != ns["largeur_ecran"](ch, 10.0, gras)]
+    return len(corps) == 6 and C.LARGEUR_ECRAN == ns["LARGEUR_ECRAN"] and not ecarts, (len(corps), ecarts[:6])
+
+
+def repli_rappel():
+    """K1.6 : le rappel du jeu de pose sous un dessin d'armatures se REPLIE à la largeur de son dessin — la poutre
+    (api_web/coupe_ba.py), la dalle et la prédalle (dessin_dalle.rappel_replie). Mesuré par l'estimation de l'écran
+    (``C.largeur_ecran``) : aucune ligne plus large que le dessin, rien de perdu, aucun nombre séparé de son unité. Avant :
+    une seule ligne, 118 unités au-delà du bord droit de la vue d'une dalle de 20 cm ; la poutre de 8 cm, 500 pour 260."""
+    from api_web import coupe_ba as CB
+    ok_tie, info = largeur_ecran_tenue()
+    chk("K1.6 · C.largeur_ecran (copie nommée) = dessin_profil.largeur_ecran : la table et chaque caractère, maigre et gras",
+        ok_tie, info)
+    # la poutre : chaque coupe dessinée est relevée (coupe_ba.coupe enveloppée), avec sa largeur [x0, x1]
+    vus, orig = [], CB.coupe
+
+    def releve(geo, *a, **k):
+        r = orig(geo, *a, **k)
+        vus.append((geo, r))
+        return r
+
+    fautes, replies, n = [], 0, 0
+    CB.coupe = releve
+    try:
+        for b in ("8", "15", "20", "30", "60"):
+            vus.clear()
+            saisir("poutre", depart("poutre", "neuve"), ("b", b))
+            for geo, r in vus:
+                rappel = C.rappel_jeu(geo.get("jeu_pose"), geo.get("arrondi"), "Lits dessinés")
+                lignes, large = _lignes_rappel(r["svg"], rappel), r["x1"] - r["x0"]
+                n += 1
+                replies += len(lignes) > 1
+                trop = [(t, round(C.largeur_ecran(t, fs), 1), round(large, 1)) for x, fs, t in lignes
+                        if C.largeur_ecran(t, fs) > large + 1e-6 or x < r["x0"] - 1e-6]
+                if not lignes or trop or _lue_coupee(lignes):
+                    fautes.append((f"poutre b = {b} cm", trop or _lue_coupee(lignes) or "rappel introuvable"))
+    finally:
+        CB.coupe = orig
+    # la dalle et la prédalle : le rappel est posé à x = 0, la vue finit à son viewBox
+    for typ in ("coulee", "predalle"):
+        for b in ("20", "30", "100"):
+            etat, rep = saisir("dalle", depart("dalle", "neuve"), ("type", typ), ("b", b))
+            dl = etat["dalles"][0]
+            rappel = C.rappel_jeu(dl.get("jeu_premier_lit"), dl.get("arrondi"), "Barres dessinées")
+            trouve = 0
+            for v in rep.get("vues") or []:
+                svg = v.get("svg") or ""
+                lignes = _lignes_rappel(svg, rappel)
+                if not lignes:
+                    continue
+                trouve += 1
+                vx, _vy, vw, _vh = (float(t) for t in re.search(r'viewBox="([^"]+)"', svg).group(1).split())
+                replies += len(lignes) > 1
+                trop = [(t, round(x + C.largeur_ecran(t, fs), 1), round(vx + vw, 1)) for x, fs, t in lignes
+                        if x + C.largeur_ecran(t, fs) > vx + vw + 1e-6]
+                if trop or _lue_coupee(lignes):
+                    fautes.append((f"{typ} b = {b} cm", trop or _lue_coupee(lignes)))
+            n += trouve
+            if not trouve:
+                fautes.append((f"{typ} b = {b} cm", "rappel introuvable"))
+    chk(f"K1.6 · le rappel du jeu de pose tient dans son dessin : poutre (b de 8 à 60 cm), dalle et prédalle (bandes de 20 à "
+        f"100 cm) — {n} dessins, {replies} repliés ; aucune ligne plus large, rien de perdu, aucun « 5 ⏎ mm » ni « ⏎ · » (avant : "
+        "une ligne, hors de la vue)", n >= 11 and replies >= 6 and not fautes, fautes)
+
+
 def main():
     ecart()
     grue_comparaison()
     grue_formules()
+    grue_ecrivains()
+    if "--sans-ecran" not in sys.argv:
+        ecran_k26()
     saf()
     taux()
     poutre_dalle()
+    signe_saf()
+    refus_k45()
+    repli_rappel()
+    milliers_notes()
+    sommets_saf()
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
         print("   -", nom, "|", str(info)[:200])

@@ -14,6 +14,6 @@
     "V_Rd_chape": null,
     "M_cr": null,
     "p_loc_adm": null,
-    "source": "GABARIT : aucune valeur de catalogue n'est livrée. Renseigner M_Rd, V_Rd (par élément) et leur nature depuis la fiche du fabricant (P-1), I (m⁴), la pression locale admissible sur la membrure (P-5), le moment de fissuration s'il est publié (P-11), les valeurs avec dalle de compression et la classe exigée (P-17)."
+    "source": "GABARIT : aucune valeur de catalogue n'est livrée. Renseigner M_Rd, V_Rd (par élément) et leur nature depuis la fiche du fabricant, I (m⁴), la pression locale admissible sur la membrure, le moment de fissuration s'il est publié, les valeurs avec dalle de compression et la classe exigée."
   }
 ]

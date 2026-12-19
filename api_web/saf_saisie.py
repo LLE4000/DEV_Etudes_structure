@@ -122,11 +122,19 @@ def reserves_sol(el: Dict) -> List[str]:
     return [str(t) for t in page.get("messages") or [] if any(m in str(t) for m in MOTS_RESERVE)]
 
 
+def dimension(valeurs, unite: str = "m", nd: int = 2) -> str:
+    """« 8,00 × 8,00 × 0,50 m », d'un tenant : chaque valeur telle que saisie, l'insécable autour de « × » et devant l'unité
+    (lot DH, étape 4, reliquat 15 — une fin de ligne coupait « dalle 8,00 × ⏎ 8,00 × 0,50 m ») ; l'écrivain des
+    dimensions de la SAF (écran, dessin, note)."""
+    t = f"{C.NBSP}×{C.NBSP}".join(C.saisie(v, nd) for v in valeurs)
+    return f"{t}{C.NBSP}{unite}" if unite else t
+
+
 def dimensions(el: Dict) -> str:
-    """« 8,00 × 8,00 × 0,50 m » ; un contour : « contour 6 sommets · 0,50 m » (HTML)."""
+    """« 8,00 × 8,00 × 0,50 m » (d'un tenant : ``dimension``) ; un contour : « contour 6 sommets · 0,50 m » (HTML)."""
     d = el["dalle"]
     if d["forme"] == "rectangle":
-        return f"{C.saisie(d['Lx'], 2)} × {C.saisie(d['Ly'], 2)} × {C.saisie(d['h'], 2)}{C.NBSP}m"
+        return dimension((d["Lx"], d["Ly"], d["h"]))
     return f"contour {len(d['sommets'])} sommets · {C.saisie(d['h'], 2)}{C.NBSP}m"
 
 
@@ -152,7 +160,7 @@ def surface_appui(ch: Dict) -> str:
     if ch["appuis"] == "rectangle":
         return f'{C.esc(ch["dims"])} · {C.fr(ch["aire"], 4)}{C.NBSP}m² · <b class="sf-saisi">saisie</b>'
     if p["forme"] == "rectangle":
-        dims = f'{_origine(p, "a", C.saisie(p["a"], 2))} × {_origine(p, "b", C.saisie(p["b"], 2))}{C.NBSP}m' + (" à 45°" if ch["angle"] == 45 else "")
+        dims = f'{_origine(p, "a", C.saisie(p["a"], 2))}{C.NBSP}×{C.NBSP}{_origine(p, "b", C.saisie(p["b"], 2))}{C.NBSP}m' + (" à 45°" if ch["angle"] == 45 else "")
     elif p["forme"] == "cercle":
         dims = f'Ø {_origine(p, "diametre", C.saisie(p["diametre"], 2))}{C.NBSP}m' + (
             " en 48 côtés" if ch["forme"] == "cercle" else f' → carré {_origine(p, "cote_carre_meme_aire", C.fr(p["cote_carre"], 3))}{C.NBSP}m')
@@ -236,7 +244,7 @@ def _grue(el: Dict, m: Dict, carnet: List[Dict]) -> str:
                        f'<span>{C.esc(nom)}</span>{C.icon("chevron-down")}</button>', full=True,
              aide=ch["note_fondation"] or "")
     if ch["id"]:
-        out += f'<div class="sf-lu"><span>a × b</span><b>{C.saisie(ch["a"], 2)} × {C.saisie(ch["b"], 2)}{C.NBSP}m</b></div>'
+        out += f'<div class="sf-lu"><span>a × b</span><b>{dimension((ch["a"], ch["b"]))}</b></div>'
     else:
         out += L2(("a", C.num(["grue", "a"], g["a"], "m", mini=1, maxi=20), "Entraxe des pieds en x."), ("b", C.num(["grue", "b"], g["b"], "m", mini=1, maxi=20), "Entraxe en y."))
     reels_possible = bool(ch["id"]) and not ch["impose"]
@@ -323,12 +331,12 @@ def _ferraillage(el: Dict, m: Dict, sc: Optional[Dict], ef: Optional[Dict], fer:
     # (lot DH, K5.1) le champ montre la valeur GARDÉE : 5,125 cm tapé restait « 5,12 » sous l'arrondi au centième, retiré
     out = (C.ligne2(("Enrobage", C.num(["armatures", "enrobage"], a["enrobage"] * 100, "cm", mini=1, maxi=15), ""),
                     ("Bandes", C.segments(["bandes", "largeur"], f"{el['bandes']['largeur']:.1f}", [("0.5", "0,50"), ("1.0", "1,00")]),
-                     "La largeur des bandes sous les pieds (BX1, BX2, BY1, BY2), en m, dans le module et dans SCIA."))
+                     "La largeur des bandes sous les pieds (BX1, BX2, BY1, BY2), en m, dans le calcul et dans SCIA."))
            + _treillis(el, "inf") + _treillis(el, "sup")
            + L("Renforts", C.segments(["armatures", "renfort"], str(rf), [("auto", "Auto", "Ø automatique : 12, 16 ou 20"), ("12", "Ø12"), ("16", "Ø16"), ("20", "Ø20")]), full=True,
                aide="Automatique : le plus léger de Ø12, Ø16 et Ø20 (à poids égal, le plus gros)."))
-    out += (f'<div class="row full sf-l-scia"><label><span>Efforts SCIA</span><span class="aide" title="Après le calcul SCIA : la valeur du module est en gris, '
-            f'on tape la valeur SCIA par-dessus. SCIA donne le niveau, le module la forme.">{C.icon("info")}</span></label></div>'
+    out += (f'<div class="row full sf-l-scia"><label><span>Efforts SCIA</span><span class="aide" title="Après le calcul SCIA : la valeur calculée est en gris, '
+            f'on tape la valeur SCIA par-dessus. SCIA donne le niveau, le calcul la forme.">{C.icon("info")}</span></label></div>'
             f'<div class="sf-scia-t">{SA.tableau_scia(el, sc, ef, unite(el))}</div>{SA.aide_scia(el, m, ef, fer)}')
     return out
 
@@ -377,7 +385,7 @@ def formulaire(el: Dict, calc: Dict, s: Dict, carnet: List[Dict], sc: Optional[D
     r1 = f"{dimensions(el)} · {C.esc(el['dalle']['beton'])} · k {' · '.join(scia) if scia else 'aucun SCIA'} · {sol_saisie(el)}"
     appuis = ch["dims"].replace(" m", "") if ch["appuis"] == "rectangle" else "réels"
     plots = {"aucun": "sans plot", "prefabrique": "plots préfab.", "coule": "plots coulés"}[el["grue"]["plots"]["type"]]
-    r2 = (f"châssis {C.saisie(ch['a'], 2)} × {C.saisie(ch['b'], 2)} · appuis {C.esc(appuis)} · "
+    r2 = (f"châssis {dimension((ch['a'], ch['b']), '')} · appuis {C.esc(appuis)} · "
           + (f"{n_jeux} jeu{'x' if n_jeux > 1 else ''}" if n_jeux else ("réactions nulles" if m["jeux"] else "réactions à saisir"))
           + f" · {plots}")
     def tr(face):

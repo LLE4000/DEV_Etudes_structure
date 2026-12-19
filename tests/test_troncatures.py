@@ -93,10 +93,8 @@ DECOUPES = {
     "acier/garde_corps/note.py": 3,
     "acier/note_a3/mise_en_page.py": 1,
     "acier/soudures/dessin.py": 1,
-    "api_web/note_fondation_grue.py": 2,
-    "api_web/note_saf.py": 4,
-    "plancher/charges/note.py": 1,
-}
+    "plancher/charges/note.py": 1,          # (P10, étape 4 : la grue et le SAF replient ou disent ce qu'ils retirent ;
+}                                           #  le plancher, sélection DITE — « + N élément(s) non montrés » —, justifié tel quel)
 SEUIL_CARACTERES = 10
 _NOM_DESSIN = ("note", "dessin", "schema", "croquis", "rapport", "scene", "vue")
 

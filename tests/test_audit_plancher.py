@@ -283,9 +283,12 @@ essai("PL-E19 · part 0,7, parts « 0:0,5 ; 1:0,25 » : avant « 70% … sans pa
           ligne(p3("clavetes", {0: 0.5, 1: 0.25}), "tranchant")["methode"]))
 # (lot DH, K4.2 : la part s'écrit « 100 % » — l'espace insécable — au moment où le moteur compose le texte ; « {:.0%} »
 #  écrivait « 100% », que seul le convertisseur après coup rattrapait ; les cas gelés de ref_chp.json suivent)
-essai("PL-E19 · part 1 : le texte d'origine, « 100 % … sans partage par les joints (P-3) »",
-      lambda: ("100\u00a0% de la réaction d'appui de chaque charge concentrée sur l'élément chargé, sans partage par les joints (P-3)"
-               in ligne(p3("clavetes", {0: 0.5, 1: 0.25}, ptr=1.0), "tranchant")["methode"], ""))
+# (lot DH, étape 4, K2.6 — le harnais SUIT : le repère interne « (P-3) » ne s'écrit plus à l'écran ni dans la note ;
+#  avant « … sans partage par les joints (P-3) » → après « … sans partage par les joints »)
+essai("PL-E19 · part 1 : le texte d'origine, « 100 % … sans partage par les joints », sans repère interne",
+      lambda: (lambda m: ("100\u00a0% de la réaction d'appui de chaque charge concentrée sur l'élément chargé, sans partage par les "
+                          "joints" in m and "(P-" not in m, m))(
+          ligne(p3("clavetes", {0: 0.5, 1: 0.25}, ptr=1.0), "tranchant")["methode"]))
 
 # ------------------------------------------------------------------ F5 · ρl = √(ρly·ρlz)
 print("\n=== F5 · poinçonnement : ρl dans les deux directions ===")
@@ -605,12 +608,42 @@ def k53c_copie():
     """ecriture.saisie (le moteur et la note) est la copie NOMMÉE de C.saisie(x, nd, 3) (l'écran) : valeur par valeur."""
     vals = (0, 1, -1, 0.5, 0.2, 0.2005, 1.205, 3.605, 6.705, 7.325, 30.125, 45, 1234.5, 12345.678, 0.0005, 2.0049999,
             -20, -0.125, 1e-7, 210000, 0.333333, 1 / 3, 99.9995, 170.5, 50.5, float("nan"), float("inf"), None)
-    # (lot DH, étape 4, T2 — le contrôle SUIT) l'écran écrit le signe « − » ; le moteur du plancher garde « - » jusqu'à ce
-    # que P10 y pose l'écrivain du moteur (acier.ecriture ; décisions de l'étape 4, T2 : « P10 : plancher ») : la liaison
-    # compare AU SIGNE PRÈS, et P10 rétablit l'égalité stricte
+    # (lot DH, étape 4, reliquat 38 — décision du bureau du 19/12/2026) l'écrivain du moteur posé (acier.ecriture) : la
+    # liaison est STRICTE, signe « − » compris (à l'étape 4, T2, elle comparait au signe près)
     ecarts = [(x, nd, EC.saisie(x, nd), W.C.saisie(x, nd, 3)) for x in vals for nd in (0, 1, 2)
-              if EC.saisie(x, nd) != W.C.saisie(x, nd, 3).replace("\u2212", "-")]
+              if EC.saisie(x, nd) != W.C.saisie(x, nd, 3)]
     return not ecarts, ecarts[:4]
+
+
+def r8_metres():
+    """(lot DH, étape 4, R8) ecriture.metres (le moteur et la note) est la copie NOMMÉE de C.metres (l'écran)."""
+    vals = (0, 2.005, 2.0, 1.6666667, -0.875, 1234.5, 6.125, 6.0004, 0.0005, 2.675, None, float("nan"), 99999.995)
+    ecarts = [(x, EC.metres(x), W.C.metres(x)) for x in vals if EC.metres(x) != W.C.metres(x)]
+    return not ecarts, ecarts[:4]
+
+
+essai("R8 · ecriture.metres (moteur, note) = C.metres (écran) : une copie NOMMÉE, liée valeur par valeur", r8_metres)
+
+
+def r8_positions():
+    """(lot DH, étape 4, R8) un étançon SANS répartiteur saisi à x = 2,005 m : sa position s'écrit telle que saisie, à
+    l'écran (le tableau des charges du modèle de la dalle) et dans la note (la charge et le tableau des empreintes)."""
+    from outils_gardes import rejeu as RJ  # noqa: E402 — la lecture des gardes, écrite une fois
+    e = W.exemple("dalle")
+    n = len(W._cas(e)["charges"])
+    W._faire(e, (["charges", "+"], "ponctuel"), (["charges", n, "P"], "40"), (["charges", n, "x"], "2,005"),
+             (["charges", n, "y"], "1,2"))
+    rep = RJ.req("plancher", {"action": "calculer", "etat": e})
+    ecr = " ".join(RJ.texte_visible(rep["volets"]).replace("\u00a0", " ").replace("\u202f", " ").split())
+    note = " ".join(_pages(e))
+    manque = [t for t, ou in (("T1 2,005 m 1,20 m", ecr), ("en x 2,005, y 1,20 m", note), ("2,005 · 1,20", note))
+              if t not in ou]
+    jamais = re.findall(r"T1 2,0[01] m|en x 2,0[01],|\b2,0[01] · 1,20", ecr + " " + note)
+    return not manque and not jamais, (manque, jamais)
+
+
+essai("R8 · un étançon sans répartiteur saisi à x = 2,005 m : avant « 2,01 m » (le tableau du modèle) et « 2,00 » (la note, "
+      "deux décimales) → après « 2,005 m » à l'écran, « en x 2,005 » et « 2,005 · 1,20 » dans la note", r8_positions)
 
 
 essai("K5.3c · ecriture.saisie (moteur, note) = C.saisie(x, nd, 3) (écran) : une copie NOMMÉE, liée valeur par valeur",

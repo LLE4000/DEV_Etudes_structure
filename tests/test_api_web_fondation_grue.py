@@ -600,11 +600,11 @@ chk(f"chaque fenêtre annoncée existe ; chaque formule du moteur y est à la le
 # d'avant) ; le verdict et la ligne du tableau quand l'état publié n'est pas celui du classeur (FGE-05)
 REF_ = "classeurs du bureau « Fondation grue tour sur pieux » (BASE, GWW, variantes 4 et 8 pieux) relus le 11/11/2026"
 PHRASES = {
-    "ecarts S8": ("Le module calcule comme le classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses tableaux) : les "
+    "ecarts S8": ("Le calcul est celui du classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses tableaux) : les "
                   "autres écarts ne sont pas corrigés. « Classeur » est la valeur que donne la règle du classeur ; « redémontré », celle "
                   "que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis) — pour le moment maximal, la "
                   "valeur publiée."),
-    "ecarts variantes": ("Le module calcule comme le classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
+    "ecarts variantes": ("Le calcul est celui du classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
                          "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis)."),
     "pied S8": (f"Formules, unités et arrondis : ceux des {REF_}. Chaque ligne qui reproduit une valeur de la fiche porte sa cellule ; le "
                 "moment maximal, publié exact, et ce qui en découle n'en portent pas — l'écart E8 donne la valeur du classeur ; les écarts "
@@ -782,8 +782,11 @@ def fautes_vues(mod, etat, cas, sc=SC):
         if dim.get("M_min") is not None:
             attendus.append(f"classeur : M min = {fr(dim['M_min'])}")
         attendus.append(f"classeur : V max = {fr(dim['V_max'])}")   # la valeur du classeur, une grandeur : jamais de signe
+        # (lot DH, étape 4, K4.3 — le harnais SUIT : les valeurs des diagrammes s'écrivent par l'écrivain des résultats, les
+        #  milliers à l'espace fine — avant « 1101,4 kN » → après « 1 101,4 kN » ; la valeur se compare sans ses milliers)
+        sans_milliers = {re.sub(r"(?<=\d)[ \u202f\u00a0](?=\d{3}(?!\d))", "", t) for t in textes}
         for a in attendus:
-            if a not in textes:
+            if a not in sans_milliers:
                 fautes.append((cas, v["cle"], "texte attendu absent", a))
         if sum(1 for t in textes if t in [p["titre"].replace("CAS ", "") for p in el["positions"]]) != len(el["positions"]):
             fautes.append((cas, v["cle"], "une rangée par position de tolérance"))
@@ -1118,7 +1121,8 @@ MUTATIONS_EXPORT = [
     ("le tableau des armatures oublie les étriers", '        elif a["genre"] == "etriers":\n            lignes.append(', '        elif a["genre"] == "etriers":\n            (lambda *_: None)('),
 ]
 MUTATIONS_DESSINS = [
-    ("le moment coté est celui du classeur, pas l'extremum de l'enveloppe", '            texte = f"{_fr(val)} {unite} à x = {_fr(x, 2)} m"', '            texte = f"{_fr(reperes[0][1] or val)} {unite} à x = {_fr(x, 2)} m"'),
+    # (lot DH, étape 4, K4.3 : la cible SUIT la source — l'abscisse s'écrit par la règle des mètres, N.metres)
+    ("le moment coté est celui du classeur, pas l'extremum de l'enveloppe", '            texte = f"{_fr(val)} {unite} à x = {N.metres(x)} m"', '            texte = f"{_fr(reperes[0][1] or val)} {unite} à x = {N.metres(x)} m"'),
     ("les valeurs du classeur ne sont plus repérées sur les diagrammes", '            texte = f"classeur : {nom} = {_fr(ecrit)}"', '            continue'),
     ("le tranchant du classeur est écrit avec le signe du côté où il est tracé (« V max = −820,8 », trouvé le 11/11/2026)",
      '            texte = f"classeur : {nom} = {_fr(ecrit)}"', '            texte = f"classeur : {nom} = {_fr(val)}"'),

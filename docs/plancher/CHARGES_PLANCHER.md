@@ -538,3 +538,44 @@ effet mesuré sur le code du 28/11/2026.
 ### 11.3 Constats incertains ou écartés
 
 Aucun : les 33 constats du lot ont été confirmés par la vérification adverse (28 à corriger, 5 choix de modèle).
+
+## 12 · Lot DH, étape 4 — décision du bureau du 19/12/2026
+
+**Les repères internes sortent de l'écran et de la note (K2.6).** Les décisions P-1 à P-17 de l'étude
+(`CHARGES_PLANCHER_ETUDE.md`, § « Décisions », P-1 à P-17) restent écrites ICI et dans l'étude ; aucun texte affiché
+(note PDF, écran, infobulle, message) ne cite plus « (P-n) », « l'application », « l'outil », « module Poutre »,
+« module Âge du béton », « module Charges sur plancher », ni un chemin de fichier (`acier/donnees/profiles.json`). La
+phrase entière a été récrite en une fois, son sens gardé :
+
+| Décision | Ce que la phrase dit désormais, sans le repère |
+|---|---|
+| P-1 | les résistances du catalogue, « dans leur nature (calcul ou service) » |
+| P-2 | γG = 1,35 sur les poids propres, γQ = 1,5 sur les charges de chantier, à l'ELU ; coefficients 1 en service |
+| P-3 | « Effort tranchant : 100 % de la réaction d'appui de chaque charge concentrée reste sur l'élément chargé… » |
+| P-4 | b_m = t_y tant que k n'est pas transcrit (très conservatif sous charge concentrée) |
+| P-5 | pression locale admissible du fabricant ; sans elle, un répartiteur efficace est exigé |
+| P-7 | chape non durcie : ni engin ni étai |
+| P-8 | étais en place : portée réduite, report sur l'étage inférieur non modélisé |
+| P-9 | effets locaux EN 1992-1-1 §6.4 et §6.7 à l'ELU, γQ sur la charge |
+| P-11 | moment de fissuration : une ligne d'information en service |
+| P-13 | la charge par appui se relit sur le tableau de stabilité du constructeur pour l'opération prévue |
+| P-14 | une proposition affiche le pire taux du système |
+| P-15 | joint longitudinal vérifié quand sa résistance est transcrite de l'EN 1168 |
+| P-16 | largeur plafonnée à la prédalle, charge à cheval sur un joint |
+| P-17 | valeurs « avec chape » seulement si la chape est collaborante et atteint la classe et l'épaisseur exigées |
+
+« Méthode de l'application (module Poutre) » devient « contraintes admissibles (αb, μ, τadm,I) » ; le titre « Ce que
+l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
+
+**Les nombres (reliquats 16, 38, 15, 50 ; R8).**
+- Les milliers à l'espace fine et le signe « − » : `ecriture.resultat` (note, plan, opérations — trois formateurs à
+  l'espace ordinaire et au trait d'union avant) ; `ecriture.saisie` est l'écrivain du moteur (`acier.ecriture.saisie`),
+  et sa liaison avec `api_web.commun.saisie` est STRICTE, signe compris (`tests/test_audit_plancher.py`).
+- Une dimension « a × b (× c) unité » s'écrit d'un tenant, par `ecriture.dimension` (l'insécable autour de « × » et
+  devant l'unité).
+- Une donnée absente d'une fiche s'écrit « à renseigner », une seule fois, sans unité (« f à renseigner », jamais
+  « f — MPa »).
+- R8 : la position d'une empreinte après répartition s'écrit par la règle des mètres (`ecriture.metres`, copie nommée
+  de `api_web.commun.metres`, liée par `tests/test_audit_plancher.py`) : telle que saisie sur le millimètre
+  (« 2,005 m », sans répartiteur), deux décimales si un répartiteur la calcule. Une position saisie au-delà du
+  millimètre est REFUSÉE avec son message, l'état inchangé (« Position : au millimètre près »).

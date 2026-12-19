@@ -11,13 +11,22 @@ résumés) et dans la note PDF (lot DH, K5.3c ; décision du bureau du 16/12/202
   copie nommée de ``api_web.commun.nb``.
 - ``charge(P, phi)`` : la charge d'un appui que le plan et la coupe écrivent, P·φ — la SAISIE P quand φ = 1 (c'est
   elle), un produit sinon, écrit comme un résultat (``acier.formats.F``, kN entiers).
+- ``metres(x)`` (lot DH, étape 4, R8 — décision du bureau du 19/12/2026) : une POSITION en mètres par la règle des mètres
+  du site — telle que saisie quand elle tombe sur le millimètre (« 2,005 »), deux décimales sinon (une position calculée
+  par un répartiteur). COPIE NOMMÉE de ``api_web.commun.metres`` : tests/test_audit_plancher.py les lie valeur par valeur.
+- ``dimension(valeurs, unite, nd)`` (reliquat 15) : une dimension « a × b (× c) unité » d'un tenant — l'espace insécable
+  autour de « × » et devant l'unité : une fin de ligne ne coupe plus « 300 × ⏎ 300 mm ». L'écrivain unique des
+  dimensions du plancher (moteur, note, écran).
 
+Le signe moins « − » est celui du moteur (``acier.ecriture.signe``, lot DH, étape 4, reliquat 38) : ``saisie`` est
+l'écrivain « comme saisi » du moteur (``acier.ecriture.saisie``), appelé — plus une copie qui écrivait « -2,35 ».
 Les nombres CALCULÉS gardent leur règle : ``acier.formats.F`` et les formateurs de résultats de la note et du plan.
-Bibliothèque standard et ``acier.formats`` seulement.
+Bibliothèque standard, ``acier.formats`` et ``acier.ecriture`` seulement.
 """
 import math
 import numbers
 
+from acier import ecriture as EW
 from acier import formats as FMT
 
 FINE = "\u202f"              # l'espace fine insécable entre les milliers (api_web.commun.FINE)
@@ -35,16 +44,42 @@ def _grouper(ent: str) -> str:
 
 def saisie(x, nd: int = 0) -> str:
     """Une valeur SAISIE écrite telle que l'état la garde : au moins ``nd`` décimales, trois au plus ; « » sans valeur,
-    « — » si elle n'est pas un nombre fini ; jamais « -0 »."""
+    « — » si elle n'est pas un nombre fini ; le signe « − » ; jamais « -0 » (``acier.ecriture.saisie``)."""
     if x is None:
         return ""
     if isinstance(x, bool) or not isinstance(x, numbers.Real) or not math.isfinite(x):
         return "—"
-    s = FMT.nb(float(x), max(DECIMALES, int(nd)))
-    ent, _, dec = s.partition(",")
-    if nd > 0:
-        dec = dec.ljust(int(nd), "0")
-    return _grouper(ent) + ("," + dec if dec else "")
+    return EW.saisie(float(x), int(nd), max(DECIMALES, int(nd)))
+
+
+SUR_LE_MM = 1e-6             # |1000·x − round(1000·x)| au plus : la valeur tombe sur le millimètre (api_web.commun.SUR_LE_MM)
+
+
+def metres(x) -> str:
+    """Une position (m) par la règle des mètres : « 2,005 » (sur le millimètre : telle que saisie), « 2,00 », « 1,67 »
+    (calculée) ; « — » sans valeur."""
+    if x is None or isinstance(x, bool) or not isinstance(x, numbers.Real) or not math.isfinite(x):
+        return "—"
+    v = float(x)
+    return EW.saisie(v, 2, 3 if abs(1000.0 * v - round(1000.0 * v)) <= SUR_LE_MM else 2)
+
+
+NBSP = "\u00a0"              # l'espace insécable : autour de « × » et devant l'unité d'une dimension
+
+
+def dimension(valeurs, unite: str = "", nd: int = 0) -> str:
+    """« 300 × 300 mm », « 1,20 × 1,20 m », « 3,5 × 3,5 × 0,25 m » : chaque valeur telle que saisie (``saisie``), d'un
+    tenant (l'insécable autour de « × » et devant l'unité)."""
+    t = f"{NBSP}×{NBSP}".join(saisie(v, nd) for v in valeurs)
+    return f"{t}{NBSP}{unite}" if unite else t
+
+
+def resultat(x, nd: int = 2) -> str:
+    """Un RÉSULTAT à ``nd`` décimales : la virgule, les milliers à l'espace fine (« 1 234,50 » — reliquat 16 : l'espace
+    ordinaire laissait la ligne se couper dans un nombre), le signe « − » (reliquat 38) ; « — » sans valeur."""
+    if x is None or isinstance(x, bool) or not isinstance(x, numbers.Real) or not math.isfinite(x):
+        return "—"
+    return EW.saisie(float(x), int(nd), int(nd))
 
 
 def charge(P, phi=1.0) -> str:
@@ -53,4 +88,4 @@ def charge(P, phi=1.0) -> str:
         return saisie(P, 0)
     if P is None or isinstance(P, bool) or not isinstance(P, numbers.Real) or not math.isfinite(P * phi):
         return "—"
-    return FMT.F(P * phi, 0)
+    return EW.signe(FMT.F(P * phi, 0))

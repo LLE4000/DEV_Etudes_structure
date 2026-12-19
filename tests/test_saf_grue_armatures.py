@@ -351,9 +351,9 @@ def rapides():
         r_ = SC.rapports(dict(el, scia=dict(el["scia"], bx_m=mo["bx_m"] * f)), ef)
         return r_["lignes"][0]["alerte"], r_["alertes"]
     a130, a115, a084, a086 = alerte(1.30), alerte(1.15), alerte(0.84), alerte(0.86)
-    chk("E4 r hors de 0,85 à 1,15 : l'alerte (« Écart module / SCIA : +30,0 % sur bandes BX : M+ le plus fort — vérifier le modèle SCIA (k, "
+    chk("E4 r hors de 0,85 à 1,15 : l'alerte (« Écart calcul / SCIA : +30,0 % sur bandes BX : M+ le plus fort — vérifier le modèle SCIA (k, "
         "bandes, unités) ») ; r = 1,15 et 0,86 : pas d'alerte ; 0,84 : « −16,0 % »",
-        a130[0] and a130[1] == ["Écart module / SCIA : +30,0 % sur bandes BX : M+ le plus fort — vérifier le modèle SCIA (k, bandes, unités)"]
+        a130[0] and a130[1] == ["Écart calcul / SCIA : +30,0 % sur bandes BX : M+ le plus fort — vérifier le modèle SCIA (k, bandes, unités)"]
         and not a115[0] and not a086[0] and a084[0] and "-16,0 %" in a084[1][0], (a130, a084))
     rs = SC.rapports(dict(el, scia=dict(el["scia"], sym=False, bx_m=80.0, by_m=60.0, mx=-150.0)), ef)
     rsig = SC.rapports(dict(el, scia=dict(el["scia"], sigma={"10": 100.0})), ef, [{"k": 10.0, "sigma_max": 110.3}])
@@ -554,10 +554,10 @@ def revue_15_11(el, m, ef, mo, fer):
     e_sig = copy.deepcopy(el)
     e_sig["scia"]["sigma"] = {"2": 60.0}
     r_sig = SC.rapports(e_sig, ef, [{"k": 2.0, "sigma_max": 46.0}])
-    chk("revue R6 · σ max SCIA 60 kPa pour 46 du module (r = 1,30) : alerte « Écart module / SCIA : +30,4 % sur σ max, k = 2 MN/m³ » ; "
+    chk("revue R6 · σ max SCIA 60 kPa pour 46 du module (r = 1,30) : alerte « Écart calcul / SCIA : +30,4 % sur σ max, k = 2 MN/m³ » ; "
         "σ seul saisi : « saisi », pas « complet »",
         r_sig["saisi"] and not r_sig["complet"] and r_sig["sigma"][0]["alerte"]
-        and any(a_.startswith("Écart module / SCIA : +30,4 % sur σ max, k = 2 MN/m³") for a_ in r_sig["alertes"]), r_sig["alertes"])
+        and any(a_.startswith("Écart calcul / SCIA : +30,4 % sur σ max, k = 2 MN/m³") for a_ in r_sig["alertes"]), r_sig["alertes"])
     # R7 : le U de fermeture — le treillis le plus FORT (A_s au mètre), pas le plus gros Ø
     e_u = copy.deepcopy(el)
     e_u["armatures"]["inf"]["x"] = {"d": 16, "e": 300}
@@ -714,7 +714,7 @@ MUTATIONS = [
     ("scia.py", '''    vieux = perime(el)''', '''    vieux = False''', "des valeurs SCIA d'un autre modèle utilisées"),
     ("scia.py", '''HORS_MODELE = ("nom", "projet", "limite", "armatures",''', '''HORS_MODELE = ("nom", "projet", "armatures",''',
      "changer la limite périme les valeurs SCIA"),
-    ("scia.py", '''    alertes += [f"Écart module / SCIA : {_pct((x['r'] - 1) * 100)} % sur σ max''', '''    alertes += [] and [f"Écart module / SCIA : {_pct((x['r'] - 1) * 100)} % sur σ max''',
+    ("scia.py", '''    alertes += [f"Écart calcul / SCIA : {_pct((x['r'] - 1) * 100)} % sur σ max''', '''    alertes += [] and [f"Écart calcul / SCIA : {_pct((x['r'] - 1) * 100)} % sur σ max''',
      "un écart sur σ max sans alerte"),
     ("scia.py", '''            "saisi": any(sc[c] is not None for c in a_taper) or any(x["scia"] is not None for x in sigma),''',
      '''            "saisi": any(sc[c] is not None for c in a_taper),''', "σ seul saisi dit « non saisi »"),

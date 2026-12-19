@@ -272,3 +272,23 @@ modules 153 s). Premier passage du lanceur (09/11/2026, 02:08 UTC, quatre agents
 suites en 757 s sur 4 processus, 8411 OK ; 20 suites non suivies (node, pdftotext, python -I), toujours rejouées ; le
 premier passage a trouvé un défaut du suivi lui-même (il se comptait parmi les modules du dépôt : corrigé, il s'efface
 de `sys.modules` au premier événement). La mesure d'un passage « rien n'a bougé » sera notée au prochain lot.
+
+## La saisie relue et les nombres du béton : `tests/test_saisies_beton.py` (19/12/2026)
+
+Les cas FIGÉS du lot DH, étape 4, pour les fondations de grues, la SAF, le taux d'armature, la poutre, la dalle et le
+plancher, chacun avec l'écriture d'avant dans son intitulé :
+
+    /usr/bin/python3.12 tests/test_saisies_beton.py              # tout (quelques minutes)
+    /usr/bin/python3.12 tests/test_saisies_beton.py --sans-ecran  # sans le relevé des repères à l'écran
+
+- le côté calculé d'une comparaison à une saisie (`commun.ecart`) ; les formules et les écrivains de la grue
+  (`beton/fondation_grue/nombres.py`, la copie nommée `metres` liée valeur par valeur à `commun.metres`) ;
+- les repères internes à l'écran (« (P-n) », « le module », une cellule, un chemin `.py`) relevés par le juge commun
+  (`tests/outils_notes/juge_sans_taux.py`, importé, jamais copié), avec ses exclusions NOMMÉES ;
+- la SAF, le taux, la poutre et la dalle relus tels que saisis ; les refus (`beton/refus.py`) ;
+- le rappel du jeu de pose replié à la largeur de son dessin (`commun.largeur_ecran`, liée à
+  `dessin_profil.largeur_ecran` en lisant son source, sans charger numpy) ;
+- les milliers des notes de la SAF, du plancher et de la grue, lus avec leurs vrais caractères (`ndc_pdf/releve_textes`) :
+  aucun groupe à l'espace ordinaire.
+
+Chaque contrôle a été vu rougir quand on retire sa correction (mutations jouées dans une copie détachée).

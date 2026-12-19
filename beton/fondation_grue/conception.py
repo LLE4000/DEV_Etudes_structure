@@ -25,6 +25,10 @@ navigateur feraient sortir deux plans différents de la même note.
 """
 import copy
 
+from acier import ecriture as EC
+
+from . import nombres as N
+
 # ------------------------------------------------------------------ la mise en page des deux feuilles, par châssis
 # Décision du propriétaire du 12/11/2026, transmise par la conversation RBAR : plus de recherche d'échelle, la taille du
 # châssis fixe le format et les échelles des deux feuilles. Valeurs de départ : celles du PDF d'essai du 12/11 (A0).
@@ -48,7 +52,7 @@ def _cle_ligne(chassis_cm: float) -> str:
 
 
 CHOIX_MISE_EN_PAGE = ((AUTO, "Selon le châssis"),) + tuple(
-    (_cle_ligne(L[0]), f"Châssis {L[0] / 100:.2f} m".replace(".", ",") + f" · {L[1]} · plan 1/{L[2]}") for L in MISES_EN_PAGE) + (
+    (_cle_ligne(L[0]), f"Châssis {N.metres(L[0] / 100)} m" + f" · {L[1]} · plan 1/{L[2]}") for L in MISES_EN_PAGE) + (
     (RBAR_CHOISIT, "RBAR choisit"),)
 
 # ------------------------------------------------------------------ les options
@@ -106,7 +110,10 @@ def _exiger(condition: bool, message: str) -> None:
 def _nombre(nom: str, x, mini: float, maxi: float) -> float:
     _exiger(isinstance(x, (int, float)) and not isinstance(x, bool), f"{nom} : nombre attendu")
     x = float(x)
-    _exiger(x == x and mini <= x <= maxi, f"{nom} : {x:g} hors du domaine ({mini:g} à {maxi:g})")
+    # (lot DH, étape 4, K4.5 — décision du bureau du 19/12/2026) le refus répète la saisie par l'écrivain de la saisie
+    # et du signe (« 5 000,5 », jamais « 5000.5 ») ; une valeur non finie le dit
+    _exiger(x == x and abs(x) != float("inf"), f"{nom} : une valeur non finie")
+    _exiger(mini <= x <= maxi, f"{nom} : {EC.saisie(x)} hors du domaine ({EC.saisie(mini)} à {EC.saisie(maxi)})")
     return x
 
 
@@ -225,7 +232,8 @@ def mise_en_page(f: dict):
 
 
 def _m(cm: float) -> str:
-    return f"{cm / 100:.2f} m".replace(".", ",")
+    """Un châssis (saisi en cm) en mètres, par la règle des mètres : « 5,696 m », jamais « 5,70 m » (K4.3)."""
+    return f"{N.metres(cm / 100)} m"
 
 
 def feuilles(ligne) -> dict:
@@ -237,7 +245,8 @@ NOMS_PIECES = {"support": "Poutre support", "semelle": "Semelle"}
 
 
 def _cm(mm: float) -> str:
-    return f"{mm / 10:.1f}".replace(".", ",").removesuffix(",0") + " cm"
+    """Une longueur saisie en mm, écrite en cm telle que saisie (« 40,55 cm », jamais « 40,6 ») — K4.3."""
+    return f"{EC.saisie(mm / 10)} cm"
 
 
 def retour(c: dict, piece: str, h_mm: float, enrobage_mm: float, etrier_mm: float) -> float:

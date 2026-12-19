@@ -363,3 +363,14 @@ Et ce que les corrections laissent au bureau :
 
 **Incertains** : aucun. **Réfutés** : DE-14 (un emoji dans un nom imprimé avec un autre glyphe) — écarté : l'image de la
 page montre le bon glyphe ; seul le calque de texte (copier-coller) le perd, un défaut du kit, pas du module.
+
+## 10 · Les saisies, les refus et le rappel du jeu de pose (décision du bureau du 19/12/2026)
+
+- **Un refus répète ce qui a été tapé** par `beton/refus.repete` (le même que la poutre, `POUTRE_MOTEUR.md` § 9) :
+  « (reçu −20) », « une valeur non finie », un texte entre « » — jamais « -20.0 » ni « nan ».
+- **Le rappel du jeu de pose** sous les coupes de la dalle et de la prédalle (« Barres dessinées à leur position réelle · le
+  calcul ajoute … ») se replie à la largeur de la vue (`dessin_dalle.rappel_replie`, l'estimation de l'écran
+  `commun.largeur_ecran`) : sur une seule ligne, il sortait de la vue d'une bande de 20 cm (118 unités au-delà du bord).
+  L'insécable entre un nombre et son unité, et devant « · », garde « 5 mm » d'un tenant.
+
+Contrôle : `tests/test_saisies_beton.py` (bandes de 20 à 100 cm, dalle coulée et prédalle).

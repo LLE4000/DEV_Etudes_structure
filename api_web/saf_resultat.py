@@ -316,7 +316,7 @@ def tableau_proposition(el: Dict, lignes: List[Dict], complet: bool = True) -> s
         if li["d"] is None:
             rows += (f'<tr class="non"><td>{C.fr(li["h"], 2)}</td><td colspan="3">ne tient pas jusqu\'à +{C.fr(PP.D_MAX, 0)}{N}m de chaque côté</td></tr>')
             continue
-        dims = (f"{C.fr(li['Lx'], 2)} × {C.fr(li['Ly'], 2)}" if li["Lx"] is not None else f"contour +{C.fr(li['d'], 2)}")
+        dims = (f"{C.fr(li['Lx'], 2)}{N}×{N}{C.fr(li['Ly'], 2)}" if li["Lx"] is not None else f"contour +{C.fr(li['d'], 2)}")
         retenu = abs(li["h"] - d["h"]) < 1e-9 and ((li["Lx"] is not None and d["forme"] == "rectangle" and abs(li["Lx"] - d["Lx"]) < 1e-6
                                                     and abs(li["Ly"] - d["Ly"]) < 1e-6)
                                                    or (li["sommets"] is not None and d["forme"] == "contour" and li["sommets"] == d["sommets"]))

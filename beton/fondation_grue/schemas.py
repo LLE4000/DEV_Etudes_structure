@@ -22,8 +22,10 @@ import math
 
 from acier import ecriture as EC
 
+from . import ecarts as X
 from . import entree as E
 from . import geometrie as G
+from . import nombres as N
 
 ENCRE, GRIS, GRIS_CLAIR, BETON, PIEU = "#0D1525", "#8B95A7", "#CBD5E1", "#EEF1F5", "#D7DEE8"
 ROUGE, BLEU = "#B91C1C", "#2563EB"
@@ -32,11 +34,9 @@ MOINS = "−"
 
 
 def _fr(x: float, nd: int = 1) -> str:
-    """Un nombre du dessin : virgule décimale, vrai signe moins, jamais « −0 »."""
-    s = f"{x:.{nd}f}"
-    if float(s) == 0:
-        s = s.lstrip("-")
-    return s.replace(".", ",").replace("-", MOINS)
+    """Un nombre du dessin : virgule décimale, les milliers à l'espace fine (« 1 057,8 kN », comme les tableaux — lot DH,
+    étape 4, reliquat 16), vrai signe moins, jamais « −0 » (l'écrivain du moteur, ``acier.ecriture.saisie``)."""
+    return EC.saisie(x, nd, nd)
 
 
 class Scene:
@@ -163,23 +163,23 @@ def plan(res: dict) -> Scene:
     if f["type"] == E.SEMELLES8:
         su, sm = f["support"], f["semelle"]
         xa = -h - f["dist_a"]
-        sc.texte(0, P(0, h)[1] - su["b"] / 2 * K - fs * 0.5, f"poutre support {su['b']:g} × {su['h']:g}", fs, "middle", ENCRE, True)
-        sc.texte(P(xa, 0)[0], P(0, 0)[1], f"semelle {sm['L']:g} × {sm['b']:g} × {sm['h']:g}", fs, "middle", ENCRE, True, angle=-90.0)
-        lignes = [f"RA max = {_fr(v['support.dim.RA_max'], 0)} kN sur une semelle · RB max = {_fr(v['support.dim.RB_max'], 0)} kN du côté b",
-                  f"pieu Ø{f['pieux']['D']:g} : {_fr(v['pieux.sollicitation_T'])} T pour {EC.saisie(f['pieux']['capacite'])} T · "
-                  f"tolérances e = {f['e_support']:g} cm (poutre), {f['e_semelle']:g} cm (semelle)"]
+        sc.texte(0, P(0, h)[1] - su["b"] / 2 * K - fs * 0.5, f"poutre support {EC.saisie(su['b'])} × {EC.saisie(su['h'])}", fs, "middle", ENCRE, True)
+        sc.texte(P(xa, 0)[0], P(0, 0)[1], f"semelle {EC.saisie(sm['L'])} × {EC.saisie(sm['b'])} × {EC.saisie(sm['h'])}", fs, "middle", ENCRE, True, angle=-90.0)
+        lignes = [f"{X.RA_MAX} = {_fr(v['support.dim.RA_max'], 0)} kN sur une semelle · {X.RB_MAX} = {_fr(v['support.dim.RB_max'], 0)} kN du côté b",
+                  f"pieu Ø{EC.saisie(f['pieux']['D'])} : {_fr(v['pieux.sollicitation_T'])} T pour {EC.saisie(f['pieux']['capacite'])} T · "
+                  f"tolérances e = {EC.saisie(f['e_support'])} cm (poutre), {EC.saisie(f['e_semelle'])} cm (semelle)"]
     elif f["type"] == E.CADRE4:
         po = f["poutre"]
-        sc.texte(0, P(0, h)[1] - po["b"] / 2 * K - fs * 0.5, f"poutre {po['b']:g} × {po['h']:g}", fs, "middle", ENCRE, True)
-        lignes = [f"charge sur un pieu Ø{f['pieux']['D']:g} : {_fr(v['pieux.charge'], 0)} kN pour {EC.saisie(f['pieux']['capacite'])} kN · "
-                  f"tolérance e = {f['e']:g} cm"]
+        sc.texte(0, P(0, h)[1] - po["b"] / 2 * K - fs * 0.5, f"poutre {EC.saisie(po['b'])} × {EC.saisie(po['h'])}", fs, "middle", ENCRE, True)
+        lignes = [f"charge sur un pieu Ø{EC.saisie(f['pieux']['D'])} : {_fr(v['pieux.charge'], 0)} kN pour {EC.saisie(f['pieux']['capacite'])} kN · "
+                  f"tolérance e = {EC.saisie(f['e'])} cm"]
     else:
         se, pr = f["secondaire"], f["primaire"]
-        sc.texte(0, P(0, h)[1] + se["b"] / 2 * K + fs * 1.2, f"poutre secondaire {se['b']:g} × {se['h']:g}", fs, "middle", ENCRE, True)
-        sc.texte(0, P(0, -h)[1] - se["b"] / 2 * K - fs * 0.5, f"poutres primaires {pr['b']:g} × {pr['h']:g}, L = {pr['L']:g}, à 45°",
+        sc.texte(0, P(0, h)[1] + se["b"] / 2 * K + fs * 1.2, f"poutre secondaire {EC.saisie(se['b'])} × {EC.saisie(se['h'])}", fs, "middle", ENCRE, True)
+        sc.texte(0, P(0, -h)[1] - se["b"] / 2 * K - fs * 0.5, f"poutres primaires {EC.saisie(pr['b'])} × {EC.saisie(pr['h'])}, L = {EC.saisie(pr['L'])}, à 45°",
                  fs, "middle", ENCRE, True)
-        lignes = [f"réaction maximale d'un pieu Ø{f['pieux']['D']:g} : {_fr(v['primaire.dim.R_max'], 0)} kN · "
-                  f"tolérances e = {f['e_secondaire']:g} cm (secondaire), {f['e_primaire']:g} cm (primaire)"]
+        lignes = [f"réaction maximale d'un pieu Ø{EC.saisie(f['pieux']['D'])} : {_fr(v['primaire.dim.R_max'], 0)} kN · "
+                  f"tolérances e = {EC.saisie(f['e_secondaire'])} cm (secondaire), {EC.saisie(f['e_primaire'])} cm (primaire)"]
     marge = fs * 2.2
     bas = -y0 * K + marge
     par_ligne = int((x1 - x0) * K / (fs * 0.9 * 0.5))           # caractères qui tiennent dans la largeur du plan
@@ -324,7 +324,7 @@ def diagrammes(res: dict, cle: str) -> Scene:
             sc.cercle(X(x), Y(val), 3.2, ENCRE, 1.0, "#FFFFFF")
             dessous = (val > 0) == positif_bas
             ancre = "start" if X(x) < LARGEUR * 0.5 else "end"
-            texte = f"{_fr(val)} {unite} à x = {_fr(x, 2)} m"
+            texte = f"{_fr(val)} {unite} à x = {N.metres(x)} m"         # l'abscisse par la règle des mètres (K4.3)
             larg, xt, yt = len(texte) * FS * 0.56, X(x) + (7 if ancre == "start" else -7), Y(val) + (FS + 4 if dessous else -7)
             pris.append((xt if ancre == "start" else xt - larg, xt + larg if ancre == "start" else xt, yt))
             sc.texte(xt, yt, texte, FS, ancre, ENCRE, True)

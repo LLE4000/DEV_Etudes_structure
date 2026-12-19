@@ -288,6 +288,14 @@ def rapides():
                 faux.append((li["Name"], li["q [kN/m2]"], aire, c["R"][p]))
     chk(f"B1 dans le SAF d'un 132 HC, pour chacune des {4 * len(cas132)} lignes FF : |q| × aire du polygone écrit = R (écart < 0,01 %, à "
         "l'arrondi de q au millième près)", len(cas132) == 16 and not faux, faux[:3])
+    # (lot DH, étape 4, K4.6 — décision du bureau du 19/12/2026) les cellules « Coordinate X/Y [m] » du fichier, FIGÉES pour le cas
+    # de la bibliothèque à appuis à 45° : le format machine du SAF (point décimal, « ; », au mm) que SCIA relit — la note les
+    # écrit à la française, le fichier jamais
+    figees = {"FF1": ("2.264;1.854;2.136;2.546;2.264", "7.146;6.736;6.454;6.864;7.146"),
+              "FF2": ("7.146;6.736;6.454;6.864;7.146", "6.736;7.146;6.864;6.454;6.736")}
+    lues = {k: (f132[k]["Coordinate X [m]"], f132[k]["Coordinate Y [m]"]) for k in figees}
+    chk("K4.6 · le fichier SAF d'un 132 HC (appuis réels à 45°) : les cellules X et Y de FF1 et FF2 figées, au mm, point décimal et « ; » "
+        "(« 2.264;1.854;2.136;2.546;2.264 »)", lues == figees, lues)
     c290 = CH.lire({"chassis": "liebherr-290hc-chassis-6000-pieds-a-vis"})
     c48 = CH.lire({"chassis": "liebherr-290hc-chassis-6000-pieds-a-vis"}, rond="48")
     f48 = objets(classeur(projet(grue={"chassis": "liebherr-290hc-chassis-6000-pieds-a-vis"}, options={"rond": "48"}))[1], "StructuralSurfaceActionFree")["FF1"]
@@ -401,6 +409,8 @@ MUTATIONS = [
      "la réaction d'un plot préfabriqué écrite sur tout le plot (la règle d'avant le lot 4)"),
     ("ecriture.py", '";".join(N.nom(p) for p in (q[3], q[2], q[1], q[0]))', '";".join(N.nom(p) for p in q)', "les sommets d'une sous-région dans l'ordre des charges"),
     ("ecriture.py", '    s = f"{round(v, 3):.3f}".rstrip("0").rstrip(".")', '    s = f"{round(v, 3):.3f}"', "des zéros inutiles dans les listes"),
+    ("ecriture.py", '    return "0" if s in ("-0", "") else s', '    return "0" if s in ("-0", "") else s.replace(".", ",")',
+     "une coordonnée du fichier écrite à la virgule (K4.6)"),
     ("ecriture.py", '    type_combi = "Nonlinear" if o["nonlinear"] else "Linear"', '    type_combi = "Linear"', "l'option Nonlinear sans effet"),
     ("ecriture.py", '            li[1] = VERSION_SAF_NONLINEAR if o["nonlinear"] else VERSION_SAF', "            li[1] = VERSION_SAF", "la version SAF d'un fichier Nonlinear"),
     ("ecriture.py", '    if aretes:\n        out.append(', '    if False:\n        out.append(', "la feuille des arêtes internes oubliée"),

@@ -117,7 +117,7 @@ def resistance_dalle(dalle: DalleBA) -> Dict:
         "M_adm_beton": m_b, "M_adm_acier": m_s, "M_adm": min(m_b, m_s),
         "gouverne_M": "béton" if m_b <= m_s else "acier",
         "tau_adm_I": tau1, "V_adm": v_adm_kN(tau1, b_cm, h_cm),
-        "methode": "contraintes admissibles de l'application (αb, μ, τadm,I), charges de service",
+        "methode": "contraintes admissibles (αb, μ, τadm,I), charges de service",
     }
 
 
@@ -143,22 +143,22 @@ def resistance_hourdis(h: Hourdis, gamma_G: float = 1.35, gamma_Q: float = 1.5) 
     if h.nature == RD:
         gG, gQ = gamma_G, gamma_Q
         methode = (f"résistances de calcul du catalogue : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, γG = {nb(gamma_G)} sur les poids "
-                   f"propres, γQ = {nb(gamma_Q)} sur les charges de chantier (ELU, P-2)")
+                   f"propres, γQ = {nb(gamma_Q)} sur les charges de chantier (ELU)")
     elif h.nature == SERVICE:
         gG, gQ = 1.0, 1.0
-        methode = "charges admissibles de service du catalogue : M_G + M_Q ≤ M_adm, coefficients 1 (P-2)"
+        methode = "charges admissibles de service du catalogue : M_G + M_Q ≤ M_adm, coefficients 1"
     else:
         raise ValueError(f"Nature de catalogue non prise en charge en V1 : « {h.nature} » (Rd ou service)")
     note = ""
     if h.chape and not admises:
-        note = (f"chape présente mais résistances « avec chape » non admises (P-17 : {h.chape.motif_refus(h.e_chape)}) : "
+        note = (f"chape présente mais résistances « avec chape » non admises ({h.chape.motif_refus(h.e_chape)}) : "
                 "valeurs nues, chape comptée en poids")
     elif h.chape and not avec_chape:
-        note = "chape admise mais aucune valeur « avec chape » au catalogue (P-17) : valeurs nues, chape comptée en poids"
+        note = "chape admise mais aucune valeur « avec chape » au catalogue : valeurs nues, chape comptée en poids"
     elif h.chape and not (M_chape and V_chape):
         nue = "V_Rd" if M_chape else "M_Rd"
         note = (f"{'M_Rd' if M_chape else 'V_Rd'} avec chape ; {nue} nu : la valeur avec chape n'est pas au catalogue, "
-                "la valeur nue est la plus faible (P-17)")
+                "la valeur nue est la plus faible")
     return {"M_adm": M_Rd, "V_adm": V_Rd, "M_Rd": M_Rd, "V_Rd": V_Rd, "avec_chape": avec_chape,
             "M_avec_chape": M_chape, "V_avec_chape": V_chape,
             "nature": h.nature, "gamma_G": gG, "gamma_Q": gQ, "methode": methode, "note": note,

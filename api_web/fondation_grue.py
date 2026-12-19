@@ -134,7 +134,7 @@ def normaliser(etat: Dict) -> Dict:
         raise ValueError("note abîmée : « fondations » doit être une liste")
     version = etat.get("version", VERSION)
     if isinstance(version, (int, float)) and not isinstance(version, bool) and version > VERSION:
-        raise ValueError(f"note enregistrée par une version plus récente du module (version {version}) : elle ne se relit pas ici")
+        raise ValueError(f"note enregistrée par une version plus récente du site (version {version}) : elle ne se relit pas ici")
     out = {"version": VERSION, "fondations": []}
     for i, f in enumerate(fondations):
         if not isinstance(f, dict):
@@ -347,8 +347,9 @@ def _nu(x: Optional[float], unite: str) -> str:
 
 
 def _g(x: float) -> str:
-    """Une donnée saisie, écrite sans zéros inutiles (« 140 », « 62,5 »)."""
-    return C.nb(x, 3)
+    """Une donnée saisie, écrite sans zéros inutiles (« 140 », « 62,5 »), les milliers à l'espace fine (« 1 296 ») —
+    l'écrivain de la saisie (``C.saisie``, copie nommée de celui du moteur : lot DH, étape 4, K4.3 et reliquat 16)."""
+    return C.saisie(x, 0, 3)
 
 
 NOMS_VARIANTE = {"diagonale": "en diagonale", "cote": "par côté"}
@@ -432,7 +433,7 @@ def _rubrique_fondation(f: Dict) -> str:
                       ("Châssis", _texte(f, "dimensions_chassis"), "Les dimensions du châssis, telles que la fiche de la grue les donne (texte)."))
     s += C.ligne("Reprendre", C.choix(["exemple"], "", [("", "— un classeur validé —")] + [(k, EN.LIBELLES_EXEMPLE[k]) for k in EN.EXEMPLES]), "",
                  "Reprend TOUTES les valeurs d'un des quatre classeurs validés par le bureau (le nom de la fondation est gardé) : pour "
-                 "comparer le module au classeur, ligne par ligne.", full=True)
+                 "comparer le calcul au classeur, ligne par ligne.", full=True)
     return s
 
 
@@ -479,8 +480,8 @@ def _rubrique_geometrie(f: Dict) -> str:
     return s
 
 
-AIDE_TOLERANCE = ("Tolérance d'exécution : le pieu (ou le châssis) peut être décalé de e. Le module calcule la poutre sur deux appuis dans "
-                  "chaque position décalée et retient l'enveloppe.")
+AIDE_TOLERANCE = ("Tolérance d'exécution : le pieu (ou le châssis) peut être décalé de e. La poutre est calculée sur deux appuis dans "
+                  "chaque position décalée, et l'enveloppe est retenue.")
 
 
 def _rubrique_tolerances(f: Dict) -> str:
@@ -517,7 +518,7 @@ def _rubrique_charges(f: Dict) -> str:
     s = ""
     if f["type"] == S8:
         s += C.aide("Réactions de la grue, par pied (A, B, C, D en tournant), en kN — telles que la fiche de la grue les donne, cas par cas. "
-                    "Le module essaie chaque cas dans les huit orientations de la grue.")
+                    "Chaque cas est essayé dans les huit orientations de la grue.")
         s += _cas(f)
     else:
         s += C.ligne("par pied", _num(f, "charges/P", "kN"), "P", "Réaction verticale maximale d'un pied de la grue.")
@@ -862,10 +863,10 @@ def texte_ecarts(r: Dict) -> str:
     tiennent « Classeur » et « redémontré » dans leurs guillemets, « : » et « ; » à leur mot (la note coupe ses lignes aux
     espaces ordinaires)."""
     if r["fondation"]["type"] != S8:              # (les variantes 4 et 8 pieux : aucun moment n'y est lu sur un tableau)
-        return ("Le module calcule comme le classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
+        return ("Le calcul est celui du classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
                 "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis).")
     nb = C.NBSP
-    return ("Le module calcule comme le classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses "
+    return ("Le calcul est celui du classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses "
             f"tableaux){nb}: les autres écarts ne sont pas corrigés. «{nb}Classeur{nb}» est la valeur que donne la règle du "
             f"classeur{nb}; «{nb}redémontré{nb}», celle que donne la même vérification refaite à partir de la statique (la "
             "poutre sur deux appuis) — pour le moment maximal, la valeur publiée.")
@@ -965,7 +966,7 @@ def _blocs(r: Dict) -> str:
             rows += C.ligne_verif(f"{e['code']} · {bloc}" if bloc else e["code"], f"{C.esc(e['titre'])} — {cmp_}", None, niv, calcul="ecarts",
                                   etat_txt="change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart"))
         out += E.bloc(n, "Écarts relevés dans le classeur", "inc", f"{len(r['ecarts'])} à connaître",
-                      "le module reproduit le classeur" + (", sauf le moment maximal, publié exact" if r["fondation"]["type"] == S8
+                      "le calcul reproduit le classeur" + (", sauf le moment maximal, publié exact" if r["fondation"]["type"] == S8
                                                            else " tel qu'il est")
                       + " : ces points sont signalés, jamais corrigés en silence", rows, theme=True)
     return out
