@@ -962,3 +962,7 @@ substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran
   résultat calculé avant le changement (gelé : le corpus figé des notes) s'écrit comme un résultat d'aujourd'hui.
 - **γM1 (ANB)** : l'hypothèse des coefficients partiels du plat d'âme et du joint par éclisses écrit « γM1 = 1,10
   (ANB) », avec son « = » — le juge des notes sans les taux y reconnaît un coefficient nommé (1,10 valait un taux).
+- **Le mot « taux » de l'interaction du béton d'ancrage** (pied de poteau, K2.2) : la ligne « où » du chapitre, commune
+  aux deux notes, disait « βN : le cône ou l'arrachement ; βV : le bord ou le pry-out (taux de leurs chapitres) » —
+  elle dit « (rapports Ed/Rd de leurs chapitres) » (`developpement_tiges.cv`) ; la note sans les taux n'écrit le mot
+  nulle part (31 notes du corpus figé).

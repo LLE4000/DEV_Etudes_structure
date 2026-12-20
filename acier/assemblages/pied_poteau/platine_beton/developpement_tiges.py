@@ -387,5 +387,7 @@ def cv(R, c):
         lignes.append(Texte("βN = " + D.fmt(min(bN, 1e3)) + " ; βV = " + D.fmt(min(bV, 1e3)) + " : une résistance nulle "
                             "est sollicitée, Σ hors échelle",
                             sans="Une résistance nulle est sollicitée : Σ hors échelle"))
-    ou = "βN : le cône ou l'arrachement ; βV : le bord ou le pry-out (taux de leurs chapitres)"
+    # (lot DH, étape 4, P8 — K2.2) la ligne « où » est commune aux deux notes : sans le mot « taux », que la note sans
+    # les taux n'écrit nulle part ; βN et βV sont les rapports Ed/Rd de leurs chapitres
+    ou = "βN : le cône ou l'arrachement ; βV : le bord ou le pry-out (rapports Ed/Rd de leurs chapitres)"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Béton d'ancrage", "Σ", "limite"))
