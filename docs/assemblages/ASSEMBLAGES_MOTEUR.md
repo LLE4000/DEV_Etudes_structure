@@ -927,3 +927,51 @@ Vu par le chef de lot sur les pages de NA3 ; aucun taux ne change (au bit près 
 gelés, exceptions nommées ; une mutation qui rend les lignes de NA3 rougit), `tests/test_api_web_eclisses.py` § 4 (un
 symbole, un nombre, à l'écran et dans la note ; une mutation), `tests/test_note_a3.py` § 3 (la garde A3 sans légende,
 le fichier commun inchangé ; une mutation), `tests/test_note_a3_substitutions.py` (les nouvelles formules évaluées).
+
+## Lot du 19/12/2026 (lot DH, étape 4, P8) : l'Ed saisi nommé, les saisies telles que saisies
+
+Décision du bureau du 19/12/2026 (R10). `acier/assemblages/ed_saisi.py` : chaque moteur déclare `ED_SAISIS` (clé de la
+vérification → champ saisi, ou une fonction : l'effort de la combinaison des éclisses) et appelle `ES.nommer` ; une
+vérification absente de la table est nommée saisie quand son Ed vaut un effort saisi de son unité (`ES.EFFORTS`).
+`Verification.ed_saisi` (acier/resultats.py) le porte ; `ES.ed_rd` est l'écriture UNIQUE des lignes « Ed / Rd » de
+l'écran et de la matrice (réexportée par chaque `synthese.py`). `ES.saisie` écrit une saisie relue (bandeaux,
+cartouches, textes des vérifications, dessins) ; `ES.selon`, une grandeur calculée qui peut valoir la saisie ;
+`ES.nombre`, un nombre calculé signé (une pince négative : « −25,0 », T2). La désignation d'une cornière (`R.corn_txt`,
+une clé) s'écrit par `acier.profiles.designation.ecrite` au moment de l'écrire (K4.7) ; le sélecteur garde la clé et
+écrit la désignation (`libelle`) ; le bloc « À corriger » écrit le nom de ses solutions de même (« 4×2 M16 ·
+L150×90×10 », `assemblages_corriger._solution`) et son bouton « Appliquer » garde le nom de clé.
+
+*Preuves* : `tests/test_saisies_relues.py` (départs des huit types, la cornière dans EFFORTS_SUBSTITUES, la règle des
+substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran_resultats`), `tests/test_eclisses_moteur.py`
+§ 22 (Mj,Rd non défini), `tests/test_note_a3_substitutions.py`.
+
+### La note sans les taux des interactions, les repères internes, γM1 (lot DH, étape 4, P8 — décision du bureau du 19/12/2026)
+
+- **Les interactions** (K2.5, décision du bureau du 16/12/2026 « Somme sans sa valeur ») : la note sans les taux écrit
+  la somme d'une interaction par sa formule et sa substitution, puis la relation du moteur à sa limite (« ≤ 1 ») ; la
+  fin « Σ ≤ 1 : OK » ; au récapitulatif « Σ » et « 1 ». Une règle : `note_a3_textes.interaction_sans` (voir
+  docs/acier/NOTES_A3.md, « La note sans les taux des INTERACTIONS des assemblages »).
+- **« l'outil »** (K2.6) : un repère interne, dans les références (« bras de levier : hypothèse de l'outil »), les
+  alertes (« sort du domaine de l'outil »), la légende des natures (« INT : interprétation de l'outil ») et les textes
+  de méthode ; il devient « la méthode », le sens reste (« hypothèse de la méthode », « hyp. méthode » dans les
+  références courtes). Les deux messages de l'écran qui nommaient « l'écran Streamlit » disent ce qui se passerait
+  (« un arrondi en silence le changerait », « un calcul les prendrait en silence »). Les étiquettes de nature « EC +
+  INT » restent : une légende. Garde : `tests/test_api_web_assemblages.py` lit chaque réponse des cas de référence avec
+  les motifs du juge commun des notes (`tests/outils_notes/juge_sans_taux.regle`, importé) ; la mutation « hyp. de
+  l'outil » remise dans les références courtes (`doubles_cornieres/notation._REMPLACEMENTS`) le fait rougir. La table des
+  références courtes garde aussi l'ANCIENNE formule du moteur (« hypothèse de l'outil » → « hyp. méthode ») : un
+  résultat calculé avant le changement (gelé : le corpus figé des notes) s'écrit comme un résultat d'aujourd'hui.
+- **La parité avec le corrigé des doubles cornières** (lot DH, étape 4, P8) : le corrigé garde le vocabulaire de l'outil
+  de référence ; la parité le lit avec des écarts NOMMÉS, et seulement eux — `parite.lu_par_le_site` : « l'outil » →
+  « la méthode » (K2.6), le signe « − » de la valeur d'une pince (T2), et dans l'export texte la désignation écrite
+  « L100×100×10 » (K4.7), comme l'écart de matériau (`parite.materiau_du_corrige`). Le dessin en notation du moteur de
+  référence (`Options(notation={})`, la parité des dessins) écrit la cornière par sa clé, comme le dessin de référence ;
+  la notation du site l'écrit par l'écrivain commun (`schemas.Feuille.designation`). Tests : test_assemblages_parite,
+  _regression, _oracle, _schemas, _texte, _interface ; test_assemblages_parite vérifie que les écarts nommés ne
+  changent que des chaînes, par ces mots.
+- **γM1 (ANB)** : l'hypothèse des coefficients partiels du plat d'âme et du joint par éclisses écrit « γM1 = 1,10
+  (ANB) », avec son « = » — le juge des notes sans les taux y reconnaît un coefficient nommé (1,10 valait un taux).
+- **Le mot « taux » de l'interaction du béton d'ancrage** (pied de poteau, K2.2) : la ligne « où » du chapitre, commune
+  aux deux notes, disait « βN : le cône ou l'arrachement ; βV : le bord ou le pry-out (taux de leurs chapitres) » —
+  elle dit « (rapports Ed/Rd de leurs chapitres) » (`developpement_tiges.cv`) ; la note sans les taux n'écrit le mot
+  nulle part (31 notes du corpus figé).

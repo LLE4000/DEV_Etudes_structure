@@ -29,6 +29,7 @@ from .benchmark import SRC, NOCOVER
 from .methode import METHODE
 from .ecran_saisie import D, PREFIXE, K, LIBELLE, AIDES
 from .schemas import CLE_PAR_COTE
+from acier.assemblages import ed_saisi as ES
 
 ONGLETS = ("Vérifications", "Prédim", "Note", "Benchmark", "Méthode")
 NIVEAUX_ECRAN = ("Vue simple", "Édition", "Cotations complètes")
@@ -218,7 +219,7 @@ def _tableau_33(R):
         if not R.dist:
             st.caption("Sans objet.")
             return
-        lignes = [[x.lab, F(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
+        lignes = [[x.lab, ES.nombre(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
                   for x in R.dist]
         st.markdown(tableau_html(["Distance", "Valeur", "Min", "Max", ""], lignes, droite=(1, 2, 3),
                                  largeurs=[None, "10%", "10%", "10%", "10%"]), unsafe_allow_html=True)
@@ -237,7 +238,7 @@ def _parametres_retenus(R):
     u = R.u
     g = [["Cas d'appui", str(R.appui) + (" — attache dans le plan de l'âme du poteau" if R.aile
                                          else " — attache perpendiculaire à l'âme du poteau")],
-         ["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm"],
+         ["Boulon retenu", R.boulon + " – d0 = " + ES.saisie(R.d_0, 0) + " mm"],
          ["Plat", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(u.nu_pl)],
          ["Excentricité z : face d'appui du poteau → centre du groupe", F(R.zeff, 1) + " mm"],
          ["Moment d'excentricité MS = VEd·z + |MEd|", F(R.M_S, 2) + " kNm"],
@@ -248,15 +249,15 @@ def _parametres_retenus(R):
          ["Pince e2 du plat (bord libre)", F(R.e2_p, 1) + " mm"],
          ["Pince e1,b dans l'âme de la poutre portée", F(R.e1b_S, 1) + " mm"],
          ["Pince basse du plat", F(R.e1bot, 1) + " mm"],
-         ["Gorge de pleine résistance recommandée", F(R.a_plein, 1) + " mm (a = " + F(R.a_w, 0) + " mm)"],
+         ["Gorge de pleine résistance recommandée", F(R.a_plein, 1) + " mm (a = " + ES.saisie(R.a_w, 0) + " mm)"],
          ["Moment apporté au POTEAU VEd·e_col (information, hors verdict)",
           F(R.M_col, 2) + " kNm avec e_col = " + F(R.e_col, 1) + " mm"]]
     if R.ame:
         g += [["Largeur droite de l'âme entre congés hP − 2·tfP − 2·rP", F(R.libre_droit, 0) + " mm"],
               ["Passage de la semelle entre ailes hP − 2·tfP − 2·j", F(R.libre_ailes, 0) + " mm (bS = "
-               + F(R.b_S, 0) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
+               + ES.saisie(R.b_S, 0) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
               ["Recoupe minimale des semelles (bP − twP)/2 + j − gh", F(R.rec_min, 1) + " mm (recoupe "
-               + F(N(u.rec_S), 0) + " mm)"],
+               + ES.saisie(N(u.rec_S), 0) + " mm)"],
               ["Variante du cas (b)", "b1 : about au-delà des bouts d'aile (gh ≥ " + F(R.gh_b1, 1) + " mm)"
                if R.b1 else ("b0 : la poutre passe sans recoupe" if R.passe_S and N(u.rec_S) == 0
                              else "b2 : semelles recoupées")]]

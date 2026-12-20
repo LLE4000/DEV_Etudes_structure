@@ -20,6 +20,7 @@ qui les emploie) :
 import math
 
 from acier.note_a3 import developpement as D
+from acier.note_a3 import sans_taux as ST
 from acier.note_a3.developpement import Sub, Texte
 from . import composants as CP
 from .entrees import TYPE_CROSSE
@@ -343,19 +344,50 @@ def pry(R, c):
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Groupe", "VEd", "VRd,cp"))
 
 
+_CHAPITRES_CV = {"cone": lambda R, x: cone(R, x), "pull": lambda R, x: pull(R, x), "edge": lambda R, x: edge(R, x),
+                 "pry": lambda R, x: pry(R, x)}
+
+
+def _quotient(R, k, nom):
+    """(lot DH, étape 4, K2.5) Le taux du chapitre ``k`` (cône, arrachement, bord, pry-out) écrit en QUOTIENT, tel que
+    sa propre dernière ligne l'écrit (« ΣT/NRd,c », ses valeurs et leurs décimales : ``D.fin``, l'Ed saisi tel que
+    saisi) ; None : un chapitre sans objet (son taux vaut 0) ou sans division à écrire (une résistance nulle)."""
+    x = R.ck[k]
+    if not x.active:
+        return None
+    eta = _CHAPITRES_CV[k](R, x).fin.eta
+    return Sub(nom, eta.template, dict(eta.vals), x.eta, "", 3) if eta.template else None
+
+
+def _rapport_repris(R, nom, a, b):
+    """(K2.5) « βN = max(ηcône ; ηarr.) » : un max de RAPPORTS — sans les taux, max des QUOTIENTS (``sans``), jamais max
+    de leurs valeurs ; ``a``, ``b`` : (symbole, clé du chapitre)."""
+    def eta(k):
+        x = R.ck[k]
+        return (x.eta or 0.0) if x.active else 0.0
+    s = Sub(nom, "max(a, b)", dict(a=(a[0], eta(a[1])), b=(b[0], eta(b[1]))), max(eta(a[1]), eta(b[1])), "", 3)
+    q = {i: r for i, r in (("a", _quotient(R, a[1], a[0])), ("b", _quotient(R, b[1], b[0]))) if r is not None}
+    return D.SubRapport(s.nom, s.template, s.vals, s.res, s.unit, s.nd, sans=ST.en_quotient(s, q) if q else None)
+
+
 def cv(R, c):
-    """Interaction traction / cisaillement du béton (EN 1992-4 §7.2.3.2) : βN^1,5 + βV^1,5 ≤ 1."""
+    """Interaction traction / cisaillement du béton (EN 1992-4 §7.2.3.2) : βN^1,5 + βV^1,5 ≤ 1. βN et βV sont des
+    RAPPORTS (K2.5) : la note sans les taux les écrit max des quotients de leurs chapitres, sans valeur ; la somme,
+    ses termes en quotient (``acier/assemblages/note_a3_textes.interaction_sans``)."""
     def eta(k):
         x = R.ck[k]
         return (x.eta or 0.0) if x.active else 0.0
     bN, bV = max(eta("cone"), eta("pull")), max(eta("edge"), eta("pry"))
     lignes = []
     if max(bN, bV) < GRAND:
-        lignes += [Sub("βN", "max(a, b)", dict(a=("ηcône", eta("cone")), b=("ηarr.", eta("pull"))), bN, "", 3),
-                   Sub("βV", "max(a, b)", dict(a=("ηbord", eta("edge")), b=("ηpry-out", eta("pry"))), bV, "", 3),
+        lignes += [_rapport_repris(R, "βN", ("ηcône", "cone"), ("ηarr.", "pull")),
+                   _rapport_repris(R, "βV", ("ηbord", "edge"), ("ηpry-out", "pry")),
                    Sub("Σ", "bN**1.5 + bV**1.5", dict(bN=("βN", bN), bV=("βV", bV)), c.Ed, "", 3)]
     else:
         lignes.append(Texte("βN = " + D.fmt(min(bN, 1e3)) + " ; βV = " + D.fmt(min(bV, 1e3)) + " : une résistance nulle "
-                            "est sollicitée, Σ hors échelle"))
-    ou = "βN : le cône ou l'arrachement ; βV : le bord ou le pry-out (taux de leurs chapitres)"
+                            "est sollicitée, Σ hors échelle",
+                            sans="Une résistance nulle est sollicitée : Σ hors échelle"))
+    # (lot DH, étape 4, P8 — K2.2) la ligne « où » est commune aux deux notes : sans le mot « taux », que la note sans
+    # les taux n'écrit nulle part ; βN et βV sont les rapports Ed/Rd de leurs chapitres
+    ou = "βN : le cône ou l'arrachement ; βV : le bord ou le pry-out (rapports Ed/Rd de leurs chapitres)"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Béton d'ancrage", "Σ", "limite"))

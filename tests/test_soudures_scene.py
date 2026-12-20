@@ -824,6 +824,66 @@ try:
 finally:
     NV9._h_legende = vraie_h
 
+# ---------------------------------------------------------------------------------------------------------------------
+# (lot DH, étape 4, P8 — reliquat 32) G et le bras ne sont JAMAIS posés de force : à une place libre, sinon la légende du
+# croquis de la note les nomme. Les cas fixés sont ceux du corpus figé de l'étape 3 où le placeur les posait sans place
+# libre (16 poses de G dans 8 notes, 8 du bras dans 4 — les deux premiers : le gabarit C2 et le joint long) ; on compte
+# les poses forcées de TOUT le croquis (``scene.POSES_FORCEES``) en rendant leur note ; la mutation « force=True remis »
+# rougit.
+from acier.soudures import croquis as CQ32  # noqa: E402
+from acier.soudures import note as N32  # noqa: E402
+from api_web import soudures as S32  # noqa: E402
+
+
+def _cas32(cfg, params=None, efforts=None):
+    c_ = ET.nouveau_cas(cfg)
+    c_["params"].update(params or {})
+    c_["efforts"].update(efforts or {})
+    return c_
+
+
+CAS_32 = [("gabarit C2", _cas32("C2")),
+          ("joint long (βLw = 0,8)", _cas32("C1", {"L_rec": 1200.0, "a": 4.0, "frontaux": 0}, {"N": 600}))]
+
+
+def poses_forcees_32():
+    """Les étiquettes posées sans place libre en rendant la note des cas fixés, et les légendes de leurs croquis."""
+    SCN.POSES_FORCEES.clear()
+    legendes = []
+    vraie_legende = CQ32.legende
+
+    def espion(sc, calc, labs=None):
+        out = vraie_legende(sc, calc, labs)
+        if labs is not None:
+            legendes.append(set(out))
+        return out
+    CQ32.legende = espion
+    try:
+        for _n, c_ in CAS_32:
+            N32.generer_note(S32.etat_bureau(), copy.deepcopy(c_), {"nom_projet": "E"})
+    finally:
+        CQ32.legende = vraie_legende
+    return list(SCN.POSES_FORCEES), legendes
+
+
+_p32, _l32 = poses_forcees_32()
+chk(f"reliquat 32 · la note des cas où G n'a pas de place libre (gabarit C2, joint long) : aucune étiquette du croquis posée "
+    f"de force ({len(CAS_32)} notes) ; leur légende nomme G (« g »)", not _p32 and any("g" in x for x in _l32), (_p32, _l32))
+_vrai_poser32 = SCN.Placeur.poser
+
+
+def _toujours_force(self, cle, sorte, texte, essais, dans=None, force=True, **extra):
+    return _vrai_poser32(self, cle, sorte, texte, essais, dans, True, **extra)
+
+
+SCN.Placeur.poser = _toujours_force
+try:
+    _m32, _ = poses_forcees_32()
+finally:
+    SCN.Placeur.poser = _vrai_poser32
+chk(f"mutation « force=True remis » : G est de nouveau posé de force, le contrôle rougit ({len(_m32)} poses)",
+    any(cle == "g" for cle, _s in _m32), _m32[:4])
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:
     print("   -", n, "|", str(i)[:400])

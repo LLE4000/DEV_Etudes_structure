@@ -325,12 +325,15 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
 # (T4, K4.7) LE CLIQUET DES DÉSIGNATIONS : le nombre de « x » entre deux chiffres lus, module par module — mesuré à la tête de
 # l'étape 4 sur cd0250f (une passe complète, 359 s, 782 951 textes lus : 19/12/2026) ; il ne fait que descendre (chaque part
 # vide les siens : P8 assemblages et cornière, P9 garde-corps, P10 plancher, P11 catalogue, flambement, profil, bibliothèques)
+# (P8, 19/12/2026) la cornière 560 → 0, les assemblages 5 564 → 4 440 : la désignation écrite à l'écriture (R.corn_txt, le
+# bandeau « Cornières 2 L… », les propositions, les volets de la cornière), les sélecteurs écrivant leur libellé ; restent les
+# menus des profilés et des cornières des assemblages (``commun.choix_groupes`` : chaque option a sa clé pour libellé)
 DESIGNATIONS_X = {
-    "assemblages": 5564,
+    "assemblages": 4440,
     "bibliothèque acier": 6,
     "bibliothèque autres": 2033,
     "catalogue": 9047,
-    "corniere": 560,
+    "corniere": 0,
     "flambement": 2465,
     "garde_corps": 125116,
     "plancher": 180,

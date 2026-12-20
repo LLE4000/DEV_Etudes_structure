@@ -271,9 +271,12 @@ chk("les cellules du classeur sont nommées dans les formules du mode historique
      "C88", "C90", "H31", "H34", "C32", "G31", "G34", "G37", "I31", "I34"} <= cellules, sorted(cellules))
 chk("une seule combinaison (dx = dy = 0) : « charge à X, ancrage à Y », nominale", len(R0["combinaisons"]) == 1
     and R0["combinaisons"][0]["libelle"] == "charge à X, ancrage à Y" and R0["combinaisons"][0]["position_ancrage"] == "nominal")
-chk("mode historique, configuration A, S355, coef 1,5 ; hypothèses dites (contraintes admissibles, P8, sans jeu)",
+# (lot DH, étape 4, P8 — K2.6, le contrôle suit) les hypothèses nomment la méthode historique, plus la feuille « P8 » du
+# classeur (un repère interne)
+chk("mode historique, configuration A, S355, coef 1,5 ; hypothèses dites (contraintes admissibles, méthode historique, sans jeu)",
     R0["mode"] == "historique" and R0["configuration"] == "A" and R0["materiau"]["nuance"] == "S355"
-    and any("contraintes admissibles" in h for h in R0["hypotheses"]) and any("P8" in h for h in R0["hypotheses"]) and any("Sans jeu" in h for h in R0["hypotheses"]))
+    and any("contraintes admissibles" in h for h in R0["hypotheses"]) and any("méthode historique" in h for h in R0["hypotheses"])
+    and not any("P8" in h for h in R0["hypotheses"]) and any("Sans jeu" in h for h in R0["hypotheses"]))
 
 
 # ------------------------------------------------------------------ 2. P8 sur des saisies au sort

@@ -6,10 +6,49 @@
 (valeurs non finies écrites « Infinity » / « -Infinity » / « NaN »). C'est
 l'objet comparé par les tests de parité — et un format d'échange commode
 (JSON) pour rejouer un calcul hors interface.
+
+Les ÉCARTS NOMMÉS (``materiau_du_corrige`` pour le matériau, ``lu_par_le_site``
+pour le vocabulaire) sont les seules différences admises avec le corrigé.
 """
 import math
+import re
 
 from acier.assemblages import materiau as MT
+from acier.ecriture import signe
+from acier.profiles.designation import ecrite
+
+# (lot DH, étape 4, P8) LES ÉCARTS NOMMÉS DU VOCABULAIRE, comme celui du matériau (``materiau_du_corrige``). Le corrigé
+# garde le vocabulaire de l'outil de référence ; le site écrit « la méthode » où il écrivait « l'outil » (K2.6, décision
+# Q3 a : un repère interne retiré, le sens gardé), la valeur d'une pince écrite avec le signe « − » (T2, l'écrivain
+# commun ``acier.ecriture.signe`` : « Valeur actuelle −165,0 mm », le corrigé « -165,0 » — les autres nombres négatifs
+# des textes du moteur gardent le trait d'union, comme le corrigé) et, dans un texte ÉCRIT (l'export texte), la
+# désignation d'une cornière par l'écrivain commun (K4.7 : « L100x100x10 » → « L100×100×10 » ; le moteur garde la clé,
+# comme le corrigé).
+# La parité lit le corrigé et l'oracle avec ces écarts, et SEULEMENT eux : toute autre différence reste un écart.
+VOCABULAIRE_K26 = (("hypothèse de l'outil", "hypothèse de la méthode"), ("vérifiée par l'outil", "vérifiée par la méthode"),
+                   ("interprétation de l'outil", "interprétation de la méthode"),
+                   ("domaine de l'outil", "domaine de la méthode"))
+_DESIGNATION = re.compile(r"\bL\d+(?:[.,]\d+)?x\d+(?:[.,]\d+)?x\d+(?:[.,]\d+)?\b")
+_PINCE = re.compile(r"(?<=Valeur actuelle )-\d+(?:,\d+)?")      # la valeur d'une pince (T2), et elle seule
+
+
+def lu_par_le_site(x, ecrit=False):
+    """Une valeur du corrigé (ou de l'oracle) lue avec les écarts NOMMÉS du vocabulaire du site : « l'outil » → « la
+    méthode » (K2.6) et le signe « − » de la valeur d'une pince (T2) partout ; avec ``ecrit`` (un texte écrit : l'export
+    texte), la désignation d'une cornière par l'écrivain commun (K4.7). Récursif sur les dictionnaires et les listes ;
+    seules les chaînes changent."""
+    if isinstance(x, str):
+        if ecrit:
+            x = _DESIGNATION.sub(lambda m: ecrite(m.group(0)), x)
+        x = _PINCE.sub(lambda m: signe(m.group(0)), x)
+        for a, b in VOCABULAIRE_K26:
+            x = x.replace(a, b)
+        return x
+    if isinstance(x, dict):
+        return {k: lu_par_le_site(v, ecrit) for k, v in x.items()}
+    if isinstance(x, list):
+        return [lu_par_le_site(v, ecrit) for v in x]
+    return x
 
 
 def num(v):

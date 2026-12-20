@@ -141,7 +141,7 @@ def show():
         st.toast(msg)
 
     # Titre court + l'ancien titre long mot pour mot avec la version (plus de bouton ❔ ni de cellule
-    # « Version » : leur texte vit dans Méthode › « Ce que l'outil vérifie »).
+    # « Version » : leur texte vit dans Méthode › « Ce que la méthode vérifie »).
     projet_ui.en_tete(TITRE_COURT, TITRE_LONG + " · version " + MODULE_VERSION)
     u = lire_entrees()
     # dimensions vides (profil Personnalisé) : la vérification est suspendue, le dessin garde des dimensions

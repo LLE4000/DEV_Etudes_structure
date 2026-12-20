@@ -189,20 +189,36 @@ print("— 2. Aucune vérification, aucune formule retirée (défaut et chaque e
 def attendu(T, R, c, sans, numeros=None):
     """Les lignes que le moteur écrit pour ``c``, dans l'ordre d'impression : (gauche, milieu, résultat et unité). Un
     renvoi à un chapitre (« §⟨clé⟩ ») se lit par le numéro imprimé de ce chapitre (``numeros`` ; 13/12/2026 : le
-    contrôle SUIT ``composer.renvoyer`` — depuis NA4, dans la formule d'une substitution aussi, « VRd,g (§ 9) »)."""
-    dev = T.developpement.developpement(R, c)
+    contrôle SUIT ``composer.renvoyer`` — depuis NA4, dans la formule d'une substitution aussi, « VRd,g (§ 9) »).
+    (Lot DH, étape 4, K2.5 — le contrôle SUIT : le développement est celui que la note imprime, ``TX.developpement``, une
+    interaction marquée pour la note sans les taux : un rapport sans sa valeur, une reprise par son quotient, la somme
+    comparée à sa limite par la relation du moteur, la fin « Σ ≤ 1 : OK ».)"""
+    dev = TX.developpement(T, R, c)
+    inter = dev.interaction if sans else None
+    rel = None if inter is None else f"{'≤' if inter.tient else '>'} {inter.limite}"
     out = []
     for x in dev.lignes:
         if isinstance(x, Sub):
+            if isinstance(x, D.SubSomme) and x.seulement_sans and not sans:
+                continue
             if not (sans and x.nd == -1):
-                g_, m_, r_ = D.colonnes(x)
+                y = x.sans if (sans and getattr(x, "sans", None) is not None) else x
+                g_, m_, r_ = D.colonnes(y)
+                if sans and isinstance(x, D.SubRapport):
+                    r_ = ""
+                elif sans and isinstance(x, D.SubSomme):
+                    r_ = rel
                 out.append((CO.resoudre(g_, numeros or {}), m_, r_))
         elif isinstance(x, Texte):
-            out.append((CO.resoudre(ST.masquer(x.texte, sans), numeros or {}), "", ""))
+            t_ = x.sans if (sans and x.sans is not None) else x.texte
+            if t_:
+                out.append((CO.resoudre(ST.masquer(t_, sans), numeros or {}), "", ""))
         elif isinstance(x, Directions):
             for i in range(len(x.titres)):
                 out += [D.colonnes(cases[i]) for _s, *cases in x.lignes]
-    if sans:
+    if sans and inter is not None:
+        out.append(("fin", f"{inter.somme} {rel} : {ST.verdict(bool(c.ok))}"))
+    elif sans:
         out.append(("fin", dev.fin.ed.nom + " " + D.colonnes(dev.fin.ed)[2], dev.fin.rd.nom + " " + D.colonnes(dev.fin.rd)[2]))
     else:
         out.append(D.colonnes(dev.fin.eta))
@@ -230,11 +246,11 @@ for k in CONVERTIS:
     CAS.append((k, "défaut", asm(k, "A1")))
     for i, _lab, _d in A.exemples(A.CONFIGS[k]):
         CAS.append((k, i, asm(k, "A1", i)))
-fautes = {"blocs": [], "lignes": [], "avert": [], "format": [], "titres": [], "taux": [], "pourcent": [], "sans_objet": [],
+fautes = {"interaction": [], "blocs": [], "lignes": [], "avert": [], "format": [], "titres": [], "taux": [], "pourcent": [], "sans_objet": [],
           "bandeau": [], "limites": []}
 PDFS = []                    # (tag, pdf, rendu, R, T) : le § 7 les relit
 RANGEES = []                 # (tag, NoteA3) : les notes des cornières, des barres et des soudures (§ 10 à 12), relues au § 15
-n_blocs = n_lignes = 0
+n_blocs = n_lignes = n_inter = 0
 tmp = tempfile.mkdtemp(prefix="note_a3_")
 for k, nom, el in CAS:
     R = A._bilan(A._cfg(el), el)["R"]
@@ -266,6 +282,20 @@ for k, nom, el in CAS:
             elif c.key in par:
                 fautes["blocs"].append((tag, "inactive imprimée", c.key))
         n_blocs += len(n3.blocs_imprimes)
+        # (lot DH, étape 4, K2.5 des assemblages) une INTERACTION (sa dernière ligne compare une somme sans unité à sa
+        # limite) n'écrit, sans les taux, aucune valeur de sa somme : la fin « Σ ≤ 1 : OK », la ligne de la somme
+        # « ≤ 1 » — lu sur ce que la note IMPRIME, indépendamment du développement que le contrôle des lignes relit
+        if sans:
+            for c in R.checks:
+                if c.active and c.unit == "-" and T.developpement.developpement(R, c).fin.rd.nom == TX.LIMITE:
+                    n_inter += 1
+                    lus = par.get(c.key, [])
+                    fins_ = [x for x in lus if x and x[0] == "fin"]
+                    sommes_ = [x for x in lus if len(x) == 3 and x[2] and re.match(r"(Σ\w*|β\w+) = ", x[0] + " ")]
+                    if not (len(fins_) == 1 and len(fins_[0]) == 2
+                            and re.fullmatch(r"Σ\w* [≤>] 1 : (OK|NON OK)", fins_[0][1])) \
+                            or any(not re.fullmatch(r"[≤>] 1", x[2]) for x in sommes_):
+                        fautes["interaction"].append((tag, c.key, fins_, sommes_[:2]))
         if rendu.avertissements:
             fautes["avert"].append((tag, rendu.avertissements[:3]))
         if not all(est(f, A3_PT) for f in formats(pdf)):
@@ -296,6 +326,9 @@ for k, nom, el in CAS:
 
 chk(f"{len(CAS)} cas × 2 : chaque vérification ACTIVE a son bloc, groupé par élément, dans l'ordre du moteur, aucune "
     f"inactive ({n_blocs} blocs)", not fautes["blocs"], fautes["blocs"][:2])
+chk(f"(K2.5) sans les taux, chaque interaction ({n_inter}) finit par « Σ ≤ 1 : OK » (la relation du moteur) et sa "
+    f"somme s'écrit « ≤ 1 » : aucune valeur d'un rapport", n_inter > 0 and not fautes["interaction"],
+    (n_inter, fautes["interaction"][:2]))
 chk(f"… chaque ligne que le moteur écrit est imprimée TELLE QUELLE, dans l'ordre (formule | valeurs remplacées | "
     f"résultat unité ; les deux directions ; la dernière ligne) — {n_lignes} lignes", not fautes["lignes"], fautes["lignes"][:2])
 chk("… aucun débordement (mot trop long, colonne pleine)", not fautes["avert"], fautes["avert"][:2])

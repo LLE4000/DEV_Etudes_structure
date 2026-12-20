@@ -43,6 +43,8 @@ from . import schemas, synthese, formules
 from .entrees import VISSERIE_DEFAUT
 from .notation import ec, ligne_alerte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from .rapport import peindre, peindre_echelle
+from acier.assemblages import ed_saisi as ES
+from acier.profiles.designation import ecrite
 
 A4L = landscape(A4)
 M = 22                     # marge
@@ -67,7 +69,8 @@ VARIANTES = ("toutes", "extremes", "eta")
 def _prof(R, X):
     u = R.u
     if u["prof_" + X] == PERSO:
-        return "h " + F(R["h_" + X], 0) + " b " + F(R["b_" + X], 0) + " tw " + F(R["tw_" + X], 1) + " tf " + F(R["tf_" + X], 1)
+        return ("h " + ES.saisie(R["h_" + X], 0) + " b " + ES.saisie(R["b_" + X], 0) + " tw " + ES.saisie(R["tw_" + X], 1)
+                + " tf " + ES.saisie(R["tf_" + X], 1))
     return u["prof_" + X]
 
 
@@ -79,18 +82,18 @@ def lignes_entete(R):
     grugee = bool(N(u.d_nt) or N(u.d_nb))
     l1 = ("Principale " + _prof(R, "P") + " " + u.nu_P
           + "    |    Secondaire " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
-          + "    |    Cornières 2 × " + R.corn_txt + " " + u.nu_C)
+          + "    |    Cornières 2 × " + ecrite(R.corn_txt) + " " + u.nu_C)
     if R.bolt_S or R.bolt_P:
-        b = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + F(R.d_0, 0)
+        b = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
              + (" surdim." if u.trou != "Normal" else ""))
     else:
         b = "Cornières soudées"
     l2 = (b + "    |    Groupe S " + (js_str(R.n1_S) + " × " + js_str(R.n2_S) if R.bolt_S
-                                      else "soudé, a " + F(N(u.a_S), 0))
+                                      else "soudé, a " + ES.saisie(N(u.a_S), 0))
           + "    |    Groupe P " + ("2 × (" + js_str(R.n1_P) + " × " + js_str(R.n2_P) + ")" if R.bolt_P
-                                    else "soudé, a " + F(N(u.a_P), 0)))
-    l3 = ("VEd " + F(u.V_Ed, 1) + " kN    |    NEd " + F(u.N_Ed, 1) + " kN    |    HEd "
-          + F(u.H_Ed, 1) + " kN    |    MEd " + F(u.M_Ed, 2) + " kNm")
+                                    else "soudé, a " + ES.saisie(N(u.a_P), 0)))
+    l3 = ("VEd " + ES.saisie(u.V_Ed, 1) + " kN    |    NEd " + ES.saisie(u.N_Ed, 1) + " kN    |    HEd "
+          + ES.saisie(u.H_Ed, 1) + " kN    |    MEd " + ES.saisie(u.M_Ed, 2) + " kNm")
     return l1, l2, l3
 
 
@@ -113,7 +116,7 @@ def segments_hypotheses(R):
         if R.M_P > 0:
             seg.append("groupe P : " + mp + " par cornière (MSB P5 §4.2.1.2)")
         else:
-            k = F(N(u.k_rot), 2) + "·Fv,Rd (MSB P5 §4.2.1.2)"
+            k = ES.saisie(N(u.k_rot), 2) + "·Fv,Rd (MSB P5 §4.2.1.2)"
             seg.append(("groupe P : cisaillement centré, " + k, "groupe P centré, " + k, "groupe P : " + k))
     elif R.M_P > 0:
         seg.append(("cordons A : " + mp + " par cornière, Leff totale (§4.5.1)", "cordons A : " + mp + ", Leff totale (§4.5.1)"))
@@ -122,8 +125,8 @@ def segments_hypotheses(R):
     if R.cas_g > 0:
         seg.append(("grugeage : flexion de la section réduite (MSB P5 §4.2.4)", "grugeage : section réduite (MSB P5 §4.2.4)",
                     "grugeage (MSB P5 §4.2.4)"))
-    suffixe = " · γM3 " + F(N(u.g_M3), 2) if u.cat != "A" else ""
-    seg.append(tuple(f + suffixe for f in coefficients("γM0 " + F(N(u.g_M0), 2) + " · γM2 " + F(N(u.g_M2), 2),
+    suffixe = " · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else ""
+    seg.append(tuple(f + suffixe for f in coefficients("γM0 " + ES.saisie(N(u.g_M0), 2) + " · γM2 " + ES.saisie(N(u.g_M2), 2),
                                                        N(u.g_M2), N(u.g_M2n))))
     # L19 : la poutre grugée maintenue au déversement — en DERNIER : c'est lui que le kit raccourcit d'abord
     s_ = segment_maintien(R.cas_g > 0 and str(u.lt_ok) == "Oui")
@@ -425,7 +428,7 @@ class Note:
         w = fr.w
         cols = [("Distance (Tab. 3.3)", w - 128, "left"), ("Valeur", 32, "right"), ("Min", 32, "right"),
                 ("Max", 32, "right"), ("", 32, "right")]
-        lignes = [[("lab", PINCES_COURT.get(x.id, x.lab)), ("num", F(x.val, 1)), ("num", F(x.min, 1)),
+        lignes = [[("lab", PINCES_COURT.get(x.id, x.lab)), ("num", ES.nombre(x.val, 1)), ("num", F(x.min, 1)),
                    ("num", "—" if x.max is None else F(x.max, 0)), ("st", "OK" if x.ok else "NON OK", x.ok)] for x in R.dist]
         self.table(d, fr, "PINCES ET ENTRAXES — EN 1993-1-8 TAB. 3.3 (mm)", cols, lignes)
 
@@ -713,16 +716,16 @@ class PlanPrincipe:
         R, doc = self.R, self.doc
         u = R.u
         if R.bolt_S or R.bolt_P:
-            fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + F(R.d_0, 0)
+            fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0)
                    + " – S " + js_str(R.n1_S) + " × " + js_str(R.n2_S) + " · P 2 × (" + js_str(R.n1_P) + " × " + js_str(R.n2_P) + ")"
                    if R.bolt_S and R.bolt_P else
-                   "Boulons " + R.boulon + " " + u.classe + " – trous Ø" + F(R.d_0, 0))
+                   "Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0))
             if not R.bolt_S:
-                fix += " · ailes B soudées a " + F(N(u.a_S), 0)
+                fix += " · ailes B soudées a " + ES.saisie(N(u.a_S), 0)
             if not R.bolt_P:
-                fix += " · ailes A soudées a " + F(N(u.a_P), 0)
+                fix += " · ailes A soudées a " + ES.saisie(N(u.a_P), 0)
         else:
-            fix = "Soudures : ailes A a " + F(N(u.a_P), 0) + " · ailes B a " + F(N(u.a_S), 0) + " (retours " + F(N(u.lh_S), 0) + ")"
+            fix = "Soudures : ailes A a " + ES.saisie(N(u.a_P), 0) + " · ailes B a " + ES.saisie(N(u.a_S), 0) + " (retours " + ES.saisie(N(u.lh_S), 0) + ")"
         # visserie (rondelles, écrous) : annotation de fabrication saisie à
         # l'écran, une par boulon — seulement s'il y a des boulons
         vis = ("par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
@@ -730,7 +733,7 @@ class PlanPrincipe:
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poutre – doubles cornières d'âme", ident or "—", 0.185),
                  ("POUTRES", "P : " + _prof(R, "P") + " " + u.nu_P, "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
-                 ("CORNIÈRES", "2 × " + R.corn_txt + " " + u.nu_C, "hc " + F(R.L_C, 0) + " · zc " + F(N(u.z_C), 0) + " mm", 0.165),
+                 ("CORNIÈRES", "2 × " + ecrite(R.corn_txt) + " " + u.nu_C, "hc " + ES.saisie(R.L_C, 0) + " · zc " + ES.saisie(N(u.z_C), 0) + " mm", 0.165),
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]

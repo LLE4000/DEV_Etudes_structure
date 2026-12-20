@@ -33,7 +33,7 @@ ne doit en écrire aucun en valeur. Le contrat permet au client de les MARQUER �
 rien écrit ses deux notes exactement comme avant (les assemblages, la cornière, les soudures l'adopteront à leur tour) :
 
 - ``SubRapport`` : la ligne d'un RAPPORT (n = NEd/Npl,Rd, npl, η1, η2) — la note sans les taux l'écrit SANS SA VALEUR
-  (formule et substitution restent) ;
+  (formule et substitution restent ; ``sans`` : un rapport qui en reprend d'autres, ses termes en quotient) ;
 - ``SubReprise`` : une formule qui REPREND un rapport (MN,y,Rd reprend n ; Cyy, Czy reprennent npl) — la note sans les
   taux écrit ``sans`` : la même ligne, le rapport écrit en QUOTIENT à la place de sa valeur (``sans_taux.en_quotient``) ;
 - ``SubSomme`` : la SOMME d'une interaction (« Σ = … », « η2 + 0,8·η1 ») — sans les taux, sa troisième colonne est la
@@ -89,7 +89,11 @@ class SubLit(Sub):
 @dataclass
 class SubRapport(SubLit):
     """(K2.5) La ligne d'un RAPPORT Ed/Rd (« n = NEd/Npl,Rd = 400/1835 », « η2 = FEd/FRd ») : son résultat est un taux sans
-    « % ». Avec les taux, une ligne ordinaire ; sans les taux, sa formule et sa substitution, SANS sa valeur."""
+    « % ». Avec les taux, une ligne ordinaire ; sans les taux, sa formule et sa substitution, SANS sa valeur.
+    ``sans`` (lot DH, étape 4, K2.5 des assemblages) : un rapport qui en REPREND d'autres — un max de rapports, « βN =
+    max(ηcône ; ηarr.) » — s'écrit, sans les taux, max des QUOTIENTS (« = max(48,2/85,6 ; 48,2/120,4) »,
+    ``sans_taux.en_quotient``), jamais max de leurs valeurs."""
+    sans: Optional[Sub] = None
 
 
 @dataclass
@@ -207,7 +211,24 @@ def fin(c, quoi, ed, rd):
     ok = bool(c.ok)
     eta = (Taux("η", "Ed/Rd", dict(Ed=(ed, c.Ed), Rd=(rd, c.Rd)), c.eta, "", -1, ok) if c.Rd > 0 and math.isfinite(c.Ed)
            else Taux("η", None, {}, c.eta, "", -1, ok))
-    return Fin(quoi, valeur(ed, c.Ed, un, nd), valeur(rd, c.Rd, un, nd), eta)
+    f = Fin(quoi, valeur(ed, c.Ed, un, nd), valeur(rd, c.Rd, un, nd), eta)
+    # (lot DH, étape 4, R10) une vérification dont le moteur NOMME l'Ed saisi (``ed_saisi`` : les assemblages,
+    # ``acier/assemblages/ed_saisi.py``) l'écrit tel que saisi
+    return ed_tel_que_saisi(f, c.Ed) if getattr(c, "ed_saisi", False) else f
+
+
+def ed_tel_que_saisi(f, ed):
+    """(R10) La dernière ligne ``f`` dont l'Ed ``ed`` est une SAISIE que le moteur nomme : l'Ed s'écrit tel que saisi
+    (``SubSaisie`` : « NEd = 420,125 kN » en fin de chapitre et dans la case Ed du récapitulatif ; quatre chiffres
+    significatifs écrivaient « 420,1 ») ; la ligne du taux qui le reprend l'écrit à l'identique (« η = 420,125/1835 » : un
+    symbole s'imprime partout comme sur sa ligne — la garde de cohérence des notes A3, tests/note_a3_evaluateur.py,
+    refusait « P = 290 » dans η sous « 290,0 »). L'écriture UNIQUE des clients du gabarit (le choix de profilé, les
+    assemblages)."""
+    e = saisie(f.ed.nom, ed, f.ed.unit)
+    eta = f.eta
+    if "Ed" in (eta.vals or {}):
+        eta = replace(eta, vals=dict(eta.vals, Ed=(eta.vals["Ed"][0], eta.vals["Ed"][1], decimales_saisie(e))))
+    return Fin(f.quoi, e, f.rd, eta)
 
 
 _SEPARATEUR = re.compile(r",\s+")

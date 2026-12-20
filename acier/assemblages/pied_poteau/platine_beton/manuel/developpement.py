@@ -141,7 +141,7 @@ def limites(R):
     """« Limites » : la platine (fy/γM0 ; fu/γM2, pression diamétrale), les boulons (en information), le béton
     d'appui et le mortier."""
     u = R.u
-    g0, g2 = ("γM0", u.g_M0, 2), ("γM2", u.g_M2, 2)
+    g0, g2 = B.coef("γM0", u.g_M0), B.coef("γM2", u.g_M2)          # (coefficients SAISIS : ``B.coef``, reliquat 48)
     piece = B.designation("Platine", "", u.nu_pl, R.fy_p, R.fu_p) + ", tp = " + D.fmt(u.tp_u) + " mm"
     out = [Limite(piece, "flexion", SubFixe("fy/γM0", "fy/g", dict(fy=("fy", R.fy_p), g=g0), R.fy_p / u.g_M0, "N/mm²", 1)),
            Limite(piece, "pression diamétrale", SubFixe("fu/γM2", "fu/g", dict(fu=("fu", R.fu_p), g=g2), R.fu_p / u.g_M2,

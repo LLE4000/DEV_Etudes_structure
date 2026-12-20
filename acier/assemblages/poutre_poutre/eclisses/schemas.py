@@ -14,6 +14,7 @@ couvre-joint l'effort de la semelle et sa part par boulon. Rien n'y est recalcul
 import math
 
 from acier.formats import F
+from acier.assemblages import ed_saisi as ES
 from ..doubles_cornieres.schemas import (            # kit partagé
     Options, Feuille, _rect, _poly, _path, _circle, _text, _group, _hachures, _rect_rompu, _section_I, _boulon_travers)
 
@@ -241,7 +242,8 @@ def efforts(R, opt, cas=None):
         _etiquette(s, 0, p + (0.3 if cote == "B" else -0.1) * fs, txt, fs)
         S.ex["x1"] = min(S.ex["x1"], -L - 3.8 * fs, -demi)
         S.ex["x2"] = max(S.ex["x2"], L + 3.8 * fs, demi)
-    S.name("T", 0, c.nom + " · M = " + F(c.M, 2) + " kN·m · V = " + F(c.V, 1) + " kN · N = " + F(c.N, 1) + " kN")
+    S.name("T", 0, c.nom + " · M = " + ES.saisie(c.M, 2) + " kN·m · V = " + ES.saisie(c.V, 1) + " kN · N = "
+           + ES.saisie(c.N, 1) + " kN")
     return S.finish(s, None, "Efforts dans les boulons et les couvre-joints, combinaison " + c.nom)
 
 

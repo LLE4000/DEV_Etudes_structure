@@ -9,6 +9,7 @@ from .. import formules
 from ..notation import ref_courte
 from . import synthese
 from . import elements as EL
+from acier.assemblages import ed_saisi as ES
 
 
 def ligne_donnees(R):
@@ -21,9 +22,9 @@ def ligne_donnees(R):
             + " ; " + js_str(R.n_t) + " boulons " + str(u.ancr) + " " + str(u.classe) + " en "
             + ", ".join(f"({F(t['x'], 0)} ; {F(t['y'], 0)})" for t in R.tiges)
             + " ; béton " + str(u.beton) + ", massif " + nb(N(u.bc_u)) + "x" + nb(N(u.lc_u)) + "x" + nb(N(u.hc_u))
-            + ", mortier tg = " + nb(N(u.t_g)) + " mm ; a = " + nb(N(u.a_w)) + " mm ; N = " + F(u.N_Ed, 1)
-            + " kN, Mx = " + F(u.Mx_Ed, 1) + ", My = " + F(u.My_Ed, 1) + " kNm, Vx = " + F(u.Vx_Ed, 1) + ", Vy = "
-            + F(u.Vy_Ed, 1) + " kN" + (", T = " + F(u.T_Ed, 2) + " kNm" if N(u.T_Ed) else "")
+            + ", mortier tg = " + nb(N(u.t_g)) + " mm ; a = " + nb(N(u.a_w)) + " mm ; N = " + ES.saisie(u.N_Ed, 1)
+            + " kN, Mx = " + ES.saisie(u.Mx_Ed, 1) + ", My = " + ES.saisie(u.My_Ed, 1) + " kNm, Vx = " + ES.saisie(u.Vx_Ed, 1) + ", Vy = "
+            + ES.saisie(u.Vy_Ed, 1) + " kN" + (", T = " + ES.saisie(u.T_Ed, 2) + " kNm" if N(u.T_Ed) else "")
             + " en (" + F(R.xN, 0) + " ; " + F(R.yN, 0) + ")")
 
 
@@ -74,7 +75,7 @@ def lignes_main(R):
         L.append(f"Pression diamétrale, boulon {pb['i'] + 1} : Fv = {F(pb['Fv'], 1)} kN, αb = {F(pb['ab'], 2)}, k1 = {F(pb['k1'], 2)}, "
                  f"Fb,Rd = {F(pb['Fb'], 1)} kN → tb = {F(pb['t_b'], 1)} mm.")
     L.append("ÉPAISSEUR REQUISE = max(tT " + mm(P["t_T"]) + " ; tS " + mm(P["t_S"]) + " ; tc " + mm(P["t_c"]) + " ; tb "
-             + mm(P["t_b"]) + ") = " + mm(P["t_req"]) + " mm pour tp = " + F(R.u.tp_u, 0) + " mm — critère " + P["critere"]
+             + mm(P["t_b"]) + ") = " + mm(P["t_req"]) + " mm pour tp = " + ES.saisie(R.u.tp_u, 0) + " mm — critère " + P["critere"]
              + " (répartition recalculée à chaque épaisseur).")
     return L
 
@@ -110,6 +111,6 @@ def construire_texte(R, complet=False):
         L.append("")
     L.append("Tableau 3.3 : " + ("conforme" if R.dist_ok else "NON CONFORME"))
     for x in R.dist:
-        L.append("  " + x.lab + " : " + F(x.val, 1) + " mm (min " + F(x.min, 1) + ") " + ("OK" if x.ok else "NON OK"))
+        L.append("  " + x.lab + " : " + ES.nombre(x.val, 1) + " mm (min " + F(x.min, 1) + ") " + ("OK" if x.ok else "NON OK"))
     L += ["", "Références : " + " ; ".join(sorted({ref_courte(c.ref) for c in R.checks if c.active}))]
     return "\n".join(L) + "\n"

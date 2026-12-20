@@ -77,6 +77,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # le kit de dessin partagé
     Dessin, Feuille, PALETTE, _arc, _circle, _group, _hachures, _path, _poly, _rect, _rect_rompu, _text, vers_svg)
 from acier.formats import F, f0
+from acier.assemblages import ed_saisi as ES
 from acier.soudures.schemas import _bb, _etendre, _extent, _fleche, _label, _tw, options_schemas   # briques partagées
 
 from .entree import LIBELLES_CONFIGURATION, LIBELLES_MODE, LIBELLES_SUPPORT, LIBELLES_TYPE_ANCRAGE, POUTRE
@@ -122,6 +123,18 @@ def _kn(x: float) -> str:
     if "," in t:
         t = t.rstrip("0").rstrip(",")
     return t + " kN"
+
+
+def _kn_saisi(x: float) -> str:
+    """La réaction R, une SAISIE : écrite telle que saisie (« 35,125 kN » ; deux décimales écrivaient « 35,13 » — lot DH,
+    étape 4, K5.3a), par l'écrivain des saisies relues du moteur (``acier/assemblages/ed_saisi.saisie``)."""
+    return ES.saisie(x) + " kN"
+
+
+def _entraxe(g: Dict, anc: Dict) -> str:
+    """L'entraxe des ancrages : tel que saisi quand il l'est (``ES.saisie`` : « 100,125 »), f0 quand il est automatique (L/n,
+    calculé) — lot DH, étape 4, K5.3a."""
+    return f0(anc["entraxe"]) if g["entraxe_auto"] else ES.saisie(anc["entraxe"])
 
 
 def _knm(x: float) -> str:
@@ -491,7 +504,7 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
     if dy > 0:
         pos = [_path(["hd"], [[(-1.6 * fs, yv(Y + j)), (xa0 + 0.4 * fs, yv(Y + j))]]) for j in (-dy, dy)]
         _cote_libre(pos, fs, (xa0 + 0.6 * fs, ya), (xa0 + 0.6 * fs, yv(Y + dy)), xa0 + 1.3 * fs,
-                    f"dy = {f0(dy)}", horizontale=False, deport=-1 if A else +1)
+                    f"dy = {ES.saisie(dy)}", horizontale=False, deport=-1 if A else +1)
         _piece(s, pos, sel("dy"))
     fond: List[Dict] = []                            # sous la tige (le scellement)
     dessus: List[Dict] = []                          # sur la tige (la douille, la pile arrière)
@@ -510,7 +523,7 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
     # --- la charge R à X (plein) et ses positions X ± dx (tirets) ; en A, quand l'ancrage est bas, la flèche s'allonge
     #     pour que l'étiquette de R passe au-dessus de celles de l'ancrage (H, Ø), posées ensuite par-dessus son fût
     x_lab_h = xa0 + 3.9 * fs
-    txt_R = f"R = {_kn(eff['R'])}"
+    txt_R = f"R = {_kn_saisi(eff['R'])}"
     w_R = _tw(txt_R, fs)
     y_R = e + 5.56 * fs                              # l'étiquette de R, en abscisse y (depuis la face extérieure)
     if A and X + w_R / 2 + 0.3 * fs > x_lab_h and Y - 2.0 * fs < y_R + 0.7 * fs and Y + 1.3 * fs > e:
@@ -525,14 +538,14 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
         pos = []
         for xj in (X - dx, X + dx):
             _fleche_cls(pos, (xj, y_t + 0.9 * fs), (xj, y_face), "fzd", "fzh", fs)
-        _cote_libre(pos, fs, (X, y_face - 2.6 * fs), (X + dx, y_face - 2.6 * fs), y_face - 2.6 * fs, f"dx = {f0(dx)}", deport=+1)
+        _cote_libre(pos, fs, (X, y_face - 2.6 * fs), (X + dx, y_face - 2.6 * fs), y_face - 2.6 * fs, f"dx = {ES.saisie(dx)}", deport=+1)
         _piece(s, pos, sel("dx"))
     # --- la traction de l'ancrage sur la cornière (vers le mur), sa valeur, le diamètre et le nombre
     _fleche(s, (x_lab_h - 0.3 * fs, ya), (xa0 + 0.3 * fs, ya), "", fs)
     txt_h = f"H = {_kn(eff['H'])}"
     _label(s, x_lab_h + _tw(txt_h, fs) / 2, ya - 0.5 * fs, txt_h, fs)
     dlab: List[Dict] = []
-    txt_d = f"Ø{f0(d)} · n = {g['n']}"
+    txt_d = f"Ø{ES.saisie(d)} · n = {g['n']}"
     _label(dlab, x_lab_h + _tw(txt_d, 0.9 * fs) / 2, ya + 1.25 * fs + 0.34 * fs, txt_d, 0.9 * fs, cls=("dl",))
     _piece(s, dlab, sel("d"))
     # --- la résultante de compression contre le mur : au pivot (A) ou au bout libre (B)
@@ -585,7 +598,7 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
         _dim_sel(S, dict(id="bras", side="L", a=yv(g["yc"]), b=yv(Y), o1=0.0, o2=0.0, sym="Y − yc", val=Y - g["yc"], lvl=1), sel("yc"))
     else:
         _dim_sel(S, dict(id="bras", side="L", a=yv(Y), b=yv(haut - g["yc"]), o1=0.0, o2=0.0, sym="ya − c", val=haut - g["yc"] - Y, lvl=1), sel("yc"))
-    _dim_sel(S, dict(id="Y", side="L", a=yv(0.0), b=yv(Y), o1=0.0, o2=0.0, sym="Y", val=Y, lvl=1), sel("Y"))
+    _dim_sel(S, dict(id="Y", side="L", a=yv(0.0), b=yv(Y), o1=0.0, o2=0.0, sym="Y", val=Y, ecrit=ES.saisie(Y), lvl=1), sel("Y"))
     _dim_sel(S, dict(id="haut", side="L", a=yv(0.0), b=yv(haut), o1=0.0, o2=0.0, sym="haut", val=haut, lvl=1), sel("profil"))
     if poutre:
         # les arêtes de la poutre, cotées depuis l'axe d'ancrage le plus proche (la distance au bord pour Hilti) : la
@@ -598,7 +611,7 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
         _dim_sel(S, dict(id="Xer", side=cote_x, a=e, b=X, o1=yv(0.0), o2=yv(0.0), sym="Xe+r", val=X - e, lvl=1), None)
     else:
         _dim_sel(S, dict(id="bras_x", side=cote_x, a=g["uV"], b=X, o1=yv(0.0), o2=yv(0.0), sym="X − uV", val=X - g["uV"], lvl=1), sel("uV"))
-    _dim_sel(S, dict(id="X", side=cote_x, a=0.0, b=X, o1=yv(0.0), o2=yv(0.0), sym="X", val=X, lvl=1), sel("X"))
+    _dim_sel(S, dict(id="X", side=cote_x, a=0.0, b=X, o1=yv(0.0), o2=yv(0.0), sym="X", val=X, ecrit=ES.saisie(X), lvl=1), sel("X"))
     _dim_sel(S, dict(id="larg", side=cote_x, a=0.0, b=larg, o1=yv(0.0), o2=yv(0.0), sym="larg", val=larg, lvl=1), sel("profil"))
     _dim_sel(S, dict(id="e", side="R", a=yv(0.0), b=yv(e), o1=larg, o2=larg, sym="e", val=e, lvl=1, out="lo" if A else "hi"), sel("profil"))
     # le congé : un renvoi, placé là où il ne gêne pas — le long de l'aile verticale entre les pastilles 3, 4 et
@@ -606,7 +619,7 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
     # au-dessus de l'écrou, sinon au-dessus de l'étiquette de R ; le premier emplacement dont l'étiquette ne recouvre
     # aucune autre (R, H, Ø, dy, C, les pastilles) est retenu
     if r > 0:
-        txt_r = f"r = {f0(r)}"
+        txt_r = f"r = {ES.saisie(r)}"
         w = _tw(txt_r, fs) + 0.9 * fs
         c45 = math.cos(math.pi / 4)
         pm = (e + r - r * c45, yv(e + r - r * c45))
@@ -637,7 +650,7 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
         _piece(S.g, rv, sel("profil"))
     # --- la profondeur d'ancrage, cotée dans le support : du côté de la tige où aucune étiquette ne gêne (la
     #     résultante C, les cotes des rangées), en s'éloignant de la tige au besoin
-    txt_p = f"hef = {f0(prof)}" if not traversant else f"ép. = {f0(prof)}"
+    txt_p = f"hef = {ES.saisie(prof)}" if not traversant else f"ép. = {ES.saisie(prof)}"
     w_p = _tw(txt_p, fs)
     boites = _boites(s + S.g, fs)
     cand = []
@@ -675,7 +688,7 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
     mur.append(_text(["tx2"], -0.6 * fs, y_top + 1.5 * fs, nom, 0.9 * fs, "end"))
     _etendre(S, mur + fond + dessus, fs)
     aria = (f"Coupe : plan de principe de la cornière {sec['designation']} en configuration {cfg} ({LIBELLES_CONFIGURATION[cfg]}), "
-            f"{LIBELLES_MODE[mode]} — charge R à X, ancrage à Y ({LIBELLES_TYPE_ANCRAGE[typ]}, profondeur {f0(prof)} mm) dans "
+            f"{LIBELLES_MODE[mode]} — charge R à X, ancrage à Y ({LIBELLES_TYPE_ANCRAGE[typ]}, profondeur {ES.saisie(prof)} mm) dans "
             f"{LIBELLES_SUPPORT[g['support']]}, sections 1 à 4, bras de levier")
     return S.finish(mur + fond + s + dessus, [], aria)
 
@@ -753,7 +766,7 @@ def elevation(res: Dict, fs: Optional[float] = None, interactif: bool = True) ->
     charge: List[Dict] = [_poly(["ct"], p) for p in _rect_coupe(z0, min(yu(X - 0.45 * fs), yu(X + 0.45 * fs)), z1 - z0, 0.9 * fs, set(), C, "x", 0.3 * fs)]
     if abs(Xp - X) > 1e-9:
         charge.append(_path(["fzd"], _segments_x(C, z0, z1, yu(Xp))))
-    txt_r = f"R = {_kn(eff['R'])}"
+    txt_r = f"R = {_kn_saisi(eff['R'])}"
     if a < L - 1e-9 and Xe > 1e-9:
         # le trapèze, coupé aux bords de la tranche : les côtés à 45° (du bord de la charge vers le pied du congé) —
         # dans une zone protégée des coupures : ses points se dessinent tels quels
@@ -770,7 +783,7 @@ def elevation(res: Dict, fs: Optional[float] = None, interactif: bool = True) ->
         charge.append(_poly(["ae"], [(fz(z), yu(u)) for z, u in poly]))
         charge.append(_path(["ael"], [[(fz(z0), yu(Xp)), (fz(max(za, 0.0)), yu(Xp - (z0 - max(za, 0.0))))],
                                       [(fz(z1), yu(Xp)), (fz(min(zb, L)), yu(Xp - (min(zb, L) - z1)))]]))
-        _cote_libre(charge, fs, (fz(z0), yu(X)), (fz(z1), yu(X)), yu(X + 1.4 * fs), f"a = {f0(a)}", deport=+1)
+        _cote_libre(charge, fs, (fz(z0), yu(X)), (fz(z1), yu(X)), yu(X + 1.4 * fs), f"a = {ES.saisie(a)}", deport=+1)
         _label(charge, fz(L / 2), yu(X + 3.7 * fs) + 0.34 * fs, txt_r, fs)
     else:
         _label(charge, Ld / 2, yu(X + 1.5 * fs) + 0.34 * fs, f"{txt_r} sur L", fs)
@@ -792,7 +805,7 @@ def elevation(res: Dict, fs: Optional[float] = None, interactif: bool = True) ->
             _label(s, fz(z), y_et + (0.7 * fs if A else -0.7 * fs) + 0.34 * fs, txt_v, 0.9 * fs)
     # le diamètre et le nombre : un renvoi depuis le premier ancrage
     dlab: List[Dict] = []
-    _renvoi(dlab, fz(zs[0]) + 0.7 * d, ya + k * 0.7 * d, fz(zs[0]) + 0.95 * d + 1.6 * fs, ya + k * (0.95 * d + 1.3 * fs), f"{n} Ø{f0(d)}", 0.9 * fs)
+    _renvoi(dlab, fz(zs[0]) + 0.7 * d, ya + k * 0.7 * d, fz(zs[0]) + 0.95 * d + 1.6 * fs, ya + k * (0.95 * d + 1.3 * fs), f"{n} Ø{ES.saisie(d)}", 0.9 * fs)
     _piece(s, dlab, sel("d"))
     # --- la feuille : la chaîne des cotes e₁ · s · … · e₁ du côté de l'aile verticale, L et L_eff du côté de l'aile rabattue
     bb0 = dict(x1=0.0, x2=Ld, y1=min(y_lo, yu(0.0), yu(larg)), y2=max(y_hi, yu(0.0), yu(larg)))
@@ -808,18 +821,20 @@ def elevation(res: Dict, fs: Optional[float] = None, interactif: bool = True) ->
     ext = _path(["ext"], [[(fz(x), o_ch), (fz(x), e_ch)] for x in xs], hint="V")
     dln = _path(["dln"], [[(fz(xs[0]), p), (fz(xs[-1]), p)]] + [[(fz(x) - t, p + t), (fz(x) + t, p - t)] for x in xs], hint="H")
     labs = []
-    for z_a, z_b in zip(xs[:-1], xs[1:]):
-        txt = f0(z_b - z_a)
+    for i, (z_a, z_b) in enumerate(zip(xs[:-1], xs[1:])):
+        # (lot DH, étape 4, K5.3a) l'entraxe SAISI s'écrit tel que saisi (« 100,125 » ; f0 écrivait « 100,1 ») ; e₁ au
+        # bout et l'entraxe automatique L/n, calculés, gardent f0
+        txt = ES.saisie(z_b - z_a) if not g["entraxe_auto"] and 0 < i < len(xs) - 2 else f0(z_b - z_a)
         if fz(z_b) - fz(z_a) >= _tw(txt, fs) + 0.6 * fs:
             labs.append(S.label((fz(z_a) + fz(z_b)) / 2, p - 0.42 * fs, False, txt, dict(id="entraxe", sym="", lvl=1)))
     _piece(S.g, [_group(["dm"], [ext, dln] + labs)], sel("n"))
     if g["a"] is not None:
         _dim_sel(S, dict(id="Leff", side=cote_L, a=fz(max(0.0, L / 2 - L_eff / 2)), b=fz(min(L, L / 2 + L_eff / 2)), o1=yu(e + r), o2=yu(e + r),
                          sym="Leff", val=L_eff, lvl=1), sel("a"))
-    _dim_sel(S, dict(id="L", side=cote_L, a=0.0, b=Ld, o1=yu(0.0), o2=yu(0.0), sym="L", val=L, lvl=1), sel("L"))
+    _dim_sel(S, dict(id="L", side=cote_L, a=0.0, b=Ld, o1=yu(0.0), o2=yu(0.0), sym="L", val=L, ecrit=ES.saisie(L), lvl=1), sel("L"))
     _dim_sel(S, dict(id="haut", side="L", a=yv(0.0), b=yv(haut), o1=0.0, o2=0.0, sym="haut", val=haut, lvl=1), sel("profil"))
     _dim_sel(S, dict(id="larg", side="L", a=yu(0.0), b=yu(larg), o1=0.0, o2=0.0, sym="larg", val=larg, lvl=1), sel("profil"))
-    _dim_sel(S, dict(id="Y", side="R", a=yv(0.0), b=yv(Y), o1=Ld, o2=Ld, sym="Y", val=Y, lvl=1), sel("Y"))
+    _dim_sel(S, dict(id="Y", side="R", a=yv(0.0), b=yv(Y), o1=Ld, o2=Ld, sym="Y", val=Y, ecrit=ES.saisie(Y), lvl=1), sel("Y"))
     _dim_sel(S, dict(id="X", side="R", a=yu(0.0), b=yu(X), o1=Ld, o2=Ld, sym="X", val=X, lvl=1), sel("X"))
     if not place:
         # pas la place sous chaque ancrage : une ligne pour tous, dans une rangée libre du côté de l'aile rabattue
@@ -830,9 +845,9 @@ def elevation(res: Dict, fs: Optional[float] = None, interactif: bool = True) ->
         hit = _rect(["hit"], -w / 2 - 0.3 * fs, -1.05 * fs, w + 0.6 * fs, 1.42 * fs)
         S.g.append(_group(["fzl"], [hit, _text([], None, None, txt, fs)], x=Ld / 2, y=pp + (0.3 if cote_L == "B" else -0.1) * fs, rot=0))
     _etendre(S, s, fs)
-    aria = (f"Élévation : la tranche L = {f0(L)} mm de la cornière {sec['designation']} vue de face, {n} ancrage(s) Ø{f0(d)} à "
-            f"l'entraxe {f0(anc['entraxe'])} mm (e₁ = {f0(anc['distance_bout'])} mm), N et V par ancrage ({etat}), et l'aile horizontale "
-            f"rabattue avec la charge de largeur {f0(a)} mm et sa diffusion à 45°" + (" — tranche coupée au dessin" if C else ""))
+    aria = (f"Élévation : la tranche L = {ES.saisie(L)} mm de la cornière {sec['designation']} vue de face, {n} ancrage(s) Ø{ES.saisie(d)} à "
+            f"l'entraxe {_entraxe(g, anc)} mm (e₁ = {f0(anc['distance_bout'])} mm), N et V par ancrage ({etat}), et l'aile horizontale "
+            f"rabattue avec la charge de largeur {ES.saisie(a)} mm et sa diffusion à 45°" + (" — tranche coupée au dessin" if C else ""))
     return S.finish(s, [], aria)
 
 
@@ -915,7 +930,7 @@ def moments(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> D
         s.append(_path(["hd"], [[(-1.2 * fs, yv(Y - dy)), (e + 1.2 * fs, yv(Y - dy))], [(-1.2 * fs, yv(Y + dy)), (e + 1.2 * fs, yv(Y + dy))]]))
     s.append(_path(["ax"], [[(-2.0 * fs, ya), (e + 2.0 * fs, ya)]]))
     s.append(_path(["fl2"], [[(0.0, yv(Y - d0 / 2)), (e, yv(Y - d0 / 2))], [(0.0, yv(Y + d0 / 2)), (e, yv(Y + d0 / 2))]]))
-    s.append(_text(["tx2"], e + 2.5 * fs, ya + 0.3 * fs, f"Y = {f0(Y)}" + (f" ± {f0(dy)}" if dy > 0 else ""), 0.85 * fs, "start"))
+    s.append(_text(["tx2"], e + 2.5 * fs, ya + 0.3 * fs, f"Y = {ES.saisie(Y)}" + (f" ± {ES.saisie(dy)}" if dy > 0 else ""), 0.85 * fs, "start"))
     if not A:
         s.append(_circle(["fcp"], 0.0, yv(haut - g["yc"]), 0.3 * fs))
     # --- les sections 1 à 4 : le trait à travers l'aile, prolongé en tirets jusqu'à l'enveloppe, la pastille au-delà et
@@ -1141,17 +1156,17 @@ def legende(res: Dict, cle: str) -> str:
     if cle == "coupe":
         bras = ("bras du classeur Xe, Xe+r, Ye, Ye+r, YH" if mode == HISTORIQUE else
                 ("bras X − uV et Y − yc" if cfg == "A" else "bras X − uV et ya − c"))
-        jeux = (f"charge à X ± {f0(g['dx'])} (tirets)" if g["dx"] > 0 else "charge à X") + \
-               (f", ancrage à Y ± {f0(g['dy'])} (tirets fins)" if g["dy"] > 0 else ", ancrage à Y")
-        anc_txt = f"{LIBELLES_TYPE_ANCRAGE[g['type_ancrage']]} Ø{f0(g['d'])}, profondeur {f0(g['profondeur'])}"
-        return (f"{conf} · {LIBELLES_MODE[mode]} · {etat} : R = {_kn(res['efforts']['R'])} · {bras} · {jeux} · "
+        jeux = (f"charge à X ± {ES.saisie(g['dx'])} (tirets)" if g["dx"] > 0 else "charge à X") + \
+               (f", ancrage à Y ± {ES.saisie(g['dy'])} (tirets fins)" if g["dy"] > 0 else ", ancrage à Y")
+        anc_txt = f"{LIBELLES_TYPE_ANCRAGE[g['type_ancrage']]} Ø{ES.saisie(g['d'])}, profondeur {ES.saisie(g['profondeur'])}"
+        return (f"{conf} · {LIBELLES_MODE[mode]} · {etat} : R = {_kn_saisi(res['efforts']['R'])} · {bras} · {jeux} · "
                 f"{LIBELLES_SUPPORT[g['support']]}, {anc_txt} · sections 1 à 4 en orange · C la résultante de compression")
     if cle == "moments":
         signe = ("M > 0 : face du congé tendue" if cfg == "A" else
                  "M < 0 (face du congé comprimée), constant de l'ancrage à l'angle (M angle)")
         # un jeu nul ne s'écrit pas « Y ± 0 » (audit du 28/11/2026, COR-E11), comme la légende de la coupe
-        pos_x = f"X ± {f0(g['dx'])}" if g["dx"] > 0 else "X, sans jeu"
-        pos_y = f"Y ± {f0(g['dy'])}" if g["dy"] > 0 else "Y, sans jeu"
+        pos_x = f"X ± {ES.saisie(g['dx'])}" if g["dx"] > 0 else "X, sans jeu"
+        pos_y = f"Y ± {ES.saisie(g['dy'])}" if g["dy"] > 0 else "Y, sans jeu"
         return (f"{conf} · {LIBELLES_MODE[mode]} · {etat} · le diagramme de chaque aile porté hors de l'angle depuis son axe (M = 0) : "
                 f"une courbe par position de la charge {pos_x} (aile horizontale) et de l'ancrage {pos_y} (aile "
                 f"verticale, extrêmes en trait fin), l'enveloppe en gras et remplie jusqu'à Mmax, M1 à M4 et Mmax · {signe}")
@@ -1161,10 +1176,10 @@ def legende(res: Dict, cle: str) -> str:
                 f"le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du "
                 f"bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison "
                 f"gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets")
-    a = f"a = {f0(g['a'])}" if g["a"] is not None else "a = L"
+    a = f"a = {ES.saisie(g['a'])}" if g["a"] is not None else "a = L"
     coupe_txt = " · tranche coupée au dessin, cotes vraies" if g["L"] > COUPURE_TRANCHE * g["haut"] else ""
-    return (f"{conf} · {etat} : N et V par ancrage (enveloppe) · la tranche L = {f0(g['L'])} vue de face : {g['n']} ancrage(s) à "
-            f"l'entraxe {f0(anc['entraxe'])}, e₁ = {f0(anc['distance_bout'])} au bout · l'aile horizontale rabattue : la charge ({a}) et "
+    return (f"{conf} · {etat} : N et V par ancrage (enveloppe) · la tranche L = {ES.saisie(g['L'])} vue de face : {g['n']} ancrage(s) à "
+            f"l'entraxe {_entraxe(g, anc)}, e₁ = {f0(anc['distance_bout'])} au bout · l'aile horizontale rabattue : la charge ({a}) et "
             f"sa diffusion à 45° jusqu'à la section 1, L eff = {f0(g['L_eff'])}{coupe_txt}")
 
 

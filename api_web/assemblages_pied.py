@@ -40,6 +40,7 @@ from acier.js import N, js_str
 
 from . import assemblages as A
 from . import commun as C
+from acier.assemblages import ed_saisi as ES
 
 INF = float("inf")
 
@@ -167,7 +168,7 @@ def platine_complet(R) -> dict:
     pire = max(("c", "N", "M", "T"), key=lambda k: P["t_" + k])
     req = "∞ (aucune épaisseur ne suffit : agrandir la platine ou les tiges)" if c.Ed == INF else F(c.Ed, 1) + " mm"
     out = {"actif": True, "ok": bool(c.ok),
-           "titre": "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + F(u.tp_u, 0) + " mm",
+           "titre": "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + C.saisie(u.tp_u) + " mm",
            "complement": "— " + pct(c.eta, 1) + " · critère : " + CRITERES_CO[pire] + " · fy = " + F(R.fy_p, 0)
                          + " MPa (épaisseur retenue)",
            "criteres": [(CRITERES_CO[k], P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9)
@@ -223,7 +224,7 @@ def platine_manuel(R) -> dict:
         return {"actif": False, "note": "Géométrie non valide ou équilibre introuvable : pas d'épaisseur requise."}
     req = "∞ (aucune épaisseur ne suffit)" if c.Ed == INF else F(c.Ed, 1) + " mm"
     return {"actif": True, "ok": bool(c.ok),
-            "titre": "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + F(u.tp_u, 0) + " mm",
+            "titre": "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + C.saisie(u.tp_u) + " mm",
             "complement": "— " + pct(c.eta, 1) + " · critère : " + CRITERES_NOMS[P["pire"]] + " · " + P["critere"]
                           + " · fy = " + F(R.fy_p, 0) + " MPa",
             "criteres": [(CRITERES_NOMS[k], P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9)
@@ -339,14 +340,14 @@ def parametres_manuel(R) -> list:
     return [["Mode", "Calcul manuel — critère " + R.plaque["critere"] + " ; appui : " + ("toute la platine" if R.plein else "bande c")],
             ["Platine", nb(N(u.bp_u)) + " × " + nb(N(u.lp_u)) + " × " + nb(N(u.tp_u)) + " mm " + str(u.nu_pl)
              + " – fy = " + F(R.fy_p, 0) + " MPa (épaisseur), fu = " + F(R.fu_p, 0)],
-            ["Éléments soudés", " + ".join(f"{EL.nom(e)} en ({F(e['x'], 0)} ; {F(e['y'], 0)})" + (" tourné 90°" if e["rot"] else "") for e in R.elems) or "—"],
-            ["Raidisseurs", ", ".join(f"({F(r['x'], 0)} ; {F(r['y'], 0)}) {r['dir']} L {F(r['L'], 0)} t {F(r['t'], 0)}" for r in R.raid) or "—"],
+            ["Éléments soudés", " + ".join(f"{EL.nom(e)} en ({C.saisie(e['x'])} ; {C.saisie(e['y'])})" + (" tourné 90°" if e["rot"] else "") for e in R.elems) or "—"],
+            ["Raidisseurs", ", ".join(f"({C.saisie(r['x'])} ; {C.saisie(r['y'])}) {r['dir']} L {C.saisie(r['L'])} t {C.saisie(r['t'])}" for r in R.raid) or "—"],
             ["Boulons", js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " – d0 = " + F(R.d0, 0) + " mm, As = " + F(R.As, 0)
-             + " mm² – " + ", ".join(f"({F(t['x'], 0)} ; {F(t['y'], 0)})" for t in R.tiges)],
+             + " mm² – " + ", ".join(f"({C.saisie(t['x'])} ; {C.saisie(t['y'])})" for t in R.tiges)],
             ["Béton", "fck = " + F(R.fck, 0) + " MPa, fcd = " + F(R.fcd, 1) + " MPa, fjd = βj·fcd·√(Ac1/Ac0) = " + F(R.fjd, 1) + " MPa"],
             ["Bras : cordon déduit", "0,8·a·√2 = " + F(R.cord, 1) + " mm"],
             ["Raideurs de la répartition", "kc = " + F(R.k_c, 1) + " N/mm³ ; kb = " + F(R.k_b / 1e3, 0) + " kN/mm (" + ("avec" if R.levier else "sans") + " effet de levier)"],
-            ["Efforts au point (" + F(R.xN, 0) + " ; " + F(R.yN, 0) + ")", "Mx = " + F(R.Mx_o, 1) + " kNm, My = " + F(R.My_o, 1) + " kNm à l'axe de la platine"],
+            ["Efforts au point (" + F(R.xN, 0) + " ; " + F(R.yN, 0) + ")", "Mx = " + ES.selon(R.Mx_o, u.Mx_Ed, 1) + " kNm, My = " + ES.selon(R.My_o, u.My_Ed, 1) + " kNm à l'axe de la platine"],
             ["Longueur d'allongement Lb = 8d + tg + tp + 0,6d", F(R.Lb, 0) + " mm"],
             ["Résistance d'un boulon (acier)", "Ft,Rd = " + F(R.Ft_EC3 / 1e3, 1) + " kN ; NRd,s = " + F(R.N_Rd_s / 1e3, 1) + " kN ; F2,vb,Rd = " + F(R.F2vb / 1e3, 1) + " kN"]]
 
@@ -368,7 +369,7 @@ def repartition(R) -> dict:
     lignes = []
     for t in R.tiges:
         tendue = t["T"] > 1e-6
-        lignes.append([F(t["x"], 0) + " ; " + F(t["y"], 0), t["classe"], NO.rangee_lisible(t.get("rangee", "—")),
+        lignes.append([C.saisie(t["x"]) + " ; " + C.saisie(t["y"]), t["classe"], NO.rangee_lisible(t.get("rangee", "—")),
                        F(t["T"], 1) if tendue else "0", F(t["FT_Rd"] / 1e3, 1),
                        (t["T"] / (t["FT_Rd"] / 1e3), t["T"] <= t["FT_Rd"] / 1e3 + 1e-9) if tendue and t["FT_Rd"] > 0 else "—",
                        F(t["V_ec3"], 1) + " / " + F(t["V_en"], 1)])
@@ -396,7 +397,7 @@ def efforts_manuel(R) -> dict:
     lignes = []
     for t in R.tiges:
         tendu = t["T"] > 1e-6
-        lignes.append([js_str(t["i"] + 1), F(t["x"], 0) + " ; " + F(t["y"], 0), F(t["T"], 1) if tendu else "0",
+        lignes.append([js_str(t["i"] + 1), C.saisie(t["x"]) + " ; " + C.saisie(t["y"]), F(t["T"], 1) if tendu else "0",
                        (t["T"] / (R.Ft_anc / 1e3), t["T"] <= R.Ft_anc / 1e3 + 1e-9) if tendu else "—",
                        F(t["V_ec3"], 1) + " / " + F(t["V_en"], 1),
                        t["appui"]["face"].replace("élément ", "É") if tendu else "—", F(t["m"], 0) if tendu else "—"])
@@ -409,7 +410,7 @@ def efforts_manuel(R) -> dict:
         ["Zone comprimée", F(R.A_c / 100, 0) + " cm² sur " + F(R.A_eff / 100, 0) + " cm² d'appui"],
         ["Traction totale ΣT", F(R.T_tot, 1) + " kN (T max = " + F(R.T_max, 1) + " kN)"],
         ["Raideurs", "kc = " + F(R.k_c, 1) + " N/mm³ ; kb = " + F(R.k_b / 1e3, 0) + " kN/mm"],
-        ["Torsion autour du centre du groupe", F(R.T_G, 2) + " kNm (centre en " + F(R.gx, 0) + " ; " + F(R.gy, 0) + ")"]])
+        ["Torsion autour du centre du groupe", ES.selon(R.T_G, R.u.T_Ed, 2) + " kNm (centre en " + F(R.gx, 0) + " ; " + F(R.gy, 0) + ")"]])
     return out
 
 
@@ -1089,7 +1090,8 @@ def entete_pied(u, R):
         poteau += " · " + ("acier personnalisé" if u.get("nu_c") == PERSO else str(u.get("nu_c") or "?"))
     platine = (f"Platine {dim('bp_u')} × {dim('lp_u')} × {dim('tp_u')} · "
                f"{'acier personnalisé' if u.get('nu_pl') == PERSO else (u.get('nu_pl') or '?')} · {tiges}")
-    bande = [(s_, i_, A._nombre(u.get(k)), un) for k, s_, i_, un in EFFORTS_BANDE if k in u and (k == "N_Ed" or A._nombre(u.get(k)))]
+    bande = [(s_, i_, A.effort_saisi(u.get(k)), un) for k, s_, i_, un in EFFORTS_BANDE
+             if k in u and (k == "N_Ed" or A._nombre(u.get(k)))]
     return C.esc(A.CONFIGS["platine_beton"].court), [poteau, platine], bande
 
 

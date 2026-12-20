@@ -504,7 +504,14 @@ class Placeur:
                 break
             if not libre and not force:
                 return None
+            if not libre:
+                POSES_FORCEES.append((cle, sorte))     # (posée sans place libre : le compte des tests)
         return self.retenir(dict({"cle": cle, "sorte": sorte, "texte": texte, "x": choix[0], "y": choix[1], "w": w, "h": h, "corps": corps}, **extra))
+
+
+# (lot DH, étape 4, P8 — reliquat 32) les étiquettes posées SANS place libre (le repli ``force`` du placeur) :
+# (clé, sorte), dans l'ordre — tests/test_soudures_scene.py les compte (G et le bras : 0)
+POSES_FORCEES: List[Tuple[str, str]] = []
 
 
 def obstacles_cordons(sc: Dict, k: float) -> List[Tuple[float, float, float, float]]:
@@ -681,12 +688,18 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
             out.append(P.poser("profil", "profil", txt, [(0.0, -r - 36 * k), (0.0, r + 36 * k), (0.0, -r - 64 * k)], dans))
     if eff or note:
         # 4 · les efforts : l'étiquette de G, le bras, le moment en G
+        # (lot DH, étape 4, P8 — reliquat 32) G et le bras, comme Mz,G et les faces : à une place LIBRE seulement
+        # (``force=False``) — sans place, rien n'est posé sur le dessin et la légende du croquis de la note les nomme
+        # (``croquis.legende`` : « g », « bras » ; leurs textes, ``texte_g``, ``texte_bras``), l'écran les dit dans sa
+        # carte ; posés de force, ils couvraient un taux ou un cordon (16 poses dans 8 notes, 8 dans 4 au corpus figé)
         if G is not None:
-            txt = textes.get("g") or f"G ({_fr(G[0], 2)} ; {_fr(G[1], 2)})"
+            txt = texte_g(sc, textes)
             w = largeur_texte(txt, CORPS["g"])
             essais = [(G[0] - (w / 2 + 18) * k, G[1] - 22 * k), (G[0] + (w / 2 + 18) * k, G[1] - 22 * k), (G[0] - (w / 2 + 18) * k, G[1] + 22 * k),
                       (G[0] + (w / 2 + 18) * k, G[1] + 22 * k), (G[0], G[1] - 44 * k), (G[0], G[1] + 44 * k)]
-            out.append(P.poser("g", "g", txt, essais, dans))
+            lab = P.poser("g", "g", txt, essais, dans, force=False)
+            if lab:
+                out.append(lab)
         b = sc["bras"]
         if b:
             Hh, Gp = b["pied"], b["G"]
@@ -694,12 +707,13 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
             ln = math.hypot(*nn) or 1.0
             vv = (nn[1] / ln, -nn[0] / ln)
             mx, my = (Hh[0] + Gp[0]) / 2, (Hh[1] + Gp[1]) / 2
-            txt = textes.get("bras") or f"bras {_fr(b['valeur'], 2)}"
+            txt = texte_bras(sc, textes)
             essais = [(mx + vv[0] * d * k, my + vv[1] * d * k) for d in (46, 76, 106, -46, -76, -106, 136)]
-            lab = P.poser("bras", "bras", txt, essais, dans)
-            lab["decalage"] = (lab["x"] - mx) * vv[0] + (lab["y"] - my) * vv[1]
-            lab["vv"] = vv
-            out.append(lab)
+            lab = P.poser("bras", "bras", txt, essais, dans, force=False)
+            if lab:                                     # (sans place : ni cote ni texte, la légende le nomme)
+                lab["decalage"] = (lab["x"] - mx) * vv[0] + (lab["y"] - my) * vv[1]
+                lab["vv"] = vv
+                out.append(lab)
         MG = sc["moment_G"]
         if G is not None and MG and abs(MG[2]) > 1.0:
             txt = textes.get("mg") or f"M{sc['noms_axes'][2].lower()},G {_frs(MG[2] / 1e6, 3)} kN·m"
@@ -759,6 +773,18 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
         if lab:
             out.append(lab)
     return out
+
+
+def texte_g(sc: Dict, textes: Optional[Dict] = None) -> str:
+    """Le texte de G (« G (12,50 ; 43,50) ») : son étiquette sur le dessin, ou la légende du croquis quand elle n'a pas de
+    place libre (reliquat 32) — une seule écriture."""
+    G = sc["G"]
+    return (textes or {}).get("g") or f"G ({_fr(G[0], 2)} ; {_fr(G[1], 2)})"
+
+
+def texte_bras(sc: Dict, textes: Optional[Dict] = None) -> str:
+    """Le texte du bras de levier (« bras 85,30 ») : son étiquette, ou la légende (reliquat 32)."""
+    return (textes or {}).get("bras") or f"bras {_fr(sc['bras']['valeur'], 2)}"
 
 
 def _nbs(v: float) -> str:

@@ -33,12 +33,18 @@ from acier.assemblages.poutre_poutre.doubles_cornieres.parite import materiau_du
 _MT.table_du_site = _corrige(REF)
 cas = {c["id"]: c for c in REF["cas"]}
 
+# (lot DH, étape 4, P8 — K2.6 et K4.7, le contrôle SUIT) le corrigé lu avec les écarts NOMMÉS du vocabulaire du site
+# (« la méthode », la désignation écrite) : UNE fonction, ``parite.lu_par_le_site``
+from acier.assemblages.poutre_poutre.doubles_cornieres.parite import lu_par_le_site as _lu  # noqa: E402
+
 print("=== Exports texte de référence ===")
 n_lignes = 0
 for ident, ex in REF["exports_texte"].items():
     R = moteur.compute(cas[ident]["inputs"])
     for version, complet in (("essentiel", False), ("complet", True)):
-        attendu = ex[version].split("\n")
+        # (lot DH, étape 4, P8 — K4.7, le contrôle SUIT) le corrigé écrit la cornière « L100x100x10 » ; le site l'écrit par
+        # ``designation.ecrite`` (« L100×100×10 ») : la désignation du corrigé est lue écrite, le reste à l'identique
+        attendu = _lu(ex[version], ecrit=True).split("\n")
         obtenu = texte.construire_texte(R, complet).split("\n")
         n_lignes += len(attendu)
         diff = [(i, a, b) for i, (a, b) in enumerate(zip(attendu, obtenu)) if a != b]

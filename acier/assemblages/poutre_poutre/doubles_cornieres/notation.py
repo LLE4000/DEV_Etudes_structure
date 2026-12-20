@@ -3,7 +3,8 @@
 
 Le moteur (``moteur.py``) garde le vocabulaire de l'outil de référence — ses
 chaînes font partie de la parité (``alertes[].message``, ``vals``, export
-texte). L'écran et la note les AFFICHENT en notation de l'Eurocode et avec
+texte) — sauf « l'outil », devenu « la méthode » (K2.6) : un écart NOMMÉ de la
+parité (``parite.lu_par_le_site``). L'écran et la note les AFFICHENT en notation de l'Eurocode et avec
 des références courtes ; c'est une vue, pas une seconde vérité : une seule
 fonction (``ec``) porte la correspondance, et un test la garde.
 
@@ -18,6 +19,7 @@ fonction (``ec``) porte la correspondance, et un test la garde.
 import re
 
 from acier.formats import F
+from acier.assemblages import ed_saisi as ES
 
 # --- notation ---------------------------------------------------------
 _REGLES = [
@@ -59,7 +61,10 @@ LEGENDE_REFERENCES = ("Références : EC3 = EN 1993-1-8 sauf indication (§, Tab
 _REMPLACEMENTS = [
     ("EN 1993-1-8 ", ""), ("EN 1993-1-1 ", "EC3-1-1 "), ("MSB Part 5 ", "MSB P5 "),
     ("SCI P358 Check ", "P358 Ch. "), ("ECCS n°126", "ECCS"), ("Tableau ", "Tab. "),
-    ("hypothèse de l'outil", "hyp. outil"),
+    ("hypothèse de la méthode", "hyp. méthode"),
+    # (lot DH, étape 4, P8 — K2.6) un résultat du moteur d'AVANT (gelé : le corpus figé des notes, une référence de test)
+    # écrit encore « hypothèse de l'outil » : sa référence courte est la même que celle d'aujourd'hui
+    ("hypothèse de l'outil", "hyp. méthode"),
 ]
 
 
@@ -133,8 +138,8 @@ def ligne_alerte(a, R):
         for x in R.dist:
             if x.alert == a.id:
                 if x.val < x.min - 0.001:
-                    det = F(x.val, 1) + " mm < " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm"
+                    det = ES.nombre(x.val, 1) + " mm < " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm"
                 else:
-                    det = F(x.val, 1) + " mm > " + F(x.max, 0) + " mm"
+                    det = ES.nombre(x.val, 1) + " mm > " + F(x.max, 0) + " mm"
                 return titre_alerte(a), det
     return titre_alerte(a), ec(_premiere_phrase(a.why)) if a.why else ""

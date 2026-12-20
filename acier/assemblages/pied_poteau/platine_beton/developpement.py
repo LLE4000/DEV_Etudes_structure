@@ -27,6 +27,7 @@ from acier.assemblages import developpement_briques as B
 from . import developpement_tiges as TG
 from .composants import segments_cordons
 from .moteur import TP_MIN, TP_MAX
+from acier.assemblages import ed_saisi as ES
 
 kn = TG.kn
 SENS = {"x+": (0, 1), "x-": (0, -1), "y+": (1, 0), "y-": (-1, 0)}
@@ -417,12 +418,9 @@ def developpement(R, c):
 
 
 # ============================================================================== limites
-_G = 2
-
-
-def _g(sym, v):
-    """Un coefficient partiel à deux décimales quand elles le disent exactement, à quatre chiffres sinon."""
-    return (sym, v, _G) if abs(v * 100 - round(v * 100)) < 1e-9 else (sym, v)
+# (lot DH, étape 4, reliquat 48) un coefficient SAISI : ``B.coef`` (deux décimales au moins, celles de la saisie jusqu'à
+# trois — « αcc = 0,975 », « γc = 1,625 » ; deux décimales fixes écrivaient « 0,97 »)
+_g = B.coef
 
 
 def limites_beton(R, mortier=True):
@@ -430,13 +428,13 @@ def limites_beton(R, mortier=True):
     l'homothétie de la diffusion, ``composants.beton_comprime``) ; le mortier : les conditions de βj = 2/3."""
     u = R.u
     piece = "Béton " + str(u.beton) + ("" if R.get("fiss") is None else (" fissuré" if R.fiss else " non fissuré"))
-    out = [Limite(piece, "compression", SubFixe("fcd", "a*fck/g", dict(a=("αcc", u.a_cc, _G), fck=("fck", R.fck),
+    out = [Limite(piece, "compression", SubFixe("fcd", "a*fck/g", dict(a=_g("αcc", u.a_cc), fck=("fck", R.fck),
                                                                       g=_g("γc", u.g_c)), R.fcd, "N/mm²", 2)),
            Limite(piece, "écrasement du joint, k = √(Ac1/Ac0)",
                   SubFixe("fjd", "bj*fcd*k", dict(bj=("βj", R.beta_j), fcd=("fcd", R.fcd), k=("k", R.ratio_c)), R.fjd,
                           "N/mm²", 2))]
     if mortier:
-        p = "Mortier tg = " + D.fmt(u.t_g) + " mm, fg = " + D.fmt(u.f_g) + " N/mm²"
+        p = "Mortier tg = " + ES.saisie(u.t_g) + " mm, fg = " + ES.saisie(u.f_g) + " N/mm²"
         if u.t_g > 50:
             out.append(Limite(p, "βj = 2/3 : fg ≥ fck (tg > 50 mm)", SubFixe("fg,min", "fck", dict(fck=("fck", R.fck)), R.fck,
                                                                               "N/mm²", 1)))
@@ -453,7 +451,7 @@ def limites_tiges(R, piece, complet=True):
     """Les tiges : 0,9·fub/γM2 (traction, EC3), αb·fub/γM2 (cisaillement, §6.2.2), fuk/γMs,N (EN 1992-4) ;
     l'adhérence d'une crosse (fbd) ou d'une tige scellée (τRk/γMc)."""
     u = R.u
-    g2 = ("γM2", u.g_M2, _G)
+    g2 = _g("γM2", u.g_M2)
     out = [Limite(piece, "traction (EC3)", SubFixe("0,9·fub/γM2", "0.9*fub/g", dict(fub=("fub", R.f_ub), g=g2),
                                                     0.9 * R.f_ub / u.g_M2, "N/mm²", 1)),
            Limite(piece, "cisaillement (EC3)", SubFixe("αb·fub/γM2", "ab*fub/g", dict(ab=("αb", R.alpha_b), fub=("fub", R.f_ub),
@@ -479,7 +477,7 @@ def limites(R):
     """« Limites » : la platine et le poteau (fy/γM0), les tiges, les cordons (fu/(βw·γM2), 0,9·fu/γM2), le béton
     d'appui et le mortier."""
     u = R.u
-    g0 = ("γM0", u.g_M0, _G)
+    g0 = _g("γM0", u.g_M0)
     out = [Limite(B.designation("Platine", "", u.nu_pl, R.fy_p, R.fu_p) + ", tp = " + D.fmt(u.tp_u) + " mm", "flexion",
                   SubFixe("fy/γM0", "fy/g", dict(fy=("fy", R.fy_p), g=g0), R.fy_p / u.g_M0, "N/mm²", 1)),
            Limite(B.designation("Poteau", R.nom_c, u.nu_c, R.fy_c, R.fu_c), "compression",
@@ -488,9 +486,9 @@ def limites(R):
     if u.a_w > 0 and R.cordons["point"] != "—":
         p = "Cordons a = " + D.fmt(u.a_w) + " mm (βw = " + D.fmt(R.bw_w) + ")"
         out += [Limite(p, "méthode directionnelle", SubFixe("fu/(βw·γM2)", "fu/(bw*g)", dict(fu=("fu", R.fu_w),
-                                                                                             bw=("βw", R.bw_w, _G),
-                                                                                             g=("γM2", u.g_M2, _G)),
+                                                                                             bw=_g("βw", R.bw_w),
+                                                                                             g=_g("γM2", u.g_M2)),
                                                             R.cordons["f_eq"], "N/mm²", 1)),
-                Limite(p, "contrainte normale", SubFixe("0,9·fu/γM2", "0.9*fu/g", dict(fu=("fu", R.fu_w), g=("γM2", u.g_M2, _G)),
+                Limite(p, "contrainte normale", SubFixe("0,9·fu/γM2", "0.9*fu/g", dict(fu=("fu", R.fu_w), g=_g("γM2", u.g_M2)),
                                                         R.cordons["f_perp"], "N/mm²", 1))]
     return out + limites_beton(R)

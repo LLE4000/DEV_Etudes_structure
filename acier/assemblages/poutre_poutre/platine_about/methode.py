@@ -6,7 +6,7 @@ from .entrees import PLEINE_RESISTANCE, GUIDE_PLEINE_RESISTANCE
 from acier.assemblages import materiau as MT
 
 METHODE = """
-#### Ce que l'outil vérifie
+#### Ce que la méthode vérifie
 
 Vérification ELU selon EN 1993-1-8 et EN 1993-1-1 (γM0 : ANB belge) ; modèles
 MSB Part 5 §2 (platine d'about partielle, tying §2.3), SCI P358, ECCS n°126.
@@ -68,7 +68,7 @@ Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design* §2
 #### Traction NEd : deux natures
 
 Une **compression** (NEd < 0) est transmise par contact de la platine sur
-l'âme porteuse, sans effet sur les boulons ni sur la platine : l'outil
+l'âme porteuse, sans effet sur les boulons ni sur la platine : la méthode
 n'en tient pas compte et la nature de NEd n'apparaît que pour une traction.
 
 - **ELU fondamental** : combinée avec VEd. Boulons : interaction

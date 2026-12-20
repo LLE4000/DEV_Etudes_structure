@@ -322,6 +322,9 @@ ETATS = {
     "A sur poutre 160 au-dessus / 120 au-dessous": etat_avec(support=EN.POUTRE, support_haut=160.0, support_bas=120.0),
     "B sur poutre (150/150)": etat_B(support=EN.POUTRE),
     "entraxe saisi s = 80": etat_avec(entraxe=80.0),
+    # (lot DH, étape 4, K5.3a — décision D7 a) une réaction NON RONDE : round() de Python l'écrivait « 35,12 » dans les
+    # substitutions, un effort plus petit que la saisie
+    "R saisie 35,125 kN": etat_avec(R=35.125),
     "boulons traversants, deux rondelles, profondeur 200": etat_avec(type_ancrage="traversant", rondelles=2, profondeur=200.0),
     "chevilles chimiques, profondeur 120, sans rondelle": etat_avec(type_ancrage="chimique", profondeur=120.0, rondelles=0),
 }
@@ -353,6 +356,15 @@ def noms_longs(mod):
 chk(f"les en-têtes des blocs (titre + état ≤ {BUDGET_ENTETE} caractères) et les noms des lignes (≤ {BUDGET_NOM}) tiennent dans la colonne du résultat, "
     f"sur les {len(ETATS)} états", not noms_longs(K), noms_longs(K)[:4])
 
+def ecrit_r_saisi(mod):
+    """Les substitutions de l'écran écrivent-elles R = 35,125 telle que saisie (jamais « 35,12 », l'arrondi au pair de
+    round(), ni « 35,13 ») ? (lot DH, étape 4, K5.3a)"""
+    t = json.dumps(resultat_module(mod, ETATS["R saisie 35,125 kN"]), ensure_ascii=False)
+    return "35,125 × " in t and "35,12 × " not in t and "35,13 × " not in t
+
+
+chk("R = 35,125 kN : chaque substitution de l'écran écrit la saisie telle que saisie (« 35,125 × (75 + 10) ») — round() de Python "
+    "écrivait « 35,12 », un effort plus petit que la saisie (K5.3a, D7 a)", ecrit_r_saisi(K))
 cc = MO.verifier(ETATS["cas de contrôle du classeur (R = 42,76, sans jeu, R_ELU = 68,9)"]["cornieres"][0])
 chk("le cas de contrôle du classeur : 88,86 % en section 3, une seule combinaison, affiché « 88,9 % »",
     abs(cc["taux_max"] - 0.888621) < 1e-5 and len(cc["combinaisons"]) == 1 and "88,9" in resultat_module(K, ETATS["cas de contrôle du classeur (R = 42,76, sans jeu, R_ELU = 68,9)"])["resultat"],
@@ -460,7 +472,7 @@ chk("l'en-tête de chaque vue tient en DEUX lignes : « SECTION · L 150 × 100 
     "ni position, ni ancrage, ni support ; la légende du dessin est au survol de l'en-tête",
     all(v["entete"].count('class="l2"') == 1 and 'class="l3"' not in v["entete"] and 'class="lg"' not in v["entete"]
         and f'<div class="et-ent-t" title="{C.esc(v["legende"])}">' in v["entete"]
-        and re.search(r'<div class="l2">A · en bas · historique \(P8\) · R [\d,]+ kN · L [\d,]+ mm</div>', visible_entete(v))
+        and re.search(r'<div class="l2">A · en bas · historique · R [\d,]+ kN · L [\d,]+ mm</div>', visible_entete(v))
         and not any(m_ in visible_entete(v) for m_ in ("X = ", "Y = ", "cheville", "voile", "au-dessus")) for v in r0["vues"]),
     [re.findall(r'<div class="l2">(.*?)</div>', v["entete"]) for v in r0["vues"]][:1])
 e_pt = saisir(r0["etat"], "support", "poutre")
@@ -589,14 +601,17 @@ chk("un nom piégé est échappé dans tous les fragments",
 # ====================================================================== 5. le sélecteur
 s = req(action="selecteur", etat=r0["etat"], role="corniere")
 cands = MO.candidats(r0["etat"]["cornieres"][0])
-rows = re.findall(r'<button class="pk-row((?: cur)?(?: opt)?)"( aria-disabled="true")? data-choix="([^"]+)" data-prop="([^"]*)">.*?<span class="kg">([^<]+)</span>(<span class="chip (\w)"[^>]*>[^<]+</span>)?</button>', s["html"], re.S)
-rows = [(r_[0], r_[2], r_[3], r_[4], r_[5], r_[6], bool(r_[1])) for r_ in rows]   # (classes, nom, prop, masse, pastille, niveau, inactive)
+rows = re.findall(r'<button class="pk-row((?: cur)?(?: opt)?)"( aria-disabled="true")? data-choix="([^"]+)" data-prop="([^"]*)">.*?<span class="nm">([^<]*)</span><span class="kg">([^<]+)</span>(<span class="chip (\w)"[^>]*>[^<]+</span>)?</button>', s["html"], re.S)
+# (classes, clé — data-choix —, prop, masse, pastille, niveau, inactive, nom ÉCRIT) — (lot DH, étape 4, K4.7) la ligne écrit la
+# désignation (« L 120×120×15 ») et data-choix garde la clé du catalogue (« L 120x120x15 »)
+rows = [(r_[0], r_[2], r_[3], r_[5], r_[6], r_[7], bool(r_[1]), r_[4]) for r_ in rows]
 chk("les lignes inactives (aria-disabled, que le parcours ne choisit pas) sont exactement les cornières hors domaine",
     [r_[6] for r_ in rows] == [not x["domaine"] for x in cands], sum(r_[6] for r_ in rows))
-chk("le sélecteur : 233 cornières, dans l'ordre du moteur (par masse), la désignation du bureau en nom",
-    s["ok"] and len(rows) == len(cands) == 233 and [r_[1] for r_ in rows] == [x["designation"] for x in cands], len(rows))
+chk("le sélecteur : 233 cornières, dans l'ordre du moteur (par masse), la désignation du bureau ÉCRITE, la clé du catalogue en data-choix",
+    s["ok"] and len(rows) == len(cands) == 233 and [r_[7] for r_ in rows] == [x["designation"] for x in cands]
+    and [r_[1] for r_ in rows] == [x["nom"] for x in cands], len(rows))
 chk("✓ la retenue (L 120×120×15), ★ l'optimale du moteur, une seule chacune",
-    [r_[1] for r_ in rows if "cur" in r_[0]] == ["L 120×120×15"] and [r_[1] for r_ in rows if "opt" in r_[0]] == [MO.optimal(r0["etat"]["cornieres"][0])["designation"]], None)
+    [r_[7] for r_ in rows if "cur" in r_[0]] == ["L 120×120×15"] and [r_[7] for r_ in rows if "opt" in r_[0]] == [MO.optimal(r0["etat"]["cornieres"][0])["designation"]], None)
 hors = [r_ for r_, x in zip(rows, cands) if not x["domaine"]]
 chk(f"les cornières hors domaine ({len(hors)}) portent une pastille grise « exclue » à la place du taux, leur raison au survol",
     hors and all(r_[4] == '<span class="chip c">exclue</span>' and "hors domaine" in html.unescape(r_[2]) and x["raison"][:20] in html.unescape(html.unescape(r_[2]))
@@ -778,6 +793,10 @@ def rouge(fn):
 
 E_DEF, E_B, E_GD = ETATS["A historique (défauts)"], ETATS["B (toujours l'équilibre)"], ETATS["garde rouge (Y = 40, sans jeu, Ø10)"]
 MUTATIONS = [
+    # (lot DH, étape 4, K5.3a, D7 a) round() de Python remis dans ``_v`` : R 35,125 s'écrit « 35,12 » → rouge
+    ("une saisie substituée arrondie au pair par round() (35,125 → « 35,12 »)",
+     "s = C.nb(x) if saisi else C.nb(x, 1 if a >= 100 else (2 if a >= 10 else 4))",
+     "n = 1 if a >= 100 else (2 if a >= 10 else 4)\n    s = C.nb(round(x, n), n)", lambda m: not ecrit_r_saisi(m)),
     ("le drapeau v1 ne retombe plus quand la charge est ressaisie",
      'if k in RESSAISIE and c.get("v1"):', 'if False and c.get("v1"):',
      lambda m: (lambda e: (m.modifier(e, ["R"], "20") or True) and e["cornieres"][0]["v1"] is True)(m.normaliser(copy.deepcopy(K.NOTE_V1)))),
@@ -832,7 +851,7 @@ MUTATIONS = [
      'C.num(["entraxe"], c["entraxe"], "mm"', 'C.num(["entraxe"], None, "mm"',
      lambda m: 'value="80"' not in m.resultat(m.normaliser(copy.deepcopy(ETATS["entraxe saisi s = 80"])))["donnees"]),
     ("les positions ne disent plus l'entraxe",
-     "· s = {C.nb(round(anc['entraxe'], 2), 2)}{' (L/n)' if g['entraxe_auto'] else ' (saisi)'} · ", "· ",
+     "· s = {_entraxe(res)}{' (L/n)' if g['entraxe_auto'] else ' (saisi)'} · ", "· ",
      lambda m: controle_resultat(m, ETATS["entraxe saisi s = 80"], "")),
     ("les bords de la poutre ne sont plus affichés",
      '        if inf["cle"] in ("autre_mode", "L_eff"):\n            continue\n        val = f"{_n(inf[\'valeur\'], inf[\'unite\'])} {inf[\'unite\']}".strip()',
@@ -863,6 +882,43 @@ for titre, ancien, nouveau, controle in MUTATIONS:
         print("     (mutation introuvable :", e, ")")
     chk(f"mutation vue rouge : {titre}", vu)
 chk("témoin : le module tel quel passe les mêmes contrôles", not controle_resultat(K, E_DEF, "") and not controle_formules(K, E_DEF, "")[0])
+
+# ---------------------------------------------------------------------------------------------------------------------
+# (lot DH, étape 4, P8 — K2.6 de la cornière, décision Q3 a) Les REPÈRES INTERNES de l'écran : chaque réponse des cas de
+# référence (texte, infobulles, messages) lue par les motifs du JUGE COMMUN des notes (tests/outils_notes/
+# juge_sans_taux.regle, IMPORTÉ). Avant : « méthode historique (classeur P8) » ×485 (écran 149, infobulles 192, messages
+# 144). La cellule du classeur entre parenthèses, écrite derrière une formule du mode historique pour la comparaison avec
+# le classeur, n'est pas un motif du juge : elle reste (une colonne dédiée : à l'étape suivante).
+def reperes_corniere():
+    sys.path.insert(0, os.path.join(RACINE, "tests"))
+    from outils_gardes import rejeu as RJ
+    from outils_notes import juge_sans_taux as JST
+    M_ = RJ.cas_reference()
+    vus, n = [], 0
+    for c in M_.CAS.get("corniere", []):
+        _e, _rep, reps = RJ.rejouer("corniere", c["pas"])
+        for r in reps:
+            if r is None or not r.get("ok"):
+                continue
+            n += 1
+            for _ch, surf, tx in RJ.lus(r):
+                vus += [(c["nom"][:50], surf, m, (tx or "")[:140]) for m in JST.regle(tx or "")]
+    return vus, n
+
+
+_vus26, _n26 = reperes_corniere()
+chk(f"K2.6 · l'écran de la cornière ne porte aucun repère interne ({_n26} réponses des cas de référence lues)",
+    _n26 > 0 and not _vus26, _vus26[:4])
+from acier.corniere import entree as _EN26  # noqa: E402
+_lib26 = dict(_EN26.LIBELLES_MODE)
+_EN26.LIBELLES_MODE[_EN26.HISTORIQUE] = "méthode historique (classeur P8)"
+try:
+    _rouges26, _n = reperes_corniere()
+finally:
+    _EN26.LIBELLES_MODE.clear()
+    _EN26.LIBELLES_MODE.update(_lib26)
+chk(f"mutation « méthode historique (classeur P8) » remise : le contrôle K2.6 rougit ({len(_rouges26)})",
+    any(m == "repère interne : cellule de classeur" for _c, _s, m, _t in _rouges26), _rouges26[:2])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

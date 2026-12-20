@@ -39,6 +39,7 @@ from acier.bibliotheques import DB, PERSO, find
 from acier.js import AttrDict, N
 from acier.formats import F, a_pct, pct
 from acier.resultats import Verification, Alerte, Pince
+from acier.assemblages import ed_saisi as ES
 from .. import composants as CP
 from .. import equilibre as EQ
 from .. import geometrie as GE
@@ -58,6 +59,11 @@ INFO_SEUL = frozenset({"ta", "tv", "tvn", "bet", "ncp"})      # information : ho
 # mode complet range bet parmi les méthodes plus prudentes (hors verdict), mais le calcul manuel n'a aucun contrôle
 # d'appui dans son verdict : bet n'y double rien.
 HORS_VERDICT = (("tiges", ("ta", "tv", "tvn")), ("appui fjd", ("bet", "ncp")))
+
+
+# (lot DH, étape 4, P8 — R10 ; décision du bureau du 19/12/2026) les vérifications dont l'Ed EST un effort SAISI : le
+# moteur les NOMME (``acier/assemblages/ed_saisi.py``), l'écran et la note écrivent cet Ed tel que saisi
+ED_SAISIS = {"ncp": "N_Ed"}
 
 
 def a_verifier_manuel(R):
@@ -184,11 +190,11 @@ def compute(u0=None, materiau=None):
         al("mortier", "Mortier de scellement hors conditions de βj = 2/3 (épaisseur ≤ 0,2·min(bp, lp), "
            "résistance ≥ 0,2·fck et, au-delà de 50 mm d'épaisseur, résistance ≥ fck) — EN 1993-1-8 §6.2.5(7).",
            True, ["t_g", "f_g"],
-           f"tg = {F(u.t_g, 0)} mm, fg = {F(u.f_g, 0)} MPa ; limites {F(0.2 * min(u.bp_u, u.lp_u), 0)} mm et "
+           f"tg = {ES.saisie(u.t_g, 0)} mm, fg = {ES.saisie(u.f_g, 0)} MPa ; limites {F(0.2 * min(u.bp_u, u.lp_u), 0)} mm et "
            f"{F(R.fck if u.t_g > CP.MORTIER_EPAIS else 0.2 * R.fck, 1)} MPa", dims=["tg"], elems=["grout"])
     if u.bp_u > u.bc_u or u.lp_u > u.lc_u:
         al("massif", "La platine déborde du massif.", True, ["bp_u", "lp_u", "bc_u", "lc_u"],
-           f"platine {F(u.bp_u, 0)} × {F(u.lp_u, 0)} mm, massif {F(u.bc_u, 0)} × {F(u.lc_u, 0)} mm",
+           f"platine {ES.saisie(u.bp_u, 0)} × {ES.saisie(u.lp_u, 0)} mm, massif {ES.saisie(u.bc_u, 0)} × {ES.saisie(u.lc_u, 0)} mm",
            dims=["bp", "lp", "bc", "lc"], elems=["plate", "pedestal"])
 
     # ------------------------------------------------------------ géométrie
@@ -348,7 +354,7 @@ def compute(u0=None, materiau=None):
     R.xN, R.yN, R.Mx_o, R.My_o = xN, yN, Mx_o / 1e6, My_o / 1e6
     if abs(N_ * yN) > 1e-6 or abs(N_ * xN) > 1e-6:
         al("exc", "Efforts appliqués hors du centre de la platine : N·yN et N·xN s'ajoutent aux moments.", False,
-           ["xN", "yN"], f"Mx = {F(u.Mx_Ed, 1)} + {F(N_ * yN / 1e6, 1)} = {F(Mx_o / 1e6, 1)} kNm ; My = {F(u.My_Ed, 1)} + "
+           ["xN", "yN"], f"Mx = {ES.saisie(u.Mx_Ed, 1)} + {F(N_ * yN / 1e6, 1)} = {F(Mx_o / 1e6, 1)} kNm ; My = {ES.saisie(u.My_Ed, 1)} + "
            f"{F(N_ * xN / 1e6, 1)} = {F(My_o / 1e6, 1)} kNm", elems=["efforts"])
 
     # cisaillement par boulon : V partagé, torsion autour du centre du groupe, frottement déduit (EC3)
@@ -587,7 +593,7 @@ def compute(u0=None, materiau=None):
     if geo_ok and not R.eq_ok:
         al("eq", "Équilibre introuvable : les boulons tendus et l'appui ne peuvent pas équilibrer ces efforts "
            "(moment autour d'une ligne de boulons sans bras, soulèvement sans boulon…).", True,
-           ["N_Ed", "Mx_Ed", "My_Ed"], f"N = {F(u.N_Ed, 0)} kN, Mx = {F(Mx_o / 1e6, 1)}, My = {F(My_o / 1e6, 1)} kNm",
+           ["N_Ed", "Mx_Ed", "My_Ed"], f"N = {ES.saisie(u.N_Ed, 0)} kN, Mx = {F(Mx_o / 1e6, 1)}, My = {F(My_o / 1e6, 1)} kNm",
            elems=["efforts", "anchors"])
     R.contact, R.A_c = el["contact"], el["A_c"]
     R.C, R.xC, R.yC, R.pmax = el["C"] / 1e3, el["xC"], el["yC"], el["pmax"]
@@ -706,6 +712,7 @@ def compute(u0=None, materiau=None):
     # ------------------------------------------------------------ synthèse
     R.regulier = disposition_reguliere(u)
     R.geo_ok = bool(geo_ok and R.eq_ok)
+    ES.nommer(R, ED_SAISIS)
     act = [c for c in R.checks if c.active]
     gov = None
     for c in act:

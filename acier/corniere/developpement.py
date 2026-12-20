@@ -41,6 +41,7 @@ import re
 from dataclasses import dataclass
 from typing import Dict, List
 
+from acier import ecriture as EC
 from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Developpement, Limite, Sub, SubFixe, SubLit, Texte, renvoi
 from acier.substitution import litteral
@@ -232,20 +233,9 @@ def _f(x) -> str:
     return D.fmt(x)
 
 
-def _cellules(res: Dict, cle: str) -> str:
-    """« · classeur C19 C35 … » : les cellules du classeur P8 des formules imprimées d'un bloc (méthode historique ;
-    pas celles des taux partiels, que la note n'imprime pas)."""
-    b = FO.bloc(res, cle)
-    cel: List[str] = []
-    for f in (b["formules"] if b else ()):
-        if f.get("cellule") and f["symbole"] not in TAUX_PARTIELS and f["cellule"] not in cel:
-            cel.append(f["cellule"])
-    return (" · classeur " + " ".join(cel)) if cel else ""
-
-
 def ou(R: Resultat, v: Dict) -> str:
-    """La ligne « où / quoi » d'une vérification : le lieu de la coupe, la combinaison qui la gouverne, les cellules du
-    classeur (méthode historique) ; « information, hors verdict » pour un maximum du congé de la méthode historique."""
+    """La ligne « où / quoi » d'une vérification : le lieu de la coupe, la combinaison qui la gouverne ; « information,
+    hors verdict » pour un maximum du congé de la méthode historique."""
     k = v["cle"]
     if k in LIEUX:
         s_txt, t_txt = LIEUX[k]
@@ -256,7 +246,9 @@ def ou(R: Resultat, v: Dict) -> str:
         lieu = f"s = {_f(v['s'])} mm, {_f(v['recul'])} mm avant le pied du congé"
     else:
         lieu = f"au pied du congé, s = {_f(v['s'])} mm"
-    txt = f"{lieu} · {v['combinaison']['libelle']}{_cellules(R.res, k)}"
+    # (lot DH, étape 4, P8 — K2.6) les cellules du classeur ne sont plus écrites dans la prose de la note : un repère
+    # interne (« classeur C19 C35 … ») ; le sens reste (la méthode historique est nommée par le titre et les hypothèses)
+    txt = f"{lieu} · {v['combinaison']['libelle']}"
     return txt + ("" if v["verdict"] else " · information, hors verdict")
 
 
@@ -290,8 +282,9 @@ def ou_ancrages(R: Resultat) -> str:
     res = R.res
     anc = res["ancrages"]
     z = " · ".join(_f(x) for x in anc["positions_z"])
+    # (lot DH, étape 4, P8 — K2.6) sans les cellules du classeur (« · classeur C78 C82 … ») : un repère interne
     return (f"{anc['n']} ancrage{'s' if anc['n'] > 1 else ''} à z = {z} mm du bout de la tranche · "
-            f"{anc['combinaison_N']['libelle']}{_cellules(res, CLE_ANCRAGES)}")
+            f"{anc['combinaison_N']['libelle']}")
 
 
 def _informations(R: Resultat, ls: List) -> List:
@@ -336,13 +329,14 @@ def lignes_ancrages(R: Resultat) -> List:
 def limites(R: Resultat) -> List[Limite]:
     """Les limites du chapitre 1 : celles de l'état limite, que le moteur calcule (``materiau``) — à l'ELS σadm = fy/coef
     et τadm = fy/(√3·coef) (copie nommée de σadm/√3), à l'ELU fy/γM0 et fy/(√3·γM0) ; le coefficient à deux
-    décimales, la limite à une."""
+    décimales, la limite à une. Le coefficient de l'ELS est une SAISIE : écrit tel que saisi (``EC.decimales`` :
+    « 1,375 », jamais « 1,38 » — lot DH, étape 4, K5.3a) ; γM0 = 1,0 est fixé par le module."""
     res = R.res
     mat, sec = res["materiau"], res["section"]
     piece = f"Cornière {sec['designation']} {mat['nuance']}, e = {_f(res['geometrie']['e'])} mm"
     fy = ("fy", mat["fy"], 0 if float(mat["fy"]).is_integer() else 1)
     if mat["etat_limite"] == ELS:
-        k = ("coef", mat["coef"], 2)
+        k = ("coef", mat["coef"], EC.decimales(mat["coef"], 2, 3))
         return [Limite(piece, "flexion, Von Mises", SubFixe("σadm", "fy/coef", {"fy": fy, "coef": k}, mat["sigma_adm"], "N/mm²", 1)),
                 Limite(piece, "cisaillement", SubFixe("τadm", "fy/(sqrt(3)*coef)", {"fy": fy, "coef": k}, mat["tau_adm"], "N/mm²", 1))]
     g = ("γM0", mat["gamma_M0"], 2)

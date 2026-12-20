@@ -87,13 +87,52 @@ EFFORTS_ASSEMBLAGES = r"v/(?:[HMNTV]_Ed|M[xy]_Ed|V[xy]_Ed|combis/#/[MNV])"
 # les CHARGES saisies du plancher (P d'un étançon ou d'un appui d'engin, p d'une file d'étais, q d'un stock, charges
 # présentes) : la substitution du poinçonnement (« v Ed = β·γ Q·P/(u 1·d) = 1 × 1,5 × 20,13 × 10³ / (2 736 × 170) »)
 EFFORTS_PLANCHER = r"charges/#/(?:P(?:/#)?|p|q)|plancher/q_presentes"
+# les efforts SAISIS de la cornière (lot DH, étape 4, P8 — décision D7 a du plan : la même règle que les autres modules) :
+# la réaction R et la réaction R_ELU saisie ; leurs SUBSTITUTIONS de formule dans la note (« = 35,13 × (85 − 15/2)/10³ »,
+# « = 52,69/35,13 ») gardent la règle des formules. H (la traction de l'ancrage) n'est pas un champ : un effort CALCULÉ,
+# que la garde ne sonde pas. L'écran écrit, lui, la saisie telle que saisie jusque dans ses substitutions (``_v``,
+# api_web/corniere.py) ; la saisie RELUE (tableaux, en-têtes, dessins, hypothèses) s'écrit telle que saisie partout.
+EFFORTS_CORNIERE = r"R|R_ELU"
 EFFORTS_SUBSTITUES = (("profil", EFFORTS_PROFIL), ("assemblages", EFFORTS_ASSEMBLAGES), ("plancher", EFFORTS_PLANCHER),
-                      ("soudures", EFFORTS_SOUDURES))
-# le voisinage d'une substitution : le nombre pris dans une formule — un opérateur (ou « = », « ( », « ; ») AVANT lui et un
-# opérateur APRÈS, ou un opérateur d'un côté au bout de la ligne. Ni un libellé (« NEd 300 · Mx 50 · My 30 », « E1 · 45 kN » :
-# le « · » entre deux espaces sépare, seul le « · » collé multiplie), ni la ligne d'une vérification (« Cisaillement brut
-# 200,1 / 523,4 kN 38,2 % » : un « / » qui sépare Ed de Rd, après un mot) ne sont des substitutions.
-SUBSTITUTION = r"(?:[=/×(+−;]\s*|[·|])⟦⟧(?:\s*[/×)+−=]|[·|²³])|\A⟦⟧[/×·]|[/×+−]\s*⟦⟧\s*\Z"
+                      ("soudures", EFFORTS_SOUDURES), ("corniere", EFFORTS_CORNIERE))
+# le voisinage d'une substitution : le nombre PRIS DANS UNE FORMULE NUMÉRIQUE, lié par un opérateur (/ × + −, ou le « · »
+# collé) à un AUTRE NOMBRE. Resserrée le 19/12/2026 (lot DH, étape 4, P8 — reliquat 44) : l'ancienne règle (un opérateur,
+# « ( » ou « ; » d'un côté, un opérateur de l'autre) excusait aussi « efforts (⟦⟧) », le dernier terme d'un couple
+# « (5,5 ; ⟦⟧) » et « V_Ed = ⟦⟧ − V_Rd » (un nombre lié à un SYMBOLE) — ses trois contre-exemples, joués par
+# ``CAS_SUBSTITUTION``. Une des quatre formes :
+#  (a) un « = » AVANT lui dans son voisinage, et un opérateur qui le lie à un nombre d'un côté (« = 52,69/35,13 »,
+#      « = 1,5 × 35,13 », « = |35,13| × 10³ / 4500 ») ;
+#  (b) lié à un nombre de CHAQUE côté — un terme au milieu d'une formule longue, dont le « = » est hors de son voisinage
+#      (« … − 1)/12) + 10,13 × 50/(118,5 × 3) ») ;
+#  (c) au DÉBUT de son texte, l'opérateur collé (la case des valeurs remplacées d'une note A3, « 420,1/1661 » ;
+#      la suite d'une formule coupée) — « 200,1 / 523,4 kN », l'Ed et le Rd d'une vérification, a ses espaces ;
+#  (d) lié à un nombre à gauche, un opérateur à la FIN de son texte (une formule coupée après l'opérateur,
+#      « … + 300,1 × » ⏎ « 0,3997 »).
+# Mesuré sur la passe ENTIÈRE du 19/12/2026 (924 lieux jugés, tous les modules) : seules les 9 substitutions de la
+# cornière, qui entre dans EFFORTS_SUBSTITUES, changent de sort ; aucun lieu d'un autre module. Ni un libellé (« NEd 300 ·
+# Mx 50 · My 30 », « E1 · 45 kN » : le « · » entre deux espaces sépare), ni la ligne d'une vérification (« Cisaillement
+# brut 200,1 / 523,4 kN 38,2 % » : sans « = » ; « η = 125,13 kN / 613,3 kN » : l'unité sépare le nombre de l'opérateur)
+# ne sont des substitutions.
+_FIN_NOMBRE = r"[\d)|²³]"                     # la fin d'un nombre (ou d'un groupe) à gauche
+_OPERATEUR = r"(?:\s*[/×+−]\s*|·)"             # un opérateur, ou le « · » collé
+_DEBUT_NOMBRE = r"[(|√]*[−-]?\d"               # le début d'un nombre (ou d'un groupe) à droite
+SUBSTITUTION = "|".join("(?:" + forme + ")" for forme in (
+    r"\A(?=[^⟦]*=)[\s\S]*?(?:" + _FIN_NOMBRE + _OPERATEUR + r"[(|]*⟦⟧|⟦⟧[)|²³]*" + _OPERATEUR + _DEBUT_NOMBRE + ")",   # (a)
+    _FIN_NOMBRE + _OPERATEUR + r"[(|]*⟦⟧[)|²³]*" + _OPERATEUR + _DEBUT_NOMBRE,                                        # (b)
+    r"\A[(|]*⟦⟧[)|²³]*[/×·]" + _DEBUT_NOMBRE,                                                                       # (c)
+    _FIN_NOMBRE + _OPERATEUR + r"[(|]*⟦⟧[)|²³]*\s*[/×+−]\s*\Z"))                                                    # (d)
+# les cas de la règle (voisinage, excusé ?) : les formes RÉELLES d'une substitution, puis ce qui n'en est pas une — les trois
+# contre-exemples du reliquat 44 d'abord
+CAS_SUBSTITUTION = [
+    ("= ⟦⟧/1835", True), ("ψ = 1 − 1,5 × ⟦⟧ / 4722,6", True), ("= ⟦⟧ × 10³/(453,4 − 12,7)", True),
+    ("= 5 × ⟦⟧/1550 × 10³", True), ("= 52,69/⟦⟧", True), ("= 1,5 × ⟦⟧", True), ("= ⟦⟧ × (85 − 15/2)/10³", True),
+    ("A = |⟦⟧| × 10³ / 4500", True), ("= √(⟦⟧² + 3 × 7,8²)", True), ("M = ⟦⟧·0,5", True),
+    ("1)/12) + ⟦⟧ × 50/(108,6 × 4)", True), ("⟦⟧/(0,84 × 151/1) + 1,068", True), ("10³) × 10³/(270 − 13) + ⟦⟧ ×", True),
+    ("efforts (⟦⟧)", False), ("(5,5 ; ⟦⟧)", False), ("V_Ed = ⟦⟧ − V_Rd", False),
+    ("Cisaillement brut ⟦⟧ / 523,4 kN 38,2 %", False), ("Traction nette — ⟦⟧ / 839,2 kN 2,4 %", False),
+    ("⟦⟧ / 613,3 kN", False), ("η = ⟦⟧ kN / 613,3 kN = 0,204", False), ("VEd = ⟦⟧ kN ≤ 0,5·Vpl,N,Rd : ρ = 1", False),
+    ("NEd ⟦⟧ · Mx 50 · My 30", False), ("E1 · ⟦⟧ kN", False), ("= max(12,5 ; ⟦⟧)", False),
+    ("R = ⟦⟧ kN · b = L = 300 mm", False)]
 RAISON_SUBSTITUTION = (
     "une SUBSTITUTION de formule (« = 420,1/1835 », « 1 − 1,5 × 300,13 / 4722,6 », « = 200,1 × 10³/(453,4 − 12,7) », "
     "« = 5 × 80,13/1550 × 10³ ») : "
@@ -200,6 +239,46 @@ DEPARTS_EN_PLUS = {
                     [{"action": "modifier", "chemin": ["g", "chassis"], "valeur": "roulant"},
                      {"action": "modifier", "chemin": ["g", "voie_m"], "valeur": "12"}])],
 }
+
+
+def _poser(**champs) -> list:
+    """Les pas « modifier » des champs ``v/<nom>`` d'un assemblage (une valeur tapée en français)."""
+    return [{"action": "modifier", "chemin": ["v", k], "valeur": v} for k, v in champs.items()]
+
+
+# (lot DH, étape 4, P8 — vérification du plan, constat C1 et décision D1 a ; décision du bureau du 19/12/2026) LES CHAMPS
+# COMMUNS DES ASSEMBLAGES SONDÉS DEPUIS CHAQUE TYPE. Un champ n'était sondé que depuis UN départ : la hauteur des cornières
+# hc (v/LC_u) depuis la seule note neuve, une doubles cornières poutre-poutre (l'écran d'api_web/assemblages_poutre.py) —
+# la même ligne des doubles cornières sur poteau (api_web/assemblages_poteau.py) n'était relue depuis aucun départ, et une
+# faute y restait verte ; V_Ed, N_Ed, H_Ed, M_Ed, k_rot, γM2, tp de même (un départ chacun). Un départ EN PLUS par type
+# (les huit), depuis son départ « neuf » : il pose ses champs communs, des efforts NON NULS et RONDS (un effort nul n'a pas
+# d'écho ; un départ non rond ne voit pas une écriture arrondie) — chaque champ posé est sondé depuis lui (voir
+# ``differentiel``). La règle « tout champ aussi depuis la note neuve » reste à l'étape 5 (reliquats 35 et 48).
+_COMMUNS_DC = dict(V_Ed="125", N_Ed="20", H_Ed="10", M_Ed="5", k_rot="0,8", g_M2="1,25")
+DEPARTS_EN_PLUS["assemblages"] = [
+    ("doubles cornières (poutre-poutre), champs communs non nuls", "note neuve (doubles cornières)",
+     _poser(LC_u="190", **_COMMUNS_DC)),
+    ("doubles cornières sur poteau, champs communs non nuls", "doubles_cornieres_poteau : neuf",
+     _poser(LC_u="290", **_COMMUNS_DC)),
+    ("plat d'âme (poutre-poutre), champs communs non nuls", "plat_ame : neuf",
+     _poser(V_Ed="125", N_Ed="20", M_Ed="5", g_M2="1,25", tp_u="10")),
+    ("plat d'âme sur poteau, champs communs non nuls", "plat_ame_poteau : neuf",
+     _poser(V_Ed="125", N_Ed="20", M_Ed="5", g_M2="1,25", tp_u="10")),
+    ("platine d'about (poutre-poutre), champs communs non nuls", "platine_about : neuf",
+     _poser(V_Ed="125", N_Ed="20", g_M2="1,25", tp_u="10")),
+    ("platine d'about sur poteau, champs communs non nuls", "platine_about_poteau : neuf",
+     _poser(V_Ed="125", N_Ed="20", g_M2="1,25", tp_u="10")),
+    ("pied de poteau, champs communs non nuls", "platine_beton : neuf",
+     _poser(N_Ed="300", T_Ed="5", Mx_Ed="50", My_Ed="30", Vx_Ed="10", Vy_Ed="40", g_M2="1,25", tp_u="25")),
+    ("joint par éclisses, champs communs", "eclisses : neuf (le joint de la note du bureau, deux combinaisons)",
+     _poser(g_M2="1,25")),
+]
+# (même constat, la cornière) l'entraxe des ancrages, « vide = automatique » : vide dans chaque départ, il n'était jamais
+# sondé — sa relecture (« s = … (saisi) », l'entraxe du dessin et de la note) jamais vue
+DEPARTS_EN_PLUS["corniere"] = [
+    ("note neuve, entraxe des ancrages saisi (100 mm)", "note neuve",
+     [{"action": "modifier", "chemin": ["entraxe"], "valeur": "100"}]),
+]
 
 
 # ====================================================================== les nombres d'un texte, et leurs lieux
@@ -468,6 +547,9 @@ def main(argv) -> int:
         vu = [e for _k, e in juger(lieux([("x", "écran", av)]), lieux([("x", "écran", so)]), lieux([("x", "écran", ap)]),
                                    b, sv, pv)]
         chk(f"le juge : {nom}", vu == att, vu)
+    for voisinage, excuse in CAS_SUBSTITUTION:
+        chk(f"SUBSTITUTION : « {voisinage} » {'excusé' if excuse else 'jugé'}",
+            bool(re.search(SUBSTITUTION, voisinage)) == excuse)
     modules = [a for a in argv if not a.startswith("-")] or None
     fautes, exemples, comptes = differentiel(modules)
     print(f"     {comptes['champs']} champs sondés ({comptes['champs sans sonde (la sonde est refusée)']} sans sonde) ; "

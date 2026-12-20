@@ -9,6 +9,7 @@ from acier.js import js_str
 from acier.formats import F, pct, nb
 from . import synthese, formules
 from .notation import ref_courte
+from acier.assemblages import ed_saisi as ES
 
 
 def nom_fichier(u, ext):
@@ -33,9 +34,9 @@ def construire_texte(R, complet=False):
           + " ; appui : " + str(R.appui).lower()
           + " ; plat " + nb(R.h_p) + "x" + nb(R.b_p) + "x" + nb(R.t_p) + " " + str(u.nu_pl)
           + " ; boulons " + R.boulon + " " + str(u.classe) + " (" + js_str(R.n_1) + " × " + js_str(R.n_2) + ")"
-          + " ; a = " + nb(R.a_w) + " mm ; VEd = " + F(u.V_Ed, 1) + " kN"
-          + (" ; NEd = " + F(u.N_Ed, 1) + " kN (" + str(u.nat_N) + ")" if u.N_Ed else "")
-          + (" ; MEd = " + F(u.M_Ed, 2) + " kNm" if u.M_Ed else ""),
+          + " ; a = " + nb(R.a_w) + " mm ; VEd = " + ES.saisie(u.V_Ed, 1) + " kN"
+          + (" ; NEd = " + ES.saisie(u.N_Ed, 1) + " kN (" + str(u.nat_N) + ")" if u.N_Ed else "")
+          + (" ; MEd = " + ES.saisie(u.M_Ed, 2) + " kNm" if u.M_Ed else ""),
           "z = " + F(R.zeff, 1) + " mm ; MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm ; Ip = "
           + F(R.Ip, 0) + " mm²",
           "Moment apporté au poteau (information, hors verdict) : VEd·e_col = "
@@ -75,7 +76,7 @@ def construire_texte(R, complet=False):
         L.append("")
     L.append("Tableau 3.3 : " + ("conforme" if R.dist_ok else "NON CONFORME"))
     for x in R.dist:
-        L.append("  " + x.lab + " : " + F(x.val, 1) + " mm (min " + F(x.min, 1)
+        L.append("  " + x.lab + " : " + ES.nombre(x.val, 1) + " mm (min " + F(x.min, 1)
                  + (" ; max " + F(x.max, 0) if x.max is not None else "") + ") "
                  + ("OK" if x.ok else "NON OK"))
     L += ["", "Références : " + " ; ".join(sorted({ref_courte(c.ref) for c in R.checks if c.active}))]

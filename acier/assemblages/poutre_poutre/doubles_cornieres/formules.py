@@ -16,6 +16,7 @@ est une grandeur nommée par le moteur.
 """
 from acier.js import N, mn
 from acier.assemblages import materiau as MT
+from acier.assemblages import ed_saisi as ES
 # le moteur des SUBSTITUTIONS (``Sub``, ses formes littérale et numérique, son évaluation) sert aussi les écrans des
 # autres modules et les notes A3 de tout le module acier : il vit dans ``acier/substitution.py`` (gabarit des notes
 # acier, 12/12/2026) ; ses noms restent lisibles d'ici, pour les écrans qui les prennent dans ce fichier
@@ -29,8 +30,16 @@ def _v(sym, val):
 
 
 def _eta(c, template="Ed/Rd", vals=None):
+    """La ligne « η = Ed/Rd » d'une vérification ; son PREMIER terme est l'Ed. (lot DH, étape 4, R10) l'Ed que le moteur
+    nomme saisi (``ed_saisi``) s'écrit tel que saisi (``ed_saisi.decimales`` : « 20,125/839,2 », jamais « 20,13 »), que
+    le terme s'appelle Ed, NEd, VEd ou FEd — quand il VAUT l'Ed de la vérification (|valeur|, ``ed_saisi.egal``)."""
     if vals is None:
         vals = dict(Ed=("Ed", c.Ed), Rd=("Rd", c.Rd))
+    if getattr(c, "ed_saisi", False):
+        k = next(iter(vals))
+        sym, v = vals[k][:2]
+        if ES.egal(v, c.Ed):
+            vals = {**vals, k: (sym, v, ES.decimales(c, 0))}
     return Sub("η", template, vals, c.eta, "", -1)
 
 

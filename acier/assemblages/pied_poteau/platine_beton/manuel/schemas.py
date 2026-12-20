@@ -33,6 +33,7 @@ from .. import schemas as SC
 from ..geometrie import clip as GE_clip
 from ..entrees import TYPE_CROSSE, TYPE_ETA, TYPE_I, TYPE_CHS, TYPE_ROND
 from . import elements as EL
+from acier.assemblages import ed_saisi as ES
 
 T_MIN_ETIQ = 0.5                      # kN : en dessous, le boulon est dessiné détendu (ni effort, ni bras)
 
@@ -391,7 +392,7 @@ def _coupe(R, opt, axe):
         if axe == "x":
             ax_, ay = b + z, -tp - z / 2
             ex, ey = ax_ + 2.2 * fs, -tp - z - 2.6 * fs
-            wt = S.tw("a " + f0(N(u.a_w)))
+            wt = S.tw("a " + ES.saisie(N(u.a_w)))
             tx = ex + wt + 0.9 * fs
             wl.append(_path(["wsy"], [[(ax_, ay), (ex, ey), (tx + 1.6 * fs, ey)],
                                       [(ax_ + 0.55 * fs, ay - 0.1 * fs), (ax_, ay), (ax_ + 0.1 * fs, ay - 0.55 * fs)]]))

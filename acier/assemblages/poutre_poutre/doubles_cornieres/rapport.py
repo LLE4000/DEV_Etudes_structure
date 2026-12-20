@@ -34,6 +34,8 @@ from acier.js import N
 from acier.bibliotheques import PERSO
 from . import schemas, texte
 from .moteur import GROUPES_VERIF
+from acier.assemblages import ed_saisi as ES
+from acier.profiles.designation import ecrite
 
 TITRE_ASSEMBLAGE = "Assemblage poutre–poutre"
 SOUS_TITRE = "Doubles cornières d'âme"
@@ -235,7 +237,8 @@ def dessinateur(R):
 def _prof_txt(R, X):
     u = R.u
     if u["prof_" + X] == PERSO:
-        return "h " + F(R["h_" + X], 0) + " b " + F(R["b_" + X], 0) + " tw " + F(R["tw_" + X], 1) + " tf " + F(R["tf_" + X], 1)
+        return ("h " + ES.saisie(R["h_" + X], 0) + " b " + ES.saisie(R["b_" + X], 0) + " tw " + ES.saisie(R["tw_" + X], 1)
+                + " tf " + ES.saisie(R["tf_" + X], 1))
     return u["prof_" + X]
 
 
@@ -251,11 +254,11 @@ def _blocs_synthese(R):
     else:
         profs.append(("Grugeage", None, "aucun", ""))
     profs.append(("Jeu / décalage", None, F(N(u.g_h), 0) + " / " + F(N(u.d_top), 0), "mm"))
-    att = [("Cornières", None, "2 × " + R.corn_txt, ""),
-           ("Longueur", "L_c", F(R.L_C, 0), "mm"),
+    att = [("Cornières", None, "2 × " + ecrite(R.corn_txt), ""),
+           ("Longueur", "L_c", ES.saisie(R.L_C, 0), "mm"),
            ("Dessus des cornières", "z_c", F(N(u.z_C), 0), "mm")]
     if R.bolt_S or R.bolt_P:
-        att.append(("Boulons", None, f"{R.boulon} cl. {u.classe} cat. {u.cat} – d0 {F(R.d_0, 0)}", "mm"))
+        att.append(("Boulons", None, f"{R.boulon} cl. {u.classe} cat. {u.cat} – d0 {ES.saisie(R.d_0, 0)}", "mm"))
     if R.bolt_S:
         att.append(("Groupe S", None, f"{R.n1_S} × {R.n2_S} – p1 {F(R.p1_S, 0)} / e1 {F(R.e1_S, 0)}", "mm"))
     else:
@@ -341,10 +344,10 @@ def _blocs_developpement(R):
              ("Taux maximal", None, pct(R.eta_max, 1), ""),
              ("Géométrie", None, "valide" if R.geo_ok else "NON VALIDE", ""),
              ("Tableau 3.3", None, "conforme" if R.dist_ok else "NON CONFORME", "")]
-    params = [("Boulon retenu", None, R.boulon + " – d0 " + F(R.d_0, 0), "mm"),
-              ("Cornières", None, R.corn_txt, ""),
-              ("Ailes A / B, tc, rc", None, F(R.b_A, 0) + " / " + F(R.b_B, 0) + ", " + F(R.t_C, 0) + ", " + F(R.r_C, 0), "mm"),
-              ("Longueur des cornières", "L_c", F(R.L_C, 0) + ("" if R.rec_L else " (< 0,6 h)"), "mm"),
+    params = [("Boulon retenu", None, R.boulon + " – d0 " + ES.saisie(R.d_0, 0), "mm"),
+              ("Cornières", None, ecrite(R.corn_txt), ""),
+              ("Ailes A / B, tc, rc", None, ES.saisie(R.b_A, 0) + " / " + ES.saisie(R.b_B, 0) + ", " + ES.saisie(R.t_C, 0) + ", " + ES.saisie(R.r_C, 0), "mm"),
+              ("Longueur des cornières", "L_c", ES.saisie(R.L_C, 0) + ("" if R.rec_L else " (< 0,6 h)"), "mm"),
               ("Excentricité", "z", F(R.zeff, 1), "mm"),
               ("Moment d'excentricité", "M_S", F(R.M_S, 2), "kNm"),
               ("Moment par groupe P", "M_P", F(R.M_P, 2), "kNm"),
@@ -352,13 +355,17 @@ def _blocs_developpement(R):
               ("Entraxe des files", "p_3", F(R.p_3, 1), "mm"),
               ("Pince e1,b (âme S)", None, F(R.e1b_S, 1), "mm"),
               ("Pinces e2 aile B / A", None, F(R.e2a_S, 1) + " / " + F(R.e2a_P, 1), "mm"),
-              ("Pinces basses S / P", None, F(R.e1bot_S, 1) + " / " + F(R.e1bot_P, 1), "mm")]
+              ("Pinces basses S / P", None, ES.nombre(R.e1bot_S, 1) + " / " + ES.nombre(R.e1bot_P, 1), "mm")]
     # disposition de _data : blocs pairs en colonne étroite, impairs en
     # colonne large — les libellés longs (paramètres, pinces) vont à droite
     blocs = [("SYNTHÈSE", synth), ("PARAMÈTRES RETENUS", params)]
     if R.bolt_S:
-        blocs.append(("EFFORTS PAR BOULON – GROUPE S",
-                      [(f"Rangée {b.i} / file {b.j}", None, F(b.f, 1), "kN") for b in R.tabS[:12]]))
+        # (lot DH, étape 4, reliquat 42 — décision D11 a) tous les boulons ; au-delà de douze, les douze PLUS sollicités,
+        # annoncés (les douze premiers dans l'ordre rangée/file taisaient le plus chargé quand il venait après)
+        tab = list(R.tabS)
+        plus = sorted(tab, key=lambda b: -b.f)[:12] if len(tab) > 12 else tab
+        titre = "EFFORTS PAR BOULON – GROUPE S" + (f" ({len(plus)} plus sollicités sur {len(tab)})" if len(plus) < len(tab) else "")
+        blocs.append((titre, [(f"Rangée {b.i} / file {b.j}", None, F(b.f, 1), "kN") for b in plus]))
     else:
         blocs.append(("CONTRÔLES", [
             ("Alertes bloquantes", None, str(sum(1 for a in R.alerts if a.block)), ""),
@@ -368,7 +375,7 @@ def _blocs_developpement(R):
         pinces = []
         for x in R.dist:
             lab = x.lab.split(" (")[0]
-            val = F(x.val, 1) + " ≥ " + F(x.min, 1) + (" ≤ " + F(x.max, 0) if x.max is not None else "")
+            val = ES.nombre(x.val, 1) + " ≥ " + F(x.min, 1) + (" ≤ " + F(x.max, 0) if x.max is not None else "")
             pinces.append((lab + ("" if x.ok else " – NON OK"), None, val, "mm"))
         blocs.append(("PINCES ET ENTRAXES – TABLEAU 3.3", pinces))
     return blocs

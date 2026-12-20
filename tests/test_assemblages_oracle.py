@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres.parite import (  # noqa: E402
-    instantane, comparer, materiau_du_corrige)
+    instantane, comparer, materiau_du_corrige, lu_par_le_site)
 
 OK, KO = [], []
 
@@ -80,7 +80,8 @@ divergents = []
 for c in attendus:
     try:
         R = moteur.compute(c["inputs"], CORRIGE)
-        n, ecarts = comparer(c["attendu"], instantane(R), tol=1e-9, chemin=c["id"])
+        # (lot DH, étape 4, P8 — K2.6, le contrôle SUIT) l'oracle lu avec les écarts NOMMÉS du vocabulaire
+        n, ecarts = comparer(lu_par_le_site(c["attendu"]), instantane(R), tol=1e-9, chemin=c["id"])
     except Exception as e:  # noqa: BLE001
         n, ecarts = 0, [f"{c['id']} : exception {type(e).__name__}: {e}"]
     total += n

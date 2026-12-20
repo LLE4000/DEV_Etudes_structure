@@ -30,7 +30,7 @@ from acier import bibliotheques as BI
 from acier import materiaux as MA
 from acier.assemblages import mecanique as MEC
 from acier.bibliotheques import DB, PERSO, find
-from acier.formats import F, mm_fr
+from acier.formats import F, mm_fr, nb
 
 # Les épaisseurs que le prédimensionnement propose pour un plat, une platine ou une cornière (DB["epais"], 8 à 15 mm) :
 # toutes dans la première bande du tableau 3.3 ANB (t ≤ 16 mm), donc une seule f_y. Le prédimensionnement lit
@@ -97,8 +97,8 @@ def refus_hors_table(nom, t, piece, e):
     try:
         sup = MA.epaisseur_max(nom)
         if t > sup:
-            return mm_fr(f"{tete}{nom} {MA.LIBELLES_PRODUIT['lamine']} de {t:g} mm, au-delà du tableau "
-                         f"{MA.ligne(nom)['tableau']} ({sup:g} mm)")
+            return mm_fr(f"{tete}{nom} {MA.LIBELLES_PRODUIT['lamine']} de {nb(t)} mm, au-delà du tableau "
+                         f"{MA.ligne(nom)['tableau']} ({nb(sup)} mm)")
     except MA.HorsTable:
         pass
     return mm_fr(f"{tete}{e}")
@@ -134,7 +134,7 @@ def fixe(valeurs):
     absente lève (aucune valeur n'est inventée)."""
     def lire_fixe(nom, t):
         if nom not in valeurs:
-            raise ValueError(f"nuance {nom!r} absente du matériau de l'exemple")
+            raise ValueError(f"nuance « {nom} » absente du matériau de l'exemple")
         fy, fu = valeurs[nom]
         return {"n": nom, "fy": float(fy), "fu": float(fu), "bw": find(DB["aciers"], nom)["bw"]}
     return lire_fixe
@@ -171,9 +171,9 @@ def texte_exemple(R, source=SOURCE_EXEMPLES):
         qui = f" ({', '.join(pieces)})" if pieces and (noms.count(nom) > 1 or nom == "« Personnalisé »") else ""
         if nom == "« Personnalisé »":
             # un « Personnalisé », ce sont les valeurs SAISIES : la source de la table (``source``) ne le vise pas
-            saisis.append(f"{nom}{qui}, valeurs saisies f_y {fy:g} / f_u {fu:g}")
+            saisis.append(f"{nom}{qui}, valeurs saisies f_y {nb(fy)} / f_u {nb(fu)}")
         else:
-            parts.append(f"{nom}{qui}, f_y {fy:g} / f_u {fu:g}")
+            parts.append(f"{nom}{qui}, f_y {nb(fy)} / f_u {nb(fu)}")
     origine, note = source
     if not parts:
         return f"matériau de l'exemple : {' ; '.join(saisis)}"
@@ -197,9 +197,9 @@ def texte_nuances():
     fy16, fy40, fu = MA.fy("S355", 16), MA.fy("S355", 40), MA.fu("S355", 10)
     return (f"fy et fu selon l'épaisseur de chaque pièce : NBN EN 1993-1-1 ANB:2018 3.2.1(1) (option a), "
             f"tableau 3.3 ANB (EN 10025-2) ; S355 N/NL et S460 N/NL : tableau 3.4 ANB. Plat, platine, cornière : son "
-            f"épaisseur ; profilé : sa paroi la plus épaisse, max(tf, tw). S355 : fy = {fy16:g} MPa jusqu'à 16 mm, "
-            f"{fy40:g} MPa de 16 à 40 mm ; fu = {fu:g} MPa de 3 à 100 mm. La ligne « S355 (fu 490) » suit le S355 "
-            f"belge (fu = {fu:g} MPa). « Personnalisé » : fy, fu et βw saisis.")
+            f"épaisseur ; profilé : sa paroi la plus épaisse, max(tf, tw). S355 : fy = {nb(fy16)} MPa jusqu'à 16 mm, "
+            f"{nb(fy40)} MPa de 16 à 40 mm ; fu = {nb(fu)} MPa de 3 à 100 mm. La ligne « S355 (fu 490) » suit le S355 "
+            f"belge (fu = {nb(fu)} MPa). « Personnalisé » : fy, fu et βw saisis.")
 
 
 # Les nuances dont l'aide du champ « Gorge a » des platines d'about dit le coefficient de pleine résistance : celles
@@ -233,7 +233,7 @@ def texte_pleine_resistance(gM2, gM0=1.0):
     t_max, ks = coefs_pleine_resistance(gM2, gM0)
     tableaux = sorted({MA.ligne(n)["tableau"] for n, _ in ks})
     return (f"{' / '.join(F(k, 2) for _, k in ks)}·tw en {' / '.join(n for n, _ in ks)} "
-            f"(tw ≤ {t_max:g} mm, tableau {', '.join(tableaux)})")
+            f"(tw ≤ {nb(t_max)} mm, tableau {', '.join(tableaux)})")
 
 
 def texte_guide_pleine_resistance(gM2, gM0=1.0):
@@ -245,6 +245,6 @@ def texte_guide_pleine_resistance(gM2, gM0=1.0):
     t_max, ks = coefs_pleine_resistance(gM2, gM0, ("S275", "S355"))
     fu_en = [EXEMPLES(n, t_max)["fu"] for n, _ in ks]
     fu_anb = [table_du_site(n, t_max)["fu"] for n, _ in ks]
-    return (f"Le guide calcule ses coefficients avec les fu du tableau 3.1 de l'EN ({' et '.join(f'{x:g}' for x in fu_en)} "
-            f"N/mm²) ; l'ANB impose l'option a ({' et '.join(f'{x:g}' for x in fu_anb)}), d'où "
+    return (f"Le guide calcule ses coefficients avec les fu du tableau 3.1 de l'EN ({' et '.join(f'{nb(x)}' for x in fu_en)} "
+            f"N/mm²) ; l'ANB impose l'option a ({' et '.join(f'{nb(x)}' for x in fu_anb)}), d'où "
             f"{' et '.join(F(k, 2) for _, k in ks)} en {' et '.join(n for n, _ in ks)}")

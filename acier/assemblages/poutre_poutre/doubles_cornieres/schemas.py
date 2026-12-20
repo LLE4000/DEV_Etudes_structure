@@ -35,6 +35,8 @@ from acier.js import N, mn, mx, js_str
 from acier.formats import F, f0
 from acier.bibliotheques import PERSO
 from .entrees import PILOTEES_PAR_PREDIM
+from acier.assemblages import ed_saisi as ES
+from acier.profiles.designation import ecrite
 
 NIVEAUX = ("Vue simple", "Cotations principales", "Cotations complètes")
 INF_MM = 1e9
@@ -391,6 +393,12 @@ class Feuille:
         """Symbole affiché (notation de l'option)."""
         return self.opt.notation.get(s, s)
 
+    def designation(self, cle):
+        """(lot DH, étape 4, P8 — K4.7) La désignation d'une cornière : écrite par l'écrivain commun (« L100×100×10 »)
+        dans la notation du site ; dans celle du moteur de référence (``notation={}`` : la parité des dessins), sa clé
+        telle quelle, comme le dessin de référence."""
+        return ecrite(cle) if self.opt.notation else cle
+
     def is_hot(self, id_):
         h = self.opt.hl
         return bool(h and h.get("dims") and id_ in h["dims"])
@@ -705,7 +713,7 @@ def elevation(R, opt):
         # référence ne croise ni l'étiquette VEd ni les cotes du haut
         ax_, ay = xt + z, yc + 0.78 * R.L_C
         ex, ey = ax_ + 1.7 * fs, ay + 1.5 * fs
-        wt = S.tw("a " + f0(N(u.a_S)))
+        wt = S.tw("a " + ES.saisie(N(u.a_S)))
         tx = ex + wt + 0.9 * fs                                   # triangle après la désignation
         wS.append(_path(["wsy"], [[(ax_, ay), (ex, ey), (tx + 1.6 * fs, ey)],
                                   [(ax_ + 0.55 * fs, ay + 0.1 * fs), (ax_, ay), (ax_ + 0.1 * fs, ay + 0.55 * fs)]]))
@@ -729,7 +737,7 @@ def elevation(R, opt):
         # étiquette des efforts, sur l'âme de la poutre portée (panneau VEd,
         # NEd, HEd, MEd au clic)
         autres = any(N(u[k]) != 0 for k in ("N_Ed", "H_Ed", "M_Ed"))
-        txtF = "VEd " + f0(N(u.V_Ed)) + (" +" if autres else "")
+        txtF = "VEd " + ES.saisie(N(u.V_Ed)) + (" +" if autres else "")
         wF = S.tw(txtF) + 0.5 * fs
         xF = (mx(x0 + (ln if notch else 0), xt) + xE) / 2
         hitF = _rect(["hit"], -wF / 2, -1.05 * fs, wF, 1.42 * fs); hitF["rx"] = 0.2 * fs
@@ -801,15 +809,15 @@ def elevation(R, opt):
     S.name("B", 0, "Poutre principale" if u.prof_P == PERSO else u.prof_P)
     L = []
     if opt.lvl >= 1 and opt.cartouche:
-        L.append("Cornières : 2 × " + R.corn_txt + " – " + u.nu_C + " – " + S.sym("Lc") + " " + f0(R.L_C) + " mm")
+        L.append("Cornières : 2 × " + S.designation(R.corn_txt) + " – " + u.nu_C + " – " + S.sym("Lc") + " " + f0(R.L_C) + " mm")
         if R.bolt_S or R.bolt_P:
             L.append("Boulons " + R.boulon + " – classe " + u.classe + " – trous d0 " + f0(R.d_0) + " mm"
                      + (" – groupe S : " + js_str(R.n1_S) + " × " + js_str(R.n2_S) if R.bolt_S else "")
                      + (" – groupe P : 2 × (" + js_str(R.n1_P) + " × " + js_str(R.n2_P) + ")" if R.bolt_P else ""))
         if not R.bolt_S:
-            L.append("Soudure ailes B : a " + f0(N(u.a_S)) + " mm, cordon vertical " + S.sym("Lc") + " + retours " + f0(lhS) + " mm")
+            L.append("Soudure ailes B : a " + ES.saisie(N(u.a_S)) + " mm, cordon vertical " + S.sym("Lc") + " + retours " + f0(lhS) + " mm")
         if not R.bolt_P:
-            L.append("Soudure ailes A : a " + f0(N(u.a_P)) + " mm, cordon vertical " + S.sym("Lc") + " + retours " + f0(N(u.lh_P)) + " mm")
+            L.append("Soudure ailes A : a " + ES.saisie(N(u.a_P)) + " mm, cordon vertical " + S.sym("Lc") + " + retours " + ES.saisie(N(u.lh_P)) + " mm")
         L.append("Excentricité de calcul z = " + f0(R.zeff) + " mm – MS = " + F(R.M_S, 2) + " kNm"
                  + ((" – eP = " + f0(R.e_P if R.bolt_P else R.ew_P) + " mm, MP = " + F(R.M_P, 2) + " kNm") if R.M_P > 0 else ""))
         if notch:
@@ -895,7 +903,7 @@ def plan(R, opt):
             if g == -1:
                 ax_, ay = xf + z * 0.55, y3 - z * 0.55
                 ex, ey = ax_ + 1.6 * fs, ay - 1.4 * fs
-                wt = S.tw("a " + f0(N(u.a_P)))
+                wt = S.tw("a " + ES.saisie(N(u.a_P)))
                 tx = ex + wt + 0.9 * fs
                 wP.append(_path(["wsy"], [[(ax_, ay), (ex, ey), (tx + 1.6 * fs, ey)],
                                           [(ax_ + 0.55 * fs, ay - 0.1 * fs), (ax_, ay), (ax_ + 0.1 * fs, ay - 0.55 * fs)]]))

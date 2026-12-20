@@ -1404,10 +1404,10 @@ CAS_VIRGULE = [
     ("plat_ame_poteau", None, {"tp_u": "10,5"}, ["290 × 100 × 10,5", "290×100×10,5"]),
     ("platine_about_poteau", None, {"tp_u": "10,5"}, ["290 × 220 × 10,5", "290×220×10,5"]),
     ("doubles_cornieres_poteau", None, {"LC_u": "290,5"}, ["hc 290,5", "hc = 290,5 mm"]),
-    ("doubles_cornieres_poteau", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5x100x10,5", "tc = 10,5 mm"]),
+    ("doubles_cornieres_poteau", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5×100×10,5", "tc = 10,5 mm"]),
     ("doubles_cornieres", None, {"LC_u": "190,5", "M_Ed": "1,5"}, ["hc 190,5", "M = 1,5 kNm"]),
     # (intégration du lot B, point 24 : « tc = 11 » pour 10,5 mm — l'arrondi à l'entier d'une épaisseur saisie ; « tc = 10,5 mm »)
-    ("doubles_cornieres", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5x100x10,5", "tc = 10,5 mm"]),
+    ("doubles_cornieres", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5×100×10,5", "tc = 10,5 mm"]),
 ]
 
 
@@ -1574,6 +1574,43 @@ try:
 finally:
     PP.nb = avant
 chk("mutation « mots des propositions au point » : le contrôle rougit", rouge)
+
+# =====================================================================================================================
+# (lot DH, étape 4, P8 — K2.6 des assemblages, décision Q3 a) Les REPÈRES INTERNES de l'écran : ce que l'œil lit à
+# chaque pas des cas de référence (texte, infobulles, messages) est lu par les motifs du JUGE COMMUN des notes
+# (tests/outils_notes/juge_sans_taux.regle, IMPORTÉ, jamais recopié), comme test_api_web_profil_resultat § 9. Avant :
+# « … : interprétation de l'outil » (une référence de vérification), « l'écran Streamlit les calculerait en silence »
+# (le bloc « À corriger »). Les étiquettes de nature « EC + INT » restent : une légende, pas un repère.
+
+
+def reperes_assemblages():
+    sys.path.insert(0, os.path.join(RACINE, "tests"))
+    from outils_gardes import rejeu as RJ
+    from outils_notes import juge_sans_taux as JST
+    M_ = RJ.cas_reference()
+    vus, n = [], 0
+    for c in M_.CAS.get("assemblages", []):
+        _e, _rep, reps = RJ.rejouer("assemblages", c["pas"])
+        for r in reps:
+            if r is None or not r.get("ok"):
+                continue
+            n += 1
+            for _ch, surf, tx in RJ.lus(r):
+                vus += [(c["nom"][:50], surf, m, (tx or "")[:140]) for m in JST.regle(tx or "")]
+    return vus, n
+
+
+_vus26, _n26 = reperes_assemblages()
+chk(f"K2.6 · l'écran des assemblages ne porte aucun repère interne ({_n26} réponses des cas de référence lues)",
+    _n26 > 0 and not _vus26, _vus26[:4])
+from acier.assemblages.poutre_poutre.doubles_cornieres import notation as _NO26  # noqa: E402
+_NO26._REMPLACEMENTS.append(("hyp. méthode", "hyp. de l'outil"))
+try:
+    _rouges26, _n = reperes_assemblages()
+finally:
+    _NO26._REMPLACEMENTS.pop()
+chk(f"mutation « hyp. de l'outil » remise dans les références courtes de l'écran : le contrôle K2.6 rougit ({len(_rouges26)})",
+    any(m == "repère interne « l'outil »" for _c, _s, m, _t in _rouges26), _rouges26[:2])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

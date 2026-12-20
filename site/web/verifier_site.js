@@ -5493,18 +5493,21 @@ const principal = async () => {
         //  que c'est pas bon : que ça me propose une solution bonne » ; le sélecteur s'ouvre par « Autres solutions », et il liste
         //  désormais TOUS les diamètres qui conviennent — le M12 aussi, hors de l'ancienne plage M16–M30)
         const k5 = a5.corriger || { sols: [], defauts: [] };
-        verif(`assemblages · doubles cornières · ${fmt} : à V_Ed = 200 kN l'assemblage saisi est « Non conforme » (128 %), sans gros taux en tête ; le résultat s'ouvre sur « À corriger · résistance insuffisante », AVANT les vérifications : la solution conseillée ★ « 4×2 M16 · L150x90x10 » (89 %) puis « avec vos M20 » « 3×2 M20 · L150x150x12 » (100 %), chacune avec « Appliquer »${tel || fmt === 'tab1024' ? ' (44 px au doigt)' : ''}, dans la colonne ; « Autres solutions (1) »`,
+        verif(`assemblages · doubles cornières · ${fmt} : à V_Ed = 200 kN l'assemblage saisi est « Non conforme » (128 %), sans gros taux en tête ; le résultat s'ouvre sur « À corriger · résistance insuffisante », AVANT les vérifications : la solution conseillée ★ « 4×2 M16 · L150×90×10 » (89 %) puis « avec vos M20 » « 3×2 M20 · L150×150×12 » (100 %), chacune avec « Appliquer » (qui garde le nom de clé)${tel || fmt === 'tab1024' ? ' (44 px au doigt)' : ''}, dans la colonne ; « Autres solutions (1) »`,
           !a5.gros && !!a5.bloc && a5.bloc.rouge && /^Non conforme · 128\s?%$/.test(a5.bloc.etat) && !!a5.corriger && k5.avant && k5.etat === 'résistance insuffisante' && !k5.defauts.length && !a5.predim
-          && k5.sols.length === 2 && k5.sols[0].mot === 'conseillée' && k5.sols[0].etoile && k5.sols[0].nom === '4×2 M16 · L150x90x10' && /^89\s?%$/.test(k5.sols[0].taux)
-          && k5.sols[1].mot === 'avec vos M20' && !k5.sols[1].etoile && k5.sols[1].nom === '3×2 M20 · L150x150x12' && /^100\s?%$/.test(k5.sols[1].taux)
-          && k5.sols.every((x) => x.appliquer.t === 'Appliquer' && x.appliquer.chemin === 'solution' && x.appliquer.valeur === x.nom && x.appliquer.dedans && (!(tel || fmt === 'tab1024') || x.appliquer.h >= 44))
+          // (lot DH, étape 4, P8 — K4.7, le harnais SUIT) le nom s'écrit « L150×90×10 » ; « Appliquer » garde le nom de clé
+          && k5.sols.length === 2 && k5.sols[0].mot === 'conseillée' && k5.sols[0].etoile && k5.sols[0].nom === '4×2 M16 · L150×90×10' && /^89\s?%$/.test(k5.sols[0].taux)
+          && k5.sols[1].mot === 'avec vos M20' && !k5.sols[1].etoile && k5.sols[1].nom === '3×2 M20 · L150×150×12' && /^100\s?%$/.test(k5.sols[1].taux)
+          && k5.sols[0].appliquer.valeur === '4×2 M16 · L150x90x10' && k5.sols[1].appliquer.valeur === '3×2 M20 · L150x150x12'
+          && k5.sols.every((x) => x.appliquer.t === 'Appliquer' && x.appliquer.chemin === 'solution' && x.appliquer.dedans && (!(tel || fmt === 'tab1024') || x.appliquer.h >= 44))
           && k5.autres === 'Autres solutions (1)', JSON.stringify({ bloc: a5.bloc, corriger: a5.corriger }).slice(0, 900));
-        verif(`assemblages · doubles cornières · ${fmt} : « Autres solutions » ouvre les « Solutions vérifiées » — une par diamètre qui convient, sans plage : « 4×2 M16 · L150x90x10 » (16 boulons, 89 %, conseillée ★), « 4×2 M12 · L100x100x8 » (24 boulons, 76 %) et « 3×2 M20 · L150x150x12 » (12 boulons, 100 %)`,
+        // (lot DH, étape 4, P8 — K4.7, le harnais SUIT) les désignations écrites « L150×90×10 »
+        verif(`assemblages · doubles cornières · ${fmt} : « Autres solutions » ouvre les « Solutions vérifiées » — une par diamètre qui convient, sans plage : « 4×2 M16 · L150×90×10 » (16 boulons, 89 %, conseillée ★), « 4×2 M12 · L100×100×8 » (24 boulons, 76 %) et « 3×2 M20 · L150×150×12 » (12 boulons, 100 %)`,
           s1.titre === 'Solutions vérifiées' && /efforts, profilés et niveaux gardés$/.test(s1.sous) && s1.rows.length === 3
-          && s1.rows[0].nom === '4×2 M16 · L150x90x10' && s1.rows[0].boulons === '16' && /^89\s?%$/.test(s1.rows[0].taux) && s1.rows[0].niveau === 'p' && s1.rows[0].etoile
-          && s1.rows[1].nom === '4×2 M12 · L100x100x8' && s1.rows[1].boulons === '24' && /^76\s?%$/.test(s1.rows[1].taux) && !s1.rows[1].etoile
-          && s1.rows[2].nom === '3×2 M20 · L150x150x12' && s1.rows[2].boulons === '12' && /^100\s?%$/.test(s1.rows[2].taux) && !s1.rows[2].etoile && !s1.aucune
-          && /au-dessus du taux cible$/.test(s1.rows[2].detail) && /^groupe S 4 × 2 · groupe P 4 × 1 par cornière · M16 8\.8 · 2 L150x90x10/.test(s1.rows[0].detail),
+          && s1.rows[0].nom === '4×2 M16 · L150×90×10' && s1.rows[0].boulons === '16' && /^89\s?%$/.test(s1.rows[0].taux) && s1.rows[0].niveau === 'p' && s1.rows[0].etoile
+          && s1.rows[1].nom === '4×2 M12 · L100×100×8' && s1.rows[1].boulons === '24' && /^76\s?%$/.test(s1.rows[1].taux) && !s1.rows[1].etoile
+          && s1.rows[2].nom === '3×2 M20 · L150×150×12' && s1.rows[2].boulons === '12' && /^100\s?%$/.test(s1.rows[2].taux) && !s1.rows[2].etoile && !s1.aucune
+          && /au-dessus du taux cible$/.test(s1.rows[2].detail) && /^groupe S 4 × 2 · groupe P 4 × 1 par cornière · M16 8\.8 · 2 L150×90×10/.test(s1.rows[0].detail),
           JSON.stringify({ s1 }).slice(0, 900));
         verif(`assemblages · doubles cornières · ${fmt} : la fenêtre des solutions est dans l'écran, chaque nom se lit en entier sur UNE ligne, chaque ligne est dans la fenêtre${tel || fmt === 'tab1024' ? ', haute de 40 px au moins au doigt' : ''}`,
           s1.boite && s1.rows.every((x) => x.entier && x.dedans && (!s1.doigt || x.h >= 40)) && s1.doigt === (tel || fmt === 'tab1024'), JSON.stringify(s1).slice(0, 700));
@@ -5517,8 +5520,8 @@ const principal = async () => {
         const apres = await pg.evaluate(() => { const v = (k) => { const e = document.querySelector(`#donnees [data-chemin="v/${k}"]`); return e ? e.value : null; };
           const seg = (k) => { const e = document.querySelector(`#donnees button.on[data-chemin="v/${k}"]`); return e ? e.dataset.valeur : null; };
           return { V: v('V_Ed'), n1S: v('n1S_u'), n2S: seg('n2S_u'), n2P: seg('n2P_u'), d_nt: v('d_nt'), z_C: v('z_C'), ouvert: !!document.querySelector('.flyout.on.picker') }; });
-        verif(`assemblages · doubles cornières · ${fmt} : « Appliquer » recopie la solution conseillée — « Conforme », 89 %, le bloc « À corriger » a disparu, le « Prédimensionnement » est revenu sous les vérifications ; quatre rangées sur deux files (groupe S), des M16 et des L150x90x10 ; l'effort (200 kN), le grugeage et le niveau n'ont pas bougé`,
-          !!a6.bloc && /^Conforme · 89\s?%$/.test(a6.bloc.etat) && a6.bloc.vert && !a6.corriger && a6.predim && !a6.gros && /M16/.test(a6.texte) && /L150x90x10/.test(a6.texte)
+        verif(`assemblages · doubles cornières · ${fmt} : « Appliquer » recopie la solution conseillée — « Conforme », 89 %, le bloc « À corriger » a disparu, le « Prédimensionnement » est revenu sous les vérifications ; quatre rangées sur deux files (groupe S), des M16 et des L150×90×10 ; l'effort (200 kN), le grugeage et le niveau n'ont pas bougé`,
+          !!a6.bloc && /^Conforme · 89\s?%$/.test(a6.bloc.etat) && a6.bloc.vert && !a6.corriger && a6.predim && !a6.gros && /M16/.test(a6.texte) && /L150×90×10/.test(a6.texte)
           && apres.V === '200' && apres.n1S === '4' && apres.n2S === '2' && apres.n2P === '1' && apres.d_nt === '50' && apres.z_C === '50' && !apres.ouvert, JSON.stringify({ bloc: a6.bloc, apres }));
         await onglet('resultat');
         await pg.screenshot({ path: path.join(OUT, `site_assemblages_solution_recopiee_${fmt}.png`) });
@@ -5855,8 +5858,9 @@ const principal = async () => {
         verif(`assemblages · éclisses · ${fmt} : la vue « Efforts » dessine la combinaison la plus chargée — « ELU 1 · gravitaire · M = 22,88 kN·m · V = 88,0 kN · N = 0,0 kN », chaque semelle (compression et traction de 89,0 kN, 22,3 kN par boulon), le boulon d'âme le plus chargé (35,2 kN) ; entière dans la toile, sans cible (un résultat, pas une saisie)`,
           jf.dedans && /ELU 1 · gravitaire · M = 22,88 kN·m · V = 88,0 kN · N = 0,0 kN/.test(jf.texte) && /compression 89,0 kN · 22,3 kN par boulon/.test(jf.texte)
           && /traction 89,0 kN · 22,3 kN par boulon/.test(jf.texte) && /35,2 kN/.test(jf.texte) && jf.cotes + jf.clics === 0 && !jf.pk && !jf.champs, JSON.stringify(jf).slice(0, 700));
-        verif(`assemblages · éclisses · ${fmt} : « Efforts dessinés » sur « ELU 2 · soulèvement » : la vue reste « Efforts » et suit — « M = -12,00 kN·m · V = -35,0 kN », les semelles à 46,7 kN (11,7 kN par boulon), le boulon d'âme le plus chargé à 14,6 kN`,
-          jg.dedans && /ELU 2 · soulèvement · M = -12,00 kN·m · V = -35,0 kN · N = 0,0 kN/.test(jg.texte) && /traction 46,7 kN · 11,7 kN par boulon/.test(jg.texte)
+        // (lot DH, étape 4, P8 — T2, le harnais SUIT) le signe moins « − » des efforts négatifs
+        verif(`assemblages · éclisses · ${fmt} : « Efforts dessinés » sur « ELU 2 · soulèvement » : la vue reste « Efforts » et suit — « M = −12,00 kN·m · V = −35,0 kN », les semelles à 46,7 kN (11,7 kN par boulon), le boulon d'âme le plus chargé à 14,6 kN`,
+          jg.dedans && /ELU 2 · soulèvement · M = −12,00 kN·m · V = −35,0 kN · N = 0,0 kN/.test(jg.texte) && /traction 46,7 kN · 11,7 kN par boulon/.test(jg.texte)
           && /compression 46,7 kN · 11,7 kN par boulon/.test(jg.texte) && /14,6 kN/.test(jg.texte) && !/ELU 1 · gravitaire/.test(jg.texte), JSON.stringify(jg).slice(0, 700));
         // le dessin se manipule : une cote se tape, « + » ajoute une rangée de semelle, le couvre-joint mène à son champ
         await pg.click('#vues [data-vue="elevation"]');

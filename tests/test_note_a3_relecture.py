@@ -663,9 +663,10 @@ def stabilite_na3(R, c, fyn):
     return out + ([TexteD("Domaine : " + R.val_N)] if R.val_N == BR.DOMAINE_VALIDE else [])
 
 
-def reduction_na3(V, vpl_sym, vpl, rho, nom="ρ"):
-    """La réduction telle que NA3 l'écrivait : « ρ » seul sur sa ligne avec « = 1 »."""
-    out = REDUCTION(V, vpl_sym, vpl, rho, nom)
+def reduction_na3(V, vpl_sym, vpl, rho, nom="ρ", saisie=None):
+    """La réduction telle que NA3 l'écrivait : « ρ » seul sur sa ligne avec « = 1 ». (Lot DH, étape 4, R10 : la brique
+    reçoit l'effort saisi, ``saisie``, pour écrire VEd tel que saisi — la mutation le lui passe.)"""
+    out = REDUCTION(V, vpl_sym, vpl, rho, nom, saisie=saisie)
     if len(out) == 2:
         out[1] = TexteD(out[1].texte.split(" : ")[0] + " : pas de réduction")
         out.append(BR.valeur(nom, rho, "", 0))

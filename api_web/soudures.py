@@ -166,7 +166,7 @@ def normaliser(etat: Dict) -> Dict:
         raise ValueError("note de soudures abîmée : un cas illisible")
     actif = etat.get("actif", 0)
     if not (isinstance(actif, int) and not isinstance(actif, bool)) and not (isinstance(actif, str) and re.fullmatch(r"-?\d+", actif)):
-        raise ValueError(f"note de soudures abîmée : cas ouvert illisible ({actif!r})")
+        raise ValueError(f"note de soudures abîmée : cas ouvert illisible (« {_lu(actif)} »)")
     for c in etat["cas"]:
         for k in ("params", "efforts", "methode"):
             if k in c and not isinstance(c[k], dict):
@@ -223,13 +223,13 @@ def controler_cas(cas: Dict) -> None:
     if not _est_nombre(m.get("g")) or float(m["g"]) not in G_OPTIONS:
         refus(f"g = {_lu(m.get('g'))} N/kg : l'écran ne propose que 9,81 ou 10")
     if not isinstance(m.get("plafond_compression", False), bool):
-        refus(f"plafond en compression : {m.get('plafond_compression')!r} (oui ou non)")
+        refus(f"plafond en compression : « {_lu(m.get('plafond_compression'))} » (oui ou non)")
     for k in ("gamma_M2", "k", "gamma_F"):
         if not _est_nombre(m.get(k)) or m[k] < MINIMUMS[("methode", k)]:
             refus(f"{k} = {_lu(m.get(k))} : au moins {C.nb(MINIMUMS[('methode', k)])}")
     for k in NUMERIQUES[cfg]:
         if not _est_nombre(p.get(k)):
-            refus(f"{k} = {p.get(k)!r} : un nombre entre −{C.fr(BORNE, 0)} et {C.fr(BORNE, 0)} attendu")
+            refus(f"{k} = « {_lu(p.get(k))} » : un nombre entre −{C.fr(BORNE, 0)} et {C.fr(BORNE, 0)} attendu")
         mini = MINIMUMS.get(("params", k))
         if mini is not None and p[k] < mini:
             refus(f"{k} = {C.nb(p[k])} mm : au moins {C.nb(mini)} mm")
@@ -262,7 +262,7 @@ def controler_cas(cas: Dict) -> None:
         refus(f"côtés : {p.get('cotes')}")
     for k, _, _, _ in CF.EFFORTS[cfg]:
         if not _est_nombre(cas["efforts"].get(k, 0.0)):
-            refus(f"effort {k} = {cas['efforts'].get(k)!r} : un nombre entre −{C.fr(BORNE, 0)} et {C.fr(BORNE, 0)} attendu")
+            refus(f"effort {k} = « {_lu(cas['efforts'].get(k))} » : un nombre entre −{C.fr(BORNE, 0)} et {C.fr(BORNE, 0)} attendu")
     if cfg == "C8":
         els = p.get("elements") if "elements" in p else p.get("cordons")
         if not isinstance(els, list):
@@ -275,7 +275,7 @@ def controler_cas(cas: Dict) -> None:
                 refus(f"cordon « {nom} » : côté {_lu(el.get('cote'))} (+1 ou −1)")
             for k in COORDS_SEGMENT + COORDS_ARC + ("a",):
                 if el.get(k) is not None and not _est_nombre(el[k]):
-                    refus(f"cordon « {nom} » : {k} = {el[k]!r} n'est pas un nombre lisible")
+                    refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » n'est pas un nombre lisible")
             if _est_nombre(el.get("a")) and el["a"] < MINIMUMS[("element", "a")]:
                 refus(f"cordon « {nom} » : gorge {C.nb(el['a'])} mm (au moins 1 mm)")
             tr = el.get("troncons") or {}
@@ -288,7 +288,7 @@ def controler_cas(cas: Dict) -> None:
                 refus(f"passe « {lab} » : tronçons {_lu(tr)} (n entier de 0 à {N_TRONCONS_MAX}, l ≥ 1 mm)")
         for k in ("tA", "tB", "t_min"):
             if p.get(k) is not None and not (_est_nombre(p[k]) and p[k] >= 0):
-                refus(f"{k} = {p[k]!r} : une épaisseur positive (mm) attendue")
+                refus(f"{k} = « {_lu(p[k])} » : une épaisseur positive (mm) attendue")
         for k in ("produit_A", "produit_B"):
             if p.get(k) is not None and p[k] not in MA.PRODUITS:
                 refus(f"{k} : « {p[k]} » ({', '.join(MA.PRODUITS)})")
@@ -318,25 +318,25 @@ def controler_v2(el: Dict, refus, nom: str) -> None:
     nombres (t, longueur, balayage)."""
     for k in ("actif", "retours"):
         if k in el and not isinstance(el[k], bool):
-            refus(f"cordon « {nom} » : {k} = {el[k]!r} (oui ou non)")
+            refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » (oui ou non)")
     for k in LB.TEXTES_V2:
         if el.get(k) is not None and not (isinstance(el[k], str) and len(el[k]) <= 80):
-            refus(f"cordon « {nom} » : {k} = {el[k]!r} (un texte court)")
+            refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » (un texte court)")
     if el.get("soudure") is not None and el["soudure"] not in LB.SOUDURES:
         refus(f"cordon « {nom} » : soudure « {el['soudure']} » ({', '.join(LB.SOUDURES)})")
     for k in ("t", "longueur", "balayage"):
         if el.get(k) is not None and not _est_nombre(el[k]):
-            refus(f"cordon « {nom} » : {k} = {el[k]!r} n'est pas un nombre lisible")
+            refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » n'est pas un nombre lisible")
     # (04/12/2026) un bord soudé sur une partie (``prereglages.porter``) : sa portion (longueur > 0, début et début effectif
     # ≥ 0) et l'arête entière (quatre coordonnées) — ce que l'écran écrit, rien d'autre
     po = el.get("portion")
     if po is not None:
         if not isinstance(po, dict) or set(po) - {"longueur", "debut", "debut_effectif"} or not _est_nombre(po.get("longueur")) or po["longueur"] <= 0 \
                 or any(po.get(k) is not None and (not _est_nombre(po[k]) or po[k] < 0) for k in ("debut", "debut_effectif")):
-            refus(f"cordon « {nom} » : portion soudée illisible ({po!r})")
+            refus(f"cordon « {nom} » : portion soudée illisible (« {_lu(po)} »)")
     ar = el.get("arete")
     if ar is not None and (not isinstance(ar, dict) or set(ar) != {"x1", "y1", "x2", "y2"} or not all(_est_nombre(ar[k]) for k in ar)):
-        refus(f"cordon « {nom} » : arête illisible ({ar!r})")
+        refus(f"cordon « {nom} » : arête illisible (« {_lu(ar)} »)")
 
 
 def _cas(etat: Dict) -> Dict:
@@ -359,7 +359,7 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
     cas = etat["cas"]
     if index is not None and not (isinstance(index, int) and not isinstance(index, bool)) \
             and not (isinstance(index, str) and re.fullmatch(r"-?\d+", index)):
-        raise ValueError(f"cas inconnu : {index!r}")
+        raise ValueError(f"cas inconnu : « {_lu(index)} »")
     if action == "activer":
         etat["actif"] = min(max(0, int(index or 0)), len(cas) - 1)
     elif action == "ajouter":
@@ -370,7 +370,7 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
     elif action == "dupliquer":
         i = etat["actif"] if index is None else int(index)
         if not 0 <= i < len(cas):
-            raise ValueError(f"cas inconnu : {index!r}")
+            raise ValueError(f"cas inconnu : « {_lu(index)} »")
         d = copy.deepcopy(cas[i])
         d["nom"] = f"{d['nom']} (copie)"
         cas.insert(i + 1, d)
@@ -378,7 +378,7 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
     elif action == "supprimer" and len(cas) > 1:
         i = int(index or 0)
         if not 0 <= i < len(cas):                       # ramené dans la liste, « 99 » supprimerait le dernier cas
-            raise ValueError(f"cas inconnu : {index!r}")
+            raise ValueError(f"cas inconnu : « {_lu(index)} »")
         del cas[i]
         if i == etat["actif"]:
             etat["actif"] = max(0, etat["actif"] - 1)          # comme l'écran Streamlit : le cas d'avant
@@ -1924,7 +1924,7 @@ def controler_ecran(cas: Dict) -> None:
         raise ValueError(f"{cas.get('nom')} : réglages de l'écran illisibles")
     for k in ("neuf", "charge_absente"):
         if k in ec and not isinstance(ec[k], bool):
-            raise ValueError(f"{cas.get('nom')} : {k} = {ec[k]!r} (oui ou non)")
+            raise ValueError(f"{cas.get('nom')} : {k} = « {_lu(ec[k])} » (oui ou non)")
     v = ec.get("vue")
     if v is not None and (not isinstance(v, dict) or v.get("piece", "ame") not in ("ame", "plat") or v.get("observateur", "+z") not in ("+z", "-z")):
         raise ValueError(f"{cas.get('nom')} : réglages de la vue des efforts illisibles")

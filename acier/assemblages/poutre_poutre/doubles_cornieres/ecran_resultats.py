@@ -28,6 +28,8 @@ from .benchmark import SRC, NOCOVER, BENCH
 from .methode import METHODE
 from .ecran_saisie import D, PREFIXE, K, LIBELLE, AIDES
 from .schemas import CLE_PAR_COTE
+from acier.assemblages import ed_saisi as ES
+from acier.profiles.designation import ecrite
 
 ONGLETS = ("Vérifications", "Prédim", "Note", "Benchmark", "Méthode")
 NIVEAUX_ECRAN = ("Vue simple", "Édition", "Cotations complètes")
@@ -58,8 +60,8 @@ def bandeau(R):
     bloc_statut_ligne("warn" if a_verif else ("ok" if ok else "nok"), titre, comp,
                       [(nom, eta, okg) for nom, eta, okg, _ in synthese.taux_par_element(R)])
     if R.pred:
-        bloc_alerte("Mode prédimensionnement : " + R.boulon + ", " + js_str(R.n1_S) + " rangées, " + R.corn_txt
-                    + ", hc = " + F(R.L_C, 0) + " mm. " + R.pd.msg, False)
+        bloc_alerte("Mode prédimensionnement : " + R.boulon + ", " + js_str(R.n1_S) + " rangées, " + ecrite(R.corn_txt)
+                    + ", hc = " + ES.saisie(R.L_C, 0) + " mm. " + R.pd.msg, False)
 
 
 # ------------------------------------------------------------------ alertes
@@ -266,7 +268,7 @@ def _tableau_33(R):
         if not R.dist:
             st.caption("Sans objet (aucun boulon).")
             return
-        lignes = [[x.lab, F(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
+        lignes = [[x.lab, ES.nombre(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
                   for x in R.dist]
         st.markdown(tableau_html(["Distance", "Valeur", "Min", "Max", ""], lignes, droite=(1, 2, 3),
                                  largeurs=[None, "10%", "10%", "10%", "10%"]), unsafe_allow_html=True)
@@ -282,9 +284,9 @@ def _tableau_33(R):
 
 
 def _parametres_retenus(R):
-    g = [["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm"],
-         ["Cornières", R.corn_txt + " – aile A " + F(R.b_A, 0) + ", aile B " + F(R.b_B, 0) + ", tc " + F(R.t_C, 0) + ", rc " + F(R.r_C, 0) + " mm"],
-         ["Hauteur des cornières hc", F(R.L_C, 0) + " mm" + ("" if R.rec_L else " (hc < 0,6·h : recommandation MSB Part 5 §4.1 non respectée)")],
+    g = [["Boulon retenu", R.boulon + " – d0 = " + ES.saisie(R.d_0, 0) + " mm"],
+         ["Cornières", ecrite(R.corn_txt) + " – aile A " + ES.saisie(R.b_A, 0) + ", aile B " + ES.saisie(R.b_B, 0) + ", tc " + ES.saisie(R.t_C, 0) + ", rc " + ES.saisie(R.r_C, 0) + " mm"],
+         ["Hauteur des cornières hc", ES.saisie(R.L_C, 0) + " mm" + ("" if R.rec_L else " (hc < 0,6·h : recommandation MSB Part 5 §4.1 non respectée)")],
          ["Excentricité z : face de l'âme porteuse → centre du groupe S " + ("" if R.bolt_S else "(cordons)"), F(R.zeff, 1) + " mm"],
          ["Moment d'excentricité MS = VEd·z + |MEd|", F(R.M_S, 2) + " kNm"],
          ["Modèle du groupe S", R.mod_S], ["Modèle du groupe P", R.mod_P],
@@ -293,7 +295,7 @@ def _parametres_retenus(R):
          ["Entraxe p3 entre les files des deux cornières", F(R.p_3, 1) + " mm"],
          ["Pince e1,b dans l'âme secondaire", F(R.e1b_S, 1) + " mm"],
          ["Pinces e2 : aile B / aile A", F(R.e2a_S, 1) + " / " + F(R.e2a_P, 1) + " mm"],
-         ["Pinces basses e1 : groupe S / groupe P", F(R.e1bot_S, 1) + " / " + F(R.e1bot_P, 1) + " mm"]]
+         ["Pinces basses e1 : groupe S / groupe P", ES.nombre(R.e1bot_S, 1) + " / " + ES.nombre(R.e1bot_P, 1) + " mm"]]
     # titre court (charte §10) ; « et excentricités » : les lignes z, MS et MP le disent
     with st.expander("Paramètres retenus"):
         st.markdown(tableau_md(["Paramètre", "Valeur"], g))

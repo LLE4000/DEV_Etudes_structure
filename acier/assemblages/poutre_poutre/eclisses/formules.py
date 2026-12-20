@@ -9,6 +9,7 @@ résultat du moteur — un test le rejoue sur toutes les lignes de tous les cas.
 from dataclasses import dataclass
 
 from acier.formats import F, pct
+from acier.assemblages import ed_saisi as ES
 from ..doubles_cornieres import formules as KIT
 
 Sub, verifier = KIT.Sub, KIT.verifier
@@ -51,8 +52,9 @@ def lignes(R, c):
     if not c.active:
         return L
     if not (L and L[-1] and L[-1][-1].nom == "η"):
-        L.append([Sub("η", "Ed/Rd", dict(Ed=("Ed", c.Ed, 3 if c.unit == "-" else 2), Rd=("Rd", c.Rd, 3 if c.unit == "-" else 2)),
-                      c.eta, "", -1)])
+        # (lot DH, étape 4, R10) l'Ed que le moteur nomme saisi s'écrit tel que saisi (``ES.decimales``)
+        nd = 3 if c.unit == "-" else 2
+        L.append([Sub("η", "Ed/Rd", dict(Ed=("Ed", c.Ed, ES.decimales(c, nd)), Rd=("Rd", c.Rd, nd)), c.eta, "", -1)])
     return L
 
 
@@ -70,5 +72,5 @@ def textes(R, c):
     if c.vals:
         out.append(c.vals)
     out += [" ; ".join(rendre(s) for s in ligne if s.nom != "η") for ligne in lignes(R, c)]
-    out.append("η = " + F(c.Ed, nd) + un + " / " + F(c.Rd, nd) + un + " = " + pct(c.eta, 1) + (" ≤ 100 %" if c.ok else " > 100 %"))
+    out.append("η = " + ES.ed(c, nd) + un + " / " + F(c.Rd, nd) + un + " = " + pct(c.eta, 1) + (" ≤ 100 %" if c.ok else " > 100 %"))
     return [x for x in out if x]

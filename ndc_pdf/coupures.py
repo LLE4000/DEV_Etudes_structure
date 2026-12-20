@@ -21,6 +21,11 @@ ON NE COUPE JAMAIS, à une espace ordinaire :
     note sans les taux, « = 0,9 × 360/1,25 »), ou un vecteur (« e = (−0,9996 ; 0,0287 ; 0) ») — constat de relecture
     du 18/12/2026 : la note sans les taux écrit un rapport repris par son quotient (K2.5), et « npl = » finissait de
     nouveau la ligne, la valeur sur la suivante (le défaut (3) du propriétaire) ;
+    (R11, lot DH, étape 4 — décision du chef de lot du 19/12/2026, reliquat 47) une CHAÎNE d'égalités qui finit par une
+    valeur se tient comme une valeur : après « = », « symbole = valeur » (« My,R = » ⏎ « Mz = 0 kNm » de la note des
+    soudures, la forme du défaut (3) du propriétaire) — la coupure se fait avant le premier membre de la chaîne ; un
+    symbole est un mot qui porte une lettre et aucun opérateur (« Mz », « My,R », « T ») : une formule (« Fv,Ed/Fv,Rd »)
+    n'en est pas un ;
  2. après une relation (≤ ≥ < > ≈ ≠ →) : elle ne finit jamais une ligne, elle ouvre la suivante (D3) ;
  3. avant « = » : le symbole reste avec son égalité (texte courant et cases ; pas les substitutions, D2) ;
  4. entre un nombre et le mot qui le suit, unité ou chose comptée (« 450 mm », « 100 kg/(mm·cm) », « 3 tronçons ») ;
@@ -57,6 +62,7 @@ Bibliothèque standard seule (le paquet des notes, ``note.zip``, la porte au nav
 """
 import re
 
+MOTIF_CHAINE = "après « = » devant une chaîne d'égalités qui finit par une valeur (R11)"
 FIN, TETE = "fin", "tête"                 # la place de × + − : le signe FINIT la ligne / il ouvre (la TÊTE de) la suivante
 
 RELATIONS = frozenset("≤≥<>≈≠→")
@@ -133,6 +139,24 @@ def est_expression_numerique(mots, k):
     return True
 
 
+_OPERATEURS_SYMBOLE = frozenset("×·/+−*^()[]=<>≤≥≈≠→;:")
+
+
+def est_symbole(t):
+    """(R11) Un SYMBOLE écrit seul : un mot qui porte une lettre et aucun opérateur ni parenthèse (« Mz », « My,R », « T »,
+    « Fv,Ed ») — une formule (« Fv,Ed/Fv,Rd », « 3·E·I ») n'en est pas un."""
+    return bool(t) and any(c.isalpha() for c in t) and not any(c in _OPERATEURS_SYMBOLE for c in t)
+
+
+def est_chaine_valeur(mots, k):
+    """(R11) ``mots[k:]`` commence-t-il par une CHAÎNE d'égalités qui finit par une valeur — un symbole, « = », puis une
+    valeur (``est_valeur``), une valeur écrite par son calcul (``est_expression_numerique``) ou une autre chaîne :
+    « Mz = 0 kNm », « Mz,R = T = 0 kNm » ?"""
+    if k + 2 >= len(mots) or mots[k + 1] != "=" or not est_symbole(mots[k]):
+        return False
+    return est_valeur(mots, k + 2) or est_expression_numerique(mots, k + 2) or est_chaine_valeur(mots, k + 2)
+
+
 def est_mot(t):
     """Un MOT (une unité, une chose comptée) : il commence par une lettre, µ, °, % ou ‰."""
     return bool(t) and (t[0].isalpha() or t[0] in "µ°%‰")
@@ -175,6 +199,8 @@ def motif(mots, i, convention=FIN):
     a, b = mots[i], mots[i + 1]
     if _egal_en_fin(a) and (est_valeur(mots, i + 1) or est_expression_numerique(mots, i + 1)):
         return "après « = » devant une valeur"
+    if _egal_en_fin(a) and est_chaine_valeur(mots, i + 1):
+        return MOTIF_CHAINE
     if a[-1:] in RELATIONS:
         return "après une relation (elle ouvre la ligne suivante)"
     if b[:1] == "=":

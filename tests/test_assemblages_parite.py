@@ -35,7 +35,7 @@ sys.path.insert(0, RACINE)
 
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur, benchmark  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres.parite import (  # noqa: E402
-    instantane, comparer, materiau_du_corrige)
+    instantane, comparer, materiau_du_corrige, lu_par_le_site)
 
 OK, KO = [], []
 
@@ -54,8 +54,10 @@ CORRIGE = materiau_du_corrige(REF)          # le matériau du corrigé (écart n
 # ================================================================
 print("=== 1. Les 31 cas du corrigé ===")
 total = 0
+# (lot DH, étape 4, P8 — K2.6, le contrôle SUIT) le corrigé est lu avec les écarts NOMMÉS du vocabulaire
+# (``parite.lu_par_le_site`` : « vérifiée par l'outil » → « vérifiée par la méthode »…), et seulement eux
 for cas in REF["cas"]:
-    attendu = cas["attendu"]
+    attendu = lu_par_le_site(cas["attendu"])
     try:
         R = moteur.compute(cas["inputs"], CORRIGE)
         obtenu = instantane(R, lignes_predim="lignes" in attendu["predim"])
@@ -112,8 +114,29 @@ chk("56 lignes de prédimensionnement (8 boulons × 7 nombres de rangées)",
 chk("le catalogue des vérifications (libellé, unité, référence, nature, formule, "
     "essentielle) est celui du corrigé",
     [(c.key, c.grp, c.label, c.unit, c.ref, c.nat, c.formula, c.ess) for c in R0.checks]
-    == [(c["key"], c["groupe"], c["libelle"], c["unite"], c["reference"], c["nature"],
+    == [(c["key"], c["groupe"], c["libelle"], c["unite"], lu_par_le_site(c["reference"]), c["nature"],
          c["formule"], c["essentielle"]) for c in REF["catalogue_verifications"]])
+# les écarts nommés ne touchent que des CHAÎNES, et seulement par leurs mots : le corrigé lu garde chaque nombre
+_lu = lu_par_le_site(REF["cas"])
+_ch = []
+
+
+def _chaines(a, b):
+    if isinstance(a, dict):
+        for k in a:
+            _chaines(a[k], b[k])
+    elif isinstance(a, list):
+        for x, y in zip(a, b):
+            _chaines(x, y)
+    elif a != b:
+        _ch.append((a, b))
+
+
+_chaines(REF["cas"], _lu)
+chk(f"les écarts nommés du vocabulaire (K2.6, T2) ne changent que des chaînes, par « l'outil » → « la méthode » et "
+    f"« -n » → « −n » ({len(_ch)} chaînes du corrigé)",
+    bool(_ch) and all(isinstance(a, str) and a.replace("l'outil", "la méthode").replace("-", "\u2212") == b.replace("-", "\u2212")
+                      and a.count("-") - b.count("-") == b.count("\u2212") - a.count("\u2212") for a, b in _ch), _ch[:2])
 chk("valeurs par défaut : les 84 clés du corrigé",
     moteur.defaults() == REF["valeurs_par_defaut"])
 

@@ -32,6 +32,7 @@ from ..notation import LEGENDE_REFERENCES, ligne_alerte, ref_courte, NOTATIONS_M
 from ....poutre_poutre.plat_ame import note as _np
 from ....poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
 from ....poutre_poutre.doubles_cornieres.rapport import peindre
+from acier.assemblages import ed_saisi as ES
 
 A4L = landscape(A4)
 M = _np.M
@@ -55,11 +56,11 @@ def lignes_entete(R):
           + "    |    Massif " + nb(N(u.bc_u)) + "×" + nb(N(u.lc_u)) + "×" + nb(N(u.hc_u)) + " " + str(u.beton))
     l2 = ("Boulons " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " : "
           + ", ".join("(" + F(t["x"], 0) + " ; " + F(t["y"], 0) + ")" for t in R.tiges)
-          + " · " + ancrage_txt(u, True) + " · hef " + F(u.hef, 0)
-          + "    |    Mortier " + F(u.t_g, 0) + " mm    |    Cordons a " + F(u.a_w, 1).replace(",0", ""))
-    l3 = ("NEd " + F(u.N_Ed, 1) + " kN    |    Mx,Ed " + F(u.Mx_Ed, 1) + " kNm    |    My,Ed " + F(u.My_Ed, 1)
-          + " kNm    |    Vx,Ed " + F(u.Vx_Ed, 1) + " kN    |    Vy,Ed " + F(u.Vy_Ed, 1) + " kN"
-          + ("    |    TEd " + F(u.T_Ed, 2) + " kNm" if N(u.T_Ed) else "")
+          + " · " + ancrage_txt(u, True) + " · hef " + ES.saisie(u.hef, 0)
+          + "    |    Mortier " + ES.saisie(u.t_g, 0) + " mm    |    Cordons a " + ES.saisie(u.a_w, 1).replace(",0", ""))
+    l3 = ("NEd " + ES.saisie(u.N_Ed, 1) + " kN    |    Mx,Ed " + ES.saisie(u.Mx_Ed, 1) + " kNm    |    My,Ed " + ES.saisie(u.My_Ed, 1)
+          + " kNm    |    Vx,Ed " + ES.saisie(u.Vx_Ed, 1) + " kN    |    Vy,Ed " + ES.saisie(u.Vy_Ed, 1) + " kN"
+          + ("    |    TEd " + ES.saisie(u.T_Ed, 2) + " kNm" if N(u.T_Ed) else "")
           + ("    |    en (" + F(R.xN, 0) + " ; " + F(R.yN, 0) + ")" if abs(R.xN) + abs(R.yN) > 1e-9 else ""))
     return l1, l2, l3
 
@@ -88,8 +89,8 @@ def segments_hypotheses(R):
             "bras m à l'appui, cordon " + F(R.cord, 1) + " mm déduit",
             "leff ≤ L/2 + m",
             "tiges, appui : information",
-            "γM0 " + F(N(u.g_M0), 2) + " (ANB) · γM2 " + F(N(u.g_M2), 2) + " · γc " + F(N(u.g_c), 2)
-            + " (αcc " + F(N(u.a_cc), 2) + ")"]
+            "γM0 " + ES.saisie(N(u.g_M0), 2) + " (ANB) · γM2 " + ES.saisie(N(u.g_M2), 2) + " · γc " + ES.saisie(N(u.g_c), 2)
+            + " (αcc " + ES.saisie(N(u.a_cc), 2) + ")"]
 
 
 def lignes_hypotheses(R):
@@ -227,7 +228,7 @@ class Note(_np.Note):
                             + F(pb["t_b"], 1) + " mm")])
         lignes.append([("lab", "Épaisseur requise", "gov"),
                        ("lab", "max(tT " + mm(P["t_T"]) + " ; tS " + mm(P["t_S"]) + " ; tc " + mm(P["t_c"]) + " ; tb "
-                        + mm(P["t_b"]) + ") = " + mm(P["t_req"]) + " mm pour tp = " + F(u.tp_u, 0) + " mm ("
+                        + mm(P["t_b"]) + ") = " + mm(P["t_req"]) + " mm pour tp = " + ES.saisie(u.tp_u, 0) + " mm ("
                         + pct(R.ck["tpq"].eta, 0) + ") — répartition recalculée à chaque épaisseur", "gov")])
         self.table(d, fr, "LE CALCUL À LA MAIN", cols, lignes)
 
@@ -275,7 +276,7 @@ class Note(_np.Note):
         tete = ("PLATINE À VÉRIFIER — " + R.a_verifier + " — " if a_verif
                 else ("PLATINE VÉRIFIÉE" if R.verified else "PLATINE NON VÉRIFIÉE") + " (calcul manuel) : ")
         txt = (tete + "épaisseur requise " + req
-               + " mm" + (" ≤ " if R.verified else " > ") + "tp = " + F(R.u.tp_u, 0) + " mm, " + selon
+               + " mm" + (" ≤ " if R.verified else " > ") + "tp = " + ES.saisie(R.u.tp_u, 0) + " mm, " + selon
                + " et Tableau 3.4 " + self.NORME + " — tiges (acier) et appui en information ; béton d'ancrage "
                "non vérifié ici, à justifier à part" + (" ; sous réserve des points signalés." if R.verified
                                                         and (R.reserve or R.alerts) and not a_verif else "."))
@@ -312,7 +313,7 @@ class PlanPrincipeMan(PlanPrincipe):
         # que la vue en plan montre déjà, passe APRÈS la visserie (saisie) : si la 2e ligne est trop longue, c'est
         # lui qui se coupe.
         fix = ("Boulons " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " – trous Ø" + F(R.d0, 0)
-               + " · " + ancrage_txt(u, True) + " · hef " + F(u.hef, 0))
+               + " · " + ancrage_txt(u, True) + " · hef " + ES.saisie(u.hef, 0))
         vis = ("par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
                + " · perçages cotés depuis les bords")
         # Le rédacteur saisi (id_red) est porté au cartouche — un champ saisi et jamais lu était un
@@ -325,7 +326,7 @@ class PlanPrincipeMan(PlanPrincipe):
                  ("ÉLÉMENTS SOUDÉS", elems, raid, 0.20),
                  ("PLATINE · MASSIF", nb(N(u.bp_u)) + "×" + nb(N(u.lp_u)) + "×" + nb(N(u.tp_u)) + " " + str(u.nu_pl),
                   "massif " + nb(N(u.bc_u)) + "×" + nb(N(u.lc_u)) + "×" + nb(N(u.hc_u)) + " " + str(u.beton)
-                  + " · mortier " + F(u.t_g, 0) + " · a " + F(u.a_w, 1).replace(",0", ""), 0.19),
+                  + " · mortier " + ES.saisie(u.t_g, 0) + " · a " + ES.saisie(u.a_w, 1).replace(",0", ""), 0.19),
                  ("BOULONS", fix, vis, 0.225),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
