@@ -65,9 +65,12 @@ _REPERES = [
     ("repère interne « l'outil »", re.compile(r"\bl['’]outil\b", re.I)),
     ("repère interne « l'application »", re.compile(r"\bl['’]application\b", re.I)),
     ("repère interne : chemin de fichier", re.compile(r"(?<![\w/])[\w-]+(?:/[\w-]+)+\.py\b")),
-    # (lot DH, étape 4, P8 — constat C21) « feuille P8 » nomme la feuille du classeur comme « classeur P8 »
+    # (lot DH, étape 4, P8 — constat C21) « feuille P8 » nomme la feuille du classeur comme « classeur P8 » ; ni le papier
+    # (« feuille A3 »), ni la feuille d'une nuance (« la feuille S355 du classeur du déversement » : ses mots dans la note
+    # du choix de profilé, décision du 17/12/2026, K2.4) — la batterie de P8 a trouvé le motif trop large
     ("repère interne : cellule de classeur",
-     re.compile(r"\bclasseur(?:\s+[A-Z]{1,3}\d{1,5})+\b|\bcellules?\s+[A-Z]{1,3}\d{1,5}\b|\bfeuilles?\s+[A-Z]{1,3}\d{1,5}\b")),
+     re.compile(r"\bclasseur(?:\s+[A-Z]{1,3}\d{1,5})+\b|\bcellules?\s+[A-Z]{1,3}\d{1,5}\b"
+                r"|\bfeuilles?\s+(?!A\d\b|S\d{3}\b)[A-Z]{1,3}\d{1,5}\b")),
     # (constat de relecture du 18/12/2026 : le choix de profilé écrivait « (DÉCISION BUREAU n° 4 : § 6.3.2.3 décide) »,
     #  « Pour information (décision du bureau n° 3, non retenue) » ; un refus des soudures, « l'écran Streamlit » — la
     #  décision s'écrit dans la doc du module, jamais à l'écran ni dans une note)
@@ -645,6 +648,8 @@ CAS = [
     ("lu dans le classeur C19", ["repère interne : cellule de classeur"]),
     ("méthode historique (feuille P8 du classeur)", ["repère interne : cellule de classeur"]),
     ("la feuille de calcul jointe", []),
+    ("la feuille S355 du classeur du déversement prenait 157 N/mm²", []),
+    ("imprimée sur une feuille A3", []),
     # (constat de relecture du 18/12/2026) les repères du choix de profilé et des soudures
     ("Pour information (décision du bureau n° 3, non retenue)", ["repère interne « décision du bureau »"]),
     ("selon les décisions bureau du 12/11", ["repère interne « décision du bureau »"]),

@@ -393,6 +393,12 @@ class Feuille:
         """Symbole affiché (notation de l'option)."""
         return self.opt.notation.get(s, s)
 
+    def designation(self, cle):
+        """(lot DH, étape 4, P8 — K4.7) La désignation d'une cornière : écrite par l'écrivain commun (« L100×100×10 »)
+        dans la notation du site ; dans celle du moteur de référence (``notation={}`` : la parité des dessins), sa clé
+        telle quelle, comme le dessin de référence."""
+        return ecrite(cle) if self.opt.notation else cle
+
     def is_hot(self, id_):
         h = self.opt.hl
         return bool(h and h.get("dims") and id_ in h["dims"])
@@ -803,7 +809,7 @@ def elevation(R, opt):
     S.name("B", 0, "Poutre principale" if u.prof_P == PERSO else u.prof_P)
     L = []
     if opt.lvl >= 1 and opt.cartouche:
-        L.append("Cornières : 2 × " + ecrite(R.corn_txt) + " – " + u.nu_C + " – " + S.sym("Lc") + " " + f0(R.L_C) + " mm")
+        L.append("Cornières : 2 × " + S.designation(R.corn_txt) + " – " + u.nu_C + " – " + S.sym("Lc") + " " + f0(R.L_C) + " mm")
         if R.bolt_S or R.bolt_P:
             L.append("Boulons " + R.boulon + " – classe " + u.classe + " – trous d0 " + f0(R.d_0) + " mm"
                      + (" – groupe S : " + js_str(R.n1_S) + " × " + js_str(R.n2_S) if R.bolt_S else "")

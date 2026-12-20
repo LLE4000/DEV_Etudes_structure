@@ -361,11 +361,13 @@ chk("réinitialiser rétablit la visserie par défaut", at.session_state["asm_vi
 at.session_state["asm_id_rep"] = ""
 at.session_state["asm_ui_onglet"] = "Note"; run(at)
 code = "\n".join(str(c.value) for c in at.code)
+# (lot DH, étape 4, P8 — K2.6, K4.7, le contrôle SUIT) le corrigé lu avec les écarts NOMMÉS du site
+from acier.assemblages.poutre_poutre.doubles_cornieres.parite import lu_par_le_site as _lu  # noqa: E402
 chk("onglet Note : le texte essentiel du cas par défaut est celui du corrigé",
-    code.strip() == REF["exports_texte"]["defaut"]["essentiel"].strip())
+    code.strip() == _lu(REF["exports_texte"]["defaut"]["essentiel"], ecrit=True).strip())
 at.checkbox(key="asm_ui_txt_complet").check(); run(at)
 code = "\n".join(str(c.value) for c in at.code)
-chk("version complète identique au corrigé", code.strip() == REF["exports_texte"]["defaut"]["complet"].strip())
+chk("version complète identique au corrigé", code.strip() == _lu(REF["exports_texte"]["defaut"]["complet"], ecrit=True).strip())
 payload = {"version": "x", "values": dict(REF["cas"][6]["inputs"], **{})}
 charge = interface.charger_payload(payload)
 brut = interface.charger_payload(REF["cas"][6]["inputs"])
@@ -379,9 +381,11 @@ chk("« Charger ces données » : BM1 dans l'outil (VEd = 450, hc = 430)",
     float(at.session_state["asm_V_Ed"]) == 450.0 and float(at.session_state["asm_LC_u"]) == 430.0)
 at.session_state["asm_ui_onglet"] = "Méthode"; run(at)
 chk("onglet Méthode : modèle mécanique et sources", "Modèle mécanique" in md(at) and "Sources" in md(at))
-chk("le texte de l'ancien bouton ❔ vit dans Méthode « Ce que l'outil vérifie » ; « Données de bibliothèque » "
+# (lot DH, étape 4, P8 — K2.6, le contrôle SUIT) « Ce que l'outil vérifie » → « Ce que la méthode vérifie »,
+# « Parité prouvée avec l'outil de référence » → « … avec le calcul de référence »
+chk("le texte de l'ancien bouton ❔ vit dans Méthode « Ce que la méthode vérifie » ; « Données de bibliothèque » "
     "reçoit les aides de la nuance et de la cornière",
-    "## Ce que l'outil vérifie" in md(at) and "Parité prouvée avec l'outil de référence" in md(at)
+    "## Ce que la méthode vérifie" in md(at) and "Parité prouvée avec le calcul de référence" in md(at)
     and "### Données de bibliothèque" in md(at) and "« S355 (fu 490) »" in md(at)
     and "à contrôler avec le catalogue du fournisseur" in md(at))
 at.session_state["asm_ui_onglet"] = "Vérifications"; run(at)

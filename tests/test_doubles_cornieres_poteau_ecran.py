@@ -385,8 +385,9 @@ chk("deux pages A4 paysage, sans débordement, échelle et disposition exposées
     str(note.derniers_avertissements))
 t1 = doc[0].get_text(); s1 = t1.replace(" ", "").replace("\n", "")
 n1 = " ".join(t1.split())
+# (lot DH, étape 4, P8 — K4.7 et K2.6, le contrôle SUIT) la désignation écrite « L100×100×10 », « la méthode »
 chk("page 1 : bandeau, en-tête compact 3 lignes, hypothèses, tableaux, conclusion",
-    "VÉRIFIÉ" in s1 and "Cornières 2 × L100x100x10 S355" in t1 and "VEd 200,0 kN" in t1
+    "VÉRIFIÉ" in s1 and "Cornières 2 × L100×100×10 S355" in t1 and "VEd 200,0 kN" in t1
     and "DOUBLES CORNIÈRES" in t1.upper() and "ASSEMBLAGE VÉRIFIÉ à l'ELU" in t1)
 chk("page 1 : le cas d'appui est dans l'en-tête ET dans les hypothèses",
     "appui : aile du poteau" in n1
@@ -416,7 +417,7 @@ chk("page 2 : PLAN DE PRINCIPE, trois vues titrées, échelle affichée",
 # les libellés du cartouche sont tracés avec un interlettrage (track) : le PDF les rend
 # « P O T E A U » — on les cherche donc sans espaces
 chk("page 2 : cartouche POTEAU · POUTRE, appui, CORNIÈRES, visserie et Ø des trous",
-    "POTEAU·POUTRE" in s2 and "appui : aile du poteau" in n2 and "2 × L100x100x10 S355" in n2
+    "POTEAU·POUTRE" in s2 and "appui : aile du poteau" in n2 and "2 × L100×100×10 S355" in n2
     and "par boulon : 1 rondelle + 1 écrou" in n2 and "trous Ø22" in n2,
     f"{'POTEAU·POUTRE' in s2} {'appui : aile du poteau' in n2}")
 Rb = moteur.compute(dict(appui=entrees.APPUI_AME, corn_u="L90x90x9"))
@@ -519,9 +520,9 @@ chk("export texte, cas (b) : la largeur droite entre congés et l'aile A maximal
     and "aile A maximale" in texte_dcc.construire_texte(Rb))
 at.session_state["dcc_ui_onglet"] = "Méthode"; run(at)
 tm = md(at)
-chk("onglet Méthode : ce que l'outil vérifie, les deux cas d'appui, les quatre conditions "
+chk("onglet Méthode : ce que la méthode vérifie, les deux cas d'appui, les quatre conditions "
     "géométriques, l'ANB, les limites, les notations",
-    all(x in tm for x in ("Ce que l'outil vérifie", "Les deux cas d'appui",
+    all(x in tm for x in ("Ce que la méthode vérifie", "Les deux cas d'appui",
                           "Les quatre conditions GÉOMÉTRIQUES du poteau",
                           "Annexe nationale belge", "Données de bibliothèque",
                           "Limites du modèle", "Notations")))

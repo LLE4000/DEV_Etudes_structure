@@ -960,6 +960,14 @@ substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran
   l'outil » remise dans les références courtes (`doubles_cornieres/notation._REMPLACEMENTS`) le fait rougir. La table des
   références courtes garde aussi l'ANCIENNE formule du moteur (« hypothèse de l'outil » → « hyp. méthode ») : un
   résultat calculé avant le changement (gelé : le corpus figé des notes) s'écrit comme un résultat d'aujourd'hui.
+- **La parité avec le corrigé des doubles cornières** (lot DH, étape 4, P8) : le corrigé garde le vocabulaire de l'outil
+  de référence ; la parité le lit avec des écarts NOMMÉS, et seulement eux — `parite.lu_par_le_site` : « l'outil » →
+  « la méthode » (K2.6), le signe « − » de la valeur d'une pince (T2), et dans l'export texte la désignation écrite
+  « L100×100×10 » (K4.7), comme l'écart de matériau (`parite.materiau_du_corrige`). Le dessin en notation du moteur de
+  référence (`Options(notation={})`, la parité des dessins) écrit la cornière par sa clé, comme le dessin de référence ;
+  la notation du site l'écrit par l'écrivain commun (`schemas.Feuille.designation`). Tests : test_assemblages_parite,
+  _regression, _oracle, _schemas, _texte, _interface ; test_assemblages_parite vérifie que les écarts nommés ne
+  changent que des chaînes, par ces mots.
 - **γM1 (ANB)** : l'hypothèse des coefficients partiels du plat d'âme et du joint par éclisses écrit « γM1 = 1,10
   (ANB) », avec son « = » — le juge des notes sans les taux y reconnaît un coefficient nommé (1,10 valait un taux).
 - **Le mot « taux » de l'interaction du béton d'ancrage** (pied de poteau, K2.2) : la ligne « où » du chapitre, commune

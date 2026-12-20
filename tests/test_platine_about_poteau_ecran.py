@@ -488,9 +488,10 @@ chk("export texte, cas (b) : la largeur droite entre congés et la flexion hors 
     and "flexion HORS PLAN" in texte_pac.construire_texte(Rb))
 at.session_state["pac_ui_onglet"] = "Méthode"; run(at)
 tm = md(at)
-chk("onglet Méthode : ce que l'outil vérifie, les deux cas d'appui, le GAUGE, l'ANB, les limites, "
+# (lot DH, étape 4, P8 — K2.6, le contrôle SUIT) « Ce que l'outil vérifie » → « Ce que la méthode vérifie »
+chk("onglet Méthode : ce que la méthode vérifie, les deux cas d'appui, le GAUGE, l'ANB, les limites, "
     "les notations",
-    all(x in tm for x in ("Ce que l'outil vérifie", "Les deux cas d'appui", "Le GAUGE",
+    all(x in tm for x in ("Ce que la méthode vérifie", "Les deux cas d'appui", "Le GAUGE",
                           "Annexe nationale belge", "Données de bibliothèque", "Limites du modèle",
                           "Notations")))
 chk("onglet Méthode : les NEUF limites du §8.4 et les points tranchés P-1, P-3, P-4, P-5, P-6, P-7, P-9",

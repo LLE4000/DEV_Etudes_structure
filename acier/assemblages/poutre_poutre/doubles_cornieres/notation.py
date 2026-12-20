@@ -3,7 +3,8 @@
 
 Le moteur (``moteur.py``) garde le vocabulaire de l'outil de référence — ses
 chaînes font partie de la parité (``alertes[].message``, ``vals``, export
-texte). L'écran et la note les AFFICHENT en notation de l'Eurocode et avec
+texte) — sauf « l'outil », devenu « la méthode » (K2.6) : un écart NOMMÉ de la
+parité (``parite.lu_par_le_site``). L'écran et la note les AFFICHENT en notation de l'Eurocode et avec
 des références courtes ; c'est une vue, pas une seconde vérité : une seule
 fonction (``ec``) porte la correspondance, et un test la garde.
 

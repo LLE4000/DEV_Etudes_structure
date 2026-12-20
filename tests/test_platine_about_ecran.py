@@ -140,8 +140,9 @@ chk("légende des natures après les tables, références dans un repli",
     "formule de l'Eurocode" in t and "Légende et références" in expanders(at)
     and "Références : EC3 = EN 1993-1-8" in t)
 chk("colonne Réf. sans commentaire interne", "même modèle que" not in t)
-chk("le texte de l'ancien bouton ❔ vit dans Méthode « Ce que l'outil vérifie » ; « Données de bibliothèque » ajouté",
-    "#### Ce que l'outil vérifie" in ecran_resultats.METHODE and "tying §2.3" in ecran_resultats.METHODE
+# (lot DH, étape 4, P8 — K2.6, le contrôle SUIT) « Ce que l'outil vérifie » → « Ce que la méthode vérifie »
+chk("le texte de l'ancien bouton ❔ vit dans Méthode « Ce que la méthode vérifie » ; « Données de bibliothèque » ajouté",
+    "#### Ce que la méthode vérifie" in ecran_resultats.METHODE and "tying §2.3" in ecran_resultats.METHODE
     and "#### Données de bibliothèque" in ecran_resultats.METHODE)
 
 # ================================================================
@@ -374,8 +375,8 @@ chk("le rédacteur saisi figure dans l'export texte (amendement 3 : un champ sai
     "Rédacteur : J. Dupont" in texte.construire_texte(moteur.compute(dict(id_red="J. Dupont")))
     and "Rédacteur" not in texte.construire_texte(moteur.compute(dict())))
 at.session_state["pab_ui_onglet"] = "Méthode"; run(at)
-chk("onglet Méthode : ce que l'outil vérifie, modèle, tying, ANB belge, bibliothèque, limites",
-    all(x in md(at) for x in ("Ce que l'outil vérifie", "Modèle mécanique", "Tying", "Annexe nationale belge",
+chk("onglet Méthode : ce que la méthode vérifie, modèle, tying, ANB belge, bibliothèque, limites",
+    all(x in md(at) for x in ("Ce que la méthode vérifie", "Modèle mécanique", "Tying", "Annexe nationale belge",
                               "Données de bibliothèque", "Limites du modèle")))
 
 # ================================================================
