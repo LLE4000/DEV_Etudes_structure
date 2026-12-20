@@ -328,8 +328,11 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
 # (P8, 19/12/2026) la cornière 560 → 0, les assemblages 5 564 → 4 440 : la désignation écrite à l'écriture (R.corn_txt, le
 # bandeau « Cornières 2 L… », les propositions, les volets de la cornière), les sélecteurs écrivant leur libellé ; restent les
 # menus des profilés et des cornières des assemblages (``commun.choix_groupes`` : chaque option a sa clé pour libellé)
+# (réunion B de l'étape 4, 20/12/2026) les assemblages 4 440 → 4 428 : le bloc « À corriger » écrit ses solutions par
+# ``designation.ecrite`` (P8, WIP 16) ; le cliquet n'avait pas suivi dans ce commit — 4 428 mesurés sur P8 seule (45b4450)
+# comme sur la réunion
 DESIGNATIONS_X = {
-    "assemblages": 4440,
+    "assemblages": 4428,
     "bibliothèque acier": 6,
     "bibliothèque autres": 2033,
     "catalogue": 9047,
