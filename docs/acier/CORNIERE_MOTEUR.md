@@ -946,14 +946,17 @@ catalogue et les nuances (l'entraxe saisi de l'hypothèse par `_g`, l'écrivain 
 
 Décision Q3 (a) : on retire les repères internes, pas le sens. « méthode historique (classeur P8) » devient « méthode
 historique du bureau » (`entree.LIBELLES_MODE`, lu par l'écran, les infobulles, les messages et les notes) ; le mode court
-de l'écran « historique (P8) » devient « historique », le sélecteur « Historique · méthode du bureau » ; « Formules de la
+de l'écran « historique (P8) » devient « historique », le sélecteur « Historique » (un mot, comme « Équilibre » :
+« Historique · méthode du bureau » se repliait sur deux lignes au téléphone et à la tablette — vu sur les captures du
+harnais ; le nom entier est dans l'aide et dans les résultats) ; « Formules de la
 feuille P8 » (hypothèse) devient « Formules de la méthode historique » ; les références de la note et de la vue Méthode
 nomment « la méthode historique du bureau » ; « (C88 du classeur) », « (C90 du classeur) » sortent des messages des
 ancrages ; l'aide du sélecteur dit « les formules de la méthode historique du bureau ». La note n'écrit plus les
 cellules du classeur dans sa prose (« … · classeur C19 C35 … » de la ligne « où » d'une section et de celle des
 ancrages, « (classeur C19 …) » de la ligne sous un tableau des sections). Reste, à l'écran : la cellule du classeur
-entre parenthèses derrière une formule du mode historique (la comparaison avec le classeur) et dans l'hypothèse du bras
-d'ancrage (« C76 = … ») — elles iront dans une colonne dédiée (à l'étape suivante). Le juge commun lit aussi « feuille
+entre parenthèses derrière une formule du mode historique (la comparaison avec le classeur), dans l'hypothèse du bras
+d'ancrage (« C76 = … ») et dans le libellé du champ « jeu C76 » (et son aide) — elles iront dans une colonne dédiée (à
+l'étape suivante). Le juge commun lit aussi « feuille
 P8 » (`tests/outils_notes/juge_sans_taux.py`, constat C21). Garde de l'écran :
 `tests/test_api_web_corniere.py` lit chaque réponse des cas de référence avec les motifs du juge ; la mutation « méthode
 historique (classeur P8) » remise le fait rougir.

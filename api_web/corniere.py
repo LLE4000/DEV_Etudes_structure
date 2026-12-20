@@ -830,7 +830,9 @@ def _rubrique_ancrage(c: Dict, res: Dict) -> str:
 
 def _rubrique_hypotheses(c: Dict, res: Dict) -> str:
     g, cfg_B = res["geometrie"], res["configuration"] == "B"
-    modes = [(EN.HISTORIQUE, "Historique · méthode du bureau"), (EN.EQUILIBRE, "Équilibre")]
+    # (K2.6) un mot, comme « Équilibre » : « Historique · méthode du bureau » se repliait sur deux lignes au téléphone et
+    # à la tablette (vu sur les captures du harnais) ; le nom entier est dans l'aide et dans les résultats
+    modes = [(EN.HISTORIQUE, "Historique"), (EN.EQUILIBRE, "Équilibre")]
     aide_mode = ("Historique : les formules de la méthode historique du bureau mot pour mot (pivot e/2, τ = R/(L·t) dans les deux ailes, traction "
                  "d'ancrage sur le bras Y − jeu), chaque grandeur avec sa cellule. Équilibre : un seul corps libre, pivot y_c et ligne "
                  "d'action u_V nommés, N et V exacts dans chaque aile, le maximum cherché le long du congé. Le résultat montre en information "

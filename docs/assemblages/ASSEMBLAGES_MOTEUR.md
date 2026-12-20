@@ -938,7 +938,8 @@ l'écran et de la matrice (réexportée par chaque `synthese.py`). `ES.saisie` �
 cartouches, textes des vérifications, dessins) ; `ES.selon`, une grandeur calculée qui peut valoir la saisie ;
 `ES.nombre`, un nombre calculé signé (une pince négative : « −25,0 », T2). La désignation d'une cornière (`R.corn_txt`,
 une clé) s'écrit par `acier.profiles.designation.ecrite` au moment de l'écrire (K4.7) ; le sélecteur garde la clé et
-écrit la désignation (`libelle`).
+écrit la désignation (`libelle`) ; le bloc « À corriger » écrit le nom de ses solutions de même (« 4×2 M16 ·
+L150×90×10 », `assemblages_corriger._solution`) et son bouton « Appliquer » garde le nom de clé.
 
 *Preuves* : `tests/test_saisies_relues.py` (départs des huit types, la cornière dans EFFORTS_SUBSTITUES, la règle des
 substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran_resultats`), `tests/test_eclisses_moteur.py`
