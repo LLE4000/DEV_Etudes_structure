@@ -428,7 +428,9 @@ repère interne (cellule du classeur, « le module ») n'entre dans une phrase q
   (M max,éq « 943 kN·m », Ω « 3 777 mm² », les milliers à l'espace fine). Une formule nomme l'écrivain de ses grandeurs
   (`fx["ecritures"]`, `formules.ECRITURES`) : la substitution les écrit par lui. Les « {x:g} » du moteur — les cotes
   nues de la géométrie, les schémas, l'export, l'ouvrage, « pieu rentré de e = 18,4 cm » — passent par
-  `acier.ecriture.saisie` (la virgule, les milliers, le signe « − »).
+  `acier.ecriture.saisie` (la virgule, les milliers, le signe « − »). La hauteur utile au centre de gravité de DEUX lits
+  (l'écart E17) est une moyenne pondérée, CALCULÉE : un résultat au dixième de mm (`resultat(dG, ND_HAUTEUR)`,
+  « 632,1 mm »), jamais l'écriture d'une valeur exacte (« 632,069 mm »).
 - **Le symbole et son indice d'un tenant** : R max, RA max, RB max, M max, M max éq, V max, Ω inf, Ω étriers sont des
   constantes de `ecarts.py`, l'indice attaché par une espace insécable ; un message replié ne les sépare plus.
 - **Aucun repère interne dans une phrase.** La cellule du classeur reste dans la colonne de la comparaison qui nomme la

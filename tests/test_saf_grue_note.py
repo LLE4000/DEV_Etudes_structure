@@ -235,7 +235,10 @@ def rapides():
     chk("NC3 dalle type : LC1 = 25 × 0,50 = 12,50 kN/m² ; le cas 1.a (LC2, jeu 1) : 350 kN → 1 400 kN/m², 440 → 1 760, 440 → 1 760, 350 → 1 400 "
         "(0,50 × 0,50 m = 0,250 m²) — les valeurs des lignes FF du SAF ; les 16 cas ; la position de chaque surface (X, Y du SAF)",
         "SF1 sur la dalle D1 : 25 × h 25 × 0,50 = 12,50 kN/m²" in t and "1.a LC2 1 350 1 400 440 1 760 440 1 760 350 1 400" in t
-        and "3.h LC17 3" in t and "0,250 m²" in t and "P1 1,000 ; 7,000 0.75;1.25;1.25;0.75;0.75 7.25;7.25;6.75;6.75;7.25" in t, t[t.find("LC1 —"):][:500])
+        # (lot DH, étape 4, K4.6 — SUIT : les sommets à la française, « 0,75 ; 1,25 ; … » ; avant « 0.75;1.25;… », la cellule
+        #  du fichier SAF recopiée — le fichier, lui, garde son format machine)
+        and "3.h LC17 3" in t and "0,250 m²" in t and "P1 1,000 ; 7,000 0,75 ; 1,25 ; 1,25 ; 0,75 ; 0,75 7,25 ; 7,25 ; 6,75 ; 6,75 ; 7,25" in t,
+        t[t.find("LC1 —"):][:500])
     pf = mod(mod(mod(type_, ["grue", "plots", "type"], "prefabrique"), ["grue", "plots", "a"], "2"), ["grue", "plots", "b"], "2")
     npf = Note(pf)
     chk("NC3 avec plots préfabriqués 2,00 × 2,00 × 0,35 : 243,056 ; 305,556 ; 305,556 ; 243,056 kN/m² sur le carré de diffusion de 1,440 m² ; "
@@ -418,7 +421,9 @@ def lot6_bandes(type_, n7):
         "Calcul des bandes" in n7.pages[0] and "Bande BX1 = BX2 — section 50 × 50 cm" in n7.texte and "Bande BY1 = BY2 — section 50 × 50 cm" in n7.texte
         and "M(s) [kN·m] ET CE QUE REPRENNENT LES ARMATURES · BANDE BX1" in n7.texte and "R1 4 Ø12 : 107,0" in n7.texte
         and "724 mm² ≤As = 829 mm² 87 %" in n7.texte and "0,016 × 37 / 1,05 = 0,56" in n7.texte
-        and "93,37 × 10" in n7.texte, n7.texte[n7.texte.find("CALCUL DES BANDES"):][:600])
+        # (lot DH, étape 4 — SUIT : l'effort CALCULÉ de la bande s'écrit dans la formule comme dans son en-tête, au dixième,
+        #  « M⁺ = 93,4 kN·m » puis « 93,4 × 10⁶ » ; avant « 93,37 × 10⁶ »)
+        and "93,4 × 10" in n7.texte and "93,37 × 10" not in n7.texte, n7.texte[n7.texte.find("CALCUL DES BANDES"):][:600])
 
 
 def complets():
