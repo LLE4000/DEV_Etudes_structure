@@ -145,7 +145,8 @@ def resultat_module(mod, etat):
 
 
 COMPARAISON_ELU = re.compile(rf"= ({NOMBRE}) (≤|>) (?:[^=]*= )?({NOMBRE}) N/mm²")
-COMPARAISON_ELS = re.compile(rf"= ({NOMBRE})(?: \(L/({NOMBRE})\))? (≤|>) L/(\d+) = ({NOMBRE}) mm")
+# (lot DH, K6.1, le test SUIT : un très grand rapport s'écrit « (L/> 100 000) », décidé sur le nombre écrit — avant, en chiffres)
+COMPARAISON_ELS = re.compile(rf"= ({NOMBRE})(?: \(L/(>\s)?({NOMBRE})\))? (≤|>) L/(\d+) = ({NOMBRE}) mm")
 NOMS_COURTS = {"flexion": "Flexion", "cisaillement": "Cisaillement", "appui": "Appui", "fleche_inst": "Flèche instantanée", "fleche_fin": "Flèche finale nette"}
 
 
@@ -165,10 +166,14 @@ def fautes_comparaison(v, r, cmp_html, cas):
             return [f"{cas} {v['cle']} : comparaison illisible « {t} »"]
         fl = r["fleches"]
         n, rapport = (fl["n_inst"], fl["rapport_inst"]) if v["cle"] == "fleche_inst" else (fl["n_fin"], fl["rapport_fin"])
-        if not affiche(m.group(1), v["valeur"]) or not affiche(m.group(5), v["limite"]) or m.group(3) != signe or int(m.group(4)) != n:
+        if not affiche(m.group(1), v["valeur"]) or not affiche(m.group(6), v["limite"]) or m.group(4) != signe or int(m.group(5)) != n:
             f.append(f"{cas} {v['cle']} : « {t} » ≠ {v['valeur']} {signe} L/{n} = {v['limite']}")
-        if (m.group(2) is None) != (rapport is None) or (rapport is not None and not affiche(m.group(2), rapport)):
-            f.append(f"{cas} {v['cle']} : L/n « {m.group(2)} » ≠ {rapport}")
+        if m.group(2):                  # « L/> 100 000 » : le rapport, écrit à l'unité, atteindrait 100 000
+            tres_grand_ok = rapport is not None and rapport >= 99999.5 and lire_fr(m.group(3))[0] == 100000
+        else:
+            tres_grand_ok = rapport is None or rapport < 99999.5
+        if (m.group(3) is None) != (rapport is None) or not tres_grand_ok or (rapport is not None and not m.group(2) and not affiche(m.group(3), rapport)):
+            f.append(f"{cas} {v['cle']} : L/n « {(m.group(2) or '') + (m.group(3) or '')} » ≠ {rapport}")
     return f
 
 

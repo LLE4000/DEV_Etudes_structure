@@ -7,6 +7,7 @@ Ce qu'elle rend a la forme de acier/barre/resultat.py, où chaque vérification 
 """
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from . import longueurs as LG
 from . import resultat as RE
 
 # l'ordre des vérifications d'une méthode (les autres suivent, par identifiant)
@@ -39,9 +40,9 @@ def _sans_source(s: str) -> str:
 
 
 def _court(x: float) -> str:
-    """Une abscisse au centimètre, sans zéro inutile : 0 ; 1,7 ; 12,35."""
-    t = RE.fr(x, 2)
-    return t.rstrip("0").rstrip(",") if "," in t else t
+    """Une abscisse de l'origine d'une hypothèse : l'écriture des longueurs du module (``longueurs.metres`` : 0,00 ; 1,70 ;
+    3,125 — lot DH, K5.2 : au centimètre sans zéro inutile, un maintien à 3,005 m s'écrivait « 3 »)."""
+    return LG.metres(x)
 
 
 def rang(v: Dict) -> Tuple[int, float]:
@@ -65,8 +66,9 @@ class Enveloppe:
         self.corrections: Dict[str, Dict] = {}         # les corrections des classeurs qui ont joué (méthode ELS)
 
     def verser(self, r: Dict, ou: Dict, prefixes: Optional[Sequence[str]] = None, sauf: Optional[Sequence[str]] = None) -> None:
-        """Verse le résultat ``r`` d'une méthode, trouvé ``ou`` ({"combinaison", "x" | "troncon"}) ; ``prefixes`` : ne
-        garder que ces vérifications ; ``sauf`` : les écarter."""
+        """Verse le résultat ``r`` d'une méthode, trouvé ``ou`` ({"combinaison", "x" | "troncon"} ; la méthode ELS y joint
+        l'« intervalle » de déversement de la section, lot DH, K7.3) ; ``prefixes`` : ne garder que ces vérifications ;
+        ``sauf`` : les écarter."""
         blocs = {f["cle"]: f for f in r["calcul"]}
         gardees = []
         for v in r["verifications"]:
@@ -167,7 +169,7 @@ class Enveloppe:
         troncons = {tuple(self.pire[i]["ou"]["troncon"]) for i in ids if self.pire[i]["ou"].get("troncon")}
         if len(troncons) == 1:
             (a, b), = troncons
-            Ld = f"L_d = {RE.fr(b - a, 2)} m"
+            Ld = f"L_d = {LG.metres(b - a)} m"
             for sep in (", ", " ; "):
                 if corps.startswith(Ld + sep):
                     corps = corps[len(Ld + sep):]
@@ -202,6 +204,10 @@ class Enveloppe:
             v["formules"] = [f"{id_}/{b['cle']}" for b in o["blocs"]]
             v["messages"] = list(v["messages"])
             v.update({"combinaison": o["ou"]["combinaison"], "x": o["ou"].get("x"), "troncon": o["ou"].get("troncon")})
+            if o["ou"].get("intervalle"):
+                # (lot DH, K7.3) la méthode ELS : l'INTERVALLE de déversement de l'occurrence — les deux points tenus de sa
+                # semelle comprimée qui encadrent la section, la semelle, L_d (m) —, celui dont la note et l'écran écrivent L_d
+                v["intervalle"] = dict(o["ou"]["intervalle"])
             calcul += [dict(b, cle=f"{id_}/{b['cle']}") for b in o["blocs"]]
             verifs.append(v)
         s = RE.synthese(verifs)

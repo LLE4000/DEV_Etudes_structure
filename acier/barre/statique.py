@@ -9,9 +9,10 @@ positive ; M > 0 tend la fibre inférieure (la fibre HAUTE est comprimée) ; fl�
     poids propre   g = 78,6 kN/m³ × A (kN/m), un cas permanent de plus — le poids volumique des classeurs du bureau
                    (brief H13 ; décision du propriétaire du 16/11/2026 : « 78,6 partout »)
     une combinaison  M(x) = Σ γ_i·M_i(x),  V(x) = Σ γ_i·V_i(x),  N = Σ γ_i·N_i,  f(x) = Σ γ_i·f_i(x)
-    sections à vérifier : les appuis, chaque rupture de chargement, et les extremums du moment — là où l'effort
-    tranchant de la combinaison s'annule. Entre deux ruptures, V est un polynôme de degré 2 au plus (charges
-    uniformes et triangulaires) : trois lectures donnent ses racines, sans balayage.
+    sections à vérifier : les appuis, chaque rupture de chargement, les extremums du moment — là où l'effort tranchant
+    de la combinaison s'annule —, les sommets de l'effort tranchant — là où la densité de charge s'annule — et les
+    racines du moment : EXACTS, trouvés par le chercheur d'extrêmes de rdm/poutres.py (``Recherche``, lot DH, K7.1) sur
+    la combinaison, sans balayage.
 
 Les lectures sont GARDÉES : toutes les combinaisons relisent les mêmes sections des mêmes cas.
 
@@ -44,9 +45,9 @@ from .resultat import Refus
 POIDS_VOLUMIQUE = 78.6           # kN/m³ : l'acier des classeurs du bureau (brief H13, décision du 16/11/2026)
 POIDS_PROPRE = "Poids propre"
 GENRES_MAINTIEN = ("complet", "haut", "bas")
-NEGLIGEABLE = 1e-9               # un effort tranchant plus petit que cette part du plus grand est pris nul
+NEGLIGEABLE = PO.NEGLIGEABLE     # un effort plus petit que cette part du plus grand de sa grandeur est pris nul (sa source : rdm/poutres.py)
+DX_RACINE = 10.0 ** -PO.ARRONDI_X   # m : l'arrondi d'une abscisse rendue par le chercheur d'extrêmes (une racine de V y laisse |q|·δx)
 GRAVITE = "gravite"              # le « niveau » du poids propre : le centre de gravité de la section (jamais saisi)
-RACINES_ITERATIONS = 60          # dichotomie d'une racine du moment (60 pas : 10⁻¹⁸ de la longueur de l'intervalle)
 
 
 def poids_propre(s: Dict) -> float:
@@ -179,13 +180,40 @@ class Combinaison:
 
     def __init__(self, nom: str, sols: Sequence, facteurs: Sequence[float], N_cas: Sequence):
         self.nom, self.facteurs = nom, list(facteurs)
+        self.sols = list(sols)
         self.paires = [(f, s) for f, s in zip(facteurs, sols) if f]
         self.N_cas = [(f, n) for f, n in zip(facteurs, N_cas) if f]
         self.L = sols[0].L if sols else 0.0
         bornes = sorted({0.0} | {x2 for _, n in self.N_cas if isinstance(n, list) for x2, _ in n[:-1]})
         self.N = max((sum(f * _N_en(n, x, True) for f, n in self.N_cas) for x in bornes), default=0.0)
         self.variable = len(bornes) > 1          # N change le long de la barre
+        # (lot DH, étape 2, décision du chef de lot du 17/12/2026) les BORNES des tronçons d'effort normal, dans la barre :
+        # des sections (``sections``) — un critère d'interaction se lit là où l'interaction agit, et E-NM y porte tout son N
+        self.bornes_N = [x for x in bornes if 0.0 < x < self.L]
         self.lus: Dict[float, Dict] = {}
+        self._recherche = None
+
+    def recherche(self) -> "PO.Recherche":
+        """Le CHERCHEUR D'EXTRÊMES de la combinaison (rdm.poutres.Recherche, lot DH, K7.1), construit une fois : ses tronçons
+        sont la somme pondérée de ceux des cas (rdm.poutres.combiner) ; E·I, celui des cas (la flèche)."""
+        if self._recherche is None:
+            sols = [getattr(s, "sol", s) for s in self.sols]
+            self._recherche = PO.Recherche(PO.combiner(sols, self.facteurs), sols[0].EI)
+        return self._recherche
+
+    def densite(self, x: float) -> float:
+        """La plus grande |densité de charge| de la combinaison de part et d'autre de la section x (kN/m) : celle des tronçons
+        du chercheur d'extrêmes (``rdm.poutres.Travee.p`` ; une charge ponctuelle n'en a pas), lue des deux côtés."""
+        d = 0.0
+        for t in self.recherche().travees:
+            s = x - t.x0
+            if -PO.TOL_APPUI <= s <= t.L + PO.TOL_APPUI:
+                s = min(t.L, max(0.0, s))
+                if s < t.L:
+                    d = max(d, abs(t.p(s, True)))
+                if s > 0.0:
+                    d = max(d, abs(t.p(s, False)))
+        return d
 
     def N_en(self, x: float, droite: bool = True) -> float:
         """L'effort normal de la combinaison dans la section x (kN), à droite ou à gauche d'un changement."""
@@ -223,66 +251,25 @@ def ruptures(sols: Sequence) -> List[float]:
     return sorted(pts)
 
 
-def _racines(y0: float, ym: float, y1: float, seuil: float) -> List[float]:
-    """Les racines dans ]0 ; 1[ du polynôme de degré 2 au plus qui passe par (0, y0), (½, ym), (1, y1) ; aucune quand
-    les trois valeurs sont sous ``seuil`` (un effort tranchant nul sur tout l'intervalle : le moment y est constant)."""
-    ech = max(abs(y0), abs(ym), abs(y1))
-    if ech <= seuil:
-        return []
-    A = 2.0 * (y0 + y1 - 2.0 * ym)
-    B = y1 - y0 - A
-    if abs(A) < 1e-12 * ech:
-        r = [-y0 / B] if abs(B) > 1e-12 * ech else []
-    else:
-        d = B * B - 4.0 * A * y0
-        if d < 0:
-            return []
-        q = -(B + math.copysign(math.sqrt(d), B)) / 2.0             # la forme stable
-        r = [q / A] + ([y0 / q] if q != 0 else [])
-    return sorted(t for t in r if 1e-12 < t < 1.0 - 1e-12)
-
-
 def sections(barre: Dict, comb: Combinaison, pts: Sequence[float], racines: Optional[set] = None) -> List[float]:
-    """Les sections à vérifier pour cette combinaison : ``pts`` (les ruptures, triées), les extremums du moment — les
-    racines de l'effort tranchant entre deux ruptures —, les POINTS demandés (``barre["points"]``) et les RACINES du
-    moment (brief § 10 : ses changements de signe), ajoutées aussi à ``racines`` quand il est donné (le dessin les lit)."""
-    out = set(pts) | {round(x, 9) for x in barre.get("points") or []}
-    lus = [comb.lire(x) for x in pts]
-    seuil = NEGLIGEABLE * max((max(abs(e["V_g"]), abs(e["V_d"])) for e in lus), default=0.0)
-    for u, v, eu, ev in zip(pts, pts[1:], lus, lus[1:]):
-        if v - u <= 1e-9:
-            continue
-        for t in _racines(eu["V_d"], comb.lire(0.5 * (u + v))["V_d"], ev["V_g"], seuil):
-            out.add(round(u + t * (v - u), 6))
-    rac = racines_moment(comb, sorted(out))
+    """Les sections à vérifier pour cette combinaison : ``pts`` (les ruptures, triées), les POINTS demandés
+    (``barre["points"]``), et ce que le CHERCHEUR D'EXTRÊMES trouve sur la combinaison (``Combinaison.recherche`` ; lot DH,
+    K7.1) : les extremums du moment — les racines de l'effort tranchant —, les SOMMETS de l'effort tranchant — là où la
+    densité de charge s'annule (une charge triangulaire de signe contraire à une autre : l'effort tranchant y est
+    extrême ; l'âme, E-Vz et H-TAU s'y lisent) — et les RACINES du moment (brief § 10 : ses changements de signe), ajoutées
+    aussi à ``racines`` quand il est donné (le dessin les lit). Exacts, à 10⁻⁹ m (l'arrondi de la grille). Et les BORNES des
+    tronçons d'effort normal (N par tronçon, ``Combinaison.bornes_N`` ; décision du chef de lot du 17/12/2026 : un critère
+    d'interaction se lit là où l'interaction agit) : N y saute, et chaque côté se vérifie avec le sien (``cotes_n``) — E-NM
+    y porte tout son N, un vrai maximum que (6.61) ne couvre pas en général. (À la frontière du domaine d'un critère
+    d'interaction — |V| = 0,5·V_pl,Rd pour E-MV, η̄₃ = 0,5 pour A-VbM —, son terme d'interaction s'annule et il égale le
+    critère de base, publié exactement : ces abscisses ne sont pas des sections — docs/acier/BARRES_ACIER.md.)"""
+    out = set(pts) | {round(x, 9) for x in barre.get("points") or []} | {round(x, 9) for x in comb.bornes_N}
+    R = comb.recherche()
+    out |= set(R.points(PO.SOMMET_V, PO.RACINE_V))
+    rac = R.points(PO.RACINE_M)
     if racines is not None:
         racines.update(rac)
     return sorted(out | set(rac))
-
-
-def racines_moment(comb: Combinaison, xs: Sequence[float]) -> List[float]:
-    """Les abscisses où le moment de la combinaison change de signe, entre deux sections ``xs`` consécutives (triées) :
-    entre deux ruptures et deux extremums, M est monotone — au plus une racine, trouvée par dichotomie (à 10⁻⁶ m)."""
-    out = []
-    ech = max((max(abs(comb.lire(x)["M_g"]), abs(comb.lire(x)["M_d"])) for x in xs), default=0.0)
-    seuil = NEGLIGEABLE * ech
-    for u, v in zip(xs, xs[1:]):
-        if v - u <= 1e-9:
-            continue
-        mu, mv = comb.lire(u)["M_d"], comb.lire(v)["M_g"]
-        if abs(mu) <= seuil or abs(mv) <= seuil or (mu > 0) == (mv > 0):
-            continue
-        a, b = u, v
-        for _ in range(RACINES_ITERATIONS):
-            m = 0.5 * (a + b)
-            if (comb.M(m) > 0) == (mu > 0):
-                a = m
-            else:
-                b = m
-            if b - a < 1e-9:
-                break
-        out.append(round(0.5 * (a + b), 6))
-    return out
 
 
 def cotes_n(comb: Combinaison, x: float, eps: float = 1e-9) -> List[Tuple[float, float, float]]:

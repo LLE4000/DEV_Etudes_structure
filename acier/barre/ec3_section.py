@@ -258,13 +258,13 @@ FAMILLES_AVY_MIN = ("IPN",)
 # A_v,y d'un I : la règle prise (``aires_cisaillement``, clé « regle_y ») et le message qui la dit
 AVY_SOUDE, AVY_LAMINE, AVY_MIN, AVY_LAMINE_VARIANTE = "soude", "lamine", "minimum", "lamine_variante"
 MSG_AVY = {AVY_SOUDE: "A_v,y = A − h_w·t_w : section soudée (EN 1993-1-1 § 6.2.6(3) e)).",
-           AVY_LAMINE_VARIANTE: "A_v,y = A − h_w·t_w : I ou H laminé, variante choisie dans la table (décision du bureau n° 3).",
-           AVY_LAMINE: "A_v,y = 2·b·t_f : I ou H laminé, décision du bureau (défaut ; EN 1993-1-1:2022 § 8.2.6(3)b)).",
+           AVY_LAMINE_VARIANTE: "A_v,y = A − h_w·t_w : I ou H laminé, variante choisie dans la table.",
+           AVY_LAMINE: "A_v,y = 2·b·t_f : I ou H laminé (défaut ; EN 1993-1-1:2022 § 8.2.6(3)b)).",
            AVY_MIN: "A_v,y = min(2·b·t_f ; A − h_w·t_w) : IPN, côté sûr (comme pour les U)."}
 # (lot C, C1b, reprise) la VARIANTE de la décision n° 3 (``grandeurs["A_v_variante"]``) : la règle NON retenue, rendue pour
 # information — son propre texte, jamais celui de la règle prise (MSG_AVY dirait « choisie dans la table » à tort)
-MSG_AVY_VARIANTE = {AVY_LAMINE_VARIANTE: "Pour information (décision du bureau n° 3, non retenue) : A_v,y = A − h_w·t_w.",
-                    AVY_LAMINE: "Pour information (décision du bureau n° 3, non retenue) : A_v,y = 2·b·t_f."}
+MSG_AVY_VARIANTE = {AVY_LAMINE_VARIANTE: "Pour information (variante non retenue) : A_v,y = A − h_w·t_w.",
+                    AVY_LAMINE: "Pour information (variante non retenue) : A_v,y = 2·b·t_f."}
 
 
 def _eps_paroi(J: Journal, p: Dict, eps_calcul: float) -> str:
@@ -669,7 +669,10 @@ def controle_elastique(J: Journal, d: Dict) -> Dict:
         cles.append(J.f("critere_el", "(6.1)", [_t("σ_x,Ed", q["sigma_x"], "N/mm²"), _t("τ_Ed", q["tau"], "N/mm²"), _t("f_y", fy, "N/mm²"),
                                                 _t("γ_M0", gM0)], q["critere"], "", "e_critere_el"))
         out["formules"] = cles
-        J.alerte("elastique", "info", f"Contrôle élastique (6.1) : {_fr(q['critere'], 2)} à la {q['point']}, pour information.")
+        # (lot DH, étape 3, K2.5) une information qui DIT un rapport (le critère, une somme sans unité) : la note sans les taux
+        # la tait
+        J.alerte("elastique", "info", f"Contrôle élastique (6.1) : {_fr(q['critere'], 2)} à la {q['point']}, pour information.",
+                 rapport={"critere": q["critere"]})
     return out
 
 

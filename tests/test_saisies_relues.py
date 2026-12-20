@@ -1,0 +1,490 @@
+# -*- coding: utf-8 -*-
+"""GARDE DE CLASSE « la saisie relue telle que saisie » (lot DH, classe 5 ; plan G2, K5.1 à K5.3, K4.9) — un DIFFÉRENTIEL.
+
+Le défaut de la classe : une valeur TAPÉE est réécrite avec le formateur d'un RÉSULTAT (deux décimales en m, une en kN,
+aucune en mm) dans un en-tête, un dessin, un bandeau, un résumé, la note — ou dans son propre champ. 6,005 m s'écrit
+« 6,00 m » (arrondi vers le bas : la valeur a l'air ronde) ; le Prix des grues arrondit AU PAIR (12,25 → « 12,2 ») ; un
+débord de 0,505 s'écrit de trois façons dans la même note (« 0,51 », « 0,50 » — une différence de positions —,
+« 0,505 »). Chercher une écriture arrondie nouvelle ne suffit pas : « 6,00 » était déjà là avant la saisie.
+
+LE DIFFÉRENTIEL, champ par champ (tests/outils_gardes/rejeu.py ; chaque champ numérique de chaque module, depuis la note
+neuve, la fin de chaque cas de référence et les départs EN PLUS d'un champ qui n'existe que dans une variante — la voie
+du Prix des grues — ; un champ répété ne compte qu'une fois ; le Prix des grues avec son carnet) :
+1. AVANT, la valeur b du champ : chaque LIEU où b s'écrit (le fragment, la surface, les deux mots qui précèdent le nombre
+   et son rang parmi eux ; dans la note PDF, la ligne) ;
+2. une SONDE b + Δ (Δ = 1, ou 10 au-delà de 1 000) dit lesquels de ces lieux RÉPÈTENT la saisie (ils l'écrivent exactement)
+   — les autres sont des rencontres (un « 6 » qui n'a rien à voir) ; une SECONDE sonde b + 2Δ confirme chaque lieu jugé
+   fautif (un nombre venu au même rang par hasard ne suit pas deux sondes) ; un renvoi de norme n'est pas lu ;
+3. la SAISIE b + δ (δ selon l'unité : 0,005 et 0,25 pour un mètre — l'arrondi vers le bas, l'arrondi au pair —, 0,5 pour
+   un mm ou un cm, 0,125 sinon), tapée EN FRANÇAIS : chaque lieu qui répète la saisie doit écrire b + δ EXACTEMENT (une
+   écriture plus longue de zéros est la même valeur), et le champ doit MONTRER la valeur gardée.
+Chaque champ (un gabarit) est sondé UNE fois, depuis le départ où sa valeur est NON NULLE et s'écrit le plus souvent
+(constat de relecture du 16/12/2026 : un champ sondé depuis 0 — un débord nul, un effort nul — n'a pas d'écho : la cote
+d'un débord n'existe pas à débord nul ; les départs EN PLUS du choix de profilé lui donnent des débords et des efforts
+non nuls). Un champ qui n'a AUCUN écho depuis son départ n'est pas jugé : il est COMPTÉ et NOMMÉ. La note PDF des 12
+modules qui en font est relue de même, pour les champs dont la valeur s'y écrit.
+Les fautes de 38a8e33 sont au registre (tests/donnees/registres/saisies_relues.json), qui ne peut que rétrécir.
+
+    /usr/bin/python3.12 tests/test_saisies_relues.py            (quelques minutes : voir « Durée »)
+    /usr/bin/python3.12 tests/test_saisies_relues.py profil     (une passe RESTREINTE à des modules)
+"""
+import collections
+import copy
+import re
+import sys
+import os
+import time
+from decimal import Decimal
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RACINE)
+sys.path.insert(0, os.path.join(RACINE, "tests"))
+
+from outils_gardes import registre as RG  # noqa: E402
+from outils_gardes import rejeu as RJ  # noqa: E402
+
+NOM = "saisies_relues"
+OK, KO = [], []
+
+
+def chk(nom, cond, info=""):
+    (OK if cond else KO).append((nom, info))
+    print(("OK   " if cond else "KO   ") + nom + ("" if cond else "\n        | " + str(info)[:4000].replace("\n", "\n        | ")))
+
+
+# ====================================================================== les écarts δ, selon l'unité (écrits une fois)
+def deltas(unite: str) -> tuple:
+    """Les écarts tapés : 0,005 et 0,25 pour un mètre (l'arrondi vers le BAS à deux décimales, l'arrondi AU PAIR à une),
+    0,5 pour un mm ou un cm (l'arrondi à l'entier), 0,125 sinon — un effort, une charge, un coefficient, des heures, des
+    degrés (à deux décimales « ,13 » ou « ,12 » au pair ; à une, « ,1 » ; à l'entier, rien)."""
+    u = (unite or "").strip()
+    if u == "m":
+        return (Decimal("0.005"), Decimal("0.25"))
+    if u in ("mm", "cm"):
+        return (Decimal("0.5"),)
+    return (Decimal("0.125"),)
+
+
+# les lieux JUSTIFIÉS : un nombre égal à la saisie qui n'EST pas la saisie relue — une valeur CALCULÉE, ou une écriture
+# qu'une décision du bureau garde ; (module, gabarit du champ — une expression —, mots qui précèdent — une expression —,
+# raison[, VOISINAGE]). Le voisinage (une expression, facultative) se lit sur le texte qui ENTOURE le nombre écrit
+# (``VOISIN`` caractères de part et d'autre au plus, dans son texte), le nombre remplacé par « ⟦⟧ » : il dit le CONTEXTE
+# d'une écriture — une substitution de formule, une ligne « Ed ≤ Rd » —, jamais un lieu un à un. Une entrée s'y ajoute avec
+# sa raison, jamais pour faire taire une faute ; une entrée qui n'excuse plus rien en sort (lot DH, étape 3, 18/12/2026 :
+# les cinq abscisses et longueurs « CALCULÉES » du choix de profilé — x à l'appui, au bout d'un débord, L y, L z, L d —
+# s'écrivent désormais comme la saisie dont elles se déduisent, ``commun.metres`` : elles ne justifiaient plus rien).
+# Les efforts SAISIS du choix de profilé (efforts imposés, N d'un cas) : leurs substitutions et leurs lignes « Ed ≤ Rd »
+EFFORTS_PROFIL = r"efforts/(?:service|elu)/(?:N|My|Mz|Vz|Vy)|cas/#/N"
+# Les efforts SAISIS des soudures (``acier.soudures.configurations.EFFORTS``, et ceux d'un montant posé dans les axes du chantier)
+# : leurs SUBSTITUTIONS de formule dans la note (décision R2 du 18/12/2026 : la même règle que les autres modules, par
+# EFFORTS_SUBSTITUES) ; la saisie RELUE (tableaux, en-têtes, dessins, hypothèses) s'écrit, elle, telle que saisie
+EFFORTS_SOUDURES = r"efforts/(?:N|V|Va|Vp|Vx|Vy|Vz|H|M|Mx|My|Mz|T|FX|FY|FZ|MX|MY|MZ)"
+# (lot DH, étape 3, 18/12/2026 : la règle des SUBSTITUTIONS vaut pour TOUS les modules — UNE règle, bornée aux champs
+#  d'EFFORTS de chaque module, jamais un champ « libre » : une désignation « HEB 140 × 3,60 m » n'est pas une substitution.
+#  Les efforts SAISIS des assemblages — efforts de la note, combinaisons — n'y entrent que pour leurs substitutions : leurs
+#  lignes « Ed ≤ Rd » restent jugées.)
+EFFORTS_ASSEMBLAGES = r"v/(?:[HMNTV]_Ed|M[xy]_Ed|V[xy]_Ed|combis/#/[MNV])"
+# les CHARGES saisies du plancher (P d'un étançon ou d'un appui d'engin, p d'une file d'étais, q d'un stock, charges
+# présentes) : la substitution du poinçonnement (« v Ed = β·γ Q·P/(u 1·d) = 1 × 1,5 × 20,13 × 10³ / (2 736 × 170) »)
+EFFORTS_PLANCHER = r"charges/#/(?:P(?:/#)?|p|q)|plancher/q_presentes"
+EFFORTS_SUBSTITUES = (("profil", EFFORTS_PROFIL), ("assemblages", EFFORTS_ASSEMBLAGES), ("plancher", EFFORTS_PLANCHER),
+                      ("soudures", EFFORTS_SOUDURES))
+# le voisinage d'une substitution : le nombre pris dans une formule — un opérateur (ou « = », « ( », « ; ») AVANT lui et un
+# opérateur APRÈS, ou un opérateur d'un côté au bout de la ligne. Ni un libellé (« NEd 300 · Mx 50 · My 30 », « E1 · 45 kN » :
+# le « · » entre deux espaces sépare, seul le « · » collé multiplie), ni la ligne d'une vérification (« Cisaillement brut
+# 200,1 / 523,4 kN 38,2 % » : un « / » qui sépare Ed de Rd, après un mot) ne sont des substitutions.
+SUBSTITUTION = r"(?:[=/×(+−;]\s*|[·|])⟦⟧(?:\s*[/×)+−=]|[·|²³])|\A⟦⟧[/×·]|[/×+−]\s*⟦⟧\s*\Z"
+RAISON_SUBSTITUTION = (
+    "une SUBSTITUTION de formule (« = 420,1/1835 », « 1 − 1,5 × 300,13 / 4722,6 », « = 200,1 × 10³/(453,4 − 12,7) », "
+    "« = 5 × 80,13/1550 × 10³ ») : "
+    "chaque nombre y est écrit à la précision des nombres de sa ligne — quatre ou cinq chiffres significatifs, la règle "
+    "d'écriture des formules (acier/barre/ecriture.py à l'écran, la note A3, les formules des assemblages) — le calcul "
+    "refait à la main retombe sur le résultat écrit ; y écrire la seule saisie à sa précision mélangerait deux précisions "
+    "sur une ligne (décision du 17/12/2026, étendue à tous les modules le 18/12/2026)")
+JUSTIFIES = [
+    ("flambement", "L", r"(?:^|\s)(?:cr|k·L|Lcr)$",
+     "la longueur de flambement L cr = k·L : une longueur CALCULÉE, égale à L quand k = 1 (plan K5.2 : « longueurs de "
+     "flambement calculées »)"),
+    # (décision du 17/12/2026, lot DH, étape 3 : « les substitutions de formule et les lignes Ed ≤ Rd sont justifiées »)
+    *[(module, champs, r"", RAISON_SUBSTITUTION, SUBSTITUTION) for module, champs in EFFORTS_SUBSTITUES],
+    ("profil", EFFORTS_PROFIL, r"",
+     "la valeur Ed d'une ligne « Ed ≤ Rd » — la ligne d'une vérification (« N Ed 420,1 ≤ N c,Rd 1 835,0 kN »), la table de "
+     "sa fenêtre (« N Ed = 420,1 kN », « P = 300,1 kN »), la colonne Ed du récapitulatif de la note : la valeur que le "
+     "moteur NOMME, écrite à la précision du résultat qu'elle compare (une décimale à l'écran, quatre chiffres significatifs "
+     "dans la note) (décision du 17/12/2026)",
+     r"⟦⟧\s*[≤<>≥]|(?:Ed|\bP)\s*=\s*⟦⟧\s*(?:kN·m|kN)\b|\A⟦⟧\s*(?:kNm|kN·m|kN)\Z"),
+    ("assemblages", "v/hp_u", r"Σleff$",
+     "la longueur efficace Σl_eff d'un tronçon en T (EN 1993-1-8 § 6.2.4) : CALCULÉE, égale à la hauteur de la platine "
+     "quand toute la platine travaille"),
+    ("age", "temperature/T", r"^(?:T moy|C min|C max|durcissement moyen)$",
+     "la SYNTHÈSE de l'historique de température (moyenne, minimum, maximum, température moyenne de durcissement) : des "
+     "valeurs CALCULÉES, égales à la saisie quand la température est constante"),
+    # (lot DH, K5.3c, 18/12/2026) les valeurs CALCULÉES du plancher égales à une saisie
+    ("plancher", "charges/#/P", r"^objet s$",
+     "le TOTAL de l'en-tête des vues (« 1 objet(s) · 30 kN d'engins et d'étançons ») : une SOMME calculée, écrite à "
+     "l'entier comme sur l'écran d'origine ; égale à la saisie quand une seule charge est posée",
+     r"objet\(s\) · ⟦⟧ kN d'engins"),
+    ("plancher", "plancher/hourdis/b_element", r"^Q (?:q·b|L)$",
+     "la charge linéique w_Q = q·b d'un élément de hourdis, son résultat (« w Q = q·b = 1 × 1,205 = 1,21 kN/m ») et sa "
+     "substitution (« V Q = w Q·L/2 = 1,21 × 7,2 / 2 ») : un PRODUIT calculé, écrit comme un résultat ; égal à la "
+     "largeur b quand q = 1 kN/m²",
+     r"q·b = [^⟦]*= ⟦⟧ kN/m|w Q ·L/2 = ⟦⟧ ×"),
+    ("plancher", r"charges/#/(?:x|y|P(?:/#)?)", r"",
+     "la position et la charge d'une EMPREINTE APRÈS RÉPARTITION, une ligne des deux tableaux du modèle — les charges "
+     "concentrées d'un élément de hourdis (« x m · P kN · M kN·m »), les largeurs b m, b v de la dalle (« x m · y m · P kN · "
+     "t y m … ») : le modèle CALCULÉ du moteur (parts de l'annexe C, levier sur deux éléments, plateau, filière, P·φ), écrit "
+     "comme un résultat ; égal à la saisie pour un étançon posé sans répartiteur, φ = 1",
+     r"⟦⟧ m (?:[\d,–]+ m )?[\d  ,]+ kN|m ⟦⟧ m [\d  ,]+ kN|m ⟦⟧ kN [\d  ,−-]+ (?:kN·m|m)"),
+] + [
+    # (lot DH, K5.3c, 18/12/2026) l'abscisse d'un AUTRE objet : un étançon posé SUR une filière a l'abscisse de la filière ;
+    # le message « hors de la filière », paru sous une sonde, décale le rang des « en x » de la page 1 de la note, et le
+    # nombre lu à ce rang est l'abscisse de l'autre objet, écrite comme SA saisie (le voisinage dit lequel). Elle remplace
+    # l'entrée « en x » de la part B (16/12/2026, « la position CALCULÉE du moment maximal ») : cette position s'écrit à
+    # l'écran comme la saisie (« M P en x = 2,005 m », trois décimales) et n'excusait rien ; elle taisait ce lieu-ci.
+    ("plancher", gabarit, r"(?:^|\s)en x$",
+     f"l'abscisse d'un AUTRE objet ({autre}), écrite comme sa propre saisie : l'étançon posé sur la filière a la même "
+     "abscisse qu'elle, et le message « hors de la filière » paru sous la sonde décale le rang des « en x »", voisinage)
+    for gabarit, autre, voisinage in (("charges/#/x", "la filière, dans le message « hors de la filière »", r"filière en x = ⟦⟧"),
+                                      ("filieres/#/x", "une charge, dans la liste des charges", r"en x ⟦⟧, y"))
+]
+
+
+VOISIN = 24                           # le voisinage d'un nombre écrit : 24 caractères de part et d'autre, au plus
+
+
+def justifie(module: str, gabarit: str, mots: str, voisinage: str = ""):
+    """La raison qui justifie un lieu (son champ, les mots qui précèdent le nombre, son voisinage), ou None."""
+    for j in JUSTIFIES:
+        m, g, e, r = j[:4]
+        v = j[4] if len(j) > 4 else None
+        if m == module and re.fullmatch(g, gabarit) and re.search(e, mots) and (v is None or re.search(v, voisinage)):
+            return r
+    return None
+
+
+# les départs EN PLUS de la note neuve et des cas de référence : un champ qui n'existe que dans une variante
+# (module → [(nom, cas de référence de départ, pas ajoutés)])
+DEPARTS_EN_PLUS = {
+    # (lot DH, K5.3c, 18/12/2026 — un angle mort : l'entraxe des étais n'existe qu'avec des étais, et aucun départ n'en
+    # posait ; ses lieux — « portée réduite à 4,20 m », L_ét — n'étaient jamais relus)
+    "plancher": [("prédalle à chape durcie, étais à 4,2 m, étançon de 20 kN en x = 2 m",
+                  "exemple prédalle sans chape durcie (refus P-7)",
+                  [{"action": "modifier", "chemin": ["plancher", "predalle", "chape_durcie"], "valeur": True},
+                   {"action": "modifier", "chemin": ["plancher", "predalle", "portee_etayee"], "valeur": "4,2"},
+                   {"action": "modifier", "chemin": ["charges", "0", "x"], "valeur": "2"},
+                   {"action": "modifier", "chemin": ["charges", "0", "P"], "valeur": "20"}])],
+    # (constat de relecture du 16/12/2026) le choix de profilé : des débords et des efforts NON NULS — la cote d'un débord
+    # n'existe pas à débord nul, un effort nul n'a pas d'écho
+    "profil": [("R2 avec un débord de 0,5 m de chaque côté",
+                "R2 du cahier des charges (IPE 300, 6 m sans maintien, G : 2,42 kN/m et 10 kN, Q : 15 kN à mi-portée)",
+                [{"action": "modifier", "chemin": ["debords", "0"], "valeur": "0,5"},
+                 {"action": "modifier", "chemin": ["debords", "1"], "valeur": "0,5"}]),
+               ("poteau-poutre, efforts non nuls dans les deux plans et longueur Lc saisie",
+                "poteau-poutre en efforts imposés (HEB 200, 5 m : service 300 kN et 20 kN·m, ELU 420 kN et 28 kN·m)",
+                [{"action": "modifier", "chemin": ["efforts", "service", "Mz"], "valeur": "4"},
+                 {"action": "modifier", "chemin": ["efforts", "elu", "Mz"], "valeur": "6"},
+                 {"action": "modifier", "chemin": ["efforts", "service", "Vy"], "valeur": "2"},
+                 {"action": "modifier", "chemin": ["efforts", "elu", "Vy"], "valeur": "3"},
+                 {"action": "modifier", "chemin": ["Lc"], "valeur": "4"}]),
+               # (vérification du plan de l'étape 3, constat C13 : un champ n'est sondé que depuis UN départ — un lieu absent de
+               #  ce départ n'est pas vu) une travée non ronde, son maintien, un débord non rond : les positions qui s'en
+               #  déduisent (l'appui, les bornes des charges et des tronçons) s'écrivent depuis lui
+               ("note neuve, travée 6,005 avec son maintien, débord droit 0,125", "note neuve",
+                [{"action": "modifier", "chemin": ["travees", "0"], "valeur": "6,005"},
+                 {"action": "modifier", "chemin": ["debords", "1"], "valeur": "0,125"}]),
+               # (constat de relecture du 18/12/2026) une barre à UNE travée, de portée RONDE : « travees/# » est sondé
+               # depuis elle (un départ en plus sonde les champs qu'il pose) — la portée du bandeau de la note, « Deux
+               # appuis L = … m », la place du défaut (5) du propriétaire, que la poutre continue (L1, L2) ne relit pas
+               ("barre à une travée de 6 m (la portée du bandeau de la note)", "note neuve",
+                [{"action": "modifier", "chemin": ["travees", "0"], "valeur": "6"}])],
+    "prix_grues": [("T1 sur châssis roulant, voie de 12 m (le champ « Voie » n'existe que là)",
+                    "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
+                    [{"action": "modifier", "chemin": ["g", "chassis"], "valeur": "roulant"},
+                     {"action": "modifier", "chemin": ["g", "voie_m"], "valeur": "12"}])],
+}
+
+
+# ====================================================================== les nombres d'un texte, et leurs lieux
+_NOMBRE = re.compile(r"(?<![\w.,])([-−]?\d{1,3}(?:[   ]\d{3})+(?:,\d+)?|[-−]?\d+(?:,\d+)?)(?![\d]|,\d)")
+_MOT = re.compile(r"[^\W\d_][\w'’·-]*")
+
+
+def valeur(ecrit: str):
+    try:
+        return Decimal(ecrit.replace("−", "-").replace(" ", "").replace(" ", "").replace(" ", "").replace(",", "."))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+# un RENVOI n'est pas un nombre lu : « EN 1993-1-5 », « § 6.2 », « 6.1(1) », « ANB:2018 », « NBN B 51-001 », « (7.2) »
+_RENVOI_AVANT = re.compile(r"(?:\b(?:EN|NBN|ISO|DIN|NF|prEN|ANB|B)|§|n°|[Tt]ableaux?|[Ff]ig\.|[Aa]nnexes?|[Aa]rt\.)\s?$|\d\s?[-–:]$|\($")
+_RENVOI_APRES = re.compile(r"^(?:\.\d|[-–:]\d|\(\d|\))")
+
+
+def lieux(items) -> dict:
+    """{lieu: (écrit, valeur, voisinage)} : chaque nombre d'une liste de (chemin, surface, texte) — un renvoi de norme ôté.
+    Un LIEU : le chemin, la surface, les deux mots qui précèdent le nombre, et son rang parmi les nombres de même voisinage
+    (son identité ne change pas) ; le VOISINAGE : le texte qui l'entoure, ``VOISIN`` caractères de part et d'autre au plus,
+    le nombre remplacé par « ⟦⟧ » (ce que lit une entrée de ``JUSTIFIES``)."""
+    out, rangs = {}, collections.Counter()
+    for ch, surface, t in items:
+        for m in _NOMBRE.finditer(t or ""):
+            if _RENVOI_AVANT.search(t[max(0, m.start() - 12):m.start()]) or _RENVOI_APRES.match(t[m.end():m.end() + 3]):
+                continue
+            mots = _MOT.findall(t[max(0, m.start() - 60):m.start()])[-2:]
+            sig = (ch, surface, " ".join(mots))
+            rangs[sig] += 1
+            v = valeur(m.group(1))
+            if v is not None:
+                voisin = t[max(0, m.start() - VOISIN):m.start()] + "⟦⟧" + t[m.end():m.end() + VOISIN]
+                out[sig + (rangs[sig],)] = (m.group(1), v, voisin)
+    return out
+
+
+def _texte(cle, rep, etat, avec_note):
+    items = [x for x in RJ.lus(rep) if x[1] in ("écran", "infobulle", "message")]
+    if avec_note:
+        items += [(p, "note", t) for p, t in RJ.note(cle, etat)]
+    return items
+
+
+def saisie_fr(v: Decimal) -> str:
+    return format(v.normalize(), "f").replace(".", ",") if v != v.to_integral() else str(int(v))
+
+
+# ====================================================================== le juge (une fonction pure : les cas de la règle la rejouent)
+def juger(avant: dict, sonde: dict, apres: dict, b: Decimal, sonde_v: Decimal, p: Decimal, tout: bool = False) -> list:
+    """[(lieu, écrit)] : les lieux qui RÉPÈTENT la saisie — b y est écrit avant, la sonde b ± D y est écrite EXACTEMENT
+    (un pas entier : tout formateur l'écrit tel quel) — et n'écrivent pas p = b + δ EXACTEMENT après. Seule une écriture
+    ARRONDIE de p est jugée (à δ au plus de p) : un autre nombre venu à ce rang n'est pas la saisie. ``tout`` : chaque lieu
+    qui répète la saisie, sans juger (la question « la note répète-t-elle la saisie ? »)."""
+    d = abs(p - b)
+    echo = [k for k, x in avant.items() if x[1] == b and k in sonde and sonde[k][1] == sonde_v]
+    if tout:
+        return [(k, sonde[k][0]) for k in echo]
+    out = []
+    for k in echo:
+        if k in apres:
+            e, v = apres[k][:2]
+            if v != p and abs(v - p) <= d:
+                out.append((k, e))
+    return out
+
+
+def _cas_du_juge() -> list:
+    """Les trois motifs de la classe, sur des textes écrits ici : (nom, avant, sonde, après, b, sonde, p, attendu)."""
+    D = Decimal(1)
+    return [
+        ("l'arrondi vers le BAS : 6,005 m écrit « 6,00 m »",
+         "Deux appuis L = 6,00 m", "Deux appuis L = 7,00 m", "Deux appuis L = 6,00 m",
+         Decimal("6"), Decimal("7"), Decimal("6.005"), ["6,00"]),
+        ("l'arrondi AU PAIR : 12,25 écrit « 12,2 »",
+         "Flèche 12 m · tarif 12,0", "Flèche 13 m · tarif 13,0", "Flèche 12,25 m · tarif 12,2",
+         Decimal("12"), Decimal("13"), Decimal("12.25"), ["12,2"]),
+        ("la différence de POSITIONS : 0,505 écrit « 0,51 », « 0,50 » et « 0,505 »",
+         "débord 0,50 m · porte-à-faux 0,50 m · saillie 0,5 m", "débord 1,50 m · porte-à-faux 1,50 m · saillie 1,5 m",
+         "débord 0,51 m · porte-à-faux 0,50 m · saillie 0,505 m",
+         Decimal("0.5"), Decimal("1.5"), Decimal("0.505"), ["0,51", "0,50"]),
+        ("une écriture plus longue de zéros est la même valeur ; un nombre qui ne suit pas la sonde n'est pas jugé",
+         "L = 6 m · 6 appuis", "L = 7 m · 6 appuis", "L = 6,0050 m · 6 appuis",
+         Decimal("6"), Decimal("7"), Decimal("6.005"), []),
+        ("une rencontre n'est pas un écho : un « 0 » qui devient 0,5127 sous la sonde N = 1 n'est pas jugé",
+         "N = 0 kN · e = 0 · k = 0", "N = 1 kN · e = 0,5127 · k = 0", "N = 0,13 kN · e = 0,5127 · k = 0",
+         Decimal("0"), Decimal("1"), Decimal("0.125"), ["0,13"]),
+    ]
+
+
+# ====================================================================== le différentiel
+SANS_ECHO = []                        # les champs sondés dont AUCUN lieu ne répète la saisie (non jugés, nommés)
+
+
+def differentiel(modules=None, progres=print):
+    """(fautes {clé: n}, exemples {clé: texte}, comptes) — chaque lieu qui répète une saisie et ne l'écrit pas exactement,
+    chaque champ qui ne montre pas la valeur gardée."""
+    from api_web import registre as REG
+    M = RJ.cas_reference()
+    notes = RJ.notes_pdf()
+    fautes, exemples = collections.Counter(), {}
+    comptes = collections.Counter()
+    t00 = time.time()
+
+    def faute(k, ex):
+        fautes[k] += 1
+        exemples.setdefault(k, ex)
+
+    for cle in [m for m in (modules or REG.cles()) if m in REG.cles()]:
+        departs = [("note neuve", None)]
+        for case in M.CAS.get(cle, []):
+            if case["sorte"] == M.REF:
+                etat, rep, _ = RJ.rejouer(cle, case["pas"])
+                if rep is not None and rep.get("ok") and etat is not None:
+                    departs.append((case["nom"], etat))
+        n_base = len(departs)                     # (les départs d'avant DEPARTS_EN_PLUS : ceux du premier choix)
+        for nom_d, depuis, pas in DEPARTS_EN_PLUS.get(cle, []):
+            etat, rep, _ = RJ.rejouer(cle, next(c for c in M.CAS[cle] if c["nom"] == depuis)["pas"] + pas)
+            if rep is not None and rep.get("ok") and not rep.get("message") and etat is not None:
+                departs.append((nom_d, etat))
+            else:
+                comptes["départs en plus refusés"] += 1
+        # chaque champ (un gabarit) est sondé depuis le départ où sa valeur s'écrit le plus souvent (écran, infobulles,
+        # messages) : là où ses échos sont les plus nombreux ; ET, s'il diffère, depuis le meilleur départ où sa valeur
+        # n'est pas nulle (constat de relecture du 16/12/2026 : à 0, la cote d'un débord n'existe pas, un effort nul n'a
+        # pas d'écho). Le second départ AJOUTE des lieux, il n'en retire aucun : une faute vue depuis l'un reste vue.
+        choix, choix_echos, bases = {}, {}, {}
+        for i_d, (nom_d, etat0) in enumerate(departs):
+            base = RJ.req(cle, {"action": "nouveau"} if etat0 is None else {"action": "calculer", "etat": etat0})
+            if not base.get("ok"):
+                continue
+            bases[i_d] = (nom_d, base)
+            ecran = lieux([x for x in RJ.lus(base) if x[1] in ("écran", "infobulle", "message")])
+            for chemin, ch in RJ.champs(base).items():
+                if ch["verrou"] or ch["sorte"] == "entier" or not ch["valeur"]:
+                    continue
+                b = valeur(ch["valeur"])
+                if b is None:
+                    continue
+                g = RJ.gabarit(chemin)
+                # (un départ où la valeur n'est PAS nulle d'abord, puis le plus d'échos à l'écran)
+                n_echos = sum(1 for v in ecran.values() if v[1] == b)
+                score = (b != 0, n_echos)
+                if g not in choix or score > choix[g][0]:
+                    choix[g] = (score, i_d, chemin, ch, b)
+                if i_d < n_base and (g not in choix_echos or n_echos > choix_echos[g][0]):
+                    choix_echos[g] = (n_echos, i_d, chemin, ch, b)
+        taches = []
+        for g in sorted(choix):
+            premier = choix_echos.get(g)
+            if premier is not None:
+                taches.append((g, premier))
+            if premier is None or choix[g][1] != premier[1]:
+                taches.append((g, choix[g]))
+        # (constat de relecture du 18/12/2026) un départ EN PLUS sonde AUSSI chaque champ qu'il pose (les chemins de ses pas
+        # « modifier ») : il existe pour lui. Avant, « travees/# » n'était sondé que depuis la poutre continue (le plus
+        # d'échos à l'écran) : la portée d'une barre à UNE travée, au bandeau de la note (« Deux appuis L = … m », la place
+        # même du défaut (5) du propriétaire), n'était relue depuis aucun départ (le départ « barre à une travée de 6 m »
+        # du choix de profilé la pose). Un départ dont la valeur n'est pas RONDE (6,005) ne voit pas une écriture à deux
+        # décimales : le lieu n'y répète pas la saisie — le départ qui pose un champ pour le sonder lui donne une valeur ronde.
+        deja = {(g, t[1]) for g, t in taches}
+        for i_d in range(n_base, len(departs)):
+            if i_d not in bases:
+                continue
+            nom_d = departs[i_d][0]
+            pas_d = next((p for n, _d, p in DEPARTS_EN_PLUS.get(cle, []) if n == nom_d), [])
+            poses = {RJ.gabarit("/".join(str(x) for x in q["chemin"])) for q in pas_d if q.get("action") == "modifier"}
+            champs_d = RJ.champs(bases[i_d][1])
+            for chemin, ch in champs_d.items():
+                g = RJ.gabarit(chemin)
+                if g not in poses or (g, i_d) in deja or ch["verrou"] or ch["sorte"] == "entier" or not ch["valeur"]:
+                    continue
+                b = valeur(ch["valeur"])
+                if b is None or b == 0:
+                    continue
+                deja.add((g, i_d))
+                taches.append((g, ((True, 0), i_d, chemin, ch, b)))
+        notes_de = {}
+        vues_du_champ = collections.defaultdict(set)     # les fautes déjà vues pour un champ (depuis un autre départ)
+        sans_echo = collections.Counter()
+        for g, (_score, i_d, chemin, ch, b) in taches:
+            nom_d, base = bases[i_d]
+            etat0 = base["etat"]
+            comptes["champs"] += 1
+            # la note du départ, relue pour ce champ si b s'y écrit
+            avec_note = cle in notes
+            if avec_note and i_d not in notes_de:
+                notes_de[i_d] = [(pg, "note", t) for pg, t in RJ.note(cle, etat0)]
+            avant = lieux([x for x in RJ.lus(base) if x[1] in ("écran", "infobulle", "message")] + (notes_de.get(i_d, []) if avec_note else []))
+            if avec_note and not any(k[1] == "note" and v[1] == b for k, v in avant.items()):
+                avec_note = False
+            # la SONDE : les lieux qui répètent la saisie
+            D = Decimal(10) if abs(b) >= 1000 else Decimal(1)
+            mx = valeur(ch["max"]) if ch["max"] else None
+            mn = valeur(ch["min"]) if ch["min"] else None
+            sonde_v = b - D if (mx is not None and b + D > mx) else b + D
+            r = RJ.req(cle, {"action": "modifier", "etat": copy.deepcopy(etat0), "chemin": chemin.split("/"), "valeur": saisie_fr(sonde_v)})
+            if not r.get("ok") or r.get("message"):
+                comptes["champs sans sonde (la sonde est refusée)"] += 1
+                continue
+            sonde = lieux(_texte(cle, r, r["etat"], avec_note))
+            echos = juger(avant, sonde, {}, b, sonde_v, b, tout=True)
+            if not echos:                         # (aucun lieu ne répète la saisie : le champ n'est pas jugé — dit)
+                sans_echo[g] += 1
+                if sans_echo[g] == sum(1 for g2, _t in taches if g2 == g):
+                    comptes["champs sans écho (non jugés)"] += 1
+                    SANS_ECHO.append(f"{cle} · {g} (b = {saisie_fr(b)}, depuis « {nom_d} »)")
+            if avec_note and not any(k[1] == "note" for k, _e in echos):
+                avec_note = False                 # (aucun lieu de la note ne répète la saisie : la note n'est plus relue)
+            confirme = None                       # la seconde sonde, tirée seulement si une faute est vue
+            for d in deltas(ch["unite"]):
+                pv = b + d
+                if mx is not None and pv > mx:
+                    pv = b - d
+                if mn is not None and pv < mn:
+                    continue
+                tape = saisie_fr(pv)
+                r = RJ.req(cle, {"action": "modifier", "etat": copy.deepcopy(etat0), "chemin": chemin.split("/"), "valeur": tape})
+                if not r.get("ok") or r.get("message"):
+                    comptes["saisies refusées"] += 1
+                    continue
+                comptes["saisies"] += 1
+                if avec_note:
+                    comptes["saisies relues aussi dans la note"] += 1
+                ou = f"{cle} · {chemin} = « {tape} » (depuis « {nom_d} »)"
+                montre = RJ.champs(r).get(chemin, {}).get("valeur")
+                k_champ = f"{cle} · le champ {g} ne montre pas la valeur gardée (δ = {d})"
+                if montre is not None and valeur(montre) != pv and not any(k == k_champ for _i, k in vues_du_champ[g]):
+                    vues_du_champ[g].add((i_d, k_champ))
+                    faute(k_champ, f"{ou} : le champ montre « {montre} »")
+                apres = lieux(_texte(cle, r, r["etat"], avec_note))
+                vues = juger(avant, sonde, apres, b, sonde_v, pv)
+                if vues and confirme is None:
+                    # la SECONDE sonde (b ± 2D) : un écho la suit aussi ; une rencontre de rang, rarement
+                    sv2 = b - 2 * D if (mx is not None and b + 2 * D > mx) else b + 2 * D
+                    r2 = RJ.req(cle, {"action": "modifier", "etat": copy.deepcopy(etat0), "chemin": chemin.split("/"), "valeur": saisie_fr(sv2)})
+                    confirme = (lieux(_texte(cle, r2, r2["etat"], avec_note)) if r2.get("ok") and not r2.get("message") else {}, sv2)
+                for k, e in vues:
+                    if k not in confirme[0] or confirme[0][k][1] != confirme[1]:
+                        comptes["lieux écartés par la seconde sonde"] += 1
+                        continue
+                    if justifie(cle, g, k[2], apres[k][2]):
+                        comptes["lieux justifiés (JUSTIFIES)"] += 1
+                        continue
+                    k_faute = f"{cle} · {k[1]} · champ {g} · « {k[2]} » (δ = {d})"
+                    if any(k2 == k_faute and i2 != i_d for i2, k2 in vues_du_champ[g]):
+                        continue                  # (déjà vue depuis l'autre départ du champ : comptée une fois)
+                    vues_du_champ[g].add((i_d, k_faute))
+                    faute(k_faute, f"{ou} : écrit « {e} » au lieu de « {tape} »")
+        progres(f"     {cle} : {time.time() - t00:.0f} s")
+    return fautes, exemples, comptes
+
+
+def main(argv) -> int:
+    t0 = time.time()
+    # (la règle des lieux et le juge eux-mêmes)
+    l = lieux([("x", "écran", "Deux appuis L = 6,00 m · débord 0,13 m · 1 364 kN")])
+    chk("la lecture des nombres : « 6,00 », « 0,13 », « 1 364 », chacun à son lieu",
+        sorted(v[0] for v in l.values()) == ["0,13", "1 364", "6,00"], l)
+    chk("δ selon l'unité : m → 0,005 et 0,25 ; mm et cm → 0,5 ; kN, h/j, ° et sans unité → 0,125",
+        (deltas("m"), deltas("mm"), deltas("cm"), deltas("kN"), deltas("h/j"), deltas("°"), deltas("")) ==
+        ((Decimal("0.005"), Decimal("0.25")), (Decimal("0.5"),), (Decimal("0.5"),)) + ((Decimal("0.125"),),) * 4)
+    for nom, av, so, ap, b, sv, pv, att in _cas_du_juge():
+        vu = [e for _k, e in juger(lieux([("x", "écran", av)]), lieux([("x", "écran", so)]), lieux([("x", "écran", ap)]),
+                                   b, sv, pv)]
+        chk(f"le juge : {nom}", vu == att, vu)
+    modules = [a for a in argv if not a.startswith("-")] or None
+    fautes, exemples, comptes = differentiel(modules)
+    print(f"     {comptes['champs']} champs sondés ({comptes['champs sans sonde (la sonde est refusée)']} sans sonde) ; "
+          f"{comptes['saisies']} saisies relues, dont {comptes['saisies relues aussi dans la note']} dans la note PDF ; "
+          f"{sum(fautes.values())} lieux qui ne relisent pas la saisie, en {len(fautes)} fautes distinctes")
+    print(f"     {len(SANS_ECHO)} champ(s) SANS ÉCHO depuis leur départ (aucun lieu ne répète la saisie) : non jugés"
+          + "".join(f"\n        {x}" for x in SANS_ECHO))
+    dans = None if modules is None else (lambda k: k.split(" · ", 1)[0] in modules)
+    RG.controler(chk, NOM, dict(fautes), lambda k: f"{k}   [{exemples.get(k, '')[:160]}]", perimetre=dans)
+    print(f"\nDurée : {time.time() - t0:.1f} s")
+    print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
+    for nom, info in KO:
+        print("   -", nom, "|", str(info).splitlines()[0][:200] if str(info) else "")
+    return 1 if KO else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

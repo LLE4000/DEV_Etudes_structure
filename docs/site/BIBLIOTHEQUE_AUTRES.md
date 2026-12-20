@@ -2,6 +2,8 @@
 
 *Révision du 01/12/2026 : § 9 — deux vues par outil, « Formulaire » (des fiches lisibles et imprimables sans rien
 saisir) et « Calculer » (l'outil des §§ 1 à 8, inchangé). Les §§ 1 à 8 restent l'état du 11/11/2026 et du 28/11/2026.*
+*Révision du 16/12/2026 (lot DH) : § 10 — le rapport de flèche d'une poutre est le plus petit L/… travée par travée, sa
+base est écrite (une continue rapportait sa plus grande flèche à sa plus grande travée : NON CONSERVATIF, corrigé).*
 
 Demande de l'ingénieur du 11/11/2026 : « créer la bibliothèque « Autres » de Stab Méthodes. Elle doit réunir trois
 outils : 1. Formulaire de RDM (poutres) ; 2. Calcul de plaques ; 3. Calcul des caractéristiques de sections
@@ -277,6 +279,25 @@ et le moment maximal de la travée suivante étaient perdus (non conservatif ; t
   deux voisins ne sont pas appuyés. Le refus s'affiche avec sa raison, sans aucune valeur.
 - La plaque sur quatre appuis est calculée deux fois (Navier et Lévy) et l'écart est donné ; la convergence est
   contrôlée à chaque calcul (demi-nombre de termes) et affichée.
+- **La recherche des maximums** (flèche maximale, moments maximaux en travée, moment d'encastrement le long de chaque
+  bord encastré, flèche d'un bord libre ; la table EAEA du formulaire) : les points d'une grille ET les bords comptent ;
+  les maximums LOCAUX de la grille (les trois plus hauts) sont affinés EN DEUX DIMENSIONS — des cycles de Powell : une
+  recherche en x, une en y, une en x, puis le long de la direction CONJUGUÉE (le déplacement entre les deux recherches
+  en x), la fenêtre resserrée jusqu'à ce qu'un cycle ne gagne plus rien — et l'affinage ne rend jamais moins que le
+  meilleur point lu ; le long d'un bord, 129 points, puis la section d'or, bouts compris. Borne MESURÉE (lot DH, 16 et
+  17/12/2026) contre une lecture dense du MÊME champ — 201 × 201 points, bords compris, puis affinée en motif (huit
+  directions, jusqu'à 10⁻¹²) ; 2 001 points le long d'un bord (`outils/oracle_plaques.py`, figée dans
+  `tests/donnees/plaques_maxima_denses.json` : 24 plaques, dont quatre bosses en crête oblique, et la table EAEA) :
+  1,2·10⁻¹¹ au pire, sous la borne écrite 10⁻⁹ (`rdm/plaques.BORNE_RECHERCHE`) ; 4,5·10⁻¹³ sur 41 plaques contre la
+  lecture du relecteur. Le 16/12, l'affinage allait coordonnée par coordonnée, trois tours : sur une bosse en CRÊTE
+  OBLIQUE, il zigzaguait sans remonter la crête — le moment Mx d'une plaque ELAA 1 × 6 m était publié 1,14·10⁻⁶ sous son
+  maximum, 1 140 fois la borne écrite, que la garde croyait tenue (relecture du 17/12/2026 ; invisible aux trois ou quatre
+  chiffres de l'écran). Avant le 16/12, seul le meilleur point de la
+  grille était affiné et la section dorée rendait le milieu de son dernier intervalle, jamais un bord : un maximum posé
+  SUR un bord libre était manqué (flèche AAAL 1 × 10 : −4,4·10⁻⁶ ; AAAL 1 × 1 : −6,4·10⁻⁷), et le moment d'encastrement
+  lu sur 33 points d'un bord manquait une ondulation (EAEA 4 × 1 : −2,0·10⁻⁴). Le prix : environ 2,5 fois plus de
+  lectures du champ (EEEE 10 × 1 : 0,3 → 0,8 s ; table EAEA : 0,4 → 1,0 s, mesurés sous CPython), puis + 22 % pour
+  l'affinage en deux dimensions (41 plaques : 12,1 → 14,8 s).
 - Béton : E = E_cm de la classe (en MPa — `beton/donnees/ec2.Ecm` rend des GPa : conversion faite et verrouillée par
   un test), ν = 0,2.
 
@@ -300,7 +321,7 @@ au doigt, toute cible fait 40 px au moins et ce qui se glisse porte `touch-actio
 | Suite | Ce qui est comparé |
 |---|---|
 | `tests/test_rdm_poutres.py` (91) | les quinze cas d'école contre leur formule écrite dans le test ; les débords (porte-à-faux aux rives) ; les coefficients des poutres continues de 2 à 5 travées égales (fractions des tableaux) ; une intégration numérique indépendante de V → M → rotation → flèche ; équilibre ; mutations |
-| `tests/test_rdm_plaques.py` (67) | les valeurs PUBLIÉES des tableaux 8, 29, 30 et 35 et des §§ 46-47 de Timoshenko & Woinowsky-Krieger ; la plaque carrée encastrée contre Taylor & Govindjee (2004) ; le résidu de l'équation ∇⁴w = q/D et des conditions de bord par différences finies sur 20 configurations ; Navier = Lévy, Lévy = superposition là où elles se recouvrent ; limites de poutre ; refus ; mutations |
+| `tests/test_rdm_plaques.py` (100) | les valeurs PUBLIÉES des tableaux 8, 29, 30 et 35 et des §§ 46-47 de Timoshenko & Woinowsky-Krieger ; la plaque carrée encastrée contre Taylor & Govindjee (2004) ; le résidu de l'équation ∇⁴w = q/D et des conditions de bord par différences finies sur 20 configurations ; Navier = Lévy, Lévy = superposition là où elles se recouvrent ; limites de poutre ; refus ; mutations ; la RECHERCHE des maximums contre la lecture dense figée (24 plaques, dont quatre à crête oblique, borne 10⁻⁹), des champs connus (deux bosses, un sommet sur un bord, une crête oblique étroite) et les recherches d'avant, remises, vues |
 | `tests/test_rdm_sections.py` (47) | formes simples contre leurs formules ; 17 profilés contre le catalogue (10⁻⁵) et un profilé sur sept de tout le catalogue ; un calcul croisé numpy ; cinq sections composées calculées à la main dans le test (PRS, caisson, HEA + plat, demi-HEA, Z) ; invariants (rotation, translation) ; recouvrements ; mutations |
 | `tests/test_api_web_bibliotheque_autres.py` (66) | l'écran dit les chiffres du moteur ; chaque ligne « valeurs » de la feuille est RÉ-ÉVALUÉE et redonne le résultat affiché ; refus ; échappement ; adresse |
 | `site/web/verifier_site.js`, filtre « bibliotheque » | les trois outils aux quatre formats (rien ne dépasse, textes du dessin, cibles au doigt, bande) ; les gestes au PC ; l'impression |
@@ -342,6 +363,9 @@ Figé par `tests/test_audit_petits_beton_a.py` (chaque correction retirée rougi
   L/998, L = 2 × 3,00 m » ; décisions du propriétaire des 14/12 et 15/12/2026, `docs/acier/NOTES_A3.md`, « Lot du
   15/12/2026 (NA8) »). **Deux notations coexistent sur le site** pour le même rapport : « 2L/315 » ici, « L/…, L = 2 × … »
   au choix de profilé — signalé, pas corrigé (la bibliothèque ne change pas dans le lot NA8).
+  *Depuis le lot DH (16/12/2026, § 10)* : une seule notation — « L/315, L = 2 × 2,00 m » (ligne, bande) et « Flèche
+  supérieure à L/100, L = 2 × 2,00 m », écrits par `api_web/fleche.py` comme au choix de profilé ; « 2L » a disparu, le
+  calcul est inchangé (même facteur 2, importé de `rdm/poutres.py`).
 - **PBA-07 — les champs entiers** (nombre de charges `n`, de sommets `pn`, d'éléments) : l'arrondi se dit
   (« arrondi à 2 : un nombre entier est attendu ») et la moitié va vers le haut (1,5 → 2, 2,5 → 3).
 
@@ -462,3 +486,50 @@ la bibliothèque la hauteur de son contenu (`css/bibliotheque-autres.css`) ; le 
 - Les ouvrages cités en référence (Timoshenko & Woinowsky-Krieger, *Techniques de l'ingénieur* C 2 060) n'ont pas été
   rouverts pour cette révision : les valeurs comparées sont celles déjà relevées dans les tests du § 8.6.
 
+
+## 10 · Lot DH (16/12/2026) — le rapport de flèche : le plus petit L/…, sa base écrite
+
+**Le défaut, NON CONSERVATIF.** Une poutre continue rapportait sa PLUS GRANDE flèche à sa PLUS GRANDE travée. La continue
+8 + 2 m, q = 30 kN/m sur la seule travée 2, E·I = 2 100 kN·m², écrivait « −5,87 mm · x = 4,62 m · L/1 364 » : la flèche
+de la travée 1 (qui se soulève), rapportée à 8 m. Or la travée 2 descend de 2,62 mm sur 2 m : L/763 — la travée la plus
+proche de sa limite se lisait presque deux fois plus large qu'elle n'est. La console écrivait « 2L/315 », une notation que
+le reste du site n'emploie pas (§ 8.7, PBA-02).
+
+**La règle** (celle du choix de profilé, décisions du propriétaire des 14 et 15/12/2026, étendue à la bibliothèque) :
+
+- chaque travée est rapportée à SA portée, la console à 2 × sa longueur — `rdm.poutres.FACTEUR_BOUT_LIBRE`, la source de
+  la convention, importée (le littéral « 2.0 if console » de l'écran a disparu) ;
+- le rapport écrit est le PLUS PETIT des L_i/|f_i|, travée par travée, sur les extrêmes exacts de chaque travée que le
+  moteur nomme (`extremes["travees"]`) ; deux rapports égaux à 10⁻⁹ près : la travée de la plus grande flèche, sinon la
+  plus à gauche (`api_web/biblio_poutres.fleche_rapportee`) ;
+- « L/n » est suivi de sa base, « , L = … », quand L n'est pas la portée unique de la poutre : « L = L2 = 2,00 m » (une
+  travée parmi des travées inégales), « L = 2 × 2,00 m » (la console) ; rien pour une travée unique ou des travées toutes
+  égales ;
+- la ligne « f_max » du tableau et la bande gardent la PLUS GRANDE flèche et son x (c'est ce que dit « flèche
+  maximale ») ; le rapport qui suit est celui de la travée qui gouverne et, quand ce n'est pas la travée de f_max, SA flèche
+  et SON x entre parenthèses (décision du bureau du 16/12/2026 : écrire 9,02 m à côté de −5,87 mm le ferait lire là, et
+  remplacer la valeur ferait de « f_max » une flèche qui n'est pas la plus grande) ; la feuille de calcul écrit la flèche
+  de cette travée (« Flèche de la travée L2, qui gouverne le rapport ») ;
+- l'avertissement des grandes flèches se décide sur le même rapport et dit sa base : « Flèche supérieure à L/100,
+  L = 2 × 2,00 m : hors du domaine des petites déformations… » ;
+- un très grand rapport s'écrit « L/> 100 000 » (avant : rien), décidé sur le nombre ÉCRIT ;
+- **plaques** : la bande écrit sa base, « L/62, L = b = 2,00 m » (le côté nommé : « a » quand a ≤ b) ; la convention
+  L = min(a ; b) est gardée — le plus petit côté donne le plus petit rapport, le sens sûr.
+
+| Cas | Avant | Après |
+|---|---|---|
+| Continue 8 + 2 m, q = 30 kN/m sur la travée 2, E·I = 2 100 kN·m² | « −5,87 mm · x = 4,62 m · L/1 364 » | « −5,87 mm · x = 4,62 m · L/763, L = L2 = 2,00 m (2,62 mm en x = 9,02 m) » |
+| Continue 6 + 4 m (2 kN/m sur la travée 1, 40 kN/m sur la travée 2), E·I = 21 000 kN·m² | « 4,58 mm · x = 8,10 m · L/1 309 » | « 4,58 mm · x = 8,10 m · L/873, L = L2 = 4,00 m » |
+| Console 2 m, P = 10 kN au bout, E·I = 2 100 kN·m² | « x = 2,00 m · 2L/315 » | « x = 2,00 m · L/315, L = 2 × 2,00 m » |
+| La même, E·I = 420 kN·m² | « 2L/63 » ; « Flèche supérieure à 2L/100 » | « L/63, L = 2 × 2,00 m » ; « Flèche supérieure à L/100, L = 2 × 2,00 m » |
+| Plaque 3 × 2 m (acier, t = 10 mm, les autres saisies par défaut) | « L/62 » | « L/62, L = b = 2,00 m » |
+| Plaque 4 × 1 m, bords x = 0 et x = a libres, y = 0 et y = b en appui simple, t = 200 mm | « L/2 021 756 » | « L/> 100 000, L = b = 1,00 m » |
+
+**Une écriture pour tout le site.** Le texte « L/… » et sa base s'écrivent dans `api_web/fleche.py` (le choix de profilé,
+la bibliothèque, le bois : écran, dessin et note), un fichier versionné ; la longueur de la base est une saisie, écrite par
+la règle de saisie (`docs/site/MODULES_SITE.md` § 4 bis). Les contrôles : `tests/test_notation_fleche.py` (la garde de
+classe — le n écrit est le plus petit L_zone/max|f_zone| d'une référence indépendante, l'oracle rationnel et une lecture
+dense ; aucun « 2L », aucune base manquante, aucun « L/{…} » écrit hors du formateur) ; `tests/test_api_web_ecritures.py`
+(les sorties figées à l'octet, les textes ci-dessus par le routeur) ; `tests/test_audit_petits_beton_a.py` (PBA-02, le
+contrôle suit) ; le harnais, filtre `bibliotheque_autres` : la ligne « f_max » et la bande de la continue 8 + 2 m et de la
+console, vues aux quatre formats, rouges sur « L/1 364 » et « 2L/315 ».

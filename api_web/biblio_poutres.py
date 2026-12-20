@@ -22,6 +22,7 @@ from api_web import biblio_autres as A
 from api_web import biblio_beton as B
 from api_web import biblio_poutres_dessin as D
 from api_web import commun as C
+from api_web import fleche as FL
 from bois.poutre import donnees as BD
 from rdm import poutres as P
 
@@ -592,6 +593,59 @@ def _groupe_parametres(sol) -> List:
              "E·I·f(x) = E·I·ω_0·x − M_0·x²/2 − V_0·x³/6 + Σ (V_0 = R_A pour la première travée)", lignes)]
 
 
+# ================================================================================================ la flèche rapportée
+# (lot DH, K6.1) LA FLÈCHE RAPPORTÉE À SA LONGUEUR, travée par travée — la règle du choix de profilé (décisions du
+# propriétaire des 14 et 15/12/2026), étendue à la bibliothèque : chaque travée à sa portée, la console à
+# FACTEUR_BOUT_LIBRE × sa longueur (rdm/poutres.py, la source de la convention, K6.0) ; le rapport écrit est le PLUS PETIT
+# L_i/|f_i|. Avant, une continue rapportait la plus grande flèche à la plus grande travée : 8 + 2 m, q = 30 kN/m sur la
+# travée 2, E·I = 2 100 kN·m², s'écrivait « L/1 364 » au lieu de L/763 — NON CONSERVATIF ; une console s'écrivait
+# « 2L/315 ». Deux rapports égaux à EGALITE_RAPPORT près (le bruit d'arrondi d'une poutre symétrique) : la travée de la
+# plus grande flèche, sinon la plus à gauche.
+EGALITE_RAPPORT = 1e-9
+
+
+def fleche_rapportee(sol, EI: Optional[float]) -> Optional[Dict]:
+    """La travée qui GOUVERNE le rapport de flèche, nommée pour ``fleche.rapport_fleche`` : {"rapport" (L_i/|f_i|),
+    "L_ref", "longueur" (la portée saisie), "origine" (« travee », « console »), "travee" (1, 2…), "facteur", "portee"
+    (vrai : L est LA portée de la poutre — une travée, ou des travées toutes égales, sans console : la base ne s'écrit
+    pas), "f_mm" (sa flèche, signée), "x" (m), "meme" (vrai : c'est la travée de la plus grande flèche, celle de la ligne
+    « f_max »)} ; None sans rigidité ni flèche. Les extrêmes de chaque travée sont ceux du moteur (``extremes["travees"]``,
+    exacts) : l'écran choisit parmi eux, il ne les recalcule pas."""
+    if not EI:
+        return None
+    e = sol.extremes
+    fg = e["EIf_max"] if abs(e["EIf_max"][0]) >= abs(e["EIf_min"][0]) else e["EIf_min"]
+    console = sol.modele == "console"
+    facteur = P.FACTEUR_BOUT_LIBRE if console else 1
+    lus = []
+    for i, (t, d) in enumerate(zip(sol.travees, e["travees"])):
+        fi = d["f_max"] if abs(d["f_max"][0]) >= abs(d["f_min"][0]) else d["f_min"]
+        f_mm = fi[0] / EI * 1000.0
+        if abs(f_mm) > 1e-9:
+            lus.append((facteur * t.L * 1000.0 / abs(f_mm), i, f_mm, fi[1], fi == fg))
+    if not lus:
+        return None
+    r_min = min(c[0] for c in lus)
+    egaux = [c for c in lus if c[0] <= r_min * (1.0 + EGALITE_RAPPORT)]
+    rapport, i, f_mm, x, meme = next((c for c in egaux if c[4]), egaux[0])
+    L = sol.travees[i].L
+    return {"rapport": rapport, "L_ref": facteur * L, "longueur": L, "origine": "console" if console else "travee", "travee": i + 1,
+            "facteur": facteur, "portee": not console and len({t.L for t in sol.travees}) == 1, "f_mm": f_mm, "x": x, "meme": meme}
+
+
+def rapport_txt(fz: Dict, sol) -> str:
+    """Le rapport écrit après la plus grande flèche (la ligne « f_max », la bande) : « L/763, L = L2 = 2,00 m »
+    (``fleche.rapport_fleche``) ; suivi, quand la travée qui gouverne n'est pas celle de la plus grande flèche, de SA
+    flèche et de SON x (décision du bureau du 16/12/2026) : « L/763, L = L2 = 2,00 m (2,62 mm en x = 9,02 m) » — écrire
+    9,02 m à côté de −5,87 mm le ferait lire là, et remplacer la valeur ferait de « f_max » une flèche qui n'est pas la
+    plus grande."""
+    t = FL.rapport_fleche(fz, [tr.L for tr in sol.travees])
+    if not fz["meme"]:
+        N = C.NBSP                    # (la parenthèse d'un tenant : la ligne ne se replie qu'avant elle — vu au téléphone)
+        t += f" ({r(fz['f_mm'])}{N}mm{N}en{N}x{N}={N}{r(fz['x'])}{N}m)"
+    return t
+
+
 # ================================================================================================ résultats, bande
 def _resultats(sol, o: Dict) -> Tuple[str, Dict]:
     """Le bloc des résultats (un clic sur une ligne choisit la grandeur de la bande) et les valeurs clés."""
@@ -618,17 +672,14 @@ def _resultats(sol, o: Dict) -> Tuple[str, Dict]:
     if e["M_min"][0] < 0:
         corps += lig("M", "M_min", "moment négatif", r(e["M_min"][0]), "kN·m", f"x = {r(e['M_min'][1])} m")
     corps += lig("V", "V_max", "effort tranchant (valeur absolue)", r(abs(Vg[0])), "kN", f"x = {r(Vg[1])} m")
-    # (audit du 28/11/2026, PBA-02) une console rapporte sa flèche à 2 × sa portée (la convention des limites de flèche,
-    # comme le module Acier) : le rapport s'écrit donc « 2L/… », jamais « L/… » qui le ferait lire deux fois trop large
-    info = {"M": Mg, "V": Vg, "f": fg, "sigma": None, "ratio": None, "L_ratio": "2L" if sol.modele == "console" else "L"}
+    # la ligne « f_max » garde la PLUS GRANDE flèche et son x ; le rapport qui la suit est celui de la travée qui GOUVERNE
+    # (``fleche_rapportee`` : le plus petit L_i/|f_i|, sa base écrite — lot DH, K6.1)
+    info = {"M": Mg, "V": Vg, "f": fg, "sigma": None, "fleche": fleche_rapportee(sol, o["EI"])}
     if o["EI"]:
         fmm = fg[0] / o["EI"] * 1000.0
-        ratio = ""
-        if abs(fmm) > 1e-9:
-            portee = max(t.L for t in sol.travees) * (2.0 if sol.modele == "console" else 1.0)
-            info["ratio"] = portee * 1000.0 / abs(fmm)
-            ratio = f' · {info["L_ratio"]}/{C.fr(info["ratio"], 0)}' if info["ratio"] < 1e5 else ""
-        corps += lig("f", "f_max", "flèche", r(fmm), "mm", f"x = {r(fg[1])} m{ratio}")
+        ratio = f" · {rapport_txt(info['fleche'], sol)}" if info["fleche"] else ""
+        N = C.NBSP                        # (« x = 4,62 m » d'un tenant : la remarque se replie avant le rapport, pas dans x)
+        corps += lig("f", "f_max", "flèche", r(fmm), "mm", f"x{N}={N}{r(fg[1])}{N}m{ratio}")
     else:
         corps += lig("f", "E·I·f_max", "flèche × rigidité", r(fg[0]), "kN·m³", f"x = {r(fg[1])} m")
     if o["W"]:
@@ -735,6 +786,10 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
                                                    "M" if o["g"] == "M" and _cle_M(sol) == cle_e else None, "_" + cle_e))
             xf = info["f"][1]
             groupes.append(_groupe_section(sol, o, noms, xf, f"Flèche extrême · x = {r(xf)} m (rotation nulle)", ("f",), "f" if o["g"] == "f" else None, "_f"))
+            fz = info["fleche"]
+            if fz and not fz["meme"]:          # (K6.1) la flèche de la travée qui gouverne le rapport, que la ligne f_max cite
+                groupes.append(_groupe_section(sol, o, noms, fz["x"], f"Flèche de la travée L{fz['travee']}, qui gouverne le rapport · x = {r(fz['x'])} m "
+                                                                      "(rotation nulle)", ("f",), None, "_fz"))
         groupes.append(_groupe_section(sol, o, noms, x, f"Section lue · x = {r(x)} m", ("V", "M", "f"), None, "_x"))
     if o["W"] and sol.charges:
         groupes.append(("Contrainte de flexion", "indication élastique, sans coefficient",
@@ -747,13 +802,14 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     # ---- la bande
     g = o["g"]
     av = []
-    if info["ratio"] is not None and info["ratio"] < 100:
-        av.append(f"Flèche supérieure à {info['L_ratio']}/100 : hors du domaine des petites déformations, le résultat n'est qu'indicatif.")
+    fz = info["fleche"]
+    if fz and fz["rapport"] < 100:
+        av.append(f"Flèche supérieure à {FL.limite(100, fz, o['Ls'])} : hors du domaine des petites déformations, le résultat n'est qu'indicatif.")
     if g == "V":
         bande = A.bande(r(abs(info["V"][0])), "kN", "V_max", "effort tranchant maximal (valeur absolue)", f"en x = {r(info['V'][1])} m", av)
     elif g == "f":
         if o["EI"]:
-            ratio = f" · {info['L_ratio']}/{C.fr(info['ratio'], 0)}" if info["ratio"] and info["ratio"] < 1e5 else ""
+            ratio = f" · {rapport_txt(fz, sol)}" if fz else ""
             bande = A.bande(r(info["f"][0] / o["EI"] * 1000.0), "mm", "f_max", "flèche maximale", f"en x = {r(info['f'][1])} m{ratio} · E·I = {r(o['EI'], 1)} kN·m²", av)
         else:
             bande = A.bande(r(info["f"][0]), "kN·m³", "E·I·f_max", "flèche maximale × rigidité", f"en x = {r(info['f'][1])} m · choisir une rigidité pour la flèche en mm", av)

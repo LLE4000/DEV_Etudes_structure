@@ -39,6 +39,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from .affichage import nombre
 from .cordon import Cordon
 
 
@@ -161,7 +162,7 @@ class Groupe:
         J, A = pr["J"], pr["A_w"]
         b, c_ = self.flexion(e)
         if J <= 1e-9 and abs(MG[2]) > self._tolerance_moment(e):
-            raise ValueError(f"torsion M_z = {MG[2] / 1e6:.2f} kN·m au centre des gorges, direction (0 ; 0 ; 1) : un groupe réduit "
+            raise ValueError(f"torsion M_z = {nombre(MG[2] / 1e6, 2)} kN·m au centre des gorges, direction (0 ; 0 ; 1) : un groupe réduit "
                              "à un point n'a pas d'inertie polaire et ne peut pas l'équilibrer")
         out = []
         for c in self.utiles:
@@ -242,17 +243,17 @@ def ligne(Ix: float, Iy: float, Ixy: float) -> Optional[Tuple[Tuple[float, float
 
 
 def _refus_axe(d: Tuple[float, float], m_axe: float, I0: float) -> str:
-    """Le refus d'un moment autour de l'axe d'un groupe en ligne, avec sa direction (point décimal : l'écran l'écrit
-    à la française, ``api_web.soudures.texte_fr``). Une ligne parallèle à x ou à y garde le nom de sa composante
-    (M_x, M_y) — les messages d'avant l'écrivaient ainsi, et etat.verifier y ajoute l'excentricité d'une jonction
-    soudée d'une seule face (§4.12)."""
+    """Le refus d'un moment autour de l'axe d'un groupe en ligne, avec sa direction, écrit à la française par le moteur
+    (``affichage.nombre`` : « direction (1,00 ; 0,00), M_x = −1,50 kN·m »). Une ligne parallèle à x ou à y garde le nom de
+    sa composante (M_x, M_y) — les messages d'avant l'écrivaient ainsi, et etat.verifier y ajoute l'excentricité d'une
+    jonction soudée d'une seule face (§4.12)."""
     if d == (1.0, 0.0):
-        quoi, comp = " sur x", f"M_x = {m_axe / 1e6:.2f} kN·m"
+        quoi, comp = " sur x", f"M_x = {nombre(m_axe / 1e6, 2)} kN·m"
     elif d == (0.0, 1.0):
-        quoi, comp = " sur y", f"M_y = {m_axe / 1e6:.2f} kN·m"
+        quoi, comp = " sur y", f"M_y = {nombre(m_axe / 1e6, 2)} kN·m"
     else:
-        quoi, comp = "", f"M = {m_axe / 1e6:.2f} kN·m selon cet axe"
+        quoi, comp = "", f"M = {nombre(m_axe / 1e6, 2)} kN·m selon cet axe"
     vide = " (groupe réduit à un point)" if I0 <= 0.0 else ""
-    return (f"cordons alignés{quoi}{vide} : moment autour de l'axe des cordons, direction ({d[0]:.2f} ; {d[1]:.2f}), {comp} au "
+    return (f"cordons alignés{quoi}{vide} : moment autour de l'axe des cordons, direction ({nombre(d[0], 2)} ; {nombre(d[1], 2)}), {comp} au "
             "centre des gorges — un groupe en ligne n'a pas d'inertie autour de son axe et ne peut pas l'équilibrer (moment saisi "
             "ou venu d'un effort excentré)")

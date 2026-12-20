@@ -15,7 +15,6 @@ comparaison (« cmp ») et les paramètres à confirmer (« ac »). Chaque formu
 
 Ce fichier MET EN FORME ce que le moteur a calculé et nommé : il ne calcule rien.
 """
-import re
 from typing import Dict, List, Optional, Tuple
 
 from acier.barre import ecriture as W
@@ -492,9 +491,11 @@ def pour_information(x: Dict) -> List[str]:
     out = []
     info = (g.get("deversement") or {}).get("information")
     if info and info.get("M_b_Rd") is not None and "pour information : M_b,Rd" not in dits:
-        dec = re.search(r"\(([^()]*DÉCISION BUREAU[^()]*)\)", info.get("source") or "")
+        # (constat de relecture du 18/12/2026) la méthode RETENUE, que le moteur nomme — plus la parenthèse « DÉCISION BUREAU
+        # n° 4 : … décide » grattée dans sa source : aucun repère interne à l'écran (le numéro est dans la doc du module)
+        ret = info.get("retenue")
         out.append(f"{info['methode']} pour information : M_b,Rd = {M.r1(info['M_b_Rd'] / 1e6)}{N}kN·m, taux {C.pc(C.pct(info['taux']))}{N}%"
-                   + (f" ({dec.group(1)})." if dec else "."))
+                   + (f" ({ret} retenu)." if ret else "."))
     var = g.get("A_v_variante")
     if var:
         out.append(f"{var['message'].rstrip('.')} = {M.n(var['A_v_y'], 1)}{N}mm², V_pl,y,Rd = {M.r1(var['V_pl_y_Rd'] / 1e3)}{N}kN, "

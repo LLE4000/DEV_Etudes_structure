@@ -289,7 +289,7 @@ chk("N = +5 kN (hors du plan de symétrie) : « Partage ½ refusé : N = +5 kN s
     and r_N["deux_plats"]["proposition"][1]["efforts"]["N"] == 0.0 and r_N["controles"][0]["cle"] == "deux_plats", r_N["deux_plats"]["refus"])
 r_z = deux({"Vy": -65}, {"mode": "symetrie", "symetrie_etablie": True}, zR=50.0)
 chk("V_y posé à z_R = 50 mm : M_x,G = −z_R·F_y = +3,25 kN·m hors du plan — partage refusé",
-    r_z["statut"] == ET.A_CORRIGER and "M_x,G = +3.25 kN·m" in r_z["deux_plats"]["refus"], r_z["deux_plats"]["refus"])
+    r_z["statut"] == ET.A_CORRIGER and "M_x,G = +3,25 kN·m" in r_z["deux_plats"]["refus"], r_z["deux_plats"]["refus"])
 r_p = deux({}, {"mode": "par_plat", "plats": [{"nom": "plat avant", "efforts": dict(Z8, Vy=-40)}, {"nom": "plat arrière", "efforts": dict(Z8, Vy=-25)}]})
 chk("efforts de CHAQUE plat (−40 et −25 kN) : chacun vérifié, le plus chargé gouverne (« plat avant », 40/32,5 × 22,144 %), total −65",
     r_p["deux_plats"]["gouverne"] == "plat avant" and pres(r_p["taux_max"], 0.2214428 * 40 / 32.5, 1e-6)
@@ -346,7 +346,7 @@ chk("les horizontales seules (la verticale décochée, ses données gardées) : 
     pres(rh["proprietes"]["xG"], 335, 1e-12) and pres(rh["torseur"]["M_G"][2], 10.8875e6, 1e-12) and pres(rv["proprietes"]["xG"], 410, 1e-12)
     and pres(rv["torseur"]["M_G"][2], 13.325e6, 1e-12) and hz[1]["a"] == 10.0, (rh["proprietes"]["xG"], rv["proprietes"]["xG"]))
 chk("la verticale seule sous M_y (autour de son propre axe) : REFUS, direction (0 ; 1)", rvm["statut"] == ET.IMPOSSIBLE
-    and any("direction (0.00 ; 1.00)" in m for m in rvm["messages"]), rvm["messages"])
+    and any("direction (0,00 ; 1,00)" in m for m in rvm["messages"]), rvm["messages"])
 reg = copy.deepcopy(CP)
 reg["elements"][1]["a"] = 6.0
 reg["elements"][3]["actif"] = True

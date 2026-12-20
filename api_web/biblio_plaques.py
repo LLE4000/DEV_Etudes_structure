@@ -17,10 +17,20 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from api_web import biblio_autres as A
 from api_web import biblio_beton as B
 from api_web import commun as C
+from api_web import fleche as FL
 from beton.donnees import ec2 as EC
 from rdm import plaques as PL
 
 n, r, m = A.n, A.r, A.m
+
+
+def fleche_rapportee(res: Dict) -> Dict:
+    """La flèche maximale rapportée au PETIT CÔTÉ, nommée pour ``fleche.rapport_fleche`` (lot DH, K6.1) : la bande écrit
+    sa base (« L/62, L = b = 2,00 m »). La convention L = min(a ; b) du moteur (rdm/plaques.py) est gardée : elle va dans
+    le sens sûr (le plus petit L, le plus petit rapport) ; le côté se nomme (« a » quand a ≤ b)."""
+    cote = "a" if res["a"] <= res["b"] else "b"
+    return {"rapport": res["L"] / abs(res["w_max"]["valeur"]), "L_ref": res["L"], "longueur": res["L"], "origine": "cote", "cote": cote,
+            "portee": False}
 BORDS = (("A", "Appui simple"), ("E", "Encastré"), ("L", "Libre"))
 NOM_BORD = {"A": "appui simple", "E": "encastré", "L": "libre"}
 SUIVANT = {"A": "E", "E": "L", "L": "A"}
@@ -356,6 +366,6 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     elif o["g"] == "sigma":
         bande = A.bande(r(res["sigma_max"], 1), "MPa", "σ_max", "contrainte de flexion maximale", f"6·M/t² · M = {r(res['M_abs_max'])} kN·m/m, t = {r(o['t'], 1)} mm", av)
     else:
-        rapport = f" · L/{C.fr(res['L'] * 1000 / abs(wm['valeur'] * 1000), 0)}" if abs(wm["valeur"]) > 1e-12 else ""
+        rapport = f" · {FL.rapport_fleche(fleche_rapportee(res))}" if abs(wm["valeur"]) > 1e-12 else ""
         bande = A.bande(r(wm["valeur"] * 1000), "mm", "w_max", "flèche maximale", f"en x = {r(wm['x'])} m, y = {r(wm['y'])} m{rapport} · α = {r(wm['alpha'], 5)}", av)
     return dict(base, tableau=tableau, bande=bande)

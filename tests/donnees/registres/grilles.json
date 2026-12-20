@@ -1,0 +1,7 @@
+{
+ "garde": "tests/test_grilles.py",
+ "lire": "Les extrêmes (max, min, any, all, signe, max tenu à la main) pris sur une SUBDIVISION RÉGULIÈRE dans le code expédié, que la liste JUSTIFIES de la suite ne justifie pas : chacun attend sa correction (K7.1, K7.2) ou la réponse du propriétaire (Q5, Q6). Clé : fichier · fonction · sorte ; « n » : combien de fois dans la fonction ; lignes de 38a8e33.",
+ "base": "38a8e33",
+ "ecrit_par": "outils/registres_gardes.py (hors suite)",
+ "entrees": []
+}

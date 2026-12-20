@@ -1,0 +1,650 @@
+{
+ "provenance": "Les états des notes du choix de profilé où le juge des dessins trouvait des textes collés ou cachés (registre textes_dessins, correction K1.1 du lot DH) : le tirage 41 de tests/test_note_a3_substitutions.py, les états « un nom de 40 caractères sur cinq travées », LG1C et « trois actions de douze lettres » de tests/test_note_profil.py — relevés par la sonde du corpus des notes le 18/12/2026.",
+ "etats": {
+  "tirage 41 des substitutions (IPE 600 bi-encastrée, N = 80 kN) — « comprimée » sur « 27,71 »": {
+   "version": 2,
+   "zero_saisi": true,
+   "elements": [
+    {
+     "nom": "B1",
+     "profil": "IPE 600",
+     "nuance": "S355",
+     "mode": "chargee",
+     "modele": "bi_enc",
+     "travees": [
+      8.0
+     ],
+     "cas": [
+      {
+       "nom": "G",
+       "nature": "permanent",
+       "N": 80.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 2.0,
+         "a": 0.0,
+         "b": 8.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      },
+      {
+       "nom": "Q",
+       "nature": "exploitation_A",
+       "N": 0.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 0.0,
+         "a": 0.0,
+         "b": 8.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      }
+     ],
+     "poids_propre": true,
+     "niveau": "haut",
+     "maintiens": [
+      {
+       "x": 3.0,
+       "genre": "complet",
+       "neglige": false
+      }
+     ],
+     "appuis": {
+      "mode": "poses",
+      "ss": null,
+      "c": null,
+      "detail": null
+     },
+     "efforts": {
+      "service": {
+       "N": 0.0,
+       "My": 0.0,
+       "Mz": 0.0,
+       "Vz": 0.0,
+       "Vy": 0.0
+      },
+      "elu": {
+       "N": 0.0,
+       "My": 0.0,
+       "Mz": 0.0,
+       "Vz": 0.0,
+       "Vy": 0.0
+      }
+     },
+     "diagramme": {
+      "y": {
+       "forme": "constant",
+       "psi": 1.0
+      },
+      "z": {
+       "forme": "constant",
+       "psi": 1.0
+      }
+     },
+     "flambement": {
+      "y": {
+       "L": null,
+       "u": 1.0,
+       "courbe": null
+      },
+      "z": {
+       "L": null,
+       "u": 1.0,
+       "courbe": null
+      }
+     },
+     "Lc": null,
+     "methodes": [
+      "historique",
+      "ec3"
+     ],
+     "historique": {
+      "s": 1.5,
+      "C": "unite",
+      "deversement": true,
+      "tolerance": false,
+      "Cd": 1.0,
+      "variante": "classeurs",
+      "facteur_doc": false,
+      "classe_d": null,
+      "tolerance_retiree": false
+     },
+     "parametres": {},
+     "prs": null,
+     "norme_produit": null,
+     "ouvrage": "batiment",
+     "combinaisons": {
+      "expression": "6.10",
+      "geotechnique": false,
+      "regle_courte_duree": true
+     },
+     "position": "horizontale",
+     "angle": null,
+     "points": [],
+     "debords": [
+      0.0,
+      0.0
+     ],
+     "poids_propre_efforts": {
+      "N": false,
+      "M": false
+     }
+    }
+   ],
+   "actif": 0,
+   "impression": "deux"
+  },
+  "cinq travées et un nom de 40 caractères — « L1 = 6,00 m » sur « L2 = 6,00 m »": {
+   "version": 2,
+   "zero_saisi": true,
+   "elements": [
+    {
+     "nom": "Poutre principale du plancher haut R+1 a",
+     "profil": "SHS 400x400x12.5 (froid)",
+     "nuance": "S235",
+     "mode": "chargee",
+     "modele": "continue",
+     "travees": [
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0
+     ],
+     "cas": [
+      {
+       "nom": "G",
+       "nature": "permanent",
+       "N": 0.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 5.0,
+         "a": 0.0,
+         "b": 30.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      },
+      {
+       "nom": "Q",
+       "nature": "exploitation_A",
+       "N": 0.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 5.0,
+         "a": 0.0,
+         "b": 30.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      }
+     ],
+     "poids_propre": true,
+     "niveau": "haut",
+     "maintiens": [
+      {
+       "x": 3.0,
+       "genre": "complet",
+       "neglige": false
+      }
+     ],
+     "appuis": {
+      "mode": "poses",
+      "ss": null,
+      "c": null,
+      "detail": null
+     },
+     "efforts": {
+      "service": {
+       "N": 0.0,
+       "My": 0.0,
+       "Mz": 0.0,
+       "Vz": 0.0,
+       "Vy": 0.0
+      },
+      "elu": {
+       "N": 0.0,
+       "My": 0.0,
+       "Mz": 0.0,
+       "Vz": 0.0,
+       "Vy": 0.0
+      }
+     },
+     "diagramme": {
+      "y": {
+       "forme": "constant",
+       "psi": 1.0
+      },
+      "z": {
+       "forme": "constant",
+       "psi": 1.0
+      }
+     },
+     "flambement": {
+      "y": {
+       "L": null,
+       "u": 1.0,
+       "courbe": null
+      },
+      "z": {
+       "L": null,
+       "u": 1.0,
+       "courbe": null
+      }
+     },
+     "Lc": null,
+     "methodes": [
+      "historique",
+      "ec3"
+     ],
+     "historique": {
+      "s": 1.5,
+      "C": "unite",
+      "deversement": true,
+      "tolerance": false,
+      "Cd": 1.0,
+      "variante": "classeurs",
+      "facteur_doc": false,
+      "classe_d": null,
+      "tolerance_retiree": false
+     },
+     "parametres": {},
+     "prs": null,
+     "norme_produit": null,
+     "ouvrage": "batiment",
+     "combinaisons": {
+      "expression": "6.10",
+      "geotechnique": false,
+      "regle_courte_duree": true
+     },
+     "position": "horizontale",
+     "angle": null,
+     "points": [],
+     "debords": [
+      0.0,
+      0.0
+     ],
+     "poids_propre_efforts": {
+      "N": false,
+      "M": false
+     }
+    }
+   ],
+   "actif": 0,
+   "impression": "deux"
+  },
+  "quatre cas aux noms longs (LG1C) — « Permanentes », « Exploitation », « NeigeToiture » cachés": {
+   "version": 2,
+   "zero_saisi": true,
+   "elements": [
+    {
+     "nom": "LG1C",
+     "profil": "IPE 300",
+     "nuance": "S235",
+     "mode": "chargee",
+     "modele": "continue",
+     "travees": [
+      6.0,
+      3.0
+     ],
+     "cas": [
+      {
+       "nom": "Permanentes",
+       "nature": "permanent",
+       "N": 0.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 5.0,
+         "a": 0.0,
+         "b": 9.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      },
+      {
+       "nom": "Exploitation",
+       "nature": "exploitation_A",
+       "N": 0.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 5.0,
+         "a": 0.0,
+         "b": 9.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      },
+      {
+       "nom": "NeigeToiture",
+       "nature": "neige",
+       "N": 0.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 4.0,
+         "a": 0.0,
+         "b": 9.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      },
+      {
+       "nom": "VentPression",
+       "nature": "vent",
+       "N": 0.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 3.0,
+         "a": 0.0,
+         "b": 9.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      }
+     ],
+     "poids_propre": true,
+     "niveau": "haut",
+     "maintiens": [
+      {
+       "x": 3.0,
+       "genre": "complet",
+       "neglige": false
+      }
+     ],
+     "appuis": {
+      "mode": "poses",
+      "ss": null,
+      "c": null,
+      "detail": null
+     },
+     "efforts": {
+      "service": {
+       "N": 0.0,
+       "My": 0.0,
+       "Mz": 0.0,
+       "Vz": 0.0,
+       "Vy": 0.0
+      },
+      "elu": {
+       "N": 0.0,
+       "My": 0.0,
+       "Mz": 0.0,
+       "Vz": 0.0,
+       "Vy": 0.0
+      }
+     },
+     "diagramme": {
+      "y": {
+       "forme": "constant",
+       "psi": 1.0
+      },
+      "z": {
+       "forme": "constant",
+       "psi": 1.0
+      }
+     },
+     "flambement": {
+      "y": {
+       "L": null,
+       "u": 1.0,
+       "courbe": null
+      },
+      "z": {
+       "L": null,
+       "u": 1.0,
+       "courbe": null
+      }
+     },
+     "Lc": null,
+     "methodes": [
+      "historique",
+      "ec3"
+     ],
+     "historique": {
+      "s": 1.5,
+      "C": "unite",
+      "deversement": true,
+      "tolerance": false,
+      "Cd": 1.0,
+      "variante": "classeurs",
+      "facteur_doc": false,
+      "classe_d": null,
+      "tolerance_retiree": false
+     },
+     "parametres": {},
+     "prs": null,
+     "norme_produit": null,
+     "ouvrage": "batiment",
+     "combinaisons": {
+      "expression": "6.10",
+      "geotechnique": false,
+      "regle_courte_duree": true
+     },
+     "position": "horizontale",
+     "angle": null,
+     "points": [],
+     "debords": [
+      0.0,
+      0.0
+     ],
+     "poids_propre_efforts": {
+      "N": false,
+      "M": false
+     }
+    }
+   ],
+   "actif": 0,
+   "impression": "ec3"
+  },
+  "trois actions de douze lettres — « ABCDEFGHIJK0 » caché": {
+   "version": 2,
+   "zero_saisi": true,
+   "elements": [
+    {
+     "nom": "X1",
+     "profil": "IPE 300",
+     "nuance": "S235",
+     "mode": "chargee",
+     "modele": "appuis",
+     "travees": [
+      6.0
+     ],
+     "cas": [
+      {
+       "nom": "G",
+       "nature": "permanent",
+       "N": 0.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 5.0,
+         "a": 0.0,
+         "b": 6.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      },
+      {
+       "nom": "ABCDEFGHIJK0",
+       "nature": "exploitation_B",
+       "N": 0.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 5.0,
+         "a": 0.0,
+         "b": 6.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      },
+      {
+       "nom": "ABCDEFGHIJK1",
+       "nature": "neige",
+       "N": 0.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 2.0,
+         "a": 0.0,
+         "b": 6.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      },
+      {
+       "nom": "ABCDEFGHIJK2",
+       "nature": "vent",
+       "N": 0.0,
+       "charges": [
+        {
+         "type": "q",
+         "v": 2.0,
+         "a": 0.0,
+         "b": 6.0,
+         "niveau": null
+        }
+       ],
+       "courte_duree": false,
+       "psi0": null,
+       "N_troncons": null
+      }
+     ],
+     "poids_propre": true,
+     "niveau": "haut",
+     "maintiens": [
+      {
+       "x": 3.0,
+       "genre": "complet",
+       "neglige": false
+      }
+     ],
+     "appuis": {
+      "mode": "poses",
+      "ss": null,
+      "c": null,
+      "detail": null
+     },
+     "efforts": {
+      "service": {
+       "N": 0.0,
+       "My": 0.0,
+       "Mz": 0.0,
+       "Vz": 0.0,
+       "Vy": 0.0
+      },
+      "elu": {
+       "N": 0.0,
+       "My": 0.0,
+       "Mz": 0.0,
+       "Vz": 0.0,
+       "Vy": 0.0
+      }
+     },
+     "diagramme": {
+      "y": {
+       "forme": "constant",
+       "psi": 1.0
+      },
+      "z": {
+       "forme": "constant",
+       "psi": 1.0
+      }
+     },
+     "flambement": {
+      "y": {
+       "L": null,
+       "u": 1.0,
+       "courbe": null
+      },
+      "z": {
+       "L": null,
+       "u": 1.0,
+       "courbe": null
+      }
+     },
+     "Lc": null,
+     "methodes": [
+      "historique",
+      "ec3"
+     ],
+     "historique": {
+      "s": 1.5,
+      "C": "unite",
+      "deversement": true,
+      "tolerance": false,
+      "Cd": 1.0,
+      "variante": "classeurs",
+      "facteur_doc": false,
+      "classe_d": null,
+      "tolerance_retiree": false
+     },
+     "parametres": {},
+     "prs": null,
+     "norme_produit": null,
+     "ouvrage": "batiment",
+     "combinaisons": {
+      "expression": "6.10",
+      "geotechnique": false,
+      "regle_courte_duree": true
+     },
+     "position": "horizontale",
+     "angle": null,
+     "points": [],
+     "debords": [
+      0.0,
+      0.0
+     ],
+     "poids_propre_efforts": {
+      "N": false,
+      "M": false
+     }
+    }
+   ],
+   "actif": 0,
+   "impression": "historique"
+  }
+ }
+}

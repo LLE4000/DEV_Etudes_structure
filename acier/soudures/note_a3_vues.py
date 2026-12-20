@@ -31,6 +31,7 @@ H_MAX = 1.5                                     # le croquis d'une étendue étr
 MOTS = (("efficace", "▬ cordon efficace"), ("bout", "▨ bout non efficace"), ("arret", "⊘ passe arrêtée"),
         ("continu", "● d'un trait"), ("critique", "◉ point critique"), ("doublon", "▨ doublon (rouge)"),
         ("charge", "▶ charge, signée"))
+MOT_AXE = "–·– axe neutre"                      # (le trait mixte de l'axe, quand son nom n'a pas de place sur le dessin)
 TITRE_CROQUIS = "Croquis, vu depuis +{z}"
 
 
@@ -52,6 +53,8 @@ def mots_legende(sc: Dict, symboles, s: Optional[float]) -> List[str]:
         mots.append(f"› flux q : {SP.nb(sc['echelle_q'])} N/mm = {SP.fr(mm, 0)} mm")
     if "horsplan" in symboles:
         mots.append("⊙ sort · ⊗ entre")
+    if "axe" in symboles:                       # (lot DH, K1.3 : son nom sans place libre sur le dessin)
+        mots.append(MOT_AXE)
     if "cotes" in symboles:
         mots.append("cotes en mm")
     return mots
@@ -70,8 +73,9 @@ def _lignes(mots: List[str], taille: float, largeur: float) -> List[str]:
     return out + ([cur] if cur else [])
 
 
-def _calcule(sc: Dict) -> bool:
-    return sc["G"] is not None and sc.get("statut") in ("conforme", "non_conforme", "a_verifier")
+def _h_legende(n: int, taille: float) -> float:
+    """La hauteur (pt) d'une légende de ``n`` lignes de ``taille`` pt."""
+    return (n * LEAD + 0.6) * taille if n else 0.0
 
 
 @dataclass
@@ -89,8 +93,17 @@ class DessinCroquis:
     def peindre(self, d, x: float, y: float, w: float, h: float, e: float) -> None:
         kt = self.kt * e
         hl = self.h_legende * e
-        r = CQ.peindre(d, self.sc, x, y + hl, w, h - hl, kt, libre=True, taux=self.taux)
         taille = CQ.PETIT * kt
+        # (lot DH, K1.3) la place des étiquettes d'abord (``croquis.mise_en_place``) : le nom de l'axe neutre sans place
+        # libre va dans la légende — si elle demande alors plus de lignes que sa hauteur prévue, elle les prend au croquis
+        # (qui se replace), jamais sous le cadre de la vue
+        place = CQ.mise_en_place(self.sc, x, y + hl, w, h - hl, kt, libre=True)
+        if place is not None:
+            besoin = _h_legende(len(_lignes(mots_legende(self.sc, place["legende"], place["s"]), taille, w)), taille)
+            if besoin > hl + 1e-6:
+                hl = besoin
+                place = CQ.mise_en_place(self.sc, x, y + hl, w, h - hl, kt, libre=True)
+        r = CQ.peindre(d, self.sc, x, y + hl, w, h - hl, kt, libre=True, taux=self.taux, place=place)
         lignes = _lignes(mots_legende(self.sc, r["legende"], r["s"]), taille, w)
         yy = y + hl - taille
         for ln in lignes:
@@ -102,8 +115,8 @@ class DessinCroquis:
 def croquis(sc: Dict, fs: float = 0.0, taux: bool = True) -> DessinCroquis:
     """Le croquis dont le plus petit texte vaut ``fs`` (pt à l'échelle 1 ; 0 : celui de la note A4, ``croquis.PETIT``)."""
     kt = fs / CQ.PETIT if fs else 1.0
-    n = len(_lignes(mots_legende(sc, CQ.legende(sc, _calcule(sc)), None), CQ.PETIT * kt, LARGEUR))
-    hl = (n * LEAD + 0.6) * CQ.PETIT * kt if n else 0.0
+    n = len(_lignes(mots_legende(sc, CQ.legende(sc, CQ.calcule(sc)), None), CQ.PETIT * kt, LARGEUR))
+    hl = _h_legende(n, CQ.PETIT * kt)
     return DessinCroquis(sc, kt, LARGEUR, min(CQ.hauteur_libre(sc, LARGEUR, kt), H_MAX * LARGEUR) + hl, hl, taux)
 
 

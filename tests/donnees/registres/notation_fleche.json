@@ -1,0 +1,17 @@
+{
+ "garde": "tests/test_notation_fleche.py",
+ "lire": "Les fautes de NOTATION du rapport de flèche en 38a8e33 : rendues par le routeur (facteur devant L, base absente, rapport écrit hors du formateur, très grand rapport en chiffres, rapport qui n'est pas le plus petit L_zone/max|f_zone|, limite du montant de garde-corps écrite avec L), la convention du bout libre à deux sources (K6.0), et chaque écriture de « L/{…} », « 2L », « L/x » hors du formateur dans le code expédié.",
+ "base": "38a8e33",
+ "ecrit_par": "outils/registres_gardes.py (hors suite)",
+ "entrees": [
+  {"cle": "code · acier/garde_corps/etat.py · controle_saisie · « L/{…} »", "n": 1, "retiree_par": "K6.2 (décision Q4 a)", "vu": ":483 f'Refus : flèche admissible L/{_nb(x)} — x doit dépasser 1 (la flèche admise resterait sous la portée)'"},
+  {"cle": "code · acier/garde_corps/formules.py · _limites · « L/x » symbolique", "n": 1, "retiree_par": "K6.2 (décision Q4 a)", "vu": ":97 L/x"},
+  {"cle": "code · acier/garde_corps/methode.py · <module> · « L/{…} »", "n": 1, "retiree_par": "K6.2 (décision Q4 a)", "vu": ":74 f\"Charges de service sans coefficient ; contraintes admissibles dérivées de la nuance et de l'épaisseur de chaque pièce ({reference_fy()}) :"},
+  {"cle": "code · acier/garde_corps/note.py · Calcul.fleche_adm · « L/x » symbolique", "n": 2, "retiree_par": "K6.2 (décision Q4 a)", "vu": ":201 L/x"},
+  {"cle": "code · acier/garde_corps/note.py · Calcul.fleche_adm · « L/{…} »", "n": 1, "retiree_par": "K6.2 (décision Q4 a)", "vu": ":201 f'$L$/{_g(m.get('fleche_val', 100))}'"},
+  {"cle": "code · api_web/garde_corps.py · _fleche_txt · « L/x » symbolique", "n": 2, "retiree_par": "K6.2 (décision Q4 a)", "vu": ":383 L/x"},
+  {"cle": "code · api_web/garde_corps.py · _fleche_txt · « L/{…} »", "n": 1, "retiree_par": "K6.2 (décision Q4 a)", "vu": ":383 f'L/{C.nb(m.get('fleche_val'))}'"},
+  {"cle": "code · api_web/garde_corps.py · formulaire · « L/x » symbolique", "n": 2, "retiree_par": "K6.2 (décision Q4 a)", "vu": ":354 L/x"},
+  {"cle": "garde-corps · montant : la limite s'écrit avec L (« L/x ») — décision Q4 a : « H/100 »", "n": 2, "retiree_par": "K6.2 (décision Q4 a : « H/100 » pour le montant, « L/100 » pour la lisse ; la limite calculée ne change pas)", "vu": "f adm = L/x = 1100/100 = 11 mm"}
+ ]
+}

@@ -289,7 +289,8 @@ def _ferraillage(el: Dict, m: Dict, sc: Optional[Dict], ef: Optional[Dict], fer:
     L = C.ligne
     rf = a["renfort"]
     # (l'enrobage et la largeur des bandes sur UNE ligne — demande de l'ingénieur, 15/11/2026)
-    out = (C.ligne2(("Enrobage", C.num(["armatures", "enrobage"], round(a["enrobage"] * 100, 2), "cm", mini=1, maxi=15), ""),
+    # (lot DH, K5.1) le champ montre la valeur GARDÉE : 5,125 cm tapé restait « 5,12 » sous l'arrondi au centième, retiré
+    out = (C.ligne2(("Enrobage", C.num(["armatures", "enrobage"], a["enrobage"] * 100, "cm", mini=1, maxi=15), ""),
                     ("Bandes", C.segments(["bandes", "largeur"], f"{el['bandes']['largeur']:.1f}", [("0.5", "0,50"), ("1.0", "1,00")]),
                      "La largeur des bandes sous les pieds (BX1, BX2, BY1, BY2), en m, dans le module et dans SCIA."))
            + _treillis(el, "inf") + _treillis(el, "sup")

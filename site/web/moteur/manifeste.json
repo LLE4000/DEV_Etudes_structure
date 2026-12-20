@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "feedc93fe74317c931bec9e04b6e9b6e7ede0e1f568ada4eb92d18e42d2b2d93",
+ "sha256": "6a17b28e5c9491773da783e5c6c1d6f5590269cab4468749ed2c97ff70d22cbf",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -117,6 +117,7 @@
   "acier/barre/formules.py",
   "acier/barre/historique.py",
   "acier/barre/historique_deversement.py",
+  "acier/barre/longueurs.py",
   "acier/barre/mcr.py",
   "acier/barre/moteur.py",
   "acier/barre/nuances.py",
@@ -158,6 +159,7 @@
   "acier/profiles/__init__.py",
   "acier/profiles/catalogue.py",
   "acier/profiles/consultation.py",
+  "acier/profiles/designation.py",
   "acier/profiles/familles.py",
   "acier/profiles/geometrie.py",
   "acier/projet.py",
@@ -256,6 +258,7 @@
   "api_web/etabli_compact.py",
   "api_web/fiches.py",
   "api_web/flambement.py",
+  "api_web/fleche.py",
   "api_web/fondation_grue.py",
   "api_web/gabarit.py",
   "api_web/garde_corps.py",
@@ -402,6 +405,7 @@
   "plancher/charges/bibliotheque.py",
   "plancher/charges/dessin.py",
   "plancher/charges/diffusion.py",
+  "plancher/charges/ecriture.py",
   "plancher/charges/etat.py",
   "plancher/charges/methode.py",
   "plancher/charges/modele.py",
@@ -422,6 +426,7 @@
   "rdm/geometrie_frontiere.py",
   "rdm/geometrie_intersections.py",
   "rdm/geometrie_plane.py",
+  "rdm/placement.py",
   "rdm/plaques.py",
   "rdm/poutres.py",
   "rdm/section_caracteristiques.py",
@@ -480,10 +485,10 @@
   "soudures"
  ],
  "note": {
-  "sha256": "6d0e23e04c92ac584afb58c1458765d8ec643470317a178c6a81460536e54a74",
-  "octets": 2441045,
+  "sha256": "692ed1eebbc17203fb300b6634e7bd1f11afaf376eecdaa828365e43a8e07b00",
+  "octets": 2468223,
   "reportlab": "5.1.0",
-  "fichiers": 158,
+  "fichiers": 160,
   "modules": [
    "assemblages",
    "bois",
@@ -518,16 +523,16 @@
   "donnees_beton": "50e88dde64395369",
   "enrobage": "400ba6b375d82f60",
   "flambement": "a3e0277bbce3c040",
-  "fondation_grue": "1fa345bde1b514f1",
+  "fondation_grue": "6301d6ecdb6c13e6",
   "garde_corps": "ff6da47cd30876ac",
-  "plancher": "8804c8883e2861f6",
+  "plancher": "b75a826038fab130",
   "poutre": "996811cce6eefad3",
   "prix_grues": "0ed4e21dc72a1806",
-  "profil": "d57d365c8d40ca2b",
+  "profil": "f006bda4a660b4ea",
   "saf": "9c4d44d1962b112f",
   "sol": "50355c638494a24d",
   "soudures": "bbbef60e82fcd5e4",
   "taux": "954eb1da293405ef"
  },
- "version": "e38868eca1bf79ab"
+ "version": "c524b4dc31e7bce4"
 }

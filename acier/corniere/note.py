@@ -449,9 +449,9 @@ class Note:
             self._ms[key] = st
         return st
 
-    def rt(self, d, x, y, s, size, col=None, font=None, align="left", width=None):
+    def rt(self, d, x, y, s, size, col=None, font=None, align="left", width=None, libre=False):
         col = col or self.S.ink
-        return RI.texte(d, x, y, s, font or self.S.f_b, size, col, self.ms(col), align, width)
+        return RI.texte(d, x, y, s, font or self.S.f_b, size, col, self.ms(col), align, width, libre=libre)
 
     def rp(self, d, fr, s, size=None, col=None, font=None, indent=0, lead=1.32, max_lignes=None):
         col = col or self.S.ink
@@ -1036,9 +1036,9 @@ class Methode:
             if i:
                 d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
             d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            self.note1.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font="Carlito-Bold", width=cw - 12)
+            self.note1.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font="Carlito-Bold", width=cw - 12, libre=i == 0)
             if l2:
-                self.note1.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12)
+                self.note1.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12, libre=i == 0)
             x += cw
 
     def construire(self, d):

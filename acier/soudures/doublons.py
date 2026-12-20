@@ -33,17 +33,12 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from . import libres as LB
 from . import trace as TR
+from .affichage import saisie
 
 TOL_POSITION = 1e-3            # mm : deux tracés plus proches sont le MÊME tracé (une saisie au micron)
 TOL_LONGUEUR = 1e-3            # mm : une longueur commune plus courte est un point — une jonction par un bout
 DEUX_PI = 2.0 * math.pi
 DOUBLON, QUESTION, ADMIS = "doublon", "question", "admis"
-
-
-def _mm(x: float) -> str:
-    """Une longueur d'un texte : deux décimales au plus, le point décimal (l'écran l'écrit à la française)."""
-    s = f"{x:.2f}".rstrip("0").rstrip(".")
-    return "0" if s in ("-0", "") else s
 
 
 def _xy(p) -> Tuple[float, float]:
@@ -240,9 +235,9 @@ def texte(d: Dict) -> str:
     """Le texte du contrôle (famille « donnees ») d'un recouvrement qui interrompt le verdict."""
     ni, nj = d["noms"]
     if d["nature"] == DOUBLON:
-        return (f"Deux cordons sur la même face : {_mm(d['longueur'])} mm en commun ({ni} et {nj}) — compter une seule fois : "
+        return (f"Deux cordons sur la même face : {saisie(d['longueur'])} mm en commun ({ni} et {nj}) — compter une seule fois : "
                 "garder un seul cordon, ou les fusionner")
-    return (f"{ni} et {nj} au même endroit, côtés opposés ({_mm(d['longueur'])} mm en commun) : deux faces d'un même plat ? "
+    return (f"{ni} et {nj} au même endroit, côtés opposés ({saisie(d['longueur'])} mm en commun) : deux faces d'un même plat ? "
             "Le déclarer (paire), ou corriger")
 
 
@@ -254,7 +249,7 @@ def _sans(elements: List[Dict], j: int) -> List[Dict]:
 def raison_fusion(ei: Dict, ej: Dict) -> Optional[str]:
     """Pourquoi deux éléments recouvrants ne se fusionnent pas (None : ils se fusionnent)."""
     if abs(float(ei["a"]) - float(ej["a"])) > 1e-9:
-        return f"gorges différentes : a = {_mm(float(ei['a']))} et {_mm(float(ej['a']))} mm — garder la bonne, ou corriger"
+        return f"gorges différentes : a = {saisie(float(ei['a']))} et {saisie(float(ej['a']))} mm — garder la bonne, ou corriger"
     if LB._tr(ei)["n"] >= 1 or LB._tr(ej)["n"] >= 1:
         return "soudure par tronçons : fusionner à la main"
     if (LB.soudure_de(ei), ei.get("t")) != (LB.soudure_de(ej), ej.get("t")):

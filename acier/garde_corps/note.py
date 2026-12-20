@@ -49,6 +49,7 @@ from reportlab.lib.pagesizes import A4, landscape
 from ndc_pdf import data as ndc_data
 from ndc_pdf import kit as KIT
 from ndc_pdf import riche as RI
+from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import Doc, Frame, chip, hx, mix
 from ndc_pdf.mathx import MathStyle
 from ndc_pdf.styles import Encre
@@ -61,12 +62,14 @@ from . import charges as CH
 from . import etat as ET
 from . import fixation as FX
 from . import formules as FO
+from . import geometrie as GE
 from . import membres as ME
 from . import methode as MT
 from . import schemas as SC
 from . import types as TY
 
 A4L = landscape(A4)
+INTERLIGNE_BANDEAU = 10.0      # (lot DH, étape 3) entre deux lignes de « — gouverne : … » repliées
 M, BAS, GAP = 22, 40, 12
 LARG = (286, 246)
 S_TAB_H = 5.6
@@ -194,6 +197,21 @@ class Calcul:
         if self.res["geometrie"].get("sans_montant"):
             return lib.replace(" sur montants", "") + " de mur à mur"
         return lib + ("" if self.systeme() == "mur" or " sur " in lib else " sur montants")
+
+    def geometrie_courte(self, tient) -> str:
+        """La case « GARDE-CORPS » du cartouche : un libellé COURT, COMPLET, qui tient toujours dans sa case (``tient``) —
+        jamais « … » sur un texte que le site compose (décision du 17/12/2026) : la phrase du moteur quand elle tient,
+        sinon sa première proposition quand elle tient (les propositions de ``geometrie.phrase`` sont séparées par
+        « · »), sinon la forme et la longueur développée, que le moteur nomme (``forme``, ``L_total``). La phrase entière
+        est écrite en page 1 (les hypothèses)."""
+        geo = self.res["geometrie"]
+        phrase = geo["phrase"]
+        if tient(phrase):
+            return phrase
+        premiere = phrase.split(" · ")[0]
+        if tient(premiere):
+            return premiere
+        return f"{GE.FORMES.get(geo.get('forme'), geo.get('forme') or '')} · {_fmt(geo['L_total'] / 1000.0, 2)} m développés"
 
     def fleche_adm(self) -> str:
         m = self.meth
@@ -352,9 +370,9 @@ class Note:
             self._ms[key] = st
         return st
 
-    def rt(self, d, x, y, s, size, col=None, font=None, align="left", width=None):
+    def rt(self, d, x, y, s, size, col=None, font=None, align="left", width=None, libre=False):
         col = col or self.S.ink
-        return RI.texte(d, x, y, s, font or self.S.f_b, size, col, self.ms(col), align, width)
+        return RI.texte(d, x, y, s, font or self.S.f_b, size, col, self.ms(col), align, width, libre=libre)
 
     def rp(self, d, fr, s, size=None, col=None, font=None, indent=0, lead=1.32, max_lignes=None):
         col = col or self.S.ink
@@ -502,8 +520,14 @@ class Note:
             t3 = FO.TITRES[FO.cle_methode(res)]
             wt = d.w(t3, "Carlito-Bold", 7.6)
             xr = W - M - wt
-            self.rt(d, x, y, t2, 8, S.ink, width=xr - x - 6)
             d.t(xr, y, t3, "Carlito-Bold", 7.6, S.acc)
+            # (lot DH, étape 3) ce qui gouverne se replie sous sa première ligne (LA règle des coupures), jamais tronqué
+            # (« — gouverne : Main courante · RHS 50x30x3 · portée 0,90 m, … » perdait sa fin) : les colonnes commencent
+            # dessous
+            for i, l in enumerate(RI.envelopper(t2, S.f_b, 8, self.ms(S.ink), xr - x - 6)):
+                if i:
+                    y -= INTERLIGNE_BANDEAU
+                RI.dessiner(d, x, y, l, S.f_b, 8, S.ink, self.ms(S.ink))
         y -= 6
         d.line(M, y, W - M, y, mix(S.rule, S.ink, 0.3), 0.6)
         return y - 4
@@ -878,6 +902,7 @@ class Methode:
                          f"{BI.GROUPES.get(groupe, groupe)} essayés comme {ET.ROLES[role]}, par masse croissante · le plus léger qui tient : {best['section']['nom']} (η {_pct(best['taux'])}) ; "
                          "la section retenue est en gras." if best else "Aucune section ≤ 15 kg/m ne tient.")
 
+    @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
     def cartouche(self, d):
         S, C, doc = self.S, self.C, self.doc
         W = d.W
@@ -892,8 +917,10 @@ class Methode:
         lim = C.res["limites"]
         meth = MODES[m["mode"]] + (f" · $σ_{{adm}}$ = $f_y$/{_g(lim['coef'])} = {_fmt(lim['sigma'])} · $τ_{{adm}}$ {_fmt(lim['tau'])}" if m["mode"] == ME.ELS
                                    else f" · $γ_Q$ {_g(m.get('gamma_Q', 1.5))} · $γ_{{M0}}$ {_g(m.get('gamma_M0', 1))}")
+        cw_gc = w * 0.28 - 12
         cases = [("CAS", cas["nom"], ident or "—", 0.18),
-                 ("GARDE-CORPS", C.type_libelle(), C.res["geometrie"]["phrase"], 0.28),
+                 ("GARDE-CORPS", C.type_libelle(), C.geometrie_courte(
+                     lambda t: RI.largeur(t, S.f_b, 6.2, self.note1.ms(S.ink)) <= cw_gc), 0.28),
                  ("MÉTHODE", meth, "flèche ≤ " + C.fleche_adm(), 0.20),
                  ("ACIER", C.acier["nuance"], f"$f_y$ {_g(C.acier['fy'])} N/mm² · $f_u$ {_g(C.acier['fu'])}" if C.acier.get("fy") is not None else "—", 0.12),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.11),
@@ -904,9 +931,11 @@ class Methode:
             if i:
                 d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
             d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            self.note1.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font="Carlito-Bold", width=cw - 12)
+            # (le nom du cas et « projet · partie » : les champs LIBRES, déclarés — l'exception du cartouche ne vaut que
+            #  pour eux ; une autre case, que le site compose, doit tenir)
+            self.note1.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font="Carlito-Bold", width=cw - 12, libre=i == 0)
             if l2:
-                self.note1.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12)
+                self.note1.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12, libre=i == 0)
             x += cw
 
     def construire(self, d):

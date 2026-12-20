@@ -51,6 +51,8 @@ from acier import formats as FMT
 from acier import materiaux as MA
 
 from . import historique_deversement as DE
+from . import longueurs as LG
+from . import prs as PR
 from . import resultat as RE
 from . import section as SE
 from .resultat import Refus, formule as _f, fr as _fr, terme as _t  # noqa: F401 — Refus : celui de tout le module
@@ -490,10 +492,12 @@ def verifier(barre: Dict) -> Dict:
             alerte("cd_haut", "attention", DE.MESSAGE_CD)
         # au-delà de 430 N/mm², la colonne du tableau 12 n'est pas dans le brief : celle de f_y ≤ 430 est gardée (À VÉRIFIER, dit)
         # (lot C, C5 : la semelle comprimée d'un PRS et la colonne du tableau 12, chacune sa ligne — 120 caractères au plus)
-        hyp.append(f"Déversement (classeurs, NBN B 51-002) : L_d = {_fr(dev['Lc'] / 1e3, 2)} m, C_d = {_fr(dev['Cd'], 2).rstrip('0').rstrip(',')}, "
+        # (lot DH, K5.2) L_d par l'écriture des longueurs du module, C_d SAISI tel que l'état le garde (« 1,125 », pas « 1,13 »)
+        hyp.append(f"Déversement (classeurs, NBN B 51-002) : L_d = {LG.metres(dev['Lc'] / 1e3)} m, C_d = {FMT.nb(dev['Cd'], 3)}, "
                    f"classe {dev['classe']} ({dev['regle']}).")
         if mono:
-            hyp.append(f"Semelle {'haute' if semelle == 'haut' else 'basse'} comprimée : {_fr(dev['b'])} × {_fr(dev['tf'])} mm.")
+            # (lot DH, K5.2) les plats SAISIS du PRS, avec leurs décimales (``prs.mm`` : 30,5 s'écrivait « 31 »)
+            hyp.append(f"Semelle {'haute' if semelle == 'haut' else 'basse'} comprimée : {PR.mm(dev['b'])} × {PR.mm(dev['tf'])} mm.")
         if fy > DE.FY_COLONNE_12 and dv["classe"] is None:
             hyp.append(f"Tableau 12 : {DE.MESSAGE_COLONNE} (À VÉRIFIER).")
         hyp.append(DE.MESSAGE_3_9)                      # (une fois par méthode, pas sur la ligne)
@@ -507,12 +511,12 @@ def verifier(barre: Dict) -> Dict:
             _f("r_d", "r_d", [_t("I_d", dev["Id"] / 1e4, "cm⁴"), _t("A_d", dev["Ad"] / 1e2, "cm²")], dev["rd"] / 10.0, "cm"),
             _f("lambda_ed", "λ_ed", [_t("L_d", dev["Lc"] / 10.0, "cm"), _t("r_d", dev["rd"] / 10.0, "cm")], dev["lambda"]),
         ]
-        hyp.append(f"Déversement : variante du fascicule p. 19, L_d = {_fr(dev['Lc'] / 1e3, 2)} m.")     # (I_d, A_d : la fenêtre de calcul)
+        hyp.append(f"Déversement : variante du fascicule p. 19, L_d = {LG.metres(dev['Lc'] / 1e3)} m.")     # (I_d, A_d : la fenêtre de calcul)
     elif dev["cas"] == "ferme":
         calcul.append(_f("lambda_ed", "λ_ed", [_t("L_d", dev["Lc"] / 10.0, "cm"), _t("W_y", s["Wel_y"] / 1e3, "cm³"),
                                                _t("I_z", s["Iz"] / 1e4, "cm⁴"), _t("I_t", s["It"] / 1e4, "cm⁴")], dev["lambda"], "",
                          "lambda_ed_ferme_doc" if dv["facteur_doc"] else "lambda_ed_ferme"))
-        hyp.append(f"Déversement (doc p. 18, profil fermé) : L_d = {_fr(dev['Lc'] / 1e3, 2)} m ; "
+        hyp.append(f"Déversement (doc p. 18, profil fermé) : L_d = {LG.metres(dev['Lc'] / 1e3)} m ; "
                    + ("facteur 5,1 de la doc (variante)." if dv["facteur_doc"] else DE.MESSAGE_FERME))
     if dev["cas"] in ("I", "ferme"):
         al, be = COURBES[dev["courbe"]]
@@ -692,7 +696,7 @@ def verifier(barre: Dict) -> Dict:
     # ---- la synthèse
     nominale = d["fy_ref"] == FY_NOMINALE
     # (lot C, C5 : une ligne par fait, 120 caractères au plus)
-    hyp.insert(0, f"σ_adm = f_y / s = {_fr(fy)} / {_fr(sec, 2).rstrip('0').rstrip(',')}"
+    hyp.insert(0, f"σ_adm = f_y / s = {_fr(fy)} / {FMT.nb(sec, 3)}"
                   f" = {_fr(sigma_adm, 1)} N/mm²" + (f" ({d['fy_source']})." if nominale else f" (f_y : {d['fy_source']})." if d["fy_source"] else "."))
     hyp.insert(0, "Charges de service, non pondérées.")
     hyp.append(f"Courbes de flambement : {G['y']['courbe']} (axe fort), {G['z']['courbe']} (axe faible) — {cb['regle']}.")

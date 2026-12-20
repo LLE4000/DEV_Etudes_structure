@@ -19,6 +19,7 @@ import os
 from typing import Dict, List, Optional, Tuple
 
 from acier import materiaux as MA
+from acier.formats import F
 from beton.hourdis import catalogue as KH
 from .modele import AppuiGabarit, Gabarit, Plateau, Filiere, Hourdis, Chape, RD, EN_TRAVERS
 
@@ -166,7 +167,7 @@ def filiere_profil(nom: str, longueur: float, x: float, y: float, orientation: s
     p = profils()[nom]
     fy = fy_piece(nuance, paroi_profil(p))
     EI = E * 1e3 * p["Iy"] * 1e-8                     # MPa → kN/m² ; cm⁴ → m⁴
-    return Filiere(f"{nom} · {longueur:.2f} m", EI, p["Wel"], fy, longueur, x, y, orientation,
+    return Filiere(f"{nom} · {F(longueur, 2)} m", EI, p["Wel"], fy, longueur, x, y, orientation,
                    p["b"] / 1000.0, list(refs or []), gamma_M0, p.get("masse", 0.0), SOURCE_PROFILS)
 
 

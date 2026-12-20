@@ -65,7 +65,7 @@ VARIABLES_MAX = 4               # NATURES variables au plus ; le nombre de cas e
 COMBINAISONS_MAX = 512          # combinaisons ELU au plus (la mesure : docs/acier/BARRES_ACIER.md § 5.8)
 DEFAUT = {"expression": "6.10", "geotechnique": False, "regle_courte_duree": True}
 SUFFIXES = {"6.10": "", "6.10a": " (6.10a)", "6.10b": " (6.10b)"}
-HYPOTHESE_SERVICE = "Méthode ELS : G + ΣQ, toutes les charges à 100 % (décision du bureau du 16/11/2026, § 13.2 point 5)."
+HYPOTHESE_SERVICE = "Méthode ELS : G + ΣQ, toutes les charges à 100 %."      # (décision du bureau du 16/11/2026 : la doc)
 
 
 class AFournir(Refus):

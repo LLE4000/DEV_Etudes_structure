@@ -21,6 +21,7 @@ from typing import Dict, Optional, Tuple
 
 from acier.flambement import normes as NO
 
+from . import longueurs as LG
 from . import prs as PR
 from . import section as SE
 from .resultat import NON_COUVERT, Journal, Refus, fr as _fr, mot_axe_tenu, terme as _t
@@ -169,7 +170,7 @@ def ajouter(J: Journal, d: Dict) -> None:
                 J.verif("E-Nb-T", "Flambement par torsion", f"{REF}.4", "N_Ed ≤ N_b,T,Rd", N / 1e3, NbRd / 1e3, "kN", cles)
         if comprime and d["torsion"].get("donnee") and abs(LT - d["axes"]["z"]["Lcr"]) > 1e-6 * max(LT, 1.0):
             # (audit du 28/11/2026, BSF-01) la longueur de torsion n'est plus celle de l'axe faible : dite, en une ligne
-            J.hyp.append(f"Flambement par torsion : L_T = {_fr(LT / 1e3, 2)} m, distance entre sections tenues en torsion.")
+            J.hyp.append(f"Flambement par torsion : L_T = {LG.metres(LT / 1e3)} m, distance entre sections tenues en torsion.")
     if comprime:
         J.hyp.append(f"Courbes de flambement : {F['y']['courbe']} (axe fort), {F['z']['courbe']} (axe faible) — {cb['regle']} ; "
                      f"γ_M1 = {_fr(gM1, 2)}.")

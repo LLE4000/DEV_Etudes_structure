@@ -49,6 +49,7 @@ from acier.barre import resultat as RE  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import dessin_barre as DB  # noqa: E402
+from api_web import fleche as FL  # noqa: E402
 from api_web import profil as P  # noqa: E402
 from api_web import profil_mots as M  # noqa: E402
 from api_web import profil_resultat as PR  # noqa: E402
@@ -346,9 +347,10 @@ court = saisir(e0, "travees/0", "4")["etat"]["elements"][0]
 chk("raccourcir la portée : la charge qui couvrait toute la barre la suit (0 à 4 m), le maintien à 3 m reste",
     court["cas"][0]["charges"][0]["b"] == 4.0 and court["maintiens"] == [{"x": 3.0, "genre": "complet", "neglige": False}], court["cas"][0])
 auto = saisir(saisir(e0, "flambement/z/L", "2")["etat"], "flambement/z/L", "")
-chk("une longueur de flambement VIDÉE redevient automatique : le champ est vide, son texte dit la longueur que le moteur prend (« auto · 3 »)",
-    auto["etat"]["elements"][0]["flambement"]["z"]["L"] is None and 'placeholder="auto · 3"' in auto["donnees"]
-    and 'placeholder="auto · 6"' in auto["donnees"], re.findall(r'placeholder="[^"]*"', auto["donnees"]))
+# (lot DH, K5.2 — le contrôle suit : la longueur auto s'écrit comme toute longueur du module, ``C.metres`` : « auto · 3 » → « auto · 3,00 »)
+chk("une longueur de flambement VIDÉE redevient automatique : le champ est vide, son texte dit la longueur que le moteur prend (« auto · 3,00 »)",
+    auto["etat"]["elements"][0]["flambement"]["z"]["L"] is None and 'placeholder="auto · 3,00"' in auto["donnees"]
+    and 'placeholder="auto · 6,00"' in auto["donnees"], re.findall(r'placeholder="[^"]*"', auto["donnees"]))
 # les refus
 REFUS = [("travees/0", "-1", "portée"), ("travees/0", "abc", "n'est pas un nombre"), ("travees/0", "80", "entre 0,05 et 60"),
          ("cas/0/charges/0/b", "9", "cas « G »"), ("cas/1/nom", "G", "portent le nom"), ("cas/0/nature", "pluie", "nature inconnue"),
@@ -1680,10 +1682,10 @@ def longueurs_copiees():
     Ls_ = P.calculer(el_)["longueurs"]
     champ_ = re.search(r'<input[^>]*data-chemin="flambement/z/L"[^>]*>', e_["donnees"])
     out.append(("reprise C0 — efforts imposés, retour, console de 3 m : L_y et L_z AUTOMATIQUES (2,1 × 3 = 6,3 m) ; le champ L_z est vide et "
-                "dit « auto · 6,3 » (ce que lit le geste « console » du harnais)",
+                "dit « auto · 6,30 » (ce que lit le geste « console » du harnais ; « auto · 6,3 » avant le lot DH, K5.2)",
                 el_["flambement"]["y"]["L"] is None and el_["flambement"]["z"]["L"] is None and Ls_["z"]["auto"] and Ls_["y"]["auto"]
                 and abs(Ls_["z"]["L"] - 6.3) < 1e-9 and abs(Ls_["y"]["L"] - 6.3) < 1e-9 and P.COPIEES not in el_
-                and champ_ is not None and 'value=""' in champ_.group(0) and 'placeholder="auto · 6,3"' in champ_.group(0),
+                and champ_ is not None and 'value=""' in champ_.group(0) and 'placeholder="auto · 6,30"' in champ_.group(0),
                 (el_["flambement"], Ls_, champ_ and champ_.group(0))))
     e2_ = enchainer(note(), ("mode", "efforts"), ("flambement/z/L", "3"), ("mode", "chargee"), ("modele", "console"), ("travees/0", "3"))
     el2_ = e2_["etat"]["elements"][0]
@@ -1998,10 +2000,10 @@ def conditions_c3():
     out.append(("C3 — les textes inutiles ou faux sont RETIRÉS de la saisie : « 1,33 avec le vent » (sans source), la case « Tolérance de 5 % » "
                 "(13.2 point 5), « k paramètres à confirmer », les aides qui redisaient une infobulle (Charges, Appuis, Maintiens, Efforts), l'aide "
                 "de u fausse (« 2 console »)", not restes, restes))
-    out.append(("C3 — l'aide de u : 13.3 (1 ; 0,80 ; 0,65 ; console : 2,1·L déjà proposé, u = 1) ; « Méthode affichée » (mise à jour 1, § 1.3 — "
-                "le harnais suit : « Note (toutes les barres) » avant) ; le champ L_z vide dit « auto · 3 » et son origine au survol",
+    out.append(("C3 — l'aide de u : ses valeurs, doc p. 16 (1 ; 0,80 ; 0,65 ; console : 2,1·L déjà proposé, u = 1) ; « Méthode affichée » (mise à jour 1, § 1.3 — "
+                "le harnais suit : « Note (toutes les barres) » avant) ; le champ L_z vide dit « auto · 3,00 » (lot DH, K5.2) et son origine au survol",
                 html.unescape(d0).count(M.AIDE_U) == 2 and "Méthode affichée" in d0
-                and 'placeholder="auto · 3"' in d0 and "Vide : le plus long tronçon entre sections tenues." in html.unescape(d0), ""))
+                and 'placeholder="auto · 3,00"' in d0 and "Vide : le plus long tronçon entre sections tenues." in html.unescape(d0), ""))
     cond = {}
     # la règle de courte durée et la case « courte durée » : seulement si la barre porte de la neige ou du vent
     neige = barre(cas=neuve["cas"] + [{"nom": "S", "nature": "neige", "N": 0.0, "charges": [{"type": "q", "v": 2.0, "a": 0.0, "b": 6.0}]}])
@@ -2184,17 +2186,22 @@ FLECHE24 = {          # nom : (saisies, ce qu'on lit en gras au pied, la combina
     "DG, débord gauche de 1,50 m": ((("debords/0", "1.5"),), "7,9 mm · L/379, L = 2 × 1,50 m", "G + Q, à 0,00 m"),
     "K1, console de 3 m sous N = 50 kN": ((("modele", "console"), ("travees/0", "3"), ("maintiens/0/-", "1"), ("cas/0/N", "50")),
                                           "6,0 mm · L/998, L = 2 × 3,00 m", "G + Q, à 3,00 m"),
-    "CIP, continue 6 + 3 m, 120 kN à 7,50 m": (CIP24, "2,6 mm · L/1 135, L = L2 = 3,00 m", "G + Q, à 7,58 m"),
-    "CI, continue 6 + 3 m": (CIP24[:3], "5,6 mm · L/1 074, L = L1 = 6,00 m", "G + Q, à 2,70 m"),
-    "C3, continue 3 × 6 m (une seule portée : pas de base)": ((("modele", "continue"), ("travees/+", 1)), "5,3 mm · L/1 132", "G + Q, à 2,70 m"),
+    # (lot DH, K7.1, le harnais suit : la flèche EXACTE de chaque zone — CIP L/1 135 → L/1 134 (L/1 134,30), x à la racine de θ :
+    # CIP 7,58 → 7,60 m, CI 2,70 → 2,71 m, C3 2,70 → 2,68 m, D1q 2,85 → 2,86 m ; la grille de 40 points par travée les lisait)
+    "CIP, continue 6 + 3 m, 120 kN à 7,50 m": (CIP24, "2,6 mm · L/1 134, L = L2 = 3,00 m", "G + Q, à 7,60 m"),
+    "CI, continue 6 + 3 m": (CIP24[:3], "5,6 mm · L/1 074, L = L1 = 6,00 m", "G + Q, à 2,71 m"),
+    "C3, continue 3 × 6 m (une seule portée : pas de base)": ((("modele", "continue"), ("travees/+", 1)), "5,3 mm · L/1 132", "G + Q, à 2,68 m"),
     "D1q, débord de 2 m chargé jusqu'au bout (la travée gouverne)": ((("debords/1", "2"), ("cas/0/charges/0/b", "8"), ("cas/1/charges/0/b", "8")),
-                                                                      "7,4 mm · L/814, L = 6,00 m", "G + Q, à 2,85 m"),
-    "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),), "0,7 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,13 m"),
+                                                                      "7,4 mm · L/814, L = 6,00 m", "G + Q, à 2,86 m"),
+    # (lot DH, K5.2 — le contrôle suit : l'abscisse d'une flèche au bout d'un débord tombe sur le millimètre, elle s'écrit comme la
+    #  saisie, ``C.metres`` : « à 6,13 m » à côté de « L = 2 × 0,125 m » → « à 6,125 m »)
+    "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),), "0,7 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,125 m"),
     "un débord de 0,05 m": ((("debords/1", "0.05"),), "0,3 mm · L/374, L = 2 × 0,05 m", "G + Q, à 6,05 m"),
     "un débord de 0,1234 m (jamais plus de trois décimales)": ((("debords/1", "0.1234"),), "0,7 mm · L/374, L = 2 × 0,123 m", "G + Q, à 6,12 m"),
     # (relecture NA8) l'extrême de la règle acceptée le 15/12/2026 : un débord de 1 mm gouverne encore (L/f ≈ 2/θ) ; la valeur
-    # s'arrondit à 0,0 mm et x, au centimètre, tombe sur l'appui (6,001 m écrit « 6,00 m ») — écrit dans docs/acier/BARRES_ACIER.md
-    "un débord de 1 mm (l'extrême accepté le 15/12/2026)": ((("debords/1", "0.001"),), "0,0 mm · L/374, L = 2 × 0,001 m", "G + Q, à 6,00 m"),
+    # s'arrondit à 0,0 mm ; x, au bout du débord, s'écrit au millimètre (« 6,001 m » — lot DH, K5.2 ; avant, au centimètre, il tombait
+    # sur l'appui, « 6,00 m ») — écrit dans docs/acier/BARRES_ACIER.md
+    "un débord de 1 mm (l'extrême accepté le 15/12/2026)": ((("debords/1", "0.001"),), "0,0 mm · L/374, L = 2 × 0,001 m", "G + Q, à 6,001 m"),
 }
 ETATS24 = {n_: enchainer(e0, *s_)["etat"] if s_ else e0 for n_, (s_, _g, _s) in FLECHE24.items()}
 AX24 = enchainer(e0, ("poids_propre", False), ("cas/0/charges/0/-", ""), ("cas/1/charges/0/-", ""), ("cas/0/N", "50"))["etat"]
@@ -2220,14 +2227,14 @@ def fleche_ecran():
     return [
         (f"le pied de {len(FLECHE24)} barres : la zone la plus défavorable et la base de son L — la barre neuve « 10,0 mm · L/599 » (une "
          "seule portée : pas de base) ; D1 « 10,5 mm · L/383, L = 2 × 2,00 m » (avant : L/574) ; DG « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : "
-         "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 2,6 mm · L/1 135, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
+         "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 2,6 mm · L/1 134, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
          "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m », « L = 2 × 0,123 m » (0,1234 saisi) ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
-         "« 0,0 mm · L/374, L = 2 × 0,001 m », x sur l'appui (« à 6,00 m »)", not faux_, faux_),
+         "« 0,0 mm · L/374, L = 2 × 0,001 m », x au bout du débord (« à 6,001 m »)", not faux_, faux_),
         ("le survol : « Flèche de service la plus défavorable (G + Q, à 8,00 m) : une information, elle n'est pas vérifiée »", not survols_, survols_),
         ("(relecture NA8) « L/… » et sa base, chacun d'un tenant (leurs espaces insécables, les octets de la note) : à 320 px, le pied se "
          "repliait en « L = 2 × » / « 3,00 m » ; il ne peut plus se replier qu'après « mm », « · » ou la virgule",
          d1_ is not None and lies_.get("D1, 6 m + débord droit de 2 m") == "L/383, L\u00a0=\u00a02\u00a0×\u00a02,00\u00a0m"
-         and lies_.get("CIP, continue 6 + 3 m, 120 kN à 7,50 m") == "L/1\u202f135, L\u00a0=\u00a0L2\u00a0=\u00a03,00\u00a0m"
+         and lies_.get("CIP, continue 6 + 3 m, 120 kN à 7,50 m") == "L/1\u202f134, L\u00a0=\u00a0L2\u00a0=\u00a03,00\u00a0m"
          and len(lies_) == len(FLECHE24) and not coupables_, (d1_, coupables_)),
         ("une barre sans flèche (N seul, sans poids propre) : aucune ligne au pied", pied24(AX24) is None, pied24(AX24)),
     ]
@@ -2235,23 +2242,24 @@ def fleche_ecran():
 
 for nom_, ok_, info_ in fleche_ecran():
     chk(nom_, ok_, info_)
+# (lot DH, K6.1, le test SUIT : le formateur du rapport est api_web/fleche.py, une écriture pour tout le site ; profil_mots n'en
+#  garde que deux enveloppes — les mutations portent sur le formateur lui-même)
 MUTATIONS24 = (
-    ("la base non écrite", M, "base_fleche", lambda vrai: (lambda fl, travees: "")),
-    ("la base écrite pour la portée de la barre (« portee » ignoré)", M, "base_fleche",
-     lambda vrai: _source_mutee(M, 'if not fl.get("L_ref") or fl.get("portee"):', 'if not fl.get("L_ref"):').base_fleche),
-    ("la travée sans son numéro (« L = 3,00 m »)", M, "base_fleche",
-     lambda vrai: _source_mutee(M, "nom = f\"L{fl['travee']} = \" if len(travees) > 1 else \"\"", 'nom = ""').base_fleche),
-    ("(C7) la longueur toujours à deux décimales (0,125 → « 0,13 »)", M, "longueur_base", lambda vrai: (lambda x: C.fr(x, 2))),
-    ("(C7) jamais plus oublié (quatre décimales : « 0,1234 »)", M, "longueur_base",
-     lambda vrai: _source_mutee(M, "    return C.fr(x, 2 if abs(x - round(x, 2)) <= 1e-9 else 3)",
-                                "    return C.fr(x, 2 if abs(x - round(x, 2)) <= 1e-9 else 4)").longueur_base),
+    ("la base non écrite", FL, "base_fleche", lambda vrai: (lambda fl, travees=(): "")),
+    ("la base écrite pour la portée de la barre (« portee » ignoré)", FL, "base_fleche",
+     lambda vrai: _source_mutee(FL, 'if not fl.get("L_ref") or fl.get("portee"):', 'if not fl.get("L_ref"):').base_fleche),
+    ("la travée sans son numéro (« L = 3,00 m »)", FL, "base_fleche",
+     lambda vrai: _source_mutee(FL, "nom = f\"L{fl['travee']} = \" if len(travees) > 1 else \"\"", 'nom = ""').base_fleche),
+    ("(C7) la longueur toujours à deux décimales (0,125 → « 0,13 »)", FL, "longueur_base", lambda vrai: (lambda x: C.fr(x, 2))),
+    ("(C7) jamais plus oublié (quatre décimales : « 0,1234 »)", FL, "longueur_base",
+     lambda vrai: _source_mutee(FL, "    return C.saisie(x, 2, 3)", "    return C.saisie(x, 2, 4)").longueur_base),
     ("le survol redit « la plus grande »", PR, "pied",
      lambda vrai: _source_mutee(PR, "Flèche de service la plus défavorable (", "Flèche de service la plus grande (").pied),
     ("(C2) la portée sans regarder les débords (la base perdue d'une travée à débord, D1q)", MO, "_zones",
      lambda vrai: _source_mutee(MO, 'portee = len(set(b["travees"])) == 1 and g <= EPS and d <= EPS', 'portee = len(set(b["travees"])) == 1')._zones),
     ("le facteur 2 oublié au moteur (une console, un débord à une fois leur longueur)", MO, "FACTEUR_BOUT_LIBRE", lambda vrai: 1),
-    ("(relecture NA8) « L/… » et la base aux espaces ordinaires (le pied étroit se coupe dans la base)", M, "rapport_fleche",
-     lambda vrai: _source_mutee(M, 'return ", ".join(t.replace(" ", NB) for t in', 'return ", ".join(t for t in').rapport_fleche),
+    ("(relecture NA8) « L/… » et la base aux espaces ordinaires (le pied étroit se coupe dans la base)", FL, "_avec_base",
+     lambda vrai: _source_mutee(FL, 'return ", ".join(t.replace(" ", NB) for t in', 'return ", ".join(t for t in')._avec_base),
 )
 for nom_, objet_, attr_, fabrique_ in MUTATIONS24:
     vrai_ = getattr(objet_, attr_)

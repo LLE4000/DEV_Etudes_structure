@@ -9,12 +9,21 @@ feuille).
 - ``bandeau_suite`` : l'en-tête d'une page de SUITE d'une note A3 (le bureau, la date et l'indice, le titre de la
   note « — suite », le projet et la partie, un filet) — la page 1 porte le bandeau du client."""
 from acier.note_a3.feuille import M
+from ndc_pdf import releve_textes as RT
 
 
-def peindre_cartouche(d, S, cases, x0, y0, w, h):
+# les champs LIBRES d'un cartouche (décision D6 du 17/12/2026 ; constat de relecture du 18/12/2026) : (rang de la case,
+# ligne) — par défaut la seconde ligne de la première case, « projet · partie », que chaque client y écrit
+LIBRES = ((0, 2),)
+
+
+@RT.en_zone("cartouche", lambda d, S, cases, x0, y0, w, h, libres=LIBRES: (d.c, x0, y0, w, h))   # (le relevé des gardes)
+def peindre_cartouche(d, S, cases, x0, y0, w, h, libres=LIBRES):
     """Le cadre du cartouche (``x0``, ``y0``, ``w``, ``h`` : en points, origine en bas à gauche) et ses ``cases``
-    ``(titre, ligne 1, ligne 2, part de la largeur)`` ; ``S`` : le style (``ndc_pdf.styles.Encre``). Un texte trop
-    long pour sa case est réduit à sa largeur (``Doc.fit``)."""
+    ``(titre, ligne 1, ligne 2, part de la largeur)`` ; ``S`` : le style (``ndc_pdf.styles.Encre``). Un CHAMP LIBRE
+    d'identification (``libres`` : (rang de la case, ligne 1 ou 2) — projet, partie, nom du cas, tapés par l'utilisateur)
+    trop long pour sa case est abrégé par « … » (``Doc.fit``), écrit en entier sur la page 1 : l'exception nommée,
+    DÉCLARÉE ici (le relevé la porte). Un texte que le client compose doit tenir : tronqué, il reste une faute."""
     d.box(x0, y0, w, h, stroke=S.ink, lw=0.9)
     x = x0
     for i, (lab, l1, l2, part) in enumerate(cases):
@@ -23,10 +32,10 @@ def peindre_cartouche(d, S, cases, x0, y0, w, h):
             d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
         d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
         gras = S.f_h if lab == "ÉCHELLE" else "Carlito-Bold"
-        d.t(x + 6, y0 + h - 21, d.fit(str(l1), gras, 7.2 if lab == "ÉCHELLE" else 6.6, cw - 12),
+        d.t(x + 6, y0 + h - 21, d.fit(str(l1), gras, 7.2 if lab == "ÉCHELLE" else 6.6, cw - 12, libre=(i, 1) in libres),
             gras, 7.2 if lab == "ÉCHELLE" else 6.6, S.ink)
         if l2:
-            d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12), S.f_b, 6.2, S.ink)
+            d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12, libre=(i, 2) in libres), S.f_b, 6.2, S.ink)
         x += cw
 
 

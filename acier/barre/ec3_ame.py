@@ -406,7 +406,7 @@ def mots_resistance(r: Dict) -> List[str]:
             mots.append("l_e plafonné à s_s + c")
         mots.append("l_y : la plus petite des trois expressions")
         if r.get("FRd_contact") is not None and r.get("contact_suppose") == "oui":
-            mots.append("contact inconnu, supposé établi (décision du bureau) : s_s dans (6.10) (verdict) ; sans contact, "
+            mots.append("contact inconnu, supposé établi (variante choisie dans la table) : s_s dans (6.10) (verdict) ; sans contact, "
                         f"F_Rd = {_fr(r['FRd_contact'] / 1e3, 1)} kN, pour information")
         elif r.get("FRd_contact") is not None:
             mots.append("hypothèse de contact non établie : s_s = 0 dans (6.10) (verdict) ; avec contact, "

@@ -10,7 +10,8 @@ fasse exactement ce que fait l'écran d'origine :
   et le bouton « Appliquer la proposition » de ``_carte_resultat``) ;
 - ``fiche_engin`` : la fiche d'engin du formulaire « Nouvelle fiche d'engin » (``_dialogue_bibliotheque``) ;
 - ``fiche_repartiteur`` : la fiche du formulaire « Nouvel élément de répartition » (``_nouvel_element``) ;
-- ``lire_parts_annexe_c`` / ``texte_parts_annexe_c`` : le champ « Parts annexe C » (``_parts_annexe_c``) ;
+- ``lire_parts_annexe_c`` / ``texte_parts_annexe_c`` : le champ « Parts annexe C » (``_parts_annexe_c``), ÉCART NOMMÉ
+  avec l'écran d'origine : le site l'écrit et le lit à la française (« 0:0,5 ; 1:0,25 », lot DH, K4.2) ;
 - ``resume_plancher``, ``barres``, ``non_verifies``, ``total_charges``, ``appuis_engin``, ``balayage`` : les résumés
   et les tableaux que l'écran compose (``_resume_plancher``, ``_carte_resultat``, ``_etape_charges``, ``_balayage``).
 
@@ -22,9 +23,13 @@ saisie que l'écran d'origine ramenait en silence à une valeur fausse.
 
 Module PUR : bibliothèque standard et ce paquet (numpy par le moteur).
 """
+import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier.formats import nb
+
 from . import bibliotheque as BIB
+from . import ecriture as EC
 from . import etat as ET
 from . import verification as V
 
@@ -57,18 +62,21 @@ def fmt(x, nd=2) -> str:
 
 # ---------------------------------------------------------------- résumés et barres
 def resume_plancher(cas: Dict) -> str:
-    """La ligne de résumé de l'étape Plancher (``_resume_plancher``)."""
+    """La ligne de résumé de l'étape Plancher (``_resume_plancher``). ÉCART NOMMÉ avec l'écran d'origine (lot DH, K5.3c) :
+    chaque valeur SAISIE s'y relit telle que saisie (``ecriture.saisie`` — « L 7,325 m » et non « L 7,33 m ») ; une valeur
+    ronde garde les octets de l'écran (« L 7,20 m », « h 200 mm »)."""
     pl = cas["plancher"]
     if pl["type"] == "hourdis":
         h = pl["hourdis"]
-        ch = f" + couche de compression {h['chape']['epaisseur'] * 1e3:.0f} mm" if h.get("chape", {}).get("oui") else ""
+        ch = f" + couche de compression {EC.saisie(h['chape']['epaisseur'] * 1e3)} mm" if h.get("chape", {}).get("oui") else ""
         typ = (h.get("type_cat") or "").split(" · ")[0] or "Hourdis"
         if not typ.lower().startswith("hourdis"):
             typ = "Hourdis " + typ
-        return (f"{typ}{ch} · L {fmt(pl['L'])} m · {h['n_elements']} × {fmt(h['b_element'])} m · "
+        return (f"{typ}{ch} · L {EC.saisie(pl['L'], 2)} m · {h['n_elements']} × {EC.saisie(h['b_element'], 2)} m · "
                 f"{ETATS_H.get(h.get('etat'), '')}")
     d = pl[pl["type"]]
-    return f"{TYPES[pl['type']]} · L {fmt(pl['L'])} m · largeur {fmt(d['largeur'])} m · h {d['h'] * 1e3:.0f} mm · {d['beton']}"
+    return (f"{TYPES[pl['type']]} · L {EC.saisie(pl['L'], 2)} m · largeur {EC.saisie(d['largeur'], 2)} m · "
+            f"h {EC.saisie(d['h'] * 1e3)} mm · {d['beton']}")
 
 
 def barres(res: Dict) -> List[Tuple[str, str, float]]:
@@ -96,14 +104,15 @@ def total_charges(cas: Dict) -> float:
 
 
 def appuis_engin(cas: Dict, res: Dict, index: Dict, ref_engin: str) -> List[Dict]:
-    """Le tableau « Appuis de E1 » de l'étape Charges : par appui, la charge P·φ, le répartiteur, l'élément qui le
-    porte (bande [y0, y1[ du résultat) et son taux."""
+    """Le tableau « Appuis de E1 » de l'étape Charges : par appui, la charge P·φ (et ses deux facteurs, P saisi et φ :
+    l'écran relit P tel que saisi quand φ = 1, ``ecriture.charge``), le répartiteur, l'élément qui le porte (bande
+    [y0, y1[ du résultat) et son taux."""
     lignes = []
     for e in index["engins"][ref_engin].empreintes():
         el = next((x for x in res.get("elements", []) if x["y0"] <= e.y < x["y1"]), None)
         rp = cas["repartiteurs"].get(e.ref)
         rtxt = "—" if not rp else (rp["nom"] if rp["type"] == "plateau" else f"filière {rp['id']}")
-        lignes.append({"ref": e.ref, "appui": e.ref.split(".")[-1], "charge": e.P * e.phi, "repartiteur": rtxt,
+        lignes.append({"ref": e.ref, "appui": e.ref.split(".")[-1], "charge": e.P * e.phi, "P": e.P, "phi": e.phi, "repartiteur": rtxt,
                        "element": el["nom"] if el else None, "taux": el["taux"] if el else None})
     return lignes
 
@@ -130,27 +139,36 @@ def legende_balayage(b: Dict) -> str:
 
 
 # ---------------------------------------------------------------- parts de l'annexe C
+# le champ « Parts C.1 » du site (lot DH, K4.2 ; décision du bureau du 16/12/2026 : les nombres à la française) : des
+# couples « rang:part » séparés par « ; », la part écrite à la virgule — « 0:0,5 ; 1:0,25 ». L'écran d'origine écrivait et
+# lisait « 0:0.5, 1:0.25 » (couples séparés par « , », parts au point), et lisait « 0:0,5 » comme {0: 0} — la virgule
+# décimale coupait le couple, en silence : ÉCART NOMMÉ, tenu par tests/test_charges_plancher_parite.py
+_COUPLE = re.compile(r"(\d+)\s*:\s*(-?\d+(?:[.,]\d+)?)")
+_ENTRE_COUPLES = re.compile(r",(?=\s*\d+\s*:)")          # l'ancienne écriture : « , » avant le couple suivant
+
+
 def lire_parts_annexe_c(s: str) -> Optional[Dict[int, float]]:
-    """Le champ « Parts annexe C » lu comme l'écran d'origine le lit : couples « k:part » séparés par « , » ou « ; ».
-    Un morceau sans « : » est IGNORÉ (« 0:0,5 » devient {0: 0.0}, la virgule décimale coupant le couple : défaut de
-    l'écran d'origine, que le site refuse) ; deux « : » ou un nombre illisible lèvent ValueError."""
+    """Le champ « Parts C.1 » lu : couples « rang:part » séparés par « ; », chaque part écrite avec « , » ou « . » comme
+    virgule décimale (« 0:0,5 ; 1:0,25 », « 0:0.5 ; 1:0.25 ») ; l'ANCIENNE écriture (« 0:0.5, 1:0.25 », couples séparés
+    par « , » — celle de l'écran d'origine et des notes enregistrées avant) reste lue, à l'identique. Un couple illisible
+    (sans « : » ou avec deux, un rang ou une part qui n'est pas un nombre) lève ValueError ; un champ vide rend None."""
     s = s.strip()
+    morceaux = s.split(";") if ";" in s else _ENTRE_COUPLES.split(s)
     parts = {}
-    for morceau in s.replace(";", ",").split(","):
-        if ":" in morceau:
-            k, v = morceau.split(":")
-            parts[int(k.strip())] = float(v.strip().replace(",", "."))
+    for morceau in (m.strip() for m in morceaux):
+        if not morceau:
+            continue
+        m = _COUPLE.fullmatch(morceau)
+        if not m:
+            raise ValueError(f"« {morceau} » n'est pas un couple « rang:part »")
+        parts[int(m.group(1))] = float(m.group(2).replace(",", "."))
     return parts or None
 
 
-def morceaux_ignores(s: str) -> List[str]:
-    """Les morceaux non vides que ``lire_parts_annexe_c`` ignore en silence (sans « : »)."""
-    return [m.strip() for m in s.strip().replace(";", ",").split(",") if m.strip() and ":" not in m]
-
-
 def texte_parts_annexe_c(parts: Optional[Dict]) -> str:
-    """Le texte affiché dans le champ (« 0:0.5, 1:0.25 »)."""
-    return ", ".join(f"{k}:{v}" for k, v in (parts or {}).items())
+    """Le texte du champ : « 0:0,5 ; 1:0,25 » — chaque part telle que l'état la garde (``acier.formats.nb``, jusqu'à six
+    décimales, comme un champ numérique : jamais moins que la valeur gardée)."""
+    return " ; ".join(f"{k}:{nb(v, 6)}" for k, v in (parts or {}).items())
 
 
 # ---------------------------------------------------------------- fiches ajoutées

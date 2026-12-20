@@ -144,13 +144,17 @@ print("\n=== PBA-02 · Formulaire de poutres : le rapport de flèche d'une conso
 CONSOLE = {"modele": "console", "L1": 2, "n": 1, "t1": "P", "v1": 10, "a1": 2, "rig": "libre", "E": 210000, "I": 1000}
 o = A.consulter("poutres", CONSOLE)
 t = texte(o["tableau"])
-chk("PBA-02 console L = 2 m, P = 10 kN au bout, E·I = 2 100 kN·m² : f = 12,70 mm ; avant « x = 2,00 m · L/315 » (L/f vaut 157) ; "
-    "après « · 2L/315 »", "12,70 mm" in t and "· 2L/315" in t and not re.search(r"· L/315", t), t[t.find("flèche"):t.find("flèche") + 120])
+# (lot DH, K6.1, le test SUIT : une écriture du rapport pour tout le site — « L/n », puis sa base quand L n'est pas la portée
+#  unique : la console écrit « L/315, L = 2 × 2,00 m », plus jamais « 2L/315 », un facteur devant L que rien ne disait)
+chk("PBA-02 console L = 2 m, P = 10 kN au bout, E·I = 2 100 kN·m² : f = 12,70 mm ; avant l'audit « x = 2,00 m · L/315 » (L/f vaut 157), "
+    "puis « · 2L/315 » ; depuis K6.1 « · L/315, L = 2 × 2,00 m » (la base écrite)",
+    "12,70 mm" in t and "x = 2,00 m · L/315, L = 2 × 2,00 m" in t and "2L/" not in t, t[t.find("flèche"):t.find("flèche") + 120])
 ob = texte(A.consulter("poutres", dict(CONSOLE, g="f"))["bande"])
-chk("PBA-02 la bande de la même console : avant « · L/315 » ; après « · 2L/315 »", "· 2L/315" in ob and not re.search(r"· L/315", ob), ob[:200])
+chk("PBA-02 la bande de la même console : « · 2L/315 » → « · L/315, L = 2 × 2,00 m »", "· L/315, L = 2 × 2,00 m ·" in ob and "2L/" not in ob, ob[:200])
 oa = texte(A.consulter("poutres", dict(CONSOLE, I=200, g="f"))["bande"])
-chk("PBA-02 console E·I = 420 kN·m² (f = 63,49 mm, 2L/63) : avant « Flèche supérieure à L/100 » (déclenchée à f > L/50) ; après "
-    "« Flèche supérieure à 2L/100 »", "2L/63" in oa and "Flèche supérieure à 2L/100" in oa, oa[:300])
+chk("PBA-02 console E·I = 420 kN·m² (f = 63,49 mm) : avant l'audit « Flèche supérieure à L/100 » (déclenchée à f > L/50) ; puis "
+    "« 2L/63 », « Flèche supérieure à 2L/100 » ; depuis K6.1 « L/63, L = 2 × 2,00 m » et « Flèche supérieure à L/100, L = 2 × 2,00 m »",
+    "· L/63, L = 2 × 2,00 m ·" in oa and "Flèche supérieure à L/100, L = 2 × 2,00 m :" in oa and "2L/" not in oa, oa[:300])
 od = texte(A.consulter("poutres", {"modele": "appuis", "L1": 2, "n": 1, "t1": "P", "v1": 10, "a1": 1, "rig": "libre", "E": 210000, "I": 1000})["tableau"])
 chk("PBA-02 garde : deux appuis L = 2 m, P = 10 kN au milieu → « · L/2 520 » (inchangé, pas de « 2L »)", "· L/2 520" in od and "2L/" not in od,
     od[od.find("flèche"):od.find("flèche") + 120])

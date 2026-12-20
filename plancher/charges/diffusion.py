@@ -62,6 +62,28 @@ def tranchant_uniforme(w: float, L: float) -> float:
     return w * L / 2.0
 
 
+def abscisses_moment_max(L: float, w: float, charges: Sequence[Tuple[float, float]]) -> List[float]:
+    """Les abscisses où le moment d'une poutre sur deux appuis (portée ``L``, charge uniforme ``w``, charges
+    concentrées ``charges`` = [(x, P)]) peut être maximal. Entre deux charges voisines (ou une charge et un appui), M est
+    une parabole de courbure −w : son maximum est à un bout, ou là où l'effort tranchant s'annule. On rend les bouts et,
+    intervalle par intervalle, ce zéro, EXACT :
+
+        V(x) = w·(L/2 − x) + Σ_{x_j > x} P_j·(L − x_j)/L − Σ_{x_j < x} P_j·x_j/L   (x entre deux charges)
+
+    (lot DH, 16/12/2026 : la grille au pas L/60 qui servait avant manquait le maximum tombé entre deux de ses points ;
+    avec w ≤ 0 la parabole n'a pas de sommet intérieur et le zéro, s'il existe, n'est qu'un point de plus à regarder)."""
+    bouts = sorted({0.0, L} | {min(max(x, 0.0), L) for x, _ in charges})
+    out = list(bouts)
+    if w:
+        for a, b in zip(bouts, bouts[1:]):
+            milieu = 0.5 * (a + b)
+            k = sum(P * (L - xj) / L if xj > milieu else -P * xj / L for xj, P in charges)
+            x0 = L / 2.0 + k / w
+            if a < x0 < b:
+                out.append(x0)
+    return sorted(out)
+
+
 # ---------------------------------------------------------------- règle du levier
 def parts_levier(y_c: float, b: float, elements: Sequence[Element]) -> Dict[int, float]:
     """Part de chaque élément sous une empreinte de largeur ``b`` centrée en
@@ -119,25 +141,50 @@ def max_creneaux(boites: List[Tuple[float, float, float]], y_min: float, y_max: 
     à une largeur nulle, y était concentrée sur 1e-9 m — des taux de 10⁹ %."""
     if not boites:
         return 0.0, y_min
+    inter = _intervalles(boites, y_min, y_max)
+    a, b = fenetre if fenetre is not None else (y_min, y_max)
+    best, y_best = -math.inf, a
+    for y, yy in _ordonnees(inter, a, b):
+        m = sum(v for lo, hi, v in inter if lo <= yy <= hi)
+        # Un plateau n'est jamais plat au bruit près (les valeurs viennent de numpy,
+        # et deux versions de numpy ne font pas le même bruit) : à égalité dans la
+        # tolérance relative 1e-9, c'est la PREMIÈRE arête (y le plus bas) qui nomme le
+        # maximum. Sans cela, le « y du max » changeait d'interpréteur à interpréteur.
+        if best == -math.inf or m > best + 1e-9 * max(1.0, abs(best)):
+            best, y_best = m, y
+    return best, y_best
+
+
+def _intervalles(boites: List[Tuple[float, float, float]], y_min: float, y_max: float) -> List[Tuple[float, float, float]]:
+    """Chaque créneau [y_j − w_j/2, y_j + w_j/2] tronqué au plancher [y_min, y_max] (rive : la valeur se concentre sur
+    la largeur restante ; un créneau tronqué à rien est concentré sur 1e-9 m), avec sa valeur par mètre : [(lo, hi, v)]."""
     inter = []
     for yc, w, val in boites:
         lo, hi = max(y_min, yc - w / 2.0), min(y_max, yc + w / 2.0)
         if hi - lo <= 1e-12:
             lo, hi = max(y_min, min(yc, y_max)), max(y_min, min(yc, y_max)) + 1e-9
         inter.append((lo, hi, val / (hi - lo)))
-    a, b = fenetre if fenetre is not None else (y_min, y_max)
+    return inter
+
+
+def _ordonnees(inter: List[Tuple[float, float, float]], a: float, b: float) -> List[Tuple[float, float]]:
+    """Les ordonnées où la somme des créneaux peut être maximale : juste à droite et juste à gauche de chaque arête et
+    des bords de la recherche [a, b] — [(arête, ordonnée sondée)], arêtes croissantes."""
     cand = sorted(({lo for lo, _, _ in inter} | {hi for _, hi, _ in inter} | {a, b}))
-    best, y_best = -math.inf, a
-    for y in cand:
-        for eps in (1e-9, -1e-9):          # juste à droite et juste à gauche de chaque arête
-            yy = y + eps
-            if yy < a or yy > b:
-                continue
-            m = sum(v for lo, hi, v in inter if lo <= yy <= hi)
-            # Un plateau n'est jamais plat au bruit près (les valeurs viennent de numpy,
-            # et deux versions de numpy ne font pas le même bruit) : à égalité dans la
-            # tolérance relative 1e-9, c'est la PREMIÈRE arête (y le plus bas) qui nomme le
-            # maximum. Sans cela, le « y du max » changeait d'interpréteur à interpréteur.
-            if best == -math.inf or m > best + 1e-9 * max(1.0, abs(best)):
-                best, y_best = m, y
-    return best, y_best
+    return [(y, y + eps) for y in cand for eps in (1e-9, -1e-9) if a <= y + eps <= b]
+
+
+def bandes_creneaux(boites: List[Tuple[float, float, float]], y_min: float, y_max: float) -> List[List[Tuple[int, float]]]:
+    """Les BANDES de la largeur où l'ensemble des créneaux présents ne change pas (les mêmes créneaux, tronqués de
+    même, et les mêmes ordonnées sondées que ``max_creneaux``) : pour chacune, [(indice du créneau, 1 / sa largeur)].
+    Dans une bande, la somme que ``max_creneaux`` compare est Σ val_j / largeur_j sur ses créneaux : c'est elle dont on
+    cherche le maximum le long de la portée (lot DH, 16/12/2026 : le maximum d'une dalle est celui de sa bande la plus
+    chargée, pas celui de la somme de toutes les charges)."""
+    inter = _intervalles([(yc, w, 1.0) for yc, w, _ in boites], y_min, y_max)
+    vues, out = set(), []
+    for _, yy in _ordonnees(inter, y_min, y_max):
+        s = tuple(j for j, (lo, hi, _) in enumerate(inter) if lo <= yy <= hi)
+        if s not in vues:
+            vues.add(s)
+            out.append([(j, inter[j][2]) for j in s])
+    return out

@@ -97,9 +97,10 @@ note = son élément le plus chargé).
 - **Couleur** : `C.niveau(taux)` (rouge > 100 %, vert foncé 95–100 %, vert pâle < 95 % — les seuils du moteur,
   `ME.statut`) ; rouge aussi quand le moteur déclare non conforme sous 100 %. `C.pct` arrondit **sans changer de
   bande**.
-- **Nombres** : `C.nb` (exact, virgule, sans séparateur de milliers — `C.num` les pose dans un champ) pour les
-  données ; `C.fr(x, nd)` pour les résultats (mm² entiers, cm au mm, contraintes au centième…) ; `C.qte(x, unité,
-  nd)` pour un nombre suivi de son unité. Unités toujours écrites ; indices en `<sub>` (`C.symb_math`).
+- **Nombres** : `C.nb` (exact, virgule, sans séparateur de milliers — `C.num` les pose dans un champ) et `C.saisie`
+  (une saisie relue dans un texte, la règle de saisie du § 4 bis) pour les données ; `C.fr(x, nd)` pour les résultats
+  (mm² entiers, cm au mm, contraintes au centième…) ; `C.qte(x, unité, nd)` pour un nombre suivi de son unité.
+  Unités toujours écrites ; indices en `<sub>` (`C.symb_math`).
 - **Icônes** : `C.icon(nom)` (Lucide, `api_web/icones.py`).
 
 ### 4 bis. Les règles des nombres, et les briques ajoutées le 07/11/2026 (un exemple chacune)
@@ -120,6 +121,80 @@ C.nb(0.5, 0)          # « 1 » (plantait)
 C.pct(0.635)          # 64 ; C.pct(-0.025) = -3 ; la bande de couleur est toujours gardée (94,98 % → 94)
 ```
 
+**La règle de SAISIE (lot DH, 16/12/2026).** Une valeur SAISIE se relit telle que l'état la GARDE — dans un texte comme
+dans son champ ; un nombre CALCULÉ garde la règle d'un résultat (`C.fr`). Elle vit dans `api_web/commun.py` (hors
+version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
+
+- `C.saisie(x, nd, dec)` écrit la valeur gardée avec AU MOINS `nd` décimales (le style « 6,00 m »), plus si la saisie en
+  a, jusqu'à `dec` (demi vers l'extérieur au-delà), jamais moins. C'est `C.nb` avec un minimum, et les milliers séparés
+  comme `C.fr` les sépare — décision du 17/12/2026 : un effort saisi de 1 000 kN ou plus s'écrit comme la résistance de sa
+  ligne (« 1 234,5 », jamais « 1234,5 » à côté de « 1 835,0 ») ; jamais « -0 ». Un champ garde les siens (`C.num`).
+- `C.metres(x)` (décision du 17/12/2026, le choix de profilé) : TOUTE abscisse ou longueur en mètres que le module écrit
+  (note, écran, dessin) — l'écriture de la saisie (`C.saisie(x, 2, 3)`) quand la valeur tombe sur le millimètre (une
+  saisie, et ce qui s'en déduit exactement : un appui, un maintien, une borne de charge, le bout d'un débord, un tronçon,
+  L_d), deux décimales sinon (une position calculée : un extrême, une racine, une fraction de portée). « x = 6,13 m » ne
+  s'écrit plus à côté de « L = 6,125 m » ; « x = 2,22 m » d'un extrême reste. Le moteur, qui n'importe pas l'écran, en a
+  une COPIE NOMMÉE pour ses hypothèses (`acier/barre/longueurs.metres` : « L_d = 3,125 m », « tronçon de 3,125 m »,
+  « Charge à 5,005 m »), liée valeur par valeur par `tests/test_api_web_ecritures.py` § 1 bis.
+- `C.num`, le CHAMP, ne montre jamais moins de décimales que la valeur gardée, jusqu'à six (`C.DECIMALES_CHAMP`) : son
+  `dec` n'en retire plus. 200,5 tapé dans le champ s_s du choix de profilé (`dec=0`) se montrait « 201 » : la valeur
+  gardée, 200,5, n'était écrite nulle part. Une valeur CALCULÉE posée dans un champ est arrondie dès sa source (le module
+  la garde arrondie) : le champ la montre telle que le module l'arrondit — la limite du Générateur SAF, gardée en kg/cm²
+  et montrée dans l'unité choisie à nd + 3 décimales, se lit « 49,0333 » kPa pour 0,5 kg/cm² (avant : « 49,033 », coupée
+  par `dec`) ; une saisie se GARDE telle que tapée (le Générateur SAF gardait l'enrobage arrondi au dixième de
+  millimètre, `api_web/saf.py` : 5,125 cm tapé restait 5,12). Décision du 17/12/2026 : la limite convertie GARDE ces
+  décimales (« 49,0333 kPa », pas « 49,03 ») — c'est la valeur que le module garde et que la règle de saisie montre ;
+  l'arrondir à deux décimales changerait la donnée de l'utilisateur (49,03 kPa relu donne 0,49997 kg/cm², non plus 0,5) et
+  casserait l'aller-retour des unités.
+- Le moteur n'a pas de copie de `C.saisie` : un message du moteur écrit une saisie avec `acier.formats.nb` (« 6 »), la
+  copie nommée de `C.nb` (tests/test_api_web_assemblages.py § 14) ; sa seule copie est celle des mètres du choix de
+  profilé (`acier/barre/longueurs.metres`, ci-dessus).
+- Ce qu'elle garantit est figé à l'octet par `tests/test_api_web_ecritures.py` — dont les champs relus par le routeur :
+  s_s « 201 » → « 200,5 », c « 21 » → « 20,5 », C_d « 1,13 » → « 1,125 », une travée « 6,005 » → « 6,0049 » (choix de
+  profilé) ; un niveau « -0,38 » → « -0,375 » (fondations de grue) ; l'enrobage « 5,12 » → « 5,125 » (SAF) ; HSC « 39 » →
+  « 38,96 », la voie « 12,3 » → « 12,25 », le grutier « 8,13 » → « 8,125 » (Prix des grues). La garde de classe
+  `tests/test_saisies_relues.py` refuse un champ qui ne montre pas la valeur gardée. Un départ EN PLUS (`DEPARTS_EN_PLUS`)
+  sonde aussi les champs qu'il pose, à une valeur RONDE (un lieu n'est reconnu que s'il écrit la valeur du départ telle
+  quelle : une valeur non ronde, mal écrite là, lui échappe) : la portée d'une barre à une travée, au bandeau de la note
+  du choix de profilé, n'était relue depuis aucun départ (constat de relecture du 18/12/2026 ; l'écriture à deux
+  décimales remise y rougit).
+
+```python
+C.saisie(6, 2, 3)        # « 6,00 »
+C.saisie(0.125, 2, 3)    # « 0,125 »
+C.saisie(6.005, 2, 3)    # « 6,005 » (deux décimales écrivaient « 6,00 » : la valeur avait l'air ronde)
+C.saisie(6.0004, 2, 3)   # « 6,00 »
+C.saisie(1234.5, 1, 3)   # « 1 234,5 » (espace fine insécable, comme C.fr)
+C.num(["appuis", "ss"], 200.5, "mm", dec=0)   # le champ montre « 200,5 » (avant : « 201 »)
+C.metres(6.125)          # « 6,125 » (une saisie, un appui : « x = 6,13 m » s'écrivait à côté de « L = 6,125 m »)
+C.metres(40 / 18)        # « 2,22 » (une position calculée : l'extrême de la console de 4 m)
+```
+
+**Le rapport de flèche** (« L/610 », « L/315, L = 2 × 2,00 m », « L/> 100 000 ») s'écrit UNE fois pour tout le site, dans
+`api_web/fleche.py` : `rapport_fleche(zone, travées)` (le rapport et sa base), `rapport(n)`, `limite(n)` (une limite de
+norme, « L/300 »). Un fichier VERSIONNÉ, et non `commun.py` : le « L/… » est un résultat affiché, il compte dans
+l'empreinte de chaque module qui l'écrit (le choix de profilé, le bois ; la bibliothèque « Autres »). Aucun module n'écrit
+« L/{…} » lui-même : `tests/test_notation_fleche.py` le refuse ; la règle est dans `docs/site/BIBLIOTHEQUE_AUTRES.md` § 10.
+
+**La règle de place libre des textes d'un dessin** (`rdm/placement.py`, lot DH, K1.1 ; décision du 17/12/2026) — UNE
+règle, que chaque dessin importe sans la changer (le choix de profilé à l'écran et dans sa note ; le croquis des soudures).
+Un texte ne se pose que sur une place LIBRE : à sa taille FINALE (connue AVANT le placement : plus rien ne change après),
+contre tout ce qui est déjà posé, avec un écart lisible — côte à côte, `COTE_A_COTE` (1/6) de la plus petite des deux
+tailles ; l'un sur l'autre, `DESSUS` (0,5 pt imprimé) ; en dessous, deux étiquettes se lisent comme un seul mot
+(« comprimée27,71 »). Sans place libre, un REFUS NOMMÉ (le texte, chaque essai, ce qui gênait) : l'appelant pose le texte
+sur une ligne de plus ou en légende. La largeur d'un texte est fournie par l'APPELANT (la note : la métrique de sa police ;
+l'écran : son estimation prudente) — le dessin n'importe pas le kit des notes. Les deux seuils sont des COPIES NOMMÉES de
+ceux du juge des dessins des notes (`tests/outils_notes/juge_dessins.py`), liées par `tests/test_placement.py`. L'API est
+FIGÉE (18/12/2026) et écrite en tête du fichier : unités du dessin, y vers le bas, `pt` la taille imprimée d'une unité ;
+`Placeur(largeur, pt)`, `occuper(boîte)`, `placer(texte, taille, candidats)` → `Place` (vraie) ou `Refus` (faux, `raison`).
+
+```python
+P = PL.Placeur(largeur_note, pt=7.0 / 6.0)
+p = P.placer("comprimée", 6.2, [(xc, y, "middle"), (xo + 1, y, "start")])
+if not p:                                    # aucune place libre : une ligne de plus, jamais une place prise
+    p = P.placer("comprimée", 6.2, [(xc, y + 9.5, "middle")])
+```
+
 **`C.qte(x, unité, nd=1)`** — la valeur et son unité liées par une espace insécable ; les espaces de l'unité deviennent
 insécables aussi. Au téléphone, « 1,380 » et « t / m³ » ne se séparent plus. L'unité est du HTML du module (jamais un
 texte saisi).
@@ -132,7 +207,13 @@ C.qte(None, "kN")             # « — »
 
 **Les taux** (`C.chip`, `C.ligne_res`) : la jauge est bornée à [0, 100] % (un taux NÉGATIF laisse la jauge vide ; une
 largeur CSS négative l'affichait pleine) ; au-delà de 999 %, le taux s'écrit **« > 999 % »** et sa valeur exacte est
-au survol (`title`), comme `acier.formats.pct` — un nombre de huit chiffres cassait la pastille. Sans taux,
+au survol (`title`), comme `acier.formats.pct` — un nombre de huit chiffres cassait la pastille. La jauge porte la
+couleur de son NIVEAU : chaque classe que l'écran peut poser sur une jauge qui porte un taux a sa règle
+« .bar b.<classe> » avec un fond — r, f, p dans la charte (`css/charte.css`, la copie de la maquette) ; « v » (À
+vérifier, une ligne LIMITE des fondations de grue) et « c » (une part donnée pour information, l'enrobage d'un essai au
+feu) dans `css/site.css`. Décision du 17/12/2026 : la jauge d'une ligne LIMITE se dessinait dans la couleur de sa piste,
+invisible. Garde : `tests/test_jauges_couleurs.py` (toutes les classes que `ligne_res` et `ligne_verif` peuvent
+recevoir, lues dans le code), et le contrôle FGE-05 du harnais lit la jauge comme l'œil la voit. Sans taux,
 `ligne_res` écrit « à compléter », ou le texte neutre du module :
 
 ```python

@@ -270,14 +270,15 @@ def _rubrique_efforts(el: Dict) -> str:
 
 def _resume_efforts(el: Dict) -> str:
     e = el["efforts"]["elu"]
-    return f"ELU · N {M.n(e['N'], 1)} · M<sub>y</sub> {M.n(e['My'], 1)} · V<sub>z</sub> {M.n(e['Vz'], 1)}"
+    return f"ELU · N {M.saisie(e['N'])} · M<sub>y</sub> {M.saisie(e['My'])} · V<sub>z</sub> {M.saisie(e['Vz'])}"
 
 
 # ------------------------------------------------------------------ 3 · maintiens et flambement
 def _auto(r: Dict, axe: str) -> str:
-    """Le texte d'un champ vide : la longueur que le moteur prend (« auto · 6 »)."""
+    """Le texte d'un champ vide : la longueur que le moteur prend (« auto · 6,00 », « auto · 3,125 » : une longueur en
+    mètres, ``profil_mots.m``)."""
     L = (r.get("longueurs") or {}).get(axe, {}).get("L")
-    return f"auto · {M.n(L, 2)}" if L is not None else "auto"
+    return f"auto · {M.m(L)}" if L is not None else "auto"
 
 
 def _flambement(el: Dict, r: Dict, auto: bool) -> str:
@@ -327,7 +328,7 @@ def _rubrique_maintiens(el: Dict, r: Dict) -> str:
 
 def _resume_maintiens(el: Dict, r: Dict) -> str:
     Ls = r.get("longueurs") or {}
-    fl = " · ".join(f"L<sub>{a}</sub> {M.n(Ls[a]['L'] * Ls[a]['u'], 2)}" for a in ("y", "z") if a in Ls)
+    fl = " · ".join(f"L<sub>{a}</sub> {M.m(Ls[a]['L'] * Ls[a]['u'])}" for a in ("y", "z") if a in Ls)
     if el["mode"] == "chargee":
         k = len(el["maintiens"])
         return f"{k} maintien{'s' if k > 1 else ''} · {fl}{N}m" if k else f"aucun maintien · {fl}{N}m"
@@ -387,8 +388,8 @@ def _resume_appuis(el: Dict) -> str:
         return f"{M.NOM_MODE_APPUI['poses']} · un par un"
     # (la rubrique n'est offerte qu'à une barre qui a un appui de rive simple : son débord c compte ; 0 saisi n'est pas vide) — un
     # champ vide se résume comme il s'affiche : « borne 0 » (M.SS_VIDE)
-    ss = f"s<sub>s</sub> {M.n(ap['ss'], 0)}{N}mm" if ap["ss"] is not None else f"s<sub>s</sub> {M.SS_VIDE}"
-    c = f"c {M.n(ap['c'], 0)}{N}mm" if ap["c"] is not None else f"c {M.SS_VIDE}"
+    ss = f"s<sub>s</sub> {M.saisie(ap['ss'])}{N}mm" if ap["ss"] is not None else f"s<sub>s</sub> {M.SS_VIDE}"
+    c = f"c {M.saisie(ap['c'])}{N}mm" if ap["c"] is not None else f"c {M.SS_VIDE}"
     return f"{M.NOM_MODE_APPUI['poses']} · {ss} · {c}"
 
 
@@ -450,7 +451,7 @@ def _rubrique_methodes(el: Dict, r: Dict, impression: str) -> str:
 
 def _resume_methodes(el: Dict, impression: str = "deux") -> str:
     note = M.minuscule(dict(M.CHOIX_METHODES).get(impression, M.CHOIX_METHODES[0][1]))
-    return f"{note} · s {M.n(el['historique']['s'], 2)}"
+    return f"{note} · s {M.saisie(el['historique']['s'])}"
 
 
 # ------------------------------------------------------------------ la colonne

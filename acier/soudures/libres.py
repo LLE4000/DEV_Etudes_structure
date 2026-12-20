@@ -22,6 +22,7 @@ import math
 from typing import Dict, List, Optional, Tuple
 
 from . import trace as TR
+from .affichage import ecart, saisie
 from .cordon import (L_MIN_ABS, beta_Lw, cordon_angle, cordon_bout_a_bout, cordon_bout_a_bout_T, lignes_bande,
                      lignes_pleine_penetration)
 from .groupe import Efforts
@@ -64,11 +65,6 @@ def _tr(p: Dict, cle: str = "troncons") -> Dict:
     """Le paramètre de tronçons normalisé : {"n": entier ≥ 0, "l": mm}."""
     t = p.get(cle) or {}
     return {"n": int(t.get("n", 0) or 0), "l": float(t.get("l", CONTINU["l"]) or CONTINU["l"])}
-
-
-def _txt(x: float) -> str:
-    s = f"{x:.2f}".rstrip("0").rstrip(".")
-    return "0" if s in ("-0", "") else s
 
 
 # ------------------------------------------------------------------ éléments
@@ -131,7 +127,7 @@ def morceau_element(el: Dict) -> Dict:
     if el["type"] == "arc":
         r = float(el["r"])
         if not r > 0:                                        # (SDR-14) un rayon nul ou négatif est refusé, en nommant l'arc
-            raise ValueError(f"{el['nom']} : rayon r = {r:g} mm — un arc a un rayon positif")
+            raise ValueError(f"{el['nom']} : rayon r = {saisie(r)} mm — un arc a un rayon positif")
         try:
             dt = balayage_element(el)
         except ValueError as e:
@@ -283,8 +279,9 @@ def _passe_continue(lab: str, run: List[Tuple[Dict, Dict, int]], notes: List[str
     exclu = (s1 - s0) < max(L_MIN_ABS, 6.0 * a_ref) - 1e-9
     noms = " + ".join(el["nom"] for el, _, _ in run)
     notes.append(f"passe « {lab} » : {noms} soudés d'un trait (§4.5.1) — "
-                 + (f"passe fermée, longueur entière l = {_txt(L)} mm" if ferme else
-                    f"raccourcie de a à ses deux bouts libres seulement : l = {_txt(L)} mm, l_eff = {_txt(s1 - s0)} mm"))
+                 + (f"passe fermée, longueur entière l = {saisie(L)} mm" if ferme else
+                    f"raccourcie de a à ses deux bouts libres seulement : l = {saisie(L)} mm, "
+                    f"l_eff = {ecart(s1 - s0, max(L_MIN_ABS, 6.0 * a_ref))} mm"))
     cs: List = []
     acc = 0.0
     for (el, m, cote), d in zip(run, longs):
@@ -332,7 +329,7 @@ def _passe_uniforme(lab: str, run: List[Tuple[Dict, Dict, int]], reglage: Dict, 
     cs = lignes_bande(face, a) if sd == "partielle" else face
     noms = " + ".join(el["nom"] for el, _, _ in run)
     notes.append(f"passe « {lab} » : {noms} soudés d'un trait (§4.5.1)"
-                 + (f" par {tr['n']} tronçon{'s' if tr['n'] > 1 else ''} de {tr['l']:g} mm" if tr["n"] >= 1 else "")
+                 + (f" par {tr['n']} tronçon{'s' if tr['n'] > 1 else ''} de {saisie(tr['l'])} mm" if tr["n"] >= 1 else "")
                  + (" — passe fermée" if ferme else ""))
     if tr["n"] >= 1:
         disc.append({"nom": lab, "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, ferme, tr["n"], tr["l"]),
@@ -363,7 +360,7 @@ def _pleine_arc(nom: str, m: Dict, cote: int, t: float) -> List:
     for lib, d, part in (("bord 1", 0.0, 1.0 / 6.0), ("milieu", t / 2, 2.0 / 3.0), ("bord 2", t, 1.0 / 6.0)):
         r = m["r"] - s * d
         if r <= 1e-9:
-            raise ValueError(f"{nom} : pleine pénétration d'épaisseur t = {t:g} mm plus grande que le rayon r = {m['r']:g} mm")
+            raise ValueError(f"{nom} : pleine pénétration d'épaisseur t = {saisie(t)} mm plus grande que le rayon r = {saisie(m['r'])} mm")
         out.append(TR._cordon(TR.morceau_arc(m["c"], r, m["t0"], m["dt"]), cordon_bout_a_bout_T, f"{nom} ({lib})", t * part, cote,
                               pleine=True, retours=True, chaine=nom, l_chaine=L_moy, ferme=ferme, t_piece=t))
     return out

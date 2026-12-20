@@ -34,6 +34,7 @@ from typing import Dict, List, Optional, Tuple
 from reportlab.lib.colors import Color, HexColor
 
 from .fonts import draw_text, register_all, string_width
+from . import releve_textes as RT
 
 _NUM = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 _TRANS = re.compile(r"(translate|rotate|matrix|scale)\s*\(([^)]*)\)")
@@ -185,9 +186,10 @@ def peindre_svg(c, svg: str, x: float, y: float, w: float, h: float, marge: floa
     base = Mat(s, 0.0, 0.0, -s, ox - vx * s, oy + vy * s)
     ctx = _Ctx(c, s, police, police_gras, motifs, riche)
     _lire_defs(ctx, root)
-    c.saveState()
-    _peindre_noeud(ctx, root, base)
-    c.restoreState()
+    with RT.zone("dessin", c, x, y, w, h):      # le relevé des gardes des notes (éteint : rien)
+        c.saveState()
+        _peindre_noeud(ctx, root, base)
+        c.restoreState()
     return s
 
 

@@ -48,11 +48,13 @@ ENSEMBLE (leur somme, sur leur entraxe) : la vérification « A-GR » est alors 
 """
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier import formats as FMT
 from acier.flambement import normes as NO
 
 from . import combinaisons as CO
 from . import ec3_ame as AM
 from . import ec3_section as ES
+from . import longueurs as LG
 from . import parametres as PA
 from . import raidisseurs as RA
 from . import resultat as RE
@@ -87,7 +89,7 @@ HYP_APPUI_AME = "Appui par l'âme, âme élancée : raidisseur d'appui requis (�
 # (lot C, C5, reprise) les soudures des raidisseurs proposés : dites dans les hypothèses de l'âme, que « Tout le calcul » de
 # l'écran montre (R1) ; la note les dit UNE fois, dans « Ce que la note ne vérifie pas » (profil_mots.LIMITES), et retire
 # cette ligne de la tête de l'âme (note_profil.ame)
-HYP_SOUDURES = "Soudures des raidisseurs : non vérifiées, hors du module (EN 1993-1-8)."
+HYP_SOUDURES = "Soudures des raidisseurs : non vérifiées ici, à vérifier par ailleurs (EN 1993-1-8)."
 
 
 def raidisseur_tenu(libres: Sequence[str]) -> str:
@@ -270,7 +272,7 @@ def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = Fals
     for g in sorted(groupes.values(), key=lambda g: g["x"]):
         hote = next((L for L in out if L["appui"] is not None and not L.get("par_ame") and abs(L["x"] - g["x"]) < MEME_ABSCISSE), None)
         if hote is None:
-            hote = {"x": g["x"], "appui": None, "nom": f"Charge à {RE.fr(g['x'], 2)} m", "genre": "charge", "charges": [],
+            hote = {"x": g["x"], "appui": None, "nom": f"Charge à {LG.metres(g['x'])} m", "genre": "charge", "charges": [],
                     "ss": {"haut": None, "bas": None}, "contact": {"haut": None, "bas": None}, "manque": {"haut": [], "bas": []},
                     "tenue": {k: tenue(g["x"], k) for k in ("haut", "bas")}}
             out.append(hote)
@@ -416,7 +418,7 @@ def sans_maintien(cotes: Sequence[str], taux: float, ligne: bool = False) -> str
 
 
 # η₁ de l'interaction (7.2), dit dans l'hypothèse du bloc : la DÉCISION BUREAU n° 1 lue dans la table (acier/barre/parametres.py)
-ETA1_HYP = {"elastique": "η₁ élastique", "plastique": "η₁ plastique en classes 1 et 2 (décision du bureau)"}
+ETA1_HYP = {"elastique": "η₁ élastique", "plastique": "η₁ plastique en classes 1 et 2 (variante choisie dans la table)"}
 DECISION_IMPOSSIBLE = "Décision impossible : "         # le début de la raison d'une décision impossible (api_web/profil_mots le lit)
 
 
@@ -513,13 +515,14 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
     ap = b["appuis"]
     genres = {x["type"] for x in (sols[0].appuis if sols else [])}
     if genres - {"appui"}:
-        hyp.append("Encastrement : un assemblage, hors du module — aucune force concentrée n'y est vérifiée.")
+        hyp.append("Encastrement : un assemblage, à vérifier par ailleurs — aucune force concentrée n'y est vérifiée.")
     if "appui" in genres and ap["mode"] == "poses":
         if any(ap.get("detail") or []):                 # (lot C) s_s, c et contact saisis appui par appui : le lieu les dit
             hyp.append("Barre posée sur ses appuis : longueur d'appui et débord saisis appui par appui.")
         else:
-            ss_t = "s_s non saisie" if ap["ss"] is None else f"s_s = {RE.fr(ap['ss'])} mm"
-            c_t = "c non saisi" if ap["c"] is None else f"c = {RE.fr(ap['c'])} mm"
+            # (lot DH, K5.2) s_s et c SAISIS, tels que l'état les garde (``acier.formats.nb`` : 80,5 s'écrivait « 81 »)
+            ss_t = "s_s non saisie" if ap["ss"] is None else f"s_s = {FMT.nb(ap['ss'], 3)} mm"
+            c_t = "c non saisi" if ap["c"] is None else f"c = {FMT.nb(ap['c'], 3)} mm"
             hyp.append(f"Barre posée sur ses appuis : longueur d'appui {ss_t}, débord en rive {c_t}.")
     elif "appui" in genres:
         hyp.append("Appuis par l'âme (platine, cornières, gousset) : aucune force concentrée sur l'âme aux appuis.")
@@ -539,7 +542,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
             f = forces(L, b["niveau"], sols, C.facteurs)
             if f["soulevement"] > 0:
                 alertes.setdefault(f"soulevement_{L['base']}", {"code": f"soulevement_{L['base']}", "niveau": "info",
-                                                                "message": f"{L['nom']} : réaction de soulèvement ({C.nom}) — ancrage hors du module."})
+                                                                "message": f"{L['nom']} : réaction de soulèvement ({C.nom}) — ancrage à vérifier par ailleurs."})
             if f["haut"] > 0 or f["bas"] > 0:
                 e = C.lire(L["x"])
                 Ms = e["M_g"] if abs(e["M_g"]) >= abs(e["M_d"]) else e["M_d"]
@@ -779,8 +782,11 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
                               f"Seuil de résistance locale à M_Ed = {RE.fr(o['M'], 2)} kN·m imposé : {RE.fr(o['seuil'][0], 1)} kN "
                               f"(η₁ plastique : {RE.fr(o['seuil'][1], 1)} kN) — ce n'est pas la capacité de la barre."]
                     k72, lim72 = AM.INTERACTION_72
+                    # (lot DH, étape 3, K2.5) l'autre variante de η₁ DIT un rapport (sa valeur, son taux) : nommé, pour que la
+                    # note sans les taux le taise (une information) — l'écran le garde
                     J.verif(f"{L['base']}-FM", f"{L['nom']} : force concentrée et flexion", f"{AM.REF} § 7.2", "η₂ + 0,8·η₁ ≤ 1,4",
-                            o["eta2"] + k72 * o["eta1"], lim72, "", cles, taux=o["inter"], messages=mots72, statut=nc)
+                            o["eta2"] + k72 * o["eta1"], lim72, "", cles, taux=o["inter"], messages=mots72, statut=nc,
+                            messages_rapport=mots72[:1] if o["eta1_autre"] != o["eta1"] else ())
                 if o["el"] is not None:
                     x = o["el"]
                     nv = x["nv"]

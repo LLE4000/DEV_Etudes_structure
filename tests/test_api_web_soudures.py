@@ -93,13 +93,21 @@ def meme_nombre(st: str, site: str, brut=None) -> bool:
       Streamlit au pair (format Python) — 1 122,5 s'écrit « 1 123 » sur le site et « 1 122 » dans Streamlit : le
       chiffre de Streamlit est alors PAIR et celui du site le dépasse d'une unité du dernier rang, en valeur absolue ;
       quand la valeur brute ``brut`` est connue, elle doit être un demi EXACT à ce rang (sa valeur binaire) ;
-    - le signe d'un zéro : Streamlit écrit « -0,0 », le site jamais.
+    - le signe d'un zéro : Streamlit écrit « -0,0 », le site jamais ;
+    - (lot DH, étape 3, P7) la SAISIE RELUE : une valeur qui tombe sur le millième (une saisie, ou ce qui s'en déduit
+      exactement : ``affichage.est_saisie``) s'écrit telle quelle sur le site (« 78,75 », « 100,5 ») quand Streamlit
+      l'arrondit (« 79 », « 101 ») — permis seulement si la valeur brute est connue, que le site l'écrit EXACTEMENT et que
+      l'écriture de Streamlit en est l'arrondi.
     Tout autre écart (un chiffre de plus, un rang, un signe) reste un écart."""
     a, b = chiffre(st), chiffre(site)
     if a == b:
         return True
     if a.lstrip("-") == b.lstrip("-"):
         return not a.strip("-0,")                         # le seul signe permis : celui d'un zéro
+    if brut is not None and AF.est_saisie(brut) and re.fullmatch(r"-?\d+(,\d+)?", a) and re.fullmatch(r"-?\d+(,\d+)?", b):
+        va, vb = Decimal(a.replace(",", ".")), Decimal(b.replace(",", "."))
+        if vb == Decimal(repr(round(float(brut), 3))) and abs(va - vb) <= Decimal("0.5").scaleb(-len(a.partition(",")[2])):
+            return True
     nd = len(a.partition(",")[2])
     if nd != len(b.partition(",")[2]) or not re.fullmatch(r"-?\d+(,\d+)?", a) or not re.fullmatch(r"-?\d+(,\d+)?", b):
         return False
@@ -517,8 +525,9 @@ def parite_cas(etat: dict) -> list:
             out.append(f"η site {rw['eta']} ≠ {AF.taux_texte(t)} ({rw['niveau']} ≠ {S.niveau_cas(res_site)})")
         if abs(float(rw["eta"].replace(",", ".")) - rs["eta"]) > 1:
             out.append(f"η site {rw['eta']} et Streamlit {rs['eta']} s'écartent")
-    # les quatre lectures
-    if [lab for lab, _ in rs["barres"]] != [html.unescape(x[0]) for x in rw["lectures"]]:
+    # les quatre lectures (lot DH, étape 3, P7 : le site écrit la saisie k à la française, « ELS bureau k = 141,2 » ; l'écran
+    # Streamlit garde son point, « 141.2 » — comparés à l'écriture française près, ``fr_msg``)
+    if [fr_msg(lab) for lab, _ in rs["barres"]] != [html.unescape(x[0]) for x in rw["lectures"]]:
         out.append(f"quatre lectures : {rs['barres']} ≠ {rw['lectures']}")
     for (lab, vs), (_, sel, niv, vw) in zip(rs["barres"], rw["lectures"]):
         if abs(float(vw.replace(",", ".")) - vs) > 1:
@@ -1204,8 +1213,18 @@ chk("les cas à messages (cordons qui ne comptent pas, refus, ELS, espacement) :
 # mutation les retire (la carte ne garde que la famille « Résistance »)
 with mutant(SCT, "FAMILLES", ((CT.RESISTANCE, "Résistance"),)):
     chk("mutation : plus aucune réserve dite (la carte ne liste plus les contrôles) → la parité des messages rougit", sum(len(parite_cas(x)) for x in CAS_MESSAGES) > 0)
-with mutant(S, "texte_fr", lambda m: m):
-    chk("mutation : les messages laissés à l'anglaise (98.1) → la parité des messages rougit", sum(len(parite_cas(x)) for x in CAS_MESSAGES) > 0)
+# (lot DH, étape 3, P7) le moteur écrit ses nombres à la française au moment où il compose (``acier/soudures/affichage.py``) :
+# le filet de la carte (``texte_fr``) n'a plus rien à rattraper — le neutraliser ne change plus la parité. La mutation porte
+# donc sur la SOURCE : un résultat du moteur remis au point (``affichage.F`` à l'anglaise) → des messages au point, que
+# le contrôle de tests/test_soudures_francais.py (``anglais`` : texte_fr(t) == t) voit.
+sys.path.insert(0, os.path.join(RACINE, "tests"))
+import test_soudures_francais as TSF  # noqa: E402
+_RES_MESSAGES = lambda: [r_ for x in CAS_MESSAGES for r_ in TSF.verifier_tous(x)]  # noqa: E731
+chk("les cas à messages : chaque message et contrôle du moteur est déjà à la française (texte_fr n'y change rien)",
+    not TSF.anglais(_RES_MESSAGES()), TSF.anglais(_RES_MESSAGES())[:3])
+with mutant(AF, "F", lambda x, n=1: f"{x:.{n}f}"):
+    chk("mutation : un message du moteur remis au point à sa source (affichage.F à l'anglaise : « 98.1 N/mm² ») → rouge",
+        len(TSF.anglais(_RES_MESSAGES())) > 0)
 with mutant(S, "_normaliser_c8", lambda cas: None):
     chk("mutation : le site ne relit plus le tableau C8 comme l'écran → l'état diverge", parite_globale(3, ["C8"]) > 0)
 mins = dict(S.MINIMUMS)
@@ -1553,6 +1572,40 @@ with mutant(ET, "texte_hypothese", lambda ac: None):
     chk("mutation « hypothèse d'épaisseur tue » : le contrôle de l'écran rougit", not ctl_hypothese_ecran())
 with mutant(ET, "fy_paroi_rapportee", lambda ac, t: ac["fy_min"]):
     chk("mutation « gorge à la f_y la plus faible » (le défaut d'avant) : le contrôle de l'écran rougit", not ctl_gorge_ecran())
+
+# ====================================================================== H. les repères internes de la vue Méthode (lot DH, K2.6)
+# (décision du bureau du 17/12/2026 : on retire les repères internes, pas le sens) La vue « Méthode et sources » de l'écran
+# est lue par les motifs du JUGE COMMUN des notes — tests/outils_notes/juge_sans_taux.regle, IMPORTÉ, jamais recopié :
+# « l'outil », « l'application », « P-n », « module » suivi d'un nom, un chemin de fichier, une cellule de classeur,
+# « de le » devant un nom —, et « (V1) », la version d'avant du moteur. Avant : « l'outil vérifie la pièce élastiquement »,
+# « Ce que l'outil ne fait pas (V1) », « à vérifier dans leur propre module ».
+sys.path.insert(0, os.path.join(RACINE, "tests"))
+from acier.soudures import methode as MT_K26  # noqa: E402
+from outils_notes import juge_sans_taux as JST  # noqa: E402
+
+
+def reperes_methode(vue: str):
+    """Les repères internes du texte VISIBLE de la vue Méthode, ligne à ligne : [(motif, ligne)]."""
+    texte = html.unescape(re.sub(r"<[^>]+>", "\n", vue))
+    out = []
+    for ligne in (x.strip() for x in texte.split("\n")):
+        if ligne:
+            out += [(m, ligne[:90]) for m in JST.regle(ligne) + (["version d'avant « (V1) »"] if "(V1)" in ligne else [])]
+    return out
+
+
+_vm = S._vue_methode()
+chk("K2.6 · la vue « Méthode et sources » ne porte aucun repère interne (les motifs du juge commun des notes, « (V1) ») : "
+    "« la pièce est vérifiée élastiquement », « Ce que la vérification ne couvre pas », « à vérifier par ailleurs »",
+    not reperes_methode(_vm) and all(t in html.unescape(_vm) for t in ("la pièce est vérifiée élastiquement",
+                                                                       "Ce que la vérification ne couvre pas", "à vérifier par ailleurs")),
+    reperes_methode(_vm))
+_sections_l_outil = copy.deepcopy(MT_K26.SECTIONS)
+for _sec in _sections_l_outil:
+    _sec["paragraphes"] = [p.replace("la pièce est vérifiée élastiquement", "l'outil vérifie la pièce élastiquement") for p in _sec["paragraphes"]]
+with mutant(MT_K26, "SECTIONS", _sections_l_outil):
+    chk("mutation « l'outil vérifie la pièce élastiquement » remis dans la vue Méthode : le contrôle K2.6 rougit",
+        any(m == "repère interne « l'outil »" for m, _l in reperes_methode(S._vue_methode())), reperes_methode(S._vue_methode()))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 sys.exit(1 if KO else 0)

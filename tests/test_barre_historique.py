@@ -1070,9 +1070,12 @@ def controles_lot_b(H, MO_, c):
     l28 = [h for h in MO_.verifier(b28)["methodes"]["historique"]["hypotheses"] if h.startswith("Déversement")]
     c("HEB 300, C_d = 1,13, N = 50 kN, maintien de la semelle haute dans le tronçon (L_d = 2,5 m gardé) : les deux lignes « Déversement » "
       "étiquetées restent sous 110 caractères — la règle de classe dit les seuls critères qui décident (« h/b ≤ 1,2, t_f ≤ 80 mm »)",
-      l28 == ["Déversement sur 0–1 m (contrainte équivalente) : C_d = 1,13, classe c (h/b ≤ 1,2, t_f ≤ 80 mm).",
-              "Déversement sur 1–6 m (flexion, déversement) : L_d = 2,50 m, C_d = 1,13, classe c (h/b ≤ 1,2, t_f ≤ 80 mm)."]
-      and all(len(h) < 110 for h in l28), [(len(h), h) for h in l28])
+      l28 == ["Déversement sur 0,00–1,00 m (contrainte équivalente) : C_d = 1,13, classe c (h/b ≤ 1,2, t_f ≤ 80 mm).",
+              "Déversement sur 1,00–6,00 m (flexion, déversement) : L_d = 2,50 m, C_d = 1,13, classe c (h/b ≤ 1,2, t_f ≤ 80 mm)."]
+      and all(len(h) < 110 + 6 for h in l28), [(len(h), h) for h in l28])
+    # (lot DH, K5.2 — le contrôle suit : l'origine d'une hypothèse s'écrit comme toute abscisse du module, ``longueurs.metres`` —
+    #  « sur 0–1 m » → « sur 0,00–1,00 m », six caractères de plus ; la borne suit de ces six, et rougit encore pour la règle
+    #  longue, 117 + 6)
     g28 = H.verifier({"section": SE.du_catalogue("HEB 300"), "fy": 235.0, "My": 100e6, "axes": {"y": {"L": 6000.0}, "z": {"L": 6000.0}},
                       "deversement": {"Lc": 2500.0, "Cd": 1.13}})
     h28 = [h for h in g28["hypotheses"] if h.startswith("Déversement")]
@@ -1352,15 +1355,18 @@ def mutations():
         ("lot B — A9 revient : la f_y de l'Eurocode 3 selon l'épaisseur", 'return {"fy": MA.nominale(nuance), "nuance": nuance,',
          'return {"fy": ES.limite_elastique(nuance, s), "nuance": nuance,'),
         # (intégration du lot B, point 4, le harnais suit : l'appel passe aussi la console à bout libre ; lot C, C1, le harnais suit :
-        #  l'appel passe le niveau des charges et la semelle comprimée — l'ancre nomme la nouvelle ligne, la mutation retire C_d et la variante)
-        ("lot B — la barre chargée oublie C_d et la variante", '_deversement_historique(b, Lc * 1e3, trs.index(tr) in libres, niveau_els)',
-         '{"actif": b["historique"]["deversement"], "Lc": Lc * 1e3}'),
+        #  l'appel passe le niveau des charges et la semelle comprimée — l'ancre nomme la nouvelle ligne, la mutation retire C_d et la variante ;
+        #  lot DH, étape 2, le harnais suit K7.3 : L_d est celui de l'intervalle de la section, le tronçon son indice — trois ancres
+        #  perdues depuis, remises sur la ligne d'aujourd'hui)
+        ("lot B — la barre chargée oublie C_d et la variante", '_deversement_historique(b, iv["L_d"] * 1e3, i in libres, niveau_els)',
+         '{"actif": b["historique"]["deversement"], "Lc": iv["L_d"] * 1e3}'),
         ("sens de dessin — à une frontière, le tronçon de GAUCHE pour les deux côtés (le défaut d'avant)",
          "    if gauche is not None and droite is not None and gauche is not droite:\n", "    if False:\n"),
         ("sens de dessin — à une frontière, les côtés échangés (le gauche avec le tronçon de droite)",
-         'return [(gauche, (e["M_g"], e["V_g"])), (droite, (e["M_d"], e["V_d"]))]', 'return [(droite, (e["M_g"], e["V_g"])), (gauche, (e["M_d"], e["V_d"]))]'),
+         'return [(gauche, "g", (e["M_g"], e["V_g"])), (droite, "d", (e["M_d"], e["V_d"]))]',
+         'return [(droite, "g", (e["M_g"], e["V_g"])), (gauche, "d", (e["M_d"], e["V_d"]))]'),
         ("sens de dessin — les bouts des tronçons hors des sections vérifiées (un maintien seul jamais vérifié)",
-         'for x in sorted(set(xs) | {tr[k] for tr in trs for k in ("x1", "x2")}):', "for x in xs:"),
+         "            for x in _sections_els(xs, trs):\n", "            for x in xs:\n"),
         ("relecture — la barre oublie le facteur 5,1 de la doc", '"facteur_doc": h["facteur_doc"],\n', '"facteur_doc": False,\n'),
         ("relecture — la barre oublie la classe de déversement imposée", '"classe": h["classe_d"], ', '"classe": None, '),
     ]

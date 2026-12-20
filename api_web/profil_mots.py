@@ -15,6 +15,7 @@ from acier.barre import historique as HI
 from acier.barre import resultat as RE
 
 from . import commun as C
+from . import fleche as FL
 
 NB = C.NBSP
 FINE = " "                  # l'espace fine des milliers (celle de commun.fr)
@@ -87,7 +88,7 @@ AUCUN_EFFORT = "Aucun effort à vérifier"          # (une méthode sans vérifi
 AME_CLASSE_3 = (("classe_2_efficace", "Classe 2 efficace", "Âme de classe 3 d'un I soudé ou d'un PRS, flexion d'axe fort seule : W_pl,eff (§ 5.5.2(11))."),
                 ("elastique", "Élastique", "Âme de classe 3 : W_el, toute la section en élastique."))
 MCR_RETENU = (("annexe_E", "Formule", "M_cr par la formule de l'annexe E ANB, tronçon par tronçon ; le solveur est affiché."),
-              ("solveur", "Solveur", "M_cr par le solveur du module ; la formule est affichée."))
+              ("solveur", "Solveur", "M_cr par le solveur de déversement ; la formule est affichée."))
 EXPRESSIONS = (("6.10", "6.10"), ("6.10ab", "6.10a/b", "(6.10a) et (6.10b) : l'enveloppe des deux."))
 VARIANTES_DEV = (("classeurs", "Classeurs", "Les classeurs « Déversement » du bureau (NBN B 51-002, tableaux 11 et 12)."),
                  ("fascicule", "Fascicule p. 19", "La semelle comprimée du fascicule (doc p. 19) : variante."))
@@ -96,22 +97,25 @@ INTRODUCTIONS = (("auto", "auto", "Le type que le module déduit de la géométr
                  ("b", "b", "(b) Transmise d'une semelle à l'autre."),
                  ("c", "c", "(c) Près d'une extrémité non raidie."))
 CONTACTS = (("oui", "oui"), ("non", "non"), ("inconnu", "inconnu"))
-AIDE_CONTACT = "Type (c) : le dispositif de chargement garde-t-il s_s en suivant la rotation d'extrémité ? (8.2)"
+# (lot DH, K4.8/K2.4 ; décision du 17/12/2026) les infobulles ne citent plus un paragraphe du brief interne (« 13.3 », « 7.7 »,
+# « 8.2 » : écrits nus, des nombres à point décimal ; avec « § », un faux article de norme) : le sens reste ; u et la console
+# gardent la source de leurs valeurs, la page de la documentation des classeurs (« doc p. 16 », comme « doc p. 4 » plus bas)
+AIDE_CONTACT = "Type (c) : le dispositif de chargement garde-t-il s_s en suivant la rotation d'extrémité ?"
 TORSIONS = (("fourche", "Fourche"), ("encastre", "Encastré"))
 DETAIL_APPUIS = (("identiques", "Identiques"), ("un_par_un", "Un par un", "s_s, c et la torsion appui par appui."))
 N_MODES = (("constant", "constant"), ("troncons", "par tronçon"))
 COURBES_AXE = (("", "norme"), ("a", "a"), ("b", "b"), ("c", "c"))
 AIDE_COURBE = "Courbe du fascicule (doc p. 4) : le tableau n'en donne pas pour ce profil."
-AIDE_U = "13.3 : 1 articulé ; 0,80 encastré–articulé ; 0,65 bi-encastré ; console : déjà 2,1·L proposé (u = 1)."
+AIDE_U = "Valeurs de u (doc p. 16) : 1 articulé ; 0,80 encastré–articulé ; 0,65 bi-encastré ; console : 2,1·L déjà proposé (u = 1)."
 # l'origine d'une longueur de flambement proposée (moteur._longueurs_rendues, « origine ») : la fin de l'aide du champ vide
-ORIGINES = {"portee": "la portée", "troncon": "le plus long tronçon entre sections tenues", "console": "2,1 × la console (13.3)",
+ORIGINES = {"portee": "la portée", "troncon": "le plus long tronçon entre sections tenues", "console": "2,1 × la console (doc p. 16)",
             "debord": "la barre entière (débord)"}
 AIDE_REGULIERS = ("« 8 » : 8 maintiens complets, réguliers entre les bouts de la barre ; « 8 2 20 » : entre 2 et 20 m. "
                   "Ceux qui y étaient sont remplacés.")
-AIDE_NEGLIGE = "Négligé dans M_cr (variante belge du déversement, 7.7) ; il reste compté au flambement."
+AIDE_NEGLIGE = "Négligé dans M_cr (variante belge du déversement) ; il reste compté au flambement."
 AIDE_DEBORDS = "Porte-à-faux au-delà du premier et du dernier appui (m). Les abscisses partent du bout gauche de la barre."
 AIDE_COURTE_DUREE = "De courte durée (moins d'un mois) : règle belge de courte durée avec la neige et le vent (tableau A1.1 ANB, note 3)."
-AIDE_REGLE_COURTE = "ψ₀ = 0,3 entre la neige et le vent (tableau A1.1 ANB, note 3, mise en œuvre restreinte du module)."
+AIDE_REGLE_COURTE = "ψ₀ = 0,3 entre la neige et le vent (tableau A1.1 ANB, note 3, appliquée à ces deux actions seulement)."
 AIDE_CD = "Coefficient de moment du déversement des classeurs (1 à 3)."
 AIDE_CLASSE_D = "Le tableau 12 ne donne pas de classe pour ce profil : la classe est à fournir."
 C_MODES = (("unite", "C = 1", "Les classeurs du bureau."), ("norme", "Selon la norme", "0,85 sous des charges ; selon ψ sous des moments d'extrémité."))
@@ -187,45 +191,35 @@ def r1(x: Optional[float]) -> str:
 
 
 def m(x: float) -> str:
-    """Une abscisse ou une longueur en mètres : deux décimales."""
-    return C.fr(x, 2)
+    """Une abscisse ou une longueur en mètres : l'écriture UNIQUE du module (``commun.metres``, décision du 17/12/2026) —
+    la saisie telle que l'état la garde quand la valeur tombe sur le millimètre (« 6,125 », « 6,00 »), deux décimales
+    sinon (une position calculée : « 2,22 »)."""
+    return C.metres(x)
+
+
+def saisie(x: Optional[float], nd: int = 0) -> str:
+    """Une valeur SAISIE (un effort, une charge, s_s, c, un coefficient) écrite dans un texte de l'écran ou du dessin :
+    la règle de saisie (``commun.saisie(x, nd, 3)`` : au moins ``nd`` décimales, celles de la saisie jusqu'à trois), le
+    signe « − » du module ; « — » sans valeur. ``nd`` : les décimales qu'écrivait le formateur d'avant pour une saisie
+    ronde (« 420 », « 2,5 »), pour qu'elle garde ses octets."""
+    if x is None:
+        return "—"
+    return C.saisie(float(x), nd, 3).replace("-", MOINS)
 
 
 # ------------------------------------------------------------------ la flèche de service : « L/… » et sa base
-def longueur_base(x: float) -> str:
-    """La longueur écrite dans la BASE de la flèche (m) : deux décimales, comme le bandeau de la note (« 2,00 ») ; trois
-    quand la saisie a un millimètre (0,125 → « 0,125 » : deux décimales écriraient « 0,13 », et L/… ne se relirait plus
-    sur la base) ; jamais plus (décision du chef de lot du 15/12/2026)."""
-    return C.fr(x, 2 if abs(x - round(x, 2)) <= 1e-9 else 3)
-
-
+# (lot DH, K6.1) le texte s'écrit UNE fois pour tout le site, dans api_web/fleche.py (« L/599 », « L/383, L = 2 × 2,00 m »,
+# « L/> 100 000 ») ; le choix de profilé n'en garde que ces deux enveloppes : la zone que le moteur NOMME
+# (``statique["fleche"]`` : sa longueur, son facteur, sa travée) et les portées de la barre (``travees``) — l'écran
+# (``profil_resultat.pied``) et la note (``note_profil_page.fleche``) écrivent ce texte, aux mêmes octets
 def base_fleche(fl: Dict, travees) -> str:
-    """La BASE du « L/… » de la flèche de service : de quoi L est la longueur (décisions du propriétaire des 14/12 et
-    15/12/2026 : « la longueur s'écrit, par exemple « L/383, L = 2 × 2,00 m » »). « L = 2 × 2,00 m » : une console, un
-    débord (2 × leur longueur) ; « L = L2 = 3,00 m » : une travée d'une barre qui en a plusieurs, numérotée comme le
-    bandeau de la note (« L1 = 6,00 · L2 = 3,00 m ») ; « L = 6,00 m » : la travée unique d'une barre à débord (sans elle,
-    au téléphone, sans survol, rien ne dirait si L vaut la travée ou 2 × le débord). Rien quand la barre n'a qu'une
-    longueur de référence (``portee`` : des travées toutes égales, ni console ni débord — la portée que la tête de l'écran
-    et le bandeau donnent déjà) ni sans flèche. Le moteur NOMME la zone, sa longueur et son facteur
-    (``statique["fleche"]``) ; ce texte les écrit. ``travees`` : les portées de la barre (une, ou L1, L2…)."""
-    if not fl.get("L_ref") or fl.get("portee"):
-        return ""
-    lg = longueur_base(fl["longueur"])
-    if fl["origine"] == "travee":
-        nom = f"L{fl['travee']} = " if len(travees) > 1 else ""
-        return f"L = {nom}{lg}{NB}m"
-    return f"L = {C.nb(fl['facteur'])} × {lg}{NB}m"
+    """La BASE du « L/… » de la flèche de service (``fleche.base_fleche``)."""
+    return FL.base_fleche(fl, travees)
 
 
 def rapport_fleche(fl: Dict, travees) -> str:
-    """« L/599 » ; « L/383, L = 2 × 2,00 m » (``base_fleche``) ; vide sans rapport. UNE source : l'écran
-    (``profil_resultat.pied``) et la note (``note_profil_page.fleche``) écrivent ce texte, aux mêmes octets. Chacun de ses
-    deux morceaux est d'un tenant — ses espaces deviennent insécables (``NB``) : ni « L/… » ni la base ne se coupent en fin
-    de ligne, dans la note comme à l'écran (relecture NA8, 15/12/2026 : à 320 px de large, le pied se coupait en
-    « L = 2 × » / « 3,00 m ») ; la ligne ne peut se replier qu'après leur virgule."""
-    if not fl.get("rapport"):
-        return ""
-    return ", ".join(t.replace(" ", NB) for t in (f"L/{C.fr(fl['rapport'], 0)}", base_fleche(fl, travees)) if t)
+    """« L/599 » ; « L/383, L = 2 × 2,00 m » ; vide sans rapport (``fleche.rapport_fleche``)."""
+    return FL.rapport_fleche(fl, travees)
 
 
 def taux_txt(t: Optional[float]) -> str:

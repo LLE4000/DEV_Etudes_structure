@@ -485,6 +485,157 @@ _, labs_m = labels_tel(CAS["montant CHS"], "efforts")
 chk("le montant, vue Efforts : les noms des faces sont placés par la scène (« face tendue ⊙ », « face comprimée ⊗ »)",
     {l["cle"] for l in labs_m} >= {"face:tendue", "face:comprimee"} and not SCN.chevauchements(labs_m), [l["cle"] for l in labs_m])
 
+# ====================================================================== 9 · le croquis de la note : les places fixes (lot DH, K1.3)
+print("\n9 · le croquis de la note A3 : le repère, les noms des pièces, les ⊙/⊗ et l'axe neutre — chaque texte à une place libre")
+# (lot DH, K1.3 ; décision du bureau du 17/12/2026) Le croquis peint à une place FIXE le repère (« x », « y », « z »), les
+# noms des pièces (« âme », « platine ») et les ⊙/⊗ du flux ; la scène les reçoit (vue « note ») AVANT les taux et s'en tient
+# à l'écart lisible de LA règle de place libre (rdm/placement.py). Le nom de l'axe neutre est une étiquette posée à une place
+# libre seulement, sinon nommée par la légende ; un ex æquo sans place se tait. Avant : « axe neutre » coupé ou invisible
+# dans 106 notes du corpus, un taux sur « âme », « x » ou « z » (registre textes_dessins, correction K1.3).
+from acier.soudures import croquis as CQ  # noqa: E402
+from acier.soudures import note_a3_vues as NV9  # noqa: E402
+from rdm import placement as PL  # noqa: E402
+
+GENE = PL.gene                       # (la règle telle quelle : une mutation de la scène ne change pas le juge d'ici)
+
+
+class _Plume:
+    """Le dessinateur de la note, espionné : chaque texte qu'il écrit (x, ligne de base, texte, corps) ; le reste passe."""
+
+    def __init__(self, d, traces):
+        self._d, self._traces = d, traces
+
+    def __getattr__(self, nom):
+        return getattr(self._d, nom)
+
+    def t(self, x, y, s, *a, **k):
+        self._traces.append((x, y, s, a[1] if len(a) > 1 else k.get("size")))
+        return self._d.t(x, y, s, *a, **k)
+
+
+def croquis_note(e, cas=None):
+    """La note A3 d'un cas (``note.generer_note``) et ce que son croquis a fait : chaque mise en place (étiquettes, places
+    fixes, cadre, légende), chaque texte que la toile du croquis a peint (``Toile._texte``, pt de la page), et chaque vue
+    peinte (son rectangle, les textes écrits dedans)."""
+    places, peints, vues = [], [], []
+    vraie_mep, vrai_texte, vraie_vue = CQ.mise_en_place, CQ.Toile._texte, NV9.DessinCroquis.peindre
+
+    def mep(sc_, *a, **k):
+        r = vraie_mep(sc_, *a, **k)
+        places.append((sc_, r))
+        return r
+
+    def texte(self, x, y, txt, taille, col, gras, align):
+        peints.append((self, x, y, txt, taille, gras, align))
+        return vrai_texte(self, x, y, txt, taille, col, gras, align)
+
+    def vue(self, d, x, y, w, h, ech):
+        traces = []
+        vues.append(((x, y, w, h), traces))
+        return vraie_vue(self, _Plume(d, traces), x, y, w, h, ech)
+
+    CQ.mise_en_place, CQ.Toile._texte, NV9.DessinCroquis.peindre = mep, texte, vue
+    try:
+        NT.generer_note(e, cas or ET.cas_actif(e), {})
+    finally:
+        CQ.mise_en_place, CQ.Toile._texte, NV9.DessinCroquis.peindre = vraie_mep, vrai_texte, vraie_vue
+    return places, peints, vues
+
+
+def _boite_pl(x0, y0, x1, y1):
+    return PL.Boite(x0, -y1, x1, -y0)          # (mm, y vers le haut → la règle, y vers le bas)
+
+
+def defauts_note(places, peints, vues):
+    """Ce qui manque à la règle dans le croquis de la note : un texte peint à une place fixe que la scène n'a pas reçu, une
+    étiquette trop près d'une place fixe ou hors du cadre, l'axe neutre ni posé ni en légende, un ex æquo seul nommé, un texte
+    sous le cadre de la vue."""
+    out = []
+    if not places or not vues:
+        return ["aucun croquis peint"]
+    sc, pl = places[-1]                         # (la mise en place que le croquis a peinte : la dernière demandée)
+    s, (cx_mm, cy_mm, cx, cy, _kt), cadre = pl["s"], pl["toile"], pl["cadre"]
+    labs = pl["etiquettes"]
+    k = 1.0 / s * CQ.F_ETIQ * _kt                # (mm par unité de corps de la scène : celui que la mise en place a donné)
+
+    def mm(x, y):
+        return cx_mm + (x - cx) / s, cy_mm + (y - cy) / s
+
+    # 1 · chaque texte que la toile DU CROQUIS peint hors des étiquettes de la scène est une place FIXE déclarée à la scène
+    #     (le même texte, son encre dans la boîte déclarée, à 0,05 mm près) : une place, une source (les encarts ont leur toile)
+    a_soi = {(round(cx + (lab["x"] - cx_mm) * s, 2), round(cy + (lab["y"] - cy_mm) * s, 2)) for lab in labs}
+    for t_, x, y, txt, taille, gras, align in peints:
+        if (t_.s, t_.cx_mm, t_.cy_mm, t_.cx, t_.cy) != (s, cx_mm, cy_mm, cx, cy) or (round(x, 2), round(y, 2)) in a_soi:
+            continue
+        w = CQ.largeur(txt, taille, gras)
+        x0 = x - w / 2 if align == "center" else (x if align == "left" else x - w)
+        yb = y - taille * 0.34
+        (a0, b0), (a1, b1) = mm(x0, yb - PL.DESCENDANTE * taille), mm(x0 + w, yb + PL.ASCENDANTE * taille)
+        if not any(t_ == txt and f[0] <= a0 + 0.05 and f[1] <= b0 + 0.05 and a1 <= f[2] + 0.05 and b1 <= f[3] + 0.05
+                   for f, _tf, t_ in pl["fixes"]):
+            out.append(f"« {txt} » peint à une place fixe que la scène ne connaît pas")
+    # 2 · chaque étiquette dans le cadre, à l'écart lisible (la règle) de chaque place fixe
+    for lab in labs:
+        b = (lab["x"] - lab["w"] / 2, lab["y"] - lab["h"] / 2, lab["x"] + lab["w"] / 2, lab["y"] + lab["h"] / 2)
+        if b[0] < cadre[0] - 1e-6 or b[1] < cadre[1] - 1e-6 or b[2] > cadre[2] + 1e-6 or b[3] > cadre[3] + 1e-6:
+            out.append(f"« {lab['texte']} » hors du cadre")
+        for f, tf, t_ in pl["fixes"]:
+            if GENE(_boite_pl(*b), lab["corps"] * k, _boite_pl(*f), tf, s):
+                out.append(f"« {lab['texte']} » trop près de « {t_ or 'un symbole'} »")
+    # 3 · l'axe neutre dessiné : son nom posé sur le dessin, ou écrit dans la légende — jamais ni l'un ni l'autre, jamais les deux
+    (vx, vy, _vw, _vh), traces = vues[-1]
+    legende = " ".join(t for _x, _y, t, _c in traces if t and NV9.MOT_AXE in t)
+    if CQ.calcule(sc) and (sc.get("hors_plan") or {}).get("axe_neutre"):
+        pose = any(lab["cle"] == "axe:neutre" for lab in labs)
+        if pose == bool(legende):
+            out.append("axe neutre " + ("posé ET en légende" if pose else "ni posé ni en légende"))
+    # 4 · un ex æquo seul se tait : le premier point critique porte toujours son taux
+    if CQ.calcule(sc) and sc["critiques"] and not any(lab["cle"] == "critique:0" for lab in labs):
+        out.append("le premier point critique sans son taux")
+    # 5 · rien n'est écrit sous le cadre de la vue (la légende prend sa ligne au croquis)
+    for _x, y, t, c in traces:
+        if t and c and y - PL.DESCENDANTE * c < vy - 0.5:
+            out.append(f"« {t} » sous le cadre de la vue")
+    return out
+
+
+def _gabarit9(cfg, params=None, efforts=None, methode=None):
+    c_ = ET.nouveau_cas(cfg)
+    c_["params"].update(params or {})
+    c_["efforts"].update(efforts or {})
+    c_["methode"].update(methode or {})
+    return c_
+
+
+CAS9 = {nom: (e, None) for nom, e in CAS.items()}
+CAS9.update({f"gabarit {g}": (S.nouvel_etat(), _gabarit9(g)) for g in ("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8")})
+CAS9["C3 ELS"] = (S.nouvel_etat(), _gabarit9("C3", None, {"V": 40}, {"mode": "els"}))
+
+
+def croquis_cas9():
+    """{cas: (défauts, mise en place)} : la note A3 de chaque cas (la recette de l'écran, les gabarits C1 à C8, C3 ELS)."""
+    out = {}
+    for nom, (e, cas) in CAS9.items():
+        places, peints, vues = croquis_note(e, cas)
+        out[nom] = (defauts_note(places, peints, vues), places[-1] if places else (None, None))
+    return out
+
+
+R9 = croquis_cas9()
+D9 = {nom: d for nom, (d, _p) in R9.items() if d}
+chk(f"{len(R9)} notes A3 (la recette de l'écran, les gabarits C1 à C8, C3 ELS) : chaque texte du croquis peint à une place fixe "
+    "(le repère, « âme », « platine ») est déclaré à la scène ; aucune étiquette ne touche une place fixe ni ne sort du cadre ; "
+    "l'axe neutre est posé OU en légende ; le premier point critique garde son taux ; rien sous le cadre de la vue", not D9, D9)
+_poses = [n for n, (_d, (sc_, p_)) in R9.items() if p_ and any(l["cle"] == "axe:neutre" for l in p_["etiquettes"])]
+_legende = [n for n, (_d, (sc_, p_)) in R9.items() if p_ and "axe" in p_["legende"]]
+_tus = [n for n, (_d, (sc_, p_)) in R9.items() if p_ and CQ.calcule(sc_)
+        and len([l for l in p_["etiquettes"] if l["cle"].startswith("critique:")]) < len(sc_["critiques"])]
+_ame = [n for n, (_d, (sc_, p_)) in R9.items() if p_ and any(t_ == "âme" for _f, _tf, t_ in p_["fixes"])]
+chk("les deux chemins de l'axe neutre sont joués (posé sur le dessin ; sans place, nommé par la légende — le gabarit C2), un ex æquo "
+    "s'y tait (le gabarit C1 : le repère tient le coin de son point) et « âme » est une place fixe (le C du bureau)",
+    _poses and "gabarit C2" in _legende and "gabarit C1" in _tus and "C du bureau" in _ame, (_poses, _legende, _tus, _ame))
+
+
 # ====================================================================== mutations
 print("\nMUTATIONS (chaque garantie rougit quand on casse ce qu'elle surveille)")
 svg_bon = rendre(CAS["C du bureau"], TOILES["PC"])["vues"][0]["svg"]
@@ -604,6 +755,74 @@ try:
         "Mz,G +10,888 kN·m" not in texte(rendre(CAS["dessus et dessous"], TOILES["PC"])["vues"][1]["svg"]))
 finally:
     SCN._arrondi = vrai_arrondi_sc
+
+
+# (9 · lot DH, K1.3) les places fixes du croquis de la note
+def defauts9(nom):
+    e_, cas_ = CAS9[nom]
+    return defauts_note(*croquis_note(e_, cas_))
+
+
+vrai_nom_piece, vraies_pieces = CQ._nom_piece, CQ._pieces
+
+
+def _pieces_ailleurs(T, sc, cadre):          # « âme » peint 30 pt à droite de la place que la scène a reçue
+    def decale(T_, sc_, pc, cadre_):
+        n = vrai_nom_piece(T_, sc_, pc, cadre_)
+        return n and (n[0], (n[1][0] + 30.0 / T_.s, n[1][1]), n[2])
+    CQ._nom_piece = decale
+    try:
+        vraies_pieces(T, sc, cadre)
+    finally:
+        CQ._nom_piece = vrai_nom_piece
+
+
+CQ._pieces = _pieces_ailleurs
+try:
+    _d = defauts9("C du bureau")
+    chk("mutation : « âme » peint hors de la place que la scène a reçue → le contrôle 9 le voit", any("« âme »" in x for x in _d), _d)
+finally:
+    CQ._pieces = vraies_pieces
+vraie_gene = SCN.PL.gene
+SCN.PL.gene = lambda *a, **k: False             # la scène qui ne regarde plus les places fixes
+try:
+    _d = defauts9("gabarit C1")
+    chk("mutation : la scène sans la règle de place libre → un taux sur le repère (gabarit C1), le contrôle 9 le voit",
+        any("trop près" in x for x in _d), _d)
+finally:
+    SCN.PL.gene = vraie_gene
+vrai_hors_plan = CQ._hors_plan
+
+
+def _axe_pousse(T, sc, cadre, par):           # le nom de l'axe neutre peint 50 pt plus loin que sa place (hors du cadre)
+    lab = par.get("axe:neutre")
+    vrai_hors_plan(T, sc, cadre, {k_: v_ for k_, v_ in par.items() if k_ != "axe:neutre"})
+    if lab:
+        x_, y_ = T.P((lab["x"], lab["y"]))
+        T.texte((x_ + 50.0, y_), lab["texte"], CQ.PETIT, CQ.VIOLET, mm=False)
+
+
+CQ._hors_plan = _axe_pousse
+try:
+    _d = defauts9("C3 ELS")
+    chk("mutation : « axe neutre » poussé de 50 pt hors de sa place → le contrôle 9 le voit", any("axe neutre" in x for x in _d), _d)
+finally:
+    CQ._hors_plan = vrai_hors_plan
+vrais_mots = NV9.mots_legende
+NV9.mots_legende = lambda *a, **k: [m_ for m_ in vrais_mots(*a, **k) if m_ != NV9.MOT_AXE]
+try:
+    _d = defauts9("gabarit C2")
+    chk("mutation : la légende qui ne nomme pas l'axe neutre refusé → le contrôle 9 le voit (gabarit C2)",
+        "axe neutre ni posé ni en légende" in _d, _d)
+finally:
+    NV9.mots_legende = vrais_mots
+vraie_h = NV9._h_legende
+NV9._h_legende = lambda n, taille: 0.0          # la légende sans sa hauteur : ses lignes sous le cadre de la vue
+try:
+    _d = defauts9("gabarit C2")
+    chk("mutation : la légende écrite sans sa place → sous le cadre de la vue, le contrôle 9 le voit", any("sous le cadre" in x for x in _d), _d)
+finally:
+    NV9._h_legende = vraie_h
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:

@@ -807,7 +807,7 @@ def mutations():
         ("classe", "W_eff rapporté à la fibre brute SANS le déplacement de l'axe neutre", "W_eff = min(I_eff / (v - zG), Wel)", "W_eff = min(I_eff / v, Wel)"),
         ("classe", "semelle d'un I en flexion d'axe faible : k_σ de la compression uniforme", "            ks = k_sigma_console(psi_m)\n", "            ks = K_SIGMA_CONSOLE\n"),
         ("classe", "aire efficace : une seule console retirée par semelle", '"retrait": p["n"] * (1.0 - rho) * p["c"] * p["t"]', '"retrait": (1.0 - rho) * p["c"] * p["t"]'),
-        ("classe", "tube rond de classe 4 calculé comme une paroi", '            raise NonCouvert("Tube rond de classe 4 : EN 1993-1-6, hors du module.")\n', "            continue\n"),
+        ("classe", "tube rond de classe 4 calculé comme une paroi", '            raise NonCouvert("Tube rond de classe 4 : EN 1993-1-6, non couvert ici.")\n', "            continue\n"),
         ("section", "classe 4 en compression : A au lieu de A_eff", 'A_N = ef["A_eff"] if (ef is not None and comprime) else A', "A_N = A"),
         ("section", "classe 3 : W_pl au lieu de W_el", '    elif classe == 3:\n        Wy, Wz = s.get("Wel_y"), s.get("Wel_z")', '    elif classe == 3:\n        Wy, Wz = s.get("Wpl_y"), s.get("Wpl_z")'),
         ("section", "classe 2 : W_el au lieu de W_pl", '    if classe <= 2:\n        Wy, Wz = s.get("Wpl_y"), s.get("Wpl_z")', '    if classe <= 2:\n        Wy, Wz = s.get("Wel_y"), s.get("Wel_z")'),

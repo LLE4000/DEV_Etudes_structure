@@ -392,8 +392,10 @@ FIGE_73 = (19.29670521824721, 45.9331919980324)
 def fige():
     s_ = P.resoudre("continue", [4.0, 5.0, 3.5, 6.0], ch, 1.0, debords=(0.0, 0.0))
     e_ = s_.evaluer(7.3)
+    # (lot DH, K7.1, le harnais suit) l'abscisse d'un extrême est rendue par le chercheur d'extrêmes, arrondie à 10⁻⁹ m — celle
+    # de la grille et des sections des barres ; sa VALEUR reste comparée à 10⁻¹²
     return (all(pres(a["R"], r_, 1e-12) for a, r_ in zip(s_.appuis, FIGE_R)) and all(pres(a["M"], m_, 1e-12, 100) for a, m_ in zip(s_.appuis, FIGE_M))
-            and all(pres(s_.extremes[k][0], v_[0], 1e-12) and pres(s_.extremes[k][1], v_[1], 1e-12) for k, v_ in FIGE_EXT.items())
+            and all(pres(s_.extremes[k][0], v_[0], 1e-12) and abs(s_.extremes[k][1] - v_[1]) <= 1e-9 for k, v_ in FIGE_EXT.items())
             and pres(e_["M_d"], FIGE_73[0], 1e-12) and pres(e_["EIf"], FIGE_73[1], 1e-12))
 
 

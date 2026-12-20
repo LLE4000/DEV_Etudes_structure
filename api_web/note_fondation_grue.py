@@ -53,6 +53,7 @@ from beton.fondation_grue import export as X
 from beton.fondation_grue import moteur as MO
 from beton.fondation_grue import schemas as SC
 from ndc_pdf import data as ndc_data
+from ndc_pdf import releve_textes as RT
 from ndc_pdf import riche as RI
 from ndc_pdf.kit import Doc, Frame, chip, hx, mix
 from ndc_pdf.mathx import MathStyle
@@ -65,6 +66,7 @@ A4L, A4P = landscape(A4), A4
 M, GAP = 22, 16                 # marges de la page, gouttière entre deux colonnes
 BAS = 32                        # le bas des colonnes : dessous, la ligne de référence et le numéro de page
 CART_H = 40                     # le cartouche de la dernière page
+INTERLIGNE_TITRE = 14.5         # (lot DH, étape 3) entre deux lignes d'un titre de page replié
 LAB_W = 62                      # la colonne des libellés d'une ligne « LIBELLÉ   valeur »
 TITRE = "Fondation de grue"
 TITRE_MODULE = "Fondations de grues"
@@ -142,13 +144,21 @@ def comparaison(v: Dict) -> str:
     return _clair(FG._comparaison(v, etat=False))
 
 
+def etat_cellule(v: Dict) -> str:
+    """« OK (G165) » : l'état que le classeur donne et sa cellule ; « LIMITE (classeur : OK) » quand l'état publié (le
+    moment maximal exact, décision du bureau du 16/12/2026) n'est pas celui du classeur (``FG.etat_publie``)."""
+    etat, autre, cellule = FG.etat_publie(v)
+    return f"{etat} ({cellule})" if autre is None else f"{etat} (classeur{C.NBSP}: {autre})"
+
+
 def taux_bloc(b: Dict) -> Optional[float]:
     taux = [v["taux"] for v in b["verifications"] if v["taux"] is not None]
     return max(taux) if taux else None
 
 
 def efforts(r: Dict, b: Dict) -> str:
-    """La pièce d'un bloc et les sollicitations que le classeur retient pour elle (la ligne d'efforts de l'écran)."""
+    """La pièce d'un bloc et les sollicitations que sa vérification retient (la ligne d'efforts de l'écran : le moment
+    maximal exact pour la poutre support — décision du bureau du 16/12/2026 —, ailleurs celles du classeur)."""
     s = b["piece"]
     el = next((e for e in r["elements"] if e["cle"] == b["cle"]), None)
     if el is None:
@@ -179,6 +189,12 @@ def nom_formule(nom: str) -> str:
 
 # ------------------------------------------------------------------ le peintre des scènes de l'écran
 def peindre(d: Doc, scene, x: float, y: float, w: float, h: float, echelle: Optional[float] = None, haut: bool = False) -> float:
+    """``_peindre``, dans sa zone « dessin » (le relevé des gardes des notes ; éteint, rien)."""
+    with RT.zone("dessin", d.c, x, y, w, h):
+        return _peindre(d, scene, x, y, w, h, echelle, haut)
+
+
+def _peindre(d: Doc, scene, x: float, y: float, w: float, h: float, echelle: Optional[float] = None, haut: bool = False) -> float:
     """Peint la scène (``schemas.Scene`` : les primitives du dessin de l'écran) dans la boîte (x, y, w, h) — origine en
     bas à gauche —, centrée (ou calée en haut avec ``haut``), à l'échelle ``echelle`` (points par unité de la scène) ou à
     la plus grande qui tient. Tout est à l'échelle : les traits (0,25 pt au moins), les tirets, les textes. Rend l'échelle."""
@@ -310,9 +326,9 @@ class Note:
         S = self.S
         return {MO.OK: S.ok, MO.WARN: S.att, MO.NOK: S.ko}.get(etat, S.mut)
 
-    def rt(self, d, x, y, s, size, col=None, font=None, align="left", width=None):
+    def rt(self, d, x, y, s, size, col=None, font=None, align="left", width=None, libre=False):
         col = col or self.S.ink
-        return RI.texte(d, x, y, s, font or self.S.f_b, size, col, self.ms(col), align, width)
+        return RI.texte(d, x, y, s, font or self.S.f_b, size, col, self.ms(col), align, width, libre=libre)
 
     def rp(self, d, fr, s, size=None, col=None, font=None, indent=0, lead=1.3, max_lignes=None):
         col = col or self.S.ink
@@ -524,7 +540,7 @@ class Note:
 
     def bloc_tete(self, b, i, d, fr):
         """L'en-tête d'un bloc du classeur : son numéro et son nom, son état et son taux, la pièce et les sollicitations
-        que le classeur retient pour elle ; ses formules de sollicitation suivent, une par bloc de mise en page."""
+        que sa vérification retient ; ses formules de sollicitation suivent, une par bloc de mise en page."""
         S, r = self.S, self.C.res
         t = taux_bloc(b)
         pastille = STATUTS[b["etat"]] + (f" · {FG._pct(t)}" if t is not None else "")
@@ -541,11 +557,12 @@ class Note:
             fr.down(1)
 
     def verification(self, v, d, fr):
-        """Une vérification : son nom et sa pièce, ses formules, puis son verdict — l'état que le classeur lui donne."""
+        """Une vérification : son nom et sa pièce, ses formules, puis son verdict — l'état que le classeur lui donne, ou,
+        quand le moment maximal publié (exact) en donne un autre, l'état publié et celui du classeur (``FG.etat_publie``)."""
         self.etiquette(d, fr, v["nom"], v["piece"])
         for fx in v["formules"]:
             self.formule(d, fr, fx)
-        droite = (f"{FG._pct(v['taux'])} · " if v["taux"] is not None else "") + f"{v['etat_classeur']} ({v['cellule_etat']})"
+        droite = (f"{FG._pct(v['taux'])} · " if v["taux"] is not None else "") + etat_cellule(v)
         self.bande(d, fr, comparaison(v), v["etat"], droite)
         fr.down(1)
 
@@ -600,9 +617,7 @@ class Note:
         S, r = self.S, self.C.res
         self.titre(d, fr, "ÉCARTS RELEVÉS DANS LE CLASSEUR", f"{len(r['ecarts'])} À CONNAÎTRE", S.att)
         fr.down(0.5)
-        self.rp(d, fr, "Le module calcule comme le classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
-                       "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis).",
-                size=self.s_txt * 0.96, col=S.mut)
+        self.rp(d, fr, FG.texte_ecarts(r), size=self.s_txt * 0.96, col=S.mut)
 
     def ecart(self, e, d, fr):
         S, r = self.S, self.C.res
@@ -625,16 +640,21 @@ class Note:
     def recapitulatif(self, d, fr):
         S, r = self.S, self.C.res
         gov = r["gouvernant"]["cle"] if r["gouvernant"] else None
-        self.titre(d, fr, "RÉCAPITULATIF — chaque vérification, l'état que le classeur lui donne, son taux")
+        # (décision du bureau du 16/12/2026 : quand le moment maximal publié, exact, donne à une vérification un autre état
+        #  que le classeur, la colonne dit l'état publié et celui du classeur — elle n'est plus « l'état du classeur »)
+        autre = any(FG.etat_publie(v)[1] for v in r["verifications"])
+        self.titre(d, fr, "RÉCAPITULATIF — chaque vérification, son état, son taux" if autre else
+                   "RÉCAPITULATIF — chaque vérification, l'état que le classeur lui donne, son taux")
         w = fr.w
-        cols = [("VÉRIFICATION", w - 150 - 62 - 36, "left"), ("COMPARAISON", 150, "left"), ("ÉTAT DU CLASSEUR", 62, "right"), ("TAUX", 36, "right")]
+        cols = [("VÉRIFICATION", w - 150 - 62 - 36, "left"), ("COMPARAISON", 150, "left"),
+                ("ÉTAT" if autre else "ÉTAT DU CLASSEUR", 62, "right"), ("TAUX", 36, "right")]
         noms = {b["cle"]: FG._nom_bloc(b) for b in r["blocs"]}
         lignes = []
         for v in r["verifications"]:
             col = self.couleur(v["etat"])
             g = v["cle"] == gov
             lignes.append([(f"{noms[v['bloc']]} · {FG._court(v).lower()}", None, g), (comparaison(v), S.mut),
-                           (f"{v['etat_classeur']} ({v['cellule_etat']})", col, v["etat"] != MO.OK),
+                           (etat_cellule(v), col, v["etat"] != MO.OK),
                            (FG._pct(v["taux"]) if v["taux"] is not None else "—", col, g or v["etat"] != MO.OK)])
         for b in r["blocs"]:
             for i in b["informations"]:
@@ -661,7 +681,7 @@ class Note:
         r = self.C.res
         v, b = self.C.gouvernant()
         txt = (f"Taux maximal {FG._pct(r['taux_max'])} — {FG._nom_bloc(b).lower()}, {FG._court(v).lower()} ({comparaison(v)}) ; "
-               f"état du classeur : {v['etat_classeur']}. ")
+               f"{FG.texte_etat(v)}. ")
         regard = FG._a_regarder(r)
         if r["statut"] == MO.NOK:
             txt += "La fondation n'est PAS conforme en l'état : " + " ; ".join(regard) + ". "
@@ -673,7 +693,14 @@ class Note:
         #  source, ``FG._a_regarder`` ; la phrase à part qui les redisait ici est retirée : audit FGE-02)
         if r["ecarts"]:
             n, s = len(r["ecarts"]), "s" if len(r["ecarts"]) > 1 else ""
-            txt += f"{n} écart{s} relevé{s} dans le classeur ({codes_ecarts(r['ecarts'])}) : signalé{s}, non corrigé{s}. "
+            if FG.corrige_e8(r):          # (le moment maximal de la poutre support est publié exact : E8 est corrigé)
+                # (« n écarts » garde l'espace ordinaire de la phrase d'avant : une ligne déjà fautive de la garde des
+                #  coupures — « … ≥ 3 × ⏎ Ø du pieu ; … 3 écarts relevés » — finit sur ces mots, sa clé ne change pas)
+                txt += (f"{n} écart{s} relevé{s} dans le classeur ({codes_ecarts(r['ecarts'])}){C.NBSP}: le moment maximal "
+                        f"de la poutre support est publié exact, " + ("les autres écarts ne sont pas corrigés. " if n > 1
+                                                                      else "c'est le seul. "))
+            else:
+                txt += f"{n} écart{s} relevé{s} dans le classeur ({codes_ecarts(r['ecarts'])}) : signalé{s}, non corrigé{s}. "
         return txt + f"Méthode aux contraintes admissibles ; formules, unités et arrondis : ceux des {r['reference']}."
 
     def conclusion(self, d, fr):
@@ -710,19 +737,31 @@ class Note:
         return u + [("recapitulatif", False, self.recapitulatif), ("limites", True, self.limites), ("conclusion", False, self.conclusion)]
 
     # --- l'habillage des pages
+    def _ident(self, droite: str = "") -> str:
+        return droite or " · ".join(str(x) for x in (self.doc.get("projet"), self.doc.get("partie")) if x)
+
+    def lignes_titre(self, d, titre: str, droite: str = "") -> List[str]:
+        """Les lignes du titre d'une page, à côté de l'identification : replié (LA règle des coupures du kit), jamais
+        tronqué (lot DH, étape 3 : « … — calc… » devient « … — calcul, page 1 sur 3 »)."""
+        wi = min(300.0, d.w(self._ident(droite), self.S.f_b, 8))
+        return d.wrap(titre, self.S.f_h, 12.5, d.W - 2 * M - wi - 14) or [""]
+
     def entete(self, d, titre: str, droite: str = "") -> float:
-        """Le haut d'une page : le bureau, « Note de calcul · date · indice », le titre et l'identification ; rend l'y du
-        filet sous le titre."""
+        """Le haut d'une page : le bureau, « Note de calcul · date · indice », le titre (replié sur ses lignes,
+        ``lignes_titre``) et l'identification ; rend l'y du filet sous le titre."""
         S, doc = self.S, self.doc
         W_, H = d.W, d.H
         y = H - M - 4
         d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
         d.t(W_ - M, y, "Note de calcul · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b, 8, S.mut, "right")
         y -= 15
-        ident = droite or " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
-        wi = min(300.0, d.w(ident, S.f_b, 8))
-        d.t(M, y, d.fit(titre, S.f_h, 12.5, W_ - 2 * M - wi - 14), S.f_h, 12.5, S.ink)
-        d.t(W_ - M, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")
+        ident = self._ident(droite)
+        for i, ln in enumerate(self.lignes_titre(d, titre, droite)):
+            if i:
+                y -= INTERLIGNE_TITRE
+            d.t(M, y, ln, S.f_h, 12.5, S.ink)
+            if not i:
+                d.t(W_ - M, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")
         y -= 8
         d.line(M, y, W_ - M, y, S.ink, 1.0)
         return y
@@ -739,7 +778,7 @@ class Note:
         d.t(x, y, t1, "Carlito-Bold", 8.6, col)
         x += d.w(t1, "Carlito-Bold", 8.6) + 5
         v, b = self.C.gouvernant()
-        t2 = f"— gouverne : {FG._nom_bloc(b).lower()}, {FG._court(v).lower()} · {comparaison(v)} · état du classeur : {v['etat_classeur']}"
+        t2 = f"— gouverne : {FG._nom_bloc(b).lower()}, {FG._court(v).lower()} · {comparaison(v)} · {FG.texte_etat(v)}"
         t3 = self.C.sous_titre()
         wt = d.w(t3, "Carlito-Bold", 7.6)
         xr = W_ - M - wt
@@ -752,8 +791,7 @@ class Note:
     def pied(self, d, texte: str = ""):
         """Le bas d'une page : la ligne de référence à gauche, le numéro de la page à droite."""
         S = self.S
-        txt = texte or (f"Formules, unités et arrondis : ceux des {self.C.res['reference']}. Chaque formule porte, à droite, la cellule de la fiche "
-                        "dont elle reproduit la valeur.")
+        txt = texte or f"{FG.texte_pied(self.C.res)}."          # (la phrase des fenêtres de l'écran : une source unique)
         for i, l in enumerate(RI.envelopper(txt, S.f_b, 5.4, self.ms(S.mut), d.W - 2 * M - 40)[:2]):
             RI.dessiner(d, M, 20 - i * 6.6, l, S.f_b, 5.4, S.mut, self.ms(S.mut))
         d.t(d.W - M, 20, f"page {d.n}", S.f_b, 6.2, S.mut, "right")
@@ -762,16 +800,20 @@ class Note:
         w = (d.W - 2 * M - GAP) / 2.0
         return [Frame(M, top, w, BAS), Frame(M + w + GAP, top, w, BAS)]
 
-    def hauts(self, d) -> Tuple[float, float]:
-        """(haut des colonnes de la première page de calcul, haut des suivantes) : sans rien dessiner."""
-        y = d.H - M - 4 - 15 - 8
+    def titre_calcul(self, numero: int, n_pages: int) -> str:
+        return f"{TITRE} — {self.C.nom()}" + (f" — calcul, page {numero} sur {n_pages}" if n_pages > 1 else "")
+
+    def hauts(self, d, n_pages: int = 1) -> Tuple[float, float]:
+        """(haut des colonnes de la première page de calcul, haut des suivantes) : sans rien dessiner — le titre d'une
+        note de ``n_pages`` pages de calcul replié sur ses lignes (la plus longue : « page n sur n »)."""
+        n = len(self.lignes_titre(d, self.titre_calcul(n_pages, n_pages)))
+        y = d.H - M - 4 - 15 - (n - 1) * INTERLIGNE_TITRE - 8
         return y - 15 - 6 - 4, y - 6
 
     # --- les pages
     def page_calcul(self, d, numero: int, n_pages: int, blocs_par_colonne) -> List[str]:
         S = self.S
-        suite = f" — calcul, page {numero} sur {n_pages}" if n_pages > 1 else ""
-        y = self.entete(d, f"{TITRE} — {self.C.nom()}{suite}")
+        y = self.entete(d, self.titre_calcul(numero, n_pages))
         top = self.bandeau(d, y) - 4 if numero == 1 else y - 6
         cadres = self.colonnes(d, top)
         d.line(cadres[1].x - GAP / 2, top, cadres[1].x - GAP / 2, BAS, S.rule, 0.45)
@@ -856,7 +898,7 @@ class Note:
             if support:
                 ligne.append((FG._colonne(p["max"]["M_max"]), S.mut))
             lignes.append(ligne)
-        ex, dim = el["extremes"], el["dimensionnant"]
+        ex, dim = el["extremes"], el.get("classeur") or el["dimensionnant"]          # (la ligne « classeur » : le tireté)
         fin_ = [("trait fort", S.mut)] if support else []
         lignes.append([("enveloppe", None, True), "", "", "", (val(ex["M_max"]["valeur"], "kN·m"), None, True), (val(ex["M_min"]["valeur"], "kN·m"), None, True),
                        (val(max(abs(ex["V_max"]["valeur"]), abs(ex["V_min"]["valeur"])), "kN"), None, True)] + fin_)
@@ -864,7 +906,8 @@ class Note:
         lignes.append([("classeur", S.acc, True), "", "", ""] + [(val(dim.get(k), u), S.acc, True) for k, u in (("M_max", "kN·m"), ("M_min", "kN·m"), ("V_max", "kN"))] + fin_)
         note = ("« enveloppe » : le maximum de toutes les positions (la courbe en trait fort) ; « classeur » : ce que le classeur retient pour dimensionner "
                 "(le tireté)." + (" Poutre support : chaque position est calculée pour chaque cas de la grue dans les huit orientations ; ses valeurs sont "
-                                   "les maximums de ses colonnes ; « colonne » : celle du grand tableau du classeur qui donne M max." if support else ""))
+                                   "les maximums de ses colonnes, lus comme le classeur (M tous les 5\u00a0cm) ; « colonne » : celle du grand tableau du "
+                                   "classeur qui donne M max. Le moment vérifié est le maximum exact, celui de l'enveloppe." if support else ""))
         return cols, lignes, note
 
     def positions(self, d, fr, el):
@@ -930,6 +973,7 @@ class Note:
         self.cartouche(d, f"1:{n}")
         return warn
 
+    @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
     def cartouche(self, d, echelle: str):
         S, C_, doc = self.S, self.C, self.doc
         f, m = C_.f, C_.res["materiaux"]
@@ -950,9 +994,9 @@ class Note:
             if i:
                 d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
             d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            self.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font="Carlito-Bold", width=cw - 12)
+            self.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font="Carlito-Bold", width=cw - 12, libre=i == 0)
             if l2:
-                self.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12)
+                self.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12, libre=i == 0)
             x += cw
         d.t(W_ - M, M - 9, f"page {d.n}", S.f_b, 6.2, S.mut, "right")
 
@@ -1036,9 +1080,18 @@ def mise_en_page(calc: Calcul, doc_meta: Dict) -> Tuple[float, str, List[List[Li
 
     def essai(k: float):
         note = Note(calc, doc_meta, k)
-        h1, h2 = (top - BAS for top in note.hauts(brouillon))
         unites = note.unites()
-        return repartir(_hauteurs(note, unites, largeur), [lie for _c, lie, _f in unites], h1, h2)
+        hs, lies = _hauteurs(note, unites, largeur), [lie for _c, lie, _f in unites]
+        # (lot DH, étape 3) le titre des pages de calcul se replie quand il ne tient pas : les colonnes commencent plus
+        # bas ; le compte des pages et la hauteur du titre se fixent ensemble (au plus quelques essais)
+        n, rep = 1, None
+        for _ in range(4):
+            h1, h2 = (top - BAS for top in note.hauts(brouillon, n))
+            rep = repartir(hs, lies, h1, h2)
+            if rep is None or len(rep) <= n:
+                return rep
+            n = len(rep)
+        return rep
 
     reference = essai(NORMALE)
     if reference is None:

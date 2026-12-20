@@ -20,6 +20,7 @@ from typing import Callable, Dict, List, Optional
 
 from . import configurations as CF
 from . import controles as CT
+from .affichage import signee
 
 SYMETRIE, PAR_PLAT = "symetrie", "par_plat"
 MODES = {SYMETRIE: "2 plats, symétrie établie : chaque plat sous ½ F_x, ½ F_y, ½ M_z",
@@ -32,11 +33,6 @@ def reglage(cas: Dict) -> Optional[Dict]:
     """Le réglage « deux plats » d'un cas, ou None (un seul groupe)."""
     dp = (cas.get("params") or {}).get("deux_plats")
     return dp if isinstance(dp, dict) and dp.get("mode") else None
-
-
-def _fr(x: float) -> str:
-    s = f"{x:+.2f}".rstrip("0").rstrip(".")
-    return s.replace("-", "−")
 
 
 def hors_plan(cas: Dict) -> Dict[str, float]:
@@ -94,7 +90,7 @@ def verifier(cas: Dict, verifier_un: Callable[[Dict], Dict]) -> Dict:
                   ("M_y,G", hp["My_G"], TOL * echM, 1e6, "kN·m"))
         hors = [(nom, v / div, u) for nom, v, tol, div, u in bornes if abs(v) > tol]
         if hors:
-            quoi = ", ".join(f"{n} = {_fr(v)} {u}" for n, v, u in hors)
+            quoi = ", ".join(f"{n} = {signee(v)} {u}" for n, v, u in hors)          # « N = +5,5 kN » (``affichage``)
             return _refus(cas, verifier_un(base), f"Partage ½ refusé : {quoi} sort du plan de symétrie — donner les efforts de "
                           "chaque plat")
         plat = copy.deepcopy(base)

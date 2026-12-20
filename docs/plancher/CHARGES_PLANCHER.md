@@ -83,8 +83,8 @@ l'engin le suit (PL-E04).
 parts de l'annexe C si elles sont fournies et si les joints sont clavetés ou le plancher chapé
 (flexion seulement), tranchant à `part_tranchant_element` sur l'élément chargé (P-3, défaut 100 % ; une part plus
 petite ne part qu'aux voisins qui reçoivent une part de l'annexe C, sinon la réaction reste entière, § 11) ;
-M cherché aux abscisses des charges, à mi-portée et sur une grille au pas L/60 (son maximum tombe
-entre la charge et la mi-portée, § 10), V aux appuis ; les efforts sollicitants comptent les
+M cherché aux abscisses des charges et, entre deux charges, là où l'effort tranchant de la combinaison s'annule —
+le maximum EXACT (son maximum tombe entre la charge et la mi-portée, § 10) —, V aux appuis ; les efforts sollicitants comptent les
 **poids propres** (`g + chape`, part G) et les charges de chantier (`q_presentes` et charges
 concentrées × φ, part Q). **Résistances de calcul** (nature Rd) : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd avec
 γG = 1,35 et γQ = 1,5 (P-2, tranché le 02/11/2026 — plus de « ÷ 1,5 uniforme », qui pondérait le poids
@@ -92,7 +92,9 @@ propre à 1,5) ; **valeurs admissibles de service** : M_G + M_Q ≤ M_adm, coeff
 « avec chape » seulement si la chape est collaborante, la classe exigée atteinte et l'épaisseur exigée par le fabricant
 tenue (P-17, révisée le 11/11/2026 : M et V **séparément** — le catalogue Ergon ne publie que M_Rd avec chape, le
 moteur juge alors M_Rd avec chape et V_Rd nu, et l'hypothèse le dit). La ligne de fissuration
-(M_cr) compare le moment de service. Membrure : pression P/(aire efficace
+(M_cr) compare le moment de service à SON maximum — au zéro de l'effort tranchant de service (coefficients 1), pas au
+droit du maximum de calcul (lot DH, 16/12/2026 : sur l'exemple hourdis, M_G + M_Q lu en x_M passait de 39,0 à 38,9 kN·m
+quand le maximum de calcul devint exact ; c'était le moment de service d'une autre section). Membrure : pression P/(aire efficace
 + diffusion à 45° dans la chape) ≤ `p_loc_adm` ; sans donnée : non vérifié si un répartiteur efficace
 est présent, défaut « répartiteur exigé » sinon (P-5) — pour une charge LOCALE : ni un morceau de stock (kN/m²) ni une
 charge nulle n'exigent de répartiteur (audit du 28/11/2026, PL-E05). Joints : effort transmis par les parts de
@@ -135,6 +137,34 @@ la liste `non_verifies` est rendue à part.
 Les parts de l'annexe C ne sont pas un paramètre global mais une donnée du hourdis
 (`parts_annexe_C = {0: part de l'élément chargé, 1: chaque premier voisin, …}`), fournies par le
 bureau après transcription de la figure C.1 ; `None` = l'élément chargé porte tout.
+
+**Le champ « Parts C.1 » du site** (lot DH, K4.2 ; décision du bureau du 16/12/2026 : les nombres à la française) s'écrit
+`0:0,5 ; 1:0,25` — des couples « rang:part » séparés par « ; », la part à la virgule, telle que l'état la garde
+(`operations.texte_parts_annexe_c`, jusqu'à six décimales comme un champ numérique). Il se lit avec « , » ou « . » comme
+virgule décimale (`operations.lire_parts_annexe_c`) ; l'ANCIENNE écriture `0:0.5, 1:0.25` (couples séparés par « , »,
+parts au point : celle de l'écran Streamlit et des notes enregistrées avant) reste lue, à l'identique — une note enregistrée
+garde ses parts dans l'état (`{"0": 0.5, "1": 0.25}`) et s'ouvre et calcule sans changement. Un couple illisible est refusé,
+nommé. Écart nommé avec l'écran Streamlit, qui lisait « 0:0,5 » comme {0: 0} (la virgule coupait le couple, en silence) :
+`tests/test_charges_plancher_parite.py`.
+
+**γG et γQ (décision du bureau du 02/11/2026)** : quand la résistance est une valeur de CALCUL, les efforts sont pris à
+l'ELU avec γG = 1,35 sur les poids propres et γQ = 1,5 sur les charges de chantier (P-2 de l'étude) ; la note l'écrit en
+page 2 sans y citer la décision ni sa date (lot DH, étape 3 : aucun repère interne dans une note) — c'est ici qu'elle
+est écrite. Les deux valeurs sont composées à la virgule par `acier.formats.nb` au moment où la phrase de la méthode
+s'écrit (`methode.SECTIONS`) ; `tests/test_audit_plancher.py` (PL-E14) lit la page 2 du PDF rendu.
+
+**Une saisie se relit TELLE QUE SAISIE** (lot DH, K5.3c ; décision du bureau du 16/12/2026) — à l'écran, dans les
+infobulles, les messages, la note et l'en-tête des vues : « L 7,325 m », « F1 = HEB 140 × 3,605 m », « h 200,5 mm »,
+et non « 7,33 », « 3,60 », « 201 ». L'écran écrit par `C.saisie(x, nd, 3)` (au moins `nd` décimales, au plus trois) ;
+le moteur et la note par `plancher/charges/ecriture.py` (`saisie`, `charge`), sa copie NOMMÉE bâtie sur
+`acier.formats.nb`, que `tests/test_audit_plancher.py` lie à `C.saisie` valeur par valeur. Une résistance que le moteur
+NOMME saisie (le catalogue d'un hourdis, M_cr, une valeur déclarée : clés `R_saisie` d'une vérification, `adm_saisie`
+d'un élément) se relit de même. La charge d'un appui P·φ est la saisie P quand φ = 1, le produit sinon
+(`ecriture.charge`). Les nombres CALCULÉS gardent la règle d'un résultat, même égaux à une saisie : le total de
+l'en-tête (une somme), w_Q = q·b, la position et la charge d'une empreinte après répartition, les substitutions d'une
+formule ; `tests/test_saisies_relues.py` les justifie par leur contexte (`JUSTIFIES`), jamais lieu par lieu. Une
+longueur saisie en mètres et écrite en millimètres (h, d, chape) n'a pas d'écho pour cette garde : des états provoqués
+de `tests/test_audit_plancher.py` la relisent (« d = 170,5 mm » au poinçonnement, qui écrivait « 171 »).
 
 ## 5 · Ce qui reste à transcrire avant un usage en production
 
@@ -322,7 +352,11 @@ lignes d'effets locaux. Pied de page : légende P-2 / P-3 et notations.
 répartiteurs, hourdis, dalle et prédalle, ce que l'outil ne fait pas), la **bibliothèque utilisée**
 avec la source de chaque fiche (gabarit d'engin et ses appuis, plateau, filière, hourdis), le
 **balayage** de position s'il y a un engin, ce qui reste **à transcrire**, et le cartouche (cas,
-plancher, charges, répartiteurs, date · indice, échelle du plan).
+plancher, charges, répartiteurs, date · indice, échelle du plan). La case CHARGES du cartouche écrit
+les repères et leur nature (« E1 engin · T1 étançon · S1 stock ») quand ils tiennent dans la case,
+sinon les repères seuls (`Calcul.charges_courtes`) : un libellé court, toujours entier — la liste
+complète est au tableau des charges de la page 1 (lot DH, constat de relecture du 18/12/2026 : la case
+coupait son texte au 70e caractère, sans « … » ; seul le nom du cas, un champ libre, s'y abrège).
 
 **Peintre SVG → reportlab.** Pas de svglib ni de cairosvg dans l'environnement : `peintre.py` rend
 le sous-ensemble émis par les dessins (rect, circle, line, polygon, polyline, text, g avec
@@ -375,10 +409,21 @@ une charge concentrée hors du milieu, le maximum de M_Ed = 1,35·M_G + 1,5·M_Q
 charge et la mi-portée dès que la pente du réparti à la charge, w_Ed·(L/2 − a), dépasse celle du
 terme concentré, γQ·φ·P·a/L : sur le cas A (roue de 12 kN, φ 1,4, à 2,00 m d'une portée de 7,20 m
 sous 2,90 + 1,00 kN/m²), 71,08 kN·m en x = 2,52 m contre 70,19 à la charge — **−1,3 %**. Le moteur
-regarde désormais aussi une grille au pas L/60 (`verification._sections`, hourdis et dalles) ; sur
-les cas gelés, M_Ed monte jusqu'à +3,2 % et deux statuts passent d'« ok » à « attention ». Le verrou
-du moteur emploie un cas dont l'optimum analytique x* = L/2 − γQ·φ·P·a/(L·w_Ed) est intérieur ; le
-test de validation exige que le cas A ne culmine ni à la charge ni à mi-portée.
+a ensuite regardé une grille au pas L/60 ; sur les cas gelés, M_Ed monte jusqu'à +3,2 % et deux statuts
+passent d'« ok » à « attention ». Le verrou du moteur emploie un cas dont l'optimum analytique
+x* = L/2 − γQ·φ·P·a/(L·w_Ed) est intérieur ; le test de validation exige que le cas A ne culmine ni à la charge
+ni à mi-portée.
+
+**Le maximum exact (16/12/2026).** La grille au pas L/60 manquait encore le sommet tombé entre deux de ses points
+(jusqu'à w·(L/120)²/2, +0,028 %). Le moteur évalue désormais M aux charges, aux appuis et, intervalle par intervalle
+entre deux charges, là où l'effort tranchant s'annule (`diffusion.abscisses_moment_max`, `verification._sections`) : sur
+chaque intervalle M est une parabole de courbure −w, son maximum est à un bout ou à ce zéro — EXACT. Pour un hourdis,
+c'est le V de la combinaison dont on prend le maximum (γG·w_g + γQ·w_q et les charges de FLEXION de l'élément), pas le
+tranchant vérifié (qui porte la part P-3). Pour une dalle, M_Ed est le maximum sur x d'un maximum sur y (les
+créneaux) : le zéro est celui de CHAQUE bande de y où l'ensemble des créneaux présents ne change pas
+(`diffusion.bandes_creneaux`), pas celui de la somme des charges — deux charges de 10 kN en (1 ; 0,75) et (5 ; 3,25)
+sur une dalle de 6 × 4 m (w = 10 kN/m², b_m = 1 m) donnent 1 805/36 = 50,139 kN·m/m, la grille et le zéro de la
+somme 50,133. Sur les cas gelés, M_Ed monte au plus de +0,015 % (`tests/ref_chp.json`).
 
 Ce que la validation **ne couvre pas** : les formules béton armé de l'application (reproduites, pas
 jugées), le coefficient k du Heft 240 en flexion, les parts de l'annexe C et la résistance du joint
@@ -422,9 +467,9 @@ des bords, prédalle sans étais) ; la parité avec l'écran Streamlit reste au 
 | PL-E16 | Une valeur NaN (requête forgée) passait la borne puis plantait le résultat | trace Python → « Nombre illisible », note intacte (dans `api_web/plancher._lire` ; la même garde manque à `api_web/commun.lire_nombre`, commun à tous les modules) |
 | PL-E18 | Fiche MRT 2150 : « semelles aux coins de l'emprise » alors que les positions (±2,35 ; ±2,52) m ne reproduisent pas l'emprise citée de 5,55 × 5,19 m | la note de la fiche écrit les positions, l'écart et « à confirmer sur la fiche du constructeur » (les positions ne sont pas changées : la brochure n'est pas dans le dépôt, et les cas gelés les emploient) |
 | F13 | Fenêtre d'un élément chapé : « γ_c » pour le poids volumique de la chape (γ_c est le coefficient du béton, 1,5) | « (g + γ_b·e)·b », 25 lu dans `Chape.gamma` |
-| PL-E14 | Note PDF : « y = 3.74 m », « γQ = 1.5 », « 100% », « clavetes », « .. », « DONNÉES MANQUANTES » pour un refus P-7, « tranchant 100 % » écrit en dur | la mise à la française de l'écran devient `methode.a_la_francaise`, source unique de l'écran, de la vue Détail et de la note ; « clavetés » ; « HORS PÉRIMÈTRE » pour un refus qui n'est pas une donnée absente ; la légende lit la part du tranchant retenue |
+| PL-E14 | Note PDF : « y = 3.74 m », « γQ = 1.5 », « 100% », « clavetes », « .. », « DONNÉES MANQUANTES » pour un refus P-7, « tranchant 100 % » écrit en dur | la mise à la française de l'écran devient `methode.a_la_francaise`, source unique de l'écran, de la vue Détail et de la note ; « clavetés » ; « HORS PÉRIMÈTRE » pour un refus qui n'est pas une donnée absente ; la légende lit la part du tranchant retenue. **RÉCIDIVE** (lot DH, 18/12/2026) : la page 2 imprimait encore « γG = 1.35 et γQ = 1.5 » — la méthode n'y passait pas par le convertisseur, et le contrôle relisait le convertisseur sur une phrase recopiée. Corrigé à la SOURCE : le moteur compose ses textes à la virgule (`acier.formats.F` et `nb`) ; `a_la_francaise` reste un filet qui ne change plus rien (contrôlé) ; le contrôle lit le PDF rendu (pages 1 et 2 de trois notes, la règle du point des gardes) |
 | PL-E15 | Fichier non JSON : message de Python en anglais ; « proposer une filière » sans appui en défaut : « (0 essais) » | « Fichier illisible : ce n'est pas un fichier JSON… » ; « Aucun appui en défaut : rien à proposer. » (sur le site : `operations.py` reste mot pour mot l'écran d'origine) |
-| PL-E19 | Texte P-3 « sans partage par les joints » même quand 30 % partaient aux voisins | « 70 % … les 30 % restants aux voisins selon les parts de l'annexe C » ; part 1 : le texte d'origine (cas gelés) |
+| PL-E19 | Texte P-3 « sans partage par les joints » même quand 30 % partaient aux voisins | « 70 % … les 30 % restants aux voisins selon les parts de l'annexe C » ; part 1 : le texte d'origine, « 100 % » composé à la source (lot DH, K4.2 : les cas gelés `ref_chp.json` suivent) |
 
 Où vit chaque correction : `plancher/charges/modele.py` (`portee_calcul`, `raideur`, `rho_ly` / `rho_lz` / `rho_l`,
 `gamma_revetement`), `plancher/charges/resistances.py` (`contour_u1`, bornes de bord de `poinconnement` et

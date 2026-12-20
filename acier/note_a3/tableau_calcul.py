@@ -5,13 +5,16 @@
 Décision du propriétaire du 13/12/2026 (NA5, les cornières : « deux tableaux distincts … section 1, 2, 3, 4 qui se
 mettent correctement … les bras de levier, les moments, les W, tout ça, mais en un seul ») : une LIGNE par coupe, une
 COLONNE par grandeur, la FORMULE de la grandeur dans son en-tête. L'en-tête d'une colonne a trois bandes alignées
-d'une colonne à l'autre — le symbole (« M = », gras), la formule (« R·(bras + Δx) », repliée à ses espaces quand le
-tableau ne tiendrait pas), l'unité (« kN·m », en gris) — ; les cases sont des nombres alignés à droite ; la colonne
+d'une colonne à l'autre — le symbole (« M = », gras), la formule (« R·(bras + Δx) », repliée quand le tableau ne
+tiendrait pas, à une espace que la règle des coupures permet : ``_couper``), l'unité (« kN·m », en gris) — ; les cases
+sont des nombres alignés à droite ; la colonne
 du taux (une décimale, la règle de l'écran) puis celle du verdict (OK / NON OK, « hors verdict » en gris) ferment la
 ligne. Rien n'est calculé ici : chaque texte arrive composé. Une case plus large que sa colonne, un tableau plus large
 que la sienne sont relevés (``warnings`` de la mise en page), jamais tronqués.
 
 Ce qui a été imprimé est relevé pour les tests : ``tableaux_imprimes`` (la clé du chapitre et le tableau)."""
+from ndc_pdf import coupures as CP
+from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import mix
 from acier.note_a3.sans_taux import verdict
 
@@ -22,9 +25,10 @@ ECART = 6.0                          # l'écart minimal entre deux colonnes
 
 
 def _couper(texte):
-    """Les découpes possibles d'une formule en deux lignes, à ses espaces : [(début, fin), …]."""
-    mots = texte.split(" ")
-    return [(" ".join(mots[:i]), " ".join(mots[i:])) for i in range(1, len(mots))]
+    """Les découpes possibles d'une formule en deux lignes, aux seules espaces que LA règle des coupures permet
+    (``ndc_pdf.coupures``, convention ``FIN`` des notes A3 : × + − finissent la ligne ; lot DH, étape 3) : [(début, fin),
+    …]."""
+    return CP.coupures_permises(texte, CP.FIN)
 
 
 class _Colonne:
@@ -101,6 +105,8 @@ def dessiner(note, d, fr, tab, dessiner=True):
     if dessiner:
         for c, x in zip(cols, xs):
             ax, xx = ("right", x + c.largeur) if c.droite else ("left", x)
+            if RT.ACTIF is not None and len(c.formule) > 1:     # le relevé des gardes des notes : la formule repliée
+                RT.ACTIF.repli("tableau", c.formule, reg, S_ENTETE, c.largeur)
             d.t(xx, fr.y, c.symbole, BOLD, S_ENTETE, S.mut, ax)
             for j, ln in enumerate(c.formule):
                 d.t(xx, fr.y - (j + 1) * LEAD_ENTETE, ln, reg, S_ENTETE, S.mut, ax)

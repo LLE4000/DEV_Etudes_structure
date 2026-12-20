@@ -159,17 +159,21 @@ print("\n=== 3. La saisie : chaque champ, les refus, les boutons ===")
 e = W.nouvel_etat()
 ok = [mod(e, ["plancher", "L"], "6,5"), mod(e, ["plancher", "hourdis", "M_Rd"], "1 250,5"), mod(e, ["plancher", "hourdis", "I"], ""),
       mod(e, ["plancher", "hourdis", "p_loc_adm"], "0"), mod(e, ["params", "k_flexion_heft240"], "0,5"), mod(e, ["plancher", "sens"], "2"),
-      mod(e, ["plancher", "type"], "predalle"), mod(e, ["plancher", "predalle", "portee_etayee"], "2,4")]
+      mod(e, ["plancher", "type"], "predalle"), mod(e, ["plancher", "predalle", "portee_etayee"], "2,4"),
+      mod(e, ["plancher", "hourdis", "parts_annexe_C"], "0:0,5 ; 1:0,25")]
 c = cas(e)
-chk("les saisies à la française se lisent (6,5 ; 1 250,5), « vide » ou 0 = non renseigné pour les champs facultatifs",
+# (lot DH, K4.2 : le champ « Parts C.1 » se lit à la française, « 0:0,5 ; 1:0,25 » — l'écran d'origine le refusait)
+chk("les saisies à la française se lisent (6,5 ; 1 250,5 ; parts « 0:0,5 ; 1:0,25 »), « vide » ou 0 = non renseigné pour les "
+    "champs facultatifs",
     not any(ok) and c["plancher"]["L"] == 6.5 and c["plancher"]["hourdis"]["M_Rd"] == 1250.5 and c["plancher"]["hourdis"]["I"] is None
+    and c["plancher"]["hourdis"]["parts_annexe_C"] == {"0": 0.5, "1": 0.25}
     and c["plancher"]["hourdis"]["p_loc_adm"] is None and c["params"]["k_flexion_heft240"] == 0.5 and c["plancher"]["sens"] == 2
     and c["plancher"]["type"] == "predalle" and c["plancher"]["predalle"]["portee_etayee"] == 2.4)
 for chemin, v, mot in [(["plancher", "L"], "0,3", "au moins 0,5"), (["plancher", "hourdis", "n_elements"], "0", "au moins 1"),
                        (["plancher", "hourdis", "b_element"], "0", "strictement positif"), (["params", "gamma_G"], "-1", "au moins 1"),
                        (["params", "part_tranchant_element"], "1,5", "au plus 1"), (["plancher", "type"], "bois", "Choix inconnu"),
                        (["plancher", "dalle", "fck_t"], "4", "sous la plus petite classe"), (["plancher", "hourdis", "type_cat"], "inconnu", "inconnu"),
-                       (["plancher", "hourdis", "parts_annexe_C"], "0:0,5", "sans « : »"), (["plancher", "hourdis", "parts_annexe_C"], "0:-1", "positifs"),
+                       (["plancher", "hourdis", "parts_annexe_C"], "0:0,5 ; 1", "illisibles"), (["plancher", "hourdis", "parts_annexe_C"], "0:-1", "positifs"),
                        (["selection"], "rep:Z9", "Appui inconnu"), (["n'existe", "pas"], "1", "Champ inconnu"), (["plancher", "L"], "x", "illisible")]:
     e = W.exemple("hourdis")
     avant = json.dumps(e, sort_keys=True)

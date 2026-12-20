@@ -15,7 +15,9 @@ repliée puis réduite si elle est trop longue.
 """
 import re
 
+from . import coupures as CP
 from . import mathx as M
+from . import releve_textes as RT
 from .fonts import string_width
 
 _SEG = re.compile(r"\$([^$]+)\$")
@@ -144,28 +146,73 @@ def largeur(s, font, size, ms):
 
 
 def envelopper(s, font, size, ms, width):
-    """Les lignes (listes de jetons) d'un texte riche replié sur ``width``."""
+    """Les lignes (listes de jetons) d'un texte riche replié sur ``width`` : aux seules espaces que LA règle des
+    coupures permet (``ndc_pdf.coupures``, convention ``TETE`` : × + − ouvrent la ligne suivante), glouton comme avant ;
+    jamais entre deux jetons collés (« $L$/2 » est un mot) ; un groupe plus large que la ligne passe par le repli de
+    secours de la règle (lot DH, étape 3), jusqu'à son dernier cran : une formule d'un seul tenant coupée à un signe,
+    qui ouvre la ligne suivante (R3, 18/12/2026)."""
     sp = string_width(" ", font, size)
-    lignes, cur, wcur = [], [], 0.0
-    for j in jetons(s):
-        w = _w(j, font, size, ms)
-        if cur and wcur + w > width + 0.01:
-            lignes.append(cur)
-            cur, wcur = [], 0.0
-        cur.append(j)
-        wcur += w + (sp if j[2] else 0.0)
-    if cur:
-        lignes.append(cur)
+    largeurs = {}
+
+    def w_(j):
+        k = (j[0], j[1])
+        v = largeurs.get(k)
+        if v is None:
+            v = largeurs[k] = _w(j, font, size, ms)
+        return v
+
+    def tient(ligne):
+        # la largeur posée de la ligne (``largeur_ligne`` : l'espace qui suit le dernier jeton ne compte pas)
+        w = 0.0
+        for i, j in enumerate(ligne):
+            w += w_(j)
+            if j[2] and i < len(ligne) - 1:
+                w += sp
+        return w <= width + 0.01
+
+    lignes = CP.replier(jetons(s), tient, CP.TETE, texte=_lisible, espace=lambda j: j[2],
+                        insecables=lambda j: [] if j[0] else CP.positions_insecables(j[1]),
+                        scinder=_scinder, signes=lambda j: [] if j[0] else CP.positions_signes(j[1]), couper=_couper_signe)
+    if RT.ACTIF is not None:                     # le relevé des gardes des notes (éteint : rien)
+        RT.ACTIF.repli("riche", [texte_jetons(l) for l in lignes], font, size, width, jetons=lignes)
     return lignes
 
 
-def ajuster(s, font, size, ms, width):
-    """La première ligne d'un texte riche, tronquée avec « … » si elle dépasse ``width``."""
+def _lisible(j):
+    """Le texte d'un jeton tel que l'œil le lit (la règle des coupures le lit) : un segment composé sans son balisage."""
+    return CP.lisible(j[1]) if j[0] else j[1]
+
+
+def _scinder(j, k):
+    """Un jeton de texte coupé à son insécable ``k`` (le dernier recours du repli de secours) : (tête, queue)."""
+    return [False, j[1][:k], True], [False, j[1][k + 1:], j[2]]
+
+
+def _couper_signe(j, k):
+    """(R3) Un jeton de texte coupé à son signe ``k`` par le dernier cran du repli de secours (une formule d'un seul tenant
+    plus large que la ligne) : (tête collée, queue) — le signe OUVRE la queue (convention ``TETE`` du texte riche, D1) ;
+    un segment composé (« $…$ ») ne se coupe jamais (``signes`` n'en donne aucun)."""
+    return [False, j[1][:k], False], [False, j[1][k:], j[2]]
+
+
+def texte_jetons(ligne):
+    """Une ligne de jetons écrite en texte riche (« $…$ » autour d'un segment composé) : ce que le relevé note."""
+    out = ""
+    for i, (comp, t, esp) in enumerate(ligne):
+        out += ("$" + t + "$" if comp else t) + (" " if esp and i < len(ligne) - 1 else "")
+    return out
+
+
+def ajuster(s, font, size, ms, width, libre=False):
+    """La première ligne d'un texte riche, tronquée avec « … » si elle dépasse ``width`` — RÉSERVÉ, comme ``kit.fit``, à
+    un champ LIBRE d'identification d'un cartouche (``libre`` : déclaré par la mise en page qui le pose)."""
     js = jetons(s)
     if largeur_ligne(js, font, size, ms) <= width:
         return js
     while js and largeur_ligne(js + [[False, "…", False]], font, size, ms) > width:
         js = js[:-1]
+    if RT.ACTIF is not None:
+        RT.ACTIF.tronque("riche", s, texte_jetons(js + [[False, "…", False]]), font, size, width, libre=libre)
     return js + [[False, "…", False]]
 
 
@@ -177,6 +224,8 @@ def dessiner(d, x, y, ligne, font, size, col, ms, align="left"):
         x -= w
     elif align == "center":
         x -= w / 2.0
+    if RT.ACTIF is not None:
+        RT.ACTIF.ligne("riche", d.c, x, y, texte_jetons(ligne), size, font, ref=ligne)
     for i, (comp, t, esp) in enumerate(ligne):
         if comp:
             x += M.draw(d.c, noeud(t), x, y, ms, size)
@@ -188,9 +237,9 @@ def dessiner(d, x, y, ligne, font, size, col, ms, align="left"):
     return w
 
 
-def texte(d, x, y, s, font, size, col, ms, align="left", width=None):
-    """Un texte riche sur une ligne (tronqué à ``width`` s'il est donné)."""
-    ligne = ajuster(s, font, size, ms, width) if width is not None else jetons(s)
+def texte(d, x, y, s, font, size, col, ms, align="left", width=None, libre=False):
+    """Un texte riche sur une ligne (tronqué à ``width`` s'il est donné ; ``libre`` : un champ libre d'identification)."""
+    ligne = ajuster(s, font, size, ms, width, libre=libre) if width is not None else jetons(s)
     return dessiner(d, x, y, ligne, font, size, col, ms, align)
 
 
@@ -326,12 +375,16 @@ def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8,
         return M.width(noeud(t), st, s)
 
     if cale == "suite":
-        for l, dx in _lignes(parts, res, msr, size, avail, retrait, couper):
+        lignes_s = _lignes(parts, res, msr, size, avail, retrait, couper)
+        k_rel = RT.ACTIF.repli("formule", [l for l, _dx in lignes_s], None, size, avail) if RT.ACTIF is not None else None
+        for i, (l, dx) in enumerate(lignes_s):
             sz = size
             wl = w(l, sz, msr)
             if wl > avail - dx:
                 sz = max(min_size, sz * (avail - dx) / wl)
             fr.down(size * lead)
+            if RT.ACTIF is not None and k_rel is not None:
+                RT.ACTIF.ligne("formule", d.c, fr.x + indent + dx, fr.y, l, sz, ref=(k_rel, i))
             M.draw(d.c, noeud(l), fr.x + indent + dx, fr.y, msr, sz)
         return fr.y
     nres = "= " + res if res else None
@@ -353,6 +406,7 @@ def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8,
     s_last = size
     if nres and w(last, size) + gap + wres > avail - (retrait if len(lignes) > 1 else 0.0):
         s_last = max(min_size, size * (avail - gap - (retrait if len(lignes) > 1 else 0.0)) / (w(last, size) + wres))
+    k_rel = RT.ACTIF.repli("formule", lignes, None, size, avail) if RT.ACTIF is not None else None
     for i, l in enumerate(lignes):
         dern = i == len(lignes) - 1
         dx = retrait if i else 0.0
@@ -361,6 +415,8 @@ def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8,
         if wl > avail - dx:
             sz = max(min_size, sz * (avail - dx) / wl)
         fr.down(size * lead)
+        if RT.ACTIF is not None and k_rel is not None:
+            RT.ACTIF.ligne("formule", d.c, fr.x + indent + dx, fr.y, l, sz, ref=(k_rel, i))
         M.draw(d.c, noeud(l), fr.x + indent + dx, fr.y, ms, sz)
         if dern and nres:
             M.draw(d.c, noeud(nres), fr.x1 - w(nres, sz, msr), fr.y, msr, sz)

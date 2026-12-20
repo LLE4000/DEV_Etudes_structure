@@ -25,6 +25,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from .affichage import ecart, saisie
 from .arc import DEUX_PI, CordonArc, normaliser_balayage
 from .cordon import A_MIN, L_MIN_ABS, Cordon, cordon_angle, cordon_bout_a_bout_T
 
@@ -350,7 +351,7 @@ def abscisses_troncons(L: float, ferme: bool, n: int, l_t: float, s_origine: flo
     if n < 1 or l_t <= 0:
         raise ValueError("tronçons : n ≥ 1 et longueur > 0 exigés")
     if n * l_t > L + 1e-9:
-        raise ValueError(f"tronçons : {n} × {l_t:g} mm = {n * l_t:g} mm ne tiennent pas sur {L:.0f} mm")
+        raise ValueError(f"tronçons : {n} × {saisie(l_t)} mm = {ecart(n * l_t, L)} mm ne tiennent pas sur {saisie(L)} mm")
     if ferme:
         return [(s_origine - l_t / 2.0 + k * L / n) % L for k in range(n)]
     if n == 1:

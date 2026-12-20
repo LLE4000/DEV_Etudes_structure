@@ -2135,6 +2135,107 @@ const principal = async () => {
       + `les étapes vues à l'écran pendant le premier) : ${JSON.stringify(DUREES)}`);
   }
 
+  // ---------------------------------------------------------------- fondations de grues : le maximum EXACT publié (lot DH)
+  // Décision du bureau du 16/12/2026 : le moment maximal publié est le maximum EXACT, le classeur le lit tous les 5 cm (l'écart
+  // E8 garde sa valeur pour comparaison). FGE-05 — l'exemple GWW repris, a = 75,5 cm, poutre support h = 89,43 cm, 12Ø20
+  // en bas : le pied de la grue tombe ENTRE deux points du tableau ; le classeur lit 935,66 kN·m (armatures inf. « OK »), le
+  // module publie l'exact 937,37 kN·m — armatures inf. « LIMITE ». Ce que l'œil voit, aux trois formats : la ligne des
+  // armatures inférieures dit « LIMITE », VU (et non « OK », l'état d'avant), et le verdict la range « À regarder » ; aucune
+  // erreur JavaScript. Une capture par format (site_fge05_*.png). Puis (relecture du 17/12/2026) sa fenêtre dit l'état du
+  // classeur (« classeur : OK (G165) ») et, 6Ø16 en haut, le verdict « état : LIMITE (le classeur dirait OK) ». Et sa JAUGE
+  // se voit (17/12/2026 : la classe « v » d'une ligne LIMITE n'avait pas de couleur, la jauge était invisible).
+  //   filtre « exporter » (la section des fondations de grues du parcours)
+  if (!FILTRE || FILTRE === 'exporter') {
+    const SAISIES = [['dist_a', '75,5'], ['support/h', '89,43'], ['support/inf/0/n', '12']];
+    const VIS = { visibilityProperty: true, opacityProperty: true };
+    for (const [fmt, w, h, tel, nom] of [['PC', 1440, 900, false, 'pc'], ['tablette portrait', 820, 1180, false, 'tab_portrait'], ['téléphone', 390, 844, true, 'tel']]) {
+      const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tel, hasTouch: tel });
+      const g = await c.newPage();
+      const erreursPage = [];
+      g.on('pageerror', (e) => erreursPage.push(e.message));
+      g.on('console', (m) => { if (m.type() === 'error') erreursPage.push(m.text().slice(0, 300)); });
+      const tranquille = () => g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 90000 });
+      await g.goto(`${BASE}/fondations-grues?chantier=${encodeURIComponent('GWW')}&nom=${encodeURIComponent('FGE-05')}`);
+      await pretEcran(g);
+      if (tel) { await g.click('.mtabs [data-onglet="donnees"]'); await g.waitForTimeout(250); }
+      // le classeur GWW repris (« Reprendre »), puis les trois saisies, chacune dans sa rubrique ouverte
+      await g.selectOption('#donnees select[data-chemin="exemple"]', 'GWW');
+      await tranquille();
+      await g.waitForTimeout(200);
+      for (const [ch, v] of SAISIES) {
+        const sel = `#donnees input[data-chemin="${ch}"]`;
+        const rub = await g.evaluate((s_) => { const e = document.querySelector(s_); const sec = e && e.closest('#donnees .sec[data-sec]');
+          return sec && !sec.classList.contains('open') ? sec.dataset.sec : null; }, sel);
+        if (rub) { await g.click(`#donnees .sec[data-sec="${rub}"] > .sechd`); await g.waitForTimeout(150); }
+        await g.locator(sel).scrollIntoViewIfNeeded();
+        await g.fill(sel, v);
+        await g.press(sel, 'Enter');
+        await tranquille();
+        await g.waitForTimeout(150);
+      }
+      if (tel) { await g.click('.mtabs [data-onglet="resultat"]'); await g.waitForTimeout(250); }
+      const L = '#resultat .el[data-calcul="support.inf"]';
+      await g.locator(L).scrollIntoViewIfNeeded();
+      const lu = await g.evaluate(([s_, VIS]) => {
+        const l = document.querySelector(s_), m = l && l.querySelector('.fg-mot'), v = document.querySelector('#resultat .verdict');
+        const r = l && l.getBoundingClientRect();
+        return { ligne: !!l && l.checkVisibility(VIS), mot: m ? m.textContent.trim() : null, motVu: !!m && m.checkVisibility(VIS),
+          dedans: !!r && r.left >= -0.5 && r.right <= innerWidth + 0.5, cmp: l ? l.querySelector('.cmp').textContent.replace(/\s+/g, ' ').trim() : null,
+          verdict: v ? v.textContent.replace(/\s+/g, ' ').trim() : null,
+          champs: ['dist_a', 'support/h', 'support/inf/0/n'].map((k) => (document.querySelector(`#donnees input[data-chemin="${k}"]`) || {}).value),
+          // (17/12/2026) la JAUGE de la ligne LIMITE comme l'œil la voit : sa largeur rendue et sa couleur calculée, contre la piste
+          jauge: (() => { const j = l && l.querySelector('.bar b'), p = j && j.parentElement;
+            return j ? { vue: j.checkVisibility(VIS), l: j.getBoundingClientRect().width, classe: j.className, fond: getComputedStyle(j).backgroundColor,
+              piste: getComputedStyle(p).backgroundColor } : null; })() };
+      }, [L, VIS]);
+      const jaugeVue = !!lu.jauge && lu.jauge.vue && lu.jauge.l > 0 && lu.jauge.fond !== lu.jauge.piste
+        && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(lu.jauge.fond);
+      verif(`fondations de grues · ${fmt} : FGE-05 (classeur GWW, a = 75,5 cm, h = 89,43 cm, 12Ø20) — la ligne des armatures inférieures dit « LIMITE », VU `
+        + '(le maximum exact, 937,37 kN·m ; le classeur, lu tous les 5 cm, dirait « OK »), sa jauge VUE (une largeur rendue, une couleur autre que '
+        + 'celle de la piste) ; le verdict la range « À regarder » ; aucune erreur JavaScript',
+      lu.ligne && lu.motVu && lu.mot === 'LIMITE' && lu.dedans && jaugeVue && /armatures inf\. \(poutre support\) : LIMITE/.test(lu.verdict || '')
+        && JSON.stringify(lu.champs.map((x) => (x || '').replace(/[\s  ]/g, ''))) === JSON.stringify(['75,5', '89,43', '12']) && !erreursPage.length,
+      JSON.stringify({ ...lu, erreursPage }).slice(0, 900));
+      await g.screenshot({ path: path.join(OUT, `site_fge05_${nom}.png`) });
+      // (relecture du 17/12/2026) l'état du CLASSEUR dit à côté de l'état publié, là où l'œil le lit : la fenêtre de la ligne
+      // (« classeur : OK (G165) ») et son pied (le moment maximal, publié exact, et ce qui en découle ne portent pas de
+      // cellule) ; puis 6Ø16 en haut — la ligne gouverne et le verdict dit « état : LIMITE (le classeur dirait OK) » (avant la
+      // décision du bureau : « état du classeur : … », que rien ne voyait)
+      await g.click(L);
+      await g.waitForTimeout(400);
+      const fen = await g.evaluate((VIS_) => { const f = document.querySelector('.flyout.on.calcul');
+        return f ? { vu: f.checkVisibility(VIS_), texte: f.textContent.replace(/\s+/g, ' ') } : null; }, VIS);
+      await g.screenshot({ path: path.join(OUT, `site_fge05_fenetre_${nom}.png`) });
+      await g.click('.flyout.on [data-fermer]');
+      await g.waitForTimeout(250);
+      if (tel) { await g.click('.mtabs [data-onglet="donnees"]'); await g.waitForTimeout(250); }
+      {
+        const sel = '#donnees input[data-chemin="support/sup/0/n"]';
+        const rub = await g.evaluate((s_) => { const e = document.querySelector(s_); const sec = e && e.closest('#donnees .sec[data-sec]');
+          return sec && !sec.classList.contains('open') ? sec.dataset.sec : null; }, sel);
+        if (rub) { await g.click(`#donnees .sec[data-sec="${rub}"] > .sechd`); await g.waitForTimeout(150); }
+        await g.locator(sel).scrollIntoViewIfNeeded();
+        await g.fill(sel, '6');
+        await g.press(sel, 'Enter');
+        await tranquille();
+        await g.waitForTimeout(150);
+      }
+      if (tel) { await g.click('.mtabs [data-onglet="resultat"]'); await g.waitForTimeout(250); }
+      await g.locator('#resultat .verdict').scrollIntoViewIfNeeded();
+      const v6 = await g.evaluate((VIS_) => { const v = document.querySelector('#resultat .verdict');
+        return v ? { vu: v.checkVisibility(VIS_), texte: v.textContent.replace(/\s+/g, ' ').trim() } : null; }, VIS);
+      verif(`fondations de grues · ${fmt} : FGE-05 — la fenêtre des armatures inférieures dit « classeur : OK (G165) » et, à son pied, que le moment `
+        + 'maximal, publié exact, et ce qui en découle ne portent pas de cellule ; 6Ø16 en haut, le verdict nomme ces armatures et dit « état : '
+        + 'LIMITE (le classeur dirait OK) », VU ; aucune erreur JavaScript',
+      !!fen && fen.vu && /classeur : OK \(G165\)/.test(fen.texte) && /le moment maximal, publié exact, et ce qui en découle n'en portent pas/.test(fen.texte)
+        && !!v6 && v6.vu && /armatures inf\./.test(v6.texte) && /état : LIMITE \(le classeur dirait OK\)/.test(v6.texte)
+        && !/état du classeur/.test(v6.texte) && !erreursPage.length,
+      JSON.stringify({ fen: fen && fen.texte.slice(0, 500), v6, erreursPage }).slice(0, 1200));
+      await g.screenshot({ path: path.join(OUT, `site_fge05_6T16_${nom}.png`) });
+      await c.close();
+    }
+  }
+
   // ---------------------------------------------------------------- la météo du lieu (Open-Meteo), de bout en bout
   // Le vrai écran, le vrai moteur, la vraie politique de sécurité ; seul Open-Meteo est remplacé : chaque demande vers ses
   // trois adresses est INTERCEPTÉE (page.route) et reçoit une réponse au format documenté du service (la machine n'a pas de
@@ -4756,13 +4857,14 @@ const principal = async () => {
             // sa puce n'est ni verte ni orange, et la raison se lit sous le verdict, en une ligne. (Reprise de C0 — le harnais a
             // trouvé : ces gestes viennent APRÈS « les efforts imposés » et « retour à la barre chargée », qui copiaient L_y = 6 et
             // L_z = 3 en données : la console gardait L_z = 3 m saisi, « auto · 3 ». Corrigé dans api_web/profil.py (COPIEES) ; le
-            // contrôle lit maintenant ce que l'œil voit du champ — VIDE, et « auto · 6,3 » — pas seulement son texte d'attente.)
+            // contrôle lit maintenant ce que l'œil voit du champ — VIDE, et « auto · 6,30 » — pas seulement son texte d'attente ;
+            // « auto · 6,3 » avant le lot DH, K5.2 : la longueur auto s'écrit comme toute longueur du module, C.metres.)
             await ouvrirRubB(g, 'mt');
             const lz = await g.$eval('#donnees input[data-chemin="flambement/z/L"]', (e) => ({ v: e.value, ph: e.placeholder })).catch(() => null);
             const ec3 = v.find((x) => /^Eurocode 3/.test(x.methode));
             // (mise à jour 1 — le harnais suit : « + 1 non couvert : flexion composée » était sous le verdict ; la carte de
             // l'Eurocode 3 dit son état, et la ligne de la flexion composée « non couvert »)
-            plus = !!lz && lz.v === '' && lz.ph === 'auto · 6,3' && !!ec3 && !['p', 'f'].includes(ec3.niveau) && /Flexion composée et flambement \(6\.61\), \(6\.62\)\s?non couvert/.test(ec3.texte);
+            plus = !!lz && lz.v === '' && lz.ph === 'auto · 6,30' && !!ec3 && !['p', 'f'].includes(ec3.niveau) && /Flexion composée et flambement \(6\.61\), \(6\.62\)\s?non couvert/.test(ec3.texte);
             detail = JSON.stringify({ lz, ec3 });
           } else if (quoi === 'selecteur') {
             // (le témoin, lui, n'a PAS ouvert le sélecteur avant de choisir : la page, qui l'a ouvert — toute la famille vérifiée
@@ -4802,7 +4904,7 @@ const principal = async () => {
             sans_maintien: 'la méthode ELS REFUSE la barre (rouge, plus de 100 %), l\'Eurocode 3 aussi (rouge, 113 %)', continue: 'trois portées à gauche, quatre appuis au dessin (A à D)',
             appui_100: 'les appuis passent à « Sans raidisseur · 22 % » (F_Rd = 199,8 kN ; c non saisi, pris à 0 : « c = 0 : borne prudente » sur chaque ligne), plus de ligne « Âme »',
             raidisseur: 'l\'appui A demande 2 plats 70 × 10 mm (sa ligne les nomme, ils sont DESSINÉS sur la barre avec leur légende) ; à la charge (0,50 m : ni s s saisie, ni maintien de la semelle haute à son droit) la décision est IMPOSSIBLE (122 % à la borne), sa ligne le dit ; « Bloqué · 89 % » au bloc ; le champ de la longueur d\'appui de la charge',
-            console: 'L z vide, « auto · 6,3 » (la console : 2,1·L — même après les efforts imposés et le retour) ; la carte de l\'Eurocode 3 n\'est PAS verte (N + M en console : non couvert), sa ligne de la flexion composée le dit',
+            console: 'L z vide, « auto · 6,30 » (la console : 2,1·L — même après les efforts imposés et le retour) ; la carte de l\'Eurocode 3 n\'est PAS verte (N + M en console : non couvert), sa ligne de la flexion composée le dit',
             sans_raidisseur: 's s de la charge saisie : il ne manque plus que le maintien de la semelle haute (« semelle haute sans maintien (EN 1993-1-5, 6.1(1)) ; ajouter un maintien (À VÉRIFIER) », 87 % si elle est tenue) ; l\'appui A garde ses plats, dessinés ; « À vérifier · 89 % » au bloc', par_ame: 'les lignes des appuis disparaissent du bloc (il reste la charge), la rubrique n\'offre plus la longueur d\'appui',
             historique: 'la méthode affichée est l\'ELS (le segment le dit) : l\'écran ne montre que la carte ELS et celle de l\'âme',
             ec3: 'la méthode affichée est l\'Eurocode 3 (le segment le dit) : l\'écran ne montre que la carte de l\'Eurocode 3 et celle de l\'âme',
@@ -4918,10 +5020,35 @@ const principal = async () => {
       ['prs', GESTES_PRS.slice(0, 8).map(([, rub, chemin, valeur, geste]) => ['', rub, chemin, valeur, geste])],
       // (NA8, 15/12/2026) la flèche de service rapportée à la longueur de sa zone (décisions des 14/12 et 15/12/2026) : une barre à
       // débord (le bout du débord gouverne : « 10,5 mm · L/383, L = 2 × 2,00 m ») et une continue à travées inégales (6 + 3 m, 120 kN
-      // à 7,50 m : la travée 2, « 2,6 mm · L/1 135, L = L2 = 3,00 m », la ligne la plus longue du pied)
+      // à 7,50 m : la travée 2, « 2,6 mm · L/1 134, L = L2 = 3,00 m », la ligne la plus longue du pied ; « L/1 135 » tant que la
+      // flèche était lue sur une grille — DH2, K7.1, 16/12/2026)
       ['debord', [['', 'ba', 'debords/1', '2', 'champ']]],
       ['continue_inegale', [['', 'ba', 'modele', 'continue', 'menu'], ['', 'ba', 'travees/1', '3', 'champ'], ['', 'ch', 'cas/1/charges/+', 'P', 'clic'],
         ['', 'ch', 'cas/1/charges/1/a', '7,5', 'champ'], ['', 'ch', 'cas/1/charges/1/v', '120', 'champ']]],
+      // (DH2, K7.1, 16/12/2026) LES EXTRÊMES EXACTS lus comme l'œil les voit, sur deux barres de tests/donnees/barre_extremes_exacts.json :
+      //  - « construit/CONSOLE_V » : console de 4 m, G = 10 kN/m et une triangulaire de −18 kN/m croissante, Q nul, sans poids propre.
+      //    L'effort tranchant a un SOMMET en x = 20/9 m, 1,35 × 64/9 = 9,6 kN, que la grille ne lisait pas (« V z,Ed 5,4 » en x = 0) ;
+      //    le moment, 1,35 × 12 288/729 = 22,76 kN·m en x = 4/9 m (« 22,7 » au dessin et à l'en-tête). Le profilé reste l'IPE 300 de la
+      //    note neuve (le JSON porte un IPE 200) : sans poids propre, ni M ni V n'en dépendent — le pied, lui, est lu sur le témoin ;
+      //  - « construit/BIENC8 » : bi-encastrée de 8 m, G = 0,5 kN/m et N = 150 kN, Q = 50 kN à 4,21 m, sans poids propre — la flèche de
+      //    service, 7,85 mm (L/1 018,5), que la grille écrivait « 7,8 mm · L/1 020 ».
+      // Ni l'une ni l'autre n'a de rubrique « Appuis » (elle n'existe que pour deux appuis, encastrée – appuyée et continue).
+      ['console_v', [['', 'ba', 'modele', 'console', 'menu'], ['', 'ba', 'travees/0', '4', 'champ'], ['', 'ba', 'poids_propre', 'false', 'case'],
+        ['', 'ch', 'cas/0/charges/0/v', '10', 'champ'], ['', 'ch', 'cas/0/charges/+', 'q', 'clic'], ['', 'ch', 'cas/0/charges/1/type', 'tri', 'menu'],
+        ['', 'ch', 'cas/0/charges/1/v', '-18', 'champ'], ['', 'ch', 'cas/1/charges/0/v', '0', 'champ']]],
+      ['bienc8', [['', 'ba', 'modele', 'bi_enc', 'menu'], ['', 'ba', 'travees/0', '8', 'champ'], ['', 'ba', 'poids_propre', 'false', 'case'],
+        ['', 'ch', 'cas/0/charges/0/v', '0,5', 'champ'], ['', 'ch', 'cas/0/N', '150', 'champ'], ['', 'ch', 'cas/1/charges/+', 'P', 'clic'],
+        ['', 'ch', 'cas/1/charges/1/a', '4,21', 'champ'], ['', 'ch', 'cas/1/charges/1/v', '50', 'champ'], ['', 'ch', 'cas/1/charges/0/-', '1', 'clic']]],
+      // (DH2, K5.1, 16/12/2026) LE CHAMP MONTRE LA VALEUR GARDÉE : s_s = 200,5 mm et c = 20,5 mm tapés sur la barre neuve — le champ
+      // arrondissait à l'entier ce que le moteur gardait (« 201 », « 21 »)
+      ['saisie_ss', [['', 'ap', 'appuis/ss', '200,5', 'champ'], ['', 'ap', 'appuis/c', '20,5', 'champ']]],
+      // (DH2, K7.3, 17/12/2026) LE CAS DU SAUT de la méthode ELS — le maintien d'une seule semelle, SECTION PAR SECTION (décision du bureau du
+      // 16/12/2026) : IPE 300, travée 6 m + débord droit 0,30 m, sans poids propre, G = 5 kN/m sur la travée seule, Q = 12,6 kN au bout
+      // (6,30 m), un maintien HAUT à 3 m. H-DEV 42,40 % sous G, en x = 3,00 m, L_d = 3,00 m ; l'ancienne lecture du signe de M en 23 points
+      // voyait, dès 12,55 kN, la zone négative près de l'appui B et faisait tomber le maintien du tronçon entier : 61,31 %, L_d = 6,00 m
+      ['saut', [['', 'ba', 'poids_propre', 'false', 'case'], ['', 'ba', 'debords/1', '0,3', 'champ'], ['', 'ch', 'cas/0/charges/0/b', '6', 'champ'],
+        ['', 'ch', 'cas/1/charges/0/type', 'P', 'menu'], ['', 'ch', 'cas/1/charges/0/v', '12,6', 'champ'], ['', 'ch', 'cas/1/charges/0/a', '6,3', 'champ'],
+        ['', 'mt', 'maintiens/0/genre', 'haut', 'menu']]],
     ];
     // (NA8) le témoin du PIED : pour chaque barre de CONFIGS_B, le moteur du dépôt (CPython, api_web.routeur) rejoue une note neuve
     // et ses gestes, puis lit le texte en gras de la flèche de service au pied du résultat (null quand le moteur n'en donne pas)
@@ -4990,6 +5117,16 @@ const principal = async () => {
             noter(`rubrique ${k}`, await etatB());
             if (tel) await pg.screenshot({ path: path.join(OUT, `site_barres_${cfg}_${fmt}_donnees_${k}.png`) });
           }
+          if (cfg === 'saisie_ss') {
+            // (DH2, K5.1) les deux champs de l'appui, VUS (checkVisibility), montrent la valeur gardée, en entier — rouge sur « 201 », « 21 »
+            await ouvrirRubB(pg, 'ap');
+            const sc = await pg.evaluate((VIS) => ['appuis/ss', 'appuis/c'].map((ch) => { const e = document.querySelector(`#donnees input[data-chemin="${ch}"]`);
+              return e ? { ch, vu: e.checkVisibility(VIS), valeur: e.value, entier: e.scrollWidth <= e.clientWidth + 1 } : { ch, vu: false }; }), VIS);
+            verif(`barres saisie_ss · ${fmt} : le champ montre la valeur gardée, vu et en entier — s s « 200,5 », c « 20,5 » (avant : « 201 », « 21 »)`,
+              sc.length === 2 && sc.every((x) => x.vu && x.entier) && sc[0].valeur === '200,5' && sc[1].valeur === '20,5', JSON.stringify(sc));
+            const ap_ = await pg.$('#donnees .sec[data-sec="ap"]');
+            if (ap_) await ap_.screenshot({ path: path.join(OUT, `site_barres_saisie_ss_${fmt}_champs.png`) });
+          }
           await ouvrirRubB(pg, rubs[1]);
           if (tel) {
             for (const o of ['dessin', 'resultat']) {
@@ -5004,10 +5141,19 @@ const principal = async () => {
             await pg.screenshot({ path: path.join(OUT, `site_barres_${cfg}_${fmt}.png`) });
           }
           verif(`barres ${cfg} · ${fmt} : dans chaque rubrique${tel ? ' et chaque onglet' : ''}, rien ne déborde, aucun nom coupé, chaque valeur saisie se lit en entier dans son champ${tel || w < 1200 ? ', chaque bouton vu à 44 px au doigt' : ''}${tel ? ', chaque champ en 16 px' : ''} (${rubs.join(', ')})`,
-            rubs.length === (cfg === 'efforts' ? 4 : 5) && !fautes.length, fautes.join(' | ').slice(0, 600));
+            rubs.length === (['efforts', 'console_v', 'bienc8'].includes(cfg) ? 4 : 5) && !fautes.length, fautes.join(' | ').slice(0, 600));
           const dv = await dessinB(pg);
           verif(`barres ${cfg} · ${fmt} : le dessin est visible à sa taille (${tel ? '300 px de large au moins au téléphone' : '400 × 250 au moins'}), dans l'écran, chacun de ses textes dans le dessin et aucun sur un autre`,
             !!dv && dv.dedans && !dv.hors.length && !dv.dessus.length && (tel ? dv.l >= 300 : dv.l >= 400 && dv.h >= 250), JSON.stringify({ ...dv, textes: dv ? dv.textes.length : 0 }).slice(0, 400));
+          if (cfg === 'console_v') {
+            // (DH2, K7.1) l'en-tête du dessin, VU (checkVisibility ; au téléphone, l'onglet « dessin » est ouvert) : la bande des deux
+            // efforts dit les extrêmes exacts, et le dessin les écrit — rouge sur l'ancien texte (« 22,7 » ; « 5,4 » à la ligne de V)
+            const ent = await pg.evaluate((VIS) => [...document.querySelectorAll('#stage .view.on .et-eff > span')].filter((x) => x.checkVisibility(VIS))
+              .map((x) => x.textContent.replace(/\s+/g, '')), VIS);
+            verif(`barres console_v · ${fmt} : l'en-tête du dessin porte les extrêmes EXACTS, vus — « M Ed 22,8 kN·m » (1,35 × 12 288/729, en x = 4/9 m) et « V Ed 9,6 kN » (le sommet de V, 1,35 × 64/9, en x = 20/9 m) ; le dessin écrit 22,8 et −9,6`,
+              ent.join(' ') === 'MEd22,8kN·m VEd9,6kN' && !!dv && dv.textes.includes('22,8') && dv.textes.includes('−9,6') && !dv.textes.includes('22,7'),
+              JSON.stringify({ ent, textes: dv ? dv.textes : null }).slice(0, 400));
+          }
           // (mise à jour 1, étape 2) la vue « Contraintes », là où une vérification rend sa section : le dessin vu comme l'œil le voit — à sa
           // taille, dans l'écran, chacun de ses textes dans le dessin et aucun sur un autre ; puis la vue d'avant est rendue
           const vueC = await pg.$('#vues [data-vue="contraintes"]');
@@ -5057,6 +5203,50 @@ const principal = async () => {
           verif(`barres ${cfg} · ${fmt} : ${pfT ? `la flèche de service au pied — « ${pfT.replace(/[\u00a0\u202f]/g, ' ')} », le texte du témoin — visible, sur une ligne, non coupée (ni par un parent), non recouverte, dans la colonne des résultats ; ni la page ni le panneau ne débordent` : 'aucune flèche de service au pied (le témoin n\'en a pas)'}`,
             piedJuste(pf, pfT), JSON.stringify(pf));
           if (pf) { const el_ = await pg.$('#resultat .pinfos.pf-fleche'); if (el_) await el_.screenshot({ path: path.join(OUT, `site_barres_${cfg}_${fmt}_fleche.png`) }); }
+          if (cfg === 'bienc8') {
+            // (DH2, K7.1) le pied de la bi-encastrée, écrit en toutes lettres (le témoin suit le moteur ; ce contrôle-ci garde le
+            // nombre exact) : 7,85 mm, L/1 018,5 — rouge sur l'ancien texte « 7,8 mm · L/1 020 »
+            verif(`barres bienc8 · ${fmt} : la flèche de service au pied est la flèche EXACTE, vue — « 7,9 mm · L/1 019 » (7,85 mm, L/1 018,5)`,
+              !!pf && pf.vu && pf.encre && pf.texte.replace(/[\u00a0\u202f]/g, ' ') === '7,9 mm · L/1 019', JSON.stringify(pf));
+          }
+          if (cfg === 'console_v') {
+            // (DH2, K7.1) la ligne de l'effort tranchant de l'Eurocode 3, VUE (au téléphone, l'onglet « résultat » est ouvert) : elle lit
+            // le sommet de V et dit où — rouge sur l'ancien texte (« V z,Ed 5,4 … x = 0,00 m »)
+            const lv = await pg.evaluate((VIS) => [...document.querySelectorAll('#resultat .el.vc')].filter((x) => x.checkVisibility(VIS) && /^\s*Effort tranchant/.test(x.textContent))
+              .map((x) => x.textContent.replace(/\s+/g, ' ').trim()), VIS);
+            verif(`barres console_v · ${fmt} : la ligne de l'effort tranchant lit le SOMMET de V, vue — « V z,Ed 9,6 ≤ V pl,z,Rd … kN · x = 2,22 m »`,
+              lv.length === 1 && /V ?z,Ed ?9,6 ?≤ ?V ?pl,z,Rd ?[\d ,]+ ?kN · x = 2,22 m$/.test(lv[0]), JSON.stringify(lv));
+          }
+          if (cfg === 'saut') {
+            // (DH2, K7.3) le cas du saut, VU (au téléphone, l'onglet « résultat » est ouvert) : la ligne « Déversement » de la carte ELS
+            // dit 42 % en x = 3,00 m ; sa fenêtre, η = 42,4 % et λ e,d sur L_d = 300 cm ; « Tout le calcul » de la méthode ELS écrit
+            // « L d = 3,00 m » — le L_d de l'intervalle 0–3 m de la semelle haute, que le moteur nomme. Rouge sur l'ancien : 61 %,
+            // x = 2,87 m, η = 61,3 %, 600 cm, « L d = 6,00 m »
+            const SEL_DEV = '#resultat .et-bloc .el.vc[data-calcul="h-H-DEV"]';
+            const lDev = await pg.evaluate(([sel, VIS]) => { const x = document.querySelector(sel); return x && x.checkVisibility(VIS) ? x.textContent.replace(/\s+/g, ' ').trim() : null; }, [SEL_DEV, VIS]);
+            await pg.click(SEL_DEV);
+            await pg.waitForSelector('.flyout.on.calcul', { timeout: 10000 }).catch(() => {});
+            await pg.waitForTimeout(250);
+            const fen = () => pg.evaluate((VIS) => { const x = document.querySelector('.flyout.on.calcul'); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
+              return { texte: x.textContent.replace(/\s+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 }; }, VIS);
+            const fDev = await fen();
+            await pg.screenshot({ path: path.join(OUT, `site_barres_saut_${fmt}_deversement.png`) });
+            await pg.keyboard.press('Escape');
+            await pg.waitForTimeout(150);
+            await pg.evaluate(() => { const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => ((x.querySelector('.et-bloc-t .n') || {}).textContent || '').trim() === 'ELS');
+              const t = bl && bl.querySelector('.et-tout[data-calcul]'); if (t) t.setAttribute('data-saut-tout', '1'); });
+            await pg.click('#resultat [data-saut-tout]');
+            await pg.waitForSelector('.flyout.on.calcul', { timeout: 10000 }).catch(() => {});
+            await pg.waitForTimeout(250);
+            const fTout = await fen();
+            await pg.screenshot({ path: path.join(OUT, `site_barres_saut_${fmt}_tout_le_calcul.png`) });
+            await pg.keyboard.press('Escape');
+            await pg.waitForTimeout(150);
+            verif(`barres saut · ${fmt} : la méthode ELS au cas du saut (12,6 kN au bout), VUE — « Déversement 42 % … x = 3,00 m » ; sa fenêtre, η = 42,4 % et λ e,d sur L d = 300 cm ; « Tout le calcul », « L d = 3,00 m » (l'intervalle 0–3 m de la semelle haute ; avant : 61 %, L d = 6,00 m)`,
+              !!lDev && /^Déversement\s?42\s?%/.test(lDev) && /x = 3,00 m$/.test(lDev) && !!fDev && fDev.dedans && /=\s?42,4\s?%/.test(fDev.texte)
+              && /3,9 × √\(300 × 30 \//.test(fDev.texte) && !/61,3\s?%/.test(fDev.texte) && !!fTout && fTout.dedans && /L\s?d = 3,00 m, C\s?d = 1/.test(fTout.texte)
+              && !/L\s?d = 6,00 m/.test(fTout.texte), JSON.stringify({ lDev, fDev: fDev && { ...fDev, texte: fDev.texte.slice(0, 400) }, fTout: fTout && { ...fTout, texte: fTout.texte.slice(0, 400) } }));
+          }
           // (lot C, C6) le PRS aux bords non saisis : la méthode ELS « Bloqué », sa puce jamais verte ; l'Eurocode 3 a son taux
           verif(`barres ${cfg} · ${fmt} : une carte par méthode, ${cfg === 'prs' ? 'la méthode ELS « Bloqué » (non verte : bords non saisis), l\'Eurocode 3 avec son taux' : 'chacune avec son taux'}`,
             cfg === 'prs' ? vr.length === 2 && /Bloqué/.test(vr[0].texte) && !['p', 'f'].includes(vr[0].niveau) && vr[1].taux > 0 : vr.length === 2 && vr.every((x) => x.taux > 0),
@@ -5076,6 +5266,13 @@ const principal = async () => {
             debord: [new RegExp(`^Appui A.*décision impossible : ${AME_NEUVE_MANQUE}`)],
             continue_inegale: [new RegExp(`^Appui B.*décision impossible : ${AME_NEUVE_MANQUE}`),
               new RegExp(`^Charge à 7,50 m.*décision impossible : ${AME_NEUVE_MANQUE} ; ${AME_SANS_MAINTIEN}`), /^Appui C.*décision impossible : s[_\s]?s et c à saisir/],
+            // (DH2, K7.1) la console : rien à demander ; la bi-encastrée : la charge de 50 kN à 4,21 m, sans maintien
+            console_v: null,
+            // (DH2, K5.1) s_s = 200,5 et c = 20,5 mm : les deux appuis tiennent sans raidisseur, rien à demander
+            saisie_ss: null,
+            bienc8: [new RegExp(`^Charge à 4,21 m.*${AME_SANS_MAINTIEN} ; ajouter un maintien \\(À VÉRIFIER\\)`)],
+            // (DH2, K7.3) le cas du saut : la charge au bout du débord, ses deux semelles sans maintien
+            saut: [/^Charge à 6,30 m.*semelles haute et basse sans maintien \(EN 1993-1-5, 6\.1\(1\)\) ; ajouter un maintien \(À VÉRIFIER\)/],
           }[cfg];
           const a = await pg.evaluate((VIS) => { const bande = document.querySelector('#resultat .pf-vame'); const raid = document.querySelector('#resultat .pf-raid');
             const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => /Âme et raidisseurs/.test((x.querySelector('.et-bloc-t .n') || {}).textContent || ''));
@@ -10467,6 +10664,43 @@ const principal = async () => {
       verif(`bibliothèque autres ${nomF} · une ancienne adresse de calcul (?rubrique=poutres&modele=continue&nt=2) ouvre Calculer : l'onglet allumé, les résultats, M_B = −45,00 kN·m dans la bande`,
         q.vue === 'calculer' && (await g.locator('.bib-barre .rdm-vues button.on').getAttribute('data-valeur')) === 'calculer'
         && await g.locator('#bib-tableau .rdm-res').isVisible() && /−45,00/.test(await g.locator('.bib-val').textContent()), JSON.stringify(q));
+      // ---- (DH2, K6.1, 16/12/2026) LE RAPPORT DE FLÈCHE aux quatre formats, lu comme l'œil le voit : la ligne « f_max » du tableau
+      // des résultats et la phrase de la bande, VUES (checkVisibility), dans l'écran, non coupées. Une écriture pour tout le site
+      // (api_web/fleche.py) : « L/n », puis « , L = base » quand L n'est pas la portée unique. La continue 8 + 2 m (q = 30 kN/m sur
+      // la travée 2, E·I = 2 100 kN·m²) écrit le PLUS PETIT L_i/|f_i|, L/763 : la travée L2 gouverne, SA flèche et SON x entre
+      // parenthèses, la ligne gardant la plus grande flèche et son x (avant : « L/1 364 », la plus grande travée rapportée à la plus
+      // grande flèche — NON CONSERVATIF) ; la console de 2 m (P = 10 kN au bout) écrit sa base (avant : « 2L/315 »). Les adresses
+      // sont LUES dans tests/donnees/barre_extremes_exacts.json (les « params » de bibliotheque/continue82 et bibliotheque/console2,
+      // ceux de la garde et de tests/test_api_web_ecritures.py) : une source, pas de copie.
+      const CAS_BIB = JSON.parse(require('fs').readFileSync(path.join(__dirname, '..', '..', 'tests', 'donnees', 'barre_extremes_exacts.json'), 'utf8')).cas;
+      const adresseBib = (cas) => Object.entries(CAS_BIB[`bibliotheque/${cas}`].params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+      const FLECHES_BIB = [
+        ['continue82', '−5,87 mm', 'x = 4,62 m · L/763, L = L2 = 2,00 m (2,62 mm en x = 9,02 m)', '2 100,0', 'L/1 364'],
+        ['console2', '12,70 mm', 'x = 2,00 m · L/315, L = 2 × 2,00 m', '2 100,0', '2L/315'],
+      ];
+      for (const [cas, valeur, pos, ei, ancien] of FLECHES_BIB) {
+        await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&vue=calculer&${adresseBib(cas)}`);
+        await attendreAutres(g);
+        const fl = await g.evaluate(() => {
+          const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+          const net = (e) => (e ? e.textContent : '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+          const dans = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= -0.5 && r.right <= innerWidth + 0.5; };
+          const coupe = (e) => e.scrollWidth > e.clientWidth + 1;
+          const tr = [...document.querySelectorAll('#bib-tableau .rdm-res tr')].find((x) => net(x.querySelector('td.nm')) === 'flèche');
+          const v = tr && tr.querySelector('td.v'), p = tr && tr.querySelector('td.p');
+          const phr = document.querySelector('#bib-bande .bib-phr'), val = document.querySelector('#bib-bande .bib-val');
+          return { ligne: !!tr && vis(tr) && vis(v) && vis(p), valeur: net(v), pos: net(p), dansLigne: !!p && dans(p) && dans(v), coupeLigne: !!p && (coupe(p) || coupe(v)),
+            bande: vis(phr) && vis(val), phrase: net(phr), val: net(val).replace(/\s/g, ''), dansBande: !!phr && dans(phr), coupeBande: !!phr && coupe(phr) };
+        });
+        verif(`bibliothèque autres ${nomF} · flèche ${cas} : la ligne « f_max » et la bande, VUES, dans l'écran, non coupées — « ${valeur} · ${pos} » (avant : « ${ancien} »)`,
+          fl.ligne && fl.bande && fl.valeur === valeur && fl.pos === pos && fl.dansLigne && !fl.coupeLigne && fl.val === valeur.replace(/\s/g, '')
+          && fl.phrase === `en ${pos} · E·I = ${ei} kN·m²` && fl.dansBande && !fl.coupeBande && !fl.pos.includes(ancien) && !fl.phrase.includes(ancien),
+          JSON.stringify(fl));
+        await g.locator('#bib-tableau .rdm-res tr', { hasText: 'flèche' }).first().scrollIntoViewIfNeeded();
+        await g.screenshot({ path: path.join(OUT, `site_bib_autres_fleche_${cas}_${nomF}.png`) });
+        await g.locator('#bib-tableau .rdm-res').screenshot({ path: path.join(OUT, `site_bib_autres_fleche_${cas}_${nomF}_resultats.png`) });
+        await g.locator('#bib-bande').screenshot({ path: path.join(OUT, `site_bib_autres_fleche_${cas}_${nomF}_bande.png`) });
+      }
       // l'IMPRESSION d'une fiche, sans rien saisir (une page neuve : l'adresse de la fiche seule)
       await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&fiche=appuis_P`);
       await attendreAutres(g);

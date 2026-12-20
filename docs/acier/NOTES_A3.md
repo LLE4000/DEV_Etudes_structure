@@ -7,7 +7,7 @@ Le gabarit des notes acier vit dans `acier/note_a3/` (un kit, une source ; il n'
 (`docs/assemblages/ASSEMBLAGES_MOTEUR.md`, « Lot du 12/12/2026 ») ; ce document dit comment s'en servir.
 
 **En ligne** : 14/12/2026 : NA3, NA4 et NA5 en ligne (adf7d2e) ; NA6 en ligne le 14/12/2026 à 19:22 (01d0cac) ; NA7 en
-ligne le 15/12/2026 à 11:54 (2c45099). NA8 part de cette version.
+ligne le 15/12/2026 à 11:54 (2c45099) ; NA8 en ligne le 15/12/2026 à 19:53 (a35bd02).
 
 ## Ce que la note est (et ne négocie pas)
 
@@ -39,8 +39,8 @@ ligne le 15/12/2026 à 11:54 (2c45099). NA8 part de cette version.
 |---|---|
 | `feuille.py` | le papier, les marges, les colonnes ; (NA5 2/4) `Ecriture` : la toile sur laquelle le kit écrit, chaque texte écrit, mesuré, replié ou raccourci avec les unités de l'A3 (`developpement.unites`) — la page de calcul, la garde, le récapitulatif |
 | `page.py` | la description d'une page : `Page`, `Bloc` (un chapitre ; `verdict` faux : une vérification que le moteur donne en information, son taux en gris et « hors verdict » à la place de OK / NON OK — ou `mot`, le mot de l'écran : « bloqué », « non couvert », « hors domaine »), `Ligne`, `Sens`, `Tableau`, `Limites`, `Groupe`, `Vue` ; (NA5) `TableauCalcul` (`Colonne`, `Rangee`) et `Figure` (la carte des cornières, les contraintes dans la section du choix de profilé ; NA5 4/4 : `flottante`, un dessin qui peut suivre son chapitre) |
-| `tableau_calcul.py` | (NA5) le TABLEAU DE CALCUL : une ligne par coupe, une colonne par grandeur, la FORMULE dans l'en-tête (trois bandes alignées : symbole, formule repliée à ses espaces si le tableau ne tiendrait pas, unité), les cases alignées à droite, le taux et le verdict de chaque ligne ; relevé `tableaux_imprimes` |
-| `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) ; une unité plus large que sa colonne (« kg/(mm·cm) », « N·mm/mm ») pousse le résultat à gauche, rien ne sort de la colonne (`_x_resultats`, NA4 4/7) ; (NA5) une `Figure` dans une colonne de calcul, à sa largeur, son texte à 7 pt (`dessins.tailler`), relevé `figures_posees` ; (NA5 4/4) un chapitre qui ne tient pas avec son dessin `flottante` mais tiendrait sans lui est posé entier sans le dessin, qui ouvre la colonne suivante sous sa légende « <titre> (§ n) » (`_sans_dessin`, `_figure_suite`) ; (NA7) le resserrement juste de ce qu'il faut : le plus grand air de `AIRS` (0,9 … 0,2, au dixième : `PAS_AIR`) qui retire la page légère, par dichotomie (`_resserrer`) ; une ligne de fin du récapitulatif ne coupe pas un groupe insécable (`INSECABLE`), sauf s'il est plus large qu'elle (`_replier_fin`) |
+| `tableau_calcul.py` | (NA5) le TABLEAU DE CALCUL : une ligne par coupe, une colonne par grandeur, la FORMULE dans l'en-tête (trois bandes alignées : symbole, formule repliée aux seules espaces que LA règle des coupures permet si le tableau ne tiendrait pas, `ndc_pdf/coupures.py`, unité), les cases alignées à droite, le taux et le verdict de chaque ligne ; relevé `tableaux_imprimes` |
+| `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) ; une unité plus large que sa colonne (« kg/(mm·cm) », « N·mm/mm ») pousse le résultat à gauche, rien ne sort de la colonne (`_x_resultats`, NA4 4/7) ; (NA5) une `Figure` dans une colonne de calcul, à sa largeur, son texte à 7 pt (`dessins.tailler`), relevé `figures_posees` ; (NA5 4/4) un chapitre qui ne tient pas avec son dessin `flottante` mais tiendrait sans lui est posé entier sans le dessin, qui ouvre la colonne suivante sous sa légende « <titre> (§ n) » (`_sans_dessin`, `_figure_suite`) ; (NA7) le resserrement juste de ce qu'il faut : le plus grand air de `AIRS` (0,9 … 0,2, au dixième : `PAS_AIR`) qui retire la page légère, par dichotomie (`_resserrer`) ; une ligne de fin du récapitulatif ne coupe pas un groupe insécable (`INSECABLE`), sauf s'il est plus large qu'elle — depuis le lot DH (étape 3), par LA règle des coupures du kit (`ndc_pdf/coupures.py`, `Doc.wrap`), qui remplace `_replier_fin` |
 | `dessins.py` | la colonne du dessin (taille des vues, texte à 7 pt ; une vue qui n'atteint pas 7 pt garde son plus grand dessin lisible à `T_LISIBLE` = 6,2 pt) et le contrat `Dessinateur` |
 | `composer.py` | lignes, limites, tableaux, numérotation, renvois, récapitulatif, casse d'un symbole, signe moins |
 | `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes` (un facteur d'unités « /1e5 », « *1e3 » d'un gabarit quitte la forme littérale et s'écrit « 10⁵ », « 10³ » dans les valeurs ; « pi**2 » s'écrit « π² »), `unite` et `unites` (LA règle des unités de l'A3, `UNITES_A3` : N/mm², et depuis le 13/12/2026 les moments en « kNm ») ; un `Taux` qui porte `ecrire()` s'écrit par la règle de SON écran (les soudures : `affichage.taux_texte`, deux décimales près de 100 %) |
@@ -167,7 +167,7 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
    (NA5) » ci-dessous ; la flèche d'une barre est tranchée le 14/12/2026 : « Lot du 14/12/2026 (NA6) » ; la mise en page
    resserrée est exécutée au plus près le 14/12/2026 : « Lot du 14/12/2026 (NA7) » ; le L de la flèche d'une console ou
    d'un débord est tranché les 14/12 et 15/12/2026 : « Lot du 15/12/2026 (NA8) » ; le blanc qui grandit au milieu de
-   7 notes est tranché le 15/12/2026 : « Garder ainsi ») :
+   7 notes et la page légère de NA8 sont tranchés le 15/12/2026 : « Garder ainsi ») :
    - le taux des soudures près de 100 % : deux décimales, la règle de leur écran (« 99,96 % »), quand les autres notes en
      écrivent une ;
    - les termes sous 0,1 écrits à trois chiffres significatifs (« 0,0761 ») : juste à l'arrondi d'affichage près (la
@@ -201,13 +201,14 @@ trouvé. Aucun résultat de calcul ne change : les taux sont identiques au bit p
      6 + 3 m aux quatre cas de 12 caractères, imprimée « Eurocode 3 » seul, sans les taux, passe de 2 à 3 pages — sa
      seconde page de calcul ne porte que le récapitulatif et la conclusion (0,34 colonne), et même l'air le plus serré ne
      la retire pas (« Lot du 15/12/2026 (NA8) », ce que la ligne déplace). La même barre avec les taux en avait déjà deux
-     à 2c45099 (la dernière : 0,37 colonne). Garder (la règle du kit), ou l'éviter — rien ne l'évite par les espaces
-     seuls ;
+     à 2c45099 (la dernière : 0,37 colonne). **Tranché** le 15/12/2026 par le propriétaire : « Garder ainsi ». Le cas
+     est rare (2 notes sur 324 essayées) et la page reste lisible. La règle du kit ne change pas ;
    - (NA8, relecture) la grille de la flèche de service sous-estime |f| d'environ 0,2 % au plus : le dernier chiffre de
      L/… peut dépasser d'une ou deux unités (`docs/acier/BARRES_ACIER.md`, « La flèche de service, zone par zone ») ;
      garder, ou affiner le maximum entre les points de la grille (des octets publiés changent) ;
    - (NA8, relecture) l'extrême de la règle acceptée le 15/12/2026 : un débord de moins de 1 cm prend la ligne avec
-     « 0,0 mm · L/374, L = 2 × 0,001 m » (1 mm), et son abscisse, écrite au centimètre, tombe sur l'appui (« x = 6,00 m »).
+     « 0,0 mm · L/374, L = 2 × 0,001 m » (1 mm), et son abscisse est le bout du débord (« x = 6,001 m » depuis le lot DH,
+     K5.2 ; au centimètre avant, elle tombait sur l'appui, « x = 6,00 m »).
 5. **Code mort** (gardé jusqu'à la validation en ligne) : celui listé au « Branchement » ; ce lot n'en ajoute pas et
    retire un import que plus rien n'utilisait (`Sub` dans `acier/soudures/developpement.py`).
 6. **Décision du propriétaire (13/12/2026, « Non, pas pour le moment »)** : les notes béton et bois (la planche du kit
@@ -385,8 +386,8 @@ console comprimée K1 (deux pages à l'air 1 : elle n'est pas resserrée) finiss
 seul dessous ; elle finit sur « … flexion composée · », puis « G + Q ». Les 14 documents des suites qui coupaient un nom
 (« G + » / « Q », « 1,35·G + » / « 1,5·Q », « Poids » / « propre + E ») le gardent entier. L'abscisse de la flèche aussi
 (relecture du lot) : « x = 3,00 m » ne se coupe plus en « x = » / « 3,00 m » ni en « x » / « = 3,00 m » (des barres aux
-noms de cas longs) ; la ligne ne se replie plus qu'après la virgule. Le kit (`mise_en_page._replier_fin`) ne coupe un
-groupe insécable que s'il est plus large que la ligne entière (une combinaison de six cas aux noms de douze lettres), pour
+noms de cas longs) ; la ligne ne se replie plus qu'après la virgule. Le kit (`mise_en_page._replier_fin` ; depuis le lot DH, étape 3, le repli de secours de LA règle des coupures,
+`ndc_pdf/coupures.py`) ne coupe un groupe insécable que s'il est plus large que la ligne entière (une combinaison de six cas aux noms de douze lettres), pour
 qu'il ne sorte pas de sa colonne ; sans un tel groupe, la ligne se replie exactement comme avant. Dans le PDF,
 l'insécable s'écrit comme l'espace : une ligne qui n'était pas coupée garde ses octets. Relevé dans les autres notes :
 aucun nom de combinaison coupé (cornières : 1 000 libellés « charge à X ± …, ancrage à Y ± … » ; éclisses : 100 noms ; les
@@ -467,14 +468,21 @@ aux mêmes octets (`profil_mots.rapport_fleche` ; relecture du lot : à 320 px d
 Exemples (écran ; la note met le même texte entre parenthèses) : la barre neuve « 10,0 mm · L/599 » (inchangée) ; la
 console K1 « 6,0 mm · L/998, L = 2 × 3,00 m » ; D1 (6 m + débord droit de 2 m) « 10,5 mm · L/383, L = 2 × 2,00 m » (avant :
 L/574) ; DG (débord gauche de 1,50 m) « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : 10,0 mm · L/602) ; CIP (continue 6 + 3 m,
-120 kN à 7,50 m) « 2,6 mm · L/1 135, L = L2 = 3,00 m » (avant : 2,9 mm · L/2 052) ; D1q (le débord chargé jusqu'au bout,
+120 kN à 7,50 m) « 2,6 mm · L/1 134, L = L2 = 3,00 m » (avant : 2,9 mm · L/2 052 ; « L/1 135 » tant que la flèche était
+lue sur une grille — lot DH, K7.1, 16/12/2026 : elle est exacte) ; D1q (le débord chargé jusqu'au bout,
 la travée gouverne) « 7,4 mm · L/814, L = 6,00 m ».
 
-*Où* : `acier/barre/moteur.py` (`_zones`, `_zone_de`, `_travee_de`, `_fleche_retenue`, `FACTEUR_BOUT_LIBRE`,
-`EGALITE_FLECHE`) ; `api_web/profil_mots.py` (`longueur_base`, `base_fleche`, `rapport_fleche` — compté dans la seule
-empreinte « profil ») ; `api_web/profil_resultat.py` (`pied`) ; `api_web/note_profil_page.py` (`fleche` ; la copie
+*Où* : `acier/barre/moteur.py` (`_zones`, `_travee_de`, `_fleche_retenue`, `EGALITE_FLECHE` ; `FACTEUR_BOUT_LIBRE`, importé de
+`rdm/poutres.py`, sa source unique — lot DH, K6.0 ; la plus grande flèche de chaque zone, exacte : `rdm/poutres.Recherche`,
+K7.1) ; `api_web/profil_mots.py` (`longueur_base`, `base_fleche`, `rapport_fleche` — compté dans la seule empreinte
+« profil ») ; `api_web/profil_resultat.py` (`pied`) ; `api_web/note_profil_page.py` (`fleche` ; la copie
 nommée `DECIMALES_FLECHE["rapport"]` disparaît : « L/… » vient de `rapport_fleche`). L'empreinte « profil » change : le
 choix de profilé perd sa pastille « Vérifié » (accepté par le propriétaire) ; les dix-neuf autres ne changent pas.
+*Depuis le lot DH (16/12/2026)* : `longueur_base`, `base_fleche` et `rapport_fleche` vivent dans `api_web/fleche.py`,
+l'écriture unique du rapport pour tout le site (le choix de profilé, la bibliothèque « Autres », le bois), aux mêmes
+octets sauf un très grand rapport, « L/> 100 000 » ; `profil_mots` n'en garde que les enveloppes, et la longueur de la
+base est écrite par la règle de saisie, `C.saisie(x, 2, 3)` (`docs/site/MODULES_SITE.md` § 4 bis,
+`docs/site/BIBLIOTHEQUE_AUTRES.md` § 10).
 *Preuve* : `tests/test_barre_moteur.py` § 11 (contre l'oracle `outils/oracle_fleche_zones.py`, figé dans
 `tests/ref_fleche_zones.json` : 35 barres, ses deux empreintes recalculées, la précision que son en-tête annonce
 confrontée à ses sorties ; la règle de choix sur des lectures fabriquées, deux zones de L_ref différentes comprises ; la
@@ -493,11 +501,11 @@ pas ; dans 26 notes, toutes aux noms de cas longs (quatre cas de 12 caractères 
 CI « Eurocode 3 » sans les taux × 2), la base fait passer la ligne d'une à deux lignes (repliée après « sous » ou après
 une virgule) et la fin du récapitulatif descend d'une ligne ; deux de ces notes gagnent une page : la continue 6 + 3 m
 (LG1C), telle quelle et en IPE 330, imprimée « Eurocode 3 » sans les taux (2 → 3 pages) — sa seconde page de calcul ne
-porte que le récapitulatif et
-la conclusion, et même l'air le plus serré (`AIR_SERRE`) ne la retire pas : le kit garde l'air 1 (sa règle, NA7). La
-décision 3 du 12/12/2026 (aucune page de calcul ne porte que quelques lignes) ne s'y tient pas par les espaces seuls :
-à trancher (point 4 ci-dessus). La même barre avec les taux avait déjà, à 2c45099, deux pages de calcul et une dernière
-page de 0,37 colonne. Les 76 cas mesurés à la réalisation ne changeaient pas de page (ses barres aux noms longs n'y
+porte que le récapitulatif et la conclusion, et même l'air le plus serré (`AIR_SERRE`) ne la retire pas : le kit garde
+l'air 1 (sa règle, NA7). La décision 3 du 12/12/2026 (aucune page de calcul ne porte que quelques lignes) ne s'y tient
+pas par les espaces seuls. **Tranché** le 15/12/2026 par le propriétaire : « Garder ainsi » (point 4 ci-dessus). La
+même barre avec les taux avait déjà, à 2c45099, deux pages de calcul et une dernière page de 0,37 colonne. Les 76 cas
+mesurés à la réalisation ne changeaient pas de page (ses barres aux noms longs n'y
 étaient imprimées qu'en « deux méthodes ») : « aucune page ne change » ne valait que pour eux. Preuve :
 `tests/test_note_profil.py` § 10 fige LG1C comme changement connu (sa mutation, la base non écrite, la rend à une page de
 calcul et rougit).
@@ -505,7 +513,8 @@ calcul et rougit).
 **La relecture du lot** (deux relecteurs indépendants, 15/12/2026, « le calcul » et « l'œil ») : huit constats, deux
 majeurs, aucune erreur de calcul (57 barres recalculées en nombres rationnels exacts et 120 tirées au hasard : la zone,
 la combinaison, le signe, L_ref et la base sont justes partout) ; tous reproduits :
-(1) la page légère de LG1C (majeur) : mesurée, écrite ci-dessus, figée dans § 10 et portée au propriétaire ; (2) le
+(1) la page légère de LG1C (majeur) : mesurée, écrite ci-dessus, figée dans § 10 et portée au propriétaire, qui l'a
+gardée le 15/12/2026 (« Garder ainsi ») ; (2) le
 contrôle du pied dans le harnais (majeur) ne voyait ni un pied coupé par un parent, ni recouvert, ni transparent, ni —
 au PC et à la tablette — sorti de sa colonne, ramené par le défilement horizontal du panneau : la mesure ne défile plus
 qu'à la verticale et lit chaque garantie (bloc `<pied-na8>`), chacune a sa mutation, rouge aux trois formats ; (3) à
@@ -523,6 +532,151 @@ conséquence acceptée) et figé à l'écran (§ 24).
 « 2L/315 » (`docs/site/BIBLIOTHEQUE_AUTRES.md`, PBA-02), le choix de profilé « L/…, L = 2 × … » : deux notations
 coexistent sur le site ; à 320 px de large (hors des trois formats du bureau), le pied se replie désormais après la
 virgule de « L/… » (« 6,0 mm · L/998, » / « L = 2 × 3,00 m ») et son libellé « Flèche de service » aussi.
+
+## Lot du 18/12/2026 (lot DH, étape 3) : LA règle des coupures de ligne, les troncatures repliées
+
+**Le défaut** (le propriétaire, 15/12/2026) : une valeur coupée de son égalité en fin de ligne — « Mj,Rd = » puis
+« 241,3 kNm » sur la ligne suivante (la note des éclisses). La même erreur dans toutes les notes : « Fz = » / « 25,00 kN »,
+« 73,2 » / « cm », « selon EN » / « 1993-1-8 », « § » / « 29) », « = 2 » / « 560,0 kN »… Chaque repli du kit coupait à la
+dernière espace qui tenait ; d'autres textes, trop longs pour leur case, perdaient leur fin sous « … ».
+
+**LA règle, écrite une fois** : `ndc_pdf/coupures.py` dit où une ligne peut finir. On ne coupe jamais à une espace
+ordinaire : après « = » devant une valeur ; après une relation (≤ ≥ < > ≈ ≠ →, qui ouvre la ligne suivante) ; avant
+« = » ; entre un nombre et son mot (unité ou chose comptée) ; entre une désignation et son numéro (un sigle, élidé ou non,
+« § », et une liste fermée assumée : `DESIGNATIONS`) ; dans le trait d'union d'une référence ; avant « ; : ? ! » , ) ] » ;
+après « ( [ « » ; avant « · » posé entre deux espaces ; dans les milliers d'un nombre (« 2 » / « 560,0 kN ») ; entre un
+signe seul et son nombre. Toute autre coupure est permise. Un groupe que rien ne permet de couper et plus large que la
+ligne passe par UN repli de secours : devant un « = », sinon à la dernière espace qui tient, sinon, en dernier recours, à
+une insécable — jamais dans un mot. Elle remplace `mise_en_page._replier_fin` (NA7) : les lignes de fin du
+récapitulatif passent par `Doc.wrap`, comme le reste.
+
+**Le dernier cran du repli de secours** (décision du bureau du 18/12/2026 : une note ne doit jamais être refusée parce
+qu'une formule ne tient pas dans sa colonne). Un poteau en flexion déviée (Mz,Ed et Vy,Ed saisis) faisait REFUSER sa note
+(« ne tient pas dans sa mise en page ») : deux formules d'un seul tenant, sans espace, « bLT = 0,5·aLT·λ̄0²·My,Ed/
+(χLT·Mpl,y,Rd)·Mz,Ed/Mpl,z,Rd » et « dLT = …·Mz,Ed/(Cmz·Mpl,z,Rd) », dépassaient leur colonne de 7 et 20 pt. Une telle
+formule se coupe désormais après un signe de produit (« · », « × ») du niveau de parenthèses le plus bas, puis, à défaut,
+après « / » ; le niveau suivant seulement si aucun signe du niveau plus bas ne laisse une tête qui tient ; jamais dans un
+nom (« Mpl,y,Rd » reste entier) ; le signe à la place que dit la fonction de repli (`Doc.wrap` : il finit la ligne ;
+`riche.envelopper` : il ouvre la suivante), la tête finit SA ligne et se relit collée à la suite. Une ligne qui tient ne
+passe jamais par ce cran : rien d'autre ne change (mesuré sur les 2 866 documents du corpus figé des notes : aucun texte
+ne dépassait sa ligne après le repli de secours, aucune note n'était refusée pour sa mise en page — les 27 refus du
+corpus sont des saisies invalides voulues par les suites).
+
+**Qui l'appelle** : chaque repli du kit — `Doc.wrap` (notes A3, notes du kit), `riche.envelopper` (texte riche),
+`tableau_calcul._couper` (la formule repliée d'un en-tête de tableau A3). Les substitutions de `riche.formule_calee`
+gardent leur méthode : des lignes de suite qui commencent par « = » (décision du bureau du 17/12/2026).
+
+**La place de ×, + et − se décide par la FONCTION de repli, pas par la matière** (décision du bureau du 17/12/2026) :
+`Doc.wrap` et les tableaux A3 laissent le signe en FIN de ligne ; `riche.envelopper` le met en TÊTE de la ligne
+suivante ; `formule_calee` aussi (ses lignes de suite). Deux notes où matière et fonction diffèrent : le **garde-corps**
+(une note acier, écrite en texte riche : le signe ouvre la ligne suivante) et le **plancher** (une note béton, écrite par
+`Doc.wrap` : le signe finit la ligne).
+
+**Les troncatures** (décisions du bureau du 17/12/2026) : un texte que le site compose ne prend plus jamais « … » — il
+se replie chez celui qui le pose. `Doc.fit` et `riche.ajuster` restent, réservés à l'exception nommée : un champ LIBRE
+d'identification (projet, partie, chantier, nom du cas) abrégé dans un cartouche, chacun de ses champs écrit en entier en
+page 1. Chaque appel qui peut tronquer est recensé, fichier par fichier, par un cliquet (`tests/test_troncatures.py` :
+la liste ne fait que rétrécir). Les libellés clé/valeur du kit (`kit.kv_rows`) : entiers, au plus près de leur valeur,
+sinon sur leur propre ligne, au-dessus.
+
+*Où* : `ndc_pdf/coupures.py` ; `ndc_pdf/kit.py` (`Doc.wrap`, `fit`, `kv_rows`) ; `ndc_pdf/riche.py` (`envelopper`) ;
+`acier/note_a3/tableau_calcul.py` (`_couper`) ; `acier/note_a3/mise_en_page.py` (les lignes de fin du récapitulatif).
+*Preuves* : `tests/test_coupures.py` (la table des coupures, jouée contre la règle et contre le juge indépendant des
+gardes des notes, les désaccords voulus écrits un à un ; le repli de secours et son dernier cran — les deux formules du
+poteau en flexion déviée à la largeur réelle de leur colonne, le texte riche, « une ligne qui tient ne change pas » balayé
+de 60 à 420 pt, sa mutation ; « sans coupure interdite, comme avant » ; six mutations) ; `tests/test_note_a3.py` § 15 ;
+`tests/test_note_profil.py` § 12 (le poteau en flexion déviée : la note se fait, chaque texte dans son cadre ; le cran
+retiré, elle est refusée) ; `tests/test_troncatures.py` ; les gardes des notes (`tests/test_coupures_notes.py` : ses
+témoins, un par point d'écriture, et le plancher des coupures vues).
+
+## Lot du 18/12/2026 (lot DH, étape 3) : la note sans les taux d'une interaction
+
+**La décision** (décision du bureau du 16/12/2026, « somme sans sa valeur ») : dans la note sans les taux, une
+interaction écrit ses efforts et ses résistances, jamais le rapport — « 12,3/(1,4 × 45,2) + 8,1/37,6 ≤ 1 : OK ». La
+preuve se refait à la main ; le taux ne se lit plus d'un coup d'œil. Avant, la ligne de la somme finissait par sa valeur
+(« = 0,6938 »), la fin disait « sollicitant : Σ = 0,6938 · résistant : limite = 1 » et le récapitulatif « 0,6938 | 1 » :
+le taux, écrit en décimal.
+
+**Le mécanisme, dans le gabarit, OPTIONNEL par client** (un client qui ne marque rien est inchangé : les assemblages, la
+cornière et les soudures, à leur tour). Le contrat (`acier/note_a3/developpement.py`) laisse le client MARQUER :
+- `Developpement.interaction` (`Interaction(somme, limite, tient)`) : la somme (« Σ » ; « η2 + 0,8·η1 » pour (7.2)), sa
+  limite (« 1 » ; « 1,4 ») et la comparaison du MOTEUR (`tient` : sa comparaison Ed ≤ Rd, jamais une réévaluation de la
+  substitution imprimée — une somme de 1,0003 dont la substitution se relit 1,000 s'écrit « > 1 ») ;
+- `SubSomme` : la ligne de la somme garde formule et substitution, sa troisième colonne devient « ≤ 1 » (ou « > 1 ») ;
+  `seulement_sans` : une ligne que seule la note sans les taux écrit (la somme de (7.2), que la note avec les taux dit par
+  son taux) ;
+- `SubRapport` : un rapport qui n'est pas repris s'écrit sans sa valeur (formule et substitution) ;
+- `SubReprise` (et `Sub.sans`) : une formule qui REPREND un rapport l'écrit en QUOTIENT là où elle le reprend
+  (« MN,y,Rd = 151 × (1 − 400/1835)/(1 − 0,5 × 0,2316) » ; « Cyy = … × 400/(1835/1) − … ») — `sans_taux.en_quotient`,
+  parenthèses seulement quand l'ordre des opérations les demande ;
+- `Texte.sans` : ce qu'un texte devient sans les taux (« » : il est omis).
+La fin dit « Σ ≤ 1 : OK » (`sans_taux.fin_interaction`, le mot du moteur : OK, NON OK, bloqué…) ; le récapitulatif écrit
+« Σ » et « 1 » (« η2 + 0,8·η1 » et « 1,4 »). La note AVEC les taux ne change pas d'un caractère (mesuré sur les 185
+notes du choix de profilé du corpus figé, et les notes avec et sans les taux de la cornière et des soudures : PDF
+identiques à l'octet).
+
+**Le choix de profilé** (`acier/barre/developpement.py`) marque (6.61), (6.62), le critère élastique 6.2.1(5) (une
+somme de carrés avec un terme croisé : la ligne garde sa formule et sa substitution, « ≤ 1 »), E-NM (n = NEd/Npl,Rd,
+repris en quotient par MN,y,Rd), l'annexe A (npl, repris par Cyy, Czy et « (1 − n^1,7) » d'un tube), (7.2) (η2 et η1
+sans leur valeur, la ligne « η2 + 0,8·η1 = 119,6/322,2 + 0,8 × 46,32 × 10³/(388,7 × 235/1) ≤ 1,4 », la fin
+« η2 + 0,8·η1 ≤ 1,4 : OK ») et les renvois « η… = … (§ n) » (le quotient à la place de la valeur). Les messages du
+moteur qui portent un rapport sont NOMMÉS par le moteur (un champ, jamais un texte gratté) : une information
+(« η₁ plastique (classe 1, variante) : … », « Contrôle élastique (6.1) : … ») est omise de la note sans les taux ; une
+réserve (« n_pl avec γM0 … — à confirmer ») reste, sans ses valeurs. L'écran ne change pas.
+
+**La garde** (`tests/outils_notes/juge_sans_taux.py`) lit aussi la FORME dans une note sans les taux : une fin
+« sollicitant : Σ = 0,74 » sans unité, une case Ed sans unité d'une interaction au récapitulatif, une ligne
+« η… = 0,46 » — la seule qui voie la somme de (7.2), qu'aucun taux imprimé n'égale. Elle EXCUSE par la forme ce qui n'est
+pas un taux : la valeur donnée à un coefficient nommé (« Cyy = 1,003 », « γM1 = 1,00 ») et sa reprise dans une
+substitution, la composante d'un vecteur unitaire (« n = (0,7071 ; 0 ; 0,7071) »), la valeur d'un dessin. Les genres
+que la forme ne juge pas encore (aujourd'hui les assemblages, dont la note écrit encore la valeur de ses interactions)
+sont nommés, avec leur raison, dans une liste qui ne fait que rétrécir (un cliquet, lu par git).
+
+*Où* : `acier/note_a3/developpement.py`, `composer.py`, `page.py`, `mise_en_page.py` (`_fin_sans_taux`),
+`sans_taux.py` ; `acier/barre/developpement.py`, `resultat.py` (`tient`), `formules.py` (« a_72_somme »), `ame.py`,
+`ec3_interaction.py`, `ec3_section.py` ; `api_web/note_profil_page.py` (`RESERVES_SANS_VALEURS`).
+*Preuves* : `tests/test_note_profil.py` § 2 et § 3 (chaque note sans les taux de la suite : aucun rapport avec sa valeur,
+chaque quotient évalué redonne la valeur du moteur, la fin et le récapitulatif ; le cas construit à 1,0003 ; la
+mutation « relation recalculée sur la substitution » rougit) ; `tests/test_sans_taux_valeurs.py` (la forme, les
+excuses, le cliquet ; la somme de (7.2) remise rougit) ; sur les 185 notes du choix de profilé du corpus figé : 184
+quotients et 366 lignes de somme prouvés par l'évaluateur indépendant, aucun écart.
+
+## Lot du 18/12/2026 (lot DH, étape 3) : ce que les relectures ont trouvé derrière les gardes
+
+- **Une valeur écrite par son CALCUL reste avec son « = »**. LA règle ne retenait que la valeur d'un seul tenant :
+  « η = Fw,Ed / Fw,Rd = » puis « (3,2 + 1,1)/9,8 », « npl = » puis « 108/(5382/1) » passaient. Une expression sans
+  aucune lettre (des nombres, des opérateurs, des parenthèses, un vecteur « (−0,9996 ; 0,0287 ; 0) ») est une valeur
+  (`coupures.est_expression_numerique`) ; une FORMULE (« k = » puis « 3·E·I·L/(a²·(L − a)²) ») peut ouvrir la ligne
+  suivante. Le juge des gardes le voit par sa propre lecture (`juge_coupures.est_calcul`).
+- **Un champ libre se DÉCLARE là où on le pose** (décision du bureau du 17/12/2026 : l'exception du cartouche ne couvre
+  que les champs libres d'identification). `Doc.fit(…, libre=True)` et `riche.ajuster(…, libre=True)` le disent au
+  relevé ; le juge n'excuse plus que ce champ, chacun de ses morceaux écrit en entier en page 1 — avant, toute troncature
+  du cartouche dont le texte se retrouvait en page 1 passait, un texte composé par le site compris. Le cartouche A3
+  déclare ses champs libres (`cartouche.LIBRES` : projet et partie ; le plan des cornières, les siens).
+- **La case CHARGES du cartouche du plancher** coupait son texte au 70e caractère (`[:70]`), sans « … » et sans relevé :
+  elle écrit les repères et leur nature quand ils tiennent, sinon les repères seuls — un libellé court, entier
+  (`Calcul.charges_courtes`). Les autres découpes d'un texte composé (`texte[:n]`) sont comptées fichier par fichier par
+  un cliquet (`tests/test_troncatures.py`, `DECOUPES`) : la liste ne fait que rétrécir.
+- **Un cliquet se juge au plus bas atteint** : les registres du moteur et des notes, la liste des appels qui tronquent
+  et celle des genres que la forme ne juge pas encore ne peuvent plus regagner une entrée qu'un commit avait retirée
+  (lu par git depuis leur création ; une recréation n'est admise que nommée, `outils_gardes.registre.RECREATIONS`).
+  Avant, la comparaison se faisait avec la création seule.
+- **Les replis écrits à part ont leur témoin** : l'en-tête d'un tableau A3 et la légende des diagrammes de la grue —
+  aucune note du corpus ne les replie aujourd'hui ; sans témoin, un crochet perdu laisserait la garde verte.
+- **Les ESSAIS de mise en page ne sont pas des documents** : le rapport A4 détaillé des doubles cornières se rend une
+  fois en brouillon (`rapport._essai`, un fichier temporaire effacé) pour lire ses débordements ; ce format n'a aucun
+  chemin dans le site (l'interface Streamlit seule). Le corpus des notes ne relève plus ces brouillons
+  (`tests/outils_notes/sources.ESSAIS`) : leurs trois documents sortent de la suite, avec leur raison.
+
+*Preuves* : `tests/test_coupures.py` (les paires et la mutation de la valeur écrite par son calcul ; l'exception, ses
+cas et deux mutations) ; les cas des deux juges (`juge_coupures.CAS`, `juge_sans_taux.CAS`) ; `tests/test_troncatures.py`
+(la case CHARGES remise rougit) ; `tests/test_coupures_notes.py` (les témoins, leurs mutations). Mutations jouées dans
+une copie détachée : le juge sans `est_calcul` (3 cas rouges), une entrée retirée réinscrite dans un registre du moteur
+(rouge).
+
+*Mesure* : les quatre registres des gardes des notes rétrécis par leur outil au corpus complet, fin de l'étape 3 —
+aucune faute nouvelle, aucun renommage ; le registre des coupures est vide —
+`docs/site/mesures/2026-12-18_registres_notes_corpus_complet.md`.
 
 ## Points propres au lot suivant
 

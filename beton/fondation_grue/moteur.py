@@ -167,7 +167,7 @@ def _element_support(f: dict, r: K.Releve) -> dict:
             env["x"].append(x)
             env["M_max"].append(max(ms)), env["M_min"].append(min(ms))
             env["V_max"].append(max(vs)), env["V_min"].append(min(vs))
-        j = t["max"]["M_max"]["colonne"]
+        j = r.exact_support["par_sous_cas"][k]["M_max"]["colonne"]      # la colonne au plus grand moment EXACT
         col = t["colonnes"][j]
         gouv = S.poutre_support(Lc, a, b, e, k, col["P1"], col["P2"], pp)
         gouvernantes.append(gouv)
@@ -187,9 +187,9 @@ def _element_support(f: dict, r: K.Releve) -> dict:
         env["V_max"].append(max(vals["V_max"])), env["V_min"].append(min(vals["V_min"]))
     extremes = _extremes_enveloppe(env)
     # (audit du 28/11/2026, FG-19) deux sous-cas miroirs donnent le même sommet de M (E13) : le sommet coté est celui
-    # du sous-cas que le classeur retient (C94), pour que la note dise la même position dans la formule et le dessin
-    A, B = r.cas_support["A"]["M_max"], r.cas_support["B"]["M_max"]
-    retenu = (A if A["valeur"] >= B["valeur"] else B)["sous_cas"]
+    # du sous-cas qui donne le maximum publié (exact, décision du bureau du 16/12/2026 — classeur.maximum_exact_support),
+    # pour que la note dise la même position dans la formule et le dessin
+    retenu = r.exact_support["M_max"]["sous_cas"]
     pic = next(p for p in positions if p["cle"] == retenu)["extremes_enveloppe"]["M_max"]
     if pic["valeur"] >= extremes["M_max"]["valeur"] * (1 - 1e-9):
         extremes["M_max"] = dict(pic)
@@ -249,7 +249,11 @@ def _elements(f: dict, r: K.Releve) -> list:
                                     "poutre support")]
     for el in els:
         c = el["cle"]
+        # « dimensionnant » : ce que la vérification publiée retient (le moment maximal exact de la poutre support,
+        # décision du bureau du 16/12/2026) ; « classeur » : ce que le classeur retient, au pas de ses tableaux (le
+        # tireté du dessin, la ligne « classeur » du tableau des positions de la note) — les mêmes hors de la poutre support
         el["dimensionnant"] = {"M_max": r.get(f"{c}.dim.M_max"), "M_min": r.get(f"{c}.dim.M_min"), "V_max": r.get(f"{c}.dim.V_max")}
+        el["classeur"] = {k: r.get(f"classeur.{c}.dim.{k}", v) for k, v in el["dimensionnant"].items()}
     return els
 
 

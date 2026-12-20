@@ -44,6 +44,11 @@
 .rdm-res td.v[colspan] { white-space: normal; }
 .rdm-res td.v b { font-size: 13.5px; font-weight: 700; color: var(--ink); }
 .rdm-res td.p { text-align: right; white-space: nowrap; font-size: 11px; color: var(--ink-3); }
+/* (lot DH, 16/12/2026) la flèche d'une poutre porte son rapport, sa base et, pour une continue, la flèche de la travée qui
+   gouverne (« x = 4,62 m · L/763, L = L2 = 2,00 m (2,62 mm en x = 9,02 m) ») : au PC aussi, la remarque passe à la ligne
+   plutôt que de sortir de la colonne (le tableau en dépassait de 58 px, le cadre défilait en largeur — vu par le harnais) ;
+   elle ne se coupe qu'aux espaces ordinaires, jamais dans « x = … m », « L/… », la base ni la parenthèse (insécables) */
+.rdm-poutres .rdm-res td.p { white-space: normal; min-width: 66px; }
 .rdm-res tr[data-sel] { cursor: pointer; }
 .rdm-res tr[data-sel]:hover td, .rdm-res tr[data-sel]:hover th { background: var(--bg); }
 .rdm-res tr.on th, .rdm-res tr.on td { background: color-mix(in srgb, var(--accent-soft) 60%, var(--panel)); }

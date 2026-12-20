@@ -6,6 +6,7 @@ from typing import Dict, List
 from acier import materiaux as MA
 from acier.bibliotheques import DB, find
 
+from .affichage import nombre, saisie
 from .criteres import (G_KG, GAMMA_F_EQUIV, GAMMA_M2, K_BUREAU, PLAFOND_COMPRESSION, SOURCE_PLAFOND, k_equivalent_eurocode,
                        tau_adm_bureau)
 
@@ -27,7 +28,8 @@ def marge_bureau(nuance: str, g: float = G_KG) -> float:
 
 
 def _fr(x: float, nd: int = 1) -> str:
-    return f"{x:.{nd}f}".replace(".", ",")
+    """Un nombre des textes de méthode, à la française (``affichage.nombre``)."""
+    return nombre(x, nd)
 
 
 EQ = {n: equivalent(n) for n in NUANCES_EQUIV}
@@ -78,28 +80,28 @@ SECTIONS: List[Dict] = [
          + PLAFOND_COMPRESSION + ".",
          "Méthode simplifiée (§4.5.3.3) : |f| ≤ F_w,Rd = f_vw,d·a avec f_vw,d = fu/(√3·βw·γM2), quelle que soit la direction de "
          "f. Toujours du côté sûr par rapport à la directionnelle ; proposée en option.",
-         "Pleine pénétration (§4.7.1) : la soudure vaut la pièce la plus faible ; l'outil vérifie la pièce élastiquement "
+         "Pleine pénétration (§4.7.1) : la soudure vaut la pièce la plus faible ; la pièce est vérifiée élastiquement "
          "(√(σ² + 3τ²) ≤ fy/γM0). Assemblage long par recouvrement (§4.11) : βLw,1 = 1,2 − 0,2·L_j/(150a) ≤ 1 quand L_j > 150a.",
      ]},
     {"titre": "Méthode ELS du bureau",
      "paragraphes": [
          f"Efforts de service, sans coefficient de charge. La résultante par unité de longueur est comparée à k·a avec "
-         f"k = {K_BUREAU:g} kg par mm de gorge et par cm de cordon par défaut, soit k·g/10 = {_fr(K_BUREAU * G_KG / 10)} N/mm² "
+         f"k = {saisie(K_BUREAU)} kg par mm de gorge et par cm de cordon par défaut, soit k·g/10 = {_fr(K_BUREAU * G_KG / 10)} N/mm² "
          f"sur la gorge (g = {_fr(G_KG, 2)} N/kg ; 10 N/kg en option). La page affiche à côté ce que l'Eurocode donne au même niveau "
          f"de service, f_vw,d/γ_F avec γ_F = {_fr(GAMMA_F_EQUIV)} : {_fr(EQ['S235']['tau_N_mm2'])} N/mm² pour le S235 "
-         f"({EQ['S235']['k_kg_mm_cm']:.0f} kg/(mm·cm) à 9,81 N/kg, {equivalent('S235', 10.0)['k_kg_mm_cm']:.0f} à 10 N/kg), "
+         f"({_fr(EQ['S235']['k_kg_mm_cm'], 0)} kg/(mm·cm) à 9,81 N/kg, {_fr(equivalent('S235', 10.0)['k_kg_mm_cm'], 0)} à 10 N/kg), "
          f"{_fr(EQ['S275']['tau_N_mm2'])} pour le S275, {_fr(EQ['S355']['tau_N_mm2'])} pour le S355 (f_u de 3 à 100 mm, tableau 3.3 ANB : "
-         f"{', '.join(f'{MA.fu(n, T_FU):g}' for n in NUANCES_EQUIV)} N/mm²) — et un bouton pour prendre cette valeur. Sur du S235, la "
+         f"{', '.join(saisie(MA.fu(n, T_FU)) for n in NUANCES_EQUIV)} N/mm²) — et un bouton pour prendre cette valeur. Sur du S235, la "
          f"règle du bureau ({_fr(tau_adm_bureau(K_BUREAU, G_KG))} N/mm² à {_fr(G_KG, 2)} N/kg) est plus sûre de "
-         f"{marge_bureau('S235') * 100:.0f} % ; sur du S355, de {marge_bureau('S355') * 100:.0f} %.",
+         f"{_fr(marge_bureau('S235') * 100, 0)} % ; sur du S355, de {_fr(marge_bureau('S355') * 100, 0)} %.",
          "Les deux méthodes ne se comparent qu'à efforts égaux : la carte résultat donne le taux selon l'autre méthode avec "
          "les mêmes efforts, à titre indicatif ; le bureau décide de la nature des efforts qu'il saisit.",
      ]},
-    {"titre": "Ce que l'outil ne fait pas (V1)",
+    {"titre": "Ce que la vérification ne couvre pas",
      "paragraphes": [
          "Le composant vérifié est la gorge des cordons. Pas de fatigue, pas d'aciers au-delà du S460 ni d'inoxydable, pas de "
          "répartition plastique entre cordons, pas de vérification des pièces assemblées hors du bout à bout à pleine pénétration "
-         "(la pièce, la platine, les ancrages et leur support sont à vérifier dans leur propre module), pas de groupe non coplanaire, "
+         "(la pièce, la platine, les ancrages et leur support sont à vérifier par ailleurs), pas de groupe non coplanaire, "
          "pas de pièce flexible. Ni la borne 0,25·b ni la longueur d'au moins 0,75·b des tronçons d'extrémité d'un élément composé "
          "(fig. 4.1) ne sont contrôlées. L'excentricité des plats d'un recouvrement simple n'est pas prise en compte (pratique "
          "usuelle). Les gorges proposées restent sous la borne de bonne pratique a ≤ 0,7·t_min (ce n'est pas une clause de l'EC3).",

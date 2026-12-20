@@ -23,7 +23,9 @@ from . import referentiel as RF
 
 VERSION = 2
 
-# les conventions de la version 1 (texte court : l'écran et la note les citent)
+# les conventions de la version 1 (texte court : l'écran et la note les citent). Ces textes sont FIGÉS : ``migrer`` les écrit
+# dans chaque cas migré (« origine ») et une note enregistrée les garde — un texte reformulé ne serait plus reconnu par sa
+# NATURE (ci-dessous) dans les notes déjà enregistrées ; tests/test_soudures_migration.py vérifie leur texte exact
 PLAFOND = "plafond |σ⊥| ≤ 0,9·fu/γM2 appliqué aussi en compression"
 STATUT = "statut lu sur le seul taux (« attention » dès 85 %)"
 ARRONDI = "taux écrit à l'entier"
@@ -37,6 +39,21 @@ DOUBLONS = "doublons non détectés : deux cordons sur la même face comptés de
 LIGNE_OBLIQUE = "hors-plan d'un groupe en ligne oblique : M_x·Y/I_x − M_y·X/I_y"
 CORDONS = "cordons libres : ancienne clé « cordons » (des segments)"
 TOUJOURS = (PLAFOND, STATUT, ARRONDI)
+# la NATURE de chaque convention, EXPLICITE (décision du bureau du 17/12/2026) :
+# - « calcul » : elle change un chiffre ou un verdict du calcul — la note de la version 1 la cite (« conventions d'origine ») ;
+# - « affichage » : elle ne change que ce qui s'écrit ou se lit — le statut lu sur le taux, l'écriture du taux, le nom d'une
+#   clé du fichier — : la note ne la cite pas (avant, la note citait « « attention » dès 85 % » : un taux qui fuyait dans la
+#   note SANS les taux). La carte de l'écran garde la liste entière : elle explique la version 1 à l'utilisateur.
+# Chaque constante de ce module est classée (tests/test_soudures_migration.py le vérifie : une convention nouvelle sans
+# nature rougit).
+NATURE = {PLAFOND: "calcul", STATUT: "affichage", ARRONDI: "affichage", ARCS: "calcul", ZERO_360: "calcul", CERCLE: "calcul",
+          COINS: "calcul", PLEINE_TUBE: "calcul", ESPACEMENT: "calcul", DOUBLONS: "calcul", LIGNE_OBLIQUE: "calcul",
+          CORDONS: "affichage"}
+
+
+def de_calcul(conventions) -> List[str]:
+    """Les conventions de nature « calcul » d'une liste (celles que la note cite), dans leur ordre."""
+    return [str(x) for x in conventions or [] if NATURE.get(x) == "calcul"]
 
 
 def _troncons(p: Dict) -> bool:

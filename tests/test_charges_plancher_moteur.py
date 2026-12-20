@@ -281,12 +281,34 @@ def _m_ed(x):
     return 1.35 * mg + 1.5 * mq
 m_fin = max(_m_ed(k / 2000 * 6.0) for k in range(2001))
 x_star = 3.0 - 1.5 * 5.6 * 2.0 / (6.0 * (1.35 * 2.4 + 1.5 * 1.2))
-chk("M_Ed maximal cherché entre la charge et la mi-portée (pas L/60) : ≥ grille fine − 0,05 %, > valeur à la charge et à mi-portée",
+chk("M_Ed maximal cherché entre la charge et la mi-portée : ≥ grille fine − 0,05 %, > valeur à la charge et à mi-portée",
     hx3["M_max"] >= m_fin * (1 - 5e-4) and hx3["M_max"] > _m_ed(2.0) and hx3["M_max"] > _m_ed(3.0)
     and 2.0 < hx3["x_M"] < 3.0 and abs(hx3["x_M"] - x_star) <= 0.05 + 1e-9,
     f"{hx3['M_max']:.3f} vs fin {m_fin:.3f}, à 2 m {_m_ed(2.0):.3f}, à 3 m {_m_ed(3.0):.3f}, x_M {hx3['x_M']:.2f} (x* {x_star:.3f})")
+# (lot DH, 16/12/2026) le maximum est EXACT : x* = 2,444… m tombe ENTRE deux points de l'ancienne grille au pas L/60
+# (2,4 et 2,5 m) ; M_Ed y vaut sa forme fermée, au zéro de l'effort tranchant de la combinaison (pas de celui que la part
+# P-3 du tranchant ferait) — la grille rendait 0,002 % de moins
+chk("hourdis : M_Ed = sa forme fermée au zéro de V (x* = 2,444 m, entre 2,4 et 2,5 m de l'ancienne grille L/60), à 1e-12",
+    abs(hx3["M_max"] - _m_ed(x_star)) <= 1e-12 * _m_ed(x_star) and abs(hx3["x_M"] - x_star) <= 1e-12
+    and _m_ed(x_star) > max(_m_ed(2.4), _m_ed(2.5)),
+    f"{hx3['M_max']!r} en {hx3['x_M']!r} ; forme fermée {_m_ed(x_star)!r} en {x_star!r}")
+# (lot DH, 16/12/2026) la fissuration (P-11) compare le moment de SERVICE à SON maximum : sur le même hourdis, le zéro de
+# l'effort tranchant de service (coefficients 1) est en x_s = 3 − (5,6·2/6)/3,6 = 2,4815 m, pas au maximum de calcul
+# (2,444 m) — le moment de service y est plus fort ; avant, M_G + M_Q était lu en x_M
+def _m_ser(x):
+    return 3.6 * x * (6.0 - x) / 2 + (5.6 * x * 4.0 / 6.0 if x <= 2.0 else 5.6 * 2.0 * (6.0 - x) / 6.0)
+x_s = 3.0 - (5.6 * 2.0 / 6.0) / 3.6
+rxf = V.verifier(M.Hourdis(**{**Hx.__dict__, "M_cr": 25.0}), [M.Empreinte("E", 2.0, 3.0, 0.3, 0.3, 4.0, phi=1.4)], {})
+fx3 = next(v for v in verif(rxf, "fissuration") if v["objet"] == "H3")
+ex3 = next(x for x in rxf["elements"] if x["nom"] == "H3")
+chk("P-11 : la fissuration compare le maximum du moment de SERVICE, à son zéro de V (x_s = 2,4815 m), à 1e-12 — plus fort "
+    "que le moment de service au droit du maximum de calcul (x* = 2,444 m)",
+    abs(fx3["E"] - _m_ser(x_s)) <= 1e-12 * _m_ser(x_s) and abs(ex3["x_ser"] - x_s) <= 1e-12 and _m_ser(x_s) > _m_ser(x_star)
+    and abs(ex3["M_G_ser"] + ex3["M_Q_ser"] - fx3["E"]) <= 1e-12 * fx3["E"],
+    (fx3["E"], _m_ser(x_s), ex3["x_ser"], x_s))
 chk("hypothèses : γG, γQ, poids propres et tranchant P-3 écrits en toutes lettres",
-    any("γG = 1.35" in t and "γQ = 1.5" in t for t in rg["hypotheses"]) and any("sans partage par les joints" in t for t in rg["hypotheses"])
+    # (lot DH, K4.2 : composés à la virgule par le moteur — « γG = 1.35 » ne se rattrape plus après coup)
+    any("γG = 1,35" in t and "γQ = 1,5" in t for t in rg["hypotheses"]) and any("sans partage par les joints" in t for t in rg["hypotheses"])
     and any("poids propres" in t for t in rg["hypotheses"]))
 
 # 6. pipeline dalle et prédalle
@@ -309,6 +331,17 @@ chk("dalle : taux par bande ≤ taux global, bande chargée = taux global, bande
     str({k: round(b["taux_M"], 3) for k, b in bandes.items()}))
 chk("dalle : flexion et tranchant par mètre en service, coefficients 1 (méthode de l'application)",
     any("coefficients 1" in t for t in rd["hypotheses"]))
+# (lot DH, 16/12/2026) le maximum de la dalle est celui de sa BANDE la plus chargée : L = 6 m, B = 4 m, w = 10 kN/m²
+# (h = 0,40 m), deux charges de 10 kN en (1 ; 0,75) et (5 ; 3,25), b_m = t_y = 0,6 + 0,4 = 1 m — chaque bande ne porte
+# qu'une des deux charges : son effort tranchant s'annule en 3 ∓ 1/6 m, où M = 1 805/36 = 50,1389 kN·m/m (forme
+# fermée). La grille au pas L/60, ou le zéro de V de la SOMME des charges (x = 3 m), ne donnaient que 50,1333.
+D2 = M.DalleBA(nom="D2", L=6.0, largeur=4.0, h=0.40, d=0.35, beton="C30/37", As_inf=524.0)
+rd2 = V.verifier(D2, [M.Empreinte("E1", 1.0, 0.75, 0.6, 0.6, 10.0), M.Empreinte("E2", 5.0, 3.25, 0.6, 0.6, 10.0)], {})
+fl2 = verif(rd2, "flexion")[0]
+chk("dalle à deux charges sur deux bandes : M = 1 805/36 kN·m/m (zéro de V de CHAQUE bande, x = 3 − 1/6 m), à 1e-12 — "
+    "ni 50,1333 (grille L/60), ni 50,0 (zéro de V de la somme)",
+    abs(fl2["E"] - 1805.0 / 36.0) <= 1e-12 * 50 and abs(fl2["x"] - (3.0 - 1.0 / 6.0)) <= 1e-12 and D2.g_total() == 10.0,
+    f"{fl2['E']!r} en x = {fl2['x']!r}")
 rdk = V.verifier(D, [M.Empreinte("E", 3.0, 3.0, 0.15, 0.15, 40.0)], {}, Parametres(k_flexion_heft240=2.5))
 chk("dalle : k transcrit élargit la bande", verif(rdk, "flexion")[0]["E"] < verif(rd, "flexion")[0]["E"])
 P1 = M.Predalle(nom="P", L=6.0, largeur=4.8, h=0.20, d=0.17, b_predalle=2.4, joints_armes=False)

@@ -30,13 +30,14 @@ Chaque garantie rougit si on la retire :
      rougit son contrôle.
   6. LA RELECTURE NA2 (10/12/2026) : chacun des douze constats corrigés a son contrôle, qui rougit sur ad36ab4 — les
      taux écrits par la règle de l'écran du site (aux bords des bandes), une décimale dans le récapitulatif du
-     document, les limites « 355/1,00 = 355,0 », la note d'un assemblage seul de Streamlit, aucun texte qui se
-     chevauche ni de cote illisible (cas gelés), aucun « % » sans les taux, le récapitulatif aux nombres des blocs, une
+     document, les limites « 355/1,00 = 355,0 », la note d'un assemblage seul de Streamlit, aucune cote illisible
+     (cas gelés ; les textes qui se touchent : tests/test_textes_dessins.py, lot DH du 16/12/2026), aucun « % » sans
+     les taux, le récapitulatif aux nombres des blocs, une
      notation (FEd, AT, ecol, la nuance d'une pièce personnalisée), une géométrie impossible dite par une phrase, « >
      999 % » sans « = », et le découpage des fichiers.
   7. LE GABARIT DU 12/12/2026 (« le dessin est trop petit parce que tu as mis les limites en 1 ») : la colonne grise
      est celle du DESSIN — les vues, grandes (plus de la moitié de la colonne) et COTÉES (au moins trois cotes par
-     vue, la plus petite imprimée à 6 pt au moins, aucun texte qui en chevauche un autre), aucune limite, aucune pince
+     vue, la plus petite imprimée à 6 pt au moins), aucune limite, aucune pince
      dans la colonne grise ; « 1 Limites » est le chapitre 1 en tête de la DEUXIÈME colonne, « 2 Pinces et entraxes »
      le suivant, les vérifications numérotées ensuite, le récapitulatif en dernier ; chaque limite que le moteur écrit
      est imprimée telle quelle. Le kit ne dépend d'aucun module client et ce qui a été déplacé n'existe plus qu'à un
@@ -71,9 +72,10 @@ Chaque garantie rougit si on la retire :
      GRAND air de la suite qui retire sa dernière page légère (l'air au-dessus ne la retire pas), sur les pages
      qu'AIR_SERRE lui donnait ; une note non resserrée garde AIR (la règle 2 ne s'applique pas, ou même AIR_SERRE ne
      retire rien). Une ligne de fin du récapitulatif ne coupe pas un groupe insécable (le nom d'une combinaison), sauf
-     s'il est plus large qu'elle : il s'y replie alors dans sa colonne ; sans groupe trop large, elle se replie comme
-     avant. Cinq mutations (le tout ou rien rétabli, la suite ignorée, un air hors de la suite, le repli des groupes trop
-     larges retiré, le kit qui ignore les insécables) rougissent.
+     s'il est plus large qu'elle : il s'y replie alors dans sa colonne, à ses insécables (le repli de secours de LA
+     règle des coupures, ``ndc_pdf.coupures``, lot DH étape 3) ; sans groupe trop large, aucune insécable n'est coupée.
+     Cinq mutations (le tout ou rien rétabli, la suite ignorée, un air hors de la suite, la règle sans son repli de
+     secours, la règle qui ignore les insécables) rougissent.
 
 Lancement : /usr/bin/python3.12 tests/test_note_a3.py
 """
@@ -209,6 +211,8 @@ def attendu(T, R, c, sans, numeros=None):
 
 def imprime(L):
     if hasattr(L, "sollicitant"):
+        if getattr(L, "comparaison", ""):             # (lot DH, étape 3, Q2) la fin sans les taux d'une interaction
+            return ("fin", L.comparaison)
         return ("fin", L.sollicitant, L.resistant)
     return (L.gauche, L.milieu, (L.resultat + (" " + L.unite if L.unite else "")) if L.resultat else "")
 
@@ -511,26 +515,11 @@ chk(f"C4 · le bouton « Note PDF » de chacun des {len(ECRANS_ST)} écrans Stre
     "(note_a3.note_seule : A3), plus l'ancienne A4 ; l'aide du bouton dit l'A3 (note_a3.AIDE_PDF)",
     not c4 and len(ECRANS_ST) == 7 and "A3 paysage" in A3.AIDE_PDF, c4)
 
-# C5, C6, C9 — les cas GELÉS des quatre variantes (et le plat d'âme M30 10.9 tp 20) : aucun texte ne chevauche un
+# C6, C9 — les cas GELÉS des quatre variantes (et le plat d'âme M30 10.9 tp 20) : (C5, « aucun texte ne chevauche un
+# autre » au seuil de 0,8 pt, est REMPLACÉ le 16/12/2026 par la garde de classe tests/test_textes_dessins.py, qui lit
+# l'encre de chaque lettre sur tout le corpus des notes — dont ces cas : le seuil d'ici laissait passer « r = 6 » qui
+# cache 57 % de « dy = 2 », lot DH, G1)
 # autre, aucun texte de dessin sous 6 pt hors du cartouche, aucune notation hors de celle de la note
-
-
-def chevauchements(page):
-    """Les paires de textes dont les cadres (rognés d'un quart de leur hauteur) se recoupent."""
-    sp = [(pymupdf.Rect(x["bbox"]), x["text"].strip()) for b in page.get_text("dict")["blocks"]
-          for ln in b.get("lines", []) for x in ln["spans"] if x["text"].strip()]
-    sp.sort(key=lambda z: z[0].y0)
-    out = []
-    for i, (ri, ti) in enumerate(sp):
-        a = pymupdf.Rect(ri.x0 + 0.3, ri.y0 + 0.25 * ri.height, ri.x1 - 0.3, ri.y1 - 0.25 * ri.height)
-        for rj, tj in sp[i + 1:]:
-            if rj.y0 > ri.y1:
-                break
-            b = pymupdf.Rect(rj.x0 + 0.3, rj.y0 + 0.25 * rj.height, rj.x1 - 0.3, rj.y1 - 0.25 * rj.height)
-            k_ = a & b
-            if not k_.is_empty and k_.width > 0.8 and k_.height > 0.8:
-                out.append((ti[:20], tj[:20]))
-    return out
 
 
 from acier.assemblages.poutre_poutre.doubles_cornieres.note import CART_H, M as M_PLAN  # noqa: E402
@@ -555,13 +544,11 @@ for k, (M_, DV, chemin) in list(VARIANTES.items()) + list(GELES_PLATINES.items()
         GELES += [(k, "gelé " + n, M_.compute(cas_["inp"])) for n, cas_ in json.load(fh).items()]
 GELES.append(("plat_ame", "M30 10.9 tp 20", M_PA.compute(dict(boulon_u="M30", classe="10.9", tp_u=20, p1_u=90, e1_u=55,
                                                               e2b_u=55, hp_u=340, V_Ed=500))))
-f5, f6, f9 = [], [], []
+f6, f9 = [], []
 for k, nom_, R in GELES:
     m = NA.module_note(k, True)
     with pymupdf.open(stream=m.generer_note(R, {"nom_projet": "Essai"}), filetype="pdf") as dd:
         for pg in dd:
-            if chevauchements(pg):
-                f5.append((k, nom_, pg.number + 1, chevauchements(pg)[:2]))
             if petits(pg):
                 f6.append((k, nom_, pg.number + 1, petits(pg)[:3]))
             t = pg.get_text()
@@ -571,10 +558,7 @@ for k, nom_, R in GELES:
     for L in m.TYPE.developpement.limites(R):
         if "Personnalisé" in L.piece:
             f9.append((k, nom_, "limites", L.piece))
-chk(f"C5 · {len(GELES)} cas gelés des six variantes à cas gelés (et le plat d'âme M30 10.9 tp 20) : aucun texte n'en "
-    "chevauche un autre (« dc,sup 0 » "
-    "sur « 6×Ø22 », « a 6 » sur « bp = 100 »)", not f5, f5[:3])
-chk("C6 · … aucun texte sous 6 pt hors du cartouche (12/12/2026 : les dessins de la colonne grise sont COTÉS, leur texte"
+chk(f"C6 · {len(GELES)} cas gelés des six variantes à cas gelés (et le plat d'âme M30 10.9 tp 20) : aucun texte sous 6 pt hors du cartouche (12/12/2026 : les dessins de la colonne grise sont COTÉS, leur texte"
     "imprimé à 7 pt)", not f6, f6[:3])
 chk("C9 · … une seule notation : FEd (jamais « F,Ed »), AT (jamais « A,T »), ecol (jamais « e_col »), et une pièce "
     "personnalisée nommée par fy / fu (jamais « Personnalisé »)", not f9, f9[:4])
@@ -705,9 +689,6 @@ def disposition(pdf, rendu, R, T=None):
             f.append(("texte de dessin sous 6 pt", min(tailles) if tailles else None))
         if not cotes or min(cotes) < COTES_MIN:
             f.append(("vue sans cotes", cotes))
-        for pg_ in dd:
-            if chevauchements(pg_):
-                f.append(("chevauchement", pg_.number + 1, chevauchements(pg_)[:2]))
     # l'ordre des chapitres : 1 Limites (2e colonne de la page 1), 2 Pinces, puis les vérifications, le récapitulatif
     ch = n3.chapitres_imprimes
     if not ch or ch[0] != (1, "limites", 1, 1):
@@ -759,7 +740,7 @@ print(f"     colonne grise : les vues y occupent {min(parts):.0%} à {max(parts)
 chk(f"{len(PDFS)} notes : la colonne grise est celle du DESSIN — ses vues en prennent plus de {PART_DESSIN:.0%}, cotées "
     f"({COTES_MIN} cotes par vue au moins), la plus petite imprimée à 6 pt au moins ; aucune limite ni pince n'y est ; "
     "« 1 Limites » est le chapitre 1 en tête de la 2e colonne, « 2 Pinces et entraxes » le suivant, les vérifications "
-    "numérotées ensuite, le récapitulatif en dernier ; aucun texte n'en chevauche un autre", not f7, f7[:3])
+    "numérotées ensuite, le récapitulatif en dernier", not f7, f7[:3])
 chk(f"{len(PDFS)} notes : aucun texte ne passe le trait de son cadre (une unité plus large que sa colonne pousse le résultat "
     "à gauche)", not f7h, f7h[:3])
 hyp = [(tag, rendu.note.hypotheses_en_colonne) for tag, _p, rendu, _R, _T in PDFS]
@@ -1200,20 +1181,38 @@ def pages_de(pdf, debut, n):
         return out.tobytes()
 
 
-def attendu_co(R, cle, lignes_, fin_, sans, numeros):
+def attendu_co(R, cle, lignes_, fin_, sans, numeros, inter=None, mot=""):
     """Les lignes que le moteur des cornières écrit pour le chapitre ``cle`` (une vérification, la largeur efficace ou
-    les efforts par ancrage), dans l'ordre d'impression, les renvois lus par leur numéro."""
+    les efforts par ancrage), dans l'ordre d'impression, les renvois lus par leur numéro. (Lot DH, étape 3, Q2 — la note
+    sans les taux d'une interaction, marquée par son client : ``inter``, l'``Interaction`` du développement, et ``mot``,
+    le verdict du chapitre.) Sans les taux, une ligne marquée s'écrit comme le contrat le dit : un rapport
+    (``SubRapport``) sans sa valeur, une reprise par son quotient (``sans``), la somme d'une interaction comparée à sa
+    limite par la relation du moteur (« ≤ 1 »), un texte par ``Texte.sans`` (vide : omis), la fin « Σ ≤ 1 : OK » ; avec
+    les taux, une somme que seule la note sans les taux écrit (``seulement_sans``) ne l'est pas."""
     out = []
+    rel = None if inter is None else f"{'≤' if inter.tient else '>'} {inter.limite}"
     for x in lignes_:
         if isinstance(x, Sub):
+            if isinstance(x, D.SubSomme) and x.seulement_sans and not sans:
+                continue
             if not (sans and x.nd == -1):
-                g_, m_, r_ = D.colonnes(x)
+                y = x.sans if (sans and getattr(x, "sans", None) is not None) else x
+                g_, m_, r_ = D.colonnes(y)
+                if sans and isinstance(x, D.SubRapport):
+                    r_ = ""
+                elif sans and isinstance(x, D.SubSomme):
+                    r_ = rel
                 out.append((CO.resoudre(g_, numeros), m_, r_))
         elif isinstance(x, Texte):
-            out.append((CO.resoudre(ST.masquer(x.texte, sans), numeros), "", ""))
+            t_ = x.sans if (sans and x.sans is not None) else x.texte
+            if t_:
+                out.append((CO.resoudre(ST.masquer(t_, sans), numeros), "", ""))
     if fin_ is not None:
-        out.append(("fin", fin_.ed.nom + " " + D.colonnes(fin_.ed)[2], fin_.rd.nom + " " + D.colonnes(fin_.rd)[2])
-                   if sans else D.colonnes(fin_.eta))
+        if sans and inter is not None:
+            out.append(("fin", f"{inter.somme} {rel} : {mot}"))
+        else:
+            out.append(("fin", fin_.ed.nom + " " + D.colonnes(fin_.ed)[2], fin_.rd.nom + " " + D.colonnes(fin_.rd)[2])
+                       if sans else D.colonnes(fin_.eta))
     return out
 
 
@@ -1239,16 +1238,13 @@ def attendu_ailes_co(R, sans, numeros):
 
 
 f10 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
-       "plan": [], "chevauchement": [], "garde": [], "limites": []}
+       "plan": [], "garde": [], "limites": []}
 pages10, n10 = {}, 0
 for nom_c, cs in CAS_CO:
     for sans in (False, True):
         tag = f"cornière · {nom_c} · {'sans' if sans else 'avec'} taux"
         doc_ = N3_CO.generer_note({"version": 2, "cornieres": copy.deepcopy(cs)}, {"nom_projet": "Essai", "sans_taux": sans})
         with pymupdf.open(stream=doc_, filetype="pdf") as dd:
-            for pg in dd:
-                if chevauchements(pg):
-                    f10["chevauchement"].append((tag, pg.number + 1, chevauchements(pg)[:2]))
             garde_t = dd[0].get_text()
         if "Vert :" in garde_t or "NON CONFORME" in garde_t or "%" in garde_t:
             f10["garde"].append((tag, garde_t[-200:]))
@@ -1321,8 +1317,7 @@ chk(f"… chaque ligne que le moteur des cornières écrit est imprimée TELLE Q
 chk("… chaque titre de vérification est dans le PDF ; avec les taux, chacun à une décimale (la règle de l'écran) ; sans "
     "les taux, plus un seul pourcentage", not f10["titres"] and not f10["taux"] and not f10["pourcent"],
     (f10["titres"][:2], f10["taux"][:2], f10["pourcent"][:2]))
-chk("… aucun texte n'en chevauche un autre (garde, calcul, plan) ; la garde n'a ni légende, ni pastille, ni taux",
-    not f10["chevauchement"] and not f10["garde"], (f10["chevauchement"][:2], f10["garde"][:2]))
+chk("… la garde n'a ni légende, ni pastille, ni taux", not f10["garde"], f10["garde"][:2])
 fig10 = {t: n for t, n in pages10.items() if " · défaut · " in t[0]}
 chk(f"le nombre de pages de CALCUL de la cornière par défaut est figé : {PAGES_DEFAUT_CO} (avec et sans les taux) ; toutes "
     "les notes d'essai tiennent sur une page de calcul", all(n == PAGES_DEFAUT_CO for n in fig10.values()) and len(fig10) == 2
@@ -1408,16 +1403,12 @@ def fautes_pages_pr(pdf, n3):
 
 
 f11 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
-       "chevauchement": [], "limites": [], "chapitres": []}
+       "limites": [], "chapitres": []}
 pages11, n11 = {}, 0
 for nom_b, e_b in CAS_PR:
     for sans in (False, True):
         tag = f"barre · {nom_b} · {'sans' if sans else 'avec'} taux"
         doc_ = N3_PR.generer_note(copy.deepcopy(e_b), {"nom_projet": "Essai", "sans_taux": sans})
-        with pymupdf.open(stream=doc_, filetype="pdf") as dd:
-            for pg in dd:
-                if chevauchements(pg):
-                    f11["chevauchement"].append((tag, pg.number + 1, chevauchements(pg)[:2]))
         for r in N3_PR.derniers_rendus:
             RANGEES.append((f"{tag} · {r.nom}", r.note))                  # (le § 15 relit chaque note rangée)
             pdf_ = pages_de(doc_, r.debut, r.note.pages)
@@ -1448,11 +1439,14 @@ for nom_b, e_b in CAS_PR:
                 par.setdefault(cle_, []).append(imprime(L_))
             numeros = {cle_: num_ for num_, cle_, *_x in r.note.chapitres_imprimes}
             R_ = PG_PR.resultat_note(r.el, r.res, e_b.get("impression", "deux"))
+            blocs_ = {b_.cle: b_ for g_ in r.page.groupes for b_ in g_.blocs}
             for c in R_.checks:
                 if not c.active:
                     continue
                 dv_ = DV_PR.developpement(R_, c)
-                a_ = attendu_co(R_, c.key, dv_.lignes, dv_.fin, sans, numeros)
+                b_ = blocs_.get(c.key)
+                mot_ = ST.verdict(b_.ok, b_.verdict, b_.mot) if b_ is not None else ""
+                a_ = attendu_co(R_, c.key, dv_.lignes, dv_.fin, sans, numeros, dv_.interaction, mot_)
                 p_ = [x for x in par.get(c.key, []) if x in a_ or x[0] == "fin" or not x[1]]
                 n11 += len(a_)
                 if [x for x in a_ if x[0] != "fin" and x[1]] != [x for x in p_ if x[0] != "fin" and x[1]] or a_[-1] not in par.get(c.key, []):
@@ -1483,7 +1477,6 @@ chk(f"… chaque ligne que le moteur écrit (acier/barre/developpement.py) est i
 chk("… chaque titre de vérification est dans le PDF ; avec les taux, chacun à une décimale (la règle de l'écran du site) ; "
     "sans les taux, plus un seul pourcentage", not f11["titres"] and not f11["taux"] and not f11["pourcent"],
     (f11["titres"][:2], f11["taux"][:2], f11["pourcent"][:2]))
-chk("… aucun texte n'en chevauche un autre (garde, récapitulatif, calcul)", not f11["chevauchement"], f11["chevauchement"][:2])
 fig11 = {t: n for t, n in pages11.items() if " · défaut · " in t}
 chk(f"le nombre de pages de CALCUL de la barre par défaut est figé : {PAGES_DEFAUT_PR} (avec et sans les taux)",
     all(n == PAGES_DEFAUT_PR for n in fig11.values()) and len(fig11) == 2, fig11)
@@ -1561,16 +1554,13 @@ def fautes_pages_so(pdf, n3):
 
 
 f12 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
-       "chevauchement": [], "limites": [], "chapitres": [], "garde": [], "cadre": []}
+       "limites": [], "chapitres": [], "garde": [], "cadre": []}
 pages12, n12 = {}, 0
 for nom_s, e_s in CAS_SO:
     for sans in (False, True):
         tag = f"soudure · {nom_s} · {'sans' if sans else 'avec'} taux"
         doc_ = N3_SO.generer_note(copy.deepcopy(e_s), None, {"nom_projet": "Essai", "sans_taux": sans})
         with pymupdf.open(stream=doc_, filetype="pdf") as dd:
-            for pg in dd:
-                if chevauchements(pg):
-                    f12["chevauchement"].append((tag, pg.number + 1, chevauchements(pg)[:2]))
             if "Vert :" in dd[0].get_text() or fonds_gris(dd[0]):
                 f12["garde"].append(tag)
         if hors_cadre(doc_):
@@ -1646,8 +1636,7 @@ chk(f"… chaque ligne que le moteur écrit (acier/soudures/developpement.py : l
 chk("… chaque titre de vérification est dans le PDF ; avec les taux, chacun par la règle de l'écran des soudures (une "
     "décimale, deux près de 100 %) ; sans les taux, plus un seul pourcentage", not f12["titres"] and not f12["taux"] and not f12["pourcent"],
     (f12["titres"][:2], f12["taux"][:2], f12["pourcent"][:2]))
-chk("… aucun texte n'en chevauche un autre (garde, calcul, dessins) ; aucun ne passe le trait de son cadre (« kg/(mm·cm) » "
-    "de la règle du bureau)", not f12["chevauchement"] and not f12["cadre"], (f12["chevauchement"][:2], f12["cadre"][:2]))
+chk("… aucun texte ne passe le trait de son cadre (« kg/(mm·cm) » de la règle du bureau)", not f12["cadre"], f12["cadre"][:2])
 _vrai_xr = MP.NoteA3._x_resultats
 MP.NoteA3._x_resultats = lambda self, d, x0, w, L: x0 + w - (MP.W_UNITE if L.unite or L.resultat else 0)
 try:
@@ -1988,6 +1977,7 @@ import dataclasses as DC15  # noqa: E402
 import io as IO15  # noqa: E402
 from collections import Counter as Counter15  # noqa: E402
 from ndc_pdf.kit import Doc as Doc15  # noqa: E402
+from ndc_pdf import coupures as CP15  # noqa: E402
 # la SUITE des airs décidée le 14/12/2026 — de AIR − 0,1 à AIR_SERRE, au dixième : une copie NOMMÉE de la règle, que le
 # premier contrôle lie au kit (``mise_en_page.AIRS``) ; les contrôles suivants la lisent ici, pas dans le kit
 SUITE15 = (0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2)
@@ -2132,8 +2122,10 @@ chk(f"mutations : chacune des {len(m15)} rougit le contrôle du resserrement ({'
 
 # une ligne de fin du récapitulatif : un groupe insécable (le nom d'une combinaison, 14/12/2026) ne se coupe pas ; plus
 # large que la ligne entière (six cas aux noms de douze capitales : 423 pt, la ligne en a 295 à 320), il se replie à ses
-# espaces plutôt que de sortir de la colonne — lu sur le PDF : les lignes qui portent ses cas, dans le cadre de leur
-# colonne, et la ligne finale juste dessous ; une ligne de fin sans groupe trop large se replie comme ``Doc.wrap``
+# insécables plutôt que de sortir de la colonne — le repli de secours de LA règle des coupures (``ndc_pdf.coupures``, lot
+# DH, étape 3 : ``Doc.wrap`` le fait pour tout texte, il remplace ``mise_en_page._replier_fin``) ; lu sur le PDF : les
+# lignes qui portent ses cas, dans le cadre de leur colonne, et la ligne finale juste dessous ; une ligne de fin sans
+# groupe trop large ne coupe aucune de ses insécables
 COMB15 = " + ".join(["G"] + ["WWWWWWWWWWW" + c_ for c_ in "BCDEF"])
 LIGNE15 = (f"Flèche de service, en information : 29,3{MP.INSECABLE}mm (L/205) sous {COMB15.replace(' ', MP.INSECABLE)}, "
            f"x = 3,00{MP.INSECABLE}m")
@@ -2165,34 +2157,43 @@ def fin15():
 
 vus15, deb15 = fin15()
 chk(f"une combinaison insécable plus large que sa ligne de fin ({COMB15[:22]}… : six cas aux noms de douze capitales) se "
-    f"replie dans sa colonne ({len(vus15)} lignes lues, débord {max(deb15, 0):.1f} pt) ; chacun de ses cas est lu",
-    len(vus15) >= 2 and deb15 <= 0.5 and all(("WWWWWWWWWWW" + c_) in " ".join(vus15) for c_ in "BCDEF"), (deb15, vus15[:4]))
+    f"replie dans sa colonne, à ses insécables ({len(vus15)} lignes lues, débord {max(deb15, 0):.1f} pt) ; chacun de ses "
+    "cas est lu", len(vus15) >= 2 and deb15 <= 0.5 and all(("WWWWWWWWWWW" + c_) in " ".join(vus15) for c_ in "BCDEF"),
+    (deb15, vus15[:4]))
 LIGNES15 = [(t_, MP.BOLD, MP.S_TAB, w_) for t_ in [x[0] for x in P15.recap_fin] for w_ in (120.0, 200.0, 300.0)]
 
 
-def comme_wrap15():
+def insecables_gardes15():
     """Les lignes de fin de la barre par défaut (leurs groupes insécables : « G + Q », « 10,0 mm »), repliées à trois
-    largeurs par le kit, sont-elles celles de ``Doc.wrap`` ?"""
-    return all(MP._replier_fin(brouillon15(), *x) == brouillon15().wrap(*x) for x in LIGNES15)
+    largeurs par le kit : [(texte, largeur, groupe coupé)] — un groupe insécable qui tient dans sa ligne n'est jamais
+    coupé."""
+    out = []
+    for txt, police, taille, w in LIGNES15:
+        ls = brouillon15().wrap(txt, police, taille, w)
+        for g in (m for m in txt.split(" ") if MP.INSECABLE in m):
+            if brouillon15().w(g, police, taille) <= w and not any(g in ln for ln in ls):
+                out.append((txt[:40], w, g))
+    return out
 
 
-vrai_rf15 = MP._replier_fin
-comme15 = comme_wrap15()
-MP._replier_fin = lambda d, txt, police, taille, largeur: d.wrap(txt.replace(MP.INSECABLE, " "), police, taille, largeur)
+coupes15 = insecables_gardes15()
+vrai_lt15 = CP15.lignes_texte
+CP15.lignes_texte = lambda s, tient, convention=CP15.FIN: vrai_lt15(s.replace(MP.INSECABLE, " "), tient, convention)
 try:
-    comme15_m = comme_wrap15()
+    coupes15_m = insecables_gardes15()
 finally:
-    MP._replier_fin = vrai_rf15
-chk(f"une ligne de fin sans groupe insécable trop large se replie exactement comme avant (Doc.wrap, ses insécables "
-    f"gardés) : {len(LIGNES15)} essais (les lignes de fin de la barre par défaut, à trois largeurs) ; mutation — le kit "
-    f"qui ignore les insécables (« G + Q » redevient sécable) : le contrôle rougit", comme15 and not comme15_m,
-    (comme15, comme15_m))
-MP._replier_fin = lambda d, txt, police, taille, largeur: d.wrap(txt, police, taille, largeur)
+    CP15.lignes_texte = vrai_lt15
+chk(f"une ligne de fin sans groupe insécable trop large ne coupe aucune de ses insécables : {len(LIGNES15)} essais (les "
+    f"lignes de fin de la barre par défaut, à trois largeurs) ; mutation — la règle qui ignore les insécables (« G + Q » "
+    f"redevient sécable) : le contrôle rougit ({len(coupes15_m)} groupe(s) coupé(s))", not coupes15 and coupes15_m,
+    (coupes15[:3], coupes15_m[:3]))
+vrai_secours15 = CP15.secours
+CP15.secours = lambda groupe, *a_, **k_: [groupe]
 try:
     _v, deb15_m = fin15()
 finally:
-    MP._replier_fin = vrai_rf15
-chk(f"mutation — le repli des groupes insécables retiré (le kit coupe aux seuls espaces ordinaires) : la ligne sort de sa "
+    CP15.secours = vrai_secours15
+chk(f"mutation — la règle des coupures sans son repli de secours (un groupe trop large reste entier) : la ligne sort de sa "
     f"colonne de {deb15_m:.0f} pt, le contrôle rougit", deb15_m > 0.5, deb15_m)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

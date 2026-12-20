@@ -1,0 +1,7 @@
+{
+ "garde": "tests/test_barre_extremes.py",
+ "lire": "Les grandeurs PUBLIÉES par le choix de profilé qui ne sont pas l'extrême exact (à 10⁻⁹ près) de tests/donnees/barre_extremes_exacts.json (l'oracle rationnel) : la flèche de service des 35 barres de l'oracle figé, des 4 cas construits et des 150 barres dures ; E-My, E-Vz, E-Mb (E.1), le δ de C_mi,0 et l'en-tête des vues des cas construits. « ecart » : ce qui était publié en 38a8e33 et l'exact ; « borne » : l'écart relatif d'alors, que la faute ne doit pas dépasser (une faute qui s'AGGRAVE rougit).",
+ "base": "38a8e33",
+ "ecrit_par": "outils/registres_gardes.py (hors suite)",
+ "entrees": []
+}

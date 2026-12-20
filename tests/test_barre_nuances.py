@@ -222,15 +222,15 @@ def controles():
       (g["A_v"]["y"], g.get("V_pl_y"), va))
     # (reprise) la variante a SON texte : non retenue, pour information — jamais celui de la règle prise (« choisie dans la table »)
     mv = [a["message"] for a in r["alertes"] if a["code"] == "Avy"]
-    c("la variante dite « non retenue, pour information » : « Pour information (décision du bureau n° 3, non retenue) : "
+    c("la variante dite « non retenue, pour information » : « Pour information (variante non retenue) : "
       "A_v,y = A − h_w·t_w. » — un autre texte que celui de la règle prise (2·b·t_f, le défaut)",
-      va.get("message") == "Pour information (décision du bureau n° 3, non retenue) : A_v,y = A − h_w·t_w."
+      va.get("message") == "Pour information (variante non retenue) : A_v,y = A − h_w·t_w."
       and va["message"] not in ES.MSG_AVY.values() and mv == [ES.MSG_AVY[ES.AVY_LAMINE]] and len(va["message"]) <= 120, (va.get("message"), mv))
     r2 = ES.verifier({"section": heb, "nuance": "S235", "VyEd": 100e3, "parametres": {"avy_lamine": "A_moins_hwtw"}})
     v2 = r2["grandeurs"].get("A_v_variante") or {}
     c("la variante choisie dans la table : V_pl,y,Rd = 851,8 kN décide, 2·b·t_f (814,1 kN) devient la variante rendue",
       round(verif(r2, "E-Vy")["limite"], 1) == 851.8 and v2.get("regle_y") == ES.AVY_LAMINE and round(v2["V_pl_y_Rd"] / 1e3, 1) == 814.1
-      and v2.get("message") == "Pour information (décision du bureau n° 3, non retenue) : A_v,y = 2·b·t_f."
+      and v2.get("message") == "Pour information (variante non retenue) : A_v,y = 2·b·t_f."
       and [a["message"] for a in r2["alertes"] if a["code"] == "Avy"] == [ES.MSG_AVY[ES.AVY_LAMINE_VARIANTE]], v2)
     soude = SE.saisie("I", "soude_oxycoupe", h=400.0, b=200.0, tw=8.0, tf=12.0, A=200.0 * 24 + 376.0 * 8, Iy=2.3e8, Iz=1.6e7, iy=171.0, iz=45.0,
                       Wel_y=1.15e6, Wel_z=1.6e5, Wpl_y=1.3e6, Wpl_z=2.4e5)
@@ -358,7 +358,7 @@ MUTATIONS = [
     ("ec3_section", "f_u et son origine non rendus", "        d.update(resistance_traction(n, s, norme))\n", "        d.update(fu=None, fu_source=None, fu_ref=None)\n"),
     ("ec3_section", "la norme produit rendue telle que saisie", '        d["norme_produit"] = norme\n', '        d["norme_produit"] = barre.get("norme_produit")\n'),
     ("ec3_section", "cornière : le message d'avant (deux idées, un renvoi)", 'MSG_FORME = "Eurocode 3 : non couvert pour {quoi} (v1)."',
-     'MSG_FORME = "Cornière, U ou té : hors du module (compression simple : module Flambement)."'),
+     'MSG_FORME = "Cornière, U ou té : non couverts ici (en compression simple : le flambement)."'),
     ("ec3_section", "décision n° 3 : la variante non rendue", '            if a == "y" and av.get("variante_y"):', "            if False:"),
     ("ec3_section", "décision n° 3 : la variante = la règle prise",
      '{"y": A - hw * s["tw"], "regle_y": AVY_LAMINE_VARIANTE} if regle == AVY_LAMINE', '{"y": avy, "regle_y": AVY_LAMINE_VARIANTE} if regle == AVY_LAMINE'),

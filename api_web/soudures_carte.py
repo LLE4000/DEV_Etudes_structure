@@ -306,7 +306,7 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
     passes = res.get("passes") or []
     leffs = [p["l_eff"] for p in passes if p.get("l_eff")] or [c["l_eff"] for c in res.get("chaines") or []]
     somme = sum(leffs)
-    h += _ligne("Gorges", f"L<sub>eff</sub> {' + '.join(SP.fr(x, 0) for x in leffs)}{f' = {SP.fr(somme, 0)}' if len(leffs) > 1 else ''} mm · "
+    h += _ligne("Gorges", f"L<sub>eff</sub> {' + '.join(SP.relu(x, 0) for x in leffs)}{f' = {SP.relu(somme, 0)}' if len(leffs) > 1 else ''} mm · "
                           f"A {SP.fr(pr.get('A_w', 0), 0)} mm²")
     h += _ligne("G", f"{_pt((pr.get('xG', 0), pr.get('yG', 0)), 2)} mm")
     h += _ligne("Inerties", f"I<sub>{ax[0]}</sub> {SP.fr(pr.get('Ix', 0) / 1e4, 2)} · I<sub>{ax[1]}</sub> {SP.fr(pr.get('Iy', 0) / 1e4, 2)} · "
@@ -400,7 +400,7 @@ def referentiel(cas: Dict, res: Dict) -> str:
             p = pc.get(k) or {}
             if p:
                 h += _ligne(n, C.esc(f"{p.get('nuance', '')}" + (f" · t {SP.nb(p['t'])} mm" if p.get("t") else "") + f" · fu {SP.nb(p.get('fu'))} MPa"))
-        h += _ligne("Cordon", f"f<sub>u</sub> {SP.nb(rf.get('fu'))} MPa · β<sub>w</sub> {SP.nb(rf.get('bw'), 2)} · γ<sub>M2</sub> {SP.nb(rf.get('gamma_M2'), 2)}")
+        h += _ligne("Cordon", f"f<sub>u</sub> {SP.nb(rf.get('fu'))} MPa · β<sub>w</sub> {SP.nb(rf.get('bw'), 2)} · γ<sub>M2</sub> {SP.nb(rf.get('gamma_M2'), 3)}")
         for a in rf.get("a_confirmer") or []:
             h += _ligne("à confirmer", C.esc(a))
     o = res.get("origine") or cas.get("origine")

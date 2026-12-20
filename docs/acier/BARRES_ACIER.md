@@ -173,7 +173,8 @@ n° 5, tranchée le 16/11/2026) :
     σ_adm,d = f_y/s × φ_d        vérification « déversement » : σ_M = M_y/W_y ≤ σ_adm,d (avec son taux)
 
 l = L_d, distance entre maintiens latéraux de la semelle COMPRIMÉE (donnée distincte de L_cr,y et L_cr,z ; barre
-chargée : celle du tronçon) ; b et t_f de la semelle comprimée (un moment positif comprime la semelle haute) ; C_d saisi,
+chargée : section par section, l'intervalle entre les deux points tenus de SA semelle comprimée qui l'encadrent — § 9,
+« Le maintien d'une seule semelle », lot DH, K7.3) ; b et t_f de la semelle comprimée (un moment positif comprime la semelle haute) ; C_d saisi,
 1 par défaut (1 à 3 : borne de saisie du module, À VÉRIFIER). Le 3,9 : √(3π·√2,6) = 3,899 (doc p. 18, torsion de
 Saint-Venant seule, deux semelles égales), gardé comme les classeurs ; la note le dit une fois, dans les hypothèses (barre
 chargée : celles de la ligne qui gouverne, plus celles des lignes des contraintes et du déversement, sans doublon — elles
@@ -302,8 +303,15 @@ soudés : la plus petite des deux (troisième passe du lot A ; avant, l'A_v,z de
 32,64) — A − h_w·t_w pour un U soudé ; une cornière est refusée ; la variante de la DÉCISION BUREAU n° 3 (lot C, C1b) :
 l'autre règle d'un I ou H laminé (A − h_w·t_w si le défaut 2·b·t_f décide, et l'inverse), son V_pl,y,Rd et son taux,
 rendus pour information (`grandeurs["A_v_variante"]` ; HEB 200 S235 : 814,1 kN décide, la variante 851,8 kN), avec SON
-texte (`MSG_AVY_VARIANTE` : « Pour information (décision du bureau n° 3, non retenue) : A_v,y = … », jamais celui de la
-règle prise) — I soudé, IPN et PRS n'en ont pas ;
+texte (`MSG_AVY_VARIANTE` : « Pour information (variante non retenue) : A_v,y = … », jamais celui de la
+règle prise) — I soudé, IPN et PRS n'en ont pas. Aucun texte du moteur, de l'écran ou de la note ne nomme une décision
+du bureau ni un brief (lot DH, constat de relecture du 18/12/2026 : « (DÉCISION BUREAU n° 4 : § 6.3.2.3 décide) »,
+« (décision du bureau n° 3, non retenue) », « solveur du module » s'affichaient) : le moteur NOMME la méthode retenue
+(`information["retenue"]`, « § 6.3.2.3 »), l'écran compose « (§ 6.3.2.3 retenu) » ; une variante dit « variante choisie
+dans la table » ; M_cr dit « solveur de déversement ». Les numéros des décisions restent dans cette doc (table des
+paramètres, § 5.8). Contrôles : `tests/test_api_web_profil_resultat.py` § 9 (les réponses de l'écran du choix de
+profilé, aucune ne porte un repère interne ; la mutation remise rougit) et le juge des notes (« décision du bureau »,
+« brief », « l'écran Streamlit ») ;
 tube rectangulaire A·h/(b + h) ; tube rond 2A/π. Flexion + effort
 tranchant (6.2.8) ; flexion + effort normal (6.2.9 : (6.33) à (6.41)) ; classe 3 (6.42) ; classe 4 (6.44) ; 6.2.10.
 Tube rond en N + M : M_N,Rd = M_pl,Rd·(1 − n^1,7) (§ 6.2.9.1(6), ligne de l'AC:2009 ; lot B — le critère linéaire (6.2)
@@ -380,7 +388,13 @@ n° 12).** La règle, écrite dans `ec3_deversement.ajouter` et `formule_annexe_
   vérification E-Mb, le seul bloc « M_cr » est celui qui entre dans λ̄_LT — l'autre s'appelle « M_cr,solveur » (audit du
   28/11/2026, BSF-04) ; la note écrit la source retenue (BSF-02) ; (E.1) sans terme de hauteur ni de Wagner s'écrit à deux
   termes (`p_M_cr_E1_simple`, BSF-05) ;
-- le C₁ de l'étape 1 de l'annexe D ANB est toujours celui du solveur (M_cr,c/M_cr,0).
+- le C₁ de l'étape 1 de l'annexe D ANB est toujours celui du solveur (M_cr,c/M_cr,0) ;
+- (lot DH, K7.1 ; décision du bureau du 16/12/2026) la formule lit M_Ed, le SIGNE du moment — c'est-à-dire son
+  domaine — et l'abscisse du plus grand |M| (qui pèse z_g) aux SECTIONS du tronçon que le moteur lui passe (le chercheur
+  d'extrêmes, § 9 : ruptures, sommets et racines de V, racines de M ; `ec3_deversement._moments_sections`), jamais sur
+  une grille. Entre deux sections, M est monotone : ces lectures sont exactes, et une zone de signe contraire, si courte
+  soit-elle, met la formule hors domaine (avant : 400 intervalles ; une zone plus courte que L/400 passait). Un tronçon
+  sans ses sections est hors domaine (le solveur, toujours calculé, est retenu).
 Le solveur est la référence de CONTRÔLE de la formule.
 
 **Le solveur.** Éléments finis de poutre à deux champs (déplacement latéral v, rotation de torsion φ, fonctions
@@ -426,7 +440,22 @@ seule semelle est une liaison à l'intérieur du tronçon (v ∓ (h − t_f)/2·
   section brute avec les combinaisons, la distribution réelle des moments et les maintiens, ce que fait le solveur du
   module, maintiens présents ou non ; (0,4 ; 0,75) suppose les maintiens TOTALEMENT ignorés dans M_cr, une option que le
   module n'a pas. Le seuil de 6.3.2.2(4) des tubes lit le même λ̄_LT,0 (0,2). Les clés « sans maintiens » de la table
-  sont retirées, et une surcharge qui les nomme est refusée avec son motif.
+  sont retirées, et une surcharge qui les nomme est refusée avec son motif ;
+- **le M_max de M_cr** (M_cr = λ_cr·M_max ; lot DH, K7.1, 17/12/2026) : le moteur le passe TOUJOURS — le plus grand |M|
+  EXACT du tronçon (`moteur._moment_max`, lu aux points du chercheur d'extrêmes, § 9), 1 sous un moment unitaire, |M| d'un
+  tronçon des efforts imposés (`troncon_impose` ; le tronçon « charge montante » et `_au_centre` le gardent). Le repli de
+  `mcr.moment_critique` quand il manque (« M_max sur 801 points ∪ nœuds du maillage ») n'est donc jamais atteint par le
+  moteur : seuls des tests et `tools/comparaison_barres.py` l'appellent sans lui. Il reste tel quel : le chercheur ne peut
+  pas y entrer (la fonction ne reçoit qu'une fonction du moment), et M_max n'y fait que mettre à l'échelle (un M_max trop
+  petit baisse M_cr, du côté sûr). `tests/test_barre_extremes.py` enveloppe `moment_critique` pendant ses 191 barres et
+  rougit sur un appel sans M_max (`tests/test_grilles.py`, JUSTIFIES) ;
+- **la quadrature de M_cr** (32 éléments au moins, Gauss à quatre points par élément) : mesurée le 17/12/2026 sur cinq
+  barres du JSON exact (ANNEXE_E, CONT_MAINT, DEBORD_MAINT, CONSOLE_V, BIENC8 : 115 moments critiques), chaque appel du
+  moteur rejoué à 32, 64 et 128 éléments. L'écart relatif entre 32 et 128 éléments vaut au plus **2,8·10⁻⁵** (CONT_MAINT ;
+  1,3·10⁻⁵ pour DEBORD_MAINT, 0,9 à 1,6·10⁻⁶ pour les trois autres), entre 64 et 128 au plus 1,6·10⁻⁶ : il se divise par
+  16 environ à chaque doublement (les éléments cubiques), et la borne de M_cr à 32 éléments est donc de **3·10⁻⁵ en
+  relatif** — au-delà de 10⁻⁶, sans effet sur un taux écrit au dixième de pour cent (mesure hors suite ; le nombre
+  d'éléments n'est pas changé).
 
 **Ce que le lot B a ajouté** (brief v12, § 7.7 et 19.2 ; `ec3_deversement.py`, `mcr.py`, tests 1, 9, 10, 20 et 21
 du § 11.5 dans `tests/test_barre_ec3_barre.py`) :
@@ -942,6 +971,7 @@ Un paquet neuf, `acier/barre/`, bibliothèque standard seule (il tourne dans le 
 | `section.py` | un profilé du catalogue — ou des propriétés saisies — vu par les deux méthodes |
 | `historique.py` | la méthode du § 4 |
 | `resultat.py` | la forme commune de ce que rend une méthode (vérifications, blocs de formules, alertes, synthèse) ; `fixe` : L'ARRONDI D'AFFICHAGE du module, le seul |
+| `longueurs.py` | l'écriture d'une longueur en mètres dans les hypothèses du moteur (« L_d = 3,125 m », « tronçon de 3,125 m ») : la COPIE NOMMÉE de `C.metres` de l'écran (lot DH, K5.2), liée valeur par valeur par `tests/test_api_web_ecritures.py` § 1 bis |
 | `ec3_classe.py`, `ec3_section.py`, `ec3_flambement.py`, `mcr.py`, `ec3_deversement.py`, `ec3_interaction.py` | EN 1993-1-1 |
 | `ec3.py` | la barre vérifiée selon l'Eurocode 3 : la lecture, puis la section, le flambement, le déversement, l'annexe A |
 | `ec3_ame.py`, `raidisseurs.py` | EN 1993-1-5 : les formules de l'âme (cisaillement, force concentrée, interactions, semelle) ; la paire de plats |
@@ -962,9 +992,104 @@ ponctuelle, couple ; un effort normal par cas), poids propre, maintiens (complet
 statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, puis superposée.
 - L'enveloppe : pour chaque vérification, l'occurrence la plus défavorable — sa combinaison, son abscisse ou son
   tronçon, et les formules de CETTE occurrence.
-- Les sections à vérifier : les appuis, chaque rupture de chargement et les extremums du moment — là où l'effort
-  tranchant de la combinaison s'annule (entre deux ruptures, V est un polynôme de degré 2 au plus : ses racines sont
-  exactes, sans balayage). Les lectures des cas sont gardées : toutes les combinaisons relisent les mêmes sections.
+- Les sections à vérifier : les appuis, chaque rupture de chargement, les SOMMETS de l'effort tranchant (là où la
+  densité de charge s'annule : une triangulaire qui change de signe, une répartie et une triangulaire opposées) et les
+  extremums du moment — là où l'effort tranchant de la combinaison s'annule. Les lectures des cas sont gardées : toutes
+  les combinaisons relisent les mêmes sections.
+- **Les extrêmes EXACTS : un seul chercheur** (`rdm/poutres.Recherche`, lot DH, K7.1, 16/12/2026). Les solutions des cas
+  s'ajoutent terme à terme (`rdm/poutres.combiner` : un seul E·I, des appuis rigides) ; sur la COMBINAISON, chaque
+  morceau entre deux ruptures est un polynôme — densité p de degré 1 au plus, V 2, M 3, θ 4, f 5. Le chercheur descend la
+  cascade : les zéros de p (les sommets de V), les racines de V (les extremums de M), les racines de M, les racines de θ
+  (les extremums de f). Entre deux points de la cascade, la grandeur suivante est monotone : une racine au plus par
+  intervalle, en forme fermée pour la densité (affine), par bissection à 10⁻¹² relatif pour les autres ; les abscisses sont
+  arrondies à 10⁻⁹ m ; une valeur sous 10⁻⁹ fois le plus grand |·| de sa grandeur est nulle. V se lit à ses sommets, M
+  aux racines de V, f aux racines de θ — même quand θ s'annule au bout d'un intervalle. Il sert : la bibliothèque
+  (`rdm._extremes`, `extremes["travees"]`), les sections ci-dessus (`statique.sections`), la flèche de service (méthode
+  ELS et écran), le δ de C_mi,0, le M_max de chaque tronçon de déversement (`moteur._moments_troncon`), la formule
+  (E.1) (§ 5.6) et les enveloppes (`moteur.enveloppe_diagrammes` : la grille ∪ les sections ∪ les sommets de V ∪ les
+  racines de CHAQUE combinaison — le dessin et la bande de l'en-tête deviennent exacts sans être touchés). Avant, des
+  grilles : 400 intervalles pour (E.1), 25 points pour le M_max d'un tronçon, L_zone/40 pour la flèche, 32 parts par
+  travée dans la bibliothèque — des extrêmes jusqu'à 44 % trop bas (l'effort tranchant d'une console de 4 m sous
+  G = 10 kN/m et une triangulaire de −18 kN/m : 5,4 kN lus en x = 0, 9,6 kN au sommet, x = 20/9 m). La garde :
+  `tests/test_barre_extremes.py`, contre l'oracle rationnel (`outils/oracle_extremes_exacts.py`) à 10⁻⁹ — chaque
+  vérification, le M_max et le δ de chaque tronçon, le DOMAINE de (E.1) sur chaque tronçon (le signe exact du moment),
+  ses sous-tronçons et leur M_Ed, le haut et le bas SIGNÉS des enveloppes, la flèche ; et une console dont θ a deux
+  racines à 0,02 m l'une de l'autre près du bout libre (EI·f = 34,82222587 en x = 1,977671 m ; l'ancienne lecture
+  rendait 34,82222544 au bout). `tests/test_grilles.py` refuse un nouveau balayage d'extrêmes dans les fichiers
+  expédiés. CE QUE L'EXACTITUDE A DÉPLACÉ (mesuré le 17/12/2026 sur les 1 295 barres des suites et 400 barres tirées au
+  hasard) : 46 pieds de 1 295 (L/… de −1 à −8 unités ; la flèche écrite gagne 0,1 mm sur deux barres : « 4,5 » → « 4,6 mm »
+  pour la continue 5 + 5 m, « 4,7 » → « 4,8 mm »), 106 abscisses de la flèche au centimètre ; 6 taux 6.61/6.62 montent de
+  0,053 % au plus, E-Mb de 0,18 % au plus (63,50 → 63,61 %), E-Vz de 0,017 % ; la formule (E.1) ne change de domaine sur
+  aucun de ses 24 713 appels (tronçons × combinaisons). Et une ligne de la
+  méthode ELS baisse : H-EQ (la contrainte équivalente) n'est lue que là où l'effort tranchant est réel (audit du
+  28/11/2026, F4). La racine de V, arrondie au micromètre, y laissait 3·10⁻⁷ kN : H-EQ s'y calculait, au taux de H-SIGMA
+  ou de H-DEV (τ y est nul) ; arrondie à 10⁻⁹ m, elle n'y laisse plus que |q|·δx — 6 barres des suites et 17 des 400 ont
+  perdu ce calcul (de −0,0007 % à −13,3 % sur la ligne H-EQ), sans changer ni le taux de la méthode ni le statut.
+- **H-EQ à une racine de V : nulle POUR LE MOTEUR** (décision du chef de lot du 17/12/2026 ; le sens de F4 gardé). Une
+  racine de V rendue par le chercheur d'extrêmes est arrondie à δx = 10⁻⁹ m : le reste |q|·δx atteint quelques 10⁻⁹ kN,
+  au-dessus du seuil absolu de F4 (10⁻⁹ kN), et la ligne H-EQ dépendait de ce reste — IPE 80 S355 sur deux appuis de 6 m,
+  G = Q = 5 kN/m, poids propre, une ponctuelle de plus dans G en 1 m : 5 799,6 % (à la racine, pour 0,001 et 0,0037 kN) ou
+  3 222,5 % (en x = 1 m, pour 0,0021 et 0,0042 kN), d'un gramme à l'autre. LA RÈGLE : la méthode ELS vérifie une section
+  avec V = 0 quand |V| ≤ |q(x)|·δx + NEGLIGEABLE·max|V| de la combinaison (`moteur._V_cisaille` ; |q(x)|, la densité de
+  charge lue des deux côtés, `statique.Combinaison.densite` ; δx, `statique.DX_RACINE`, l'arrondi des abscisses du
+  chercheur) : le reste d'une racine arrondie, et le bruit de la somme des cas. Là, H-EQ ne se calcule pas : elle y
+  vaudrait H-SIGMA de la même section (τ = 0), PUBLIÉE exactement — rien n'est perdu ; entre deux sections, le plus grand
+  σ_eq est sa limite à la racine de V, cette même H-SIGMA (ou H-DEV). Le critère est MESURÉ (17/12/2026, sur les
+  35 668 côtés de sections ELS des barres des suites et des 400 tirées) : il rend nulles toutes les racines de V du
+  chercheur (3 324 ; le plus grand reste à 0,34 fois le seuil) et les côtés déjà nuls au sens de F4, AUCUN
+  autre ; le plus petit V réel est à 2 114 fois le seuil. Il donne exactement ce que donnerait la provenance de la
+  section (une racine de V), et couvre de plus le bruit d'une section que le chercheur ne range pas parmi les racines
+  (une rupture où V s'annule). (Écartée : la limite à la racine, H-EQ ≥ H-SIGMA partout — elle défaisait F4, « 209 % au lieu de 21 % », et la
+  définition du classeur, où H-EQ n'existe que là où la section est cisaillée.) Ses effets, mesurés le 17/12/2026 : la
+  ligne H-EQ change sur 29 barres des suites et 41 des 400 — toujours vers le taux d'une section cisaillée (de
+  −53,2 % à −8·10⁻¹⁰ %, celle-ci au dernier chiffre près) ; aucun statut de barre ni de méthode ne bouge, aucun taux de méthode (au dernier chiffre près :
+  sur 16 barres, la méthode était gouvernée par H-EQ calculée à la racine, à la valeur de H-DEV ; elle l'est maintenant
+  par H-DEV). QUATRE LIGNES H-EQ passent de « non conforme » à « conforme » (3 barres des suites, 1 des 400 : 100,05 →
+  99,69 %, 200,18 → 93,75 %, 124,10 → 63,06 %, 111,48 → 87,17 %) : chacune, à la racine, recopiait H-DEV de la même
+  section, au dernier chiffre près, qui reste publiée « non conforme » — le verdict de la barre ne bouge pas. Sur une
+  barre à débord (4 m + 2,5 m, poids propre, N = 50 kN), la H-EQ retenue devient celle du tronçon du débord, « hors
+  domaine » par elle-même (48,60 %), au lieu de la copie de H-SIGMA à la racine (66,89 %) ; le verdict de la méthode,
+  « hors domaine », ne bouge pas. Garde :
+  `tests/test_barre_els_semelle.py` § 7 (l'IPE 80 ci-dessus : la même ligne H-EQ, en x = 1 m, de 0,001 à 0,0042 kN).
+  La ligne H-EQ est donc DISCONTINUE en V = 0, et c'est VOULU (même décision) : à une section où V est petit mais réel,
+  H-EQ se calcule et vaut presque H-SIGMA ou H-DEV de la section ; à la racine de V, elle ne se calcule pas — la
+  contrainte équivalente n'existe que là où la section est cisaillée. Le taux de la méthode n'en dépend pas.
+- **Les critères d'interaction, là où l'interaction AGIT** (décision du chef de lot du 17/12/2026, sur la mesure de la
+  relecture). OÙ CHACUN SE LIT : E-MV, E-NM et A-VbM aux sections de l'Eurocode 3 (`statique.sections`), H-EQ aux
+  sections de la méthode ELS. (1) Les BORNES des tronçons d'effort normal (N par tronçon) sont des sections, avec leurs
+  DEUX côtés (`statique.Combinaison.bornes_N`, `cotes_n`) : N y saute, et E-NM y porte tout son N — un vrai maximum, que
+  (6.61) ne couvre pas en général (k_yy, χ) : la seule part possiblement NON CONSERVATIVE du constat. Avant, E-NM y
+  manquait : IPE 300 S235 sur deux appuis de 6 m, G = Q = 5 kN/m, N = 30 kN sur [0 ; 2 m] dans G — E-NM absente, 40,15 %
+  en x = 2 m (côté gauche) maintenant. (2) À la FRONTIÈRE de leur domaine — |V| = 0,5·V_pl,Rd pour E-MV (ρ = 0),
+  η̄₃ = 0,5 pour A-VbM ((2η̄₃ − 1)² = 0) —, le terme d'interaction s'annule : le critère y ÉGALE son critère de base au même
+  point (E-My(x) ; η̄₁(x) ≤ E-My(x)), publié exactement. Ces abscisses ne deviennent PAS des sections : une ligne
+  d'interaction qui recopierait E-My ne dirait rien de l'interaction, et « E-MV 128 % » ferait croire que le cisaillement
+  fait défaut. (3) Au-delà de V_pl,Rd, E-Vz (exacte) dit déjà « non conforme ». LA MESURE DE LA RELECTURE (17/12/2026,
+  avant la règle) : 400 barres tirées au hasard (graine 11), 1 314 barres des suites (1 039 lues ; 30 refusées par le
+  moteur ; 245 à efforts imposés, NON lues : un diagramme imposé n'a pas d'« entre deux sections ») et 60 barres à âme
+  élancée ; chaque intervalle entre deux sections, chaque combinaison : 64 lectures, puis la section d'or jusqu'à 10⁻⁹ m
+  (environ 1 h 05 de calcul ; outils hors dépôt). BORNE MESURÉE : E-My, E-Vz, H-DEV et H-SIGMA sont exacts — leur maximum
+  entre deux sections ne dépasse pas le publié de plus de 2,1·10⁻¹⁵ relatif ; relu aux sections, l'évaluateur redonne le
+  publié. 72 lignes d'interaction sous leur maximum entre deux sections, sur 1 774 barres — E-MV 66 (absente 58,
+  « non conforme » sans taux 1, publiée plus basse 7), E-NM 4 (absente), A-VbM 2 (absente) — ; AUCUNE ne change un
+  verdict ni un taux de méthode. Le plus grand écart : HEA 200, appuis 7,068 m + débord 0,324 m (barre tirée n° 104) —
+  E-MV publiée 43,15 % en x = 6,797 m, 128,33 % à la frontière x = 6,182 m (1,35·G + 1,5·Q1), où elle égale E-My(x),
+  couverte par E-My (264,67 %) ; E-Mb (401,27 %) gouverne. Les 16 barres où V atteint V_pl,Rd entre deux sections sont déjà
+  non conformes par E-Vz (107 à 363 %). CE QUI RESTE APRÈS (1), rejoué le 17/12/2026 avec les mêmes outils sur le moteur
+  corrigé — 1 499 barres lues (les 400 tirées, 1 039 des suites, 60 à âme élancée ; les barres à efforts imposés,
+  toujours non lues) : E-NM, plus aucun écart (les 4 sont levés par (1)) ; E-MV, 66 lignes sous leur maximum entre deux
+  sections — 50 à la frontière |V| = 0,5·V_pl,Rd, où E-MV égale E-My(x) (à 10⁻¹² près, et même exactement ; pour une, le
+  relevé de la relecture s'arrêtait 4 mm avant la frontière, où E-MV = E-My(x) = 359,87 %), et 16 où V atteint V_pl,Rd
+  entre deux sections (E-MV → ∞ ; E-Vz, exacte, y dit déjà « non conforme », de 107,6 à 363,3 %) ; A-VbM, 2, à la
+  frontière η̄₃ = 0,5 (A-VbM = η̄₁(x) ≤ E-My(x)) ; H-EQ, 842 lignes sous leur maximum entre deux sections, chacune au
+  plus égale à H-SIGMA ou H-DEV publiés (sa limite à la racine de V). AUCUN écart à l'intérieur d'un domaine ; aucun
+  verdict, aucun taux de méthode ne bouge ; relu aux sections, l'évaluateur redonne le publié sur toutes. Les effets de
+  (1) : E-NM apparaît
+  sur 4 barres des suites (40,15 %, les quatre états de la barre ci-dessus) ; leur ligne H-EQ monte de 14,59 à 76,09 %
+  (la nouvelle section, cisaillée, x = 2 m ; H-SIGMA, 84,75 %, gouverne toujours) ; aucune des 400 barres tirées ne
+  change (sans N par tronçon) ; aucun statut, aucun taux de méthode. Garde : `tests/test_barre_extremes.py` (D2) — chaque
+  côté de chaque borne d'un tronçon de N est vérifié avec son N ; à la frontière, E-MV = E-My(x) et A-VbM = η̄₁(x) à 10⁻¹²
+  près (la barre n° 104 ; une IPE 750x134 S460 de 5,065 m).
 - Eurocode 3 : la SECTION dans chaque section à vérifier, avec les
   efforts qui s'y trouvent ENSEMBLE ; la BARRE par tronçon de déversement, sous le diagramme réel (M_cr numérique,
   charges à leur niveau). k_c n'est lu dans le tableau 6.6 que si le tronçon EST un de ses cas ; C_my,0 par la formule
@@ -974,12 +1099,87 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   le côté droit avec celui de droite (le moment est le même, pas L_d) : la poutre retournée donne le même taux. Avant le
   lot B, la section frontière prenait le L_d du tronçon de gauche pour ses deux côtés, et le bout d'un tronçon sans
   charge n'était pas vérifié (non conservatif : 2 + 6 m → 173 %, 6 + 2 m → 210 % ; maintiens à 4,5 et 5,5 m d'une poutre
-  de 10 m → 119 % au lieu de 198 %). Un maintien d'une seule semelle ne compte que si elle est comprimée sur tout le
-  tronçon.
+  de 10 m → 119 % au lieu de 198 %). Un maintien d'une seule semelle : section par section (ci-dessous).
+- **Le maintien d'une seule semelle, SECTION PAR SECTION** (lot DH, K7.3 ; décision du bureau du 16/12/2026 — « Chaque
+  zone de même signe est vérifiée avec son propre moment et la longueur entre les maintiens de SA semelle comprimée. Le
+  taux ne saute plus et suit la mécanique. » —, lue section par section ; `moteur.semelle_els`, `points_tenus`,
+  `_Lc_historique`, `_sections_els`). Dans un tronçon (entre deux sections tenues : appuis, fourches, encastrements,
+  maintiens complets), CHAQUE SECTION est vérifiée avec SON moment et le L_d de SA semelle comprimée :
+  - la semelle comprimée se lit sur le SIGNE de M de ce côté de la section (M ≥ 0 : la haute) ; l'effort normal ne change
+    pas la règle (σ_x = N/A + M·z/I_y : la plus comprimée est toujours celle que M comprime) ; un M de l'ordre du bruit
+    (|M| ≤ 10⁻⁹ × le plus grand |M| de la combinaison, `statique.NEGLIGEABLE`) est nul : la haute, sans effet sur le taux ;
+  - les points tenus d'une semelle : les deux bouts du tronçon et les maintiens de CETTE semelle (une abscisse qui porte un
+    maintien « haut » et un « bas » est tenue pour les deux) ; un point d'inflexion (M = 0) N'EST PAS un point tenu ;
+  - L_d d'une section = la longueur de l'intervalle entre les deux points tenus consécutifs de sa semelle qui
+    l'ENCADRENT, jamais coupé à une racine de M ; à un point tenu, ses deux côtés — le gauche avec l'intervalle de gauche,
+    le droit avec celui de droite ;
+  - les sections vérifiées gagnent les abscisses des maintiens d'une seule semelle, des deux côtés : le plus grand |M|
+    d'un intervalle tombe souvent sur l'un d'eux. Sans elles, la règle serait NON CONSERVATIVE (IPE 300 de 6 m, G = Q =
+    5 kN/m, poids propre, maintiens hauts à 2,5 et 3,5 m : 62,98 % au lieu de 78,79 %) ;
+  - une section où M est nul reste vérifiée (H-EQ, H-SIGMA, l'effort normal : à un appui simple, M = 0 et V est
+    maximal ; IPE 300 sur 1 m, G = Q = 5 kN/m : H-EQ gouverne à l'appui) ;
+  - le bout LIBRE d'une console ou d'un débord garde sa longueur imposée (`_libres`), pour toutes ses sections.
+  Chaque vérification rendue garde son tronçon et son INTERVALLE (« intervalle » : les deux points tenus qui encadrent la
+  section, la semelle comprimée, L_d, en m) ; l'écran et la note écrivent le L_d de l'occurrence qui gouverne (l'hypothèse
+  « Déversement … : L_d = … m » et λ_e,d), aux trois formats.
+
+  POURQUOI PAS UNE LONGUEUR UNIQUE PAR ZONE (« le plus long intervalle qui rencontre la zone de même signe ») : elle donne
+  à toute la zone l'intervalle qu'une racine de M vient d'effleurer, et le taux saute encore. IPE 300 encastrée en 0,
+  appuyée en 8 m, sans poids propre, G = 5 kN/m, Q = P à 4 m, maintiens bas tous les 0,25 m jusqu'à 1,75 m puis à
+  2,002 m, hauts à 1…7 m : 47,62 % à P = 0,20 kN, 119,85 % à 0,25 kN (L_d de 0,252 à 5,998 m) ; section par section, 47,60
+  → 47,69 % ; à Q nul, le dernier maintien bas à 1,99 puis 2,01 m : 47,24 % les deux fois (118,92 → 47,34 % avec une
+  longueur par zone ; l'ancienne lecture : environ 150 %, L_d = 8 m).
+
+  AVANT : un maintien d'une seule semelle ne comptait que si le moment, lu en 23 points du tronçon (i·L/24), gardait un
+  seul signe sur tout le tronçon — une zone négative plus courte que L/24 n'était pas vue, une plus longue faisait tomber
+  les maintiens du tronçon entier —, et le plus long intervalle servait à toutes ses sections. LE CAS DU SAUT : IPE 300,
+  travée 6 m + débord droit 0,30 m, sans poids propre, G = 5 kN/m sur la travée, Q = P au bout (6,30 m), un maintien
+  haut à 3 m ; sous G + Q, la racine de M est en x0 = 6 − 0,02·P. Jusqu'à P = 12,50 kN, elle est sur le 23e point
+  (5,75 m) ou au-delà : H-DEV 42,40 % (G, x = 3 m, L_d = 3 m) ; dès 12,55 kN, la zone [x0 ; 6] (25 cm, M = −0,3·P ≈
+  −3,77 kN·m à l'appui) est vue : 61,33 % (G + Q, L_d = 6 m ; 61,31 % à 12,6 kN). Section par section, de 12,0 à
+  13,0 kN : H-DEV reste à 42,40 % (G, x = 3 m, L_d = 3 m) ; la zone négative est vérifiée avec SA semelle, la basse,
+  tenue aux seuls bouts (L_d = 6 m : 3,78 kN·m, 11,2 %). La règle « toute zone négative retire le maintien », que le
+  bureau n'a pas retenue, donnerait 61,57 → 61,14 % (66,36 % à P = 1 kN, où la zone n'a que 2 cm).
+
+  DES TAUX PUBLIÉS BAISSENT, par décision du bureau : 61,33 → 42,40 % au-delà de 12,55 kN dans le cas du saut ; et sur un
+  tronçon d'UN SEUL SIGNE aux maintiens inégaux, chaque section prend désormais SON intervalle (le plus long ne sert plus
+  à toutes) : IPE 300 de 6 m, G = Q = 5 kN/m, maintiens hauts à 2,5 et 3,5 m, H-DEV 81,04 → 78,79 % (x = 2,5 m, L_d =
+  2,5 m ; l'ancienne lecture prenait 2,5 m au milieu, où l'intervalle tenu n'a que 1 m). ET UNE LIGNE MONTE : la
+  contrainte équivalente (H-EQ, σ_eq = √(σ² + 3τ²) où σ porte φ_ed) se lit désormais aussi aux abscisses des maintiens ;
+  là où l'effort tranchant n'y est pas nul, elle vaut presque H-DEV en cette section (cas du saut : H-EQ 13,09 → 38,84 %
+  à 12,6 kN, en x = 3 m sous G + Q, où V = −0,05·P ; continue de 39,01 % à 12,0 kN à 38,72 % à 13,0 kN). CE QUE LA
+  RÈGLE A DÉPLACÉ (mesuré le 17/12/2026) — sur 400 barres tirées au hasard (graine 11), H-DEV change sur 56 et BAISSE sur
+  toutes, de −0,002 à −244,5 points : 54 ont un tronçon à maintien d'une seule semelle où M change de signe (l'ancienne
+  lecture y retirait les maintiens du tronçon entier ; IPE 200 continue 5,96 + 8,04 + 6,49 m tenue en haut : 1 024,6 →
+  780,1 %), 2 sont d'un seul signe aux maintiens inégaux (−0,28 et −1,61 point) ; H-EQ change sur 60 (57 baisses, 3
+  hausses de +0,008 à +4,67 points, aux abscisses des maintiens) ; le taux de la méthode baisse sur 58 barres et ne monte
+  sur aucune ; 4 verdicts quittent « non conforme » (105,8 → 98,3 % ; 110,7 → 86,3 %, hors domaine ; 100,1 → 79,4 % ;
+  206,9 → 92,7 %). Sur les 1 295 barres des suites, H-DEV ne bouge qu'au bruit (6 barres, moins de 10⁻⁹ en relatif : les
+  points tenus arrondis à 10⁻⁹ m) ; H-EQ change sur 18 — 14 d'un seul signe aux maintiens inégaux (de −0,74 à +0,91
+  point) et 4 PRS de 28 m tenus en haut tous les 5,6 m (11,10 → 155,90 % en x = 11,2 m, sous H-DEV, 162,38 %, qui
+  gouverne) ; aucun verdict, aucun pied, aucune flèche ne change. L'Eurocode 3, l'âme et la flèche ne bougent sur aucune
+  barre des deux corpus.
+
+  La garde : `tests/test_barre_els_semelle.py` — le cas du saut (12,0 → 13,0 kN par 0,05) et le cas construit (P de 0,05
+  à 0,30 kN ; Q nul, dernier maintien bas à 1,99 puis 2,01 m), sans saut, contre une lecture INDÉPENDANTE de la règle
+  (moment et effort tranchant en forme fermée, intervalles relus, historique.verifier appelé comme le moteur) et une
+  lecture DENSE de H-DEV (1 mm, les deux côtés des points tenus) ; la continuité seule ne voit pas la règle « toute zone
+  négative retire le maintien » (continue sur cet intervalle) : ce sont les valeurs qui la refusent. Mutations jouées
+  dans une copie (17/12/2026), toutes rouges : la lecture en 23 points remise (25 contrôles, et `tests/test_grilles.py`) ;
+  « un seul signe sur tout le tronçon » remis, au signe exact (27 ; la continuité du cas du saut reste verte, ses valeurs
+  rougissent) ; une longueur unique par zone (18 : 47,35 → 120,07 %) ; l'intervalle coupé à la racine de M (2) ; un
+  maintien de l'autre semelle compté (2) ; les abscisses des maintiens retirées des sections (5 : 62,98 %) ; une section
+  où M est nul sautée (1 : H-EQ à l'appui). Le harnais (`site/web/verifier_site.js`, CONFIGS_B « saut », 12,6 kN au bout)
+  lit aux trois formats la ligne « Déversement 42 % … x = 3,00 m », sa fenêtre (η = 42,4 %, λ_e,d sur L_d = 300 cm) et
+  « L_d = 3,00 m » dans « Tout le calcul » ; joué sur le site d'avant, il rougit (« Déversement 61 % … x = 2,87 m »,
+  « L_d = 6,00 m »). `tests/test_grilles.py` refuse le retour d'une lecture sur une grille.
 - Les deux méthodes : un appui à une somme de portées inexacte en binaire (3,37 + 2,18 = 5,550000000000001) est reconnu
   à 10⁻⁹·max(1, L) près (rdm/poutres.py, lot B) ; avant, l'abscisse lue à 5,55 perdait le côté droit de l'appui et le
   moment maximal de la travée suivante (IPE 300, 3,37 + 2,18 + 3,45 m : E-My 27,5 % au lieu de 28,6 %, E-Vz 22,7 % au
-  lieu de 23,3 %, H-DEV 60,4 % au lieu de 63,7 %, selon le sens de dessin).
+  lieu de 23,3 %, H-DEV 60,4 % au lieu de 63,7 %, selon le sens de dessin). Une charge ponctuelle ou un couple tapé
+  sur un tel appui (lot DH, 16/12/2026 : 2,493 + 9,367 = 11,860000000000001, la charge à 11,86) est POSÉ sur l'appui
+  (`rdm/poutres._repartir`, même tolérance) ; avant, il tombait 10⁻¹⁵ m dans la travée, et l'effort tranchant du bout
+  le comptait en plus de sa réaction — E-Vz 373,1 kN au lieu de 190,8 (du côté sûr, mais faux).
 - Ce que ces deux lectures justes déplacent (balayage du lot B ; à attendre, ce n'est pas un réglage) : Eurocode 3,
   E-MV jusqu'à +22 %, E-Vz +10,5 %, E-Mb +6,7 % ; méthode ELS, H-EQ jusqu'à +13,1 %, et des baisses — jusqu'à −2,1 %,
   puis jusqu'à −15 % quand l'effort tranchant du côté droit d'une frontière n'est plus lu avec le L_d du tronçon de
@@ -1014,20 +1214,20 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
 - **La flèche de service, zone par zone** (décisions du propriétaire du 14/12/2026, « Corriger », et du 15/12/2026,
   « Le plus petit L/… » ; lot NA8). La barre est découpée en ZONES : le débord gauche, chaque travée, le débord droit,
   ou la console entière. Chaque zone est rapportée à SA longueur : une travée à sa portée, une console et un débord à
-  2 × leur longueur (`FACTEUR_BOUT_LIBRE`). La flèche rendue est celle du **plus petit L/f**, toutes zones et toutes
-  combinaisons de service confondues — la zone la plus proche de sa limite, « la vérification qu'on ferait à la main ».
-  Elle est lue aux points de la grille des diagrammes (pas h = L_zone/40, inchangée) : |f| y est sous-estimée d'au plus
-  ½·κ·(h/2)² en relatif (κ = |f''|/|f| au maximum), soit **environ 0,2 % au plus** — κ·L² ≈ 24 pour une ponctuelle dans
-  une travée tenue aux deux bouts (0,19 %) ; mesuré : 0,17 % sur une bi-encastrée de 8 m (G = 0,5 kN/m, Q = 50 kN à
-  4,21 m : l'écran affiche « L/1 020 » pour L/1 018,5 exact), 0,054 % au plus sur les 35 barres de l'oracle. Le dernier
-  chiffre de L/… peut donc dépasser d'une ou deux unités (relecture NA8, 15/12/2026 : cette ligne disait « 0,1 % au
-  plus » ; affiner le maximum — une parabole par les trois points de la grille qui l'entourent — changerait des octets
-  publiés : à décider). Deux L/f égaux à 10⁻⁹ près en relatif (`EGALITE_FLECHE`) : la plus à GAUCHE, puis la première
-  combinaison (une barre symétrique ne dépend plus du bruit d'arrondi : la continue 5 + 5 m passe de x = 7,88 à
-  2,13 m). Le moteur NOMME la
+  2 × leur longueur (`FACTEUR_BOUT_LIBRE`, défini UNE fois, dans `rdm/poutres.py`, et importé par le moteur : lot DH,
+  K6.0). La flèche rendue est celle du **plus petit L/f**, toutes zones et toutes combinaisons de service confondues — la
+  zone la plus proche de sa limite, « la vérification qu'on ferait à la main ». Elle est **EXACTE** (lot DH, K7.1,
+  16/12/2026) : le chercheur d'extrêmes la lit aux points de la grille, aux sections et aux racines de θ de la zone
+  (`Recherche.max_abs`) — le plus grand |f| d'une zone est à un bout ou là où θ s'annule. Avant, elle était lue sur la
+  grille seule (pas L_zone/40) : |f| sous-estimée d'au plus ½·κ·(h/2)² en relatif, « environ 0,2 % au plus » —
+  0,17 % sur une bi-encastrée de 8 m (G = 0,5 kN/m, N = 150 kN, Q = 50 kN à 4,21 m), dont le pied disait
+  « 7,8 mm · L/1 020 » ; exact : 7,85 mm, L/1 018,5, « 7,9 mm · L/1 019 ». Deux L/f égaux à 10⁻⁹ près en relatif
+  (`EGALITE_FLECHE`) : la plus à GAUCHE, puis la première combinaison (une barre symétrique ne dépend plus du bruit
+  d'arrondi : la continue 5 + 5 m passe de x = 7,88 à 2,13 m — 2,11 m, 5·(1 + √33)/16, depuis qu'elle est exacte). Le
+  moteur NOMME la
   zone (`statique["fleche"]` : `valeur`, `x`, `combinaison`, `rapport`, et `origine`, `travee`, `longueur`, `facteur`,
   `L_ref`, `portee`) ; l'écran et la note écrivent la BASE du L, le même texte aux mêmes octets — « L/… » et la base
-  chacun d'un tenant, ses espaces insécables : ni la note ni l'écran étroit ne les coupent (`profil_mots.rapport_fleche`) :
+  chacun d'un tenant, ses espaces insécables : ni la note ni l'écran étroit ne les coupent (`fleche.rapport_fleche`) :
   « 10,5 mm · L/383, L = 2 × 2,00 m » (un débord), « L = 2 × 3,00 m » (une console), « L = L2 = 3,00 m » (une travée
   parmi des travées inégales, numérotée comme le bandeau de la note), « L = 6,00 m » (la travée d'une barre à débord :
   sans elle, au téléphone, sans survol, rien ne dirait si L vaut la travée ou 2 × le débord). La base ne s'écrit pas
@@ -1038,13 +1238,16 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   même court — sa pointe suit la rotation de l'appui (f ≈ θ·a, donc L/f ≈ 2/θ quelle que soit sa longueur a) : 6 m et
   un débord de 0,05 m, « 0,3 mm · L/374, L = 2 × 0,05 m » ; débord gauche de 1,50 m, « 7,9 mm · L/379, L = 2 × 1,50 m »
   — les 10,0 mm de la travée (L/599, L/602) ne s'affichent plus. À l'extrême (relecture NA8), un débord de 1 mm gouverne
-  encore : « 0,0 mm · L/374, L = 2 × 0,001 m », et son abscisse, écrite au centimètre, tombe sur l'appui (« à 6,00 m »,
-  « x = 6,00 m » dans la note) ; de même jusqu'à 5 mm ; à 1 cm, « 0,1 mm · L/374, L = 2 × 0,01 m », x = 6,01 m.
+  encore : « 0,0 mm · L/374, L = 2 × 0,001 m », et son abscisse est le bout du débord (« à 6,001 m », « x = 6,001 m » dans
+  la note — elle tombe sur le millimètre et s'écrit comme la saisie, lot DH, K5.2 ; écrite au centimètre jusqu'au 17/12/2026,
+  elle tombait sur l'appui, « 6,00 m ») ; à 1 cm, « 0,1 mm · L/374, L = 2 × 0,01 m », x = 6,01 m.
   *Avant* : la plus grande |f| de la barre, rapportée à max(plus grande travée × (2 si console), 2 × chaque débord) sans
   regarder où elle était — 6 m et un débord droit de 2 m affichait L/574 au lieu de L/383, un débord gauche de 1,50 m
   L/602 au lieu de L/379 (NON CONSERVATIF).
   *Où* : `acier/barre/moteur.py` (`_zones`, `_zone_de`, `_travee_de` — la travée de C_mi,0 lit les mêmes zones —,
-  `_fleche_retenue`) ; `api_web/profil_mots.py` (`longueur_base`, `base_fleche`, `rapport_fleche`) ;
+  `_fleche_retenue`) ; `api_web/fleche.py` (`longueur_base`, `base_fleche`, `rapport_fleche` — depuis le lot DH, 16/12/2026,
+  l'écriture unique du rapport de flèche pour tout le site ; `api_web/profil_mots.py` n'en garde que les enveloppes
+  `base_fleche` et `rapport_fleche`) ;
   `api_web/profil_resultat.py` (`pied`) ; `api_web/note_profil_page.py` (`fleche` : « L/… » et la base d'un tenant).
   *Preuve* : `tests/test_barre_moteur.py` § 11 — contre l'ORACLE `outils/oracle_fleche_zones.py` (déplacements en long
   double et formules fermées, sans le code du moteur ; numpy et scipy, lancé à la main, jamais importé), figé dans
@@ -1070,6 +1273,7 @@ nouvel écran la couvre ; le module « Flambement » reste en l'état (`AMELIORA
 | `api_web/profil_saisie.py` | la colonne de gauche : cinq rubriques — Barre, Charges (ou Efforts), Maintiens et flambement, Appuis (barre chargée qui a un appui simple), Méthodes ; chaque champ du lot C seulement là où il compte |
 | `api_web/profil_resultat.py` | la colonne de droite et les fenêtres de calcul : un verdict par méthode, un bloc par méthode, la comparaison, les paramètres à confirmer |
 | `api_web/profil_mots.py` | les mots et les nombres de l'écran — et de la note |
+| `api_web/fleche.py` | le rapport de flèche « L/… » et sa base, écrits une fois pour tout le site (lot DH, 16/12/2026) : le choix de profilé, la bibliothèque « Autres », le bois |
 | `api_web/dessin_barre.py` | la barre : ses cas de charge, ses appuis, ses maintiens, les enveloppes de M et de V ; les taux de toutes les vérifications |
 | `api_web/dessin_profil.py` | la section à l'échelle (I, H, tubes ronds, carrés, rectangulaires) ; les contraintes dans la section (mise à jour 1) |
 | `api_web/note_profil.py` | la note PDF : son nom, les infos du document, l'appel du générateur (signature inchangée) |
@@ -1094,6 +1298,37 @@ nouvel écran la couvre ; le module « Flambement » reste en l'état (`AMELIORA
   (HEB 180 : I_y = 3 831,25 cm⁴, écrit « 3 831,2 » dans la barre et « 3 831,3 » dans le catalogue). Aucun calcul ne
   change : seul le dernier chiffre ÉCRIT d'un demi exact. `tests/test_barre_ecriture.py` et `tests/test_api_web_profil.py`
   refusent qu'un format de Python (« {x:.1f} ») revienne écrire un nombre du module.
+- **Une saisie se relit telle que saisie** (lot DH, K5.2 ; décisions du 17/12/2026). Toute ligne qui ÉCRIT une donnée
+  saisie — note, écran, dessin — l'écrit par `C.saisie(x, nd, 3)`, nd les décimales de son unité (2 en m, 1 en kN, 0 en
+  mm) : une saisie ronde garde ses octets (« 6,00 m », « 30,0 kN »), 6,005 m, 0,125 m, 420,125 kN ou s_s = 80,5 mm se
+  relisent tels quels (avant : « débord 0,13 m » pour 0,125, « x = 6,13 m » à côté de « L = 6,125 m »). Toute abscisse
+  ou longueur en mètres passe par `C.metres` (`docs/site/MODULES_SITE.md` § 4 bis ; dans le moteur, sa copie nommée
+  `longueurs.metres`) : l'écriture de la saisie quand la valeur tombe sur le millimètre (un appui, un maintien, une borne
+  de charge, le bout d'un débord, un tronçon, L_d, une longueur d'Euler arrondie au millimètre), deux décimales pour une
+  position calculée (« x = 2,22 m », l'extrême de la console de 4 m). Les maintiens réguliers s'écrivent comme le geste
+  les garde (« 3,111 · 6,222 · … », au millimètre). Ne la suivent pas, par décision : une SUBSTITUTION (la valeur dans
+  une formule développée garde l'écriture du calcul, « 420,1 ») et les lignes « Ed ≤ Rd » — justifiées par leur
+  contexte dans `JUSTIFIES` de `tests/test_saisies_relues.py`, jamais une à une. Garde : `tests/test_saisies_relues.py`
+  (le registre du choix de profilé est vide : ses 75 entrées sont sorties) ; les départs « 6,005 avec un maintien,
+  débord 0,125 » y sont joués.
+- **Les textes des dessins sur une place LIBRE** (lot DH, K1.1 ; décisions du 17/12/2026). La barre (`dessin_barre`) et
+  les contraintes dans la section (`dessin_profil`) posent leurs textes par LA règle de place libre du dépôt
+  (`rdm/placement.py`, `docs/site/MODULES_SITE.md` § 4 bis) : à leur taille FINALE, contre tous les textes déjà posés,
+  avec un écart lisible (côte à côte, 1/6 de la plus petite des deux tailles ; l'un sur l'autre, 0,5 pt imprimé) ; sans
+  place, une LIGNE DE PLUS — jamais une place prise. L'écriture est DONNÉE avant le placement (`dessin_profil.Ecriture`,
+  `dessin_barre.Ecriture`) : l'écran, ses tailles et une largeur estimée PRUDENTE (`dessin_profil.largeur_ecran`,
+  au-dessus d'Inter et d'Arial) ; la note, la table des tailles de son kit et ses nombres (`note_profil_vues.
+  ecriture_contraintes`), le facteur de ses polices et ses unités (`ecriture_barre`), la métrique de sa police (Carlito)
+  — et rien n'y change après (la note « harmonisait » les contraintes et grossissait la barre APRÈS coup). Ce que l'œil
+  voit : « comprimée » ne touche plus « 27,71 » (il passe à la ligne) ; des portées trop serrées pour leur cote passent
+  en quinconce (« L1 = 6,00 mL2 = 6,00 m » disparaît) ; la valeur de l'autre fibre et le nom de la limite suivent la même
+  règle (la marge `MARGE_NOM` est dans la largeur prudente de l'écran). LA MARGE GAUCHE de la barre (décision Q-K a) se
+  calcule sur le nom de cas — ou sa nature — le plus large à sa taille finale, mesuré par la police de l'appelant, suivi de
+  l'écart lisible : « Permanentes », « Exploitation », « NeigeToiture », « ABCDEFGHIJK0 » ne passent plus sous les fonds
+  des charges ; un nom court garde la marge de 78 (la poutre raccourcit d'autant, sinon). Preuves : `tests/test_placement.py`
+  (la règle ; ses seuils liés à ceux du juge des dessins ; l'encre dans la boîte), `tests/test_dessins_profil.py` (le juge
+  des notes sur les quatre cas du registre, avec et sans les taux ; le SVG peint est le SVG posé ; la marge ; la largeur
+  prudente de l'écran), `tests/test_note_profil.py` § 8, `tests/test_barre_maj1.py` (le nom de la limite).
 - **Le sélecteur** : les profilés de la famille de la barre (ou de celles qu'on coche), triés par masse, chacun vérifié
   par le moteur — les DEUX méthodes, toujours (lot C, C0d) ; ✓ le retenu, ★ le plus léger qui tient aux deux.
 - **Une note de la version 1** (l'ancien écran) est relue en « efforts imposés », Eurocode seul : ses efforts de calcul,
@@ -1426,6 +1661,14 @@ l'ordre de l'écran.
 - **La conclusion** : « BARRE CONFORME / NON CONFORME / À VÉRIFIER — profilé nuance : méthodes », puis chaque réserve
   ouverte : alertes du moteur, paramètres à confirmer, méthode non imprimée qui ne passe pas. Sans les taux : aucun
   pourcentage, pas même dans un message du moteur (`note_profil_page.sans_pourcentage`).
+- **Sans les taux, une interaction n'écrit pas son rapport** (décision du bureau du 16/12/2026, « somme sans sa
+  valeur » ; « Lot du 18/12/2026 (lot DH, étape 3) : la note sans les taux d'une interaction » de
+  `docs/acier/NOTES_A3.md`) : (6.61), (6.62), 6.2.1(5) et (7.2) gardent formule et substitution, la troisième colonne
+  dit « ≤ 1 » (« ≤ 1,4 » pour η2 + 0,8·η1), la fin « Σ ≤ 1 : OK », le récapitulatif « Σ | 1 » — la relation et le mot du
+  moteur. Un rapport repris par une autre formule s'y écrit en quotient (n dans MN,y,Rd, npl dans Cyy et Czy, les
+  renvois « η… = … (§ n) ») ; η1 et η2 de (7.2), n et npl s'écrivent sans leur valeur. L'information
+  « η₁ plastique (classe 1, variante) » est omise ; la réserve « n_pl avec γM0 » reste, sans ses valeurs. La note avec
+  les taux et l'écran ne changent pas.
 - **Preuves** : `tests/test_note_profil.py` (réécrit : parité écran / note sur 27 états, lignes dessinées, taux,
   alertes, note sans les taux, refus, sonde du navigateur, 7 mutations), `tests/test_note_a3.py` § 11, la section
   « choix de profilé » de `tests/test_note_a3_substitutions.py` (76 cas : 626 développements, 3 082 substitutions
@@ -1502,7 +1745,7 @@ retire sa correction — essai fait sur une copie des fichiers).*
 | BSF-04 (stabilité) | Deux blocs « M_cr » (586,2 et 543,1 kN·m) dans la même vérification | le bloc du solveur s'appelle « M_cr,solveur » quand la formule est retenue | un seul « M_cr », celui de λ̄_LT |
 | BSF-05 (stabilité) | (E.1) imprimée avec « (1 / 1)² » et « (0 × 0 − 0 × 0)² », un facteur d'unités nu « ·10 » | gabarit `p_M_cr_E1_simple` (C₂·z_g = C₃·z_j = 0) ; « *10 » → « *1e1 » | la ligne ne porte plus de terme nul |
 | BSF-06 (stabilité) | La décision n° 12 n'était écrite que dans le code | § 5.6 ci-dessus, docstring de ec3_deversement | — |
-| F4 | H-EQ suivait un V de bruit (−1,1·10⁻¹³ kN à mi-portée) | un V de moins de 10⁻⁹ kN est nul pour la méthode ELS | barre neuve IPE 220 : H-EQ 209,0 % à 3 m → 21,4 % à l'appui ; verdict inchangé |
+| F4 | H-EQ suivait un V de bruit (−1,1·10⁻¹³ kN à mi-portée) | un V de moins de 10⁻⁹ kN est nul pour la méthode ELS (depuis le 17/12/2026 : nul pour le moteur, |V| ≤ |q(x)|·δx + 10⁻⁹·max|V| — « H-EQ à une racine de V », § 9) | barre neuve IPE 220 : H-EQ 209,0 % à 3 m → 21,4 % à l'appui ; verdict inchangé |
 | F5 | N_Ed ≥ N_cr : seul E-661 refusé, E-662 gardait le taux d'une combinaison moins chargée | E-661 ET E-662 refusés sans taux, message chiffré (« N_Ed = 420,0 kN ≥ N_cr,z = 347,6 kN : la barre flambe ») ; la comparaison : une vérification refusée sans taux l'emporte (comme `resultat.synthese`) | « Flexion composée » 136 % → refusée sans taux |
 | F6 | Traction : le message annonçait σ = N/A + M/W | « σ = |N|/A + M/(φ_ed·W), déversement compté » ; P_cr retirés de la fenêtre en traction | HEB 200, N −300, M_y 20 : le texte dit 89,4 N/mm² (57,1 %), ce que fait le calcul |
 | F7 | L_cr = 0 accepté sans un mot | hypothèse « L_cr,a = 0 : axe tenu en continu, flambement non vérifié » dans les deux méthodes ; la ligne ELS titrée « Compression, axe z-z tenu » | — |

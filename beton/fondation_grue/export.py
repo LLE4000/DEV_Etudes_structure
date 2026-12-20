@@ -257,10 +257,12 @@ def tableau(res: dict) -> str:
 def tableau_cas(res: dict) -> str:
     """Toutes les colonnes des grands tableaux du classeur (8 pieux sur semelles) : pour chaque position de tolérance
     (A.a, A.b, B.a, B.b), chaque cas de la grue dans chaque orientation — les charges des deux pieds de la poutre, les
-    réactions, les efforts tranchants et les moments, tels que les feuilles « R+V+M support chassis » les donnent."""
+    réactions, les efforts tranchants et les moments, tels que les feuilles « R+V+M support chassis » les donnent — le
+    moment y est lu tous les 5 cm, comme le classeur (le module publie le maximum exact : décision du bureau du
+    16/12/2026 ; l'en-tête des colonnes de moment le dit)."""
     lignes = [["Position", "Feuille du classeur", "Colonne", "Cas", "Orientation", "P1 (kN)", "P2 (kN)", "H/4 (kN)", "RA (kN)", "RB (kN)",
-               "RB respectif (kN)", "Symétrique", "V max (kN)", "V central (kN)", "M horizontal équivalent (kN.m)", "M max (kN.m)",
-               "M max équivalent (kN.m)"]]
+               "RB respectif (kN)", "Symétrique", "V max (kN)", "V central (kN)", "M horizontal équivalent (kN.m)",
+               "M max lu tous les 5 cm, comme le classeur (kN.m)", "M max équivalent, comme le classeur (kN.m)"]]
     for t in res["tableau_cas"]:
         for c in t["colonnes"]:
             lignes.append([t["sous_cas"], t["feuille"], c["libelle"], str(c["cas"]), c["orientation"], _fr(c["P1"], 2), _fr(c["P2"], 2),

@@ -197,10 +197,14 @@ class CordonArc:
         return self.e_a_en(self.theta(0.5))
 
     def verifier_geometrie(self) -> None:
+        # (un refus écrit ses nombres à la française, ``affichage.saisie`` — chargé au refus seulement : ce module reste en
+        #  bibliothèque standard)
         if not (self.r > 0.0 and math.isfinite(self.r)):
-            raise ValueError(f"{self.nom} : rayon r = {self.r:g} mm — un arc a un rayon positif")
+            from .affichage import saisie
+            raise ValueError(f"{self.nom} : rayon r = {saisie(self.r)} mm — un arc a un rayon positif")
         if abs(self.dt) <= 1e-12 or abs(self.dt) > DEUX_PI + 1e-9:
-            raise ValueError(f"{self.nom} : balayage {math.degrees(self.dt):g}° (non nul, un tour au plus)")
+            from .affichage import saisie
+            raise ValueError(f"{self.nom} : balayage {saisie(math.degrees(self.dt))}° (non nul, un tour au plus)")
         if self.genre not in GENRES:
             raise ValueError(f"{self.nom} : genre de cordon inconnu « {self.genre} »")
 

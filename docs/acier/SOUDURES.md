@@ -616,3 +616,94 @@ un plat garde la gorge de chaque bord. Preuve : `tests/test_soudures_phrase.py` 
 reprise). S'y ajoute `configurations.base_depuis_axe` : l'orientation libre d'un joint donnée par son axe (la base directe
 u, v, n ; les poses nommées en sont des cas, au bit près).
 
+
+## 14 · Les écritures du lot DH (18/12/2026)
+
+**Les nombres du moteur, à la française dès la composition** (décision du bureau du 17/12/2026). Le moteur composait ses
+messages, ses contrôles, ses refus et ses notes au point (« direction (1.00 ; 0.00), M_x = 1.00 kN·m », « gorge 2.5 mm »,
+« 37.5 mm en commun », « N = +5.5 kN », « l = 500.5 mm ») et l'écran les rattrapait après coup (`api_web.soudures.texte_fr`) ;
+la note, elle, les imprimait tels quels. Il les écrit désormais au moment où il compose, par `affichage.py` sur
+`acier/formats.py` (appelé, jamais modifié) :
+- `nombre(x, nd)` : un résultat à `nd` décimales (« M_x = −1,50 kN·m », « βLw = 0,850 ») ;
+- `saisie(x)` : une saisie telle que tapée, trois décimales au plus (« tronçons de 37,5 mm », « a = 2,5 ») ;
+- `ecart(x, limite)` : une valeur comparée à une limite — écrite comme une saisie, sauf quand cette écriture tomberait sur
+  celle de la limite : alors avec les décimales qui les départagent (`f_ecart`) — « l − 2a = 29,996 mm < 30 mm », jamais
+  « 30 mm < 30 mm » ; de même la gorge sous 3 mm, l'espacement au-delà de la fig. 4.1, l > 150·a, L_j ≥ 900·a, p > t.
+  Au-delà des six décimales de `f_ecart`, `ecart` en ajoute jusqu'à dix (`DECIMALES_ECART` ; constat de relecture du
+  18/12/2026 : une gorge tapée 2,9999999 mm s'écrivait « 3,000000 mm » contre 3 mm, et « a = 3 » dans le message du
+  cordon qui ne compte pas, qui passe aussi par `ecart`) ; le refus d'une gorge sous 1 mm ne nomme plus l'écran
+  Streamlit ;
+- `signee(x)` : une composante qui porte toujours son signe (« N = +5,5 kN ») ;
+- `signe(s)` : la SEULE fonction qui pose « − » (jamais « −0 ») ; aucun site ne remplace lui-même le trait d'union.
+Les limites de l'espacement (min(200 ; 12 t), min(200 ; 16 t)) sont une seule règle, `controles.limites_espacement`, que le
+contrôle et le message lisent ; elles s'écrivent exactes (« 12 t = 128,4 », avant « 128 »). Les refus d'une note abîmée
+(`api_web.soudures.controler_cas`) répètent la valeur lue à la française (« g = 9,8 N/kg », « tronçons n = 1,5 ; l = 37,5 »,
+jamais « {'n': 1.5, 'l': 37.5} »). `texte_fr` reste le FILET de la carte ; `tests/test_soudures_francais.py` exige qu'il
+n'ait plus rien à rattraper (`texte_fr(t) == t` pour chaque message et contrôle, sur les cas du routeur pas à pas, les
+états provoqués de `tests/test_point_decimal.py`, la recette et les cas du corpus des notes), et les états que les cas
+n'atteignaient pas (un recouvrement de 37,5 mm, deux plats avec N = 5,5 kN, une passe d'un trait de 500,5 mm, la pleine
+pénétration en service, une note abîmée) sont provoqués par la garde du point. L'écho d'une saisie (`site/web/js/soudures.js`,
+`texteEcho`) écrit « , » pour « . » et « − » pour « - », comme la phrase.
+
+**La note d'une note de la version 1 ne cite que les conventions de CALCUL** (décision du bureau du 17/12/2026 ; défaut
+du propriétaire : « « attention » dès 85 % » imprimé dans la note SANS les taux). `migration.NATURE` classe chaque
+convention, explicitement : « calcul » (elle change un chiffre ou un verdict : le plafond |σ⊥|, les arcs en cordes, le tube
+en cordes, la pleine pénétration du tube, l'espacement « dépassé », les doublons, le hors-plan oblique) ou « affichage »
+(le statut lu sur le seul taux, le taux écrit à l'entier, l'ancienne clé « cordons » du fichier). La note n'écrit que les
+premières (`migration.de_calcul`) ; la carte de l'écran garde la liste entière. Les textes des conventions sont FIGÉS : une
+note enregistrée les garde (`tests/test_soudures_migration.py` § 5 compare leur texte exact et rougit pour une convention
+sans nature ; `tests/test_soudures_note.py` vérifie la note v1 avec et sans les taux). Une note sans charge écrit
+« CHARGE À POSER : aucun effort saisi. » (avant : « …, aucun taux. »).
+
+**Une saisie s'écrit telle que saisie** (décision du bureau du 17/12/2026 ; douze lieux relevés par la garde
+`tests/test_saisies_relues.py`). Une saisie relue par le formateur d'un résultat perdait ses décimales (« k = 100 » pour
+100,125 dans « τadm = k·g/10 = 100 × 9,81/10 » : la formule ne redonnait plus son résultat ; « γM2 = 1,38 » pour 1,375 ;
+« V x = 80,13 kN » pour 80,125 ; la cote « 101 » d'un plat de 100,5). La règle est UNE, dans `affichage.py` :
+`est_saisie(x)` (la valeur tombe sur le millième : une saisie, ou ce qui s'en déduit exactement), `decimales_saisie(x, nd)`
+(au moins `nd` décimales, plus si la saisie en a), `effort(x, nd)` (un effort tel que saisi, ou un résultat à `nd`
+décimales s'il est tourné dans le repère du joint). La note (`developpement.py`, `schemas.py` — les légendes des efforts,
+les cotes et les noms des pièces des dessins), l'écran (`api_web/soudures._relu`, la carte `soudures_phrase.relu`) la
+lisent. Un effort saisi écrit DANS une substitution garde l'écriture de ses termes (quatre chiffres significatifs) : c'est
+la règle de la substitution, justifiée par son contexte dans la garde (`JUSTIFIES`, efforts des soudures), jamais lieu par
+lieu.
+
+**Le croquis de la note : chaque texte à une place libre** (décision du bureau du 17/12/2026 : UNE règle de place libre,
+`rdm/placement.py`, que chaque dessin importe sans la changer ; classe 1 de la demande du 15/12/2026, des textes qui se
+touchent ou se coupent). Le croquis peignait à une place FIXE, sans que la scène le sache, le repère (« x », « y », « z »),
+le nom du support (« âme », « platine », « paroi ») et le nom de l'axe neutre, au bout de l'axe prolongé : un taux se posait
+sur « âme », « x » ou « z », et « axe neutre » sortait du cadre (coupé ou invisible dans 106 notes du corpus ; registre
+`textes_dessins`, correction K1.3). Désormais (`croquis.mise_en_place`) :
+- ce que le croquis peint à une place fixe est décrit UNE fois et sert deux fois — au peintre et à la scène : le repère
+  (`_repere` : ses noms, ses flèches, son ⊙), les noms des pièces (`_nom_piece`), les ⊙/⊗ du flux (`_symboles_hors_plan`) ;
+- la scène les reçoit pour la vue « note » SEULEMENT (`scene.etiquettes(..., fixes=..., pt=...)`), inscrits AVANT les taux :
+  une étiquette s'en tient à l'écart lisible de la règle (`rdm.placement.gene` : 1/6 de la taille côte à côte, 0,5 pt
+  imprimé l'un sur l'autre), mesuré sur la police de la note (Carlito) ; les vues de l'écran ne changent pas (207 scènes du
+  corpus, deux vues, trois échelles, deux cadres : les mêmes étiquettes, à l'octet) ;
+- le nom de l'axe neutre est une étiquette de la scène, posée à une place LIBRE seulement ; sans place, la légende le nomme
+  (« –·– axe neutre ») et prend au croquis la ligne qu'il lui faut, jamais sous le cadre de la vue ;
+- un ex æquo sans place libre se tait, comme dans la vue Efforts de l'écran : son point reste marqué ◉, son taux est celui
+  du premier ; le premier point critique garde toujours le sien.
+`tests/test_soudures_scene.py` § 9 le vérifie sur la note A3 de 23 cas (la recette de l'écran, les gabarits C1 à C8, C3 ELS)
+et rougit quand on peint « âme » ailleurs que sa place déclarée, quand la scène oublie la règle, quand « axe neutre » est
+poussé hors de sa place, quand la légende ne le nomme pas, ou quand elle s'écrit sans sa place.
+
+**Le nom d'un profilé s'écrit à la française** (décision du bureau du 17/12/2026 ; correction K4.7). La clé du catalogue
+reste celle des fabricants (« CHS 88.9x4 », « HD 260x54.1 ») — les fichiers, les menus et le catalogue la gardent ; l'écran
+et la note l'ÉCRIVENT par `acier/profiles/designation.ecrite` (« . » entre deux chiffres → « , », « x » entre deux
+chiffres → « × » : « CHS 88,9×4 », « HD 260×54,1 » ; « IPE 300 » ne bouge pas). Elle ne reçoit qu'un nom de profilé,
+jamais un message ni un boulon (« M20 8.8 » s'écrit au point). Les sites des soudures la lisent : `soudures_phrase.nom_profil`
+(la carte, la phrase, le catalogue — c'est la même fonction), la scène (le nom du tube ou du profilé dessiné), les schémas
+(`schemas._nom_profil`, le titre des vues — la note du garde-corps les lit aussi), l'écran (les menus « Profilé » et
+« Poteau » : libellé écrit, valeur = la clé ; le bouton de la carte ; les résumés des rubriques C3, C5, C6) et la phrase d'un
+C3 sur un poteau du catalogue (« plat 200 × 10 sur HD 260×54,1 »). Le sélecteur d'un profilé (la liste ouverte par le bouton
+de la carte, `api_web/commun.selecteur`, commun à tous les modules) écrit encore la clé : il passe avec le catalogue
+(étape 4). `tests/test_designation.py` lie les copies nommées (`nom_profil`, `corniere.entree.designation`) sur les 1 419
+noms du catalogue et vérifie qu'aucun appelant ne passe autre chose qu'un nom de profilé ; la garde du point
+(`tests/test_point_decimal.py`) provoque un C6 en CHS 88.9x4, un C5 en HD 260x54.1 et un C3 sur un poteau HD 260x54.1.
+
+**La vue « Méthode et sources » sans repère interne** (décision du bureau du 17/12/2026 : on retire les repères, pas le
+sens ; correction K2.6, à l'écran). « l'outil vérifie la pièce élastiquement » → « la pièce est vérifiée élastiquement » ;
+« Ce que l'outil ne fait pas (V1) » → « Ce que la vérification ne couvre pas » ; « à vérifier dans leur propre module » →
+« à vérifier par ailleurs » (`methode.SECTIONS`). Les mentions de l'écran Streamlit (l'import d'un fichier JSON) restent :
+elles disent d'où vient un fichier. `tests/test_api_web_soudures.py` (H) lit la vue avec les motifs du juge commun des notes
+(`tests/outils_notes/juge_sans_taux.regle`, importé) et rougit si « l'outil » revient.

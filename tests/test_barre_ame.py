@@ -728,7 +728,7 @@ def controles(M=None):
       lieux_niveau == {("haut", 30.0): ["Charge à 2,00 m"], ("centre", 30.0): [], ("bas", 30.0): [], ("bas", -30.0): ["Charge à 2,00 m"],
                        ("haut", -30.0): []}, lieux_niveau)
     a = ame(modele="console", travees=[2.0], cas=[{"nom": "G", "nature": "permanent", "charges": [P_(20.0, 2.0, 80.0), P_(20.0, 1.0, 80.0)]}])
-    c("console : l'encastrement n'est pas un lieu (un assemblage, hors du module) ; la charge au bout libre est « près d'une extrémité » — type "
+    c("console : l'encastrement n'est pas un lieu (un assemblage, à vérifier par ailleurs) ; la charge au bout libre est « près d'une extrémité » — type "
       "(c), c = 0 ; celle du milieu, type (a)",
       [(L["nom"], L["type"]) for L in a["lieux"]] == [("Charge à 1,00 m", "a"), ("Charge à 2,00 m", "c")]
       and proche(lieu(a, "Charge à 2,00 m")["sans"]["F_Rd"], frd_profil("IPE 300", 235.0, 80, "c", 0)), a["lieux"])
@@ -736,7 +736,7 @@ def controles(M=None):
     c("encastrée – appuyée : seul l'appui simple B est un lieu", [L["nom"] for L in a["lieux"]] == ["Appui B"], a["lieux"])
     a = ame(modele="continue", travees=[3.0, 6.0, 3.0], poids_propre=False, cas=[{"nom": "G", "nature": "permanent", "charges": [q(20.0, 3.0, 9.0)]}])
     c("poutre continue chargée sur sa seule travée centrale : les appuis de rive se SOULÈVENT — pas de force sur l'âme, et un avertissement "
-      "(ancrage hors du module)",
+      "(ancrage à vérifier par ailleurs)",
       [L["nom"] for L in a["lieux"]] == ["Appui B", "Appui C"] and len([x for x in a["alertes"] if "soulèvement" in x["message"]]) == 2, a["alertes"])
     a = ame(cas=[{"nom": "G", "nature": "permanent", "charges": [P_(10.0, 2.0, 120.0)]}, {"nom": "Q", "nature": "exploitation_A", "charges": [P_(20.0, 2.0, 40.0)]},
                  {"nom": "S", "nature": "neige", "charges": [P_(5.0, 4.0, 0.0)]}])

@@ -122,18 +122,20 @@ def tenant(combinaison: str) -> str:
 
 # ------------------------------------------------------------------ le bandeau
 def _modele(el: Dict) -> str:
-    """« Deux appuis, L = 6,00 m » ; « Continue, L1 = 5,00 · L2 = 4,00 m »."""
+    """« Deux appuis, L = 6,00 m » ; « Continue, L1 = 5,00 · L2 = 4,00 m » ; les portées et les débords SAISIS, par
+    l'écriture des longueurs du module (``profil_mots.m`` : « L = 6,125 m, débord droite 0,125 m », jamais « 6,13 » ni
+    « 0,13 »)."""
     ts = el["travees"]
-    portees = f"L = {F(ts[0], 2)} m" if len(ts) == 1 else " · ".join(f"L{i + 1} = {F(L, 2)}" for i, L in enumerate(ts)) + " m"
+    portees = f"L = {M.m(ts[0])} m" if len(ts) == 1 else " · ".join(f"L{i + 1} = {M.m(L)}" for i, L in enumerate(ts)) + " m"
     deb = list(el.get("debords") or ()) + [0.0, 0.0]
-    debords = [f"débord {cote} {F(x, 2)} m" for cote, x in zip(("gauche", "droite"), deb[:2]) if x]
+    debords = [f"débord {cote} {M.m(x)} m" for cote, x in zip(("gauche", "droite"), deb[:2]) if x]
     return ", ".join([M.NOM_MODELE[el["modele"]] + " " + portees] + debords)
 
 
 def _maintiens(el: Dict) -> str:
     genres: Dict[str, List[str]] = {}
     for mt in el.get("maintiens") or []:
-        genres.setdefault(mt["genre"], []).append(F(mt["x"], 2))
+        genres.setdefault(mt["genre"], []).append(M.m(mt["x"]))
     if not genres:
         return "aucun maintien latéral entre les appuis"
     return " ; ".join(f"{'maintiens' if len(xs) > 1 else 'maintien'} {M.NOM_GENRE[g].lower()} à x = {' · '.join(xs)} m"
@@ -145,7 +147,7 @@ def _longueurs(r: Dict) -> str:
     Ls = r["longueurs"]
     orig = {"portee": "portée", "troncon": "tronçon le plus long", "console": "console, 2,1 × L", "debord": "barre et débord",
             "saisie": "saisie"}
-    return " · ".join(f"L{a} = {F(Ls[a]['u'], 3).rstrip('0').rstrip(',')} × {F(Ls[a]['L'], 2)} m ({orig.get(Ls[a].get('origine'), 'saisie')})"
+    return " · ".join(f"L{a} = {C.saisie(Ls[a]['u'], 0, 3)} × {M.m(Ls[a]['L'])} m ({orig.get(Ls[a].get('origine'), 'saisie')})"
                       for a in ("y", "z"))
 
 
@@ -157,7 +159,7 @@ def donnees(el: Dict, rv: Dict) -> List[str]:
         l1.append(_modele(el))
         ap = el.get("appuis") or {}
         appui = "appuis par l'âme" if ap.get("mode") == "ame" else "barre posée sur ses appuis"
-        saisis = [f"{s_} = {F(ap[k], 0)} mm" for k, s_ in (("ss", "ss"), ("c", "c")) if ap.get("mode") != "ame" and ap.get(k) is not None]
+        saisis = [f"{s_} = {C.saisie(ap[k], 0, 3)} mm" for k, s_ in (("ss", "ss"), ("c", "c")) if ap.get("mode") != "ame" and ap.get(k) is not None]
         l1.append(", ".join([appui] + saisis))
         l2 = [_maintiens(el), f"charges sur la {M.NOM_NIVEAU.get(el.get('niveau'), 'semelle haute')}", _longueurs(rv)]
     else:
@@ -250,7 +252,7 @@ def propre(h: str, norme: str = "") -> str:
 # la source de Mcr, selon ce que le moteur a RETENU (audit du 28/11/2026, BSF-02 des formules de stabilité) ; le
 # solveur, quand la formule (E.1) est hors domaine : la ligne sous Mcr de son chapitre (``developpement.LIGNE_SOLVEUR``)
 MOT_MCR_FORMULE = "Mcr : formule (E.1) de l'annexe E ANB, tronçon par tronçon."
-MOT_MCR_SOLVEUR = "Mcr : solveur du module (moments réels, hauteur des charges, maintiens)."
+MOT_MCR_SOLVEUR = "Mcr : solveur de déversement (moments réels, hauteur des charges, maintiens)."
 
 
 def propres_ec3(el: Dict, x: Dict) -> List[str]:
@@ -411,19 +413,20 @@ def hypotheses(el: Dict, rv: Dict) -> List[str]:
 
 # ------------------------------------------------------------------ les chapitres de données
 def _charge(ch: Dict) -> str:
-    """Une charge, en clair : « 5 kN/m de 0,00 à 6,00 m », « 10 kN à 3,00 m, ss = 100 mm »."""
-    v = F(abs(ch["v"]), 2).rstrip("0").rstrip(",")
+    """Une charge, en clair : « 5 kN/m de 0,00 à 6,00 m », « 10 kN à 3,00 m, ss = 100 mm » — la valeur, ss et les
+    bornes telles que l'état les GARDE (la règle de saisie ; les bornes glissent avec un débord : « de 0,505 à 6,505 m »)."""
+    v = C.saisie(abs(ch["v"]), 0, 3)
     haut = " (vers le haut)" if ch["v"] < 0 else ""
     t = ch["type"]
     if t == "q":
-        return f"{v} kN/m de {F(ch['a'], 2)} à {F(ch['b'], 2)} m{haut}"
+        return f"{v} kN/m de {M.m(ch['a'])} à {M.m(ch['b'])} m{haut}"
     if t == "tri":
         sens = "croissante" if ch.get("sens", "croissante") == "croissante" else "décroissante"
-        return f"triangulaire {sens} {v} kN/m de {F(ch['a'], 2)} à {F(ch['b'], 2)} m{haut}"
+        return f"triangulaire {sens} {v} kN/m de {M.m(ch['a'])} à {M.m(ch['b'])} m{haut}"
     if t == "P":
-        appui = f", ss = {F(ch['ss'], 0)} mm" if ch.get("ss") else ""
-        return f"{v} kN à {F(ch['a'], 2)} m{appui}{haut}"
-    return f"couple {v} kN·m à {F(ch['a'], 2)} m"
+        appui = f", ss = {C.saisie(ch['ss'], 0, 3)} mm" if ch.get("ss") else ""
+        return f"{v} kN à {M.m(ch['a'])} m{appui}{haut}"
+    return f"couple {v} kN·m à {M.m(ch['a'])} m"
 
 
 def chapitre_charges(el: Dict, rv: Dict) -> Bloc:
@@ -432,12 +435,12 @@ def chapitre_charges(el: Dict, rv: Dict) -> Bloc:
     lignes = []
     if el.get("poids_propre"):
         pos = el.get("position") or "horizontale"
-        ou = {"horizontale": "en flexion", "verticale": "dans N"}.get(pos, f"barre inclinée de {F(el.get('angle') or 0, 1)}° : flexion et N")
+        ou = {"horizontale": "en flexion", "verticale": "dans N"}.get(pos, f"barre inclinée de {C.saisie(el.get('angle') or 0, 1, 3)}° : flexion et N")
         lignes.append(["Poids propre", "permanente", f"{F(ST.POIDS_VOLUMIQUE, 1)} kN/m³ × A = {F(rv['poids_propre'], 3)} kN/m, "
                                                       f"au centre de gravité, {ou}", ""])
     for c in el["cas"]:
         ch = " ; ".join(_charge(x) for x in c["charges"]) or "aucune charge"
-        lignes.append([c["nom"], M.minuscule(M.NATURE_COURTE[c["nature"]]), ch, F(c["N"], 1) if c.get("N") else ""])
+        lignes.append([c["nom"], M.minuscule(M.NATURE_COURTE[c["nature"]]), ch, C.saisie(c["N"], 1, 3) if c.get("N") else ""])
     if any(ligne[3] for ligne in lignes):
         tab = Tableau(["Cas", "Nature", "Charges", "N (kN)"], lignes, droite=(3,), largeurs=[0.13, 0.2, 0.55, 0.12])
     else:
@@ -455,7 +458,7 @@ def chapitre_efforts(el: Dict, rv: Dict) -> Bloc:
     for cle, s_, unite, _aide in M.EFFORTS:
         vals = [el["efforts"][j][cle] for j in jeux]
         if any(vals):
-            lignes.append([f"{notation(s_)} ({unite})"] + [F(v, 1) for v in vals])
+            lignes.append([f"{notation(s_)} ({unite})"] + [C.saisie(v, 1, 3) for v in vals])
     formes = dict(M.DIAGRAMMES)
     diag = (f"diagramme du moment : {formes[el['diagramme']['y']['forme']].lower()} (axe fort), "
             f"{formes[el['diagramme']['z']['forme']].lower()} (axe faible)")
@@ -698,9 +701,30 @@ def recap_fin(el: Dict, rv: Dict, sans: bool) -> List[tuple]:
     return out
 
 
+# (lot DH, étape 3, K2.5 — décision du bureau du 16/12/2026) une alerte du moteur qui DIT un rapport (le moteur la nomme :
+# ``rapport``, ses grandeurs), dans la note SANS les taux : une information se tait ; une réserve reste, composée ici sans
+# ses valeurs, depuis le code et les grandeurs que le moteur nomme (aucune expression régulière ne gratte son message)
+RESERVES_SANS_VALEURS = {
+    "npl_gamma_M0": lambda r: f"n_pl avec {r['gamma']} : (6.61) et (6.62) — à confirmer.",
+}
+
+
+def reserve_sans_valeurs(a: Dict) -> Optional[str]:
+    """La réserve d'une alerte qui dit un rapport, dans la note sans les taux : None pour une information (tue) ; sinon
+    sa phrase sans les valeurs (``RESERVES_SANS_VALEURS``) — une alerte que la table ne connaît pas lève (jamais une
+    valeur écrite par défaut)."""
+    if a.get("niveau") == "info":
+        return None
+    f = RESERVES_SANS_VALEURS.get(a["code"])
+    if f is None:
+        raise ValueError(f"l'alerte « {a['code']} » dit un rapport : sa réserve sans les valeurs n'est pas écrite")
+    return f(a["rapport"])
+
+
 def reserves(el: Dict, r: Dict, rv: Dict, sans: bool) -> List[tuple]:
     """Les réserves ouvertes, nommées : chaque alerte du moteur (les méthodes imprimées, l'âme), chaque paramètre à
-    confirmer, la méthode non imprimée quand elle est plus défavorable (rouge : un refus ou une donnée bloquante)."""
+    confirmer, la méthode non imprimée quand elle est plus défavorable (rouge : un refus ou une donnée bloquante). Sans les
+    taux, une alerte qui dit un rapport : ``reserve_sans_valeurs``."""
     out = []
     vus = set()
 
@@ -712,7 +736,9 @@ def reserves(el: Dict, r: Dict, rv: Dict, sans: bool) -> List[tuple]:
             out.append((t, rouge))
     for k, x in list(rv["methodes"].items()) + [(DV.AME, rv["ame"])]:
         for a in x.get("alertes") or ():
-            ajouter(a["message"], a.get("niveau") in ("bloquant", "erreur", "nok", "rouge"))
+            t = reserve_sans_valeurs(a) if (sans and "rapport" in a) else a["message"]
+            if t is not None:
+                ajouter(t, a.get("niveau") in ("bloquant", "erreur", "nok", "rouge"))
         for p in x.get("a_confirmer") or ():
             ajouter(f"{p['nom']} : {R.valeur_param(p['valeur'])}, à confirmer ({p['source']}).", False)
     for t in tri(el, rv)[1]:                         # (NA4 7/7) un point « À VÉRIFIER » des hypothèses : une réserve

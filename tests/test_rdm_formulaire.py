@@ -253,6 +253,22 @@ finally:
     FPL.ligne.cache_clear()
 chk("après la mutation, la table redonne le tableau 8 (0,00406)", abs(FPL.ligne("AAAA", 1.0)["alpha"] - 0.00406) < 1e-5)
 chk("un rapport hors du domaine du moteur (a/b > 10) est refusé, comme au calculateur", isinstance(leve(FPL.ligne, "AAAA", 0.05), PL.ErreurDonnees))
+# la fiche qui CHERCHE un maximum (EAEA : la flèche depuis une grille 7 × 7, les moments d'encastrement le long des deux bords
+# encastrés) contre la LECTURE DENSE du même champ (tests/donnees/plaques_maxima_denses.json, outils/oracle_plaques.py) : la
+# recherche est celle du calculateur (plaques._maximum, _maximum_ligne), sa borne écrite est plaques.BORNE_RECHERCHE
+import json  # noqa: E402
+
+FICHES_DENSES = json.load(open(os.path.join(RACINE, "tests", "donnees", "plaques_maxima_denses.json"), encoding="utf-8"))["fiches"]
+pb, pire = [], 0.0
+for f in FICHES_DENSES:
+    li = FPL.ligne(f["code"], f["rapport"])
+    for k in ("alpha", "bx0", "by0"):
+        e = (abs(f[k]) - abs(li[k])) / abs(f[k])
+        pire = max(pire, abs(e))
+        if abs(e) > PL.BORNE_RECHERCHE:
+            pb.append((f["code"], f["rapport"], k, li[k], f[k], e))
+chk(f"fiche EAEA × {len(FICHES_DENSES)} rapports : α, β d'encastrement x0 et y0 = la lecture dense, à {PL.BORNE_RECHERCHE:g} près "
+    f"(pire {pire:.1e})", not pb and {f["rapport"] for f in FICHES_DENSES} == set(FPL.RAPPORTS), pb)
 
 # ================================================================================================ 5 · sections
 print("\n=== 5 · Sections : formes simples et section de référence")
