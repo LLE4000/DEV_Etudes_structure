@@ -182,6 +182,14 @@ def grue_ecrivains():
     chk(f"la forme numérique de la grue : sans terme nommé, CELLE DU KIT ({len(toutes) - nommes} formules) ; un terme nommé "
         f"(d, x, M max,éq, Ω inf — {nommes} formules) écrit comme son écrivain (« × 832,3 », « 0,25 × 3 777 »)",
         not kit and nommes > 0 and len(toutes) > 100, kit[:3])
+    # (la photo de l'écran l'a trouvé : la hauteur utile au centre de gravité de DEUX LITS — une moyenne pondérée, une valeur
+    #  CALCULÉE — s'écrivait par l'écrivain des valeurs exactes, « d = 632,069 mm » ; c'est un résultat, au dixième de mm)
+    cas2 = next(c for c in RJ.cas_reference().CAS["fondation_grue"] if c["nom"].startswith("Greenwood, un second groupe"))
+    t2 = textes(RJ.rejouer("fondation_grue", cas2["pas"])[1])
+    dg, d1 = re.findall(r"centre de gravité des deux lits, d = (\S+) mm", t2), re.findall(r"dans un seul lit : d = (\S+) mm", t2)
+    chk("grue · la hauteur utile au centre de gravité des deux lits, CALCULÉE, s'écrit au dixième (« d = 632,1 mm ») et celle "
+        "d'un seul lit, exacte, telle quelle (« d = 638 mm ») — avant : « 632,069 », écrite comme une valeur exacte",
+        bool(dg) and bool(d1) and all(len(x.partition(",")[2]) <= 1 for x in dg) and "632,1" in dg, (dg, d1))
     # reliquat 21 : chaque message d'écart des quatre classeurs, replié à toutes les largeurs de 60 à 400 pt
     coupes, n = [], 0
     for ex in ("BASE", "GWW", "VAR4", "VAR8"):
@@ -322,6 +330,25 @@ def saf():
     chk("SAF · la note : « 0,505 », « 0,625 » (avant : « 0,51 », « 0,63 »)",
         "0,505" in n and "0,625" in n and not re.search(r"(?<![\d,])0,(?:51|63)(?!\d)", n),
         re.findall(r".{30}0,(?:51|63)(?!\d).{10}", n)[:4])
+    # (la photo de l'écran l'a trouvé : l'écriture « telle que saisie » des efforts dans les formules du module Dalles —
+    #  K5.3c — écrivait aussi les efforts CALCULÉS d'une bande du SAF, « 71,604 × 10⁶ » sous « M⁺ = 71,6 kN·m » dans la
+    #  même fenêtre. Les formules écrivent désormais l'effort comme l'en-tête : ``saf_armatures.effort``.)
+    t0 = textes(RJ.req("saf", {"action": "calculer", "etat": copy.deepcopy(e0)}))
+    tetes = re.findall(r"M⁺ = (\S+) kN·m · M⁻ = (\S+) kN·m · V à d = (\S+) kN", t0)
+    vus_m = re.findall(r"= (?:√\()?(\S+) × 10⁶ / \(", t0)
+    vus_v = re.findall(r"= (\S+) × 10³ / \(0,75", t0)
+    chk("SAF · un effort CALCULÉ d'une bande s'écrit dans ses formules comme dans son en-tête (« M⁺ = 71,6 kN·m » : "
+        "« 71,6 × 10⁶ » ; « V à d = 94,0 kN » : « 94,0 × 10³ ») — avant : « 71,604 », « 93,959 », écrits comme des saisies",
+        bool(tetes and vus_m and vus_v) and set(vus_m) <= {x for p, m, _v in tetes for x in (p, m)}
+        and set(vus_v) <= {v for _p, _m, v in tetes}, (tetes[:2], vus_m[:6], vus_v[:4]))
+    # … et le V à d LU DANS SCIA, lui, EST une saisie (la valeur tapée va telle quelle au moteur) : tel que saisi partout
+    # où la fenêtre le pose — l'en-tête de la bande, la ligne de l'effort tranchant, la formule de τ (avant : « 84,1 »)
+    _e1, r1 = saisir("saf", e0, ("scia/bx_v", "84,125"), ("scia/by_v", "84,125"))
+    t1 = textes(r1)
+    lus_v = re.findall(r"V à d = (\S+) kN", t1)
+    chk("SAF · V à d lu dans SCIA (une saisie) tel que saisi : « V à d = 84,125 kN (SCIA) », « 84,125 × 10³ » — avant : "
+        "« 84,1 »", "V à d = 84,125 kN (SCIA)" in t1 and "= 84,125 × 10³" in t1 and set(lus_v) == {"84,125"},
+        (sorted(set(lus_v)), re.findall(r"= (\S+) × 10³ / \(0,75", t1)[:4]))
 
 
 def taux():
@@ -462,11 +489,29 @@ def signe_saf():
     fautes = {k: v for k, v in vus.items() if "-" in v or "−" not in v}
     chk("reliquat 38 · les écrivains du moteur de la SAF écrivent le signe « − » : " + " ; ".join(f"{k} {v}" for k, v in vus.items())
         + f" ; « +30,0 » garde son plus ({SCI._pct(30.0)})", not fautes and SCI._pct(30.0) == "+30,0", fautes)
+    # la COPIE NOMMÉE (le moteur de la SAF ne charge pas acier/) : saf.fondation_grue.signe = acier.ecriture.signe
+    from acier import ecriture as AEC
+    from saf.fondation_grue import signe as SSG
+    textes = ("-1,25", "-0,00", "-0", "0,00", "12,5", "—", "−3", "-1 234,5", "-0,001", "+30,0", "-", "", "-0,0 %", "abc")
+    ecarts = [(t, SSG.signe(t), AEC.signe(t)) for t in textes if SSG.signe(t) != AEC.signe(t)]
+    chk(f"reliquat 38 · saf/fondation_grue/signe.py est la copie NOMMÉE de acier.ecriture.signe ({len(textes)} textes)",
+        not ecarts, ecarts)
 
 
 def refus_k45():
     """K4.5 : un refus répète la saisie par l'écrivain de la saisie et du signe, un texte entre « », une valeur non finie."""
     from beton import refus as RF
+    # beton/refus.nombre est la COPIE NOMMÉE de acier.ecriture.saisie(x, 0, 6) (les moteurs béton ne chargent pas acier/)
+    import random
+    from acier import ecriture as AEC
+    hasard = random.Random(19122026)
+    vals = [0, 1, -1, 0.5, -0.5, 2.5, -20, 5000.5, 1234567.125, 4e-7, 5e-7, -4e-7, 1e15, 12.3456785, 2.0049999, 99.9999995,
+            1 / 3, -1 / 3, 1e30, 7850.125, -0.875, 100000, None, float("nan"), float("inf")]
+    vals += [hasard.uniform(-1e6, 1e6) for _ in range(500)] + [round(hasard.uniform(-1e4, 1e4), hasard.randint(0, 7))
+                                                               for _ in range(500)]
+    ecarts = [(x, RF.nombre(x), AEC.saisie(x, 0, 6)) for x in vals if RF.nombre(x) != AEC.saisie(x, 0, 6)]
+    chk(f"K4.5 · beton/refus.nombre est la copie NOMMÉE de acier.ecriture.saisie(x, 0, 6) ({len(vals)} valeurs)", not ecarts,
+        ecarts[:4])
     from beton.poutre import entree as PE
     from beton.taux import entree as TE
     from beton.fondation_grue import conception as CO

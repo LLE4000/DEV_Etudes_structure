@@ -425,7 +425,9 @@ Aucun constat de ce lot n'est incertain ni écarté.
 - **Un refus répète ce qui a été tapé** par `beton/refus.repete` — un nombre comme une saisie, le signe « − », un texte
   entre « », coupé par « … » au-delà de 60 caractères : « (reçu −20) », « (reçu 2,5) », « 5 000,5 hors du domaine (0 à
   5 000) », « une valeur non finie ». Avant : « reçu -20.0 », « 5000.5 », « nan », la représentation Python du texte. Une
-  valeur hors de la liste « n'est pas une valeur proposée ».
+  valeur hors de la liste « n'est pas une valeur proposée ». Le moteur ne charge que la bibliothèque standard :
+  `beton/refus.nombre` est une COPIE NOMMÉE de l'écrivain de la saisie (`acier.ecriture.saisie(x, 0, 6)`, que les
+  moteurs béton n'importent pas), liée valeur par valeur par `tests/test_saisies_beton.py`.
 - **Le rappel du jeu de pose** (« Lits dessinés à leur position réelle · le calcul ajoute un jeu de pose de 10 mm et
   l'arrondi au 5 mm ») se replie à la largeur de son dessin, mesurée par l'estimation de l'écran (`commun.largeur_ecran`,
   copie nommée de `dessin_profil.largeur_ecran`, liée caractère par caractère) : sur une seule ligne il sortait du dessin

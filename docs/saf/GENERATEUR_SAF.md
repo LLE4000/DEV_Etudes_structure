@@ -496,12 +496,19 @@ parité avec SCIA) : ils ne sont pas codés.
 - **La saisie relue telle que saisie** : dimensions, efforts et limite du sol s'écrivent tels que saisis (« 49,0333 kPa »,
   « 0,049033 MPa ») ; dans une ligne qui compare une saisie à une valeur calculée, le côté calculé prend les décimales
   qui l'en départagent (`commun.ecart`) : jamais « 0,50 m < 0,50 m ».
+- **Un effort calculé n'est pas une saisie** : M⁺, M⁻ et V à d d'une bande sont CALCULÉS par le générateur ; ils
+  s'écrivent au dixième (`saf_armatures.effort`), la même écriture dans l'en-tête de la bande, la ligne de l'effort
+  tranchant et les formules du moteur Dalles (`dalle._formule(f, effort, effort_v)`) — « M⁺ = 71,6 kN·m » puis
+  « 71,6 × 10⁶ », jamais « 71,604 × 10⁶ » (l'écriture « telle que saisie » des formules du module Dalles vaut pour ses
+  saisies). Le V à d LU DANS SCIA, lui, est une saisie (la valeur tapée va telle quelle au moteur) : tel que saisi
+  partout, « V à d = 84,125 kN (SCIA) » et « 84,125 × 10³ » (avant : « 84,1 »).
 - **Les sommets des châssis dans la note** s'écrivent à la virgule, séparés par « ; » (« 2,264 ; 1,854 ; … ») ; le
   fichier SAF, un format de machine, garde le point (`tests/test_saf_grue_export.py` fige les deux).
 - **Les milliers à l'espace fine** sont gardés dans la note (le texte n'est plus « nettoyé » de ses insécables) ; une
   dimension (« 8,13 × 8,00 × 0,50 m ») est d'un tenant (`saf_saisie.dimension`), jamais coupée au « × ».
 - **Le signe « − »** d'un nombre négatif (armatures, châssis, positions, projet, écart SCIA « −5,0 % ») vient de
-  l'écrivain du signe (`acier.ecriture.signe`).
+  l'écrivain du signe : `saf/fondation_grue/signe.py`, COPIE NOMMÉE d'`acier.ecriture.signe` (le moteur du générateur
+  ne charge pas `acier` : il tourne seul dans le navigateur), liée valeur par valeur par `tests/test_saisies_beton.py`.
 - **« Le calcul », jamais « le module »** : « Écart calcul / SCIA », « SCIA ÷ calcul », « Valeurs calculées », « la valeur
   calculée », « la plage admise » ; aucun renvoi de paragraphe interne dans le texte.
 - **Rien de coupé en silence** : le nom, les messages et l'avis de la note s'écrivent en entier ; le nom d'une grue

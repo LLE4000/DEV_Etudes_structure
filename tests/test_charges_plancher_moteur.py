@@ -114,7 +114,9 @@ hc = M.Hourdis(nom="H", L=6.0, n_elements=4, M_Rd=90.0, V_Rd=95.0, M_Rd_chape=11
 chk("chape admise : valeurs avec chape", RS.resistance_hourdis(hc)["avec_chape"] and pres(RS.resistance_hourdis(hc)["M_adm"], 112.0))
 hc.chape = M.Chape(0.05, 18.0, True, 20.0)
 rc = RS.resistance_hourdis(hc)
-chk("classe exigée non atteinte : valeurs nues + note (P-17)", not rc["avec_chape"] and pres(rc["M_adm"], 90.0) and "P-17" in rc["note"])
+# (lot DH, étape 4, K2.6 : la note ne cite plus « (P-17) » — la décision reste écrite dans la doc ; la phrase seule la porte)
+chk("classe exigée non atteinte : valeurs nues + note (P-17)", not rc["avec_chape"] and pres(rc["M_adm"], 90.0)
+    and "résistances « avec chape » non admises (" in rc["note"] and "(P-" not in rc["note"], rc["note"])
 hc.chape = M.Chape(0.05, 30.0, True, None)
 chk("classe exigée inconnue : refus des valeurs avec chape", not RS.resistance_hourdis(hc)["avec_chape"])
 hc.chape = M.Chape(0.05, 30.0, False, 20.0)
@@ -128,7 +130,7 @@ chk("Ergon, chape admise : M_Rd avec chape (141), V_Rd nu (94 : avec chape non p
     pres(re_["M_adm"], 141.0) and pres(re_["V_adm"], 94.0) and re_["M_avec_chape"] and not re_["V_avec_chape"]
     and re_["avec_chape"], re_)
 chk("Ergon : la note nomme M avec chape et V nu (P-17)", "M_Rd avec chape" in re_["note"] and "V_Rd nu" in re_["note"]
-    and "P-17" in re_["note"], re_["note"])
+    and "la valeur nue est la plus faible" in re_["note"] and "(P-" not in re_["note"], re_["note"])
 he.chape = M.Chape(0.04, 30.0, True, 30.0)
 re_ = RS.resistance_hourdis(he)
 chk("Ergon, chape de 40 mm < 50 mm des valeurs : valeurs nues, la note dit l'épaisseur",
@@ -319,7 +321,8 @@ w = 25 * 0.2
 chk("dalle : m = (P·L/4)/t_y + w·L²/8", pres(verif(rd, "flexion")[0]["E"], 60.0 / ty + w * 36 / 8))
 chk("dalle : v_A = (P/2)/(t_y + 0,5·L/2) + w·L/2", pres(verif(rd, "tranchant")[0]["E"], 20.0 / (ty + 1.5) + w * 3.0))
 chk("dalle : résistances de resistance_dalle", pres(verif(rd, "flexion")[0]["R"], RS.resistance_dalle(D)["M_adm"]))
-chk("dalle : ligne P-4 (k non transcrit)", any("P-4" in v["methode"] for v in verif(rd, "hypothese")))
+chk("dalle : ligne P-4 (k non transcrit)", any("coefficient k de la largeur efficace en flexion non transcrit" in v["methode"]
+                                              and "(P-" not in v["methode"] for v in verif(rd, "hypothese")))
 chk("dalle : §6.7 et §6.4 présents", len(verif(rd, "local")) == 3)
 chk("dalle : effets locaux à l'ELU, E = γQ·P (P-2, P-9)", pres(verif(rd, "local")[0]["E"], 1.5 * 40.0) and "γQ" in verif(rd, "local")[0]["methode"])
 # taux par bande : la bande chargée porte le taux global, une bande non chargée porte celui du poids
@@ -348,9 +351,11 @@ P1 = M.Predalle(nom="P", L=6.0, largeur=4.8, h=0.20, d=0.17, b_predalle=2.4, joi
 rpd = V.verifier(P1, [M.Empreinte("E", 3.0, 1.2, 0.15, 0.15, 40.0)], {})
 chk("prédalle joints non armés : largeur plafonnée", any("plafonnée" in v["methode"] for v in verif(rpd, "hypothese")))
 rpj = V.verifier(M.Predalle(**{**P1.__dict__, "joints_armes": True}), [M.Empreinte("E", 3.0, 2.4, 0.15, 0.15, 40.0)], {})
-chk("prédalle : charge à cheval sur un joint signalée (P-16)", any("P-16" in v["methode"] for v in verif(rpj, "hypothese")))
+chk("prédalle : charge à cheval sur un joint signalée (P-16)", any("à cheval sur un joint de prédalle" in v["methode"] and "(P-" not in v["methode"]
+                                                                  for v in verif(rpj, "hypothese")))
 rpe = V.verifier(M.Predalle(**{**P1.__dict__, "portee_etayee": 2.0}), [M.Empreinte("E", 1.0, 1.2, 0.15, 0.15, 40.0)], {})
-chk("prédalle étayée : portée réduite et avertissement (P-8)", any("P-8" in v["methode"] and v["statut"] == "attention" for v in verif(rpe, "hypothese"))
+chk("prédalle étayée : portée réduite et avertissement (P-8)", any("étais en place : portée réduite" in v["methode"] and "(P-" not in v["methode"]
+                                                                and v["statut"] == "attention" for v in verif(rpe, "hypothese"))
     and verif(rpe, "flexion")[0]["E"] < verif(rpd, "flexion")[0]["E"])
 
 # 7. refus
@@ -359,7 +364,8 @@ chk("refus : engin sans charge (P-13)", V.verifier(H, [M.Engin("E", gab, 3.0, 3.
 chk("refus : charge hors plancher", V.verifier(H, [M.Empreinte("E", 7.0, 3.0, 0.3, 0.3, 10.0)], {})["statut"] == "refus")
 chk("refus : plateau sans f", V.verifier(H, [e], {"E": M.Plateau("osb", None, 18.0, 600.0, 600.0)})["statut"] == "refus")
 chk("refus : prédalle sans chape (P-7)", V.verifier(M.Predalle(**{**P1.__dict__, "chape_durcie": False}), [e], {})["statut"] == "refus")
-chk("refus : message présent", "P-7" in V.verifier(M.Predalle(**{**P1.__dict__, "chape_durcie": False}), [e], {})["message"])
+_msg = V.verifier(M.Predalle(**{**P1.__dict__, "chape_durcie": False}), [e], {})["message"]
+chk("refus : message présent", "pas d'engin ni d'étai" in _msg and "(P-" not in _msg, _msg)
 # hourdis sans résistances de catalogue (gabarit vide, M_Rd = V_Rd = 0) : REFUS nommé, jamais un
 # taux infini présenté comme « non conforme » (écran, 02/11/2026)
 r0 = V.verifier(M.Hourdis(**{**H.__dict__, "M_Rd": 0.0, "V_Rd": 0.0}), [e], {})

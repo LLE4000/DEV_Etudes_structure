@@ -12,7 +12,7 @@ Les cas sont nommés « j.x » (jeu j, lettre x dans l'ordre rotations puis miro
 lettre par lettre, puis jeu par jeu — 1.a, 2.a, 3.a, 1.b, 2.b, 3.b, … LC2 est le premier, LC3 le deuxième…
 """
 from typing import Dict, List, Optional, Sequence, Tuple
-from acier.ecriture import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur)
+from .signe import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur, copie nommée)
 
 LETTRES = "abcdefgh"
 

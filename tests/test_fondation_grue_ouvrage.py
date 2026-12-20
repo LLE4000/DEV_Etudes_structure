@@ -960,7 +960,7 @@ REFUS = (
     ({"inconnue": 1}, "champ inconnu"), ({"support": {"zz": 1}}, "champ inconnu"),
     ({"support": {"retour_mm": -1}}, "hors du domaine"), ({"support": {"retour_mm": 6000}}, "hors du domaine"),
     ({"support": {"retour_mm": True}}, "nombre attendu"), ({"support": {"retour_mm": "500"}}, "nombre attendu"),
-    ({"support": {"retour_mm": float("nan")}}, "hors du domaine"), ({"support": {"laterales": 2.5}}, "entier"),
+    ({"support": {"retour_mm": float("nan")}}, "retour des barres : une valeur non finie"), ({"support": {"laterales": 2.5}}, "entier"),
     ({"support": {"retour": "crochet"}}, "inconnu"), ({"support": {"coupes": "pieu"}}, "inconnu"),
     ({"semelle": {"coupes": "zone_milieu"}}, "inconnu"), ({"support": {"recouvrement_lat": 1}}, "vrai ou faux"),
     ({"perfos": {"longueur_mm": 300, "scelle_mm": 400}}, "dépasse"), ({"textes": {"plan": "x" * 81}}, "caractères"),

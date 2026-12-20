@@ -91,6 +91,14 @@ def ligne_hauteur(h: Dict) -> str:
     return f"d<sub>min</sub>{N}={N}{C.fr(h['hu_min'], 1)} {signe} d{N}={N}{C.fr(h['d'], 1)}{N}cm"
 
 
+def effort(x, saisi: bool = False) -> str:
+    """Un effort d'une bande (M, V à d), la même écriture partout où la fenêtre le pose : la ligne de l'effort tranchant,
+    l'en-tête de la bande et ses formules (``saf_bandes``, ``dalle._formule``) — une grandeur, une écriture (lot DH,
+    étape 4). CALCULÉ par le générateur : au dixième. SAISI (``saisi`` : V à d lu dans SCIA, la valeur tapée va telle
+    quelle au moteur) : tel que saisi, K5.3c (« 84,125 », jamais « 84,1 »)."""
+    return C.saisie(x, 1) if saisi else C.fr(x, 1)
+
+
 def ligne_tranchant(t: Dict) -> Tuple[str, Optional[float], str, str]:
     """(la comparaison, le taux ou None, le niveau, l'état en mots) de l'effort tranchant d'une bande."""
     if t["etat"] == "non_verifie":
@@ -98,7 +106,7 @@ def ligne_tranchant(t: Dict) -> Tuple[str, Optional[float], str, str]:
     signe = "≤" if t["etat"] == "ok" else "&gt;"
     src = " (SCIA)" if t.get("scia") else ""
     txt = (f"τ{N}={N}{C.fr(t['tau'], 2)} {signe} τ<sub>adm,I</sub>{N}={N}{C.fr(t['tau_adm'], 2)}{N}N/mm² · "
-           f"V{N}à{N}d{N}={N}{C.fr(t['V'], 1)}{N}kN{src}")
+           f"V{N}à{N}d{N}={N}{effort(t['V'], bool(t.get('scia')))}{N}kN{src}")
     return txt, t["taux"], C.niveau(t["taux"]), ""
 
 

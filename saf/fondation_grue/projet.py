@@ -19,7 +19,7 @@ from beton.dalle import moteur as DALLE
 from . import chassis as CH
 from . import geometrie as G
 from . import positions as PO
-from acier.ecriture import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur)
+from .signe import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur, copie nommée)
 
 BETONS = ("C20/25", "C25/30", "C30/37", "C35/45", "C40/50", "C45/55", "C50/60")
 NU = 0.2

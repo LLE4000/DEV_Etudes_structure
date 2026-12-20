@@ -573,6 +573,11 @@ l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
   et sa liaison avec `api_web.commun.saisie` est STRICTE, signe compris (`tests/test_audit_plancher.py`).
 - Une dimension « a × b (× c) unité » s'écrit d'un tenant, par `ecriture.dimension` (l'insécable autour de « × » et
   devant l'unité).
+- L'écran d'origine (`modules/charges_plancher.py`, qui n'est pas modifié) garde son écriture : `_fmt` (espace
+  ordinaire, trait d'union, un demi arrondi au pair, « -0,00 ») et l'espace ordinaire autour de « × ». ÉCART NOMMÉ,
+  tenu par `tests/test_charges_plancher_parite.py` : l'écran y est rejoué avec l'écrivain du site, ses insécables
+  ramenées à l'espace ordinaire, et tout autre écart rougit. Au site, un demi s'arrondit vers l'extérieur (un total de
+  172,5 kN s'écrit « 173 kN au total », l'écran écrivait « 172 ») et un zéro n'a pas de signe.
 - Une donnée absente d'une fiche s'écrit « à renseigner », une seule fois, sans unité (« f à renseigner », jamais
   « f — MPa »).
 - R8 : la position d'une empreinte après répartition s'écrit par la règle des mètres (`ecriture.metres`, copie nommée

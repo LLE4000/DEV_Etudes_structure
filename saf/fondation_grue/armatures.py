@@ -41,7 +41,7 @@ from beton.poutre.entree import DEFAUTS_DETAIL
 from . import geometrie as G
 from . import projet as PR
 from . import scia as SC
-from acier.ecriture import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur)
+from .signe import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur, copie nommée)
 
 CLES = ("inf_x", "inf_y", "sup_x", "sup_y")
 # les listes du module Dalles (le sélecteur de sa nappe de base) : Ø (mm) et espacements (mm) des treillis

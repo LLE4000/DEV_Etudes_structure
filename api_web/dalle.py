@@ -46,7 +46,7 @@ Ce que le site fait de plus que les écrans Streamlit, sans changer un chiffre :
 """
 import copy
 import sys
-from typing import Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence
 
 from beton import position as P
 from beton import treillis as TR
@@ -1241,8 +1241,13 @@ def _verdict(v: Dict, s: Dict) -> str:
 _cm = E.cm_calcule      # une longueur CALCULÉE en cm (y_G, d, axe) au plus au 1/100 : 3,5 ; 4,86 ; 3,8 (et non 3,7951)
 
 
-def _formule(f: Dict) -> Dict:
-    """Une formule du moteur → « symbole = expression = valeurs substituées = résultat »."""
+def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
+             effort_v: Optional[Callable[[Optional[float]], str]] = None) -> Dict:
+    """Une formule du moteur → « symbole = expression = valeurs substituées = résultat ». ``effort`` écrit les efforts M et
+    V de la section (``effort_v``, s'il est donné, écrit V) : tels que SAISIS au module Dalles (``_e``) ; le Générateur
+    SAF passe l'écriture de son en-tête de bande (``saf_armatures.effort`` : ses moments sont CALCULÉS, son V à d l'est
+    aussi, sauf lu dans SCIA) — une grandeur, une écriture dans la fenêtre (lot DH, étape 4 : K5.3c ne vaut que pour une
+    saisie)."""
     t = {x["symbole"]: x["valeur"] for x in f["termes"]}
     u = f["unite"]
     r = _n(f["resultat"], u) + (f" {u}" if u else "")
@@ -1262,7 +1267,7 @@ def _formule(f: Dict) -> Dict:
             r += f" · {AP.POSES_TXT[f['pose']]}"
     elif k == "hu_min":
         parts = (["h_u,min", "√(M·10⁶ / (α_b·b·μ)) / 10",
-                  f"√({_e(t['M'])} × 10⁶ / ({_v(t['alpha_b'])} × {_v(t['b'])} × {_v(t['mu'])})) / 10"] if t["M"] > 0
+                  f"√({effort(t['M'])} × 10⁶ / ({_v(t['alpha_b'])} × {_v(t['b'])} × {_v(t['mu'])})) / 10"] if t["M"] > 0
                  else ["h_u,min", "aucun moment appliqué"])
     elif k == "h_min":
         parts = ["h_min", "h_u,min + y_G", f"{_n(t['hu_min'], 'cm')} + {_cm(t['yG'])}"]
@@ -1281,7 +1286,7 @@ def _formule(f: Dict) -> Dict:
     elif k == "As":
         parts = ["A_s", "A_s/m · b / 100", f"{_n(t['As_pm'], 'mm²')} × {_v(t['b'])} / 100"]
     elif k == "As_req":
-        parts = (["A_s,req", "M·10⁶ / (f_yd·0,9·d)", f"{_e(t['M'])} × 10⁶ / ({_v(t['fyd'])} × 0,9 × {_v(t['d'] * 10)})"] if t["M"] > 0
+        parts = (["A_s,req", "M·10⁶ / (f_yd·0,9·d)", f"{effort(t['M'])} × 10⁶ / ({_v(t['fyd'])} × 0,9 × {_v(t['d'] * 10)})"] if t["M"] > 0
                  else ["A_s,req", "aucun moment sur cette face"])
     elif k == "As_min_ec":
         parts = ["A_s,min,EC", "0,26·f_ctm / f_yk·b·h", f"0,26 × {_v(t['fctm'])} / {_v(t['fyk'])} × {_v(t['b'])} × {_v(t['h'])}"]
@@ -1297,7 +1302,7 @@ def _formule(f: Dict) -> Dict:
     elif k == "As_max":
         parts = ["A_s,max", "0,04·b·h", f"0,04 × {_v(t['b'])} × {_v(t['h'])}"]
     elif k == "tau":
-        parts = ["τ", "V·10³ / (0,75·b·h)", f"{_e(t['V'])} × 10³ / (0,75 × {_v(t['b'])} × {_v(t['h'])})"]
+        parts = ["τ", "V·10³ / (0,75·b·h)", f"{(effort_v or effort)(t['V'])} × 10³ / (0,75 × {_v(t['b'])} × {_v(t['h'])})"]
     elif k == "tau_lim":
         parts = ["τ_adm,I", "0,016·f_ck,cube / 1,05", f"{C.nb(t['k'])} × {_v(t['fck_cube'])} / {C.nb(t['gamma'])}"]
     elif k == "lb_rqd":

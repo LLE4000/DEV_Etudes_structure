@@ -313,8 +313,8 @@ def rapides():
     chk("B3 Wolff KRV 10-60 (platine non indiquée dans la bibliothèque) : appuis « Rectangle » d'office, même si « Réels » est demandé — "
         "0,50 × 0,50 m par défaut à 0°, signalés (« impose ») et marqués « saisie » ; des dimensions saisies sont prises ; la bibliothèque "
         "n'a pas changé (ni son fichier, ni le châssis rendu)",
-        ckrv["appuis"] == "rectangle" and ckrv["impose"] and ckrv["saisie"] and ckrv["platine"] is None and ckrv["dims"] == "0,50 × 0,50 m"
-        and ckrv2["dims"] == "0,60 × 0,40 m à 45°" and hashlib.sha256(open(BIB.FICHIER, "rb").read()).hexdigest() == avant
+        ckrv["appuis"] == "rectangle" and ckrv["impose"] and ckrv["saisie"] and ckrv["platine"] is None and ckrv["dims"] == "0,50\u00a0×\u00a00,50\u00a0m"
+        and ckrv2["dims"] == "0,60\u00a0×\u00a00,40\u00a0m à 45°" and hashlib.sha256(open(BIB.FICHIER, "rb").read()).hexdigest() == avant
         and json.dumps(BIB.chassis("wolff-krv-10-60-a60"), sort_keys=True) == base_avant and BIB.chassis("wolff-krv-10-60-a60")["pied"]["appui"] is None, ckrv)
     ch200 = BIB.chassis("liebherr-200hc-chassis-6000")
     ap = {a["n"]: (a["x"] / 1000, a["y"] / 1000) for a in BIB.appuis(ch200)}
@@ -332,7 +332,8 @@ def rapides():
     chk("B5 132 HC, appuis « Rectangle » : 0,50 × 0,50 m à 45° par défaut (l'orientation de la platine réelle), même centre qu'elle ; "
         "q ≈ −R ÷ 0,25 (−1400 pour 350 kN, à 0,5 % près : l'aire est celle du polygone ÉCRIT, sommets arrondis au mm) ; en repassant à "
         "« Réels » : 0,58 × 0,40 à 45°, q ≈ −R ÷ 0,232 (−1508,6, à 0,5 % près)",
-        r132["dims"] == "0,50 × 0,50 m à 45°" and r132["centres"] == c132["centres"] and abs(r132["aire"] - 0.25) < 1e-9
+        # (lot DH, étape 4, reliquat 15 — le harnais SUIT : « 0,50 × 0,50 m » d'un tenant, les insécables)
+        r132["dims"] == "0,50\u00a0×\u00a00,50\u00a0m à 45°" and r132["centres"] == c132["centres"] and abs(r132["aire"] - 0.25) < 1e-9
         and abs(fr["FF1"]["q [kN/m2]"] + 1400) < 0.005 * 1400 and abs(f132["FF1"]["q [kN/m2]"] + 350 / 0.232) < 0.005 * 350 / 0.232
         and fr["FF1"]["q [kN/m2]"] != f132["FF1"]["q [kN/m2]"], (r132["dims"], fr["FF1"]["q [kN/m2]"], f132["FF1"]["q [kN/m2]"]))
     ex = CH.lire({"chassis": "liebherr-290hc-21hc290-chassis-6000"})

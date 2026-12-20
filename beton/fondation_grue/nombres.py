@@ -30,8 +30,9 @@ from acier import ecriture as EC
 SUR_LE_MM = 1e-6       # |1000·x − round(1000·x)| au plus : la valeur tombe sur le millimètre (api_web.commun.SUR_LE_MM)
 
 # les décimales des résultats qu'une formule, un tableau et un écart écrivent ensemble : un moment au dixième de kN·m
-# (M max, M max,éq), une section d'acier au mm² (Ω)
-ND_MOMENT, ND_SECTION = 1, 0
+# (M max, M max,éq), une section d'acier au mm² (Ω), une hauteur utile CALCULÉE au dixième de mm (celle du centre de
+# gravité de deux lits, une moyenne pondérée : elle ne se déduit pas exactement des saisies, ``exacte`` ne l'écrit pas)
+ND_MOMENT, ND_SECTION, ND_HAUTEUR = 1, 0, 1
 
 
 def _fini(x) -> bool:

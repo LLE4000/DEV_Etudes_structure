@@ -403,7 +403,7 @@ def _semelles8(f: dict, r: K.Releve) -> list:
             f"Le plan (fichiers pour RBAR) dessine le second groupe, {g2['n']}Ø{g2['d']}, en 2ᵉ lit au-dessus du premier "
             f"({g1['n']}Ø{g1['d']}), à {_n(lits['s'], 0)} mm d'espacement libre (EN 1992-1-1 § 8.2(2), granulat de "
             f"{_n(LI.D_GRANULAT, 0)} mm supposé) ; le classeur compte les deux groupes dans un seul lit : d = {N.exacte(d)} mm. "
-            f"Au centre de gravité des deux lits, d = {N.exacte(dG)} mm : {OMEGA_INF} = {N.resultat(omega, N.ND_SECTION)} mm² "
+            f"Au centre de gravité des deux lits, d = {N.resultat(dG, N.ND_HAUTEUR)} mm : {OMEGA_INF} = {N.resultat(omega, N.ND_SECTION)} mm² "
             f"au lieu de {N.resultat(r[f'section.{piece}.omega_inf'], N.ND_SECTION)} "
             f"(choisi : {N.resultat(r[f'section.{piece}.omega_inf_choisie'], N.ND_SECTION)} mm²)."
             + _dire(ch), d, dG, "mm", change=bool(ch)))

@@ -35,7 +35,7 @@ import hashlib
 import json
 import math
 from typing import Dict, List, Optional
-from acier.ecriture import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur)
+from .signe import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur, copie nommée)
 
 ECART = 0.15                    # r hors de 1 ± 0,15 : écart à vérifier (§ 8.2)
 PERIME = "Valeurs SCIA tapées pour un autre modèle (les données ont changé depuis) : non utilisées — à ressaisir"

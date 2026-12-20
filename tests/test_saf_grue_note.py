@@ -507,7 +507,9 @@ MUTATIONS = [
     ("saf.py", '''        volets += SA.fenetre(el, fer, ef) + SB.fenetre(el, fer, ef)''', '''        volets += SA.fenetre(el, fer, ef)''', "la fenêtre du calcul des bandes oubliée"),
     ("saf_bandes.py", '''            paires = [(g["nom"], next(s for s in ss if s["taux_max"] >= haut * (1.0 - SBM.EGAUX)))]''', '''            paires = [(s["bande"], s) for s in ss]''',
      "deux bandes pareilles écrites deux fois"),
-    ("saf_bandes.py", '''                    li = dict(li, sous=f"V{N}à{N}d{N}={N}{C.fr(s['V'], 1)}{N}kN · sans étriers")''', '''                    pass''',
+    # (lot DH, étape 4 — l'ancre SUIT la source : l'effort de la bande s'écrit par saf_armatures.effort, la même écriture
+    #  dans l'en-tête, la ligne de l'effort tranchant et les formules ; avant « {C.fr(s['V'], 1)} »)
+    ("saf_bandes.py", '''                    li = dict(li, sous=f"V{N}à{N}d{N}={N}{SA.effort(s['V'], s['scia_V'])}{N}kN · sans étriers")''', '''                    pass''',
      "V à d écrit à la précision du calcul"),
     ("dessin_efforts_saf.py", '''            k = min(1.0, 1.0 if r["bord0"] else (x - a) / an, 1.0 if r["bord1"] else (z - x) / an)''', '''            k = 1.0''',
      "la couverture sans la rampe de l'ancrage"),

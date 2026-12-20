@@ -24,7 +24,7 @@ from typing import Dict, List, Optional
 from grues.chassis import acces as BIB
 
 from . import geometrie as G
-from acier.ecriture import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur)
+from .signe import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur, copie nommée)
 
 SAISIE = "saisie"                # la clé d'un châssis saisi (sans bibliothèque)
 RECT_DEFAUT = (0.50, 0.50)       # appuis « Rectangle » : a × b par défaut (m)
