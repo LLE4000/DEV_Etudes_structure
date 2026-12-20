@@ -288,6 +288,14 @@ def rapides():
                 faux.append((li["Name"], li["q [kN/m2]"], aire, c["R"][p]))
     chk(f"B1 dans le SAF d'un 132 HC, pour chacune des {4 * len(cas132)} lignes FF : |q| × aire du polygone écrit = R (écart < 0,01 %, à "
         "l'arrondi de q au millième près)", len(cas132) == 16 and not faux, faux[:3])
+    # (lot DH, étape 4, K4.6 — décision du bureau du 19/12/2026) les cellules « Coordinate X/Y [m] » du fichier, FIGÉES pour le cas
+    # de la bibliothèque à appuis à 45° : le format machine du SAF (point décimal, « ; », au mm) que SCIA relit — la note les
+    # écrit à la française, le fichier jamais
+    figees = {"FF1": ("2.264;1.854;2.136;2.546;2.264", "7.146;6.736;6.454;6.864;7.146"),
+              "FF2": ("7.146;6.736;6.454;6.864;7.146", "6.736;7.146;6.864;6.454;6.736")}
+    lues = {k: (f132[k]["Coordinate X [m]"], f132[k]["Coordinate Y [m]"]) for k in figees}
+    chk("K4.6 · le fichier SAF d'un 132 HC (appuis réels à 45°) : les cellules X et Y de FF1 et FF2 figées, au mm, point décimal et « ; » "
+        "(« 2.264;1.854;2.136;2.546;2.264 »)", lues == figees, lues)
     c290 = CH.lire({"chassis": "liebherr-290hc-chassis-6000-pieds-a-vis"})
     c48 = CH.lire({"chassis": "liebherr-290hc-chassis-6000-pieds-a-vis"}, rond="48")
     f48 = objets(classeur(projet(grue={"chassis": "liebherr-290hc-chassis-6000-pieds-a-vis"}, options={"rond": "48"}))[1], "StructuralSurfaceActionFree")["FF1"]
@@ -305,8 +313,8 @@ def rapides():
     chk("B3 Wolff KRV 10-60 (platine non indiquée dans la bibliothèque) : appuis « Rectangle » d'office, même si « Réels » est demandé — "
         "0,50 × 0,50 m par défaut à 0°, signalés (« impose ») et marqués « saisie » ; des dimensions saisies sont prises ; la bibliothèque "
         "n'a pas changé (ni son fichier, ni le châssis rendu)",
-        ckrv["appuis"] == "rectangle" and ckrv["impose"] and ckrv["saisie"] and ckrv["platine"] is None and ckrv["dims"] == "0,50 × 0,50 m"
-        and ckrv2["dims"] == "0,60 × 0,40 m à 45°" and hashlib.sha256(open(BIB.FICHIER, "rb").read()).hexdigest() == avant
+        ckrv["appuis"] == "rectangle" and ckrv["impose"] and ckrv["saisie"] and ckrv["platine"] is None and ckrv["dims"] == "0,50\u00a0×\u00a00,50\u00a0m"
+        and ckrv2["dims"] == "0,60\u00a0×\u00a00,40\u00a0m à 45°" and hashlib.sha256(open(BIB.FICHIER, "rb").read()).hexdigest() == avant
         and json.dumps(BIB.chassis("wolff-krv-10-60-a60"), sort_keys=True) == base_avant and BIB.chassis("wolff-krv-10-60-a60")["pied"]["appui"] is None, ckrv)
     ch200 = BIB.chassis("liebherr-200hc-chassis-6000")
     ap = {a["n"]: (a["x"] / 1000, a["y"] / 1000) for a in BIB.appuis(ch200)}
@@ -324,7 +332,8 @@ def rapides():
     chk("B5 132 HC, appuis « Rectangle » : 0,50 × 0,50 m à 45° par défaut (l'orientation de la platine réelle), même centre qu'elle ; "
         "q ≈ −R ÷ 0,25 (−1400 pour 350 kN, à 0,5 % près : l'aire est celle du polygone ÉCRIT, sommets arrondis au mm) ; en repassant à "
         "« Réels » : 0,58 × 0,40 à 45°, q ≈ −R ÷ 0,232 (−1508,6, à 0,5 % près)",
-        r132["dims"] == "0,50 × 0,50 m à 45°" and r132["centres"] == c132["centres"] and abs(r132["aire"] - 0.25) < 1e-9
+        # (lot DH, étape 4, reliquat 15 — le harnais SUIT : « 0,50 × 0,50 m » d'un tenant, les insécables)
+        r132["dims"] == "0,50\u00a0×\u00a00,50\u00a0m à 45°" and r132["centres"] == c132["centres"] and abs(r132["aire"] - 0.25) < 1e-9
         and abs(fr["FF1"]["q [kN/m2]"] + 1400) < 0.005 * 1400 and abs(f132["FF1"]["q [kN/m2]"] + 350 / 0.232) < 0.005 * 350 / 0.232
         and fr["FF1"]["q [kN/m2]"] != f132["FF1"]["q [kN/m2]"], (r132["dims"], fr["FF1"]["q [kN/m2]"], f132["FF1"]["q [kN/m2]"]))
     ex = CH.lire({"chassis": "liebherr-290hc-21hc290-chassis-6000"})
@@ -401,6 +410,8 @@ MUTATIONS = [
      "la réaction d'un plot préfabriqué écrite sur tout le plot (la règle d'avant le lot 4)"),
     ("ecriture.py", '";".join(N.nom(p) for p in (q[3], q[2], q[1], q[0]))', '";".join(N.nom(p) for p in q)', "les sommets d'une sous-région dans l'ordre des charges"),
     ("ecriture.py", '    s = f"{round(v, 3):.3f}".rstrip("0").rstrip(".")', '    s = f"{round(v, 3):.3f}"', "des zéros inutiles dans les listes"),
+    ("ecriture.py", '    return "0" if s in ("-0", "") else s', '    return "0" if s in ("-0", "") else s.replace(".", ",")',
+     "une coordonnée du fichier écrite à la virgule (K4.6)"),
     ("ecriture.py", '    type_combi = "Nonlinear" if o["nonlinear"] else "Linear"', '    type_combi = "Linear"', "l'option Nonlinear sans effet"),
     ("ecriture.py", '            li[1] = VERSION_SAF_NONLINEAR if o["nonlinear"] else VERSION_SAF', "            li[1] = VERSION_SAF", "la version SAF d'un fichier Nonlinear"),
     ("ecriture.py", '    if aretes:\n        out.append(', '    if False:\n        out.append(', "la feuille des arêtes internes oubliée"),

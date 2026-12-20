@@ -153,6 +153,11 @@ JUSTIFIES = [
     ("assemblages", "v/hp_u", r"Σleff$",
      "la longueur efficace Σl_eff d'un tronçon en T (EN 1993-1-8 § 6.2.4) : CALCULÉE, égale à la hauteur de la platine "
      "quand toute la platine travaille"),
+    # (lot DH, étape 4, P10 — K5.3c, décision du bureau du 19/12/2026) un TAUX de la poutre béton, pas une relecture de h :
+    # la part A_s,néc / A_s d'une armature que gouverne A_s,min,pl = 0,0013·b·h — proportionnelle à h, elle suit les deux
+    # sondes (h = 61 → 61 %, h = 62 → 62 %) ; écrite en % entier (« Armature supérieure 2Ø16 60 % »), comme tout taux
+    ("poutre", "h", r"", "un TAUX (A_s,néc / A_s, en %) que gouverne A_s,min = 0,0013·b·h : proportionnel à h, il en suit les "
+     "sondes ; écrit en % entier comme tout taux de l'écran, ce n'est pas la saisie h relue", r"⟦⟧\s?%"),
     ("age", "temperature/T", r"^(?:T moy|C min|C max|durcissement moyen)$",
      "la SYNTHÈSE de l'historique de température (moyenne, minimum, maximum, température moyenne de durcissement) : des "
      "valeurs CALCULÉES, égales à la saisie quand la température est constante"),
@@ -166,7 +171,11 @@ JUSTIFIES = [
      "substitution (« V Q = w Q·L/2 = 1,21 × 7,2 / 2 ») : un PRODUIT calculé, écrit comme un résultat ; égal à la "
      "largeur b quand q = 1 kN/m²",
      r"q·b = [^⟦]*= ⟦⟧ kN/m|w Q ·L/2 = ⟦⟧ ×"),
-    ("plancher", r"charges/#/(?:x|y|P(?:/#)?)", r"",
+    # (lot DH, étape 4, R8 — décision du bureau du 19/12/2026) la POSITION ne se justifie plus : écrite par la règle des
+    # mètres (telle que saisie sur le millimètre, sans répartiteur ; deux décimales quand un répartiteur la calcule), elle
+    # se relit — une position réécrite « 2,00 » pour 2,005 saisi redevient une faute ; seule la CHARGE (P·φ, les parts)
+    # reste justifiée
+    ("plancher", r"charges/#/P(?:/#)?", r"",
      "la position et la charge d'une EMPREINTE APRÈS RÉPARTITION, une ligne des deux tableaux du modèle — les charges "
      "concentrées d'un élément de hourdis (« x m · P kN · M kN·m »), les largeurs b m, b v de la dalle (« x m · y m · P kN · "
      "t y m … ») : le modèle CALCULÉ du moteur (parts de l'annexe C, levier sur deux éléments, plateau, filière, P·φ), écrit "

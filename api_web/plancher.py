@@ -265,7 +265,7 @@ def _relire_cas(cas, i: int, etat: Dict) -> Dict:
                 raise ValueError(f"{ou} : longueur de {c['ref']} hors de ]0 ; {C.nb(LIMITES['L'])}] m")
         if c["type"] == "surfacique":
             if not (c["lx"] > 0 and c["ly"] > 0) or math.ceil(c["lx"] / PAS.pas_surfacique) * math.ceil(c["ly"] / PAS.pas_surfacique) > LIMITES["morceaux_stock"]:
-                raise ValueError(f"{ou} : stock {c['ref']} de {C.nb(c['lx'])} × {C.nb(c['ly'])} m hors des limites du site")
+                raise ValueError(f"{ou} : stock {c['ref']} de {C.nb(c['lx'])}{C.NBSP}×{C.NBSP}{C.nb(c['ly'])}{C.NBSP}m hors des limites du site")
     if not isinstance(cas["repartiteurs"], dict):
         raise ValueError(f"{ou} : répartiteurs illisibles")
     for ref, rp in cas["repartiteurs"].items():
@@ -524,7 +524,13 @@ def _lire(spec: Dict, valeur, actuel):
         return int(x), None
     x = x / spec["ech"]
     if spec["arrondi"] is not None:
-        x = round(x, spec["arrondi"])
+        # (lot DH, étape 4, R8 — décision du bureau du 19/12/2026) une POSITION se saisit au millimètre : au-delà, elle est
+        #  REFUSÉE avec son message, l'état inchangé (jamais arrondie en silence — la règle de la longueur du profil) ;
+        #  elle se relit alors telle que saisie (« 2,005 m »)
+        r = round(x, spec["arrondi"])
+        if abs(x - r) > 1e-9:
+            return actuel, f"{nom} : au millimètre près ({C.metres(r)} {u}, saisi : {C.nb(x, 6)})".strip()
+        x = r
     return x, None
 
 
@@ -725,7 +731,7 @@ def _saisie_charge(etat: Dict, cas: Dict, ch: List, v) -> Optional[str]:
     if msg is None and c["type"] == "surfacique":
         n = math.ceil(c["lx"] / PAS.pas_surfacique - 1e-9) * math.ceil(c["ly"] / PAS.pas_surfacique - 1e-9)
         if n > LIMITES["morceaux_stock"]:
-            msg = (f"Stock de {C.nb(c['lx'])} × {C.nb(c['ly'])} m : {n} charges de {C.nb(PAS.pas_surfacique)} m pour le moteur, au plus "
+            msg = (f"Stock de {C.nb(c['lx'])}{C.NBSP}×{C.NBSP}{C.nb(c['ly'])}{C.NBSP}m : {n} charges de {C.nb(PAS.pas_surfacique)} m pour le moteur, au plus "
                    f"{LIMITES['morceaux_stock']} — une charge répartie sur tout le plancher se saisit en « charges présentes » (section 1)")
     return msg
 
@@ -839,7 +845,7 @@ def _note(etat: Dict, ch: List, v) -> Optional[str]:
             data = json.loads(str(v["texte"]).lstrip("﻿"))
         except ValueError:
             # audit du 28/11/2026 (PL-E15) : le message de json, en anglais, était rendu tel quel
-            return "Fichier illisible : ce n'est pas un fichier JSON du module Charges sur plancher"
+            return "Fichier illisible : ce n'est pas un fichier JSON des charges sur plancher"
         try:
             neuf = normaliser(ET.charger(data))
         except (ValueError, KeyError, TypeError, AttributeError) as e:
@@ -1038,7 +1044,7 @@ def _sec_hourdis(etat: Dict, cas: Dict) -> str:
         groupes = [(None, [cur])] + groupes
     s = (L("Type", C.choix_groupes(["plancher", "hourdis", "type_cat"], cur, groupes), full=True,
            aide="Le catalogue d'un fabricant (Ergon 2018 : valeurs de calcul par élément), la fiche générique ou une fiche de ce "
-                "fichier : ses valeurs se recopient ci-dessous et restent modifiables (P-1).")
+                "fichier : ses valeurs se recopient ci-dessous et restent modifiables.")
          + '<div class="grp">Éléments</div>'
          + L("nombre d'éléments", _num(["plancher", "hourdis", "n_elements"], h["n_elements"], "", entier=True, mini=1), "n")
          + L("largeur d'élément", _num(["plancher", "hourdis", "b_element"], h["b_element"], "m"), "b")
@@ -1048,7 +1054,7 @@ def _sec_hourdis(etat: Dict, cas: Dict) -> str:
          + '<div class="grp">Résistances par élément</div>'
          + L("Nature", C.segments(["plancher", "hourdis", "nature"], h["nature"], NATURES), full=True,
              aide="Rd : valeurs de CALCUL du catalogue, efforts à l'ELU γG·G + γQ·Q ; service : valeurs ADMISSIBLES, coefficients 1 "
-                  "(P-1, P-2).")
+                  ".")
          + L("moment résistant", _num(["plancher", "hourdis", "M_Rd"], h["M_Rd"], "kN·m", mini=0), "M<sub>Rd</sub>")
          + L("tranchant résistant", _num(["plancher", "hourdis", "V_Rd"], h["V_Rd"], "kN", mini=0), "V<sub>Rd</sub>"))
     if not (h["M_Rd"] or 0) > 0 or not (h["V_Rd"] or 0) > 0:
@@ -1056,21 +1062,21 @@ def _sec_hourdis(etat: Dict, cas: Dict) -> str:
     s += (L("inertie", _num(["plancher", "hourdis", "I"], h["I"], "m⁴", dec=10), "I",
             "Inertie du fabricant ; vide : estimation nommée 0,6·b·h³/12, raideur relative sous une filière seulement.")
           + L("pression locale", _num(["plancher", "hourdis", "p_loc_adm"], h["p_loc_adm"], "N/mm²"), "p<sub>adm</sub>",
-              "Pression locale admissible sur la membrure, du fabricant (P-5) ; vide : non renseignée.")
+              "Pression locale admissible sur la membrure, du fabricant ; vide : non renseignée.")
           + L("fissuration", _num(["plancher", "hourdis", "M_cr"], h["M_cr"], "kN·m"), "M<sub>cr</sub>",
-              "Moment de fissuration du fabricant (P-11) : ligne d'information ; vide : non renseigné.")
+              "Moment de fissuration du fabricant : ligne d'information ; vide : non renseigné.")
           + '<div class="grp">Couche de compression</div>'
           + C.case(["plancher", "hourdis", "chape", "oui"], h["chape"]["oui"], "Couche de compression"))
     if h["chape"]["oui"]:
         ch = h["chape"]
         s += (L("épaisseur", _num(["plancher", "hourdis", "chape", "epaisseur"], ch["epaisseur"], "m"), "e")
               + L("résistance à l'âge", _num(["plancher", "hourdis", "chape", "fck_t"], ch["fck_t"], "MPa"), "f<sub>ck</sub>(t)",
-                  "Résistance du béton de la chape à l'âge du calcul (module Âge du béton).")
+                  "Résistance du béton de la chape à l'âge du calcul (voir « Âge du béton »).")
               + C.case(["plancher", "hourdis", "chape", "collaborante"], ch["collaborante"], "Chape collaborante (surface rugueuse, joints remplis)")
               + L("classe exigée", _num(["plancher", "hourdis", "chape", "fck_exigee"], ch["fck_exigee"], "MPa"), "f<sub>ck,ex</sub>",
-                  "Classe que le fabricant exige pour ses valeurs avec chape ; vide : inconnue → valeurs nues (P-17).")
+                  "Classe que le fabricant exige pour ses valeurs avec chape ; vide : inconnue → valeurs nues.")
               + L("épaisseur exigée", _num(["plancher", "hourdis", "e_chape"], h["e_chape"], "m"), "e<sub>ex</sub>",
-                  "Épaisseur de chape des valeurs avec chape du fabricant (Ergon : 50 mm) : plus mince, valeurs nues (P-17) ; "
+                  "Épaisseur de chape des valeurs avec chape du fabricant (Ergon : 50 mm) : plus mince, valeurs nues ; "
                   "vide : non précisée.")
               + L("M<sub>Rd</sub> avec chape", _num(["plancher", "hourdis", "M_Rd_chape"], h["M_Rd_chape"], "kN·m"), "")
               + L("V<sub>Rd</sub> avec chape", _num(["plancher", "hourdis", "V_Rd_chape"], h["V_Rd_chape"], "kN"), ""))
@@ -1110,10 +1116,10 @@ def _sec_dalle(cas: Dict) -> str:
         s += ('<div class="grp">Prédalle</div>'
               + L("largeur de prédalle", _num(b + ["b_predalle"], d["b_predalle"], "m"), "b<sub>p</sub>")
               + C.case(b + ["joints_armes"], d["joints_armes"], "Joints armés (treillis de chape continu)")
-              + C.case(b + ["chape_durcie"], d["chape_durcie"], "Chape durcie (sinon : ni engin ni étai, P-7)")
+              + C.case(b + ["chape_durcie"], d["chape_durcie"], "Chape durcie (sinon : ni engin ni étai)")
               + L("entraxe des étais", _num(b + ["portee_etayee"], d["portee_etayee"], "m"), "L<sub>ét</sub>",
                   "Étais en place : la portée de calcul est l'entraxe des étais, de l'appui A au premier étai ; une charge "
-                  "au-delà est refusée (vérifier chaque travée à part) ; report sur l'étage inférieur non modélisé (P-8) ; "
+                  "au-delà est refusée (vérifier chaque travée à part) ; report sur l'étage inférieur non modélisé ; "
                   "vide : sans étais."))
     return s
 
@@ -1169,7 +1175,7 @@ def _sec_charges(etat: Dict, cas: Dict, index: Optional[Dict]) -> str:
                     corps += f'<div class="lit"><span>{C.esc(ap["nom"])}</span>{_num(["charges", i, "P", j], P, "kN")}<span></span><span></span></div>'
             src = (g.get("source") or "").strip()
             if any(not ((c.get("P") or {}).get(a["nom"], a.get("P", 0.0)) or 0) > 0 for a in g["appuis"]):
-                corps += C.aide("<b>Charge par appui à saisir</b> : tableau de stabilité du constructeur, pour l'opération prévue (P-13).")
+                corps += C.aide("<b>Charge par appui à saisir</b> : tableau de stabilité du constructeur, pour l'opération prévue.")
             if src:
                 corps += f'<div class="hint chp-src-eng" title="{C.esc(src)}">{C.esc(src)}</div>'
         elif t == "ponctuel":
@@ -1266,7 +1272,7 @@ def _sec_bibliotheque(etat: Dict) -> str:
            + L("Matériau", C.choix(["note", "fiche_rep", "materiau"], fr_["materiau"], [(m, m) for m in OP.MATERIAUX]), full=True)
            + L("résistance", _num(["note", "fiche_rep", "f"], fr_["f"], "MPa", mini=0), "f",
                "f_y/γ_M0 (acier) ou f_m,d (bois, OSB) ; 0 : f_y de la nuance (S235, S355) à l'épaisseur de l'élément (tableau 3.3 ANB), sinon à renseigner — sans elle, l'élément ne se calcule pas.")
-           + L("module", _num(["note", "fiche_rep", "E"], fr_["E"], "MPa"), "E", "Filière : raideur EI ; plateau : sans effet.")
+           + L("module d'Young", _num(["note", "fiche_rep", "E"], fr_["E"], "MPa"), "E", "Filière : raideur EI ; plateau : sans effet.")
            + L("masse", _num(["note", "fiche_rep", "masse"], fr_["masse"], "kg" if plateau else "kg/m", mini=0), "")
            + (L("dimension A", _num(["note", "fiche_rep", "A"], fr_["A"], "mm"), "A") + L("dimension B", _num(["note", "fiche_rep", "B"], fr_["B"], "mm"), "B")
               + L("épaisseur", _num(["note", "fiche_rep", "t"], fr_["t"], "mm"), "t") if plateau else
@@ -1295,16 +1301,16 @@ def _sec_bibliotheque(etat: Dict) -> str:
 def _sec_hypotheses(cas: Dict, calc: Dict) -> str:
     pr = cas["params"]
     L = C.ligne
-    s = (L("coefficient sur G", _num(["params", "gamma_G"], pr["gamma_G"], ""), "γ<sub>G</sub>", "Poids propres (hourdis, chape, dalle) : 1,35 à l'ELU (P-2).")
+    s = (L("coefficient sur G", _num(["params", "gamma_G"], pr["gamma_G"], ""), "γ<sub>G</sub>", "Poids propres (hourdis, chape, dalle) : 1,35 à l'ELU.")
          + L("coefficient sur Q", _num(["params", "gamma_Q"], pr["gamma_Q"], ""), "γ<sub>Q</sub>",
-             "Charges présentes, engins × φ, étais, stocks : 1,5 à l'ELU ; aussi sur les effets locaux, la filière et le plateau (P-2).")
+             "Charges présentes, engins × φ, étais, stocks : 1,5 à l'ELU ; aussi sur les effets locaux, la filière et le plateau.")
          + L("part du tranchant", _num(["params", "part_tranchant_element"], pr["part_tranchant_element"], ""), "",
-             "Part de la réaction d'une charge concentrée gardée par l'élément chargé (P-3) : 1 = sans partage par les joints, prudent ; "
+             "Part de la réaction d'une charge concentrée gardée par l'élément chargé : 1 = sans partage par les joints, prudent ; "
              "l'annexe C de l'EN 1168 répartit la flexion, pas le tranchant près de l'appui.")
          + L("k du Heft 240", _num(["params", "k_flexion_heft240"], pr["k_flexion_heft240"], ""), "k",
-             "Largeur efficace en flexion b_m = t_y + k·x·(1 − x/l) ; vide : non transcrit, b_m = t_y (P-4).")
+             "Largeur efficace en flexion b_m = t_y + k·x·(1 − x/l) ; vide : non transcrit, b_m = t_y.")
          + L("résistance du joint", _num(["params", "joint_adm_kN_m"], pr["joint_adm_kN_m"], "kN/m"), "",
-             "Joint longitudinal des hourdis (P-15) ; vide : non vérifié.")
+             "Joint longitudinal des hourdis ; vide : non vérifié.")
          + L("longueur de joint", _num(["params", "joint_longueur_m"], pr["joint_longueur_m"], "m"), "", "Longueur de joint mobilisée ; vide : non vérifié.")
          + L("coefficient α<sub>cc</sub>", _num(["params", "alpha_cc"], pr["alpha_cc"], ""), "", "Effets locaux EN 1992-1-1 (ANB à confirmer)."))
     p = calc.get("params")
@@ -1331,9 +1337,9 @@ def _sec_affichage(etat: Dict, cas: Dict, calc: Dict) -> str:
     if engins:
         s += L("Engin balayé", C.choix(["site", "balaye"], _balaye(cas), [(r, r) for r in engins]), full=True)
     s += (_grp("Identification de la note PDF", NC.AIDE_IDENTIFICATION)
-          + '<div class="grp">Fichier de l\'écran Streamlit</div>'
-          + C.fichier(["note", "ouvrir"], "Ouvrir un fichier JSON du module", ".json")
-          + C.aide("Le fichier « Enregistrer » de l'écran Streamlit (tous les cas et les fiches ajoutées) remplace cette note."))
+          + '<div class="grp">Fichier d\'une note précédente</div>'
+          + C.fichier(["note", "ouvrir"], "Ouvrir un fichier JSON des charges sur plancher", ".json")
+          + C.aide("Le fichier « Enregistrer » d'une note précédente (tous les cas et les fiches ajoutées) remplace cette note."))
     return s
 
 
@@ -1590,12 +1596,12 @@ def _texte_p3(ptr: float, partage: bool) -> str:
     pose = ("Σ R porte les charges POSÉES sur l'élément (sa part du levier entre deux éléments), sans les parts de l'annexe C "
             "de la flexion : ce ne sont pas toujours celles du tableau ci-dessus")
     if ptr >= 1.0:
-        return (f"P-3 : {_pc100(ptr)} de la réaction d'appui de chaque charge concentrée reste sur l'élément chargé, sans partage "
+        return (f"Effort tranchant : {_pc100(ptr)} de la réaction d'appui de chaque charge concentrée reste sur l'élément chargé, sans partage "
                 f"par les joints. {pose}.")
     if partage:
-        return (f"P-3 : {_pc100(ptr)} de la réaction d'appui de chaque charge concentrée reste sur l'élément chargé ; les "
+        return (f"Effort tranchant : {_pc100(ptr)} de la réaction d'appui de chaque charge concentrée reste sur l'élément chargé ; les "
                 f"{_pc100(1 - ptr)} restants passent aux voisins selon les parts de l'annexe C. {pose}, plus ces parts des voisins.")
-    return (f"P-3 : part {_pc100(ptr)} demandée, mais aucun voisin ne reçoit de part de l'annexe C (hourdis posés, parts absentes "
+    return (f"Effort tranchant : part {_pc100(ptr)} demandée, mais aucun voisin ne reçoit de part de l'annexe C (hourdis posés, parts absentes "
             f"ou sans voisin) : la réaction d'appui de chaque charge concentrée reste entière ({_pc100(1.0)}) sur l'élément chargé. "
             f"{pose}.")
 
@@ -1618,7 +1624,9 @@ def _table_charges(cas: Dict, res: Dict, mp: List[Tuple[str, float, float, float
         xs = [x for _, x, _, _ in morceaux]
         n = len({r for r, *_ in morceaux})
         nom = C.esc(cle) + (f" <small>({n} morceaux)</small>" if n > 1 else "")
-        xt = _r(xs[0], "m") if max(xs) - min(xs) < 1e-9 else f"{_v(min(xs), 'm')} à {_r(max(xs), 'm')}"
+        # (lot DH, étape 4, R8) la position par la règle des mètres : telle que saisie sur le millimètre
+        xt = (f"{C.metres(xs[0])}{C.NBSP}m" if max(xs) - min(xs) < 1e-9
+              else f"{C.metres(min(xs))} à {C.metres(max(xs))}{C.NBSP}m")
         lignes.append((nom, xt, _r(sum(P for _, _, P, _ in morceaux), "kN"), _r(sum(m for *_, m in morceaux), "kN·m")))
     lignes.append(("<b>Σ</b>", "", f"<b>{_r(sum(P for _, _, P, _ in mp), 'kN')}</b>", f"<b>{_r(sum(m for *_, m in mp), 'kN·m')}</b>"))
     return _mini_table(("charge", "x", "P", titre_m), lignes)
@@ -1701,7 +1709,7 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
     fis = next((v for v in vs if v["famille"] == "fissuration"), None)
     if fis:
         # (lot DH, 16/12/2026 : le moment de service a SON maximum, à SA section — pas celle du maximum de calcul)
-        detail += _groupe(f"Fissuration (information, P-11) · section x = {_d(e['x_ser'], 3)} m", [
+        detail += _groupe(f"Fissuration (information) · section x = {_d(e['x_ser'], 3)} m", [
             _fx("M_ser", "M_G + M_Q", f"{_r(e['M_G_ser'])} + {_r(e['M_Q_ser'])}", _r(fis["E"], "kN·m")),
             _fx("η_cr", "M_ser / M_cr", f"{_r(fis['E'])} / {_s(fis['R'])}", f"{C.pc(C.pct(fis['taux']))} %", "c")])
     hyps = _hyps_communes(cas, calc) + [f"élément {C.esc(e['nom'])} : y de {_d(e['y0'], 3)} à {_d(e['y1'], 3)} m"]
@@ -1740,10 +1748,18 @@ def _fen_dalle(cas: Dict, calc: Dict) -> str:
 
     def etendue(vals, u):
         return _r(vals[0], u) if max(vals) - min(vals) < 5e-4 else f"{_v(min(vals), u)}–{_r(max(vals), u)}"
+
+    def position(vals):
+        # (lot DH, étape 4, R8 — décision du bureau du 19/12/2026) la position d'une empreinte après répartition par la
+        #  règle des mètres (C.metres) : telle que saisie sur le millimètre (« 2,005 m », sans répartiteur), deux
+        #  décimales si un répartiteur la calcule
+        if max(vals) - min(vals) < 5e-4:
+            return f"{C.metres(vals[0])}{C.NBSP}m"
+        return f"{C.metres(min(vals))}–{C.metres(max(vals))}{C.NBSP}m"
     for cle, morceaux in groupes.items():
         col = list(zip(*morceaux))
         nom = C.esc(cle) + (f" <small>({len(morceaux)} morceaux)</small>" if len(morceaux) > 1 else "")
-        lign.append((nom, etendue(col[0], "m"), etendue(col[1], "m"), _r(sum(col[2]), "kN"),
+        lign.append((nom, position(col[0]), position(col[1]), _r(sum(col[2]), "kN"),
                      *(etendue(c, "m") for c in col[3:])))
     tab = _mini_table(("charge", "x", "y", "P", "t<sub>y</sub>", "b<sub>m</sub>", "b<sub>v,A</sub>", "b<sub>v,B</sub>"), lign) if lign else \
         '<div class="hint">Aucune charge concentrée.</div>'
@@ -1753,7 +1769,7 @@ def _fen_dalle(cas: Dict, calc: Dict) -> str:
                       + (" et de son revêtement h<sub>1</sub>" if pl.h1 > 0 else "") + ' (25 kN/m³) et charges présentes, par mètre carré.</div>')
     detail += _groupe("Largeurs efficaces des charges concentrées (Heft 240)", [],
                       '<div class="hint">t<sub>y</sub> = b<sub>0</sub> + 2·h<sub>1</sub> + h ≤ 0,8·L ; '
-                      'b<sub>m</sub> = t<sub>y</sub>' + (" + k·x·(1 − x/L)" if p.k_flexion_heft240 is not None else " (k non transcrit, P-4)") +
+                      'b<sub>m</sub> = t<sub>y</sub>' + (" + k·x·(1 − x/L)" if p.k_flexion_heft240 is not None else " (k non transcrit)") +
                       ' ; b<sub>v</sub> = t<sub>y</sub> + 0,5·a (a : distance à l\'appui)</div>' + tab, large=True)
     fl = next((v for v in vs if v["famille"] == "flexion"), None)
     if fl:
@@ -1772,7 +1788,7 @@ def _fen_dalle(cas: Dict, calc: Dict) -> str:
             _fx("v_P", "max_y Σ R_i / b_v,i", "", _r(tr["E"] - Vw, "kN/m")),
             _fx("V", "V_w + v_P", f"{_r(Vw)} + {_r(tr['E'] - Vw)}", _r(tr["E"], "kN/m")),
             _eta("η_V", tr["E"], tr["R"], "kN/m")])
-    return _fenetre("dalle", f"{TYPES_COURTS[pl.type]} · flexion et tranchant", f"cas {C.esc(cas['nom'])} · méthode de l'application, par mètre de largeur",
+    return _fenetre("dalle", f"{TYPES_COURTS[pl.type]} · flexion et tranchant", f"cas {C.esc(cas['nom'])} · contraintes admissibles, par mètre de largeur",
                     _hyps_communes(cas, calc), lignes, detail)
 
 
@@ -1842,11 +1858,11 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
                        _eta("η_0", po["v_Ed0"], po["v_Rd_max"], "N/mm²")]
             detail += _groupe(f"Sous {C.esc(ref)} · a × b = {_d(a, 1)} × {_d(b, 1)} mm", fx)
     if pl.type == "hourdis":
-        hyps = [f"p<sub>adm</sub> du fabricant : {_s(pl.p_loc_adm, 'N/mm²') if pl.p_loc_adm else 'non renseignée'} (P-5)",
+        hyps = [f"p<sub>adm</sub> du fabricant : {_s(pl.p_loc_adm, 'N/mm²') if pl.p_loc_adm else 'non renseignée'}",
                 ("diffusion à 45° dans la chape de " + _s(pl.chape.epaisseur * 1e3, "mm")) if pl.chape else "sans chape",
                 "P = charge de service × φ, sous l'aire efficace du répartiteur s'il y en a un"]
     else:
-        hyps = [f"EN 1992-1-1 §6.7 et §6.4 · ELU, γ<sub>Q</sub> = {_d(p.gamma_Q)} sur la charge (P-9)",
+        hyps = [f"EN 1992-1-1 §6.7 et §6.4 · ELU, γ<sub>Q</sub> = {_d(p.gamma_Q)} sur la charge",
                 f"γ<sub>c</sub> = {_d(p.gamma_c)} · α<sub>cc</sub> = {_d(p.alpha_cc)} · β = {_d(p.beta_poinconnement)}",
                 f"d = {_s(pl.d * 1e3, 'mm')} · ρ<sub>l</sub> = √(ρ<sub>ly</sub>·ρ<sub>lz</sub>) = √({_d(pl.rho_ly, 5)} × "
                 f"{_d(pl.rho_lz, 5)}) = {_d(pl.rho_l, 5)}",
@@ -1937,7 +1953,7 @@ def _fen_joint(cas: Dict, calc: Dict) -> str:
     if p.joint_adm_kN_m is not None and p.joint_longueur_m is not None:
         cap = p.joint_adm_kN_m * p.joint_longueur_m
         fx.append(_fx("R_j·ℓ_j", "", f"{_d(p.joint_adm_kN_m)} × {_d(p.joint_longueur_m)}", _r(cap, "kN")))
-    hyps = ["parts de la figure C.1 de l'EN 1168 (P-15)",
+    hyps = ["parts de la figure C.1 de l'EN 1168",
             f"résistance du joint : {_r(p.joint_adm_kN_m, 'kN/m') if p.joint_adm_kN_m is not None else 'à transcrire'}"
             f" · longueur mobilisée : {_r(p.joint_longueur_m, 'm') if p.joint_longueur_m is not None else 'à transcrire'}"]
     return _fenetre("joint", "Joints longitudinaux", f"cas {C.esc(cas['nom'])} · effort transmis par chaque joint", hyps, lignes,
@@ -2061,7 +2077,7 @@ def _verdict(calc: Dict) -> str:
     if sans and t <= 1:
         v = sans[0]
         return (f'<div class="verdict">{C.chip(C.pct(t), niv, xl=True)}<div class="gov"><b>{LIB_FAM.get(v["famille"], v["famille"])} · '
-                f'{C.esc(v["objet"])}</b>répartiteur exigé : p<sub>adm</sub> non renseignée (P-5)'
+                f'{C.esc(v["objet"])}</b>répartiteur exigé : p<sub>adm</sub> non renseignée'
                 + (f" · {len(sans)} charges concernées" if len(sans) > 1 else "") + "</div></div>")
     g = res.get("gouverne")
     if not g:
@@ -2088,8 +2104,7 @@ OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — le
     ("dépasse le plancher", "Section 4 « Répartiteurs » : la position, la longueur ou l'orientation de la filière."),
     ("résistance f absente (fy/γM0", "Section 4 : un autre élément pour cette filière, ou section 5 une fiche de filière avec sa résistance f."),
     ("résistance de flexion f absente","Section 3 : un autre répartiteur sous cet appui, ou section 5 une fiche de plateau avec sa résistance f."),
-    ("Empreinte plus grande que le plateau", "Section 3 : un plateau plus grand que la semelle de l'appui (défaut de l'écran Streamlit, qui "
-                                             "s'arrêtait sur ce cas)."),
+    ("Empreinte plus grande que le plateau", "Section 3 : un plateau plus grand que la semelle de l'appui."),
     ("même référence", "Section 3 : deux charges portent la même référence (fichier modifié à la main) : en retirer une."),
     ("enregistré ; pour", "Section 5 « Bibliothèque et fiches » : une nouvelle fiche de cet élément, f vide (la f<sub>y</sub> de son "
                           "épaisseur est lue dans la table), ou garder f s'il a été saisi à dessein."),

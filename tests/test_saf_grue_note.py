@@ -235,7 +235,10 @@ def rapides():
     chk("NC3 dalle type : LC1 = 25 × 0,50 = 12,50 kN/m² ; le cas 1.a (LC2, jeu 1) : 350 kN → 1 400 kN/m², 440 → 1 760, 440 → 1 760, 350 → 1 400 "
         "(0,50 × 0,50 m = 0,250 m²) — les valeurs des lignes FF du SAF ; les 16 cas ; la position de chaque surface (X, Y du SAF)",
         "SF1 sur la dalle D1 : 25 × h 25 × 0,50 = 12,50 kN/m²" in t and "1.a LC2 1 350 1 400 440 1 760 440 1 760 350 1 400" in t
-        and "3.h LC17 3" in t and "0,250 m²" in t and "P1 1,000 ; 7,000 0.75;1.25;1.25;0.75;0.75 7.25;7.25;6.75;6.75;7.25" in t, t[t.find("LC1 —"):][:500])
+        # (lot DH, étape 4, K4.6 — SUIT : les sommets à la française, « 0,75 ; 1,25 ; … » ; avant « 0.75;1.25;… », la cellule
+        #  du fichier SAF recopiée — le fichier, lui, garde son format machine)
+        and "3.h LC17 3" in t and "0,250 m²" in t and "P1 1,000 ; 7,000 0,75 ; 1,25 ; 1,25 ; 0,75 ; 0,75 7,25 ; 7,25 ; 6,75 ; 6,75 ; 7,25" in t,
+        t[t.find("LC1 —"):][:500])
     pf = mod(mod(mod(type_, ["grue", "plots", "type"], "prefabrique"), ["grue", "plots", "a"], "2"), ["grue", "plots", "b"], "2")
     npf = Note(pf)
     chk("NC3 avec plots préfabriqués 2,00 × 2,00 × 0,35 : 243,056 ; 305,556 ; 305,556 ; 243,056 kN/m² sur le carré de diffusion de 1,440 m² ; "
@@ -282,7 +285,7 @@ def rapides():
         len(n.figures) == 18 and sum(nm.startswith("Couverture") for nm, _ in n.figures) == 3 and not petits, petits or n.figures)
     print("== 4. NC7, NC8 : SCIA")
     chk("NC7 sans valeur SCIA : « Valeurs SCIA non saisies », le tableau garde les valeurs du module (r = 1)",
-        "Valeurs SCIA non saisies" in t and "Bandes BX : M+ le plus fort (x = y) 71,6 kN·m SCIA non saisi" in t, t[t.find("Module / SCIA"):][:300])
+        "Valeurs SCIA non saisies" in t and "Bandes BX : M+ le plus fort (x = y) 71,6 kN·m SCIA non saisi" in t, t[t.find("Calcul / SCIA"):][:300])
     mo = SCM.module(ef, calc["par_k"])
     sc = mod(mod(mod(type_, ["scia", "bx_m"], repr(round(mo["bx_m"] * 1.05, 4))), ["scia", "bx_v"], repr(round(mo["bx_v"] * 0.97, 4))),
              ["scia", "mx"], repr(round(mo["mx"] * 1.02, 4)))
@@ -292,7 +295,7 @@ def rapides():
         "valeur à 1,30 × : « Écarts à vérifier : +30,0 % … » et « saisies en partie » ; un champ vide reste « SCIA non saisi » (E2)",
         "Les deux calculs concordent à 5,0 % près." in nsc.texte and "1,05 5,0 % concorde" in nsc.texte and "0,97 −3,0 % concorde" in nsc.texte
         and "Valeurs SCIA non saisies" not in nsc.texte and "Écarts à vérifier : +30,0 % sur bandes BX : M+ le plus fort" in part.texte
-        and "SCIA non saisi" in part.texte and "saisies en partie" in part.texte, nsc.texte[nsc.texte.find("Module / SCIA"):][:500])
+        and "SCIA non saisi" in part.texte and "saisies en partie" in part.texte, nsc.texte[nsc.texte.find("Calcul / SCIA"):][:500])
     annexe = pdf_essai("NOTE SCIA ESSAI k = 2", 2)
     na = Note(type_, dict(INFOS, annexes=[{"nom": "scia k2.pdf", "base64": base64.b64encode(annexe).decode()}]))
     nb_ = Note(type_, dict(INFOS, annexes=[{"nom": "faux.pdf", "base64": base64.b64encode(b"pas un pdf").decode()}]))
@@ -346,7 +349,7 @@ def revue_15_11(type_, n, npf, n7, ef, mo):
     chk("revue N4 · SCIA saisi (r = 1,10 en bas, 1,20 en haut) : les valeurs écrites sous les cartes des moments sont celles des cartes "
         "(× le rapport SCIA) et le disent",
         f"mx max = {fr(ex['inf_x'] * 1.10)} kN·m/m" in nr.texte and f"mx min = {fr(ex['sup_x'] * 1.20)} kN·m/m" in nr.texte
-        and "Valeurs du module × le rapport SCIA, comme les cartes." in nr.texte, nr.texte[nr.texte.find("mx max"):][:200])
+        and "Valeurs calculées × le rapport SCIA, comme les cartes." in nr.texte, nr.texte[nr.texte.find("mx max"):][:200])
     sig = mod(type_, ["scia", "sigma", "2"], "0,60")
     nsig = Note(sig)
     nsig2 = Note(mod(mod(mod(sig, ["scia", "bx_m"], repr(round(mo["bx_m"] * 1.02, 4))), ["scia", "bx_v"], repr(round(mo["bx_v"], 4))),
@@ -355,15 +358,15 @@ def revue_15_11(type_, n, npf, n7, ef, mo):
         "les moments qui concordent : « Écarts à vérifier … σ max, k = 2 », jamais « concordent »",
         "Valeurs SCIA non saisies" not in nsig.texte and "Écarts à vérifier" in nsig.texte and "sur σ max, k = 2 MN/m³" in nsig.texte
         and re.search(r"σ max, k = 2 MN/m³ \S+ kg/cm² 0,60 kg/cm² \S+ \S+ % à vérifier", nsig.texte) is not None
-        and "Écarts à vérifier" in nsig2.texte and "concordent" not in nsig2.texte, nsig2.texte[nsig2.texte.find("Module / SCIA"):][:400])
+        and "Écarts à vérifier" in nsig2.texte and "concordent" not in nsig2.texte, nsig2.texte[nsig2.texte.find("Calcul / SCIA"):][:400])
     vi = M._avec(dalle={"Lx": 7.4, "Ly": 7.4}, grue={"a": 3.8, "b": 3.8, "plots": {"type": "coule", "a": 3.0, "b": 3.0, "h": 0.35}})
     nvi = Note(mod(vi, ["scia", "bx_v"], "120"))
     chk("revue N6 · V à d illisible (dalle 7,40, châssis 3,80, plots coulés 3,00) et V SCIA saisi : la note s'imprime, la ligne dit « SCIA seul »",
-        "SCIA seul" in nvi.texte, nvi.texte[nvi.texte.find("Module / SCIA"):][:300])
+        "SCIA seul" in nvi.texte, nvi.texte[nvi.texte.find("Calcul / SCIA"):][:300])
     vieux = mod(mod(mod(type_, ["scia", "bx_m"], "75"), ["scia", "bx_v"], "90"), ["scia", "mx"], "-130")
     nv = Note(mod(vieux, ["dalle", "h"], "0,45"))
     chk("revue N7 · valeurs SCIA tapées puis h changé : la note dit qu'elles sont d'un autre modèle, non utilisées",
-        SCM.PERIME in nv.texte, nv.texte[nv.texte.find("Module / SCIA"):][:300])
+        SCM.PERIME in nv.texte, nv.texte[nv.texte.find("Calcul / SCIA"):][:300])
     # V(s) avec son signe (15/11/2026) : V max au-dessus de l'axe, V min en dessous ; « V à d » sur la courbe où il est lu
     from api_web import dessin_efforts_saf as DE
     el7 = PR.lire(mod(mod(type_, ["dalle", "Lx"], "10,7"), ["dalle", "Ly"], "10,7")["fondations"][0])
@@ -418,7 +421,9 @@ def lot6_bandes(type_, n7):
         "Calcul des bandes" in n7.pages[0] and "Bande BX1 = BX2 — section 50 × 50 cm" in n7.texte and "Bande BY1 = BY2 — section 50 × 50 cm" in n7.texte
         and "M(s) [kN·m] ET CE QUE REPRENNENT LES ARMATURES · BANDE BX1" in n7.texte and "R1 4 Ø12 : 107,0" in n7.texte
         and "724 mm² ≤As = 829 mm² 87 %" in n7.texte and "0,016 × 37 / 1,05 = 0,56" in n7.texte
-        and "93,37 × 10" in n7.texte, n7.texte[n7.texte.find("CALCUL DES BANDES"):][:600])
+        # (lot DH, étape 4 — SUIT : l'effort CALCULÉ de la bande s'écrit dans la formule comme dans son en-tête, au dixième,
+        #  « M⁺ = 93,4 kN·m » puis « 93,4 × 10⁶ » ; avant « 93,37 × 10⁶ »)
+        and "93,4 × 10" in n7.texte and "93,37 × 10" not in n7.texte, n7.texte[n7.texte.find("CALCUL DES BANDES"):][:600])
 
 
 def complets():
@@ -466,8 +471,8 @@ MUTATIONS = [
     ("note_saf.py", '''        verifs.append({"titre": "Tous les cas, pour chaque k coché « SCIA »", "items": items, "verdicts": []})''',
      '''        verifs.append({"titre": "Tous les cas, pour chaque k coché « SCIA »", "items": items[:1], "verdicts": []})''', "le tableau de tous les cas vide"),
     ("note_saf.py", '''TEXTE_MINI = 7.0''', '''TEXTE_MINI = 2.0''', "des dessins au texte trop petit pour être lu imprimé"),
-    ("note_saf.py", '''        verifs.append({"titre": "Module / SCIA", "items": [("t", "Valeurs SCIA non saisies")], "verdicts": []})''',
-     '''        verifs.append({"titre": "Module / SCIA", "items": [("t", "—")], "verdicts": []})''', None),
+    ("note_saf.py", '''        verifs.append({"titre": "Calcul / SCIA", "items": [("t", "Valeurs SCIA non saisies")], "verdicts": []})''',
+     '''        verifs.append({"titre": "Calcul / SCIA", "items": [("t", "—")], "verdicts": []})''', None),
     ("note_saf.py", '''            items.append(("t", "Valeurs SCIA non saisies"))''', '''            pass''', "« Valeurs SCIA non saisies » tu"),
     ("note_saf.py", '''            octets = PDF.reunir([octets] + [a[1] for a in annexes], signets=signets, titre=nom_note(etat, infos), auteur="")''',
      '''            pass''', "les notes SCIA jointes oubliées"),
@@ -507,7 +512,9 @@ MUTATIONS = [
     ("saf.py", '''        volets += SA.fenetre(el, fer, ef) + SB.fenetre(el, fer, ef)''', '''        volets += SA.fenetre(el, fer, ef)''', "la fenêtre du calcul des bandes oubliée"),
     ("saf_bandes.py", '''            paires = [(g["nom"], next(s for s in ss if s["taux_max"] >= haut * (1.0 - SBM.EGAUX)))]''', '''            paires = [(s["bande"], s) for s in ss]''',
      "deux bandes pareilles écrites deux fois"),
-    ("saf_bandes.py", '''                    li = dict(li, sous=f"V{N}à{N}d{N}={N}{C.fr(s['V'], 1)}{N}kN · sans étriers")''', '''                    pass''',
+    # (lot DH, étape 4 — l'ancre SUIT la source : l'effort de la bande s'écrit par saf_armatures.effort, la même écriture
+    #  dans l'en-tête, la ligne de l'effort tranchant et les formules ; avant « {C.fr(s['V'], 1)} »)
+    ("saf_bandes.py", '''                    li = dict(li, sous=f"V{N}à{N}d{N}={N}{SA.effort(s['V'], s['scia_V'])}{N}kN · sans étriers")''', '''                    pass''',
      "V à d écrit à la précision du calcul"),
     ("dessin_efforts_saf.py", '''            k = min(1.0, 1.0 if r["bord0"] else (x - a) / an, 1.0 if r["bord1"] else (z - x) / an)''', '''            k = 1.0''',
      "la couverture sans la rampe de l'ancrage"),

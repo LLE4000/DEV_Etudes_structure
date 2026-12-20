@@ -355,7 +355,9 @@ chk("F4 / PF-11 · … écrites sur la planche (pdftotext : « Non vérifiées :
 chk("F16 · note : AVANT rien sur le jeu de pose ni l'arrondi (d₁ = 6,0 cm à côté de barres posées à 4,8) ; APRÈS « Lits dessinés "
     "à leur position réelle · le calcul ajoute un jeu de pose de 10 mm et l'arrondi au 5 mm. » (C.rappel_jeu, la ligne de l'écran)",
     C.rappel_jeu(1.0, 0.5, "Lits dessinés") + "." in obs0
-    and "Lits dessinés à leur position réelle · le calcul ajoute un jeu de pose de 10 mm et l'arrondi au 5 mm." in obs0, obs0)
+    # (lot DH, étape 4, K1.6 : l'insécable entre le nombre et son unité, et devant « · » — le rappel replié ne les sépare plus)
+    and "Lits dessinés à leur position réelle\u00a0· le calcul ajoute un jeu de pose de 10\u00a0mm et l'arrondi au 5\u00a0mm." in obs0,
+    obs0)
 E16 = ecran((["jeu_premier_lit"], 0), (["arrondi"], 0), (S0 + ["M_inf"], 50))
 obs16 = NP.observations_de(planches(E16)[0])
 chk("F16 · sans jeu de pose ni arrondi : pas de rappel (rien à dire)", not any("position réelle" in t for t in obs16), obs16)

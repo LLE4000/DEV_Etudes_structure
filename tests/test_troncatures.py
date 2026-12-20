@@ -84,19 +84,17 @@ APPELS = {
 # le garde-corps (message de refus à 90 caractères, colonne CRITÈRE à 24, la liste des montants à 16 lignes : P9), la
 # cornière (légendes à 3 et 2 lignes de acier/corniere/note.py : CODE MORT, l'ancienne note A4, gardée jusqu'à ce que
 # l'A3 soit validée en ligne — décision du bureau du 19/12/2026, étape 4, P8), les assemblages (les efforts par boulon du
-# rapport : les 12 PLUS sollicités, annoncés « 12 plus sollicités sur n » ; P8), les fondations de grue (pied à 2 lignes,
-# légende du plan à 3 : P10), le SAF (messages d'erreur, avis à 300 : P10), le plancher (les 12 éléments les plus
-# sollicités : P10), la note A3 (un avertissement de mise en page, jamais posé). (P8, 19/12/2026 : le segment d'un refus
-# des assemblages et le critère du dessin des soudures ne se coupent plus.)
+# rapport : les 12 PLUS sollicités, annoncés « 12 plus sollicités sur n » ; P8), le plancher (les 12 éléments les plus
+# sollicités, une sélection DITE : P10), la note A3 (un avertissement de mise en page, jamais posé). (P8, 19/12/2026 : le
+# segment d'un refus des assemblages et le critère du dessin des soudures ne se coupent plus ; P10, 19/12/2026 : le pied
+# et la légende du plan des fondations de grue, les messages et l'avis du SAF non plus.)
 DECOUPES = {
     "acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py": 1,
     "acier/corniere/note.py": 2,
     "acier/garde_corps/note.py": 3,
     "acier/note_a3/mise_en_page.py": 1,
-    "api_web/note_fondation_grue.py": 2,
-    "api_web/note_saf.py": 4,
-    "plancher/charges/note.py": 1,
-}
+    "plancher/charges/note.py": 1,          # (P10, étape 4 : la grue et le SAF replient ou disent ce qu'ils retirent ;
+}                                           #  le plancher, sélection DITE — « + N élément(s) non montrés » —, justifié tel quel)
 SEUIL_CARACTERES = 10
 _NOM_DESSIN = ("note", "dessin", "schema", "croquis", "rapport", "scene", "vue")
 

@@ -27,6 +27,7 @@ from beton import position as P
 from beton.dalle.entree import GAMMA_S_MAX, GAMMA_S_MIN  # noqa: F401 — réexportées (api_web/poutre.py les lit ici)
 
 from . import taux as T
+from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 
 CHEMIN_CLASSES = os.path.join(os.path.dirname(__file__), "..", "..", "beton_classes.json")
 
@@ -171,40 +172,42 @@ def _val(d: dict, cle: str, defaut):
 
 def _nombre(x, chemin: str, minimum: float = 0.0, strict: bool = False, maximum=None) -> float:
     if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise ValueError(f"{chemin} : nombre attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : nombre attendu (reçu {RF.repete(x)})")
     v = float(x)
     if not math.isfinite(v):
-        raise ValueError(f"{chemin} : nombre fini attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : nombre fini attendu (reçu {RF.repete(x)})")
     if (v <= minimum) if strict else (v < minimum):
-        raise ValueError(f"{chemin} : nombre {'>' if strict else '≥'} {minimum:g} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : nombre {'>' if strict else '≥'} {RF.repete(minimum)} attendu (reçu {RF.repete(x)})")
     if maximum is not None and v > maximum:
-        raise ValueError(f"{chemin} : nombre ≤ {maximum:g} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : nombre ≤ {RF.repete(maximum)} attendu (reçu {RF.repete(x)})")
     return v
 
 
 def _entier(x, chemin: str, permis=None, minimum=None, maximum=None) -> int:
     if isinstance(x, bool) or not isinstance(x, (int, float)) or (isinstance(x, float) and not x.is_integer()):
-        raise ValueError(f"{chemin} : entier attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : entier attendu (reçu {RF.repete(x)})")
     v = int(x)
     if permis is not None and v not in permis:
-        raise ValueError(f"{chemin} : {v} n'est pas proposé par le module ({' '.join(map(str, permis))})")
+        # (lot DH, étape 4, reliquat 41 étendu à la poutre — décision du bureau du 19/12/2026 : pas de « module » au sens
+        #  de l'outil dans un texte affiché ; la phrase entière, en une fois)
+        raise ValueError(f"{chemin} : {v} n'est pas une valeur proposée ({' '.join(map(str, permis))})")
     if minimum is not None and v < minimum:
-        raise ValueError(f"{chemin} : entier ≥ {minimum} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : entier ≥ {minimum} attendu (reçu {RF.repete(x)})")
     if maximum is not None and v > maximum:
-        raise ValueError(f"{chemin} : entier ≤ {maximum} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : entier ≤ {maximum} attendu (reçu {RF.repete(x)})")
     return v
 
 
 def _texte(x, chemin: str) -> str:
     if not isinstance(x, str):
-        raise ValueError(f"{chemin} : texte attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : texte attendu (reçu {RF.repete(x)})")
     return x
 
 
 def _liste(x, chemin: str, n_min: int, n_max=None) -> list:
     if not isinstance(x, (list, tuple)) or len(x) < n_min or (n_max is not None and len(x) > n_max):
         borne = f"de {n_min} à {n_max}" if n_max is not None else f"d'au moins {n_min}"
-        raise ValueError(f"{chemin} : liste {borne} élément(s) attendue (reçu {x!r})")
+        raise ValueError(f"{chemin} : liste {borne} élément(s) attendue (reçu {RF.repete(x)})")
     return list(x)
 
 
@@ -215,7 +218,7 @@ def _lits(x, chemin: str) -> list:
     for i, lit in enumerate(_liste(x, chemin, 1, MAX_LITS)):
         c = f"{chemin}[{i}]"
         if not isinstance(lit, dict):
-            raise ValueError(f"{c} : {{\"n\": …, \"d\": …}} attendu (reçu {lit!r})")
+            raise ValueError(f"{c} : {{\"n\": …, \"d\": …}} attendu (reçu {RF.repete(lit)})")
         _cles(lit, CLES_LIT, c)
         x = {"n": _entier(_val(lit, "n", LIT_DEFAUT["n"]), f"{c}.n", minimum=1, maximum=N_BARRES_MAX),
              "d": _entier(_val(lit, "d", LIT_DEFAUT["d"]), f"{c}.d", permis=DIAMETRES)}
@@ -225,7 +228,7 @@ def _lits(x, chemin: str) -> list:
         rep = lit.get("rep")
         if rep is not None and rep != "uniforme":
             if rep not in REPARTITIONS:
-                raise ValueError(f"{c}.rep : {' | '.join(REPARTITIONS)} attendu (reçu {rep!r})")
+                raise ValueError(f"{c}.rep : {' | '.join(REPARTITIONS)} attendu (reçu {RF.repete(rep)})")
             x["rep"] = rep
         if lit.get("sh") is not None:
             x["sh"] = _nombre(lit["sh"], f"{c}.sh", strict=True)
@@ -240,11 +243,11 @@ def _etriers(x, chemin: str) -> list:
     for i, e in enumerate(_liste(x, chemin, 1)):
         c = f"{chemin}[{i}]"
         if not isinstance(e, dict):
-            raise ValueError(f"{c} : {{\"type\": …, \"d\": …}} attendu (reçu {e!r})")
+            raise ValueError(f"{c} : {{\"type\": …, \"d\": …}} attendu (reçu {RF.repete(e)})")
         _cles(e, CLES_ETRIER, c)
         t = _val(e, "type", ETRIER_DEFAUT["type"])
         if not isinstance(t, str) or t.strip().lower() not in _TYPES:
-            raise ValueError(f"{c}.type : « etrier » (2 brins) ou « epingle » (1 brin) attendu (reçu {t!r})")
+            raise ValueError(f"{c}.type : « etrier » (2 brins) ou « epingle » (1 brin) attendu (reçu {RF.repete(t)})")
         x = {"type": _TYPES[t.strip().lower()],
              "d": _entier(_val(e, "d", ETRIER_DEFAUT["d"]), f"{c}.d", permis=DIAMETRES_ETRIERS)}
         for k in ("de", "a"):
@@ -259,7 +262,7 @@ def _laterales(x, chemin: str):
     if x is None:
         return None
     if not isinstance(x, dict):
-        raise ValueError(f"{chemin} : {{\"n\": …, \"d\": …}} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : {{\"n\": …, \"d\": …}} attendu (reçu {RF.repete(x)})")
     _cles(x, CLES_LATERALES, chemin)
     out = {}
     if x.get("n") is not None:
@@ -278,15 +281,15 @@ def _taux(x, chemin: str):
     if x is None:
         return None
     if not isinstance(x, dict):
-        raise ValueError(f"{chemin} : {{\"actif\", \"note\", \"majoration\", \"retour\", \"arrondi\"}} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : {{\"actif\", \"note\", \"majoration\", \"retour\", \"arrondi\"}} attendu (reçu {RF.repete(x)})")
     _cles(x, CLES_TAUX, chemin)
     actif = x.get("actif")
     if actif is not None and not isinstance(actif, bool):
-        raise ValueError(f"{chemin}.actif : vrai ou faux attendu (reçu {actif!r})")
+        raise ValueError(f"{chemin}.actif : vrai ou faux attendu (reçu {RF.repete(actif)})")
     out = {"actif": bool(actif)}
     note = x.get("note")
     if note is not None and not isinstance(note, bool):
-        raise ValueError(f"{chemin}.note : vrai ou faux attendu (reçu {note!r})")
+        raise ValueError(f"{chemin}.note : vrai ou faux attendu (reçu {RF.repete(note)})")
     if note:
         out["note"] = True
     noms = {"majoration": "la majoration (%)", "retour": "le retour d'étrier (cm)", "arrondi": "l'arrondi (kg/m³)"}
@@ -297,7 +300,7 @@ def _taux(x, chemin: str):
         mini, maxi = T.BORNES[k]
         v = _entier(v, f"{chemin}.{k}") if k == "arrondi" else _nombre(v, f"{chemin}.{k}")
         if not mini <= v <= maxi:
-            raise ValueError(f"{chemin}.{k} : {noms[k]} se saisit de {mini:g} à {maxi:g} (reçu {v:g})")
+            raise ValueError(f"{chemin}.{k} : {noms[k]} se saisit de {RF.repete(mini)} à {RF.repete(maxi)} (reçu {RF.repete(v)})")
         if v != defaut:
             out[k] = v
     return out if (out["actif"] or len(out) > 1) else None
@@ -309,14 +312,14 @@ def _justifs(x, chemin: str):
     if not x:
         return None
     if not isinstance(x, dict):
-        raise ValueError(f"{chemin} : {{identifiant : {{\"texte\", \"empreinte\"}}}} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : {{identifiant : {{\"texte\", \"empreinte\"}}}} attendu (reçu {RF.repete(x)})")
     out = {}
     for k, v in x.items():
-        c = f"{chemin}[{k!r}]"
+        c = f"{chemin}[{RF.repete(k)}]"
         if not isinstance(k, str) or not k.strip():
-            raise ValueError(f"{chemin} : identifiant d'observation attendu (reçu {k!r})")
+            raise ValueError(f"{chemin} : identifiant d'observation attendu (reçu {RF.repete(k)})")
         if not isinstance(v, dict):
-            raise ValueError(f"{c} : {{\"texte\", \"empreinte\"}} attendu (reçu {v!r})")
+            raise ValueError(f"{c} : {{\"texte\", \"empreinte\"}} attendu (reçu {RF.repete(v)})")
         _cles(v, frozenset({"texte", "empreinte"}), c)
         texte = _texte(v.get("texte") or "", f"{c}.texte").strip()
         if len(texte) > JUSTIF_MAX:
@@ -328,7 +331,7 @@ def _justifs(x, chemin: str):
 def _section(s, i: int, nom_defaut: str) -> dict:
     c = f"sections[{i}]"
     if not isinstance(s, dict):
-        raise ValueError(f"{c} : dict attendu (reçu {s!r})")
+        raise ValueError(f"{c} : dict attendu (reçu {RF.repete(s)})")
     _cles(s, CLES_SECTION, c)
     out = {"nom": _texte(_val(s, "nom", nom_defaut), f"{c}.nom")}
     for k in ("M_inf", "M_sup", "V"):
@@ -348,8 +351,8 @@ def _section(s, i: int, nom_defaut: str) -> dict:
     if s.get("longueur") is not None:
         lg = _nombre(s["longueur"], f"{c}.longueur", strict=True)
         if lg > T.LONGUEUR_MAX:
-            raise ValueError(f"{c}.longueur : la longueur d'une section se saisit en mètres, jusqu'à {T.LONGUEUR_MAX:g} m "
-                             f"(reçu {lg:g})")
+            raise ValueError(f"{c}.longueur : la longueur d'une section se saisit en mètres, jusqu'à {RF.repete(T.LONGUEUR_MAX)} m "
+                             f"(reçu {RF.repete(lg)})")
         out["longueur"] = lg
     return out
 
@@ -359,20 +362,20 @@ def normaliser(poutre: dict) -> dict:
     ``ValueError`` (avec le chemin du champ) pour toute valeur hors du domaine de l'écran.
     ``normaliser(normaliser(p)) == normaliser(p)``."""
     if not isinstance(poutre, dict):
-        raise ValueError(f"poutre : dict attendu (reçu {poutre!r})")
+        raise ValueError(f"poutre : dict attendu (reçu {RF.repete(poutre)})")
     _cles(poutre, CLES_POUTRE, "poutre")
     p = {"nom": _texte(_val(poutre, "nom", DEFAUTS_POUTRE["nom"]), "nom")}
     p["b"] = _nombre(_val(poutre, "b", DEFAUTS_POUTRE["b"]), "b", strict=True, maximum=DIMENSION_MAX)
     p["h"] = _nombre(_val(poutre, "h", DEFAUTS_POUTRE["h"]), "h", strict=True, maximum=DIMENSION_MAX)
     beton = _val(poutre, "beton", DEFAUTS_POUTRE["beton"])
     if beton not in _classes_lues():
-        raise ValueError(f"beton : classe {beton!r} inconnue ({' '.join(_classes_lues())})")
+        raise ValueError(f"beton : classe {RF.repete(beton)} inconnue ({' '.join(_classes_lues())})")
     p["beton"] = beton
     p["fyk"] = _entier(_val(poutre, "fyk", DEFAUTS_POUTRE["fyk"]), "fyk", permis=NUANCES)
     gs = _nombre(_val(poutre, "gamma_s", DEFAUTS_POUTRE["gamma_s"]), "gamma_s", strict=True)
     if not GAMMA_S_MIN <= gs <= GAMMA_S_MAX:
-        raise ValueError(f"gamma_s : le coefficient acier ELS se saisit de {GAMMA_S_MIN:g} à {GAMMA_S_MAX:g} "
-                         f"(reçu {gs:g})")
+        raise ValueError(f"gamma_s : le coefficient acier ELS se saisit de {RF.repete(GAMMA_S_MIN)} à {RF.repete(GAMMA_S_MAX)} "
+                         f"(reçu {RF.repete(gs)})")
     p["gamma_s"] = gs
     for k, maxi in (("enrobage", ENROBAGE_MAX), ("jeu_premier_lit", JEU_MAX), ("jeu_entre_lits", JEU_MAX)):
         p[k] = _nombre(_val(poutre, k, DEFAUTS_POUTRE[k]), k, maximum=maxi)

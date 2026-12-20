@@ -243,6 +243,27 @@ chk("l'écran ne montre plus de champ d'identification (un seul composant, les t
     "de la note PDF", 'data-chemin="identification/' not in donnees and f'title="{C.esc(NC.AIDE_IDENTIFICATION)}"' in donnees,      # (au survol de ⓘ)
     donnees.count("identification/"))
 
+# 4 bis. (lot DH, étape 4, reliquat 50 — décision du bureau du 19/12/2026) la donnée ABSENTE d'une fiche de la
+# bibliothèque s'écrit d'UNE façon, « à renseigner », sans unité : avant, « f — MPa » (la filière F1, HEB 140, de
+# l'exemple) et « — source : — » (une source vide) à côté de « source : à renseigner »
+def _fiches(octets) -> str:
+    return " ".join(O.norm(t) for t in O.pages(octets, brut=True))
+
+
+T50 = _fiches(NOTES["hourdis (engin sur plateaux, étançon sur filière, stock)"]) + " " + _fiches(
+    NOTES["fiche générique à renseigner (données manquantes)"])
+VIDE_50 = re.compile(r"(?<![\w)])—\s*(?:MPa|kN|mm|m)\b|source : —|\b[fE] —")
+chk("reliquat 50 · la filière sans résistance de l'exemple : « f à renseigner, 3,60 m » (avant « f — MPa ») ; aucune unité "
+    "sans sa valeur, aucun « — » pour une donnée absente (« source : — »)",
+    "f à renseigner, 3,60 m" in T50 and not VIDE_50.search(T50), [m.group(0) for m in VIDE_50.finditer(T50)][:4])
+chk("reliquat 50 · les écrivains de la note : une donnée absente ou illisible (None, « — », « », nan) → « à renseigner », "
+    "sans unité ; un nombre écrit en texte (« 235 ») relu comme un nombre ; une source absente → « à renseigner »",
+    [NT._valeur_unite(x, "MPa", lambda v: NT._val(v, True)) for x in (None, "—", "", float("nan"), 235, "235")]
+    == ["à renseigner"] * 4 + [f"{NT._val(235, True)} MPa"] * 2
+    and NT._src(None) == NT._src("") == NT._src("  ") == NT.A_RENSEIGNER == "à renseigner",
+    ([NT._valeur_unite(x, "MPa", lambda v: NT._val(v, True)) for x in (None, "—", "", float("nan"), 235, "235")],
+     NT._src(None), NT._src("")))
+
 # 5. le routeur, les refus
 r = json.loads(R.traiter(json.dumps({"module": "plancher", "action": "telecharger", "etat": e, "quoi": "note_pdf",
                                      "infos": {"nom": "Quai : levage/1"}})))

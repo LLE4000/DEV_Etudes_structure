@@ -44,7 +44,8 @@ DEFS = f'''<defs>
 
 
 def _fmt(x, nd=2):
-    return f"{x:,.{nd}f}".replace(",", " ").replace(".", ",")
+    """Un nombre du plan : ``ecriture.resultat`` (milliers à l'espace fine, signe « − » — lot DH, étape 4, reliquats 16 et 38)."""
+    return EC.resultat(x, nd)
 
 
 class Vue:

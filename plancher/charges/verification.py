@@ -63,7 +63,7 @@ def _empreintes(charges: Sequence, p: Parametres) -> List[Empreinte]:
             if not c.gabarit.charges_renseignees():
                 manquants = [a.nom for a in c.gabarit.appuis if a.P <= 0]
                 raise Refus(f"Engin « {c.ref} » : charge par appui non renseignée ({', '.join(manquants)}) — "
-                            "à relire sur le tableau de stabilité du constructeur (P-13).")
+                            "à relire sur le tableau de stabilité du constructeur.")
             out.extend(c.empreintes())
         elif isinstance(c, ChargeLineaire):
             out.extend(c.discretiser(p.pas_lineaire))
@@ -223,15 +223,15 @@ def _texte_tranchant_p3(ptr: float, n_partage: int, n_entier: int) -> str:
     voisin qui reçoive une part (audit du 28/11/2026, PL-E19 : « sans partage » s'écrivait même quand 30 % partaient)."""
     if ptr >= 1.0:
         return (f" ; tranchant : {_pc(ptr)} de la réaction d'appui de chaque charge concentrée sur l'élément chargé, sans partage "
-                "par les joints (P-3)")
+                "par les joints")
     if n_partage and not n_entier:
         return (f" ; tranchant : {_pc(ptr)} de la réaction d'appui de chaque charge concentrée sur l'élément chargé, les "
-                f"{_pc(1 - ptr)} restants aux voisins selon les parts de l'annexe C (P-3)")
+                f"{_pc(1 - ptr)} restants aux voisins selon les parts de l'annexe C")
     if n_entier and not n_partage:
         return (f" ; tranchant : part {_pc(ptr)} demandée, mais aucun voisin ne reçoit de part de l'annexe C : la réaction "
-                "d'appui de chaque charge concentrée reste entière (100 %) sur l'élément chargé (P-3)")
+                "d'appui de chaque charge concentrée reste entière (100 %) sur l'élément chargé")
     return (f" ; tranchant : {_pc(ptr)} de la réaction d'appui sur l'élément chargé et {_pc(1 - ptr)} aux voisins quand l'annexe C "
-            "leur donne une part ; 100 % sur l'élément chargé sinon (P-3)")
+            "leur donne une part ; 100 % sur l'élément chargé sinon")
 
 
 def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=frozenset()) -> Tuple[List[Dict], List[Dict], List[Dict]]:
@@ -280,12 +280,12 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         pres = pt["P"] * 1e3 / (a_mm * b_mm)
         if h.p_loc_adm is not None:
             locaux.append(_verif("local", f"membrure sous {pt['ref']}", pres, h.p_loc_adm, pres / h.p_loc_adm,
-                                 "pression sur la membrure supérieure ≤ pression locale admissible du fabricant "
-                                 + ("(diffusion à 45° dans la chape) " if h.chape else "") + "(P-5)", p, unite="N/mm²",
+                                 "pression sur la membrure supérieure ≤ pression locale admissible du fabricant"
+                                 + (" (diffusion à 45° dans la chape)" if h.chape else ""), p, unite="N/mm²",
                                  R_saisie=True))
         elif pt["via"] in ("plateau", "filiere") and pt["complet"]:
             locaux.append(_verif("local", f"membrure sous {pt['ref']}", pres, None, None,
-                                 "pression locale admissible non renseignée : non vérifiable, répartiteur présent (P-5)",
+                                 "pression locale admissible non renseignée : non vérifiable, répartiteur présent",
                                  p, statut=NON_VERIFIE, unite="N/mm²"))
         elif pt["P"] <= 0.0 or pt.get("origine") in repartis:
             # audit du 28/11/2026 (PL-E05) : P-5 vise la charge LOCALE sous une semelle ; un morceau de stock (kN/m²) ou une
@@ -294,7 +294,7 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         else:
             locaux.append(_verif("local", f"membrure sous {pt['ref']}", pres, None, None,
                                  "pression locale admissible non renseignée et pas de répartiteur efficace : "
-                                 "répartiteur exigé (P-5)", p, statut=NOK, unite="N/mm²"))
+                                 "répartiteur exigé", p, statut=NOK, unite="N/mm²"))
     res_h = RS.resistance_hourdis(h, p.gamma_G, p.gamma_Q)
     gG, gQ = res_h["gamma_G"], res_h["gamma_Q"]
     elements = []
@@ -350,7 +350,7 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
                              p, unite="kN", gamma_G=gG, gamma_Q=gQ, R_saisie=True))
         if res_h["M_cr"] is not None and M_max > 0:
             verifs.append(_verif("fissuration", e.nom, M_ser, res_h["M_cr"], M_ser / res_h["M_cr"],
-                                 "moment de SERVICE (coefficients 1) ≤ moment de fissuration du fabricant (information, P-11)", p,
+                                 "moment de SERVICE (coefficients 1) ≤ moment de fissuration du fabricant (information)", p,
                                  statut=INFO, unite="kN·m", R_saisie=True))
     # joints (P-15)
     for j, Fj in sorted(joints.items()):
@@ -358,17 +358,17 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         if p.joint_adm_kN_m is not None and p.joint_longueur_m is not None:
             cap = p.joint_adm_kN_m * p.joint_longueur_m
             verifs.append(_verif("joint", objet, Fj, cap, p.gamma_Q * Fj / cap if cap > 0 else math.inf,
-                                 f"effort transmis par le joint (parts annexe C) ≤ résistance admissible × longueur mobilisée, γQ = {nb(p.gamma_Q)} sur l'effort (P-15)",
+                                 f"effort transmis par le joint (parts annexe C) ≤ résistance admissible × longueur mobilisée, γQ = {nb(p.gamma_Q)} sur l'effort",
                                  p, unite="kN"))
         else:
             verifs.append(_verif("joint", objet, Fj, None, None,
-                                 "effort transmis par le joint (parts annexe C) : résistance du joint de l'EN 1168 à transcrire (P-15)",
+                                 "effort transmis par le joint (parts annexe C) : résistance du joint de l'EN 1168 à transcrire",
                                  p, statut=NON_VERIFIE, unite="kN"))
     if res_h["note"]:
         verifs.append(_verif("hypothese", h.nom, None, None, None, res_h["note"], p, statut=INFO))
     if n_entier:
         verifs.append(_verif("hypothese", h.nom, None, None, None,
-                             f"part du tranchant {_pc(p.part_tranchant_element)} demandée (P-3) : aucun voisin ne reçoit de part de "
+                             f"part du tranchant {_pc(p.part_tranchant_element)} demandée : aucun voisin ne reçoit de part de "
                              f"l'annexe C pour {n_entier} charge(s) — leur réaction d'appui reste entière (100 %) sur l'élément "
                              "chargé", p, statut=INFO))
     return elements, verifs, locaux
@@ -392,7 +392,7 @@ def _largeurs(d: DalleBA, pt: Dict, p: Parametres) -> Tuple[float, float, float,
         y0, y1 = pt["y"] - pt["b"] / 2, pt["y"] + pt["b"] / 2
         a_cheval = any(y0 < j < y1 for j in d.joints())
         if a_cheval:
-            notes.append(f"charge « {pt['ref']} » à cheval sur un joint de prédalle (P-16)")
+            notes.append(f"charge « {pt['ref']} » à cheval sur un joint de prédalle")
         if not d.joints_armes or a_cheval:
             bm, bvA, bvB = min(bm, d.b_predalle), min(bvA, d.b_predalle), min(bvB, d.b_predalle)
             notes.append("largeur efficace plafonnée à la prédalle")
@@ -474,7 +474,7 @@ def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, filieres: Seq
     tM = M_max / res_d["M_adm"] if res_d["M_adm"] > 0 else math.inf
     tV = V_max / res_d["V_adm"] if res_d["V_adm"] > 0 else math.inf
     methode = res_d["methode"] + (" ; largeur efficace Heft 240 : b_v = t_y + 0,5·a ; b_m = t_y"
-                                  + (" + k·x(1 − x/l)" if p.k_flexion_heft240 is not None else " (k non transcrit, P-4)"))
+                                  + (" + k·x(1 − x/l)" if p.k_flexion_heft240 is not None else " (k non transcrit)"))
     verifs.append(_verif("flexion", f"bande gouvernante y = {F(y_M, 2)} m", M_max, res_d["M_adm"], tM, methode, p, unite="kN·m/m",
                          x=x_M, classe=res_d["classe"], gouverne_M=res_d["gouverne_M"]))
     verifs.append(_verif("tranchant", f"appui {'A' if VA >= VB else 'B'}, y = {F(y_V, 2)} m", V_max, res_d["V_adm"], tV,
@@ -498,11 +498,11 @@ def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, filieres: Seq
     for pt in _locaux_dalle(patches, filieres):
         pl, po = effets_locaux_dalle(d, pt, p)
         locaux.append(_verif("local", f"pression localisée sous {pt['ref']}", p.gamma_Q * pt["P"], pl["F_Rdu_kN"],
-                             p.gamma_Q * pt["P"] / pl["F_Rdu_kN"], f"EN 1992-1-1 §6.7 (6.63), ELU, γQ = {nb(p.gamma_Q)} sur la charge (P-9)"
+                             p.gamma_Q * pt["P"] / pl["F_Rdu_kN"], f"EN 1992-1-1 §6.7 (6.63), ELU, γQ = {nb(p.gamma_Q)} sur la charge"
                              + (" ; aire de diffusion bornée par le bord libre" if pl.get("borne_bord") else ""),
                              p, unite="kN"))
         locaux.append(_verif("local", f"poinçonnement sous {pt['ref']}", po["v_Ed"], po["v_Rd_c"], po["taux"],
-                             f"EN 1992-1-1 §6.4, contour u1 à 2d, v_Rd,c (6.47) ≥ v_min, ELU, γQ = {nb(p.gamma_Q)} sur la charge (P-9)"
+                             f"EN 1992-1-1 §6.4, contour u1 à 2d, v_Rd,c (6.47) ≥ v_min, ELU, γQ = {nb(p.gamma_Q)} sur la charge"
                              + ("" if po["contour"] == "intérieur" else
                                 f" ; contour de {'bord' if po['contour'] == 'bord' else 'deux bords'}, plus court que l'intérieur (§6.4.2(4))"),
                              p, unite="N/mm²"))
@@ -514,10 +514,10 @@ def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, filieres: Seq
     if p.k_flexion_heft240 is None and patches:
         verifs.append(_verif("hypothese", d.nom, None, None, None,
                              "coefficient k de la largeur efficace en flexion non transcrit : b_m = t_y, résultat très "
-                             "conservatif sous charge concentrée (P-4)", p, statut=INFO))
+                             "conservatif sous charge concentrée", p, statut=INFO))
     if isinstance(d, Predalle) and d.portee_etayee:
         verifs.append(_verif("hypothese", d.nom, None, None, None,
-                             f"étais en place : portée réduite à {EC.saisie(d.portee_etayee, 2)} m ; les charges se reportent sur l'étage inférieur, non modélisé (P-8)",
+                             f"étais en place : portée réduite à {EC.saisie(d.portee_etayee, 2)} m ; les charges se reportent sur l'étage inférieur, non modélisé",
                              p, statut=ATTENTION))
     return elements, verifs, locaux
 
@@ -536,7 +536,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
         if isinstance(plancher, Predalle) and not plancher.chape_durcie:
             if any(not isinstance(c, ChargeSurfacique) for c in charges):
                 raise Refus("Prédalle sans chape durcie : seules les charges surfaciques de bétonnage sont admises ; "
-                            "pas d'engin ni d'étai (P-7) — voir les tables d'étaiement du fabricant.")
+                            "pas d'engin ni d'étai — voir les tables d'étaiement du fabricant.")
         empreintes = _empreintes(charges, p)
         for e in empreintes:
             _dans_le_plancher(e, plancher)
@@ -570,11 +570,11 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
             L_et = plancher.portee_etayee
             if L_et > plancher.L + 1e-9:
                 raise Refus(f"Prédalle étayée : entraxe des étais L_ét = {EC.saisie(L_et, 2)} m plus grand que la portée L = "
-                            f"{EC.saisie(plancher.L, 2)} m (P-8).")
+                            f"{EC.saisie(plancher.L, 2)} m.")
             for pt in patches:
                 if pt["x"] > L_et + 1e-9:
                     raise Refus(f"Charge « {pt['ref']} » en x = {F(pt['x'], 2)} m, au-delà de l'entraxe des étais (L_ét = "
-                                f"{EC.saisie(L_et, 2)} m) : seule la travée de l'appui A au premier étai est calculée (P-8) — y placer "
+                                f"{EC.saisie(L_et, 2)} m) : seule la travée de l'appui A au premier étai est calculée — y placer "
                                 "les charges, ou vérifier chaque travée à part.")
         if plancher.type == HOURDIS:
             repartis = frozenset(c.ref for c in charges if isinstance(c, ChargeSurfacique))
@@ -605,28 +605,28 @@ def _hypotheses(plancher, p: Parametres) -> List[str]:
         if plancher.nature == RD:
             h.append(f"hourdis, résistances de CALCUL du catalogue (M_Rd, V_Rd) : efforts à l'ELU, M_Ed = γG·M_G + γQ·M_Q avec "
                      f"γG = {nb(p.gamma_G)} sur les poids propres (hourdis, chape) et γQ = {nb(p.gamma_Q)} sur les charges de chantier "
-                     "(charges présentes, engins × φ, étais, stocks) (P-2)")
+                     "(charges présentes, engins × φ, étais, stocks)")
         else:
-            h.append("hourdis, valeurs ADMISSIBLES de service du catalogue : efforts de service, coefficients 1 sur G et Q (P-2)")
+            h.append("hourdis, valeurs ADMISSIBLES de service du catalogue : efforts de service, coefficients 1 sur G et Q")
         h.append("flexion : " + ("parts de la figure C.1 de l'EN 1168 fournies par le bureau (joints clavetés ou plancher chapé)"
                                  if plancher.repartition_active() else "aucune répartition entre éléments, l'élément chargé porte tout")
                  + (f" ; tranchant : {_pc(p.part_tranchant_element)} de la réaction d'appui de chaque charge concentrée reste sur "
                     "l'élément chargé, sans partage par les joints — prudent, l'annexe C répartit la flexion à mi-portée, pas "
-                    "l'effort tranchant près de l'appui (P-3)" if p.part_tranchant_element >= 1.0 else
+                    "l'effort tranchant près de l'appui" if p.part_tranchant_element >= 1.0 else
                     f" ; tranchant : {_pc(p.part_tranchant_element)} de la réaction d'appui de chaque charge concentrée reste sur "
                     f"l'élément chargé, les {_pc(1 - p.part_tranchant_element)} restants passent aux voisins qui reçoivent une part "
                     "de l'annexe C ; sans voisin qui en reçoive (hourdis posés, parts absentes, rive), la réaction reste entière "
-                    "sur l'élément chargé (P-3)"))
+                    "sur l'élément chargé"))
         if plancher.chape:
             rh = RS.resistance_hourdis(plancher, p.gamma_G, p.gamma_Q)
             quoi = ("valeurs catalogue avec chape" if rh["M_avec_chape"] and rh["V_avec_chape"] else
                     "M_Rd catalogue avec chape, V_Rd nu (valeur avec chape non publiée)" if rh["M_avec_chape"] else
                     "V_Rd catalogue avec chape, M_Rd nu (valeur avec chape non publiée)" if rh["V_avec_chape"] else
-                    "valeurs nues, chape en poids (P-17)")
+                    "valeurs nues, chape en poids")
             h.append(f"couche de compression {EC.saisie(plancher.chape.epaisseur * 1e3)} mm, fck(t) = {EC.saisie(plancher.chape.fck_t)} MPa : {quoi}")
     else:
-        h.append("béton armé : méthode aux contraintes admissibles de l'application (αb, μ, τadm,I) sur les charges de SERVICE, "
-                 f"coefficients 1 sur G et Q ; effets locaux EN 1992-1-1 §6.4 et §6.7 à l'ELU avec γQ = {nb(p.gamma_Q)} sur la charge (P-9)")
+        h.append("béton armé : méthode aux contraintes admissibles (αb, μ, τadm,I) sur les charges de SERVICE, "
+                 f"coefficients 1 sur G et Q ; effets locaux EN 1992-1-1 §6.4 et §6.7 à l'ELU avec γQ = {nb(p.gamma_Q)} sur la charge")
         if plancher.h1 > 0:
             h.append(f"revêtement h1 = {EC.saisie(plancher.h1 * 1e3)} mm : compté dans la diffusion (t_y) ET dans le poids propre, à "
                      f"{nb(plancher.gamma_revetement)} kN/m³")

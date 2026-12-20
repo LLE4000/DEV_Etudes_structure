@@ -144,7 +144,9 @@ chk("VÉRIFICATIONS : plateau, filière, local ; membrure sous la filière group
     and "filière ×" not in p1)
 chk("bandeau : les lignes non vérifiées d'une même origine sont comptées ensemble (« membrure sous F1 · HEB 140 (×n) »)",
     re.search(r"membrure sous F1 · HEB 140 \(×\d\)", p1) is not None)
-chk("CONCLUSION et légende P-2 / P-3", "CONCLUSION" in p1n and "Taux maximal" in p1 and "P-2" in p1 and "P-3" in p1)
+# (lot DH, étape 4, K2.6 — le harnais SUIT : les repères internes « P-2 », « P-3 » ne s'écrivent plus dans la note)
+chk("CONCLUSION et légende, sans repère interne (avant : « … (P-2) », « … (P-3) »)",
+    "CONCLUSION" in p1n and "Taux maximal" in p1 and "P-2" not in p1 and "P-3" not in p1)
 chk("lignes non vérifiées annoncées", "non vérifiée(s)" in p1)
 pd1 = notes["dalle"][2][0]
 chk("dalle : bandes B1…, flexion et tranchant par mètre, stock de 32 empreintes = UNE ligne de pression localisée",

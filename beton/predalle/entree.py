@@ -19,6 +19,7 @@ import copy
 from beton.dalle import entree as ED
 
 from . import joint as J
+from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 
 # ---- ce que la prédalle ajoute à la dalle (modules/predalle.py) ----
 H_PRE_MIN = 3.0           # « Prédalle (cm) » : min_value
@@ -77,7 +78,7 @@ def normaliser(predalle: dict) -> dict:
     min(15 ; h − 1)), tout le reste par le moteur des dalles avec les défauts de l'écran prédalle.
     ``normaliser(normaliser(p)) == normaliser(p)``."""
     if not isinstance(predalle, dict):
-        raise ValueError(f"prédalle : dict attendu (reçu {predalle!r})")
+        raise ValueError(f"prédalle : dict attendu (reçu {RF.repete(predalle)})")
     inconnues = sorted(str(k) for k in predalle if k not in CLES_PREDALLE)
     if inconnues:
         raise ValueError(f"prédalle : clé(s) inconnue(s) {', '.join(inconnues)} — clés admises : {', '.join(sorted(CLES_PREDALLE))}")
@@ -103,12 +104,12 @@ def normaliser(predalle: dict) -> dict:
     hp = predalle.get("h_pre")
     hp = DEFAUTS_PREDALLE["h_pre"] if hp is None else hp
     if isinstance(hp, bool) or not isinstance(hp, (int, float)) or hp != hp or hp in (float("inf"), float("-inf")):
-        raise ValueError(f"h_pre : nombre attendu (reçu {hp!r})")
+        raise ValueError(f"h_pre : nombre attendu (reçu {RF.repete(hp)})")
     hp = float(hp)
     maxi = h_pre_max(out["h"])
     if not H_PRE_MIN <= hp <= maxi:
-        raise ValueError(f"h_pre : la prédalle fait de {H_PRE_MIN:g} à {maxi:g} cm pour h = {out['h']} cm "
-                         f"(au moins {COULE_MIN:g} cm coulé en place, {H_PRE_MAX:g} cm au plus) — reçu {hp:g}")
+        raise ValueError(f"h_pre : la prédalle fait de {RF.repete(H_PRE_MIN)} à {RF.repete(maxi)} cm pour h = {out['h']} cm "
+                         f"(au moins {RF.repete(COULE_MIN)} cm coulé en place, {RF.repete(H_PRE_MAX)} cm au plus) — reçu {RF.repete(hp)}")
     out["h_pre"] = hp
     pc = predalle.get("pas_couture")
     out["pas_couture"] = J.lire_pas(DEFAUTS_PREDALLE["pas_couture"] if pc is None else pc)

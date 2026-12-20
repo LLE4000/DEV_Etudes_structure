@@ -76,7 +76,7 @@ def legende(part_tranchant: float) -> str:
 FAMILLES = [("flexion", "Flexion"), ("tranchant", "Tranchant"), ("local", "Local"), ("plateau", "Plateaux"),
             ("filiere", "Filières"), ("joint", "Joints")]
 LEGENDE = ("Flexion et tranchant : efforts de calcul γG·G + γQ·Q contre les résistances de calcul du catalogue (nature Rd), "
-           "ou efforts de service contre les valeurs admissibles (nature service) — P-2 ; tranchant 100 % sur l'élément chargé — P-3.")
+           "ou efforts de service contre les valeurs admissibles (nature service) ; tranchant 100 % sur l'élément chargé.")
 NOTATIONS = ("M_Ed, V_Ed : efforts sollicitants · M_Rd, V_Rd : résistances · η : taux · E, R : effet et résistance d'une ligne · "
              "P : charge de service par appui, φ : coefficient dynamique · a, b : semelle · c : bande plastique (EN 1993-1-8 §6.2.5).")
 VARIANTES = ((1.0, "normale"), (0.92, "serrée"))
@@ -87,7 +87,7 @@ def _fmt(x, nd=2) -> str:
         return "—"
     if isinstance(x, float) and (math.isinf(x) or math.isnan(x)):
         return "∞"
-    return f"{x:,.{nd}f}".replace(",", " ").replace(".", ",")
+    return EC.resultat(x, nd)          # (lot DH, étape 4, reliquats 16 et 38 : milliers à l'espace fine, signe « − »)
 
 
 def _pct(t) -> str:
@@ -104,9 +104,26 @@ def _g(x) -> str:
     return EC.saisie(x, 0)
 
 
+A_RENSEIGNER = _MANQUE[0]    # (lot DH, étape 4, reliquat 50) l'UNE écriture d'une donnée absente dans les fiches de la note
+
+
 def _src(s) -> str:
-    """Une source citée dans une phrase, sans son point final (la phrase en met un : jamais « .. »)."""
-    return (str(s or "").strip().rstrip(".") or "—")
+    """Une source citée dans une phrase, sans son point final (la phrase en met un : jamais « .. ») ; absente : « à
+    renseigner » (reliquat 50 : une seule écriture de la donnée absente, plus « — »)."""
+    return (str(s or "").strip().rstrip(".") or A_RENSEIGNER)
+
+
+def _valeur_unite(x, unite: str, ecrire) -> str:
+    """« 235 MPa » ; une valeur absente ou illisible : « à renseigner », SANS l'unité (reliquat 50 : jamais « f — MPa »,
+    jamais « — MPa »). Un nombre écrit en texte dans une fiche (« 235 ») est relu comme un nombre."""
+    if isinstance(x, str):
+        try:
+            x = float(x.strip().replace(",", "."))
+        except ValueError:
+            x = None
+    if x is None or isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+        return A_RENSEIGNER
+    return f"{ecrire(x)} {unite}".strip()
 
 
 def _val(x, saisie: bool = False) -> str:
@@ -163,7 +180,7 @@ class Calcul:
             avec = (" (avec chape)" if rh["M_avec_chape"] and rh["V_avec_chape"] else " (M avec chape, V nu)" if rh["M_avec_chape"]
                     else " (V avec chape, M nu)" if rh["V_avec_chape"] else "")
             # (lot DH, K5.3c : chaque valeur SAISIE relue telle que l'état la garde — « L 7,33 m » pour 7,325)
-            return (f"{typ}{ch} · L {EC.saisie(pl['L'], 2)} m · {h['n_elements']} × {EC.saisie(h['b_element'], 2)} m · "
+            return (f"{typ}{ch} · L {EC.saisie(pl['L'], 2)} m · {h['n_elements']}{EC.NBSP}×{EC.NBSP}{EC.saisie(h['b_element'], 2)}{EC.NBSP}m · "
                     f"h {EC.saisie(h['h'] * 1e3)} mm · {ETATS_H.get(h.get('etat', ''), h.get('etat', ''))} · {lm} {EC.saisie(rh['M_Rd'], 1)} kN·m, "
                     f"{lv} {EC.saisie(rh['V_Rd'], 1)} kN par élément ({h.get('nature', 'Rd')}){avec} · "
                     f"g {EC.saisie(h['g'], 2)} + présentes {EC.saisie(pl['q_presentes'], 2)} kN/m²")
@@ -182,18 +199,18 @@ class Calcul:
                 morceaux.append(f"{c['ref']} {c['gabarit'].split(' · ')[0]} ({', '.join(f'{k} {EC.saisie(v)}' for k, v in P.items())} kN) "
                                 f"en x {EC.saisie(c['x'], 2)}, y {EC.saisie(c['y'], 2)} m, {c.get('angle', 0)}°")
             elif c["type"] == "ponctuel":
-                morceaux.append(f"{c['ref']} étançon {EC.saisie(c['P'])} kN, semelle {EC.saisie(c['a'] * 1e3)} × {EC.saisie(c['b'] * 1e3)} mm "
+                morceaux.append(f"{c['ref']} étançon {EC.saisie(c['P'])} kN, semelle {EC.dimension((c['a'] * 1e3, c['b'] * 1e3), 'mm')} "
                                 f"en x {EC.saisie(c['x'], 2)}, y {EC.saisie(c['y'], 2)} m")
             elif c["type"] == "lineaire":
                 morceaux.append(f"{c['ref']} file d'étais {EC.saisie(c['p'], 1)} kN/m sur {EC.saisie(c['longueur'], 2)} m "
                                 f"en x {EC.saisie(c['x'], 2)}, y {EC.saisie(c['y'], 2)} m")
             else:
-                morceaux.append(f"{c['ref']} stock {EC.saisie(c['q'], 1)} kN/m² sur {EC.saisie(c['lx'], 2)} × {EC.saisie(c['ly'], 2)} m")
+                morceaux.append(f"{c['ref']} stock {EC.saisie(c['q'], 1)} kN/m² sur {EC.dimension((c['lx'], c['ly']), 'm', 2)}")
         reps = []
         for ref, rp in self.cas["repartiteurs"].items():
             reps.append(f"{ref} : " + (rp["nom"].split(" · ")[0] if rp["type"] == "plateau" else f"filière {rp['id']}"))
         for f in self.cas.get("filieres", []):
-            reps.append(f"{f['id']} = {f['nom']} × {EC.saisie(f['longueur'], 2)} m")
+            reps.append(f"{f['id']} = {f['nom']}{EC.NBSP}×{EC.NBSP}{EC.saisie(f['longueur'], 2)}{EC.NBSP}m")
         return ("Charges : " + (" ; ".join(morceaux) if morceaux else "aucune")
                 + "   |   Répartiteurs : " + (" ; ".join(reps) if reps else "aucun"))
 
@@ -464,18 +481,21 @@ class Note:
                 for e in en.empreintes():
                     rp = C.cas["repartiteurs"].get(e.ref)
                     rtxt = "—" if not rp else (rp["nom"].split(" · ")[0] if rp["type"] == "plateau" else f"filière {rp['id']}")
-                    rows.append([("ref", "  " + e.ref.split(".")[-1]), ("ref", f"semelle {EC.saisie(e.a * 1e3)} × {EC.saisie(e.b * 1e3)}, φ {_g(e.phi)}"),
-                                 ("num", f"{_fmt(e.x)} · {_fmt(e.y)}"), ("num", EC.saisie(e.P)), ("ref", rtxt)])
+                    # (lot DH, étape 4, R8 — décision du bureau du 19/12/2026) la position de l'empreinte par la règle des
+                    #  mètres : telle que saisie sur le millimètre (« 2,005 »), deux décimales si un répartiteur la calcule ;
+                    #  (reliquat 15) la semelle, une dimension d'un tenant
+                    rows.append([("ref", "  " + e.ref.split(".")[-1]), ("ref", f"semelle {EC.dimension((e.a * 1e3, e.b * 1e3))}, φ {_g(e.phi)}"),
+                                 ("num", f"{EC.metres(e.x)} · {EC.metres(e.y)}"), ("num", EC.saisie(e.P)), ("ref", rtxt)])
             elif c["type"] == "ponctuel":
                 rp = C.cas["repartiteurs"].get(c["ref"])
                 rtxt = "—" if not rp else (rp["nom"].split(" · ")[0] if rp["type"] == "plateau" else f"filière {rp['id']}")
-                rows.append([("lab", c["ref"], True), ("ref", f"étançon, semelle {EC.saisie(c['a'] * 1e3)} × {EC.saisie(c['b'] * 1e3)}, φ {_g(c.get('phi', 1.0))}"),
+                rows.append([("lab", c["ref"], True), ("ref", f"étançon, semelle {EC.dimension((c['a'] * 1e3, c['b'] * 1e3))}, φ {_g(c.get('phi', 1.0))}"),
                              ("num", f"{EC.saisie(c['x'], 2)} · {EC.saisie(c['y'], 2)}"), ("num", EC.saisie(c["P"])), ("ref", rtxt)])
             elif c["type"] == "lineaire":
                 rows.append([("lab", c["ref"], True), ("ref", f"file d'étais {EC.saisie(c['p'], 1)} kN/m × {EC.saisie(c['longueur'], 2)} m, {'en travers' if c.get('orientation', 'y') == 'y' else 'dans le sens porteur'}"),
                              ("num", f"{EC.saisie(c['x'], 2)} · {EC.saisie(c['y'], 2)}"), ("num", _fmt(c["p"] * c["longueur"], 0)), ("ref", "—")])
             else:
-                rows.append([("lab", c["ref"], True), ("ref", f"stock {EC.saisie(c['q'], 1)} kN/m² sur {EC.saisie(c['lx'], 2)} × {EC.saisie(c['ly'], 2)} m"),
+                rows.append([("lab", c["ref"], True), ("ref", f"stock {EC.saisie(c['q'], 1)} kN/m² sur {EC.dimension((c['lx'], c['ly']), 'm', 2)}"),
                              ("num", f"{EC.saisie(c['x0'], 2)} · {EC.saisie(c['y0'], 2)}"), ("num", _fmt(c["q"] * c["lx"] * c["ly"], 0)), ("ref", "—")])
         if not rows:
             rows = [[("ref", "aucune charge posée"), ("ref", ""), ("ref", ""), ("ref", ""), ("ref", "")]]
@@ -605,13 +625,13 @@ class Methode:
         pl = C.cas["plancher"]
         if pl["type"] == "hourdis":
             h = pl["hourdis"]
-            self.paragraphe(d, fr, f"Hourdis : {h.get('type_cat', '')} — source : {_src(h.get('source')) if h.get('source') else 'à renseigner'}.")
+            self.paragraphe(d, fr, f"Hourdis : {h.get('type_cat', '')} — source : {_src(h.get('source'))}.")
         vus = set()
         for c in C.cas["charges"]:
             if c["type"] == "engin" and c["gabarit"] not in vus:
                 vus.add(c["gabarit"])
                 g = gabs[c["gabarit"]]
-                app = " ; ".join(f"{a['nom']} ({EC.saisie(a['dx'], 2)} ; {EC.saisie(a['dy'], 2)}) m, {EC.saisie(a['a'] * 1e3)} × {EC.saisie(a['b'] * 1e3)} mm, "
+                app = " ; ".join(f"{a['nom']} ({EC.saisie(a['dx'], 2)} ; {EC.saisie(a['dy'], 2)}) m, {EC.dimension((a['a'] * 1e3, a['b'] * 1e3), 'mm')}, "
                                  f"φ {_g(a.get('phi', 1.0))}" for a in g["appuis"])
                 self.paragraphe(d, fr, f"Engin {g['nom']} ({'gabarit générique' if g.get('generique') else 'fiche'}) — appuis : {app}. Source : {_src(g.get('source'))}. "
                                        "Les charges par appui sont celles saisies pour l'opération (tableau de stabilité du constructeur).")
@@ -621,16 +641,16 @@ class Methode:
                 vus.add(rp["nom"])
                 dd = dispo.get(rp["nom"], {})
                 f_ = dd.get("f")
-                self.paragraphe(d, fr, f"Plateau {rp['nom']} : {EC.saisie(dd.get('A', 0))} × {EC.saisie(dd.get('Bp', 0))} × {EC.saisie(dd.get('t', 0))} mm, "
-                                       f"f {_val(f_, True) if isinstance(f_, (int, float)) else (f_ or '—')} MPa"
+                self.paragraphe(d, fr, f"Plateau {rp['nom']} : {EC.dimension((dd.get('A', 0), dd.get('Bp', 0), dd.get('t', 0)), 'mm')}, "
+                                       f"f {_valeur_unite(f_, 'MPa', lambda v: _val(v, True))}"
                                        + (f", {dd['materiau']}" if dd.get("materiau") else "") + f" — source : {_src(dd.get('source'))}.")
         for f in C.cas.get("filieres", []):
             dd = dispo.get(f["nom"], {})
             sec = dd.get("section", {})
-            desc = f"profilé {sec['profil']}" if sec.get("profil") else f"rectangle {EC.saisie(sec.get('b', 0))} × {EC.saisie(sec.get('h', 0))} mm sur champ"
+            desc = f"profilé {sec['profil']}" if sec.get("profil") else f"rectangle {EC.dimension((sec.get('b', 0), sec.get('h', 0)), 'mm')} sur champ"
             f_ = dd.get("f")
             self.paragraphe(d, fr, f"Filière {f['id']} : {f['nom']} ({desc}), E {EC.saisie(dd.get('E', 0))} MPa, "
-                                   f"f {_val(f_, True) if isinstance(f_, (int, float)) else (f_ or '—')} MPa, "
+                                   f"f {_valeur_unite(f_, 'MPa', lambda v: _val(v, True))}, "
                                    f"{EC.saisie(f['longueur'], 2)} m — source : {_src(dd.get('source'))}.")
 
     def balayage(self, d, fr):

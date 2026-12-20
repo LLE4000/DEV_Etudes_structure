@@ -11,7 +11,17 @@ l'écran et pour la note (R2) :
     morceaux(fx) -> ([nom, littéral, numérique], résultat)      sans doublon, comme le kit
     litteral(fx) -> str                           l'expression en symboles (la colonne « Formule » d'un tableau)
     numerique(fx) -> str                          l'expression en valeurs imprimées
+    resultat(fx) -> str                           le résultat et son unité
     relire(texte) -> float                        la VALEUR d'une expression imprimée
+
+Une grandeur, un écrivain (lot DH, étape 4, K4.3 — décision du bureau du 19/12/2026) : un terme qui porte une grandeur
+NOMMÉE par la formule (``fx["ecritures"]`` : la hauteur utile d, l'abscisse x, M max,éq, Ω inf — ``formules._fx``)
+s'écrit par l'écrivain de cette grandeur (``nombres.py``), exactement comme son étiquette, son résultat, le tableau et
+l'écart l'écrivent — « 943 × 10⁶ », « 0,25 × 3 777 », jamais « 942,98 » ni « 3776,7 » ; les autres termes gardent la
+règle des substitutions (cinq chiffres significatifs, sans milliers). Le RÉSULTAT d'une formule prend les milliers à
+l'espace fine (« = 3 777 mm² » comme le tableau, reliquat 16) — ``nombres.resultat``. ``numerique`` est la forme
+numérique du kit (``acier.substitution.numerique``, appelée par ses morceaux : gabarit, habillage, parenthèses) dont
+seul l'écrivain d'un terme nommé change : sans terme nommé, elle EST celle du kit (tests/test_saisies_beton.py).
 
 ``relire`` est la preuve de l'écriture : ``tests/test_fondation_grue_moteur.py`` relit la chaîne IMPRIMÉE de chaque
 formule et exige la valeur du gabarit — un « × 10³ » imprimé « × 100 » (trouvé le 11/11/2026) ne passe plus.
@@ -23,7 +33,10 @@ import math
 import re
 
 from acier import ecriture as EC
+from acier import substitution as SU
 from acier.assemblages.poutre_poutre.doubles_cornieres import formules as KIT
+
+from . import nombres as N
 
 # « /(symbole) » : un seul symbole entre parenthèses derrière une barre de fraction (ni opérateur, ni espace dedans)
 _PARENTHESES_INUTILES = re.compile(r"/\(([^()\s·×+−/*-]+)\)")
@@ -47,10 +60,21 @@ def decimales_saisie(v) -> int:
     return EC.decimales(v)
 
 
+# les écrivains des grandeurs nommées (``formules._fx`` les attache à leurs termes) : (texte, décimales)
+_ECRIVAINS = {"exacte": (N.exacte, N.decimales_exactes), "metres": (N.metres, N.decimales_metres),
+              "moment": (lambda v: N.resultat(v, N.ND_MOMENT), lambda v: N.ND_MOMENT),
+              "section": (lambda v: N.resultat(v, N.ND_SECTION), lambda v: N.ND_SECTION)}
+
+
+def _decimales_terme(fx: dict, t) -> int:
+    nomme = (fx.get("ecritures") or {}).get(t[0])
+    if nomme:
+        return _ECRIVAINS[nomme][1](t[2])
+    return decimales_saisie(t[2]) if t[0] in set(fx.get("saisis") or ()) else decimales(t[2])
+
+
 def sub(fx: dict) -> KIT.Sub:
-    saisis = set(fx.get("saisis") or ())
-    return KIT.Sub(fx["nom"], fx["gabarit"],
-                   {t[0]: (t[1], t[2], decimales_saisie(t[2]) if t[0] in saisis else decimales(t[2])) for t in fx["termes"]},
+    return KIT.Sub(fx["nom"], fx["gabarit"], {t[0]: (t[1], t[2], _decimales_terme(fx, t)) for t in fx["termes"]},
                    fx["resultat"], fx["unite"], fx["nd"])
 
 
@@ -64,15 +88,48 @@ def litteral(fx: dict) -> str:
 
 
 def numerique(fx: dict) -> str:
-    """L'expression en valeurs, telles qu'elles sont imprimées (cinq chiffres significatifs : ``decimales``)."""
-    return KIT.numerique(sub(fx))
+    """L'expression en valeurs, telles qu'elles sont imprimées : un terme nommé par l'écrivain de sa grandeur
+    (``fx["ecritures"]``), les autres par le kit (cinq chiffres significatifs : ``decimales`` ; une saisie telle que
+    saisie). La forme du kit (``acier.substitution.numerique``), son terme près."""
+    s, nommes = sub(fx), fx.get("ecritures") or {}
+    if not nommes:
+        return KIT.numerique(s)
+    t = re.sub(r"(?<=[*/])1000(?![0-9.])", SU._KILO, s.template)
+
+    def rep(m):
+        ident = m.group(1)
+        if ident in SU._FONCTIONS or ident not in s.vals:
+            return ident
+        if ident in nommes:
+            return _ECRIVAINS[nommes[ident]][0](s.vals[ident][1])
+        return SU.terme(s.vals[ident])
+    return SU.parentheses(SU._habiller(SU._IDENT.sub(rep, t), True))
+
+
+def resultat(fx: dict) -> str:
+    """Le résultat et son unité : « 3 777 mm² », « 943 kN·m » (``nombres.resultat`` : sans zéros inutiles, les milliers
+    à l'espace fine) ; un taux, comme le kit."""
+    s = sub(fx)
+    if s.nd == -1:
+        return SU.resultat(s)
+    nd = SU.decimales(s.res) if s.nd is None else s.nd
+    return N.resultat(s.res, nd) + (" " + s.unit if s.unit else "")
 
 
 def morceaux(fx: dict):
     """``([nom, littéral, numérique], résultat avec son unité)`` : les membres à joindre par « = » ; un membre qui
-    répéterait le précédent ne s'écrit pas (une formule sans gabarit : le nom et le résultat)."""
-    parts, res = KIT.morceaux(sub(fx))
-    return [parts[0]] + [_retoucher(p) for p in parts[1:]], res
+    répéterait le précédent ne s'écrit pas (une formule sans gabarit : le nom et le résultat) — la règle du kit
+    (``acier.substitution.morceaux``) sur la forme numérique et le résultat de ce fichier."""
+    res = resultat(fx)
+    if not fx["gabarit"]:
+        return [fx["nom"]], res
+    lit, num = litteral(fx), _retoucher(numerique(fx))
+    parts = [fx["nom"]]
+    if lit != fx["nom"]:
+        parts.append(lit)
+    if num != lit and num != res.rsplit(" ", 1)[0] and num != SU.fmt(fx["resultat"], fx["nd"]):
+        parts.append(num)
+    return parts, res
 
 
 def relire(texte: str) -> float:

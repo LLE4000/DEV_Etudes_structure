@@ -31,6 +31,8 @@ variantes 4 et 8 pieux n'ont pas encore de fichier.
 import json
 import re
 
+from acier import ecriture as EC
+
 from . import conception as CO
 from . import entree as E
 from . import export as X
@@ -208,8 +210,9 @@ def controle(res: dict, infos: dict = None) -> dict:
                               "disposition de RBAR ne convient (nombre impair) ; RBAR prend celle de son standard")
 
     # ce qui part, et d'où
-    lignes.append(_ligne("Pieux", f"{len(geo['pieux'])} pieux Ø{f['pieux']['D']:g} cm, capacité "
-                         f"{_fr(res['valeurs']['pieux.capacite_T'])} T", "calcul et géométrie du site"))
+    # (la capacité est une SAISIE : écrite telle que saisie — « 65,125 T », jamais « 65,1 » ; lot DH, étape 4, K5.3c)
+    lignes.append(_ligne("Pieux", f"{len(geo['pieux'])} pieux Ø{EC.saisie(f['pieux']['D'])} cm, capacité "
+                         f"{EC.saisie(res['valeurs']['pieux.capacite_T'])} T", "calcul et géométrie du site"))
     for piece, nom in (("support", "Poutres support"), ("semelle", "Semelles")):
         for poste in ("inf", "sup"):
             a = arm[piece][poste]
@@ -375,8 +378,8 @@ def ouvrage(res: dict, infos: dict = None) -> dict:
     arm = _armatures(res)
     geo = _pieces_geo(f)
     su, sm = f["support"], f["semelle"]
-    nom_su = f"{f['nom']} — {c['textes']['support'] or 'Poutre support'} {su['b']:g}x{su['h']:g}"
-    nom_sm = f"{f['nom']} — {c['textes']['semelle'] or 'Semelle'} {sm['b']:g}x{sm['h']:g}"
+    nom_su = f"{f['nom']} — {c['textes']['support'] or 'Poutre support'} {EC.saisie(su['b'])}x{EC.saisie(su['h'])}"
+    nom_sm = f"{f['nom']} — {c['textes']['semelle'] or 'Semelle'} {EC.saisie(sm['b'])}x{EC.saisie(sm['h'])}"
     a_su, a_sm = arm["support"], arm["semelle"]
     ext, cen = a_su["etriers_extremites"], a_su["etriers_centre"]
     or_su = [{"poste": "inf", "texte": _origine(f, a_su["inf"])}, {"poste": "sup", "texte": _origine(f, a_su["sup"])}]
@@ -408,7 +411,7 @@ def ouvrage(res: dict, infos: dict = None) -> dict:
 
     encadres = [{"titre": "Matériaux", "lignes": [{"libelle": "Béton", "valeur": f["beton"]},
                                                   {"libelle": "Acier", "valeur": f["acier"]},
-                                                  {"libelle": "Enrobage", "valeur": f"{f['enrobage']:g} mm"},
+                                                  {"libelle": "Enrobage", "valeur": f"{EC.saisie(f['enrobage'])} mm"},
                                                   "distance entre bord béton et extérieur barres"]}]
     pose = [l for l in c["textes"]["pose"].split("\n") if l.strip()]
     if pose:

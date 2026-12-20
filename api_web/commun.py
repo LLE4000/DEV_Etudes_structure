@@ -212,6 +212,33 @@ def metres(x: Optional[float]) -> str:
     return fr(v, 2)
 
 
+# (lot DH, étape 4, K5.3c — décision du bureau du 19/12/2026) une valeur CALCULÉE comparée à une SAISIE, dans une ligne qui
+# écrit les deux : le pas des étriers de la grue (« pas 150,2 ≤ pas max 150,4 mm »), la distance d'une plaque au bord de la
+# dalle du SAF (« 0,499 m < 0,50 m »). La saisie s'écrit telle que saisie (``saisie``) ; le côté calculé garde la règle de
+# sa ligne tant qu'elle dit la relation, et prend sinon les décimales qui l'en départagent — le principe
+# d'``acier.formats.f_ecart`` (le moteur), sur la précision de la ligne. Jamais « a < a », jamais une relation qui se lit
+# fausse (« pas 150,2 ≤ pas max 150 mm »).
+ECART_DECIMALES_MAX = 6         # au-delà, les deux valeurs sont tenues pour égales (comme acier.formats.f_ecart)
+
+
+def ecart(x: Optional[float], ref: Optional[float], nd: int = 1, nd_ref: int = 0, dec_ref: int = 3) -> str:
+    """``x`` (calculé) écrit à ``nd`` décimales (``fr`` : la règle de sa ligne), sauf quand cette écriture, lue à côté de
+    ``ref`` écrite telle que saisie (``saisie(ref, nd_ref, dec_ref)``), ne dit plus la relation de ``x`` à ``ref`` —
+    l'égalité d'écriture de deux valeurs différentes (« 0,50 m < 0,50 m »), ou l'ordre inversé (« 150 » pour 150,4 contre
+    la saisie 150,2) : alors avec les décimales qui la disent, jusqu'à ``ECART_DECIMALES_MAX``. « — » si ``x`` manque."""
+    t = fr(x, nd)
+    if x is None or ref is None or not _fini(x) or not _fini(ref) or t == "—":
+        return t
+    vrai = (x > ref) - (x < ref)
+    lu_ref = lire_nombre(saisie(ref, nd_ref, dec_ref))
+    for n in range(nd, ECART_DECIMALES_MAX + 1):
+        t = fr(x, n)
+        v = lire_nombre(t)
+        if v is not None and lu_ref is not None and ((v > lu_ref) - (v < lu_ref)) == vrai:
+            return t
+    return t
+
+
 # les pas d'arrondi de l'axe de calcul (beton/position.ARRONDIS) en mots — les segments des options de la poutre et des
 # dalles, leurs résumés, les hypothèses de la prédalle : une source
 ARRONDIS_TXT = tuple((a, "aucun" if not a else f"{nb(a)} cm") for a in POSITION.ARRONDIS)
@@ -435,15 +462,62 @@ def txt_arrondi(pas_cm) -> str:
     return dict(ARRONDIS_TXT).get(pas_cm, f"{nb(pas_cm)} cm")
 
 
+# (lot DH, étape 4, K1.6 — décision du bureau du 19/12/2026) la largeur PRUDENTE d'un texte de l'écran, pour replier une
+# ligne d'un dessin à sa largeur : COPIE NOMMÉE de ``api_web.dessin_profil.largeur_ecran`` (la table de l'écran du profil,
+# celle que rdm/placement attend de l'appelant) — une copie et non un import : dessin_profil charge numpy et le moteur des
+# barres, que les modules béton ne chargent pas. tests/test_saisies_beton.py les lie, caractère par caractère.
+LARGEUR_ECRAN = {"nul": (0.0, 0.0), "etroit": (0.38, 0.41), "minuscule": (0.65, 0.69), "chiffre": (0.65, 0.68),
+                 "signe": (0.67, 0.68), "capitale": (0.78, 0.80), "large": (1.0, 1.04)}
+_NULS_ECRAN = frozenset("_\u200b\u200c\u200d\u2060")
+_ETROITS_ECRAN = frozenset("fijlrtı .,:;'’·|()[]!\u00a0\u202f")
+_LARGES_ECRAN = frozenset("mwMWœŒ%ψφ")
+
+
+def _sorte_ecran(ch: str) -> str:
+    if ch in _NULS_ECRAN:
+        return "nul"
+    if ch in _ETROITS_ECRAN:
+        return "etroit"
+    if ch in _LARGES_ECRAN:
+        return "large"
+    if ch.isdigit():
+        return "chiffre"
+    if ch.islower():
+        return "minuscule"
+    return "capitale" if ch.isupper() else "signe"
+
+
+def largeur_ecran(texte: str, fs: float, gras: bool = False) -> float:
+    """La largeur prudente d'un texte de l'écran à la taille ``fs`` (copie nommée, voir ci-dessus)."""
+    g = 1 if gras else 0
+    return fs * sum(LARGEUR_ECRAN[_sorte_ecran(ch)][g] for ch in str(texte))
+
+
+def replier(texte: str, largeur: float, fs: float, gras: bool = False) -> List[str]:
+    """Les lignes d'un texte replié aux espaces, chacune au plus ``largeur`` (estimée par ``largeur_ecran``) ; un mot plus
+    large que la ligne reste seul sur la sienne."""
+    lignes: List[str] = []
+    for mot in str(texte).split(" "):
+        essai = f"{lignes[-1]} {mot}" if lignes else mot
+        if lignes and largeur_ecran(essai, fs, gras) <= largeur:
+            lignes[-1] = essai
+        else:
+            lignes.append(mot)
+    return lignes
+
+
 def rappel_jeu(jeu_cm: float, pas_cm: float, sujet: str = "Barres dessinées") -> str:
     """La ligne DISCRÈTE sous un dessin d'armatures (décision du propriétaire du 13/11/2026) : les barres sont dessinées à
     leur position réelle ; le jeu de pose et l'arrondi n'entrent que dans le calcul (beton/position.py). « » sans l'un
     ni l'autre. Les longueurs en mm, comme les cotes des dessins. ``sujet`` : le nom ET son participe accordé
     (« Barres dessinées », « Lits dessinés »)."""
     jeu, pas = float(jeu_cm or 0.0), float(pas_cm or 0.0)
-    morceaux = [x for x in ((f"un jeu de pose de {nb(jeu * 10.0, 1)} mm" if jeu else ""),
-                            (f"l'arrondi au {nb(pas * 10.0, 1)} mm" if pas else "")) if x]
-    return f"{sujet} à leur position réelle · le calcul ajoute {' et '.join(morceaux)}" if morceaux else ""
+    # (lot DH, étape 4, K1.6 — décision du bureau du 19/12/2026) l'insécable entre un nombre et son unité, et devant « · » :
+    #  replié à la largeur du dessin (``replier``), le rappel ne sépare jamais « 5 » de « mm », et le point médian finit sa
+    #  ligne au lieu d'en ouvrir une
+    morceaux = [x for x in ((f"un jeu de pose de {nb(jeu * 10.0, 1)}{NBSP}mm" if jeu else ""),
+                            (f"l'arrondi au {nb(pas * 10.0, 1)}{NBSP}mm" if pas else "")) if x]
+    return f"{sujet} à leur position réelle{NBSP}· le calcul ajoute {' et '.join(morceaux)}" if morceaux else ""
 
 
 def fx_axe(f: Dict) -> Dict:

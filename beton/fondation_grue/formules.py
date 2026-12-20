@@ -17,20 +17,39 @@ kN·m, N/mm², mm². Les facteurs ``*1000`` et ``*1e6`` sont des conversions d'u
 """
 import math
 
+from acier import ecriture as EC
+
 from . import classeur as K
 from . import entree as E
+from . import nombres as N
+
+
+# (lot DH, étape 4, K4.3 — décision du bureau du 19/12/2026) une grandeur, un écrivain : le terme qui porte la hauteur
+# utile d s'écrit EXACT (``nombres.exacte`` : « × 832,3 », comme son étiquette, sa formule et sa comparaison), l'abscisse
+# x par la règle des mètres (« × 0,955 », comme « x = 0,955 m »), M max,éq et Ω inf comme leur résultat (« 943 × 10⁶ »,
+# « 0,25 × 3 777 ») — ``ecriture.numerique`` lit ces noms ; la formule de d écrit son résultat exact (« = 832,3 mm »).
+# Les autres termes gardent la règle des substitutions (cinq chiffres significatifs).
+ECRITURES = {"d": "exacte", "x": "metres", "M_max,éq": "moment", "Ω_inf": "section"}
 
 
 def _fx(nom, gabarit, termes, resultat, unite, nd=None, cellule=None):
-    return {"nom": nom, "gabarit": gabarit, "termes": [list(t) for t in termes], "resultat": resultat, "unite": unite,
-            "nd": nd, "cellule": cellule}
+    fx = {"nom": nom, "gabarit": gabarit, "termes": [list(t) for t in termes], "resultat": resultat, "unite": unite,
+          "nd": N.decimales_exactes(resultat) if nom == "d" else nd, "cellule": cellule}
+    ecritures = {t[0]: ECRITURES[t[1]] for t in fx["termes"] if t[1] in ECRITURES}
+    if ecritures:
+        fx["ecritures"] = ecritures
+    return fx
 
 
 # les termes qui SONT une saisie : les charges des pieds de la grue, P1 et P2 d'une colonne (``classeur.colonnes_du_tableau``
 # les prend telles quelles dans les cas saisis). Ils s'écrivent tels que saisis (``ecriture.sub``) — « 889,125 », jamais
 # « 889,13 » ; les nombres calculés gardent leur règle. (Lot DH, garde des saisies relues : le maximum exact de la poutre
 # support met P1 dans la ligne de M_max dès qu'il passe le premier pied — la ligne répète alors la saisie.)
-SAISIS = ("P1", "P2")
+# (lot DH, étape 4, K5.3c — décision du bureau du 19/12/2026 : UNE règle par grandeur dans le module) aussi la charge P d'un
+# pied des variantes (cadre de 4 pieux, poutre secondaire), et l'effort horizontal hors service Hh, en service Hs et le
+# moment M de la grue dans l'effort par pied : « max(141,125/3, … », jamais « 141,13 ». Un terme n'est marqué que dans
+# une ligne écrite par ``_fx_saisis`` — là où il EST la saisie (le « P » de la semelle est R_A,max, calculé : ``_fx``).
+SAISIS = ("P1", "P2", "P", "Hh", "Hs", "M")
 
 
 def _fx_saisis(*args, **kw):
@@ -40,15 +59,21 @@ def _fx_saisis(*args, **kw):
     return fx
 
 
-def _verif(cle, nom, piece, valeur, limite, unite, etat, cellule_etat, formules, taux=None, texte=None, classeur=None):
+def _verif(cle, nom, piece, valeur, limite, unite, etat, cellule_etat, formules, taux=None, texte=None, classeur=None,
+           saisie=None):
     """Une vérification : « etat_classeur » est l'état que donnent les règles du classeur à la valeur PUBLIÉE ;
     « cellule_etat », la cellule du classeur qui le porte — None quand la valeur publiée n'est plus celle du classeur
     (la flexion de la poutre support, sur le maximum exact : décision du bureau du 16/12/2026) ; « classeur » dit
-    alors ce que le classeur donne, lui : {"etat", "cellule", "valeur"} (None sinon)."""
+    alors ce que le classeur donne, lui : {"etat", "cellule", "valeur"} (None sinon). « saisie » (lot DH, étape 4,
+    K5.3c) NOMME le côté de la comparaison qui EST une saisie, ou s'en déduit exactement — « valeur » (le pas CHOISI des
+    étriers), « limite » (la capacité d'un pieu ; la hauteur utile d, h − c − Ø/2… au dixième de mm près) — ou None :
+    l'écran et la note l'écrivent telle que saisie, et le côté calculé avec les décimales qui l'en départagent (jamais
+    « pas 150,2 ≤ pas max 150 mm »)."""
     if taux is None and valeur is not None and limite:
         taux = valeur / limite
     return {"cle": cle, "nom": nom, "piece": piece, "valeur": valeur, "limite": limite, "unite": unite, "taux": taux,
-            "etat_classeur": etat, "cellule_etat": cellule_etat, "texte": texte, "formules": formules, "classeur": classeur}
+            "etat_classeur": etat, "cellule_etat": cellule_etat, "texte": texte, "formules": formules, "classeur": classeur,
+            "saisie": saisie}
 
 
 def _barres(lit) -> str:
@@ -58,7 +83,8 @@ def _barres(lit) -> str:
 
 
 def _cadres(et) -> str:
-    return f"{et['brins']} brins Ø{et['d']} – {et['pas']:g} mm"
+    """« 6 brins Ø12 – 150,5 mm » : le pas CHOISI, une saisie, écrit tel que saisi (``acier.ecriture.saisie``)."""
+    return f"{et['brins']} brins Ø{et['d']} – {EC.saisie(et['pas'])} mm"
 
 
 # ------------------------------------------------------------------ formules de section, communes
@@ -103,12 +129,12 @@ def _renfort(f, r, m, b, Dp, sym_P, piece_base, cellules, etats, om_h_formule, e
     hA, hB = r["renfort.h_calc_A"], r["renfort.h_calc_B"]
     oA, oB, oh = r["renfort.omega_sup_A"], r["renfort.omega_sup_B"], r["renfort.omega_brins_horizontaux"]
     verifs = [
-        _verif("renfort.hauteur", "Hauteur au droit du pieu", f"d = {d:g} mm",
+        _verif("renfort.hauteur", "Hauteur au droit du pieu", f"d = {N.exacte(d)} mm",
                None if hA is None or hB is None else max(hA, hB), d, "mm", etats["hauteur"][0], etats["hauteur"][1],
                ([] if hA is None else [_h_calc("M_A", r["renfort.M_A"], m, Dp, hA, c["h_A"], "h_calc,A", "D")])
                + ([] if hB is None else [_h_calc("M_B", r["renfort.M_B"], m, Dp, hB, c["h_B"], "h_calc,B", "D")]),
                texte=None if (hA is not None and hB is not None) else
-               "moment négatif : le pieu est aussi large que la poutre, le classeur ne calcule pas (#NOMBRE!)"),
+               "moment négatif : le pieu est aussi large que la poutre, le classeur ne calcule pas (#NOMBRE!)", saisie="limite"),
         _verif("renfort.sup", "Armature supérieure au droit du pieu", "brins horizontaux des étriers",
                max(oA, oB), oh, "mm²", etats["sup"][0], etats["sup"][1],
                [_omega("Ω_sup,A", "M_A", r["renfort.M_A"], m, "d", d, oA, c["om_A"]),
@@ -121,7 +147,7 @@ def _renfort(f, r, m, b, Dp, sym_P, piece_base, cellules, etats, om_h_formule, e
     ]
     tau = _fx("τ", "P*1000/(0.75*b*d)", (("P", sym_P, P), ("b", "b", limite_h * 10), ("d", "d", d)),
               r["renfort.tau"], "N/mm²", 2, c["tau"])
-    return {"cle": "renfort", "nom": "Renforcement au droit du pieu", "piece": f"pieu Ø{Dp:g} cm",
+    return {"cle": "renfort", "nom": "Renforcement au droit du pieu", "piece": f"pieu Ø{EC.saisie(Dp)} cm",
             "sollicitations": soll + [tau], "verifications": verifs,
             "informations": [{"nom": "τ au droit du pieu", "valeur": r["renfort.tau"], "unite": "N/mm²",
                               "texte": r["renfort.tau_texte"], "cellule": c["tau"]}]}
@@ -132,7 +158,7 @@ def _horizontal(f, r, cellules, gabarit, termes, etat) -> dict:
     c = cellules
     H = r["horizontal.H_pied"]
     return {"cle": "horizontal", "nom": "Effort horizontal", "piece": f"{r['horizontal.perfos_par_plaque']}Ø{f['perfos']['d']} par plaque",
-            "sollicitations": [_fx("H_pied", gabarit, termes, H, "kN", 1, c["H"])],
+            "sollicitations": [_fx_saisis("H_pied", gabarit, termes, H, "kN", 1, c["H"])],
             "verifications": [_verif(
                 "perfos", "Perfos par pied", f"{f['perfos']['n']}Ø{f['perfos']['d']}",
                 r["horizontal.omega_perfos"], r["horizontal.omega_perfos_choisie"], "mm²", etat, c["etat"],
@@ -144,26 +170,27 @@ def _horizontal(f, r, cellules, gabarit, termes, etat) -> dict:
 
 
 def _un_pied(prefixe, r, L, e, P, pp, cel, avec_travee) -> list:
-    """Les sollicitations de la poutre à un pied (cadre de 4 pieux, poutre secondaire) : CAS A puis CAS B."""
+    """Les sollicitations de la poutre à un pied (cadre de 4 pieux, poutre secondaire) : CAS A puis CAS B. ``P`` est la
+    charge d'un pied, SAISIE : les lignes qui la portent l'écrivent telle que saisie (``_fx_saisis``)."""
     a, b = f"{prefixe}.cas_A", f"{prefixe}.cas_B"
     T = (("P", "P", P), ("L", "L", L), ("pp", "pp", pp), ("e", "e", e))
     out = [
-        _fx("R_A (CAS A)", "(P*L + pp*L**2/2)/(L - e)", T, r[f"{a}.RA"], "kN", 1, cel["A.RA"]),
-        _fx("R_B (CAS A)", "(pp*(L - e)**2/2 - P*e - pp*e**2/2)/(L - e)", T, r[f"{a}.RB"], "kN", 1, cel["A.RB"]),
-        _fx("M_min (CAS A)", "-P*e - pp*e**2/2", (("P", "P", P), ("e", "e", e), ("pp", "pp", pp)), r[f"{a}.M_min"],
+        _fx_saisis("R_A (CAS A)", "(P*L + pp*L**2/2)/(L - e)", T, r[f"{a}.RA"], "kN", 1, cel["A.RA"]),
+        _fx_saisis("R_B (CAS A)", "(pp*(L - e)**2/2 - P*e - pp*e**2/2)/(L - e)", T, r[f"{a}.RB"], "kN", 1, cel["A.RB"]),
+        _fx_saisis("M_min (CAS A)", "-P*e - pp*e**2/2", (("P", "P", P), ("e", "e", e), ("pp", "pp", pp)), r[f"{a}.M_min"],
             "kN·m", 1, cel["A.M"]),
-        _fx("V_max (CAS A)", "P + pp*e", (("P", "P", P), ("pp", "pp", pp), ("e", "e", e)), r[f"{a}.V_max"], "kN", 1,
+        _fx_saisis("V_max (CAS A)", "P + pp*e", (("P", "P", P), ("pp", "pp", pp), ("e", "e", e)), r[f"{a}.V_max"], "kN", 1,
             cel["A.V"]),
-        _fx("R_A (CAS B)", "(P*L + pp*(L + e)**2/2)/(L + e)", T, r[f"{b}.RA"], "kN", 1, cel["B.RA"]),
-        _fx("R_B (CAS B)", "(P*e + pp*(L + e)**2/2)/(L + e)", T, r[f"{b}.RB"], "kN", 1, cel["B.RB"]),
+        _fx_saisis("R_A (CAS B)", "(P*L + pp*(L + e)**2/2)/(L + e)", T, r[f"{b}.RA"], "kN", 1, cel["B.RA"]),
+        _fx_saisis("R_B (CAS B)", "(P*e + pp*(L + e)**2/2)/(L + e)", T, r[f"{b}.RB"], "kN", 1, cel["B.RB"]),
         _fx("M_max (CAS B)", "RA*e - pp*e**2/2", (("RA", "R_A", r[f"{b}.RA"]), ("e", "e", e), ("pp", "pp", pp)),
             r[f"{b}.M_max"], "kN·m", 1, cel["B.M"]),
     ]
     if avec_travee:
-        out.insert(4, _fx("V_travée (CAS A)", "max(abs(P + pp*0.8 - RA), abs(RB - pp*0.8))",
+        out.insert(4, _fx_saisis("V_travée (CAS A)", "max(abs(P + pp*0.8 - RA), abs(RB - pp*0.8))",
                           (("P", "P", P), ("pp", "pp", pp), ("RA", "R_A", r[f"{a}.RA"]), ("RB", "R_B", r[f"{a}.RB"])),
                           r[f"{a}.V_travee"], "kN", 1, cel["A.Vt"]))
-        out.append(_fx("V_travée (CAS B)", "max(abs(RA - 0.8*pp - P), abs(RB - 0.8*pp))",
+        out.append(_fx_saisis("V_travée (CAS B)", "max(abs(RA - 0.8*pp - P), abs(RB - 0.8*pp))",
                        (("RA", "R_A", r[f"{b}.RA"]), ("pp", "pp", pp), ("P", "P", P), ("RB", "R_B", r[f"{b}.RB"])),
                        r[f"{b}.V_travee"], "kN", 1, cel["B.Vt"]))
     return out
@@ -181,10 +208,10 @@ def _cadre4(f: dict, r: K.Releve, m: dict) -> list:
                                    "B.RA": "G34", "B.RB": "G35", "B.M": "G37", "B.Vt": "G39"}, True)
     M_h = max(abs(Mmax), abs(Mmin))
     verifs = [
-        _verif("poutre.hauteur", "Hauteur de la poutre", f"d = {d:g} mm", r["section.poutre.h_calc"], d, "mm",
+        _verif("poutre.hauteur", "Hauteur de la poutre", f"d = {N.exacte(d)} mm", r["section.poutre.h_calc"], d, "mm",
                r["etat.poutre.hauteur"], "G75",
                [_h_calc("max(|M_max| ; |M_min|)", M_h, m, b, r["section.poutre.h_calc"], "C53"),
-                _fx("d", "h - 50", (("h", "h", po["h"] * 10),), d, "mm", 0, "G53")]),
+                _fx("d", "h - 50", (("h", "h", po["h"] * 10),), d, "mm", 0, "G53")], saisie="limite"),
         _verif("poutre.inf", "Armatures inférieures", _barres(po["inf"]), r["section.poutre.omega_inf"],
                r["section.poutre.omega_inf_choisie"], "mm²", r["etat.poutre.inf"], "G77",
                [_omega("Ω_inf", "M_max", Mmax, m, "d", d, r["section.poutre.omega_inf"], "C55"),
@@ -198,27 +225,27 @@ def _cadre4(f: dict, r: K.Releve, m: dict) -> list:
                r["etat.poutre.etriers_appui"], "G79",
                [_fx("pas calculé", "n*pi*(D/2)**2*sa*d*0.9/(V*1000)",
                     (("n", "n", ea["brins"]), ("D", "Ø", ea["d"]), ("sa", "σ_adm", m["sigma_adm"]), ("d", "d", d),
-                     ("V", "V_max", V)), r["section.poutre.pas_appui"], "mm", 0, "C66")]),
+                     ("V", "V_max", V)), r["section.poutre.pas_appui"], "mm", 0, "C66")], saisie="valeur"),
         _verif("poutre.etriers_travee", "Étriers en travée", _cadres(et), et["pas"], r["section.poutre.pas_travee"], "mm",
                r["etat.poutre.etriers_travee"], "G80",
                [_fx("pas calculé", "n*pi*(D/2)**2*sa*d*0.9/(V*1000)",
                     (("n", "n", et["brins"]), ("D", "Ø", et["d"]), ("sa", "σ_adm", m["sigma_adm"]), ("d", "d", d),
-                     ("V", "V_travée", Vt)), r["section.poutre.pas_travee"], "mm", 0, "C70")]),
+                     ("V", "V_travée", Vt)), r["section.poutre.pas_travee"], "mm", 0, "C70")], saisie="valeur"),
     ]
     tau = _fx("τ", "V*k/100*1000/(0.75*b*d)", (("V", "V_max", V), ("k", "part de V (%)", po["part_V"]),
                                                ("b", "b", b * 10), ("d", "d", d)), r["section.poutre.tau"], "N/mm²", 2, "C63")
-    poutre = {"cle": "poutre", "nom": "Poutre", "piece": f"{po['b']:g} × {po['h']:g} cm",
+    poutre = {"cle": "poutre", "nom": "Poutre", "piece": f"{EC.saisie(po['b'])} × {EC.saisie(po['h'])} cm",
               "sollicitations": soll, "verifications": verifs,
               "informations": [{"nom": "τ cisaillement", "valeur": r["section.poutre.tau"], "unite": "N/mm²",
                                 "texte": r["section.poutre.tau_texte"], "cellule": "C63", "formule": tau}]}
-    pieux = {"cle": "pieux", "nom": "Capacité portante des pieux", "piece": f"4 pieux Ø{f['pieux']['D']:g} cm",
+    pieux = {"cle": "pieux", "nom": "Capacité portante des pieux", "piece": f"4 pieux Ø{EC.saisie(f['pieux']['D'])} cm",
              "sollicitations": [], "informations": [],
              "verifications": [_verif(
                  # (la pièce dans l'unité de la saisie et de la comparaison : « 600 kN », plus « 60 T » — audit FG-18)
-                 "pieux", "Charge sur un pieu", f"{f['pieux']['capacite']:g} kN", r["pieux.charge"], f["pieux"]["capacite"],
+                 "pieux", "Charge sur un pieu", f"{EC.saisie(f['pieux']['capacite'])} kN", r["pieux.charge"], f["pieux"]["capacite"],
                  "kN", r["etat.pieux"], "G88",
                  [_fx("R_pieu", "R + L/2*pp", (("R", "R_max", r["poutre.dim.R_max"]), ("L", "L", L), ("pp", "pp", pp)),
-                      r["pieux.charge"], "kN", 1, "C84")])]}
+                      r["pieux.charge"], "kN", 1, "C84")], saisie="limite")]}
     oh = _fx("Ω_brins horizontaux", "pi*(D/2)**2*n/2*(Dp/2/s)",
              (("D", "Ø", ea["d"]), ("n", "n", ea["brins"]), ("Dp", "D", f["pieux"]["D"] * 10), ("s", "pas", ea["pas"])),
              r["renfort.omega_brins_horizontaux"], "mm²", 0, "G108")
@@ -250,10 +277,10 @@ def _diagonales8(f: dict, r: K.Releve, m: dict) -> list:
         "secondaire", r, L, e, P, pp, {"A.RA": "C36", "A.RB": "C37", "A.M": "C39", "A.V": "C40",
                                        "B.RA": "G36", "B.RB": "G37", "B.M": "G39"}, False)
     verifs = [
-        _verif("secondaire.hauteur", "Hauteur de la poutre secondaire", f"d = {d:g} mm", r["section.secondaire.h_calc"],
+        _verif("secondaire.hauteur", "Hauteur de la poutre secondaire", f"d = {N.exacte(d)} mm", r["section.secondaire.h_calc"],
                d, "mm", r["etat.secondaire.hauteur"], "G86",
                [_h_calc("max(|M_max| ; |M_min|)", max(abs(Mmax), abs(Mmin)), m, se["b"], r["section.secondaire.h_calc"], "C68"),
-                _fx("d", "h - 50", (("h", "h", se["h"] * 10),), d, "mm", 0, "G68")]),
+                _fx("d", "h - 50", (("h", "h", se["h"] * 10),), d, "mm", 0, "G68")], saisie="limite"),
         _verif("secondaire.inf", "Armatures inférieures", _barres(se["inf"]), r["section.secondaire.omega_inf"],
                r["section.secondaire.omega_inf_choisie"], "mm²", r["etat.secondaire.inf"], "G88",
                [_omega("Ω_inf", "M_max", Mmax, m, "d", d, r["section.secondaire.omega_inf"], "C70"),
@@ -267,12 +294,12 @@ def _diagonales8(f: dict, r: K.Releve, m: dict) -> list:
                r["etat.secondaire.etriers"], "G90",
                [_fx("pas calculé", "n*pi*(D/2)**2*sa*d*0.9/(V*1000*k/100)",
                     (("n", "n", es["brins"]), ("D", "Ø", es["d"]), ("sa", "σ_adm", m["sigma_adm"]), ("d", "d", d),
-                     ("V", "V_max", V), ("k", "part de V (%)", se["part_V"])), r["section.secondaire.pas"], "mm", 0, "C81")]),
+                     ("V", "V_max", V), ("k", "part de V (%)", se["part_V"])), r["section.secondaire.pas"], "mm", 0, "C81")], saisie="valeur"),
     ]
     tau = _fx("τ", "V*k/100*1000/(0.75*b*d)", (("V", "V_max", V), ("k", "part de V (%)", se["part_V"]),
                                                ("b", "b", se["b"] * 10), ("d", "d", d)), r["section.secondaire.tau"],
               "N/mm²", 2, "C78")
-    secondaire = {"cle": "secondaire", "nom": "Poutre secondaire", "piece": f"{se['b']:g} × {se['h']:g} cm",
+    secondaire = {"cle": "secondaire", "nom": "Poutre secondaire", "piece": f"{EC.saisie(se['b'])} × {EC.saisie(se['h'])} cm",
                   "sollicitations": soll, "verifications": verifs,
                   "informations": [{"nom": "τ cisaillement", "valeur": r["section.secondaire.tau"], "unite": "N/mm²",
                                     "texte": r["section.secondaire.tau_texte"], "cellule": "C78", "formule": tau}]}
@@ -303,10 +330,10 @@ def _diagonales8(f: dict, r: K.Releve, m: dict) -> list:
     ]
     dp, Mp, Vp, ep = r["section.primaire.d"], r["primaire.dim.M_max"], r["primaire.dim.V_max"], pr["etriers"]
     verifs_p = [
-        _verif("primaire.hauteur", "Hauteur de la poutre primaire", f"d = {dp:g} mm", r["section.primaire.h_calc"], dp,
+        _verif("primaire.hauteur", "Hauteur de la poutre primaire", f"d = {N.exacte(dp)} mm", r["section.primaire.h_calc"], dp,
                "mm", r["etat.primaire.hauteur"], "G110",
                [_h_calc("M_max", Mp, m, pr["b"], r["section.primaire.h_calc"], "C93"),
-                _fx("d", "h - 75", (("h", "h", pr["h"] * 10),), dp, "mm", 0, "G93")]),
+                _fx("d", "h - 75", (("h", "h", pr["h"] * 10),), dp, "mm", 0, "G93")], saisie="limite"),
         _verif("primaire.inf", "Armatures inférieures", _barres(pr["inf"]), r["section.primaire.omega_inf"],
                r["section.primaire.omega_inf_choisie"], "mm²", r["etat.primaire.inf"], "G112",
                [_omega("Ω_inf", "M_max", Mp, m, "d", dp, r["section.primaire.omega_inf"], "C95"),
@@ -320,11 +347,11 @@ def _diagonales8(f: dict, r: K.Releve, m: dict) -> list:
                r["etat.primaire.etriers"], "G114",
                [_fx("pas calculé", "n*pi*(D/2)**2*sa*d*0.9/(V*1000)",
                     (("n", "n", ep["brins"]), ("D", "Ø", ep["d"]), ("sa", "σ_adm", m["sigma_adm"]), ("d", "d", dp),
-                     ("V", "V_max", Vp)), r["section.primaire.pas"], "mm", 0, "C105")]),
+                     ("V", "V_max", Vp)), r["section.primaire.pas"], "mm", 0, "C105")], saisie="valeur"),
     ]
     tau_p = _fx("τ", "V*1000/(0.75*b*d)", (("V", "V_max", Vp), ("b", "b", pr["b"] * 10), ("d", "d", dp)),
                 r["section.primaire.tau"], "N/mm²", 2, "C103")
-    primaire = {"cle": "primaire", "nom": "Poutre primaire", "piece": f"{pr['b']:g} × {pr['h']:g} cm, L = {pr['L']:g} cm",
+    primaire = {"cle": "primaire", "nom": "Poutre primaire", "piece": f"{EC.saisie(pr['b'])} × {EC.saisie(pr['h'])} cm, L = {EC.saisie(pr['L'])} cm",
                 "sollicitations": soll_p, "verifications": verifs_p,
                 "informations": [{"nom": "τ cisaillement", "valeur": r["section.primaire.tau"], "unite": "N/mm²",
                                   "texte": r["section.primaire.tau_texte"], "cellule": "C103", "formule": tau_p},
@@ -404,7 +431,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
                                                                       if x > g["a"] + 1e-9 else ()) + T
     # (x compté depuis l'appui A de CE sous-cas — en A.a, il est reculé de e : le repère est dit, le dessin comptant
     #  depuis l'appui A à sa place prévue — audit FG-19)
-    soll.append(_fx_saisis(f"M_max — {ex['sous_cas']} {col['libelle']}, x = {f'{x:.2f}'.replace('.', ',')} m depuis l'appui A du sous-cas",
+    soll.append(_fx_saisis(f"M_max — {ex['sous_cas']} {col['libelle']}, x = {N.metres(x)} m depuis l'appui A du sous-cas",
                     gab, T, r["support.dim.M_max"], "kN·m", 1, None))
     exq = r.exact_support["M_max_eq"]
     t = r.tableaux[exq["sous_cas"]]
@@ -429,12 +456,12 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
     # (la flexion de la poutre support suit le moment maximal publié, exact : ses lignes ne portent plus les cellules du
     #  classeur — C126, C128, C135, G161, G165, G166 — dont les valeurs, au pas du classeur, restent dans « classeur »)
     verifs = [
-        _verif("support.hauteur", "Hauteur de la poutre support", f"d = {d:g} mm", r["section.support.h_calc"], d, "mm",
+        _verif("support.hauteur", "Hauteur de la poutre support", f"d = {N.exacte(d)} mm", r["section.support.h_calc"], d, "mm",
                r["etat.support.hauteur"], None,
                [_h_calc("M_max", r["support.dim.M_max"], m, su["b"], r["section.support.h_calc"], None),
                 _fx("d", "h - c - De - Di/2", (("h", "h", su["h"] * 10), ("c", "enrobage", f["enrobage"]),
                                                ("De", "Ø_étrier", max(ee["d"], ec["d"])), ("Di", "Ø_inf", inf_max)),
-                    d, "mm", 0, "G126")], classeur=classeur("hauteur", "h_calc")),
+                    d, "mm", 0, "G126")], classeur=classeur("hauteur", "h_calc"), saisie="limite"),
         _verif("support.inf", "Armatures inférieures", _barres(su["inf"]), r["section.support.omega_inf"],
                r["section.support.omega_inf_choisie"], "mm²", r["etat.support.inf"], None,
                [_omega("Ω_inf", "M_max,éq", r["support.dim.M_max_eq"], m, "d", d, r["section.support.omega_inf"], None),
@@ -454,13 +481,13 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
                 _fx("pas calculé", "n*pi*(D/2)**2*sa*z/(V*1000*k/100)",
                     (("n", "n", ee["brins"]), ("D", "Ø", ee["d"]), ("sa", "σ_adm", m["sigma_adm"]),
                      ("z", "hauteur de l'étrier", r["section.support.hauteur_etrier_extremites"]), ("V", "V_max", V),
-                     ("k", "part de V (%)", k)), r["section.support.pas_extremites"], "mm", 0, "C145")]),
+                     ("k", "part de V (%)", k)), r["section.support.pas_extremites"], "mm", 0, "C145")], saisie="valeur"),
         _verif("support.etriers_centre", "Étriers en partie centrale", _cadres(ec), ec["pas"],
                r["section.support.pas_centre"], "mm", r["etat.support.etriers_centre"], "G168",
                [_fx("pas calculé", "n*pi*(D/2)**2*sa*(d - c)/(V*1000*k/100)",
                     (("n", "n", ec["brins"]), ("D", "Ø", ec["d"]), ("sa", "σ_adm", m["sigma_adm"]), ("d", "d", d),
                      ("c", "enrobage", f["enrobage"]), ("V", "V_central", Vc), ("k", "part de V (%)", k)),
-                    r["section.support.pas_centre"], "mm", 0, "C152")]),
+                    r["section.support.pas_centre"], "mm", 0, "C152")], saisie="valeur"),
     ]
     tau = _fx("τ", "V*k/100*1000/(0.75*b*d)", (("V", "V_max", V), ("k", "part de V (%)", k), ("b", "b", su["b"] * 10),
                                                ("d", "d", d)), r["section.support.tau"], "N/mm²", 2, "C142")
@@ -473,7 +500,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
               {"nom": "R_B respectif (autre poutre, même cas)", "valeur": r["support.dim.RB_resp"], "unite": "kN", "cellule": "C92"},
               {"nom": "R_B symétrique", "valeur": r["support.dim.RB_symm"], "unite": "kN", "cellule": "C93"}]
     support = {"cle": "support", "nom": "Poutre support châssis",
-               "piece": f"{su['b']:g} × {su['h']:g} cm, portée {r['geometrie.longueur_support']:g} cm",
+               "piece": f"{EC.saisie(su['b'])} × {EC.saisie(su['h'])} cm, portée {EC.saisie(r['geometrie.longueur_support'])} cm",
                "sollicitations": soll, "verifications": verifs, "informations": infos}
 
     # --- semelle sur pieux
@@ -487,7 +514,7 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
         _fx("P", "R", (("R", "R_A,max poutre support", r["support.dim.RA_max"]),), Pc, "kN", 1, "C104"),
         _fx("R_A (CAS A)", "P*(s/2)/(s - e) + pp*Ls/2", T, r["semelle.cas_A.RA"], "kN", 1, "C112"),
         _fx("R_B (CAS A)", "P*(s/2 - e)/(s - e) + pp*Ls/2", T, r["semelle.cas_A.RB"], "kN", 1, "C113"),
-        _fx(f"M_max (CAS A), t = {tt:.2f}".replace(".", ","), "RA*(b + t*c) - pp*(a + t*c)**2/2 - P*t**2*c/2",
+        _fx(f"M_max (CAS A), t = {EC.saisie(tt, 2, 2)}", "RA*(b + t*c) - pp*(a + t*c)**2/2 - P*t**2*c/2",
             (("RA", "R_A", r["semelle.cas_A.RA"]), ("b", "b_0", r["semelle.cas_A.feuille.b"]), ("t", "t", tt),
              ("c", "c", c), ("pp", "pp", pps), ("a", "a_0", r["semelle.cas_A.feuille.a"]), ("P", "P", Pc)),
             r["semelle.cas_A.M_max"], "kN·m", 1, None),
@@ -507,11 +534,11 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
     Ms, Vs = r["semelle.dim.M_max"], r["semelle.dim.V_max"]
     sinf_max = max(gp["d"] if gp["n"] > 0 else 0 for gp in sm["inf"])
     verifs_s = [
-        _verif("semelle.hauteur", "Hauteur de la semelle", f"d = {ds:g} mm", r["section.semelle.h_calc"], ds, "mm",
+        _verif("semelle.hauteur", "Hauteur de la semelle", f"d = {N.exacte(ds)} mm", r["section.semelle.h_calc"], ds, "mm",
                r["etat.semelle.hauteur"], "G197",
                [_h_calc("M_max", Ms, m, sm["b"], r["section.semelle.h_calc"], "C172"),
                 _fx("d", "h - c - De - Di/2", (("h", "h", sm["h"] * 10), ("c", "enrobage", f["enrobage"]),
-                                               ("De", "Ø_étrier", es["d"]), ("Di", "Ø_inf", sinf_max)), ds, "mm", 0, "G172")]),
+                                               ("De", "Ø_étrier", es["d"]), ("Di", "Ø_inf", sinf_max)), ds, "mm", 0, "G172")], saisie="limite"),
         _verif("semelle.inf", "Armatures inférieures", _barres(sm["inf"]), r["section.semelle.omega_inf"],
                r["section.semelle.omega_inf_choisie"], "mm²", r["etat.semelle.inf"], "G201",
                [_omega("Ω_inf", "M_max", Ms, m, "d", ds, r["section.semelle.omega_inf"], "C174"),
@@ -525,12 +552,12 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
                r["etat.semelle.etriers"], "G203",
                [_fx("pas calculé", "n*pi*(D/2)**2*sa*(d - c)/(V*1000)",
                     (("n", "n", es["brins"]), ("D", "Ø", es["d"]), ("sa", "σ_adm", m["sigma_adm"]), ("d", "d", ds),
-                     ("c", "enrobage", f["enrobage"]), ("V", "V_max", Vs)), r["section.semelle.pas"], "mm", 0, "C189")]),
+                     ("c", "enrobage", f["enrobage"]), ("V", "V_max", Vs)), r["section.semelle.pas"], "mm", 0, "C189")], saisie="valeur"),
     ]
     tau_s = _fx("τ", "V*1000/(0.75*b*d)", (("V", "V_max", Vs), ("b", "b", sm["b"] * 10), ("d", "d", ds)),
                 r["section.semelle.tau"], "N/mm²", 2, "C187")
     semelle = {"cle": "semelle", "nom": "Semelle sur pieux",
-               "piece": f"{sm['L']:g} × {sm['b']:g} × {sm['h']:g} cm, 2 pieux à {f['pieux']['entraxe']:g} cm",
+               "piece": f"{EC.saisie(sm['L'])} × {EC.saisie(sm['b'])} × {EC.saisie(sm['h'])} cm, 2 pieux à {EC.saisie(f['pieux']['entraxe'])} cm",
                "sollicitations": soll_s, "verifications": verifs_s,
                "informations": [{"nom": "τ cisaillement", "valeur": r["section.semelle.tau"], "unite": "N/mm²",
                                  "texte": r["section.semelle.tau_zone"], "zone": r["etat.semelle.tau_zone"],
@@ -540,16 +567,16 @@ def _semelles8(f: dict, r: K.Releve, m: dict) -> list:
                                 {"nom": "Réaction maximale d'un pieu R_max", "valeur": r["semelle.dim.R_max"], "unite": "kN",
                                  "texte": "calculée par le classeur, non utilisée ensuite", "cellule": "C119"}]}
     v_pieu = _verif(
-        "pieux", "Sollicitation d'un pieu", f"{f['pieux']['capacite']:g} T", r["pieux.sollicitation_T"],
+        "pieux", "Sollicitation d'un pieu", f"{EC.saisie(f['pieux']['capacite'])} T", r["pieux.sollicitation_T"],
         r["pieux.capacite_T"], "T", r["etat.pieux"], "G241",
         [_fx("sollicitation", "V/10", (("V", "V_max semelle", Vs),), r["pieux.sollicitation_T"], "T", 1, "C222")],
-        texte="OK si sollicitation × 1,10 < capacité ; LIMITE si × 1,05 < capacité")
+        texte="OK si sollicitation × 1,10 < capacité ; LIMITE si × 1,05 < capacité", saisie="limite")
     # la MAJORATION qui fait l'état (G241) : × 1,10 pour « OK », × 1,05 pour « LIMITE » et « PAS OK » — l'écran compare
     # la sollicitation majorée à la capacité, sinon « 63,8 ≤ 66,0 T » s'écrit à côté de « PAS OK » (audit FGE-07)
     k = K.MARGES_PIEU[0] if r["etat.pieux"] == K.OK else K.MARGES_PIEU[1]
     v_pieu["majoration"] = {"facteur": k, "valeur": r["pieux.sollicitation_T"] * k}
     pieux = {"cle": "pieux", "nom": "Capacité portante des pieux", "sollicitations": [], "informations": [],
-             "piece": f"{4 if f['cote_b'] == E.COTE_PAROI else 8} pieux Ø{f['pieux']['D']:g} cm",
+             "piece": f"{4 if f['cote_b'] == E.COTE_PAROI else 8} pieux Ø{EC.saisie(f['pieux']['D'])} cm",
              "verifications": [v_pieu]}
     oh = _fx("Ω_brins horizontaux", "pi*(D/2)**2*(Dp/s)",
              (("D", "Ø", es["d"]), ("Dp", "D", f["pieux"]["D"] * 10), ("s", "pas", es["pas"])),

@@ -230,7 +230,9 @@ def _controles(el: Dict, calc: Dict, s: Dict) -> Tuple[str, str]:
     dedans = all(ctl["plaques_dedans"])
     ligne("Appuis dans la dalle", "" if dedans else "une surface d'appui sort", dedans)
     if dedans:
-        ligne("Distance au bord", f"{C.fr(ctl['distance'], 2)}{N}m {'≥' if ctl['distance_ok'] else '&lt;'} {C.fr(g['dmin'], 2)}{N}m",
+        # (la distance, calculée, comparée au minimum SAISI : les décimales qui l'en départagent — jamais « 0,50 m < 0,50 m »)
+        ligne("Distance au bord", f"{C.ecart(ctl['distance'], g['dmin'], 2, 2)}{N}m {'≥' if ctl['distance_ok'] else '&lt;'} "
+                                  f"{C.saisie(g['dmin'], 2)}{N}m",
               ctl["distance_ok"], grave=False)
     if m["plots"]:
         ligne("Plots dans la dalle", "" if all(ctl["plots_dedans"]) else "un plot sort", all(ctl["plots_dedans"]))
@@ -314,7 +316,7 @@ def tableau_proposition(el: Dict, lignes: List[Dict], complet: bool = True) -> s
         if li["d"] is None:
             rows += (f'<tr class="non"><td>{C.fr(li["h"], 2)}</td><td colspan="3">ne tient pas jusqu\'à +{C.fr(PP.D_MAX, 0)}{N}m de chaque côté</td></tr>')
             continue
-        dims = (f"{C.fr(li['Lx'], 2)} × {C.fr(li['Ly'], 2)}" if li["Lx"] is not None else f"contour +{C.fr(li['d'], 2)}")
+        dims = (f"{C.fr(li['Lx'], 2)}{N}×{N}{C.fr(li['Ly'], 2)}" if li["Lx"] is not None else f"contour +{C.fr(li['d'], 2)}")
         retenu = abs(li["h"] - d["h"]) < 1e-9 and ((li["Lx"] is not None and d["forme"] == "rectangle" and abs(li["Lx"] - d["Lx"]) < 1e-6
                                                     and abs(li["Ly"] - d["Ly"]) < 1e-6)
                                                    or (li["sommets"] is not None and d["forme"] == "contour" and li["sommets"] == d["sommets"]))
@@ -382,7 +384,8 @@ def _carte_sol(el: Dict, calc: Dict, s: Dict) -> str:
         cls = "inc"
     else:
         signe = "≤" if s["taux"] <= 1 else "&gt;"
-        cmp_ = f"σ max{N}={N}{SS.sol(el, s['sigma'])} {signe} {SS.sol(el, lim)} · cas{N}{C.esc(s['cas'])} · k{N}={N}{_k(s['k'])}"
+        # (la limite SAISIE telle que saisie ; σ max, calculée, avec les décimales qui l'en départagent — K5.3c)
+        cmp_ = f"σ max{N}={N}{SS.sol_ecart(el, s['sigma'])} {signe} {SS.sol_saisie(el)} · cas{N}{C.esc(s['cas'])} · k{N}={N}{_k(s['k'])}"
         ligne = C.ligne_verif("Contrainte de contact", cmp_, C.pct(s["taux"]), C.niveau(s["taux"]), calcul="s0")
         cls = CLASSES[s["niveau"]]
     sm = V.sigma_moyen(m)
@@ -460,7 +463,7 @@ def _fenetre_k(el: Dict, calc: Dict, s: Dict) -> str:
         pire = r["cas"][V.premier_max([c["sigma_max"] for c in r["cas"]])]
         t = r["sigma_max"] / s["limite"]
         lignes.append({"nom": f"k = {_k(r['k'])}{N}MN/m³", "sous": "coché SCIA" if r["k"] in scia else "", "formule": f"cas {C.esc(pire['nom'])} · {_reactions(pire['R'])}{N}kN",
-                       "valeur": SS.sol(el, r["sigma_max"]), "limite": SS.sol(el, s["limite"]), "taux": C.pct(t), "niveau": C.niveau(t),
+                       "valeur": SS.sol_ecart(el, r["sigma_max"]), "limite": SS.sol_saisie(el), "taux": C.pct(t), "niveau": C.niveau(t),
                        "gov": r["k"] == s["k"]})
     detail = "".join(f'<div class="ck-g"><div class="ck-t">k = {_k(r["k"])}{N}MN/m³</div><div class="fx">tassement max <span class="eq">=</span>'
                      f'<span class="r">{C.fr(r["w_max"], 2)}{N}mm</span></div><div class="fx">surface décollée <span class="eq">=</span>'
@@ -478,10 +481,11 @@ def _fenetre_controles(el: Dict, calc: Dict, s: Dict) -> str:
     for i in range(4):
         bon = ctl["plaques_dedans"][i] and ctl["distances"][i] >= g["dmin"] - G.TOLERANCE
         lignes.append({"nom": f"P{i + 1}", "formule": "dans la dalle" if ctl["plaques_dedans"][i] else "hors de la dalle",
-                       "valeur": f"{C.fr(ctl['distances'][i], 3)}{N}m" if ctl["plaques_dedans"][i] else "—", "limite": f"{C.fr(g['dmin'], 2)}{N}m",
+                       "valeur": f"{C.ecart(ctl['distances'][i], g['dmin'], 3, 2)}{N}m" if ctl["plaques_dedans"][i] else "—",
+                       "limite": f"{C.saisie(g['dmin'], 2)}{N}m",
                        "niveau": "p" if bon else ("r" if not ctl["plaques_dedans"][i] else "f"), "etat_txt": "OK" if bon else "Non"})
     hyps = [f"Surface d'appui : <b>{C.esc(m['chassis']['dims'])}</b> · {C.fr(m['chassis']['aire'], 4)}{N}m²",
-            f"Distance mini plaque–bord : <b>{C.fr(g['dmin'], 2)}{N}m</b> — en dessous, l'export reste possible, avec un avertissement",
+            f"Distance mini plaque–bord : <b>{C.saisie(g['dmin'], 2)}{N}m</b> — en dessous, l'export reste possible, avec un avertissement",
             "Un bord sur un bord est admis, à 1 mm près"]
     return C.fenetre_calcul("s1", "Contrôles", "les surfaces d'appui et le bord de la dalle", hyps, lignes, "",
                             colonnes=("Pied", "Position", "Distance au bord", "Minimum", "État"))

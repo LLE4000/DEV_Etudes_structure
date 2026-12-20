@@ -307,8 +307,14 @@ def coupe(geo: Dict, i: int, d_utile=None, avec_cotes: bool = True, titre: str =
     y_fin = (yb + 0.9 * pl.F) if avec_cotes else (h + pl.F)
     rappel = C.rappel_jeu(geo.get("jeu_pose"), geo.get("arrondi"), "Lits dessinés") if avec_cotes else ""
     if rappel:                                 # (le jeu et l'arrondi : dans le calcul seulement, dit discrètement)
-        out.append(_txt(x_debut, y_fin + 0.5 * pl.F, _esc(rappel), pl.f * 0.8, "start", DOUX, 450))
-        y_fin += 1.3 * pl.F
+        # (lot DH, étape 4, K1.6 — décision du bureau du 19/12/2026) le rappel se REPLIE à la largeur du dessin
+        #  [x_debut, x_fin], par l'estimation de l'écran (C.largeur_ecran) : sur une seule ligne, il débordait du dessin
+        #  d'une poutre étroite (tests/test_saisies_beton.py : aucune ligne plus large que le dessin)
+        fs_r, y0 = pl.f * 0.8, y_fin + 0.5 * pl.F
+        lignes_r = C.replier(rappel, x_fin - x_debut, fs_r)
+        for k, ligne in enumerate(lignes_r):
+            out.append(_txt(x_debut, y0 + k * 1.25 * fs_r, _esc(ligne), fs_r, "start", DOUX, 450))
+        y_fin += 1.3 * pl.F + (len(lignes_r) - 1) * 1.25 * fs_r
     barres = ",".join(_f(x) for x in xs_inf1)
     corps = f'<g class="coupe" data-section="{i}" data-barres="{barres}" data-b="{_f(b)}">{"".join(out)}</g>'
     return {"svg": corps, "x0": x_debut, "x1": x_fin, "y0": y_top - 0.4 * pl.F, "y1": y_fin, "u": pl.u}

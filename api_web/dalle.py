@@ -46,7 +46,7 @@ Ce que le site fait de plus que les écrans Streamlit, sans changer un chiffre :
 """
 import copy
 import sys
-from typing import Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence
 
 from beton import position as P
 from beton import treillis as TR
@@ -64,6 +64,7 @@ from . import dessin_predalle as DP
 from . import etabli_compact as E
 from . import plaque_compact as PC
 from . import dalle_predalle as AP    # le type prédalle à l'affichage : la pose des couches, ses avertissements, ses textes
+from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 
 MODULE = "dalle"
 PAGE = "dalle"
@@ -96,7 +97,7 @@ def espacements_relus(x) -> List[int]:
     if x is None:
         return list(ESPACEMENTS)
     if (not isinstance(x, list) or not x or any(isinstance(v, bool) or not isinstance(v, int) or v not in ESPACEMENTS for v in x)):
-        raise ValueError(f"espacements admis : une liste non vide parmi {', '.join(map(str, ESPACEMENTS))} mm (reçu {x!r})")
+        raise ValueError(f"espacements admis : une liste non vide parmi {', '.join(map(str, ESPACEMENTS))} mm (reçu {RF.repete(x)})")
     return sorted(set(x))
 # les clés qu'une version d'avant du site écrivait sur chaque dalle et qui ne pilotent plus rien : relues sans effet,
 # jamais une raison de refuser la note — « empilement », l'option « nappes empilées » retirée le 09/11/2026 (décision de
@@ -188,7 +189,7 @@ def _site(d: Dict, verrou: bool = False, type_: str = "coulee") -> Dict:
     """Une dalle du site : la dalle du moteur de son type, normalisée, et ses clés propres au site — le verrou (lecture
     seule, comme le 🔒 de l'écran) et le type."""
     if type_ not in TYPES_TXT:
-        raise ValueError(f"type : « coulee » ou « predalle » attendu (reçu {type_!r})")
+        raise ValueError(f"type : « coulee » ou « predalle » attendu (reçu {RF.repete(type_)})")
     out = (EN_P if type_ == "predalle" else EN).normaliser(d)
     out["verrou"] = bool(verrou)
     out["type"] = type_
@@ -272,7 +273,7 @@ def normaliser(etat: Dict) -> Dict:
         if cle == "predalles" and t != "predalle":
             raise ValueError(f"prédalle n° {i + 1} : type « {t} » dans une note de prédalles (note abîmée)")
         if t not in TYPES_TXT:
-            raise ValueError(f"dalle n° {i + 1} : type « coulee » ou « predalle » attendu (reçu {t!r})")
+            raise ValueError(f"dalle n° {i + 1} : type « coulee » ou « predalle » attendu (reçu {RF.repete(t)})")
         try:
             src = _sans_site(d)
             if d_avant:                        # le jeu de pose du bureau (une note d'avant : 0 par défaut)
@@ -1093,6 +1094,12 @@ def deux_membres(a: float, b: float, unite: str, depasse: bool):
     return sa, sb, "≈"
 
 
+def _e(x: Optional[float]) -> str:
+    """Un EFFORT SAISI (M, V de la section) dans une formule : tel que saisi, sans séparateur de milliers comme les
+    autres valeurs de la ligne (``C.nb`` : « 15,125 × 10⁶ », jamais « 15,12 » — lot DH, étape 4, K5.3c)."""
+    return "—" if x is None else C.nb(x, 3)
+
+
 def _v(x: Optional[float]) -> str:
     """Une DONNÉE d'une formule écrite sans la dénaturer (12,96 reste 12,96 ; 0,1709 reste 0,1709) ; seules les
     grandeurs calculées longues sont arrondies."""
@@ -1234,8 +1241,13 @@ def _verdict(v: Dict, s: Dict) -> str:
 _cm = E.cm_calcule      # une longueur CALCULÉE en cm (y_G, d, axe) au plus au 1/100 : 3,5 ; 4,86 ; 3,8 (et non 3,7951)
 
 
-def _formule(f: Dict) -> Dict:
-    """Une formule du moteur → « symbole = expression = valeurs substituées = résultat »."""
+def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
+             effort_v: Optional[Callable[[Optional[float]], str]] = None) -> Dict:
+    """Une formule du moteur → « symbole = expression = valeurs substituées = résultat ». ``effort`` écrit les efforts M et
+    V de la section (``effort_v``, s'il est donné, écrit V) : tels que SAISIS au module Dalles (``_e``) ; le Générateur
+    SAF passe l'écriture de son en-tête de bande (``saf_armatures.effort`` : ses moments sont CALCULÉS, son V à d l'est
+    aussi, sauf lu dans SCIA) — une grandeur, une écriture dans la fenêtre (lot DH, étape 4 : K5.3c ne vaut que pour une
+    saisie)."""
     t = {x["symbole"]: x["valeur"] for x in f["termes"]}
     u = f["unite"]
     r = _n(f["resultat"], u) + (f" {u}" if u else "")
@@ -1255,7 +1267,7 @@ def _formule(f: Dict) -> Dict:
             r += f" · {AP.POSES_TXT[f['pose']]}"
     elif k == "hu_min":
         parts = (["h_u,min", "√(M·10⁶ / (α_b·b·μ)) / 10",
-                  f"√({_v(t['M'])} × 10⁶ / ({_v(t['alpha_b'])} × {_v(t['b'])} × {_v(t['mu'])})) / 10"] if t["M"] > 0
+                  f"√({effort(t['M'])} × 10⁶ / ({_v(t['alpha_b'])} × {_v(t['b'])} × {_v(t['mu'])})) / 10"] if t["M"] > 0
                  else ["h_u,min", "aucun moment appliqué"])
     elif k == "h_min":
         parts = ["h_min", "h_u,min + y_G", f"{_n(t['hu_min'], 'cm')} + {_cm(t['yG'])}"]
@@ -1274,7 +1286,7 @@ def _formule(f: Dict) -> Dict:
     elif k == "As":
         parts = ["A_s", "A_s/m · b / 100", f"{_n(t['As_pm'], 'mm²')} × {_v(t['b'])} / 100"]
     elif k == "As_req":
-        parts = (["A_s,req", "M·10⁶ / (f_yd·0,9·d)", f"{_v(t['M'])} × 10⁶ / ({_v(t['fyd'])} × 0,9 × {_v(t['d'] * 10)})"] if t["M"] > 0
+        parts = (["A_s,req", "M·10⁶ / (f_yd·0,9·d)", f"{effort(t['M'])} × 10⁶ / ({_v(t['fyd'])} × 0,9 × {_v(t['d'] * 10)})"] if t["M"] > 0
                  else ["A_s,req", "aucun moment sur cette face"])
     elif k == "As_min_ec":
         parts = ["A_s,min,EC", "0,26·f_ctm / f_yk·b·h", f"0,26 × {_v(t['fctm'])} / {_v(t['fyk'])} × {_v(t['b'])} × {_v(t['h'])}"]
@@ -1290,7 +1302,7 @@ def _formule(f: Dict) -> Dict:
     elif k == "As_max":
         parts = ["A_s,max", "0,04·b·h", f"0,04 × {_v(t['b'])} × {_v(t['h'])}"]
     elif k == "tau":
-        parts = ["τ", "V·10³ / (0,75·b·h)", f"{_v(t['V'])} × 10³ / (0,75 × {_v(t['b'])} × {_v(t['h'])})"]
+        parts = ["τ", "V·10³ / (0,75·b·h)", f"{(effort_v or effort)(t['V'])} × 10³ / (0,75 × {_v(t['b'])} × {_v(t['h'])})"]
     elif k == "tau_lim":
         parts = ["τ_adm,I", "0,016·f_ck,cube / 1,05", f"{C.nb(t['k'])} × {_v(t['fck_cube'])} / {C.nb(t['gamma'])}"]
     elif k == "lb_rqd":

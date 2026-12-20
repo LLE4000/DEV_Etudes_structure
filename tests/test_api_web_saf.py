@@ -240,7 +240,7 @@ def rapides():
     res_a = txt(r["resultat"])
     chk("la carte ARMATURES : les treillis choisis (« bas Ø12 e 15 · haut Ø12 e 15 »), pour chaque direction (« BX1 = BX2 ») la flexion (m, "
         "m_Rd du treillis, les renforts), la hauteur de béton (d_min ≤ d du moteur Dalles), l'effort tranchant (τ ≤ τ_adm,I) ; les zones rouges ; "
-        "« Écart module / SCIA : valeurs SCIA à saisir » ; sa fenêtre de calcul",
+        "« Écart calcul / SCIA : valeurs SCIA à saisir » ; sa fenêtre de calcul",
         "Treillis choisi bas Ø12 e 15 · haut Ø12 e 15" in res_a and "Flexion BX1 = BX2" in res_a and "Flexion BY1 = BY2" in res_a
         and re.search(r"Hauteur BX1 = BX2 \d+ % d min = [\d,]+ ≤ d = 43,0 cm", res_a) is not None
         and re.search(r"Effort tranchant BX1 = BX2 \d+ % τ = [\d,]+ ≤ τ adm,I = [\d,]+ N/mm² · V à d = 94,0 kN", res_a) is not None and "Zones rouges · bas" in res_a and "valeurs SCIA à saisir" in res_a
@@ -258,9 +258,11 @@ def rapides():
     tk, tm = txt(rk["resultat"]), txt(rm["resultat"])
     chk("U6 l'unité : dalle type, k = 10, maille 0,20 — 1,12 kg/cm² par défaut, 110,3 kPa, 0,110 MPa ; la carte (légende et valeur pointée), "
         "la carte SOL, le tableau par k, σ moyen et le champ de la limite changent ENSEMBLE, sans unité mélangée",
-        "σ max = 110,3 kPa > 49,0 kPa" in tk and "σ max kPa" in tk and "= 37,2 kPa" in tk and "kg/cm²" not in tk + rk["vues"][0]["svg"]
+        # (lot DH, étape 4, K5.3c — décision du bureau du 19/12/2026 : la limite est une SAISIE, écrite comme son champ la
+        #  montre, « 49,0333 » en kPa, « 0,049033 » en MPa — avant : « 49,0 », « 0,049 »)
+        "σ max = 110,3 kPa > 49,0333 kPa" in tk and "σ max kPa" in tk and "= 37,2 kPa" in tk and "kg/cm²" not in tk + rk["vues"][0]["svg"]
         and "σ max 110,3 kPa" in rk["vues"][0]["svg"] and "σ (kPa)" in rk["vues"][0]["svg"]
-        and "σ max = 0,110 MPa > 0,049 MPa" in tm and "MPa" in rm["vues"][0]["svg"] and "kg/cm²" not in tm
+        and "σ max = 0,110 MPa > 0,049033 MPa" in tm and "MPa" in rm["vues"][0]["svg"] and "kg/cm²" not in tm
         # (lot DH, K5.1) le champ montre la limite convertie telle que le module l'arrondit à la source (nd + 3 décimales) :
         # « 49,033 » → « 49,0333 » (``dec`` ne la coupe plus à trois)
         and re.search(r'data-chemin="limite"[^>]*value="49,0333"', rk["donnees"]) is not None
@@ -572,10 +574,10 @@ def lot5():
     rh = mod(rsc["etat"], ["dalle", "h"], "0.45")
     rb = mod(rh["etat"], ["scia", "bx_m"], "80")
     rtr = mod(rs["etat"], ["armatures", "inf", "x", "e"], "100")
-    chk("revue · SCIA tapé puis h changé : la carte ARMATURES dit « Écart module / SCIA · à ressaisir · valeurs SCIA d'un autre modèle : non "
+    chk("revue · SCIA tapé puis h changé : la carte ARMATURES dit « Écart calcul / SCIA · à ressaisir · valeurs SCIA d'un autre modèle : non "
         "utilisées » et le message du moteur ; l'étape 4 se décoche ; retaper une valeur efface les autres (« Valeurs SCIA de l'ancien modèle "
         "effacées : ressaisir les autres ») ; changer un treillis après l'export garde l'étape « SAF » (le SAF n'écrit pas les treillis)",
-        "Écart module / SCIA à ressaisir valeurs SCIA d'un autre modèle : non utilisées" in txt(rh["resultat"])
+        "Écart calcul / SCIA à ressaisir valeurs SCIA d'un autre modèle : non utilisées" in txt(rh["resultat"])
         and SCM.PERIME in txt(rh["resultat"]).replace("&gt;", ">") and [c for _, c in _etapes(rh)][3] is False
         and rb["message"] == "Valeurs SCIA de l'ancien modèle effacées : ressaisir les autres"
         and (f0(rb)["scia"]["bx_m"], f0(rb)["scia"]["bx_v"], f0(rb)["scia"]["mx"]) == (80.0, None, None)
@@ -627,7 +629,7 @@ def lot5():
     champs = dict(re.findall(r'<input data-chemin="(scia/[a-z_/0-9]+)"[^>]*placeholder="([^"]*)"', r["donnees"]))
     bx = [b for b in ef["bandes"] if b["nom"].startswith("BX")]
     chk("E1 le tableau SCIA (bloc 3), dalle type : la case « x = y » cochée d'office (dalle et châssis carrés, centrés) et TROIS champs — M+ le "
-        "plus fort des bandes, V à d le plus fort, m le plus négatif de la carte — avec en GRIS la valeur du module (T14 : 71,6 kN·m ; 94,0 kN ; "
+        "plus fort des bandes, V à d le plus fort, m le plus négatif de la carte — avec en GRIS la valeur calculée (T14 : 71,6 kN·m ; 94,0 kN ; "
         "−140,8 kN·m/m) ; σ max de chaque k coché, en gris aussi ; décochée : six champs",
         'data-chemin="scia/sym" data-sorte="case" checked' in r["donnees"]
         and list(champs) == ["scia/bx_m", "scia/bx_v", "scia/mx", "scia/sigma/2", "scia/sigma/5", "scia/sigma/10"]
@@ -642,7 +644,7 @@ def lot5():
         "moments du module (r = 1) ; la carte dit « valeurs SCIA à saisir »",
         f0(r2)["scia"]["bx_m"] == 80.0 and f0(r3)["scia"]["bx_m"] is None
         and M.armatures(PR.lire(f0(r3)), calc)["echelle"] == {"inf_x": 1.0, "inf_y": 1.0, "sup_x": 1.0, "sup_y": 1.0}
-        and "Écart module / SCIA à saisir valeurs SCIA à saisir" in txt(r3["resultat"])
+        and "Écart calcul / SCIA à saisir valeurs SCIA à saisir" in txt(r3["resultat"])
         and re.search(r'data-chemin="scia/bx_m"[^>]*value=""', r3["donnees"]) is not None, f0(r3)["scia"])
     d107 = mod(mod(type_, ["dalle", "Lx"], "10,7")["etat"], ["dalle", "Ly"], "10,7")["etat"]
     el7 = PR.lire(f0(q(action="calculer", etat=d107)))
@@ -651,11 +653,11 @@ def lot5():
     r7 = mod(d107, ["scia", "bx_m"], repr(round(m7["bx_m"] * 1.10, 6)))
     fer7 = M.armatures(PR.lire(f0(r7)), calc7)
     r8 = mod(d107, ["scia", "bx_m"], repr(round(m7["bx_m"] * 1.30, 6)))
-    chk("E3 / E4 dalle 10,70 × 10,70 sans plot : taper en bas 1,10 × la valeur grise donne r = 1,10 — « Écart module / SCIA concordent M+ r = "
+    chk("E3 / E4 dalle 10,70 × 10,70 sans plot : taper en bas 1,10 × la valeur grise donne r = 1,10 — « Écart calcul / SCIA concordent M+ r = "
         "1,10 », l'échelle des moments du bas en x et en y (x = y) ; 1,30 × : une pastille ORANGE avec l'écart en % (« 30,0 % »)",
         abs(fer7["echelle"]["inf_x"] - 1.10) < 1e-6 and abs(fer7["echelle"]["inf_y"] - 1.10) < 1e-4 and fer7["echelle"]["sup_x"] == 1.0
-        and "Écart module / SCIA concordent M+ r = 1,10" in txt(r7["resultat"])
-        and re.search(r'<b>Écart module / SCIA</b>.*?<span class="et-mot v">30,0 %</span>', r8["resultat"], re.S) is not None
+        and "Écart calcul / SCIA concordent M+ r = 1,10" in txt(r7["resultat"])
+        and re.search(r'<b>Écart calcul / SCIA</b>.*?<span class="et-mot v">30,0 %</span>', r8["resultat"], re.S) is not None
         and "M+ r = 1,30" in txt(r8["resultat"]), (fer7["echelle"], txt(r8["resultat"])[txt(r8["resultat"]).find("Écart"):][:120]))
     # (le contrôle des modules l'a trouvé : la case « x = y » réécrite avec la valeur qu'elle montre changeait la note ; le
     # bouton « Tout le calcul » de la carte CONTRÔLES ouvrait la fenêtre des positions — absente de la note neuve)

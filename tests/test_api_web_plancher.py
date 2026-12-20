@@ -186,9 +186,14 @@ else:
 e = W.exemple("hourdis")
 c = cas(e)
 mod(e, ["charges", 1, "a"], "200")
-mod(e, ["charges", 0, "x"], "3,6004")
-chk("semelle saisie en mm, gardée en m ; positions au mm (3 décimales, comme le plan de l'écran d'origine)",
-    c["charges"][1]["a"] == 0.2 and c["charges"][0]["x"] == 3.6)
+# (lot DH, étape 4, R8 — le harnais SUIT : une position se saisit au millimètre ; au-delà, elle est REFUSÉE avec son
+#  message et la note reste intacte — avant, « 3,6004 » était arrondi en silence à 3,600. Une saisie refusée rend la
+#  note d'avant : le cas se relit.)
+m_x = mod(e, ["charges", 0, "x"], "3,6004")
+c = cas(e)
+chk("semelle saisie en mm, gardée en m ; une position au-delà du millimètre est refusée avec son message (« 3,6004 » : "
+    "avant arrondie en silence), la note intacte",
+    c["charges"][1]["a"] == 0.2 and c["charges"][0]["x"] == 3.6 and "au millimètre près" in (m_x or ""), m_x)
 n = len(c["charges"])
 mod(e, ["charges", "+"], "lineaire")
 mod(e, ["charges", 0, "dupliquer"], "1")

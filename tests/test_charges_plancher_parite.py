@@ -325,6 +325,45 @@ rng = random.Random(20261107)
 CAS = notes_choisies() + [(f"hasard n° {i + 1}", note_au_hasard(rng)) for i in range(120)]
 
 
+# ------------------------------------------------------------------ l'écriture des nombres : un écart nommé
+# ÉCART NOMMÉ (lot DH, étape 4, reliquats 15, 16 et 38 ; décision du bureau du 19/12/2026, docs/plancher/CHARGES_PLANCHER.md
+# § 12) : le site écrit ses nombres par l'écrivain partagé (``operations.fmt`` = ``ecriture.resultat`` : les milliers à
+# l'espace fine, le signe « − », un demi arrondi vers l'extérieur, un zéro sans signe) et une dimension d'un tenant
+# (insécables autour de « × » et devant son unité) ; l'écran d'origine, qui n'est pas modifié, écrit par ``_fmt``
+# (espace ordinaire, trait d'union, demi au pair, « -0,00 ») et à l'espace ordinaire. L'écran est donc REJOUÉ avec
+# l'écrivain du site à la place de ``_fmt``, et un texte du site se compare au sien, ses insécables ramenées à l'espace
+# ordinaire : ces deux substitutions, et elles seules — tout autre écart (gabarit, valeur, composition) rougit comme avant.
+A_L_ECRAN = str.maketrans({"\u00a0": " ", "\u202f": " ", "\u2212": "-"})
+FMT_ECRAN = CP._fmt                     # l'écrivain de l'écran d'origine, gardé pour le témoin de l'écart
+
+
+def a_l_ecran(s: str) -> str:
+    """Le texte du site écrit avec les blancs et le tiret de l'écran d'origine (l'écart nommé ci-dessus, rien d'autre)."""
+    return s.translate(A_L_ECRAN)
+
+
+def prop_a_l_ecran(p: dict) -> dict:
+    """Une proposition du site, son texte écrit avec les blancs de l'écran d'origine (l'écart nommé)."""
+    return {**p, "texte": a_l_ecran(p["texte"])} if "texte" in p else p
+
+
+def fmt_du_site(x, nd=2) -> str:
+    """L'écrivain du site, mis à la place de ``_fmt`` dans l'écran rejoué (blancs et tiret de l'écran)."""
+    return a_l_ecran(OP.fmt(x, nd))
+
+
+_h = ET.cas_actif(W.exemple("hourdis"))
+chk("écart nommé, ce qu'il couvre et rien de plus : « n × b m » d'un tenant au site, à l'espace ordinaire à l'écran ; "
+    "« −1 234,50 » / « -1 234,50 » ; un demi vers l'extérieur (172,5 → « 173 ») / au pair (« 172 ») ; « 0,00 » / « -0,00 »",
+    "\u00a0×\u00a0" in OP.resume_plancher(_h) and "\u00a0m · " in OP.resume_plancher(_h)
+    and a_l_ecran(OP.resume_plancher(_h)) == CP._resume_plancher(_h, None)
+    and OP.fmt(-1234.5) == "\u22121\u202f234,50" and fmt_du_site(-1234.5) == FMT_ECRAN(-1234.5) == "-1 234,50"
+    and (OP.fmt(172.5, 0), FMT_ECRAN(172.5, 0)) == ("173", "172") and (OP.fmt(-0.0), FMT_ECRAN(-0.0)) == ("0,00", "-0,00")
+    and all(fmt_du_site(x, nd) == FMT_ECRAN(x, nd) for x in (0.0, 1.0, 7.2, 12.34, 1234.567, -3.25, 1e6) for nd in (0, 2)),
+    (OP.resume_plancher(_h), CP._resume_plancher(_h, None), OP.fmt(172.5, 0), OP.fmt(-0.0)))
+CP._fmt = fmt_du_site
+
+
 # ------------------------------------------------------------------ 1. le calcul, au bit près
 print("\n=== 1. Le calcul : l'écran Streamlit exécuté, son moteur relevé, comparé au site au bit près ===")
 stats = {"calc": 0, "refus": 0, "plante": 0, "nok": 0, "ok": 0, "hourdis": 0, "dalle": 0, "predalle": 0, "plateau": 0, "filiere": 0,
@@ -399,9 +438,9 @@ for nom, etat in CAS:
     plancher, _, _, _, index = ET.construire(etat, cas)
     # résumé de l'étape Plancher et total de l'étape Charges, en texte ET au bit près (format remplacé par repr)
     cap = textes(f, "caption")
-    if OP.resume_plancher(cas) not in cap:
+    if a_l_ecran(OP.resume_plancher(cas)) not in cap:
         mauvais["resume"].append(nom)
-    if f"{len(cas['charges'])} objet(s) · {OP.fmt(OP.total_charges(cas), 0)} kN au total" not in cap:
+    if f"{len(cas['charges'])} objet(s) · {a_l_ecran(OP.fmt(OP.total_charges(cas), 0))} kN au total" not in cap:
         mauvais["total"].append(nom)
     # les barres de la carte Résultat et le compte des lignes non vérifiées
     carte = next((b for b in textes(f, "markdown") if '<div class="chp-res">' in b), "")
@@ -437,7 +476,7 @@ for nom, etat in CAS:
             b = OP.balayage(etat, cas, res, engins[0])
             if js(b["balayage"]) != js(vus3["balayer"][0]):
                 mauvais["balayage"].append(nom)
-            if OP.legende_balayage(b["balayage"]) not in textes(f3, "caption"):
+            if a_l_ecran(OP.legende_balayage(b["balayage"])) not in textes(f3, "caption"):
                 mauvais["texte_bal"].append(nom)
 for k, lst in mauvais.items():
     chk(f"composé par l'écran = operations.py : {k} ({len(lst)} écart(s))", not lst, lst[:2])
@@ -466,7 +505,7 @@ for nom, etat in CAS:
     n_prop += 1
     n_trouve += bool(p_site.get("trouve"))
     PROP_ECRAN[nom] = s[CP.P + "proposition"]
-    if js(s[CP.P + "proposition"]) != js(p_site):
+    if js(s[CP.P + "proposition"]) != js(prop_a_l_ecran(p_site)):
         props.append(nom)
         continue
     if "exception" in p_site:
@@ -667,7 +706,8 @@ def parite(op) -> bool:
         res = vus["verifier"][0]
         plancher, _, _, _, index = ET.construire(etat, cas)
         cap = textes(f, "caption")
-        if op.resume_plancher(cas) not in cap or f"{len(cas['charges'])} objet(s) · {op.fmt(op.total_charges(cas), 0)} kN au total" not in cap:
+        if (a_l_ecran(op.resume_plancher(cas)) not in cap
+                or f"{len(cas['charges'])} objet(s) · {a_l_ecran(op.fmt(op.total_charges(cas), 0))} kN au total" not in cap):
             return False
         carte = next((b for b in textes(f, "markdown") if '<div class="chp-res">' in b), "")
         if [(lab, int(p)) for lab, p in RE_BARRE.findall(carte)] != [(lab, int(f"{t * 100:.0f}")) for _, lab, t in op.barres(res)]:
@@ -684,7 +724,7 @@ def parite(op) -> bool:
         res = memo[nom][1]["verifier"][0]
         plancher, _, _, _, index = ET.construire(etat, cas)
         try:
-            if js(PROP_ECRAN[nom]) != js(op.proposer_filiere(etat, copy.deepcopy(cas), res, plancher, index)):
+            if js(PROP_ECRAN[nom]) != js(prop_a_l_ecran(op.proposer_filiere(etat, copy.deepcopy(cas), res, plancher, index))):
                 return False
         except Exception:  # noqa: BLE001
             return False

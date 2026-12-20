@@ -408,7 +408,10 @@ for type_, DDm, MO in (("coulee", DD, MO_D), ("predalle", DP, MO_P)):
         and g1["d_inf_x"] < r0["sections"][0]["grandeurs"]["d_inf_x"], re.findall(r"d = [\d ,]+", sv1))
     chk(f"{type_} : le jeu de pose est rappelé sous la légende, discrètement : « Barres dessinées à leur position réelle · le calcul "
         "ajoute un jeu de pose de 10 mm et l'arrondi au 5 mm »",
-        "Barres dessinées à leur position réelle · le calcul ajoute un jeu de pose de 10 mm et l'arrondi au 5 mm" in html.unescape(sv1))
+        # (lot DH, étape 4, K1.6 : l'insécable entre le nombre et son unité, et devant « · » ; replié à la largeur de la vue,
+        #  le rappel est recomposé de ses lignes)
+        "Barres dessinées à leur position réelle\u00a0· le calcul ajoute un jeu de pose de 10\u00a0mm et l'arrondi au 5\u00a0mm"
+        in " ".join(re.findall(r'fill="[^"]*"[^>]*>([^<]*)</text>', html.unescape(sv1))))
     # (une prédalle a aussi, depuis le lot 5, la barre de couture du dessin du joint : s0.joint-0)
     chk(f"{type_} : les pièces cliquables gardent leurs clés (s0.<face>-<j>, s0.beton{', s0.joint-0' if type_ == 'predalle' else ''})",
         {k for k in re.findall(r'data-sel="([^"]+)"', sv1)} == {f"s0.{f}-{j}" for f in EN_D.FACES for j in range(len(r1["sections"][0]["faces"][f]["couches"]))}

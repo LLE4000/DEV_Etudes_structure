@@ -332,21 +332,21 @@ def joindre(v_pdf: Dict, rs: Dict, R: Dict) -> None:
     ok_h = g["etat_hauteur_joint"] == MO.OK
     if not ok_h:
         verdicts.append(dict(etat="ko", texte=ND._unites_insecables(
-            f"Épaisseur de la dalle : {fn(g['h'], 0)} cm < hauteur minimale au joint : {fn(g['h_min_joint'], 1)} cm")))
+            f"Épaisseur de la dalle : {ND.saisie(g['h'])} cm < hauteur minimale au joint : {fn(g['h_min_joint'], 1)} cm")))
     M = g["M_joint"]
     # (un sous-titre, la ligne des barres — « p », repliée s'il le faut —, les formules, enfin le verdict du joint : le
     #  gabarit dessine le verdict k là où il trouve (« k », k))
     items = [("s", "Au joint des prédalles"),
              ("p", f"Barres de couture {j['geometrie']['libelle']} sur la prédalle, 2 × {fn(lg['cote'], 0)} cm : "
-                   f"d = {fn(g['h'], 0)} − {fn(j['yG'], 1)} = {fn(j['d'], 1)} cm"),
-             ("f", "", rf"A_{{s,req}} = \frac{{{ND.sci(M * 1e6)}}}{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(j['d'] * 10, 0)}}}"
+                   f"d = {ND.saisie_f(g['h'])} − {fn(j['yG'], 1)} = {fn(j['d'], 1)} cm"),
+             ("f", "", rf"A_{{s,req}} = \frac{{{ND.sci_saisie(M * 1e6)}}}{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(j['d'] * 10, 0)}}}"
                        rf" = \res{{{fn(j['As_req'], 0)} \u{{mm}}^{{2}}}}")]
     if j["As_min"] > j["As_req"]:
         items.append(("f", "", rf"A_{{s,min}} = \res{{{fn(j['As_min'], 0)} \u{{mm}}^{{2}}}}"))
     hv = next(x for x in rs["verifications"] if x["cle"] == "hauteur")
     if hv.get("face") == "joint" or not ok_h:
         items.append(("f", "", rf"h_{{u,min}} + d_{{1}} = {fn(g['hu_min_joint'], 1)} + {fn(g['yG_joint'], 1)}"
-                               rf" = \res{{{fn(g['h_min_joint'], 1)} \u{{cm}}}} {r'\le' if ok_h else '>'} h = {fn(g['h'], 0)} \u{{cm}}"))
+                               rf" = \res{{{fn(g['h_min_joint'], 1)} \u{{cm}}}} {r'\le' if ok_h else '>'} h = {ND.saisie_f(g['h'])} \u{{cm}}"))
     n0 = len(v_pdf["verdicts"])
     v_pdf["items"] = list(v_pdf["items"]) + items + [("k", n0 + k) for k in range(len(verdicts))]
     v_pdf["verdicts"] = list(v_pdf["verdicts"]) + verdicts
@@ -367,7 +367,7 @@ def hauteur_joint(sec: Dict, rs: Dict) -> None:
     # (les mots du verdict du joint, ``joindre`` — COURT : une ligne, comme celui qu'il remplace ; MESURÉ le 28/11/2026,
     #  « … au joint X : 21,0 cm (bloc 3) » passait sur deux lignes et la planche de l'exemple du lot 5 sur deux pages)
     sec["verifs"][0]["verdicts"] = [dict(etat="ok" if ok else "ko", texte=ND._unites_insecables(
-        f"Épaisseur de la dalle : {ND.fn(g['h'], 0)} cm {'≥' if ok else '<'} hauteur minimale au joint : "
+        f"Épaisseur de la dalle : {ND.saisie(g['h'])} cm {'≥' if ok else '<'} hauteur minimale au joint : "
         f"{ND.fn(g['h_min_joint'], 1)} cm"))]
 
 

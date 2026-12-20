@@ -33,6 +33,11 @@ from . import coupe_ba as CB
 from . import etabli_compact as E
 from . import fiches as FI
 
+# (lot DH, étape 4, K2.6 / reliquat 41 — décision du bureau du 19/12/2026) la référence de la méthode, telle que l'écran la
+# dit : la méthode du bureau, reprise de l'écran des poutres validé — sans chemin de fichier ni numéro de version interne
+# (« modules/poutre.py v2.40 (APP_VERSION 1.2.41) » reste la référence du moteur, ``MO.REFERENCE``, dans ses sorties)
+REFERENCE_ECRAN = "calcul des poutres en béton armé du bureau, repris tel quel"
+
 MODULE = "poutre"
 PAGE = "poutre"
 # un nom de poutre ou de section : NOM_MAX caractères au plus (il titre la note, les coupes, la fenêtre de calcul) — la
@@ -831,7 +836,7 @@ def _options(p: Dict) -> str:
               f'sous le minimum de l\'EC2 8.2(2) ({_mm(smin16)}{C.NBSP}mm) — non conforme. Porter ce jeu à '
               f'{C.nb(smin16 / 10.0)}{C.NBSP}cm, ou imposer l\'entraxe vertical des lits.</div>'
               if libre16 < smin16 - 1e-9 else "")
-    return (E.ligne_methode(MO.REFERENCE)          # (la ligne des dalles : la référence du moteur au survol, E15)
+    return (E.ligne_methode(REFERENCE_ECRAN)          # (la ligne des dalles : la référence du moteur au survol, E15)
             + C.ligne2(("Jeu de pose", C.num(["jeu_premier_lit"], p.get("jeu_premier_lit"), "cm"),
                         "La tolérance de pose des barres : le calcul compte chaque lit plus loin du parement que dessiné, "
                         "de ce jeu (« 3 + 1 + 0,8 + 1 (jeu) = 5,8 → 6,0 cm »). Le dessin les montre à leur position réelle."),
@@ -923,6 +928,12 @@ def _n(x: Optional[float], unite: str = "") -> str:
     return C.fr(x, nd)
 
 
+def _e(x: Optional[float]) -> str:
+    """Un EFFORT SAISI (M, V de la section) dans une formule : tel que saisi, sans séparateur de milliers comme les
+    autres valeurs de la ligne (``C.nb`` : « 120,125 × 10⁶ », jamais « 120,1 » — lot DH, étape 4, K5.3c)."""
+    return "—" if x is None else C.nb(x, 3)
+
+
 def _v(x: Optional[float]) -> str:
     """Une DONNÉE d'une formule (effort, dimension, coefficient) écrite sans la dénaturer : 12,96 reste 12,96,
     0,1709 reste 0,1709, 200 reste 200 ; seules les grandeurs calculées longues (f_yd = 333,33…) sont arrondies."""
@@ -948,12 +959,12 @@ def _formule(f: Dict) -> Dict:
     if k == "d":
         parts = ["d", "h − y_G", f"{_v(t['h'])} − {_v(t['yG'])}"]
     elif k == "hu_min":
-        parts = ["h_u,min", "√(M·10⁶ / (α_b·b·μ)) / 10", f"√({_v(t['M'])} × 10⁶ / ({_v(t['alpha_b'])} × {_v(t['b'])} × {_v(t['mu'])})) / 10"]
+        parts = ["h_u,min", "√(M·10⁶ / (α_b·b·μ)) / 10", f"√({_e(t['M'])} × 10⁶ / ({_v(t['alpha_b'])} × {_v(t['b'])} × {_v(t['mu'])})) / 10"]
     elif k == "h_min":
         # (écrite comme la ligne du résultat et comme la dalle : « 38,8 + 6 », E15)
         parts = ["h_min", "h_u,min + y_G", f"{_n(t['hu_min'], 'cm')} + {E.cm_calcule(t['yG'])}"]
     elif k == "As_req":
-        parts = ["A_s,req", "M·10⁶ / (f_yd·0,9·d)", f"{_v(t['M'])} × 10⁶ / ({_v(t['fyd'])} × 0,9 × {_v(t['d'] * 10)})"]
+        parts = ["A_s,req", "M·10⁶ / (f_yd·0,9·d)", f"{_e(t['M'])} × 10⁶ / ({_v(t['fyd'])} × 0,9 × {_v(t['d'] * 10)})"]
     elif k == "As_min_ec":
         parts = ["A_s,min,EC", "0,26·f_ctm / f_yk·b·h", f"0,26 × {_v(t['fctm'])} / {_v(t['fyk'])} × {_v(t['b'])} × {_v(t['h'])}"]
     elif k == "As_min_plancher":
@@ -968,11 +979,11 @@ def _formule(f: Dict) -> Dict:
     elif k == "As_max":
         parts = ["A_s,max", "0,04·b·h", f"0,04 × {_v(t['b'])} × {_v(t['h'])}"]
     elif k == "tau":
-        parts = ["τ", "V·10³ / (0,75·b·h)", f"{_v(t['V'])} × 10³ / (0,75 × {_v(t['b'])} × {_v(t['h'])})"]
+        parts = ["τ", "V·10³ / (0,75·b·h)", f"{_e(t['V'])} × 10³ / (0,75 × {_v(t['b'])} × {_v(t['h'])})"]
     elif k == "tau_lim":
         parts = ["τ_adm", "k·f_ck,cube / 1,05", f"{C.nb(t['k'])} × {_v(t['fck_cube'])} / 1,05"]
     elif k == "s_th":
-        parts = ["s_th", "A_st·f_yd·d / (V·10³)", f"{_v(t['Ast'])} × {_v(t['fyd'])} × {_v(t['d'])} / ({_v(t['V'])} × 10³)"]
+        parts = ["s_th", "A_st·f_yd·d / (V·10³)", f"{_v(t['Ast'])} × {_v(t['fyd'])} × {_v(t['d'])} / ({_e(t['V'])} × 10³)"]
     elif k == "s_max":
         parts = ["s_max", "min(0,75·d ; 30 cm)", f"min(0,75 × {_v(t['d'])} ; {_v(t['plafond'])})"]
     elif k == "s_lim":
@@ -1088,8 +1099,8 @@ def _efforts_txt(s: Dict) -> str:
 
 def _efforts_plat(s: Dict) -> str:
     """Les efforts en texte simple (le titre d'une coupe de la vue « Toutes »)."""
-    return " · ".join(x for x in (f"Minf {C.fr(s['M_inf'], 1)} kN·m" if s["M_inf"] else "",
-                                  f"Msup {C.fr(s['M_sup'], 1)} kN·m" if s["M_sup"] else "", f"V {C.fr(s['V'], 1)} kN") if x)
+    return " · ".join(x for x in (f"Minf {C.saisie(s['M_inf'], 1)} kN·m" if s["M_inf"] else "",
+                                  f"Msup {C.saisie(s['M_sup'], 1)} kN·m" if s["M_sup"] else "", f"V {C.saisie(s['V'], 1)} kN") if x)
 
 
 def _resume_etriers(geo: Dict) -> str:
@@ -1110,8 +1121,10 @@ def _resume_etriers(geo: Dict) -> str:
 def _entete(p: Dict, titre: str, lignes: List[str], efforts: Optional[Dict]) -> str:
     """L'en-tête technique d'une vue (api_web/etabli_compact.py) : deux lignes (la section et ses matériaux ; les
     étriers) et, à droite, la bande compacte des efforts — une fois, sans couleur d'alerte."""
-    bande = None if efforts is None else [("M", "inf", efforts["M_inf"], "kN·m"), ("M", "sup", efforts["M_sup"], "kN·m"),
-                                          ("V", "", efforts["V"], "kN")]
+    # (les efforts sont des SAISIES : écrits tels que saisis — « 120,125 », jamais « 120,1 » ; la bande les pose tels
+    #  quels, api_web/etabli_compact._valeur_bande ; lot DH, étape 4, K5.3c)
+    bande = None if efforts is None else [("M", "inf", C.saisie(efforts["M_inf"], 1), "kN·m"),
+                                          ("M", "sup", C.saisie(efforts["M_sup"], 1), "kN·m"), ("V", "", C.saisie(efforts["V"], 1), "kN")]
     return E.entete(titre, f'{C.nb(p["b"])} × {C.nb(p["h"])} cm · {C.esc(p["beton"])} · B{p["fyk"]}', lignes, bande)
 
 
@@ -1224,7 +1237,7 @@ def _hyps(p: Dict, r: Dict) -> List[str]:
 
 def _pied(critere: str) -> str:
     return (f'<div class="ck-crit"><span><b>Critère</b> {critere}</span>'
-            f'<span><b>Référence</b> méthode du bureau — {C.esc(MO.REFERENCE)}</span></div>')
+            f'<span><b>Référence</b> méthode du bureau — {REFERENCE_ECRAN}</span></div>')
 
 
 # les groupes de la liste de contrôle, dans l'ordre où on les traite : ce qui demande une action d'abord
@@ -1338,7 +1351,7 @@ def _dispositions(i: int, s: Dict) -> str:
 COLONNES_TA = ("Armature", "Longueur d'une pièce", "Masse au mètre", "Longueur au mètre", "Part")
 COLONNES_TA_POUTRE = ("Section", "Acier · béton", "Masse", "Longueur", "Taux")
 NON_COMPTE_TA = ("Ratio d'avant-métré, au mètre courant : les ancrages, les recouvrements, les arrêts de barres et les abouts "
-                 "ne sont pas détaillés — la majoration les couvre forfaitairement. Le module « Taux d'armature » les détaille.")
+                 "ne sont pas détaillés — la majoration les couvre forfaitairement. La page « Taux d'armature » les détaille.")
 
 
 def _ta_hyps(ta: Dict) -> List[str]:
@@ -1386,12 +1399,12 @@ def _ta_detail_section(sec: Dict) -> str:
 
 def _ta_pied() -> str:
     return (f'<div class="ck-crit"><span><b>Ce qui n\'est pas compté</b> {C.esc(NON_COMPTE_TA)}</span>'
-            f'<span><b>Référence</b> option « Taux d\'armature » de l\'écran des poutres — {C.esc(MO.REFERENCE)}</span></div>')
+            f'<span><b>Référence</b> option « Taux d\'armature » de l\'écran des poutres — {REFERENCE_ECRAN}</span></div>')
 
 
 def _ta_section(i: int, sec: Dict, nom_p: str) -> tuple:
     """La ligne « Taux d'armature » du bloc d'une section, et sa fenêtre de calcul. Rend (html, volet)."""
-    lg = f" · sur {C.fr(sec['longueur'], 2)}{C.NBSP}m" if sec.get("longueur") else ""
+    lg = f" · sur {C.saisie(sec['longueur'], 2)}{C.NBSP}m" if sec.get("longueur") else ""
     # court : la colonne des résultats fait 316 px (« … · 180 l/m de béton · sur 4,00 m » y était coupé) ; le volume de
     # béton au mètre est dans la fenêtre de calcul
     cmp_ = (f"{C.fr(sec['masse'], 2)}{C.NBSP}kg/m d'acier · + {C.nb(sec['majoration'])}{C.NBSP}%{lg}")
@@ -1414,17 +1427,17 @@ def _ta_volets(ta: Dict, p: Dict, nom_p: str) -> str:
         lignes.append({"nom": f"Section {C.esc(sec['nom'])}", "sous": "" if a_lg else "sans longueur : non comptée",
                        "formule": f"{C.fr(sec['masse_majoree'], 2)}{C.NBSP}kg/m · {C.fr(sec['volume'], 4)}{C.NBSP}m³/m",
                        "valeur": f"{C.fr(sec['masse_majoree'] * sec['longueur'], 1)}{C.NBSP}kg" if a_lg else "—",
-                       "limite": f"{C.fr(sec['longueur'], 2)}{C.NBSP}m" if a_lg else "—", "niveau": "c",
+                       "limite": f"{C.saisie(sec['longueur'], 2)}{C.NBSP}m" if a_lg else "—", "niveau": "c",
                        "etat_txt": f"{C.fr(sec['taux'], 0)}{C.NBSP}kg/m³"})
     tp = ta["poutre"]
     if tp:
-        fx = [{"parts": ["L", "Σ l_i"], "res": f"{C.fr(tp['longueur'], 2)} m"},
+        fx = [{"parts": ["L", "Σ l_i"], "res": f"{C.metres(tp['longueur'])} m"},
               {"parts": ["M", "Σ (m_maj,i · l_i)"], "res": f"{C.fr(tp['masse'], 1)} kg"},
               {"parts": ["V_c", "Σ (b · h · l_i)"], "res": f"{C.fr(tp['volume'], 3)} m³"},
               {"parts": ["taux brut", "M / V_c", f"{C.fr(tp['masse'], 1)} / {C.fr(tp['volume'], 3)}"], "res": f"{C.fr(tp['taux_brut'], 1)} kg/m³"},
               {"parts": ["taux", f"arrondi au {C.nb(ta['reglages']['arrondi'])} kg/m³ supérieur"], "res": f"{C.fr(tp['taux'], 0)} kg/m³"}]
         detail = f'<div class="ck-g"><div class="ck-t">La poutre</div>{C.lignes_fx(fx)}</div>'
-        sous = f"{dims} · {C.fr(tp['longueur'], 2)} m"
+        sous = f"{dims} · {C.metres(tp['longueur'])} m"
     else:
         detail = ('<div class="ck-g"><div class="ck-t">La poutre</div><div class="fx"><span>Aucune section n\'a de longueur : '
                   'la donner dans la rubrique « Sections et sollicitations ».</span></div></div>')
@@ -1460,7 +1473,7 @@ def _ta_tete(ta: Dict, dans_note: bool = False) -> str:
     reste += " · écrit dans la note" if dans_note else ""
     return (f'<button type="button" class="pt-tete-ta" data-calcul="ta" title="Voir le calcul"><span>Taux d\'armature</span>'
             f'<b>{C.fr(tp["taux"], 0)}{C.NBSP}kg/m³</b><i>{C.fr(tp["masse"], 1)}{C.NBSP}kg · {C.fr(tp["volume"], 3)}{C.NBSP}m³ · '
-            f'{C.fr(tp["longueur"], 2)}{C.NBSP}m{reste}</i></button>' + _ta_detailler(ta))
+            f'{C.metres(tp["longueur"])}{C.NBSP}m{reste}</i></button>' + _ta_detailler(ta))
 
 
 def _bloc(i: int, s: Dict, nom_p: str, hyps: List[str], gouv: Dict, niv_note: str, ta: Optional[Dict] = None) -> tuple:
