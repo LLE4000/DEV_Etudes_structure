@@ -792,7 +792,7 @@ def _hypotheses(ctx: Dict, anc: Dict, geo: Dict) -> List[str]:
     h += [f"Configuration {ctx['cfg']} : {E.LIBELLES_CONFIGURATION[ctx['cfg']]} ; {E.LIBELLES_MODE[ctx['mode']]}.",
           "Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction."]
     if ctx["mode"] == HISTORIQUE:
-        h.append(f"Formules de la feuille P8 : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction "
+        h.append(f"Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction "
                  f"d'ancrage sur le bras Y − jeu = {E._g(c['Y'] - c['jeu_ancrage'])} mm (C76 = {E._g(c['jeu_ancrage'])} mm).")
     elif ctx["cfg"] == "A":
         h.append(f"Un seul corps libre, frottement nul au mur : compression du mur à y_c = {E._g(ctx['yc'])} mm du dessous, cisaillement "
@@ -968,10 +968,10 @@ def _informations(ctx: Dict, anc: Dict, geo: Dict, comparaison: Optional[Dict]) 
     c = ctx["c"]
     et = ctx["etat"]
     inf = [{"cle": "pression_diametrale", "nom": f"Pression diamétrale ({et})", "valeur": anc["pression_diametrale"], "unite": "N/mm²",
-            "combinaison": None, "texte": f"V_{et}/(d·e), sans limite (C88 du classeur)"}]
+            "combinaison": None, "texte": f"V_{et}/(d·e), sans limite"}]
     if anc["arrachement"] is not None:
         inf.append({"cle": "arrachement", "nom": f"Arrachement vers le bord ({et})", "valeur": anc["arrachement"], "unite": "N/mm²",
-                    "combinaison": None, "texte": f"V_{et}/(2·(haut − Y)·e) avec Y = {E._g(anc['Y_bord'])} mm, sans limite (C90 du classeur)"})
+                    "combinaison": None, "texte": f"V_{et}/(2·(haut − Y)·e) avec Y = {E._g(anc['Y_bord'])} mm, sans limite"})
     if geo["bords_poutre"] is not None:
         inf.append({"cle": "bord_poutre_haut", "nom": "Ancrage : distance au bord supérieur de la poutre", "valeur": geo["bords_poutre"]["haut"],
                     "unite": "mm", "combinaison": None, "texte": "axe de l'ancrage le plus haut (Y ± dy), pour Hilti PROFIS"})

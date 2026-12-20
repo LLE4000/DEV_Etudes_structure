@@ -65,8 +65,9 @@ _REPERES = [
     ("repère interne « l'outil »", re.compile(r"\bl['’]outil\b", re.I)),
     ("repère interne « l'application »", re.compile(r"\bl['’]application\b", re.I)),
     ("repère interne : chemin de fichier", re.compile(r"(?<![\w/])[\w-]+(?:/[\w-]+)+\.py\b")),
+    # (lot DH, étape 4, P8 — constat C21) « feuille P8 » nomme la feuille du classeur comme « classeur P8 »
     ("repère interne : cellule de classeur",
-     re.compile(r"\bclasseur(?:\s+[A-Z]{1,3}\d{1,5})+\b|\bcellules?\s+[A-Z]{1,3}\d{1,5}\b")),
+     re.compile(r"\bclasseur(?:\s+[A-Z]{1,3}\d{1,5})+\b|\bcellules?\s+[A-Z]{1,3}\d{1,5}\b|\bfeuilles?\s+[A-Z]{1,3}\d{1,5}\b")),
     # (constat de relecture du 18/12/2026 : le choix de profilé écrivait « (DÉCISION BUREAU n° 4 : § 6.3.2.3 décide) »,
     #  « Pour information (décision du bureau n° 3, non retenue) » ; un refus des soudures, « l'écran Streamlit » — la
     #  décision s'écrit dans la doc du module, jamais à l'écran ni dans une note)
@@ -642,6 +643,8 @@ CAS = [
     ("calculé par le module « soudures »", ["repère interne « module » + nom de module"]),
     ("lu dans la cellule C19 du classeur", ["repère interne : cellule de classeur"]),
     ("lu dans le classeur C19", ["repère interne : cellule de classeur"]),
+    ("méthode historique (feuille P8 du classeur)", ["repère interne : cellule de classeur"]),
+    ("la feuille de calcul jointe", []),
     # (constat de relecture du 18/12/2026) les repères du choix de profilé et des soudures
     ("Pour information (décision du bureau n° 3, non retenue)", ["repère interne « décision du bureau »"]),
     ("selon les décisions bureau du 12/11", ["repère interne « décision du bureau »"]),

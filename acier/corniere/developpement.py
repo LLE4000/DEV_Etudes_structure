@@ -233,20 +233,9 @@ def _f(x) -> str:
     return D.fmt(x)
 
 
-def _cellules(res: Dict, cle: str) -> str:
-    """« · classeur C19 C35 … » : les cellules du classeur P8 des formules imprimées d'un bloc (méthode historique ;
-    pas celles des taux partiels, que la note n'imprime pas)."""
-    b = FO.bloc(res, cle)
-    cel: List[str] = []
-    for f in (b["formules"] if b else ()):
-        if f.get("cellule") and f["symbole"] not in TAUX_PARTIELS and f["cellule"] not in cel:
-            cel.append(f["cellule"])
-    return (" · classeur " + " ".join(cel)) if cel else ""
-
-
 def ou(R: Resultat, v: Dict) -> str:
-    """La ligne « où / quoi » d'une vérification : le lieu de la coupe, la combinaison qui la gouverne, les cellules du
-    classeur (méthode historique) ; « information, hors verdict » pour un maximum du congé de la méthode historique."""
+    """La ligne « où / quoi » d'une vérification : le lieu de la coupe, la combinaison qui la gouverne ; « information,
+    hors verdict » pour un maximum du congé de la méthode historique."""
     k = v["cle"]
     if k in LIEUX:
         s_txt, t_txt = LIEUX[k]
@@ -257,7 +246,9 @@ def ou(R: Resultat, v: Dict) -> str:
         lieu = f"s = {_f(v['s'])} mm, {_f(v['recul'])} mm avant le pied du congé"
     else:
         lieu = f"au pied du congé, s = {_f(v['s'])} mm"
-    txt = f"{lieu} · {v['combinaison']['libelle']}{_cellules(R.res, k)}"
+    # (lot DH, étape 4, P8 — K2.6) les cellules du classeur ne sont plus écrites dans la prose de la note : un repère
+    # interne (« classeur C19 C35 … ») ; le sens reste (la méthode historique est nommée par le titre et les hypothèses)
+    txt = f"{lieu} · {v['combinaison']['libelle']}"
     return txt + ("" if v["verdict"] else " · information, hors verdict")
 
 
@@ -291,8 +282,9 @@ def ou_ancrages(R: Resultat) -> str:
     res = R.res
     anc = res["ancrages"]
     z = " · ".join(_f(x) for x in anc["positions_z"])
+    # (lot DH, étape 4, P8 — K2.6) sans les cellules du classeur (« · classeur C78 C82 … ») : un repère interne
     return (f"{anc['n']} ancrage{'s' if anc['n'] > 1 else ''} à z = {z} mm du bout de la tranche · "
-            f"{anc['combinaison_N']['libelle']}{_cellules(res, CLE_ANCRAGES)}")
+            f"{anc['combinaison_N']['libelle']}")
 
 
 def _informations(R: Resultat, ls: List) -> List:

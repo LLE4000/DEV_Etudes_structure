@@ -307,8 +307,8 @@ def _lieu(R, ln: Ligne) -> str:
         quoi = "maximum au pied du congé"
     else:
         quoi = "maximum de l'aile, hors du congé"
-    cel = DV._cellules(R.res, k).replace(" · classeur ", "classeur ")
-    return f"{ETIQUETTES[k]} : {quoi}" + (f" ({cel})" if cel else "")
+    # (lot DH, étape 4, P8 — K2.6) sans les cellules du classeur (« (classeur C19 …) ») : un repère interne
+    return f"{ETIQUETTES[k]} : {quoi}"
 
 
 def regrouper(lignes: List[Ligne]) -> List[Groupe]:

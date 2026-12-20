@@ -528,7 +528,7 @@ COURTS = {"S1": "Section 1", "S2": "Section 2", "S3": "Section 3", "S4": "Sectio
 # le nom COURT d'un mode dans la 1ʳᵉ ligne d'un résultat (bloc Comparaison : « Mode historique (P8) ») — « Mode méthode
 # historique (classeur P8) » y était coupé à l'ellipse dans les 316 px de la colonne (mesuré le 10/11/2026, relecture de
 # l'écran : 241 px demandés pour 185 au PC) ; le libellé entier (entree.LIBELLES_MODE) reste partout ailleurs
-MODES_COURTS = {EN.HISTORIQUE: "historique (P8)", EN.EQUILIBRE: "équilibre"}
+MODES_COURTS = {EN.HISTORIQUE: "historique", EN.EQUILIBRE: "équilibre"}   # (K2.6 : sans « (P8) »)
 # la pose en deux mots : les segments « Pose » des données et l'en-tête des vues (24/11/2026)
 POSES_COURTES = {"A": "A · en bas", "B": "B · en haut"}
 LIEUX = {"S1": "pied du congé", "S2": "nu de l'aile verticale", "S3": "pied du congé", "S4": "nu de l'aile horizontale",
@@ -830,8 +830,8 @@ def _rubrique_ancrage(c: Dict, res: Dict) -> str:
 
 def _rubrique_hypotheses(c: Dict, res: Dict) -> str:
     g, cfg_B = res["geometrie"], res["configuration"] == "B"
-    modes = [(EN.HISTORIQUE, "Historique · classeur P8"), (EN.EQUILIBRE, "Équilibre")]
-    aide_mode = ("Historique : les formules de la feuille P8 du classeur mot pour mot (pivot e/2, τ = R/(L·t) dans les deux ailes, traction "
+    modes = [(EN.HISTORIQUE, "Historique · méthode du bureau"), (EN.EQUILIBRE, "Équilibre")]
+    aide_mode = ("Historique : les formules de la méthode historique du bureau mot pour mot (pivot e/2, τ = R/(L·t) dans les deux ailes, traction "
                  "d'ancrage sur le bras Y − jeu), chaque grandeur avec sa cellule. Équilibre : un seul corps libre, pivot y_c et ligne "
                  "d'action u_V nommés, N et V exacts dans chaque aile, le maximum cherché le long du congé. Le résultat montre en information "
                  "le taux de l'autre mode.")

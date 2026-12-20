@@ -472,7 +472,7 @@ chk("l'en-tête de chaque vue tient en DEUX lignes : « SECTION · L 150 × 100 
     "ni position, ni ancrage, ni support ; la légende du dessin est au survol de l'en-tête",
     all(v["entete"].count('class="l2"') == 1 and 'class="l3"' not in v["entete"] and 'class="lg"' not in v["entete"]
         and f'<div class="et-ent-t" title="{C.esc(v["legende"])}">' in v["entete"]
-        and re.search(r'<div class="l2">A · en bas · historique \(P8\) · R [\d,]+ kN · L [\d,]+ mm</div>', visible_entete(v))
+        and re.search(r'<div class="l2">A · en bas · historique · R [\d,]+ kN · L [\d,]+ mm</div>', visible_entete(v))
         and not any(m_ in visible_entete(v) for m_ in ("X = ", "Y = ", "cheville", "voile", "au-dessus")) for v in r0["vues"]),
     [re.findall(r'<div class="l2">(.*?)</div>', v["entete"]) for v in r0["vues"]][:1])
 e_pt = saisir(r0["etat"], "support", "poutre")
@@ -882,6 +882,43 @@ for titre, ancien, nouveau, controle in MUTATIONS:
         print("     (mutation introuvable :", e, ")")
     chk(f"mutation vue rouge : {titre}", vu)
 chk("témoin : le module tel quel passe les mêmes contrôles", not controle_resultat(K, E_DEF, "") and not controle_formules(K, E_DEF, "")[0])
+
+# ---------------------------------------------------------------------------------------------------------------------
+# (lot DH, étape 4, P8 — K2.6 de la cornière, décision Q3 a) Les REPÈRES INTERNES de l'écran : chaque réponse des cas de
+# référence (texte, infobulles, messages) lue par les motifs du JUGE COMMUN des notes (tests/outils_notes/
+# juge_sans_taux.regle, IMPORTÉ). Avant : « méthode historique (classeur P8) » ×485 (écran 149, infobulles 192, messages
+# 144). La cellule du classeur entre parenthèses, écrite derrière une formule du mode historique pour la comparaison avec
+# le classeur, n'est pas un motif du juge : elle reste (une colonne dédiée : à l'étape suivante).
+def reperes_corniere():
+    sys.path.insert(0, os.path.join(RACINE, "tests"))
+    from outils_gardes import rejeu as RJ
+    from outils_notes import juge_sans_taux as JST
+    M_ = RJ.cas_reference()
+    vus, n = [], 0
+    for c in M_.CAS.get("corniere", []):
+        _e, _rep, reps = RJ.rejouer("corniere", c["pas"])
+        for r in reps:
+            if r is None or not r.get("ok"):
+                continue
+            n += 1
+            for _ch, surf, tx in RJ.lus(r):
+                vus += [(c["nom"][:50], surf, m, (tx or "")[:140]) for m in JST.regle(tx or "")]
+    return vus, n
+
+
+_vus26, _n26 = reperes_corniere()
+chk(f"K2.6 · l'écran de la cornière ne porte aucun repère interne ({_n26} réponses des cas de référence lues)",
+    _n26 > 0 and not _vus26, _vus26[:4])
+from acier.corniere import entree as _EN26  # noqa: E402
+_lib26 = dict(_EN26.LIBELLES_MODE)
+_EN26.LIBELLES_MODE[_EN26.HISTORIQUE] = "méthode historique (classeur P8)"
+try:
+    _rouges26, _n = reperes_corniere()
+finally:
+    _EN26.LIBELLES_MODE.clear()
+    _EN26.LIBELLES_MODE.update(_lib26)
+chk(f"mutation « méthode historique (classeur P8) » remise : le contrôle K2.6 rougit ({len(_rouges26)})",
+    any(m == "repère interne : cellule de classeur" for _c, _s, m, _t in _rouges26), _rouges26[:2])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

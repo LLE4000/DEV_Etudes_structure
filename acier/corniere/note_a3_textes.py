@@ -55,7 +55,7 @@ AILES = {HORIZONTALE: "aile horizontale", VERTICALE: "aile verticale"}
 GROUPE_ANCRAGES = "Ancrages"
 TITRE_LARGEUR, REF_LARGEUR = "Largeur efficace de l'aile horizontale", "diffusion à 45°"
 TITRE_ANCRAGES, REF_ANCRAGES = "Efforts par ancrage", "chevilles non vérifiées : N et V pour Hilti PROFIS"
-REFERENCES = ("Références : classeur de calcul du bureau, feuille P8 (cornière d'appui) · EN 10056-1 (cornières) · "
+REFERENCES = ("Références : méthode historique du bureau (cornière d'appui) · EN 10056-1 (cornières) · "
               "NBN EN 1993-1-1 ANB:2018 3.2.1(1), tableaux 3.3 ANB et 3.4 ANB (fy selon l'épaisseur) · EN 1993-1-1 "
               "§ 6.2.1(5) (critère de von Mises) · EN 1993-1-8 Tab. 3.3 (s ≥ 2,4·d0, e1 ≥ 1,2·d0) · EN 1992-4 (chevilles, "
               "Hilti PROFIS).")
