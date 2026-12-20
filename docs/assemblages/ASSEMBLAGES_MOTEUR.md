@@ -956,7 +956,9 @@ substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran
   références courtes). Les deux messages de l'écran qui nommaient « l'écran Streamlit » disent ce qui se passerait
   (« un arrondi en silence le changerait », « un calcul les prendrait en silence »). Les étiquettes de nature « EC +
   INT » restent : une légende. Garde : `tests/test_api_web_assemblages.py` lit chaque réponse des cas de référence avec
-  les motifs du juge commun des notes (`tests/outils_notes/juge_sans_taux.regle`, importé) ; la mutation « interprétation
-  de l'outil » remise dans la légende des natures le fait rougir.
+  les motifs du juge commun des notes (`tests/outils_notes/juge_sans_taux.regle`, importé) ; la mutation « hyp. de
+  l'outil » remise dans les références courtes (`doubles_cornieres/notation._REMPLACEMENTS`) le fait rougir. La table des
+  références courtes garde aussi l'ANCIENNE formule du moteur (« hypothèse de l'outil » → « hyp. méthode ») : un
+  résultat calculé avant le changement (gelé : le corpus figé des notes) s'écrit comme un résultat d'aujourd'hui.
 - **γM1 (ANB)** : l'hypothèse des coefficients partiels du plat d'âme et du joint par éclisses écrit « γM1 = 1,10
   (ANB) », avec son « = » — le juge des notes sans les taux y reconnaît un coefficient nommé (1,10 valait un taux).
