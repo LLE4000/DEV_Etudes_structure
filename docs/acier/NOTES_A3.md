@@ -738,6 +738,24 @@ mutation « sans la chaîne » rougit ; le juge de la garde des notes lit « = �
 paires sont des désaccords voulus (la règle seule). Mesuré au corpus figé de l'étape 3, tous genres (P8, rapport du
 19/12/2026) : les seuls replis qui changent sont des chaînes d'égalités coupées.
 
+### Les repères internes des notes (K2.6) et la légende du croquis des soudures (décision du bureau du 19/12/2026)
+
+- **Repères internes** (décision Q3 a : on retire les identifiants, pas le sens). Assemblages : « l'outil » devient « la
+  méthode » dans les références des vérifications, les alertes et les textes de méthode ; la référence courte d'une
+  vérification écrit « hyp. méthode » — et la table des références courtes garde l'ancienne formule du moteur, pour
+  qu'un résultat calculé avant (gelé) s'écrive comme un résultat d'aujourd'hui (`docs/assemblages/ASSEMBLAGES_MOTEUR.md`).
+  Cornière : « méthode historique du bureau » au lieu de « méthode historique (classeur P8) » ; la prose de la note
+  n'écrit plus les cellules du classeur (`docs/acier/CORNIERE_MOTEUR.md`). « γM1 = 1,10 (ANB) » s'écrit avec son « = »
+  (plat d'âme, plat d'âme sur poteau, éclisses) : un coefficient nommé, que le juge excuse.
+- **La légende du croquis des soudures** (reliquat 32) : le centre de gravité G et le bras, sans place libre sur le
+  dessin, ne sont plus posés de force par-dessus un autre texte ; la légende du croquis les nomme (« G (100,00 ; 0,00) »,
+  `acier/soudures/croquis.legende`, `note_a3_vues.mots_legende`). `acier/soudures/scene.POSES_FORCEES` compte toute
+  étiquette posée sans place libre : 0 au corpus figé (`docs/acier/SOUDURES.md` § 15).
+- **Reste pour la suite** (K1.2, K1.4, non faits dans cette part) : la même mécanique de légende pour les étiquettes que
+  `rdm/placement.py` refuse dans les dessins de la cornière et des assemblages, la taille finale des textes donnée aux
+  deux `_vue` AVANT le placement (au lieu de `texte_minimal` après), et le test qui compte les refus et les
+  chevauchements.
+
 ## Points propres au lot suivant
 
 Toutes les notes acier sont au gabarit (le flambement n'a pas de note).
