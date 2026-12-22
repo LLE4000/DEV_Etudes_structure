@@ -22,6 +22,7 @@ sys.path.insert(0, RACINE)
 from acier.barre import prs as PR  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
 from acier.profiles import consultation as CO  # noqa: E402
+from acier.profiles import designation as DSG  # noqa: E402
 from acier.profiles import familles as F  # noqa: E402
 from api_web import catalogue as M  # noqa: E402
 from api_web import commun as C  # noqa: E402
@@ -84,12 +85,14 @@ lst = CO.liste(r["familles"], "", r["filtres"], r["courants"], [], r["tri"], r["
 cols = CO.colonnes_visibles(lst, r["colonnes"])
 vt = vue(res, "tableau")
 lv = lignes_vues(vt["svg"])
-chk(f"le tableau montre les {M.LIGNES_DEFAUT} premières lignes de la liste de l'écran ({len(lst)})",
-    [x[0] for x in lv] == [p["nom"] for p in lst[:M.LIGNES_DEFAUT]], [x[0] for x in lv][:3])
+# (lot DH, étape 4, P11, K4.7 — le contrôle suit) la case du nom ÉCRIT la désignation (« IPE 750×134 », ``designation.ecrite``) ;
+# la clé du catalogue reste celle de la liste
+chk(f"le tableau montre les {M.LIGNES_DEFAUT} premières lignes de la liste de l'écran ({len(lst)}), chaque nom écrit à la française",
+    [x[0] for x in lv] == [DSG.ecrite(p["nom"]) for p in lst[:M.LIGNES_DEFAUT]], [x[0] for x in lv][:3])
 lt = CO.lignes_tableau(lst[:M.LIGNES_DEFAUT], cols)
 ecarts = []
 for ligne_vue, ligne in zip(lv, lt):
-    attendu = [ligne["Profilé"], ligne["Famille"]] + [M._valeur(ligne[CO.entete(c)], c) for c in cols]
+    attendu = [DSG.ecrite(ligne["Profilé"]), ligne["Famille"]] + [M._valeur(ligne[CO.entete(c)], c) for c in cols]
     if ligne_vue != attendu:
         ecarts.append((ligne_vue[:4], attendu[:4]))
 chk(f"chaque cellule ({len(lt) * (len(cols) + 2)}) = la valeur arrondie de l'écran, écrite à décimales fixes", not ecarts, ecarts[:2])
@@ -121,7 +124,8 @@ res = M.resultat(e)
 noms = [x[0] for x in lignes_vues(vue(res, "tableau")["svg"])]
 r = r0(e)
 chk("tri par masse décroissante : l'ordre de l'écran (CAT.trier) ; le profilé ouvert (le plus léger) ajouté sous les 200 lignes",
-    noms[:200] == [p["nom"] for p in CO.liste(r["familles"], "", r["filtres"], False, [], "masse", True)][:200] and noms[-1] == r["fiche"])
+    noms[:200] == [DSG.ecrite(p["nom"]) for p in CO.liste(r["familles"], "", r["filtres"], False, [], "masse", True)][:200]
+    and noms[-1] == DSG.ecrite(r["fiche"]))
 chk("la colonne triée vient juste après le nom, marquée ↓", re.search(r'<th class="fa">Famille</th><th class="n tri"[^>]*><span class="s">Masse<i>↓</i>', res["vues"][0]["svg"]) is not None)
 e2, msg = saisir(E0, (["tri"], "Wt"))
 res2 = M.resultat(e2)
@@ -161,7 +165,7 @@ chk("un nombre de lignes hors des choix : refusé", msg and e == E0)
 dernier = M._vue(r0(E0))["noms"][-1]
 e, _ = saisir(E0, (["fiche"], dernier))
 lv = lignes_vues(vue(M.resultat(e), "tableau")["svg"])
-chk("le profilé ouvert au-delà des 200 lignes reste visible (ligne « … » puis lui)", lv[-1][0] == dernier and lv[-2][0].startswith("…"), lv[-2:])
+chk("le profilé ouvert au-delà des 200 lignes reste visible (ligne « … » puis lui)", lv[-1][0] == DSG.ecrite(dernier) and lv[-2][0].startswith("…"), lv[-2:])
 e, msg = saisir(E0, (["fiche"], "IPE 9999"))
 chk("ouvrir un profilé hors du tableau : refusé", msg and e == E0)
 
@@ -215,6 +219,12 @@ lignes_c = CO.comparaison(comp, CO.colonnes_comparaison(M._vue(r0(e))["cols"]))
 lv = lignes_vues(vc["svg"])
 chk("le tableau de comparaison = celui de l'écran (lignes, valeurs écrites)",
     [x[1:] for x in lv] == [vals for _c, _e, vals in lignes_c] and len(lv) == len(lignes_c), (lv[:2], lignes_c[:2]))
+# la masse sous le dessin de la comparaison : l'écriture de la fiche et de la liste, une source (``dessin_catalogue.masse``) ;
+# le dessin avait son propre formateur, « 1376,7 kg/m » sous un HL 920×1377 que la fiche écrit « 1 377 kg/m » (22/12/2026)
+lourds = [CAT.par_nom()[n] for n in ("HL 920x1377", "IPE 300")]
+masses_l = re.findall(r">([^<>]*) kg/m<", D.comparaison("t_comp", lourds))
+chk("la masse sous le dessin de la comparaison = celle de la fiche et de la liste (« 1 377 kg/m », « 42,2 kg/m »), une source",
+    masses_l == [M._masse(p["masse"]) for p in lourds] == [f"1{C.FINE}377", "42,2"] and M._masse is D.masse, masses_l)
 chk("les comparés sont numérotés dans le tableau", re.search(r'IPE 300<span class="cat-k">1</span>', vue(res, "tableau")["svg"]) is not None)
 e2, _ = saisir(e, (["recherche"], "HEB 300"))
 chk("une recherche qui chasse deux comparés : ils quittent la comparaison (comme l'écran)", r0(e2)["compare"] == ["HEB 300"]
@@ -295,7 +305,7 @@ for fam in CO.toutes_familles():
         tab = re.search(r'<div class="cat-fiche">(.*)</table>', t, re.S).group(1)
         vus = [(texte(a), texte(b), texte(c_)) for a, b, c_ in re.findall(r'<td class="s"[^>]*>(.*?)</td><td class="n">(.*?)</td><td class="u">(.*?)</td>', tab, re.S)]
         att = [(texte(M.symbole(c)), v, u) for _g, props in CO.fiche(q) for c, _l, v, u, _a in props]
-        if vus != att or f"<b>{q['nom']}</b>" not in t or (CO.methode_it(q) and M._methode_txt(CO.methode_it(q)) not in texte(t)):
+        if vus != att or f"<b>{DSG.ecrite(q['nom'])}</b>" not in t or (CO.methode_it(q) and M._methode_txt(CO.methode_it(q)) not in texte(t)):
             mauvaises.append((q["nom"], vus[:2], att[:2]))
         if f"{M._masse(q['masse'])} kg/m · A = {C.fr(q['A'], 2)} cm²" not in t:
             mauvaises.append((q["nom"], "en-tête"))
@@ -543,6 +553,37 @@ finally:
     D.section, D.vignette = _sec, _vig
 chk("un dessin qui échoue : la réponse reste complète (« Dessin indisponible », la fiche est là)",
     out["ok"] and "Dessin indisponible" in vue(out, "section")["svg"] and "cat-fiche" in out["resultat"], out.get("erreur"))
+
+# (lot DH, étape 4, P11 — vérification du plan, constat C15 ; décision du bureau du 19/12/2026) un PRS PERSONNALISÉ relu
+# TEL QUE SAISI : ses dimensions s'écrivaient « t f 12,1 mm » (la fiche, la case du tableau) et « t f = 12,12 » (le dessin,
+# sa légende : deux décimales arrondies au pair). La garde des saisies (tests/test_saisies_relues.py) ne les voit pas : un
+# champ « perso/dims » ne s'écrit qu'au clic « Calculer et ajouter au tableau » (une sonde d'un pas n'a pas d'écho) — ce
+# contrôle-ci le fait, sur chaque surface ; mutation : l'ancien arrondi (``_n`` à deux décimales au pair) → rouge
+print("\n=== PRS personnalisé relu tel que saisi (constat C15) ===")
+
+
+def _prs_perso_ecrit(e0):
+    e = saisir(e0, (["perso", "dims", "PRS", "h"], "400,5"), (["perso", "dims", "PRS", "tw"], "8,125"),
+               (["perso", "dims", "PRS", "tf"], "12,125"), (["perso", "+"], 1))[0]
+    res = M.resultat(e)
+    sec = vue(res, "section")
+    return {"fiche": texte(res["resultat"]), "tableau": texte(vue(res, "tableau")["svg"]), "dessin": texte(sec["svg"]),
+            "légende": sec.get("legende") or ""}
+
+
+_ecrits = _prs_perso_ecrit(E0)
+_vus = {s: [x for x in ("400,5", "8,125", "12,125") if x not in t] for s, t in _ecrits.items()}
+_arrondis = {s: re.findall(r"(?<![\d,])(?:8,1[23]?|12,1[23]?|400,[0-46-9]|401)(?![\d,])", t) for s, t in _ecrits.items()}
+chk("PRS personnalisé h 400,5 × t_w 8,125 × t_f 12,125 : la fiche, sa ligne du tableau, le dessin et sa légende écrivent "
+    "chaque dimension telle que saisie, aucune arrondie", not any(_vus.values()) and not any(_arrondis.values()), (_vus, _arrondis))
+_n0 = D._n
+D._n = lambda x: f"{float(x):.2f}".rstrip("0").rstrip(".").replace(".", ",")
+try:
+    _mut = _prs_perso_ecrit(E0)
+finally:
+    D._n = _n0
+chk("… mutation : le dessin rendu à deux décimales au pair (l'ancien ``_n``) → « t f = 12,12 » revient, le contrôle le voit",
+    "12,12" in _mut["dessin"] and "12,125" not in _mut["dessin"], _mut["dessin"][-200:])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

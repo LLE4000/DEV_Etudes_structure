@@ -334,16 +334,21 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
 # (P9, 22/12/2026) le garde-corps 125 116 → 0 (−125 116) : la désignation écrite au point d'écriture (etat.py, schemas.py, la
 # note, l'écran — menus, « plus léger qui tient », lignes du sélecteur par « libelle ») ; les clés restent brutes (passe restreinte
 # « garde_corps » : 101 987 textes lus, 0 « x » entre deux chiffres)
+# (lot DH, étape 4, P11, 22/12/2026) le catalogue 9 047 → 0, le flambement 2 465 → 0, le choix de profilé 640 → 0, la
+# bibliothèque acier 6 → 0, la bibliothèque autres 2 033 → 0 : chaque désignation affichée par ``designation.ecrite`` (écran,
+# notes, menus — l'option garde la clé —, lignes des sélecteurs par leur « libelle », boutons de taille de l'éditeur de
+# sections, PRS), la clé gardée pour l'état, ``data-choix``, la valeur des menus et le carnet des PRS
+# (fusion de l'étape 4, 22/12/2026) les deux parts réunies : chacune n'a baissé que ses modules
 DESIGNATIONS_X = {
     "assemblages": 4428,
-    "bibliothèque acier": 6,
-    "bibliothèque autres": 2033,
-    "catalogue": 9047,
+    "bibliothèque acier": 0,
+    "bibliothèque autres": 0,
+    "catalogue": 0,
     "corniere": 0,
-    "flambement": 2465,
+    "flambement": 0,
     "garde_corps": 0,
     "plancher": 180,
-    "profil": 640,
+    "profil": 0,
 }
 
 # la règle des désignations sur des textes connus : (texte, « x » comptés)

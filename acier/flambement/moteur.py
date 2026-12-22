@@ -11,6 +11,7 @@ NOMME (la règle du Tableau 6.2 retenue, la classe, les parois réduites) ; l'é
 """
 from typing import Dict, List, Optional, Sequence
 
+from acier import formats as AF
 from acier import materiaux as MA
 
 from . import entree as EN
@@ -67,7 +68,7 @@ def _section(p: Dict, nuance: str) -> Dict:
     A_eff = A
     if classe == 4:
         if p["famille"].startswith("CHS"):
-            raise NO.HorsDomaine(f"tube rond de classe 4 (d/t = {p['cf_tf']:.1f} > 90·ε²) : EN 1993-1-6, hors du champ du module".replace(".", ",", 1))
+            raise NO.HorsDomaine(f"tube rond de classe 4 (d/t = {AF.F(p['cf_tf'], 1)} > 90·ε²) : EN 1993-1-6, hors du domaine de calcul")
         for d in parois:
             d["lambda_p"] = NO.elancement_paroi(d["type"], d["c_t"], d["epsilon"])
             d["rho"] = NO.rho(d["type"], d["lambda_p"])

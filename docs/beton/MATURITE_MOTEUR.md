@@ -313,3 +313,40 @@ contrôle de la courbe au dixième supérieur, le verdict « J + 10,8 » sans «
   (attention), comme pour le gel, ou garder la lecture à la lettre de la NIT (la température attendue).**
 
 Aucun constat incertain ni écarté pour la maturité.
+
+## 10 · Les saisies relues telles que saisies (lot DH, étape 4 — décision du bureau du 19/12/2026)
+
+Une SAISIE s'écrit telle que saisie (au moins le style de la ligne, celles de la saisie jusqu'à trois décimales) ; un
+RÉSULTAT à sa précision. Avant, la plupart des saisies passaient par l'écriture d'un résultat à une décimale : une
+température constante de 8,125 °C s'écrivait « 8,1 °C » (résumé, en-têtes, fenêtre, tableau jour par jour), un âge
+prévu de 3,125 j « J + 3,1 », un pourcentage de 70,125 % « 70,1 % », une cible de 5,125 MPa « 5,1 MPa », une marge de
+3,125 °C « − 3,1 °C » au dessin et « 3 °C » dans le message du gel possible.
+
+- **Le T d'un jour selon sa source.** « constante » (la saisie) et « mesuré » (le relevé collé, lu dans un fichier, ou
+  l'archive de la météo, modifiable) s'écrivent tels que saisis ; « prévision » et « prolongé » (une moyenne calculée)
+  à une décimale. La liste des sources saisies est NOMMÉE par le moteur (`beton.maturite.moteur.SOURCES_SAISIES`,
+  `t_saisi`) ; l'écran la lit (`api_web/age._t_jour` : le tableau jour par jour, la fenêtre des températures). Le gel et
+  le temps froid jugent le T d'un jour : le moteur nomme `T_saisi` (la moyenne d'un jour saisi, que la variante
+  prudente n'abaisse pas ; jamais une minimale horaire). La synthèse (T moy, T min, T max) reste un résultat.
+- **Les objectifs.** L'âge prévu et l'âge de l'essai (`_jplus(…, prevu=True)` : `commun.saisie`), le pourcentage de f_ck
+  (`_pct_saisi`), la cible : SAISIE en MPa telle que saisie, CALCULÉE en % de f_ck (p·f_ck/100) au dixième — une règle,
+  `api_web/dessin_age.cible` (l'écran et le dessin ; le moteur passe le mode de chaque objectif à la courbe).
+- **L'essai.** La résistance du cube saisie (« cube 21,725 × 0,811 ») ; f_mes d'un cylindre est la saisie, d'un cube un
+  résultat (`dessin_age.resistance_essai`).
+- **La marge** de la variante prudente : `dessin_age.marge_txt` (les légendes des deux dessins), `C.nb` à l'écran.
+- **Les messages du moteur** (la cible au-dessus de la classe, le gel, le gel possible, le temps froid, la météo à
+  récupérer, l'essai sous la prévision) écrivent une saisie par `beton.maturite.moteur._saisie`, COPIE NOMMÉE de
+  `acier.ecriture.saisie` — le moteur de l'âge ne charge que la bibliothèque standard (tests/test_maturite_moteur.py) —,
+  liée valeur par valeur par tests/test_api_web_age.py § 10.
+
+Avant → après (sondes) : « 8,1 °C constante » → « 8,125 °C constante » ; tableau « 0 8,1 constante » → « 0 8,125
+constante », un jour mesuré « 7,1 » → « 7,125 », un jour prévu « 7,1 » (inchangé) ; « J + 3,1 » → « J + 3,125 » ; « 70,1 %
+f_ck » → « 70,125 % » ; « Hors gel 5,1 MPa » → « 5,125 MPa » ; « Essai à J + 7,1 » → « J + 7,125 », « cube 21,7 × » →
+« cube 21,725 × », « mesuré 18,7 MPa » (cylindre) → « 18,725 MPa » ; « prudent (− 3,1 °C) » → « (− 3,125 °C) » ; messages
+« la cible (40,1 MPa) » → « (40,125 MPa) », « moyenne du jour −19,9 °C » → « −19,875 °C », « baissent de 3 °C » → « de
+3,125 °C ». Une cible calculée non ronde s'écrit au dixième sans zéro inutile au dessin comme à l'écran (« 21 MPa » ;
+le dessin écrivait « 21,0 »). Les saisies rondes s'écrivent comme avant : la photo de référence ne change pas.
+
+Garde : tests/test_saisies_relues.py — les 26 entrées de l'âge au registre ne se reproduisent plus (à retirer à la
+fusion) ; une entrée JUSTIFIES nommée : l'âge ÉQUIVALENT t_T des éprouvettes, calculé (Σ k(T)·Δt), égal à l'âge réel à
+20 °C. Contrôles : tests/test_api_web_age.py § 10 (10 sondes, la copie nommée, quatre témoins de mutation).

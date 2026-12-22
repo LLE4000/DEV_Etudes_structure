@@ -162,7 +162,7 @@ def facteur_filetage(filetage: str) -> float:
 # SERVICE — copie NOMMÉE de ``acier/garde_corps/membres.methode_defaut()["gamma_F"]`` (la lire ici chargerait tout le
 # module Garde-corps) ; tests/test_barres_resistance_moteur.py les lie
 GAMMA_F_BUREAU = 1.5
-REGLE_BUREAU = ("règle du bureau pour les boulons et les chevilles (vérification à l'ELS des modules Garde-corps et Cornière) : "
+REGLE_BUREAU = ("règle du bureau pour les boulons et les chevilles (vérification à l'ELS du garde-corps et de la cornière) : "
                 "résistance de calcul / γ_F, γ_F = 1,5, comparée à l'effort de service")
 DOMAINE_BUREAU = ("valable si l'effort ELU ne dépasse pas 1,5 fois l'effort de service : exacte pour des actions variables seules, "
                   "du côté sûr avec des actions permanentes défavorables, non conservative quand une action permanente favorable "

@@ -237,7 +237,10 @@ def ecarts_parite(e, octets):
                 if f["cle"] in NON_IMPRIMEES or (f["cle"] == "q" and r["charges"]["mode"] != "surfacique") \
                         or (f["cle"] == "w_net_fin" and r["fleches"]["w_c"] == 0):
                     continue
-                x = NT._fmt(f["resultat"], f["unite"]) if f["gabarit"] is not None else NT._qte(f["resultat"], f["unite"])
+                # (lot DH, étape 4, P11 — reliquat 12, D4 a) un résultat que le moteur NOMME repris s'écrit à la précision de
+                # la substitution (« w_g = 2,85 + 0,138 = 2,988 mm »)
+                x = ((NT._val(f["resultat"]) if f.get("repris") else NT._fmt(f["resultat"], f["unite"])) if f["gabarit"] is not None
+                     else NT._qte(f["resultat"], f["unite"]))
                 if not O.present(x, pl):
                     out.append(f"« {nom} » : formule {cle}/{f['cle']} — résultat « {x} » absent")
                 if not any(l.startswith(plat_sym(f["symbole"]) + "=") for l in lignes):   # la formule elle-même, en tête de sa ligne
@@ -328,6 +331,18 @@ print(f"--   durée de génération : {min(DUREES.values()):.2f} à {max(DUREES.
 print(f"--   bloc Hypothèses (caractères sans blancs) : {min(m[0] for m in MESURES.values())} à {max(m[0] for m in MESURES.values())} (budget {SEUIL_HYPOTHESES})")
 chk("aucune planche ne passe en page de suite sur les états d'essai (une page par poutre)", all(m[1] == 1 for m in MESURES.values()),
     [k for k, m in MESURES.items() if m[1] != 1])
+
+# chaque SAISIE relue telle que saisie (lot DH, étape 4, P11, C12) : des saisies « hors du rond » — les états d'essai sont
+# ronds, et l'écriture d'avant (deux décimales, au pair) y redonnait les mêmes chiffres. Avant : « L = 4,01 m », « a 101 mm »,
+# « entretoises tous les 1,25 m », « e 0,60 », « g_s 1,02 », « q_s 2,13 » ; après : comme saisi
+FINES = ((["nom"], "Saisies fines"), (["L"], "4,005"), (["appui", "a"], "100,5"), (["charges", "mode"], "surfacique"),
+         (["charges", "g"], "1,025"), (["charges", "q"], "2,125"), (["charges", "entraxe"], "0,605"), (["maintien", "type"], "entretoises"),
+         (["maintien", "entraxe"], "1,255"))
+t_fi = plat(" ".join(pages_brutes(NB.pdf(note(FINES), INFOS))))
+SAISIES_FINES = ("L = 4,005 m", "Portée L 4,005 m", "Appui a 100,5 mm", "entretoises tous les 1,255 m", "gs 1,025 kN/m²",
+                 "qs 2,125 kN/m²", "Entraxe e 0,605 m")
+chk("les saisies hors du rond relues telles que saisies (portée, appui, entretoises, g_s, q_s, entraxe), au dessin et au panneau",
+    all(plat(x) in t_fi for x in SAISIES_FINES), [x for x in SAISIES_FINES if plat(x) not in t_fi])
 
 # le chêne : k_c,90 = 1 (feuillu), k_h sans majoration, le verdict rouge ; le GL : l'appui « non vérifiée », w_net,fin, k_sys
 t_ch = norm(" ".join(pages_brutes(NOTES["un chêne D30 maintenu aux appuis, poids propre non compté, qui ne tient pas"])))

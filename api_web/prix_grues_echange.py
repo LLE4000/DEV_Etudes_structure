@@ -297,7 +297,7 @@ def _texte(v) -> str:
     if v is None:
         return "vide"
     if V.est_nombre(v):
-        return "compris" if v == 0 else PC.nombre(v, 3)
+        return "compris" if v == 0 else PC.nombre(v, PC.SAISIE)
     return str(v)
 
 
@@ -457,7 +457,7 @@ def droite(base: Dict, lu: Dict, imp: Dict, seuil: float) -> str:
         att.append(f"Ce fichier a déjà été importé le {_date_fr(d_.get('date'))} : il ne peut pas l'être deux fois.")
     forts = sum(1 for c in lu["changements"] if IL.a_surligner(c, seuil))
     if forts:
-        att.append(f"{forts} changement{'s' if forts > 1 else ''} au-delà de {PC.nombre(seuil, 1)} % ou en baisse (surlignés) : à regarder.")
+        att.append(f"{forts} changement{'s' if forts > 1 else ''} au-delà de {PC.nombre(seuil, PC.SAISIE)} % ou en baisse (surlignés) : à regarder.")
     if cpt["cases_videes"]:
         att.append("Cases vidées par le loueur : elles ne s'appliquent que si on les coche.")
     if cpt["valeurs_non_lues"]:

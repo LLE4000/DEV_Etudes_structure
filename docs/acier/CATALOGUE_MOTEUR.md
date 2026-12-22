@@ -312,3 +312,26 @@ Un contrôle de `tests/test_api_web_catalogue.py` comparait le résultat des for
   (la fenêtre de calcul seule écrit « − »), ou la divergence nommée (b) ci-dessus.
 - **FC-04 · « 1.000 » dans une borne de filtre** est lu 1 (I<sub>y</sub> ≥ 1 cm⁴) : convention de saisie de tout le
   site, voir `docs/acier/FLAMBEMENT_MOTEUR.md` § 8.
+
+## 11 · Lot DH, étape 4 (P11) — les décisions du bureau du 19/12/2026
+
+- **Un PRS personnalisé relu tel que saisi** : « t f 12,1 mm » (fiche, tableau) et « t f = 12,12 » (dessin) → « 12,125 »
+  partout (une dimension garde ses décimales jusqu'au millième ; les dimensions du catalogue en ont une au plus : la
+  parité ne change pas).
+- **La désignation affichée** (K4.7) : liste, fiche, fenêtre, comparaison, titres, messages, pied du tableau,
+  profilés personnalisés, par `designation.ecrite` (« CHS 114,3×6,3 ») ; la recherche lit aussi « × ».
+- **Les mots de l'écran** (K2.6) : « le module Barres (Eurocode 3) » → « le choix de profilé (Eurocode 3) » ; « comme
+  les modules Flambement et Barres » → « comme le flambement et le choix de profilé » ; « (décision du bureau) » et
+  « écran de référence : Streamlit, version … » ôtés de la fenêtre et de la fiche ; le chemin du fichier livré ôté du pied
+  des fenêtres (« Les valeurs viennent du catalogue du bureau ») et de « Méthode et sources » (« Catalogue du bureau »).
+  Garde : tests/test_reperes_ecrans.py (un chemin du dépôt de toute extension, motif propre à l'écran).
+- **À trancher (format de la méta)** : « Méthode et sources » cite la méta du fichier livré, « calcul » et « controle »,
+  qui nomment un module (acier/profiles/familles.calculer) et deux mesures datées de docs/validation/ ; elle est écrite
+  par tools/transcrire_profiles.py et lue par tests/test_profiles_ipe750.py (la mesure d'une correction est dans
+  « controle ») — la garde de l'écran la nomme « à trancher ».
+- **La masse linéique écrite une fois** (22/12/2026) : `dessin_catalogue.masse` l'écrit pour la liste, la fiche, « le
+  plus léger » et, désormais, le dessin de la comparaison, qui avait son propre formateur (au pair, puis « . » → « , ») :
+  « 1376,7 kg/m » sous un HL 920×1377 que la fiche écrit « 1 377 kg/m » (cinq profilés au-delà de 1 000 kg/m). Le
+  tableau garde l'écriture de sa colonne (`CAT.formater`, une décimale). Garde : tests/test_api_web_catalogue.py.
+- **Non corrigé, signalé** : `CAT.formater` et `consultation.lignes_tableau` arrondissent au pair (82 valeurs du
+  catalogue), la parité avec l'écran d'origine l'exige (test_catalogue_moteur) — à trancher.

@@ -20,6 +20,7 @@ from typing import Dict, List, Optional, Tuple
 from acier.barre import ec3_interaction as EI
 from acier.barre import ecriture as W
 from acier.barre import resultat as RE
+from acier.profiles.designation import ecrite
 
 from . import commun as C
 from . import etabli_compact as E
@@ -124,7 +125,7 @@ def etat_methode(x: Dict) -> str:
 # ------------------------------------------------------------------ la tête et le verdict
 def dims(el: Dict) -> str:
     """« IPE 300 · S235 · 6,00 m » : ce qu'on lit d'une barre sous son nom (HTML)."""
-    s = f"{C.esc(el['profil'])} · {C.esc(el['nuance'])}"
+    s = f"{C.esc(ecrite(el['profil']))} · {C.esc(el['nuance'])}"
     if el["mode"] == "chargee":
         s += f" · {' + '.join(M.m(x) for x in el['travees'])}{N}m"
     return s
@@ -162,7 +163,7 @@ def _ligne_profil(r: Dict) -> str:
     neuf ; trouvé par tests/test_moteur_partage.py, P1, le 14/11/2026). (lot C, C4) Ni la masse (le bouton du profilé, à
     gauche, la dit), ni le taux de la barre (les verdicts le disent) : une information à un endroit."""
     return (f'<div class="el vc fixe"><div class="l1"><b>Profilé</b><button class="prof" data-pk="{ROLE}" title="Choisir une disposition">'
-            f'<span>{C.esc(r["profil"])}</span>{C.icon("chevron-down")}</button></div></div>')
+            f'<span>{C.esc(ecrite(r["profil"]))}</span>{C.icon("chevron-down")}</button></div></div>')
 
 
 def _ligne(k: str, v: Dict, gov: bool) -> str:
@@ -415,7 +416,7 @@ def _ligne_tableau(v: Dict, gov: bool) -> Dict:
 
 def _hyps(el: Dict, r: Dict, x: Dict) -> List[str]:
     """Les hypothèses d'une méthode, en pastilles : celles que le moteur écrit."""
-    return [f"<b>{C.esc(r['profil'])}</b> · {C.esc(el['nuance'])}"] + [M.sub(h) for h in x["hypotheses"]]
+    return [f"<b>{C.esc(ecrite(r['profil']))}</b> · {C.esc(el['nuance'])}"] + [M.sub(h) for h in x["hypotheses"]]
 
 
 def _combinaisons(x: Dict) -> str:

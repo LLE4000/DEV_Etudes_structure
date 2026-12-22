@@ -74,11 +74,11 @@ BORNE_HYPOTHESE = "s_s ou c non saisi : calculé à sa borne 0 (À VÉRIFIER)."
 MOT_PIRE_HW = "s_s non saisie : le pire de 0 et h_w."
 # la semelle chargée sans maintien au droit de la force : la section 6 la suppose tenue latéralement (EN 1993-1-5, 6.1(1)) —
 # règle prudente gardée (À VÉRIFIER, à trancher : brief § 11.3, R2 « pas de raidisseur ») ; le fait, le taux, le remède
-REF_MAINTIEN = f"{AM.REF}, 6.1(1)"
+REF_MAINTIEN = f"{AM.REF}, § 6.1(1)"          # (lot DH, étape 4, P11, C19 : le § à la source — « 6.1(1) » seul se lisait un décimal)
 # le raidisseur sous une charge : sa longueur 0,75·h_w suppose les DEUX semelles tenues (§ 9.4(2)) — le fait, la décision et
 # le remède, sur le modèle de sans_maintien (intégration du lot B) : « Semelle basse sans maintien (EN 1993-1-5, 9.4(2)) :
 # raidisseur nécessaire ; ajouter un maintien complet (À VÉRIFIER). »
-REF_RAIDISSEUR_TENU = f"{AM.REF}, 9.4(2)"
+REF_RAIDISSEUR_TENU = f"{AM.REF}, § 9.4(2)"   # (de même)
 MOT_RAIDISSEUR_TENU = "raidisseur nécessaire ; ajouter un maintien complet (À VÉRIFIER)."
 # une âme ÉLANCÉE au cisaillement : des raidisseurs transversaux sont dus à chaque appui (EN 1993-1-5 § 5.1(2)) — que la barre y
 # soit posée ou tenue par l'âme (lot C, C1 point 15 : un appui « par l'âme » n'en demandait aucun, défaut NON CONSERVATIF —

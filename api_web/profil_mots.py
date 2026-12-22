@@ -183,7 +183,7 @@ def n(x: Optional[float], dec: int = 3) -> str:
 
 def r1(x: Optional[float]) -> str:
     """Un effort ou une résistance calculés : au dixième."""
-    return C.fr(x, 1).replace("-", MOINS) if x is not None else "—"
+    return C.fr(x, 1) if x is not None else "—"
 
 
 def ed(v: Dict) -> str:
@@ -205,10 +205,11 @@ def saisie(x: Optional[float], nd: int = 0) -> str:
     """Une valeur SAISIE (un effort, une charge, s_s, c, un coefficient) écrite dans un texte de l'écran ou du dessin :
     la règle de saisie (``commun.saisie(x, nd, 3)`` : au moins ``nd`` décimales, celles de la saisie jusqu'à trois), le
     signe « − » du module ; « — » sans valeur. ``nd`` : les décimales qu'écrivait le formateur d'avant pour une saisie
-    ronde (« 420 », « 2,5 »), pour qu'elle garde ses octets."""
+    ronde (« 420 », « 2,5 »), pour qu'elle garde ses octets. ``commun.saisie`` pose le signe « − » (lot DH, étape 4,
+    P11 : le remplacement du trait d'union qui le reposait ici est ôté)."""
     if x is None:
         return "—"
-    return C.saisie(float(x), nd, 3).replace("-", MOINS)
+    return C.saisie(float(x), nd, 3)
 
 
 # ------------------------------------------------------------------ la flèche de service : « L/… » et sa base

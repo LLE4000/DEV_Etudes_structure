@@ -49,11 +49,14 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
+from acier import ecriture as EC
 from acier.formats import F
 from acier.note_a3 import developpement as D
 from acier.note_a3 import sans_taux as SX
 from acier.note_a3.developpement import (Developpement, Fin, Interaction, Limite, Sub, SubFixe, SubRapport, SubReprise,
                                          SubSomme, Taux, Texte, renvoi)
+from acier.profiles.designation import ecrite
+from . import ecriture as W
 from . import formules as FO
 from . import parametres as PA
 from .resultat import BLOQUE, OK, tient
@@ -153,7 +156,13 @@ def sub(f: Dict, nom: Optional[str] = None) -> Sub:
     """La substitution d'un bloc du moteur : l'expression de son gabarit, ses termes (symbole, valeur), son résultat et
     son unité — tels que le moteur les écrit (``nom`` : un autre nom pour la ligne)."""
     noms, expression, _nd = FO.GABARITS[f["gabarit"]]
-    vals = {k: (notation(t["symbole"]), t["valeur"]) for k, t in zip(noms, f["termes"])}
+    # (lot DH, étape 4, P11 — constat C1) un terme que le moteur NOMME saisi (un plat, la gorge, la hauteur d'un PRS) porte
+    # les décimales de la saisie (``ecriture.decimales_terme``, la règle de la fenêtre de l'écran) : « = 1,2 × 278,725 ×
+    # 7,1 », jamais « 278,7 » (quatre chiffres significatifs)
+    vals = {}
+    for k, t in zip(noms, f["termes"]):
+        nd = W.decimales_terme(t)
+        vals[k] = (notation(t["symbole"]), t["valeur"]) if nd is None else (notation(t["symbole"]), t["valeur"], nd)
     return Sub(nom or notation(f["symbole"]), expression, vals, f["resultat"], D.unite(f.get("unite") or ""))
 
 
@@ -329,7 +338,7 @@ def limites(R: Resultat) -> List[Limite]:
     """Le chapitre 1 : σadm = fy/s de la méthode ELS (fy nominale) quand elle est imprimée ; fy/γM0 et fy/γM1 — fy
     selon l'épaisseur — quand l'Eurocode 3 est imprimé ou que l'âme a des vérifications."""
     r, el = R.r, R.el
-    piece = f"{r['profil']} {el['nuance']}"
+    piece = f"{ecrite(r['profil'])} {el['nuance']}"
     out = []
     h = r["methodes"].get("historique")
     if h and all(k in (h.get("grandeurs") or {}) for k in ("fy", "s", "sigma_adm")):   # (bloquée : aucune limite écrite)
@@ -340,7 +349,9 @@ def limites(R: Resultat) -> List[Limite]:
     if e and (e.get("grandeurs") or {}).get("fy") and ("ec3" in r["methodes"] or r["ame"]["verifications"]):
         G = e["grandeurs"]
         jeu = PA.jeu(el.get("parametres"))
-        epais = f", t = {F(G['t'], 1)} mm" if G.get("t") else ""
+        # (lot DH, étape 4, P11 — constat C1) l'épaisseur qui donne fy est celle d'un plat SAISI (un PRS : « t = 12,125 mm »,
+        # jamais « 12,1 ») ou du catalogue : écrite telle quelle (``acier.ecriture.saisie``, une décimale au moins)
+        epais = f", t = {EC.saisie(G['t'], 1)} mm" if G.get("t") else ""
         for usage, cle, nom in (("section", "gamma_M0", "γM0"), ("stabilité", "gamma_M1", "γM1")):
             g_ = G[cle] if cle in G else jeu[cle]
             out.append(Limite(piece + epais, usage, SubFixe("fy/" + nom, "fy/g", dict(fy=("fy", G["fy"], 0), g=(nom, g_, 2)),

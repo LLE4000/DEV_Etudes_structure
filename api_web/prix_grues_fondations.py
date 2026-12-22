@@ -193,7 +193,7 @@ def droite(base: Dict, vf: Dict, auj: dt.date) -> str:
     lies = [r for r in tous if r["grue"] == modele and r["type"] == t and r[cote] is not None]
     lies.sort(key=lambda r: {F.VALIDE: 0, F.A_VERIFIER: 1, F.ECARTE: 2}.get(r["statut"], 3))
     corr = k.get("correction") or {}
-    v_corr = PC.nombre(corr.get("valeur"), 2) if corr else ""
+    v_corr = PC.nombre(corr.get("valeur"), C.DECIMALES_CHAMP) if corr else ""
     correction = (C.ligne("Corriger", f'<div class="field"><input class="pg-in" data-agir="1" data-chemin="b/fond/corriger" inputmode="decimal" '
                                       f'value="{C.esc(v_corr)}" placeholder="montant"><span class="u">€</span></div>',
                           aide="Notre prix pour cette case : il passe avant les chantiers et le tableau ; vide : retour au calcul automatique"))

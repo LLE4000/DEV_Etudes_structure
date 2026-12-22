@@ -53,6 +53,7 @@ from acier import resistances as RS  # noqa: E402
 from acier.flambement import normes as NO  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
 from acier.profiles import consultation as CO  # noqa: E402
+from acier.profiles import designation as DSG  # noqa: E402
 from api_web import biblio_acier as B  # noqa: E402
 from api_web import biblio_beton as BB  # noqa: E402
 from api_web import catalogue as CW  # noqa: E402
@@ -196,7 +197,9 @@ for p in REGLAGES:
     noms_attendus = [q["nom"] for q in CO.liste(rech["familles"], rech["recherche"], rech["filtres"], rech["courants"], [], rech["tri"], rech["decroissant"])]
     n = min(rech["lignes"] or len(noms_attendus), len(noms_attendus))
     chk(f"profilés {p} : {len(lb)} lignes, les mêmes que le module « Catalogue des profilés » (noms, ordre, CHAQUE cellule)", lb and lb == lc, (lb[:2], lc[:2]))
-    chk(f"profilés {p} : l'ordre et le nombre de lignes sont ceux de la liste du catalogue (acier/profiles/consultation)", [x[0] for x in lb][:n] == noms_attendus[:n])
+    # (lot DH, étape 4, P11, K4.7 — le contrôle suit) la case du nom ÉCRIT la désignation (« CHS 33,7×3 ») ; la clé reste la liste
+    chk(f"profilés {p} : l'ordre et le nombre de lignes sont ceux de la liste du catalogue (acier/profiles/consultation), chaque nom "
+        f"écrit à la française", [x[0] for x in lb][:n] == [DSG.ecrite(x) for x in noms_attendus[:n]])
     # les en-têtes : les colonnes du catalogue (cochées et non vides), la colonne de tri en tête
     th = re.findall(r'data-sel="([^"]*)"', out["tableau"].split("<tbody>")[0])
     chk(f"profilés {p} : les en-têtes sont les colonnes du catalogue (tri en tête) et chacun porte son tri",
@@ -238,19 +241,19 @@ def ecarts_avy() -> list:
         v = f"{main:.2f}".replace(".", ",")
         li = ligne_avy(B.consulter("profils", {"familles": q["famille"], "profil": nom}))
         fen = texte(CW.fenetre_fiche(CAT.par_nom()[nom]))
-        attendu = f"le module Barres (Eurocode 3) prend pour ce I ou H laminé Av,y = {v} cm²"
+        attendu = f"le choix de profilé (Eurocode 3) prend pour ce I ou H laminé Av,y = {v} cm²"
         if "valeur géométrique du catalogue" not in li or attendu not in li or attendu not in fen:
             out.append((nom, v, li[-160:]))
     for nom, fam in (("UPN 200", "UPN"), ("SHS 100x100x5", "SHS")):
         li = ligne_avy(B.consulter("profils", {"familles": fam, "profil": nom}))
-        if "module Barres" in li:
+        if "choix de profilé (Eurocode 3)" in li:          # (lot DH, étape 4, P11, K2.6 — suit : « le module Barres » → « le choix de profilé »)
             out.append((nom, li[-120:]))
     return out
 
 
 # (troisième passe) un HD ou HL que le module Barres REFUSE (paroi de plus de 80 mm) : la précision le dit, avec le motif
 # de son moteur, au lieu d'une valeur qu'il ne prend jamais ; un profilé personnalisé (PRS) ne vient pas du catalogue
-REFUS_HL = "le module Barres ne calcule pas ce profilé (épaisseur 89,9 mm > 80 mm : hors du domaine du module)"
+REFUS_HL = "le choix de profilé ne calcule pas ce profilé (épaisseur 89,9 mm > 80 mm : hors du domaine de calcul)"
 
 
 def ecarts_avy_hors() -> list:
@@ -329,7 +332,7 @@ for s in rangs[:: max(1, len(rangs) // 40)]:
     d = sel(s)
     o2 = B.consulter("profils", {**out["params"], **d})
     allumee = re.findall(r'<tr class="on"[^>]*><th class="nm cur">(.*?)</th>', o2["tableau"])
-    if allumee != [html.escape(d["profil"])] or valeur(o2)[0] != d["profil"].replace(" ", ""):
+    if allumee != [html.escape(DSG.ecrite(d["profil"]))] or valeur(o2)[0] != DSG.ecrite(d["profil"]).replace(" ", ""):
         rates.append((d, allumee))
 chk(f"profilés : {len(rangs)} lignes cliquables ; ouvrir le profilé d'une ligne allume CETTE ligne et la bande le nomme (quarante essayées)", rangs and not rates, rates[:3])
 ths = re.findall(r'<th class="n(?: on)?"[^>]*data-sel="([^"]*)"', out["tableau"].split("<tbody>")[0])
@@ -386,7 +389,7 @@ chk("« hea 3 » trouve les HEA 3xx (casse et espaces ignorés, la règle du cat
     {x[0] for x in lignes_tableau(p3["tableau"])} == {n for n in FICHIER if n.startswith("HEA 3")})
 p4 = B.consulter("profils", {"lignes": "100", "profil": "RHS 300x200x10"})
 lb = lignes_tableau(p4["tableau"])
-chk("100 lignes, le profilé ouvert plus loin : « … n lignes … » puis sa ligne, allumée", len(lb) == 101 and lb[-1][0] == "RHS 300x200x10"
+chk("100 lignes, le profilé ouvert plus loin : « … n lignes … » puis sa ligne, allumée", len(lb) == 101 and lb[-1][0] == "RHS 300×200×10"
     and 'class="saut"' in p4["tableau"] and "Lignes · 100 sur" in p4["barre"])
 chk("les paramètres s'écrivent comme l'adresse les donne (chaînes) : même réponse qu'avec des nombres et des listes",
     B.consulter("profils", {"lignes": "500", "courants": "1", "min1": "1500", "f1": "Iy"})["tableau"]
@@ -490,7 +493,7 @@ chk("nuances : la bande dit quelle tranche a servi à chaque valeur — f_y : tr
 # deux anciennes tables (le tableau 3.1 de l'EN, le f_y et le f_u de bibliotheques.json)
 src = texte(n0["sources"])
 lignes_anb = {(MA.ligne(a["n"])["tableau"], MA.ligne(a["n"])["norme"], MA.ligne(a["n"])["designation"]) for a in BIBLIO["aciers"]}
-PHRASE_80 = "Au-delà de 80 mm, les tableaux de l'ANB continuent ; la rubrique s'arrête à 80 mm, la borne des modules Flambement et Barres."
+PHRASE_80 = "Au-delà de 80 mm, les tableaux de l'ANB continuent ; la rubrique s'arrête à 80 mm, la borne du flambement et du choix de profilé."
 chk("nuances : les sources citent la règle (« " + REGLE + " »), la ligne de l'ANB de chaque nuance (tableau, norme, désignation) et disent "
     "qu'au-delà de 80 mm les tableaux continuent et que la rubrique s'arrête à la borne des modules Flambement et Barres",
     REGLE in src and REGLE in texte(n0["pourquoi"]) and lignes_anb == {("3.3 ANB", "EN 10025-2:2004", "S235JR"), ("3.3 ANB", "EN 10025-2:2004", "S275JR"),
@@ -640,7 +643,7 @@ def rubrique_suit_la_table() -> list:
             fus = [li for li in o["fiche"]["lignes"] if li["symbole"] == "f_u"]
             if len(fus) != n_fu:
                 out.append(f"{nom} : {len(fus)} ligne(s) f_u dans la fiche au lieu de {n_fu}")
-            elif n_fu == 2 and fus[1]["regle"] != faux.source(nom, 1.5, "lamine", "fu") + " — acier/materiaux.py":
+            elif n_fu == 2 and fus[1]["regle"] != faux.source(nom, 1.5, "lamine", "fu"):
                 out.append(f"{nom} : référence de f_u sous 3 mm « {fus[1]['regle']} » — pas celle de MA.source")
         # (révision du 01/12/2026, le test SUIT : la colonne de f_y s'allume par la case choisie — js/biblio.js, axes
         #  « lc » — ; le moteur n'allume que la bande d'épaisseur de f_u, qui a ses propres tranches)

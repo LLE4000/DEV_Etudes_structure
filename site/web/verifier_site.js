@@ -4520,6 +4520,9 @@ const principal = async () => {
     ];
     // (lot C, C6) le PRS-B du brief (11.8), saisi dans une note neuve : sept champs, puis les bords, puis la bibliothèque
     const PRS_NOM = 'PRS 600x300x15x30x200x30';
+    // (lot DH, étape 4, P11, K4.7 — le harnais suit) le NOM AFFICHÉ du PRS : sa désignation écrite (« × », la virgule ;
+    // acier.profiles.designation.ecrite) ; la clé (data-choix, le carnet) reste PRS_NOM
+    const PRS_ECRIT = 'PRS 600×300×15×30×200×30';
     const GESTES_PRS = [
       ['la barre devient un PRS (les plats de l\'IPE 300)', 'ba', 'prs', 'prs', 'clic', 'prs'],
       ['semelle haute : b₁ = 300 mm', 'ba', 'prs/b1', '300', 'champ', ''],
@@ -4578,7 +4581,8 @@ const principal = async () => {
     // saisir », plus « et c ») et pour la semelle chargée sans maintien (intégration du lot B, point 29 d : le fait, la
     // clause ; le remède suit quand le reste passe, « — 87 % si elle est tenue ; ajouter un maintien (À VÉRIFIER) »).
     const AME_NEUVE_MANQUE = 's[_\\s]?s à saisir';
-    const AME_SANS_MAINTIEN = 'semelle haute sans maintien \\(EN 1993-1-5, 6\\.1\\(1\\)\\)';
+    // (lot DH, étape 4, P11, C19 — le harnais SUIT) la référence s'écrit avec son § à la source : « (EN 1993-1-5, § 6.1(1)) »
+    const AME_SANS_MAINTIEN = 'semelle haute sans maintien \\(EN 1993-1-5, § 6\\.1\\(1\\)\\)';
     const AME_NEUVE = new RegExp(`décision impossible : ${AME_NEUVE_MANQUE}`);
     // ce que la page montre, comme le témoin le dit : le texte des résultats, les textes du dessin de la barre, les vues
     // (la marque « Module à vérifier », au pied des résultats, est posée par la page — js/marques.js — et non par le moteur)
@@ -4909,7 +4913,7 @@ const principal = async () => {
             appui_100: 'les appuis passent à « Sans raidisseur · 22 % » (F_Rd = 199,8 kN ; c non saisi, pris à 0 : « c = 0 : borne prudente » sur chaque ligne), plus de ligne « Âme »',
             raidisseur: 'l\'appui A demande 2 plats 70 × 10 mm (sa ligne les nomme, ils sont DESSINÉS sur la barre avec leur légende) ; à la charge (0,50 m : ni s s saisie, ni maintien de la semelle haute à son droit) la décision est IMPOSSIBLE (122 % à la borne), sa ligne le dit ; « Bloqué · 89 % » au bloc ; le champ de la longueur d\'appui de la charge',
             console: 'L z vide, « auto · 6,30 » (la console : 2,1·L — même après les efforts imposés et le retour) ; la carte de l\'Eurocode 3 n\'est PAS verte (N + M en console : non couvert), sa ligne de la flexion composée le dit',
-            sans_raidisseur: 's s de la charge saisie : il ne manque plus que le maintien de la semelle haute (« semelle haute sans maintien (EN 1993-1-5, 6.1(1)) ; ajouter un maintien (À VÉRIFIER) », 87 % si elle est tenue) ; l\'appui A garde ses plats, dessinés ; « À vérifier · 89 % » au bloc', par_ame: 'les lignes des appuis disparaissent du bloc (il reste la charge), la rubrique n\'offre plus la longueur d\'appui',
+            sans_raidisseur: 's s de la charge saisie : il ne manque plus que le maintien de la semelle haute (« semelle haute sans maintien (EN 1993-1-5, § 6.1(1)) ; ajouter un maintien (À VÉRIFIER) », 87 % si elle est tenue) ; l\'appui A garde ses plats, dessinés ; « À vérifier · 89 % » au bloc', par_ame: 'les lignes des appuis disparaissent du bloc (il reste la charge), la rubrique n\'offre plus la longueur d\'appui',
             historique: 'la méthode affichée est l\'ELS (le segment le dit) : l\'écran ne montre que la carte ELS et celle de l\'âme',
             ec3: 'la méthode affichée est l\'Eurocode 3 (le segment le dit) : l\'écran ne montre que la carte de l\'Eurocode 3 et celle de l\'âme',
             selecteur: 'le sélecteur montre la famille triée par masse, ✓ sur l\'IPE 300, une seule ★, une pastille par ligne ; l\'IPE 330 retenu, le taux baisse — et la page, sélecteur ouvert, rend ce que rend le témoin, qui ne l\'a pas ouvert',
@@ -4948,7 +4952,7 @@ const principal = async () => {
               case_: !!document.querySelector('#donnees [data-chemin="prs/soudee"]'), bouton: (document.querySelector('#donnees .pf-prof') || {}).textContent || '' }));
             plus = v.length === 2 && /^Méthode ELS/.test(v[0].methode) && /Bloqué/.test(v[0].texte) && !['p', 'f'].includes(v[0].niveau) && /Bords des semelles à saisir/.test(v[0].texte)
               && /^Eurocode 3/.test(v[1].methode) && v[1].taux > 0 && r.vals.join() === '300,30,540,15,200,30,6' && /h = t₁ \+ h_?w \+ t₂ = 600\s?mm/.test(r.aide) && /EN 10025-2/.test(r.aide)
-              && !r.case_ && r.bouton.includes(PRS_NOM) && /181,3\s?kg\/m/.test(r.bouton);
+              && !r.case_ && r.bouton.includes(PRS_ECRIT) && /181,3\s?kg\/m/.test(r.bouton);
             detail = JSON.stringify({ v: v.map((x) => [x.methode, x.niveau, x.texte.slice(0, 60)]), r });
             // la vue « Section » : le croquis coté du PRS, comme l'œil le voit — sa taille LUE, G et C écrits, rien hors du dessin
             // ni l'un sur l'autre
@@ -4992,7 +4996,7 @@ const principal = async () => {
           return { noms: rows.map((r) => r.dataset.choix), cur: rows.filter((r) => r.classList.contains('cur')).map((r) => r.dataset.choix), opt: rows.filter((r) => r.classList.contains('opt')).length,
             pastilles: rows.filter((r) => r.querySelector('.chip')).length, pied: ((document.querySelector('.flyout.on.picker .fl-foot') || {}).textContent || '').replace(/\s+/g, ' ') }; });
         verif('barres · PRS : la page RECHARGÉE rouvre le PRS ; son sélecteur est la BIBLIOTHÈQUE de ce navigateur — le PRS enregistré y est, retenu (✓), avec sa pastille, sans ★',
-          nomP === PRS_NOM && selP.noms.join() === PRS_NOM && selP.cur.join() === PRS_NOM && selP.opt === 0 && selP.pastilles === 1 && !/plus léger/.test(selP.pied), JSON.stringify({ nomP, selP }));
+          nomP === PRS_ECRIT && selP.noms.join() === PRS_NOM && selP.cur.join() === PRS_NOM && selP.opt === 0 && selP.pastilles === 1 && !/plus léger/.test(selP.pied), JSON.stringify({ nomP, selP }));
         await g.screenshot({ path: path.join(OUT, 'site_barres_prs_bibliotheque_pc.png') });
         await g.keyboard.press('Escape');
         await g.waitForTimeout(150);
@@ -5276,7 +5280,7 @@ const principal = async () => {
             saisie_ss: null,
             bienc8: [new RegExp(`^Charge à 4,21 m.*${AME_SANS_MAINTIEN} ; ajouter un maintien \\(À VÉRIFIER\\)`)],
             // (DH2, K7.3) le cas du saut : la charge au bout du débord, ses deux semelles sans maintien
-            saut: [/^Charge à 6,30 m.*semelles haute et basse sans maintien \(EN 1993-1-5, 6\.1\(1\)\) ; ajouter un maintien \(À VÉRIFIER\)/],
+            saut: [/^Charge à 6,30 m.*semelles haute et basse sans maintien \(EN 1993-1-5, § 6\.1\(1\)\) ; ajouter un maintien \(À VÉRIFIER\)/],
           }[cfg];
           const a = await pg.evaluate((VIS) => { const bande = document.querySelector('#resultat .pf-vame'); const raid = document.querySelector('#resultat .pf-raid');
             const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => /Âme et raidisseurs/.test((x.querySelector('.et-bloc-t .n') || {}).textContent || ''));
@@ -9653,16 +9657,18 @@ const principal = async () => {
           vise && k.actif === vise && k.on === JSON.parse(vise).profil && (await apercu(g)).nom === k.on, JSON.stringify({ vise, k }));
       }
       // ---- un U, une cornière, un tube rectangulaire, un tube rond : leur dessin et leurs cotes
-      const FAMILLES_ESSAI = [['UPN 200', 'UPE,UPN', ['h=200', 'b=75', 'tw=8,5', 'tf=11,5', 'r1=12', 'r2=6', 'G', 'S']],
-        ['L 100x100x10', 'L', ['h=100', 'b=100', 't=10', 'r1=12', 'r2=6', 'u', 'v', 'G']],
-        ['RHS 200x100x8', 'RHS', ['h=200', 'b=100', 't=8', 'rext=12', 'rint=8']], ['CHS 168.3x6.3', 'CHS', ['Ø168,3', 't=6,3']]];
+      // (lot DH, étape 4, P11, K4.7 — le harnais suit) le 4e élément : le nom AFFICHÉ (la désignation écrite : « × », la
+      // virgule) ; le 1er reste la clé de l'adresse
+      const FAMILLES_ESSAI = [['UPN 200', 'UPE,UPN', ['h=200', 'b=75', 'tw=8,5', 'tf=11,5', 'r1=12', 'r2=6', 'G', 'S'], 'UPN 200'],
+        ['L 100x100x10', 'L', ['h=100', 'b=100', 't=10', 'r1=12', 'r2=6', 'u', 'v', 'G'], 'L 100×100×10'],
+        ['RHS 200x100x8', 'RHS', ['h=200', 'b=100', 't=8', 'rext=12', 'rint=8'], 'RHS 200×100×8'], ['CHS 168.3x6.3', 'CHS', ['Ø168,3', 't=6,3'], 'CHS 168,3×6,3']];
       const rates = [];
-      for (const [nom, fams, attendues] of FAMILLES_ESSAI) {
+      for (const [nom, fams, attendues, ecrit] of FAMILLES_ESSAI) {
         await g.goto(`${BASE}/bibliotheque-acier?rubrique=profils&familles=${encodeURIComponent(fams)}&profil=${encodeURIComponent(nom)}`);
         await attendreBib(g);
         let a = await apercu(g);
         if (tel) { await ouvrirFiche(g); a = await apercu(g, 'bib_sec', '#bib-pourquoi'); }
-        if (a.nom !== nom && !tel) rates.push([nom, 'nom', a.nom]);
+        if (a.nom !== ecrit && !tel) rates.push([nom, 'nom', a.nom]);
         const manque = attendues.filter((x) => !a.cotes.includes(x));
         if (manque.length || a.min < 9) rates.push([nom, manque, a.min]);
         await g.screenshot({ path: path.join(OUT, `site_bib_acier_${nom.split(' ')[0].toLowerCase()}_${nomF}.png`) });

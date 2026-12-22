@@ -116,7 +116,7 @@ def rubriques(base: Dict, s: Dict, r: Dict, aujourdhui) -> str:
         corps += C.ligne("Durée", C.num(_ch("periode", "jours"), p.get("jours"), "j", dec=1))
     hn = B.reglages(base).get("heures_normales")      # (le réglage, pas « 8 h » écrit en dur : PG-13)
     corps += C.ligne("Grutier", C.num(_ch("heures_jour"), s.get("heures_jour"), "h/j", dec=2),
-                     aide=f"Heures par jour : au-delà de {PC.nombre(hn) if V.est_nombre(hn) else '8'} h, heures supplémentaires")
+                     aide=f"Heures par jour : au-delà de {PC.nombre(hn, PC.SAISIE) if V.est_nombre(hn) else '8'} h, heures supplémentaires")
     resume = f"{_court(g.get('modele'))}" if g else "à choisir"
     out.append(C.section(1, "Grue", C.esc(resume), corps, True, "grue"))
     if not lg or not g:
@@ -146,11 +146,11 @@ def rubriques(base: Dict, s: Dict, r: Dict, aujourdhui) -> str:
     if lg in ("T", "R"):
         el = s.get("electricite") or {}
         kwh = B.prix_kwh(base)
-        ind = f"{PC.nombre(kwh['valeur'], 3)} ({kwh['annee']})" if kwh else "—"
+        ind = f"{PC.nombre(kwh['valeur'], PC.KWH)} ({kwh['annee']})" if kwh else "—"
         c4 = (C.ligne("Prix du kWh", C.num(_ch("electricite", "prix_kwh"), el.get("prix_kwh"), "€/kWh", dec=4, auto=f"réglages · {ind}"),
                       aide="Celui du chantier ; vide : le dernier prix des réglages")
               + C.ligne("Raccordement", C.case(_ch("electricite", "inf_32a"), bool(el.get("inf_32a")), "inférieur à 32 A")))
-        res = (f"{PC.nombre(el['prix_kwh'], 4)} €/kWh" if V.est_nombre(el.get("prix_kwh")) else f"kWh {ind}")
+        res = (f"{PC.nombre(el['prix_kwh'], PC.KWH)} €/kWh" if V.est_nombre(el.get("prix_kwh")) else f"kWh {ind}")
         out.append(C.section(n, "Électricité", C.esc(res), c4, False, "electricite"))
         n += 1
     if lg == "T":
@@ -158,7 +158,7 @@ def rubriques(base: Dict, s: Dict, r: Dict, aujourdhui) -> str:
         c5 = C.ligne2(("Nombre", C.num(_ch("telescopage", "nombre"), tl.get("nombre"), "", entier=True), ""),
                       ("Jours", C.num(_ch("telescopage", "jours"), tl.get("jours"), "j", dec=1), "Jours par télescopage"))
         nb_ = tl.get("nombre") or 0
-        out.append(C.section(n, "Télescopage", C.esc(f"{PC.nombre(nb_, 0)} × {PC.nombre(tl.get('jours') or 0, 1)} j" if nb_ else "non"), c5, False, "telescopage"))
+        out.append(C.section(n, "Télescopage", C.esc(f"{PC.nombre(nb_, 0)} × {PC.nombre(tl.get('jours') or 0, PC.SAISIE)} j" if nb_ else "non"), c5, False, "telescopage"))
         n += 1
     if lg == "MS":
         dispo = V.montant(B.prix_grue(g, "location_jour_avec_operateur")["valeur"]) is not None
@@ -178,7 +178,7 @@ def _q(s: Dict, code: str):
 
 def _resume_ma(r: Dict) -> str:
     dp = next((ln for ln in r["lignes"] if ln["code"] == "DEPL"), None)
-    return C.esc(f"déplacement {PC.nombre(dp['quantite'], 1)} h" if dp and dp["quantite"] else "déplacement à saisir")
+    return C.esc(f"déplacement {PC.nombre(dp['quantite'], PC.SAISIE)} h" if dp and dp["quantite"] else "déplacement à saisir")
 
 
 def _rubrique_ma(base: Dict, s: Dict, r: Dict) -> str:
@@ -195,7 +195,7 @@ def _rubrique_ma(base: Dict, s: Dict, r: Dict) -> str:
     for c, t in (("RIGGER", "Riggers"), ("SUPERVISEUR", "Chef de levage")):
         if c in lignes:
             out += C.ligne2((t, C.num(_ch("quantites", c), _q(s, c), "pers.", entier=True), ""),
-                            ("h/j", C.num(_ch("ma", "heures_personnel", c), hp.get(c), "h", dec=1, auto=f"{PC.nombre(s.get('heures_jour') or 8)} h"), ""))
+                            ("h/j", C.num(_ch("ma", "heures_personnel", c), hp.get(c), "h", dec=1, auto=f"{PC.nombre(s.get('heures_jour') or 8, PC.SAISIE)} h"), ""))
     services = [ln for ln in r["lignes"] if ln["groupe"] == "loueur" and ln["code"] not in FAMILLE_MA_EXCLUS and ln["code"] not in ("DEPL", "BAL")]
     if services:
         out += '<div class="pg-sous">Services</div>'
@@ -209,13 +209,13 @@ def _rubrique_ma(base: Dict, s: Dict, r: Dict) -> str:
 def barre_periode(r: Dict) -> str:
     p = r["periode"]
     if r["logique"] == "MA":
-        txt = f"{PC.nombre(p.get('jours'), 1)} j de location"
+        txt = f"{PC.quantite(p.get('jours'), 1)} j de location"
     else:
         dates = ""
         if p.get("debut") and p.get("fin"):
             dates = f"{_jjmmaa(p['debut'])} → {_jjmmaa(p['fin'])} · "
-        txt = (f"{dates}{PC.nombre(p.get('mois'), 1)} mois · {PC.nombre(p.get('jours'), 1)} j facturés · "
-               f"{PC.nombre(p.get('jours_grutier'), 1)} j grutier" + (" (calendrier réel)" if p.get("grutier_reel") else ""))
+        txt = (f"{dates}{PC.quantite(p.get('mois'), 1)} mois · {PC.quantite(p.get('jours'), 1)} j facturés · "
+               f"{PC.quantite(p.get('jours_grutier'), 1)} j grutier" + (" (calendrier réel)" if p.get("grutier_reel") else ""))
     mois = p.get("mois") or 0
     largeur = max(4, min(100, mois / 12 * 100)) if r["logique"] != "MA" else max(4, min(100, (p.get("jours") or 0) / 20 * 100))
     # (son identifiant est la cible du lien « → Saisir » de la période manquante : PG-02)
@@ -246,7 +246,7 @@ def _cellule_prix(ln: Dict) -> str:
     if n == V.COMPRIS:
         ind = "compris"
     elif n == V.NOMBRE:
-        ind = PC.nombre(V.montant(o.get("valeur")), 3)
+        ind = PC.nombre(V.montant(o.get("valeur")), PC.SAISIE)
     elif n == V.NON_DISPONIBLE:
         ind = "non dispo."
     elif n == V.SUR_DEMANDE:
@@ -256,8 +256,8 @@ def _cellule_prix(ln: Dict) -> str:
     if ln["code"].startswith("LIBRE"):
         v = ln["prix"]
         return (f'<input class="pg-in" data-agir="1" data-chemin="{_attr("libres", ln["libre"], "prix")}" inputmode="decimal" '
-                f'value="{C.esc(PC.nombre(v, 3) if v is not None else "")}" placeholder="à saisir" aria-label="Prix de {C.esc(ln["libelle"])}">')
-    v = PC.nombre(ln["force"]["prix"], 3) if ln["force"] else ""
+                f'value="{C.esc(PC.nombre(v, C.DECIMALES_CHAMP) if v is not None else "")}" placeholder="à saisir" aria-label="Prix de {C.esc(ln["libelle"])}">')
+    v = PC.nombre(ln["force"]["prix"], C.DECIMALES_CHAMP) if ln["force"] else ""
     return (f'<input class="pg-in{" force" if ln["force"] else ""}" data-agir="1" data-chemin="{_attr("forces", ln["code"], "prix")}" '
             f'inputmode="decimal" value="{C.esc(v)}" placeholder="{C.esc(ind)}" title="Taper un prix pour le forcer dans ce calcul" '
             f'aria-label="Prix de {C.esc(ln["libelle"])}">')
@@ -267,13 +267,13 @@ def _cellule_qte(ln: Dict) -> str:
     q = ln["quantite"]
     if ln["code"].startswith("LIBRE"):
         return (f'<input class="pg-in q" data-agir="1" data-chemin="{_attr("libres", ln["libre"], "quantite")}" inputmode="decimal" '
-                f'value="{C.esc(PC.nombre(q, 2))}" aria-label="Quantité">')
+                f'value="{C.esc(PC.nombre(q, C.DECIMALES_CHAMP))}" aria-label="Quantité">')
     if ln["quantite_editable"]:
         return (f'<input class="pg-in q" data-agir="1" data-chemin="{_attr("quantites", ln["code"])}" inputmode="decimal" '
-                f'value="{C.esc(PC.nombre(q, 2))}" aria-label="Quantité de {C.esc(ln["libelle"])}"'
+                f'value="{C.esc(PC.nombre(q, C.DECIMALES_CHAMP))}" aria-label="Quantité de {C.esc(ln["libelle"])}"'
                 f'{" title=" + chr(34) + C.esc(ln["quantite_unite"]) + chr(34) if ln["quantite_unite"] else ""}>')
     u = f' <small>{C.esc(ln["quantite_unite"])}</small>' if ln["quantite_unite"] else ""
-    return f'{C.esc(PC.nombre(q, 2))}{u}'
+    return f'{C.esc(PC.quantite(q, 2))}{u}'
 
 
 def _facturee(ln: Dict) -> str:
@@ -282,7 +282,7 @@ def _facturee(ln: Dict) -> str:
         return C.esc(PC.euros(f, 2))
     if ln["facturee_unite"] == "" and f == 1:
         return ""
-    return C.esc(f"{PC.nombre(f, 2)} {ln['facturee_unite']}".strip())
+    return C.esc(f"{PC.quantite(f, 2)} {ln['facturee_unite']}".strip())
 
 
 def _source(ln: Dict) -> str:

@@ -19,6 +19,7 @@ import tempfile
 from datetime import datetime
 from typing import Callable, Dict, List, Optional, Sequence
 
+from acier import ecriture as EC
 from acier.garde_corps import membres as ME   # les seuils du code couleur des taux (la source unique du site : commun.niveau)
 from acier.js import to_fixed
 from ndc_pdf import data as ndc_data
@@ -54,6 +55,14 @@ def _fixe(x: float, nd: int) -> str:
     if len(ent) > 3:                               # « 4 000 », comme l'écran (api_web.commun.fr)
         ent = f"{int(ent):,}".replace(",", FINE)
     return signe + ent + ("," + dec if dec else "")
+
+
+def _saisie(x: float, nd: int) -> str:
+    """Une SAISIE (L, a, les entraxes, G et Q, g_s et q_s) telle que gardée : au moins ``nd`` décimales, celles de la
+    saisie jusqu'à trois (``acier.ecriture.saisie``, l'écrivain « comme saisi » du moteur) — « L = 4,005 m », jamais
+    « 4,00 m » ; « a = 100,5 mm », jamais « 101 mm » (lot DH, étape 4, P11 — K5.3d/K4.9 ; décision du bureau du
+    19/12/2026)."""
+    return EC.saisie(x, nd)
 
 
 def _nd(x: float, nd: int, sig: int = 2) -> int:
@@ -129,7 +138,9 @@ def _item(f: Dict):
     termes = {t["symbole"]: t["valeur"] for t in f["termes"]}
     expr = _gabarit(f["gabarit"], lambda t: t)
     vals = _gabarit(f["gabarit"], lambda t: _val(termes[t]))
-    res = _fmt(f["resultat"], f["unite"]) + (r" \u{" + f["unite"] + "}" if f["unite"] else "")
+    # (reliquat 12, D4 a) un résultat REPRIS dans la formule suivante (le moteur le nomme) : à la précision de la
+    # substitution, comme l'écran (api_web/bois._fx) — « w_g = 2,85 + 0,138 = 2,988 mm »
+    res = (_val(f["resultat"]) if f.get("repris") else _fmt(f["resultat"], f["unite"])) + (r" \u{" + f["unite"] + "}" if f["unite"] else "")
     return ("e", None, [sym, expr, vals], res)
 
 
@@ -223,9 +234,9 @@ def _dessin(r: Dict) -> Callable:
         d.line(xs0, ym - 18, xs1, ym - 18, S.mut, 0.5)
         d.line(xs0, ym - 21, xs0, ym - 15, S.mut, 0.5)
         d.line(xs1, ym - 21, xs1, ym - 15, S.mut, 0.5)
-        d.t((xs0 + xs1) / 2, ym - 28, f"L = {_fixe(L, 2)} m", S.f_b, 6.4, S.mut, "center")
+        d.t((xs0 + xs1) / 2, ym - 28, f"L = {_saisie(L, 2)} m", S.f_b, 6.4, S.mut, "center")
         maintien = {"continu": "fibre comprimée maintenue en continu", "appuis": "maintien latéral aux appuis seulement",
-                    "entretoises": f"entretoises tous les {_fixe(dv['entraxe'] / 1000.0, 2)} m" if dv.get("entraxe") else "entretoises"}[dv["type"]]
+                    "entretoises": f"entretoises tous les {_saisie(dv['entraxe'] / 1000.0, 2)} m" if dv.get("entraxe") else "entretoises"}[dv["type"]]
         d.t((xs0 + xs1) / 2, y + 2, d.fit(maintien, S.f_b, 5.6, xs1 - xs0), S.f_b, 5.6, S.mut, "center")
     return dessin
 
@@ -235,8 +246,8 @@ def _blocs(r: Dict) -> List[tuple]:
     mini-LaTeX, valeur, unité)."""
     p, geo, mat, ch, co, ap, fl = r["poutre"], r["geometrie"], r["materiau"], r["charges"], r["coefficients"], r["appui"], r["fleches"]
     maintien = {"continu": "continu", "appuis": "aux appuis", "entretoises": "entretoises"}[p["maintien"]["type"]]
-    poutre = [("Section", "b × h", geo["designation"], "mm"), ("Portée", "L", _fixe(geo["L"], 2), "m"),
-              ("Appui", "a", _fixe(ap["a"], 0), "mm"), ("Maintien", "", maintien, ""),
+    poutre = [("Section", "b × h", geo["designation"], "mm"), ("Portée", "L", _saisie(geo["L"], 2), "m"),
+              ("Appui", "a", _saisie(ap["a"], 0), "mm"), ("Maintien", "", maintien, ""),
               ("Classe de service", "", str(co["service"]), ""),
               ("Limites de flèche", "", f"{_fleche().limite(fl['n_inst'])} · {_fleche().limite(fl['n_fin'])}", "")]
     essence = mat["libelle_essence"] if mat["essence_dite"] else D.COURTS_TYPE[mat["type"]]
@@ -248,10 +259,11 @@ def _blocs(r: Dict) -> List[tuple]:
             ("Module", RI.tex("E_0,mean"), _fixe(mat["E0_mean"], 0), "N/mm²"), ("", RI.tex("E_0,05"), _fixe(mat["E0_05"], 0), "N/mm²"),
             ("", RI.tex("G_mean"), _fixe(mat["G_mean"], 0), "N/mm²"), ("Masse volumique", RI.tex("ρ_mean"), _fixe(mat["rho_mean"], 0), "kg/m³")]
     if ch["mode"] == "surfacique":
-        charges = [("Permanente", RI.tex("g_s"), _fmt(ch["g_surf"], "kN/m²"), "kN/m²"), ("Variable", RI.tex("q_s"), _fmt(ch["q_surf"], "kN/m²"), "kN/m²"),
-                   ("Entraxe", "e", _fixe(ch["entraxe"], 2), "m")]
+        charges = [("Permanente", RI.tex("g_s"), _saisie(ch["g_surf"], DECIMALES["kN/m²"]), "kN/m²"),
+                   ("Variable", RI.tex("q_s"), _saisie(ch["q_surf"], DECIMALES["kN/m²"]), "kN/m²"),
+                   ("Entraxe", "e", _saisie(ch["entraxe"], 2), "m")]
     else:
-        charges = [("Permanente", "G", _fmt(ch["G"], "kN/m"), "kN/m"), ("Variable", "Q", _fmt(ch["Q"], "kN/m"), "kN/m")]
+        charges = [("Permanente", "G", _saisie(ch["G"], DECIMALES["kN/m"]), "kN/m"), ("Variable", "Q", _saisie(ch["Q"], DECIMALES["kN/m"]), "kN/m")]
     charges += [("Poids propre", RI.tex("g_pp"), _fmt(ch["poids_propre"], "kN/m") + ("" if ch["poids_propre_compte"] else " (non compté)"), "kN/m"),
                 ("Nature de Q", "", co["libelle_nature"], ""), ("Durée", "", co["libelle_duree"], ""), ("Quasi permanent", RI.tex("ψ_2"), _fixe(co["psi2"], 2), "")]
     coefs = [("Permanent", RI.tex("k_mod"), _fixe(co["kmod_permanent"], 2), ""), (co["libelle_duree"].capitalize(), RI.tex("k_mod"), _fixe(co["kmod_variable"], 2), ""),
@@ -346,7 +358,7 @@ def section(poutre: Dict) -> Dict:
     reserve = 26 + 13 * max(sum(1 + len(rows) for rows in (blocs[0][1], blocs[2][1])), sum(1 + len(rows) for rows in (blocs[1][1], blocs[3][1])))
     # à droite du titre, et sur la ligne du sommaire : le type de bois, sa norme, le taux de travail le plus fort (le « η » du
     # verdict de l'écran, au dixième ; le chip de l'écran l'arrondit à l'unité)
-    return {"poutre": poutre.get("nom") or "Poutre", "section": f"{geo['designation']} mm · {qualite} · L = {_fixe(geo['L'], 2)} m",
+    return {"poutre": poutre.get("nom") or "Poutre", "section": f"{geo['designation']} mm · {qualite} · L = {_saisie(geo['L'], 2)} m",
             "beton": mat["libelle_type"], "acier": f"{mat['norme']} · η max {_pct(r['taux_max'])}", "etat": _etat(r), "titre_coupe": "SECTION ET SCHÉMA",
             "dessin": _dessin(r), "coupe_h": 150, "reserve": reserve, "blocs": blocs, "verifs": _verifs(r), "taux_max": r["taux_max"],
             "statut": r["statut"]}

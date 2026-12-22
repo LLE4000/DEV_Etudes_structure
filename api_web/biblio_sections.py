@@ -42,6 +42,7 @@ from rdm import section_migration as SM
 from rdm import section_profils as PR
 from rdm import section_scene as SS
 from rdm import section_suggestions as SG
+from acier.profiles.designation import ecrite
 
 from . import biblio_sections_commande as CMD
 from . import biblio_sections_dessin as DS
@@ -409,7 +410,9 @@ def coque(doc: Dict) -> str:
         if not noms:
             continue
         familles.append(f'<button type="button" class="sq-puce" data-sq-famille="{escape(fam)}">{escape(fam)}</button>')
-        btn = "".join(f'<button type="button" class="sq-puce" data-sq-profil="{escape(n)}">{escape(n[len(fam):].strip())}</button>' for n in noms)
+        # (lot DH, étape 4, P11, K4.7) le bouton écrit la TAILLE à la française (« 114,3×6,3 » : la désignation écrite,
+        # ``designation.ecrite``, sans sa famille) ; ``data-sq-profil`` garde la clé du catalogue
+        btn = "".join(f'<button type="button" class="sq-puce" data-sq-profil="{escape(n)}">{escape(ecrite(n)[len(fam):].strip())}</button>' for n in noms)
         tailles.append(f'<div class="sq-tailles" data-sq-tailles="{escape(fam)}" hidden>{btn}</div>')
     exemples = "".join(f'<button type="button" class="sq-mi" data-sq-exemple="{k}">{l}</button>' for k, l in EXEMPLES)
     unite = doc.get("unite", "mm")

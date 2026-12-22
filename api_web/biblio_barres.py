@@ -455,7 +455,7 @@ def _r_tige(L: BB.Lecture, r: Dict) -> Dict:
         {"symbole": "F_v,Rk", "nom": "cisaillement caractéristique, sans coefficient partiel — pas un seuil", "valeur": x["Fv_Rk"], "unite": "kN",
          "regle": "k · α_v · f_ub · A_s = F_v,Rd × γ_M2"},
         {"symbole": "γ_F", "nom": "coefficient du Bureau (boulons, chevilles)", "valeur": TF.GAMMA_F_BUREAU, "unite": "",
-         "regle": "vérification à l'ELS des modules Garde-corps et Cornière"},
+         "regle": "vérification à l'ELS du garde-corps et de la cornière"},
         {"symbole": "F_t,adm", "nom": "traction admissible Bureau", "valeur": x["Ft_adm"], "unite": "kN",
          "regle": f"F_t,Rd / γ_F = {kn(x['Ft_Rd'])} / {gf} — à comparer à un effort de service"},
         {"symbole": "F_v,adm", "nom": "cisaillement admissible Bureau par plan", "valeur": x["Fv_adm"], "unite": "kN",
@@ -468,7 +468,7 @@ def _r_tige(L: BB.Lecture, r: Dict) -> Dict:
                      "Efforts par tige, de la même combinaison ; F<sub>t,Ed</sub> avec l'effet de levier (§6.2.4).",
                      "Classes 4.8, 5.8 et 6.8 : la note du tableau 3.1 permet à une annexe nationale d'en exclure — non relu dans l'ANB "
                      f"belge : {A_CONFIRMER}.",
-                     "Ni pression diamétrale, ni poinçonnement, ni pinces : ce sont des vérifications de l'assemblage (module Assemblages).",
+                     "Ni pression diamétrale, ni poinçonnement, ni pinces : ce sont des vérifications de l'assemblage.",
                      f"Inox ({', '.join(TF.INOX)}) : {A_CONFIRMER} — aucune capacité."])
     refs = list(TF.DOCUMENTS)
     volet = _volet(termes, hypotheses, refs)
@@ -660,7 +660,7 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
         {"symbole": "N_k", "nom": "traction caractéristique, sans coefficient partiel — pas un seuil", "valeur": t["N_k"], "unite": "kN",
          "regle": f"A_s · f_yk = {C.nb(t['As'], 2)} × {C.fr(t['fyk'], 0)} / 1000 = N_Rd × γ_s — l'effort de service ne s'y compare jamais"},
         {"symbole": "γ_s,Bureau", "nom": "« coefficient acier ELS » du Bureau", "valeur": FE.GAMMA_S_BUREAU, "unite": "",
-         "regle": "modules Poutre, Dalle et Prédalle, sur des efforts de service"},
+         "regle": "poutre, dalle et prédalle, sur des efforts de service"},
         {"symbole": "N_adm", "nom": "traction admissible Bureau", "valeur": t["N_ser"], "unite": "kN",
          "regle": f"A_s · f_yk / {gb} = {C.nb(t['As'], 2)} × {C.fr(t['fyk'], 0)} / {gb} / 1000 — à comparer à un effort de service"},
         {"symbole": "", "nom": "masse", "valeur": FE.masse(r["phi"]), "unite": "kg/m", "regle": "tableau des armatures du Bureau (ρ = 7 860 kg/m³)"},

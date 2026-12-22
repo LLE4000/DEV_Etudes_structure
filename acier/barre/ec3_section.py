@@ -37,6 +37,7 @@ acier/barre/formules.py). L'instabilité de la barre : ec3_flambement.py et ec3_
 import math
 from typing import Dict, List, Optional
 
+from acier import formats as AF
 from acier.flambement import normes as NO
 
 from . import ec3_ame as AM
@@ -281,11 +282,14 @@ def _eps_paroi(J: Journal, p: Dict, eps_calcul: float) -> str:
 def _hypotheses_prs(J: Journal, s: Dict) -> None:
     """Ce que la note dit d'un PRS (brief § 18.7) : ses plats, la gorge, η ; ses messages de saisie (gorge non saisie)."""
     p = s["prs"]
-    gorge = f"a = {_fr(p['a'], 1)} mm, s = a·√2 = {_fr(s['s'], 2)} mm" if p["a"] is not None else "gorge non saisie, s = 0"
+    # (lot DH, étape 4, P11 — reliquat 20, constat C1 ; décision du bureau du 19/12/2026) la gorge SAISIE s'écrit telle que
+    # saisie (``acier.formats.nb``) : « Gorge a = 5,25 mm », jamais « a = 5,3 mm » — et la phrase commence par un MOT : la
+    # majuscule de phrase posée sur le symbole en faisait « A » (une aire)
+    gorge = f"Gorge a = {AF.nb(p['a'])} mm, s = a·√2 = {_fr(s['s'], 2)} mm" if p["a"] is not None else "Gorge non saisie, s = 0"
     d_ = PR.mm
     J.hyp.append(f"PRS {'monosymétrique' if s['monosymetrique'] else 'bisymétrique'} : semelle haute {d_(p['b1'])} × {d_(p['t1'])}, "
                  f"âme {d_(p['hw'])} × {d_(p['tw'])}, semelle basse {d_(p['b2'])} × {d_(p['t2'])} mm.")
-    J.hyp.append(f"{gorge[:1].upper() + gorge[1:]} ; cordons non comptés ; η = {_fr(s['eta'], 2)}.")
+    J.hyp.append(f"{gorge} ; cordons non comptés ; η = {_fr(s['eta'], 2)}.")
     for m in s.get("messages") or ():
         if m == PR.MSG_GORGE:
             J.alerte("prs_gorge", "attention", m)

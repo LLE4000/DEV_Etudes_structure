@@ -9,6 +9,8 @@ du fichier et l'import de sa réponse, « Demande envoyée »."""
 import datetime as dt
 from typing import Dict, List, Tuple
 
+from acier import formats as AF
+
 from . import base as B
 from . import ecussons as E
 from . import valeurs as V
@@ -60,7 +62,9 @@ def dossier(base: Dict, nom: str, aujourdhui: dt.date) -> Dict:
     ec = E.agreger(ecs, vide=E.PAS_A_JOUR)
     if d.get("demande") and not d["demande"].get("reponse_importee"):
         ec = E.DEMANDE
-    return {"nom": nom, "ecusson": ec, "pct_a_jour": round(100.0 * cpt[E.A_JOUR] / connus) if connus else 0, "n_prix": len(prix),
+    # (la part à jour, en % entier : l'arrondi DÉLÉGUÉ — ``acier.formats.fixe``, demi vers l'extérieur —, jamais celui de
+    #  ``round``, au pair : 12,5 % s'écrivait « 12 % » ; lot DH, étape 4, P11 — K5.3d/K4.9)
+    return {"nom": nom, "ecusson": ec, "pct_a_jour": int(AF.fixe(100.0 * cpt[E.A_JOUR] / connus, 0)) if connus else 0, "n_prix": len(prix),
             "connus": connus, "manquants": manquants, "essentiels_manquants": essentiels, "compte": cpt,
             "annees": sorted(a for a in annees if V.est_nombre(a)), "questions_ouvertes": ouvertes, "demande": d.get("demande")}
 

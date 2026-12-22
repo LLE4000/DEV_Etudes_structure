@@ -25,7 +25,7 @@ from beton.poutre import moteur as PM
 from . import ec2 as EC
 
 FICHIER_CLASSES = "beton_classes.json"
-SOURCE_BUREAU = "méthode du bureau (modules Poutre, Dalle, Prédalle)"
+SOURCE_BUREAU = "méthode du bureau (poutre, dalle, prédalle)"
 
 # --------------------------------------------------------------------------------------------- classes de béton
 GROUPES_CLASSES = (("ec2", "EN 1992-1-1 · tableau 3.1"), ("bureau", "Méthode du bureau"))

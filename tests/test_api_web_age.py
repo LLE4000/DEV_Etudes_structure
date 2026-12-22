@@ -778,6 +778,95 @@ for nom, cible, fab in MUTATIONS:
     chk(f"mutation « {nom} » : les contrôles rougissent ({len(rouges)} fautes)", bool(rouges), "aucune faute vue")
 chk("sans mutation, les contrôles restent verts", not rejoue())
 
+# ------------------------------------------------------------------ 10. les saisies relues telles que saisies (lot DH, étape 4, P11)
+# Décision du bureau du 19/12/2026 : une SAISIE s'écrit telle que saisie (la température constante, l'âge et la
+# résistance de l'essai, la marge, l'âge, le pourcentage et la cible en MPa d'un objectif) ; le T d'un JOUR selon sa
+# source (la constante et le relevé : une saisie ; la prévision et le prolongement : un résultat à une décimale) ; une
+# cible CALCULÉE (en % de f_ck) au dixième. L'écran, le dessin ET les messages du moteur.
+from acier import ecriture as ECR  # noqa: E402  (la source de la copie nommée du moteur)
+from api_web import dessin_age as DA  # noqa: E402
+
+
+def plat10(h):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h or "")).replace("\u202f", " ").replace(NB, " ")
+                  .replace("\u200b", "")).strip()
+
+
+def tout10(r):
+    return " | ".join([plat10(r.get(k, "")) for k in ("resultat", "donnees", "volets")]
+                      + [plat10(v.get("entete", "")) + " " + plat10(v.get("svg", "")) for v in r.get("vues", [])])
+
+
+def pas10(*pas):
+    e = req(module="age", action="nouveau")["etat"]
+    r = None
+    for ch, v in pas:
+        r = req(module="age", action="modifier", etat=e, chemin=ch, valeur=v)
+        assert r.get("ok") and not r.get("message"), (ch, v, r.get("message"), r.get("erreur"))
+        e = r["etat"]
+    return tout10(r)
+
+
+def sondes10():
+    """Ce que l'écran écrit de chaque saisie sondée (vrai : relue telle que saisie partout où elle est écrite)."""
+    t_T = pas10((["temperature", "T"], "8,125"))
+    t_rel = pas10((["date"], "05/11/2026"), (["temperature", "mode"], "releve"),
+                  (["temperature", "releve"], "2026-11-05;7,125\n2026-11-06;7,125;prévision\n2026-11-07;6,5"))
+    t_obj = pas10((["objectifs", "0", "pct"], "70,125"), (["objectifs", "0", "age"], "3,125"), (["objectifs", "+"], "hors_gel"),
+                  (["objectifs", "1", "mpa"], "5,125"))
+    t_ess = pas10((["essai", "actif"], True), (["essai", "eprouvette"], "cylindre"), (["essai", "age"], "7,125"), (["essai", "mpa"], "18,725"))
+    t_cube = pas10((["essai", "actif"], True), (["essai", "mpa"], "21,725"))
+    t_marge = pas10((["temperature", "T"], "2"), (["marge"], "3,125"))
+    t_froid = pas10((["temperature", "T"], "-19,875"))
+    t_cible = pas10((["objectifs", "0", "mode"], "mpa"), (["objectifs", "0", "mpa"], "40,125"))
+    t_meteo = pas10((["temperature", "T"], "8,125"), (["temperature", "mode"], "meteo"))
+    return {
+        "T constante : résumé, en-têtes, fenêtre, tableau jour par jour":
+            "8,125 °C constante" in t_T and "Jour 0 constante 8,125 °C · constante" in t_T and "La température constante 8,125 °C" in t_T
+            and " 0 8,125 constante " in t_T and not re.search(r"(?<![\d,])8,1(?![\d])", t_T.replace("T moy 8,1", "").replace("min 8,1", "").replace("max 8,1", "")),
+        "le T d'un jour MESURÉ tel que saisi, d'une PRÉVISION à une décimale":
+            "05/11/2026 7,125 mesuré" in t_rel and "7,125 °C · mesuré" in t_rel and "06/11/2026 7,1 prévision" in t_rel
+            and "7,1 °C · prévision" in t_rel,
+        "l'objectif : pourcentage, âge prévu et cible en MPa saisis": "70,125 % f ck" in t_obj and "J + 3,125" in t_obj
+            and "Hors gel 5,125 MPa" in t_obj and "Hors gel 5,125 MPa · J+" in t_obj and "cible 5,125 MPa" in t_obj,
+        "une cible CALCULÉE (70,125 % de 30 MPa) au dixième": "cible 21 MPa · 70,125 % de f ck" in t_obj,
+        "l'essai sur cylindre : âge et résistance (écran, dessin, message du moteur)": "Essai à J + 7,125" in t_ess
+            and "mesuré 18,725 MPa" in t_ess and "essai 18,725 MPa" in t_ess and "Essai : 18,725 MPa mesurés" in t_ess,
+        "l'essai sur cube : la résistance du cube saisie": "(cube 21,725 ×" in t_cube,
+        "la marge : dessin, fenêtre, message du moteur": "constante prudent (− 3,125 °C)" in t_marge
+            and "Variante prudente : − 3,125 °C" in t_marge and "baissent de 3,125 °C" in t_marge,
+        "le gel et le temps froid d'un jour constant (écran, messages du moteur)": "gel au jour 0 (−19,875 °C)" in t_froid
+            and "Gel au jour 0 (moyenne du jour −19,875 °C)" in t_froid and "72 premières heures (moyenne du jour −19,875 °C" in t_froid,
+        "la cible en MPa dans le message du moteur": "la cible (40,125 MPa) dépasse" in t_cible and "Décoffrage 40,125 MPa · non atteignable" in t_cible,
+        "la température constante d'une météo à récupérer (écran, message du moteur)":
+            "En attendant : 8,125 °C constante" in t_meteo and "température constante (8,125 °C)" in t_meteo,
+    }
+
+
+S10 = sondes10()
+for nom, vu in S10.items():
+    chk(f"§ 10 — {nom}", vu)
+chk("§ 10 — la copie nommée du moteur (beton.maturite.moteur._saisie) écrit comme acier.ecriture.saisie, valeur par valeur "
+    "(le moteur de l'âge ne charge que la bibliothèque standard)",
+    all(M._saisie(v, nd, dec) == ECR.saisie(v, nd, dec) for v in (None, float("nan"), 0, -0.0, 0.0004, -0.0004, 0.0005, 8, 8.125,
+                                                                    -19.875, 3.125, 1234.5, -1234.5, 999.9995, 12500, 2.675, 1.0005)
+        for nd in (0, 1, 2) for dec in (2, 3)))
+chk("§ 10 — les sources saisies sont NOMMÉES par le moteur (la constante, le relevé), et elles seules",
+    M.SOURCES_SAISIES == ("mesure", "constante") and [k for k in M.SOURCES if M.t_saisi(k)] == ["mesure", "constante"])
+# témoins de mutation : chaque règle retirée, la sonde le voit
+for nom, mod_, attr, faux in (("le T d'un jour toujours en résultat", M, "t_saisi", lambda src: False),
+                              ("la cible toujours au dixième", DA, "cible", lambda x, saisie: C.nb(x, 1)),
+                              ("l'âge saisi à une décimale (C.nb(t, 1))", A, "_jplus",
+                               lambda t, prevu=False: "—" if t is None else A._lie(f"J + {C.nb(t, 1) if prevu else C.fr(A._haut(t), 1)}")),
+                              ("les messages du moteur à une décimale", M, "_saisie", lambda x, nd=0, dec=3: M._fr(x, max(nd, 1)))):
+    vrai = getattr(mod_, attr)
+    setattr(mod_, attr, faux)
+    try:
+        vu = sondes10()
+    finally:
+        setattr(mod_, attr, vrai)
+    chk(f"§ 10 — témoin de mutation « {nom} » : la sonde le voit", not all(vu.values()), [k for k, v in vu.items() if not v])
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

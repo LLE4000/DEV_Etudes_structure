@@ -29,6 +29,7 @@ from acier.barre import prs as PR
 from acier.barre import section as SE
 from acier.barre.resultat import Refus
 from acier.profiles import catalogue as CAT
+from acier.profiles.designation import ecrite
 
 from . import commun as C
 from . import profil_mots as M
@@ -175,7 +176,7 @@ def garder(el: Dict, carnet) -> Tuple[List[Dict], str]:
     reste = [x for x in lire_carnet(carnet) if x["nom"] != e["nom"]]
     if len(reste) >= CARNET_MAX:
         raise ValueError(f"au plus {CARNET_MAX} PRS dans la bibliothèque : en retirer un d'abord")
-    return sorted(reste + [e], key=lambda x: x["nom"]), f"{e['nom']} enregistré dans la bibliothèque (ce navigateur)"
+    return sorted(reste + [e], key=lambda x: x["nom"]), f"{ecrite(e['nom'])} enregistré dans la bibliothèque (ce navigateur)"
 
 
 def retirer(el: Dict, carnet) -> Tuple[List[Dict], str]:
@@ -184,7 +185,7 @@ def retirer(el: Dict, carnet) -> Tuple[List[Dict], str]:
     reste = [x for x in lu if x["nom"] != el.get("profil")]
     if len(reste) == len(lu):
         raise ValueError(f"{el.get('profil')} n'est pas dans la bibliothèque")
-    return reste, f"{el['profil']} retiré de la bibliothèque"
+    return reste, f"{ecrite(el['profil'])} retiré de la bibliothèque"
 
 
 def prendre(el: Dict, entree: Dict) -> None:
@@ -265,7 +266,7 @@ def bouton(el: Dict, r: Dict) -> str:
     titre = ("Choisir un PRS de la bibliothèque (ce navigateur)" if el.get("prs") else
              "Choisir le profilé dans la liste (★ : le plus léger qui tient)")
     return (f'<button type="button" class="pf-prof" data-pk="{ROLE}" title="{titre}">'
-            f'<b>{C.esc(el["profil"])}</b><span>{masse}</span>{C.icon("chevron-down")}</button>')
+            f'<b>{C.esc(ecrite(el["profil"]))}</b><span>{masse}</span>{C.icon("chevron-down")}</button>')
 
 
 def rubrique(el: Dict, r: Dict, carnet: Optional[Sequence[Dict]] = None) -> str:
@@ -297,7 +298,7 @@ def ligne_selecteur(s: Dict, taux: Optional[float]) -> str:
     """Ce que le sélecteur écrit d'un PRS survolé : ses plats, son aire, son inertie, son module plastique, son taux."""
     p = s["prs"]
     eta = f" · η = {C.fr(taux, 3)}" if taux is not None else ""
-    return (f"<b>{C.esc(s['nom'])}</b> · {PR.mm(p['b1'])} × {PR.mm(p['t1'])} / {PR.mm(p['hw'])} × {PR.mm(p['tw'])} / "
+    return (f"<b>{C.esc(ecrite(s['nom']))}</b> · {PR.mm(p['b1'])} × {PR.mm(p['t1'])} / {PR.mm(p['hw'])} × {PR.mm(p['tw'])} / "
             f"{PR.mm(p['b2'])} × {PR.mm(p['t2'])} mm · {C.esc(s['nuance'])} · A = {M.n(s['A'] / 1e2, 2)} cm² · "
             f"I<sub>y</sub> = {M.n(s['Iy'] / 1e4, 1)} cm⁴{eta}")
 

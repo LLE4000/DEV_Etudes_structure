@@ -23,6 +23,8 @@ import math
 from html import escape
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from . import commun as C
+
 ENCRE, GRIS, GRIS_CLAIR, GRILLE, AXE = "#15181F", "#6B7686", "#98A2B3", "#E8EBF0", "#B8C0CC"
 FOND_DOMAINE = "#F1F2F5"
 POLICE = "system-ui,Arial,sans-serif"
@@ -58,6 +60,32 @@ def fr(x: float, nd: int = 1) -> str:
     if s.startswith("-") and float(s) == 0:
         s = s[1:]
     return s.replace("-", "−").replace(".", ",")
+
+
+# ------------------------------------------------------------------ les saisies relues (lot DH, étape 4, P11)
+# Une SAISIE s'écrit telle que saisie (commun.saisie), un RÉSULTAT à sa précision : ces règles, ici une fois, servent le
+# dessin et l'écran (api_web/age.py les lit, comme ``haut``). Décision du bureau du 19/12/2026
+# (docs/beton/MATURITE_MOTEUR.md § 10).
+def cible(x: float, saisie: bool) -> str:
+    """La cible d'un objectif, en MPa (sans l'unité) : SAISIE (une cible en MPa) telle que saisie (« 5 », « 5,125 ») ;
+    CALCULÉE (en % de f_ck : p·f_ck/100) au dixième, sans zéro inutile (« 21 », « 10,5 »)."""
+    return C.saisie(x, 0) if saisie else C.nb(x, 1)
+
+
+def cible_objectif(o: Dict) -> str:
+    """La cible d'un objectif du moteur (``mode`` : « mpa », saisie ; « pct », calculée)."""
+    return cible(o["cible"], o.get("mode") == "mpa")
+
+
+def marge_txt(x: float) -> str:
+    """La marge de la variante prudente (°C, sans l'unité) : une SAISIE, telle que saisie (« 3 », « 3,125 »)."""
+    return C.saisie(x, 0)
+
+
+def resistance_essai(x: Dict) -> str:
+    """La résistance de l'essai ramenée au cylindre, f_mes (MPa, sans l'unité) : un CYLINDRE, la saisie telle que saisie
+    (« 21,6 », « 21,725 ») ; un CUBE, f_cube × f_ck/f_ck,cube, un résultat au dixième."""
+    return C.saisie(x["f_cyl"], 1) if x["eprouvette"] != "cube" else C.fr(x["f_cyl"], 1)
 
 
 def _txt(x, y, t, taille=13.0, ancre="middle", couleur=ENCRE, gras=False, extra="") -> str:
@@ -261,7 +289,7 @@ def etiquette_objectif(o: Dict) -> str:
     """Le texte de l'étiquette d'un objectif : « Décoffrage 21 MPa · J+10,8 » (ou « · non atteignable », « · jamais ») —
     l'échéance au dixième de jour SUPÉRIEUR (``haut``), comme l'écran."""
     quand = f"J+{fr(haut(o['t']), 1)}" if o["t"] is not None else ("non atteignable" if o["etat"] in ("non_atteignable",) or o.get("non_atteignable") else "jamais")
-    return f"{_nom_court(o['nom'])} {fr(o['cible'], 1 if abs(o['cible'] - round(o['cible'])) > 1e-9 else 0)} MPa · {quand}"
+    return f"{_nom_court(o['nom'])} {cible_objectif(o)} MPa · {quand}"
 
 
 # ------------------------------------------------------------------ la courbe des résistances
@@ -276,7 +304,7 @@ def courbe(ident: str, r: Dict) -> str:
     leg: List[Tuple[str, str, str, str]] = [("trait", COL_FCK, _sub("f", "ck", "(t) · caractéristique"), "fck(t) · caractéristique"),
                                             ("fin", COL_FCM, _sub("f", "cm", "(t) · moyenne"), "fcm(t) · moyenne")]
     if c["fck_prudent"]:
-        txt = f"variante prudente (− {fr(r['temperature']['marge'], 1).replace(',0', '')} °C)"
+        txt = f"variante prudente (− {marge_txt(r['temperature']['marge'])} °C)"
         leg.append(("tirets", COL_FCK, escape(txt), txt))
     if c["t_3"] is not None and c["t_3"] > 0:
         leg.append(("domaine", GRIS_CLAIR, _sub("t", "T", " ≤ 3 j : valeurs indicatives"), "tT ≤ 3 j : valeurs indicatives"))
@@ -362,7 +390,7 @@ def courbe(ident: str, r: Dict) -> str:
         xe, ye = rp.X(c["essai"]["t"]), rp.Y(min(c["essai"]["f"], by))
         marques.append(_marque("croix", xe, ye, COL_ESSAI, 7))
         obstacles.append((xe - 8, ye - 8, xe + 8, ye + 8))
-        txt = f"essai {fr(c['essai']['f'], 1)} MPa"
+        txt = f"essai {resistance_essai(r['essai'])} MPa"
         b = poser_etiquette(rp, xe, ye, _largeur(txt, T_BOITE, True) + 12, T_BOITE + 9, obstacles)
         obstacles.append(b)
         etiquettes.append(_etiquette(b, txt, COL_ESSAI, (xe, ye)))
@@ -402,7 +430,7 @@ def temperatures(ident: str, r: Dict) -> str:
     items = [("creux" if k == "sans_donnee" else "barre", SOURCES[k][0], SOURCES[k][1]) for k in ("mesure", "prevision", "prolonge", "constante", "sans_donnee")
              if comptes.get(k)]
     if prudent:
-        items.append(("cran", COL_PRUDENT, f"prudent (− {fr(marge, 1).replace(',0', '')} °C)"))
+        items.append(("cran", COL_PRUDENT, f"prudent (− {marge_txt(marge)} °C)"))
     if any(j["gel"] for j in jours):
         items.append(("gel", COL_GEL, "jour de gel"))
     leg = [(k, col, escape(t), t) for k, col, t in items] + [("ligne", COL_TE, _sub("t", "T", " cumulé"), "tT cumulé")]

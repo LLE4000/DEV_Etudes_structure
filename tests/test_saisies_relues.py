@@ -141,9 +141,9 @@ RAISON_SUBSTITUTION = (
     "refait à la main retombe sur le résultat écrit ; y écrire la seule saisie à sa précision mélangerait deux précisions "
     "sur une ligne (décision du 17/12/2026, étendue à tous les modules le 18/12/2026)")
 JUSTIFIES = [
-    ("flambement", "L", r"(?:^|\s)(?:cr|k·L|Lcr)$",
-     "la longueur de flambement L cr = k·L : une longueur CALCULÉE, égale à L quand k = 1 (plan K5.2 : « longueurs de "
-     "flambement calculées »)"),
+    # (lot DH, étape 4, P11 — décision du bureau du 19/12/2026) l'entrée « flambement · L · cr / k·L / Lcr » est SORTIE :
+    # la longueur de flambement s'écrit par commun.metres, la saisie quand elle tombe sur le millimètre (« L cr = 1,0 ×
+    # 4,005 = 4,005 m ») ; elle excusait « 4,00 m » à côté de « L = 4,005 m ».
     # (décision du 17/12/2026, lot DH, étape 3 : « les substitutions de formule et les lignes Ed ≤ Rd sont justifiées »)
     *[(module, champs, r"", RAISON_SUBSTITUTION, SUBSTITUTION) for module, champs in EFFORTS_SUBSTITUES],
     # (lot DH, étape 4, R10 — décision du bureau du 18/12/2026) l'entrée « Ed ≤ Rd » du choix de profilé est SORTIE : l'Ed
@@ -161,6 +161,21 @@ JUSTIFIES = [
     ("age", "temperature/T", r"^(?:T moy|C min|C max|durcissement moyen)$",
      "la SYNTHÈSE de l'historique de température (moyenne, minimum, maximum, température moyenne de durcissement) : des "
      "valeurs CALCULÉES, égales à la saisie quand la température est constante"),
+    # (lot DH, étape 4, P11 — décision du bureau du 19/12/2026) l'âge ÉQUIVALENT des éprouvettes : chaque saisie de l'âge
+    # du béton s'écrit telle que saisie (la température, l'âge de l'essai et sa résistance, la marge, chaque objectif) ;
+    # t_T, lui, est calculé
+    # (lot DH, étape 4, P11 — reliquat 48) un nombre SEUL dans son bloc de la note du bois : le NUMÉRO d'un chapitre
+    # (« 4 » avant « Compression à l'appui — §6.1.5 », « 2 » à la page 2), égal à la portée quand elle est entière ; la
+    # portée elle-même s'écrit « L = 4,005 m » (bandeau, dessin, panneau, substitutions), relue
+    ("bois", "L", r"^$", "le NUMÉRO d'un chapitre de la note, seul dans son bloc : égal à la portée L quand elle est "
+     "entière (4 m, 2 m), ce n'est pas L relue", r"^⟦⟧$"),
+    # … et la portée EN MILLIMÈTRES d'une substitution de flèche, avec ses milliers et son exposant (« 5 · q · 4 250⁴ / 384 ·
+    # E · I ») : la lecture du PDF colle l'exposant au dernier groupe (« 4 2504 ») et lit « 4 » seul — L y est écrite entière
+    ("bois", "L", r"^$", "la portée en mm d'une substitution de flèche (« 4 250⁴ ») : l'exposant collé au dernier groupe par la "
+     "lecture du PDF, le premier groupe lu seul — L y est écrite entière", r"· ⟦⟧ \d{4} / \d"),
+    ("age", "essai/age", r"^t T$",
+     "l'âge ÉQUIVALENT t_T des éprouvettes (Σ k(T)·Δt) : une valeur CALCULÉE, écrite au centième de jour comme tout âge "
+     "équivalent de l'écran ; égale à l'âge réel de l'essai à 20 °C, où k = 1", r"t T = ⟦⟧ j"),
     # (lot DH, K5.3c, 18/12/2026) les valeurs CALCULÉES du plancher égales à une saisie
     ("plancher", "charges/#/P", r"^objet s$",
      "le TOTAL de l'en-tête des vues (« 1 objet(s) · 30 kN d'engins et d'étançons ») : une SOMME calculée, écrite à "
@@ -181,6 +196,15 @@ JUSTIFIES = [
      "t y m … ») : le modèle CALCULÉ du moteur (parts de l'annexe C, levier sur deux éléments, plateau, filière, P·φ), écrit "
      "comme un résultat ; égal à la saisie pour un étançon posé sans répartiteur, φ = 1",
      r"⟦⟧ m (?:[\d,–]+ m )?[\d  ,]+ kN|m ⟦⟧ m [\d  ,]+ kN|m ⟦⟧ kN [\d  ,−-]+ (?:kN·m|m)"),
+    # (lot DH, étape 4, P11 — K5.3d/K4.9 ; décision du bureau du 19/12/2026) la LIMITE d'une couche du DÉCOUPAGE d'un essai
+    # (son aperçu, « 1,31 – 2,00 », et la ligne qui suit le repère de l'assise) : le tableau des couches se remplit au
+    # CENTIMÈTRE (sol/qc_seul.lignes_tableau, sol/frottement : h = round(z1, 2) − round(z0, 2)), le découpage coupe à
+    # l'assise ARRONDIE au centimètre ; l'assise elle-même s'écrit telle que saisie, sur son repère (« assise de la fondation
+    # · 2,005 m »)
+    ("sol", "D", r"fondation m$",
+     "la LIMITE d'une couche du découpage d'un essai, au centimètre comme le tableau qu'il remplit (sol/qc_seul."
+     "lignes_tableau) : CALCULÉE, égale à l'assise quand elle tombe sur le centimètre ; le repère de l'assise, juste avant, "
+     "l'écrit telle que saisie", r"fondation · [\d  ,]+ m ⟦⟧ – "),
 ] + [
     # (lot DH, K5.3c, 18/12/2026) l'abscisse d'un AUTRE objet : un étançon posé SUR une filière a l'abscisse de la filière ;
     # le message « hors de la filière », paru sous une sonde, décale le rang des « en x » de la page 1 de la note, et le
@@ -242,11 +266,54 @@ DEPARTS_EN_PLUS = {
                # depuis elle (un départ en plus sonde les champs qu'il pose) — la portée du bandeau de la note, « Deux
                # appuis L = … m », la place du défaut (5) du propriétaire, que la poutre continue (L1, L2) ne relit pas
                ("barre à une travée de 6 m (la portée du bandeau de la note)", "note neuve",
-                [{"action": "modifier", "chemin": ["travees", "0"], "valeur": "6"}])],
+                [{"action": "modifier", "chemin": ["travees", "0"], "valeur": "6"}]),
+               # (lot DH, étape 4, P11 — vérification du plan, constat C1, bloquant ; décision du bureau du 19/12/2026) le
+               # PRS : AUCUN départ ne posait un PRS, aucun de ses champs n'était sondé (le reliquat 20, « a = 5,3 mm » pour
+               # 5,25, n'en était que la partie visible). Un PRS MONOSYMÉTRIQUE (semelle haute 200 × 12 sur les plats d'un
+               # IPE 300 : âme 278,6 × 7,1, semelle basse 150 × 10,7 — des plats non ronds) avec sa gorge (a = 5 mm) : chaque
+               # plat et la gorge sont sondés depuis lui, à l'écran et dans la note ; ses bords oxycoupés : la méthode ELS
+               # calcule aussi (ses formules écrivent les plats en cm)
+               ("un PRS monosymétrique non rond avec sa gorge (a = 5 mm, semelle haute 200 × 12, bords oxycoupés)", "note neuve",
+                [{"action": "modifier", "chemin": ["prs"], "valeur": "prs"},
+                 {"action": "modifier", "chemin": ["prs", "a"], "valeur": "5"},
+                 {"action": "modifier", "chemin": ["prs", "b1"], "valeur": "200"},
+                 {"action": "modifier", "chemin": ["prs", "t1"], "valeur": "12"},
+                 {"action": "modifier", "chemin": ["prs", "bords"], "valeur": "oxycoupes"}])],
+    # (lot DH, étape 4, P11 — décision du bureau du 19/12/2026) le flambement : le coefficient k SAISI et la longueur de
+    # flambement SAISIE n'existent qu'avec leurs appuis (« Coefficient k saisi », « Longueur L_cr saisie ») — aucun départ
+    # ne les posait, aucun de leurs lieux n'était relu
+    "flambement": [("k saisi autour de y (0,85), L_cr saisie autour de z (3,5 m)", "note neuve",
+                    [{"action": "modifier", "chemin": ["axes", "y", "appuis"], "valeur": "k"},
+                     {"action": "modifier", "chemin": ["axes", "y", "k"], "valeur": "0,85"},
+                     {"action": "modifier", "chemin": ["axes", "z", "appuis"], "valeur": "L"},
+                     {"action": "modifier", "chemin": ["axes", "z", "Lcr"], "valeur": "3,5"}])],
     "prix_grues": [("T1 sur châssis roulant, voie de 12 m (le champ « Voie » n'existe que là)",
                     "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
                     [{"action": "modifier", "chemin": ["g", "chassis"], "valeur": "roulant"},
-                     {"action": "modifier", "chemin": ["g", "voie_m"], "valeur": "12"}])],
+                     {"action": "modifier", "chemin": ["g", "voie_m"], "valeur": "12"}]),
+                   # (lot DH, étape 4, P11 — K5.3d/K4.9 ; décision du bureau du 19/12/2026) les champs du Prix des grues
+                   # qu'AUCUN départ ne sondait : la durée saisie en MOIS ou en JOURS (le cas T1 compte par dates), le
+                   # télescopage (0 dans T1 : SANS ÉCHO), le prix du kWh du chantier, et la grue mobile grutier compris
+                   # (logique MA : les jours, les heures facturées, le déplacement). Chacun relu tel que saisi, à l'écran
+                   # et dans la note ; la mutation de ``prix_grues_commun.nombre`` (l'arrondi au pair rendu) y rougit
+                   ("T1 en mois saisis (8 mois), un télescopage de 2 jours, le prix du kWh du chantier",
+                    "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
+                    [{"action": "modifier", "chemin": ["g", "periode", "mode"], "valeur": "mois"},
+                     {"action": "modifier", "chemin": ["g", "periode", "mois"], "valeur": "8"},
+                     {"action": "modifier", "chemin": ["g", "telescopage", "nombre"], "valeur": "1"},
+                     {"action": "modifier", "chemin": ["g", "telescopage", "jours"], "valeur": "2"},
+                     {"action": "modifier", "chemin": ["g", "electricite", "prix_kwh"], "valeur": "0,5"}]),
+                   ("T1 en jours saisis (160 jours)",
+                    "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
+                    [{"action": "modifier", "chemin": ["g", "periode", "mode"], "valeur": "jours"},
+                     {"action": "modifier", "chemin": ["g", "periode", "jours"], "valeur": "160"}]),
+                   ("grue mobile grutier compris (Loueur B, LTM 1040) : 3 jours, 9 h par jour, déplacement de 2 h",
+                    "note neuve (la base de test jointe)",
+                    [{"action": "modifier", "chemin": ["g", "cas"], "valeur": "Grue mobile - Loueur B"},
+                     {"action": "modifier", "chemin": ["g", "grue"], "valeur": "G026"},
+                     {"action": "modifier", "chemin": ["g", "periode", "jours"], "valeur": "3"},
+                     {"action": "modifier", "chemin": ["g", "heures_jour"], "valeur": "9"},
+                     {"action": "modifier", "chemin": ["g", "quantites", "DEPL"], "valeur": "2"}])],
 }
 
 

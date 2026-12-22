@@ -458,13 +458,17 @@ def _blocs(p: Dict, x: Dict) -> List[Dict]:
     gab_v = f"{_c(D.FORME_TRANCHANT)} × {{p}} × {{L}}² / (8 × {{G_mean}} × {{A}})"
 
     def composantes(nom, charge, w_m, w_v, w):
+        # (lot DH, étape 4, P11 — reliquat 12 ; décision du bureau du 19/12/2026, D4 a) w_m, w_v et w sont REPRIS dans la
+        # formule suivante : le moteur le NOMME (« repris »), l'écran et la note écrivent leur résultat à la précision de la
+        # substitution — « w_g = 2,85 + 0,138 = 2,988 mm », jamais « w_g,v = 0,14 mm » puis « + 0,138 »
         gm, gv = gab_m.replace("{p}", "{" + nom + "}"), gab_v.replace("{p}", "{" + nom + "}")
-        return [_fx(f"w_{nom}_m", f"w_{nom},m", gm, [_t(nom, charge, "N/mm"), _t("L", L_mm, "mm"), _t("E_0,mean", mat["E0_mean"], "N/mm²"),
-                                                    _t("I", x["I"], "mm⁴")], w_m, "mm"),
-                _fx(f"w_{nom}_v", f"w_{nom},v", gv, [_t(nom, charge, "N/mm"), _t("L", L_mm, "mm"), _t("G_mean", mat["G_mean"], "N/mm²"),
-                                                    _t("A", x["A"], "mm²")], w_v, "mm"),
-                _fx(f"w_{nom}", f"w_{nom}", "{w_" + nom + ",m} + {w_" + nom + ",v}",
-                    [_t(f"w_{nom},m", w_m, "mm"), _t(f"w_{nom},v", w_v, "mm")], w, "mm")]
+        return [dict(f, repris=True) for f in (
+            _fx(f"w_{nom}_m", f"w_{nom},m", gm, [_t(nom, charge, "N/mm"), _t("L", L_mm, "mm"), _t("E_0,mean", mat["E0_mean"], "N/mm²"),
+                                                _t("I", x["I"], "mm⁴")], w_m, "mm"),
+            _fx(f"w_{nom}_v", f"w_{nom},v", gv, [_t(nom, charge, "N/mm"), _t("L", L_mm, "mm"), _t("G_mean", mat["G_mean"], "N/mm²"),
+                                                _t("A", x["A"], "mm²")], w_v, "mm"),
+            _fx(f"w_{nom}", f"w_{nom}", "{w_" + nom + ",m} + {w_" + nom + ",v}",
+                [_t(f"w_{nom},m", w_m, "mm"), _t(f"w_{nom},v", w_v, "mm")], w, "mm"))]
 
     bloc("fleche_inst", "Flèche instantanée",
          composantes("g", x["g"], x["w_g_m"], x["w_g_v"], x["w_g"]) + composantes("q", x["q"], x["w_q_m"], x["w_q_v"], x["w_q"]) + [

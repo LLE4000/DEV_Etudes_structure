@@ -280,9 +280,11 @@ def controles_arrondi(r=None):
     c("… ses décimales sont toutes écrites (458.3, 235.0), jamais « -0 » (−0,04 à une décimale → 0.0), et un très grand nombre s'écrit au "
       "lieu de lever (10³⁰, dans sa valeur binaire exacte)", lus == ["458.3", "0.0", "0.00", "235.0", "1000000000000000019884624838656.0"], lus)
     lus = [r.fr(458.25, 1), r.fr(1234.5), r.fr(13052.5), r.fr(-2.5), r.fr(-0.04, 1), r.fr(235.0), r.fr(float("nan")), r.fr(float("inf"), 1)]
+    # (lot DH, étape 4, P11 — le harnais SUIT : « −2,5 → -3 » devient « −3 », le signe moins posé À LA SOURCE par
+    #  acier.ecriture.signe ; la note du choix de profilé le reposait après coup, l'écran gardait le trait d'union)
     c("un nombre dans une phrase (resultat.fr) suit la même règle : 458,25 → « 458,3 » ; 1234,5 → « 1 235 » (espace fine des milliers) ; "
-      "13052,5 → « 13 053 » ; −2,5 → « -3 » ; jamais « -0,0 » ; « — » s'il n'est pas fini",
-      lus == ["458,3", "1\u202f235", "13\u202f053", "-3", "0,0", "235", "—", "—"], lus)
+      "13052,5 → « 13 053 » ; −2,5 → « −3 » (le signe moins, jamais le trait d'union) ; jamais « -0,0 » ; « — » s'il n'est pas fini",
+      lus == ["458,3", "1\u202f235", "13\u202f053", "\u22123", "0,0", "235", "—", "—"], lus)
     return C
 
 
@@ -322,7 +324,7 @@ MUTATIONS = [
      'syms = [t["symbole"] for t in bloc["termes"]]'),
     ("le symbole répété quand la formule en symboles le redit", 'if e["litteral"] != e["symbole"] else []', "if True else []"),
     ("un bloc mal formé accepté", "    if len(noms) != len(bloc[\"termes\"]):", "    if False:"),
-    ("la relecture sur les valeurs exactes (elle ne jugerait plus l'impression)", 'env = {n: _lu(nombre(t["valeur"])) for n, t in zip(noms, bloc["termes"])}',
+    ("la relecture sur les valeurs exactes (elle ne jugerait plus l'impression)", 'env = {n: _lu(nombre(t["valeur"], decimales_terme(t))) for n, t in zip(noms, bloc["termes"])}',
      'env = {n: t["valeur"] for n, t in zip(noms, bloc["termes"])}'),
     ("la tolérance de relecture portée à 5 %", "RELECTURE = 5e-4 ", "RELECTURE = 5e-2 "),
     ("l'arrondi de Python (au chiffre pair) rendu à la formule", "    s = fixe(v, decimales(v) if nd is None else nd)",
@@ -347,6 +349,16 @@ def main():
     print("== 1 bis. un seul arrondi d'affichage dans le module")
     for nom, ok, info in controles_arrondi():
         chk(nom, ok, info)
+    # (lot DH, étape 4, P11 — reliquat 38) le signe moins du choix de profilé est posé par les écrivains (resultat.fr,
+    # commun.fr, commun.saisie), jamais RAJOUTÉ après coup sur un texte : un « .replace("-", …) » ou une expression qui
+    # change le trait d'union devant un chiffre masquerait un écrivain qui l'oublie
+    ecrans = [os.path.join("api_web", f) for f in sorted(os.listdir(os.path.join(RACINE, "api_web")))
+              if f.endswith(".py") and (f.startswith(("profil", "note_profil")) or f in ("dessin_barre.py", "dessin_profil.py"))]
+    apres_coup = re.compile(r"""\.replace\(\s*["']-["']\s*,|-\(\?=\\d\)""")
+    restes_m = [(f, i + 1, li.strip()[:90]) for f in ecrans for i, li in enumerate(open(os.path.join(RACINE, f), encoding="utf-8"))
+                if apres_coup.search(li)]
+    chk(f"le choix de profilé ne RAJOUTE plus le signe moins après coup ({len(ecrans)} fichiers de l'écran et des notes) : ni "
+        "« .replace(\"-\", MOINS) », ni le motif « -(?=\\d) » de la note — l'écrivain le pose", len(ecrans) >= 10 and not restes_m, restes_m)
     lus = [CO._fr(1.35), CO._fr(1.5), CO._fr(1.05), CO._fr(0.7 * 1.5), CO._fr(1.125), CO._fr(1.0)]
     chk("le facteur d'une combinaison suit la même règle : 1,35 ; 1,5 ; 1,05 (0,7 × 1,5) ; un demi exact 1,125 → 1,13",
         lus == ["1,35", "1,5", "1,05", "1,05", "1,13", "1"], lus)

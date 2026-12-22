@@ -1530,6 +1530,14 @@ def ecarts_site(f):
             for a, b in zip(_cellules(ts, "sol-tr"), tst):
                 att = [_v(b["z sous assise [m]"], 2), _v(b["Δσ [kPa]"], 1), _v(b["σ'v0 [kPa]"], 1), "—" if b["Δσ/σ'v0"] is None else _v(b["Δσ/σ'v0"], 2),
                        _v(b["M [MPa]"], 1), _v(b["dw [mm]"], 3), _txt(b["couche"] or "—")]
+                # (lot DH, étape 4, P11 — K5.3d/K4.9 ; décision du bureau du 19/12/2026) la colonne M est le module de la
+                #  couche, une SAISIE relue telle que gardée (« 7,15 ») : l'écran Streamlit l'écrivait au dixième (« 7,2 ») ;
+                #  la même valeur, à SON arrondi
+                try:
+                    if round(float(a[4].replace(",", ".").replace("\u202f", "")), 1) == b["M [MPa]"]:
+                        att[4] = a[4]
+                except (ValueError, IndexError, TypeError):
+                    pass
                 # au demi exact près : le site arrondit demi vers l'extérieur, l'écran au pair (tests/arrondi_affichage.py) ;
                 # l'écran a déjà arrondi ses cellules par round() : la valeur brute n'est pas lisible ici
                 out += [f"tranche {a} ≠ {att}"] if not AA.memes_nombres(att, a) else []

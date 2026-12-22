@@ -27,6 +27,7 @@ from typing import Dict, List, Optional
 from acier.note_a3 import document as DOC
 from acier.note_a3 import recapitulatif as RC
 from acier.note_a3 import sans_taux as SX
+from acier.profiles.designation import ecrite
 from acier.note_a3.feuille import A3L
 from acier.note_a3.mise_en_page import NoteA3, ranger
 from ndc_pdf.kit import Doc
@@ -75,7 +76,7 @@ def ligne_recap(el: Dict, r: Dict, impression: str, sans: bool) -> Dict:
     rv = P.vue(r, impression)
     niv = PG.niveau(rv)
     modele = PG._modele(el) if el["mode"] == "chargee" else "efforts imposés"
-    return dict(profil=f"{rv['profil']} {el['nuance']}", modele=modele, taux=None if sans else PG.taux_barre(rv),
+    return dict(profil=f"{ecrite(rv['profil'])} {el['nuance']}", modele=modele, taux=None if sans else PG.taux_barre(rv),
                 dim=PG.nom_dimensionnant(rv), etat=PG.mot_etat(rv), couleur=PG.COULEURS.get(niv, "att"))
 
 
@@ -120,7 +121,7 @@ def generer_note(etat: Dict, infos: Optional[Dict] = None, chemin: Optional[str]
     garde_meta = dict(meta, bureau=meta["bureau"] + SUFFIXE_BUREAU, titre=TITRE_GARDE)
     recap = [dict(ligne_recap(el, r, impression, sans), nom=nom_barre(el, i)) for i, (el, r, _p, _n) in enumerate(choix)]
     n_recap = RC.pages(len(recap), PAR_PAGE)        # (13/12/2026) aucune page pour une barre seule : son bandeau suffit
-    lignes = [dict(titre=f"{nom_barre(el, i)} — {P.vue(r, impression)['profil']}", pages=n.pages)
+    lignes = [dict(titre=f"{nom_barre(el, i)} — {ecrite(P.vue(r, impression)['profil'])}", pages=n.pages)
               for i, (el, r, _p, n) in enumerate(choix)]
     tampon = io.BytesIO()
     d = Doc(tampon, A3L, title=TITRE_NOTE)

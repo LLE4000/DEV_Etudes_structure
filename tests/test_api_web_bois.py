@@ -1078,6 +1078,39 @@ mt = mutant(TEMOIN[1], TEMOIN[2])
 temoin_rouge = [t for t, _, _, c in MUTATIONS if rouge(lambda c=c: c(mt))]
 chk("le témoin (un commentaire changé) n'est vu rouge par AUCUN de ces contrôles : les rouges viennent bien des mutations", not temoin_rouge, temoin_rouge)
 
+# ------------------------------------------------------------------ (lot DH, étape 4, P11 — K5.3d/K4.9 et reliquat 12)
+# (décision du bureau du 19/12/2026, D4 a) les SAISIES relues telles que gardées (L, q linéique), et un résultat REPRIS dans
+# la formule suivante écrit à la précision de la substitution, sur sa ligne comme dans la suivante
+e_neuf = req(action="nouveau")["etat"]
+
+
+def _plat(h):
+    return re.sub(r"\s+", " ", re.sub(r"[\u00a0\u202f]", " ", texte(h))).strip()
+
+
+
+r_L = saisir(saisir(e_neuf, "L", "4,005")["etat"], "charges/Q", "1,125")
+t_res, t_vol = _plat(r_L["resultat"]), _plat(r_L["volets"])
+entetes = " ".join(_plat(v["entete"]) for v in r_L["vues"])
+svg_schema = _plat(next(v["svg"] for v in r_L["vues"] if v["cle"] == "schema"))
+chk("la portée SAISIE se relit telle que gardée : tête « L 4,005 m », titres des fenêtres « L = 4,005 m », en-têtes des vues "
+    "« L 4,005 m » (elle s'écrivait « 4,00 ») ; la charge q en mode LINÉIQUE est la saisie Q : « q 1,125 kN/m » (en-tête) et "
+    "« q = 1,125 kN/m » (dessin) — elle s'écrivait « 1,13 »",
+    "L 4,005 m" in t_res and "L = 4,005 m" in t_vol and entetes.count("L 4,005 m") == 3 and "q 1,125 kN/m" in entetes
+    and "q = 1,125 kN/m" in svg_schema and "4,00 m" not in t_res + entetes, (t_res[:200], entetes[:300]))
+r_s = saisir(saisir(e_neuf, "charges/mode", "surfacique")["etat"], "charges/q", "2,125")
+chk("… en mode SURFACIQUE, q = q_s·e est un RÉSULTAT (deux décimales) : « q 0,85 kN/m » pour 2,125 × 0,40",
+    "q 0,85 kN/m" in " ".join(_plat(v["entete"]) for v in r_s["vues"]), " ".join(_plat(v["entete"]) for v in r_s["vues"])[:300])
+t_neuf = _plat(req(action="calculer", etat=e_neuf)["volets"])
+chk("reliquat 12 : un résultat REPRIS (le moteur le nomme) s'écrit à la précision de la substitution, sur sa ligne et dans la "
+    "suivante — « w g,v … = 0,138 mm » puis « w g = 2,85 + 0,138 = 2,988 mm » (il s'écrivait « 0,14 mm » puis « + 0,138 ») ; "
+    "« w q = 3,405 + 0,1649 = 3,57 mm »",
+    re.search(r"= 0,138 mm", t_neuf) is not None and "2,85 + 0,138 = 2,988 mm" in t_neuf and "3,405 + 0,1649 = 3,57 mm" in t_neuf
+    and "0,14 mm" not in t_neuf, t_neuf[:200])
+_repris = [f["cle"] for b in MO.verifier(B._poutre(e_neuf))["calcul"] for f in b["formules"] if f.get("repris")]
+chk("… le moteur nomme repris les six composantes des flèches (w_g,m, w_g,v, w_g, w_q,m, w_q,v, w_q), et elles seules",
+    sorted(set(_repris)) == sorted({"w_g_m", "w_g_v", "w_g", "w_q_m", "w_q_v", "w_q"}), _repris)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:400])

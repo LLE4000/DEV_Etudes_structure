@@ -27,6 +27,7 @@ from acier.barre import nuances as NU
 from acier.barre import parametres as PA
 from acier.barre import section as SE
 from acier.barre import statique as ST
+from acier.profiles.designation import ecrite
 from rdm import poutres as PO
 
 from . import commun as C
@@ -147,9 +148,9 @@ M_NORME = {None: (NU.LIBELLES_NORME[None], "EN 10025-3 (normalisé)"), "M": (NU.
 
 def _resume_barre(el: Dict) -> str:
     if el["mode"] == "efforts":
-        return f"{C.esc(el['profil'])} · {C.esc(el['nuance'])} · efforts imposés"
+        return f"{C.esc(ecrite(el['profil']))} · {C.esc(el['nuance'])} · efforts imposés"
     L = " + ".join(M.m(x) for x in el["travees"])
-    return f"{C.esc(el['profil'])} · {C.esc(el['nuance'])} · {C.esc(M.NOM_MODELE[el['modele']].lower())} · {L}{N}m"
+    return f"{C.esc(ecrite(el['profil']))} · {C.esc(el['nuance'])} · {C.esc(M.NOM_MODELE[el['modele']].lower())} · {L}{N}m"
 
 
 # ------------------------------------------------------------------ 2 · les charges (barre chargée)

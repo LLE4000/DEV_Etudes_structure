@@ -70,11 +70,27 @@ MSG_BORDS = "Bords des semelles non saisis (oxycoupés ou larges plats) : verdic
 ROLES = {"semelle_haut": ("semelle haute", "f1"), "semelle_bas": ("semelle basse", "f2"), "ame": ("âme", "w")}
 
 
+def decimales(x: float) -> int:
+    """Les décimales d'une dimension de plat saisie : celles de la saisie, ``DECIMALES_MM`` au plus (« 30,25 » : 2)."""
+    return next((k for k in range(DECIMALES_MM + 1) if abs(x - round(x, k)) < 1e-9), DECIMALES_MM)
+
+
 def mm(x: float) -> str:
     """Une dimension de plat dans une phrase : « 30 », « 30,5 », « 30,25 » — les décimales de la saisie (jusqu'à
     DECIMALES_MM), virgule, sans zéro inutile : le nom du PRS et ses phrases donnent le même plat."""
-    n = next((k for k in range(DECIMALES_MM + 1) if abs(x - round(x, k)) < 1e-9), DECIMALES_MM)
-    return fr(x, n)
+    return fr(x, decimales(x))
+
+
+def dimensions_saisies(s: Dict) -> Dict[float, int]:
+    """(lot DH, étape 4, P11 — vérification du plan, constat C1 ; décision du bureau du 19/12/2026) Les DIMENSIONS SAISIES
+    d'un PRS, {valeur en mm : ses décimales} : ses six plats, sa gorge, et sa hauteur h = t₁ + h_w + t₂ (qui s'en déduit
+    exactement : son nom l'écrit ainsi). Une formule du moteur qui en reprend une l'écrit telle que saisie
+    (``moteur.nommer_dimensions_saisies``) ; {} pour une section du catalogue (ses dimensions sont des données)."""
+    p = s.get("prs") if isinstance(s, dict) else None
+    if not p:
+        return {}
+    vals = [float(p[k]) for k in DIMS] + ([float(p["a"])] if p.get("a") is not None else []) + [float(s["h"])]
+    return {v: decimales(v) for v in vals}
 
 
 def _dimension(v, nom: str) -> float:

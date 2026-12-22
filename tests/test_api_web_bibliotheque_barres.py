@@ -257,7 +257,7 @@ chk("« Comparer les valeurs » (tige) : « Résistance ELU » 90,43 / 60,29 à 
 note_t = texte(re.search(r'<p class="brs-cmp-n">(.*?)</p>', repli(o, "brs-comparer") or "", re.S).group(1))
 chk("son origine et son domaine : la règle du bureau des boulons et chevilles (Garde-corps, Cornière), γ_F = 1,5 ; exacte pour des actions "
     "variables, NON CONSERVATIVE quand une action permanente favorable réduit l'effort ; l'interaction en service",
-    "Garde-corps et Cornière" in note_t and "γF = 1,5" in note_t and "non conservative" in note_t and "soulèvement" in note_t
+    "du garde-corps et de la cornière" in note_t and "γF = 1,5" in note_t and "non conservative" in note_t and "soulèvement" in note_t
     and "Fv,ser / Fv,adm + Ft,ser / (1,4 · Ft,adm) ≤ 1" in note_t, note_t)
 chk("… et le RAPPORT CALCULÉ (03/12/2026) : le rapport ELU / service des charges de l'ouvrage peut remplacer 1,5 — de 1,35 (permanentes "
     "seules) à 1,5 (variables seules), 1,40 pour deux tiers de permanentes ; c'est le texte du moteur",
@@ -392,7 +392,7 @@ chk(f"« Comparer les valeurs » (fer) : « Résistance ELU » 87,42 (effort de 
     "= A_s · f_yk / 1,5 (effort de service), écrit ici ; le 1,5 porte sur f_yk, pas sur N_Rd",
     cmp_f == [("Résistance ELU", "à comparer à un effort de calcul ELU de traction", ["87,42"]),
               ("Admissible Bureau", "à comparer à un effort de service (non pondéré) de traction", [fr2(math.pi * 64 * 500 / 1.5 / 1000)])]
-    and "Le 1,5 porte sur fyk, pas sur NRd" in texte(repli(of, "brs-comparer")) and "Poutre, Dalle et Prédalle" in texte(repli(of, "brs-comparer")), cmp_f)
+    and "Le 1,5 porte sur fyk, pas sur NRd" in texte(repli(of, "brs-comparer")) and "de la poutre, de la dalle et de la prédalle" in texte(repli(of, "brs-comparer")), cmp_f)
 note_f = texte(re.search(r'<p class="brs-cmp-n">(.*?)</p>', repli(of, "brs-comparer") or "", re.S).group(1))
 chk("son DOMAINE (03/12/2026) : elle ne couvre l'ELU que si l'effort ELU ne dépasse pas 1,30 fois l'effort de service ; au-delà elle admet trop — "
     f"3,5 % en permanent, 15 % en variable ; pour ce Ø 16 l'ELU admet {fr2(math.pi * 64 * 500 / 1.15 / 1.35 / 1000)} kN (permanentes seules) et "

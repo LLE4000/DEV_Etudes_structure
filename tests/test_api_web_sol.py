@@ -392,7 +392,7 @@ for m in ("cpt", "rapide", "theories", "abaque", "plat"):
                 fautes.append((m, v["cle"], brut))
 chk("aucun indice écrit « à la développeur » dans les dessins (q_net, h_c, E_c, t_g, σ'v0 → indices en tspan)", not fautes, fautes)
 chk("les nombres des dessins et des tableaux : espace fine insécable des milliers (un « 1 000 » ne se coupe pas)",
-    DS.nombre(1234.5, 1) == "1 234,5" and DS.nombre(-12000, 0) == "-12 000" and DS.nombre(0.25) == "0,25")
+    DS.nombre(1234.5, 1) == "1 234,5" and DS.nombre(-12000, 0) == "−12 000" and DS.nombre(0.25) == "0,25")
 sec = {m.group(1): m.group(2) for m in re.finditer(r'data-sec="(\w+)".*?<div class="rows">(.*?)(?=<div class="sec|$)', r0["donnees"], re.S)}
 chk("la position de référence SCIA se choisit dans la première rubrique, « Fondation » (ouverte), pas dans les options repliées",
     'data-chemin="position"' in sec.get("fo", "") and 'data-chemin="position"' not in sec.get("op", "x"), list(sec))
@@ -1134,6 +1134,77 @@ with mute(M, "_hors_sol", lambda f_: []):
         "SOUS l'assise" not in texte(mod(rc13["etat"], ["cotes", "terrains", "2"], "78")["resultat"]))
 for nom_, rep_ in (("note neuve en cote", rk), ("quatre sondages en cote", rc13), ("terrain sous l'assise", rh13), ("essai en attente, en cote", rat)):
     chk(f"… les vues de l'état « {nom_} » sont des SVG bien formés, sans NaN", not svgs_bien_formes(rep_), svgs_bien_formes(rep_))
+
+# ------------------------------------------------------------------ (lot DH, étape 4, P11 — K5.3d/K4.9, D9 a) les saisies relues
+# (décision du bureau du 19/12/2026) le dessin du sol sur l'arrondi commun ; une COTE saisie telle que saisie, au moins au
+# centimètre ; le MODULE d'une couche selon sa nature — saisi tel que gardé, calculé par la règle du dessin
+
+
+def _vue(rep, cle):
+    return texte(next(v["svg"] for v in rep["vues"] if v["cle"] == cle))
+
+
+r_m = mod(e0, ["sondages", 0, "couches", 1, "M"], "37,125")
+r_cal = mod(mod(mod(e0, ["D"], "2")["etat"], ["sondages", 0, "colle"], COLLE_QC)["etat"], ["sondages", 0, "import", "valider"], 1)
+f_cal = r_cal["etat"]["fondations"][0]
+r_cal2 = mod(r_cal["etat"], ["sondages", 0, "couches", 2, "M"], "3,325")
+chk("un module SAISI s'écrit tel que gardé dans les dessins (coupe : « M = 37,125 MPa » ; il s'écrivait « 37 », la règle du dessin) ; "
+    "un module CALCULÉ (M = a × qc d'un essai versé au tableau) garde la règle du dessin (« 3,3 – 5 MPa » pour 3,3 – 4,95) ; tapé à la "
+    "main sur une couche versée, il redevient une saisie (« 3,325 »), et la note le garde (« modules »)",
+    "M = 37,125 MPa" in _vue(r_m, "coupe") and "M = 3,3 – 5 MPa" in _vue(r_cal, "coupe") and "4,95" not in _vue(r_cal, "coupe")
+    and f_cal.get("modules", {}).get(str(f_cal["sondages"][0]["id"])) is not None
+    and "M = 3,325" in _vue(r_cal2, "coupe") and r_cal2["etat"]["fondations"][0]["modules"][str(f_cal["sondages"][0]["id"])][2] is True,
+    (_vue(r_m, "coupe")[:300], _vue(r_cal, "coupe")[:300]))
+chk("… une note qui n'a rien changé ne garde pas la nature (elle est celle que chaque couche dit d'elle-même) : la note neuve est "
+    "identique, une couche ajoutée puis tapée aussi", "modules" not in e0["fondations"][0]
+    and "modules" not in mod(mod(e0, ["sondages", 0, "couches", "+"], 1)["etat"], ["sondages", 0, "couches", 3, "M"], "12")["etat"]["fondations"][0])
+r_cn = mod(mod(e0, ["cotes", "mode"], "cote")["etat"], ["cotes", "assise"], "-0,875")
+chk("une COTE saisie telle que saisie, au moins au centimètre, avec le signe « − » (« assise à la cote −0,875 » ; elle s'écrivait "
+    "« -0,88 ») ; la case garde « - » ; le terrain « 0,00 »",
+    "assise à la cote −0,875" in texte(r_cn["resultat"]) and "−0,875" in _vue(r_cn, "coupe") + texte(r_cn["resultat"])
+    and 'data-chemin="cotes/assise"' in r_cn["donnees"] and 'value="-0,875"' in r_cn["donnees"],
+    texte(r_cn["resultat"])[:300])
+chk("le dessin du sol arrondit comme l'écran (demi vers l'extérieur, commun.saisie) : DS.nombre(2,675 ; 2) = « 2,68 » s'il le faut, "
+    "DS.nombre(0,125 ; 2) = « 0,13 » (« 0,12 » au pair) ; une cote saisie DS._cote(50,405) = « 50,405 », DS._cote(78,5) = « 78,50 »",
+    DS.nombre(0.125, 2) == "0,13" and DS._cote(50.405) == "50,405" and DS._cote(78.5) == "78,50" and DS._cote(-0.875) == "−0,875",
+    (DS.nombre(0.125, 2), DS._cote(50.405), DS._cote(78.5)))
+with mute(DS, "_module", lambda x, M_: DS.module(M_)):
+    chk("mutation « le module saisi écrit par la règle du dessin » : la coupe dit « 37 » pour 37,125",
+        "M = 37,125 MPa" not in _vue(mod(e0, ["sondages", 0, "couches", 1, "M"], "37,125"), "coupe"))
+with mute(M, "_c", lambda x: C.fr(x, 2)):
+    chk("mutation « la cote saisie écrite en résultat » (api_web/sol._c) : l'en-tête dit « −0,88 »",
+        "assise à la cote −0,875" not in texte(mod(mod(e0, ["cotes", "mode"], "cote")["etat"], ["cotes", "assise"], "-0,875")["resultat"]))
+
+
+# (lot DH, étape 4, P11 — D9 a ; vu au regel des photos) le tableau des TRANCHES de la fenêtre d'un sondage écrit le module
+# selon sa nature : saisi tel que saisi, au dixième au moins (« 22,0 », « 37,125 ») ; calculé au dixième, comme les autres
+# colonnes calculées (``nb`` l'écrivait à trois décimales, « 3,145 » pour un a × q_c)
+def _col_M(rep):
+    """La colonne « M [MPa] » des tableaux des tranches de la réponse (fenêtres des sondages)."""
+    out = []
+    for tab in re.findall(r'<table class="sol-tab sol-tr">.*?</table>', rep["volets"], re.S):
+        for ligne in re.findall(r"<tr>(.*?)</tr>", tab.split("<tbody>", 1)[-1], re.S):
+            cases = re.findall(r"<td[^>]*>(.*?)</td>", ligne, re.S)
+            if len(cases) == 7:
+                out.append(texte(cases[4]))
+    return out
+
+
+def _verse(colle):
+    """La note neuve, assise à 2 m, l'essai ``colle`` collé puis versé au tableau (des modules CALCULÉS, a × q_c)."""
+    return mod(mod(mod(e0, ["D"], "2")["etat"], ["sondages", 0, "colle"], colle)["etat"], ["sondages", 0, "import", "valider"], 1)
+
+
+# (l'essai de la section 11, chaque q_c relevé de 0,03 MPa : des modules a × q_c qui ne tombent pas sur le dixième, 3,345…)
+COLLE_QC_NR = "\n".join(f"{z:.2f};{q + (0.03 if q > 0.01 else 0.0):.2f}".replace(".", ",") for z, q in QCS)
+m_sai, m_cal = _col_M(r_m), _col_M(_verse(COLLE_QC_NR))
+chk("tableau des tranches : un module SAISI tel que saisi, au dixième au moins (« 37,125 », « 22,0 ») ; un module CALCULÉ (essai "
+    "versé, a × q_c hors du dixième) au dixième, jamais plus", "37,125" in m_sai and "22,0" in m_sai and bool(m_cal)
+    and all(re.fullmatch(r"\d+,\d", x) for x in m_cal), (m_sai[:8], m_cal[:8]))
+with mute(M, "_M_tranche", lambda M_, saisi: C.nb(M_)):
+    m_mut = _col_M(_verse(COLLE_QC_NR))
+chk("mutation « le module des tranches écrit par nb » (trois décimales pour un résultat) : un module calculé à plus d'une décimale "
+    "reparaît, le contrôle rougit", any(not re.fullmatch(r"\d+,\d", x) for x in m_mut), m_mut[:8])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
