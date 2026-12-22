@@ -179,6 +179,16 @@ def _imprimee(fn, res, dv, w: float, hauteur, marge: float = 3.0):
     return v, hauteur(v)
 
 
+def _element_court(g: Dict) -> str:
+    """L'élément qui gouverne, en COURT pour le bandeau (lot DH, étape 4, P9 — reliquat 23, D13 a) : son nom et sa section
+    (« Main courante RHS 50×30×3 », « Montant principal M5 RHS 50×30×3 », « Soudure cordon d'angle a = 4 mm »), sans sa
+    portée ni ses appuis, que la conclusion de la même page écrit ; une platine, son nom seul (« Platine 150 × 150 × 10 »)."""
+    lib = [x for x in g["libelle"].split(" · ") if x]
+    if g.get("cle") == "platine" or len(lib) < 2:
+        return lib[0] if lib else g["libelle"]
+    return f"{lib[0]} {lib[1]}"
+
+
 def _capitales(txt: str) -> str:
     """Un libellé en capitales, SANS ses lettres grecques (lot DH, étape 4, P9 — K2.6) : une lettre grecque est un SYMBOLE —
     « θ » ne devient pas « Θ » (« SOUDURE — C6, Θ = 270,0° » se lisait comme un autre angle)."""
@@ -591,7 +601,10 @@ class Note:
             x += d.w(t1, "Carlito-Bold", 8.6) + 5
             crit = ME.critere_texte(g["critere"]) if g["cle"] not in ("soudure", "ancrage", "platine") else g["critere"]
             cas_g = (next((e for e in res["elements"] if e["cle"] == g["cle"]), {}).get("detail") or {}).get("cas_charge")
-            t2 = f"— gouverne : {RI.auto(g['libelle'])} · {RI.auto(crit)}" + (f" · {_cas(CH.CAS_LIBELLES.get(cas_g, cas_g))}" if cas_g else "")
+            # (lot DH, étape 4, P9 — reliquat 23, décision du bureau du 19/12/2026, D13 a) le bandeau COURT, toujours :
+            # « — gouverne : {élément} {section} · {critère} · {cas} · {charges} » — la portée et les appuis de la main courante
+            # sont écrits dans la CONCLUSION de la même page (la forme longue se repliait et poussait le récapitulatif en p. 3)
+            t2 = f"— gouverne : {RI.auto(_element_court(g))} · {RI.auto(crit)}" + (f" · {_cas(CH.CAS_LIBELLES.get(cas_g, cas_g))}" if cas_g else "")
             t3 = FO.TITRES[FO.cle_methode(res)]
             wt = d.w(t3, "Carlito-Bold", 7.6)
             xr = W - M - wt
