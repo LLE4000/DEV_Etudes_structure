@@ -137,6 +137,47 @@ def _colonne(page, d, fr, cle):
         suite.reporter(d, page, cle, reportes, fr)
 
 
+def _imprimee(fn, res, dv, w: float, hauteur, marge: float = 3.0):
+    """(la vue, la hauteur de sa zone) : la vue ``dv`` (``fn(res, opt)``) peinte dans une zone de largeur ``w`` et de
+    hauteur ``hauteur(vue)`` (pt), ses textes PLACÉS à leur taille imprimée (lot DH, étape 4, P9 — K1.5). Le peintre du kit
+    n'imprime aucun texte sous ``SC.T_MIN_KIT`` pt : une vue peinte petite (la vue en plan : 1,1 à 2,3 pt pour un corps)
+    voyait ses textes grandir sur le papier APRÈS avoir été placés à leur corps, et se toucher. Elle est redessinée avec
+    la taille imprimée ``t`` de ses textes (unités du dessin) que l'échelle de sa zone confirme — sa boîte grandit avec
+    ``t`` : la taille se cherche par sécantes (3 % de marge), puis, si elles ne concluent pas, sur une échelle de tailles
+    (la première qui tient ; aucune : celle qui grossit le moins ses textes). Une vue que rien ne grossit est rendue telle
+    quelle."""
+    def besoin(v):
+        h = hauteur(v)
+        return SC.T_MIN_KIT / min((w - 2 * marge) / v.viewbox[2], (h - 2 * marge) / v.viewbox[3])
+    fs = dv.fs
+    b0, t0 = besoin(dv), fs
+    if b0 <= t0:
+        return dv, hauteur(dv)
+    opt = SC.options_schemas(lvl=1)
+    essais = []
+    t = 1.03 * b0
+    for _ in range(6):
+        v = fn(res, opt, t=t)
+        b = besoin(v)
+        essais.append((b / t, t, v))
+        if b <= t:
+            return v, hauteur(v)
+        pente = (b - b0) / (t - t0) if t != t0 else 0.0
+        t0, b0 = t, b
+        t = 1.03 * (b - pente * t) / (1.0 - pente) if pente < 0.9 else 1.03 * b
+        if not fs < t < 40 * fs:
+            break
+    for k in range(1, 18):                  # (jusqu'à 6,9 fois le corps : au-delà, le dessin ne serait plus qu'un point)
+        t = fs * 1.12 ** k
+        v = fn(res, opt, t=t)
+        b = besoin(v)
+        essais.append((b / t, t, v))
+        if b <= t:
+            return v, hauteur(v)
+    v = min(essais, key=lambda e: e[0])[2]
+    return v, hauteur(v)
+
+
 def _fmt(x, nd=1) -> str:
     if x is None:
         return "—"
@@ -591,9 +632,9 @@ class Note:
             peindre_scene(d, dc, fr.x + w0 + 4, fr.y, fr.w - w0 - 4, h0)
         dp = vues.get("plan")
         if dp is not None:
-            h1 = min(max(40.0, fr.w * dp.viewbox[3] / dp.viewbox[2]), dispo - h0 - 10)
-            fr.down(h1 + 3)
-            peindre_scene(d, dp, fr.x, fr.y, fr.w, h1 - 2)
+            dp, h = _imprimee(SC.plan, C.res, dp, fr.w, lambda v: min(max(40.0, fr.w * v.viewbox[3] / v.viewbox[2]), dispo - h0 - 10) - 2)
+            fr.down(h + 2 + 3)
+            peindre_scene(d, dp, fr.x, fr.y, fr.w, h)
 
     # --- colonnes 2 et 3 : les éléments un à un, avec leurs formules
     def element_principal(self, d, fr):
@@ -889,7 +930,7 @@ class Methode:
         role = C.role_principal()
         self.titre(d, fr, "SECTION DE L'ÉLÉMENT PRINCIPAL ET BIBLIOTHÈQUE")
         if dv is not None:
-            h = min(max(55.0, fr.w * 0.4 * dv.viewbox[3] / dv.viewbox[2]), 80.0)
+            dv, h = _imprimee(SC.section, C.res, dv, fr.w * 0.4, lambda v: min(max(55.0, fr.w * 0.4 * v.viewbox[3] / v.viewbox[2]), 80.0))
             fr.down(h + 2)
             peindre_scene(d, dv, fr.x + fr.w * 0.3, fr.y, fr.w * 0.4, h)
         sec_cur = C.res.get("section_montant") or {}
