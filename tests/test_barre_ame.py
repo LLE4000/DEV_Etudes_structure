@@ -631,13 +631,13 @@ def controles(M=None):
       and round(L["sans"]["eta2"], 3) == 0.093 and L["decision"] == "aucun" and len([x for x in a["lieux"] if x["genre"] == "charge"]) == 1, L)
     c("… R2 tel quel (sans maintien intermédiaire) : la semelle chargée n'est pas tenue au droit de la charge (§ 6.1(1)) ; un maintien n'a "
       "pas de borne — non couvert (règle prudente gardée, À TRANCHER), et la raison dit en une ligne le fait, le taux obtenu comme si elle "
-      "était tenue et le remède : « Semelle haute sans maintien (EN 1993-1-5, 6.1(1)) — 37 % si elle est tenue ; ajouter un maintien "
+      "était tenue et le remède : « Semelle haute sans maintien (EN 1993-1-5, § 6.1(1)) — 37 % si elle est tenue ; ajouter un maintien "
       "(À VÉRIFIER). » (le harnais suit : « maintien … à préciser ») ; les MÊMES taux (36,6 %, sur la ligne) ; l'avertissement le redit ; un "
       "maintien de la semelle BASSE ne suffit pas ; un « complet », oui ; aux appuis (s_s, c non saisis), la borne passe : sans raidisseur (61 %)",
       L0["decision"] == "impossible" and L0["statut"] == RE.NON_COUVERT
-      and L0["raison"] == "Semelle haute sans maintien (EN 1993-1-5, 6.1(1)) — 37 % si elle est tenue ; ajouter un maintien (À VÉRIFIER)."
+      and L0["raison"] == "Semelle haute sans maintien (EN 1993-1-5, § 6.1(1)) — 37 % si elle est tenue ; ajouter un maintien (À VÉRIFIER)."
       and [x["message"] for x in a0["alertes"] if x["code"].startswith("decision_impossible")]
-      == ["Charge à 3,00 m : semelle haute sans maintien (EN 1993-1-5, 6.1(1)) — 37 % si elle est tenue ; ajouter un maintien (À VÉRIFIER)."]
+      == ["Charge à 3,00 m : semelle haute sans maintien (EN 1993-1-5, § 6.1(1)) — 37 % si elle est tenue ; ajouter un maintien (À VÉRIFIER)."]
       and proche(L0["taux"], L["taux"]) and round(L0["taux"], 3) == 0.366 and proche(L0["sans"]["interaction"], L["sans"]["interaction"])
       and proche(L0["sans"]["eta2"], L["sans"]["eta2"])
       and all(x["decision"] == "aucun" and x["borne"] == "s_s = 0, c = 0 : borne prudente" and round(x["taux"], 3) == 0.613
@@ -967,10 +967,10 @@ def controles(M=None):
                         maintiens=[{"x": 4.6, "genre": g_}], cas=[{"nom": "G", "nature": "permanent", "charges": [q(6.0, 0.0, 10.0), P_(5.0, 4.6, 100.0)]}]),
                    "Charge à 4,60 m") for g_ in ("haut", "complet")}
     c("une charge sur la semelle haute TENDUE (moment négatif, poutre continue) : la semelle comprimée, la basse, doit être tenue aussi (§ 6.1(1)) "
-      "— maintien « haut » seul : décision impossible, « Semelle basse sans maintien (EN 1993-1-5, 6.1(1)) — 5 % si elle est tenue ; ajouter un "
+      "— maintien « haut » seul : décision impossible, « Semelle basse sans maintien (EN 1993-1-5, § 6.1(1)) — 5 % si elle est tenue ; ajouter un "
       "maintien (À VÉRIFIER). » (le harnais suit : « maintien de la semelle basse à préciser ») ; « complet » : décidé",
       hog["haut"]["sans"]["semelle"] == ["tendue"] and hog["haut"]["decision"] == "impossible"
-      and hog["haut"]["raison"] == "Semelle basse sans maintien (EN 1993-1-5, 6.1(1)) — 5 % si elle est tenue ; ajouter un maintien (À VÉRIFIER)."
+      and hog["haut"]["raison"] == "Semelle basse sans maintien (EN 1993-1-5, § 6.1(1)) — 5 % si elle est tenue ; ajouter un maintien (À VÉRIFIER)."
       and proche(hog["haut"]["taux"], hog["complet"]["taux"]) and hog["complet"]["decision"] == "aucun", hog)
     pr_ = [lieu(ame(appuis=k_, maintiens=[{"x": 0.1, "genre": "haut"}], poids_propre=False,
                     cas=[{"nom": "G", "nature": "permanent", "charges": [P_(10.0, 0.1, 50.0)]}]), "Charge à 0,10 m")
@@ -984,7 +984,7 @@ def controles(M=None):
     c("un raidisseur sous une charge : 0,75·h_w suppose les DEUX semelles tenues (§ 9.4(2)) — la semelle haute seule : décision impossible, pas "
       "de plats proposés ; les appuis (des fourches) gardent les leurs",
       L["decision"] == "impossible" and L["raidisseur"] is None
-      and L["raison"] == "Semelle basse sans maintien (EN 1993-1-5, 9.4(2)) : raidisseur nécessaire ; ajouter un maintien complet (À VÉRIFIER)."
+      and L["raison"] == "Semelle basse sans maintien (EN 1993-1-5, § 9.4(2)) : raidisseur nécessaire ; ajouter un maintien complet (À VÉRIFIER)."
       and all(x["decision"] == "raidisseur" for x in a["lieux"] if x["genre"] == "appui"), L["raison"])
 
     def ame_s(s_, **k):
@@ -1100,7 +1100,7 @@ def controles(M=None):
       "seule tenue ne suffit pas — « maintien de la semelle basse à préciser » ; « complet » : décidé ; un maintien à 0,10 m de la charge ne "
       "la tient pas (la même abscisse)",
       pointe["haut"]["sans"]["semelle"] == ["les_deux"] and pointe["haut"]["decision"] == "impossible"
-      and pointe["haut"]["raison"].startswith("Semelle basse sans maintien (EN 1993-1-5, 6.1(1)) — ")
+      and pointe["haut"]["raison"].startswith("Semelle basse sans maintien (EN 1993-1-5, § 6.1(1)) — ")
       and pointe["haut"]["raison"].endswith(" % si elle est tenue ; ajouter un maintien (À VÉRIFIER).")
       and pointe["complet"]["decision"] != "impossible" and loin["decision"] == "impossible" and loin["raison"].startswith("Semelle haute sans maintien"),
       (pointe["haut"]["raison"], pointe["complet"]["decision"], loin["raison"]))
@@ -1108,9 +1108,9 @@ def controles(M=None):
     rk50, rk0 = (ame(modele="console", travees=[2.0], maintiens=[], cas=[{"nom": "G", "nature": "permanent", "charges": [P_(30.0, 2.0, ss_)]}])
                  for ss_ in (50.0, None))
     k50, k0 = lieu(rk50, "Charge à 2,00 m"), lieu(rk0, "Charge à 2,00 m")
-    deux = "emelles haute et basse sans maintien (EN 1993-1-5, 6.1(1))"
+    deux = "emelles haute et basse sans maintien (EN 1993-1-5, § 6.1(1))"
     c("le message du maintien au PLURIEL (console de 2 m, 30 kN au bout libre, sans maintien, s_s = 50 mm : M = 0, σ_x nul — les deux semelles à "
-      "tenir) : « Semelles haute et basse sans maintien (EN 1993-1-5, 6.1(1)) — 24 % si elles sont tenues ; ajouter un maintien (À VÉRIFIER). », "
+      "tenir) : « Semelles haute et basse sans maintien (EN 1993-1-5, § 6.1(1)) — 24 % si elles sont tenues ; ajouter un maintien (À VÉRIFIER). », "
       "redit par l'avertissement ; la ligne du lieu et la fenêtre -F, SANS le taux (leur pastille le donne)",
       k50 is not None and k50["decision"] == "impossible" and round(k50["taux"], 3) == 0.245
       and k50["raison"] == f"S{deux} — 24 % si elles sont tenues ; ajouter un maintien (À VÉRIFIER)."
@@ -1118,7 +1118,7 @@ def controles(M=None):
       and [x["message"] for x in rk50["alertes"] if x["code"].startswith("decision_impossible")]
       == [f"Charge à 2,00 m : s{deux} — 24 % si elles sont tenues ; ajouter un maintien (À VÉRIFIER)."], (k50 and (k50["raison"], k50["ligne"])))
     c("… la même console, s_s NON saisie (la borne ne passe pas : critère 6.2.1(5) à 130 %) : la donnée ET le maintien, dans la même phrase — "
-      "« Décision impossible : s_s à saisir ; semelles haute et basse sans maintien (EN 1993-1-5, 6.1(1)). » (saisir s_s seule ne suffirait pas)",
+      "« Décision impossible : s_s à saisir ; semelles haute et basse sans maintien (EN 1993-1-5, § 6.1(1)). » (saisir s_s seule ne suffirait pas)",
       k0 is not None and k0["decision"] == "impossible" and k0["raison"] == f"Décision impossible : s_s à saisir ; s{deux}." and k0["ligne"] is None
       and verif(rk0, k0["base"] + "-F")["messages"][0] == k0["raison"], k0 and k0["raison"])
     q0, qh, qc = (lieu(ame(maintiens=m_, appuis={"mode": "poses", "ss": 100.0, "c": 50.0},
@@ -1128,11 +1128,11 @@ def controles(M=None):
       "le maintien COMPLET que sa longueur demande (§ 9.4(2)) — « … ; ajouter un maintien complet et un raidisseur (À VÉRIFIER). » ; la preuve : un "
       "maintien « haut » seul ne suffit pas (la longueur du raidisseur), « complet » pose le raidisseur",
       q0["decision"] == "impossible"
-      and q0["raison"] == "Semelle haute sans maintien (EN 1993-1-5, 6.1(1)) — 137 % si elle est tenue ; ajouter un maintien complet et un raidisseur (À VÉRIFIER)."
-      and q0["ligne"] == "Semelle haute sans maintien (EN 1993-1-5, 6.1(1)) ; ajouter un maintien complet et un raidisseur (À VÉRIFIER)."
+      and q0["raison"] == "Semelle haute sans maintien (EN 1993-1-5, § 6.1(1)) — 137 % si elle est tenue ; ajouter un maintien complet et un raidisseur (À VÉRIFIER)."
+      and q0["ligne"] == "Semelle haute sans maintien (EN 1993-1-5, § 6.1(1)) ; ajouter un maintien complet et un raidisseur (À VÉRIFIER)."
       and qh["decision"] == "impossible" and qc["decision"] == "raidisseur"
       # (intégration du lot B, point 29 d : le fait, la décision et le remède, sur le modèle de sans_maintien — le harnais suit)
-      and qh["raison"] == "Semelle basse sans maintien (EN 1993-1-5, 9.4(2)) : raidisseur nécessaire ; ajouter un maintien complet (À VÉRIFIER).",
+      and qh["raison"] == "Semelle basse sans maintien (EN 1993-1-5, § 9.4(2)) : raidisseur nécessaire ; ajouter un maintien complet (À VÉRIFIER).",
       (q0["raison"], qh["raison"], qc["decision"]))
     cis = mo.verifier(barre(travees=[1.5], poids_propre=False, appuis={"mode": "ame", "ss": 0.0, "c": 0.0}, maintiens=[{"x": 0.75, "genre": "complet"}],
                             cas=[{"nom": "G", "nature": "permanent", "charges": [q(200.0, 0.0, 1.5), P_(5.0, 0.75, 100.0)]}]))

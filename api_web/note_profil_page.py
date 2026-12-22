@@ -232,23 +232,23 @@ def _ailleurs(h: str) -> bool:
 SOURCES_MOTEUR, SOURCES_NOTE = ("γ_G,sup ou γ_G,inf par source permanente (À VÉRIFIER)",
                                 "γ_G,sup ou γ_G,inf par cas permanent, chacun une source (côté sûr)")
 # les mots du code et les renvois internes que la note n'imprime pas (NA4 7/7) : « (lot 8) », « (décision n° 12) »,
-# « ; décision n° 11 », « — sans objet » (une condition satisfaite s'écrit sans ce mot) ; le moins d'un nombre « − »
+# « ; décision n° 11 », « — sans objet » (une condition satisfaite s'écrit sans ce mot). Le moins d'un nombre « − » est
+# posé À LA SOURCE (acier/barre/resultat.fr, par acier.ecriture.signe ; lot DH, étape 4, P11) : la note ne le repose plus
 _LOT = re.compile(r"\s*\(lot \d+\)")
 _DECISION = re.compile(r"\s*\(décision n° \d+\)|\s*;\s*décision n° \d+")
 _SANS_OBJET = re.compile(r"\s*[—–-]\s*sans objet")
-_MOINS = re.compile(r"(?<![\w)])-(?=\d)")
 # un article cité sans sa norme (« (§ 8) ») se lirait comme un renvoi à un chapitre de la note : sa norme devant
 _ARTICLE = re.compile(r"(?<![\d)] )§ ?(?=\d)")
 NORMES = {"ec3": "EN 1993-1-1", DV.AME: "EN 1993-1-5"}
 
 
 def propre(h: str, norme: str = "") -> str:
-    """Une hypothèse ou un message du moteur tel que la note l'imprime : sans mot du code ni renvoi interne, le moins
-    « − », un article précédé de sa norme (``norme``)."""
+    """Une hypothèse ou un message du moteur tel que la note l'imprime : sans mot du code ni renvoi interne, un article
+    précédé de sa norme (``norme``) ; le moins « − », le moteur l'écrit (``acier/barre/resultat.fr``)."""
     h = _SANS_OBJET.sub("", _DECISION.sub("", _LOT.sub("", h)))
     if norme:
         h = _ARTICLE.sub(norme + " § ", h)
-    return _MOINS.sub("−", h)
+    return h
 
 
 # la source de Mcr, selon ce que le moteur a RETENU (audit du 28/11/2026, BSF-02 des formules de stabilité) ; le

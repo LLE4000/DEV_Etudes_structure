@@ -616,8 +616,9 @@ chk("une âme qui VOILE alors que l'Eurocode 3 passe (IPE 750x134 S355, V_z = 1 
     and "Âme et raidisseurs Non conforme · 107 %" in tv and voile["resume"]["niveau"] == "r" and "Eurocode 3 Conforme NBN" in tv, tv[:400])
 chk("… le taux de la barre est alors celui de l'ÂME, qui ne passe pas (107 %, et non les 94 % de l'Eurocode) : le résumé de la note, la ligne "
     "« Profilé » ; une âme qui PASSE ne compte pas — un raidisseur à 98 % ne change pas le taux d'une barre à 74 %",
-    voile["resume"]["taux"] == 107 and voile["resume"]["gouvernant"] == "B1 · IPE 750x134 · voilement de l'âme par cisaillement (âme)"
-    and re.search(r"Profilé IPE 750x134 (ELS|Eurocode 3) ", tv) is not None and PR.pire(moteur(voile["etat"]["elements"][0]))[0] == "ame"      # (C4 : la ligne sans taux)
+    # (lot DH, étape 4, P11, K4.7 — le harnais SUIT : la désignation affichée est celle d'ecrite(), « IPE 750×134 »)
+    voile["resume"]["taux"] == 107 and voile["resume"]["gouvernant"] == "B1 · IPE 750×134 · voilement de l'âme par cisaillement (âme)"
+    and re.search(r"Profilé IPE 750×134 (ELS|Eurocode 3) ", tv) is not None and PR.pire(moteur(voile["etat"]["elements"][0]))[0] == "ame"      # (C4 : la ligne sans taux)
     and PR.taux_barre(moteur(rep["etat"]["elements"][0])) == max(x["taux_max"] for x in moteur(rep["etat"]["elements"][0])["methodes"].values())
     and neuf["resume"]["taux"] == 88 and PR.pire(r0)[0] == "historique", (voile["resume"], tv[:300]))
 
@@ -1481,7 +1482,7 @@ def maintien_ecran():
                cas=[{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "P", "v": 20.0, "a": 3.0, "ss": 100.0}]}])
     r_ = req(action="calculer", etat=note(b_))
     tr_, tv_ = texte(r_.get("resultat", "")), texte(r_.get("volets", ""))
-    fait = "semelle haute sans maintien (EN 1993-1-5, 6.1(1))"
+    fait = "semelle haute sans maintien (EN 1993-1-5, § 6.1(1))"
     b2_ = barre(maintiens=[], appuis={"mode": "ame", "ss": None, "c": None},
                 cas=[{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "P", "v": 250.0, "a": 0.5, "ss": None}]}])
     tr2_ = texte(req(action="calculer", etat=note(b2_)).get("resultat", ""))
@@ -1631,9 +1632,10 @@ MUTATIONS_C0 = (
      lambda vrai: _source_mutee(vrai, "        niv = niveau_methode(x)", '        niv = C.niveau(x.get("taux_max")) if x.get("taux_max") is not None else "n"')),
     # (lot C, C4 — le harnais suit : la ligne « Profilé » n'a plus de taux ni de couleur ; la mutation qui la peignait au taux seul
     #  devient : la ligne « Profilé » redit le taux de la barre, en vert)
+    # (lot DH, étape 4, P11, K4.7 — le harnais SUIT : la ligne écrit la désignation par ecrite())
     ("la ligne « Profilé » redit le taux de la barre, en vert", P, "R",
-     lambda vrai: _source_mutee(vrai, '<span>{C.esc(r["profil"])}</span>{C.icon("chevron-down")}</button></div></div>\')',
-                                '<span>{C.esc(r["profil"])}</span>{C.icon("chevron-down")}</button><span class="pct p">{M.taux_txt(taux_barre(r))}</span></div></div>\')')),
+     lambda vrai: _source_mutee(vrai, '<span>{C.esc(ecrite(r["profil"]))}</span>{C.icon("chevron-down")}</button></div></div>\')',
+                                '<span>{C.esc(ecrite(r["profil"]))}</span>{C.icon("chevron-down")}</button><span class="pct p">{M.taux_txt(taux_barre(r))}</span></div></div>\')')),
     ("la case de la comparaison peinte au taux seul (niveau_taux)", P, "R",
      lambda vrai: _source_mutee(vrai, 'return M.couleur_taux(case["statut"], case["taux"]) if case else "c"',
                                 'return C.niveau(case["taux"]) if case and case["taux"] is not None else "c"')),
