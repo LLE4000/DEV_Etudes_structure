@@ -244,6 +244,14 @@ GC_ETATS = {"défaut (RHS 50x30x3, plat 30x8)": [],
             "au mur": [("type", "murale")]}
 
 
+def _choisi(e, role, nom):
+    """« choisir » ne rend pas l'état (le routeur le garde côté page) : la section retenue est posée comme l'écran la pose."""
+    from api_web import garde_corps as GC
+    e = copy.deepcopy(e)
+    GC.choisir_section(e, role, nom)
+    return e
+
+
 def gc_pages(pas):
     """Ce que l'écran du garde-corps écrit (le résultat, les volets, les vues, les données, le sélecteur du montant) et sa
     note (le texte du PDF), pour les pas ``pas`` joués au routeur."""
@@ -252,12 +260,14 @@ def gc_pages(pas):
         q = ({"action": "choisir", "role": p[1], "nom": p[2]} if p[0] == "choisir"
              else {"action": "modifier", "chemin": p[0].split("/"), "valeur": p[1]})
         r = json.loads(RO.traiter(json.dumps(dict({"module": "garde_corps", "etat": e}, **q))))
-        e = r.get("etat") or e
+        e = r.get("etat") or (e if q["action"] != "choisir" else _choisi(e, p[1], p[2]))
     r = json.loads(RO.traiter(json.dumps({"module": "garde_corps", "action": "calculer", "etat": e})))
-    sel = json.loads(RO.traiter(json.dumps({"module": "garde_corps", "action": "selecteur", "etat": e, "role": "montant"})))
+    sel = json.loads(RO.traiter(json.dumps({"module": "garde_corps", "action": "selecteur", "etat": e, "role": "montant",
+                                            "familles": ["RHS", "SHS", "CHS"]})))
     f = json.loads(RO.traiter(json.dumps({"module": "garde_corps", "action": "telecharger", "etat": e, "quoi": "note_pdf", "infos": {}})))
     import base64
-    pdf = base64.b64decode(f["base64"]) if isinstance(f.get("base64"), str) else b""
+    fi = f.get("fichier") or {}
+    pdf = base64.b64decode(fi["base64"]) if isinstance(fi.get("base64"), str) else b""
     ecran = {k: visibles(str(r.get(k) or "")) for k in ("resultat", "volets", "donnees", "elements")}
     ecran["vues"] = visibles(" ".join(str(v.get("svg", "")) + " " + str(v.get("entete", "")) for v in (r.get("vues") or [])))
     ecran["sélecteur"] = visibles(str(sel.get("html") or ""))
