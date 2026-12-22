@@ -181,6 +181,15 @@ JUSTIFIES = [
      "t y m … ») : le modèle CALCULÉ du moteur (parts de l'annexe C, levier sur deux éléments, plateau, filière, P·φ), écrit "
      "comme un résultat ; égal à la saisie pour un étançon posé sans répartiteur, φ = 1",
      r"⟦⟧ m (?:[\d,–]+ m )?[\d  ,]+ kN|m ⟦⟧ m [\d  ,]+ kN|m ⟦⟧ kN [\d  ,−-]+ (?:kN·m|m)"),
+    # (lot DH, étape 4, P11 — K5.3d/K4.9 ; décision du bureau du 19/12/2026) la LIMITE d'une couche du DÉCOUPAGE d'un essai
+    # (son aperçu, « 1,31 – 2,00 », et la ligne qui suit le repère de l'assise) : le tableau des couches se remplit au
+    # CENTIMÈTRE (sol/qc_seul.lignes_tableau, sol/frottement : h = round(z1, 2) − round(z0, 2)), le découpage coupe à
+    # l'assise ARRONDIE au centimètre ; l'assise elle-même s'écrit telle que saisie, sur son repère (« assise de la fondation
+    # · 2,005 m »)
+    ("sol", "D", r"fondation m$",
+     "la LIMITE d'une couche du découpage d'un essai, au centimètre comme le tableau qu'il remplit (sol/qc_seul."
+     "lignes_tableau) : CALCULÉE, égale à l'assise quand elle tombe sur le centimètre ; le repère de l'assise, juste avant, "
+     "l'écrit telle que saisie", r"fondation · [\d  ,]+ m ⟦⟧ – "),
 ] + [
     # (lot DH, K5.3c, 18/12/2026) l'abscisse d'un AUTRE objet : un étançon posé SUR une filière a l'abscisse de la filière ;
     # le message « hors de la filière », paru sous une sonde, décale le rang des « en x » de la page 1 de la note, et le

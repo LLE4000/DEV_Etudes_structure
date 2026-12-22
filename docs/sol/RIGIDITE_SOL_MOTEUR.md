@@ -606,3 +606,31 @@ Et `tests/test_sol_cotes.py` § 4, sur 60 cm de limon mou au-dessus d'un sable :
   serait elle aussi à une cote : à faire si le bureau le demande (elle ne joue que sur σ'v0 — la profondeur d'influence).
 - **Un terrain sous l'assise** est calculé avec D = 0 et signalé ; l'écarter du résultat serait plus net.
 
+
+## 12 · L'écriture des saisies à l'écran et dans les dessins (lot DH, étape 4 — décision du bureau du 19/12/2026)
+
+Une saisie se relit telle qu'elle est gardée ; un résultat garde sa règle. Le dessin du sol (`api_web/dessin_sol.py`)
+avait ses propres formateurs, qui arrondissaient AU PAIR (« f"{x:,.{nd}f}" » : une semelle de 2,005 m s'écrivait « 2 »,
+37,5 MPa « 38 ») ; l'écran écrivait les cotes « toujours au centimètre » (« assise à la cote 50,41 » pour 50,405) et
+plusieurs saisies avec les décimales d'un résultat (q, E, ν, B, α, les rapports M / qc). La garde
+`tests/test_saisies_relues.py` en comptait 34 lieux, tous corrigés à leur source.
+
+- **L'arrondi commun.** `dessin_sol.nombre(x, nd)` est l'écrivain de l'écran (`commun.saisie(x, 0, nd)` : demi vers
+  l'extérieur, sans zéros inutiles, milliers à l'espace fine, le signe « − ») ; chaque appel est classé : une SAISIE
+  `nombre(x, SAISIE)` (trois décimales au plus : B, L, D, q, E, ν, α, w, t_g…), un RÉSULTAT `nombre(x, nd)` (z
+  d'influence, k, q_net, graduations).
+- **Une COTE saisie** (l'assise, le terrain d'un sondage) s'écrit au moins au centimètre et telle que saisie au-delà :
+  `commun.saisie(x, 2, 3)` (« 78,50 », « 50,405 », « −0,875 ») — à l'écran (`sol._c`) comme dans le dessin
+  (`dessin_sol._cote`) ; une cote CALCULÉE garde deux décimales. La case garde « - » (`commun.num`).
+- **Le MODULE d'une couche selon sa nature (D9 a).** SAISI (tapé dans sa case) il s'écrit tel que gardé
+  (« M = 37,125 MPa ») ; CALCULÉ (M = a × qc d'un essai versé au tableau, Robertson, les gestes « prudent » et
+  « organique ») par la règle du dessin (`dessin_sol.module` : entier dès 10 MPa). Le moteur ne garde pas la nature : la
+  fondation du site la porte (`modules` : {id du sondage : [saisi ?, …]}), et seulement quand elle diffère de ce que la
+  couche dit d'elle-même (saisi sans trace d'un calcul : ni borne haute, ni Ic) — une note qui n'a rien changé reste
+  identique ; les dessins la reçoivent (coupe, sondages, bandes de la diffusion).
+- **Les limites des couches d'un découpage** (aperçu d'un essai) s'écrivent par `commun.metres` (telles que saisies
+  sur le millimètre) ; le tableau qu'il remplit reste au centimètre (sol/qc_seul.lignes_tableau) : une limite égale à
+  l'assise arrondie au centimètre est un résultat (justifiée dans la garde), l'assise s'écrit telle que saisie sur
+  son repère.
+- **La parité avec l'écran Streamlit** (`tests/test_sol_moteur.py`) compare la colonne M des tranches à l'arrondi de
+  l'écran d'origine : le site écrit la saisie (« 7,15 »), l'écran l'écrivait au dixième (« 7,2 »).
