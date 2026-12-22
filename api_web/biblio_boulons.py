@@ -61,7 +61,7 @@ AUTRES_PRECONTRAINTS = {
           "(§3.4.1(1) c)", "en traction : F<sub>t,Ed</sub> ≤ F<sub>t,Rd</sub> et poinçonnement B<sub>p,Rd</sub>",
           "pinces et entraxes (tableau 3.3)"),
 }
-SOURCE_BQ = "d, d_0, A, A_s, d_m, d_w ; f_yb, f_ub, α_v : acier/donnees/bibliotheques.json, la bibliothèque des moteurs d'assemblage"
+SOURCE_BQ = "d, d_0, A, A_s, d_m, d_w ; f_yb, f_ub, α_v : la bibliothèque des moteurs d'assemblage"
 SOURCE_RS = ("EN 1993-1-8:2005 tableau 3.4 : F_t,Rd, F_v,Rd par les fonctions des moteurs d'assemblage ; l'interaction "
              "traction-cisaillement du tableau 3.4 ; γ_M2 des assemblages (ANB)")
 # (le nom du paquet s'écrit « bd-warehouse » à l'écran : « bd_warehouse » y deviendrait un indice — pip lit les deux)
@@ -563,7 +563,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
          "regle": f"0,9 · f_ub · A_s / γ_M2 = 0,9 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / {C.nb(CR.GAMMA_M2, 2)} — tableau 3.4"},
         {"symbole": "F_v,Rd", "nom": "RÉSISTANCE AU CISAILLEMENT PAR PLAN", "valeur": x["Fv_Rd"], "unite": "kN",
          "regle": f"α_v · f_ub · {x['aire_nom']} / γ_M2 = {C.nb(x['alpha_v'], 2)} × {C.fr(x['fub'], 0)} × {C.nb(x['aire'], 1)} / {C.nb(CR.GAMMA_M2, 2)} "
-                  f"— tableau 3.4, acier/resistances.Fv_Rd"},
+                  f"— tableau 3.4"},
     ]
     sources = [SOURCE_BQ, SOURCE_RS, SOURCE_COTES] + ([SOURCE_GLISSEMENT] if r["pre"] else [])
     if r["pre"]:

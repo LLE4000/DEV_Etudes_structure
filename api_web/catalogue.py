@@ -1005,7 +1005,7 @@ def fenetre_fiche(p: Dict) -> str:
     detail = "".join(f'<div class="ck-g"><div class="ck-t">{C.esc(t)}</div>{C.lignes_fx(lignes)}'
                      + "".join(f'<div class="cat-txt">{C.symb_math(li["parts"][0])} : {C.symb_math(li["note"])}</div>' for li in lignes if li.get("note"))
                      + "</div>" for t, lignes in formules(p))
-    pied = '<div class="ck-autres">Les valeurs viennent du catalogue (acier/donnees/profiles.json) ou, pour un profilé personnalisé, du même moteur de sections.</div>'
+    pied = '<div class="ck-autres">Les valeurs viennent du catalogue du bureau ou, pour un profilé personnalisé, du même moteur de sections.</div>'
     return _fenetre_sans_tableau(C.fenetre_calcul("fiche", f"{C.esc(ecrite(p['nom']))} · d'où viennent les propriétés",
                                                   "les formules du moteur de sections, avec les valeurs du profilé", hyps, [], detail, pied),
                                  "Les propriétés, formule par formule")
@@ -1013,7 +1013,7 @@ def fenetre_fiche(p: Dict) -> str:
 
 def fenetre_methode() -> str:
     m = CO.methode_et_sources()
-    hyps = [f"Source <b>{C.esc(m['fichier'])}</b>", f"version {C.esc(m['version'])} · {C.esc(_date(m['date']))}",
+    hyps = ["<b>Catalogue du bureau</b>", f"version {C.esc(m['version'])} · {C.esc(_date(m['date']))}",
             f"<b>{C.fr(m['nombre'], 0)}</b> profilés"]
 
     def bloc(titre, corps):

@@ -776,7 +776,7 @@ def _a3(an: Annexes, prep: Dict) -> None:
     """A3 · le contrôle indépendant en entier : chaque finesse du polygone, chaque grandeur, Richardson, la forme fermée."""
     r = prep["resultat"]
     c = r["controle"]
-    an.titre("A3 · Contrôle indépendant (rdm/section_controle : polygone inscrit, bandes horizontales, Simpson ; forme fermée)")
+    an.titre("A3 · Contrôle indépendant (polygone inscrit, bandes horizontales, Simpson ; forme fermée)")
     W = an.fr.w
     gr = [("A", "A (cm²)", PH.aire, 4), ("yG", "$y_G$ (mm)", PH.nombre, 3), ("zG", "$z_G$ (mm)", PH.nombre, 3),
           ("Iy", "$I_y$ (cm⁴)", PH.inertie, 2), ("Iz", "$I_z$ (cm⁴)", PH.inertie, 2), ("Iyz", "$I_{yz}$ (cm⁴)", PH.inertie, 2),

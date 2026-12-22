@@ -9,7 +9,12 @@ menus — par le routeur, comme l'écran :
      flambement, Prix des grues, catalogue, choix de profilé ;
   2. chaque rubrique de chaque bibliothèque (``api_web/routeur.BIBLIOTHEQUES``), telle qu'elle s'ouvre.
 Les motifs sont ceux du juge commun des notes (``tests/outils_notes/juge_sans_taux._REPERES``, importés : une source) ;
-le texte est normalisé comme il le normalise. Ce qui n'est PAS un repère se nomme ici, PAR NATURE, avec sa raison
+le texte est normalisé comme il le normalise. Deux motifs PROPRES à l'écran s'y ajoutent, nommés (``MOTIFS_ECRAN``) : le
+juge ne voit qu'un chemin « x/y.py », et le regard sur les captures (22/12/2026) a trouvé « acier/donnees/profiles.json »
+au pied d'une fenêtre du catalogue, « — bibliotheques.json », « acier/resistances.Fv_Rd » dans les bibliothèques,
+« rdm/section_controle » au titre d'une annexe de note : un chemin du DÉPÔT de toute extension, un chemin d'un module du
+dépôt sans extension. Des repères CONNUS qui ne sont pas à la part se nomment à part (``A_TRANCHER``), avec qui les
+tranche : ils restent au relevé, et une entrée qui ne sert plus rougit. Ce qui n'est PAS un repère se nomme ici, PAR NATURE, avec sa raison
 (``EXCLUSIONS``) ; une exclusion qui ne sert plus rougit (elle sort). Une rubrique hors du périmètre de la part se nomme
 à part (``HORS_PERIMETRE``), avec la part qui la porte.
 
@@ -56,6 +61,25 @@ EXCLUSIONS = (
     ("lien vers un module", re.compile(r"\bOuvrir le module\b"),
      "le texte d'un LIEN qui ouvre un module : son nom est ce sur quoi l'on clique"),
 )
+# (lot DH, étape 4, P11) les motifs PROPRES à l'écran, en plus de ceux du juge commun (qui ne voit qu'un chemin « x/y.py ») :
+# un chemin du DÉPÔT de toute extension, un chemin d'un MODULE du dépôt (« acier/resistances.Fv_Rd ») — jamais dans une
+# adresse (« https://… ») : le motif ne commence pas après « / », « : », « . », « @ »
+DOSSIERS_DU_DEPOT = ("acier", "api_web", "beton", "bois", "docs", "grues", "modules", "ndc_pdf", "outils", "plancher", "rdm",
+                     "site", "sol", "tests", "tools", "wasm")
+MOTIFS_ECRAN = (
+    ("repère interne : chemin d'un fichier du dépôt (toute extension)",
+     re.compile(r"(?<![\w/:.@-])[\w-]+(?:/[\w.-]+)+\.(?:py|json|js|mjs|md|csv|txt|pkl)\b")),
+    ("repère interne : chemin d'un module du dépôt",
+     re.compile(r"(?<![\w/:.@-])(?:" + "|".join(DOSSIERS_DU_DEPOT) + r")/[\w/.-]*\w")),
+)
+# des repères CONNUS, qui ne sont pas à la part : (nom, motif, raison et qui le tranche) — au relevé, hors de l'échec
+A_TRANCHER = (
+    ("la provenance du catalogue livré (sa méta « calcul » et « controle »)",
+     re.compile(r"acier/profiles/familles\.calculer|docs/validation/profiles_(?:transcription|ipe750)_[\d-]+\.md"),
+     "« Méthode et sources » du catalogue et les sources de la fiche d'un profilé citent la méta de acier/donnees/"
+     "profiles.json, écrite par son générateur (tools/transcrire_profiles.py) et lue par tests/test_profiles_ipe750.py "
+     "(la mesure d'une correction est dans « controle ») : en changer la forme est une décision de format — chef de lot"),
+)
 # une rubrique d'une AUTRE part : (bibliothèque, rubrique, raison) — elle entre à la garde à la fusion
 HORS_PERIMETRE = (
     ("beton", "hourdis", "la bibliothèque Béton · hourdis est à P10 (décisions de l'étape 4 : « la bibliothèque Béton (hourdis) "
@@ -79,12 +103,20 @@ def _exclusion(voisinage):
 def lire(textes, ou, fautes, servies):
     for surface, t in textes:
         t = JS.normaliser(t or "")
-        for motif, rx in JS._REPERES:
+        vus = []                                   # (un même chemin vu par deux motifs ne compte qu'une fois)
+        for motif, rx in tuple(JS._REPERES) + MOTIFS_ECRAN:
             for m in rx.finditer(t):
+                if any(a < m.end() and m.start() < b for a, b in vus):
+                    continue
+                vus.append((m.start(), m.end()))
                 vois = t[max(0, m.start() - 40):m.end() + 40]
                 ex = _exclusion(vois)
                 if ex:
                     servies[ex] = servies.get(ex, 0) + 1
+                    continue
+                connu = next((nom for nom, rx_, _r in A_TRANCHER if rx_.search(m.group(0))), None)
+                if connu:
+                    servies[connu] = servies.get(connu, 0) + 1
                     continue
                 fautes.append((ou, surface, motif, m.group(0), vois.strip()))
 
@@ -124,19 +156,26 @@ if __name__ == "__main__":
         N > 1000 and not FAUTES, FAUTES[:12])
     chk("chaque exclusion NOMMÉE sert encore (une exclusion qui ne sert plus sort)",
         all(SERVIES.get(nom) for nom, _rx, _r in EXCLUSIONS), {nom: SERVIES.get(nom, 0) for nom, _rx, _r in EXCLUSIONS})
+    print("   à trancher, hors de la part : " + " ; ".join(f"{nom} ×{SERVIES.get(nom, 0)}" for nom, _rx, _r in A_TRANCHER))
+    chk("chaque repère CONNU « à trancher » est encore là (corrigé, il sort de la liste)",
+        all(SERVIES.get(nom) for nom, _rx, _r in A_TRANCHER), {nom: SERVIES.get(nom, 0) for nom, _rx, _r in A_TRANCHER})
     chk("les motifs sont ceux du juge commun des notes (importés, une source)", len(JS._REPERES) >= 8
         and any("Streamlit" in m for m, _rx in JS._REPERES))
     # témoins de mutation : un repère rendu à l'écran, la garde le voit
     from api_web import prix_grues_commun as PGC  # noqa: E402
     from api_web import catalogue as CAT  # noqa: E402
+    from acier import boulonnerie as BOU  # noqa: E402
     for nom, mod_, attr, faux in (("« Pages de l'outil » dans le menu des pages du Prix des grues", PGC, "onglets",
                                    lambda vrai: (lambda *a, **k: vrai(*a, **k).replace('aria-label="Pages"', 'aria-label="Pages de l\'outil"'))),
                                   ("« (décision du bureau) » rendu à la fiche d'un profilé du catalogue", CAT, "AVY_BARRES",
-                                   lambda vrai: vrai + " (décision du bureau)")):
+                                   lambda vrai: vrai + " (décision du bureau)"),
+                                  ("« acier/donnees/bibliotheques.json » rendu à la source des cotes d'un boulon (motif propre à "
+                                   "l'écran)", BOU, "SOURCE_SITE", lambda vrai: "acier/donnees/bibliotheques.json — " + vrai)):
         vrai = getattr(mod_, attr)
         setattr(mod_, attr, faux(vrai))
         try:
-            f_, _s, _n = balayer(("prix_grues",) if mod_ is PGC else ("catalogue",), bibliotheques=mod_ is CAT)
+            f_, _s, _n = balayer(("prix_grues",) if mod_ is PGC else (("catalogue",) if mod_ is CAT else ()),
+                                 bibliotheques=mod_ is not PGC)
         finally:
             setattr(mod_, attr, vrai)
         chk(f"témoin de mutation — {nom} : la garde le voit", bool(f_), "aucune faute vue")

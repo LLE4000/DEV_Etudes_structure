@@ -4577,7 +4577,8 @@ const principal = async () => {
     // saisir », plus « et c ») et pour la semelle chargée sans maintien (intégration du lot B, point 29 d : le fait, la
     // clause ; le remède suit quand le reste passe, « — 87 % si elle est tenue ; ajouter un maintien (À VÉRIFIER) »).
     const AME_NEUVE_MANQUE = 's[_\\s]?s à saisir';
-    const AME_SANS_MAINTIEN = 'semelle haute sans maintien \\(EN 1993-1-5, 6\\.1\\(1\\)\\)';
+    // (lot DH, étape 4, P11, C19 — le harnais SUIT) la référence s'écrit avec son § à la source : « (EN 1993-1-5, § 6.1(1)) »
+    const AME_SANS_MAINTIEN = 'semelle haute sans maintien \\(EN 1993-1-5, § 6\\.1\\(1\\)\\)';
     const AME_NEUVE = new RegExp(`décision impossible : ${AME_NEUVE_MANQUE}`);
     // ce que la page montre, comme le témoin le dit : le texte des résultats, les textes du dessin de la barre, les vues
     // (la marque « Module à vérifier », au pied des résultats, est posée par la page — js/marques.js — et non par le moteur)
@@ -4908,7 +4909,7 @@ const principal = async () => {
             appui_100: 'les appuis passent à « Sans raidisseur · 22 % » (F_Rd = 199,8 kN ; c non saisi, pris à 0 : « c = 0 : borne prudente » sur chaque ligne), plus de ligne « Âme »',
             raidisseur: 'l\'appui A demande 2 plats 70 × 10 mm (sa ligne les nomme, ils sont DESSINÉS sur la barre avec leur légende) ; à la charge (0,50 m : ni s s saisie, ni maintien de la semelle haute à son droit) la décision est IMPOSSIBLE (122 % à la borne), sa ligne le dit ; « Bloqué · 89 % » au bloc ; le champ de la longueur d\'appui de la charge',
             console: 'L z vide, « auto · 6,30 » (la console : 2,1·L — même après les efforts imposés et le retour) ; la carte de l\'Eurocode 3 n\'est PAS verte (N + M en console : non couvert), sa ligne de la flexion composée le dit',
-            sans_raidisseur: 's s de la charge saisie : il ne manque plus que le maintien de la semelle haute (« semelle haute sans maintien (EN 1993-1-5, 6.1(1)) ; ajouter un maintien (À VÉRIFIER) », 87 % si elle est tenue) ; l\'appui A garde ses plats, dessinés ; « À vérifier · 89 % » au bloc', par_ame: 'les lignes des appuis disparaissent du bloc (il reste la charge), la rubrique n\'offre plus la longueur d\'appui',
+            sans_raidisseur: 's s de la charge saisie : il ne manque plus que le maintien de la semelle haute (« semelle haute sans maintien (EN 1993-1-5, § 6.1(1)) ; ajouter un maintien (À VÉRIFIER) », 87 % si elle est tenue) ; l\'appui A garde ses plats, dessinés ; « À vérifier · 89 % » au bloc', par_ame: 'les lignes des appuis disparaissent du bloc (il reste la charge), la rubrique n\'offre plus la longueur d\'appui',
             historique: 'la méthode affichée est l\'ELS (le segment le dit) : l\'écran ne montre que la carte ELS et celle de l\'âme',
             ec3: 'la méthode affichée est l\'Eurocode 3 (le segment le dit) : l\'écran ne montre que la carte de l\'Eurocode 3 et celle de l\'âme',
             selecteur: 'le sélecteur montre la famille triée par masse, ✓ sur l\'IPE 300, une seule ★, une pastille par ligne ; l\'IPE 330 retenu, le taux baisse — et la page, sélecteur ouvert, rend ce que rend le témoin, qui ne l\'a pas ouvert',
@@ -5275,7 +5276,7 @@ const principal = async () => {
             saisie_ss: null,
             bienc8: [new RegExp(`^Charge à 4,21 m.*${AME_SANS_MAINTIEN} ; ajouter un maintien \\(À VÉRIFIER\\)`)],
             // (DH2, K7.3) le cas du saut : la charge au bout du débord, ses deux semelles sans maintien
-            saut: [/^Charge à 6,30 m.*semelles haute et basse sans maintien \(EN 1993-1-5, 6\.1\(1\)\) ; ajouter un maintien \(À VÉRIFIER\)/],
+            saut: [/^Charge à 6,30 m.*semelles haute et basse sans maintien \(EN 1993-1-5, § 6\.1\(1\)\) ; ajouter un maintien \(À VÉRIFIER\)/],
           }[cfg];
           const a = await pg.evaluate((VIS) => { const bande = document.querySelector('#resultat .pf-vame'); const raid = document.querySelector('#resultat .pf-raid');
             const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => /Âme et raidisseurs/.test((x.querySelector('.et-bloc-t .n') || {}).textContent || ''));

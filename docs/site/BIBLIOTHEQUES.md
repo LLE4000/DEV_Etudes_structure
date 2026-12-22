@@ -865,4 +865,9 @@ dans `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 8 avec son effet mesuré.
   « acier/boulonnerie.py ») ; « la borne des modules Flambement et Barres » → « la borne du flambement et du choix de
   profilé » ; « modules Garde-corps et Cornière » → « le garde-corps et la cornière » ; « modules Poutre, Dalle,
   Prédalle » → « poutre, dalle, prédalle » ; « (module Assemblages) » ôté. Garde : tests/test_reperes_ecrans.py, qui lit
-  chaque rubrique telle qu'elle s'ouvre ; la rubrique Béton · hourdis est à P10 (hors de son périmètre, nommée).
+  chaque rubrique telle qu'elle s'ouvre ; la rubrique Béton · hourdis est à P10 (hors de son périmètre, nommée). Le
+  regard sur les captures a trouvé ce que le motif du juge commun (« x/y.py ») ne voit pas, ôté de même : « acier/donnees/
+  bibliotheques.json » (sources des nuances et des boulons, cotes d'un boulon), « — bibliotheques.json » (règle de β_w),
+  « acier/resistances.Fv_Rd » (règle de F_v,Rd), « acier/donnees/profiles.json » (sources et fiche d'un profilé),
+  « rdm/section_controle » (titre de l'annexe A3 de la note de la Section quelconque) ; la garde a désormais ses deux
+  motifs propres (un chemin du dépôt de toute extension, un chemin d'un module du dépôt).

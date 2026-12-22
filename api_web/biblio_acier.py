@@ -125,7 +125,7 @@ PHRASE_BORNE = ("Au-delà de {t} mm, les tableaux de l'ANB continuent ; la rubri
                 "et du choix de profilé.")
 PRODUIT = "lamine"
 NUANCE_DEFAUT = "S355"          # la nuance ouverte par défaut ; ses paliers donnent les colonnes du tableau
-SOURCE_BQ = ("β_w (EN 1993-1-8 tableau 4.1) : acier/donnees/bibliotheques.json — la bibliothèque des moteurs d'assemblage, "
+SOURCE_BQ = ("β_w (EN 1993-1-8 tableau 4.1) : la bibliothèque des moteurs d'assemblage, "
              "de soudure et de garde-corps (extraite du corrigé de référence), qui ne garde de chaque acier "
              "que son nom et β_w")
 SOURCE_NO = "E (EN 1993-1-1 §3.2.6) et ε = √(235 / f_y) (tableau 5.2)"
@@ -334,7 +334,7 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
             termes.append({"symbole": "f_u", "nom": f"résistance à la traction ({mince_txt})", "valeur": mince_v, "unite": "MPa",
                            "regle": a["src_fu_mince"]})
         termes += [
-            {"symbole": "β_w", "nom": "facteur de corrélation des soudures d'angle", "valeur": a["bw"], "unite": "", "regle": "EN 1993-1-8 tableau 4.1 — bibliotheques.json"},
+            {"symbole": "β_w", "nom": "facteur de corrélation des soudures d'angle", "valeur": a["bw"], "unite": "", "regle": "EN 1993-1-8 tableau 4.1"},
             {"symbole": "E", "nom": "module d'élasticité", "valeur": NO.E_ACIER, "unite": "MPa", "regle": "EN 1993-1-1 §3.2.6"},
             {"symbole": "ε", "nom": "coefficient des classes de section", "valeur": NO.epsilon(a["fy"]), "unite": "", "regle": f"√(235 / f_y) = √(235 / {C.fr(a['fy'], 0)}) — tableau 5.2"},
             {"symbole": "γ_M2", "nom": "coefficient partiel des assemblages", "valeur": CR.GAMMA_M2, "unite": "", "regle": "ANB"},

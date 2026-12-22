@@ -295,7 +295,9 @@ def ecarts_fiche(nom: str, absentes_attendues: set) -> list:
         ec.append(("absentes", sorted(vues), sorted(attendues)))
     if 'id="bib_sec"' not in pq or "Agrandir" in pq:
         ec.append("le dessin de la fiche")
-    for mot in ("Propriétés :", "Contrôle :", "acier/donnees/profiles.json"):
+    # (lot DH, étape 4, P11, K2.6 — le contrôle SUIT) la source se nomme « Catalogue du bureau, version … » : le chemin
+    # du fichier du dépôt ne s'écrit plus là où l'on lit (tests/test_reperes_ecrans.py le garde)
+    for mot in ("Propriétés :", "Contrôle :", "Catalogue du bureau, version"):
         if mot not in texte(pq):
             ec.append(("source", mot))
     if p.get("methode_It") and CW._methode_txt(p["methode_It"]) not in texte(pq):

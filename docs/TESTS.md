@@ -306,5 +306,11 @@ chaque rubrique de chaque bibliothèque telle qu'elle s'ouvre (environ 20 000 te
   copiés) : une décision, un chemin `x/y.py`, un module nommé, « l'outil », « l'application », « Streamlit » ;
 - ce qui n'est PAS un repère se nomme PAR NATURE (`EXCLUSIONS` : le module OEDOMÉTRIQUE, une couche « sans module »,
   le texte d'un lien « Ouvrir le module … ») ; une exclusion qui ne sert plus rougit ;
-- une rubrique d'une autre part se nomme à part (`HORS_PERIMETRE` : la bibliothèque Béton · hourdis, à P10) ;
-- deux témoins de mutation (un repère rendu au menu des pages du Prix des grues, à la fiche d'un profilé du catalogue).
+- deux motifs PROPRES à l'écran s'ajoutent, nommés (`MOTIFS_ECRAN`) : un chemin du dépôt de toute extension, un chemin
+  d'un module du dépôt sans extension — le juge ne voit qu'un `x/y.py`, et le regard sur les captures a trouvé
+  « acier/donnees/profiles.json », « acier/resistances.Fv_Rd »… (jamais dans une adresse « https://… ») ;
+- une rubrique d'une autre part se nomme à part (`HORS_PERIMETRE` : la bibliothèque Béton · hourdis, à P10), et un
+  repère CONNU qui n'est pas à la part aussi (`A_TRANCHER` : la provenance du catalogue livré, sa méta) ; une entrée
+  qui ne sert plus rougit ;
+- trois témoins de mutation (un repère rendu au menu des pages du Prix des grues, à la fiche d'un profilé du catalogue,
+  un chemin du dépôt rendu à la source des cotes d'un boulon).

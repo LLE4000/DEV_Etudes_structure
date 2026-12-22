@@ -599,11 +599,16 @@ def main():
         except ValueError as e:
             chk(f"barre abîmée refusée avec un message : {b} → « {e} »", bool(str(e)))
     r = MO.verifier(barre(profil="HD 400x1086.0"))
-    chk("HD 400×1086 (t_f > 80 mm) : hors du domaine du module (80 mm), calcul refusé avec le motif", r["statut"] == MO.IMPOSSIBLE and "80 mm" in r["motif"]
+    chk("HD 400×1086 (t_f > 80 mm) : hors du domaine de calcul (80 mm), calcul refusé avec le motif", r["statut"] == MO.IMPOSSIBLE and "80 mm" in r["motif"]
         and r["taux_max"] is None)
     tubes4 = [p["nom"] for p in CAT.profils() if p["famille"] == "CHS" and MO.verifier(barre(profil=p["nom"], nuance="S460"))["statut"] == MO.IMPOSSIBLE]
-    chk(f"tubes ronds de classe 4 (d/t > 90·ε²) refusés : EN 1993-1-6 hors du champ ({len(tubes4)} en S460)", len(tubes4) > 0
-        and "classe 4" in MO.verifier(barre(profil=tubes4[0], nuance="S460"))["motif"])
+    m4 = MO.verifier(barre(profil=tubes4[0], nuance="S460"))["motif"] if tubes4 else ""
+    # (lot DH, étape 4, P11, K2.6 — décision du bureau du 19/12/2026) le motif dit « hors du domaine de calcul » comme la
+    # paroi de plus de 80 mm, et d/t s'écrit par l'écrivain du moteur (acier.formats.F) : virgule, demi vers l'extérieur —
+    # il disait « hors du champ du module », d/t écrit « :.1f » (au pair) puis « . » → « , » après coup
+    chk(f"tubes ronds de classe 4 (d/t > 90·ε²) refusés : « tube rond de classe 4 (d/t = … > 90·ε²) : EN 1993-1-6, hors du "
+        f"domaine de calcul » ({len(tubes4)} en S460)", len(tubes4) > 0
+        and re.fullmatch(r"tube rond de classe 4 \(d/t = \d+,\d > 90·ε²\) : EN 1993-1-6, hors du domaine de calcul", m4) is not None, m4)
     vus_c, vus_cl, vus_fy = set(), set(), set()
     for p in CAT.profils():
         if p["famille"] not in SE.FABRICATION:

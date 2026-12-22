@@ -289,4 +289,6 @@ les deux champs qu'aucun départ ne posait. Les 8 entrées du flambement au regi
 la fusion). Contrôles : `tests/test_api_web_flambement.py` § 14 (dont quatre témoins de mutation : L_cr, L, la bande, N_Ed).
 
 Même étape : la désignation affichée par `designation.ecrite` (en-têtes, menu Profilé — sa valeur garde la clé —,
-dessin, résumé : « CHS 114,3×6,3 ») ; le refus d'une paroi de plus de 80 mm dit « hors du domaine de calcul ».
+dessin, résumé : « CHS 114,3×6,3 ») ; le refus d'une paroi de plus de 80 mm dit « hors du domaine de calcul », comme
+celui d'un tube rond de classe 4 (« d/t = 52,6 > 90·ε² : EN 1993-1-6, hors du domaine de calcul » — il disait « hors du
+champ du module », d/t écrit « :.1f » au pair puis « . » → « , » après coup ; désormais acier.formats.F).

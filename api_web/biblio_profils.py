@@ -507,7 +507,7 @@ def _sources_profils(p: Optional[Dict], complet: bool = False) -> List[str]:
     """Les sources : sous le tableau, une ligne (le fichier, sa version, la norme des dimensions du profilé ouvert) ;
     dans la fiche (``complet``), le calcul des propriétés et leur contrôle croisé en plus (méta du catalogue)."""
     m = CO.methode_et_sources()
-    tete = (f"Catalogue du bureau : {C.esc(m['fichier'])}, version {C.esc(str(m['version']))} du {C.esc(CW._date(m['date']))}, "
+    tete = (f"Catalogue du bureau, version {C.esc(str(m['version']))} du {C.esc(CW._date(m['date']))}, "
             f"{C.fr(m['nombre'], 0)} profilés")
     if p is not None:
         tete += f" · dimensions {C.esc(p['famille'])} : {C.esc(F.FAMILLES[p['famille']]['norme'])}"
@@ -583,7 +583,7 @@ def rendre(params: Dict, hote: str) -> Dict:
                 "sources": BB._sources(*sources), "fiche": fiche, "params": L.out, "message": L.message()}
     phrase = f"{C.esc(D.legende(p))} — " + " · ".join(
         f"{CW.symbole(c)} = {CAT.formater(p[c], c)}{NBSP}{C.esc(CAT.UNITE.get(c, ''))}" for c in ("A", "Iy", "Wpl_y", "Iz") if p.get(c) is not None)
-    termes = [{"symbole": BB._texte_brut(CW.symbole(c)), "nom": CO.entete(c), "valeur": p[c], "unite": u, "regle": "catalogue du bureau (acier/donnees/profiles.json)"}
+    termes = [{"symbole": BB._texte_brut(CW.symbole(c)), "nom": CO.entete(c), "valeur": p[c], "unite": u, "regle": "catalogue du bureau"}
               for _g, props in CO.fiche(p) for c, _lib, _val, u, _a in props]
     fiche = A._fiche(f"Profilé {ecrite(p['nom'])}", "m", p["masse"], "kg/m", L.out, termes, [BB._texte_brut(s) for s in sources],
                      texte=CW._masse(p["masse"]), phrase=phrase)

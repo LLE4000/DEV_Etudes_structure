@@ -322,6 +322,12 @@ Un contrôle de `tests/test_api_web_catalogue.py` comparait le résultat des for
   profilés personnalisés, par `designation.ecrite` (« CHS 114,3×6,3 ») ; la recherche lit aussi « × ».
 - **Les mots de l'écran** (K2.6) : « le module Barres (Eurocode 3) » → « le choix de profilé (Eurocode 3) » ; « comme
   les modules Flambement et Barres » → « comme le flambement et le choix de profilé » ; « (décision du bureau) » et
-  « écran de référence : Streamlit, version … » ôtés de la fenêtre et de la fiche. Garde : tests/test_reperes_ecrans.py.
+  « écran de référence : Streamlit, version … » ôtés de la fenêtre et de la fiche ; le chemin du fichier livré ôté du pied
+  des fenêtres (« Les valeurs viennent du catalogue du bureau ») et de « Méthode et sources » (« Catalogue du bureau »).
+  Garde : tests/test_reperes_ecrans.py (un chemin du dépôt de toute extension, motif propre à l'écran).
+- **À trancher (format de la méta)** : « Méthode et sources » cite la méta du fichier livré, « calcul » et « controle »,
+  qui nomment un module (acier/profiles/familles.calculer) et deux mesures datées de docs/validation/ ; elle est écrite
+  par tools/transcrire_profiles.py et lue par tests/test_profiles_ipe750.py (la mesure d'une correction est dans
+  « controle ») — la garde de l'écran la nomme « à trancher ».
 - **Non corrigé, signalé** : `CAT.formater` et `consultation.lignes_tableau` arrondissent au pair (82 valeurs du
   catalogue), la parité avec l'écran d'origine l'exige (test_catalogue_moteur) — à trancher.
