@@ -2199,7 +2199,7 @@ FLECHE24 = {          # nom : (saisies, ce qu'on lit en gras au pied, la combina
     #  saisie, ``C.metres`` : « à 6,13 m » à côté de « L = 2 × 0,125 m » → « à 6,125 m »)
     "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),), "0,7 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,125 m"),
     "un débord de 0,05 m": ((("debords/1", "0.05"),), "0,3 mm · L/374, L = 2 × 0,05 m", "G + Q, à 6,05 m"),
-    "un débord de 0,1234 m (jamais plus de trois décimales)": ((("debords/1", "0.1234"),), "0,7 mm · L/374, L = 2 × 0,123 m", "G + Q, à 6,12 m"),
+    # (lot DH, étape 4, P11, reliquat 37 — le harnais SUIT : un débord de 0,1234 m est REFUSÉ, l'état inchangé ; voir plus bas)
     # (relecture NA8) l'extrême de la règle acceptée le 15/12/2026 : un débord de 1 mm gouverne encore (L/f ≈ 2/θ) ; la valeur
     # s'arrondit à 0,0 mm ; x, au bout du débord, s'écrit au millimètre (« 6,001 m » — lot DH, K5.2 ; avant, au centimètre, il tombait
     # sur l'appui, « 6,00 m ») — écrit dans docs/acier/BARRES_ACIER.md
@@ -2230,7 +2230,7 @@ def fleche_ecran():
         (f"le pied de {len(FLECHE24)} barres : la zone la plus défavorable et la base de son L — la barre neuve « 10,0 mm · L/599 » (une "
          "seule portée : pas de base) ; D1 « 10,5 mm · L/383, L = 2 × 2,00 m » (avant : L/574) ; DG « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : "
          "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 2,6 mm · L/1 134, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
-         "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m », « L = 2 × 0,123 m » (0,1234 saisi) ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
+         "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m » ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
          "« 0,0 mm · L/374, L = 2 × 0,001 m », x au bout du débord (« à 6,001 m »)", not faux_, faux_),
         ("le survol : « Flèche de service la plus défavorable (G + Q, à 8,00 m) : une information, elle n'est pas vérifiée »", not survols_, survols_),
         ("(relecture NA8) « L/… » et sa base, chacun d'un tenant (leurs espaces insécables, les octets de la note) : à 320 px, le pied se "
@@ -2244,6 +2244,40 @@ def fleche_ecran():
 
 for nom_, ok_, info_ in fleche_ecran():
     chk(nom_, ok_, info_)
+
+
+# (lot DH, étape 4, P11, reliquat 37 — décision du bureau du 19/12/2026) une LONGUEUR ou une ABSCISSE du choix de profilé, en
+# mètres, se saisit au millimètre : au-delà, REFUSÉE avec un message, l'état inchangé (« 0,0005 » s'écrivait « débord 0,00 m »
+# au dessin, « L = 2 × 0,001 m » dans la base de la flèche, « 0,0005 » dans le champ). Chaque champ de longueur, sondé
+AU_DELA_MM = (("debords/1", "0,0005"), ("debords/0", "0.1234"), ("travees/0", "6,0005"), ("cas/0/charges/0/a", "1,2345"),
+              ("Lc", "4,0001"), ("flambement/z/L", "3,0005"), ("points/0", "2,0005"))
+
+
+def au_dela_mm():
+    e_ = enchainer(e0, ("points/+", ""), ("cas/0/charges/0/type", "P"))["etat"]
+    out = {}
+    for ch_, v_ in AU_DELA_MM:
+        r_ = req(action="modifier", etat=copy.deepcopy(e_), chemin=ch_.split("/"), valeur=v_)
+        out[ch_] = (r_["ok"] and r_["etat"] == e_ and "au millimètre" in (r_.get("message") or ""), r_.get("message"))
+    r_ = req(action="modifier", etat=copy.deepcopy(e_), chemin=["debords", "1"], valeur="0,125")
+    out["0,125 (sur le millimètre) accepté"] = (r_["ok"] and r_.get("message") is None and r_["etat"]["elements"][0]["debords"][1] == 0.125, "")
+    return out
+
+
+VUS_MM = au_dela_mm()
+chk(f"une longueur saisie au-delà du millimètre est REFUSÉE, avec son message, l'état inchangé ({len(AU_DELA_MM)} champs : débords, "
+    "portée, abscisse d'une charge, L_c, longueur de flambement, point vérifié) ; « 0,125 » passe",
+    all(ok_ for ok_, _m in VUS_MM.values()), {k_: m_ for k_, (ok_, m_) in VUS_MM.items() if not ok_})
+chk("… le message nomme le champ et la règle : « débord : « 0,0005 » — une longueur se saisit au millimètre (trois décimales en "
+    "mètres au plus) »", VUS_MM["debords/1"][1] == "Saisie refusée : débord : « 0,0005 » — une longueur se saisit au millimètre (trois "
+                                                     "décimales en mètres au plus)", VUS_MM["debords/1"][1])
+_vrai_mm = P._au_mm
+P._au_mm = lambda x, quoi, valeur: x
+try:
+    VUS_MM_MUTE = au_dela_mm()
+finally:
+    P._au_mm = _vrai_mm
+chk("témoin de mutation — la règle du millimètre retirée : la sonde le voit", not all(ok_ for ok_, _m in VUS_MM_MUTE.values()))
 # (lot DH, K6.1, le test SUIT : le formateur du rapport est api_web/fleche.py, une écriture pour tout le site ; profil_mots n'en
 #  garde que deux enveloppes — les mutations portent sur le formateur lui-même)
 MUTATIONS24 = (
@@ -2253,8 +2287,9 @@ MUTATIONS24 = (
     ("la travée sans son numéro (« L = 3,00 m »)", FL, "base_fleche",
      lambda vrai: _source_mutee(FL, "nom = f\"L{fl['travee']} = \" if len(travees) > 1 else \"\"", 'nom = ""').base_fleche),
     ("(C7) la longueur toujours à deux décimales (0,125 → « 0,13 »)", FL, "longueur_base", lambda vrai: (lambda x: C.fr(x, 2))),
-    ("(C7) jamais plus oublié (quatre décimales : « 0,1234 »)", FL, "longueur_base",
-     lambda vrai: _source_mutee(FL, "    return C.saisie(x, 2, 3)", "    return C.saisie(x, 2, 4)").longueur_base),
+    # (lot DH, étape 4, P11, reliquat 37 — le harnais SUIT) « (C7) jamais plus oublié (quatre décimales : « 0,1234 ») » est
+    # retirée : le choix de profilé REFUSE désormais un débord de 0,1234 m (la saisie au-delà du millimètre ne passe plus,
+    # son témoin de mutation est plus haut) ; la règle de api_web/fleche.longueur_base reste celle du bois et des bibliothèques
     ("le survol redit « la plus grande »", PR, "pied",
      lambda vrai: _source_mutee(PR, "Flèche de service la plus défavorable (", "Flèche de service la plus grande (").pied),
     ("(C2) la portée sans regarder les débords (la base perdue d'une travée à débord, D1q)", MO, "_zones",

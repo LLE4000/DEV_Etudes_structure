@@ -475,6 +475,24 @@ def _lire(valeur, quoi: str) -> float:
     return x
 
 
+def _au_mm(x: Optional[float], quoi: str, valeur) -> Optional[float]:
+    """Une LONGUEUR ou une ABSCISSE du choix de profilé, en mètres, se saisit au MILLIMÈTRE : plus de trois décimales sont
+    REFUSÉES avec un message, l'état inchangé (lot DH, étape 4, P11, reliquat 37 — décision du bureau du 19/12/2026 ; un
+    débord de 0,0005 m s'écrivait « débord 0,00 m » au dessin, « L = 2 × 0,001 m » dans la base de la flèche et « 0,0005 »
+    dans le champ). La tolérance est celle de l'écriture des longueurs (``commun.SUR_LE_MM``). None (un champ vidé, la
+    valeur automatique) passe."""
+    if x is not None and abs(1000.0 * x - round(1000.0 * x)) > C.SUR_LE_MM:
+        t = str(valeur).strip()
+        raise ValueError(f"{quoi} : « {t if len(t) <= 20 else t[:19] + '…'} » — une longueur se saisit au millimètre "
+                         "(trois décimales en mètres au plus)")
+    return x
+
+
+def _lire_m(valeur, quoi: str) -> float:
+    """Une longueur ou une abscisse en mètres (``_lire``), au millimètre (``_au_mm``)."""
+    return _au_mm(_lire(valeur, quoi), quoi, valeur)
+
+
 def _lire_vide(valeur, quoi: str) -> Optional[float]:
     """Un champ qui peut se VIDER (s_s, c : « non saisi ») : vidé, None ; sinon un nombre, comme ``_lire``."""
     if valeur is None or (isinstance(valeur, str) and not valeur.strip()):
@@ -683,13 +701,13 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
         elif len(cles) == 3 and cles[2] == "-":
             del pts[_rang(cles[1], pts, "point vérifié")]
         elif len(cles) == 2:
-            pts[_rang(cles[1], pts, "point vérifié")] = _lire(valeur, "abscisse du point vérifié")
+            pts[_rang(cles[1], pts, "point vérifié")] = _lire_m(valeur, "abscisse du point vérifié")
         else:
             raise KeyError(cle)
     elif k == "debords" and len(cles) == 2 and cles[1] in ("0", "1"):
         if el["modele"] not in PO.MODELES_DEBORDS:
             raise ValueError("débords : seulement pour une barre sur deux appuis ou continue")
-        x = C.lire_auto(valeur)
+        x = _au_mm(C.lire_auto(valeur), "débord", valeur)
         x = 0.0 if x is None else x
         if cles[1] == "0":                       # un débord gauche : les abscisses glissent avec la barre
             _decaler(el, x - el["debords"][0])
@@ -721,7 +739,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
             del el["travees"][i]
         elif len(cles) == 2:
             i = _rang(cles[1], el["travees"], "travée")
-            el["travees"][i] = _lire(valeur, "portée")
+            el["travees"][i] = _lire_m(valeur, "portée")
             if not EN.L_MIN <= el["travees"][i] <= EN.L_MAX:
                 raise ValueError(f"chaque portée doit être entre {M.n(EN.L_MIN)} et {M.n(EN.L_MAX)} m")
         else:
@@ -786,7 +804,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
                 elif cles[4] == "N":
                     nt[j]["N"] = _lire(valeur, "N du tronçon")
                 elif cles[4] == "x2" and j < len(nt) - 1:
-                    nt[j]["x2"] = _lire(valeur, "fin du tronçon")
+                    nt[j]["x2"] = _lire_m(valeur, "fin du tronçon")
                 else:
                     raise KeyError(cle)
             else:
@@ -811,8 +829,10 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
                     chs[j] = _charge_neuve(valeur, L, chs[j])
                 elif champ == "sens" and chs[j]["type"] == "tri":
                     chs[j]["sens"] = str(valeur)
-                elif champ in ("v", "a") or (champ == "b" and "b" in chs[j]):
-                    chs[j][champ] = _lire(valeur, {"v": "valeur de la charge", "a": "abscisse", "b": "abscisse"}[champ])
+                elif champ == "v":
+                    chs[j][champ] = _lire(valeur, "valeur de la charge")
+                elif champ == "a" or (champ == "b" and "b" in chs[j]):
+                    chs[j][champ] = _lire_m(valeur, "abscisse")
                 elif champ == "ss" and chs[j]["type"] == "P":
                     chs[j]["ss"] = _lire_vide(valeur, "longueur d'appui")
                 elif champ == "niveau" and chs[j]["type"] != "C":       # (lot C) le niveau de CETTE charge ; celui de la barre : None
@@ -846,7 +866,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
             if cles[2] == "-":
                 del mts[j]
             elif cles[2] == "x":
-                mts[j]["x"] = _lire(valeur, "abscisse du maintien")
+                mts[j]["x"] = _lire_m(valeur, "abscisse du maintien")
             elif cles[2] == "genre":
                 mts[j]["genre"] = str(valeur)
             elif cles[2] == "neglige":              # (lot C) négligé dans M_cr (7.7)
@@ -887,13 +907,15 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
             if not el[COPIEES]:
                 del el[COPIEES]
         if cles[2] == "L" and el["mode"] == "chargee":
-            el["flambement"][cles[1]]["L"] = C.lire_auto(valeur)
+            el["flambement"][cles[1]]["L"] = _au_mm(C.lire_auto(valeur), "longueur de flambement", valeur)
+        elif cles[2] == "L":
+            el["flambement"][cles[1]]["L"] = _lire_m(valeur, "longueur de flambement")
         else:
-            el["flambement"][cles[1]][cles[2]] = _lire(valeur, "longueur de flambement" if cles[2] == "L" else "coefficient u")
+            el["flambement"][cles[1]][cles[2]] = _lire(valeur, "coefficient u")
     elif k == "flambement" and len(cles) == 3 and cles[1] in ("y", "z") and cles[2] == "courbe":      # (lot C) « » : celle de la norme
         el["flambement"][cles[1]]["courbe"] = str(valeur) if valeur else None
     elif cle == "Lc":
-        el["Lc"] = C.lire_auto(valeur)
+        el["Lc"] = _au_mm(C.lire_auto(valeur), "longueur L_c", valeur)
     elif k == "efforts" and len(cles) == 3 and cles[1] in ("service", "elu") and cles[2] in EN.EFFORTS:
         el["efforts"][cles[1]][cles[2]] = _lire(valeur, EN.SYMBOLES_EFFORTS[cles[2]])     # (audit du 28/11/2026, F11 : « M_y », pas « my »)
     elif k == "diagramme" and len(cles) == 3 and cles[1] in ("y", "z") and cles[2] in ("forme", "psi"):
